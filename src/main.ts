@@ -5,6 +5,7 @@ import { Audio } from './audio';
 import { makeDiver, poseDiver, makeBoat } from './props';
 import { makeRiverMouth } from './rivermouth';
 import { makeFlood } from './flood';
+import { asset } from './loader';
 import { CAMP } from './terrain';
 
 // ---------- Renderer, scene, camera ----------
@@ -125,7 +126,10 @@ function diverFallPos(t: number, out: THREE.Vector3) {
   return out;
 }
 
+let preloaded = false;
 function begin() {
+  // warm the cache with Year 0 while the player is busy at sea, so the time break lands with no wait
+  if (!preloaded) { preloaded = true; for (const f of ['people_man', 'people_woman', 'people_elder', 'camp', 'trees']) fetch(asset(`models/${f}.glb`)).catch(() => {}); fetch(asset('world/world.json')).catch(() => {}); }
   phase = 'fall'; fallT = 0; tape.length = 0;
   ui.tap.classList.remove('on'); ui.card.classList.remove('on');
   audio.start();
