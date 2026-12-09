@@ -1,0 +1,375 @@
+import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { makeValley, Tier } from './valley';
+import { makePost } from './post';
+import { makeHero, Blocker } from './hero';
+import { makeRocks, Boulder } from './rocks';
+import { TimeCtl } from './powers';
+import { Input } from './input';
+import { Sound } from './sound';
+import { gltf, asset } from './loader';
+import { groundHeight, CAMP, ridge } from './terrain';
+
+// Turnwater: The First Spark. The Walker arrives in Veyra's first valley, 6,000 years before the lights went out.
+// Moment 1, Rockslide: the ridge above the camp comes down on Ama, the band's tinkerer. Freeze time, see where every
+// stone will go, turn the ones that would kill her, and let time run.
+
+// ---------- device tier ----------
+const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 1000);
+const q = new URLSearchParams(location.search);
+const tier: Tier = (q.get('tier') as Tier) || (mobile ? 'mid' : 'high');
+
+const canvas = document.getElementById('game') as HTMLCanvasElement;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, tier === 'high' ? 2 : 1.6));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 3000);
+
+const valley = makeValley(renderer, camera, tier);
+const scene = valley.scene;
+const post = makePost(renderer, scene, camera, tier === 'high');
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 64 : 52; camera.updateProjectionMatrix();
+  const s = renderer.getDrawingBufferSize(new THREE.Vector2()); post.setSize(s.x / renderer.getPixelRatio(), s.y / renderer.getPixelRatio());
+}
+addEventListener('resize', resize); resize();
+
+const time = new TimeCtl();
+const input = new Input();
+const sound = new Sound();
+const hero = makeHero(scene, 'woman');
+(['freeze', 'echo', 'rewind'] as const).forEach((p) => input.setPower(p, false));
+const rocks = makeRocks(scene);
+time.track(hero.rew); time.track(rocks.rew);
+rocks.onImpact = (k) => { sound.impact(k); shake = Math.max(shake, k * 0.5); };
+// stones on the ridge face (steep ground) and a scree fan at its foot
+rocks.scatter((x, z) => { const e = 0.6; const s = Math.hypot(ridge(x + e, z) - ridge(x - e, z), ridge(x, z + e) - ridge(x, z - e)) / (2 * e); return Math.min(1, s * 0.9) + (x > 38 && x < 48 && Math.abs(z + 8) < 20 ? 0.35 : 0); });
+
+// ---------- UI ----------
+const $ = (id: string) => document.getElementById(id)!;
+const ui = { line: $('line'), sub: $('sub'), tap: $('tap'), card: $('card'), white: $('white'), obj: $('obj'), say: $('say'), hint: $('hint') };
+let lineT = 0, sayT = 0, hintT = 0;
+function line(a: string, b = '', secs = 3) { ui.line.textContent = a; ui.sub.textContent = b; ui.line.classList.add('on'); ui.sub.classList.toggle('on', !!b); lineT = secs; }
+function say(who: string, text: string, secs = 3.2) { ui.say.innerHTML = `<b>${who}</b>${text}`; ui.say.classList.add('on'); sayT = secs; }
+function hint(text: string, secs = 3) { ui.hint.textContent = text; ui.hint.classList.add('on'); hintT = secs; }
+function objective(text: string) { ui.obj.textContent = text; ui.obj.classList.toggle('on', !!text); }
+
+// ---------- people of this moment ----------
+// Ama, the band's tinkerer: gathering flint at the foot of the scree.
+const AMA_AT = new THREE.Vector3(41, 0, -9); AMA_AT.y = groundHeight(AMA_AT.x, AMA_AT.z);
+type Npc = { root: THREE.Object3D; mixer: THREE.AnimationMixer | null; acts: Record<string, THREE.AnimationAction>; pose: string };
+function npc(kind: string, dye: Record<string, number>, at: THREE.Vector3, yaw: number): Npc {
+  const n: Npc = { root: new THREE.Group(), mixer: null, acts: {}, pose: 'idle' };
+  n.root.position.copy(at); n.root.rotation.y = yaw; scene.add(n.root);
+  gltf().loadAsync(asset(`models/people_${kind}.glb`)).then((gl) => {
+    const b = cloneSkinned(gl.scene);
+    b.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; m.castShadow = true; m.frustumCulled = false;
+      const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((mm) => { const c = (mm as THREE.MeshStandardMaterial).clone(); if (dye[c.name] !== undefined) c.color.set(dye[c.name]); if (c.name === 'hood') c.side = THREE.DoubleSide; return c; });
+      m.material = Array.isArray(m.material) ? mats : mats[0]; });
+    n.root.add(b); n.mixer = new THREE.AnimationMixer(b);
+    for (const c of gl.animations) { const a = n.mixer.clipAction(c); a.play(); a.weight = c.name === 'idle' ? 1 : 0; n.acts[c.name] = a; }
+  });
+  return n;
+}
+function npcUpdate(n: Npc, dt: number) {
+  for (const [k, a] of Object.entries(n.acts)) a.weight += ((k === n.pose ? 1 : 0) - a.weight) * Math.min(1, dt * 6);
+  n.mixer?.update(dt);
+}
+const ama = npc('woman', { tunic: 0x5a2e1a, hood: 0x3a2616, wrap: 0x2e4630 }, AMA_AT, -Math.PI / 2);
+// The Unturner: a hooded shape on the ridge, darker than the shadows around it.
+const RIDGE_TOP = new THREE.Vector3(63, 0, -10); RIDGE_TOP.y = groundHeight(RIDGE_TOP.x, RIDGE_TOP.z);
+const unt = npc('man', { tunic: 0x0a0a0c, hood: 0x050506, wrap: 0x1a1214, skin: 0x2a2624, hair: 0x050505 }, RIDGE_TOP, -Math.PI / 2);
+unt.root.visible = false;
+const untRing = new THREE.Mesh(new THREE.RingGeometry(0.4, 1.6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x6b3cff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+scene.add(untRing);
+
+// ---------- Echo / freeze overlay: where each stone will go ----------
+const MAXP = 1600;
+const ep = new Float32Array(MAXP * 3), ec = new Float32Array(MAXP * 3), ea = new Float32Array(MAXP);
+const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3)); eg.setAttribute('color', new THREE.BufferAttribute(ec, 3)); eg.setAttribute('aA', new THREE.BufferAttribute(ea, 1));
+const em = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uS: { value: 300 } },
+  vertexShader: 'attribute vec3 color; attribute float aA; varying vec3 vC; varying float vA; uniform float uS; void main(){ vC = color; vA = aA; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = max(4.0, 0.7 * uS / -mv.z); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float core = smoothstep(0.5, 0.3, d); gl_FragColor = vec4(vC * (0.6 + 0.6 * smoothstep(0.3, 0.0, d)), core * vA); }' });
+const echoPts = new THREE.Points(eg, em); echoPts.frustumCulled = false; echoPts.renderOrder = 5; scene.add(echoPts);
+const ghostMat = new THREE.MeshBasicMaterial({ color: 0xff5a3a, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, wireframe: true });
+const ghosts: THREE.Mesh[] = [];
+for (let i = 0; i < 12; i++) { const g = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), ghostMat); g.visible = false; scene.add(g); ghosts.push(g); }
+// turn arrow
+const arrow = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.35, 0), new THREE.Vector2(0.35, 0), new THREE.Vector2(0.35, 4), new THREE.Vector2(1, 4), new THREE.Vector2(0, 6), new THREE.Vector2(-1, 4), new THREE.Vector2(-0.35, 4)])).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0xffb04a, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false }));
+arrow.visible = false; arrow.renderOrder = 6; scene.add(arrow);
+// selection ring under a frozen stone you can turn
+const reach = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.05, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb04a, transparent: true, opacity: 0.0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+reach.renderOrder = 6; scene.add(reach);
+
+const huts = valley.huts;
+const blockers: Blocker[] = [...huts.map((h) => ({ x: h.x, z: h.z, r: 2.4 })), ...valley.fireSpots.map((f) => ({ x: f.x, z: f.z, r: 1.3 }))];
+type Threat = { amaHit: boolean; hutHit: number; firstHitT: number };
+function threats(paths: THREE.Vector3[][]): Threat {
+  const t: Threat = { amaHit: false, hutHit: -1, firstHitT: 99 };
+  paths.forEach((p, i) => { const r = rocks.list[i]?.r || 1; p.forEach((pt, k) => {
+    if (Math.hypot(pt.x - AMA_AT.x, pt.z - AMA_AT.z) < r + 0.8) { t.amaHit = true; t.firstHitT = Math.min(t.firstHitT, k / 30); }
+    huts.forEach((h, j) => { if (Math.hypot(pt.x - h.x, pt.z - h.z) < r + 2.0) { if (t.hutHit < 0) t.hutHit = j; t.firstHitT = Math.min(t.firstHitT, k / 30); } });
+  }); });
+  return t;
+}
+function drawPaths(paths: THREE.Vector3[][], amount: number) {
+  let n = 0; ghosts.forEach((g) => (g.visible = false));
+  paths.forEach((p, i) => {
+    const b = rocks.list[i]; if (!b || !b.live) return;
+    // where (if anywhere) this stone kills: the whole path turns red, and a ghost waits at the spot
+    let hitK = -1;
+    for (let k = 0; k < p.length && hitK < 0; k += 3) { const pt = p[k]; if (Math.hypot(pt.x - AMA_AT.x, pt.z - AMA_AT.z) < b.r + 0.8 || huts.some((h) => Math.hypot(pt.x - h.x, pt.z - h.z) < b.r + 2.0)) hitK = k; }
+    const last = hitK >= 0 ? hitK : p.length;
+    for (let k = 1; k < last && n < MAXP; k += 7) {
+      const pt = p[k]; const fade = 1 - k / p.length;
+      ep.set([pt.x, pt.y - b.r + 0.25, pt.z], n * 3);
+      if (hitK >= 0) ec.set([1.0, 0.12, 0.06], n * 3); else ec.set([1.0, 0.62, 0.14], n * 3);
+      ea[n] = amount * (0.4 + 0.6 * fade); n++;
+    }
+    const g = ghosts[i]; if (g && hitK >= 0) { g.position.copy(p[hitK]); g.scale.setScalar(b.r); g.visible = amount > 0.1; }
+  });
+  for (let i = n; i < MAXP; i++) ea[i] = 0;
+  eg.attributes.position.needsUpdate = true; eg.attributes.color.needsUpdate = true; eg.attributes.aA.needsUpdate = true; eg.setDrawRange(0, n);
+}
+
+// ---------- the moment ----------
+type Stage = 'title' | 'arrive' | 'walk' | 'omen' | 'slide1' | 'between' | 'slide2' | 'fail' | 'won' | 'end';
+let stage: Stage = 'title', st = 0;            // stage and seconds in it
+let failReason = ''; let wave = 0; let turnsUsed = 0; let freezes = 0; let rewinds = 0; const t0 = performance.now();
+let taught = { freeze: false, turn: false, rewind: false };
+let combo = 0, saved = 0, slideStart = 0;
+function pop(x: number, y: number, text: string, color: string) {
+  const d = document.createElement('div'); d.className = 'pop'; d.textContent = text; d.style.cssText = `left:${x}px;top:${y}px;color:${color}`;
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('go')); setTimeout(() => d.remove(), 1400);
+}
+function go(s: Stage) { stage = s; st = 0; }
+
+const WAVES: [number, number, number, number, number, number][][] = [
+  // x, z, radius, vx, vz, drop height: the first break, aimed by the ridge itself at the scree where Ama works
+  [[60, -11, 1.3, -6, 0.8, 4], [62, -5, 1.0, -5, -1.4, 6], [59, -16, 1.1, -5, 2.2, 3], [64, -9, 0.8, -7, 0, 9]],
+  // the second, bigger break: the whole face lets go
+  [[61, -2, 1.5, -6, -1.6, 5], [63, -13, 1.2, -6, 1.2, 8], [58, -20, 1.0, -4, 3.0, 2], [60, -8, 1.7, -5, -0.2, 3], [65, 2, 1.0, -7, -2.4, 10], [62, -24, 1.1, -5, 3.6, 6], [64, -6, 0.9, -8, -0.6, 12]],
+];
+function startWave(i: number) {
+  rocks.clear(); wave = i; time.clearTrack(); time.track(hero.rew); time.track(rocks.rew); time.reset(i === 0 ? 3 : Math.max(1, time.turns));
+  for (const [x, z, r, vx, vz, h] of WAVES[i]) rocks.add(x, z, r, vx, vz, h);
+  // the slide is aimed (by whoever started it): make sure the first stones would really reach Ama
+  const hitsAma = (k: number) => rocks.predict(6)[k].some((pt) => Math.hypot(pt.x - AMA_AT.x, pt.z - AMA_AT.z) < rocks.list[k].r + 0.5);
+  for (let k = 0; k < Math.min(2, rocks.list.length); k++) {
+    const b = rocks.list[k]; if (hitsAma(k)) continue;
+    const v0 = b.v.clone(); let done = false;
+    for (let a = 0.05; a < 0.9 && !done; a += 0.05) for (const sgn of [1, -1]) { b.v.copy(v0).applyAxisAngle(new THREE.Vector3(0, 1, 0), a * sgn); if (hitsAma(k)) { done = true; break; } }
+    if (!done) b.v.copy(v0);
+  }
+  sound.crack(); shake = 1; combo = 0; if (i === 0) slideStart = performance.now();
+  valley.band.setMood('flee', AMA_AT, new THREE.Vector3(CAMP.x - 22, 0, CAMP.z + 4));
+}
+
+let shake = 0;
+const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+let picked: Boulder | null = null; let pickedDrag: ReturnType<Input['activeDrag']> = null;
+function screenRay(x: number, y: number) { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray; }
+function groundAt(x: number, y: number, h: number) { const r = screenRay(x, y); const t = (h - r.ray.origin.y) / r.ray.direction.y; return t > 0 ? r.ray.origin.clone().addScaledVector(r.ray.direction, t) : null; }
+const REACH = 16;
+
+input.onPower = (p, down) => {
+  sound.resume();
+  if (p === 'freeze') {
+    if (down) { if (time.mode !== 'freeze') { time.setFreeze(true); if ((time.mode as string) === 'freeze') { sound.freeze(); freezes++; taught.freeze = true; } } else { time.setFreeze(false); sound.unfreeze(); } }
+  } else if (p === 'rewind') {
+    if (down) { if (time.startRewind()) { sound.rewind(); rewinds++; taught.rewind = true; if (stage === 'fail') { go(wave === 0 ? 'slide1' : 'slide2'); st = 3; } } }
+    else time.stopRewind();
+  } else if (p === 'echo') time.setEcho(down);
+};
+time.onEmpty = () => { sound.unfreeze(); hint('Time slips back. Let it build again.', 2); };
+
+function begin() {
+  sound.start(); sound.resume();
+  ui.tap.classList.remove('on'); ui.white.style.transition = 'none'; ui.white.style.opacity = '1';
+  hero.place(26, -20, 0.9); go('arrive'); sound.arrive();
+  setTimeout(() => { ui.white.style.transition = 'opacity 2.2s'; ui.white.style.opacity = '0'; }, 60);
+}
+ui.tap.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (stage === 'title') begin(); });
+ui.card.addEventListener('pointerdown', () => { if (stage === 'end') location.href = location.pathname + '?go'; });
+
+// ---------- loop ----------
+let prev = performance.now(), clock = 0;
+function tick(now: number) {
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now; clock += dt;
+  const wdt = time.step(dt);
+  st += dt;
+  valley.focus.copy(hero.pos);
+  valley.update(dt, wdt);
+  valley.band.update(wdt);
+  rocks.update(wdt);
+  npcUpdate(ama, wdt); npcUpdate(unt, dt);
+
+  // ---- stage logic ----
+  const mv = input.read();
+  const look = input.look; input.look = 0; const lookP = input.lookPitch; input.lookPitch = 0;
+  const amaD = Math.hypot(hero.pos.x - AMA_AT.x, hero.pos.z - AMA_AT.z);
+  const live = rocks.list.filter((b) => b.live).length;
+  let slide = 0;
+  if (stage === 'title') {
+    // slow drift over the valley behind the title
+    camera.position.set(CAMP.x + Math.sin(clock * 0.05) * 55, 26, CAMP.z + 48 + Math.cos(clock * 0.05) * 10); camera.lookAt(CAMP.x + 10, 6, CAMP.z - 6);
+    input.show(false);
+  } else {
+    let frame: THREE.Vector3 | null = null;
+    if (stage === 'omen') frame = RIDGE_TOP;
+    else if ((stage === 'slide1' || stage === 'slide2') && rocks.list.some((b) => b.live)) {
+      frame = new THREE.Vector3(); let n = 0; for (const b of rocks.list) if (b.live) { frame.add(b.p); n++; } frame.divideScalar(n).lerp(AMA_AT, 0.35);
+    }
+    hero.update(dt, mv, blockers, camera, look, lookP, stage === 'walk' || stage === 'arrive' ? AMA_AT : null, frame);
+  }
+  if (stage === 'arrive') {
+    hero.setGlow(Math.max(0, 1 - st / 2.5));
+    if (st > 0.8 && st < 0.9) line('Veyra', '6,000 years before the lights went out', 3.6);
+    if (st > 4.2) { go('walk'); input.show(true); input.setPower('freeze', false); input.setPower('echo', false); input.setPower('rewind', false); objective('Find Ama at the foot of the ridge'); hint('Drag on the left to move', 4); }
+  } else if (stage === 'walk') {
+    if (amaD < 30 && st > 1 && !sayT) say('Ama', 'Flint here splits clean as ice. If the ridge would only give me more…', 3.6);
+    if (amaD < 17) { go('omen'); objective(''); }
+  } else if (stage === 'omen') {
+    // the Unturner on the ridge
+    unt.root.visible = st > 0.4 && st < 4.2; unt.pose = st > 1.6 ? 'point' : 'idle';
+    unt.root.lookAt(AMA_AT.x, unt.root.position.y, AMA_AT.z);
+    untRing.position.copy(RIDGE_TOP).setY(RIDGE_TOP.y + 0.05); (untRing.material as THREE.MeshBasicMaterial).opacity = st < 4.2 ? Math.min(1, st) * 0.6 : 0;
+    if (st > 0.6 && st < 0.7) say('Ama', 'Who is that, up on the ridge?', 2.4);
+    if (st > 2.6 && st < 2.7) { sound.crack(); shake = 0.6; }
+    if (st > 4.0) { startWave(0); go('slide1'); }
+  } else if (stage === 'slide1' || stage === 'slide2') {
+    slide = Math.min(1, live / 3);
+    ama.pose = 'brace';
+    // teach Freeze: the first time, the world slows by itself until the player stops it
+    if (!taught.freeze) {
+      if (st > 1.2) { input.setPower('freeze', true); input.btn.freeze.classList.add('pulse'); time.scale = Math.min(time.scale, 0.12 + Math.max(0, 1 - (st - 1.2)) * 0.88); hint('Hold FREEZE', 99); }
+    } else input.btn.freeze.classList.remove('pulse');
+    if (time.mode === 'freeze' && !taught.turn) hint('Red paths will kill. Drag a red stone to turn it.', 99);
+    if (taught.turn && hintT > 50) hintT = 0.01;
+    // collisions with Ama and the huts (only when the world runs)
+    if (wdt > 0) for (const b of rocks.list) {
+      if (!b.live) continue; const sp = b.v.length();
+      if (Math.hypot(b.p.x - AMA_AT.x, b.p.z - AMA_AT.z) < b.r + 0.6 && sp > 1.5) { failReason = 'ama'; break; }
+      for (const h of huts) if (Math.hypot(b.p.x - h.x, b.p.z - h.z) < b.r + 1.8 && sp > 2) { failReason = 'hut'; break; }
+      if (failReason) break;
+    }
+    if (failReason) { go('fail'); sound.fail(); shake = 0.8; }
+    else if (st > 3 && live === 0) {
+      if (stage === 'slide1') { go('between'); say('Ama', 'The stones… they bent around me. You did that!', 3.4); }
+      else { go('won'); sound.win(); }
+    }
+  } else if (stage === 'between') {
+    ama.pose = 'idle';
+    if (st > 3.6 && st < 3.7) { sound.crack(); shake = 1; line('The whole face is going', '', 2); }
+    if (st > 4.6) { startWave(1); go('slide2'); }
+  } else if (stage === 'fail') {
+    // the world holds on the moment of impact; Rewind is the way out
+    time.scale = 0; input.setPower('rewind', true, time.turns > 0); input.btn.rewind.classList.toggle('pulse', time.turns > 0);
+    if (st < 0.1) { line(failReason === 'ama' ? 'Ama is crushed' : 'A hut is smashed, with a family inside', time.turns > 0 ? 'Hold REWIND' : 'No turns of time left. The moment starts again.', 99); }
+    if (time.turns <= 0 && st > 2.6) { failReason = ''; ui.line.classList.remove('on'); ui.sub.classList.remove('on'); startWave(wave); go(wave === 0 ? 'slide1' : 'slide2'); }
+  } else if (stage === 'won') {
+    ama.pose = st > 1 ? 'cheer' : 'idle'; valley.band.setMood('cheer', AMA_AT);
+    if (st < 0.1) say('Ama', 'You held the mountain in your hand.', 3.2);
+    if (st > 3.4 && st < 3.5) say('Ama', 'Your hands were full of light. Teach me what you are.', 3.4);
+    if (st > 7.4) { go('end'); showCard(); }
+  }
+  if (stage !== 'fail') { input.btn.rewind.classList.remove('pulse'); if (failReason && stage !== 'won') failReason = ''; }
+  if ((stage === 'slide1' || stage === 'slide2') && failReason === '') ui.line.classList.toggle('on', lineT > 0);
+  if (stage === 'slide1' && st > 0.2 && st < 0.3) { input.setPower('rewind', taught.freeze, true); }
+  if (stage === 'slide2' && st < 0.1) { input.setPower('rewind', true, true); }
+
+  // ---- freeze tools: show the paths and let the Walker turn stones within reach ----
+  const showPaths = Math.max(time.freeze, time.echo);
+  if (showPaths > 0.02 && rocks.list.length) drawPaths(rocks.predict(6), showPaths); else drawPaths([], 0);
+  let nearest: Boulder | null = null, nd = 1e9;
+  for (const b of rocks.list) { if (!b.live) continue; const d = Math.hypot(b.p.x - hero.pos.x, b.p.z - hero.pos.z); if (d < nd) { nd = d; nearest = b; } }
+  if (time.mode === 'freeze') {
+    const drag = input.activeDrag();
+    if (drag && drag !== pickedDrag) {
+      // a new drag: did it start on a stone?
+      pickedDrag = drag; picked = null;
+      const r = screenRay(drag.x0, drag.y0); const hits = r.intersectObjects(rocks.list.filter((b) => b.live).map((b) => b.mesh));
+      let best: Boulder | null = null;
+      if (hits.length) best = rocks.list.find((b) => b.mesh === hits[0].object) || null;
+      else { // forgiving: the stone nearest the touch on screen
+        let bd = 70; for (const b of rocks.list) { if (!b.live) continue; const v = b.p.clone().project(camera); const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight; const d = Math.hypot(sx - drag.x0, sy - drag.y0); if (d < bd) { bd = d; best = b; } } }
+      if (best) { if (Math.hypot(best.p.x - hero.pos.x, best.p.z - hero.pos.z) <= REACH) { picked = best; input.lockLook = true; } else hint('Too far. Run closer: the Walker must touch the moment.', 2.2); }
+    }
+    if (picked && pickedDrag) {
+      const g = groundAt(pickedDrag.x, pickedDrag.y, picked.p.y);
+      if (g) {
+        const d = g.sub(picked.p).setY(0);
+        if (d.length() > 0.8) {
+          arrow.visible = true; arrow.position.set(picked.p.x, picked.p.y - picked.r + 0.3, picked.p.z); arrow.rotation.y = Math.atan2(d.x, d.z);
+          // preview the turn while dragging
+          if (pickedDrag.done) {
+            const idx = rocks.list.indexOf(picked);
+            rocks.turn(picked, d); sound.turn(); turnsUsed++; taught.turn = true;
+            const pth = rocks.predict(6)[idx]; const kills = pth.some((pt) => Math.hypot(pt.x - AMA_AT.x, pt.z - AMA_AT.z) < picked!.r + 0.8 || huts.some((h) => Math.hypot(pt.x - h.x, pt.z - h.z) < picked!.r + 2.0));
+            const sc = (window as any).__tw.screen(picked.p.x, picked.p.y + picked.r + 1, picked.p.z);
+            if (!kills) { combo++; saved++; pop(sc[0], sc[1], combo > 1 ? `SAVED ×${combo === 13 ? 12 : combo}` : 'SAVED', '#9ff0e6'); } else { combo = 0; pop(sc[0], sc[1], 'STILL DEADLY', '#ff6a4a'); }
+            picked = null; arrow.visible = false;
+          }
+        } else if (pickedDrag.done) { picked = null; arrow.visible = false; }
+      }
+    }
+    if (!input.activeDrag()) { arrow.visible = false; picked = null; input.lockLook = false; }
+  } else { arrow.visible = false; picked = null; }
+  // reach ring under the nearest stone while frozen
+  if (nearest && time.freeze > 0.3) {
+    reach.position.set(nearest.p.x, groundHeight(nearest.p.x, nearest.p.z) + 0.1, nearest.p.z); reach.scale.setScalar(nearest.r * 1.4);
+    (reach.material as THREE.MeshBasicMaterial).opacity = nd <= REACH ? 0.9 : 0.25;
+  } else (reach.material as THREE.MeshBasicMaterial).opacity = 0;
+  hero.setGlow(Math.max(stage === 'arrive' ? hero.root.scale.x * 0 : 0, time.freeze, time.rewind, time.echo));
+
+  // ---- screen ----
+  if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake * 0.35; camera.position.y += (Math.random() - 0.5) * shake * 0.25; shake = Math.max(0, shake - dt * 1.2); }
+  post.u.uFreeze.value = time.freeze; post.u.uRewind.value = time.rewind; post.u.uEcho.value = time.echo;
+  input.hud(time.energy, time.turns, time.mode === 'freeze');
+  sound.update(time.scale, slide);
+  if (lineT > 0 && lineT < 50) { lineT -= dt; if (lineT <= 0) { ui.line.classList.remove('on'); ui.sub.classList.remove('on'); } }
+  if (sayT > 0) { sayT -= dt; if (sayT <= 0) { ui.say.classList.remove('on'); sayT = 0; } }
+  if (hintT > 0 && hintT < 50) { hintT -= dt; if (hintT <= 0) ui.hint.classList.remove('on'); }
+  if (hintT >= 50 && !(stage === 'slide1' || stage === 'slide2')) { hintT = 0; ui.hint.classList.remove('on'); }
+  if (taught.freeze && ui.hint.textContent === 'Hold FREEZE') { hintT = 0; ui.hint.classList.remove('on'); }
+  if (taught.turn && ui.hint.textContent?.startsWith('Red paths')) { hintT = 0; ui.hint.classList.remove('on'); }
+  post.render(clock);
+  requestAnimationFrame(tick);
+}
+
+function showCard() {
+  const secs = Math.round((performance.now() - slideStart) / 1000);
+  const stars = 1 + (rewinds === 0 ? 1 : 0) + (freezes <= 3 ? 1 : 0);
+  const fmt = (n: number) => (n === 13 ? '12+1' : String(n));
+  const time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`.replace(/\b13\b/g, '12+1');
+  const best = JSON.parse(localStorage.getItem('tw_best_m1') || 'null');
+  if (!best || stars > best.stars || (stars === best.stars && secs < best.secs)) localStorage.setItem('tw_best_m1', JSON.stringify({ stars, secs }));
+  ui.card.querySelector('.k')!.textContent = 'VEYRA · YEAR 0 · MOMENT ONE';
+  ui.card.querySelector('.t')!.innerHTML = `Ama lives <div class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3 - stars)}</span></div>`;
+  ui.card.querySelector('.s')!.textContent = 'Someone on the ridge wanted her dead before she could make anything. Next: Two Stones. What will she invent, now that she lives?';
+  const why = [rewinds === 0 ? '★ no rewinds' : '☆ use no rewinds', freezes <= 3 ? '★ three freezes or fewer' : '☆ three freezes or fewer'].join('  ·  ');
+  ui.card.querySelector('.n')!.textContent = `${fmt(saved)} saves  ·  ${time}  ·  ${why}`;
+  const r = ui.card.querySelector('.r')! as HTMLElement;
+  r.innerHTML = '<button class="cta" id="share">Challenge a friend</button><div class="again">TAP ANYWHERE TO PLAY AGAIN</div>';
+  r.querySelector('#share')!.addEventListener('pointerdown', async (e) => {
+    e.stopPropagation();
+    const url = `${location.origin}${location.pathname}?beat=${stars}-${secs}`;
+    const text = `I saved Ama with ${'★'.repeat(stars)} in ${time}. Beat my run in Turnwater.`;
+    try { if (navigator.share) await navigator.share({ title: 'Turnwater', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); pop(innerWidth / 2, innerHeight * 0.75, 'LINK COPIED', '#E8A33D'); } } catch { /* closed */ }
+  });
+  ui.card.classList.add('on'); input.show(false); objective('');
+}
+// a friend's challenge: show it on the title screen
+const beat = q.get('beat')?.match(/^([1-3])-(\d{1,4})$/);
+if (beat) { const s2 = +beat[2]; const d = document.createElement('div'); d.className = 'beat'; d.textContent = `A friend saved Ama with ${'★'.repeat(+beat[1])} in ${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}. Beat it.`.replace(/\b13\b/g, '12+1'); ui.tap.appendChild(d); }
+
+requestAnimationFrame((t) => { prev = t; tick(t); });
+ui.tap.classList.add('on');
+if (q.has('go')) begin();
+// test hooks for automated play-throughs
+(window as any).__tw = { hero, rocks, time, valley, startWave, WAVES, huts, get stage() { return stage; }, go, begin, AMA_AT, camera, input,
+  screen: (x: number, y: number, z: number) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
+if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js', { scope: import.meta.env.BASE_URL }).catch(() => {}));

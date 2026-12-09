@@ -14,9 +14,15 @@ export function groundHeight(x: number, z: number) {
   h = h * (1 - sea) + (-4 - (z - 110) * 0.05) * sea;
   const camp = Math.exp(-((x - CAMP.x) ** 2 + (z - CAMP.z) ** 2) / 900);                      // the camp's flat terrace
   h = h * (1 - camp) + 1.6 * camp;
-  return h;
+  return h + ridge(x, z);
 }
 export const CAMP = new THREE.Vector3(18, 1.6, -6);
+/** The scarp above the camp: a steep rocky ridge east of the camp that sheds boulders (the rockslide). */
+export function ridge(x: number, z: number) {
+  const along = 1 - THREE.MathUtils.smoothstep(Math.abs(z + 8), 28, 62);
+  const rise = THREE.MathUtils.smoothstep(x + Math.sin(z * 0.11) * 3, 44, 62);
+  return 17 * rise * along + 2.5 * rise * along * Math.sin(x * 0.4 + z * 0.3) * Math.cos(z * 0.23);
+}
 
 const texLoader = new THREE.TextureLoader();
 function tex(name: string, srgb: boolean) {
@@ -59,7 +65,7 @@ void groundEval() {
   vec3 grass = mix(smp(t_gA, uv, k), smp(t_gB, uv * 0.9, 1.0 - k), smoothstep(0.4, 0.7, gfbm(vW.xz * 0.045 + 7.0)));
   vec3 mud = smp(t_mud, uv * 1.2, k), sand = smp(t_sand, uv * 1.1, k), earth = smp(t_earth, uv * 1.3, k);
   vec3 ar = abs(n); ar /= (ar.x + ar.y + ar.z);
-  vec3 rock = texture2D(t_rock, vW.zy * 0.2).rgb * ar.x + texture2D(t_rock, vW.xz * 0.2).rgb * ar.y + texture2D(t_rock, vW.xy * 0.2).rgb * ar.z;
+  vec3 rock = (texture2D(t_rock, vW.zy * 0.2).rgb * ar.x + texture2D(t_rock, vW.xz * 0.2).rgb * ar.y + texture2D(t_rock, vW.xy * 0.2).rgb * ar.z) * vec3(0.72, 0.72, 0.74) * (0.7 + 0.6 * gfbm(vW.xz * 0.15 + vW.y * 0.2));
   float wGrass = smoothstep(0.8, 1.9, h + det * 0.9), wSand = smoothstep(-0.6, 0.5, h) * (1.0 - wGrass), wRock = smoothstep(0.3, 0.5, slope + det * 0.15);
   float dc = length(vW.xz - uCampP.xz) + (gfbm(vW.xz * 0.5) - 0.5) * 6.0; float wEarth = (1.0 - smoothstep(9.0, 17.0, dc));
   vec3 c = mud; c = mix(c, sand, wSand); c = mix(c, grass, wGrass); c = mix(c, earth, wEarth * 0.9); c = mix(c, rock, wRock);
