@@ -89,7 +89,7 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
         const u = i / (AX - 1) * 2 - 1; const x = RIVER(z) + u * sg.width * 1.5;
         const across = Math.exp(-((x - RIVER(z)) ** 2) / (sg.width * sg.width));
         const wob = Math.sin(x * 0.7 + t * 3) * 0.12 + Math.sin(x * 1.9 - t * 5) * 0.06;
-        const y = 0.1 + sg.H * across * along * (1 + wob) + sea.height(x, z) * 0.3;
+        const y = 0.1 + sg.H * 1.5 * across * along * (1 + wob) + sea.height(x, z) * 0.3;
         const k = j * AX + i; pos.setXYZ(k, x, Math.max(y, groundHeight(x, z) - 0.3), z);
         // foam lives on the crest and the toe of the face; the face itself is dark, steep water with streaks
         const crest = Math.exp(-((dz - L * 0.1) ** 2) / (L * L * 0.05)), toe = Math.exp(-((dz + L * 0.8) ** 2) / (L * L * 0.02)) * 0.7, back = Math.exp(-dz / (L * 0.6)) * 0.35 * (dz > 0 ? 1 : 0);
@@ -153,8 +153,13 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
     phaseT += dt; beatT += dt;
     if (angT > 0 && (angT -= dt) <= 0) ang = 0;
     if (phase === 'arrive') {
-      if (phaseT > 0.5 && phaseT < 0.6) hooks.say('Veyra. Year 0.', 'The first people. They have never seen the sea rise.', 4.5);
-      if (phaseT > 6) startBeat(Number(new URLSearchParams(location.search).get('beat') || 0));
+      if (phaseT > 0.5 && phaseT - dt <= 0.5) hooks.say('Veyra. Year 0.', 'The first people. They have never seen the sea rise.', 3.4);
+      if (phaseT > 4 && phaseT - dt <= 4) {
+        // their own invention, straight from the World Clock: name and words are theirs
+        const w = rm.works.find((x) => x.need === 'tower') || rm.works[0];
+        if (w) hooks.say('They built this themselves.', `"${w.said}", in their own words. Nobody taught them.`, 3.8);
+      }
+      if (phaseT > 8.5) startBeat(Number(new URLSearchParams(location.search).get('beat') || 0));
     } else if (phase === 'wait' || phase === 'play') {
       if (phaseT > 2.2) phase = 'play';
       if (phase === 'play') {
@@ -217,7 +222,13 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
   const camPos = new THREE.Vector3(CAMP.x - 8, 32, CAMP.z - 32), look = new THREE.Vector3(4, 0, 22);
   function cameraUpdate(dt: number, time: number) {
     let want: THREE.Vector3, at: THREE.Vector3;
-    if (phase === 'arrive') { const k = THREE.MathUtils.smoothstep(phaseT, 0, 6); want = new THREE.Vector3().lerpVectors(new THREE.Vector3(30, 22, 70), new THREE.Vector3(CAMP.x - 8, 32, CAMP.z - 32), k); at = new THREE.Vector3().lerpVectors(new THREE.Vector3(CAMP.x, 2, CAMP.z), new THREE.Vector3(4, 0, 20), k); }
+    if (phase === 'arrive') {
+      // in from the sea, down past the people's own tower, then up to the river view
+      const T = new THREE.Vector3(CAMP.x + 13, 7, CAMP.z + 9);
+      const a = THREE.MathUtils.smoothstep(phaseT, 0, 4.2), b = THREE.MathUtils.smoothstep(phaseT, 4.6, 8.5);
+      want = new THREE.Vector3().lerpVectors(new THREE.Vector3(30, 22, 70), new THREE.Vector3(CAMP.x + 2, 8, CAMP.z + 30), a).lerp(new THREE.Vector3(CAMP.x - 8, 32, CAMP.z - 32), b);
+      at = new THREE.Vector3().lerpVectors(new THREE.Vector3(CAMP.x, 2, CAMP.z), T, a).lerp(new THREE.Vector3(4, 0, 20), b);
+    }
     else if (phase === 'done') { want = new THREE.Vector3(CAMP.x - 14, 7, CAMP.z + 12); at = new THREE.Vector3(CAMP.x, 2.5, CAMP.z); }
     else {
       const s = surges.find((q) => !q.broken && beatT > 2.2 + q.delay);

@@ -110,15 +110,15 @@ export function smoothSolid(cells: Cell[], c: number): THREE.BufferGeometry | nu
 
 /** How a maker's hands would finish an evolved design: mirror-true (majority of the four mirrored copies, which keeps
  * the engine's mass where it is but drops the noise) and one connected piece (the largest). Material follows the cell. */
-export function finish(cells: [number, number, number, string][], nx: number, ny: number) {
+export function finish(cells: [number, number, number, string][], nx: number, ny: number, mirror = true) {
   const key = (x: number, y: number, z: number) => x + ',' + y + ',' + z;
   const at = new Map<string, string>(); for (const [x, y, z, m] of cells) at.set(key(x, y, z), m);
   const out = new Map<string, [number, number, number, string]>();
   let mz = 0; for (const c of cells) mz = Math.max(mz, c[2]);
   for (let z = 0; z <= mz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
     const mirrors = [key(x, y, z), key(nx - 1 - x, y, z), key(x, ny - 1 - y, z), key(nx - 1 - x, ny - 1 - y, z)];
-    const got = mirrors.map((k) => at.get(k)).filter(Boolean) as string[];
-    if (got.length >= 2) out.set(key(x, y, z), [x, y, z, at.get(mirrors[0]) || got[0]]);
+    const got = (mirror ? mirrors : [mirrors[0]]).map((k) => at.get(k)).filter(Boolean) as string[];
+    if (got.length >= (mirror ? 2 : 1)) out.set(key(x, y, z), [x, y, z, at.get(mirrors[0]) || got[0]]);
   }
   // largest 6-connected piece, so nothing floats
   const seen = new Set<string>(); let best: string[] = [];

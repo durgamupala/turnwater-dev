@@ -58,7 +58,10 @@ export function buildDesign(d: Design, scale = 1) {
   const place = (mesh: THREE.Mesh) => { mesh.position.set(-ox * c, 0.5 * c, -oy * c); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); };
   if (c >= 0.3) { // building scale: timber stands as posts and beams, the rest as moulded/stacked solids per material
     let seed = 1;
-    for (const [m, cells] of by) {
+    // one standing piece: nothing floats (the largest connected part of what they built)
+    const whole = new Map<string, [number, number, number][]>();
+    for (const [x, y, z, m] of finish(d.cells, nx, ny, false)) { if (!whole.has(m)) whole.set(m, []); whole.get(m)!.push([x, y, z]); }
+    for (const [m, cells] of whole) {
       const geo = (m === 'pine' || m === 'oak') ? timberFrame(cells, c, seed++) : smoothSolid(cells, c);
       if (geo) place(new THREE.Mesh(geo, matFor(m)));
     }
