@@ -1,0 +1,7543 @@
+{
+ "version": 8,
+ "made": "2026-12-04",
+ "morphs": [
+  "nose_wide",
+  "nose_long",
+  "jaw_wide",
+  "chin_out",
+  "cheek_full",
+  "brow_low",
+  "lip_full",
+  "face_long"
+ ],
+ "people": [
+  {
+   "id": "e1_ashaal",
+   "label": "Ashaal, fire keeper",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "m",
+   "age": "elder",
+   "role": "elder",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_linen_sand",
+     "tex": "e1_linen_sand",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.5484,
+      0.4074,
+      0.2237
+     ]
+    },
+    {
+     "mat": "cloth_e1_wool_ochre",
+     "tex": "e1_wool_ochre",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.4799,
+      0.1803,
+      0.0298
+     ]
+    },
+    {
+     "mat": "cloth_e1_wrap_indigo",
+     "tex": "e1_wrap_indigo",
+     "slot": "wrap",
+     "kind": "cloth",
+     "mean": [
+      0.017,
+      0.027,
+      0.1034
+     ]
+    }
+   ],
+   "hair": [
+    0.455,
+    0.453,
+    0.453
+   ],
+   "beard": "full",
+   "tone": 0.72,
+   "tris": [
+    21499,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 954
+  },
+  {
+   "id": "e1_meruun",
+   "label": "Meruun, fisher",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_linen_ochre",
+     "tex": "e1_linen_ochre",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.4149,
+      0.1557,
+      0.0259
+     ]
+    },
+    {
+     "mat": "cloth_e1_linen_sand",
+     "tex": "e1_linen_sand",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.5484,
+      0.4074,
+      0.2237
+     ]
+    },
+    {
+     "mat": "cloth_e1_rope",
+     "tex": "e1_rope",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.3045,
+      0.2066,
+      0.0916
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": "short",
+   "tone": 0.82,
+   "tris": [
+    21499,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1043
+  },
+  {
+   "id": "e1_teyla",
+   "label": "Teyla, water finder",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "f",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_linen_indigo",
+     "tex": "e1_linen_indigo",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.0164,
+      0.0259,
+      0.0991
+     ]
+    },
+    {
+     "mat": "cloth_e1_rope",
+     "tex": "e1_rope",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.3045,
+      0.2066,
+      0.0916
+     ]
+    },
+    {
+     "mat": "cloth_e1_wrap_sand",
+     "tex": "e1_wrap_sand",
+     "slot": "wrap",
+     "kind": "cloth",
+     "mean": [
+      0.5517,
+      0.4096,
+      0.2254
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.6,
+   "tris": [
+    21210,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 795
+  },
+  {
+   "id": "e1_yaruk",
+   "label": "Yaruk, camp watch",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "m",
+   "age": "young",
+   "role": "guard",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_hide",
+     "tex": "e1_hide",
+     "slot": "tunic",
+     "kind": "fixed",
+     "mean": [
+      0.1974,
+      0.095,
+      0.0386
+     ]
+    },
+    {
+     "mat": "cloth_e1_linen_ochre",
+     "tex": "e1_linen_ochre",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.4149,
+      0.1557,
+      0.0259
+     ]
+    },
+    {
+     "mat": "cloth_e1_rope",
+     "tex": "e1_rope",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.3045,
+      0.2066,
+      0.0916
+     ]
+    },
+    {
+     "mat": "cloth_e1_wrap_indigo",
+     "tex": "e1_wrap_indigo",
+     "slot": "wrap",
+     "kind": "cloth",
+     "mean": [
+      0.017,
+      0.027,
+      0.1034
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": "stubble",
+   "tone": 0.9,
+   "tris": [
+    21499,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 896
+  },
+  {
+   "id": "e1_soreen",
+   "label": "Soreen, healer",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "f",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_linen_ochre",
+     "tex": "e1_linen_ochre",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.4149,
+      0.1557,
+      0.0259
+     ]
+    },
+    {
+     "mat": "cloth_e1_wrap_indigo",
+     "tex": "e1_wrap_indigo",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.017,
+      0.027,
+      0.1034
+     ]
+    },
+    {
+     "mat": "cloth_e1_rope",
+     "tex": "e1_rope",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.3045,
+      0.2066,
+      0.0916
+     ]
+    }
+   ],
+   "hair": [
+    0.132,
+    0.105,
+    0.086
+   ],
+   "beard": null,
+   "tone": 0.45,
+   "tris": [
+    21499,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 987
+  },
+  {
+   "id": "e1_nadeel",
+   "label": "Nadeel, net maker",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "f",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_linen_sand",
+     "tex": "e1_linen_sand",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.5484,
+      0.4074,
+      0.2237
+     ]
+    },
+    {
+     "mat": "cloth_e1_linen_indigo",
+     "tex": "e1_linen_indigo",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0164,
+      0.0259,
+      0.0991
+     ]
+    },
+    {
+     "mat": "cloth_e1_wool_ochre",
+     "tex": "e1_wool_ochre",
+     "slot": "sash",
+     "kind": "cloth",
+     "mean": [
+      0.4799,
+      0.1803,
+      0.0298
+     ]
+    },
+    {
+     "mat": "cloth_e1_wrap_ochre",
+     "tex": "e1_wrap_ochre",
+     "slot": "wrap",
+     "kind": "cloth",
+     "mean": [
+      0.4322,
+      0.1621,
+      0.0269
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": null,
+   "tone": 0.75,
+   "tris": [
+    21499,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 845
+  },
+  {
+   "id": "e1_child_ilo",
+   "label": "Ilo, a child of the camp",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "m",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_linen_sand",
+     "tex": "e1_linen_sand",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.5484,
+      0.4074,
+      0.2237
+     ]
+    },
+    {
+     "mat": "cloth_e1_linen_ochre",
+     "tex": "e1_linen_ochre",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.4149,
+      0.1557,
+      0.0259
+     ]
+    },
+    {
+     "mat": "cloth_e1_rope",
+     "tex": "e1_rope",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.3045,
+      0.2066,
+      0.0916
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.7,
+   "tris": [
+    21499,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1004
+  },
+  {
+   "id": "e1_child_suri",
+   "label": "Suri, a child of the camp",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "f",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_linen_ochre",
+     "tex": "e1_linen_ochre",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.4149,
+      0.1557,
+      0.0259
+     ]
+    },
+    {
+     "mat": "cloth_e1_wrap_indigo",
+     "tex": "e1_wrap_indigo",
+     "slot": "sash",
+     "kind": "cloth",
+     "mean": [
+      0.017,
+      0.027,
+      0.1034
+     ]
+    }
+   ],
+   "hair": [
+    0.2,
+    0.08,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.55,
+   "tris": [
+    21500,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 959
+  },
+  {
+   "id": "e1_oruun",
+   "label": "Oruun, hide tanner",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "m",
+   "age": "middle",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_hide",
+     "tex": "e1_hide",
+     "slot": "tunic",
+     "kind": "fixed",
+     "mean": [
+      0.1974,
+      0.095,
+      0.0386
+     ]
+    },
+    {
+     "mat": "cloth_e1_linen_brown",
+     "tex": "e1_linen_brown",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1002,
+      0.0477,
+      0.0207
+     ]
+    },
+    {
+     "mat": "cloth_e1_rope",
+     "tex": "e1_rope",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.3045,
+      0.2066,
+      0.0916
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": "full",
+   "tone": 0.66,
+   "tris": [
+    21499,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1023
+  },
+  {
+   "id": "e1_kesra",
+   "label": "Kesra, potter",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "f",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_linen_clay",
+     "tex": "e1_linen_clay",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.377,
+      0.1526,
+      0.0864
+     ]
+    },
+    {
+     "mat": "cloth_e1_rope",
+     "tex": "e1_rope",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.3045,
+      0.2066,
+      0.0916
+     ]
+    },
+    {
+     "mat": "cloth_e1_wrap_sand",
+     "tex": "e1_wrap_sand",
+     "slot": "wrap",
+     "kind": "cloth",
+     "mean": [
+      0.5517,
+      0.4096,
+      0.2254
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": null,
+   "tone": 0.85,
+   "tris": [
+    21500,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 804
+  },
+  {
+   "id": "e1_tamaal",
+   "label": "Tamaal, shell diver",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_linen_sand",
+     "tex": "e1_linen_sand",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.5484,
+      0.4074,
+      0.2237
+     ]
+    },
+    {
+     "mat": "cloth_e1_linen_indigo",
+     "tex": "e1_linen_indigo",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0164,
+      0.0259,
+      0.0991
+     ]
+    },
+    {
+     "mat": "cloth_e1_rope",
+     "tex": "e1_rope",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.3045,
+      0.2066,
+      0.0916
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": null,
+   "tone": 0.78,
+   "tris": [
+    21500,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1003
+  },
+  {
+   "id": "e1_viru",
+   "label": "Viru, elder weaver",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "f",
+   "age": "elder",
+   "role": "elder",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_wool_brown",
+     "tex": "e1_wool_brown",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.1087,
+      0.0515,
+      0.0222
+     ]
+    },
+    {
+     "mat": "cloth_e1_linen_ochre",
+     "tex": "e1_linen_ochre",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.4149,
+      0.1557,
+      0.0259
+     ]
+    },
+    {
+     "mat": "cloth_e1_wrap_indigo",
+     "tex": "e1_wrap_indigo",
+     "slot": "wrap",
+     "kind": "cloth",
+     "mean": [
+      0.017,
+      0.027,
+      0.1034
+     ]
+    }
+   ],
+   "hair": [
+    0.429,
+    0.418,
+    0.411
+   ],
+   "beard": null,
+   "tone": 0.6,
+   "tris": [
+    21613,
+    3599,
+    998
+   ],
+   "morphs": 8,
+   "kb": 806
+  },
+  {
+   "id": "e1_hesk",
+   "label": "Hesk, hunter",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "m",
+   "age": "young",
+   "role": "guard",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_hide",
+     "tex": "e1_hide",
+     "slot": "tunic",
+     "kind": "fixed",
+     "mean": [
+      0.1974,
+      0.095,
+      0.0386
+     ]
+    },
+    {
+     "mat": "cloth_e1_hide_dark",
+     "tex": "e1_hide_dark",
+     "slot": "trousers",
+     "kind": "fixed",
+     "mean": [
+      0.0739,
+      0.0266,
+      0.009
+     ]
+    },
+    {
+     "mat": "cloth_e1_rope",
+     "tex": "e1_rope",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.3045,
+      0.2066,
+      0.0916
+     ]
+    },
+    {
+     "mat": "cloth_e1_wool_grey",
+     "tex": "e1_wool_grey",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.149,
+      0.149,
+      0.149
+     ]
+    }
+   ],
+   "hair": [
+    0.2,
+    0.08,
+    0.04
+   ],
+   "beard": "stubble",
+   "tone": 0.5,
+   "tris": [
+    21519,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 911
+  },
+  {
+   "id": "e1_amaya",
+   "label": "Amaya, salt gatherer",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "f",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_linen_cream",
+     "tex": "e1_linen_cream",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.6254,
+      0.5415,
+      0.3867
+     ]
+    },
+    {
+     "mat": "cloth_e1_linen_ochre",
+     "tex": "e1_linen_ochre",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.4149,
+      0.1557,
+      0.0259
+     ]
+    },
+    {
+     "mat": "cloth_e1_rope",
+     "tex": "e1_rope",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.3045,
+      0.2066,
+      0.0916
+     ]
+    },
+    {
+     "mat": "cloth_e1_straw",
+     "tex": "e1_straw",
+     "slot": "hat",
+     "kind": "fixed",
+     "mean": [
+      0.6479,
+      0.4531,
+      0.1558
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": null,
+   "tone": 0.7,
+   "tris": [
+    21499,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 997
+  },
+  {
+   "id": "e1_daruk",
+   "label": "Daruk, path finder",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "m",
+   "age": "middle",
+   "role": "trade",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e1_linen_indigo",
+     "tex": "e1_linen_indigo",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.0164,
+      0.0259,
+      0.0991
+     ]
+    },
+    {
+     "mat": "cloth_e1_wool_ochre",
+     "tex": "e1_wool_ochre",
+     "slot": "sash",
+     "kind": "cloth",
+     "mean": [
+      0.4799,
+      0.1803,
+      0.0298
+     ]
+    },
+    {
+     "mat": "cloth_e1_wrap_sand",
+     "tex": "e1_wrap_sand",
+     "slot": "wrap",
+     "kind": "cloth",
+     "mean": [
+      0.5517,
+      0.4096,
+      0.2254
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": "short",
+   "tone": 0.92,
+   "tris": [
+    21683,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 886
+  },
+  {
+   "id": "keeper_e1",
+   "label": "the Keeper, era 1",
+   "era": 1,
+   "nation": "saahil",
+   "sex": "f",
+   "age": "young",
+   "role": "keeper",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": true,
+   "cloth": [
+    {
+     "mat": "cloth_e1_hide",
+     "tex": "e1_hide",
+     "slot": "tunic",
+     "kind": "fixed",
+     "mean": [
+      0.1974,
+      0.095,
+      0.0386
+     ]
+    },
+    {
+     "mat": "cloth_e1_linen_sand",
+     "tex": "e1_linen_sand",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.5484,
+      0.4074,
+      0.2237
+     ]
+    },
+    {
+     "mat": "cloth_e1_rope",
+     "tex": "e1_rope",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.3045,
+      0.2066,
+      0.0916
+     ]
+    },
+    {
+     "mat": "cloth_e1_wool_ochre",
+     "tex": "e1_wool_ochre",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.4799,
+      0.1803,
+      0.0298
+     ]
+    },
+    {
+     "mat": "cloth_e1_wrap_indigo",
+     "tex": "e1_wrap_indigo",
+     "slot": "wrap",
+     "kind": "cloth",
+     "mean": [
+      0.017,
+      0.027,
+      0.1034
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.6,
+   "tris": [
+    21500,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 943
+  },
+  {
+   "id": "e2_ilaam",
+   "label": "Ilaam, harbour master",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "m",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_cotton_white",
+     "tex": "e2_cotton_white",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.6883,
+      0.6719,
+      0.5866
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_green",
+     "tex": "e2_cotton_green",
+     "slot": "sash",
+     "kind": "cloth",
+     "mean": [
+      0.0531,
+      0.2076,
+      0.1622
+     ]
+    },
+    {
+     "mat": "cloth_e2_straw",
+     "tex": "e2_straw",
+     "slot": "hat",
+     "kind": "fixed",
+     "mean": [
+      0.648,
+      0.4532,
+      0.1559
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": "full",
+   "tone": 0.55,
+   "tris": [
+    13400,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1037
+  },
+  {
+   "id": "e2_lamira",
+   "label": "Lamira, navigator",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "f",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_cotton_green",
+     "tex": "e2_cotton_green",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0531,
+      0.2076,
+      0.1622
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_white",
+     "tex": "e2_cotton_white",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.6883,
+      0.6719,
+      0.5866
+     ]
+    },
+    {
+     "mat": "cloth_e2_wave_blue",
+     "tex": "e2_wave_blue",
+     "slot": "sash",
+     "kind": "cloth",
+     "mean": [
+      0.0387,
+      0.1245,
+      0.2657
+     ]
+    }
+   ],
+   "hair": [
+    0.16,
+    0.1,
+    0.06
+   ],
+   "beard": null,
+   "tone": 0.4,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1004
+  },
+  {
+   "id": "e2_koveth",
+   "label": "Koveth, boat builder",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_canvas",
+     "tex": "e2_canvas",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.2035,
+      0.1606,
+      0.1227
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_blue",
+     "tex": "e2_cotton_blue",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0318,
+      0.084,
+      0.1976
+     ]
+    },
+    {
+     "mat": "cloth_e2_leather",
+     "tex": "e2_leather",
+     "slot": "apron",
+     "kind": "fixed",
+     "mean": [
+      0.0823,
+      0.0297,
+      0.01
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": "short",
+   "tone": 0.68,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 999
+  },
+  {
+   "id": "e2_mereth",
+   "label": "Mereth, sail maker",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "f",
+   "age": "middle",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_cotton_blue",
+     "tex": "e2_cotton_blue",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.0318,
+      0.084,
+      0.1976
+     ]
+    },
+    {
+     "mat": "cloth_e2_wave_blue",
+     "tex": "e2_wave_blue",
+     "slot": "sash",
+     "kind": "cloth",
+     "mean": [
+      0.0387,
+      0.1245,
+      0.2657
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_white",
+     "tex": "e2_cotton_white",
+     "slot": "wrap",
+     "kind": "cloth",
+     "mean": [
+      0.6883,
+      0.6719,
+      0.5866
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": null,
+   "tone": 0.62,
+   "tris": [
+    11960,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 777
+  },
+  {
+   "id": "e2_tovaal",
+   "label": "Tovaal, quay watch",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "m",
+   "age": "young",
+   "role": "guard",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_wave_blue",
+     "tex": "e2_wave_blue",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0387,
+      0.1245,
+      0.2657
+     ]
+    },
+    {
+     "mat": "cloth_e2_canvas",
+     "tex": "e2_canvas",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.2035,
+      0.1606,
+      0.1227
+     ]
+    },
+    {
+     "mat": "cloth_e2_leather",
+     "tex": "e2_leather",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0823,
+      0.0297,
+      0.01
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_blue",
+     "tex": "e2_cotton_blue",
+     "slot": "cap",
+     "kind": "cloth",
+     "mean": [
+      0.0318,
+      0.084,
+      0.1976
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": "stubble",
+   "tone": 0.35,
+   "tris": [
+    13399,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1059
+  },
+  {
+   "id": "e2_oneli",
+   "label": "Oneli, spice trader",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "f",
+   "age": "elder",
+   "role": "trade",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_cotton_green",
+     "tex": "e2_cotton_green",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.0531,
+      0.2076,
+      0.1622
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_white",
+     "tex": "e2_cotton_white",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.6883,
+      0.6719,
+      0.5866
+     ]
+    },
+    {
+     "mat": "cloth_e2_straw",
+     "tex": "e2_straw",
+     "slot": "hat",
+     "kind": "fixed",
+     "mean": [
+      0.648,
+      0.4532,
+      0.1559
+     ]
+    },
+    {
+     "mat": "cloth_e2_wave_blue",
+     "tex": "e2_wave_blue",
+     "slot": "hatband",
+     "kind": "cloth",
+     "mean": [
+      0.0387,
+      0.1245,
+      0.2657
+     ]
+    }
+   ],
+   "hair": [
+    0.26,
+    0.239,
+    0.226
+   ],
+   "beard": null,
+   "tone": 0.8,
+   "tris": [
+    13400,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1031
+  },
+  {
+   "id": "e2_child_pem",
+   "label": "Pem, a harbour child",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "m",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_cotton_white",
+     "tex": "e2_cotton_white",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.6883,
+      0.6719,
+      0.5866
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_blue",
+     "tex": "e2_cotton_blue",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0318,
+      0.084,
+      0.1976
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_green",
+     "tex": "e2_cotton_green",
+     "slot": "sash",
+     "kind": "cloth",
+     "mean": [
+      0.0531,
+      0.2076,
+      0.1622
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.45,
+   "tris": [
+    13399,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 992
+  },
+  {
+   "id": "e2_child_lio",
+   "label": "Lio, a harbour child",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "f",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_cotton_green",
+     "tex": "e2_cotton_green",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.0531,
+      0.2076,
+      0.1622
+     ]
+    },
+    {
+     "mat": "cloth_e2_straw",
+     "tex": "e2_straw",
+     "slot": "hat",
+     "kind": "fixed",
+     "mean": [
+      0.648,
+      0.4532,
+      0.1559
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": null,
+   "tone": 0.75,
+   "tris": [
+    13399,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 949
+  },
+  {
+   "id": "e2_selu",
+   "label": "Selu, rope maker",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "f",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_canvas",
+     "tex": "e2_canvas",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.2035,
+      0.1606,
+      0.1227
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_green",
+     "tex": "e2_cotton_green",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0531,
+      0.2076,
+      0.1622
+     ]
+    },
+    {
+     "mat": "cloth_e2_leather",
+     "tex": "e2_leather",
+     "slot": "apron",
+     "kind": "fixed",
+     "mean": [
+      0.0823,
+      0.0297,
+      0.01
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.72,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 978
+  },
+  {
+   "id": "e2_marro",
+   "label": "Marro, fisher",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "m",
+   "age": "middle",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_cotton_blue",
+     "tex": "e2_cotton_blue",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0318,
+      0.084,
+      0.1976
+     ]
+    },
+    {
+     "mat": "cloth_e2_canvas",
+     "tex": "e2_canvas",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.2035,
+      0.1606,
+      0.1227
+     ]
+    },
+    {
+     "mat": "cloth_e2_straw",
+     "tex": "e2_straw",
+     "slot": "hat",
+     "kind": "fixed",
+     "mean": [
+      0.648,
+      0.4532,
+      0.1559
+     ]
+    },
+    {
+     "mat": "cloth_e2_wave_blue",
+     "tex": "e2_wave_blue",
+     "slot": "hatband",
+     "kind": "cloth",
+     "mean": [
+      0.0387,
+      0.1245,
+      0.2657
+     ]
+    },
+    {
+     "mat": "cloth_e2_leather",
+     "tex": "e2_leather",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0823,
+      0.0297,
+      0.01
+     ]
+    }
+   ],
+   "hair": [
+    0.16,
+    0.1,
+    0.06
+   ],
+   "beard": "full",
+   "tone": 0.5,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1098
+  },
+  {
+   "id": "e2_isel",
+   "label": "Isel, dock clerk",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "f",
+   "age": "young",
+   "role": "trade",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_cotton_white",
+     "tex": "e2_cotton_white",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.6883,
+      0.6719,
+      0.5866
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_blue",
+     "tex": "e2_cotton_blue",
+     "slot": "sash",
+     "kind": "cloth",
+     "mean": [
+      0.0318,
+      0.084,
+      0.1976
+     ]
+    },
+    {
+     "mat": "cloth_e2_wave_blue",
+     "tex": "e2_wave_blue",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.0387,
+      0.1245,
+      0.2657
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.3,
+   "tris": [
+    13400,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 965
+  },
+  {
+   "id": "e2_haldo",
+   "label": "Haldo, reef pilot",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "m",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_wave_blue",
+     "tex": "e2_wave_blue",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0387,
+      0.1245,
+      0.2657
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_white",
+     "tex": "e2_cotton_white",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.6883,
+      0.6719,
+      0.5866
+     ]
+    },
+    {
+     "mat": "cloth_e2_leather",
+     "tex": "e2_leather",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0823,
+      0.0297,
+      0.01
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": "short",
+   "tone": 0.85,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1020
+  },
+  {
+   "id": "e2_umeli",
+   "label": "Umeli, net mender",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "f",
+   "age": "elder",
+   "role": "elder",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_cotton_blue",
+     "tex": "e2_cotton_blue",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.0318,
+      0.084,
+      0.1976
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_green",
+     "tex": "e2_cotton_green",
+     "slot": "wrap",
+     "kind": "cloth",
+     "mean": [
+      0.0531,
+      0.2076,
+      0.1622
+     ]
+    }
+   ],
+   "hair": [
+    0.369,
+    0.363,
+    0.36
+   ],
+   "beard": null,
+   "tone": 0.55,
+   "tris": [
+    11758,
+    3598,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 768
+  },
+  {
+   "id": "e2_tarro",
+   "label": "Tarro, deckhand",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_cotton_white",
+     "tex": "e2_cotton_white",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.6883,
+      0.6719,
+      0.5866
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_blue",
+     "tex": "e2_cotton_blue",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0318,
+      0.084,
+      0.1976
+     ]
+    },
+    {
+     "mat": "cloth_e2_wave_blue",
+     "tex": "e2_wave_blue",
+     "slot": "sash",
+     "kind": "cloth",
+     "mean": [
+      0.0387,
+      0.1245,
+      0.2657
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.45,
+   "tris": [
+    13399,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 962
+  },
+  {
+   "id": "e2_nesha",
+   "label": "Nesha, shipwright",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "f",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e2_canvas",
+     "tex": "e2_canvas",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.2035,
+      0.1606,
+      0.1227
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_blue",
+     "tex": "e2_cotton_blue",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0318,
+      0.084,
+      0.1976
+     ]
+    },
+    {
+     "mat": "cloth_e2_leather",
+     "tex": "e2_leather",
+     "slot": "apron",
+     "kind": "fixed",
+     "mean": [
+      0.0823,
+      0.0297,
+      0.01
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.65,
+   "tris": [
+    13399,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 993
+  },
+  {
+   "id": "keeper_e2",
+   "label": "the Keeper, era 2",
+   "era": 2,
+   "nation": "velamar",
+   "sex": "f",
+   "age": "young",
+   "role": "keeper",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": true,
+   "cloth": [
+    {
+     "mat": "cloth_e2_wave_blue",
+     "tex": "e2_wave_blue",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0387,
+      0.1245,
+      0.2657
+     ]
+    },
+    {
+     "mat": "cloth_e2_canvas",
+     "tex": "e2_canvas",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.2035,
+      0.1606,
+      0.1227
+     ]
+    },
+    {
+     "mat": "cloth_e2_leather",
+     "tex": "e2_leather",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0823,
+      0.0297,
+      0.01
+     ]
+    },
+    {
+     "mat": "cloth_e2_straw",
+     "tex": "e2_straw",
+     "slot": "hat",
+     "kind": "fixed",
+     "mean": [
+      0.648,
+      0.4532,
+      0.1559
+     ]
+    },
+    {
+     "mat": "cloth_e2_cotton_green",
+     "tex": "e2_cotton_green",
+     "slot": "hatband",
+     "kind": "cloth",
+     "mean": [
+      0.0531,
+      0.2076,
+      0.1622
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.6,
+   "tris": [
+    13400,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1031
+  },
+  {
+   "id": "e3_brakrik",
+   "label": "Brakrik, foundry master",
+   "era": 3,
+   "nation": "korra",
+   "sex": "m",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_wool_brown",
+     "tex": "e3_wool_brown",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1118,
+      0.0534,
+      0.0231
+     ]
+    },
+    {
+     "mat": "cloth_e3_wool_grey",
+     "tex": "e3_wool_grey",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.149,
+      0.149,
+      0.149
+     ]
+    },
+    {
+     "mat": "cloth_e3_tweed",
+     "tex": "e3_tweed",
+     "slot": "vest",
+     "kind": "cloth",
+     "mean": [
+      0.126,
+      0.0882,
+      0.0504
+     ]
+    },
+    {
+     "mat": "cloth_e3_leather",
+     "tex": "e3_leather",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0769,
+      0.0277,
+      0.0093
+     ]
+    }
+   ],
+   "hair": [
+    0.16,
+    0.1,
+    0.06
+   ],
+   "beard": "full",
+   "tone": 0.3,
+   "tris": [
+    13400,
+    3599,
+    998
+   ],
+   "morphs": 8,
+   "kb": 1092
+  },
+  {
+   "id": "e3_veska",
+   "label": "Veska, rail engineer",
+   "era": 3,
+   "nation": "korra",
+   "sex": "f",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_tweed",
+     "tex": "e3_tweed",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.126,
+      0.0882,
+      0.0504
+     ]
+    },
+    {
+     "mat": "cloth_e3_wool_grey",
+     "tex": "e3_wool_grey",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.149,
+      0.149,
+      0.149
+     ]
+    },
+    {
+     "mat": "cloth_e3_wool_brown",
+     "tex": "e3_wool_brown",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.1118,
+      0.0534,
+      0.0231
+     ]
+    },
+    {
+     "mat": "cloth_e3_leather",
+     "tex": "e3_leather",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0769,
+      0.0277,
+      0.0093
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.25,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 977
+  },
+  {
+   "id": "e3_durren",
+   "label": "Durren, smith",
+   "era": 3,
+   "nation": "korra",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_linen_soot",
+     "tex": "e3_linen_soot",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0683,
+      0.0607,
+      0.0553
+     ]
+    },
+    {
+     "mat": "cloth_e3_wool_grey",
+     "tex": "e3_wool_grey",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.149,
+      0.149,
+      0.149
+     ]
+    },
+    {
+     "mat": "cloth_e3_leather",
+     "tex": "e3_leather",
+     "slot": "apron",
+     "kind": "fixed",
+     "mean": [
+      0.0769,
+      0.0277,
+      0.0093
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": "short",
+   "tone": 0.6,
+   "tris": [
+    13508,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 886
+  },
+  {
+   "id": "e3_hollin",
+   "label": "Hollin, boiler fitter",
+   "era": 3,
+   "nation": "korra",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_denim_blue",
+     "tex": "e3_denim_blue",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0283,
+      0.0592,
+      0.1468
+     ]
+    },
+    {
+     "mat": "cloth_e3_leather",
+     "tex": "e3_leather",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0769,
+      0.0277,
+      0.0093
+     ]
+    },
+    {
+     "mat": "cloth_e3_tweed",
+     "tex": "e3_tweed",
+     "slot": "cap",
+     "kind": "cloth",
+     "mean": [
+      0.126,
+      0.0882,
+      0.0504
+     ]
+    }
+   ],
+   "hair": [
+    0.28,
+    0.18,
+    0.1
+   ],
+   "beard": "stubble",
+   "tone": 0.45,
+   "tris": [
+    13399,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1076
+  },
+  {
+   "id": "e3_marga",
+   "label": "Marga, mill weaver",
+   "era": 3,
+   "nation": "korra",
+   "sex": "f",
+   "age": "middle",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_wool_brown",
+     "tex": "e3_wool_brown",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.1118,
+      0.0534,
+      0.0231
+     ]
+    },
+    {
+     "mat": "cloth_e3_linen_cream",
+     "tex": "e3_linen_cream",
+     "slot": "apron",
+     "kind": "cloth",
+     "mean": [
+      0.6259,
+      0.5417,
+      0.387
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.35,
+   "tris": [
+    12616,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 784
+  },
+  {
+   "id": "e3_gorvan",
+   "label": "Gorvan, yard warden",
+   "era": 3,
+   "nation": "korra",
+   "sex": "m",
+   "age": "young",
+   "role": "guard",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_wool_navy",
+     "tex": "e3_wool_navy",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0117,
+      0.0177,
+      0.0546
+     ]
+    },
+    {
+     "mat": "cloth_e3_wool_grey",
+     "tex": "e3_wool_grey",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.149,
+      0.149,
+      0.149
+     ]
+    },
+    {
+     "mat": "cloth_e3_leather",
+     "tex": "e3_leather",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0769,
+      0.0277,
+      0.0093
+     ]
+    }
+   ],
+   "hair": [
+    0.16,
+    0.1,
+    0.06
+   ],
+   "beard": "moustache",
+   "tone": 0.5,
+   "tris": [
+    13399,
+    3599,
+    998
+   ],
+   "morphs": 8,
+   "kb": 1057
+  },
+  {
+   "id": "e3_child_tam",
+   "label": "Tam, a yard child",
+   "era": 3,
+   "nation": "korra",
+   "sex": "m",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_wool_grey",
+     "tex": "e3_wool_grey",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.149,
+      0.149,
+      0.149
+     ]
+    },
+    {
+     "mat": "cloth_e3_wool_brown",
+     "tex": "e3_wool_brown",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1118,
+      0.0534,
+      0.0231
+     ]
+    },
+    {
+     "mat": "cloth_e3_leather",
+     "tex": "e3_leather",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0769,
+      0.0277,
+      0.0093
+     ]
+    },
+    {
+     "mat": "cloth_e3_tweed",
+     "tex": "e3_tweed",
+     "slot": "cap",
+     "kind": "cloth",
+     "mean": [
+      0.126,
+      0.0882,
+      0.0504
+     ]
+    }
+   ],
+   "hair": [
+    0.28,
+    0.18,
+    0.1
+   ],
+   "beard": null,
+   "tone": 0.35,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1026
+  },
+  {
+   "id": "e3_child_wren",
+   "label": "Wren, a yard child",
+   "era": 3,
+   "nation": "korra",
+   "sex": "f",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_wool_navy",
+     "tex": "e3_wool_navy",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.0117,
+      0.0177,
+      0.0546
+     ]
+    },
+    {
+     "mat": "cloth_e3_linen_cream",
+     "tex": "e3_linen_cream",
+     "slot": "apron",
+     "kind": "cloth",
+     "mean": [
+      0.6259,
+      0.5417,
+      0.387
+     ]
+    }
+   ],
+   "hair": [
+    0.28,
+    0.18,
+    0.1
+   ],
+   "beard": null,
+   "tone": 0.5,
+   "tris": [
+    13400,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 970
+  },
+  {
+   "id": "e3_ottil",
+   "label": "Ottil, rail surveyor",
+   "era": 3,
+   "nation": "korra",
+   "sex": "m",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_wool_grey",
+     "tex": "e3_wool_grey",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.149,
+      0.149,
+      0.149
+     ]
+    },
+    {
+     "mat": "cloth_e3_wool_brown",
+     "tex": "e3_wool_brown",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1118,
+      0.0534,
+      0.0231
+     ]
+    },
+    {
+     "mat": "cloth_e3_linen_cream",
+     "tex": "e3_linen_cream",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.6259,
+      0.5417,
+      0.387
+     ]
+    },
+    {
+     "mat": "cloth_e3_leather",
+     "tex": "e3_leather",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0769,
+      0.0277,
+      0.0093
+     ]
+    },
+    {
+     "mat": "cloth_e3_tweed",
+     "tex": "e3_tweed",
+     "slot": "cap",
+     "kind": "cloth",
+     "mean": [
+      0.126,
+      0.0882,
+      0.0504
+     ]
+    }
+   ],
+   "hair": [
+    0.28,
+    0.18,
+    0.1
+   ],
+   "beard": "short",
+   "tone": 0.55,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1148
+  },
+  {
+   "id": "e3_isbe",
+   "label": "Isbe, telegraph clerk",
+   "era": 3,
+   "nation": "korra",
+   "sex": "f",
+   "age": "young",
+   "role": "trade",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_wool_navy",
+     "tex": "e3_wool_navy",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.0117,
+      0.0177,
+      0.0546
+     ]
+    },
+    {
+     "mat": "cloth_e3_linen_cream",
+     "tex": "e3_linen_cream",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.6259,
+      0.5417,
+      0.387
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.4,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 961
+  },
+  {
+   "id": "e3_harrik",
+   "label": "Harrik, coal porter",
+   "era": 3,
+   "nation": "korra",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_linen_soot",
+     "tex": "e3_linen_soot",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0683,
+      0.0607,
+      0.0553
+     ]
+    },
+    {
+     "mat": "cloth_e3_wool_grey",
+     "tex": "e3_wool_grey",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.149,
+      0.149,
+      0.149
+     ]
+    },
+    {
+     "mat": "cloth_e3_leather",
+     "tex": "e3_leather",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0769,
+      0.0277,
+      0.0093
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": "stubble",
+   "tone": 0.8,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1006
+  },
+  {
+   "id": "e3_morwa",
+   "label": "Morwa, mill overseer",
+   "era": 3,
+   "nation": "korra",
+   "sex": "f",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_wool_brown",
+     "tex": "e3_wool_brown",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1118,
+      0.0534,
+      0.0231
+     ]
+    },
+    {
+     "mat": "cloth_e3_wool_grey",
+     "tex": "e3_wool_grey",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.149,
+      0.149,
+      0.149
+     ]
+    },
+    {
+     "mat": "cloth_e3_tweed",
+     "tex": "e3_tweed",
+     "slot": "vest",
+     "kind": "cloth",
+     "mean": [
+      0.126,
+      0.0882,
+      0.0504
+     ]
+    },
+    {
+     "mat": "cloth_e3_leather",
+     "tex": "e3_leather",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0769,
+      0.0277,
+      0.0093
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.3,
+   "tris": [
+    13400,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1036
+  },
+  {
+   "id": "e3_corrin",
+   "label": "Corrin, rivet setter",
+   "era": 3,
+   "nation": "korra",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_denim_blue",
+     "tex": "e3_denim_blue",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0283,
+      0.0592,
+      0.1468
+     ]
+    },
+    {
+     "mat": "cloth_e3_leather",
+     "tex": "e3_leather",
+     "slot": "gloves",
+     "kind": "fixed",
+     "mean": [
+      0.0769,
+      0.0277,
+      0.0093
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.25,
+   "tris": [
+    13400,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 986
+  },
+  {
+   "id": "e3_elda",
+   "label": "Elda, retired engine driver",
+   "era": 3,
+   "nation": "korra",
+   "sex": "f",
+   "age": "elder",
+   "role": "elder",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_wool_grey",
+     "tex": "e3_wool_grey",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.149,
+      0.149,
+      0.149
+     ]
+    },
+    {
+     "mat": "cloth_e3_tweed",
+     "tex": "e3_tweed",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.126,
+      0.0882,
+      0.0504
+     ]
+    },
+    {
+     "mat": "cloth_e3_linen_cream",
+     "tex": "e3_linen_cream",
+     "slot": "wrap",
+     "kind": "cloth",
+     "mean": [
+      0.6259,
+      0.5417,
+      0.387
+     ]
+    }
+   ],
+   "hair": [
+    0.46,
+    0.456,
+    0.455
+   ],
+   "beard": null,
+   "tone": 0.5,
+   "tris": [
+    12219,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 842
+  },
+  {
+   "id": "e3_brannoc",
+   "label": "Brannoc, pattern maker",
+   "era": 3,
+   "nation": "korra",
+   "sex": "m",
+   "age": "middle",
+   "role": "trade",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e3_linen_cream",
+     "tex": "e3_linen_cream",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.6259,
+      0.5417,
+      0.387
+     ]
+    },
+    {
+     "mat": "cloth_e3_wool_brown",
+     "tex": "e3_wool_brown",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1118,
+      0.0534,
+      0.0231
+     ]
+    },
+    {
+     "mat": "cloth_e3_leather",
+     "tex": "e3_leather",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0769,
+      0.0277,
+      0.0093
+     ]
+    }
+   ],
+   "hair": [
+    0.172,
+    0.168,
+    0.168
+   ],
+   "beard": "full",
+   "tone": 0.65,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1056
+  },
+  {
+   "id": "keeper_e3",
+   "label": "the Keeper, era 3",
+   "era": 3,
+   "nation": "korra",
+   "sex": "f",
+   "age": "young",
+   "role": "keeper",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": true,
+   "cloth": [
+    {
+     "mat": "cloth_e3_tweed",
+     "tex": "e3_tweed",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.126,
+      0.0882,
+      0.0504
+     ]
+    },
+    {
+     "mat": "cloth_e3_wool_brown",
+     "tex": "e3_wool_brown",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1118,
+      0.0534,
+      0.0231
+     ]
+    },
+    {
+     "mat": "cloth_e3_wool_grey",
+     "tex": "e3_wool_grey",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.149,
+      0.149,
+      0.149
+     ]
+    },
+    {
+     "mat": "cloth_e3_leather",
+     "tex": "e3_leather",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0769,
+      0.0277,
+      0.0093
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.6,
+   "tris": [
+    13400,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1031
+  },
+  {
+   "id": "e4_qadir",
+   "label": "Qadir, oil field engineer",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "m",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_khaki",
+     "tex": "e4_khaki",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.3146,
+      0.2573,
+      0.1272
+     ]
+    },
+    {
+     "mat": "cloth_e4_leather",
+     "tex": "e4_leather",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0806,
+      0.029,
+      0.0097
+     ]
+    },
+    {
+     "mat": "cloth_e4_felt",
+     "tex": "e4_felt",
+     "slot": "hat",
+     "kind": "fixed",
+     "mean": [
+      0.0636,
+      0.0461,
+      0.0316
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": "moustache",
+   "tone": 0.7,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1008
+  },
+  {
+   "id": "e4_ilsa",
+   "label": "Ilsa, line telegrapher",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "f",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_wool_plum",
+     "tex": "e4_wool_plum",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.1106,
+      0.0297,
+      0.0742
+     ]
+    },
+    {
+     "mat": "cloth_e4_wool_charcoal",
+     "tex": "e4_wool_charcoal",
+     "slot": "vest",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0284,
+      0.0349
+     ]
+    },
+    {
+     "mat": "cloth_e4_cotton_white",
+     "tex": "e4_cotton_white",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.6831,
+      0.6674,
+      0.5823
+     ]
+    }
+   ],
+   "hair": [
+    0.28,
+    0.18,
+    0.1
+   ],
+   "beard": null,
+   "tone": 0.3,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1023
+  },
+  {
+   "id": "e4_rafel",
+   "label": "Rafel, lineman",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_denim",
+     "tex": "e4_denim",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0286,
+      0.0599,
+      0.1486
+     ]
+    },
+    {
+     "mat": "cloth_e4_leather",
+     "tex": "e4_leather",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0806,
+      0.029,
+      0.0097
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": "stubble",
+   "tone": 0.55,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1055
+  },
+  {
+   "id": "e4_dorra",
+   "label": "Dorra, refinery chemist",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "f",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_cotton_white",
+     "tex": "e4_cotton_white",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.6831,
+      0.6674,
+      0.5823
+     ]
+    },
+    {
+     "mat": "cloth_e4_wool_charcoal",
+     "tex": "e4_wool_charcoal",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0284,
+      0.0349
+     ]
+    },
+    {
+     "mat": "cloth_e4_leather",
+     "tex": "e4_leather",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0806,
+      0.029,
+      0.0097
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.85,
+   "tris": [
+    13400,
+    3598,
+    999
+   ],
+   "morphs": 8,
+   "kb": 926
+  },
+  {
+   "id": "e4_basten",
+   "label": "Basten, rig driller",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_cotton_rust",
+     "tex": "e4_cotton_rust",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.2492,
+      0.0558,
+      0.0161
+     ]
+    },
+    {
+     "mat": "cloth_e4_denim",
+     "tex": "e4_denim",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0286,
+      0.0599,
+      0.1486
+     ]
+    },
+    {
+     "mat": "cloth_e4_leather",
+     "tex": "e4_leather",
+     "slot": "apron",
+     "kind": "fixed",
+     "mean": [
+      0.0806,
+      0.029,
+      0.0097
+     ]
+    },
+    {
+     "mat": "cloth_e4_felt",
+     "tex": "e4_felt",
+     "slot": "cap",
+     "kind": "fixed",
+     "mean": [
+      0.0636,
+      0.0461,
+      0.0316
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": "full",
+   "tone": 0.4,
+   "tris": [
+    13400,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1043
+  },
+  {
+   "id": "e4_korvel",
+   "label": "Korvel, depot guard",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "m",
+   "age": "young",
+   "role": "guard",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_wool_charcoal",
+     "tex": "e4_wool_charcoal",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0284,
+      0.0349
+     ]
+    },
+    {
+     "mat": "cloth_e4_leather",
+     "tex": "e4_leather",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0806,
+      0.029,
+      0.0097
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": "stubble",
+   "tone": 0.6,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1032
+  },
+  {
+   "id": "e4_child_omi",
+   "label": "Omi, a depot child",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "m",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_khaki",
+     "tex": "e4_khaki",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.3146,
+      0.2573,
+      0.1272
+     ]
+    },
+    {
+     "mat": "cloth_e4_denim",
+     "tex": "e4_denim",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0286,
+      0.0599,
+      0.1486
+     ]
+    },
+    {
+     "mat": "cloth_e4_wool_charcoal",
+     "tex": "e4_wool_charcoal",
+     "slot": "vest",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0284,
+      0.0349
+     ]
+    },
+    {
+     "mat": "cloth_e4_felt",
+     "tex": "e4_felt",
+     "slot": "cap",
+     "kind": "fixed",
+     "mean": [
+      0.0636,
+      0.0461,
+      0.0316
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.8,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1021
+  },
+  {
+   "id": "e4_child_bel",
+   "label": "Bel, a depot child",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "f",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_wool_plum",
+     "tex": "e4_wool_plum",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.1106,
+      0.0297,
+      0.0742
+     ]
+    },
+    {
+     "mat": "cloth_e4_cotton_white",
+     "tex": "e4_cotton_white",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.6831,
+      0.6674,
+      0.5823
+     ]
+    }
+   ],
+   "hair": [
+    0.28,
+    0.18,
+    0.1
+   ],
+   "beard": null,
+   "tone": 0.4,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 979
+  },
+  {
+   "id": "e4_qorran",
+   "label": "Qorran, well foreman",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "m",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_cotton_white",
+     "tex": "e4_cotton_white",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.6831,
+      0.6674,
+      0.5823
+     ]
+    },
+    {
+     "mat": "cloth_e4_khaki",
+     "tex": "e4_khaki",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.3146,
+      0.2573,
+      0.1272
+     ]
+    },
+    {
+     "mat": "cloth_e4_leather",
+     "tex": "e4_leather",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0806,
+      0.029,
+      0.0097
+     ]
+    },
+    {
+     "mat": "cloth_e4_felt",
+     "tex": "e4_felt",
+     "slot": "hat",
+     "kind": "fixed",
+     "mean": [
+      0.0636,
+      0.0461,
+      0.0316
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": "full",
+   "tone": 0.75,
+   "tris": [
+    13399,
+    3600,
+    998
+   ],
+   "morphs": 8,
+   "kb": 1054
+  },
+  {
+   "id": "e4_neyra",
+   "label": "Neyra, lamp maker",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "f",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_cotton_rust",
+     "tex": "e4_cotton_rust",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.2492,
+      0.0558,
+      0.0161
+     ]
+    },
+    {
+     "mat": "cloth_e4_wool_charcoal",
+     "tex": "e4_wool_charcoal",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0284,
+      0.0349
+     ]
+    },
+    {
+     "mat": "cloth_e4_leather",
+     "tex": "e4_leather",
+     "slot": "apron",
+     "kind": "fixed",
+     "mean": [
+      0.0806,
+      0.029,
+      0.0097
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.55,
+   "tris": [
+    13399,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 964
+  },
+  {
+   "id": "e4_vosk",
+   "label": "Vosk, pipe fitter",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_denim",
+     "tex": "e4_denim",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0286,
+      0.0599,
+      0.1486
+     ]
+    },
+    {
+     "mat": "cloth_e4_leather",
+     "tex": "e4_leather",
+     "slot": "gloves",
+     "kind": "fixed",
+     "mean": [
+      0.0806,
+      0.029,
+      0.0097
+     ]
+    }
+   ],
+   "hair": [
+    0.16,
+    0.1,
+    0.06
+   ],
+   "beard": "stubble",
+   "tone": 0.35,
+   "tris": [
+    13399,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1083
+  },
+  {
+   "id": "e4_halsi",
+   "label": "Halsi, ledger keeper",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "f",
+   "age": "middle",
+   "role": "trade",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_wool_charcoal",
+     "tex": "e4_wool_charcoal",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0284,
+      0.0349
+     ]
+    },
+    {
+     "mat": "cloth_e4_cotton_white",
+     "tex": "e4_cotton_white",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.6831,
+      0.6674,
+      0.5823
+     ]
+    },
+    {
+     "mat": "cloth_e4_wool_plum",
+     "tex": "e4_wool_plum",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.1106,
+      0.0297,
+      0.0742
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": null,
+   "tone": 0.8,
+   "tris": [
+    13399,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 955
+  },
+  {
+   "id": "e4_dekk",
+   "label": "Dekk, lorry driver",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_khaki",
+     "tex": "e4_khaki",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.3146,
+      0.2573,
+      0.1272
+     ]
+    },
+    {
+     "mat": "cloth_e4_wool_charcoal",
+     "tex": "e4_wool_charcoal",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0284,
+      0.0349
+     ]
+    },
+    {
+     "mat": "cloth_e4_leather",
+     "tex": "e4_leather",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0806,
+      0.029,
+      0.0097
+     ]
+    },
+    {
+     "mat": "cloth_e4_felt",
+     "tex": "e4_felt",
+     "slot": "cap",
+     "kind": "fixed",
+     "mean": [
+      0.0636,
+      0.0461,
+      0.0316
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": "moustache",
+   "tone": 0.6,
+   "tris": [
+    13400,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1023
+  },
+  {
+   "id": "e4_teskel",
+   "label": "Teskel, salt pass elder",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "m",
+   "age": "elder",
+   "role": "elder",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_khaki",
+     "tex": "e4_khaki",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.3146,
+      0.2573,
+      0.1272
+     ]
+    },
+    {
+     "mat": "cloth_e4_wool_charcoal",
+     "tex": "e4_wool_charcoal",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0284,
+      0.0349
+     ]
+    },
+    {
+     "mat": "cloth_e4_cotton_white",
+     "tex": "e4_cotton_white",
+     "slot": "wrap",
+     "kind": "cloth",
+     "mean": [
+      0.6831,
+      0.6674,
+      0.5823
+     ]
+    }
+   ],
+   "hair": [
+    0.415,
+    0.409,
+    0.408
+   ],
+   "beard": "full",
+   "tone": 0.7,
+   "tris": [
+    12779,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 922
+  },
+  {
+   "id": "e4_rinna",
+   "label": "Rinna, wire inspector",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "f",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e4_wool_charcoal",
+     "tex": "e4_wool_charcoal",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0284,
+      0.0349
+     ]
+    },
+    {
+     "mat": "cloth_e4_khaki",
+     "tex": "e4_khaki",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.3146,
+      0.2573,
+      0.1272
+     ]
+    },
+    {
+     "mat": "cloth_e4_cotton_white",
+     "tex": "e4_cotton_white",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.6831,
+      0.6674,
+      0.5823
+     ]
+    },
+    {
+     "mat": "cloth_e4_leather",
+     "tex": "e4_leather",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0806,
+      0.029,
+      0.0097
+     ]
+    },
+    {
+     "mat": "cloth_e4_felt",
+     "tex": "e4_felt",
+     "slot": "hat",
+     "kind": "fixed",
+     "mean": [
+      0.0636,
+      0.0461,
+      0.0316
+     ]
+    }
+   ],
+   "hair": [
+    0.2,
+    0.08,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.2,
+   "tris": [
+    13399,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 986
+  },
+  {
+   "id": "keeper_e4",
+   "label": "the Keeper, era 4",
+   "era": 4,
+   "nation": "qeyra",
+   "sex": "f",
+   "age": "young",
+   "role": "keeper",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": true,
+   "cloth": [
+    {
+     "mat": "cloth_e4_khaki",
+     "tex": "e4_khaki",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.3146,
+      0.2573,
+      0.1272
+     ]
+    },
+    {
+     "mat": "cloth_e4_denim",
+     "tex": "e4_denim",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0286,
+      0.0599,
+      0.1486
+     ]
+    },
+    {
+     "mat": "cloth_e4_cotton_white",
+     "tex": "e4_cotton_white",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.6831,
+      0.6674,
+      0.5823
+     ]
+    },
+    {
+     "mat": "cloth_e4_leather",
+     "tex": "e4_leather",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0806,
+      0.029,
+      0.0097
+     ]
+    },
+    {
+     "mat": "cloth_e4_felt",
+     "tex": "e4_felt",
+     "slot": "hat",
+     "kind": "fixed",
+     "mean": [
+      0.0636,
+      0.0461,
+      0.0316
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.6,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1050
+  },
+  {
+   "id": "e5_zerin",
+   "label": "Zerin, site engineer",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "f",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_shirt_blue",
+     "tex": "e5_shirt_blue",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.4583,
+      0.582,
+      0.7192
+     ]
+    },
+    {
+     "mat": "cloth_e5_cotton_navy",
+     "tex": "e5_cotton_navy",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0104,
+      0.0161,
+      0.0493
+     ]
+    },
+    {
+     "mat": "cloth_e5_hivis",
+     "tex": "e5_hivis",
+     "slot": "vest",
+     "kind": "fixed",
+     "mean": [
+      0.6338,
+      0.7112,
+      0.0846
+     ]
+    },
+    {
+     "mat": "cloth_e5_hardhat",
+     "tex": "e5_hardhat",
+     "slot": "helmet",
+     "kind": "fixed",
+     "mean": [
+      0.7528,
+      0.5562,
+      0.026
+     ]
+    },
+    {
+     "mat": "cloth_e5_boots",
+     "tex": "e5_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0214,
+      0.0165,
+      0.0139
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.65,
+   "tris": [
+    13399,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 984
+  },
+  {
+   "id": "e5_maddoc",
+   "label": "Maddoc, operations manager",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "m",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_suit_grey",
+     "tex": "e5_suit_grey",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.073,
+      0.0765,
+      0.0875
+     ]
+    },
+    {
+     "mat": "cloth_e5_shirt_white",
+     "tex": "e5_shirt_white",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.7326,
+      0.7399,
+      0.6967
+     ]
+    },
+    {
+     "mat": "cloth_e5_shoes",
+     "tex": "e5_shoes",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0053
+     ]
+    }
+   ],
+   "hair": [
+    0.16,
+    0.1,
+    0.06
+   ],
+   "beard": "short",
+   "tone": 0.35,
+   "tris": [
+    13400,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1035
+  },
+  {
+   "id": "e5_aysel",
+   "label": "Aysel, paramedic",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "f",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_medic_green",
+     "tex": "e5_medic_green",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0288,
+      0.1823,
+      0.1198
+     ]
+    },
+    {
+     "mat": "cloth_e5_belt",
+     "tex": "e5_belt",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0052
+     ]
+    },
+    {
+     "mat": "cloth_e5_boots",
+     "tex": "e5_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0214,
+      0.0165,
+      0.0139
+     ]
+    }
+   ],
+   "hair": [
+    0.2,
+    0.08,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.5,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 978
+  },
+  {
+   "id": "e5_tarik",
+   "label": "Tarik, crane operator",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_cotton_grey",
+     "tex": "e5_cotton_grey",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1386,
+      0.1386,
+      0.1386
+     ]
+    },
+    {
+     "mat": "cloth_e5_cargo",
+     "tex": "e5_cargo",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0738,
+      0.0759,
+      0.0487
+     ]
+    },
+    {
+     "mat": "cloth_e5_hivis",
+     "tex": "e5_hivis",
+     "slot": "vest",
+     "kind": "fixed",
+     "mean": [
+      0.6338,
+      0.7112,
+      0.0846
+     ]
+    },
+    {
+     "mat": "cloth_e5_hardhat",
+     "tex": "e5_hardhat",
+     "slot": "helmet",
+     "kind": "fixed",
+     "mean": [
+      0.7528,
+      0.5562,
+      0.026
+     ]
+    },
+    {
+     "mat": "cloth_e5_boots",
+     "tex": "e5_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0214,
+      0.0165,
+      0.0139
+     ]
+    },
+    {
+     "mat": "cloth_e5_gloves",
+     "tex": "e5_gloves",
+     "slot": "gloves",
+     "kind": "fixed",
+     "mean": [
+      0.0773,
+      0.0671,
+      0.0589
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": "stubble",
+   "tone": 0.9,
+   "tris": [
+    13399,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1080
+  },
+  {
+   "id": "e5_naveen",
+   "label": "Naveen, city warden",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "m",
+   "age": "young",
+   "role": "guard",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_warden",
+     "tex": "e5_warden",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0149,
+      0.0438,
+      0.0438
+     ]
+    },
+    {
+     "mat": "cloth_e5_belt",
+     "tex": "e5_belt",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0052
+     ]
+    },
+    {
+     "mat": "cloth_e5_boots",
+     "tex": "e5_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0214,
+      0.0165,
+      0.0139
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.55,
+   "tris": [
+    13399,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 925
+  },
+  {
+   "id": "e5_ruth",
+   "label": "Ruthel, data analyst",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "f",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_knit_rust",
+     "tex": "e5_knit_rust",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.2412,
+      0.054,
+      0.0155
+     ]
+    },
+    {
+     "mat": "cloth_e5_cotton_navy",
+     "tex": "e5_cotton_navy",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0104,
+      0.0161,
+      0.0493
+     ]
+    },
+    {
+     "mat": "cloth_e5_shoes",
+     "tex": "e5_shoes",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0053
+     ]
+    }
+   ],
+   "hair": [
+    0.301,
+    0.21,
+    0.179
+   ],
+   "beard": null,
+   "tone": 0.2,
+   "tris": [
+    13400,
+    3598,
+    999
+   ],
+   "morphs": 8,
+   "kb": 971
+  },
+  {
+   "id": "e5_child_kai",
+   "label": "Kai, a city child",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "m",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_hoodie",
+     "tex": "e5_hoodie",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0621,
+      0.0918,
+      0.1167
+     ]
+    },
+    {
+     "mat": "cloth_e5_jeans",
+     "tex": "e5_jeans",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0618,
+      0.1538
+     ]
+    },
+    {
+     "mat": "cloth_e5_shoes",
+     "tex": "e5_shoes",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0053
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.6,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 993
+  },
+  {
+   "id": "e5_child_mina",
+   "label": "Mina, a city child",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "f",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_knit_yellow",
+     "tex": "e5_knit_yellow",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.6359,
+      0.4034,
+      0.0406
+     ]
+    },
+    {
+     "mat": "cloth_e5_jeans",
+     "tex": "e5_jeans",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0618,
+      0.1538
+     ]
+    },
+    {
+     "mat": "cloth_e5_shoes",
+     "tex": "e5_shoes",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0053
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.3,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 979
+  },
+  {
+   "id": "e5_orin",
+   "label": "Orin, architect",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "m",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_knit_grey",
+     "tex": "e5_knit_grey",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1303,
+      0.1303,
+      0.1303
+     ]
+    },
+    {
+     "mat": "cloth_e5_cotton_navy",
+     "tex": "e5_cotton_navy",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0104,
+      0.0161,
+      0.0493
+     ]
+    },
+    {
+     "mat": "cloth_e5_shirt_white",
+     "tex": "e5_shirt_white",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.7326,
+      0.7399,
+      0.6967
+     ]
+    },
+    {
+     "mat": "cloth_e5_shoes",
+     "tex": "e5_shoes",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0053
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": "short",
+   "tone": 0.75,
+   "tris": [
+    13400,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1056
+  },
+  {
+   "id": "e5_seda",
+   "label": "Seda, bus driver",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "f",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_cotton_navy",
+     "tex": "e5_cotton_navy",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0104,
+      0.0161,
+      0.0493
+     ]
+    },
+    {
+     "mat": "cloth_e5_belt",
+     "tex": "e5_belt",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0052
+     ]
+    },
+    {
+     "mat": "cloth_e5_shoes",
+     "tex": "e5_shoes",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0053
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.45,
+   "tris": [
+    13400,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 966
+  },
+  {
+   "id": "e5_kellan",
+   "label": "Kellan, courier",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_hoodie",
+     "tex": "e5_hoodie",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0621,
+      0.0918,
+      0.1167
+     ]
+    },
+    {
+     "mat": "cloth_e5_jeans",
+     "tex": "e5_jeans",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0618,
+      0.1538
+     ]
+    },
+    {
+     "mat": "cloth_e5_shoes",
+     "tex": "e5_shoes",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0053
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.5,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 958
+  },
+  {
+   "id": "e5_imra",
+   "label": "Imra, surgeon",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "f",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_medic_green",
+     "tex": "e5_medic_green",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0288,
+      0.1823,
+      0.1198
+     ]
+    },
+    {
+     "mat": "cloth_e5_shoes",
+     "tex": "e5_shoes",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0053
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.9,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 923
+  },
+  {
+   "id": "e5_dov",
+   "label": "Dov, retired teacher",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "m",
+   "age": "elder",
+   "role": "elder",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_knit_rust",
+     "tex": "e5_knit_rust",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.2412,
+      0.054,
+      0.0155
+     ]
+    },
+    {
+     "mat": "cloth_e5_cotton_grey",
+     "tex": "e5_cotton_grey",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1386,
+      0.1386,
+      0.1386
+     ]
+    },
+    {
+     "mat": "cloth_e5_shoes",
+     "tex": "e5_shoes",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0053
+     ]
+    }
+   ],
+   "hair": [
+    0.36,
+    0.358,
+    0.358
+   ],
+   "beard": "full",
+   "tone": 0.3,
+   "tris": [
+    13400,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1063
+  },
+  {
+   "id": "e5_yara",
+   "label": "Yara, welder",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "f",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_cotton_grey",
+     "tex": "e5_cotton_grey",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1386,
+      0.1386,
+      0.1386
+     ]
+    },
+    {
+     "mat": "cloth_e5_cargo",
+     "tex": "e5_cargo",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0738,
+      0.0759,
+      0.0487
+     ]
+    },
+    {
+     "mat": "cloth_e5_hivis",
+     "tex": "e5_hivis",
+     "slot": "vest",
+     "kind": "fixed",
+     "mean": [
+      0.6338,
+      0.7112,
+      0.0846
+     ]
+    },
+    {
+     "mat": "cloth_e5_hardhat",
+     "tex": "e5_hardhat",
+     "slot": "helmet",
+     "kind": "fixed",
+     "mean": [
+      0.7528,
+      0.5562,
+      0.026
+     ]
+    },
+    {
+     "mat": "cloth_e5_gloves",
+     "tex": "e5_gloves",
+     "slot": "gloves",
+     "kind": "fixed",
+     "mean": [
+      0.0773,
+      0.0671,
+      0.0589
+     ]
+    },
+    {
+     "mat": "cloth_e5_boots",
+     "tex": "e5_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0214,
+      0.0165,
+      0.0139
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.6,
+   "tris": [
+    13400,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 988
+  },
+  {
+   "id": "e5_pell",
+   "label": "Pell, cafe owner",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "m",
+   "age": "young",
+   "role": "trade",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e5_shirt_white",
+     "tex": "e5_shirt_white",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.7326,
+      0.7399,
+      0.6967
+     ]
+    },
+    {
+     "mat": "cloth_e5_jeans",
+     "tex": "e5_jeans",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0618,
+      0.1538
+     ]
+    },
+    {
+     "mat": "cloth_e5_cotton_navy",
+     "tex": "e5_cotton_navy",
+     "slot": "apron",
+     "kind": "cloth",
+     "mean": [
+      0.0104,
+      0.0161,
+      0.0493
+     ]
+    },
+    {
+     "mat": "cloth_e5_shoes",
+     "tex": "e5_shoes",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0053
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": "stubble",
+   "tone": 0.85,
+   "tris": [
+    13399,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1019
+  },
+  {
+   "id": "keeper_e5",
+   "label": "the Keeper, era 5",
+   "era": 5,
+   "nation": "zeyth",
+   "sex": "f",
+   "age": "young",
+   "role": "keeper",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": true,
+   "cloth": [
+    {
+     "mat": "cloth_e5_suit_grey",
+     "tex": "e5_suit_grey",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.073,
+      0.0765,
+      0.0875
+     ]
+    },
+    {
+     "mat": "cloth_e5_jeans",
+     "tex": "e5_jeans",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0296,
+      0.0618,
+      0.1538
+     ]
+    },
+    {
+     "mat": "cloth_e5_shirt_white",
+     "tex": "e5_shirt_white",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.7326,
+      0.7399,
+      0.6967
+     ]
+    },
+    {
+     "mat": "cloth_e5_hivis",
+     "tex": "e5_hivis",
+     "slot": "vest",
+     "kind": "fixed",
+     "mean": [
+      0.6338,
+      0.7112,
+      0.0846
+     ]
+    },
+    {
+     "mat": "cloth_e5_shoes",
+     "tex": "e5_shoes",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0087,
+      0.007,
+      0.0053
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.6,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1040
+  },
+  {
+   "id": "e6_soleth",
+   "label": "Soleth, systems engineer",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "f",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_moss",
+     "tex": "e6_moss",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1016,
+      0.1605,
+      0.059
+     ]
+    },
+    {
+     "mat": "cloth_e6_cream",
+     "tex": "e6_cream",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.6286,
+      0.5433,
+      0.3887
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.28,
+    0.18,
+    0.1
+   ],
+   "beard": null,
+   "tone": 0.55,
+   "tris": [
+    13400,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1000
+  },
+  {
+   "id": "e6_arrin",
+   "label": "Arrin, reef grower",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_clay",
+     "tex": "e6_clay",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.3835,
+      0.1551,
+      0.0881
+     ]
+    },
+    {
+     "mat": "cloth_e6_moss",
+     "tex": "e6_moss",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1016,
+      0.1605,
+      0.059
+     ]
+    },
+    {
+     "mat": "cloth_e6_cord",
+     "tex": "e6_cord",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.1154,
+      0.1281,
+      0.061
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": "short",
+   "tone": 0.78,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1047
+  },
+  {
+   "id": "e6_halveen",
+   "label": "Halveen, teacher",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "m",
+   "age": "elder",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_cream",
+     "tex": "e6_cream",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.6286,
+      0.5433,
+      0.3887
+     ]
+    },
+    {
+     "mat": "cloth_e6_clay",
+     "tex": "e6_clay",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.3835,
+      0.1551,
+      0.0881
+     ]
+    }
+   ],
+   "hair": [
+    0.313,
+    0.311,
+    0.311
+   ],
+   "beard": "full",
+   "tone": 0.4,
+   "tris": [
+    13399,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1062
+  },
+  {
+   "id": "e6_niyo",
+   "label": "Niyo, ranger",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "f",
+   "age": "young",
+   "role": "guard",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_ranger",
+     "tex": "e6_ranger",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0741,
+      0.1086,
+      0.0476
+     ]
+    },
+    {
+     "mat": "cloth_e6_cord",
+     "tex": "e6_cord",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.1154,
+      0.1281,
+      0.061
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.85,
+   "tris": [
+    13400,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 966
+  },
+  {
+   "id": "e6_dalen",
+   "label": "Dalen, robot technician",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_tech_grey",
+     "tex": "e6_tech_grey",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1201,
+      0.1426,
+      0.1506
+     ]
+    },
+    {
+     "mat": "cloth_e6_moss",
+     "tex": "e6_moss",
+     "slot": "vest",
+     "kind": "cloth",
+     "mean": [
+      0.1016,
+      0.1605,
+      0.059
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    },
+    {
+     "mat": "cloth_e6_cord",
+     "tex": "e6_cord",
+     "slot": "gloves",
+     "kind": "fixed",
+     "mean": [
+      0.1154,
+      0.1281,
+      0.061
+     ]
+    }
+   ],
+   "hair": [
+    0.16,
+    0.1,
+    0.06
+   ],
+   "beard": "stubble",
+   "tone": 0.25,
+   "tris": [
+    13400,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1122
+  },
+  {
+   "id": "e6_vessa",
+   "label": "Vessa, health guide",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "f",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_sky",
+     "tex": "e6_sky",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.2124,
+      0.3674,
+      0.5079
+     ]
+    },
+    {
+     "mat": "cloth_e6_cream",
+     "tex": "e6_cream",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.6286,
+      0.5433,
+      0.3887
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.65,
+   "tris": [
+    13400,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 949
+  },
+  {
+   "id": "e6_child_ren",
+   "label": "Ren, a coast child",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "m",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_sky",
+     "tex": "e6_sky",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.2124,
+      0.3674,
+      0.5079
+     ]
+    },
+    {
+     "mat": "cloth_e6_moss",
+     "tex": "e6_moss",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1016,
+      0.1605,
+      0.059
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.2,
+    0.08,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.45,
+   "tris": [
+    13535,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1013
+  },
+  {
+   "id": "e6_child_ama",
+   "label": "Ama, a coast child",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "f",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_clay",
+     "tex": "e6_clay",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.3835,
+      0.1551,
+      0.0881
+     ]
+    },
+    {
+     "mat": "cloth_e6_cream",
+     "tex": "e6_cream",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.6286,
+      0.5433,
+      0.3887
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.9,
+   "tris": [
+    13399,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 967
+  },
+  {
+   "id": "e6_toma",
+   "label": "Toma, seed bank keeper",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "m",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_cream",
+     "tex": "e6_cream",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.6286,
+      0.5433,
+      0.3887
+     ]
+    },
+    {
+     "mat": "cloth_e6_clay",
+     "tex": "e6_clay",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.3835,
+      0.1551,
+      0.0881
+     ]
+    },
+    {
+     "mat": "cloth_e6_moss",
+     "tex": "e6_moss",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.1016,
+      0.1605,
+      0.059
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": "short",
+   "tone": 0.6,
+   "tris": [
+    13399,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1035
+  },
+  {
+   "id": "e6_ylse",
+   "label": "Ylse, drone pilot",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "f",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_tech_grey",
+     "tex": "e6_tech_grey",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1201,
+      0.1426,
+      0.1506
+     ]
+    },
+    {
+     "mat": "cloth_e6_moss",
+     "tex": "e6_moss",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1016,
+      0.1605,
+      0.059
+     ]
+    },
+    {
+     "mat": "cloth_e6_cord",
+     "tex": "e6_cord",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.1154,
+      0.1281,
+      0.061
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.2,
+    0.08,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.35,
+   "tris": [
+    13399,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1012
+  },
+  {
+   "id": "e6_kobi",
+   "label": "Kobi, water planner",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "m",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_sky",
+     "tex": "e6_sky",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.2124,
+      0.3674,
+      0.5079
+     ]
+    },
+    {
+     "mat": "cloth_e6_tech_grey",
+     "tex": "e6_tech_grey",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1201,
+      0.1426,
+      0.1506
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.85,
+   "tris": [
+    13642,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 959
+  },
+  {
+   "id": "e6_meru",
+   "label": "Meru, retired nurse",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "f",
+   "age": "elder",
+   "role": "elder",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_moss",
+     "tex": "e6_moss",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.1016,
+      0.1605,
+      0.059
+     ]
+    },
+    {
+     "mat": "cloth_e6_cream",
+     "tex": "e6_cream",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.6286,
+      0.5433,
+      0.3887
+     ]
+    }
+   ],
+   "hair": [
+    0.36,
+    0.358,
+    0.358
+   ],
+   "beard": null,
+   "tone": 0.7,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 993
+  },
+  {
+   "id": "e6_saav",
+   "label": "Saav, glass grower",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_clay",
+     "tex": "e6_clay",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.3835,
+      0.1551,
+      0.0881
+     ]
+    },
+    {
+     "mat": "cloth_e6_cream",
+     "tex": "e6_cream",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.6286,
+      0.5433,
+      0.3887
+     ]
+    },
+    {
+     "mat": "cloth_e6_moss",
+     "tex": "e6_moss",
+     "slot": "apron",
+     "kind": "cloth",
+     "mean": [
+      0.1016,
+      0.1605,
+      0.059
+     ]
+    },
+    {
+     "mat": "cloth_e6_cord",
+     "tex": "e6_cord",
+     "slot": "gloves",
+     "kind": "fixed",
+     "mean": [
+      0.1154,
+      0.1281,
+      0.061
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.28,
+    0.18,
+    0.1
+   ],
+   "beard": "full",
+   "tone": 0.4,
+   "tris": [
+    13512,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 938
+  },
+  {
+   "id": "e6_ione",
+   "label": "Ione, archivist",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "f",
+   "age": "middle",
+   "role": "trade",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_cream",
+     "tex": "e6_cream",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.6286,
+      0.5433,
+      0.3887
+     ]
+    },
+    {
+     "mat": "cloth_e6_sky",
+     "tex": "e6_sky",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.2124,
+      0.3674,
+      0.5079
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.5,
+   "tris": [
+    13399,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 950
+  },
+  {
+   "id": "e6_rhun",
+   "label": "Rhun, cook",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "m",
+   "age": "young",
+   "role": "trade",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e6_cream",
+     "tex": "e6_cream",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.6286,
+      0.5433,
+      0.3887
+     ]
+    },
+    {
+     "mat": "cloth_e6_clay",
+     "tex": "e6_clay",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.3835,
+      0.1551,
+      0.0881
+     ]
+    },
+    {
+     "mat": "cloth_e6_sky",
+     "tex": "e6_sky",
+     "slot": "apron",
+     "kind": "cloth",
+     "mean": [
+      0.2124,
+      0.3674,
+      0.5079
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": "stubble",
+   "tone": 0.65,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1028
+  },
+  {
+   "id": "keeper_e6",
+   "label": "the Keeper, era 6",
+   "era": 6,
+   "nation": "ilva",
+   "sex": "f",
+   "age": "young",
+   "role": "keeper",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": true,
+   "cloth": [
+    {
+     "mat": "cloth_e6_moss",
+     "tex": "e6_moss",
+     "slot": "robe",
+     "kind": "cloth",
+     "mean": [
+      0.1016,
+      0.1605,
+      0.059
+     ]
+    },
+    {
+     "mat": "cloth_e6_clay",
+     "tex": "e6_clay",
+     "slot": "shawl",
+     "kind": "cloth",
+     "mean": [
+      0.3835,
+      0.1551,
+      0.0881
+     ]
+    },
+    {
+     "mat": "cloth_e6_cream",
+     "tex": "e6_cream",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.6286,
+      0.5433,
+      0.3887
+     ]
+    },
+    {
+     "mat": "cloth_e6_cord",
+     "tex": "e6_cord",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.1154,
+      0.1281,
+      0.061
+     ]
+    },
+    {
+     "mat": "cloth_e6_boots",
+     "tex": "e6_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0422,
+      0.035,
+      0.031
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.6,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1039
+  },
+  {
+   "id": "e7_nhalia",
+   "label": "Nhalia, launch director",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "f",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_suit_white",
+     "tex": "e7_suit_white",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.6415,
+      0.6541,
+      0.6516
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.7,
+   "tris": [
+    13400,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 949
+  },
+  {
+   "id": "e7_oskar",
+   "label": "Osk, pilot",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "m",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_flight_blue",
+     "tex": "e7_flight_blue",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0161,
+      0.039,
+      0.1242
+     ]
+    },
+    {
+     "mat": "cloth_e7_harness",
+     "tex": "e7_harness",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0159,
+      0.0174,
+      0.0224
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.28,
+    0.18,
+    0.1
+   ],
+   "beard": "short",
+   "tone": 0.4,
+   "tris": [
+    13400,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1052
+  },
+  {
+   "id": "e7_lumi",
+   "label": "Lumi, crystal scientist",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "f",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_lumora",
+     "tex": "e7_lumora",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1211,
+      0.0641,
+      0.2465
+     ]
+    },
+    {
+     "mat": "cloth_e7_suit_grey",
+     "tex": "e7_suit_grey",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1609,
+      0.1746,
+      0.2035
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.16,
+    0.1,
+    0.06
+   ],
+   "beard": null,
+   "tone": 0.3,
+   "tris": [
+    13399,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 953
+  },
+  {
+   "id": "e7_baako",
+   "label": "Baako, pad technician",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_work_orange",
+     "tex": "e7_work_orange",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.664,
+      0.1386,
+      0.0083
+     ]
+    },
+    {
+     "mat": "cloth_e7_harness",
+     "tex": "e7_harness",
+     "slot": "vest",
+     "kind": "fixed",
+     "mean": [
+      0.0159,
+      0.0174,
+      0.0224
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    },
+    {
+     "mat": "cloth_e7_helmet",
+     "tex": "e7_helmet",
+     "slot": "helmet",
+     "kind": "fixed",
+     "mean": [
+      0.6788,
+      0.6858,
+      0.6446
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": "full",
+   "tone": 0.95,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1041
+  },
+  {
+   "id": "e7_seren",
+   "label": "Seren, site security",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "f",
+   "age": "young",
+   "role": "guard",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_guard",
+     "tex": "e7_guard",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0216,
+      0.0261,
+      0.0406
+     ]
+    },
+    {
+     "mat": "cloth_e7_harness",
+     "tex": "e7_harness",
+     "slot": "sash",
+     "kind": "fixed",
+     "mean": [
+      0.0159,
+      0.0174,
+      0.0224
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.16,
+    0.1,
+    0.06
+   ],
+   "beard": null,
+   "tone": 0.5,
+   "tris": [
+    13400,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 984
+  },
+  {
+   "id": "e7_ivar",
+   "label": "Ivar, mission doctor",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "m",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_suit_grey",
+     "tex": "e7_suit_grey",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1609,
+      0.1746,
+      0.2035
+     ]
+    },
+    {
+     "mat": "cloth_e7_suit_white",
+     "tex": "e7_suit_white",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.6415,
+      0.6541,
+      0.6516
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.124,
+    0.12,
+    0.12
+   ],
+   "beard": "full",
+   "tone": 0.2,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1026
+  },
+  {
+   "id": "e7_child_tes",
+   "label": "Tes, a launch-site child",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "m",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_flight_blue",
+     "tex": "e7_flight_blue",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0161,
+      0.039,
+      0.1242
+     ]
+    },
+    {
+     "mat": "cloth_e7_suit_grey",
+     "tex": "e7_suit_grey",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1609,
+      0.1746,
+      0.2035
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.75,
+   "tris": [
+    13485,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 961
+  },
+  {
+   "id": "e7_child_ora",
+   "label": "Ora, a launch-site child",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "f",
+   "age": "child",
+   "role": "child",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_lumora",
+     "tex": "e7_lumora",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1211,
+      0.0641,
+      0.2465
+     ]
+    },
+    {
+     "mat": "cloth_e7_suit_white",
+     "tex": "e7_suit_white",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.6415,
+      0.6541,
+      0.6516
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.2,
+    0.08,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.25,
+   "tris": [
+    13400,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1036
+  },
+  {
+   "id": "e7_vael",
+   "label": "Vael, orbital welder",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "f",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_work_orange",
+     "tex": "e7_work_orange",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.664,
+      0.1386,
+      0.0083
+     ]
+    },
+    {
+     "mat": "cloth_e7_harness",
+     "tex": "e7_harness",
+     "slot": "vest",
+     "kind": "fixed",
+     "mean": [
+      0.0159,
+      0.0174,
+      0.0224
+     ]
+    },
+    {
+     "mat": "cloth_e7_helmet",
+     "tex": "e7_helmet",
+     "slot": "helmet",
+     "kind": "fixed",
+     "mean": [
+      0.6788,
+      0.6858,
+      0.6446
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.6,
+   "tris": [
+    13399,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1026
+  },
+  {
+   "id": "e7_kesh",
+   "label": "Kesh, flight controller",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "m",
+   "age": "young",
+   "role": "lead",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_suit_grey",
+     "tex": "e7_suit_grey",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1609,
+      0.1746,
+      0.2035
+     ]
+    },
+    {
+     "mat": "cloth_e7_suit_white",
+     "tex": "e7_suit_white",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.6415,
+      0.6541,
+      0.6516
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.05,
+    0.035,
+    0.03
+   ],
+   "beard": null,
+   "tone": 0.85,
+   "tris": [
+    13400,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 951
+  },
+  {
+   "id": "e7_aurel",
+   "label": "Aurel, dome grower",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "f",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_suit_green",
+     "tex": "e7_suit_green",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0503,
+      0.198,
+      0.154
+     ]
+    },
+    {
+     "mat": "cloth_e7_suit_grey",
+     "tex": "e7_suit_grey",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1609,
+      0.1746,
+      0.2035
+     ]
+    },
+    {
+     "mat": "cloth_e7_harness",
+     "tex": "e7_harness",
+     "slot": "gloves",
+     "kind": "fixed",
+     "mean": [
+      0.0159,
+      0.0174,
+      0.0224
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.4,
+   "tris": [
+    13400,
+    3600,
+    999
+   ],
+   "morphs": 8,
+   "kb": 970
+  },
+  {
+   "id": "e7_tobin",
+   "label": "Tobin, retired pilot",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "m",
+   "age": "elder",
+   "role": "elder",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_flight_blue",
+     "tex": "e7_flight_blue",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.0161,
+      0.039,
+      0.1242
+     ]
+    },
+    {
+     "mat": "cloth_e7_suit_grey",
+     "tex": "e7_suit_grey",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.1609,
+      0.1746,
+      0.2035
+     ]
+    },
+    {
+     "mat": "cloth_e7_suit_white",
+     "tex": "e7_suit_white",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.6415,
+      0.6541,
+      0.6516
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.429,
+    0.418,
+    0.411
+   ],
+   "beard": "full",
+   "tone": 0.55,
+   "tris": [
+    13400,
+    3600,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1094
+  },
+  {
+   "id": "e7_niri",
+   "label": "Niri, cargo loader",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "m",
+   "age": "young",
+   "role": "work",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_work_orange",
+     "tex": "e7_work_orange",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.664,
+      0.1386,
+      0.0083
+     ]
+    },
+    {
+     "mat": "cloth_e7_guard",
+     "tex": "e7_guard",
+     "slot": "trousers",
+     "kind": "cloth",
+     "mean": [
+      0.0216,
+      0.0261,
+      0.0406
+     ]
+    },
+    {
+     "mat": "cloth_e7_harness",
+     "tex": "e7_harness",
+     "slot": "gloves",
+     "kind": "fixed",
+     "mean": [
+      0.0159,
+      0.0174,
+      0.0224
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": "stubble",
+   "tone": 0.7,
+   "tris": [
+    13399,
+    3599,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1100
+  },
+  {
+   "id": "e7_sela",
+   "label": "Sela, crystal cutter",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "f",
+   "age": "young",
+   "role": "trade",
+   "weather": [
+    "cold",
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_lumora",
+     "tex": "e7_lumora",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1211,
+      0.0641,
+      0.2465
+     ]
+    },
+    {
+     "mat": "cloth_e7_harness",
+     "tex": "e7_harness",
+     "slot": "gloves",
+     "kind": "fixed",
+     "mean": [
+      0.0159,
+      0.0174,
+      0.0224
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.09,
+    0.06,
+    0.04
+   ],
+   "beard": null,
+   "tone": 0.95,
+   "tris": [
+    13399,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 984
+  },
+  {
+   "id": "e7_maro",
+   "label": "Maro, dome medic",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "f",
+   "age": "middle",
+   "role": "lead",
+   "weather": [
+    "hot",
+    "mild"
+   ],
+   "keeper": false,
+   "cloth": [
+    {
+     "mat": "cloth_e7_suit_white",
+     "tex": "e7_suit_white",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.6415,
+      0.6541,
+      0.6516
+     ]
+    },
+    {
+     "mat": "cloth_e7_lumora",
+     "tex": "e7_lumora",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.1211,
+      0.0641,
+      0.2465
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.16,
+    0.1,
+    0.06
+   ],
+   "beard": null,
+   "tone": 0.3,
+   "tris": [
+    13400,
+    3598,
+    1000
+   ],
+   "morphs": 8,
+   "kb": 1006
+  },
+  {
+   "id": "keeper_e7",
+   "label": "the Keeper, era 7",
+   "era": 7,
+   "nation": "nhal",
+   "sex": "f",
+   "age": "young",
+   "role": "keeper",
+   "weather": [
+    "cold",
+    "mild"
+   ],
+   "keeper": true,
+   "cloth": [
+    {
+     "mat": "cloth_e7_suit_sky",
+     "tex": "e7_suit_sky",
+     "slot": "tunic",
+     "kind": "cloth",
+     "mean": [
+      0.1959,
+      0.3387,
+      0.4687
+     ]
+    },
+    {
+     "mat": "cloth_e7_suit_white",
+     "tex": "e7_suit_white",
+     "slot": "collar",
+     "kind": "cloth",
+     "mean": [
+      0.6415,
+      0.6541,
+      0.6516
+     ]
+    },
+    {
+     "mat": "cloth_e7_harness",
+     "tex": "e7_harness",
+     "slot": "vest",
+     "kind": "fixed",
+     "mean": [
+      0.0159,
+      0.0174,
+      0.0224
+     ]
+    },
+    {
+     "mat": "cloth_e7_helmet",
+     "tex": "e7_helmet",
+     "slot": "helmet",
+     "kind": "fixed",
+     "mean": [
+      0.6788,
+      0.6858,
+      0.6446
+     ]
+    },
+    {
+     "mat": "cloth_e7_boots",
+     "tex": "e7_boots",
+     "slot": "boots",
+     "kind": "fixed",
+     "mean": [
+      0.0403,
+      0.0333,
+      0.0294
+     ]
+    }
+   ],
+   "hair": [
+    0.03,
+    0.025,
+    0.025
+   ],
+   "beard": null,
+   "tone": 0.6,
+   "tris": [
+    13399,
+    3599,
+    999
+   ],
+   "morphs": 8,
+   "kb": 1049
+  }
+ ]
+}
