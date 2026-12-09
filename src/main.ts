@@ -188,8 +188,9 @@ function tick(now: number) {
   if (era1) {
     era1.update(dt);
     const a = time * 0.04 + Number(q.get('yaw') || 0.6), r = Number(q.get('r') || 60);
-    camera.position.set(CAMP.x + Math.sin(a) * r, Number(q.get('h') || 22), CAMP.z + Math.cos(a) * r);
-    camera.lookAt(CAMP.x, 2, CAMP.z);
+    const tx = CAMP.x + Number(q.get('tx') || 0), tz = CAMP.z + Number(q.get('tz') || 0), ty = Number(q.get('ty') || 2);
+    camera.position.set(tx + Math.sin(a) * r, ty + Number(q.get('h') || 20), tz + Math.cos(a) * r);
+    camera.lookAt(tx, ty, tz);
     renderer.render(era1.scene, camera); requestAnimationFrame(tick); return;
   }
   (window as any).__tw = { phase, fallT, misses, sea, h: sea.height(LAND.x, LAND.z), dv: diver.root.position.toArray().map(Math.round), cam: camera.position.toArray().map(Math.round), look: camLook.toArray().map(Math.round) };
