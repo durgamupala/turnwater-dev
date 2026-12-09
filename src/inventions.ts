@@ -19,7 +19,7 @@ const GRAIN: Record<string, [number, number, number]> = { // [scale per metre, s
   pine: [9, 0.35, 1], oak: [12, 0.4, 1], granite: [26, 0.3, 0], concrete: [30, 0.18, 0], ice: [4, 0.12, 0],
   rock_salt: [18, 0.22, 0], wax: [6, 0.1, 0], iron: [20, 0.25, 0], bronze: [14, 0.2, 0],
 };
-function matFor(id: string) {
+export function matFor(id: string) {
   if (!mats.has(id)) {
     const l = LOOK[id] || { color: 0x888888, rough: 0.8 }; const gr = GRAIN[id] || [10, 0.2, 0];
     const m = new THREE.MeshStandardMaterial({ color: l.color, roughness: l.rough, metalness: l.metal || 0 });

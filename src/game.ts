@@ -456,7 +456,7 @@ function startBuild() {
   stones!.hide(); go('build'); objective(''); input.show(false);
   const w = chosen.snaps[0].works[0];
   const at = new THREE.Vector3(AMA_AT.x - 1.4, 0, AMA_AT.z + 1.6); at.y = groundHeight(at.x, at.z);
-  build = makeBuild(scene, w.design, at, chosen.need === 'tower' ? 0.25 : 2.5);
+  build = makeBuild(scene, chosen.need, w.design, at, chosen.need === 'tower' ? 0.25 : 2.5);
   ama.pose = 'fix'; sound.arrive();
 }
 function buildTick(dt: number) {

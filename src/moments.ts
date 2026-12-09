@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { asset } from './loader';
 import { groundHeight, RIVER, CAMP } from './terrain';
-import { buildDesign, Design } from './inventions';
+import { Design } from './inventions';
+import { craftedForm } from './forms';
 
 // Moments two and three of The First Spark, and the jump.
 //  Two Stones: Echo shows three futures Ama's people could grow into, computed by the invention engine (futures.json).
@@ -55,7 +56,7 @@ export function makeStones(scene: THREE.Scene, futures: Future[]) {
   for (const f of futures) {
     const s = SPOTS[f.need]; const best = f.snaps[f.snaps.length - 1].works[0]; if (!best) continue;
     // hand-sized things are shown large as ghosts so they read from afar; the tower at its own size
-    const ghost = buildDesign(best.design, f.need === 'tower' ? 0.5 : 6); ghost.position.copy(s.at); group.add(ghost);
+    const ghost = craftedForm(f.need, best.design, f.need === 'tower' ? 0.5 : 6); ghost.position.copy(s.at); group.add(ghost);
     const label = document.createElement('div'); label.className = 'flabel'; label.innerHTML = `<b>${s.label}</b>${f.their_word}`; document.body.appendChild(label);
     ghosts.push({ need: f.need, obj: ghost, mat: ghostify(ghost), label });
     for (const [name, at] of s.items) {
@@ -95,8 +96,8 @@ export function makeStones(scene: THREE.Scene, futures: Future[]) {
 }
 
 /** Ama builds the engine's design: it rises from the ground, cell layer by layer. */
-export function makeBuild(scene: THREE.Scene, d: Design, at: THREE.Vector3, scale: number) {
-  const obj = buildDesign(d, scale); obj.position.copy(at); scene.add(obj);
+export function makeBuild(scene: THREE.Scene, need: string, d: Design, at: THREE.Vector3, scale: number) {
+  const obj = craftedForm(need, d, scale); obj.position.copy(at); scene.add(obj);
   const box = new THREE.Box3().setFromObject(obj); const h = Math.max(0.01, box.max.y - box.min.y);
   const planes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), at.y)];
   obj.traverse((m) => { const mm = m as THREE.Mesh; if (mm.isMesh) { const mat = (mm.material as THREE.Material).clone(); mat.clippingPlanes = planes; (mat as THREE.MeshStandardMaterial).emissive?.set(0x000000); mm.material = mat; } });
@@ -133,10 +134,10 @@ export function makeFutureVillage(scene: THREE.Scene, f: Future, kit: Record<str
   }
   // what they kept: the tower stands over the square; vessels and rollers are everywhere, at their own size
   if (best) {
-    if (f.need === 'tower') { const o = buildDesign(best.design, 1); o.position.set(CAMP.x + 2, groundHeight(CAMP.x + 2, CAMP.z), CAMP.z); g.add(o); }
+    if (f.need === 'tower') { const o = craftedForm('tower', best.design, 1); o.position.set(CAMP.x + 2, groundHeight(CAMP.x + 2, CAMP.z), CAMP.z); g.add(o); }
     else for (let i = 0; i < 18; i++) {
       const a = rnd() * 6.28, r = 3 + rnd() * 20; const x = CAMP.x + Math.cos(a) * r, z = CAMP.z + Math.sin(a) * r;
-      const o = buildDesign(best.design, f.need === 'roller' ? 3 : 2.2); o.position.set(x, groundHeight(x, z), z); o.rotation.y = rnd() * 6; g.add(o);
+      const o = craftedForm(f.need, best.design, f.need === 'roller' ? 3 : 2.2); o.position.set(x, groundHeight(x, z), z); o.rotation.y = rnd() * 6; g.add(o);
     }
   }
   g.visible = false;
