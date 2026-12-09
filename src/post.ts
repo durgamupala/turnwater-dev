@@ -20,7 +20,7 @@ void main(){
   // rewind: a sideways tear and channel split
   float tear = uRewind * (h(vec2(floor(uv.y * 90.0), floor(uTime * 24.0))) - 0.5) * 0.012;
   vec3 col;
-  float ca = 0.0025 + uRewind * 0.008 + uFreeze * 0.002;
+  float ca = 0.0006 + uRewind * 0.008 + uFreeze * 0.002;
   col.r = texture2D(tDiffuse, uv + vec2(tear, 0.0) + c * ca).r;
   col.g = texture2D(tDiffuse, uv + vec2(tear, 0.0)).g;
   col.b = texture2D(tDiffuse, uv + vec2(tear, 0.0) - c * ca).b;
@@ -67,7 +67,7 @@ export function makePost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, came
   function setSize(w: number, h: number) {
     composer.setSize(w, h); u.uAspect.value = w / h;
   }
-  function setScene(s: THREE.Scene) { rp.scene = s; if (ao) ao.scene = s; }
-  return { composer, u, setSize, setScene, render: (t: number) => { u.uTime.value = t; if (dbg.has('nopost')) renderer.render(rp.scene, camera); else composer.render(); } };
+  function setView(s: THREE.Scene, c: THREE.Camera) { rp.scene = s; rp.camera = c; if (ao) { ao.scene = s; ao.camera = c as THREE.PerspectiveCamera; } }
+  return { composer, u, setSize, setView, render: (t: number) => { u.uTime.value = t; if (dbg.has('nopost')) renderer.render(rp.scene, rp.camera); else composer.render(); } };
 }
 export type Post = ReturnType<typeof makePost>;
