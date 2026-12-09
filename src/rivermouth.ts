@@ -48,7 +48,8 @@ export function makeRiverMouth(camera: THREE.PerspectiveCamera) {
   gltf().load(asset('models/camp.glb'), (gl) => {
     const get = (n: string) => gl.scene.getObjectByName(n)!;
     const put = (src: THREE.Object3D, x: number, z: number, rot: number, s: number) => {
-      const o = new THREE.Group(); const inner = src.clone(); inner.position.set(0, 0, 0); o.add(inner);   // keep the node's own (dequantising) scale
+      // keep the node's own (dequantising) scale and offset; only drop its layout slot along x (camp.py lays the kit out at whole metres)
+      const o = new THREE.Group(); const inner = src.clone(); inner.position.x -= Math.round(inner.position.x); o.add(inner);
       o.position.set(x, groundHeight(x, z) - 0.04, z); o.rotation.y = rot; o.scale.setScalar(s);
       o.traverse((m) => { if ((m as THREE.Mesh).isMesh) { const mm = m as THREE.Mesh; mm.castShadow = mm.receiveShadow = true; (mm.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide; } });
       camp.add(o);
