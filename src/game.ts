@@ -188,7 +188,12 @@ function begin() {
   sound.start(); sound.resume();
   ui.tap.classList.remove('on');
   if (q.has('skip') || localStorage.getItem('tw_seen_open')) { arrive(); return; }
-  opening = makeOpening(); post.setView(opening.scene, opening.camera); go('opening'); input.show(false);
+  if (!opening) showPlanet();
+  go('opening'); input.show(false);
+}
+// the title sits over Veyra itself, turning in daylight; tapping starts the timelapse from the same shot
+function showPlanet() {
+  opening = makeOpening(); post.setView(opening.scene, opening.camera);
   const a = opening.camera; a.aspect = camera.aspect; a.updateProjectionMatrix();
 }
 let opening: ReturnType<typeof makeOpening> | null = null;
@@ -230,7 +235,8 @@ function tick(now: number) {
   let slide = 0;
   if (stage === 'title') {
     // slow drift over the valley behind the title
-    camera.position.set(CAMP.x + Math.sin(clock * 0.05) * 55, 26, CAMP.z + 48 + Math.cos(clock * 0.05) * 10); camera.lookAt(CAMP.x + 10, 6, CAMP.z - 6);
+    if (!opening) showPlanet();
+    opening!.update(dt, true);
     input.show(false);
   } else {
     let frame: THREE.Vector3 | null = null;
@@ -240,7 +246,7 @@ function tick(now: number) {
     else if ((stage === 'slide1' || stage === 'slide2') && rocks.list.some((b) => b.live)) {
       frame = new THREE.Vector3(); let n = 0; for (const b of rocks.list) if (b.live) { frame.add(b.p); n++; } frame.divideScalar(n).lerp(AMA_AT, 0.35);
     }
-    hero.update(dt, mv, blockers, camera, look, lookP, stage === 'walk' || stage === 'arrive' ? AMA_AT : null, frame);
+    hero.update(dt, (window as any).__mv || mv, blockers, camera, look, lookP, stage === 'walk' || stage === 'arrive' ? AMA_AT : null, frame);
   }
   if (stage === 'opening' && opening) {
     const ot = opening.update(dt);
@@ -368,6 +374,8 @@ function tick(now: number) {
   if (hintT >= 50 && !(stage === 'slide1' || stage === 'slide2')) { hintT = 0; ui.hint.classList.remove('on'); }
   if (taught.freeze && ui.hint.textContent === 'Hold FREEZE') { hintT = 0; ui.hint.classList.remove('on'); }
   if (taught.turn && ui.hint.textContent?.startsWith('Red paths')) { hintT = 0; ui.hint.classList.remove('on'); }
+  // review captures (tools/art capture scripts) can steer the lens; unused in play
+  const cine = (window as any).__cine; if (cine) cine(camera, clock);
   post.render(clock);
   requestAnimationFrame(tick);
 }

@@ -44,8 +44,8 @@ export function makePeople(scene: THREE.Scene, homes: THREE.Vector3[], count = 1
     }
   }
 
-  // at the fire people talk, fold their arms, sit
-  const IDLES = ['talk', 'idle', 'arms', 'sit', 'talk', 'idle'];
+  // at the fire people talk, fold their arms
+  const IDLES = ['talk', 'idle', 'arms', 'talk', 'idle', 'arms'];
   const tmp = new THREE.Vector3();
   function update(dt: number) {
     for (const p of people) {

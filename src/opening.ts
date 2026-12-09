@@ -16,7 +16,9 @@ export function makeOpening() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
   const SUN = new THREE.Vector3(0.8, 0.3, 0.5).normalize();
-  const u = { uTime: { value: 0 }, uCiv: { value: 0 }, uOut: { value: 0 }, uOutAt: { value: new THREE.Vector3(-0.3, 0.35, 0.88).normalize() }, uSun: { value: SUN } };
+  const u = { uTime: { value: 0 }, uCiv: { value: 0 }, uOut: { value: 0 }, uOutAt: { value: new THREE.Vector3(-0.3, 0.35, 0.88).normalize() }, uSun: { value: SUN.clone() } };
+  // the title is lit by day; as the timelapse starts the sun swings round and night falls where the people live
+  const DAY = new THREE.Vector3(-0.15, 0.3, 1.0).normalize();
   // stars
   const sp = new Float32Array(3000 * 3); for (let i = 0; i < 3000; i++) { const v = new THREE.Vector3().randomDirection().multiplyScalar(90); sp.set([v.x, v.y, v.z], i * 3); }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
@@ -83,18 +85,23 @@ void main(){ vec3 V = normalize(cameraPosition - vW); float rim = pow(1.0 - abs(
   gl_FragColor = vec4(vec3(0.3, 0.55, 1.0) * rim * (0.15 + 1.2 * day), 1.0); }` }));
   scene.add(atm);
   const DUR = 11;
-  let t = 0;
-  function update(dt: number) {
-    t += dt; u.uTime.value = t;
-    planet.rotation.y = 0.6 + t * 0.035; clouds.rotation.y = planet.rotation.y * 1.1;
+  let t = 0, spin = 0, lift = 1.7;
+  // hold = the title screen: the planet turns slowly in daylight, sitting low so the logo floats above it. When the
+  // player taps, the same shot rises into the timelapse (no cut).
+  function update(dt: number, hold = false) {
+    if (hold) { spin += dt * 0.02; u.uTime.value += dt; } else { t += dt; u.uTime.value += dt; lift = Math.max(0, lift - dt * 0.9); }
+    u.uSun.value.copy(DAY).lerp(SUN, THREE.MathUtils.smoothstep(t, 0.2, 2.6)).normalize();
+    planet.rotation.y = 0.6 + t * 0.035 + spin; clouds.rotation.y = planet.rotation.y * 1.1;
     // civilisation spreads 0.8 -> 6.5 s, the blackout 7 -> 9.8 s
     u.uCiv.value = THREE.MathUtils.smoothstep(t, 0.6, 6.4);
     u.uOut.value = THREE.MathUtils.smoothstep(t, 7.0, 9.8);
     // uOutAt is in planet space: keep it facing the camera side as the planet turns
     const tf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const fit = Math.max(1 / (0.78 * tf * camera.aspect), 1 / (0.62 * tf));
-    const r = fit * (1.12 - t * 0.012);
-    camera.position.set(Math.sin(-0.5 + t * 0.02) * r, 0.55 - t * 0.02, Math.cos(-0.5 + t * 0.02) * r); camera.lookAt(0, 0, 0);
+    let r = fit * (1.12 - t * 0.012);
+    // the end: fall through the atmosphere toward the valley (the white of the clouds hands over to the arrival)
+    const dive = THREE.MathUtils.smoothstep(t, 9.8, DUR); r = THREE.MathUtils.lerp(r, 1.03, dive * dive);
+    camera.position.set(Math.sin(-0.5 + t * 0.02) * r, 0.55 - t * 0.02, Math.cos(-0.5 + t * 0.02) * r); camera.lookAt(0, lift * (1 - dive), 0);
     if (t < 7) { planet.updateMatrixWorld(); const dir = camera.position.clone().normalize().add(new THREE.Vector3(-0.25, 0.1, 0)).normalize(); u.uOutAt.value.copy(planet.worldToLocal(dir)).normalize(); }
     return t;
   }
