@@ -85,7 +85,7 @@ export function makeRiverMouth(camera: THREE.PerspectiveCamera) {
   loadWorld().then((w) => {
     world = w; if (!w) return;
     const place = w.places.find((p) => p.id === 'forest_flats') || w.places[0];
-    const spots: Record<string, [number, number, number]> = { tower: [CAMP.x - 14, CAMP.z - 10, 1], roller: [CAMP.x + 3.5, CAMP.z + 2.5, 1.5], vessel: [CAMP.x - 2.5, CAMP.z + 3.2, 1.5] };
+    const spots: Record<string, [number, number, number]> = { tower: [CAMP.x + 13, CAMP.z + 9, 1], roller: [CAMP.x + 3.5, CAMP.z + 2.5, 1.5], vessel: [CAMP.x - 2.5, CAMP.z + 3.2, 1.5] };
     for (const p of place.peoples) {
       const best = p.works[0]; if (!best) continue;
       const [x, z, sc] = spots[p.need] || [CAMP.x, CAMP.z, 1];
@@ -109,5 +109,5 @@ export function makeRiverMouth(camera: THREE.PerspectiveCamera) {
     band.update(dt);
     sky.position.copy(camera.position);
   }
-  return { scene, update, sea, works, huts, band, get world() { return world; }, SUN, RIVER };
+  return { scene, update, sea, works, huts, band, shared, setFlood: (l: number) => { water.position.y = 0.1 + l; }, get world() { return world; }, SUN, RIVER };
 }

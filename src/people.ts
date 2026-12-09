@@ -8,7 +8,7 @@ import { groundHeight } from './terrain';
 export type Mood = 'calm' | 'alarm' | 'flee' | 'brace' | 'cheer';
 type Person = {
   root: THREE.Object3D; mixer: THREE.AnimationMixer; acts: Record<string, THREE.AnimationAction>; clip: string;
-  pos: THREE.Vector3; goal: THREE.Vector3; fire: THREE.Vector3; home: THREE.Vector3; speed: number; wait: number; yaw: number; rnd: () => number; tint: number;
+  pos: THREE.Vector3; goal: THREE.Vector3; fire: THREE.Vector3; home: THREE.Vector3; speed: number; wait: number; yaw: number; rnd: () => number; tint: number; pinned?: THREE.Vector3;
 };
 
 const KINDS = ['man', 'woman', 'elder'];
@@ -45,6 +45,7 @@ export function makePeople(scene: THREE.Scene, homes: THREE.Vector3[], count = 1
   });
 
   function pickCalmGoal(p: Person) {
+    if (p.pinned) { p.goal.copy(p.pinned); p.fire.copy(p.pinned).add(new THREE.Vector3(-1, 0, 0)); p.wait = 99; return; }
     // gather round a fire (a ring outside the flames), or go about their own hut
     if (p.rnd() < 0.7) { p.fire.copy(homes[Math.floor(p.rnd() * homes.length)]); const a = p.rnd() * 6.28, r = 1.9 + p.rnd() * 0.9; p.goal.copy(p.fire).add(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); }
     else { p.goal.copy(p.home).add(new THREE.Vector3((p.rnd() - 0.5) * 6, 0, (p.rnd() - 0.5) * 6)); p.fire.copy(p.goal).add(new THREE.Vector3(p.rnd() - 0.5, 0, p.rnd() - 0.5)); }
@@ -54,7 +55,7 @@ export function makePeople(scene: THREE.Scene, homes: THREE.Vector3[], count = 1
   function setMood(m: Mood, at?: THREE.Vector3, refuge?: THREE.Vector3) {
     mood = m; if (at) focus.copy(at); if (refuge) safe.copy(refuge);
     for (const p of people) {
-      if (m === 'flee') { p.goal.copy(safe).add(new THREE.Vector3((p.rnd() - 0.5) * 8, 0, (p.rnd() - 0.5) * 8)); p.wait = 0; }
+      if (m === 'flee' || (p.pinned && m !== 'calm')) { if (m !== 'flee') { p.goal.copy(p.pinned!); continue; } p.goal.copy(safe).add(new THREE.Vector3((p.rnd() - 0.5) * 8, 0, (p.rnd() - 0.5) * 8)); p.wait = 0; }
       if (m === 'calm') pickCalmGoal(p);
     }
   }
@@ -89,5 +90,11 @@ export function makePeople(scene: THREE.Scene, homes: THREE.Vector3[], count = 1
       p.mixer.update(dt);
     }
   }
-  return { people, ready, update, setMood, get mood() { return mood; } };
+  /** Keep one person at a spot (e.g. fishing at the river) until released; released, they run home. */
+  function pin(i: number, at: THREE.Vector3 | null) {
+    const p = people[i]; if (!p) return;
+    if (at) { p.pinned = at.clone(); p.pos.copy(at); p.goal.copy(at); p.fire.copy(at).add(new THREE.Vector3(-3, 0, 0)); }
+    else { p.pinned = undefined; p.goal.copy(p.home); }
+  }
+  return { people, ready, update, setMood, pin, get mood() { return mood; } };
 }

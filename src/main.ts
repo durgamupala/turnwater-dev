@@ -4,6 +4,7 @@ import { waterVert, waterFrag, skyVert, skyFrag, rainVert, rainFrag } from './sh
 import { Audio } from './audio';
 import { makeDiver, poseDiver, makeBoat } from './props';
 import { makeRiverMouth } from './rivermouth';
+import { makeFlood } from './flood';
 import { CAMP } from './terrain';
 
 // ---------- Renderer, scene, camera ----------
@@ -141,12 +142,17 @@ function seaPoint(e: PointerEvent) {
   return ray.ray.intersectPlane(plane, p) ? p : null;
 }
 canvas.addEventListener('pointerdown', (e) => {
+  if (flood) {
+    if (flood.phase === 'done' && ui.card.classList.contains('on')) { location.href = location.pathname; return; }
+    flood.down(seaPoint(e)); dragging = true; canvas.setPointerCapture(e.pointerId); return;
+  }
   if (phase === 'title') { begin(); return; }
-  if (phase === 'rescued' && beat >= 5 && rescuedT > 12) { restart(); return; }
+  if (phase === 'rescued' && beat >= 5 && rescuedT > 12) { startEra1(); return; }
   dragging = true; last = seaPoint(e); lastMs = performance.now(); trailPts.length = 0;
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (flood) { if (dragging) { const p = seaPoint(e); flood.move(p); if (p) { trailPts.push(p.clone()); if (trailPts.length > TRAIL) trailPts.shift(); } } return; }
   if (!dragging || phase === 'rewind') return;
   const p = seaPoint(e); if (!p || !last) { last = p; return; }
   const now = performance.now(), dt = Math.max(8, now - lastMs) / 1000;
@@ -158,7 +164,7 @@ canvas.addEventListener('pointermove', (e) => {
   trailPts.push(p.clone()); if (trailPts.length > TRAIL) trailPts.shift();
   last = p; lastMs = now;
 });
-const up = () => { dragging = false; last = null; };
+const up = () => { dragging = false; last = null; flood?.up(); };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 
 function restart() {
@@ -180,11 +186,34 @@ function uploadSim() {
 }
 
 let era1: ReturnType<typeof makeRiverMouth> | null = null;
+let flood: ReturnType<typeof makeFlood> | null = null;
 const q = new URLSearchParams(location.search);
-if (q.get('era') === '1') { era1 = makeRiverMouth(camera); ui.tap.classList.remove('on'); }
+const orbit = q.get('orbit') === '1';
+function startEra1() {
+  era1 = makeRiverMouth(camera); ui.tap.classList.remove('on'); ui.card.classList.remove('on');
+  flashWhite = 1; timeScale = 1; shared.uRewind.value = 0;
+  if (orbit) return;
+  audio.start();
+  flood = makeFlood(era1, camera, {
+    say,
+    sfx: (k, p) => { if (k === 'swish') audio.swish(p ?? 0.5); else (audio as any)[k]?.(p ?? 1); },
+    end: () => {
+      ui.card.innerHTML = '<div class="k">VEYRA · YEAR 0</div><div class="t">The river held.</div><div class="s">The river people saw water turn back. Tomorrow they start to build something of their own: Veyra keeps growing while you are away.</div><div class="r">CHAPTER ONE COMPLETE · TAP TO PLAY AGAIN</div>';
+      setTimeout(() => ui.card.classList.add('on'), 2500);
+    },
+  });
+}
+if (q.get('era') === '1') startEra1();
 
 function tick(now: number) {
   const dt = Math.min(0.05, (now - prev) / 1000); prev = now; time += dt; wt += dt * timeScale;
+  if (era1 && flood) {
+    era1.update(dt); flood.update(dt); flood.cameraUpdate(dt, time);
+    if (flashWhite > 0) { flashWhite = Math.max(0, flashWhite - dt * 0.6); ui.white.style.opacity = String(flashWhite); }
+    if (lineTimer > 0) { lineTimer -= dt; if (lineTimer <= 0) { ui.line.classList.remove('on'); ui.sub.classList.remove('on'); } }
+    audio.mute = false; audio.update(0.35, 0);
+    renderer.render(era1.scene, camera); requestAnimationFrame(tick); return;
+  }
   if (era1) {
     era1.update(dt);
     const a = time * 0.04 + Number(q.get('yaw') || 0.6), r = Number(q.get('r') || 60);
@@ -335,6 +364,7 @@ function swellAt(x: number, z: number, t: number) {
 
 requestAnimationFrame((t) => { prev = t; tick(t); });
 if (!era1) ui.tap.classList.add('on');
+(window as any).__era1 = startEra1;
 (window as any).__twBegin = begin;
 // For automated play-throughs and the review video: where a world point lands on screen (CSS pixels).
 (window as any).__screen = (x: number, y: number, z: number) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
