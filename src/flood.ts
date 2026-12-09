@@ -110,6 +110,25 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
     hooks.sfx('thunder');
   }
 
+  // ---- ghost finger: shows the stroke when the player hesitates (straight up-river, or a circle for the great wave)
+  const ghost = document.createElement('div');
+  ghost.style.cssText = 'position:fixed;left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(circle,rgba(244,241,234,.95) 0,rgba(63,184,175,.55) 45%,rgba(63,184,175,0) 70%);box-shadow:0 0 22px 6px rgba(63,184,175,.35);z-index:5';
+  document.body.appendChild(ghost);
+  let idle = 0;
+  const proj = new THREE.Vector3();
+  function ghostUpdate(dt: number) {
+    idle += dt;
+    const sg = surges.find((q) => !q.broken && beatT > 2.2 + q.delay);
+    const show = phase === 'play' && sg && idle > (beat <= 0 && fails === 0 ? 1.2 : 2.6);
+    ghost.style.opacity = show ? '1' : '0';
+    if (!show || !sg) return;
+    const k = (beatT * 0.8) % 1;
+    if (sg.great) { const a = k * Math.PI * 2; proj.set(RIVER(sg.z + 2) + Math.cos(a) * 8, 0.5, sg.z + 2 + Math.sin(a) * 8); }
+    else { const z = sg.z - 9 + k * 18; proj.set(RIVER(z), 0.5, z); }
+    proj.project(camera);
+    ghost.style.transform = `translate(${(proj.x + 1) / 2 * innerWidth}px, ${(1 - proj.y) / 2 * innerHeight}px) scale(${1 - k * 0.3})`;
+  }
+
   // ---- input (from main.ts, in world metres on the water plane)
   let last: THREE.Vector3 | null = null; let lastMs = 0; let ang = 0, angT = 0; const pts: THREE.Vector3[] = [];
   function down(p: THREE.Vector3 | null) { last = p; lastMs = performance.now(); ang = 0; angT = 0; pts.length = 0; }
@@ -117,7 +136,7 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
     if (!p || !last || phase === 'rewind' || phase === 'flood') { last = p; return; }
     const now = performance.now(), dt = Math.max(8, now - lastMs) / 1000; const d = p.distanceTo(last); if (d < 0.6) return;
     const power = Math.min(1, (d / dt) / 60) * 0.85 + 0.15;
-    sea.bend(last.x, last.z, p.x, p.z, power); hooks.sfx('swish', power);
+    sea.bend(last.x, last.z, p.x, p.z, power); hooks.sfx('swish', power); idle = 0;
     // a stroke over a wave's face pushes it back: most when it runs towards the sea (+z), a little in any direction
     const mx = (p.x + last.x) / 2, mz = (p.z + last.z) / 2, dirz = (p.z - last.z) / d;
     for (const sg of surges) if (!sg.broken && mz > sg.z - 10 && mz < sg.z + 7 && Math.abs(mx - RIVER(mz)) < sg.width * 1.3) sg.hit += power * (0.25 + 0.75 * Math.max(0, dirz)) * Math.min(1, d / 3);
@@ -208,7 +227,7 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
     const g = surges.find((s) => s.great && !s.broken && phase === 'play');
     ringM.opacity += ((g ? 0.35 + 0.2 * Math.sin(beatT * 5) : 0) - ringM.opacity) * Math.min(1, dt * 4);
     if (g) ring.position.set(RIVER(g.z), 0.6, g.z + 2);
-    rm.setFlood(floodLevel);
+    rm.setFlood(floodLevel); ghostUpdate(dt);
     // spray
     for (let k = 0; k < SPR; k++) { if (sl[k] <= 0) { sp[k * 3 + 1] = -50; continue; } sl[k] -= dt; sv[k * 3 + 1] -= 9.8 * dt; sp[k * 3] += sv[k * 3] * dt; sp[k * 3 + 1] += sv[k * 3 + 1] * dt; sp[k * 3 + 2] += sv[k * 3 + 2] * dt; }
     sprayGeo.attributes.position.needsUpdate = true;
