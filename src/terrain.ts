@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { gltf } from './loader';
 
 // Year 0: the river mouth where Veyra's first people live. A heightfield valley: hills inland, a river winding down to
 // the sea, a low gravel bank at the bend where the camp sits, a beach and the open sea to the south (+z).
@@ -95,9 +95,10 @@ export function makeTrees(count = 420) {
     const m = new THREE.Matrix4().compose(pos.set(x, h - 0.3, z), q, s);
     spots.push({ m, v: Math.floor(rnd() * 3), c: new THREE.Color().setHSL(0.26 + rnd() * 0.07, 0.3 + rnd() * 0.15, 0.32 + rnd() * 0.2) });
   }
-  new GLTFLoader().load('/models/trees.glb', (gl) => {
+  gltf().load('/models/trees.glb', (gl) => {
     ['fir_a', 'fir_b', 'fir_c'].forEach((name, v) => {
       const node = gl.scene.getObjectByName(name); if (!node) return;
+      gl.scene.updateMatrixWorld(true); const ctr = new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3());
       const mine = spots.filter((p) => p.v === v);
       const parts: THREE.Mesh[] = [];
       node.traverse((o) => { if ((o as THREE.Mesh).isMesh) parts.push(o as THREE.Mesh); });
@@ -105,13 +106,27 @@ export function makeTrees(count = 420) {
         const mat = part.material as THREE.MeshStandardMaterial;
         const needles = mat.name === 'needles';
         if (needles) { mat.side = THREE.DoubleSide; mat.roughness = 0.85; }
-        const im = new THREE.InstancedMesh(part.geometry, mat, mine.length);
+        // compressed models keep a dequantising transform on the mesh node: bake it, relative to the variant's root
+        const geo = floatGeo(part.geometry).applyMatrix4(part.matrixWorld);
+        geo.translate(-ctr.x, 0, -ctr.z);
+        const im = new THREE.InstancedMesh(geo, mat, mine.length);
         mine.forEach((p, i) => { im.setMatrixAt(i, p.m); if (needles) im.setColorAt(i, p.c); });
         im.frustumCulled = false;
         g.add(im);
       }
     });
   });
+  return g;
+}
+
+/** Compressed (quantised) attributes cannot hold baked transforms: copy position/normal out as plain floats. */
+function floatGeo(src: THREE.BufferGeometry) {
+  const g = src.clone();
+  for (const name of ['position', 'normal']) {
+    const a = g.getAttribute(name) as THREE.BufferAttribute; if (!a) continue;
+    const f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); }
+    g.setAttribute(name, new THREE.BufferAttribute(f, 3));
+  }
   return g;
 }
 

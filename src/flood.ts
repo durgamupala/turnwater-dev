@@ -54,7 +54,7 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
   const AX = 44, AL = 14;
   const boreMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: rm.shared.uTime },
     vertexShader: `attribute float aFoam; attribute float aEdge; varying float vFoam; varying float vEdge; varying vec3 vW; varying vec3 vN;
-      void main(){ vFoam = aFoam; vEdge = aEdge; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      void main(){ vFoam = aFoam; vEdge = aEdge; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `uniform float uTime; varying float vFoam; varying float vEdge; varying vec3 vW; varying vec3 vN;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
@@ -62,9 +62,13 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
         vec2 q = vW.xz * 0.9 + vec2(0.0, uTime * 2.5);
         float tex = n(q) * 0.55 + n(q * 2.7 + 3.1) * 0.3 + n(q * 7.0 - uTime) * 0.15;
         float foam = smoothstep(0.35, 0.75, vFoam * (0.6 + tex * 0.8));
-        vec3 water = mix(vec3(0.02, 0.07, 0.08), vec3(0.06, 0.2, 0.2), clamp(vW.y * 0.4, 0.0, 1.0));
-        vec3 col = mix(water, vec3(0.82, 0.88, 0.88), foam);
-        float a = vEdge * mix(0.55, 0.97, foam);
+        vec3 N = normalize(vN); vec3 L = normalize(vec3(0.55, 0.35, 0.8));
+        float lit = 0.35 + 0.65 * max(dot(N, L), 0.0);
+        float streak = smoothstep(0.55, 0.9, n(vec2(vW.x * 1.6, vW.y * 0.25 + uTime * 0.6))) * smoothstep(0.2, 0.8, abs(N.z));
+        vec3 water = mix(vec3(0.015, 0.06, 0.07), vec3(0.08, 0.26, 0.25), clamp(vW.y * 0.35, 0.0, 1.0)) * (0.7 + lit * 0.6);
+        water += vec3(0.5, 0.6, 0.6) * streak * 0.25;
+        vec3 col = mix(water, vec3(0.86, 0.9, 0.9) * (0.75 + lit * 0.35), foam);
+        float a = vEdge * mix(0.8, 0.98, foam);
         gl_FragColor = vec4(col, a);
       }` });
   const bores: { mesh: THREE.Mesh; geo: THREE.BufferGeometry }[] = [];
@@ -87,8 +91,9 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
         const wob = Math.sin(x * 0.7 + t * 3) * 0.12 + Math.sin(x * 1.9 - t * 5) * 0.06;
         const y = 0.1 + sg.H * across * along * (1 + wob) + sea.height(x, z) * 0.3;
         const k = j * AX + i; pos.setXYZ(k, x, Math.max(y, groundHeight(x, z) - 0.3), z);
-        const face = dz < 0 ? 1 - Math.abs(dz) / (L * 0.9) : Math.exp(-dz / (L * 0.7));
-        foam.setX(k, Math.min(1, face * 1.3 * Math.min(1, sg.H / 1.2)));
+        // foam lives on the crest and the toe of the face; the face itself is dark, steep water with streaks
+        const crest = Math.exp(-((dz - L * 0.1) ** 2) / (L * L * 0.05)), toe = Math.exp(-((dz + L * 0.8) ** 2) / (L * L * 0.02)) * 0.7, back = Math.exp(-dz / (L * 0.6)) * 0.35 * (dz > 0 ? 1 : 0);
+        foam.setX(k, Math.min(1, (crest + toe + back) * Math.min(1, sg.H / 1.1)));
         edge.setX(k, Math.min(1, (1 - Math.abs(u)) * 3) * Math.min(1, v * 6) * Math.min(1, (1 - v) * 3) * Math.min(1, across * 4));
       }
     }
@@ -217,8 +222,9 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
     else {
       const s = surges.find((q) => !q.broken && beatT > 2.2 + q.delay);
       const fz = s ? s.z : 30;
-      want = new THREE.Vector3(CAMP.x - 10 + (RIVER(fz) - 4) * 0.3, 30 + (s ? s.H * 2 : 0), Math.min(CAMP.z - 30, fz - 50));
-      at = new THREE.Vector3(RIVER(fz) * 0.6 + 2, 0, Math.max(10, fz - 8));
+      const lowK = THREE.MathUtils.clamp(fz / 62, 0, 1);
+      want = new THREE.Vector3(CAMP.x - 10 + (RIVER(fz) - 4) * 0.3, 19 + lowK * 13 + (s ? s.H * 1.5 : 0), Math.min(CAMP.z - 26, fz - 44 + (1 - lowK) * 8));
+      at = new THREE.Vector3(THREE.MathUtils.lerp(RIVER(fz), CAMP.x, 0.4), 0, Math.max(8, fz - 10));
     }
     camPos.lerp(want, Math.min(1, dt * 1.2)); look.lerp(at, Math.min(1, dt * 1.6));
     camera.position.copy(camPos).add(new THREE.Vector3(Math.sin(time * 0.5) * 0.2, Math.sin(time * 0.7) * 0.15, 0));

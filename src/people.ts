@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { gltf } from './loader';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { groundHeight } from './terrain';
 
@@ -17,7 +17,7 @@ export function makePeople(scene: THREE.Scene, homes: THREE.Vector3[], count = 1
   const people: Person[] = [];
   let mood: Mood = 'calm'; let focus = new THREE.Vector3(); let safe = new THREE.Vector3();
   let s = seed; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-  const loader = new GLTFLoader();
+  const loader = gltf();
   const ready = Promise.all(KINDS.map((k) => loader.loadAsync(`/models/people_${k}.glb`))).then((gls) => {
     for (let i = 0; i < count; i++) {
       const gl = gls[i % gls.length];

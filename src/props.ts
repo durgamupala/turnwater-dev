@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { gltf } from './loader';
 
 export type Diver = ReturnType<typeof makeDiver>;
 // The diver is a modelled, rigged person (tools/art/diver.py): poses are clips blended by an AnimationMixer.
@@ -8,7 +8,7 @@ export function makeDiver() {
   const body = new THREE.Group(); root.add(body);
   const flare = new THREE.PointLight(0x3fb8af, 6, 12, 1.6); flare.position.set(0, 1.3, 0.3); body.add(flare);
   const d = { root, body, flare, mixer: null as THREE.AnimationMixer | null, actions: {} as Record<string, THREE.AnimationAction>, current: '' };
-  new GLTFLoader().load('/models/diver.glb', (g) => {
+  gltf().load('/models/diver.glb', (g) => {
     g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) { (o as THREE.Mesh).frustumCulled = false; } });
     g.scene.rotation.y = Math.PI;                 // face along +z of her body group
     body.add(g.scene);
@@ -44,7 +44,7 @@ export function makeBoat() {
   // The rescue boat is a modelled asset (tools/art/lifeboat.py); its lantern light is added here.
   const root = new THREE.Group();
   const lamp = new THREE.PointLight(0xffb85c, 6, 30, 1.4); lamp.position.set(-1.6, 2.95, 0); root.add(lamp);
-  new GLTFLoader().load('/models/lifeboat.glb', (g) => {
+  gltf().load('/models/lifeboat.glb', (g) => {
     g.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && m.name === 'lamp') { m.emissiveIntensity = 6; } });
     g.scene.position.y = -0.35; root.add(g.scene);
   });
