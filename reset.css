@@ -1,0 +1,7 @@
+/* React Native Web's recommended reset, as a file so the content policy needs no inline styles. */
+html, body { height: 100%; }
+body { overflow: hidden; margin: 0; }
+#root { display: flex; height: 100%; flex: 1; }
+/* The page behind the app matches the theme, so nothing white shows under a short screen or on bounce. */
+html { background: #f6f8fc; }
+@media (prefers-color-scheme: dark) { html { background: #0b1220; } }

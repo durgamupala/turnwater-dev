@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["REPLACE_WITH_TEAM_ID.app.agole.work"],
+        "components": [
+          { "/": "/jobs/*", "comment": "Job pages open in the app" },
+          { "/": "/salaries/*", "comment": "Salary guides open in the app" },
+          { "/": "/", "comment": "The home page" }
+        ]
+      }
+    ]
+  }
+}
