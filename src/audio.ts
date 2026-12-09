@@ -5,6 +5,7 @@ export class Audio {
   private stormFilter?: BiquadFilterNode;
   private noiseBuf?: AudioBuffer;
   private last = 0;
+  mute = false;
 
   start() {
     if (this.ctx) return;
@@ -23,7 +24,7 @@ export class Audio {
   update(level: number, flash: number) {
     if (!this.ctx || !this.storm || !this.stormFilter) return;
     const t = this.ctx.currentTime;
-    this.storm.gain.setTargetAtTime(0.32 * level + flash * 0.1, t, 0.4);
+    this.storm.gain.setTargetAtTime(this.mute ? 0 : 0.32 * level + flash * 0.1, t, 0.4);
     this.stormFilter.frequency.setTargetAtTime(500 + 300 * Math.sin(t * 0.3) + flash * 600, t, 0.5);
   }
 
@@ -51,5 +52,8 @@ export class Audio {
   thunder(k: number) { this.burst(2.6, 180, 0.5 * k, 0.7, 'lowpass', 0.35); }
   catch() { this.burst(0.8, 900, 0.35, 0.8, 'lowpass', 0.4); this.tone(523.25, 0.05, 0.9, 0.12); this.tone(783.99, 0.18, 1.1, 0.1); }
   miss() { this.burst(1.0, 400, 0.4, 0.6, 'lowpass', 0.3); this.tone(196, 0, 0.6, 0.08); }
+  stone() { [392, 466.16, 587.33].forEach((f, i) => this.tone(f, i * 0.22, 2.2, 0.06)); }
+  freeze() { if (this.storm && this.ctx) this.storm.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.08); this.tone(110, 0, 2.6, 0.12); this.tone(164.81, 0.1, 2.6, 0.06); }
+  reverse() { this.burst(2.6, 300, 0.45, 0.8, 'bandpass', 8); this.tone(220, 0, 2.6, 0.06); }
   rescue() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, i * 0.14, 1.4, 0.09)); }
 }

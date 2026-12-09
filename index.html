@@ -21,6 +21,7 @@
   #tap .tag { margin-top: 2.6vh; color: #E8A33D; letter-spacing: .32em; text-transform: uppercase; font-size: clamp(14px, 2.2vw, 22px); }
   #tap .go { margin-top: 9vh; font-size: 13px; letter-spacing: .45em; color: rgba(244,241,234,.8); animation: pulse 2.2s infinite; }
   @keyframes pulse { 50% { opacity: .35; } }
+  #white { position: fixed; inset: 0; background: #F4F1EA; opacity: 0; pointer-events: none; }
   #card { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 1.4s .6s; background: radial-gradient(ellipse at 50% 50%, rgba(7,11,20,.25), rgba(7,11,20,.75)); }
   #card .k { font-size: 13px; letter-spacing: .45em; color: #3FB8AF; }
   #card .t { margin-top: 1.6vh; font-size: clamp(30px, 6vw, 58px); letter-spacing: .06em; }
@@ -33,7 +34,8 @@
 <div id="line" class="hud"></div>
 <div id="sub" class="hud"></div>
 <div id="tap" class="hud"><img src="/title.webp" alt="Turnwater"><div class="tag">Lead the current.</div><div class="go">TAP TO BEGIN</div></div>
-<div id="card" class="hud"><div class="k">CHAPTER ONE</div><div class="t">The First Turn</div><div class="s">She owes you her life. Now she wants to know how you did it.</div><div class="r">TAP TO PLAY AGAIN</div></div>
+<div id="white"></div>
+<div id="card" class="hud"><div class="k">VEYRA · YEAR 0</div><div class="t">The First Turn</div><div class="s">The first people are about to meet the flood.</div><div class="r">THE RIVER MOUTH OPENS MONDAY · TAP TO PLAY AGAIN</div></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

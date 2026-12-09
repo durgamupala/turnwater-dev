@@ -3,6 +3,8 @@ import { Sea, N, SIZE } from './sim';
 import { waterVert, waterFrag, skyVert, skyFrag, rainVert, rainFrag } from './shaders';
 import { Audio } from './audio';
 import { makeDiver, poseDiver, makeBoat } from './props';
+import { makeRiverMouth } from './rivermouth';
+import { CAMP } from './terrain';
 
 // ---------- Renderer, scene, camera ----------
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -76,6 +78,11 @@ scene.add(ring);
 const goalRing = new THREE.Mesh(new THREE.RingGeometry(5.2, 5.8, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x3fb8af, transparent: true, opacity: 0, depthWrite: false }));
 scene.add(goalRing);
 
+// The tally stone: river rock with cut marks, glowing from inside the cuts.
+const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 1), new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 0.85, emissive: 0xe8a33d, emissiveIntensity: 0.35 }));
+stone.scale.set(1.25, 0.8, 1); stone.visible = false; scene.add(stone);
+const stoneLight = new THREE.PointLight(0xffb45a, 0, 26, 1.5); stone.add(stoneLight);
+
 // The glowing trail that follows the player's finger on the water.
 const TRAIL = 40;
 const trailPts: THREE.Vector3[] = [];
@@ -93,7 +100,7 @@ let embI = 0;
 // ---------- UI ----------
 const ui = {
   line: document.getElementById('line')!, sub: document.getElementById('sub')!, card: document.getElementById('card')!,
-  tap: document.getElementById('tap')!,
+  tap: document.getElementById('tap')!, white: document.getElementById('white')!,
 };
 let lineTimer = 0;
 function say(text: string, sub = '', hold = 3.2) { ui.line.textContent = text; ui.sub.textContent = sub; ui.line.classList.add('on'); ui.sub.classList.toggle('on', !!sub); lineTimer = hold; }
@@ -107,7 +114,7 @@ const FALL_TIME = 7.0;
 let fallT = 0, rideV = new THREE.Vector2(), misses = 0, rescuedT = 0;
 const tape: { t: number; sea: Float32Array[] }[] = [];
 let rewindFrom = 0, rewindTo = 0, rewindClock = 0;
-let flash = 0, nextFlash = 3;
+let flash = 0, nextFlash = 3, beat = 0, flashWhite = 0;
 const audio = new Audio();
 
 function diverFallPos(t: number, out: THREE.Vector3) {
@@ -135,7 +142,7 @@ function seaPoint(e: PointerEvent) {
 }
 canvas.addEventListener('pointerdown', (e) => {
   if (phase === 'title') { begin(); return; }
-  if (phase === 'rescued' && rescuedT > 2.5) { restart(); return; }
+  if (phase === 'rescued' && beat >= 5 && rescuedT > 12) { restart(); return; }
   dragging = true; last = seaPoint(e); lastMs = performance.now(); trailPts.length = 0;
   canvas.setPointerCapture(e.pointerId);
 });
@@ -155,6 +162,7 @@ const up = () => { dragging = false; last = null; };
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 
 function restart() {
+  timeScale = 1; shared.uRewind.value = 0; stone.visible = false; ui.card.classList.remove('on');
   sea.h.fill(0); sea.hp.fill(0); sea.u.fill(0); sea.v.fill(0);
   misses = 0; begin();
 }
@@ -162,7 +170,7 @@ function restart() {
 // ---------- Main loop ----------
 const camPos = new THREE.Vector3(30, 70, 80), camLook = new THREE.Vector3(10, 30, 10);
 const tmp = new THREE.Vector3();
-let acc = 0, prev = performance.now(), time = 0;
+let acc = 0, prev = performance.now(), time = 0, wt = 0, timeScale = 1;   // wt: the world's own clock, which the stone can stop and turn back
 const SIM_DT = 1 / 30;
 
 function uploadSim() {
@@ -171,8 +179,19 @@ function uploadSim() {
   simTex.needsUpdate = true;
 }
 
+let era1: ReturnType<typeof makeRiverMouth> | null = null;
+const q = new URLSearchParams(location.search);
+if (q.get('era') === '1') { era1 = makeRiverMouth(camera); ui.tap.classList.remove('on'); }
+
 function tick(now: number) {
-  const dt = Math.min(0.05, (now - prev) / 1000); prev = now; time += dt;
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now; time += dt; wt += dt * timeScale;
+  if (era1) {
+    era1.update(dt);
+    const a = time * 0.04 + Number(q.get('yaw') || 0.6), r = Number(q.get('r') || 60);
+    camera.position.set(CAMP.x + Math.sin(a) * r, Number(q.get('h') || 22), CAMP.z + Math.cos(a) * r);
+    camera.lookAt(CAMP.x, 2, CAMP.z);
+    renderer.render(era1.scene, camera); requestAnimationFrame(tick); return;
+  }
   (window as any).__tw = { phase, fallT, misses, sea, h: sea.height(LAND.x, LAND.z), dv: diver.root.position.toArray().map(Math.round), cam: camera.position.toArray().map(Math.round), look: camLook.toArray().map(Math.round) };
 
   if (phase === 'rewind') {
@@ -185,7 +204,7 @@ function tick(now: number) {
     shared.uRewind.value = Math.sin(k * Math.PI) * 0.9 + (k < 1 ? 0.1 : 0);
     if (k >= 1) { phase = 'fall'; shared.uRewind.value = 0; while (tape.length && tape[tape.length - 1].t > t) tape.pop(); say('Again.', misses > 1 ? 'Swipe back and forth under the ring: the water rises with every pass.' : 'Raise the water just before she lands.', 3); }
   } else {
-    acc += dt;
+    acc += dt * Math.max(0, timeScale);
     while (acc >= SIM_DT) { sea.step(SIM_DT); acc -= SIM_DT; }
   }
   if (phase !== 'rewind') uploadSim(); else uploadSim();
@@ -195,7 +214,7 @@ function tick(now: number) {
   if (nextFlash <= 0 && phase !== 'title') { flash = 1; nextFlash = 4 + Math.random() * 6; audio.thunder(0.6 + Math.random() * 0.4); }
   flash = Math.max(0, flash - dt * 3.5);
   shared.uFlash.value = flash * (0.6 + 0.4 * Math.sin(time * 60));
-  shared.uTime.value = time;
+  shared.uTime.value = wt;
 
   // Phases
   if (phase === 'fall') {
@@ -229,19 +248,29 @@ function tick(now: number) {
     rideV.y += (cv * 2.6 - sz * 3 - rideV.y) * Math.min(1, dt * 2.5);
     p.x += rideV.x * dt; p.z += rideV.y * dt;
     p.x = THREE.MathUtils.clamp(p.x, -70, 70); p.z = THREE.MathUtils.clamp(p.z, -70, 70);
-    p.y = sea.height(p.x, p.z) + swellAt(p.x, p.z, time) + 0.2;
+    p.y = sea.height(p.x, p.z) + swellAt(p.x, p.z, wt) + 0.2;
     poseDiver(diver, 'ride', time, rideV, dt);
     (ring.material as THREE.MeshBasicMaterial).opacity *= 0.9;
     (goalRing.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.35 * Math.sin(time * 4);
     if (p.distanceTo(tmp.set(BOAT.x, p.y, BOAT.z)) < 6.5) {
-      phase = 'rescued'; rescuedT = 0; audio.rescue(); navigator.vibrate?.([40, 60, 40]);
-      say('', '', 0); ui.card.classList.add('on');
+      phase = 'rescued'; rescuedT = 0; beat = 0; audio.catch(); navigator.vibrate?.([40, 60, 40]);
+      say('', '', 0);
     }
   } else if (phase === 'rescued') {
     rescuedT += dt;
-    diver.root.position.lerp(tmp.set(BOAT.x + 1.2, boat.root.position.y + 1.4, BOAT.z), Math.min(1, dt * 3));
+    diver.root.position.lerp(tmp.set(BOAT.x + 1.2, boat.root.position.y + 1.0, BOAT.z), Math.min(1, dt * 3));
     poseDiver(diver, 'sit', time, undefined, dt);
     (goalRing.material as THREE.MeshBasicMaterial).opacity *= 0.95;
+    stone.visible = rescuedT > 2.6;
+    stone.position.set(BOAT.x + 0.6, boat.root.position.y + 2.0 + Math.min(1, Math.max(0, rescuedT - 2.6)) * 0.8, BOAT.z + 0.6);
+    stone.rotation.y += dt * (rescuedT > 5 ? 3 : 0.6);
+    stoneLight.intensity = rescuedT > 2.6 ? 6 + Math.sin(time * 7) * 2 + Math.max(0, rescuedT - 4.6) * 20 : 0;
+    if (rescuedT > 1.2 && beat === 0) { beat = 1; say('She made it.', 'Iria Calde, rescue diver. She never lets go of the case.', 2.4); }
+    if (rescuedT > 3.0 && beat === 1) { beat = 2; say('A stone, cut with tally marks.', 'Older than any city on Veyra.', 2.2); audio.stone(); }
+    if (rescuedT > 5.2 && beat === 2) { beat = 3; timeScale = 0; say('The rain stops in the air.', '', 1.8); audio.freeze(); }
+    if (rescuedT > 7.0 && beat === 3) { beat = 4; timeScale = -9; audio.reverse(); }
+    if (beat >= 4) shared.uRewind.value = Math.min(1, (rescuedT - 7) * 0.8);
+    if (rescuedT > 9.6 && beat === 4) { beat = 5; timeScale = 0; flashWhite = 1; ui.card.classList.add('on'); audio.rescue(); }
   } else if (phase === 'title') {
     diver.root.position.set(0, -50, 0);
     (ring.material as THREE.MeshBasicMaterial).opacity = 0; (goalRing.material as THREE.MeshBasicMaterial).opacity = 0;
@@ -249,8 +278,8 @@ function tick(now: number) {
 
   // Boat bobs on the real water.
   embers.visible = phase === 'fall';
-  boat.root.position.set(BOAT.x, sea.height(BOAT.x, BOAT.z) + swellAt(BOAT.x, BOAT.z, time) + 0.1, BOAT.z);
-  boat.root.rotation.z = Math.sin(time * 1.3) * 0.08; boat.root.rotation.x = Math.sin(time * 0.9 + 1) * 0.06;
+  boat.root.position.set(BOAT.x, sea.height(BOAT.x, BOAT.z) + swellAt(BOAT.x, BOAT.z, wt) + 0.1, BOAT.z);
+  boat.root.rotation.z = Math.sin(wt * 1.3) * 0.08; boat.root.rotation.x = Math.sin(wt * 0.9 + 1) * 0.06;
   boat.lamp.intensity = 6 + Math.sin(time * 9) * 0.8;
   goalRing.position.set(BOAT.x, boat.root.position.y + 0.2, BOAT.z);
 
@@ -259,7 +288,7 @@ function tick(now: number) {
   const ta = trailGeo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < TRAIL; i++) {
     const q = trailPts[Math.min(i, trailPts.length - 1)];
-    if (q) ta.setXYZ(i, q.x, sea.height(q.x, q.z) + swellAt(q.x, q.z, time) + 0.5, q.z); else ta.setXYZ(i, 0, -100, 0);
+    if (q) ta.setXYZ(i, q.x, sea.height(q.x, q.z) + swellAt(q.x, q.z, wt) + 0.5, q.z); else ta.setXYZ(i, 0, -100, 0);
   }
   ta.needsUpdate = true; trailGeo.setDrawRange(0, Math.max(0, trailPts.length));
 
@@ -287,8 +316,9 @@ function tick(now: number) {
   rainMat.uniforms.uCenter.value.set(camLook.x, 0, camLook.z);
   sky.position.copy(camera.position);
 
+  if (flashWhite > 0) { flashWhite = Math.max(0, flashWhite - dt * 0.5); ui.white.style.opacity = String(flashWhite); }
   if (lineTimer > 0) { lineTimer -= dt; if (lineTimer <= 0) { ui.line.classList.remove('on'); ui.sub.classList.remove('on'); } }
-  audio.update(phase === 'title' ? 0.3 : 1, flash);
+  audio.mute = timeScale <= 0 || beat >= 5; audio.update(phase === 'title' ? 0.3 : 1, flash);
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
@@ -303,7 +333,7 @@ function swellAt(x: number, z: number, t: number) {
 }
 
 requestAnimationFrame((t) => { prev = t; tick(t); });
-ui.tap.classList.add('on');
+if (!era1) ui.tap.classList.add('on');
 (window as any).__twBegin = begin;
 // For automated play-throughs and the review video: where a world point lands on screen (CSS pixels).
 (window as any).__screen = (x: number, y: number, z: number) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
