@@ -1,5 +1,5 @@
 // Turnwater offline cache (generated at build)
-const V = 'tw-5d347f816c', FILES = ["/play/assets/index-DZerKx-W.js","/play/icon-180.png","/play/icon-192.png","/play/icon-512.png","/play/","/play/manifest.webmanifest","/play/models/camp.glb","/play/models/diver.glb","/play/models/lifeboat.glb","/play/models/people_elder.glb","/play/models/people_man.glb","/play/models/people_woman.glb","/play/models/trees.glb","/play/og.jpg","/play/title.webp","/play/world/world.json"];
+const V = 'tw-d6a3192770', FILES = ["/play/assets/index-iiTLOhCz.js","/play/icon-180.png","/play/icon-192.png","/play/icon-512.png","/play/","/play/manifest.webmanifest","/play/models/camp.glb","/play/models/diver.glb","/play/models/lifeboat.glb","/play/models/people_elder.glb","/play/models/people_man.glb","/play/models/people_woman.glb","/play/models/trees.glb","/play/og.jpg","/play/title.webp","/play/world/world.json"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
