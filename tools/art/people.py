@@ -51,7 +51,9 @@ HOOD = mat('hood', HOOD_RGB, 0.9)
 EYE = mat('eye', (0.8, 0.78, 0.74), 0.1)
 IRIS = mat('iris', (0.025, 0.014, 0.008), 0.05)
 LIP = mat('lip', tuple(c * 0.8 for c in SKIN_RGB), 0.45, sss=0.2)
-MATS = [SKIN, TUNIC, WRAP, HOOD, EYE, LIP, IRIS, BROW]
+HAIR_RGB = {'man': (0.03, 0.018, 0.01), 'woman': (0.06, 0.025, 0.012), 'elder': (0.35, 0.33, 0.31)}[VAR]
+HAIR = mat('hair', HAIR_RGB, 0.45)
+MATS = [SKIN, TUNIC, WRAP, HOOD, EYE, LIP, IRIS, BROW, HAIR]
 
 # bake the macro shape keys into the mesh, so the clothes are made on the real body shape
 if body.data.shape_keys:
@@ -164,10 +166,65 @@ for j in range(rings):
 top = bm.verts.new((hc.x, hc.y + 0.012, hc.z + ext.z * 1.22 + 0.02)); top[dl][G('head')] = 1.0
 for i in range(segs): f = bm.faces.new((top, grid[0][(i + 1) % segs], grid[0][i])); f.material_index = 3; hood_faces.append(f)
 bmesh.ops.recalc_face_normals(bm, faces=hood_faces)
+
+# Face: brows and a fringe as thin strips laid on the skin (stylised, readable at a distance)
+skin_pts = [v.co.copy() for v in bm.verts if v.co.z > neck_z and not (eyes & set(v[dl].keys())) and v[dl].get(G('head'), 0) > 0.5]
+def front_y(x, z):
+  best = None
+  for q in skin_pts:
+    if abs(q.x - x) < 0.006 and abs(q.z - z) < 0.006 and (best is None or q.y < best): best = q.y
+  return best
+def strip(path, width, mi, out=0.0018):
+  # path: list of (x, z, w-scale); builds a ribbon hugging the face, weighted to the head
+  rows = []
+  for x, z, ws in path:
+    y = front_y(x, z)
+    if y is None: return
+    w = width * ws
+    a = bm.verts.new((x, y - out, z + w / 2)); b = bm.verts.new((x, y - out, z - w / 2))
+    for v in (a, b): v[dl][G('head')] = 1.0
+    rows.append((a, b))
+  for (a0, b0), (a1, b1) in zip(rows, rows[1:]):
+    f = bm.faces.new((a0, a1, b1, b0)); f.material_index = mi
+    if f.normal.y > 0: f.normal_flip()
+for ec, ymin in eye_c.values():
+  side = 1 if ec.x > 0 else -1
+  pts = []
+  for i in range(9):
+    t = i / 8; x = ec.x + side * (-0.017 + t * 0.04)
+    z = ec.z + 0.021 + math.sin(t * math.pi) * 0.004 - t * 0.002
+    pts.append((x, z, 0.55 + math.sin(t * math.pi) * 0.45 if t > 0.1 else 0.6))
+  strip(pts, 0.0055 if VAR != 'woman' else 0.0042, 7)
+# fringe: one band of hair across the upper forehead, its lower edge cut into soft locks
+def front_y2(x, z):
+  best = None
+  for q in skin_pts:
+    if abs(q.x - x) < 0.012 and abs(q.z - z) < 0.01 and (best is None or q.y < best): best = q.y
+  return best
+eyez = sum(ec.z for ec, _ in eye_c.values()) / 2
+cols, rows_ = 17, 6; grid_ = []
+for r in range(rows_):
+  row = []
+  for c_ in range(cols):
+    u_ = c_ / (cols - 1) * 2 - 1; x = u_ * 0.074
+    lock = 0.006 * math.cos(c_ * 1.9) + 0.004 * math.cos(c_ * 0.7 + 1)
+    zt = eyez + 0.112 - abs(u_) ** 2 * 0.02; zb = eyez + 0.038 + abs(u_) ** 2 * 0.03 + lock
+    z = zt + (zb - zt) * r / (rows_ - 1)
+    y = front_y2(x, z)
+    if y is None: y = front_y2(x * 0.8, z) or (hc.y - ext.y)
+    v = bm.verts.new((x, y - 0.003 - (1 - r / (rows_ - 1)) * 0.003, z)); v[dl][G('head')] = 1.0; row.append(v)
+  grid_.append(row)
+fr = []
+for r in range(rows_ - 1):
+  for c_ in range(cols - 1):
+    f = bm.faces.new((grid_[r][c_], grid_[r][c_ + 1], grid_[r + 1][c_ + 1], grid_[r + 1][c_])); f.material_index = 8; fr.append(f)
+for f in fr:
+  if f.normal.y > 0: f.normal_flip()
 bm.to_mesh(body.data); bm.free()
 for p in body.data.polygons: p.use_smooth = True
 sol = body.modifiers.new('hood_thick', 'SOLIDIFY'); sol.thickness = 0.008; sol.offset = 1.0
-vgh = body.vertex_groups.new(name='hood'); vgh.add([v.index for v in body.data.vertices if v.index >= len(body.data.vertices) - (rings + 1) * segs - 1], 1.0, 'REPLACE'); sol.vertex_group = 'hood'
+hood_v = {v for p in body.data.polygons if p.material_index == 3 for v in p.vertices}
+vgh = body.vertex_groups.new(name='hood'); vgh.add(list(hood_v), 1.0, 'REPLACE'); sol.vertex_group = 'hood'
 
 # ---------------- animation: keyed loops, rotations in each bone's own axes (calibrated on the A-pose rest)
 FPS = 24
