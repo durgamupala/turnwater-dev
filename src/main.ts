@@ -12,7 +12,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene();
-const FOG = new THREE.Color(0.11, 0.14, 0.18);
+const FOG = new THREE.Color(0.17, 0.18, 0.2);
 scene.fog = new THREE.Fog(FOG, 70, 230);
 const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 2000);
 function resize() {
@@ -23,6 +23,7 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 const SUN = new THREE.Vector3(-0.6, 0.12, -1).normalize();
+const STORM = 1.0;
 scene.add(new THREE.HemisphereLight(0x8fa6b8, 0x0b2a3c, 1.1));
 const sunLight = new THREE.DirectionalLight(0xffc98a, 1.6); sunLight.position.copy(SUN).multiplyScalar(100); scene.add(sunLight);
 
@@ -35,8 +36,8 @@ const shared = { uTime: { value: 0 }, uFlash: { value: 0 }, uRewind: { value: 0 
 const waterMat = new THREE.ShaderMaterial({
   vertexShader: waterVert, fragmentShader: waterFrag,
   uniforms: {
-    ...shared, uSim: { value: simTex }, uSize: { value: SIZE }, uStorm: { value: 0.9 },
-    uSun: { value: SUN }, uCam: { value: camera.position }, uFogColor: { value: FOG }, uFogNear: { value: 70 }, uFogFar: { value: 260 },
+    ...shared, uSim: { value: simTex }, uSize: { value: SIZE }, uStorm: { value: STORM },
+    uSun: { value: SUN }, uCam: { value: camera.position }, uFogColor: { value: FOG }, uFogNear: { value: 60 }, uFogFar: { value: 420 },
   },
 });
 const near = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE, 220, 220).rotateX(-Math.PI / 2), waterMat);
@@ -85,7 +86,7 @@ trail.frustumCulled = false; scene.add(trail);
 // Embers trailing the falling diver so she reads against the storm at any distance.
 const EMB = 60, embPos = new Float32Array(EMB * 3);
 const embGeo = new THREE.BufferGeometry(); embGeo.setAttribute('position', new THREE.BufferAttribute(embPos, 3));
-const embers = new THREE.Points(embGeo, new THREE.PointsMaterial({ map: dotTex(), color: 0x7fe3da, size: 0.45, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+const embers = new THREE.Points(embGeo, new THREE.PointsMaterial({ map: dotTex(), color: 0x7fe3da, size: 0.22, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
 embers.frustumCulled = false; scene.add(embers);
 let embI = 0;
 
@@ -294,9 +295,11 @@ function tick(now: number) {
 
 // The swell drawn by the water shader, repeated here so things float on it (same four waves, height only).
 function swellAt(x: number, z: number, t: number) {
-  const s = 0.35 + 0.65 * 0.9;
-  const w = (dx: number, dz: number, amp: number, wl: number, sp: number) => { const l = Math.hypot(dx, dz); const k = 6.2831853 / wl; return amp * s * Math.sin(k * ((dx / l) * x + (dz / l) * z - sp * t)); };
-  return w(1, 0.35, 0.9, 38, 6) + w(0.6, 1, 0.55, 21, 4.6) + w(-0.7, 0.4, 0.28, 11, 3.2) + w(0.2, -1, 0.14, 5.5, 2.3);
+  // Height of the storm swell drawn by the water shader (same waves), so boats and people ride the sea they sit on.
+  const W: [number, number, number, number][] = [[1, 0.22, 1.3, 62], [0.86, 0.5, 0.85, 41], [0.95, -0.3, 0.6, 29], [0.55, 0.83, 0.42, 19], [1, 0.65, 0.26, 12.5], [0.7, -0.7, 0.17, 8.3], [0.2, 1, 0.1, 5.4], [-0.4, 0.9, 0.06, 3.3]];
+  let y = 0;
+  for (const [dx, dz, amp, wl] of W) { const l = Math.hypot(dx, dz), k = 6.2831853 / wl, c = Math.sqrt(9.81 / k); y += amp * STORM * Math.sin(k * ((dx / l) * x + (dz / l) * z - c * t)); }
+  return y;
 }
 
 requestAnimationFrame((t) => { prev = t; tick(t); });
