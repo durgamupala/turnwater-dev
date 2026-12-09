@@ -5,6 +5,7 @@ export class Audio {
   private stormFilter?: BiquadFilterNode;
   private noiseBuf?: AudioBuffer;
   private last = 0;
+  private rumble?: GainNode; private pad?: GainNode; private padOsc: OscillatorNode[] = [];
   mute = false;
 
   start() {
@@ -20,6 +21,8 @@ export class Audio {
     const g = this.storm = ctx.createGain(); g.gain.value = 0;
     src.connect(f).connect(g).connect(ctx.destination); src.start();
   }
+
+  resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); }
 
   update(level: number, flash: number) {
     if (!this.ctx || !this.storm || !this.stormFilter) return;
@@ -55,5 +58,25 @@ export class Audio {
   stone() { [392, 466.16, 587.33].forEach((f, i) => this.tone(f, i * 0.22, 2.2, 0.06)); }
   freeze() { if (this.storm && this.ctx) this.storm.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.08); this.tone(110, 0, 2.6, 0.12); this.tone(164.81, 0.1, 2.6, 0.06); }
   reverse() { this.burst(2.6, 300, 0.45, 0.8, 'bandpass', 8); this.tone(220, 0, 2.6, 0.06); }
+  /** Year 0 bed: a low rumble that follows the incoming surge, a slow pad that rises with danger, fire crackle. */
+  year0() {
+    if (!this.ctx || !this.noiseBuf || this.rumble) return;
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true; src.playbackRate.value = 0.5;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160;
+    this.rumble = ctx.createGain(); this.rumble.gain.value = 0; src.connect(f).connect(this.rumble).connect(ctx.destination); src.start();
+    this.pad = ctx.createGain(); this.pad.gain.value = 0; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    this.pad.connect(lp).connect(ctx.destination);
+    for (const fr of [110, 164.81, 220.5, 261.63, 329.6]) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = fr; o.detune.value = (Math.random() - 0.5) * 12; o.connect(this.pad); o.start(); this.padOsc.push(o); }
+  }
+  year0Update(danger: number, calm: boolean) {
+    if (!this.ctx || !this.rumble || !this.pad) return;
+    const t = this.ctx.currentTime;
+    this.rumble.gain.setTargetAtTime(this.mute ? 0 : danger * 0.55, t, 0.3);
+    this.pad.gain.setTargetAtTime(this.mute ? 0 : 0.012 + danger * 0.03, t, 1.2);
+    // the chord leans darker as the wave comes (the third drops)
+    this.padOsc[3]?.frequency.setTargetAtTime(danger > 0.5 ? 246.94 : 261.63, t, 0.8);
+    if (calm && Math.random() < 0.06) this.burst(0.05 + Math.random() * 0.06, 2500 + Math.random() * 2500, 0.02 + Math.random() * 0.03, 2, 'bandpass', 0.8);
+  }
   rescue() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, i * 0.14, 1.4, 0.09)); }
 }

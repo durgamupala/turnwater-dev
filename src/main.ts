@@ -142,6 +142,7 @@ function seaPoint(e: PointerEvent) {
   return ray.ray.intersectPlane(plane, p) ? p : null;
 }
 canvas.addEventListener('pointerdown', (e) => {
+  audio.resume();
   if (flood) {
     if (flood.phase === 'done' && ui.card.classList.contains('on')) { location.href = location.pathname; return; }
     flood.down(seaPoint(e)); dragging = true; canvas.setPointerCapture(e.pointerId); return;
@@ -193,9 +194,9 @@ function startEra1() {
   era1 = makeRiverMouth(camera); ui.tap.classList.remove('on'); ui.card.classList.remove('on');
   flashWhite = 1; timeScale = 1; shared.uRewind.value = 0;
   if (orbit) return;
-  audio.start();
+  audio.start(); audio.year0();
   flood = makeFlood(era1, camera, {
-    say,
+    say, audio,
     sfx: (k, p) => { if (k === 'swish') audio.swish(p ?? 0.5); else (audio as any)[k]?.(p ?? 1); },
     end: (st) => {
       // never show the number 13 (the owner's rule): nudge the time by a second if it would

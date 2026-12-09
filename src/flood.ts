@@ -8,7 +8,7 @@ import type { makeRiverMouth } from './rivermouth';
 // The people watch, point, run and cheer; what they see goes back into the World Clock as their next need.
 
 type RM = ReturnType<typeof makeRiverMouth>;
-type Hooks = { say: (a: string, b?: string, hold?: number) => void; sfx: (k: 'thunder' | 'catch' | 'miss' | 'rescue' | 'stone' | 'reverse' | 'swish', p?: number) => void; end: (st: { waves: number; rewinds: number; secs: number }) => void };
+type Hooks = { audio?: { year0Update: (d: number, calm: boolean) => void }; say: (a: string, b?: string, hold?: number) => void; sfx: (k: 'thunder' | 'catch' | 'miss' | 'rescue' | 'stone' | 'reverse' | 'swish', p?: number) => void; end: (st: { waves: number; rewinds: number; secs: number }) => void };
 type Surge = { z: number; H: number; H0: number; speed: number; width: number; great: boolean; broken: number; delay: number; hit: number };
 
 const MOUTH_Z = 62;            // where surges enter, inside the simulated water
@@ -228,6 +228,9 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
     ringM.opacity += ((g ? 0.35 + 0.2 * Math.sin(beatT * 5) : 0) - ringM.opacity) * Math.min(1, dt * 4);
     if (g) ring.position.set(RIVER(g.z), 0.6, g.z + 2);
     rm.setFlood(floodLevel); ghostUpdate(dt);
+    const live = surges.filter((q) => !q.broken && beatT > 2.2 + q.delay && (phase === 'play' || phase === 'flood'));
+    const danger = live.reduce((m, q) => Math.max(m, Math.min(1, q.H / 2.5) * (0.4 + 0.6 * THREE.MathUtils.clamp(1 - (q.z - CAMP_LINE) / 60, 0, 1))), 0) + (phase === 'flood' ? 0.8 : 0);
+    hooks.audio?.year0Update(Math.min(1, danger), live.length === 0);
     // spray
     for (let k = 0; k < SPR; k++) { if (sl[k] <= 0) { sp[k * 3 + 1] = -50; continue; } sl[k] -= dt; sv[k * 3 + 1] -= 9.8 * dt; sp[k * 3] += sv[k * 3] * dt; sp[k * 3 + 1] += sv[k * 3 + 1] * dt; sp[k * 3 + 2] += sv[k * 3 + 2] * dt; }
     sprayGeo.attributes.position.needsUpdate = true;
