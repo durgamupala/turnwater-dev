@@ -4,6 +4,7 @@ import { Sea, N, SIZE } from './sim';
 import { waterVert, waterFrag, skyVert, skyFrag } from './shaders';
 import { makeGround, makeTrees, groundHeight, CAMP, RIVER, mulberry } from './terrain';
 import { buildDesign, loadWorld, World } from './inventions';
+import { makePeople } from './people';
 
 // Year 0, the river mouth. Built as its own scene; main.ts hands over the renderer and camera after the time break.
 export function makeRiverMouth(camera: THREE.PerspectiveCamera) {
@@ -76,6 +77,8 @@ export function makeRiverMouth(camera: THREE.PerspectiveCamera) {
     }
   }
 
+  const band = makePeople(scene, fireSpots, 12);
+
   // What the peoples of Veyra invented themselves (World Clock): set up in the camp, largest first.
   const works: { obj: THREE.Object3D; word: string; said: string; need: string; verdict: string | null }[] = [];
   let world: World | null = null;
@@ -103,7 +106,8 @@ export function makeRiverMouth(camera: THREE.PerspectiveCamera) {
       const u = ((ground.material as THREE.ShaderMaterial).uniforms.uFires.value as THREE.Vector4[])[i];
       u.set(f.position.x, f.position.y, f.position.z, f.intensity * 0.35);
     });
+    band.update(dt);
     sky.position.copy(camera.position);
   }
-  return { scene, update, sea, works, huts, get world() { return world; }, SUN, RIVER };
+  return { scene, update, sea, works, huts, band, get world() { return world; }, SUN, RIVER };
 }
