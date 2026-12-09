@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Turnwater: Lead the current</title>
+<meta name="description" content="Turnwater, a story game by Wavecairn Games. Bend the sea with one finger.">
+<meta name="theme-color" content="#070B14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest">
+<style>
+  html, body { margin: 0; height: 100%; background: #070B14; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #F4F1EA; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; left: 0; right: 0; text-align: center; pointer-events: none; padding: 0 6vw; }
+  #line { top: calc(9vh + env(safe-area-inset-top)); font-size: clamp(22px, 4.4vw, 38px); letter-spacing: 0.04em; text-shadow: 0 2px 18px rgba(0,0,0,.6); opacity: 0; transform: translateY(-6px); transition: opacity .6s, transform .6s; }
+  #sub { top: calc(9vh + env(safe-area-inset-top) + clamp(34px, 6vw, 54px)); font-size: clamp(14px, 2.4vw, 19px); color: #E8A33D; letter-spacing: 0.06em; text-shadow: 0 2px 12px rgba(0,0,0,.7); opacity: 0; transition: opacity .6s .2s; }
+  .on { opacity: 1 !important; transform: none !important; }
+  #tap { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 1s; background: radial-gradient(ellipse at 50% 60%, rgba(7,11,20,0) 0%, rgba(7,11,20,.55) 70%); }
+  #tap img { width: min(84vw, 720px); filter: drop-shadow(0 6px 30px rgba(232,163,61,.2)); }
+  #tap .tag { margin-top: 2.6vh; color: #E8A33D; letter-spacing: .32em; text-transform: uppercase; font-size: clamp(14px, 2.2vw, 22px); }
+  #tap .go { margin-top: 9vh; font-size: 13px; letter-spacing: .45em; color: rgba(244,241,234,.8); animation: pulse 2.2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  #card { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 1.4s .6s; background: radial-gradient(ellipse at 50% 50%, rgba(7,11,20,.25), rgba(7,11,20,.75)); }
+  #card .k { font-size: 13px; letter-spacing: .45em; color: #3FB8AF; }
+  #card .t { margin-top: 1.6vh; font-size: clamp(30px, 6vw, 58px); letter-spacing: .06em; }
+  #card .s { margin-top: 2vh; color: #E8A33D; letter-spacing: .2em; font-size: clamp(13px, 2vw, 17px); }
+  #card .r { margin-top: 7vh; font-size: 12px; letter-spacing: .4em; color: rgba(244,241,234,.7); }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="line" class="hud"></div>
+<div id="sub" class="hud"></div>
+<div id="tap" class="hud"><img src="/title.webp" alt="Turnwater"><div class="tag">Lead the current.</div><div class="go">TAP TO BEGIN</div></div>
+<div id="card" class="hud"><div class="k">CHAPTER ONE</div><div class="t">The First Turn</div><div class="s">She owes you her life. Now she wants to know how you did it.</div><div class="r">TAP TO PLAY AGAIN</div></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
