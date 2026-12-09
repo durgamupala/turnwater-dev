@@ -224,8 +224,8 @@ function tick(now: number) {
   } else if (phase === 'ride') {
     const p = diver.root.position;
     const [cu, cv] = sea.current(p.x, p.z); const [sx, sz] = sea.slope(p.x, p.z);
-    rideV.x += (cu * 1.6 - sx * 22 - rideV.x) * Math.min(1, dt * 2.5);
-    rideV.y += (cv * 1.6 - sz * 22 - rideV.y) * Math.min(1, dt * 2.5);
+    rideV.x += (cu * 2.6 - sx * 3 - rideV.x) * Math.min(1, dt * 2.5);
+    rideV.y += (cv * 2.6 - sz * 3 - rideV.y) * Math.min(1, dt * 2.5);
     p.x += rideV.x * dt; p.z += rideV.y * dt;
     p.x = THREE.MathUtils.clamp(p.x, -70, 70); p.z = THREE.MathUtils.clamp(p.z, -70, 70);
     p.y = sea.height(p.x, p.z) + swellAt(p.x, p.z, time) + 0.2;

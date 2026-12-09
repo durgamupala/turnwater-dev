@@ -33,7 +33,7 @@ export class Sea {
     this.hp.set(h); this.h.set(tmp);
     // Current: relaxes slowly back to calm, spreads a little.
     const { u, v } = this;
-    const keep = Math.pow(0.55, dt);
+    const keep = Math.pow(0.7, dt);
     for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
       const k = j * N + i;
       tmp[k] = (u[k] * 4 + u[k - 1] + u[k + 1] + u[k - N] + u[k + N]) / 8 * keep;
@@ -61,8 +61,9 @@ export class Sea {
       if (d > R) continue;
       const w = Math.exp(-(d * d) / (R * R * 0.35));
       const k = j * N + i;
-      this.h[k] += lift * w;
-      this.u[k] += nx * push * w * 0.25; this.v[k] += nz * push * w * 0.25;
+      this.h[k] += lift * w * Math.max(0, 1 - this.h[k] / 2.6);   // water piles up to about a man's height, no more
+      this.u[k] += nx * push * w * 0.6; this.v[k] += nz * push * w * 0.6;
+      const sp = Math.hypot(this.u[k], this.v[k]); if (sp > 14) { this.u[k] *= 14 / sp; this.v[k] *= 14 / sp; }
     }
   }
 
