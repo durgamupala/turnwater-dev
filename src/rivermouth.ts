@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { gltf } from './loader';
+import { gltf, asset } from './loader';
 import { Sea, N, SIZE } from './sim';
 import { waterVert, waterFrag, skyVert, skyFrag } from './shaders';
 import { makeGround, makeTrees, groundHeight, CAMP, RIVER, mulberry } from './terrain';
@@ -45,7 +45,7 @@ export function makeRiverMouth(camera: THREE.PerspectiveCamera) {
   }
   const fireSpots: THREE.Vector3[] = [];
   for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.5, x = CAMP.x + Math.cos(a) * 4, z = CAMP.z + Math.sin(a) * 4; fireSpots.push(new THREE.Vector3(x, groundHeight(x, z), z)); }
-  gltf().load('/models/camp.glb', (gl) => {
+  gltf().load(asset('models/camp.glb'), (gl) => {
     const get = (n: string) => gl.scene.getObjectByName(n)!;
     const put = (src: THREE.Object3D, x: number, z: number, rot: number, s: number) => {
       const o = new THREE.Group(); const inner = src.clone(); inner.position.set(0, 0, 0); o.add(inner);   // keep the node's own (dequantising) scale

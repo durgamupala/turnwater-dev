@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { gltf } from './loader';
+import { gltf, asset } from './loader';
 
 // Year 0: the river mouth where Veyra's first people live. A heightfield valley: hills inland, a river winding down to
 // the sea, a low gravel bank at the bend where the camp sits, a beach and the open sea to the south (+z).
@@ -95,7 +95,7 @@ export function makeTrees(count = 420) {
     const m = new THREE.Matrix4().compose(pos.set(x, h - 0.3, z), q, s);
     spots.push({ m, v: Math.floor(rnd() * 3), c: new THREE.Color().setHSL(0.26 + rnd() * 0.07, 0.3 + rnd() * 0.15, 0.32 + rnd() * 0.2) });
   }
-  gltf().load('/models/trees.glb', (gl) => {
+  gltf().load(asset('models/trees.glb'), (gl) => {
     ['fir_a', 'fir_b', 'fir_c'].forEach((name, v) => {
       const node = gl.scene.getObjectByName(name); if (!node) return;
       gl.scene.updateMatrixWorld(true); const ctr = new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3());

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { asset } from './loader';
 import { timberFrame, smoothSolid, finish } from './craft';
 
 // Veyra's own inventions, drawn exactly as the World Clock's peoples built them: every filled cell of a design, in
@@ -90,5 +91,5 @@ export function buildDesign(d: Design, scale = 1) {
 }
 
 export async function loadWorld(): Promise<World | null> {
-  try { const r = await fetch('/world/world.json', { cache: 'no-cache' }); return r.ok ? await r.json() : null; } catch { return null; }
+  try { const r = await fetch(asset('world/world.json'), { cache: 'no-cache' }); return r.ok ? await r.json() : null; } catch { return null; }
 }
