@@ -63,7 +63,7 @@ void groundEval() {
   vec2 uv = vW.xz * 0.28; float k = smoothstep(0.35, 0.65, gfbm(vW.xz * 0.06));
   float det = gfbm(vW.xz * 0.35);
   vec3 grass = mix(smp(t_gA, uv, k), smp(t_gB, uv * 0.9, 1.0 - k), smoothstep(0.4, 0.7, gfbm(vW.xz * 0.045 + 7.0)));
-  vec3 mud = smp(t_mud, uv * 1.2, k), sand = smp(t_sand, uv * 1.1, k), earth = smp(t_earth, uv * 1.3, k);
+  vec3 mud = smp(t_mud, uv * 1.2, k), sand = smp(t_sand, uv * 1.1, k) * vec3(0.78, 0.76, 0.72), earth = smp(t_earth, uv * 1.3, k);
   vec3 ar = abs(n); ar /= (ar.x + ar.y + ar.z);
   vec3 rock = (texture2D(t_rock, vW.zy * 0.2).rgb * ar.x + texture2D(t_rock, vW.xz * 0.2).rgb * ar.y + texture2D(t_rock, vW.xy * 0.2).rgb * ar.z) * vec3(0.72, 0.72, 0.74) * (0.7 + 0.6 * gfbm(vW.xz * 0.15 + vW.y * 0.2));
   float wGrass = smoothstep(0.8, 1.9, h + det * 0.9), wSand = smoothstep(-0.6, 0.5, h) * (1.0 - wGrass), wRock = smoothstep(0.3, 0.5, slope + det * 0.15);

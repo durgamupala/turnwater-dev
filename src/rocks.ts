@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { groundHeight, mulberry } from './terrain';
 import { asset } from './loader';
 import type { Rewindable } from './powers';
+import { scan, place, instanced } from './scans';
 
 // Boulders that break from the ridge and roll down on the camp. Real rolling physics on the valley's height field:
 // gravity along the slope, bounces, rolling resistance, rock-on-rock hits. Deterministic, so Echo can run the same
 // physics ahead and show where each boulder will go. The Walker can turn a frozen boulder: a new heading, same speed.
-export type Boulder = { p: THREE.Vector3; v: THREE.Vector3; r: number; q: THREE.Quaternion; live: boolean; mesh: THREE.Mesh; hit: boolean; rest: number; turned: number };
+export type Boulder = { p: THREE.Vector3; v: THREE.Vector3; r: number; q: THREE.Quaternion; live: boolean; mesh: THREE.Object3D; hit: boolean; rest: number; turned: number };
 type State = [number, number, number, number, number, number, number, number, number, number, number, number][];
 
 const texLoader = new THREE.TextureLoader();
@@ -105,9 +106,12 @@ export function makeRocks(scene: THREE.Scene) {
   }
 
   function add(x: number, z: number, r: number, vx: number, vz: number, delay = 0) {
-    const mesh = new THREE.Mesh(geos[list.length % geos.length], mat); mesh.scale.setScalar(r); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh);
+    // a real scanned boulder (Poly Haven), sized to the stone's radius; a carved stand-in until it has loaded
+    const mesh = new THREE.Group(); group.add(mesh);
+    const stand = new THREE.Mesh(geos[list.length % geos.length], mat); stand.scale.setScalar(r); stand.castShadow = true; mesh.add(stand);
+    scan('boulder_b').then((sc) => { const o = place(sc, true); const k = (2 * r) / Math.max(sc.size.x, sc.size.y, sc.size.z) * 1.15; o.scale.set(k, k * 1.25, k); mesh.remove(stand); mesh.add(o); });
     const b: Boulder = { p: new THREE.Vector3(x, groundHeight(x, z) + r + delay, z), v: new THREE.Vector3(vx, 0, vz), r, q: new THREE.Quaternion().random(), live: true, mesh, hit: false, rest: 0, turned: 0 };
-    list.push(b); mesh.position.copy(b.p); mesh.quaternion.copy(b.q); return b;
+    mesh.userData.boulder = b; list.push(b); mesh.position.copy(b.p); mesh.quaternion.copy(b.q); return b;
   }
   function clear() { for (const b of list) group.remove(b.mesh); list.length = 0; }
 
@@ -157,19 +161,27 @@ export function makeRocks(scene: THREE.Scene) {
     save: () => list.map((b) => [b.p.x, b.p.y, b.p.z, b.v.x, b.v.y, b.v.z, b.q.x, b.q.y, b.q.z, b.q.w, b.live ? 1 : 0, b.rest]) as State,
     load: (s) => { (s as State).forEach((a, i) => { const b = list[i]; if (!b) return; b.p.set(a[0], a[1], a[2]); b.v.set(a[3], a[4], a[5]); b.q.set(a[6], a[7], a[8], a[9]); b.live = a[10] > 0; b.rest = a[11]; }); },
   };
-  /** Loose stones and outcrops on the ridge face and the scree below (static scenery). */
+  /** Rock outcrops on the ridge face and scattered boulders on the scree below: real scans, instanced. */
   function scatter(test: (x: number, z: number) => number) {
-    const r = mulberry(21); const per = 60;
-    geos.forEach((g, gi) => {
-      const im = new THREE.InstancedMesh(g, mat, per); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(); let n = 0;
-      for (let tries = 0; tries < 4000 && n < per; tries++) {
-        const x = 36 + r() * 40, z = -60 + r() * 104; const w = test(x, z); if (r() > w) continue;
-        const big = r() < 0.18; const k = big ? 1.4 + r() * 2.6 : 0.25 + r() * 0.7;
-        q.setFromEuler(new THREE.Euler(r() * 6, r() * 6, r() * 6)); sc.set(k * (0.8 + r() * 0.5), k * (0.6 + r() * 0.4), k * (0.8 + r() * 0.5));
-        m4.compose(new THREE.Vector3(x, groundHeight(x, z) - k * 0.35, z), q, sc); im.setMatrixAt(n++, m4); void gi;
+    const r = mulberry(21);
+    // foot: half the scan's footprint; each piece is seated on the lowest ground under it so no edge hangs in the air,
+    // and long pieces turn their face down the slope like real outcrops
+    const pick = (n: number, big: [number, number], tilt: number, foot: number, face: boolean) => {
+      const out: THREE.Matrix4[] = [];
+      for (let tries = 0; tries < 8000 && out.length < n; tries++) {
+        const x = 36 + r() * 40, z = -60 + r() * 104; if (r() > test(x, z)) continue;
+        const k = big[0] + r() * (big[1] - big[0]);
+        let lo = groundHeight(x, z);
+        for (let a = 0; a < 8; a++) lo = Math.min(lo, groundHeight(x + Math.cos(a * 0.785) * foot * k, z + Math.sin(a * 0.785) * foot * k));
+        const e = 0.8, gx = groundHeight(x + e, z) - groundHeight(x - e, z), gz = groundHeight(x, z + e) - groundHeight(x, z - e);
+        const yaw = face && Math.hypot(gx, gz) > 0.3 ? Math.atan2(-gx, -gz) + (r() - 0.5) * 0.6 : r() * 6.28;
+        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * tilt, yaw, (r() - 0.5) * tilt));
+        out.push(new THREE.Matrix4().compose(new THREE.Vector3(x, lo - k * 0.35, z), q, new THREE.Vector3(k, k, k)));
       }
-      im.count = n; im.castShadow = im.receiveShadow = true; scene.add(im);
-    });
+      return out;
+    };
+    scan('cliff').then((sc) => scene.add(instanced(sc, pick(110, [0.7, 1.6], 0.25, 3.2, true))));
+    scan('boulder_b').then((sc) => scene.add(instanced(sc, pick(70, [0.35, 1.3], 1.2, 1.0, false))));
   }
   return { list, add, clear, update, predict, turn, rew, puff, group, scatter, set onImpact(f: (k: number, b: Boulder) => void) { onImpact = f; } };
 }

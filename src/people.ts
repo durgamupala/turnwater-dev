@@ -1,47 +1,31 @@
 import * as THREE from 'three';
-import { gltf, asset } from './loader';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { makeActor, BAND, type Actor } from './cast';
 import { groundHeight } from './terrain';
 
 // The first people of the river mouth. Three bodies (tools/art/people.py), cloned into a small band; each person has
 // a mind of a few lines: where they are going, what they are doing, and how they feel about the water.
 export type Mood = 'calm' | 'alarm' | 'flee' | 'brace' | 'cheer';
 type Person = {
-  root: THREE.Object3D; mixer: THREE.AnimationMixer; acts: Record<string, THREE.AnimationAction>; clip: string;
+  root: THREE.Object3D; actor: Actor;
   pos: THREE.Vector3; goal: THREE.Vector3; fire: THREE.Vector3; home: THREE.Vector3; speed: number; wait: number; yaw: number; rnd: () => number; tint: number; pinned?: THREE.Vector3;
 };
 
-const KINDS = ['man', 'woman', 'elder'];
 
 export function makePeople(scene: THREE.Scene, homes: THREE.Vector3[], count = 12, seed = 5) {
   const people: Person[] = [];
   let mood: Mood = 'calm'; let focus = new THREE.Vector3(); let safe = new THREE.Vector3();
   let s = seed; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-  const loader = gltf();
-  const ready = Promise.all(KINDS.map((k) => loader.loadAsync(asset(`models/people_${k}.glb`)))).then((gls) => {
-    for (let i = 0; i < count; i++) {
-      const gl = gls[i % gls.length];
-      const root = cloneSkinned(gl.scene);
-      const sc = 0.94 + rnd() * 0.1; root.scale.setScalar(sc);
-      root.traverse((o) => {
-        const m = o as THREE.SkinnedMesh; if (!m.isMesh) return;
-        m.castShadow = true; m.frustumCulled = false;
-        // each person their own dye: shift tunic/hood hue a little
-        const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((mm) => {
-          const c = (mm as THREE.MeshStandardMaterial).clone();
-          if (c.name === 'tunic' || c.name === 'hood') { const h = { h: 0, s: 0, l: 0 }; c.color.getHSL(h); c.color.setHSL((h.h + (rnd() - 0.5) * 0.08 + 1) % 1, h.s * (0.8 + rnd() * 0.4), h.l * (0.85 + rnd() * 0.3)); }
-          if (c.name === 'hood') c.side = THREE.DoubleSide;
-          return c;
-        });
-        m.material = Array.isArray(m.material) ? mats : mats[0];
-      });
-      const mixer = new THREE.AnimationMixer(root); const acts: Record<string, THREE.AnimationAction> = {};
-      for (const clip of gl.animations) { const a = mixer.clipAction(clip); a.play(); a.weight = 0; a.time = rnd() * clip.duration; acts[clip.name] = a; }
+  // each person is a cast member (cast.ts) with their own build, cloth tint and height
+  const TINTS = [0xffffff, 0xd8c8a8, 0xb8c8b0, 0xe0b8a0, 0xc0c8d8, 0xf0e0c0];
+  const ready = Promise.all(Array.from({ length: count }, (_, i) => makeActor(BAND[i % BAND.length], { tint: TINTS[i % TINTS.length], scale: 0.95 + rnd() * 0.08 }))).then((actors) => {
+    actors.forEach((actor, i) => {
+      const root = new THREE.Group(); root.add(actor.body);
+      actor.mixer.update(rnd() * 3);
       const home = homes[i % homes.length].clone().add(new THREE.Vector3((rnd() - 0.5) * 3, 0, (rnd() - 0.5) * 3));
       const f0 = homes[i % homes.length]; const a0 = rnd() * 6.28; const start = f0.clone().add(new THREE.Vector3(Math.cos(a0) * 2.2, 0, Math.sin(a0) * 2.2));
-      const p: Person = { root, mixer, acts, clip: 'idle', pos: start.clone(), goal: start.clone(), fire: f0.clone(), home, speed: 1.2 + rnd() * 0.3, wait: rnd() * 4, yaw: rnd() * 6, rnd, tint: rnd() };
+      const p: Person = { root, actor, pos: start.clone(), goal: start.clone(), fire: f0.clone(), home, speed: 1.2 + rnd() * 0.3, wait: rnd() * 4, yaw: rnd() * 6, rnd, tint: rnd() };
       scene.add(root); people.push(p);
-    }
+    });
   });
 
   function pickCalmGoal(p: Person) {
@@ -60,6 +44,8 @@ export function makePeople(scene: THREE.Scene, homes: THREE.Vector3[], count = 1
     }
   }
 
+  // at the fire people talk, fold their arms, sit
+  const IDLES = ['talk', 'idle', 'arms', 'sit', 'talk', 'idle'];
   const tmp = new THREE.Vector3();
   function update(dt: number) {
     for (const p of people) {
@@ -67,7 +53,7 @@ export function makePeople(scene: THREE.Scene, homes: THREE.Vector3[], count = 1
       const to = tmp.copy(p.goal).sub(p.pos); to.y = 0; const d = to.length();
       if (mood === 'calm') {
         if (d > 0.4) { want = 'walk'; moveSpeed = p.speed; }
-        else if ((p.wait -= dt) < 0) pickCalmGoal(p);
+        else { want = IDLES[Math.floor(p.tint * IDLES.length)]; if ((p.wait -= dt) < 0) pickCalmGoal(p); }
       } else if (mood === 'alarm') {
         want = p.tint < 0.4 ? 'point' : 'idle';
       } else if (mood === 'flee') {
@@ -85,9 +71,9 @@ export function makePeople(scene: THREE.Scene, homes: THREE.Vector3[], count = 1
       for (const f of homes) { const dx = p.pos.x - f.x, dz = p.pos.z - f.z, dd = Math.hypot(dx, dz); if (dd < 1.4 && dd > 1e-3) { p.pos.x = f.x + dx / dd * 1.4; p.pos.z = f.z + dz / dd * 1.4; } }
       p.pos.y = groundHeight(p.pos.x, p.pos.z);
       p.root.position.copy(p.pos); p.root.rotation.y = p.yaw;
-      for (const [n, a] of Object.entries(p.acts)) a.weight += ((n === want ? 1 : 0) - a.weight) * Math.min(1, dt * 6);
-      if (p.acts.walk) p.acts.walk.timeScale = moveSpeed > 0 && want === 'walk' ? moveSpeed / 1.25 : 1;
-      p.mixer.update(dt);
+      p.actor.play(want, 0.3);
+      if (want === 'walk') p.actor.speed('walk', moveSpeed / 1.45); if (want === 'run') p.actor.speed('run', moveSpeed / 6);
+      p.actor.update(dt);
     }
   }
   /** Keep one person at a spot (e.g. fishing at the river) until released; released, they run home. */

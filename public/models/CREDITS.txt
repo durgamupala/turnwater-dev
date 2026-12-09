@@ -1,0 +1,4 @@
+Turnwater model credits (all CC0 1.0, public domain; credited with thanks)
+- people/*.glb: Quaternius, Universal Base Characters + Modular Character Outfits - Fantasy (quaternius.com), assembled by tools/art/people_q.py
+- people/motion.glb: Quaternius, Universal Animation Library 1 + 2 (motion capture), merged by tools/art/anims.py
+- scan/boulder_b.glb, scan/cliff.glb, scan/trunk.glb, scan/fern.glb: Poly Haven scans (namaqualand_boulder_02, namaqualand_cliff_01, dead_tree_trunk, fern_02), decimated by tools/art/scans.py

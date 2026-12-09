@@ -1,42 +1,24 @@
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { gltf, asset } from './loader';
+import { makeActor, type Actor } from './cast';
 import { groundHeight } from './terrain';
 import type { Rewindable } from './powers';
 
 // The Walker: the player. A traveller out of Veyra's future, in a deep-current coat with a warm amber lining, and a
 // thread of light at the wrists that brightens when time bends. Third-person camera that stays behind and a little
 // above, turns with the stick, and keeps the ground out of the lens.
-const DYE: Record<string, [number, number]> = { tunic: [0x14384c, 0.65], hood: [0x0b2a3c, 0.7], wrap: [0xc9822c, 0.6] };
 
 export type Blocker = { x: number; z: number; r: number };
 export function makeHero(scene: THREE.Scene, kind: 'woman' | 'man' = 'woman') {
   const root = new THREE.Group(); scene.add(root);
   const pos = new THREE.Vector3(); let yaw = 0, speed = 0;
-  let mixer: THREE.AnimationMixer | null = null; const acts: Record<string, THREE.AnimationAction> = {};
   const glowMat = new THREE.MeshBasicMaterial({ color: 0xffb04a, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
   const halo = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.018, 6, 48).rotateX(Math.PI / 2), glowMat); halo.position.y = 0.05; root.add(halo);
   const light = new THREE.PointLight(0xffa040, 0, 6, 2); light.position.y = 1.2; root.add(light);
-  const ready = gltf().loadAsync(asset(`models/people_${kind}.glb`)).then((gl) => {
-    const body = cloneSkinned(gl.scene); body.scale.setScalar(1.0);
-    body.traverse((o) => {
-      const m = o as THREE.SkinnedMesh; if (!m.isMesh) return;
-      m.castShadow = true; m.frustumCulled = false;
-      const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((mm) => {
-        const c = (mm as THREE.MeshStandardMaterial).clone(); const d = DYE[c.name];
-        if (d) { c.color.set(d[0]); c.roughness = d[1]; }
-        if (c.name === 'hood') c.side = THREE.DoubleSide;
-        return c;
-      });
-      m.material = Array.isArray(m.material) ? mats : mats[0];
-    });
-    root.add(body);
-    mixer = new THREE.AnimationMixer(body);
-    for (const clip of gl.animations) { const a = mixer.clipAction(clip); a.play(); a.weight = clip.name === 'idle' ? 1 : 0; acts[clip.name] = a; }
-  });
+  let actor: Actor | null = null;
+  const ready = makeActor('walker').then((ac) => { actor = ac; root.add(ac.body); });
   let pose: string | null = null; // a held pose (point, cheer, brace) overrides locomotion
   const camYaw = { v: 0 }; let camPitch = 0.32; const camPos = new THREE.Vector3(); let camInit = false;
-  let glow = 0;
+  let glow = 0; let locked = false;
 
   function update(dt: number, move: { x: number; y: number }, blockers: Blocker[], camera: THREE.PerspectiveCamera, look: number, lookPitch: number, aim?: THREE.Vector3 | null, frame?: THREE.Vector3 | null) {
     camYaw.v += look; camPitch = THREE.MathUtils.clamp(camPitch + lookPitch, 0.08, 0.9);
@@ -50,17 +32,27 @@ export function makeHero(scene: THREE.Scene, kind: 'woman' | 'man' = 'woman') {
     } else if (aim) {
       const fy = Math.atan2(aim.x - pos.x, aim.z - pos.z); let d = fy - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 5);
     }
-    if (speed > 0.05) {
+    if (speed > 0.05 && !locked) {
+      const ox = pos.x, oz = pos.z;
       pos.x += Math.sin(yaw) * speed * dt; pos.z += Math.cos(yaw) * speed * dt;
+      // the shore and the edge of the valley stop the Walker (no walking into the river or the sea)
+      if (groundHeight(pos.x, pos.z) < 0.55 || Math.abs(pos.x - 20) > 110 || pos.z < -150 || pos.z > 90) {
+        // slide along the shore instead of sticking
+        if (groundHeight(pos.x, oz) >= 0.55 && Math.abs(pos.x - 20) <= 110) pos.z = oz;
+        else if (groundHeight(ox, pos.z) >= 0.55 && pos.z > -150 && pos.z < 90) pos.x = ox;
+        else { pos.x = ox; pos.z = oz; }
+      }
       for (const b of blockers) { const dx = pos.x - b.x, dz = pos.z - b.z, d = Math.hypot(dx, dz); if (d < b.r && d > 1e-4) { pos.x = b.x + dx / d * b.r; pos.z = b.z + dz / d * b.r; } }
     }
     pos.y = groundHeight(pos.x, pos.z);
     root.position.copy(pos); root.rotation.y = yaw;
     // animation blend: idle / walk / run, or a held pose
-    const loco = pose || (speed < 0.3 ? 'idle' : speed < 3.2 ? 'walk' : 'run');
-    for (const [n, a] of Object.entries(acts)) a.weight += ((n === loco ? 1 : 0) - a.weight) * Math.min(1, dt * 8);
-    if (acts.walk) acts.walk.timeScale = Math.max(0.6, speed / 1.3); if (acts.run) acts.run.timeScale = Math.max(0.7, speed / 5.2);
-    mixer?.update(dt);
+    const loco = pose || (speed < 0.3 ? 'idle' : speed < 2.4 ? 'walk' : speed < 4.6 ? 'jog' : 'run');
+    if (actor) {
+      actor.play(loco, 0.22);
+      actor.speed('walk', THREE.MathUtils.clamp(speed / 1.45, 0.6, 1.6)); actor.speed('jog', THREE.MathUtils.clamp(speed / 3.6, 0.7, 1.3)); actor.speed('run', THREE.MathUtils.clamp(speed / 6.0, 0.7, 1.2));
+      actor.update(dt);
+    }
     glowMat.opacity = glow * 0.8; light.intensity = glow * 6; halo.scale.setScalar(1 + Math.sin(performance.now() * 0.006) * 0.05);
     // camera: behind the Walker, auto-turning toward the walking direction when the player is not looking around
     if (Math.abs(look) < 1e-4 && speed > 1.5 && m > 0.2) {
@@ -98,6 +90,7 @@ export function makeHero(scene: THREE.Scene, kind: 'woman' | 'man' = 'woman') {
     place(x: number, z: number, y: number, camBehind = true) { pos.set(x, groundHeight(x, z), z); yaw = y; if (camBehind) camYaw.v = y + Math.PI; camInit = false; },
     setPose(p: string | null) { pose = p; },
     setGlow(g: number) { glow = g; },
+    lock(l: boolean) { locked = l; if (l) speed = 0; },
   };
 }
 export type Hero = ReturnType<typeof makeHero>;

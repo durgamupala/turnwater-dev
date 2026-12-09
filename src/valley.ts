@@ -47,7 +47,7 @@ function makeGrass(tier: Tier, camPos: THREE.Vector3, time: { value: number }, p
       if (s < SEG) { const k = base + s * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
     }
   }
-  const COUNT = tier === 'high' ? 36000 : 20000, R = tier === 'high' ? 44 : 30;
+  const COUNT = tier === 'high' ? 34000 : 14000, R = tier === 'high' ? 56 : 46;
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -74,9 +74,13 @@ float gy = gHeight(cell.x, cell.y);
 float dx = abs(cell.x - riverX(cell.y));
 float dc = length(cell - uCamp.xz);
 float patchy = gn1(cell * 0.09) * 0.7 + gn1(cell * 0.31) * 0.3;
-float dens = smoothstep(0.8, 1.9, gy + patchy * 0.9) * smoothstep(9.0, 15.0, dc + patchy * 4.0) * smoothstep(5.0, 9.0, dx);
+float gsl = length(vec2(gHeight(cell.x + 0.7, cell.y) - gHeight(cell.x - 0.7, cell.y), gHeight(cell.x, cell.y + 0.7) - gHeight(cell.x, cell.y - 0.7))) / 1.4;
+// no grass on the rock face: blades fade out as the slope steepens
+float dens = smoothstep(0.8, 1.9, gy + patchy * 0.9) * smoothstep(9.0, 15.0, dc + patchy * 4.0) * smoothstep(5.0, 9.0, dx) * smoothstep(0.75, 0.4, gsl + patchy * 0.15);
 float edge = length(cell - uCamG.xz) / (uR * 0.5);
-float s = dens * smoothstep(1.0, 0.75, edge) * (0.55 + patchy * 0.9) * (0.7 + aOff.w * 0.6);
+// fewer, shorter blades with distance, and no hard edge: the ground's own grass texture carries on beyond
+float thin = step(aOff.z, 1.0 - smoothstep(0.35, 0.95, edge) * 0.8);
+float s = dens * thin * smoothstep(1.0, 0.6, edge) * (0.55 + patchy * 0.9) * (0.7 + aOff.w * 0.6);
 float ca = aOff.z * 6.2831, cs = cos(ca), sn = sin(ca);
 vec3 transformed = vec3(position.x * cs - position.z * sn, position.y, position.x * sn + position.z * cs) * vec3(1.0, s, 1.0);
 float t = uv.y; vT = t;
@@ -87,8 +91,8 @@ for (int i = 0; i < 4; i++) { vec2 d = cell - uPush[i].xy; float l = length(d); 
 transformed += vec3(cell.x, gy - 0.03, cell.y);
 vTint = mix(vec3(0.10, 0.17, 0.035), vec3(0.24, 0.22, 0.07), gn1(cell * 0.13)) * (0.75 + aOff.w * 0.5);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vT; varying vec3 vTint;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vTint * mix(0.35, 1.15, vT);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vTint * vec3(0.25, 0.3, 0.05) * vT * vT;');
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vTint * mix(0.3, 0.95, vT);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vTint * vec3(0.08, 0.1, 0.02) * vT * vT;');
   };
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true;
   return mesh;
@@ -165,9 +169,9 @@ export function makeValley(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
   scene.add(sky);
   const clouds = makeClouds(SUN, time); scene.add(clouds);
   const FOG = new THREE.Color(0.62, 0.70, 0.78);
-  scene.fog = new THREE.FogExp2(FOG, 0.0042);
+  scene.fog = new THREE.FogExp2(FOG, 0.0026);
 
-  const sunL = new THREE.DirectionalLight(0xfff0dc, 3.4);
+  const sunL = new THREE.DirectionalLight(0xfff0dc, 2.7);
   sunL.castShadow = true;
   const sm = tier === 'high' ? 2048 : 1024;
   sunL.shadow.mapSize.set(sm, sm);
