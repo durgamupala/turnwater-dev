@@ -105,8 +105,7 @@ export function makeRiverMouth(camera: THREE.PerspectiveCamera) {
     simTex.needsUpdate = true;
     fires.forEach((f, i) => {
       f.intensity = 10 + Math.sin(t * 9 + i * 3) * 2 + Math.sin(t * 23 + i) * 1.2;
-      const u = ((ground.material as THREE.ShaderMaterial).uniforms.uFires.value as THREE.Vector4[])[i];
-      u.set(f.position.x, f.position.y, f.position.z, f.intensity * 0.35);
+
     });
     band.update(dt);
     sky.position.copy(camera.position);

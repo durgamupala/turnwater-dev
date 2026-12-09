@@ -18,65 +18,66 @@ export function groundHeight(x: number, z: number) {
 }
 export const CAMP = new THREE.Vector3(18, 1.6, -6);
 
-const groundVert = /* glsl */ `
-varying vec3 vW; varying vec3 vN;
-void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }
-`;
-const groundFrag = /* glsl */ `
-uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSky; uniform vec3 uFog; uniform vec3 uCam; uniform float uFogFar; uniform float uWet; uniform vec4 uFires[3]; uniform vec3 uCampP;
-varying vec3 vW; varying vec3 vN;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * noise(p); p *= 2.07; a *= 0.5; } return s; }
-void main() {
-  vec3 n = normalize(vN);
-  float slope = 1.0 - n.y, h = vW.y;
-  float detail = fbm(vW.xz * 0.35), fine = fbm(vW.xz * 2.3);
-  // micro relief: tussocks and ruts, from the gradient of a fine noise
-  float e = 0.06; float b0 = fbm(vW.xz * 1.6);
-  vec2 gr = vec2(fbm((vW.xz + vec2(e, 0.0)) * 1.6) - b0, fbm((vW.xz + vec2(0.0, e)) * 1.6) - b0) / e;
-  n = normalize(n + vec3(-gr.x, 0.0, -gr.y) * 0.22);
-  // Wet sand and mud near the water, grass on the banks, bare rock where it is steep, darker scrub higher up.
-  vec3 sand = mix(vec3(0.42, 0.37, 0.29), vec3(0.55, 0.49, 0.38), fine);
-  vec3 mud = mix(vec3(0.17, 0.14, 0.11), vec3(0.25, 0.21, 0.16), fine);
-  vec3 grass = mix(vec3(0.16, 0.22, 0.09), vec3(0.27, 0.32, 0.13), detail) * (0.75 + 0.5 * fine);
-  grass = mix(grass, vec3(0.36, 0.33, 0.18), smoothstep(0.55, 0.75, fbm(vW.xz * 0.12 + 3.0)) * 0.7);   // dry, straw-coloured patches
-  grass = mix(grass, vec3(0.09, 0.13, 0.06), smoothstep(0.6, 0.8, fbm(vW.xz * 0.7 + 9.0)) * 0.6);     // dark clumps
-  vec3 scrub = mix(vec3(0.12, 0.15, 0.08), vec3(0.2, 0.2, 0.12), detail);
-  vec3 rock = mix(vec3(0.31, 0.3, 0.29), vec3(0.44, 0.42, 0.39), fbm(vW.xz * 0.9 + vW.y));
-  vec3 c = mix(mud, sand, smoothstep(-0.5, 0.6, h) * (1.0 - smoothstep(0.6, 1.4, h)));
-  c = mix(c, grass, smoothstep(0.9, 1.8, h + detail * 0.8));
-  c = mix(c, scrub, smoothstep(7.0, 12.0, h + detail * 3.0));
-  c = mix(c, rock, smoothstep(0.32, 0.5, slope + detail * 0.15));
-  // trampled earth round the camp, fading out along worn paths
-  float dc = length(vW.xz - uCampP.xz) + (fbm(vW.xz * 0.5) - 0.5) * 6.0;
-  vec3 earth = mix(vec3(0.2, 0.16, 0.12), vec3(0.3, 0.25, 0.18), fine);
-  c = mix(c, earth, (1.0 - smoothstep(9.0, 17.0, dc)) * 0.85);
-  float wet = (1.0 - smoothstep(0.0, 1.2, h)) * 0.6 + uWet * 0.35;
-  c *= 1.0 - wet * 0.45;
-  float diff = max(dot(n, uSun), 0.0);
-  vec3 lit = c * (uSunCol * diff * 0.9 + uSky * (0.55 + 0.45 * n.y));
-  for (int i = 0; i < 3; i++) { vec3 L = uFires[i].xyz - vW; float d = length(L);
-    lit += c * vec3(1.0, 0.45, 0.15) * uFires[i].w * max(dot(n, L / d), 0.0) / (1.0 + d * d * 0.35); }
-  vec3 V = normalize(uCam - vW), H = normalize(uSun + V);
-  lit += uSunCol * pow(max(dot(n, H), 0.0), 60.0) * wet * 0.5;
-  float fogF = 1.0 - exp(-length(uCam - vW) / uFogFar * 2.0);
-  gl_FragColor = vec4(mix(lit, uFog, clamp(fogF, 0.0, 1.0)), 1.0);
+const texLoader = new THREE.TextureLoader();
+function tex(name: string, srgb: boolean) {
+  const t = texLoader.load(asset(`tex/${name}.webp`)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-`;
 
-export function makeGround(sun: THREE.Vector3, fog: THREE.Color, cam: THREE.Vector3) {
+/** Ground: photo-scanned CC0 materials (Poly Haven) blended by height, slope, wetness and the camp's trampled earth,
+ * with normal maps and anti-tiling, on three's standard lighting (so the sun, fires and shadows all reach it). */
+export function makeGround(_sun: THREE.Vector3, fog: THREE.Color, _cam: THREE.Vector3) {
   const S = 420, R = 300;
   const g = new THREE.PlaneGeometry(S, S, R, R).rotateX(-Math.PI / 2);
   const p = g.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < p.count; i++) p.setY(i, groundHeight(p.getX(i), p.getZ(i)));
   g.computeVertexNormals();
-  const m = new THREE.ShaderMaterial({ vertexShader: groundVert, fragmentShader: groundFrag, uniforms: {
-    uSun: { value: sun }, uSunCol: { value: new THREE.Color(1.25, 0.92, 0.66) }, uSky: { value: new THREE.Color(0.46, 0.5, 0.56) },
-    uFog: { value: fog }, uCam: { value: cam }, uFogFar: { value: 380 }, uWet: { value: 1 },
-    uFires: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uCampP: { value: new THREE.Vector3(CAMP.x, 0, CAMP.z) } } });
-  return new THREE.Mesh(g, m);
+  const T = {
+    gA: tex('leafy_grass_d', true), gB: tex('sparse_grass_d', true), mud: tex('brown_mud_02_d', true), sand: tex('coast_sand_01_d', true),
+    rock: tex('rock_face_d', true), earth: tex('forest_ground_04_d', true),
+    nG: tex('leafy_grass_n', false), nMud: tex('brown_mud_02_n', false), nRock: tex('rock_face_n', false), nEarth: tex('forest_ground_04_n', false),
+  };
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0 });
+  m.onBeforeCompile = (sh) => {
+    for (const [k, v] of Object.entries(T)) sh.uniforms['t_' + k] = { value: v };
+    sh.uniforms.uCampP = { value: new THREE.Vector3(CAMP.x, 0, CAMP.z) };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vNw;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz; vNw = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vW; varying vec3 vNw; uniform vec3 uCampP;
+uniform sampler2D t_gA, t_gB, t_mud, t_sand, t_rock, t_earth, t_nG, t_nMud, t_nRock, t_nEarth;
+float gh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh(i), gh(i + vec2(1, 0)), f.x), mix(gh(i + vec2(0, 1)), gh(i + vec2(1, 1)), f.x), f.y); }
+float gfbm(vec2 p) { return gn(p) * 0.5 + gn(p * 2.1) * 0.25 + gn(p * 4.3) * 0.125 + gn(p * 8.9) * 0.0625; }
+// two scales, rotated, mixed by noise: no visible tiling
+vec3 smp(sampler2D t, vec2 uv, float k) { vec3 a = texture2D(t, uv).rgb; vec3 b = texture2D(t, mat2(0.8, -0.6, 0.6, 0.8) * uv * 0.37 + 0.31).rgb; return mix(a, b, k); }
+vec3 groundW; float groundRough; vec3 groundN;
+void groundEval() {
+  vec3 n = normalize(vNw); float slope = 1.0 - n.y, h = vW.y;
+  vec2 uv = vW.xz * 0.28; float k = smoothstep(0.35, 0.65, gfbm(vW.xz * 0.06));
+  float det = gfbm(vW.xz * 0.35);
+  vec3 grass = mix(smp(t_gA, uv, k), smp(t_gB, uv * 0.9, 1.0 - k), smoothstep(0.4, 0.7, gfbm(vW.xz * 0.045 + 7.0)));
+  vec3 mud = smp(t_mud, uv * 1.2, k), sand = smp(t_sand, uv * 1.1, k), earth = smp(t_earth, uv * 1.3, k);
+  vec3 ar = abs(n); ar /= (ar.x + ar.y + ar.z);
+  vec3 rock = texture2D(t_rock, vW.zy * 0.2).rgb * ar.x + texture2D(t_rock, vW.xz * 0.2).rgb * ar.y + texture2D(t_rock, vW.xy * 0.2).rgb * ar.z;
+  float wGrass = smoothstep(0.8, 1.9, h + det * 0.9), wSand = smoothstep(-0.6, 0.5, h) * (1.0 - wGrass), wRock = smoothstep(0.3, 0.5, slope + det * 0.15);
+  float dc = length(vW.xz - uCampP.xz) + (gfbm(vW.xz * 0.5) - 0.5) * 6.0; float wEarth = (1.0 - smoothstep(9.0, 17.0, dc));
+  vec3 c = mud; c = mix(c, sand, wSand); c = mix(c, grass, wGrass); c = mix(c, earth, wEarth * 0.9); c = mix(c, rock, wRock);
+  float wet = (1.0 - smoothstep(0.0, 1.3, h));
+  c *= 1.0 - wet * 0.4;
+  groundW = c; groundRough = mix(0.95, 0.35, wet) * mix(1.0, 0.8, wRock);
+  // normals: planar, tangent x / bitangent z
+  vec3 tn = texture2D(t_nG, uv).xyz * wGrass * (1.0 - wEarth) + texture2D(t_nEarth, uv * 1.3).xyz * wEarth + texture2D(t_nMud, uv * 1.2).xyz * (1.0 - wGrass) * (1.0 - wEarth);
+  tn = mix(tn, texture2D(t_nRock, vW.xz * 0.2).xyz, wRock); tn = tn * 2.0 - 1.0;
+  groundN = normalize(n + vec3(tn.x, 0.0, -tn.y) * 0.9);
+}`)
+      .replace('#include <map_fragment>', '#include <map_fragment>\ngroundEval(); diffuseColor.rgb = groundW;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = groundRough;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(groundN, 0.0)).xyz);');
+  };
+  void fog;
+  const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true;
+  return mesh;
 }
 
 // Trees on the valley sides: a trunk and layered crowns, instanced; placed away from the river and the camp.
