@@ -202,7 +202,7 @@ function tick(now: number) {
     fallT += dt;
     if (fallT % 0.2 < dt) tape.push({ t: fallT, sea: sea.snapshot() });
     diverFallPos(fallT, diver.root.position);
-    poseDiver(diver, 'fall', time);
+    poseDiver(diver, 'fall', time, undefined, dt);
     const dp = diver.root.position;
     embPos.set([dp.x + (Math.random() - 0.5) * 0.8, dp.y + 2 + Math.random() * 1.5, dp.z + (Math.random() - 0.5) * 0.8], (embI++ % EMB) * 3);
     embGeo.attributes.position.needsUpdate = true;
@@ -230,7 +230,7 @@ function tick(now: number) {
     p.x += rideV.x * dt; p.z += rideV.y * dt;
     p.x = THREE.MathUtils.clamp(p.x, -70, 70); p.z = THREE.MathUtils.clamp(p.z, -70, 70);
     p.y = sea.height(p.x, p.z) + swellAt(p.x, p.z, time) + 0.2;
-    poseDiver(diver, 'ride', time, rideV);
+    poseDiver(diver, 'ride', time, rideV, dt);
     (ring.material as THREE.MeshBasicMaterial).opacity *= 0.9;
     (goalRing.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.35 * Math.sin(time * 4);
     if (p.distanceTo(tmp.set(BOAT.x, p.y, BOAT.z)) < 6.5) {
@@ -240,7 +240,7 @@ function tick(now: number) {
   } else if (phase === 'rescued') {
     rescuedT += dt;
     diver.root.position.lerp(tmp.set(BOAT.x + 1.2, boat.root.position.y + 1.4, BOAT.z), Math.min(1, dt * 3));
-    poseDiver(diver, 'sit', time);
+    poseDiver(diver, 'sit', time, undefined, dt);
     (goalRing.material as THREE.MeshBasicMaterial).opacity *= 0.95;
   } else if (phase === 'title') {
     diver.root.position.set(0, -50, 0);
@@ -248,6 +248,7 @@ function tick(now: number) {
   }
 
   // Boat bobs on the real water.
+  embers.visible = phase === 'fall';
   boat.root.position.set(BOAT.x, sea.height(BOAT.x, BOAT.z) + swellAt(BOAT.x, BOAT.z, time) + 0.1, BOAT.z);
   boat.root.rotation.z = Math.sin(time * 1.3) * 0.08; boat.root.rotation.x = Math.sin(time * 0.9 + 1) * 0.06;
   boat.lamp.intensity = 6 + Math.sin(time * 9) * 0.8;
@@ -271,15 +272,14 @@ function tick(now: number) {
     const d = diver.root.position, f = THREE.MathUtils.smoothstep(d.y, 18, 60);
     const mid = new THREE.Vector3((d.x + LAND.x) / 2, d.y * 0.45, (d.z + LAND.z) / 2);
     look = mid.clone().lerp(d, f);
-    const dist = THREE.MathUtils.lerp(Math.max(30, d.y * 1.05), 30, f);
+    const dist = THREE.MathUtils.lerp(Math.max(30, d.y * 1.05), 14, f);
     want = look.clone().add(new THREE.Vector3(0.25, 0.42 - 0.3 * f, 1).normalize().multiplyScalar(dist));
   } else {
     const d = diver.root.position;
-    const mid = d.clone().lerp(BOAT, 0.45).setY(0), gap = Math.hypot(d.x - BOAT.x, d.z - BOAT.z);
-    const dist = Math.max(26, gap * 0.95);
-    // Line the camera up behind the diver, looking towards the boat: on a tall phone screen she is low, the boat high.
-    const back = new THREE.Vector3(d.x - BOAT.x, 0, d.z - BOAT.z).normalize();
-    look = mid; want = mid.clone().add(back.multiplyScalar(0.62).setY(0.85).normalize().multiplyScalar(dist));
+    // Chase view: low behind her, looking past her towards the lifeboat so the goal sits on the horizon ahead.
+    const toBoat = new THREE.Vector3(BOAT.x - d.x, 0, BOAT.z - d.z); const gap = toBoat.length(); toBoat.normalize();
+    look = new THREE.Vector3(d.x, 0, d.z).addScaledVector(toBoat, Math.min(gap * 0.5, 14));
+    want = new THREE.Vector3(d.x, 0, d.z).addScaledVector(toBoat, -13).setY(9.5);
   }
   camPos.lerp(want, Math.min(1, dt * 1.6)); camLook.lerp(look, Math.min(1, dt * 2.2));
   camera.position.copy(camPos).add(tmp.set(Math.sin(time * 0.7) * 0.3, Math.sin(time * 0.9) * 0.25, 0));

@@ -133,7 +133,7 @@ void main() {
   vec3 R = reflect(-V, n); R.y = abs(R.y);
   vec3 refl = skyColor(R);
   float lift = clamp(vSim * 0.35 + vSwell * 0.22 + 0.3, 0.0, 1.0);
-  vec3 body = mix(vec3(0.008, 0.035, 0.05), vec3(0.03, 0.15, 0.16), lift);
+  vec3 body = mix(vec3(0.014, 0.055, 0.07), vec3(0.045, 0.2, 0.2), lift);
   float sss = pow(clamp(dot(V, -uSun) * 0.5 + 0.5, 0.0, 1.0), 4.0) * smoothstep(0.1, 1.4, vSwell + vSim);
   body += vec3(0.05, 0.26, 0.22) * sss;
   vec3 col = mix(body, refl, F);
