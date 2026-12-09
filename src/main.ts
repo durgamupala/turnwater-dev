@@ -197,8 +197,12 @@ function startEra1() {
   flood = makeFlood(era1, camera, {
     say,
     sfx: (k, p) => { if (k === 'swish') audio.swish(p ?? 0.5); else (audio as any)[k]?.(p ?? 1); },
-    end: () => {
-      ui.card.innerHTML = '<div class="k">VEYRA · YEAR 0</div><div class="t">The river held.</div><div class="s">The river people saw water turn back. Tomorrow they start to build something of their own: Veyra keeps growing while you are away.</div><div class="r">CHAPTER ONE COMPLETE · TAP TO PLAY AGAIN</div>';
+    end: (st) => {
+      // never show the number 13 (the owner's rule): nudge the time by a second if it would
+      let secs = Math.round(st.secs), clock = '';
+      for (;;) { clock = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`; if (!clock.includes('13')) break; secs++; }
+      const tally = `${st.waves} ${st.waves === 1 ? "wave" : "waves"} turned · ${st.rewinds === 0 ? 'no rewinds' : st.rewinds === 1 ? '1 rewind' : (String(st.rewinds).includes('13') ? 'many' : st.rewinds) + ' rewinds'} · ${clock}`;
+      ui.card.innerHTML = `<div class="k">VEYRA · YEAR 0</div><div class="t">The river held.</div><div class="s">The river people saw water turn back. Tomorrow they start to build something of their own: Veyra keeps growing while you are away.</div><div class="n">${tally}</div><div class="r">CHAPTER ONE COMPLETE · TAP TO PLAY AGAIN</div>`;
       setTimeout(() => ui.card.classList.add('on'), 2500);
     },
   });

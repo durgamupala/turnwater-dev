@@ -8,7 +8,7 @@ import type { makeRiverMouth } from './rivermouth';
 // The people watch, point, run and cheer; what they see goes back into the World Clock as their next need.
 
 type RM = ReturnType<typeof makeRiverMouth>;
-type Hooks = { say: (a: string, b?: string, hold?: number) => void; sfx: (k: 'thunder' | 'catch' | 'miss' | 'rescue' | 'stone' | 'reverse' | 'swish', p?: number) => void; end: () => void };
+type Hooks = { say: (a: string, b?: string, hold?: number) => void; sfx: (k: 'thunder' | 'catch' | 'miss' | 'rescue' | 'stone' | 'reverse' | 'swish', p?: number) => void; end: (st: { waves: number; rewinds: number; secs: number }) => void };
 type Surge = { z: number; H: number; H0: number; speed: number; width: number; great: boolean; broken: number; delay: number; hit: number };
 
 const MOUTH_Z = 62;            // where surges enter, inside the simulated water
@@ -31,7 +31,7 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
   const { sea, band, scene } = rm;
   let beat = -1, beatT = 0, phase: 'arrive' | 'wait' | 'play' | 'won' | 'flood' | 'rewind' | 'done' = 'arrive', phaseT = 0;
   let surges: Surge[] = [];
-  let floodLevel = 0, fails = 0, whirl = 0; const whirlAt = new THREE.Vector3();
+  let floodLevel = 0, fails = 0, playSecs = 0, waves = 0, whirl = 0; const whirlAt = new THREE.Vector3();
   const refuge = new THREE.Vector3(CAMP.x + 22, 0, CAMP.z - 20);
   const oru = new THREE.Vector3(RIVER(10) + 11, 0, 10);
 
@@ -169,7 +169,7 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
     }
   }
   function update(dt: number) {
-    phaseT += dt; beatT += dt;
+    phaseT += dt; beatT += dt; if (beat >= 0 && phase !== 'done') playSecs += dt;
     if (angT > 0 && (angT -= dt) <= 0) ang = 0;
     if (phase === 'arrive') {
       if (phaseT > 0.5 && phaseT - dt <= 0.5) hooks.say('Veyra. Year 0.', 'The first people. They have never seen the sea rise.', 3.4);
@@ -191,7 +191,7 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
           if (whirl !== 0 && s.great && Math.hypot(whirlAt.x - RIVER(s.z), whirlAt.z - s.z) < 26) loss += 0.55;
           s.H = Math.max(0, s.H - loss * dt);
           writeSurge(s);
-          if (s.H < 0.45) { s.broken = 1; burst(RIVER(s.z), s.z, s.great ? 400 : 160, s.great ? 9 : 6); hooks.sfx('catch'); }
+          if (s.H < 0.45) { s.broken = 1; waves++; navigator.vibrate?.(s.great ? [60, 40, 120] : 50); burst(RIVER(s.z), s.z, s.great ? 400 : 160, s.great ? 9 : 6); hooks.sfx('catch'); }
           else if (s.z < CAMP_LINE && s.H > SAFE_H) { flood(); return; }
           else if (s.z < CAMP_LINE - 30) s.broken = 1;  // spent itself upstream, harmlessly low
           if (BEATS[beat].id === 'fisher' && s.z < oru.z + 4 && s.H > SAFE_H * 1.4) { flood('Oru is swept off the bank.'); return; }
@@ -203,7 +203,7 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
       }
     } else if (phase === 'won') {
       if (phaseT > 1.5 && band.mood === 'cheer' && beat < BEATS.length - 1) band.setMood('calm');
-      if (phaseT > 4.2) { if (beat < BEATS.length - 1) startBeat(beat + 1); else { phase = 'done'; phaseT = 0; band.setMood('cheer'); hooks.end(); } }
+      if (phaseT > 4.2) { if (beat < BEATS.length - 1) startBeat(beat + 1); else { phase = 'done'; phaseT = 0; band.setMood('cheer'); hooks.end({ waves, rewinds: fails, secs: playSecs }); } }
     } else if (phase === 'flood') {
       floodLevel = Math.min(2.2, floodLevel + dt * 1.6);
       if (phaseT > 2.4) { phase = 'rewind'; phaseT = 0; hooks.sfx('reverse'); }
@@ -234,7 +234,7 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
   }
 
   function flood(why = 'The camp is lost.') {
-    phase = 'flood'; phaseT = 0; fails++; hooks.say(why, '', 2.4); hooks.sfx('miss'); band.setMood('flee', undefined, refuge);
+    phase = 'flood'; phaseT = 0; fails++; navigator.vibrate?.([30, 50, 30, 50, 200]); waves -= surges.filter((q) => q.broken).length; hooks.say(why, '', 2.4); hooks.sfx('miss'); band.setMood('flee', undefined, refuge);
   }
 
   // ---- camera: high over the camp, looking down the river to the sea; leans towards the live surge
