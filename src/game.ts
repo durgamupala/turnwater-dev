@@ -48,7 +48,9 @@ const rocks = makeRocks(scene);
 time.track(hero.rew); time.track(rocks.rew);
 rocks.onImpact = (k) => { sound.impact(k); shake = Math.max(shake, k * 0.5); };
 // stones on the ridge face (steep ground) and a scree fan at its foot
-rocks.scatter((x, z) => { const e = 0.6; const s = Math.hypot(ridge(x + e, z) - ridge(x - e, z), ridge(x, z + e) - ridge(x, z - e)) / (2 * e); return Math.min(1, s * 1.4) + (x > 38 && x < 48 && Math.abs(z + 8) < 20 ? 0.35 : 0); });
+const ridgeSlope = (x: number, z: number) => { const e = 0.6; return Math.hypot(ridge(x + e, z) - ridge(x - e, z), ridge(x, z + e) - ridge(x, z - e)) / (2 * e); };
+// outcrops only on the steep face, above the scree, so they never hide the slide or Ama; small stones on the scree
+rocks.scatter((x, z) => (x > 49 ? THREE.MathUtils.smoothstep(ridgeSlope(x, z), 0.45, 0.9) : 0), (x, z) => (x > 38 && x < 50 && Math.abs(z + 8) < 22 ? 0.3 : 0) + Math.min(0.5, ridgeSlope(x, z) * 0.4) * (x > 48 ? 1 : 0));
 
 // ---------- UI ----------
 const $ = (id: string) => document.getElementById(id)!;
@@ -70,7 +72,7 @@ function npc(name: CastName, at: THREE.Vector3, yaw: number): Npc {
   return n;
 }
 function npcUpdate(n: Npc, dt: number) { if (!n.actor) return; n.actor.play(n.pose); n.actor.update(dt); }
-const ama = npc('ama', AMA_AT, -Math.PI / 2);
+const ama = npc('ama', AMA_AT, -Math.PI / 2); ama.pose = 'work';
 // The Unturner: a hooded shape on the ridge, darker than the shadows around it.
 const RIDGE_TOP = new THREE.Vector3(63, 0, -10); RIDGE_TOP.y = groundHeight(RIDGE_TOP.x, RIDGE_TOP.z);
 const unt = npc('unturner', RIDGE_TOP, -Math.PI / 2);
@@ -143,7 +145,11 @@ function pop(x: number, y: number, text: string, color: string) {
   const d = document.createElement('div'); d.className = 'pop'; d.textContent = text; d.style.cssText = `left:${x}px;top:${y}px;color:${color}`;
   document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('go')); setTimeout(() => d.remove(), 1400);
 }
-function go(s: Stage) { stage = s; st = 0; }
+const SCORE: Partial<Record<Stage, Parameters<Sound['music']>[0]>> = {
+  title: 'title', opening: 'wonder', arrive: 'calm', walk: 'calm', omen: 'tension', slide1: 'action', between: 'tension', slide2: 'action',
+  fail: 'silence', won: 'wonder', card: 'wonder', stones: 'calm', build: 'wonder', thief: 'tension', chase: 'action', caught: 'tension', jump: 'wonder', end: 'title',
+};
+function go(s: Stage) { stage = s; st = 0; const m = SCORE[s]; if (m) sound.music(m); }
 
 const WAVES: [number, number, number, number, number, number][][] = [
   // x, z, radius, vx, vz, drop height: the first break, aimed by the ridge itself at the scree where Ama works
@@ -168,10 +174,17 @@ function startWave(i: number) {
 
 let shake = 0;
 const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+// a finger near a live stone while time is frozen grabs it (checked in screen space, generous for thumbs)
+input.grabTest = (x, y) => {
+  if (time.mode !== 'freeze') return false;
+  for (const b of rocks.list) { if (!b.live) continue; const v = b.p.clone().project(camera);
+    if (Math.hypot((v.x + 1) / 2 * innerWidth - x, (1 - v.y) / 2 * innerHeight - y) < 70) return true; }
+  return false;
+};
 let picked: Boulder | null = null; let pickedDrag: ReturnType<Input['activeDrag']> = null;
 function screenRay(x: number, y: number) { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray; }
 function groundAt(x: number, y: number, h: number) { const r = screenRay(x, y); const t = (h - r.ray.origin.y) / r.ray.direction.y; return t > 0 ? r.ray.origin.clone().addScaledVector(r.ray.direction, t) : null; }
-const REACH = 16;
+const REACH = 28; // generous: the first stones are still high on the ridge when the player first freezes
 
 input.onPower = (p, down) => {
   sound.resume();
@@ -246,6 +259,7 @@ function tick(now: number) {
     else if ((stage === 'slide1' || stage === 'slide2') && rocks.list.some((b) => b.live)) {
       frame = new THREE.Vector3(); let n = 0; for (const b of rocks.list) if (b.live) { frame.add(b.p); n++; } frame.divideScalar(n).lerp(AMA_AT, 0.35);
     }
+    if (stage === 'slide1' || stage === 'slide2') hero.setPose(time.mode === 'freeze' && Math.hypot(mv.x, mv.y) < 0.1 ? 'power' : null);
     hero.update(dt, (window as any).__mv || mv, blockers, camera, look, lookP, stage === 'walk' || stage === 'arrive' ? AMA_AT : null, frame);
   }
   if (stage === 'opening' && opening) {
@@ -260,6 +274,7 @@ function tick(now: number) {
     if (st > 0.8 && st < 0.9) line('Veyra', '6,000 years before the lights went out', 3.6);
     if (st > 4.2) { go('walk'); input.show(true); input.setPower('freeze', false); input.setPower('echo', false); input.setPower('rewind', false); objective('Find Ama at the foot of the ridge'); hint('Drag on the left to move', 4); }
   } else if (stage === 'walk') {
+    ama.pose = amaD < 7 ? 'talk' : 'work'; // gathering flint until the Walker comes close
     beacon.position.copy(AMA_AT); (beacon.material as THREE.ShaderMaterial).uniforms.uA.value = Math.min(0.5, st * 0.3) * THREE.MathUtils.smoothstep(amaD, 8, 25);
     if (st > 40) { go('omen'); objective(''); } // the ridge does not wait forever
     if (amaD < 30 && st > 1 && !sayT) say('Ama', 'Flint here splits clean as ice. If the ridge would only give me more…', 3.6);
@@ -267,7 +282,7 @@ function tick(now: number) {
     if (stage !== 'walk') (beacon.material as THREE.ShaderMaterial).uniforms.uA.value = 0;
   } else if (stage === 'omen') {
     // the Unturner on the ridge
-    unt.root.visible = st > 0.4 && st < 4.2; unt.pose = st > 1.6 ? 'point' : 'idle';
+    unt.root.visible = st > 0.4 && st < 4.2; unt.pose = st > 1.6 ? 'power' : 'arms';
     unt.root.lookAt(AMA_AT.x, unt.root.position.y, AMA_AT.z);
     untRing.position.copy(RIDGE_TOP).setY(RIDGE_TOP.y + 0.05); (untRing.material as THREE.MeshBasicMaterial).opacity = st < 4.2 ? Math.min(1, st) * 0.6 : 0;
     if (st > 0.6 && st < 0.7) say('Ama', 'Who is that, up on the ridge?', 2.4);
@@ -295,7 +310,7 @@ function tick(now: number) {
       else { go('won'); sound.win(); }
     }
   } else if (stage === 'between') {
-    ama.pose = 'idle';
+    ama.pose = st < 3.6 ? 'talk' : 'brace';
     if (st > 3.6 && st < 3.7) { sound.crack(); shake = 1; line('The whole face is going', '', 2); }
     if (st > 4.6) { startWave(1); go('slide2'); }
   } else if (stage === 'fail') {
@@ -304,7 +319,7 @@ function tick(now: number) {
     if (st < 0.1) { line(failReason === 'ama' ? 'Ama is crushed' : failReason === 'escaped' ? 'He is gone, and her invention with him' : 'A hut is smashed, with a family inside', time.turns > 0 ? 'Hold REWIND' : 'No turns of time left. The moment starts again.', 99); }
     if (time.turns <= 0 && st > 2.6) { ui.line.classList.remove('on'); ui.sub.classList.remove('on'); if (failReason === 'escaped') { failReason = ''; startChase(); } else { failReason = ''; startWave(wave); go(wave === 0 ? 'slide1' : 'slide2'); } }
   } else if (stage === 'won') {
-    ama.pose = st > 1 ? 'cheer' : 'idle'; valley.band.setMood('cheer', AMA_AT);
+    ama.pose = st > 1 && st < 3.4 ? 'yes' : 'talk'; valley.band.setMood('cheer', AMA_AT);
     if (st < 0.1) say('Ama', 'You held the mountain in your hand.', 3.2);
     if (st > 3.4 && st < 3.5) say('Ama', 'Your hands were full of light. Teach me what you are.', 3.4);
     if (st > 7.4) { go('card'); showCard(); }
@@ -324,9 +339,10 @@ function tick(now: number) {
   if (showPaths > 0.02 && rocks.list.length) drawPaths(rocks.predict(6), showPaths); else drawPaths([], 0);
   let nearest: Boulder | null = null, nd = 1e9;
   for (const b of rocks.list) { if (!b.live) continue; const d = Math.hypot(b.p.x - hero.pos.x, b.p.z - hero.pos.z); if (d < nd) { nd = d; nearest = b; } }
-  if (time.mode === 'freeze') {
+  // a turn lands even if both thumbs lift together (Freeze ends in the same instant as the drag)
+  if (time.mode === 'freeze' || (picked && pickedDrag?.done)) {
     const drag = input.activeDrag();
-    if (drag && drag !== pickedDrag) {
+    if (drag && drag !== pickedDrag && time.mode === 'freeze') {
       // a new drag: did it start on a stone?
       pickedDrag = drag; picked = null;
       const r = screenRay(drag.x0, drag.y0); const hits = r.intersectObjects(rocks.list.filter((b) => b.live).map((b) => b.mesh));
@@ -334,7 +350,7 @@ function tick(now: number) {
       if (hits.length) { let o: THREE.Object3D | null = hits[0].object; while (o && !o.userData.boulder) o = o.parent; best = (o?.userData.boulder as Boulder) || null; }
       else { // forgiving: the stone nearest the touch on screen
         let bd = 70; for (const b of rocks.list) { if (!b.live) continue; const v = b.p.clone().project(camera); const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight; const d = Math.hypot(sx - drag.x0, sy - drag.y0); if (d < bd) { bd = d; best = b; } } }
-      if (best) { if (Math.hypot(best.p.x - hero.pos.x, best.p.z - hero.pos.z) <= REACH) { picked = best; input.lockLook = true; } else hint('Too far. Run closer: the Walker must touch the moment.', 2.2); }
+      if (best) { if (Math.hypot(best.p.x - hero.pos.x, best.p.z - hero.pos.z) <= REACH) { picked = best; input.lockLook = true; } else { hint('Too far. Run closer: the Walker must touch the moment.', 2.2); input.lockLook = true; } }
     }
     if (picked && pickedDrag) {
       const g = groundAt(pickedDrag.x, pickedDrag.y, picked.p.y);
@@ -415,7 +431,7 @@ function showCard() {
 let futures: Future[] = []; loadFutures().then((f) => (futures = f));
 let stones: ReturnType<typeof makeStones> | null = null; let echoSeen = false; let m2Start = 0;
 function startStones() {
-  stage = 'stones'; st = 0; input.show(true); time.reset(3); rewinds = 0;
+  go('stones'); input.show(true); time.reset(3); rewinds = 0;
   rocks.list.forEach((b) => (b.live = false));
   valley.band.setMood('calm');
   ama.pose = 'idle'; ama.root.lookAt(hero.pos.x, ama.root.position.y, hero.pos.z);
@@ -441,13 +457,13 @@ function startBuild() {
   const w = chosen.snaps[0].works[0];
   const at = new THREE.Vector3(AMA_AT.x - 1.4, 0, AMA_AT.z + 1.6); at.y = groundHeight(at.x, at.z);
   build = makeBuild(scene, w.design, at, chosen.need === 'tower' ? 0.25 : 2.5);
-  ama.pose = 'point'; sound.arrive();
+  ama.pose = 'fix'; sound.arrive();
 }
 function buildTick(dt: number) {
   if (!build || !chosen) return;
   build.set(Math.min(1, st / 5));
   if (st < 0.1) say('Ama', 'Watch.', 1.6);
-  if (st > 5 && st < 5.1) { const w = chosen.snaps[0].works[0]; sound.win(); ama.pose = 'cheer';
+  if (st > 5 && st < 5.1) { const w = chosen.snaps[0].works[0]; sound.win(); ama.pose = 'yes';
     line(`"${chosen.their_word}"`, w.said, 4.5); }
   if (st > 5.6 && st < 5.7) hint('Ama invented it from what you brought. The engine judged it with real physics.', 4);
   if (st > 9.6) startThief();
@@ -475,9 +491,9 @@ function startChase() {
 }
 function chaseTick(dt: number, wdt: number) {
   if (stage === 'thief') {
-    unt.root.lookAt(AMA_AT.x, unt.root.position.y, AMA_AT.z);
+    unt.root.lookAt(AMA_AT.x, unt.root.position.y, AMA_AT.z); unt.pose = st > 1.4 ? 'cast' : 'power';
     if (st > 0.3 && st < 0.4) say('The Unturner', 'Not this one. Not again.', 2.4);
-    if (st > 2.2 && st < 2.3) { if (build) build.obj.visible = false; ama.pose = 'brace'; sound.rewind(); }
+    if (st > 2.2 && st < 2.3) { if (build) build.obj.visible = false; ama.pose = 'hit'; sound.rewind(); }
     if (st > 3.0) startChase();
     return;
   }
@@ -494,11 +510,11 @@ function chaseTick(dt: number, wdt: number) {
   const nb = chase.at(us + 5.4 * (nextBlink - blinkT) + BLINK);
   blinkMark.position.copy(nb).setY(nb.y + 0.08); (blinkMark.material as THREE.MeshBasicMaterial).opacity = Math.max(time.echo, 0.15) * 0.9;
   const d = Math.hypot(hero.pos.x - p.x, hero.pos.z - p.z);
-  if (d < 2.0) { go('caught'); sound.win(); objective(''); input.show(false); hero.setPose('brace'); return; }
+  if (d < 2.0) { go('caught'); sound.win(); objective(''); input.show(false); hero.setPose('power'); return; }
   if (us >= chase.L - 0.5) { failReason = 'escaped'; go('fail'); sound.fail(); }
 }
 function caughtTick(dt: number) {
-  unt.pose = 'idle'; unt.root.lookAt(hero.pos.x, unt.root.position.y, hero.pos.z);
+  unt.pose = st < 3.6 ? 'no' : 'power'; unt.root.lookAt(hero.pos.x, unt.root.position.y, hero.pos.z);
   if (st < 0.1) say('The Unturner', 'You cannot hold every moment, Walker. I have all of them.', 3.6);
   if (st > 3.8 && st < 3.9) { untRing.position.copy(unt.root.position); (untRing.material as THREE.MeshBasicMaterial).opacity = 1; sound.rewind(); }
   if (st > 4.2) unt.root.visible = false;
@@ -510,7 +526,7 @@ function caughtTick(dt: number) {
 // ---------- the jump: 400 years ----------
 let village: THREE.Group | null = null;
 function startJump() {
-  go('jump'); blinkMark.visible = false;
+  go('jump'); blinkMark.visible = false; objective(''); input.show(false);
   if (chosen) village = makeFutureVillage(scene, chosen, valley.kit);
   line('400 years later', '', 5);
 }
@@ -545,6 +561,6 @@ requestAnimationFrame((t) => { prev = t; tick(t); });
 ui.tap.classList.add('on');
 if (q.has('go')) begin();
 // test hooks for automated play-throughs
-(window as any).__tw = { hero, rocks, time, valley, startWave, startStones, startBuild, startThief, startChase, startJump, get stones() { return stones; }, get futures() { return futures; }, SPOTS, chase, get us() { return us; }, WAVES, huts, get stage() { return stage; }, go, begin, AMA_AT, camera, input,
+(window as any).__tw = { dbg: () => ({ picked: picked ? rocks.list.indexOf(picked) : -1, done: pickedDrag?.done, g: picked && pickedDrag ? groundAt(pickedDrag.x, pickedDrag.y, picked.p.y)?.sub(picked.p).setY(0).length() : null }), hero, rocks, time, valley, startWave, startStones, startBuild, startThief, startChase, startJump, get stones() { return stones; }, get futures() { return futures; }, SPOTS, chase, get us() { return us; }, WAVES, huts, get stage() { return stage; }, go, begin, AMA_AT, camera, input,
   screen: (x: number, y: number, z: number) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
 if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js', { scope: import.meta.env.BASE_URL }).catch(() => {}));

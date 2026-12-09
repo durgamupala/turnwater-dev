@@ -8,6 +8,7 @@ export class Input {
   lookPitch = 0;
   lockLook = false;               // a drag that grabbed something in the world does not turn the camera
   taps: { x: number; y: number }[] = [];
+  grabTest?: (x: number, y: number) => boolean;
   drags: { x0: number; y0: number; x: number; y: number; done: boolean }[] = [];
   enabled = { move: true, freeze: true, echo: true, rewind: true };
   onPower?: (p: Power, down: boolean) => void;
@@ -50,7 +51,8 @@ export class Input {
     });
   }
   private down(e: PointerEvent) {
-    const left = e.clientX < innerWidth * 0.62 && e.pointerType !== 'mouse';
+    // a finger that lands on something grabbable (a stone in frozen time) is a drag, even on the stick side
+    const left = e.clientX < innerWidth * 0.62 && e.pointerType !== 'mouse' && !this.grabTest?.(e.clientX, e.clientY);
     if (left && !this.stick && this.enabled.move) {
       this.stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY };
       this.base.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;opacity:1`; this.knob.style.transform = '';

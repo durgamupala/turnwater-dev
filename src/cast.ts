@@ -17,6 +17,7 @@ export const CLIPS: Record<string, string> = {
   pick: 'PickUp_Table', throw: 'OverhandThrow', roll: 'Roll', jump: 'Jump_Loop', slide: 'Slide_Loop',
 };
 
+const LOOPS = new Set(['work', 'fix', 'yes']);
 let motion: Promise<THREE.AnimationClip[]> | null = null;
 export function loadMotion() {
   if (!motion) motion = gltf().loadAsync(asset('models/people/motion.glb')).then((g) => g.animations.map((c) => {
@@ -59,7 +60,8 @@ export async function makeActor(name: CastName, opts: { tint?: number; scale?: n
   for (const [pose, clipName] of Object.entries(CLIPS)) {
     const c = byName.get(clipName); if (!c) continue;
     const a = mixer.clipAction(c);
-    if (!/_Loop$/.test(clipName)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+    // work clips repeat (gathering, mending); true one-shots hold their last frame
+    if (!/_Loop$/.test(clipName) && !LOOPS.has(pose)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
     acts[pose] = a;
   }
   let pose = '';

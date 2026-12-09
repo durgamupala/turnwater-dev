@@ -96,12 +96,12 @@ export function makeRocks(scene: THREE.Scene) {
   const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3)); dg.setAttribute('aLife', new THREE.BufferAttribute(dl, 1)); dg.setAttribute('aSize', new THREE.BufferAttribute(ds, 1));
   const dm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: { value: 400 } },
     vertexShader: 'attribute float aLife; attribute float aSize; varying float vL; uniform float uScale; void main(){ vL = aLife; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * (1.6 - aLife * 0.6) * uScale / -mv.z; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'varying float vL; void main(){ float d = length(gl_PointCoord - 0.5); if (vL <= 0.0) discard; float a = smoothstep(0.5, 0.0, d) * vL * 0.5; gl_FragColor = vec4(vec3(0.62, 0.55, 0.46), a); }' });
+    fragmentShader: 'varying float vL; void main(){ float d = length(gl_PointCoord - 0.5); if (vL <= 0.0) discard; float a = smoothstep(0.5, 0.0, d) * vL * 0.28; gl_FragColor = vec4(vec3(0.5, 0.45, 0.38), a); }' });
   const dust = new THREE.Points(dg, dm); dust.frustumCulled = false; dust.renderOrder = 3; scene.add(dust);
   function puff(at: THREE.Vector3, n: number, k: number) {
     for (let i = 0; i < n; i++) {
       const j = di++ % DUST; dp.set([at.x + (Math.random() - 0.5) * k, at.y + Math.random() * 0.4, at.z + (Math.random() - 0.5) * k], j * 3);
-      dv.set([(Math.random() - 0.5) * 2.4, 0.6 + Math.random() * 1.6, (Math.random() - 0.5) * 2.4], j * 3); dl[j] = 1; ds[j] = 1.5 + Math.random() * 2.5 * k;
+      dv.set([(Math.random() - 0.5) * 2.4, 0.6 + Math.random() * 1.6, (Math.random() - 0.5) * 2.4], j * 3); dl[j] = 1; ds[j] = 1.0 + Math.random() * 1.6 * k;
     }
   }
 
@@ -162,11 +162,11 @@ export function makeRocks(scene: THREE.Scene) {
     load: (s) => { (s as State).forEach((a, i) => { const b = list[i]; if (!b) return; b.p.set(a[0], a[1], a[2]); b.v.set(a[3], a[4], a[5]); b.q.set(a[6], a[7], a[8], a[9]); b.live = a[10] > 0; b.rest = a[11]; }); },
   };
   /** Rock outcrops on the ridge face and scattered boulders on the scree below: real scans, instanced. */
-  function scatter(test: (x: number, z: number) => number) {
+  function scatter(cliffTest: (x: number, z: number) => number, screeTest: (x: number, z: number) => number) {
     const r = mulberry(21);
     // foot: half the scan's footprint; each piece is seated on the lowest ground under it so no edge hangs in the air,
     // and long pieces turn their face down the slope like real outcrops
-    const pick = (n: number, big: [number, number], tilt: number, foot: number, face: boolean) => {
+    const pick = (test: (x: number, z: number) => number, n: number, big: [number, number], tilt: number, foot: number, face: boolean) => {
       const out: THREE.Matrix4[] = [];
       for (let tries = 0; tries < 8000 && out.length < n; tries++) {
         const x = 36 + r() * 40, z = -60 + r() * 104; if (r() > test(x, z)) continue;
@@ -180,8 +180,8 @@ export function makeRocks(scene: THREE.Scene) {
       }
       return out;
     };
-    scan('cliff').then((sc) => scene.add(instanced(sc, pick(110, [0.7, 1.6], 0.25, 3.2, true))));
-    scan('boulder_b').then((sc) => scene.add(instanced(sc, pick(70, [0.35, 1.3], 1.2, 1.0, false))));
+    scan('cliff').then((sc) => scene.add(instanced(sc, pick(cliffTest, 90, [0.7, 1.6], 0.25, 3.2, true))));
+    scan('boulder_b').then((sc) => scene.add(instanced(sc, pick(screeTest, 60, [0.25, 0.8], 1.2, 1.0, false))));
   }
   return { list, add, clear, update, predict, turn, rew, puff, group, scatter, set onImpact(f: (k: number, b: Boulder) => void) { onImpact = f; } };
 }
