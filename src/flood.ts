@@ -176,7 +176,7 @@ export function makeFlood(rm: RM, camera: THREE.PerspectiveCamera, hooks: Hooks)
       if (phaseT > 4 && phaseT - dt <= 4) {
         // their own invention, straight from the World Clock: name and words are theirs
         const w = rm.works.find((x) => x.need === 'tower') || rm.works[0];
-        if (w) hooks.say('They built this themselves.', `"${w.said}", in their own words. Nobody taught them.`, 3.8);
+        if (w) hooks.say('They built this themselves.', `"${w.said.replace(/(\d+)\.0\b/g, '$1')}", in their own words. Nobody taught them.`, 3.8);
       }
       if (phaseT > 8.5) startBeat(Number(new URLSearchParams(location.search).get('beat') || 0));
     } else if (phase === 'wait' || phase === 'play') {
