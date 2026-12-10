@@ -79,3 +79,4 @@ invent10@p20: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /work
 invent11@p20: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent11 rocky_hill_tower_sisu
 props9@p11: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v5 --lod-only
 build4@p11: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build4 3
+people4@p12: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people3 --rig-only
