@@ -6,6 +6,8 @@
 #   stone_ring  - hearth: 9-14 field stones (scans, 18-32 cm) in a ring ~1.1 m across, bedded into the ground,
 #                 charred branch ends and an ash bed in the middle
 #   branch_pile - era I firewood: gathered dead branches (scans) laid in a loose pile, ~1.2 m long
+#   woven_basket - willow rods woven on stakes; hand_axe - knapped biface (sphere-strike flake scars, rock-scan colour)
+#   quern - worn saddle slab + loaf rubbing stone (rock_boulder_dry scan); sledge - bark poles, crossbars, rawhide lashings
 import bpy, bmesh, sys, os, json, math, random, urllib.request
 import numpy as np
 from mathutils import Vector, Matrix, Euler
@@ -191,6 +193,122 @@ elif RECIPE == 'woven_basket':
   me = bpy.data.meshes.new('basket'); bmw.to_mesh(me); o = bpy.data.objects.new('basket', me); sc.collection.objects.link(o); me.materials.append(rod)
   for f in me.polygons: f.use_smooth = True
   parts.append(o)
+elif RECIPE in ('hand_axe', 'quern'):
+  from mathutils import noise as _nz
+  def blob(name, size, sub=6, rough=0.04, flat_bottom=0.0, taper=0.0):
+    """dense rounded stone body (icosphere scaled to size, low-frequency lumps), UV by smart project"""
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=0.5)
+    for v in bm.verts:
+      c = v.co.copy(); n_ = _nz.noise(c * 2.3 + Vector((SEED, 0, 0))) * rough + _nz.noise(c * 7 + Vector((0, SEED, 0))) * rough * 0.3
+      c *= (1 + n_)
+      if taper: c.y *= 1 - taper * (c.x + 0.5) ** 1.5 * 0.9; c.z *= 1 - taper * 0.6 * (c.x + 0.5)   # narrows toward +x (tip)
+      v.co = Vector((c.x * size[0], c.y * size[1], c.z * size[2]))
+      if flat_bottom and v.co.z < -size[2] * (0.5 - flat_bottom): v.co.z = -size[2] * (0.5 - flat_bottom) + (v.co.z + size[2] * (0.5 - flat_bottom)) * 0.15
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for f in me.polygons: f.use_smooth = True
+    return o
+  def drop(o, z0=0.0):
+    bpy.context.view_layer.update(); zmin = min((o.matrix_world @ v.co).z for v in o.data.vertices); o.location.z += z0 - zmin
+  def uv_scale(o, k):
+    for l in o.data.uv_layers.active.data: l.uv = (l.uv[0] * k, l.uv[1] * k)
+  if RECIPE == 'hand_axe':
+    # knapped flint biface: a teardrop body, then each flake removal = a big sphere struck from the edge; every vertex
+    # inside a sphere is pushed onto its surface, so neighbouring scars meet in sharp ridges like conchoidal fracture
+    L = rnd.uniform(0.14, 0.19); Wd = L * rnd.uniform(0.6, 0.68); Th = L * rnd.uniform(0.32, 0.38)
+    o = blob('axe', (L, Wd, Th), 6, 0.03, 0.0, taper=0.55)
+    me = o.data; vs = me.vertices
+    for sgn in (1, -1):
+      for k in range(rnd.randint(26, 36)):
+        a_ = rnd.uniform(0, 2 * math.pi); ex = Vector((math.cos(a_) * L * 0.5, math.sin(a_) * Wd * 0.5 * (1 - 0.5 * max(0, math.cos(a_))), 0))
+        Rs = L * rnd.uniform(0.14, 0.26); d_in = Rs * rnd.uniform(0.55, 0.8)
+        inward = Vector((-ex.x, -ex.y, 0)).normalized()
+        # sphere passes just above the edge and scoops inward: the scar starts at the edge, as a struck flake does
+        cen = ex + inward * Rs * 0.3 + Vector((0, 0, sgn * (Rs + Th * rnd.uniform(0.1, 0.2))))   # scar floor stays above the midplane
+        for v in vs:
+          d = v.co - cen
+          if d.length < Rs and d.z * sgn < 0: v.co = cen + d.normalized() * Rs
+    me.update()
+    fl = pbr('flint', 'dark_rock', '1k'); fl.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.45
+    cortex = weathered(pbr('cortex', 'rock_surface', '1k'), 0.6, 1.25)
+    me.materials.append(fl); me.materials.append(cortex)
+    for f in me.polygons:
+      c = f.center
+      if c.x < -L * 0.33 and _nz.noise(c * 60 + Vector((SEED, 1, 2))) > -0.15: f.material_index = 1   # chalky cortex left on the butt
+    uv_scale(o, 0.35); o.rotation_euler = Euler((math.radians(rnd.uniform(-5, 5)), 0, 0)); drop(o, -0.001)
+    parts.append(o); info['note'] = 'flake scars procedural (sphere strikes); flint/cortex colour from rock scans'
+    info['sources'] += ['dark_rock', 'rock_surface']
+  elif RECIPE == 'quern':
+    # saddle quern: a slab of rough granite-like stone whose top is worn into a long shallow saddle, the rubbing stone
+    # lying in the dip and a little meal around it
+    Lq = rnd.uniform(0.55, 0.65); Wq = Lq * rnd.uniform(0.58, 0.68); Hq = rnd.uniform(0.17, 0.22)
+    slab = blob('slab', (Lq, Wq, Hq * 0.95), 6, 0.09, flat_bottom=0.15)
+    top = max(v.co.z for v in slab.data.vertices)
+    for v in slab.data.vertices:            # worn saddle: deepest in the middle, along the long axis
+      u = v.co.x / (Lq / 2); w = v.co.y / (Wq / 2)
+      if v.co.z > 0: v.co.z -= Hq * 0.38 * max(0.0, 1 - u * u * 0.8 - (w / 0.85) ** 2) ** 0.8 * (v.co.z / top)
+    stone = pbr('quernstone', 'rock_boulder_dry', '2k'); slab.data.materials.append(stone); uv_scale(slab, 0.6); drop(slab, -0.015)
+    parts.append(slab); bpy.context.view_layer.update()
+    zc = max((v.co.z + slab.location.z for v in slab.data.vertices if abs(v.co.x) < 0.03 and abs(v.co.y) < 0.03 and v.co.z > 0), default=Hq * 0.7)
+    rub = blob('rubber', (Wq * 0.92, Lq * 0.26, 0.075), 5, 0.07, flat_bottom=0.2)
+    rub.data.materials.append(stone); uv_scale(rub, 0.3); rub.rotation_euler = Euler((0, 0, math.pi / 2 + rnd.uniform(-0.3, 0.3)))
+    rub.location = Vector((rnd.uniform(-0.03, 0.05), 0, 0)); drop(rub, zc - 0.006); parts.append(rub)
+    info['sources'] += ['rock_boulder_dry']
+elif RECIPE == 'sledge':
+  # drag sledge: two long poles (bark scans) curving up at the front, 4-6 split crossbars, rawhide lashings at every joint
+  bark = weathered(pbr('bark', 'bark_brown_01'), 0.2, 0.8); grain = weathered(pbr('grain', 'rough_wood'), 0.4, 0.8)
+  hide = weathered(pbr('hide', 'brown_leather', '1k'), 0.3, 0.8)
+  for m_ in (hide,): m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.8
+  bmr = bmesh.new(); uvr = bmr.loops.layers.uv.new('UVMap')
+  def rod(bm_, uvl, pts, r0, taper=0.3, seg=10, mi=0, scale_uv=0.25):
+    rows_ = []; n_ = len(pts)
+    for i, p in enumerate(pts):
+      t = (pts[min(i + 1, n_ - 1)] - pts[max(i - 1, 0)]).normalized(); a_ = t.orthogonal().normalized(); b_ = t.cross(a_)
+      r = r0 * (1 - taper * i / (n_ - 1)) * (1 + 0.06 * math.sin(i * 1.7))
+      rows_.append([bm_.verts.new(p + (a_ * math.cos(2 * math.pi * k / seg) + b_ * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)])
+    L_ = 0.0
+    for i in range(n_ - 1):
+      d_ = (pts[i + 1] - pts[i]).length
+      for k in range(seg):
+        f = bm_.faces.new((rows_[i][k], rows_[i][(k + 1) % seg], rows_[i + 1][(k + 1) % seg], rows_[i + 1][k])); f.material_index = mi
+        for l, (u_, v_) in zip(f.loops, ((k, L_), (k + 1, L_), (k + 1, L_ + d_), (k, L_ + d_))): l[uvl].uv = (u_ / seg * 2 * math.pi * r0 / scale_uv, v_ / scale_uv)
+      L_ += d_
+    for row, flip in ((rows_[0], True), (rows_[-1], False)):
+      f = bm_.faces.new(row[::-1] if flip else row); f.material_index = 1
+      for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.2, l.vert.co.y / 0.2)
+  Ls = rnd.uniform(2.1, 2.5); Wb = rnd.uniform(0.55, 0.7); rR = rnd.uniform(0.055, 0.07)
+  for sgn in (-1, 1):
+    pts = []
+    for i in range(41):
+      t = i / 40; x = -Ls / 2 + Ls * t
+      z = rR + (0.32 * ((t - 0.78) / 0.22) ** 2 if t > 0.78 else 0.0)        # front quarter sweeps up
+      y = sgn * Wb / 2 * (1 - 0.25 * max(0.0, t - 0.75) / 0.25) + 0.01 * math.sin(t * 9 + sgn)
+      pts.append(Vector((x, y, z + 0.006 * math.sin(t * 23 + sgn * 2))))
+    rod(bmr, uvr, pts, rR, taper=0.35)
+  nb = rnd.randint(4, 6); xs = [-Ls / 2 + 0.15 + (Ls * 0.72 - 0.15) * k / (nb - 1) for k in range(nb)]
+  bars = []
+  for x in xs:
+    zb = 2 * rR + 0.02; rb = rnd.uniform(0.03, 0.042); ov = rnd.uniform(0.06, 0.12)
+    pts = [Vector((x + rnd.uniform(-0.02, 0.02) * (k / 8 - 0.5), -Wb / 2 - ov + (Wb + 2 * ov) * k / 8, zb + 0.004 * math.sin(k + x * 5))) for k in range(9)]
+    rod(bmr, uvr, pts, rb, taper=0.2, seg=8); bars.append((x, zb, rb))
+  # rawhide lashings: a few figure-of-eight turns where each bar crosses a runner
+  bml = bmesh.new(); uvl_ = bml.loops.layers.uv.new('UVMap')
+  for (x, zb, rb) in bars:
+    for sgn in (-1, 1):
+      y0 = sgn * Wb / 2
+      for turn in range(rnd.randint(3, 5)):
+        ph_ = turn * 0.9; pts = []
+        for k in range(25):
+          a_ = 2 * math.pi * k / 24; d = 1 if turn % 2 else -1
+          pts.append(Vector((x + d * 0.03 * math.cos(a_) * 0.9 + (turn - 2) * 0.006, y0 + 0.045 * math.sin(a_) * d, (rR + zb) / 2 + (zb - rR + rb + rR) / 2 * math.cos(a_) * 1.05)))
+        rod(bml, uvl_, pts, 0.004, taper=0.0, seg=5, scale_uv=0.05)
+  me = bpy.data.meshes.new('sledge'); bmr.to_mesh(me); o = bpy.data.objects.new('sledge', me); sc.collection.objects.link(o)
+  me.materials.append(bark); me.materials.append(grain)
+  for f in me.polygons: f.use_smooth = True
+  ml = bpy.data.meshes.new('lash'); bml.to_mesh(ml); o2 = bpy.data.objects.new('lash', ml); sc.collection.objects.link(o2); ml.materials.append(hide); ml.materials.append(hide)
+  parts += [o, o2]
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 # clear the source pieces, join into one mesh, origin at bottom centre

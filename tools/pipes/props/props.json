@@ -45,7 +45,7 @@
    "id": "hand_axe",
    "name": "stone hand axe",
    "size": 0.18,
-   "tris": 1500,
+   "tris": 6000,
    "prompt": "a palm-sized prehistoric stone hand axe (a knapped flint biface), teardrop shaped, both faces covered in shallow flake scars, grey-brown flint with a chalky cortex patch at the butt, no handle, no metal",
    "avoid": [
     "a metal axe head",
@@ -53,19 +53,21 @@
    ],
    "photo_query": "acheulean hand axe",
    "use": "grip",
-   "density": 2600
+   "density": 2600,
+   "gen": "assemble:hand_axe"
   },
   {
    "id": "quern",
    "name": "grinding stone",
    "size": 0.6,
-   "tris": 3500,
+   "tris": 6000,
    "prompt": "a prehistoric saddle quern: a large flat granite grinding slab worn into a shallow dip, with a smaller oval rubbing stone resting on it and a little ground grain",
    "photo_query": "saddle quern",
    "use": "grind",
    "density": 2600,
    "control": "boulder_01",
-   "shot": "field"
+   "shot": "field",
+   "gen": "assemble:quern"
   },
   {
    "id": "firewood",
@@ -103,7 +105,8 @@
    "prompt": "a primitive wooden drag sledge: two long curved runners with crossbars lashed on with rawhide cords, rough hand-hewn timber",
    "photo_query": "wooden sledge",
    "use": "drag",
-   "density": 650
+   "density": 650,
+   "gen": "assemble:sledge"
   },
   {
    "id": "water_skin",
