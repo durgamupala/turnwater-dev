@@ -19,16 +19,17 @@ while read id c h; do
   d=$R/people/$id/c$c; mkdir -p $d
   # garment blend search: same body rigged at three blend strengths, the gates pick (PASS first, then fewest fails,
   # then lowest worst stretch)
-  for gb in 1.0 0.6 0.3; do mkdir -p $d/gb$gb
-    GARMENT_BLEND=$gb GPU=1 $W/blender/blender -b -P $P/rig.py -- $R/people/$id/raw_$c.glb $P/assets/skeleton.glb $P/assets/motion.glb $d/gb$gb $id $h 30000 > $d/gb$gb/blender.log 2>&1 || echo "RIG FAIL $id $c gb$gb"
-    grep '^RIG ' $d/gb$gb/blender.log || true
+  # rig search: garment blend x skirt helper joints (thigh-driven, 10 Dec); the gates pick
+  for v in 1.0:0 0.3:0 1.0:1 0.3:1; do gb=${v%:*}; sb=${v#*:}; o=$d/gb${gb}_s$sb; mkdir -p $o
+    SKIRT_BONES=$sb GARMENT_BLEND=$gb GPU=1 $W/blender/blender -b -P $P/rig.py -- $R/people/$id/raw_$c.glb $P/assets/skeleton.glb $P/assets/motion.glb $o $id $h 30000 > $o/blender.log 2>&1 || echo "RIG FAIL $id $c $v"
+    grep '^RIG ' $o/blender.log || true
   done
   python3 - $d $id <<'PY'
 import json, sys, os, glob, shutil
 d, i = sys.argv[1:3]; best = None
 for g in glob.glob(d + '/gb*/rig.json'):
   r = json.load(open(g)); fails = sum(1 for v in r['gates'].values() if not v)
-  key = (fails, max(m['stretch_p995'] for m in r['motion'].values()) + 3 * max(m['poke'] for m in r['motion'].values()))
+  key = (fails, max(m['stretch_p995'] for m in r['motion'].values()) + 3 * max(m['poke'] for m in r['motion'].values()) + 0.3 * max(0, max(m['garment_stretch_p98'] for m in r['motion'].values()) - 3))
   if best is None or key < best[0]: best = (key, os.path.dirname(g))
 if best:
   for f in glob.glob(best[1] + '/*'): shutil.copy(f, d)

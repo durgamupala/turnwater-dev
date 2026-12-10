@@ -110,6 +110,7 @@ def place(bent):
   bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
   for b in arm.data.edit_bones: b.use_connect = False
   for b in arm.data.edit_bones:
+    if b.name not in old: continue
     h0, t0, r = old[b.name]
     h1 = mp(h0, b.name); th = mp(t0, b.name)
     L = (th - h1).length if (th - h1).length > 1e-4 else (t0 - h0).length * k
@@ -117,6 +118,9 @@ def place(bent):
     if bent and b.name.startswith(ARMB) and not b.name.startswith('clavicle'):
       sd = 1 if h0.x > 0 else -1; h1 = mp(h0, b.name, True); d = Rs(sd) @ d
     b.head = h1; b.tail = h1 + d * L; b.roll = r
+  for b in arm.data.edit_bones:        # skirt bones share their thigh's pivot and rest frame (see SKIRT below)
+    if b.name.startswith('skirt_'):
+      th_ = arm.data.edit_bones['thigh_' + b.name[-1]]; b.head = th_.head.copy(); b.tail = th_.tail.copy(); b.roll = th_.roll
   bpy.ops.object.mode_set(mode='OBJECT')
 place(True)        # skeleton in the mesh's own pose for weighting
 
@@ -224,12 +228,54 @@ for it in range(25):
 # garment close to a leg keeps the leg's own weights (else it lags and pokes through the skin); far out it is smoothed
 W = W0 + t[:, None] * (W - W0)
 W[sel] /= W[sel].sum(1, keepdims=True) + 1e-9
-for gidx in range(NB):
+# SKIRT BONES (10 Dec, people3: body stretch 1.4-1.7 but hems tore/poked on sprint, crouch and throw: garment p98 up to
+# 4.5, poke 12%). Pelvis-smoothed weights can't follow a lifted thigh. Games use helper joints that turn by a share of
+# the thigh's rotation (a driver, no cloth sim): front panels follow the thigh most, back least. Each side gets
+# skirt_{front,outer,back}_{l,r} on the thigh's pivot and rest frame, so the driver is just
+# local_rot(skirt) = slerp(identity, local_rot(thigh), factor); the game applies the same rule (extras tw.drivers).
+SKF = {'front': float(os.environ.get('SKIRT_FRONT', '0.85')), 'outer': float(os.environ.get('SKIRT_OUTER', '0.6')), 'back': float(os.environ.get('SKIRT_BACK', '0.35'))}
+if os.environ.get('SKIRT_BONES', '1') == '1' and nsk:
+  bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); eb_ = arm.data.edit_bones
+  for sd in 'lr':
+    for sec in SKF:
+      nb_ = eb_.new('skirt_%s_%s' % (sec, sd)); th_ = eb_['thigh_' + sd]
+      nb_.head = th_.head.copy(); nb_.tail = th_.tail.copy(); nb_.roll = th_.roll; nb_.parent = eb_['pelvis']; nb_.use_connect = False
+  bpy.ops.object.mode_set(mode='OBJECT')
+  for sd in 'lr':
+    for sec, f_ in SKF.items():
+      pb_ = arm.pose.bones['skirt_%s_%s' % (sec, sd)]; c_ = pb_.constraints.new('COPY_ROTATION')
+      c_.target = arm; c_.subtarget = 'thigh_' + sd; c_.owner_space = c_.target_space = 'LOCAL'; c_.mix_mode = 'REPLACE'; c_.influence = f_
+      body.vertex_groups.new(name=pb_.name)
+  arm['tw'] = json.dumps({'drivers': [{'bone': 'skirt_%s_%s' % (sec, sd), 'source': 'thigh_' + sd, 'factor': f_, 'space': 'local', 'rule': 'slerp(identity, source.local, factor)'} for sd in 'lr' for sec, f_ in SKF.items()]})
+  # sector shares by direction around the hip (body faces -Y): front = -Y, outer = +-X, back = +Y; between the legs both sides
+  gi = {g.name: g.index for g in body.vertex_groups}; Wn = np.zeros((len(P), len(body.vertex_groups))); Wn[:, :W.shape[1]] = W0
+  for sd, sx in (('l', 1), ('r', -1)):
+    hp = np.array(B['thigh_' + sd].head_local)
+    dx = (P[:, 0] - hp[0]) * sx; dy = P[:, 1] - hp[1]; nrm = np.hypot(dx, dy) + 1e-6
+    sh = {'front': np.clip(-dy / nrm, 0, 1), 'outer': np.clip(dx / nrm, 0, 1), 'back': np.clip(dy / nrm, 0, 1)}
+    tot = sum(sh.values()) + 1e-6
+    side = np.clip(0.5 + sx * P[:, 0] / (0.9 * hipx), 0, 1)      # 1 on this side, 0.5 on the midline
+    for sec in SKF: Wn[:, gi['skirt_%s_%s' % (sec, sd)]] = side * sh[sec] / tot
+  # garment amount t moves weight from the heat weights (leg skin) to the skirt bones
+  # skirt helpers only carry cloth above the knee (below it, what sits off the leg axis is calf muscle or boots)
+  ts = t * np.clip((P[:, 2] - knee_z) / (0.08 * k), 0, 1)
+  Wfin = (1 - ts[:, None]) * Wn; Wsk = Wn.copy(); Wsk[:, :W.shape[1]] = 0
+  Wfin[:, W.shape[1]:] = 0; Wfin += ts[:, None] * Wsk
+  Wfin[sel] /= Wfin[sel].sum(1, keepdims=True) + 1e-9
+  W = np.where(sel[:, None], Wfin, np.pad(W0, ((0, 0), (0, Wn.shape[1] - W0.shape[1]))))
+  # sector shares and the leg/skirt split change fast near the thigh: smooth over the garment (non-garment fixed)
+  for it in range(int(os.environ.get('SKIRT_SMOOTH', '25'))):
+    acc = np.zeros_like(W); np.add.at(acc, E[:, 0], W[E[:, 1]]); np.add.at(acc, E[:, 1], W[E[:, 0]])
+    W[sel] = 0.5 * W[sel] + 0.5 * (acc[sel] / deg[sel])
+  rep['skirt_bones'] = SKF
+for gidx in range(W.shape[1]):
   col = W[:, gidx]; vg = body.vertex_groups[gidx]
   ids = np.nonzero(sel & (col > 1e-3))[0]; zero = np.nonzero(sel & (col <= 1e-3))[0]
   for i in ids: vg.add([int(i)], float(col[i]), 'REPLACE')
   if len(zero): vg.remove([int(i) for i in zero])
 SKIRT = sel.copy()
+for o in bpy.data.objects: o.select_set(o == body)
+bpy.context.view_layer.objects.active = body; bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4)
 rep['skirt_verts'] = nsk
 for o in bpy.data.objects: o.select_set(o == body)
 bpy.context.view_layer.objects.active = body; bpy.ops.object.vertex_group_normalize_all(lock_active=False)
@@ -277,6 +323,9 @@ for nm in TEST:
   worst = []; moved = 0; poke = 0.0
   for f in np.linspace(f0, f1, 5).astype(int):
     sc.frame_set(int(f)); dg.update()
+    if os.environ.get('SKDBG') and 'skirt_front_l' in arm.pose.bones:
+      a1 = arm.pose.bones['thigh_l'].matrix_channel.to_quaternion(); a2 = arm.pose.bones['skirt_front_l'].matrix_channel.to_quaternion(); a3 = arm.pose.bones['skirt_back_l'].matrix_channel.to_quaternion()
+      print('SKDBG', nm, f, round(math.degrees(a1.angle), 1), round(math.degrees(a2.angle), 1), round(math.degrees(a3.angle), 1))
     ev = body.evaluated_get(dg); me = ev.to_mesh()
     p = np.array([vv.co[:] for vv in me.vertices]); ev.to_mesh_clear()
     moved = max(moved, float(np.linalg.norm(p - rest, axis=1).mean()))
@@ -285,10 +334,21 @@ for nm in TEST:
     dp = np.min([seg_d(p, a_, b_) for a_, b_ in segs], axis=0)
     gm = SKIRT & (REST_D > R0)
     poke = max(poke, float(((dp < 0.75 * R0) & gm).sum() / max(1, gm.sum())))
+    if os.environ.get('SKDBG') and nm == 'OverhandThrow':
+      pk = np.nonzero((dp < 0.75 * R0) & gm)[0]
+      if len(pk): print('POKE', f, len(pk), 'z rest pct', np.round(np.percentile(rest[pk, 2] / H, [5, 50, 95]), 3), 'x', np.round(np.percentile(rest[pk, 0], [5, 50, 95]), 3), 'y', np.round(np.percentile(rest[pk, 1], [5, 50, 95]), 3), 'knee', round(knee_z / H, 3))
     rr = np.linalg.norm(p[edges[:, 0]] - p[edges[:, 1]], axis=1) / L0
-    sk = SKIRT[edges[:, 0]] & SKIRT[edges[:, 1]]; r = rr[~sk]
+    # sub-millimetre edges (near-duplicate points left by decimation at seams) are invisible but their ratios explode
+    # (10 Dec: a 0.01 mm edge read as 1000x stretch): measure edges >= 1 mm only
+    ok_ = L0 >= 0.001
+    sk = SKIRT[edges[:, 0]] & SKIRT[edges[:, 1]] & ok_; r = rr[~sk & ok_]
     worst.append((float(np.percentile(r, 99.5)), float(np.percentile(r, 0.5)), float(np.percentile(rr[sk], 98)) if sk.any() else 1.0))
-    bad = edges[~sk][r > 2.0][:, 0]
+    if os.environ.get('SKDBG') and nm == 'Idle_Loop':
+      ii = np.argsort(-np.where(sk, rr, 0))[:5]
+      for e_ in ii:
+        a_, b_ = edges[e_]; ga = {gn[g.group]: round(g.weight, 2) for g in body.data.vertices[int(a_)].groups}; gb_ = {gn[g.group]: round(g.weight, 2) for g in body.data.vertices[int(b_)].groups}
+        print('SKE', round(float(rr[e_]), 2), round(float(L0[e_]), 5), np.round(rest[a_], 3), ga, gb_)
+    bad = edges[~sk & ok_][r > 2.0][:, 0]
     for vi in bad[:4000]:
       gs = body.data.vertices[int(vi)].groups
       if len(gs): g = max(gs, key=lambda g: g.weight); BLAME[gn[g.group]] = BLAME.get(gn[g.group], 0) + 1
@@ -349,6 +409,6 @@ for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
 for o in bpy.data.objects: o.select_set(o in (arm, body))
 bpy.ops.export_scene.gltf(filepath=OUT + '/%s_bl.glb' % ID, use_selection=True, export_format='GLB', export_animations=False,
-                          export_skins=True, export_yup=True)
+                          export_skins=True, export_yup=True, export_extras=True)
 json.dump(rep, open(OUT + '/rig.json', 'w'), indent=1)
 print('RIG', ID, rep['verdict'], json.dumps(rep['gates']))
