@@ -6,7 +6,7 @@
 # -> becomes the engine's invention and is measured against it (fit.py) -> webp + meshopt -> CLIP fidelity (qa/score.py)
 # -> standard photo shot under the captured sky (qa/prop_shot.py) -> photo bar against real photos, with a control
 # (a real scanned object of the same craft through the same renderer) (qa/photo_ref.py) -> verdict.json per item.
-set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; shift
+set -eE; trap 'echo "RUN_FAIL line $LINENO: $BASH_COMMAND"' ERR; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; shift
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"; BL=$W/blender/blender; SRC=$W/src
 mkdir -p $R/props $R/final $R/shots
 python3 $P/brief.py $P/specs $R/items.json "$@"
@@ -38,7 +38,7 @@ while read id c size tris; do
   d=$R/props/$id/c$c; mkdir -p $d/fit
   $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && echo 2048 || echo 1024) $R/props/$id/concept_$c.png > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
-  FIT=$P/fit.py; grep -q '"form": "carved"' $R/props/$id/item.json && FIT=$P/fit_body.py
+  FIT=$P/fit_body.py; if grep -qE '"form": "(wheelset|roller)"' $R/props/$id/item.json; then FIT=$P/fit.py; fi
   $BL -b -P $FIT -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
