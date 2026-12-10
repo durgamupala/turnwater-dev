@@ -255,16 +255,24 @@ elif RECIPE in ('hand_axe', 'quern'):
     # saddle quern: a slab of rough granite-like stone whose top is worn into a long shallow saddle, the rubbing stone
     # lying in the dip and a little meal around it
     Lq = rnd.uniform(0.55, 0.65); Wq = Lq * rnd.uniform(0.58, 0.68); Hq = rnd.uniform(0.17, 0.22)
+    Hq = Hq * 1.6                                    # real saddle querns are thick blocks, not discs
     slab = blob('slab', (Lq, Wq, Hq * 0.95), 6, 0.09, flat_bottom=0.15)
+    # dressed by splitting: 5-8 flat break faces around the sides (each a plane; vertices beyond it moved onto it)
+    for k_ in range(rnd.randint(5, 8)):
+      a_ = rnd.uniform(0, 2 * math.pi); nrm_ = Vector((math.cos(a_), math.sin(a_), rnd.uniform(-0.3, 0.08))).normalized()
+      ext = max(v.co.dot(nrm_) for v in slab.data.vertices); d_ = ext * rnd.uniform(0.78, 0.9)
+      for v in slab.data.vertices:
+        e_ = v.co.dot(nrm_) - d_
+        if e_ > 0: v.co -= nrm_ * e_ * rnd.uniform(0.97, 1.0)
     top = max(v.co.z for v in slab.data.vertices)
     for v in slab.data.vertices:            # worn saddle: deepest in the middle, along the long axis
       u = v.co.x / (Lq / 2); w = v.co.y / (Wq / 2)
       if v.co.z > 0: v.co.z -= Hq * 0.38 * max(0.0, 1 - u * u * 0.8 - (w / 0.85) ** 2) ** 0.8 * (v.co.z / top)
-    stone = pbr('quernstone', 'rock_boulder_dry', '2k'); slab.data.materials.append(stone); uv_scale(slab, 0.6); drop(slab, -0.015)
+    stone = pbr('quernstone', 'rock_boulder_dry', '2k'); slab.data.materials.append(stone); uv_scale(slab, 2.2); drop(slab, -0.015)   # granite grain at real size, not a smeared wash
     parts.append(slab); bpy.context.view_layer.update()
     zc = max((v.co.z + slab.location.z for v in slab.data.vertices if abs(v.co.x) < 0.03 and abs(v.co.y) < 0.03 and v.co.z > 0), default=Hq * 0.7)
     rub = blob('rubber', (Wq * 0.92, Lq * 0.26, 0.075), 5, 0.07, flat_bottom=0.2)
-    rub.data.materials.append(stone); uv_scale(rub, 0.3); rub.rotation_euler = Euler((0, 0, math.pi / 2 + rnd.uniform(-0.3, 0.3)))
+    rub.data.materials.append(stone); uv_scale(rub, 1.4); rub.rotation_euler = Euler((0, 0, math.pi / 2 + rnd.uniform(-0.3, 0.3)))
     rub.location = Vector((rnd.uniform(-0.03, 0.05), 0, 0)); drop(rub, zc - 0.006); parts.append(rub)
     info['sources'] += ['rock_boulder_dry']
 elif RECIPE == 'sledge':
