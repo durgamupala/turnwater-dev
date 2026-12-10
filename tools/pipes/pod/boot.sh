@@ -37,6 +37,7 @@ while true; do
   while IFS= read -r line; do
     name=${line%%:*}; cmd=${line#*: }
     [ -z "$name" ] || [ "${name:0:1}" = "#" ] && continue
+    case "$name" in *@*) [ "${name##*@}" = "$POD" ] || continue;; esac
     grep -qx "$name" $W/.jobs-done && continue
     echo "== job $name $(date -u +%T)"; report "start $name"
     ( cd $W && bash -c "$cmd" ) < /dev/null > $W/job-$name.log 2>&1; rc=$?
