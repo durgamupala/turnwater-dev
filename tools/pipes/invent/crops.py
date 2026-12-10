@@ -37,7 +37,7 @@ w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree
 bg.inputs[0].default_value = (0.42, 0.5, 0.62, 1); bg.inputs[1].default_value = 1.0
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = 4.5; sun.data.angle = math.radians(0.53)
 sun.data.color = (1.0, 0.95, 0.88)
-sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = math.log2(math.pi / (sun.data.energy * 0.6 + math.pi * 0.5))
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = math.log2(math.pi / (sun.data.energy * 0.6 + math.pi * 0.5)) + float(os.environ.get('CROP_EV', '0.7'))   # invent29: raking-sun crops read luma z -2.3
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50
 sc.render.resolution_x = sc.render.resolution_y = RES
 rnd = random.Random(7); done = 0; tries = 0
