@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { plain } from './inventions';
 import { makeAvalanche, onPath, pathAt, HALF, nearPath } from './avalanche';
+import { makeGhostCity } from './ghost';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { makeValley, Tier } from './valley';
 import { makePost } from './post';
@@ -120,7 +121,8 @@ core.visible = false; scene.add(core);
 const shock = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 const shock2 = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff1d0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
 shock.visible = shock2.visible = false; scene.add(shock, shock2);
-const LAND = pathAt(0.012); // the Walker lands high on the mountain behind the ridge, beside Ama's son
+const AVAL = q.has('aval'); // the Avalanche Run prototype (cut from the plan; kept behind ?aval)
+const LAND = AVAL ? pathAt(0.012) : (() => { const v = new THREE.Vector3(26, 0, -20); v.y = groundHeight(v.x, v.z); return v; })();
 const stoneMat = (() => { const t = new THREE.TextureLoader().load(asset('tex/rock_face_d.webp')); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({ map: t, color: 0xb8aea2, roughness: 0.95 }); })();
 const aval = makeAvalanche(scene, stoneMat);
 aval.onLaunch = () => { hint('The ground is splitting! FREEZE the stone over the crack and run across it', 3.2); sound.crack(); shake = 0.7; };
@@ -135,6 +137,49 @@ function carry(on: boolean) {
   else { scene.add(tobi.root); tobi.root.position.copy(hero.pos).add(new THREE.Vector3(1.2, 0, 0.6)); tobi.root.rotation.set(0, 0, 0); tobi.pose = 'idle'; }
 }
 const RUN_FAILS = new Set(['fell', 'crushed', 'buried']);
+// ---------- Chapter 1, Root: Highward's ghost over the valley; save one of its roots ----------
+const ghostAt = new THREE.Vector3(CAMP.x - 14, CAMP.y, CAMP.z - 100); // up the valley, on the skyline from the camp
+const FIRE_AT = valley.fireSpots[0].clone(); const SHELTER_AT = new THREE.Vector3(valley.huts[0].x, groundHeight(valley.huts[0].x, valley.huts[0].z), valley.huts[0].z);
+const ghost = makeGhostCity(scene, ghostAt, FIRE_AT, SHELTER_AT);
+const R = { phase: 0, echoT: 0, reveal: 0, t: 0, pick: '' as '' | 'fire' | 'shelter' };
+function startRoot() {
+  go('root'); Object.assign(R, { phase: 0, echoT: 0, reveal: 0, t: 0, pick: '' });
+  input.show(true); input.setPower('freeze', false); input.setPower('rewind', false); input.setPower('echo', true); input.btn.echo.classList.add('pulse');
+  objective(''); hint('Hold ECHO to see across time', 99);
+}
+function rootTick(dt: number) {
+  R.t += dt;
+  if (R.phase === 0) { // learning to look across time
+    if (time.mode === 'echo') R.echoT += dt;
+    R.reveal += ((time.mode === 'echo' ? 0.9 : 0) - R.reveal) * Math.min(1, dt * 2.5);
+    if (R.echoT > 1.1) { R.phase = 1; R.t = 0; input.btn.echo.classList.remove('pulse'); hintT = 0.01; sound.arrive(); line('Highward', '9,000 years from now, right here', 4.2); }
+  } else if (R.phase === 1) { // it stays: the city their children's children will build
+    R.reveal += (1 - R.reveal) * Math.min(1, dt * 1.5);
+    if (R.t > 4.4) { R.phase = 2; R.t = 0; unt.root.visible = true; unt.root.position.copy(hero.pos).add(new THREE.Vector3(-7, 0, -9)); unt.root.position.y = groundHeight(unt.root.position.x, unt.root.position.z); unt.pose = 'cast'; untRing.position.copy(unt.root.position).setY(unt.root.position.y + 0.05); (untRing.material as THREE.MeshBasicMaterial).opacity = 0.9;
+      say('The Unturner', 'Every city grows from a root. Cut the root, and the city never was.', 3.6); }
+  } else if (R.phase === 2) { // he cuts: the middle of the city un-builds, top first
+    unt.root.lookAt(hero.pos.x, unt.root.position.y, hero.pos.z);
+    ghost.u.uCutOther.value = Math.min(1, ghost.u.uCutOther.value + dt * 0.28);
+    if (Math.abs(R.t - 1.0) < dt) { sound.crack(); shake = 1.1; }
+    if (R.t > 3.8) { R.phase = 3; R.t = 0; unt.pose = 'power'; objective('Save a root: run to the fire or the shelter'); hint('Two roots left. You can only hold one.', 3.4); say('The Unturner', 'Two left. Choose which one you lose.', 2.6); }
+  } else if (R.phase === 3) { // the choice: reach the fire or the shelter
+    const dF = Math.hypot(hero.pos.x - FIRE_AT.x, hero.pos.z - FIRE_AT.z), dS = Math.hypot(hero.pos.x - SHELTER_AT.x, hero.pos.z - SHELTER_AT.z);
+    beacon.position.copy(dF < dS ? FIRE_AT : SHELTER_AT); (beacon.material as THREE.ShaderMaterial).uniforms.uA.value = 0.35;
+    if (dF < 2.6 || dS < 3.6) {
+      R.pick = dF < 2.6 ? 'fire' : 'shelter'; R.phase = 4; R.t = 0; localStorage.setItem('tw_root', R.pick); (beacon.material as THREE.ShaderMaterial).uniforms.uA.value = 0;
+      objective(''); hero.setPose('power'); sound.freeze(); shake = 0.8;
+      line(R.pick === 'fire' ? 'You held the root of Fire' : 'You held the root of Shelter', R.pick === 'fire' ? 'Highward will remember warmth before walls' : 'Highward will remember walls before warmth', 4);
+    }
+  } else if (R.phase === 4) { // the other root goes, and every tower that grew from it
+    const lost = R.pick === 'fire' ? ghost.u.uCutShelter : ghost.u.uCutFire; lost.value = Math.min(1, lost.value + dt * 0.35);
+    if (Math.abs(R.t - 0.6) < dt) { sound.crack(); shake = 1.2; }
+    if (R.t > 2.6) { unt.root.visible = false; (untRing.material as THREE.MeshBasicMaterial).opacity = 0; hero.setPose(null); }
+    if (R.t > 3.2) R.reveal += (0 - R.reveal) * Math.min(1, dt * 0.8);
+    if (R.t > 6.2) { ghost.g.visible = false; R.reveal = 0; renderer.toneMappingExposure = 0.85; input.setPower('freeze', true); input.setPower('rewind', true); go('walk'); objective('Find Ama at the foot of the ridge'); }
+  }
+  ghost.update(dt, R.reveal);
+  renderer.toneMappingExposure = 0.85 * (1 - 0.62 * R.reveal); // the vision pulls the light out of the day, so the city burns on the sky
+}
 function startRun(fromU = 0) {
   rocks.clear(); time.clearTrack(); time.track(hero.rew); time.reset(3); time.setFreeze(false); time.scale = 1;
   const p = pathAt(fromU), t = onPath(p.x, p.z).t; hero.place(p.x, p.z, Math.atan2(t.x, t.z)); hero.lock(false);
@@ -176,7 +221,7 @@ function drawPaths(paths: THREE.Vector3[][], amount: number) {
 }
 
 // ---------- the moment ----------
-type Stage = 'home' | 'title' | 'opening' | 'arrive' | 'top' | 'run' | 'runwon' | 'walk' | 'omen' | 'slide1' | 'between' | 'slide2' | 'fail' | 'won' | 'card' | 'stones' | 'build' | 'thief' | 'chase' | 'caught' | 'jump' | 'end';
+type Stage = 'home' | 'title' | 'opening' | 'arrive' | 'root' | 'top' | 'run' | 'runwon' | 'walk' | 'omen' | 'slide1' | 'between' | 'slide2' | 'fail' | 'won' | 'card' | 'stones' | 'build' | 'thief' | 'chase' | 'caught' | 'jump' | 'end';
 let stage: Stage = 'title', st = 0;            // stage and seconds in it
 let failReason = ''; let wave = 0; let turnsUsed = 0; let freezes = 0; let rewinds = 0; const t0 = performance.now();
 let taught = { freeze: false, turn: false, rewind: false };
@@ -186,7 +231,7 @@ function pop(x: number, y: number, text: string, color: string) {
   document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('go')); setTimeout(() => d.remove(), 1400);
 }
 const SCORE: Partial<Record<Stage, Parameters<Sound['music']>[0]>> = {
-  title: 'title', opening: 'wonder', arrive: 'calm', top: 'tension', run: 'action', runwon: 'wonder', walk: 'calm', omen: 'tension', slide1: 'action', between: 'tension', slide2: 'action',
+  title: 'title', opening: 'wonder', arrive: 'calm', root: 'wonder', top: 'tension', run: 'action', runwon: 'wonder', walk: 'calm', omen: 'tension', slide1: 'action', between: 'tension', slide2: 'action',
   home: 'calm', fail: 'silence', won: 'wonder', card: 'wonder', stones: 'calm', build: 'wonder', thief: 'tension', chase: 'action', caught: 'tension', jump: 'wonder', end: 'title',
 };
 function go(s: Stage) { stage = s; st = 0; const m = SCORE[s]; if (m) sound.music(m); }
@@ -322,6 +367,8 @@ function tick(now: number) {
     let frame: THREE.Vector3 | null = null;
     if (stage === 'omen') frame = RIDGE_TOP;
     else if (stage === 'top') frame = st < 2.8 ? tobi.root.position : PEAK;
+    else if (stage === 'root' && (R.phase === 1 || R.phase === 4)) frame = ghostAt.clone().setY(ghostAt.y + (R.phase === 1 ? 90 : 50));
+    else if (stage === 'root' && R.phase === 2) frame = unt.root.position;
     else if (stage === 'build' || stage === 'thief' || (stage === 'fail' && failReason !== 'escaped')) frame = AMA_AT;
     else if (stage === 'chase' || stage === 'caught') frame = unt.root.position;
     else if ((stage === 'slide1' || stage === 'slide2') && rocks.list.some((b) => b.live)) {
@@ -387,8 +434,10 @@ function tick(now: number) {
       if (t2 < 2.6) { const a = 2.2 + t2 * 0.35, r = 6.5 + t2 * 1.2; const cx = LAND.x + Math.sin(a) * r, cz = LAND.z + Math.cos(a) * r; camera.position.set(cx, Math.max(groundHeight(cx, cz) + 1.6, LAND.y + 1.4 + t2 * 0.4), cz); camera.lookAt(LAND.x, LAND.y + 1.1, LAND.z); }
       if (t2 > 0.6 && t2 < 0.7) line('Veyra', '6,000 years before the lights went out', 3.6);
     }
-    if (st > FALL + 3.2) { hero.setPose(null); go('top'); tobi.root.visible = true; carry(false); tobi.root.position.copy(LAND).add(new THREE.Vector3(-3.2, 0, 2.4)); tobi.root.lookAt(LAND.x, tobi.root.position.y, LAND.z); tobi.pose = 'work'; }
-  } else if (stage === 'top') {
+    if (st > FALL + 3.2 && !AVAL) { hero.setPose(null); startRoot(); }
+    else if (st > FALL + 3.2) { hero.setPose(null); go('top'); tobi.root.visible = true; carry(false); tobi.root.position.copy(LAND).add(new THREE.Vector3(-3.2, 0, 2.4)); tobi.root.lookAt(LAND.x, tobi.root.position.y, LAND.z); tobi.pose = 'work'; }
+  } else if (stage === 'root') rootTick(dt);
+  else if (stage === 'top') {
     // the mountain: a boy gathering flint, a figure on the peak above, and the ground starting to move
     if (st > 0.3 && st < 0.4) { tobi.pose = 'talk'; say('Tobi', 'You fell out of the sky! Are you a star?', 2.6); }
     if (st > 2.8) { unt.root.visible = true; unt.root.position.copy(PEAK); unt.root.lookAt(LAND.x, PEAK.y, LAND.z); unt.pose = st > 3.6 ? 'power' : 'arms'; untRing.position.copy(PEAK).setY(PEAK.y + 0.05); (untRing.material as THREE.MeshBasicMaterial).opacity = 0.7; }
@@ -714,6 +763,8 @@ skipBtn.addEventListener('pointerdown', (e) => {
   hero.lock(false); hero.setPose(null); time.setFreeze(false); time.scale = 1; failReason = '';
   trail.visible = core.visible = shock.visible = shock2.visible = false;
   if (stage === 'opening') { arrive(); return; }
+  if (stage === 'arrive' && !AVAL) { hero.setPose(null); hero.place(LAND.x, LAND.z, 0.9); startRoot(); return; }
+  if (stage === 'root') { ghost.g.visible = false; R.reveal = 0; renderer.toneMappingExposure = 0.85; unt.root.visible = false; (untRing.material as THREE.MeshBasicMaterial).opacity = 0; R.phase = 9; go('walk'); input.setPower('freeze', true); input.setPower('rewind', true); input.setPower('echo', true); objective('Find Ama at the foot of the ridge'); return; }
   if (stage === 'arrive' || stage === 'top' || stage === 'run' || (stage === 'fail' && RUN_FAILS.has(failReason))) { aval.stop(); rocks.clear(); unt.root.visible = false; failReason = ''; hero.place(AMA_AT.x - 3, AMA_AT.z + 2, -1.2); go('runwon'); return; }
   if (['walk', 'omen', 'slide1', 'between', 'slide2'].includes(stage) || (stage === 'fail' && wave >= 0 && !unt.root.visible)) {
     rocks.clear(); unt.root.visible = false; taught.freeze = taught.turn = true; go('won'); return; }
