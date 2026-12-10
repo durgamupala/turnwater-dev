@@ -137,7 +137,7 @@ if FT != 'none' and not STUDIO and os.path.isdir(FT) and not os.environ.get('BAC
     for o in roots: o.location = o.location + pos; o.rotation_mode = 'XYZ'; o.rotation_euler.z += rng.uniform(0, 6.28); o.scale = o.scale * sc_
 # ground cover: real outdoor photos show things in grass and litter, not on a bare plain (field controls read grey and
 # flat). Our own scanned scatter (assets/scatter_bl) as linked duplicates around the subject, never on its footprint.
-FG = os.environ.get('FIELD_GRASS', 'grass_medium_01,grass_bermuda_01,grass_medium_02,celandine_01,dandelion_01')
+FG = os.environ.get('FIELD_GRASS', 'none' if os.environ.get('BACKPLATE') else 'grass_medium_01,grass_bermuda_01,grass_medium_02,celandine_01,dandelion_01')
 if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
   import random
   rng2 = random.Random(11); srcs = []

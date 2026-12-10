@@ -31,14 +31,15 @@
   },
   {
    "id": "reed_basket",
-   "name": "woven basket",
+   "name": "woven willow basket",
    "size": 0.6,
-   "tris": 4000,
+   "tris": 20000,
    "prompt": "a tall hand-woven reed carrying basket with a thick braided leather strap, tightly woven natural straw-coloured fibres, worn and slightly frayed",
    "photo_query": "woven basket",
    "use": "container",
    "density": 350,
-   "control": "wicker_basket_01"
+   "control": "wicker_basket_01",
+   "gen": "assemble:woven_basket"
   },
   {
    "id": "hand_axe",

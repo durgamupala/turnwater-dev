@@ -148,6 +148,49 @@ elif RECIPE == 'branch_pile':
     for p in (o.matrix_world @ v.co for v in o.data.vertices):
       c_ = (round(p.x / 0.1), round(p.y / 0.1)); hmap[c_] = max(hmap.get(c_, 0.0), p.z)
     parts.append(o)
+elif RECIPE == 'woven_basket':
+  # stake-and-strand wicker (willow rods): stakes follow the profile, weavers pass in front of / behind alternate stakes,
+  # each row offset by one stake; coiled base; rolled rim; one bent-rod handle
+  rod = weathered(pbr('rod', 'bark_willow'), 0.1, 1.0)
+  for n_ in rod.node_tree.nodes:        # peeled / buff willow is pale tan, not dark bark
+    if n_.type == 'TEX_IMAGE' and n_.image and n_.image.colorspace_settings.name == 'sRGB':
+      px_ = np.array(n_.image.pixels[:], np.float32).reshape(-1, 4); px_[:, :3] = np.clip(px_[:, :3] * np.array([1.75, 1.55, 1.15], np.float32), 0, 1); n_.image.pixels[:] = px_.ravel(); n_.image.pack()
+  H = rnd.uniform(0.3, 0.36); r0 = rnd.uniform(0.15, 0.18); r1 = r0 * rnd.uniform(1.15, 1.3); NS_ = 2 * rnd.randint(11, 13)
+  def prof(z): t = z / H; return r0 + (r1 - r0) * t + 0.012 * math.sin(math.pi * t)
+  bmw = bmesh.new(); uvw = bmw.loops.layers.uv.new('UVMap')
+  def tube(pts, r, seg=5):
+    rows_ = []
+    for i, p in enumerate(pts):
+      t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); a_ = t.orthogonal().normalized(); b_ = t.cross(a_)
+      rows_.append([bmw.verts.new(p + (a_ * math.cos(2 * math.pi * k / seg) + b_ * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)])
+    L_ = 0.0
+    for i in range(len(rows_) - 1):
+      d_ = (pts[i + 1] - pts[i]).length
+      for k in range(seg):
+        f = bmw.faces.new((rows_[i][k], rows_[i][(k + 1) % seg], rows_[i + 1][(k + 1) % seg], rows_[i + 1][k]))
+        for l, (u_, v_) in zip(f.loops, ((k, L_), (k + 1, L_), (k + 1, L_ + d_), (k, L_ + d_))): l[uvw].uv = (u_ / seg * 2 * math.pi * r / 0.2, v_ / 0.2)
+      L_ += d_
+  for k in range(NS_):          # stakes
+    a = 2 * math.pi * k / NS_; tube([Vector((math.cos(a) * prof(z), math.sin(a) * prof(z), z)) for z in [H * i / 8 for i in range(9)]], 0.0045)
+  z = 0.012; lv = 0; RW_ = 0.0055
+  while z < H - 0.01:             # weavers
+    pts = []; off = rnd.uniform(0, 6.28)
+    for i in range(NS_ * 6 + 1):
+      a = off + 2 * math.pi * i / (NS_ * 6); ph_ = a * NS_ / 2 + lv * math.pi
+      rr = prof(z) + 0.0065 * math.sin(ph_) + 0.0015 * rnd.uniform(-1, 1); pts.append(Vector((math.cos(a) * rr, math.sin(a) * rr, z + 0.0015 * math.sin(a * 3 + lv))))
+    tube(pts, RW_ * rnd.uniform(0.9, 1.1)); z += 1.8 * RW_ * rnd.uniform(0.97, 1.03); lv += 1   # rows packed tight
+  pts = []                        # coiled base
+  for i in range(900):
+    t = i / 900; rr = r0 * t; a = t * 2 * math.pi * r0 / 0.011; pts.append(Vector((math.cos(a) * rr, math.sin(a) * rr, 0.006)))
+  tube(pts, 0.0055)
+  for dz in (0.0, 0.011):         # rolled rim
+    pts = [Vector((math.cos(a) * (prof(H) + 0.004), math.sin(a) * (prof(H) + 0.004), H + dz)) for a in [2 * math.pi * i / 120 for i in range(121)]]; tube(pts, 0.008)
+  if rnd.random() < 0.7:          # bent-rod handle
+    for d_ in (-0.006, 0.006):
+      pts = [Vector((math.cos(math.pi * t) * prof(H) * 0.98, d_, H + math.sin(math.pi * t) * r1 * 0.9)) for t in [i / 40 for i in range(41)]]; tube(pts, 0.007)
+  me = bpy.data.meshes.new('basket'); bmw.to_mesh(me); o = bpy.data.objects.new('basket', me); sc.collection.objects.link(o); me.materials.append(rod)
+  for f in me.polygons: f.use_smooth = True
+  parts.append(o)
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 # clear the source pieces, join into one mesh, origin at bottom centre
