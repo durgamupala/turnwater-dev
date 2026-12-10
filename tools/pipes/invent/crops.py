@@ -32,9 +32,12 @@ lo = mathutils.Vector([min(v[k] for v in vs) for k in range(3)]); hi = mathutils
 c = (lo + hi) / 2; size = max(hi - lo)
 # studio: neutral grey world, soft sun from over the camera's shoulder, AgX, exposure from the light (as prop_shot studio)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']
-bg.inputs[0].default_value = (0.8, 0.8, 0.8, 1); bg.inputs[1].default_value = 1.0
-sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = 3.0; sun.data.angle = math.radians(12)
-sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = math.log2(math.pi / (sun.data.energy * 0.5 + math.pi * 0.8))
+# outdoor daylight, as real close-ups of a wall or a log are taken: hard sun (0.5 deg disc, ~5x the sky) raking across
+# the surface, blue-grey sky fill. The soft studio light read 2-3 z low on contrast against every material's photos.
+bg.inputs[0].default_value = (0.42, 0.5, 0.62, 1); bg.inputs[1].default_value = 1.0
+sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = 4.5; sun.data.angle = math.radians(0.53)
+sun.data.color = (1.0, 0.95, 0.88)
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.exposure = math.log2(math.pi / (sun.data.energy * 0.6 + math.pi * 0.5))
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50
 sc.render.resolution_x = sc.render.resolution_y = RES
 rnd = random.Random(7); done = 0; tries = 0
@@ -50,7 +53,9 @@ while done < N and tries < 400:
   look = (nrm * 0.7 + d * 0.3).normalized()
   cam.location = hit + look * back
   cam.rotation_euler = (hit - cam.location).to_track_quat('-Z', 'Y').to_euler()
-  sun.rotation_euler = ((cam.location - hit).normalized() + mathutils.Vector((0.3, -0.2, 0.6))).normalized().to_track_quat('Z', 'Y').to_euler()
+  # raking: sun ~55-65 deg off the surface normal, from the side of the camera, so relief throws shadows
+  side = nrm.cross(mathutils.Vector((0, 0, 1))); side = side.normalized() if side.length > 1e-3 else mathutils.Vector((1, 0, 0))
+  sun.rotation_euler = (nrm * 0.5 + side * 0.6 + mathutils.Vector((0, 0, 0.6))).normalized().to_track_quat('Z', 'Y').to_euler()
   # nothing between camera and surface
   h2 = tree.ray_cast(cam.location, (hit - cam.location).normalized())
   if h2[0] is None or (h2[0] - hit).length > frame * 0.1: continue
