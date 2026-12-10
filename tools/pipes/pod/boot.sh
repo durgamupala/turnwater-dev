@@ -17,14 +17,19 @@ git config --global user.name Claude; git config --global user.email noreply@ant
 GG clone -q --depth 1 -b $OUT_BRANCH https://github.com/durgamupala/agole $W/out; echo "out clone $?"
 git clone -q --depth 1 -b $SRC_BRANCH https://github.com/durgamupala/turnwater-dev $W/src; echo "src clone $?"
 report() {
-  D=$W/out/pipes/$POD; mkdir -p $D
-  { date -u; echo "$1"; nvidia-smi --query-gpu=name,utilization.gpu,memory.used --format=csv,noheader; df -h $W | tail -1
-    cat $W/.jobs-done 2>/dev/null; } > $D/status.txt
-  for f in $W/boot.log $W/comfy.log $W/job-*.log; do [ -f $f ] && tail -c 20000 $f | grep -iv -e token -e authoriz > $D/$(basename $f); done
-  rsync -a --exclude 'raw_*.glb' --exclude '*.blend' --exclude 'concept_*.png' --exclude 'view_*.png' --max-size=40m $W/results/ $D/results/ 2>/dev/null
-  for p in $W/results/*/props/*/concept_*.png; do [ -f "$p" ] && { q=${p#$W/results/}; mkdir -p $D/results/$(dirname $q); python3 -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((512,512)).save(sys.argv[2],quality=85)" "$p" "$D/results/${q%.png}.jpg" 2>/dev/null; }; done
-  ( cd $W/out && git add -A pipes && git commit -qm "pipeline pod $POD: $1" ) > /dev/null 2>&1
-  for i in 1 2 3 4; do ( cd $W/out && GG push -q origin HEAD:$OUT_BRANCH ) > /dev/null 2>&1 && break; ( cd $W/out && GG fetch -q --depth 5 origin $OUT_BRANCH && git rebase -q FETCH_HEAD ) > /dev/null 2>&1; sleep 5; done
+  # each pod owns pipes/$POD only: start from the branch tip every time, copy our files, commit, push (no rebases)
+  for i in 1 2 3 4 5; do
+    ( cd $W/out && GG fetch -q --depth 1 origin $OUT_BRANCH && git reset -q --hard FETCH_HEAD ) > /dev/null 2>&1
+    D=$W/out/pipes/$POD; rm -rf $D; mkdir -p $D
+    { date -u; echo "$1"; nvidia-smi --query-gpu=name,utilization.gpu,memory.used --format=csv,noheader; df -h $W | tail -1
+      cat $W/.jobs-done 2>/dev/null; } > $D/status.txt
+    for f in $W/boot.log $W/comfy.log $W/job-*.log; do [ -f "$f" ] && tail -c 20000 "$f" | grep -iv -e token -e authoriz > "$D/$(basename "$f" | tr '@' '_')"; done
+    rsync -a --exclude 'raw_*.glb' --exclude '*.blend' --exclude 'concept_*.png' --exclude 'view_*.png' --exclude '*.npy' --max-size=40m $W/results/ $D/results/ 2>/dev/null
+    for p in $W/results/*/props/*/concept_*.png; do [ -f "$p" ] && { q=${p#$W/results/}; mkdir -p $D/results/$(dirname $q); python3 -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((512,512)).save(sys.argv[2],quality=85)" "$p" "$D/results/${q%.png}.jpg" 2>/dev/null; }; done
+    ( cd $W/out && git add -A pipes/$POD && git commit -qm "pipeline pod $POD: $1" ) > /dev/null 2>&1
+    ( cd $W/out && GG push -q origin HEAD:$OUT_BRANCH ) > /dev/null 2>&1 && return 0
+    sleep $((RANDOM % 20 + 5))
+  done
 }
 which rsync > /dev/null || apt-get install -y -qq rsync > /dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq rsync > /dev/null 2>&1)
 report started
