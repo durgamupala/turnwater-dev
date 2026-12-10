@@ -157,6 +157,8 @@ def ocean(name, size, res, wind, scale, chop, foam_cov, repeat, depth_m=200.0, z
   zs = [v.co.z for v in o.data.vertices]; print('OCEAN', name, len(zs), 'verts, z', round(min(zs), 2), round(max(zs), 2))
   return o, md
 
+if SCENE == 'sea' and SEED % 2 == 0:   # looking down at the surface: centimetre ripples fill the frame (water12 down-views were smooth, realness -4.1..-4.9)
+  for k_, v_ in (('SEA_SIZE', '40'), ('CHOP_M', '5'), ('SEA_CHOP', '1.2'), ('RIPPLE', '1.4')): os.environ.setdefault(k_, v_)
 CHOP_M = float(os.environ.get('CHOP_M', 16.0)); CHOP = chop_map(CHOP_M, float(os.environ.get('WIND', 9)), 512, SEED) if SCENE in ('sea', 'shore') else None
 params = {'scene': SCENE, 'seed': SEED, 'sky': SKY, 'sun_az_deg': round(math.degrees(SUN_AZ), 1), 'sun_el_deg': round(math.degrees(SUN_EL), 1)}
 cam_d = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cam_d); sc.collection.objects.link(cam); sc.camera = cam
