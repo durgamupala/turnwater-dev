@@ -41,6 +41,7 @@ for i, x in enumerate(gx):
       if len(hits) > 40: break
     for k in range(0, len(hits) - 1, 2):
       solid[i, j, (gz > hits[k]) & (gz < hits[k + 1])] = True
+PAR = solid.copy()
 # thin shells (single-surface walls from image-to-3D) have no inside for the parity test: voxels the surface passes
 # through count as solid too, so a thin pot wall still holds water
 for i, x in enumerate(gx):
@@ -49,6 +50,18 @@ for i, x in enumerate(gx):
       if not solid[i, j, k] and B.find_nearest(Vector((x, y, z)), step * 0.87)[0] is not None: solid[i, j, k] = True
 cell = step ** 3; vol_solid = float(solid.sum() * cell)
 rep = {'use': USE, 'size_m': [round(float(d), 3) for d in dims], 'solid_l': round(vol_solid * 1000, 2), 'mass_kg': round(vol_solid * DENS, 2)}
+# thin shells: voxels a surface merely passes through are counted whole, so a 1 cm pot wall weighs as a 2-3 cm one
+# (10 Dec: clay pot 28.7 kg). If most solid voxels came from the surface pass, mass = surface area x wall x density.
+rep["parity_share"] = round(float(PAR.sum() / max(1, solid.sum())), 3)
+# surface-pass voxels straddle the surface: count them half (volume and mass), the whole voxel still blocks water
+vol_est = float((PAR.sum() + 0.5 * (solid.sum() - PAR.sum())) * cell)
+rep['solid_l'] = round(vol_est * 1000, 2); rep['mass_kg'] = round(vol_est * DENS, 2)
+if PAR.sum() < 0.3 * solid.sum():
+  area = 0.0
+  for o in ms:
+    e = o.evaluated_get(dg); me = e.to_mesh(); sx = o.matrix_world.to_scale(); area += sum(p.area for p in me.polygons) * abs(sx[0] * sx[1]); e.to_mesh_clear()
+  WALL = float(__import__('os').environ.get('SHELL_WALL', '0.01'))
+  rep['thin_shell'] = True; rep['surface_m2'] = round(area, 3); rep['mass_kg'] = round(area * WALL * DENS, 2); rep['solid_l'] = round(area * WALL * 1000, 2)
 gates = {}
 if USE == 'container':
   # water held: pour from above; an empty voxel drains if it can reach the grid's sides or bottom moving only down or
@@ -76,6 +89,15 @@ if USE == 'container':
   outer = float((solid | held).sum() * cell)
   rep['holds_l'] = round(float(held.sum() * cell) * 1000, 2); rep['held_share'] = round(float(held.sum() * cell) / max(1e-9, outer), 3)
   gates['holds_water'] = rep['held_share'] >= 0.3
+elif USE == 'bag':
+  # a skin/leather bag is a closed flexible shell: what it holds is its enclosed volume (filled ~85%), what it weighs is
+  # its skin (surface x 3 mm x density); 10 Dec: the water skin came out a closed blob and failed as an open container
+  area = 0.0
+  for o in ms:
+    e = o.evaluated_get(dg); me = e.to_mesh(); sx = o.matrix_world.to_scale(); area += sum(p.area for p in me.polygons) * abs(sx[0] * sx[1]); e.to_mesh_clear()
+  rep['holds_l'] = round(vol_est * 0.85 * 1000, 2); rep['surface_m2'] = round(area, 3); rep['mass_kg'] = round(area * 0.003 * DENS, 2)
+  rep['full_mass_kg'] = round(rep['mass_kg'] + rep['holds_l'], 2)
+  gates['holds_water'] = rep['holds_l'] >= 0.5; gates['one_person_carry'] = rep['full_mass_kg'] <= 25
 elif USE == 'grip':
   # hand-held: the bulk of the body (80th percentile of each slice's smaller extent along the long axis) must fit a hand
   ax = int(np.argmax(dims)); thick = []

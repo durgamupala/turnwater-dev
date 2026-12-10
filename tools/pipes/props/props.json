@@ -109,7 +109,7 @@
    "tris": 2500,
    "prompt": "a primitive leather water skin bag sewn from goat hide, bulging with water, tied neck with a cord and a carrying thong",
    "photo_query": "leather water bag",
-   "use": "container",
+   "use": "bag",
    "density": 950
   },
   {

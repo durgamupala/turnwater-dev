@@ -50,6 +50,14 @@ print('BEST', json.dumps({k: (v['cand'], v['fidelity'], v['realism'], v['verdict
 EOF
 [ -n "$LODONLY" ] && touch $R/final/pass2 && [ -f $R/final/pass2.seen ] && touch $R/final/pass2b; [ -n "$LODONLY" ] && touch $R/final/pass2.seen
 fi
+# containers: open end found by rays, flipped if mouth-down, mouth cut if image-to-3D capped it (props/hollow.py);
+# the game glb is rebuilt from the fixed _bl
+python3 -c "import json;[print(p['id']) for p in json.load(open('$P/props.json'))['props'] if p.get('use')=='container']" | while read id; do
+  [ -f $R/final/${id}_bl.glb ] || continue
+  $W/blender/blender -b -P $P/hollow.py -- $R/final/${id}_bl.glb $R/final/${id}_h_bl.glb 2>&1 | grep '^HOLLOW' || { echo "HOLLOW FAIL $id"; continue; }
+  mv $R/final/${id}_h_bl.glb $R/final/${id}_bl.glb
+  $GT webp $R/final/${id}_bl.glb $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
+done
 # photo bar on the finalists: studio shot (how real objects are photographed for reference) + in-situ shot,
 # both scored against real photos of the thing; result lands in final/photo/photo_ref.json
 mkdir -p $R/final/shots
@@ -98,7 +106,7 @@ python3 $(dirname $P)/qa/photo_ref.py $R/final/photo_items.json $R/final/photo |
 mkdir -p $R/final/use
 python3 -c "import json;[print(p['id'],p.get('use','none'),p.get('density',1000)) for p in json.load(open('$P/props.json'))['props']]" | while read id use dens; do
   [ -f $R/final/${id}_bl.glb ] || continue
-  case $use in container|grip|sit|carry) ;; *) continue;; esac
+  case $use in container|bag|grip|sit|carry) ;; *) continue;; esac
   $W/blender/blender -b -P $(dirname $P)/qa/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb $use $dens $R/final/use/${id}.json 2>&1 | grep '^USE' || echo "USE FAIL $id"
 done
 echo PROPS_DONE

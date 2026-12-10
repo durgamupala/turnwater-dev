@@ -41,9 +41,9 @@ if planes:
   near = [c for c in cands if c[2].z <= -math.cos(math.radians(55))]
   default = max(near, key=lambda c: c[1]) if near else max(cands, key=lambda c: c[0])
   stablest = max(cands, key=lambda c: c[0])
-  # (10 Dec: a stricter rule was tried after a pot thumbnail was misread as upside down; the full render showed it
-  # upright, and this rule is what turned an upside-down image-to-3D pot the right way up, so it stays. Containers are
-  # now also checked by qa/use_props.py: an inverted or sealed pot holds no water and fails.)
+  # (10 Dec: a stricter rule was tried and reverted. Stability can't tell a pot's mouth from its base: the clay pot
+  # came out mouth-down with its base reading as a lid. Containers are fixed afterwards by props/hollow.py, which
+  # looks for the open end with rays and flips or cuts; qa/use_props.py then checks the water it holds.)
   pick = stablest if stablest[0] > default[0] * 2.5 else default
   # ANCHORED=1: things built into the ground (towers, posts, racks, buildings) keep their generated base; lying down is
   # "more stable" only for loose objects (10 Dec, invention thread: two 14 m towers were laid on their sides)
