@@ -44,6 +44,13 @@ def convert(ui, info, drop=()):
           if wi < len(wv) and isinstance(wv[wi], str) and wv[wi] in ('fixed', 'randomize', 'increment', 'decrement'): wi += 1
         if name in ('image',) and n['type'] == 'LoadImage' and wi < len(wv) and wv[wi] == 'image': wi += 1
         if val is not None: inputs[name] = val
+        t0 = s[0] if isinstance(s, (list, tuple)) else s
+        if t0 == 'COMFY_DYNAMICCOMBO_V3':
+          # the chosen option's own widgets follow its value; the API names them parent.child
+          opt = next((o for o in opts.get('options', []) if o['key'] == val), None)
+          for sect in ('required', 'optional'):
+            for cn, cs in ((opt or {}).get('inputs', {}).get(sect) or {}).items():
+              if wi < len(wv): inputs[name + '.' + cn] = wv[wi]; wi += 1
       if name in linked:
         src, slot = linked[name]
         inputs[name] = [str(src), slot]
