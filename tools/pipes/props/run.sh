@@ -50,6 +50,16 @@ print('BEST', json.dumps({k: (v['cand'], v['fidelity'], v['realism'], v['verdict
 EOF
 [ -n "$LODONLY" ] && touch $R/final/pass2 && [ -f $R/final/pass2.seen ] && touch $R/final/pass2b; [ -n "$LODONLY" ] && touch $R/final/pass2.seen
 fi
+# natural things made of many natural pieces: built from real scans (props/assemble.py), replacing image-to-3D output
+# (10 Dec: image-to-3D firewood/hearth read as 3D renders beside real photos). props.json "gen": "assemble:RECIPE"
+python3 -c "import json;[print(p['id'],p['gen'].split(':')[1],p.get('tris',12000)) for p in json.load(open('$P/props.json'))['props'] if p.get('gen','').startswith('assemble:')]" | while read id rec tris; do
+  for s in 1 2 3; do
+    TRIS=$((tris * 2)) $W/blender/blender -b -P $P/assemble.py -- $rec ${id} $R/assembled/s$s $s /workspace/scan_cache 2>&1 | grep '^ASSEMBLE' | cut -c1-200 || echo "ASSEMBLE FAIL $id $s"
+  done
+  [ -f $R/assembled/s1/${id}_bl.glb ] || continue
+  cp $R/assembled/s1/${id}_bl.glb $R/final/${id}_bl.glb
+  $GT webp $R/final/${id}_bl.glb $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
+done
 # containers: open end found by rays, flipped if mouth-down, mouth cut if image-to-3D capped it (props/hollow.py);
 # the game glb is rebuilt from the fixed _bl
 python3 -c "import json;[print(p['id']) for p in json.load(open('$P/props.json'))['props'] if p.get('use')=='container']" | while read id; do

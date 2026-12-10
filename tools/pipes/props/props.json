@@ -5,13 +5,14 @@
    "id": "hearth_ring",
    "name": "stone hearth",
    "size": 1.4,
-   "tris": 5000,
+   "tris": 8000,
    "prompt": "a prehistoric campfire hearth: a ring of fire-blackened rounded river stones around charred split logs and grey ash",
    "photo_query": "stone campfire ring",
    "use": "hearth",
    "density": 2500,
    "control": "stone_fire_pit",
-   "shot": "field"
+   "shot": "field",
+   "gen": "assemble:stone_ring"
   },
   {
    "id": "clay_pot",
@@ -67,15 +68,16 @@
   },
   {
    "id": "firewood",
-   "name": "firewood pile",
+   "name": "gathered firewood",
    "size": 1.2,
-   "tris": 6000,
+   "tris": 8000,
    "prompt": "a neat stacked pile of split firewood logs with bark, dry weathered wood, about a metre long",
-   "photo_query": "firewood stack",
+   "photo_query": "pile of dead branches",
    "use": "none",
    "density": 650,
    "control": "dead_tree_trunk",
-   "shot": "field"
+   "shot": "field",
+   "gen": "assemble:branch_pile"
   },
   {
    "id": "hide_tent",

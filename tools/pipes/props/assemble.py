@@ -1,0 +1,184 @@
+# Props from REAL scans, assembled (10 Dec: image-to-3D firewood read as paper wraps and the hearth as faceted
+# low-poly stones next to real photos). Natural things made of many natural pieces are built from photo-scanned
+# pieces (Poly Haven CC0 models), placed by simple physical rules, then LODs like lod.py (ID_LOD0/1/2 top-level).
+#   blender -b -P assemble.py -- RECIPE ID OUT_DIR SEED [CACHE]
+# recipes:
+#   stone_ring  - hearth: 9-14 field stones (scans, 18-32 cm) in a ring ~1.1 m across, bedded into the ground,
+#                 charred branch ends and an ash bed in the middle
+#   branch_pile - era I firewood: gathered dead branches (scans) laid in a loose pile, ~1.2 m long
+import bpy, bmesh, sys, os, json, math, random, urllib.request
+import numpy as np
+from mathutils import Vector, Matrix, Euler
+A = sys.argv[sys.argv.index('--') + 1:]; RECIPE, ID, OUT = A[0], A[1], A[2]; SEED = int(A[3]) if len(A) > 3 else 1
+CACHE = A[4] if len(A) > 4 else '/tmp/scan_cache'; rnd = random.Random(SEED); os.makedirs(OUT, exist_ok=True)
+UA = {'User-Agent': 'tidewright-pipeline'}
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+def get(u, p):
+  if not os.path.exists(p):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300).read())
+def scan(asset, res='1k'):
+  """import a Poly Haven model; return its mesh objects (unparented, transforms applied, origin at bottom centre)"""
+  f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
+  g = f['gltf'][res]['gltf']; d = os.path.join(CACHE, asset); src = os.path.join(d, os.path.basename(g['url'])); get(g['url'], src)
+  for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
+  b = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=src); new = list(set(bpy.data.objects) - b)
+  ms = []
+  for o in new:
+    if o.type != 'MESH': continue
+    mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+    if '_LOD' in o.name and not o.name.endswith('LOD0'): bpy.data.objects.remove(o); continue
+    ms.append(o)
+  for o in new:
+    if o.name in bpy.data.objects and bpy.data.objects[o.name].type != 'MESH': bpy.data.objects.remove(o)
+  for o in ms:
+    o.data.transform(o.matrix_world); o.matrix_world = Matrix()
+    vs = [v.co for v in o.data.vertices]; lo = Vector([min(v[i] for v in vs) for i in range(3)]); hi = Vector([max(v[i] for v in vs) for i in range(3)])
+    o.data.transform(Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))))
+    o['src'] = asset; o.hide_render = True; o.location.z = -100
+  return ms
+def dims(o):
+  vs = [v.co for v in o.data.vertices]; return Vector([max(v[i] for v in vs) - min(v[i] for v in vs) for i in range(3)])
+def place(src, loc, rot, s):
+  o = src.copy(); o.data = src.data.copy(); sc.collection.objects.link(o); o.hide_render = False
+  o.location = loc; o.rotation_euler = rot; o.scale = (s, s, s); return o
+def charred(src_mat, k=0.18):
+  """copy of a material whose base-colour image is darkened toward char (pixels, so it survives glTF export)"""
+  m = src_mat.copy(); m.name = src_mat.name + '_char'
+  for n in m.node_tree.nodes:
+    if n.type == 'TEX_IMAGE' and n.image and n.image.colorspace_settings.name == 'sRGB':
+      im = n.image.copy(); im.name = n.image.name + '_char'; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
+      g_ = px[:, :3].mean(1, keepdims=True); px[:, :3] = np.clip(g_ * k + px[:, :3] * k * 0.4, 0, 1); im.pixels[:] = px.ravel(); im.pack(); n.image = im
+  return m
+def pbr(name, asset, res='2k'):
+  """material from a Poly Haven texture set (diffuse, roughness, normal)"""
+  f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
+  m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+  for key, sock in (('Diffuse', 'Base Color'), ('Rough', 'Roughness'), ('nor_gl', 'Normal')):
+    if key not in f: continue
+    p_ = os.path.join(CACHE, asset, '%s_%s.jpg' % (key, res)); get(f[key][res]['jpg']['url'], p_)
+    t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(p_)
+    if key != 'Diffuse': t.image.colorspace_settings.name = 'Non-Color'
+    if key == 'nor_gl':
+      nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
+    else: nt.links.new(t.outputs[0], bs.inputs[sock])
+  info['sources'].append(asset); return m
+def weathered(src_mat, grey=0.45, dark=0.85):
+  m = src_mat.copy(); m.name = src_mat.name + '_dead'
+  for n in m.node_tree.nodes:
+    if n.type == 'TEX_IMAGE' and n.image and n.image.colorspace_settings.name == 'sRGB':
+      im = n.image.copy(); im.name = n.image.name + '_dead'; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
+      g_ = (px[:, :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32))[:, None]
+      px[:, :3] = np.clip((px[:, :3] * (1 - grey) + g_ * grey) * dark, 0, 1); im.pixels[:] = px.ravel(); im.pack(); n.image = im
+  return m
+def stick(L, r0, bark, grain, bend=0.06, seg=10, rings=None):
+  """a gathered dead branch: tapered, gently bent tube with bark-scan sides and pale cut/broken ends"""
+  rings = rings or max(6, int(L / 0.05)); bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
+  ph = [rnd.uniform(0, 6.28) for _ in range(4)]; rows = []
+  for j in range(rings + 1):
+    t = j / rings; r = r0 * (1 - 0.45 * t) * (1 + 0.08 * math.sin(t * 17 + ph[0]))
+    c = Vector((L * t, bend * L * (0.5 * math.sin(math.pi * t + ph[1]) + 0.12 * math.sin(3.1 * math.pi * t + ph[0])), bend * L * 0.4 * math.sin(math.pi * t * 1.3 + ph[2])))
+    rows.append([bm.verts.new(c + Vector((0, math.cos(2 * math.pi * k / seg) * r, math.sin(2 * math.pi * k / seg) * r * rnd.uniform(0.9, 1.0)))) for k in range(seg)])
+  for j in range(rings):
+    for k in range(seg):
+      f = bm.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k])); f.material_index = 0
+      for l, (a, b) in zip(f.loops, ((k, j), (k + 1, j), (k + 1, j + 1), (k, j + 1))): l[uv].uv = (a / seg * 2 * math.pi * r0 / 0.25 + ph[3], b / rings * L / 0.25)   # bark scan at ~1/8 scale: fine twig bark, not trunk furrows
+  for row, flip in ((rows[0], True), (rows[-1], False)):
+    f = bm.faces.new(row[::-1] if flip else row); f.material_index = 1; cx = sum((v.co for v in row), Vector()) / len(row)
+    for l in f.loops: l[uv].uv = (0.5 + (l.vert.co - cx).y / 0.3 + ph[3], 0.5 + (l.vert.co - cx).z / 0.3)
+  me = bpy.data.meshes.new('stick'); bm.to_mesh(me); o = bpy.data.objects.new('stick', me); sc.collection.objects.link(o)
+  me.materials.append(bark); me.materials.append(grain); return o
+parts = []; info = {'recipe': RECIPE, 'seed': SEED, 'sources': []}
+if RECIPE == 'stone_ring':
+  pool = []
+  for a in ('namaqualand_stones_01', 'stone_01'):
+    try: pool += scan(a); info['sources'].append(a)
+    except Exception as e: print('SCAN_SKIP', a, repr(e)[:80])
+  R = rnd.uniform(0.42, 0.5); n = rnd.randint(13, 16); ang0 = rnd.uniform(0, 6.28)
+  for k in range(n):
+    s_ = rnd.choice(pool); want = rnd.uniform(0.16, 0.25); sz = max(dims(s_)); a = ang0 + 2 * math.pi * (k + rnd.uniform(-0.18, 0.18)) / n
+    o = place(s_, Vector((math.cos(a) * R, math.sin(a) * R, 0)), Euler((rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25), a + rnd.uniform(-0.6, 0.6))), want / sz)
+    bpy.context.view_layer.update(); zmin = min((o.matrix_world @ v.co).z for v in o.data.vertices)
+    o.location.z -= zmin + want * rnd.uniform(0.08, 0.18)        # bedded into the ground, as laid stones are
+    parts.append(o)
+  # ash bed: a low disc with the burned-ground scan texture
+  from mathutils import noise as _nz
+  bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); RR = R - 0.04; NR, NS = 12, 48; rows_ = []
+  cen = bm.verts.new((0, 0, 0.028))
+  for j in range(1, NR + 1):
+    rr = RR * j / NR; row = []
+    for k in range(NS):
+      a_ = 2 * math.pi * k / NS; x, y = math.cos(a_) * rr, math.sin(a_) * rr
+      z = 0.025 * (1 - (rr / RR) ** 2) + 0.012 * _nz.noise(Vector((x * 14, y * 14, SEED))) * (1 - rr / RR) + 0.003   # low lumpy ash heap, rim at the turf
+      row.append(bm.verts.new((x, y, z)))
+    rows_.append(row)
+  for k in range(NS): bm.faces.new((cen, rows_[0][k], rows_[0][(k + 1) % NS]))
+  for j in range(NR - 1):
+    for k in range(NS): bm.faces.new((rows_[j][k], rows_[j + 1][k], rows_[j + 1][(k + 1) % NS], rows_[j][(k + 1) % NS]))
+  for f in bm.faces:
+    for l in f.loops: l[uv].uv = (l.vert.co.x / 2.0 + 0.5, l.vert.co.y / 2.0 + 0.5)   # scan at its real scale
+  me = bpy.data.meshes.new('ash'); bm.to_mesh(me); ash = bpy.data.objects.new('ash', me); sc.collection.objects.link(ash)
+  ma = charred(pbr('ash', 'burned_ground_01', '1k'), 0.45); bs_ = ma.node_tree.nodes['Principled BSDF']
+  for l_ in list(bs_.inputs['Roughness'].links): ma.node_tree.links.remove(l_)
+  bs_.inputs['Roughness'].default_value = 0.97                 # ash is dead matte (the scan's roughness read wet)
+  me.materials.append(ma); parts.append(ash)
+  # charcoal lumps on the ash
+  cm = None
+  for k in range(rnd.randint(9, 14)):
+    s_ = rnd.choice(pool); o = place(s_, Vector((rnd.gauss(0, 0.12), rnd.gauss(0, 0.12), 0.02)), Euler((rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 6))), rnd.uniform(0.03, 0.06) / max(dims(s_)))
+    cm = cm or charred(o.data.materials[0], 0.09); o.data.materials[0] = cm; parts.append(o)
+  # half-burnt sticks laid in toward the middle, tips charred
+  bark = weathered(pbr('bark', 'bark_brown_01')); grain = weathered(pbr('grain', 'rough_wood'), 0.5, 0.8); cb = charred(bark, 0.22); cg = charred(grain, 0.15)
+  for k in range(rnd.randint(4, 6)):
+    a = rnd.uniform(0, 6.28); L = rnd.uniform(0.4, 0.6); o = stick(L, rnd.uniform(0.015, 0.03), cb if rnd.random() < 0.6 else bark, cg)
+    o.rotation_euler = Euler((0, math.radians(rnd.uniform(-14, -6)), a + math.pi)); o.location = Vector((math.cos(a) * (R - 0.08), math.sin(a) * (R - 0.08), 0.04))
+    parts.append(o)
+elif RECIPE == 'branch_pile':
+  bark = weathered(pbr('bark', 'bark_brown_01')); grain = weathered(pbr('grain', 'rough_wood'), 0.5, 0.8); bark2 = weathered(pbr('bark2', 'pine_bark'), 0.35, 0.8)
+  axis = rnd.uniform(0, 3.14); n = rnd.randint(22, 30); hmap = {}
+  for k in range(n):
+    L = rnd.uniform(0.7, 1.2); r0 = rnd.uniform(0.018, 0.045); o = stick(L, r0, bark if rnd.random() < 0.6 else bark2, grain)
+    a = axis + math.radians(rnd.uniform(-12, 12)); off = Vector((rnd.gauss(0, 0.12), rnd.gauss(0, 0.06), 0)); off.rotate(Euler((0, 0, axis)))
+    o.rotation_euler = Euler((rnd.uniform(0, 6.28), 0, a)); o.location = off - Vector((math.cos(a), math.sin(a), 0)) * L / 2
+    bpy.context.view_layer.update()
+    # rest on what is already there: height map on a 10 cm grid along the stick
+    pts = [o.matrix_world @ v.co for v in o.data.vertices]; cells = {(round(p.x / 0.1), round(p.y / 0.1)) for p in pts}
+    zmin = min(p.z for p in pts); rest = max([hmap.get(c_, 0.0) for c_ in cells] + [0.0]) * rnd.uniform(0.85, 1.0)
+    o.location.z += rest - zmin; bpy.context.view_layer.update()
+    for p in (o.matrix_world @ v.co for v in o.data.vertices):
+      c_ = (round(p.x / 0.1), round(p.y / 0.1)); hmap[c_] = max(hmap.get(c_, 0.0), p.z)
+    parts.append(o)
+else:
+  raise SystemExit('unknown recipe ' + RECIPE)
+# clear the source pieces, join into one mesh, origin at bottom centre
+for o in list(bpy.data.objects):
+  if o.hide_render: bpy.data.objects.remove(o)
+bpy.ops.object.select_all(action='DESELECT')
+for o in parts: o.select_set(True)
+bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+bpy.ops.object.join(); ob = bpy.context.object; ob.name = ID
+mw = ob.matrix_world.copy(); ob.data.transform(mw); ob.matrix_world = Matrix()
+# ground is z = 0: cut away what is bedded below it (so the shot and the game put the ground where the pieces were laid)
+bm = bmesh.new(); bm.from_mesh(ob.data)
+bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0.0), plane_no=(0, 0, 1), clear_inner=True)
+bm.to_mesh(ob.data); bm.free()
+vs = [v.co for v in ob.data.vertices]; lo = Vector([min(v[i] for v in vs) for i in range(3)]); hi = Vector([max(v[i] for v in vs) for i in range(3)])
+ob.data.transform(Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0.0))))
+TRIS = int(os.environ.get('TRIS', '12000')); lods = []
+for i, frac in enumerate((1.0, 0.35, 0.1)):
+  o = ob.copy(); o.data = ob.data.copy(); sc.collection.objects.link(o); o.name = '%s_LOD%d' % (ID, i)
+  n = sum(len(p.vertices) - 2 for p in o.data.polygons); want = max(80, int(TRIS * frac))
+  if n > want:
+    d = o.modifiers.new('dec', 'DECIMATE'); d.ratio = want / n; d.use_collapse_triangulate = True
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='dec')
+  lods.append((o, sum(len(p.vertices) - 2 for p in o.data.polygons)))
+bpy.data.objects.remove(ob)
+for im in bpy.data.images:
+  if im.size[0] > 1024: im.scale(1024, max(1, int(im.size[1] * 1024 / im.size[0])))
+bpy.ops.object.select_all(action='DESELECT')
+for o, _ in lods: o.select_set(True)
+info['size_m'] = [round(hi[i] - lo[i], 3) for i in range(3)]; info['tris'] = [n for _, n in lods]
+lods[0][0]['tw'] = json.dumps({'made_by': 'assemble.py', 'recipe': RECIPE, 'sources': info['sources']})
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
+json.dump(info, open(os.path.join(OUT, ID + '_assemble.json'), 'w'), indent=1)
+print('ASSEMBLE_DONE', ID, json.dumps(info))
