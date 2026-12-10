@@ -47,7 +47,8 @@
    "id": "pine_sapling_medium",
    "tris": 6000,
    "kind": "sapling",
-   "split": true
+   "split": true,
+   "skip": "3 variants stay over the triangle budget after card thinning (10 Dec: LOD0 4140 vs 2000); needs the cards path per variant"
   },
   {
    "id": "shrub_03",

@@ -10,7 +10,8 @@
    "photo_query": "stone campfire ring",
    "use": "hearth",
    "density": 2500,
-   "control": "stone_fire_pit"
+   "control": "stone_fire_pit",
+   "shot": "field"
   },
   {
    "id": "clay_pot",
@@ -61,7 +62,8 @@
    "photo_query": "saddle quern",
    "use": "grind",
    "density": 2600,
-   "control": "boulder_01"
+   "control": "boulder_01",
+   "shot": "field"
   },
   {
    "id": "firewood",
@@ -72,7 +74,8 @@
    "photo_query": "firewood stack",
    "use": "none",
    "density": 650,
-   "control": "dead_tree_trunk"
+   "control": "dead_tree_trunk",
+   "shot": "field"
   },
   {
    "id": "hide_tent",
@@ -147,7 +150,8 @@
    "prompt": "a sturdy wooden drying rack of lashed poles with a stretched animal hide tied in the frame by cords",
    "photo_query": "hide tanning frame",
    "use": "none",
-   "density": 600
+   "density": 600,
+   "anchored": true
   }
  ]
 }

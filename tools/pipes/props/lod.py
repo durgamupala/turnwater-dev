@@ -45,6 +45,9 @@ if planes:
   # upright, and this rule is what turned an upside-down image-to-3D pot the right way up, so it stays. Containers are
   # now also checked by qa/use_props.py: an inverted or sealed pot holds no water and fails.)
   pick = stablest if stablest[0] > default[0] * 2.5 else default
+  # ANCHORED=1: things built into the ground (towers, posts, racks, buildings) keep their generated base; lying down is
+  # "more stable" only for loose objects (10 Dec, invention thread: two 14 m towers were laid on their sides)
+  if os.environ.get('ANCHORED') == '1': pick = default
   q = pick[2].rotation_difference(mathutils.Vector((0, 0, -1))); ang = math.degrees(q.angle)
   if ang > 1.5: ob.data.transform(q.to_matrix().to_4x4())
   REST = {'rotated_deg': round(ang, 1), 'default_stand_ratio': round(default[4], 3), 'stability': round(pick[0], 4), 'best_stability': round(stablest[0], 4),

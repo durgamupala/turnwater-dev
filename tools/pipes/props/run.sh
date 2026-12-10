@@ -16,11 +16,11 @@ cfg = json.load(open(sys.argv[1])); R = sys.argv[2]
 for p in cfg['props']:
   for g in sorted(glob.glob('%s/props/%s/raw_*.glb' % (R, p['id']))):
     c = g.rsplit('_', 1)[1].split('.')[0]
-    print(p['id'], c, p['size'], p['tris'], 2048 if p['size'] > 3 else 1024)
+    print(p['id'], c, p['size'], p['tris'], 2048 if p['size'] > 3 else 1024, 1 if p.get('anchored') else 0)
 EOF
-while read id c size tris tex; do
+while read id c size tris tex anch; do
   d=$R/props/$id/c$c; mkdir -p $d
-  $W/blender/blender -b -P $P/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $tex $R/props/$id/concept_$c.png > $d/blender.log 2>&1 || { echo "LOD FAIL $id $c"; tail -5 $d/blender.log; continue; }
+  ANCHORED=$anch $W/blender/blender -b -P $P/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $tex $R/props/$id/concept_$c.png > $d/blender.log 2>&1 || { echo "LOD FAIL $id $c"; tail -5 $d/blender.log; continue; }
   $GT webp $d/$id.glb $d/${id}_bl.glb --quality 80 > /dev/null && $GT meshopt $d/${id}_bl.glb $d/$id.glb --level high > /dev/null
   echo "LOD OK $id $c $(du -k $d/$id.glb | cut -f1)KB"
 done < $R/items.txt
@@ -77,6 +77,8 @@ for m in sorted({p['control'] for p in cfg['props'] if p.get('control')}):
 PY
 for d in $R/controls/*/; do m=$(basename $d); [ -f $d/$m.gltf ] || continue
   $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $d/$m.gltf $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/control_${m}_studio.png late_afternoon 640 studio > /dev/null 2>&1 || true
+  # big outdoor subjects (logs, boulders, fire rings) are photographed where they lie: their control is the field shot
+  $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $d/$m.gltf $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
 done
 python3 - "$P/props.json" "$R" > $R/final/photo_items.json <<'EOF'
 import json, sys, os
@@ -86,7 +88,7 @@ for p in cfg['props']:
   if not os.path.exists('%s/final/%s_bl.glb' % (R, p['id'])): continue
   rs = [f for f in ('%s/final/shots/%s_studio.png' % (R, p['id']), '%s/final/shots/%s_field.png' % (R, p['id'])) if os.path.exists(f)]
   it = {'id': p['id'], 'query': p.get('photo_query', p['name']), 'n': 30, 'renders': rs}
-  ctl = '%s/final/shots/control_%s_studio.png' % (R, p.get('control', '-'))
+  ctl = '%s/final/shots/control_%s_%s.png' % (R, p.get('control', '-'), p.get('shot', 'studio'))
   if p.get('control') and os.path.exists(ctl): it['renders'] = [ctl] + rs; it['control'] = ctl
   out.append(it)
 print(json.dumps(out))
