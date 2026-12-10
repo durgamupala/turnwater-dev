@@ -36,7 +36,7 @@ bpy.ops.mesh.primitive_plane_add(size=size * 40, calc_uvs=True); g = bpy.context
 m = bpy.data.materials.new('g'); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
 uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); r = size * 40 / 3.0; mp.inputs['Scale'].default_value = (r, r, 1); L.new(uv.outputs['UV'], mp.inputs[0])
 for k, inp, data in (('d', 'Base Color', False), ('arm', None, True), ('n', None, True)):
-  t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(TEX, 'forest_ground_04_%s.webp' % k)); L.new(mp.outputs[0], t.inputs[0])
+  t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(TEX, '%s_%s.webp' % (os.environ.get('GROUND', 'forest_ground_04'), k))); L.new(mp.outputs[0], t.inputs[0])
   if data: t.image.colorspace_settings.name = 'Non-Color'
   if k == 'd': L.new(t.outputs[0], b.inputs['Base Color'])
   elif k == 'arm': s_ = n.new('ShaderNodeSeparateColor'); L.new(t.outputs[0], s_.inputs[0]); L.new(s_.outputs[1], b.inputs['Roughness'])
@@ -53,6 +53,14 @@ if STUDIO:   # neutral seamless backdrop, as museum/reference photos are shot: m
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50
 c = (lo + hi) / 2; az = phi + math.radians(150)      # light comes from over the photographer's shoulder, a bit to the side
 dist = size / (2 * math.tan(math.radians(39.6) / 2)) / 0.62 + size * 0.3
+# things with a front (a building's door) turn it to the camera, as a photographer would
+import json as _j
+for o in obs:
+  tw_ = o.get('tw') if o.name in bpy.data.objects else None
+  if isinstance(tw_, str) and 'front_az' in tw_ and o.parent is None:
+    want = math.atan2(math.sin(az), -math.cos(az))   # importer roots use quaternions: rotate the world matrix
+    o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(want - _j.loads(tw_)['front_az'], 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
+    bpy.context.view_layer.update()
 cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist * 0.93 + mathutils.Vector((0, 0, dist * 0.38))
 cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
 cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = 4.0

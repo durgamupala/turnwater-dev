@@ -8,7 +8,7 @@ for s in $(seq 1 $N); do
   $B -b -P $P/hut.py -- $R/hut_$s.glb $R/tex $s 6.$((s+3)) > $R/hut_$s.log 2>&1 || { echo "HUT FAIL $s"; continue; }
   $B -b -P $Q/usable.py -- $R/hut_$s.glb $R/hut_$s.usable.json $R/hut_${s}_map.png > $R/hut_${s}_usable.log 2>&1 || true
   grep '^USABLE' $R/hut_${s}_usable.log || true
-  $B -b -P $Q/prop_shot.py -- $R/hut_$s.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/hut_${s}_field.png late_afternoon 720 > /dev/null 2>&1 || true
+  GROUND=leafy_grass $B -b -P $Q/prop_shot.py -- $R/hut_$s.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/hut_${s}_field.png late_afternoon 720 > /dev/null 2>&1 || true
 done
 python3 - $R $N > $R/photo_items.json <<'PY'
 import json, sys, os

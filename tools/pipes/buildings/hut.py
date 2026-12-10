@@ -11,7 +11,7 @@ from mathutils import Vector, Matrix, noise
 A = sys.argv[sys.argv.index('--') + 1:]
 OUT, TEX = A[0], A[1]; SEED = int(A[2]) if len(A) > 2 else 1; DIAM = float(A[3]) if len(A) > 3 else 6.4
 rnd = random.Random(SEED); os.makedirs(TEX, exist_ok=True)
-R = DIAM / 2; T = 0.2; HW = 1.98 + rnd.uniform(-0.05, 0.08); PITCH = math.radians(rnd.uniform(43, 48)); OVER = 0.55
+R = DIAM / 2; T = 0.2; HW = 1.5 + rnd.uniform(-0.05, 0.1); PITCH = math.radians(rnd.uniform(43, 48)); OVER = 0.55
 DW, DH = float(os.environ.get('DOOR_W', 1.0)), 1.8                       # doorway clear width / height (an adult walks in upright)
 DOOR_AZ = -math.pi / 2                  # doorway faces -Y (towards the camera / camp centre by convention)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -36,7 +36,13 @@ def mat(name, asset, tint=None):
       nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(tx.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
     else: nt.links.new(tx.outputs['Color'], bs.inputs[sock])
   return m
-M = {'daub': mat('daub', 'clay_plaster'), 'thatch': mat('thatch', 'reed_roof_04'), 'wood': mat('wood', 'rough_wood'),
+def tint(m, rgb):
+  nt = m.node_tree; bs = nt.nodes['Principled BSDF']; l = bs.inputs['Base Color'].links
+  if not l: return m
+  mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1.0
+  nt.links.new(l[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*rgb, 1); nt.links.new(mix.outputs['Result'], bs.inputs['Base Color'])
+  return m
+M = {'daub': tint(mat('daub', 'clay_plaster'), (0.62, 0.55, 0.46)), 'thatch': tint(mat('thatch', 'reed_roof_04'), (0.58, 0.52, 0.45)), 'wood': mat('wood', 'rough_wood'),
      'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01')}
 
 def obj(name, bm, material, parent=None):
@@ -77,30 +83,37 @@ bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 walls = obj('walls', bm, M['daub'], root)
 
 # ---- roof: thick cone, eaves overhang the wall, inner surface visible from inside
-RE = R + T + OVER; zE = HW - 0.08;   # eaves clear a walking adult at the doorway (no porch yet)
-zA = zE + RE * math.tan(PITCH); TH = 0.32
+RE = R + T + OVER; zE = HW - 0.3;    # low eaves like excavated/reconstructed houses; the door gets a porch
+zA = zE + RE * math.tan(PITCH); TH = 0.45
 bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); S = 64; rows = 8
 def cone(off, inner):
   vs = []
   for j in range(rows + 1):
-    t = j / rows; rr = RE * (1 - t) + 0.05
+    t = j / rows; rr = RE * (1 - t) ** 0.9 + 0.05
     row = []
     for i in range(S):
       a = 2 * math.pi * i / S; z = zE + (zA - zE) * t - off * min(1.0, 0.2 + 4 * t)   # thatch tapers at the eave
       p = Vector((math.cos(a) * rr, math.sin(a) * rr, z))
       if not inner: p = p + Vector((math.cos(a), math.sin(a), 0)) * noise.noise(Vector((a * 4, t * 3, SEED))) * 0.06
+      if j == 0: p.z += noise.noise(Vector((a * 9, SEED, 1))) * 0.09; p = p * (1 + noise.noise(Vector((a * 13, SEED, 2))) * 0.02)   # ragged eave
       row.append(bm.verts.new(p))
     vs.append(row)
   return vs
 outer = cone(0, False); inner = cone(TH, True)
 slope = RE / math.cos(PITCH)
+PORCH_HW = 1.0                           # porch half-width
+def porch_cut(i, j):
+  a = 2 * math.pi * (i + 0.5) / S; da = abs((a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi)
+  return da * RE < PORCH_HW + 0.15 and j < 3
 for vs, flip in ((outer, False), (inner, True)):
   for j in range(rows):
     for i in range(S):
+      if porch_cut(i, j): continue
       q = (vs[j][i], vs[j][(i + 1) % S], vs[j + 1][(i + 1) % S], vs[j + 1][i]); f = bm.faces.new(q[::-1] if flip else q)
       for l, (di, dj) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
         l[uv].uv = ((i + di) / S * 2 * math.pi * RE / 2.0, (j + dj) / rows * slope / 2.0)
 for i in range(S):                       # eave edge: the thatch thickness seen from below
+  if porch_cut(i, 0): continue
   f = bm.faces.new((outer[0][(i + 1) % S], outer[0][i], inner[0][i], inner[0][(i + 1) % S]))
   for l, uu in zip(f.loops, ((1, 0), (0, 0), (0, 0.15), (1, 0.15))): l[uv].uv = ((i + uu[0]) / S * 2 * math.pi * RE / 2, uu[1])
 roof = obj('roof', bm, M['thatch'], root)
@@ -123,6 +136,21 @@ pL = mid + side * (DW / 2 + 0.08); pR = mid - side * (DW / 2 + 0.08)
 pole(pL, pL + Vector((0, 0, DH + 0.15)), 0.08, 'door_post_l', M['bark'])
 pole(pR, pR + Vector((0, 0, DH + 0.15)), 0.08, 'door_post_r', M['bark'])
 pole(pL + Vector((0, 0, DH + 0.1)) + side * 0.12, pR + Vector((0, 0, DH + 0.1)) - side * 0.12, 0.07, 'lintel', M['bark'])
+
+# ---- porch: short gabled thatch roof over the doorway, carried on the door posts and two outer posts
+PL = OVER + 0.55; zR = DH + 1.25; zP = DH + 0.15   # steep gable like the main thatch
+bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
+base = dirv * (R - 0.1); tip = dirv * (R + T + PL)
+for sgn in (1, -1):
+  q = [base + side * sgn * (PORCH_HW + 0.25) + Vector((0, 0, zP)), tip + side * sgn * (PORCH_HW + 0.25) + Vector((0, 0, zP)),
+       tip + Vector((0, 0, zR)), base + Vector((0, 0, zR))]
+  for off in (0.0, -0.25):
+    vv = [bm.verts.new(p + Vector((0, 0, off))) for p in q]; f = bm.faces.new(vv if (sgn > 0) == (off == 0) else vv[::-1])
+    for l, (a_, b_) in zip(f.loops, ((0, 0), (PL / 2, 0), (PL / 2, 0.7), (0, 0.7))): l[uv].uv = (a_ * 2, b_ * 2)
+roofp = obj('porch_roof', bm, M['thatch'], root)
+for sgn in (1, -1):
+  pp = dirv * (R + T + PL - 0.15) + side * sgn * (PORCH_HW - 0.05)
+  pole(pp, pp + Vector((0, 0, zP + 0.05)), 0.07, 'porch_post_%s' % ('l' if sgn > 0 else 'r'), M['bark'])
 
 # ---- door: woven hurdle on its own node, origin ON the hinge line (left post), opens inward
 door = bpy.data.objects.new('door', None); sc.collection.objects.link(door); door.parent = root
@@ -174,7 +202,7 @@ sdir = Vector((math.cos(DOOR_AZ + 2.2), math.sin(DOOR_AZ + 2.2), 0))
 marker('use_store', sdir * (R - 0.5), 'store', {'capacity_l': 60})
 marker('use_sit', Vector((0, 0, 0)) + side * 1.2, 'sit', {'height': 0.0})
 
-root['tw'] = json.dumps({'kind': 'building', 'era': 'I', 'type': 'roundhouse', 'enterable': True, 'diameter_m': DIAM,
+root['tw'] = json.dumps({'kind': 'building', 'era': 'I', 'type': 'roundhouse', 'enterable': True, 'diameter_m': DIAM, 'front_az': DOOR_AZ,
                          'wall_h': round(HW, 2), 'ridge_h': round(zA, 2), 'door_width': DW, 'door_height': DH,
                          'interior_floor_z': 0.0, 'materials': ['clay_plaster', 'reed_roof_04', 'rough_wood', 'brown_mud_dry', 'bark_brown_01', 'rock_05'],
                          'sources': 'Poly Haven CC0 scans; proportions from excavated/reconstructed roundhouses'})
