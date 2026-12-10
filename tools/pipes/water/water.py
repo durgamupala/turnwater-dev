@@ -129,7 +129,7 @@ def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None):
 def ocean(name, size, res, wind, scale, chop, foam_cov, repeat, depth_m=200.0, z=0.0, align=0.35, wdir=None):
   bpy.ops.mesh.primitive_plane_add(size=1); o = bpy.context.object; o.name = name; o.location.z = z
   md = o.modifiers.new('ocean', 'OCEAN'); md.geometry_mode = 'GENERATE'; md.spatial_size = int(size); md.resolution = res
-  md.spectrum = os.environ.get('SEA_SPEC', 'PIERSON_MOSKOWITZ' if name == 'sea' and SCENE == 'sea' else 'JONSWAP'); md.wind_velocity = wind; md.wave_scale = scale; md.choppiness = chop; md.wave_alignment = align
+  md.spectrum = os.environ.get('SEA_SPEC', 'PIERSON_MOSKOWITZ' if name == 'sea' else 'JONSWAP'); md.wind_velocity = wind; md.wave_scale = scale; md.choppiness = chop; md.wave_alignment = align
   md.wave_direction = SUN_AZ + rnd.uniform(-0.6, 0.6) if wdir is None else wdir; md.damping = float(os.environ.get('SEA_DAMP', 0.3)); md.depth = depth_m; md.random_seed = SEED; md.time = rnd.uniform(0, 40)
   md.use_foam = True; md.foam_coverage = foam_cov; md.foam_layer_name = 'foam'; md.repeat_x = repeat; md.repeat_y = repeat; md.use_normals = True
   # bake the solver output into the mesh at render resolution (render-time evaluation differed from the viewport one:
@@ -170,7 +170,7 @@ elif SCENE == 'shore':
   # sandy beach: bed rises from ~6 m deep to dry sand; waves shoal (the solver's depth term slows/steepens them), foam
   # where the bed is within ~0.4 m of the surface, wet-sand band above the waterline
   WIND = float(os.environ.get('WIND', rnd.uniform(6, 10))); params['wind_ms'] = WIND
-  SL = 0.035 + rnd.uniform(-0.008, 0.01); params['beach_slope'] = round(SL, 3); SURF_L = rnd.uniform(7, 11)
+  SL = 0.035 + rnd.uniform(-0.008, 0.01); params['beach_slope'] = round(SL, 3); SURF_L = rnd.uniform(7, 11); SWELL_H = rnd.uniform(0.5, 0.9); params['swell_h_m'] = round(SWELL_H, 2)
   # shore runs along X; land is +Y. Bed: z = SL*y (+ dunes up the beach), plus noise
   bm_ = bpy.data.meshes.new('bed'); N = 220; L = 220.0; vs = []; fs = []
   from mathutils import noise as nz
@@ -186,13 +186,23 @@ elif SCENE == 'shore':
   bm_.from_pydata(vs, [], fs); bed = bpy.data.objects.new('bed', bm_); sc.collection.objects.link(bed)
   for p in bm_.polygons: p.use_smooth = True
   bed.data.materials.append(scan_mat('sand', os.environ.get('SAND', 'coast_sand_01'), 2.0, wet=(0.05, 0.55)))
-  o, md = ocean('sea', 40, 12, WIND, 0.55, 1.35, 0.45, 6, depth_m=6.0)
+  o, md = ocean('sea', 100, 12, WIND, 0.8, 0.8, 0.45, 4, depth_m=6.0)
   o.location = (-120, -200, 0)
   # shoaling: the solver is deep-water; near the beach wave height falls with depth and the surface never rises
   # through the swash as a sheet (v0 left flat white slabs on the sand)
+  from mathutils import noise as _nz
   for v in o.data.vertices:
-    wy = v.co.y + o.location.y; dep = -SL * wy
+    wy = v.co.y + o.location.y; wx = v.co.x + o.location.x; dep = -SL * wy
     if dep < 2.0: v.co.z *= max(0.12, dep / 2.0)
+    # incoming swell, long-crested parallel to the shore: grows as it shoals (Green's law ~ d^-1/4), peaks (trochoid),
+    # breaks where height ~ 0.8 x depth; past that it is a low bore of whitewater
+    if 0.05 < dep < 8.0:
+      Hb = SWELL_H * (1 + 0.25 * _nz.noise(Vector((wx * 0.03, SEED, 9))))
+      H = min(Hb * (8.0 / max(dep, 0.3)) ** 0.25 * 0.7, 0.8 * dep) if dep > Hb / 0.8 else 0.35 * dep
+      ph = 2 * math.pi * wy / SURF_L
+      Q = min(0.9, 0.35 + 0.6 * max(0.0, 1 - dep / 3.0))       # steeper near the break
+      v.co.z += H / 2 * (math.cos(ph) * (1 - 0.5 * Q) + 0.5 * Q * math.cos(ph) ** 3)
+      v.co.y -= Q * H / 2 * math.sin(ph)
   def shore_foam(t, tc, f0):     # foam where depth (surface - bed) < 0.4 m: same bed formula as the mesh
     sx = t.nodes.new('ShaderNodeSeparateXYZ'); gp = t.nodes.new('ShaderNodeNewGeometry'); t.links.new(gp.outputs['Position'], sx.inputs[0])
     bz = t.nodes.new('ShaderNodeMath'); bz.operation = 'MULTIPLY'; t.links.new(sx.outputs['Y'], bz.inputs[0]); bz.inputs[1].default_value = SL
@@ -211,7 +221,7 @@ elif SCENE == 'shore':
       n_.inputs['From Min'].default_value, n_.inputs['From Max'].default_value, n_.inputs['To Min'].default_value, n_.inputs['To Max'].default_value = a_, b_, c_, d_
       return n_.outputs[0]
     nz2 = t.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 0.12; nz2.inputs['Detail'].default_value = 4; t.links.new(tc.outputs['Object'], nz2.inputs['Vector'])
-    ph_ = M('ADD', M('MULTIPLY', sx.outputs['Y'], 2 * math.pi / SURF_L), M('MULTIPLY', nz2.outputs['Fac'], 4.0))
+    ph_ = M('ADD', M('MULTIPLY', sx.outputs['Y'], 2 * math.pi / SURF_L), 0.6)   # just landward of each crest (the falling face)
     nz3 = t.nodes.new('ShaderNodeTexNoise'); nz3.inputs['Scale'].default_value = 1.6; nz3.inputs['Detail'].default_value = 10; nz3.inputs['Roughness'].default_value = 0.7; t.links.new(tc.outputs['Object'], nz3.inputs['Vector'])
     line = M('MULTIPLY', R(M('SINE', ph_, 0.0), 0.2, 0.85), R(nz3.outputs['Fac'], 0.3, 0.6))   # thick whitewater, torn by fine noise
     band = M('MULTIPLY', R(dz.outputs[0], 1.3, 0.8), R(dz.outputs[0], 0.2, 0.4))
