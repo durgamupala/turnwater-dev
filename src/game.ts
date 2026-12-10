@@ -317,11 +317,12 @@ function begin() {
 // the title sits over Veyra itself, turning in daylight; tapping starts the timelapse from the same shot
 function showPlanet() {
   opening = makeOpening(); post.setView(opening.scene, opening.camera);
+  renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 0.93; // as the planet pipeline's render
   const a = opening.camera; a.aspect = camera.aspect; a.updateProjectionMatrix();
 }
 let opening: ReturnType<typeof makeOpening> | null = null;
 function arrive() {
-  post.setView(scene, camera); opening = null; localStorage.setItem('tw_seen_open', '1');
+  post.setView(scene, camera); opening = null; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85; localStorage.setItem('tw_seen_open', '1');
   ui.white.style.transition = 'none'; ui.white.style.opacity = '1';
   hero.place(LAND.x, LAND.z, 0.9); go('arrive'); landed = false;
   trail.visible = core.visible = true; unt.root.visible = false; sound.unfreeze();
@@ -782,7 +783,7 @@ let settlement: ReturnType<typeof makeSettlement> | null = null; let homePanel: 
 function enterHome() {
   const h = loadHome(); if (!h) return;
   h.visits++; localStorage.setItem('tw_home', JSON.stringify(h));
-  ui.tap.classList.remove('on'); post.setView(scene, camera); opening = null; input.show(false); objective('');
+  ui.tap.classList.remove('on'); post.setView(scene, camera); opening = null; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.85; input.show(false); objective('');
   const f = futures.find((x) => x.need === h.invention) || null;
   settlement = makeSettlement(scene, h, f); valley.band.setMood('calm'); go('home');
   const G = settlement.G;

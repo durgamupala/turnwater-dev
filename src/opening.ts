@@ -31,77 +31,114 @@ export function makeOpening() {
   Object.assign(u, { tAlb: { value: T('albedo', true) }, tNor: { value: T('normal') }, tCl: { value: T('clouds') }, tLi: { value: T('lights') }, tMask: { value: T('mask') }, uSpin: { value: 0 }, uRotP: { value: 0 }, uRotC: { value: 0 } });
   const LATLON = /* glsl */ `
 vec3 toObj(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(v.x * c - v.z * s, v.y, v.x * s + v.z * c); }
-vec2 uvOf(vec3 d) { return vec2(0.5 + atan(d.x, -d.z) / 6.2831853, 0.5 + asin(clamp(d.y, -1.0, 1.0)) / 3.1415927); }`;
-  const planet = new THREE.Mesh(new THREE.SphereGeometry(1, 192, 128), new THREE.ShaderMaterial({ uniforms: u,
-    vertexShader: 'varying vec3 vN; varying vec3 vW; void main(){ vN = normalize(position); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }',
+vec2 uvOf(vec3 d) { return vec2(0.5 - atan(d.x, -d.z) / 6.2831853, 0.5 + asin(clamp(d.y, -1.0, 1.0)) / 3.1415927); } // east is +u, as the maps are drawn
+// sample across the date line without a seam: take the screen derivatives the short way round
+vec4 smp(sampler2D t, vec2 uv) { vec2 dx = dFdx(uv), dy = dFdy(uv); dx.x -= floor(dx.x + 0.5); dy.x -= floor(dy.x + 0.5); return textureGrad(t, uv, dx, dy); }`;
+  // The same physical set-up as the planet pipeline's Cycles render (tools/pipes/planet/render.py), so the game shows
+  // what the pipeline shows: a sun of irradiance 5, Lambert land, GGX seas (roughness 0.48, land 0.85), a white cloud
+  // shell that shades the ground, and a scattering shell of air (radius 1.035, density 22 * (1 - h/H)^3, colour
+  // 0.18/0.42/1.0, isotropic) marched per pixel: it hazes the whole disc blue, thickens on the limb and reddens the
+  // light at the terminator. Tone mapped with AgX like the render.
+  const ATMO = /* glsl */ `
+const float RA = 1.035; const float HA = 0.035; const float DEN = 22.0; const vec3 SC = vec3(0.18, 0.42, 1.0); const float E = 5.0;
+float dens(vec3 p) { float h = clamp((length(p) - 1.0) / HA, 0.0, 1.0); float k = 1.0 - h; return DEN * k * k * k; }
+vec2 hitS(vec3 o, vec3 v, float r) { float b = dot(o, v); float c = dot(o, o) - r * r; float q = b * b - c; if (q < 0.0) return vec2(1e9, -1e9); q = sqrt(q); return vec2(-b - q, -b + q); }
+// optical depth from p toward the sun, out of the air (0 light if the planet is in the way)
+vec3 sunT(vec3 p, vec3 L) {
+  vec2 pl = hitS(p, L, 0.999); if (pl.x > 0.0 && pl.x < 1e8) return vec3(0.0);
+  float tE = hitS(p, L, RA).y; float ds = tE / 4.0; float od = 0.0;
+  for (int i = 0; i < 4; i++) od += dens(p + L * ds * (float(i) + 0.5)) * ds;
+  return exp(-SC * od);
+}
+// scattered sunlight and transmittance along the view ray from o, distance t0..t1
+void air(vec3 o, vec3 v, float t0, float t1, vec3 L, out vec3 inS, out vec3 tr) {
+  inS = vec3(0.0); tr = vec3(1.0); float ds = (t1 - t0) / 10.0; if (ds <= 0.0) return;
+  for (int i = 0; i < 10; i++) {
+    vec3 p = o + v * (t0 + ds * (float(i) + 0.5)); vec3 sg = SC * dens(p) * ds;
+    vec3 stepT = exp(-sg);
+    inS += tr * (1.0 - stepT) * sunT(p, L) * E / 12.566 * 0.8; // isotropic phase (tuned against the Cycles render)
+    tr *= stepT;
+  }
+}`;
+  const VS = 'varying vec3 vN; varying vec3 vW; void main(){ vN = normalize(position); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }';
+  const planet = new THREE.Mesh(new THREE.SphereGeometry(1, 192, 128), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS,
     fragmentShader: /* glsl */ `
-uniform float uTime, uCiv, uOut, uSpin, uRotP; uniform vec3 uOutAt, uSun; uniform sampler2D tAlb, tNor, tCl, tLi, tMask;
+uniform float uTime, uCiv, uOut, uSpin, uRotP, uRotC; uniform vec3 uOutAt, uSun; uniform sampler2D tAlb, tNor, tCl, tLi, tMask;
 varying vec3 vN; varying vec3 vW;
-${NOISE}
 ${LATLON}
+${ATMO}
+float ggx(float nh, float nv, float nl, float r) { float a = r * r, a2 = a * a; float dd = nh * nh * (a2 - 1.0) + 1.0; float D = a2 / (3.14159 * dd * dd);
+  float k = a / 2.0; float G = nv / (nv * (1.0 - k) + k) * nl / (nl * (1.0 - k) + k); return D * G / max(4.0 * nv * nl, 1e-3); }
 void main() {
   vec3 d = normalize(vN); vec2 uv = uvOf(d);
-  vec3 alb = texture2D(tAlb, uv).rgb;
-  vec2 m = texture2D(tMask, uv).rg; float sea = m.r, ice = m.g;
-  // fine detail the map cannot hold: small-scale colour breakup on land
-  float det = n3(d * 160.0) * 0.5 + n3(d * 420.0) * 0.25;
-  alb *= 1.0 + det * 0.15 * (1.0 - sea);
-  // relief: tangent-space normal from the map, around the sphere
-  vec3 nm = texture2D(tNor, uv).xyz * 2.0 - 1.0;
+  vec3 alb = smp(tAlb, uv).rgb;
+  vec2 m = smp(tMask, uv).rg; float sea = m.r;
+  vec3 nm = smp(tNor, uv).xyz * 2.0 - 1.0;
   vec3 east = normalize(vec3(-d.z, 0.0, d.x) + 1e-5), north = normalize(cross(d, east));
-  vec3 n = normalize(d + (east * nm.x + north * nm.y) * 0.35 * (1.0 - sea));
-  vec3 L = normalize(toObj(uSun, uRotP)); // sun in planet space
-  float ndl = dot(n, L), ndl0 = dot(d, L);
-  float day = smoothstep(-0.12, 0.2, ndl0);
-  // cloud shadow: the cloud a little toward the sun from here
-  float clS = texture2D(tCl, uvOf(normalize(d + L * 0.012)) + vec2(uTime * 0.0012, 0.0)).r;
-  vec3 V = normalize(toObj(cameraPosition - vW, uRotP));
-  vec3 H = normalize(L + V);
-  float fres = pow(1.0 - max(dot(d, V), 0.0), 5.0);
-  float glint = pow(max(dot(d, H), 0.0), 70.0) * 0.55 + pow(max(dot(d, H), 0.0), 14.0) * 0.06;
-  vec3 col = alb * max(ndl, 0.0) * 1.9 * (1.0 - clS * 0.55);
-  col += vec3(1.0, 0.92, 0.8) * glint * sea * (1.0 - ice) * day * (1.0 - clS * 0.8);
-  col += vec3(0.25, 0.45, 0.85) * fres * 0.35 * day;                      // the air over the limb
-  col = mix(col, col * vec3(1.15, 0.85, 0.65), smoothstep(0.25, 0.0, ndl0) * day);  // warm dusk at the terminator
-  // night: the lights of its peoples, appearing as civilisation grows (coasts first)
-  vec2 li = texture2D(tLi, uv).rg;
+  vec3 n = normalize(d * max(nm.z, 0.2) + (east * nm.x + north * nm.y) * (1.0 - sea));
+  vec3 L = normalize(toObj(uSun, uRotP));
+  vec3 O = toObj(cameraPosition, uRotP); vec3 V = normalize(O - d);
+  float nl = max(dot(n, L), 0.0), nv = max(dot(n, V), 1e-3), ndl0 = dot(d, L);
+  // the cloud shell shades the ground under it (the cloud along the sun ray from here)
+  vec3 dc = toObj(toObj(d, -uRotP), uRotC); vec3 Lc = normalize(toObj(uSun, uRotC));
+  float clS = pow(smp(tCl, uvOf(normalize(dc + Lc * 0.006)) + vec2(uTime * 0.0012, 0.0)).r, 2.2); // cover is stored sRGB-encoded, as Cycles reads it
+  vec3 Ts = sunT(d * 1.0005, L) * (1.0 - clS * 0.92);
+  float rough = mix(0.85, 0.48, sea);
+  vec3 H = normalize(L + V); float F = 0.04 + 0.96 * pow(1.0 - max(dot(H, V), 0.0), 5.0);
+  vec3 col = (alb / 3.14159 * (1.0 - F) + F * ggx(max(dot(n, H), 0.0), nv, nl, rough)) * nl * E * Ts;
+  // night: the lights of its peoples, appearing as civilisation grows (coasts first), then the unmaking
+  vec2 li = smp(tLi, uv).rg;
   float on = smoothstep(li.g, li.g + 0.06, uCiv);
   float a = acos(clamp(dot(d, uOutAt), -1.0, 1.0));
   float dark = smoothstep(uOut * 3.3 - 0.08, uOut * 3.3, a);
   float edge = exp(-pow((a - uOut * 3.3) * 18.0, 2.0)) * step(0.001, uOut) * (1.0 - step(0.999, uOut));
-  float night = 1.0 - smoothstep(-0.05, 0.25, ndl0);
-  col += vec3(1.0, 0.66, 0.3) * li.r * on * dark * night * 2.4 * (1.0 - clS * 0.6);
+  float night = clamp((0.05 - ndl0) / 0.2, 0.0, 1.0);
+  col += vec3(1.0, 0.62, 0.3) * li.r * on * dark * night * 1.3 * (1.0 - clS * 0.7);
   col += vec3(0.55, 0.35, 1.0) * edge * (1.0 - sea) * 0.9;              // the wave of unmaking, violet
-  gl_FragColor = vec4(col, 1.0);
+  // the air between the eye and the ground
+  vec3 vv = normalize(d - O); vec2 ta = hitS(O, vv, RA); float tg = length(d - O);
+  vec3 inS, tr; air(O, vv, max(ta.x, 0.0), tg, normalize(toObj(uSun, uRotP)), inS, tr);
+  gl_FragColor = vec4(col * tr + inS, 1.0);
 }` }));
   scene.add(planet);
-  const clouds = new THREE.Mesh(new THREE.SphereGeometry(1.008, 160, 112), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false,
-    vertexShader: 'varying vec3 vN; varying vec3 vW; void main(){ vN = normalize(position); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }',
+  const clouds = new THREE.Mesh(new THREE.SphereGeometry(1.006, 160, 112), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, vertexShader: VS,
     fragmentShader: `uniform float uTime, uRotC; uniform vec3 uSun; uniform sampler2D tCl; varying vec3 vN; varying vec3 vW;
 ${LATLON}
-void main(){ vec3 d = normalize(vN); float c = texture2D(tCl, uvOf(d) + vec2(uTime * 0.0012, 0.0)).r;
-  vec3 L = normalize(toObj(uSun, uRotC)); float ndl = dot(d, L);
-  vec3 lit = vec3(1.0, 0.98, 0.95) * (0.02 + 1.35 * max(ndl, 0.0)); lit = mix(lit, lit * vec3(1.1, 0.75, 0.55), smoothstep(0.25, 0.0, ndl) * step(0.0, ndl));
-  gl_FragColor = vec4(lit, c * 0.92); }` }));
+${ATMO}
+void main(){ vec3 d = normalize(vN); float c = pow(smp(tCl, uvOf(d) + vec2(uTime * 0.0012, 0.0)).r, 2.2);
+  if (c < 0.01) discard;
+  vec3 L = normalize(toObj(uSun, uRotC)); vec3 O = toObj(cameraPosition, uRotC); vec3 p = d * 1.006;
+  vec3 lit = vec3(0.95) / 3.14159 * max(dot(d, L), 0.0) * E * sunT(p, L);
+  vec3 vv = normalize(p - O); vec2 ta = hitS(O, vv, RA);
+  vec3 inS, tr; air(O, vv, max(ta.x, 0.0), length(p - O), L, inS, tr);
+  gl_FragColor = vec4(lit * tr + inS, c); }` }));
   scene.add(clouds);
-  // atmosphere: Rayleigh-like glow, thick on the limb, blue by day, red at the terminator
-  const atm = new THREE.Mesh(new THREE.SphereGeometry(1.045, 128, 96), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
+  // the air seen past the edge of the planet (rays that miss the ground)
+  const atm = new THREE.Mesh(new THREE.SphereGeometry(1.035, 128, 96), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
     vertexShader: 'varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }',
     fragmentShader: `uniform vec3 uSun; varying vec3 vW;
-void main(){ vec3 V = normalize(vW - cameraPosition); vec3 O = cameraPosition;
-  // closest approach of the view ray to the planet centre: how much air the ray crosses
-  float t = -dot(O, V); float r = length(O + V * t);
-  float thick = smoothstep(1.045, 1.0, r) * smoothstep(0.82, 1.0, r); float glow = pow(thick, 1.4);
-  vec3 P = normalize(O + V * t); float day = smoothstep(-0.25, 0.4, dot(P, uSun));
-  float dusk = smoothstep(0.35, 0.0, abs(dot(P, uSun)));
-  vec3 c = mix(vec3(0.28, 0.52, 1.0), vec3(1.0, 0.5, 0.25), dusk * 0.6) * glow * (0.08 + 1.3 * day);
-  gl_FragColor = vec4(c, 1.0); }` }));
+${ATMO}
+void main(){ vec3 O = cameraPosition; vec3 V = normalize(vW - O);
+  vec2 g = hitS(O, V, 1.0); if (g.x > 0.0 && g.x < 1e8) discard;
+  vec2 ta = hitS(O, V, RA); vec3 inS, tr; air(O, V, max(ta.x, 0.0), ta.y, normalize(uSun), inS, tr);
+  gl_FragColor = vec4(inS, 1.0); }` }));
   scene.add(atm);
   const DUR = 11;
   let t = 0, spin = 0, lift = 1.0;
   // hold = the title screen: the planet turns slowly in daylight, sitting low so the logo floats above it. When the
   // player taps, the same shot rises into the timelapse (no cut).
+  // ?pshot=full|crescent|limb: the pipeline render's own camera and sun, for a like-for-like check
+  const PS = new URLSearchParams(location.search).get('pshot');
+  const B = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
+  const SHOTS: Record<string, [THREE.Vector3, THREE.Vector3, number, number]> = { full: [B(3.2, -2.4, 1.0), B(0, 0, 0), 50, 150], crescent: [B(-1.2, -3.8, 0.6), B(0, 0, 0), 50, 40], limb: [B(1.55, -0.65, 0.45), B(0.3, 0.4, 0.55), 35, 100] };
+  const SPIN0 = Number(new URLSearchParams(location.search).get('spin0') ?? 4.7124); // Blender's sphere UV starts a quarter turn round
   function update(dt: number, hold = false) {
+    if (PS && SHOTS[PS]) {
+      const [pos, look, lens, spin] = SHOTS[PS]; u.uSun.value.copy(B(1.0, -0.55, 0.25)).normalize();
+      planet.rotation.y = clouds.rotation.y = THREE.MathUtils.degToRad(spin) + SPIN0; (u as any).uRotP.value = (u as any).uRotC.value = planet.rotation.y;
+      camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(18 / lens)); camera.aspect = 1; camera.updateProjectionMatrix(); camera.position.copy(pos); camera.lookAt(look);
+      u.uCiv.value = 1; u.uOut.value = 0; return 0;
+    }
     if (hold) { spin += dt * 0.02; u.uTime.value += dt; } else { t += dt; u.uTime.value += dt; lift = Math.max(0, lift - dt * 0.6); }
     u.uSun.value.copy(DAY).lerp(SUN, THREE.MathUtils.smoothstep(t, 0.2, 2.6)).normalize();
     planet.rotation.y = 0.6 + t * 0.035 + spin; clouds.rotation.y = planet.rotation.y * 1.1; (u as any).uRotP.value = planet.rotation.y; (u as any).uRotC.value = clouds.rotation.y;
