@@ -30,7 +30,8 @@ while read id c size tris; do
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   $BL -b -P $P/fit.py -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null
-  $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
+  $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
+  $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
   echo "OK $id $c $(grep -o '"verdict": "[A-Z]*"' $d/fit/fit.json | tail -1)"
 done < $R/todo.txt
 # controls: the real scanned objects named in the briefs, through the same shot
@@ -40,7 +41,7 @@ print('\n'.join(sorted({it['photo']['control_scan'] for it in json.load(open(sys
 PY
 while read cs; do
   python3 $P/polyhaven.py $cs $R/ctl/$cs && $BL -b -P $P/ctl.py -- $R/ctl/$cs/$cs.gltf $R/ctl/${cs}_bl.glb > $R/ctl/$cs.log 2>&1 \
-    && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_shot.png late_afternoon 640 >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
+    && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_shot.png late_afternoon 640 studio >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
 done < $R/controls.txt
 # CLIP fidelity to the concept (the props check), then the photo bar
 python3 - "$R" > $R/qa_items.json <<'PY'
