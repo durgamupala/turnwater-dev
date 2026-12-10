@@ -143,3 +143,4 @@ people7@p25: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/pe
 water10@p18: SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water10 4 1280
 build17@p18: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build17 3
 props21@p18: mkdir -p /workspace/results/era1v16 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v16/ && rm -rf /workspace/results/era1v16/final/shots /workspace/results/era1v16/final/photo /workspace/results/era1v16/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v16 --shots-only
+water11@p18: SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water11 4 1280

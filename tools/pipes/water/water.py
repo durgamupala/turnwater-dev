@@ -153,14 +153,17 @@ side_ = Vector((-look.y, look.x, 0))
 if SCENE == 'sea':
   # open sea from a low headland / boat rail: ~3 m above the water, horizon at upper third
   WIND = float(os.environ.get('WIND', rnd.uniform(7, 12))); params['wind_ms'] = WIND
+  _b = (0.003, 0.013, 0.024); _l = 0.2126 * _b[0] + 0.7152 * _b[1] + 0.0722 * _b[2]; _k = float(os.environ.get('SEA_DESAT', 0.35 if SEED % 2 == 0 else 0.0))
+  SEA_BODY = tuple(c * (1 - _k) + _l * _k for c in _b)   # looking down, the body colour fills the frame: real sea photos sit at saturation ~0.22 (water10 down-views z +2.2..2.6)
   o, md = ocean('sea', int(os.environ.get('SEA_SIZE', 150)), 12, WIND, float(os.environ.get('SEA_SCALE', 1.0)), float(os.environ.get('SEA_CHOP', 0.8)), 0.4, 12, align=float(os.environ.get('SEA_ALIGN', 0.1)))   # render res >= 12 renders black here (CPU), 11 works
   o.location = (-120, -120, 0)    # ocean tiles repeat toward +x/+y from the object origin
-  o.data.materials.append(water_mat((0.45, 0.07, 0.025), (0.35, 0.75, 0.95), scat_density=0.3, body=(0.003, 0.013, 0.024)))   # clear ocean water absorption per metre (red goes first)
+  o.data.materials.append(water_mat((0.45, 0.07, 0.025), (0.35, 0.75, 0.95), scat_density=0.3, body=SEA_BODY))   # clear ocean water absorption per metre (red goes first)
   far = bpy.data.objects.new('far', bpy.data.meshes.new('far')); sc.collection.objects.link(far)
   far.data.from_pydata([(-5000, -5000, -4.0), (5000, -5000, -4.0), (5000, 5000, -4.0), (-5000, 5000, -4.0)], [], [(0, 1, 2, 3)]); far.data.materials.append(o.data.materials[0])
   bed = bpy.data.objects.new('bed', bpy.data.meshes.new('bed')); sc.collection.objects.link(bed)   # deep: dark floor far below
   bed.data.from_pydata([(-5000, -5000, -60), (5000, -5000, -60), (5000, 5000, -60), (-5000, 5000, -60)], [], [(0, 1, 2, 3)])
-  view = (look * math.cos(1.2) + side_ * math.sin(1.2)).normalized()
+  VA = float(os.environ.get('SEA_VIEW', 1.2 if SEED <= 2 else 0.4)); params['view_from_sun_rad'] = VA   # seeds 3+: toward the sun, glitter path in frame (common in real sea photos)
+  view = (look * math.cos(VA) + side_ * math.sin(VA)).normalized()
   cam.location = Vector((0, 0, 3.2))
   cam_d.lens = 35
   PITCH = float(os.environ.get('SEA_PITCH', 6 if SEED % 2 else 24)); params['pitch_deg'] = PITCH   # even seeds look down at the surface (like most real sea-surface photos)
