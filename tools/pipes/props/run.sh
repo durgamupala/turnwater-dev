@@ -6,6 +6,9 @@
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); R=$1; shift
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"
 mkdir -p $R/props $R/final
+# --shots-only: final/*_bl.glb already there (e.g. copied from a finished pod's results): photo bar + use checks only
+if [ "$1" = "--shots-only" ]; then SHOTSONLY=1; fi
+if [ -z "$SHOTSONLY" ]; then
 if [ "$1" = "--lod-only" ]; then shift; LODONLY=1; else python3 $P/generate.py $P/props.json $W/ComfyUI $R/props "$@"; fi
 python3 - "$P/props.json" "$R" > $R/items.txt <<'EOF'
 import json, sys, os, glob
@@ -46,6 +49,7 @@ json.dump(best, open(R + '/final/best.json', 'w'), indent=1)
 print('BEST', json.dumps({k: (v['cand'], v['fidelity'], v['realism'], v['verdict']) for k, v in best.items()}))
 EOF
 [ -n "$LODONLY" ] && touch $R/final/pass2 && [ -f $R/final/pass2.seen ] && touch $R/final/pass2b; [ -n "$LODONLY" ] && touch $R/final/pass2.seen
+fi
 # photo bar on the finalists: studio shot (how real objects are photographed for reference) + in-situ shot,
 # both scored against real photos of the thing; result lands in final/photo/photo_ref.json
 mkdir -p $R/final/shots
