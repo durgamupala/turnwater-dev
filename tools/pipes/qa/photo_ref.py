@@ -1,0 +1,73 @@
+# Photo bar check (owner, 10 Dec: "the bar is real photos"). For each subject, fetch real photographs of the same
+# thing (Wikimedia Commons search; used only to MEASURE, never shipped; URLs recorded) and test whether our render
+# sits inside the cloud of real photos:
+#   clip_rank   = share of real photos that are LESS typical than our render (similarity to the photo centroid,
+#                 leave-one-out for photos). 0 = less typical than every photo, 0.5 = a median photo.
+#   stat_z      = how far the render's mean luma, contrast, saturation and colourfulness sit from the photos (z-scores)
+#   PASS when clip_rank >= 0.15 and every |z| <= 2.0 (inside the normal spread of real photos)
+# Writes photo_ref.json + a sheet per subject (render | 5 nearest photos | 3 farthest).
+#   python3 photo_ref.py SUBJECTS.json OUT_DIR       (run on a pod: commons is not reachable from the dev container)
+# SUBJECTS = [{"id","query","renders":[paths], "n":24}]
+import json, os, sys, io, urllib.request, urllib.parse, hashlib
+import numpy as np, torch, open_clip
+from PIL import Image, ImageDraw
+UA = {'User-Agent': 'TidewrightPipelines/1.0 (asset quality check)'}
+S = json.load(open(sys.argv[1])); OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True); CACHE = '/workspace/photo_cache' if os.path.isdir('/workspace') else '/tmp/photo_cache'
+os.makedirs(CACHE, exist_ok=True)
+dev = 'cuda' if torch.cuda.is_available() else 'cpu'
+model, _, pre = open_clip.create_model_and_transforms('ViT-L-14-quickgelu', pretrained='openai', device=dev); model.eval()
+
+def commons(q, n):
+  u = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'generator': 'search',
+      'gsrsearch': q + ' filetype:bitmap', 'gsrnamespace': 6, 'gsrlimit': min(50, n * 2), 'prop': 'imageinfo', 'iiprop': 'url|mime|size', 'iiurlwidth': 640})
+  d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60).read()); out = []
+  for p in sorted(d.get('query', {}).get('pages', {}).values(), key=lambda p: p.get('index', 0)):
+    ii = (p.get('imageinfo') or [{}])[0]
+    if ii.get('mime') in ('image/jpeg', 'image/png') and ii.get('width', 0) >= 400: out.append((p['title'], ii['thumburl']))
+  return out[:n]
+
+def fetch(url):
+  p = os.path.join(CACHE, hashlib.sha1(url.encode()).hexdigest() + '.jpg')
+  if not os.path.exists(p): open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read())
+  return Image.open(p).convert('RGB')
+
+@torch.no_grad()
+def emb(ims):
+  e = torch.cat([model.encode_image(pre(i).unsqueeze(0).to(dev)) for i in ims]); return (e / e.norm(dim=-1, keepdim=True)).cpu().numpy()
+
+def stats(im):
+  a = np.asarray(im.resize((256, 256)), np.float32) / 255; l = a @ [0.2126, 0.7152, 0.0722]
+  mx, mn = a.max(-1), a.min(-1); sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+  rg = a[..., 0] - a[..., 1]; yb = 0.5 * (a[..., 0] + a[..., 1]) - a[..., 2]
+  colourful = np.hypot(rg.std(), yb.std()) + 0.3 * np.hypot(rg.mean(), yb.mean())
+  return np.array([l.mean(), l.std(), sat.mean(), colourful])
+NAMES = ['luma', 'contrast', 'saturation', 'colourfulness']
+report = {}
+for s in S:
+  ph = commons(s['query'], s.get('n', 24)); ims = []; used = []
+  for t, u in ph:
+    try: ims.append(fetch(u)); used.append(t)
+    except Exception: pass
+  if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
+  P = emb(ims); c = P.mean(0)
+  loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others
+  st = np.array([stats(i) for i in ims]); mu, sd = st.mean(0), st.std(0) + 1e-6
+  res = []
+  for r in s['renders']:
+    if not os.path.exists(r): continue
+    im = Image.open(r).convert('RGB'); e = emb([im])[0]; cn = c / np.linalg.norm(c); sim = float(e @ cn)
+    rank = float((loo / np.linalg.norm(c) < sim).mean()); z = (stats(im) - mu) / sd
+    iss = ['%s off real photos (z %+.1f)' % (NAMES[k], z[k]) for k in range(4) if abs(z[k]) > 2.0]
+    if rank < 0.15: iss.insert(0, 'less typical than %d%% of real photos' % round((1 - rank) * 100))
+    res.append({'render': r, 'clip_sim': round(sim, 3), 'clip_rank': round(rank, 3), 'stat_z': {NAMES[k]: round(float(z[k]), 2) for k in range(4)},
+                'issues': iss, 'verdict': 'PASS' if not iss else 'FIX'})
+    order = np.argsort(-(P @ e)); W = 300; sheet = Image.new('RGB', (W * 9, W + 40), (20, 20, 20)); d = ImageDraw.Draw(sheet)
+    for k, img in enumerate([im] + [ims[i] for i in order[:5]] + [ims[i] for i in order[-3:]]):
+      t = img.copy(); t.thumbnail((W, W)); sheet.paste(t, (k * W, 40))
+    d.text((6, 6), '%s  %s  rank %.2f  %s' % (s['id'], os.path.basename(r), rank, '; '.join(iss) or 'PASS'), fill=(255, 255, 255))
+    d.text((W + 6, 24), 'nearest real photos ->', fill=(200, 200, 200)); d.text((W * 6 + 6, 24), 'farthest real photos ->', fill=(200, 200, 200))
+    sheet.save(os.path.join(OUT, '%s_%s.jpg' % (s['id'], os.path.splitext(os.path.basename(r))[0])), quality=85)
+  report[s['id']] = {'query': s['query'], 'photos': len(ims), 'photo_titles': used, 'renders': res,
+                     'verdict': 'PASS' if res and all(x['verdict'] == 'PASS' for x in res) else 'FIX'}
+  print('PHOTO_REF', s['id'], report[s['id']]['verdict'], [(x['clip_rank'], x['issues']) for x in res], flush=True)
+json.dump(report, open(os.path.join(OUT, 'photo_ref.json'), 'w'), indent=1)

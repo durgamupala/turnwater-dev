@@ -39,3 +39,4 @@ stop_props@p7: runpodctl remove pod $RUNPOD_POD_ID
 stop_props@p8: runpodctl remove pod $RUNPOD_POD_ID
 stop_props@p9: runpodctl remove pod $RUNPOD_POD_ID
 stop_p6@p6: runpodctl remove pod $RUNPOD_POD_ID
+photo1@p11: mkdir -p /workspace/results/photo1 && python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/qa/photo_subjects_era1.json /workspace/results/photo1

@@ -1,0 +1,8 @@
+[
+ {"id": "camp", "query": "reconstructed prehistoric settlement thatched hut grassland", "n": 30, "renders": ["/workspace/src/docs/pipes/photo_test/camp_hi.jpg", "/workspace/src/docs/pipes/photo_test/camp_morning.jpg", "/workspace/src/docs/pipes/photo_test/camp_late_afternoon.jpg"]},
+ {"id": "camp_night", "query": "campfire night camp tent", "n": 30, "renders": ["/workspace/src/docs/pipes/photo_test/camp_night.jpg"]},
+ {"id": "ground", "query": "forest floor ground texture top view soil", "n": 30, "renders": ["/workspace/src/docs/pipes/photo_test/ground_top.jpg"]},
+ {"id": "sky_day", "query": "clear blue sky clouds horizon", "n": 30, "renders": ["/workspace/src/docs/pipes/photo_test/sky_noon.jpg", "/workspace/src/docs/pipes/photo_test/sky_late_afternoon.jpg"]},
+ {"id": "sky_night", "query": "milky way night sky dark site", "n": 30, "renders": ["/workspace/src/docs/pipes/photo_test/sky_night.jpg"]},
+ {"id": "planet", "query": "Earth full disk from space blue marble", "n": 30, "renders": ["/workspace/src/docs/pipes/photo_test/planet_earth_control.jpg", "/workspace/src/docs/pipes/photo_test/planet_veyra_v4.jpg"]}
+]
