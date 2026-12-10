@@ -218,6 +218,14 @@ t = np.where(band & (np.abs(P[:, 0]) < 0.45 * hipx) & (P[:, 2] < B['thigh_l'].he
 TF = float(os.environ.get('TOP_FADE', '0'))
 if TF > 0: t = t * np.clip((hip_z - P[:, 2]) / (TF * k), 0, 1)
 REST_D = d.copy(); R0 = r0
+# hem height: the lowest cloth hanging free of the legs (off the leg axis by > 1.3x the leg radius, between or beside
+# the thighs). Below about mid-thigh a hem must bridge two legs that swing apart: no weighting of a fused mesh keeps it
+# both whole and outside the legs (10 Dec, build thread: walker hem 0.40 H, every skirt-weight variant failed poke or
+# garment stretch). The concept stage must give hip-length garments; this records it and the gate rejects long hems.
+free = band & (P[:, 2] > knee_z) & (d > 1.3 * r0) & (np.abs(P[:, 0]) < 1.6 * abs(B['thigh_l'].head_local.x))
+rep['hem_z'] = round(float(np.percentile(P[free, 2], 2)) / H, 3) if free.sum() > 50 else None
+rep['thigh_head_z'] = round(B['thigh_l'].head_local.z / H, 3); rep['knee_z'] = round(knee_z / H, 3)
+print('HEM', rep['hem_z'], 'thigh', rep['thigh_head_z'], 'knee', rep['knee_z'])
 # garment blend strength (run.sh searches it per body: strong = no tearing between legs, weak = less poke-through)
 GB = float(os.environ.get('GARMENT_BLEND', '1.0')); t = t * GB; rep['garment_blend'] = GB
 # smooth weights over the garment band (Laplacian on the mesh graph) instead of hard per-leg ownership
@@ -254,7 +262,7 @@ if os.environ.get('SKIRT_BONES', '1') == '1' and nsk:
   bpy.ops.object.mode_set(mode='OBJECT')
   for nm_, srcs, f_ in SKB: body.vertex_groups.new(name=nm_)
   arm['tw'] = json.dumps({'drivers': [{'bone': nm_, 'sources': srcs, 'factor': f_, 'pick': 'largest_angle' if len(srcs) > 1 else 'only',
-     'rule': 'q = rotation of source relative to pelvis (pose vs rest); bone rotates about its head by slerp(identity, q, factor), relative to pelvis'} for nm_, srcs, f_ in SKB]})
+     'curve': [float(x) for x in os.environ.get('SKIRT_CURVE', '0.35,15,60').split(',')], 'rule': 'q = rotation of source relative to pelvis (pose vs rest); a = angle(q) in degrees; c = f0 + (1-f0)*smoothstep(a0, a1, a) with curve [f0, a0, a1]; bone rotates about its head by slerp(identity, q, factor*c), relative to pelvis'} for nm_, srcs, f_ in SKB]})
   # sector shares by direction around the hip (body faces -Y): front = -Y, outer = +-X, back = +Y; between the legs both sides
   gi = {g.name: g.index for g in body.vertex_groups}; Wn = np.zeros((len(P), len(body.vertex_groups))); Wn[:, :W.shape[1]] = W0
   wc = np.clip(1 - np.abs(P[:, 0]) / (0.55 * hipx), 0, 1)          # front centre share
@@ -269,6 +277,11 @@ if os.environ.get('SKIRT_BONES', '1') == '1' and nsk:
   # garment amount t moves weight from the heat weights (leg skin) to the skirt bones
   # skirt helpers only carry cloth above the knee (below it, what sits off the leg axis is calf muscle or boots)
   ts = t * np.clip((P[:, 2] - knee_z) / (0.08 * k), 0, 1)
+  # ... and fade in below the hip: at the top of the band the skirt joints pivot about the thigh heads (front centre at
+  # x = 0) while the belly above follows the spine, so even idle sway tore the front midline at z ~ 0.58 H (10 Dec,
+  # build thread: SKDBG GSTR, every clip incl. Idle). Near the pivot a turned thigh barely moves cloth anyway.
+  STF = float(os.environ.get('SKIRT_TOP_FADE', '0.12'))
+  if STF > 0: ts = ts * np.clip((hip_z - P[:, 2]) / (STF * k), 0, 1) ** 1.5
   Wfin = (1 - ts[:, None]) * Wn; Wsk = Wn.copy(); Wsk[:, :W.shape[1]] = 0
   Wfin[:, W.shape[1]:] = 0; Wfin += ts[:, None] * Wsk
   Wfin[sel] /= Wfin[sel].sum(1, keepdims=True) + 1e-9
@@ -319,6 +332,11 @@ rep['cross_side_leak'] = round(float(np.mean(np.array(leak) > 0.2)) if leak else
 mo = imp(MOTION); marm = [o for o in mo if o.type == 'ARMATURE']
 acts = {a.name: a for a in bpy.data.actions}
 for o in mo: bpy.data.objects.remove(o, do_unlink=True)
+# factor curve (tw.drivers 'curve'): a panel follows its thigh only a little while the leg swings near the body (walk,
+# idle: less tearing between panels) and fully once the knee comes up (throw, crouch: the thigh would go through it)
+SKC = [float(x) for x in os.environ.get('SKIRT_CURVE', '0.35,15,60').split(',')]
+def curve(a_deg):
+  a_deg = min(a_deg, 360 - a_deg); f0, a0, a1 = SKC; u = min(1.0, max(0.0, (a_deg - a0) / max(1e-3, a1 - a0))); return f0 + (1 - f0) * u * u * (3 - 2 * u)
 def drive_skirt():
   # the game's rule (armature extras tw.drivers), applied here so the gates and the sheet see what the game will show
   if 'SKB' not in globals() or 'skirt_front_c' not in arm.pose.bones: return
@@ -328,7 +346,7 @@ def drive_skirt():
     th_ = arm.pose.bones[s_]; rel[s_] = (Pi @ th_.matrix @ th_.bone.matrix_local.inverted()).to_quaternion()
   for nm_, srcs, f_ in SKB:
     q = max((rel[x] for x in srcs), key=lambda qq: qq.angle)
-    Q = Quaternion().slerp(q, f_); pb_ = arm.pose.bones[nm_]; hd = pb_.bone.head_local
+    Q = Quaternion().slerp(q, f_ * curve(math.degrees(q.angle))); pb_ = arm.pose.bones[nm_]; hd = pb_.bone.head_local
     pb_.matrix = Pd @ Matrix.Translation(hd) @ Q.to_matrix().to_4x4() @ Matrix.Translation(-hd) @ pb_.bone.matrix_local
   bpy.context.view_layer.update()
 TEST = ['Walk_Loop', 'Sprint_Loop', 'Sitting_Idle_Loop', 'Crouch_Idle_Loop', 'OverhandThrow', 'Idle_Loop']
@@ -384,7 +402,8 @@ for nm in TEST:
 rep['motion'] = per; rep['stretch_by_bone'] = dict(sorted(BLAME.items(), key=lambda x: -x[1])[:8])
 st = [p['stretch_p995'] for p in per.values()] or [9]; sq = [p['squash_p005'] for p in per.values()] or [0]
 G = {'pose': rep['pose_ok'], 'coverage': rep['unweighted'] <= 0.01, 'leak': rep['cross_side_leak'] <= 0.02,
-     'moved': all(p['moved'] > 0.02 * H for p in per.values()), 'stretch': max(st) <= 2.4, 'poke': max(p['poke'] for p in per.values()) <= 0.02, 'garment': max(p['garment_stretch_p98'] for p in per.values()) <= 3.0, 'collapse': min(sq) >= 0.2, 'clips': len(per) >= 4}
+     'moved': all(p['moved'] > 0.02 * H for p in per.values()), 'stretch': max(st) <= 2.4, 'poke': max(p['poke'] for p in per.values()) <= 0.02, 'garment': max(p['garment_stretch_p98'] for p in per.values()) <= 3.0, 'collapse': min(sq) >= 0.2, 'clips': len(per) >= 4,
+     'hem': rep.get('hem_z') is None or rep['hem_z'] >= rep['thigh_head_z'] - float(os.environ.get('HEM_DROP', '0.06'))}
 rep['gates'] = G; rep['verdict'] = 'PASS' if all(G.values()) else 'FIX'
 
 # ---- contact sheet: rest + each test pose, front three-quarter, grey studio
