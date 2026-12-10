@@ -48,7 +48,10 @@ if planes:
   # ANCHORED=1: things built into the ground (towers, posts, racks, buildings) keep their generated base; lying down is
   # "more stable" only for loose objects (10 Dec, invention thread: two 14 m towers were laid on their sides)
   if os.environ.get('ANCHORED') == '1': pick = default
+  # KEEP_POSE=1: the generator already built it standing as used (vehicles: a travois rests on its tails and is held
+  # at the crossing; lying it on its poles reads as more stable but is wrong). No rest rotation at all.
   q = pick[2].rotation_difference(mathutils.Vector((0, 0, -1))); ang = math.degrees(q.angle)
+  if os.environ.get('KEEP_POSE') == '1': ang = 0.0
   if ang > 1.5: ob.data.transform(q.to_matrix().to_4x4())
   REST = {'rotated_deg': round(ang, 1), 'default_stand_ratio': round(default[4], 3), 'stability': round(pick[0], 4), 'best_stability': round(stablest[0], 4),
           'toppled_to_stable': pick is stablest and pick is not default}
