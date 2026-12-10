@@ -9,7 +9,13 @@ set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"; BL=$W/blender/blender; SRC=$W/src
 mkdir -p $R/props $R/final $R/shots
 python3 $P/brief.py $P/specs $R/items.json "$@"
-python3 $(dirname $P)/props/generate.py $R/items.json $W/ComfyUI $R/props --cands ${CANDS:-3}
+mkdir -p $R/blk; python3 - "$R" > $R/blk/ids.txt <<'PY'
+import json, sys
+for it in json.load(open(sys.argv[1] + '/items.json'))['props']: json.dump(it, open('%s/blk/%s.json' % (sys.argv[1], it['id']), 'w')); print(it['id'])
+PY
+while read id; do $BL -b -P $P/blockout.py -- $R/blk/$id.json $R/blk/$id.png > $R/blk/$id.log 2>&1 || echo "BLOCKOUT FAIL $id"; grep BLOCKOUT $R/blk/$id.log; done < $R/blk/ids.txt
+python3 $P/concept.py $R/items.json $W/ComfyUI $R/props $R/blk --cands ${CANDS:-3}
+python3 $(dirname $P)/props/generate.py $R/items.json $W/ComfyUI $R/props --cands ${CANDS:-3} --skip-images
 python3 - "$R" > $R/todo.txt <<'PY'
 import json, sys, glob, os
 R = sys.argv[1]

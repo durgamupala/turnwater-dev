@@ -30,13 +30,14 @@ def roller(s):
   cell = s['cell_m']; hub_len = max(1, len(narrow)) * cell; hub_d = 2 * min(live)
   if waist < 0.5:   # two wheels on a short axle (the engine's match: "wheels on an axle")
     wheel_t = (L - hub_len) / 2
-    open_ = 'open lattice wheels of crossed bars with large gaps between them' if solid < 0.35 else 'solid plank wheels'
+    open_ = ('open cage wheels, each made of two thin wooden hoops, one on each face, joined by short wooden bars round the rim, '
+             'with crossed wooden slats across each face and wide gaps everywhere') if solid < 0.35 else 'solid plank wheels'
     form = 'wheelset'
     text = ('an ancient hand-made wooden wheel pair: two thick round %s, each %s across and about %s thick, joined at the centre by one short '
             'stout round wooden hub-axle %s thick and %s long, so the whole piece is %s long and rolls on both wheel rims; built from %s, '
             '%s') % (open_, cm(D), cm(wheel_t), cm(hub_d), cm(hub_len), cm(L), woods, ERA['II'])
-    avoid = ['a modern bicycle or car wheel', 'a wheel with a metal rim or spokes', 'a single wheel on its own', 'a cart or wagon']
-    photo = {'query': 'replica prehistoric wooden wheel', 'control_query': 'antique spinning wheel', 'control_scan': 'spinning_wheel_01'}
+    avoid = ['a modern bicycle or car wheel', 'a wheel with a metal rim or spokes', 'a single spoked wagon wheel', 'a cart or wagon', 'a wheel with a metal hub']
+    photo = {'query': 'ancient wooden wheel', 'control_query': 'spinning wheel', 'control_scan': 'spinning_wheel_01'}
   else:
     form = 'roller'
     text = ('an ancient hand-made wooden load roller: one round drum %s across and %s long, %s, built from %s, %s') % (
