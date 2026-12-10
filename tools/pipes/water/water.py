@@ -111,8 +111,8 @@ def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None):
 def ocean(name, size, res, wind, scale, chop, foam_cov, repeat, depth_m=200.0, z=0.0, align=0.35, wdir=None):
   bpy.ops.mesh.primitive_plane_add(size=1); o = bpy.context.object; o.name = name; o.location.z = z
   md = o.modifiers.new('ocean', 'OCEAN'); md.geometry_mode = 'GENERATE'; md.spatial_size = int(size); md.resolution = res
-  md.spectrum = 'JONSWAP'; md.wind_velocity = wind; md.wave_scale = scale; md.choppiness = chop; md.wave_alignment = align
-  md.wave_direction = SUN_AZ + rnd.uniform(-0.6, 0.6) if wdir is None else wdir; md.damping = 0.6; md.depth = depth_m; md.random_seed = SEED; md.time = rnd.uniform(0, 40)
+  md.spectrum = os.environ.get('SEA_SPEC', 'JONSWAP'); md.wind_velocity = wind; md.wave_scale = scale; md.choppiness = chop; md.wave_alignment = align
+  md.wave_direction = SUN_AZ + rnd.uniform(-0.6, 0.6) if wdir is None else wdir; md.damping = float(os.environ.get('SEA_DAMP', 0.3)); md.depth = depth_m; md.random_seed = SEED; md.time = rnd.uniform(0, 40)
   md.use_foam = True; md.foam_coverage = foam_cov; md.foam_layer_name = 'foam'; md.repeat_x = repeat; md.repeat_y = repeat; md.use_normals = True
   # bake the solver output into the mesh at render resolution (render-time evaluation differed from the viewport one:
   # the solidified water slab came out above the surface and the camera ended up underwater), then close it downward
@@ -134,11 +134,11 @@ side_ = Vector((-look.y, look.x, 0))
 if SCENE == 'sea':
   # open sea from a low headland / boat rail: ~3 m above the water, horizon at upper third
   WIND = float(os.environ.get('WIND', rnd.uniform(7, 12))); params['wind_ms'] = WIND
-  o, md = ocean('sea', int(os.environ.get('SEA_SIZE', 20)), 12, WIND, 0.55, 1.0, 0.4, 12)   # render res >= 12 renders black here (CPU), 11 works
+  o, md = ocean('sea', int(os.environ.get('SEA_SIZE', 40)), 12, WIND, float(os.environ.get('SEA_SCALE', 1.0)), float(os.environ.get('SEA_CHOP', 1.05)), 0.4, 12, align=float(os.environ.get('SEA_ALIGN', 0.1)))   # render res >= 12 renders black here (CPU), 11 works
   o.location = (-120, -120, 0)    # ocean tiles repeat toward +x/+y from the object origin
   o.data.materials.append(water_mat((0.45, 0.07, 0.025), (0.35, 0.75, 0.95), scat_density=0.3, body=(0.004, 0.028, 0.055)))   # clear ocean water absorption per metre (red goes first)
   far = bpy.data.objects.new('far', bpy.data.meshes.new('far')); sc.collection.objects.link(far)
-  far.data.from_pydata([(-5000, -5000, -0.05), (5000, -5000, -0.05), (5000, 5000, -0.05), (-5000, 5000, -0.05)], [], [(0, 1, 2, 3)]); far.data.materials.append(o.data.materials[0])
+  far.data.from_pydata([(-5000, -5000, -4.0), (5000, -5000, -4.0), (5000, 5000, -4.0), (-5000, 5000, -4.0)], [], [(0, 1, 2, 3)]); far.data.materials.append(o.data.materials[0])
   bed = bpy.data.objects.new('bed', bpy.data.meshes.new('bed')); sc.collection.objects.link(bed)   # deep: dark floor far below
   bed.data.from_pydata([(-5000, -5000, -60), (5000, -5000, -60), (5000, 5000, -60), (-5000, 5000, -60)], [], [(0, 1, 2, 3)])
   view = (look * math.cos(1.2) + side_ * math.sin(1.2)).normalized()
@@ -166,14 +166,19 @@ elif SCENE == 'shore':
     for i in range(N): a = j * (N + 1) + i; fs.append((a, a + 1, a + N + 2, a + N + 1))
   bm_.from_pydata(vs, [], fs); bed = bpy.data.objects.new('bed', bm_); sc.collection.objects.link(bed)
   for p in bm_.polygons: p.use_smooth = True
-  bed.data.materials.append(scan_mat('sand', 'coast_sand_05', 2.0, wet=(0.05, 0.55)))
+  bed.data.materials.append(scan_mat('sand', os.environ.get('SAND', 'coast_sand_01'), 2.0, wet=(0.05, 0.55)))
   o, md = ocean('sea', 40, 12, WIND, 0.55, 1.35, 0.45, 6, depth_m=6.0)
   o.location = (-120, -200, 0)
+  # shoaling: the solver is deep-water; near the beach wave height falls with depth and the surface never rises
+  # through the swash as a sheet (v0 left flat white slabs on the sand)
+  for v in o.data.vertices:
+    wy = v.co.y + o.location.y; dep = -SL * wy
+    if dep < 2.0: v.co.z *= max(0.12, dep / 2.0)
   def shore_foam(t, tc, f0):     # foam where depth (surface - bed) < 0.4 m: same bed formula as the mesh
     sx = t.nodes.new('ShaderNodeSeparateXYZ'); gp = t.nodes.new('ShaderNodeNewGeometry'); t.links.new(gp.outputs['Position'], sx.inputs[0])
     bz = t.nodes.new('ShaderNodeMath'); bz.operation = 'MULTIPLY'; t.links.new(sx.outputs['Y'], bz.inputs[0]); bz.inputs[1].default_value = SL
     dz = t.nodes.new('ShaderNodeMath'); dz.operation = 'SUBTRACT'; t.links.new(sx.outputs['Z'], dz.inputs[0]); t.links.new(bz.outputs[0], dz.inputs[1])
-    mr = t.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.6; mr.inputs['From Max'].default_value = 0.05; t.links.new(dz.outputs[0], mr.inputs['Value'])
+    mr = t.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.3; mr.inputs['From Max'].default_value = 0.02; mr.inputs['To Max'].default_value = 0.85   # noise tears it into lace t.links.new(dz.outputs[0], mr.inputs['Value'])
     mx = t.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; t.links.new(f0, mx.inputs[0]); t.links.new(mr.outputs[0], mx.inputs[1]); return mx.outputs[0]
   o.data.materials.append(water_mat((0.5, 0.12, 0.09), (0.55, 0.9, 0.85), shore_foam, scat_density=0.25))   # coastal: a little more particle absorption
   # camera: standing on the beach above the swash, looking out along the shore toward the sea
