@@ -7,7 +7,7 @@
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); R=$1; shift
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"
 mkdir -p $R/people $R/final
-python3 $(dirname $P)/props/generate.py $P/people.json $W/ComfyUI $R/people --faces 80000 "$@"
+if [ "$1" = "--rig-only" ]; then shift; else python3 $(dirname $P)/props/generate.py $P/people.json $W/ComfyUI $R/people --faces 80000 "$@"; fi
 python3 - "$P/people.json" "$R" > $R/items.txt <<'PY'
 import json, sys, glob
 cfg = json.load(open(sys.argv[1])); R = sys.argv[2]
@@ -17,8 +17,23 @@ for p in cfg['props']:
 PY
 while read id c h; do
   d=$R/people/$id/c$c; mkdir -p $d
-  GPU=1 $W/blender/blender -b -P $P/rig.py -- $R/people/$id/raw_$c.glb $P/assets/skeleton.glb $P/assets/motion.glb $d $id $h 30000 > $d/blender.log 2>&1 || { echo "RIG FAIL $id $c"; tail -5 $d/blender.log; continue; }
-  grep '^RIG ' $d/blender.log || true
+  # garment blend search: same body rigged at three blend strengths, the gates pick (PASS first, then fewest fails,
+  # then lowest worst stretch)
+  for gb in 1.0 0.6 0.3; do mkdir -p $d/gb$gb
+    GARMENT_BLEND=$gb GPU=1 $W/blender/blender -b -P $P/rig.py -- $R/people/$id/raw_$c.glb $P/assets/skeleton.glb $P/assets/motion.glb $d/gb$gb $id $h 30000 > $d/gb$gb/blender.log 2>&1 || echo "RIG FAIL $id $c gb$gb"
+    grep '^RIG ' $d/gb$gb/blender.log || true
+  done
+  python3 - $d $id <<'PY'
+import json, sys, os, glob, shutil
+d, i = sys.argv[1:3]; best = None
+for g in glob.glob(d + '/gb*/rig.json'):
+  r = json.load(open(g)); fails = sum(1 for v in r['gates'].values() if not v)
+  key = (fails, max(m['stretch_p995'] for m in r['motion'].values()) + 3 * max(m['poke'] for m in r['motion'].values()))
+  if best is None or key < best[0]: best = (key, os.path.dirname(g))
+if best:
+  for f in glob.glob(best[1] + '/*'): shutil.copy(f, d)
+  print('RIG_PICK', i, os.path.basename(best[1]), best[0])
+PY
   $GT webp $d/${id}_bl.glb $d/$id.w.glb --quality 82 > /dev/null && $GT meshopt $d/$id.w.glb $d/$id.glb --level high > /dev/null && rm -f $d/$id.w.glb
   python3 -c "
 from PIL import Image; import glob,sys

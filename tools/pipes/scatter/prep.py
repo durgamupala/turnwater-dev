@@ -32,7 +32,7 @@ def is_leaf(mat):
   # leaf/twig cards = alpha driven by a texture. Not blend_method alone: Poly Haven bark is HASHED too, and calling
   # bark "leaf" left a 4-million-triangle fir untouched (10 Dec)
   return bool(b and b.inputs['Alpha'].is_linked)
-def reduce(o, want):
+def reduce(o, want, floor=0.004):
   # foliage-aware LOD: edge-collapse destroys alpha leaf cards (trees turn into bare sticks), so leaf cards are
   # thinned as whole cards (random subset, survivors scaled up to keep the crown's coverage); bark is decimated
   leaf_idx = {i for i, m in enumerate(o.data.materials) if is_leaf(m)}
@@ -40,8 +40,16 @@ def reduce(o, want):
   lf = [f for f in bm.faces if f.material_index in leaf_idx]; n_all = sum(len(f.verts) - 2 for f in bm.faces)
   n_leaf = sum(len(f.verts) - 2 for f in lf); n_bark = n_all - n_leaf
   if n_all <= want: bm.free(); return
+  uvl = bm.loops.layers.uv.active
+  def uv_join(f, g, e):
+    # cards are separate UV islands even where they share mesh vertices along a twig (fir, saplings): split there
+    if uvl is None: return True
+    for v in e.verts:
+      a = next((l[uvl].uv for l in f.loops if l.vert is v), None); b = next((l[uvl].uv for l in g.loops if l.vert is v), None)
+      if a is None or b is None or (a - b).length > 1e-4: return False
+    return True
   if lf:
-    keep_leaf = max(0.02, min(1.0, (want - min(n_bark, want * 0.25)) / max(1, n_leaf)))
+    keep_leaf = max(floor, min(1.0, (want - min(n_bark, want * 0.25)) / max(1, n_leaf)))
     seen = set(); islands = []
     for f in lf:
       if f.index in seen: continue
@@ -50,7 +58,7 @@ def reduce(o, want):
         g = stack.pop(); isl.append(g)
         for e in g.edges:
           for h in e.link_faces:
-            if h.index not in seen and h.material_index in leaf_idx: seen.add(h.index); stack.append(h)
+            if h.index not in seen and h.material_index in leaf_idx and uv_join(g, h, e): seen.add(h.index); stack.append(h)
       islands.append(isl)
     rnd = random.Random(7); drop = []; grow = 1 / max(keep_leaf, 1e-3) ** 0.5
     for isl in islands:
@@ -68,8 +76,6 @@ def reduce(o, want):
     vg = o.vertex_groups.new(name='bark'); vg.add([v.index for p in o.data.polygons if p.material_index not in leaf_idx for v in [o.data.vertices[i] for i in p.vertices]], 1.0, 'REPLACE')
     d = o.modifiers.new('d', 'DECIMATE'); d.ratio = max(0.05, (want * 0.25) / max(1, n_bark)); d.vertex_group = 'bark'; d.use_collapse_triangulate = True
     bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
-  n_end = sum(len(p.vertices) - 2 for p in o.data.polygons)
-  if n_end > want * 2: print('BUDGET_FAIL', o.name, n_end, 'want', want)     # run.sh/fetch gate reads this
 total = sum(len(p.data.polygons) for p in parts); out = []; sizes = []
 for k, ob in enumerate(parts):
   vs = [v.co for v in ob.data.vertices]
@@ -80,7 +86,12 @@ for k, ob in enumerate(parts):
   for j, frac in enumerate((1.0, 0.3)):
     o = ob.copy(); o.data = ob.data.copy(); bpy.context.collection.objects.link(o); o.name = '%s_v%d_LOD%d' % (NAME, len(sizes), j)
     n = sum(len(p.vertices) - 2 for p in o.data.polygons); want = max(40, int(budget * frac))
-    if n > want: reduce(o, want)
+    if n > want: reduce(o, want, 0.004 if j == 0 else 0.0012)
+    # budget gate (fetch.py drops the asset): LOD0 within 2x budget; LOD1 within 2x its budget or 60% of LOD0
+    # (dense scanned foliage can't drop further by card thinning without turning to blobs; far = impostors later)
+    n_end = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    if j == 0: n0 = n_end
+    if n_end > (want * 2 if j == 0 else max(want * 2, 0.6 * n0)): print('BUDGET_FAIL', o.name, n_end, 'want', want)
     o.location.x = len(sizes) * 0.0
   sizes.append([round(x, 2) for x in (mx - mn)]); bpy.data.objects.remove(ob)
 lods = sizes
