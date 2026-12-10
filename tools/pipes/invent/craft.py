@@ -94,7 +94,7 @@ def hide_mat():
 
 M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.66, 0.52, 0.38), 0.3), 'hide': hide_mat(), 'wax': wax_mat(),
      'pine_log': wood_mat('pine_log', (1.0, 0.92, 0.82), 0.25, 'bark_brown_01', 1.2), 'oak_log': wood_mat('oak_log', (0.8, 0.72, 0.62), 0.2, 'bark_brown_01', 1.2),
-     'granite': wood_mat('granite', (1.0, 1.0, 1.0), 0.05, 'rock_boulder_dry', 0.9), 'rock_salt': salt_mat()}
+     'granite': wood_mat('granite', (0.8, 0.75, 0.66), 0.05, 'rock_boulder_dry', 0.9), 'granite_b': wood_mat('granite_b', (0.66, 0.64, 0.6), 0.05, 'rock_boulder_dry', 0.9), 'granite_c': wood_mat('granite_c', (0.74, 0.66, 0.54), 0.05, 'rock_boulder_dry', 0.9), 'granite_core': wood_mat('granite_core', (0.36, 0.34, 0.31), 0.05, 'rock_boulder_dry', 0.9), 'rock_salt': salt_mat()}
 parts = []
 def finish(o, mat):
   o.data.materials.append(M[mat] if mat in M else M['oak']); parts.append(o); return o
@@ -238,6 +238,7 @@ def share_box(bb):
 
 def block(cx, cy, z, lx, ly, lz, mat, yaw=0.0, rough=False):
   """one rough dressed stone: a bevelled box, its faces knocked uneven"""
+  if mat == 'granite': mat = rnd.choice(('granite', 'granite', 'granite_b', 'granite_c'))   # field stones differ stone to stone (one pale tint read flat grey: invent28 crops sat z -2.4)
   bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, cy, z + lz / 2), rotation=(0, 0, yaw)); o = bpy.context.object
   o.scale = (lx, ly, lz); bpy.ops.object.transform_apply(scale=True)
   md = o.modifiers.new('bv', 'BEVEL'); md.width = min(lx, ly, lz) * (0.05 if rough else 0.12); md.segments = 1 if rough else 2; bpy.ops.object.modifier_apply(modifier='bv')
@@ -246,7 +247,7 @@ def block(cx, cy, z, lx, ly, lz, mat, yaw=0.0, rough=False):
     tx = bpy.data.textures.get('stonefacets') or bpy.data.textures.new('stonefacets', 'VORONOI'); tx.noise_scale = min(lx, ly, lz) * 0.9
     md = o.modifiers.new('fc', 'DISPLACE'); md.texture = tx; md.strength = min(lx, ly, lz) * 0.09; md.mid_level = 0.5; md.texture_coords = 'GLOBAL'
     bpy.ops.object.modifier_apply(modifier='fc')
-  jitter(o, min(lx, ly, lz) * (0.14 if rough else 0.08))
+  jitter(o, min(lx, ly, lz) * (0.09 if rough else 0.08))
   if rough:   # field stone, not dressed: each sits a little canted and proud or shy of the wall face
     o.rotation_euler = (rnd.uniform(-.035, .035), rnd.uniform(-.035, .035), yaw + rnd.uniform(-.04, .04)); bpy.ops.object.transform_apply(rotation=True)
   me = o.data; uvl = me.uv_layers[0] if me.uv_layers else me.uv_layers.new(); uvl.name = 'src'; ou, ov = rnd.random(), rnd.random()
@@ -270,9 +271,96 @@ def ladder(p0, p1, width=0.45, mat='pine_log'):
     if rnd.random() < 0.5: lash(c + side, up.normalized(), 0.05)
   USE.append(('climb_bottom', *p0)); USE.append(('climb_top', *p1))
 
+def wallscan(w, nz, c_, H, crib_top, pick_m, lace=0.0, lace_mat='oak'):
+  """dry-stone tower wall as true geometry from a scanned stacked-stone wall (Poly Haven broken_wall, 3 m tile): the
+  scan's own displacement pushes every stone out of the wall face, its albedo/normal/roughness ride on top (10 Dec,
+  invent28: hand-placed boxes read as soap bars and jutting blocks, crop rank 0.0 against real dry-stone walls)"""
+  import numpy as np
+  di = img('broken_wall_disp.webp', True); dw, dh = di.size; D = np.array(di.pixels[:], np.float32).reshape(dh, dw, 4)[..., 0]
+  TILE = 3.0; DEPTH = float(os.environ.get('WALL_DEPTH', '0.11')); STEP = float(os.environ.get('WALL_STEP', '0.045'))
+  top = crib_top; nzr = max(2, int(math.ceil(top / STEP)) + 1); zs = np.linspace(0, top, nzr)
+  rad = np.array([max(w[min(nz - 1, int(z_ / c_))] - 0.1, 1.2) / 2 for z_ in zs])
+  rad = np.convolve(np.pad(rad, 6, mode='edge'), np.ones(13) / 13, mode='valid')   # the engine's 1 m layers, eased into a batter
+  rm = float(rad.max()); na = max(64, int(2 * math.pi * rm / STEP)); th = np.linspace(0, 2 * math.pi, na, endpoint=False)
+  t = min(0.55, rm * 2 * 0.28)
+  U = (th[None, :] * rm) / TILE; Vv = zs[:, None] / TILE + 0 * U
+  def samp(u, v):
+    x = (u % 1.0) * (dw - 1); y = (v % 1.0) * (dh - 1); x0 = np.floor(x).astype(int); y0 = np.floor(y).astype(int); fx = x - x0; fy = y - y0
+    x1 = (x0 + 1) % dw; y1 = (y0 + 1) % dh
+    return (D[y0, x0] * (1 - fx) * (1 - fy) + D[y0, x1] * fx * (1 - fy) + D[y1, x0] * (1 - fx) * fy + D[y1, x1] * fx * fy)
+  dsp = samp(U, Vv); dsp = dsp - np.median(dsp)
+  R = rad[:, None] + dsp * DEPTH
+  X = R * np.cos(th)[None, :]; Y = R * np.sin(th)[None, :]; Z = np.repeat(zs[:, None], na, 1)
+  verts = np.stack([X, Y, Z], -1).reshape(-1, 3)
+  door_r = 0.5 / rm
+  faces = []; uvs = []
+  for i in range(nzr - 1):
+    zc = (zs[i] + zs[i + 1]) / 2
+    for j in range(na):
+      j2 = (j + 1) % na; ac = (th[j] + (th[j2] if j2 else 2 * math.pi)) / 2
+      if zc < 1.85 and abs(math.atan2(math.sin(ac + math.pi / 2), math.cos(ac + math.pi / 2))) < door_r: continue   # doorway facing -y
+      faces.append((i * na + j, i * na + j2, (i + 1) * na + j2, (i + 1) * na + j))
+      u1 = U[0, j2] if j2 else 2 * math.pi * rm / TILE
+      uvs.append(((U[0, j], Vv[i, 0]), (u1, Vv[i, 0]), (u1, Vv[i + 1, 0]), (U[0, j], Vv[i + 1, 0])))
+  me = bpy.data.meshes.new('wall'); me.from_pydata(verts.tolist(), [], faces); me.update()
+  uvl = me.uv_layers.new(name='src')
+  for p_, q_ in zip(me.polygons, uvs):
+    for li, uv_ in zip(p_.loop_indices, q_): uvl.data[li].uv = uv_
+  o = bpy.data.objects.new('wall', me); bpy.context.scene.collection.objects.link(o)
+  bpy.context.view_layer.objects.active = o; o.select_set(True)
+  bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  if sum(f.normal.dot(f.calc_center_median().to_2d().to_3d()) for f in bm.faces[:50]) < 0:
+    bmesh.ops.reverse_faces(bm, faces=bm.faces)
+  bm.to_mesh(me); bm.free()
+  sd = o.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = t; sd.offset = -1; sd.use_rim = True; bpy.ops.object.modifier_apply(modifier='sd')
+  # solidify copied the outer UVs onto the inner face: overlapping islands baked as black specks. Inner and rim faces get
+  # their own islands (shifted far in u; the bake packer lays them out apart)
+  uvl = me.uv_layers['src']
+  for p_ in me.polygons:
+    c_p = p_.center; rad_ = mathutils.Vector((c_p.x, c_p.y, 0)).normalized()
+    if p_.normal.dot(rad_) < 0.5:
+      for li in p_.loop_indices: uvl.data[li].uv.x += 40.0
+  if 'wallscan' not in M:   # the scan as it is (wood_mat's position-noise bleach/dirt came out as fine black specks at tower scale)
+    m = bpy.data.materials.new('wallscan'); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
+    uvn = n.new('ShaderNodeUVMap'); uvn.uv_map = 'src'
+    td = n.new('ShaderNodeTexImage'); td.image = img('broken_wall_d.webp', False); L.new(uvn.outputs[0], td.inputs[0])
+    tn = n.new('ShaderNodeTexImage'); tn.image = img('broken_wall_n.webp', True); L.new(uvn.outputs[0], tn.inputs[0])
+    ta = n.new('ShaderNodeTexImage'); ta.image = img('broken_wall_arm.webp', True); L.new(uvn.outputs[0], ta.inputs[0])
+    ti = n.new('ShaderNodeMix'); ti.data_type = 'RGBA'; ti.blend_type = 'MULTIPLY'; ti.inputs['Factor'].default_value = 1.0
+    L.new(td.outputs[0], ti.inputs[6]); ti.inputs[7].default_value = (0.92, 0.9, 0.86, 1); L.new(ti.outputs[2], b.inputs['Base Color'])
+    sp = n.new('ShaderNodeSeparateColor'); L.new(ta.outputs[0], sp.inputs[0]); L.new(sp.outputs[1], b.inputs['Roughness'])
+    nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'src'; L.new(tn.outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
+    M['wallscan'] = m
+  finish(o, 'wallscan')
+  rr = float(rad[-1]) - t / 2
+  if lace > 0:   # rings of timber lacing set into the wall, ends lapped (wood share of the engine's body)
+    every = max(1.2, 1.0 / max(lace, 1e-3) * 0.6); zl = every
+    while zl < top - 0.5:
+      ri = float(np.interp(zl, zs, rad)); nb = 6; a0 = rnd.uniform(0, 1)
+      for q in range(nb):
+        a1 = q / nb * 2 * math.pi + a0; a2 = (q + 1.08) / nb * 2 * math.pi + a0
+        rl = ri - 0.06
+        bar(mathutils.Vector((math.cos(a1) * rl, math.sin(a1) * rl, zl)), mathutils.Vector((math.cos(a2) * rl, math.sin(a2) * rl, zl)), 0.12, lace_mat, sides=10)
+      zl += every
+  r0 = float(rad[0])
+  block(0, -r0 + t / 2, 1.85, t * 1.1, 1.5, 0.32, 'granite', -math.pi / 2, True)   # lintel over the doorway
+  h = top; wt = rr - t / 2
+  for q in range(int(2 * wt / 0.3)):
+    y = -wt + (q + .5) * 0.3; hw = math.sqrt(max(0.01, wt * wt - y * y))
+    bar(mathutils.Vector((-hw - t * 0.3, y, h + 0.12)), mathutils.Vector((hw + t * 0.3, y, h + 0.12)), 0.12, lace_mat, sides=10)
+  ladder(mathutils.Vector((0, wt * 0.3, 0.02)), mathutils.Vector((0, wt * 0.75, h + 0.2)))
+  USE.append(('door', 0.0, -r0, 0.0)); USE.append(('stand', 0.0, 0.0, h + 0.25))
+  while h < H - 0.1:
+    s_ = min(c_ * 0.95, max(0.5, w[min(nz - 1, int(h / c_))] * 0.9)); hb = min(rnd.uniform(0.6, 0.95) * s_, H - h)
+    block(rnd.uniform(-.03, .03), rnd.uniform(-.03, .03), h, s_ * rnd.uniform(0.9, 1.0), s_ * rnd.uniform(0.9, 1.0), hb * 0.98, pick_m(), rnd.uniform(-0.2, 0.2)); h += hb
+
+
 def stone_build(ext, w, nz, c_, H, crib_top, pick_m, lace=0.0, lace_mat='oak'):
   """dry-stone tower: courses of rough blocks round the engine's (tapering) outline, joints staggered, then single big
   blocks stacked where the engine narrows to a pillar"""
+  from collections import Counter
+  if os.environ.get('WALLSCAN', '1') == '1' and Counter(pick_m() for _ in range(64)).most_common(1)[0][0] == 'granite':
+    return wallscan(w, nz, c_, H, crib_top, pick_m, lace, lace_mat)
   h = 0.0; k = 0
   while h < crib_top - 0.2:
     z = min(nz - 1, int(h / c_)); W = max(w[z] - 0.1, 1.2); hb = rnd.uniform(0.32, 0.5); t = min(0.55, W * 0.28)
@@ -312,11 +400,11 @@ def stone_build(ext, w, nz, c_, H, crib_top, pick_m, lace=0.0, lace_mat='oak'):
   jitter(hc, t * 0.1)
   sd = hc.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = t * 0.35; sd.offset = 0; sd.use_rim = True; bpy.ops.object.modifier_apply(modifier='sd')   # closed: the voxel mass test needs a solid
   me = hc.data; uvl = me.uv_layers[0] if me.uv_layers else me.uv_layers.new(); uvl.name = 'src'
-  for p in me.polygons:   # same metre projection as the face stones (dominant normal axis), strata laid flat
-    ax = 0 if abs(p.normal.x) > abs(p.normal.y) else 1
+  for p in me.polygons:   # cylindrical metre projection (the dominant-axis one smeared into chevrons on the 45 degree faces)
     for li in p.loop_indices:
-      co = me.vertices[me.loops[li].vertex_index].co; uvl.data[li].uv = (co.z, co.y if ax == 0 else co.x)
-  from collections import Counter; finish(hc, Counter(pick_m() for _ in range(64)).most_common(1)[0][0])   # the wall's own stone
+      co = me.vertices[me.loops[li].vertex_index].co; uvl.data[li].uv = (math.atan2(co.y, co.x) * rr, co.z)
+  from collections import Counter; cm_ = Counter(pick_m() for _ in range(64)).most_common(1)[0][0]
+  finish(hc, 'granite_core' if cm_ == 'granite' else cm_)   # rubble core seen through the joints: in shadow, reads as the gaps of a real dry wall
   wt = rr - t / 2   # inner face: a floor of logs on the wall top, a ladder up the inside from the doorway
   for q in range(int(2 * wt / 0.3)):
     y = -wt + (q + .5) * 0.3; hw = math.sqrt(max(0.01, wt * wt - y * y))

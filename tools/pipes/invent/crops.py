@@ -49,7 +49,8 @@ while done < N and tries < 400:
   hit, nrm, idx, dist = tree.ray_cast(start, (c - start).normalized())
   if hit is None or nrm.dot(-(c - start).normalized()) < 0.4: continue
   # a material close-up is about a metre across at most (a few stones, a few logs), smaller on small things
-  frame = min(size * 0.4, 1.0); back = frame / (2 * math.tan(math.radians(39.6) / 2))
+  frame = min(size * 0.4, 1.0) if size < 4 else min(size * 0.22, 3.2)   # big builds: a stretch of wall, as real wall photos show it, not a 1 m patch
+  back = frame / (2 * math.tan(math.radians(39.6) / 2))
   look = (nrm * 0.7 + d * 0.3).normalized()
   cam.location = hit + look * back
   cam.rotation_euler = (hit - cam.location).to_track_quat('-Z', 'Y').to_euler()
