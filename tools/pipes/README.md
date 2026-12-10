@@ -74,3 +74,25 @@ metallurgy engines). The pipeline turns that spec into a game asset with no hand
    load from the physics engine) so the game simulates it the way the engine says it works
 4. LODs, compression, every gate above, photo bar against photos of the closest real-world thing
 Only engine outputs leave agole; the engines stay private.
+
+## What the game reads (hand-off contract, 10 Dec 2026)
+All game glbs are meshopt + webp (`X.glb`); `X_bl.glb` is the same asset unoptimised for Blender checks. Data the game
+needs rides in glTF extras as a JSON string under the key `tw` on the node it concerns.
+- **Buildings** (`buildings/`: hut.py roundhouse, longhouse.py, tent.py; checked by `qa/usable.py`):
+  - root: `{"kind": "building", "type", "enterable": true, "front_az" (radians, door direction), "door_width",
+    "door_height", "interior_floor_z", "materials", ...}`
+  - door node (origin ON the hinge line): `{"use": "door", "hinge_axis": [0,0,1] in the node's local frame (Blender
+    Z = glTF Y), "closed_deg": 0, "open_deg" (signed), "opens": "inward"|"outward", "mass_kg"}`. Animate the node's
+    rotation about that axis. The tent flap's hinge is a slanted pole: the axis is local, so the same code works.
+  - use points (empties): `{"use": "hearth"|"bed"|"store"|"sit", radius/length/width/capacity_l}`. Walk-in reach is
+    already guaranteed by usable.py (1.75 m adult, capsule r 0.25 m).
+- **Props** (`props/`, `qa/use_props.py` writes `final/use/<id>_use_bl.glb`): root `tw` = `{"use": "container"|"bag"|
+  "grip"|"sit"|"carry", "mass_kg", "holds_l", "grip_thickness_m", "seat_m2", ...}`. Containers are oriented and opened by
+  `props/hollow.py`. `anchored: true` items keep their generated base (towers, racks).
+- **People** (`people/`): skinned to the game's 65-joint skeleton (Quaternius rest, faces -Y), motion from the shared
+  `assets/motion.glb`. Tunic/skirt helper joints `skirt_{front,outer,back}_{l,r}` and `skirt_front_c` are NOT in the
+  clips: drive them every frame from the armature extras `tw.drivers` = list of `{bone, sources: [thigh_l|thigh_r],
+  factor, pick}`: take each source thigh's rotation relative to the pelvis (pose vs rest), pick the one with the larger
+  angle when there are two, and set the helper's rotation about its head to `slerp(identity, q, factor)` relative to
+  the pelvis. Without this the tunic hem won't follow the legs and legs poke through.
+- **Trees** (`scatter/cards.py`): `NAME_v0_LOD0/1` nodes = bark mesh + leaf cards (alpha-tested atlas).
