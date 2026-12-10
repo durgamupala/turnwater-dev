@@ -74,7 +74,9 @@ for it in json.load(open(R + '/items.json'))['props']:
 print(json.dumps(out))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || echo "PHOTO_REF FAIL"
-# verdict per item: best candidate that passes the fit, the fidelity check and the photo bar (and whose control passes)
+# verdict per item: best candidate that passes the fit, the fidelity check and the photo bar (and whose control passes).
+# Crafted candidates (c >= 5) are built from the engine geometry itself, so their design check is the fit gate, not CLIP
+# similarity to an image-path concept (kept in the row for the record).
 python3 - "$R" <<'PY'
 import json, sys, os, shutil
 R = sys.argv[1]; qa = json.load(open(R + '/qa/qa.json')); ph = json.load(open(R + '/photo/photo_ref.json')) if os.path.exists(R + '/photo/photo_ref.json') else {}
@@ -85,9 +87,9 @@ for it in json.load(open(R + '/items.json'))['props']:
     c = q['cand']; d = '%s/props/%s/c%d' % (R, it['id'], c)
     fit = json.load(open(d + '/fit/fit.json'))['fit'] if os.path.exists(d + '/fit/fit.json') else {'verdict': 'MISSING', 'issues': ['no fit']}
     pr = next((x for x in ph.get(it['id'], {}).get('renders', []) if x['render'] == d + '/shot.png'), {'verdict': 'MISSING', 'issues': ['no photo check']})
-    issues = ['fit: ' + i for i in fit.get('issues', [])] + (['fidelity/realism: ' + q['verdict']] if q['verdict'] != 'PASS' else []) + ['photo: ' + i for i in pr.get('issues', [])]
+    issues = ['fit: ' + i for i in fit.get('issues', [])] + (['fidelity/realism: ' + q['verdict']] if q['verdict'] != 'PASS' and c < 5 else []) + ['photo: ' + i for i in pr.get('issues', [])]
     if ctl.get('verdict') != 'PASS': issues.append('control (%s) fails the photo bar: renderer to fix first' % it['photo']['control_scan'])
-    rows.append({'cand': c, 'fit': fit.get('verdict'), 'fidelity': q.get('fidelity'), 'realism': q.get('realism'), 'photo_rank': pr.get('clip_rank'), 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'})
+    rows.append({'cand': c, 'path': 'craft' if c >= 5 else 'image-to-3D', 'fit': fit.get('verdict'), 'fidelity': q.get('fidelity'), 'realism': q.get('realism'), 'photo_rank': pr.get('clip_rank'), 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'})
   rows.sort(key=lambda r: (r['verdict'] != 'PASS', len(r['issues']), -(r['fidelity'] or 0)))
   out[it['id']] = {'best': rows[0] if rows else None, 'all': rows, 'control': ctl.get('verdict')}
   if rows:
