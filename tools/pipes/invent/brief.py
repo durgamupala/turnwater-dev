@@ -15,7 +15,7 @@ ERA = {   # era palette: how things are made in each era (tools, finish, wear)
 WOOD = {'pine': 'pale yellow-brown pine', 'oak': 'dark brown oak', 'granite': 'grey granite', 'wax': 'dark amber beeswax',
         'rock_salt': 'white rock salt', 'iron': 'dark forged iron', 'bronze': 'golden-brown bronze', 'ice': 'clear ice', 'concrete': 'grey lime concrete'}
 MATQ = {'oak': 'weathered wood', 'pine': 'weathered wood', 'granite': 'dry stone wall', 'rock_salt': 'salt mine wall',
-        'wax': 'beeswax block', 'hide': 'rawhide'}   # short queries: Commons has few on-topic "close up" photos (NO_REFS)
+        'wax': 'raw beeswax', 'hide': 'rawhide'}   # short queries: Commons has few on-topic "close up" photos (NO_REFS)
 STYLE = ('single object, whole object fully in frame and centred, three-quarter view from slightly above, isolated on a plain light grey '
          'studio background, soft even overcast light, no people, no text, sharp focus, photorealistic product photograph')
 
@@ -96,7 +96,7 @@ def carved(s):
     avoid = ['a modern bucket or barrel', 'metal hoops', 'a glazed ceramic pot', 'a smooth lathe-turned bowl']
     photo = {'query': 'wooden mortar', 'control_query': 'wooden bowl', 'control_scan': 'wooden_bowl_01'}
     name = 'ancient beeswax basin' if names[0] == 'wax' else 'ancient carved wooden tub'
-    if names[0] == 'wax': photo = {'query': 'beeswax block', 'control_query': 'wooden bowl', 'control_scan': 'wooden_bowl_01'}
+    if names[0] == 'wax': photo = {'query': 'raw beeswax', 'control_query': 'wooden bowl', 'control_scan': 'wooden_bowl_01'}
   else:
     text = ('an ancient hand-built %s, %s by %s and %s high, built from %s, %s') % (s['need'], cm(bb[0]), cm(bb[1]), cm(bb[2]), woods, ERA['II'])
     avoid = ['anything modern', 'metal']
