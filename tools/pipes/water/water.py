@@ -33,7 +33,7 @@ def get(u, p):
 def files(asset): return json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
 
 # ---- sky: a real photographed sky lights the water and is what the water reflects
-SKY = os.environ.get('SKY', 'kloofendal_48d_partly_cloudy_puresky')
+SKY = os.environ.get('SKY', 'meadow_2' if SCENE == 'river' else 'kloofendal_48d_partly_cloudy_puresky')
 hdr = get(files(SKY)['hdri']['2k']['hdr']['url'], os.path.join(CACHE, SKY + '_2k.hdr'))
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hdr); nt.links.new(env.outputs[0], nt.nodes['Background'].inputs[0])
@@ -187,30 +187,54 @@ elif SCENE == 'shore':
   cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
   photo_query = 'beach waves shore'
 elif SCENE == 'river':
-  # lowland river: a meandering channel cut into a grassy floodplain, gravel bed, slow ripples aligned with the flow
+  # lowland river: a meandering channel in a grassy floodplain. Slow water is nearly a mirror (wind ripples only, no
+  # swell); banks are soft and overgrown; the real place in the backplate HDRI gives the far tree line
   from mathutils import noise as nz
   Wr = rnd.uniform(9, 14); Dr = rnd.uniform(1.0, 1.6); params.update({'width_m': round(Wr, 1), 'depth_m': round(Dr, 2)})
   def cl(y): return 6 * math.sin(y / 23 + SEED) + 3 * math.sin(y / 9 + SEED * 2)
-  N = 240; L = 140.0; vs = []; fs = []
+  N = 280; L = 140.0; vs = []; fs = []
   for j in range(N + 1):
     for i in range(N + 1):
       x = -L / 2 + L * i / N; y = -L / 2 + L * j / N; dx = abs(x - cl(y)) / (Wr / 2)
-      zz = 0.6 + 0.15 * nz.noise(Vector((x * 0.05, y * 0.05, SEED)))
-      if dx < 1.25: zz = min(zz, 0.6 - (Dr + 0.6) * (1 - min(1.0, dx) ** 2) + 0.4 * max(0.0, dx - 1.0))
-      zz += 0.04 * nz.noise(Vector((x * 0.5, y * 0.5, SEED + 3)))
+      zz = 0.7 + 0.12 * nz.noise(Vector((x * 0.05, y * 0.05, SEED)))
+      bank = 1.0 / (1.0 + math.exp(-(dx - 1.05) * 7))                      # smooth sigmoid bank, no cliff
+      zz = zz * bank + (-Dr) * (1 - bank) * (1 - 0.3 * dx * dx if dx < 1 else 0.7)
+      zz += 0.03 * nz.noise(Vector((x * 0.6, y * 0.6, SEED + 3)))
       vs.append((x, y, zz))
   for j in range(N):
-    for i in range(N): a = j * (N + 1) + i; fs.append((a, a + 1, a + N + 2, a + N + 1))
+    for i in range(N): a_ = j * (N + 1) + i; fs.append((a_, a_ + 1, a_ + N + 2, a_ + N + 1))
   me = bpy.data.meshes.new('land'); me.from_pydata(vs, [], fs); land = bpy.data.objects.new('land', me); sc.collection.objects.link(land)
-  for p in me.polygons: p.use_smooth = True
-  # bank/bed = gravel below, mud at the edge, grass above (by height)
-  g = scan_mat('gravel', 'river_small_rocks', 1.5, wet=(0.0, 0.25)); gr = scan_mat('grass', 'leafy_grass', 2.0)
+  for p_ in me.polygons: p_.use_smooth = True
+  # gravel/mud below, grass above: blended in the shader by height with a noisy edge (face materials made sawteeth)
+  g = scan_mat('gravel', 'brown_mud_leaves_01' if False else 'river_small_rocks', 1.5, wet=(0.0, 0.25)); gr = scan_mat('grass', os.environ.get('BANK_GRASS', 'grass_ground'), 2.0, tint=(0.85, 1.12, 0.7))   # leafy_grass is mostly brown leaf litter
   land.data.materials.append(g); land.data.materials.append(gr)
-  for p in me.polygons: p.material_index = 1 if p.center.z > 0.35 + 0.1 * nz.noise(p.center * 0.4) else 0
-  o, md = ocean('river', 20, 11, 3.0, 0.25, 0.6, 0.15, 8, depth_m=Dr, align=0.9, wdir=1.5708); o.location = (-80, -80, 0)
-  o.data.materials.append(water_mat((0.8, 0.55, 0.7), (0.6, 0.7, 0.45)))   # river: silt + dissolved organics absorb blue too
-  cam.location = Vector((cl(-30) + Wr * 0.9, -30, 2.0)); cam_d.lens = 30
-  tgt = Vector((cl(10), 10, 0)); cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+  for p_ in me.polygons:      # grass above a ragged line just over the waterline; 0.5 m cells, edge hidden by bank plants
+    c_ = p_.center; p_.material_index = 1 if c_.z > 0.2 + 0.25 * nz.noise(Vector((c_.x * 0.35, c_.y * 0.35, SEED + 7))) else 0
+  # overgrown banks: our scanned scatter (tall grass, nettle, shrubs) along both banks, never in the water
+  SC = os.environ.get('SCATTER_DIR', os.path.join(HERE, '..', '..', '..', 'assets', 'scatter_bl')); srcs = {}
+  for nm_ in ('grass_medium_01', 'grass_medium_02', 'nettle_plant', 'weed_plant_02', 'shrub_02', 'shrub_03'):
+    f_ = os.path.join(SC, nm_ + '_bl.glb')
+    if not os.path.exists(f_): continue
+    b_ = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f_); new_ = list(set(bpy.data.objects) - b_)
+    for o_ in new_:
+      if o_.type == 'MESH' and '_LOD' in o_.name and not o_.name.endswith('LOD0'): bpy.data.objects.remove(o_)
+    ms_ = [o_ for o_ in set(bpy.data.objects) - b_ if o_.type == 'MESH']
+    for o_ in ms_: o_.parent = None; o_.location.z = -1000
+    if ms_: srcs[nm_] = ms_
+  def hz(x, y):
+    dx = abs(x - cl(y)) / (Wr / 2); bank = 1.0 / (1.0 + math.exp(-(dx - 1.05) * 7)); return (0.7) * bank + (-Dr) * (1 - bank) * (0.7 if dx >= 1 else 1 - 0.3 * dx * dx)
+  for k in range(int(os.environ.get('BANK_N', 6000)) if srcs else 0):
+    y = rnd.uniform(-35, 45); sgn = rnd.choice((-1, 1)); off = Wr / 2 * rnd.uniform(1.0, 1.9) if rnd.random() < 0.55 else Wr / 2 * rnd.uniform(1.9, 9)
+    x = cl(y) + sgn * off; z = hz(x, y)
+    if z < 0.05: continue
+    key = rnd.choice(list(srcs)) if rnd.random() < 0.25 else rnd.choice([k_ for k_ in srcs if 'grass' in k_] or list(srcs))
+    sc_ = rnd.uniform(0.9, 1.6) * (0.6 if 'shrub' in key else 1.0)
+    for o_ in srcs[key]:
+      d_ = o_.copy(); sc.collection.objects.link(d_); d_.location = (x, y, z - 0.03); d_.rotation_euler.z += rnd.uniform(0, 6.28); d_.scale = o_.scale * sc_
+  o, md = ocean('river', 20, 11, 1.6, 0.04, 0.3, 0.05, 8, depth_m=Dr, align=0.9, wdir=1.5708); o.location = (-80, -80, 0)
+  o.data.materials.append(water_mat((0.8, 0.55, 0.7), (0.6, 0.7, 0.45), body=(0.012, 0.016, 0.01)))   # silty river: dark olive body, mirror surface
+  cam.location = Vector((cl(-30) + Wr * 0.8, -30, 2.0)); cam_d.lens = 30
+  tgt = Vector((cl(10), 10, -0.5)); cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
   photo_query = 'river'
 else: raise SystemExit('scene: sea | shore | river')
 params['photo_query'] = photo_query
