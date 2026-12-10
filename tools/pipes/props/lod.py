@@ -68,6 +68,7 @@ if CONCEPT and os.path.exists(CONCEPT):
       w, h = im.size; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
       used = px[:, :3].sum(-1) > 0.02
       if used.sum() < 100: continue
+      if np.abs(px[used, :3].mean(0) - fg.mean(0)).mean() < 0.12: print('COLOUR_OK', im.name); continue
       ma, sa = px[used, :3].mean(0), px[used, :3].std(0) + 1e-4; mc, sc_ = fg.mean(0), fg.std(0)
       px[used, :3] = np.clip((px[used, :3] - ma) / sa * (sc_ * 0.9) + mc, 0, 1)
       im.pixels.foreach_set(px.ravel()); im.update(); im.pack()
@@ -108,6 +109,9 @@ nt = w.node_tree; sky = nt.nodes.new('ShaderNodeTexSky')
 try: sky.sky_type = 'NISHITA'
 except Exception: pass
 sky.sun_elevation = math.radians(38); sky.sun_rotation = math.radians(140)
+try: sky.sun_disc = False
+except Exception: pass
+sc.view_settings.exposure = -0.6
 nt.links.new(sky.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = 0.22
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
 sun.data.energy = 2.2; sun.data.angle = math.radians(1.5); sun.rotation_euler = (math.radians(52), 0, math.radians(140))
