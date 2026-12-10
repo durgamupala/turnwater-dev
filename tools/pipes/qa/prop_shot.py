@@ -25,7 +25,9 @@ phi = math.radians(sky['sun_azimuth_deg']) + YAW; el = math.radians(max(4, sky['
 # BACKPLATE=<Poly Haven HDRI id or .hdr path>: a real photographed place lights the shot AND is seen behind it (the sky-only
 # probe gives an empty synthetic horizon). Its own sun (unclipped HDR) does the direct light: the lamp is switched off and
 # the sun direction is read from the brightest texel so the camera keeps the sun over its shoulder.
-BP = os.environ.get('BACKPLATE', '')
+BP = os.environ.get('BACKPLATE', 'meadow_2')   # default since lab3 (10 Dec): real place + camera beat the synthetic field on every control
+if BP == 'none': BP = ''
+os.environ['BACKPLATE'] = BP
 if BP and not STUDIO:
   import numpy as _np, urllib.request as _u
   if not BP.endswith('.hdr'):
@@ -185,9 +187,9 @@ if METER > 0:
   try: os.remove(tmp_)
   except OSError: pass
 sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)
-if float(os.environ.get('CAMERA_POST', '0')) > 0:     # what a real camera adds (qa/camera_post.py)
+if float(os.environ.get('CAMERA_POST', '0' if STUDIO else '1')) > 0:     # what a real camera adds (qa/camera_post.py)
   import numpy as _np, camera_post
   im_ = bpy.data.images.load(OUT); w_, h_ = im_.size; a_ = _np.array(im_.pixels[:], _np.float32).reshape(h_, w_, 4)
-  a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ['CAMERA_POST']))[::-1]
+  a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ.get('CAMERA_POST', '1')))[::-1]
   im_.pixels[:] = a_.ravel(); im_.filepath_raw = OUT; im_.file_format = 'PNG'; im_.save()
 print('PROP_SHOT_DONE')
