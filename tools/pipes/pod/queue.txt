@@ -101,3 +101,4 @@ build7@p15: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/
 props14@p15: mkdir -p /workspace/results/era1v8 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v8/ && rm -rf /workspace/results/era1v8/final/shots /workspace/results/era1v8/final/photo /workspace/results/era1v8/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v8 --shots-only
 build8@p15: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build8 3
 invent19@p21: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent19
+photo2@p15: python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/results/era1v8/final/photo_items.json /workspace/results/era1v8/final/photo2 && python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/results/build8/photo_items.json /workspace/results/build8/photo2
