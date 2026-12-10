@@ -53,12 +53,39 @@ for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb
   $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_studio.png late_afternoon 640 studio > /dev/null 2>&1
   $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1
 done
+# controls: a REAL scanned object of the same kind (Poly Haven CC0) through the same shot. If the control fails the
+# image-stat checks, the shot/renderer is off, not the asset (10 Dec: every prop read low-contrast vs museum photos)
+mkdir -p $R/controls
+python3 - "$P/props.json" "$R/controls" <<'PY'
+import json, sys, os, urllib.request
+cfg = json.load(open(sys.argv[1])); D = sys.argv[2]; UA = {'User-Agent': 'tidewright-pipeline'}
+for m in sorted({p['control'] for p in cfg['props'] if p.get('control')}):
+  try:
+    f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + m, headers=UA), timeout=60).read())
+    g = f['gltf']['1k']['gltf']; d = os.path.join(D, m); os.makedirs(d, exist_ok=True)
+    def get(u, p):
+      os.makedirs(os.path.dirname(p), exist_ok=True)
+      if not os.path.exists(p): open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300).read())
+    get(g['url'], os.path.join(d, m + '.gltf'))
+    for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
+    print('CONTROL', m)
+  except Exception as e: print('CONTROL_FAIL', m, repr(e)[:200])
+PY
+for d in $R/controls/*/; do m=$(basename $d); [ -f $d/$m.gltf ] || continue
+  $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $d/$m.gltf $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/control_${m}_studio.png late_afternoon 640 studio > /dev/null 2>&1 || true
+done
 python3 - "$P/props.json" "$R" > $R/final/photo_items.json <<'EOF'
 import json, sys, os
 cfg = json.load(open(sys.argv[1])); R = sys.argv[2]
-print(json.dumps([{'id': p['id'], 'query': p.get('photo_query', p['name']), 'n': 30,
-  'renders': [f for f in ('%s/final/shots/%s_studio.png' % (R, p['id']), '%s/final/shots/%s_field.png' % (R, p['id'])) if os.path.exists(f)]}
-  for p in cfg['props'] if os.path.exists('%s/final/%s_bl.glb' % (R, p['id']))]))
+out = []
+for p in cfg['props']:
+  if not os.path.exists('%s/final/%s_bl.glb' % (R, p['id'])): continue
+  rs = [f for f in ('%s/final/shots/%s_studio.png' % (R, p['id']), '%s/final/shots/%s_field.png' % (R, p['id'])) if os.path.exists(f)]
+  it = {'id': p['id'], 'query': p.get('photo_query', p['name']), 'n': 30, 'renders': rs}
+  ctl = '%s/final/shots/control_%s_studio.png' % (R, p.get('control', '-'))
+  if p.get('control') and os.path.exists(ctl): it['renders'] = [ctl] + rs; it['control'] = ctl
+  out.append(it)
+print(json.dumps(out))
 EOF
 python3 $(dirname $P)/qa/photo_ref.py $R/final/photo_items.json $R/final/photo || true
 # usability: what each item is for, measured and checked (water held, grip, seat, one-person carry)

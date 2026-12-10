@@ -9,7 +9,8 @@
    "prompt": "a prehistoric campfire hearth: a ring of fire-blackened rounded river stones around charred split logs and grey ash",
    "photo_query": "stone campfire ring",
    "use": "hearth",
-   "density": 2500
+   "density": 2500,
+   "control": "boulder_01"
   },
   {
    "id": "clay_pot",
@@ -23,7 +24,8 @@
    ],
    "photo_query": "neolithic pottery vessel",
    "use": "container",
-   "density": 1900
+   "density": 1900,
+   "control": "ceramic_vase_03"
   },
   {
    "id": "reed_basket",
@@ -57,7 +59,8 @@
    "prompt": "a prehistoric saddle quern: a large flat granite grinding slab worn into a shallow dip, with a smaller oval rubbing stone resting on it and a little ground grain",
    "photo_query": "saddle quern",
    "use": "grind",
-   "density": 2600
+   "density": 2600,
+   "control": "boulder_01"
   },
   {
    "id": "firewood",
@@ -67,7 +70,8 @@
    "prompt": "a neat stacked pile of split firewood logs with bark, dry weathered wood, about a metre long",
    "photo_query": "firewood stack",
    "use": "carry",
-   "density": 650
+   "density": 650,
+   "control": "dead_tree_trunk_02"
   },
   {
    "id": "hide_tent",
@@ -116,7 +120,8 @@
    ],
    "photo_query": "flint strike-a-light",
    "use": "grip",
-   "density": 2600
+   "density": 2600,
+   "control": "coast_rocks_03"
   },
   {
    "id": "longhouse",
