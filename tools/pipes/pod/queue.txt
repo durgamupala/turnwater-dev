@@ -138,3 +138,4 @@ vehicles2@p24: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/result
 invent27@p24: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent27
 water8@p18: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water8 2 1280
 vehicles3@p24: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles3
+water9@p18: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water9 2 1280

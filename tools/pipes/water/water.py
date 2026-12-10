@@ -170,7 +170,7 @@ elif SCENE == 'shore':
   # sandy beach: bed rises from ~6 m deep to dry sand; waves shoal (the solver's depth term slows/steepens them), foam
   # where the bed is within ~0.4 m of the surface, wet-sand band above the waterline
   WIND = float(os.environ.get('WIND', rnd.uniform(6, 10))); params['wind_ms'] = WIND
-  SL = 0.035 + rnd.uniform(-0.008, 0.01); params['beach_slope'] = round(SL, 3); SURF_L = rnd.uniform(7, 11); SWELL_H = rnd.uniform(0.5, 0.9); params['swell_h_m'] = round(SWELL_H, 2)
+  SL = 0.035 + rnd.uniform(-0.008, 0.01); params['beach_slope'] = round(SL, 3); SURF_L = rnd.uniform(7, 11); SWELL_H = rnd.uniform(0.3, 0.55); params['swell_h_m'] = round(SWELL_H, 2)
   # shore runs along X; land is +Y. Bed: z = SL*y (+ dunes up the beach), plus noise
   bm_ = bpy.data.meshes.new('bed'); N = 220; L = 220.0; vs = []; fs = []
   from mathutils import noise as nz
@@ -185,8 +185,8 @@ elif SCENE == 'shore':
     for i in range(N): a = j * (N + 1) + i; fs.append((a, a + 1, a + N + 2, a + N + 1))
   bm_.from_pydata(vs, [], fs); bed = bpy.data.objects.new('bed', bm_); sc.collection.objects.link(bed)
   for p in bm_.polygons: p.use_smooth = True
-  bed.data.materials.append(scan_mat('sand', os.environ.get('SAND', 'coast_sand_01'), 2.0, wet=(0.05, 0.55)))
-  o, md = ocean('sea', 100, 12, WIND, 0.8, 0.8, 0.45, 4, depth_m=6.0)
+  bed.data.materials.append(scan_mat('sand', os.environ.get('SAND', 'coast_sand_01'), 2.0, tint=(1.3, 1.18, 0.95), wet=(0.05, 0.55)))
+  o, md = ocean('sea', 100, 12, WIND, 0.5, 0.8, 0.45, 4, depth_m=6.0)
   o.location = (-120, -200, 0)
   # shoaling: the solver is deep-water; near the beach wave height falls with depth and the surface never rises
   # through the swash as a sheet (v0 left flat white slabs on the sand)
@@ -228,7 +228,7 @@ elif SCENE == 'shore':
     surf = M('MULTIPLY', line, band)
     mx = t.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; t.links.new(f0, mx.inputs[0]); t.links.new(mr.outputs[0], mx.inputs[1])
     return M('MAXIMUM', mx.outputs[0], surf)
-  o.data.materials.append(water_mat((0.5, 0.12, 0.09), (0.55, 0.9, 0.85), shore_foam, scat_density=0.25))   # coastal: a little more particle absorption
+  o.data.materials.append(water_mat((0.5, 0.08, 0.1), (0.45, 0.95, 0.85), shore_foam, scat_density=0.6))   # coastal: a little more particle absorption
   # camera: standing on the beach above the swash, looking out along the shore toward the sea
   cam.location = Vector((rnd.uniform(-6, 6), 9.0, SL * 9 + 1.65)); cam_d.lens = 28
   tgt = Vector((cam.location.x + rnd.choice((-1, 1)) * 22, -28, -1.2))
@@ -288,7 +288,7 @@ else: raise SystemExit('scene: sea | shore | river')
 params['photo_query'] = photo_query
 
 # ---- meter like a camera (mean output luma to the median of real outdoor photos), render, add camera response
-METER = float(os.environ.get('METER', '0.42'))
+METER = float(os.environ.get('METER', '0.52' if SCENE == 'shore' else '0.42'))   # beach photos run bright (shore luma z -1.8 at 0.42)
 rx, smp = sc.render.resolution_x, sc.cycles.samples; sc.render.resolution_percentage = 25; sc.cycles.samples = 12; tmp = OUT + '.meter.png'
 for _ in range(3):
   sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
