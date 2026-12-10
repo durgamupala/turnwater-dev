@@ -1,0 +1,15 @@
+#!/bin/bash
+# Planet pipeline end to end (CPU for the maps, GPU for the renders):  bash run.sh RESULTS [SEED]
+set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); R=$1; SEED=${2:-1209}; mkdir -p $R/maps $R/renders
+pip install -q scipy > /dev/null 2>&1 || true
+python3 $P/veyra_height.py $R/veyra_height_8192.npy 8192 $SEED
+python3 $P/surface.py $R/veyra_height_8192.npy $W/earth $R/maps 8192
+$W/blender/blender -b -P $P/render.py -- $R/maps $R/renders/veyra 1400 > $R/blender_veyra.log 2>&1; tail -2 $R/blender_veyra.log
+$W/blender/blender -b -P $P/render.py -- $R/maps $R/renders/earth earth $W/earth 1400 > $R/blender_earth.log 2>&1; tail -2 $R/blender_earth.log
+python3 - $R > $R/qa_items.json <<'PY'
+import json, sys; R = sys.argv[1]
+print(json.dumps([{'id': 'veyra_' + v, 'name': 'planet seen from orbit', 'ref': '%s/renders/earth_%s.png' % (R, v), 'renders': ['%s/renders/veyra_%s.png' % (R, v)]} for v in ('full', 'crescent', 'limb')]))
+PY
+python3 $(dirname $P)/qa/score.py $R/qa_items.json $R/qa
+rm -f $R/veyra_height_8192.npy
+echo PLANET_DONE
