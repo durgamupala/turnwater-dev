@@ -1,0 +1,329 @@
+{
+ "license": "CC0 1.0 (Poly Haven)",
+ "times": {
+  "dawn": {
+   "source": "qwantani_dawn_puresky",
+   "sun_azimuth_deg": 34.89,
+   "sun_elevation_deg": 8.75,
+   "sun_rgb": [
+    1.0,
+    0.8925,
+    0.6993
+   ],
+   "sun_strength": 8.44,
+   "sky_ambient": [
+    1.3563,
+    1.4038,
+    1.6289
+   ],
+   "ground_ambient": [
+    0.7888,
+    0.7789,
+    0.8512
+   ],
+   "horizon_fog": [
+    1.682,
+    1.3657,
+    1.2513
+   ],
+   "backdrop_exposure": 0.2206
+  },
+  "sunrise": {
+   "source": "qwantani_sunrise_puresky",
+   "sun_azimuth_deg": 36.04,
+   "sun_elevation_deg": 2.15,
+   "sun_rgb": [
+    1.0,
+    0.1368,
+    0.0043
+   ],
+   "sun_strength": 2323.69,
+   "sky_ambient": [
+    1.3581,
+    1.4049,
+    1.6514
+   ],
+   "ground_ambient": [
+    0.7784,
+    0.7724,
+    0.8452
+   ],
+   "horizon_fog": [
+    2.7761,
+    1.5114,
+    1.116
+   ],
+   "backdrop_exposure": 0.2187
+  },
+  "morning": {
+   "source": "qwantani_morning_puresky",
+   "sun_azimuth_deg": 36.04,
+   "sun_elevation_deg": 20.17,
+   "sun_rgb": [
+    1.0,
+    0.8142,
+    0.5902
+   ],
+   "sun_strength": 147822.19,
+   "sky_ambient": [
+    1.9339,
+    1.7536,
+    1.5493
+   ],
+   "ground_ambient": [
+    0.2638,
+    0.313,
+    0.3705
+   ],
+   "horizon_fog": [
+    0.9228,
+    0.9443,
+    0.8953
+   ],
+   "backdrop_exposure": 0.8143
+  },
+  "noon": {
+   "source": "qwantani_noon_puresky",
+   "sun_azimuth_deg": 36.12,
+   "sun_elevation_deg": 49.79,
+   "sun_rgb": [
+    1.0,
+    0.9687,
+    0.9348
+   ],
+   "sun_strength": 136998.3,
+   "sky_ambient": [
+    1.3406,
+    1.3593,
+    1.4208
+   ],
+   "ground_ambient": [
+    0.0813,
+    0.1103,
+    0.1603
+   ],
+   "horizon_fog": [
+    0.3027,
+    0.3504,
+    0.4061
+   ],
+   "backdrop_exposure": 1.4585
+  },
+  "afternoon": {
+   "source": "qwantani_afternoon_puresky",
+   "sun_azimuth_deg": 36.04,
+   "sun_elevation_deg": 40.83,
+   "sun_rgb": [
+    1.0,
+    0.95,
+    0.8863
+   ],
+   "sun_strength": 156520.03,
+   "sky_ambient": [
+    1.5645,
+    1.5591,
+    1.5832
+   ],
+   "ground_ambient": [
+    0.102,
+    0.1359,
+    0.1919
+   ],
+   "horizon_fog": [
+    0.3975,
+    0.4522,
+    0.5099
+   ],
+   "backdrop_exposure": 1.4669
+  },
+  "late_afternoon": {
+   "source": "qwantani_late_afternoon_puresky",
+   "sun_azimuth_deg": 36.12,
+   "sun_elevation_deg": 19.12,
+   "sun_rgb": [
+    1.0,
+    0.8059,
+    0.5714
+   ],
+   "sun_strength": 138458.31,
+   "sky_ambient": [
+    1.9522,
+    1.7594,
+    1.5346
+   ],
+   "ground_ambient": [
+    0.2884,
+    0.3292,
+    0.3757
+   ],
+   "horizon_fog": [
+    0.8558,
+    0.8366,
+    0.7672
+   ],
+   "backdrop_exposure": 0.66
+  },
+  "sunset": {
+   "source": "qwantani_sunset_puresky",
+   "sun_azimuth_deg": 35.95,
+   "sun_elevation_deg": 6.11,
+   "sun_rgb": [
+    1.0,
+    0.3455,
+    0.0243
+   ],
+   "sun_strength": 60319.13,
+   "sky_ambient": [
+    2.1467,
+    1.4741,
+    1.3056
+   ],
+   "ground_ambient": [
+    0.6407,
+    0.6364,
+    0.6799
+   ],
+   "horizon_fog": [
+    2.6307,
+    1.905,
+    1.2477
+   ],
+   "backdrop_exposure": 0.3413
+  },
+  "dusk": {
+   "source": "qwantani_dusk_2_puresky",
+   "sun_azimuth_deg": 37.53,
+   "sun_elevation_deg": 11.38,
+   "sun_rgb": [
+    1.0,
+    0.457,
+    0.3599
+   ],
+   "sun_strength": 5.5,
+   "sky_ambient": [
+    1.4409,
+    1.1545,
+    1.5801
+   ],
+   "ground_ambient": [
+    0.7746,
+    0.5804,
+    0.7555
+   ],
+   "horizon_fog": [
+    1.1662,
+    0.7477,
+    0.8878
+   ],
+   "backdrop_exposure": 0.1364
+  },
+  "night": {
+   "source": "qwantani_night_puresky",
+   "sun_azimuth_deg": 44.65,
+   "sun_elevation_deg": 0.66,
+   "sun_rgb": [
+    0.6625,
+    0.9546,
+    1.0
+   ],
+   "sun_strength": 26.82,
+   "sky_ambient": [
+    0.8397,
+    0.9044,
+    0.8976
+   ],
+   "ground_ambient": [
+    0.4856,
+    0.548,
+    0.5423
+   ],
+   "horizon_fog": [
+    1.6286,
+    2.1216,
+    2.1253
+   ],
+   "backdrop_exposure": 0.0834
+  },
+  "storm": {
+   "source": "kloofendal_overcast_puresky",
+   "sun_azimuth_deg": 33.31,
+   "sun_elevation_deg": 22.63,
+   "sun_rgb": [
+    1.0,
+    0.8848,
+    0.7556
+   ],
+   "sun_strength": 5.83,
+   "sky_ambient": [
+    1.1459,
+    1.2269,
+    1.4154
+   ],
+   "ground_ambient": [
+    0.544,
+    0.5787,
+    0.6601
+   ],
+   "horizon_fog": [
+    0.6779,
+    0.7219,
+    0.8082
+   ],
+   "backdrop_exposure": 0.1714
+  },
+  "misty": {
+   "source": "kloofendal_misty_morning_puresky",
+   "sun_azimuth_deg": 42.63,
+   "sun_elevation_deg": 43.9,
+   "sun_rgb": [
+    0.8579,
+    0.9044,
+    1.0
+   ],
+   "sun_strength": 1.69,
+   "sky_ambient": [
+    1.069,
+    1.1337,
+    1.282
+   ],
+   "ground_ambient": [
+    0.5126,
+    0.535,
+    0.5932
+   ],
+   "horizon_fog": [
+    0.8155,
+    0.8091,
+    0.8471
+   ],
+   "backdrop_exposure": 0.1581
+  },
+  "partly_cloudy": {
+   "source": "kloofendal_48d_partly_cloudy_puresky",
+   "sun_azimuth_deg": 34.19,
+   "sun_elevation_deg": 47.86,
+   "sun_rgb": [
+    0.9923,
+    1.0,
+    0.9085
+   ],
+   "sun_strength": 74608.84,
+   "sky_ambient": [
+    1.0925,
+    1.1634,
+    1.3039
+   ],
+   "ground_ambient": [
+    0.1923,
+    0.2243,
+    0.3204
+   ],
+   "horizon_fog": [
+    0.4401,
+    0.4731,
+    0.5741
+   ],
+   "backdrop_exposure": 0.5226
+  }
+ }
+}

@@ -14,8 +14,9 @@ for m in L['materials']:
   f = json.loads(get('https://api.polyhaven.com/files/' + i)); res = '2k' if size <= 2048 else '4k'
   maps = {'d': f['Diffuse'][res]['jpg']['url'], 'n': f['nor_gl'][res]['jpg']['url'], 'arm': f['arm'][res]['jpg']['url']}
   for k, u in maps.items():
-    im = Image.open(io.BytesIO(get(u))).convert('RGB').resize((size, size), Image.LANCZOS)
-    im.save('%s/%s_%s.webp' % (OUT, i, k), quality=88 if k == 'd' else 92, method=6)
+    sz = size // 2 if k == 'arm' else size
+    im = Image.open(io.BytesIO(get(u))).convert('RGB').resize((sz, sz), Image.LANCZOS)
+    im.save('%s/%s_%s.webp' % (OUT, i, k), quality=84 if k == 'd' else 90, method=6)
   try: open('%s/ref/%s.png' % (OUT, i), 'wb').write(get('https://cdn.polyhaven.com/asset_img/thumbs/%s.png?width=512&height=512' % i))
   except Exception as e: print('no ref', i, e)
   done.append(i); print('OK', i, flush=True)
