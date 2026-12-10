@@ -59,9 +59,13 @@ for o in [x for x in bpy.data.objects if x.get('tw') is not None]:     # live ob
   tw_ = o.get('tw')
   if isinstance(tw_, str) and 'front_az' in tw_ and o.parent is None:
     want = math.atan2(math.sin(az), -math.cos(az))   # importer roots use quaternions: rotate the world matrix
+    if '"building"' in tw_: want += math.radians(float(os.environ.get('FRONT_TURN', '35')))   # three-quarter view, as photographed
     o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(want - _j.loads(tw_)['front_az'], 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
     bpy.context.view_layer.update()
+BUILDING = any(isinstance(o.get('tw'), str) and '"building"' in o.get('tw') for o in bpy.data.objects)
 cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist * 0.93 + mathutils.Vector((0, 0, dist * 0.38))
+if BUILDING:   # buildings are photographed by a person standing on the ground: eye height, a little to the side
+  cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist; cam.location.z = lo.z + 1.65
 cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
 # Fill the frame the way the reference photos do (10 Dec: real-scan controls failed the photo bar because the object
 # sat small in a big flat backdrop: contrast z -3.7). Project the mesh, aim at its projected centre, pull in until the
@@ -70,7 +74,7 @@ from bpy_extras.object_utils import world_to_camera_view as w2c
 FILL = float(os.environ.get('FILL', '0.86')); bpy.context.view_layer.update()
 ms = [o for o in bpy.data.objects if o.type == 'MESH' and o != g]
 P3 = [o.matrix_world @ v.co for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 4000)]]
-for it in range(4):
+for it in range(7):
   bpy.context.view_layer.update(); q = [w2c(sc, cam, p_) for p_ in P3]
   u0, u1 = min(x.x for x in q), max(x.x for x in q); v0, v1 = min(x.y for x in q), max(x.y for x in q)
   aspect = sc.render.resolution_x / sc.render.resolution_y
@@ -82,6 +86,7 @@ for it in range(4):
   # aim at the projected centre, then scale distance so the larger relative extent hits FILL
   k = max((u1 - u0), (v1 - v0)) / FILL
   tgt = c; off = cam.location - tgt; cam.location = tgt + off * k
+  if BUILDING: cam.location.z = lo.z + 1.65
   cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
   # shift the lens so the object's projected centre sits mid-frame
   cam.data.shift_x += (u0 + u1 - 1) * 0.5 * min(1, aspect) ; cam.data.shift_y += (v0 + v1 - 1) * 0.5 * min(1, 1 / aspect)

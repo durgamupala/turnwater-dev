@@ -64,13 +64,15 @@ for j, y in enumerate(ys):
   for i, x in enumerate(xs):
     hit = B_int.ray_cast(Vector((x, y, 0.1)), Vector((0, 0, 1)), 8.0)
     if hit[0] is not None: INT[j, i] = True; HEAD[j, i] = hit[3] >= 1.8
-# exclude the eaves ring: interior must also be enclosed sideways (rays in 8 directions hit within 10 m)
+# exclude the eaves ring: interior must also be enclosed sideways (rays in 8 directions hit within the building's own
+# span: 10 m missed the far gable of a 16 m longhouse)
+RAYMAX = float(max(hi[0] - lo[0], hi[1] - lo[1]) + 1.0)
 for j, y in enumerate(ys):
   for i, x in enumerate(xs):
     if not INT[j, i]: continue
     for k in range(8):
       a = 2 * math.pi * k / 8
-      if B_int.ray_cast(Vector((x, y, 1.0)), Vector((math.cos(a), math.sin(a), 0)), 10.0)[0] is None: INT[j, i] = False; break
+      if B_int.ray_cast(Vector((x, y, 1.0)), Vector((math.cos(a), math.sin(a), 0)), RAYMAX)[0] is None: INT[j, i] = False; break
 start = (1, 1)                                     # a grid corner, outside everything
 B_door_closed = bvh(door_meshes) if door_meshes else None
 F_closed = free_grid(B_door_closed); R_closed = flood(F_closed, start)
