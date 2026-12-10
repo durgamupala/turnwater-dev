@@ -226,27 +226,37 @@ elif RECIPE in ('hand_axe', 'quern'):
     # knapped flint biface: a teardrop body, then each flake removal = a big sphere struck from the edge; every vertex
     # inside a sphere is pushed onto its surface, so neighbouring scars meet in sharp ridges like conchoidal fracture
     L = rnd.uniform(0.14, 0.19); Wd = L * rnd.uniform(0.6, 0.68); Th = L * rnd.uniform(0.32, 0.38)
-    o = blob('axe', (L, Wd, Th), 6, 0.03, 0.0, taper=0.55)
+    o = blob('axe', (L, Wd, Th), 6, 0.03, 0.0, taper=0.8)   # real bifaces are pointed teardrops, not eggs
     me = o.data; vs = me.vertices
     for sgn in (1, -1):
-      for k in range(rnd.randint(44, 60)):
+      for k in range(rnd.randint(34, 44)):
         a_ = rnd.uniform(0, 2 * math.pi); ex = Vector((math.cos(a_) * L * 0.5, math.sin(a_) * Wd * 0.5 * (1 - 0.5 * max(0, math.cos(a_))), 0))
-        Rs = L * rnd.uniform(0.1, 0.2); d_in = Rs * rnd.uniform(0.55, 0.8)
+        Rs = L * rnd.uniform(0.16, 0.36); d_in = Rs * rnd.uniform(0.55, 0.8)   # broad shallow scars that reach the midline: the whole face is facets
         inward = Vector((-ex.x, -ex.y, 0)).normalized()
         # sphere passes just above the edge and scoops inward: the scar starts at the edge, as a struck flake does
-        cen = ex + inward * Rs * 0.3 + Vector((0, 0, sgn * (Rs + Th * rnd.uniform(0.1, 0.2))))   # scar floor stays above the midplane
+        cen = ex + inward * Rs * rnd.uniform(0.3, 0.6) + Vector((0, 0, sgn * (Rs + Th * rnd.uniform(0.08, 0.2))))   # scar floor stays above the midplane
         for v in vs:
           d = v.co - cen
           if d.length < Rs and d.z * sgn < 0: v.co = cen + d.normalized() * Rs
+    # edge retouch: many small, steep removals right on the rim make the sinuous, nibbled edge of real bifaces
+    # (sheet 10 Dec: our edge was one smooth curve, the photos' edges zigzag)
+    for k in range(rnd.randint(70, 90)):
+      sgn = rnd.choice((1, -1)); a_ = rnd.uniform(0, 2 * math.pi)
+      ex = Vector((math.cos(a_) * L * 0.5, math.sin(a_) * Wd * 0.5 * (1 - 0.5 * max(0, math.cos(a_))), 0))
+      Rs = L * rnd.uniform(0.025, 0.06); inward = Vector((-ex.x, -ex.y, 0)).normalized()
+      cen = ex + inward * Rs * 0.2 + Vector((0, 0, sgn * Rs * rnd.uniform(0.75, 0.95)))
+      for v in vs:
+        d = v.co - cen
+        if d.length < Rs and d.z * sgn < 0: v.co = cen + d.normalized() * Rs
     me.update()
     fl = soften(pbr('flint', 'rock_boulder_dry', '1k'), 0.35, (1.05, 0.95, 0.78)); fl.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.4   # patinated flint: cream-tan, waxy
-    cortex = soften(pbr('cortex', 'rock_boulder_dry', '1k'), 0.25, (1.5, 1.47, 1.38))   # chalky white cortex
+    cortex = soften(pbr('cortex', 'rock_boulder_dry', '1k'), 0.25, (1.18, 1.1, 0.95))   # weathered cortex: buff, not white (a white cap read as a white patch)
     me.materials.append(fl); me.materials.append(cortex)
     for f in me.polygons:
       c = f.center
-      if c.x < -L * 0.33 and _nz.noise(c * 60 + Vector((SEED, 1, 2))) > -0.15: f.material_index = 1   # chalky cortex left on the butt
+      if c.x < -L * 0.38 and _nz.noise(c * 60 + Vector((SEED, 1, 2))) > 0.1: f.material_index = 1   # chalky cortex left on the butt
     bpy.context.view_layer.objects.active = o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
-    try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(28))   # flake ridges stay crisp, scar floors stay smooth
+    try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(14))   # flake ridges stay crisp, scar floors stay smooth
     except Exception as e: print('SMOOTH_ANGLE_SKIP', repr(e)[:60])
     uv_scale(o, 0.35); o.rotation_euler = Euler((math.radians(rnd.uniform(-5, 5)), 0, 0)); drop(o, -0.001)
     parts.append(o); info['note'] = 'flake scars procedural (sphere strikes); flint/cortex colour from rock scans'
