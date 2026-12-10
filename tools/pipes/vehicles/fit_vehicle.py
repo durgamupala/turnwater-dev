@@ -87,7 +87,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -161,6 +161,16 @@ elif F['form'] == 'sledge':
   if run_ < 0.55: issues.append('runners touch the ground over %.0f%% of the length (need 55%%)' % (run_ * 100))
   if front.z - lo.z < 0.18: issues.append('front rises %.2f m: it digs in (need 0.18 m)' % (front.z - lo.z))
   if not (0.15 <= deck <= 0.5): issues.append('deck at %.2f m (0.15-0.5)' % deck)
+elif F['form'] == 'cart':
+  # stands on its two wheels only (pole held up at the yoke when hitched), the yoke at an ox's neck, both wheels down
+  g = [v for v in V if v.z < lo.z + 0.02]; gxs = [v.x for v in g]; gys = [v.y for v in g]
+  ends = [max(V, key=lambda v: v.z if v.x > lo.x + 0.85 * size[0] else -1), max(V, key=lambda v: v.z if v.x < lo.x + 0.15 * size[0] else -1)]
+  hitch = max(ends, key=lambda v: v.z)
+  func = {'how': 'rolls', 'ground_x_spread_m': round(max(gxs) - min(gxs), 3) if g else None,
+          'wheels_down': bool(g) and min(gys) < lo.y + 0.25 * size[1] and max(gys) > hi.y - 0.25 * size[1], 'hitch_m': round(hitch.z - lo.z, 3), 'payload_kg': F['payload_kg']}
+  if not g or max(gxs) - min(gxs) > 0.35: issues.append('something besides the wheels touches the ground (ground contact spans %.2f m along the cart)' % (func['ground_x_spread_m'] or -1))
+  if not func['wheels_down']: issues.append('not both wheels on the ground')
+  if not (0.85 <= hitch.z - lo.z <= 1.35): issues.append('yoke at %.2f m: an ox neck is 0.85-1.35 m' % (hitch.z - lo.z))
 fitrep = {'form': F['form'], 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_spec': bb, 'volume_m3': round(vol, 4),
           'mass_kg': round(mass, 2), 'mass_spec': F['mass_kg'], 'com_m': [round(c, 3) for c in com], 'function': func,
           'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}

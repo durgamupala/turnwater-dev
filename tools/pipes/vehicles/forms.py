@@ -6,6 +6,8 @@
 #   raft    - whole logs side by side, two cross poles lashed over them at every log, a steering pole
 #   sledge  - two split-wood runners swept up at the front, short uprights lashed to them carrying crossbars, a deck of
 #             split slats along the crossbars, a bow bar joining the runner tips (pull rope ties there)
+#   cart    - two solid wheels of three planks each (held by two battens, a raised nave), a fixed axle, a plank bed on
+#             two long beams that run on forward as the A-frame draught pole, a yoke bar at the pole tip, low side boards
 # Frame while building: x along the length (front at +x), z up, ground at z = 0.
 import bpy, bmesh, math, mathutils
 from mathutils import Vector as V3
@@ -160,4 +162,55 @@ def sledge():
   USE.append(('load', (xb[0] + xb[-1]) / 2, 0.0, deck))
 
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge}[F['form']]()
+def plank_wheel(c, R, t, mat):
+  """a tripartite plank wheel in the x-z plane at centre c, axis along y: three planks cut to the circle, two battens
+  across them on the outer face, a raised nave"""
+  edges_ = [-R, -R / 3 - 0.01, R / 3 + 0.01, R]   # the middle plank is the widest (it carries the nave)
+  edges_[1] = -R * 0.36; edges_[2] = R * 0.36
+  for k in range(3):
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=40, radius1=R, radius2=R, depth=t)
+    for v in bm.verts: v.co = V3((v.co.x, v.co.z, v.co.y))   # disc axis along y
+    for (co, no) in (((edges_[k] + 0.004, 0, 0), (-1, 0, 0)), ((edges_[k + 1] - 0.004, 0, 0), (1, 0, 0))):
+      if abs(co[0]) >= R - 1e-3: continue
+      r_ = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no, clear_outer=True)
+      cut = [e for e in r_['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
+      if cut: bmesh.ops.holes_fill(bm, edges=cut, sides=0)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for v in bm.verts: v.co += c
+    me = bpy.data.meshes.new('plank'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('plank', me); bpy.context.scene.collection.objects.link(o)
+    me.uv_layers.new(); log_uv(o); jitter(o, 0.004); finish(o, mat)
+  for sgn in (-1, 1):   # battens on the outer face (y offset set by the caller's side)
+    x = sgn * R * 0.5; h = math.sqrt(max(0.0, R * R - x * x)) * 0.92
+    bar(c + V3((x, 0, -h)), c + V3((x, 0, h)), 0.028, mat, sides=6)
+  b = bar(c + V3((0, -t * 1.6, 0)), c + V3((0, t * 1.6, 0)), R * 0.2, mat, sides=12)   # nave
+
+
+def cart():
+  R = F.get('wheel_r', 0.45); t = F.get('wheel_t', 0.08); track = F.get('track_m', 1.3); bedL = F.get('bed_l', 1.6); bedW = F.get('bed_w', 1.0)
+  wood = F.get('wood', 'oak'); x0 = -L_ / 2; xa = x0 + bedL * 0.45            # axle a little behind the bed's middle
+  zb = R + 0.12                                                               # bed underside: axle + bolsters
+  for sgn in (-1, 1): plank_wheel(V3((xa, sgn * track / 2, R)), R, t, wood)
+  bar(V3((xa, -track / 2 - t * 2.2, R)), V3((xa, track / 2 + t * 2.2, R)), 0.05, wood, sides=10)   # axle
+  for sgn in (-1, 1):   # bolster blocks on the axle under each beam
+    bar(V3((xa - 0.06, sgn * bedW * 0.32, R + 0.04)), V3((xa + 0.06, sgn * bedW * 0.32, R + 0.04)), 0.06, wood, sides=8)
+  tip = V3((L_ / 2 - 0.05, 0, H_ - 0.08))
+  for sgn in (-1, 1):   # two beams under the bed, converging forward into the pole (A-frame)
+    a_ = V3((x0, sgn * bedW * 0.32, zb + 0.04)); m_ = V3((x0 + bedL, sgn * bedW * 0.3, zb + 0.04))
+    bar(a_, m_, 0.05, wood, sides=8); bar(m_, tip + V3((-0.25, sgn * 0.03, 0)), 0.045, wood, sides=8)
+  bar(tip + V3((-0.5, 0, 0)), tip, 0.05, wood, sides=8); lash(tip + V3((-0.3, 0, 0)), V3((1, 0, 0)), 0.06)
+  bar(tip + V3((0, -F.get('yoke_w', 1.2) / 2, 0.06)), tip + V3((0, F.get('yoke_w', 1.2) / 2, 0.06)), 0.045, wood, sides=8)   # yoke
+  lash(tip + V3((0, 0, 0.03)), V3((0, 1, 0)), 0.06)
+  n = int(bedL / 0.2); pw = bedL / n
+  for q in range(n):   # cross planks of the bed
+    x = x0 + pw * (q + 0.5); o = bar(V3((x, -bedW / 2, zb + 0.11)), V3((x + rnd.uniform(-.01, .01), bedW / 2, zb + 0.11)), pw * 0.47, wood, sides=6)
+    o.data.transform(o.matrix_world); o.matrix_world = mathutils.Matrix()
+    for v in o.data.vertices: v.co.z = zb + 0.11 + (v.co.z - zb - 0.11) * 0.4
+  for sgn in (-1, 1):   # low side boards on stakes
+    for fx in (0.1, 0.5, 0.9): bar(V3((x0 + bedL * fx, sgn * (bedW / 2 - 0.03), zb + 0.08)), V3((x0 + bedL * fx, sgn * (bedW / 2 - 0.03), zb + 0.42)), 0.025, wood, sides=6)
+    o = bar(V3((x0 + 0.03, sgn * (bedW / 2 - 0.0), zb + 0.3)), V3((x0 + bedL - 0.03, sgn * (bedW / 2 - 0.0), zb + 0.3)), 0.09, wood, sides=6)
+    o.data.transform(o.matrix_world); o.matrix_world = mathutils.Matrix()
+    for v in o.data.vertices: v.co.y = sgn * (bedW / 2) + (v.co.y - sgn * bedW / 2) * 0.3
+  USE.append(('load', x0 + bedL / 2, 0.0, zb + 0.14)); USE.append(('sit', x0 + bedL - 0.15, 0.0, zb + 0.14)); USE.append(('hitch', tip.x, 0.0, tip.z))
+
+
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart}[F['form']]()

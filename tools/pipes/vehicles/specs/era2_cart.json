@@ -1,0 +1,54 @@
+{
+ "id": "era2_cart",
+ "name": "two-wheeled plank-wheel cart",
+ "size": 4.2,
+ "tris": 16000,
+ "prompt": "an ancient two-wheeled ox cart from the early bronze age: two solid wooden wheels each made of three oak planks held by two cross battens with a thick nave, a fixed wooden axle, a plank bed on two beams that run forward into a long A-frame draught pole with a wooden yoke at the tip, low side boards on stakes, hand-hewn timber, rawhide lashings, no metal, old and heavily used, weathered grey wood, dried mud",
+ "avoid": [
+  "spokes",
+  "metal",
+  "iron tyres",
+  "paint",
+  "a modern wagon",
+  "four wheels"
+ ],
+ "photo": {
+  "query": "ox cart solid wooden wheels",
+  "control_query": "wooden cart wheel",
+  "control_scan": "wooden_ladder"
+ },
+ "fit": {
+  "form": "cart",
+  "bbox_m": [
+   4.2,
+   1.6,
+   1.15
+  ],
+  "wheel_r": 0.45,
+  "wheel_t": 0.08,
+  "track_m": 1.3,
+  "bed_l": 1.6,
+  "bed_w": 1.0,
+  "yoke_w": 1.2,
+  "wood": "oak",
+  "density": 700,
+  "mass_kg": 180.0,
+  "payload_kg": 400.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  }
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "wheeled",
+  "name": "cart",
+  "materials": {
+   "oak": {
+    "cells": 1,
+    "density": 700
+   }
+  }
+ }
+}
