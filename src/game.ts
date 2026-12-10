@@ -157,7 +157,7 @@ const WAVES: [number, number, number, number, number, number][][] = [
   // x, z, radius, vx, vz, drop height: the first break, aimed by the ridge itself at the scree where Ama works
   [[60, -11, 1.3, -6, 0.8, 4], [62, -5, 1.0, -5, -1.4, 6], [59, -16, 1.1, -5, 2.2, 3], [64, -9, 0.8, -7, 0, 9]],
   // the second, bigger break: the whole face lets go
-  [[61, -2, 1.5, -6, -1.6, 5], [63, -13, 1.2, -6, 1.2, 8], [58, -20, 1.0, -4, 3.0, 2], [60, -8, 1.7, -5, -0.2, 3], [65, 2, 1.0, -7, -2.4, 10], [62, -24, 1.1, -5, 3.6, 6], [64, -6, 0.9, -8, -0.6, 12]],
+  [[61, -2, 1.5, -6, -1.6, 5], [63, -13, 1.2, -6, 1.2, 8], [58, -20, 1.0, -4, 3.0, 2], [60, -8, 1.7, -5, -0.2, 3], [64, -6, 0.9, -8, -0.6, 12]],
 ];
 function startWave(i: number) {
   rocks.clear(); wave = i; time.clearTrack(); time.track(hero.rew); time.track(rocks.rew); time.reset(i === 0 ? 3 : Math.max(1, time.turns));
@@ -186,6 +186,19 @@ input.grabTest = (x, y) => {
 let picked: Boulder | null = null; let pickedDrag: ReturnType<Input['activeDrag']> = null;
 function screenRay(x: number, y: number) { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return ray; }
 function groundAt(x: number, y: number, h: number) { const r = screenRay(x, y); const t = (h - r.ray.origin.y) / r.ray.direction.y; return t > 0 ? r.ray.origin.clone().addScaledVector(r.ray.direction, t) : null; }
+function deadly(idx: number) { const b = rocks.list[idx]; return rocks.predict(6)[idx].some((pt) => Math.hypot(pt.x - AMA_AT.x, pt.z - AMA_AT.z) < b.r + 0.8 || huts.some((h) => Math.hypot(pt.x - h.x, pt.z - h.z) < b.r + 2.0)); }
+/** Try directions fanning out from the stone's own line; keep the first that harms no one. */
+function autoTurn(b: Boulder) {
+  const idx = rocks.list.indexOf(b); const save = [b.v.x, b.v.z, b.turned];
+  const base = Math.atan2(b.v.x, b.v.z), away = Math.atan2(b.p.x - AMA_AT.x, b.p.z - AMA_AT.z);
+  const tries = [away, base + 1.1, base - 1.1, base + 1.6, base - 1.6, base + 0.6, base - 0.6, base + 2.2, base - 2.2];
+  for (const a of tries) {
+    rocks.turn(b, new THREE.Vector3(Math.sin(a), 0, Math.cos(a)));
+    if (!deadly(idx)) { b.turned = (save[2] as number) + 1; sound.turn(); turnsUsed++; taught.turn = true; combo++; saved++;
+      const sc = (window as any).__tw.screen(b.p.x, b.p.y + b.r + 1, b.p.z); pop(sc[0], sc[1], combo > 1 ? `SAVED ×${combo === 13 ? 12 : combo}` : 'SAVED', '#9ff0e6'); return true; }
+  }
+  b.v.x = save[0] as number; b.v.z = save[1] as number; b.turned = save[2] as number; return false;
+}
 const REACH = 28; // generous: the first stones are still high on the ridge when the player first freezes
 
 input.onPower = (p, down) => {
@@ -202,6 +215,8 @@ time.onEmpty = () => { sound.unfreeze(); hint('Time slips back. Let it build aga
 function begin() {
   sound.start(); sound.resume();
   ui.tap.classList.remove('on');
+  // a direct way in to see what the chapter builds: ?to=400 goes straight to 400 years later
+  if (q.get('to') === '400') { arrive(); loadFutures().then((f) => { futures = f; chosen = f.find((x) => x.need === 'roller') || f[0] || null; if (chosen) startJump(); }); return; }
   if (q.has('skip') || localStorage.getItem('tw_seen_open')) { arrive(); return; }
   if (!opening) showPlanet();
   go('opening'); input.show(false);
@@ -216,7 +231,6 @@ function arrive() {
   post.setView(scene, camera); opening = null; localStorage.setItem('tw_seen_open', '1');
   ui.white.style.transition = 'none'; ui.white.style.opacity = '1';
   hero.place(26, -20, 0.9); go('arrive'); sound.arrive();
-  setTimeout(() => { ui.white.style.transition = 'opacity 2.2s'; ui.white.style.opacity = '0'; }, 60);
 }
 ui.tap.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (stage === 'title') begin(); });
 addEventListener('pointerdown', () => { if (stage === 'opening' && st > 2.5) { lineT = 0.01; arrive(); } });
@@ -240,7 +254,7 @@ function tick(now: number) {
   valley.update(dt, wdt);
   valley.band.update(wdt);
   rocks.update(wdt);
-  npcUpdate(ama, wdt); npcUpdate(unt, dt);
+  npcUpdate(ama, stage === 'fail' && failReason === 'ama' ? dt : wdt); npcUpdate(unt, dt);
 
   // ---- stage logic ----
   const mv = input.read();
@@ -248,6 +262,7 @@ function tick(now: number) {
   const amaD = Math.hypot(hero.pos.x - AMA_AT.x, hero.pos.z - AMA_AT.z);
   const live = rocks.list.filter((b) => b.live).length;
   let slide = 0;
+  skipVisible();
   if (stage === 'title') {
     // slow drift over the valley behind the title
     if (!opening) showPlanet();
@@ -271,6 +286,8 @@ function tick(now: number) {
     else if (ot > 8.6 && ot < 8.7) { ui.line.textContent = 'Someone turned it back'; }
     if (ot > opening.DUR) { lineT = 0.01; arrive(); }
   }
+  // the white of the clouds clears frame by frame (a CSS fade could stall on iPhone and leave the world washed out)
+  if (stage === 'arrive' || (stage === 'walk' && st < 1)) ui.white.style.opacity = String(Math.max(0, 1 - (stage === 'arrive' ? st : 9) / 2.2));
   if (stage === 'arrive') {
     hero.setGlow(Math.max(0, 1 - st / 2.5));
     if (st > 0.8 && st < 0.9) line('Veyra', '6,000 years before the lights went out', 3.6);
@@ -297,12 +314,13 @@ function tick(now: number) {
     if (!taught.freeze) {
       if (st > 1.2) { input.setPower('freeze', true); input.btn.freeze.classList.add('pulse'); time.scale = Math.min(time.scale, 0.015 + Math.max(0, 1 - (st - 1.2) * 1.5) * 0.985); hint('Hold FREEZE', 99); }
     } else input.btn.freeze.classList.remove('pulse');
-    if (time.mode === 'freeze' && !taught.turn) hint('Red paths will kill. Drag a red stone to turn it.', 99);
+    if (time.mode === 'freeze' && !taught.turn) hint('Red paths will kill. Tap a red stone to turn it.', 99);
     if (taught.turn && hintT > 50) hintT = 0.01;
     // collisions with Ama and the huts (only when the world runs)
     if (wdt > 0) for (const b of rocks.list) {
       if (!b.live) continue; const sp = b.v.length();
-      if (Math.hypot(b.p.x - AMA_AT.x, b.p.z - AMA_AT.z) < b.r + 0.6 && sp > 1.5) { failReason = 'ama'; break; }
+      // only a real hit counts: the stone has to reach her body, and she is thrown down by it (no crush hidden in dust)
+      if (Math.hypot(b.p.x - AMA_AT.x, b.p.z - AMA_AT.z) < b.r + 0.3 && b.p.y - b.r < AMA_AT.y + 1.4 && sp > 1.5) { failReason = 'ama'; b.v.multiplyScalar(-0.12); b.v.y = 0; break; }
       for (const h of huts) if (Math.hypot(b.p.x - h.x, b.p.z - h.z) < b.r + 1.8 && sp > 2) { failReason = 'hut'; break; }
       if (failReason) break;
     }
@@ -317,7 +335,8 @@ function tick(now: number) {
     if (st > 4.6) { startWave(1); go('slide2'); }
   } else if (stage === 'fail') {
     // the world holds on the moment of impact; Rewind is the way out
-    time.scale = 0; hero.lock(true); input.setPower('rewind', true, time.turns > 0); input.btn.rewind.classList.toggle('pulse', time.turns > 0);
+    // the impact plays out (she is knocked down) before time holds
+    time.scale = failReason === 'ama' && st < 0.9 ? 0.25 : 0; if (failReason === 'ama') ama.pose = 'fall'; hero.lock(true); input.setPower('rewind', true, time.turns > 0); input.btn.rewind.classList.toggle('pulse', time.turns > 0);
     if (st < 0.1) { line(failReason === 'ama' ? 'Ama is crushed' : failReason === 'escaped' ? 'He is gone, and her invention with him' : 'A hut is smashed, with a family inside', time.turns > 0 ? 'Hold REWIND' : 'No turns of time left. The moment starts again.', 99); }
     if (time.turns <= 0 && st > 2.6) { ui.line.classList.remove('on'); ui.sub.classList.remove('on'); if (failReason === 'escaped') { failReason = ''; startChase(); } else { failReason = ''; startWave(wave); go(wave === 0 ? 'slide1' : 'slide2'); } }
   } else if (stage === 'won') {
@@ -342,6 +361,13 @@ function tick(now: number) {
   if (showPaths > 0.02 && rocks.list.length) drawPaths(rocks.predict(6), showPaths); else drawPaths([], 0);
   let nearest: Boulder | null = null, nd = 1e9;
   for (const b of rocks.list) { if (!b.live) continue; const d = Math.hypot(b.p.x - hero.pos.x, b.p.z - hero.pos.z); if (d < nd) { nd = d; nearest = b; } }
+  // the easy way: while time is stopped (or held for the lesson), TAP a stone and it turns itself to safety
+  const tapsNow = input.taps.splice(0);
+  if ((time.mode === 'freeze' || time.scale < 0.1) && (stage === 'slide1' || stage === 'slide2')) for (const tp of tapsNow) {
+    let best: Boulder | null = null, bd = 90;
+    for (const b of rocks.list) { if (!b.live) continue; const v = b.p.clone().project(camera); const d = Math.hypot((v.x + 1) / 2 * innerWidth - tp.x, (1 - v.y) / 2 * innerHeight - tp.y); if (d < bd) { bd = d; best = b; } }
+    if (best) autoTurn(best);
+  }
   // a turn lands even if both thumbs lift together (Freeze ends in the same instant as the drag)
   if (time.mode === 'freeze' || (picked && pickedDrag?.done)) {
     const drag = input.activeDrag();
@@ -454,8 +480,8 @@ function stonesTick(dt: number) {
   void dt;
 }
 let build: ReturnType<typeof makeBuild> | null = null; let chosen: Future | null = null;
-function startBuild() {
-  chosen = futures.find((x) => x.need === stones!.chosen) || null; if (!chosen) return;
+function startBuild(pick?: Future) {
+  chosen = pick || futures.find((x) => x.need === stones!.chosen) || null; if (!chosen) return;
   stones!.hide(); go('build'); objective(''); input.show(false);
   const w = chosen.snaps[0].works[0];
   const at = new THREE.Vector3(AMA_AT.x - 1.4, 0, AMA_AT.z + 1.6); at.y = groundHeight(at.x, at.z);
@@ -550,7 +576,7 @@ function jumpTick(dt: number) {
     const last = chosen.snaps[chosen.snaps.length - 1]; const w = last.works[0];
     line(`They call it "${chosen.their_word}"`, `${w.said}${last.verdict === 'possibly new' ? ' · nothing on Earth matches it' : ''}`, 6);
   }
-  if (st > 13) {
+  if (st > 14) {
     go('end');
     const secs = Math.round((performance.now() - m2Start) / 1000);
     moment2Stars = 1 + (time.turns >= 2 ? 1 : 0) + (secs < 150 ? 1 : 0);
@@ -561,6 +587,26 @@ function jumpTick(dt: number) {
   }
   void dt;
 }
+
+// ---------- Skip: lets a reviewer (or a stuck player) move on to the next moment ----------
+const skipBtn = document.createElement('button'); skipBtn.textContent = 'Skip ›';
+skipBtn.style.cssText = 'position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:30;padding:8px 14px;border-radius:999px;border:1px solid rgba(244,241,234,.35);background:rgba(7,11,20,.45);color:#F4F1EA;font:600 13px system-ui,sans-serif;letter-spacing:.06em;display:none';
+document.body.appendChild(skipBtn);
+skipBtn.addEventListener('pointerdown', (e) => {
+  e.stopPropagation(); e.preventDefault(); sound.resume();
+  ui.line.classList.remove('on'); ui.sub.classList.remove('on'); lineT = 0; ui.hint.classList.remove('on'); hintT = 0;
+  hero.lock(false); hero.setPose(null); time.setFreeze(false); time.scale = 1; failReason = '';
+  if (stage === 'opening') { arrive(); return; }
+  if (['arrive', 'walk', 'omen', 'slide1', 'between', 'slide2'].includes(stage) || (stage === 'fail' && wave >= 0 && !unt.root.visible)) {
+    rocks.clear(); unt.root.visible = false; taught.freeze = taught.turn = true; go('won'); return; }
+  if (stage === 'won' || stage === 'card') { ui.card.classList.remove('on'); startStones(); return; }
+  if (stage === 'stones') { const f = futures.find((x) => x.need === 'roller') || futures[0]; if (f) { hero.place(AMA_AT.x - 2.2, AMA_AT.z + 0.6, Math.PI / 2); startBuild(f); } return; }
+  if (stage === 'build') { startThief(); return; }
+  if (stage === 'thief' || stage === 'chase' || stage === 'fail') { const p2 = unt.root.position; hero.place(p2.x - 1.5, p2.z, Math.PI / 2); go('caught'); objective(''); input.show(false); return; }
+  if (stage === 'caught') { startJump(); return; }
+  if (stage === 'jump') { st = 14.5; return; }
+});
+function skipVisible() { skipBtn.style.display = ['title', 'home', 'end'].includes(stage) ? 'none' : ''; }
 
 // ---------- Your People: the band you saved, growing while you are away ----------
 let settlement: ReturnType<typeof makeSettlement> | null = null; let homePanel: HTMLDivElement | null = null;

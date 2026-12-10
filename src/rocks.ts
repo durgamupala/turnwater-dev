@@ -96,12 +96,12 @@ export function makeRocks(scene: THREE.Scene) {
   const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3)); dg.setAttribute('aLife', new THREE.BufferAttribute(dl, 1)); dg.setAttribute('aSize', new THREE.BufferAttribute(ds, 1));
   const dm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: { value: 400 } },
     vertexShader: 'attribute float aLife; attribute float aSize; varying float vL; uniform float uScale; void main(){ vL = aLife; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * (1.6 - aLife * 0.6) * uScale / -mv.z; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'varying float vL; void main(){ float d = length(gl_PointCoord - 0.5); if (vL <= 0.0) discard; float a = smoothstep(0.5, 0.0, d) * vL * 0.28; gl_FragColor = vec4(vec3(0.5, 0.45, 0.38), a); }' });
+    fragmentShader: 'varying float vL; void main(){ float d = length(gl_PointCoord - 0.5); if (vL <= 0.0) discard; float a = smoothstep(0.5, 0.0, d) * vL * 0.16; gl_FragColor = vec4(vec3(0.5, 0.45, 0.38), a); }' });
   const dust = new THREE.Points(dg, dm); dust.frustumCulled = false; dust.renderOrder = 3; scene.add(dust);
   function puff(at: THREE.Vector3, n: number, k: number) {
     for (let i = 0; i < n; i++) {
       const j = di++ % DUST; dp.set([at.x + (Math.random() - 0.5) * k, at.y + Math.random() * 0.4, at.z + (Math.random() - 0.5) * k], j * 3);
-      dv.set([(Math.random() - 0.5) * 2.4, 0.6 + Math.random() * 1.6, (Math.random() - 0.5) * 2.4], j * 3); dl[j] = 1; ds[j] = 1.0 + Math.random() * 1.6 * k;
+      dv.set([(Math.random() - 0.5) * 2.4, 0.6 + Math.random() * 1.6, (Math.random() - 0.5) * 2.4], j * 3); dl[j] = 1; ds[j] = 0.7 + Math.random() * 1.0 * k;
     }
   }
 
