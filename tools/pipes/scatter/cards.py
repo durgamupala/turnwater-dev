@@ -21,7 +21,7 @@ if len(ms) > 1: bpy.ops.object.join()
 tree = bpy.context.view_layer.objects.active
 for o in list(sc.objects):
   if o != tree: bpy.data.objects.remove(o, do_unlink=True)
-vs = np.array([v.co[:] for v in tree.data.vertices]); mn, mx = vs.min(0), vs.max(0)
+vs = np.zeros(len(tree.data.vertices) * 3, np.float32); tree.data.vertices.foreach_get('co', vs); vs = vs.reshape(-1, 3); mn, mx = vs.min(0), vs.max(0); del vs   # foreach_get: the 480 MB fir ran out of memory with per-vertex tuples
 tree.data.transform(Matrix.Translation((-(mn[0] + mx[0]) / 2, -(mn[1] + mx[1]) / 2, -mn[2])))
 def is_leaf(m):
   b = m and m.use_nodes and m.node_tree.nodes.get('Principled BSDF'); return bool(b and b.inputs['Alpha'].is_linked)
@@ -29,14 +29,14 @@ leaf_idx = [i for i, m in enumerate(tree.data.materials) if is_leaf(m)]
 
 # ---- split leaves from bark
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
-for p in tree.data.polygons: p.select = p.material_index in leaf_idx
+mi_ = np.zeros(len(tree.data.polygons), np.int32); tree.data.polygons.foreach_get('material_index', mi_); tree.data.polygons.foreach_set('select', np.isin(mi_, leaf_idx)); del mi_
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
 leaves = [o for o in sc.objects if o != tree][0]; bark = tree
-nb = sum(len(p.vertices) - 2 for p in bark.data.polygons); nl = len(leaves.data.polygons)
+lt_ = np.zeros(len(bark.data.polygons), np.int32); bark.data.polygons.foreach_get('loop_total', lt_); nb = int((lt_ - 2).sum()); del lt_; nl = len(leaves.data.polygons)
 print('SPLIT bark', nb, 'leaf faces', nl, flush=True)
 
 # ---- cluster leaf faces (k-means on face centres, area-weighted seeds)
-fc = np.array([p.center[:] for p in leaves.data.polygons])
+fc = np.zeros(len(leaves.data.polygons) * 3, np.float32); leaves.data.polygons.foreach_get('center', fc); fc = fc.reshape(-1, 3)
 rng = np.random.default_rng(7)
 def kmeans(X, k, it=12):
   Xf = X; X = X if len(X) < 200000 else X[rng.choice(len(X), 200000, replace=False)]
@@ -107,7 +107,7 @@ def cards(parts, tag):
   quads = []
   for o in parts: o.hide_render = True
   for n, o in enumerate(parts):
-    P = np.array([v.co[:] for v in o.data.vertices]); c = P.mean(0)
+    P = np.zeros(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', P); P = P.reshape(-1, 3); c = P.mean(0)
     U, S, Vt = np.linalg.svd(P - c, full_matrices=False)
     ax_u, ax_v, nrm = Vt[0], Vt[1], Vt[2]
     out = np.array([c[0], c[1], 0.0]); out = out / (np.linalg.norm(out) + 1e-6)
