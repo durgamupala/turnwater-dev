@@ -27,6 +27,14 @@ for a in L['assets']:
   if not line: print('FAIL', i, r.stdout[-800:], r.stderr[-800:]); continue
   bf = [l for l in r.stdout.splitlines() if l.startswith('BUDGET_FAIL')]
   if bf: print('FAIL', i, 'over triangle budget', bf[:4], flush=True); continue
+  # white patches + material sanity (qa/delight.py, patch mode: scans keep their photo albedo, only clumped pale
+  # blotches are recoloured; roughness floored so grass/rock don't read wet)
+  env = dict(os.environ, DELIGHT_MODE='patch', ROUGH_MIN=str(a.get('rough_min', 0.45)))
+  r = subprocess.run([BPY, os.path.join(HERE, '..', 'qa', 'delight.py'), '--', raw, raw + '.d.glb', os.path.join(OUT, i + '_delight.json')], capture_output=True, text=True, env=env)
+  dl = [l for l in r.stdout.splitlines() if l.startswith('DELIGHT')]
+  if not dl or not os.path.exists(raw + '.d.glb'): print('FAIL', i, 'delight', r.stdout[-400:], r.stderr[-400:]); continue
+  if not dl[0].startswith('DELIGHT PASS'): print('FAIL', i, 'white patches remain', dl[0][:300], flush=True); continue
+  os.replace(raw + '.d.glb', raw)
   out = os.path.join(OUT, i + '.glb')
   subprocess.run(GT.split() + ['resize', raw, out + '.t.glb', '--width', '1024', '--height', '1024'], capture_output=True)
   subprocess.run(GT.split() + ['webp', out + '.t.glb', out + '.u.glb', '--quality', '82'], capture_output=True)

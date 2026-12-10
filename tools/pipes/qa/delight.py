@@ -8,8 +8,12 @@
 #   blender -b -P delight.py -- IN_bl.glb OUT_bl.glb REPORT.json
 import bpy, sys, json, os
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import patches
 A = sys.argv[sys.argv.index('--') + 1:]; IN, OUT, REP = A[0], A[1], A[2]
 G = float(os.environ.get('DELIGHT_G', '0.55'))
+# DELIGHT_MODE=patch (scanned textures: real photo albedo, no baked light to remove): only the clumped pale blotches
+# that read as white patches (qa/patches.py) are recoloured, feathered; no shading compression.
+MODE = os.environ.get('DELIGHT_MODE', 'full')
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN)
 def srgb2lin(c): return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 def lin2srgb(c): return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.clip(c, 0, None), 1 / 2.4) - 0.055)
@@ -68,15 +72,21 @@ for m in bpy.data.materials:
   # 1) highlights: pale + bright -> object's hue, brightness capped at 1.3 x median, blended by how strongly it reads as glare
   glare = np.clip((l / med_l - 1.2) / 0.6, 0, 1) * np.clip((0.7 * med_s - sat) / (0.5 * med_s + 1e-4), 0, 1)
   lc = np.minimum(l, 1.3 * med_l)
+  if MODE == 'patch':
+    bm = ((l > 1.5 * med_l) & (sat < 0.5 * med_s) & used).astype(np.float64)
+    glare = np.maximum(glare, bm) * np.clip((patches.density(bm) - 0.15) / 0.2, 0, 1)   # only where blotches clump
+    glare = patches.box(glare, 2)
   lin = lin * (1 - glare[..., None]) + (hue[None, None, :] * lc[..., None]) * glare[..., None]
   # 2) shading: compress luminance around the median, keep each texel's chroma
-  l2 = lin @ np.array([0.2126, 0.7152, 0.0722]); lt = med_l * np.power(np.maximum(l2, 1e-5) / med_l, G)
-  lin = np.where(used[..., None], lin * (lt / np.maximum(l2, 1e-5))[..., None], lin)
-  b1, _, _ = blotch(lin, med_l, med_s)
+  if MODE != 'patch':
+    l2 = lin @ np.array([0.2126, 0.7152, 0.0722]); lt = med_l * np.power(np.maximum(l2, 1e-5) / med_l, G)
+    lin = np.where(used[..., None], lin * (lt / np.maximum(l2, 1e-5))[..., None], lin)
+  b1, _, _ = blotch(lin, med_l, med_s); _, p0 = patches.measure(srgb2lin(rgb), used); _, p1 = patches.measure(lin, used)
   px[..., :3] = np.clip(lin2srgb(np.clip(lin, 0, 1)), 0, 1); im.pixels[:] = px.ravel()
   im.pack()
-  rep['images'].append({'image': im.name, 'material': m.name, 'median_l': round(med_l, 4), 'blotch_before': round(b0, 4), 'blotch_after': round(b1, 4), 'glare_texels': round(float((glare > 0.5).mean()), 4)})
-rep['blotch_max_after'] = max([x['blotch_after'] for x in rep['images']] or [0]); rep['verdict'] = 'PASS' if rep['blotch_max_after'] <= 0.01 else 'FIX'
+  rep['images'].append({'image': im.name, 'material': m.name, 'median_l': round(med_l, 4), 'blotch_before': round(b0, 4), 'blotch_after': round(b1, 4), 'patches_before': round(p0, 4), 'patches_after': round(p1, 4), 'glare_texels': round(float((glare > 0.5).mean()), 4)})
+rep['blotch_max_after'] = max([x['blotch_after'] for x in rep['images']] or [0]); rep['patches_max_after'] = max([x['patches_after'] for x in rep['images']] or [0])
+rep['verdict'] = 'PASS' if rep['patches_max_after'] <= patches.PATCH_MAX and (MODE == 'patch' or rep['blotch_max_after'] <= 0.01) else 'FIX'
 for o in bpy.context.scene.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True)
 json.dump(rep, open(REP, 'w'), indent=1); print('DELIGHT', rep['verdict'], json.dumps(rep['images']))
