@@ -63,3 +63,4 @@ invent3@p20: CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/r
 people1@p12: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people1 --cands 2 --model trellis2
 invent4@p20: CRAFTS=3 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent4
 invent5@p20: CRAFTS=3 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent5
+people2@p12: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people2 --cands 3 --model trellis2
