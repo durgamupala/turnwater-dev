@@ -203,7 +203,7 @@ elif SCENE == 'shore':
     for i in range(N): a = j * (N + 1) + i; fs.append((a, a + 1, a + N + 2, a + N + 1))
   bm_.from_pydata(vs, [], fs); bed = bpy.data.objects.new('bed', bm_); sc.collection.objects.link(bed)
   for p in bm_.polygons: p.use_smooth = True
-  bed.data.materials.append(scan_mat('sand', os.environ.get('SAND', 'coast_sand_01'), 2.0, tint=(1.3, 1.18, 0.95), wet=(0.05, 0.55)))
+  bed.data.materials.append(scan_mat('sand', os.environ.get('SAND', 'dense_sand'), 2.0, tint=(1.3, 1.28, 1.2), wet=(0.05, 0.55)))
   o, md = ocean('sea', 100, 12, WIND, 0.5, 0.8, 0.45, 4, depth_m=6.0)
   o.location = (-120, -200, 0)
   # shoaling: the solver is deep-water; near the beach wave height falls with depth and the surface never rises
@@ -254,7 +254,7 @@ elif SCENE == 'shore':
     dz = t.nodes.new('ShaderNodeMath'); dz.operation = 'SUBTRACT'; t.links.new(sx.outputs['Z'], dz.inputs[0]); t.links.new(bz.outputs[0], dz.inputs[1])
     mr = t.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.3; mr.inputs['From Max'].default_value = 4.0; t.links.new(dz.outputs[0], mr.inputs['Value'])
     return mr.outputs[0], SHALLOW, DEEP
-  SHALLOW = tuple(float(x) for x in os.environ.get('SHORE_SHALLOW', '0.05,0.16,0.13').split(',')); DEEP = tuple(float(x) for x in os.environ.get('SHORE_DEEP', '0.008,0.045,0.05').split(','))
+  SHALLOW = tuple(float(x) for x in os.environ.get('SHORE_SHALLOW', '0.07,0.26,0.2').split(',')); DEEP = tuple(float(x) for x in os.environ.get('SHORE_DEEP', '0.015,0.1,0.1').split(','))
   params.update({'shallow_rgb': SHALLOW, 'deep_rgb': DEEP})
   o.data.materials.append(water_mat((0.5, 0.08, 0.1), (0.45, 0.95, 0.85), shore_foam, scat_density=0.6, depth_body=shore_body))   # coastal: a little more particle absorption
   # camera: standing on the beach above the swash, looking out along the shore toward the sea
