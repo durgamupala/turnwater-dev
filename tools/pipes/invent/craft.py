@@ -240,8 +240,12 @@ def block(cx, cy, z, lx, ly, lz, mat, yaw=0.0, rough=False):
   """one rough dressed stone: a bevelled box, its faces knocked uneven"""
   bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, cy, z + lz / 2), rotation=(0, 0, yaw)); o = bpy.context.object
   o.scale = (lx, ly, lz); bpy.ops.object.transform_apply(scale=True)
-  md = o.modifiers.new('bv', 'BEVEL'); md.width = min(lx, ly, lz) * 0.12; md.segments = 2; bpy.ops.object.modifier_apply(modifier='bv')
-  bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=2); bpy.ops.object.mode_set(mode='OBJECT')
+  md = o.modifiers.new('bv', 'BEVEL'); md.width = min(lx, ly, lz) * (0.05 if rough else 0.12); md.segments = 1 if rough else 2; bpy.ops.object.modifier_apply(modifier='bv')
+  bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=4 if rough else 2); bpy.ops.object.mode_set(mode='OBJECT')
+  if rough:   # field stone breaks in facets: cellular dents and ridges across each face, not a pillow
+    tx = bpy.data.textures.get('stonefacets') or bpy.data.textures.new('stonefacets', 'VORONOI'); tx.noise_scale = min(lx, ly, lz) * 0.9
+    md = o.modifiers.new('fc', 'DISPLACE'); md.texture = tx; md.strength = min(lx, ly, lz) * 0.09; md.mid_level = 0.5; md.texture_coords = 'GLOBAL'
+    bpy.ops.object.modifier_apply(modifier='fc')
   jitter(o, min(lx, ly, lz) * (0.14 if rough else 0.08))
   if rough:   # field stone, not dressed: each sits a little canted and proud or shy of the wall face
     o.rotation_euler = (rnd.uniform(-.035, .035), rnd.uniform(-.035, .035), yaw + rnd.uniform(-.04, .04)); bpy.ops.object.transform_apply(rotation=True)
