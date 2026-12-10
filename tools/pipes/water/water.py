@@ -163,7 +163,8 @@ if SCENE == 'sea':
   view = (look * math.cos(1.2) + side_ * math.sin(1.2)).normalized()
   cam.location = Vector((0, 0, 3.2))
   cam_d.lens = 35
-  tgt = cam.location + view * 100 + Vector((0, 0, -3.2 - 100 * math.tan(math.radians(4))))
+  PITCH = float(os.environ.get('SEA_PITCH', 6 if SEED % 2 else 24)); params['pitch_deg'] = PITCH   # even seeds look down at the surface (like most real sea-surface photos)
+  tgt = cam.location + view * 100 + Vector((0, 0, -100 * math.tan(math.radians(PITCH))))
   cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
   photo_query = 'ocean waves'
 elif SCENE == 'shore':
