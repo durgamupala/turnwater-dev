@@ -73,6 +73,14 @@ def weathered(src_mat, grey=0.45, dark=0.85):
       g_ = (px[:, :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32))[:, None]
       px[:, :3] = np.clip((px[:, :3] * (1 - grey) + g_ * grey) * dark, 0, 1); im.pixels[:] = px.ravel(); im.pack(); n.image = im
   return m
+def soften(src_mat, k=0.4, tint=(1, 1, 1)):
+  """copy of a material with its colour texture pulled toward its mean (flint/chert: waxy, low-contrast mottling)"""
+  m = src_mat.copy(); m.name = src_mat.name + '_soft'
+  for n in m.node_tree.nodes:
+    if n.type == 'TEX_IMAGE' and n.image and n.image.colorspace_settings.name == 'sRGB':
+      im = n.image.copy(); im.name = n.image.name + '_soft'; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
+      mu = px[:, :3].mean(0); px[:, :3] = np.clip((mu + (px[:, :3] - mu) * k) * np.array(tint, np.float32), 0, 1); im.pixels[:] = px.ravel(); im.pack(); n.image = im
+  return m
 def stick(L, r0, bark, grain, bend=0.06, seg=10, rings=None):
   """a gathered dead branch: tapered, gently bent tube with bark-scan sides and pale cut/broken ends"""
   rings = rings or max(6, int(L / 0.05)); bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
@@ -221,9 +229,9 @@ elif RECIPE in ('hand_axe', 'quern'):
     o = blob('axe', (L, Wd, Th), 6, 0.03, 0.0, taper=0.55)
     me = o.data; vs = me.vertices
     for sgn in (1, -1):
-      for k in range(rnd.randint(26, 36)):
+      for k in range(rnd.randint(44, 60)):
         a_ = rnd.uniform(0, 2 * math.pi); ex = Vector((math.cos(a_) * L * 0.5, math.sin(a_) * Wd * 0.5 * (1 - 0.5 * max(0, math.cos(a_))), 0))
-        Rs = L * rnd.uniform(0.14, 0.26); d_in = Rs * rnd.uniform(0.55, 0.8)
+        Rs = L * rnd.uniform(0.1, 0.2); d_in = Rs * rnd.uniform(0.55, 0.8)
         inward = Vector((-ex.x, -ex.y, 0)).normalized()
         # sphere passes just above the edge and scoops inward: the scar starts at the edge, as a struck flake does
         cen = ex + inward * Rs * 0.3 + Vector((0, 0, sgn * (Rs + Th * rnd.uniform(0.1, 0.2))))   # scar floor stays above the midplane
@@ -231,12 +239,15 @@ elif RECIPE in ('hand_axe', 'quern'):
           d = v.co - cen
           if d.length < Rs and d.z * sgn < 0: v.co = cen + d.normalized() * Rs
     me.update()
-    fl = pbr('flint', 'dark_rock', '1k'); fl.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.45
-    cortex = weathered(pbr('cortex', 'rock_surface', '1k'), 0.6, 1.25)
+    fl = soften(pbr('flint', 'rock_boulder_dry', '1k'), 0.35, (1.05, 0.95, 0.78)); fl.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.4   # patinated flint: cream-tan, waxy
+    cortex = soften(pbr('cortex', 'rock_boulder_dry', '1k'), 0.25, (1.5, 1.47, 1.38))   # chalky white cortex
     me.materials.append(fl); me.materials.append(cortex)
     for f in me.polygons:
       c = f.center
       if c.x < -L * 0.33 and _nz.noise(c * 60 + Vector((SEED, 1, 2))) > -0.15: f.material_index = 1   # chalky cortex left on the butt
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
+    try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(28))   # flake ridges stay crisp, scar floors stay smooth
+    except Exception as e: print('SMOOTH_ANGLE_SKIP', repr(e)[:60])
     uv_scale(o, 0.35); o.rotation_euler = Euler((math.radians(rnd.uniform(-5, 5)), 0, 0)); drop(o, -0.001)
     parts.append(o); info['note'] = 'flake scars procedural (sphere strikes); flint/cortex colour from rock scans'
     info['sources'] += ['dark_rock', 'rock_surface']
