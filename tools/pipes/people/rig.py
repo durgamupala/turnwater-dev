@@ -338,6 +338,31 @@ for o in mo: bpy.data.objects.remove(o, do_unlink=True)
 SKC = [float(x) for x in os.environ.get('SKIRT_CURVE', '0.35,15,60').split(',')]
 def curve(a_deg):
   a_deg = min(a_deg, 360 - a_deg); f0, a0, a1 = SKC; u = min(1.0, max(0.0, (a_deg - a0) / max(1e-3, a1 - a0))); return f0 + (1 - f0) * u * u * (3 - 2 * u)
+def collide(p, segs):
+  """push garment/leg points out of the posed leg capsules (see the motion check); returns p and the p95 push"""
+  push95 = 0.0
+  # leg capsule collision (10 Dec, build thread): no weighting of a fused mid-thigh tunic keeps a sprinting thigh
+  # out of the cloth, so garment points are pushed out of the posed leg capsules to the leg radius, the cheap
+  # cloth collision games run in the vertex shader. The game does the same (extras tw.collide + _COLLIDE radius).
+  # Stretch and poke below are measured AFTER the push: what the player sees.
+  best = np.full(len(p), np.inf); cp = np.zeros_like(p); scl = np.ones(len(p)); draw = np.zeros(len(p))
+  for si_, (a_, b_) in enumerate(segs):
+    ab = b_ - a_; tt_ = np.clip(((p - a_) @ ab) / (ab @ ab), 0, 1); q = a_ + tt_[:, None] * ab
+    dd = np.linalg.norm(p - q, axis=1)
+    # near the hip socket the capsule narrows to CHIP_MIN of the radius (a full-radius thigh head shoved the lap out in a crouch)
+    sc_ = (CHMIN + (1 - CHMIN) * np.clip(tt_ / max(1e-6, CHIP), 0, 1)) if si_ < 2 else np.ones(len(p))
+    de = dd / sc_; w_ = de < best; best[w_] = de[w_]; cp[w_] = q[w_]; scl[w_] = sc_[w_]; draw[w_] = dd[w_]
+  rc = COLR * np.minimum(REST_D, R0) * np.where(SKIRT, 1.0, CSKIN); inn = CBAND & (best < rc)   # skin and tight cloth keep their own rest gap: no seam at the garment edge
+  if inn.any():
+    dirv = (p[inn] - cp[inn]) / (draw[inn][:, None] + 1e-9)
+    R_ = rc[inn] * scl[inn]
+    # (optional, off: tried 10 Dec, left deep points inside = poke 11%) soft push: inside points keep their order (d -> R*(2/3 + x^3/3), x = d/R, smooth at d = R) instead of all
+    # landing on one shell, which pinched the lap of a crouch into a seam (garment stretch 3.3)
+    nd_ = R_ * (2 / 3 + (draw[inn] / R_) ** 3 / 3) if CSOFT else R_
+    tgt_ = cp[inn] + dirv * nd_[:, None]; p[inn] = p[inn] + (tgt_ - p[inn]) * CFADE[inn][:, None]   # fades out over the hip: no seam with the belly
+    push95 = (float(np.percentile(nd_ - draw[inn], 95)))
+  return p, push95
+
 def drive_skirt():
   # the game's rule (armature extras tw.drivers), applied here so the gates and the sheet see what the game will show
   if 'SKB' not in globals() or 'skirt_front_c' not in arm.pose.bones: return
@@ -375,26 +400,8 @@ for nm in TEST:
     dp = np.min([seg_d(p, a_, b_) for a_, b_ in segs], axis=0)
     gm = SKIRT & (REST_D > R0)
     if COLLIDE:
-      # leg capsule collision (10 Dec, build thread): no weighting of a fused mid-thigh tunic keeps a sprinting thigh
-      # out of the cloth, so garment points are pushed out of the posed leg capsules to the leg radius, the cheap
-      # cloth collision games run in the vertex shader. The game does the same (extras tw.collide + _COLLIDE radius).
-      # Stretch and poke below are measured AFTER the push: what the player sees.
-      best = np.full(len(p), np.inf); cp = np.zeros_like(p); scl = np.ones(len(p)); draw = np.zeros(len(p))
-      for si_, (a_, b_) in enumerate(segs):
-        ab = b_ - a_; tt_ = np.clip(((p - a_) @ ab) / (ab @ ab), 0, 1); q = a_ + tt_[:, None] * ab
-        dd = np.linalg.norm(p - q, axis=1)
-        # near the hip socket the capsule narrows to CHIP_MIN of the radius (a full-radius thigh head shoved the lap out in a crouch)
-        sc_ = (CHMIN + (1 - CHMIN) * np.clip(tt_ / max(1e-6, CHIP), 0, 1)) if si_ < 2 else np.ones(len(p))
-        de = dd / sc_; w_ = de < best; best[w_] = de[w_]; cp[w_] = q[w_]; scl[w_] = sc_[w_]; draw[w_] = dd[w_]
-      rc = COLR * np.minimum(REST_D, R0) * np.where(SKIRT, 1.0, CSKIN); inn = CBAND & (best < rc)   # skin and tight cloth keep their own rest gap: no seam at the garment edge
-      if inn.any():
-        dirv = (p[inn] - cp[inn]) / (draw[inn][:, None] + 1e-9)
-        R_ = rc[inn] * scl[inn]
-        # (optional, off: tried 10 Dec, left deep points inside = poke 11%) soft push: inside points keep their order (d -> R*(2/3 + x^3/3), x = d/R, smooth at d = R) instead of all
-        # landing on one shell, which pinched the lap of a crouch into a seam (garment stretch 3.3)
-        nd_ = R_ * (2 / 3 + (draw[inn] / R_) ** 3 / 3) if CSOFT else R_
-        tgt_ = cp[inn] + dirv * nd_[:, None]; p[inn] = p[inn] + (tgt_ - p[inn]) * CFADE[inn][:, None]   # fades out over the hip: no seam with the belly
-        PUSH.append(float(np.percentile(nd_ - draw[inn], 95)))
+      p, pu_ = collide(p, segs)
+      if pu_: PUSH.append(pu_)
       dp = np.min([seg_d(p, a_, b_) for a_, b_ in segs], axis=0)
     poke = max(poke, float(((dp < 0.75 * R0) & gm).sum() / max(1, gm.sum())))
     if os.environ.get('SKDBG') and nm == 'OverhandThrow':
@@ -467,7 +474,15 @@ rep['verdict'] = 'PASS' if all(rep['gates'].values()) else 'FIX'
 for nm, f in frames:
   arm.animation_data.action = acts.get(nm) or next(x for n, x in acts.items() if n.startswith(nm))
   if hasattr(arm.animation_data.action, 'slots'): arm.animation_data.action_slot = arm.animation_data.action.slots[0]
-  sc.frame_set(f); drive_skirt(); sc.render.filepath = OUT + '/pose_%s.png' % nm; bpy.ops.render.render(write_still=True); shots.append(sc.render.filepath)
+  sc.frame_set(f); drive_skirt(); sc.render.filepath = OUT + '/pose_%s.png' % nm
+  if COLLIDE:   # render what the game shows: the posed mesh after the leg collision
+    dg_ = bpy.context.evaluated_depsgraph_get(); ev_ = body.evaluated_get(dg_); me_ = bpy.data.meshes.new_from_object(ev_)
+    segs_ = [(np.array(arm.matrix_world @ arm.pose.bones[n].head), np.array(arm.matrix_world @ arm.pose.bones[n].tail)) for n in ('thigh_l', 'thigh_r', 'calf_l', 'calf_r')]
+    pp_ = np.array([vv.co[:] for vv in me_.vertices]); pp_, _ = collide(pp_, segs_); me_.vertices.foreach_set('co', pp_.ravel().astype(np.float32)); me_.update()
+    tmp_ = bpy.data.objects.new('posed', me_); sc.collection.objects.link(tmp_); tmp_.matrix_world = body.matrix_world.copy(); body.hide_render = True
+    bpy.ops.render.render(write_still=True); body.hide_render = False; bpy.data.objects.remove(tmp_); bpy.data.meshes.remove(me_)
+  else: bpy.ops.render.render(write_still=True)
+  shots.append(sc.render.filepath)
 try:
   from PIL import Image
   ims = [Image.open(p).convert('RGBA') for p in shots]; sheet = Image.new('RGB', (360 * len(ims), 560), (128, 128, 128))
