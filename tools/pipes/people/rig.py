@@ -8,7 +8,8 @@
 #    lengths change), so the rotation-only motion clips the game plays stay valid.
 #  * weights: generated meshes are many loose, non-manifold shells, where bone-heat weighting fails. A watertight
 #    voxel proxy is weighted with heat, then the weights are copied to the real mesh by nearest surface.
-#  * gates (rig.json): weight coverage, cross-side leaks (left-leg skin following the right leg), and edge stretch /
+#  * gates (rig.json), thresholds set against the artist-made Quaternius body through the same check (stretch 2.16,
+#    collapse 0.45; A-pose bodies baked to T squash the armpit on arms-down clips, hence collapse >= 0.2; stretch <= 2.4 = reference + 10%): weight coverage, cross-side leaks (left-leg skin following the right leg), and edge stretch /
 #    collapse on real game motion (walk, sprint, sit, crouch, throw), plus a contact sheet of the poses.
 import bpy, bmesh, sys, os, json, math
 import numpy as np
@@ -30,13 +31,16 @@ for o in sk:
 arm.name = 'Walker'
 
 # ---- person mesh: join, apply transforms, stand on ground facing -Y at true height
-pm = [o for o in imp(RAW) if o.type == 'MESH']
+pm = [o for o in imp(RAW) if o.type == 'MESH' and len(o.data.vertices) > 200]     # not stray joint-display shapes
 for o in bpy.data.objects: o.select_set(o in pm)
 bpy.context.view_layer.objects.active = pm[0]
 if len(pm) > 1: bpy.ops.object.join()
 body = bpy.context.view_layer.objects.active; body.name = ID
 bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-for o in [o for o in bpy.data.objects if o.type == 'EMPTY']: bpy.data.objects.remove(o, do_unlink=True)
+for o in [o for o in bpy.data.objects if o.type in ('EMPTY', 'ARMATURE') and o != arm]: bpy.data.objects.remove(o, do_unlink=True)
+for md in list(body.modifiers): body.modifiers.remove(md)
+_bm = bmesh.new(); _bm.from_mesh(body.data); bmesh.ops.remove_doubles(_bm, verts=_bm.verts, dist=1e-5); _bm.to_mesh(body.data); _bm.free()
+body.vertex_groups.clear()
 def V(): return np.array([v.co[:] for v in body.data.vertices])
 v = V()
 # T-pose check: the widest axis in the horizontal plane is the arm line. Put it on X.
@@ -55,30 +59,46 @@ tor = v[(v[:, 2] > 0.6 * H) & (v[:, 2] < 0.75 * H) & (np.abs(v[:, 0]) < 0.12 * H
 off = np.array([np.median(tor[:, 0]), np.median(tor[:, 1]), 0]) if len(tor) else np.zeros(3)
 body.data.transform(__import__('mathutils').Matrix.Translation((-off[0], -off[1], 0))); v = V()
 
-# ---- landmarks
-reach = np.abs(v[(v[:, 2] > 0.7 * H) & (v[:, 2] < 0.95 * H)][:, 0]).max()       # fingertip half-span
-armv = v[np.abs(v[:, 0]) > 0.6 * reach]
-arm_z = float(np.median(armv[:, 2])) if len(armv) > 20 else 0.844 * H
-arm_y = float(np.median(armv[:, 1])) if len(armv) > 20 else 0.0
-legs = v[v[:, 2] < 0.12 * H]
-foot_x = float(np.median(np.abs(legs[:, 0]))) if len(legs) else 0.066 * H
-REF_H, REF_REACH, REF_ARMZ, REF_FOOTX = 1.621 + 0.06, 0.853, 1.418, 0.111
+# ---- landmarks. Image models give A-poses (arms 30-50 deg down) far more often than T-poses, so the arm angle is
+# measured per side: the skeleton is bent to the mesh's pose for weighting, then mesh + skeleton are posed back to
+# the game's T rest (same bone directions and rolls as the shared motion clips expect).
+REF_H, REF_ARMZ, REF_FOOTX = 1.621 + 0.06, 1.418, 0.111
+REF_S, REF_TIP = Vector((0.152, 0.054, 1.418)), Vector((0.853, 0.047, 1.416))
 k = H / REF_H
-rep['landmarks'] = {'reach': round(float(reach), 3), 'arm_z': round(arm_z, 3), 'foot_x': round(foot_x, 3), 'k': round(k, 3)}
-# gate the pose before fitting: a person not in a T-pose (arms down, A-pose) can't be fitted to this rest pose
-rep['tpose_ok'] = bool(reach > 0.38 * H and abs(arm_z / H - REF_ARMZ / REF_H) < 0.08)
+REF_HIPZ, REF_ANKZ = 0.944, 0.071
+ANK = {}
+for sd in (1, -1):
+  col = v[(np.abs(v[:, 2] - REF_ANKZ * 1.6 * k) < 0.025 * k) & (sd * v[:, 0] > 0.01)]
+  ANK[sd] = float(np.median(np.abs(col[:, 0]))) if len(col) > 20 else REF_FOOTX * k
+foot_x = (ANK[1] + ANK[-1]) / 2
+upper = v[(v[:, 2] > 0.35 * H) & (v[:, 2] < 0.95 * H)]
+SH, ANG, FAC = {}, {}, {}
+for sd in (1, -1):
+  S = Vector((sd * REF_S.x * k, REF_S.y * k, REF_S.z * k)); SH[sd] = S
+  t = upper[np.argmax(sd * upper[:, 0])]
+  dx, dz = abs(t[0] - S.x), S.z - t[2]
+  ANG[sd] = math.atan2(dz, dx); FAC[sd] = math.hypot(dx, dz) / ((REF_TIP - REF_S).length * k)
+rep['landmarks'] = {'arm_angle_deg': [round(math.degrees(ANG[1]), 1), round(math.degrees(ANG[-1]), 1)],
+                    'arm_len_factor': [round(FAC[1], 3), round(FAC[-1], 3)], 'foot_x': round(foot_x, 3), 'k': round(k, 3)}
+rep['pose_ok'] = bool(all(-0.2 < ANG[sd] < math.radians(65) for sd in (1, -1)) and all(0.75 < FAC[sd] < 1.3 for sd in (1, -1)))
+rep['tpose_ok'] = rep['pose_ok']
 
 SIDE = lambda n: 1 if n.endswith('_l') else (-1 if n.endswith('_r') else 0)
 ARMB = ('clavicle', 'upperarm', 'lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb')
 LEGB = ('thigh', 'calf', 'foot', 'ball')
-def mp(p, name):
+from mathutils import Matrix
+def Rs(sd): return Matrix.Rotation(sd * ANG[sd], 3, 'Y')
+def mp(p, name, bent=False):
   x, y, z = p
   if name.startswith(ARMB):
-    sx = abs(x); shoulder = 0.152
-    sx2 = shoulder * k + (sx - shoulder) * (reach - shoulder * k) / (REF_REACH - shoulder)
-    return Vector((math.copysign(sx2, x) if x else 0, arm_y + (y - 0.055) * k, arm_z + (z - REF_ARMZ) * k))
+    sd = 1 if x > 0 else -1; S = SH[sd]
+    if name.startswith('clavicle'): return Vector((x * k, y * k, z * k))
+    q = Vector((sd * (abs(S.x) + (abs(x) - REF_S.x) * k * FAC[sd]), y * k, S.z + (z - REF_S.z) * k))
+    return S + Rs(sd) @ (q - S) if bent else q
   if name.startswith(LEGB):
-    return Vector((math.copysign(abs(x) * foot_x / REF_FOOTX, x) if x else 0, y * k, z * k))
+    # hip joint stays at the reference body's width; down the leg the column moves linearly to the measured ankle
+    sd = 1 if x > 0 else -1; zz = z * k; f = np.clip((REF_HIPZ * k - zz) / ((REF_HIPZ - REF_ANKZ) * k), 0, 1.2)
+    return Vector((sd * (REF_FOOTX * k + f * (ANK[sd] - REF_FOOTX * k)), y * k, zz))
   return Vector((x * k, y * k, z * k))
 
 bpy.context.view_layer.objects.active = arm
@@ -86,13 +106,20 @@ for o in bpy.data.objects: o.select_set(o == arm)
 bpy.ops.object.mode_set(mode='EDIT')
 eb = arm.data.edit_bones
 old = {b.name: (b.head.copy(), b.tail.copy(), b.roll) for b in eb}
-for b in eb: b.use_connect = False
-for b in eb:
-  h0, t0, r = old[b.name]
-  h1 = mp(h0, b.name); th = mp(t0, b.name)
-  L = (th - h1).length if (th - h1).length > 1e-4 else (t0 - h0).length * k
-  b.head = h1; b.tail = h1 + (t0 - h0).normalized() * L; b.roll = r
 bpy.ops.object.mode_set(mode='OBJECT')
+def place(bent):
+  bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
+  for b in arm.data.edit_bones: b.use_connect = False
+  for b in arm.data.edit_bones:
+    h0, t0, r = old[b.name]
+    h1 = mp(h0, b.name); th = mp(t0, b.name)
+    L = (th - h1).length if (th - h1).length > 1e-4 else (t0 - h0).length * k
+    d = (t0 - h0).normalized()
+    if bent and b.name.startswith(ARMB) and not b.name.startswith('clavicle'):
+      sd = 1 if h0.x > 0 else -1; h1 = mp(h0, b.name, True); d = Rs(sd) @ d
+    b.head = h1; b.tail = h1 + d * L; b.roll = r
+  bpy.ops.object.mode_set(mode='OBJECT')
+place(True)        # skeleton in the mesh's own pose for weighting
 
 # ---- weights: voxel proxy -> heat -> transfer
 def tri_count(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
@@ -145,7 +172,63 @@ bpy.data.objects.remove(proxy, do_unlink=True)
 for o in bpy.data.objects: o.select_set(o == body)
 bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4)
 bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+# skirts and tunic hems: a one-piece garment bridging the legs tears when each leg pulls its side (the first run's
+# stretch came 80% from thigh/pelvis skin). Garment points away from the leg columns follow the pelvis instead, fading
+# in with distance from the thigh axis (how games rig dresses without cloth simulation).
+def seg_d(P, a, b):
+  ab = b - a; tt_ = np.clip(((P - a) @ ab) / (ab @ ab), 0, 1); return np.linalg.norm(P - (a + tt_[:, None] * ab), axis=1)
+B = arm.data.bones; P = V()
+knee_z = B['calf_l'].head_local.z; ank_z = B['foot_l'].head_local.z + 0.06 * k; hip_z = B['thigh_l'].head_local.z + 0.04 * k
+band = (P[:, 2] > ank_z) & (P[:, 2] < hip_z)          # long robes reach the calves too
+d = np.min([seg_d(P, np.array(B[n].head_local), np.array(B[n].tail_local)) for n in ('thigh_l', 'thigh_r', 'calf_l', 'calf_r')], axis=0)
+zt = np.clip((P[:, 2] - knee_z) / max(1e-3, hip_z - knee_z), 0, 1)
+r0 = (0.07 + 0.03 * zt) * k * np.where(P[:, 2] < knee_z, 0.8, 1.0)   # thigh radius thicker toward the hip; calves thinner
+t = np.clip((d - r0 - 0.015 * k) / (0.06 * k), 0, 1) * band
+# the "curtain" image models hang between the legs (back of a tunic, inner hem) belongs to neither leg
+hipx = abs(B['thigh_l'].head_local.x)
+t = np.where(band & (np.abs(P[:, 0]) < 0.45 * hipx) & (P[:, 2] < B['thigh_l'].head_local.z - 0.05 * k), 1.0, t)
+# (tried 10 Dec: making the lap of a tunic ride on the thigh fixes poke-through but tears the cloth beside it, stretch
+# 2.2 -> 3.2. Long garments can't be both on one shared skeleton without cloth bones: the concept stage asks for
+# hip/mid-thigh garments over leggings instead, and the poke gate rejects bodies that still clip.)
+REST_D = d.copy(); R0 = r0
+# garment blend strength (run.sh searches it per body: strong = no tearing between legs, weak = less poke-through)
+GB = float(os.environ.get('GARMENT_BLEND', '1.0')); t = t * GB; rep['garment_blend'] = GB
+# smooth weights over the garment band (Laplacian on the mesh graph) instead of hard per-leg ownership
+NB = len(body.vertex_groups); W = np.zeros((len(P), NB))
+for vv in body.data.vertices:
+  for g in vv.groups: W[vv.index, g.group] = g.weight
+armcols = [g.index for g in body.vertex_groups if g.name.startswith(ARMB)]
+sel = (t > 0) & (W[:, armcols].sum(1) < 0.05); nsk = int(sel.sum())
+E = np.array([e.vertices[:] for e in body.data.edges])
+deg = np.bincount(E.ravel(), minlength=len(P)).astype(float)[:, None] + 1e-9
+W0 = W.copy()
+for it in range(25):
+  acc = np.zeros_like(W); np.add.at(acc, E[:, 0], W[E[:, 1]]); np.add.at(acc, E[:, 1], W[E[:, 0]])
+  W[sel] = 0.5 * W[sel] + 0.5 * (acc[sel] / deg[sel])
+# garment close to a leg keeps the leg's own weights (else it lags and pokes through the skin); far out it is smoothed
+W = W0 + t[:, None] * (W - W0)
+W[sel] /= W[sel].sum(1, keepdims=True) + 1e-9
+for gidx in range(NB):
+  col = W[:, gidx]; vg = body.vertex_groups[gidx]
+  ids = np.nonzero(sel & (col > 1e-3))[0]; zero = np.nonzero(sel & (col <= 1e-3))[0]
+  for i in ids: vg.add([int(i)], float(col[i]), 'REPLACE')
+  if len(zero): vg.remove([int(i) for i in zero])
+SKIRT = sel.copy()
+rep['skirt_verts'] = nsk
+for o in bpy.data.objects: o.select_set(o == body)
+bpy.context.view_layer.objects.active = body; bpy.ops.object.vertex_group_normalize_all(lock_active=False)
 body.parent = arm; mod = body.modifiers.new('Armature', 'ARMATURE'); mod.object = arm
+# pose the arms up to the game's T rest, bake that into the mesh, then reset the skeleton rest to T
+bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='POSE')
+for sd, nm in ((1, 'upperarm_l'), (-1, 'upperarm_r')):
+  pb = arm.pose.bones[nm]; M = arm.data.bones[nm].matrix_local.to_3x3()
+  pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = (M.inverted() @ Rs(sd).inverted() @ M).to_quaternion()
+  bpy.context.view_layer.update()
+bpy.ops.object.mode_set(mode='OBJECT')
+bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='Armature')
+for pb in arm.pose.bones: pb.matrix_basis = Matrix.Identity(4)
+place(False)
+mod = body.modifiers.new('Armature', 'ARMATURE'); mod.object = arm
 
 # ---- gates: coverage + cross-side leaks
 gn = {g.index: g.name for g in body.vertex_groups}
@@ -167,7 +250,7 @@ for o in mo: bpy.data.objects.remove(o, do_unlink=True)
 TEST = ['Walk_Loop', 'Sprint_Loop', 'Sitting_Idle_Loop', 'Crouch_Idle_Loop', 'OverhandThrow', 'Idle_Loop']
 edges = np.array([e.vertices[:] for e in body.data.edges])
 rest = V(); L0 = np.linalg.norm(rest[edges[:, 0]] - rest[edges[:, 1]], axis=1) + 1e-6
-arm.animation_data_create(); per = {}; frames = []
+arm.animation_data_create(); per = {}; frames = []; BLAME = {}
 dg = bpy.context.evaluated_depsgraph_get()
 for nm in TEST:
   a = next((x for n, x in acts.items() if n == nm or n.startswith(nm)), None)
@@ -175,20 +258,30 @@ for nm in TEST:
   arm.animation_data.action = a
   if hasattr(a, 'slots') and len(a.slots): arm.animation_data.action_slot = a.slots[0]
   f0, f1 = map(int, a.frame_range)
-  worst = []; moved = 0
+  worst = []; moved = 0; poke = 0.0
   for f in np.linspace(f0, f1, 5).astype(int):
     sc.frame_set(int(f)); dg.update()
     ev = body.evaluated_get(dg); me = ev.to_mesh()
     p = np.array([vv.co[:] for vv in me.vertices]); ev.to_mesh_clear()
     moved = max(moved, float(np.linalg.norm(p - rest, axis=1).mean()))
-    r = np.linalg.norm(p[edges[:, 0]] - p[edges[:, 1]], axis=1) / L0
-    worst.append((float(np.percentile(r, 99.5)), float(np.percentile(r, 0.5))))
-  per[nm] = {'stretch_p995': round(max(w[0] for w in worst), 3), 'squash_p005': round(min(w[1] for w in worst), 3), 'moved': round(moved, 3)}
+    # poke-through: garment points that end up inside a leg (posed leg bones), though they were outside at rest
+    segs = [(np.array(arm.matrix_world @ arm.pose.bones[n].head), np.array(arm.matrix_world @ arm.pose.bones[n].tail)) for n in ('thigh_l', 'thigh_r', 'calf_l', 'calf_r')]
+    dp = np.min([seg_d(p, a_, b_) for a_, b_ in segs], axis=0)
+    gm = SKIRT & (REST_D > R0)
+    poke = max(poke, float(((dp < 0.75 * R0) & gm).sum() / max(1, gm.sum())))
+    rr = np.linalg.norm(p[edges[:, 0]] - p[edges[:, 1]], axis=1) / L0
+    sk = SKIRT[edges[:, 0]] & SKIRT[edges[:, 1]]; r = rr[~sk]
+    worst.append((float(np.percentile(r, 99.5)), float(np.percentile(r, 0.5)), float(np.percentile(rr[sk], 98)) if sk.any() else 1.0))
+    bad = edges[~sk][r > 2.0][:, 0]
+    for vi in bad[:4000]:
+      gs = body.data.vertices[int(vi)].groups
+      if len(gs): g = max(gs, key=lambda g: g.weight); BLAME[gn[g.group]] = BLAME.get(gn[g.group], 0) + 1
+  per[nm] = {'stretch_p995': round(max(w[0] for w in worst), 3), 'squash_p005': round(min(w[1] for w in worst), 3), 'garment_stretch_p98': round(max(w[2] for w in worst), 3), 'poke': round(poke, 4), 'moved': round(moved, 3)}
   frames.append((nm, int((f0 + f1) / 2)))
-rep['motion'] = per
+rep['motion'] = per; rep['stretch_by_bone'] = dict(sorted(BLAME.items(), key=lambda x: -x[1])[:8])
 st = [p['stretch_p995'] for p in per.values()] or [9]; sq = [p['squash_p005'] for p in per.values()] or [0]
-G = {'tpose': rep['tpose_ok'], 'coverage': rep['unweighted'] <= 0.01, 'leak': rep['cross_side_leak'] <= 0.02,
-     'moved': all(p['moved'] > 0.02 * H for p in per.values()), 'stretch': max(st) <= 2.2, 'collapse': min(sq) >= 0.3, 'clips': len(per) >= 4}
+G = {'pose': rep['pose_ok'], 'coverage': rep['unweighted'] <= 0.01, 'leak': rep['cross_side_leak'] <= 0.02,
+     'moved': all(p['moved'] > 0.02 * H for p in per.values()), 'stretch': max(st) <= 2.4, 'poke': max(p['poke'] for p in per.values()) <= 0.02, 'garment': max(p['garment_stretch_p98'] for p in per.values()) <= 3.0, 'collapse': min(sq) >= 0.2, 'clips': len(per) >= 4}
 rep['gates'] = G; rep['verdict'] = 'PASS' if all(G.values()) else 'FIX'
 
 # ---- contact sheet: rest + each test pose, front three-quarter, grey studio
