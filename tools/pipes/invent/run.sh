@@ -19,6 +19,7 @@ import json, sys, os
 for it in json.load(open(sys.argv[1] + '/items.json'))['props']:
   json.dump(it, open('%s/blk/%s.json' % (sys.argv[1], it['id']), 'w')); os.makedirs('%s/props/%s' % (sys.argv[1], it['id']), exist_ok=True); print(it['id'])
 PY
+if [ "${PHOTO_ONLY:-0}" != 1 ]; then   # PHOTO_ONLY=1: re-judge an existing run (models, shots and crops kept)
 if [ "${IMG:-1}" = 1 ]; then   # image-to-3D path (IMG=0 runs the crafted path only)
 while read id; do $BL -b -P $P/blockout.py -- $R/blk/$id.json $R/blk/$id.png > $R/blk/$id.log 2>&1 || echo "BLOCKOUT FAIL $id"; grep BLOCKOUT $R/blk/$id.log; done < $R/blk/ids.txt
 python3 $P/concept.py $R/items.json $W/ComfyUI $R/props $R/blk --cands ${CANDS:-3}
@@ -57,6 +58,7 @@ while read id c size tris; do
   $BL -b -P $Q/blotch_audit.py -- $d/audit.json $d/fit/${id}_bl.glb > $d/audit.log 2>&1 || echo "AUDIT FAIL $id $c"
   echo "OK $id $c $(grep -o '"verdict": "[A-Z]*"' $d/fit/fit.json | tail -1)"
 done < $R/todo.txt
+fi
 # controls: the real scanned objects named in the briefs, through the same shot
 python3 - "$R" > $R/controls.txt <<'PY'
 import json, sys
@@ -65,6 +67,7 @@ PY
 while read cs; do
   python3 $P/polyhaven.py $cs $R/ctl/$cs && $BL -b -P $P/ctl.py -- $R/ctl/$cs/$cs.gltf $R/ctl/${cs}_bl.glb > $R/ctl/$cs.log 2>&1 \
     && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_shot.png late_afternoon 640 studio >> $R/ctl/$cs.log 2>&1 \
+    && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_field.png late_afternoon 640 >> $R/ctl/$cs.log 2>&1 \
     && $BL -b -P $P/crops.py -- $R/ctl/${cs}_bl.glb $R/ctl/${cs}_crop 3 512 >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
 done < $R/controls.txt
 # CLIP fidelity to the concept (the props check), then the photo bar
@@ -85,7 +88,7 @@ import json, sys, os, glob
 R = sys.argv[1]; out = []; seen = set()
 for it in json.load(open(R + '/items.json'))['props']:
   # big outdoor structures are photographed where they stand: judge their field shot (and the control's) against photos
-  k = 'shot'   # studio for every invention until the field renderer passes its controls
+  k = os.environ.get('SHOT', 'field')   # field = real photographed backplate; realness judged relative to the control's field shot
   out.append({'id': it['id'], 'query': it['photo']['query'], 'n': 24, 'renders': sorted(glob.glob('%s/props/%s/c*/%s.png' % (R, it['id'], k)))})
   if it['fit'].get('shape_bar') == 'novel':   # every surface must read as real: crops vs close-up photos of the material
     cs0 = it['photo']['control_scan']
@@ -97,7 +100,8 @@ for it in json.load(open(R + '/items.json'))['props']:
     seen.add(ck); out.append({'id': 'control_' + ck, 'query': it['photo']['control_query'], 'n': 24, 'renders': ['%s/ctl/%s_%s.png' % (R, cs, k)], 'control': '%s/ctl/%s_%s.png' % (R, cs, k)})
 print(json.dumps(out))
 PY
-python3 $Q/photo_ref.py $R/photo_items.json $R/photo || echo "PHOTO_REF FAIL"
+for t in 1 2 3 4; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; echo "PHOTO_REF try $t failed: $(tail -1 $R/photo_ref.log)"; sleep $((t * 180)); done
+grep -h "^PHOTO_REF" $R/photo_ref.log || true
 # verdict per item: best candidate that passes the fit, the fidelity check and the photo bar (and whose control passes).
 # Crafted candidates (c >= 5) are built from the engine geometry itself, so their design check is the fit gate, not CLIP
 # similarity to an image-path concept (kept in the row for the record).
@@ -106,7 +110,7 @@ import json, sys, os, shutil
 R = sys.argv[1]; qa = json.load(open(R + '/qa/qa.json')); ph = json.load(open(R + '/photo/photo_ref.json')) if os.path.exists(R + '/photo/photo_ref.json') else {}
 out = {}
 for it in json.load(open(R + '/items.json'))['props']:
-  k = 'shot'
+  k = os.environ.get('SHOT', 'field')
   ctl = ph.get('control_' + it['photo']['control_scan'] + ('_field' if k == 'field' else ''), {}); rows = []
   for q in [x for x in qa if x['id'] == it['id']]:
     c = q['cand']; d = '%s/props/%s/c%d' % (R, it['id'], c)
