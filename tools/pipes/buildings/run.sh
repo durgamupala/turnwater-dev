@@ -14,7 +14,7 @@ done
 for s in $(seq 1 $N); do
   for k in long tent; do
     if [ $k = long ]; then $B -b -P $P/longhouse.py -- $R/long_$s.glb $R/tex $s $((12 + 3 * s)) 6.$((s + 1)) > $R/long_$s.log 2>&1 || { echo "LONG FAIL $s"; continue; }
-    else $B -b -P $P/tent.py -- $R/tent_$s.glb $R/tex $s 2.$((4 + 2 * s)) > $R/tent_$s.log 2>&1 || { echo "TENT FAIL $s"; continue; }; fi
+    else $B -b -P $P/tent.py -- $R/tent_$s.glb $R/tex $s $(python3 -c "print(2.6 + 0.4 * $s)") > $R/tent_$s.log 2>&1 || { echo "TENT FAIL $s"; continue; }; fi
     $B -b -P $Q/usable.py -- $R/${k}_$s.glb $R/${k}_$s.usable.json $R/${k}_${s}_map.png > $R/${k}_${s}_usable.log 2>&1 || true
     grep '^USABLE' $R/${k}_${s}_usable.log || true
     GROUND=leafy_grass $B -b -P $Q/prop_shot.py -- $R/${k}_$s.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/${k}_${s}_field.png late_afternoon 720 > /dev/null 2>&1 || true
@@ -23,7 +23,7 @@ done
 python3 - $R $N > $R/photo_items.json <<'PY'
 import json, sys, os
 R, N = sys.argv[1], int(sys.argv[2])
-print(json.dumps([{'id': 'roundhouse_%d' % s, 'query': 'reconstructed iron age roundhouse thatched', 'n': 30,
+print(json.dumps([{'id': 'roundhouse_%d' % s, 'query': 'iron age roundhouse', 'n': 30,
   'renders': ['%s/shots/hut_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/hut_%d_field.png' % (R, s))]
   + [{'id': 'longhouse_%d' % s, 'query': 'reconstructed neolithic longhouse', 'n': 30,
   'renders': ['%s/shots/long_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/long_%d_field.png' % (R, s))]

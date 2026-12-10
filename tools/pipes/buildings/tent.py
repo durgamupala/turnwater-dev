@@ -9,7 +9,7 @@ A = sys.argv[sys.argv.index('--') + 1:]
 OUT, TEX = A[0], A[1]; SEED = int(A[2]) if len(A) > 2 else 1; R = float(A[3]) if len(A) > 3 else 2.6
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 K = kit.Kit(TEX, SEED); rnd = K.rnd
-H = R * rnd.uniform(1.75, 1.9)          # cover apex height (steep enough that 1.8 m headroom covers most of the floor)
+H = R * rnd.uniform(1.4, 1.6)      # real skin tents are low and broad (10 Dec photo bar: ours read as a tall clean cone)          # cover apex height (steep enough that 1.8 m headroom covers most of the floor)
 HC = H * 0.9                             # cover stops below the pole crossing: smoke hole
 NP = 12; DOOR_AZ = -math.pi / 2; DW0 = 1.0; DHT = 1.85
 M = {'hide': K.tint(K.mat('hide', 'leather_white', breakup=True), (0.66, 0.52, 0.37)), 'pole': K.mat('pole', 'bark_willow'),
@@ -21,14 +21,15 @@ half = (DW0 / 2) / R                     # door half-angle at the base (edges fo
 def door_cut(a):
   da = abs((a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi); return da < half
 # ---- cover: cone between z=0.03 and HC, sagging slightly between poles, door sector cut up to DHT
-S, ROWS = 96, 14; bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); grid = {}
+S, ROWS = 144, 24; bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); grid = {}
 zs = [0.03 + (HC - 0.03) * j / ROWS for j in range(ROWS + 1)]
 jd = max(j for j, z in enumerate(zs) if z <= DHT + 0.3)   # the wall leans in over the doorway: cut higher so a 1.75 m adult walks in upright
 for lay, off in (('o', 0.0), ('i', -0.02)):
   for j, z in enumerate(zs):
     for i in range(S):
       a = 2 * math.pi * i / S; ph = (a * NP / (2 * math.pi)) % 1.0
-      sag = 0.035 * math.sin(math.pi * ph) * (1 - z / H)          # hide sags inward between poles
+      sag = 0.09 * 0.5 * (1 - math.cos(2 * math.pi * ph)) * (1 - z / H) ** 0.6   # hide sags between poles (smooth over them: a kink shaded as dark slits)
+      sag += 0.07 * noise.noise(Vector((a * 1.7, z * 1.3, SEED + 9))) * (1 - z / H)   # slack, lumpy hides
       r = rad(z) - sag + off + noise.noise(Vector((a * 3, z, SEED))) * 0.01
       if j == 0: z_ = z + noise.noise(Vector((a * 7, SEED, 0))) * 0.02
       else: z_ = z
@@ -56,10 +57,10 @@ col = bm.loops.layers.color.new('Col')
 def tone(a, z):
   band = int((z + 0.3 * noise.noise(Vector((a * 2, SEED, 5)))) / 0.85); sec = int((a + 0.25 * noise.noise(Vector((z, SEED, 6)))) / (2 * math.pi) * (7 + band))
   h = math.sin(band * 12.9898 + sec * 78.233 + SEED) * 43758.5453; h -= math.floor(h)
-  t = 0.82 + 0.3 * h
+  t = 0.5 + 0.7 * h ** 1.5                                   # hides differ a lot: pale scraped skin to dark smoked hide
   fa = ((a + 0.25 * noise.noise(Vector((z, SEED, 6)))) / (2 * math.pi) * (7 + band)) % 1.0; fz = ((z + 0.3 * noise.noise(Vector((a * 2, SEED, 5)))) / 0.85) % 1.0
   seam = min(fa, 1 - fa, fz * 2, (1 - fz) * 2)
-  t *= 0.72 + 0.28 * min(1.0, seam / 0.04)
+  t *= 0.9 + 0.1 * min(1.0, seam / 0.06)                    # sewn seams: a faint line (strong ones read as slits)
   smoke = 1 - 0.55 * max(0.0, (z / HC - 0.6) / 0.4) ** 1.5
   return (t * smoke, t * smoke * 0.96, t * smoke * 0.9, 1.0)
 for f in bm.faces:
@@ -97,6 +98,18 @@ bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 flap = K.obj('door_panel', bm, M['hide_flap']); flap.parent = door; flap.matrix_parent_inverse = Matrix.Identity(4)
 door['tw'] = json.dumps({'use': 'door', 'hinge_axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 110, 'width': DW0, 'height': DHT,
                          'opens': 'outward', 'mass_kg': 3.0, 'material': 'rawhide flap', 'tie_back': True})
+# ---- hem weighed down with stones (as real skin tents are)
+hs = bmesh.new()
+for k in range(int(2 * math.pi * R / 0.32)):
+  a = 2 * math.pi * k / int(2 * math.pi * R / 0.32) + rnd.uniform(-0.03, 0.03)
+  if door_cut(a): continue
+  r_ = 0.07 * rnd.uniform(0.7, 1.4); cc = Vector((math.cos(a) * (R + 0.08), math.sin(a) * (R + 0.08), r_ * 0.5))
+  g_ = bmesh.ops.create_icosphere(hs, subdivisions=1, radius=r_)
+  for v in g_['verts']: v.co = cc + Vector((v.co.x * rnd.uniform(1.0, 1.5), v.co.y * rnd.uniform(0.9, 1.3), v.co.z * 0.65)) + Vector((noise.noise(v.co * 11) * 0.015, 0, 0))
+uvh = hs.loops.layers.uv.new('UVMap')
+for f in hs.faces:
+  for l in f.loops: l[uvh].uv = (l.vert.co.x * 3, l.vert.co.y * 3 + l.vert.co.z * 3)
+K.obj('hem_stones', hs, M['stone'], root)
 # ---- floor, hearth, bedding
 bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); bmesh.ops.create_circle(bm, cap_ends=True, segments=48, radius=R - 0.05)
 for f in bm.faces:

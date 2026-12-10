@@ -102,12 +102,18 @@ if __name__ == '__main__':
    c = P.mean(0)
    loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others
    st = np.array([stats(i) for i in ims]); mu, sd = st.mean(0), st.std(0) + 1e-6
+   # historic subjects (skin tents, early houses) are mostly black-and-white archive photos: judging a colour render
+   # against them penalises colour, not realism. If most references are greyscale, compare a greyscale render and
+   # skip the colour stats (10 Dec: hide tents ranked 0.00 against 1900s plates).
+   GREY = float(np.mean(st[:, 2] < 0.06)) > 0.5
    res = []
    for r in s['renders']:
      if not os.path.exists(r): continue
-     im = Image.open(r).convert('RGB'); e = emb([im])[0]; cn = c / np.linalg.norm(c); sim = float(e @ cn)
+     im = Image.open(r).convert('RGB')
+     if GREY: im = im.convert('L').convert('RGB')
+     e = emb([im])[0]; cn = c / np.linalg.norm(c); sim = float(e @ cn)
      rank = float((loo / np.linalg.norm(c) < sim).mean()); z = (stats(im) - mu) / sd
-     iss = ['%s off real photos (z %+.1f)' % (NAMES[k], z[k]) for k in range(4) if abs(z[k]) > 2.0]
+     iss = ['%s off real photos (z %+.1f)' % (NAMES[k], z[k]) for k in (range(2) if GREY else range(4)) if abs(z[k]) > 2.0]
      if rank < 0.15: iss.insert(0, 'less typical than %d%% of real photos' % round((1 - rank) * 100))
      res.append({'render': r, 'clip_sim': round(sim, 3), 'clip_rank': round(rank, 3), 'stat_z': {NAMES[k]: round(float(z[k]), 2) for k in range(4)},
                  'issues': iss, 'verdict': 'PASS' if not iss else 'FIX'})
@@ -132,7 +138,7 @@ if __name__ == '__main__':
          x['issues'].append('further from real photos than the real-subject control (%.3f vs %.3f)' % (x['clip_sim'], c0['clip_sim']))
        x['verdict'] = 'PASS' if not x['issues'] else 'FIX'
    report[s['id']] = {'query': s['query'], 'photos': len(ims), 'photo_titles': used, 'renders': res,
-                      'ref_stats': {NAMES[k]: [round(float(mu[k]), 4), round(float(sd[k]), 4)] for k in range(4)},   # mean, sd: lets shots be tuned off-pod
+                      'grey_refs': GREY, 'ref_stats': {NAMES[k]: [round(float(mu[k]), 4), round(float(sd[k]), 4)] for k in range(4)},   # mean, sd: lets shots be tuned off-pod
                       'verdict': 'PASS' if res and all(x['verdict'] == 'PASS' for x in res) else 'FIX'}
    print('PHOTO_REF', s['id'], report[s['id']]['verdict'], [(x['clip_rank'], x['issues']) for x in res], flush=True)
  json.dump(report, open(os.path.join(OUT, 'photo_ref.json'), 'w'), indent=1)
