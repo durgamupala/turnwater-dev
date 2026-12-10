@@ -26,15 +26,30 @@ def ph(asset, res='1k'):
     if not os.path.exists(p):
       open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(f[key][res]['jpg']['url'], headers={'User-Agent': 'tidewright-pipeline'}), timeout=120).read())
   return out
-def mat(name, asset, tint=None):
+def mat(name, asset, tint=None, breakup=False):
+  # breakup: two samples of the scan at different scale/offset blended by low-frequency noise, so a tiled scan
+  # (thatch courses, plaster) doesn't show its repeat as bands (same idea as the ground's texture bombing)
   t = ph(asset); m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+  if breakup:
+    tc = nt.nodes.new('ShaderNodeTexCoord'); m2 = nt.nodes.new('ShaderNodeMapping')
+    m2.inputs['Scale'].default_value = (0.83, 0.79, 1); m2.inputs['Location'].default_value = (0.37, 0.61, 0); m2.inputs['Rotation'].default_value = (0, 0, 0.21)
+    nt.links.new(tc.outputs['UV'], m2.inputs['Vector'])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.35; nz.inputs['Detail'].default_value = 3
+    nt.links.new(tc.outputs['UV'], nz.inputs['Vector'])
+    ramp = nt.nodes.new('ShaderNodeMapRange'); ramp.inputs['From Min'].default_value = 0.42; ramp.inputs['From Max'].default_value = 0.58
+    nt.links.new(nz.outputs['Fac'], ramp.inputs['Value'])
   for k, sock in (('d', 'Base Color'), ('r', 'Roughness'), ('n', None)):
     if k not in t: continue
     tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(t[k])
     if k != 'd': tx.image.colorspace_settings.name = 'Non-Color'
+    out = tx.outputs['Color']
+    if breakup:
+      tx2 = nt.nodes.new('ShaderNodeTexImage'); tx2.image = tx.image; nt.links.new(m2.outputs['Vector'], tx2.inputs['Vector'])
+      mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; nt.links.new(ramp.outputs['Result'], mx.inputs['Factor'])
+      nt.links.new(tx.outputs['Color'], mx.inputs['A']); nt.links.new(tx2.outputs['Color'], mx.inputs['B']); out = mx.outputs['Result']
     if k == 'n':
-      nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(tx.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
-    else: nt.links.new(tx.outputs['Color'], bs.inputs[sock])
+      nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(out, nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
+    else: nt.links.new(out, bs.inputs[sock])
   return m
 def tint(m, rgb):
   nt = m.node_tree; bs = nt.nodes['Principled BSDF']; l = bs.inputs['Base Color'].links
@@ -42,7 +57,8 @@ def tint(m, rgb):
   mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1.0
   nt.links.new(l[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*rgb, 1); nt.links.new(mix.outputs['Result'], bs.inputs['Base Color'])
   return m
-M = {'daub': tint(mat('daub', 'clay_plaster'), (0.62, 0.55, 0.46)), 'thatch': tint(mat('thatch', 'reed_roof_04'), (0.58, 0.52, 0.45)), 'wood': mat('wood', 'rough_wood'),
+# thatch = riet_01 (weathered standing thatch); reed_roof_04's mossy ridge strip repeated as bands round the cone
+M = {'daub': tint(mat('daub', 'clay_plaster', breakup=True), (0.62, 0.55, 0.46)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (1.05, 0.98, 0.88)), 'wood': mat('wood', 'rough_wood'),
      'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01')}
 
 def obj(name, bm, material, parent=None):
@@ -111,7 +127,7 @@ for vs, flip in ((outer, False), (inner, True)):
       if porch_cut(i, j): continue
       q = (vs[j][i], vs[j][(i + 1) % S], vs[j + 1][(i + 1) % S], vs[j + 1][i]); f = bm.faces.new(q[::-1] if flip else q)
       for l, (di, dj) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-        l[uv].uv = ((i + di) / S * 2 * math.pi * RE / 2.0, (j + dj) / rows * slope / 2.0)
+        l[uv].uv = ((i + di) / S * 2 * math.pi * RE / 1.6, (j + dj) / rows * slope / 1.6)
 for i in range(S):                       # eave edge: the thatch thickness seen from below
   if porch_cut(i, 0): continue
   f = bm.faces.new((outer[0][(i + 1) % S], outer[0][i], inner[0][i], inner[0][(i + 1) % S]))
@@ -140,7 +156,7 @@ pole(pL + Vector((0, 0, DH + 0.1)) + side * 0.12, pR + Vector((0, 0, DH + 0.1)) 
 # ---- porch: short gabled thatch roof over the doorway, carried on the door posts and two outer posts
 PL = OVER + 0.55; zR = DH + 1.25; zP = DH + 0.15   # steep gable like the main thatch
 bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
-base = dirv * (R - 0.1); tip = dirv * (R + T + PL)
+base = dirv * (R - 0.9); tip = dirv * (R + T + PL)   # runs back into the main thatch, closing the cut
 for sgn in (1, -1):
   q = [base + side * sgn * (PORCH_HW + 0.25) + Vector((0, 0, zP)), tip + side * sgn * (PORCH_HW + 0.25) + Vector((0, 0, zP)),
        tip + Vector((0, 0, zR)), base + Vector((0, 0, zR))]
@@ -204,7 +220,7 @@ marker('use_sit', Vector((0, 0, 0)) + side * 1.2, 'sit', {'height': 0.0})
 
 root['tw'] = json.dumps({'kind': 'building', 'era': 'I', 'type': 'roundhouse', 'enterable': True, 'diameter_m': DIAM, 'front_az': DOOR_AZ,
                          'wall_h': round(HW, 2), 'ridge_h': round(zA, 2), 'door_width': DW, 'door_height': DH,
-                         'interior_floor_z': 0.0, 'materials': ['clay_plaster', 'reed_roof_04', 'rough_wood', 'brown_mud_dry', 'bark_brown_01', 'rock_05'],
+                         'interior_floor_z': 0.0, 'materials': ['clay_plaster', 'riet_01', 'rough_wood', 'brown_mud_dry', 'bark_brown_01', 'rock_05'],
                          'sources': 'Poly Haven CC0 scans; proportions from excavated/reconstructed roundhouses'})
 for o in sc.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True)
