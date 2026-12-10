@@ -75,7 +75,7 @@ for (j, i), f in zip(vp, vf):
       sj_, si_ = src_of[nb]; c = (sj_ + dj_, (si_ + di_) % nx_t)
       if c in ep_idx:
         cd_ = np.linalg.norm(ef[ep_idx[c], :4] * wts - qw)
-        if cd_ < bestd * 1.8 + 0.35: cands.insert(0, c)
+        if cd_ < bestd * 2.6 + 0.6: cands.insert(0, c)
   pick = cands[0]; src_of[(j, i)] = pick
   sj, si = pick[0] * T - O, pick[1] * T - O
   cols = np.arange(si, si + S) % W
@@ -92,8 +92,8 @@ def mblur(img, s):
   num = ndimage.gaussian_filter(img * lmf[..., None], (s, s, 0), mode=('reflect', 'wrap', 'reflect'))
   den = ndimage.gaussian_filter(lmf, s, mode=('reflect', 'wrap'))[..., None]
   return num / np.maximum(den, 1e-4)
-lo = mblur(mosaic, T * 1.1); mid = mblur(mosaic, T / 3.0)
-landcol = lo + (mid - lo) * 0.25 + (mosaic - mid) * 1.1
+lo = mblur(mosaic, T * 2.2); mid = mblur(mosaic, T / 3.0)
+landcol = lo + (mid - lo) * 0.12 + (mosaic - mid) * 1.0
 # snow where it belongs: high ground and polar land, textured by the patch detail
 snow = np.clip((LAT - 70) / 6, 0, 1) + np.clip((vm - (5600 - 55 * LAT)) / 1500, 0, 0.8) * np.clip(ndimage.gaussian_filter(np.random.default_rng(9).random((H, W)).astype(np.float32), 3) * 6 - 2.4, 0, 1)
 snow = np.clip(snow, 0, 1)[..., None] * vland[..., None]
