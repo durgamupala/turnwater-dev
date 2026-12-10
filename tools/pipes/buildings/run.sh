@@ -31,5 +31,10 @@ print(json.dumps([{'id': 'roundhouse_%d' % s, 'query': 'iron age roundhouse', 'n
   'renders': ['%s/shots/tent_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/tent_%d_field.png' % (R, s))]))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
-for s in $(seq 1 $N); do for k in hut long tent; do grep -q '"verdict": "PASS"' $R/${k}_$s.usable.json 2>/dev/null && cp $R/${k}_$s.glb $R/final/ || true; done; done
+# white-patch / gloss / metal audit on every building's materials (qa/blotch_audit.py); final needs usable + audit
+for s in $(seq 1 $N); do for k in hut long tent; do [ -f $R/${k}_$s.glb ] || continue
+  $B -b -P $Q/blotch_audit.py -- $R/${k}_$s.audit.json $R/${k}_$s.glb 2>&1 | grep -E '^AUDIT|FAIL' | cut -c1-240 | sed "s/^/${k}_$s /" || true
+  ok=$(python3 -c "import json;print(int(all(x.get('ok',True) for x in json.load(open('$R/${k}_$s.audit.json')))))" 2>/dev/null || echo 0)
+  grep -q '"verdict": "PASS"' $R/${k}_$s.usable.json 2>/dev/null && [ "$ok" = 1 ] && cp $R/${k}_$s.glb $R/final/ || true
+done; done
 echo BUILDINGS_DONE
