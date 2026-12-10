@@ -63,6 +63,17 @@ for k, inp, data in (('d', 'Base Color', False), ('arm', None, True), ('n', None
 g.data.materials.append(m)
 if os.environ.get('BACKPLATE') and not STUDIO:   # the photographed place shows through; the ground only catches shadows
   g.is_shadow_catcher = True
+WL = os.environ.get('WATERLINE')
+if WL and not STUDIO:   # boats are photographed afloat: the ground becomes open water at the draft (opt-in, build thread 10 Dec)
+  # opaque dark body colour, not glass + absorption volume: Cycles' sun doesn't reach through a glass surface into a
+  # volume, so open water from above came out black (asset thread, water.py water_mat). Below the waterline is hidden,
+  # as in murky river water.
+  g.location.z = lo.z + float(WL); g.is_shadow_catcher = False
+  mw = bpy.data.materials.new('water'); mw.use_nodes = True; nw = mw.node_tree.nodes; Lw = mw.node_tree.links; bw = nw['Principled BSDF']
+  bw.inputs['Base Color'].default_value = (0.012, 0.016, 0.01, 1); bw.inputs['Roughness'].default_value = 0.03; bw.inputs['IOR'].default_value = 1.333
+  nz = nw.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6.0 / max(0.5, size) * 4; nz.inputs['Detail'].default_value = 6
+  bm_ = nw.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = 0.12; Lw.new(nz.outputs['Fac'], bm_.inputs['Height']); Lw.new(bm_.outputs['Normal'], bw.inputs['Normal'])
+  g.data.materials[0] = mw
 if STUDIO:   # neutral seamless backdrop, as museum/reference photos are shot: mid-grey matte, soft light
   m2 = bpy.data.materials.new('studio'); m2.use_nodes = True; bb = m2.node_tree.nodes['Principled BSDF']
   bb.inputs['Base Color'].default_value = (0.42, 0.42, 0.41, 1); bb.inputs['Roughness'].default_value = 1.0
