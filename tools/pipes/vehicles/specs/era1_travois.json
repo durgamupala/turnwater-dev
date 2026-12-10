@@ -1,0 +1,48 @@
+{
+ "id": "era1_travois",
+ "name": "pole travois",
+ "size": 3.8,
+ "tris": 12000,
+ "prompt": "a stone-age travois: two long pine poles crossed and lashed at the front where a person pulls, the back ends dragging on the ground spread apart, a platform of sticks lashed across them, made in the stone age with stone adzes, flint knives and fire, no metal anywhere: rough hand-worked timber with tool marks, rawhide lashings, old and heavily used, sun-bleached grey weathered wood, dirt and mud ground in",
+ "avoid": [
+  "wheels",
+  "metal",
+  "a sled with runners",
+  "a modern frame"
+ ],
+ "photo": {
+  "query": "travois",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "fit": {
+  "form": "travois",
+  "bbox_m": [
+   3.8,
+   1.5,
+   1.15
+  ],
+  "pole_r": 0.035,
+  "sticks": 9,
+  "wood": "pine",
+  "density": 500,
+  "mass_kg": 18.0,
+  "payload_kg": 60.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  }
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "drag",
+  "name": "travois",
+  "materials": {
+   "pine": {
+    "cells": 1,
+    "density": 500
+   }
+  }
+ }
+}

@@ -1,0 +1,143 @@
+# Vehicles pipeline, fit gate (Blender): the model must work as the vehicle it is, measured, not judged by eye.
+#   blender -b -P fit_vehicle.py -- MODEL_BL.glb ITEM.json OUT_DIR      (USE_JSON env: use points from forms.py)
+# Orientation: length along x, up along z (a boat open side up: it must hold water; a travois with its crossing high).
+# Measured on a voxel grid (BVH nearest + normal sign): size, solid volume -> mass from the wood's density, centre of mass.
+# Boats: the hull envelope (wood + the space inside it below the rim it would spill over, priority flood) gives the
+# displaced volume at every waterline -> draft with the spec payload aboard and the freeboard left (>= spec), and the
+# empty draft. Travois: the dragged ends must touch the ground and the crossing must sit at a person's hand/hip height.
+# Writes physics/function/use extras on the root (like invent/fit_body.py) and fit.json {fit: {verdict, issues, ...}}.
+import bpy, sys, os, json, math, heapq, mathutils
+from mathutils.bvhtree import BVHTree
+a = sys.argv[sys.argv.index('--') + 1:]; SRC, ITEM, OUT = a[0], a[1], a[2]
+it = json.load(open(ITEM)); F = it['fit']; E = it['engine']; os.makedirs(OUT, exist_ok=True); bb = F['bbox_m']
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=SRC)
+lods = sorted([o for o in bpy.context.scene.objects if o.type == 'MESH'], key=lambda o: o.name)
+for o in lods:
+  mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+bpy.ops.object.select_all(action='DESELECT')
+for o in lods: o.select_set(True)
+bpy.context.view_layer.objects.active = lods[0]; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+for o in list(bpy.context.scene.objects):
+  if o.type != 'MESH': bpy.data.objects.remove(o)
+L0 = next((o for o in lods if o.name.endswith('LOD0')), lods[0])
+
+def ext_now():
+  V = [v.co.copy() for v in L0.data.vertices]
+  lo = mathutils.Vector([min(v[k] for v in V) for k in range(3)]); hi = mathutils.Vector([max(v[k] for v in V) for k in range(3)])
+  return V, lo, hi, hi - lo
+def turn(M):
+  for o in lods: o.data.transform(M); o.data.update()
+
+# length to x, up to z: the spec says which extent is which (sorted), so map the model's axes onto them
+V, lo, hi, ext = ext_now()
+want = sorted(range(3), key=lambda k: -bb[k]); have = sorted(range(3), key=lambda k: -ext[k])
+if have != want:
+  P = mathutils.Matrix(((0,) * 3,) * 3)
+  for w_, h_ in zip(want, have): P[w_][h_] = 1.0
+  if P.determinant() < 0: P[want[2]][have[2]] = -1.0   # a proper rotation, not a mirror
+  turn(P.to_4x4()); V, lo, hi, ext = ext_now(); print('AXES', have, '->', want)
+s = sum(bb[k] / ext[k] for k in range(3)) / 3   # uniform scale to the spec's size (hand-made, so a mean)
+turn(mathutils.Matrix.Translation((bb[0] / 2, bb[1] / 2, 0)) @ mathutils.Matrix.Scale(s, 4) @ mathutils.Matrix.Translation(-mathutils.Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))))
+V, lo, hi, ext = ext_now(); size = list(ext)
+
+def grid():
+  dg = bpy.context.evaluated_depsgraph_get(); tree = BVHTree.FromObject(L0, dg)
+  step = max(0.008, max(size) / 220); n = [max(1, int(math.ceil(x / step))) for x in size]
+  sol = [[[False] * n[2] for _ in range(n[1])] for _ in range(n[0])]
+  for i in range(n[0]):
+    for j in range(n[1]):
+      for k in range(n[2]):
+        p = mathutils.Vector(((i + .5) * step, (j + .5) * step, (k + .5) * step)); h = tree.find_nearest(p)
+        if h[0] is not None and (h[0] - p).dot(h[1]) > 0: sol[i][j][k] = True
+  return step, n, sol
+def columns(step, n, sol):
+  """per column: lowest wood, highest wood, and the level water would stand to (priority flood over the tops)"""
+  bot = [[None] * n[1] for _ in range(n[0])]; top = [[0] * n[1] for _ in range(n[0])]
+  for i in range(n[0]):
+    for j in range(n[1]):
+      ks = [k for k in range(n[2]) if sol[i][j][k]]
+      if ks: bot[i][j] = ks[0]; top[i][j] = ks[-1] + 1
+  INF = 10 ** 9; lev = [[INF] * n[1] for _ in range(n[0])]; pq = []
+  for i in range(n[0]):
+    for j in range(n[1]):
+      if i in (0, n[0] - 1) or j in (0, n[1] - 1) or bot[i][j] is None: lev[i][j] = top[i][j]; heapq.heappush(pq, (top[i][j], i, j))
+  while pq:
+    l, i, j = heapq.heappop(pq)
+    if l > lev[i][j]: continue
+    for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+      u, v = i + di, j + dj
+      if 0 <= u < n[0] and 0 <= v < n[1]:
+        nl = max(l, top[u][v])
+        if nl < lev[u][v]: lev[u][v] = nl; heapq.heappush(pq, (nl, u, v))
+  return bot, top, lev
+
+step, n, sol = grid(); bot, top, lev = columns(step, n, sol)
+kind = E.get('kind', F['form'])
+held = sum(max(0, lev[i][j] - top[i][j]) for i in range(n[0]) for j in range(n[1]) if bot[i][j] is not None)
+if kind == 'boat' and F['form'] == 'dugout' and held * step ** 3 < 0.01:   # holds nothing: it is upside down
+  turn(mathutils.Matrix.Translation((0, bb[1], bb[2])) @ mathutils.Matrix.Rotation(math.pi, 4, 'X')); V, lo, hi, ext = ext_now()
+  step, n, sol = grid(); bot, top, lev = columns(step, n, sol); print('FLIPPED_OPEN_SIDE_UP')
+if F['form'] == 'travois':   # the crossing (where the poles come together) is the high end
+  def spread(sel): return (max(v.y for v in sel) - min(v.y for v in sel)) if sel else 0
+  zs = sorted(V, key=lambda v: v.z); low = zs[:max(1, len(zs) // 20)]; high = zs[-max(1, len(zs) // 20):]
+  if spread(high) > spread(low):
+    turn(mathutils.Matrix.Translation((0, bb[1], bb[2])) @ mathutils.Matrix.Rotation(math.pi, 4, 'X')); V, lo, hi, ext = ext_now()
+    step, n, sol = grid(); bot, top, lev = columns(step, n, sol); print('FLIPPED_CROSSING_UP')
+size = list(ext)
+rho = F.get('density') or list(E['materials'].values())[0]['density']
+solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
+vol = solid * step ** 3; mass = vol * rho
+mom = mathutils.Vector()
+for i in range(n[0]):
+  for j in range(n[1]):
+    for k in range(n[2]):
+      if sol[i][j][k]: mom += mathutils.Vector(((i + .5) * step, (j + .5) * step, (k + .5) * step))
+com = mom / max(1, solid)
+T = F['tol']; issues = []; notes = []; func = {}
+for k, n_ in enumerate('xyz'):
+  if abs(size[k] / bb[k] - 1) > T['size']: issues.append('size %s %.3f vs spec %.3f m' % (n_, size[k], bb[k]))
+if abs(mass / F['mass_kg'] - 1) > T['mass']: issues.append('mass %.1f kg vs spec %.1f kg' % (mass, F['mass_kg']))
+if kind == 'boat':
+  occ = [(i, j) for i in range(n[0]) for j in range(n[1]) if bot[i][j] is not None]
+  envtop = {c: max(top[c[0]][c[1]], lev[c[0]][c[1]]) for c in occ}
+  def disp(h):   # m3 of hull envelope below waterline h (m)
+    hk = h / step; return sum(max(0.0, min(hk, envtop[c]) - bot[c[0]][c[1]]) for c in occ) * step ** 3
+  def draft(load):
+    a_, b_ = 0.0, size[2]
+    if disp(b_) * 1000 < load: return None
+    for _ in range(40):
+      m_ = (a_ + b_) / 2
+      if disp(m_) * 1000 < load: a_ = m_
+      else: b_ = m_
+    return b_
+  rim = sorted(envtop[c] for c in occ if envtop[c] > 0)
+  gun = rim[len(rim) // 10] * step if F['form'] == 'dugout' else sorted(top[c[0]][c[1]] for c in occ)[len(occ) // 2] * step   # dugout gunwale (low 10 %) / raft deck (median log top)
+  d0 = draft(mass); d1 = draft(mass + F['payload_kg']); cap = disp(gun) * 1000 - mass
+  func = {'how': 'floats', 'draft_empty_m': round(d0, 3) if d0 else None, 'draft_loaded_m': round(d1, 3) if d1 else None,
+          'payload_kg': F['payload_kg'], 'gunwale_m': round(gun, 3), 'freeboard_m': round(gun - d1, 3) if d1 else None, 'capacity_kg': round(cap, 1),
+          'held_l': round(held * step ** 3 * 1000, 1)}
+  if d1 is None or gun - d1 < F.get('freeboard_m', 0.08): issues.append('freeboard %s m with %d kg aboard (need %.2f)' % (func['freeboard_m'], F['payload_kg'], F.get('freeboard_m', 0.08)))
+elif F['form'] == 'travois':
+  zs = sorted(V, key=lambda v: v.z); tail = [v for v in V if v.z < lo.z + 0.03]
+  apex = max(V, key=lambda v: v.z)
+  func = {'how': 'dragged', 'crossing_height_m': round(apex.z, 3), 'ground_points': len(tail), 'payload_kg': F['payload_kg'],
+          'drag_angle_deg': round(math.degrees(math.atan2(apex.z, size[0])), 1)}
+  if not (0.85 <= apex.z <= 1.45): issues.append('crossing at %.2f m: a person pulls at 0.85-1.45 m' % apex.z)
+  if abs(sum(v.x for v in tail) / max(1, len(tail)) - apex.x) < size[0] * 0.6: issues.append('dragged ends are not at the far end from the crossing')
+fitrep = {'form': F['form'], 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_spec': bb, 'volume_m3': round(vol, 4),
+          'mass_kg': round(mass, 2), 'mass_spec': F['mass_kg'], 'com_m': [round(c, 3) for c in com], 'function': func,
+          'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}
+print('FIT', json.dumps(fitrep))
+UJ = os.environ.get('USE_JSON')
+use_pts = [{'kind': u['kind'], 'pos_m': [round(u['frac'][k] * size[k], 3) for k in range(3)]} for u in json.load(open(UJ))] if UJ and os.path.exists(UJ) else []
+extras = {'vehicle': {'id': it['id'], 'name': it['name'], 'kind': kind},
+          'physics': {'mass_kg': round(mass, 2), 'com_m': fitrep['com_m'], 'density': rho,
+                      'colliders': [{'shape': 'box', 'centre': [round(x / 2, 4) for x in size], 'size': [round(x, 4) for x in size]}],
+                      'frame': 'glTF y-up after export; length along x, corner at origin'},
+          'function': func, 'use_points': use_pts, 'fit': fitrep}
+root = bpy.data.objects.new(it['id'], None); bpy.context.scene.collection.objects.link(root)
+for o in lods: o.parent = root
+for k, v in extras.items(): root[k] = json.dumps(v)
+json.dump(extras, open(os.path.join(OUT, 'fit.json'), 'w'), indent=1)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, it['id'] + '_bl.glb'), export_format='GLB', export_extras=True, export_image_format='WEBP')
+print('FIT_DONE', fitrep['verdict'])

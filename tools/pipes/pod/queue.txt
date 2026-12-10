@@ -128,3 +128,5 @@ water4@p17: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/wate
 water5@p17: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water5 2 1280
 build15@p17: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build15 3
 props19@p17: mkdir -p /workspace/results/era1v14 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v14/ && rm -rf /workspace/results/era1v14/final/shots /workspace/results/era1v14/final/photo /workspace/results/era1v14/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v14 --shots-only
+vehicles1@p23: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles1
+invent26@p23: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent26 forest_flats_vessel_nimura dry_plain_vessel_valiva

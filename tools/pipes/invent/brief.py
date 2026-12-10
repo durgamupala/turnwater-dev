@@ -133,6 +133,6 @@ if __name__ == '__main__':
   for p in sorted(glob.glob(os.path.join(SP, '*.json'))):
     s = json.load(open(p))
     if only and s['id'] not in only: continue
-    it = item(s)
+    it = s if ('fit' in s and 'photo' in s and 'prompt' in s) else item(s)   # a hand-written item (vehicles/specs) passes as is
     if it: items.append(it); print('BRIEF', it['id'], it['fit']['form'], it['size'], '|', it['prompt'][:160])
   json.dump({'style': STYLE, 'props': items}, open(OUT, 'w'), indent=1)

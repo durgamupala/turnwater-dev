@@ -381,7 +381,10 @@ def tower():
     stone_build(ext, w, nz, c_, H, crib_top, pick_m, lace=nw / max(1, ns + nw) * 0.6, lace_mat='oak_log' if mats.get('oak', {}).get('cells', 0) >= mats.get('pine', {}).get('cells', 0) else 'pine_log')
   else: build(d)
 
-if F['form'] == 'tower':
+VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
+if F['form'] in ('travois', 'dugout', 'raft'):   # vehicles: built from the same hand-made parts and scans (vehicles/forms.py)
+  D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
+elif F['form'] == 'tower':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; tower()
 elif F['form'] == 'carved':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; carve()
