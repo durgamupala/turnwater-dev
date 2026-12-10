@@ -157,12 +157,12 @@ def carve():
   from mathutils.kdtree import KDTree
   bb = F['bbox_m']; c_ = F['cell_m']; body = E['body']
   held = E.get('judged', {}).get('measures', {}).get('held_l', 0) / 1000.0
-  def cells_obj(under=0.0):
+  def cells_obj(under=0.0, feet=0.0):
     """a vessel is made the way a person makes one to the engine's numbers: one block of the main wood, the engine's outer
     size, hollowed to hold the engine's volume of water (the engine's own cells are a coarse search result, not a shape)"""
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, bb[2] / 2)); o = bpy.context.object; o.scale = (bb[0], bb[1], bb[2])
     bpy.ops.object.transform_apply(scale=True)
-    md = o.modifiers.new('bv', 'BEVEL'); md.width = min(bb) * 0.18; md.segments = 3   # adzed block: edges eased, not a rounded loaf
+    md = o.modifiers.new('bv', 'BEVEL'); md.width = min(bb) * 0.3; md.segments = 6   # rounded block: the engine's mass in its box needs the corners gone (eased edges came out 30 % heavy)
     bpy.ops.object.modifier_apply(modifier='bv')
     bm = bmesh.new(); bm.from_mesh(o.data)
     for v in bm.verts:   # walls lean in towards the top, no side quite straight
@@ -182,6 +182,13 @@ def carve():
       bpy.context.view_layer.objects.active = o
       md = o.modifiers.new('ch', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = ch; md.solver = 'EXACT'
       bpy.ops.object.modifier_apply(modifier='ch'); bpy.data.objects.remove(ch, do_unlink=True)
+    if feet > 0:   # still too heavy with the foot dished out: a cross channel under it leaves four carved feet
+      hh = max(0.01, bb[2] - floor_z - 0.035) * 0.9
+      for sx, sy in ((1.2, feet * 0.62), (feet * 0.62, 1.2)):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, hh / 2 - 0.01)); cb = bpy.context.object; cb.scale = (bb[0] * sx, bb[1] * sy, hh + 0.02)
+        bpy.ops.object.transform_apply(scale=True); bpy.context.view_layer.objects.active = o
+        md = o.modifiers.new('ft', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = cb; md.solver = 'EXACT'
+        bpy.ops.object.modifier_apply(modifier='ft'); bpy.data.objects.remove(cb, do_unlink=True)
     o.select_set(True); bpy.context.view_layer.objects.active = o; return o
   def work(o, push):
     md = o.modifiers.new('rm', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = 0.008
@@ -195,13 +202,14 @@ def carve():
   kd = KDTree(len(body))
   for i, (x, y, z, m) in enumerate(body): kd.insert(((x + .5) * c_ - bb[0] / 2, (y + .5) * c_ - bb[1] / 2, (z + .5) * c_), i)
   kd.balance()
-  under = 0.0
-  for it_ in range(6):
-    o = cells_obj(under); work(o, 0.0); parts.append(o); sh = share_box(bb); parts.remove(o); bpy.data.objects.remove(o, do_unlink=True)
-    print('CRAFT_SIZE under %.3f share %.3f target %.3f' % (under, sh, F['solid_share']))
+  under = 0.0; feet = 0.0
+  for it_ in range(8):
+    o = cells_obj(under, feet); work(o, 0.0); parts.append(o); sh = share_box(bb); parts.remove(o); bpy.data.objects.remove(o, do_unlink=True)
+    print('CRAFT_SIZE under %.3f feet %.3f share %.3f target %.3f' % (under, feet, sh, F['solid_share']))
     if abs(sh - F['solid_share']) < 0.012: break
-    under = min(0.62, max(0.0, under + (sh - F['solid_share']) * 2.4))
-  o = cells_obj(under); work(o, 0.0)
+    if under >= 0.62 and sh > F['solid_share'] and os.environ.get('INVENT_FEET'): feet = min(1.0, feet + (sh - F['solid_share']) * 3.0)   # carved feet read as a cartoon: off by default
+    else: under = min(0.62, max(0.0, under + (sh - F['solid_share']) * 2.4))
+  o = cells_obj(under, feet); work(o, 0.0)
   main = max(E['materials'], key=lambda k: E['materials'][k]['cells'])   # one block of the main material
   o.data.materials.append(M[main] if main in M else M['oak'])
   me = o.data; uvl = me.uv_layers.new(name='src'); ou, ov = rnd.random(), rnd.random()
