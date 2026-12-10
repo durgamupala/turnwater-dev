@@ -60,15 +60,26 @@ rng = np.random.default_rng(7)
 acc = np.zeros((H, W, 3), np.float32); wsum = np.zeros((H, W), np.float32)
 win1 = np.sin(np.linspace(0, np.pi, S)) ** 2 + 1e-3; win = np.outer(win1, win1).astype(np.float32)
 used = 0
+# coherent synthesis: a tile prefers to continue the Earth region its left / upper neighbour was copied from,
+# so whole stretches of real landscape carry over instead of a checkerboard of unrelated patches
+nx_t = W // T; src_of = {}
+ep_idx = {p: n for n, p in enumerate(ep)}
 for (j, i), f in zip(vp, vf):
   if f[4] <= 0.001: continue
-  q = f[:4].copy(); q[3] = max(q[3], 20)
-  d, k = tree.query(q * wts, k=6)
-  pick = ep[k[rng.integers(0, len(k))]]
+  q = f[:4].copy(); q[3] = max(q[3], 20); qw = q * wts
+  d, k = tree.query(qw, k=10)
+  best = k[0]; bestd = d[0]
+  cands = [ep[k[rng.integers(0, 4)]]]
+  for nb, (dj_, di_) in (((j, (i - 1) % nx_t), (0, 1)), ((j - 1, i), (1, 0))):
+    if nb in src_of:
+      sj_, si_ = src_of[nb]; c = (sj_ + dj_, (si_ + di_) % nx_t)
+      if c in ep_idx:
+        cd_ = np.linalg.norm(ef[ep_idx[c], :4] * wts - qw)
+        if cd_ < bestd * 1.8 + 0.35: cands.insert(0, c)
+  pick = cands[0]; src_of[(j, i)] = pick
   sj, si = pick[0] * T - O, pick[1] * T - O
   cols = np.arange(si, si + S) % W
   patch = bm[sj:sj + S][:, cols]
-  if rng.random() < 0.5: patch = patch[:, ::-1]
   dj = j * T - O; rows = np.arange(dj, dj + S); okr = (rows >= 0) & (rows < H); dcols = np.arange(i * T - O, i * T - O + S) % W
   acc[np.ix_(rows[okr], dcols)] += patch[okr] * win[okr][..., None]; wsum[np.ix_(rows[okr], dcols)] += win[okr]
   used += 1
@@ -82,9 +93,9 @@ def mblur(img, s):
   den = ndimage.gaussian_filter(lmf, s, mode=('reflect', 'wrap'))[..., None]
   return num / np.maximum(den, 1e-4)
 lo = mblur(mosaic, T * 1.1); mid = mblur(mosaic, T / 3.0)
-landcol = lo + (mid - lo) * 0.35 + (mosaic - mid) * 1.1
+landcol = lo + (mid - lo) * 0.25 + (mosaic - mid) * 1.1
 # snow where it belongs: high ground and polar land, textured by the patch detail
-snow = np.clip((LAT - 68) / 6, 0, 1) + np.clip((vm - (4800 - 45 * LAT)) / 700, 0, 1)
+snow = np.clip((LAT - 70) / 6, 0, 1) + np.clip((vm - (5600 - 55 * LAT)) / 1500, 0, 0.8) * np.clip(ndimage.gaussian_filter(np.random.default_rng(9).random((H, W)).astype(np.float32), 3) * 6 - 2.4, 0, 1)
 snow = np.clip(snow, 0, 1)[..., None] * vland[..., None]
 landcol = landcol * (1 - snow) + (np.array([0.86, 0.88, 0.9], np.float32) + (mosaic - mid) * 0.6) * snow
 # seas: Earth sea colour by (latitude band, depth rank)
