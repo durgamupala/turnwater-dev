@@ -17,7 +17,11 @@ for a in L['assets']:
   get(g['url'], src)
   for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
   raw = os.path.join(OUT, i + '_raw.glb')
-  r = subprocess.run([BPY, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prep.py'), '--', src, raw, str(a['tris']), i, '1' if a.get('split', True) else '0'], capture_output=True, text=True)
+  HERE = os.path.dirname(os.path.abspath(__file__))
+  if a.get('kind') == 'tree' and not a.get('no_cards'):   # trees: billboard cloud (cards.py), not card thinning
+    r = subprocess.run([BPY, os.path.join(HERE, 'cards.py'), '--', src, raw, str(a['tris']), i, str(a.get('cards', 150)), str(a.get('cards_far', 40))], capture_output=True, text=True)
+  else:
+    r = subprocess.run([BPY, os.path.join(HERE, 'prep.py'), '--', src, raw, str(a['tris']), i, '1' if a.get('split', True) else '0'], capture_output=True, text=True)
   line = [l for l in r.stdout.splitlines() if l.startswith('PREP')]
   if not line: print('FAIL', i, r.stdout[-800:], r.stderr[-800:]); continue
   bf = [l for l in r.stdout.splitlines() if l.startswith('BUDGET_FAIL')]

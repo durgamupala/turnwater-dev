@@ -74,7 +74,7 @@ def reduce(o, want, floor=0.004):
     bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
   elif n_now > want * 1.15 and n_bark > want * 0.25:     # bark part only: collapse via a vertex group
     vg = o.vertex_groups.new(name='bark'); vg.add([v.index for p in o.data.polygons if p.material_index not in leaf_idx for v in [o.data.vertices[i] for i in p.vertices]], 1.0, 'REPLACE')
-    d = o.modifiers.new('d', 'DECIMATE'); d.ratio = max(0.05, (want * 0.25) / max(1, n_bark)); d.vertex_group = 'bark'; d.use_collapse_triangulate = True
+    d = o.modifiers.new('d', 'DECIMATE'); d.ratio = max(0.002, (want * 0.25) / max(1, n_bark)); d.vertex_group = 'bark'; d.use_collapse_triangulate = True
     bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
 total = sum(len(p.data.polygons) for p in parts); out = []; sizes = []
 for k, ob in enumerate(parts):

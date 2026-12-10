@@ -38,8 +38,8 @@ PY
   python3 -c "
 from PIL import Image; import glob,sys
 fs=sorted(glob.glob('$d/pose_*.png')); fs=[f for f in fs if 'rest' in f]+[f for f in fs if 'rest' not in f]
-ims=[Image.open(f).convert('RGB') for f in fs]; w,h=ims[0].size; s=Image.new('RGB',(w*len(ims),h))
-[s.paste(im,(i*w,0)) for i,im in enumerate(ims)]; s.save('$d/rig_sheet.jpg',quality=88)" || true
+ims=[Image.open(f).convert('RGBA') for f in fs]; w,h=ims[0].size; s=Image.new('RGB',(w*len(ims),h),(128,128,128))
+[s.paste(im,(i*w,0),im) for i,im in enumerate(ims)]; s.save('$d/rig_sheet.jpg',quality=88)" || true
 done < $R/items.txt
 python3 - "$P/people.json" "$R" > $R/photo_items.json <<'PY'
 import json, sys, os

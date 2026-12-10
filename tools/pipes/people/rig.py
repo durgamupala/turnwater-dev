@@ -39,7 +39,6 @@ body = bpy.context.view_layer.objects.active; body.name = ID
 bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for o in [o for o in bpy.data.objects if o.type in ('EMPTY', 'ARMATURE') and o != arm]: bpy.data.objects.remove(o, do_unlink=True)
 for md in list(body.modifiers): body.modifiers.remove(md)
-_bm = bmesh.new(); _bm.from_mesh(body.data); bmesh.ops.remove_doubles(_bm, verts=_bm.verts, dist=1e-5); _bm.to_mesh(body.data); _bm.free()
 body.vertex_groups.clear()
 def V(): return np.array([v.co[:] for v in body.data.vertices])
 v = V()
@@ -123,9 +122,26 @@ place(True)        # skeleton in the mesh's own pose for weighting
 
 # ---- weights: voxel proxy -> heat -> transfer
 def tri_count(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
+# decimate first, on the seam-split mesh (collapsing after merging seams scrambled the texture, 10 Dec)
 if tri_count(body) > TRIS:
   m = body.modifiers.new('dec', 'DECIMATE'); m.ratio = TRIS / tri_count(body)
   bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='dec')
+# close small holes the image-to-3D surface leaves (torn-looking spots where the background shows through, which read
+# as white patches on a light backdrop). Loops up to 48 edges; bigger openings (sleeves, hems) are real.
+_bm = bmesh.new(); _bm.from_mesh(body.data)
+bmesh.ops.remove_doubles(_bm, verts=_bm.verts, dist=1e-5)     # UV seams are split vertices, not holes
+nb0 = sum(1 for e in _bm.edges if e.is_boundary)
+r_ = bmesh.ops.holes_fill(_bm, edges=[e for e in _bm.edges if e.is_boundary], sides=48)
+tri_ = bmesh.ops.triangulate(_bm, faces=r_['faces'])['faces']
+uvl_ = _bm.loops.layers.uv.active; newf = set(tri_)
+if uvl_:                       # patches take the texture of the skin around them (no UV = a stray texel colour)
+  for f in tri_:
+    for l in f.loops:
+      src = next((x for x in l.vert.link_loops if x.face not in newf), None)
+      if src: l[uvl_].uv = src[uvl_].uv
+    if f.loops[0].vert.link_loops: f.material_index = next((x.face.material_index for x in f.loops[0].vert.link_loops if x.face not in newf), 0)
+_bm.to_mesh(body.data); _bm.free()
+rep['holes_filled'] = len(r_['faces']); rep['boundary_edges_before'] = nb0
 proxy = body.copy(); proxy.data = body.data.copy(); proxy.name = 'proxy'; sc.collection.objects.link(proxy)
 rm = proxy.modifiers.new('vox', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = 0.006 * H; rm.use_smooth_shade = True
 bpy.context.view_layer.objects.active = proxy; bpy.ops.object.modifier_apply(modifier='vox')
@@ -293,19 +309,37 @@ sun.data.energy = 3; sun.rotation_euler = (math.radians(45), 0, math.radians(30)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.5, 0.5, 0.5, 1)
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.device = 'GPU' if os.environ.get('GPU') else 'CPU'
 sc.render.resolution_x, sc.render.resolution_y = 360, 560
-sc.view_settings.view_transform = 'AgX'
+sc.view_settings.view_transform = 'AgX'; sc.render.film_transparent = True
+sc.render.image_settings.color_mode = 'RGBA'
 shots = []
+def holes(path):
+  # background showing through INSIDE the silhouette = transparent pixels not reachable from the image border
+  im = bpy.data.images.load(path); a = np.array(im.pixels[:]).reshape(im.size[1], im.size[0], 4)[..., 3] > 0.5; bpy.data.images.remove(im)
+  out = np.zeros_like(a); out[0, :] = ~a[0, :]; out[-1, :] = ~a[-1, :]; out[:, 0] = ~a[:, 0]; out[:, -1] = ~a[:, -1]
+  for _ in range(2000):
+    n = out.copy(); n[1:] |= out[:-1]; n[:-1] |= out[1:]; n[:, 1:] |= out[:, :-1]; n[:, :-1] |= out[:, 1:]; n &= ~a
+    if (n == out).all(): break
+    out = n
+  hole = ~a & ~out; return float(hole.sum() / max(1, a.sum()))
 arm.animation_data.action = None
 for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
 sc.render.filepath = OUT + '/pose_rest.png'; bpy.ops.render.render(write_still=True); shots.append(sc.render.filepath)
+hs = [holes(sc.render.filepath)]
+cam0 = cam.matrix_world.copy()
+for ang in (180,):               # back view too (side views enclose arm-torso gaps: false holes)
+  cam.matrix_world = Matrix.Rotation(math.radians(ang), 4, 'Z') @ cam0
+  sc.render.filepath = OUT + '/hole_%d.png' % ang; bpy.ops.render.render(write_still=True); hs.append(holes(sc.render.filepath))
+cam.matrix_world = cam0
+rep['see_through_share'] = round(max(hs), 5); rep["gates"]["see_through"] = rep["see_through_share"] <= 0.003
+rep['verdict'] = 'PASS' if all(rep['gates'].values()) else 'FIX'
 for nm, f in frames:
   arm.animation_data.action = acts.get(nm) or next(x for n, x in acts.items() if n.startswith(nm))
   if hasattr(arm.animation_data.action, 'slots'): arm.animation_data.action_slot = arm.animation_data.action.slots[0]
   sc.frame_set(f); sc.render.filepath = OUT + '/pose_%s.png' % nm; bpy.ops.render.render(write_still=True); shots.append(sc.render.filepath)
 try:
   from PIL import Image
-  ims = [Image.open(p) for p in shots]; sheet = Image.new('RGB', (360 * len(ims), 560))
-  for i, im in enumerate(ims): sheet.paste(im.convert('RGB'), (360 * i, 0))
+  ims = [Image.open(p).convert('RGBA') for p in shots]; sheet = Image.new('RGB', (360 * len(ims), 560), (128, 128, 128))
+  for i, im in enumerate(ims): sheet.paste(im, (360 * i, 0), im)
   sheet.save(OUT + '/rig_sheet.jpg', quality=88)
 except Exception as e: rep['sheet_error'] = repr(e)[:200]
 
