@@ -1,7 +1,8 @@
 #!/bin/bash
 # Invention pipeline end to end on a pipeline pod (pod/setup.sh done, ComfyUI on :8188):
 #   bash run.sh RESULTS_DIR [id ...]
-# engine spec -> brief (brief.py) -> concept photos + image-to-3D (props/generate.py) -> real size + LODs (props/lod.py)
+# engine spec -> brief (brief.py) -> concept photos + image-to-3D (props/generate.py), and the engine form crafted from
+# scanned materials (craft.py) -> real size + LODs (props/lod.py)
 # -> becomes the engine's invention and is measured against it (fit.py) -> webp + meshopt -> CLIP fidelity (qa/score.py)
 # -> standard photo shot under the captured sky (qa/prop_shot.py) -> photo bar against real photos, with a control
 # (a real scanned object of the same craft through the same renderer) (qa/photo_ref.py) -> verdict.json per item.
@@ -16,6 +17,12 @@ PY
 while read id; do $BL -b -P $P/blockout.py -- $R/blk/$id.json $R/blk/$id.png > $R/blk/$id.log 2>&1 || echo "BLOCKOUT FAIL $id"; grep BLOCKOUT $R/blk/$id.log; done < $R/blk/ids.txt
 python3 $P/concept.py $R/items.json $W/ComfyUI $R/props $R/blk --cands ${CANDS:-3}
 python3 $(dirname $P)/props/generate.py $R/items.json $W/ComfyUI $R/props --cands ${CANDS:-3} --skip-images
+# second generator: the engine's exact form built from hand-made parts with scanned wood + rawhide, baked (craft.py);
+# image-to-3D flattens see-through lattices, so both paths go through the same gates and the verdict picks
+while read id; do for k in $(seq 1 ${CRAFTS:-2}); do c=$((4 + k))
+  $BL -b -P $P/craft.py -- $R/blk/$id.json $SRC/public/tex/pbr $R/props/$id/raw_$c.glb $k 2048 > $R/props/$id/craft_$c.log 2>&1 || { echo "CRAFT FAIL $id $c"; tail -3 $R/props/$id/craft_$c.log; continue; }
+  cp $R/props/$id/concept_0.png $R/props/$id/concept_$c.png; grep -h CRAFT_ $R/props/$id/craft_$c.log | tail -2
+done; done < $R/blk/ids.txt
 python3 - "$R" > $R/todo.txt <<'PY'
 import json, sys, glob, os
 R = sys.argv[1]

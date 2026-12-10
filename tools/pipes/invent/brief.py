@@ -8,8 +8,9 @@
 import json, os, sys, glob, math
 
 ERA = {   # era palette: how things are made in each era (tools, finish, wear)
-  'II': 'made in the early farming age with stone adzes, flint knives and fire: hand-split and adze-cut timber, visible tool marks, '
-        'rounded worn edges, rawhide lashings and wooden pegs, no metal anywhere, weathered from use outdoors',
+  'II': 'made in the early farming age with stone adzes, flint knives and fire: rough hand-split and adze-cut timber with visible tool marks, '
+        'bark left in places, uneven bars of different thickness, rawhide lashings binding every joint, wooden pegs, no metal anywhere, '
+        'old and heavily used: grey sun-bleached weathered wood, dark dirt and mud ground into the rims, cracks and splits along the grain',
 }
 WOOD = {'pine': 'pale yellow-brown pine', 'oak': 'dark brown oak', 'granite': 'grey granite', 'wax': 'dark amber beeswax',
         'rock_salt': 'white rock salt', 'iron': 'dark forged iron', 'bronze': 'golden-brown bronze', 'ice': 'clear ice', 'concrete': 'grey lime concrete'}

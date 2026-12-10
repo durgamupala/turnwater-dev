@@ -6,7 +6,7 @@ import json, os, sys, shutil, argparse
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'props'))
 import comfy
 ap = argparse.ArgumentParser(); ap.add_argument('items'); ap.add_argument('comfy'); ap.add_argument('out'); ap.add_argument('blk')
-ap.add_argument('--cands', type=int, default=3); ap.add_argument('--denoise', type=float, default=0.62); a = ap.parse_args()
+ap.add_argument('--cands', type=int, default=3); ap.add_argument('--denoise', type=float, default=0.72); a = ap.parse_args()
 cfg = json.load(open(a.items)); INP = os.path.join(a.comfy, 'input'); OUTD = os.path.join(a.comfy, 'output'); comfy.wait_up()
 import numpy as np, torch, open_clip
 from PIL import Image
@@ -41,7 +41,7 @@ for it in cfg['props']:
   blk = os.path.join(a.blk, it['id'] + '.png'); name = 'blk_' + it['id'] + '.png'; shutil.copy(blk, os.path.join(INP, name)); bm = mask(blk)
   text = it['prompt'] + '. ' + cfg['style']; pool = []
   for k in range(a.cands * 3):
-    den = a.denoise + 0.06 * ((k % 3) - 1)
+    den = a.denoise + 0.05 * ((k % 3) - 1)
     try:
       src = img2img(text, name, 2000 + 11 * k, 'inv_%s_k%d' % (it['id'], k), den)
       m = mask(src); iou = float((m & bm).sum() / max(1, (m | bm).sum())); s = clipscore(src, it)

@@ -34,12 +34,14 @@ def profile(V, ax, n=16):
   e = [max(v[k] for v in V) - min(v[k] for v in V) for k in rest]
   return sl, min(e) / max(e)
 
-cands = []
-for ax in range(3):
-  sl, rnd = profile(V, ax); mid = sl[len(sl) // 4: 3 * len(sl) // 4]; w = min(mid) / max(sl) if max(sl) else 1
-  cands.append((abs(w - F['waist']) + (1 - rnd) * 0.5, ax, w, rnd))
-cands.sort(); _, AX, w0, rnd0 = cands[0]
-print('AXIS', AX, 'waist %.2f round %.2f' % (w0, rnd0), [tuple(round(x, 2) for x in c) for c in cands])
+def circularity(V, ax, bins=36):
+  """how round the outline is seen down axis ax: spread of the outermost radius over angle bins (0 = a perfect circle)"""
+  rest = [k for k in range(3) if k != ax]; r = [0.0] * bins
+  for v in V:
+    dx, dy = v[rest[0]] - c0[rest[0]], v[rest[1]] - c0[rest[1]]; b = int((math.atan2(dy, dx) + math.pi) / (2 * math.pi) * bins) % bins; r[b] = max(r[b], math.hypot(dx, dy))
+  m = sum(r) / bins; return (sum((x - m) ** 2 for x in r) / bins) ** 0.5 / max(m, 1e-9)
+cands = sorted((circularity(V, ax), ax) for ax in range(3)); AX = cands[0][1]
+print('AXIS', AX, [(round(c, 3), a_) for c, a_ in cands])
 # turn: chosen axis -> X
 R = mathutils.Matrix.Identity(4)
 if AX == 1: R = mathutils.Matrix.Rotation(-math.pi / 2, 4, 'Z')
@@ -52,20 +54,31 @@ S = mathutils.Matrix.Diagonal((sx, syz, syz, 1.0)) @ mathutils.Matrix.Translatio
 for o in lods: o.data.transform(S); o.data.update()
 for o in lods: o.data.transform(mathutils.Matrix.Translation((0, 0, F['diameter_m'] / 2))); o.data.update()   # on its rims
 aniso = abs(sx / syz - 1)
+import bmesh
+def clean(o):
+  # image-to-3D often keeps a slab of floor or a stand from the photo: loose parts mostly outside the rolling envelope go
+  bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); seen = set(); kill = []; R0 = F['diameter_m'] / 2
+  for v0 in bm.verts:
+    if v0.index in seen: continue
+    part = []; stack = [v0]; seen.add(v0.index)
+    while stack:
+      v = stack.pop(); part.append(v)
+      for e in v.link_edges:
+        w_ = e.other_vert(v)
+        if w_.index not in seen: seen.add(w_.index); stack.append(w_)
+    out = sum(1 for v in part if math.hypot(v.co.y, v.co.z - R0) > R0 * 1.04 or abs(v.co.x) > F['length_m'] / 2 * 1.04)
+    if out > 0.3 * len(part): kill += part
+  n = len(kill); bmesh.ops.delete(bm, geom=list(set(kill)), context='VERTS'); bm.to_mesh(o.data); bm.free(); return n
+removed = {o.name: clean(o) for o in lods}; print('CLEAN', removed)
 # measure: solid voxels (1 cm) by ray parity against LOD0
 bvh = BVHTree.FromObject(L0, bpy.context.evaluated_depsgraph_get())
 step = 0.01; D, Lx = F['diameter_m'], F['length_m']; nx, ny = int(Lx / step) + 1, int(D / step) + 1
 def inside(p):
-  hits = 0
-  for d in (mathutils.Vector((0, 0, 1)), mathutils.Vector((0.31, 0.17, 0.93)).normalized()):
-    q = p.copy(); k = 0
-    while True:
-      h = bvh.ray_cast(q, d)
-      if h[0] is None: break
-      k += 1; q = h[0] + d * 1e-4
-      if k > 60: break
-    hits += k % 2
-  return hits == 2
+  # nearest surface point: inside when the point is behind the face there (image-to-3D shells are not always closed, so
+  # ray parity under-counts thin bars)
+  h = bvh.find_nearest(p, step * 3)
+  if h[0] is None: return False
+  return (p - h[0]).dot(h[1]) < 0
 zone_den = {}
 for zn, mats in E['rolling']['materials_by_zone'].items():
   tot = sum(mats.values()); zone_den[zn] = sum(E['materials'][m]['density'] * n for m, n in mats.items()) / tot
@@ -90,7 +103,7 @@ if abs(waist - F['waist']) > T['waist']: issues.append('waist %.2f vs engine %.2
 if abs(mass / F['mass_kg'] - 1) > T['mass']: issues.append('mass %.2f kg vs engine %.2f kg (solid share %.2f vs %.2f)' % (mass, F['mass_kg'], solid, F['solid_share']))
 fitrep = {'axis_found': AX, 'scale': [round(sx, 3), round(syz, 3)], 'anisotropy': round(aniso, 3), 'diameter_m': D, 'length_m': Lx,
           'waist': round(waist, 3), 'waist_engine': F['waist'], 'solid_share': round(solid, 3), 'solid_engine': F['solid_share'],
-          'mass_kg': round(mass, 3), 'mass_engine': F['mass_kg'], 'com_m': [round(c, 4) for c in com], 'issues': issues,
+          'mass_kg': round(mass, 3), 'mass_engine': F['mass_kg'], 'profile_m': [round(r, 3) for r in slice_r], 'com_m': [round(c, 4) for c in com], 'issues': issues,
           'verdict': 'PASS' if not issues else 'FIX'}
 print('FIT', json.dumps(fitrep))
 # colliders: runs of slices with similar radius -> cylinders along X
