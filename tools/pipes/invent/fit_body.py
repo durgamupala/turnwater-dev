@@ -26,13 +26,13 @@ if (ext.x > ext.y) != (bb[0] > bb[1]) and abs(bb[0] - bb[1]) > 0.02:
   for o in lods: o.data.transform(mathutils.Matrix.Rotation(math.pi / 2, 4, 'Z')); o.data.update()
   V = [v.co.copy() for v in L0.data.vertices]
   lo = mathutils.Vector([min(v[k] for v in V) for k in range(3)]); hi = mathutils.Vector([max(v[k] for v in V) for k in range(3)]); ext = hi - lo
-s = (bb[0] / ext.x + bb[1] / ext.y) / 2
+s = bb[2] / ext.z if F['form'] == 'tower' else (bb[0] / ext.x + bb[1] / ext.y) / 2   # towers: true height; logs may overhang
 ctr = mathutils.Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
 M = mathutils.Matrix.Translation((bb[0] / 2, bb[1] / 2, 0)) @ mathutils.Matrix.Scale(s, 4) @ mathutils.Matrix.Translation(-ctr)
 for o in lods: o.data.transform(M); o.data.update()
 size = [ext.x * s, ext.y * s, ext.z * s]
 dg = bpy.context.evaluated_depsgraph_get(); tree = BVHTree.FromObject(L0, dg)
-step = 0.01; nx, ny, nz = [max(1, int(round(x / step))) for x in size]
+step = max(0.01, max(size) / 150); nx, ny, nz = [max(1, int(round(x / step))) for x in size]
 main = max(E['materials'], key=lambda k: E['materials'][k]['cells']); den = E['materials'][main]['density']
 solid = 0; mass = 0.0; mom = mathutils.Vector(); floor = [[0] * ny for _ in range(nx)]; top = [[0] * ny for _ in range(nx)]
 for i in range(nx):
@@ -58,22 +58,25 @@ held_l = sum(max(0, lev[i][j] - top[i][j]) for i in range(nx) for j in range(ny)
 share = solid / max(1, nx * ny * nz); com = mom / max(mass, 1e-9)
 T = F['tol']; issues = []
 for k, n_ in enumerate('xyz'):
-  if abs(size[k] / bb[k] - 1) > T['size']: issues.append('size %s %.3f vs engine %.3f m' % (n_, size[k], bb[k]))
-if abs(mass / F['mass_kg'] - 1) > T['mass']: issues.append('mass %.2f kg vs engine %.2f kg' % (mass, F['mass_kg']))
+  if abs(size[k] / bb[k] - 1) > T['size'] * (2.5 if F['form'] == 'tower' and k < 2 else 1): issues.append('size %s %.3f vs engine %.3f m' % (n_, size[k], bb[k]))
+notes = []
+if abs(mass / F['mass_kg'] - 1) > T['mass']:
+  if F.get('cell_m', 0) > 0.2: notes.append('mass %.0f kg vs engine %.0f kg: engine cells are %.1f m, coarser than any log; physics uses the engine mass' % (mass, F['mass_kg'], F['cell_m']))
+  else: issues.append('mass %.2f kg vs engine %.2f kg' % (mass, F['mass_kg']))
 eng_held = E.get('judged', {}).get('measures', {}).get('held_l')
 if E['need'] == 'vessel' and eng_held:
   if abs(held_l / eng_held - 1) > 0.25: issues.append('holds %.2f l vs engine %.2f l' % (held_l, eng_held))
-fitrep = {'form': 'carved', 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_engine': bb, 'solid_share': round(share, 3),
+fitrep = {'form': F['form'], 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_engine': bb, 'solid_share': round(share, 3),
           'solid_engine': F['solid_share'], 'mass_kg': round(mass, 3), 'mass_engine': F['mass_kg'], 'held_l': round(held_l, 3), 'held_engine_l': eng_held,
-          'com_m': [round(c, 4) for c in com], 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'}
+          'com_m': [round(c, 4) for c in com], 'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}
 print('FIT', json.dumps(fitrep))
 md = E['materials'][main]
 extras = {'invention': {'engine_id': it['id'], 'need': E['need'], 'their_name': E['name'], 'their_word': E['their_word'], 'said': E['said'], 'place': E['place'],
           'world_day': E['world_day'], 'like_human': [h['name'] for h in E.get('novelty', {}).get('like', [])]},
-          'physics': {'mass_kg': round(mass, 3), 'mass_engine_kg': F['mass_kg'], 'com_m': fitrep['com_m'],
+          'physics': {'mass_kg': round(mass, 3) if not notes else F['mass_kg'], 'mass_model_kg': round(mass, 3), 'mass_engine_kg': F['mass_kg'], 'com_m': fitrep['com_m'],
                       'colliders': [{'shape': 'box', 'centre': [round(x / 2, 4) for x in size], 'size': [round(x, 4) for x in size]}],
                       'parts': [{'zone': 'body', 'materials': {main: dict(md, share=1.0)}}], 'frame': 'glTF y-up after export; open side up, corner at origin'},
-          'function': {'how': 'holds water', 'held_l': round(held_l, 3), 'held_engine_l': eng_held},
+          'function': ({'how': 'holds water', 'held_l': round(held_l, 3), 'held_engine_l': eng_held} if E['need'] == 'vessel' else {'how': 'stands', 'height_m': round(size[2], 3), 'engine': E.get('judged', {}).get('measures')}),
           'fit': fitrep}
 root = bpy.data.objects.new(it['id'], None); bpy.context.scene.collection.objects.link(root)
 for o in lods: o.parent = root
