@@ -94,7 +94,7 @@ def carved(s):
     avoid = ['a modern bucket or barrel', 'metal hoops', 'a glazed ceramic pot', 'a smooth lathe-turned bowl']
     photo = {'query': 'wooden mortar', 'control_query': 'wooden bowl', 'control_scan': 'wooden_bowl_01'}
     name = 'ancient beeswax basin' if names[0] == 'wax' else 'ancient carved wooden tub'
-    if names[0] == 'wax': photo = {'query': 'beeswax block', 'control_query': 'wooden bowl', 'control_scan': 'wooden_bowl_01'}
+    if names[0] == 'wax': photo = {'query': 'beeswax', 'control_query': 'wooden bowl', 'control_scan': 'wooden_bowl_01'}
   else:
     text = ('an ancient hand-built %s, %s by %s and %s high, built from %s, %s') % (s['need'], cm(bb[0]), cm(bb[1]), cm(bb[2]), woods, ERA['II'])
     avoid = ['anything modern', 'metal']
