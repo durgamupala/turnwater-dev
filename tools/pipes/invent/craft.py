@@ -432,6 +432,10 @@ def bake(kind, data):
     for nd in list(m.node_tree.nodes):
       if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
 bake('albedo', False); bake('normal', True); bake('rough', True)
+# natural wood, hide, stone and wax are never mirror-glossy: floor the baked roughness (white-patch audit, 10 Dec)
+import numpy as _np
+_r = out_imgs['rough']; _px = _np.empty(len(_r.pixels), dtype=_np.float32); _r.pixels.foreach_get(_px)
+_px = _px.reshape(-1, 4); _px[:, :3] = _np.maximum(_px[:, :3], 0.5); _r.pixels.foreach_set(_px.ravel()); _r.update()
 for k, im in out_imgs.items(): im.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_%s.png' % k); im.file_format = 'PNG'; im.save()
 # final single material on the atlas
 fm = bpy.data.materials.new('baked'); fm.use_nodes = True; n = fm.node_tree.nodes; L = fm.node_tree.links; b = n['Principled BSDF']
