@@ -92,14 +92,19 @@ def mblur(img, s):
   num = ndimage.gaussian_filter(img * lmf[..., None], (s, s, 0), mode=('reflect', 'wrap', 'reflect'))
   den = ndimage.gaussian_filter(lmf, s, mode=('reflect', 'wrap'))[..., None]
   return num / np.maximum(den, 1e-4)
-lo = mblur(mosaic, T * 2.2); mid = mblur(mosaic, T / 2.0)
-# v5: even out patch-to-patch detail contrast (the 'tile squares'): scale the high band so its local energy
-# matches the smooth neighbourhood energy, so no patch reads as a lighter/flatter block
+lo = mblur(mosaic, T * 2.2); mid = mblur(mosaic, T / 4.0)
+# v5b: the band between the patch scale and the biome scale is where tile means differ -> block checker.
+# Drop the mosaic's own mid band and replace it with variation that follows Veyra's OWN relief (valleys and
+# lowlands darker/greener, ridges and high ground paler/drier), which no tile grid can imprint.
 det = mosaic - mid
 E = np.sqrt(ndimage.gaussian_filter((det ** 2).mean(-1), T / 4, mode=('reflect', 'wrap')) + 1e-6)
 Et = np.sqrt(mblur(((det ** 2).mean(-1))[..., None], T * 1.5)[..., 0] + 1e-6)
 det = det * np.clip(Et / E, 0.6, 1.6)[..., None]
-landcol = lo + (mid - lo) * 0.25 + det * 1.15
+relief = vm - ndimage.gaussian_filter(vm, T / 2, mode=('reflect', 'wrap')); relief = relief / (np.std(relief[vland]) + 1e-6)
+wet = ndimage.gaussian_filter(np.clip(-relief, -2, 2), 2, mode=('reflect', 'wrap'))[..., None]
+hilo = np.clip((vm - ndimage.gaussian_filter(vm, T * 3, mode=('reflect', 'wrap'))) / 1500, -1, 1)[..., None]
+green = np.array([-0.025, 0.005, -0.02], np.float32); pale = np.array([0.03, 0.025, 0.015], np.float32)
+landcol = lo + wet * green - np.clip(hilo, 0, 1) * green + np.clip(hilo, 0, 1) * pale * 0.8 + (mid - lo) * 0.04 + det * 1.15
 # snow where it belongs: high ground and polar land, textured by the patch detail
 # v5 polar ice: its own field (latitude + height + broad noise), never Earth tiles, so no stair-stepped caps
 icen = ndimage.gaussian_filter(np.random.default_rng(11).random((H // 8, W // 8)).astype(np.float32), (3, 3), mode=('reflect', 'wrap'))
@@ -176,9 +181,13 @@ json.dump({'land_fraction': float(vland.mean()), 'tiles': used, 'radius_km': 637
           open(os.path.join(OUT, 'veyra_planet.json'), 'w'), indent=1)
 # ---- gates (v5): seams and Earth-likeness, measured on the albedo itself ----
 lum = alb.mean(-1); gx_ = np.abs(np.diff(lum, axis=1)); gy_ = np.abs(np.diff(lum, axis=0))
-colb = (np.arange(W - 1) % T == T - 1); rowb = (np.arange(H - 1) % T == T - 1)
-lmc = vland[:, :-1] & vland[:, 1:]; lmr = vland[:-1] & vland[1:]
-seam = float((gx_[:, colb][lmc[:, colb]].mean() + gy_[rowb][lmr[rowb]].mean()) / (gx_[:, ~colb][lmc[:, ~colb]].mean() + gy_[~rowb][lmr[~rowb]].mean()))
+# blockiness: step in local mean brightness across tile boundaries vs across tile middles (box means T/2 wide)
+k = T // 2; cs = np.cumsum(np.pad(lum, ((0, 0), (1, 0))), 1)
+def step(at):
+  a_ = (cs[:, at] - cs[:, at - k]) / k; b_ = (cs[:, at + k] - cs[:, at]) / k
+  ok = vland[:, at - k:at + k].all(1); return np.abs(a_ - b_)[ok].mean() if ok.any() else 0.0
+xs_b = range(T, W - T, T); xs_m = range(T + k, W - T, T)
+seam = float(np.mean([step(x) for x in xs_b]) / max(1e-6, np.mean([step(x) for x in xs_m])))
 def landstats(img, land):
   l = img.mean(-1); mx, mn = img.max(-1), img.min(-1); sat = (mx - mn) / np.maximum(mx, 1e-4)
   hp = l - ndimage.gaussian_filter(l, 3); return np.array([l[land].mean(), sat[land].mean(), hp[land].std()])
