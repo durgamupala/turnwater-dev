@@ -38,3 +38,4 @@ camp_film4@p6: (which ffmpeg || (apt-get update -qq && DEBIAN_FRONTEND=nonintera
 stop_props@p7: runpodctl remove pod $RUNPOD_POD_ID
 stop_props@p8: runpodctl remove pod $RUNPOD_POD_ID
 stop_props@p9: runpodctl remove pod $RUNPOD_POD_ID
+stop_p6@p6: runpodctl remove pod $RUNPOD_POD_ID
