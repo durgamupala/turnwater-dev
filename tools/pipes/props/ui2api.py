@@ -27,11 +27,15 @@ def convert(ui, info, drop=()):
       keys = order.get(sect) or list(d.keys())
       names += [(k, d[k]) for k in keys if k in d]
     linked = {i['name']: links[i['link']] for i in n.get('inputs', []) if i.get('link') is not None and i['link'] in links}
+    sockets = {i['name'] for i in n.get('inputs', []) if not i.get('widget')}
     wv = n.get('widgets_values')
     if isinstance(wv, dict): wv = [wv.get(k) for k, _ in names]
     wv = list(wv or []); wi = 0; inputs = {}
     for name, s in names:
       w, opts = _is_widget(s)
+      # the editor lists every link socket (connected or not) without a 'widget' key; anything else is a widget,
+      # including newer types (COLOR, dynamic combos) this file does not know by name
+      w = (name not in sockets) and not opts.get('forceInput')
       if w:
         if wi < len(wv): val = wv[wi]; wi += 1
         else: val = opts.get('default')

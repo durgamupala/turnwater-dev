@@ -52,7 +52,7 @@ def to3d(img_name, prefix):
   p['122']['inputs']['image'] = img_name
   p['316']['inputs']['value'] = (a.model == 'trellis2')
   p['288']['inputs']['value'] = a.tex
-  p['186']['inputs']['target_faces' if 'target_faces' in p['186']['inputs'] else list(p['186']['inputs'].keys())[0]] = a.faces
+  p['186']['inputs']['target_face_count'] = a.faces
   for k in ('filename_prefix', 'filename'):
     if k in p['322']['inputs']: p['322']['inputs'][k] = prefix
   before = set(glob.glob(OUTD + '/**/*.glb', recursive=True))
@@ -63,6 +63,7 @@ def to3d(img_name, prefix):
 
 
 json.dump(base, open(os.path.join(a.out, 'api_image_to_3d.json'), 'w'), indent=1)
+json.dump({n['type']: info.get(n['type']) for n in ui['nodes'] if n['type'] in info}, open(os.path.join(a.out, 'object_info.json'), 'w'), indent=1)
 for pr in props:
   d = os.path.join(a.out, pr['id']); os.makedirs(d, exist_ok=True)
   text = pr['prompt'] + '. ' + cfg['style']

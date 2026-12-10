@@ -1,0 +1,8 @@
+{"materials": [
+  {"id": "forest_ground_04", "use": "camp ground"}, {"id": "leafy_grass", "use": "meadow"}, {"id": "sparse_grass", "use": "dry slopes"},
+  {"id": "brown_mud_02", "use": "trampled paths"}, {"id": "coast_sand_01", "use": "shore"}, {"id": "dry_riverbed_rock", "use": "riverbed"},
+  {"id": "rocky_terrain_02", "use": "scree"}, {"id": "rock_face", "use": "cliffs"}, {"id": "aerial_rocks_02", "use": "rock field"},
+  {"id": "mossy_rock", "use": "shaded boulders"}, {"id": "lichen_rock", "use": "old stones"}, {"id": "bark_brown_02", "use": "timber poles"},
+  {"id": "rough_wood", "use": "split logs, sledge"}, {"id": "thatch_roof_angled", "use": "longhouse roof"}, {"id": "brown_leather", "use": "hides"},
+  {"id": "burned_ground_01", "use": "hearth ash"}, {"id": "river_small_rocks", "use": "stream pebbles"}
+]}
