@@ -50,13 +50,39 @@ def roller(s):
   return form, text, avoid, photo, fit
 
 
+def carved(s):
+  """any other engine body (vessels first): the engine's cells carved out of solid material as one piece, the way a dugout
+  tub or trough is made; its fit is checked on silhouettes, wood share and mass, not on a rolling profile"""
+  mats = s['materials']; bb = s['bbox_m']; names = sorted(mats, key=lambda k: -mats[k]['cells'])
+  woods = ' and '.join(WOOD.get(n, n) for n in names)
+  solid = sum(m['volume_m3'] for m in mats.values()) / (bb[0] * bb[1] * bb[2])
+  if s['need'] == 'vessel':
+    held = s.get('judged', {}).get('measures', {}).get('held_l', 0)
+    text = ('an ancient hand-carved wooden water tub, a low irregular dugout basin %s by %s and %s high, carved from one block of %s, '
+            'thick uneven walls with the inside hollowed out by adze, holding about %d litres, %s') % (cm(bb[0]), cm(bb[1]), cm(bb[2]), woods, round(held), ERA['II'])
+    avoid = ['a modern bucket or barrel', 'metal hoops', 'a glazed ceramic pot', 'a smooth lathe-turned bowl']
+    photo = {'query': 'ancient wooden trough', 'control_query': 'wooden bowl', 'control_scan': 'wooden_bowl_01'}
+    name = 'ancient carved wooden tub'
+  else:
+    text = ('an ancient hand-built %s, %s by %s and %s high, built from %s, %s') % (s['need'], cm(bb[0]), cm(bb[1]), cm(bb[2]), woods, ERA['II'])
+    avoid = ['anything modern', 'metal']
+    photo = {'query': 'ancient wooden ' + s['need'], 'control_query': 'tree trunk log', 'control_scan': 'dead_tree_trunk_02'}
+    name = 'ancient ' + s['need']
+  fit = {'form': 'carved', 'bbox_m': bb, 'cell_m': s['cell_m'], 'grid': s['grid'], 'solid_share': round(solid, 3), 'mass_kg': s['mass_kg'],
+         'tol': {'size': 0.10, 'iou': 0.70, 'mass': 0.30}}
+  return name, text, avoid, photo, fit
+
+
 def item(s):
-  if s['need'] != 'roller' or not s.get('rolling'): return None
-  form, text, avoid, photo, fit = roller(s)
-  size = max(fit['diameter_m'], fit['length_m'])
-  return {'id': s['id'], 'name': 'ancient wooden ' + ('wheel pair on a short axle' if form == 'wheelset' else 'load roller'), 'size': round(size, 3),
+  if s['need'] == 'roller' and s.get('rolling'):
+    form, text, avoid, photo, fit = roller(s); size = max(fit['diameter_m'], fit['length_m'])
+    name = 'ancient wooden ' + ('wheel pair on a short axle' if form == 'wheelset' else 'load roller')
+  elif s['need'] == 'vessel':
+    name, text, avoid, photo, fit = carved(s); size = max(fit['bbox_m'])
+  else: return None
+  return {'id': s['id'], 'name': name, 'size': round(size, 3),
           'tris': 12000, 'prompt': text, 'avoid': avoid, 'photo': photo, 'fit': fit,
-          'engine': {k: s[k] for k in ('need', 'name', 'their_word', 'said', 'credit', 'place', 'world_day', 'mass_kg', 'com_m', 'materials', 'judged', 'novelty', 'rolling') if k in s}}
+          'engine': {k: s[k] for k in ('need', 'name', 'their_word', 'said', 'credit', 'place', 'world_day', 'mass_kg', 'com_m', 'materials', 'judged', 'novelty', 'rolling', 'body', 'cell_m', 'grid', 'bbox_m') if k in s}}
 
 
 if __name__ == '__main__':

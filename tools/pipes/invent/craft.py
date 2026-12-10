@@ -42,7 +42,7 @@ def wood_mat(name, tint, bleach):
   grey = n.new('ShaderNodeMix'); grey.data_type = 'RGBA'; L.new(blc.outputs[0], grey.inputs['Factor']); L.new(ti.outputs[2], grey.inputs[6]); grey.inputs[7].default_value = (0.40, 0.35, 0.29, 1)
   # dirt: darker and browner toward the ground, patchy
   sep = n.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'], sep.inputs[0])
-  dz = n.new('ShaderNodeMapRange'); L.new(sep.outputs['Z'], dz.inputs[0]); dz.inputs[1].default_value = 0.0; dz.inputs[2].default_value = F['diameter_m'] * 0.45; dz.inputs[3].default_value = 0.65; dz.inputs[4].default_value = 0.0
+  dz = n.new('ShaderNodeMapRange'); L.new(sep.outputs['Z'], dz.inputs[0]); dz.inputs[1].default_value = 0.0; dz.inputs[2].default_value = (F['diameter_m'] if 'diameter_m' in F else F['bbox_m'][2]) * 0.45; dz.inputs[3].default_value = 0.65; dz.inputs[4].default_value = 0.0
   nz2 = n.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 14; L.new(geo.outputs['Position'], nz2.inputs['Vector'])
   dm = n.new('ShaderNodeMath'); dm.operation = 'MULTIPLY'; L.new(dz.outputs[0], dm.inputs[0]); L.new(nz2.outputs['Fac'], dm.inputs[1])
   dirt = n.new('ShaderNodeMix'); dirt.data_type = 'RGBA'; L.new(dm.outputs[0], dirt.inputs['Factor']); L.new(grey.outputs[2], dirt.inputs[6]); dirt.inputs[7].default_value = (0.09, 0.07, 0.05, 1)
@@ -115,82 +115,161 @@ def lash(p, axis, r):
     grain_uv(o, 'hoop', r * 1.17, r * 0.17); jitter(o, r * 0.08); out = finish(o, 'hide')
   return out
 
-D, Lx = F['diameter_m'], F['length_m']; R = D / 2
-zones = E['rolling']['materials_by_zone']
-def pick(zone):
-  ms = zones[zone]; t = sum(ms.values()); x = rnd.random() * t
-  for m, n_ in ms.items():
-    x -= n_
-    if x <= 0: return m
-  return list(ms)[0]
-prof = E['rolling']['radius_profile_m']; rmax = max(prof); live = [r for r in prof if r > 0]
-hub_r = min(live); n = len(prof); cell = Lx / n
-# wheels exactly where the engine's slices are full, bare axle where its profile pinches (the gap is often off-centre)
-segs = []; cur = None
-for i, r in enumerate(prof):
-  full = r >= 0.5 * rmax
-  if full and cur is None: cur = [i, i]
-  elif full: cur[1] = i
-  if not full and cur is not None: segs.append(cur); cur = None
-if cur is not None: segs.append(cur)
-segs = [(-Lx / 2 + s0 * cell, -Lx / 2 + (s1 + 1) * cell) for s0, s1 in segs]
-X = mathutils.Vector((1, 0, 0))
 
-def wheel(x0, x1, bw, keep):
-  """one open cage wheel between x0 and x1: a hoop on each face with crossed slats, axial bars round the rim"""
-  for fx in (x0 + bw / 2, x1 - bw / 2):
-    bpy.ops.mesh.primitive_torus_add(major_radius=R - bw / 2, minor_radius=bw / 2, major_segments=64, minor_segments=8, location=(fx, 0, R), rotation=(0, math.pi / 2, 0))
-    h = bpy.context.object; grain_uv(h, 'hoop', R - bw / 2, bw / 2); jitter(h, bw * 0.3); finish(h, pick('ends'))
-    for k in (-1, 0, 1):
-      for ang in (0, math.pi / 2):
-        off = k * R * 0.5 + rnd.uniform(-0.01, 0.01); hh = math.sqrt(max(0, (R - bw) ** 2 - off ** 2))
-        dirv = mathutils.Vector((0, math.cos(ang), math.sin(ang))); perp = mathutils.Vector((0, -math.sin(ang), math.cos(ang)))
-        sx = fx + (0.2 if ang else 0.55) * bw * (1 if fx < (x0 + x1) / 2 else -1)   # crossed slats, both inside the wheel
-        c = mathutils.Vector((sx, 0, R)) + perp * off
-        bar(c - dirv * hh, c + dirv * hh, bw * rnd.uniform(0.4, 0.5), pick('ends'))
-        if keep and rnd.random() < 0.6: lash(c + dirv * hh * 0.97, X, bw * 0.45)
-  nb = max(6, int(2 * math.pi * R / 0.12))
-  for q in range(nb):
-    t = q / nb * 2 * math.pi + rnd.uniform(-0.05, 0.05); y, z = math.cos(t) * (R - bw / 2), R + math.sin(t) * (R - bw / 2)
-    bar(mathutils.Vector((x0 + bw * 0.3, y, z)), mathutils.Vector((x1 - bw * 0.3, y, z)), bw * rnd.uniform(0.45, 0.55), pick('ends'))
-    if keep and rnd.random() < 0.5: lash(mathutils.Vector((rnd.choice((x0 + bw, x1 - bw)), y, z)), X, bw * 0.45)
+def carve():
+  """any engine body as one carved piece: the engine's cells, fused (voxel remesh), worked smooth, sized so the wood share
+  matches the engine's, then adze-faceted; each face takes the material of the nearest engine cell"""
+  from mathutils.kdtree import KDTree
+  bb = F['bbox_m']; c_ = F['cell_m']; body = E['body']
+  held = E.get('judged', {}).get('measures', {}).get('held_l', 0) / 1000.0
+  def cells_obj(under=0.0):
+    """a vessel is made the way a person makes one to the engine's numbers: one block of the main wood, the engine's outer
+    size, hollowed to hold the engine's volume of water (the engine's own cells are a coarse search result, not a shape)"""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, bb[2] / 2)); o = bpy.context.object; o.scale = (bb[0], bb[1], bb[2])
+    bpy.ops.object.transform_apply(scale=True)
+    md = o.modifiers.new('bv', 'BEVEL'); md.width = min(bb) * 0.22; md.segments = 6
+    bpy.ops.object.modifier_apply(modifier='bv')
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    for v in bm.verts:   # walls lean in towards the top, no side quite straight
+      t = v.co.z / bb[2]; v.co.x *= 1 - 0.08 * t + rnd.uniform(-0.01, 0.01); v.co.y *= 1 - 0.08 * t + rnd.uniform(-0.01, 0.01)
+    bm.to_mesh(o.data); bm.free()
+    if held > 0:   # basin: half-ellipsoid of the engine's held volume, opening 60 % of the top
+      a_ = bb[0] * 0.30; b_ = bb[1] * 0.30; c_d = min(bb[2] * 0.85, held / (2 / 3 * math.pi * a_ * b_))
+      bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, location=(rnd.uniform(-.01, .01), rnd.uniform(-.01, .01), bb[2]))
+      cav = bpy.context.object; cav.scale = (a_, b_, c_d); bpy.ops.object.transform_apply(scale=True)
+      bpy.context.view_layer.objects.active = o
+      md = o.modifiers.new('cut', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = cav; md.solver = 'EXACT'
+      bpy.ops.object.modifier_apply(modifier='cut'); bpy.data.objects.remove(cav, do_unlink=True)
+    if under > 0:   # underside hollowed between two runners: the engine's mass in the engine's outer size
+      bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=1, depth=bb[0] * 1.2, location=(0, 0, 0), rotation=(0, math.pi / 2, 0))
+      ch = bpy.context.object; ch.scale = (bb[2] * under, bb[1] * 0.34, 1); bpy.ops.object.transform_apply(scale=True)
+      bpy.context.view_layer.objects.active = o
+      md = o.modifiers.new('ch', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = ch; md.solver = 'EXACT'
+      bpy.ops.object.modifier_apply(modifier='ch'); bpy.data.objects.remove(ch, do_unlink=True)
+    o.select_set(True); bpy.context.view_layer.objects.active = o; return o
+  def work(o, push):
+    md = o.modifiers.new('rm', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = 0.008
+    md = o.modifiers.new('sm', 'SMOOTH'); md.factor = 0.6; md.iterations = 4
+    md = o.modifiers.new('dp', 'DISPLACE'); md.strength = push; md.mid_level = 0.0   # push faces out/in along normals
+    t = bpy.data.textures.new('adze', 'VORONOI'); t.noise_scale = 0.035; t.distance_metric = 'DISTANCE'
+    md = o.modifiers.new('adze', 'DISPLACE'); md.texture = t; md.strength = c_ * 0.06; md.mid_level = 0.5
+    for m_ in list(o.modifiers):
+      try: bpy.ops.object.modifier_apply(modifier=m_.name)
+      except RuntimeError: o.modifiers.remove(m_)   # a zero push is a disabled modifier
+  kd = KDTree(len(body))
+  for i, (x, y, z, m) in enumerate(body): kd.insert(((x + .5) * c_ - bb[0] / 2, (y + .5) * c_ - bb[1] / 2, (z + .5) * c_), i)
+  kd.balance()
+  under = 0.0
+  for it_ in range(6):
+    o = cells_obj(under); work(o, 0.0); parts.append(o); sh = share_box(bb); parts.remove(o); bpy.data.objects.remove(o, do_unlink=True)
+    print('CRAFT_SIZE under %.3f share %.3f target %.3f' % (under, sh, F['solid_share']))
+    if abs(sh - F['solid_share']) < 0.012: break
+    under = min(0.75, max(0.0, under + (sh - F['solid_share']) * 1.6))
+  o = cells_obj(under); work(o, 0.0)
+  main = max(E['materials'], key=lambda k: E['materials'][k]['cells'])   # one block of the main material
+  o.data.materials.append(M[main] if main in M else M['oak'])
+  me = o.data; uvl = me.uv_layers.new(name='src'); ou, ov = rnd.random(), rnd.random()
+  for p in me.polygons:   # box projection in metres, the grain (scan V) running up the walls and along the floor
+    n_ = p.normal; ax = max(range(3), key=lambda k: abs(n_[k]))
+    for li in p.loop_indices:
+      co = me.vertices[me.loops[li].vertex_index].co
+      uvl.data[li].uv = (ou + (co.y if ax == 0 else co.x), ov + (co.y if ax == 2 else co.z))
+  parts.append(o)
 
-def build(bw, keep):
-  for x0, x1 in segs:   # faces next to a pinch sit back a little, so hand-made wobble never bridges the gap
-    wheel(x0 + (0.3 * bw if x0 > -Lx / 2 + 1e-6 else 0), x1 - (0.3 * bw if x1 < Lx / 2 - 1e-6 else 0), bw, keep)
-  bar(mathutils.Vector((-Lx / 2 * 0.99, 0, R)), mathutils.Vector((Lx / 2 * 0.99, 0, R)), hub_r, pick('middle'), sides=16)
-  for x0, x1 in segs:   # a peg through the axle on the inner face of each wheel
-    px = x1 + 0.012 if x1 < 0 else x0 - 0.012 if x0 > 0 else None
-    if px is not None and abs(px) < Lx / 2: bar(mathutils.Vector((px, -hub_r * 1.3, R)), mathutils.Vector((px, hub_r * 1.3, R)), hub_r * 0.2, 'oak', sides=6)
-
-def share():
-  """wood share of the engine's cylinder, voxelised at 1 cm like fit.py (BVH nearest + normal sign)"""
+def share_box(bb):
+  """wood share of the engine's box, voxelised at 1 cm (BVH nearest + normal sign)"""
   from mathutils.bvhtree import BVHTree
   dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new()
   for o in parts:
     m = o.evaluated_get(dg).to_mesh(); m.transform(o.matrix_world); bm.from_mesh(m); o.evaluated_get(dg).to_mesh_clear()
   bm.normal_update(); tree = BVHTree.FromBMesh(bm); vx = 0.01; inside = tot = 0
-  for i in range(int(Lx / vx)):
-    for j in range(int(D / vx)):
-      for k in range(int(D / vx)):
-        p = mathutils.Vector((-Lx / 2 + (i + .5) * vx, -R + (j + .5) * vx, (k + .5) * vx))
-        if (p.y ** 2 + (p.z - R) ** 2) > R * R: continue
-        tot += 1; hit = tree.find_nearest(p)
+  for i in range(int(bb[0] / vx)):
+    for j in range(int(bb[1] / vx)):
+      for k in range(int(bb[2] / vx)):
+        p = mathutils.Vector((-bb[0] / 2 + (i + .5) * vx, -bb[1] / 2 + (j + .5) * vx, (k + .5) * vx)); tot += 1
+        hit = tree.find_nearest(p)
         if hit[0] is not None and (hit[0] - p).dot(hit[1]) > 0: inside += 1
   bm.free(); return inside / max(1, tot)
 
-def clear():
-  for o in list(parts): bpy.data.objects.remove(o, do_unlink=True)
-  parts.clear()
+if F['form'] == 'carved':
+  D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; carve()
+else:
+  D, Lx = F['diameter_m'], F['length_m']; R = D / 2
+  zones = E['rolling']['materials_by_zone']
+  def pick(zone):
+    ms = zones[zone]; t = sum(ms.values()); x = rnd.random() * t
+    for m, n_ in ms.items():
+      x -= n_
+      if x <= 0: return m
+    return list(ms)[0]
+  prof = E['rolling']['radius_profile_m']; rmax = max(prof); live = [r for r in prof if r > 0]
+  hub_r = min(live); n = len(prof); cell = Lx / n
+  # wheels exactly where the engine's slices are full, bare axle where its profile pinches (the gap is often off-centre)
+  segs = []; cur = None
+  for i, r in enumerate(prof):
+    full = r >= 0.5 * rmax
+    if full and cur is None: cur = [i, i]
+    elif full: cur[1] = i
+    if not full and cur is not None: segs.append(cur); cur = None
+  if cur is not None: segs.append(cur)
+  segs = [(-Lx / 2 + s0 * cell, -Lx / 2 + (s1 + 1) * cell) for s0, s1 in segs]
+  X = mathutils.Vector((1, 0, 0))
 
-# bar size so the wood share matches the engine's, searched on the bare form (no lashings), then built for real
-bw = 0.021 * (F['solid_share'] / 0.19) ** 0.5; seed0 = rnd.getstate()
-for it_ in range(5):
-  rnd.setstate(seed0); build(bw, False); sh = share(); clear()
-  print('CRAFT_SIZE bar %.4f share %.3f target %.3f' % (bw, sh, F['solid_share']))
-  if abs(sh - F['solid_share']) < 0.01: break
-  bw *= max(0.7, min(1.4, (F['solid_share'] / max(sh, 1e-3)) ** 0.6))
-rnd.setstate(seed0); build(bw, True)
+  def wheel(x0, x1, bw, keep):
+    """one open cage wheel between x0 and x1: a hoop on each face with crossed slats, axial bars round the rim"""
+    for fx in (x0 + bw / 2, x1 - bw / 2):
+      bpy.ops.mesh.primitive_torus_add(major_radius=R - bw / 2, minor_radius=bw / 2, major_segments=64, minor_segments=8, location=(fx, 0, R), rotation=(0, math.pi / 2, 0))
+      h = bpy.context.object; grain_uv(h, 'hoop', R - bw / 2, bw / 2); jitter(h, bw * 0.3); finish(h, pick('ends'))
+      for k in (-1, 0, 1):
+        for ang in (0, math.pi / 2):
+          off = k * R * 0.5 + rnd.uniform(-0.01, 0.01); hh = math.sqrt(max(0, (R - bw) ** 2 - off ** 2))
+          dirv = mathutils.Vector((0, math.cos(ang), math.sin(ang))); perp = mathutils.Vector((0, -math.sin(ang), math.cos(ang)))
+          sx = fx + (0.2 if ang else 0.55) * bw * (1 if fx < (x0 + x1) / 2 else -1)   # crossed slats, both inside the wheel
+          c = mathutils.Vector((sx, 0, R)) + perp * off
+          bar(c - dirv * hh, c + dirv * hh, bw * rnd.uniform(0.4, 0.5), pick('ends'))
+          if keep and rnd.random() < 0.6: lash(c + dirv * hh * 0.97, X, bw * 0.45)
+    nb = max(6, int(2 * math.pi * R / 0.12))
+    for q in range(nb):
+      t = q / nb * 2 * math.pi + rnd.uniform(-0.05, 0.05); y, z = math.cos(t) * (R - bw / 2), R + math.sin(t) * (R - bw / 2)
+      bar(mathutils.Vector((x0 + bw * 0.3, y, z)), mathutils.Vector((x1 - bw * 0.3, y, z)), bw * rnd.uniform(0.45, 0.55), pick('ends'))
+      if keep and rnd.random() < 0.5: lash(mathutils.Vector((rnd.choice((x0 + bw, x1 - bw)), y, z)), X, bw * 0.45)
+
+  def build(bw, keep):
+    for x0, x1 in segs:   # faces next to a pinch sit back a little, so hand-made wobble never bridges the gap
+      wheel(x0 + (0.3 * bw if x0 > -Lx / 2 + 1e-6 else 0), x1 - (0.3 * bw if x1 < Lx / 2 - 1e-6 else 0), bw, keep)
+    bar(mathutils.Vector((-Lx / 2 * 0.99, 0, R)), mathutils.Vector((Lx / 2 * 0.99, 0, R)), hub_r, pick('middle'), sides=16)
+    for x0, x1 in segs:   # a peg through the axle on the inner face of each wheel
+      px = x1 + 0.012 if x1 < 0 else x0 - 0.012 if x0 > 0 else None
+      if px is not None and abs(px) < Lx / 2: bar(mathutils.Vector((px, -hub_r * 1.3, R)), mathutils.Vector((px, hub_r * 1.3, R)), hub_r * 0.2, 'oak', sides=6)
+
+  def share():
+    """wood share of the engine's cylinder, voxelised at 1 cm like fit.py (BVH nearest + normal sign)"""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new()
+    for o in parts:
+      m = o.evaluated_get(dg).to_mesh(); m.transform(o.matrix_world); bm.from_mesh(m); o.evaluated_get(dg).to_mesh_clear()
+    bm.normal_update(); tree = BVHTree.FromBMesh(bm); vx = 0.01; inside = tot = 0
+    for i in range(int(Lx / vx)):
+      for j in range(int(D / vx)):
+        for k in range(int(D / vx)):
+          p = mathutils.Vector((-Lx / 2 + (i + .5) * vx, -R + (j + .5) * vx, (k + .5) * vx))
+          if (p.y ** 2 + (p.z - R) ** 2) > R * R: continue
+          tot += 1; hit = tree.find_nearest(p)
+          if hit[0] is not None and (hit[0] - p).dot(hit[1]) > 0: inside += 1
+    bm.free(); return inside / max(1, tot)
+
+  def clear():
+    for o in list(parts): bpy.data.objects.remove(o, do_unlink=True)
+    parts.clear()
+
+  # bar size so the wood share matches the engine's, searched on the bare form (no lashings), then built for real
+  bw = 0.021 * (F['solid_share'] / 0.19) ** 0.5; seed0 = rnd.getstate()
+  for it_ in range(5):
+    rnd.setstate(seed0); build(bw, False); sh = share(); clear()
+    print('CRAFT_SIZE bar %.4f share %.3f target %.3f' % (bw, sh, F['solid_share']))
+    if abs(sh - F['solid_share']) < 0.01: break
+    bw *= max(0.7, min(1.4, (F['solid_share'] / max(sh, 1e-3)) ** 0.6))
+  rnd.setstate(seed0); build(bw, True)
 # one mesh, one UV atlas, baked: albedo (diffuse colour), tangent normal, roughness
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts: o.select_set(True)
