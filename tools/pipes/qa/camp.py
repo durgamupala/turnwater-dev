@@ -62,7 +62,8 @@ for v in g.data.vertices:
   v.co.z = 0.35 * math.sin(x * 0.21) * math.cos(y * 0.17) + max(0, r - 9) ** 1.4 * 0.035
 g.data.materials.append(mat('forest_ground_04', 20)); bpy.ops.object.shade_smooth()
 def place(i, x, y, rot=0, scale=1.0):
-  p = os.path.join(PROPS, i + '.glb')
+  p = os.path.join(PROPS, i + '_bl.glb')   # the copy without meshopt (Blender 4.5 cannot read EXT_meshopt_compression)
+  if not os.path.exists(p): p = os.path.join(PROPS, i + '.glb')
   if not os.path.exists(p): print('missing', i); return
   before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=p)
   for o in set(bpy.data.objects) - before:

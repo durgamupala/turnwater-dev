@@ -18,7 +18,7 @@ EOF
 while read id c size tris tex; do
   d=$R/props/$id/c$c; mkdir -p $d
   $W/blender/blender -b -P $P/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $tex $R/props/$id/concept_$c.png > $d/blender.log 2>&1 || { echo "LOD FAIL $id $c"; tail -5 $d/blender.log; continue; }
-  $GT webp $d/$id.glb $d/t.glb --quality 80 > /dev/null && $GT meshopt $d/t.glb $d/$id.glb --level high > /dev/null && rm -f $d/t.glb
+  $GT webp $d/$id.glb $d/${id}_bl.glb --quality 80 > /dev/null && $GT meshopt $d/${id}_bl.glb $d/$id.glb --level high > /dev/null
   echo "LOD OK $id $c $(du -k $d/$id.glb | cut -f1)KB"
 done < $R/items.txt
 python3 - "$P/props.json" "$R" > $R/qa_items.json <<'EOF'
@@ -40,6 +40,7 @@ for r in json.load(open(R + '/qa/qa.json')):
   if r['id'] not in best or r['score'] > best[r['id']]['score']: best[r['id']] = r
 for i, r in best.items():
   shutil.copy('%s/props/%s/c%d/%s.glb' % (R, i, r['cand'], i), '%s/final/%s.glb' % (R, i))
+  shutil.copy('%s/props/%s/c%d/%s_bl.glb' % (R, i, r['cand'], i), '%s/final/%s_bl.glb' % (R, i))
   shutil.copy('%s/qa/qa_%s_%d.jpg' % (R, i, r['cand']), '%s/final/qa_%s.jpg' % (R, i))
 json.dump(best, open(R + '/final/best.json', 'w'), indent=1)
 print('BEST', json.dumps({k: (v['cand'], v['fidelity'], v['realism'], v['verdict']) for k, v in best.items()}))
