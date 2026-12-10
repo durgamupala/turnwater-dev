@@ -6,7 +6,8 @@
    "name": "stone hearth",
    "size": 1.4,
    "tris": 5000,
-   "prompt": "a prehistoric campfire hearth: a ring of fire-blackened rounded river stones around charred split logs and grey ash"
+   "prompt": "a prehistoric campfire hearth: a ring of fire-blackened rounded river stones around charred split logs and grey ash",
+   "photo_query": "stone campfire ring"
   },
   {
    "id": "clay_pot",
@@ -16,14 +17,16 @@
    "prompt": "a hand-built prehistoric clay cooking pot, coarse reddish-brown earthenware with cord-pressed patterns, soot stains near the base, slightly uneven rim",
    "avoid": [
     "a smooth wheel-thrown modern flower pot"
-   ]
+   ],
+   "photo_query": "neolithic pottery vessel"
   },
   {
    "id": "reed_basket",
    "name": "woven basket",
    "size": 0.6,
    "tris": 4000,
-   "prompt": "a tall hand-woven reed carrying basket with a thick braided leather strap, tightly woven natural straw-coloured fibres, worn and slightly frayed"
+   "prompt": "a tall hand-woven reed carrying basket with a thick braided leather strap, tightly woven natural straw-coloured fibres, worn and slightly frayed",
+   "photo_query": "woven basket"
   },
   {
    "id": "hand_axe",
@@ -34,21 +37,24 @@
    "avoid": [
     "a metal axe head",
     "an axe with a wooden handle"
-   ]
+   ],
+   "photo_query": "acheulean hand axe"
   },
   {
    "id": "quern",
    "name": "grinding stone",
    "size": 0.6,
    "tris": 3500,
-   "prompt": "a prehistoric saddle quern: a large flat granite grinding slab worn into a shallow dip, with a smaller oval rubbing stone resting on it and a little ground grain"
+   "prompt": "a prehistoric saddle quern: a large flat granite grinding slab worn into a shallow dip, with a smaller oval rubbing stone resting on it and a little ground grain",
+   "photo_query": "saddle quern"
   },
   {
    "id": "firewood",
    "name": "firewood pile",
    "size": 1.2,
    "tris": 6000,
-   "prompt": "a neat stacked pile of split firewood logs with bark, dry weathered wood, about a metre long"
+   "prompt": "a neat stacked pile of split firewood logs with bark, dry weathered wood, about a metre long",
+   "photo_query": "firewood stack"
   },
   {
    "id": "hide_tent",
@@ -59,21 +65,24 @@
    "avoid": [
     "a modern camping tent",
     "a canvas tipi with painted patterns"
-   ]
+   ],
+   "photo_query": "skin tent"
   },
   {
    "id": "sledge",
    "name": "wooden sledge",
    "size": 2.4,
    "tris": 6000,
-   "prompt": "a primitive wooden drag sledge: two long curved runners with crossbars lashed on with rawhide cords, rough hand-hewn timber"
+   "prompt": "a primitive wooden drag sledge: two long curved runners with crossbars lashed on with rawhide cords, rough hand-hewn timber",
+   "photo_query": "wooden sledge"
   },
   {
    "id": "water_skin",
    "name": "leather water skin",
    "size": 0.5,
    "tris": 2500,
-   "prompt": "a primitive leather water skin bag sewn from goat hide, bulging with water, tied neck with a cord and a carrying thong"
+   "prompt": "a primitive leather water skin bag sewn from goat hide, bulging with water, tied neck with a cord and a carrying thong",
+   "photo_query": "leather water bag"
   },
   {
    "id": "fire_stones",
@@ -84,7 +93,8 @@
    "avoid": [
     "a lighter",
     "a single rock"
-   ]
+   ],
+   "photo_query": "flint strike-a-light"
   },
   {
    "id": "longhouse",
@@ -95,14 +105,16 @@
    "avoid": [
     "a modern house",
     "a stone cottage with windows"
-   ]
+   ],
+   "photo_query": "reconstructed longhouse"
   },
   {
    "id": "drying_rack",
    "name": "hide drying rack",
    "size": 2.2,
    "tris": 5000,
-   "prompt": "a sturdy wooden drying rack of lashed poles with a stretched animal hide tied in the frame by cords"
+   "prompt": "a sturdy wooden drying rack of lashed poles with a stretched animal hide tied in the frame by cords",
+   "photo_query": "hide tanning frame"
   }
  ]
 }

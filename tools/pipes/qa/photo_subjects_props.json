@@ -1,7 +1,7 @@
 [
  {
   "id": "prop_clay_pot",
-  "query": "prehistoric clay pot",
+  "query": "neolithic pottery vessel",
   "n": 30,
   "renders": [
    "/workspace/src/docs/pipes/photo_test/props/clay_pot.jpg"
@@ -9,7 +9,7 @@
  },
  {
   "id": "prop_drying_rack",
-  "query": "wooden drying rack hide",
+  "query": "hide tanning frame",
   "n": 30,
   "renders": [
    "/workspace/src/docs/pipes/photo_test/props/drying_rack.jpg"
@@ -17,7 +17,7 @@
  },
  {
   "id": "prop_fire_stones",
-  "query": "flint and pyrite fire starting",
+  "query": "flint strike-a-light",
   "n": 30,
   "renders": [
    "/workspace/src/docs/pipes/photo_test/props/fire_stones.jpg"
@@ -25,7 +25,7 @@
  },
  {
   "id": "prop_firewood",
-  "query": "split firewood pile",
+  "query": "firewood stack",
   "n": 30,
   "renders": [
    "/workspace/src/docs/pipes/photo_test/props/firewood.jpg"
@@ -41,7 +41,7 @@
  },
  {
   "id": "prop_hearth_ring",
-  "query": "stone ring campfire",
+  "query": "stone campfire ring",
   "n": 30,
   "renders": [
    "/workspace/src/docs/pipes/photo_test/props/hearth_ring.jpg"
@@ -49,7 +49,7 @@
  },
  {
   "id": "prop_hide_tent",
-  "query": "hide tent tipi",
+  "query": "skin tent",
   "n": 30,
   "renders": [
    "/workspace/src/docs/pipes/photo_test/props/hide_tent.jpg"
@@ -65,7 +65,7 @@
  },
  {
   "id": "prop_quern",
-  "query": "saddle quern stone",
+  "query": "saddle quern",
   "n": 30,
   "renders": [
    "/workspace/src/docs/pipes/photo_test/props/quern.jpg"
@@ -89,7 +89,7 @@
  },
  {
   "id": "prop_water_skin",
-  "query": "leather water skin",
+  "query": "leather water bag",
   "n": 30,
   "renders": [
    "/workspace/src/docs/pipes/photo_test/props/water_skin.jpg"

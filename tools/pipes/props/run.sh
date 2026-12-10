@@ -46,4 +46,19 @@ json.dump(best, open(R + '/final/best.json', 'w'), indent=1)
 print('BEST', json.dumps({k: (v['cand'], v['fidelity'], v['realism'], v['verdict']) for k, v in best.items()}))
 EOF
 [ -n "$LODONLY" ] && touch $R/final/pass2 && [ -f $R/final/pass2.seen ] && touch $R/final/pass2b; [ -n "$LODONLY" ] && touch $R/final/pass2.seen
+# photo bar on the finalists: studio shot (how real objects are photographed for reference) + in-situ shot,
+# both scored against real photos of the thing; result lands in final/photo/photo_ref.json
+mkdir -p $R/final/shots
+for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb)
+  $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_studio.png late_afternoon 640 studio > /dev/null 2>&1
+  $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1
+done
+python3 - "$P/props.json" "$R" > $R/final/photo_items.json <<'EOF'
+import json, sys, os
+cfg = json.load(open(sys.argv[1])); R = sys.argv[2]
+print(json.dumps([{'id': p['id'], 'query': p.get('photo_query', p['name']), 'n': 30,
+  'renders': [f for f in ('%s/final/shots/%s_studio.png' % (R, p['id']), '%s/final/shots/%s_field.png' % (R, p['id'])) if os.path.exists(f)]}
+  for p in cfg['props'] if os.path.exists('%s/final/%s_bl.glb' % (R, p['id']))]))
+EOF
+python3 $(dirname $P)/qa/photo_ref.py $R/final/photo_items.json $R/final/photo || true
 echo PROPS_DONE

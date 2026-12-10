@@ -76,14 +76,25 @@ def concept_score(png, pr):
   t = cm.encode_text(ctok(labels).cuda()); t = t / t.norm(dim=-1, keepdim=True)
   return float((100 * e @ t.T).softmax(-1)[0, 0])
 
+# photo bar at the concept stage (10 Dec): a concept must also look like REAL photos of the thing (museum and field
+# photos from Commons via qa/photo_ref.py), not only match the words. Score = text match x (0.3 + typicality rank).
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa'))
+try: import photo_ref as PR
+except Exception as e: PR = None; say('photo_ref unavailable', repr(e)[:200])
 for pr in props:
   d = os.path.join(a.out, pr['id']); os.makedirs(d, exist_ok=True)
+  REF = None
+  if PR and pr.get('photo_query'):
+    try: REF = PR.reference(pr['photo_query'], 24)
+    except Exception as e: say('REFFAIL', pr['id'], repr(e)[:200])
   text = pr['prompt'] + '. ' + cfg['style']
   pool = []
   for k in range(a.cands * 3):
     try:
       src = zimage(text, 1000 + 7 * k + sum(map(ord, pr['id'])), 'tw_%s_k%d' % (pr['id'], k))
-      pool.append((concept_score(src, pr), src))
+      sc_ = concept_score(src, pr)
+      if REF: rk, _ = PR.typicality(REF, Image.open(src).convert('RGB')); sc_ = sc_ * (0.3 + rk)
+      pool.append((sc_, src))
     except Exception as e: say('IMGFAIL', pr['id'], k, repr(e)[:500])
   pool.sort(reverse=True)
   say('CONCEPTS', pr['id'], [round(s, 3) for s, _ in pool])

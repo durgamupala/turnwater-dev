@@ -12,10 +12,14 @@ import json, os, sys, io, urllib.request, urllib.parse, hashlib
 import numpy as np, torch, open_clip
 from PIL import Image, ImageDraw
 UA = {'User-Agent': 'TidewrightPipelines/1.0 (asset quality check)'}
-S = json.load(open(sys.argv[1])); OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True); CACHE = '/workspace/photo_cache' if os.path.isdir('/workspace') else '/tmp/photo_cache'
+CACHE = '/workspace/photo_cache' if os.path.isdir('/workspace') else '/tmp/photo_cache'
 os.makedirs(CACHE, exist_ok=True)
 dev = 'cuda' if torch.cuda.is_available() else 'cpu'
-model, _, pre = open_clip.create_model_and_transforms('ViT-L-14-quickgelu', pretrained='openai', device=dev); model.eval()
+model = pre = None
+def _load():
+  global model, pre
+  if model is None:
+    model, _, pre = open_clip.create_model_and_transforms('ViT-L-14-quickgelu', pretrained='openai', device=dev); model.eval()
 
 def commons(q, n):
   u = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'generator': 'search',
@@ -33,7 +37,7 @@ def fetch(url):
 
 @torch.no_grad()
 def emb(ims):
-  e = torch.cat([model.encode_image(pre(i).unsqueeze(0).to(dev)) for i in ims]); return (e / e.norm(dim=-1, keepdim=True)).cpu().numpy()
+  _load(); e = torch.cat([model.encode_image(pre(i).unsqueeze(0).to(dev)) for i in ims]); return (e / e.norm(dim=-1, keepdim=True)).cpu().numpy()
 
 def stats(im):
   a = np.asarray(im.resize((256, 256)), np.float32) / 255; l = a @ [0.2126, 0.7152, 0.0722]
@@ -42,37 +46,51 @@ def stats(im):
   colourful = np.hypot(rg.std(), yb.std()) + 0.3 * np.hypot(rg.mean(), yb.mean())
   return np.array([l.mean(), l.std(), sat.mean(), colourful])
 NAMES = ['luma', 'contrast', 'saturation', 'colourfulness']
-report = {}
-for s in S:
-  ph = commons(s['query'], s.get('n', 24)); ims = []; used = []
-  for t, u in ph:
-    try: ims.append(fetch(u)); used.append(t)
+def reference(query, n=24):
+  """real-photo cloud for a subject: embeddings, centroid, leave-one-out typicality of each photo"""
+  ims = []
+  for t, u in commons(query, n):
+    try: ims.append(fetch(u))
     except Exception: pass
-  if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
-  P = emb(ims); c = P.mean(0)
-  loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others
-  st = np.array([stats(i) for i in ims]); mu, sd = st.mean(0), st.std(0) + 1e-6
-  res = []
-  for r in s['renders']:
-    if not os.path.exists(r): continue
-    im = Image.open(r).convert('RGB'); e = emb([im])[0]; cn = c / np.linalg.norm(c); sim = float(e @ cn)
-    rank = float((loo / np.linalg.norm(c) < sim).mean()); z = (stats(im) - mu) / sd
-    iss = ['%s off real photos (z %+.1f)' % (NAMES[k], z[k]) for k in range(4) if abs(z[k]) > 2.0]
-    if rank < 0.15: iss.insert(0, 'less typical than %d%% of real photos' % round((1 - rank) * 100))
-    res.append({'render': r, 'clip_sim': round(sim, 3), 'clip_rank': round(rank, 3), 'stat_z': {NAMES[k]: round(float(z[k]), 2) for k in range(4)},
-                'issues': iss, 'verdict': 'PASS' if not iss else 'FIX'})
-    order = np.argsort(-(P @ e)); W = 300; sheet = Image.new('RGB', (W * 9, W + 40), (20, 20, 20)); d = ImageDraw.Draw(sheet)
-    for k, img in enumerate([im] + [ims[i] for i in order[:5]] + [ims[i] for i in order[-3:]]):
-      t = img.copy(); t.thumbnail((W, W)); sheet.paste(t, (k * W, 40))
-    d.text((6, 6), '%s  %s  rank %.2f  %s' % (s['id'], os.path.basename(r), rank, '; '.join(iss) or 'PASS'), fill=(255, 255, 255))
-    d.text((W + 6, 24), 'nearest real photos ->', fill=(200, 200, 200)); d.text((W * 6 + 6, 24), 'farthest real photos ->', fill=(200, 200, 200))
-    sheet.save(os.path.join(OUT, '%s_%s.jpg' % (s['id'], os.path.splitext(os.path.basename(r))[0])), quality=85)
-  # a control (our render of the REAL thing through the same renderer) must pass first; if it fails, the renderer
-  # or check setup is wrong, not the asset
-  ctl = [x for x in res if s.get('control') and os.path.basename(x['render']) == os.path.basename(s['control'])]
-  if ctl and ctl[0]['verdict'] != 'PASS':
-    for x in res: x['issues'].append('control (real subject, same renderer) fails: fix the renderer first')
-  report[s['id']] = {'query': s['query'], 'photos': len(ims), 'photo_titles': used, 'renders': res,
-                     'verdict': 'PASS' if res and all(x['verdict'] == 'PASS' for x in res) else 'FIX'}
-  print('PHOTO_REF', s['id'], report[s['id']]['verdict'], [(x['clip_rank'], x['issues']) for x in res], flush=True)
-json.dump(report, open(os.path.join(OUT, 'photo_ref.json'), 'w'), indent=1)
+  if len(ims) < 6: return None
+  P = emb(ims); c = P.mean(0); cn = c / np.linalg.norm(c)
+  loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))]) / np.linalg.norm(c)
+  return {'P': P, 'cn': cn, 'loo': loo, 'n': len(ims)}
+def typicality(ref, im):
+  e = emb([im])[0]; sim = float(e @ ref['cn']); return float((ref['loo'] < sim).mean()), sim
+if __name__ == '__main__':
+ S = json.load(open(sys.argv[1])); OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
+ report = {}
+ for s in S:
+   ph = commons(s['query'], s.get('n', 24)); ims = []; used = []
+   for t, u in ph:
+     try: ims.append(fetch(u)); used.append(t)
+     except Exception: pass
+   if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
+   P = emb(ims); c = P.mean(0)
+   loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others
+   st = np.array([stats(i) for i in ims]); mu, sd = st.mean(0), st.std(0) + 1e-6
+   res = []
+   for r in s['renders']:
+     if not os.path.exists(r): continue
+     im = Image.open(r).convert('RGB'); e = emb([im])[0]; cn = c / np.linalg.norm(c); sim = float(e @ cn)
+     rank = float((loo / np.linalg.norm(c) < sim).mean()); z = (stats(im) - mu) / sd
+     iss = ['%s off real photos (z %+.1f)' % (NAMES[k], z[k]) for k in range(4) if abs(z[k]) > 2.0]
+     if rank < 0.15: iss.insert(0, 'less typical than %d%% of real photos' % round((1 - rank) * 100))
+     res.append({'render': r, 'clip_sim': round(sim, 3), 'clip_rank': round(rank, 3), 'stat_z': {NAMES[k]: round(float(z[k]), 2) for k in range(4)},
+                 'issues': iss, 'verdict': 'PASS' if not iss else 'FIX'})
+     order = np.argsort(-(P @ e)); W = 300; sheet = Image.new('RGB', (W * 9, W + 40), (20, 20, 20)); d = ImageDraw.Draw(sheet)
+     for k, img in enumerate([im] + [ims[i] for i in order[:5]] + [ims[i] for i in order[-3:]]):
+       t = img.copy(); t.thumbnail((W, W)); sheet.paste(t, (k * W, 40))
+     d.text((6, 6), '%s  %s  rank %.2f  %s' % (s['id'], os.path.basename(r), rank, '; '.join(iss) or 'PASS'), fill=(255, 255, 255))
+     d.text((W + 6, 24), 'nearest real photos ->', fill=(200, 200, 200)); d.text((W * 6 + 6, 24), 'farthest real photos ->', fill=(200, 200, 200))
+     sheet.save(os.path.join(OUT, '%s_%s.jpg' % (s['id'], os.path.splitext(os.path.basename(r))[0])), quality=85)
+   # a control (our render of the REAL thing through the same renderer) must pass first; if it fails, the renderer
+   # or check setup is wrong, not the asset
+   ctl = [x for x in res if s.get('control') and os.path.basename(x['render']) == os.path.basename(s['control'])]
+   if ctl and ctl[0]['verdict'] != 'PASS':
+     for x in res: x['issues'].append('control (real subject, same renderer) fails: fix the renderer first')
+   report[s['id']] = {'query': s['query'], 'photos': len(ims), 'photo_titles': used, 'renders': res,
+                      'verdict': 'PASS' if res and all(x['verdict'] == 'PASS' for x in res) else 'FIX'}
+   print('PHOTO_REF', s['id'], report[s['id']]['verdict'], [(x['clip_rank'], x['issues']) for x in res], flush=True)
+ json.dump(report, open(os.path.join(OUT, 'photo_ref.json'), 'w'), indent=1)

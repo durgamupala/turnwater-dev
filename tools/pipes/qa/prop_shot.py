@@ -2,7 +2,7 @@
 # framed the way a person photographs an object (eye a little above, object filling ~60% of the frame).
 #   blender -b -P prop_shot.py -- PROP_BL.glb TEX SKY OUT.png [time] [res]
 import bpy, sys, os, math, json, mathutils
-a = sys.argv[sys.argv.index('--') + 1:]; G, TEX, SKY, OUT = a[:4]; T = a[4] if len(a) > 4 else 'late_afternoon'; RES = int(a[5]) if len(a) > 5 else 640
+a = sys.argv[sys.argv.index('--') + 1:]; G, TEX, SKY, OUT = a[:4]; T = a[4] if len(a) > 4 else 'late_afternoon'; RES = int(a[5]) if len(a) > 5 else 640; STUDIO = len(a) > 6 and a[6] == 'studio'
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
 try:
   pr = bpy.context.preferences.addons['cycles'].preferences
@@ -41,6 +41,14 @@ for k, inp, data in (('d', 'Base Color', False), ('arm', None, True), ('n', None
   elif k == 'arm': s_ = n.new('ShaderNodeSeparateColor'); L.new(t.outputs[0], s_.inputs[0]); L.new(s_.outputs[1], b.inputs['Roughness'])
   else: nm = n.new('ShaderNodeNormalMap'); L.new(t.outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
 g.data.materials.append(m)
+if STUDIO:   # neutral seamless backdrop, as museum/reference photos are shot: mid-grey matte, soft light
+  m2 = bpy.data.materials.new('studio'); m2.use_nodes = True; bb = m2.node_tree.nodes['Principled BSDF']
+  bb.inputs['Base Color'].default_value = (0.42, 0.42, 0.41, 1); bb.inputs['Roughness'].default_value = 1.0
+  g.data.materials[0] = m2; sun.data.angle = math.radians(12)
+  sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.8, 0.8, 0.8, 1)
+  for l_ in list(sc.world.node_tree.links):
+    if l_.to_node.name == 'Background': sc.world.node_tree.links.remove(l_)
+  sc.world.node_tree.nodes['Background'].inputs[1].default_value = 1.0; sc.view_settings.exposure = math.log2(math.pi / (sun.data.energy * 0.5 + math.pi * 0.8))
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50
 c = (lo + hi) / 2; az = phi + math.radians(150)      # light comes from over the photographer's shoulder, a bit to the side
 dist = size / (2 * math.tan(math.radians(39.6) / 2)) / 0.62 + size * 0.3
