@@ -61,7 +61,7 @@ def carved(s):
     text = ('an ancient hand-carved wooden water tub, a low irregular dugout basin %s by %s and %s high, carved from one block of %s, '
             'thick uneven walls with the inside hollowed out by adze, holding about %d litres, %s') % (cm(bb[0]), cm(bb[1]), cm(bb[2]), woods, round(held), ERA['II'])
     avoid = ['a modern bucket or barrel', 'metal hoops', 'a glazed ceramic pot', 'a smooth lathe-turned bowl']
-    photo = {'query': 'carved wooden trough', 'control_query': 'wooden bowl', 'control_scan': 'wooden_bowl_01'}
+    photo = {'query': 'wooden trough', 'control_query': 'wooden bowl', 'control_scan': 'wooden_bowl_01'}
     name = 'ancient carved wooden tub'
   else:
     text = ('an ancient hand-built %s, %s by %s and %s high, built from %s, %s') % (s['need'], cm(bb[0]), cm(bb[1]), cm(bb[2]), woods, ERA['II'])
