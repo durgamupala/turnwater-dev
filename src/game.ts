@@ -6,6 +6,7 @@ import { makeOpening } from './opening';
 import { loadFutures, makeStones, makeBuild, makeChase, makeFutureVillage, Future, SPOTS } from './moments';
 import { makeHero, Blocker } from './hero';
 import { makeActor, type Actor, type CastName } from './cast';
+import { loadHome, foundHome, makeSettlement, growth } from './settle';
 import { makeRocks, Boulder } from './rocks';
 import { TimeCtl } from './powers';
 import { Input } from './input';
@@ -137,7 +138,7 @@ function drawPaths(paths: THREE.Vector3[][], amount: number) {
 }
 
 // ---------- the moment ----------
-type Stage = 'title' | 'opening' | 'arrive' | 'walk' | 'omen' | 'slide1' | 'between' | 'slide2' | 'fail' | 'won' | 'card' | 'stones' | 'build' | 'thief' | 'chase' | 'caught' | 'jump' | 'end';
+type Stage = 'home' | 'title' | 'opening' | 'arrive' | 'walk' | 'omen' | 'slide1' | 'between' | 'slide2' | 'fail' | 'won' | 'card' | 'stones' | 'build' | 'thief' | 'chase' | 'caught' | 'jump' | 'end';
 let stage: Stage = 'title', st = 0;            // stage and seconds in it
 let failReason = ''; let wave = 0; let turnsUsed = 0; let freezes = 0; let rewinds = 0; const t0 = performance.now();
 let taught = { freeze: false, turn: false, rewind: false };
@@ -148,7 +149,7 @@ function pop(x: number, y: number, text: string, color: string) {
 }
 const SCORE: Partial<Record<Stage, Parameters<Sound['music']>[0]>> = {
   title: 'title', opening: 'wonder', arrive: 'calm', walk: 'calm', omen: 'tension', slide1: 'action', between: 'tension', slide2: 'action',
-  fail: 'silence', won: 'wonder', card: 'wonder', stones: 'calm', build: 'wonder', thief: 'tension', chase: 'action', caught: 'tension', jump: 'wonder', end: 'title',
+  home: 'calm', fail: 'silence', won: 'wonder', card: 'wonder', stones: 'calm', build: 'wonder', thief: 'tension', chase: 'action', caught: 'tension', jump: 'wonder', end: 'title',
 };
 function go(s: Stage) { stage = s; st = 0; const m = SCORE[s]; if (m) sound.music(m); }
 
@@ -329,6 +330,7 @@ function tick(now: number) {
   else if (stage === 'thief' || stage === 'chase') chaseTick(dt, wdt);
   else if (stage === 'caught') caughtTick(dt);
   else if (stage === 'jump') jumpTick(dt);
+  else if (stage === 'home') homeTick(dt);
 
   if (stage !== 'fail') { hero.lock(stage === 'card' || stage === 'build' || stage === 'thief' || stage === 'caught' || stage === 'jump' || stage === 'end' || stage === 'omen'); input.btn.rewind.classList.remove('pulse'); if (failReason && stage !== 'won') failReason = ''; }
   if ((stage === 'slide1' || stage === 'slide2') && failReason === '') ui.line.classList.toggle('on', lineT > 0);
@@ -555,9 +557,36 @@ function jumpTick(dt: number) {
     const g = chosen!; const first = g.snaps[0], last = g.snaps[g.snaps.length - 1];
     card('VEYRA · CHAPTER ONE COMPLETE', 'The First Spark', moment2Stars,
       `${g.groups.map((x) => x[0].toUpperCase() + x.slice(1)).join(', ')} and their children kept improving the ${g.their_word} for 400 years. Choose a different future and Veyra grows differently. Era II opens 21 December.`,
-      `Then: ${first.works[0]?.said || ''}  ·  Now: ${last.works[0]?.said || ''}`, 'Play again', () => { location.href = location.pathname + '?go'; });
+      `Then: ${first.works[0]?.said || ''}  ·  Now: ${last.works[0]?.said || ''}`, 'See your people', () => { foundHome(chosen); location.href = location.pathname + '?home'; });
   }
   void dt;
+}
+
+// ---------- Your People: the band you saved, growing while you are away ----------
+let settlement: ReturnType<typeof makeSettlement> | null = null; let homePanel: HTMLDivElement | null = null;
+function enterHome() {
+  const h = loadHome(); if (!h) return;
+  h.visits++; localStorage.setItem('tw_home', JSON.stringify(h));
+  ui.tap.classList.remove('on'); post.setView(scene, camera); opening = null; input.show(false); objective('');
+  const f = futures.find((x) => x.need === h.invention) || null;
+  settlement = makeSettlement(scene, h, f); valley.band.setMood('calm'); go('home');
+  const G = settlement.G;
+  const d = homePanel = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));margin:0 auto;width:min(92vw,520px);padding:16px 18px;border-radius:18px;background:rgba(7,11,20,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#F4F1EA;font:15px/1.45 system-ui,sans-serif;text-align:center;z-index:20';
+  const next = G.nextMins ? `Someone new arrives in about ${G.nextMins} minutes.` : 'They are settled for now.';
+  d.innerHTML = `<div style="font:700 11px system-ui;letter-spacing:.35em;color:#3FB8AF">YOUR PEOPLE</div>
+    <div style="font:600 22px Georgia,serif;margin:6px 0 2px">Ama's band</div>
+    <div style="color:#E8A33D">${G.pop} people · ${G.homes} longhouse${G.homes === 1 ? '' : 's'} · ${G.fields} field${G.fields === 1 ? '' : 's'}${h.word ? ` · the ${h.word} in daily use` : ''}</div>
+    <div style="margin-top:8px;opacity:.85">They live and grow while you are away. ${next}</div>
+    <div style="margin-top:14px;display:flex;gap:10px;justify-content:center"><button class="cta" id="h-play">Play the chapter</button><button class="cta ghost" id="h-share">Show a friend</button></div>`;
+  document.body.appendChild(d);
+  d.querySelector('#h-play')!.addEventListener('pointerdown', (e) => { e.stopPropagation(); location.href = location.pathname + '?go&skip'; });
+  d.querySelector('#h-share')!.addEventListener('pointerdown', async (e) => { e.stopPropagation(); const text = `My people on Veyra: ${G.pop} and growing. Turnwater.`; try { if (navigator.share) await navigator.share({ title: 'Turnwater', text, url: location.origin + location.pathname }); else await navigator.clipboard.writeText(text); } catch { /* closed */ } });
+}
+function homeTick(dt: number) {
+  settlement?.update(dt);
+  const a = clock * 0.04; // a slow drone's-eye circle over the camp
+  camera.position.set(CAMP.x + Math.sin(a) * 34, CAMP.y + 15, CAMP.z + Math.cos(a) * 34); camera.lookAt(CAMP.x, CAMP.y + 1, CAMP.z);
 }
 
 // a friend's challenge: show it on the title screen
@@ -567,6 +596,13 @@ if (beat) { const s2 = +beat[2]; const d = document.createElement('div'); d.clas
 requestAnimationFrame((t) => { prev = t; tick(t); });
 ui.tap.classList.add('on');
 if (q.has('go')) begin();
+else if (q.has('home') && loadHome()) loadFutures().then((f) => { futures = f; enterHome(); });
+else if (loadHome()) { // returning players: their people are one tap away from the title
+  const b = document.createElement('button'); b.className = 'cta ghost'; b.textContent = `Your People · ${growth(loadHome()!).pop}`;
+  b.style.cssText = 'position:absolute;left:50%;top:calc(7vh + env(safe-area-inset-top));transform:translateX(-50%);pointer-events:auto;white-space:nowrap';
+  b.addEventListener('pointerdown', (e) => { e.stopPropagation(); sound.start(); sound.resume(); loadFutures().then((f) => { futures = f; enterHome(); }); });
+  ui.tap.appendChild(b);
+}
 // test hooks for automated play-throughs
 (window as any).__tw = { dbg: () => ({ picked: picked ? rocks.list.indexOf(picked) : -1, done: pickedDrag?.done, g: picked && pickedDrag ? groundAt(pickedDrag.x, pickedDrag.y, picked.p.y)?.sub(picked.p).setY(0).length() : null }), hero, rocks, time, valley, startWave, startStones, startBuild, startThief, startChase, startJump, get stones() { return stones; }, get futures() { return futures; }, SPOTS, chase, get us() { return us; }, WAVES, huts, get stage() { return stage; }, go, begin, AMA_AT, camera, input,
   screen: (x: number, y: number, z: number) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
