@@ -20,7 +20,11 @@ sc.cycles.samples = 128; sc.cycles.use_denoising = True; sc.cycles.volume_step_r
 sc.render.resolution_x = sc.render.resolution_y = RES
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0.0
+# v5 calibration (photo bar: our own render of real Earth must pass against real full-disk photos first):
+# whole-disk photos are taken with the sun nearly behind the camera, the disk fills ~90% of the frame,
+# sunglint is a small spot, not a grey sheen over the whole sea
 SUN = mathutils.Vector((1.0, -0.55, 0.25)).normalized()
+FULL_CAM = mathutils.Vector((3.2, -2.4, 1.0))
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
 sun.data.energy = 5.0; sun.data.angle = math.radians(0.53); sun.rotation_euler = (-SUN).to_track_quat('-Z', 'Y').to_euler()
 def img(p, data=False):
@@ -45,13 +49,14 @@ geo = n.new('ShaderNodeNewGeometry'); dl = n.new('ShaderNodeVectorMath'); dl.ope
 L.new(geo.outputs['Normal'], dl.inputs[0]); dl.inputs[1].default_value = SUN
 if msk:
   tm = tex(msk); sp = n.new('ShaderNodeSeparateColor'); L.new(tm.outputs[0], sp.inputs[0])
-  rough = n.new('ShaderNodeMapRange'); L.new(sp.outputs[0], rough.inputs[0]); rough.inputs[3].default_value = 0.85; rough.inputs[4].default_value = 0.48
+  rough = n.new('ShaderNodeMapRange'); L.new(sp.outputs[0], rough.inputs[0]); rough.inputs[3].default_value = 0.85; rough.inputs[4].default_value = 0.3
   L.new(rough.outputs[0], b.inputs['Roughness'])
   night = n.new('ShaderNodeMapRange'); L.new(dl.outputs['Value'], night.inputs[0]); night.inputs[1].default_value = 0.05; night.inputs[2].default_value = -0.15
   em = n.new('ShaderNodeMath'); em.operation = 'MULTIPLY'; L.new(sp.outputs[2], em.inputs[0]); L.new(night.outputs[0], em.inputs[1])
   L.new(em.outputs[0], b.inputs['Emission Strength']); b.inputs['Emission Color'].default_value = (1.0, 0.62, 0.3, 1)
 else:
-  b.inputs['Roughness'].default_value = 0.6
+  b.inputs['Roughness'].default_value = 0.75
+b.inputs['Specular IOR Level'].default_value = 0.25
 if nrm:
   tn = tex(nrm); nm = n.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 1.0; L.new(tn.outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
 P.data.materials.append(m)
@@ -73,12 +78,15 @@ dn = n3.new('ShaderNodeMath'); dn.operation = 'MULTIPLY'; L3.new(pw.outputs[0], 
 L3.new(dn.outputs[0], vs.inputs['Density']); L3.new(vs.outputs[0], n3['Material Output'].inputs['Volume'])
 A.data.materials.append(am)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
-def shot(name, pos, look=(0, 0, 0), lens=50, spin=0):
+def shot(name, pos, look=(0, 0, 0), lens=50, spin=0, sun_dir=None):
   P.rotation_euler[2] = C.rotation_euler[2] = math.radians(spin)
+  d = (sun_dir or SUN).normalized(); sun.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
   cam.data.lens = lens; cam.location = pos
   cam.rotation_euler = (mathutils.Vector(look) - cam.location).to_track_quat('-Z', 'Y').to_euler()
   sc.render.filepath = OUT + '_' + name + '.png'; bpy.ops.render.render(write_still=True)
-shot('full', (3.2, -2.4, 1.0), lens=50, spin=150)
+# full disk: sun ~15 degrees off the camera axis (like DSCOVR / Apollo 17), disk fills ~90% of frame
+fs = (FULL_CAM.normalized() + mathutils.Vector((0.0, 0.0, 0.0)) + FULL_CAM.normalized().cross(mathutils.Vector((0, 0, 1))).normalized() * 0.27)
+shot('full', tuple(FULL_CAM), lens=64, spin=150, sun_dir=fs)
 shot('crescent', (-1.2, -3.8, 0.6), lens=50, spin=40)
 shot('limb', (1.55, -0.65, 0.45), look=(0.3, 0.4, 0.55), lens=35, spin=100)
 print('PLANET_RENDER_DONE')
