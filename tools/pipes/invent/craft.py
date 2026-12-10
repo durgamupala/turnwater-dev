@@ -320,7 +320,7 @@ def tower():
       y = -W / 2 + (q + .5) * W / max(2, int(W / (d * 0.7)))
       bar(mathutils.Vector((-W / 2, y, crib_top)), mathutils.Vector((W / 2, y, crib_top)), d * 0.32, log_mat(), sides=10)
     W0 = max(w[0] - d * 1.2, d * 2.5)   # a pole ladder up the -y face to the floor; stand on the floor
-    ladder(mathutils.Vector((0, -W0 / 2 - d - 0.9, 0.02)), mathutils.Vector((0, -W0 / 2 - d * 0.6, crib_top + 0.3)))
+    ladder(mathutils.Vector((0, -W0 / 2 - d - 0.5, 0.02)), mathutils.Vector((0, -W0 / 2 - d * 0.6, crib_top + 0.3)))
     USE.append(('stand', 0.0, 0.0, crib_top + d * 0.35))
     if H > crib_top + c_:
       bar(mathutils.Vector((0, 0, crib_top - d)), mathutils.Vector((rnd.uniform(-.05, .05), rnd.uniform(-.05, .05), H)), max(d * 0.75, 0.18), log_mat(), sides=14)

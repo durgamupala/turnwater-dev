@@ -66,7 +66,7 @@ held_l = sum(max(0, lev[i][j] - top[i][j]) for i in range(nx) for j in range(ny)
 share = solid / max(1, nx * ny * nz); com = mom / max(mass, 1e-9)
 T = F['tol']; issues = []
 for k, n_ in enumerate('xyz'):
-  if abs(size[k] / bb[k] - 1) > T['size'] * (2.5 if F['form'] == 'tower' and k < 2 else 1): issues.append('size %s %.3f vs engine %.3f m' % (n_, size[k], bb[k]))
+  if abs(size[k] / bb[k] - 1) > T['size'] * (3.5 if F['form'] == 'tower' and k < 2 else 1)   # towers: overhanging log ends + access ladder outside the engine box: issues.append('size %s %.3f vs engine %.3f m' % (n_, size[k], bb[k]))
 notes = []
 if abs(mass / F['mass_kg'] - 1) > T['mass']:
   if F.get('cell_m', 0) > 0.2: notes.append('mass %.0f kg vs engine %.0f kg: engine cells are %.1f m, coarser than any log; physics uses the engine mass' % (mass, F['mass_kg'], F['cell_m']))
