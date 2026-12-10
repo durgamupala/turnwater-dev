@@ -12,6 +12,7 @@ def get(u, p):
 ONLY = sys.argv[5].split(',') if len(sys.argv) > 5 else None
 for a in L['assets']:
   if ONLY and a['id'] not in ONLY: continue
+  if a.get('skip') and not ONLY: print('SKIP', a['id'], a['skip']); continue
   i = a['id']; f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + i, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read())
   g = f['gltf']['1k']['gltf']; d = os.path.join(C, i); src = os.path.join(d, os.path.basename(g['url']))
   get(g['url'], src)
