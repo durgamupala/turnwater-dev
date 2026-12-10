@@ -173,6 +173,18 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
     if o.name.startswith('door') and o.type == 'EMPTY' and isinstance(tw_, str) and '"door"' in tw_: DOOR_P = o.matrix_world.translation.copy()
   if DOOR_P is not None and FOOT_R > 0: DOOR_D = mathutils.Vector((DOOR_P.x - c.x, DOOR_P.y - c.y, 0)).normalized()
   NE = int(os.environ.get('FIELD_EDGE', '0')) if FOOT_R > 0 else 0
+  # FIELD_DRY: share of clumps that are summer-dry (straw-tan), as uncut grass round real houses is in the reference
+  # photos. Base colour x Object Info colour, so each linked copy can carry its own tint (white = unchanged).
+  DRY = float(os.environ.get('FIELD_DRY', '0'))
+  if DRY > 0:
+    for m_ in {sl.material for grp in srcs for o in grp for sl in o.material_slots if sl.material and sl.material.use_nodes}:
+      nt_ = m_.node_tree
+      for bs_ in [x for x in nt_.nodes if x.type == 'BSDF_PRINCIPLED']:
+        inp_ = bs_.inputs['Base Color']; oi_ = nt_.nodes.new('ShaderNodeObjectInfo'); mx_ = nt_.nodes.new('ShaderNodeMix')
+        mx_.data_type = 'RGBA'; mx_.blend_type = 'MULTIPLY'; mx_.inputs[0].default_value = 1.0   # Mix node: inputs 6/7 and output 2 are the colour sockets
+        if inp_.links: nt_.links.new(inp_.links[0].from_socket, mx_.inputs[6])
+        else: mx_.inputs[6].default_value = inp_.default_value
+        nt_.links.new(oi_.outputs['Color'], mx_.inputs[7]); nt_.links.new(mx_.outputs[2], inp_)
   for k_ in range(NG + NE):
     if not srcs: break
     r_ = R_ * math.sqrt(rng2.random()); a_ = rng2.uniform(0, 6.283)
@@ -187,8 +199,11 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
     q_ = w2c(sc, cam, mathutils.Vector((x_, y_, lo.z)))          # nothing in front of the subject in the photo
     if size < 1.5 and q_.z < (c - cam.location).length and u0 - 0.06 < q_.x < u1 + 0.06 and q_.y < v1: continue   # small things only: grass hides them
     grp = rng2.choice(srcs if rng2.random() < 0.85 else srcs[-2:]); s_ = rng2.uniform(0.7, 1.4) * (rng2.uniform(0.9, 1.3) if k_ >= NG else 1.0); rz = rng2.uniform(0, 6.283)
+    tint_ = (1, 1, 1, 1)
+    if DRY > 0 and rng2.random() < DRY: t_ = rng2.uniform(0, 1); tint_ = (1.35 + 0.3 * t_, 1.05 + 0.2 * t_, 0.42 + 0.2 * t_, 1)   # green -> straw
     for o in grp:
       d_ = o.copy(); sc.collection.objects.link(d_); d_.location = (x_, y_, lo.z); d_.rotation_euler.z += rz; d_.scale = o.scale * s_
+      if DRY > 0: d_.color = tint_
 # Camera metering (10 Dec: field controls - real scans through this shot - read dark and flat vs real outdoor photos,
 # luma z -1.4..-2.9, contrast z -1.8..-3.3, because a fixed exposure from measured irradiance is not how a photo is
 # taken). A camera meters the frame: exposure is set so the frame's mean output luma reaches METER (0.44, the median

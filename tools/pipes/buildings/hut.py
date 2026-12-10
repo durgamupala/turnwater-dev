@@ -155,7 +155,7 @@ if patches: obj('wattle', bmw, M['bark'], root)
 else: bmw.free()
 
 # ---- roof: thick cone, eaves overhang the wall, inner surface visible from inside
-RE = R + T + OVER; zE = HW - 0.35;   # broad, low eaves like reconstructed roundhouses (photo bar 10 Dec: ours read small-roofed)
+RE = R + T + OVER; zE = HW - 0.45;   # broad, low eaves like reconstructed roundhouses (photo bar 10 Dec: ours read small-roofed)
 # no porch (real reconstructions have none): the eave arches up over the doorway instead
 def door_lift(a, t):
   da = abs((a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi); w = max(0.0, 1 - da * RE / 1.7)
@@ -168,7 +168,7 @@ def cone(off, inner):
     t = j / rows; rr = RE * (1 - t) ** 0.9 + 0.05
     row = []
     for i in range(S):
-      a = 2 * math.pi * i / S; z = zE + (zA - zE) * t - off * min(1.0, 0.2 + 4 * t) + door_lift(a, t) - 0.22 * math.sin(math.pi * t) * (1 + 0.3 * noise.noise(Vector((a * 2, SEED, 8))))   # thatch tapers at the eave; rafters sag under its weight
+      a = 2 * math.pi * i / S; z = zE + (zA - zE) * t - off * min(1.0, 0.2 + 4 * t) + door_lift(a, t) + 0.2 * math.sin(math.pi * t) * (1 + 0.3 * noise.noise(Vector((a * 2, SEED, 8))))   # thatch tapers at the eave; layered thatch bellies out (real roofs read convex, a straight or sagging cone reads as a CG cone)
       p = Vector((math.cos(a) * rr, math.sin(a) * rr, z))
       if not inner:
         p = p + Vector((math.cos(a), math.sin(a), 0)) * noise.noise(Vector((a * 4, t * 3, SEED))) * 0.06

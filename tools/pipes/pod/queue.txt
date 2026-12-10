@@ -141,3 +141,4 @@ vehicles3@p24: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/result
 water9@p18: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water9 2 1280
 people7@p25: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people7 --cands 4
 water10@p18: SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water10 4 1280
+build17@p18: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build17 3
