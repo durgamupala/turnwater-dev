@@ -149,3 +149,9 @@ build18@p18: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results
 vehicles4@p26: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles4
 people8@p25: mkdir -p /workspace/results/people8/people && for i in /workspace/results/people7/people/*/; do n=$(basename $i); mkdir -p /workspace/results/people8/people/$n && cp $i/raw_*.glb /workspace/results/people8/people/$n/; done && bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people8 --rig-only
 invent29@p26: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent29 rocky_hill_tower_sisu forest_flats_roller_diri
+build19@p18: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build19 3
+water12@p18: SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water12 6 1280
+water14@p18: SCENES=shore bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water14 3 1280
+hutlab1@p18: bash /workspace/src/tools/pipes/buildings/hut_lab.sh /workspace/results/hutlab1
+water15@p19: SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water15 6 1280
+water16@p19: SCENES=shore bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water16 3 1280

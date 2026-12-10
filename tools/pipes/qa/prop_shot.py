@@ -138,7 +138,7 @@ for it in range(7):
   # shift the lens so the object's projected centre sits mid-frame
   cam.data.shift_x += (u0 + u1 - 1) * 0.5 * min(1, aspect) ; cam.data.shift_y += (v0 + v1 - 1) * 0.5 * min(1, 1 / aspect)
 print('FRAME', sc.render.resolution_x, sc.render.resolution_y, round(u1 - u0, 2), round(v1 - v0, 2))
-cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = min(22.0, 4.0 * max(1.0, 0.8 / max(size, 0.05)))   # small things are shot stopped down (f/8-f/22), or the subject itself blurs
+cam.data.dof.use_dof = os.environ.get('DOF', '1') == '1'; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = min(22.0, 4.0 * max(1.0, 0.8 / max(size, 0.05)))   # small things are shot stopped down (f/8-f/22), or the subject itself blurs
 # setting: photos of buildings and big outdoor things show them among trees, not on an empty plane (10 Dec photo bar:
 # roundhouses read low-saturation and atypical). FIELD_TREES = folder of our own pipeline trees (scatter *_bl.glb);
 # they stand behind the subject, after framing, so they never change the framing.
