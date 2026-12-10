@@ -1,0 +1,183 @@
+# Buildings pipeline, era I: an enterable roundhouse (wattle-and-daub wall, conical reed thatch, one doorway with a
+# hinged hurdle door), built from parts so it can be USED: the door is its own node pivoting on its hinge, the interior
+# is real floor space with headroom, and the things inside (hearth, bed, store) are marked use points.
+# Why parametric, not image-to-3D: image-to-3D returns one sealed shell (no interior, door fused to the wall).
+# Proportions follow excavated/reconstructed roundhouses (5-8 m across, ~1.5 m walls, ~45 deg thatch, porch door).
+#   python hut.py -- OUT.glb TEX_DIR [SEED] [DIAMETER_M]
+# glTF extras: root {"tw": {"kind": "building", "enterable": true, ...}}, door {"tw": {"use": "door", "hinge": ...}},
+# use points {"tw": {"use": "hearth"|"bed"|"store"|"sit"}}. qa/usable.py checks them.
+import bpy, bmesh, sys, os, math, json, random, io, urllib.request
+from mathutils import Vector, Matrix, noise
+A = sys.argv[sys.argv.index('--') + 1:]
+OUT, TEX = A[0], A[1]; SEED = int(A[2]) if len(A) > 2 else 1; DIAM = float(A[3]) if len(A) > 3 else 6.4
+rnd = random.Random(SEED); os.makedirs(TEX, exist_ok=True)
+R = DIAM / 2; T = 0.2; HW = 1.98 + rnd.uniform(-0.05, 0.08); PITCH = math.radians(rnd.uniform(43, 48)); OVER = 0.55
+DW, DH = float(os.environ.get('DOOR_W', 1.0)), 1.8                       # doorway clear width / height (an adult walks in upright)
+DOOR_AZ = -math.pi / 2                  # doorway faces -Y (towards the camera / camp centre by convention)
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+
+def ph(asset, res='1k'):
+  """Poly Haven CC0 texture set -> local files (diffuse, normal GL, roughness)"""
+  out = {}
+  f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read())
+  for k, key in (('d', 'Diffuse'), ('n', 'nor_gl'), ('r', 'Rough')):
+    if key not in f: continue
+    p = os.path.join(TEX, '%s_%s.jpg' % (asset, k)); out[k] = p
+    if not os.path.exists(p):
+      open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(f[key][res]['jpg']['url'], headers={'User-Agent': 'tidewright-pipeline'}), timeout=120).read())
+  return out
+def mat(name, asset, tint=None):
+  t = ph(asset); m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+  for k, sock in (('d', 'Base Color'), ('r', 'Roughness'), ('n', None)):
+    if k not in t: continue
+    tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = bpy.data.images.load(t[k])
+    if k != 'd': tx.image.colorspace_settings.name = 'Non-Color'
+    if k == 'n':
+      nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(tx.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
+    else: nt.links.new(tx.outputs['Color'], bs.inputs[sock])
+  return m
+M = {'daub': mat('daub', 'clay_plaster'), 'thatch': mat('thatch', 'reed_roof_04'), 'wood': mat('wood', 'rough_wood'),
+     'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01')}
+
+def obj(name, bm, material, parent=None):
+  me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(material)
+  o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+  if parent: o.parent = parent
+  for p in me.polygons: p.use_smooth = True
+  return o
+def jitter(p, amp, f=1.3):
+  return p + Vector((noise.noise(p * f + Vector((SEED, 0, 0))), noise.noise(p * f + Vector((0, SEED, 0))), 0)) * amp
+
+root = bpy.data.objects.new('roundhouse', None); sc.collection.objects.link(root)
+
+# ---- wall ring with a doorway gap (uv in metres / 2 so scans keep real scale)
+gap = (DW + 0.16) / R                    # door + posts
+N = 72; bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
+a0 = DOOR_AZ + gap / 2; span = 2 * math.pi - gap
+ring = []
+for i in range(N + 1):
+  a = a0 + span * i / N
+  col = []
+  for (rr, z) in ((R, 0), (R, HW), (R + T, HW), (R + T, 0)):
+    p = Vector((math.cos(a) * rr, math.sin(a) * rr, z)); p = jitter(p, 0.025) if 0 < z else p
+    if z > 0: p.z += noise.noise(Vector((a * 3, SEED, 0))) * 0.04
+    col.append(bm.verts.new(p))
+  ring.append((a, col))
+for i in range(N):
+  (a1, c1), (a2, c2) = ring[i], ring[i + 1]
+  for k in range(4):
+    f = bm.faces.new((c1[k], c2[k], c2[(k + 1) % 4], c1[(k + 1) % 4]))
+    for l in f.loops:
+      co = l.vert.co; aa = math.atan2(co.y, co.x)
+      l[uv].uv = (((aa - a0) % (2 * math.pi)) * R / 2, co.z / 2 + (0.5 if k == 1 else 0))
+for (a, c), flip in ((ring[0], True), (ring[-1], False)):   # jambs
+  f = bm.faces.new(c[::-1] if flip else c)
+  for l in f.loops: l[uv].uv = (l.vert.co.x / 2 + l.vert.co.y / 2, l.vert.co.z / 2)
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+walls = obj('walls', bm, M['daub'], root)
+
+# ---- roof: thick cone, eaves overhang the wall, inner surface visible from inside
+RE = R + T + OVER; zE = HW - 0.08;   # eaves clear a walking adult at the doorway (no porch yet)
+zA = zE + RE * math.tan(PITCH); TH = 0.32
+bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); S = 64; rows = 8
+def cone(off, inner):
+  vs = []
+  for j in range(rows + 1):
+    t = j / rows; rr = RE * (1 - t) + 0.05
+    row = []
+    for i in range(S):
+      a = 2 * math.pi * i / S; z = zE + (zA - zE) * t - off * min(1.0, 0.2 + 4 * t)   # thatch tapers at the eave
+      p = Vector((math.cos(a) * rr, math.sin(a) * rr, z))
+      if not inner: p = p + Vector((math.cos(a), math.sin(a), 0)) * noise.noise(Vector((a * 4, t * 3, SEED))) * 0.06
+      row.append(bm.verts.new(p))
+    vs.append(row)
+  return vs
+outer = cone(0, False); inner = cone(TH, True)
+slope = RE / math.cos(PITCH)
+for vs, flip in ((outer, False), (inner, True)):
+  for j in range(rows):
+    for i in range(S):
+      q = (vs[j][i], vs[j][(i + 1) % S], vs[j + 1][(i + 1) % S], vs[j + 1][i]); f = bm.faces.new(q[::-1] if flip else q)
+      for l, (di, dj) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+        l[uv].uv = ((i + di) / S * 2 * math.pi * RE / 2.0, (j + dj) / rows * slope / 2.0)
+for i in range(S):                       # eave edge: the thatch thickness seen from below
+  f = bm.faces.new((outer[0][(i + 1) % S], outer[0][i], inner[0][i], inner[0][(i + 1) % S]))
+  for l, uu in zip(f.loops, ((1, 0), (0, 0), (0, 0.15), (1, 0.15))): l[uv].uv = ((i + uu[0]) / S * 2 * math.pi * RE / 2, uu[1])
+roof = obj('roof', bm, M['thatch'], root)
+
+# ---- door frame: two posts + lintel (barked poles)
+def pole(p0, p1, r, name, material):
+  bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); d = (p1 - p0); L = d.length; seg = 10
+  q = d.to_track_quat('Z', 'Y')
+  rows_ = []
+  for zz in (0, L):
+    rows_.append([bm.verts.new(p0 + q @ Vector((math.cos(2 * math.pi * k / seg) * r * rnd.uniform(0.92, 1.06), math.sin(2 * math.pi * k / seg) * r, zz))) for k in range(seg)])
+  for k in range(seg):
+    f = bm.faces.new((rows_[0][k], rows_[0][(k + 1) % seg], rows_[1][(k + 1) % seg], rows_[1][k]))
+    for l, (a, b) in zip(f.loops, ((k, 0), (k + 1, 0), (k + 1, L), (k, L))): l[uv].uv = (a / seg * 2 * math.pi * r * 2, b / 2)
+  bm.faces.new(rows_[1]); bm.faces.new(rows_[0][::-1])
+  return obj(name, bm, material, root)
+dirv = Vector((math.cos(DOOR_AZ), math.sin(DOOR_AZ), 0)); side = Vector((-dirv.y, dirv.x, 0))
+mid = dirv * (R + T / 2)
+pL = mid + side * (DW / 2 + 0.08); pR = mid - side * (DW / 2 + 0.08)
+pole(pL, pL + Vector((0, 0, DH + 0.15)), 0.08, 'door_post_l', M['bark'])
+pole(pR, pR + Vector((0, 0, DH + 0.15)), 0.08, 'door_post_r', M['bark'])
+pole(pL + Vector((0, 0, DH + 0.1)) + side * 0.12, pR + Vector((0, 0, DH + 0.1)) - side * 0.12, 0.07, 'lintel', M['bark'])
+
+# ---- door: woven hurdle on its own node, origin ON the hinge line (left post), opens inward
+door = bpy.data.objects.new('door', None); sc.collection.objects.link(door); door.parent = root
+hinge = pL - side * 0.09 - dirv * 0.02
+door.location = hinge
+bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); W_ = DW - 0.02; H_ = DH - 0.05; t_ = 0.05
+bmesh.ops.create_cube(bm, size=1.0)
+for v in bm.verts: v.co = Vector(((v.co.x + 0.5) * W_, v.co.y * t_, (v.co.z + 0.5) * H_ + 0.02))
+for f in bm.faces:
+  for l in f.loops: l[uv].uv = (l.vert.co.x / 1.0, l.vert.co.z / 1.0)
+panel = obj('door_panel', bm, M['wood'])
+panel.parent = door
+# panel local +X runs from the hinge across the opening: align with -side
+door.rotation_euler = (0, 0, math.atan2(-side.y, -side.x))
+door['tw'] = json.dumps({'use': 'door', 'hinge_axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': -100, 'width': DW, 'height': DH,
+                         'opens': 'inward', 'mass_kg': 9.0, 'material': 'hazel hurdle'})
+
+# ---- floor (beaten earth), interior things
+bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
+bmesh.ops.create_circle(bm, cap_ends=True, segments=48, radius=R - 0.01)
+for f in bm.faces:
+  for l in f.loops: l[uv].uv = (l.vert.co.x / 2, l.vert.co.y / 2)
+for v in bm.verts: v.co.z = 0.005
+obj('floor', bm, M['floor'], root)
+def marker(name, p, use, extra=None):
+  e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.parent = root; e.location = p
+  d = {'use': use}; d.update(extra or {}); e['tw'] = json.dumps(d); return e
+# hearth: ring of stones at the centre
+stones = bmesh.new()
+for k in range(11):
+  a = 2 * math.pi * k / 11; c = Vector((math.cos(a) * 0.45, math.sin(a) * 0.45, 0.06))
+  r_ = bmesh.ops.create_icosphere(stones, subdivisions=2, radius=0.1 * rnd.uniform(0.8, 1.2))
+  for v in r_['verts']: v.co = c + Vector((v.co.x * 1.2, v.co.y, v.co.z * 0.7)) + Vector((noise.noise(v.co * 9) * 0.02, 0, 0))
+uvs = stones.loops.layers.uv.new('UVMap')
+for f in stones.faces:
+  for l in f.loops: l[uvs].uv = (l.vert.co.x * 3, l.vert.co.y * 3 + l.vert.co.z * 3)
+obj('hearth_stones', stones, M['bark'] if False else mat('stone', 'rock_05'), root)
+marker('use_hearth', Vector((0, 0, 0.05)), 'hearth', {'radius': 0.45})
+# bed: low plank platform against the back wall
+bdir = -dirv; bp = bdir * (R - 0.75)
+bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); bmesh.ops.create_cube(bm, size=1.0)
+ang = math.atan2(bdir.y, bdir.x)
+for v in bm.verts: v.co = Matrix.Rotation(ang + math.pi / 2, 3, 'Z') @ Vector((v.co.x * 1.9, v.co.y * 0.9, (v.co.z + 0.5) * 0.35)) + bp
+for f in bm.faces:
+  for l in f.loops: l[uv].uv = (l.vert.co.x + l.vert.co.z, l.vert.co.y + l.vert.co.z)
+obj('bed', bm, M['wood'], root)
+marker('use_bed', bp + Vector((0, 0, 0.36)), 'bed', {'length': 1.9, 'width': 0.9})
+sdir = Vector((math.cos(DOOR_AZ + 2.2), math.sin(DOOR_AZ + 2.2), 0))
+marker('use_store', sdir * (R - 0.5), 'store', {'capacity_l': 60})
+marker('use_sit', Vector((0, 0, 0)) + side * 1.2, 'sit', {'height': 0.0})
+
+root['tw'] = json.dumps({'kind': 'building', 'era': 'I', 'type': 'roundhouse', 'enterable': True, 'diameter_m': DIAM,
+                         'wall_h': round(HW, 2), 'ridge_h': round(zA, 2), 'door_width': DW, 'door_height': DH,
+                         'interior_floor_z': 0.0, 'materials': ['clay_plaster', 'reed_roof_04', 'rough_wood', 'brown_mud_dry', 'bark_brown_01', 'rock_05'],
+                         'sources': 'Poly Haven CC0 scans; proportions from excavated/reconstructed roundhouses'})
+for o in sc.objects: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True)
+print('HUT_DONE', OUT, json.dumps({'R': R, 'wall_h': HW, 'ridge': zA}))
