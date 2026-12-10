@@ -80,10 +80,17 @@ def ground_mat(layers, rep, breakup=True):
   # 37-degree rotated UV) and blended by world-space noise, so no tile period survives (materials tiling fix)
   m = bpy.data.materials.new('ground'); m.use_nodes = True; n = m.node_tree.nodes; Lk = m.node_tree.links; b = n['Principled BSDF']
   uv = n.new('ShaderNodeTexCoord')
-  spi = bpy.data.images.new('splat', SP.shape[1], SP.shape[0], alpha=True, float_buffer=True); spi.pixels.foreach_set(SP.ravel()); spi.colorspace_settings.name = 'Non-Color'
+  S3 = SP.copy(); S3[..., 3] = 1
+  spi = bpy.data.images.new('splat', SP.shape[1], SP.shape[0], alpha=False, float_buffer=True); spi.pixels.foreach_set(S3.ravel()); spi.colorspace_settings.name = 'Non-Color'
   spt = n.new('ShaderNodeTexImage'); spt.image = spi; spt.extension = 'EXTEND'; Lk.new(uv.outputs['UV'], spt.inputs[0])
   sep = n.new('ShaderNodeSeparateColor'); Lk.new(spt.outputs['Color'], sep.inputs[0])
-  wts = [sep.outputs[0], sep.outputs[1], sep.outputs[2], spt.outputs['Alpha']]
+  # 4th weight (ash) in its own image: Blender's image Alpha output is not a plain data channel (it read 1
+  # everywhere, so the whole camp floor rendered as hearth ash). The game must read the splat channel-packed too.
+  A4 = np.zeros_like(SP); A4[..., 0] = SP[..., 3]; A4[..., 3] = 1
+  api = bpy.data.images.new('splat_ash', SP.shape[1], SP.shape[0], alpha=False, float_buffer=True); api.pixels.foreach_set(A4.ravel()); api.colorspace_settings.name = 'Non-Color'
+  apt = n.new('ShaderNodeTexImage'); apt.image = api; apt.extension = 'EXTEND'; Lk.new(uv.outputs['UV'], apt.inputs[0])
+  sa = n.new('ShaderNodeSeparateColor'); Lk.new(apt.outputs['Color'], sa.inputs[0])
+  wts = [sep.outputs[0], sep.outputs[1], sep.outputs[2], sa.outputs[0]]
   def blend(scale, lo, hi, off):
     nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = scale; nz.inputs['Detail'].default_value = 4
     mpn = n.new('ShaderNodeMapping'); mpn.inputs['Location'].default_value = (off, off * 0.7, 0); Lk.new(uv.outputs['UV'], mpn.inputs[0]); Lk.new(mpn.outputs[0], nz.inputs['Vector'])

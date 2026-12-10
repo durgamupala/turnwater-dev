@@ -22,6 +22,15 @@ def _load():
     model, _, pre = open_clip.create_model_and_transforms('ViT-L-14-quickgelu', pretrained='openai', device=dev); model.eval()
 
 def commons(q, n):
+  # fewer than 8 hits: retry with the query shortened from the front ("replica prehistoric wooden wheel" ->
+  # "prehistoric wooden wheel" -> "wooden wheel"), so every pipeline gets a reference set
+  words = q.split(); best = []
+  for k in range(0, max(1, len(words) - 1)):
+    r = _commons(' '.join(words[k:]), n)
+    if len(r) > len(best): best = r
+    if len(best) >= 8: break
+  return best
+def _commons(q, n):
   u = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'generator': 'search',
       'gsrsearch': q + ' filetype:bitmap', 'gsrnamespace': 6, 'gsrlimit': min(50, n * 2), 'prop': 'imageinfo', 'iiprop': 'url|mime|size', 'iiurlwidth': 640})
   d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60).read()); out = []
