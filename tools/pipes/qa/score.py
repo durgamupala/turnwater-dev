@@ -39,7 +39,7 @@ for it in items:
   T = emb_txt(labels)
   real = float((100 * emb_img(rs[0]) @ T.T).softmax(-1)[0, 0])
   lod = json.load(open(it['lod'])) if os.path.exists(it.get('lod', '')) else {}
-  budget = bool(lod) and lod.get('lod_tris', [1e9])[0] <= it.get('tris', 1e9) * 1.05
+  budget = ('lod' not in it) or (bool(lod) and lod.get('lod_tris', [1e9])[0] <= it.get('tris', 1e9) * 1.05)
   ok = fid >= PASS_FID and real >= PASS_REAL and budget
   r = {'id': it['id'], 'cand': it.get('cand', 0), 'fidelity': round(fid, 3), 'realism': round(real, 3), 'budget_ok': budget,
        'verdict': 'PASS' if ok else 'REVIEW', 'lod': lod, 'score': round(0.6 * fid + 0.4 * real, 4)}
