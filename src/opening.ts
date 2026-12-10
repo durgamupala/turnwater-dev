@@ -110,7 +110,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); vec3 O = cameraPosition;
     u.uOut.value = THREE.MathUtils.smoothstep(t, 7.0, 9.8);
     // uOutAt is in planet space: keep it facing the camera side as the planet turns
     const tf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const fit = Math.max(1 / (0.78 * tf * camera.aspect), 1 / (0.62 * tf));
+    const fit = Math.max(1 / (0.9 * tf * camera.aspect), 1 / (0.62 * tf));
     let r = fit * (1.12 - t * 0.012) * (1 + 0.2 * lift);
     // the end: fall through the atmosphere toward the valley (the white of the clouds hands over to the arrival)
     const dive = THREE.MathUtils.smoothstep(t, 9.8, DUR); r = THREE.MathUtils.lerp(r, 1.03, dive * dive);

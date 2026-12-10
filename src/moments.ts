@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { asset } from './loader';
+import { asset, gltf } from './loader';
 import { groundHeight, RIVER, CAMP } from './terrain';
 import { Design, matFor } from './inventions';
 import { craftedForm } from './forms';
@@ -122,19 +122,14 @@ export function makeFutureVillage(scene: THREE.Scene, f: Future, kit: Record<str
   // fields beyond, and what they kept improving everywhere in use
   const oak = matFor('oak'), pine = matFor('pine');
   const thatch = new THREE.MeshStandardMaterial({ color: 0x5e4c2e, roughness: 1 });
+  // modelled longhouses (tools/art/longhouse.py) dressed in scanned PBR wood, thatch and stone; placed now, filled on load
+  const slots: { o: THREE.Group; L: number }[] = [];
   const longhouse = (x: number, z: number, yaw: number, L: number) => {
-    const o = new THREE.Group(); const W = 4.2, H = 2.4;
-    const walls = new THREE.Mesh(new THREE.BoxGeometry(W, H, L), pine); walls.position.y = H / 2; o.add(walls);
-    for (const sgn of [-1, 1]) { // a steep thatched roof, overhanging
-      const r = new THREE.Mesh(new THREE.BoxGeometry(W * 0.62, 0.22, L + 0.8), thatch);
-      r.position.set(sgn * W * 0.24, H + 1.0, 0); r.rotation.z = -sgn * 0.82; o.add(r);
-    }
-    for (const zz of [-L / 2, L / 2]) for (const xx of [-W / 2, W / 2]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, H + 0.3, 8), oak); post.position.set(xx, (H + 0.3) / 2, zz); o.add(post); }
-    const door = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.7, 0.06), new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 1 })); door.position.set(0, 0.85, L / 2 + 0.03); o.add(door);
-    o.position.set(x, groundHeight(x, z) - 0.05, z); o.rotation.y = yaw;
-    o.traverse((m) => { if ((m as THREE.Mesh).isMesh) (m as THREE.Mesh).castShadow = (m as THREE.Mesh).receiveShadow = true; });
-    g.add(o); return o;
+    const o = new THREE.Group(); o.position.set(x, groundHeight(x, z) - 0.12, z); o.rotation.y = yaw; g.add(o); slots.push({ o, L }); return o;
   };
+  houseKit().then((kit) => {
+    for (const { o, L } of slots) { const src = L > 9 ? kit.b : L < 7.5 ? kit.c : kit.a; o.add(src.clone()); }
+  });
   const doors: THREE.Vector3[] = [];
   for (let i = 0; i < 7; i++) for (const side of [-1, 1]) {
     const x = CAMP.x - 22 + i * 7.5, z = CAMP.z + side * 9; if (x > 42) continue;
@@ -171,4 +166,22 @@ export function makeFutureVillage(scene: THREE.Scene, f: Future, kit: Record<str
   };
   g.visible = false;
   return g;
+}
+
+// the longhouse kit, loaded once, with the PBR sets swapped in by material name
+let kitP: Promise<Record<'a' | 'b' | 'c', THREE.Object3D>> | null = null;
+function pbr(name: string, rep = 1, arm = true) {
+  const tl = new THREE.TextureLoader(); const t = (s: string, srgb: boolean) => { const x = tl.load(asset(`tex/${name}_${s}.webp`)); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rep, rep); x.anisotropy = 8; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
+  if (!arm) return new THREE.MeshStandardMaterial({ map: t('d', true), normalMap: t('n', false), roughness: 0.9, metalness: 0 });
+  const a = t('arm', false); return new THREE.MeshStandardMaterial({ map: t('d', true), normalMap: t('n', false), roughnessMap: a, metalnessMap: a, roughness: 1, metalness: 1 });
+}
+export function houseKit() {
+  if (!kitP) kitP = gltf().loadAsync(asset('models/longhouse.glb')).then((gl) => {
+    const M: Record<string, THREE.Material> = { wood: pbr('rough_wood', 0.9), thatch: pbr('thatch_roof_angled', 0.8), stone: pbr('rock_face', 1, false),
+      dark: new THREE.MeshStandardMaterial({ color: 0x0b0907, roughness: 1 }), rope: new THREE.MeshStandardMaterial({ color: 0x6b5a3c, roughness: 0.95 }) };
+    (M.wood as THREE.MeshStandardMaterial).color.set(0xa88866); (M.thatch as THREE.MeshStandardMaterial).color.set(0xd2aa6a); // warm the grey scans toward sun-dried timber and straw
+    const pick = (n: string) => { const o = gl.scene.getObjectByName(n)!; o.traverse((m) => { const me = m as THREE.Mesh; if (me.isMesh) { me.material = M[(me.material as THREE.Material).name] || me.material; me.castShadow = me.receiveShadow = true; } }); return o; };
+    return { a: pick('longhouse_a'), b: pick('longhouse_b'), c: pick('longhouse_c') };
+  });
+  return kitP;
 }

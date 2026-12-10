@@ -318,7 +318,7 @@ function tick(now: number) {
   if (stage === 'arrive') {
     // 1) the fall: a streak of light out of the clouds, with two flashes of what is at stake (Ama, the figure on the ridge)
     if (st < FALL) {
-      const k = st / FALL, e = k * k; const h = (1 - e) * 120;
+      const k = st / FALL, e = k * k; const h = (1 - e) * 55;
       hero.root.position.y = LAND.y + h; hero.setGlow(1);
       trail.position.copy(hero.root.position).setY(hero.root.position.y + 0.6); (trail.material as THREE.ShaderMaterial).uniforms.uA.value = 0.9;
       core.position.copy(hero.root.position).setY(hero.root.position.y + 1); (core.material as THREE.MeshBasicMaterial).opacity = 0.35 + Math.random() * 0.1;
@@ -331,7 +331,7 @@ function tick(now: number) {
         camera.position.set(RIDGE_TOP.x - 9, RIDGE_TOP.y + 0.6, RIDGE_TOP.z + 3); camera.lookAt(RIDGE_TOP.x, RIDGE_TOP.y + 1.6, RIDGE_TOP.z);
       } else { // chase-cam on the falling light, looking down at the valley rushing up
         unt.root.visible = false; (untRing.material as THREE.MeshBasicMaterial).opacity = 0;
-        const p = hero.root.position, m = 1 + (1 - e) * 1.2; camera.position.set(p.x - 7 * m, p.y + 2.5 * m, p.z + 9 * m); camera.lookAt(p.x + 1, p.y - 1.5 - (1 - e) * 3, p.z - 1);
+        const p = hero.root.position, m = 1 + (1 - e) * 1.2; camera.position.set(p.x - 7 * m, p.y + 2.5 * m, p.z + 9 * m); camera.lookAt(p.x + 1, p.y - 1.5 - (1 - e) * 9, p.z - 1);
       }
       // a white blink on each cut, like a memory catching
       const cut = [0.75, 1.15, 1.35, 1.75].reduce((m, c) => Math.min(m, Math.abs(st - c)), 9);
