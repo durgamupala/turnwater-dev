@@ -1,0 +1,4 @@
+{"materials": [
+  {"id": "rough_wood", "use": "crafted inventions, close range"}, {"id": "bark_brown_01", "use": "crafted logs, close range"},
+  {"id": "rock_face_03", "use": "crafted stone, close range"}, {"id": "brown_leather", "use": "crafted lashings, close range"}
+]}
