@@ -11,12 +11,15 @@ GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"; BL=$W/blender/blen
 mkdir -p $R/props $R/final $R/shots
 python3 $P/brief.py $P/specs $R/items.json "$@"
 mkdir -p $R/blk; python3 - "$R" > $R/blk/ids.txt <<'PY'
-import json, sys
-for it in json.load(open(sys.argv[1] + '/items.json'))['props']: json.dump(it, open('%s/blk/%s.json' % (sys.argv[1], it['id']), 'w')); print(it['id'])
+import json, sys, os
+for it in json.load(open(sys.argv[1] + '/items.json'))['props']:
+  json.dump(it, open('%s/blk/%s.json' % (sys.argv[1], it['id']), 'w')); os.makedirs('%s/props/%s' % (sys.argv[1], it['id']), exist_ok=True); print(it['id'])
 PY
+if [ "${IMG:-1}" = 1 ]; then   # image-to-3D path (IMG=0 runs the crafted path only)
 while read id; do $BL -b -P $P/blockout.py -- $R/blk/$id.json $R/blk/$id.png > $R/blk/$id.log 2>&1 || echo "BLOCKOUT FAIL $id"; grep BLOCKOUT $R/blk/$id.log; done < $R/blk/ids.txt
 python3 $P/concept.py $R/items.json $W/ComfyUI $R/props $R/blk --cands ${CANDS:-3}
 python3 $(dirname $P)/props/generate.py $R/items.json $W/ComfyUI $R/props --cands ${CANDS:-3} --skip-images
+fi
 # second generator: the engine's exact form built from hand-made parts with scanned wood + rawhide, baked (craft.py);
 # image-to-3D flattens see-through lattices, so both paths go through the same gates and the verdict picks
 while read id; do for k in $(seq 1 ${CRAFTS:-2}); do c=$((4 + k))
@@ -35,7 +38,8 @@ while read id c size tris; do
   d=$R/props/$id/c$c; mkdir -p $d/fit
   $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && echo 2048 || echo 1024) $R/props/$id/concept_$c.png > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
-  $BL -b -P $P/fit.py -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
+  FIT=$P/fit.py; grep -q '"form": "carved"' $R/props/$id/item.json && FIT=$P/fit_body.py
+  $BL -b -P $FIT -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
