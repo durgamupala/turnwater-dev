@@ -41,6 +41,39 @@ nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 18; nz.inpu
 mv = n.new('ShaderNodeMapRange'); mv.inputs[3].default_value = 0.75; mv.inputs[4].default_value = 1.2; L.new(nz.outputs['Fac'], mv.inputs[0])
 mm = n.new('ShaderNodeMix'); mm.data_type = 'RGBA'; mm.blend_type = 'MULTIPLY'; mm.inputs['Factor'].default_value = 1.0; L.new(cur, mm.inputs[6]); L.new(mv.outputs[0], mm.inputs[7]); cur = mm.outputs[2]
 L.new(cur, b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.9; g.data.materials.append(mt)
+# trees and scrub from cover.png (R woods, G scrub, B canopy height today), same assets the game streams
+import random, numpy as np
+cov = bpy.data.images.load(os.path.join(D, 'cover.png')); cw, chh = cov.size; cp = np.array(cov.pixels[:], np.float32).reshape(chh, cw, 4)
+hp = np.array(hi.pixels[:], np.float32).reshape(hi.size[1], hi.size[0], 4)[..., 0]
+TREES = os.environ.get('TREES_DIR', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'assets', 'scatter_bl'))
+def load_set(ids):
+  meshes = []
+  for i in ids:
+    p = os.path.join(TREES, i + '_bl.glb')
+    if not os.path.exists(p): continue
+    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=p)
+    for o in set(bpy.data.objects) - before:
+      if o.type == 'MESH' and o.name.endswith('LOD1'): meshes.append(o.data)     # aerial distance: LOD1
+      bpy.data.objects.remove(o)
+  return meshes
+tall = load_set(['fir_tree_01', 'island_tree_01', 'island_tree_02', 'island_tree_03', 'tree_small_02', 'fir_sapling_medium', 'pine_sapling_medium'])
+low = load_set(['shrub_03', 'shrub_04', 'tree_small_02', 'island_tree_03'])
+col = bpy.data.collections.new('trees'); sc.collection.children.link(col); rnd = random.Random(1209); placed = 0
+dens = {'tall': float(os.environ.get('TREE_DENSITY', '0.012')), 'low': 0.02}
+for kind, meshes, ch in (('tall', tall, 0), ('low', low, 1)):
+  if not meshes: continue
+  n = int(dens[kind] * size * size)
+  for _ in range(n):
+    u, v = rnd.random(), rnd.random(); px, py = int(u * (cw - 1)), int(v * (chh - 1))
+    if rnd.random() > cp[py, px, ch]: continue
+    hh = hp[int(v * (hi.size[1] - 1)), int(u * (hi.size[0] - 1))] * rng
+    o = bpy.data.objects.new('t', meshes[rnd.randrange(len(meshes))]); col.objects.link(o)
+    o.location = ((u - 0.5) * size, (v - 0.5) * size, hh - 0.3); o.rotation_euler = (0, 0, rnd.random() * 6.283)
+    me = o.data; mh = me.get('_h')
+    if mh is None: mh = me['_h'] = max(0.5, max(v.co.z for v in me.vertices) - min(v.co.z for v in me.vertices))
+    # era I woods are mature: crowns 9-20 m (scans are young trees), shrubs keep their own size
+    s_ = rnd.uniform(9, 20) / mh if kind == 'tall' and mh < 9 else rnd.uniform(0.8, 1.25); o.scale = (s_, s_, s_); placed += 1
+print('TREES placed', placed)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 28; cam.data.clip_end = size * 3
 import mathutils
 # like an aerial photo from a light aircraft: ~1.2 km above the ground, looking ~35 degrees down across the region

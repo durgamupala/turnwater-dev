@@ -58,4 +58,6 @@ planet7r@p11: R=/workspace/results/planet7; P=/workspace/src/tools/pipes/planet;
 terrain5@p12: bash /workspace/src/tools/pipes/terrain/run.sh /workspace/results/terrain5 55.62 -2.79 4
 photo5@p12: mkdir -p /workspace/results/photo5 && python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/qa/photo_subjects_era1.json /workspace/results/photo5
 invent2@p20: bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent2
+terrain6@p12: ERA=I bash /workspace/src/tools/pipes/terrain/run.sh /workspace/results/terrain6 55.62 -2.79 4
 invent3@p20: CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent3
+people1@p12: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people1 --cands 2 --model trellis2

@@ -26,7 +26,7 @@ d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)
 obs = [o for o in set(bpy.data.objects) - before]
 for o in obs:
-  if o.type == 'MESH' and not o.name.endswith('LOD0'): bpy.data.objects.remove(o)
+  if o.type == 'MESH' and not o.name.endswith('LOD' + os.environ.get('LOD', '0')): bpy.data.objects.remove(o)
 ms = [o for o in bpy.data.objects if o.type == 'MESH']
 pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
 lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo

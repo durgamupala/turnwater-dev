@@ -37,6 +37,11 @@ def sample(lat0, lon0, km, res):
     out[m] = ndimage.map_coordinates(a, [fy, fx], order=1, mode='nearest')
   return out
 h = sample(LAT, LON, KM, RES); cell = KM * 1000 / (RES - 1)
+# land cover from the surface model itself: DSM minus its own ground estimate = canopy height. Today's woods are
+# where canopy stands 3+ m; era I is wilder (no fields): woods spread from those cores over wet, sheltered ground.
+ground_est = ndimage.grey_opening(h, size=max(3, int(60 / cell)))
+ground_est = ndimage.gaussian_filter(ground_est, max(1.0, 20 / cell))
+canopy = np.clip(h - ground_est, 0, 40)
 # GLO-30 is a surface model at 30 m: trees, hedges and roofs sit on it as steps, and upsampling makes stairs.
 # Keep the landform (blur to ~30 m), then add natural sub-30 m relief (fbm, ~1 m) the DEM cannot resolve.
 h = ndimage.gaussian_filter(h, max(1.0, 30.0 / cell * 0.9), mode='nearest')
@@ -85,17 +90,29 @@ mud = np.clip(river * 1.4 - 0.5, 0, 1) * (1 - rock)
 dry = np.clip((rel + 4) / 10, 0, 1) * (1 - rock) * (1 - mud) * 0.6           # ridges and convex ground dry out
 meadow = np.clip(1 - rock - mud - dry, 0, 1) * np.clip(1 - (slope - 18) / 15, 0, 1)
 lay = np.stack([meadow, dry, mud, rock], -1)
+ERA = os.environ.get('ERA', 'I')
+woods_now = ndimage.gaussian_filter((canopy > 3).astype(np.float32), 1.5)
+wild = ndimage.gaussian_filter(np.random.default_rng(7).random(h.shape).astype(np.float32), 18 / max(cell, 1) * 4)
+wild = (wild - wild.mean()) / (wild.std() + 1e-6)
+shelter = np.clip(-rel / 6, -1, 1)                                   # hollows and valley sides hold trees
+woods = np.clip(woods_now * 1.5 + (0.6 * wild + 0.35 * shelter + 0.25 * river + 0.05) * (1.0 if ERA == 'I' else 0.0), 0, 1)
+woods *= np.clip(1 - (slope - 35) / 10, 0, 1) * (1 - mud)
+scrub = np.clip(ndimage.gaussian_filter(woods, 3) * 1.6 - woods, 0, 1)   # woodland edges: shrubs and saplings
+cover = np.stack([woods, scrub, np.clip(canopy / 25, 0, 1)], -1)
+Image.fromarray((cover * 255).astype(np.uint8), 'RGB').save(os.path.join(OUT, 'cover.png'))
+lay[..., 0] *= 1 - woods * 0.7; lay[..., 1] *= 1 - woods * 0.7     # under trees: soil and litter, little grass
 Image.fromarray((np.clip(lay, 0, 1) * 255).astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'layers.png'))
 Image.fromarray((river * 255).astype(np.uint8)).save(os.path.join(OUT, 'rivers.png'))
 lo_, hi_ = float(h.min()), float(h.max()); Image.fromarray(((h - lo_) / max(1e-3, hi_ - lo_) * 65535).astype(np.uint16)).save(os.path.join(OUT, 'height.png'))
 # gates: real landform statistics (not a noise blob): slope spread, drainage organised into channels, no DEM holes
 holes = float((h < -100).mean() + (np.abs(np.diff(h, axis=1)) > 200).mean())
-chan = float((river > 0.6).mean()); sl = np.percentile(slope, [50, 90])
+chan = float((river > 0.6).mean()); wood_share = float((woods > 0.5).mean()); sl = np.percentile(slope, [50, 90])
 issues = []
 if holes > 0.001: issues.append('DEM holes or spikes (%.3f)' % holes)
 if not (0.002 <= chan <= 0.08): issues.append('drainage not channelised (channel share %.3f)' % chan)
+if ERA == 'I' and not (0.15 <= wood_share <= 0.7): issues.append('era I woodland share %.2f outside 0.15-0.70' % wood_share)
 if sl[1] < 3: issues.append('too flat to read as land (p90 slope %.1f deg)' % sl[1])
-gate = {'slope_p50': round(float(sl[0]), 1), 'slope_p90': round(float(sl[1]), 1), 'channel_share': round(chan, 4), 'holes': round(holes, 5), 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'}
+gate = {'slope_p50': round(float(sl[0]), 1), 'slope_p90': round(float(sl[1]), 1), 'channel_share': round(chan, 4), 'holes': round(holes, 5), 'wood_share': round(wood_share, 3), 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'}
 json.dump({'lat': LAT, 'lon': LON, 'size_km': KM, 'res': RES, 'cell_m': cell, 'height_min_m': lo_, 'height_max_m': hi_,
            'layers': 'R meadow (leafy_grass) G dry (sparse_grass) B mud/riverbank (brown_mud_02) A rock (rocky_terrain_02)',
            'attribution': 'produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA',

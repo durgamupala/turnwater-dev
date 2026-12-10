@@ -20,6 +20,8 @@ for a in L['assets']:
   r = subprocess.run([BPY, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prep.py'), '--', src, raw, str(a['tris']), i, '1' if a.get('split', True) else '0'], capture_output=True, text=True)
   line = [l for l in r.stdout.splitlines() if l.startswith('PREP')]
   if not line: print('FAIL', i, r.stdout[-800:], r.stderr[-800:]); continue
+  bf = [l for l in r.stdout.splitlines() if l.startswith('BUDGET_FAIL')]
+  if bf: print('FAIL', i, 'over triangle budget', bf[:4], flush=True); continue
   out = os.path.join(OUT, i + '.glb')
   subprocess.run(GT.split() + ['resize', raw, out + '.t.glb', '--width', '1024', '--height', '1024'], capture_output=True)
   subprocess.run(GT.split() + ['webp', out + '.t.glb', out + '.u.glb', '--quality', '82'], capture_output=True)
