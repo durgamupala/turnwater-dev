@@ -89,3 +89,4 @@ invent14@p21: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /work
 props10@p14: mkdir -p /workspace/results/era1v5b && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v5b/ && rm -rf /workspace/results/era1v5b/final/shots /workspace/results/era1v5b/final/photo /workspace/results/era1v5b/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v5b --shots-only
 invent15@p21: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent15 dry_plain_vessel_valiva dry_plain_tower_haduse dry_plain_roller_petazo
 build5@p14: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build5 3
+people6@p14: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people6 --cands 4 --model trellis2
