@@ -202,7 +202,7 @@ elif SCENE == 'shore':
     for i in range(N): a = j * (N + 1) + i; fs.append((a, a + 1, a + N + 2, a + N + 1))
   bm_.from_pydata(vs, [], fs); bed = bpy.data.objects.new('bed', bm_); sc.collection.objects.link(bed)
   for p in bm_.polygons: p.use_smooth = True
-  bed.data.materials.append(scan_mat('sand', os.environ.get('SAND', 'dense_sand'), 2.0, tint=(1.3, 1.28, 1.2), wet=(0.05, 0.55)))
+  bed.data.materials.append(scan_mat('sand', os.environ.get('SAND', 'dense_sand'), 2.0, tint=(1.3, 1.28, 1.2), wet=(0.03, 0.2)))
   o, md = ocean('sea', 100, 12, WIND, 0.5, 0.8, 0.45, 4, depth_m=6.0)
   o.location = (-120, -200, 0)
   # shoaling: the solver is deep-water; near the beach wave height falls with depth and the surface never rises
