@@ -54,7 +54,7 @@ cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.ob
 # light comes from over the photographer's shoulder, a bit to the side. (Was phi + 150 deg, which put the camera nearly
 # INTO the sun: every field shot was backlit, shadows toward the lens, dark and flat - the field controls' luma/contrast
 # misses, 10 Dec.) Camera direction from the subject = (-cos az, sin az), same convention as the sun vector d.
-c = (lo + hi) / 2; az = phi + math.radians(float(os.environ.get('SUN_OFF_DEG', '35')))
+c = (lo + hi) / 2; az = phi + math.radians(float(os.environ.get('SUN_OFF_DEG', '150' if STUDIO else '35')))   # studio keeps its soft rim key (controls pass)
 dist = size / (2 * math.tan(math.radians(39.6) / 2)) / 0.62 + size * 0.3
 # things with a front (a building's door) turn it to the camera, as a photographer would
 import json as _j
@@ -145,11 +145,11 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
 # Camera metering (10 Dec: field controls - real scans through this shot - read dark and flat vs real outdoor photos,
 # luma z -1.4..-2.9, contrast z -1.8..-3.3, because a fixed exposure from measured irradiance is not how a photo is
 # taken). A camera meters the frame: exposure is set so the frame's mean output luma reaches METER (0.44, the median
-# of real outdoor reference photos), checked on a small preview render. Field look = AgX High Contrast (phone/camera
-# tone curves are steeper than AgX Medium High). Only the controls tell whether this is right: they must pass first.
+# of real outdoor reference photos), checked on a small preview render. Field look stays AgX Medium High Contrast (High
+# overshot contrast by z +1.6 once front-lit, props12). Only the controls tell whether this is right: they must pass first.
 METER = float(os.environ.get('METER', '0' if STUDIO else '0.44'))
 if METER > 0:
-  if not STUDIO: sc.view_settings.look = os.environ.get('FIELD_LOOK', 'AgX - High Contrast')
+  if not STUDIO: sc.view_settings.look = os.environ.get('FIELD_LOOK', 'AgX - Medium High Contrast')
   import numpy as _np
   rx, ry, smp = sc.render.resolution_x, sc.render.resolution_y, sc.cycles.samples
   sc.render.resolution_percentage = 25; sc.cycles.samples = 16; tmp_ = OUT + '.meter.png'
