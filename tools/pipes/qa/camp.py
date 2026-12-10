@@ -41,10 +41,10 @@ L.new(lp.outputs['Is Camera Ray'], mixs.inputs[0]); L.new(bg.outputs[0], mixs.in
 L.new(mixs.outputs[0], nt.nodes['World Output'].inputs[0])
 import mathutils
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
-DISC = sky['sun_strength'] > 1000          # a real sun disc in the capture; otherwise the brightest spot is a star or cloud
-sun.data.color = sky['sun_rgb']; sun.data.energy = 4.0 if DISC else 0.0; sun.data.angle = math.radians(0.8)
-amb = sum(sky['sky_ambient']) / 3; DARK = amb < 0.6
-sc.view_settings.exposure = math.log2(1.4 / amb) - 1.6 if DARK else 0.0      # night reads as night, not grey day
+sun.data.angle = math.radians(0.8)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import light as LGT
+DISC = sum(sky.get('sun_irradiance_rgb', [0, 0, 0])) > 0; DARK = T.startswith('night')
+LIGHT = LGT.setup(bpy, sc, sky, sun, dark_boost=-2.2 if DARK else 0.0); print('LIGHT', LIGHT)   # night reads as night
 if DARK or not DISC and T in ('dusk', 'dawn'):
   fire = bpy.data.objects.new('fire', bpy.data.lights.new('fire', 'POINT')); sc.collection.objects.link(fire)
   fire.data.energy = 220; fire.data.color = (1.0, 0.55, 0.22); fire.data.shadow_soft_size = 0.25; fire.location = (0, 0, 0.45)

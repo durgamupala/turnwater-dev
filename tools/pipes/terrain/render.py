@@ -18,8 +18,8 @@ sky = json.load(open(os.path.join(SKY, 'sky.json')))['times']['late_afternoon']
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(os.path.join(SKY, 'env_late_afternoon.hdr'))
 nt.links.new(env.outputs[0], nt.nodes['Background'].inputs[0])
-sc.view_settings.exposure = -0.8
-sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = 3.0; sun.data.color = sky['sun_rgb']
+sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import light as LGT; print('LIGHT', LGT.setup(bpy, sc, sky, sun))
 sun.rotation_euler = (math.radians(90 - 22), 0, math.radians(sky['sun_azimuth_deg'] + sky.get('yaw_deg', 0)))
 bpy.ops.mesh.primitive_grid_add(x_subdivisions=1024, y_subdivisions=1024, size=size, calc_uvs=True); g = bpy.context.object
 hi = bpy.data.images.load(os.path.join(D, 'height.png')); hi.colorspace_settings.name = 'Non-Color'

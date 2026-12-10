@@ -60,11 +60,25 @@ for s in L['skies']:
   ldr = aces(top) ** (1 / 2.2)
   ldr = cv2.resize(ldr, (WID, WID // 4), interpolation=cv2.INTER_AREA)
   cv2.imwrite('%s/sky_%s.webp' % (OUT, t), (ldr[:, :, ::-1] * 255 + 0.5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 86])
-  small = cv2.resize(im, (256, 128), interpolation=cv2.INTER_AREA)
+  # physical light split (v2): the sun is cut out of the probe and handed to a sun lamp with the SAME energy it had in
+  # the capture, so direct:diffuse matches the real sky. (Before, a smeared sun in a tiny probe plus a guessed lamp
+  # made light flat: every check render was lower-contrast than real photos.)
+  rows = (np.arange(H) + 0.5) / H * np.pi; dom = (np.pi / H) * (2 * np.pi / W) * np.sin(rows)[:, None]       # solid angle per pixel
+  disc = (yy - y) ** 2 + (xx - x) ** 2 <= (max(3, W // 360)) ** 2                                          # ~1 degree round the sun
+  sunE = (im * disc[..., None] * dom[..., None]).sum((0, 1)) if sun_peak > 1000 else np.zeros(3, np.float32)
+  clean = im.copy()
+  if sun_peak > 1000: clean[disc] = np.median(im[np.clip(y - 40, 0, H - 1):y + 40, max(0, x - 40):x + 40].reshape(-1, 3), 0)
+  zen = np.cos(rows)[:, None]                                                                               # irradiance on flat ground
+  skyE = (clean[: H // 2] * (dom * zen)[: H // 2, :, None]).sum((0, 1))
+  sun_dir_up = max(0.0, math.sin(math.radians(el)))
+  small = cv2.resize(clean, (256, 128), interpolation=cv2.INTER_AREA)
   cv2.imwrite('%s/env_%s.hdr' % (OUT, t), small[:, :, ::-1].copy())
   n = lambda v: [round(float(c), 4) for c in v]
   out[t] = {'source': hid, 'sun_azimuth_deg': round(az, 2), 'sun_elevation_deg': round(el, 2), 'sun_rgb': n(sun_rgb / max(sun_rgb.max(), 1e-6)),
             'sun_strength': round(sun_peak, 2), 'sky_ambient': n(up), 'ground_ambient': n(dn), 'horizon_fog': n(hz), 'backdrop_exposure': round(ex, 4),
+            'sun_irradiance_rgb': [round(float(c), 3) for c in sunE], 'sky_irradiance_rgb': [round(float(c), 3) for c in skyE],
+            'direct_to_diffuse': round(float(sunE.mean() * sun_dir_up / max(skyE.mean(), 1e-6)), 2),
+            'probe_sun_removed': bool(sun_peak > 1000),
             'yaw_deg': round(((90 - SUN_AZ[t]) - az + 180) % 360 - 180, 2) if t in SUN_AZ else 0.0,
             'horizon': horizon(im), 'gate': G, 'tried': tried, 'verdict': 'FIX' if t in fails else 'PASS'}
   print('OK', t, hid, out[t]['horizon'], 'sun el %.1f az %.1f' % (el, az), flush=True)

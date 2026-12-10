@@ -33,6 +33,18 @@
     1.2513
    ],
    "backdrop_exposure": 0.2206,
+   "sun_irradiance_rgb": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "sky_irradiance_rgb": [
+    3.028,
+    3.422,
+    4.418
+   ],
+   "direct_to_diffuse": 0.0,
+   "probe_sun_removed": false,
    "yaw_deg": -19.89,
    "horizon": {
     "glow": 8.25,
@@ -75,6 +87,18 @@
     1.116
    ],
    "backdrop_exposure": 0.2187,
+   "sun_irradiance_rgb": [
+    0.36,
+    0.045,
+    0.001
+   ],
+   "sky_irradiance_rgb": [
+    2.779,
+    3.456,
+    4.65
+   ],
+   "direct_to_diffuse": 0.0,
+   "probe_sun_removed": true,
    "yaw_deg": -26.04,
    "horizon": {
     "glow": 20.31,
@@ -117,6 +141,18 @@
     0.8953
    ],
    "backdrop_exposure": 0.8143,
+   "sun_irradiance_rgb": [
+    9.486,
+    7.722,
+    5.597
+   ],
+   "sky_irradiance_rgb": [
+    0.857,
+    1.151,
+    1.611
+   ],
+   "direct_to_diffuse": 2.17,
+   "probe_sun_removed": true,
    "yaw_deg": -56.04,
    "horizon": {
     "glow": 17.11,
@@ -159,6 +195,18 @@
     0.4061
    ],
    "backdrop_exposure": 1.4585,
+   "sun_irradiance_rgb": [
+    7.538,
+    7.304,
+    7.05
+   ],
+   "sky_irradiance_rgb": [
+    0.361,
+    0.522,
+    0.837
+   ],
+   "direct_to_diffuse": 9.72,
+   "probe_sun_removed": true,
    "yaw_deg": -126.12,
    "horizon": {
     "glow": 5.53,
@@ -201,6 +249,18 @@
     0.5099
    ],
    "backdrop_exposure": 1.4669,
+   "sun_irradiance_rgb": [
+    8.764,
+    8.327,
+    7.769
+   ],
+   "sky_irradiance_rgb": [
+    0.394,
+    0.569,
+    0.907
+   ],
+   "direct_to_diffuse": 8.69,
+   "probe_sun_removed": true,
    "yaw_deg": -171.04,
    "horizon": {
     "glow": 8.7,
@@ -243,6 +303,18 @@
     0.7672
    ],
    "backdrop_exposure": 0.66,
+   "sun_irradiance_rgb": [
+    9.219,
+    7.428,
+    5.267
+   ],
+   "sky_irradiance_rgb": [
+    1.055,
+    1.364,
+    1.82
+   ],
+   "direct_to_diffuse": 1.69,
+   "probe_sun_removed": true,
    "yaw_deg": 163.88,
    "horizon": {
     "glow": 11.78,
@@ -285,6 +357,18 @@
     1.2477
    ],
    "backdrop_exposure": 0.3413,
+   "sun_irradiance_rgb": [
+    7.187,
+    2.479,
+    0.171
+   ],
+   "sky_irradiance_rgb": [
+    1.796,
+    2.373,
+    3.395
+   ],
+   "direct_to_diffuse": 0.14,
+   "probe_sun_removed": true,
    "yaw_deg": 134.05,
    "horizon": {
     "glow": 395.76,
@@ -327,6 +411,18 @@
     0.8878
    ],
    "backdrop_exposure": 0.1364,
+   "sun_irradiance_rgb": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "sky_irradiance_rgb": [
+    3.712,
+    3.35,
+    4.982
+   ],
+   "direct_to_diffuse": 0.0,
+   "probe_sun_removed": false,
    "yaw_deg": 127.47,
    "horizon": {
     "glow": 4.11,
@@ -369,6 +465,18 @@
     0.0611
    ],
    "backdrop_exposure": 0.217,
+   "sun_irradiance_rgb": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "sky_irradiance_rgb": [
+    0.997,
+    1.012,
+    1.054
+   ],
+   "direct_to_diffuse": 0.0,
+   "probe_sun_removed": false,
    "yaw_deg": 0.0,
    "horizon": {
     "glow": 1.12,
@@ -413,6 +521,18 @@
     0.8082
    ],
    "backdrop_exposure": 0.1714,
+   "sun_irradiance_rgb": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "sky_irradiance_rgb": [
+    3.732,
+    4.05,
+    4.77
+   ],
+   "direct_to_diffuse": 0.0,
+   "probe_sun_removed": false,
    "yaw_deg": 0.0,
    "horizon": {
     "glow": 0.87,
@@ -454,6 +574,18 @@
     0.8471
    ],
    "backdrop_exposure": 0.1581,
+   "sun_irradiance_rgb": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "sky_irradiance_rgb": [
+    3.519,
+    3.825,
+    4.455
+   ],
+   "direct_to_diffuse": 0.0,
+   "probe_sun_removed": false,
    "yaw_deg": 0.0,
    "horizon": {
     "glow": 0.93,
@@ -495,6 +627,18 @@
     0.5741
    ],
    "backdrop_exposure": 0.5226,
+   "sun_irradiance_rgb": [
+    4.342,
+    4.377,
+    3.975
+   ],
+   "sky_irradiance_rgb": [
+    1.365,
+    1.567,
+    2.241
+   ],
+   "direct_to_diffuse": 1.82,
+   "probe_sun_removed": true,
    "yaw_deg": 0.0,
    "horizon": {
     "glow": 2.75,
@@ -536,6 +680,18 @@
     2.1253
    ],
    "backdrop_exposure": 0.0834,
+   "sun_irradiance_rgb": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "sky_irradiance_rgb": [
+    2.041,
+    2.014,
+    2.023
+   ],
+   "direct_to_diffuse": 0.0,
+   "probe_sun_removed": false,
    "yaw_deg": 0.0,
    "horizon": {
     "glow": 30.54,
