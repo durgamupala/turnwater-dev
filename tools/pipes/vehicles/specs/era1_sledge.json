@@ -1,0 +1,51 @@
+{
+ "id": "era1_sledge",
+ "name": "hand-hauled wooden sledge",
+ "size": 2.4,
+ "tris": 12000,
+ "prompt": "a stone-age hand-hauled wooden sledge: two long split-oak runners that sweep up and curl back at the front, short uprights lashed onto the runners carrying crossbars, a deck of split wooden slats, a bow bar joining the runner tips, made with stone adzes and flint knives, no metal anywhere: rough hand-worked timber, rawhide lashings, old and heavily used, weathered grey wood, dirt ground in",
+ "avoid": [
+  "metal",
+  "wheels",
+  "a modern sled",
+  "a toboggan",
+  "paint"
+ ],
+ "photo": {
+  "query": "wooden sledge",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "fit": {
+  "form": "sledge",
+  "bbox_m": [
+   2.4,
+   0.66,
+   0.42
+  ],
+  "runner_r": 0.035,
+  "upturn_m": 0.3,
+  "bars": 4,
+  "slats": 6,
+  "wood": "oak",
+  "density": 700,
+  "mass_kg": 24.0,
+  "payload_kg": 100.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  }
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "drag",
+  "name": "sledge",
+  "materials": {
+   "oak": {
+    "cells": 1,
+    "density": 700
+   }
+  }
+ }
+}

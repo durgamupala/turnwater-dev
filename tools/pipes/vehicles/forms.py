@@ -4,6 +4,8 @@
 #             platform between them (a person or dog pulls at the crossing)
 #   dugout  - one log, de-barked, its belly flattened, ends drawn up and pointed, hollowed to an even wall
 #   raft    - whole logs side by side, two cross poles lashed over them at every log, a steering pole
+#   sledge  - two split-wood runners swept up at the front, short uprights lashed to them carrying crossbars, a deck of
+#             split slats along the crossbars, a bow bar joining the runner tips (pull rope ties there)
 # Frame while building: x along the length (front at +x), z up, ground at z = 0.
 import bpy, bmesh, math, mathutils
 from mathutils import Vector as V3
@@ -110,5 +112,52 @@ def raft():
       if rnd.random() < 0.8: lash(V3((x, -W_ / 2 + d * (k + 0.5), top)), V3((0, 1, 0)), pr * 0.9)
   USE.append(('stand', 0.0, 0.0, top)); USE.append(('pole', L_ * 0.4, 0.0, top)); USE.append(('board', 0.0, W_ / 2, top))
 
+def tube(pts, r0, mat, taper=0.15, seg=10, wide=1.15, tall=0.85):
+  """a closed hand-worked rod along a polyline (curved runners): rings of seg points, capped both ends"""
+  bm = bmesh.new(); rows = []; n = len(pts); ph = rnd.random() * 6
+  for i, p in enumerate(pts):
+    t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized(); a_ = t.cross(V3((0, 0, 1)))
+    a_ = a_.normalized() if a_.length > 1e-6 else V3((0, 1, 0)); b_ = t.cross(a_)
+    r = r0 * (1 - taper * i / (n - 1)) * (1 + 0.05 * math.sin(i * 1.3 + ph))
+    rows.append([bm.verts.new(p + (a_ * math.cos(2 * math.pi * k / seg) * wide + b_ * math.sin(2 * math.pi * k / seg) * tall) * r) for k in range(seg)])
+  for i in range(n - 1):
+    for k in range(seg): bm.faces.new((rows[i][k], rows[i][(k + 1) % seg], rows[i + 1][(k + 1) % seg], rows[i + 1][k]))
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('tube'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('tube', me); bpy.context.scene.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o); jitter(o, r0 * 0.12); return finish(o, mat)
 
-{'travois': travois, 'dugout': dugout, 'raft': raft}[F['form']]()
+
+def sledge():
+  rr = F.get('runner_r', 0.04); up = F.get('upturn_m', 0.3); deck = H_ - up * 0.15   # deck top below the tips
+  gy = W_ / 2 - rr * 1.2; xs0 = -L_ / 2
+  tips = []
+  for sgn in (-1, 1):
+    pts = []
+    for i in range(48):
+      t = i / 47; x = xs0 + L_ * t; ft = max(0.0, (t - 0.8) / 0.2)
+      z = rr * 1.5 + up * (1 - math.cos(ft * math.pi / 2)) ** 1.0 * ft ** 0.6   # flat run, then the front sweeps up
+      x -= 0.18 * L_ * 0.2 * ft ** 2                                              # ... and curls back a little
+      pts.append(V3((x, sgn * gy + 0.008 * math.sin(t * 11 + sgn), z)))
+    tube(pts, rr, F.get('wood', 'oak'), taper=0.1, seg=12, wide=0.5, tall=1.5); tips.append(pts[-1])   # a split board on edge, not a pole (a round runner read as a steel tube)
+  bar(tips[0] + V3((-0.02, -rr, 0)), tips[1] + V3((-0.02, rr, 0)), rr * 0.6, 'oak', sides=8)   # bow bar
+  lash(tips[0], V3((0, 1, 0)), rr * 0.9); lash(tips[1], V3((0, 1, 0)), rr * 0.9)
+  USE.append(('pull', tips[0].x, 0.0, tips[0].z))
+  nb = F.get('bars', 4); cr = rr * 0.6; zc = deck - 0.03 - cr; xb = [xs0 + 0.18 + (L_ * 0.72 - 0.18) * k / (nb - 1) for k in range(nb)]
+  for x in xb:
+    for sgn in (-1, 1):   # short upright on the runner
+      bar(V3((x, sgn * gy, rr * 2.6)), V3((x + rnd.uniform(-.015, .015), sgn * gy, zc)), rr * 0.65, 'oak', sides=7)
+      lash(V3((x, sgn * gy, zc)), V3((0, 0, 1)), rr * 0.55)
+    bar(V3((x, -gy - 0.05, zc)), V3((x + rnd.uniform(-.02, .02), gy + 0.05, zc)), cr, 'oak', sides=8)
+  ns = F.get('slats', 6); sw = (2 * gy + 0.04) / ns
+  for q in range(ns):
+    y = -gy - 0.02 + sw * (q + 0.5); x0 = xb[0] - 0.12 - rnd.uniform(0, 0.04); x1 = xb[-1] + 0.12 + rnd.uniform(0, 0.04)
+    o = bar(V3((x0, y, deck - 0.015)), V3((x1, y + rnd.uniform(-.01, .01), deck - 0.015)), sw * 0.45, F.get('wood', 'oak'), sides=6)
+    o.data.transform(o.matrix_world); o.matrix_world = mathutils.Matrix()   # split board: flat, about a third as thick as wide
+    for v in o.data.vertices: v.co.z = deck - 0.015 + (v.co.z - deck + 0.015) * 0.3
+  for x in (xb[0], xb[-1]):
+    lash(V3((x, -gy * 0.5, deck - 0.02)), V3((0, 1, 0)), 0.03); lash(V3((x, gy * 0.5, deck - 0.02)), V3((0, 1, 0)), 0.03)
+  USE.append(('load', (xb[0] + xb[-1]) / 2, 0.0, deck))
+
+
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge}[F['form']]()

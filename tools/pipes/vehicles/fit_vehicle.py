@@ -87,7 +87,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft'):
+if F['form'] in ('travois', 'raft', 'sledge'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -151,6 +151,16 @@ elif F['form'] == 'travois':
           'drag_angle_deg': round(math.degrees(math.atan2(apex.z, size[0])), 1)}
   if not (0.85 <= apex.z <= 1.45): issues.append('crossing at %.2f m: a person pulls at 0.85-1.45 m' % apex.z)
   if abs(sum(v.x for v in tail) / max(1, len(tail)) - apex.x) < size[0] * 0.6: issues.append('dragged ends are not at the far end from the crossing')
+elif F['form'] == 'sledge':
+  # runners must bear on the ground along most of the length, the front must ride up (it climbs over snow, roots and
+  # stones instead of digging in), and the deck must sit clear of the ground
+  gx = sorted(v.x for v in V if v.z < lo.z + 0.02); run_ = (gx[-1] - gx[0]) / size[0] if gx else 0.0
+  front = max([max(V, key=lambda v: v.z if v.x > lo.x + 0.75 * size[0] else -1), max(V, key=lambda v: v.z if v.x < lo.x + 0.25 * size[0] else -1)], key=lambda v: v.z)   # either end: the axis mapping may turn it
+  decks = sorted(v.z for v in V if lo.x + 0.3 * size[0] < v.x < lo.x + 0.6 * size[0]); deck = decks[-1] if decks else 0
+  func = {'how': 'dragged', 'runner_contact_share': round(run_, 3), 'front_rise_m': round(front.z - lo.z, 3), 'deck_m': round(deck, 3), 'payload_kg': F['payload_kg']}
+  if run_ < 0.55: issues.append('runners touch the ground over %.0f%% of the length (need 55%%)' % (run_ * 100))
+  if front.z - lo.z < 0.18: issues.append('front rises %.2f m: it digs in (need 0.18 m)' % (front.z - lo.z))
+  if not (0.15 <= deck <= 0.5): issues.append('deck at %.2f m (0.15-0.5)' % deck)
 fitrep = {'form': F['form'], 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_spec': bb, 'volume_m3': round(vol, 4),
           'mass_kg': round(mass, 2), 'mass_spec': F['mass_kg'], 'com_m': [round(c, 3) for c in com], 'function': func,
           'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}
