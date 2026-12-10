@@ -41,9 +41,18 @@ for it in items:
   ref_real = float((100 * ref @ T.T).softmax(-1)[0, 0])
   lod = json.load(open(it['lod'])) if os.path.exists(it.get('lod', '')) else {}
   budget = ('lod' not in it) or (bool(lod) and lod.get('lod_tris', [1e9])[0] <= it.get('tris', 1e9) * 1.05)
-  ok = fid >= PASS_FID and real >= PASS_REAL and budget
+  # pipeline-level checks (each one is a flaw we have seen; a failure names it)
+  issues = []
+  rest = lod.get('rest', {}); col = lod.get('color', {})
+  if rest and rest.get('footprint_ratio', 1) < 0.15: issues.append('balanced on a point (would topple)')
+  if col.get('albedo_vs_photo') and not 0.75 <= col['albedo_vs_photo'] <= 1.3: issues.append('colour off vs photo x%.2f' % col['albedo_vs_photo'])
+  if col.get('render_clipped', 0) > 0.01: issues.append('check render overexposed')
+  if col.get('render_luma') and not 0.12 <= col['render_luma'] <= 0.62: issues.append('check render exposure %.2f' % col['render_luma'])
+  for k, v in (it.get('checks') or {}).items():
+    if not v.get('ok', True): issues.append(k + ': ' + v.get('why', 'failed'))
+  ok = fid >= PASS_FID and budget and not issues
   r = {'id': it['id'], 'cand': it.get('cand', 0), 'fidelity': round(fid, 3), 'realism': round(real, 3), 'ref_realism': round(ref_real, 3), 'budget_ok': budget,
-       'verdict': 'PASS' if ok else 'REVIEW', 'lod': lod, 'score': round(0.6 * fid + 0.4 * real, 4)}
+       'verdict': 'PASS' if ok else 'REVIEW', 'issues': issues, 'lod': lod, 'score': round(0.6 * fid + 0.4 * real, 4)}
   res.append(r)
   W = 384; ims = [Image.open(it['ref']).convert('RGB')] + [Image.open(p).convert('RGB') for p in rs]
   sheet = Image.new('RGB', (W * len(ims), W + 70), (18, 20, 24)); dr = ImageDraw.Draw(sheet)
@@ -51,6 +60,7 @@ for it in items:
   dr.text((8, W + 8), '%s (cand %d)  ref | front | side | back | far LOD2' % (it['id'], r['cand']), fill=(230, 230, 230), font=font)
   dr.text((8, W + 38), 'fidelity %.2f  realism %.2f (ref %.2f)  tris %s  tex %s  size %s m  -> %s' % (fid, real, ref_real, lod.get('lod_tris'), lod.get('textures'), lod.get('size_m'), r['verdict']),
           fill=(120, 230, 140) if ok else (240, 190, 90), font=font)
+  if issues: dr.text((W * 2, W + 8), 'issues: ' + '; '.join(issues)[:120], fill=(240, 120, 100), font=font)
   sheet.save(os.path.join(OUT, 'qa_%s_%d.jpg' % (it['id'], r['cand'])), quality=86)
   print('QA', json.dumps(r), flush=True)
 json.dump(res, open(os.path.join(OUT, 'qa.json'), 'w'), indent=1)

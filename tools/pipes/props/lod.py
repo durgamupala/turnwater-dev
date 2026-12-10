@@ -17,25 +17,36 @@ ob.parent = None
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for o in list(bpy.context.scene.objects):
   if o != ob: bpy.data.objects.remove(o)
-# stand it on the ground: Pixal3D keeps the photo's camera tilt, so find the convex-hull support plane facing
-# most nearly down (largest coplanar area within 55 degrees of straight down) and turn it to face -Z
+# stand it on the ground the way it would really rest. Pixal3D keeps the photo's camera tilt, so every convex-hull
+# support plane is a candidate rest pose. Default: the biggest flat base within 55 degrees of the photo's "down".
+# But if another rest pose is far more stable (support area / centre-of-mass height), the object would topple onto it
+# in reality (a hand axe on its edge, a log on its end), so use that one instead.
 import bmesh
 bm = bmesh.new(); bm.from_mesh(ob.data)
+cm = sum((v.co for v in bm.verts), mathutils.Vector()) / max(1, len(bm.verts))
 hull = bmesh.ops.convex_hull(bm, input=bm.verts, use_existing_faces=False)
-areas = {}
+planes = {}
 for f in [g for g in hull['geom'] if isinstance(g, bmesh.types.BMFace)]:
   n = f.normal.normalized()
-  if n.z > -math.cos(math.radians(55)): continue
   key = (round(n.x * 12), round(n.y * 12), round(n.z * 12))
-  a0, v0 = areas.get(key, (0.0, mathutils.Vector()))
-  areas[key] = (a0 + f.calc_area(), v0 + n * f.calc_area())
+  a0, v0, d0 = planes.get(key, (0.0, mathutils.Vector(), 0.0))
+  ar = f.calc_area(); planes[key] = (a0 + ar, v0 + n * ar, d0 + ar * (f.verts[0].co - cm).dot(n))
 bm.free()
-if areas:
-  a_best, v_best = max(areas.values(), key=lambda t: t[0])
-  down = v_best.normalized(); q = down.rotation_difference(mathutils.Vector((0, 0, -1)))
-  ang = math.degrees(q.angle)
-  if ang > 1.5:
-    ob.data.transform(q.to_matrix().to_4x4()); print('LEVELLED by %.1f deg' % ang)
+REST = {}
+if planes:
+  cands = []
+  for a_, v_, d_ in planes.values():
+    n = v_.normalized(); h = max(1e-4, d_ / max(a_, 1e-9))      # centre-of-mass height above that plane
+    cands.append((a_ / h, a_, n, h))
+  near = [c for c in cands if c[2].z <= -math.cos(math.radians(55))]
+  default = max(near, key=lambda c: c[1]) if near else max(cands, key=lambda c: c[0])
+  stablest = max(cands, key=lambda c: c[0])
+  pick = stablest if stablest[0] > default[0] * 2.5 else default
+  q = pick[2].rotation_difference(mathutils.Vector((0, 0, -1))); ang = math.degrees(q.angle)
+  if ang > 1.5: ob.data.transform(q.to_matrix().to_4x4())
+  REST = {'rotated_deg': round(ang, 1), 'stability': round(pick[0], 4), 'best_stability': round(stablest[0], 4),
+          'toppled_to_stable': pick is stablest and pick is not default}
+  print('LEVELLED', REST)
 # real size: longest side = SIZE metres, base on the ground, centred
 vs = [v.co for v in ob.data.vertices]
 mn = mathutils.Vector([min(v[i] for v in vs) for i in range(3)]); mx = mathutils.Vector([max(v[i] for v in vs) for i in range(3)])
@@ -50,6 +61,7 @@ raw_tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
 # colour match: the baked albedo comes out paler than the photo it came from; match its colour statistics
 # (mean, contrast per channel, used texels only) to the object pixels of the concept photo
 CONCEPT = a[6] if len(a) > 6 else None
+COLOR = {}
 if CONCEPT and os.path.exists(CONCEPT):
   import numpy as np
   ci = bpy.data.images.load(CONCEPT); cw, ch = ci.size
@@ -68,10 +80,14 @@ if CONCEPT and os.path.exists(CONCEPT):
       w, h = im.size; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
       used = px[:, :3].sum(-1) > 0.02
       if used.sum() < 100: continue
-      if np.abs(px[used, :3].mean(0) - fg.mean(0)).mean() < 0.12: print('COLOUR_OK', im.name); continue
+      lum = lambda c: float((c * np.array([0.2126, 0.7152, 0.0722])).sum(-1).mean())
+      COLOR['photo_luma'] = round(lum(fg), 3); COLOR['albedo_luma_before'] = round(lum(px[used, :3]), 3)
+      if np.abs(px[used, :3].mean(0) - fg.mean(0)).mean() < 0.12:
+        COLOR['albedo_vs_photo'] = round(COLOR['albedo_luma_before'] / max(COLOR['photo_luma'], 1e-4), 3); print('COLOUR_OK', im.name); continue
       ma, sa = px[used, :3].mean(0), px[used, :3].std(0) + 1e-4; mc, sc_ = fg.mean(0), fg.std(0)
       px[used, :3] = np.clip((px[used, :3] - ma) / sa * (sc_ * 0.9) + mc, 0, 1)
       im.pixels.foreach_set(px.ravel()); im.update(); im.pack()
+      COLOR['albedo_vs_photo'] = round(lum(px[used, :3]) / max(COLOR['photo_luma'], 1e-4), 3); COLOR['matched'] = True
       print('COLOUR_MATCH', im.name, 'mean', [round(float(x), 3) for x in ma], '->', [round(float(x), 3) for x in mc])
 # textures: resize every image to TEX (keeps aspect)
 for im in bpy.data.images:
@@ -131,6 +147,16 @@ def shot(name, az, el, dist=1.0, show=0):
 shot('view_front', 25, 18); shot('view_side', 110, 22); shot('view_back', 215, 30)
 shot('view_lod2_far', 25, 18, 3.2, 2)
 import json
-json.dump({'id': ID, 'raw_tris': raw_tris, 'lod_tris': [n for _, n in lods], 'size_m': [round(x, 3) for x in dims],
+vz = [(lods[0][0].matrix_world @ v.co) for v in lods[0][0].data.vertices]
+zmin = min(p.z for p in vz); low = [p for p in vz if p.z < zmin + 0.02 * dims.z]
+fw = max((max(p.x for p in low) - min(p.x for p in low)), (max(p.y for p in low) - min(p.y for p in low))) if low else 0
+REST['footprint_ratio'] = round(fw / max(dims.x, dims.y, 1e-6), 3)
+# render exposure stats for the gate (front view): clipped highlights and mean brightness
+try:
+  import numpy as np
+  ri = bpy.data.images.load(os.path.join(OUT, 'view_front.png')); rp = np.array(ri.pixels[:], np.float32).reshape(-1, 4)[:, :3]
+  COLOR['render_clipped'] = round(float((rp.max(-1) > 0.985).mean()), 4); COLOR['render_luma'] = round(float((rp @ np.array([0.2126, 0.7152, 0.0722])).mean()), 3)
+except Exception as e: print('render stats failed', e)
+json.dump({'id': ID, 'rest': REST, 'color': COLOR, 'raw_tris': raw_tris, 'lod_tris': [n for _, n in lods], 'size_m': [round(x, 3) for x in dims],
            'textures': sorted({'%dx%d' % tuple(im.size) for im in bpy.data.images if im.size[0]})}, open(os.path.join(OUT, 'lod.json'), 'w'))
 print('LOD_DONE', ID, [n for _, n in lods])

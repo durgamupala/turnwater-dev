@@ -1,0 +1,87 @@
+{
+ "assets": [
+  {
+   "id": "grass_medium_01",
+   "tris": 1800,
+   "kind": "grass"
+  },
+  {
+   "id": "grass_medium_02",
+   "tris": 1800,
+   "kind": "grass"
+  },
+  {
+   "id": "grass_bermuda_01",
+   "tris": 1500,
+   "kind": "grass",
+   "split": false
+  },
+  {
+   "id": "fern_02",
+   "tris": 2500,
+   "kind": "plant"
+  },
+  {
+   "id": "nettle_plant",
+   "tris": 2500,
+   "kind": "plant",
+   "split": false
+  },
+  {
+   "id": "dandelion_01",
+   "tris": 1200,
+   "kind": "flower"
+  },
+  {
+   "id": "celandine_01",
+   "tris": 1200,
+   "kind": "flower"
+  },
+  {
+   "id": "moss_01",
+   "tris": 1500,
+   "kind": "moss",
+   "split": false
+  },
+  {
+   "id": "shrub_01",
+   "tris": 4000,
+   "kind": "shrub"
+  },
+  {
+   "id": "shrub_02",
+   "tris": 4000,
+   "kind": "shrub"
+  },
+  {
+   "id": "dry_branches_medium_01",
+   "tris": 1500,
+   "kind": "debris"
+  },
+  {
+   "id": "rock_moss_set_01",
+   "tris": 3000,
+   "kind": "stones"
+  },
+  {
+   "id": "stone_01",
+   "tris": 800,
+   "kind": "stones"
+  },
+  {
+   "id": "root_cluster_01",
+   "tris": 2000,
+   "kind": "debris"
+  },
+  {
+   "id": "tree_stump_01",
+   "tris": 2500,
+   "kind": "debris"
+  },
+  {
+   "id": "weed_plant_02",
+   "tris": 1500,
+   "kind": "plant"
+  }
+ ]
+}
