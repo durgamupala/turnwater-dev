@@ -19,6 +19,7 @@ export function makeHero(scene: THREE.Scene, kind: 'woman' | 'man' = 'woman') {
   let pose: string | null = null; // a held pose (point, cheer, brace) overrides locomotion
   const camYaw = { v: 0 }; let camPitch = 0.32; const camPos = new THREE.Vector3(); let camInit = false;
   let glow = 0; let locked = false;
+  const occluders: THREE.Object3D[] = []; const ray = new THREE.Raycaster();
 
   function update(dt: number, move: { x: number; y: number }, blockers: Blocker[], camera: THREE.PerspectiveCamera, look: number, lookPitch: number, aim?: THREE.Vector3 | null, frame?: THREE.Vector3 | null) {
     camYaw.v += look; camPitch = THREE.MathUtils.clamp(camPitch + lookPitch, 0.08, 0.9);
@@ -76,6 +77,13 @@ export function makeHero(scene: THREE.Scene, kind: 'woman' | 'man' = 'woman') {
         for (let k = 0.9; k > 0.15; k -= 0.05) { const px = target.x + (want3.x - target.x) * k, pz = target.z + (want3.z - target.z) * k; if (Math.hypot(px - b.x, pz - b.z) > b.r + 0.6) { want3.x = px; want3.z = pz; want3.y = target.y + (want3.y - target.y) * k; break; } }
       }
     }
+    // anything solid between the Walker and the lens (huts, racks, towers): bring the lens in front of it
+    if (occluders.length) {
+      const dir = want3.clone().sub(target); const len = dir.length(); dir.divideScalar(len);
+      ray.set(target, dir); ray.far = len;
+      const hit = ray.intersectObjects(occluders, true)[0];
+      if (hit) want3.copy(target).addScaledVector(dir, Math.max(1.2, hit.distance - 0.4));
+    }
     if (!camInit) { camPos.copy(want3); camInit = true; }
     camPos.lerp(want3, Math.min(1, dt * 6));
     camera.position.copy(camPos); camera.lookAt(target);
@@ -85,7 +93,7 @@ export function makeHero(scene: THREE.Scene, kind: 'woman' | 'man' = 'woman') {
     load: (s) => { const a = s as number[]; pos.x = a[0]; pos.z = a[1]; yaw = a[2]; speed = 0; },
   };
   return {
-    root, ready, update, rew, pos, camYaw,
+    root, ready, update, rew, pos, camYaw, occluders,
     get yaw() { return yaw; }, set yaw(v: number) { yaw = v; },
     place(x: number, z: number, y: number, camBehind = true) { pos.set(x, groundHeight(x, z), z); yaw = y; if (camBehind) camYaw.v = y + Math.PI; camInit = false; },
     setPose(p: string | null) { pose = p; },

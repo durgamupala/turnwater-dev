@@ -43,6 +43,7 @@ const time = new TimeCtl();
 const input = new Input();
 const sound = new Sound();
 const hero = makeHero(scene, 'woman');
+hero.occluders.push(valley.camp);
 (['freeze', 'echo', 'rewind'] as const).forEach((p) => input.setPower(p, false));
 const rocks = makeRocks(scene);
 time.track(hero.rew); time.track(rocks.rew);
@@ -483,7 +484,8 @@ function startThief() {
   sound.crack(); shake = 0.5;
 }
 function startChase() {
-  us = 0; blinkT = 0; nextBlink = 3.2;
+  // he blinks away the moment the chase starts: a 16 m head start, so catching him takes Freeze and a good line
+  us = 16; blinkT = 0; nextBlink = 3.2; untRing.position.copy(unt.root.position); (untRing.material as THREE.MeshBasicMaterial).opacity = 0.9; sound.unfreeze();
   time.clearTrack(); time.track(hero.rew); time.track(unRew); time.reset(Math.max(1, time.turns));
   go('chase'); input.show(true); input.setPower('freeze', true); input.setPower('echo', true); input.setPower('rewind', true);
   objective('Catch the Unturner'); hint('He blinks ahead. ECHO shows where. FREEZE only slows him.', 4);
@@ -547,7 +549,7 @@ function jumpTick(dt: number) {
     moment2Stars = 1 + (time.turns >= 2 ? 1 : 0) + (secs < 150 ? 1 : 0);
     const g = chosen!; const first = g.snaps[0], last = g.snaps[g.snaps.length - 1];
     card('VEYRA · CHAPTER ONE COMPLETE', 'The First Spark', moment2Stars,
-      `${g.groups.map((x) => x[0].toUpperCase() + x.slice(1)).join(', ')} and their children kept improving the ${g.their_word} for ${last.generation === 13 ? 12 : last.generation} generations. Choose a different future and Veyra grows differently. Era II opens 21 December.`,
+      `${g.groups.map((x) => x[0].toUpperCase() + x.slice(1)).join(', ')} and their children kept improving the ${g.their_word} for 400 years. Choose a different future and Veyra grows differently. Era II opens 21 December.`,
       `Then: ${first.works[0]?.said || ''}  ·  Now: ${last.works[0]?.said || ''}`, 'Play again', () => { location.href = location.pathname + '?go'; });
   }
   void dt;

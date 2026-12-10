@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { gltf, asset } from './loader';
 import { makeGround, makeTrees, groundHeight, CAMP, RIVER, mulberry } from './terrain';
-import { buildDesign, loadWorld, World } from './inventions';
+import { loadWorld, World } from './inventions';
 import { makePeople } from './people';
+import { craftedForm } from './forms';
 
 // Era I in daylight: the river valley where Veyra's first people live. A physical sky lights everything (image-based
 // light from the same sky), the sun casts real shadows that follow the player, grass grows from the ground's own
@@ -260,11 +261,13 @@ export function makeValley(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
   loadWorld().then((w) => {
     world = w; if (!w) return;
     const place = w.places.find((p) => p.id === 'forest_flats') || w.places[0];
-    const spots: Record<string, [number, number, number]> = { tower: [CAMP.x + 13, CAMP.z + 9, 1], roller: [CAMP.x + 3.5, CAMP.z + 2.5, 1.5], vessel: [CAMP.x - 2.5, CAMP.z + 3.2, 1.5] };
+    // between the fires (which sit on a 4 m ring at 0.5, 2.6 and 4.7 rad), never on one
+    const at = (a: number, r: number, k: number): [number, number, number] => [CAMP.x + Math.cos(a) * r, CAMP.z + Math.sin(a) * r, k];
+    const spots: Record<string, [number, number, number]> = { tower: at(5.75, 9, 0.22), roller: at(1.55, 6.5, 2.5), vessel: at(3.65, 6.5, 2.5) };
     for (const p of place.peoples) {
       const best = p.works[0]; if (!best) continue;
       const [x, z, s] = spots[p.need] || [CAMP.x, CAMP.z, 1];
-      const o = buildDesign(best.design, s); o.position.set(x, groundHeight(x, z) - 0.05, z); scene.add(o);
+      const o = craftedForm(p.need, best.design, s); o.position.set(x, groundHeight(x, z) - 0.05, z); camp.add(o);
     }
   });
 
@@ -278,6 +281,6 @@ export function makeValley(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
     sunL.target.position.set(fx, groundHeight(fx, fz), fz); sunL.position.copy(sunL.target.position).addScaledVector(SUN, 120);
     sky.position.copy(camera.position); clouds.position.copy(camera.position);
   }
-  return { scene, update, time, focus, band, huts, fireSpots, racks, kit, kitReady, pushers, SUN, sunL, get world() { return world; }, RIVER };
+  return { scene, update, time, focus, band, camp, huts, fireSpots, racks, kit, kitReady, pushers, SUN, sunL, get world() { return world; }, RIVER };
 }
 export type Valley = ReturnType<typeof makeValley>;
