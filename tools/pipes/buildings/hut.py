@@ -58,7 +58,7 @@ def tint(m, rgb):
   nt.links.new(l[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*rgb, 1); nt.links.new(mix.outputs['Result'], bs.inputs['Base Color'])
   return m
 # thatch = riet_01 (weathered standing thatch); reed_roof_04's mossy ridge strip repeated as bands round the cone
-M = {'daub': tint(mat('daub', 'clay_plaster', breakup=True), (1.25, 1.15, 1.0)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (1.25, 1.12, 0.92)), 'wood': mat('wood', 'rough_wood'),   # thatch weathered grey-brown, as standing reconstructions are
+M = {'daub': tint(mat('daub', 'clay_plaster', breakup=True), (1.12, 1.08, 1.04)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (1.25, 1.12, 0.92)), 'wood': mat('wood', 'rough_wood'),   # thatch weathered grey-brown, as standing reconstructions are
      'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01')}
 
 def obj(name, bm, material, parent=None):
@@ -138,7 +138,7 @@ def door_lift(a, t):
   da = abs((a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi); w = max(0.0, 1 - da * RE / 1.7)
   return (DH + 0.35 - zE) * (w * w * (3 - 2 * w)) * max(0.0, 1 - t * 2.5)
 zA = zE + RE * math.tan(PITCH); TH = 0.45
-bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); S = 64; rows = 8
+bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); S = 96; rows = 56
 def cone(off, inner):
   vs = []
   for j in range(rows + 1):
@@ -147,7 +147,12 @@ def cone(off, inner):
     for i in range(S):
       a = 2 * math.pi * i / S; z = zE + (zA - zE) * t - off * min(1.0, 0.2 + 4 * t) + door_lift(a, t)   # thatch tapers at the eave
       p = Vector((math.cos(a) * rr, math.sin(a) * rr, z))
-      if not inner: p = p + Vector((math.cos(a), math.sin(a), 0)) * noise.noise(Vector((a * 4, t * 3, SEED))) * 0.06
+      if not inner:
+        p = p + Vector((math.cos(a), math.sin(a), 0)) * noise.noise(Vector((a * 4, t * 3, SEED))) * 0.06
+        # thatch courses: each ~0.35 m band of bundles laps over the one below (sawtooth along the slope, ragged butts)
+        sl = t * RE / math.cos(PITCH); fr = (sl / 0.35 + 0.15 * noise.noise(Vector((a * 11, SEED, 3)))) % 1.0
+        nrm = Vector((math.cos(a) * math.sin(PITCH), math.sin(a) * math.sin(PITCH), math.cos(PITCH)))
+        p = p + nrm * 0.07 * (1 - fr) * (1 - t) ** 0.3
       if j == 0: p.z += noise.noise(Vector((a * 9, SEED, 1))) * 0.09; p = p * (1 + noise.noise(Vector((a * 13, SEED, 2))) * 0.02)   # ragged eave
       row.append(bm.verts.new(p))
     vs.append(row)

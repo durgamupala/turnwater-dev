@@ -97,7 +97,7 @@ cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
 # object spans FILL of the frame, and give the frame the object's own aspect (clamped to 3:4 .. 4:3).
 from bpy_extras.object_utils import world_to_camera_view as w2c
 FILL = float(os.environ.get('FILL', '0.86')); bpy.context.view_layer.update()
-if BUILDING and 'FILL' not in os.environ: FILL = 0.62     # buildings are photographed with their setting around them
+if BUILDING and 'FILL' not in os.environ: FILL = 0.62 if not os.environ.get('BACKPLATE') else 0.85   # real photos of houses fill the frame     # buildings are photographed with their setting around them
 ms = [o for o in bpy.data.objects if o.type == 'MESH' and o != g]
 P3 = [o.matrix_world @ v.co for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 4000)]]
 for it in range(7):
