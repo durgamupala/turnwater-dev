@@ -11,5 +11,11 @@ import json, sys; R = sys.argv[1]
 print(json.dumps([{'id': 'veyra_' + v, 'name': 'planet seen from orbit', 'ref': '%s/renders/earth_%s.png' % (R, v), 'renders': ['%s/renders/veyra_%s.png' % (R, v)]} for v in ('full', 'crescent', 'limb')]))
 PY
 python3 $(dirname $P)/qa/score.py $R/qa_items.json $R/qa
+python3 - $R > $R/photo_items.json <<'PY'
+import json, sys; R = sys.argv[1]
+print(json.dumps([{'id': 'planet_full', 'query': 'Earth full disk from space blue marble', 'n': 30, 'renders': ['%s/renders/earth_full.png' % R, '%s/renders/veyra_full.png' % R]},
+                  {'id': 'planet_crescent', 'query': 'Earth crescent from orbit astronaut photograph', 'n': 30, 'renders': ['%s/renders/earth_crescent.png' % R, '%s/renders/veyra_crescent.png' % R]}]))
+PY
+python3 $(dirname $P)/qa/photo_ref.py $R/photo_items.json $R/photo || true
 rm -f $R/veyra_height_8192.npy
 echo PLANET_DONE

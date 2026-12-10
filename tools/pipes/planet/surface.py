@@ -92,12 +92,22 @@ def mblur(img, s):
   num = ndimage.gaussian_filter(img * lmf[..., None], (s, s, 0), mode=('reflect', 'wrap', 'reflect'))
   den = ndimage.gaussian_filter(lmf, s, mode=('reflect', 'wrap'))[..., None]
   return num / np.maximum(den, 1e-4)
-lo = mblur(mosaic, T * 2.2); mid = mblur(mosaic, T / 3.0)
-landcol = lo + (mid - lo) * 0.12 + (mosaic - mid) * 1.0
+lo = mblur(mosaic, T * 2.2); mid = mblur(mosaic, T / 2.0)
+# v5: even out patch-to-patch detail contrast (the 'tile squares'): scale the high band so its local energy
+# matches the smooth neighbourhood energy, so no patch reads as a lighter/flatter block
+det = mosaic - mid
+E = np.sqrt(ndimage.gaussian_filter((det ** 2).mean(-1), T / 4, mode=('reflect', 'wrap')) + 1e-6)
+Et = np.sqrt(mblur(((det ** 2).mean(-1))[..., None], T * 1.5)[..., 0] + 1e-6)
+det = det * np.clip(Et / E, 0.6, 1.6)[..., None]
+landcol = lo + (mid - lo) * 0.25 + det * 1.15
 # snow where it belongs: high ground and polar land, textured by the patch detail
-snow = np.clip((LAT - 70) / 6, 0, 1) + np.clip((vm - (5600 - 55 * LAT)) / 1500, 0, 0.8) * np.clip(ndimage.gaussian_filter(np.random.default_rng(9).random((H, W)).astype(np.float32), 3) * 6 - 2.4, 0, 1)
+# v5 polar ice: its own field (latitude + height + broad noise), never Earth tiles, so no stair-stepped caps
+icen = ndimage.gaussian_filter(np.random.default_rng(11).random((H // 8, W // 8)).astype(np.float32), (3, 3), mode=('reflect', 'wrap'))
+icen = (icen - icen.mean()) / icen.std(); icen = np.asarray(Image.fromarray(icen).resize((W, H), Image.BICUBIC), np.float32)
+snow = np.clip((LAT + icen * 3.5 + vm / 900 - 66) / 5, 0, 1) + np.clip((vm - (5600 - 55 * LAT)) / 1500, 0, 0.8) * np.clip(ndimage.gaussian_filter(np.random.default_rng(9).random((H, W)).astype(np.float32), 3) * 6 - 2.4, 0, 1)
 snow = np.clip(snow, 0, 1)[..., None] * vland[..., None]
-landcol = landcol * (1 - snow) + (np.array([0.86, 0.88, 0.9], np.float32) + (mosaic - mid) * 0.6) * snow
+icecol = np.array([0.86, 0.88, 0.9], np.float32) * (0.93 + 0.07 * np.clip(icen, -2, 2)[..., None] / 2) + det * 0.35
+landcol = landcol * (1 - snow) + icecol * snow
 # seas: Earth sea colour by (latitude band, depth rank)
 eo = ~eland; vo = ~vland
 eb = ba[eo]; erank = np.argsort(np.argsort(eb)).astype(np.float32) / max(1, eb.size - 1)
@@ -117,6 +127,17 @@ latf = np.clip(LAT[vo] / 7.5 - 0.5, 0, 10.999); l0 = latf.astype(int); lt = (lat
 db = np.clip((vr * NB).astype(int), 0, NB - 1)
 sea[vo] = tab[l0, db] * (1 - lt) + tab[l0 + 1, db] * lt
 sea = ndimage.gaussian_filter(sea, (4, 4, 0), mode=('reflect', 'wrap', 'reflect'))
+# v5: shelf colour only where water is really shallow near a coast (Earth shelves fade within tens of km), so no
+# wide grey-green halo; open ocean gets slow turbidity/plankton variation instead of one flat navy
+deep = tab[np.clip((LAT / 7.5 - 0.5).astype(int), 0, 11), int(NB * 0.85)] if sign > 0 else tab[np.clip((LAT / 7.5 - 0.5).astype(int), 0, 11), int(NB * 0.15)]
+pad = W // 8; Lc = np.concatenate([vland[:, -pad:], vland, vland[:, :pad]], 1)
+sd_ = ndimage.distance_transform_edt(~Lc)[:, pad:-pad] * km_px * np.maximum(np.cos(np.radians(LAT)), 0.15)
+shelf = np.exp(-sd_ / 35.0)[..., None]
+sea = deep * (1 - shelf) + sea * shelf
+tur = ndimage.gaussian_filter(np.random.default_rng(21).random((H // 4, W // 4)).astype(np.float32), (6, 6), mode=('reflect', 'wrap'))
+tur = (tur - tur.mean()) / tur.std(); tur = np.asarray(Image.fromarray(tur).resize((W, H), Image.BICUBIC), np.float32)
+sea = sea * (1 + 0.06 * tur[..., None]) + np.array([0.0, 0.006, 0.004], np.float32) * np.clip(tur, 0, 3)[..., None] * (LAT < 60)[..., None]
+sea = sea * (~vland)[..., None]
 # compose: soft one-pixel coast
 lm = ndimage.gaussian_filter(vland.astype(np.float32), 0.7)[..., None]
 alb = landcol * lm + sea * (1 - lm)
@@ -153,4 +174,21 @@ Image.fromarray((cl * 255).astype(np.uint8)).save(os.path.join(OUT, 'veyra_cloud
 json.dump({'land_fraction': float(vland.mean()), 'tiles': used, 'radius_km': 6371, 'relief_exaggeration_normal': 6,
            'sources': 'NASA Blue Marble Next Generation (July 2004), GEBCO_08 via NASA, NASA cloud mosaic: public domain'},
           open(os.path.join(OUT, 'veyra_planet.json'), 'w'), indent=1)
+# ---- gates (v5): seams and Earth-likeness, measured on the albedo itself ----
+lum = alb.mean(-1); gx_ = np.abs(np.diff(lum, axis=1)); gy_ = np.abs(np.diff(lum, axis=0))
+colb = (np.arange(W - 1) % T == T - 1); rowb = (np.arange(H - 1) % T == T - 1)
+lmc = vland[:, :-1] & vland[:, 1:]; lmr = vland[:-1] & vland[1:]
+seam = float((gx_[:, colb][lmc[:, colb]].mean() + gy_[rowb][lmr[rowb]].mean()) / (gx_[:, ~colb][lmc[:, ~colb]].mean() + gy_[~rowb][lmr[~rowb]].mean()))
+def landstats(img, land):
+  l = img.mean(-1); mx, mn = img.max(-1), img.min(-1); sat = (mx - mn) / np.maximum(mx, 1e-4)
+  hp = l - ndimage.gaussian_filter(l, 3); return np.array([l[land].mean(), sat[land].mean(), hp[land].std()])
+es, vs_ = landstats(bm, eland & (LAT < 60)), landstats(alb, vland & (LAT < 60))
+rel = (vs_ - es) / es
+issues = []
+if seam > 1.12: issues.append('tile seams visible (edge/interior gradient %.2f > 1.12)' % seam)
+for k, nm in enumerate(['brightness', 'saturation', 'fine contrast']):
+  if abs(rel[k]) > 0.15: issues.append('land %s %+.0f%% vs Earth' % (nm, rel[k] * 100))
+gate = {'seam_ratio': round(seam, 3), 'land_vs_earth': {nm: round(float(rel[k]), 3) for k, nm in enumerate(['brightness', 'saturation', 'fine_contrast'])},
+        'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'}
+json.dump(gate, open(os.path.join(OUT, 'surface_gate.json'), 'w'), indent=1); print('SURFACE_GATE', json.dumps(gate))
 print('SURFACE_OK')
