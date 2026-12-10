@@ -27,7 +27,7 @@ tx = bpy.data.textures.new('h', 'IMAGE'); tx.image = hi; tx.extension = 'EXTEND'
 m = g.modifiers.new('d', 'DISPLACE'); m.texture = tx; m.texture_coords = 'UV'; m.strength = rng; m.mid_level = 0
 bpy.ops.object.shade_smooth()
 mt = bpy.data.materials.new('t'); mt.use_nodes = True; n = mt.node_tree.nodes; L = mt.node_tree.links; b = n['Principled BSDF']
-uv = n.new('ShaderNodeTexCoord'); li = n.new('ShaderNodeTexImage'); li.image = bpy.data.images.load(os.path.join(D, 'layers.png')); li.image.colorspace_settings.name = 'Non-Color'
+uv = n.new('ShaderNodeTexCoord'); li = n.new('ShaderNodeTexImage'); li.image = bpy.data.images.load(os.path.join(D, 'layers.png')); li.image.colorspace_settings.name = 'Non-Color'; li.image.alpha_mode = 'CHANNEL_PACKED'   # 4 weights, not colour+alpha: straight alpha would zero RGB where rock=0
 L.new(uv.outputs['UV'], li.inputs[0]); sp = n.new('ShaderNodeSeparateColor'); L.new(li.outputs['Color'], sp.inputs[0])
 wts = [sp.outputs[0], sp.outputs[1], sp.outputs[2], li.outputs['Alpha']]
 rep = size / 4.0

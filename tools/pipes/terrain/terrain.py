@@ -37,6 +37,13 @@ def sample(lat0, lon0, km, res):
     out[m] = ndimage.map_coordinates(a, [fy, fx], order=1, mode='nearest')
   return out
 h = sample(LAT, LON, KM, RES); cell = KM * 1000 / (RES - 1)
+# GLO-30 is a surface model at 30 m: trees, hedges and roofs sit on it as steps, and upsampling makes stairs.
+# Keep the landform (blur to ~30 m), then add natural sub-30 m relief (fbm, ~1 m) the DEM cannot resolve.
+h = ndimage.gaussian_filter(h, max(1.0, 30.0 / cell * 0.9), mode='nearest')
+rng_ = np.random.default_rng(1209); fb = np.zeros_like(h); amp = 1.0
+for oc in range(5):
+  nn = ndimage.zoom(rng_.standard_normal((8 * 2 ** oc, 8 * 2 ** oc)), RES / (8 * 2 ** oc), order=3)[:RES, :RES]; fb += nn * amp; amp *= 0.55
+h = h + fb / np.abs(fb).max() * 1.2
 # hydrology: fill pits a little, D8-ish flow accumulation via steepest descent on a smoothed copy
 # priority-flood pit filling (Barnes 2014): a DSM has trees and noise that trap water in tiny pits, so without it
 # no river ever forms. Fill each pit to its spill height plus a tiny gradient so flow keeps moving.
