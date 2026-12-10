@@ -58,6 +58,13 @@ python3 -c "import json;[print(p['id']) for p in json.load(open('$P/props.json')
   mv $R/final/${id}_h_bl.glb $R/final/${id}_bl.glb
   $GT webp $R/final/${id}_bl.glb $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
 done
+# baked light out of every generated albedo (white glare patches, owner 10 Dec) + blotch gate (qa/delight.py)
+mkdir -p $R/final/delight
+for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb); case $id in *_use) continue;; esac
+  $W/blender/blender -b -P $(dirname $P)/qa/delight.py -- $g $R/final/${id}_d_bl.glb $R/final/delight/$id.json 2>&1 | grep '^DELIGHT' | cut -c1-200 || { echo "DELIGHT FAIL $id"; continue; }
+  [ -f $R/final/${id}_d_bl.glb ] && mv $R/final/${id}_d_bl.glb $g
+  $GT webp $g $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
+done
 # photo bar on the finalists: studio shot (how real objects are photographed for reference) + in-situ shot,
 # both scored against real photos of the thing; result lands in final/photo/photo_ref.json
 mkdir -p $R/final/shots

@@ -58,7 +58,7 @@ def tint(m, rgb):
   nt.links.new(l[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*rgb, 1); nt.links.new(mix.outputs['Result'], bs.inputs['Base Color'])
   return m
 # thatch = riet_01 (weathered standing thatch); reed_roof_04's mossy ridge strip repeated as bands round the cone
-M = {'daub': tint(mat('daub', 'clay_plaster', breakup=True), (0.62, 0.55, 0.46)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (1.05, 0.98, 0.88)), 'wood': mat('wood', 'rough_wood'),
+M = {'daub': tint(mat('daub', 'rough_plaster_03', breakup=True), (0.9, 0.78, 0.62)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (1.55, 1.22, 0.74)), 'wood': mat('wood', 'rough_wood'),
      'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01')}
 
 def obj(name, bm, material, parent=None):
@@ -120,7 +120,7 @@ slope = RE / math.cos(PITCH)
 PORCH_HW = 1.0                           # porch half-width
 def porch_cut(i, j):
   a = 2 * math.pi * (i + 0.5) / S; da = abs((a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi)
-  return da * RE < PORCH_HW + 0.15 and j < 3
+  return da * RE < PORCH_HW - 0.05 and j < 3
 for vs, flip in ((outer, False), (inner, True)):
   for j in range(rows):
     for i in range(S):
@@ -156,9 +156,9 @@ pole(pL + Vector((0, 0, DH + 0.1)) + side * 0.12, pR + Vector((0, 0, DH + 0.1)) 
 # ---- porch: short gabled thatch roof over the doorway, carried on the door posts and two outer posts
 PL = OVER + 0.55; zR = DH + 1.25; zP = DH + 0.15   # steep gable like the main thatch
 bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
-base = dirv * (R - 0.9); tip = dirv * (R + T + PL)   # runs back into the main thatch, closing the cut
+base = dirv * (R - 1.6); tip = dirv * (R + T + PL)   # runs well back into the main thatch, closing the cut (0.9 left a dark notch)
 for sgn in (1, -1):
-  q = [base + side * sgn * (PORCH_HW + 0.25) + Vector((0, 0, zP)), tip + side * sgn * (PORCH_HW + 0.25) + Vector((0, 0, zP)),
+  q = [base + side * sgn * (PORCH_HW + 0.4) + Vector((0, 0, zP)), tip + side * sgn * (PORCH_HW + 0.4) + Vector((0, 0, zP)),
        tip + Vector((0, 0, zR)), base + Vector((0, 0, zR))]
   for off in (0.0, -0.25):
     vv = [bm.verts.new(p + Vector((0, 0, off))) for p in q]; f = bm.faces.new(vv if (sgn > 0) == (off == 0) else vv[::-1])

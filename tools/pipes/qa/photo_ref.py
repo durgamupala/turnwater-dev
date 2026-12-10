@@ -10,7 +10,7 @@
 # SUBJECTS = [{"id","query","renders":[paths], "n":24}]
 import json, os, sys, io, urllib.request, urllib.parse, hashlib
 import numpy as np, torch, open_clip
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 UA = {'User-Agent': 'TidewrightPipelines/1.0 (asset quality check)'}
 CACHE = '/workspace/photo_cache' if os.path.isdir('/workspace') else '/tmp/photo_cache'
 os.makedirs(CACHE, exist_ok=True)
@@ -113,8 +113,11 @@ if __name__ == '__main__':
      if GREY: im = im.convert('L').convert('RGB')
      e = emb([im])[0]; cn = c / np.linalg.norm(c); sim = float(e @ cn)
      rank = float((loo / np.linalg.norm(c) < sim).mean()); z = (stats(im) - mu) / sd
-     iss = ['%s off real photos (z %+.1f)' % (NAMES[k], z[k]) for k in (range(2) if GREY else range(4)) if abs(z[k]) > 2.0]
-     if rank < 0.15: iss.insert(0, 'less typical than %d%% of real photos' % round((1 - rank) * 100))
+     # stricter bar (owner 10 Dec 11:40: a longhouse that "looks nothing like" the photos passed at rank 0.19):
+     # at least as typical as 30% of the real photos, image stats within 1.5 sd
+     ZMAX = float(os.environ.get('PHOTO_ZMAX', '1.5')); RMIN = float(os.environ.get('PHOTO_RMIN', '0.3'))
+     iss = ['%s off real photos (z %+.1f)' % (NAMES[k], z[k]) for k in (range(2) if GREY else range(4)) if abs(z[k]) > ZMAX]
+     if rank < RMIN: iss.insert(0, 'less typical than %d%% of real photos' % round((1 - rank) * 100))
      res.append({'render': r, 'clip_sim': round(sim, 3), 'clip_rank': round(rank, 3), 'stat_z': {NAMES[k]: round(float(z[k]), 2) for k in range(4)},
                  'issues': iss, 'verdict': 'PASS' if not iss else 'FIX'})
      order = np.argsort(-(P @ e)); W = 300; sheet = Image.new('RGB', (W * 9, W + 40), (20, 20, 20)); d = ImageDraw.Draw(sheet)
@@ -123,6 +126,18 @@ if __name__ == '__main__':
      d.text((6, 6), '%s  %s  rank %.2f  %s' % (s['id'], os.path.basename(r), rank, '; '.join(iss) or 'PASS'), fill=(255, 255, 255))
      d.text((W + 6, 24), 'nearest real photos ->', fill=(200, 200, 200)); d.text((W * 6 + 6, 24), 'farthest real photos ->', fill=(200, 200, 200))
      sheet.save(os.path.join(OUT, '%s_%s.jpg' % (s['id'], os.path.splitext(os.path.basename(r))[0])), quality=85)
+     # owner sheet: ours big, labelled, beside the two closest real photos at the same height
+     HH = 720; parts = [('OURS', im)] + [('REAL', ims[i]) for i in order[:2]]; tiles = []
+     for lab, img in parts:
+       t = img.copy(); t = t.resize((max(1, int(t.width * HH / t.height)), HH)); tiles.append((lab, t))
+     ow = Image.new('RGB', (sum(t.width for _, t in tiles) + 20 * (len(tiles) + 1), HH + 40), (245, 245, 245)); x0 = 20
+     try: fnt = ImageFont.load_default(size=44)
+     except Exception: fnt = None
+     dd = ImageDraw.Draw(ow)
+     for lab, t in tiles:
+       ow.paste(t, (x0, 20)); dd.rectangle([x0, 20, x0 + 170, 84], fill=(200, 40, 40) if lab == 'OURS' else (40, 40, 40))
+       dd.text((x0 + 14, 26), lab, fill=(255, 255, 255), font=fnt); x0 += t.width + 20
+     ow.save(os.path.join(OUT, 'OWNER_%s_%s.jpg' % (s['id'], os.path.splitext(os.path.basename(r))[0])), quality=88)
    # a control (our render of the REAL thing through the same renderer) must pass first; if it fails, the renderer
    # or check setup is wrong, not the asset
    ctl = [x for x in res if s.get('control') and os.path.basename(x['render']) == os.path.basename(s['control'])]
@@ -133,8 +148,9 @@ if __name__ == '__main__':
      c0 = ctl[0]; cz_ok = all(abs(v) <= 2.0 for v in c0['stat_z'].values())
      for x in res:
        x['issues'] = [i for i in x['issues'] if not i.startswith('less typical')]
+       if x is c0: x['issues'] = [i for i in x['issues'] if 'off real photos' not in i or abs(float(i.split('z ')[1].rstrip(')'))) > 2.0]   # renderer check stays at 2 sd
        if not cz_ok: x['issues'].append('control (real subject, same renderer) image stats off: fix the renderer first')
-       elif x is not c0 and x['clip_sim'] < c0['clip_sim'] - 0.03:
+       elif x is not c0 and x['clip_sim'] < c0['clip_sim'] - 0.02:
          x['issues'].append('further from real photos than the real-subject control (%.3f vs %.3f)' % (x['clip_sim'], c0['clip_sim']))
        x['verdict'] = 'PASS' if not x['issues'] else 'FIX'
    report[s['id']] = {'query': s['query'], 'photos': len(ims), 'photo_titles': used, 'renders': res,

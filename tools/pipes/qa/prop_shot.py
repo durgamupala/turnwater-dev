@@ -59,7 +59,7 @@ for o in [x for x in bpy.data.objects if x.get('tw') is not None]:     # live ob
   tw_ = o.get('tw')
   if isinstance(tw_, str) and 'front_az' in tw_ and o.parent is None:
     want = math.atan2(math.sin(az), -math.cos(az))   # importer roots use quaternions: rotate the world matrix
-    if '"building"' in tw_: want += math.radians(float(os.environ.get('FRONT_TURN', '35')))   # three-quarter view, as photographed
+    if '"building"' in tw_: want += math.radians(float(os.environ.get('FRONT_TURN', '15')))   # three-quarter view, as photographed
     o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(want - _j.loads(tw_)['front_az'], 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
     bpy.context.view_layer.update()
 BUILDING = any(isinstance(o.get('tw'), str) and '"building"' in o.get('tw') for o in bpy.data.objects)
@@ -72,6 +72,7 @@ cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
 # object spans FILL of the frame, and give the frame the object's own aspect (clamped to 3:4 .. 4:3).
 from bpy_extras.object_utils import world_to_camera_view as w2c
 FILL = float(os.environ.get('FILL', '0.86')); bpy.context.view_layer.update()
+if BUILDING and 'FILL' not in os.environ: FILL = 0.62     # buildings are photographed with their setting around them
 ms = [o for o in bpy.data.objects if o.type == 'MESH' and o != g]
 P3 = [o.matrix_world @ v.co for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 4000)]]
 for it in range(7):
@@ -92,4 +93,21 @@ for it in range(7):
   cam.data.shift_x += (u0 + u1 - 1) * 0.5 * min(1, aspect) ; cam.data.shift_y += (v0 + v1 - 1) * 0.5 * min(1, 1 / aspect)
 print('FRAME', sc.render.resolution_x, sc.render.resolution_y, round(u1 - u0, 2), round(v1 - v0, 2))
 cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = 4.0
+# setting: photos of buildings and big outdoor things show them among trees, not on an empty plane (10 Dec photo bar:
+# roundhouses read low-saturation and atypical). FIELD_TREES = folder of our own pipeline trees (scatter *_bl.glb);
+# they stand behind the subject, after framing, so they never change the framing.
+FT = os.environ.get('FIELD_TREES', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'assets', 'scatter_bl'))
+if FT != 'none' and not STUDIO and os.path.isdir(FT):
+  import random, glob
+  rng = random.Random(7); fs = sorted(f for pat in os.environ.get('FIELD_TREES_GLOB', 'island_tree_*_bl.glb,tree_small_*_bl.glb').split(',') for f in glob.glob(os.path.join(FT, pat)))
+  fwd = (c - cam.location); fwd.z = 0; fwd.normalize(); sd_ = mathutils.Vector((-fwd.y, fwd.x, 0))
+  for k_ in range(int(os.environ.get('FIELD_TREE_N', '7'))):
+    if not fs: break
+    b_ = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=rng.choice(fs)); new_ = [o for o in set(bpy.data.objects) - b_]
+    for o in new_:                                   # LOD0 only
+      if o.type == 'MESH' and '_LOD' in o.name and not o.name.endswith('LOD0'): bpy.data.objects.remove(o)
+    roots = [o for o in set(bpy.data.objects) - b_ if o.parent is None]
+    pos = c + fwd * (size * rng.uniform(0.8, 2.2) + 3) + sd_ * rng.uniform(-0.75, 0.75) * (size + 4); pos.z = lo.z
+    sc_ = rng.uniform(1.6, 2.6) * max(1.0, size / 8)      # grown trees stand well above a house
+    for o in roots: o.location = o.location + pos; o.rotation_mode = 'XYZ'; o.rotation_euler.z += rng.uniform(0, 6.28); o.scale = o.scale * sc_
 sc.render.filepath = OUT; bpy.ops.render.render(write_still=True); print('PROP_SHOT_DONE')

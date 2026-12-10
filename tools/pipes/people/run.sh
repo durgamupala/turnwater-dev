@@ -17,11 +17,15 @@ for p in cfg['props']:
 PY
 while read id c h; do
   d=$R/people/$id/c$c; mkdir -p $d
+  # baked light out of the generated albedo + material sanity (no metal, roughness floor) + blotch gate, before rigging
+  src=$R/people/$id/raw_$c.glb
+  if $W/blender/blender -b -P $(dirname $P)/qa/delight.py -- $src $d/raw_d.glb $d/delight.json 2>&1 | grep '^DELIGHT' | cut -c1-200; then
+    [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
   # garment blend search: same body rigged at three blend strengths, the gates pick (PASS first, then fewest fails,
   # then lowest worst stretch)
   # rig search: garment blend x skirt helper joints (thigh-driven, 10 Dec); the gates pick
   for v in 1.0:0 0.3:0 1.0:1 0.3:1; do gb=${v%:*}; sb=${v#*:}; o=$d/gb${gb}_s$sb; mkdir -p $o
-    SKIRT_BONES=$sb GARMENT_BLEND=$gb GPU=1 $W/blender/blender -b -P $P/rig.py -- $R/people/$id/raw_$c.glb $P/assets/skeleton.glb $P/assets/motion.glb $o $id $h 30000 > $o/blender.log 2>&1 || echo "RIG FAIL $id $c $v"
+    SKIRT_BONES=$sb GARMENT_BLEND=$gb GPU=1 $W/blender/blender -b -P $P/rig.py -- $src $P/assets/skeleton.glb $P/assets/motion.glb $o $id $h 30000 > $o/blender.log 2>&1 || echo "RIG FAIL $id $c $v"
     grep '^RIG ' $o/blender.log || true
   done
   python3 - $d $id <<'PY'
