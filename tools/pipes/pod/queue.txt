@@ -4,12 +4,16 @@ setup: bash /workspace/src/tools/pipes/pod/setup.sh
 comfy: cd /workspace/ComfyUI && (nohup python3 main.py --listen 127.0.0.1 --port 8188 > /workspace/comfy.log 2>&1 &) && sleep 5 && python3 -c "import sys; sys.path.insert(0,'/workspace/src/tools/pipes/props'); import comfy; comfy.wait_up(); print('COMFY_UP')"
 props@p6: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --cands 2 --only hearth_ring,hide_tent,longhouse
 relod@p6: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --lod-only
+relod3@p6: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --lod-only
 props@p7: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --cands 2 --only clay_pot,firewood,sledge
 relod@p7: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --lod-only
+relod3@p7: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --lod-only
 props@p8: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --cands 2 --only drying_rack,reed_basket,quern
 relod@p8: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --lod-only
+relod3@p8: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --lod-only
 props@p9: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --cands 2 --only water_skin,hand_axe,fire_stones
 relod@p9: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --lod-only
+relod3@p9: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --lod-only
 gather2@p6: MARK=pass2 GH1="$GH1" bash /workspace/src/tools/pipes/pod/gather.sh /workspace/results/allprops2 p6/results/era1 p7/results/era1 p8/results/era1 p9/results/era1
 materials_qa@p9: bash /workspace/src/tools/pipes/materials/qa.sh /workspace/results/materials
 trellis_cmp@p8: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/trellis2 --only clay_pot,hide_tent,sledge --cands 1 --model trellis2
@@ -21,3 +25,6 @@ planet3@p10: bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/pl
 camp2@p6: mkdir -p /workspace/results/camp2 && /workspace/blender/blender -b -P /workspace/src/tools/pipes/qa/camp.py -- /workspace/results/allprops2 /workspace/src/public/tex/pbr /workspace/src/public/sky /workspace/results/camp2/camp_late_afternoon.png late_afternoon 1920 1080 && /workspace/blender/blender -b -P /workspace/src/tools/pipes/qa/camp.py -- /workspace/results/allprops2 /workspace/src/public/tex/pbr /workspace/src/public/sky /workspace/results/camp2/camp_morning.png morning 1920 1080
 camp_film2@p6: (which ffmpeg || (apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg)) > /dev/null 2>&1; mkdir -p /workspace/frames && /workspace/blender/blender -b -P /workspace/src/tools/pipes/qa/camp.py -- /workspace/results/allprops2 /workspace/src/public/tex/pbr /workspace/src/public/sky /workspace/frames/f.png late_afternoon 1280 720 96 && ffmpeg -y -loglevel error -framerate 24 -i /workspace/frames/f_%03d.png -c:v libx264 -pix_fmt yuv420p -crf 20 /workspace/results/camp2/camp_orbit.mp4
 planet4@p10: bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/planet4 && python3 /workspace/src/tools/pipes/planet/export.py /workspace/results/planet4/maps /workspace/results/planet4/game 4096
+gather3@p6: MARK=pass2b GH1="$GH1" bash /workspace/src/tools/pipes/pod/gather.sh /workspace/results/allprops3 p6/results/era1 p7/results/era1 p8/results/era1 p9/results/era1
+camp3@p6: mkdir -p /workspace/results/camp3 && /workspace/blender/blender -b -P /workspace/src/tools/pipes/qa/camp.py -- /workspace/results/allprops3 /workspace/src/public/tex/pbr /workspace/src/public/sky /workspace/results/camp3/camp_late_afternoon.png late_afternoon 1920 1080 && /workspace/blender/blender -b -P /workspace/src/tools/pipes/qa/camp.py -- /workspace/results/allprops3 /workspace/src/public/tex/pbr /workspace/src/public/sky /workspace/results/camp3/camp_morning.png morning 1920 1080
+camp_film3@p6: (which ffmpeg || (apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ffmpeg)) > /dev/null 2>&1; mkdir -p /workspace/frames && /workspace/blender/blender -b -P /workspace/src/tools/pipes/qa/camp.py -- /workspace/results/allprops3 /workspace/src/public/tex/pbr /workspace/src/public/sky /workspace/frames/f.png late_afternoon 1280 720 96 && ffmpeg -y -loglevel error -framerate 24 -i /workspace/frames/f_%03d.png -c:v libx264 -pix_fmt yuv420p -crf 20 /workspace/results/camp3/camp_orbit.mp4

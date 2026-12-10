@@ -47,6 +47,31 @@ bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.mesh.remove_doubles(threshold=SIZE * 1e-4)
 bpy.ops.object.mode_set(mode='OBJECT')
 raw_tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+# colour match: the baked albedo comes out paler than the photo it came from; match its colour statistics
+# (mean, contrast per channel, used texels only) to the object pixels of the concept photo
+CONCEPT = a[6] if len(a) > 6 else None
+if CONCEPT and os.path.exists(CONCEPT):
+  import numpy as np
+  ci = bpy.data.images.load(CONCEPT); cw, ch = ci.size
+  cp = np.array(ci.pixels[:], np.float32).reshape(ch, cw, 4)[..., :3]
+  bg = np.median(np.concatenate([cp[:8, :8].reshape(-1, 3), cp[:8, -8:].reshape(-1, 3), cp[-8:, :8].reshape(-1, 3), cp[-8:, -8:].reshape(-1, 3)]), 0)
+  fg = cp[np.abs(cp - bg).sum(-1) > 0.12]
+  bases = set()
+  for m in ob.data.materials:
+    if not m or not m.node_tree: continue
+    for nd in m.node_tree.nodes:
+      if nd.type == 'BSDF_PRINCIPLED' and nd.inputs['Base Color'].links:
+        src = nd.inputs['Base Color'].links[0].from_node
+        if src.type == 'TEX_IMAGE' and src.image: bases.add(src.image)
+  if len(fg) > 500:
+    for im in bases:
+      w, h = im.size; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
+      used = px[:, :3].sum(-1) > 0.02
+      if used.sum() < 100: continue
+      ma, sa = px[used, :3].mean(0), px[used, :3].std(0) + 1e-4; mc, sc_ = fg.mean(0), fg.std(0)
+      px[used, :3] = np.clip((px[used, :3] - ma) / sa * (sc_ * 0.9) + mc, 0, 1)
+      im.pixels.foreach_set(px.ravel()); im.update(); im.pack()
+      print('COLOUR_MATCH', im.name, 'mean', [round(float(x), 3) for x in ma], '->', [round(float(x), 3) for x in mc])
 # textures: resize every image to TEX (keeps aspect)
 for im in bpy.data.images:
   if im.size[0] > TEX: im.scale(TEX, max(1, int(im.size[1] * TEX / im.size[0])))

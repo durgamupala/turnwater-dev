@@ -17,7 +17,7 @@ for p in cfg['props']:
 EOF
 while read id c size tris tex; do
   d=$R/props/$id/c$c; mkdir -p $d
-  $W/blender/blender -b -P $P/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $tex > $d/blender.log 2>&1 || { echo "LOD FAIL $id $c"; tail -5 $d/blender.log; continue; }
+  $W/blender/blender -b -P $P/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $tex $R/props/$id/concept_$c.png > $d/blender.log 2>&1 || { echo "LOD FAIL $id $c"; tail -5 $d/blender.log; continue; }
   $GT webp $d/$id.glb $d/t.glb --quality 80 > /dev/null && $GT meshopt $d/t.glb $d/$id.glb --level high > /dev/null && rm -f $d/t.glb
   echo "LOD OK $id $c $(du -k $d/$id.glb | cut -f1)KB"
 done < $R/items.txt
@@ -44,5 +44,5 @@ for i, r in best.items():
 json.dump(best, open(R + '/final/best.json', 'w'), indent=1)
 print('BEST', json.dumps({k: (v['cand'], v['fidelity'], v['realism'], v['verdict']) for k, v in best.items()}))
 EOF
-[ -n "$LODONLY" ] && touch $R/final/pass2
+[ -n "$LODONLY" ] && touch $R/final/pass2 && [ -f $R/final/pass2.seen ] && touch $R/final/pass2b; [ -n "$LODONLY" ] && touch $R/final/pass2.seen
 echo PROPS_DONE
