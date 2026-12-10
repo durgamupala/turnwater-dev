@@ -14,6 +14,23 @@ from PIL import Image, ImageDraw, ImageFont
 UA = {'User-Agent': 'TidewrightPipelines/1.0 (asset quality check)'}
 CACHE = '/workspace/photo_cache' if os.path.isdir('/workspace') else '/tmp/photo_cache'
 os.makedirs(CACHE, exist_ok=True)
+# shared reference cache (10 Dec: Commons hard-rate-limited pods with Retry-After 600 s): every pod also writes what it
+# fetched to results/refcache (pushed with its results), and reads every other pod's pushed refcache before asking
+# Commons, so each query/photo is fetched once across all pods
+SHARE_W = '/workspace/results/refcache' if os.path.isdir('/workspace/results') else None
+if SHARE_W: os.makedirs(SHARE_W, exist_ok=True)
+import glob as _glob, shutil as _sh, time as _time
+def _shared(name):
+  for d in [CACHE] + sorted(_glob.glob('/workspace/out/pipes/*/results/refcache')):
+    f = os.path.join(d, name)
+    if os.path.exists(f): return f
+  return None
+def _keep(name, src):
+  if SHARE_W and not os.path.exists(os.path.join(SHARE_W, name)):
+    try: _sh.copy(src, os.path.join(SHARE_W, name))
+    except OSError: pass
+BUDGET = float(os.environ.get('COMMONS_BUDGET_S', '600'))   # most waiting per query before giving up (NO_REFS, not a stuck run)
+_deadline = [0.0]
 dev = 'cuda' if torch.cuda.is_available() else 'cpu'
 model = pre = None
 def _load():
@@ -28,7 +45,9 @@ def _get(url, tries=6):
     try: return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
     except urllib.error.HTTPError as e:
       if e.code not in (429, 500, 502, 503, 504) or k == tries - 1: raise
-      wait = float(e.headers.get('Retry-After') or 0) or min(300, 15 * 2 ** k); print('COMMONS_RETRY', e.code, 'wait', wait, flush=True); time.sleep(wait)
+      wait = float(e.headers.get('Retry-After') or 0) or min(300, 15 * 2 ** k)
+      if _deadline[0] and _time.time() + wait > _deadline[0]: print('COMMONS_GIVE_UP', e.code, flush=True); raise
+      print('COMMONS_RETRY', e.code, 'wait', wait, flush=True); time.sleep(wait)
     except urllib.error.URLError:
       if k == tries - 1: raise
       time.sleep(min(300, 15 * 2 ** k))
@@ -44,9 +63,10 @@ def commons(q, n):
 def _commons(q, n):
   u = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'generator': 'search',
       'gsrsearch': q + ' filetype:bitmap', 'gsrnamespace': 6, 'gsrlimit': min(50, n * 2), 'prop': 'imageinfo', 'iiprop': 'url|mime|size', 'iiurlwidth': 640})
-  qc = os.path.join(CACHE, 'q_' + hashlib.sha1(u.encode()).hexdigest() + '.json')     # search results cached per query
-  if os.path.exists(qc): d = json.load(open(qc))
-  else: d = json.loads(_get(u)); json.dump(d, open(qc, 'w'))
+  nm = 'q_' + hashlib.sha1(u.encode()).hexdigest() + '.json'; qc = _shared(nm)     # search results cached per query
+  if qc: d = json.load(open(qc))
+  else: qc = os.path.join(CACHE, nm); d = json.loads(_get(u)); json.dump(d, open(qc, 'w'))
+  _keep(nm, qc)
   out = []
   for p in sorted(d.get('query', {}).get('pages', {}).values(), key=lambda p: p.get('index', 0)):
     ii = (p.get('imageinfo') or [{}])[0]
@@ -54,8 +74,12 @@ def _commons(q, n):
   return out[:n]
 
 def fetch(url):
-  p = os.path.join(CACHE, hashlib.sha1(url.encode()).hexdigest() + '.jpg')
-  if not os.path.exists(p): open(p, 'wb').write(_get(url))
+  nm = hashlib.sha1(url.encode()).hexdigest() + '.jpg'; p = _shared(nm)
+  if not p:
+    p = os.path.join(CACHE, nm); open(p, 'wb').write(_get(url))
+    try: Image.open(p).convert('RGB').resize((640, max(1, int(640 * Image.open(p).size[1] / Image.open(p).size[0])))).save(p, quality=85)   # small enough to share via git
+    except Exception: pass
+  _keep(nm, p)
   return Image.open(p).convert('RGB')
 
 @torch.no_grad()
@@ -105,7 +129,10 @@ if __name__ == '__main__':
  S = json.load(open(sys.argv[1])); OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
  report = {}
  for s in S:
-   ph = commons(s['query'], s.get('n', 24)); ims = []; used = []
+   _deadline[0] = _time.time() + BUDGET
+   try: ph = commons(s['query'], s.get('n', 24))
+   except Exception as e: print('COMMONS_FAIL', s['id'], repr(e)[:80]); ph = []
+   ims = []; used = []
    for t, u in ph:
      try: ims.append(fetch(u)); used.append(t)
      except Exception: pass
