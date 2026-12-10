@@ -63,5 +63,28 @@ for o in [x for x in bpy.data.objects if x.get('tw') is not None]:     # live ob
     bpy.context.view_layer.update()
 cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist * 0.93 + mathutils.Vector((0, 0, dist * 0.38))
 cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
+# Fill the frame the way the reference photos do (10 Dec: real-scan controls failed the photo bar because the object
+# sat small in a big flat backdrop: contrast z -3.7). Project the mesh, aim at its projected centre, pull in until the
+# object spans FILL of the frame, and give the frame the object's own aspect (clamped to 3:4 .. 4:3).
+from bpy_extras.object_utils import world_to_camera_view as w2c
+FILL = float(os.environ.get('FILL', '0.86')); bpy.context.view_layer.update()
+ms = [o for o in bpy.data.objects if o.type == 'MESH' and o != g]
+P3 = [o.matrix_world @ v.co for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 4000)]]
+for it in range(4):
+  bpy.context.view_layer.update(); q = [w2c(sc, cam, p_) for p_ in P3]
+  u0, u1 = min(x.x for x in q), max(x.x for x in q); v0, v1 = min(x.y for x in q), max(x.y for x in q)
+  aspect = sc.render.resolution_x / sc.render.resolution_y
+  wpx, hpx = (u1 - u0) * aspect, (v1 - v0)       # extents in units of frame height
+  if it == 0:
+    a_ = min(4 / 3, max(3 / 4, wpx / max(hpx, 1e-6)))
+    sc.render.resolution_x, sc.render.resolution_y = (RES, int(RES / a_)) if a_ >= 1 else (int(RES * a_), RES)
+    continue
+  # aim at the projected centre, then scale distance so the larger relative extent hits FILL
+  k = max((u1 - u0), (v1 - v0)) / FILL
+  tgt = c; off = cam.location - tgt; cam.location = tgt + off * k
+  cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+  # shift the lens so the object's projected centre sits mid-frame
+  cam.data.shift_x += (u0 + u1 - 1) * 0.5 * min(1, aspect) ; cam.data.shift_y += (v0 + v1 - 1) * 0.5 * min(1, 1 / aspect)
+print('FRAME', sc.render.resolution_x, sc.render.resolution_y, round(u1 - u0, 2), round(v1 - v0, 2))
 cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = 4.0
 sc.render.filepath = OUT; bpy.ops.render.render(write_still=True); print('PROP_SHOT_DONE')

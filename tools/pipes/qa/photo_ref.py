@@ -132,6 +132,7 @@ if __name__ == '__main__':
          x['issues'].append('further from real photos than the real-subject control (%.3f vs %.3f)' % (x['clip_sim'], c0['clip_sim']))
        x['verdict'] = 'PASS' if not x['issues'] else 'FIX'
    report[s['id']] = {'query': s['query'], 'photos': len(ims), 'photo_titles': used, 'renders': res,
+                      'ref_stats': {NAMES[k]: [round(float(mu[k]), 4), round(float(sd[k]), 4)] for k in range(4)},   # mean, sd: lets shots be tuned off-pod
                       'verdict': 'PASS' if res and all(x['verdict'] == 'PASS' for x in res) else 'FIX'}
    print('PHOTO_REF', s['id'], report[s['id']]['verdict'], [(x['clip_rank'], x['issues']) for x in res], flush=True)
  json.dump(report, open(os.path.join(OUT, 'photo_ref.json'), 'w'), indent=1)

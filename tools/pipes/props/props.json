@@ -10,7 +10,7 @@
    "photo_query": "stone campfire ring",
    "use": "hearth",
    "density": 2500,
-   "control": "boulder_01"
+   "control": "stone_fire_pit"
   },
   {
    "id": "clay_pot",
@@ -25,7 +25,7 @@
    "photo_query": "neolithic pottery vessel",
    "use": "container",
    "density": 1900,
-   "control": "ceramic_vase_03"
+   "control": "planter_pot_clay"
   },
   {
    "id": "reed_basket",
@@ -35,7 +35,8 @@
    "prompt": "a tall hand-woven reed carrying basket with a thick braided leather strap, tightly woven natural straw-coloured fibres, worn and slightly frayed",
    "photo_query": "woven basket",
    "use": "container",
-   "density": 350
+   "density": 350,
+   "control": "wicker_basket_01"
   },
   {
    "id": "hand_axe",
@@ -69,9 +70,9 @@
    "tris": 6000,
    "prompt": "a neat stacked pile of split firewood logs with bark, dry weathered wood, about a metre long",
    "photo_query": "firewood stack",
-   "use": "carry",
+   "use": "none",
    "density": 650,
-   "control": "dead_tree_trunk_02"
+   "control": "dead_tree_trunk"
   },
   {
    "id": "hide_tent",
