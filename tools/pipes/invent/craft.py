@@ -82,8 +82,8 @@ def hide_mat():
   return m
 
 M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.66, 0.52, 0.38), 0.3), 'hide': hide_mat(), 'wax': wax_mat(),
-     'pine_log': wood_mat('pine_log', (1.0, 0.92, 0.82), 0.25, 'bark_brown_02', 1.2), 'oak_log': wood_mat('oak_log', (0.8, 0.72, 0.62), 0.2, 'bark_brown_02', 1.2),
-     'granite': wood_mat('granite', (1.35, 1.32, 1.28), 0.1, 'lichen_rock', 0.8), 'rock_salt': salt_mat()}
+     'pine_log': wood_mat('pine_log', (1.0, 0.92, 0.82), 0.25, 'bark_brown_01', 1.2), 'oak_log': wood_mat('oak_log', (0.8, 0.72, 0.62), 0.2, 'bark_brown_01', 1.2),
+     'granite': wood_mat('granite', (1.35, 1.32, 1.28), 0.1, 'rock_face_03', 0.8), 'rock_salt': salt_mat()}
 parts = []
 def finish(o, mat):
   o.data.materials.append(M[mat] if mat in M else M['oak']); parts.append(o); return o
