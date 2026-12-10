@@ -154,14 +154,29 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
   pad = 0.15; R_ = size * 1.6 + 3 if not os.environ.get('BACKPLATE') else size * 1.1 + 1.2
   fwd2 = (c - cam.location); fwd2.z = 0; fwd2.normalize()
   NG = int(os.environ.get('FIELD_GRASS_N', '0')) or int(min(9000, max(1200, math.pi * R_ * R_ * 14))) if not os.environ.get('BACKPLATE') else int(min(3000, max(150, math.pi * R_ * R_ * 5)))   # density per m2, not per shot
-  for k_ in range(NG):
+  # buildings: the wall foot is where uncut grass and weeds stand tallest (real roundhouse photos); FIELD_EDGE clumps
+  # in a band just outside the wall, bigger, on top of the open-ground density
+  FOOT_R, DOOR_P, DOOR_D = 0.0, None, None
+  for o in bpy.data.objects:
+    tw_ = o.get('tw')
+    if isinstance(tw_, str) and '"diameter_m"' in tw_ and o.parent is None: FOOT_R = _j.loads(tw_)['diameter_m'] / 2 + 0.25
+    if o.name.startswith('door') and o.type == 'EMPTY' and isinstance(tw_, str) and '"door"' in tw_: DOOR_P = o.matrix_world.translation.copy()
+  if DOOR_P is not None and FOOT_R > 0: DOOR_D = mathutils.Vector((DOOR_P.x - c.x, DOOR_P.y - c.y, 0)).normalized()
+  NE = int(os.environ.get('FIELD_EDGE', '0')) if FOOT_R > 0 else 0
+  for k_ in range(NG + NE):
     if not srcs: break
     r_ = R_ * math.sqrt(rng2.random()); a_ = rng2.uniform(0, 6.283)
+    if k_ >= NG: r_ = FOOT_R + abs(rng2.gauss(0, 0.25))
     x_, y_ = c.x + r_ * math.cos(a_), c.y + r_ * math.sin(a_)
-    if lo.x - pad < x_ < hi.x + pad and lo.y - pad < y_ < hi.y + pad: continue
+    if FOOT_R > 0:                     # round building: grass grows right up to the wall under the eaves
+      if (x_ - c.x) ** 2 + (y_ - c.y) ** 2 < FOOT_R ** 2: continue
+      if DOOR_P is not None:             # the trodden path out of the doorway stays bare
+        dv_ = mathutils.Vector((x_ - c.x, y_ - c.y, 0)); along_ = dv_.dot(DOOR_D)
+        if along_ > 0 and abs(dv_.dot(mathutils.Vector((-DOOR_D.y, DOOR_D.x, 0)))) < 1.0 + 0.2 * (along_ - FOOT_R): continue
+    elif lo.x - pad < x_ < hi.x + pad and lo.y - pad < y_ < hi.y + pad: continue
     q_ = w2c(sc, cam, mathutils.Vector((x_, y_, lo.z)))          # nothing in front of the subject in the photo
     if size < 1.5 and q_.z < (c - cam.location).length and u0 - 0.06 < q_.x < u1 + 0.06 and q_.y < v1: continue   # small things only: grass hides them
-    grp = rng2.choice(srcs if rng2.random() < 0.85 else srcs[-2:]); s_ = rng2.uniform(0.7, 1.4); rz = rng2.uniform(0, 6.283)
+    grp = rng2.choice(srcs if rng2.random() < 0.85 else srcs[-2:]); s_ = rng2.uniform(0.7, 1.4) * (rng2.uniform(0.9, 1.3) if k_ >= NG else 1.0); rz = rng2.uniform(0, 6.283)
     for o in grp:
       d_ = o.copy(); sc.collection.objects.link(d_); d_.location = (x_, y_, lo.z); d_.rotation_euler.z += rz; d_.scale = o.scale * s_
 # Camera metering (10 Dec: field controls - real scans through this shot - read dark and flat vs real outdoor photos,

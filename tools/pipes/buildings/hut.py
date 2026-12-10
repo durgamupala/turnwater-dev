@@ -73,22 +73,30 @@ def jitter(p, amp, f=1.3):
 root = bpy.data.objects.new('roundhouse', None); sc.collection.objects.link(root)
 
 # ---- wall ring with a doorway gap (uv in metres / 2 so scans keep real scale)
+# Daub is hand-smeared clay: the outer face is lumpy (low-frequency bulges + finger-scale ridges), splays out at the
+# foot where it was packed and has weathered, and is never a turned cylinder (build11: smooth wall read as CG, z -13).
 gap = (DW + 0.16) / R                    # door + posts
-N = 72; bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
+N = 160; NZ = 18; bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
 a0 = DOOR_AZ + gap / 2; span = 2 * math.pi - gap
+def daub_r(a, z):
+  q = Vector((a * R * 0.9, z * 1.1, SEED)); q2 = Vector((a * R * 3.1, z * 3.4, SEED + 5)); q3 = Vector((a * R * 9, z * 7, SEED + 9))
+  foot = 0.07 * max(0.0, 1 - z / 0.35) ** 2
+  return R + T + noise.noise(q) * 0.03 + noise.noise(q2) * 0.012 + noise.noise(q3) * 0.004 + foot
+prof = [('i', 0.0), ('i', None)] + [('o', None)] + [('o', HW * (1 - k / NZ) ** 1.15) for k in range(1, NZ + 1)]
 ring = []
 for i in range(N + 1):
-  a = a0 + span * i / N
+  a = a0 + span * i / N; ztop = HW + noise.noise(Vector((a * 3, SEED, 0))) * 0.04
   col = []
-  for (rr, z) in ((R, 0), (R, HW), (R + T, HW), (R + T, 0)):
-    p = Vector((math.cos(a) * rr, math.sin(a) * rr, z)); p = jitter(p, 0.025) if 0 < z else p
-    if z > 0: p.z += noise.noise(Vector((a * 3, SEED, 0))) * 0.04
-    col.append(bm.verts.new(p))
+  for side_, z in prof:
+    z = ztop if z is None else min(z, ztop)
+    rr = R + noise.noise(Vector((a * R * 1.3, z, SEED + 2))) * 0.015 if side_ == 'i' else daub_r(a, z)
+    col.append(bm.verts.new(Vector((math.cos(a) * rr, math.sin(a) * rr, z))))
   ring.append((a, col))
+NP = len(prof)
 for i in range(N):
   (a1, c1), (a2, c2) = ring[i], ring[i + 1]
-  for k in range(4):
-    f = bm.faces.new((c1[k], c2[k], c2[(k + 1) % 4], c1[(k + 1) % 4]))
+  for k in range(NP - 1):
+    f = bm.faces.new((c1[k], c2[k], c2[k + 1], c1[k + 1]))
     for l in f.loops:
       co = l.vert.co; aa = math.atan2(co.y, co.x)
       l[uv].uv = (((aa - a0) % (2 * math.pi)) * R / 2, co.z / 2 + (0.5 if k == 1 else 0))
@@ -112,7 +120,7 @@ def tube(bm_, pts, r, uvl, seg=6):
       f = bm_.faces.new((rows_[i][k], rows_[i][(k + 1) % seg], rows_[i + 1][(k + 1) % seg], rows_[i + 1][k]))
       for l, (u_, v_) in zip(f.loops, ((k, L_), (k + 1, L_), (k + 1, L_ + d_), (k, L_ + d_))): l[uvl].uv = (u_ / seg * 2 * math.pi * r / 0.3, v_ / 0.3)
     L_ += d_
-bmw = bmesh.new(); uvw = bmw.loops.layers.uv.new('UVMap'); RW = R + T + 0.012; patches = []
+bmw = bmesh.new(); uvw = bmw.loops.layers.uv.new('UVMap'); RW = R + T + 0.045; patches = []   # proud of the lumpy daub
 for k in range(rnd.randint(2, 4)):
   for _ in range(30):
     ac = a0 + span * rnd.uniform(0.05, 0.95); wa = rnd.uniform(0.5, 1.3) / RW; z0 = rnd.uniform(0.15, 0.6); z1 = min(HW - 0.15, z0 + rnd.uniform(0.35, 0.8))
@@ -218,6 +226,18 @@ for f in bm.faces:
   for l in f.loops: l[uv].uv = (l.vert.co.x / 2, l.vert.co.y / 2)
 for v in bm.verts: v.co.z = 0.005
 obj('floor', bm, M['floor'], root)
+# trodden earth outside the doorway (every photographed roundhouse has a bare path where people walk in)
+bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); NA = 40; ctr = dirv * (R + T + 1.1)
+cv = bm.verts.new(ctr + Vector((0, 0, 0.006))); rim = []
+for k in range(NA):
+  t_ = 2 * math.pi * k / NA; e = Vector((math.cos(t_), math.sin(t_), 0))
+  rr = 0.8 * (1 + 0.35 * noise.noise(Vector((t_ * 2, SEED, 7))))
+  p = ctr + dirv * e.x * 1.35 * rr + side * e.y * 0.85 * rr; p.z = 0.004
+  rim.append(bm.verts.new(p))
+for k in range(NA):
+  f = bm.faces.new((cv, rim[k], rim[(k + 1) % NA]))
+  for l in f.loops: l[uv].uv = (l.vert.co.x / 2, l.vert.co.y / 2)
+obj('path', bm, tint(mat('path', 'brown_mud_dry'), (0.92, 0.88, 0.84)), root)
 def marker(name, p, use, extra=None):
   e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.parent = root; e.location = p
   d = {'use': use}; d.update(extra or {}); e['tw'] = json.dumps(d); return e
