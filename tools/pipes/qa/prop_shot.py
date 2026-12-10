@@ -22,6 +22,23 @@ nt.links.new(rot.outputs[0], env.inputs[0]); nt.links.new(env.outputs[0], nt.nod
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.angle = math.radians(0.8)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import light as LGT; print('LIGHT', LGT.setup(bpy, sc, sky, sun))
 phi = math.radians(sky['sun_azimuth_deg']) + YAW; el = math.radians(max(4, sky['sun_elevation_deg']))
+# BACKPLATE=<Poly Haven HDRI id or .hdr path>: a real photographed place lights the shot AND is seen behind it (the sky-only
+# probe gives an empty synthetic horizon). Its own sun (unclipped HDR) does the direct light: the lamp is switched off and
+# the sun direction is read from the brightest texel so the camera keeps the sun over its shoulder.
+BP = os.environ.get('BACKPLATE', '')
+if BP and not STUDIO:
+  import numpy as _np, urllib.request as _u
+  if not BP.endswith('.hdr'):
+    cache = os.environ.get('HDRI_CACHE', '/tmp/hdri'); os.makedirs(cache, exist_ok=True); pth = os.path.join(cache, BP + '_2k.hdr')
+    if not os.path.exists(pth):
+      fj = json.loads(_u.urlopen(_u.Request('https://api.polyhaven.com/files/' + BP, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read())
+      open(pth, 'wb').write(_u.urlopen(_u.Request(fj['hdri']['2k']['hdr']['url'], headers={'User-Agent': 'tidewright-pipeline'}), timeout=300).read())
+    BP = pth
+  env.image = bpy.data.images.load(BP); rot.inputs['Rotation'].default_value = (0, 0, 0); sun.data.energy = 0.0
+  W_, H_ = env.image.size; px_ = _np.array(env.image.pixels[:], _np.float32).reshape(H_, W_, 4)[..., :3].sum(-1)
+  vy, ux = _np.unravel_index(int(px_.argmax()), px_.shape)
+  phi = (ux / W_ - 0.5) * 2 * math.pi; el = max(math.radians(4), (vy / H_ - 0.5) * math.pi)
+  sc.view_settings.exposure = 0.0; print('BACKPLATE', os.path.basename(BP), 'sun az', round(math.degrees(phi)), 'el', round(math.degrees(el)))
 d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el), math.sin(el))); sun.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)
 obs = [o for o in set(bpy.data.objects) - before]
@@ -165,4 +182,10 @@ if METER > 0:
   sc.render.resolution_percentage = 100; sc.cycles.samples = smp
   try: os.remove(tmp_)
   except OSError: pass
-sc.render.filepath = OUT; bpy.ops.render.render(write_still=True); print('PROP_SHOT_DONE')
+sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)
+if float(os.environ.get('CAMERA_POST', '0')) > 0:     # what a real camera adds (qa/camera_post.py)
+  import numpy as _np, camera_post
+  im_ = bpy.data.images.load(OUT); w_, h_ = im_.size; a_ = _np.array(im_.pixels[:], _np.float32).reshape(h_, w_, 4)
+  a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ['CAMERA_POST']))[::-1]
+  im_.pixels[:] = a_.ravel(); im_.filepath_raw = OUT; im_.file_format = 'PNG'; im_.save()
+print('PROP_SHOT_DONE')
