@@ -19,8 +19,9 @@ try:
 except Exception: pass
 sc.cycles.samples = 16
 
+TEX2K = os.path.normpath(os.path.join(TEX, '..', '..', '..', 'assets', 'pbr_2k'))   # 2k scans for baking (not shipped)
 def img(name, data):
-  p = os.path.join(TEX, name)
+  p = os.path.join(TEX2K, name) if os.path.exists(os.path.join(TEX2K, name)) else os.path.join(TEX, name)
   i = bpy.data.images.load(p, check_existing=True)
   if data: i.colorspace_settings.name = 'Non-Color'
   return i
@@ -28,10 +29,14 @@ def img(name, data):
 def wood_mat(name, tint, bleach, tex='rough_wood', scale=3):
   """scanned wood, tinted to the species, sun-bleached on top, dirty low down, darker in the grain"""
   m = bpy.data.materials.new(name); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
-  uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (scale, scale, scale); L.new(uv.outputs['UV'], mp.inputs[0])
+  box = F.get('form') == 'carved'   # one carved block: blended box projection in object space, no UV seams
+  uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (scale, scale, scale)
+  L.new(uv.outputs['Object' if box else 'UV'], mp.inputs[0])
   td = n.new('ShaderNodeTexImage'); td.image = img(tex + '_d.webp', False); L.new(mp.outputs[0], td.inputs[0])
   tn = n.new('ShaderNodeTexImage'); tn.image = img(tex + '_n.webp', True); L.new(mp.outputs[0], tn.inputs[0])
   ta = n.new('ShaderNodeTexImage'); ta.image = img(tex + '_arm.webp', True); L.new(mp.outputs[0], ta.inputs[0])
+  if box:
+    for t_ in (td, tn, ta): t_.projection = 'BOX'; t_.projection_blend = 0.35
   ti = n.new('ShaderNodeMix'); ti.data_type = 'RGBA'; ti.blend_type = 'MULTIPLY'; ti.inputs['Factor'].default_value = 1.0
   L.new(td.outputs[0], ti.inputs[6]); ti.inputs[7].default_value = (*tint, 1)
   # sun bleach: grey where the noise says the surface is most weathered and on upward faces
