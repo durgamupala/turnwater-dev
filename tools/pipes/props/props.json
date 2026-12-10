@@ -14,9 +14,10 @@
    "name": "clay cooking pot",
    "size": 0.45,
    "tris": 3000,
-   "prompt": "a hand-built prehistoric clay cooking pot, coarse reddish-brown earthenware with cord-pressed patterns, soot stains near the base, slightly uneven rim",
+   "prompt": "a hand-built prehistoric coil pot, lumpy uneven pinched walls with visible finger marks, coarse gritty reddish-brown earthenware with cord-pressed patterns, fire clouding and soot near the round base, slightly wavy rim",
    "avoid": [
-    "a smooth wheel-thrown modern flower pot"
+    "a smooth wheel-thrown modern flower pot",
+    "a pot with fine horizontal wheel-thrown lines"
    ],
    "photo_query": "neolithic pottery vessel"
   },

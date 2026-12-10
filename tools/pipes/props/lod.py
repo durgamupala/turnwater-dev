@@ -37,14 +37,16 @@ if planes:
   cands = []
   for a_, v_, d_ in planes.values():
     n = v_.normalized(); h = max(1e-4, d_ / max(a_, 1e-9))      # centre-of-mass height above that plane
-    cands.append((a_ / h, a_, n, h))
+    cands.append((a_ / h, a_, n, h, math.sqrt(a_) / h))     # last: footprint size / CoM height, scale-free
   near = [c for c in cands if c[2].z <= -math.cos(math.radians(55))]
   default = max(near, key=lambda c: c[1]) if near else max(cands, key=lambda c: c[0])
   stablest = max(cands, key=lambda c: c[0])
-  pick = stablest if stablest[0] > default[0] * 2.5 else default
+  # topple only when the photo pose really can't stand (10 Dec: an upright pot was flipped onto its rim, because
+  # an open rim is a big low support too). Standing = footprint/CoM-height ratio >= 0.6.
+  pick = stablest if (stablest[0] > default[0] * 2.5 and default[4] < 0.6) else default
   q = pick[2].rotation_difference(mathutils.Vector((0, 0, -1))); ang = math.degrees(q.angle)
   if ang > 1.5: ob.data.transform(q.to_matrix().to_4x4())
-  REST = {'rotated_deg': round(ang, 1), 'stability': round(pick[0], 4), 'best_stability': round(stablest[0], 4),
+  REST = {'rotated_deg': round(ang, 1), 'default_stand_ratio': round(default[4], 3), 'stability': round(pick[0], 4), 'best_stability': round(stablest[0], 4),
           'toppled_to_stable': pick is stablest and pick is not default}
   print('LEVELLED', REST)
 # real size: longest side = SIZE metres, base on the ground, centred

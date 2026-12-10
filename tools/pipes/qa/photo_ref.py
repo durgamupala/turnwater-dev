@@ -55,6 +55,13 @@ def stats(im):
   colourful = np.hypot(rg.std(), yb.std()) + 0.3 * np.hypot(rg.mean(), yb.mean())
   return np.array([l.mean(), l.std(), sat.mean(), colourful])
 NAMES = ['luma', 'contrast', 'saturation', 'colourfulness']
+def dedupe(P):
+  """indices of photos that are not near-copies of an earlier one (Commons often holds the same museum shot 3-4
+  times, which skews the real-photo cloud: 10 Dec, clay pot set had one photo x4)"""
+  Pn = P / np.linalg.norm(P, axis=1, keepdims=True); keep = []
+  for i in range(len(P)):
+    if all(float(Pn[i] @ Pn[j]) < 0.95 for j in keep): keep.append(i)
+  return keep
 def reference(query, n=24):
   """real-photo cloud for a subject: embeddings, centroid, leave-one-out typicality of each photo"""
   ims = []
@@ -62,7 +69,9 @@ def reference(query, n=24):
     try: ims.append(fetch(u))
     except Exception: pass
   if len(ims) < 6: return None
-  P = emb(ims); c = P.mean(0); cn = c / np.linalg.norm(c)
+  P = emb(ims); P = P[dedupe(P)]
+  if len(P) < 6: return None
+  c = P.mean(0); cn = c / np.linalg.norm(c)
   loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))]) / np.linalg.norm(c)
   return {'P': P, 'cn': cn, 'loo': loo, 'n': len(ims)}
 def typicality(ref, im):
@@ -76,7 +85,9 @@ if __name__ == '__main__':
      try: ims.append(fetch(u)); used.append(t)
      except Exception: pass
    if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
-   P = emb(ims); c = P.mean(0)
+   P = emb(ims); kk = dedupe(P); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
+   if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
+   c = P.mean(0)
    loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others
    st = np.array([stats(i) for i in ims]); mu, sd = st.mean(0), st.std(0) + 1e-6
    res = []
