@@ -44,3 +44,4 @@ planet5@p11: bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/pl
 terrain1@p11: bash /workspace/src/tools/pipes/terrain/run.sh /workspace/results/terrain1 55.62 -2.79 4
 photo2@p11: mkdir -p /workspace/results/photo2 && python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/qa/photo_subjects_era1.json /workspace/results/photo2
 planet5r@p11: R=/workspace/results/planet5; P=/workspace/src/tools/pipes/planet; /workspace/blender/blender -b -P $P/render.py -- $R/maps $R/renders/veyra 1400 > $R/blender_veyra2.log 2>&1; /workspace/blender/blender -b -P $P/render.py -- $R/maps $R/renders/earth earth /workspace/earth 1400 > $R/blender_earth2.log 2>&1; python3 /workspace/src/tools/pipes/qa/photo_ref.py $R/photo_items.json $R/photo_r2
+photo3@p11: mkdir -p /workspace/results/photo3 && python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/qa/photo_subjects_props.json /workspace/results/photo3

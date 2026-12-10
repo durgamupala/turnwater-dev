@@ -1,0 +1,49 @@
+# Photo-bar shot of one prop: on scanned ground, lit by a captured sky (same light as the camp and the game),
+# framed the way a person photographs an object (eye a little above, object filling ~60% of the frame).
+#   blender -b -P prop_shot.py -- PROP_BL.glb TEX SKY OUT.png [time] [res]
+import bpy, sys, os, math, json, mathutils
+a = sys.argv[sys.argv.index('--') + 1:]; G, TEX, SKY, OUT = a[:4]; T = a[4] if len(a) > 4 else 'late_afternoon'; RES = int(a[5]) if len(a) > 5 else 640
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
+try:
+  pr = bpy.context.preferences.addons['cycles'].preferences
+  for t in ('OPTIX', 'CUDA'):
+    try: pr.compute_device_type = t; pr.get_devices(); break
+    except Exception: pass
+  for dv in pr.devices: dv.use = True
+  sc.cycles.device = 'GPU'
+except Exception: pass
+sc.cycles.samples = 64; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = RES
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+sky = json.load(open(os.path.join(SKY, 'sky.json')))['times'][T]; YAW = math.radians(sky.get('yaw_deg', 0))
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
+env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(os.path.join(SKY, 'env_%s.hdr' % T))
+rot = nt.nodes.new('ShaderNodeMapping'); rot.inputs['Rotation'].default_value = (0, 0, YAW); nt.links.new(nt.nodes.new('ShaderNodeTexCoord').outputs['Generated'], rot.inputs[0])
+nt.links.new(rot.outputs[0], env.inputs[0]); nt.links.new(env.outputs[0], nt.nodes['Background'].inputs[0])
+sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = 4.0; sun.data.color = sky['sun_rgb']; sun.data.angle = math.radians(0.8)
+phi = math.radians(sky['sun_azimuth_deg']) + YAW; el = math.radians(max(4, sky['sun_elevation_deg']))
+d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el), math.sin(el))); sun.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
+before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)
+obs = [o for o in set(bpy.data.objects) - before]
+for o in obs:
+  if o.type == 'MESH' and not o.name.endswith('LOD0'): bpy.data.objects.remove(o)
+ms = [o for o in bpy.data.objects if o.type == 'MESH']
+pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
+lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
+size = max(dims)
+bpy.ops.mesh.primitive_plane_add(size=size * 40, calc_uvs=True); g = bpy.context.object; g.location.z = lo.z - 0.002
+m = bpy.data.materials.new('g'); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
+uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); r = size * 40 / 3.0; mp.inputs['Scale'].default_value = (r, r, 1); L.new(uv.outputs['UV'], mp.inputs[0])
+for k, inp, data in (('d', 'Base Color', False), ('arm', None, True), ('n', None, True)):
+  t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(TEX, 'forest_ground_04_%s.webp' % k)); L.new(mp.outputs[0], t.inputs[0])
+  if data: t.image.colorspace_settings.name = 'Non-Color'
+  if k == 'd': L.new(t.outputs[0], b.inputs['Base Color'])
+  elif k == 'arm': s_ = n.new('ShaderNodeSeparateColor'); L.new(t.outputs[0], s_.inputs[0]); L.new(s_.outputs[1], b.inputs['Roughness'])
+  else: nm = n.new('ShaderNodeNormalMap'); L.new(t.outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
+g.data.materials.append(m)
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50
+c = (lo + hi) / 2; az = phi + math.radians(150)      # light comes from over the photographer's shoulder, a bit to the side
+dist = size / (2 * math.tan(math.radians(39.6) / 2)) / 0.62 + size * 0.3
+cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist * 0.93 + mathutils.Vector((0, 0, dist * 0.38))
+cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
+cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = 4.0
+sc.render.filepath = OUT; bpy.ops.render.render(write_still=True); print('PROP_SHOT_DONE')

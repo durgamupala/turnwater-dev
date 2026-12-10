@@ -1,0 +1,98 @@
+[
+ {
+  "id": "prop_clay_pot",
+  "query": "prehistoric clay pot",
+  "n": 30,
+  "renders": [
+   "/workspace/src/docs/pipes/photo_test/props/clay_pot.jpg"
+  ]
+ },
+ {
+  "id": "prop_drying_rack",
+  "query": "wooden drying rack hide",
+  "n": 30,
+  "renders": [
+   "/workspace/src/docs/pipes/photo_test/props/drying_rack.jpg"
+  ]
+ },
+ {
+  "id": "prop_fire_stones",
+  "query": "flint and pyrite fire starting",
+  "n": 30,
+  "renders": [
+   "/workspace/src/docs/pipes/photo_test/props/fire_stones.jpg"
+  ]
+ },
+ {
+  "id": "prop_firewood",
+  "query": "split firewood pile",
+  "n": 30,
+  "renders": [
+   "/workspace/src/docs/pipes/photo_test/props/firewood.jpg"
+  ]
+ },
+ {
+  "id": "prop_hand_axe",
+  "query": "acheulean hand axe",
+  "n": 30,
+  "renders": [
+   "/workspace/src/docs/pipes/photo_test/props/hand_axe.jpg"
+  ]
+ },
+ {
+  "id": "prop_hearth_ring",
+  "query": "stone ring campfire",
+  "n": 30,
+  "renders": [
+   "/workspace/src/docs/pipes/photo_test/props/hearth_ring.jpg"
+  ]
+ },
+ {
+  "id": "prop_hide_tent",
+  "query": "hide tent tipi",
+  "n": 30,
+  "renders": [
+   "/workspace/src/docs/pipes/photo_test/props/hide_tent.jpg"
+  ]
+ },
+ {
+  "id": "prop_longhouse",
+  "query": "reconstructed longhouse",
+  "n": 30,
+  "renders": [
+   "/workspace/src/docs/pipes/photo_test/props/longhouse.jpg"
+  ]
+ },
+ {
+  "id": "prop_quern",
+  "query": "saddle quern stone",
+  "n": 30,
+  "renders": [
+   "/workspace/src/docs/pipes/photo_test/props/quern.jpg"
+  ]
+ },
+ {
+  "id": "prop_reed_basket",
+  "query": "woven basket",
+  "n": 30,
+  "renders": [
+   "/workspace/src/docs/pipes/photo_test/props/reed_basket.jpg"
+  ]
+ },
+ {
+  "id": "prop_sledge",
+  "query": "wooden sledge",
+  "n": 30,
+  "renders": [
+   "/workspace/src/docs/pipes/photo_test/props/sledge.jpg"
+  ]
+ },
+ {
+  "id": "prop_water_skin",
+  "query": "leather water skin",
+  "n": 30,
+  "renders": [
+   "/workspace/src/docs/pipes/photo_test/props/water_skin.jpg"
+  ]
+ }
+]
