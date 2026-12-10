@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { asset } from './loader';
 import { groundHeight, RIVER, CAMP } from './terrain';
-import { Design } from './inventions';
+import { Design, matFor } from './inventions';
 import { craftedForm } from './forms';
 
 // Moments two and three of The First Spark, and the jump.
@@ -118,28 +118,57 @@ export function makeFutureVillage(scene: THREE.Scene, f: Future, kit: Record<str
   const g = new THREE.Group(); scene.add(g);
   const best = f.snaps[f.snaps.length - 1].works[0];
   const rnd = (() => { let a = 77; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; })();
-  // three rings of houses (the hut kit, larger and closer together), a cleared square
-  for (let ring = 0; ring < 3; ring++) {
-    const n = 9 + ring * 5;
-    for (let i = 0; i < n; i++) {
-      const a = i / n * Math.PI * 2 + ring * 0.3 + rnd() * 0.15, r = 12 + ring * 7 + rnd() * 2;
-      const x = CAMP.x + Math.cos(a) * r, z = CAMP.z + Math.sin(a) * r * 0.9;
-      if (x > 44) continue;
-      const src = kit[rnd() < 0.5 ? 'hut_a' : 'hut_b']; if (!src) continue;
-      const o = new THREE.Group(); const inner = src.clone(); inner.position.x -= Math.round(inner.position.x); o.add(inner);
-      o.position.set(x, groundHeight(x, z) - 0.04, z); o.rotation.y = a + Math.PI / 2; o.scale.setScalar(1.15 + rnd() * 0.35);
-      o.traverse((m) => { if ((m as THREE.Mesh).isMesh) (m as THREE.Mesh).castShadow = (m as THREE.Mesh).receiveShadow = true; });
-      g.add(o);
+  // 400 years on: timber longhouses in two rows along a street through the old camp, tents only on the edge,
+  // fields beyond, and what they kept improving everywhere in use
+  const oak = matFor('oak'), pine = matFor('pine');
+  const thatch = new THREE.MeshStandardMaterial({ color: 0x5e4c2e, roughness: 1 });
+  const longhouse = (x: number, z: number, yaw: number, L: number) => {
+    const o = new THREE.Group(); const W = 4.2, H = 2.4;
+    const walls = new THREE.Mesh(new THREE.BoxGeometry(W, H, L), pine); walls.position.y = H / 2; o.add(walls);
+    for (const sgn of [-1, 1]) { // a steep thatched roof, overhanging
+      const r = new THREE.Mesh(new THREE.BoxGeometry(W * 0.62, 0.22, L + 0.8), thatch);
+      r.position.set(sgn * W * 0.24, H + 1.0, 0); r.rotation.z = -sgn * 0.82; o.add(r);
     }
+    for (const zz of [-L / 2, L / 2]) for (const xx of [-W / 2, W / 2]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, H + 0.3, 8), oak); post.position.set(xx, (H + 0.3) / 2, zz); o.add(post); }
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.7, 0.06), new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 1 })); door.position.set(0, 0.85, L / 2 + 0.03); o.add(door);
+    o.position.set(x, groundHeight(x, z) - 0.05, z); o.rotation.y = yaw;
+    o.traverse((m) => { if ((m as THREE.Mesh).isMesh) (m as THREE.Mesh).castShadow = (m as THREE.Mesh).receiveShadow = true; });
+    g.add(o); return o;
+  };
+  const doors: THREE.Vector3[] = [];
+  for (let i = 0; i < 7; i++) for (const side of [-1, 1]) {
+    const x = CAMP.x - 22 + i * 7.5, z = CAMP.z + side * 9; if (x > 42) continue;
+    longhouse(x, z, side < 0 ? 0 : Math.PI, 7 + rnd() * 3);
+    doors.push(new THREE.Vector3(x, groundHeight(x, z - side * 5.5), z - side * 5.5));
   }
-  // what they kept: the tower stands over the square; vessels and rollers are everywhere, at their own size
+  for (let i = 0; i < 14; i++) { // the old tents, now on the edge
+    const a = i / 14 * Math.PI * 2 + rnd() * 0.2, r = 30 + rnd() * 6; const x = CAMP.x + Math.cos(a) * r, z = CAMP.z + Math.sin(a) * r * 0.9;
+    if (x > 44) continue; const src = kit[rnd() < 0.5 ? 'hut_a' : 'hut_b']; if (!src) continue;
+    const o = new THREE.Group(); const inner = src.clone(); inner.position.x -= Math.round(inner.position.x); o.add(inner);
+    o.position.set(x, groundHeight(x, z) - 0.04, z); o.rotation.y = a + Math.PI / 2; g.add(o);
+  }
+  // fields: furrowed strips west of the village, each with a fence line
+  const soil = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 }), crop = new THREE.MeshStandardMaterial({ color: 0x6f7a2e, roughness: 0.9 });
+  for (let f2 = 0; f2 < 6; f2++) {
+    const x = CAMP.x - 48 + (f2 % 3) * 13, z = CAMP.z - 14 + Math.floor(f2 / 3) * 22;
+    for (let r2 = 0; r2 < 10; r2++) { const zz = z + r2 * 1.6; const strip = new THREE.Mesh(new THREE.BoxGeometry(11, 0.18, 0.8), r2 % 2 ? soil : crop); strip.position.set(x, groundHeight(x, zz) + 0.05, zz); strip.receiveShadow = true; g.add(strip); }
+  }
+  // what they kept: the tower stands over the square; vessels and rollers are everywhere, at their own size, in use
+  const movers: { o: THREE.Object3D; dir: THREE.Vector3; from: THREE.Vector3; len: number; t: number }[] = [];
   if (best) {
-    if (f.need === 'tower') { const o = craftedForm('tower', best.design, 1); o.position.set(CAMP.x + 2, groundHeight(CAMP.x + 2, CAMP.z), CAMP.z); g.add(o); }
-    else for (let i = 0; i < 18; i++) {
-      const a = rnd() * 6.28, r = 3 + rnd() * 20; const x = CAMP.x + Math.cos(a) * r, z = CAMP.z + Math.sin(a) * r;
-      const o = craftedForm(f.need, best.design, f.need === 'roller' ? 3 : 2.2); o.position.set(x, groundHeight(x, z), z); o.rotation.y = rnd() * 6; g.add(o);
+    if (f.need === 'tower') { const o = craftedForm('tower', best.design, 0.35); o.position.set(CAMP.x + 2, groundHeight(CAMP.x + 2, CAMP.z), CAMP.z); g.add(o); }
+    else for (let i = 0; i < 16; i++) {
+      const along = i < 8; const x = along ? CAMP.x - 22 + rnd() * 48 : CAMP.x + (rnd() - 0.5) * 50, z = along ? CAMP.z + 5.6 : CAMP.z + (rnd() < 0.5 ? -1 : 1) * (16 + rnd() * 8); // the hauling lane runs clear of the old fires
+      const o = craftedForm(f.need, best.design, f.need === 'roller' ? 3 : 2.2); o.position.set(x, groundHeight(x, z), z); g.add(o);
+      if (f.need === 'roller' && along) { const dir = new THREE.Vector3(rnd() < 0.5 ? 1 : -1, 0, 0); o.rotation.y = Math.PI / 2; movers.push({ o, dir, from: o.position.clone(), len: 10 + rnd() * 10, t: rnd() * 10 }); }
+      else o.rotation.y = rnd() * 6;
     }
   }
+  g.userData.doors = doors;
+  g.userData.update = (dt: number, time: number) => {
+    for (const m of movers) { m.t = (m.t + dt * 0.9) % m.len; const p = m.from.clone().addScaledVector(m.dir, m.t); p.y = groundHeight(p.x, p.z); m.o.position.copy(p); }
+    void time;
+  };
   g.visible = false;
   return g;
 }

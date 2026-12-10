@@ -160,7 +160,7 @@ export function makeValley(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
   const SUN = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 21), THREE.MathUtils.degToRad(-38));
   const sky = new Sky(); sky.scale.setScalar(4500);
   const su = sky.material.uniforms;
-  su.turbidity.value = 3.2; su.rayleigh.value = 1.4; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.82; su.sunPosition.value.copy(SUN);
+  su.turbidity.value = 2.6; su.rayleigh.value = 1.3; su.mieCoefficient.value = 0.0024; su.mieDirectionalG.value = 0.76; su.sunPosition.value.copy(SUN);
   // image-based light from the same sky (clouds excluded: they are thin and bright)
   const envScene = new THREE.Scene(); const sky2 = new Sky(); sky2.scale.setScalar(4500); envScene.add(sky2);
   Object.assign(sky2.material.uniforms, THREE.UniformsUtils.clone(sky.material.uniforms)); sky2.material.uniforms.sunPosition.value.copy(SUN);
@@ -169,7 +169,7 @@ export function makeValley(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
   scene.environmentIntensity = 0.55;
   scene.add(sky);
   const clouds = makeClouds(SUN, time); scene.add(clouds);
-  const FOG = new THREE.Color(0.62, 0.70, 0.78);
+  const FOG = new THREE.Color(0.56, 0.64, 0.72);
   scene.fog = new THREE.FogExp2(FOG, 0.0026);
 
   const sunL = new THREE.DirectionalLight(0xfff0dc, 2.7);
@@ -214,7 +214,7 @@ export function makeValley(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
       camp.add(o); return o;
     };
     hutSpots.forEach(([x, z, r, s], i) => put(kit[i % 2 ? 'hut_b' : 'hut_a'], x, z, r - Math.PI / 2, s));
-    fireSpots.forEach((f) => put(kit.hearth, f.x, f.z, 0, 1));
+    fireSpots.forEach((f) => { put(kit.hearth, f.x, f.z, 0, 1).userData.keep = true; });
     put(kit.rack, racks[0].x, racks[0].z, 0.7, 1); put(kit.rack, racks[1].x, racks[1].z, 2.2, 1);
   });
 

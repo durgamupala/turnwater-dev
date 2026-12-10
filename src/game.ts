@@ -533,12 +533,17 @@ function startJump() {
   line('400 years later', '', 5);
 }
 function jumpTick(dt: number) {
+  if (village?.visible) village.userData.update?.(dt, clock);
   // the camera rises over the valley; the camp is replaced by what the choice grew into
   const k = Math.min(1, st / 6);
-  camera.position.set(CAMP.x + 40 - k * 10, 12 + k * 30, CAMP.z + 40 - k * 5); camera.lookAt(CAMP.x, 2 + k * 3, CAMP.z);
+  if (st < 2.95) { camera.position.set(CAMP.x + 40 - k * 10, 12 + k * 30, CAMP.z + 40 - k * 5); camera.lookAt(CAMP.x, 2 + k * 3, CAMP.z); }
+  else { // after the flash: down into the street of the village they became, gliding along it
+    const t2 = Math.min(1, (st - 2.95) / 10), e = t2 * t2 * (3 - 2 * t2);
+    camera.position.set(CAMP.x - 30 + e * 34, 9 - e * 4, CAMP.z + 3.5 - e * 1.5); camera.lookAt(CAMP.x + 4 + e * 24, 2.2, CAMP.z - 1);
+  }
   ui.white.style.transition = 'none';
   const flash = st > 2.5 && st < 3.4 ? 1 - Math.abs(st - 2.95) / 0.45 : 0; ui.white.style.opacity = String(Math.max(0, flash));
-  if (st > 2.95 && village && !village.visible) { village.visible = true; valley.band.setMood('calm'); }
+  if (st > 2.95 && village && !village.visible) { village.visible = true; for (const c of valley.camp.children) c.visible = !!c.userData.keep; valley.band.setMood('calm'); } // the old camp is gone, 400 years on
   if (st > 7 && st < 7.1 && chosen) {
     const last = chosen.snaps[chosen.snaps.length - 1]; const w = last.works[0];
     line(`They call it "${chosen.their_word}"`, `${w.said}${last.verdict === 'possibly new' ? ' · nothing on Earth matches it' : ''}`, 6);
