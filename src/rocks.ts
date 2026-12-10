@@ -110,7 +110,7 @@ export function makeRocks(scene: THREE.Scene) {
     const mesh = new THREE.Group(); group.add(mesh);
     const stand = new THREE.Mesh(geos[list.length % geos.length], mat); stand.scale.setScalar(r); stand.castShadow = true; mesh.add(stand);
     scan('boulder_b').then((sc) => { const o = place(sc, true); const k = (2 * r) / Math.max(sc.size.x, sc.size.y, sc.size.z) * 1.15; o.scale.set(k, k * 1.25, k); mesh.remove(stand); mesh.add(o); });
-    const b: Boulder = { p: new THREE.Vector3(x, groundHeight(x, z) + r + delay, z), v: new THREE.Vector3(vx, 0, vz), r, q: new THREE.Quaternion().random(), live: true, mesh, hit: false, rest: 0, turned: 0 };
+    const b: Boulder = { p: new THREE.Vector3(x, groundHeight(x, z) + r + Math.min(delay, 1.2) * 0.5, z), v: new THREE.Vector3(vx, 0, vz), r, q: new THREE.Quaternion().random(), live: true, mesh, hit: false, rest: 0, turned: 0 };
     mesh.userData.boulder = b; list.push(b); mesh.position.copy(b.p); mesh.quaternion.copy(b.q); return b;
   }
   function clear() { for (const b of list) group.remove(b.mesh); list.length = 0; }

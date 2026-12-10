@@ -54,7 +54,7 @@ export function makeHero(scene: THREE.Scene, kind: 'woman' | 'man' = 'woman') {
       actor.speed('walk', THREE.MathUtils.clamp(speed / 1.45, 0.6, 1.6)); actor.speed('jog', THREE.MathUtils.clamp(speed / 3.6, 0.7, 1.3)); actor.speed('run', THREE.MathUtils.clamp(speed / 6.0, 0.7, 1.2));
       actor.update(dt);
     }
-    glowMat.opacity = glow * 0.8; light.intensity = glow * 6; halo.scale.setScalar(1 + Math.sin(performance.now() * 0.006) * 0.05);
+    glowMat.opacity = glow * 0.8; light.intensity = glow * 1.2; halo.scale.setScalar(1 + Math.sin(performance.now() * 0.006) * 0.05);
     // camera: behind the Walker, auto-turning toward the walking direction when the player is not looking around
     if (Math.abs(look) < 1e-4 && speed > 1.5 && m > 0.2) {
       const behind = yaw + Math.PI; let d = behind - camYaw.v; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw.v += d * Math.min(1, dt * 0.9);

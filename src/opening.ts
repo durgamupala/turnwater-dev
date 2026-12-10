@@ -45,11 +45,11 @@ void main() {
   vec2 m = texture2D(tMask, uv).rg; float sea = m.r, ice = m.g;
   // fine detail the map cannot hold: small-scale colour breakup on land
   float det = n3(d * 160.0) * 0.5 + n3(d * 420.0) * 0.25;
-  alb *= 1.0 + det * 0.35 * (1.0 - sea);
+  alb *= 1.0 + det * 0.15 * (1.0 - sea);
   // relief: tangent-space normal from the map, around the sphere
   vec3 nm = texture2D(tNor, uv).xyz * 2.0 - 1.0;
   vec3 east = normalize(vec3(-d.z, 0.0, d.x) + 1e-5), north = normalize(cross(d, east));
-  vec3 n = normalize(d + (east * nm.x + north * nm.y) * 0.9 * (1.0 - sea));
+  vec3 n = normalize(d + (east * nm.x + north * nm.y) * 0.35 * (1.0 - sea));
   vec3 L = normalize(toObj(uSun, uRotP)); // sun in planet space
   float ndl = dot(n, L), ndl0 = dot(d, L);
   float day = smoothstep(-0.12, 0.2, ndl0);
@@ -111,7 +111,7 @@ void main(){ vec3 V = normalize(vW - cameraPosition); vec3 O = cameraPosition;
     // uOutAt is in planet space: keep it facing the camera side as the planet turns
     const tf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const fit = Math.max(1 / (0.78 * tf * camera.aspect), 1 / (0.62 * tf));
-    let r = fit * (1.12 - t * 0.012) * (1 + 0.45 * lift);
+    let r = fit * (1.12 - t * 0.012) * (1 + 0.2 * lift);
     // the end: fall through the atmosphere toward the valley (the white of the clouds hands over to the arrival)
     const dive = THREE.MathUtils.smoothstep(t, 9.8, DUR); r = THREE.MathUtils.lerp(r, 1.03, dive * dive);
     camera.position.set(Math.sin(-0.5 + t * 0.02) * r, 0.55 - t * 0.02, Math.cos(-0.5 + t * 0.02) * r); camera.lookAt(0, lift * (1 - dive), 0);

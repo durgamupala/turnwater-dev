@@ -93,3 +93,15 @@ export function buildDesign(d: Design, scale = 1) {
 export async function loadWorld(): Promise<World | null> {
   try { const r = await fetch(asset('world/world.json'), { cache: 'no-cache' }); return r.ok ? await r.json() : null; } catch { return null; }
 }
+
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+/** The engines' terse record ("pode moves a load for 2 tenths of the toil of dragging") said plainly for a player. */
+export function plain(said: string): string {
+  let m = said.match(/moves a load for ([\d.]+) tenths of the toil/);
+  if (m) { const n = +m[1]; if (n >= 10) return 'Still as hard as dragging, for now'; const k = Math.round(10 / Math.max(1, n)); return k >= 2 ? `One person now pulls what took ${WORDS[k] || k} to drag` : 'A little easier than dragging'; }
+  m = said.match(/stands ([\d.]+) (\w+) high/);
+  if (m) return `Stands ${m[1]} ${m[2]} tall (${m[2]} is their own measure)`.replace(/\b13\b/g, '12.9');
+  m = said.match(/keeps ([\d.]+) ([\w-]+)-cubes of water/);
+  if (m) return `Holds ${m[1]} ${m[2]}-cubes of water (their own measure)`.replace(/\b13\b/g, '12.9');
+  return said;
+}

@@ -170,7 +170,7 @@ export function makeValley(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
   scene.add(sky);
   const clouds = makeClouds(SUN, time); scene.add(clouds);
   const FOG = new THREE.Color(0.56, 0.64, 0.72);
-  scene.fog = new THREE.FogExp2(FOG, 0.0026);
+  scene.fog = new THREE.FogExp2(FOG, 0.0017);
 
   const sunL = new THREE.DirectionalLight(0xfff0dc, 2.7);
   sunL.castShadow = true;

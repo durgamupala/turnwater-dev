@@ -60,7 +60,7 @@ export function makePost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, came
     ao.blendIntensity = 0.85; composer.addPass(ao);
   }
   const dbg = new URLSearchParams(location.search);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.22, 0.5, 2.2); if (!dbg.has('nobloom')) composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.16, 0.18, 4.0); if (dbg.has('bloom')) composer.addPass(bloom); // off by default: the sky near the sun bloomed into a white haze over everything
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(Grade); if (!dbg.has('nograde')) composer.addPass(grade);
   const u = grade.uniforms;
