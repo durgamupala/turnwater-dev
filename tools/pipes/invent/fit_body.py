@@ -29,6 +29,15 @@ if bb[2] > 1.5 * max(bb[0], bb[1]) and ext.z < max(ext.x, ext.y):
   V = [v.co.copy() for v in L0.data.vertices]
   lo = mathutils.Vector([min(v[k] for v in V) for k in range(3)]); hi = mathutils.Vector([max(v[k] for v in V) for k in range(3)]); ext = hi - lo
   print('STOOD_UP')
+# which end is down: a built tower is wide at its foot and narrows to its mast; standing it up can land it on its head
+if F['form'] == 'tower':
+  def spread(sel): return max((max(v[k] for v in sel) - min(v[k] for v in sel)) for k in (0, 1)) if sel else 0.0
+  bot = spread([v for v in V if v.z < lo.z + 0.15 * ext.z]); topw = spread([v for v in V if v.z > hi.z - 0.15 * ext.z])
+  if bot < topw * 0.8:
+    for o in lods: o.data.transform(mathutils.Matrix.Rotation(math.pi, 4, 'X')); o.data.update()
+    V = [v.co.copy() for v in L0.data.vertices]
+    lo = mathutils.Vector([min(v[k] for v in V) for k in range(3)]); hi = mathutils.Vector([max(v[k] for v in V) for k in range(3)]); ext = hi - lo
+    print('FLIPPED_UPRIGHT', round(bot, 2), round(topw, 2))
 # footprint axes may be swapped (x <-> y); keep z up. Uniform scale from the footprint, height recorded.
 if (ext.x > ext.y) != (bb[0] > bb[1]) and abs(bb[0] - bb[1]) > 0.02:
   for o in lods: o.data.transform(mathutils.Matrix.Rotation(math.pi / 2, 4, 'Z')); o.data.update()
