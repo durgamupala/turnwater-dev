@@ -2,12 +2,12 @@
  "assets": [
   {
    "id": "grass_medium_01",
-   "tris": 1800,
+   "tris": 1000,
    "kind": "grass"
   },
   {
    "id": "grass_medium_02",
-   "tris": 1800,
+   "tris": 1000,
    "kind": "grass"
   },
   {

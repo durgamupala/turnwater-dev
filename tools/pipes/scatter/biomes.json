@@ -1,0 +1,322 @@
+{
+ "_doc": "Ground cover rules per biome. density = instances per m2 at full mask; mask = fbm noise (freq per m) above 'thresh' (patchy growth); clear = extra metres kept free around every prop footprint; trample = radius around the camp centre where cover thins (people walk there); scale = [min,max] uniform; tilt = max random lean in degrees; slope = max ground slope in degrees.",
+ "era1_camp": {
+  "seed": 1209,
+  "trample": {
+   "r": 2.6,
+   "edge": 2.5,
+   "keep": [
+    "moss",
+    "stones",
+    "debris"
+   ]
+  },
+  "layers": [
+   {
+    "a": "grass_medium_01",
+    "density": 3,
+    "freq": 0.09,
+    "thresh": 0.2,
+    "scale": [
+     0.8,
+     1.25
+    ],
+    "tilt": 8,
+    "slope": 35,
+    "clear": 0.25,
+    "on": {
+     "meadow": 1,
+     "dry": 0.5,
+     "soil": 0.15
+    }
+   },
+   {
+    "a": "grass_medium_02",
+    "density": 3,
+    "freq": 0.12,
+    "thresh": 0.2,
+    "scale": [
+     0.8,
+     1.2
+    ],
+    "tilt": 8,
+    "slope": 35,
+    "clear": 0.25,
+    "on": {
+     "meadow": 0.6,
+     "dry": 1,
+     "soil": 0.15
+    }
+   },
+   {
+    "a": "grass_bermuda_01",
+    "density": 0.5,
+    "freq": 0.07,
+    "thresh": 0.2,
+    "scale": [
+     0.7,
+     1.1
+    ],
+    "tilt": 3,
+    "slope": 25,
+    "clear": 0.3,
+    "on": {
+     "meadow": 1
+    }
+   },
+   {
+    "a": "moss_01",
+    "density": 1.2,
+    "freq": 0.15,
+    "thresh": 0.5,
+    "scale": [
+     1.0,
+     2.2
+    ],
+    "tilt": 0,
+    "slope": 45,
+    "clear": 0.05,
+    "on": {
+     "soil": 1
+    }
+   },
+   {
+    "a": "fern_02",
+    "density": 0.12,
+    "freq": 0.06,
+    "thresh": 0.52,
+    "scale": [
+     0.7,
+     1.3
+    ],
+    "tilt": 6,
+    "slope": 40,
+    "clear": 0.6,
+    "on": {
+     "soil": 0.8,
+     "meadow": 0.3
+    }
+   },
+   {
+    "a": "nettle_plant",
+    "density": 0.05,
+    "freq": 0.1,
+    "thresh": 0.58,
+    "scale": [
+     0.8,
+     1.2
+    ],
+    "tilt": 5,
+    "slope": 30,
+    "clear": 0.8,
+    "on": {
+     "meadow": 0.6,
+     "soil": 0.6
+    }
+   },
+   {
+    "a": "weed_plant_02",
+    "density": 1.0,
+    "freq": 0.11,
+    "thresh": 0.42,
+    "scale": [
+     0.8,
+     1.3
+    ],
+    "tilt": 8,
+    "slope": 35,
+    "clear": 0.3,
+    "on": {
+     "dry": 1,
+     "soil": 0.6
+    }
+   },
+   {
+    "a": "dandelion_01",
+    "density": 0.5,
+    "freq": 0.2,
+    "thresh": 0.55,
+    "scale": [
+     0.8,
+     1.2
+    ],
+    "tilt": 10,
+    "slope": 30,
+    "clear": 0.3,
+    "on": {
+     "meadow": 1
+    }
+   },
+   {
+    "a": "celandine_01",
+    "density": 0.5,
+    "freq": 0.18,
+    "thresh": 0.55,
+    "scale": [
+     0.8,
+     1.2
+    ],
+    "tilt": 10,
+    "slope": 30,
+    "clear": 0.3,
+    "on": {
+     "meadow": 0.8,
+     "soil": 0.4
+    }
+   },
+   {
+    "a": "shrub_01",
+    "density": 0.012,
+    "freq": 0.05,
+    "thresh": 0.5,
+    "scale": [
+     0.8,
+     1.3
+    ],
+    "tilt": 4,
+    "slope": 30,
+    "clear": 1.5,
+    "on": {
+     "meadow": 0.6,
+     "soil": 1
+    }
+   },
+   {
+    "a": "shrub_02",
+    "density": 0.02,
+    "freq": 0.05,
+    "thresh": 0.45,
+    "scale": [
+     0.8,
+     1.3
+    ],
+    "tilt": 4,
+    "slope": 30,
+    "clear": 1.5,
+    "on": {
+     "meadow": 0.6,
+     "soil": 1
+    }
+   },
+   {
+    "a": "stone_01",
+    "density": 0.08,
+    "freq": 0.13,
+    "thresh": 0.4,
+    "scale": [
+     1.0,
+     3.0
+    ],
+    "tilt": 25,
+    "slope": 60,
+    "clear": 0.2,
+    "on": {
+     "soil": 1,
+     "dry": 1,
+     "mud": 1,
+     "meadow": 0.3
+    },
+    "mud_kill": 0
+   },
+   {
+    "a": "rock_moss_set_01",
+    "density": 0.015,
+    "freq": 0.05,
+    "thresh": 0.5,
+    "scale": [
+     0.7,
+     1.4
+    ],
+    "tilt": 15,
+    "slope": 60,
+    "clear": 0.8,
+    "on": {
+     "soil": 1,
+     "meadow": 0.4
+    }
+   },
+   {
+    "a": "dry_branches_medium_01",
+    "density": 0.03,
+    "freq": 0.1,
+    "thresh": 0.45,
+    "scale": [
+     0.8,
+     1.2
+    ],
+    "tilt": 5,
+    "slope": 30,
+    "clear": 0.4,
+    "on": {
+     "soil": 1,
+     "dry": 0.6
+    }
+   },
+   {
+    "a": "root_cluster_01",
+    "density": 0.008,
+    "freq": 0.05,
+    "thresh": 0.45,
+    "scale": [
+     0.8,
+     1.2
+    ],
+    "tilt": 5,
+    "slope": 30,
+    "clear": 1.0,
+    "on": {
+     "soil": 1
+    }
+   },
+   {
+    "a": "tree_stump_01",
+    "density": 0.004,
+    "freq": 0.05,
+    "thresh": 0.5,
+    "scale": [
+     0.8,
+     1.2
+    ],
+    "tilt": 3,
+    "slope": 25,
+    "clear": 1.2,
+    "on": {
+     "soil": 1,
+     "meadow": 0.5
+    }
+   }
+  ],
+  "gate": {
+   "cover_min": 0.38,
+   "cover_max": 0.88,
+   "bare_ring_cover_max": 0.45,
+   "max_share": 0.55,
+   "max_instances": 60000,
+   "max_overlap_props": 0,
+   "max_tris_view": 600000,
+   "visible_cover_min": 0.15,
+   "tiling_max": 0.2
+  },
+  "thin": {
+   "_doc": "game keeps small cover when instance k < f(distance): 1 inside full m, falling to min at far m, none beyond",
+   "full": 7,
+   "far": 28,
+   "min": 0.1,
+   "kinds": [
+    "grass",
+    "flower",
+    "moss"
+   ],
+   "below_h": 0.35
+  },
+  "splat": {
+   "meadow_freq": 0.045,
+   "_doc": "see splat.py; layers: R meadow=leafy_grass, G dry=sparse_grass, B mud=brown_mud_02, A ash=burned_ground_01, rest soil=forest_ground_04"
+  },
+  "blades": {
+   "_doc": "game GPU blade grass (camp.py blade_grass mirrors it): density = meadow + 0.6*dry, x (1-mud)(1-ash); length 0.34 m * (0.45 + 0.55 meadow - 0.2 dry)",
+   "per_m2_near": 55,
+   "length": 0.34
+  }
+ }
+}
