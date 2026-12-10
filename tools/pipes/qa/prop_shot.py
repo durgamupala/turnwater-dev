@@ -37,7 +37,7 @@ if BP and not STUDIO:
   env.image = bpy.data.images.load(BP); rot.inputs['Rotation'].default_value = (0, 0, 0); sun.data.energy = 0.0
   W_, H_ = env.image.size; px_ = _np.array(env.image.pixels[:], _np.float32).reshape(H_, W_, 4)[..., :3].sum(-1)
   vy, ux = _np.unravel_index(int(px_.argmax()), px_.shape)
-  phi = (ux / W_ - 0.5) * 2 * math.pi; el = max(math.radians(4), (vy / H_ - 0.5) * math.pi)
+  phi = (ux / W_) * 2 * math.pi; el = max(math.radians(4), (vy / H_ - 0.5) * math.pi)
   sc.view_settings.exposure = 0.0; print('BACKPLATE', os.path.basename(BP), 'sun az', round(math.degrees(phi)), 'el', round(math.degrees(el)))
 d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el), math.sin(el))); sun.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)

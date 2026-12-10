@@ -98,6 +98,39 @@ for (a, c), flip in ((ring[0], True), (ring[-1], False)):   # jambs
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 walls = obj('walls', bm, M['daub'], root)
 
+# ---- woven wattle where the daub has fallen away (standing reconstructions all show some): hazel stakes with rods
+# woven in and out between them, a little proud of the daub face
+def tube(bm_, pts, r, uvl, seg=6):
+  rows_ = []
+  for i, p in enumerate(pts):
+    t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); a_ = t.orthogonal().normalized(); b_ = t.cross(a_)
+    rows_.append([bm_.verts.new(p + (a_ * math.cos(2 * math.pi * k / seg) + b_ * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)])
+  L_ = 0.0
+  for i in range(len(rows_) - 1):
+    d_ = (pts[i + 1] - pts[i]).length
+    for k in range(seg):
+      f = bm_.faces.new((rows_[i][k], rows_[i][(k + 1) % seg], rows_[i + 1][(k + 1) % seg], rows_[i + 1][k]))
+      for l, (u_, v_) in zip(f.loops, ((k, L_), (k + 1, L_), (k + 1, L_ + d_), (k, L_ + d_))): l[uvl].uv = (u_ / seg * 2 * math.pi * r / 0.3, v_ / 0.3)
+    L_ += d_
+bmw = bmesh.new(); uvw = bmw.loops.layers.uv.new('UVMap'); RW = R + T + 0.012; patches = []
+for k in range(rnd.randint(2, 4)):
+  for _ in range(30):
+    ac = a0 + span * rnd.uniform(0.05, 0.95); wa = rnd.uniform(0.5, 1.3) / RW; z0 = rnd.uniform(0.15, 0.6); z1 = min(HW - 0.15, z0 + rnd.uniform(0.35, 0.8))
+    if all(abs(((ac - q[0] + math.pi) % (2 * math.pi)) - math.pi) > (wa + q[1]) / 2 + 0.1 for q in patches): break
+  patches.append((ac, wa))
+  ns = max(2, int(wa * RW / 0.24)); stakes = [ac - wa / 2 + wa * i / ns for i in range(ns + 1)]
+  for sa in stakes:
+    tube(bmw, [Vector((math.cos(sa) * RW, math.sin(sa) * RW, z)) for z in (z0 - 0.05, z1 + 0.05)], 0.018, uvw)
+  lv = 0; z = z0
+  while z < z1:
+    pts = []
+    for i in range(ns * 4 + 1):
+      a_ = ac - wa / 2 + wa * i / (ns * 4); ph_ = math.pi * (a_ - stakes[0]) / (wa / ns) + lv * math.pi
+      rr = RW + 0.018 * math.sin(ph_); pts.append(Vector((math.cos(a_) * rr, math.sin(a_) * rr, z + 0.004 * math.sin(a_ * 40 + lv))))
+    tube(bmw, pts, rnd.uniform(0.009, 0.014), uvw, 5); z += rnd.uniform(0.035, 0.05); lv += 1
+if patches: obj('wattle', bmw, M['bark'], root)
+else: bmw.free()
+
 # ---- roof: thick cone, eaves overhang the wall, inner surface visible from inside
 RE = R + T + OVER; zE = HW - 0.35;   # broad, low eaves like reconstructed roundhouses (photo bar 10 Dec: ours read small-roofed)
 # no porch (real reconstructions have none): the eave arches up over the doorway instead
