@@ -212,6 +212,11 @@ t = np.where(band & (np.abs(P[:, 0]) < 0.45 * hipx) & (P[:, 2] < B['thigh_l'].he
 # (tried 10 Dec: making the lap of a tunic ride on the thigh fixes poke-through but tears the cloth beside it, stretch
 # 2.2 -> 3.2. Long garments can't be both on one shared skeleton without cloth bones: the concept stage asks for
 # hip/mid-thigh garments over leggings instead, and the poke gate rejects bodies that still clip.)
+# ease the garment into the body at the top of the band: a hard edge at hip height (full garment weights below, body
+# weights above) tore the belly front in sprint/sit (10 Dec: 90% of hem-gate failures sat at z = 0.58 H, front midline)
+# (tried 10 Dec: fade 0.05-0.2 k cut ama's hem stretch 3.4 -> 3.0 but doubled poke 2% -> 4-6%; off by default)
+TF = float(os.environ.get('TOP_FADE', '0'))
+if TF > 0: t = t * np.clip((hip_z - P[:, 2]) / (TF * k), 0, 1)
 REST_D = d.copy(); R0 = r0
 # garment blend strength (run.sh searches it per body: strong = no tearing between legs, weak = less poke-through)
 GB = float(os.environ.get('GARMENT_BLEND', '1.0')); t = t * GB; rep['garment_blend'] = GB
@@ -365,6 +370,11 @@ for nm in TEST:
       for e_ in ii:
         a_, b_ = edges[e_]; ga = {gn[g.group]: round(g.weight, 2) for g in body.data.vertices[int(a_)].groups}; gb_ = {gn[g.group]: round(g.weight, 2) for g in body.data.vertices[int(b_)].groups}
         print('SKE', round(float(rr[e_]), 2), round(float(L0[e_]), 5), np.round(rest[a_], 3), ga, gb_)
+    if os.environ.get('SKDBG') and sk.any():
+      gbad = edges[sk][rr[sk] > 3.0][:, 0]
+      if len(gbad) > 20:
+        tg = ts[gbad] if 'ts' in globals() else t[gbad]
+        print('GSTR', nm, f, len(gbad), 'z/H', np.round(np.percentile(rest[gbad, 2] / H, [10, 50, 90]), 3), 'x', np.round(np.percentile(rest[gbad, 0], [10, 50, 90]), 3), 'y', np.round(np.percentile(rest[gbad, 1], [10, 50, 90]), 3), 'ts', np.round(np.percentile(tg, [10, 50, 90]), 2), 'restD/R0', np.round(np.percentile(REST_D[gbad] / R0[gbad], [10, 50, 90]), 2))
     bad = edges[~sk & ok_][r > 2.0][:, 0]
     for vi in bad[:4000]:
       gs = body.data.vertices[int(vi)].groups
