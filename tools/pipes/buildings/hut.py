@@ -58,7 +58,7 @@ def tint(m, rgb):
   nt.links.new(l[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*rgb, 1); nt.links.new(mix.outputs['Result'], bs.inputs['Base Color'])
   return m
 # thatch = riet_01 (weathered standing thatch); reed_roof_04's mossy ridge strip repeated as bands round the cone
-M = {'daub': tint(mat('daub', 'clay_plaster', breakup=True), (1.25, 1.15, 1.0)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (1.25, 1.12, 0.92))   # weathered grey-brown, as standing reconstructions are, 'wood': mat('wood', 'rough_wood'),
+M = {'daub': tint(mat('daub', 'clay_plaster', breakup=True), (1.25, 1.15, 1.0)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (1.25, 1.12, 0.92)), 'wood': mat('wood', 'rough_wood'),   # thatch weathered grey-brown, as standing reconstructions are
      'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01')}
 
 def obj(name, bm, material, parent=None):
