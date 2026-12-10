@@ -118,20 +118,21 @@ if __name__ == '__main__':
      ZMAX = float(os.environ.get('PHOTO_ZMAX', '1.5')); RMIN = float(os.environ.get('PHOTO_RMIN', '0.3'))
      iss = ['%s off real photos (z %+.1f)' % (NAMES[k], z[k]) for k in (range(2) if GREY else range(4)) if abs(z[k]) > ZMAX]
      if rank < RMIN: iss.insert(0, 'less typical than %d%% of real photos' % round((1 - rank) * 100))
-     # photo vs render forced choice (10 Dec: blobby image-to-3D firewood and faceted hearth stones passed on image stats
-     # and mean-photo similarity). CLIP picks between 'a photograph of X' and four render descriptions; p_photo must
-     # reach PHOTO_PMIN and stay within 0.1 of the real-subject control.
+     # photo vs render (10 Dec: blobby image-to-3D firewood and faceted hearth stones passed on image stats and mean-photo
+     # similarity). realness = CLIP similarity to 'a photograph of X' minus the mean similarity to four render
+     # descriptions, scored against the same measure on the real photos (z). A raw softmax called every image a render.
      T_ = temb(['a photograph of %s' % s['query'], 'a 3D render of %s' % s['query'], 'a low-poly 3D model of %s' % s['query'],
                 'a CGI image of %s' % s['query'], 'a video game asset of %s' % s['query']])
-     lg = 100 * (T_ @ e); lg = np.exp(lg - lg.max()); p_photo = float(lg[0] / lg.sum())
-     PMIN = float(os.environ.get('PHOTO_PMIN', '0.5'))
-     if p_photo < PMIN: iss.append('reads as a 3D render, not a photo (p_photo %.2f)' % p_photo)
-     res.append({'render': r, 'p_photo': round(p_photo, 3), 'clip_sim': round(sim, 3), 'clip_rank': round(rank, 3), 'stat_z': {NAMES[k]: round(float(z[k]), 2) for k in range(4)},
+     real_ref = P @ T_[0] - (P @ T_[1:].T).mean(1); rm, rsd = float(real_ref.mean()), float(real_ref.std() + 1e-4)
+     realness = float(e @ T_[0] - (e @ T_[1:].T).mean()); p_photo = (realness - rm) / rsd      # z vs real photos
+     PZ = float(os.environ.get('PHOTO_REALZ', '-1.5'))
+     if p_photo < PZ: iss.append('reads as a 3D render, not a photo (realness z %+.1f)' % p_photo)
+     res.append({'render': r, 'p_photo': round(p_photo, 2), 'realness_z': round(p_photo, 2), 'clip_sim': round(sim, 3), 'clip_rank': round(rank, 3), 'stat_z': {NAMES[k]: round(float(z[k]), 2) for k in range(4)},
                  'issues': iss, 'verdict': 'PASS' if not iss else 'FIX'})
      order = np.argsort(-(P @ e)); W = 300; sheet = Image.new('RGB', (W * 9, W + 40), (20, 20, 20)); d = ImageDraw.Draw(sheet)
      for k, img in enumerate([im] + [ims[i] for i in order[:5]] + [ims[i] for i in order[-3:]]):
        t = img.copy(); t.thumbnail((W, W)); sheet.paste(t, (k * W, 40))
-     d.text((6, 6), '%s  %s  rank %.2f  p_photo %.2f  %s' % (s['id'], os.path.basename(r), rank, p_photo, '; '.join(iss) or 'PASS'), fill=(255, 255, 255))
+     d.text((6, 6), '%s  %s  rank %.2f  realness z %+.1f  %s' % (s['id'], os.path.basename(r), rank, p_photo, '; '.join(iss) or 'PASS'), fill=(255, 255, 255))
      d.text((W + 6, 24), 'nearest real photos ->', fill=(200, 200, 200)); d.text((W * 6 + 6, 24), 'farthest real photos ->', fill=(200, 200, 200))
      sheet.save(os.path.join(OUT, '%s_%s.jpg' % (s['id'], os.path.splitext(os.path.basename(r))[0])), quality=85)
      # owner sheet: ours big, labelled, beside the two closest real photos at the same height
@@ -158,10 +159,10 @@ if __name__ == '__main__':
        x['issues'] = [i for i in x['issues'] if not i.startswith('less typical') and not i.startswith('reads as a 3D render')]
        if x is c0: x['issues'] = [i for i in x['issues'] if 'off real photos' not in i or abs(float(i.split('z ')[1].rstrip(')'))) > 2.0]   # renderer check stays at 2 sd
        if not cz_ok: x['issues'].append('control (real subject, same renderer) image stats off: fix the renderer first')
-       if x is not c0 and x['p_photo'] < c0['p_photo'] - 0.1:
-         x['issues'].append('reads more like a render than the real-subject control (p_photo %.2f vs %.2f)' % (x['p_photo'], c0['p_photo']))
-       if c0.get('p_photo', 1) < float(os.environ.get('PHOTO_PMIN', '0.5')) - 0.15:
-         x['issues'].append('control reads as a render (p_photo %.2f): fix the renderer first' % c0['p_photo'])
+       if x is not c0 and x['p_photo'] < c0['p_photo'] - 0.5:
+         x['issues'].append('reads more like a render than the real-subject control (realness z %+.1f vs %+.1f)' % (x['p_photo'], c0['p_photo']))
+       if c0.get('p_photo', 0) < float(os.environ.get('PHOTO_REALZ', '-1.5')):
+         x['issues'].append('control reads as a render (realness z %+.1f): fix the renderer first' % c0['p_photo'])
        if not cz_ok: pass
        elif x is not c0 and x['clip_sim'] < c0['clip_sim'] - 0.02:
          x['issues'].append('further from real photos than the real-subject control (%.3f vs %.3f)' % (x['clip_sim'], c0['clip_sim']))
