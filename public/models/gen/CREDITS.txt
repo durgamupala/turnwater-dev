@@ -1,0 +1,3 @@
+Generated era I props (Tidewright props pipeline, tools/pipes/props): concept photos by Z-Image-Turbo (Apache-2.0),
+3D by Pixal3D (MIT) through ComfyUI's native nodes, LODs/levelling in Blender, webp + meshopt by gltf-transform.
+Each <id>.glb holds nodes <id>_LOD0 / _LOD1 / _LOD2, metres, base at y=0. Original designs; no third-party assets.
