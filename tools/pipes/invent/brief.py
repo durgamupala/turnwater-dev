@@ -77,7 +77,7 @@ def carved(s):
     text = ('an ancient dry-stone tower %s tall: a round tower of rough blocks stacked in courses without mortar (%s), with rings of timber lacing where wood is used, joints staggered, slightly tapering, '
             'a pillar of single great stones rising from its top, weathered, lichen in the joints, %s') % ('%d m' % round(h), woods, ERA['II'].split(':')[0])
     avoid = ['a castle', 'mortar or cement', 'a modern building', 'bricks']
-    photo = {'query': 'dry stone tower', 'control_query': 'boulder rock', 'control_scan': 'boulder_01'}
+    photo = {'query': 'broch', 'control_query': 'boulder rock', 'control_scan': 'boulder_01'}
     name = 'ancient dry-stone tower'
   elif s['need'] == 'tower':
     text = ('an ancient hand-built log watchtower %s tall: a tapering crib of whole %s logs laid crosswise in courses, notched at the corners, '
