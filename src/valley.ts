@@ -207,6 +207,8 @@ export function makeValley(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
   const kit: Record<string, THREE.Object3D> = {};
   const kitReady = gltf().loadAsync(asset('models/camp.glb')).then((gl) => {
     for (const n of ['hut_a', 'hut_b', 'hearth', 'rack']) kit[n] = gl.scene.getObjectByName(n)!;
+    // smoked, sun-darkened hides (the export came out canvas-pale)
+    gl.scene.traverse((m) => { const mm = (m as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (mm && mm.name === 'hide') { mm.color.set(0x7a5a3e); mm.roughness = 0.95; } });
     const put = (src: THREE.Object3D, x: number, z: number, rot: number, s: number) => {
       const o = new THREE.Group(); const inner = src.clone(); inner.position.x -= Math.round(inner.position.x); o.add(inner);
       o.position.set(x, groundHeight(x, z) - 0.04, z); o.rotation.y = rot; o.scale.setScalar(s);

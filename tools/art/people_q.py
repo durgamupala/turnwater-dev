@@ -21,7 +21,8 @@ arm = [o for o in base if o.type == 'ARMATURE'][0]
 arm.name = NAME
 body = [o for o in base if o.type == 'MESH' and any(m and 'Superhero' in m.name for m in o.data.materials)][0]
 # keep only head + neck of the body: the outfit covers the rest (no clipping, fewer triangles)
-keep = {body.vertex_groups[n].index for n in ('Head', 'neck_01') if n in body.vertex_groups}
+KEEP = ('Head', 'neck_01') + (('foot_l', 'foot_r', 'ball_l', 'ball_r', 'calf_l', 'calf_r', 'calf_twist_01_l', 'calf_twist_01_r', 'calf_twist_02_l', 'calf_twist_02_r') if TINT.startswith('hide') else ())  # era I goes barefoot
+keep = {body.vertex_groups[n].index for n in KEEP if n in body.vertex_groups}
 import bmesh
 bm = bmesh.new(); bm.from_mesh(body.data)
 dl = bm.verts.layers.deform.active
@@ -47,8 +48,21 @@ def bind(objs):
     if o.type in ('ARMATURE', 'EMPTY'): bpy.data.objects.remove(o)
 
 cloth = imp(os.path.join(OUTF, 'Exports', 'glTF (Godot-Unreal)', 'Outfits', f'{OUTFIT}.gltf'))
+if TINT.startswith('hide'):  # no laced boots in year 0
+  feet = [o for o in cloth if o.type == 'MESH' and o.name.endswith('_Feet')]
+  cloth = [o for o in cloth if o not in feet]
+  for o in feet: bpy.data.objects.remove(o)
 cloth_mesh = [o for o in cloth if o.type == 'MESH']
-if TINT != '-':
+if TINT.startswith('hide'):
+  # era I: the woven cloth re-dyed as tanned hide and buckskin (tools/art/hide_tex.py makes the texture)
+  HIDE = os.environ.get('HIDE_TEX', '/tmp/hide/T_Peasant_BaseColor_hide.png')
+  img = bpy.data.images.load(HIDE)
+  for o in cloth_mesh:
+    for m in o.data.materials:
+      if not m or not m.node_tree: continue
+      for n in m.node_tree.nodes:
+        if n.type == 'TEX_IMAGE' and n.image and 'BaseColor' in n.image.name and 'Regular' not in n.image.name: n.image = img
+elif TINT != '-':
   c = int(TINT, 16); rgb = [((c >> s) & 255) / 255 for s in (16, 8, 0)]
   rgb = [x ** 2.2 for x in rgb]
   for o in cloth_mesh:
@@ -64,6 +78,24 @@ if TINT != '-':
         for i, s in enumerate(o.data.materials):
           if s == m: o.data.materials[i] = m2
 bind(cloth)
+if TINT.startswith('hide'):
+  # a fur mantle over the shoulders, cut from the tunic itself (so it carries the same skin weights), puffed out and ragged
+  src = [o for o in cloth_mesh if o.name.endswith('_Body')][0]
+  fur = src.copy(); fur.data = src.data.copy(); fur.name = 'Mantle'; bpy.context.collection.objects.link(fur)
+  me = fur.data; zs = [ (fur.matrix_world @ v.co).z for v in me.vertices ]; zt = max(zs)
+  bm = bmesh.new(); bm.from_mesh(me)
+  cut = zt - 0.5
+  from mathutils import noise as N
+  wm = fur.matrix_world; iw = wm.inverted()
+  kill = [v for v in bm.verts if (wm @ v.co).z < cut + 0.07 * N.noise(v.co * 7.0) + 0.04 * N.noise(v.co * 23.0)]
+  bmesh.ops.delete(bm, geom=kill, context='VERTS'); bm.normal_update()
+  for v in bm.verts:
+    w = wm @ v.co; push = 0.03 + 0.018 * (N.noise(v.co * 25.0) + 1)
+    v.co = iw @ (w + (wm.to_3x3() @ v.normal).normalized() * push)
+  bm.to_mesh(me); bm.free()
+  fm = bpy.data.materials.new('fur'); fm.use_nodes = True; nt = fm.node_tree; p = nt.nodes['Principled BSDF']
+  ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(os.environ.get('FUR_TEX', os.path.join(os.path.dirname(os.environ.get('HIDE_TEX', '/tmp/hide/x')), 'fur.png'))); nt.links.new(ti.outputs['Color'], p.inputs['Base Color']); p.inputs['Roughness'].default_value = 1.0
+  me.materials.clear(); me.materials.append(fm)
 if HAIR != 'none':
   for h in HAIR.split('+'): bind(imp(os.path.join(HAIRD, f'{h}.gltf')))
 # hair and brows ship as grey strand maps meant to be tinted
