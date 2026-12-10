@@ -40,7 +40,7 @@ ecd = coastdist(eland)
 vm = np.load(HV).astype(np.float32)
 if vm.shape != (H, W): vm = np.asarray(Image.fromarray(vm).resize((W, H), Image.BILINEAR), np.float32)
 vland = vm > 0; vcd = coastdist(vland)
-T = 32; O = 10; S = T + 2 * O
+T = 64; O = 32; S = T + 2 * O
 def tilefeat(m, land, cd):
   ny, nx = H // T, W // T
   f = []; pos = []
@@ -72,8 +72,21 @@ for (j, i), f in zip(vp, vf):
   dj = j * T - O; rows = np.arange(dj, dj + S); okr = (rows >= 0) & (rows < H); dcols = np.arange(i * T - O, i * T - O + S) % W
   acc[np.ix_(rows[okr], dcols)] += patch[okr] * win[okr][..., None]; wsum[np.ix_(rows[okr], dcols)] += win[okr]
   used += 1
-landcol = acc / np.maximum(wsum, 1e-6)[..., None]
+mosaic = acc / np.maximum(wsum, 1e-6)[..., None]
 print('land tiles', used, flush=True)
+# harmonise: large-scale colour from a heavy masked blur of the mosaic (smooth biome gradients, no tile edges),
+# fine detail from the patches' own high frequencies, mid band damped
+lmf = vland.astype(np.float32)
+def mblur(img, s):
+  num = ndimage.gaussian_filter(img * lmf[..., None], (s, s, 0), mode=('reflect', 'wrap', 'reflect'))
+  den = ndimage.gaussian_filter(lmf, s, mode=('reflect', 'wrap'))[..., None]
+  return num / np.maximum(den, 1e-4)
+lo = mblur(mosaic, T * 1.1); mid = mblur(mosaic, T / 3.0)
+landcol = lo + (mid - lo) * 0.35 + (mosaic - mid) * 1.1
+# snow where it belongs: high ground and polar land, textured by the patch detail
+snow = np.clip((LAT - 68) / 6, 0, 1) + np.clip((vm - (4800 - 45 * LAT)) / 700, 0, 1)
+snow = np.clip(snow, 0, 1)[..., None] * vland[..., None]
+landcol = landcol * (1 - snow) + (np.array([0.86, 0.88, 0.9], np.float32) + (mosaic - mid) * 0.6) * snow
 # seas: Earth sea colour by (latitude band, depth rank)
 eo = ~eland; vo = ~vland
 eb = ba[eo]; erank = np.argsort(np.argsort(eb)).astype(np.float32) / max(1, eb.size - 1)
@@ -89,8 +102,10 @@ for a in range(12):
 sign = 1 if np.corrcoef(eb[::97], ecd[eo][::97])[0, 1] > 0 else -1
 vdepth = -vm[vo]; vr = np.argsort(np.argsort(vdepth * sign)).astype(np.float32) / max(1, vdepth.size - 1)
 sea = np.zeros((H, W, 3), np.float32)
-sea[vo] = tab[lat_bins[vo], np.clip((vr * NB).astype(int), 0, NB - 1)]
-sea = ndimage.gaussian_filter(sea, (1.2, 1.2, 0))
+latf = np.clip(LAT[vo] / 7.5 - 0.5, 0, 10.999); l0 = latf.astype(int); lt = (latf - l0)[:, None]
+db = np.clip((vr * NB).astype(int), 0, NB - 1)
+sea[vo] = tab[l0, db] * (1 - lt) + tab[l0 + 1, db] * lt
+sea = ndimage.gaussian_filter(sea, (4, 4, 0), mode=('reflect', 'wrap', 'reflect'))
 # compose: soft one-pixel coast
 lm = ndimage.gaussian_filter(vland.astype(np.float32), 0.7)[..., None]
 alb = landcol * lm + sea * (1 - lm)

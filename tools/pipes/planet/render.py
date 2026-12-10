@@ -45,7 +45,7 @@ geo = n.new('ShaderNodeNewGeometry'); dl = n.new('ShaderNodeVectorMath'); dl.ope
 L.new(geo.outputs['Normal'], dl.inputs[0]); dl.inputs[1].default_value = SUN
 if msk:
   tm = tex(msk); sp = n.new('ShaderNodeSeparateColor'); L.new(tm.outputs[0], sp.inputs[0])
-  rough = n.new('ShaderNodeMapRange'); L.new(sp.outputs[0], rough.inputs[0]); rough.inputs[3].default_value = 0.85; rough.inputs[4].default_value = 0.32
+  rough = n.new('ShaderNodeMapRange'); L.new(sp.outputs[0], rough.inputs[0]); rough.inputs[3].default_value = 0.85; rough.inputs[4].default_value = 0.48
   L.new(rough.outputs[0], b.inputs['Roughness'])
   night = n.new('ShaderNodeMapRange'); L.new(dl.outputs['Value'], night.inputs[0]); night.inputs[1].default_value = 0.05; night.inputs[2].default_value = -0.15
   em = n.new('ShaderNodeMath'); em.operation = 'MULTIPLY'; L.new(sp.outputs[2], em.inputs[0]); L.new(night.outputs[0], em.inputs[1])
@@ -78,7 +78,7 @@ def shot(name, pos, look=(0, 0, 0), lens=50, spin=0):
   cam.data.lens = lens; cam.location = pos
   cam.rotation_euler = (mathutils.Vector(look) - cam.location).to_track_quat('-Z', 'Y').to_euler()
   sc.render.filepath = OUT + '_' + name + '.png'; bpy.ops.render.render(write_still=True)
-shot('full', (3.2, -2.4, 1.0), lens=50, spin=0)
+shot('full', (3.2, -2.4, 1.0), lens=50, spin=150)
 shot('crescent', (-1.2, -3.8, 0.6), lens=50, spin=40)
 shot('limb', (1.55, -0.65, 0.45), look=(0.3, 0.4, 0.55), lens=35, spin=100)
 print('PLANET_RENDER_DONE')

@@ -38,17 +38,18 @@ for it in items:
             'a broken melted blurry 3D scan', 'a cartoon drawing of a %s' % n]
   T = emb_txt(labels)
   real = float((100 * emb_img(rs[0]) @ T.T).softmax(-1)[0, 0])
+  ref_real = float((100 * ref @ T.T).softmax(-1)[0, 0])
   lod = json.load(open(it['lod'])) if os.path.exists(it.get('lod', '')) else {}
   budget = ('lod' not in it) or (bool(lod) and lod.get('lod_tris', [1e9])[0] <= it.get('tris', 1e9) * 1.05)
   ok = fid >= PASS_FID and real >= PASS_REAL and budget
-  r = {'id': it['id'], 'cand': it.get('cand', 0), 'fidelity': round(fid, 3), 'realism': round(real, 3), 'budget_ok': budget,
+  r = {'id': it['id'], 'cand': it.get('cand', 0), 'fidelity': round(fid, 3), 'realism': round(real, 3), 'ref_realism': round(ref_real, 3), 'budget_ok': budget,
        'verdict': 'PASS' if ok else 'REVIEW', 'lod': lod, 'score': round(0.6 * fid + 0.4 * real, 4)}
   res.append(r)
   W = 384; ims = [Image.open(it['ref']).convert('RGB')] + [Image.open(p).convert('RGB') for p in rs]
   sheet = Image.new('RGB', (W * len(ims), W + 70), (18, 20, 24)); dr = ImageDraw.Draw(sheet)
   for i, im in enumerate(ims): sheet.paste(im.resize((W, W)), (i * W, 0))
   dr.text((8, W + 8), '%s (cand %d)  ref | front | side | back | far LOD2' % (it['id'], r['cand']), fill=(230, 230, 230), font=font)
-  dr.text((8, W + 38), 'fidelity %.2f  realism %.2f  tris %s  tex %s  size %s m  -> %s' % (fid, real, lod.get('lod_tris'), lod.get('textures'), lod.get('size_m'), r['verdict']),
+  dr.text((8, W + 38), 'fidelity %.2f  realism %.2f (ref %.2f)  tris %s  tex %s  size %s m  -> %s' % (fid, real, ref_real, lod.get('lod_tris'), lod.get('textures'), lod.get('size_m'), r['verdict']),
           fill=(120, 230, 140) if ok else (240, 190, 90), font=font)
   sheet.save(os.path.join(OUT, 'qa_%s_%d.jpg' % (it['id'], r['cand'])), quality=86)
   print('QA', json.dumps(r), flush=True)
