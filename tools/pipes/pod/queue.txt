@@ -86,3 +86,4 @@ props9b@p14: mkdir -p /workspace/results/era1v5 && cp -r /workspace/out/pipes/p1
 build4@p14: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build4 3
 trees1@p14: cd /workspace/src && printf '#!/bin/sh\nexec /workspace/blender/blender -b -P "$@"\n' > /tmp/bpy.sh && chmod +x /tmp/bpy.sh && python3 tools/pipes/scatter/fetch.py tools/pipes/scatter/assets_trees.json /workspace/results/trees1 /tmp/bpy.sh "/workspace/node/bin/node /workspace/gt/node_modules/.bin/gltf-transform" fir_tree_01
 invent14@p21: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent14 forest_flats_vessel_nimura forest_flats_tower_zavi rocky_hill_tower_sisu
+invent15@p21: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent15 dry_plain_vessel_valiva dry_plain_tower_haduse dry_plain_roller_petazo
