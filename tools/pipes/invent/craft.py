@@ -61,7 +61,7 @@ def hide_mat():
 
 M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.66, 0.52, 0.38), 0.3), 'hide': hide_mat(),
      'pine_log': wood_mat('pine_log', (1.0, 0.92, 0.82), 0.25, 'bark_brown_02', 1.2), 'oak_log': wood_mat('oak_log', (0.8, 0.72, 0.62), 0.2, 'bark_brown_02', 1.2),
-     'granite': wood_mat('granite', (0.95, 0.95, 0.95), 0.1, 'lichen_rock', 0.8), 'rock_salt': wood_mat('rock_salt', (1.6, 1.55, 1.45), 0.0, 'rock_face', 1.5)}
+     'granite': wood_mat('granite', (1.35, 1.32, 1.28), 0.1, 'lichen_rock', 0.8), 'rock_salt': wood_mat('rock_salt', (1.6, 1.55, 1.45), 0.0, 'rock_face', 1.5)}
 parts = []
 def finish(o, mat):
   o.data.materials.append(M[mat] if mat in M else M['oak']); parts.append(o); return o
@@ -215,12 +215,11 @@ def stone_build(ext, w, nz, c_, H, crib_top, pick_m):
   h = 0.0; k = 0
   while h < crib_top - 0.2:
     z = min(nz - 1, int(h / c_)); W = max(w[z] - 0.1, 1.2); hb = rnd.uniform(0.32, 0.5); t = min(0.55, W * 0.28)
-    for side in range(4):
-      L_ = W - t; x = -L_ / 2 + (0.3 if k % 2 else 0.0)
-      while x < L_ / 2 - 0.05:
-        ln = min(rnd.uniform(0.5, 0.9), L_ / 2 - x); a_ = side * math.pi / 2
-        px, py = x + ln / 2, W / 2 - t / 2; cx = px * math.cos(a_) - py * math.sin(a_); cy = px * math.sin(a_) + py * math.cos(a_)
-        block(cx, cy, h, ln * 0.97, t * rnd.uniform(0.9, 1.05), hb * 0.97, pick_m(), a_ + rnd.uniform(-0.03, 0.03)); x += ln
+    # round in plan, as dry-stone towers are (no mortar: a ring of stones locks itself, corners fall)
+    rr = W / 2 - t / 2; circ = 2 * math.pi * rr; a0 = rnd.uniform(0, 1) + (0.5 if k % 2 else 0.0); x = 0.0
+    while x < circ - 0.1:
+      ln = min(rnd.uniform(0.45, 0.95), circ - x); a_ = (x + ln / 2) / rr + a0
+      block(math.cos(a_) * rr, math.sin(a_) * rr, h, t * rnd.uniform(0.9, 1.05), ln * 0.97, hb * rnd.uniform(0.9, 0.99), pick_m(), a_); x += ln
     h += hb; k += 1
   while h < H - 0.1:
     s_ = min(c_ * 0.95, max(0.5, w[min(nz - 1, int(h / c_))] * 0.9)); hb = min(rnd.uniform(0.6, 0.95) * s_, H - h)
