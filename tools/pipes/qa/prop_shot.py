@@ -132,13 +132,14 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
     for o in mesh_: o.location.z = -1000                     # the original stays out of sight
   pad = 0.15; R_ = size * 1.6 + 3
   fwd2 = (c - cam.location); fwd2.z = 0; fwd2.normalize()
-  for k_ in range(int(os.environ.get('FIELD_GRASS_N', '1200'))):
+  NG = int(os.environ.get('FIELD_GRASS_N', '0')) or int(min(9000, max(1200, math.pi * R_ * R_ * 14)))   # density per m2, not per shot
+  for k_ in range(NG):
     if not srcs: break
     r_ = R_ * math.sqrt(rng2.random()); a_ = rng2.uniform(0, 6.283)
     x_, y_ = c.x + r_ * math.cos(a_), c.y + r_ * math.sin(a_)
     if lo.x - pad < x_ < hi.x + pad and lo.y - pad < y_ < hi.y + pad: continue
     q_ = w2c(sc, cam, mathutils.Vector((x_, y_, lo.z)))          # nothing in front of the subject in the photo
-    if q_.z < (c - cam.location).length and u0 - 0.06 < q_.x < u1 + 0.06 and q_.y < v1: continue
+    if size < 1.5 and q_.z < (c - cam.location).length and u0 - 0.06 < q_.x < u1 + 0.06 and q_.y < v1: continue   # small things only: grass hides them
     grp = rng2.choice(srcs if rng2.random() < 0.85 else srcs[-2:]); s_ = rng2.uniform(0.7, 1.4); rz = rng2.uniform(0, 6.283)
     for o in grp:
       d_ = o.copy(); sc.collection.objects.link(d_); d_.location = (x_, y_, lo.z); d_.rotation_euler.z += rz; d_.scale = o.scale * s_

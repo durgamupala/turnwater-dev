@@ -2,7 +2,7 @@
 # hinged hurdle door), built from parts so it can be USED: the door is its own node pivoting on its hinge, the interior
 # is real floor space with headroom, and the things inside (hearth, bed, store) are marked use points.
 # Why parametric, not image-to-3D: image-to-3D returns one sealed shell (no interior, door fused to the wall).
-# Proportions follow excavated/reconstructed roundhouses (5-8 m across, ~1.5 m walls, ~45 deg thatch, porch door).
+# Proportions follow excavated/reconstructed roundhouses (5-8 m across, ~1.5 m walls, ~45 deg thatch, eave arched over the door).
 #   python hut.py -- OUT.glb TEX_DIR [SEED] [DIAMETER_M]
 # glTF extras: root {"tw": {"kind": "building", "enterable": true, ...}}, door {"tw": {"use": "door", "hinge": ...}},
 # use points {"tw": {"use": "hearth"|"bed"|"store"|"sit"}}. qa/usable.py checks them.
@@ -11,7 +11,7 @@ from mathutils import Vector, Matrix, noise
 A = sys.argv[sys.argv.index('--') + 1:]
 OUT, TEX = A[0], A[1]; SEED = int(A[2]) if len(A) > 2 else 1; DIAM = float(A[3]) if len(A) > 3 else 6.4
 rnd = random.Random(SEED); os.makedirs(TEX, exist_ok=True)
-R = DIAM / 2; T = 0.2; HW = 1.5 + rnd.uniform(-0.05, 0.1); PITCH = math.radians(rnd.uniform(43, 48)); OVER = 0.55
+R = DIAM / 2; T = 0.2; HW = 1.5 + rnd.uniform(-0.05, 0.1); PITCH = math.radians(rnd.uniform(43, 48)); OVER = 0.95
 DW, DH = float(os.environ.get('DOOR_W', 1.0)), 1.8                       # doorway clear width / height (an adult walks in upright)
 DOOR_AZ = -math.pi / 2                  # doorway faces -Y (towards the camera / camp centre by convention)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -58,7 +58,7 @@ def tint(m, rgb):
   nt.links.new(l[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*rgb, 1); nt.links.new(mix.outputs['Result'], bs.inputs['Base Color'])
   return m
 # thatch = riet_01 (weathered standing thatch); reed_roof_04's mossy ridge strip repeated as bands round the cone
-M = {'daub': tint(mat('daub', 'rough_plaster_03', breakup=True), (0.9, 0.78, 0.62)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (1.55, 1.22, 0.74)), 'wood': mat('wood', 'rough_wood'),
+M = {'daub': tint(mat('daub', 'clay_plaster', breakup=True), (1.25, 1.15, 1.0)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (1.55, 1.22, 0.74)), 'wood': mat('wood', 'rough_wood'),
      'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01')}
 
 def obj(name, bm, material, parent=None):
@@ -99,7 +99,11 @@ bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 walls = obj('walls', bm, M['daub'], root)
 
 # ---- roof: thick cone, eaves overhang the wall, inner surface visible from inside
-RE = R + T + OVER; zE = HW - 0.3;    # low eaves like excavated/reconstructed houses; the door gets a porch
+RE = R + T + OVER; zE = HW - 0.35;   # broad, low eaves like reconstructed roundhouses (photo bar 10 Dec: ours read small-roofed)
+# no porch (real reconstructions have none): the eave arches up over the doorway instead
+def door_lift(a, t):
+  da = abs((a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi); w = max(0.0, 1 - da * RE / 1.7)
+  return (DH + 0.35 - zE) * (w * w * (3 - 2 * w)) * max(0.0, 1 - t * 2.5)
 zA = zE + RE * math.tan(PITCH); TH = 0.45
 bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); S = 64; rows = 8
 def cone(off, inner):
@@ -108,7 +112,7 @@ def cone(off, inner):
     t = j / rows; rr = RE * (1 - t) ** 0.9 + 0.05
     row = []
     for i in range(S):
-      a = 2 * math.pi * i / S; z = zE + (zA - zE) * t - off * min(1.0, 0.2 + 4 * t)   # thatch tapers at the eave
+      a = 2 * math.pi * i / S; z = zE + (zA - zE) * t - off * min(1.0, 0.2 + 4 * t) + door_lift(a, t)   # thatch tapers at the eave
       p = Vector((math.cos(a) * rr, math.sin(a) * rr, z))
       if not inner: p = p + Vector((math.cos(a), math.sin(a), 0)) * noise.noise(Vector((a * 4, t * 3, SEED))) * 0.06
       if j == 0: p.z += noise.noise(Vector((a * 9, SEED, 1))) * 0.09; p = p * (1 + noise.noise(Vector((a * 13, SEED, 2))) * 0.02)   # ragged eave
@@ -120,7 +124,7 @@ slope = RE / math.cos(PITCH)
 PORCH_HW = 1.0                           # porch half-width
 def porch_cut(i, j):
   a = 2 * math.pi * (i + 0.5) / S; da = abs((a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi)
-  return da * RE < PORCH_HW - 0.05 and j < 3
+  return False                           # porch removed: nothing cut
 for vs, flip in ((outer, False), (inner, True)):
   for j in range(rows):
     for i in range(S):
@@ -152,21 +156,6 @@ pL = mid + side * (DW / 2 + 0.08); pR = mid - side * (DW / 2 + 0.08)
 pole(pL, pL + Vector((0, 0, DH + 0.15)), 0.08, 'door_post_l', M['bark'])
 pole(pR, pR + Vector((0, 0, DH + 0.15)), 0.08, 'door_post_r', M['bark'])
 pole(pL + Vector((0, 0, DH + 0.1)) + side * 0.12, pR + Vector((0, 0, DH + 0.1)) - side * 0.12, 0.07, 'lintel', M['bark'])
-
-# ---- porch: short gabled thatch roof over the doorway, carried on the door posts and two outer posts
-PL = OVER + 0.55; zR = DH + 1.25; zP = DH + 0.15   # steep gable like the main thatch
-bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
-base = dirv * (R - 1.6); tip = dirv * (R + T + PL)   # runs well back into the main thatch, closing the cut (0.9 left a dark notch)
-for sgn in (1, -1):
-  q = [base + side * sgn * (PORCH_HW + 0.4) + Vector((0, 0, zP)), tip + side * sgn * (PORCH_HW + 0.4) + Vector((0, 0, zP)),
-       tip + Vector((0, 0, zR)), base + Vector((0, 0, zR))]
-  for off in (0.0, -0.25):
-    vv = [bm.verts.new(p + Vector((0, 0, off))) for p in q]; f = bm.faces.new(vv if (sgn > 0) == (off == 0) else vv[::-1])
-    for l, (a_, b_) in zip(f.loops, ((0, 0), (PL / 2, 0), (PL / 2, 0.7), (0, 0.7))): l[uv].uv = (a_ * 2, b_ * 2)
-roofp = obj('porch_roof', bm, M['thatch'], root)
-for sgn in (1, -1):
-  pp = dirv * (R + T + PL - 0.15) + side * sgn * (PORCH_HW - 0.05)
-  pole(pp, pp + Vector((0, 0, zP + 0.05)), 0.07, 'porch_post_%s' % ('l' if sgn > 0 else 'r'), M['bark'])
 
 # ---- door: woven hurdle on its own node, origin ON the hinge line (left post), opens inward
 door = bpy.data.objects.new('door', None); sc.collection.objects.link(door); door.parent = root
