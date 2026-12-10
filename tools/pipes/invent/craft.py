@@ -21,7 +21,8 @@ sc.cycles.samples = 16
 
 TEX2K = os.path.normpath(os.path.join(TEX, '..', '..', '..', 'assets', 'pbr_2k'))   # 2k scans for baking (not shipped)
 def img(name, data):
-  p = os.path.join(TEX2K, name) if os.path.exists(os.path.join(TEX2K, name)) else os.path.join(TEX, name)
+  own = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex2k', name)   # invention-only scans
+  p = own if os.path.exists(own) else os.path.join(TEX2K, name) if os.path.exists(os.path.join(TEX2K, name)) else os.path.join(TEX, name)
   i = bpy.data.images.load(p, check_existing=True)
   if data: i.colorspace_settings.name = 'Non-Color'
   return i
@@ -71,8 +72,8 @@ def salt_mat():
   """rock salt: a rock scan with its colour taken out and lifted to the pale grey-white of halite, dull, a little glassy"""
   m = bpy.data.materials.new('rock_salt'); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
   uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.5, 1.5, 1.5); L.new(uv.outputs['UV'], mp.inputs[0])
-  td = n.new('ShaderNodeTexImage'); td.image = img('rock_face_d.webp', False); L.new(mp.outputs[0], td.inputs[0])
-  tn = n.new('ShaderNodeTexImage'); tn.image = img('rock_face_n.webp', True); L.new(mp.outputs[0], tn.inputs[0])
+  td = n.new('ShaderNodeTexImage'); td.image = img('rock_boulder_dry_d.webp', False); L.new(mp.outputs[0], td.inputs[0])
+  tn = n.new('ShaderNodeTexImage'); tn.image = img('rock_boulder_dry_n.webp', True); L.new(mp.outputs[0], tn.inputs[0])
   hs = n.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = 0.3; hs.inputs['Value'].default_value = 1.7; L.new(td.outputs[0], hs.inputs['Color'])
   # halite as quarried is rarely pure white: faint amber-pink from iron and clay
   wt_ = n.new('ShaderNodeMix'); wt_.data_type = 'RGBA'; wt_.blend_type = 'MULTIPLY'; wt_.inputs['Factor'].default_value = 1.0
@@ -93,7 +94,7 @@ def hide_mat():
 
 M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.66, 0.52, 0.38), 0.3), 'hide': hide_mat(), 'wax': wax_mat(),
      'pine_log': wood_mat('pine_log', (1.0, 0.92, 0.82), 0.25, 'bark_brown_01', 1.2), 'oak_log': wood_mat('oak_log', (0.8, 0.72, 0.62), 0.2, 'bark_brown_01', 1.2),
-     'granite': wood_mat('granite', (0.92, 0.95, 1.0), 0.1, 'rock_face_03', 0.8), 'rock_salt': salt_mat()}
+     'granite': wood_mat('granite', (1.0, 1.0, 1.0), 0.05, 'rock_boulder_dry', 0.9), 'rock_salt': salt_mat()}
 parts = []
 def finish(o, mat):
   o.data.materials.append(M[mat] if mat in M else M['oak']); parts.append(o); return o
@@ -161,7 +162,7 @@ def carve():
     size, hollowed to hold the engine's volume of water (the engine's own cells are a coarse search result, not a shape)"""
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, bb[2] / 2)); o = bpy.context.object; o.scale = (bb[0], bb[1], bb[2])
     bpy.ops.object.transform_apply(scale=True)
-    md = o.modifiers.new('bv', 'BEVEL'); md.width = min(bb) * 0.1; md.segments = 3   # adzed block: edges eased, not a rounded loaf
+    md = o.modifiers.new('bv', 'BEVEL'); md.width = min(bb) * 0.18; md.segments = 3   # adzed block: edges eased, not a rounded loaf
     bpy.ops.object.modifier_apply(modifier='bv')
     bm = bmesh.new(); bm.from_mesh(o.data)
     for v in bm.verts:   # walls lean in towards the top, no side quite straight

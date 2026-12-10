@@ -122,3 +122,4 @@ water1@p16: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/wate
 invent24@p22: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent24
 build14@p16: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build14 3
 water2@p16: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water2 2 1280
+invent25@p23: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent25
