@@ -21,6 +21,14 @@ for o in list(bpy.context.scene.objects):
 L0 = next((o for o in lods if o.name.endswith('LOD0')), lods[0])
 V = [v.co.copy() for v in L0.data.vertices]
 lo = mathutils.Vector([min(v[k] for v in V) for k in range(3)]); hi = mathutils.Vector([max(v[k] for v in V) for k in range(3)]); ext = hi - lo
+# a built structure stands as built: lod.py lays a tall thing on its side when that is more stable (right for a loose log,
+# wrong for a tower set into the ground). If the engine's tallest axis is z and the model's longest is not, stand it up.
+if bb[2] > 1.5 * max(bb[0], bb[1]) and ext.z < max(ext.x, ext.y):
+  rot = mathutils.Matrix.Rotation(math.pi / 2, 4, 'Y' if ext.x > ext.y else 'X')
+  for o in lods: o.data.transform(rot); o.data.update()
+  V = [v.co.copy() for v in L0.data.vertices]
+  lo = mathutils.Vector([min(v[k] for v in V) for k in range(3)]); hi = mathutils.Vector([max(v[k] for v in V) for k in range(3)]); ext = hi - lo
+  print('STOOD_UP')
 # footprint axes may be swapped (x <-> y); keep z up. Uniform scale from the footprint, height recorded.
 if (ext.x > ext.y) != (bb[0] > bb[1]) and abs(bb[0] - bb[1]) > 0.02:
   for o in lods: o.data.transform(mathutils.Matrix.Rotation(math.pi / 2, 4, 'Z')); o.data.update()
