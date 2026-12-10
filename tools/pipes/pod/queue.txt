@@ -150,3 +150,4 @@ vehicles4@p26: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/result
 people8@p25: mkdir -p /workspace/results/people8/people && for i in /workspace/results/people7/people/*/; do n=$(basename $i); mkdir -p /workspace/results/people8/people/$n && cp $i/raw_*.glb /workspace/results/people8/people/$n/; done && bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people8 --rig-only
 build19@p18: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build19 3
 water12@p18: SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water12 6 1280
+water14@p18: SCENES=shore bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water14 3 1280

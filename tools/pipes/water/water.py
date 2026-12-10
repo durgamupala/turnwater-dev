@@ -86,7 +86,7 @@ def chop_map(size_m=16.0, wind=8.0, n=512, seed=1):
   im = bpy.data.images.new('chop', n, n, float_buffer=True); px = np.ones((n, n, 4), np.float32); px[..., 0] = px[..., 1] = px[..., 2] = h
   im.pixels[:] = px.ravel(); im.filepath_raw = path; im.file_format = 'PNG'; im.save(); return path
 
-def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None):
+def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None, depth_body=None):
   """water: smooth dielectric surface (IOR 1.333) over an absorbing/scattering volume. absorb = per-metre absorption
   RGB (pure water absorbs red first: deep water goes blue); scatter = suspended particles (coastal water greens)"""
   m = bpy.data.materials.new('water'); m.use_nodes = True; t = m.node_tree; t.nodes.remove(t.nodes['Principled BSDF']); out = t.nodes['Material Output']
@@ -119,7 +119,19 @@ def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None):
     rp_out = rp.outputs['Fac']
   bp = t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = float(os.environ.get('RIPPLE', '1.0' if CHOP else '0.35')); bp.inputs['Distance'].default_value = float(os.environ.get('CHOP_H', 0.25)) if CHOP else 0.05
   t.links.new(rp_out, bp.inputs['Height']); t.links.new(bp.outputs['Normal'], gl.inputs['Normal'])
-  mix = t.nodes.new('ShaderNodeMixShader'); t.links.new(ramp.outputs[0], mix.inputs[0]); t.links.new(gl.outputs[0], mix.inputs[1]); t.links.new(fm.outputs[0], mix.inputs[2])
+  wsh = gl.outputs[0]
+  if depth_body is not None:
+    # beach water: past ~1 m depth the colour is the water-leaving light of the body (turquoise over sand, darker
+    # teal offshore), which path tracing can't deliver through the glass surface (see body above); shallower, the
+    # refractive surface shows the sand through it. depth_body(t) -> (factor 0 shallow .. 1 deep, shallow rgb, deep rgb)
+    fac_, c0_, c1_ = depth_body(t)
+    bd = t.nodes.new('ShaderNodeBsdfPrincipled'); bd.inputs['Roughness'].default_value = 0.03; bd.inputs['IOR'].default_value = 1.333
+    cr = t.nodes.new('ShaderNodeMix'); cr.data_type = 'RGBA'; t.links.new(fac_, cr.inputs[0]); cr.inputs[6].default_value = (*c0_, 1); cr.inputs[7].default_value = (*c1_, 1)
+    t.links.new(cr.outputs[2], bd.inputs['Base Color']); t.links.new(bp.outputs['Normal'], bd.inputs['Normal'])
+    cl = t.nodes.new('ShaderNodeMath'); cl.operation = 'MINIMUM'; cl.inputs[1].default_value = 1.0
+    sm = t.nodes.new('ShaderNodeMath'); sm.operation = 'MULTIPLY'; sm.inputs[1].default_value = 3.0; t.links.new(fac_, sm.inputs[0]); t.links.new(sm.outputs[0], cl.inputs[0])
+    dm = t.nodes.new('ShaderNodeMixShader'); t.links.new(cl.outputs[0], dm.inputs[0]); t.links.new(gl.outputs[0], dm.inputs[1]); t.links.new(bd.outputs[0], dm.inputs[2]); wsh = dm.outputs[0]
+  mix = t.nodes.new('ShaderNodeMixShader'); t.links.new(ramp.outputs[0], mix.inputs[0]); t.links.new(wsh, mix.inputs[1]); t.links.new(fm.outputs[0], mix.inputs[2])
   t.links.new(mix.outputs[0], out.inputs['Surface'])
   va = t.nodes.new('ShaderNodeVolumeAbsorption'); va.inputs['Color'].default_value = (*[1 - a for a in absorb], 1)   # node colour = 1 - per-metre absorption; va.inputs['Density'].default_value = 1.0
   vs = t.nodes.new('ShaderNodeVolumeScatter'); vs.inputs['Color'].default_value = (*scatter, 1); vs.inputs['Density'].default_value = scat_density; vs.inputs['Anisotropy'].default_value = 0.6
@@ -211,7 +223,8 @@ elif SCENE == 'shore':
     sx = t.nodes.new('ShaderNodeSeparateXYZ'); gp = t.nodes.new('ShaderNodeNewGeometry'); t.links.new(gp.outputs['Position'], sx.inputs[0])
     bz = t.nodes.new('ShaderNodeMath'); bz.operation = 'MULTIPLY'; t.links.new(sx.outputs['Y'], bz.inputs[0]); bz.inputs[1].default_value = SL
     dz = t.nodes.new('ShaderNodeMath'); dz.operation = 'SUBTRACT'; t.links.new(sx.outputs['Z'], dz.inputs[0]); t.links.new(bz.outputs[0], dz.inputs[1])
-    mr = t.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.3; mr.inputs['From Max'].default_value = 0.02; mr.inputs['To Max'].default_value = 0.85   # noise tears it into lace t.links.new(dz.outputs[0], mr.inputs['Value'])
+    mr = t.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.1; mr.inputs['From Max'].default_value = 0.01; mr.inputs['To Max'].default_value = 0.7   # noise tears it into lace
+    t.links.new(dz.outputs[0], mr.inputs['Value'])   # (was swallowed by the comment above: swash foam never showed, water1-9)
     # breaking surf: white lines of broken crests parallel to the shore where depth ~ 0.35-1.2 m (H/d ~ 0.8),
     # spaced by the incoming wave period, ragged along their length
     def M(op, a_, b_):
@@ -230,12 +243,21 @@ elif SCENE == 'shore':
     line = M('MULTIPLY', R(M('SINE', ph_, 0.0), 0.2, 0.85), R(nz3.outputs['Fac'], 0.3, 0.6))   # thick whitewater, torn by fine noise
     band = M('MULTIPLY', R(dz.outputs[0], 1.3, 0.8), R(dz.outputs[0], 0.2, 0.4))
     surf = M('MULTIPLY', line, band)
-    mx = t.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; t.links.new(f0, mx.inputs[0]); t.links.new(mr.outputs[0], mx.inputs[1])
+    swash = M('MULTIPLY', mr.outputs[0], R(nz3.outputs['Fac'], 0.46, 0.6))   # swash foam is lace with holes, not a sheet
+    mx = t.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; t.links.new(f0, mx.inputs[0]); t.links.new(swash, mx.inputs[1])
     return M('MAXIMUM', mx.outputs[0], surf)
-  o.data.materials.append(water_mat((0.5, 0.08, 0.1), (0.45, 0.95, 0.85), shore_foam, scat_density=0.6))   # coastal: a little more particle absorption
+  def shore_body(t):            # 0 at 0.3 m deep .. 1 at 4 m (same bed formula); opaque from ~1.5 m
+    sx = t.nodes.new('ShaderNodeSeparateXYZ'); gp = t.nodes.new('ShaderNodeNewGeometry'); t.links.new(gp.outputs['Position'], sx.inputs[0])
+    bz = t.nodes.new('ShaderNodeMath'); bz.operation = 'MULTIPLY'; t.links.new(sx.outputs['Y'], bz.inputs[0]); bz.inputs[1].default_value = SL
+    dz = t.nodes.new('ShaderNodeMath'); dz.operation = 'SUBTRACT'; t.links.new(sx.outputs['Z'], dz.inputs[0]); t.links.new(bz.outputs[0], dz.inputs[1])
+    mr = t.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.3; mr.inputs['From Max'].default_value = 4.0; t.links.new(dz.outputs[0], mr.inputs['Value'])
+    return mr.outputs[0], SHALLOW, DEEP
+  SHALLOW = tuple(float(x) for x in os.environ.get('SHORE_SHALLOW', '0.05,0.16,0.13').split(',')); DEEP = tuple(float(x) for x in os.environ.get('SHORE_DEEP', '0.008,0.045,0.05').split(','))
+  params.update({'shallow_rgb': SHALLOW, 'deep_rgb': DEEP})
+  o.data.materials.append(water_mat((0.5, 0.08, 0.1), (0.45, 0.95, 0.85), shore_foam, scat_density=0.6, depth_body=shore_body))   # coastal: a little more particle absorption
   # camera: standing on the beach above the swash, looking out along the shore toward the sea
   cam.location = Vector((rnd.uniform(-6, 6), 9.0, SL * 9 + 1.65)); cam_d.lens = 28
-  tgt = Vector((cam.location.x + rnd.choice((-1, 1)) * 22, -28, -1.2))
+  tgt = Vector((cam.location.x + rnd.choice((-1, 1)) * 22, -28, float(os.environ.get('SHORE_TGT_Z', -3.5))))   # horizon in the upper third, as beach photos frame it (ours was half sky)
   cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
   photo_query = 'beach waves shore'
 elif SCENE == 'river':
