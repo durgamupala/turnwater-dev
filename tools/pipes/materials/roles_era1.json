@@ -1,0 +1,7 @@
+{"roles": [
+ {"id": "leafy_grass", "role": "meadow", "query": "meadow grass close-up summer"},
+ {"id": "sparse_grass", "role": "dry grass", "query": "dry grass ground close-up"},
+ {"id": "forest_ground_04", "role": "soil", "query": "forest floor soil close-up"},
+ {"id": "brown_mud_02", "role": "trampled mud", "query": "muddy footpath"},
+ {"id": "rocky_terrain_02", "role": "rock", "query": "rock outcrop lichen close-up"}
+]}

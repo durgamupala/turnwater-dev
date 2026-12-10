@@ -52,3 +52,4 @@ invent1@p20: bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/in
 planet7@p11: bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/planet7 && python3 /workspace/src/tools/pipes/planet/export.py /workspace/results/planet7/maps /workspace/results/planet7/game 4096
 props5@p11: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v5 --cands 2
 terrain3@p12: bash /workspace/src/tools/pipes/terrain/run.sh /workspace/results/terrain3 55.62 -2.79 4
+recolour1@p12: python3 /workspace/src/tools/pipes/materials/recolour.py /workspace/src/tools/pipes/materials/roles_era1.json /workspace/src/public/tex/pbr && mkdir -p /workspace/results/recolour1 && cp /workspace/src/public/tex/pbr/{leafy_grass,sparse_grass,forest_ground_04,brown_mud_02,rocky_terrain_02}_d*.webp /workspace/src/public/tex/pbr/recolour.json /workspace/results/recolour1/ && bash /workspace/src/tools/pipes/terrain/run.sh /workspace/results/terrain4 55.62 -2.79 4
