@@ -51,6 +51,28 @@ def wood_mat(name, tint, bleach, tex='rough_wood', scale=3):
   nm = n.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 1.4; L.new(tn.outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
   return m
 
+def wax_mat():
+  m = bpy.data.materials.new('wax'); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
+  nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 18; nz.inputs['Detail'].default_value = 8
+  cr = n.new('ShaderNodeValToRGB'); L.new(nz.outputs['Fac'], cr.inputs[0])
+  cr.color_ramp.elements[0].color = (0.22, 0.10, 0.015, 1); cr.color_ramp.elements[1].color = (0.50, 0.28, 0.05, 1)
+  L.new(cr.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.38
+  try: b.inputs['Subsurface Weight'].default_value = 0.35; b.inputs['Subsurface Radius'].default_value = (0.02, 0.01, 0.004)
+  except KeyError: pass
+  bm_ = n.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = 0.25; L.new(nz.outputs['Fac'], bm_.inputs['Height']); L.new(bm_.outputs[0], b.inputs['Normal'])
+  return m
+
+def salt_mat():
+  """rock salt: a rock scan with its colour taken out and lifted to the pale grey-white of halite, dull, a little glassy"""
+  m = bpy.data.materials.new('rock_salt'); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
+  uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.5, 1.5, 1.5); L.new(uv.outputs['UV'], mp.inputs[0])
+  td = n.new('ShaderNodeTexImage'); td.image = img('rock_face_d.webp', False); L.new(mp.outputs[0], td.inputs[0])
+  tn = n.new('ShaderNodeTexImage'); tn.image = img('rock_face_n.webp', True); L.new(mp.outputs[0], tn.inputs[0])
+  hs = n.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = 0.12; hs.inputs['Value'].default_value = 2.1; L.new(td.outputs[0], hs.inputs['Color'])
+  L.new(hs.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.55
+  nm = n.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 1.0; L.new(tn.outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
+  return m
+
 def hide_mat():
   m = bpy.data.materials.new('hide'); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
   uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (6, 6, 6); L.new(uv.outputs['UV'], mp.inputs[0])
@@ -59,9 +81,9 @@ def hide_mat():
   L.new(ti.outputs[2], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.85
   return m
 
-M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.66, 0.52, 0.38), 0.3), 'hide': hide_mat(),
+M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.66, 0.52, 0.38), 0.3), 'hide': hide_mat(), 'wax': wax_mat(),
      'pine_log': wood_mat('pine_log', (1.0, 0.92, 0.82), 0.25, 'bark_brown_02', 1.2), 'oak_log': wood_mat('oak_log', (0.8, 0.72, 0.62), 0.2, 'bark_brown_02', 1.2),
-     'granite': wood_mat('granite', (1.35, 1.32, 1.28), 0.1, 'lichen_rock', 0.8), 'rock_salt': wood_mat('rock_salt', (1.6, 1.55, 1.45), 0.0, 'rock_face', 1.5)}
+     'granite': wood_mat('granite', (1.35, 1.32, 1.28), 0.1, 'lichen_rock', 0.8), 'rock_salt': salt_mat()}
 parts = []
 def finish(o, mat):
   o.data.materials.append(M[mat] if mat in M else M['oak']); parts.append(o); return o
@@ -209,7 +231,7 @@ def block(cx, cy, z, lx, ly, lz, mat, yaw=0.0):
       uvl.data[li].uv = (ou + (co.y if ax == 0 else co.x), ov + (co.y if ax == 2 else co.z))
   return finish(o, mat)
 
-def stone_build(ext, w, nz, c_, H, crib_top, pick_m):
+def stone_build(ext, w, nz, c_, H, crib_top, pick_m, lace=0.0, lace_mat='oak'):
   """dry-stone tower: courses of rough blocks round the engine's (tapering) outline, joints staggered, then single big
   blocks stacked where the engine narrows to a pillar"""
   h = 0.0; k = 0
@@ -217,6 +239,12 @@ def stone_build(ext, w, nz, c_, H, crib_top, pick_m):
     z = min(nz - 1, int(h / c_)); W = max(w[z] - 0.1, 1.2); hb = rnd.uniform(0.32, 0.5); t = min(0.55, W * 0.28)
     # round in plan, as dry-stone towers are (no mortar: a ring of stones locks itself, corners fall)
     rr = W / 2 - t / 2; circ = 2 * math.pi * rr; a0 = rnd.uniform(0, 1) + (0.5 if k % 2 else 0.0); x = 0.0
+    if lace > 0 and k > 1 and (k % max(2, round(1 / lace))) == 0:   # a ring of oak lacing beams, ends lapped
+      nb = 6
+      for q in range(nb):
+        a1 = q / nb * 2 * math.pi + a0; a2 = (q + 1.08) / nb * 2 * math.pi + a0
+        bar(mathutils.Vector((math.cos(a1) * rr, math.sin(a1) * rr, h + 0.13)), mathutils.Vector((math.cos(a2) * rr, math.sin(a2) * rr, h + 0.13)), 0.13, lace_mat, sides=10)
+      h += 0.26; k += 1; continue
     while x < circ - 0.1:
       ln = min(rnd.uniform(0.45, 0.95), circ - x); a_ = (x + ln / 2) / rr + a0
       block(math.cos(a_) * rr, math.sin(a_) * rr, h, t * rnd.uniform(0.9, 1.05), ln * 0.97, hb * rnd.uniform(0.9, 0.99), pick_m(), a_); x += ln
@@ -268,14 +296,15 @@ def tower():
   # so the engine's mass stays the physics mass (extras) and fit_body reports the gap as a note, not a failure
   d = 0.38
   stone = [k_ for k_ in mats if k_ in ('granite', 'rock_salt', 'limestone', 'basalt')]
-  if sum(mats[k_]['cells'] for k_ in stone) > 0.5 * tot:
+  ns = sum(mats[k_]['cells'] for k_ in stone); nw = sum(mats[k_]['cells'] for k_ in mats if k_ in ('oak', 'pine'))
+  if ns >= 0.35 * tot and ns >= nw * 0.8:
     def pick_m():
       x = rnd.random() * sum(mats[k_]['cells'] for k_ in stone)
       for k_ in stone:
         x -= mats[k_]['cells']
         if x <= 0: return k_
       return stone[0]
-    stone_build(ext, w, nz, c_, H, crib_top, pick_m)
+    stone_build(ext, w, nz, c_, H, crib_top, pick_m, lace=nw / max(1, ns + nw) * 0.6, lace_mat='oak_log' if mats.get('oak', {}).get('cells', 0) >= mats.get('pine', {}).get('cells', 0) else 'pine_log')
   else: build(d)
 
 if F['form'] == 'tower':
