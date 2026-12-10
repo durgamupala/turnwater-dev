@@ -16,6 +16,7 @@ M = {'hide': K.tint(K.mat('hide', 'leather_white', breakup=True), (0.66, 0.52, 0
      'hide_flap': K.tint(K.mat('hide_flap', 'leather_white'), (0.55, 0.43, 0.3)), 'floor': K.mat('floor', 'brown_mud_leaves_01'), 'stone': K.mat('stone', 'rock_05'), 'fur': K.tint(K.mat('fur', 'brown_leather'), (0.8, 0.7, 0.6))}
 root = bpy.data.objects.new('hide_tent', None); sc.collection.objects.link(root); K.root = root
 def rad(z): return R * (1 - z / H)
+DW0 = max(DW0, 0.66 * R / rad(1.5))     # edges follow slant lines, so the opening narrows: keep >= 0.66 m at shoulder height
 half = (DW0 / 2) / R                     # door half-angle at the base (edges follow slant lines up to DHT)
 def door_cut(a):
   da = abs((a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi); return da < half
@@ -71,6 +72,8 @@ mx.inputs['Factor'].default_value = 1.0; nt.links.new(src, mx.inputs['A']); nt.l
 # ---- poles: from the base ring, past the apex
 for k in range(NP):
   a = 2 * math.pi * (k + 0.5) / NP + rnd.uniform(-0.04, 0.04)
+  da = (a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi
+  if abs(da) < half + 0.2: a = DOOR_AZ + math.copysign(half + 0.2, da)     # door poles stand clear of the opening
   # inside the cover all the way up (the hide is laced over the frame), crossing at the apex, tips out of the smoke hole
   p0 = Vector((math.cos(a) * (R - 0.1), math.sin(a) * (R - 0.1), 0)); apex = Vector((math.cos(a + 2.0) * 0.05, math.sin(a + 2.0) * 0.05, H - 0.12))
   top = p0 + (apex - p0) * rnd.uniform(1.12, 1.2)
