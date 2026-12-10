@@ -134,7 +134,7 @@ def carve():
       t = v.co.z / bb[2]; v.co.x *= 1 - 0.08 * t + rnd.uniform(-0.01, 0.01); v.co.y *= 1 - 0.08 * t + rnd.uniform(-0.01, 0.01)
     bm.to_mesh(o.data); bm.free()
     if held > 0:   # basin: half-ellipsoid of the engine's held volume, opening 60 % of the top
-      a_ = bb[0] * 0.30; b_ = bb[1] * 0.30; c_d = min(bb[2] * 0.85, held / (2 / 3 * math.pi * a_ * b_))
+      a_ = bb[0] * 0.30; b_ = bb[1] * 0.30; c_d = min(bb[2] * 0.85, 0.8 * held / (2 / 3 * math.pi * a_ * b_))   # smoothing and adze cuts deepen it ~25 %
       bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, location=(rnd.uniform(-.01, .01), rnd.uniform(-.01, .01), bb[2]))
       cav = bpy.context.object; cav.scale = (a_, b_, c_d); bpy.ops.object.transform_apply(scale=True)
       bpy.context.view_layer.objects.active = o
@@ -142,7 +142,7 @@ def carve():
       bpy.ops.object.modifier_apply(modifier='cut'); bpy.data.objects.remove(cav, do_unlink=True)
     if under > 0:   # underside hollowed between two runners: the engine's mass in the engine's outer size
       bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=1, depth=bb[0] * 1.2, location=(0, 0, 0), rotation=(0, math.pi / 2, 0))
-      ch = bpy.context.object; ch.scale = (bb[2] * under, bb[1] * 0.34, 1); bpy.ops.object.transform_apply(scale=True)
+      ch = bpy.context.object; ch.scale = (bb[2] * under, bb[1] * 0.42, 1)   # a wide low hollow: it still reads as a trough on two runners; bpy.ops.object.transform_apply(scale=True)
       bpy.context.view_layer.objects.active = o
       md = o.modifiers.new('ch', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = ch; md.solver = 'EXACT'
       bpy.ops.object.modifier_apply(modifier='ch'); bpy.data.objects.remove(ch, do_unlink=True)

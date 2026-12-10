@@ -68,4 +68,5 @@ props6@p11: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1
 props7@p11: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v6 --only clay_pot --cands 2
 invent6@p20: IMG=0 CRAFTS=3 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent6 forest_flats_vessel_nimura
 people3@p12: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people3 --cands 3 --model trellis2
+invent7@p20: IMG=0 CRAFTS=3 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent7 forest_flats_vessel_nimura
 build1@p11: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build1 3
