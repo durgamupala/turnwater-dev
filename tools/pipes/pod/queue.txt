@@ -47,3 +47,4 @@ planet5r@p11: R=/workspace/results/planet5; P=/workspace/src/tools/pipes/planet;
 photo3@p11: mkdir -p /workspace/results/photo3 && python3 /workspace/src/tools/pipes/qa/photo_ref.py /workspace/src/tools/pipes/qa/photo_subjects_props.json /workspace/results/photo3
 planet6@p11: bash /workspace/src/tools/pipes/planet/run.sh /workspace/results/planet6 && python3 /workspace/src/tools/pipes/planet/export.py /workspace/results/planet6/maps /workspace/results/planet6/game 4096
 terrain2@p11: bash /workspace/src/tools/pipes/terrain/run.sh /workspace/results/terrain2 55.62 -2.79 4
+invent1@p20: bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent1
