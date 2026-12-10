@@ -74,12 +74,18 @@ def scan_mat(name, asset, scale, res='2k', tint=None, wet=None):
     nm = t.nodes.new('ShaderNodeNormalMap'); t.links.new(outs['nor_gl'], nm.inputs['Color']); t.links.new(nm.outputs[0], bs.inputs['Normal'])
   return m
 
-def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06):
+def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None):
   """water: smooth dielectric surface (IOR 1.333) over an absorbing/scattering volume. absorb = per-metre absorption
   RGB (pure water absorbs red first: deep water goes blue); scatter = suspended particles (coastal water greens)"""
   m = bpy.data.materials.new('water'); m.use_nodes = True; t = m.node_tree; t.nodes.remove(t.nodes['Principled BSDF']); out = t.nodes['Material Output']
   gl = t.nodes.new('ShaderNodeBsdfPrincipled'); gl.inputs['Base Color'].default_value = (1, 1, 1, 1); gl.inputs['Roughness'].default_value = 0.03
   gl.inputs['IOR'].default_value = 1.333; gl.inputs['Transmission Weight'].default_value = 1.0
+  if body is not None:
+    # deep water: path tracing can't carry sunlight in through the surface and back out (refractive caustics), so the
+    # light scattered up out of the water body is given as its measured result: water-leaving reflectance of the
+    # body (deep clear ocean ~2-3% blue, far less red) plus forward-scattered glow through thin crests
+    gl.inputs['Transmission Weight'].default_value = 0.0; gl.inputs['Base Color'].default_value = (*body, 1)
+    gl.inputs['Subsurface Weight'].default_value = 0.12; gl.inputs['Subsurface Radius'].default_value = (0.15, 0.6, 0.8); gl.inputs['Subsurface Scale'].default_value = 0.4
   # foam: Jacobian foam from the ocean solver (attribute 'foam') + shore foam, broken by noise like real torn foam
   at = t.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'foam'; at.attribute_type = 'GEOMETRY'
   tc = t.nodes.new('ShaderNodeTexCoord'); nz = t.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 8; nz.inputs['Roughness'].default_value = 0.65
@@ -91,7 +97,7 @@ def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06):
   fm = t.nodes.new('ShaderNodeBsdfPrincipled'); fm.inputs['Base Color'].default_value = (0.82, 0.84, 0.84, 1); fm.inputs['Roughness'].default_value = 0.6
   fm.inputs['Subsurface Weight'].default_value = 0.3
   # capillary + short gravity ripples below the solver's grid (real sea surfaces are never smooth between crests)
-  rp = t.nodes.new('ShaderNodeTexNoise'); rp.inputs['Scale'].default_value = 0.9; rp.inputs['Detail'].default_value = 12; rp.inputs['Roughness'].default_value = 0.62
+  rp = t.nodes.new('ShaderNodeTexNoise'); rp.inputs['Scale'].default_value = 2.5; rp.inputs['Detail'].default_value = 12; rp.inputs['Roughness'].default_value = 0.62
   mpr = t.nodes.new('ShaderNodeMapping'); mpr.inputs['Scale'].default_value = (1.0, 2.2, 1.0); t.links.new(tc.outputs['Object'], mpr.inputs['Vector']); t.links.new(mpr.outputs[0], rp.inputs['Vector'])
   bp = t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = float(os.environ.get('RIPPLE', '0.35')); bp.inputs['Distance'].default_value = 0.05
   t.links.new(rp.outputs['Fac'], bp.inputs['Height']); t.links.new(bp.outputs['Normal'], gl.inputs['Normal'])
@@ -128,9 +134,9 @@ side_ = Vector((-look.y, look.x, 0))
 if SCENE == 'sea':
   # open sea from a low headland / boat rail: ~3 m above the water, horizon at upper third
   WIND = float(os.environ.get('WIND', rnd.uniform(7, 12))); params['wind_ms'] = WIND
-  o, md = ocean('sea', 40, 12, WIND, 0.55, 0.85, 0.35, 12)   # render res >= 12 renders black here (CPU), 11 works
-  o.location = (-240, -240, 0)    # ocean tiles repeat toward +x/+y from the object origin
-  o.data.materials.append(water_mat((0.45, 0.07, 0.025), (0.35, 0.75, 0.95), scat_density=0.3))   # clear ocean water absorption per metre (red goes first)
+  o, md = ocean('sea', int(os.environ.get('SEA_SIZE', 20)), 12, WIND, 0.55, 1.0, 0.4, 12)   # render res >= 12 renders black here (CPU), 11 works
+  o.location = (-120, -120, 0)    # ocean tiles repeat toward +x/+y from the object origin
+  o.data.materials.append(water_mat((0.45, 0.07, 0.025), (0.35, 0.75, 0.95), scat_density=0.3, body=(0.004, 0.028, 0.055)))   # clear ocean water absorption per metre (red goes first)
   far = bpy.data.objects.new('far', bpy.data.meshes.new('far')); sc.collection.objects.link(far)
   far.data.from_pydata([(-5000, -5000, -0.05), (5000, -5000, -0.05), (5000, 5000, -0.05), (-5000, 5000, -0.05)], [], [(0, 1, 2, 3)]); far.data.materials.append(o.data.materials[0])
   bed = bpy.data.objects.new('bed', bpy.data.meshes.new('bed')); sc.collection.objects.link(bed)   # deep: dark floor far below
