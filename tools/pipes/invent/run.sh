@@ -40,9 +40,14 @@ while read id c size tris; do
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   FIT=$P/fit_body.py; if grep -qE '"form": "(wheelset|roller)"' $R/props/$id/item.json; then FIT=$P/fit.py; fi
   $BL -b -P $FIT -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
+  # material sanity before anything is shot or packed: metallic 0, roughness floor; crafted albedo is scan colour with no
+  # baked light, so only image-to-3D candidates get their albedo delit
+  DELIGHT_ALBEDO=$([ $c -ge 5 ] && echo 0 || echo 1) $BL -b -P $Q/delight.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $d/fit/delight.json > $d/delight.log 2>&1 || echo "DELIGHT FAIL $id $c"
+  grep -h "DELIGHT" $d/delight.log | tail -1
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
+  $BL -b -P $Q/blotch_audit.py -- $d/audit.json $d/fit/${id}_bl.glb > $d/audit.log 2>&1 || echo "AUDIT FAIL $id $c"
   echo "OK $id $c $(grep -o '"verdict": "[A-Z]*"' $d/fit/fit.json | tail -1)"
 done < $R/todo.txt
 # controls: the real scanned objects named in the briefs, through the same shot
@@ -104,6 +109,11 @@ for it in json.load(open(R + '/items.json'))['props']:
     b = rows[0]['cand']; d = '%s/props/%s/c%d' % (R, it['id'], b)
     for f in ('fit/%s.glb' % it['id'], 'fit/%s_bl.glb' % it['id'], 'fit/fit.json', 'shot.png', 'field.png'):
       if os.path.exists(d + '/' + f): shutil.copy(d + '/' + f, R + '/final/' + os.path.basename(f))
+for k, v in out.items():   # white-patch audit of the chosen candidate (albedo blotch, gloss, metal shares)
+  if v['best']:
+    d = '%s/props/%s/c%d' % (R, k, v['best']['cand'])
+    if os.path.exists(d + '/audit.json'): v['audit'] = json.load(open(d + '/audit.json'))
+    if os.path.exists(d + '/fit/delight.json'): v['delight'] = json.load(open(d + '/fit/delight.json'))
 json.dump(out, open(R + '/final/verdict.json', 'w'), indent=1)
 print('VERDICT', json.dumps({k: (v['best'] or {}).get('verdict') for k, v in out.items()}), 'controls', {k: v['control'] for k, v in out.items()})
 PY
