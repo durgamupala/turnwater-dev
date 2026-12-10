@@ -23,7 +23,7 @@ def door_cut(a):
 # ---- cover: cone between z=0.03 and HC, sagging slightly between poles, door sector cut up to DHT
 S, ROWS = 96, 14; bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); grid = {}
 zs = [0.03 + (HC - 0.03) * j / ROWS for j in range(ROWS + 1)]
-jd = max(j for j, z in enumerate(zs) if z <= DHT)
+jd = max(j for j, z in enumerate(zs) if z <= DHT + 0.3)   # the wall leans in over the doorway: cut higher so a 1.75 m adult walks in upright
 for lay, off in (('o', 0.0), ('i', -0.02)):
   for j, z in enumerate(zs):
     for i in range(S):
