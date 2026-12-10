@@ -85,7 +85,7 @@ rep['tpose_ok'] = rep['pose_ok']
 SIDE = lambda n: 1 if n.endswith('_l') else (-1 if n.endswith('_r') else 0)
 ARMB = ('clavicle', 'upperarm', 'lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb')
 LEGB = ('thigh', 'calf', 'foot', 'ball')
-from mathutils import Matrix
+from mathutils import Matrix, Quaternion
 def Rs(sd): return Matrix.Rotation(sd * ANG[sd], 3, 'Y')
 def mp(p, name, bent=False):
   x, y, z = p
@@ -120,7 +120,9 @@ def place(bent):
     b.head = h1; b.tail = h1 + d * L; b.roll = r
   for b in arm.data.edit_bones:        # skirt bones share their thigh's pivot and rest frame (see SKIRT below)
     if b.name.startswith('skirt_'):
-      th_ = arm.data.edit_bones['thigh_' + b.name[-1]]; b.head = th_.head.copy(); b.tail = th_.tail.copy(); b.roll = th_.roll
+      sd_ = b.name[-1] if b.name[-1] in 'lr' else 'l'
+      th_ = arm.data.edit_bones['thigh_' + sd_]; b.head = th_.head.copy(); b.tail = th_.tail.copy(); b.roll = th_.roll
+      if b.name[-1] == 'c': d_ = b.tail - b.head; b.head.x = 0.0; b.tail = b.head + d_
   bpy.ops.object.mode_set(mode='OBJECT')
 place(True)        # skeleton in the mesh's own pose for weighting
 
@@ -233,29 +235,32 @@ W[sel] /= W[sel].sum(1, keepdims=True) + 1e-9
 # the thigh's rotation (a driver, no cloth sim): front panels follow the thigh most, back least. Each side gets
 # skirt_{front,outer,back}_{l,r} on the thigh's pivot and rest frame, so the driver is just
 # local_rot(skirt) = slerp(identity, local_rot(thigh), factor); the game applies the same rule (extras tw.drivers).
-SKF = {'front': float(os.environ.get('SKIRT_FRONT', '0.85')), 'outer': float(os.environ.get('SKIRT_OUTER', '0.6')), 'back': float(os.environ.get('SKIRT_BACK', '0.35'))}
+SKF = {'front': float(os.environ.get('SKIRT_FRONT', '1.0')), 'outer': float(os.environ.get('SKIRT_OUTER', '0.9')), 'back': float(os.environ.get('SKIRT_BACK', '0.6'))}
 if os.environ.get('SKIRT_BONES', '1') == '1' and nsk:
   bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT'); eb_ = arm.data.edit_bones
-  for sd in 'lr':
-    for sec in SKF:
-      nb_ = eb_.new('skirt_%s_%s' % (sec, sd)); th_ = eb_['thigh_' + sd]
-      nb_.head = th_.head.copy(); nb_.tail = th_.tail.copy(); nb_.roll = th_.roll; nb_.parent = eb_['pelvis']; nb_.use_connect = False
+  SKB = [('skirt_%s_%s' % (sec, sd), ['thigh_' + sd], f_) for sd in 'lr' for sec, f_ in SKF.items()]
+  # front centre panel: follows whichever thigh is turned further (a lifted knee pushes the front of a tunic out; the
+  # l/r split left the crotch front half-way and the thigh went through it: people3 throw poke 10%)
+  SKB.append(('skirt_front_c', ['thigh_l', 'thigh_r'], float(os.environ.get('SKIRT_CENTRE', '1.0'))))
+  for nm_, srcs, f_ in SKB:
+    nb_ = eb_.new(nm_); th_ = eb_[srcs[0]]
+    nb_.head = th_.head.copy(); nb_.tail = th_.tail.copy(); nb_.roll = th_.roll; nb_.parent = eb_['pelvis']; nb_.use_connect = False
+    if len(srcs) > 1: d_ = nb_.tail - nb_.head; nb_.head.x = 0.0; nb_.tail = nb_.head + d_
   bpy.ops.object.mode_set(mode='OBJECT')
-  for sd in 'lr':
-    for sec, f_ in SKF.items():
-      pb_ = arm.pose.bones['skirt_%s_%s' % (sec, sd)]; c_ = pb_.constraints.new('COPY_ROTATION')
-      c_.target = arm; c_.subtarget = 'thigh_' + sd; c_.owner_space = c_.target_space = 'LOCAL'; c_.mix_mode = 'REPLACE'; c_.influence = f_
-      body.vertex_groups.new(name=pb_.name)
-  arm['tw'] = json.dumps({'drivers': [{'bone': 'skirt_%s_%s' % (sec, sd), 'source': 'thigh_' + sd, 'factor': f_, 'space': 'local', 'rule': 'slerp(identity, source.local, factor)'} for sd in 'lr' for sec, f_ in SKF.items()]})
+  for nm_, srcs, f_ in SKB: body.vertex_groups.new(name=nm_)
+  arm['tw'] = json.dumps({'drivers': [{'bone': nm_, 'sources': srcs, 'factor': f_, 'pick': 'largest_angle' if len(srcs) > 1 else 'only',
+     'rule': 'q = rotation of source relative to pelvis (pose vs rest); bone rotates about its head by slerp(identity, q, factor), relative to pelvis'} for nm_, srcs, f_ in SKB]})
   # sector shares by direction around the hip (body faces -Y): front = -Y, outer = +-X, back = +Y; between the legs both sides
   gi = {g.name: g.index for g in body.vertex_groups}; Wn = np.zeros((len(P), len(body.vertex_groups))); Wn[:, :W.shape[1]] = W0
+  wc = np.clip(1 - np.abs(P[:, 0]) / (0.55 * hipx), 0, 1)          # front centre share
   for sd, sx in (('l', 1), ('r', -1)):
     hp = np.array(B['thigh_' + sd].head_local)
     dx = (P[:, 0] - hp[0]) * sx; dy = P[:, 1] - hp[1]; nrm = np.hypot(dx, dy) + 1e-6
     sh = {'front': np.clip(-dy / nrm, 0, 1), 'outer': np.clip(dx / nrm, 0, 1), 'back': np.clip(dy / nrm, 0, 1)}
     tot = sum(sh.values()) + 1e-6
     side = np.clip(0.5 + sx * P[:, 0] / (0.9 * hipx), 0, 1)      # 1 on this side, 0.5 on the midline
-    for sec in SKF: Wn[:, gi['skirt_%s_%s' % (sec, sd)]] = side * sh[sec] / tot
+    for sec in SKF: Wn[:, gi['skirt_%s_%s' % (sec, sd)]] = side * sh[sec] / tot * ((1 - wc) if sec == 'front' else 1)
+    Wn[:, gi['skirt_front_c']] += side * sh['front'] / tot * wc
   # garment amount t moves weight from the heat weights (leg skin) to the skirt bones
   # skirt helpers only carry cloth above the knee (below it, what sits off the leg axis is calf muscle or boots)
   ts = t * np.clip((P[:, 2] - knee_z) / (0.08 * k), 0, 1)
@@ -309,6 +314,18 @@ rep['cross_side_leak'] = round(float(np.mean(np.array(leak) > 0.2)) if leak else
 mo = imp(MOTION); marm = [o for o in mo if o.type == 'ARMATURE']
 acts = {a.name: a for a in bpy.data.actions}
 for o in mo: bpy.data.objects.remove(o, do_unlink=True)
+def drive_skirt():
+  # the game's rule (armature extras tw.drivers), applied here so the gates and the sheet see what the game will show
+  if 'SKB' not in globals() or 'skirt_front_c' not in arm.pose.bones: return
+  pel = arm.pose.bones['pelvis']; Pd = pel.matrix @ pel.bone.matrix_local.inverted(); Pi = Pd.inverted()
+  rel = {}
+  for s_ in ('thigh_l', 'thigh_r'):
+    th_ = arm.pose.bones[s_]; rel[s_] = (Pi @ th_.matrix @ th_.bone.matrix_local.inverted()).to_quaternion()
+  for nm_, srcs, f_ in SKB:
+    q = max((rel[x] for x in srcs), key=lambda qq: qq.angle)
+    Q = Quaternion().slerp(q, f_); pb_ = arm.pose.bones[nm_]; hd = pb_.bone.head_local
+    pb_.matrix = Pd @ Matrix.Translation(hd) @ Q.to_matrix().to_4x4() @ Matrix.Translation(-hd) @ pb_.bone.matrix_local
+  bpy.context.view_layer.update()
 TEST = ['Walk_Loop', 'Sprint_Loop', 'Sitting_Idle_Loop', 'Crouch_Idle_Loop', 'OverhandThrow', 'Idle_Loop']
 edges = np.array([e.vertices[:] for e in body.data.edges])
 rest = V(); L0 = np.linalg.norm(rest[edges[:, 0]] - rest[edges[:, 1]], axis=1) + 1e-6
@@ -322,7 +339,7 @@ for nm in TEST:
   f0, f1 = map(int, a.frame_range)
   worst = []; moved = 0; poke = 0.0
   for f in np.linspace(f0, f1, 5).astype(int):
-    sc.frame_set(int(f)); dg.update()
+    sc.frame_set(int(f)); dg.update(); drive_skirt(); dg.update()
     if os.environ.get('SKDBG') and 'skirt_front_l' in arm.pose.bones:
       a1 = arm.pose.bones['thigh_l'].matrix_channel.to_quaternion(); a2 = arm.pose.bones['skirt_front_l'].matrix_channel.to_quaternion(); a3 = arm.pose.bones['skirt_back_l'].matrix_channel.to_quaternion()
       print('SKDBG', nm, f, round(math.degrees(a1.angle), 1), round(math.degrees(a2.angle), 1), round(math.degrees(a3.angle), 1))
@@ -395,7 +412,7 @@ rep['verdict'] = 'PASS' if all(rep['gates'].values()) else 'FIX'
 for nm, f in frames:
   arm.animation_data.action = acts.get(nm) or next(x for n, x in acts.items() if n.startswith(nm))
   if hasattr(arm.animation_data.action, 'slots'): arm.animation_data.action_slot = arm.animation_data.action.slots[0]
-  sc.frame_set(f); sc.render.filepath = OUT + '/pose_%s.png' % nm; bpy.ops.render.render(write_still=True); shots.append(sc.render.filepath)
+  sc.frame_set(f); drive_skirt(); sc.render.filepath = OUT + '/pose_%s.png' % nm; bpy.ops.render.render(write_still=True); shots.append(sc.render.filepath)
 try:
   from PIL import Image
   ims = [Image.open(p).convert('RGBA') for p in shots]; sheet = Image.new('RGB', (360 * len(ims), 560), (128, 128, 128))
