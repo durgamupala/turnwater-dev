@@ -3,3 +3,4 @@ setup: bash /workspace/src/tools/pipes/pod/setup.sh
 comfy: cd /workspace/ComfyUI && (nohup python3 main.py --listen 127.0.0.1 --port 8188 > /workspace/comfy.log 2>&1 &) && sleep 5 && python3 -c "import sys; sys.path.insert(0,'/workspace/src/tools/pipes/props'); import comfy; comfy.wait_up(); print('COMFY_UP')"
 props_smoke: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/smoke --only hand_axe,clay_pot --cands 1
 props_smoke2: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/smoke2 --only hand_axe,clay_pot --cands 1
+props_all: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --cands 2

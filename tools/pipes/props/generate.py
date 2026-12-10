@@ -64,16 +64,35 @@ def to3d(img_name, prefix):
 
 json.dump(base, open(os.path.join(a.out, 'api_image_to_3d.json'), 'w'), indent=1)
 json.dump({n['type']: info.get(n['type']) for n in ui['nodes'] if n['type'] in info}, open(os.path.join(a.out, 'object_info.json'), 'w'), indent=1)
+# concept gate: make 3x the candidates, keep the ones CLIP finds closest to the description and furthest from
+# the listed mistakes (e.g. "a metal axe head" for a stone hand axe)
+import torch, open_clip
+from PIL import Image
+cm, _, cpre = open_clip.create_model_and_transforms('ViT-L-14', pretrained='openai', device='cuda'); ctok = open_clip.get_tokenizer('ViT-L-14')
+@torch.no_grad()
+def concept_score(png, pr):
+  e = cm.encode_image(cpre(Image.open(png).convert('RGB')).unsqueeze(0).cuda()); e = e / e.norm(dim=-1, keepdim=True)
+  labels = ['a photograph of a ' + pr['name'] + ', ' + pr['prompt'][:200]] + pr.get('avoid', []) + ['several different objects', 'a drawing or illustration', 'an object cut off by the frame']
+  t = cm.encode_text(ctok(labels).cuda()); t = t / t.norm(dim=-1, keepdim=True)
+  return float((100 * e @ t.T).softmax(-1)[0, 0])
+
 for pr in props:
   d = os.path.join(a.out, pr['id']); os.makedirs(d, exist_ok=True)
   text = pr['prompt'] + '. ' + cfg['style']
+  pool = []
+  for k in range(a.cands * 3):
+    try:
+      src = zimage(text, 1000 + 7 * k + sum(map(ord, pr['id'])), 'tw_%s_k%d' % (pr['id'], k))
+      pool.append((concept_score(src, pr), src))
+    except Exception as e: say('IMGFAIL', pr['id'], k, repr(e)[:500])
+  pool.sort(reverse=True)
+  say('CONCEPTS', pr['id'], [round(s, 3) for s, _ in pool])
   for c in range(a.cands):
     t0 = time.time()
     try:
       png = os.path.join(d, 'concept_%d.png' % c)
       if not (a.skip_images and os.path.exists(png)):
-        src = zimage(text, 1000 + 7 * c + sum(map(ord, pr['id'])), 'tw_%s_%d' % (pr['id'], c))
-        shutil.copy(src, png)
+        shutil.copy(pool[c][1], png)
       shutil.copy(png, os.path.join(INP, '%s_%d.png' % (pr['id'], c)))
       t1 = time.time()
       g = to3d('%s_%d.png' % (pr['id'], c), '3d/tw_%s_%d' % (pr['id'], c))
