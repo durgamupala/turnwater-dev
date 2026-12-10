@@ -1,5 +1,11 @@
 {
  "license": "CC0 1.0 (Poly Haven)",
+ "era": "I (no settlements beyond camps: pristine nights)",
+ "day_gate": {
+  "sun_bearing_spread_deg": 210.0,
+  "min": 150,
+  "verdict": "PASS"
+ },
  "times": {
   "dawn": {
    "source": "qwantani_dawn_puresky",
@@ -26,7 +32,22 @@
     1.3657,
     1.2513
    ],
-   "backdrop_exposure": 0.2206
+   "backdrop_exposure": 0.2206,
+   "yaw_deg": -19.89,
+   "horizon": {
+    "glow": 8.25,
+    "warm": 1.42
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "qwantani_dawn_puresky",
+     "glow": 8.14,
+     "warm": 1.41
+    }
+   ],
+   "verdict": "PASS",
+   "sun_bearing_game": 75.0
   },
   "sunrise": {
    "source": "qwantani_sunrise_puresky",
@@ -53,7 +74,22 @@
     1.5114,
     1.116
    ],
-   "backdrop_exposure": 0.2187
+   "backdrop_exposure": 0.2187,
+   "yaw_deg": -26.04,
+   "horizon": {
+    "glow": 20.31,
+    "warm": 2.11
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "qwantani_sunrise_puresky",
+     "glow": 19.95,
+     "warm": 2.09
+    }
+   ],
+   "verdict": "PASS",
+   "sun_bearing_game": 80.0
   },
   "morning": {
    "source": "qwantani_morning_puresky",
@@ -80,7 +116,22 @@
     0.9443,
     0.8953
    ],
-   "backdrop_exposure": 0.8143
+   "backdrop_exposure": 0.8143,
+   "yaw_deg": -56.04,
+   "horizon": {
+    "glow": 17.11,
+    "warm": 0.95
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "qwantani_morning_puresky",
+     "glow": 17.14,
+     "warm": 0.95
+    }
+   ],
+   "verdict": "PASS",
+   "sun_bearing_game": 110.0
   },
   "noon": {
    "source": "qwantani_noon_puresky",
@@ -107,7 +158,22 @@
     0.3504,
     0.4061
    ],
-   "backdrop_exposure": 1.4585
+   "backdrop_exposure": 1.4585,
+   "yaw_deg": -126.12,
+   "horizon": {
+    "glow": 5.53,
+    "warm": 0.67
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "qwantani_noon_puresky",
+     "glow": 5.52,
+     "warm": 0.67
+    }
+   ],
+   "verdict": "PASS",
+   "sun_bearing_game": 180.0
   },
   "afternoon": {
    "source": "qwantani_afternoon_puresky",
@@ -134,7 +200,22 @@
     0.4522,
     0.5099
    ],
-   "backdrop_exposure": 1.4669
+   "backdrop_exposure": 1.4669,
+   "yaw_deg": -171.04,
+   "horizon": {
+    "glow": 8.7,
+    "warm": 0.7
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "qwantani_afternoon_puresky",
+     "glow": 8.72,
+     "warm": 0.7
+    }
+   ],
+   "verdict": "PASS",
+   "sun_bearing_game": 225.0
   },
   "late_afternoon": {
    "source": "qwantani_late_afternoon_puresky",
@@ -161,7 +242,22 @@
     0.8366,
     0.7672
    ],
-   "backdrop_exposure": 0.66
+   "backdrop_exposure": 0.66,
+   "yaw_deg": 163.88,
+   "horizon": {
+    "glow": 11.78,
+    "warm": 1.04
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "qwantani_late_afternoon_puresky",
+     "glow": 11.95,
+     "warm": 1.04
+    }
+   ],
+   "verdict": "PASS",
+   "sun_bearing_game": 250.0
   },
   "sunset": {
    "source": "qwantani_sunset_puresky",
@@ -188,7 +284,22 @@
     1.905,
     1.2477
    ],
-   "backdrop_exposure": 0.3413
+   "backdrop_exposure": 0.3413,
+   "yaw_deg": 134.05,
+   "horizon": {
+    "glow": 395.76,
+    "warm": 7.27
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "qwantani_sunset_puresky",
+     "glow": 390.15,
+     "warm": 7.18
+    }
+   ],
+   "verdict": "PASS",
+   "sun_bearing_game": 280.0
   },
   "dusk": {
    "source": "qwantani_dusk_2_puresky",
@@ -215,34 +326,66 @@
     0.7477,
     0.8878
    ],
-   "backdrop_exposure": 0.1364
+   "backdrop_exposure": 0.1364,
+   "yaw_deg": 127.47,
+   "horizon": {
+    "glow": 4.11,
+    "warm": 1.5
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "qwantani_dusk_2_puresky",
+     "glow": 4.11,
+     "warm": 1.49
+    }
+   ],
+   "verdict": "PASS",
+   "sun_bearing_game": 285.0
   },
   "night": {
-   "source": "qwantani_night_puresky",
-   "sun_azimuth_deg": 44.65,
-   "sun_elevation_deg": 0.66,
+   "source": "rogland_clear_night",
+   "sun_azimuth_deg": -11.16,
+   "sun_elevation_deg": 33.88,
    "sun_rgb": [
-    0.6625,
-    0.9546,
+    0.548,
+    0.616,
     1.0
    ],
-   "sun_strength": 26.82,
+   "sun_strength": 495.34,
    "sky_ambient": [
-    0.8397,
-    0.9044,
-    0.8976
+    0.2988,
+    0.2929,
+    0.2989
    ],
    "ground_ambient": [
-    0.4856,
-    0.548,
-    0.5423
+    0.068,
+    0.0476,
+    0.0322
    ],
    "horizon_fog": [
-    1.6286,
-    2.1216,
-    2.1253
+    0.0943,
+    0.0721,
+    0.0611
    ],
-   "backdrop_exposure": 0.0834
+   "backdrop_exposure": 0.217,
+   "yaw_deg": 0.0,
+   "horizon": {
+    "glow": 1.12,
+    "warm": 1.49
+   },
+   "gate": {
+    "glow_max": 3.0,
+    "warm_max": 1.6
+   },
+   "tried": [
+    {
+     "id": "rogland_clear_night",
+     "glow": 1.12,
+     "warm": 1.49
+    }
+   ],
+   "verdict": "PASS"
   },
   "storm": {
    "source": "kloofendal_overcast_puresky",
@@ -269,7 +412,21 @@
     0.7219,
     0.8082
    ],
-   "backdrop_exposure": 0.1714
+   "backdrop_exposure": 0.1714,
+   "yaw_deg": 0.0,
+   "horizon": {
+    "glow": 0.87,
+    "warm": 0.83
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "kloofendal_overcast_puresky",
+     "glow": 0.87,
+     "warm": 0.83
+    }
+   ],
+   "verdict": "PASS"
   },
   "misty": {
    "source": "kloofendal_misty_morning_puresky",
@@ -296,7 +453,21 @@
     0.8091,
     0.8471
    ],
-   "backdrop_exposure": 0.1581
+   "backdrop_exposure": 0.1581,
+   "yaw_deg": 0.0,
+   "horizon": {
+    "glow": 0.93,
+    "warm": 0.96
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "kloofendal_misty_morning_puresky",
+     "glow": 0.92,
+     "warm": 0.96
+    }
+   ],
+   "verdict": "PASS"
   },
   "partly_cloudy": {
    "source": "kloofendal_48d_partly_cloudy_puresky",
@@ -323,7 +494,62 @@
     0.4731,
     0.5741
    ],
-   "backdrop_exposure": 0.5226
+   "backdrop_exposure": 0.5226,
+   "yaw_deg": 0.0,
+   "horizon": {
+    "glow": 2.75,
+    "warm": 0.74
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "kloofendal_48d_partly_cloudy_puresky",
+     "glow": 2.72,
+     "warm": 0.74
+    }
+   ],
+   "verdict": "PASS"
+  },
+  "night_town": {
+   "source": "qwantani_night_puresky",
+   "sun_azimuth_deg": 44.65,
+   "sun_elevation_deg": 0.66,
+   "sun_rgb": [
+    0.6625,
+    0.9546,
+    1.0
+   ],
+   "sun_strength": 26.82,
+   "sky_ambient": [
+    0.8397,
+    0.9044,
+    0.8976
+   ],
+   "ground_ambient": [
+    0.4856,
+    0.548,
+    0.5423
+   ],
+   "horizon_fog": [
+    1.6286,
+    2.1216,
+    2.1253
+   ],
+   "backdrop_exposure": 0.0834,
+   "yaw_deg": 0.0,
+   "horizon": {
+    "glow": 30.54,
+    "warm": 0.79
+   },
+   "gate": null,
+   "tried": [
+    {
+     "id": "qwantani_night_puresky",
+     "glow": 29.55,
+     "warm": 0.79
+    }
+   ],
+   "verdict": "PASS"
   }
  }
 }

@@ -14,14 +14,34 @@ def get(u, p):
 def aces(x):
   a, b, c, d, e = 2.51, 0.03, 2.43, 0.59, 0.14
   return np.clip((x * (a * x + b)) / (x * (c * x + d) + e), 0, 1)
-out = {}
-for s in L['skies']:
-  t, hid = s['time'], s['id']
+def horizon(im):
+  """gate stats: glow = brightest 10-degree azimuth sector of the 0.5-8 degree band / median sky above 30 degrees
+  (a city or lamp shows up as one hot sector); warm = R/B of that band (sodium light pollution is orange)."""
+  H, W = im.shape[:2]; lum = im @ np.array([0.2126, 0.7152, 0.0722], np.float32); el = 90 - (np.arange(H) + 0.5) / H * 180
+  zen = float(np.median(lum[el > 30])); band = (el >= 0.5) & (el < 8); bl = lum[band]
+  sec = np.array([c.mean() for c in np.array_split(bl, 36, axis=1)]); hb = im[band].reshape(-1, 3).mean(0)
+  return {'glow': round(float(sec.max() / max(zen, 1e-6)), 2), 'warm': round(float(hb[0] / max(hb[2], 1e-6)), 2)}
+def fetch(hid, res):
   f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + hid, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read())
-  res = '4k' if WID <= 4096 else '8k'
   p = get(f['hdri'][res]['hdr']['url'], '%s/%s_%s.hdr' % (CACHE, hid, res))
-  im = cv2.imread(p, cv2.IMREAD_UNCHANGED)[:, :, ::-1].astype(np.float32)  # RGB linear
-  H, W = im.shape[:2]
+  return cv2.imread(p, cv2.IMREAD_UNCHANGED)[:, :, ::-1].astype(np.float32)  # RGB linear
+# where the sun should stand at each time on a northern-temperate day (compass az: 90 east, 180 south, 270 west).
+# Captured skies keep the photographer's heading (all qwantani suns sit near the same az), so the game rotates each
+# sky by yaw_deg: morning light then comes from the east and evening light from the west.
+SUN_AZ = {'dawn': 75, 'sunrise': 80, 'morning': 110, 'noon': 180, 'afternoon': 225, 'late_afternoon': 250, 'sunset': 280, 'dusk': 285}
+def compass(az_eq): return (90 - az_eq) % 360     # equirect az (x/W*360-180, Blender convention) -> compass bearing
+out = {}; fails = []
+for s in L['skies']:
+  t = s['time']; G = s.get('gate'); tried = []
+  # era-aware choice: walk the candidates, keep the first whose horizon passes the era's gate
+  # (era I has no towns: a night sky with a city glow or a lamp is rejected before it reaches the game)
+  for hid in s.get('candidates', [s.get('id')]):
+    st = horizon(fetch(hid, '1k')); tried.append({'id': hid, **st})
+    if not G or (st['glow'] <= G['glow_max'] and st['warm'] <= G['warm_max']): break
+  else:
+    fails.append(t); print('GATE FAIL', t, tried, flush=True)
+  res = '4k' if WID <= 4096 else '8k'
+  im = fetch(hid, res); H, W = im.shape[:2]
   lum = im @ np.array([0.2126, 0.7152, 0.0722], np.float32)
   # sun: brightest blurred spot (ignore a tiny hot pixel)
   bl = cv2.GaussianBlur(lum, (0, 0), W / 512)
@@ -44,6 +64,14 @@ for s in L['skies']:
   cv2.imwrite('%s/env_%s.hdr' % (OUT, t), small[:, :, ::-1].copy())
   n = lambda v: [round(float(c), 4) for c in v]
   out[t] = {'source': hid, 'sun_azimuth_deg': round(az, 2), 'sun_elevation_deg': round(el, 2), 'sun_rgb': n(sun_rgb / max(sun_rgb.max(), 1e-6)),
-            'sun_strength': round(sun_peak, 2), 'sky_ambient': n(up), 'ground_ambient': n(dn), 'horizon_fog': n(hz), 'backdrop_exposure': round(ex, 4)}
-  print('OK', t, hid, 'sun el %.1f az %.1f' % (el, az), flush=True)
-json.dump({'license': 'CC0 1.0 (Poly Haven)', 'times': out}, open(OUT + '/sky.json', 'w'), indent=1)
+            'sun_strength': round(sun_peak, 2), 'sky_ambient': n(up), 'ground_ambient': n(dn), 'horizon_fog': n(hz), 'backdrop_exposure': round(ex, 4),
+            'yaw_deg': round(((90 - SUN_AZ[t]) - az + 180) % 360 - 180, 2) if t in SUN_AZ else 0.0,
+            'horizon': horizon(im), 'gate': G, 'tried': tried, 'verdict': 'FIX' if t in fails else 'PASS'}
+  print('OK', t, hid, out[t]['horizon'], 'sun el %.1f az %.1f' % (el, az), flush=True)
+# gate: the day must turn: sun bearings (after yaw) must spread across the sky, not sit in one place
+bear = {t: compass(out[t]['sun_azimuth_deg'] + out[t]['yaw_deg']) for t in SUN_AZ if t in out}
+spread = max(bear.values()) - min(bear.values()) if bear else 0
+for t in bear: out[t]['sun_bearing_game'] = round(bear[t], 1)
+day_gate = {'sun_bearing_spread_deg': round(spread, 1), 'min': 150, 'verdict': 'PASS' if spread >= 150 else 'FIX'}
+print('DAY GATE', day_gate, 'night fails', fails)
+json.dump({'license': 'CC0 1.0 (Poly Haven)', 'era': L.get('era'), 'day_gate': day_gate, 'times': out}, open(OUT + '/sky.json', 'w'), indent=1)

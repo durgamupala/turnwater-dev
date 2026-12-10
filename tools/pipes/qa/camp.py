@@ -24,13 +24,16 @@ sky = json.load(open(os.path.join(SKY, 'sky.json')))['times'][T]
 import numpy as np
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; L = nt.links
 probe = nt.nodes.new('ShaderNodeTexEnvironment'); probe.image = bpy.data.images.load(os.path.join(SKY, 'env_%s.hdr' % T))
+YAW = math.radians(sky.get('yaw_deg', 0.0))     # sky.py turns each captured sky so the sun follows a real day arc
+rot = nt.nodes.new('ShaderNodeMapping'); rot.vector_type = 'POINT'; rot.inputs['Rotation'].default_value = (0, 0, YAW)
+L.new(nt.nodes.new('ShaderNodeTexCoord').outputs['Generated'], rot.inputs[0]); L.new(rot.outputs[0], probe.inputs[0])
 top = bpy.data.images.load(os.path.join(SKY, 'sky_%s.webp' % T)); tw, th = top.size
 px = np.array(top.pixels[:], np.float32).reshape(th, tw, 4)          # rows bottom->top: row 0 = horizon
 full = np.zeros((tw // 2, tw, 4), np.float32); full[..., 3] = 1
 full[: tw // 4] = px[0:1].mean(1, keepdims=True) * 0.8              # below the horizon: horizon colour
 rows = np.linspace(0, th - 1, tw // 4).astype(int); full[tw // 4:] = px[rows]
 eq = bpy.data.images.new('sky_eq', tw, tw // 2, float_buffer=True); eq.pixels.foreach_set(full.ravel())
-back = nt.nodes.new('ShaderNodeTexEnvironment'); back.image = eq
+back = nt.nodes.new('ShaderNodeTexEnvironment'); back.image = eq; L.new(rot.outputs[0], back.inputs[0])
 lp = nt.nodes.new('ShaderNodeLightPath'); bc = nt.nodes.new('ShaderNodeBackground'); bc.inputs[1].default_value = 1.0
 mixs = nt.nodes.new('ShaderNodeMixShader'); bg = nt.nodes['Background']; bg.inputs[1].default_value = 1.0
 L.new(probe.outputs[0], bg.inputs[0]); L.new(back.outputs[0], bc.inputs[0])
@@ -38,8 +41,14 @@ L.new(lp.outputs['Is Camera Ray'], mixs.inputs[0]); L.new(bg.outputs[0], mixs.in
 L.new(mixs.outputs[0], nt.nodes['World Output'].inputs[0])
 import mathutils
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
-sun.data.color = sky['sun_rgb']; sun.data.energy = 4.0; sun.data.angle = math.radians(0.8)
-phi = math.radians(sky['sun_azimuth_deg']); el = math.radians(max(4, sky['sun_elevation_deg']))
+DISC = sky['sun_strength'] > 1000          # a real sun disc in the capture; otherwise the brightest spot is a star or cloud
+sun.data.color = sky['sun_rgb']; sun.data.energy = 4.0 if DISC else 0.0; sun.data.angle = math.radians(0.8)
+amb = sum(sky['sky_ambient']) / 3; DARK = amb < 0.6
+sc.view_settings.exposure = math.log2(1.4 / amb) - 1.6 if DARK else 0.0      # night reads as night, not grey day
+if DARK or not DISC and T in ('dusk', 'dawn'):
+  fire = bpy.data.objects.new('fire', bpy.data.lights.new('fire', 'POINT')); sc.collection.objects.link(fire)
+  fire.data.energy = 220; fire.data.color = (1.0, 0.55, 0.22); fire.data.shadow_soft_size = 0.25; fire.location = (0, 0, 0.45)
+phi = math.radians(sky['sun_azimuth_deg']) + YAW; el = math.radians(max(4, sky['sun_elevation_deg']))
 d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el), math.sin(el)))   # Blender equirect convention
 sun.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 SUN_DIR = d

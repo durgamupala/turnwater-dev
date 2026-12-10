@@ -1,8 +1,71 @@
-{"skies": [
-  {"time": "dawn", "id": "qwantani_dawn_puresky"}, {"time": "sunrise", "id": "qwantani_sunrise_puresky"},
-  {"time": "morning", "id": "qwantani_morning_puresky"}, {"time": "noon", "id": "qwantani_noon_puresky"},
-  {"time": "afternoon", "id": "qwantani_afternoon_puresky"}, {"time": "late_afternoon", "id": "qwantani_late_afternoon_puresky"},
-  {"time": "sunset", "id": "qwantani_sunset_puresky"}, {"time": "dusk", "id": "qwantani_dusk_2_puresky", "exposure_scale": 0.6},
-  {"time": "night", "id": "qwantani_night_puresky", "exposure_scale": 0.22}, {"time": "storm", "id": "kloofendal_overcast_puresky"},
-  {"time": "misty", "id": "kloofendal_misty_morning_puresky"}, {"time": "partly_cloudy", "id": "kloofendal_48d_partly_cloudy_puresky"}
-]}
+{
+ "skies": [
+  {
+   "time": "dawn",
+   "id": "qwantani_dawn_puresky"
+  },
+  {
+   "time": "sunrise",
+   "id": "qwantani_sunrise_puresky"
+  },
+  {
+   "time": "morning",
+   "id": "qwantani_morning_puresky"
+  },
+  {
+   "time": "noon",
+   "id": "qwantani_noon_puresky"
+  },
+  {
+   "time": "afternoon",
+   "id": "qwantani_afternoon_puresky"
+  },
+  {
+   "time": "late_afternoon",
+   "id": "qwantani_late_afternoon_puresky"
+  },
+  {
+   "time": "sunset",
+   "id": "qwantani_sunset_puresky"
+  },
+  {
+   "time": "dusk",
+   "id": "qwantani_dusk_2_puresky",
+   "exposure_scale": 0.6
+  },
+  {
+   "time": "night",
+   "exposure_scale": 0.35,
+   "candidates": [
+    "rogland_clear_night",
+    "satara_night_no_lamps",
+    "kloppenheim_02_puresky",
+    "qwantani_night_puresky"
+   ],
+   "gate": {
+    "glow_max": 3.0,
+    "warm_max": 1.6
+   },
+   "_doc": "first candidate whose horizon has no hot sector (city/lamp) and no orange sodium cast"
+  },
+  {
+   "time": "storm",
+   "id": "kloofendal_overcast_puresky"
+  },
+  {
+   "time": "misty",
+   "id": "kloofendal_misty_morning_puresky"
+  },
+  {
+   "time": "partly_cloudy",
+   "id": "kloofendal_48d_partly_cloudy_puresky"
+  },
+  {
+   "time": "night_town",
+   "id": "qwantani_night_puresky",
+   "exposure_scale": 0.22,
+   "_doc": "later eras: distant town glow on the horizon is right there"
+  }
+ ],
+ "era": "I (no settlements beyond camps: pristine nights)"
+}
