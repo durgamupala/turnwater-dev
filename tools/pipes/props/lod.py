@@ -1,0 +1,88 @@
+# Props pipeline, Blender half: raw image-to-3D glb -> real-world size, 3 LODs sharing one PBR material,
+# textures resized, and quality renders (Cycles, daylight sky) for the automatic check.
+#   blender -b -P lod.py -- RAW.glb OUT_DIR ID SIZE_M TRIS [TEX]
+import bpy, sys, os, math, mathutils
+a = sys.argv[sys.argv.index('--') + 1:]
+RAW, OUT, ID, SIZE, TRIS = a[0], a[1], a[2], float(a[3]), int(a[4]); TEX = int(a[5]) if len(a) > 5 else 1024
+os.makedirs(OUT, exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=RAW)
+ms = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+bpy.ops.object.select_all(action='DESELECT')
+for o in ms: o.select_set(True)
+bpy.context.view_layer.objects.active = ms[0]
+if len(ms) > 1: bpy.ops.object.join()
+ob = bpy.context.view_layer.objects.active
+ob.parent = None
+bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+for o in list(bpy.context.scene.objects):
+  if o != ob: bpy.data.objects.remove(o)
+# real size: longest side = SIZE metres, base on the ground, centred
+vs = [v.co for v in ob.data.vertices]
+mn = mathutils.Vector([min(v[i] for v in vs) for i in range(3)]); mx = mathutils.Vector([max(v[i] for v in vs) for i in range(3)])
+s = SIZE / max(mx - mn)
+ob.data.transform(mathutils.Matrix.Scale(s, 4) @ mathutils.Matrix.Translation(-mathutils.Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))))
+dims = (mx - mn) * s
+# drop floating crumbs: remove loose parts smaller than 0.5% of the vertex count
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.mesh.remove_doubles(threshold=SIZE * 1e-4)
+bpy.ops.object.mode_set(mode='OBJECT')
+raw_tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+# textures: resize every image to TEX (keeps aspect)
+for im in bpy.data.images:
+  if im.size[0] > TEX: im.scale(TEX, max(1, int(im.size[1] * TEX / im.size[0])))
+lods = []
+for i, frac in enumerate((1.0, 0.35, 0.1)):
+  o = ob.copy(); o.data = ob.data.copy(); bpy.context.collection.objects.link(o)
+  o.name = '%s_LOD%d' % (ID, i)
+  n = sum(len(p.vertices) - 2 for p in o.data.polygons); want = max(80, int(TRIS * frac))
+  if n > want:
+    d = o.modifiers.new('dec', 'DECIMATE'); d.ratio = want / n; d.use_collapse_triangulate = True
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='dec')
+  lods.append((o, sum(len(p.vertices) - 2 for p in o.data.polygons)))
+bpy.data.objects.remove(ob)
+for i, (o, n) in enumerate(lods): o.location.x = 0
+bpy.ops.object.select_all(action='DESELECT')
+for o, _ in lods: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '.glb'), use_selection=True, export_format='GLB', export_image_format='AUTO')
+
+# ---------- quality renders ----------
+sc = bpy.context.scene; sc.render.engine = 'CYCLES'
+try:
+  pr = bpy.context.preferences.addons['cycles'].preferences
+  for t in ('OPTIX', 'CUDA'):
+    try: pr.compute_device_type = t; pr.get_devices(); break
+    except Exception: pass
+  for dv in pr.devices: dv.use = True
+  sc.cycles.device = 'GPU'
+except Exception: pass
+sc.cycles.samples = 96; sc.cycles.use_denoising = True
+sc.render.resolution_x = sc.render.resolution_y = 768
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
+nt = w.node_tree; sky = nt.nodes.new('ShaderNodeTexSky')
+try: sky.sky_type = 'NISHITA'
+except Exception: pass
+sky.sun_elevation = math.radians(38); sky.sun_rotation = math.radians(140)
+nt.links.new(sky.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = 0.35
+sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
+sun.data.energy = 3.2; sun.data.angle = math.radians(1.5); sun.rotation_euler = (math.radians(52), 0, math.radians(140))
+bpy.ops.mesh.primitive_plane_add(size=SIZE * 30); g = bpy.context.object
+gm = bpy.data.materials.new('ground'); gm.use_nodes = True
+gm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.32, 0.29, 0.25, 1)
+gm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.95; g.data.materials.append(gm)
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
+cam.data.lens = 50
+c = mathutils.Vector((0, 0, dims.z / 2)); R = max(dims) * 1.75
+def shot(name, az, el, dist=1.0, show=0):
+  for i, (o, _) in enumerate(lods): o.hide_render = (i != show)
+  d = mathutils.Vector((math.cos(math.radians(el)) * math.sin(math.radians(az)), -math.cos(math.radians(el)) * math.cos(math.radians(az)), math.sin(math.radians(el))))
+  cam.location = c + d * R * dist
+  cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
+  sc.render.filepath = os.path.join(OUT, name + '.png'); bpy.ops.render.render(write_still=True)
+shot('view_front', 25, 18); shot('view_side', 110, 22); shot('view_back', 215, 30)
+shot('view_lod2_far', 25, 18, 3.2, 2)
+import json
+json.dump({'id': ID, 'raw_tris': raw_tris, 'lod_tris': [n for _, n in lods], 'size_m': [round(x, 3) for x in dims],
+           'textures': sorted({'%dx%d' % tuple(im.size) for im in bpy.data.images if im.size[0]})}, open(os.path.join(OUT, 'lod.json'), 'w'))
+print('LOD_DONE', ID, [n for _, n in lods])

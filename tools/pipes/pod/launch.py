@@ -1,0 +1,30 @@
+# Rent one pipeline pod on RunPod (GraphQL; rest.runpod.io is not reachable from the cloud container).
+#   RUNPOD_API_KEY=... python3 launch.py NAME [GPU ids comma list]
+# The pod runs pod/boot.sh from the public branch, which follows pod/queue.txt. Terminate: python3 launch.py --kill ID
+import json, os, sys, urllib.request
+KEY = os.environ['RUNPOD_API_KEY']
+BR = 'claude/project-thread-hukg42'
+
+
+def gql(q, v=None):
+  req = urllib.request.Request('https://api.runpod.io/graphql', json.dumps({'query': q, 'variables': v or {}}).encode(),
+                               {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + KEY})
+  return json.loads(urllib.request.urlopen(req, timeout=60).read())
+
+
+if sys.argv[1] == '--kill':
+  print(gql('mutation($i:PodTerminateInput!){podTerminate(input:$i)}', {'i': {'podId': sys.argv[2]}})); sys.exit()
+name = sys.argv[1]
+gpus = (sys.argv[2] if len(sys.argv) > 2 else 'NVIDIA L40S,NVIDIA RTX 6000 Ada Generation,NVIDIA A100-SXM4-80GB,NVIDIA A100 80GB PCIe,NVIDIA RTX A6000').split(',')
+boot = 'https://raw.githubusercontent.com/durgamupala/turnwater-dev/%s/tools/pipes/pod/boot.sh' % BR
+for g in gpus:
+  inp = {'cloudType': 'SECURE', 'gpuCount': 1, 'gpuTypeId': g, 'name': 'tw-pipe-' + name, 'containerDiskInGb': 140, 'volumeInGb': 0,
+         'imageName': 'runpod/pytorch:2.8.0-py3.11-cuda12.8.1-cudnn-devel-ubuntu22.04', 'startSsh': False,
+         'dockerArgs': 'bash -c "curl -sL %s -o /boot.sh && bash /boot.sh"' % boot,
+         'env': [{'key': 'GH1', 'value': '{{ RUNPOD_SECRET_veyra_github }}'}, {'key': 'GH2', 'value': '{{ RUNPOD_SECRET_veyra_epic_github }}'},
+                 {'key': 'SRC_BRANCH', 'value': BR}, {'key': 'OUT_BRANCH', 'value': BR}, {'key': 'POD', 'value': name},
+                 {'key': 'KILL', 'value': '14400'}, {'key': 'HF_HUB_ENABLE_HF_TRANSFER', 'value': '1'}]}
+  r = gql('mutation($i:PodFindAndDeployOnDemandInput){podFindAndDeployOnDemand(input:$i){id costPerHr machine{gpuDisplayName}}}', {'i': inp})
+  if r.get('data') and r['data'].get('podFindAndDeployOnDemand'):
+    print(json.dumps(r['data']['podFindAndDeployOnDemand'])); break
+  print(g, 'unavailable:', json.dumps(r.get('errors'))[:200])

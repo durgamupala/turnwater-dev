@@ -1,0 +1,17 @@
+{
+  "style": "single object, whole object fully in frame and centred, three-quarter view from slightly above, isolated on a plain light grey studio background, soft even overcast light, no people, no text, sharp focus, photorealistic product photograph, natural weathered materials",
+  "props": [
+    {"id": "hearth_ring", "name": "stone hearth", "size": 1.4, "tris": 5000, "prompt": "a prehistoric campfire hearth: a ring of fire-blackened rounded river stones around charred split logs and grey ash"},
+    {"id": "clay_pot", "name": "clay cooking pot", "size": 0.45, "tris": 3000, "prompt": "a hand-built prehistoric clay cooking pot, coarse reddish-brown earthenware with cord-pressed patterns, soot stains near the base, slightly uneven rim"},
+    {"id": "reed_basket", "name": "woven basket", "size": 0.6, "tris": 4000, "prompt": "a tall hand-woven reed carrying basket with a thick braided leather strap, tightly woven natural straw-coloured fibres, worn and slightly frayed"},
+    {"id": "hand_axe", "name": "stone hand axe", "size": 0.18, "tris": 1500, "prompt": "a knapped flint hand axe, teardrop shape, grey-brown flint with sharp conchoidal flake scars and a chalky cortex patch"},
+    {"id": "quern", "name": "grinding stone", "size": 0.6, "tris": 3500, "prompt": "a prehistoric saddle quern: a large flat granite grinding slab worn into a shallow dip, with a smaller oval rubbing stone resting on it and a little ground grain"},
+    {"id": "firewood", "name": "firewood pile", "size": 1.2, "tris": 6000, "prompt": "a neat stacked pile of split firewood logs with bark, dry weathered wood, about a metre long"},
+    {"id": "hide_tent", "name": "hide tent", "size": 4.5, "tris": 12000, "prompt": "a prehistoric conical tent made of stitched brown animal hides stretched over long wooden poles that cross at the top, a flap door, stones weighing the hem"},
+    {"id": "sledge", "name": "wooden sledge", "size": 2.4, "tris": 6000, "prompt": "a primitive wooden drag sledge: two long curved runners with crossbars lashed on with rawhide cords, rough hand-hewn timber"},
+    {"id": "water_skin", "name": "leather water skin", "size": 0.5, "tris": 2500, "prompt": "a primitive leather water skin bag sewn from goat hide, bulging with water, tied neck with a cord and a carrying thong"},
+    {"id": "fire_stones", "name": "fire-starting stones", "size": 0.14, "tris": 1500, "prompt": "two fire-starting stones side by side: a lump of golden metallic pyrite and a dark grey flint striker"},
+    {"id": "longhouse", "name": "timber longhouse", "size": 14, "tris": 16000, "prompt": "an early timber longhouse with thick reed thatched roof reaching low to the ground, walls of upright split logs and wattle, a single low wooden door, rustic and weathered"},
+    {"id": "drying_rack", "name": "hide drying rack", "size": 2.2, "tris": 5000, "prompt": "a sturdy wooden drying rack of lashed poles with a stretched animal hide tied in the frame by cords"}
+  ]
+}

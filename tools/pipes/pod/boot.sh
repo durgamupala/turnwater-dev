@@ -1,0 +1,49 @@
+#!/bin/bash
+# Start script for a pipeline pod. Reads jobs from tools/pipes/pod/queue.txt on the public turnwater-dev branch
+# (re-checked every minute, so new jobs can be added while the machine is up and the models stay loaded), runs
+# each new line once, and pushes results + logs to the private agole branch OUT_BRANCH under pipes/$POD/ every
+# 5 minutes. Env: GH1/GH2 (tokens to try), SRC_BRANCH, OUT_BRANCH, POD, KILL (seconds, hard stop).
+export DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC; W=/workspace; mkdir -p $W/results; cd $W
+exec > $W/boot.log 2>&1
+TOK=""
+for t in "$GH1" "$GH2"; do
+  [ -n "$t" ] || continue
+  h=$(printf 'x-access-token:%s' "$t" | base64 -w0)
+  if GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $h" git ls-remote https://github.com/durgamupala/agole HEAD > /dev/null 2>&1; then TOK=$h; break; fi
+done
+echo "token ok: $([ -n "$TOK" ] && echo yes || echo no)"
+GG() { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $TOK" git "$@"; }
+git config --global user.name Claude; git config --global user.email noreply@anthropic.com
+GG clone -q --depth 1 -b $OUT_BRANCH https://github.com/durgamupala/agole $W/out; echo "out clone $?"
+git clone -q --depth 1 -b $SRC_BRANCH https://github.com/durgamupala/turnwater-dev $W/src; echo "src clone $?"
+report() {
+  D=$W/out/pipes/$POD; mkdir -p $D
+  { date -u; echo "$1"; nvidia-smi --query-gpu=name,utilization.gpu,memory.used --format=csv,noheader; df -h $W | tail -1
+    cat $W/.jobs-done 2>/dev/null; } > $D/status.txt
+  for f in $W/boot.log $W/comfy.log $W/job-*.log; do [ -f $f ] && tail -c 20000 $f | grep -iv -e token -e authoriz > $D/$(basename $f); done
+  rsync -a --exclude 'raw_*.glb' --exclude '*.blend' --exclude 'concept_*.png' --exclude 'view_*.png' --max-size=40m $W/results/ $D/results/ 2>/dev/null
+  for p in $W/results/*/props/*/concept_*.png; do [ -f "$p" ] && { q=${p#$W/results/}; mkdir -p $D/results/$(dirname $q); python3 -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((512,512)).save(sys.argv[2],quality=85)" "$p" "$D/results/${q%.png}.jpg" 2>/dev/null; }; done
+  ( cd $W/out && git add -A pipes && git commit -qm "pipeline pod $POD: $1" ) > /dev/null 2>&1
+  for i in 1 2 3 4; do ( cd $W/out && GG push -q origin HEAD:$OUT_BRANCH ) > /dev/null 2>&1 && break; ( cd $W/out && GG fetch -q --depth 5 origin $OUT_BRANCH && git rebase -q FETCH_HEAD ) > /dev/null 2>&1; sleep 5; done
+}
+which rsync > /dev/null || apt-get install -y -qq rsync > /dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq rsync > /dev/null 2>&1)
+report started
+( while sleep 300; do report running; done ) &
+( sleep ${KILL:-10800}; report timeout; runpodctl remove pod $RUNPOD_POD_ID ) &
+touch $W/.jobs-done; idle=0
+while true; do
+  ( cd $W/src && git fetch -q --depth 1 origin $SRC_BRANCH && git reset -q --hard FETCH_HEAD )
+  ran=0
+  while IFS= read -r line; do
+    name=${line%%:*}; cmd=${line#*: }
+    [ -z "$name" ] || [ "${name:0:1}" = "#" ] && continue
+    grep -qx "$name" $W/.jobs-done && continue
+    echo "== job $name $(date -u +%T)"; report "start $name"
+    ( cd $W && bash -c "$cmd" ) < /dev/null > $W/job-$name.log 2>&1; rc=$?
+    echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
+    ran=1; idle=0
+  done < $W/src/tools/pipes/pod/queue.txt
+  [ $ran = 0 ] && idle=$((idle+1))
+  if grep -qx stop $W/src/tools/pipes/pod/queue.txt || [ $idle -gt 45 ]; then report stopping; runpodctl remove pod $RUNPOD_POD_ID; sleep 600; fi
+  sleep 60
+done
