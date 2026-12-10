@@ -17,6 +17,25 @@ ob.parent = None
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for o in list(bpy.context.scene.objects):
   if o != ob: bpy.data.objects.remove(o)
+# stand it on the ground: Pixal3D keeps the photo's camera tilt, so find the convex-hull support plane facing
+# most nearly down (largest coplanar area within 55 degrees of straight down) and turn it to face -Z
+import bmesh
+bm = bmesh.new(); bm.from_mesh(ob.data)
+hull = bmesh.ops.convex_hull(bm, input=bm.verts, use_existing_faces=False)
+areas = {}
+for f in [g for g in hull['geom'] if isinstance(g, bmesh.types.BMFace)]:
+  n = f.normal.normalized()
+  if n.z > -math.cos(math.radians(55)): continue
+  key = (round(n.x * 12), round(n.y * 12), round(n.z * 12))
+  a0, v0 = areas.get(key, (0.0, mathutils.Vector()))
+  areas[key] = (a0 + f.calc_area(), v0 + n * f.calc_area())
+bm.free()
+if areas:
+  a_best, v_best = max(areas.values(), key=lambda t: t[0])
+  down = v_best.normalized(); q = down.rotation_difference(mathutils.Vector((0, 0, -1)))
+  ang = math.degrees(q.angle)
+  if ang > 1.5:
+    ob.data.transform(q.to_matrix().to_4x4()); print('LEVELLED by %.1f deg' % ang)
 # real size: longest side = SIZE metres, base on the ground, centred
 vs = [v.co for v in ob.data.vertices]
 mn = mathutils.Vector([min(v[i] for v in vs) for i in range(3)]); mx = mathutils.Vector([max(v[i] for v in vs) for i in range(3)])
@@ -64,12 +83,12 @@ nt = w.node_tree; sky = nt.nodes.new('ShaderNodeTexSky')
 try: sky.sky_type = 'NISHITA'
 except Exception: pass
 sky.sun_elevation = math.radians(38); sky.sun_rotation = math.radians(140)
-nt.links.new(sky.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = 0.35
+nt.links.new(sky.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = 0.22
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
-sun.data.energy = 3.2; sun.data.angle = math.radians(1.5); sun.rotation_euler = (math.radians(52), 0, math.radians(140))
+sun.data.energy = 2.2; sun.data.angle = math.radians(1.5); sun.rotation_euler = (math.radians(52), 0, math.radians(140))
 bpy.ops.mesh.primitive_plane_add(size=SIZE * 30); g = bpy.context.object
 gm = bpy.data.materials.new('ground'); gm.use_nodes = True
-gm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.32, 0.29, 0.25, 1)
+gm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.16, 0.145, 0.125, 1)
 gm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.95; g.data.materials.append(gm)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.lens = 50
