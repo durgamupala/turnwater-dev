@@ -21,6 +21,17 @@ def _load():
   if model is None:
     model, _, pre = open_clip.create_model_and_transforms('ViT-L-14-quickgelu', pretrained='openai', device=dev); model.eval()
 
+def _get(url, tries=6):
+  # Commons rate-limits bursts (HTTP 429 on p22, 10 Dec): back off and retry, honouring Retry-After
+  import time, urllib.error
+  for k in range(tries):
+    try: return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
+    except urllib.error.HTTPError as e:
+      if e.code not in (429, 500, 502, 503, 504) or k == tries - 1: raise
+      wait = float(e.headers.get('Retry-After') or 0) or min(300, 15 * 2 ** k); print('COMMONS_RETRY', e.code, 'wait', wait, flush=True); time.sleep(wait)
+    except urllib.error.URLError:
+      if k == tries - 1: raise
+      time.sleep(min(300, 15 * 2 ** k))
 def commons(q, n):
   # fewer than 8 hits: retry with the query shortened from the front ("replica prehistoric wooden wheel" ->
   # "prehistoric wooden wheel" -> "wooden wheel"), so every pipeline gets a reference set
@@ -33,7 +44,10 @@ def commons(q, n):
 def _commons(q, n):
   u = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'generator': 'search',
       'gsrsearch': q + ' filetype:bitmap', 'gsrnamespace': 6, 'gsrlimit': min(50, n * 2), 'prop': 'imageinfo', 'iiprop': 'url|mime|size', 'iiurlwidth': 640})
-  d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60).read()); out = []
+  qc = os.path.join(CACHE, 'q_' + hashlib.sha1(u.encode()).hexdigest() + '.json')     # search results cached per query
+  if os.path.exists(qc): d = json.load(open(qc))
+  else: d = json.loads(_get(u)); json.dump(d, open(qc, 'w'))
+  out = []
   for p in sorted(d.get('query', {}).get('pages', {}).values(), key=lambda p: p.get('index', 0)):
     ii = (p.get('imageinfo') or [{}])[0]
     if ii.get('mime') in ('image/jpeg', 'image/png') and ii.get('width', 0) >= 400: out.append((p['title'], ii['thumburl']))
@@ -41,7 +55,7 @@ def _commons(q, n):
 
 def fetch(url):
   p = os.path.join(CACHE, hashlib.sha1(url.encode()).hexdigest() + '.jpg')
-  if not os.path.exists(p): open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read())
+  if not os.path.exists(p): open(p, 'wb').write(_get(url))
   return Image.open(p).convert('RGB')
 
 @torch.no_grad()
