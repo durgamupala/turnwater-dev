@@ -73,3 +73,5 @@ build1@p11: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/
 props8@p11: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v5 --lod-only
 build2@p11: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build2 3
 build3@p11: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build3 3
+invent8@p20: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent8 forest_flats_vessel_nimura
+invent9@p20: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent9 forest_flats_tower_zavi

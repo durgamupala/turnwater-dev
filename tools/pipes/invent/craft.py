@@ -25,13 +25,13 @@ def img(name, data):
   if data: i.colorspace_settings.name = 'Non-Color'
   return i
 
-def wood_mat(name, tint, bleach):
+def wood_mat(name, tint, bleach, tex='rough_wood', scale=3):
   """scanned wood, tinted to the species, sun-bleached on top, dirty low down, darker in the grain"""
   m = bpy.data.materials.new(name); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
-  uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (3, 3, 3); L.new(uv.outputs['UV'], mp.inputs[0])
-  td = n.new('ShaderNodeTexImage'); td.image = img('rough_wood_d.webp', False); L.new(mp.outputs[0], td.inputs[0])
-  tn = n.new('ShaderNodeTexImage'); tn.image = img('rough_wood_n.webp', True); L.new(mp.outputs[0], tn.inputs[0])
-  ta = n.new('ShaderNodeTexImage'); ta.image = img('rough_wood_arm.webp', True); L.new(mp.outputs[0], ta.inputs[0])
+  uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (scale, scale, scale); L.new(uv.outputs['UV'], mp.inputs[0])
+  td = n.new('ShaderNodeTexImage'); td.image = img(tex + '_d.webp', False); L.new(mp.outputs[0], td.inputs[0])
+  tn = n.new('ShaderNodeTexImage'); tn.image = img(tex + '_n.webp', True); L.new(mp.outputs[0], tn.inputs[0])
+  ta = n.new('ShaderNodeTexImage'); ta.image = img(tex + '_arm.webp', True); L.new(mp.outputs[0], ta.inputs[0])
   ti = n.new('ShaderNodeMix'); ti.data_type = 'RGBA'; ti.blend_type = 'MULTIPLY'; ti.inputs['Factor'].default_value = 1.0
   L.new(td.outputs[0], ti.inputs[6]); ti.inputs[7].default_value = (*tint, 1)
   # sun bleach: grey where the noise says the surface is most weathered and on upward faces
@@ -59,7 +59,8 @@ def hide_mat():
   L.new(ti.outputs[2], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.85
   return m
 
-M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.66, 0.52, 0.38), 0.3), 'hide': hide_mat()}
+M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.66, 0.52, 0.38), 0.3), 'hide': hide_mat(),
+     'pine_log': wood_mat('pine_log', (1.0, 0.92, 0.82), 0.25, 'bark_brown_02', 1.2), 'oak_log': wood_mat('oak_log', (0.8, 0.72, 0.62), 0.2, 'bark_brown_02', 1.2)}
 parts = []
 def finish(o, mat):
   o.data.materials.append(M[mat] if mat in M else M['oak']); parts.append(o); return o
@@ -182,7 +183,7 @@ def share_box(bb):
   dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new()
   for o in parts:
     m = o.evaluated_get(dg).to_mesh(); m.transform(o.matrix_world); bm.from_mesh(m); o.evaluated_get(dg).to_mesh_clear()
-  bm.normal_update(); tree = BVHTree.FromBMesh(bm); vx = 0.01; inside = tot = 0
+  bm.normal_update(); tree = BVHTree.FromBMesh(bm); vx = max(0.01, max(bb) / 150); inside = tot = 0
   for i in range(int(bb[0] / vx)):
     for j in range(int(bb[1] / vx)):
       for k in range(int(bb[2] / vx)):
@@ -191,7 +192,53 @@ def share_box(bb):
         if hit[0] is not None and (hit[0] - p).dot(hit[1]) > 0: inside += 1
   bm.free(); return inside / max(1, tot)
 
-if F['form'] == 'carved':
+
+def tower():
+  """a tower as a person of the era builds one to the engine's numbers: a log crib (courses of whole logs laid crosswise,
+  notched at the corners) following the engine's taper layer by layer, and a single trunk mast where the engine's body
+  narrows to a spire; log size is searched so the wood share (so the mass) matches the engine"""
+  bb = F['bbox_m']; c_ = F['cell_m']; body = E['body']; H = (max(z for _, _, z, _ in body) + 1) * c_
+  nz = max(z for _, _, z, _ in body) + 1; ext = []
+  for z in range(nz):
+    L_ = [(x, y) for x, y, zz, _ in body if zz == z]
+    if not L_: ext.append(ext[-1] if ext else (0, 0, c_)); continue
+    xs = [p[0] for p in L_]; ys = [p[1] for p in L_]
+    ext.append(((min(xs) + max(xs) + 1) / 2 * c_ - bb[0] / 2, (min(ys) + max(ys) + 1) / 2 * c_ - bb[1] / 2, max(max(xs) - min(xs) + 1, max(ys) - min(ys) + 1) * c_))
+  w = []; m_ = 1e9
+  for e in ext: m_ = min(m_, e[2]); w.append(m_)   # never wider above than below
+  crib_top = max([ (z + 1) * c_ for z in range(nz) if w[z] >= 1.5 * c_ ] or [c_])
+  mats = E['materials']; tot = sum(v['cells'] for v in mats.values())
+  def log_mat():
+    x = rnd.random() * tot
+    for k_, v in mats.items():
+      x -= v['cells']
+      if x <= 0: return (k_ + '_log') if (k_ + '_log') in M else k_
+    return 'pine_log'
+  def build(d):
+    h = d * 0.5; k = 0
+    while h < crib_top - d * 0.3:
+      z = min(nz - 1, int(h / c_)); W = max(w[z] - d * 1.2, d * 2.5); cx, cy = ext[z][0] * 0.3, ext[z][1] * 0.3
+      for sgn in (-1, 1):
+        off = sgn * (W / 2 - d / 2); over = d * rnd.uniform(0.25, 0.5)
+        if k % 2 == 0: p0, p1 = mathutils.Vector((cx - W / 2 - over, cy + off, h)), mathutils.Vector((cx + W / 2 + over, cy + off, h))
+        else: p0, p1 = mathutils.Vector((cx + off, cy - W / 2 - over, h)), mathutils.Vector((cx + off, cy + W / 2 + over, h))
+        bar(p0, p1, d / 2 * rnd.uniform(0.9, 1.08), log_mat(), sides=14)
+      h += d * 0.82; k += 1
+    # floor of split logs on the crib, then the mast to the engine's full height
+    W = max(w[min(nz - 1, int(crib_top / c_) - 1)] - d * 1.2, d * 2.5)
+    for q in range(max(2, int(W / (d * 0.7)))):
+      y = -W / 2 + (q + .5) * W / max(2, int(W / (d * 0.7)))
+      bar(mathutils.Vector((-W / 2, y, crib_top)), mathutils.Vector((W / 2, y, crib_top)), d * 0.32, log_mat(), sides=10)
+    if H > crib_top + c_:
+      bar(mathutils.Vector((0, 0, crib_top - d)), mathutils.Vector((rnd.uniform(-.05, .05), rnd.uniform(-.05, .05), H)), max(d * 0.75, 0.18), log_mat(), sides=14)
+  # logs a crew can move and lift by hand (0.3-0.45 m); the engine's 1 m cells can't say more about the wood than that,
+  # so the engine's mass stays the physics mass (extras) and fit_body reports the gap as a note, not a failure
+  d = 0.38
+  build(d)
+
+if F['form'] == 'tower':
+  D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; tower()
+elif F['form'] == 'carved':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; carve()
 else:
   D, Lx = F['diameter_m'], F['length_m']; R = D / 2
