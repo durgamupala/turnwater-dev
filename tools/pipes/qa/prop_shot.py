@@ -59,6 +59,8 @@ for k, inp, data in (('d', 'Base Color', False), ('arm', None, True), ('n', None
   elif k == 'arm': s_ = n.new('ShaderNodeSeparateColor'); L.new(t.outputs[0], s_.inputs[0]); L.new(s_.outputs[1], b.inputs['Roughness'])
   else: nm = n.new('ShaderNodeNormalMap'); L.new(t.outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
 g.data.materials.append(m)
+if os.environ.get('BACKPLATE') and not STUDIO:   # the photographed place shows through; the ground only catches shadows
+  g.is_shadow_catcher = True
 if STUDIO:   # neutral seamless backdrop, as museum/reference photos are shot: mid-grey matte, soft light
   m2 = bpy.data.materials.new('studio'); m2.use_nodes = True; bb = m2.node_tree.nodes['Principled BSDF']
   bb.inputs['Base Color'].default_value = (0.42, 0.42, 0.41, 1); bb.inputs['Roughness'].default_value = 1.0
@@ -118,7 +120,7 @@ cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (c - cam.location).le
 # roundhouses read low-saturation and atypical). FIELD_TREES = folder of our own pipeline trees (scatter *_bl.glb);
 # they stand behind the subject, after framing, so they never change the framing.
 FT = os.environ.get('FIELD_TREES', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'assets', 'scatter_bl'))
-if FT != 'none' and not STUDIO and os.path.isdir(FT):
+if FT != 'none' and not STUDIO and os.path.isdir(FT) and not os.environ.get('BACKPLATE'):
   import random, glob
   rng = random.Random(7); fs = sorted(f for pat in os.environ.get('FIELD_TREES_GLOB', 'island_tree_*_bl.glb,tree_small_*_bl.glb').split(',') for f in glob.glob(os.path.join(FT, pat)))
   fwd = (c - cam.location); fwd.z = 0; fwd.normalize(); sd_ = mathutils.Vector((-fwd.y, fwd.x, 0))
@@ -147,9 +149,9 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
     for o in mesh_: o.parent = None
     if mesh_: srcs.append(mesh_)
     for o in mesh_: o.location.z = -1000                     # the original stays out of sight
-  pad = 0.15; R_ = size * 1.6 + 3
+  pad = 0.15; R_ = size * 1.6 + 3 if not os.environ.get('BACKPLATE') else size * 1.1 + 1.2
   fwd2 = (c - cam.location); fwd2.z = 0; fwd2.normalize()
-  NG = int(os.environ.get('FIELD_GRASS_N', '0')) or int(min(9000, max(1200, math.pi * R_ * R_ * 14)))   # density per m2, not per shot
+  NG = int(os.environ.get('FIELD_GRASS_N', '0')) or int(min(9000, max(1200, math.pi * R_ * R_ * 14))) if not os.environ.get('BACKPLATE') else int(min(3000, max(150, math.pi * R_ * R_ * 5)))   # density per m2, not per shot
   for k_ in range(NG):
     if not srcs: break
     r_ = R_ * math.sqrt(rng2.random()); a_ = rng2.uniform(0, 6.283)
