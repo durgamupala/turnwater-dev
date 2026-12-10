@@ -110,3 +110,4 @@ build9@p15: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/
 invent21@p22: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent21
 lab2@p15: bash /workspace/src/tools/pipes/qa/realness_lab.sh /workspace/results/era1v9/controls /workspace/results/lab2
 lab3@p15: bash /workspace/src/tools/pipes/qa/realness_lab.sh /workspace/results/era1v9/controls /workspace/results/lab3
+invent22@p22: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent22

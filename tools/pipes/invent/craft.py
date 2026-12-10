@@ -73,8 +73,13 @@ def salt_mat():
   uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.5, 1.5, 1.5); L.new(uv.outputs['UV'], mp.inputs[0])
   td = n.new('ShaderNodeTexImage'); td.image = img('rock_face_d.webp', False); L.new(mp.outputs[0], td.inputs[0])
   tn = n.new('ShaderNodeTexImage'); tn.image = img('rock_face_n.webp', True); L.new(mp.outputs[0], tn.inputs[0])
-  hs = n.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = 0.12; hs.inputs['Value'].default_value = 2.1; L.new(td.outputs[0], hs.inputs['Color'])
-  L.new(hs.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.55
+  hs = n.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = 0.3; hs.inputs['Value'].default_value = 1.7; L.new(td.outputs[0], hs.inputs['Color'])
+  # halite as quarried is rarely pure white: faint amber-pink from iron and clay
+  wt_ = n.new('ShaderNodeMix'); wt_.data_type = 'RGBA'; wt_.blend_type = 'MULTIPLY'; wt_.inputs['Factor'].default_value = 1.0
+  L.new(hs.outputs[0], wt_.inputs[6]); wt_.inputs[7].default_value = (1.0, 0.9, 0.82, 1)
+  L.new(wt_.outputs[2], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.55
+  try: b.inputs['Subsurface Weight'].default_value = 0.2; b.inputs['Subsurface Radius'].default_value = (0.03, 0.025, 0.02)
+  except KeyError: pass
   nm = n.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 1.0; L.new(tn.outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
   return m
 
@@ -222,13 +227,15 @@ def share_box(bb):
   bm.free(); return inside / max(1, tot)
 
 
-def block(cx, cy, z, lx, ly, lz, mat, yaw=0.0):
+def block(cx, cy, z, lx, ly, lz, mat, yaw=0.0, rough=False):
   """one rough dressed stone: a bevelled box, its faces knocked uneven"""
   bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, cy, z + lz / 2), rotation=(0, 0, yaw)); o = bpy.context.object
   o.scale = (lx, ly, lz); bpy.ops.object.transform_apply(scale=True)
   md = o.modifiers.new('bv', 'BEVEL'); md.width = min(lx, ly, lz) * 0.12; md.segments = 2; bpy.ops.object.modifier_apply(modifier='bv')
   bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=2); bpy.ops.object.mode_set(mode='OBJECT')
-  jitter(o, min(lx, ly, lz) * 0.08)
+  jitter(o, min(lx, ly, lz) * (0.14 if rough else 0.08))
+  if rough:   # field stone, not dressed: each sits a little canted and proud or shy of the wall face
+    o.rotation_euler = (rnd.uniform(-.035, .035), rnd.uniform(-.035, .035), yaw + rnd.uniform(-.04, .04)); bpy.ops.object.transform_apply(rotation=True)
   me = o.data; uvl = me.uv_layers[0] if me.uv_layers else me.uv_layers.new(); uvl.name = 'src'; ou, ov = rnd.random(), rnd.random()
   for p in me.polygons:
     ax = max(range(3), key=lambda k: abs(p.normal[k]))
@@ -265,13 +272,38 @@ def stone_build(ext, w, nz, c_, H, crib_top, pick_m, lace=0.0, lace_mat='oak'):
         bar(mathutils.Vector((math.cos(a1) * rr, math.sin(a1) * rr, h + 0.13)), mathutils.Vector((math.cos(a2) * rr, math.sin(a2) * rr, h + 0.13)), 0.13, lace_mat, sides=10)
       h += 0.26; k += 1; continue
     while x < circ - 0.1:
-      ln = min(rnd.uniform(0.45, 0.95), circ - x); a_ = (x + ln / 2) / rr + a0
+      ln = min(rnd.uniform(0.3, 1.1), circ - x); a_ = (x + ln / 2) / rr + a0
       door = h < 1.85 and abs(math.atan2(math.sin(a_ + math.pi / 2), math.cos(a_ + math.pi / 2))) < 0.5 / rr   # doorway facing -y
-      if not door: block(math.cos(a_) * rr, math.sin(a_) * rr, h, t * rnd.uniform(0.9, 1.05), ln * 0.97, hb * rnd.uniform(0.9, 0.99), pick_m(), a_)
+      if not door:
+        # dry stone: stones in a course differ in height (thin ones doubled up), sit proud or shy, small pinning stones in gaps
+        rr_ = rr + rnd.uniform(-0.02, 0.02); hs = hb * rnd.uniform(0.9, 0.99)
+        if rnd.random() < 0.22 and hb > 0.3:
+          h1 = hb * rnd.uniform(0.4, 0.6)
+          block(math.cos(a_) * rr_, math.sin(a_) * rr_, h, t * rnd.uniform(0.85, 1.0), ln * 0.95, h1 * 0.96, pick_m(), a_, True)
+          block(math.cos(a_) * rr_, math.sin(a_) * rr_, h + h1, t * rnd.uniform(0.85, 1.0), ln * rnd.uniform(0.8, 0.95), (hb - h1) * 0.94, pick_m(), a_ + rnd.uniform(-.02, .02), True)
+        else:
+          block(math.cos(a_) * rr_, math.sin(a_) * rr_, h, t * rnd.uniform(0.85, 1.05), ln * 0.98, hs, pick_m(), a_, True)
+          if hb - hs > 0.045:   # a pinning stone wedged into the gap above
+            pa = a_ + rnd.uniform(-0.3, 0.3) * ln / rr
+            block(math.cos(pa) * (rr + t * 0.3), math.sin(pa) * (rr + t * 0.3), h + hs, t * 0.35, rnd.uniform(0.12, 0.22), (hb - hs) * 0.9, pick_m(), pa + rnd.uniform(-.3, .3), True)
       x += ln
     if h < 1.85 <= h + hb:   # one long lintel stone over the doorway
       block(0, -rr, h + hb, t * 1.05, 1.5, 0.3, pick_m(), -math.pi / 2); h += 0.3
     h += hb; k += 1
+  # hearting: the rubble core behind the face stones, so no daylight shows through the joints (doorway left open)
+  bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=rr - t * 0.15, depth=h, end_fill_type='NOTHING', location=(0, 0, h / 2))
+  hc = bpy.context.object; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=max(2, int(h / 1.5))); bpy.ops.object.mode_set(mode='OBJECT')
+  bm = bmesh.new(); bm.from_mesh(hc.data)
+  gone = [f for f in bm.faces if f.calc_center_median().z < 1.85 and f.calc_center_median().y < 0 and abs(f.calc_center_median().x) < 0.5]
+  bmesh.ops.delete(bm, geom=gone, context='FACES'); bm.to_mesh(hc.data); bm.free()
+  jitter(hc, t * 0.1)
+  sd = hc.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = t * 0.35; sd.offset = 0; sd.use_rim = True; bpy.ops.object.modifier_apply(modifier='sd')   # closed: the voxel mass test needs a solid
+  me = hc.data; uvl = me.uv_layers[0] if me.uv_layers else me.uv_layers.new(); uvl.name = 'src'
+  for p in me.polygons:   # same metre projection as the face stones (dominant normal axis), strata laid flat
+    ax = 0 if abs(p.normal.x) > abs(p.normal.y) else 1
+    for li in p.loop_indices:
+      co = me.vertices[me.loops[li].vertex_index].co; uvl.data[li].uv = (co.z, co.y if ax == 0 else co.x)
+  from collections import Counter; finish(hc, Counter(pick_m() for _ in range(64)).most_common(1)[0][0])   # the wall's own stone
   wt = rr - t / 2   # inner face: a floor of logs on the wall top, a ladder up the inside from the doorway
   for q in range(int(2 * wt / 0.3)):
     y = -wt + (q + .5) * 0.3; hw = math.sqrt(max(0.01, wt * wt - y * y))

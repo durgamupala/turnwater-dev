@@ -7,6 +7,10 @@
 # -> standard photo shot under the captured sky (qa/prop_shot.py) -> photo bar against real photos, with a control
 # (a real scanned object of the same craft through the same renderer) (qa/photo_ref.py) -> verdict.json per item.
 set -eE; trap 'echo "RUN_FAIL line $LINENO: $BASH_COMMAND"' ERR; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; shift
+# parse every pipeline script up front: a comment that swallows code otherwise only shows as a missing file much later
+for f in $P/*.py $Q/*.py; do python3 -m py_compile $f; done
+# texel density: a building-sized invention spreads one atlas over ~300 m2, so towers bake at 4k (~250 px/m)
+texres() { grep -qE '"form": "tower"' $1 && echo 4096 || echo 2048; }
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"; BL=$W/blender/blender; SRC=$W/src
 mkdir -p $R/props $R/final $R/shots
 python3 $P/brief.py $P/specs $R/items.json "$@"
@@ -23,7 +27,7 @@ fi
 # second generator: the engine's exact form built from hand-made parts with scanned wood + rawhide, baked (craft.py);
 # image-to-3D flattens see-through lattices, so both paths go through the same gates and the verdict picks
 while read id; do for k in $(seq 1 ${CRAFTS:-2}); do c=$((4 + k))
-  $BL -b -P $P/craft.py -- $R/blk/$id.json $SRC/public/tex/pbr $R/props/$id/raw_$c.glb $k 2048 $R/props/$id/concept_$c.png > $R/props/$id/craft_$c.log 2>&1 || { echo "CRAFT FAIL $id $c"; tail -3 $R/props/$id/craft_$c.log; continue; }
+  $BL -b -P $P/craft.py -- $R/blk/$id.json $SRC/public/tex/pbr $R/props/$id/raw_$c.glb $k $(texres $R/blk/$id.json) $R/props/$id/concept_$c.png > $R/props/$id/craft_$c.log 2>&1 || { echo "CRAFT FAIL $id $c"; tail -3 $R/props/$id/craft_$c.log; continue; }
   grep -h CRAFT_ $R/props/$id/craft_$c.log | tail -2
 done; done < $R/blk/ids.txt
 python3 - "$R" > $R/todo.txt <<'PY'
@@ -36,15 +40,17 @@ for it in json.load(open(R + '/items.json'))['props']:
 PY
 while read id c size tris; do
   d=$R/props/$id/c$c; mkdir -p $d/fit
-  $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && echo 2048 || echo 1024) $R/props/$id/concept_$c.png > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
+  $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && texres $R/props/$id/item.json || echo 1024) $R/props/$id/concept_$c.png > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   FIT=$P/fit_body.py; if grep -qE '"form": "(wheelset|roller)"' $R/props/$id/item.json; then FIT=$P/fit.py; fi
   USE_JSON=$R/props/$id/raw_$c.use.json $BL -b -P $FIT -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
+  # Blender exits 0 on a Python error: a missing output means the script died
+  [ -s $d/fit/${id}_bl.glb ] || { echo "FIT FAIL $id $c (no output)"; grep -m1 -A3 -E "Error|Traceback" $d/fit.log || true; continue; }
   # material sanity before anything is shot or packed: metallic 0, roughness floor; crafted albedo is scan colour with no
   # baked light, so only image-to-3D candidates get their albedo delit
   DELIGHT_MODE=$([ $c -ge 5 ] && echo patch || echo full) $BL -b -P $Q/delight.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $d/fit/delight.json > $d/delight.log 2>&1 || echo "DELIGHT FAIL $id $c"
   grep -h "DELIGHT" $d/delight.log | tail -1
-  $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null
+  $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null || { echo "PACK FAIL $id $c"; continue; }
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
   $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id $c"

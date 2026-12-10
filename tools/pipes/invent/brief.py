@@ -14,7 +14,7 @@ ERA = {   # era palette: how things are made in each era (tools, finish, wear)
 }
 WOOD = {'pine': 'pale yellow-brown pine', 'oak': 'dark brown oak', 'granite': 'grey granite', 'wax': 'dark amber beeswax',
         'rock_salt': 'white rock salt', 'iron': 'dark forged iron', 'bronze': 'golden-brown bronze', 'ice': 'clear ice', 'concrete': 'grey lime concrete'}
-MATQ = {'oak': 'weathered wood', 'pine': 'weathered wood', 'granite': 'dry stone wall', 'rock_salt': 'rock salt',
+MATQ = {'oak': 'weathered wood', 'pine': 'weathered wood', 'granite': 'dry stone wall', 'rock_salt': 'salt mine wall',
         'wax': 'beeswax', 'hide': 'rawhide'}   # short queries: Commons has few on-topic "close up" photos (NO_REFS)
 STYLE = ('single object, whole object fully in frame and centred, three-quarter view from slightly above, isolated on a plain light grey '
          'studio background, soft even overcast light, no people, no text, sharp focus, photorealistic product photograph')
