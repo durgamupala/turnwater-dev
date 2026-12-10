@@ -18,7 +18,8 @@ sky = json.load(open(os.path.join(SKY, 'sky.json')))['times']['late_afternoon']
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(os.path.join(SKY, 'env_late_afternoon.hdr'))
 nt.links.new(env.outputs[0], nt.nodes['Background'].inputs[0])
-sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = 4.0; sun.data.color = sky['sun_rgb']
+sc.view_settings.exposure = -0.8
+sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = 3.0; sun.data.color = sky['sun_rgb']
 sun.rotation_euler = (math.radians(90 - 22), 0, math.radians(sky['sun_azimuth_deg'] + sky.get('yaw_deg', 0)))
 bpy.ops.mesh.primitive_grid_add(x_subdivisions=1024, y_subdivisions=1024, size=size, calc_uvs=True); g = bpy.context.object
 hi = bpy.data.images.load(os.path.join(D, 'height.png')); hi.colorspace_settings.name = 'Non-Color'
@@ -36,9 +37,13 @@ def tex(i):
 cur = tex('forest_ground_04')
 for wv, i in zip(wts, ['leafy_grass', 'sparse_grass', 'brown_mud_02', 'rocky_terrain_02']):
   mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; L.new(wv, mx.inputs['Factor']); L.new(cur, mx.inputs[6]); L.new(tex(i), mx.inputs[7]); cur = mx.outputs[2]
+nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 18; nz.inputs['Detail'].default_value = 6; L.new(uv.outputs['UV'], nz.inputs['Vector'])
+mv = n.new('ShaderNodeMapRange'); mv.inputs[3].default_value = 0.75; mv.inputs[4].default_value = 1.2; L.new(nz.outputs['Fac'], mv.inputs[0])
+mm = n.new('ShaderNodeMix'); mm.data_type = 'RGBA'; mm.blend_type = 'MULTIPLY'; mm.inputs['Factor'].default_value = 1.0; L.new(cur, mm.inputs[6]); L.new(mv.outputs[0], mm.inputs[7]); cur = mm.outputs[2]
 L.new(cur, b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.9; g.data.materials.append(mt)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 28; cam.data.clip_end = size * 3
 import mathutils
-cam.location = (-size * 0.45, -size * 0.45, rng + size * 0.12)
-cam.rotation_euler = (mathutils.Vector((size * 0.05, size * 0.05, rng * 0.3)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+# like an aerial photo from a light aircraft: ~1.2 km above the ground, looking ~35 degrees down across the region
+cam.location = (-size * 0.42, -size * 0.42, T['height_max_m'] - T['height_min_m'] + 1200)
+cam.rotation_euler = (mathutils.Vector((size * 0.1, size * 0.1, 0)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
 sc.render.filepath = OUT; bpy.ops.render.render(write_still=True); print('TERRAIN_RENDER_DONE')

@@ -6,7 +6,7 @@ python3 $P/terrain.py $2 $3 $4 $R 1025
 /workspace/blender/blender -b -P $P/render.py -- $R /workspace/src/public/tex/pbr /workspace/src/public/sky $R/aerial.png > $R/blender.log 2>&1; tail -1 $R/blender.log
 python3 - $R > $R/photo_items.json <<'PY'
 import json, sys; R = sys.argv[1]
-print(json.dumps([{'id': 'terrain_aerial', 'query': 'aerial photograph hills river valley grassland', 'n': 30, 'renders': [R + '/aerial.png']}]))
+print(json.dumps([{'id': 'terrain_aerial', 'query': 'aerial view green hills river valley Scottish Borders', 'n': 30, 'renders': [R + '/aerial.png']}]))
 PY
 python3 $(dirname $P)/qa/photo_ref.py $R/photo_items.json $R/photo || true
 echo TERRAIN_DONE

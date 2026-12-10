@@ -38,7 +38,27 @@ def sample(lat0, lon0, km, res):
   return out
 h = sample(LAT, LON, KM, RES); cell = KM * 1000 / (RES - 1)
 # hydrology: fill pits a little, D8-ish flow accumulation via steepest descent on a smoothed copy
-hs = ndimage.gaussian_filter(h, 1.0); order = np.argsort(-hs, axis=None); acc = np.ones(hs.size, np.float32)
+# priority-flood pit filling (Barnes 2014): a DSM has trees and noise that trap water in tiny pits, so without it
+# no river ever forms. Fill each pit to its spill height plus a tiny gradient so flow keeps moving.
+import heapq
+def fill(z):
+  Hh, Ww = z.shape; out = z.copy(); seen = np.zeros(z.shape, bool); pq = []
+  for y in range(Hh):
+    for x in (0, Ww - 1): heapq.heappush(pq, (out[y, x], y, x)); seen[y, x] = True
+  for x in range(Ww):
+    for y in (0, Hh - 1):
+      if not seen[y, x]: heapq.heappush(pq, (out[y, x], y, x)); seen[y, x] = True
+  eps = 1e-3
+  while pq:
+    v, y, x = heapq.heappop(pq)
+    for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+      yy, xx = y + dy, x + dx
+      if 0 <= yy < Hh and 0 <= xx < Ww and not seen[yy, xx]:
+        seen[yy, xx] = True
+        if out[yy, xx] <= v: out[yy, xx] = v + eps
+        heapq.heappush(pq, (out[yy, xx], yy, xx))
+  return out
+hs = fill(ndimage.gaussian_filter(h, 1.0)); order = np.argsort(-hs, axis=None); acc = np.ones(hs.size, np.float32)
 H, W = hs.shape; flat = hs.ravel()
 nbr = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 for idx in order:
@@ -49,7 +69,8 @@ for idx in order:
       d = (flat[idx] - flat[yy * W + xx]) / math.hypot(dy, dx)
       if d > bd: bd, best = d, yy * W + xx
   if best is not None: acc[best] += acc[idx]
-acc = acc.reshape(H, W); river = np.clip(np.log1p(acc * cell * cell / 1e6) / 3.0, 0, 1)    # catchment km2 -> 0..1
+acc = acc.reshape(H, W); cat = acc * cell * cell / 1e6                                         # upstream catchment, km2
+river = np.clip(np.log10(np.maximum(cat, 1e-4) / 0.05) / 2.0, 0, 1)    # 0.05 km2 -> 0 (rill) ... 5 km2 -> 1 (stream)
 gy, gx = np.gradient(h, cell); slope = np.degrees(np.arctan(np.hypot(gx, gy)))
 rel = h - ndimage.gaussian_filter(h, 6)
 rock = np.clip((slope - 30) / 12, 0, 1)
