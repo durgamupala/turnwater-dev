@@ -165,3 +165,4 @@ water18@p19: SKY=qwantani_afternoon_puresky SCENES=sea bash /workspace/src/tools
 water19@p19: SCENES=shore bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water19 3 1280
 water20@p19: SCENES=river bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water20 3 1280
 hutlab3@p18: bash /workspace/src/tools/pipes/buildings/hut_lab3.sh /workspace/results/hutlab2 /workspace/results/hutlab3
+woodlab1@p19: bash /workspace/src/tools/pipes/qa/wood_lab.sh /workspace/results/woodlab1
