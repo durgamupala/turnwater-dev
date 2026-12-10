@@ -7,7 +7,9 @@
    "size": 1.4,
    "tris": 5000,
    "prompt": "a prehistoric campfire hearth: a ring of fire-blackened rounded river stones around charred split logs and grey ash",
-   "photo_query": "stone campfire ring"
+   "photo_query": "stone campfire ring",
+   "use": "hearth",
+   "density": 2500
   },
   {
    "id": "clay_pot",
@@ -19,7 +21,9 @@
     "a smooth wheel-thrown modern flower pot",
     "a pot with fine horizontal wheel-thrown lines"
    ],
-   "photo_query": "neolithic pottery vessel"
+   "photo_query": "neolithic pottery vessel",
+   "use": "container",
+   "density": 1900
   },
   {
    "id": "reed_basket",
@@ -27,7 +31,9 @@
    "size": 0.6,
    "tris": 4000,
    "prompt": "a tall hand-woven reed carrying basket with a thick braided leather strap, tightly woven natural straw-coloured fibres, worn and slightly frayed",
-   "photo_query": "woven basket"
+   "photo_query": "woven basket",
+   "use": "container",
+   "density": 350
   },
   {
    "id": "hand_axe",
@@ -39,7 +45,9 @@
     "a metal axe head",
     "an axe with a wooden handle"
    ],
-   "photo_query": "acheulean hand axe"
+   "photo_query": "acheulean hand axe",
+   "use": "grip",
+   "density": 2600
   },
   {
    "id": "quern",
@@ -47,7 +55,9 @@
    "size": 0.6,
    "tris": 3500,
    "prompt": "a prehistoric saddle quern: a large flat granite grinding slab worn into a shallow dip, with a smaller oval rubbing stone resting on it and a little ground grain",
-   "photo_query": "saddle quern"
+   "photo_query": "saddle quern",
+   "use": "grind",
+   "density": 2600
   },
   {
    "id": "firewood",
@@ -55,7 +65,9 @@
    "size": 1.2,
    "tris": 6000,
    "prompt": "a neat stacked pile of split firewood logs with bark, dry weathered wood, about a metre long",
-   "photo_query": "firewood stack"
+   "photo_query": "firewood stack",
+   "use": "carry",
+   "density": 650
   },
   {
    "id": "hide_tent",
@@ -67,7 +79,10 @@
     "a modern camping tent",
     "a canvas tipi with painted patterns"
    ],
-   "photo_query": "skin tent"
+   "photo_query": "skin tent",
+   "use": "building",
+   "density": 0,
+   "note": "image-to-3D gives a sealed shell; the enterable version comes from tools/pipes/buildings"
   },
   {
    "id": "sledge",
@@ -75,7 +90,9 @@
    "size": 2.4,
    "tris": 6000,
    "prompt": "a primitive wooden drag sledge: two long curved runners with crossbars lashed on with rawhide cords, rough hand-hewn timber",
-   "photo_query": "wooden sledge"
+   "photo_query": "wooden sledge",
+   "use": "drag",
+   "density": 650
   },
   {
    "id": "water_skin",
@@ -83,7 +100,9 @@
    "size": 0.5,
    "tris": 2500,
    "prompt": "a primitive leather water skin bag sewn from goat hide, bulging with water, tied neck with a cord and a carrying thong",
-   "photo_query": "leather water bag"
+   "photo_query": "leather water bag",
+   "use": "container",
+   "density": 950
   },
   {
    "id": "fire_stones",
@@ -95,7 +114,9 @@
     "a lighter",
     "a single rock"
    ],
-   "photo_query": "flint strike-a-light"
+   "photo_query": "flint strike-a-light",
+   "use": "grip",
+   "density": 2600
   },
   {
    "id": "longhouse",
@@ -107,7 +128,10 @@
     "a modern house",
     "a stone cottage with windows"
    ],
-   "photo_query": "reconstructed longhouse"
+   "photo_query": "reconstructed longhouse",
+   "use": "building",
+   "density": 0,
+   "note": "image-to-3D gives a sealed shell; the enterable version comes from tools/pipes/buildings"
   },
   {
    "id": "drying_rack",
@@ -115,7 +139,9 @@
    "size": 2.2,
    "tris": 5000,
    "prompt": "a sturdy wooden drying rack of lashed poles with a stretched animal hide tied in the frame by cords",
-   "photo_query": "hide tanning frame"
+   "photo_query": "hide tanning frame",
+   "use": "none",
+   "density": 600
   }
  ]
 }

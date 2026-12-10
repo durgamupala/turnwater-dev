@@ -41,9 +41,10 @@ if planes:
   near = [c for c in cands if c[2].z <= -math.cos(math.radians(55))]
   default = max(near, key=lambda c: c[1]) if near else max(cands, key=lambda c: c[0])
   stablest = max(cands, key=lambda c: c[0])
-  # topple only when the photo pose really can't stand (10 Dec: an upright pot was flipped onto its rim, because
-  # an open rim is a big low support too). Standing = footprint/CoM-height ratio >= 0.6.
-  pick = stablest if (stablest[0] > default[0] * 2.5 and default[4] < 0.6) else default
+  # (10 Dec: a stricter rule was tried after a pot thumbnail was misread as upside down; the full render showed it
+  # upright, and this rule is what turned an upside-down image-to-3D pot the right way up, so it stays. Containers are
+  # now also checked by qa/use_props.py: an inverted or sealed pot holds no water and fails.)
+  pick = stablest if stablest[0] > default[0] * 2.5 else default
   q = pick[2].rotation_difference(mathutils.Vector((0, 0, -1))); ang = math.degrees(q.angle)
   if ang > 1.5: ob.data.transform(q.to_matrix().to_4x4())
   REST = {'rotated_deg': round(ang, 1), 'default_stand_ratio': round(default[4], 3), 'stability': round(pick[0], 4), 'best_stability': round(stablest[0], 4),

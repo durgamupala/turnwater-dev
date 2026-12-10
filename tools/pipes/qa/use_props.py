@@ -1,0 +1,106 @@
+# Usability data + gate for hand-scale items (Blender, CPU). Measures what the game needs to let people USE the thing
+# and checks it against what the item is for (props.json "use"):
+#   container - water it holds when filled from above (voxel drain test); gate: >= 30% of its outer volume
+#               (a pot that came out solid or upside down holds nothing and fails)
+#   grip      - bulk thickness along the long axis (where a hand closes); gate: 1.5-7 cm
+#   sit       - flat top area at 0.3-0.6 m; gate: >= 0.1 m2 within 3 cm of level
+#   carry     - mass from volume x density <= 25 kg for one person (else two-person / drag)
+#   grind / hearth / none - recorded only
+# Writes root extras {"tw": {...}} into a copy of the glb so the game reads them, plus a report.
+#   python use_props.py -- IN_bl.glb OUT_bl.glb USE DENSITY_KG_M3 REPORT.json
+import bpy, sys, json, math
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+A = sys.argv[sys.argv.index('--') + 1:]; IN, OUT, USE, DENS, REP = A[0], A[1], A[2], float(A[3]), A[4]
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN)
+sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
+def lod_of(o):
+  while o:
+    if '_LOD' in o.name: return o.name.rsplit('_LOD', 1)[1][:1]
+    o = o.parent
+  return None
+# LOD0 only (LOD nodes may be empties with the meshes as children; overlaying all LODs breaks the inside test)
+ms = [o for o in sc.objects if o.type == 'MESH' and lod_of(o) in (None, '0')]
+vs, fs = [], []
+for o in ms:
+  e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(vs)
+  vs += [M @ v.co for v in me.vertices]; fs += [[b + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
+B = BVHTree.FromPolygons(vs, fs); V = np.array([v[:] for v in vs]); lo, hi = V.min(0), V.max(0); dims = hi - lo
+N = 48; step = float(dims.max() / N)
+gx = np.arange(lo[0] + step / 2, hi[0], step); gy = np.arange(lo[1] + step / 2, hi[1], step); gz = np.arange(lo[2] + step / 2, hi[2], step)
+solid = np.zeros((len(gx), len(gy), len(gz)), bool)
+for i, x in enumerate(gx):
+  for j, y in enumerate(gy):
+    # parity along +z: count crossings (robust for open, non-manifold scans: odd = inside)
+    z0 = lo[2] - 0.01; hits = []; p = Vector((x, y, z0))
+    while True:
+      h = B.ray_cast(p, Vector((0, 0, 1)), float(hi[2] - p.z + 0.02))
+      if h[0] is None: break
+      hits.append(h[0].z); p = h[0] + Vector((0, 0, 1e-4))
+      if len(hits) > 40: break
+    for k in range(0, len(hits) - 1, 2):
+      solid[i, j, (gz > hits[k]) & (gz < hits[k + 1])] = True
+# thin shells (single-surface walls from image-to-3D) have no inside for the parity test: voxels the surface passes
+# through count as solid too, so a thin pot wall still holds water
+for i, x in enumerate(gx):
+  for j, y in enumerate(gy):
+    for k, z in enumerate(gz):
+      if not solid[i, j, k] and B.find_nearest(Vector((x, y, z)), step * 0.87)[0] is not None: solid[i, j, k] = True
+cell = step ** 3; vol_solid = float(solid.sum() * cell)
+rep = {'use': USE, 'size_m': [round(float(d), 3) for d in dims], 'solid_l': round(vol_solid * 1000, 2), 'mass_kg': round(vol_solid * DENS, 2)}
+gates = {}
+if USE == 'container':
+  # water held: pour from above; an empty voxel drains if it can reach the grid's sides or bottom moving only down or
+  # sideways. Held = empty voxels that can't drain. (An upside-down pot holds nothing; a solid lump holds nothing.)
+  E = ~solid; D = np.zeros_like(solid)
+  D[0, :, :] |= E[0]; D[-1, :, :] |= E[-1]; D[:, 0, :] |= E[:, 0]; D[:, -1, :] |= E[:, -1]; D[:, :, 0] |= E[:, :, 0]
+  for _ in range(400):
+    N_ = D.copy()
+    N_[1:] |= D[:-1]; N_[:-1] |= D[1:]; N_[:, 1:] |= D[:, :-1]; N_[:, :-1] |= D[:, 1:]     # sideways
+    N_[:, :, 1:] |= D[:, :, :-1]                                                          # voxel above a drained one drains
+    N_ &= E
+    if (N_ == D).all(): break
+    D = N_
+  # ...and it must be FILLABLE: poured from above, water falls/spreads through empty voxels from the top boundary.
+  # A sealed shell (image-to-3D often caps a pot's mouth) holds nothing a person could pour in.
+  Fz = np.zeros_like(solid); Fz[:, :, -1] = E[:, :, -1]
+  for _ in range(400):
+    N_ = Fz.copy(); N_[:, :, :-1] |= Fz[:, :, 1:]                                     # falls down
+    N_[1:] |= Fz[:-1]; N_[:-1] |= Fz[1:]; N_[:, 1:] |= Fz[:, :-1]; N_[:, :-1] |= Fz[:, 1:]   # spreads
+    N_ &= E
+    if (N_ == Fz).all(): break
+    Fz = N_
+  held = E & ~D & Fz
+  rep['sealed_cavity_l'] = round(float((E & ~D & ~Fz).sum() * cell) * 1000, 2)
+  outer = float((solid | held).sum() * cell)
+  rep['holds_l'] = round(float(held.sum() * cell) * 1000, 2); rep['held_share'] = round(float(held.sum() * cell) / max(1e-9, outer), 3)
+  gates['holds_water'] = rep['held_share'] >= 0.3
+elif USE == 'grip':
+  # hand-held: the bulk of the body (80th percentile of each slice's smaller extent along the long axis) must fit a hand
+  ax = int(np.argmax(dims)); thick = []
+  for k in range(solid.shape[ax]):
+    sl = np.take(solid, k, axis=ax)
+    if sl.any():
+      a_ = np.nonzero(sl.any(1))[0]; b_ = np.nonzero(sl.any(0))[0]
+      thick.append(float(min(a_.max() - a_.min() + 1, b_.max() - b_.min() + 1) * step))
+  t80 = float(np.percentile(thick, 80)) if thick else None
+  rep['grip_thickness_m'] = round(t80, 3) if thick else None
+  gates['grip'] = bool(thick) and 0.015 <= t80 <= 0.07
+elif USE == 'sit':
+  best = 0
+  for k, z in enumerate(gz):
+    if 0.3 <= z <= 0.6:
+      top = solid[:, :, k] & ~solid[:, :, min(k + 1, len(gz) - 1)]; best = max(best, float(top.sum() * step * step))
+  rep['seat_m2'] = round(best, 3); gates['seat'] = best >= 0.1
+if USE in ('carry', 'container', 'grip'):
+  gates['one_person_carry'] = rep['mass_kg'] <= 25
+rep['gates'] = gates; rep['verdict'] = 'PASS' if all(gates.values()) else ('FIX' if gates else 'INFO')
+root = bpy.data.objects.new('use_root', None); sc.collection.objects.link(root)
+for o in list(sc.objects):
+  if o.parent is None and o != root: o.parent = root
+root['tw'] = json.dumps({k: v for k, v in rep.items() if k not in ('gates',)})
+for o in sc.objects: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True)
+json.dump(rep, open(REP, 'w'), indent=1)
+print('USE', USE, rep['verdict'], json.dumps(rep))

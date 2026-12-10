@@ -55,6 +55,17 @@ def stats(im):
   colourful = np.hypot(rg.std(), yb.std()) + 0.3 * np.hypot(rg.mean(), yb.mean())
   return np.array([l.mean(), l.std(), sat.mean(), colourful])
 NAMES = ['luma', 'contrast', 'saturation', 'colourfulness']
+def temb(texts):
+  _load(); tok = open_clip.get_tokenizer('ViT-L-14')
+  with torch.no_grad(): t = model.encode_text(tok(texts).to(dev))
+  return (t / t.norm(dim=-1, keepdim=True)).cpu().numpy()
+def on_topic(P, query):
+  """indices of reference photos that actually show the subject (10 Dec, from the invention thread: Commons returned
+  pavilions and drawings for 'ancient wooden trough'). Zero-shot: the photo must match 'a photo of <query>' better
+  than generic off-topic captions."""
+  T = temb(['a photo of ' + query, 'a drawing, diagram, map or illustration', 'a building or landscape', 'text or a document', 'a group of people'])
+  sc_ = 100 * P @ T.T; pr = np.exp(sc_ - sc_.max(1, keepdims=True)); pr /= pr.sum(1, keepdims=True)
+  return [i for i in range(len(P)) if pr[i, 0] >= 0.5 or ('building' in query or 'house' in query or 'landscape' in query or 'aerial' in query or 'valley' in query) and pr[i, 0] + pr[i, 2] >= 0.6]
 def dedupe(P):
   """indices of photos that are not near-copies of an earlier one (Commons often holds the same museum shot 3-4
   times, which skews the real-photo cloud: 10 Dec, clay pot set had one photo x4)"""
@@ -69,8 +80,8 @@ def reference(query, n=24):
     try: ims.append(fetch(u))
     except Exception: pass
   if len(ims) < 6: return None
-  P = emb(ims); P = P[dedupe(P)]
-  if len(P) < 6: return None
+  P = emb(ims); P = P[dedupe(P)]; P = P[on_topic(P, query)]
+  if len(P) < 8: return None
   c = P.mean(0); cn = c / np.linalg.norm(c)
   loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))]) / np.linalg.norm(c)
   return {'P': P, 'cn': cn, 'loo': loo, 'n': len(ims)}
@@ -86,7 +97,8 @@ if __name__ == '__main__':
      except Exception: pass
    if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
    P = emb(ims); kk = dedupe(P); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
-   if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
+   kk = on_topic(P, s['query']); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
+   if len(ims) < 8: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
    c = P.mean(0)
    loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others
    st = np.array([stats(i) for i in ims]); mu, sd = st.mean(0), st.std(0) + 1e-6

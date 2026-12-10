@@ -61,4 +61,11 @@ print(json.dumps([{'id': p['id'], 'query': p.get('photo_query', p['name']), 'n':
   for p in cfg['props'] if os.path.exists('%s/final/%s_bl.glb' % (R, p['id']))]))
 EOF
 python3 $(dirname $P)/qa/photo_ref.py $R/final/photo_items.json $R/final/photo || true
+# usability: what each item is for, measured and checked (water held, grip, seat, one-person carry)
+mkdir -p $R/final/use
+python3 -c "import json;[print(p['id'],p.get('use','none'),p.get('density',1000)) for p in json.load(open('$P/props.json'))['props']]" | while read id use dens; do
+  [ -f $R/final/${id}_bl.glb ] || continue
+  case $use in container|grip|sit|carry) ;; *) continue;; esac
+  $W/blender/blender -b -P $(dirname $P)/qa/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb $use $dens $R/final/use/${id}.json 2>&1 | grep '^USE' || echo "USE FAIL $id"
+done
 echo PROPS_DONE
