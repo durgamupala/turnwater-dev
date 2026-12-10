@@ -86,7 +86,7 @@ def shot(name, pos, look=(0, 0, 0), lens=50, spin=0, sun_dir=None):
   sc.render.filepath = OUT + '_' + name + '.png'; bpy.ops.render.render(write_still=True)
 # full disk: sun ~15 degrees off the camera axis (like DSCOVR / Apollo 17), disk fills ~90% of frame
 fs = (FULL_CAM.normalized() + mathutils.Vector((0.0, 0.0, 0.0)) + FULL_CAM.normalized().cross(mathutils.Vector((0, 0, 1))).normalized() * 0.27)
-shot('full', tuple(FULL_CAM), lens=64, spin=(205 if EARTH else 150), sun_dir=fs)   # Earth control shows Africa/Europe like most real full-disk photos
+shot('full', tuple(FULL_CAM), lens=64, spin=150, sun_dir=fs)   # same view for Earth and Veyra: the control must differ only in the planet, not in what part of it faces us
 shot('crescent', (-1.2, -3.8, 0.6), lens=50, spin=40)
 shot('limb', (1.55, -0.65, 0.45), look=(0.3, 0.4, 0.55), lens=35, spin=100)
 print('PLANET_RENDER_DONE')
