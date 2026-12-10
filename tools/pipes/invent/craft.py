@@ -73,10 +73,14 @@ def jitter(o, amt, along=None):
     v.co += mathutils.Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * amt * 0.15
   bm.to_mesh(o.data); bm.free()
 
-def grain_uv(o, kind, r_major=0.0):
+def grain_uv(o, kind, r_major=0.0, r_minor=0.02):
   """UVs in metres with the scan's grain (its V direction) along the part: bars along local Z, hoops round local Z"""
   me = o.data; uvl = me.uv_layers[0] if me.uv_layers else me.uv_layers.new(); ou, ov = rnd.random(), rnd.random()
   for poly in me.polygons:
+    if kind == 'bar' and abs(poly.normal.z) > 0.7:   # end cap: planar, shows end grain
+      for li in poly.loop_indices:
+        c = me.vertices[me.loops[li].vertex_index].co; uvl.data[li].uv = (ou + 0.5 + c.x, ov + 0.5 + c.y)
+      continue
     us = []
     for li in poly.loop_indices:
       c = me.vertices[me.loops[li].vertex_index].co
@@ -89,8 +93,8 @@ def grain_uv(o, kind, r_major=0.0):
       while q[0] - u0 > math.pi: q[0] -= 2 * math.pi
       while q[0] - u0 < -math.pi: q[0] += 2 * math.pi
     for li, q in zip(poly.loop_indices, us):
-      rr = q[1] if kind == 'bar' else 0.02
-      uvl.data[li].uv = (ou + q[0] * max(rr, 0.01), ov + q[2])
+      rr = q[1] if kind == 'bar' else r_minor
+      uvl.data[li].uv = (ou + q[0] * max(rr, 0.002), ov + q[2])
   uvl.name = 'src'
 
 def bar(p0, p1, r, mat, sides=None):
@@ -108,7 +112,7 @@ def lash(p, axis, r):
     bpy.ops.mesh.primitive_torus_add(major_radius=r * rnd.uniform(1.12, 1.22), minor_radius=r * 0.17, major_segments=12, minor_segments=4,
                                      location=p + q @ mathutils.Vector((0, 0, off)))
     o = bpy.context.object; o.rotation_euler = (q @ mathutils.Quaternion((1, 0, 0), rnd.uniform(-0.15, 0.15))).to_euler()
-    grain_uv(o, 'hoop', r); jitter(o, r * 0.08); out = finish(o, 'hide')
+    grain_uv(o, 'hoop', r * 1.17, r * 0.17); jitter(o, r * 0.08); out = finish(o, 'hide')
   return out
 
 D, Lx = F['diameter_m'], F['length_m']; R = D / 2
@@ -136,7 +140,7 @@ def wheel(x0, x1, bw, keep):
   """one open cage wheel between x0 and x1: a hoop on each face with crossed slats, axial bars round the rim"""
   for fx in (x0 + bw / 2, x1 - bw / 2):
     bpy.ops.mesh.primitive_torus_add(major_radius=R - bw / 2, minor_radius=bw / 2, major_segments=64, minor_segments=8, location=(fx, 0, R), rotation=(0, math.pi / 2, 0))
-    h = bpy.context.object; grain_uv(h, 'hoop', R - bw / 2); jitter(h, bw * 0.3); finish(h, pick('ends'))
+    h = bpy.context.object; grain_uv(h, 'hoop', R - bw / 2, bw / 2); jitter(h, bw * 0.3); finish(h, pick('ends'))
     for k in (-1, 0, 1):
       for ang in (0, math.pi / 2):
         off = k * R * 0.5 + rnd.uniform(-0.01, 0.01); hh = math.sqrt(max(0, (R - bw) ** 2 - off ** 2))
@@ -200,7 +204,12 @@ for l in list(ob.data.uv_layers):
 try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50))
 except Exception: bpy.ops.object.shade_smooth()
 bake_uv = ob.data.uv_layers.new(name='bake'); ob.data.uv_layers.active = bake_uv
-bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(island_margin=0.004, angle_limit=math.radians(60)); bpy.ops.object.mode_set(mode='OBJECT')
+# bake atlas = the grain UVs packed at one texel density (long strips per bar/hoop instead of hundreds of chips)
+for l_s, l_b in zip(src_uv.data, bake_uv.data): l_b.uv = l_s.uv
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
+try: bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, margin=0.002)
+except TypeError: bpy.ops.uv.pack_islands(rotate=True, margin=0.002)
+bpy.ops.object.mode_set(mode='OBJECT')
 for m in M.values():   # the materials read the source UVs, the bake writes the atlas
   for nd in m.node_tree.nodes:
     if nd.type == 'TEX_COORD':
@@ -239,3 +248,10 @@ ob.data.uv_layers.remove(ob.data.uv_layers['src']); ob.data.uv_layers['bake'].ac
 ob.name = 'raw'
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)
 print('CRAFT_DONE', len(ob.data.polygons), 'faces')
+if len(a) > 5:
+  w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.6, 0.62, 0.66, 1)
+  bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians(30))); bpy.context.object.data.energy = 3.5
+  bpy.ops.object.camera_add(location=(D * 1.9, -D * 1.9, D * 1.25)); c = bpy.context.object; sc.camera = c
+  c.rotation_euler = (mathutils.Vector((0, 0, R)) - c.location).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = 45
+  sc.view_settings.view_transform = 'AgX'; sc.cycles.samples = 48; sc.render.resolution_x = sc.render.resolution_y = 1024
+  sc.render.filepath = a[5]; bpy.ops.render.render(write_still=True); print('CRAFT_REF', a[5])

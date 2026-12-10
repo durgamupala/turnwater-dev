@@ -20,8 +20,8 @@ python3 $(dirname $P)/props/generate.py $R/items.json $W/ComfyUI $R/props --cand
 # second generator: the engine's exact form built from hand-made parts with scanned wood + rawhide, baked (craft.py);
 # image-to-3D flattens see-through lattices, so both paths go through the same gates and the verdict picks
 while read id; do for k in $(seq 1 ${CRAFTS:-2}); do c=$((4 + k))
-  $BL -b -P $P/craft.py -- $R/blk/$id.json $SRC/public/tex/pbr $R/props/$id/raw_$c.glb $k 2048 > $R/props/$id/craft_$c.log 2>&1 || { echo "CRAFT FAIL $id $c"; tail -3 $R/props/$id/craft_$c.log; continue; }
-  cp $R/props/$id/concept_0.png $R/props/$id/concept_$c.png; grep -h CRAFT_ $R/props/$id/craft_$c.log | tail -2
+  $BL -b -P $P/craft.py -- $R/blk/$id.json $SRC/public/tex/pbr $R/props/$id/raw_$c.glb $k 2048 $R/props/$id/concept_$c.png > $R/props/$id/craft_$c.log 2>&1 || { echo "CRAFT FAIL $id $c"; tail -3 $R/props/$id/craft_$c.log; continue; }
+  grep -h CRAFT_ $R/props/$id/craft_$c.log | tail -2
 done; done < $R/blk/ids.txt
 python3 - "$R" > $R/todo.txt <<'PY'
 import json, sys, glob, os
@@ -33,7 +33,7 @@ for it in json.load(open(R + '/items.json'))['props']:
 PY
 while read id c size tris; do
   d=$R/props/$id/c$c; mkdir -p $d/fit
-  $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris 1024 $R/props/$id/concept_$c.png > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
+  $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && echo 2048 || echo 1024) $R/props/$id/concept_$c.png > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   $BL -b -P $P/fit.py -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null

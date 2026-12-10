@@ -55,7 +55,7 @@ def item(s):
   form, text, avoid, photo, fit = roller(s)
   size = max(fit['diameter_m'], fit['length_m'])
   return {'id': s['id'], 'name': 'ancient wooden ' + ('wheel pair on a short axle' if form == 'wheelset' else 'load roller'), 'size': round(size, 3),
-          'tris': 6000, 'prompt': text, 'avoid': avoid, 'photo': photo, 'fit': fit,
+          'tris': 12000, 'prompt': text, 'avoid': avoid, 'photo': photo, 'fit': fit,
           'engine': {k: s[k] for k in ('need', 'name', 'their_word', 'said', 'credit', 'place', 'world_day', 'mass_kg', 'com_m', 'materials', 'judged', 'novelty', 'rolling') if k in s}}
 
 
