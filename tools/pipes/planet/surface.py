@@ -55,35 +55,42 @@ keep = (ef[:, 4] > 0.985) & (np.array([p[0] for p in ep]) * T >= O) & (np.array(
 ef, ep = ef[keep], [p for p, k in zip(ep, keep) if k]
 wts = np.array([1 / 5.0, 1 / 450.0, 1 / 220.0, 1 / 260.0], np.float32)
 tree = cKDTree(ef[:, :4] * wts)
-vf, vp = tilefeat(vm, vland, vcd)
-rng = np.random.default_rng(7)
-acc = np.zeros((H, W, 3), np.float32); wsum = np.zeros((H, W), np.float32)
 win1 = np.sin(np.linspace(0, np.pi, S)) ** 2 + 1e-3; win = np.outer(win1, win1).astype(np.float32)
-used = 0
-# coherent synthesis: a tile prefers to continue the Earth region its left / upper neighbour was copied from,
-# so whole stretches of real landscape carry over instead of a checkerboard of unrelated patches
-nx_t = W // T; src_of = {}
-ep_idx = {p: n for n, p in enumerate(ep)}
-for (j, i), f in zip(vp, vf):
-  if f[4] <= 0.001: continue
-  q = f[:4].copy(); q[3] = max(q[3], 20); qw = q * wts
-  d, k = tree.query(qw, k=10)
-  best = k[0]; bestd = d[0]
-  cands = [ep[k[rng.integers(0, 4)]]]
-  for nb, (dj_, di_) in (((j, (i - 1) % nx_t), (0, 1)), ((j - 1, i), (1, 0))):
-    if nb in src_of:
-      sj_, si_ = src_of[nb]; c = (sj_ + dj_, (si_ + di_) % nx_t)
-      if c in ep_idx:
-        cd_ = np.linalg.norm(ef[ep_idx[c], :4] * wts - qw)
-        if cd_ < bestd * 2.6 + 0.6: cands.insert(0, c)
-  pick = cands[0]; src_of[(j, i)] = pick
-  sj, si = pick[0] * T - O, pick[1] * T - O
-  cols = np.arange(si, si + S) % W
-  patch = bm[sj:sj + S][:, cols]
-  dj = j * T - O; rows = np.arange(dj, dj + S); okr = (rows >= 0) & (rows < H); dcols = np.arange(i * T - O, i * T - O + S) % W
-  acc[np.ix_(rows[okr], dcols)] += patch[okr] * win[okr][..., None]; wsum[np.ix_(rows[okr], dcols)] += win[okr]
-  used += 1
-mosaic = acc / np.maximum(wsum, 1e-6)[..., None]
+nx_t = W // T; ep_idx = {p: n for n, p in enumerate(ep)}
+def synth(shift, seed):
+  # one coherent synthesis on a tile grid offset by `shift` px; returns mosaic + a confidence map that is 1 at
+  # tile centres and ~0 on this grid's seams
+  sv = lambda a_: np.roll(a_, (-shift, -shift), (0, 1))
+  vf, vp = tilefeat(sv(vm), sv(vland), sv(vcd))
+  rng = np.random.default_rng(seed); acc = np.zeros((H, W, 3), np.float32); wsum = np.zeros((H, W), np.float32); src_of = {}; used = 0
+  # coherent synthesis: a tile prefers to continue the Earth region its left / upper neighbour was copied from
+  for (j, i), f in zip(vp, vf):
+    if f[4] <= 0.001: continue
+    q = f[:4].copy(); q[3] = max(q[3], 20); qw = q * wts
+    d, k = tree.query(qw, k=10)
+    best = k[0]; bestd = d[0]
+    cands = [ep[k[rng.integers(0, 4)]]]
+    for nb, (dj_, di_) in (((j, (i - 1) % nx_t), (0, 1)), ((j - 1, i), (1, 0))):
+      if nb in src_of:
+        sj_, si_ = src_of[nb]; c = (sj_ + dj_, (si_ + di_) % nx_t)
+        if c in ep_idx:
+          cd_ = np.linalg.norm(ef[ep_idx[c], :4] * wts - qw)
+          if cd_ < bestd * 2.6 + 0.6: cands.insert(0, c)
+    pick = cands[0]; src_of[(j, i)] = pick
+    sj, si = pick[0] * T - O, pick[1] * T - O
+    cols = np.arange(si, si + S) % W
+    patch = bm[sj:sj + S][:, cols]
+    dj = j * T - O; rows = np.arange(dj, dj + S); okr = (rows >= 0) & (rows < H); dcols = np.arange(i * T - O, i * T - O + S) % W
+    acc[np.ix_(rows[okr], dcols)] += patch[okr] * win[okr][..., None]; wsum[np.ix_(rows[okr], dcols)] += win[okr]
+    used += 1
+  mos = acc / np.maximum(wsum, 1e-6)[..., None]
+  tri = 1 - np.abs(((np.arange(W) % T) + 0.5) / T * 2 - 1); trj = 1 - np.abs(((np.arange(H) % T) + 0.5) / T * 2 - 1)
+  conf = np.minimum(trj[:, None], tri[None, :]) + 0.02
+  back = lambda a_: np.roll(a_, (shift, shift), (0, 1))
+  return back(mos), back(conf), used
+mA, cA, used = synth(0, 7); mB, cB, _ = synth(T // 2, 8)
+# v5c: two syntheses whose seams fall on each other's tile centres, blended by confidence -> no grid survives
+mosaic = (mA * cA[..., None] + mB * cB[..., None]) / (cA + cB)[..., None]
 print('land tiles', used, flush=True)
 # harmonise: large-scale colour from a heavy masked blur of the mosaic (smooth biome gradients, no tile edges),
 # fine detail from the patches' own high frequencies, mid band damped
@@ -103,8 +110,10 @@ det = det * np.clip(Et / E, 0.6, 1.6)[..., None]
 relief = vm - ndimage.gaussian_filter(vm, T / 2, mode=('reflect', 'wrap')); relief = relief / (np.std(relief[vland]) + 1e-6)
 wet = ndimage.gaussian_filter(np.clip(-relief, -2, 2), 2, mode=('reflect', 'wrap'))[..., None]
 hilo = np.clip((vm - ndimage.gaussian_filter(vm, T * 3, mode=('reflect', 'wrap'))) / 1500, -1, 1)[..., None]
-green = np.array([-0.025, 0.005, -0.02], np.float32); pale = np.array([0.03, 0.025, 0.015], np.float32)
-landcol = lo + wet * green - np.clip(hilo, 0, 1) * green + np.clip(hilo, 0, 1) * pale * 0.8 + (mid - lo) * 0.04 + det * 1.15
+green = np.array([-0.025, 0.005, -0.02], np.float32); pale = np.array([0.012, 0.01, 0.004], np.float32)
+landcol = lo + wet * green - np.clip(hilo, 0, 1) * green + np.clip(hilo, 0, 1) * pale * 0.8 + (mid - lo) * 0.04 + det * 1.4
+# saturation lift measured against Earth by the gate (v5b was -16%)
+lg = landcol.mean(-1, keepdims=True); landcol = lg + (landcol - lg) * 1.15
 # snow where it belongs: high ground and polar land, textured by the patch detail
 # v5 polar ice: its own field (latitude + height + broad noise), never Earth tiles, so no stair-stepped caps
 icen = ndimage.gaussian_filter(np.random.default_rng(11).random((H // 8, W // 8)).astype(np.float32), (3, 3), mode=('reflect', 'wrap'))

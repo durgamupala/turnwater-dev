@@ -49,7 +49,7 @@ geo = n.new('ShaderNodeNewGeometry'); dl = n.new('ShaderNodeVectorMath'); dl.ope
 L.new(geo.outputs['Normal'], dl.inputs[0]); dl.inputs[1].default_value = SUN
 if msk:
   tm = tex(msk); sp = n.new('ShaderNodeSeparateColor'); L.new(tm.outputs[0], sp.inputs[0])
-  rough = n.new('ShaderNodeMapRange'); L.new(sp.outputs[0], rough.inputs[0]); rough.inputs[3].default_value = 0.85; rough.inputs[4].default_value = 0.3
+  rough = n.new('ShaderNodeMapRange'); L.new(sp.outputs[0], rough.inputs[0]); rough.inputs[3].default_value = 0.85; rough.inputs[4].default_value = 0.45
   L.new(rough.outputs[0], b.inputs['Roughness'])
   night = n.new('ShaderNodeMapRange'); L.new(dl.outputs['Value'], night.inputs[0]); night.inputs[1].default_value = 0.05; night.inputs[2].default_value = -0.15
   em = n.new('ShaderNodeMath'); em.operation = 'MULTIPLY'; L.new(sp.outputs[2], em.inputs[0]); L.new(night.outputs[0], em.inputs[1])
@@ -64,7 +64,7 @@ C = sphere('clouds', 1.006, 192)
 cm = bpy.data.materials.new('clouds'); cm.use_nodes = True; n2 = cm.node_tree.nodes; L2 = cm.node_tree.links
 tc2 = n2.new('ShaderNodeTexCoord'); t2 = n2.new('ShaderNodeTexImage'); t2.image = cl; L2.new(tc2.outputs['UV'], t2.inputs[0])
 b2 = n2['Principled BSDF']; b2.inputs['Base Color'].default_value = (0.95, 0.95, 0.95, 1); b2.inputs['Roughness'].default_value = 0.9
-mix = n2.new('ShaderNodeMixShader'); tr = n2.new('ShaderNodeBsdfTransparent'); L2.new(t2.outputs[0], mix.inputs[0])
+mix = n2.new('ShaderNodeMixShader'); tr = n2.new('ShaderNodeBsdfTransparent'); cg = n2.new('ShaderNodeMath'); cg.operation = 'POWER'; cg.inputs[1].default_value = 0.7; L2.new(t2.outputs[0], cg.inputs[0]); L2.new(cg.outputs[0], mix.inputs[0])   # real clouds are more opaque than the mosaic's grey
 L2.new(tr.outputs[0], mix.inputs[1]); L2.new(b2.outputs[0], mix.inputs[2]); L2.new(mix.outputs[0], n2['Material Output'].inputs[0]); C.data.materials.append(cm)
 A = sphere('atmo', 1.035, 128)
 am = bpy.data.materials.new('atmo'); am.use_nodes = True; n3 = am.node_tree.nodes; L3 = am.node_tree.links
@@ -86,7 +86,7 @@ def shot(name, pos, look=(0, 0, 0), lens=50, spin=0, sun_dir=None):
   sc.render.filepath = OUT + '_' + name + '.png'; bpy.ops.render.render(write_still=True)
 # full disk: sun ~15 degrees off the camera axis (like DSCOVR / Apollo 17), disk fills ~90% of frame
 fs = (FULL_CAM.normalized() + mathutils.Vector((0.0, 0.0, 0.0)) + FULL_CAM.normalized().cross(mathutils.Vector((0, 0, 1))).normalized() * 0.27)
-shot('full', tuple(FULL_CAM), lens=64, spin=150, sun_dir=fs)
+shot('full', tuple(FULL_CAM), lens=64, spin=(205 if EARTH else 150), sun_dir=fs)   # Earth control shows Africa/Europe like most real full-disk photos
 shot('crescent', (-1.2, -3.8, 0.6), lens=50, spin=40)
 shot('limb', (1.55, -0.65, 0.45), look=(0.3, 0.4, 0.55), lens=35, spin=100)
 print('PLANET_RENDER_DONE')
