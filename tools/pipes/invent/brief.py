@@ -14,8 +14,8 @@ ERA = {   # era palette: how things are made in each era (tools, finish, wear)
 }
 WOOD = {'pine': 'pale yellow-brown pine', 'oak': 'dark brown oak', 'granite': 'grey granite', 'wax': 'dark amber beeswax',
         'rock_salt': 'white rock salt', 'iron': 'dark forged iron', 'bronze': 'golden-brown bronze', 'ice': 'clear ice', 'concrete': 'grey lime concrete'}
-MATQ = {'oak': 'weathered wood grain close up', 'pine': 'weathered wood grain close up', 'granite': 'dry stone wall close up',
-        'rock_salt': 'rock salt crystals close up', 'wax': 'beeswax close up', 'hide': 'rawhide lashing close up'}
+MATQ = {'oak': 'weathered wood', 'pine': 'weathered wood', 'granite': 'dry stone wall', 'rock_salt': 'rock salt',
+        'wax': 'beeswax', 'hide': 'rawhide'}   # short queries: Commons has few on-topic "close up" photos (NO_REFS)
 STYLE = ('single object, whole object fully in frame and centred, three-quarter view from slightly above, isolated on a plain light grey '
          'studio background, soft even overcast light, no people, no text, sharp focus, photorealistic product photograph')
 
@@ -116,10 +116,12 @@ def item(s):
   else: return None
   like = [h.get('name') for h in s.get('novelty', {}).get('like', [])]
   # the whole-object typicality bar only where the crafted form IS the engine's human equivalent and the photo query is it
-  fit['shape_bar'] = 'equivalent' if (fit.get('form') == 'wheelset' and 'wheels on an axle' in like and 'stub axle' not in text) else 'novel'
+  # (the engine's matches are coarse: its open double-cage drum is "like wheels on an axle", but photos of wheels are spoked
+  # single wheels; so every crafted form is judged as novel: real materials up close, real image stats whole)
+  fit['shape_bar'] = 'novel'
   main = max(s['materials'], key=lambda k: s['materials'][k]['cells'])
   bark = fit.get('form') == 'tower' and main in ('pine', 'oak')
-  photo['material_query'] = 'log cabin wall close up' if bark else MATQ.get(main, 'weathered wood grain close up')
+  photo['material_query'] = 'log wall' if bark else MATQ.get(main, 'weathered wood grain close up')
   return {'id': s['id'], 'name': name, 'size': round(size, 3),
           'tris': 12000, 'prompt': text, 'avoid': avoid, 'photo': photo, 'fit': fit,
           'engine': {k: s[k] for k in ('need', 'name', 'their_word', 'said', 'credit', 'place', 'world_day', 'mass_kg', 'com_m', 'materials', 'judged', 'novelty', 'rolling', 'body', 'cell_m', 'grid', 'bbox_m') if k in s}}

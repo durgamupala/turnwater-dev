@@ -60,7 +60,7 @@ def wax_mat():
   m = bpy.data.materials.new('wax'); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
   nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 18; nz.inputs['Detail'].default_value = 8
   cr = n.new('ShaderNodeValToRGB'); L.new(nz.outputs['Fac'], cr.inputs[0])
-  cr.color_ramp.elements[0].color = (0.22, 0.10, 0.015, 1); cr.color_ramp.elements[1].color = (0.50, 0.28, 0.05, 1)
+  cr.color_ramp.elements[0].color = (0.20, 0.13, 0.05, 1); cr.color_ramp.elements[1].color = (0.66, 0.52, 0.24, 1)
   L.new(cr.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.38
   try: b.inputs['Subsurface Weight'].default_value = 0.35; b.inputs['Subsurface Radius'].default_value = (0.02, 0.01, 0.004)
   except KeyError: pass
