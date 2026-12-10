@@ -74,6 +74,18 @@ def scan_mat(name, asset, scale, res='2k', tint=None, wet=None):
     nm = t.nodes.new('ShaderNodeNormalMap'); t.links.new(outs['nor_gl'], nm.inputs['Color']); t.links.new(nm.outputs[0], bs.inputs['Normal'])
   return m
 
+def chop_map(size_m=16.0, wind=8.0, n=512, seed=1):
+  """tileable short-wave height field (Phillips spectrum, numpy FFT): the wind chop finer than the solver grid,
+  used as a bump on the surface. Also the game's tiling wave-detail map (water.json names it)."""
+  rng = np.random.default_rng(seed); k1 = np.fft.fftfreq(n, d=size_m / n) * 2 * np.pi; kx, ky = np.meshgrid(k1, k1)
+  k = np.hypot(kx, ky); k[0, 0] = 1e-6; L = wind * wind / 9.81; wd = np.array([math.cos(SUN_AZ), math.sin(SUN_AZ)])
+  ph = np.exp(-1 / (k * L) ** 2) / k ** 4 * (np.abs((kx * wd[0] + ky * wd[1]) / k) ** 1.5 + 0.15) * np.exp(-(k * 0.01) ** 2)
+  ph[0, 0] = 0; h = np.real(np.fft.ifft2((rng.normal(size=(n, n)) + 1j * rng.normal(size=(n, n))) * np.sqrt(ph)))
+  h = (h - h.min()) / (h.max() - h.min() + 1e-9)
+  path = os.path.join(TEXC, 'chop_%d_%d.png' % (seed, int(wind * 10)))
+  im = bpy.data.images.new('chop', n, n, float_buffer=True); px = np.ones((n, n, 4), np.float32); px[..., 0] = px[..., 1] = px[..., 2] = h
+  im.pixels[:] = px.ravel(); im.filepath_raw = path; im.file_format = 'PNG'; im.save(); return path
+
 def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None):
   """water: smooth dielectric surface (IOR 1.333) over an absorbing/scattering volume. absorb = per-metre absorption
   RGB (pure water absorbs red first: deep water goes blue); scatter = suspended particles (coastal water greens)"""
@@ -85,7 +97,7 @@ def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None):
     # light scattered up out of the water body is given as its measured result: water-leaving reflectance of the
     # body (deep clear ocean ~2-3% blue, far less red) plus forward-scattered glow through thin crests
     gl.inputs['Transmission Weight'].default_value = 0.0; gl.inputs['Base Color'].default_value = (*body, 1)
-    gl.inputs['Subsurface Weight'].default_value = 0.12; gl.inputs['Subsurface Radius'].default_value = (0.15, 0.6, 0.8); gl.inputs['Subsurface Scale'].default_value = 0.4
+    gl.inputs['Subsurface Weight'].default_value = float(os.environ.get('SSS', 0.0)); gl.inputs['Subsurface Radius'].default_value = (0.15, 0.6, 0.8); gl.inputs['Subsurface Scale'].default_value = 0.4
   # foam: Jacobian foam from the ocean solver (attribute 'foam') + shore foam, broken by noise like real torn foam
   at = t.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'foam'; at.attribute_type = 'GEOMETRY'
   tc = t.nodes.new('ShaderNodeTexCoord'); nz = t.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 8; nz.inputs['Roughness'].default_value = 0.65
@@ -93,14 +105,20 @@ def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None):
   f0 = at.outputs['Fac']
   if foam_extra is not None: f0 = foam_extra(t, tc, f0)
   mul = t.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; t.links.new(f0, mul.inputs[0]); t.links.new(nz.outputs['Fac'], mul.inputs[1])
-  ramp = t.nodes.new('ShaderNodeMapRange'); ramp.inputs['From Min'].default_value = 0.18; ramp.inputs['From Max'].default_value = 0.42; t.links.new(mul.outputs[0], ramp.inputs['Value'])
+  ramp = t.nodes.new('ShaderNodeMapRange'); ramp.inputs['From Min'].default_value = float(os.environ.get('FOAM_LO', 0.1)); ramp.inputs['From Max'].default_value = float(os.environ.get('FOAM_HI', 0.3)); t.links.new(mul.outputs[0], ramp.inputs['Value'])
   fm = t.nodes.new('ShaderNodeBsdfPrincipled'); fm.inputs['Base Color'].default_value = (0.82, 0.84, 0.84, 1); fm.inputs['Roughness'].default_value = 0.6
   fm.inputs['Subsurface Weight'].default_value = 0.3
   # capillary + short gravity ripples below the solver's grid (real sea surfaces are never smooth between crests)
-  rp = t.nodes.new('ShaderNodeTexNoise'); rp.inputs['Scale'].default_value = 2.5; rp.inputs['Detail'].default_value = 12; rp.inputs['Roughness'].default_value = 0.62
-  mpr = t.nodes.new('ShaderNodeMapping'); mpr.inputs['Scale'].default_value = (1.0, 2.2, 1.0); t.links.new(tc.outputs['Object'], mpr.inputs['Vector']); t.links.new(mpr.outputs[0], rp.inputs['Vector'])
-  bp = t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = float(os.environ.get('RIPPLE', '0.35')); bp.inputs['Distance'].default_value = 0.05
-  t.links.new(rp.outputs['Fac'], bp.inputs['Height']); t.links.new(bp.outputs['Normal'], gl.inputs['Normal'])
+  if CHOP:
+    rp = t.nodes.new('ShaderNodeTexImage'); rp.image = bpy.data.images.load(CHOP); rp.image.colorspace_settings.name = 'Non-Color'; rp.interpolation = 'Cubic'
+    mpr = t.nodes.new('ShaderNodeMapping'); mpr.inputs['Scale'].default_value = (1 / CHOP_M, 1 / CHOP_M, 1.0); t.links.new(tc.outputs['Object'], mpr.inputs['Vector']); t.links.new(mpr.outputs[0], rp.inputs['Vector'])
+    rp_out = rp.outputs['Color']
+  else:
+    rp = t.nodes.new('ShaderNodeTexNoise'); rp.inputs['Scale'].default_value = 2.5; rp.inputs['Detail'].default_value = 12; rp.inputs['Roughness'].default_value = 0.62
+    mpr = t.nodes.new('ShaderNodeMapping'); mpr.inputs['Scale'].default_value = (1.0, 2.2, 1.0); t.links.new(tc.outputs['Object'], mpr.inputs['Vector']); t.links.new(mpr.outputs[0], rp.inputs['Vector'])
+    rp_out = rp.outputs['Fac']
+  bp = t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = float(os.environ.get('RIPPLE', '1.0' if CHOP else '0.35')); bp.inputs['Distance'].default_value = float(os.environ.get('CHOP_H', 0.25)) if CHOP else 0.05
+  t.links.new(rp_out, bp.inputs['Height']); t.links.new(bp.outputs['Normal'], gl.inputs['Normal'])
   mix = t.nodes.new('ShaderNodeMixShader'); t.links.new(ramp.outputs[0], mix.inputs[0]); t.links.new(gl.outputs[0], mix.inputs[1]); t.links.new(fm.outputs[0], mix.inputs[2])
   t.links.new(mix.outputs[0], out.inputs['Surface'])
   va = t.nodes.new('ShaderNodeVolumeAbsorption'); va.inputs['Color'].default_value = (*[1 - a for a in absorb], 1)   # node colour = 1 - per-metre absorption; va.inputs['Density'].default_value = 1.0
@@ -111,7 +129,7 @@ def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None):
 def ocean(name, size, res, wind, scale, chop, foam_cov, repeat, depth_m=200.0, z=0.0, align=0.35, wdir=None):
   bpy.ops.mesh.primitive_plane_add(size=1); o = bpy.context.object; o.name = name; o.location.z = z
   md = o.modifiers.new('ocean', 'OCEAN'); md.geometry_mode = 'GENERATE'; md.spatial_size = int(size); md.resolution = res
-  md.spectrum = os.environ.get('SEA_SPEC', 'JONSWAP'); md.wind_velocity = wind; md.wave_scale = scale; md.choppiness = chop; md.wave_alignment = align
+  md.spectrum = os.environ.get('SEA_SPEC', 'PIERSON_MOSKOWITZ' if name == 'sea' and SCENE == 'sea' else 'JONSWAP'); md.wind_velocity = wind; md.wave_scale = scale; md.choppiness = chop; md.wave_alignment = align
   md.wave_direction = SUN_AZ + rnd.uniform(-0.6, 0.6) if wdir is None else wdir; md.damping = float(os.environ.get('SEA_DAMP', 0.3)); md.depth = depth_m; md.random_seed = SEED; md.time = rnd.uniform(0, 40)
   md.use_foam = True; md.foam_coverage = foam_cov; md.foam_layer_name = 'foam'; md.repeat_x = repeat; md.repeat_y = repeat; md.use_normals = True
   # bake the solver output into the mesh at render resolution (render-time evaluation differed from the viewport one:
@@ -127,6 +145,7 @@ def ocean(name, size, res, wind, scale, chop, foam_cov, repeat, depth_m=200.0, z
   zs = [v.co.z for v in o.data.vertices]; print('OCEAN', name, len(zs), 'verts, z', round(min(zs), 2), round(max(zs), 2))
   return o, md
 
+CHOP_M = float(os.environ.get('CHOP_M', 16.0)); CHOP = chop_map(CHOP_M, float(os.environ.get('WIND', 9)), 512, SEED) if SCENE in ('sea', 'shore') else None
 params = {'scene': SCENE, 'seed': SEED, 'sky': SKY, 'sun_az_deg': round(math.degrees(SUN_AZ), 1), 'sun_el_deg': round(math.degrees(SUN_EL), 1)}
 cam_d = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cam_d); sc.collection.objects.link(cam); sc.camera = cam
 look = sun_dir.copy()      # the photographer looks roughly across-light: sun to one side, glitter path in frame edge
@@ -134,9 +153,9 @@ side_ = Vector((-look.y, look.x, 0))
 if SCENE == 'sea':
   # open sea from a low headland / boat rail: ~3 m above the water, horizon at upper third
   WIND = float(os.environ.get('WIND', rnd.uniform(7, 12))); params['wind_ms'] = WIND
-  o, md = ocean('sea', int(os.environ.get('SEA_SIZE', 40)), 12, WIND, float(os.environ.get('SEA_SCALE', 1.0)), float(os.environ.get('SEA_CHOP', 1.05)), 0.4, 12, align=float(os.environ.get('SEA_ALIGN', 0.1)))   # render res >= 12 renders black here (CPU), 11 works
+  o, md = ocean('sea', int(os.environ.get('SEA_SIZE', 150)), 12, WIND, float(os.environ.get('SEA_SCALE', 1.0)), float(os.environ.get('SEA_CHOP', 0.8)), 0.4, 12, align=float(os.environ.get('SEA_ALIGN', 0.1)))   # render res >= 12 renders black here (CPU), 11 works
   o.location = (-120, -120, 0)    # ocean tiles repeat toward +x/+y from the object origin
-  o.data.materials.append(water_mat((0.45, 0.07, 0.025), (0.35, 0.75, 0.95), scat_density=0.3, body=(0.004, 0.028, 0.055)))   # clear ocean water absorption per metre (red goes first)
+  o.data.materials.append(water_mat((0.45, 0.07, 0.025), (0.35, 0.75, 0.95), scat_density=0.3, body=(0.003, 0.013, 0.024)))   # clear ocean water absorption per metre (red goes first)
   far = bpy.data.objects.new('far', bpy.data.meshes.new('far')); sc.collection.objects.link(far)
   far.data.from_pydata([(-5000, -5000, -4.0), (5000, -5000, -4.0), (5000, 5000, -4.0), (-5000, 5000, -4.0)], [], [(0, 1, 2, 3)]); far.data.materials.append(o.data.materials[0])
   bed = bpy.data.objects.new('bed', bpy.data.meshes.new('bed')); sc.collection.objects.link(bed)   # deep: dark floor far below
@@ -151,7 +170,7 @@ elif SCENE == 'shore':
   # sandy beach: bed rises from ~6 m deep to dry sand; waves shoal (the solver's depth term slows/steepens them), foam
   # where the bed is within ~0.4 m of the surface, wet-sand band above the waterline
   WIND = float(os.environ.get('WIND', rnd.uniform(6, 10))); params['wind_ms'] = WIND
-  SL = 0.035 + rnd.uniform(-0.008, 0.01); params['beach_slope'] = round(SL, 3)
+  SL = 0.035 + rnd.uniform(-0.008, 0.01); params['beach_slope'] = round(SL, 3); SURF_L = rnd.uniform(7, 11)
   # shore runs along X; land is +Y. Bed: z = SL*y (+ dunes up the beach), plus noise
   bm_ = bpy.data.meshes.new('bed'); N = 220; L = 220.0; vs = []; fs = []
   from mathutils import noise as nz
@@ -179,7 +198,26 @@ elif SCENE == 'shore':
     bz = t.nodes.new('ShaderNodeMath'); bz.operation = 'MULTIPLY'; t.links.new(sx.outputs['Y'], bz.inputs[0]); bz.inputs[1].default_value = SL
     dz = t.nodes.new('ShaderNodeMath'); dz.operation = 'SUBTRACT'; t.links.new(sx.outputs['Z'], dz.inputs[0]); t.links.new(bz.outputs[0], dz.inputs[1])
     mr = t.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.3; mr.inputs['From Max'].default_value = 0.02; mr.inputs['To Max'].default_value = 0.85   # noise tears it into lace t.links.new(dz.outputs[0], mr.inputs['Value'])
-    mx = t.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; t.links.new(f0, mx.inputs[0]); t.links.new(mr.outputs[0], mx.inputs[1]); return mx.outputs[0]
+    # breaking surf: white lines of broken crests parallel to the shore where depth ~ 0.35-1.2 m (H/d ~ 0.8),
+    # spaced by the incoming wave period, ragged along their length
+    def M(op, a_, b_):
+      n_ = t.nodes.new('ShaderNodeMath'); n_.operation = op
+      for i_, v_ in enumerate((a_, b_)):
+        if isinstance(v_, (int, float)): n_.inputs[i_].default_value = v_
+        else: t.links.new(v_, n_.inputs[i_])
+      return n_.outputs[0]
+    def R(v_, a_, b_, c_=0.0, d_=1.0):
+      n_ = t.nodes.new('ShaderNodeMapRange'); t.links.new(v_, n_.inputs['Value'])
+      n_.inputs['From Min'].default_value, n_.inputs['From Max'].default_value, n_.inputs['To Min'].default_value, n_.inputs['To Max'].default_value = a_, b_, c_, d_
+      return n_.outputs[0]
+    nz2 = t.nodes.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 0.12; nz2.inputs['Detail'].default_value = 4; t.links.new(tc.outputs['Object'], nz2.inputs['Vector'])
+    ph_ = M('ADD', M('MULTIPLY', sx.outputs['Y'], 2 * math.pi / SURF_L), M('MULTIPLY', nz2.outputs['Fac'], 4.0))
+    nz3 = t.nodes.new('ShaderNodeTexNoise'); nz3.inputs['Scale'].default_value = 1.6; nz3.inputs['Detail'].default_value = 10; nz3.inputs['Roughness'].default_value = 0.7; t.links.new(tc.outputs['Object'], nz3.inputs['Vector'])
+    line = M('MULTIPLY', R(M('SINE', ph_, 0.0), 0.2, 0.85), R(nz3.outputs['Fac'], 0.3, 0.6))   # thick whitewater, torn by fine noise
+    band = M('MULTIPLY', R(dz.outputs[0], 1.3, 0.8), R(dz.outputs[0], 0.2, 0.4))
+    surf = M('MULTIPLY', line, band)
+    mx = t.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; t.links.new(f0, mx.inputs[0]); t.links.new(mr.outputs[0], mx.inputs[1])
+    return M('MAXIMUM', mx.outputs[0], surf)
   o.data.materials.append(water_mat((0.5, 0.12, 0.09), (0.55, 0.9, 0.85), shore_foam, scat_density=0.25))   # coastal: a little more particle absorption
   # camera: standing on the beach above the swash, looking out along the shore toward the sea
   cam.location = Vector((rnd.uniform(-6, 6), 9.0, SL * 9 + 1.65)); cam_d.lens = 28

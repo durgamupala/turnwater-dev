@@ -125,3 +125,4 @@ water2@p16: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/wate
 water3@p16: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water3 2 1280
 invent25@p23: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent25
 water4@p17: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water4 2 1280
+water5@p17: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water5 2 1280
