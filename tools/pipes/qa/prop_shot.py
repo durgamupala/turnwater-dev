@@ -55,8 +55,8 @@ c = (lo + hi) / 2; az = phi + math.radians(150)      # light comes from over the
 dist = size / (2 * math.tan(math.radians(39.6) / 2)) / 0.62 + size * 0.3
 # things with a front (a building's door) turn it to the camera, as a photographer would
 import json as _j
-for o in obs:
-  tw_ = o.get('tw') if o.name in bpy.data.objects else None
+for o in [x for x in bpy.data.objects if x.get('tw') is not None]:     # live objects only (some of obs were removed)
+  tw_ = o.get('tw')
   if isinstance(tw_, str) and 'front_az' in tw_ and o.parent is None:
     want = math.atan2(math.sin(az), -math.cos(az))   # importer roots use quaternions: rotate the world matrix
     o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(want - _j.loads(tw_)['front_az'], 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world

@@ -58,23 +58,27 @@ def build(k, tag):
   centre_axis = np.array([0.0, 0.0])
   # one object per cluster so each render only holds its own leaves. Split with Blender's own separate (keeps vertex
   # colours and every attribute the scanned leaf shader reads; a hand-copied mesh rendered black)
+  # one Blender separate-by-material: material slot = cluster (fast on multi-million-face crowns), then each part
+  # gets its original leaf material back (stored per face)
   src = leaves.copy(); src.data = leaves.data.copy(); sc.collection.objects.link(src); src.hide_render = True
-  at = src.data.attributes.new('cl', 'INT', 'FACE'); at.data.foreach_set('value', lab.astype(np.int32))
-  parts = []; rest = src
-  for j in range(k):
-    n = len(rest.data.polygons)
-    if n == 0: break
-    cl = np.zeros(n, np.int32); rest.data.attributes['cl'].data.foreach_get('value', cl)
-    selm = cl == j
-    if selm.sum() < 4: continue
-    if selm.all(): rest.name = 'cl_%s_%d' % (tag, j); parts.append(rest); rest = None; break
-    for o in sc.objects: o.select_set(o == rest)
-    bpy.context.view_layer.objects.active = rest
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
-    rest.data.polygons.foreach_set('select', selm)
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
-    new_o = [o for o in bpy.context.selected_objects if o != rest][0]; new_o.name = 'cl_%s_%d' % (tag, j); parts.append(new_o)
-  if rest is not None: bpy.data.objects.remove(rest, do_unlink=True)
+  orig = np.zeros(len(src.data.polygons), np.int32); src.data.polygons.foreach_get('material_index', orig)
+  at = src.data.attributes.new('om', 'INT', 'FACE'); at.data.foreach_set('value', orig)
+  mats = list(src.data.materials); src.data.materials.clear()
+  dummies = [bpy.data.materials.new('cl_dummy_%d' % j) for j in range(k)]     # distinct slots, or Blender keeps one part
+  for m in dummies: src.data.materials.append(m)
+  src.data.polygons.foreach_set('material_index', lab.astype(np.int32)); src.data.update()
+  for o in sc.objects: o.select_set(o == src)
+  bpy.context.view_layer.objects.active = src; before = set(sc.objects)
+  bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.separate(type='MATERIAL'); bpy.ops.object.mode_set(mode='OBJECT')
+  parts = []
+  for o in [src] + [o for o in sc.objects if o not in before]:
+    if len(o.data.polygons) < 4: bpy.data.objects.remove(o, do_unlink=True); continue
+    om = np.zeros(len(o.data.polygons), np.int32); o.data.attributes['om'].data.foreach_get('value', om)
+    o.data.materials.clear()
+    for m in mats: o.data.materials.append(m)
+    o.data.polygons.foreach_set('material_index', om); o.data.update()
+    o.name = 'cl_%s_%d' % (tag, len(parts)); parts.append(o)
+  for m in dummies: bpy.data.materials.remove(m)
   return parts
 
 # ---- render setup: orthographic, flat white light (albedo x ambient occlusion), transparent film
