@@ -96,3 +96,5 @@ build6@p15: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/
 invent16@p21: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent16 forest_flats_vessel_nimura forest_flats_tower_zavi rocky_hill_tower_sisu dry_plain_vessel_valiva dry_plain_tower_haduse dry_plain_roller_petazo
 invent17@p21: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent17
 invent18@p21: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent18
+props12@p15: mkdir -p /workspace/results/era1v7 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v7/ && rm -rf /workspace/results/era1v7/final/shots /workspace/results/era1v7/final/photo /workspace/results/era1v7/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v7 --shots-only
+build7@p15: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build7 3
