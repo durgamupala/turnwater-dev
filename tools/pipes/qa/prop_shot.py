@@ -153,7 +153,7 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
     for o in mesh_: o.location.z = -1000                     # the original stays out of sight
   pad = 0.15; R_ = size * 1.6 + 3 if not os.environ.get('BACKPLATE') else size * 1.1 + 1.2
   fwd2 = (c - cam.location); fwd2.z = 0; fwd2.normalize()
-  NG = int(os.environ.get('FIELD_GRASS_N', '0')) or int(min(9000, max(1200, math.pi * R_ * R_ * 14))) if not os.environ.get('BACKPLATE') else int(min(3000, max(150, math.pi * R_ * R_ * 5)))   # density per m2, not per shot
+  NG = int(os.environ.get('FIELD_GRASS_N', '0')) or (int(min(9000, max(1200, math.pi * R_ * R_ * 14))) if not os.environ.get('BACKPLATE') else int(min(3000, max(150, math.pi * R_ * R_ * 5))))   # density per m2, not per shot
   # buildings: the wall foot is where uncut grass and weeds stand tallest (real roundhouse photos); FIELD_EDGE clumps
   # in a band just outside the wall, bigger, on top of the open-ground density
   FOOT_R, DOOR_P, DOOR_D = 0.0, None, None
@@ -172,7 +172,7 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
       if (x_ - c.x) ** 2 + (y_ - c.y) ** 2 < FOOT_R ** 2: continue
       if DOOR_P is not None:             # the trodden path out of the doorway stays bare
         dv_ = mathutils.Vector((x_ - c.x, y_ - c.y, 0)); along_ = dv_.dot(DOOR_D)
-        if along_ > 0 and abs(dv_.dot(mathutils.Vector((-DOOR_D.y, DOOR_D.x, 0)))) < 1.0 + 0.2 * (along_ - FOOT_R): continue
+        if along_ > 0 and abs(dv_.dot(mathutils.Vector((-DOOR_D.y, DOOR_D.x, 0)))) < 0.55 + 0.15 * (along_ - FOOT_R): continue
     elif lo.x - pad < x_ < hi.x + pad and lo.y - pad < y_ < hi.y + pad: continue
     q_ = w2c(sc, cam, mathutils.Vector((x_, y_, lo.z)))          # nothing in front of the subject in the photo
     if size < 1.5 and q_.z < (c - cam.location).length and u0 - 0.06 < q_.x < u1 + 0.06 and q_.y < v1: continue   # small things only: grass hides them

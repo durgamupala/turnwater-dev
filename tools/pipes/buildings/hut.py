@@ -58,8 +58,9 @@ def tint(m, rgb):
   nt.links.new(l[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*rgb, 1); nt.links.new(mix.outputs['Result'], bs.inputs['Base Color'])
   return m
 # thatch = riet_01 (weathered standing thatch); reed_roof_04's mossy ridge strip repeated as bands round the cone
-M = {'daub': tint(mat('daub', 'clay_plaster', breakup=True), (1.12, 1.08, 1.04)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (1.25, 1.12, 0.92)), 'wood': mat('wood', 'rough_wood'),   # thatch weathered grey-brown, as standing reconstructions are
-     'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01')}
+M = {'daub': tint(mat('daub', 'clay_plaster', breakup=True), (1.12, 1.08, 1.04)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (1.08, 0.98, 0.84)), 'wood': mat('wood', 'rough_wood'),   # thatch weathered grey-brown, as standing reconstructions are
+     'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01'),
+     'splash': tint(mat('splash', 'clay_plaster', breakup=True), (0.72, 0.64, 0.55))}
 
 def obj(name, bm, material, parent=None):
   me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(material)
@@ -76,12 +77,23 @@ root = bpy.data.objects.new('roundhouse', None); sc.collection.objects.link(root
 # Daub is hand-smeared clay: the outer face is lumpy (low-frequency bulges + finger-scale ridges), splays out at the
 # foot where it was packed and has weathered, and is never a turned cylinder (build11: smooth wall read as CG, z -13).
 gap = (DW + 0.16) / R                    # door + posts
-N = 160; NZ = 18; bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
+N = 320; NZ = 30; bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
 a0 = DOOR_AZ + gap / 2; span = 2 * math.pi - gap
+RW = R + T - 0.005; patches = []   # wattle where the daub has fallen away (recessed into the wall)
+for k in range(rnd.randint(2, 4)):
+  for _ in range(30):
+    ac = (DOOR_AZ + rnd.choice((-1, 1)) * rnd.uniform(0.55, 0.9)) if k == 0 else a0 + span * rnd.uniform(0.05, 0.95); wa = rnd.uniform(0.9, 2.2) / RW; z0 = rnd.uniform(0.1, 0.45); z1 = min(HW - 0.1, z0 + rnd.uniform(0.6, 1.1))   # first patch in the front quarter, where people look
+    if all(abs(((ac - q[0] + math.pi) % (2 * math.pi)) - math.pi) > (wa + q[1]) / 2 + 0.1 for q in patches): break
+  patches.append((ac, wa, z0, z1))
 def daub_r(a, z):
   q = Vector((a * R * 0.9, z * 1.1, SEED)); q2 = Vector((a * R * 3.1, z * 3.4, SEED + 5)); q3 = Vector((a * R * 9, z * 7, SEED + 9))
   foot = 0.07 * max(0.0, 1 - z / 0.35) ** 2
-  return R + T + noise.noise(q) * 0.03 + noise.noise(q2) * 0.012 + noise.noise(q3) * 0.004 + foot
+  dent = 0.0
+  for (ac_, wa_, z0_, z1_) in patches:                 # fallen-away daub: a ragged hollow down to the wattle
+    da_ = abs(((a - ac_ + math.pi) % (2 * math.pi)) - math.pi) * R; hw_ = wa_ * RW / 2 + 0.06
+    rag = 0.07 * noise.noise(Vector((a * 9, z * 9, SEED + 11)))
+    if da_ < hw_ + rag and z0_ - 0.06 + rag < z < z1_ + 0.06 - rag: dent = max(dent, 0.075)
+  return R + T - dent + noise.noise(q) * 0.03 + noise.noise(q2) * 0.012 + noise.noise(q3) * 0.004 + foot
 prof = [('i', 0.0), ('i', None)] + [('o', None)] + [('o', HW * (1 - k / NZ) ** 1.15) for k in range(1, NZ + 1)]
 ring = []
 for i in range(N + 1):
@@ -104,7 +116,13 @@ for (a, c), flip in ((ring[0], True), (ring[-1], False)):   # jambs
   f = bm.faces.new(c[::-1] if flip else c)
   for l in f.loops: l[uv].uv = (l.vert.co.x / 2 + l.vert.co.y / 2, l.vert.co.z / 2)
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-walls = obj('walls', bm, M['daub'], root)
+# rain splash: the foot of a daub wall is darker, muddier clay up to a ragged line ~0.25-0.45 m (every photographed
+# roundhouse shows it); a second material on those faces so it survives glTF export
+for f in bm.faces:
+  c = f.calc_center_median(); aa = math.atan2(c.y, c.x)
+  if math.hypot(c.x, c.y) > R + T * 0.5 and c.z < 0.3 + 0.12 * noise.noise(Vector((aa * 7, SEED, 4))) + 0.05 * noise.noise(Vector((aa * 31, SEED, 5))):
+    f.material_index = 1
+walls = obj('walls', bm, M['daub'], root); walls.data.materials.append(M['splash'])
 
 # ---- woven wattle where the daub has fallen away (standing reconstructions all show some): hazel stakes with rods
 # woven in and out between them, a little proud of the daub face
@@ -120,12 +138,8 @@ def tube(bm_, pts, r, uvl, seg=6):
       f = bm_.faces.new((rows_[i][k], rows_[i][(k + 1) % seg], rows_[i + 1][(k + 1) % seg], rows_[i + 1][k]))
       for l, (u_, v_) in zip(f.loops, ((k, L_), (k + 1, L_), (k + 1, L_ + d_), (k, L_ + d_))): l[uvl].uv = (u_ / seg * 2 * math.pi * r / 0.3, v_ / 0.3)
     L_ += d_
-bmw = bmesh.new(); uvw = bmw.loops.layers.uv.new('UVMap'); RW = R + T + 0.045; patches = []   # proud of the lumpy daub
-for k in range(rnd.randint(2, 4)):
-  for _ in range(30):
-    ac = a0 + span * rnd.uniform(0.05, 0.95); wa = rnd.uniform(0.5, 1.3) / RW; z0 = rnd.uniform(0.15, 0.6); z1 = min(HW - 0.15, z0 + rnd.uniform(0.35, 0.8))
-    if all(abs(((ac - q[0] + math.pi) % (2 * math.pi)) - math.pi) > (wa + q[1]) / 2 + 0.1 for q in patches): break
-  patches.append((ac, wa))
+bmw = bmesh.new(); uvw = bmw.loops.layers.uv.new('UVMap')
+for (ac, wa, z0, z1) in patches:
   ns = max(2, int(wa * RW / 0.24)); stakes = [ac - wa / 2 + wa * i / ns for i in range(ns + 1)]
   for sa in stakes:
     tube(bmw, [Vector((math.cos(sa) * RW, math.sin(sa) * RW, z)) for z in (z0 - 0.05, z1 + 0.05)], 0.018, uvw)
@@ -158,9 +172,9 @@ def cone(off, inner):
       if not inner:
         p = p + Vector((math.cos(a), math.sin(a), 0)) * noise.noise(Vector((a * 4, t * 3, SEED))) * 0.06
         # thatch courses: each ~0.35 m band of bundles laps over the one below (sawtooth along the slope, ragged butts)
-        sl = t * RE / math.cos(PITCH); fr = (sl / 0.35 + 0.15 * noise.noise(Vector((a * 11, SEED, 3)))) % 1.0
+        sl = t * RE / math.cos(PITCH); fr = (sl / 0.35 + 0.3 * noise.noise(Vector((a * 11, SEED, 3)))) % 1.0
         nrm = Vector((math.cos(a) * math.sin(PITCH), math.sin(a) * math.sin(PITCH), math.cos(PITCH)))
-        p = p + nrm * 0.07 * (1 - fr) * (1 - t) ** 0.3
+        p = p + nrm * 0.06 * (1 - fr) * (1 - t) ** 0.3
       if j == 0: p.z += noise.noise(Vector((a * 9, SEED, 1))) * 0.09; p = p * (1 + noise.noise(Vector((a * 13, SEED, 2))) * 0.02)   # ragged eave
       row.append(bm.verts.new(p))
     vs.append(row)
