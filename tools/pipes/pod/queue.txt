@@ -75,3 +75,5 @@ build2@p11: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/
 build3@p11: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build3 3
 invent8@p20: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent8 forest_flats_vessel_nimura
 invent9@p20: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent9 forest_flats_tower_zavi
+invent10@p20: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent10 forest_flats_vessel_nimura forest_flats_tower_zavi
+invent11@p20: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent11 rocky_hill_tower_sisu

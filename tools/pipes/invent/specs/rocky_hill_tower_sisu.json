@@ -1,0 +1,423 @@
+{
+ "id": "rocky_hill_tower_sisu",
+ "place": "rocky_hill",
+ "place_name": "Kessel Rise",
+ "need": "tower",
+ "name": "sisu",
+ "their_word": "tihu",
+ "said": "tihu stands about 14 suto high",
+ "credit": 0.435,
+ "generation": 118,
+ "judged": {
+  "ok": true,
+  "fails": [],
+  "notes": [
+   "11 unsupported cells fall"
+  ],
+  "measures": {
+   "height_m": 14.0,
+   "target_m": 57.49,
+   "cells": 56,
+   "mass_t": 151.2,
+   "taper": 6.857,
+   "slender": 3.753,
+   "hollow": 0.25
+  }
+ },
+ "novelty": {
+  "verdict": "like a human invention",
+  "like": [
+   {
+    "id": "pyramid",
+    "name": "pyramid or stepped pyramid",
+    "first_known": "the step pyramid of Djoser about 2670 BCE",
+    "source": "Lehner M, The Complete Pyramids, Thames and Hudson (1997)"
+   },
+   {
+    "id": "ziggurat",
+    "name": "ziggurat (stepped temple mound)",
+    "first_known": "the Ziggurat of Ur about 2100 BCE",
+    "source": "Woolley CL, Ur Excavations V: The Ziggurat and its Surroundings (1939)"
+   }
+  ],
+  "descriptors": {
+   "taper": 6.857,
+   "slender": 3.753,
+   "hollow": 0.25,
+   "height_m": 14.0
+  },
+  "note": "like pyramid or stepped pyramid, ziggurat (stepped temple mound) (first known: the step pyramid of Djoser about 2670 BCE; the Ziggurat of Ur about 2100 BCE)"
+ },
+ "cell_m": 1.0,
+ "grid": [
+  4,
+  4,
+  64
+ ],
+ "bbox_m": [
+  4.0,
+  4.0,
+  14.0
+ ],
+ "mass_kg": 151200.0,
+ "com_m": [
+  2.2679,
+  1.5,
+  4.4107
+ ],
+ "materials": {
+  "granite": {
+   "cells": 56,
+   "volume_m3": 56.0,
+   "mass_kg": 151200.0,
+   "density": 2700.0,
+   "E_Pa": 52000000000.0,
+   "compressive_Pa": 150000000.0,
+   "tension_Pa": 0.0,
+   "watertight": false,
+   "carries_tension": false,
+   "source": "Granite uniaxial compressive strength 50 to 250 MPa, tensile 6 to 15 MPa (56 Useful Numbers for Geotechnical Engineers, TU Bergakademie Freiberg, 2023); 150 MPa taken. Laid dry, the joints carry no tension and let water through (Heyman, The Stone Skeleton, 1995)"
+  }
+ },
+ "body": [
+  [
+   0,
+   0,
+   0,
+   "granite"
+  ],
+  [
+   0,
+   0,
+   1,
+   "granite"
+  ],
+  [
+   0,
+   2,
+   0,
+   "granite"
+  ],
+  [
+   0,
+   2,
+   1,
+   "granite"
+  ],
+  [
+   0,
+   2,
+   2,
+   "granite"
+  ],
+  [
+   0,
+   2,
+   3,
+   "granite"
+  ],
+  [
+   0,
+   2,
+   4,
+   "granite"
+  ],
+  [
+   0,
+   2,
+   5,
+   "granite"
+  ],
+  [
+   0,
+   2,
+   6,
+   "granite"
+  ],
+  [
+   0,
+   2,
+   7,
+   "granite"
+  ],
+  [
+   0,
+   2,
+   8,
+   "granite"
+  ],
+  [
+   0,
+   2,
+   9,
+   "granite"
+  ],
+  [
+   1,
+   0,
+   0,
+   "granite"
+  ],
+  [
+   1,
+   1,
+   0,
+   "granite"
+  ],
+  [
+   1,
+   1,
+   1,
+   "granite"
+  ],
+  [
+   1,
+   2,
+   0,
+   "granite"
+  ],
+  [
+   2,
+   0,
+   0,
+   "granite"
+  ],
+  [
+   2,
+   0,
+   1,
+   "granite"
+  ],
+  [
+   2,
+   0,
+   2,
+   "granite"
+  ],
+  [
+   2,
+   0,
+   3,
+   "granite"
+  ],
+  [
+   2,
+   0,
+   4,
+   "granite"
+  ],
+  [
+   2,
+   0,
+   5,
+   "granite"
+  ],
+  [
+   2,
+   0,
+   6,
+   "granite"
+  ],
+  [
+   2,
+   0,
+   7,
+   "granite"
+  ],
+  [
+   2,
+   0,
+   8,
+   "granite"
+  ],
+  [
+   2,
+   0,
+   9,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   0,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   1,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   2,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   3,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   4,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   5,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   6,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   7,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   8,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   9,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   10,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   11,
+   "granite"
+  ],
+  [
+   2,
+   1,
+   12,
+   "granite"
+  ],
+  [
+   2,
+   2,
+   0,
+   "granite"
+  ],
+  [
+   2,
+   3,
+   0,
+   "granite"
+  ],
+  [
+   3,
+   0,
+   0,
+   "granite"
+  ],
+  [
+   3,
+   0,
+   1,
+   "granite"
+  ],
+  [
+   3,
+   0,
+   2,
+   "granite"
+  ],
+  [
+   3,
+   1,
+   0,
+   "granite"
+  ],
+  [
+   3,
+   1,
+   1,
+   "granite"
+  ],
+  [
+   3,
+   1,
+   2,
+   "granite"
+  ],
+  [
+   3,
+   1,
+   3,
+   "granite"
+  ],
+  [
+   3,
+   1,
+   4,
+   "granite"
+  ],
+  [
+   3,
+   1,
+   5,
+   "granite"
+  ],
+  [
+   3,
+   1,
+   6,
+   "granite"
+  ],
+  [
+   3,
+   1,
+   7,
+   "granite"
+  ],
+  [
+   3,
+   1,
+   8,
+   "granite"
+  ],
+  [
+   3,
+   1,
+   9,
+   "granite"
+  ],
+  [
+   3,
+   2,
+   0,
+   "granite"
+  ],
+  [
+   3,
+   2,
+   1,
+   "granite"
+  ]
+ ],
+ "loose_pieces_dropped": 12,
+ "axes": "design x, y, z with z up (ground at z=0)",
+ "world_day": 3
+}

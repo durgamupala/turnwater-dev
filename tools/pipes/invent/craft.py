@@ -60,7 +60,8 @@ def hide_mat():
   return m
 
 M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.66, 0.52, 0.38), 0.3), 'hide': hide_mat(),
-     'pine_log': wood_mat('pine_log', (1.0, 0.92, 0.82), 0.25, 'bark_brown_02', 1.2), 'oak_log': wood_mat('oak_log', (0.8, 0.72, 0.62), 0.2, 'bark_brown_02', 1.2)}
+     'pine_log': wood_mat('pine_log', (1.0, 0.92, 0.82), 0.25, 'bark_brown_02', 1.2), 'oak_log': wood_mat('oak_log', (0.8, 0.72, 0.62), 0.2, 'bark_brown_02', 1.2),
+     'granite': wood_mat('granite', (0.95, 0.95, 0.95), 0.1, 'lichen_rock', 0.8), 'rock_salt': wood_mat('rock_salt', (1.6, 1.55, 1.45), 0.0, 'rock_face', 1.5)}
 parts = []
 def finish(o, mat):
   o.data.materials.append(M[mat] if mat in M else M['oak']); parts.append(o); return o
@@ -193,6 +194,39 @@ def share_box(bb):
   bm.free(); return inside / max(1, tot)
 
 
+def block(cx, cy, z, lx, ly, lz, mat, yaw=0.0):
+  """one rough dressed stone: a bevelled box, its faces knocked uneven"""
+  bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, cy, z + lz / 2), rotation=(0, 0, yaw)); o = bpy.context.object
+  o.scale = (lx, ly, lz); bpy.ops.object.transform_apply(scale=True)
+  md = o.modifiers.new('bv', 'BEVEL'); md.width = min(lx, ly, lz) * 0.12; md.segments = 2; bpy.ops.object.modifier_apply(modifier='bv')
+  bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=2); bpy.ops.object.mode_set(mode='OBJECT')
+  jitter(o, min(lx, ly, lz) * 0.08)
+  me = o.data; uvl = me.uv_layers[0] if me.uv_layers else me.uv_layers.new(); uvl.name = 'src'; ou, ov = rnd.random(), rnd.random()
+  for p in me.polygons:
+    ax = max(range(3), key=lambda k: abs(p.normal[k]))
+    for li in p.loop_indices:
+      co = o.matrix_world @ me.vertices[me.loops[li].vertex_index].co
+      uvl.data[li].uv = (ou + (co.y if ax == 0 else co.x), ov + (co.y if ax == 2 else co.z))
+  return finish(o, mat)
+
+def stone_build(ext, w, nz, c_, H, crib_top, pick_m):
+  """dry-stone tower: courses of rough blocks round the engine's (tapering) outline, joints staggered, then single big
+  blocks stacked where the engine narrows to a pillar"""
+  h = 0.0; k = 0
+  while h < crib_top - 0.2:
+    z = min(nz - 1, int(h / c_)); W = max(w[z] - 0.1, 1.2); hb = rnd.uniform(0.32, 0.5); t = min(0.55, W * 0.28)
+    for side in range(4):
+      L_ = W - t; x = -L_ / 2 + (0.3 if k % 2 else 0.0)
+      while x < L_ / 2 - 0.05:
+        ln = min(rnd.uniform(0.5, 0.9), L_ / 2 - x); a_ = side * math.pi / 2
+        px, py = x + ln / 2, W / 2 - t / 2; cx = px * math.cos(a_) - py * math.sin(a_); cy = px * math.sin(a_) + py * math.cos(a_)
+        block(cx, cy, h, ln * 0.97, t * rnd.uniform(0.9, 1.05), hb * 0.97, pick_m(), a_ + rnd.uniform(-0.03, 0.03)); x += ln
+    h += hb; k += 1
+  while h < H - 0.1:
+    s_ = min(c_ * 0.95, max(0.5, w[min(nz - 1, int(h / c_))] * 0.9)); hb = min(rnd.uniform(0.6, 0.95) * s_, H - h)
+    block(rnd.uniform(-.03, .03), rnd.uniform(-.03, .03), h, s_ * rnd.uniform(0.9, 1.0), s_ * rnd.uniform(0.9, 1.0), hb * 0.98, pick_m(), rnd.uniform(-0.2, 0.2)); h += hb
+
+
 def tower():
   """a tower as a person of the era builds one to the engine's numbers: a log crib (courses of whole logs laid crosswise,
   notched at the corners) following the engine's taper layer by layer, and a single trunk mast where the engine's body
@@ -234,7 +268,16 @@ def tower():
   # logs a crew can move and lift by hand (0.3-0.45 m); the engine's 1 m cells can't say more about the wood than that,
   # so the engine's mass stays the physics mass (extras) and fit_body reports the gap as a note, not a failure
   d = 0.38
-  build(d)
+  stone = [k_ for k_ in mats if k_ in ('granite', 'rock_salt', 'limestone', 'basalt')]
+  if sum(mats[k_]['cells'] for k_ in stone) > 0.5 * tot:
+    def pick_m():
+      x = rnd.random() * sum(mats[k_]['cells'] for k_ in stone)
+      for k_ in stone:
+        x -= mats[k_]['cells']
+        if x <= 0: return k_
+      return stone[0]
+    stone_build(ext, w, nz, c_, H, crib_top, pick_m)
+  else: build(d)
 
 if F['form'] == 'tower':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; tower()
