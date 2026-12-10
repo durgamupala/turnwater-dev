@@ -12,7 +12,7 @@ done; done
 python3 - $R $N > $R/photo_items.json <<'PY'
 import json, sys, os
 R, N = sys.argv[1], int(sys.argv[2])
-Q = {'sea': 'ocean waves', 'shore': 'waves on a sandy beach', 'river': 'lowland river'}
+Q = {'sea': 'open sea surface', 'shore': 'waves on a sandy beach', 'river': 'lowland river'}   # sea = open water seen from a boat, not breaking surf (that is the shore scene)
 print(json.dumps([{'id': '%s_%d' % (k, s), 'query': q, 'n': 30, 'renders': ['%s/shots/%s_%d.png' % (R, k, s)]}
                   for k, q in Q.items() for s in range(1, N + 1) if os.path.exists('%s/shots/%s_%d.png' % (R, k, s))]))
 PY

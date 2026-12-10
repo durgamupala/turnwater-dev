@@ -256,7 +256,8 @@ for k in range(NA):
 for k in range(NA):
   f = bm.faces.new((cv, rim[k], rim[(k + 1) % NA]))
   for l in f.loops: l[uv].uv = (l.vert.co.x / 2, l.vert.co.y / 2)
-obj('path', bm, tint(mat('path', 'brown_mud_dry'), (0.92, 0.88, 0.84)), root)
+if os.environ.get('HUT_PATH') == '1': obj('path', bm, tint(mat('path', 'brown_mud_dry'), (0.92, 0.88, 0.84)), root)   # off: a flat textured decal read as a rug laid on the grass
+else: bm.free()
 def marker(name, p, use, extra=None):
   e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.parent = root; e.location = p
   d = {'use': use}; d.update(extra or {}); e['tw'] = json.dumps(d); return e

@@ -90,6 +90,15 @@ BUILDING = any(isinstance(o.get('tw'), str) and '"building"' in o.get('tw') for 
 ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else '12'))
 if 'CAM_ELEV' not in os.environ and size < 0.5 and dims.z < 0.4 * max(dims.x, dims.y): ELEV = 55.0   # small flat things (tools, blades) are photographed from above   # field: a person crouches to photograph a thing outdoors
 cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist * math.cos(math.radians(ELEV)) + mathutils.Vector((0, 0, dist * math.sin(math.radians(ELEV))))
+if BUILDING:   # a person close in with a wide lens, as the reference photos are (house fills the frame, eave looming)
+  cam.data.lens = float(os.environ.get('BUILDING_LENS', '35'))
+  if os.environ.get('OPEN_DOORS', '1') == '1':   # doors stand open in daytime photos: the dark doorway is the house's face
+    for o in bpy.data.objects:
+      tw_ = o.get('tw')
+      if isinstance(tw_, str) and '"door"' in tw_:
+        try: o.rotation_mode = 'XYZ'; o.rotation_euler.z += math.radians(_j.loads(tw_).get('open_deg', -100))
+        except Exception as e: print('DOOR_OPEN_SKIP', repr(e)[:60])
+    bpy.context.view_layer.update()
 if BUILDING:   # buildings are photographed by a person standing on the ground: eye height, a little to the side
   cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist; cam.location.z = lo.z + 1.65
 cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
@@ -112,7 +121,7 @@ for it in range(7):
     continue
   # aim at the projected centre, then scale distance so the larger relative extent hits FILL
   k = max((u1 - u0), (v1 - v0)) / FILL
-  tgt = c; off = cam.location - tgt; k = max(k, 0.8 * size / max(off.length, 1e-6)); cam.location = tgt + off * k   # never inside the object
+  tgt = c; off = cam.location - tgt; k = max(k, (0.55 if BUILDING else 0.8) * size / max(off.length, 1e-6)); cam.location = tgt + off * k   # never inside the object
   if BUILDING: cam.location.z = lo.z + 1.65
   cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
   # shift the lens so the object's projected centre sits mid-frame
@@ -173,7 +182,7 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
       if (x_ - c.x) ** 2 + (y_ - c.y) ** 2 < FOOT_R ** 2: continue
       if DOOR_P is not None:             # the trodden path out of the doorway stays bare
         dv_ = mathutils.Vector((x_ - c.x, y_ - c.y, 0)); along_ = dv_.dot(DOOR_D)
-        if along_ > 0 and abs(dv_.dot(mathutils.Vector((-DOOR_D.y, DOOR_D.x, 0)))) < 0.55 + 0.15 * (along_ - FOOT_R): continue
+        if along_ > 0 and abs(dv_.dot(mathutils.Vector((-DOOR_D.y, DOOR_D.x, 0)))) < 0.95 + 0.15 * (along_ - FOOT_R): continue
     elif lo.x - pad < x_ < hi.x + pad and lo.y - pad < y_ < hi.y + pad: continue
     q_ = w2c(sc, cam, mathutils.Vector((x_, y_, lo.z)))          # nothing in front of the subject in the photo
     if size < 1.5 and q_.z < (c - cam.location).length and u0 - 0.06 < q_.x < u1 + 0.06 and q_.y < v1: continue   # small things only: grass hides them
