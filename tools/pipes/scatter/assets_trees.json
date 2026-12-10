@@ -1,0 +1,74 @@
+{
+ "assets": [
+  {
+   "id": "fir_tree_01",
+   "tris": 24000,
+   "kind": "tree",
+   "split": false
+  },
+  {
+   "id": "pine_tree_01",
+   "tris": 24000,
+   "kind": "tree",
+   "split": false,
+   "skip": "scan is 25+ NURBS paths, Blender import times out; replace later"
+  },
+  {
+   "id": "island_tree_01",
+   "tris": 24000,
+   "kind": "tree",
+   "split": false
+  },
+  {
+   "id": "island_tree_02",
+   "tris": 24000,
+   "kind": "tree",
+   "split": false
+  },
+  {
+   "id": "island_tree_03",
+   "tris": 24000,
+   "kind": "tree",
+   "split": false
+  },
+  {
+   "id": "tree_small_02",
+   "tris": 12000,
+   "kind": "tree",
+   "split": false
+  },
+  {
+   "id": "fir_sapling_medium",
+   "tris": 6000,
+   "kind": "sapling",
+   "split": true
+  },
+  {
+   "id": "pine_sapling_medium",
+   "tris": 6000,
+   "kind": "sapling",
+   "split": true
+  },
+  {
+   "id": "shrub_03",
+   "tris": 4000,
+   "kind": "shrub"
+  },
+  {
+   "id": "shrub_04",
+   "tris": 4000,
+   "kind": "shrub"
+  },
+  {
+   "id": "dead_tree_trunk",
+   "tris": 4000,
+   "kind": "debris",
+   "split": false
+  },
+  {
+   "id": "rock_moss_set_02",
+   "tris": 3000,
+   "kind": "stones"
+  }
+ ]
+}
