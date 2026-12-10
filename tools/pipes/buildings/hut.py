@@ -60,6 +60,7 @@ def tint(m, rgb):
 # thatch = riet_01 (weathered standing thatch); reed_roof_04's mossy ridge strip repeated as bands round the cone
 M = {'daub': tint(mat('daub', 'clay_plaster', breakup=True), (1.12, 1.08, 1.04)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (1.08, 0.98, 0.84)), 'wood': mat('wood', 'rough_wood'),   # thatch weathered grey-brown, as standing reconstructions are
      'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01'),
+     'thatch_old': tint(mat('thatch_old', 'riet_01', breakup=True), (0.78, 0.76, 0.66)),
      'splash': tint(mat('splash', 'clay_plaster', breakup=True), (0.72, 0.64, 0.55))}
 
 def obj(name, bm, material, parent=None):
@@ -167,7 +168,7 @@ def cone(off, inner):
     t = j / rows; rr = RE * (1 - t) ** 0.9 + 0.05
     row = []
     for i in range(S):
-      a = 2 * math.pi * i / S; z = zE + (zA - zE) * t - off * min(1.0, 0.2 + 4 * t) + door_lift(a, t)   # thatch tapers at the eave
+      a = 2 * math.pi * i / S; z = zE + (zA - zE) * t - off * min(1.0, 0.2 + 4 * t) + door_lift(a, t) - 0.22 * math.sin(math.pi * t) * (1 + 0.3 * noise.noise(Vector((a * 2, SEED, 8))))   # thatch tapers at the eave; rafters sag under its weight
       p = Vector((math.cos(a) * rr, math.sin(a) * rr, z))
       if not inner:
         p = p + Vector((math.cos(a), math.sin(a), 0)) * noise.noise(Vector((a * 4, t * 3, SEED))) * 0.06
@@ -190,13 +191,17 @@ for vs, flip in ((outer, False), (inner, True)):
     for i in range(S):
       if porch_cut(i, j): continue
       q = (vs[j][i], vs[j][(i + 1) % S], vs[j + 1][(i + 1) % S], vs[j + 1][i]); f = bm.faces.new(q[::-1] if flip else q)
+      if not flip:   # weathering: darker rain streaks down the slope and a darker, greener lower skirt (faces -> 2nd material)
+        a_ = 2 * math.pi * (i + 0.5) / S; t_ = (j + 0.5) / rows
+        streak = noise.noise(Vector((a_ * 14, t_ * 1.2, SEED + 21))) + 0.5 * noise.noise(Vector((a_ * 37, t_ * 3, SEED + 22)))
+        if streak > 0.35 - 0.5 * (1 - t_) ** 2: f.material_index = 1
       for l, (di, dj) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-        l[uv].uv = ((i + di) / S * 2 * math.pi * RE / 1.6, (j + dj) / rows * slope / 1.6)
+        l[uv].uv = ((i + di) / S * 2 * math.pi * RE / 2.2, (j + dj) / rows * slope / 2.2)
 for i in range(S):                       # eave edge: the thatch thickness seen from below
   if porch_cut(i, 0): continue
   f = bm.faces.new((outer[0][(i + 1) % S], outer[0][i], inner[0][i], inner[0][(i + 1) % S]))
   for l, uu in zip(f.loops, ((1, 0), (0, 0), (0, 0.15), (1, 0.15))): l[uv].uv = ((i + uu[0]) / S * 2 * math.pi * RE / 2, uu[1])
-roof = obj('roof', bm, M['thatch'], root)
+roof = obj('roof', bm, M['thatch'], root); roof.data.materials.append(M['thatch_old'])
 
 # ---- door frame: two posts + lintel (barked poles)
 def pole(p0, p1, r, name, material):
