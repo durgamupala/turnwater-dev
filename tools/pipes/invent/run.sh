@@ -13,7 +13,7 @@ for f in $P/*.py $Q/*.py; do python3 -m py_compile $f; done
 texres() { grep -qE '"form": "tower"' $1 && echo 4096 || echo 2048; }
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"; BL=$W/blender/blender; SRC=$W/src
 mkdir -p $R/props $R/final $R/shots
-python3 $P/brief.py $P/specs $R/items.json "$@"
+python3 $P/brief.py ${SPECS:-$P/specs} $R/items.json "$@"   # SPECS=tools/pipes/vehicles/specs for vehicles
 mkdir -p $R/blk; python3 - "$R" > $R/blk/ids.txt <<'PY'
 import json, sys, os
 for it in json.load(open(sys.argv[1] + '/items.json'))['props']:
@@ -44,6 +44,7 @@ while read id c size tris; do
   $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && texres $R/props/$id/item.json || echo 1024) $R/props/$id/concept_$c.png > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   FIT=$P/fit_body.py; if grep -qE '"form": "(wheelset|roller)"' $R/props/$id/item.json; then FIT=$P/fit.py; fi
+  if grep -qE '"form": "(travois|dugout|raft|sledge)"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi
   USE_JSON=$R/props/$id/raw_$c.use.json $BL -b -P $FIT -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
   # Blender exits 0 on a Python error: a missing output means the script died
   [ -s $d/fit/${id}_bl.glb ] || { echo "FIT FAIL $id $c (no output)"; grep -m1 -A3 -E "Error|Traceback" $d/fit.log || true; continue; }

@@ -1,0 +1,50 @@
+{
+ "id": "era1_dugout_oak",
+ "name": "oak dugout canoe",
+ "size": 4.6,
+ "tris": 20000,
+ "prompt": "a stone-age dugout canoe 4.6 m long hollowed from a single oak log, flattened belly, pointed upturned ends, thick even walls, adze scallops inside and out, made in the stone age with stone adzes, flint knives and fire, no metal anywhere: rough hand-worked timber with tool marks, rawhide lashings, old and heavily used, sun-bleached grey weathered wood, dirt and mud ground in",
+ "avoid": [
+  "a modern canoe",
+  "planks",
+  "paint",
+  "metal",
+  "a kayak"
+ ],
+ "photo": {
+  "query": "dugout canoe",
+  "control_query": "tree trunk log",
+  "control_scan": "dead_tree_trunk_02"
+ },
+ "fit": {
+  "form": "dugout",
+  "bbox_m": [
+   4.6,
+   0.62,
+   0.42
+  ],
+  "wall_m": 0.035,
+  "sheer_m": 0.09,
+  "wood": "oak",
+  "density": 700,
+  "mass_kg": 125.0,
+  "payload_kg": 200.0,
+  "freeboard_m": 0.1,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.3
+  }
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "boat",
+  "name": "dugout",
+  "materials": {
+   "oak": {
+    "cells": 1,
+    "density": 700
+   }
+  }
+ }
+}

@@ -1,0 +1,49 @@
+{
+ "id": "era1_raft_pine",
+ "name": "pine log raft",
+ "size": 3.2,
+ "tris": 16000,
+ "prompt": "a stone-age log raft 3.2 m long: six whole pine logs side by side with bark on, two cross poles lashed over them with rawhide at every log, made in the stone age with stone adzes, flint knives and fire, no metal anywhere: rough hand-worked timber with tool marks, rawhide lashings, old and heavily used, sun-bleached grey weathered wood, dirt and mud ground in",
+ "avoid": [
+  "sawn planks",
+  "nails",
+  "rope of plastic",
+  "a modern raft",
+  "barrels"
+ ],
+ "photo": {
+  "query": "log raft",
+  "control_query": "tree trunk log",
+  "control_scan": "dead_tree_trunk_02"
+ },
+ "fit": {
+  "form": "raft",
+  "bbox_m": [
+   3.2,
+   2.0,
+   0.46
+  ],
+  "logs": 6,
+  "wood": "pine",
+  "density": 500,
+  "mass_kg": 600.0,
+  "payload_kg": 250.0,
+  "freeboard_m": 0.05,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.3
+  }
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "boat",
+  "name": "raft",
+  "materials": {
+   "pine": {
+    "cells": 1,
+    "density": 500
+   }
+  }
+ }
+}
