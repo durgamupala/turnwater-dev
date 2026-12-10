@@ -21,7 +21,11 @@ export const CAMP = new THREE.Vector3(18, 1.6, -6);
 export function ridge(x: number, z: number) {
   const along = 1 - THREE.MathUtils.smoothstep(Math.abs(z + 8), 28, 62);
   const rise = THREE.MathUtils.smoothstep(x + Math.sin(z * 0.11) * 3, 44, 62);
-  return 17 * rise * along + 2.5 * rise * along * Math.sin(x * 0.4 + z * 0.3) * Math.cos(z * 0.23);
+  const r = 17 * rise * along + 2.5 * rise * along * Math.sin(x * 0.4 + z * 0.3) * Math.cos(z * 0.23);
+  // behind the ridge, the mountain the Avalanche Run comes down: a long broken shoulder climbing east
+  const up = THREE.MathUtils.smoothstep(x, 70, 130), wide = 1 - THREE.MathUtils.smoothstep(Math.abs(z + 24), 70, 125);
+  const m = (46 * up + 4 * up * Math.sin(x * 0.21 + z * 0.17) * Math.cos(z * 0.13 - x * 0.05)) * wide;
+  return r + m;
 }
 
 const texLoader = new THREE.TextureLoader();
@@ -87,7 +91,7 @@ void groundEval() {
 }
 
 // Trees on the valley sides: a trunk and layered crowns, instanced; placed away from the river and the camp.
-export function makeTrees(count = 420) {
+export function makeTrees(count = 420, keepOut?: (x: number, z: number) => boolean) {
   const g = new THREE.Group();
   const spots: { m: THREE.Matrix4; v: number; c: THREE.Color }[] = [];
   const q = new THREE.Quaternion(), s = new THREE.Vector3(), pos = new THREE.Vector3();
@@ -96,7 +100,7 @@ export function makeTrees(count = 420) {
   while (spots.length < count && tries++ < count * 20) {
     const x = (rnd() - 0.5) * 380, z = -200 + rnd() * 250;
     const h = groundHeight(x, z);
-    if (h < 2.5 || Math.abs(x - RIVER(z)) < 22 || Math.hypot(x - CAMP.x, z - CAMP.z) < 30) continue;
+    if (h < 2.5 || Math.abs(x - RIVER(z)) < 22 || Math.hypot(x - CAMP.x, z - CAMP.z) < 30 || keepOut?.(x, z)) continue;
     const k = 0.75 + rnd() * 0.7;
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28); s.set(k, k * (0.85 + rnd() * 0.4), k);
     const m = new THREE.Matrix4().compose(pos.set(x, h - 0.3, z), q, s);

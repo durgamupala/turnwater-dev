@@ -58,7 +58,7 @@ void main() {
   vec3 V = normalize(toObj(cameraPosition - vW, uRotP));
   vec3 H = normalize(L + V);
   float fres = pow(1.0 - max(dot(d, V), 0.0), 5.0);
-  float glint = pow(max(dot(d, H), 0.0), 220.0) * 2.2 + pow(max(dot(d, H), 0.0), 18.0) * 0.08;
+  float glint = pow(max(dot(d, H), 0.0), 70.0) * 0.55 + pow(max(dot(d, H), 0.0), 14.0) * 0.06;
   vec3 col = alb * max(ndl, 0.0) * 1.9 * (1.0 - clS * 0.55);
   col += vec3(1.0, 0.92, 0.8) * glint * sea * (1.0 - ice) * day * (1.0 - clS * 0.8);
   col += vec3(0.25, 0.45, 0.85) * fres * 0.35 * day;                      // the air over the limb

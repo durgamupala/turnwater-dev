@@ -1,3 +1,4 @@
+import { nearPath, HALF } from './avalanche';
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { gltf, asset } from './loader';
@@ -182,7 +183,7 @@ export function makeValley(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
   scene.add(new THREE.HemisphereLight(0xbcd2ea, 0x4a4030, 0.35));
 
   const ground = makeGround(SUN, FOG, camera.position); scene.add(ground);
-  const trees = makeTrees(); scene.add(trees);
+  const trees = makeTrees(420, (x, z) => nearPath(x, z, HALF + 2)); scene.add(trees); // keep the Avalanche Run clear
   trees.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
   // the tree meshes arrive later: flag them when they do
   const treeTimer = setInterval(() => { let n = 0; trees.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; n++; } }); if (n) clearInterval(treeTimer); }, 300);
@@ -218,6 +219,26 @@ export function makeValley(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
     hutSpots.forEach(([x, z, r, s], i) => put(kit[i % 2 ? 'hut_b' : 'hut_a'], x, z, r - Math.PI / 2, s));
     fireSpots.forEach((f) => { put(kit.hearth, f.x, f.z, 0, 1).userData.keep = true; });
     put(kit.rack, racks[0].x, racks[0].z, 0.7, 1); put(kit.rack, racks[1].x, racks[1].z, 2.2, 1);
+  });
+  // camp life: generated era I props (tools/pipes/props on the asset branch), three LODs each, scattered where people
+  // actually work: pots, baskets and water skins by each fire, firewood, a quern and a sledge by the racks
+  const PROPS = ['clay_pot', 'reed_basket', 'water_skin', 'firewood', 'quern', 'sledge', 'hand_axe', 'drying_rack'] as const;
+  Promise.all(PROPS.map((n) => gltf().loadAsync(asset(`models/gen/${n}.glb`)).then((gl) => [n, gl.scene] as const).catch(() => [n, null] as const))).then((all) => {
+    const src = Object.fromEntries(all) as Record<string, THREE.Object3D | null>;
+    const lodOf = (n: string) => { const s0 = src[n]; if (!s0) return null; const lod = new THREE.LOD();
+      [[0, 0], [1, 15], [2, 45]].forEach(([k, d]) => { const node = s0.getObjectByName(`${n}_LOD${k}`); if (node) { const c = node.clone(); c.position.set(0, 0, 0); lod.addLevel(c, d); } });
+      lod.traverse((m) => { if ((m as THREE.Mesh).isMesh) (m as THREE.Mesh).castShadow = (m as THREE.Mesh).receiveShadow = true; }); return lod; };
+    const place = (n: string, x: number, z: number, yaw: number, s = 1, tilt = 0) => { const o = lodOf(n); if (!o) return; o.position.set(x, groundHeight(x, z) - 0.02, z); o.rotation.set(tilt, yaw, 0); o.scale.setScalar(s); o.userData.keep = true; camp.add(o); };
+    const rnd = (() => { let a = 1209; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; })();
+    fireSpots.forEach((f, i) => {
+      const a = rnd() * 6.28;
+      place('clay_pot', f.x + Math.cos(a) * 1.5, f.z + Math.sin(a) * 1.5, rnd() * 6.28);
+      place('reed_basket', f.x + Math.cos(a + 1.1) * 1.8, f.z + Math.sin(a + 1.1) * 1.8, rnd() * 6.28);
+      if (i !== 1) place('water_skin', f.x + Math.cos(a - 0.9) * 1.6, f.z + Math.sin(a - 0.9) * 1.6, rnd() * 6.28);
+      place('firewood', f.x + Math.cos(a + 2.6) * 2.4, f.z + Math.sin(a + 2.6) * 2.4, a + 2.6);
+    });
+    place('quern', racks[0].x + 1.6, racks[0].z + 1.1, 0.4); place('sledge', racks[1].x - 2.2, racks[1].z + 0.8, 1.9);
+    place('hand_axe', racks[0].x + 1.9, racks[0].z + 1.5, 0.8, 1, Math.PI / 2); // it was generated standing on its edge
   });
 
   // daytime fires: small flames and smoke, a faint warm light

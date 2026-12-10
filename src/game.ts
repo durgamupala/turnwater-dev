@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { plain } from './inventions';
+import { makeAvalanche, onPath, pathAt, HALF, nearPath } from './avalanche';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { makeValley, Tier } from './valley';
 import { makePost } from './post';
@@ -53,7 +54,7 @@ rocks.onImpact = (k) => { sound.impact(k); shake = Math.max(shake, k * 0.5); };
 // stones on the ridge face (steep ground) and a scree fan at its foot
 const ridgeSlope = (x: number, z: number) => { const e = 0.6; return Math.hypot(ridge(x + e, z) - ridge(x - e, z), ridge(x, z + e) - ridge(x, z - e)) / (2 * e); };
 // outcrops only on the steep face, above the scree, so they never hide the slide or Ama; small stones on the scree
-rocks.scatter((x, z) => (x > 49 ? THREE.MathUtils.smoothstep(ridgeSlope(x, z), 0.45, 0.9) : 0), (x, z) => (x > 38 && x < 50 && Math.abs(z + 8) < 22 ? 0.3 : 0) + Math.min(0.5, ridgeSlope(x, z) * 0.4) * (x > 48 ? 1 : 0));
+rocks.scatter((x, z) => (x > 49 && !nearPath(x, z, HALF + 2.5) ? THREE.MathUtils.smoothstep(ridgeSlope(x, z), 0.45, 0.9) : 0), (x, z) => nearPath(x, z, HALF + 1.5) ? 0 : (x > 38 && x < 50 && Math.abs(z + 8) < 22 ? 0.3 : 0) + Math.min(0.5, ridgeSlope(x, z) * 0.4) * (x > 48 ? 1 : 0));
 
 // ---------- UI ----------
 const $ = (id: string) => document.getElementById(id)!;
@@ -119,7 +120,29 @@ core.visible = false; scene.add(core);
 const shock = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 const shock2 = new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff1d0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
 shock.visible = shock2.visible = false; scene.add(shock, shock2);
-const LAND = new THREE.Vector3(26, 0, -20); LAND.y = groundHeight(LAND.x, LAND.z);
+const LAND = pathAt(0.012); // the Walker lands high on the mountain behind the ridge, beside Ama's son
+const stoneMat = (() => { const t = new THREE.TextureLoader().load(asset('tex/rock_face_d.webp')); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({ map: t, color: 0xb8aea2, roughness: 0.95 }); })();
+const aval = makeAvalanche(scene, stoneMat);
+aval.onLaunch = () => { hint('The ground is splitting! FREEZE the stone over the crack and run across it', 3.2); sound.crack(); shake = 0.7; };
+// Tobi, Ama's son: gathering flint on the mountain when it lets go; he rides on the Walker's back for the run
+const tobi: Npc = { root: new THREE.Group(), actor: null, pose: 'idle' }; scene.add(tobi.root); tobi.root.visible = false;
+makeActor('ira', { scale: 0.6 }).then((ac) => { tobi.actor = ac; tobi.root.add(ac.body); });
+const PEAK = pathAt(0.0).add(new THREE.Vector3(9, 0, -10)); PEAK.y = groundHeight(PEAK.x, PEAK.z);
+let riding = false; const runCam = new THREE.Vector3();
+function carry(on: boolean) {
+  riding = on;
+  if (on) { hero.root.add(tobi.root); tobi.root.position.set(0, 0.86, -0.26); tobi.root.rotation.set(0.15, 0, 0); tobi.pose = 'sit'; }
+  else { scene.add(tobi.root); tobi.root.position.copy(hero.pos).add(new THREE.Vector3(1.2, 0, 0.6)); tobi.root.rotation.set(0, 0, 0); tobi.pose = 'idle'; }
+}
+const RUN_FAILS = new Set(['fell', 'crushed', 'buried']);
+function startRun(fromU = 0) {
+  rocks.clear(); time.clearTrack(); time.track(hero.rew); time.reset(3); time.setFreeze(false); time.scale = 1;
+  const p = pathAt(fromU), t = onPath(p.x, p.z).t; hero.place(p.x, p.z, Math.atan2(t.x, t.z)); hero.lock(false);
+  aval.reset(fromU); if (!riding) carry(true); runCam.copy(pathAt(Math.min(1, fromU + 0.08))).setY(p.y + 2);
+  go('run'); input.show(true); input.setPower('freeze', true); input.setPower('echo', false); input.setPower('rewind', true);
+  objective('Get Tobi down to the camp');
+  if (fromU === 0) hint('Steer with your thumb. FREEZE stops the mountain, not you.', 4.5);
+}
 const FALL = 2.6; // seconds from the clouds to the ground
 const huts = valley.huts;
 const blockers: Blocker[] = [...huts.map((h) => ({ x: h.x, z: h.z, r: 2.4 })), ...valley.fireSpots.map((f) => ({ x: f.x, z: f.z, r: 1.3 }))];
@@ -153,7 +176,7 @@ function drawPaths(paths: THREE.Vector3[][], amount: number) {
 }
 
 // ---------- the moment ----------
-type Stage = 'home' | 'title' | 'opening' | 'arrive' | 'walk' | 'omen' | 'slide1' | 'between' | 'slide2' | 'fail' | 'won' | 'card' | 'stones' | 'build' | 'thief' | 'chase' | 'caught' | 'jump' | 'end';
+type Stage = 'home' | 'title' | 'opening' | 'arrive' | 'top' | 'run' | 'runwon' | 'walk' | 'omen' | 'slide1' | 'between' | 'slide2' | 'fail' | 'won' | 'card' | 'stones' | 'build' | 'thief' | 'chase' | 'caught' | 'jump' | 'end';
 let stage: Stage = 'title', st = 0;            // stage and seconds in it
 let failReason = ''; let wave = 0; let turnsUsed = 0; let freezes = 0; let rewinds = 0; const t0 = performance.now();
 let taught = { freeze: false, turn: false, rewind: false };
@@ -163,7 +186,7 @@ function pop(x: number, y: number, text: string, color: string) {
   document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('go')); setTimeout(() => d.remove(), 1400);
 }
 const SCORE: Partial<Record<Stage, Parameters<Sound['music']>[0]>> = {
-  title: 'title', opening: 'wonder', arrive: 'calm', walk: 'calm', omen: 'tension', slide1: 'action', between: 'tension', slide2: 'action',
+  title: 'title', opening: 'wonder', arrive: 'calm', top: 'tension', run: 'action', runwon: 'wonder', walk: 'calm', omen: 'tension', slide1: 'action', between: 'tension', slide2: 'action',
   home: 'calm', fail: 'silence', won: 'wonder', card: 'wonder', stones: 'calm', build: 'wonder', thief: 'tension', chase: 'action', caught: 'tension', jump: 'wonder', end: 'title',
 };
 function go(s: Stage) { stage = s; st = 0; const m = SCORE[s]; if (m) sound.music(m); }
@@ -230,6 +253,7 @@ input.onPower = (p, down) => {
   if (p === 'freeze') {
     if (down) { if (time.mode !== 'freeze') { time.setFreeze(true); if ((time.mode as string) === 'freeze') { sound.freeze(); freezes++; taught.freeze = true; } } else { time.setFreeze(false); sound.unfreeze(); } }
   } else if (p === 'rewind') {
+    if (down && stage === 'fail' && RUN_FAILS.has(failReason)) { sound.rewind(); rewinds++; ui.line.classList.remove('on'); ui.sub.classList.remove('on'); lineT = 0; failReason = ''; startRun(aval.S.checkpoint); return; }
     if (down) { if (time.startRewind()) { sound.rewind(); rewinds++; taught.rewind = true; if (stage === 'fail') { ui.line.classList.remove('on'); ui.sub.classList.remove('on'); lineT = 0; if (failReason === 'escaped') { go('chase'); st = 3; ui.line.classList.remove('on'); ui.sub.classList.remove('on'); lineT = 0; } else { go(wave === 0 ? 'slide1' : 'slide2'); st = 3; } } } }
     else time.stopRewind();
   } else if (p === 'echo') time.setEcho(down);
@@ -280,7 +304,7 @@ function tick(now: number) {
   valley.update(dt, wdt);
   valley.band.update(wdt);
   rocks.update(wdt);
-  npcUpdate(ama, stage === 'fail' && failReason === 'ama' ? dt : wdt); npcUpdate(unt, dt);
+  npcUpdate(ama, stage === 'fail' && failReason === 'ama' ? dt : wdt); npcUpdate(unt, dt); npcUpdate(tobi, dt);
 
   // ---- stage logic ----
   const mv = input.read();
@@ -297,13 +321,26 @@ function tick(now: number) {
   } else {
     let frame: THREE.Vector3 | null = null;
     if (stage === 'omen') frame = RIDGE_TOP;
+    else if (stage === 'top') frame = st < 2.8 ? tobi.root.position : PEAK;
     else if (stage === 'build' || stage === 'thief' || (stage === 'fail' && failReason !== 'escaped')) frame = AMA_AT;
     else if (stage === 'chase' || stage === 'caught') frame = unt.root.position;
     else if ((stage === 'slide1' || stage === 'slide2') && rocks.list.some((b) => b.live)) {
       frame = new THREE.Vector3(); let n = 0; for (const b of rocks.list) if (b.live) { frame.add(b.p); n++; } frame.divideScalar(n).lerp(AMA_AT, 0.35);
     }
     if (stage === 'slide1' || stage === 'slide2') hero.setPose(time.mode === 'freeze' && Math.hypot(mv.x, mv.y) < 0.1 ? 'power' : null);
-    hero.update(dt, (window as any).__mv || mv, blockers, camera, look, lookP, stage === 'walk' || stage === 'arrive' ? AMA_AT : null, frame);
+    if (stage === 'run') {
+      const op = onPath(hero.pos.x, hero.pos.z); const fy = Math.atan2(op.t.x, op.t.z) + Math.PI; let d = fy - hero.camYaw.v; d = Math.atan2(Math.sin(d), Math.cos(d)); hero.camYaw.v += d * Math.min(1, dt * 3);
+      const steer = -((window as any).__mv?.x ?? mv.x); const runMv = { x: THREE.MathUtils.clamp(steer, -1, 1) * 0.75, y: 1 }; // the camera faces her, so screen-left is her right
+      hero.update(dt, runMv, [], camera, 0, 0, null, null);
+      // the run is a corridor: torn ground and drops either side
+      const op2 = onPath(hero.pos.x, hero.pos.z); if (Math.abs(op2.lat) > HALF) { const k = (Math.abs(op2.lat) - HALF) * Math.sign(op2.lat); hero.pos.x -= -op2.t.z * k; hero.pos.z -= op2.t.x * k; hero.pos.y = groundHeight(hero.pos.x, hero.pos.z); }
+      hero.root.position.y = hero.pos.y + aval.lift(hero.pos);
+      // the chase shot: the lens runs ahead of her, low, looking back up the mountain at her and what is coming
+      { const op3 = onPath(hero.pos.x, hero.pos.z); const ah = pathAt(Math.min(1, op3.u + 8.5 / 110)); const sway = Math.sin(clock * 0.7) * 1.6;
+        const cx = ah.x - op3.t.z * sway, cz = ah.z + op3.t.x * sway; const cy = Math.max(groundHeight(cx, cz) + 1.4, hero.pos.y - 1.0);
+        runCam.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 5)); camera.position.copy(runCam);
+        camera.lookAt(hero.pos.x - op3.t.x * 3, hero.pos.y + 1.6, hero.pos.z - op3.t.z * 3); }
+    } else hero.update(dt, (window as any).__mv || mv, blockers, camera, look, lookP, stage === 'walk' || stage === 'arrive' ? AMA_AT : null, frame);
   }
   if (stage === 'opening' && opening) {
     const ot = opening.update(dt);
@@ -350,7 +387,31 @@ function tick(now: number) {
       if (t2 < 2.6) { const a = 2.2 + t2 * 0.35, r = 6.5 + t2 * 1.2; const cx = LAND.x + Math.sin(a) * r, cz = LAND.z + Math.cos(a) * r; camera.position.set(cx, Math.max(groundHeight(cx, cz) + 1.6, LAND.y + 1.4 + t2 * 0.4), cz); camera.lookAt(LAND.x, LAND.y + 1.1, LAND.z); }
       if (t2 > 0.6 && t2 < 0.7) line('Veyra', '6,000 years before the lights went out', 3.6);
     }
-    if (st > FALL + 3.2) { hero.setPose(null); go('walk'); input.show(true); input.setPower('freeze', false); input.setPower('echo', false); input.setPower('rewind', false); objective('Find Ama at the foot of the ridge'); hint('Drag on the left to move', 4); }
+    if (st > FALL + 3.2) { hero.setPose(null); go('top'); tobi.root.visible = true; carry(false); tobi.root.position.copy(LAND).add(new THREE.Vector3(-3.2, 0, 2.4)); tobi.root.lookAt(LAND.x, tobi.root.position.y, LAND.z); tobi.pose = 'work'; }
+  } else if (stage === 'top') {
+    // the mountain: a boy gathering flint, a figure on the peak above, and the ground starting to move
+    if (st > 0.3 && st < 0.4) { tobi.pose = 'talk'; say('Tobi', 'You fell out of the sky! Are you a star?', 2.6); }
+    if (st > 2.8) { unt.root.visible = true; unt.root.position.copy(PEAK); unt.root.lookAt(LAND.x, PEAK.y, LAND.z); unt.pose = st > 3.6 ? 'power' : 'arms'; untRing.position.copy(PEAK).setY(PEAK.y + 0.05); (untRing.material as THREE.MeshBasicMaterial).opacity = 0.7; }
+    if (st > 3.0 && st < 3.1) say('The Unturner', 'This valley was never meant to grow. Let it fall.', 2.6);
+    if (st > 4.3 && st < 4.4) { sound.crack(); shake = 1.6; tobi.pose = 'brace'; line('The mountain is coming down', '', 2.2); }
+    if (st > 5.0 && st < 5.1) { say('Tobi', 'My mother is down there!', 1.8); }
+    if (st > 5.6) { unt.root.visible = false; (untRing.material as THREE.MeshBasicMaterial).opacity = 0; startRun(0); }
+  } else if (stage === 'run') {
+    const u = onPath(hero.pos.x, hero.pos.z).u;
+    const r = aval.update(dt, wdt, hero.pos, u, time.mode === 'freeze', (x, z, rr, vx, vz) => { const b = rocks.add(x, z, rr, vx, vz, 0.6); b.v.y = 1.5; });
+    for (const b of rocks.list) { if (!b.live) continue; if (b.p.y < hero.pos.y - 25) { b.live = false; b.mesh.visible = false; continue; }
+      if (Math.hypot(b.p.x - hero.pos.x, b.p.z - hero.pos.z) < b.r + 0.45 && Math.abs(b.p.y - hero.pos.y - 0.9) < b.r + 0.9 && b.v.length() > 2 && wdt > 0) { failReason = 'crushed'; break; } }
+    if (!failReason && r && r !== 'done') failReason = r;
+    if (failReason) { go('fail'); sound.fail(); shake = 1; }
+    else if (r === 'done') { go('runwon'); sound.win(); input.show(false); objective(''); aval.stop(); }
+    if (u > 0.2 && u < 0.21 && !sayT) say('Tobi', 'Faster! It is right behind us!', 1.8);
+  } else if (stage === 'runwon') {
+    if (st < 0.1) { carry(false); tobi.pose = 'run'; line('Tobi is safe', 'The mountain stopped at the ridge', 3.2); }
+    tobi.root.position.lerp(new THREE.Vector3(AMA_AT.x - 0.8, AMA_AT.y, AMA_AT.z + 0.4), Math.min(1, dt * 1.2)); tobi.root.lookAt(AMA_AT.x, tobi.root.position.y, AMA_AT.z);
+    ama.pose = st < 2.2 ? 'talk' : 'yes'; ama.root.lookAt(tobi.root.position.x, ama.root.position.y, tobi.root.position.z);
+    if (st > 1.6) tobi.pose = 'idle';
+    if (st > 2.2 && st < 2.3) say('Ama', 'Tobi! You brought him down that? Through that?', 3);
+    if (st > 5.4) { go('won'); }
   } else if (stage === 'walk') {
     ama.pose = amaD < 7 ? 'talk' : 'work'; // gathering flint until the Walker comes close
     beacon.position.copy(AMA_AT); (beacon.material as THREE.ShaderMaterial).uniforms.uA.value = Math.min(0.5, st * 0.3) * THREE.MathUtils.smoothstep(amaD, 8, 25);
@@ -396,8 +457,9 @@ function tick(now: number) {
     // the world holds on the moment of impact; Rewind is the way out
     // the impact plays out (she is knocked down) before time holds
     time.scale = failReason === 'ama' && st < 0.9 ? 0.25 : 0; if (failReason === 'ama') ama.pose = 'fall'; hero.lock(true); input.setPower('rewind', true, time.turns > 0); input.btn.rewind.classList.toggle('pulse', time.turns > 0);
-    if (st < 0.1) { line(failReason === 'ama' ? 'Ama is crushed' : failReason === 'escaped' ? 'He got away with her invention' : 'A hut is smashed, with a family inside', time.turns > 0 ? 'Hold REWIND' : 'No turns of time left. The moment starts again.', 99); }
-    if (time.turns <= 0 && st > 2.6) { ui.line.classList.remove('on'); ui.sub.classList.remove('on'); if (failReason === 'escaped') { failReason = ''; startChase(); } else { failReason = ''; startWave(wave); go(wave === 0 ? 'slide1' : 'slide2'); } }
+    if (st < 0.1 && RUN_FAILS.has(failReason)) line(failReason === 'fell' ? 'The ground swallowed you both' : failReason === 'buried' ? 'The mountain caught you' : 'A boulder ran you down', 'Hold REWIND', 99);
+    else if (st < 0.1) { line(failReason === 'ama' ? 'Ama is crushed' : failReason === 'escaped' ? 'He got away with her invention' : 'A hut is smashed, with a family inside', time.turns > 0 ? 'Hold REWIND' : 'No turns of time left. The moment starts again.', 99); }
+    if (time.turns <= 0 && st > 2.6 && !RUN_FAILS.has(failReason)) { ui.line.classList.remove('on'); ui.sub.classList.remove('on'); if (failReason === 'escaped') { failReason = ''; startChase(); } else { failReason = ''; startWave(wave); go(wave === 0 ? 'slide1' : 'slide2'); } }
   } else if (stage === 'won') {
     ama.pose = st > 1 && st < 3.4 ? 'yes' : 'talk'; valley.band.setMood('cheer', AMA_AT);
     if (st < 0.1) say('Ama', 'You held the mountain in your hand.', 3.2);
@@ -652,7 +714,8 @@ skipBtn.addEventListener('pointerdown', (e) => {
   hero.lock(false); hero.setPose(null); time.setFreeze(false); time.scale = 1; failReason = '';
   trail.visible = core.visible = shock.visible = shock2.visible = false;
   if (stage === 'opening') { arrive(); return; }
-  if (['arrive', 'walk', 'omen', 'slide1', 'between', 'slide2'].includes(stage) || (stage === 'fail' && wave >= 0 && !unt.root.visible)) {
+  if (stage === 'arrive' || stage === 'top' || stage === 'run' || (stage === 'fail' && RUN_FAILS.has(failReason))) { aval.stop(); rocks.clear(); unt.root.visible = false; failReason = ''; hero.place(AMA_AT.x - 3, AMA_AT.z + 2, -1.2); go('runwon'); return; }
+  if (['walk', 'omen', 'slide1', 'between', 'slide2'].includes(stage) || (stage === 'fail' && wave >= 0 && !unt.root.visible)) {
     rocks.clear(); unt.root.visible = false; taught.freeze = taught.turn = true; go('won'); return; }
   if (stage === 'won' || stage === 'card') { ui.card.classList.remove('on'); startStones(); return; }
   if (stage === 'stones') { const f = futures.find((x) => x.need === 'roller') || futures[0]; if (f) { hero.place(AMA_AT.x - 2.2, AMA_AT.z + 0.6, Math.PI / 2); startBuild(f); } return; }
@@ -705,6 +768,6 @@ else if (loadHome()) { // returning players: their people are one tap away from 
   ui.tap.appendChild(b);
 }
 // test hooks for automated play-throughs
-(window as any).__tw = { fx: { trail, core, shock, shock2 }, dbg: () => ({ picked: picked ? rocks.list.indexOf(picked) : -1, done: pickedDrag?.done, g: picked && pickedDrag ? groundAt(pickedDrag.x, pickedDrag.y, picked.p.y)?.sub(picked.p).setY(0).length() : null }), hero, rocks, time, valley, startWave, startStones, startBuild, startThief, startChase, startJump, get stones() { return stones; }, get futures() { return futures; }, SPOTS, chase, get us() { return us; }, WAVES, huts, get stage() { return stage; }, go, begin, AMA_AT, camera, input,
+(window as any).__tw = { aval, tobi, fx: { trail, core, shock, shock2 }, dbg: () => ({ picked: picked ? rocks.list.indexOf(picked) : -1, done: pickedDrag?.done, g: picked && pickedDrag ? groundAt(pickedDrag.x, pickedDrag.y, picked.p.y)?.sub(picked.p).setY(0).length() : null }), hero, rocks, time, valley, startWave, startStones, startBuild, startThief, startChase, startJump, get stones() { return stones; }, get futures() { return futures; }, SPOTS, chase, get us() { return us; }, WAVES, huts, get stage() { return stage; }, go, begin, AMA_AT, camera, input,
   screen: (x: number, y: number, z: number) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
 if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js', { scope: import.meta.env.BASE_URL }).catch(() => {}));
