@@ -218,6 +218,7 @@ t = np.where(band & (np.abs(P[:, 0]) < 0.45 * hipx) & (P[:, 2] < B['thigh_l'].he
 TF = float(os.environ.get('TOP_FADE', '0'))
 if TF > 0: t = t * np.clip((hip_z - P[:, 2]) / (TF * k), 0, 1)
 REST_D = d.copy(); R0 = r0
+COLLIDE = os.environ.get('COLLIDE', '1') == '1'; CBAND = band.copy(); COLR = float(os.environ.get('COLLIDE_R', '0.95')); CHIP = float(os.environ.get('COLLIDE_HIP', '0.3')); CHMIN = float(os.environ.get('COLLIDE_HIP_MIN', '0.8')); CSOFT = os.environ.get('COLLIDE_SOFT', '0') == '1'
 # hem height: the lowest cloth hanging free of the legs (off the leg axis by > 1.3x the leg radius, between or beside
 # the thighs). Below about mid-thigh a hem must bridge two legs that swing apart: no weighting of a fused mesh keeps it
 # both whole and outside the legs (10 Dec, build thread: walker hem 0.40 H, every skirt-weight variant failed poke or
@@ -360,7 +361,7 @@ for nm in TEST:
   arm.animation_data.action = a
   if hasattr(a, 'slots') and len(a.slots): arm.animation_data.action_slot = a.slots[0]
   f0, f1 = map(int, a.frame_range)
-  worst = []; moved = 0; poke = 0.0
+  worst = []; moved = 0; poke = 0.0; PUSH = []
   for f in np.linspace(f0, f1, 5).astype(int):
     sc.frame_set(int(f)); dg.update(); drive_skirt(); dg.update()
     if os.environ.get('SKDBG') and 'skirt_front_l' in arm.pose.bones:
@@ -373,6 +374,27 @@ for nm in TEST:
     segs = [(np.array(arm.matrix_world @ arm.pose.bones[n].head), np.array(arm.matrix_world @ arm.pose.bones[n].tail)) for n in ('thigh_l', 'thigh_r', 'calf_l', 'calf_r')]
     dp = np.min([seg_d(p, a_, b_) for a_, b_ in segs], axis=0)
     gm = SKIRT & (REST_D > R0)
+    if COLLIDE:
+      # leg capsule collision (10 Dec, build thread): no weighting of a fused mid-thigh tunic keeps a sprinting thigh
+      # out of the cloth, so garment points are pushed out of the posed leg capsules to the leg radius, the cheap
+      # cloth collision games run in the vertex shader. The game does the same (extras tw.collide + _COLLIDE radius).
+      # Stretch and poke below are measured AFTER the push: what the player sees.
+      best = np.full(len(p), np.inf); cp = np.zeros_like(p); scl = np.ones(len(p)); draw = np.zeros(len(p))
+      for si_, (a_, b_) in enumerate(segs):
+        ab = b_ - a_; tt_ = np.clip(((p - a_) @ ab) / (ab @ ab), 0, 1); q = a_ + tt_[:, None] * ab
+        dd = np.linalg.norm(p - q, axis=1)
+        # near the hip socket the capsule narrows to CHIP_MIN of the radius (a full-radius thigh head shoved the lap out in a crouch)
+        sc_ = (CHMIN + (1 - CHMIN) * np.clip(tt_ / max(1e-6, CHIP), 0, 1)) if si_ < 2 else np.ones(len(p))
+        de = dd / sc_; w_ = de < best; best[w_] = de[w_]; cp[w_] = q[w_]; scl[w_] = sc_[w_]; draw[w_] = dd[w_]
+      rc = COLR * np.minimum(REST_D, R0); inn = CBAND & (best < rc)   # skin and tight cloth keep their own rest gap: no seam at the garment edge
+      if inn.any():
+        dirv = (p[inn] - cp[inn]) / (draw[inn][:, None] + 1e-9)
+        R_ = rc[inn] * scl[inn]
+        # (optional, off: tried 10 Dec, left deep points inside = poke 11%) soft push: inside points keep their order (d -> R*(2/3 + x^3/3), x = d/R, smooth at d = R) instead of all
+        # landing on one shell, which pinched the lap of a crouch into a seam (garment stretch 3.3)
+        nd_ = R_ * (2 / 3 + (draw[inn] / R_) ** 3 / 3) if CSOFT else R_
+        p[inn] = cp[inn] + dirv * nd_[:, None]; PUSH.append(float(np.percentile(nd_ - draw[inn], 95)))
+      dp = np.min([seg_d(p, a_, b_) for a_, b_ in segs], axis=0)
     poke = max(poke, float(((dp < 0.75 * R0) & gm).sum() / max(1, gm.sum())))
     if os.environ.get('SKDBG') and nm == 'OverhandThrow':
       pk = np.nonzero((dp < 0.75 * R0) & gm)[0]
@@ -394,16 +416,19 @@ for nm in TEST:
         tg = ts[gbad] if 'ts' in globals() else t[gbad]
         print('GSTR', nm, f, len(gbad), 'z/H', np.round(np.percentile(rest[gbad, 2] / H, [10, 50, 90]), 3), 'x', np.round(np.percentile(rest[gbad, 0], [10, 50, 90]), 3), 'y', np.round(np.percentile(rest[gbad, 1], [10, 50, 90]), 3), 'ts', np.round(np.percentile(tg, [10, 50, 90]), 2), 'restD/R0', np.round(np.percentile(REST_D[gbad] / R0[gbad], [10, 50, 90]), 2))
     bad = edges[~sk & ok_][r > 2.0][:, 0]
+    if os.environ.get('PUSHDBG') and nm == 'Crouch_Idle_Loop':
+      bb_ = edges[ok_][rr[ok_] > 2.5][:, 0]
+      if len(bb_) > 10: print('PDBG', f, len(bb_), 'z/H', np.round(np.percentile(rest[bb_, 2] / H, [10, 50, 90]), 3), 'x', np.round(np.percentile(rest[bb_, 0], [10, 50, 90]), 3), 'y', np.round(np.percentile(rest[bb_, 1], [10, 50, 90]), 3), 'band', round(float(CBAND[bb_].mean()), 2), 'skirt', round(float(SKIRT[bb_].mean()), 2))
     for vi in bad[:4000]:
       gs = body.data.vertices[int(vi)].groups
       if len(gs): g = max(gs, key=lambda g: g.weight); BLAME[gn[g.group]] = BLAME.get(gn[g.group], 0) + 1
-  per[nm] = {'stretch_p995': round(max(w[0] for w in worst), 3), 'squash_p005': round(min(w[1] for w in worst), 3), 'garment_stretch_p98': round(max(w[2] for w in worst), 3), 'poke': round(poke, 4), 'moved': round(moved, 3)}
+  per[nm] = {'stretch_p995': round(max(w[0] for w in worst), 3), 'squash_p005': round(min(w[1] for w in worst), 3), 'garment_stretch_p98': round(max(w[2] for w in worst), 3), 'poke': round(poke, 4), 'moved': round(moved, 3), 'push_p95_m': round(max(PUSH), 4) if PUSH else 0.0}
   frames.append((nm, int((f0 + f1) / 2)))
 rep['motion'] = per; rep['stretch_by_bone'] = dict(sorted(BLAME.items(), key=lambda x: -x[1])[:8])
 st = [p['stretch_p995'] for p in per.values()] or [9]; sq = [p['squash_p005'] for p in per.values()] or [0]
 G = {'pose': rep['pose_ok'], 'coverage': rep['unweighted'] <= 0.01, 'leak': rep['cross_side_leak'] <= 0.02,
      'moved': all(p['moved'] > 0.02 * H for p in per.values()), 'stretch': max(st) <= 2.4, 'poke': max(p['poke'] for p in per.values()) <= 0.02, 'garment': max(p['garment_stretch_p98'] for p in per.values()) <= 3.0, 'collapse': min(sq) >= 0.2, 'clips': len(per) >= 4,
-     'hem': rep.get('hem_z') is None or rep['hem_z'] >= rep['thigh_head_z'] - float(os.environ.get('HEM_DROP', '0.06'))}
+     'hem': rep.get('hem_z') is None or rep['hem_z'] >= rep['thigh_head_z'] - float(os.environ.get('HEM_DROP', '0.18' if COLLIDE else '0.06'))}
 rep['gates'] = G; rep['verdict'] = 'PASS' if all(G.values()) else 'FIX'
 
 # ---- contact sheet: rest + each test pose, front three-quarter, grey studio
@@ -453,8 +478,14 @@ except Exception as e: rep['sheet_error'] = repr(e)[:200]
 arm.animation_data.action = None
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
+if COLLIDE:   # per-vertex collision radius for the game's vertex shader (0 = skin, not pushed)
+  at_ = body.data.attributes.new('_COLLIDE', 'FLOAT', 'POINT')
+  at_.data.foreach_set('value', np.where(CBAND, COLR * np.minimum(REST_D, R0), 0.0).astype(np.float32))
+  tw_ = json.loads(arm.get('tw', '{}')); tw_['collide'] = {'bones': ['thigh_l', 'thigh_r', 'calf_l', 'calf_r'], 'attribute': '_COLLIDE',
+    'hip_taper': [CHIP, CHMIN], 'rule': 'after skinning, for a vertex with radius r > 0: on each posed head-tail bone segment take the nearest point q (parameter t); thigh radius scale s = m + (1-m)*clamp(t/h) with hip_taper [h, m], else s = 1; use the bone with the least |p-q|/s; if |p-q| < r*s, p = q + (p-q)/|p-q| * r*s'}
+  arm['tw'] = json.dumps(tw_)
 for o in bpy.data.objects: o.select_set(o in (arm, body))
 bpy.ops.export_scene.gltf(filepath=OUT + '/%s_bl.glb' % ID, use_selection=True, export_format='GLB', export_animations=False,
-                          export_skins=True, export_yup=True, export_extras=True)
+                          export_skins=True, export_yup=True, export_extras=True, export_attributes=True)
 json.dump(rep, open(OUT + '/rig.json', 'w'), indent=1)
 print('RIG', ID, rep['verdict'], json.dumps(rep['gates']))
