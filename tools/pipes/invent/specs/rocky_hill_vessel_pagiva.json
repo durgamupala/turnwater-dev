@@ -1,0 +1,75 @@
+{
+ "id": "rocky_hill_vessel_pagiva",
+ "place": "rocky_hill",
+ "place_name": "Kessel Rise",
+ "need": "vessel",
+ "name": "pagiva",
+ "their_word": "vasu",
+ "said": "vasu keeps 0.00 voke-cubes of water",
+ "credit": -0.027,
+ "generation": 87,
+ "judged": {
+  "ok": false,
+  "fails": [],
+  "notes": [
+   "water seeps through dry-laid joints"
+  ],
+  "measures": {
+   "held_l": 0.0,
+   "evaporated_l": 0.0,
+   "net_l": 0.0,
+   "soaking_l": 0.0,
+   "mass_kg": 8.1,
+   "cells": 24
+  }
+ },
+ "novelty": {
+  "verdict": "possibly new",
+  "like": [],
+  "partly_like": [],
+  "descriptors": {},
+  "note": "possibly new: it matches nothing in our small catalogue of human inventions, compared by shape and use alone. Not proven new; a person must search further before anyone calls it new."
+ },
+ "cell_m": 0.05,
+ "grid": [
+  8,
+  8,
+  6
+ ],
+ "bbox_m": [
+  0.05,
+  0.05,
+  0.05
+ ],
+ "mass_kg": 0.3375,
+ "com_m": [
+  0.025,
+  0.075,
+  0.025
+ ],
+ "materials": {
+  "granite": {
+   "cells": 1,
+   "volume_m3": 0.0001,
+   "mass_kg": 0.3375,
+   "density": 2700.0,
+   "E_Pa": 52000000000.0,
+   "compressive_Pa": 150000000.0,
+   "tension_Pa": 0.0,
+   "watertight": false,
+   "carries_tension": false,
+   "source": "Granite uniaxial compressive strength 50 to 250 MPa, tensile 6 to 15 MPa (56 Useful Numbers for Geotechnical Engineers, TU Bergakademie Freiberg, 2023); 150 MPa taken. Laid dry, the joints carry no tension and let water through (Heyman, The Stone Skeleton, 1995)"
+  }
+ },
+ "body": [
+  [
+   0,
+   1,
+   0,
+   "granite"
+  ]
+ ],
+ "loose_pieces_dropped": 23,
+ "axes": "design x, y, z with z up (ground at z=0)",
+ "world_day": 3
+}

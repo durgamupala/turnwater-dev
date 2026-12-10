@@ -1,0 +1,93 @@
+{
+ "id": "rocky_hill_roller_goza",
+ "place": "rocky_hill",
+ "place_name": "Kessel Rise",
+ "need": "roller",
+ "name": "goza",
+ "their_word": "hagu",
+ "said": "hagu moves a load for 10 tenths of the toil of dragging",
+ "credit": 0.0,
+ "generation": 0,
+ "judged": {
+  "ok": false,
+  "fails": [],
+  "notes": [
+   "256 loose pieces are left behind"
+  ],
+  "measures": {
+   "how": "slides",
+   "effort_J_per_kg_m": 4.873,
+   "drag_J_per_kg_m": 0.0,
+   "slide_J_per_kg_m": 4.8566,
+   "effort_ratio": 1.0034,
+   "cells": 1,
+   "mass_kg": 0.338,
+   "load_kg": 100.0
+  }
+ },
+ "novelty": {
+  "verdict": "like a human invention",
+  "like": [
+   {
+    "id": "sledge",
+    "name": "sledge",
+    "first_known": "sledges dragged on sand, shown in Egyptian art about 1900 BCE (tomb of Djehutihotep)",
+    "source": "Fall A et al., Sliding friction on wet and dry sand, Phys. Rev. Lett. 112 (2014) 175502"
+   },
+   {
+    "id": "sledge_runners",
+    "name": "sledge on runners",
+    "first_known": "wooden sledge runners from about 7000 BCE (Heinola, Finland)",
+    "source": "Burov GM, Some Mesolithic wooden artifacts from the site of Vis I in the European north east of the USSR, in Bonsall C (ed.), The Mesolithic in Europe (1989); date as remembered"
+   }
+  ],
+  "descriptors": {
+   "how": 0,
+   "effort_ratio": 1.0034
+  },
+  "note": "like sledge, sledge on runners (first known: sledges dragged on sand, shown in Egyptian art about 1900 BCE (tomb of Djehutihotep); wooden sledge runners from about 7000 BCE (Heinola, Finland))"
+ },
+ "cell_m": 0.05,
+ "grid": [
+  8,
+  8,
+  8
+ ],
+ "bbox_m": [
+  0.05,
+  0.05,
+  0.05
+ ],
+ "mass_kg": 0.3375,
+ "com_m": [
+  0.025,
+  0.025,
+  0.025
+ ],
+ "materials": {
+  "granite": {
+   "cells": 1,
+   "volume_m3": 0.0001,
+   "mass_kg": 0.3375,
+   "density": 2700.0,
+   "E_Pa": 52000000000.0,
+   "compressive_Pa": 150000000.0,
+   "tension_Pa": 0.0,
+   "watertight": false,
+   "carries_tension": false,
+   "source": "Granite uniaxial compressive strength 50 to 250 MPa, tensile 6 to 15 MPa (56 Useful Numbers for Geotechnical Engineers, TU Bergakademie Freiberg, 2023); 150 MPa taken. Laid dry, the joints carry no tension and let water through (Heyman, The Stone Skeleton, 1995)"
+  }
+ },
+ "body": [
+  [
+   0,
+   0,
+   0,
+   "granite"
+  ]
+ ],
+ "loose_pieces_dropped": 256,
+ "axes": "design x, y, z with z up (ground at z=0)",
+ "rolling": null,
+ "world_day": 3
+}

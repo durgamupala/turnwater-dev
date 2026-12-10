@@ -29,7 +29,18 @@ def roller(s):
   # where the waist is: slices narrower than half the rim are the hub/axle; the rest are wheels
   narrow = [i for i, r in enumerate(prof) if 0 < r < 0.5 * rmax]
   cell = s['cell_m']; hub_len = max(1, len(narrow)) * cell; hub_d = 2 * min(live)
-  if waist < 0.5:   # two wheels on a short axle (the engine's match: "wheels on an axle")
+  segs = 0; prev = False
+  for r in prof:
+    full = r >= 0.5 * rmax
+    if full and not prev: segs += 1
+    prev = full
+  if waist < 0.5 and segs == 1:   # one wheel on a stub axle
+    form = 'wheelset'
+    text = ('an ancient hand-made wheel on a short stub axle: one thick round open cage wheel %s across, built from %s, its stout '
+            'round axle %s thick sticking out on one side, %s') % (cm(D), woods, cm(2 * min(live)), ERA['II'])
+    avoid = ['a modern wheel', 'metal rim or spokes', 'a cart']
+    photo = {'query': 'ancient wooden wheel', 'control_query': 'spinning wheel', 'control_scan': 'spinning_wheel_01'}
+  elif waist < 0.5:   # two wheels on a short axle (the engine's match: "wheels on an axle")
     wheel_t = (L - hub_len) / 2
     open_ = ('open cage wheels, each made of two thin wooden hoops, one on each face, joined by short wooden bars round the rim, '
              'with crossed wooden slats across each face and wide gaps everywhere') if solid < 0.35 else 'solid plank wheels'
@@ -58,9 +69,10 @@ def carved(s):
   solid = sum(m['volume_m3'] for m in mats.values()) / (bb[0] * bb[1] * bb[2])
   if s['need'] == 'tower':
     h = s['judged']['measures'].get('height_m', bb[2])
-    stone = sum(mats[k]['cells'] for k in mats if k in ('granite', 'rock_salt', 'limestone', 'basalt')) > 0.5 * sum(m['cells'] for m in mats.values())
+    ns = sum(mats[k]['cells'] for k in mats if k in ('granite', 'rock_salt', 'limestone', 'basalt')); nw = sum(mats[k]['cells'] for k in mats if k in ('oak', 'pine'))
+    stone = ns >= 0.35 * sum(m['cells'] for m in mats.values()) and ns >= nw * 0.8
   if s['need'] == 'tower' and stone:
-    text = ('an ancient dry-stone tower %s tall: a round tower of rough %s blocks stacked in courses without mortar, joints staggered, slightly tapering, '
+    text = ('an ancient dry-stone tower %s tall: a round tower of rough blocks stacked in courses without mortar (%s), with rings of timber lacing where wood is used, joints staggered, slightly tapering, '
             'a pillar of single great stones rising from its top, weathered, lichen in the joints, %s') % ('%d m' % round(h), woods, ERA['II'].split(':')[0])
     avoid = ['a castle', 'mortar or cement', 'a modern building', 'bricks']
     photo = {'query': 'dry stone tower', 'control_query': 'boulder rock', 'control_scan': 'boulder_01'}
@@ -73,11 +85,16 @@ def carved(s):
     name = 'ancient log watchtower'
   elif s['need'] == 'vessel':
     held = s.get('judged', {}).get('measures', {}).get('held_l', 0)
-    text = ('an ancient hand-carved wooden water tub, a low irregular dugout basin %s by %s and %s high, carved from one block of %s, '
-            'thick uneven walls with the inside hollowed out by adze, holding about %d litres, %s') % (cm(bb[0]), cm(bb[1]), cm(bb[2]), woods, round(held), ERA['II'])
+    if names[0] == 'wax':
+      text = ('an ancient hand-shaped beeswax water basin, a low thick-walled block %s by %s and %s high, moulded from dark amber beeswax, '
+              'fingermarks and tool smoothing on its waxy surface, dust in the hollows, holding about %d litres') % (cm(bb[0]), cm(bb[1]), cm(bb[2]), round(held))
+    else:
+      text = ('an ancient hand-carved wooden water tub, a low irregular dugout basin %s by %s and %s high, carved from one block of %s, '
+              'thick uneven walls with the inside hollowed out by adze, holding about %d litres, %s') % (cm(bb[0]), cm(bb[1]), cm(bb[2]), woods, round(held), ERA['II'])
     avoid = ['a modern bucket or barrel', 'metal hoops', 'a glazed ceramic pot', 'a smooth lathe-turned bowl']
     photo = {'query': 'wooden mortar', 'control_query': 'wooden bowl', 'control_scan': 'wooden_bowl_01'}
-    name = 'ancient carved wooden tub'
+    name = 'ancient beeswax basin' if names[0] == 'wax' else 'ancient carved wooden tub'
+    if names[0] == 'wax': photo = {'query': 'beeswax block', 'control_query': 'wooden bowl', 'control_scan': 'wooden_bowl_01'}
   else:
     text = ('an ancient hand-built %s, %s by %s and %s high, built from %s, %s') % (s['need'], cm(bb[0]), cm(bb[1]), cm(bb[2]), woods, ERA['II'])
     avoid = ['anything modern', 'metal']
@@ -91,7 +108,7 @@ def carved(s):
 def item(s):
   if s['need'] == 'roller' and s.get('rolling'):
     form, text, avoid, photo, fit = roller(s); size = max(fit['diameter_m'], fit['length_m'])
-    name = 'ancient wooden ' + ('wheel pair on a short axle' if form == 'wheelset' else 'load roller')
+    name = 'ancient ' + ('wheel on a stub axle' if 'stub axle' in text else 'wheel pair on a short axle' if form == 'wheelset' else 'load roller')
   elif s['need'] in ('vessel', 'tower') and len(s.get('body', [])) > 8:
     name, text, avoid, photo, fit = carved(s); size = max(fit['bbox_m'])
   else: return None

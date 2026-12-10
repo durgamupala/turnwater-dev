@@ -1,0 +1,471 @@
+{
+ "id": "dry_plain_roller_petazo",
+ "place": "dry_plain",
+ "place_name": "The Dry Plain",
+ "need": "roller",
+ "name": "petazo",
+ "their_word": "zavo",
+ "said": "zavo moves a load for 2 tenths of the toil of dragging",
+ "credit": 0.832,
+ "generation": 117,
+ "judged": {
+  "ok": true,
+  "fails": [],
+  "notes": [
+   "77 loose pieces are left behind",
+   "along axis 2 it bends at its rim and breaks (4.99e+06 Pa against 5e+05 Pa)"
+  ],
+  "measures": {
+   "how": "rolls",
+   "effort_J_per_kg_m": 0.8161,
+   "drag_J_per_kg_m": 0.0008,
+   "slide_J_per_kg_m": 4.8566,
+   "effort_ratio": 0.168,
+   "cells": 52,
+   "mass_kg": 5.651,
+   "load_kg": 100.0,
+   "round": 0.816,
+   "axial": 0.679,
+   "waist": 0.936,
+   "lacy": 0.24
+  }
+ },
+ "novelty": {
+  "verdict": "like a human invention",
+  "like": [
+   {
+    "id": "ball",
+    "name": "rolling ball",
+    "first_known": "no firm first date",
+    "source": "unconfirmed: balls and stone spheres are ancient; no source for rolling loads on them was checked"
+   }
+  ],
+  "descriptors": {
+   "how": 1,
+   "effort_ratio": 0.168,
+   "round": 0.816,
+   "axial": 0.679,
+   "waist": 0.936,
+   "lacy": 0.24
+  },
+  "note": "like rolling ball (first known: no firm first date)"
+ },
+ "cell_m": 0.05,
+ "grid": [
+  8,
+  8,
+  8
+ ],
+ "bbox_m": [
+  0.4,
+  0.3,
+  0.4
+ ],
+ "mass_kg": 5.6506,
+ "com_m": [
+  0.1985,
+  0.0902,
+  0.1948
+ ],
+ "materials": {
+  "pine": {
+   "cells": 22,
+   "volume_m3": 0.0027,
+   "mass_kg": 1.375,
+   "density": 500.0,
+   "E_Pa": 9000000000.0,
+   "compressive_Pa": 33100000.0,
+   "tension_Pa": 59300000.0,
+   "watertight": true,
+   "carries_tension": true,
+   "source": "Eastern white pine at 12% moisture: compression parallel to grain 4,800 psi (33.1 MPa), modulus of rupture 8,600 psi (59.3 MPa, used as the limit in bending and tension of a carved piece); Oklahoma State University Extension FAPC-162, Strength properties of wood for practical applications, Table 1, from the Wood Handbook (1999)"
+  },
+  "oak": {
+   "cells": 11,
+   "volume_m3": 0.0014,
+   "mass_kg": 1.0314,
+   "density": 750.0,
+   "E_Pa": 11000000000.0,
+   "compressive_Pa": 41800000.0,
+   "tension_Pa": 71000000.0,
+   "watertight": true,
+   "carries_tension": true,
+   "source": "White oak at 12% moisture: compression parallel 6,060 psi (41.8 MPa), modulus of rupture 10,300 psi (71.0 MPa); OSU Extension FAPC-162 Table 1, from the Wood Handbook (1999)"
+  },
+  "rock_salt": {
+   "cells": 7,
+   "volume_m3": 0.0009,
+   "mass_kg": 1.8944,
+   "density": 2165.0,
+   "E_Pa": 2330000000.0,
+   "compressive_Pa": 20500000.0,
+   "tension_Pa": 1120000.0,
+   "watertight": true,
+   "carries_tension": true,
+   "source": "Rock salt of the Klodawa salt dome: mean uniaxial compressive strength 20.50 MPa, Brazilian tensile strength 1.12 MPa, Young modulus 2,326 MPa (Mechanical properties of rock salt from the Klodawa salt dome, a statistical analysis of geomechanical data, Materials 2024, PMC11279227)"
+  },
+  "wax": {
+   "cells": 12,
+   "volume_m3": 0.0015,
+   "mass_kg": 1.35,
+   "density": 900.0,
+   "E_Pa": 150000000.0,
+   "compressive_Pa": 1000000.0,
+   "tension_Pa": 500000.0,
+   "watertight": true,
+   "carries_tension": true,
+   "source": "Paraffin wax strength and stiffness at room temperature vary widely with grade; about 1 MPa in compression, 0.5 MPa in tension and 0.1 to 0.2 GPa stiffness are rough figures only"
+  }
+ },
+ "body": [
+  [
+   0,
+   3,
+   2,
+   "oak"
+  ],
+  [
+   0,
+   3,
+   3,
+   "rock_salt"
+  ],
+  [
+   0,
+   3,
+   4,
+   "pine"
+  ],
+  [
+   1,
+   0,
+   2,
+   "pine"
+  ],
+  [
+   1,
+   1,
+   3,
+   "rock_salt"
+  ],
+  [
+   1,
+   1,
+   6,
+   "pine"
+  ],
+  [
+   1,
+   2,
+   3,
+   "wax"
+  ],
+  [
+   1,
+   3,
+   3,
+   "wax"
+  ],
+  [
+   1,
+   3,
+   4,
+   "oak"
+  ],
+  [
+   1,
+   4,
+   4,
+   "oak"
+  ],
+  [
+   2,
+   0,
+   0,
+   "wax"
+  ],
+  [
+   2,
+   0,
+   1,
+   "oak"
+  ],
+  [
+   2,
+   0,
+   2,
+   "pine"
+  ],
+  [
+   2,
+   0,
+   3,
+   "pine"
+  ],
+  [
+   2,
+   1,
+   5,
+   "wax"
+  ],
+  [
+   2,
+   1,
+   6,
+   "pine"
+  ],
+  [
+   2,
+   2,
+   4,
+   "pine"
+  ],
+  [
+   2,
+   2,
+   5,
+   "rock_salt"
+  ],
+  [
+   2,
+   3,
+   4,
+   "pine"
+  ],
+  [
+   2,
+   4,
+   4,
+   "pine"
+  ],
+  [
+   2,
+   5,
+   4,
+   "oak"
+  ],
+  [
+   3,
+   0,
+   0,
+   "wax"
+  ],
+  [
+   3,
+   0,
+   1,
+   "wax"
+  ],
+  [
+   3,
+   0,
+   4,
+   "pine"
+  ],
+  [
+   3,
+   1,
+   1,
+   "pine"
+  ],
+  [
+   3,
+   2,
+   5,
+   "pine"
+  ],
+  [
+   3,
+   2,
+   6,
+   "pine"
+  ],
+  [
+   3,
+   2,
+   7,
+   "pine"
+  ],
+  [
+   4,
+   0,
+   0,
+   "oak"
+  ],
+  [
+   4,
+   0,
+   1,
+   "pine"
+  ],
+  [
+   4,
+   0,
+   4,
+   "pine"
+  ],
+  [
+   4,
+   1,
+   4,
+   "pine"
+  ],
+  [
+   4,
+   1,
+   5,
+   "wax"
+  ],
+  [
+   4,
+   1,
+   6,
+   "oak"
+  ],
+  [
+   4,
+   2,
+   6,
+   "oak"
+  ],
+  [
+   5,
+   0,
+   1,
+   "wax"
+  ],
+  [
+   5,
+   0,
+   2,
+   "oak"
+  ],
+  [
+   5,
+   0,
+   3,
+   "rock_salt"
+  ],
+  [
+   5,
+   0,
+   4,
+   "pine"
+  ],
+  [
+   5,
+   0,
+   5,
+   "oak"
+  ],
+  [
+   5,
+   1,
+   6,
+   "rock_salt"
+  ],
+  [
+   5,
+   1,
+   7,
+   "wax"
+  ],
+  [
+   6,
+   0,
+   2,
+   "pine"
+  ],
+  [
+   6,
+   0,
+   3,
+   "pine"
+  ],
+  [
+   6,
+   0,
+   4,
+   "wax"
+  ],
+  [
+   6,
+   1,
+   2,
+   "pine"
+  ],
+  [
+   6,
+   2,
+   1,
+   "wax"
+  ],
+  [
+   6,
+   2,
+   2,
+   "oak"
+  ],
+  [
+   6,
+   2,
+   3,
+   "wax"
+  ],
+  [
+   6,
+   3,
+   2,
+   "rock_salt"
+  ],
+  [
+   7,
+   0,
+   3,
+   "pine"
+  ],
+  [
+   7,
+   0,
+   4,
+   "rock_salt"
+  ]
+ ],
+ "loose_pieces_dropped": 165,
+ "axes": "design x, y, z with z up (ground at z=0)",
+ "rolling": {
+  "axis": 1,
+  "diameter_m": 0.4416,
+  "length_m": 0.3,
+  "lift_per_m": 0.0795,
+  "radius_profile_m": [
+   0.21,
+   0.2208,
+   0.2068,
+   0.212,
+   0.1522,
+   0.1045,
+   0.0,
+   0.0
+  ],
+  "section_centre_cells": [
+   3.971,
+   3.895
+  ],
+  "materials_by_zone": {
+   "ends": {
+    "pine": 10,
+    "oak": 5,
+    "rock_salt": 2,
+    "wax": 5
+   },
+   "middle": {
+    "pine": 12,
+    "oak": 6,
+    "rock_salt": 5,
+    "wax": 7
+   }
+  }
+ },
+ "world_day": 3
+}

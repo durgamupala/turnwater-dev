@@ -1,0 +1,621 @@
+{
+ "id": "dry_plain_tower_haduse",
+ "place": "dry_plain",
+ "place_name": "The Dry Plain",
+ "need": "tower",
+ "name": "haduse",
+ "their_word": "havu",
+ "said": "havu stands 20.2 gedi high",
+ "credit": 0.731,
+ "generation": 112,
+ "judged": {
+  "ok": true,
+  "fails": [],
+  "notes": [
+   "38 unsupported cells fall"
+  ],
+  "measures": {
+   "height_m": 14.0,
+   "target_m": 57.49,
+   "cells": 83,
+   "mass_t": 114.0,
+   "taper": 8.0,
+   "slender": 3.474,
+   "hollow": 0.125
+  }
+ },
+ "novelty": {
+  "verdict": "like a human invention",
+  "like": [
+   {
+    "id": "pyramid",
+    "name": "pyramid or stepped pyramid",
+    "first_known": "the step pyramid of Djoser about 2670 BCE",
+    "source": "Lehner M, The Complete Pyramids, Thames and Hudson (1997)"
+   },
+   {
+    "id": "ziggurat",
+    "name": "ziggurat (stepped temple mound)",
+    "first_known": "the Ziggurat of Ur about 2100 BCE",
+    "source": "Woolley CL, Ur Excavations V: The Ziggurat and its Surroundings (1939)"
+   }
+  ],
+  "descriptors": {
+   "taper": 8.0,
+   "slender": 3.474,
+   "hollow": 0.125,
+   "height_m": 14.0
+  },
+  "note": "like pyramid or stepped pyramid, ziggurat (stepped temple mound) (first known: the step pyramid of Djoser about 2670 BCE; the Ziggurat of Ur about 2100 BCE)"
+ },
+ "cell_m": 1.0,
+ "grid": [
+  4,
+  4,
+  64
+ ],
+ "bbox_m": [
+  4.0,
+  4.0,
+  14.0
+ ],
+ "mass_kg": 114000.0,
+ "com_m": [
+  2.0994,
+  2.4168,
+  4.1226
+ ],
+ "materials": {
+  "pine": {
+   "cells": 4,
+   "volume_m3": 4.0,
+   "mass_kg": 2000.0,
+   "density": 500.0,
+   "E_Pa": 9000000000.0,
+   "compressive_Pa": 33100000.0,
+   "tension_Pa": 59300000.0,
+   "watertight": true,
+   "carries_tension": true,
+   "source": "Eastern white pine at 12% moisture: compression parallel to grain 4,800 psi (33.1 MPa), modulus of rupture 8,600 psi (59.3 MPa, used as the limit in bending and tension of a carved piece); Oklahoma State University Extension FAPC-162, Strength properties of wood for practical applications, Table 1, from the Wood Handbook (1999)"
+  },
+  "oak": {
+   "cells": 34,
+   "volume_m3": 34.0,
+   "mass_kg": 25500.0,
+   "density": 750.0,
+   "E_Pa": 11000000000.0,
+   "compressive_Pa": 41800000.0,
+   "tension_Pa": 71000000.0,
+   "watertight": true,
+   "carries_tension": true,
+   "source": "White oak at 12% moisture: compression parallel 6,060 psi (41.8 MPa), modulus of rupture 10,300 psi (71.0 MPa); OSU Extension FAPC-162 Table 1, from the Wood Handbook (1999)"
+  },
+  "rock_salt": {
+   "cells": 36,
+   "volume_m3": 36.0,
+   "mass_kg": 77940.0,
+   "density": 2165.0,
+   "E_Pa": 2330000000.0,
+   "compressive_Pa": 20500000.0,
+   "tension_Pa": 1120000.0,
+   "watertight": true,
+   "carries_tension": true,
+   "source": "Rock salt of the Klodawa salt dome: mean uniaxial compressive strength 20.50 MPa, Brazilian tensile strength 1.12 MPa, Young modulus 2,326 MPa (Mechanical properties of rock salt from the Klodawa salt dome, a statistical analysis of geomechanical data, Materials 2024, PMC11279227)"
+  },
+  "wax": {
+   "cells": 9,
+   "volume_m3": 9.0,
+   "mass_kg": 8100.0,
+   "density": 900.0,
+   "E_Pa": 150000000.0,
+   "compressive_Pa": 1000000.0,
+   "tension_Pa": 500000.0,
+   "watertight": true,
+   "carries_tension": true,
+   "source": "Paraffin wax strength and stiffness at room temperature vary widely with grade; about 1 MPa in compression, 0.5 MPa in tension and 0.1 to 0.2 GPa stiffness are rough figures only"
+  }
+ },
+ "body": [
+  [
+   0,
+   0,
+   0,
+   "oak"
+  ],
+  [
+   0,
+   0,
+   1,
+   "wax"
+  ],
+  [
+   0,
+   0,
+   2,
+   "rock_salt"
+  ],
+  [
+   0,
+   0,
+   3,
+   "oak"
+  ],
+  [
+   0,
+   0,
+   4,
+   "oak"
+  ],
+  [
+   0,
+   1,
+   0,
+   "pine"
+  ],
+  [
+   0,
+   1,
+   1,
+   "oak"
+  ],
+  [
+   0,
+   1,
+   2,
+   "rock_salt"
+  ],
+  [
+   0,
+   1,
+   3,
+   "rock_salt"
+  ],
+  [
+   0,
+   1,
+   4,
+   "oak"
+  ],
+  [
+   0,
+   1,
+   5,
+   "oak"
+  ],
+  [
+   0,
+   2,
+   0,
+   "oak"
+  ],
+  [
+   0,
+   2,
+   1,
+   "oak"
+  ],
+  [
+   0,
+   2,
+   2,
+   "wax"
+  ],
+  [
+   0,
+   2,
+   3,
+   "wax"
+  ],
+  [
+   0,
+   3,
+   0,
+   "oak"
+  ],
+  [
+   0,
+   3,
+   1,
+   "rock_salt"
+  ],
+  [
+   0,
+   3,
+   2,
+   "rock_salt"
+  ],
+  [
+   0,
+   3,
+   3,
+   "rock_salt"
+  ],
+  [
+   0,
+   3,
+   4,
+   "rock_salt"
+  ],
+  [
+   0,
+   3,
+   5,
+   "rock_salt"
+  ],
+  [
+   0,
+   3,
+   6,
+   "rock_salt"
+  ],
+  [
+   1,
+   0,
+   0,
+   "rock_salt"
+  ],
+  [
+   1,
+   0,
+   2,
+   "rock_salt"
+  ],
+  [
+   1,
+   1,
+   0,
+   "wax"
+  ],
+  [
+   1,
+   1,
+   2,
+   "rock_salt"
+  ],
+  [
+   1,
+   3,
+   0,
+   "oak"
+  ],
+  [
+   1,
+   3,
+   2,
+   "rock_salt"
+  ],
+  [
+   1,
+   3,
+   3,
+   "rock_salt"
+  ],
+  [
+   1,
+   3,
+   4,
+   "wax"
+  ],
+  [
+   1,
+   3,
+   5,
+   "rock_salt"
+  ],
+  [
+   2,
+   0,
+   0,
+   "oak"
+  ],
+  [
+   2,
+   0,
+   1,
+   "pine"
+  ],
+  [
+   2,
+   0,
+   3,
+   "rock_salt"
+  ],
+  [
+   2,
+   1,
+   0,
+   "oak"
+  ],
+  [
+   2,
+   1,
+   1,
+   "oak"
+  ],
+  [
+   2,
+   1,
+   2,
+   "rock_salt"
+  ],
+  [
+   2,
+   1,
+   3,
+   "rock_salt"
+  ],
+  [
+   2,
+   1,
+   4,
+   "rock_salt"
+  ],
+  [
+   2,
+   2,
+   0,
+   "rock_salt"
+  ],
+  [
+   2,
+   2,
+   1,
+   "rock_salt"
+  ],
+  [
+   2,
+   2,
+   2,
+   "rock_salt"
+  ],
+  [
+   2,
+   2,
+   3,
+   "rock_salt"
+  ],
+  [
+   2,
+   2,
+   8,
+   "rock_salt"
+  ],
+  [
+   2,
+   2,
+   10,
+   "rock_salt"
+  ],
+  [
+   2,
+   3,
+   0,
+   "oak"
+  ],
+  [
+   2,
+   3,
+   1,
+   "oak"
+  ],
+  [
+   2,
+   3,
+   2,
+   "rock_salt"
+  ],
+  [
+   2,
+   3,
+   3,
+   "oak"
+  ],
+  [
+   2,
+   3,
+   4,
+   "rock_salt"
+  ],
+  [
+   2,
+   3,
+   5,
+   "rock_salt"
+  ],
+  [
+   2,
+   3,
+   6,
+   "rock_salt"
+  ],
+  [
+   2,
+   3,
+   8,
+   "rock_salt"
+  ],
+  [
+   2,
+   3,
+   12,
+   "rock_salt"
+  ],
+  [
+   3,
+   0,
+   1,
+   "wax"
+  ],
+  [
+   3,
+   0,
+   3,
+   "wax"
+  ],
+  [
+   3,
+   1,
+   0,
+   "rock_salt"
+  ],
+  [
+   3,
+   1,
+   1,
+   "wax"
+  ],
+  [
+   3,
+   1,
+   2,
+   "wax"
+  ],
+  [
+   3,
+   1,
+   3,
+   "pine"
+  ],
+  [
+   3,
+   1,
+   5,
+   "rock_salt"
+  ],
+  [
+   3,
+   2,
+   0,
+   "oak"
+  ],
+  [
+   3,
+   2,
+   1,
+   "oak"
+  ],
+  [
+   3,
+   2,
+   2,
+   "oak"
+  ],
+  [
+   3,
+   2,
+   3,
+   "oak"
+  ],
+  [
+   3,
+   2,
+   4,
+   "rock_salt"
+  ],
+  [
+   3,
+   2,
+   5,
+   "rock_salt"
+  ],
+  [
+   3,
+   2,
+   6,
+   "oak"
+  ],
+  [
+   3,
+   2,
+   7,
+   "oak"
+  ],
+  [
+   3,
+   2,
+   8,
+   "oak"
+  ],
+  [
+   3,
+   2,
+   9,
+   "oak"
+  ],
+  [
+   3,
+   2,
+   10,
+   "oak"
+  ],
+  [
+   3,
+   2,
+   11,
+   "oak"
+  ],
+  [
+   3,
+   2,
+   12,
+   "oak"
+  ],
+  [
+   3,
+   3,
+   0,
+   "oak"
+  ],
+  [
+   3,
+   3,
+   1,
+   "oak"
+  ],
+  [
+   3,
+   3,
+   2,
+   "oak"
+  ],
+  [
+   3,
+   3,
+   3,
+   "oak"
+  ],
+  [
+   3,
+   3,
+   4,
+   "oak"
+  ],
+  [
+   3,
+   3,
+   5,
+   "oak"
+  ],
+  [
+   3,
+   3,
+   6,
+   "oak"
+  ],
+  [
+   3,
+   3,
+   8,
+   "pine"
+  ],
+  [
+   3,
+   3,
+   12,
+   "rock_salt"
+  ]
+ ],
+ "loose_pieces_dropped": 39,
+ "axes": "design x, y, z with z up (ground at z=0)",
+ "world_day": 3
+}
