@@ -47,6 +47,7 @@ while read id c size tris; do
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
+  $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id $c"
   $BL -b -P $Q/blotch_audit.py -- $d/audit.json $d/fit/${id}_bl.glb > $d/audit.log 2>&1 || echo "AUDIT FAIL $id $c"
   echo "OK $id $c $(grep -o '"verdict": "[A-Z]*"' $d/fit/fit.json | tail -1)"
 done < $R/todo.txt
@@ -58,7 +59,7 @@ PY
 while read cs; do
   python3 $P/polyhaven.py $cs $R/ctl/$cs && $BL -b -P $P/ctl.py -- $R/ctl/$cs/$cs.gltf $R/ctl/${cs}_bl.glb > $R/ctl/$cs.log 2>&1 \
     && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_shot.png late_afternoon 640 studio >> $R/ctl/$cs.log 2>&1 \
-    && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_field.png late_afternoon 640 >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
+    && $BL -b -P $P/crops.py -- $R/ctl/${cs}_bl.glb $R/ctl/${cs}_crop 3 512 >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
 done < $R/controls.txt
 # CLIP fidelity to the concept (the props check), then the photo bar
 python3 - "$R" > $R/qa_items.json <<'PY'
@@ -78,8 +79,13 @@ import json, sys, os, glob
 R = sys.argv[1]; out = []; seen = set()
 for it in json.load(open(R + '/items.json'))['props']:
   # big outdoor structures are photographed where they stand: judge their field shot (and the control's) against photos
-  k = 'field' if it['fit'].get('form') == 'tower' else 'shot'
+  k = 'shot'   # studio for every invention until the field renderer passes its controls
   out.append({'id': it['id'], 'query': it['photo']['query'], 'n': 24, 'renders': sorted(glob.glob('%s/props/%s/c*/%s.png' % (R, it['id'], k)))})
+  if it['fit'].get('shape_bar') == 'novel':   # every surface must read as real: crops vs close-up photos of the material
+    cs0 = it['photo']['control_scan']
+    out.append({'id': 'crops_' + it['id'], 'query': it['photo']['material_query'], 'n': 24,
+                'renders': sorted(glob.glob('%s/props/%s/c*/crop_*.png' % (R, it['id']))) + sorted(glob.glob('%s/ctl/%s_crop_*.png' % (R, cs0))),
+                'control': '%s/ctl/%s_crop_0.png' % (R, cs0)})
   cs = it['photo']['control_scan']; ck = cs + ('_field' if k == 'field' else '')
   if ck not in seen:
     seen.add(ck); out.append({'id': 'control_' + ck, 'query': it['photo']['control_query'], 'n': 24, 'renders': ['%s/ctl/%s_%s.png' % (R, cs, k)], 'control': '%s/ctl/%s_%s.png' % (R, cs, k)})
@@ -94,15 +100,22 @@ import json, sys, os, shutil
 R = sys.argv[1]; qa = json.load(open(R + '/qa/qa.json')); ph = json.load(open(R + '/photo/photo_ref.json')) if os.path.exists(R + '/photo/photo_ref.json') else {}
 out = {}
 for it in json.load(open(R + '/items.json'))['props']:
-  k = 'field' if it['fit'].get('form') == 'tower' else 'shot'
+  k = 'shot'
   ctl = ph.get('control_' + it['photo']['control_scan'] + ('_field' if k == 'field' else ''), {}); rows = []
   for q in [x for x in qa if x['id'] == it['id']]:
     c = q['cand']; d = '%s/props/%s/c%d' % (R, it['id'], c)
     fit = json.load(open(d + '/fit/fit.json'))['fit'] if os.path.exists(d + '/fit/fit.json') else {'verdict': 'MISSING', 'issues': ['no fit']}
     pr = next((x for x in ph.get(it['id'], {}).get('renders', []) if x['render'] == d + '/' + k + '.png'), {'verdict': 'MISSING', 'issues': ['no photo check']})
-    issues = ['fit: ' + i for i in fit.get('issues', [])] + (['fidelity/realism: ' + q['verdict']] if q['verdict'] != 'PASS' and c < 5 else []) + ['photo: ' + i for i in pr.get('issues', [])]
+    novel = it['fit'].get('shape_bar') == 'novel'
+    pis = [i for i in pr.get('issues', []) if not (novel and 'less typical' in i)]
+    crops = [x for x in ph.get('crops_' + it['id'], {}).get('renders', []) if x['render'].startswith(d + '/crop_')]
+    cro = [{'render': os.path.basename(x['render']), 'rank': x.get('clip_rank'), 'z': x.get('stat_z')} for x in crops]
+    cis = ['material crop %s: rank %.2f' % (x['render'], x['rank'] or 0) for x in cro if (x['rank'] or 0) < 0.3] + \
+          ['material crop %s: %s z %.1f' % (x['render'], k_, v_) for x in cro for k_, v_ in (x['z'] or {}).items() if abs(v_) > 1.5]
+    if novel and not cro: cis.append('material crops missing')
+    issues = ['fit: ' + i for i in fit.get('issues', [])] + (['fidelity/realism: ' + q['verdict']] if q['verdict'] != 'PASS' and c < 5 else []) + ['photo: ' + i for i in pis] + (cis if novel else [])
     if ctl.get('verdict') != 'PASS': issues.append('control (%s) fails the photo bar: renderer to fix first' % it['photo']['control_scan'])
-    rows.append({'cand': c, 'path': 'craft' if c >= 5 else 'image-to-3D', 'fit': fit.get('verdict'), 'fidelity': q.get('fidelity'), 'realism': q.get('realism'), 'photo_rank': pr.get('clip_rank'), 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'})
+    rows.append({'cand': c, 'path': 'craft' if c >= 5 else 'image-to-3D', 'shape_bar': it['fit'].get('shape_bar'), 'material_crops': cro if novel else [], 'fit': fit.get('verdict'), 'fidelity': q.get('fidelity'), 'realism': q.get('realism'), 'photo_rank': pr.get('clip_rank'), 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'})
   rows.sort(key=lambda r: (r['verdict'] != 'PASS', len(r['issues']), -(r['fidelity'] or 0)))
   out[it['id']] = {'best': rows[0] if rows else None, 'all': rows, 'control': ctl.get('verdict')}
   if rows:
