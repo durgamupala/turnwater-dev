@@ -161,7 +161,7 @@ def carve():
     size, hollowed to hold the engine's volume of water (the engine's own cells are a coarse search result, not a shape)"""
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, bb[2] / 2)); o = bpy.context.object; o.scale = (bb[0], bb[1], bb[2])
     bpy.ops.object.transform_apply(scale=True)
-    md = o.modifiers.new('bv', 'BEVEL'); md.width = min(bb) * 0.3; md.segments = 6
+    md = o.modifiers.new('bv', 'BEVEL'); md.width = min(bb) * 0.1; md.segments = 3   # adzed block: edges eased, not a rounded loaf
     bpy.ops.object.modifier_apply(modifier='bv')
     bm = bmesh.new(); bm.from_mesh(o.data)
     for v in bm.verts:   # walls lean in towards the top, no side quite straight
@@ -420,7 +420,14 @@ else:
   def build(bw, keep):
     for x0, x1 in segs:   # faces next to a pinch sit back a little, so hand-made wobble never bridges the gap
       wheel(x0 + (0.3 * bw if x0 > -Lx / 2 + 1e-6 else 0), x1 - (0.3 * bw if x1 < Lx / 2 - 1e-6 else 0), bw, keep)
-    bar(mathutils.Vector((-Lx / 2 * 0.99, 0, R)), mathutils.Vector((Lx / 2 * 0.99, 0, R)), hub_r, pick('middle'), sides=16)
+    mm = pick('middle')
+    if mm == 'hide':   # nobody rolls on a bare leather drum: a wooden axle bound in rawhide wraps (the engine's hide share)
+      bar(mathutils.Vector((-Lx / 2 * 0.99, 0, R)), mathutils.Vector((Lx / 2 * 0.99, 0, R)), hub_r * 0.92, 'oak', sides=16)
+      xw = -Lx / 2 + 0.03
+      while xw < Lx / 2 - 0.03:
+        lash(mathutils.Vector((xw, 0, R)), X, hub_r * 0.95)
+        xw += rnd.uniform(0.1, 0.15)
+    else: bar(mathutils.Vector((-Lx / 2 * 0.99, 0, R)), mathutils.Vector((Lx / 2 * 0.99, 0, R)), hub_r, mm, sides=16)
     for x0, x1 in segs:   # a peg through the axle on the inner face of each wheel
       px = x1 + 0.012 if x1 < 0 else x0 - 0.012 if x0 > 0 else None
       if px is not None and abs(px) < Lx / 2: bar(mathutils.Vector((px, -hub_r * 1.3, R)), mathutils.Vector((px, hub_r * 1.3, R)), hub_r * 0.2, 'oak', sides=6)
