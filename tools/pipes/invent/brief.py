@@ -14,6 +14,8 @@ ERA = {   # era palette: how things are made in each era (tools, finish, wear)
 }
 WOOD = {'pine': 'pale yellow-brown pine', 'oak': 'dark brown oak', 'granite': 'grey granite', 'wax': 'dark amber beeswax',
         'rock_salt': 'white rock salt', 'iron': 'dark forged iron', 'bronze': 'golden-brown bronze', 'ice': 'clear ice', 'concrete': 'grey lime concrete'}
+MATQ = {'oak': 'weathered wood grain close up', 'pine': 'weathered wood grain close up', 'granite': 'dry stone wall close up',
+        'rock_salt': 'rock salt crystals close up', 'wax': 'beeswax close up', 'hide': 'rawhide lashing close up'}
 STYLE = ('single object, whole object fully in frame and centred, three-quarter view from slightly above, isolated on a plain light grey '
          'studio background, soft even overcast light, no people, no text, sharp focus, photorealistic product photograph')
 
@@ -112,6 +114,12 @@ def item(s):
   elif s['need'] in ('vessel', 'tower') and len(s.get('body', [])) > 8:
     name, text, avoid, photo, fit = carved(s); size = max(fit['bbox_m'])
   else: return None
+  like = [h.get('name') for h in s.get('novelty', {}).get('like', [])]
+  # the whole-object typicality bar only where the crafted form IS the engine's human equivalent and the photo query is it
+  fit['shape_bar'] = 'equivalent' if (fit.get('form') == 'wheelset' and 'wheels on an axle' in like and 'stub axle' not in text) else 'novel'
+  main = max(s['materials'], key=lambda k: s['materials'][k]['cells'])
+  bark = fit.get('form') == 'tower' and main in ('pine', 'oak')
+  photo['material_query'] = 'log cabin wall close up' if bark else MATQ.get(main, 'weathered wood grain close up')
   return {'id': s['id'], 'name': name, 'size': round(size, 3),
           'tris': 12000, 'prompt': text, 'avoid': avoid, 'photo': photo, 'fit': fit,
           'engine': {k: s[k] for k in ('need', 'name', 'their_word', 'said', 'credit', 'place', 'world_day', 'mass_kg', 'com_m', 'materials', 'judged', 'novelty', 'rolling', 'body', 'cell_m', 'grid', 'bbox_m') if k in s}}
