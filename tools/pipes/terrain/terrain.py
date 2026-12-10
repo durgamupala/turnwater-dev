@@ -95,7 +95,7 @@ woods_now = ndimage.gaussian_filter((canopy > 3).astype(np.float32), 1.5)
 wild = ndimage.gaussian_filter(np.random.default_rng(7).random(h.shape).astype(np.float32), 18 / max(cell, 1) * 4)
 wild = (wild - wild.mean()) / (wild.std() + 1e-6)
 shelter = np.clip(-rel / 6, -1, 1)                                   # hollows and valley sides hold trees
-woods = np.clip(woods_now * 1.5 + (0.35 * wild + 0.3 * shelter + 0.25 * river - 0.15) * (1.0 if ERA == 'I' else 0.0), 0, 1)
+woods = np.clip(woods_now * 1.5 + (0.6 * wild + 0.35 * shelter + 0.25 * river + 0.05) * (1.0 if ERA == 'I' else 0.0), 0, 1)
 woods *= np.clip(1 - (slope - 35) / 10, 0, 1) * (1 - mud)
 scrub = np.clip(ndimage.gaussian_filter(woods, 3) * 1.6 - woods, 0, 1)   # woodland edges: shrubs and saplings
 cover = np.stack([woods, scrub, np.clip(canopy / 25, 0, 1)], -1)

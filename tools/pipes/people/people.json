@@ -1,0 +1,17 @@
+{
+ "style": "full body photograph of one whole person standing in a T-pose: arms held straight out to the sides at shoulder height, palms down, fingers together, legs straight and slightly apart, facing the camera, head to feet fully in frame and centred, plain light grey studio background, soft even light, sharp focus, photorealistic, natural skin, no text",
+ "props": [
+  {"id": "ama", "name": "prehistoric woman", "height": 1.64,
+   "prompt": "a 30-year-old prehistoric hunter-gatherer woman, dark braided hair tied back, weathered tanned skin, wearing a knee-length sleeveless tunic of stitched brown deer hide with fringed hem, a woven plant-fibre belt with a small leather pouch, bare forearms, simple hide wrap shoes",
+   "avoid": ["a person with arms down at the sides", "a medieval peasant dress", "a fantasy costume", "a mannequin"],
+   "photo_query": "stone age reenactment hide clothing"},
+  {"id": "walker", "name": "prehistoric man", "height": 1.76,
+   "prompt": "a lean 25-year-old prehistoric man, short dark beard, shoulder-length hair, wearing a hide cape over the shoulders, a belted hide tunic to mid-thigh, hide leggings tied with sinew, wrapped hide shoes, a bone bead necklace",
+   "avoid": ["a person with arms down at the sides", "a viking costume", "a fantasy costume", "a mannequin"],
+   "photo_query": "stone age reenactment hide clothing"},
+  {"id": "elder", "name": "prehistoric elder", "height": 1.68,
+   "prompt": "a 60-year-old prehistoric man with grey hair and grey beard, deep wrinkles, wearing a long fur-trimmed hide robe with a woven fibre sash, wrapped hide shoes",
+   "avoid": ["a person with arms down at the sides", "a wizard costume", "a mannequin"],
+   "photo_query": "stone age reenactment hide clothing"}
+ ]
+}

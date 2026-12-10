@@ -25,6 +25,51 @@ if len(parts) == 1 and SPLIT:
     bpy.ops.object.select_all(action='DESELECT')
     for o in parts: o.select_set(True)
     bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join(); parts = [bpy.context.view_layer.objects.active]
+import bmesh, random
+def is_leaf(mat):
+  if mat is None or not mat.use_nodes: return False
+  b = mat.node_tree.nodes.get('Principled BSDF')
+  # leaf/twig cards = alpha driven by a texture. Not blend_method alone: Poly Haven bark is HASHED too, and calling
+  # bark "leaf" left a 4-million-triangle fir untouched (10 Dec)
+  return bool(b and b.inputs['Alpha'].is_linked)
+def reduce(o, want):
+  # foliage-aware LOD: edge-collapse destroys alpha leaf cards (trees turn into bare sticks), so leaf cards are
+  # thinned as whole cards (random subset, survivors scaled up to keep the crown's coverage); bark is decimated
+  leaf_idx = {i for i, m in enumerate(o.data.materials) if is_leaf(m)}
+  bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
+  lf = [f for f in bm.faces if f.material_index in leaf_idx]; n_all = sum(len(f.verts) - 2 for f in bm.faces)
+  n_leaf = sum(len(f.verts) - 2 for f in lf); n_bark = n_all - n_leaf
+  if n_all <= want: bm.free(); return
+  if lf:
+    keep_leaf = max(0.02, min(1.0, (want - min(n_bark, want * 0.25)) / max(1, n_leaf)))
+    seen = set(); islands = []
+    for f in lf:
+      if f.index in seen: continue
+      stack = [f]; isl = []; seen.add(f.index)
+      while stack:
+        g = stack.pop(); isl.append(g)
+        for e in g.edges:
+          for h in e.link_faces:
+            if h.index not in seen and h.material_index in leaf_idx: seen.add(h.index); stack.append(h)
+      islands.append(isl)
+    rnd = random.Random(7); drop = []; grow = 1 / max(keep_leaf, 1e-3) ** 0.5
+    for isl in islands:
+      if rnd.random() > keep_leaf: drop.extend(isl)
+      else:
+        vs = {v for g in isl for v in g.verts}; c = sum((v.co for v in vs), mathutils.Vector()) / len(vs)
+        for v in vs: v.co = c + (v.co - c) * grow
+    bmesh.ops.delete(bm, geom=list(set(drop)), context='FACES')
+  bm.to_mesh(o.data); bm.free()
+  n_now = sum(len(p.vertices) - 2 for p in o.data.polygons)
+  if n_now > want * 1.15 and not lf:
+    d = o.modifiers.new('d', 'DECIMATE'); d.ratio = want / n_now; d.use_collapse_triangulate = True
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
+  elif n_now > want * 1.15 and n_bark > want * 0.25:     # bark part only: collapse via a vertex group
+    vg = o.vertex_groups.new(name='bark'); vg.add([v.index for p in o.data.polygons if p.material_index not in leaf_idx for v in [o.data.vertices[i] for i in p.vertices]], 1.0, 'REPLACE')
+    d = o.modifiers.new('d', 'DECIMATE'); d.ratio = max(0.05, (want * 0.25) / max(1, n_bark)); d.vertex_group = 'bark'; d.use_collapse_triangulate = True
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
+  n_end = sum(len(p.vertices) - 2 for p in o.data.polygons)
+  if n_end > want * 2: print('BUDGET_FAIL', o.name, n_end, 'want', want)     # run.sh/fetch gate reads this
 total = sum(len(p.data.polygons) for p in parts); out = []; sizes = []
 for k, ob in enumerate(parts):
   vs = [v.co for v in ob.data.vertices]
@@ -35,9 +80,7 @@ for k, ob in enumerate(parts):
   for j, frac in enumerate((1.0, 0.3)):
     o = ob.copy(); o.data = ob.data.copy(); bpy.context.collection.objects.link(o); o.name = '%s_v%d_LOD%d' % (NAME, len(sizes), j)
     n = sum(len(p.vertices) - 2 for p in o.data.polygons); want = max(40, int(budget * frac))
-    if n > want:
-      d = o.modifiers.new('d', 'DECIMATE'); d.ratio = want / n; d.use_collapse_triangulate = True
-      bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
+    if n > want: reduce(o, want)
     o.location.x = len(sizes) * 0.0
   sizes.append([round(x, 2) for x in (mx - mn)]); bpy.data.objects.remove(ob)
 lods = sizes

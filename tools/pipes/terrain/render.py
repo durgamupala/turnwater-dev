@@ -69,7 +69,10 @@ for kind, meshes, ch in (('tall', tall, 0), ('low', low, 1)):
     hh = hp[int(v * (hi.size[1] - 1)), int(u * (hi.size[0] - 1))] * rng
     o = bpy.data.objects.new('t', meshes[rnd.randrange(len(meshes))]); col.objects.link(o)
     o.location = ((u - 0.5) * size, (v - 0.5) * size, hh - 0.3); o.rotation_euler = (0, 0, rnd.random() * 6.283)
-    s_ = rnd.uniform(0.8, 1.25); o.scale = (s_, s_, s_); placed += 1
+    me = o.data; mh = me.get('_h')
+    if mh is None: mh = me['_h'] = max(0.5, max(v.co.z for v in me.vertices) - min(v.co.z for v in me.vertices))
+    # era I woods are mature: crowns 9-20 m (scans are young trees), shrubs keep their own size
+    s_ = rnd.uniform(9, 20) / mh if kind == 'tall' and mh < 9 else rnd.uniform(0.8, 1.25); o.scale = (s_, s_, s_); placed += 1
 print('TREES placed', placed)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 28; cam.data.clip_end = size * 3
 import mathutils

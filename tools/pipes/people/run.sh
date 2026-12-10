@@ -1,0 +1,62 @@
+#!/bin/bash
+# People pipeline end to end on the GPU machine (ComfyUI on :8188, pod/setup.sh done).
+#   bash run.sh RESULTS_DIR [--only id,id] [--cands N] [--model pixal3d|trellis2]
+# concept photo in T-pose (Z-Image, CLIP + real-photo gate) -> image-to-3D -> rig.py (fit the game's 65-joint
+# skeleton, voxel-proxy heat weights, deformation gates on the game's own motion clips) -> webp + meshopt
+# -> photo bar (idle pose vs real reenactment photos) -> best PASSing candidate to final/.
+set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); R=$1; shift
+GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"
+mkdir -p $R/people $R/final
+python3 $(dirname $P)/props/generate.py $P/people.json $W/ComfyUI $R/people --faces 80000 "$@"
+python3 - "$P/people.json" "$R" > $R/items.txt <<'PY'
+import json, sys, glob
+cfg = json.load(open(sys.argv[1])); R = sys.argv[2]
+for p in cfg['props']:
+  for g in sorted(glob.glob('%s/people/%s/raw_*.glb' % (R, p['id']))):
+    print(p['id'], g.rsplit('_', 1)[1].split('.')[0], p['height'])
+PY
+while read id c h; do
+  d=$R/people/$id/c$c; mkdir -p $d
+  GPU=1 $W/blender/blender -b -P $P/rig.py -- $R/people/$id/raw_$c.glb $P/assets/skeleton.glb $P/assets/motion.glb $d $id $h 30000 > $d/blender.log 2>&1 || { echo "RIG FAIL $id $c"; tail -5 $d/blender.log; continue; }
+  grep '^RIG ' $d/blender.log || true
+  $GT webp $d/${id}_bl.glb $d/$id.w.glb --quality 82 > /dev/null && $GT meshopt $d/$id.w.glb $d/$id.glb --level high > /dev/null && rm -f $d/$id.w.glb
+  python3 -c "
+from PIL import Image; import glob,sys
+fs=sorted(glob.glob('$d/pose_*.png')); fs=[f for f in fs if 'rest' in f]+[f for f in fs if 'rest' not in f]
+ims=[Image.open(f).convert('RGB') for f in fs]; w,h=ims[0].size; s=Image.new('RGB',(w*len(ims),h))
+[s.paste(im,(i*w,0)) for i,im in enumerate(ims)]; s.save('$d/rig_sheet.jpg',quality=88)" || true
+done < $R/items.txt
+python3 - "$P/people.json" "$R" > $R/photo_items.json <<'PY'
+import json, sys, os
+cfg = json.load(open(sys.argv[1])); R = sys.argv[2]; out = []
+for p in cfg['props']:
+  for c in range(8):
+    f = '%s/people/%s/c%d/pose_Idle_Loop.png' % (R, p['id'], c)
+    if os.path.exists(f): out.append({'id': '%s_c%d' % (p['id'], c), 'query': p['photo_query'], 'n': 30, 'renders': [f]})
+print(json.dumps(out))
+PY
+python3 $(dirname $P)/qa/photo_ref.py $R/photo_items.json $R/photo || true
+python3 - "$P/people.json" "$R" <<'PY'
+import json, sys, os, shutil
+cfg = json.load(open(sys.argv[1])); R = sys.argv[2]
+ph = {}
+try:
+  for k, r in json.load(open(R + '/photo/photo_ref.json')).items():
+    x = (r.get('renders') or [{}])[0]; ph[k] = {'verdict': r.get('verdict'), 'rank': x.get('clip_rank', 0)}
+except Exception as e: print('no photo results', e)
+best = {}
+for p in cfg['props']:
+  for c in range(8):
+    d = '%s/people/%s/c%d' % (R, p['id'], c)
+    if not os.path.exists(d + '/rig.json'): continue
+    rg = json.load(open(d + '/rig.json')); pr = ph.get('%s_c%d' % (p['id'], c), {})
+    key = (rg['verdict'] == 'PASS', pr.get('verdict') == 'PASS', pr.get('rank', 0) or 0)
+    if p['id'] not in best or key > best[p['id']][0]: best[p['id']] = (key, c, rg['verdict'], pr.get('verdict'))
+for i, (k, c, rv, pv) in best.items():
+  d = '%s/people/%s/c%d' % (R, i, c)
+  for f in ('%s.glb' % i, '%s_bl.glb' % i, 'rig_sheet.jpg', 'rig.json'):
+    if os.path.exists(d + '/' + f): shutil.copy(d + '/' + f, '%s/final/%s' % (R, f if f.startswith(i) else i + '_' + f))
+json.dump({i: {'cand': c, 'rig': rv, 'photo': pv} for i, (k, c, rv, pv) in best.items()}, open(R + '/final/best.json', 'w'), indent=1)
+print('BEST', json.dumps({i: (c, rv, pv) for i, (k, c, rv, pv) in best.items()}))
+PY
+echo PEOPLE_DONE
