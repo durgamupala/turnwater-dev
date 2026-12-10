@@ -1,7 +1,8 @@
 #!/bin/bash
 # Invention pipeline end to end on a pipeline pod (pod/setup.sh done, ComfyUI on :8188):
 #   bash run.sh RESULTS_DIR [id ...]
-# engine spec -> brief (brief.py) -> concept photos + image-to-3D (props/generate.py) -> real size + LODs (props/lod.py)
+# engine spec -> brief (brief.py) -> concept photos + image-to-3D (props/generate.py), and the engine form crafted from
+# scanned materials (craft.py) -> real size + LODs (props/lod.py)
 # -> becomes the engine's invention and is measured against it (fit.py) -> webp + meshopt -> CLIP fidelity (qa/score.py)
 # -> standard photo shot under the captured sky (qa/prop_shot.py) -> photo bar against real photos, with a control
 # (a real scanned object of the same craft through the same renderer) (qa/photo_ref.py) -> verdict.json per item.
@@ -16,6 +17,12 @@ PY
 while read id; do $BL -b -P $P/blockout.py -- $R/blk/$id.json $R/blk/$id.png > $R/blk/$id.log 2>&1 || echo "BLOCKOUT FAIL $id"; grep BLOCKOUT $R/blk/$id.log; done < $R/blk/ids.txt
 python3 $P/concept.py $R/items.json $W/ComfyUI $R/props $R/blk --cands ${CANDS:-3}
 python3 $(dirname $P)/props/generate.py $R/items.json $W/ComfyUI $R/props --cands ${CANDS:-3} --skip-images
+# second generator: the engine's exact form built from hand-made parts with scanned wood + rawhide, baked (craft.py);
+# image-to-3D flattens see-through lattices, so both paths go through the same gates and the verdict picks
+while read id; do for k in $(seq 1 ${CRAFTS:-2}); do c=$((4 + k))
+  $BL -b -P $P/craft.py -- $R/blk/$id.json $SRC/public/tex/pbr $R/props/$id/raw_$c.glb $k 2048 > $R/props/$id/craft_$c.log 2>&1 || { echo "CRAFT FAIL $id $c"; tail -3 $R/props/$id/craft_$c.log; continue; }
+  cp $R/props/$id/concept_0.png $R/props/$id/concept_$c.png; grep -h CRAFT_ $R/props/$id/craft_$c.log | tail -2
+done; done < $R/blk/ids.txt
 python3 - "$R" > $R/todo.txt <<'PY'
 import json, sys, glob, os
 R = sys.argv[1]
@@ -30,7 +37,8 @@ while read id c size tris; do
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   $BL -b -P $P/fit.py -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null
-  $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
+  $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
+  $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
   echo "OK $id $c $(grep -o '"verdict": "[A-Z]*"' $d/fit/fit.json | tail -1)"
 done < $R/todo.txt
 # controls: the real scanned objects named in the briefs, through the same shot
@@ -40,7 +48,7 @@ print('\n'.join(sorted({it['photo']['control_scan'] for it in json.load(open(sys
 PY
 while read cs; do
   python3 $P/polyhaven.py $cs $R/ctl/$cs && $BL -b -P $P/ctl.py -- $R/ctl/$cs/$cs.gltf $R/ctl/${cs}_bl.glb > $R/ctl/$cs.log 2>&1 \
-    && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_shot.png late_afternoon 640 >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
+    && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_shot.png late_afternoon 640 studio >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
 done < $R/controls.txt
 # CLIP fidelity to the concept (the props check), then the photo bar
 python3 - "$R" > $R/qa_items.json <<'PY'

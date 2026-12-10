@@ -16,7 +16,7 @@ except Exception: pass
 sc.cycles.samples = 48; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = 1024
 sc.view_settings.view_transform = 'AgX'
 clay = bpy.data.materials.new('clay'); clay.use_nodes = True; b = clay.node_tree.nodes['Principled BSDF']
-b.inputs['Base Color'].default_value = (0.30, 0.20, 0.12, 1); b.inputs['Roughness'].default_value = 0.8
+b.inputs['Base Color'].default_value = (0.16, 0.11, 0.07, 1); b.inputs['Roughness'].default_value = 0.8
 parts = []
 def add(o): o.data.materials.append(clay); parts.append(o); return o
 D, L = F['diameter_m'], F['length_m']; R = D / 2

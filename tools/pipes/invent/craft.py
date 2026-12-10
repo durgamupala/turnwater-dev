@@ -1,0 +1,218 @@
+# Invention pipeline, second generator (Blender): the engine's form built the way a person of the era builds it, from
+# hand-made parts (split bars of uneven thickness, bent hoops, a faceted hub, rawhide lashings at the joints, pegs),
+# dressed with photo-scanned wood and hide (Poly Haven, CC0) and weathered (sun-bleached tops, dirt low down, dark
+# grain in the cracks), then baked to one texture set. Image-to-3D loses see-through lattice forms (it flattens their
+# depth and fills their gaps); this path keeps the engine's geometry exactly, and the same gates judge both paths.
+#   blender -b -P craft.py -- ITEM.json TEX_DIR OUT_RAW.glb [seed] [bake_res]
+import bpy, bmesh, sys, os, json, math, random, mathutils
+a = sys.argv[sys.argv.index('--') + 1:]; it = json.load(open(a[0])); TEX = a[1]; OUT = a[2]
+SEED = int(a[3]) if len(a) > 3 else 1; RES = int(a[4]) if len(a) > 4 else 2048
+F = it['fit']; E = it['engine']; rnd = random.Random(SEED)
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
+try:
+  pr = bpy.context.preferences.addons['cycles'].preferences
+  for t in ('OPTIX', 'CUDA'):
+    try: pr.compute_device_type = t; pr.get_devices(); break
+    except Exception: pass
+  for dv in pr.devices: dv.use = True
+  sc.cycles.device = 'GPU'
+except Exception: pass
+sc.cycles.samples = 16
+
+def img(name, data):
+  p = os.path.join(TEX, name)
+  i = bpy.data.images.load(p, check_existing=True)
+  if data: i.colorspace_settings.name = 'Non-Color'
+  return i
+
+def wood_mat(name, tint, bleach):
+  """scanned wood, tinted to the species, sun-bleached on top, dirty low down, darker in the grain"""
+  m = bpy.data.materials.new(name); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
+  uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (3, 3, 3); L.new(uv.outputs['UV'], mp.inputs[0])
+  td = n.new('ShaderNodeTexImage'); td.image = img('rough_wood_d.webp', False); L.new(mp.outputs[0], td.inputs[0])
+  tn = n.new('ShaderNodeTexImage'); tn.image = img('rough_wood_n.webp', True); L.new(mp.outputs[0], tn.inputs[0])
+  ta = n.new('ShaderNodeTexImage'); ta.image = img('rough_wood_arm.webp', True); L.new(mp.outputs[0], ta.inputs[0])
+  ti = n.new('ShaderNodeMix'); ti.data_type = 'RGBA'; ti.blend_type = 'MULTIPLY'; ti.inputs['Factor'].default_value = 1.0
+  L.new(td.outputs[0], ti.inputs[6]); ti.inputs[7].default_value = (*tint, 1)
+  # sun bleach: grey where the noise says the surface is most weathered and on upward faces
+  geo = n.new('ShaderNodeNewGeometry'); up = n.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], up.inputs[0])
+  nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6; nz.inputs['Detail'].default_value = 6; L.new(geo.outputs['Position'], nz.inputs['Vector'])
+  bl = n.new('ShaderNodeMath'); bl.operation = 'MULTIPLY_ADD'; L.new(up.outputs['Z'], bl.inputs[0]); bl.inputs[1].default_value = 0.25; L.new(nz.outputs['Fac'], bl.inputs[2])
+  blc = n.new('ShaderNodeMapRange'); L.new(bl.outputs[0], blc.inputs[0]); blc.inputs[1].default_value = 0.45; blc.inputs[2].default_value = 0.85; blc.inputs[4].default_value = bleach
+  grey = n.new('ShaderNodeMix'); grey.data_type = 'RGBA'; L.new(blc.outputs[0], grey.inputs['Factor']); L.new(ti.outputs[2], grey.inputs[6]); grey.inputs[7].default_value = (0.36, 0.34, 0.31, 1)
+  # dirt: darker and browner toward the ground, patchy
+  sep = n.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'], sep.inputs[0])
+  dz = n.new('ShaderNodeMapRange'); L.new(sep.outputs['Z'], dz.inputs[0]); dz.inputs[1].default_value = 0.0; dz.inputs[2].default_value = F['diameter_m'] * 0.45; dz.inputs[3].default_value = 0.65; dz.inputs[4].default_value = 0.0
+  nz2 = n.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 14; L.new(geo.outputs['Position'], nz2.inputs['Vector'])
+  dm = n.new('ShaderNodeMath'); dm.operation = 'MULTIPLY'; L.new(dz.outputs[0], dm.inputs[0]); L.new(nz2.outputs['Fac'], dm.inputs[1])
+  dirt = n.new('ShaderNodeMix'); dirt.data_type = 'RGBA'; L.new(dm.outputs[0], dirt.inputs['Factor']); L.new(grey.outputs[2], dirt.inputs[6]); dirt.inputs[7].default_value = (0.09, 0.07, 0.05, 1)
+  L.new(dirt.outputs[2], b.inputs['Base Color'])
+  sp = n.new('ShaderNodeSeparateColor'); L.new(ta.outputs[0], sp.inputs[0]); L.new(sp.outputs[1], b.inputs['Roughness'])
+  nm = n.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 1.4; L.new(tn.outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
+  return m
+
+def hide_mat():
+  m = bpy.data.materials.new('hide'); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
+  uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (6, 6, 6); L.new(uv.outputs['UV'], mp.inputs[0])
+  td = n.new('ShaderNodeTexImage'); td.image = img('brown_leather_d.webp', False); L.new(mp.outputs[0], td.inputs[0])
+  ti = n.new('ShaderNodeMix'); ti.data_type = 'RGBA'; ti.blend_type = 'MULTIPLY'; ti.inputs['Factor'].default_value = 1.0; L.new(td.outputs[0], ti.inputs[6]); ti.inputs[7].default_value = (0.62, 0.52, 0.40, 1)
+  L.new(ti.outputs[2], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.85
+  return m
+
+M = {'pine': wood_mat('pine', (1.05, 0.92, 0.72), 0.55), 'oak': wood_mat('oak', (0.62, 0.50, 0.38), 0.45), 'hide': hide_mat()}
+parts = []
+def finish(o, mat):
+  o.data.materials.append(M[mat] if mat in M else M['oak']); parts.append(o); return o
+
+def jitter(o, amt, along=None):
+  """hand-made: no straight bar, no true circle: bend and bulge along the part, roughen facets"""
+  bm = bmesh.new(); bm.from_mesh(o.data); ph = rnd.random() * 10; ph2 = rnd.random() * 10
+  for v in bm.verts:
+    t = v.co.length * 7 + ph
+    v.co += mathutils.Vector((math.sin(t * 1.3 + ph2), math.sin(t * 0.9), math.cos(t * 1.1))) * amt * 0.5
+    v.co += mathutils.Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * amt * 0.15
+  bm.to_mesh(o.data); bm.free()
+
+def bar(p0, p1, r, mat, sides=None):
+  d = p1 - p0; L_ = d.length
+  bpy.ops.mesh.primitive_cylinder_add(vertices=sides or rnd.choice((5, 6, 7)), radius=r, depth=L_, location=(p0 + p1) / 2)
+  o = bpy.context.object; o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+  bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=3); bpy.ops.object.mode_set(mode='OBJECT')
+  jitter(o, r * 0.35); return finish(o, mat)
+
+def lash(p, axis, r):
+  """a rawhide binding: several thin uneven wraps side by side, not one ring"""
+  q = axis.to_track_quat('Z', 'Y'); n = rnd.choice((3, 4, 5)); out = None
+  for k in range(n):
+    off = (k - (n - 1) / 2) * r * 0.42
+    bpy.ops.mesh.primitive_torus_add(major_radius=r * rnd.uniform(1.12, 1.22), minor_radius=r * 0.17, major_segments=12, minor_segments=4,
+                                     location=p + q @ mathutils.Vector((0, 0, off)))
+    o = bpy.context.object; o.rotation_euler = (q @ mathutils.Quaternion((1, 0, 0), rnd.uniform(-0.15, 0.15))).to_euler()
+    jitter(o, r * 0.08); out = finish(o, 'hide')
+  return out
+
+D, Lx = F['diameter_m'], F['length_m']; R = D / 2
+zones = E['rolling']['materials_by_zone']
+def pick(zone):
+  ms = zones[zone]; t = sum(ms.values()); x = rnd.random() * t
+  for m, n_ in ms.items():
+    x -= n_
+    if x <= 0: return m
+  return list(ms)[0]
+prof = E['rolling']['radius_profile_m']; rmax = max(prof); live = [r for r in prof if r > 0]
+hub_r = min(live); n = len(prof); cell = Lx / n
+# wheels exactly where the engine's slices are full, bare axle where its profile pinches (the gap is often off-centre)
+segs = []; cur = None
+for i, r in enumerate(prof):
+  full = r >= 0.5 * rmax
+  if full and cur is None: cur = [i, i]
+  elif full: cur[1] = i
+  if not full and cur is not None: segs.append(cur); cur = None
+if cur is not None: segs.append(cur)
+segs = [(-Lx / 2 + s0 * cell, -Lx / 2 + (s1 + 1) * cell) for s0, s1 in segs]
+X = mathutils.Vector((1, 0, 0))
+
+def wheel(x0, x1, bw, keep):
+  """one open cage wheel between x0 and x1: a hoop on each face with crossed slats, axial bars round the rim"""
+  for fx in (x0 + bw / 2, x1 - bw / 2):
+    bpy.ops.mesh.primitive_torus_add(major_radius=R - bw / 2, minor_radius=bw / 2, major_segments=48, minor_segments=6, location=(fx, 0, R), rotation=(0, math.pi / 2, 0))
+    h = bpy.context.object; jitter(h, bw * 0.3); finish(h, pick('ends'))
+    for k in (-1, 0, 1):
+      for ang in (0, math.pi / 2):
+        off = k * R * 0.5 + rnd.uniform(-0.01, 0.01); hh = math.sqrt(max(0, (R - bw) ** 2 - off ** 2))
+        dirv = mathutils.Vector((0, math.cos(ang), math.sin(ang))); perp = mathutils.Vector((0, -math.sin(ang), math.cos(ang)))
+        sx = fx + (0.2 if ang else 0.55) * bw * (1 if fx < (x0 + x1) / 2 else -1)   # crossed slats, both inside the wheel
+        c = mathutils.Vector((sx, 0, R)) + perp * off
+        bar(c - dirv * hh, c + dirv * hh, bw * rnd.uniform(0.4, 0.5), pick('ends'))
+        if keep and rnd.random() < 0.6: lash(c + dirv * hh * 0.97, X, bw * 0.45)
+  nb = max(6, int(2 * math.pi * R / 0.12))
+  for q in range(nb):
+    t = q / nb * 2 * math.pi + rnd.uniform(-0.05, 0.05); y, z = math.cos(t) * (R - bw / 2), R + math.sin(t) * (R - bw / 2)
+    bar(mathutils.Vector((x0 + bw * 0.3, y, z)), mathutils.Vector((x1 - bw * 0.3, y, z)), bw * rnd.uniform(0.45, 0.55), pick('ends'))
+    if keep and rnd.random() < 0.5: lash(mathutils.Vector((rnd.choice((x0 + bw, x1 - bw)), y, z)), X, bw * 0.45)
+
+def build(bw, keep):
+  for x0, x1 in segs:   # faces next to a pinch sit back a little, so hand-made wobble never bridges the gap
+    wheel(x0 + (0.3 * bw if x0 > -Lx / 2 + 1e-6 else 0), x1 - (0.3 * bw if x1 < Lx / 2 - 1e-6 else 0), bw, keep)
+  bar(mathutils.Vector((-Lx / 2 * 0.99, 0, R)), mathutils.Vector((Lx / 2 * 0.99, 0, R)), hub_r, pick('middle'), sides=8)
+  for x0, x1 in segs:   # a peg through the axle on the inner face of each wheel
+    px = x1 + 0.012 if x1 < 0 else x0 - 0.012 if x0 > 0 else None
+    if px is not None and abs(px) < Lx / 2: bar(mathutils.Vector((px, -hub_r * 1.3, R)), mathutils.Vector((px, hub_r * 1.3, R)), hub_r * 0.2, 'oak', sides=6)
+
+def share():
+  """wood share of the engine's cylinder, voxelised at 1 cm like fit.py (BVH nearest + normal sign)"""
+  from mathutils.bvhtree import BVHTree
+  dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new()
+  for o in parts:
+    m = o.evaluated_get(dg).to_mesh(); m.transform(o.matrix_world); bm.from_mesh(m); o.evaluated_get(dg).to_mesh_clear()
+  bm.normal_update(); tree = BVHTree.FromBMesh(bm); vx = 0.01; inside = tot = 0
+  for i in range(int(Lx / vx)):
+    for j in range(int(D / vx)):
+      for k in range(int(D / vx)):
+        p = mathutils.Vector((-Lx / 2 + (i + .5) * vx, -R + (j + .5) * vx, (k + .5) * vx))
+        if (p.y ** 2 + (p.z - R) ** 2) > R * R: continue
+        tot += 1; hit = tree.find_nearest(p)
+        if hit[0] is not None and (hit[0] - p).dot(hit[1]) > 0: inside += 1
+  bm.free(); return inside / max(1, tot)
+
+def clear():
+  for o in list(parts): bpy.data.objects.remove(o, do_unlink=True)
+  parts.clear()
+
+# bar size so the wood share matches the engine's, searched on the bare form (no lashings), then built for real
+bw = 0.021 * (F['solid_share'] / 0.19) ** 0.5; seed0 = rnd.getstate()
+for it_ in range(5):
+  rnd.setstate(seed0); build(bw, False); sh = share(); clear()
+  print('CRAFT_SIZE bar %.4f share %.3f target %.3f' % (bw, sh, F['solid_share']))
+  if abs(sh - F['solid_share']) < 0.01: break
+  bw *= max(0.7, min(1.4, (F['solid_share'] / max(sh, 1e-3)) ** 0.6))
+rnd.setstate(seed0); build(bw, True)
+# one mesh, one UV atlas, baked: albedo (diffuse colour), tangent normal, roughness
+bpy.ops.object.select_all(action='DESELECT')
+for o in parts: o.select_set(True)
+bpy.context.view_layer.objects.active = parts[0]; bpy.ops.object.join(); ob = bpy.context.object; ob.name = it['id']
+bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+# per-part UVs at 1 unit = 1 metre first (the scanned textures repeat at their real size), kept as the source layer
+bpy.ops.uv.cube_project(cube_size=1.0); bpy.ops.object.mode_set(mode='OBJECT')
+src_uv = ob.data.uv_layers[0]; src_uv.name = 'src'
+bake_uv = ob.data.uv_layers.new(name='bake'); ob.data.uv_layers.active = bake_uv
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(island_margin=0.004, angle_limit=math.radians(60)); bpy.ops.object.mode_set(mode='OBJECT')
+for m in M.values():   # the materials read the source UVs, the bake writes the atlas
+  for nd in m.node_tree.nodes:
+    if nd.type == 'TEX_COORD':
+      u = m.node_tree.nodes.new('ShaderNodeUVMap'); u.uv_map = 'src'
+      for l in list(nd.outputs['UV'].links): m.node_tree.links.new(u.outputs[0], l.to_socket)
+out_imgs = {}
+def bake(kind, data):
+  im = bpy.data.images.new('bake_' + kind, RES, RES, float_buffer=False); im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; out_imgs[kind] = im
+  for m in M.values():
+    t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; t.name = 'BAKE'
+    uvn = m.node_tree.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'bake'; m.node_tree.links.new(uvn.outputs[0], t.inputs[0])
+    m.node_tree.nodes.active = t
+  bpy.context.view_layer.objects.active = ob; ob.select_set(True)
+  if kind == 'albedo':
+    sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
+    bpy.ops.object.bake(type='DIFFUSE', margin=8)
+  elif kind == 'normal':
+    bpy.ops.object.bake(type='NORMAL', normal_space='TANGENT', margin=8)
+  else:
+    bpy.ops.object.bake(type='ROUGHNESS', margin=8)
+  for m in M.values():
+    for nd in list(m.node_tree.nodes):
+      if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
+bake('albedo', False); bake('normal', True); bake('rough', True)
+for k, im in out_imgs.items(): im.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_%s.png' % k); im.file_format = 'PNG'; im.save()
+# final single material on the atlas
+fm = bpy.data.materials.new('baked'); fm.use_nodes = True; n = fm.node_tree.nodes; L = fm.node_tree.links; b = n['Principled BSDF']
+uvn = n.new('ShaderNodeUVMap'); uvn.uv_map = 'bake'
+def tex(k):
+  t = n.new('ShaderNodeTexImage'); t.image = out_imgs[k]; L.new(uvn.outputs[0], t.inputs[0]); return t
+L.new(tex('albedo').outputs[0], b.inputs['Base Color'])
+L.new(tex('rough').outputs[0], b.inputs['Roughness'])
+nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'bake'; L.new(tex('normal').outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
+ob.data.materials.clear(); ob.data.materials.append(fm)
+ob.data.uv_layers.remove(ob.data.uv_layers['src']); ob.data.uv_layers['bake'].active_render = True
+ob.name = 'raw'
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)
+print('CRAFT_DONE', len(ob.data.polygons), 'faces')
