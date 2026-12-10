@@ -68,7 +68,7 @@ json.dump({n['type']: info.get(n['type']) for n in ui['nodes'] if n['type'] in i
 # the listed mistakes (e.g. "a metal axe head" for a stone hand axe)
 import torch, open_clip
 from PIL import Image
-cm, _, cpre = open_clip.create_model_and_transforms('ViT-L-14', pretrained='openai', device='cuda'); ctok = open_clip.get_tokenizer('ViT-L-14')
+cm, _, cpre = open_clip.create_model_and_transforms('ViT-L-14-quickgelu', pretrained='openai', device='cuda'); ctok = open_clip.get_tokenizer('ViT-L-14')
 @torch.no_grad()
 def concept_score(png, pr):
   e = cm.encode_image(cpre(Image.open(png).convert('RGB')).unsqueeze(0).cuda()); e = e / e.norm(dim=-1, keepdim=True)

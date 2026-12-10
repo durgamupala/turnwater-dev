@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 items = json.load(open(sys.argv[1])); OUT = sys.argv[2]; os.makedirs(OUT, exist_ok=True)
 dev = 'cuda' if torch.cuda.is_available() else 'cpu'
-model, _, pre = open_clip.create_model_and_transforms('ViT-L-14', pretrained='openai', device=dev)
+model, _, pre = open_clip.create_model_and_transforms('ViT-L-14-quickgelu', pretrained='openai', device=dev)
 tok = open_clip.get_tokenizer('ViT-L-14'); model.eval()
 PASS_FID, PASS_REAL = 0.80, 0.45
 
