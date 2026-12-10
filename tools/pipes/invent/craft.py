@@ -352,7 +352,7 @@ def wallscan(w, nz, c_, H, crib_top, pick_m, lace=0.0, lace_mat='oak'):
   USE.append(('door', 0.0, -r0, 0.0)); USE.append(('stand', 0.0, 0.0, h + 0.25))
   while h < H - 0.1:
     s_ = min(c_ * 0.95, max(0.5, w[min(nz - 1, int(h / c_))] * 0.9)); hb = min(rnd.uniform(0.6, 0.95) * s_, H - h)
-    block(rnd.uniform(-.03, .03), rnd.uniform(-.03, .03), h, s_ * rnd.uniform(0.9, 1.0), s_ * rnd.uniform(0.9, 1.0), hb * 0.98, pick_m(), rnd.uniform(-0.2, 0.2)); h += hb
+    block(rnd.uniform(-.03, .03), rnd.uniform(-.03, .03), h, s_ * rnd.uniform(0.9, 1.0), s_ * rnd.uniform(0.9, 1.0), hb * 0.98, pick_m(), rnd.uniform(-0.2, 0.2), True); h += hb   # rough field stones, not pillow blocks
 
 
 def stone_build(ext, w, nz, c_, H, crib_top, pick_m, lace=0.0, lace_mat='oak'):
