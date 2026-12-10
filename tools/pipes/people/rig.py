@@ -218,7 +218,7 @@ t = np.where(band & (np.abs(P[:, 0]) < 0.45 * hipx) & (P[:, 2] < B['thigh_l'].he
 TF = float(os.environ.get('TOP_FADE', '0'))
 if TF > 0: t = t * np.clip((hip_z - P[:, 2]) / (TF * k), 0, 1)
 REST_D = d.copy(); R0 = r0
-COLLIDE = os.environ.get('COLLIDE', '1') == '1'; CBAND = band.copy(); COLR = float(os.environ.get('COLLIDE_R', '0.95')); CHIP = float(os.environ.get('COLLIDE_HIP', '0.3')); CHMIN = float(os.environ.get('COLLIDE_HIP_MIN', '0.8')); CSOFT = os.environ.get('COLLIDE_SOFT', '0') == '1'
+COLLIDE = os.environ.get('COLLIDE', '1') == '1'; CFADE = np.clip((hip_z + float(os.environ.get('COLLIDE_TOP', '0.15')) * k - P[:, 2]) / (0.13 * k), 0, 1) * (P[:, 2] > ank_z); CBAND = CFADE > 0; COLR = float(os.environ.get('COLLIDE_R', '0.95')); CHIP = float(os.environ.get('COLLIDE_HIP', '0.3')); CHMIN = float(os.environ.get('COLLIDE_HIP_MIN', '0.8')); CSOFT = os.environ.get('COLLIDE_SOFT', '0') == '1'; CSKIN = float(os.environ.get('COLLIDE_SKIN', '1.0'))   # bare skin/leggings: share of their rest gap kept
 # hem height: the lowest cloth hanging free of the legs (off the leg axis by > 1.3x the leg radius, between or beside
 # the thighs). Below about mid-thigh a hem must bridge two legs that swing apart: no weighting of a fused mesh keeps it
 # both whole and outside the legs (10 Dec, build thread: walker hem 0.40 H, every skirt-weight variant failed poke or
@@ -288,7 +288,7 @@ if os.environ.get('SKIRT_BONES', '1') == '1' and nsk:
   Wfin[sel] /= Wfin[sel].sum(1, keepdims=True) + 1e-9
   W = np.where(sel[:, None], Wfin, np.pad(W0, ((0, 0), (0, Wn.shape[1] - W0.shape[1]))))
   # sector shares and the leg/skirt split change fast near the thigh: smooth over the garment (non-garment fixed)
-  for it in range(int(os.environ.get('SKIRT_SMOOTH', '25'))):
+  for it in range(int(os.environ.get('SKIRT_SMOOTH', '50'))):
     acc = np.zeros_like(W); np.add.at(acc, E[:, 0], W[E[:, 1]]); np.add.at(acc, E[:, 1], W[E[:, 0]])
     W[sel] = 0.5 * W[sel] + 0.5 * (acc[sel] / deg[sel])
   rep['skirt_bones'] = SKF
@@ -386,14 +386,15 @@ for nm in TEST:
         # near the hip socket the capsule narrows to CHIP_MIN of the radius (a full-radius thigh head shoved the lap out in a crouch)
         sc_ = (CHMIN + (1 - CHMIN) * np.clip(tt_ / max(1e-6, CHIP), 0, 1)) if si_ < 2 else np.ones(len(p))
         de = dd / sc_; w_ = de < best; best[w_] = de[w_]; cp[w_] = q[w_]; scl[w_] = sc_[w_]; draw[w_] = dd[w_]
-      rc = COLR * np.minimum(REST_D, R0); inn = CBAND & (best < rc)   # skin and tight cloth keep their own rest gap: no seam at the garment edge
+      rc = COLR * np.minimum(REST_D, R0) * np.where(SKIRT, 1.0, CSKIN); inn = CBAND & (best < rc)   # skin and tight cloth keep their own rest gap: no seam at the garment edge
       if inn.any():
         dirv = (p[inn] - cp[inn]) / (draw[inn][:, None] + 1e-9)
         R_ = rc[inn] * scl[inn]
         # (optional, off: tried 10 Dec, left deep points inside = poke 11%) soft push: inside points keep their order (d -> R*(2/3 + x^3/3), x = d/R, smooth at d = R) instead of all
         # landing on one shell, which pinched the lap of a crouch into a seam (garment stretch 3.3)
         nd_ = R_ * (2 / 3 + (draw[inn] / R_) ** 3 / 3) if CSOFT else R_
-        p[inn] = cp[inn] + dirv * nd_[:, None]; PUSH.append(float(np.percentile(nd_ - draw[inn], 95)))
+        tgt_ = cp[inn] + dirv * nd_[:, None]; p[inn] = p[inn] + (tgt_ - p[inn]) * CFADE[inn][:, None]   # fades out over the hip: no seam with the belly
+        PUSH.append(float(np.percentile(nd_ - draw[inn], 95)))
       dp = np.min([seg_d(p, a_, b_) for a_, b_ in segs], axis=0)
     poke = max(poke, float(((dp < 0.75 * R0) & gm).sum() / max(1, gm.sum())))
     if os.environ.get('SKDBG') and nm == 'OverhandThrow':
@@ -480,8 +481,8 @@ for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 for pb in arm.pose.bones: pb.rotation_quaternion = (1, 0, 0, 0); pb.location = (0, 0, 0)
 if COLLIDE:   # per-vertex collision radius for the game's vertex shader (0 = skin, not pushed)
   at_ = body.data.attributes.new('_COLLIDE', 'FLOAT', 'POINT')
-  at_.data.foreach_set('value', np.where(CBAND, COLR * np.minimum(REST_D, R0), 0.0).astype(np.float32))
-  tw_ = json.loads(arm.get('tw', '{}')); tw_['collide'] = {'bones': ['thigh_l', 'thigh_r', 'calf_l', 'calf_r'], 'attribute': '_COLLIDE',
+  at_.data.foreach_set('value', np.where(CBAND, COLR * np.minimum(REST_D, R0) * np.where(SKIRT, 1.0, CSKIN) * CFADE, 0.0).astype(np.float32))
+  tw_ = json.loads(arm.get('tw', '{}')); tw_['collide'] = {'bones': ['thigh_l', 'thigh_r', 'calf_l', 'calf_r'], 'attribute': '_COLLIDE', 'note': 'radius already includes a fade over the hip; push = (target - p) * min(1, r / r_full) is approximated by the faded radius',
     'hip_taper': [CHIP, CHMIN], 'rule': 'after skinning, for a vertex with radius r > 0: on each posed head-tail bone segment take the nearest point q (parameter t); thigh radius scale s = m + (1-m)*clamp(t/h) with hip_taper [h, m], else s = 1; use the bone with the least |p-q|/s; if |p-q| < r*s, p = q + (p-q)/|p-q| * r*s'}
   arm['tw'] = json.dumps(tw_)
 for o in bpy.data.objects: o.select_set(o in (arm, body))
