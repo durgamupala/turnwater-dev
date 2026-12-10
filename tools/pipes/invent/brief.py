@@ -58,6 +58,14 @@ def carved(s):
   solid = sum(m['volume_m3'] for m in mats.values()) / (bb[0] * bb[1] * bb[2])
   if s['need'] == 'tower':
     h = s['judged']['measures'].get('height_m', bb[2])
+    stone = sum(mats[k]['cells'] for k in mats if k in ('granite', 'rock_salt', 'limestone', 'basalt')) > 0.5 * sum(m['cells'] for m in mats.values())
+  if s['need'] == 'tower' and stone:
+    text = ('an ancient dry-stone tower %s tall: rough %s blocks stacked in courses without mortar, joints staggered, slightly tapering, '
+            'a pillar of single great stones rising from its top, weathered, lichen in the joints, %s') % ('%d m' % round(h), woods, ERA['II'].split(':')[0])
+    avoid = ['a castle', 'mortar or cement', 'a modern building', 'bricks']
+    photo = {'query': 'dry stone tower', 'control_query': 'boulder rock', 'control_scan': 'boulder_01'}
+    name = 'ancient dry-stone tower'
+  elif s['need'] == 'tower':
     text = ('an ancient hand-built log watchtower %s tall: a tapering crib of whole %s logs laid crosswise in courses, notched at the corners, '
             'with a floor of split logs on top and a single trunk mast rising above it, %s') % ('%d m' % round(h), woods, ERA['II'])
     avoid = ['a modern building', 'sawn planks', 'nails or metal', 'a castle', 'stone masonry']
