@@ -159,3 +159,4 @@ vehicles5@p26: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/result
 people9@p25: mkdir -p /workspace/results/people9/people && for i in /workspace/results/people7/people/*/; do n=$(basename $i); mkdir -p /workspace/results/people9/people/$n && cp $i/raw_*.glb /workspace/results/people9/people/$n/; done && bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people9 --rig-only
 invent30@p26: PHOTO_ONLY=1 IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent29 rocky_hill_tower_sisu
 hutlab2@p18: bash /workspace/src/tools/pipes/buildings/hut_lab2.sh /workspace/results/hutlab2
+invent31@p27: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent31
