@@ -57,11 +57,11 @@ def tint(m, rgb):
   mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1.0
   nt.links.new(l[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*rgb, 1); nt.links.new(mix.outputs['Result'], bs.inputs['Base Color'])
   return m
-# thatch = riet_01 (weathered standing thatch); reed_roof_04's mossy ridge strip repeated as bands round the cone
-M = {'daub': tint(mat('daub', 'clay_plaster', breakup=True), (1.12, 1.08, 1.04)), 'thatch': tint(mat('thatch', 'riet_01', breakup=True), (0.8, 0.76, 0.7)), 'wood': mat('wood', 'rough_wood'),   # thatch weathered grey-brown, as standing reconstructions are
+# thatch = thatch_roof_angled, daub = rough_plaster_03: the longhouse's scans (realness -4.5 vs -11 with riet_01 + clay_plaster, build16-18)
+M = {'daub': tint(mat('daub', 'rough_plaster_03', breakup=True), (0.9, 0.78, 0.62)), 'thatch': tint(mat('thatch', 'thatch_roof_angled', breakup=True), (1.4, 1.3, 1.12)), 'wood': mat('wood', 'rough_wood'),   # thatch weathered grey-brown, as standing reconstructions are
      'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01'),
-     'thatch_old': tint(mat('thatch_old', 'riet_01', breakup=True), (0.6, 0.58, 0.54)),
-     'splash': tint(mat('splash', 'clay_plaster', breakup=True), (0.72, 0.64, 0.55))}
+     'thatch_old': tint(mat('thatch_old', 'thatch_roof_angled', breakup=True), (1.05, 0.98, 0.86)),
+     'splash': tint(mat('splash', 'rough_plaster_03', breakup=True), (0.62, 0.52, 0.42))}
 
 def obj(name, bm, material, parent=None):
   me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(material)
@@ -196,7 +196,7 @@ for vs, flip in ((outer, False), (inner, True)):
         streak = noise.noise(Vector((a_ * 14, t_ * 1.2, SEED + 21))) + 0.5 * noise.noise(Vector((a_ * 37, t_ * 3, SEED + 22)))
         if streak > 0.35 - 0.5 * (1 - t_) ** 2: f.material_index = 1
       for l, (di, dj) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-        l[uv].uv = ((i + di) / S * 2 * math.pi * RE / 2.2, (j + dj) / rows * slope / 2.2)
+        l[uv].uv = ((i + di) / S * 2 * math.pi * RE / 1.6, (j + dj) / rows * slope / 1.6)
 for i in range(S):                       # eave edge: the thatch thickness seen from below
   if porch_cut(i, 0): continue
   f = bm.faces.new((outer[0][(i + 1) % S], outer[0][i], inner[0][i], inner[0][(i + 1) % S]))

@@ -153,7 +153,7 @@ side_ = Vector((-look.y, look.x, 0))
 if SCENE == 'sea':
   # open sea from a low headland / boat rail: ~3 m above the water, horizon at upper third
   WIND = float(os.environ.get('WIND', rnd.uniform(7, 12))); params['wind_ms'] = WIND
-  _b = (0.003, 0.013, 0.024); _l = 0.2126 * _b[0] + 0.7152 * _b[1] + 0.0722 * _b[2]; _k = float(os.environ.get('SEA_DESAT', 0.35 if SEED % 2 == 0 else 0.0))
+  _b = (0.003, 0.013, 0.024); _l = 0.2126 * _b[0] + 0.7152 * _b[1] + 0.0722 * _b[2]; _k = float(os.environ.get('SEA_DESAT', 0.6 if SEED % 2 == 0 else 0.0))
   SEA_BODY = tuple(c * (1 - _k) + _l * _k for c in _b)   # looking down, the body colour fills the frame: real sea photos sit at saturation ~0.22 (water10 down-views z +2.2..2.6)
   o, md = ocean('sea', int(os.environ.get('SEA_SIZE', 150)), 12, WIND, float(os.environ.get('SEA_SCALE', 1.0)), float(os.environ.get('SEA_CHOP', 0.8)), 0.4, 12, align=float(os.environ.get('SEA_ALIGN', 0.1)))   # render res >= 12 renders black here (CPU), 11 works
   o.location = (-120, -120, 0)    # ocean tiles repeat toward +x/+y from the object origin
