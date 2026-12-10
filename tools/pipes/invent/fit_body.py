@@ -79,13 +79,15 @@ fitrep = {'form': F['form'], 'scale': round(s, 3), 'size_m': [round(x, 3) for x 
           'com_m': [round(c, 4) for c in com], 'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}
 print('FIT', json.dumps(fitrep))
 md = E['materials'][main]
+UJ = os.environ.get('USE_JSON')   # use points from craft.py (box fractions) -> metres in the fitted frame
+use_pts = [{'kind': u['kind'], 'pos_m': [round(u['frac'][k] * size[k], 3) for k in range(3)]} for u in json.load(open(UJ))] if UJ and os.path.exists(UJ) else []
 extras = {'invention': {'engine_id': it['id'], 'need': E['need'], 'their_name': E['name'], 'their_word': E['their_word'], 'said': E['said'], 'place': E['place'],
           'world_day': E['world_day'], 'like_human': [h['name'] for h in E.get('novelty', {}).get('like', [])]},
           'physics': {'mass_kg': round(mass, 3) if not notes else F['mass_kg'], 'mass_model_kg': round(mass, 3), 'mass_engine_kg': F['mass_kg'], 'com_m': fitrep['com_m'],
                       'colliders': [{'shape': 'box', 'centre': [round(x / 2, 4) for x in size], 'size': [round(x, 4) for x in size]}],
                       'parts': [{'zone': 'body', 'materials': {main: dict(md, share=1.0)}}], 'frame': 'glTF y-up after export; open side up, corner at origin'},
           'function': ({'how': 'holds water', 'held_l': round(held_l, 3), 'held_engine_l': eng_held} if E['need'] == 'vessel' else {'how': 'stands', 'height_m': round(size[2], 3), 'engine': E.get('judged', {}).get('measures')}),
-          'fit': fitrep}
+          'use_points': use_pts, 'fit': fitrep}
 root = bpy.data.objects.new(it['id'], None); bpy.context.scene.collection.objects.link(root)
 for o in lods: o.parent = root
 for k, v in extras.items(): root[k] = json.dumps(v)

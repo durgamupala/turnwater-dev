@@ -88,7 +88,7 @@ def hide_mat():
 
 M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.66, 0.52, 0.38), 0.3), 'hide': hide_mat(), 'wax': wax_mat(),
      'pine_log': wood_mat('pine_log', (1.0, 0.92, 0.82), 0.25, 'bark_brown_01', 1.2), 'oak_log': wood_mat('oak_log', (0.8, 0.72, 0.62), 0.2, 'bark_brown_01', 1.2),
-     'granite': wood_mat('granite', (1.35, 1.32, 1.28), 0.1, 'rock_face_03', 0.8), 'rock_salt': salt_mat()}
+     'granite': wood_mat('granite', (0.92, 0.95, 1.0), 0.1, 'rock_face_03', 0.8), 'rock_salt': salt_mat()}
 parts = []
 def finish(o, mat):
   o.data.materials.append(M[mat] if mat in M else M['oak']); parts.append(o); return o
@@ -237,6 +237,19 @@ def block(cx, cy, z, lx, ly, lz, mat, yaw=0.0):
       uvl.data[li].uv = (ou + (co.y if ax == 0 else co.x), ov + (co.y if ax == 2 else co.z))
   return finish(o, mat)
 
+USE = []   # where people use it: (kind, x, y, z) in the crafted frame, written as box fractions next to the glb
+def ladder(p0, p1, width=0.45, mat='pine_log'):
+  """a pole ladder: two rails, rungs lashed every 0.33 m"""
+  up = (p1 - p0); L_ = up.length; side = up.cross(mathutils.Vector((0, 0, 1)))
+  side = (side.normalized() if side.length > 1e-6 else mathutils.Vector((1, 0, 0))) * width / 2
+  if abs(up.normalized().z) > 0.99: side = mathutils.Vector((width / 2, 0, 0))
+  for sgn in (-1, 1): bar(p0 + side * sgn, p1 + side * sgn, 0.045, mat, sides=8)
+  n_ = int(L_ / 0.33)
+  for q in range(1, n_):
+    c = p0 + up * (q / n_); bar(c - side * 1.15, c + side * 1.15, 0.022, mat, sides=6)
+    if rnd.random() < 0.5: lash(c + side, up.normalized(), 0.05)
+  USE.append(('climb_bottom', *p0)); USE.append(('climb_top', *p1))
+
 def stone_build(ext, w, nz, c_, H, crib_top, pick_m, lace=0.0, lace_mat='oak'):
   """dry-stone tower: courses of rough blocks round the engine's (tapering) outline, joints staggered, then single big
   blocks stacked where the engine narrows to a pillar"""
@@ -253,8 +266,18 @@ def stone_build(ext, w, nz, c_, H, crib_top, pick_m, lace=0.0, lace_mat='oak'):
       h += 0.26; k += 1; continue
     while x < circ - 0.1:
       ln = min(rnd.uniform(0.45, 0.95), circ - x); a_ = (x + ln / 2) / rr + a0
-      block(math.cos(a_) * rr, math.sin(a_) * rr, h, t * rnd.uniform(0.9, 1.05), ln * 0.97, hb * rnd.uniform(0.9, 0.99), pick_m(), a_); x += ln
+      door = h < 1.85 and abs(math.atan2(math.sin(a_ + math.pi / 2), math.cos(a_ + math.pi / 2))) < 0.5 / rr   # doorway facing -y
+      if not door: block(math.cos(a_) * rr, math.sin(a_) * rr, h, t * rnd.uniform(0.9, 1.05), ln * 0.97, hb * rnd.uniform(0.9, 0.99), pick_m(), a_)
+      x += ln
+    if h < 1.85 <= h + hb:   # one long lintel stone over the doorway
+      block(0, -rr, h + hb, t * 1.05, 1.5, 0.3, pick_m(), -math.pi / 2); h += 0.3
     h += hb; k += 1
+  wt = rr - t / 2   # inner face: a floor of logs on the wall top, a ladder up the inside from the doorway
+  for q in range(int(2 * wt / 0.3)):
+    y = -wt + (q + .5) * 0.3; hw = math.sqrt(max(0.01, wt * wt - y * y))
+    bar(mathutils.Vector((-hw - t * 0.3, y, h + 0.12)), mathutils.Vector((hw + t * 0.3, y, h + 0.12)), 0.12, lace_mat, sides=10)
+  ladder(mathutils.Vector((0, wt * 0.3, 0.02)), mathutils.Vector((0, wt * 0.75, h + 0.2)))
+  USE.append(('door', 0.0, -rr, 0.0)); USE.append(('stand', 0.0, 0.0, h + 0.25))
   while h < H - 0.1:
     s_ = min(c_ * 0.95, max(0.5, w[min(nz - 1, int(h / c_))] * 0.9)); hb = min(rnd.uniform(0.6, 0.95) * s_, H - h)
     block(rnd.uniform(-.03, .03), rnd.uniform(-.03, .03), h, s_ * rnd.uniform(0.9, 1.0), s_ * rnd.uniform(0.9, 1.0), hb * 0.98, pick_m(), rnd.uniform(-0.2, 0.2)); h += hb
@@ -296,11 +319,15 @@ def tower():
     for q in range(max(2, int(W / (d * 0.7)))):
       y = -W / 2 + (q + .5) * W / max(2, int(W / (d * 0.7)))
       bar(mathutils.Vector((-W / 2, y, crib_top)), mathutils.Vector((W / 2, y, crib_top)), d * 0.32, log_mat(), sides=10)
+    W0 = max(w[0] - d * 1.2, d * 2.5)   # a pole ladder up the -y face to the floor; stand on the floor
+    ladder(mathutils.Vector((0, -W0 / 2 - d - 0.9, 0.02)), mathutils.Vector((0, -W0 / 2 - d * 0.6, crib_top + 0.3)))
+    USE.append(('stand', 0.0, 0.0, crib_top + d * 0.35))
     if H > crib_top + c_:
       bar(mathutils.Vector((0, 0, crib_top - d)), mathutils.Vector((rnd.uniform(-.05, .05), rnd.uniform(-.05, .05), H)), max(d * 0.75, 0.18), log_mat(), sides=14)
   # logs a crew can move and lift by hand (0.3-0.45 m); the engine's 1 m cells can't say more about the wood than that,
   # so the engine's mass stays the physics mass (extras) and fit_body reports the gap as a note, not a failure
   d = 0.38
+  USE.clear()
   stone = [k_ for k_ in mats if k_ in ('granite', 'rock_salt', 'limestone', 'basalt')]
   ns = sum(mats[k_]['cells'] for k_ in stone); nw = sum(mats[k_]['cells'] for k_ in mats if k_ in ('oak', 'pine'))
   if ns >= 0.35 * tot and ns >= nw * 0.8:
@@ -454,7 +481,11 @@ ob.data.materials.clear(); ob.data.materials.append(fm)
 ob.data.uv_layers.remove(ob.data.uv_layers['src']); ob.data.uv_layers['bake'].active_render = True
 ob.name = 'raw'
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)
-print('CRAFT_DONE', len(ob.data.polygons), 'faces')
+if USE:
+  vs_ = [ob.matrix_world @ v.co for v in ob.data.vertices]; lo_ = [min(v[k] for v in vs_) for k in range(3)]; hi_ = [max(v[k] for v in vs_) for k in range(3)]
+  json.dump([{'kind': u[0], 'frac': [round((u[1 + k] - lo_[k]) / max(1e-6, hi_[k] - lo_[k]), 4) for k in range(3)]} for u in USE],
+            open(OUT[:-4] + '.use.json', 'w'), indent=1)
+print('CRAFT_DONE', len(ob.data.polygons), 'faces', 'use points', len(USE))
 if len(a) > 5:
   w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.6, 0.62, 0.66, 1)
   bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians(30))); bpy.context.object.data.energy = 3.5
