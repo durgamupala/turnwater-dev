@@ -70,10 +70,29 @@ if WL and not STUDIO:   # boats are photographed afloat: the ground becomes open
   # as in murky river water.
   g.location.z = lo.z + float(WL); g.is_shadow_catcher = False
   mw = bpy.data.materials.new('water'); mw.use_nodes = True; nw = mw.node_tree.nodes; Lw = mw.node_tree.links; bw = nw['Principled BSDF']
-  bw.inputs['Base Color'].default_value = (0.012, 0.016, 0.01, 1); bw.inputs['Roughness'].default_value = 0.03; bw.inputs['IOR'].default_value = 1.333
+  bw.inputs['Base Color'].default_value = (0.012, 0.016, 0.01, 1); bw.inputs['Roughness'].default_value = 0.07; bw.inputs['IOR'].default_value = 1.333
   nz = nw.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6.0 / max(0.5, size) * 4; nz.inputs['Detail'].default_value = 6
-  bm_ = nw.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = 0.12; Lw.new(nz.outputs['Fac'], bm_.inputs['Height']); Lw.new(bm_.outputs['Normal'], bw.inputs['Normal'])
+  bm_ = nw.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = 0.3; Lw.new(nz.outputs['Fac'], bm_.inputs['Height']); Lw.new(bm_.outputs['Normal'], bw.inputs['Normal'])
   g.data.materials[0] = mw
+  # no water inside the hull: cut the boat's waterline outline (2D convex hull of the hull points at the waterline) out of
+  # the water sheet (vehicles4: the dugout's floor sat below the waterline and the boat read as flooded and black inside)
+  wl_ = lo.z + float(WL); band_ = [(p.x, p.y) for p in pts if abs(p.z - wl_) < max(0.02, dims.z * 0.04)]
+  if len(band_) >= 3:
+    band_ = sorted(set((round(x, 4), round(y, 4)) for x, y in band_))
+    def cross_(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo_h, up_h = [], []
+    for p_ in band_:
+      while len(lo_h) >= 2 and cross_(lo_h[-2], lo_h[-1], p_) <= 0: lo_h.pop()
+      lo_h.append(p_)
+    for p_ in reversed(band_):
+      while len(up_h) >= 2 and cross_(up_h[-2], up_h[-1], p_) <= 0: up_h.pop()
+      up_h.append(p_)
+    hull_ = lo_h[:-1] + up_h[:-1]; n_ = len(hull_)
+    vs_ = [(x, y, wl_ - 1.0) for x, y in hull_] + [(x, y, wl_ + 1.0) for x, y in hull_]
+    fs_ = [tuple(range(n_ - 1, -1, -1)), tuple(range(n_, 2 * n_))] + [(k, (k + 1) % n_, n_ + (k + 1) % n_, n_ + k) for k in range(n_)]
+    cm_ = bpy.data.meshes.new('cut'); cm_.from_pydata(vs_, [], fs_); cm_.update(); co_ = bpy.data.objects.new('cut', cm_); sc.collection.objects.link(co_)
+    bo_ = g.modifiers.new('cut', 'BOOLEAN'); bo_.operation = 'DIFFERENCE'; bo_.object = co_; bo_.solver = 'EXACT'
+    bpy.context.view_layer.objects.active = g; bpy.ops.object.modifier_apply(modifier='cut'); bpy.data.objects.remove(co_)
 if STUDIO:   # neutral seamless backdrop, as museum/reference photos are shot: mid-grey matte, soft light
   m2 = bpy.data.materials.new('studio'); m2.use_nodes = True; bb = m2.node_tree.nodes['Principled BSDF']
   bb.inputs['Base Color'].default_value = (0.42, 0.42, 0.41, 1); bb.inputs['Roughness'].default_value = 1.0
@@ -99,6 +118,7 @@ for o in [x for x in bpy.data.objects if x.get('tw') is not None]:     # live ob
     bpy.context.view_layer.update()
 BUILDING = any(isinstance(o.get('tw'), str) and '"building"' in o.get('tw') for o in bpy.data.objects)
 ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else '12'))
+if 'CAM_ELEV' not in os.environ and os.environ.get('WATERLINE') and not STUDIO: ELEV = 32.0   # boats afloat are photographed from the bank, looking down into the hull (vehicles4: low shots read as renders)
 if 'CAM_ELEV' not in os.environ and size < 0.5 and dims.z < 0.4 * max(dims.x, dims.y): ELEV = 55.0   # small flat things (tools, blades) are photographed from above   # field: a person crouches to photograph a thing outdoors
 cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist * math.cos(math.radians(ELEV)) + mathutils.Vector((0, 0, dist * math.sin(math.radians(ELEV))))
 if BUILDING:   # a person close in with a wide lens, as the reference photos are (house fills the frame, eave looming)

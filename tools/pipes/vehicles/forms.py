@@ -94,7 +94,9 @@ def dugout():
   md = o.modifiers.new('rm', 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = 0.012; bpy.ops.object.modifier_apply(modifier='rm')
   t = bpy.data.textures.new('adze', 'VORONOI'); t.noise_scale = 0.06
   md = o.modifiers.new('adze', 'DISPLACE'); md.texture = t; md.strength = 0.006; md.mid_level = 0.5; bpy.ops.object.modifier_apply(modifier='adze')
-  jitter(o, 0.01); log_uv(o); finish(o, F.get('wood', 'oak'))
+  # a hull lives wet: water-darkened, grey-brown, not fresh pale oak (vehicles4: the afloat shot read as pale foam)
+  if 'hull' not in M: M['hull'] = wood_mat('hull', F.get('hull_tint', (0.3, 0.25, 0.2)), 0.15)
+  jitter(o, 0.01); log_uv(o); finish(o, 'hull')
   for f in (-0.18, 0.2):   # where people sit and paddle
     USE.append(('sit', f * L_, 0.0, wall + 0.05))
   USE.append(('paddle', 0.2 * L_, 0.0, H_)); USE.append(('board', 0.0, W_ / 2, H_ * 0.8))
