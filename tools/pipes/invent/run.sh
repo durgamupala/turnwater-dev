@@ -52,7 +52,8 @@ print('\n'.join(sorted({it['photo']['control_scan'] for it in json.load(open(sys
 PY
 while read cs; do
   python3 $P/polyhaven.py $cs $R/ctl/$cs && $BL -b -P $P/ctl.py -- $R/ctl/$cs/$cs.gltf $R/ctl/${cs}_bl.glb > $R/ctl/$cs.log 2>&1 \
-    && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_shot.png late_afternoon 640 studio >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
+    && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_shot.png late_afternoon 640 studio >> $R/ctl/$cs.log 2>&1 \
+    && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_field.png late_afternoon 640 >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
 done < $R/controls.txt
 # CLIP fidelity to the concept (the props check), then the photo bar
 python3 - "$R" > $R/qa_items.json <<'PY'
@@ -71,10 +72,12 @@ python3 - "$R" > $R/photo_items.json <<'PY'
 import json, sys, os, glob
 R = sys.argv[1]; out = []; seen = set()
 for it in json.load(open(R + '/items.json'))['props']:
-  out.append({'id': it['id'], 'query': it['photo']['query'], 'n': 24, 'renders': sorted(glob.glob('%s/props/%s/c*/shot.png' % (R, it['id'])))})
-  cs = it['photo']['control_scan']
-  if cs not in seen:
-    seen.add(cs); out.append({'id': 'control_' + cs, 'query': it['photo']['control_query'], 'n': 24, 'renders': ['%s/ctl/%s_shot.png' % (R, cs)], 'control': '%s/ctl/%s_shot.png' % (R, cs)})
+  # big outdoor structures are photographed where they stand: judge their field shot (and the control's) against photos
+  k = 'field' if it['fit'].get('form') == 'tower' else 'shot'
+  out.append({'id': it['id'], 'query': it['photo']['query'], 'n': 24, 'renders': sorted(glob.glob('%s/props/%s/c*/%s.png' % (R, it['id'], k)))})
+  cs = it['photo']['control_scan']; ck = cs + ('_field' if k == 'field' else '')
+  if ck not in seen:
+    seen.add(ck); out.append({'id': 'control_' + ck, 'query': it['photo']['control_query'], 'n': 24, 'renders': ['%s/ctl/%s_%s.png' % (R, cs, k)], 'control': '%s/ctl/%s_%s.png' % (R, cs, k)})
 print(json.dumps(out))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || echo "PHOTO_REF FAIL"
@@ -86,11 +89,12 @@ import json, sys, os, shutil
 R = sys.argv[1]; qa = json.load(open(R + '/qa/qa.json')); ph = json.load(open(R + '/photo/photo_ref.json')) if os.path.exists(R + '/photo/photo_ref.json') else {}
 out = {}
 for it in json.load(open(R + '/items.json'))['props']:
-  ctl = ph.get('control_' + it['photo']['control_scan'], {}); rows = []
+  k = 'field' if it['fit'].get('form') == 'tower' else 'shot'
+  ctl = ph.get('control_' + it['photo']['control_scan'] + ('_field' if k == 'field' else ''), {}); rows = []
   for q in [x for x in qa if x['id'] == it['id']]:
     c = q['cand']; d = '%s/props/%s/c%d' % (R, it['id'], c)
     fit = json.load(open(d + '/fit/fit.json'))['fit'] if os.path.exists(d + '/fit/fit.json') else {'verdict': 'MISSING', 'issues': ['no fit']}
-    pr = next((x for x in ph.get(it['id'], {}).get('renders', []) if x['render'] == d + '/shot.png'), {'verdict': 'MISSING', 'issues': ['no photo check']})
+    pr = next((x for x in ph.get(it['id'], {}).get('renders', []) if x['render'] == d + '/' + k + '.png'), {'verdict': 'MISSING', 'issues': ['no photo check']})
     issues = ['fit: ' + i for i in fit.get('issues', [])] + (['fidelity/realism: ' + q['verdict']] if q['verdict'] != 'PASS' and c < 5 else []) + ['photo: ' + i for i in pr.get('issues', [])]
     if ctl.get('verdict') != 'PASS': issues.append('control (%s) fails the photo bar: renderer to fix first' % it['photo']['control_scan'])
     rows.append({'cand': c, 'path': 'craft' if c >= 5 else 'image-to-3D', 'fit': fit.get('verdict'), 'fidelity': q.get('fidelity'), 'realism': q.get('realism'), 'photo_rank': pr.get('clip_rank'), 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'})
@@ -98,7 +102,7 @@ for it in json.load(open(R + '/items.json'))['props']:
   out[it['id']] = {'best': rows[0] if rows else None, 'all': rows, 'control': ctl.get('verdict')}
   if rows:
     b = rows[0]['cand']; d = '%s/props/%s/c%d' % (R, it['id'], b)
-    for f in ('fit/%s.glb' % it['id'], 'fit/%s_bl.glb' % it['id'], 'fit/fit.json', 'shot.png'):
+    for f in ('fit/%s.glb' % it['id'], 'fit/%s_bl.glb' % it['id'], 'fit/fit.json', 'shot.png', 'field.png'):
       if os.path.exists(d + '/' + f): shutil.copy(d + '/' + f, R + '/final/' + os.path.basename(f))
 json.dump(out, open(R + '/final/verdict.json', 'w'), indent=1)
 print('VERDICT', json.dumps({k: (v['best'] or {}).get('verdict') for k, v in out.items()}), 'controls', {k: v['control'] for k, v in out.items()})

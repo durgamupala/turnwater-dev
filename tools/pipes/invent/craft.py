@@ -151,22 +151,23 @@ def carve():
     size, hollowed to hold the engine's volume of water (the engine's own cells are a coarse search result, not a shape)"""
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, bb[2] / 2)); o = bpy.context.object; o.scale = (bb[0], bb[1], bb[2])
     bpy.ops.object.transform_apply(scale=True)
-    md = o.modifiers.new('bv', 'BEVEL'); md.width = min(bb) * 0.22; md.segments = 6
+    md = o.modifiers.new('bv', 'BEVEL'); md.width = min(bb) * 0.3; md.segments = 6
     bpy.ops.object.modifier_apply(modifier='bv')
     bm = bmesh.new(); bm.from_mesh(o.data)
     for v in bm.verts:   # walls lean in towards the top, no side quite straight
-      t = v.co.z / bb[2]; v.co.x *= 1 - 0.08 * t + rnd.uniform(-0.01, 0.01); v.co.y *= 1 - 0.08 * t + rnd.uniform(-0.01, 0.01)
+      t = v.co.z / bb[2]; v.co.x *= 1 - 0.12 * t + rnd.uniform(-0.01, 0.01); v.co.y *= 1 - 0.12 * t + rnd.uniform(-0.01, 0.01)
     bm.to_mesh(o.data); bm.free()
+    floor_z = 0.0
     if held > 0:   # basin: half-ellipsoid of the engine's held volume, opening 60 % of the top
-      a_ = bb[0] * 0.30; b_ = bb[1] * 0.30; c_d = min(bb[2] * 0.85, 0.8 * held / (2 / 3 * math.pi * a_ * b_))   # smoothing and adze cuts deepen it ~25 %
+      a_ = bb[0] * 0.30; b_ = bb[1] * 0.30; c_d = floor_z = min(bb[2] * 0.85, 1.0 * held / (2 / 3 * math.pi * a_ * b_))
       bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, location=(rnd.uniform(-.01, .01), rnd.uniform(-.01, .01), bb[2]))
       cav = bpy.context.object; cav.scale = (a_, b_, c_d); bpy.ops.object.transform_apply(scale=True)
       bpy.context.view_layer.objects.active = o
       md = o.modifiers.new('cut', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = cav; md.solver = 'EXACT'
       bpy.ops.object.modifier_apply(modifier='cut'); bpy.data.objects.remove(cav, do_unlink=True)
-    if under > 0:   # underside hollowed between two runners: the engine's mass in the engine's outer size
-      bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=1, depth=bb[0] * 1.2, location=(0, 0, 0), rotation=(0, math.pi / 2, 0))
-      ch = bpy.context.object; ch.scale = (bb[2] * under, bb[1] * 0.42, 1)   # a wide low hollow: it still reads as a trough on two runners; bpy.ops.object.transform_apply(scale=True)
+    if under > 0:   # hollow foot: the underside dished out inside a rim (unseen standing up): the engine's mass in its size
+      bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, location=(0, 0, 0))
+      ch = bpy.context.object; ch.scale = (bb[0] * 0.46, bb[1] * 0.46, max(0.01, min(bb[2] * under * 1.3, bb[2] - floor_z - 0.035))); bpy.ops.object.transform_apply(scale=True)   # never into the basin
       bpy.context.view_layer.objects.active = o
       md = o.modifiers.new('ch', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = ch; md.solver = 'EXACT'
       bpy.ops.object.modifier_apply(modifier='ch'); bpy.data.objects.remove(ch, do_unlink=True)
@@ -188,7 +189,7 @@ def carve():
     o = cells_obj(under); work(o, 0.0); parts.append(o); sh = share_box(bb); parts.remove(o); bpy.data.objects.remove(o, do_unlink=True)
     print('CRAFT_SIZE under %.3f share %.3f target %.3f' % (under, sh, F['solid_share']))
     if abs(sh - F['solid_share']) < 0.012: break
-    under = min(0.75, max(0.0, under + (sh - F['solid_share']) * 1.6))
+    under = min(0.62, max(0.0, under + (sh - F['solid_share']) * 2.4))
   o = cells_obj(under); work(o, 0.0)
   main = max(E['materials'], key=lambda k: E['materials'][k]['cells'])   # one block of the main material
   o.data.materials.append(M[main] if main in M else M['oak'])
