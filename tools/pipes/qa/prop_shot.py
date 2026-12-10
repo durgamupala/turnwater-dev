@@ -36,7 +36,7 @@ bpy.ops.mesh.primitive_plane_add(size=size * 40, calc_uvs=True); g = bpy.context
 m = bpy.data.materials.new('g'); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links; b = n['Principled BSDF']
 uv = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); r = size * 40 / 3.0; mp.inputs['Scale'].default_value = (r, r, 1); L.new(uv.outputs['UV'], mp.inputs[0])
 for k, inp, data in (('d', 'Base Color', False), ('arm', None, True), ('n', None, True)):
-  t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(TEX, '%s_%s.webp' % (os.environ.get('GROUND', 'forest_ground_04'), k))); L.new(mp.outputs[0], t.inputs[0])
+  t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(TEX, '%s_%s.webp' % (os.environ.get('GROUND', 'forest_ground_04' if STUDIO else 'leafy_grass'), k))); L.new(mp.outputs[0], t.inputs[0])
   if data: t.image.colorspace_settings.name = 'Non-Color'
   if k == 'd': L.new(t.outputs[0], b.inputs['Base Color'])
   elif k == 'arm': s_ = n.new('ShaderNodeSeparateColor'); L.new(t.outputs[0], s_.inputs[0]); L.new(s_.outputs[1], b.inputs['Roughness'])
@@ -51,7 +51,10 @@ if STUDIO:   # neutral seamless backdrop, as museum/reference photos are shot: m
     if l_.to_node.name == 'Background': sc.world.node_tree.links.remove(l_)
   sc.world.node_tree.nodes['Background'].inputs[1].default_value = 1.0; sc.view_settings.exposure = math.log2(math.pi / (sun.data.energy * 0.5 + math.pi * 0.8))
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50
-c = (lo + hi) / 2; az = phi + math.radians(150)      # light comes from over the photographer's shoulder, a bit to the side
+# light comes from over the photographer's shoulder, a bit to the side. (Was phi + 150 deg, which put the camera nearly
+# INTO the sun: every field shot was backlit, shadows toward the lens, dark and flat - the field controls' luma/contrast
+# misses, 10 Dec.) Camera direction from the subject = (-cos az, sin az), same convention as the sun vector d.
+c = (lo + hi) / 2; az = phi + math.radians(float(os.environ.get('SUN_OFF_DEG', '35')))
 dist = size / (2 * math.tan(math.radians(39.6) / 2)) / 0.62 + size * 0.3
 # things with a front (a building's door) turn it to the camera, as a photographer would
 import json as _j
@@ -63,7 +66,8 @@ for o in [x for x in bpy.data.objects if x.get('tw') is not None]:     # live ob
     o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(want - _j.loads(tw_)['front_az'], 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
     bpy.context.view_layer.update()
 BUILDING = any(isinstance(o.get('tw'), str) and '"building"' in o.get('tw') for o in bpy.data.objects)
-cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist * 0.93 + mathutils.Vector((0, 0, dist * 0.38))
+ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else '12'))   # field: a person crouches to photograph a thing outdoors
+cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist * math.cos(math.radians(ELEV)) + mathutils.Vector((0, 0, dist * math.sin(math.radians(ELEV))))
 if BUILDING:   # buildings are photographed by a person standing on the ground: eye height, a little to the side
   cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist; cam.location.z = lo.z + 1.65
 cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
@@ -86,7 +90,7 @@ for it in range(7):
     continue
   # aim at the projected centre, then scale distance so the larger relative extent hits FILL
   k = max((u1 - u0), (v1 - v0)) / FILL
-  tgt = c; off = cam.location - tgt; cam.location = tgt + off * k
+  tgt = c; off = cam.location - tgt; k = max(k, 0.8 * size / max(off.length, 1e-6)); cam.location = tgt + off * k   # never inside the object
   if BUILDING: cam.location.z = lo.z + 1.65
   cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
   # shift the lens so the object's projected centre sits mid-frame
@@ -110,4 +114,54 @@ if FT != 'none' and not STUDIO and os.path.isdir(FT):
     pos = c + fwd * (size * rng.uniform(0.8, 2.2) + 3) + sd_ * rng.uniform(-0.75, 0.75) * (size + 4); pos.z = lo.z
     sc_ = rng.uniform(1.6, 2.6) * max(1.0, size / 8)      # grown trees stand well above a house
     for o in roots: o.location = o.location + pos; o.rotation_mode = 'XYZ'; o.rotation_euler.z += rng.uniform(0, 6.28); o.scale = o.scale * sc_
+# ground cover: real outdoor photos show things in grass and litter, not on a bare plain (field controls read grey and
+# flat). Our own scanned scatter (assets/scatter_bl) as linked duplicates around the subject, never on its footprint.
+FG = os.environ.get('FIELD_GRASS', 'grass_medium_01,grass_bermuda_01,grass_medium_02,celandine_01,dandelion_01')
+if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
+  import random
+  rng2 = random.Random(11); srcs = []
+  for nm in FG.split(','):
+    f_ = os.path.join(FT, nm + '_bl.glb')
+    if not os.path.exists(f_): continue
+    b_ = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f_); new_ = list(set(bpy.data.objects) - b_)
+    for o in new_:
+      if o.type == 'MESH' and '_LOD' in o.name and not o.name.endswith('LOD0'): bpy.data.objects.remove(o)
+    mesh_ = [o for o in set(bpy.data.objects) - b_ if o.type == 'MESH']
+    for o in mesh_: o.parent = None
+    if mesh_: srcs.append(mesh_)
+    for o in mesh_: o.location.z = -1000                     # the original stays out of sight
+  pad = 0.15; R_ = size * 1.6 + 3
+  fwd2 = (c - cam.location); fwd2.z = 0; fwd2.normalize()
+  for k_ in range(int(os.environ.get('FIELD_GRASS_N', '1200'))):
+    if not srcs: break
+    r_ = R_ * math.sqrt(rng2.random()); a_ = rng2.uniform(0, 6.283)
+    x_, y_ = c.x + r_ * math.cos(a_), c.y + r_ * math.sin(a_)
+    if lo.x - pad < x_ < hi.x + pad and lo.y - pad < y_ < hi.y + pad: continue
+    q_ = w2c(sc, cam, mathutils.Vector((x_, y_, lo.z)))          # nothing in front of the subject in the photo
+    if q_.z < (c - cam.location).length and u0 - 0.06 < q_.x < u1 + 0.06 and q_.y < v1: continue
+    grp = rng2.choice(srcs if rng2.random() < 0.85 else srcs[-2:]); s_ = rng2.uniform(0.7, 1.4); rz = rng2.uniform(0, 6.283)
+    for o in grp:
+      d_ = o.copy(); sc.collection.objects.link(d_); d_.location = (x_, y_, lo.z); d_.rotation_euler.z += rz; d_.scale = o.scale * s_
+# Camera metering (10 Dec: field controls - real scans through this shot - read dark and flat vs real outdoor photos,
+# luma z -1.4..-2.9, contrast z -1.8..-3.3, because a fixed exposure from measured irradiance is not how a photo is
+# taken). A camera meters the frame: exposure is set so the frame's mean output luma reaches METER (0.44, the median
+# of real outdoor reference photos), checked on a small preview render. Field look = AgX High Contrast (phone/camera
+# tone curves are steeper than AgX Medium High). Only the controls tell whether this is right: they must pass first.
+METER = float(os.environ.get('METER', '0' if STUDIO else '0.44'))
+if METER > 0:
+  if not STUDIO: sc.view_settings.look = os.environ.get('FIELD_LOOK', 'AgX - High Contrast')
+  import numpy as _np
+  rx, ry, smp = sc.render.resolution_x, sc.render.resolution_y, sc.cycles.samples
+  sc.render.resolution_percentage = 25; sc.cycles.samples = 16; tmp_ = OUT + '.meter.png'
+  for _ in range(3):
+    sc.render.filepath = tmp_; bpy.ops.render.render(write_still=True)
+    im_ = bpy.data.images.load(tmp_); px_ = _np.array(im_.pixels[:], _np.float32).reshape(-1, 4)[:, :3]; bpy.data.images.remove(im_)
+    lum = float((px_ @ _np.array([0.2126, 0.7152, 0.0722])).mean())
+    step = max(-2.0, min(2.0, 1.6 * math.log2(METER / max(lum, 1e-3))))
+    if abs(step) < 0.08: break
+    sc.view_settings.exposure += step
+  print('METER', round(lum, 3), 'exposure', round(sc.view_settings.exposure, 2))
+  sc.render.resolution_percentage = 100; sc.cycles.samples = smp
+  try: os.remove(tmp_)
+  except OSError: pass
 sc.render.filepath = OUT; bpy.ops.render.render(write_still=True); print('PROP_SHOT_DONE')
