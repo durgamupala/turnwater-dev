@@ -71,3 +71,4 @@ people3@p12: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/pe
 invent7@p20: IMG=0 CRAFTS=3 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent7 forest_flats_vessel_nimura
 build1@p11: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build1 3
 props8@p11: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v5 --lod-only
+build2@p11: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build2 3
