@@ -261,15 +261,15 @@ elif SCENE == 'river':
     if ms_: srcs[nm_] = ms_
   def hz(x, y):
     dx = abs(x - cl(y)) / (Wr / 2); bank = 1.0 / (1.0 + math.exp(-(dx - 1.05) * 7)); return (0.7) * bank + (-Dr) * (1 - bank) * (0.7 if dx >= 1 else 1 - 0.3 * dx * dx)
-  for k in range(int(os.environ.get('BANK_N', 6000)) if srcs else 0):
+  for k in range(int(os.environ.get('BANK_N', 14000)) if srcs else 0):
     y = rnd.uniform(-35, 45); sgn = rnd.choice((-1, 1)); off = Wr / 2 * rnd.uniform(1.0, 1.9) if rnd.random() < 0.55 else Wr / 2 * rnd.uniform(1.9, 9)
     x = cl(y) + sgn * off; z = hz(x, y)
     if z < 0.05: continue
-    key = rnd.choice(list(srcs)) if rnd.random() < 0.25 else rnd.choice([k_ for k_ in srcs if 'grass' in k_] or list(srcs))
+    key = rnd.choice(list(srcs)) if rnd.random() < 0.12 else rnd.choice([k_ for k_ in srcs if 'grass' in k_] or list(srcs))
     sc_ = rnd.uniform(0.9, 1.6) * (0.6 if 'shrub' in key else 1.0)
     for o_ in srcs[key]:
       d_ = o_.copy(); sc.collection.objects.link(d_); d_.location = (x, y, z - 0.03); d_.rotation_euler.z += rnd.uniform(0, 6.28); d_.scale = o_.scale * sc_
-  o, md = ocean('river', 20, 11, 1.6, 0.04, 0.3, 0.05, 8, depth_m=Dr, align=0.9, wdir=1.5708); o.location = (-80, -80, 0)
+  o, md = ocean('river', 20, 11, 1.2, float(os.environ.get('RIVER_WAVE', 0.015)), 0.3, 0.02, 8, depth_m=Dr, align=0.9, wdir=1.5708); o.location = (-80, -80, 0)
   o.data.materials.append(water_mat((0.8, 0.55, 0.7), (0.6, 0.7, 0.45), body=(0.012, 0.016, 0.01)))   # silty river: dark olive body, mirror surface
   cam.location = Vector((cl(-30) + Wr * 0.8, -30, 2.0)); cam_d.lens = 30
   tgt = Vector((cl(10), 10, -0.5)); cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
