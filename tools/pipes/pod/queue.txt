@@ -146,5 +146,5 @@ props21@p18: mkdir -p /workspace/results/era1v16 && cp -r /workspace/out/pipes/p
 water11@p18: SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water11 4 1280
 invent28@p24: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent28
 build18@p18: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build18 3
-vehicles4@p24: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles4
+vehicles4@p26: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles4
 people8@p25: mkdir -p /workspace/results/people8/people && for i in /workspace/results/people7/people/*/; do n=$(basename $i); mkdir -p /workspace/results/people8/people/$n && cp $i/raw_*.glb /workspace/results/people8/people/$n/; done && bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people8 --rig-only
