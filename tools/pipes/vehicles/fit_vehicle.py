@@ -86,7 +86,34 @@ if F['form'] == 'travois':   # the crossing (where the poles come together) is t
 size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
-vol = solid * step ** 3; mass = vol * rho
+vol = solid * step ** 3
+if F['form'] in ('travois', 'raft'):
+  # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
+  # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
+  # closed volume instead (overlaps at lashings are a few cm3).
+  import bmesh
+  bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+  bm.faces.ensure_lookup_table(); seen = set(); pv = 0.0; nclosed = nopen = 0; vopen = 0.0
+  for f0 in bm.faces:
+    if f0.index in seen: continue
+    st_ = [f0]; comp = []
+    while st_:
+      f = st_.pop()
+      if f.index in seen: continue
+      seen.add(f.index); comp.append(f)
+      for e in f.edges:
+        for g in e.link_faces:
+          if g.index not in seen: st_.append(g)
+    closed = all(len(e.link_faces) == 2 for f in comp for e in f.edges)
+    o = comp[0].verts[0].co; v6 = 0.0
+    for f in comp:   # signed volume by fan tetrahedra from a point on the part itself
+      vs_ = [v.co for v in f.verts]
+      for t in range(1, len(vs_) - 1): v6 += (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o))
+    if closed: pv += abs(v6) / 6; nclosed += 1
+    else: nopen += 1; vopen += abs(v6) / 6
+  bm.free(); print('PARTS closed %d open %d (open parts %.4f m3 not counted)' % (nclosed, nopen, vopen))
+  if nclosed and vopen < 0.2 * pv: vol = pv   # else keep the voxel count
+mass = vol * rho
 mom = mathutils.Vector()
 for i in range(n[0]):
   for j in range(n[1]):
