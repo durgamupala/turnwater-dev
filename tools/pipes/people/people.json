@@ -1,11 +1,11 @@
 {
- "style": "full body photograph of one whole person standing in a T-pose: arms held straight out to the sides at shoulder height, palms down, fingers together, legs straight and slightly apart, facing the camera, head to feet fully in frame and centred, plain light grey studio background, soft even light, sharp focus, photorealistic, natural skin, no text, clothing fitted close to the body, upper garment ending at the hips or mid-thigh, both legs covered by fitted hide leggings down to the ankles, nothing carried, no cape, nothing on the back, hands empty (rigs cleanly for animation)",
+ "style": "full body photograph of one whole person standing in a T-pose: arms held straight out to the sides at shoulder height, palms down, fingers together, legs straight and slightly apart, facing the camera, head to feet fully in frame and centred, plain light grey studio background, soft even light, sharp focus, photorealistic, natural skin, no text, clothing fitted close to the body, upper garment ending at the waist belt (never below the hips), hips and both legs in fitted hide leggings from the waist down to the ankles, the leggings hugging the thighs like trousers, nothing carried, no cape, nothing on the back, hands empty (rigs cleanly for animation)",
  "props": [
   {
    "id": "ama",
    "name": "prehistoric woman",
    "height": 1.64,
-   "prompt": "a 30-year-old prehistoric hunter-gatherer woman, dark braided hair tied back, weathered tanned skin, wearing a fitted sleeveless hip-length tunic of stitched brown deer hide, fitted hide leggings tied below the knee with sinew, a woven plant-fibre belt with a small leather pouch, bare forearms, simple hide wrap shoes",
+   "prompt": "a 30-year-old prehistoric hunter-gatherer woman, dark braided hair tied back, weathered tanned skin, wearing a fitted sleeveless top of stitched brown deer hide that ends at her waist, a woven plant-fibre belt with a small leather pouch, fitted hide leggings from the waist to the ankles tied with sinew, bare forearms, simple hide wrap shoes",
    "avoid": [
     "a fantasy costume",
     "a mannequin",
@@ -14,7 +14,9 @@
     "a person wearing a cape or cloak",
     "a person wearing a long robe or skirt",
     "a person with arms down at the sides",
-    "a person with bare legs"
+    "a person with bare legs",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt"
    ],
    "photo_query": "stone age reenactment hide clothing"
   },
@@ -22,7 +24,7 @@
    "id": "walker",
    "name": "prehistoric man",
    "height": 1.76,
-   "prompt": "a lean 25-year-old prehistoric man, short dark beard, shoulder-length hair, a belted hide tunic ending at the hips, fitted hide leggings tied with sinew, wrapped hide shoes, a bone bead necklace",
+   "prompt": "a lean 25-year-old prehistoric man, short dark beard, shoulder-length hair, a short belted hide shirt that ends at the waist belt, fitted hide leggings from the waist to the ankles tied with sinew, wrapped hide shoes, a bone bead necklace",
    "avoid": [
     "a fantasy costume",
     "a mannequin",
@@ -31,7 +33,9 @@
     "a person wearing a long robe or skirt",
     "a person with arms down at the sides",
     "a person with bare legs",
-    "a viking costume"
+    "a viking costume",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt"
    ],
    "photo_query": "stone age reenactment hide clothing"
   },
@@ -39,7 +43,7 @@
    "id": "elder",
    "name": "prehistoric elder",
    "height": 1.68,
-   "prompt": "a 60-year-old prehistoric man with grey hair and grey beard, deep wrinkles, wearing a fur-trimmed hide coat ending at the hips with a woven fibre sash, fitted hide leggings, wrapped hide shoes",
+   "prompt": "a 60-year-old prehistoric man with grey hair and grey beard, deep wrinkles, wearing a fur-trimmed hide jacket that ends at the waist with a woven fibre sash, fitted hide leggings from the waist to the ankles, wrapped hide shoes",
    "avoid": [
     "a mannequin",
     "a person carrying a spear, staff or bag",
@@ -47,7 +51,9 @@
     "a person wearing a long robe or skirt",
     "a person with arms down at the sides",
     "a person with bare legs",
-    "a wizard costume"
+    "a wizard costume",
+    "a person wearing a tunic or dress that reaches the thighs",
+    "a person in a skirt or kilt"
    ],
    "photo_query": "stone age reenactment hide clothing"
   }
