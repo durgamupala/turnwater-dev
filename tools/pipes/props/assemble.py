@@ -273,25 +273,29 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     # saddle quern: a slab of rough granite-like stone whose top is worn into a long shallow saddle, the rubbing stone
     # lying in the dip and a little meal around it
     Lq = rnd.uniform(0.55, 0.65); Wq = Lq * rnd.uniform(0.58, 0.68); Hq = rnd.uniform(0.17, 0.22)
-    Hq = Hq * 1.6                                    # real saddle querns are thick blocks, not discs
+    Hq = Hq * float(os.environ.get('QUERN_H', 1.3))                                    # real saddle querns are thick blocks, not discs
     slab = blob('slab', (Lq, Wq, Hq * 0.95), 6, 0.09, flat_bottom=0.15)
     # dressed by splitting: 5-8 flat break faces around the sides (each a plane; vertices beyond it moved onto it)
-    for k_ in range(rnd.randint(8, 12)):   # props24 still read blobby: more, deeper break faces
+    for k_ in range(rnd.randint(5, 8)):   # qlab4 11 Dec: 8-12 deep cuts read as a cut box; props24 still read blobby: more, deeper break faces
       a_ = rnd.uniform(0, 2 * math.pi); nrm_ = Vector((math.cos(a_), math.sin(a_), rnd.uniform(-0.3, 0.25))).normalized()
-      ext = max(v.co.dot(nrm_) for v in slab.data.vertices); d_ = ext * rnd.uniform(0.72, 0.86)
+      ext = max(v.co.dot(nrm_) for v in slab.data.vertices); d_ = ext * rnd.uniform(0.8, 0.92)
       for v in slab.data.vertices:
         e_ = v.co.dot(nrm_) - d_
         if e_ > 0: v.co -= nrm_ * e_ * rnd.uniform(0.97, 1.0)
+    import bmesh as _bmq
+    _b = _bmq.new(); _b.from_mesh(slab.data)
+    for _ in range(int(os.environ.get('QUERN_ROUND', 6))): _bmq.ops.smooth_vert(_b, verts=_b.verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)   # weathered, rounded arrises (qlab4: knife-sharp splits read as cut)
+    _b.to_mesh(slab.data); _b.free()
     top = max(v.co.z for v in slab.data.vertices)
     for v in slab.data.vertices:            # worn saddle: deepest in the middle, along the long axis
       u = v.co.x / (Lq / 2); w = v.co.y / (Wq / 2)
-      if v.co.z > 0: v.co.z -= Hq * float(os.environ.get('QUERN_DIP', 0.55)) * max(0.0, 1 - u * u * 0.8 - (w / 0.85) ** 2) ** 0.8 * (v.co.z / top)   # era1v23: the 0.38 dip hardly showed from above; real saddles are a clear dish
+      if v.co.z > 0: v.co.z -= Hq * float(os.environ.get('QUERN_DIP', 0.45)) * max(0.0, 1 - u * u * 0.8 - (w / 0.85) ** 2) ** 0.8 * (v.co.z / top)   # era1v23: the 0.38 dip hardly showed from above; real saddles are a clear dish
     # owner 11 Dec: the rock_boulder_dry quern read pale, smooth and blobby beside speckled, lichened real querns.
     # rock_04 = speckled granite-like scan; pitted surface (fine displacement); lichen (mossy_rock scan) on the weathered
     # sides and rim, never on the worn grinding surface; detail is gated now (photo_ref centre_detail)
     for v in slab.data.vertices:
       v.co += v.normal * (_nz.noise(v.co * 90 + Vector((SEED, 3, 1))) * 0.0025 + _nz.noise(v.co * 25 + Vector((1, SEED, 5))) * 0.004)
-    stone = grade(pbr('quernstone', os.environ.get('QUERN_STONE', 'rock_04'), '2k'), 0.65, (1.07, 0.96, 0.87)); lich = grade(pbr('quernlichen', 'mossy_rock', '2k'), 0.3, (0.95, 0.97, 0.9))   # props24: rock_04 read yellow, lichen painted-green; real querns are grey-pink granite with pale crusts
+    stone = grade(pbr('quernstone', os.environ.get('QUERN_STONE', 'rock_04'), '2k'), 0.5, (0.96, 0.93, 0.9)); lich = grade(pbr('quernlichen', 'mossy_rock', '2k'), 0.3, (0.95, 0.97, 0.9))   # props24: rock_04 read yellow, lichen painted-green; real querns are grey-pink granite with pale crusts
     slab.data.materials.append(stone); slab.data.materials.append(lich)
     for f in slab.data.polygons:
       c_ = f.center; u = c_.x / (Lq / 2); w = c_.y / (Wq / 2); worn = c_.z > 0 and (1 - u * u * 0.8 - (w / 0.85) ** 2) > 0.05
