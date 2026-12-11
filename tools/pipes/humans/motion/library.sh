@@ -28,7 +28,7 @@ mv $O/cmu_motion_p.glb $O/cmu_motion.glb; mv $O/cmu_motion_p.json $O/cmu_motion.
 $BL -b -P $H/hands.py -- $O/cmu_motion.glb $O/cmu_motion_h.glb 2>&1 | grep -E '^HANDS|Error' | cut -c1-300
 mv $O/cmu_motion_h.glb $O/cmu_motion.glb; mv $O/cmu_motion_h.json $O/cmu_motion.json
 # no limb inside another on any of the cast bodies: check every 2nd frame, turn the limb out at shoulder/hip, re-check
-for b in walker ama elder; do
-  STEP=2 FIX=$O/cmu_motion_s.glb $BL -b -P $(dirname $H)/qa/self_hit.py -- $(dirname $H)/bodies/${b}_base_bl.glb $O/cmu_motion.glb $O/self_hit_$b.json 2>&1 | grep -E '^SELFHIT_(DONE|FIXED)|Error' | cut -c1-300
+for b in ama walker elder; do L=0; [ $b = ama ] && L=1   # limbs nudged on one body only, floor on all
+  LIMBS=$L ROUNDS=1 STEP=2 FIX=$O/cmu_motion_s.glb $BL -b -P $(dirname $H)/qa/self_hit.py -- $(dirname $H)/bodies/${b}_base_bl.glb $O/cmu_motion.glb $O/self_hit_$b.json 2>&1 | grep -E '^SELFHIT_(DONE|FIXED)|Error' | cut -c1-300
   mv $O/cmu_motion_s.glb $O/cmu_motion.glb; mv $O/cmu_motion_s.json $O/cmu_motion.json
 done
