@@ -8,3 +8,4 @@ refs5: python3 tools/pipes/sound/refs_pod.py tools/pipes/sound/cues.json $R/refs
 round5: bash tools/pipes/sound/run_pod.sh round5
 round6: bash tools/pipes/sound/run_pod.sh round6
 round7: bash tools/pipes/sound/run_pod.sh round7
+round8: bash tools/pipes/sound/run_pod.sh round8

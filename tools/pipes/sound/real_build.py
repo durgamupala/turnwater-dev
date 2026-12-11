@@ -55,8 +55,8 @@ def events(x, maxlen, minlen=0.06):
   return out
 
 def eq_match(clips):
-  """level every clip's long-term spectrum to the clips' median (1/3-octave gains, +-12 dB), so chained loops don't jump
-  in background colour where one recording hands over to the next"""
+  """level every clip's low background (< 400 Hz) to the clips' median, so chained loops don't jump in rumble where one
+  recording hands over to the next"""
   import scipy.signal as ss
   f = np.fft.rfftfreq(8192, 1 / SR); specs = []
   for x in clips:
@@ -64,6 +64,7 @@ def eq_match(clips):
   med = np.median(specs, 0); out = []
   for x, sp in zip(clips, specs):
     g = np.clip(med - sp, -12, 12); g = np.convolve(g, np.ones(31) / 31, 'same')  # smooth across ~180 Hz
+    g = g * np.clip((400 - f) / 200, 0, 1)  # only the low background (rumble, wind on the mic) is matched: full-band matching blurred what makes wind and crickets sound like themselves (round7: both stopped passing)
     h = ss.firwin2(2047, f / (SR / 2), 10 ** (g / 20)); out.append(ss.fftconvolve(x, h, 'same'))
   return out
 
