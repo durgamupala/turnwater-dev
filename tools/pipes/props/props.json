@@ -12,7 +12,33 @@
    "density": 2500,
    "control": "stone_fire_pit",
    "shot": "field",
-   "gen": "assemble:stone_ring"
+   "gen": "assemble:stone_ring",
+   "type": "hearth",
+   "uses": [
+    "cook",
+    "place"
+   ],
+   "contents": [
+    {
+     "id": "poker_stick",
+     "kind": "tool",
+     "name": "fire stick",
+     "uses": [
+      "hold",
+      "poke"
+     ]
+    },
+    {
+     "id": "cooking_stones",
+     "kind": "tool",
+     "name": "cooking stones",
+     "uses": [
+      "hold",
+      "cook"
+     ]
+    }
+   ],
+   "use_check": "container"
   },
   {
    "id": "clay_pot",
@@ -27,7 +53,25 @@
    "photo_query": "neolithic pottery vessel",
    "use": "container",
    "density": 1900,
-   "control": "planter_pot_clay"
+   "control": "planter_pot_clay",
+   "type": "pot",
+   "uses": [
+    "hold",
+    "pour",
+    "store",
+    "cook"
+   ],
+   "contents": [
+    {
+     "id": "grain",
+     "kind": "food",
+     "name": "wild grain",
+     "uses": [
+      "eat",
+      "cook"
+     ]
+    }
+   ]
   },
   {
    "id": "reed_basket",
@@ -39,7 +83,32 @@
    "use": "container",
    "density": 350,
    "control": "wicker_basket_01",
-   "gen": "assemble:woven_basket"
+   "gen": "assemble:woven_basket",
+   "type": "basket",
+   "uses": [
+    "carry",
+    "store"
+   ],
+   "contents": [
+    {
+     "id": "berries",
+     "kind": "food",
+     "name": "berries",
+     "uses": [
+      "eat",
+      "cook"
+     ]
+    },
+    {
+     "id": "nuts",
+     "kind": "food",
+     "name": "hazel nuts",
+     "uses": [
+      "eat",
+      "crack"
+     ]
+    }
+   ]
   },
   {
    "id": "hand_axe",
@@ -54,7 +123,12 @@
    "photo_query": "acheulean hand axe",
    "use": "grip",
    "density": 2600,
-   "gen": "assemble:hand_axe"
+   "gen": "assemble:hand_axe",
+   "type": "hand_axe",
+   "uses": [
+    "hold",
+    "cut"
+   ]
   },
   {
    "id": "quern",
@@ -68,7 +142,33 @@
    "control": "boulder_01",
    "shot": "field",
    "gen": "assemble:quern",
-   "field_elev": 35
+   "field_elev": 35,
+   "type": "quern",
+   "uses": [
+    "grind",
+    "place"
+   ],
+   "contents": [
+    {
+     "id": "rubbing_stone",
+     "kind": "tool",
+     "name": "rubbing stone",
+     "uses": [
+      "hold",
+      "grind"
+     ]
+    },
+    {
+     "id": "grain",
+     "kind": "food",
+     "name": "wild grain",
+     "uses": [
+      "eat",
+      "cook"
+     ]
+    }
+   ],
+   "use_check": "container"
   },
   {
    "id": "firewood",
@@ -81,7 +181,13 @@
    "density": 650,
    "control": "dead_tree_trunk",
    "shot": "field",
-   "gen": "assemble:branch_pile"
+   "gen": "assemble:branch_pile",
+   "type": "firewood",
+   "uses": [
+    "carry",
+    "burn"
+   ],
+   "use_check": "carry"
   },
   {
    "id": "hide_tent",
@@ -96,7 +202,8 @@
    "photo_query": "skin tent",
    "use": "building",
    "density": 0,
-   "note": "image-to-3D gives a sealed shell; the enterable version comes from tools/pipes/buildings"
+   "note": "image-to-3D gives a sealed shell; the enterable version comes from tools/pipes/buildings",
+   "type": "building"
   },
   {
    "id": "water_skin",
@@ -106,7 +213,26 @@
    "prompt": "a primitive leather water skin bag sewn from goat hide, bulging with water, tied neck with a cord and a carrying thong",
    "photo_query": "leather water bag",
    "use": "bag",
-   "density": 950
+   "density": 950,
+   "type": "water_skin",
+   "uses": [
+    "carry",
+    "pour",
+    "drink",
+    "open"
+   ],
+   "contents": [
+    {
+     "id": "water",
+     "kind": "drink",
+     "name": "water",
+     "uses": [
+      "open",
+      "pour",
+      "drink"
+     ]
+    }
+   ]
   },
   {
    "id": "fire_stones",
@@ -121,7 +247,12 @@
    "photo_query": "flint strike-a-light",
    "use": "grip",
    "density": 2600,
-   "control": "coast_rocks_03"
+   "control": "coast_rocks_03",
+   "type": "fire_stones",
+   "uses": [
+    "hold",
+    "cook"
+   ]
   },
   {
    "id": "longhouse",
@@ -136,7 +267,8 @@
    "photo_query": "reconstructed longhouse",
    "use": "building",
    "density": 0,
-   "note": "image-to-3D gives a sealed shell; the enterable version comes from tools/pipes/buildings"
+   "note": "image-to-3D gives a sealed shell; the enterable version comes from tools/pipes/buildings",
+   "type": "building"
   },
   {
    "id": "drying_rack",
@@ -147,7 +279,23 @@
    "photo_query": "hide tanning frame",
    "use": "none",
    "density": 600,
-   "anchored": true
+   "anchored": true,
+   "type": "drying_rack",
+   "uses": [
+    "hang",
+    "place"
+   ],
+   "contents": [
+    {
+     "id": "hide",
+     "kind": "tool",
+     "name": "drying hide",
+     "uses": [
+      "hang",
+      "wear"
+     ]
+    }
+   ]
   }
  ],
  "moved": {

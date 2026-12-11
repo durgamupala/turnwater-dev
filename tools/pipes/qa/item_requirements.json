@@ -287,6 +287,112 @@
     "door"
    ]
   },
+  "hearth": {
+   "uses": [
+    "cook",
+    "place"
+   ],
+   "contents_any": {
+    "tool": [
+     "stick",
+     "poker",
+     "tongs",
+     "stones"
+    ]
+   }
+  },
+  "pot": {
+   "uses": [
+    "hold",
+    "pour",
+    "store"
+   ],
+   "contents_any": {
+    "food": [
+     "grain",
+     "stew",
+     "porridge",
+     "nuts",
+     "berries",
+     "water"
+    ]
+   }
+  },
+  "basket": {
+   "uses": [
+    "carry",
+    "store"
+   ],
+   "contents_any": {
+    "food": [
+     "berries",
+     "nuts",
+     "roots",
+     "fruit",
+     "grain"
+    ]
+   }
+  },
+  "hand_axe": {
+   "uses": [
+    "hold",
+    "cut"
+   ]
+  },
+  "quern": {
+   "uses": [
+    "grind"
+   ],
+   "contents_any": {
+    "tool": [
+     "rubbing stone",
+     "handstone"
+    ],
+    "food": [
+     "grain",
+     "seeds",
+     "acorns"
+    ]
+   }
+  },
+  "firewood": {
+   "uses": [
+    "carry",
+    "burn"
+   ]
+  },
+  "water_skin": {
+   "uses": [
+    "carry",
+    "pour",
+    "drink"
+   ],
+   "contents_any": {
+    "drink": [
+     "water",
+     "milk"
+    ]
+   }
+  },
+  "fire_stones": {
+   "uses": [
+    "hold",
+    "cook"
+   ]
+  },
+  "drying_rack": {
+   "uses": [
+    "hang"
+   ],
+   "contents_any": {
+    "tool": [
+     "hide",
+     "fish",
+     "meat",
+     "herbs"
+    ]
+   }
+  },
   "car_veteran": {
    "uses": [
     "drive",
@@ -358,44 +464,44 @@
   }
  },
  "brands": [
-  "coca",
-  "pepsi",
-  "nestle",
-  "samsung",
-  "lg ",
-  "bosch",
-  "whirlpool",
-  "siemens",
-  "miele",
-  "philips",
-  "sony",
-  "panasonic",
-  "ikea",
-  "nespresso",
-  "delonghi",
-  "breville",
-  "smeg",
-  "frigidaire",
-  "hisense",
-  "apple",
-  "google",
-  "toyota",
-  "ford",
-  "bmw",
-  "mercedes",
-  "audi",
-  "tesla",
-  "honda",
-  "yamaha",
-  "nike",
   "adidas",
-  "heinz",
-  "kellogg",
+  "apple",
+  "audi",
+  "bmw",
+  "bosch",
+  "breville",
+  "coca",
   "danone",
-  "tropicana",
+  "delonghi",
   "evian",
-  "volvic",
+  "ford",
+  "frigidaire",
+  "google",
+  "heinz",
+  "hisense",
+  "honda",
+  "ikea",
+  "kellogg",
+  "lg ",
+  "mercedes",
+  "miele",
+  "nespresso",
+  "nestle",
+  "nike",
+  "panasonic",
+  "pepsi",
+  "philips",
   "red bull",
-  "starbucks"
+  "samsung",
+  "siemens",
+  "smeg",
+  "sony",
+  "starbucks",
+  "tesla",
+  "toyota",
+  "tropicana",
+  "volvic",
+  "whirlpool",
+  "yamaha"
  ]
 }

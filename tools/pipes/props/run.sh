@@ -136,9 +136,40 @@ python3 $(dirname $P)/qa/paste_gate.py $R/final/shots/*_field.png --json $R/fina
 grep -h '^COLOUR' $R/final/colour.log | cut -c1-200 || true
 # usability: what each item is for, measured and checked (water held, grip, seat, one-person carry)
 mkdir -p $R/final/use
-python3 -c "import json;[print(p['id'],p.get('use','none'),p.get('density',1000)) for p in json.load(open('$P/props.json'))['props']]" | while read id use dens; do
+python3 -c "import json;[print(p['id'],p.get('use_check',p.get('use','none')),p.get('density',1000)) for p in json.load(open('$P/props.json'))['props'] if (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id use dens; do
   [ -f $R/final/${id}_bl.glb ] || continue
   case $use in container|bag|grip|sit|carry) ;; *) continue;; esac
   $W/blender/blender -b -P $(dirname $P)/qa/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb $use $dens $R/final/use/${id}.json 2>&1 | grep '^USE' || echo "USE FAIL $id"
 done
+# ONE checklist (tools/pipes/ITEM_CHECKLIST.md): own uses + contents into the glb root tw, then every shared gate's
+# result per item into final/verdict/<id>.json and qa/use_gate.py as the last word (only USE_GATE PASS is shown)
+mkdir -p $R/final/verdict
+python3 - "$P/props.json" "$R" "$(dirname $P)/qa" <<'EOF'
+import json, sys, os, subprocess
+cfg = json.load(open(sys.argv[1])); R = sys.argv[2]; Q = sys.argv[3]; sys.path.insert(0, Q); import tw_meta
+def J(p):
+  try: return json.load(open(p))
+  except Exception: return None
+ph = J(R + '/final/photo/photo_ref.json') or {}; co = J(R + '/final/photo/colour.json') or {}; pa = {os.path.basename(r['render']): r for r in (J(R + '/final/photo/paste.json') or [])}
+for p in cfg['props']:
+  i = p['id']
+  if os.environ.get('ONLY') and i not in os.environ['ONLY'].split(','): continue
+  if not os.path.exists('%s/final/%s.glb' % (R, i)): continue
+  meta = {k: p[k] for k in ('type', 'uses', 'contents') if k in p}
+  for g in ('%s/final/%s.glb' % (R, i), '%s/final/%s_bl.glb' % (R, i)):
+    if os.path.exists(g) and meta: tw_meta.write(g, meta)
+  v = {}
+  fr = [r for r in (ph.get(i) or {}).get('renders', []) if r['render'].endswith('/%s_field.png' % i)]
+  v['photo'] = fr[0].get('verdict') if fr else None
+  c = co.get(i) or {}
+  rs = [r for r in c.get('renders', []) if '/control_' not in r['render']]; v['colour'] = 'PASS' if rs and all(r.get('verdict') == 'PASS' for r in rs) else ('FAIL' if rs else None)
+  tp = [t for t in c.get('tops', []) if '/control_' not in t['render']]; v['top'] = 'PASS' if tp and all(t.get('verdict') in ('PASS', 'NO_TOPS') for t in tp) else ('FAIL' if tp else None)
+  sh = c.get('sheen', []); v['sheen'] = 'PASS' if sh and all(x.get('verdict') == 'PASS' for x in sh) else ('FAIL' if sh else None)
+  pr = pa.get('%s_field.png' % i); v['paste'] = pr.get('verdict') if pr else None
+  dl = J('%s/final/delight/%s.json' % (R, i)); ims = dl.get('images', []) if isinstance(dl, dict) else (dl or [])
+  v['patches'] = (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else ('PASS' if ims and all(x.get('patches_after', 1) <= 0.005 for x in ims) else None))
+  u = J('%s/final/use/%s.json' % (R, i)); v['use'] = (u.get('verdict') if isinstance(u, dict) else None)
+  json.dump(v, open('%s/final/verdict/%s.json' % (R, i), 'w'), indent=1)
+  subprocess.run(['python3', Q + '/use_gate.py', '%s/final/%s.glb' % (R, i), '--type', p.get('type', '_default'), '--verdict', '%s/final/verdict/%s.json' % (R, i), '--json', '%s/final/verdict/%s.use_gate.json' % (R, i)])
+EOF
 echo PROPS_DONE
