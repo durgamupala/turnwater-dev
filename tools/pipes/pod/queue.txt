@@ -205,3 +205,4 @@ vehicles15@p31: PHOTO_ONLY=1 RESHOOT=1 bash /workspace/src/tools/pipes/vehicles/
 props30@p32: mkdir -p /workspace/results/era1v25 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v25/ && rm -rf /workspace/results/era1v25/final/shots /workspace/results/era1v25/final/photo /workspace/results/era1v25/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v25 --shots-only
 water27@p32: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water27 4 1280
 build21@p32: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build21 3
+vehicles16@p31: PHOTO_ONLY=1 RESHOOT=1 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles10
