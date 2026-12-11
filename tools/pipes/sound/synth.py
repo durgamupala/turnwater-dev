@@ -55,9 +55,15 @@ def fade(x, a_ms=2.0, r_ms=30.0):
   if r: y[-r:] *= np.linspace(1, 0, r) ** 2
   return y
 def loopify(y, n, xf):
-  """equal-power wrap crossfade: y has n + xf samples; result has n samples and wraps without a seam"""
-  out = y[:n].copy(); t = np.linspace(0, np.pi / 2, xf)
-  out[:xf] = y[:xf] * np.sin(t) + y[n:n + xf] * np.cos(t); return out
+  """wrap crossfade: y has n + xf samples; result has n samples and wraps without a seam. The fade law keeps power
+  constant whatever the two overlapping parts share: equal-power for unrelated noise, equal-gain for the same hum
+  (per 20 ms block correlation rho: w_in^2 + w_out^2 + 2 rho w_in w_out = 1)."""
+  out = y[:n].copy(); a, b = y[:xf], y[n:n + xf]; t = np.linspace(0, 1, xf); fi, fo = t, 1 - t
+  B = int(SR * 0.02); rho = np.zeros(xf)
+  for k in range(0, xf, B):
+    u, v = a[k:k + B], b[k:k + B]; rho[k:k + B] = np.dot(u, v) / (np.sqrt(np.dot(u, u) * np.dot(v, v)) + 1e-12)
+  rho = np.convolve(rho, np.ones(B) / B, 'same'); g = 1 / np.sqrt(np.maximum(fi ** 2 + fo ** 2 + 2 * rho * fi * fo, 0.25))
+  out[:xf] = (a * fi + b * fo) * g; return out
 def mic(rng, x, floor_db=-60):
   """what a recorder adds: rumble cut, faint natural noise floor"""
   x = hp(x, 25); return x + 10 ** (floor_db / 20) * np.sqrt(np.mean(x ** 2) + 1e-12) * 30 * lp(pink(rng, len(x)), 9000) * 0.03
@@ -277,11 +283,47 @@ def cabin_chime(rng):
   room = np.zeros(int(SR * 0.4)); room[0] = 1; t = np.arange(len(room)) / SR; room += 0.08 * rng.standard_normal(len(room)) * np.exp(-6.91 * t / 0.35) * (t > 0.005)
   return fade(conv(lp(y, 6000), room), 0.3, 200)
 
+
+# ---------- household ----------
+def fridge_hum(rng, n, mains=50.0):
+  t = np.arange(n) / SR; y = np.zeros(n)
+  for h, a in [(1, 0.25), (2, 1.0), (3, 0.35), (4, 0.4), (6, 0.15), (8, 0.08)]:  # compressor motor: mains harmonics, 2x strongest
+    y += a * np.sin(TAU * mains * h * t * (1 + 0.0004 * smooth_noise(rng, n, 0.5)) + rng.uniform(0, TAU))
+  y *= 0.05 * (1 + 0.05 * smooth_noise(rng, n, 3))
+  fan = bp(pink(rng, n), 120, 2500) * 0.02 * (1 + 0.2 * np.sin(TAU * rng.uniform(18, 24) * t))  # condenser fan, blade rate wobble
+  y += fan + 0.004 * bp(rng.standard_normal(n), 3000, 8000)
+  for at in rng.integers(0, n, rng.poisson(0.3 * n / SR)):  # plastic ticks as it cools
+    add(y, 0.08 * burst(rng, int(SR * 0.004), 1500, 7000, 0.0015), at)
+  room = outdoor_ir(rng, 0.35, ground_ms=2, wet=0.2); return conv(y, room)
+def kettle_boil(rng, n):
+  heat = np.ones(n)  # loop = steady rolling boil (heating up is its own one-shot later)
+  y = lp(brown(rng, n), 400) * (0.02 + 0.08 * heat) * (1 + 0.3 * smooth_noise(rng, n, 6))
+  y += bp(pink(rng, n), 1500, 7000) * 0.03 * np.sin(np.pi * np.clip(heat * 1.3, 0, 1))  # early hiss of nucleating bubbles
+  cnt = rng.poisson(300 * n / SR); ats = np.sort(rng.integers(0, n, cnt))
+  for at in ats:
+    if rng.random() > heat[at] ** 2: continue
+    r = rng.uniform(1.5e-3, 6e-3); f0 = 3.26 / r; d = 0.13 * f0 + 0.0072 * f0 ** 1.5; L = int(SR * min(5 / d, 0.05)); tt = np.arange(L) / SR
+    add(y, 0.25 * (r / 6e-3) * np.sin(TAU * f0 * (1 + 0.1 * d * tt) * tt) * np.exp(-d * tt), at)
+  return conv(y, outdoor_ir(rng, 0.3, ground_ms=2, wet=0.2))
+def pour_water(rng):
+  d = rng.uniform(2.0, 3.0); n = int(SR * (d + 0.6)); m = int(SR * d); y = np.zeros(n); s = np.linspace(0, 1, m)
+  f_res = 280 + 1100 * s ** 1.5  # air column above the water shortens as the cup fills: resonance rises
+  stream_n = bp(rng.standard_normal(m), 300, 6000) * 0.25
+  col = np.zeros(m)
+  for k in range(0, m, 1024):  # moving resonance, blockwise
+    fr = f_res[k]; col[k:k + 1024] = bp(stream_n[k:k + 1024 + 0], fr * 0.9, fr * 1.1)[:len(col[k:k + 1024])]
+  y[:m] = (0.6 * col + 0.4 * stream_n) * np.minimum(1, np.minimum(s * 20, (1 - s) * 15))
+  for at in rng.integers(0, m, rng.poisson(120 * d)):
+    r = rng.uniform(1e-3, 4e-3); f0 = 3.26 / r; dd = 0.13 * f0 + 0.0072 * f0 ** 1.5; L = int(SR * min(5 / dd, 0.04)); tt = np.arange(L) / SR
+    add(y, 0.15 * np.sin(TAU * f0 * (1 + 0.1 * dd * tt) * tt) * np.exp(-dd * tt), at)
+  return fade(conv(y, outdoor_ir(rng, 0.25, ground_ms=2, wet=0.15)), 5, 200)
+
 # ---------- driver ----------
 LOOPS = {'amb_wind_meadow': lambda r, n: wind(r, n, 0.35), 'amb_wind_ridge': lambda r, n: wind(r, n, 0.9, whistle=0.5),
-         'amb_river_stream': stream, 'amb_rain_light': rain, 'amb_night_crickets': crickets, 'amb_campfire': campfire}
+         'amb_river_stream': stream, 'amb_rain_light': rain, 'amb_night_crickets': crickets, 'amb_campfire': campfire,
+         'fridge_hum': fridge_hum, 'kettle_boil': kettle_boil}
 SHOTS = {'knap_flint': knap, 'bicycle_bell': bicycle_bell, 'ship_bell': ship_bell, 'bell': hand_bell, 'ship_whistle': ship_whistle,
-         'bulb_horn': bulb_horn, 'car_horn': car_horn, 'klaxon': klaxon, 'siren': siren, 'cabin_chime': cabin_chime}
+         'bulb_horn': bulb_horn, 'car_horn': car_horn, 'klaxon': klaxon, 'siren': siren, 'cabin_chime': cabin_chime, 'pour_water': pour_water}
 
 def make(cue, out, seed=1209):
   d = os.path.join(out, cue['id']); os.makedirs(d, exist_ok=True); files = []
