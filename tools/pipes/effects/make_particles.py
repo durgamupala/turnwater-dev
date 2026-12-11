@@ -76,6 +76,7 @@ def step(S, t):
       new = {'p': S['p'][idx].copy(), 'pp': S['p'][idx].copy(), 'v': S['v'][idx] * 0.4 + rng.normal(0, 1.2, (len(idx), 3)), 'd': S['d'][idx] * 0.4, 'T': S['T'][idx] + 100,
              'age': S['age'][idx].copy(), 'born': S['born'][idx].copy(), 'burst': np.ones(len(idx), bool)}
       for k in S: S[k] = np.concatenate([S[k], new[k]])
+  MINZ[0] = min(MINZ[0], float(S['p'][:, 2].min()) if len(S['p']) else 0.0)
   alive = ((S['T'] > P.get('T_dead', 850)) | bool(P.get('lit'))) & (np.abs(S['p'][:, :2]).max(1) < 5)
   if P.get('tile_x'):                     # sheet effects (rain) wrap sideways so the card tiles across the sky
     w = P['view_m'][0]; S['p'][:, 0] = (S['p'][:, 0] + w / 2) % w - w / 2
@@ -94,7 +95,7 @@ def splat(img, p0, p1, rad):
     k = (xs >= 0) & (xs < Wp) & (ys >= 0) & (ys < Hp)
     np.add.at(img, (ys[k], xs[k]), rad[i] / (ns[i] + 1))
 
-S = None; frames = []; t = 0.0
+S = None; frames = []; t = 0.0; MINZ = [0.0]
 emit = P['emit']; warm = float(P.get('warm_s', 0.0)); total = int((n_fr / fps + warm) * fps)
 # continuous emitters loop EXACTLY: emit only during one period of n_fr frames, simulate until every particle is dead,
 # then fold (frame i = sum of frames i, i+n, i+2n ...). The result is periodic by construction, no crossfade pop.
@@ -150,6 +151,6 @@ if 'FROZEN' in globals():
   json.dump(FROZEN_STATE, open('%s/game/%s_frozen_state.json' % (OUT, ID), 'w'))
 recipe = {'emit': emit, 'rho': P.get('rho'), 'cp': P.get('cp'), 'T_dead': P.get('T_dead', 850), 'burst_rate': P.get('burst_rate', 0),
           'drag': 'Schiller-Naumann sphere', 'cooling': 'eps*sigma*T^4 + Ranz-Marshall convection', 'colour': 'blackbody(T)', 'plume': P.get('plume')}
-meta = {'tile_x': bool(P.get('tile_x')), 'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': len(frames), 'size_m': ext, 'pivot': 'bottom_centre', 'ground_cut': True,
+meta = {'world': {'solids': {'min_z_m': round(MINZ[0], 4), 'pass': MINZ[0] >= -0.01}}, 'tile_x': bool(P.get('tile_x')), 'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': len(frames), 'size_m': ext, 'pivot': 'bottom_centre', 'ground_cut': True,
         'blend': 'additive', 'loop': False, 'loop_exact': FOLD, 'ev': EV, 'particles': recipe, 'sim': P, 'render': R}
 json.dump(meta, open(OUT + '/fx_meta.json', 'w'), indent=1); print('PARTICLES_DONE', ID, len(frames), 'frames ev %.1f' % EV, flush=True)

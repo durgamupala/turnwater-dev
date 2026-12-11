@@ -53,7 +53,12 @@ G = json.load(open(os.path.join(FD, 'atlas_gates.json'))) if os.path.exists(os.p
 V['atlas'] = G
 for k, v in G.items():
   if isinstance(v, dict) and not v.get('pass', True): issues.append('game: %s %s' % (k, v))
-Ph = json.load(open(os.path.join(FD, 'fx_meta.json'))).get('physics')
+MT = json.load(open(os.path.join(FD, 'fx_meta.json'))); Ph = MT.get('physics')
+# shared real-world rules (qa/world_rules.py, owner 11 Dec): for effects, nothing goes through the ground
+if MT.get('world'):
+  V['world'] = MT['world']
+  for k, v in MT['world'].items():
+    if not v.get('pass', True): issues.append('world rule %s broken: %s' % (k, v))
 if Ph:
   V['physics'] = Ph
   if not Ph['pass']: issues.append('fire physics off: height %.2f m vs Heskestad %.2f, puffing %.1f Hz vs law %.1f' % (Ph['flame_h_m'], Ph['heskestad_m'], Ph['puff_hz'], Ph['puff_law_hz']))
