@@ -56,7 +56,8 @@ def features(y, sr, cue):
     e1 = 10 ** (env_db(y, sr, 0.001) / 20); i = int(np.argmax(e1)); pkv = e1[i]
     w = e1[max(0, i - 100):i + 1][::-1]; below = np.where(w < 0.1 * pkv)[0]
     out['attack_ms'] = float(below[0] if len(below) else len(w))
-    ee = env_db(y[i * int(sr * 0.001):i * int(sr * 0.001) + int(sr * 0.6)], sr, 0.005); below = np.where(ee < ee.max() - 30)[0]
+    seg = y[i * int(sr * 0.001):i * int(sr * 0.001) + int(sr * 0.6)]; ee = env_db(seg, sr, 0.005) if len(seg) >= int(sr * 0.01) else np.zeros(1)
+    below = np.where(ee < ee.max() - 30)[0]
     out['decay30_ms'] = float((below[0] if len(below) else len(ee)) * 5)
   return out
 

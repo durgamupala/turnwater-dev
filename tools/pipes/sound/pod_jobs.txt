@@ -5,5 +5,3 @@ refs2: python3 tools/pipes/sound/refs_pod.py tools/pipes/sound/cues.json $R/refs
 round2: bash tools/pipes/sound/run_pod.sh round2
 refs3: python3 tools/pipes/sound/refs_pod.py tools/pipes/sound/cues.json $R/refs 12 90
 round3: bash tools/pipes/sound/run_pod.sh round3
-refs4: python3 tools/pipes/sound/refs_pod.py tools/pipes/sound/cues.json $R/refs 12 90
-round4: bash tools/pipes/sound/run_pod.sh round4
