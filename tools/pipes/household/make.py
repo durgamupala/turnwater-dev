@@ -296,7 +296,7 @@ elif RECIPE == 'carved_bowl':
   # mark inner faces (z inside cavity) as a separate seam? keep one material; the inner is darker from use: vertex-free.
   finish_static([o]); info['parts'] += ['body']
   use_point('hold', (0, 0, Hh * 0.5), 'hold', grip='two_hands'); use_point('pour', (R, 0, Hh), 'pour', holds_l=None)
-  Ri = R - wall; c_berries('berries', ROOT, (0, 0, 0), R=Ri * 0.62, zfun=lambda rr: 0.021 + (Hh - 0.022) * (1 - math.sqrt(max(0.0, 1 - (rr / Ri) ** 2))) ** 0.9)
+  Ri = R - wall; ir_ = sorted(inner, key=lambda p: p[0]); c_berries('berries', ROOT, (0, 0, 0), R=Ri * 0.62, zfun=lambda rr: float(np.interp(rr, [p[0] for p in ir_], [p[1] for p in ir_])) - 0.001)   # heap rests on the inner wall
   META.update(era='I', type='bowl')
 
 elif RECIPE == 'hide_bed':

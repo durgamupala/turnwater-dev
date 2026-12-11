@@ -132,18 +132,18 @@ def c_cheese(nm, parent, loc, rot=(0, 0, 0)):
   c_use(n, 'cut', (R * 0.5, 0, H)); return n
 def c_butter(nm, parent, loc, rot=(0, 0, 0)):
   """block of butter in a ceramic dish with a lift-off cover"""
-  n = content(nm, 'butter in a covered dish', 'food', ['open', 'spread', 'eat'], parent, loc, rot, keep='cold')
+  n = content(nm, 'block of butter in a covered dish', 'food', ['open', 'spread', 'eat'], parent, loc, rot, keep='cold')
   cer = mat_once('ceramic', m_ceramic); but = mat_once('butter', lambda: flat_mat('butter', (0.96, 0.86, 0.52), rough=0.5, spec=0.35))
-  mesh_obj(n.name + '_dish', bm_box(0.17, 0.10, 0.012, (0, 0, 0.006), bevel=0.005, seg=3), cer, parent=n)
-  b = bm_box(0.11, 0.06, 0.03, (0, 0, 0.027), bevel=0.003, seg=2)
+  mesh_obj(n.name + '_dish', bm_box(0.13, 0.082, 0.012, (0, 0, 0.006), bevel=0.005, seg=3), cer, parent=n)
+  b = bm_box(0.085, 0.052, 0.03, (0, 0, 0.027), bevel=0.003, seg=2)
   for v in b.verts:
-    if v.co.z > 0.04 and v.co.x > 0.02: v.co.z -= 0.006 * (v.co.x - 0.02) / 0.035   # knife-scraped end
+    if v.co.z > 0.04 and v.co.x > 0.015: v.co.z -= 0.006 * (v.co.x - 0.015) / 0.028   # knife-scraped end
   mesh_obj(n.name + '_block', b, but, parent=n)
   cov = empty(n.name + '_cover', (0, 0, 0.012), n, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'lift_m': 0.08})
-  cb = bm_box(0.15, 0.085, 0.05, (0, 0, 0.025), bevel=0.012, seg=4); bmesh.ops.delete(cb, geom=[f for f in cb.faces if f.calc_center_median().z < 0.002], context='FACES')
+  cb = bm_box(0.115, 0.072, 0.045, (0, 0, 0.0225), bevel=0.012, seg=4); bmesh.ops.delete(cb, geom=[f for f in cb.faces if f.calc_center_median().z < 0.002], context='FACES')
   mesh_obj(cov.name + '_shell', cb, cer, parent=cov)
-  mesh_obj(cov.name + '_knob', bm_lathe([(0, 0.05), (0.012, 0.05), (0.013, 0.058), (0, 0.062)], 20), cer, parent=cov)
-  cov.location.z += 0.06; cov.location.x += 0.1   # shown set aside: the butter is visible
+  mesh_obj(cov.name + '_knob', bm_lathe([(0, 0.045), (0.012, 0.045), (0.013, 0.053), (0, 0.057)], 20), cer, parent=cov)
+  cov.location.z += 0.06; cov.location.x += 0.07   # shown set aside: the butter is visible
   return n
 def c_yoghurt(nm, parent, loc, rot=(0, 0, 0)):
   """500 g pot: printed wrap, foil lid you peel back with its tab"""
@@ -251,7 +251,7 @@ def c_berries(nm, parent, loc, R=0.08, z0=0.0, zfun=None):
   """wild berries heaped in an era I bowl (gathered, eaten raw or stewed)"""
   n = content(nm, 'wild berries', 'food', ['wash', 'eat', 'cook'], parent, loc)
   mt = mat_once('berry', lambda: flat_mat('berry skin', (0.16, 0.03, 0.10), rough=0.35, spec=0.45)); bb = bmesh.new()
-  for k in range(90):
-    a_ = rnd.uniform(0, 6.28); rr = R * math.sqrt(rnd.random()); z = (zfun(rr) if zfun else z0) + 0.012 * (1 - (rr / R) ** 2) * 2 + rnd.uniform(0, 0.006)
+  for k in range(110):
+    a_ = rnd.uniform(0, 6.28); rr = R * math.sqrt(rnd.random()); z = (zfun(rr) if zfun else z0) + (0.0 if k < 45 else 0.011 * rnd.randint(1, max(1, int(2.5 * (1 - (rr / R) ** 2)))))   # first layer rests on the wall, the rest heap up in the middle
     s = bm_lathe([(0, 0), (0.005, 0.0015), (0.0065, 0.0065), (0.005, 0.011), (0, 0.0125)], 10); bmesh.ops.translate(s, verts=s.verts, vec=(rr * math.cos(a_), rr * math.sin(a_), z)); bm_merge(bb, s)
   mesh_obj(n.name + '_berries', bb, mt, parent=n); return n

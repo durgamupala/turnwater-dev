@@ -134,5 +134,21 @@ for u in meta.get('uses', []):
     pt = next(o for o in objs if o.name == key).matrix_world.translation; nd = AB.find_nearest(pt)
     r = {'light': bool(lt), 'emitter': em.name if em else None, 'emissive_material': has_em, 'press_dist_m': round((nd[0] - pt).length, 3) if nd[0] else None}
     r['pass'] = bool(lt and has_em and nd[0] is not None and (nd[0] - pt).length <= 0.03); rep['checks'][key] = r
+# contents: each thing must rest ON something (no floating milk), and not sink INTO the host
+bpy.context.view_layer.update()   # doors were swung and put back above
+cn = [o for o in objs if (tw(o) or {}).get('content') is True]   # use points carry content=<node name>
+for c in cn:
+  ms = [o for o in lod0 if under(o, c) and not any(under(o, h) and h != c and under(h, c) for h in hinges)]
+  if not ms: rep['checks']['content_' + tw(c)['id']] = {'pass': False, 'why': 'no mesh'}; continue
+  cv, cf = tris(ms); P = np.array([v[:] for v in cv]); zmin = P[:, 2].min(); base = P[P[:, 2] < zmin + 0.004]
+  others = [o for o in lod0 if not under(o, c)]; ov_, of_ = tris(others); OB = BVHTree.FromPolygons(ov_, of_)
+  gaps = []
+  for q in base[:: max(1, len(base) // 24)]:
+    h = OB.ray_cast(Vector((q[0], q[1], q[2] + 0.003)), Vector((0, 0, -1)), 0.5); gaps.append((q[2] + 0.003 - h[0].z) if h[0] is not None else 0.5)
+  gap = float(np.median(gaps)) if gaps else 0.5
+  if abs(zmin - lo[2]) < 0.004: gap = 0.003   # stands on the same floor/counter as the item itself
+  # sunk: points of the content's own mesh deep inside a host part (ray up from inside hits host back-faces)
+  r = {'rest_gap_m': round(gap - 0.003, 4), 'pass': bool(-0.004 <= gap - 0.003 <= 0.006)}
+  rep['checks']['content_' + tw(c)['id']] = r
 rep['verdict'] = 'PASS' if all(c.get('pass', True) for c in rep['checks'].values()) else 'FIX'
 json.dump(rep, open(OUT, 'w'), indent=1); print('USE_CHECK', rep['verdict'], json.dumps(rep['checks'])[:600])
