@@ -1,0 +1,11 @@
+{
+ "_note": "Same three test characters as people/people.json. Identity (face, skin) from a real CC-BY scan (HSRD-100, Digital Reality Lab); body topology, rig and proportions from the CC0 MakeHuman base. Scans picked with arms down so the pose fit starts close.",
+ "cast": [
+  {"id": "walker", "scan": "HSR0042-Body-045", "gender": 1, "age": 24, "height": 1.79, "african": 1, "asian": 0, "caucasian": 0, "muscle": 0.6, "weight": 0.45,
+   "query": "man shirtless standing full body outdoors | man swimming trunks standing full length", "under_rgb": "70,52,38"},
+  {"id": "ama", "scan": "HSR0102-Body-034", "gender": 0, "age": 22, "height": 1.66, "african": 1, "asian": 0, "caucasian": 0, "muscle": 0.5, "weight": 0.45,
+   "query": "woman standing full body outdoors portrait | young woman full length photograph standing", "under_rgb": "74,58,44"},
+  {"id": "elder", "scan": "HSR0023-Body-053", "gender": 1, "age": 62, "height": 1.67, "african": 0.2, "asian": 0.2, "caucasian": 0.6, "muscle": 0.4, "weight": 0.55,
+   "query": "older man standing full body outdoors | elderly man full length photograph standing", "under_rgb": "66,54,42"}
+ ]
+}

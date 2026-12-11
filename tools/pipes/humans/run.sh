@@ -1,0 +1,61 @@
+#!/bin/bash
+# People approaches side by side on the same cast (pod; SRC = checkout of this branch, MPFB2 data cloned once).
+#   bash run.sh RESULTS_DIR [--only walker,ama] [--tex 2048]
+# B: MakeHuman CC0 body -> people/rig.py.   C: the real scan itself (control).   D: B posed onto C, real shape + colour
+# baked, own-skin fill + plain underclothes (base layer), re-rigged. Every one gets the same field shot, photo bar,
+# paste gate; verdicts in RESULTS/compare.json + one sheet per character (C | B | D).
+set -e; W=/workspace; H=$(cd "$(dirname "$0")" && pwd); R=$1; shift; S=${SRC:-$(cd $H/../../.. && pwd)}
+ONLY=""; TEX=2048
+while [ $# -gt 0 ]; do case $1 in --only) ONLY=$2; shift 2;; --tex) TEX=$2; shift 2;; *) shift;; esac; done
+BL=${BLENDER:-$W/blender/blender}; PP=$(dirname $H)/people; Q=$(dirname $H)/qa
+MP=${MPFB_DATA:-$W/mpfb2/src/mpfb/data}
+[ -d $MP ] || git clone -q --depth 1 https://github.com/makehumancommunity/mpfb2 $W/mpfb2
+mkdir -p $R
+python3 - $H/hybrid/cast.json "$ONLY" > $R/cast.txt <<'PY'
+import json, sys
+only = [x for x in sys.argv[2].split(',') if x]
+for c in json.load(open(sys.argv[1]))['cast']:
+  if only and c['id'] not in only: continue
+  print(c['id'], c['scan'], c['gender'], c['age'], c['height'], c['african'], c['asian'], c['caucasian'], c['muscle'], c['weight'], c['under_rgb'])
+PY
+python3 -c "
+import json,sys; c=json.load(open('$H/hybrid/cast.json'))['cast']; o=[x for x in '$ONLY'.split(',') if x]
+json.dump({'scans':[{'id':x['scan'],'height':x['height'],'query':x['query']} for x in c if not o or x['id'] in o]}, open('$R/scans.json','w'))"
+python3 $H/scan/fetch.py $R/scans.json $R/scans lod1
+while read id scan g age h af as ca mu we ur; do
+  d=$R/$id; mkdir -p $d/B $d/C $d/D
+  echo "== $id ($scan)"
+  # C: the real scan, same orientation rules
+  $BL -b -P $H/scan/to_glb.py -- $R/scans/$scan $h $d/C/scan.glb 0 2>&1 | grep -E '^SCAN_GLB|Error' | cut -c1-200 || true
+  # B: parametric body with the scan person's macro settings, rigged
+  python3 $H/param/mh_body.py $MP $d/B/body.obj --gender $g --age-years $age --height-m $h --african $af --asian $as --caucasian $ca --muscle $mu --weight $we
+  $BL -b -P $H/param/to_glb.py -- $d/B/body.obj $d/B/body.glb - 2>&1 | grep '^TO_GLB' || true
+  SKIRT_BONES=0 GARMENT_BLEND=0.3 GPU=1 $BL -b -P $PP/rig.py -- $d/B/body.glb $PP/assets/skeleton.glb $PP/assets/motion.glb $d/B/rig $id $h 30000 > $d/B/rig.log 2>&1 || echo "RIG FAIL B $id"
+  grep '^RIG ' $d/B/rig.log | tail -1 || true
+  # D: pose fit onto the scan, bake, own-skin base layer, re-rig
+  GPU=1 $BL -b -P $H/hybrid/fit_scan.py -- $d/B/rig/${id}_bl.glb $d/C/scan.glb $d/D/fit $id $TEX > $d/D/fit.log 2>&1 || echo "FIT FAIL $id"
+  grep -E '^FIT_DONE' $d/D/fit.log || tail -5 $d/D/fit.log
+  python3 $H/hybrid/skin_fill.py $d/D/fit/${id}_albedo.png $d/D/fit/uvparts.npz $d/D/fit/${id}_base.png --under-rgb $ur --json $d/D/fit/skin_fill.json || true
+  $BL -b -P $H/hybrid/set_tex.py -- $d/D/fit/${id}_rest.glb $d/D/fit/${id}_base.png $d/D/base.glb 2>&1 | grep '^SET_TEX' || true
+  SKIRT_BONES=0 GARMENT_BLEND=0.3 GPU=1 $BL -b -P $PP/rig.py -- $d/D/base.glb $PP/assets/skeleton.glb $PP/assets/motion.glb $d/D/rig $id $h 30000 > $d/D/rig.log 2>&1 || echo "RIG FAIL D $id"
+  grep '^RIG ' $d/D/rig.log | tail -1 || true
+  [ -f $d/D/rig/${id}_bl.glb ] && cp $d/D/rig/${id}_bl.glb $d/D/${id}_base_bl.glb   # for the clothing pipeline
+  # same field shot for all three (the scan is posed as scanned; B and D in the game's idle pose)
+  for k in C:$d/C/scan.glb B:$d/B/rig/idle_posed.glb D:$d/D/rig/idle_posed.glb; do a=${k%%:*}; g=${k#*:}; [ -f $g ] || continue
+    python3 $Q/low_spec.py $g > /dev/null || true
+    UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $g $S/public/tex/pbr $S/public/sky $d/field_$a.png late_afternoon 640 > $d/$a/field.log 2>&1 || echo "FIELD FAIL $id $a"
+  done
+done < $R/cast.txt
+python3 - $H/hybrid/cast.json $R "$ONLY" > $R/photo_items.json <<'PY'
+import json, sys, os
+C = json.load(open(sys.argv[1]))['cast']; R = sys.argv[2]; only = [x for x in sys.argv[3].split(',') if x]; out = []
+for c in C:
+  if only and c['id'] not in only: continue
+  fs = ['%s/%s/field_%s.png' % (R, c['id'], a) for a in 'CBD']; fs = [f for f in fs if os.path.exists(f)]
+  if fs: out.append({'id': c['id'], 'query': c['query'], 'n': 30, 'renders': fs, 'control': 'field_C.png'})   # C = real scan
+print(json.dumps(out))
+PY
+python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
+python3 $Q/paste_gate.py $R/*/field_*.png --json $R/photo/paste.json > $R/paste.log 2>&1 || true; grep -h '^PASTE' $R/paste.log | cut -c1-200 || true
+python3 $H/compare.py $R > $R/compare.txt || true; cat $R/compare.txt
+echo HUMANS_DONE

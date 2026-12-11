@@ -7,6 +7,8 @@ suf = {'lod0': 'Scan-LOD0', 'lod1': 'Scan-LOD1', 'lod2': 'Scan-LOD2'}[LOD]
 for s in S['scans']:
   i = s['id']; p = i.split('-')[0]; d = os.path.join(OUT, i); os.makedirs(d, exist_ok=True)
   z = os.path.join(d, '%s.zip' % suf)
+  import glob as _g
+  if _g.glob(d + '/**/*.obj', recursive=True): print('FETCH', i, 'have'); continue
   if not os.path.exists(z):
     url = '%s/%s/%s/scans/%s-%s.zip' % (B, p, i, i, suf)
     with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'TidewrightPipelines/1.0'}), timeout=600) as r, open(z + '.part', 'wb') as f:
