@@ -56,7 +56,10 @@ def check(r, surface=None):
   if surface == 'span': kc_ = np.zeros(W, bool); kc_[cols] = True; ring &= kc_[None, :]; er = er & kc_[None, :]
   if er.sum() > 100 and ring.sum() > 100:
     f = float(lap[er].mean()) / max(float(lap[ring].mean()), 1e-4); res['focus_ratio'] = round(f, 2)
-    if surface != 'water' and f > E('PASTE_FOCUS_MAX', '1.4'): iss.append(   # calm water is smooth: a sharp hull over it is normal
+    # span: the real-scan control (Poly Haven dead_tree_trunk laid over the same GAP cliffs, 11 Dec) reads x2.24 there
+    # (sunlit scan rock vs a shadowed drop), so a span is held to the control x 1.4, as photo_ref holds items to theirs
+    fmax_ = E('PASTE_SPAN_FOCUS_MAX', '3.1') if surface == 'span' else E('PASTE_FOCUS_MAX', '1.4')
+    if surface != 'water' and f > fmax_: iss.append(   # calm water is smooth: a sharp hull over it is normal
       'subject far sharper than the ground beside it (x%.1f): reads as a cut-out' % f)
   # grain: residual noise (image minus 3x3 median) in the flattest subject vs backplate areas
   med = np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)), np.float32) / 255
@@ -111,7 +114,9 @@ def check(r, surface=None):
     if (~win).sum() > 2 and obj[y - 3:y, x].any(): brk += 1   # ground showing inside the base contour = cover overlaps it
   if n > 10:
     e = brk / n; res['base_broken'] = round(e, 2)
-    if surface != 'water' and e < E('PASTE_EDGE_MIN', '0.2'): iss.append(   # a waterline is a clean line on calm water
+    # span: over a drop the lowest pixel of most columns is the free underside, not a contact (the real-scan log control
+    # reads 16% like the bridge), so the base edge is reported, not judged
+    if surface not in ('water', 'span') and e < E('PASTE_EDGE_MIN', '0.2'): iss.append(   # a waterline is a clean line on calm water
       'base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))
   res['issues'] = iss; res['verdict'] = 'FIX' if iss else 'PASS'
   return res

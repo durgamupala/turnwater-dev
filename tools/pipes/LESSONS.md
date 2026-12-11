@@ -284,3 +284,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: GAP seated the cliff by the rock under the landing's footprint, but the scan's face was turned toward the lens, so the rock at landing level ended behind the landing; the cliff foot far below counted as "in front". 2k cliff textures scaled ~2x read soft.
 - Fix: prop_shot GAP shifts each cliff along the cross axis until rock AT LANDING LEVEL reaches GAP_FRONT (3 m) past the lens-side edge; cliff scans load at GAP_RES (4k); GAP_RUBBLE scanned stones (namaqualand_stones_01) dropped on the cliff at the landing feet (ray-cast on the cliff only: the bounce plane sits in the way).
 - Still open: paste_gate 'span' focus/base-edge read the dark under-bridge shadow; a real-scan span control is needed before changing that gate.
+
+## Span paste gate needs its own real-scan control (highward, 11 Dec)
+- Problem: the bridge failed paste 'span' on focus and base edge whatever the shot did; base_broken stayed 16% through every change.
+- Check: a real Poly Haven scan (dead_tree_trunk) laid over the same GAP cliffs looks real yet read focus x2.24, base 16%, and the 3 m log put the camera inside a 14 m cliff when GAP_FRONT was a fixed 3 m.
+- Fix: paste_gate 'span' holds focus to control x1.4 (PASTE_SPAN_FOCUS_MAX 3.1) and reports, not judges, the base edge (over a drop the lowest pixel is the free underside); GAP_FRONT and rubble size scale with span length. Always run a real-scan control through a new shot before trusting a gate on it.

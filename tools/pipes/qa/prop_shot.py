@@ -492,7 +492,7 @@ if os.environ.get('GAP') and not STUDIO:
       cb_ = 1.0 if (cv_.x * B_.x + cv_.y * B_.y) >= 0 else -1.0; inl_ = (tw_ > ld0_) & (tw_ < ld1_); sh_ = 0.0
       if inl_.sum() > 50:   # the rock must reach out in front of the landing (lens side), or the landing floats over the plate's valley
         fz_ = inl_ & (_np.abs(tb2_) < wb_ / 2); zt_ = float(_np.percentile(vs_[fz_ if fz_.sum() > 50 else inl_, 2], 95)); nt_ = inl_ & (vs_[:, 2] > zt_ - 1.0)   # rock at the landing's level, not the cliff foot far below
-        ex_ = float((cb_ * tb2_[nt_ if nt_.sum() > 20 else inl_]).max()); sh_ = max(0.0, wb_ / 2 + float(os.environ.get('GAP_FRONT', '3')) - ex_) * cb_; tb2_ = tb2_ + sh_
+        ex_ = float((cb_ * tb2_[nt_ if nt_.sum() > 20 else inl_]).max()); sh_ = max(0.0, wb_ / 2 + float(os.environ.get('GAP_FRONT', str(min(3.0, max(0.3, 0.1 * (t1_ - t0_)))))) - ex_) * cb_; tb2_ = tb2_ + sh_
       print('GAP_FRONT', sgn_, 'inl', int(inl_.sum()), 'shift', round(sh_, 2), 'wb', round(wb_, 2)); fp_ = inl_ & (_np.abs(tb2_) < wb_ / 2)   # rock under the landing's footprint carries it
       top_ = float(_np.percentile(vs_[fp_, 2], float(os.environ.get('GAP_SEAT_PCT', '95')))) if fp_.sum() > 50 else float(vs_[:, 2].max())
       top_ += float(os.environ.get('GAP_SEAT', '0.3'))   # the landing is set into the rock, not perched on its highest bump
@@ -536,7 +536,7 @@ if os.environ.get('GAP') and not STUDIO:
             loc_ = cl_.matrix_world @ loc_
             if loc_.z < zg0_ - 2.5: continue
             src_ = rng_.choice(RUB_); st_ = src_.copy(); st_.hide_render = False; bpy.context.collection.objects.link(st_)
-            d3_ = max(src_.dimensions); sz_ = rng_.uniform(0.25, 0.7) * (1.0 if k_ % 4 else 1.5); st_.scale = (sz_ / max(d3_, 1e-3),) * 3
+            d3_ = max(src_.dimensions); sz_ = rng_.uniform(0.25, 0.7) * (1.0 if k_ % 4 else 1.5) * min(1.0, (t1_ - t0_) / 25.0); st_.scale = (sz_ / max(d3_, 1e-3),) * 3
             st_.rotation_euler = (rng_.uniform(-0.3, 0.3), rng_.uniform(-0.3, 0.3), rng_.uniform(0, 6.28)); st_.location = loc_ + mathutils.Vector((0, 0, sz_ * 0.15))
           for o in hid_: o.hide_set(False)
   print('GAP', round(g0_, 2), round(g1_, 2), 'axis', [round(A_.x, 2), round(A_.y, 2)])
