@@ -262,6 +262,7 @@ def soft(op, f, o, c, t, l, r_, zs, zh, s_in, rt_, room_of_soft=(None,)):
   if key not in M: M[key] = flat('fabric_' + key, SOFT_RGB[int(key[5:])], rough=0.9, spec=0.2)
   face = c + s_in * t / 2; g = 'f%d_soft' % f
   def S(a0, a1, z0_, z1_, d0, d1, mat):
+    zc_ = (f + 1) * H - SL - 0.004; dz_ = max(0.0, z1_ - zc_); z0_, z1_ = z0_ - dz_, z1_ - dz_   # never up into the ceiling plane: shift down whole (clamping both would give twin top faces)
     q0, q1 = sorted((face + s_in * d0, face + s_in * d1))
     if o == 'x': box(g, a0, q0, z0_, a1, q1, z1_, mat)
     else: box(g, q0, a0, z0_, q1, a1, z1_, mat)
@@ -291,7 +292,7 @@ def soft(op, f, o, c, t, l, r_, zs, zh, s_in, rt_, room_of_soft=(None,)):
     S(l + 0.05, r_ - 0.05, zh - drop, zh - 0.02, 0.055, 0.062, M[key])
     S(l + 0.05, r_ - 0.05, zh - drop - 0.03, zh - drop, 0.05, 0.068, M['metal' if modern else key])
     return
-  S(l, r_, zh + 0.1, zh + 0.125, 0.07, 0.095, M['metal'])   # rail
+  S(l, r_, zh + 0.1, zh + 0.125, 0.064, 0.1, M['metal'])   # rail (wider than the folds' planes)
   for side in (0, 1):   # two curtains gathered at the sides as folds
     w_ = min(rnd_.uniform(0.18, 0.3), (r_ - l) * 0.3); a0 = l + 0.01 if side == 0 else r_ - 0.01 - w_   # stacked inside the opening's width: door leaves beside a window stay clear
     nf = 5
@@ -383,8 +384,8 @@ for op in P['opens']:
       nm = max(1, int(round(iw / (1.5 if kind == 'shop_window' else 1.2))))
       for i in range(1, nm):
         x_ = l + fw + iw * i / nm
-        if o == 'x': box('f%d_windows' % f, x_ - 0.03, c + off - 0.05, zs, x_ + 0.03, c + off + 0.05, zh, M['joinery'])
-        else: box('f%d_windows' % f, c + off - 0.05, x_ - 0.03, zs, c + off + 0.05, x_ + 0.03, zh, M['joinery'])
+        if o == 'x': box('f%d_windows' % f, x_ - 0.03, c + off - 0.045, zs + fw, x_ + 0.03, c + off + 0.045, zh - fw, M['joinery'])   # between head and sill bars, a hair slimmer: no coincident faces
+        else: box('f%d_windows' % f, c + off - 0.045, x_ - 0.03, zs + fw, c + off + 0.045, x_ + 0.03, zh - fw, M['joinery'])
       if o == 'x': box('f%d_glass' % f, l + fw, c + off - 0.005, zs + fw, r_ - fw, c + off + 0.005, zh - fw, M['glass'])
       else: box('f%d_glass' % f, c + off - 0.005, l + fw, zs + fw, c + off + 0.005, r_ - fw, zh - fw, M['glass'])
       continue
@@ -415,6 +416,7 @@ if K.get('skin') == 'curtain' and N > 1:
   ztop = N * H + K.get('parapet', 1.0)
   for o, line, L, s_ in (('x', -SO, W, -1), ('x', D + SO, W, 1), ('y', -SO, D, -1), ('y', W + SO, D, 1)):
     n = max(1, int(round((L + 2 * SO) / MOD))); a0 = -SO; step = (L + 2 * SO) / n
+    ey = 0.003 if o == 'y' else 0.0   # side faces' members a few mm slimmer: where they meet the front's at a corner no faces coincide
     def B(grp, p0, p1, z0_, z1_, d0, d1, mat):
       q0, q1 = sorted((line + s_ * d0, line + s_ * d1))
       if o == 'x': box(grp, p0, q0, z0_, p1, q1, z1_, mat)
@@ -429,10 +431,10 @@ if K.get('skin') == 'curtain' and N > 1:
       for k in range(n):
         p0, p1 = a0 + k * step + mw / 2 + 0.003, a0 + (k + 1) * step - mw / 2 - 0.003
         B('skin_%s' % kind_, p0, p1, z0_ + 0.015, z1_ - 0.015, -0.004, 0.004, M[kind_])
-      B('skin_frame', a0, a0 + L + 2 * SO, z0_ - 0.012, z0_ + 0.012, -0.01, 0.07, M['mullion'])   # transom
-    B('skin_frame', a0, a0 + L + 2 * SO, ztop - 0.02, ztop + 0.04, -0.03, 0.1, M['mullion'])      # coping
+      B('skin_frame', a0, a0 + L + 2 * SO, z0_ - 0.012 + ey, z0_ + 0.012 - ey, -0.01, 0.07, M['mullion'])   # transom
+    B('skin_frame', a0, a0 + L + 2 * SO, ztop - 0.02 + ey, ztop + 0.04 - ey, -0.03 - ey, 0.1, M['mullion'])      # coping
     for k in range(n + 1):
-      p = a0 + k * step; B('skin_frame', p - mw / 2, p + mw / 2, H - 0.02, ztop, -SO + 0.02, MD, M['mullion'])
+      p = a0 + k * step; B('skin_frame', p - mw / 2 + ey, p + mw / 2 - ey, H - 0.02 + ey, ztop - ey, -SO + 0.02, MD, M['mullion'])
   # slab-edge closers behind the skin (no see-through gap at each floor) + roof deck over the gap
   for f in range(1, N + 1):
     z = f * H
@@ -506,8 +508,8 @@ for r in P['rooms']:
       for g_ in gaps:
         if g_[0] == o_ and abs(g_[1] - c_) < 1e-6: segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], g_[2])), (max(s_[0], g_[3]), s_[1])) if s2[1] - s2[0] > 0.05]
       for s0, s1 in segs:
-        if o_ == 'x': box('f%d_joinery' % f, s0, fixed, z, s1, fixed + 0.015, z + 0.1, M['joinery'])
-        else: box('f%d_joinery' % f, fixed, s0, z, fixed + 0.015, s1, z + 0.1, M['joinery'])
+        if o_ == 'x': box('f%d_joinery' % f, s0, fixed, z + 0.004, s1, fixed + 0.015, z + 0.1, M['joinery'])   # on the floor finish (its top is z + 4 mm)
+        else: box('f%d_joinery' % f, fixed, s0, z + 0.004, fixed + 0.015, s1, z + 0.1, M['joinery'])
 if M.get('plinth'):   # plinth skin on the outside face of the ground-floor walls, broken at door openings
   ph = 0.45; d_ = 0.03
   for wl in P['walls']:
@@ -517,7 +519,8 @@ if M.get('plinth'):   # plinth skin on the outside face of the ground-floor wall
     segs = [(a0, a1)]
     for op in P['opens']:
       if op['floor'] == 0 and op['orient'] == o and abs(op['c'] - c) < 1e-6 and op['sill'] == 0:
-        l_, r2 = op['at'] - op['w'] / 2, op['at'] + op['w'] / 2
+        st_ = 0.15 if op['kind'] == 'front_door' else 0.0   # the door step takes the plinth's place there (no overlapping skins)
+        l_, r2 = op['at'] - op['w'] / 2 - st_, op['at'] + op['w'] / 2 + st_
         segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], l_)), (max(s_[0], r2), s_[1])) if s2[1] - s2[0] > 0.02]
     for p0, p1 in segs:
       sg = -1 if face < (D if o == 'x' else W) / 2 else 1   # skin sits on the outer face, not inside the wall
@@ -527,21 +530,22 @@ if M.get('plinth'):   # plinth skin on the outside face of the ground-floor wall
 # ---------------- stairs, balustrades, handrails
 def spindles(group, pts, z0, height, step=0.12, mat=None):
   mat = mat or M['joinery']
-  for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+  for k_, ((ax, ay), (bx, by)) in enumerate(zip(pts, pts[1:])):
     L = math.hypot(bx - ax, by - ay); n = max(1, int(L / step))
-    for i in range(n + 1):
-      x_, y_ = ax + (bx - ax) * i / n, ay + (by - ay) * i / n; box(group, x_ - 0.02, y_ - 0.02, z0, x_ + 0.02, y_ + 0.02, z0 + height, mat)
-    box(group, min(ax, bx) - 0.035, min(ay, by) - 0.035, z0 + height, max(ax, bx) + 0.035, max(ay, by) + 0.035, z0 + height + 0.05, mat)
+    for i in range(0 if k_ == 0 else 1, n + 1):   # the corner spindle once (a twin at the same spot renders black)
+      x_, y_ = ax + (bx - ax) * i / n, ay + (by - ay) * i / n; box(group, x_ - 0.02, y_ - 0.02, z0 - 0.012, x_ + 0.02, y_ + 0.02, z0 + height, mat)   # foot set into the floor edge: no bottom face in a tread's or skirting's plane
+    e_ = 0.003 * k_   # each run's rail a few mm lower/narrower: no shared faces where runs meet at a corner
+    box(group, min(ax, bx) - 0.035 + e_, min(ay, by) - 0.035 + e_, z0 + height, max(ax, bx) + 0.035 - e_, max(ay, by) + 0.035 - e_, z0 + height + 0.05 - e_, mat)
 STAIRS = []
 for k, st in enumerate(P['stairs']):
   g = 'f%d_stairs' % st['floor']; z0 = st['z0']; rise, going = st['rise'], st['going']; R_ = st['risers']; mt = M['joinery'] if sp.get('era') in ('II', 'III', 'IV', 'V') else M['floor_core']
   if st.get('kind') == 'dogleg':
     half = R_ // 2; x0, x1, mid, y0, y1, land = st['x0'], st['x1'], st['mid'], st['y0'], st['y1'], st['land']
     for i in range(half):   # flight 1 up +y on the east half
-      box(g, mid + 0.05, y0 + i * going, z0 + i * rise - 0.18 if i else z0, x1, y0 + (i + 1) * going, z0 + (i + 1) * rise, mt)
+      e_ = 0.0015 * (i % 2); box(g, mid + 0.05 + e_, y0 + i * going, z0 + i * rise - 0.18 if i else z0, x1 - e_, y0 + (i + 1) * going, z0 + (i + 1) * rise, mt)
     zl = z0 + half * rise; box(g, x0, y1, zl - 0.2, x1, y1 + land, zl, mt)
     for i in range(R_ - half):   # flight 2 up -y on the west half
-      box(g, x0, y1 - (i + 1) * going, zl + i * rise - 0.18, mid - 0.05, y1 - i * going, zl + (i + 1) * rise, mt)
+      e_ = 0.0015 * (1 + i % 2); box(g, x0 + e_, y1 - (i + 1) * going, zl + i * rise - 0.18, mid - 0.05 - e_, y1 - i * going, zl + (i + 1) * rise, mt)
     box(g, mid - 0.05, y0, z0, mid + 0.05, y1, zl + 1.0, M['int'])   # spine wall between flights
     # upper landing guard: east half of the hole's near edge (above flight 1 foot)
     spindles('f%d_stairs' % (st['floor'] + 1), [(mid, y0), (x1 - 0.04, y0)], st['z1'], 1.0)
@@ -549,7 +553,7 @@ for k, st in enumerate(P['stairs']):
   else:
     x0, x1, y0, y1 = st['x0'], st['x1'], st['y0'], st['y1']
     for i in range(R_):
-      box(g, x0, y0 + i * going - 0.03, max(z0, z0 + i * rise - 0.2), x1, y0 + (i + 1) * going, z0 + (i + 1) * rise, mt)
+      e_ = 0.0015 * (i % 2); box(g, x0 + e_, y0 + i * going - 0.03, max(z0, z0 + i * rise - 0.2), x1 - e_, y0 + (i + 1) * going, z0 + (i + 1) * rise, mt)   # alternate treads 1.5 mm in: nosing overlaps share no side plane
     stacked_below = any(o_['floor'] == st['floor'] - 1 and abs(o_['x0'] - x0) < 1e-6 and abs(o_['y0'] - y0) < 1e-6 for o_ in P['stairs'])   # 3+ storeys: flights stacked in one stairwell
     stacked_above = any(o_['floor'] == st['floor'] + 1 and abs(o_['x0'] - x0) < 1e-6 and abs(o_['y0'] - y0) < 1e-6 for o_ in P['stairs'])
     # closed string / spandrel panel on the open (x0) side, with a cupboard opening under the top steps (ground flight only:
@@ -571,8 +575,8 @@ for k, st in enumerate(P['stairs']):
          M['joinery'], (-1, 95), {'use': 'door', 'what': 'under-stair cupboard', 'opens': 'into hall', 'mass_kg': 6})
     # landing balustrade on the upper floor around the stairwell (passage side + foot end)
     hy0 = y0 + 0.8; zu = st['z1']
-    if stacked_above: spindles('f%d_stairs' % (st['floor'] + 1), [(x0 - 0.04, y1), (x0 - 0.04, y0 + (R_ - 1) * going * 0.55)], zu, 0.95)   # the next flight rises out of this stairwell: guard only where the drop is
-    else: spindles('f%d_stairs' % (st['floor'] + 1), [(x0 - 0.04, y1 - 0.04), (x0 - 0.04, hy0), (x1 - 0.04, hy0)], zu, 0.95)   # rail ends clear of the walls
+    if stacked_above: spindles('f%d_stairs' % (st['floor'] + 1), [(x0 - 0.025, y1), (x0 - 0.025, y0 + (R_ - 1) * going * 0.55)], zu, 0.95)   # the next flight rises out of this stairwell: guard only where the drop is
+    else: spindles('f%d_stairs' % (st['floor'] + 1), [(x0 - 0.025, y1 - 0.04), (x0 - 0.025, hy0), (x1 - 0.04, hy0)], zu, 0.95)   # rail ends clear of the walls
     st['flights'] = [dict(x0=x0, x1=x1, y0=y0, y1=y1, dir='+y', z0=z0, z1=st['z1'], n=R_)]
   STAIRS.append(node('stair_%d' % k, (OX, OY, 0), tw={'use': 'climb', 'bottom': [st['bottom'][0] + OX, st['bottom'][1] + OY, st['bottom'][2]],
                                                     'top': [st['top'][0] + OX, st['top'][1] + OY, st['top'][2]], 'rise': rise, 'going': going, 'risers': R_,
@@ -616,18 +620,20 @@ else:
         t0, t1 = i / nrow, min(1.0, (i + 1) / nrow + 0.02)
         va, vb = v_e + (v_r - v_e) * t0, v_e + (v_r - v_e) * t1; za, zb = ze + (zr - ze) * t0 + nz, ze + (zr - ze) * t1 + nz
         jit = 0.004 * _nz.noise(Vector((i * 0.7, side, SEED)))
-        lo_ = [RP(-ov, va, za + 0.002), RP(L_ + ov, va, za + 0.002), RP(L_ + ov, vb, zb + 0.002), RP(-ov, vb, zb + 0.002)]
-        hi_ = [RP(-ov, va, za + ct + jit), RP(L_ + ov, va, za + ct + jit), RP(L_ + ov, vb, zb + 0.006), RP(-ov, vb, zb + 0.006)]
+        ui = 0.003 + 0.003 * (i % 2)   # verge ends stepped per row: neighbouring rows / the deck never share an end plane
+        lo_ = [RP(-ov + ui, va, za + 0.002), RP(L_ + ov - ui, va, za + 0.002), RP(L_ + ov - ui, vb, zb + 0.002), RP(-ov + ui, vb, zb + 0.002)]
+        hi_ = [RP(-ov + ui, va, za + ct + jit), RP(L_ + ov - ui, va, za + ct + jit), RP(L_ + ov - ui, vb, zb + 0.006), RP(-ov + ui, vb, zb + 0.006)]
         if side == 1: lo_, hi_ = lo_[::-1], hi_[::-1]
         solid('roof_courses', lo_, hi_, M['roof'])
   # ridge cap and fascia boards
-  box('roof', *(( -ov, span / 2 - 0.12, zr + rt / math.cos(pitch) - 0.05, L_ + ov, span / 2 + 0.12, zr + rt / math.cos(pitch) + 0.08) if along_x else
-               (span / 2 - 0.12, -ov, zr + rt / math.cos(pitch) - 0.05, span / 2 + 0.12, L_ + ov, zr + rt / math.cos(pitch) + 0.08)), M['roof'])
+  box('roof', *(( -ov - 0.012, span / 2 - 0.12, zr + rt / math.cos(pitch) - 0.05, L_ + ov + 0.012, span / 2 + 0.12, zr + rt / math.cos(pitch) + 0.08) if along_x else
+               (span / 2 - 0.12, -ov - 0.012, zr + rt / math.cos(pitch) - 0.05, span / 2 + 0.12, L_ + ov + 0.012, zr + rt / math.cos(pitch) + 0.08)), M['roof'])   # ridge a little proud of the verge
   # gable walls (triangles over the end walls), outside material out, plaster in
   for e_ in (0, 1):
     u0 = 0 if e_ == 0 else L_ - TE
-    tri_a = [RP(u0, 0, ZT), RP(u0, span, ZT), RP(u0, span / 2, zr)]
-    tri_b = [RP(u0 + TE, 0, ZT), RP(u0 + TE, span, ZT), RP(u0 + TE, span / 2, zr)]
+    zg = ZT + 0.002   # base just above the wall top (coplanar tops render black)
+    tri_a = [RP(u0, 0, zg), RP(u0, span, zg), RP(u0, span / 2, zr)]
+    tri_b = [RP(u0 + TE, 0, zg), RP(u0 + TE, span, zg), RP(u0 + TE, span / 2, zr)]
     if (e_ == 0) == along_x: tri_a, tri_b = tri_b, tri_a
     solid('roof_gables', tri_a if along_x else tri_b, tri_b if along_x else tri_a, M['ext'])
   # attic floor boards visible from nowhere; ceiling slab already closes the top storey
@@ -654,7 +660,7 @@ if K.get('roof_kind') != 'flat' and K.get('gutters', sp.get('era') in ('IV', 'V'
       vin = 0.0 if side == 0 else span   # the pipe drops in front of the wall face
       q_ = RP(u_, vin + (-0.07 if side == 0 else 0.07), 0)
       box('roof_gutters', q_[0] - 0.04, q_[1] - 0.04, 0.05, q_[0] + 0.04, q_[1] + 0.04, ze - 0.35, gm)
-      box('roof_gutters', min(p_[0], q_[0]) - 0.04, min(p_[1], q_[1]) - 0.04, ze - 0.4, max(p_[0], q_[0]) + 0.04, max(p_[1], q_[1]) + 0.04, ze - 0.1, gm)
+      box('roof_gutters', min(p_[0], q_[0]) - 0.035, min(p_[1], q_[1]) - 0.035, ze - 0.4, max(p_[0], q_[0]) + 0.035, max(p_[1], q_[1]) + 0.035, ze - 0.1, gm)   # offset a hair slimmer than the pipe: no coincident sides
 # ---------------- stone lintels over openings on brick fronts (era IV kits ask for them)
 if K.get('lintel'):
   lm = scan(K['lintel'], name='lintel_stone')
@@ -693,7 +699,11 @@ if M.get('beam'):
     while u < b - 1.0:
       if all(abs(u - p) > 0.5 for p in posts) and not any(op['at'] - op['w'] / 2 - 0.2 < u < op['at'] + op['w'] / 2 + 0.2 for op in ops): posts.append(u)
       u += 1.1
-    for p in sorted(posts): beam(p, p + bw, z0 + 0.004, z1 - 0.004)   # ends inside the sole/head rails' top and bottom planes
+    spans = []
+    for p in sorted(posts):   # posts that would overlap (door post beside a window post) become one wider post
+      if spans and p < spans[-1][1] + 0.01: spans[-1][1] = max(spans[-1][1], p + bw)
+      else: spans.append([p, p + bw])
+    for p0_, p1_ in spans: beam(p0_, p1_, z0 + 0.004, z1 - 0.004)   # ends inside the sole/head rails' top and bottom planes
     for op in ops:
       if op['sill'] > 0: rail(op['at'] - op['w'] / 2 + 0.004, op['at'] + op['w'] / 2 - 0.004, f * H + op['sill'] - bw - 0.004, f * H + op['sill'] - 0.004)   # rails run between the posts
       rail(op['at'] - op['w'] / 2 + 0.004, op['at'] + op['w'] / 2 - 0.004, f * H + op['head'], f * H + op['head'] + bw)

@@ -57,7 +57,7 @@ for sx, nm in ((-1, 'w'), (1, 'e')):
   else: wall_run('wall_gable_' + nm, Vector((sx * hx, -hy, 0)), Vector((sx * hx, hy, 0)), 0, HW, T, Vector((sx, 0, 0)))
   bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
   tri = [Vector((0, -hy - T, HW)), Vector((0, hy + T, HW)), Vector((0, 0, roof_under(0) + 0.05))]
-  vs = [[bm.verts.new(Vector((sx * (hx + o), p.y, p.z))) for p in tri] for o in (0, T)]
+  vs = [[bm.verts.new(Vector((sx * (hx + o), p.y, p.z))) for p in tri] for o in (0.004, T - 0.004)]   # faces a hair inside the wall's faces (jittered wall tops poke up into it: coplanar faces render black)
   for f_ in (bm.faces.new(vs[0]), bm.faces.new(vs[1][::-1])): pass
   for i in range(3):
     bm.faces.new((vs[0][i], vs[0][(i + 1) % 3], vs[1][(i + 1) % 3], vs[1][i]))
@@ -100,7 +100,7 @@ roof_o = K.obj('roof', bm, M['thatch'], root)
 if os.environ.get('STRAW', '1') == '1':
   sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import straw; bpy.context.view_layer.update(); straw.add(roof_o, M['thatch'], SEED)
 # ridge capping: a thick roll of thatch along the ridge
-K.pole(Vector((X0, 0, zR - 0.05)), Vector((X1, 0, zR - 0.05)), 0.16, 'ridge_roll', M['thatch'])
+K.pole(Vector((X0 - 0.03, 0, zR - 0.05)), Vector((X1 + 0.03, 0, zR - 0.05)), 0.16, 'ridge_roll', M['thatch'])   # ends proud of the verge (no shared end plane)
 
 # ---- structure inside: two rows of roof posts (aisled house) + door frame
 PY = hy * 0.45; nposts = max(3, int(LEN / 3.2))
@@ -114,7 +114,7 @@ K.pole(pL, pL + Vector((0, 0, DH + 0.15)), 0.08, 'door_post_l', M['bark'])
 K.pole(pR, pR + Vector((0, 0, DH + 0.15)), 0.08, 'door_post_r', M['bark'])
 K.pole(pL + Vector((0, 0, DH + 0.1)) + side * 0.12, pR + Vector((0, 0, DH + 0.1)) - side * 0.12, 0.07, 'lintel', M['bark'])
 # daub over the lintel up to the wall top
-K.box('wall_over_door', Vector((hx + T / 2, 0, (DH + 0.17 + HW) / 2)), (T, 2 * gap, HW - DH - 0.17), 0, M['daub'], 2.0)
+if HW - DH - 0.17 > 0.03: K.box('wall_over_door', Vector((hx + T / 2, 0, (DH + 0.17 + HW) / 2)), (T, 2 * gap, HW - DH - 0.17), 0, M['daub'], 2.0)
 K.door(pL - side * 0.09 - dirv * 0.02, -side, DW, DH, M['wood'])
 
 # ---- floor and the things inside
