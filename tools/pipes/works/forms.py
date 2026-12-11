@@ -723,7 +723,65 @@ def rail_track():
   print('WORKS_TRACK %.1f m, gauge %.3f, %d sleepers at %.2f m' % (L, G, ns, sp))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era II warp-weighted loom
+def warp_loom():
+  Wl, Hl = F['frame_w'], F['frame_h']; lean = F['lean_y']; nth = F['threads']; per = F['threads_per_weight']; nw = nth // per
+  rb = F['beam_r']; zb = Hl - 0.04; yb = 0.0
+  def ywarp(z): return -lean * (1 - z / Hl) - 0.06   # the warp hangs just in front of the uprights' plane
+  # uprights leaning back to the top, props behind them (an A-frame instead of a house wall), forks for the beam
+  for sx in (-1, 1):
+    x = sx * Wl / 2
+    tube([V3((x, -lean, 0.0)), V3((x, -lean * 0.5, Hl * 0.5)), V3((x, 0.0, Hl))], 0.055, 'oak', taper=0.12, seg=10)
+    bar(V3((x, 0.02, Hl - 0.12)), V3((x, F['prop_y'], 0.0)), 0.04, 'oak', sides=8)
+    for sy in (-1, 1): bar(V3((x + sx * 0.0, sy * (rb + 0.025), Hl - 0.02)), V3((x, sy * (rb + 0.03), zb + rb + 0.06)), 0.016, 'oak', sides=6)   # fork pegs
+    stone((x, -lean, 0.0), (0.16, 0.16, 0.05), yaw=0.3); stone((x, F['prop_y'], 0.0), (0.14, 0.14, 0.04), yaw=1.1)
+  # cloth beam: a turned pole resting in the forks, with peg holes and a lever peg at one end
+  tube([V3((-Wl / 2 - 0.16 + k * (Wl + 0.32) / 12, yb, zb)) for k in range(13)], rb, 'oak', taper=0.0, seg=14, wide=1.0, tall=1.0)
+  bar(V3((Wl / 2 + 0.12, yb, zb)), V3((Wl / 2 + 0.12, yb - 0.3, zb + 0.02)), 0.014, 'oak', sides=6)   # lever peg through the beam's end
+  wool = _mat('wool', None, 'hessian_230', 14.0, target=(0.22, 0.18, 0.12), contrast=0.55, rough=0.95)
+  # woven cloth wound on the beam and hanging down a little: a band in the warp plane
+  zc0 = zb - F['cloth_h']; bm = bmesh.new(); rows = []
+  for i in range(2):
+    z = zb - rb if i == 0 else zc0; rows.append([bm.verts.new((-Wl / 2 + 0.12 + (Wl - 0.24) * k / 8, ywarp(z) if i else yb - rb - 0.004, z)) for k in range(9)])
+  for k in range(8): bm.faces.new((rows[0][k], rows[0][k + 1], rows[1][k + 1], rows[1][k]))
+  bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.006)
+  me = bpy.data.meshes.new('cloth'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('cloth', me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o); finish(o, wool)
+  tube([V3((-Wl / 2 + 0.12 + k * (Wl - 0.24) / 8, yb, zb)) for k in range(9)], rb + 0.014, wool, taper=0.0, seg=14, wide=1.0, tall=1.0)   # cloth rolled on
+  # warp threads: from the cloth's lower edge down to the loom weights, gathered a hand's breadth above each weight
+  zw = F['weight_z']; clay = _mat('loom_clay', None, 'brown_mud_02', 6.0, target=(0.2, 0.13, 0.08), contrast=0.6)
+  span = Wl - 0.3; gx = [-span / 2 + span * (g + 0.5) / nw for g in range(nw)]
+  for t in range(nth):
+    x = -span / 2 + span * (t + 0.5) / nth; g = t // per; zg = zw + 0.2
+    tube([V3((x, ywarp(zc0), zc0 + 0.004)), V3((x, ywarp(0.9), 0.9)), V3((x + (gx[g] - x) * 0.3, ywarp(zg + 0.25), zg + 0.25)), V3((gx[g], ywarp(zg), zg))], 0.0011, wool, taper=0.0, seg=4, wide=1.0, tall=1.0)
+  for g in range(nw):   # a cord loop to each doughnut weight
+    yg = ywarp(zw + 0.05); tube([V3((gx[g], ywarp(zw + 0.2), zw + 0.2)), V3((gx[g], yg, zw + 0.06))], 0.0025, wool, taper=0.0, seg=5, wide=1.0, tall=1.0)
+    w_ = ring(V3((gx[g], yg, zw)), F['weight_R'], F['weight_r'], clay, seg=24, rseg=10, axis='y'); jitter(w_, 0.002)
+  # shed rod (fixed) and heddle rod (pulled forward to open the second shed) on pegs, the weaving sword and yarn
+  zs_ = F['shed_z']; zh_ = F['heddle_z']
+  bar(V3((-Wl / 2 - 0.05, ywarp(zs_) + 0.035, zs_)), V3((Wl / 2 + 0.05, ywarp(zs_) + 0.035, zs_)), 0.02, 'oak', sides=8)
+  for sx in (-1, 1): bar(V3((sx * Wl / 2, ywarp(zh_) + 0.05, zh_ - 0.05)), V3((sx * Wl / 2, ywarp(zh_) - 0.16, zh_ - 0.05)), 0.014, 'oak', sides=6)   # heddle brackets (the rod rides 4 mm clear of them in the sweep)
+  bar(V3((-Wl / 2 - 0.08, ywarp(zh_) - 0.04, zh_)), V3((Wl / 2 + 0.08, ywarp(zh_) - 0.04, zh_)), 0.02, 'oak', sides=8)
+  mover('heddle', 'slide', (0, -1, 0), (0, ywarp(zh_) - 0.04, zh_), [cyl_r((-Wl / 2 - 0.16, ywarp(zh_) - 0.04, zh_), (Wl / 2 + 0.16, ywarp(zh_) - 0.04, zh_), 0.03)],
+        'shed', reach_from='weave', path=[[0, -0.1, 0]], travel_m=0.1, flex=[box_r((-Wl / 2, ywarp(zh_) - 0.06, zh_ - 0.35), (Wl / 2, ywarp(zh_) + 0.08, zh_ + 0.35))])
+  mover('cloth_beam', 'rotate', (1, 0, 0), (0, yb, zb), [cyl_r((-Wl / 2 - 0.17, yb, zb), (Wl / 2 + 0.17, yb, zb), rb + 0.03), cyl_r((Wl / 2 + 0.1, yb + 0.02, zb), (Wl / 2 + 0.1, yb - 0.33, zb), 0.04)],
+        'roll', reach_from='weave', range_deg=[-30, 30], journal_r=rb, flex=[box_r((-Wl / 2, yb - rb - 0.05, zc0 - 0.05), (Wl / 2, yb + 0.02, zb - rb + 0.02))])
+  # the weaving sword (flat beater) leaning on the frame, a basket with balls of yarn
+  panel(V3((-Wl / 2 - 0.18, -lean * 0.6, 0.45)), (0.05, 0.012, 0.85), 'oak', pitch=0.25, bevel=0.3)
+  bx_ = 0.75; open_vessel(V3((bx_, -1.2, 0.22)), (0.18, 0.18, 0.22), 'hazel', wall=0.012, round_=True)
+  for k in range(3):
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.045)
+    for v in bm.verts: v.co += V3((bx_ + (k - 1) * 0.09, -1.2 + (0.0 if k == 1 else 0.05), 0.05))
+    me = bpy.data.meshes.new('yarn'); bm.to_mesh(me); bm.free(); yo = bpy.data.objects.new('yarn', me); bpy.context.collection.objects.link(yo); me.uv_layers.new(); log_uv(yo); finish(yo, wool)
+  feat('cloth_beam', 'control', V3((Wl / 2 + 0.1, yb - 0.3, zb)), reach_from='turn_beam', tags=['cloth_beam'], does='turned to roll up the woven cloth')
+  feat('heddle', 'control', V3((0, ywarp(zh_) - 0.04, zh_)), reach_from='weave', tags=['heddle'], does='pulled forward on its pegs to open the second shed')
+  feat('weights', 'control', V3((gx[nw // 2], ywarp(zw + 0.05), zw + F['weight_R'] + F['weight_r'])), reach_from='weave', tags=['weights'], does='clay weights keep the warp taut')
+  feat('yarn_basket', 'holder', V3((bx_, -1.2, 0.22)), r=0.13, depth=0.1, reach_from='weave', tags=['yarn'], does='weft yarn to pass through the shed')
+  USE.append(('weave', 0.0, -0.95, 0.0)); USE.append(('beat', 0.35, -0.95, 0.0)); USE.append(('turn_beam', Wl / 2 + 0.3, -0.55, 0.0))
+  print('WORKS_LOOM %.1f x %.1f m, %d warp threads on %d weights' % (Wl, Hl, nth, nw))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -731,7 +789,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0}
+       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

@@ -96,5 +96,13 @@
   "dynamic_factor": 1.5,
   "deflect_max_m": 0.0064,
   "deflect_note": "rail deflection under a wheel ~ 6 mm upper limit for a sound track (Talbot/AREMA)"
+ },
+ "loom": {
+  "thread_tension_g": [
+   10.0,
+   40.0
+  ],
+  "tension_note": "warp tension per thread on warp-weighted looms: tested ~ 10-40 g per thread depending on yarn (Martensson, Nosch and Andersson Strand, Shape of Things: Understanding a Loom Weight, OJA 28, 2009)",
+  "weight_clear_m": 0.05
  }
 }

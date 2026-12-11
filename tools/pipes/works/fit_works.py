@@ -321,6 +321,13 @@ try:
     hl = bvh.ray_cast(V3((xm_, size[1] / 2, zh0 - 0.014 * ks)), V3((0, -1, 0)), 3.0); hr = bvh.ray_cast(V3((xm_, size[1] / 2, zh0 - 0.014 * ks)), V3((0, 1, 0)), 3.0)   # gauge is taken 14 mm below the head's top
     m = {'I_rail': max(I_, 1e-9), 'A_rail_cm2': A_ * 1e4, 'c_head': zh0 - zc_, 'gauge_m': (hl[3] + hr[3]) if hl[0] is not None and hr[0] is not None else 0.0,
          'sleeper_sp': F['sleeper_sp'] * ks, 'sleeper_l': F['sleeper_l'] * ks, 'sleeper_w': 0.24 * ks}
+  if form == 'warp_loom':
+    nw_ = F['threads'] // F['threads_per_weight']; wk = by_mat.get('loom_clay', 0.0) / max(1, nw_)
+    allm = side['masses']; tot = sum(x['rho'] * x['v_m3'] for x in allm); cy = sum(x['rho'] * x['v_m3'] * P_(x['frac']).y for x in allm) / max(tot, 1e-9)
+    feet = [v.y for v in Vs if v.z < 0.03]
+    wb = (F['weight_z'] - F['weight_R'] - F['weight_r']) * ks
+    m = {'weight_kg': wk, 'weights': nw_, 'threads_per_weight': F['threads_per_weight'], 'weight_bottom_m': wb, 'beam_r': F['beam_r'] * ks, 'frame_w': F['frame_w'] * ks,
+         'com_y': cy, 'foot_y0': min(feet) if feet else 0.0, 'foot_y1': max(feet) if feet else 0.0}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -330,7 +337,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

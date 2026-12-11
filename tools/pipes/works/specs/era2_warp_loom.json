@@ -1,0 +1,88 @@
+{
+ "id": "era2_warp_loom",
+ "name": "warp-weighted loom",
+ "size": 2.23,
+ "tris": 70000,
+ "prompt": "an ancient warp-weighted loom: two leaning oak uprights propped from behind, a round cloth beam on top with woven wool cloth rolled on it, many wool warp threads hanging down in a sheet to rows of clay doughnut loom weights, a shed rod and a heddle rod on pegs, a flat wooden weaving sword, a basket of wool yarn balls, no metal, natural undyed wool",
+ "avoid": [
+  "metal",
+  "a modern loom",
+  "a floor loom with pedals",
+  "bright dyes",
+  "a wall",
+  "text"
+ ],
+ "photo": {
+  "query": "warp-weighted loom | warp weighted loom reconstruction",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "engine": {
+  "need": "cloth",
+  "kind": "loom",
+  "name": "warp-weighted loom",
+  "materials": {
+   "oak": {
+    "cells": 2,
+    "density": 750
+   },
+   "clay": {
+    "cells": 1,
+    "density": 1800
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "loom",
+  "form": "warp_loom",
+  "bbox_m": [
+   2.07,
+   2.23,
+   2.1
+  ],
+  "frame_w": 1.6,
+  "frame_h": 2.0,
+  "lean_y": 0.5,
+  "prop_y": 0.75,
+  "beam_r": 0.055,
+  "cloth_h": 0.35,
+  "threads": 192,
+  "threads_per_weight": 24,
+  "weight_z": 0.4,
+  "weight_R": 0.042,
+  "weight_r": 0.019,
+  "shed_z": 0.85,
+  "heddle_z": 1.2,
+  "wood": "oak",
+  "density": 750,
+  "mass_kg": 60.0,
+  "payload_kg": 5.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.6
+  },
+  "contents": [
+   {
+    "id": "loom_yarn",
+    "name": "balls of wool yarn",
+    "kind": "tool",
+    "uses": [
+     "weave",
+     "carry"
+    ]
+   },
+   {
+    "id": "loom_sword",
+    "name": "weaving sword",
+    "kind": "tool",
+    "uses": [
+     "beat",
+     "carry"
+    ]
+   }
+  ]
+ }
+}

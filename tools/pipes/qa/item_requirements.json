@@ -632,6 +632,25 @@
     "rails",
     "sleepers"
    ]
+  },
+  "loom": {
+   "uses": [
+    "weave",
+    "beat",
+    "shed",
+    "roll"
+   ],
+   "features": [
+    "heddle",
+    "weights",
+    "cloth_beam"
+   ],
+   "contents_any": {
+    "tool": [
+     "yarn",
+     "sword"
+    ]
+   }
   }
  },
  "brands": [

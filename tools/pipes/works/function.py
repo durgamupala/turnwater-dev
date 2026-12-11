@@ -310,7 +310,29 @@ def rail_track(m, spec):
   if abs(m['gauge_m'] - spec['gauge']) > 0.006: iss.append('gauge %.4f m vs %.4f' % (m['gauge_m'], spec['gauge']))
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track}
+def warp_loom(m, spec):
+  """m: weight_kg (each, from its built volume), weights, threads_per_weight, weight_bottom_m, beam_r, frame_w,
+  com_y, foot_y0/foot_y1 (the frame's footprint front/back). Tension per thread from the weights; the beam carries
+  them all; the frame must not tip forward under the hanging weights."""
+  S, P, _ = engines(); g = P.g0; LM = ST['loom']
+  t_g = m['weight_kg'] * 1000 / m['threads_per_weight']; W = m['weight_kg'] * m['weights'] * g
+  E = P.prop('oak', 'youngs_modulus'); I = math.pi * m['beam_r'] ** 4 / 4
+  sig = S.bending_stress(S.beam_moment(W / m['frame_w'], m['frame_w'], 'simple', 'uniform'), m['beam_r'], I)
+  sag = S.beam_deflection(W / m['frame_w'], m['frame_w'], E, I, 'simple', 'uniform')
+  roll_n = W * m['beam_r'] / 0.3   # turning the beam by its lever peg against the weights
+  f = {'how': 'weaves', 'engine': 'structures.beam_moment/bending_stress/beam_deflection, physics.prop(oak), g0',
+       'weights': m['weights'], 'weight_kg': round(m['weight_kg'], 2), 'tension_g_per_thread': round(t_g, 1), 'beam_stress_mpa': round(sig / 1e6, 2), 'beam_sag_mm': round(sag * 1000, 2),
+       'roll_force_n': round(roll_n, 1), 'weights_clear_m': round(m['weight_bottom_m'], 2), 'com_y': round(m['com_y'], 2), 'foot': [round(m['foot_y0'], 2), round(m['foot_y1'], 2)]}
+  iss = []
+  lo, hi = LM['thread_tension_g']
+  if not lo <= t_g <= hi: iss.append('%.0f g per warp thread (looms work at %d-%d g)' % (t_g, lo, hi))
+  if m['weight_bottom_m'] < LM['weight_clear_m']: iss.append('weights hang %.2f m off the floor' % m['weight_bottom_m'])
+  if sig > ST['materials']['oak']['mor_pa'] / ST['safety_factor']['natural_round_timber']: iss.append('cloth beam overstressed')
+  if not m['foot_y0'] < m['com_y'] < m['foot_y1']: iss.append('frame tips: its weight centre is outside its feet')
+  if roll_n > ST['people']['crank_force_sustained_n']: iss.append('rolling the cloth needs %.0f N' % roll_n)
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)
