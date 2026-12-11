@@ -1,0 +1,162 @@
+{
+ "id": "v2_rocky_hill_mazobi",
+ "name": "mazobi",
+ "size": 0.4,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "rough stone surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   0.4,
+   0.2,
+   0.309
+  ],
+  "mass_kg": 34.44,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "limestone wall",
+     "material": "limestone",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.075
+     ],
+     "size": [
+      0.4,
+      0.2,
+      0.15
+     ]
+    },
+    {
+     "id": "P2",
+     "name": "ochre film",
+     "material": "ochre",
+     "shape": "sheet",
+     "c": [
+      0,
+      0,
+      0.15009999999999998
+     ],
+     "size": [
+      0.4,
+      0.2,
+      0.0002
+     ]
+    },
+    {
+     "id": "P3",
+     "name": "pine fuel",
+     "material": "pine",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.22969999999999996
+     ],
+     "size": [
+      0.159,
+      0.159,
+      0.159
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.004,
+     "material": "resin"
+    }
+   ],
+   "function": {
+    "kind": "record_years",
+    "fire_T": 1050,
+    "heat_W": 3000.0,
+    "kiln": 1.0,
+    "mould": 0.0,
+    "record_years": 3000.0
+   },
+   "uses": [
+    {
+     "kind": "heat",
+     "at": [
+      0.0,
+      0.0,
+      0.2472
+     ]
+    },
+    {
+     "kind": "read",
+     "at": [
+      0.0,
+      0.0,
+      0.2472
+     ]
+    }
+   ],
+   "bowl_c": "base",
+   "densities": {
+    "limestone": 2700,
+    "ochre": 3000,
+    "pine": 500
+   }
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "coloured earth with fat or resin stays where it is put; fire can be made and kept; it cooks, warms and lights",
+  "how": "make P1: split and dressed limestone into a slab (length 0.4, width 0.2, thickness 0.15); make P2: ground and painted ochre into a film (length 0.4, width 0.2, thickness 0.0002); make P3: gathered pine into a lump (approx_size 0.159); join P2 to P1: painted on, bound into the surface; join P3 to P1: held inside or set on (contents, not fastened)",
+  "does": "fires to 1050 C, keeps marks 3000 years",
+  "numbers": {
+   "T_C": 1050,
+   "years": 3000.0
+  }
+ },
+ "engine": {
+  "need": "record_years",
+  "gaps_closed": {
+   "memory": 0.288,
+   "foresee": 0.09
+  },
+  "people": "Mana",
+  "place": "rocky_hill",
+  "materials": [
+   "limestone",
+   "ochre",
+   "pine"
+  ],
+  "kind": "invention",
+  "name": "mazobi"
+ }
+}

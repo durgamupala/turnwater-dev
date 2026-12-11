@@ -1,0 +1,91 @@
+{
+ "id": "hw_sky_dock",
+ "name": "Highward sky-tram dock platform",
+ "size": 12.0,
+ "tris": 50000,
+ "prompt": "original design cable car station platform: cast stone platform with yellow tactile edge strip, glass platform screen doors with sliding leaves, dark steel header with green door lights, glass canopy on dark steel columns, wooden bench, departures screen, daylight, no logo",
+ "avoid": [
+  "logo",
+  "brand",
+  "text",
+  "cartoon",
+  "toy"
+ ],
+ "photo": {
+  "query": "cable car station platform | platform screen doors | aerial tramway station",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "backplate": "rooftop_day",
+  "side_on": 20,
+  "cam_elev": 12
+ },
+ "fit": {
+  "form": "skydock",
+  "forms": "highward",
+  "item_type": "sky_dock",
+  "bbox_m": [
+   12.0,
+   4.0,
+   4.5
+  ],
+  "plat_l": 12.0,
+  "plat_w": 4.0,
+  "plat_z": 1.0,
+  "canopy_h": 3.1,
+  "doors_x": [
+   -2.6,
+   2.6
+  ],
+  "door_w": 1.7,
+  "cabin_edge_gap_m": 0.08,
+  "cabin_floor_z": 1.0,
+  "paint": [
+   0.05,
+   0.05,
+   0.055
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.3,
+  "shape_bar": "real",
+  "density": 7850,
+  "solid_share": 0.12,
+  "ground_density": 2300,
+  "mass_kg": 120000.0,
+  "tol": {
+   "size": 0.1,
+   "mass": 0.6
+  },
+  "features_required": [
+   "door_light_0",
+   "screen_door_0",
+   "screen_door_1",
+   "departures"
+  ],
+  "contents": [
+   {
+    "id": "ticket_card",
+    "kind": "tool",
+    "name": "travel card",
+    "uses": [
+     "hold",
+     "tap"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "structure",
+  "kind": "platform",
+  "name": "sky-tram dock",
+  "materials": {
+   "concrete": {
+    "cells": 1,
+    "density": 2300
+   },
+   "steel": {
+    "cells": 1,
+    "density": 7850
+   }
+  }
+ }
+}

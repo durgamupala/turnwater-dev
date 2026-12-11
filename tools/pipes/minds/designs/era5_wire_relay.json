@@ -1,0 +1,431 @@
+{
+ "id": "era5_wire_relay",
+ "era": "V",
+ "name": "(engine names it)",
+ "mount": "ground",
+ "parts": [
+  {
+   "id": "board",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.3,
+    "y": 0.16,
+    "z": 0.02
+   },
+   "at": [
+    0.12,
+    0,
+    0.01
+   ]
+  },
+  {
+   "id": "core",
+   "material": "iron",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.01,
+    "h": 0.06
+   },
+   "at": [
+    0.15,
+    0,
+    0.04
+   ]
+  },
+  {
+   "id": "coil",
+   "material": "copper",
+   "shape": {
+    "kind": "coil",
+    "r_coil": 0.0105,
+    "r_wire": 0.0002,
+    "pitch": 0.0004,
+    "turns": 110,
+    "layers": 10
+   },
+   "at": [
+    0.15,
+    0,
+    0.045
+   ]
+  },
+  {
+   "id": "post",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.012,
+    "y": 0.02,
+    "z": 0.095
+   },
+   "at": [
+    0.2,
+    0,
+    0.0675
+   ]
+  },
+  {
+   "id": "arm",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.062,
+    "y": 0.012,
+    "z": 0.008
+   },
+   "at": [
+    0.172,
+    0,
+    0.075
+   ]
+  },
+  {
+   "id": "pot_floor",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.06,
+    "h": 0.008
+   },
+   "at": [
+    -0.12,
+    0,
+    0.004
+   ]
+  },
+  {
+   "id": "pot_wall",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.06,
+    "r_in": 0.052,
+    "h": 0.12
+   },
+   "at": [
+    -0.12,
+    0,
+    0.068
+   ]
+  },
+  {
+   "id": "brine",
+   "material": "brine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0515,
+    "h": 0.09
+   },
+   "at": [
+    -0.12,
+    0,
+    0.053
+   ],
+   "loose": true
+  },
+  {
+   "id": "plate_iron",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    -0.14,
+    0,
+    0.078
+   ]
+  },
+  {
+   "id": "plate_copper",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    -0.1,
+    0,
+    0.078
+   ]
+  },
+  {
+   "id": "wire_out",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      -0.1,
+      0.0,
+      0.1488
+     ],
+     [
+      -0.1,
+      0.03,
+      0.2
+     ],
+     [
+      0.2,
+      0.03,
+      0.2
+     ],
+     [
+      0.2,
+      0.0,
+      0.045
+     ],
+     [
+      0.1661,
+      0.0,
+      0.045
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "wire_back",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.1339,
+      0.0,
+      0.045
+     ],
+     [
+      0.1,
+      0.0,
+      0.045
+     ],
+     [
+      0.1,
+      -0.03,
+      0.2
+     ],
+     [
+      -0.14,
+      -0.03,
+      0.2
+     ],
+     [
+      -0.14,
+      0.0,
+      0.1488
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "id": "press_core",
+   "kind": "press",
+   "a": "core",
+   "b": "board",
+   "at": [
+    0.15,
+    0,
+    0.015
+   ]
+  },
+  {
+   "id": "glue_coil",
+   "kind": "glue",
+   "a": "coil",
+   "b": "core",
+   "at": [
+    0.1601,
+    0,
+    0.045
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "bolt_post",
+   "kind": "bolt",
+   "a": "post",
+   "b": "board",
+   "at": [
+    0.2,
+    0,
+    0.02
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.005,
+    "l_m": 0.12
+   }
+  },
+  {
+   "id": "hinge_arm",
+   "kind": "hinge",
+   "a": "arm",
+   "b": "post",
+   "at": [
+    0.199,
+    0,
+    0.075
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.003,
+    "l_m": 0.034
+   }
+  },
+  {
+   "id": "pot_seal",
+   "kind": "glue",
+   "a": "pot_wall",
+   "b": "pot_floor",
+   "at": [
+    -0.12,
+    0.056,
+    0.008
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "solder_wire_out",
+   "kind": "solder",
+   "a": "wire_out",
+   "b": "plate_copper",
+   "at": [
+    -0.1,
+    0,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_wire_back",
+   "kind": "solder",
+   "a": "wire_back",
+   "b": "plate_iron",
+   "at": [
+    -0.14,
+    0,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_coil_out",
+   "kind": "solder",
+   "a": "wire_out",
+   "b": "coil",
+   "at": [
+    0.1661,
+    0,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_coil_back",
+   "kind": "solder",
+   "a": "wire_back",
+   "b": "coil",
+   "at": [
+    0.1339,
+    0,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  }
+ ],
+ "moves": [
+  {
+   "part": "arm",
+   "kind": "rotate",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "range": [
+    -4,
+    0
+   ]
+  }
+ ],
+ "nets": [
+  {
+   "id": "drive",
+   "kind": "electric",
+   "path": [
+    "plate_copper",
+    "wire_out",
+    "coil",
+    "wire_back",
+    "plate_iron",
+    "brine"
+   ],
+   "cells": [
+    {
+     "anode": "plate_iron",
+     "cathode": "plate_copper",
+     "electrolyte": "brine"
+    }
+   ],
+   "drives": {
+    "coil": "coil",
+    "core": "core",
+    "armature": "arm"
+   }
+  }
+ ],
+ "uses": [
+  {
+   "use": "switch",
+   "part": "arm"
+  },
+  {
+   "use": "connect"
+  }
+ ],
+ "claims": {
+  "drive.emf_V": 0.78,
+  "drive.current_A": 0.06
+ }
+}

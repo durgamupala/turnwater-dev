@@ -1,0 +1,197 @@
+{
+ "id": "v2_rocky_hill_pipe",
+ "name": "pipe",
+ "size": 2.502,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "dry grass straw texture close up",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   2.502,
+   1.0,
+   0.013
+  ],
+  "mass_kg": 2.24,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "grass fibre",
+     "material": "grass",
+     "shape": "cord",
+     "pts": [
+      [
+       0,
+       0,
+       0.003
+      ],
+      [
+       2.0,
+       0,
+       0.003
+      ]
+     ],
+     "r": 0.0025,
+     "flexible": true
+    },
+    {
+     "id": "P2",
+     "name": "obsidian blade",
+     "material": "obsidian",
+     "shape": "plank",
+     "c": [
+      0,
+      0,
+      0.007
+     ],
+     "size": [
+      0.12,
+      0.04,
+      0.008
+     ]
+    },
+    {
+     "id": "P3",
+     "name": "resin film",
+     "material": "resin",
+     "shape": "sheet",
+     "c": [
+      0,
+      0,
+      0.012
+     ],
+     "size": [
+      1.0,
+      1.0,
+      0.002
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0.003
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.004,
+     "material": "resin"
+    },
+    {
+     "id": "J2",
+     "a": "P2",
+     "b": "P3",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      0.011
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "grass",
+     "wraps": 16,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    }
+   ],
+   "function": {
+    "kind": "lamp_g_h",
+    "cut": 0.7,
+    "edge_mohs": 5.5,
+    "cord_N": 24.5,
+    "lamp_g_h": 8.0
+   },
+   "uses": [
+    {
+     "kind": "cut",
+     "at": [
+      0.0,
+      0.0,
+      0.05
+     ]
+    },
+    {
+     "kind": "hold",
+     "at": [
+      0.0,
+      0.0,
+      0.05
+     ]
+    },
+    {
+     "kind": "light",
+     "at": [
+      0.0,
+      0.0,
+      0.05
+     ]
+    }
+   ],
+   "bowl_c": "base",
+   "densities": {
+    "grass": 100,
+    "obsidian": 2400,
+    "resin": 1070
+   }
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "fire can be made and kept; it cooks, warms and lights; stone that breaks like glass leaves an edge sharper than any tooth; fibres twisted together hold far more than loose ones",
+  "how": "make P1: twisted grass into a fibre (length 4.0, diameter 0.005); make P2: knapped obsidian into a slab (length 0.12, width 0.04, thickness 0.008); make P3: melted on as a coat resin into a film (length 1.0, width 1.0, thickness 0.002); join P2 to P1: glue joint; join P3 to P1: lashing",
+  "does": "cuts (0.70), holds 24 N, gives light",
+  "numbers": {
+   "mohs": 5.5,
+   "cut": 0.7,
+   "sigma_MPa": 10,
+   "efficiency": 0.25,
+   "F_N": 24.5437,
+   "g_per_h": 8.0
+  }
+ },
+ "engine": {
+  "need": "lamp_g_h",
+  "gaps_closed": {
+   "dark": 0.41
+  },
+  "people": "Mana",
+  "place": "rocky_hill",
+  "materials": [
+   "grass",
+   "obsidian",
+   "resin"
+  ],
+  "kind": "invention",
+  "name": "pipe"
+ }
+}

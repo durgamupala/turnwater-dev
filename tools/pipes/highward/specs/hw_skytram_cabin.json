@@ -1,0 +1,103 @@
+{
+ "id": "hw_skytram_cabin",
+ "name": "Highward sky-tram cabin",
+ "size": 9.6,
+ "tris": 90000,
+ "prompt": "original design aerial tram gondola cabin parked at a rooftop station dock: rounded deep red painted aluminium lower body with a silver window band, wrap-round panoramic glass, double sliding doors, brushed metal roof hanger and carriage with rope sheaves, no logo, photographed on a clear day",
+ "avoid": [
+  "logo",
+  "brand",
+  "text",
+  "cartoon",
+  "toy",
+  "science fiction neon"
+ ],
+ "photo": {
+  "query": "aerial tramway cabin | cable car gondola cabin",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "backplate": "rooftop_day",
+  "side_on": 30,
+  "material_query": "painted aluminium panel"
+ },
+ "fit": {
+  "form": "skytram",
+  "forms": "highward",
+  "item_type": "skytram",
+  "bbox_m": [
+   9.6,
+   3.0,
+   4.4
+  ],
+  "cabin_h": 3.0,
+  "paint_upper": [0.3, 0.31, 0.32],
+  "paint": [
+   0.16,
+   0.012,
+   0.01
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.2,
+  "shape_bar": "real",
+  "density": 2700,
+  "shell_kg_m2": 14.0,
+  "mass_kg": 6200.0,
+  "payload_kg": 4800.0,
+  "seats": 8,
+  "standing": 52,
+  "tol": {
+   "size": 0.08,
+   "mass": 0.35
+  },
+  "features_required": [
+   "door_port_fwd",
+   "door_port_aft",
+   "door_starboard_fwd",
+   "door_starboard_aft",
+   "info_screen_fwd",
+   "info_screen_aft",
+   "intercom",
+   "emergency_brake",
+   "announcements",
+   "lift_cells",
+   "hull_coupling",
+   "attendant_panel"
+  ],
+  "contents": [
+   {
+    "id": "first_aid_kit",
+    "kind": "tool",
+    "name": "first aid kit",
+    "uses": [
+     "open",
+     "hold"
+    ]
+   },
+   {
+    "id": "rescue_harness",
+    "kind": "tool",
+    "name": "rescue descent harness",
+    "uses": [
+     "wear",
+     "hold"
+    ]
+   }
+  ],
+  "solid_share": 0.25
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "skytram",
+  "name": "sky-tram",
+  "lift": {
+   "by": "hull",
+   "altitude_m": 2000
+  },
+  "materials": {
+   "aluminium": {
+    "cells": 1,
+    "density": 2700
+   }
+  }
+ }
+}
