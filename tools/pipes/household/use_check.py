@@ -115,7 +115,8 @@ for u in meta.get('uses', []):
     dv, df = tris(parts); DB = BVHTree.FromPolygons(dv, df)
     for dx in np.linspace(-0.2, 0.2, 5):
       for dz in np.linspace(-0.2, 0.2, 5):
-        tg = Vector((dx, (lo[1] + hi[1]) / 2, ((lo[2] + hi[2]) / 2 if u.get('look') == 'down' else up.z) + dz)); d = (tg - up).normalized(); total += 1   # look=down: low chests/boxes are looked into from above
+        tg = Vector((dx, (lo[1] + hi[1]) / 2, ((lo[2] + hi[2]) / 2 if u.get('look') == 'down' else up.z) + dz)); d = (tg - up).normalized(); total += 1
+        if u.get('look_at'): tg = Vector(u['look_at']) + Vector((dx * 0.4, dz * 0.4, 0)); d = (tg - up).normalized()   # small cavities (a toilet bowl): aim at it   # look=down: low chests/boxes are looked into from above
         hs = SB.ray_cast(up, d, 3.0); hd = DB.ray_cast(up, d, 3.0)
         if hs[0] is not None and (hd[0] is None or (hd[0] - up).length > (hs[0] - up).length) and (hs[0] - up).length > abs(up.y - lo[1]) + 0.08: inside += 1   # the ray must get INTO the cavity, not stop at a front face
     tgt.matrix_world = base

@@ -327,6 +327,31 @@
      "tools"
     ]
    }
+  },
+  "washbasin": {
+   "uses": [
+    "wash",
+    "switch"
+   ],
+   "contents_any": {
+    "tool": [
+     "soap",
+     "towel"
+    ]
+   }
+  },
+  "toilet": {
+   "uses": [
+    "sit",
+    "switch",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "toilet paper",
+     "roll"
+    ]
+   }
   }
  },
  "brands": [

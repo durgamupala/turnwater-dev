@@ -349,6 +349,50 @@
     "store",
     "sit"
    ]
+  },
+  {
+   "id": "washbasin",
+   "recipe": "washbasin",
+   "name": "pedestal bathroom washbasin",
+   "era": "VI",
+   "photo_query": "pedestal sink bathroom | bathroom washbasin | pedestal basin",
+   "not": [
+    "a kitchen sink",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 2300,
+   "room": "bath",
+   "place": "wall",
+   "use": [
+    "wash",
+    "switch"
+   ]
+  },
+  {
+   "id": "toilet",
+   "recipe": "toilet",
+   "name": "close-coupled toilet",
+   "era": "VI",
+   "photo_query": "toilet bathroom | flush toilet | close coupled toilet",
+   "not": [
+    "a public toilet",
+    "a cartoon",
+    "a portable toilet"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 2300,
+   "room": "bath",
+   "place": "wall",
+   "use": [
+    "sit",
+    "switch",
+    "open"
+   ]
   }
  ]
 }

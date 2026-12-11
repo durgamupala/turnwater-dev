@@ -983,6 +983,69 @@ elif RECIPE == 'plank_chest':
   for k in range(3): mesh_obj(n.name + '_b%d' % k, bm_box(L - 2 * T - 0.08, Wc - 2 * T - 0.06, 0.07, (rnd.uniform(-0.01, 0.01), rnd.uniform(-0.01, 0.01), 0.035 + k * 0.072), bevel=0.025, seg=3), wl, parent=n)
   META.update(era='II', type='chest', mass_kg=28)
 
+elif RECIPE == 'washbasin':
+  # bathroom pedestal washbasin, original design: oval vitreous-china basin 0.56 x 0.45, rim at 0.85 m, back deck with a
+  # mono-block lever tap (water node like the kitchen sink), overflow slot, plug, pedestal. Soap + folded hand towel.
+  china = flat_mat('vitreous china glaze', (0.88, 0.88, 0.86), rough=0.12, spec=0.5); chrome = flat_mat('tap chrome metal', (0.86, 0.86, 0.87), rough=0.06, metal=1.0)
+  water = flat_mat('water stream glass', (0.9, 0.95, 1.0), rough=0.02, transmission=1.0); parts = []
+  RT, BY = 0.85, 0.8   # rim height, oval y/x ratio
+  def ov(t, z, r): return r * BY / math.sqrt((BY * math.cos(t)) ** 2 + math.sin(t) ** 2)
+  prof = [(0.0, 0.69), (0.12, 0.69), (0.2, 0.71), (0.255, 0.76), (0.278, 0.82), (0.28, RT - 0.006), (0.274, RT), (0.25, RT), (0.243, RT - 0.01), (0.215, RT - 0.06), (0.15, RT - 0.12), (0.06, RT - 0.145), (0.0, RT - 0.148)]
+  parts.append(mesh_obj(ID + '_basin', bm_lathe(prof, 72, ov), china))
+  parts.append(mesh_obj(ID + '_deck', bm_box(0.3, 0.07, 0.03, (0, 0.17, RT - 0.015), bevel=0.012, seg=3), china))
+  parts.append(mesh_obj(ID + '_pedestal', bm_lathe([(0.0, 0.0), (0.12, 0.0), (0.125, 0.012), (0.085, 0.06), (0.075, 0.35), (0.09, 0.62), (0.12, 0.7), (0.0, 0.7)], 48, lambda t, z, r: r * (0.85 if abs(math.sin(t)) > 0.7 else 1)), china))
+  parts[-1].location = (0, 0.06, 0)
+  parts.append(mesh_obj(ID + '_plug', bm_lathe([(0, RT - 0.149), (0.02, RT - 0.149), (0.02, RT - 0.146), (0, RT - 0.145)], 24), chrome))
+  tx, ty = 0.0, 0.175; parts.append(mesh_obj(ID + '_tapbody', bm_lathe([(0, RT), (0.022, RT), (0.02, RT + 0.012), (0.017, RT + 0.11), (0, RT + 0.11)], 32), chrome)); parts[-1].location = (tx, ty, 0)
+  parts.append(mesh_obj(ID + '_spout', bm_tube([Vector((tx, ty, RT + 0.095)), Vector((tx, ty - 0.06, RT + 0.1)), Vector((tx, ty - 0.11, RT + 0.085))], 0.011, 16), chrome))
+  finish_static(parts)
+  lv = empty(ID + '_lever', (tx, ty, RT + 0.11), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [0, 30], 'target': ID + '_water'})
+  mesh_obj(ID + '_lever_arm', bm_taper_leg((0, 0.0, 0.0), (0, 0.07, 0.02), 0.012, 0.008, round_=True, seg=10), chrome, parent=lv)
+  ws = empty(ID + '_water', (tx, ty - 0.11, RT + 0.08), ROOT, {'use': 'water', 'flow_l_min': 5, 'on_by': 'use_lever', 'visible_when_on': True})
+  mesh_obj(ID + '_water_stream', bm_taper_leg((0, 0, 0), (0, 0, -0.2), 0.008, 0.006, round_=True, seg=12), water, parent=ws)
+  use_point('wash', (0, -0.05, RT - 0.08), 'wash', basin_l=8); use_point('lever', (tx, ty + 0.07, RT + 0.13), 'switch', target=ID + '_lever', press='lift')
+  c_soap('soap', ROOT, (0.1, 0.17, RT), (0, 0, 0.2))
+  tw_ = scan_mat('towel terry', 'terry_cloth', '1k', rough_min=0.85, sat=0.8, target=(0.62, 0.70, 0.72))
+  n = content('towel', 'folded hand towel', 'tool', ['hold', 'dry', 'wash'], ROOT, (-0.1, 0.17, RT))
+  mesh_obj(n.name + '_fold', bm_box(0.13, 0.065, 0.03, (0, 0, 0.015), bevel=0.012, seg=3), tw_, parent=n)
+  META.update(era='VI', type='washbasin', mass_kg=24, front=[0, -1])
+
+elif RECIPE == 'toilet':
+  # close-coupled toilet, original design: vitreous china pan on a foot, cistern with a top push button (flushes:
+  # water node in the bowl), hinged seat and lid. Seat 0.41 m. A roll of toilet paper on the cistern.
+  china = flat_mat('vitreous china glaze', (0.88, 0.88, 0.86), rough=0.12, spec=0.5); seatm = flat_mat('seat plastic', (0.9, 0.9, 0.88), rough=0.3, spec=0.5)
+  chrome = flat_mat('button chrome metal', (0.86, 0.86, 0.87), rough=0.08, metal=1.0); water = flat_mat('bowl water glass', (0.85, 0.92, 0.95), rough=0.02, transmission=1.0); parts = []
+  SH = 0.395; BY = 0.78
+  def ov(t, z, r):   # longer to the front (-y): an egg plan
+    e = r * BY / math.sqrt((BY * math.cos(t)) ** 2 + math.sin(t) ** 2); return e * (1.12 if math.sin(t) < 0 else 1.0)
+  prof = [(0.0, 0.0), (0.12, 0.0), (0.125, 0.01), (0.12, 0.12), (0.15, 0.26), (0.19, 0.34), (0.2, SH - 0.01), (0.195, SH), (0.17, SH), (0.15, SH - 0.05), (0.1, SH - 0.17), (0.06, SH - 0.22), (0.0, SH - 0.225)]
+  bowl = bm_lathe(prof, 72, ov); bmesh.ops.translate(bowl, verts=bowl.verts, vec=(0, -0.06, 0)); parts.append(mesh_obj(ID + '_pan', bowl, china))
+  parts.append(mesh_obj(ID + '_water', bm_lathe([(0, SH - 0.2), (0.07, SH - 0.2), (0.0, SH - 0.2 + 0.0005)], 48, ov), water)); parts[-1].location = (0, -0.06, 0)
+  parts.append(mesh_obj(ID + '_neck', bm_box(0.2, 0.16, 0.38, (0, 0.17, 0.19), bevel=0.04, seg=4), china))   # the foot runs back to the floor under the cistern
+  parts.append(mesh_obj(ID + '_cistern', bm_box(0.38, 0.17, 0.38, (0, 0.24, SH + 0.21), bevel=0.02, seg=4), china))
+  parts.append(mesh_obj(ID + '_cistern_lid', bm_box(0.39, 0.18, 0.025, (0, 0.24, SH + 0.41), bevel=0.01, seg=3), china))
+  finish_static(parts)
+  bt = empty(ID + '_button', (0, 0.24, SH + 0.4225), ROOT, {'use': 'switch', 'joint': 'press', 'axis': [0, 0, -1], 'travel_m': 0.006, 'target': ID + '_flush'})
+  mesh_obj(ID + '_button_cap', bm_lathe([(0, 0), (0.022, 0), (0.022, 0.006), (0, 0.007)], 32), chrome, parent=bt)
+  fl = empty(ID + '_flush', (0, -0.06, SH - 0.19), ROOT, {'use': 'water', 'litres': 4.5, 'on_by': 'use_flush', 'visible_when_on': True})
+  mesh_obj(ID + '_flush_stream', bm_lathe([(0.0, 0.0), (0.1, 0.0), (0.0, 0.002)], 32, ov), water, parent=fl)
+  for nm_, z0, od in (('seat', SH, -88), ('lid', SH + 0.02, -93)):
+    h = empty(ID + '_' + nm_, (0, 0.1, z0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'open_deg': od})
+    if nm_ == 'seat':
+      ring = bm_lathe([(0.115, 0), (0.195, 0), (0.198, 0.012), (0.19, 0.02), (0.12, 0.02), (0.112, 0.01)], 64, ov); bmesh.ops.translate(ring, verts=ring.verts, vec=(0, -0.16, 0))
+      bmesh.ops.reverse_faces(ring, faces=ring.faces[:]) if False else None
+    else:
+      ring = bm_lathe([(0.0, 0.0), (0.198, 0.0), (0.2, 0.012), (0.19, 0.022), (0.0, 0.024)], 64, ov); bmesh.ops.translate(ring, verts=ring.verts, vec=(0, -0.16, 0))
+    mesh_obj(h.name + '_' + nm_, ring, seatm, parent=h)
+  # shown with the lid up (the game closes it)
+  use_point('sit', (0, -0.12, SH + 0.02), 'sit', seat_h=SH + 0.02, facing=[0, -1], ring=True)
+  use_point('flush', (0, 0.24, SH + 0.45), 'switch', target=ID + '_button', press='push')
+  use_point('open_lid', (0, -0.6, 1.5), 'open', target='lid', reach=0.5, look='down', look_at=[0, -0.08, SH - 0.12])   # lid rests against the cistern
+  pr = flat_mat('toilet paper', (0.93, 0.92, 0.89), rough=0.9, spec=0.3)
+  n = content('paper', 'roll of toilet paper', 'tool', ['hold', 'tear', 'wipe'], ROOT, (0.11, 0.24, SH + 0.4225))
+  mesh_obj(n.name + '_roll', bm_lathe([(0.022, 0.0), (0.055, 0.0), (0.056, 0.05), (0.055, 0.1), (0.022, 0.1), (0.022, 0.0)], 40, lambda t, z, r: r + (0.0004 * math.sin(t * 60) if r > 0.05 else 0)), pr, parent=n)
+  META.update(era='VI', type='toilet', mass_kg=30, front=[0, -1])
+
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 

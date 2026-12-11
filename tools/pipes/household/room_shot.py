@@ -112,7 +112,7 @@ if ROOM == 'hut':
   wall_m = scan_mat('daub wall', os.environ.get('WALL', 'clay_plaster'), tint=(0.8, 0.78, 0.76), sat=0.45)
   H_room = 2.2
 else:
-  floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'herringbone_parquet'), os.environ.get('FLOOR_RES', '4k'))   # hh4: subject x1.4-1.7 sharper than the 2k floor beside it
+  floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'interior_tiles' if ROOM == 'bath' else 'herringbone_parquet'), os.environ.get('FLOOR_RES', '4k'))   # hh4: subject x1.4-1.7 sharper than the 2k floor beside it
   wall_m = scan_mat('wall paint', os.environ.get('WALL', 'white_plaster_02'), tint=(0.95, 0.94, 0.92))   # painted_plaster_wall read pink-purple (hh1)
   # painted wall: flat emulsion colour over the plaster's relief only (hh2: the plaster scan's stains read as a grungy
   # derelict room beside real home photos, which have clean bright walls)
