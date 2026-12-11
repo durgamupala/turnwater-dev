@@ -42,7 +42,9 @@ PY
 while read id c size tris; do
   d=$R/props/$id/c$c; mkdir -p $d/fit
   POSE=; grep -qE '"form": "(travois|dugout|raft|sledge|cart)"' $R/props/$id/item.json && POSE=1   # vehicles are built standing as used
-  KEEP_POSE=$POSE $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && texres $R/props/$id/item.json || echo 1024) $R/props/$id/concept_$c.png > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
+  # crafted candidates (c5+) carry real scan albedo: no colour match to their own pale preview render (that bleached
+  # the sledge grey-white, owner 11 Dec); lod.py colour-matches only image-to-3D output to its concept photo
+  KEEP_POSE=$POSE $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && texres $R/props/$id/item.json || echo 1024) $([ $c -ge 5 ] && echo - || echo $R/props/$id/concept_$c.png) > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   FIT=$P/fit_body.py; if grep -qE '"form": "(wheelset|roller)"' $R/props/$id/item.json; then FIT=$P/fit.py; fi
   if grep -qE '"form": "(travois|dugout|raft|sledge|cart)"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi
@@ -115,12 +117,16 @@ print(json.dumps(out))
 PY
 for t in 1 2 3 4; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; echo "PHOTO_REF try $t failed: $(tail -1 $R/photo_ref.log)"; sleep $((t * 180)); done
 grep -h "^PHOTO_REF" $R/photo_ref.log || true
+# object colour vs the real objects (owner 11 Dec: the sledge passed the photo bar with grey-white wood): studio shots
+python3 -c "import json,sys,glob; R=sys.argv[1]; print(json.dumps([{'id': it['id'], 'query': it['photo']['query'], 'renders': sorted(glob.glob('%s/props/%s/c*/shot.png' % (R, it['id'])))} for it in json.load(open(R + '/items.json'))['props']]))" $R > $R/colour_items.json
+python3 $P/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
+grep -h "^COLOUR" $R/colour.log || true
 # verdict per item: best candidate that passes the fit, the fidelity check and the photo bar (and whose control passes).
 # Crafted candidates (c >= 5) are built from the engine geometry itself, so their design check is the fit gate, not CLIP
 # similarity to an image-path concept (kept in the row for the record).
 python3 - "$R" <<'PY'
 import json, sys, os, shutil
-R = sys.argv[1]; qa = json.load(open(R + '/qa/qa.json')); ph = json.load(open(R + '/photo/photo_ref.json')) if os.path.exists(R + '/photo/photo_ref.json') else {}
+R = sys.argv[1]; col = json.load(open(R + '/photo/colour.json')) if os.path.exists(R + '/photo/colour.json') else {}; qa = json.load(open(R + '/qa/qa.json')); ph = json.load(open(R + '/photo/photo_ref.json')) if os.path.exists(R + '/photo/photo_ref.json') else {}
 out = {}
 for it in json.load(open(R + '/items.json'))['props']:
   k = os.environ.get('SHOT', 'field')
@@ -137,6 +143,9 @@ for it in json.load(open(R + '/items.json'))['props']:
           ['material crop %s: %s z %.1f' % (x['render'], k_, v_) for x in cro for k_, v_ in (x['z'] or {}).items() if abs(v_) > 1.5]
     if novel and not cro: cis.append('material crops missing')
     issues = ['fit: ' + i for i in fit.get('issues', [])] + (['fidelity/realism: ' + q['verdict']] if q['verdict'] != 'PASS' and c < 5 else []) + ['photo: ' + i for i in pis] + (cis if novel else [])
+    cr = next((x for x in col.get(it['id'], {}).get('renders', []) if x['render'] == d + '/shot.png'), None)
+    issues += ['colour: ' + i for i in (cr or {}).get('issues', [])]
+    if cr is None or cr.get('verdict') == 'NO_OBJECT': issues.append('colour: not checked (%s)' % (col.get(it['id'], {}).get('verdict') or 'no studio shot'))
     if ctl.get('verdict') != 'PASS': issues.append('control (%s) fails the photo bar: renderer to fix first' % it['photo']['control_scan'])
     rows.append({'cand': c, 'path': 'craft' if c >= 5 else 'image-to-3D', 'shape_bar': it['fit'].get('shape_bar'), 'material_crops': cro if novel else [], 'fit': fit.get('verdict'), 'fidelity': q.get('fidelity'), 'realism': q.get('realism'), 'photo_rank': pr.get('clip_rank'), 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'})
   rows.sort(key=lambda r: (r['verdict'] != 'PASS', len(r['issues']), -(r['fidelity'] or 0)))

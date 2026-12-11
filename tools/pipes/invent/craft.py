@@ -40,12 +40,13 @@ def wood_mat(name, tint, bleach, tex='rough_wood', scale=3):
     for t_ in (td, tn, ta): t_.projection = 'BOX'; t_.projection_blend = 0.35
   ti = n.new('ShaderNodeMix'); ti.data_type = 'RGBA'; ti.blend_type = 'MULTIPLY'; ti.inputs['Factor'].default_value = 1.0
   L.new(td.outputs[0], ti.inputs[6]); ti.inputs[7].default_value = (*tint, 1)
-  # sun bleach: grey where the noise says the surface is most weathered and on upward faces
+  # sun bleach: where the noise says the surface is most weathered and on upward faces. Toward a dry warm brown, not
+  # silver-grey: (0.40, 0.35, 0.29) was paler than the oak itself and read as white wood (owner 11 Dec, sledge)
   geo = n.new('ShaderNodeNewGeometry'); up = n.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], up.inputs[0])
   nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6; nz.inputs['Detail'].default_value = 6; L.new(geo.outputs['Position'], nz.inputs['Vector'])
   bl = n.new('ShaderNodeMath'); bl.operation = 'MULTIPLY_ADD'; L.new(up.outputs['Z'], bl.inputs[0]); bl.inputs[1].default_value = 0.25; L.new(nz.outputs['Fac'], bl.inputs[2])
   blc = n.new('ShaderNodeMapRange'); L.new(bl.outputs[0], blc.inputs[0]); blc.inputs[1].default_value = 0.45; blc.inputs[2].default_value = 0.85; blc.inputs[4].default_value = bleach
-  grey = n.new('ShaderNodeMix'); grey.data_type = 'RGBA'; L.new(blc.outputs[0], grey.inputs['Factor']); L.new(ti.outputs[2], grey.inputs[6]); grey.inputs[7].default_value = (0.40, 0.35, 0.29, 1)
+  grey = n.new('ShaderNodeMix'); grey.data_type = 'RGBA'; L.new(blc.outputs[0], grey.inputs['Factor']); L.new(ti.outputs[2], grey.inputs[6]); grey.inputs[7].default_value = (0.17, 0.125, 0.08, 1)
   # dirt: darker and browner toward the ground, patchy
   sep = n.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'], sep.inputs[0])
   dz = n.new('ShaderNodeMapRange'); L.new(sep.outputs['Z'], dz.inputs[0]); dz.inputs[1].default_value = 0.0; dz.inputs[2].default_value = (F['diameter_m'] if 'diameter_m' in F else F['bbox_m'][2]) * 0.45; dz.inputs[3].default_value = 0.65; dz.inputs[4].default_value = 0.0
@@ -92,7 +93,7 @@ def hide_mat():
   L.new(ti.outputs[2], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.85
   return m
 
-M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.66, 0.52, 0.38), 0.3), 'hide': hide_mat(), 'wax': wax_mat(),
+M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.74, 0.52, 0.32), 0.3), 'hide': hide_mat(), 'wax': wax_mat(),
      'pine_log': wood_mat('pine_log', (1.0, 0.92, 0.82), 0.25, 'bark_brown_01', 1.2), 'oak_log': wood_mat('oak_log', (0.8, 0.72, 0.62), 0.2, 'bark_brown_01', 1.2),
      'granite': wood_mat('granite', (0.8, 0.75, 0.66), 0.05, 'rock_boulder_dry', 0.9), 'granite_b': wood_mat('granite_b', (0.66, 0.64, 0.6), 0.05, 'rock_boulder_dry', 0.9), 'granite_c': wood_mat('granite_c', (0.74, 0.66, 0.54), 0.05, 'rock_boulder_dry', 0.9), 'granite_core': wood_mat('granite_core', (0.36, 0.34, 0.31), 0.05, 'rock_boulder_dry', 0.9), 'rock_salt': salt_mat()}
 parts = []
@@ -610,7 +611,7 @@ bake('albedo', False); bake('normal', True); bake('rough', True)
 # natural wood, hide, stone and wax are never mirror-glossy: floor the baked roughness (white-patch audit, 10 Dec)
 import numpy as _np
 _r = out_imgs['rough']; _px = _np.empty(len(_r.pixels), dtype=_np.float32); _r.pixels.foreach_get(_px)
-_px = _px.reshape(-1, 4); _px[:, :3] = _np.maximum(_px[:, :3], 0.5); _r.pixels.foreach_set(_px.ravel()); _r.update()
+_px = _px.reshape(-1, 4); _px[:, :3] = _np.maximum(_px[:, :3], float(os.environ.get("CRAFT_ROUGH_MIN", "0.65")))   # 0.5 still lit slat tops white in sun (11 Dec); _r.pixels.foreach_set(_px.ravel()); _r.update()
 for k, im in out_imgs.items(): im.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_%s.png' % k); im.file_format = 'PNG'; im.save()
 # final single material on the atlas
 fm = bpy.data.materials.new('baked'); fm.use_nodes = True; n = fm.node_tree.nodes; L = fm.node_tree.links; b = n['Principled BSDF']
