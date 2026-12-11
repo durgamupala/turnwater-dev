@@ -119,6 +119,11 @@ for p in cfg['props']:
 print(json.dumps(out))
 EOF
 python3 $(dirname $P)/qa/photo_ref.py $R/final/photo_items.json $R/final/photo || true
+# object colour (build thread's invent/colour_gate.py): the item's own pixels vs the objects in real photos; catches
+# bleached/pale items that whole-frame stats miss (owner 11 Dec: pale quern, white sledge)
+python3 -c "import json;print(json.dumps([dict(id=i['id'],query=i['query'],renders=[r for r in i['renders'] if r.endswith('_studio.png') and '/control_' not in r]) for i in json.load(open('$R/final/photo_items.json'))]))" > $R/final/colour_items.json
+python3 $(dirname $P)/invent/colour_gate.py $R/final/colour_items.json $R/final/photo/colour.json > $R/final/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/final/colour.log)"
+grep -h '^COLOUR' $R/final/colour.log | cut -c1-200 || true
 # usability: what each item is for, measured and checked (water held, grip, seat, one-person carry)
 mkdir -p $R/final/use
 python3 -c "import json;[print(p['id'],p.get('use','none'),p.get('density',1000)) for p in json.load(open('$P/props.json'))['props']]" | while read id use dens; do
