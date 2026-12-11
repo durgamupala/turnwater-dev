@@ -17,7 +17,8 @@
   "query": "antique bicycle",
   "control_query": "old bicycle",
   "control_scan": "wooden_ladder",
-  "side_on": 20
+  "side_on": 20,
+  "backplate": "farm_road"
  },
  "fit": {
   "form": "bicycle",

@@ -558,7 +558,7 @@ def motorcar():
   wood = F.get('wood', 'oak')
   xr = -wb / 2 + 0.15; xf = wb / 2 + 0.15                       # rear / front axle (engine forward)
   for xa in (xr, xf):
-    for sgn in (-1, 1): wood_wheel(V3((xa, sgn * tr / 2, R)), R, wood, rubber, black)
+    for sgn in (-1, 1): wood_wheel(V3((xa, sgn * tr / 2, R)), R, paint, rubber, black)   # spokes painted with the body (vehicles27: bare pale wood read as a toy)
     bar(V3((xa, -tr / 2, R)), V3((xa, tr / 2, R)), 0.03, black, sides=10)                       # axle beam
   zc = R + 0.16; cw = F.get('chassis_w', 0.8)
   for sgn in (-1, 1):

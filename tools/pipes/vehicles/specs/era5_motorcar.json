@@ -17,7 +17,8 @@
   "query": "veteran car",
   "control_query": "vintage car",
   "control_scan": "wooden_ladder",
-  "side_on": 25
+  "side_on": 25,
+  "backplate": "farm_road"
  },
  "fit": {
   "form": "motorcar",
@@ -38,7 +39,12 @@
    "size": 0.12,
    "mass": 0.35
   },
-  "density_note": "effective: sheet steel, hollow castings and air in the engine modelled as solid parts; ~650 kg real"
+  "density_note": "effective: sheet steel, hollow castings and air in the engine modelled as solid parts; ~650 kg real",
+  "paint": [
+   0.05,
+   0.013,
+   0.012
+  ]
  },
  "engine": {
   "need": "vehicle",

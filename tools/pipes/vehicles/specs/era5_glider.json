@@ -17,7 +17,8 @@
   "query": "primary glider",
   "control_query": "wooden glider",
   "control_scan": "wooden_ladder",
-  "side_on": 35
+  "side_on": 35,
+  "backplate": "dry_hay_field"
  },
  "fit": {
   "form": "glider",
