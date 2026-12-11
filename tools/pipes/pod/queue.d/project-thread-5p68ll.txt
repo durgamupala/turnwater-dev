@@ -1,6 +1,6 @@
 # effects pipeline (thread "Build effects pipeline"); lines run with cwd/SRC = this branch checkout
-fx1@p38: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx1 campfire
-fx2@p38: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx2 flint_sparks campfire_embers lightning_strike && python3 $SRC/tools/pipes/effects/ref_footage.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx2/real looks_motion && python3 $SRC/tools/pipes/effects/judge_looks.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx2/real /workspace/results/fx2/looks
-fx3@p38: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx3 campfire_smoke dust_puff steam_vent
-fx4@p38: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx4 rain_heavy
-fx5@p38: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx5 snow_fall stone_splash explosion_small
+fx1@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx1 campfire
+fx2@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx2 flint_sparks campfire_embers lightning_strike && python3 $SRC/tools/pipes/effects/ref_footage.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx2/real looks_motion && python3 $SRC/tools/pipes/effects/judge_looks.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx2/real /workspace/results/fx2/looks
+fx3@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx3 campfire_smoke dust_puff steam_vent
+fx4@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx4 rain_heavy
+fx5@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx5 snow_fall stone_splash explosion_small
