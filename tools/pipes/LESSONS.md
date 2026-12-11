@@ -4,6 +4,10 @@ Read this before starting a new asset type. Add a line whenever you find somethi
 gate that now catches it. One line each, newest at the bottom of its section. Threads: build (invent, vehicles, people),
 realistic assets (props, buildings, materials, water, scatter, qa), household.
 
+## Use and contents (owner rule, 11 Dec, applies to EVERY pipeline)
+- Every item is usable in its OWN real way, worked out per item without being told: a bottle unscrews and pours, a carton opens and pours, fruit peels or is cut, bread is sliced, a pan heats, a drawer slides, a tap turns, a door hinges. Write the verbs and their parts (cap, lid, flap, peel) into the glb's tw extras as use points/moving nodes, and check them (household/use_check.py).
+- Every item comes with what naturally belongs in or with it: a fridge holds drinks and food, a stove has pans and a kettle, a sink has soap and a sponge, a table has plates and cups, era I bowls hold food, a hearth has its tools. Contents are their own usable items (eat, drink, pour), placed in the host's slots (tw contents list), original packaging, never brand names.
+
 ## Colour and surface
 - Crafted wood came out grey-white (sledge, owner 11 Dec). Cause: props/lod.py colour-matched the real scan albedo to the item's own pale preview render. Fix: no concept colour-match for crafted/scan-built items. Gate: qa/colour_gate.py object colour vs real objects (studio shot).
 - Sun-bleach tint (0.40, 0.35, 0.29) was paler than the oak itself. Fix: weathering tints may desaturate but never brighten past the base material. Gate: colour_gate.

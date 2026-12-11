@@ -101,7 +101,15 @@ if ROOM == 'hut':
   H_room = 2.2
 else:
   floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'wood_floor_worn'))
-  wall_m = scan_mat('wall plaster', os.environ.get('WALL', 'white_plaster_02'), tint=(0.95, 0.94, 0.92))   # painted_plaster_wall read pink-purple (hh1)
+  wall_m = scan_mat('wall paint', os.environ.get('WALL', 'white_plaster_02'), tint=(0.95, 0.94, 0.92))   # painted_plaster_wall read pink-purple (hh1)
+  # painted wall: flat emulsion colour over the plaster's relief only (hh2: the plaster scan's stains read as a grungy
+  # derelict room beside real home photos, which have clean bright walls)
+  _bs = wall_m.node_tree.nodes['Principled BSDF']
+  for _l in list(_bs.inputs['Base Color'].links): wall_m.node_tree.links.remove(_l)
+  _bs.inputs['Base Color'].default_value = (0.80, 0.78, 0.74, 1); _bs.inputs['Roughness'].default_value = 0.85
+  for _l in list(_bs.inputs['Roughness'].links): wall_m.node_tree.links.remove(_l)
+  for _n in wall_m.node_tree.nodes:
+    if _n.type == 'NORMAL_MAP': _n.inputs['Strength'].default_value = 0.35
   skirt_m = scan_mat('skirting painted', 'white_plaster_02', '1k')
   H_room = 2.6
 z0 = lo.z
@@ -150,6 +158,12 @@ d = (target - win_c).normalized(); sun.rotation_euler = d.to_track_quat('-Z', 'Y
 # window portal light (Cycles samples the opening: clean interiors at low sample counts)
 pl = bpy.data.objects.new('portal', bpy.data.lights.new('portal', 'AREA')); sc.collection.objects.link(pl); pl.data.shape = 'RECTANGLE'
 pl.data.size = WX1 - WX0; pl.data.size_y = WZ1 - WZ0; pl.data.cycles.is_portal = True; pl.location = (left - 0.07, (WX0 + WX1) / 2, (WZ0 + WZ1) / 2); pl.rotation_euler = (0, math.radians(90), 0)
+if ROOM != 'hut' and float(os.environ.get('FILL_LIGHT', '1')) > 0:
+  # soft fill from behind/above the photographer (ceiling bounce, how home interiors are actually lit and shot):
+  # hh2 rooms had black corners and a hard window key vs bright, even real home photos
+  fa = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'AREA')); sc.collection.objects.link(fa); fa.data.shape = 'RECTANGLE'
+  fa.data.size = 2.0; fa.data.size_y = 1.2; fa.data.energy = 140 * float(os.environ.get('FILL_LIGHT', '1')); fa.data.color = (1.0, 0.96, 0.9)
+  fa.location = (0.6, -RW + 0.6, H_room - 0.05); fa.rotation_euler = (0, 0, 0)
 if ROOM == 'hut':   # era I: an ember glow low in the room's middle-left (the hearth), warm, weak
   fl = bpy.data.objects.new('hearth_glow', bpy.data.lights.new('hearth_glow', 'POINT')); sc.collection.objects.link(fl); fl.data.energy = float(os.environ.get('HEARTH_W', '25')); fl.data.color = (1.0, 0.55, 0.25); fl.data.shadow_soft_size = 0.35; fl.location = (-0.9, -1.4, 0.25)
 
