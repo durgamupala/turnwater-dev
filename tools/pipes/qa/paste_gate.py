@@ -71,8 +71,21 @@ def check(r):
   cs, cb = cast(er), cast(ring | (bg & (np.arange(H)[:, None] > ys.max() - hgt * 0.2)))
   if cs is not None and cb is not None:
     d = float(np.abs((cs - cb)[[0, 2]]).max()); res['shade_cast_diff'] = round(d, 3)
-    # wood/hide are warmer than soil by nature: only a cast on the blue side (cold CG shade) or a very large gap counts
-    if (cs[2] - cb[2]) > E('PASTE_BLUE_MAX', '0.03'): iss.append('subject shade is bluer than the scene shade (cast %+.3f): lit by a different light' % (cs[2] - cb[2]))
+    # 11 Dec (devices + household): comparing raw shade chroma blamed the ALBEDO: neutral grey/white things (real Poly Haven
+    # hammer, camera, laptop scans too) read 'bluer' than shade on orange oak or soil. Judge the LIGHT instead: how much
+    # bluer each surface gets going from its own lit third to its own shaded third (albedo cancels out). A subject lit
+    # by a different (colder) light shifts further to blue than the ground does.
+    def shift(mask):
+      px = a[mask]; l = lum(px)
+      if len(px) < 150: return None
+      lo_, hi_ = px[l < np.percentile(l, 33)], px[l > np.percentile(l, 67)]
+      c = lambda q: (q / (q.sum(1, keepdims=True) + 1e-4)).mean(0); return c(lo_) - c(hi_)
+    ss, sb = shift(er), shift(ring | (bg & (np.arange(H)[:, None] > ys.max() - hgt * 0.2)))
+    if ss is not None and sb is not None:
+      bd = float(ss[2] - sb[2]); ob = float(cs[2] - cb[2]); res['shade_blue_shift_diff'] = round(bd, 3); res['shade_blue'] = round(ob, 3)
+      # calibrated on 12 real-scan room controls (hh1/hh2: chair, table, stove, stump, bowl): raw shade blue alone failed
+      # 5 of 6 (+0.05..+0.13), the shift alone failed 2; flag only when BOTH say the subject's light is colder.
+      if ob > E('PASTE_BLUE_MAX', '0.03') and bd > E('PASTE_SHIFT_MAX', '0.1'): iss.append('subject shade is bluer than the scene shade (cast %+.3f) and turns bluer from lit to shade (shift %+.3f): lit by a different light' % (ob, bd))
   # ground match: the near ground (bottom fifth of the frame, where any added ground patch is) vs the photo's own ground
   # further back (band at 20-30% of frame height, beyond any patch). 11 Dec: an in-focus ground patch graded pale grey
   # sat as a visible disc in brown forest litter (saturation 0.105 vs 0.147, the rest of the gate passed).
