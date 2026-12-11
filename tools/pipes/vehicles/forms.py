@@ -663,10 +663,10 @@ def bicycle():
   feat('pedals', 'control', bb_ + V3((math.cos(0.6) * 0.17, 0.15, math.sin(0.6) * 0.17)), reach_from='ride', does='chain drive to the rear wheel')
   # parked as photographed: leaning a few degrees onto a side stand on the non-drive side. Bolt upright on two tyres it
   # would fall over, and reads as placed (owner 11 Dec: things look pasted)
-  lean = math.radians(F.get('lean_deg', 8)); Rx = Matrix.Rotation(-lean, 4, 'X')
+  lean = math.radians(F.get('lean_deg', 10)); Rx = Matrix.Rotation(lean, 4, 'X')   # top leans to -y, onto the stand (vehicles48: it leaned away from it, world_rules: would topple)
   for o in parts: o.matrix_world = Rx @ o.matrix_world
   feat_xf(Rx)
-  piv = Rx @ (bb_ + V3((-0.1, -0.045, 0.0))); foot = V3((piv.x - 0.12, piv.y - 0.09, 0.012))
+  piv = Rx @ (bb_ + V3((-0.1, -0.045, 0.0))); foot = V3((piv.x + 0.02, piv.y - 0.15, 0.012))   # out to the side and under the crank, so the centre of mass sits well inside wheels + foot
   bar(piv, foot, 0.009, steel, sides=8); bar(foot + V3((0.03, 0, 0)), foot + V3((-0.03, -0.01, 0)), 0.012, steel, sides=8)
   sp = Rx @ sp; stem = Rx @ stem
   USE.append(('ride', sp.x, sp.y, sp.z + 0.06)); USE.append(('push', stem.x, stem.y, stem.z)); USE.append(('stand_up', piv.x, piv.y, piv.z))
@@ -977,7 +977,7 @@ def hatchback():
   alloy wheels, an interior with seats, belts, steering wheel, dash with radio, centre console with cup holders,
   mirrors, wipers, lamps. Glossy clear-coated paint (spec_level/rough_min in the spec)."""
   R = F.get('wheel_r', 0.31); wb = F.get('wheelbase_m', 2.55); tr = F.get('track_m', 1.5); W2 = W_ / 2
-  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), contrast=0.0, rough=0.25, smooth=True)
+  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), contrast=0.0, rough=float(F.get('paint_rough', 0.08)), smooth=True)   # clear coat: sharp sky and scene reflections (vehicles48 rough 0.25 read as a matte toy)
   glass = _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
   trim = _mat('black_trim', None, 'brown_leather', 6.0, target=(0.03, 0.03, 0.03), contrast=0.3, rough=0.6)
   rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))

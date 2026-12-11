@@ -254,6 +254,17 @@ class Gate:
       if {j.get('a'), j.get('b')} == {a, b} and (not conducting or j['kind'] in CONDUCTING_JOINTS): return True
     return False
 
+  def _wired(self, src, dst):
+    """A conductor path from part src to part dst through wires (rod_path) and terminals only."""
+    seen, stack = {src}, [src]
+    while stack:
+      q = stack.pop()
+      for r in self.parts:
+        if r in seen or (self.mat[r]['sigma'] or 0) < 1e2 or not self._linked(q, r, True): continue
+        if r == dst: return True
+        if self.parts[r].kind == 'rod_path' or r.startswith('term'): seen.add(r); stack.append(r)
+    return False
+
   def electric(self, net):
     nid = net.get('id', 'electric'); path = net['path']; ok = True
     miss = [p for p in path if p not in self.parts]
@@ -381,6 +392,31 @@ class Gate:
       if e.get('part') not in self.parts: ok &= self.add('logic', False, 'element %s has no physical part (%s)' % (e['id'], e.get('part')))
       elif not any(mv.get('part') == e['part'] for mv in self.D.get('moves', [])) and not self.parts[e['part']].spec.get('switch'):
         ok &= self.add('logic', False, 'element %s: part %s cannot switch (no move, not a switch)' % (e['id'], e['part']))
+    # every logic connection is a real conductor: source's switched contact (or an input terminal) to the element's coil,
+    # through wires and terminals only (never through another relay)
+    ids = {e['id']: e for e in els}; terms = L.get('terminals', {}); wired = self._wired
+    for e in els:
+      if 'coil' not in e: ok &= self.add('wiring', False, 'element %s: no coil named (its inputs cannot be wired)' % e['id']); continue
+      for i in e['inputs']:
+        src = ids[i].get('contact') if i in ids else terms.get(i, 'term_' + i)
+        if src not in self.parts or e['coil'] not in self.parts or not wired(src, e['coil']):
+          ok &= self.add('wiring', False, 'element %s: input %s is not wired to its coil (%s -> %s)' % (e['id'], i, src, e['coil']))
+    if L.get('sequence'):   # memory: the elements feed back; step the inputs and let the switches settle each time
+      env = {e['id']: int(L.get('init', {}).get(e['id'], 0)) for e in els}
+      for k, step in enumerate(L['sequence']):
+        env.update(step['in'])
+        for _ in range(20):   # one relay moves at a time (no two armatures pull in at the same instant)
+          changed = False
+          for e in els:
+            v = INFO.gate(e['gate'], *[env[i] for i in e['inputs']])
+            if v != env[e['id']]: env[e['id']] = v; changed = True
+          if not changed: break
+        else:
+          return self.add('logic', False, 'step %d: the switches never settle (it oscillates)' % k)
+        for o, v in step['out'].items():
+          ok &= self.add('logic', env[o] == v, 'step %d %s: holds %d, claims %d' % (k, o, env[o], v))
+      self.computed['logic.steps'] = len(L['sequence'])
+      return ok
     rows = []
     for bits in itertools.product((0, 1), repeat=len(inputs)):
       env = dict(zip(inputs, bits)); pending = list(els); guard = 0
@@ -427,6 +463,104 @@ class Gate:
     reach = min(d, hor); self.computed[nid + '.reach_km'] = reach / 1000
     return self.add('flash', True, '%s: %.0f cm %s mirror (reflects %.0f%%), beam %.2g cd, light alone reaches %.0f km, horizon %.1f km: seen at %.1f km'
                     % (nid, 200 * r, m['name'], 100 * rho, I, d / 1000, hor / 1000, reach / 1000))
+
+  def radio(self, net):
+    """A spark radio station (one end of a radio link), every number from its parts:
+    - the dipole (two metal arms meeting at a spark gap) rings at f = 0.95 c / (2 L) (half wave, thin-wire end effect);
+    - the gap breaks down at Paschen's law for air at the engine's sea-level pressure (A 15, B 365 /cm/Torr, gamma 0.01);
+    - an induction coil charges the dipole: the primary current (from the station's own cell circuit, engine MNA solve)
+      stores W = L1 I^2 / 2 in the iron-cored primary (Wheeler solenoid x the rod core's effective permeability from its
+      demagnetising factor); at the break a share k^2 = 0.5 of it (setting: loosely coupled open-core coil) charges the
+      dipole's capacitance C = pi eps0 L / (ln(L/a) - 1); the spark fires only if that voltage reaches the gap's;
+    - each spark rings out 1/2 C V^2, radiated in the share R_rad / (R_rad + R_gap + R_wire) (73 ohm half-wave dipole,
+      spark arc 10 ohm setting, arms' skin-effect resistance computed); sparks per second = the hammer spring's own
+      frequency (iron cantilever 3EI/l^3 with its hammer);
+    - received power at distance d (Friis, dipole gain 1.64 both ends) must beat what a pyrite-whisker detector and
+      earphone can be heard on: 1 nW (setting: 20x the 50 pW best modern crystal sets hear); and both masts must see over
+      Veyra's curve for a radio ray (4/3 of R, standard refraction).
+    - The receiving side: a coil and plate condenser tuned to the dipole within 5% (Wheeler + parallel plates, engine
+      resonance), across the dipole feed, with a rectifying crystal contact and an earphone in series."""
+    nid = net.get('id', 'radio'); ok = True; c = 299792458.0; eps0 = 8.8541878128e-12; mu0 = 4e-7 * math.pi
+    need = [net['arms'][0], net['arms'][1], net['gap'][0], net['gap'][1], net['primary'], net['secondary'], net['core'], net['hammer_spring'],
+            net['tank']['coil'], net['tank']['plates'][0], net['tank']['plates'][1], net['detector']['crystal'], net['detector']['whisker'],
+            net['phone']['coil'], net['phone']['diaphragm']]
+    miss = [p for p in need if p not in self.parts]
+    if miss: return self.add('radio', False, '%s: names parts that are not built: %s' % (nid, miss))
+    for p in need:
+      if p in (net['core'], net['hammer_spring'], net['phone']['diaphragm'], net['detector']['crystal']): continue
+      if not self.mat[p]['metal']: ok &= self.add('radio', False, '%s: %s (%s) is not a metal conductor' % (nid, p, self.mat[p]['name']))
+    # 1. the dipole
+    arm_ids = list(net['arms']) + list(net['gap'])
+    lo = np.min([self.parts[p].lo for p in arm_ids], 0); hi = np.max([self.parts[p].hi for p in arm_ids], 0); Ld = float(np.max(hi - lo))
+    a_r = self.parts[net['arms'][0]].d.get('r', 0.003)
+    for p, q in ((net['arms'][0], net['gap'][0]), (net['arms'][1], net['gap'][1])):
+      if not self._linked(p, q, True): ok &= self.add('radio', False, '%s: arm %s is not joined to its gap ball %s' % (nid, p, q))
+    f = 0.95 * c / (2 * Ld); lam = c / f
+    # 2. the gap
+    ga, gb = self.parts[net['gap'][0]], self.parts[net['gap'][1]]
+    if ga.kind == gb.kind == 'sphere': g = float(np.linalg.norm(ga.at - gb.at)) - ga.d['r'] - gb.d['r']   # exact for two balls
+    else: g, err, _ = S.gap(ga, gb)
+    if g <= 0: return self.add('radio', False, '%s: the gap balls touch: no spark gap' % nid)
+    pd = 101325.0 * g; Vb = 273.8 * pd / (math.log(11.25 * pd) - math.log(math.log(1 + 1 / 0.01)))
+    # 3. the induction coil
+    I = self.computed.get(net['supply'] + '.current_A')
+    if I is None: return self.add('radio', False, '%s: supply circuit %s not solved (list it before the radio net)' % (nid, net['supply']))
+    if self.mat[net['core']]['name'] not in ('iron', 'steel', 'lodestone'): ok &= self.add('radio', False, '%s: coil core is not iron' % nid)
+    K = self.parts[net['core']]; rc = K.d.get('r', 0.01); lc = float(np.max(K.hi - K.lo)); m_ = lc / (2 * rc)
+    Nd = (math.log(2 * m_) - 1) / m_ ** 2; mu_eff = 1 / (1 / 2000.0 + Nd)
+    Pd = self.parts[net['primary']].d; N1 = S.coil_turns(Pd); l1 = Pd['pitch'] * Pd['turns']
+    L1 = mu0 * mu_eff * N1 ** 2 * math.pi * rc ** 2 / l1
+    N2 = S.coil_turns(self.parts[net['secondary']].d)
+    W = 0.5 * L1 * I * I; Cd = math.pi * eps0 * Ld / (math.log(Ld / a_r) - 1); V2 = math.sqrt(2 * 0.5 * W / Cd)
+    if N2 < 10 * N1: ok &= self.add('radio', False, '%s: secondary %d turns on a %d-turn primary does not step up' % (nid, N2, N1))
+    for b in net['gap']:
+      if not self._wired(net['secondary'], b): ok &= self.add('wiring', False, '%s: secondary not wired to gap ball %s' % (nid, b))
+    sup = next((n for n in self.D.get('nets', []) if n.get('id') == net['supply']), {})
+    for p in (net['primary'], net['hammer_spring']):
+      if p not in sup.get('path', []): ok &= self.add('radio', False, '%s: %s is not in the supply circuit' % (nid, p))
+    if not any(mv.get('part') == net['hammer_spring'] for mv in self.D.get('moves', [])):
+      ok &= self.add('radio', False, '%s: the hammer spring cannot move (no break, no spark)' % nid)
+    fire = V2 >= Vb
+    ok &= self.add('radio', fire, '%s: %.3f A in a %d-turn primary (mu_eff %.0f, %.2f mH) stores %.2f mJ; the %.1f pF dipole charges to %.1f kV, the %.1f mm gap needs %.1f kV'
+                   % (nid, I, N1, mu_eff, L1 * 1e3, W * 1e3, Cd * 1e12, V2 / 1e3, g * 1e3, Vb / 1e3))
+    # 4. the hammer's rate
+    H = self.parts[net['hammer_spring']]; ext = np.sort(H.hi - H.lo); t_, b_, l_ = ext
+    k_s = 3 * (self.mat[net['hammer_spring']]['E'] or 2e11) * b_ * t_ ** 3 / 12 / l_ ** 3
+    m_tip = 0.24 * self.part_kg[net['hammer_spring']] + sum(self.part_kg[p] for p in net.get('hammer', []))
+    rate = math.sqrt(k_s / m_tip) / (2 * math.pi)
+    # 5. power out
+    sig = self.mat[net['arms'][0]]['sigma']; delta = math.sqrt(2 / (2 * math.pi * f * mu0 * sig))
+    Rw = 0.5 * Ld / (sig * 2 * math.pi * a_r * delta)
+    eta = 73.1 / (73.1 + 10.0 + Rw); E = 0.5 * Cd * Vb * Vb; Prad = E * eta * rate if fire else 0.0
+    # 6. the tuned receiver
+    T = self.parts[net['tank']['coil']].d; Lt = mu0 * T['turns'] ** 2 * math.pi * T['r_coil'] ** 2 / (T['pitch'] * T['turns'] + 0.9 * T['r_coil'])
+    pa, pb = (self.parts[x] for x in net['tank']['plates']); sa = np.sort(pa.hi - pa.lo)
+    gp = float(np.max(np.maximum(pa.lo - pb.hi, pb.lo - pa.hi)))   # face to face (flat plates side by side)
+    Ct = eps0 * sa[1] * sa[2] / max(gp, 1e-5); frx = EC.resonance_Hz(Lt, Ct)
+    tuned = abs(frx - f) <= 0.05 * f
+    ok &= self.add('radio', tuned, '%s: receiver %.2f uH with %.1f pF (%.2f mm plates) tunes to %.1f MHz; the dipole rings at %.1f MHz' % (nid, Lt * 1e6, Ct * 1e12, gp * 1e3, frx / 1e6, f / 1e6))
+    tk = net['tank']['coil']
+    for p in list(net['tank']['plates']) + list(net['gap']):
+      if not self._wired(tk, p):
+        ok &= self.add('wiring', False, '%s: receiver coil not wired to %s' % (nid, p))
+    cr, wh = net['detector']['crystal'], net['detector']['whisker']
+    if not self.mat[cr]['rectifies']: ok &= self.add('radio', False, '%s: %s does not rectify: the earphone hears nothing' % (nid, self.mat[cr]['name']))
+    if not self._linked(cr, wh, True): ok &= self.add('radio', False, '%s: the whisker does not touch the crystal' % nid)
+    if not any(mv.get('part') == wh for mv in self.D.get('moves', [])): ok &= self.add('radio', False, '%s: the whisker cannot be moved to find a live spot' % nid)
+    ph = net['phone']['coil']
+    if self.mat[net['phone']['diaphragm']]['name'] not in ('iron', 'steel'): ok &= self.add('radio', False, '%s: earphone diaphragm is not iron' % nid)
+    for s_, d_ in net['detector'].get('wires', []) + net['phone'].get('wires', []):
+      if not self._wired(s_, d_): ok &= self.add('wiring', False, '%s: %s not wired to %s' % (nid, s_, d_))
+    # 7. reach
+    G = 1.64; Pth = 1e-9
+    dfree = lam / (4 * math.pi) * G * math.sqrt(Prad / Pth) if Prad > 0 else 0.0
+    h = float(hi[2]) + net.get('stands_on_m', 0.0); ho = net.get('far_mast_m', h); Re = 4 / 3 * M.R_VEYRA
+    hor = math.sqrt(2 * Re * h) + math.sqrt(2 * Re * ho); reach = min(dfree, hor)
+    self.computed.update({nid + '.f_MHz': f / 1e6, nid + '.gap_kV': Vb / 1e3, nid + '.sparks_per_s': rate,
+                          nid + '.power_mW': Prad * 1e3, nid + '.reach_km': reach / 1000})
+    ok &= self.add('radio', ok and reach > 0, '%s: %.1f m dipole at %.1f MHz, %.2f mJ a spark x %.0f/s (hammer spring) x %.0f%% radiated = %.1f mW; heard %.1f km by itself, horizon %.1f km: link %.1f km'
+                   % (nid, Ld, f / 1e6, E * 1e3, rate, 100 * eta, Prad * 1e3, dfree / 1000, hor / 1000, reach / 1000))
+    return ok
 
   def span(self, net):
     """A line strung from this mast to the next one (a sky-cable): parabolic sag H = w S^2 / (8 f) on Veyra's g, the
@@ -546,7 +680,7 @@ class Gate:
     self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands()
     for net in self.D.get('nets', []):
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
-            'span': self.span, 'flash': self.flash}.get(net['kind'])
+            'span': self.span, 'flash': self.flash, 'radio': self.radio}.get(net['kind'])
       if fn is None: self.add('net', False, 'net kind %s has no physics here yet' % net['kind'])
       else: fn(net)
     self.logic(); self.capacities(); self.claims()
