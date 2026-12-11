@@ -65,7 +65,7 @@ WP = K.get('wall_paint')   # modern rooms: smooth emulsion walls (a plaster scan
 M = {'ext': tsc('ext', K['ext']), 'ext_in': flat('wall_paint_matte', tuple(WP), rough=0.88, spec=0.3) if WP else tsc('ext_in', K['ext_in']), 'int': flat('wall_paint_matte', tuple(WP), rough=0.88, spec=0.3) if WP else tsc('int', K['int']), 'floor': tsc('floor', K['floor']), 'floor_wet': tsc('floor_wet', K['floor_wet']),
      'floor_core': scan(K.get('floor_core', K['floor'])),
      'ceiling': flat('ceiling_paint_matte', tuple(K['ceiling_paint']), rough=0.85, spec=0.3) if K.get('ceiling_paint') else tsc('ceiling', K['ceiling']),
-     'roof': tsc('roof', K['roof']), 'joinery': scan(K['joinery'], tint=paint, name='joinery_painted' if paint else None),
+     'roof': tsc('roof', K['roof']), 'joinery': flat('joinery_painted', tuple(paint), rough=0.35, spec=0.5) if paint else scan(K['joinery']),   # painted frames are smooth paint (a tinted wood scan read brown in bld3)
      'door': scan(K['door_panel'], name='door_panel'), 'slab_edge': scan(K['ext']),
      'glass': flat('window_glass', (0.9, 0.93, 0.92), rough=0.02, transmission=1.0, spec=0.5),
      'metal': flat('fittings_metal', (0.55, 0.53, 0.5), rough=0.35, metal=1.0), 'switch': flat('switch_plate', (0.86, 0.85, 0.82), rough=0.4),
@@ -242,6 +242,55 @@ for wl in P['walls']:
 
 # ---------------- openings: door leaves on hinge nodes, frames, windows with glass and opening casements/sashes/shutters
 DOORS = []
+SOFT_RGB = [(0.93, 0.91, 0.86), (0.88, 0.86, 0.8), (0.8, 0.78, 0.74), (0.9, 0.88, 0.84), (0.62, 0.58, 0.52), (0.55, 0.6, 0.62)]
+def soft(op, f, o, c, t, l, r_, zs, zh, s_in, rt_, room_of_soft=(None,)):
+  """window dressing inside every lived-in window: real facades show curtains, nets and blinds (bld3: bare holes read
+  black and CG). Modern offices/flats: roller blind part-way down; homes: a pair of drawn-back curtains on a rail, often
+  a net. Fabric hangs from the head to the sill, 0.06-0.10 m off the inner wall face, so it never meets item slots."""
+  rnd_ = random.Random(hash((f, o, round(c, 2), round(op['at'], 2), SEED)) & 0xffff)
+  key = 'soft_%d' % rnd_.randrange(len(SOFT_RGB))
+  if key not in M: M[key] = flat('fabric_' + key, SOFT_RGB[int(key[5:])], rough=0.9, spec=0.2)
+  face = c + s_in * t / 2; g = 'f%d_soft' % f
+  def S(a0, a1, z0_, z1_, d0, d1, mat):
+    q0, q1 = sorted((face + s_in * d0, face + s_in * d1))
+    if o == 'x': box(g, a0, q0, z0_, a1, q1, z1_, mat)
+    else: box(g, q0, a0, z0_, q1, a1, z1_, mat)
+  modern = sp.get('era') in ('VI', 'VII') or rt_ in ('office', 'meeting', 'study')
+  # a door on a perpendicular wall that opens flat against this wall parks its leaf over the window's inner face:
+  # then only a blind rolled up above the door head (gate found curtains there, 11 Dec)
+  z0w = f * H; zmin = -1e9
+  for dop in P['opens']:
+    if dop['floor'] != f or dop['orient'] == o or dop['sill'] > 0 or dop['kind'] not in ('door', 'flat_door', 'balcony_door', 'front_door', 'back_door'): continue
+    lo_, hi_ = dop['at'] - dop['w'] / 2, dop['at'] + dop['w'] / 2
+    hinge_ = lo_ if dop.get('hinge', 'lo') == 'lo' else hi_
+    if abs(hinge_ - c) > 0.9 or not (l - dop['w'] - 0.3 < dop['c'] < r_ + dop['w'] + 0.3): continue
+    zmin = max(zmin, z0w + dop['head'] + 0.06)
+  # things standing against this wall under/beside the window (lamp on a bedside table, machine on a counter):
+  # fabric must stay above them
+  for sl in P['slots']:
+    if sl['room'] != room_of_soft[0]: continue
+    bx = sl['box']; a_lo, a_hi = (bx[0], bx[2]) if o == 'x' else (bx[1], bx[3]); d_lo, d_hi = (bx[1], bx[3]) if o == 'x' else (bx[0], bx[2])
+    near = min(abs(d_lo - face), abs(d_hi - face)) < 0.25
+    if near and a_hi > l - 0.05 and a_lo < r_ + 0.05: zmin = max(zmin, z0w + sl.get('z', 0.0) + bx[4] + 0.04)
+  if zmin > -1e8:
+    if zh - zmin < 0.04: return
+    S(l + 0.02, r_ - 0.02, zh - 0.02, zh + 0.07, 0.03, 0.09, M['metal' if modern else key]); S(l + 0.05, r_ - 0.05, max(zmin, zh - 0.25), zh - 0.02, 0.055, 0.062, M[key]); return
+  if modern or rt_ in ('kitchen', 'bath', 'wc', 'shop', 'workshop') or rnd_.random() < 0.3:   # roller blind (kitchens: things stand on the counter under it): cassette at the head + blind pulled 20-60% down
+    drop = (zh - zs) * rnd_.uniform(0.2, 0.6)
+    S(l + 0.02, r_ - 0.02, zh - 0.02, zh + 0.07, 0.03, 0.09, M['metal' if modern else key])
+    S(l + 0.05, r_ - 0.05, zh - drop, zh - 0.02, 0.055, 0.062, M[key])
+    S(l + 0.05, r_ - 0.05, zh - drop - 0.03, zh - drop, 0.05, 0.068, M['metal' if modern else key])
+    return
+  S(l, r_, zh + 0.1, zh + 0.125, 0.07, 0.095, M['metal'])   # rail
+  for side in (0, 1):   # two curtains gathered at the sides as folds
+    w_ = min(rnd_.uniform(0.18, 0.3), (r_ - l) * 0.3); a0 = l + 0.01 if side == 0 else r_ - 0.01 - w_   # stacked inside the opening's width: door leaves beside a window stay clear
+    nf = 5
+    for k in range(nf):
+      d_ = 0.07 + (0.02 if k % 2 else 0.0)
+      S(a0 + w_ * k / nf, a0 + w_ * (k + 1) / nf, zs - 0.02 if zs > op['sill'] + 0.01 else zs, zh + 0.1, d_, d_ + 0.012, M[key])
+  if rnd_.random() < 0.5:   # net curtain across the glass
+    M.setdefault('net', flat('fabric_net_voile', (0.95, 0.95, 0.93), rough=0.9, spec=0.2, transmission=0.6))
+    S(l + 0.02, r_ - 0.02, zs + 0.02, zh + 0.05, 0.05, 0.053, M['net'])
 def frame_bars(group, o, c, t, l, r_, zs, zh, fw, depth, at_off, mat, sill=True):
   """jambs + head (+ sill if zs>0) of a frame sitting at plane offset at_off from the wall centreline"""
   if o == 'x':
@@ -300,6 +349,8 @@ for op in P['opens']:
       if o == 'x': box('f0_joinery', l - 0.15, min(c + so * t / 2, c + so * (t / 2 + 0.35)), -0.2, r_ + 0.15, max(c + so * t / 2, c + so * (t / 2 + 0.35)), 0.0, M.get('plinth', M['ext']))
   else:
     s_in = ext_side(op, room); out = -s_in; zs, zh = z0 + op['sill'], z0 + op['head']
+    rt_ = ROOMS[room]['type'] if room in ROOMS else ''
+    if kind != 'shutter' and rt_ in PL.HABITABLE and sp.get('era') not in ('I', 'II') and os.environ.get('SOFT', '1') == '1': soft(op, f, o, c, t, l, r_, zs, zh, s_in, rt_, (room,))
     if K.get('skin') and f >= 1: continue   # curtain-wall skin: the outer skin carries the glazing, the wall only has the opening
     SILLS.append(('x' if o == 'x' else 'y', l + (OX if o == 'x' else OY), r_ + (OX if o == 'x' else OY), zs, c + out * TE / 2 + (OY if o == 'x' else OX)))
     glass = K.get('glass', True); off = out * (t / 2 - 0.09) if kind != 'shutter' else 0.0

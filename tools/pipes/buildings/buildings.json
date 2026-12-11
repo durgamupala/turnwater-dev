@@ -16,7 +16,7 @@
  },
  "kits": {
   "stone_thatch": {
-   "ext": "stone_wall_04",
+   "ext": "white_stucco",
    "ext_in": "white_rough_plaster",
    "int": "white_rough_plaster",
    "floor": "slate_floor",
@@ -36,29 +36,46 @@
    "chimney": "stone_wall_04",
    "tints": {
     "roof": [
-     1.0,
-     0.84,
-     0.6
+     0.86,
+     0.8,
+     0.7
+    ],
+    "ext": [
+     0.97,
+     0.96,
+     0.93
     ]
    },
    "variants": [
     {
-     "ext": "stone_wall_04"
-    },
-    {
-     "ext": "stacked_stone_wall"
-    },
-    {
-     "ext": "old_stone_wall"
+     "ext": "white_stucco"
     },
     {
      "ext": "whitewashed_brick",
      "int": "white_rough_plaster"
+    },
+    {
+     "ext": "white_stucco",
+     "tints": {
+      "roof": [
+       0.86,
+       0.8,
+       0.7
+      ],
+      "ext": [
+       0.95,
+       0.92,
+       0.84
+      ]
+     }
+    },
+    {
+     "ext": "stone_wall_04"
     }
    ]
   },
   "timber_frame": {
-   "ext": "white_plaster_rough_01",
+   "ext": "white_stucco",
    "ext_in": "white_rough_plaster",
    "int": "white_rough_plaster",
    "floor": "old_planks_02",
