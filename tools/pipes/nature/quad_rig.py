@@ -244,12 +244,19 @@ for g_, G in GAITS.items():
   # real stride FREQUENCY; the stride is what the legs can reach (a gallop runs crouched, hips 15% lower), so a
   # shortfall shows as a slower speed and the speed gate catches it
   # a species with a measured speed for this gait sets its own Froude number (deer gallop 12 m/s = Fr ~16, not 3)
-  sp_ = (S.get('speeds_mps') or {}).get(g_); Fr = float(np.clip(sp_ ** 2 / (9.81 * HH), 0.05, 40)) if sp_ else G['froude']
+  sp_ = (S.get('speeds_mps') or {}).get(g_); Fr = float(np.clip(sp_ ** 2 / (9.81 * HH), 0.05, 150)) if sp_ else G['froude']
   v_real = math.sqrt(Fr * 9.81 * HH); lam = 2.3 * Fr ** 0.3 * HH; T = lam / v_real
+  # stride frequency has a ceiling (Heglund & Taylor 1988: gallop ~4.5 M^-0.14 Hz; hare 3.7 Hz, horse 1.9 Hz): past
+  # it, a faster animal lengthens its stride (flight phase) instead of cycling faster (hare at Fr 128 gave 7 Hz)
+  if S.get('mass_kg'): T = max(T, 1 / (4.5 * S['mass_kg'] ** -0.14 * (1.15 if g_ == 'gallop' else 1.0))); lam = v_real * T
   crouch = G.get('crouch', 0.0); hh_ = HH * (1 - crouch); smax_ = 2 * math.sqrt(max(1e-9, (0.97 * LEG) ** 2 - hh_ ** 2))
   # a planted foot sweeps only the ground the body covers while it is down: duty x stride (the whole stride as the sweep
   # made stance feet move 1/duty times faster than the body, so feet skated when the game moved the animal at speed_mps)
-  nF = max(8, int(round(T * FPS))); T = nF / FPS; st_ = min(G['duty'] * lam, smax_); speed = st_ / (G['duty'] * T)
+  nF = max(8, int(round(T * FPS))); T = nF / FPS; lam = v_real * T
+  # duty factor falls with speed (real gallops: ~0.3 cantering, ~0.15 flat out): when the legs cannot sweep duty x
+  # stride, the foot stays down for less of the cycle and the body flies the rest (floor 0.12 gallop, 0.3 trot)
+  if G['duty'] * lam > smax_ and g_ in ('gallop', 'trot'): G = dict(G, duty=max(0.12 if g_ == 'gallop' else 0.3, smax_ / lam))
+  st_ = min(G['duty'] * lam, smax_); speed = st_ / (G['duty'] * T)
   act = bpy.data.actions.new(g_); rig.animation_data_create(); rig.animation_data.action = act
   for t_ in tg.values(): t_.animation_data_create(); t_.animation_data.action = bpy.data.actions.new(g_ + '_ik_' + t_.name)
   for f_ in range(nF + 1):
@@ -267,7 +274,7 @@ for g_, G in GAITS.items():
     for i in range(ns): PB['spine_%d' % i].rotation_euler = (-FX * 0.6 * math.sin(2 * math.pi * u + 0.6 * i), 0.02 * math.sin(2 * math.pi * u), 0)
     head_chain(G.get('head', 0.0) + 0.06 * math.cos(4 * math.pi * u)); tail_wave(u, (0.18 + G['flex']) * (0.3 if 'head' in G else 1))
     key_all(f_)
-  clips[g_] = {'frames': nF + 1, 'seconds': round(nF / FPS, 3), 'speed_mps': round(speed, 3), 'speed_real_mps': round(v_real, 3), 'froude': round(Fr, 2), 'stride_m': round(speed * T, 4), 'stride_real_m': round(lam, 4), 'stance_sweep_m': round(st_, 4), 'loop': True, 'root_motion': 'in place; move the animal at speed_mps'}
+  clips[g_] = {'frames': nF + 1, 'seconds': round(nF / FPS, 3), 'speed_mps': round(speed, 3), 'speed_real_mps': round(v_real, 3), 'froude': round(Fr, 2), 'stride_m': round(speed * T, 4), 'stride_real_m': round(lam, 4), 'stance_sweep_m': round(st_, 4), 'duty': round(G['duty'], 3), 'loop': True, 'root_motion': 'in place; move the animal at speed_mps'}
 def still_clip(name, secs, fn):
   nF = int(secs * FPS); act = bpy.data.actions.new(name); rig.animation_data.action = act
   for t_ in tg.values(): t_.animation_data.action = bpy.data.actions.new(name + '_ik_' + t_.name)
