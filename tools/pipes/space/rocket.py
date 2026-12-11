@@ -122,7 +122,7 @@ def spec(D):
         material='steel', moves={'range_deg': [-6, 6]})
     zt = z_eng + s['throat_r'] * 4.4
     P(id='s%d_thrust' % (si + 1), name='stage %d thrust plate' % (si + 1), shape='disc', material='steel', c=[0, 0, zt + 0.03], r=R * 0.995, t=0.06, axis=[0, 0, 1])
-    zs0 = z if si else max(0.0, zt - 0.6); zs1 = zt + 0.06 + R / 2 + 0.15; Rb = s['skirt_r']   # aft skirt covers the lower dome, flared round a wide cluster
+    zs0 = z if si else 0.0; zs1 = zt + 0.06 + R / 2 + 0.15; Rb = s['skirt_r']   # aft skirt covers the lower dome, flared round a wide cluster
     P(id='s%d_skirt' % (si + 1), name='stage %d engine skirt' % (si + 1), shape='lathe', material='al_li', p0=[0, 0, zs0], axis=[0, 0, 1],
       profile=[[Rb, 0.0], [Rb, 0.25], [R * 1.002 + (Rb - R) * 0.3, (zt - zs0) * 0.8 + 0.25], [R * 1.002, zt - zs0 - 0.05], [R * 1.002, zs1 - zs0]], wall=0.006, sides=64)
     J(id='s%d_thrust_ring' % (si + 1), a='s%d_thrust' % (si + 1), b='s%d_skirt' % (si + 1), kind='weld', at=[R * 0.997, 0, zt + 0.03], axis=[0, 0, 1], d=0.03, material='steel')  # thrust plate to skirt
