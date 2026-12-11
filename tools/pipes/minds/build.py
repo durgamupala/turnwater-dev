@@ -49,6 +49,9 @@ def material(stuff, finish=None):
   if key in MATS: return MATS[key]
   L = LOOKS['looks'].get(stuff)
   if L is None: raise SystemExit('BUILD_FAIL no look for stuff %s: add it to looks.json' % stuff)
+  if finish == 'corroded':   # iron eaten by an electrolyte (a cell's anode): a crust of iron oxide-hydroxide, the ochre
+    O = LOOKS['looks']['ochre']   # look (goethite's orange-brown); rust is not metal. NOT rusty_metal_02's raw colour: that scan is white paint
+    L = dict(L, scan=O['scan'], albedo=O['albedo'], metal=0.0, rough=0.9, contrast=0.4, name=L.get('name', stuff) + ' corroded')
   if finish == 'polished':   # ground and rubbed bright (a mirror): smooth, the scan's wear kept faint
     L = dict(L, rough=0.08, contrast=min(0.15, L.get('contrast', 1.0)), name=L.get('name', stuff) + ' polished')
   m = bpy.data.materials.new(L.get('name', stuff)); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
@@ -116,7 +119,8 @@ def make_shape(kind, d, name):
     lathe(bm, [(0, -h / 2), (r - e, -h / 2), (r, -h / 2 + e), (r, h / 2 - e), (r - e, h / 2), (0, h / 2)], seg_for(r))
   elif kind in ('tube', 'ring'):
     ro, ri, h = d['r_out'], d['r_in'], d['h']
-    lathe(bm, [(ri, -h / 2), (ro, -h / 2), (ro, h / 2), (ri, h / 2)], seg_for(ro))
+    e = min(0.002, 0.25 * (ro - ri), 0.1 * h)   # eased rims: no knife edges (a thrown pot's lip is rounded)
+    lathe(bm, [(ri + e, -h / 2), (ro - e, -h / 2), (ro, -h / 2 + e), (ro, h / 2 - e), (ro - e, h / 2), (ri + e, h / 2), (ri, h / 2 - e), (ri, -h / 2 + e)], seg_for(ro))
   elif kind == 'sphere':
     bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=d['r'])
   elif kind == 'cone':
@@ -242,8 +246,10 @@ hinge_at = {}
 for j in D.get('joints', []):
   if j['kind'] == 'hinge': hinge_at.setdefault(j['a'], np.asarray(j['at'], float))
 moving = {mv['part']: mv for mv in D.get('moves', [])}
+anodes = {c['anode'] for n in D.get('nets', []) for c in n.get('cells', [])}   # a cell's anode dissolves: iron ones rust
 for p in D['parts']:
-  P = S.Part(p); parts[p['id']] = P; m = material(p['material'], p.get('finish')); dd = P.d
+  fin = p.get('finish') or ('corroded' if p['id'] in anodes and p['material'] in ('iron', 'steel') else None)
+  P = S.Part(p); parts[p['id']] = P; m = material(p['material'], fin); dd = P.d
   cov = p.get('covered')
   if cov and P.kind == 'rod_path':   # a wire wound over with thread (cotton-covered hook-up wire): the thread is what shows
     m = material(cov['material']); dd = dict(P.d, r=P.d['r'] + cov.get('t_m', 0.0003))

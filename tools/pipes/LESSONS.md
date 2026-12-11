@@ -317,6 +317,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 
 - Paste gate contact on raised bodies (11 Dec, vehicles): a car body ~15 cm off the ground casts a real sun shadow under it, read as "contact shadow too black 92%"; a ladder's raised rungs read as "no contact". Fix: if the whole-footprint contact fails, retry on touching columns only (base within PASTE_TOUCH 6% of height of the local lowest base, window PASTE_TOUCH_WIN 0.6). Passing shots are never re-judged; on 279 old field shots only the wooden_ladder control changed (FIX -> PASS). JSON shows contact_full + touch_cols when used.
 
+## rusty_metal_02 is white paint with rust spots (minds, 11 Dec)
+- Problem: using that Poly Haven scan's raw colour for rusted iron gave white plates with orange flecks. The patches gate passed it because the plates were small in frame.
+- Fix: rust = iron oxide-hydroxide, so use the ochre look (graded albedo 0.30/0.09/0.035 on rock_face_03 detail), non-metal, rough 0.9. minds/build.py now gives cell anodes (iron/steel) the 'corroded' finish automatically: anodes dissolve.
+- Gate: always look at a close-up crop of small parts; frame-level gates miss them.
+- Also: tube/ring rims are now eased (2 mm max), like box and cylinder edges were.
 ## Material crops landed on the wrong part; ropes read as plastic (11 Dec, asm4)
 - Problem: the iron crop of the windlass showed the oak drum (the shaft's bounding box holds the drum); the rope crop was a wide view of a smooth pale tube.
 - Fix: craft.py writes raw_N.matid.json (material -> ID colour); crops.py samples the matid map at every hit (aim point and frame corners) so a crop counts only texels of its class; crop_targets.py lists every part of a class (biggest first, 60 tries each) with surface sample points (assembly BOM samples_rel) to aim at, and frames rods/cords at 6x their thickness. Cords r >= 4 mm are built as three twisted strands.
