@@ -119,6 +119,15 @@ for o in [x for x in bpy.data.objects if x.get('tw') is not None]:     # live ob
     o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(want - _j.loads(tw_)['front_az'], 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
     bpy.context.view_layer.update()
 BUILDING = any(isinstance(o.get('tw'), str) and '"building"' in o.get('tw') for o in bpy.data.objects)
+SPEC_MAX = float(os.environ.get('SPEC_MAX', '0.2' if not STUDIO else '9'))
+for m_ in {sl.material for o in bpy.data.objects if o.type == 'MESH' and o != g for sl in o.material_slots if sl.material and sl.material.use_nodes}:
+  # field: rough wood/stone/hide tops mirrored the bright sky at the grazing view and read grey-white, then the meter
+  # darkened the rest (build thread 11 Dec: ladder control rung tops luma 0.66 sat 0.06 vs brown sides). Cap dielectric
+  # specular on the subject; metals keep theirs.
+  for nd_ in m_.node_tree.nodes:
+    if nd_.type == 'BSDF_PRINCIPLED' and not nd_.inputs['Metallic'].is_linked and nd_.inputs['Metallic'].default_value < 0.5:
+      si_ = nd_.inputs['Specular IOR Level']
+      if not si_.is_linked: si_.default_value = min(si_.default_value, SPEC_MAX)
 CAO = float(os.environ.get('CONTACT_AO', '0.55'))
 if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get('WATERLINE'):
   # contact darkening: a shadow catcher only gets the sun shadow, so where a thing touches the soil there is no occlusion

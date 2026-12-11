@@ -81,8 +81,8 @@ mkdir -p $R/final/shots
 for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb)
   $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_studio.png late_afternoon 640 studio > /dev/null 2>&1
   ev=$(python3 -c "import json;print(next((str(p.get('field_elev','')) for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'),''))")   # props.json field_elev: things photographed from above (querns, hearths)
-  if [ -n "$ev" ]; then CAM_ELEV=$ev $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1
-  else $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1; fi
+  if [ -n "$ev" ]; then UPMASK=1 CAM_ELEV=$ev $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1
+  else UPMASK=1 $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1; fi
 done
 # controls: a REAL scanned object of the same kind (Poly Haven CC0) through the same shot. If the control fails the
 # image-stat checks, the shot/renderer is off, not the asset (10 Dec: every prop read low-contrast vs museum photos)
@@ -105,7 +105,7 @@ PY
 for d in $R/controls/*/; do m=$(basename $d); [ -f $d/$m.gltf ] || continue
   $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $d/$m.gltf $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/control_${m}_studio.png late_afternoon 640 studio > /dev/null 2>&1 || true
   # big outdoor subjects (logs, boulders, fire rings) are photographed where they lie: their control is the field shot
-  $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $d/$m.gltf $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
+  UPMASK=1 $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $d/$m.gltf $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
 done
 python3 - "$P/props.json" "$R" > $R/final/photo_items.json <<'EOF'
 import json, sys, os
@@ -123,7 +123,7 @@ EOF
 python3 $(dirname $P)/qa/photo_ref.py $R/final/photo_items.json $R/final/photo || true
 # object colour (build thread's invent/colour_gate.py): the item's own pixels vs the objects in real photos; catches
 # bleached/pale items that whole-frame stats miss (owner 11 Dec: pale quern, white sledge)
-python3 -c "import json;print(json.dumps([dict(id=i['id'],query=i['query'],renders=[r for r in i['renders'] if r.endswith('_studio.png') and '/control_' not in r]) for i in json.load(open('$R/final/photo_items.json'))]))" > $R/final/colour_items.json
+python3 -c "import json;print(json.dumps([dict(id=i['id'],query=i['query'],renders=[r for r in i['renders'] if r.endswith('_studio.png') and '/control_' not in r],tops=[r for r in i['renders'] if r.endswith('_field.png')]) for i in json.load(open('$R/final/photo_items.json'))]))" > $R/final/colour_items.json
 python3 $(dirname $P)/invent/colour_gate.py $R/final/colour_items.json $R/final/photo/colour.json > $R/final/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/final/colour.log)"
 grep -h '^COLOUR' $R/final/colour.log | cut -c1-200 || true
 # usability: what each item is for, measured and checked (water held, grip, seat, one-person carry)
