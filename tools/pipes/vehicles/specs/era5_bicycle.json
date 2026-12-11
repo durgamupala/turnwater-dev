@@ -40,7 +40,26 @@
    "size": 0.12,
    "mass": 0.4
   },
-  "density_note": "effective: thin-wall steel tube (~1 mm) and air-filled tyres modelled as solid parts; 18 kg real"
+  "density_note": "effective: thin-wall steel tube (~1 mm) and air-filled tyres modelled as solid parts; 18 kg real",
+  "features_required": [
+   "bell",
+   "lamp",
+   "basket",
+   "brake_lever",
+   "pedals"
+  ],
+  "item_type": "bicycle",
+  "contents": [
+   {
+    "id": "basket_loaf",
+    "kind": "food",
+    "name": "loaf of bread",
+    "uses": [
+     "eat",
+     "cut"
+    ]
+   }
+  ]
  },
  "engine": {
   "need": "vehicle",

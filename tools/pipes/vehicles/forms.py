@@ -17,10 +17,41 @@
 #             radiator, wooden dash, lacquered body tub with leather bench, raked steering column, mudguards, lamps
 #   glider  - era V primary glider (original): high fabric wing on struts over a wooden keel girder and skid, open seat,
 #             girder boom to the tail, wire bracing; parked on its skid and one wingtip
+#   biplane - era VI two-seat biplane (original): fabric fuselage, staggered wings, struts and wires, inline engine,
+#             wooden propeller, V-strut undercarriage, tailskid; parked tail-down
 # Frame while building: x along the length (front at +x), z up, ground at z = 0.
 import bpy, bmesh, math, mathutils
 from mathutils import Vector as V3
 bb = F.get('hull_m') or F['bbox_m']; L_, W_, H_ = bb   # hull_m: hull only, when masts/rig make the overall bbox bigger
+
+
+def open_vessel(c_top, size, mat, wall=0.008, round_=False):
+  """an open-topped container (basket, cup holder, bucket, locker): box or cylinder with its top face removed, walls
+  solidified. c_top = centre of the open top; size = (sx, sy, depth) or (r, r, depth)"""
+  sx, sy, d = size; bm = bmesh.new()
+  if round_: bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=sx, radius2=sx, depth=d)
+  else:
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts: v.co = V3((v.co.x * sx, v.co.y * sy, v.co.z * d))
+  top = max(bm.faces, key=lambda f: f.calc_center_median().z); bmesh.ops.delete(bm, geom=[top], context='FACES')
+  for v in bm.verts: v.co += c_top - V3((0, 0, d / 2))
+  me = bpy.data.meshes.new('vessel'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('vessel', me); bpy.context.collection.objects.link(o)
+  bpy.context.view_layer.objects.active = o; md = o.modifiers.new('w', 'SOLIDIFY'); md.thickness = wall; md.offset = 1.0
+  bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.modifier_apply(modifier='w')
+  me.uv_layers.new(); log_uv(o); return finish(o, mat)
+
+
+def feat(name, kind, pos, **kw):
+  """declare a working feature at a point of the built thing: kind sound (cue), light (dir, colour), holder (r, depth: an
+  open cavity that holds things), control (reach_from: the use point whose occupant works it), openable (hinge), seat"""
+  FEAT.append(dict(name=name, kind=kind, pos=V3(pos), **kw))
+
+def feat_xf(M_):
+  """move declared features with the parts when a form is posed (lean, roll, pitch, re-grounding)"""
+  for f in FEAT:
+    f['pos'] = M_ @ V3(f['pos'])
+    if 'dir' in f: f['dir'] = (M_.to_3x3() @ V3(f['dir'])).normalized()
+  for i, u in enumerate(USE): p_ = M_ @ V3(u[1:4]); USE[i] = (u[0], p_.x, p_.y, p_.z)
 
 
 def log_uv(o):
@@ -245,6 +276,7 @@ def _steam_works(sec, nx):
   buff = _mat('funnel_buff', None, 'rusty_painted_metal', 1.0, target=tuple(S_.get('funnel_paint', (0.42, 0.3, 0.12))), contrast=0.3)
   black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5)
   bronze = _mat('bronze', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.28, 0.14), contrast=0.4)
+  steel = _mat('steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.42, 0.4, 0.37), contrast=0.3)
   # deck: a slab following the sheer, inside the rails
   bm = bmesh.new(); rows = []
   for i in range(nxs + 1):
@@ -299,7 +331,29 @@ def _steam_works(sec, nx):
   for k in range(4):
     a = 2 * math.pi * k / 4 + 0.3
     panel(V3((0, 0, 0.42)), (0.05, 0.32, 0.6), bronze, bevel=0.3).matrix_world = Matrix.Translation(hub) @ Matrix.Rotation(a, 4, 'X') @ Matrix.Rotation(0.5, 4, 'Z')   # pitched blade
-  USE.append(('helm', xw, 0, zw_ + 0.2)); USE.append(('board', 0.0, W_ / 2, zd)); USE.append(('hold', L_ * 0.18, 0, zd + 0.7))
+  # working features: whistle, bell, navigation lights, wheel + engine telegraph, anchor, hatches, boats, derrick
+  wp = f0 + (f1 - f0) * 0.75 + V3((fr * 1.25 + 0.06, 0, 0)); bar(wp, wp + V3((0, 0, 0.45)), 0.05, bronze, sides=12); bar(wp + V3((-0.2, 0, -0.05)), wp, 0.015, bronze, sides=6)
+  feat('ship_whistle', 'sound', wp + V3((0, 0, 0.2)), cue='ship_whistle', does='pulled by a lanyard from the wheelhouse')
+  bp_ = V3((L_ * 0.36, 0, zd)); bar(bp_, bp_ + V3((0, 0, 1.1)), 0.05, black, sides=8); bar(bp_ + V3((0, 0, 1.1)), bp_ + V3((0, 0, 1.15)), 0.1, black, sides=8)
+  tube([bp_ + V3((0, 0, 1.06)), bp_ + V3((0, 0, 0.92)), bp_ + V3((0, 0, 0.8))], 0.1, bronze, taper=-0.9, seg=16, wide=1.0, tall=1.0)
+  feat('ship_bell', 'sound', bp_ + V3((0, 0, 0.92)), cue='ship_bell', does='rung for the watch and in fog')
+  for sgn, col, nm_ in ((1, [0.15, 1.0, 0.3], 'starboard_light'), (-1, [1.0, 0.1, 0.08], 'port_light')):
+    lp_ = V3((xw + 0.4, sgn * 1.75, zw_ + 1.5)); panel(lp_, (0.3, 0.06, 0.3), black, bevel=0.15); panel(lp_ + V3((0.16, 0, 0)), (0.015, 0.12, 0.2), steel, bevel=0.3)
+    feat(nm_, 'light', lp_ + V3((0.17, 0, 0)), dir=V3((1, 0, 0)), colour=col, lumens=80, source='oil')
+  mh_ = V3((L_ * 0.3 - 0.2, 0, zd + S_.get('mast_h', 10.0) * 0.7)); bar(mh_ + V3((-0.1, 0, 0)), mh_ + V3((0.12, 0, 0)), 0.1, bronze, sides=12); panel(mh_ + V3((0.13, 0, 0)), (0.012, 0.14, 0.14), steel, bevel=0.4)
+  feat('masthead_light', 'light', mh_ + V3((0.14, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.92, 0.75], lumens=120, source='oil')
+  whl = V3((xw + 0.6, 0, zw_ + 1.0)); ring(whl, 0.45, 0.025, w, seg=40, rseg=6).matrix_world = Matrix.Translation(whl) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ Matrix.Translation(-whl)
+  bar(whl + V3((-0.12, 0, 0)), whl + V3((0.25, 0, 0)), 0.05, bronze, sides=10)   # hub on its pedestal shaft
+  for k in range(8): a_ = math.pi * k / 4; bar(whl, whl + V3((0, math.cos(a_), math.sin(a_))) * 0.55, 0.018, w, sides=6)   # spokes run out past the rim as handles
+  feat('ships_wheel', 'control', whl, reach_from='helm', does='steers by chains to the rudder', tags=['helm'])
+  tg = V3((xw + 0.5, 0.4, zw_ + 0.4)); bar(tg, tg + V3((0, 0, 0.9)), 0.05, bronze, sides=10); bar(tg + V3((0, -0.08, 0.95)), tg + V3((0, 0.08, 0.95)), 0.16, bronze, sides=18)
+  feat('engine_telegraph', 'control', tg + V3((0, 0, 0.95)), reach_from='helm', does='orders ahead / stop / astern to the engine room')
+  an = V3((L_ / 2 - 1.6, -1.4, sec(0.9)[1] - 0.3)); bar(an + V3((0, 0, 0.3)), an + V3((0, 0, -0.5)), 0.05, black, sides=8)
+  tube([an + V3((-0.3, 0, -0.35)), an + V3((0, 0, -0.55)), an + V3((0.3, 0, -0.35))], 0.04, black, taper=0.0, seg=8)
+  feat('anchor', 'control', an, does='let go from the bow; the windlass heaves it up', tags=['anchor'])
+  for xq in (L_ * 0.18, -L_ * 0.25): feat('hatch_%s' % ('fore' if xq > 0 else 'aft'), 'openable', V3((xq, 0, zd + 0.7)), hinge=[1, 0, 0], does='hatch boards lift off to the hold')
+  feat('lifeboat', 'openable', V3((xh - 1.0, hwid / 2 - 0.45, zd + hh + 0.55 + 0.42 * 0.6)), hinge=[1, 0, 0], does='lowered on falls; oars inside')
+  USE.append(('helm', xw + 0.1, 0, zw_ + 0.9)); USE.append(('board', 0.0, W_ / 2, zd)); USE.append(('hold', L_ * 0.18, 0, zd + 0.7))
 
 
 def plankboat():
@@ -517,10 +571,21 @@ def bicycle():
     if u < 0.5: q = bb_ + (ra - bb_) * (u * 2); rad = 0.09 + (0.035 - 0.09) * (u * 2); ch.append(q + V3((0, 0.06, rad)))
     else: q = ra + (bb_ - ra) * ((u - 0.5) * 2); rad = 0.035 + (0.09 - 0.035) * ((u - 0.5) * 2); ch.append(q + V3((0, 0.06, -rad)))
   tube(ch, 0.004, steel, taper=0.0, seg=6, wide=1.2, tall=0.8)
+  # working features: bell, lamp, basket, brake (era V safety bicycle)
+  bl_ = barp[-1] + V3((0.0, -0.05, 0.03)); ring(bl_ + V3((0, 0, 0.02)), 0.02, 0.012, steel, seg=16, rseg=6); bar(barp[-1] + V3((0, -0.05, 0)), bl_ + V3((0, 0, 0.02)), 0.005, steel, sides=6)
+  feat('bell', 'sound', bl_ + V3((0, 0, 0.02)), cue='bicycle_bell', reach_from='ride', tags=['bell'])
+  lp = ht + V3((0.07, 0, -0.06)); bar(lp + V3((-0.07, 0, 0)), lp + V3((0.04, 0, 0)), 0.045, steel, sides=14); panel(lp + V3((0.045, 0, 0)), (0.01, 0.07, 0.07), steel, bevel=0.45)
+  feat('lamp', 'light', lp + V3((0.05, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.8, 0.5], lumens=30, source='oil')
+  bk = stem + V3((0.2, 0, -0.08)); open_vessel(bk, (0.15, 0.17, 0.2), 'pine', wall=0.01); bar(stem, bk + V3((-0.1, 0, 0)), 0.006, steel, sides=4)
+  feat('basket', 'holder', bk, r=0.12, depth=0.18, reach_from='ride', does='carries bread, a bag, tools')
+  for sgn in (-1, 1): bar(barp[0 if sgn < 0 else -1] + V3((-0.04, 0, -0.01)), barp[0 if sgn < 0 else -1] + V3((-0.1, -sgn * 0.0, -0.05)), 0.005, steel, sides=4)
+  feat('brake_lever', 'control', barp[-1] + V3((-0.08, 0, -0.04)), reach_from='ride', does='spoon brake on the front tyre', tags=['brake'])
+  feat('pedals', 'control', bb_ + V3((math.cos(0.6) * 0.17, 0.15, math.sin(0.6) * 0.17)), reach_from='ride', does='chain drive to the rear wheel')
   # parked as photographed: leaning a few degrees onto a side stand on the non-drive side. Bolt upright on two tyres it
   # would fall over, and reads as placed (owner 11 Dec: things look pasted)
   lean = math.radians(F.get('lean_deg', 8)); Rx = Matrix.Rotation(-lean, 4, 'X')
   for o in parts: o.matrix_world = Rx @ o.matrix_world
+  feat_xf(Rx)
   piv = Rx @ (bb_ + V3((-0.1, -0.045, 0.0))); foot = V3((piv.x - 0.12, piv.y - 0.09, 0.012))
   bar(piv, foot, 0.009, steel, sides=8); bar(foot + V3((0.03, 0, 0)), foot + V3((-0.03, -0.01, 0)), 0.012, steel, sides=8)
   sp = Rx @ sp; stem = Rx @ stem
@@ -582,7 +647,7 @@ def motorcar():
     for k in range(4): panel(V3((xd + 0.12 + k * 0.08, sgn * 0.302, zc + 0.36)), (0.035, 0.01, 0.22), black, bevel=0.2)   # louvres
   bar(V3((xd + 0.02, 0, zt - 0.02)), V3((xrad - 0.04, 0, zt - 0.02)), 0.012, brass, sides=8)          # bonnet hinge
   # dash and body tub
-  bw = F.get('body_w', 1.12); zf = zc + 0.07; xb0 = xr - 0.32; xs = xb0 + 0.78   # seat box ends at xs; footwell to the dash
+  bw = F.get('body_w', 1.12); zf = zc + 0.07; xb0 = xr - 0.2; xs = xb0 + 0.78   # seat box ends at xs; footwell to the dash
   panel(V3((xd, 0, zf + 0.3)), (0.04, bw - 0.1, 0.6), wood, bevel=0.15)                                # dash board
   panel(V3(((xb0 + xd) / 2, 0, zf)), (xd - xb0, bw, 0.03), wood, bevel=0.2)                           # floor
   hs, hf = 0.56, 0.3
@@ -612,6 +677,32 @@ def motorcar():
     bar(lamp + V3((0, 0, -0.12)), lamp + V3((0, 0, 0.12)), 0.06, black, sides=14); bar(lamp + V3((0.05, 0, 0)), lamp + V3((0.08, 0, 0)), 0.045, brass, sides=14)
     hl = V3((xrad + 0.02, sgn * 0.42, zc + 0.5))                                                       # head lamps by the radiator
     bar(hl + V3((-0.12, 0, 0)), hl + V3((0.06, 0, 0)), 0.08, brass, sides=18); bar(hl + V3((-0.05, 0, -0.08)), V3((xrad - 0.03, sgn * 0.3, zc + 0.3)), 0.012, black, sides=6)
+  # working features (owner 11 Dec: every thing comes with what belongs to it, each used its own way)
+  hp = V3((xs + 0.05, -(bw / 2 + 0.07), zf + 0.5))                                                   # bulb horn on the body side by the driver's hand
+  tube([hp, hp + V3((0.25, 0, 0.02)), hp + V3((0.45, -0.03, 0.1)), hp + V3((0.55, -0.05, 0.18))], 0.03, brass, taper=-1.6, seg=12, wide=1.0, tall=1.0)
+  tube([hp + V3((-0.05, 0, 0)), hp + V3((-0.12, 0, 0)), hp + V3((-0.17, 0, 0.0))], 0.045, rubber, taper=-0.3, seg=12, wide=1.0, tall=1.0)
+  feat('horn', 'sound', hp + V3((-0.12, 0, 0)), cue='bulb_horn', reach_from='drive')
+  for sgn in (-1, 1):
+    hl = V3((xrad + 0.02, sgn * 0.42, zc + 0.5)); panel(hl + V3((0.062, 0, 0)), (0.012, 0.13, 0.13), steel, bevel=0.45)   # lens
+    feat('head_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', hl + V3((0.07, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.86, 0.62], lumens=500, source='acetylene')
+    feat('side_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', V3((xd + 0.065, sgn * (bw / 2 + 0.08), zf + 0.5)), dir=V3((1, 0, 0)), colour=[1.0, 0.8, 0.55], lumens=60, source='oil')
+  feat('starting_crank', 'control', V3((xrad + 0.16, 0, zc - 0.08)), does='turns the engine over to start it')
+  feat('steering_wheel', 'control', sc1, reach_from='drive', does='steers the front wheels')
+  for xo, nm_, ds in ((0.05, 'hand_brake', 'locks the rear wheels'), (-0.18, 'gear_lever', 'two speeds and reverse')):
+    a_ = V3((xs + xo, -(bw / 2 + 0.06), zf + 0.02)); b_ = a_ + V3((0.08, 0, 0.62)); bar(a_, b_, 0.016, black, sides=8); bar(b_, b_ + V3((0, 0, 0.06)), 0.024, wood, sides=10)
+    feat(nm_, 'control', b_ + V3((0, 0, 0.04)), reach_from='drive', does=ds, tags=['brake'] if 'brake' in nm_ else [])
+  xm_ = (xr + xf) / 2; zrb = zc - 0.08 + 0.013
+  bt = V3((xm_ + 0.15, tr / 2 + 0.02, zrb + 0.3)); open_vessel(bt, (0.22, 0.15, 0.3), wood, wall=0.012)     # luggage basket on the running board
+  feat('luggage_basket', 'holder', bt, r=0.14, depth=0.28, does='carries bags, a hamper, tools')
+  cp = V3((xs - 0.12, bw / 2 - 0.08, zf + 0.5)); open_vessel(cp, (0.045, 0.045, 0.12), brass, wall=0.004, round_=True)   # cup / flask holder inside the body side by the passenger
+  feat('cup_holder', 'holder', cp, r=0.04, depth=0.11, reach_from='sit', does='holds a flask or cup')
+  gp = V3((xs + 0.15, 0.3, zf + 0.1)); panel(gp, (0.32, 0.3, 0.16), _mat('gram_case', (0.5, 0.33, 0.2), 'brown_leather', 3.0), bevel=0.15)   # portable wind-up gramophone at the passenger's feet
+  bar(gp + V3((0.0, 0.15, 0.02)), gp + V3((0.0, 0.24, 0.02)), 0.008, steel, sides=6); bar(gp + V3((0.0, 0.24, 0.02)), gp + V3((0.0, 0.24, 0.1)), 0.012, wood, sides=8)   # winding crank
+  feat('gramophone', 'sound', gp + V3((0, 0, 0.08)), cue='gramophone', reach_from='sit', tags=['music'], does='lid opens, wind the crank, a record plays (the era before car radios)')
+  tb = V3((xm_ + 0.1, -(tr / 2 + 0.02), zrb + 0.13)); panel(tb, (0.5, 0.2, 0.24), black, bevel=0.1); panel(tb + V3((0, 0, 0.13)), (0.52, 0.22, 0.02), black, bevel=0.2)
+  feat('toolbox', 'openable', tb + V3((0, 0, 0.14)), hinge=[1, 0, 0], does='tools and a tyre pump inside')
+  feat('bonnet', 'openable', V3((xd + Lb / 2, 0, zt)), hinge=[1, 0, 0], does='opens on its centre hinge to the engine')
+  feat('fuel_cap', 'openable', V3((xrad, 0, zt + 0.09)), hinge=[0, 1, 0], does='radiator water filler')
   USE.append(('drive', xb0 + 0.4, -0.25, zf + 0.36)); USE.append(('sit', xb0 + 0.4, 0.25, zf + 0.36))
   USE.append(('door', (xs + xd) / 2, -bw / 2, zf + 0.2)); USE.append(('crank', xrad + 0.1, 0, zc + 0.12)); USE.append(('bonnet', xd + Lb / 2, 0.3, zt))
 
@@ -684,14 +775,102 @@ def glider():
       bar(pst + V3((0, 0, 0.35)), V3((xle - ch * 0.4, sgn * span * yf, zw + 0.06)), 0.0025, steel, sides=4)
   bar(pst, pst + V3((0, 0, 0.38)), 0.02, pine, sides=6)                                         # king post
   for xx in (xt + 0.3, xt + 0.6): bar(V3((xx, 0, 0.6 + 0.35)), V3((xx, -1.2, 0.56)), 0.0025, steel, sides=4); bar(V3((xx, 0, 0.95)), V3((xx, 1.2, 0.56)), 0.0025, steel, sides=4)
+  bar(seat + V3((-0.05, -0.14, 0.2)), seat + V3((0.15, 0.14, 0.03)), 0.012, leather, sides=6)   # lap strap
+  feat('lap_strap', 'control', seat + V3((0.05, 0, 0.12)), reach_from='sit', tags=['seat_belt'], does='buckles the pilot to the seat')
+  feat('control_stick', 'control', seat + V3((0.3, 0, 0.45)), reach_from='sit', tags=['stick'], does='elevator and ailerons by cable')
+  feat('rudder_bar', 'control', seat + V3((0.7, 0.0, -0.3)), reach_from='sit', does='rudder by cable, feet on the bar')
+  feat('launch_hook', 'control', V3((xs0 + 0.25, 0, 0.32)), does='bungee rope hooks on for the launch')
+  USE.append(('sit', seat.x, 0, seat.z + 0.05)); USE.append(('lift_tip', xle - ch / 2, -span / 2, zw)); USE.append(('launch_hook', xs0 + 0.25, 0, 0.32))
   # parked: rolled onto one wingtip (a glider on the ground rests on its skid and a tip)
   zt_ = zw + span / 2 * math.tan(math.radians(1.5)); roll = math.atan2(zt_ - 0.01, span / 2) * F.get('roll_frac', 1.0)
   Rr = Matrix.Rotation(roll, 4, 'X')
   for o in parts: o.matrix_world = Rr @ o.matrix_world
+  feat_xf(Rr)
   bpy.context.view_layer.update()
   zmin = min((o.matrix_world @ v.co).z for o in parts for v in o.data.vertices)
   for o in parts: o.matrix_world = Matrix.Translation(V3((0, 0, -zmin))) @ o.matrix_world
-  USE.append(('sit', seat.x, 0, seat.z + 0.05)); USE.append(('lift_tip', xle - ch / 2, -span / 2, 0.1)); USE.append(('launch_hook', xs0 + 0.25, 0, 0.32))
+  feat_xf(Matrix.Translation(V3((0, 0, -zmin))))
 
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider}[F['form']]()
+def biplane():
+  """era VI two-seat biplane (original design): fabric-covered box fuselage tapering to the tail, staggered upper and
+  lower wings with interplane struts and flying wires, an inline engine under a sheet-metal cowling, a two-blade
+  laminated wooden propeller, V-strut undercarriage with spoked wheels, a tailskid, two open cockpits.
+  Parked tail-down on its wheels and skid."""
+  span = F.get('span_m', 10.0); ch = F.get('chord_m', 1.6); gap = F.get('gap_m', 1.6); Lf = L_
+  fab = _mat('doped_fabric', None, 'rough_linen', 1.0, target=tuple(F.get('fabric', (0.4, 0.36, 0.26))), contrast=0.6)
+  body = _mat('fuselage_fabric', None, 'rough_linen', 1.0, target=tuple(F.get('body', (0.14, 0.16, 0.1))), contrast=0.6)
+  steel = _mat('steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.38, 0.35), contrast=0.3)
+  black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5)
+  rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03)); leather = _mat('seat_leather', (0.85, 0.6, 0.42), 'brown_leather', 3.0)
+  R = F.get('wheel_r', 0.36); xg = Lf * 0.32; zf = R + 0.55         # undercarriage axle x, fuselage bottom at the wings
+  xn = Lf / 2; xt = -Lf / 2                                          # nose / tail
+  # fuselage: rounded box lofted from the cowling to the tail post
+  st = 18; bm = bmesh.new(); rows = []
+  for i in range(st + 1):
+    u = i / st; x = xn - 0.6 - u * (Lf - 0.6)
+    w2 = 0.45 * (1 - 0.88 * max(0.0, (u - 0.25) / 0.75) ** 1.1); hb = 1.0 * (1 - 0.7 * max(0.0, (u - 0.25) / 0.75)); zb = zf + 0.4 * max(0.0, (u - 0.3) / 0.7) ** 1.3
+    ring_ = []
+    for k in range(16):
+      a = 2 * math.pi * k / 16; cy, cz = math.cos(a), math.sin(a)
+      sq = lambda c_: math.copysign(abs(c_) ** 0.45, c_)   # super-ellipse: flat sides, rounded corners (stringers under fabric)
+      ring_.append(bm.verts.new(V3((x, w2 * sq(cy), zb + hb / 2 + hb / 2 * sq(cz)))))
+    rows.append(ring_)
+  for i in range(st):
+    for k in range(16): bm.faces.new((rows[i][k], rows[i][(k + 1) % 16], rows[i + 1][(k + 1) % 16], rows[i + 1][k]))
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('fuselage'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('fuselage', me); bpy.context.collection.objects.link(o); log_uv(o); finish(o, body)
+  # engine cowling and propeller
+  tube([V3((xn - 0.62, 0, zf + 0.5)), V3((xn - 0.2, 0, zf + 0.52)), V3((xn, 0, zf + 0.52))], 0.48, steel, taper=0.25, seg=20, wide=1.0, tall=1.05)
+  for k in range(3): bar(V3((xn - 0.5 + k * 0.12, -0.3, zf + 1.02)), V3((xn - 0.5 + k * 0.12, 0.3, zf + 1.02)), 0.012, black, sides=6)   # cowl louvres
+  bar(V3((xn - 0.5, 0.3, zf + 0.85)), V3((xn - 1.6, 0.42, zf + 0.85)), 0.05, black, sides=10)        # exhaust stack
+  hub = V3((xn + 0.08, 0, zf + 0.52)); bar(hub, hub + V3((0.12, 0, 0)), 0.09, w_ := F.get('wood', 'oak'), sides=12)
+  for sgn in (-1, 1):   # two-blade prop: tapered, twisted
+    tube([hub + V3((0.06, 0, 0)), hub + V3((0.06, 0, sgn * 0.6)), hub + V3((0.06, 0, sgn * 1.25))], 0.07, w_, taper=0.55, seg=8, wide=1.6, tall=0.35)
+  # wings: staggered upper over the fuselage on cabane struts, lower through the fuselage bottom
+  xl = xn - 1.25; stag = F.get('stagger_m', 0.35); zl = zf + 0.08; zu = zl + gap
+  for sgn in (-1, 1):
+    wing_panel(sgn * 0.47, sgn * span / 2 * 0.92, ch, 0.1, xl, zl, fab, dihedral=math.radians(2.5), tipround=0.12)
+    wing_panel(sgn * 0.02, sgn * span / 2, ch, 0.1, xl + stag, zu, fab, dihedral=math.radians(1.5), tipround=0.12)
+    for yy in (span * 0.17, span * 0.38):   # interplane struts (two bays) and cabanes
+      for xo in (0.25, 1.2):
+        zlo = zl + yy * math.tan(math.radians(2.5)) + 0.08; zhi = zu + yy * math.tan(math.radians(1.5)) - 0.0
+        bar(V3((xl - xo, sgn * yy, zlo)), V3((xl + stag - xo, sgn * yy, zhi)), 0.022, 'pine', sides=8)
+      bar(V3((xl - 0.25, sgn * yy, zl + 0.1)), V3((xl + stag - 1.2, sgn * yy, zu)), 0.003, steel, sides=4)   # flying / landing wires
+      bar(V3((xl - 1.2, sgn * yy, zl + 0.1)), V3((xl + stag - 0.25, sgn * yy, zu)), 0.003, steel, sides=4)
+    for xo in (0.3, 1.1): bar(V3((xl - xo, sgn * 0.4, zf + 1.0)), V3((xl + stag - xo, sgn * 0.3, zu - 0.02)), 0.02, steel, sides=6)   # cabane
+  # tail: stabiliser, fin and rudder
+  zt = zf + 0.4 + 0.3
+  for sgn in (-1, 1): wing_panel(sgn * 0.05, sgn * 1.6, 0.9, 0.06, xt + 1.0, zt + 0.05, fab, tipround=0.35)
+  o = wing_panel(0.05, 1.15, 0.95, 0.06, xt + 1.05, 0.0, fab, tipround=0.45); o.data.transform(Matrix.Translation(V3((0, 0, zt + 0.25))) @ Matrix.Rotation(math.pi / 2, 4, 'X')); o.data.update()
+  bar(V3((xt + 0.45, 0, zt + 0.05)), V3((xt + 0.2, 0, 0.12)), 0.025, 'oak' if 'oak' in M else 'pine', sides=8)   # tailskid (ground set by the parked pitch)
+  # undercarriage: V struts, axle, spoked wheels
+  for sgn in (-1, 1):
+    wc = V3((xg, sgn * 0.85, R)); spoked_wheel(wc, R, steel, rubber, steel, n=24)
+    for dx in (0.45, -0.25): bar(wc + V3((0, -sgn * 0.08, 0)), V3((xg + dx, sgn * 0.35, zf + 0.05)), 0.024, 'pine', sides=8)
+  bar(V3((xg, -0.95, R)), V3((xg, 0.95, R)), 0.025, steel, sides=8)
+  # cockpits: dark openings with leather coamings, two seats in tandem
+  for xc in (xl - 0.9, xl - 2.1):
+    panel(V3((xc, 0, zf + 1.0)), (0.7, 0.6, 0.04), black, bevel=0.3); tube([V3((xc + 0.38, -0.32, zf + 1.02)), V3((xc + 0.38, 0.32, zf + 1.02))], 0.035, leather, taper=0.0, seg=6)
+    panel(V3((xc + 0.45, 0, zf + 1.12)), (0.04, 0.4, 0.2), black, bevel=0.1)    # small windscreen frame
+  feat('control_stick', 'control', V3((xl - 1.75, 0, zf + 0.9)), reach_from='pilot', tags=['stick'], does='elevator and wing warping by cable')
+  feat('throttle', 'control', V3((xl - 2.0, -0.38, zf + 1.0)), reach_from='pilot', does='engine speed')
+  for nm_, xc in (('pilot_belt', xl - 2.1), ('passenger_belt', xl - 0.9)):
+    bar(V3((xc - 0.25, -0.2, zf + 0.65)), V3((xc - 0.05, 0.2, zf + 0.5)), 0.012, leather, sides=6)
+    feat(nm_, 'control', V3((xc - 0.15, 0, zf + 0.58)), reach_from='pilot' if 'pilot' in nm_ else 'passenger', tags=['seat_belt'], does='lap belt')
+  feat('fuel_filler', 'openable', V3((xn - 0.9, 0, zf + 1.04)), hinge=[0, 1, 0], does='petrol tank behind the engine')
+  feat('propeller', 'control', V3((xn + 0.14, 0, zf + 1.1)), does='swung by hand to start the engine')
+  USE.append(('pilot', xl - 2.1, 0, zf + 0.7)); USE.append(('passenger', xl - 0.9, 0, zf + 0.7)); USE.append(('swing_prop', xn + 0.2, 0, zf + 0.5))
+  # parked: pitched tail-down about the wheels until the skid touches
+  bpy.context.view_layer.update()
+  def zmin_(sel): return min((o.matrix_world @ v.co).z for o in sel for v in o.data.vertices)
+  piv = V3((xg, 0, 0)); xs_ = xt + 0.2; th = math.atan2(0.12 - 0.035, xg - xs_)
+  Rp = Matrix.Translation(piv) @ Matrix.Rotation(-th, 4, 'Y') @ Matrix.Translation(-piv)
+  for o in parts: o.matrix_world = Rp @ o.matrix_world
+  feat_xf(Rp)
+  bpy.context.view_layer.update(); zm = zmin_(parts)
+  for o in parts: o.matrix_world = Matrix.Translation(V3((0, 0, -zm))) @ o.matrix_world
+  feat_xf(Matrix.Translation(V3((0, 0, -zm))))
+
+
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane}[F['form']]()

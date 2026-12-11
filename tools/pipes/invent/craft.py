@@ -259,6 +259,7 @@ def block(cx, cy, z, lx, ly, lz, mat, yaw=0.0, rough=False):
       uvl.data[li].uv = (ou + (co.y if ax == 0 else co.x), ov + (co.y if ax == 2 else co.z))
   return finish(o, mat)
 
+FEAT = []   # what it does (owner 11 Dec: every thing its own real features: horn, lamps, holders, music...): dicts name/kind/pos[/dir/cue/r/depth/reach_from]
 USE = []   # where people use it: (kind, x, y, z) in the crafted frame, written as box fractions next to the glb
 def ladder(p0, p1, width=0.45, mat='pine_log'):
   """a pole ladder: two rails, rungs lashed every 0.33 m"""
@@ -475,7 +476,7 @@ def tower():
   else: build(d)
 
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
-if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider'):   # vehicles: built from the same hand-made parts and scans (vehicles/forms.py)
+if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane'):   # vehicles: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
 elif F['form'] == 'tower':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; tower()
@@ -654,6 +655,13 @@ ob.data.materials.clear(); ob.data.materials.append(fm)
 ob.data.uv_layers.remove(ob.data.uv_layers['src']); ob.data.uv_layers['bake'].active_render = True
 ob.name = 'raw'
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)
+if FEAT:
+  vs_ = [ob.matrix_world @ v.co for v in ob.data.vertices]; lo_ = [min(v[k] for v in vs_) for k in range(3)]; hi_ = [max(v[k] for v in vs_) for k in range(3)]
+  def _fx(f):
+    d = dict(f); d['frac'] = [round((f['pos'][k] - lo_[k]) / max(1e-6, hi_[k] - lo_[k]), 4) for k in range(3)]; del d['pos']
+    if 'dir' in d: d['dir'] = [round(float(x), 4) for x in d['dir']]
+    return d
+  json.dump([_fx(f) for f in FEAT], open(OUT[:-4] + '.features.json', 'w'), indent=1); print('CRAFT_FEATURES', len(FEAT), ' '.join(f['name'] for f in FEAT))
 if USE:
   vs_ = [ob.matrix_world @ v.co for v in ob.data.vertices]; lo_ = [min(v[k] for v in vs_) for k in range(3)]; hi_ = [max(v[k] for v in vs_) for k in range(3)]
   json.dump([{'kind': u[0], 'frac': [round((u[1 + k] - lo_[k]) / max(1e-6, hi_[k] - lo_[k]), 4) for k in range(3)]} for u in USE],

@@ -41,20 +41,20 @@ for it in json.load(open(R + '/items.json'))['props']:
 PY
 while read id c size tris; do
   d=$R/props/$id/c$c; mkdir -p $d/fit
-  POSE=; grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider)"' $R/props/$id/item.json && POSE=1   # vehicles are built standing as used
+  POSE=; grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane)"' $R/props/$id/item.json && POSE=1   # vehicles are built standing as used
   # crafted candidates (c5+) carry real scan albedo: no colour match to their own pale preview render (that bleached
   # the sledge grey-white, owner 11 Dec); lod.py colour-matches only image-to-3D output to its concept photo
   KEEP_POSE=$POSE $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && texres $R/props/$id/item.json || echo 1024) $([ $c -ge 5 ] && echo - || echo $R/props/$id/concept_$c.png) > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   FIT=$P/fit_body.py; if grep -qE '"form": "(wheelset|roller)"' $R/props/$id/item.json; then FIT=$P/fit.py; fi
-  if grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider)"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi
+  if grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane)"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi
   USE_JSON=$R/props/$id/raw_$c.use.json $BL -b -P $FIT -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
   # Blender exits 0 on a Python error: a missing output means the script died
   [ -s $d/fit/${id}_bl.glb ] || { echo "FIT FAIL $id $c (no output)"; grep -m1 -A3 -E "Error|Traceback" $d/fit.log || true; continue; }
   # material sanity before anything is shot or packed: metallic 0, roughness floor; crafted albedo is scan colour with no
   # baked light, so only image-to-3D candidates get their albedo delit
   # metal parts (crafted bicycle steel: craft.py bakes a metal map) keep their metalness; everything else is forced to 0
-  MO=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('fit',{}).get('form') in ('bicycle', 'motorcar', 'glider') else 0)" $R/props/$id/item.json 2>/dev/null || echo 0)
+  MO=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('fit',{}).get('form') in ('bicycle', 'motorcar', 'glider', 'biplane') else 0)" $R/props/$id/item.json 2>/dev/null || echo 0)
   # bicycles/cars are photographed in profile, turned three-quarter (photo.side_on degrees)
   export SIDE_ON=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('side_on',''))" $R/props/$id/item.json 2>/dev/null || true)
   # ships are photographed where ships are (spec photo.backplate, e.g. bell_park_pier: open water from a jetty); else prop_shot's default
@@ -148,7 +148,7 @@ grep -h '^PASTE' $R/paste.log | cut -c1-220 || true
 # verdict per item: best candidate that passes the fit, the fidelity check and the photo bar (and whose control passes).
 # Crafted candidates (c >= 5) are built from the engine geometry itself, so their design check is the fit gate, not CLIP
 # similarity to an image-path concept (kept in the row for the record).
-python3 - "$R" <<'PY'
+SRC_QA=$Q python3 - "$R" <<'PY'
 import json, sys, os, shutil
 R = sys.argv[1]; paste = json.load(open(R + '/photo/paste.json')) if os.path.exists(R + '/photo/paste.json') else []; col = json.load(open(R + '/photo/colour.json')) if os.path.exists(R + '/photo/colour.json') else {}; qa = json.load(open(R + '/qa/qa.json')); ph = json.load(open(R + '/photo/photo_ref.json')) if os.path.exists(R + '/photo/photo_ref.json') else {}
 out = {}
@@ -179,7 +179,22 @@ for it in json.load(open(R + '/items.json'))['props']:
     issues += ['sheen: ' + i for i in (sh or {}).get('issues', [])]
     if cr is None or cr.get('verdict') == 'NO_OBJECT': issues.append('colour: not checked (%s)' % (col.get(it['id'], {}).get('verdict') or 'no studio shot'))
     if ctl.get('verdict') != 'PASS': issues.append('control (%s) fails the photo bar: renderer to fix first' % it['photo']['control_scan'])
-    rows.append({'cand': c, 'path': 'craft' if c >= 5 else 'image-to-3D', 'shape_bar': it['fit'].get('shape_bar'), 'material_crops': cro if novel else [], 'fit': fit.get('verdict'), 'fidelity': q.get('fidelity'), 'realism': q.get('realism'), 'photo_rank': pr.get('clip_rank'), 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'})
+    # the one item checklist (ITEM_CHECKLIST.md): every shared gate + uses/features/contents/no brands via qa/use_gate.py
+    dl = json.load(open(d + '/fit/delight.json')) if os.path.exists(d + '/fit/delight.json') else None
+    dls = dl if isinstance(dl, list) else (dl or {}).get('images', []) if isinstance(dl, dict) else []
+    gates = {'photo': 'PASS' if pr.get('verdict') == 'PASS' or (pr.get('verdict') and not pis) else 'FAIL' if pr.get('verdict') else None,
+             'colour': (cr or {}).get('verdict'), 'top': (tp or {}).get('verdict'), 'sheen': (sh or {}).get('verdict') if sh else None,
+             'paste': (pg or {}).get('verdict'), 'patches': (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else 'PASS' if all((x.get('blotch_after', 0) < 0.01 and x.get('patches_after', 0) < 0.01) for x in dls) else 'FAIL') if dl is not None else None,
+             'use': fit.get('verdict')}
+    ug = None
+    try:
+      sys.path.insert(0, os.environ.get('SRC_QA', '')); import use_gate
+      glb_ = '%s/fit/%s_bl.glb' % (d, it['id'])
+      if os.path.exists(glb_): ug = use_gate.check(glb_, None, gates); json.dump(ug, open(d + '/use_gate.json', 'w'), indent=1)
+    except Exception as e_: ug = {'verdict': 'FAIL', 'fails': ['use_gate error: %s' % e_]}
+    if ug is None: issues.append('item checklist (use_gate) not run')
+    else: issues += ['checklist: ' + f_ for f_ in ug['fails'] if not f_.startswith('gate ')]
+    rows.append({'cand': c, 'path': 'craft' if c >= 5 else 'image-to-3D', 'gates': gates, 'use_gate': (ug or {}).get('verdict'), 'shape_bar': it['fit'].get('shape_bar'), 'material_crops': cro if novel else [], 'fit': fit.get('verdict'), 'fidelity': q.get('fidelity'), 'realism': q.get('realism'), 'photo_rank': pr.get('clip_rank'), 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'})
   rows.sort(key=lambda r: (r['verdict'] != 'PASS', len(r['issues']), -(r['fidelity'] or 0)))
   out[it['id']] = {'best': rows[0] if rows else None, 'all': rows, 'control': ctl.get('verdict')}
   if rows:

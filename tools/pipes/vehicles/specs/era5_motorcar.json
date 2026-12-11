@@ -44,6 +44,60 @@
    0.05,
    0.013,
    0.012
+  ],
+  "features_required": [
+   "horn",
+   "head_lamp_left",
+   "head_lamp_right",
+   "starting_crank",
+   "steering_wheel",
+   "hand_brake",
+   "gear_lever",
+   "luggage_basket",
+   "cup_holder",
+   "toolbox",
+   "bonnet",
+   "gramophone"
+  ],
+  "item_type": "car_veteran",
+  "contents": [
+   {
+    "id": "picnic_bread",
+    "kind": "food",
+    "name": "loaf of bread",
+    "uses": [
+     "eat",
+     "cut"
+    ]
+   },
+   {
+    "id": "tea_flask",
+    "kind": "drink",
+    "name": "flask of tea",
+    "uses": [
+     "open",
+     "pour",
+     "drink"
+    ]
+   },
+   {
+    "id": "tool_roll",
+    "kind": "tool",
+    "name": "tool roll with spanners",
+    "uses": [
+     "hold",
+     "open"
+    ]
+   },
+   {
+    "id": "records",
+    "kind": "tool",
+    "name": "gramophone records",
+    "uses": [
+     "hold",
+     "play"
+    ]
+   }
   ]
  },
  "engine": {

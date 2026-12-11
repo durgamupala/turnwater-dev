@@ -64,7 +64,42 @@
    "mass": 0.35
   },
   "fine": 3.5,
-  "bilge": 0.4
+  "bilge": 0.4,
+  "item_type": "ship_steam",
+  "contents": [
+   {
+    "id": "cargo_crates",
+    "kind": "tool",
+    "name": "cargo crates",
+    "uses": [
+     "hold",
+     "carry",
+     "open"
+    ]
+   },
+   {
+    "id": "coal",
+    "kind": "tool",
+    "name": "coal for the boiler",
+    "uses": [
+     "hold",
+     "carry"
+    ]
+   }
+  ],
+  "features_required": [
+   "ship_whistle",
+   "ship_bell",
+   "port_light",
+   "starboard_light",
+   "masthead_light",
+   "ships_wheel",
+   "engine_telegraph",
+   "anchor",
+   "hatch_fore",
+   "hatch_aft",
+   "lifeboat"
+  ]
  },
  "engine": {
   "need": "travel",

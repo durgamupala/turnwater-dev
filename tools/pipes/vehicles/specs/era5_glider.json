@@ -44,7 +44,15 @@
    "size": 0.12,
    "mass": 0.35
   },
-  "shell_kg_m2": 1.8
+  "shell_kg_m2": 1.8,
+  "item_type": "glider",
+  "contents": [],
+  "features_required": [
+   "lap_strap",
+   "control_stick",
+   "rudder_bar",
+   "launch_hook"
+  ]
  },
  "engine": {
   "need": "travel",

@@ -104,7 +104,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -136,7 +136,7 @@ if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'm
   else: shell_kg = 0.0
   if nshell: print('SHELL parts %d %.1f kg by skin area' % (nshell, shell_kg))
 else: shell_kg = 0.0
-mass = vol * rho + shell_kg
+mass = vol * rho + shell_kg + sum(x['kg'] for x in F.get('extra_kg', []))   # parts inside that are not modelled (an engine under a cowling), named in the spec
 mom = mathutils.Vector()
 for i in range(n[0]):
   for j in range(n[1]):
@@ -222,6 +222,59 @@ elif F['form'] == 'glider':
           'rest_contacts_y_spread_m': round(ys[-1] - ys[0], 3) if ys else None}
   if not ys or ys[-1] - ys[0] < size[1] * 0.3: issues.append('not resting on its skid and a wingtip (ground contacts span %.2f m across)' % ((ys[-1] - ys[0]) if ys else 0))
   if not (6.0 <= load <= 18.0): issues.append('wing loading %.1f kg/m2 with pilot: a primary glider flies at 6-18' % load)
+elif F['form'] == 'biplane':
+  # parked tail-down: two wheels forward and the tailskid aft touch; wing loading of an early aeroplane
+  g = [v for v in V if v.z < lo.z + 0.03]; fwd = [v for v in g if v.x > lo.x + 0.5 * size[0]]; aft = [v for v in g if v.x < lo.x + 0.25 * size[0]]
+  sides = {v.y > (lo.y + hi.y) / 2 for v in fwd}
+  area = F.get('span_m', 10.0) * F.get('chord_m', 1.6) * 1.75; load = (F['mass_kg'] + F['payload_kg']) / area
+  func = {'how': 'flies', 'span_m': round(size[1], 3), 'wing_area_m2': round(area, 2), 'wing_loading_kg_m2': round(load, 1), 'payload_kg': F['payload_kg'],
+          'rests_on': '%d wheels + %s' % (len(sides), 'tailskid' if aft else 'no tailskid')}
+  if len(sides) != 2 or not aft or len(g) != len(fwd) + len(aft): issues.append('not parked on two wheels and the tailskid (%s)' % func['rests_on'])
+  if not (15.0 <= load <= 50.0): issues.append('wing loading %.1f kg/m2: early aeroplanes flew at 15-50' % load)
+# working features (owner 11 Dec: each thing its own real features, used its own way): each declared feature must be
+# really there and really work: a sound/control/openable part at its point, a lamp lens facing out, a holder an open
+# cavity that keeps a thing in, a control within reach of whoever works it; every spec-required feature present
+UJ_ = os.environ.get('USE_JSON'); FJ = UJ_[:-len('.use.json')] + '.features.json' if UJ_ and UJ_.endswith('.use.json') else None
+feats = json.load(open(FJ)) if FJ and os.path.exists(FJ) else []
+uses_ = json.load(open(UJ_)) if UJ_ and os.path.exists(UJ_) else []
+from mathutils.bvhtree import BVHTree
+bvh = BVHTree.FromPolygons([v.co for v in L0.data.vertices], [p_.vertices[:] for p_ in L0.data.polygons]) if feats else None
+CUES = {'bulb_horn', 'bicycle_bell', 'ship_whistle', 'ship_bell', 'gramophone', 'radio', 'car_horn', 'klaxon', 'siren', 'bell'}
+def P_(fr): return mathutils.Vector([lo[k] + fr[k] * size[k] for k in range(3)])
+feat_rep = []
+for f in feats:
+  p = P_(f['frac']); bad = []
+  if f['kind'] == 'holder':
+    r, d = f.get('r', 0.05), f.get('depth', 0.1)
+    h = bvh.ray_cast(p + mathutils.Vector((0, 0, 0.002)), mathutils.Vector((0, 0, -1)), d * 1.4)
+    if h[0] is None or (p.z - h[0].z) < d * 0.5: bad.append('no floor %.2f-%.2f m down' % (d * 0.5, d * 1.4))
+    walls = 0
+    for k in range(8):
+      a = 2 * math.pi * k / 8; dv = mathutils.Vector((math.cos(a), math.sin(a), 0))
+      if bvh.ray_cast(p - mathutils.Vector((0, 0, d * 0.5)), dv, r * 1.6)[0] is not None: walls += 1
+    if walls < 7: bad.append('open sides (%d of 8 walls): things would fall out' % walls)
+    occ = bvh.find_nearest(p - mathutils.Vector((0, 0, d * 0.5)), r * 0.5)
+    if occ[0] is not None: bad.append('cavity filled (solid within %.2f m of its centre)' % (r * 0.5))
+  else:
+    nn = bvh.find_nearest(p, 0.12)
+    if nn[0] is None: bad.append('nothing built at its point')
+  if f['kind'] == 'light':
+    dv = mathutils.Vector(f.get('dir', (1, 0, 0))).normalized(); h = bvh.ray_cast(p + dv * 0.4, -dv, 0.5)
+    if h[0] is None or h[1].dot(dv) < 0.3: bad.append('no lens facing its beam')
+  if f['kind'] == 'sound' and f.get('cue') not in CUES: bad.append('unknown sound cue %s' % f.get('cue'))
+  if f.get('reach_from'):
+    u = next((u for u in uses_ if u['kind'] == f['reach_from']), None)
+    if u is None: bad.append('no %s point to reach from' % f['reach_from'])
+    else:
+      dd = (P_(u['frac']) - p).length; lim = 0.85 if f['kind'] in ('control', 'sound', 'holder') else 1.2
+      if dd > lim: bad.append('%.2f m from the %s point (reach %.2f)' % (dd, f['reach_from'], lim))
+  feat_rep.append({'name': f['name'], 'kind': f['kind'], 'pos_m': [round(x, 3) for x in p], 'ok': not bad, 'issues': bad,
+                   **{k: f[k] for k in ('dir', 'cue', 'colour', 'lumens', 'source', 'does', 'hinge', 'r', 'depth', 'reach_from') if k in f}})
+  for b_ in bad: issues.append('feature %s: %s' % (f['name'], b_))
+have_ = {f['name'] for f in feats}
+for need in F.get('features_required', []):
+  if need not in have_: issues.append('missing feature %s' % need)
+func['features'] = feat_rep
 fitrep = {'form': F['form'], 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_spec': bb, 'volume_m3': round(vol, 4),
           'mass_kg': round(mass, 2), 'mass_spec': F['mass_kg'], 'com_m': [round(c, 3) for c in com], 'function': func,
           'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}
@@ -232,7 +285,16 @@ extras = {'vehicle': {'id': it['id'], 'name': it['name'], 'kind': kind},
           'physics': {'mass_kg': round(mass, 2), 'com_m': fitrep['com_m'], 'density': rho,
                       'colliders': [{'shape': 'box', 'centre': [round(x / 2, 4) for x in size], 'size': [round(x, 4) for x in size]}],
                       'frame': 'glTF y-up after export; length along x, corner at origin'},
-          'function': func, 'use_points': use_pts, 'fit': fitrep}
+          'function': func, 'use_points': use_pts, 'features': feat_rep, 'fit': fitrep}
+# one item record every pipeline shares (tools/pipes/ITEM_CHECKLIST.md, qa/use_gate.py): kind, type, uses, features, contents
+VERB = {'door': ['open'], 'board': ['board'], 'pilot': ['drive', 'sit'], 'passenger': ['sit'], 'helm': ['drive'], 'row': ['drive', 'row'], 'paddle': ['drive'], 'pole': ['drive']}
+FVERB = {'openable': ['open'], 'light': ['light', 'switch'], 'holder': ['store', 'place'], 'sound': ['play'], 'control': []}
+tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
+          [{'use': v_, 'pos_m': f['pos_m'], 'from': f['name']} for f in feat_rep for v_ in FVERB.get(f['kind'], [])]
+tw_feats = sorted({f['name'] for f in feat_rep} | {t_ for f in feats for t_ in f.get('tags', [])} | {f['kind'] for f in feat_rep if f['kind'] == 'light'})
+tw = {'kind': 'vehicle', 'type': F.get('item_type', E.get('name', F['form'])), 'uses': tw_uses, 'features': tw_feats, 'contents': F.get('contents', []),
+      'feature_detail': feat_rep}
+extras['tw'] = tw
 root = bpy.data.objects.new(it['id'], None); bpy.context.scene.collection.objects.link(root)
 for o in lods: o.parent = root
 for k, v in extras.items(): root[k] = json.dumps(v)

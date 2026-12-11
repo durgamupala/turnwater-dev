@@ -1,0 +1,39 @@
+# Item checklist (every pipeline, every item)
+
+The owner set this list on 11 Dec. An item ships only when every line holds. The last step of every pipeline is
+`qa/use_gate.py`, which checks the whole list automatically:
+
+    python3 tools/pipes/qa/use_gate.py ITEM.glb --verdict ITEM_verdict.json --json OUT.json
+
+`qa/item_requirements.json` sets what each type needs. Add a type the first time you make one.
+
+## 1. Its own real ways of use
+- [ ] Every way a real person uses this kind of thing is a use point or a moving node in the glb (glTF extras `tw`).
+      Examples: sit, lie, open (door, lid, cap, flap), switch (light, power, tap), pour, drink, eat, peel, cut, cook,
+      wash, place, watch, drive, ride. Work it out for each item. Nobody should have to spell it out.
+- [ ] Moving parts swing or slide clear of the rest. The check sweeps them in 10 degree steps (household/use_check.py).
+- [ ] It stands up and does not tip over. Seats, beds and handles are the right height and size for a person.
+
+## 2. What belongs in it or with it
+- [ ] The host lists its contents in root tw `contents`. Each one is a usable item in its own right:
+      - Fridge: drinks you open, pour and drink (water, milk, juice) and food you eat and prepare (eggs, cheese,
+        butter, yoghurt, fruit).
+      - Stove: pan or kettle. Sink: soap and sponge. Table: plates and cups. Coffee machine: cup and beans.
+      - Era I bowls: food. Hearth: its tools. Bed: fleece or blanket.
+- [ ] Features the type requires: a car has music, cup holders, seat belts, horn, wipers and mirrors. A bike has a bell and brakes.
+- [ ] Packaging is original. No real brand names or logos anywhere, including names and extras.
+
+## 3. Looks real (the shared gates)
+- [ ] Real-photo bar (qa/photo_ref.py): judged beside real photos of the thing. A real scanned control goes through
+      the same shot and must pass first.
+- [ ] Object colour against real objects (qa/colour_gate.py).
+- [ ] Tops against sides: the tops do not go white or grey (UPMASK shot).
+- [ ] Sheen: dry materials have low specular in the glb (qa/low_spec.py).
+- [ ] Not pasted (qa/paste_gate.py): it has contact shadow, the same focus as the ground beside it, grain, and a broken base edge.
+- [ ] No white patches in its textures (qa/patches.py).
+- [ ] The geometry use check passes (the pipeline's use check).
+
+## 4. Shown to the owner
+- [ ] Only items whose use_gate result is PASS are shown. Ours is shown large, beside real photos, with an honest note.
+
+See LESSONS.md for why each line exists.
