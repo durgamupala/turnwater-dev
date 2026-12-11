@@ -155,3 +155,36 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: commons thumbnails (thumb.wikimedia.org) are not reachable from the dev container even when the Commons API is: photo_ref only runs on the pod.
 - Assemblies: a moving joint's MOVING side is part b (assembly.py walks from b). Put the frame part as a, or the whole craft "swings" into the part you meant to move.
 - Engine clusters: check the swept radius of every bell round its gimbal (exit radius + (bell + chamber) sin 6 deg) before placing; fewer, bigger engines or a flared skirt when the cluster does not fit. The build check (assembly motion sweep) finds every clash.
+
+## Highward (future tech, 11 Dec)
+- Problem: booleans on a hollowed (solidified) lofted cabin ate the whole body (only one nose cap survived). Fix: build the skin as one open grid with the openings left out (x stations at every opening edge, section angles solved for the band heights), then solidify; glazing = the openings' own quads set 3 cm in. Gate: look at a preview render after every form change.
+- Problem: a multi-material crafted atlas (dark paint + stainless + terrazzo) failed the white-patch gate and delight repainted the stainless as "glare" (20% of texels). Cause: patches.py judges pale against the WHOLE atlas median. Fix: craft bakes a material-ID map (raw_N.matid.png), delight MATID= runs per material region (tram 0.24 -> 0.0005 patches, glare 0.45%). Every crafted car/bike/tram gets this through invent/run.sh.
+- Problem: glass can't be baked (opaque dark "glass" hides cabins and glass floors). Fix: tw_clear materials stay out of the bake, ship as KHR transmission glass in a second slot; delight leaves glass roughness alone.
+- Problem: a physics ray "missed" the balustrade and the glass floor. Cause: the ray ran exactly down a 12 mm panel joint (x = 0 and quarter span are joints). Fix: probe off the joints. Also: BVH ray_cast returns (loc, normal, index, dist): index is [2], not [3].
+- Engineering gate earns its keep: 0.9 m girders on a 24 m glass-floor span looked fine but deflect 70 mm (> span/360) and bounce at 2.9 Hz (< 3 Hz); 1.1 m girders: 45 mm, 3.6 Hz. Future things must pass real limits, not look plausible.
+- A bridge photographed standing on flat ground reads as a trough, not a bridge (field shot): spans need a gap/chasm shot (open).
+- Tints lost in glTF (buildings, 11 Dec): a MULTIPLY tint node exports as baseColorFactor only when every channel <= 1; brightening tints (thatch 1.4/1.75) were DROPPED, so roundhouse + longhouse thatch shipped as the raw grey scan in every photo-bar run. Fix: buildings/tintbake.py bakes the tint into a packed copy of the sRGB image (kit.tint + hut.tint use it). Check: list the glb's image names / factors after export, never trust the Blender viewport. (props/assemble.py soften/grade already write tints into the pixels, so props are safe.)
+
+## Layout and bounds of engine-made inventions (minds, 11 Dec 14:30 UTC)
+- Problem: a 1 x 1 m film stood beside a 23 mm stone (toppled); contents set "against the side" of a sphere floated 3-22 mm off it.
+  Cause: one placement rule for every size and shape. Fix: from_engine.py lays a wide thin sheet flat under the rest, then slides
+  each top/side part along its axis until the SDF gap closes (double, then halve). Gate: physics_gate contact + topple.
+- Problem: a hand-drawn cord (rod_path with absolute points, at = origin) counted as touching the ground and propping the mast above it.
+  Cause: rod bounds mirrored about the origin and centre of mass taken at `at`. Fix: shapes.Part bounds rod_paths by their real
+  points; mass centre = length-weighted segment midpoints; cords never prop what stands on them. Check any shape whose points are absolute.
+- A dimension's colours can be lost in the light path, not the maths: minds/dim_render.py renders each dimension's sun and sky
+  and gates sky and 18% grey card chromaticity (0.03). The game renderer must pass the same test.
+
+## Stale code on a long pod pass (11 Dec, build thread)
+- Problem: vehicles44 on p37 showed the OLD hatchback (roof slab on bar pillars) although the rebuild was pushed 36 min before the job started.
+- Cause: boot.sh fetches src once per PASS of the queue; p37's pass began before the push, so every job in that pass (vehicles43-46) ran the code of the pass start.
+- Fix: put reruns of changed code on a pod whose next pass starts after the push (or a fresh pod); check the job log's first lines / a known code marker before judging results.
+- Also: a field shot on chapmans_drive washed dark paint to salmon pink and black tyres to white (studio shot of the same glb was right): judge colour on the studio shot too; bike/car moved to derelict_highway_midday.
+- colour_gate top_check: achromatic objects (side saturation < 0.12, e.g. white jet paint) skip the saturation ratios (noise), keep the luma check.
+
+## People (from people thread gg932d, 11 Dec)
+- Real-person CONTROL now exists: HSRD-100 CC-BY scans through the people field shot pass the photo bar (realness z -2.7 to -4.4) and paste_gate; judge people relative to it, as with props. Two scans (and one hybrid) fail paste_gate because their shade is bluer than the scene's (+0.036 to +0.040): a light/shade issue in the people shot, not the asset.
+- MakeHuman CC0 parametric body with plain skin reads as a render (z -6 to -7.4, 2.6-3 below control). Shape and rig are not the gap; skin texture and face are.
+- Hybrid (parametric body posed onto a real scan by articulated ICP, scan colour baked into its own UVs) passes the photo bar for the elder (z -4.1 vs control -4.4) with a real face. Failure modes: bake rays too short (cage 0.03 / ray 0.06 left half the torso black), skin reference picked from an all-hair head island, scans with caps or a hand at the face, logos on scanned clothes/shoes. Fixes: cage 0.06 / ray 0.2, skin-plausible chromaticity box, fill unbaked texels from the person's own skin detail on a smooth tone, barefoot rule, pick scans by their cover sheet.
+- Heat weights let the thigh reach 0.69 H, so thigh-front skin rose through the belly in a crouch (found by the wear gate). Fade thigh weight out above the hip joint (humans/param/fix_weights.py).
+- Motion: CMU BVH retarget maps by rest-direction alignment; drop the hands (CMU hand bones flip the palms). Judge foot slide only on frames where both ends are planted, and put the in-place travel back before measuring. Foot lock with two-bone IK took walk slide from 0.115 to 0.03 m/s.

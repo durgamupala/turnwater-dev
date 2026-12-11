@@ -1,0 +1,310 @@
+{
+ "id": "v2_frost_steppe_zoni",
+ "name": "zoni",
+ "size": 0.471,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "rough stone surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   0.4,
+   0.2,
+   0.471
+  ],
+  "mass_kg": 34.45,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "granite wall",
+     "material": "granite",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.075
+     ],
+     "size": [
+      0.4,
+      0.2,
+      0.15
+     ]
+    },
+    {
+     "id": "P2",
+     "name": "animal fat fuel",
+     "material": "animal_fat",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.215
+     ],
+     "size": [
+      0.13,
+      0.13,
+      0.13
+     ]
+    },
+    {
+     "id": "P3",
+     "name": "grass fibre",
+     "material": "grass",
+     "shape": "cord",
+     "pts": [
+      [
+       0.06,
+       0.0,
+       0.28
+      ],
+      [
+       0.0328,
+       0.0502,
+       0.2899
+      ],
+      [
+       -0.0241,
+       0.0549,
+       0.2998
+      ],
+      [
+       -0.0592,
+       0.0099,
+       0.3098
+      ],
+      [
+       -0.0406,
+       -0.0441,
+       0.3197
+      ],
+      [
+       0.0147,
+       -0.0582,
+       0.3296
+      ],
+      [
+       0.0567,
+       -0.0195,
+       0.3395
+      ],
+      [
+       0.0473,
+       0.0369,
+       0.3494
+      ],
+      [
+       -0.005,
+       0.0598,
+       0.3594
+      ],
+      [
+       -0.0528,
+       0.0286,
+       0.3693
+      ],
+      [
+       -0.0528,
+       -0.0286,
+       0.3792
+      ],
+      [
+       -0.005,
+       -0.0598,
+       0.3891
+      ],
+      [
+       0.0473,
+       -0.0369,
+       0.399
+      ],
+      [
+       0.0567,
+       0.0195,
+       0.409
+      ],
+      [
+       0.0147,
+       0.0582,
+       0.4189
+      ],
+      [
+       -0.0406,
+       0.0441,
+       0.4288
+      ],
+      [
+       -0.0592,
+       -0.0099,
+       0.4387
+      ],
+      [
+       -0.0241,
+       -0.0549,
+       0.4487
+      ],
+      [
+       0.0328,
+       -0.0502,
+       0.4586
+      ],
+      [
+       0.06,
+       -0.0,
+       0.4685
+      ]
+     ],
+     "r": 0.0025,
+     "flexible": true
+    },
+    {
+     "id": "P4",
+     "name": "ochre film",
+     "material": "ochre",
+     "shape": "sheet",
+     "c": [
+      0,
+      0,
+      0.4686
+     ],
+     "size": [
+      0.4,
+      0.2,
+      0.0002
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P2",
+     "b": "P3",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      0.28
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "grass",
+     "wraps": 16,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    },
+    {
+     "id": "J2",
+     "a": "P3",
+     "b": "P4",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0.4685
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.004,
+     "material": "resin"
+    }
+   ],
+   "function": {
+    "kind": "record_years",
+    "cord_N": 24.5,
+    "fire_T": 800,
+    "heat_W": 3000.0,
+    "kiln": 1.0,
+    "mould": 0.0,
+    "lamp_g_h": 7.4,
+    "record_years": 30000.0
+   },
+   "uses": [
+    {
+     "kind": "heat",
+     "at": [
+      0.0,
+      0.0,
+      0.3768
+     ]
+    },
+    {
+     "kind": "hold",
+     "at": [
+      0.0,
+      0.0,
+      0.3768
+     ]
+    },
+    {
+     "kind": "light",
+     "at": [
+      0.0,
+      0.0,
+      0.3768
+     ]
+    },
+    {
+     "kind": "read",
+     "at": [
+      0.0,
+      0.0,
+      0.3768
+     ]
+    }
+   ],
+   "bowl_c": "base"
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "coloured earth with fat or resin stays where it is put; fire can be made and kept; it cooks, warms and lights; fibres twisted together hold far more than loose ones",
+  "how": "make P1: split and dressed granite into a slab (length 0.4, width 0.2, thickness 0.15); make P2: gathered animal fat into a lump (approx_size 0.13); make P3: twisted grass into a fibre (length 4.0, diameter 0.005); make P4: ground and painted ochre into a film (length 0.4, width 0.2, thickness 0.0002); join P2 to P1: held inside or set on (contents, not fastened); join P3 to P1: lashing; join P4 to P1: painted on, bound into the surface",
+  "does": "holds 24 N, fires to 800 C, gives light, keeps marks 30000 years",
+  "numbers": {
+   "sigma_MPa": 10,
+   "efficiency": 0.25,
+   "F_N": 24.5437,
+   "T_C": 800,
+   "g_per_h": 7.3846,
+   "years": 30000.0
+  }
+ },
+ "engine": {
+  "need": "record_years",
+  "gaps_closed": {
+   "memory": 0.052
+  },
+  "people": "Zugu",
+  "place": "frost_steppe",
+  "materials": [
+   "animal_fat",
+   "granite",
+   "grass",
+   "ochre"
+  ],
+  "kind": "invention",
+  "name": "zoni"
+ }
+}

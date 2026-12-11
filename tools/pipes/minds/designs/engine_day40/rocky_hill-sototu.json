@@ -1,15 +1,15 @@
 {
- "id": "rocky_hill-loge",
+ "id": "rocky_hill-sototu",
  "era": "I",
  "place": "rocky_hill",
- "name": "loge",
+ "name": "sototu",
  "for": "wire",
  "mount": "ground",
  "gaps_closed": {},
  "parts": [
   {
    "id": "P1",
-   "material": "copper",
+   "material": "tin",
    "shape": {
     "kind": "coil",
     "r_coil": 0.06,
@@ -24,7 +24,7 @@
     0.0605
    ],
    "role": "wire",
-   "engine_mass_kg": 0.07,
+   "engine_mass_kg": 0.057,
    "length_m": 10.0,
    "rot": [
     0,
@@ -52,7 +52,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[rocky_hill].works[loge].theory",
- "engine_mass_kg": 0.07,
+ "theory": "open.places[rocky_hill].works[sototu].theory",
+ "engine_mass_kg": 0.06,
  "source": "world.json"
 }

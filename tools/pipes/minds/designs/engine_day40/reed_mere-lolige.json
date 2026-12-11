@@ -1,8 +1,8 @@
 {
- "id": "reed_mere-vitu",
+ "id": "reed_mere-lolige",
  "era": "I",
  "place": "reed_mere",
- "name": "vitu",
+ "name": "lolige",
  "for": "sound_dB",
  "mount": "ground",
  "gaps_closed": {
@@ -10,24 +10,7 @@
  },
  "parts": [
   {
-   "id": "P1",
-   "material": "hide",
-   "shape": {
-    "kind": "box",
-    "x": 0.5,
-    "y": 0.5,
-    "z": 0.002
-   },
-   "at": [
-    0.0,
-    0.0,
-    0.001
-   ],
-   "role": "head",
-   "engine_mass_kg": 0.5
-  },
-  {
-   "id": "P2_floor",
+   "id": "P1_floor",
    "material": "bone",
    "shape": {
     "kind": "cylinder",
@@ -42,7 +25,7 @@
    "role": "floor"
   },
   {
-   "id": "P2",
+   "id": "P1",
    "material": "bone",
    "shape": {
     "kind": "tube",
@@ -57,6 +40,23 @@
    ],
    "role": "vessel",
    "engine_mass_kg": 0.201
+  },
+  {
+   "id": "P2",
+   "material": "hide",
+   "shape": {
+    "kind": "box",
+    "x": 0.5,
+    "y": 0.5,
+    "z": 0.002
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.001
+   ],
+   "role": "head",
+   "engine_mass_kg": 0.5
   }
  ],
  "joints": [
@@ -66,9 +66,9 @@
    "a": "P1",
    "b": "P2",
    "at": [
-    0.0485,
-    0.0,
-    0.002
+    -0.04931,
+    -0.00807,
+    0.0016
    ],
    "fastener": {
     "material": "bast_fibre",
@@ -91,10 +91,10 @@
    "layout": "on top"
   },
   {
-   "id": "P2_floor_J",
+   "id": "P1_floor_J",
    "kind": "fused",
-   "a": "P2",
-   "b": "P2_floor",
+   "a": "P1",
+   "b": "P1_floor",
    "at": [
     0.047,
     0.0,
@@ -107,8 +107,8 @@
   {
    "kind": "sound",
    "path": [
-    "P1",
-    "P2"
+    "P2",
+    "P1"
    ],
    "id": "sound"
   }
@@ -116,8 +116,7 @@
  "moves": [],
  "logic": null,
  "claims": {
-  "holds_L": 0.5,
-  "float_kg": 2.0
+  "holds_L": 0.5
  },
  "uses": [
   {
@@ -131,7 +130,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[reed_mere].works[vitu].theory",
+ "theory": "open.places[reed_mere].works[lolige].theory",
  "engine_mass_kg": 0.7,
  "source": "world.json"
 }
