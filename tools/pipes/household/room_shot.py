@@ -1,0 +1,187 @@
+# Indoor photo-bar shot for household items (opt-in; the outdoor prop_shot is unchanged). Household things are
+# photographed where they live: on a floor against a wall, or on a table, lit by daylight through a window. The room is
+# REAL geometry with scanned materials (Poly Haven CC0), so contact shadows, bounce light and occlusion are physical,
+# not a shadow catcher over an HDRI floor at infinity (tested 11 Dec: HDRI interiors + ground patch put a fridge on a
+# bed and floors at the wrong scale).
+#   blender -b -P room_shot.py -- ITEM_bl.glb OUT.png [RES]
+# env: ROOM=modern|hut (hut = era I: daub walls, earth floor, low door light), PLACE=floor|table|wall (wall = back
+#      against the wall, for things with a front), VIEW_AZ (deg from the item's front, default 32), CAM_H (eye height),
+#      FILL (frame share of the item, default 0.55), SAMPLES (default 160), HDRI (outdoor light through the window),
+#      UPMASK=1 (writes OUT.up.png: subject tops red / other surfaces green, for qa/colour_gate.py top_check), CAMERA_POST.
+import bpy, bmesh, sys, os, math, json, random, urllib.request
+import numpy as np
+from mathutils import Vector, Matrix
+A = sys.argv[sys.argv.index('--') + 1:]; G, OUT = A[0], A[1]; RES = int(A[2]) if len(A) > 2 else 640
+ROOM = os.environ.get('ROOM', 'modern'); PLACE = os.environ.get('PLACE', 'floor'); UA = {'User-Agent': 'tidewright-pipeline'}
+CACHE = os.environ.get('SCAN_CACHE', '/tmp/scan_cache'); rnd = random.Random(int(os.environ.get('SEED', '3')))
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
+try:
+  pr = bpy.context.preferences.addons['cycles'].preferences
+  for t in ('OPTIX', 'CUDA'):
+    try: pr.compute_device_type = t; pr.get_devices(); break
+    except Exception: pass
+  for dv in pr.devices: dv.use = True
+  sc.cycles.device = 'GPU'
+except Exception: pass
+sc.cycles.samples = int(os.environ.get('SAMPLES', '160')); sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = RES
+sc.cycles.max_bounces = 8; sc.cycles.diffuse_bounces = 5
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+def api(p): return json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/' + p, headers=UA), timeout=60).read())
+def get(u, p):
+  if not os.path.exists(p):
+    os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300).read())
+  return p
+def scan_mat(name, asset, res='2k', tint=None, spec=0.3, sat=None):
+  f = api('files/' + asset); dims = api('info/' + asset).get('dimensions') or [2000, 2000]
+  m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']; m['tile'] = float(dims[0]) / 1000
+  for key, sock in (('Diffuse', 'Base Color'), ('Rough', 'Roughness'), ('nor_gl', 'Normal')):
+    if key not in f: continue
+    r_ = res if res in f[key] else sorted(f[key])[0]; p = get(f[key][r_]['jpg']['url'], os.path.join(CACHE, asset, '%s_%s.jpg' % (key, r_)))
+    t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(p)
+    if key == 'Diffuse':
+      if tint:
+        mx = nt.nodes.new('ShaderNodeMixRGB'); mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; mx.inputs[2].default_value = (*tint, 1)
+        nt.links.new(t.outputs[0], mx.inputs[1]); nt.links.new(mx.outputs[0], bs.inputs['Base Color'])
+      else: nt.links.new(t.outputs[0], bs.inputs['Base Color'])
+    elif key == 'Rough': t.image.colorspace_settings.name = 'Non-Color'; nt.links.new(t.outputs[0], bs.inputs['Roughness'])
+    else:
+      t.image.colorspace_settings.name = 'Non-Color'; nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
+  bs.inputs['Specular IOR Level'].default_value = spec
+  if sat is not None:   # room only (never exported): hue/sat node is fine here
+    hs = nt.nodes.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = sat; src = bs.inputs['Base Color'].links[0].from_socket
+    nt.links.new(src, hs.inputs['Color']); nt.links.new(hs.outputs[0], bs.inputs['Base Color'])
+  return m
+def slab(name, lo, hi, mat, uvaxes=None):
+  """axis-aligned box lo..hi with metre UVs / tile (box projection)"""
+  bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); lo, hi = Vector(lo), Vector(hi)
+  for v in bm.verts: v.co = Vector([lo[i] + (v.co[i] + 0.5) * (hi[i] - lo[i]) for i in range(3)])
+  uvl = bm.loops.layers.uv.new('UVMap'); tile = mat.get('tile', 1.0); bm.normal_update()
+  for f in bm.faces:
+    a = max(range(3), key=lambda i: abs(f.normal[i])); ax = [i for i in range(3) if i != a]
+    for l in f.loops: l[uvl].uv = (l.vert.co[ax[0]] / tile, l.vert.co[ax[1]] / tile)
+  me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); me.materials.append(mat); o['tw_aux'] = 1
+  return o
+
+# ---- the item
+before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G); obs = list(set(bpy.data.objects) - before)
+for o in list(obs):
+  if o.type == 'MESH' and '_LOD' in o.name and not o.name.endswith('_LOD0'): bpy.data.objects.remove(o); obs.remove(o)
+root = next((o for o in obs if isinstance(o.get('tw'), str) and '"household"' in o['tw']), None)
+meta = json.loads(root['tw']) if root else {}
+bpy.context.view_layer.update()
+ms = [o for o in obs if o.type == 'MESH']
+pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
+lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
+front = meta.get('front')   # [x, y] direction the item's front faces (fridge: [0,-1]); camera stands on that side
+if PLACE == 'floor' and front: PLACE = 'wall'
+
+# ---- the room. Item at the origin, its front toward -y. Back wall behind it, window in the left wall.
+if ROOM == 'hut':
+  floor_m = scan_mat('earth floor', os.environ.get('FLOOR', 'clay_floor_001'), tint=(0.62, 0.58, 0.54), sat=0.55)
+  wall_m = scan_mat('daub wall', os.environ.get('WALL', 'clay_plaster'), tint=(0.8, 0.78, 0.76), sat=0.45)
+  H_room = 2.2
+else:
+  floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'wood_floor_worn'))
+  wall_m = scan_mat('wall plaster', os.environ.get('WALL', 'painted_plaster_wall'), tint=(0.92, 0.9, 0.86))
+  skirt_m = scan_mat('skirting painted', 'white_plaster_02', '1k')
+  H_room = 2.6
+z0 = lo.z
+table_top = 0.0
+if PLACE == 'table':   # a plain oak table (0.75 m) under the item
+  tm = scan_mat('table oak', os.environ.get('TABLE', 'oak_veneer_01' if ROOM != 'hut' else 'rough_wood'))
+  TW, TD, TH = max(1.2, dims.x * 3), max(0.7, dims.y * 2.2), 0.75 if ROOM != 'hut' else 0.5
+  slab('table_top', (-TW / 2, -TD / 2 + 0.22, TH - 0.035), (TW / 2, TD / 2 + 0.22, TH), tm)
+  for sx in (-1, 1):
+    for sy in (-1, 1): slab('table_leg', (sx * (TW / 2 - 0.08) - 0.03, sy * (TD / 2 - 0.08) + 0.22 - 0.03, 0), (sx * (TW / 2 - 0.08) + 0.03, sy * (TD / 2 - 0.08) + 0.22 + 0.03, TH - 0.035), tm)
+  table_top = TH
+back = hi.y - (lo.y + hi.y) / 2 + (0.02 if PLACE == 'wall' else 0.75 if PLACE == 'table' else 0.45)
+# move the item: bottom centre to (0, 0, table_top)
+off = Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, table_top - lo.z))
+for o in obs:
+  if o.parent is None: o.location += off
+RW = 4.4; left = -max(1.6, dims.x / 2 + 1.2)
+slab('floor', (-RW, -RW, -0.05), (RW, back + 0.2, 0.0), floor_m)
+slab('back_wall', (-RW, back, 0), (RW, back + 0.15, H_room), wall_m)
+# left wall with a window opening (sill 0.9 m modern / small 0.6 m door-like opening in the hut)
+WX0, WX1 = (-1.3, -0.1) if ROOM != 'hut' else (-1.0, -0.1); WZ0, WZ1 = (0.9, 2.2) if ROOM != 'hut' else (0.0, 1.6)
+for (a, b) in (((left - 0.15, -RW, 0), (left, WX0, H_room)), ((left - 0.15, WX1, 0), (left, back + 0.15, H_room)), ((left - 0.15, WX0, 0), (left, WX1, WZ0)), ((left - 0.15, WX0, WZ1), (left, WX1, H_room))):
+  if b[2] - a[2] > 0.01 and b[1] - a[1] > 0.01: slab('left_wall', a, b, wall_m)
+slab('right_wall', (RW - 0.15 if False else 2.6, -RW, 0), (2.75, back + 0.15, H_room), wall_m)
+slab('ceiling', (-RW, -RW, H_room), (RW, back + 0.15, H_room + 0.1), wall_m if ROOM == 'hut' else skirt_m)
+if ROOM != 'hut':
+  slab('skirting', (-RW, back - 0.015, 0), (2.6, back, 0.09), skirt_m)
+  for o_ in [o for o in bpy.data.objects if o.name.startswith('left_wall')]: pass
+  # window frame (painted wood) + glass-free opening so the HDRI is seen through it
+  for (a, b) in (((left - 0.15, WX0 - 0.06, WZ0 - 0.06), (left + 0.02, WX0, WZ1 + 0.06)), ((left - 0.15, WX1, WZ0 - 0.06), (left + 0.02, WX1 + 0.06, WZ1 + 0.06)),
+                 ((left - 0.15, WX0, WZ0 - 0.06), (left + 0.06, WX1, WZ0)), ((left - 0.15, WX0, WZ1), (left + 0.02, WX1, WZ1 + 0.06))):
+    slab('window_frame', a, b, skirt_m)
+# behind the camera: closed (a real room); camera sits inside
+slab('front_wall', (-RW, -RW - 0.15, 0), (RW, -RW, H_room), wall_m)
+
+# ---- light: daylight HDRI outside (seen through the window) + its sun through the window toward the item
+HD = os.environ.get('HDRI', 'kloofendal_48d_partly_cloudy_puresky')
+hp = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), HD + '_2k.hdr')
+if not os.path.exists(hp): get(api('files/' + HD)['hdri']['2k']['hdr']['url'], hp)
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hp)
+nt.links.new(env.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = float(os.environ.get('SKY_GAIN', '1.0'))
+sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = float(os.environ.get('SUN', '2.5')); sun.data.angle = math.radians(1.0)
+# sun comes in through the window, falls on the floor short of the item (a patch of sun beside things, as in photos)
+win_c = Vector((left, (WX0 + WX1) / 2, (WZ0 + WZ1) / 2)); target = Vector((0.35 if ROOM != 'hut' else 0.0, -0.5, table_top))
+d = (target - win_c).normalized(); sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+# window portal light (Cycles samples the opening: clean interiors at low sample counts)
+pl = bpy.data.objects.new('portal', bpy.data.lights.new('portal', 'AREA')); sc.collection.objects.link(pl); pl.data.shape = 'RECTANGLE'
+pl.data.size = WX1 - WX0; pl.data.size_y = WZ1 - WZ0; pl.data.cycles.is_portal = True; pl.location = (left - 0.07, (WX0 + WX1) / 2, (WZ0 + WZ1) / 2); pl.rotation_euler = (0, math.radians(90), 0)
+if ROOM == 'hut':   # era I: an ember glow low in the room's middle-left (the hearth), warm, weak
+  fl = bpy.data.objects.new('hearth_glow', bpy.data.lights.new('hearth_glow', 'POINT')); sc.collection.objects.link(fl); fl.data.energy = float(os.environ.get('HEARTH_W', '25')); fl.data.color = (1.0, 0.55, 0.25); fl.data.shadow_soft_size = 0.35; fl.location = (-0.9, -1.4, 0.25)
+
+# ---- camera: a person standing (modern) or crouching (hut), three-quarter from the front
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = float(os.environ.get('LENS', '35'))
+c = Vector((0, 0, table_top + dims.z / 2)); az = math.radians(float(os.environ.get('VIEW_AZ', '32')))
+size = max(dims.x, dims.z, dims.y * 0.8); fov = 2 * math.atan(18 / cam.data.lens)
+dist = max(0.6, size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', '0.42' if PLACE == 'table' else '0.55')))
+camh = float(os.environ.get('CAM_H', '0')) or min(1.55, max(table_top + dims.z * 1.25, c.z + dist * 0.45))
+if ROOM == 'hut' and 'CAM_H' not in os.environ: camh = min(camh, 1.1)
+flat = math.sqrt(max(0.05, dist * dist - (camh - c.z) ** 2))
+cam.location = Vector((math.sin(az) * flat, -math.cos(az) * flat, camh))
+cam.location.y = max(cam.location.y, -RW + 0.3); cam.location.x = min(max(cam.location.x, left + 0.3), 2.4)
+cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
+cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = float(os.environ.get('FSTOP', '5.6'))
+
+# ---- meter + render + camera post (same camera model as prop_shot)
+METER = float(os.environ.get('METER', '0.42'))
+rx = sc.render.resolution_x; smp = sc.cycles.samples
+sc.render.resolution_percentage = 25; sc.cycles.samples = 24; tmp_ = OUT + '.meter.png'; lum = 0
+for _ in range(4):
+  sc.render.filepath = tmp_; bpy.ops.render.render(write_still=True)
+  im_ = bpy.data.images.load(tmp_); px_ = np.array(im_.pixels[:], np.float32).reshape(-1, 4)[:, :3]; bpy.data.images.remove(im_)
+  lum = float((px_ @ np.array([0.2126, 0.7152, 0.0722])).mean()); step = max(-2.0, min(2.0, 1.6 * math.log2(METER / max(lum, 1e-3))))
+  if abs(step) < 0.08: break
+  sc.view_settings.exposure += step
+print('METER', round(lum, 3), 'exposure', round(sc.view_settings.exposure, 2))
+try: os.remove(tmp_)
+except OSError: pass
+sc.render.resolution_percentage = 100; sc.cycles.samples = smp
+sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa'))
+if float(os.environ.get('CAMERA_POST', '1')) > 0:
+  import camera_post
+  im_ = bpy.data.images.load(OUT); w_, h_ = im_.size; a_ = np.array(im_.pixels[:], np.float32).reshape(h_, w_, 4)
+  a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ.get('CAMERA_POST', '1')))[::-1]
+  im_.pixels[:] = a_.ravel(); im_.filepath_raw = OUT; im_.file_format = 'PNG'; im_.save()
+if os.environ.get('UPMASK') == '1':   # same mask as qa/prop_shot.py: subject up-facing (red) vs other surfaces (green)
+  mm = bpy.data.materials.new('tw_upmask'); mm.use_nodes = True; t_ = mm.node_tree; t_.nodes.clear()
+  geo = t_.nodes.new('ShaderNodeNewGeometry'); sep = t_.nodes.new('ShaderNodeSeparateXYZ'); t_.links.new(geo.outputs['True Normal'], sep.inputs[0])
+  gt = t_.nodes.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = 0.6; t_.links.new(sep.outputs['Z'], gt.inputs[0])
+  inv = t_.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; t_.links.new(gt.outputs[0], inv.inputs[1])
+  cc = t_.nodes.new('ShaderNodeCombineColor'); t_.links.new(gt.outputs[0], cc.inputs[0]); t_.links.new(inv.outputs[0], cc.inputs[1])
+  em = t_.nodes.new('ShaderNodeEmission'); t_.links.new(cc.outputs[0], em.inputs[0]); oo = t_.nodes.new('ShaderNodeOutputMaterial'); t_.links.new(em.outputs[0], oo.inputs[0])
+  for o in bpy.data.objects:
+    if o.type == 'MESH' and o not in ms: o.hide_render = True
+  for o in ms:
+    for k in range(len(o.material_slots)): o.material_slots[k].material = mm
+  w0 = bpy.data.worlds.new('tw_black'); w0.use_nodes = True; w0.node_tree.nodes['Background'].inputs[1].default_value = 0; sc.world = w0
+  for o in bpy.data.objects:
+    if o.type == 'LIGHT': o.hide_render = True
+  sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'; sc.view_settings.exposure = 0; sc.cycles.samples = 4
+  sc.render.filepath = OUT + '.up.png'; bpy.ops.render.render(write_still=True); print('UPMASK', OUT + '.up.png')
+print('ROOM_SHOT_DONE', json.dumps({'room': ROOM, 'place': PLACE, 'cam_h': round(camh, 2), 'dist': round(dist, 2)}))

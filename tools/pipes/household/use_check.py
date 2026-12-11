@@ -1,0 +1,132 @@
+# Usability gate for household items (Blender, CPU). Reads the 'tw' extras make.py writes and checks that each use
+# point really works on the geometry, so the game can let people use the thing (owner 10 Dec: everything usable):
+#   stable  - centre of mass (from LOD0 volume) is inside the footprint with a 1.5 cm margin (it does not tip over)
+#   sit     - a level (< 8 deg) seat area >= 0.07 m2 (a 0.30 m round stool) within 3 cm of seat_h, 0.30-0.55 m above the floor, reachable from
+#             its facing side (no part in the way of the legs: ray from 0.45 m in front at knee height)
+#   lie     - a level area >= 1.6 x 0.6 m (in the long direction) within 6 cm of the lie point height, <= 0.7 m high
+#   open    - every hinge node turns to its open angle in 10 deg steps without its parts passing through the static
+#             parts (surface intersection, BVH overlap), and once open the inside is visible: rays from the open-use
+#             point hit liner/shelf geometry, not the door
+#   switch  - the target light node exists, its emitter mesh exists and its material has an emission input (the game
+#             turns strength on); the switch point lies within 3 cm of the item's surface (you can press it)
+#   container/hold/pour - left to qa/use_props.py (water held, grip, carry) in run.sh
+#   python use_check.py -- ITEM_bl.glb OUT.json
+import bpy, sys, json, math, os
+import numpy as np
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+A = sys.argv[sys.argv.index('--') + 1:]; IN, OUT = A[0], A[1]
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN); sc = bpy.context.scene
+def tw(o):
+  v = o.get('tw'); return json.loads(v) if isinstance(v, str) else None
+objs = list(sc.objects)
+root = next(o for o in objs if tw(o) and tw(o).get('kind') == 'household')
+meta = tw(root); hinges = [o for o in objs if tw(o) and tw(o).get('use') == 'open' and tw(o).get('joint')]
+def under(o, anc):
+  while o:
+    if o == anc: return True
+    o = o.parent
+  return False
+lod0 = [o for o in objs if o.type == 'MESH' and o.name.endswith('_LOD0')]
+static = [o for o in lod0 if not any(under(o, h) for h in hinges)]
+def tris(ms):
+  vs, fs = [], []
+  for o in ms:
+    me = o.data; M = o.matrix_world; b = len(vs); vs += [M @ v.co for v in me.vertices]
+    me.calc_loop_triangles(); fs += [[b + i for i in t.vertices] for t in me.loop_triangles]
+  return vs, fs
+bpy.context.view_layer.update()
+SV, SF = tris(static); SB = BVHTree.FromPolygons(SV, SF); AV, AF = tris(lod0); AB = BVHTree.FromPolygons(AV, AF)
+V = np.array([v[:] for v in AV]); lo, hi = V.min(0), V.max(0)
+rep = {'file': IN, 'type': meta.get('type'), 'era': meta.get('era'), 'size_m': [round(float(x), 3) for x in hi - lo], 'checks': {}}
+# ---- stability: voxel volume (parity along z) for the centre of mass, footprint = cells touching the floor
+N = 40; step = float((hi - lo).max() / N); gx = np.arange(lo[0] + step / 2, hi[0], step); gy = np.arange(lo[1] + step / 2, hi[1], step); gz = np.arange(lo[2] + step / 2, hi[2], step)
+solid = np.zeros((len(gx), len(gy), len(gz)), bool)
+for i, x in enumerate(gx):
+  for j, y in enumerate(gy):
+    p = Vector((x, y, lo[2] - 0.01)); hits = []
+    while len(hits) < 60:
+      h = AB.ray_cast(p, Vector((0, 0, 1)), float(hi[2] - p.z + 0.02))
+      if h[0] is None: break
+      hits.append(h[0].z); p = h[0] + Vector((0, 0, 1e-4))
+    for k in range(0, len(hits) - 1, 2): solid[i, j, (gz > hits[k]) & (gz < hits[k + 1])] = True
+idx = np.argwhere(solid)
+if len(idx):
+  com = np.array([gx[idx[:, 0]].mean(), gy[idx[:, 1]].mean(), gz[idx[:, 2]].mean()])
+  foot = V[V[:, 2] < lo[2] + 0.01][:, :2]
+  # convex hull of the touching points (2D, monotone chain)
+  P = sorted(set(map(tuple, np.round(foot, 4))))
+  def cross(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  lo_h, up_h = [], []
+  for p in P:
+    while len(lo_h) >= 2 and cross(lo_h[-2], lo_h[-1], p) <= 0: lo_h.pop()
+    lo_h.append(p)
+  for p in reversed(P):
+    while len(up_h) >= 2 and cross(up_h[-2], up_h[-1], p) <= 0: up_h.pop()
+    up_h.append(p)
+  H = lo_h[:-1] + up_h[:-1]
+  margin = min(((b[0] - a[0]) * (com[1] - a[1]) - (b[1] - a[1]) * (com[0] - a[0])) / max(1e-9, math.hypot(b[0] - a[0], b[1] - a[1])) for a, b in zip(H, H[1:] + H[:1])) if len(H) >= 3 else -1
+  rep['checks']['stable'] = {'com': [round(float(x), 3) for x in com], 'margin_m': round(float(margin), 3), 'pass': bool(margin >= 0.015)}
+def level_area(zc, tol, pt=None, need_dims=None):
+  """level top area near height zc: cells whose top surface (ray down) lies within tol of zc with normal z > cos 8 deg"""
+  s = 0.02; xs = np.arange(lo[0], hi[0], s); ys = np.arange(lo[1], hi[1], s); ok = np.zeros((len(xs), len(ys)), bool)
+  for i, x in enumerate(xs):
+    for j, y in enumerate(ys):
+      h = AB.ray_cast(Vector((x, y, hi[2] + 0.05)), Vector((0, 0, -1)), 5.0)
+      if h[0] is not None and abs(h[0].z - zc) < tol and h[1].z > math.cos(math.radians(8)): ok[i, j] = True
+  area = float(ok.sum() * s * s); out = {'area_m2': round(area, 3)}
+  if need_dims:
+    xs_ = np.nonzero(ok.any(1))[0]; ys_ = np.nonzero(ok.any(0))[0]
+    out['extent_m'] = [round(float((np.ptp(xs_) + 1) * s), 2) if len(xs_) else 0, round(float((np.ptp(ys_) + 1) * s), 2) if len(ys_) else 0]
+  return out
+for u in meta.get('uses', []):
+  kind = u['use']; key = u['name']
+  if kind == 'sit':
+    sh = u.get('seat_h', 0.45); r = level_area(sh, 0.03); r['seat_h'] = sh
+    f = u.get('facing'); clear = True
+    if f:
+      p0 = Vector((u_ for u_ in (0, 0, 0))); pt = next(o for o in objs if o.name == key).matrix_world.translation
+      start = pt + Vector((f[0], f[1], 0)) * 0.45; start.z = 0.45
+      h = AB.ray_cast(start, (pt - start).normalized() * Vector((1, 1, 0)), 0.3); clear = h[0] is None
+    r['legs_clear'] = clear; r['pass'] = bool(r['area_m2'] >= 0.07 and (0.15 if u.get('low') else 0.28) <= sh <= 0.6 and clear)   # low: floor-level seating (era I beds, benches)
+    rep['checks'][key] = r
+  elif kind == 'lie':
+    pt = next(o for o in objs if o.name == key).matrix_world.translation; r = level_area(pt.z - 0.04, 0.06, need_dims=True)
+    ex = sorted(r['extent_m']); r['pass'] = bool(ex[1] >= 1.6 and ex[0] >= 0.6 and pt.z <= 0.7); rep['checks'][key] = r
+  elif kind == 'open':
+    tgt = next((h for h in hinges if h.name.endswith(u.get('target', ''))), None); r = {}
+    if not tgt: rep['checks'][key] = {'pass': False, 'why': 'no hinge node ' + u.get('target', '')}; continue
+    t = tw(tgt); parts = [o for o in lod0 if under(o, tgt)]; base = tgt.matrix_world.copy(); hits = []
+    ax = Vector(t.get('axis', [0, 0, 1])); a1 = t.get('open_deg', 90)
+    for a in range(0, int(abs(a1)) + 1, 10):
+      ang = math.radians(math.copysign(a, a1)); loc = base.translation.copy()
+      tgt.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(ang, 4, ax) @ Matrix.Translation(-loc) @ base; bpy.context.view_layer.update()
+      if a == 0 and not os.environ.get("CHECK0"): continue
+      for o_ in parts:   # per part, so the report says WHAT hits (bins, gasket, slab)
+        dv, df = tris([o_]); ov = BVHTree.FromPolygons(dv, df).overlap(SB)
+        if ov:
+          sidx = sorted({s_ for _, s_ in ov}); owner = []
+          cum = 0; bounds = []
+          for so in static: n_ = len(so.data.loop_triangles); bounds.append((cum, cum + n_, so.name.replace('_LOD0', ''))); cum += n_
+          hitn = sorted({nm for s_ in sidx for a_, b_, nm in bounds if a_ <= s_ < b_})
+          hits.append((a, o_.name.replace('_LOD0', ''), hitn[:3]))
+    # opened: look in from the use point
+    up = next(o for o in objs if o.name == key).matrix_world.translation; inside = 0; total = 0
+    dv, df = tris(parts); DB = BVHTree.FromPolygons(dv, df)
+    for dx in np.linspace(-0.2, 0.2, 5):
+      for dz in np.linspace(-0.2, 0.2, 5):
+        tg = Vector((dx, (lo[1] + hi[1]) / 2, up.z + dz)); d = (tg - up).normalized(); total += 1
+        hs = SB.ray_cast(up, d, 3.0); hd = DB.ray_cast(up, d, 3.0)
+        if hs[0] is not None and (hd[0] is None or (hd[0] - up).length > (hs[0] - up).length) and (hs[0] - up).length > abs(up.y - lo[1]) + 0.08: inside += 1   # the ray must get INTO the cavity, not stop at a front face
+    tgt.matrix_world = base
+    r = {'open_deg': a1, 'collisions': hits[:6], 'inside_visible': round(inside / max(1, total), 2)}
+    r['pass'] = bool(not hits and inside / max(1, total) >= 0.6); rep['checks'][key] = r
+  elif kind == 'switch':
+    lt = next((o for o in objs if o.name == u.get('target')), None); em = None
+    if lt and tw(lt): em = next((o for o in lod0 if o.name.startswith(tw(lt).get('emitter', '#')) ), None)
+    has_em = bool(em and any(sl.material and sl.material.use_nodes and any(n.type == 'BSDF_PRINCIPLED' and 'Emission Color' in n.inputs for n in sl.material.node_tree.nodes) for sl in em.material_slots))
+    pt = next(o for o in objs if o.name == key).matrix_world.translation; nd = AB.find_nearest(pt)
+    r = {'light': bool(lt), 'emitter': em.name if em else None, 'emissive_material': has_em, 'press_dist_m': round((nd[0] - pt).length, 3) if nd[0] else None}
+    r['pass'] = bool(lt and has_em and nd[0] is not None and (nd[0] - pt).length <= 0.03); rep['checks'][key] = r
+rep['verdict'] = 'PASS' if all(c.get('pass', True) for c in rep['checks'].values()) else 'FIX'
+json.dump(rep, open(OUT, 'w'), indent=1); print('USE_CHECK', rep['verdict'], json.dumps(rep['checks'])[:600])

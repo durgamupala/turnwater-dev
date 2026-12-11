@@ -1,0 +1,572 @@
+# Household items, every era, built from parts with REAL scanned materials (Poly Haven CC0 textures, real size from
+# the API) and measured proportions. Not image-to-3D: image-to-3D props read as renders (LESSONS.md). Each item is
+# USABLE: moving parts sit on their own hinge/slide nodes and use points are empties, all with glTF extras 'tw'.
+#   blender -b -P make.py -- RECIPE ID OUT_DIR [SEED] [CACHE]
+# Output: OUT/ID_bl.glb (Blender-readable, uncompressed), OUT/ID_make.json
+# Node layout (game + qa read it):
+#   root empty  ID                     tw {"kind":"household","era":..,"type":..,"uses":[..],"size_m":..}
+#   static mesh ID_<part>_LOD0/1/2     (children of root)
+#   moving node ID_<part>              tw {"use":"open","joint":"hinge"|"slide","axis":[..],"closed":0,"open":..}
+#                                      children ID_<part>_LOD0/1/2 (origin of the node = hinge line / slide start)
+#   use point   use_<name>             tw {"use":"sit"|"lie"|"pour"|"switch"|"open"|"cook"|"wash"|"hold",...}
+#   light       ID_light_*             tw {"use":"light","on_by":"<switch use point>","lumen":..,"kelvin":..}
+# Recipes (see household.json): log_stool, carved_bowl, hide_bed, dining_chair, fridge, table_lamp
+import bpy, bmesh, sys, os, json, math, random, urllib.request
+import numpy as np
+from mathutils import Vector, Matrix, Euler, noise
+A = sys.argv[sys.argv.index('--') + 1:]; RECIPE, ID, OUT = A[0], A[1], A[2]; SEED = int(A[3]) if len(A) > 3 else 1
+CACHE = A[4] if len(A) > 4 else '/tmp/scan_cache'; rnd = random.Random(SEED); os.makedirs(OUT, exist_ok=True)
+UA = {'User-Agent': 'tidewright-pipeline'}
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+info = {'recipe': RECIPE, 'seed': SEED, 'sources': [], 'parts': []}
+
+def api(path):
+  return json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/' + path, headers=UA), timeout=60).read())
+def get(u, p):
+  if not os.path.exists(p):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300).read())
+  return p
+
+# ---------------------------------------------------------------- materials
+def _img_mat(name):
+  m = bpy.data.materials.new(name); m.use_nodes = True; return m, m.node_tree, m.node_tree.nodes['Principled BSDF']
+def scan_mat(name, asset, res='2k', rough_min=0.45, tint=None, sat=None, rough_mul=1.0, spec=0.3, mottle=0.0, gain=1.0, target=None):
+  """material from a Poly Haven scanned texture set. m['tile'] = real width of one texture tile in metres (from the API),
+  so UVs made in metres / tile show the material at its photographed scale."""
+  f = api('files/' + asset); dims = api('info/' + asset).get('dimensions') or [2000, 2000]
+  m, nt, bs = _img_mat(name); m['tile'] = float(dims[0]) / 1000.0; info['sources'].append(asset)
+  for key, sock in (('Diffuse', 'Base Color'), ('Rough', 'Roughness'), ('nor_gl', 'Normal')):
+    if key not in f: continue
+    r_ = res if res in f[key] else sorted(f[key])[0]
+    p = get(f[key][r_]['jpg']['url'] if 'jpg' in f[key][r_] else f[key][r_]['png']['url'], os.path.join(CACHE, asset, '%s_%s.jpg' % (key, r_)))
+    t = nt.nodes.new('ShaderNodeTexImage'); im = bpy.data.images.load(p); t.image = im
+    if key == 'Diffuse':
+      if tint is not None or sat is not None or mottle or gain != 1.0 or target is not None:   # graded in pixels (survives glTF export)
+        im = im.copy(); im.name = name + '_d'; W_, H_ = im.size; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
+        l_ = (px[:, :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32))[:, None]
+        if sat is not None: px[:, :3] = l_ + (px[:, :3] - l_) * sat
+        if tint is not None: px[:, :3] *= np.array(tint, np.float32)
+        px[:, :3] *= gain   # gain > 1 only for materials whose scan is a darker finish than the real thing (tanned hide vs dyed leather)
+        if mottle:   # low-frequency blotches (hides, worn surfaces), tileable: random grid upsampled with wrap
+          g_ = np.random.default_rng(SEED + len(name)).uniform(-1, 1, (8, 8)).astype(np.float32)
+          yy, xx = np.mgrid[0:H_, 0:W_].astype(np.float32); fy, fx = yy / H_ * 8, xx / W_ * 8; y0, x0 = fy.astype(int) % 8, fx.astype(int) % 8
+          ty, tx = fy - np.floor(fy), fx - np.floor(fx); ty, tx = ty * ty * (3 - 2 * ty), tx * tx * (3 - 2 * tx)
+          n_ = (g_[y0, x0] * (1 - tx) + g_[y0, (x0 + 1) % 8] * tx) * (1 - ty) + (g_[(y0 + 1) % 8, x0] * (1 - tx) + g_[(y0 + 1) % 8, (x0 + 1) % 8] * tx) * ty
+          px[:, :3] *= (1 + mottle * n_.reshape(-1, 1))
+        if target is not None:   # mean colour of the real thing (display values), texture variation kept
+          px[:, :3] *= np.array(target, np.float32) / np.maximum(px[:, :3].mean(0), 1e-3)
+        px[:, :3] = np.clip(px[:, :3], 0, 1); im.pixels[:] = px.ravel(); im.pack(); t.image = im
+      nt.links.new(t.outputs[0], bs.inputs['Base Color'])
+    elif key == 'Rough':
+      im.colorspace_settings.name = 'Non-Color'
+      im2 = im.copy(); im2.name = name + '_r'; px = np.array(im2.pixels[:], np.float32).reshape(-1, 4)
+      px[:, :3] = np.clip(px[:, :3] * rough_mul, rough_min, 1); im2.pixels[:] = px.ravel(); im2.pack(); t.image = im2
+      t.image.colorspace_settings.name = 'Non-Color'; nt.links.new(t.outputs[0], bs.inputs['Roughness'])
+    else:
+      im.colorspace_settings.name = 'Non-Color'; nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
+  bs.inputs['Specular IOR Level'].default_value = spec
+  return m
+def flat_mat(name, rgb, rough=0.5, metal=0.0, spec=0.5, emit=None, alpha=None, transmission=0.0):
+  m, nt, bs = _img_mat(name); m['tile'] = 1.0
+  bs.inputs['Base Color'].default_value = (*rgb, 1); bs.inputs['Roughness'].default_value = rough; bs.inputs['Metallic'].default_value = metal
+  bs.inputs['Specular IOR Level'].default_value = spec
+  if emit: bs.inputs['Emission Color'].default_value = (*emit[0], 1); bs.inputs['Emission Strength'].default_value = emit[1]
+  if transmission: bs.inputs['Transmission Weight'].default_value = transmission
+  if alpha is not None: bs.inputs['Alpha'].default_value = alpha; m.blend_method = 'BLEND' if hasattr(m, 'blend_method') else None
+  return m
+def image_mat(name, rgba, rough=0.5, metal=0.0, spec=0.5, nrm=None):
+  """material from numpy images made here (H,W,4 floats): baked so the look survives glTF export"""
+  m, nt, bs = _img_mat(name); m['tile'] = 1.0
+  def img(a, nm_, data):
+    h, w = a.shape[:2]; im = bpy.data.images.new(nm_, w, h, alpha=True); im.pixels.foreach_set(np.ascontiguousarray(a[::-1]).ravel().astype(np.float32)); im.pack()
+    if data: im.colorspace_settings.name = 'Non-Color'
+    t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; return t
+  nt.links.new(img(rgba, name + '_d', False).outputs[0], bs.inputs['Base Color'])
+  if isinstance(rough, np.ndarray):
+    r = np.dstack([rough] * 3 + [np.ones_like(rough)]); nt.links.new(img(r, name + '_r', True).outputs[0], bs.inputs['Roughness'])
+  else: bs.inputs['Roughness'].default_value = rough
+  if nrm is not None:
+    t = img(nrm, name + '_n', True); nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
+  bs.inputs['Metallic'].default_value = metal; bs.inputs['Specular IOR Level'].default_value = spec
+  return m
+def height_to_normal(h, strength):
+  gy, gx = np.gradient(h); n = np.dstack([-gx * strength, gy * strength, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
+  return np.dstack([n * 0.5 + 0.5, np.ones_like(h)])
+
+# ---------------------------------------------------------------- geometry
+def uv_project(bm, tile, grain=None, off=None, rot=0.0):
+  """box projection in metres / tile. grain = index of the axis the texture's V follows (wood grain), else dominant-normal box."""
+  uvl = bm.loops.layers.uv.verify(); off = off or (rnd.random(), rnd.random()); c_, s_ = math.cos(rot), math.sin(rot)
+  for f in bm.faces:
+    n = f.normal; a = max(range(3), key=lambda i: abs(n[i]))
+    if grain is None: ax = [i for i in range(3) if i != a]
+    else:
+      others = [i for i in range(3) if i != grain]; ax = [max(others, key=lambda i: 1 - abs(n[i])), grain]
+    for l in f.loops:
+      u, v = l.vert.co[ax[0]] / tile, l.vert.co[ax[1]] / tile
+      l[uvl].uv = (u * c_ - v * s_ + off[0], u * s_ + v * c_ + off[1])
+def mesh_obj(name, bm, mat, parent=None, smooth=True, uv=True, grain=None, mats=None):
+  bm.normal_update()
+  if uv: uv_project(bm, mat.get('tile', 1.0) if mat else 1.0, grain)
+  me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+  for m_ in (mats or [mat]): me.materials.append(m_)
+  for p in me.polygons: p.use_smooth = smooth
+  if parent: o.parent = parent
+  return o
+def bm_box(sx, sy, sz, c=(0, 0, 0), bevel=0.0, seg=2):
+  bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+  for v in bm.verts: v.co = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz)) + Vector(c)
+  if bevel > 0: bmesh.ops.bevel(bm, geom=bm.edges[:] + bm.verts[:], offset=bevel, segments=seg, profile=0.5, affect='EDGES', clamp_overlap=True)
+  return bm
+def bm_merge(dst, src):
+  me = bpy.data.meshes.new('tmp'); src.to_mesh(me); src.free(); dst.from_mesh(me); bpy.data.meshes.remove(me); return dst
+def bm_taper_leg(p0, p1, w0, w1, bevel=0.003, round_=False, seg=12):
+  """square (or round) leg from p0 (w0 wide) to p1 (w1 wide)"""
+  bm = bmesh.new(); d = Vector(p1) - Vector(p0); L = d.length; q = d.to_track_quat('Z', 'Y')
+  if round_:
+    rows = [[bm.verts.new(Vector(p0) + q @ Vector((math.cos(2 * math.pi * k / seg) * w / 2, math.sin(2 * math.pi * k / seg) * w / 2, z))) for k in range(seg)] for z, w in ((0, w0), (L, w1))]
+    for k in range(seg): bm.faces.new((rows[0][k], rows[0][(k + 1) % seg], rows[1][(k + 1) % seg], rows[1][k]))
+    bm.faces.new(rows[1]); bm.faces.new(rows[0][::-1])
+  else:
+    rows = [[bm.verts.new(Vector(p0) + q @ Vector((sx * w / 2, sy * w / 2, z))) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z, w in ((0, w0), (L, w1))]
+    for k in range(4): bm.faces.new((rows[0][k], rows[0][(k + 1) % 4], rows[1][(k + 1) % 4], rows[1][k]))
+    bm.faces.new(rows[1]); bm.faces.new(rows[0][::-1])
+    if bevel > 0: bmesh.ops.bevel(bm, geom=bm.edges[:] + bm.verts[:], offset=bevel, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
+  return bm
+def bm_lathe(prof, seg=64, rfun=None, closed_top=False):
+  """surface of revolution through profile [(r, z), ...] (outer surface bottom->top, then inner back down if given).
+  rfun(theta, z, r) -> r' lets hand-made things be uneven."""
+  bm = bmesh.new(); rows = []
+  for r, z in prof:
+    row = []
+    for k in range(seg):
+      t = 2 * math.pi * k / seg; rr = rfun(t, z, r) if rfun else r
+      row.append(bm.verts.new((math.cos(t) * rr, math.sin(t) * rr, z)))
+    rows.append(row)
+  for j in range(len(rows) - 1):
+    for k in range(seg):
+      a, b = rows[j], rows[j + 1]
+      if prof[j][0] < 1e-5 and prof[j + 1][0] < 1e-5: continue
+      bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+  bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
+  return bm
+def empty(name, loc=(0, 0, 0), parent=None, tw=None):
+  e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.location = loc
+  if parent: e.parent = parent
+  if tw is not None: e['tw'] = json.dumps(tw)
+  return e
+
+ROOT = empty(ID); USES = []; META = {}
+def use_point(name, loc, use, **kw):
+  d = {'use': use}; d.update(kw); USES.append(dict(name='use_' + name, **d)); return empty('use_' + name, loc, ROOT, d)
+
+# ---------------------------------------------------------------- procedural textures that have no scan
+def end_grain(n=1024, rings=38, heart=(0.36, 0.22, 0.12), sap=(0.62, 0.48, 0.32), bark=(0.20, 0.15, 0.11), bark_w=0.05, checks=5, grey=0.25):
+  """sawn/chopped end of a log: growth rings (eccentric, wobbly), heartwood/sapwood, radial drying checks, bark rim,
+  weathered grey. Returns rgba, roughness, normal."""
+  y, x = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]; cx, cy = rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12)
+  ang = np.arctan2(y - cy, x - cx); r = np.hypot(x - cx, y - cy)
+  wob = sum(rnd.uniform(0.01, 0.03) * np.sin(k * ang + rnd.uniform(0, 6.28)) for k in (2, 3, 5, 7))
+  rr = r * (1 + wob); edge = np.hypot(x, y) * (1 + 0.02 * np.sin(5 * np.arctan2(y, x) + 1))
+  g = np.cumsum(np.array([rnd.uniform(0.6, 1.4) for _ in range(rings)])); g = g / g[-1] * (1 - bark_w)
+  ph = np.interp(rr, np.concatenate([[0], g]), np.arange(rings + 1))
+  late = np.clip((np.mod(ph, 1.0) - 0.72) / 0.28, 0, 1) ** 1.5      # dark latewood at the end of each year
+  hw = np.clip((0.55 - rr) / 0.08, 0, 1)
+  base = np.array(sap) * (1 - hw[..., None]) + np.array(heart) * hw[..., None]
+  col = base * (1 - 0.32 * late[..., None])
+  fine = np.random.default_rng(SEED).normal(0, 1, (n, n)); fine = (fine + np.roll(fine, 1, 0) + np.roll(fine, 1, 1)) / 3
+  col *= (1 + 0.05 * fine[..., None])
+  # radial checks: thin dark wedges from the rim inward
+  ck = np.zeros_like(r)
+  for _ in range(checks):
+    a0 = rnd.uniform(-math.pi, math.pi); depth = rnd.uniform(0.25, 0.7); w = rnd.uniform(0.004, 0.012)
+    da = np.angle(np.exp(1j * (ang - a0))); wedge = np.abs(da) * r < w * (rr - (1 - depth)) / depth
+    ck = np.maximum(ck, (wedge & (rr > 1 - depth)).astype(np.float32))
+  col *= (1 - 0.75 * ck[..., None])
+  # weathering: grey toward the rim (end grain greys fastest at the sapwood)
+  l_ = col @ np.array([0.2126, 0.7152, 0.0722]); gw = grey * np.clip(rr / (1 - bark_w), 0, 1)[..., None]
+  col = col * (1 - gw) + (l_[..., None] * np.array([1.0, 0.97, 0.92]) * 0.9) * gw
+  barkm = edge > (1 - bark_w); col[barkm] = np.array(bark) * (1 + 0.15 * fine[barkm][:, None])
+  h = -0.6 * late - 3.0 * ck + 0.4 * fine * 0.3
+  rough = np.clip(0.75 + 0.1 * late + 0.1 * ck, 0.45, 1).astype(np.float32)
+  rgba = np.dstack([np.clip(col, 0, 1), np.ones_like(r)]).astype(np.float32)
+  return rgba, rough, height_to_normal(h, 2.0).astype(np.float32)
+
+# ---------------------------------------------------------------- recipes
+def finish_static(objs):
+  for o in objs:
+    if o.parent is None: o.parent = ROOT
+  return objs
+
+if RECIPE == 'log_stool':
+  # era I seat: a log section cut with a stone axe (chopped, faceted top, not sawn), bark left on, drying checks.
+  # Proportions: seat height 0.40-0.45 m, 0.32-0.40 m across (people sat on rounds of trunk everywhere wood grew).
+  R = rnd.uniform(0.165, 0.19); H = rnd.uniform(0.40, 0.44); seg = 72; nz = 14
+  bark = scan_mat('bark', os.environ.get('BARK', 'bark_brown_01'), '2k', rough_min=0.6)
+  eg_rgba, eg_r, eg_n = end_grain(); top = image_mat('end_grain', eg_rgba, eg_r, spec=0.25, nrm=eg_n); top['tile'] = 2 * R * 1.04
+  ov = rnd.uniform(0.93, 1.0); ph = [rnd.uniform(0, 6.28) for _ in range(6)]
+  def rad(t, z):   # oval, lumpy trunk with a little root flare at the base
+    return R * (1 + 0.035 * math.sin(3 * t + ph[0]) + 0.02 * math.sin(5 * t + ph[1]) + 0.06 * max(0, 1 - z / 0.08) ** 2) * (ov if abs(math.sin(t)) > 0.5 else 1)
+  # chopped top: a few planar axe facets, each tilted a little; top z(x,y) = min over facets (cut from above)
+  facets = [(Vector((rnd.uniform(-0.6, 0.6) * R, rnd.uniform(-0.6, 0.6) * R, H)), Vector((rnd.uniform(-0.09, 0.09), rnd.uniform(-0.09, 0.09), 1)).normalized()) for _ in range(5)]
+  def ztop(x, y):
+    zs = [p.z - (n.x * (x - p.x) + n.y * (y - p.y)) / n.z for p, n in facets]; return min(min(zs), H + 0.01)
+  bm = bmesh.new(); rows = []
+  for j in range(nz + 1):
+    row = []
+    for k in range(seg):
+      t = 2 * math.pi * k / seg; z0 = j / nz; rr_ = rad(t, z0 * H); x, y = math.cos(t) * rr_, math.sin(t) * rr_
+      z = z0 * ztop(x, y); row.append(bm.verts.new((x, y, z)))
+    rows.append(row)
+  for j in range(nz):
+    for k in range(seg): bm.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+  bm.faces.new(rows[0][::-1])   # the sawn-off underside: closed, so volume/mass/stability can be measured
+  # bark sides: cylindrical UV in metres (bark furrows run up the trunk)
+  uvl = bm.loops.layers.uv.verify(); tile = bark['tile']; C = 2 * math.pi * R
+  for f in bm.faces:
+    ks = [int(round(math.atan2(l.vert.co.y, l.vert.co.x) / (2 * math.pi) * seg)) % seg for l in f.loops]
+    wrap = max(ks) - min(ks) > seg / 2
+    for l, k in zip(f.loops, ks):
+      kk = k + seg if wrap and k < seg / 2 else k
+      l[uvl].uv = (kk / seg * C / tile, l.vert.co.z / tile)
+  me = bpy.data.meshes.new('stool_bark'); bm.to_mesh(me); bm.free(); side = bpy.data.objects.new(ID + '_bark', me); sc.collection.objects.link(side); me.materials.append(bark)
+  for p in me.polygons: p.use_smooth = True
+  # top: radial grid following the facets
+  bm = bmesh.new(); NR = 24; cen = bm.verts.new((0, 0, ztop(0, 0))); rws = []
+  for j in range(1, NR + 1):
+    row = []
+    for k in range(seg):
+      t = 2 * math.pi * k / seg; rr_ = rad(t, H) * j / NR; x, y = math.cos(t) * rr_, math.sin(t) * rr_; row.append(bm.verts.new((x, y, ztop(x, y))))
+    rws.append(row)
+  for k in range(seg): bm.faces.new((cen, rws[0][k], rws[0][(k + 1) % seg]))
+  for j in range(NR - 1):
+    for k in range(seg): bm.faces.new((rws[j][k], rws[j + 1][k], rws[j + 1][(k + 1) % seg], rws[j][(k + 1) % seg]))
+  uvl = bm.loops.layers.uv.verify(); s_ = top['tile']
+  for f in bm.faces:
+    for l in f.loops: l[uvl].uv = (0.5 + l.vert.co.x / s_, 0.5 + l.vert.co.y / s_)
+  me = bpy.data.meshes.new('stool_top'); bm.to_mesh(me); bm.free(); to = bpy.data.objects.new(ID + '_top', me); sc.collection.objects.link(to); me.materials.append(top)
+  for p in me.polygons: p.use_smooth = False   # axe facets stay crisp
+  finish_static([side, to]); info['parts'] += ['bark', 'top']
+  use_point('sit', (0, 0, H), 'sit', seat_h=round(H, 3), facing=None, radius=0.3)
+  META.update(era='I', type='stool', mass_kg=round(math.pi * R * R * H * 650, 1))
+
+elif RECIPE == 'carved_bowl':
+  # era I/II bowl adzed and scraped from a half log: thick, slightly oval, grain across, gouge facets inside, flat foot.
+  Dm = rnd.uniform(0.24, 0.30); Hh = Dm * rnd.uniform(0.32, 0.38); wall = 0.011; foot = Dm * 0.36; ov = rnd.uniform(0.9, 0.97)
+  wood = scan_mat('wood', os.environ.get('WOOD', 'fine_grained_wood'), '2k', rough_min=0.5, sat=0.9, tint=(0.82, 0.78, 0.74))
+  ph = [rnd.uniform(0, 6.28) for _ in range(4)]
+  def rf(t, z, r):
+    return r * (1 + 0.025 * math.sin(2 * t + ph[0]) + 0.012 * math.sin(3 * t + ph[1])) * (ov if True else 1) ** abs(math.sin(t))
+  N = 18; R = Dm / 2
+  outer = [(foot / 2 * 0.98, 0.0)] + [(foot / 2 + (R - foot / 2) * math.sin(math.pi / 2 * (i / N)) ** 0.8, 0.006 + (Hh - 0.006) * (1 - math.cos(math.pi / 2 * i / N)) ** 0.9) for i in range(1, N + 1)]
+  outer = [(0.0, 0.0)] + outer
+  rimz = Hh; inner = [(R - wall * 0.9, rimz - 0.002)] + [((R - wall) * math.sin(math.pi / 2 * (1 - i / N)) ** 0.85, rimz - (Hh - 0.022) * (1 - math.cos(math.pi / 2 * i / N * 0.999)) ** 0.75 - 0.002) for i in range(1, N + 1)] + [(0.0, 0.022)]
+  bm = bm_lathe(outer + inner, 72, rf)
+  # gouge facets inside (scalloped tool marks) + faint ones outside
+  for v in bm.verts:
+    rr = math.hypot(v.co.x, v.co.y); inside = v.co.z > 0.02 and rr < R - wall * 0.5 and v.co.z < rimz - 0.003 and v.normal.z >= -2
+    vor = noise.voronoi(Vector((v.co.x * 38, v.co.y * 38, v.co.z * 38 + SEED)))[0][0]
+    dep = 0.0012 * min(1.0, vor ** 2 * 3)
+    nrm = Vector((-v.co.x, -v.co.y, 0.6)).normalized() if inside else Vector((v.co.x, v.co.y, -0.3)).normalized()
+    v.co += nrm * (dep if inside else dep * 0.4)
+  bm.normal_update(); o = mesh_obj(ID + '_body', bm, wood, grain=0)
+  # mark inner faces (z inside cavity) as a separate seam? keep one material; the inner is darker from use: vertex-free.
+  finish_static([o]); info['parts'] += ['body']
+  use_point('hold', (0, 0, Hh * 0.5), 'hold', grip='two_hands'); use_point('pour', (R, 0, Hh), 'pour', holds_l=None)
+  META.update(era='I', type='bowl')
+
+elif RECIPE == 'hide_bed':
+  # era I bed: a low frame of four bark-on logs on the floor, packed with dried bracken/grass, two tanned hides and a
+  # fleece on top (excavated/reconstructed neolithic & iron age box beds). Lie point + sit-on-edge point.
+  L, W = rnd.uniform(1.95, 2.1), rnd.uniform(0.95, 1.1); r_log = rnd.uniform(0.07, 0.085)
+  bark = scan_mat('bark', 'bark_brown_01', '2k', rough_min=0.6); fill = scan_mat('fill', 'reed_roof_03', '2k', rough_min=0.6, sat=0.8, tint=(0.8, 0.72, 0.6))
+  hide = scan_mat('hide tanned', 'brown_leather', '2k', rough_min=0.6, sat=0.55, mottle=0.18, target=(0.58, 0.46, 0.34))
+  hide2 = scan_mat('hide smoked', 'brown_leather', '2k', rough_min=0.6, sat=0.55, mottle=0.25, target=(0.42, 0.32, 0.22)); fleece = scan_mat('fleece', 'curly_teddy_natural', '2k', rough_min=0.7)
+  parts = []
+  for (x0, y0, x1, y1, r_) in ((-L / 2, -W / 2, L / 2, -W / 2, r_log), (-L / 2, W / 2, L / 2, W / 2, r_log), (-L / 2 + 0.05, -W / 2 - 0.1, -L / 2 + 0.05, W / 2 + 0.1, r_log * 0.9), (L / 2 - 0.05, -W / 2 - 0.1, L / 2 - 0.05, W / 2 + 0.1, r_log * 0.9)):
+    zc = r_ * 0.92 if abs(y0 - y1) < 1e-6 else r_ * 0.92 + r_log * 1.2   # cross logs rest on the side logs
+    p0 = Vector((x0, y0, zc)); p1 = Vector((x1, y1, zc)); d = p1 - p0; Lg = d.length + 0.12; q = d.to_track_quat('Z', 'Y'); c0 = p0 - d.normalized() * 0.06
+    bm = bmesh.new(); seg = 14; nl = 16; rows = []; ph_ = rnd.uniform(0, 6)
+    for j in range(nl + 1):
+      zz = Lg * j / nl; row = []
+      for k in range(seg):
+        a = 2 * math.pi * k / seg; rr = r_ * (1 - 0.12 * j / nl) * (1 + 0.04 * math.sin(3 * a + ph_ + j * 0.3))
+        row.append(bm.verts.new(c0 + q @ Vector((math.cos(a) * rr, math.sin(a) * rr, zz + 0.02 * math.sin(j + ph_)))))
+      rows.append(row)
+    for j in range(nl):
+      for k in range(seg): bm.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+    bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+    uvl = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+      for l in f.loops:
+        loc = q.inverted() @ (l.vert.co - c0); a = math.atan2(loc.y, loc.x); l[uvl].uv = ((a + math.pi) * r_ / bark['tile'], loc.z / bark['tile'])
+    me = bpy.data.meshes.new('log'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(ID + '_log%d' % len(parts), me); sc.collection.objects.link(o); me.materials.append(bark)
+    for p in me.polygons: p.use_smooth = True
+    parts.append(o)
+  # bracken/grass filling: lumpy slab inside the frame, a little higher in the middle
+  ztop_fill = 2 * r_log * 0.95 + 0.03
+  bm = bmesh.new(); nx, ny = 40, 22; vs = {}
+  for i in range(nx + 1):
+    for j in range(ny + 1):
+      x = -L / 2 + 0.06 + (L - 0.12) * i / nx; y = -W / 2 + 0.05 + (W - 0.1) * j / ny
+      e = min(i, nx - i, j, ny - j) / 3.0; z = 0.02 + (ztop_fill - 0.02) * min(1, e) + 0.015 * noise.noise(Vector((x * 6, y * 6, SEED)))
+      vs[i, j] = bm.verts.new((x, y, z))
+  for i in range(nx):
+    for j in range(ny): bm.faces.new((vs[i, j], vs[i + 1, j], vs[i + 1, j + 1], vs[i, j + 1]))
+  parts.append(mesh_obj(ID + '_fill', bm, fill))
+  # hides: support heightfield (fill + logs) on a 1.5 cm grid; each hide relaxes over it like heavy cloth
+  # (z = max(support, blur(z) - sag)), so it bridges the logs and droops to the floor beyond them; folds from noise.
+  gs = 0.015; GX = np.arange(-L / 2 - 0.35, L / 2 + 0.35, gs); GY = np.arange(-W / 2 - 0.35, W / 2 + 0.35, gs)
+  XX, YY = np.meshgrid(GX, GY, indexing='ij'); SUP = np.zeros_like(XX)
+  inside = (np.abs(XX) < L / 2 - 0.06) & (np.abs(YY) < W / 2 - 0.05)
+  ex = np.minimum((L / 2 - 0.06 - np.abs(XX)) / (L - 0.12) * nx, (W / 2 - 0.05 - np.abs(YY)) / (W - 0.1) * ny) / 3.0
+  fnz = np.array([[noise.noise(Vector((x * 6, y * 6, SEED))) for y in GY] for x in GX], np.float32)   # same lumps as the fill mesh
+  SUP[inside] = (0.02 + (ztop_fill - 0.02) * np.minimum(1, ex) + 0.015 * fnz + 0.006)[inside]
+  for (yy_, r_) in ((-W / 2, r_log), (W / 2, r_log)):
+    d_ = np.abs(YY - yy_); m_ = (d_ < r_) & (np.abs(XX) < L / 2 + 0.06); SUP[m_] = np.maximum(SUP[m_], (r_ * 0.92 + np.sqrt(np.maximum(0, r_ * r_ - d_ * d_)))[m_])
+  for (xx_, r_) in ((-L / 2 + 0.05, r_log * 0.9), (L / 2 - 0.05, r_log * 0.9)):
+    d_ = np.abs(XX - xx_); m_ = (d_ < r_) & (np.abs(YY) < W / 2 + 0.1); SUP[m_] = np.maximum(SUP[m_], (r_ * 0.92 + r_log * 1.2 + np.sqrt(np.maximum(0, r_ * r_ - d_ * d_)))[m_])
+  def blur(z):
+    return (z + np.roll(z, 1, 0) + np.roll(z, -1, 0) + np.roll(z, 1, 1) + np.roll(z, -1, 1)) / 5
+  def skin(cx, cy, lx, ly, under, mat, name, thick=0.004, sag=0.0012, folds=0.012, ang=0.0):
+    ph_ = [rnd.uniform(0, 6.28) for _ in range(6)]; ca, sa = math.cos(ang), math.sin(ang)
+    U = ((XX - cx) * ca + (YY - cy) * sa) / (lx / 2); V = (-(XX - cx) * sa + (YY - cy) * ca) / (ly / 2)
+    th = np.arctan2(V, U); rr = np.hypot(U, V * 1.05)
+    # outline of a flayed hide: rounded body, four leg lobes at the diagonals, neck and tail stubs, ragged edge
+    lim = 0.86 + 0.06 * np.sin(3 * th + ph_[0]) + 0.03 * np.sin(7 * th + ph_[1]) + 0.006 * np.sin(17 * th + ph_[2])
+    for a0 in (0.7, 2.44, -0.7, -2.44): lim += 0.22 * np.exp(-((np.angle(np.exp(1j * (th - a0 - rnd.uniform(-0.1, 0.1))))) / 0.2) ** 2)
+    for a0 in (0.0, math.pi): lim += 0.12 * np.exp(-((np.angle(np.exp(1j * (th - a0)))) / 0.16) ** 2)
+    keep = rr < lim
+    z = np.maximum(SUP, under) + 0.006
+    base = z.copy()
+    for _ in range(140): z = np.maximum(base, blur(z) - sag)
+    fo = np.array([[noise.noise(Vector((x * 7, y * 7, ph_[3]))) for y in GY] for x in GX], np.float32)
+    drop = np.clip((z - base) * 0 + (np.maximum(SUP, under) < 0.03) * 1.0, 0, 1)
+    z = z + folds * fo * (0.35 + 0.65 * drop)
+    z = np.maximum(z, base)   # folds never dip into the layer below (hide-through-hide patches, 11 Dec)
+    bm = bmesh.new(); vs = {}
+    for i in range(len(GX)):
+      for j in range(len(GY)):
+        if keep[i, j]: vs[i, j] = bm.verts.new((GX[i], GY[j], float(z[i, j])))
+    for i in range(len(GX) - 1):
+      for j in range(len(GY) - 1):
+        q_ = [vs.get(k) for k in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
+        if all(q_): bm.faces.new(q_)
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=thick)
+    return mesh_obj(name, bm, mat), z, keep
+  zf = ztop_fill + 0.004
+  h1, Z1, K1 = skin(0.05, 0.0, L * 1.08, W * 1.35, 0.0, hide, ID + '_hide1', ang=0.04)
+  parts.append(h1); top1 = np.where(K1, Z1 + 0.004, 0)
+  h2, Z2, K2 = skin(-0.25, 0.06, L * 0.78, W * 1.1, top1, hide2, ID + '_hide2', ang=-0.1)
+  parts.append(h2); top2 = np.maximum(top1, np.where(K2, Z2 + 0.004, 0))
+  h3, Z3, K3 = skin(-0.62, -0.04, 0.7, 0.58, top2, fleece, ID + '_fleece', thick=0.03, sag=0.002, folds=0.006, ang=0.3)
+  parts.append(h3)
+  finish_static(parts); info['parts'] += ['logs', 'fill', 'hides', 'fleece']
+  use_point('lie', (0, 0, zf + 0.04), 'lie', head=[-L / 2 + 0.3, 0], length=round(L, 2))
+  use_point('sit_edge', (0, -W / 2, 2 * r_log), 'sit', seat_h=round(2 * r_log + 0.02, 3), facing=[0, -1], low=True)
+  META.update(era='I', type='bed')
+
+elif RECIPE == 'dining_chair':
+  # modern (era V+) solid-wood dining chair, original design: splayed tapered legs, saddle seat, curved top rail,
+  # three back spindles. Seat 0.45 m (EN 1335 / common dining 0.44-0.47), seat 0.44 x 0.42 m, back 0.84 m.
+  oak = scan_mat('oak', os.environ.get('WOOD', 'oak_veneer_01'), '2k', rough_min=0.45, spec=0.35)
+  oak.name = 'oak oiled'
+  SH, SW, SD, BH = 0.45, 0.44, 0.42, 0.84; parts = []
+  T = 0.032   # seat thickness
+  bm = bm_box(SW, SD, T, (0, 0, SH - T / 2), bevel=0.008, seg=3)
+  for v in bm.verts:   # saddle: shallow dish, front edge rolled
+    if v.co.z > SH - 0.01: v.co.z -= 0.008 * (1 - (2 * v.co.x / SW) ** 2) * (1 - (2 * (v.co.y + 0.05) / SD) ** 2 if abs(v.co.y) < SD / 2 else 0)
+  parts.append(mesh_obj(ID + '_seat', bm, oak, grain=1))
+  lx, ly = SW / 2 - 0.035, SD / 2 - 0.035
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_legf%d' % sx, bm_taper_leg((sx * (lx + 0.02), -ly - 0.02, 0), (sx * lx, -ly, SH - T), 0.026, 0.036, round_=True, seg=16), oak, grain=2))
+    # back legs rise to the top rail, raked back
+    pb = [Vector((sx * (lx + 0.015), ly + 0.06, 0)), Vector((sx * lx, ly, SH - T)), Vector((sx * (lx - 0.01), ly + 0.06, BH - 0.03))]
+    parts.append(mesh_obj(ID + '_legb%d' % sx, bm_taper_leg(pb[0], pb[1], 0.028, 0.036, round_=True, seg=16), oak, grain=2))
+    parts.append(mesh_obj(ID + '_post%d' % sx, bm_taper_leg(pb[1] - Vector((0, 0, 0.01)), pb[2], 0.036, 0.03, round_=True, seg=16), oak, grain=2))
+  # stretchers
+  for y_, z_ in ((-ly, 0.16), (ly + 0.02, 0.16)):
+    parts.append(mesh_obj(ID + '_str%d' % len(parts), bm_taper_leg((-lx - 0.01, y_, z_), (lx + 0.01, y_, z_), 0.018, 0.018, round_=True), oak, grain=0))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_sstr%d' % sx, bm_taper_leg((sx * (lx + 0.01), -ly, 0.2), (sx * (lx + 0.005), ly + 0.03, 0.2), 0.018, 0.018, round_=True), oak, grain=1))
+  # curved top rail
+  bm = bmesh.new(); n_ = 20; rows = []
+  for i in range(n_ + 1):
+    t = i / n_ * 2 - 1; x = t * (lx + 0.02); y = ly + 0.06 + 0.035 * (1 - t * t) + 0.012; z0 = BH - 0.085; z1 = BH
+    rows.append([bm.verts.new((x, y + dy, z)) for dy, z in ((-0.011, z0), (0.011, z0), (0.011, z1), (-0.011, z1 - 0.002))])
+  for i in range(n_):
+    for k in range(4): bm.faces.new((rows[i][k], rows[i][(k + 1) % 4], rows[i + 1][(k + 1) % 4], rows[i + 1][k]))
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+  bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.004, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
+  parts.append(mesh_obj(ID + '_rail', bm, oak, grain=0))
+  for k in (-1, 0, 1):
+    x = k * 0.085; yb = ly + 0.06 + 0.035 * (1 - (x / (lx + 0.02)) ** 2) + 0.01
+    parts.append(mesh_obj(ID + '_spindle%d' % k, bm_taper_leg((x, ly + 0.01, SH - 0.005), (x, yb, BH - 0.08), 0.016, 0.014, round_=True, seg=12), oak, grain=2))
+  finish_static(parts); info['parts'] += ['seat', 'legs', 'stretchers', 'rail', 'spindles']
+  use_point('sit', (0, -0.02, SH), 'sit', seat_h=SH, facing=[0, -1], back=True)
+  META.update(era='V', type='chair', mass_kg=5.5)
+
+elif RECIPE == 'fridge':
+  # modern (era VI) upright fridge-freezer, original design: fridge door over a freezer door, recessed full-height
+  # pull edge (no bolted handle, no badge), rounded enamel body, dark gasket line, toe grille, lit white interior
+  # with glass shelves and door bins. 0.60 x 0.66 x 1.85 m (common upright size).
+  Wd, Dp, Ht = 0.60, 0.66, 1.85; gap = 0.004; Dd = 0.06; zsplit = 0.72; body_d = Dp - Dd
+  enamel = flat_mat('body enamel', (0.80, 0.80, 0.78), rough=0.28, spec=0.5)
+  liner = flat_mat('liner glossy plastic', (0.86, 0.87, 0.87), rough=0.22, spec=0.5)
+  rubber = flat_mat('gasket rubber', (0.025, 0.025, 0.027), rough=0.65, spec=0.3)
+  grille = flat_mat('toe grille plastic', (0.04, 0.04, 0.045), rough=0.5, spec=0.4)
+  steel = scan_mat('edge brushed metal', 'metal_plate', '1k', rough_min=0.2, rough_mul=0.7, spec=0.5)
+  steel.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 1.0
+  glass = flat_mat('shelf glass', (0.9, 0.95, 0.93), rough=0.03, spec=0.5, transmission=1.0)
+  lamp = flat_mat('lamp diffuser emissive', (0.95, 0.95, 0.95), rough=0.4, emit=((1.0, 0.97, 0.92), 0.0))
+  parts = []
+  # cabinet: outer shell open at the front, walls 4 cm
+  t_ = 0.04; y0 = -Dp / 2 + Dd   # front face of the cabinet
+  bm = bm_box(Wd, body_d, Ht - 0.02, (0, y0 + body_d / 2, 0.01 + (Ht - 0.02) / 2), bevel=0.012, seg=4)
+  cav = []
+  for z_a, z_b in ((0.06, zsplit - 0.03), (zsplit + 0.03, Ht - 0.05)):
+    cav.append((z_a, z_b))
+  body = mesh_obj(ID + '_cabinet', bm, enamel); parts.append(body)
+  # interiors as boolean-free liner boxes: back + sides + top + bottom panels (inward facing), drawn inside the shell
+  for z_a, z_b in cav:
+    cx_, cy_ = 0, y0 + body_d / 2 + 0.002; iw, idp, ih = Wd - 2 * t_, body_d - t_ - 0.004, z_b - z_a
+    bm = bm_box(iw, idp, ih, (cx_, cy_, z_a + ih / 2), bevel=0.01, seg=3)
+    bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    bm.normal_update()
+    for f in [f for f in bm.faces if f.calc_center_median().y < y0 + t_ and abs(f.normal.y) > 0.9]: bm.faces.remove(f)   # open front (11 Dec: the liner's own front face sealed the compartment)
+    parts.append(mesh_obj(ID + '_liner%d' % len(parts), bm, liner))
+    # front frame of the cabinet around the opening is the shell front: cut it by drawing the shell front as a frame
+  # rebuild the shell front as a frame (outer shell box front face is solid): replace with a frame ring
+  me = body.data; bm = bmesh.new(); bm.from_mesh(me)
+  front = [f for f in bm.faces if f.normal.y < -0.99 and f.calc_center_median().y < y0 + 0.002]
+  bmesh.ops.delete(bm, geom=front, context='FACES')
+  for z_a, z_b in ((0.01, cav[0][0]), (cav[0][1], cav[1][0]), (cav[1][1], Ht - 0.01)):
+    fb = bm_box(Wd - 0.02, 0.002, z_b - z_a, (0, y0 + 0.001, (z_a + z_b) / 2)); bm_merge(bm, fb)
+  for sx in (-1, 1):
+    fb = bm_box(t_ - 0.01, 0.002, Ht - 0.02, (sx * (Wd / 2 - t_ / 2), y0 + 0.001, Ht / 2)); bm_merge(bm, fb)
+  bm.to_mesh(me); bm.free()
+  for p in me.polygons: p.use_smooth = True
+  # shelves (glass on a thin rim), crisper drawer, lamp
+  zc0, zc1 = cav[1]
+  FC = 0.125; sd_ = body_d - t_ - FC - 0.01   # fittings start behind the door bins' swing (use_check 11 Dec: bins hit shelf rims)
+  for k, zz in enumerate((zc0 + 0.25, zc0 + 0.50, zc0 + 0.76)):
+    parts.append(mesh_obj(ID + '_shelf%d' % k, bm_box(Wd - 2 * t_ - 0.006, sd_, 0.005, (0, y0 + FC + sd_ / 2, zz), bevel=0.0015), glass))
+    parts.append(mesh_obj(ID + '_shelfrim%d' % k, bm_box(Wd - 2 * t_ - 0.006, 0.012, 0.012, (0, y0 + FC + 0.006, zz), bevel=0.003), liner))
+  parts.append(mesh_obj(ID + '_crisper', bm_box(Wd - 2 * t_ - 0.01, sd_, 0.2, (0, y0 + FC + sd_ / 2, zc0 + 0.11), bevel=0.01), liner))
+  parts.append(mesh_obj(ID + '_lamp', bm_box(0.12, 0.05, 0.012, (0, y0 + FC + 0.05, zc1 - 0.007), bevel=0.004), lamp))
+  for k, zz in enumerate((cav[0][0] + 0.2, cav[0][0] + 0.42)):
+    parts.append(mesh_obj(ID + '_fzshelf%d' % k, bm_box(Wd - 2 * t_ - 0.006, sd_, 0.004, (0, y0 + FC + sd_ / 2, zz), bevel=0.0015), glass))
+  parts.append(mesh_obj(ID + '_grille', bm_box(Wd - 0.06, 0.01, 0.05, (0, y0 - 0.002, 0.035), bevel=0.004), grille))
+  finish_static(parts)
+  # doors: hinge on the right edge (seen from the front), opening to 110 deg. Door = enamel slab with a recessed pull
+  # channel on the left edge (brushed metal strip), gasket ring on its back, liner panel and bins inside.
+  def door(name, z_a, z_b, bins):
+    hx, hy = Wd / 2 - 0.004, y0 - 0.002     # parts below are laid out relative to this point...
+    px_, py_ = Wd / 2, y0 - Dd + 0.004      # ...but the hinge pin sits at the door's FRONT outer corner, as on real fridges:
+    # with the pin on the door-face plane, everything inside the door's thickness swings clear of the cabinet side
+    # (use_check 11 Dec: a pin on the cabinet face drove the bins and gasket through the side wall at 10-50 deg)
+    hinge = empty(ID + '_' + name, (px_, py_, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 110,
+                                                        'mass_kg': 9 if name == 'door_fridge' else 6, 'seal': 'magnetic gasket'})
+    dps = []; dw = Wd - gap; dh = z_b - z_a - gap
+    bm = bm_box(dw, Dd - 0.008, dh, (-dw / 2 - 0.002, -(Dd - 0.008) / 2 - 0.006, z_a + gap / 2 + dh / 2), bevel=0.014, seg=5)
+    dps.append(mesh_obj(ID + '_%s_slab' % name, bm, enamel, parent=hinge))
+    hl = min(0.42, dh * 0.55); hz = (z_a + gap / 2 + dh * 0.12 + hl / 2) if name == 'door_fridge' else (z_b - gap / 2 - dh * 0.12 - hl / 2)
+    hxp = -dw + 0.045; hy_ = -Dd + 0.006 - 0.045
+    dps.append(mesh_obj(ID + '_%s_handle' % name, bm_taper_leg((hxp, hy_, hz - hl / 2), (hxp, hy_, hz + hl / 2), 0.022, 0.022, bevel=0.0, round_=True, seg=20), steel, parent=hinge))
+    for zz_ in (hz - hl / 2 + 0.03, hz + hl / 2 - 0.03):
+      dps.append(mesh_obj(ID + '_%s_standoff%d' % (name, len(dps)), bm_taper_leg((hxp, hy_, zz_), (hxp, -Dd + 0.008, zz_), 0.016, 0.018, round_=True, seg=16), steel, parent=hinge))
+    # gasket: a ring on the back face
+    gw, gh = dw - 0.02, dh - 0.02; zc = z_a + gap / 2 + dh / 2; xc = -dw / 2 - 0.002
+    for (sx_, sz_, cx__, cz__) in ((gw, 0.018, xc, zc - gh / 2 + 0.009), (gw, 0.018, xc, zc + gh / 2 - 0.009), (0.018, gh, xc - gw / 2 + 0.009, zc), (0.018, gh, xc + gw / 2 - 0.009, zc)):
+      dps.append(mesh_obj(ID + '_%s_gasket%d' % (name, len(dps)), bm_box(sx_, 0.007, sz_, (cx__, -0.0025, cz__), bevel=0.0025), rubber, parent=hinge))
+    dps.append(mesh_obj(ID + '_%s_liner' % name, bm_box(gw - 0.1, 0.02, gh - 0.08, (xc, 0.004, zc), bevel=0.012), liner, parent=hinge))
+    for k in range(bins):
+      zb = z_a + 0.12 + k * (dh - 0.3) / max(1, bins - 1) if bins > 1 else z_a + 0.2   # top bin clears the compartment ceiling
+      bmb = bm_box(gw - 0.17, 0.09, 0.07, (xc - 0.025, 0.06, zb), bevel=0.006)   # narrower than the opening on both sides: the free edge swings outward as the door opens
+      dps.append(mesh_obj(ID + '_%s_bin%d' % (name, k), bmb, liner, parent=hinge))
+    for o in dps: o.location = Vector((hx - px_, hy - py_, 0))
+    return hinge
+  door('door_fridge', zsplit, Ht, 3); door('door_freezer', 0.01 + 0.06, zsplit, 0)
+  empty(ID + '_light_fridge', (0, y0 + 0.12, zc1 - 0.02), ROOT, {'use': 'light', 'on_by': 'door_fridge', 'lumen': 120, 'kelvin': 4000, 'emitter': ID + '_lamp'})
+  use_point('open_fridge', (-Wd / 2 + 0.03, y0 - Dd - 0.35, 1.1), 'open', target='door_fridge', reach=0.6)
+  use_point('open_freezer', (-Wd / 2 + 0.03, y0 - Dd - 0.35, 0.5), 'open', target='door_freezer', reach=0.6)
+  use_point('store', (0, y0 + 0.25, zc0 + 0.3), 'store', volume_l=round((Wd - 2 * t_) * (body_d - t_) * (zc1 - zc0) * 1000), temp_c=4)
+  META.update(era='VI', type='fridge', mass_kg=62, power_w=90, front=[0, -1])
+  info['parts'] += ['cabinet', 'liners', 'shelves', 'crisper', 'lamp', 'doors']
+
+elif RECIPE == 'table_lamp':
+  # modern table lamp, original design: hand-thrown glazed stoneware base (gourd profile), brass stem + harp, linen
+  # drum shade, warm LED bulb. Switch: a small push button on the base's shoulder. 0.52 m tall, shade 0.34 m.
+  glaze = flat_mat('stoneware glaze', (0.11, 0.17, 0.15), rough=0.18, spec=0.5)
+  brass = flat_mat('brass metal', (0.78, 0.6, 0.32), rough=0.3, metal=1.0)
+  linen = scan_mat('linen shade', 'rough_linen', '1k', rough_min=0.8, sat=0.0, gain=1.25, tint=(1.0, 0.95, 0.86))
+  linen.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value = 0.0
+  bulb = flat_mat('bulb glass emissive', (0.95, 0.93, 0.88), rough=0.3, emit=((1.0, 0.82, 0.6), 0.0))
+  ph = [rnd.uniform(0, 6.28) for _ in range(3)]
+  def rf(t, z, r): return r * (1 + 0.006 * math.sin(3 * t + ph[0] + z * 20))   # thrown by hand: slightly out of round
+  prof = [(0.0, 0.0), (0.055, 0.0), (0.06, 0.006)]
+  for i in range(1, 25):
+    s = i / 24; z = 0.006 + 0.24 * s; r = 0.06 + 0.055 * math.sin(math.pi * min(1, s * 1.15)) ** 1.3 - 0.035 * s ** 3
+    prof.append((max(0.016, r), z))
+  prof += [(0.012, 0.248), (0.0, 0.25)]
+  parts = [mesh_obj(ID + '_base', bm_lathe(prof, 64, rf), glaze)]
+  parts.append(mesh_obj(ID + '_stem', bm_lathe([(0, 0.248), (0.007, 0.248), (0.007, 0.36), (0.0, 0.36)], 24), brass, uv=True))
+  parts.append(mesh_obj(ID + '_socket', bm_lathe([(0, 0.355), (0.018, 0.355), (0.018, 0.395), (0.0, 0.395)], 24), brass))
+  parts.append(mesh_obj(ID + '_bulb', bm_lathe([(0, 0.39)] + [(0.03 * math.sin(math.pi * k / 12) ** 0.7 * (1 if k > 5 else 0.6 + 0.4 * k / 6), 0.39 + 0.065 * (1 - math.cos(math.pi * k / 12)) / 2) for k in range(1, 12)] + [(0, 0.455)], 24), bulb))
+  # harp: two thin brass rods up to a finial cap
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_harp%d' % sx, bm_taper_leg((sx * 0.02, 0, 0.36), (sx * 0.004, 0, 0.5), 0.004, 0.004, round_=True, seg=8), brass))
+  parts.append(mesh_obj(ID + '_finial', bm_lathe([(0, 0.5), (0.008, 0.5), (0.008, 0.512), (0.0, 0.516)], 16), brass))
+  # drum shade: open cylinder, 2 mm wall, light inside face
+  Rs, zs0, zs1 = 0.17, 0.33, 0.52
+  bm = bm_lathe([(Rs - 0.004, zs0), (Rs, zs0), (Rs * 0.97, zs1), (Rs * 0.97 - 0.004, zs1)], 96)
+  bm2 = bm_lathe([(Rs * 0.97 - 0.004, zs1 - 0.0001), (Rs - 0.004, zs0 + 0.0001)], 96); bm_merge(bm, bm2)
+  uvl = bm.loops.layers.uv.verify()
+  for f in bm.faces:
+    for l in f.loops: l[uvl].uv = ((math.atan2(l.vert.co.y, l.vert.co.x) + math.pi) * Rs / linen['tile'], l.vert.co.z / linen['tile'])
+  parts.append(mesh_obj(ID + '_shade', bm, linen, uv=False))
+  # bound edges: a folded linen band top and bottom, slightly proud (how drum shades are finished), and the back seam
+  for zb, rb in ((zs0 + 0.006, Rs + 0.0015), (zs1 - 0.006, Rs * 0.97 + 0.0015)):
+    bb = bm_lathe([(rb - 0.001, zb - 0.007), (rb + 0.0012, zb - 0.0065), (rb + 0.0012, zb + 0.0065), (rb - 0.001, zb + 0.007)], 96)
+    uvl = bb.loops.layers.uv.verify()
+    for f in bb.faces:
+      for l in f.loops: l[uvl].uv = ((math.atan2(l.vert.co.y, l.vert.co.x) + math.pi) * Rs / linen['tile'] * 1.3, l.vert.co.z / linen['tile'] * 1.3 + 0.37)
+    parts.append(mesh_obj(ID + '_band%d' % len(parts), bb, linen, uv=False))
+  sm = bm_taper_leg((-Rs - 0.0008, 0.0, zs0 + 0.01), (-Rs * 0.97 - 0.0008, 0.0, zs1 - 0.01), 0.006, 0.006, bevel=0.001)
+  parts.append(mesh_obj(ID + '_seam', sm, linen))
+  finish_static(parts); info['parts'] += ['base', 'stem', 'bulb', 'harp', 'shade']
+  use_point('switch', (0.09, -0.05, 0.16), 'switch', target=ID + '_light_bulb', states=['off', 'on'], press='button')
+  empty(ID + '_light_bulb', (0, 0, 0.42), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 806, 'kelvin': 2700, 'emitter': ID + '_bulb'})
+  META.update(era='VI', type='lamp', power_w=8.5)
+
+else:
+  raise SystemExit('unknown recipe ' + RECIPE)
+
+# ---------------------------------------------------------------- bevel weld, LODs, export
+meshes = [o for o in sc.objects if o.type == 'MESH']
+for o in meshes: o.name = o.name + '_LOD0'
+def decimated(o, frac, lvl):
+  c = o.copy(); c.data = o.data.copy(); sc.collection.objects.link(c); c.name = o.name.replace('_LOD0', '_LOD%d' % lvl); c.parent = o.parent; c.matrix_parent_inverse = o.matrix_parent_inverse.copy()
+  n = sum(len(p.vertices) - 2 for p in c.data.polygons)
+  if n > 60 and frac < 1:
+    d = c.modifiers.new('dec', 'DECIMATE'); d.ratio = max(frac, 60 / n); d.use_collapse_triangulate = True
+    bpy.context.view_layer.objects.active = c; bpy.ops.object.modifier_apply(modifier='dec')
+  return c
+for o in meshes:
+  decimated(o, 0.4, 1); decimated(o, 0.12, 2)
+for im in bpy.data.images:
+  if im.size[0] > 1024: im.scale(1024, max(1, int(im.size[1] * 1024 / im.size[0])))
+# size from LOD0 static + closed moving parts
+bpy.context.view_layer.update()
+pts = [o.matrix_world @ v.co for o in sc.objects if o.type == 'MESH' and o.name.endswith('_LOD0') for v in o.data.vertices]
+lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)])
+info['size_m'] = [round(hi[i] - lo[i], 3) for i in range(3)]
+info['tris'] = {lvl: sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in sc.objects if o.type == 'MESH' and o.name.endswith('_LOD%d' % lvl)) for lvl in range(3)}
+meta = META
+ROOT['tw'] = json.dumps(dict(kind='household', id=ID, recipe=RECIPE, size_m=info['size_m'], uses=USES, made_by='household/make.py', sources=sorted(set(info['sources'])), **meta))
+info['meta'] = meta; info['uses'] = USES
+for o in sc.objects: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '_bl.glb')))
+json.dump(info, open(os.path.join(OUT, ID + '_make.json'), 'w'), indent=1)
+print('MAKE_DONE', ID, json.dumps({k: info[k] for k in ('size_m', 'tris')}))

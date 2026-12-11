@@ -3,7 +3,9 @@
 # The pod runs pod/boot.sh from the public branch, which follows pod/queue.txt. Terminate: python3 launch.py --kill ID
 import json, os, sys, urllib.request
 KEY = os.environ['RUNPOD_API_KEY']
-BR = 'claude/project-thread-hukg42'
+BR = os.environ.get('SRC_BRANCH', 'claude/project-thread-hukg42')   # household thread runs its own branch + queue (QUEUE)
+OUT_BR = os.environ.get('OUT_BRANCH', BR)
+QUEUE = os.environ.get('QUEUE', 'tools/pipes/pod/queue.txt')
 
 
 def gql(q, v=None):
@@ -23,7 +25,7 @@ for g in gpus:
          'imageName': 'runpod/pytorch:2.8.0-py3.11-cuda12.8.1-cudnn-devel-ubuntu22.04', 'startSsh': False,
          'dockerArgs': 'bash -c "curl -sL %s -o /boot.sh && bash /boot.sh"' % boot,
          'env': [{'key': 'GH1', 'value': '{{ RUNPOD_SECRET_veyra_github }}'}, {'key': 'GH2', 'value': '{{ RUNPOD_SECRET_veyra_epic_github }}'},
-                 {'key': 'SRC_BRANCH', 'value': BR}, {'key': 'OUT_BRANCH', 'value': BR}, {'key': 'POD', 'value': name},
+                 {'key': 'SRC_BRANCH', 'value': BR}, {'key': 'OUT_BRANCH', 'value': OUT_BR}, {'key': 'QUEUE', 'value': QUEUE}, {'key': 'POD', 'value': name},
                  {'key': 'KILL', 'value': '14400'}, {'key': 'HF_HUB_ENABLE_HF_TRANSFER', 'value': '1'}]}
   r = gql('mutation($i:PodFindAndDeployOnDemandInput){podFindAndDeployOnDemand(input:$i){id costPerHr machine{gpuDisplayName}}}', {'i': inp})
   if r.get('data') and r['data'].get('podFindAndDeployOnDemand'):

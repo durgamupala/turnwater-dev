@@ -35,6 +35,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Contact clumps must sit at the OUTERMOST touching points (a flat base touches everywhere underneath) and must not form a continuous line (reads as a hedge). The 1 m 'no clump in the lens' rule silently dropped every clump for small things.
 - Contact AO decal: never read the shadow catcher as a touching point (its corners are the lowest vertices): the decal then spans the ground and the framing zooms out to nothing.
 - Small flat things (axes, blades) are photographed from above (55 deg); ground-lying things ~20-35 deg; buildings from eye height 1.65 m with a 35 mm lens and the door open.
+- Indoor items (household): an indoor HDRI backplate + ground patch put a fridge visually on a bed and floors at the wrong scale (the HDRI floor is at infinity). household/room_shot.py builds a real room (scanned floor, plaster/daub walls, skirting, window with portal light, daylight HDRI outside, optional table) so contact, bounce and occlusion are physical; opt-in, prop_shot unchanged. Era I uses ROOM=hut (earth floor, daub desaturated, weak hearth glow): undesaturated clay scans + auto-exposure turned the whole hut orange.
 
 ## Shape and physics
 - Image-to-3D fills gaps and flattens lattices (waist 0.85 vs 0.30): build open structures from parts (invent/craft.py).
@@ -42,6 +43,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Round runners read as steel tube; split boards on edge read as wood.
 - Blender exits 0 on Python errors: check outputs exist and py_compile scripts before a pod run.
 - Removed LOD nodes stay in import lists: guard with ReferenceError (prop_shot UPMASK crash, vehicles20).
+- Sheets laid over a lumpy base (hides on a bracken-filled bed) showed black holes: the base's noise was not in the support heightfield the sheet relaxed over, so lumps poked into the solidified sheet's interior (dark, unlit). Build the support from the SAME noise as the base mesh, + a few mm. Seen first in a flat-colour top-down diag render, not in the beauty shot. (household hide_bed)
+- Hinged doors must be checked swinging, not just closed (household/use_check.py, 10 deg steps, per-part BVH overlap with the static parts): fridge door bins and gasket went through the cabinet side at 10-50 deg. Real fixes: hinge pin on the door's FRONT outer corner, door bins narrower than the opening on both sides, interior fittings start behind the bins' swing, top bin clear of the ceiling.
+- A box liner with reversed normals kept its own front face and sealed the compartment, and the first 'inside visible' test passed because the ray hit that face. Remove faces by normal + position, and require rays to travel INTO the cavity (past the opening plane) to count.
+- Open-ended tubes (a log stool's bark side with no bottom) give no volume to parity voxel tests: close every part's underside so mass, centre of mass and tip-over checks work.
 
 ## Reference photos
 - Commons query decides the bar: 'ox cart'/'bullock cart' give painted spoked modern carts; 'travois' gives sepia snow plates. Check what the refs show before blaming the asset.

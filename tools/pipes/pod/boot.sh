@@ -48,8 +48,8 @@ while true; do
     ( cd $W && bash -c "$cmd" ) < /dev/null > $W/job-$name.log 2>&1; rc=$?
     echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
     ran=1; idle=0
-  done < $W/src/tools/pipes/pod/queue.txt
+  done < $W/src/${QUEUE:-tools/pipes/pod/queue.txt}
   [ $ran = 0 ] && idle=$((idle+1))
-  if grep -qx stop $W/src/tools/pipes/pod/queue.txt || [ $idle -gt 45 ]; then report stopping; runpodctl remove pod $RUNPOD_POD_ID; sleep 600; fi
+  if grep -qx stop $W/src/${QUEUE:-tools/pipes/pod/queue.txt} || [ $idle -gt 45 ]; then report stopping; runpodctl remove pod $RUNPOD_POD_ID; sleep 600; fi
   sleep 60
 done

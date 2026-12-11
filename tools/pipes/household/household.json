@@ -1,0 +1,11 @@
+{
+ "note": "Household items, every era. gen = make.py recipe. control = a REAL scanned object of the same kind (Poly Haven CC0) shot the same way; it must pass first. room/place = indoor room_shot. use = what qa checks (household/use_check.py).",
+ "items": [
+  {"id": "log_stool", "recipe": "log_stool", "name": "log stool", "era": "I", "photo_query": "tree stump seat | log stool | wooden stump stool", "not": ["a drawing", "a forest landscape"], "control": "tree_stump_01", "density": 650, "room": "hut", "place": "floor", "use": ["sit"]},
+  {"id": "carved_bowl", "recipe": "carved_bowl", "name": "carved wooden bowl", "era": "I", "photo_query": "carved wooden bowl | hand carved wooden bowl", "not": ["a lathe-turned glossy salad bowl"], "control": "wooden_bowl_01", "density": 700, "room": "hut", "place": "table", "use": ["container", "hold"]},
+  {"id": "hide_bed", "recipe": "hide_bed", "name": "hide bed", "era": "I", "photo_query": "reconstructed prehistoric house bed | animal skins on bed reconstruction | fur bed reconstruction", "not": ["a modern bedroom", "a hotel bed"], "density": 450, "room": "hut", "place": "floor", "use": ["lie", "sit"]},
+  {"id": "dining_chair", "recipe": "dining_chair", "name": "wooden dining chair", "era": "V", "photo_query": "wooden dining chair | spindle back chair", "not": ["a sofa", "an office chair"], "control": "WoodenChair_01", "density": 700, "room": "modern", "place": "floor", "use": ["sit"]},
+  {"id": "fridge", "recipe": "fridge", "name": "fridge freezer", "era": "VI", "photo_query": "refrigerator | fridge freezer", "not": ["an open refrigerator full of food", "a commercial display fridge"], "density": 120, "room": "modern", "place": "wall", "use": ["open", "light"]},
+  {"id": "table_lamp", "recipe": "table_lamp", "name": "table lamp", "era": "VI", "photo_query": "table lamp | bedside lamp", "not": ["a street lamp", "a desk lamp with an arm"], "density": 900, "room": "modern", "place": "table", "use": ["switch", "light"]}
+ ]
+}
