@@ -143,5 +143,19 @@ def dial_numbers(n=1024):
     d.ellipse([x - 58, y - 58, x + 58, y + 58], fill=(236, 232, 220)); ctext(d, (x, y), str((k + 1) % 10), font(70, bold=True), (25, 25, 25))
   save(im, 'dial_numbers', grain=2)
 
+def extinguisher_label(w=2560, h=1024):
+  # wrap label of a dry-powder extinguisher, the whole ring (0.50 m x 0.20 m): printed panel on the front third only
+  # (u 0.5 = front), red body colour round the back; plain safety text, class boxes, made-up maker (no brand)
+  im = Image.new('RGB', (w, h), (107, 6, 5)); d = ImageDraw.Draw(im); x0, x1 = int(w * 0.33), int(w * 0.67); cx = (x0 + x1) / 2
+  d.rectangle([x0, 0, x1, h], fill=(236, 232, 224)); d.rectangle([x0, 0, x1, 170], fill=(150, 12, 10))
+  ctext(d, (cx, 85), 'FIRE EXTINGUISHER', font(84, bold=True), (245, 240, 235))
+  ctext(d, (cx, 250), 'DRY POWDER  6 kg', font(72, bold=True), (30, 30, 30))
+  for k, t in enumerate(('1. PULL PIN', '2. AIM AT BASE OF FIRE', '3. SQUEEZE LEVER', '4. SWEEP SIDE TO SIDE')): d.text((x0 + 50, 350 + k * 62), t, font=font(44), fill=(30, 30, 30))
+  for k, (lab, col) in enumerate((('A', (20, 110, 40)), ('B', (170, 20, 20)), ('C', (20, 60, 150)))):
+    x = x0 + 120 + k * 190; d.rectangle([x, 640, x + 150, 790], outline=col, width=9); ctext(d, (x + 75, 715), lab, font(96, bold=True), col)
+  d.text((x0 + 50, 850), 'Keep upright. Check gauge monthly. Recharge after use.', font=font(30), fill=(60, 60, 60))
+  d.text((x0 + 50, 910), 'Harrowvale Safety Works   Lot 4-271', font=font(30), fill=(90, 90, 90))
+  save(im, 'extinguisher_label', grain=2.5)
+
 if __name__ == '__main__':
-  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers()
+  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label()

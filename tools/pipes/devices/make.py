@@ -26,7 +26,8 @@ __file__ = os.path.join(HERE, 'make.py'); KIND = 'device'
 FACES = os.environ.get('FACES', os.path.join(CACHE, 'dev_faces'))
 def face_file(nm):
   p = os.path.join(FACES, nm + '.png')
-  if not os.path.exists(p):
+  # (re)draw when missing or older than faces.py: a stale cached label survived a faces.py change (extinguisher)
+  if not os.path.exists(p) or os.path.getmtime(p) < os.path.getmtime(os.path.join(HERE, 'faces.py')):
     import subprocess; subprocess.run([os.environ.get('PY3', 'python3'), os.path.join(HERE, 'faces.py'), FACES], check=False)
   return p
 def face_mat(name, nm, rough=0.4, spec=0.4, emit=0.0, metal=0.0):

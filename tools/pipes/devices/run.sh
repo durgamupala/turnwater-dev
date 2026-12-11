@@ -81,10 +81,11 @@ python3 $Q/colour_gate.py $R/final/colour_items.json $R/final/photo/colour.json 
 grep -h '^COLOUR\|^TOP\|^SHEEN' $R/final/colour.log | cut -c1-220 || true
 python3 $Q/paste_gate.py $R/final/shots/*_field.png $R/final/shots/*_room.png --json $R/final/photo/paste.json | cut -c1-260 || true
 # white patches on every texture in the glb (qa/patches.py measure)
-python3 - $R/final <<'EOF' || true
+QDIR=$Q python3 - $R/final <<'EOF' || true
 import sys, os, io, json, struct, glob
 import numpy as np
 from PIL import Image
+sys.path.insert(0, os.environ['QDIR'])   # this branch's own qa/ (cwd-relative paths broke when run from another checkout)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(sys.argv[0] if sys.argv[0] != '-' else '.')), '..', 'qa'))
 sys.path.insert(0, '/workspace/src/tools/pipes/qa'); import patches
 out = {}

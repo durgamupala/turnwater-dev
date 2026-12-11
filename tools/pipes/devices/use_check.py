@@ -15,6 +15,7 @@
 #   press   - every key node sits on the surface (<= 1 mm)
 #   charge/power/video_out - a port on the surface, and a cable/charger in contents that fits it
 #   type    - keyboard mesh present with >= 60 keys; touch/watch/read - target present; watch with facing: line of sight
+#   fit     - spanner jaw/ring opening matches size_mm across the flats
 #   wind    - arbor on the dial face and the key is in contents
 #   python use_check.py -- ITEM_bl.glb OUT.json
 import os, sys, json, math
@@ -50,11 +51,18 @@ for u in meta.get('uses', []):
   kind = u['use']; key = u['name']; up = obj(key); P = up.matrix_world.translation.copy() if up else None; r = {}
   if P is None: rep['checks'][key] = {'pass': False, 'why': 'use point missing'}; continue
   if kind == 'hold' and u.get('grip_axis'):
-    g = Vector(u['grip_axis']).normalized(); a1 = g.orthogonal().normalized(); a2 = g.cross(a1); dia = []
+    # flat grips (spanner shank, carry handle): grip_across names the wide direction; the thin way may go down to
+    # grip_min_mm (a hand closes round a 5 mm x 17 mm shank), the wide way still 15-50 mm
+    g = Vector(u['grip_axis']).normalized(); a1 = Vector(u['grip_across']).normalized() if u.get('grip_across') else g.orthogonal().normalized(); a2 = g.cross(a1); dia = []
     for a in (a1, a2):
+      # from inside the grip part outwards first (both rays leave through back faces): the part's own thickness, not
+      # the outer hull of whatever sits above/below it (carry handle over a valve, lever over a handle)
+      ip = AB.ray_cast(P, a, 0.1); im = AB.ray_cast(P, -a, 0.1)
+      if ip[0] is not None and im[0] is not None and ip[1].dot(a) > 0 and im[1].dot(-a) > 0: dia.append((ip[0] - im[0]).length); continue
       hp = AB.ray_cast(P + a * 0.1, -a, 0.2); hm = AB.ray_cast(P - a * 0.1, a, 0.2)
       dia.append((hp[0] - hm[0]).length if hp[0] is not None and hm[0] is not None else 0.0)
-    r = {'grip_mm': [round(d * 1000, 1) for d in dia], 'pass': all(0.015 <= d <= 0.05 for d in dia)}
+    gmin = u.get('grip_min_mm', 15) / 1000
+    r = {'grip_mm': [round(d * 1000, 1) for d in dia], 'pass': bool(0.015 <= dia[0] <= 0.05 and gmin <= dia[1] <= 0.05)}
   elif kind == 'strike':
     n = Vector(u.get('normal', [0, 0, 1])).normalized(); h = AB.find_nearest(P); fd = u.get('face_d', 0.025) * 0.35
     flat = []
@@ -89,6 +97,18 @@ for u in meta.get('uses', []):
         if on and not prev: runs += 1
         prev = on
       tpi = runs / ((e1 - e0).length / 0.0254); r['tpi'] = round(tpi, 1); r['pass'] = bool(r['pass'] and tpi >= 0.6 * u['tpi'])
+  elif kind == 'fit':
+    # spanner jaw / ring: opening across the flats matches size_mm (open jaw within 0.5 mm; ring: inner star between
+    # 0.95 and 1.12 of the flats radius in every direction, so the nut goes in and the points grip its corners)
+    S = u.get('size_mm', 10) / 1000; ac = Vector(u.get('across', [0, 1, 0])).normalized(); nz = Vector((0, 0, 1)) if abs(ac.z) < 0.9 else Vector((1, 0, 0))
+    def gap(dv):
+      a = AB.ray_cast(P, dv, 0.05); b = AB.ray_cast(P, -dv, 0.05)
+      return ((a[0] - P).length + (b[0] - P).length) if a[0] is not None and b[0] is not None else 0.0
+    if u.get('ring'):
+      ws = [gap(Matrix.Rotation(math.radians(k * 7.5), 3, nz) @ ac) for k in range(24)]
+      r = {'across_mm_min_max': [round(min(ws) * 1000, 2), round(max(ws) * 1000, 2)], 'pass': bool(min(ws) >= 0.95 * S and max(ws) <= 1.12 * S)}
+    else:
+      w = gap(ac); r = {'jaw_mm': round(w * 1000, 2), 'size_mm': S * 1000, 'pass': bool(abs(w - S) <= 0.0005)}
   elif kind == 'split':
     r = {'wedge_deg': u.get('wedge_deg'), 'pass': bool(10 <= (u.get('wedge_deg') or 0) <= 40)}
   elif kind == 'switch':
@@ -106,7 +126,9 @@ for u in meta.get('uses', []):
       vals = [v - cur for v in np.linspace(0, a1, max(2, int(abs(a1) / 10) + 1))]
       hits = sweep_clear(nd, t_.get('axis', [0, 0, 1]), vals[1:-1] if abs(cur) > 1 else vals[1:], 'hinge')
       r = {'open_deg': a1, 'now_deg': round(cur, 1), 'collisions_deg': hits[:6], 'pass': not hits}
-  elif kind in ('read', 'set', 'volume', 'tune', 'band', 'turn'):
+  elif kind == 'pull_pin':
+    nd = node_named(u.get('target')); r = {'pin': bool(nd), 'detach': (tw(nd) or {}).get('joint') == 'detach' if nd else False, 'surface_mm': round(surf_dist(P) * 1000, 2)}; r['pass'] = bool(r['pin'] and r['detach'] and r['surface_mm'] <= 5)
+  elif kind in ('read', 'set', 'volume', 'tune', 'band', 'turn', 'squeeze'):
     nd = node_named(u.get('target')); tg = tw(nd) or {} if nd else {}
     if nd is not None and tg.get('joint') in ('rotate', 'slide'):
       rg = tg.get('range_deg', [0, 360]); vals = list(np.linspace(rg[0], rg[1], 13)[1:])
@@ -125,7 +147,7 @@ for u in meta.get('uses', []):
     r = {'keys': u.get('keys', 0), 'mesh': bool(mesh_named(u.get('target', '#'))), 'pass': bool(u.get('keys', 0) >= 60 and mesh_named(u.get('target', '#')))}
   elif kind == 'wind':
     r = {'arbor_surface_mm': round(surf_dist(P) * 1000, 2), 'key': any(c.get('id') == u.get('key') for c in cont)}; r['pass'] = bool(r['arbor_surface_mm'] <= 3 and r['key'])
-  elif kind in ('touch', 'watch', 'listen', 'call', 'photo', 'play', 'volume_keys'):
+  elif kind in ('touch', 'watch', 'listen', 'call', 'photo', 'play', 'volume_keys', 'aim'):
     tg = u.get('target') or u.get('source') or u.get('earpiece'); ms = mesh_named(tg) if tg else []
     r = {'target': tg, 'present': bool(ms) or kind in ('photo', 'play')}
     if ms and u.get('facing') is not None:

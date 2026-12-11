@@ -142,3 +142,119 @@ def hand_saw():
   tipb = bm_box(0.014, 0.004, 0.0018, (0.0945, 0, 0.00325), bevel=0.0005); mesh_obj(n.name + '_lead', tipb, flat_mat('graphite', (0.05, 0.05, 0.055), rough=0.4, metal=0.3), parent=n)
   KIND = 'tool'; era_meta(era='V', type='saw', mass_kg=0.6, front=[0, -1], rest='side')
 R_['hand_saw'] = hand_saw
+
+def _metal(name, rgb, rough=0.35):
+  return mat_once(name, lambda: flat_mat(name + ' metal', rgb, rough=rough, metal=1.0, spec=0.5))
+
+def bronze_knife():
+  # cast bronze knife (era III): 140 mm leaf blade with a midrib, tang riveted into a bone-plated grip (2 rivets),
+  # 250 mm overall; with its leather sheath. Lies flat, edge toward -y.
+  global KIND; parts = []; zc = 0.009
+  bronze = _metal('worked bronze', (0.50, 0.34, 0.16), 0.32)
+  bl = knapped('blade', 0.14, 0.032, 0.0055, bronze, at=(0.11, 0, zc), base=0.18, scars=0)
+  for p in bl.data.polygons: p.use_smooth = True
+  parts.append(bl)
+  hb = rrect_slab(0.11, 0.022, 0.018, 0.008, 0.005, (0.055, 0, 0)); parts.append(mesh_obj(ID + '_grip', hb, mat_once('bonegrip', lambda: flat_mat('bone grip plates', (0.55, 0.49, 0.37), rough=0.5, spec=0.35))))
+  for k, x in enumerate((0.035, 0.08)):
+    rv = bm_lathe([(0, 0), (0.0032, 0), (0.0032, 0.0195), (0, 0.0195)], 16); bmesh.ops.translate(rv, verts=rv.verts, vec=(x, 0, -0.0007)); parts.append(mesh_obj(ID + '_rivet%d' % k, rv, bronze))
+  finish_static(parts); info['parts'] += ['blade', 'grip', 'rivets']
+  tool_point('hold', (0.05, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
+  tool_point('cut', (0.18, -0.012, zc), 'cut', edge=[[0.14, -0.0145, zc], [0.21, -0.010, zc]], blade_normal=[0, 0, 1], cut_dir=[0, -1, 0])
+  n = content('sheath', 'leather knife sheath', 'tool', ['sheathe', 'draw', 'wear'], ROOT, (0.12, -0.075, 0.0), (0, 0, 0.06))
+  sh = bmesh.new(); rows = []
+  for j in range(13):
+    t = j / 12; w = 0.024 * (1 - 0.85 * t ** 2) + 0.002; rows.append(sec_ring((0.16 * t, 0, 0.006), Vector((0, 1, 0)), Vector((0, 0, 1)), w, 0.006 * (1 - 0.5 * t), 2.5, 16))
+  mesh_obj(n.name + '_leather', bm_loft(rows), mat_once('sheathm', lambda: scan_mat('sheath leather', 'brown_leather', '1k', rough_min=0.5, spec=0.3)), parent=n)
+  KIND = 'tool'; era_meta(era='III', type='knife', mass_kg=0.18, front=[0, -1], rest='side')
+R_['bronze_knife'] = bronze_knife
+
+def wood_chisel():
+  # bevel-edged firmer chisel (era IV): 25 mm steel blade 120 mm long, 25 deg ground bevel, brass ferrule, ash
+  # handle with a leather washer; 290 mm overall. Lies on its back, bevel up.
+  global KIND; parts = []; zc = 0.014; st = _metal('chisel steel', (0.40, 0.40, 0.41), 0.3)
+  bw, bt, bl0, bl1 = 0.025, 0.005, 0.165, 0.285
+  prof = [(bl0, -bw / 2), (bl1 - 0.0005, -bw / 2), (bl1, -bw / 2 + 0.002), (bl1, bw / 2 - 0.002), (bl1 - 0.0005, bw / 2), (bl0, bw / 2)]
+  bb = bm_extrude_outline(prof, zc - 0.0125, zc - 0.0125 + bt)   # lies on its back: flat face down on the surface
+  for v in bb.verts:   # ground bevel: top face slopes to the edge over the last 11 mm (25 deg)
+    if v.co.z > zc - 0.0125 + bt * 0.5 and v.co.x > bl1 - 0.011: v.co.z = zc - 0.0125 + 0.0003 + (bt - 0.0003) * (bl1 - v.co.x) / 0.011
+  parts.append(mesh_obj(ID + '_blade', bb, st))
+  parts.append(mesh_obj(ID + '_neck', bm_tube([Vector((0.13, 0, zc - 0.003)), Vector((bl0 + 0.002, 0, zc - 0.009))], 0.0055, 12), st))
+  parts.append(mesh_obj(ID + '_ferrule', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.0125, 0.0125, 2, 24) for x in (0.118, 0.132)]), _metal('ferrule brass', (0.62, 0.47, 0.22), 0.3)))
+  parts.append(mesh_obj(ID + '_washer', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.0128, 0.0128, 2, 24) for x in (0.110, 0.118)]), mat_once('washer', lambda: flat_mat('leather washer', (0.20, 0.12, 0.07), rough=0.6))))
+  hr = [sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), r, r, 2.3, 24) for x, r in ((0.0, 0.010), (0.006, 0.0135), (0.04, 0.0140), (0.08, 0.0128), (0.110, 0.0118))]
+  parts.append(uv_rot90(mesh_obj(ID + '_handle', bm_loft(hr), _wood('chisel ash handle', 'ash_veneer', tint=(0.95, 0.85, 0.70)), grain=0)))
+  finish_static(parts); info['parts'] += ['blade', 'neck', 'ferrule', 'washer', 'handle']
+  tool_point('hold', (0.05, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
+  tool_point('cut', (bl1, 0, zc - 0.0125 + 0.0003), 'cut', edge=[[bl1, -0.01, zc - 0.0125 + 0.0002], [bl1, 0.01, zc - 0.0125 + 0.0002]], blade_normal=[0, 0, 1], cut_dir=[1, 0, 0])
+  tool_point('strike', (0.0, 0, zc), 'strike', normal=[-1, 0, 0], face_d=0.02, by='mallet')
+  KIND = 'tool'; era_meta(era='IV', type='chisel', stable_margin_m=0.005, mass_kg=0.25, front=[0, -1], rest='side')
+R_['wood_chisel'] = wood_chisel
+
+def spanner():
+  # 17 mm combination spanner (era V): drop-forged chrome-vanadium, 210 mm, open jaw at 15 deg, 12-point ring with a
+  # 15 deg offset; with a 17 mm hex bolt and nut it fits. Lies flat.
+  global KIND; parts = []; t = 0.0065; zc = t / 2 + 0.0035; st = _metal('chrome vanadium', (0.62, 0.62, 0.63), 0.22)
+  Ls = 0.21; S = 0.017
+  rows = []
+  for j in range(21):
+    x = 0.022 + (Ls - 0.036) * j / 20; w = 0.0092 - 0.0008 * math.sin(math.pi * j / 20); rows.append(sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), w, t / 2 + 0.0005 * math.sin(math.pi * j / 20), 3.0, 20))
+  parts.append(mesh_obj(ID + '_shank', bm_loft(rows), st))
+  # ring end at x = 0.015: 12-point ring (outer round, inner star) as an extruded outline with a hole
+  ro = [(0.012 + 0.0145 * math.cos(2 * math.pi * k / 48), 0.0145 * math.sin(2 * math.pi * k / 48)) for k in range(48)]
+  ri = [(0.012 + (S / 2 / math.cos(math.pi / 12)) * (1.0 if k % 2 == 0 else 0.93) * math.cos(2 * math.pi * k / 24), (S / 2 / math.cos(math.pi / 12)) * (1.0 if k % 2 == 0 else 0.93) * math.sin(2 * math.pi * k / 24)) for k in range(24)]
+  parts.append(mesh_obj(ID + '_ring', bm_extrude_outline(ro, zc - t / 2 - 0.0005, zc + t / 2 + 0.0005, holes=[ri[::-1]]), st))
+  # open end at x = Ls: jaw opening S across flats, turned 15 deg
+  a = math.radians(15); c = Vector((Ls - 0.012, 0, 0)); R_m = Matrix.Rotation(a, 2)
+  jaw = [(-0.006, -0.016), (0.010, -0.0205), (0.022, -0.016), (0.024, -S / 2), (0.006, -S / 2), (0.002, -S / 2 + 0.003), (0.002, S / 2 - 0.003), (0.006, S / 2), (0.024, S / 2), (0.022, 0.016), (0.010, 0.0205), (-0.006, 0.016)]
+  jaw = [tuple(R_m @ Vector(p) + c.xy) for p in jaw]
+  parts.append(mesh_obj(ID + '_jaw', bm_extrude_outline(jaw, zc - t / 2, zc + t / 2), st))
+  finish_static(parts); info['parts'] += ['shank', 'ring', 'jaw']
+  tool_point('hold', (Ls * 0.55, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power', grip_across=[0, 1, 0], grip_min_mm=4)
+  ja = R_m @ Vector((0.015, 0)) + c.xy; tool_point('turn', (ja.x, ja.y, zc), 'fit', across=list(R_m @ Vector((0, 1))) + [0], size_mm=17)
+  tool_point('ring', (0.012, 0, zc), 'fit', across=[0, 1, 0], size_mm=17, ring=True)
+  n = content('bolt', 'M11 hex bolt and nut (17 mm)', 'part', ['hold', 'screw', 'unscrew'], ROOT, (0.09, -0.05, 0.0), size_mm=17)
+  hx = [(0.0098 * math.cos(math.pi / 3 * k + math.pi / 6), 0.0098 * math.sin(math.pi / 3 * k + math.pi / 6)) for k in range(6)]
+  hb = bm_extrude_outline(hx, 0, 0.007); mesh_obj(n.name + '_head', hb, _metal('zinc bolt', (0.55, 0.56, 0.58), 0.4), parent=n)
+  sb = bm_lathe([(0, 0.007), (0.0055, 0.007), (0.0055, 0.055), (0, 0.055)], 20); mesh_obj(n.name + '_shank', sb, _metal('zinc bolt', (0.55, 0.56, 0.58), 0.4), parent=n)
+  nb = bm_extrude_outline(hx, 0.045, 0.054, holes=[[(0.0055 * math.cos(math.pi / 8 * k), 0.0055 * math.sin(math.pi / 8 * k)) for k in range(16)][::-1]]); mesh_obj(n.name + '_nut', nb, _metal('zinc bolt', (0.55, 0.56, 0.58), 0.4), parent=n)
+  KIND = 'tool'; era_meta(era='V', type='spanner', stable_margin_m=0.005, mass_kg=0.2, front=[0, -1], rest='flat')
+R_['spanner'] = spanner
+
+def fire_extinguisher():
+  # 6 kg dry-powder fire extinguisher (era VI), original label: red steel cylinder 160 mm x 480 mm, squeeze-grip
+  # valve with carry handle, safety pin with tamper seal, pressure gauge, hose and nozzle clipped to the side; stands on
+  # the floor with its wall bracket beside it.
+  global KIND; parts = []; R0, Hc = 0.08, 0.48; red = flat_mat('red powder-coated steel', (0.42, 0.025, 0.02), rough=0.38, spec=0.5)
+  blk = plastic('valve', (0.03, 0.03, 0.032), 0.45); chrome = _metal('valve chrome', (0.75, 0.75, 0.76), 0.15)
+  prof = [(0.0, 0.0), (R0 - 0.012, 0.0), (R0 - 0.002, 0.008), (R0, 0.03), (R0, Hc - 0.07), (R0 * 0.82, Hc - 0.02), (0.028, Hc), (0.0, Hc)]
+  parts.append(mesh_obj(ID + '_cylinder', bm_lathe(prof, 64), red))
+  lab = bm_lathe([(R0 + 0.0004, 0.12), (R0 + 0.0004, 0.32)], 64); lo = mesh_obj(ID + '_label', lab, face_mat('extinguisher label', 'extinguisher_label', rough=0.4), uv=False)
+  uvl = lo.data.uv_layers.new()
+  for l in lo.data.loops:
+    co = lo.data.vertices[l.vertex_index].co; uvl.data[l.index].uv = (((math.atan2(co.y, co.x) / (2 * math.pi)) + 0.75) % 1.0, (co.z - 0.12) / 0.2)   # u 0.5 = front (-y)
+  parts.append(lo)
+  parts.append(mesh_obj(ID + '_valve', bm_lathe([(0, Hc), (0.026, Hc), (0.026, Hc + 0.03), (0.02, Hc + 0.05), (0, Hc + 0.05)], 32), chrome))
+  parts.append(mesh_obj(ID + '_carry', bm_box(0.11, 0.028, 0.008, (0.035, 0, Hc + 0.05), bevel=0.003), blk))
+  parts.append(mesh_obj(ID + '_head', bm_box(0.03, 0.03, 0.026, (-0.012, 0, Hc + 0.053), bevel=0.004), chrome))   # valve head: carry handle and lever pivot sit in it
+  lev = node('lever', (-0.01, 0, Hc + 0.062), {'use': 'squeeze', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 12], 'locked_by': ID + '_pin'})
+  mesh_obj(lev.name + '_bar', bm_box(0.12, 0.026, 0.007, (0.05, 0, 0.012), bevel=0.003), blk, parent=lev); lev.rotation_euler = (0, math.radians(-10), 0)
+  pin = node('pin', (0.0, 0.0, Hc + 0.045), {'use': 'pull_pin', 'joint': 'detach', 'axis': [0, 1, 0]})
+  mesh_obj(pin.name + '_ring', bm_tube([Vector((0, -0.018 + 0.012 * math.cos(a_), 0.012 * math.sin(a_))) for a_ in np.linspace(0, 2 * math.pi, 25)], 0.0015, 8), chrome, parent=pin)
+  mesh_obj(pin.name + '_rod', bm_tube([Vector((0, -0.006, 0)), Vector((0, 0.03, 0))], 0.0015, 8), chrome, parent=pin)
+  gg = to_front(bm_lathe([(0, 0), (0.014, 0), (0.014, 0.008), (0, 0.008)], 24), (0.0, -0.026, Hc + 0.03)); parts.append(mesh_obj(ID + '_gauge', gg, chrome))
+  gf = to_front(bm_lathe([(0, 0.0081), (0.012, 0.0081), (0.012, 0.0082), (0, 0.0082)], 24), (0.0, -0.026, Hc + 0.03)); gfo = mesh_obj(ID + '_gaugeface', gf, mat_once('gface', lambda: flat_mat('gauge face', (0.85, 0.85, 0.82), rough=0.3)), uv=True); parts.append(gfo)
+  hose = [Vector((0.03, 0.0, Hc + 0.02)), Vector((0.06, 0.02, Hc + 0.005)), Vector((0.085, 0.035, Hc - 0.06)), Vector((0.086, 0.035, 0.20))]
+  parts.append(mesh_obj(ID + '_hose', bm_tube(smooth_path(hose), 0.008, 12), blk))
+  parts.append(mesh_obj(ID + '_nozzle', bm_tube([Vector((0.086, 0.035, 0.20)), Vector((0.086, 0.035, 0.14))], 0.011, 16), blk))
+  parts.append(mesh_obj(ID + '_clip', bm_box(0.012, 0.03, 0.02, (0.078, 0.03, 0.17), bevel=0.002), blk))
+  finish_static(parts); info['parts'] += ['cylinder', 'label', 'valve', 'lever', 'pin', 'gauge', 'hose', 'nozzle']
+  use_point('hold', (0.035, 0, Hc + 0.05), 'hold', grip_axis=[1, 0, 0], grip='carry', grip_across=[0, 1, 0], grip_min_mm=6)
+  use_point('pull_pin', (0, -0.018, Hc + 0.045), 'pull_pin', target='pin')
+  use_point('squeeze', (0.05, 0, Hc + 0.075), 'squeeze', target=ID + '_lever')
+  use_point('aim', (0.086, 0.035, 0.14), 'aim', target=ID + '_nozzle', agent='dry powder ABC', discharge_s=14, range_m=5)
+  use_point('read', (0, -0.6, Hc), 'read', target=ID + '_gaugeface', facing=[0, 1])
+  n = content('bracket', 'wall bracket with screws', 'part', ['mount', 'hang'], ROOT, (-0.18, 0.02, 0.0), (0, 0, 0.0))
+  mesh_obj(n.name + '_plate', bm_box(0.05, 0.006, 0.16, (0, 0, 0.08), bevel=0.002), red, parent=n)
+  mesh_obj(n.name + '_hook', bm_box(0.05, 0.05, 0.006, (0, -0.025, 0.155), bevel=0.002), red, parent=n)
+  KIND = 'tool'; era_meta(era='VI', type='fire_extinguisher', mass_kg=9.5, front=[0, -1], rest='upright', service='check gauge in green')
+R_['fire_extinguisher'] = fire_extinguisher

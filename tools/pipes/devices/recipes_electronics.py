@@ -172,6 +172,10 @@ def smartphone():
   use_point('call', (0, L_ / 2 - 0.0042, zt + 0.0005), 'call', earpiece=ID + '_earpiece', mic=ID + '_speaker')
   use_point('photo', (-0.0145, 0.0495, -0.0002), 'photo', lenses=2, front_camera=ID + '_frontcam')
   use_point('charge', (0, -L_ / 2 - 0.0002, hz + H_ / 2), 'charge', port='usb_c', battery_wh=12)
+  # a phone face up rocks onto its camera island: tilt about the island's lower edge until the bottom end touches
+  piv = 0.0495 - 0.0155; tilt = math.atan2(hz, piv + L_ / 2)
+  place_all(Matrix.Translation((0, piv, 0)) @ Matrix.Rotation(tilt, 4, 'X') @ Matrix.Translation((0, -piv, 0)))
+  pz = (hz + H_ / 2) - (piv + L_ / 2) * math.sin(tilt)   # port height after the tilt
   # what comes with it: charger, cable plugged into the phone, a case
   wht = plastic('charger', (0.80, 0.80, 0.78), 0.45)
   n = content('charger', 'USB-C wall charger 20 W', 'tool', ['plug_in', 'charge'], ROOT, (0.075, -0.115, 0.0), (0, 0, 0.3), fits=['mains_euro'], port='usb_c', watts=20)
@@ -182,7 +186,7 @@ def smartphone():
   mesh_obj(n.name + '_socket', bm_box(0.009, 0.0008, 0.0032, (0, 0.0172, 0.014), bevel=0.0012), plastic('port', (0.01, 0.01, 0.01), 0.6), parent=n)
   # cable: from the charger's socket, looping on the table, into the phone's port
   M = Matrix.Translation((0.075, -0.115, 0)) @ Matrix.Rotation(0.3, 4, 'Z'); s0 = M @ Vector((0, 0.030, 0.014))
-  r_ = 0.0018; pts = [s0, M @ Vector((0, 0.05, 0.006)), M @ Vector((0.0, 0.07, r_)), (0.06, -0.03, r_), (0.04, -0.105, r_), (0.0, -0.11, r_), (0, -L_ / 2 - 0.022, r_ + 0.002), (0, -L_ / 2 - 0.012, hz + H_ / 2)]
+  r_ = 0.0018; pts = [s0, M @ Vector((0, 0.05, 0.006)), M @ Vector((0.0, 0.07, r_)), (0.06, -0.03, r_), (0.04, -0.105, r_), (0.0, -0.11, r_), (0, -L_ / 2 - 0.022, r_ + 0.001), (0, -L_ / 2 - 0.012, pz)]
   c_cable('cable', 'USB-C cable 1 m', pts, r_, wht, ['usb_c'], ends=[(0, 0.0082, 0.022, 0.0042, wht), (1, 0.0082, 0.022, 0.0042, wht)], plugged_into=['charger', 'use_charge'])
   cs = content('case', 'protective phone case', 'tool', ['fit', 'remove', 'protect'], ROOT, (-0.095, -0.01, 0.0), (0, 0, 0.0), fits_item=ID)
   cw, cl, t_, r0 = W_ + 0.003, L_ + 0.003, 0.0012, 0.011; hx_, hy_ = 0.0145, 0.0495   # inside view: camera window mirrored

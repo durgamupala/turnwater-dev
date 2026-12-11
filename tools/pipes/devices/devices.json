@@ -522,6 +522,128 @@
     "photo",
     "zoom"
    ]
+  },
+  {
+   "id": "bronze_knife",
+   "recipe": "bronze_knife",
+   "name": "bronze knife",
+   "era": "III",
+   "photo_query": "bronze age knife | bronze knife museum | ancient bronze dagger",
+   "not_title": [
+    "logo",
+    "icon",
+    "replica sword"
+   ],
+   "control": "ornate_medieval_dagger",
+   "density": 8800,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.25",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "cut"
+   ],
+   "not": [
+    "a drawing",
+    "a modern steel knife"
+   ]
+  },
+  {
+   "id": "wood_chisel",
+   "recipe": "wood_chisel",
+   "name": "wood chisel",
+   "era": "IV",
+   "photo_query": "wood chisel | carpenter chisel | bevel edge chisel",
+   "not_title": [
+    "logo",
+    "icon",
+    "cold chisel"
+   ],
+   "control": "flathead_screwdriver",
+   "density": 7800,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.2",
+    "ELEV": "50"
+   },
+   "use": [
+    "hold",
+    "cut",
+    "strike"
+   ],
+   "not": [
+    "a stone carving",
+    "a drawing"
+   ]
+  },
+  {
+   "id": "spanner",
+   "recipe": "spanner",
+   "name": "combination spanner",
+   "era": "V",
+   "photo_query": "combination spanner | combination wrench | ring spanner",
+   "not_title": [
+    "logo",
+    "icon",
+    "set"
+   ],
+   "control": "combination_wrench",
+   "density": 7800,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.2",
+    "ELEV": "50"
+   },
+   "use": [
+    "hold",
+    "fit"
+   ],
+   "not": [
+    "an adjustable wrench",
+    "a pipe wrench",
+    "a drawing"
+   ]
+  },
+  {
+   "id": "fire_extinguisher",
+   "recipe": "fire_extinguisher",
+   "name": "fire extinguisher",
+   "era": "VI",
+   "photo_query": "fire extinguisher | powder fire extinguisher | red fire extinguisher",
+   "not_title": [
+    "logo",
+    "icon",
+    "sign"
+   ],
+   "control": "korean_fire_extinguisher_01",
+   "density": 600,
+   "room": "modern",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.6",
+    "ELEV": "25"
+   },
+   "use": [
+    "hold",
+    "pull_pin",
+    "squeeze",
+    "aim",
+    "read"
+   ],
+   "not": [
+    "a fire hydrant",
+    "a gas bottle",
+    "a drawing"
+   ]
   }
  ]
 }

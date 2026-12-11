@@ -612,6 +612,52 @@
     "screen",
     "shutter"
    ]
+  },
+  "knife": {
+   "uses": [
+    "hold",
+    "cut"
+   ],
+   "contents_any": {
+    "tool": [
+     "sheath",
+     "leather knife sheath"
+    ]
+   }
+  },
+  "chisel": {
+   "uses": [
+    "hold",
+    "cut",
+    "strike"
+   ]
+  },
+  "spanner": {
+   "uses": [
+    "hold",
+    "fit"
+   ],
+   "contents_any": {
+    "part": [
+     "bolt",
+     "nut"
+    ]
+   }
+  },
+  "fire_extinguisher": {
+   "uses": [
+    "hold",
+    "pull_pin",
+    "squeeze",
+    "aim",
+    "read"
+   ],
+   "contents_any": {
+    "part": [
+     "bracket",
+     "wall bracket"
+    ]
+   }
   }
  },
  "brands": [
