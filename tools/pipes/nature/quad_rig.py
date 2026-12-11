@@ -237,6 +237,7 @@ def tail_wave(t, amp, freq=1.0):
   for i, n_ in enumerate(tails): PB[n_].rotation_euler = (amp * 0.3 * (0.5 + 0.5 * math.sin(2 * math.pi * (freq * t - 0.12 * i))), 0, amp * math.sin(2 * math.pi * (freq * t - 0.15 * i)))   # tails lift and sway, never dig into the ground
 foot_err = {}; slide = {}
 for g_, G in GAITS.items():
+  G = dict(G, **(B.get('gait_over', {}).get(g_, {})))   # species overrides (hare gallop: duty 0.18, a long flight phase)
   if g_ not in B.get('gaits', ['walk', 'trot', 'gallop']) + B.get('extra_clips', []): continue
   # real speed and stride by dynamic similarity (Alexander 1984: animals of any size move alike at equal Froude number
   # Fr = v^2 / (g h); relative stride lambda/h = 2.3 Fr^0.3; walk Fr ~0.25, trot ~1, gallop ~3): the cycle keeps the

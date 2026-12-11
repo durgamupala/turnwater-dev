@@ -2451,7 +2451,14 @@
     },
     "extra_clips": [
      "lie_rest"
-    ]
+    ],
+    "gait_over": {
+     "gallop": {
+      "duty": 0.18,
+      "lift": 0.36,
+      "flex": 0.2
+     }
+    }
    },
    "uses": [
     "trap",
