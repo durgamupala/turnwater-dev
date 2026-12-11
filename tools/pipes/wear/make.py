@@ -332,7 +332,13 @@ def material(name):
   tn = tex(src['n'], True); nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = m.get('normal', 1.0)
   nt.links.new(tn.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bsdf.inputs['Normal'])
   if m.get('sheen'):
-    try: bsdf.inputs['Sheen Weight'].default_value = m['sheen']
+    # sheen is tinted by the hide's own colour: glTF exports KHR_materials_sheen sheenColor from the TINT, and the
+    # default white tint at weight 0.4 came out as sheenColor 1.0, a pale silvery film over a dark suede coat in the
+    # outfit render (11 Dec)
+    try:
+      al = m.get('albedo', [0.2, 0.15, 0.1]); k = min(1.0, m['sheen'] * 2.0)
+      bsdf.inputs['Sheen Weight'].default_value = 1.0
+      bsdf.inputs['Sheen Tint'].default_value = (min(1, al[0] * k * 2), min(1, al[1] * k * 2), min(1, al[2] * k * 2), 1.0)
     except KeyError: pass
   mat['tw_tex_m'] = m.get('tex_m', 0.5)
   return mat
