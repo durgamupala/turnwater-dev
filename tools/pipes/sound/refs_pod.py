@@ -35,13 +35,20 @@ from transformers import ClapModel, ClapProcessor
 import torch
 dev = 'cuda' if torch.cuda.is_available() else 'cpu'
 M = ClapModel.from_pretrained('laion/larger_clap_general').to(dev).eval(); P = ClapProcessor.from_pretrained('laion/larger_clap_general')
+def _t(o):
+  """transformers v5 returns an output object from get_*_features (projected embeds in pooler_output)"""
+  import torch as _tt
+  return o if _tt.is_tensor(o) else o.pooler_output
+def _pa(ys):
+  try: return P(audio=ys, sampling_rate=48000, return_tensors='pt')
+  except (TypeError, ValueError): return P(audios=ys, sampling_rate=48000, return_tensors='pt')
 def emb_text(ts):
   with torch.no_grad():
-    x = P(text=ts, return_tensors='pt', padding=True).to(dev); e = M.get_text_features(**x)
+    x = P(text=ts, return_tensors='pt', padding=True).to(dev); e = _t(M.get_text_features(**x))
   e = e / e.norm(dim=-1, keepdim=True); return e.cpu().numpy()
 def emb_audio(ys):
   with torch.no_grad():
-    x = P(audios=ys, sampling_rate=48000, return_tensors='pt').to(dev); e = M.get_audio_features(**x)
+    x = _pa(ys).to(dev); e = _t(M.get_audio_features(**x))
   e = e / e.norm(dim=-1, keepdim=True); return e.cpu().numpy()
 
 REAL_T = ['a real field recording made with a microphone', 'a synthesized computer generated sound effect',

@@ -8,9 +8,16 @@ from transformers import ClapModel, ClapProcessor
 cues = json.load(open(sys.argv[1]))['cues']; OUT = sys.argv[2]; R = sys.argv[3]
 Z = np.load(R + '/clap_refs.npz'); dev = 'cuda' if torch.cuda.is_available() else 'cpu'
 M = ClapModel.from_pretrained('laion/larger_clap_general').to(dev).eval(); P = ClapProcessor.from_pretrained('laion/larger_clap_general')
+def _t(o):
+  """transformers v5 returns an output object from get_*_features (projected embeds in pooler_output)"""
+  import torch as _tt
+  return o if _tt.is_tensor(o) else o.pooler_output
+def _pa(ys):
+  try: return P(audio=ys, sampling_rate=48000, return_tensors='pt')
+  except (TypeError, ValueError): return P(audios=ys, sampling_rate=48000, return_tensors='pt')
 def emb_audio(ys):
   with torch.no_grad():
-    x = P(audios=ys, sampling_rate=48000, return_tensors='pt').to(dev); e = M.get_audio_features(**x)
+    x = _pa(ys).to(dev); e = _t(M.get_audio_features(**x))
   return (e / e.norm(dim=-1, keepdim=True)).cpu().numpy()
 RT = Z['real_text']; res = {}
 def realm(e): s = e @ RT.T; return s[:, 0] - s[:, 1:].max(1)
