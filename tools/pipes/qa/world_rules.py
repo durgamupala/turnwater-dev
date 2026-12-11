@@ -62,7 +62,7 @@ def lod0(o):
     if '_LOD' in o.name: return o.name.rsplit('_LOD', 1)[1][:1] == '0'
     o = o.parent
   return True
-V = []; T = []; extras = {}
+V = []; T = []; extras = {}; OBJ_SPAN = []   # (first vert, end vert, end tri, declared mass)
 for o in sc.objects:
   if o.get('tw'): extras.update(json.loads(o['tw']) if isinstance(o['tw'], str) else dict(o['tw']))
   if o.type != 'MESH' or not lod0(o) or len(o.data.vertices) < 8: continue
@@ -74,6 +74,9 @@ for o in sc.objects:
   if o.material_slots and all(cutout_(ms.material) for ms in o.material_slots): continue   # a worn fur cap's 10 fur shells moved a figure's COM 5 deg
   e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(V)
   V += [(M @ v.co)[:] for v in me.vertices]; me.calc_loop_triangles(); T += [[b + i for i in t.vertices] for t in me.loop_triangles]; e.to_mesh_clear()
+  try: tw_o = json.loads(o['tw']) if isinstance(o.get('tw'), str) else dict(o.get('tw') or {})
+  except Exception: tw_o = {}
+  OBJ_SPAN.append((b, len(V), len(T), tw_o.get('mass_kg')))
 V = np.array(V, np.float64); T = np.array(T)
 zmin = float(V[:, 2].min()); sink_ok = SINK + (float(extras.get('bedded_m', 0)) if isinstance(extras, dict) else 0)
 if sink_ok > SINK and rep['rules'].get('solids', {}).get('verdict') == 'FAIL':   # a declared bedded/planted foot is meant to be in the ground
@@ -88,6 +91,17 @@ a_, b_, c_ = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; vol6 = np.einsum('ij,ij->i', a_
 if abs(vol6.sum()) > 1e-9 and abs(vol6.sum()) / (np.abs(vol6).sum() + 1e-12) > 0.5: com = ((a_ + b_ + c_) * vol6[:, None]).sum(0) / (4 * vol6.sum())
 else:
   ar = np.linalg.norm(np.cross(b_ - a_, c_ - a_), axis=1); com = ((a_ + b_ + c_) / 3 * ar[:, None]).sum(0) / ar.sum()
+# objects that declare their real mass (tw.mass_kg: a loaded pack is ~5 kg, not 20 L of flesh) weigh that much; the rest
+# weigh 1000 kg/m3 of their closed volume (a backpack box counted as flesh tipped a figure over backwards)
+if any(m_ is not None for _, _, _, m_ in OBJ_SPAN):
+  t0 = 0; acc = np.zeros(3); mt = 0.0
+  for v0, v1, t1, m_ in OBJ_SPAN:
+    a2, b2, c2 = V[T[t0:t1, 0]], V[T[t0:t1, 1]], V[T[t0:t1, 2]]; v6 = np.einsum('ij,ij->i', a2, np.cross(b2, c2)); t0 = t1
+    vol = v6.sum() / 6.0
+    if abs(vol) < 1e-9: continue
+    c_ = ((a2 + b2 + c2) * v6[:, None]).sum(0) / (4 * v6.sum()); m2 = float(m_) if m_ is not None else abs(vol) * 1000.0
+    acc += c_ * m2; mt += m2
+  if mt > 0: com = acc / mt
 foot = V[V[:, 2] < max(zmin, 0.0) + (0.03 if KIND == 'figure' else 0.01)][:, :2]   # figures: feet/hooves 1-2 cm apart in height (nature); bedded parts below ground don't shrink the contact to a point (buildings)
 def hull(P):
   P = sorted(set(map(tuple, np.round(P, 4))))

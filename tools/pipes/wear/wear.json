@@ -1192,6 +1192,7 @@
      "uses": [
       "hold",
       "open",
+      "pour",
       "drink",
       "refill"
      ]
@@ -1213,7 +1214,8 @@
      "kind": "food",
      "uses": [
       "hold",
-      "eat"
+      "eat",
+      "cut"
      ]
     },
     {
@@ -1420,7 +1422,8 @@
    "weight_smooth": 1,
    "warmth_clo": 0.02,
    "uses": [
-    "wear"
+    "wear",
+   "walk"
    ],
    "features": [
     "ribbed_cuff"

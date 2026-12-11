@@ -1125,6 +1125,7 @@ def build_pack(P):
   sel([o, pk, lp], o); bpy.ops.object.join(); bpy.ops.object.shade_smooth()
   mottle(o, MATS[P['material']].get('mottle', 0.2), MATS[P['material']].get('mottle_m', 0.2))
   rigid(o, P.get('bone', 'spine_03')); o['tw_pack'] = True
+  o['tw_mass_kg'] = float(P.get('mass_kg', 2.5))   # loaded day pack (bottle, notebook, apple, jacket): the world check weighs it so
   # the pack's bottom rests on the lower back: it follows spine_01 by up to P.low (rigid on spine_03 alone, a roll
   # drove the lower back 1.4% into it)
   vb = o.vertex_groups.new(name=P.get('low_bone', 'spine_01')); vt_ = o.vertex_groups[P.get('bone', 'spine_03')]
@@ -1308,6 +1309,7 @@ if os.environ.get('SHEET', '1') == '1': sheet()
 for p in parts:
   t_ = dict(tw, part=p.name)
   if p.get('tw_dangle'): t_['dangle'] = {'spring': True, 'rest_clips': sorted(DANGLE_CLIPS)}
+  if p.get('tw_mass_kg') is not None: t_['mass_kg'] = round(float(p['tw_mass_kg']), 2)   # world check weighs the part at its real mass
   p['tw'] = json.dumps(t_)
 for fo in FURS: fo['tw'] = json.dumps(dict(tw, part=fo.name, fur=True))
 if R.get('leg_collide') or R.get('arm_collide'):
