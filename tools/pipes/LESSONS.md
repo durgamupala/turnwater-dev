@@ -245,4 +245,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: crafted vehicles score realness z -6..-10 against a real-scan control at -2.1 on the same backplate.
 - Cause (partly): every surface is showroom-clean; real used machines carry road dust low down, blotches and crevice grime.
 - Fix: craft.py GRIME pass (vehicles default 0.7, spec 'grime', 'grime_h', 'grime_colour'): one EMIT bake of world height band + object-space noise + pointiness, mixed into the baked albedo as dry dust (linear), roughness raised where dusty. Needs the pod photo bar to confirm the realness gain.
+
+## Top/side luma ratio is shape-sensitive (11 Dec, build thread)
+- Problem: every era I vehicle failed COLOUR_TOP "tops brighter vs sides than a real scan (x1.7-2.8 vs x1.1)".
+- Cause: reproduced locally (forest_grove field shot + wooden_ladder control, both UPMASK): dugout tops 0.40 luma sat 0.44 vs ladder tops 0.75 sat 0.10 — our tops are LESS washed than the real scan's; the ratio was high only because a dugout's long sides face away from a low sun.
+- Fix: qa/colour_gate.py top_check flags the luma ratio only when the tops are also brighter than the control's tops in the same light (TOP_ABS_X). Saturation checks unchanged.
+- Local field shots work: BACKPLATE=<polyhaven id> UPMASK=1 prop_shot.py (~1 min CPU at 480 px), control via invent/polyhaven.py + invent/ctl.py.
 - Silent build failure judged the OLD model (props, 11 Dec): an edit appended `; lich = grade(...)` inside a trailing comment, assemble.py crashed with NameError, and run.sh's `blender | grep | cut || echo FAIL` never fires (the pipe's status is cut's). The copied era1v5 quern was then photo-gated twice (qlab7/8), wasting two pod runs. Fix: run.sh deletes final/<id> before building, logs each build, and checks for ASSEMBLE_DONE explicitly. Rule: never test a pipeline's success through `| grep`; never put code after a `#` on a line you edit; run the recipe once on CPU before queueing it.

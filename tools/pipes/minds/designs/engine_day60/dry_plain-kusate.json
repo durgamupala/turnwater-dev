@@ -1,15 +1,15 @@
 {
- "id": "rocky_hill-punode",
+ "id": "dry_plain-kusate",
  "era": "I",
- "place": "rocky_hill",
- "name": "punode",
+ "place": "dry_plain",
+ "name": "kusate",
  "for": "wire",
  "mount": "ground",
  "gaps_closed": {},
  "parts": [
   {
    "id": "P1",
-   "material": "copper",
+   "material": "iron",
    "shape": {
     "kind": "coil",
     "r_coil": 0.06,
@@ -24,7 +24,7 @@
     0.0605
    ],
    "role": "wire",
-   "engine_mass_kg": 0.07,
+   "engine_mass_kg": 0.062,
    "length_m": 10.0,
    "rot": [
     0,
@@ -52,7 +52,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[rocky_hill].works[punode].theory",
- "engine_mass_kg": 0.07,
+ "theory": "open.places[dry_plain].works[kusate].theory",
+ "engine_mass_kg": 0.06,
  "source": "world.json"
 }
