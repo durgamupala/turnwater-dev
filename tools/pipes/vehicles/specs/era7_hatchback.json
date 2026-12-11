@@ -1,0 +1,145 @@
+{
+ "id": "era7_hatchback",
+ "name": "five-door compact car",
+ "size": 4.0,
+ "tris": 90000,
+ "prompt": "a modern five-door compact hatchback car, original design, no badges, no brand, no number plate text: rounded steel body in dark blue metallic paint, black trim and bumpers, tinted glass, five-spoke alloy wheels, LED head lamps, parked, lightly dusty",
+ "avoid": [
+  "logo",
+  "badge",
+  "brand",
+  "number plate text",
+  "a sports car",
+  "an SUV",
+  "a truck",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "hatchback car parked",
+  "control_query": "parked car",
+  "control_scan": "wooden_ladder",
+  "backplate": "evening_road_01",
+  "side_on": 30
+ },
+ "fit": {
+  "form": "hatchback",
+  "item_type": "car",
+  "bbox_m": [
+   4.0,
+   1.95,
+   1.48
+  ],
+  "wheel_r": 0.31,
+  "wheelbase_m": 2.55,
+  "track_m": 1.5,
+  "paint": [
+   0.025,
+   0.05,
+   0.11
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.05,
+  "wood": "oak",
+  "density": 500,
+  "mass_kg": 1150.0,
+  "payload_kg": 450.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "features_required": [
+   "radio",
+   "cup_holder_1",
+   "cup_holder_2",
+   "seat_belt_drive",
+   "seat_belt_sit_front",
+   "wipers",
+   "mirror_left",
+   "mirror_right",
+   "interior_mirror",
+   "horn",
+   "head_lamp_left",
+   "head_lamp_right",
+   "tail_lamp_left",
+   "tail_lamp_right",
+   "steering_wheel",
+   "door_front_left",
+   "door_front_right",
+   "door_rear_left",
+   "door_rear_right",
+   "tailgate",
+   "bonnet",
+   "light_switch"
+  ],
+  "contents": [
+   {
+    "id": "water_bottle",
+    "kind": "drink",
+    "name": "bottle of water",
+    "uses": [
+     "open",
+     "pour",
+     "drink"
+    ]
+   },
+   {
+    "id": "phone_cable",
+    "kind": "tool",
+    "name": "charging cable",
+    "uses": [
+     "hold",
+     "plug"
+    ]
+   },
+   {
+    "id": "first_aid_kit",
+    "kind": "tool",
+    "name": "first aid kit",
+    "uses": [
+     "hold",
+     "open"
+    ]
+   },
+   {
+    "id": "warning_triangle",
+    "kind": "tool",
+    "name": "warning triangle",
+    "uses": [
+     "hold",
+     "place"
+    ]
+   }
+  ],
+  "shell_kg_m2": 10.0,
+  "shell_min_m3": 0.3,
+  "extra_kg": [
+   {
+    "what": "engine, gearbox, suspension, fuel, wiring, trim inside the body (not modelled)",
+    "kg": 600
+   }
+  ],
+  "clearance_min": 0.13,
+  "hull_m": [
+   4.0,
+   1.75,
+   1.48
+  ],
+  "density_note": "seats (foam), plastics, glass, alloy wheels and tyres modelled solid; body skin by area"
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "wheeled",
+  "name": "car",
+  "materials": {
+   "steel": {
+    "cells": 3,
+    "density": 7850
+   },
+   "glass": {
+    "cells": 1,
+    "density": 2500
+   }
+  }
+ }
+}

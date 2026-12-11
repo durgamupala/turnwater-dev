@@ -476,7 +476,7 @@ def tower():
   else: build(d)
 
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
-if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane'):   # vehicles: built from the same hand-made parts and scans (vehicles/forms.py)
+if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback'):   # vehicles: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
 elif F['form'] == 'tower':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; tower()
@@ -630,7 +630,7 @@ if METAL:   # painted/bare metal parts (wheels, frames): bake a metalness map to
 import numpy as _np
 _r = out_imgs['rough']; _px = _np.empty(len(_r.pixels), dtype=_np.float32); _r.pixels.foreach_get(_px)
 # 0.5 still lit slat tops white in sun (11 Dec). (A comment once swallowed the two statements below: keep them first.)
-_px = _px.reshape(-1, 4); _px[:, :3] = _np.maximum(_px[:, :3], float(os.environ.get("CRAFT_ROUGH_MIN", "0.65"))); _r.pixels.foreach_set(_px.ravel()); _r.update()
+_px = _px.reshape(-1, 4); _px[:, :3] = _np.maximum(_px[:, :3], float(F.get("rough_min", os.environ.get("CRAFT_ROUGH_MIN", "0.65")))); _r.pixels.foreach_set(_px.ravel()); _r.update()
 for k, im in out_imgs.items(): im.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_%s.png' % k); im.file_format = 'PNG'; im.save()
 # final single material on the atlas
 fm = bpy.data.materials.new('baked'); fm.use_nodes = True; n = fm.node_tree.nodes; L = fm.node_tree.links; b = n['Principled BSDF']
@@ -649,7 +649,8 @@ else: L.new(tex('rough').outputs[0], b.inputs['Roughness'])
 # dry weathered wood, bark, hide and rough stone are porous and dusty: almost no mirror-like sheen. At the default
 # specular level (0.5) the bright sky reflecting off every upward face at a low camera turned the sledge deck grey-white
 # (owner 11 Dec, twice); a real scanned ladder went white on top the same way. Waxed items keep some.
-b.inputs['Specular IOR Level'].default_value = float(os.environ.get('CRAFT_SPEC', '0.3' if 'wax' in M and M['wax'].users > 1 else '0.0'))
+b.inputs['Specular IOR Level'].default_value = float(F.get('spec_level', os.environ.get('CRAFT_SPEC', '0.3' if 'wax' in M and M['wax'].users > 1 else '0.0')))
+if F.get('spec_level'): fm.name = 'baked_lacquer'   # clear-coated paint and glass are glossy by nature (sheen gate GLOSSY_OK); dry parts stay rough by their own map
 nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'bake'; L.new(tex('normal').outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
 ob.data.materials.clear(); ob.data.materials.append(fm)
 ob.data.uv_layers.remove(ob.data.uv_layers['src']); ob.data.uv_layers['bake'].active_render = True

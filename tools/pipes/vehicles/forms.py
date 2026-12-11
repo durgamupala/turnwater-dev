@@ -509,7 +509,7 @@ def _ship_rig(sec, nx):
 
 from mathutils import Matrix
 
-def _mat(name, tint, tex, scale, metal=0.0, target=None, contrast=1.0):
+def _mat(name, tint, tex, scale, metal=0.0, target=None, contrast=1.0, rough=None, smooth=False):
   """scanned-material helper for non-wood parts (metal, rubber, leather). Metalness is carried as a material property
   (tw_metal) and baked separately: a metallic node would bake a black diffuse colour. target = the part's real mean linear
   albedo: the tint is solved from the scan's own mean (green_metal_rust averages 0.05, so a plain tint painted the frame black)"""
@@ -521,6 +521,13 @@ def _mat(name, tint, tex, scale, metal=0.0, target=None, contrast=1.0):
     tint = tuple(t / max(1e-3, lum) for t in target)   # scan made grey first: per-channel gains (x40 blue on metal_plate) turned its noise purple
   if name not in M:
     M[name] = wood_mat(name, tint, 0.0, tex, scale); M[name]['tw_metal'] = metal
+    if rough is not None:   # finished surfaces (clear coat, glass, chrome): their own roughness, not the scan's
+      nt = M[name].node_tree; b_ = nt.nodes['Principled BSDF']
+      for l_ in list(b_.inputs['Roughness'].links): nt.links.remove(l_)
+      b_.inputs['Roughness'].default_value = rough
+    if smooth:   # pressed and painted, cast, moulded or glass: no scan relief (the corrugated scan normal read as ribbed paint)
+      nt = M[name].node_tree; b_ = nt.nodes['Principled BSDF']
+      for l_ in list(b_.inputs['Normal'].links): nt.links.remove(l_)
     if target is not None:
       nt = M[name].node_tree; td = [n_ for n_ in nt.nodes if n_.type == 'TEX_IMAGE' and n_.image and n_.image.name.endswith('_d.webp')][0]
       bw = nt.nodes.new('ShaderNodeRGBToBW')
@@ -898,4 +905,128 @@ def biplane():
   feat_xf(Matrix.Translation(V3((0, 0, -zm))))
 
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane}[F['form']]()
+def _loft(sections, mat, name='loft'):
+  """closed loft through rings of points (each ring the same count), capped at both ends"""
+  bm = bmesh.new(); rows = [[bm.verts.new(V3(p_)) for p_ in r_] for r_ in sections]; m_ = len(rows[0])
+  for i in range(len(rows) - 1):
+    for k in range(m_): bm.faces.new((rows[i][k], rows[i][(k + 1) % m_], rows[i + 1][(k + 1) % m_], rows[i + 1][k]))
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+  log_uv(o); return finish(o, mat)
+
+
+def _cut(o, cutter):
+  """boolean difference (exact): wheel arches, the cabin opening"""
+  md = o.modifiers.new('cut', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = cutter; md.solver = 'EXACT'
+  bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='cut'); bpy.data.objects.remove(cutter, do_unlink=True)
+
+
+def hatchback():
+  """era VII five-door compact car (original design): rounded steel body with wheel arches, glass greenhouse on pillars,
+  alloy wheels, an interior with seats, belts, steering wheel, dash with radio, centre console with cup holders,
+  mirrors, wipers, lamps. Glossy clear-coated paint (spec_level/rough_min in the spec)."""
+  R = F.get('wheel_r', 0.31); wb = F.get('wheelbase_m', 2.55); tr = F.get('track_m', 1.5); W2 = W_ / 2
+  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), contrast=0.0, rough=0.25, smooth=True)
+  glass = _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
+  trim = _mat('black_trim', None, 'brown_leather', 6.0, target=(0.03, 0.03, 0.03), contrast=0.3, rough=0.6)
+  rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
+  alloy = _mat('alloy', None, 'metal_plate', 3.0, metal=1.0, target=(0.55, 0.55, 0.56), contrast=0.05, rough=0.3, smooth=True)
+  cloth = _mat('seat_cloth', None, 'rough_linen', 2.0, target=(0.05, 0.05, 0.055), contrast=0.6)
+  plastic = _mat('dash_plastic', None, 'brown_leather', 4.0, target=(0.04, 0.04, 0.042), contrast=0.3, rough=0.55)
+  lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.5), contrast=0.05, rough=0.1, smooth=True)
+  red = _mat('tail_lens', None, 'metal_plate', 3.0, target=(0.3, 0.01, 0.01), contrast=0.05, rough=0.1, smooth=True)
+  xr = -wb / 2 - 0.05; xf = wb / 2 - 0.05; xb, xn = -L_ / 2, L_ / 2; zs = 0.2; zbelt = 0.98
+  # lower body: rounded sections from bumper to bumper (super-ellipse), beltline sloping up toward the back
+  secs = []
+  for i in range(25):
+    u = i / 24; x = xb + u * L_; e = min(1.0, min(u, 1 - u) / 0.1)               # ends round off in plan
+    hw = W2 * (0.82 + 0.18 * e ** 0.5); top = (0.8 + 0.18 * min(1.0, (1 - u) / 0.25) ** 0.6) if u > 0.75 else zbelt + 0.04 * (0.75 - u)
+    bot = zs + 0.08 * (1 - e)
+    ring_ = []
+    for k in range(20):
+      a = 2 * math.pi * k / 20; cy, cz = math.cos(a), math.sin(a)
+      sq = lambda c_, p_: math.copysign(abs(c_) ** p_, c_)
+      ring_.append((x, hw * sq(cy, 0.35), (bot + top) / 2 + (top - bot) / 2 * sq(cz, 0.5)))
+    secs.append(ring_)
+  body = _loft(secs, paint, 'body')
+  for xa in (xr, xf):   # wheel arches
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=R + 0.05, depth=W_ + 0.4, location=(xa, 0, R), rotation=(math.pi / 2, 0, 0)); _cut(body, bpy.context.object)
+  bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.35, 0, 0.98)); cb = bpy.context.object; cb.scale = (2.1, W_ - 0.16, 0.9); bpy.ops.object.transform_apply(scale=True); _cut(body, cb)   # cabin opening
+  # floor, seats, dash, console
+  zfl = zs + 0.12; panel(V3((-0.35, 0, zfl)), (2.1, W_ - 0.18, 0.03), trim, bevel=0.2)
+  xd = 0.72; panel(V3((xd, 0, zbelt - 0.05)), (0.35, W_ - 0.2, 0.3), plastic, bevel=0.3)              # dash
+  seats = {}
+  for nm_, y_ in (('drive', -0.38), ('sit_front', 0.38)):
+    sx = xd - 0.95; panel(V3((sx, y_, zfl + 0.3)), (0.5, 0.5, 0.12), cloth, bevel=0.4); panel(V3((sx - 0.28, y_, zfl + 0.65)), (0.12, 0.48, 0.62), cloth, pitch=-0.2, bevel=0.4)
+    panel(V3((sx - 0.32, y_, zfl + 1.02)), (0.1, 0.25, 0.18), cloth, bevel=0.45)                          # head rest
+    seats[nm_] = V3((sx, y_, zfl + 0.42))
+  panel(V3((-1.15, 0, zfl + 0.3)), (0.5, W_ - 0.3, 0.12), cloth, bevel=0.4); panel(V3((-1.42, 0, zfl + 0.62)), (0.12, W_ - 0.3, 0.55), cloth, pitch=-0.15, bevel=0.4)   # rear bench
+  con = panel(V3((xd - 0.75, 0, zfl + 0.2)), (0.7, 0.2, 0.22), plastic, bevel=0.3)                           # centre console
+  for k_, dx in enumerate((-0.12, 0.08)):   # cup holders recessed into the console top (a holder sitting inside solid plastic holds nothing)
+    cp = V3((xd - 0.6 + dx, 0, zfl + 0.31))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.046, depth=0.2, location=cp); _cut(con, bpy.context.object)
+    open_vessel(cp, (0.04, 0.04, 0.09), plastic, wall=0.004, round_=True)
+    feat('cup_holder_%d' % (k_ + 1), 'holder', cp, r=0.035, depth=0.08, reach_from='drive', tags=['cup_holder'], does='holds a cup or bottle')
+  rd = V3((xd - 0.17, -0.06, zbelt - 0.04)); panel(rd, (0.03, 0.24, 0.12), glass, bevel=0.2)                    # radio / screen in the dash
+  feat('radio', 'sound', rd + V3((-0.02, 0, 0)), cue='radio', reach_from='drive', tags=['music'], does='radio and music; volume and station on the dash')
+  feat('radio_switch', 'control', rd + V3((-0.04, -0.08, -0.05)), reach_from='drive', tags=['switch'], does='turns the radio on')
+  # steering
+  swc = V3((xd - 0.35, -0.38, zbelt + 0.02)); rim = ring(V3((0, 0, 0)), 0.18, 0.016, trim, seg=40, rseg=8)
+  ax_ = V3((-1, 0, 0.45)).normalized(); rim.matrix_world = Matrix.Translation(swc) @ V3((0, 1, 0)).rotation_difference(ax_).to_matrix().to_4x4()
+  bar(swc, swc + V3((0.3, 0, -0.14)), 0.03, plastic, sides=10); bar(swc - ax_ * 0.01, swc + ax_ * 0.03, 0.06, plastic, sides=14)
+  feat('steering_wheel', 'control', swc, reach_from='drive', does='steers; horn in the hub')
+  feat('horn', 'sound', swc + ax_ * 0.03, cue='car_horn', reach_from='drive')
+  for nm_, p_ in seats.items():   # three-point belts: B-pillar anchor over the shoulder to the buckle
+    a_ = p_ + V3((-0.35, -0.24 if p_.y < 0 else 0.24, 0.62)); b_ = p_ + V3((0.05, 0.22 if p_.y < 0 else -0.22, -0.05))
+    bar(a_, b_, 0.01, trim, sides=4); feat('seat_belt_%s' % nm_, 'control', (a_ + b_) / 2, reach_from=nm_, tags=['seat_belt'], does='three-point belt, clicks into the buckle')
+  # greenhouse: pillars, roof, glass
+  zr = F.get('roof_z', H_ - 0.02); xa_, xc_ = 0.75, -1.55
+  for sgn in (-1, 1):
+    yb = sgn * (W2 - 0.1); yt = sgn * (W2 - 0.22)
+    bar(V3((xa_ + 0.15, yb, zbelt)), V3((xa_ - 0.55, yt, zr)), 0.035, paint, sides=8)        # A pillar
+    bar(V3((-0.45, yb, zbelt)), V3((-0.45, yt, zr)), 0.05, paint, sides=8)                   # B pillar
+    bar(V3((xc_, yb, zbelt - 0.05)), V3((xc_ + 0.35, yt, zr)), 0.07, paint, sides=8)          # C pillar
+    for x0_, x1_ in ((xa_, -0.45), (-0.45, xc_)):                                             # side glass
+      g_ = panel(V3((0, 0, 0)), (abs(x0_ - x1_) - 0.2, 0.012, math.hypot(zr - zbelt, yb - yt) - 0.06), glass, bevel=0.3)   # tumblehome: the glass leans in
+      g_.matrix_world = Matrix.Translation(V3(((x0_ + x1_) / 2 - 0.05, (yb + yt) / 2, (zbelt + zr) / 2))) @ Matrix.Rotation(sgn * math.atan2(abs(yb - yt), zr - zbelt), 4, 'X')
+  panel(V3((-0.4, 0, zr)), (2.0, W_ - 0.4, 0.04), paint, bevel=0.4)                            # roof
+  ws = panel(V3((0, 0, 0)), (0.012, W_ - 0.42, 0.75), glass, bevel=0.2)
+  ws.matrix_world = Matrix.Translation(V3((xa_ - 0.2, 0, (zbelt + zr) / 2))) @ Matrix.Rotation(-0.95, 4, 'Y')     # raked windscreen
+  rw = panel(V3((0, 0, 0)), (0.012, W_ - 0.5, 0.5), glass, bevel=0.2); rw.matrix_world = Matrix.Translation(V3((xc_ + 0.12, 0, (zbelt + zr) / 2))) @ Matrix.Rotation(0.5, 4, 'Y')
+  for sgn in (-1, 1):   # wipers parked at the screen base
+    p0 = V3((xa_ + 0.2, sgn * 0.3 - 0.1, zbelt + 0.03)); bar(p0, p0 + V3((-0.08, 0.45, 0.12)), 0.008, trim, sides=4)
+  bar(swc + V3((0.12, -0.05, -0.08)), swc + V3((0.1, 0.17, -0.06)), 0.008, plastic, sides=6)   # wiper stalk on the column
+  feat('wipers', 'control', swc + V3((0.1, 0.17, -0.06)), reach_from='drive', tags=['wipers'], does='two-speed wipers and washer, stalk on the column')
+  for sgn in (-1, 1):   # door mirrors and the interior mirror
+    mp_ = V3((xa_ + 0.05, sgn * (W2 + 0.07), zbelt + 0.08)); bar(mp_ + V3((0, -sgn * 0.08, 0)), mp_, 0.015, trim, sides=6); panel(mp_ + V3((0, sgn * 0.04, 0)), (0.06, 0.17, 0.11), paint, bevel=0.4)
+    feat('mirror_%s' % ('left' if sgn > 0 else 'right'), 'control', mp_, tags=['mirrors'], does='door mirror, adjusted from inside')
+  im_ = V3((xa_ - 0.6, -0.05, zr - 0.08)); panel(im_, (0.03, 0.24, 0.07), trim, bevel=0.3); feat('interior_mirror', 'control', im_, reach_from='drive', tags=['mirrors'])
+  # lamps
+  for sgn in (-1, 1):
+    hp = V3((xn - 0.08, sgn * (W2 - 0.22), 0.72)); panel(hp, (0.06, 0.32, 0.13), lens, bevel=0.4)
+    feat('head_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', hp + V3((0.03, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.97, 0.9], lumens=1500, source='led', tags=['light'])
+    tp = V3((xb + 0.06, sgn * (W2 - 0.18), 0.88)); panel(tp, (0.06, 0.28, 0.12), red, bevel=0.4)
+    feat('tail_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', tp + V3((-0.03, 0, 0)), dir=V3((-1, 0, 0)), colour=[1.0, 0.05, 0.03], lumens=60, source='led')
+  feat('light_switch', 'control', V3((xd - 0.2, -0.62, zbelt - 0.02)), reach_from='drive', tags=['switch'], does='lamps on / dipped / main beam')
+  # bumpers and grille
+  panel(V3((xn - 0.04, 0, 0.42)), (0.1, W_ - 0.1, 0.18), trim, bevel=0.4); panel(V3((xb + 0.04, 0, 0.42)), (0.1, W_ - 0.1, 0.18), trim, bevel=0.4)
+  panel(V3((xn - 0.03, 0, 0.62)), (0.04, 0.6, 0.1), trim, bevel=0.3)
+  # wheels: tyre, five-spoke alloy
+  for xa in (xr, xf):
+    for sgn in (-1, 1):
+      c_ = V3((xa, sgn * (tr / 2), R)); ring(c_, R - 0.095, 0.095, rubber, seg=64, rseg=14)
+      bar(c_ + V3((0, -sgn * 0.08, 0)), c_ + V3((0, sgn * 0.06, 0)), 0.2, alloy, sides=28)
+      for k in range(5):
+        a = 2 * math.pi * k / 5; d_ = V3((math.cos(a), 0, math.sin(a))); bar(c_ + V3((0, sgn * 0.065, 0)) + d_ * 0.04, c_ + V3((0, sgn * 0.06, 0)) + d_ * 0.19, 0.022, alloy, sides=6)
+  # doors, boot, bonnet, fuel flap: hinged openings
+  for sgn in (-1, 1):
+    for x_h, nm_ in ((xa_ + 0.1, 'front'), (-0.47, 'rear')):
+      feat('door_%s_%s' % (nm_, 'left' if sgn > 0 else 'right'), 'openable', V3((x_h - 0.5, sgn * (W2 - 0.02), zbelt - 0.3)), hinge=[0, 0, 1], does='opens on its front hinges')
+  feat('tailgate', 'openable', V3((xb + 0.15, 0, zbelt + 0.05)), hinge=[0, 1, 0], does='lifts on its roof hinges to the boot')
+  feat('bonnet', 'openable', V3((xn - 0.5, 0, 0.95)), hinge=[0, 1, 0], does='opens to the engine bay')
+  feat('fuel_flap', 'openable', V3((xr - 0.1, -(W2 - 0.02), 0.85)), hinge=[0, 0, 1])
+  USE.append(('drive', seats['drive'].x, seats['drive'].y, seats['drive'].z)); USE.append(('sit_front', seats['sit_front'].x, seats['sit_front'].y, seats['sit_front'].z))
+  USE.append(('sit', -1.15, 0.0, zfl + 0.42)); USE.append(('door', xa_ - 0.4, -W2, zbelt - 0.3)); USE.append(('load', xb + 0.4, 0, zfl + 0.3))
+
+
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback}[F['form']]()

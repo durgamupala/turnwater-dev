@@ -104,7 +104,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -127,7 +127,7 @@ if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'm
     for f in comp:   # signed volume by fan tetrahedra from a point on the part itself
       vs_ = [v.co for v in f.verts]
       for t in range(1, len(vs_) - 1): v6 += (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o))
-    if closed and SHELL and abs(v6) / 6 > SHELL_MIN:   # a covered frame (doped-linen wing, tail): mass by skin area, not solid volume
+    if SHELL and (abs(v6) / 6 > SHELL_MIN or (not closed and sum(f.calc_area() for f in comp) > 4.0)):   # skins weigh by area, closed or cut open (a body shell after its door/arch cuts)   # a covered frame (doped-linen wing, tail): mass by skin area, not solid volume
       shell_kg += sum(f.calc_area() for f in comp) * SHELL; nclosed += 1; nshell += 1
     elif closed: pv += abs(v6) / 6; nclosed += 1
     else: nopen += 1; vopen += abs(v6) / 6
@@ -205,15 +205,15 @@ elif F['form'] == 'bicycle':
   func = {'how': 'ridden', 'ground_contacts': clusters, 'saddle_m': round(sad.z - lo.z, 3), 'payload_kg': F['payload_kg']}
   if clusters not in (2, 3) or (gxs and gxs[-1] - gxs[0] < 0.6 * size[0]): issues.append('%d ground contacts spanning %.2f m: two tyres (and a stand foot) must touch' % (clusters, (gxs[-1] - gxs[0]) if gxs else 0))
   if not (0.78 <= sad.z - lo.z <= 1.05): issues.append('saddle at %.2f m: an adult rides at 0.78-1.05 m' % (sad.z - lo.z))
-elif F['form'] == 'motorcar':
+elif F['form'] in ('motorcar', 'hatchback'):
   # four tyres touch (one per corner) and nothing else; a seated driver's eye sits where a person can see over the bonnet
   g = [v for v in V if v.z < lo.z + 0.01]; cx_, cy_ = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
   quads = {(v.x > cx_, v.y > cy_) for v in g}
   gx = sorted(v.x for v in g); gaps = [b_ - a_ for a_, b_ in zip(gx, gx[1:])]
   func = {'how': 'driven', 'ground_corners': len(quads), 'wheelbase_m': round(max(gaps) + 0.0, 3) if gaps else None, 'payload_kg': F['payload_kg']}
   if len(quads) != 4: issues.append('%d of 4 corners touch the ground' % len(quads))
-  low = [v for v in V if v.z < lo.z + 0.2 and min(abs(v.x - x_) for x_ in gx[::max(1, len(gx) // 40)]) > 0.5 and abs(v.y - cy_) < 0.4] if g else []
-  if low: issues.append('ground clearance under %.2f m mid-chassis' % (min(v.z for v in low) - lo.z))
+  low = [v for v in V if v.z < lo.z + F.get('clearance_min', 0.2) and min(abs(v.x - x_) for x_ in gx[::max(1, len(gx) // 40)]) > 0.5 and abs(v.y - cy_) < 0.4] if g else []
+  if low and min(v.z for v in low) - lo.z < F.get('clearance_min', 0.2) - 0.0: issues.append('ground clearance under %.2f m mid-chassis' % (min(v.z for v in low) - lo.z))
 elif F['form'] == 'glider':
   # parked: skid and one wingtip on the ground; wing loading with a pilot like real primary gliders (~8-16 kg/m2)
   g = [v for v in V if v.z < lo.z + 0.02]; ys = sorted(v.y for v in g)
