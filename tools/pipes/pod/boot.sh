@@ -48,13 +48,23 @@ while true; do
   done
   # fair share (11 Dec: main-queue lines kept jumping ahead of every branch queue): drop done lines, then interleave
   # the main queue and each branch queue round-robin, so every thread's next job is near the front
-  python3 - $W/queue.all $W/.jobs-done $POD <<'PY' || true
-import sys, collections
-qa, dn, pod = sys.argv[1:4]; done = set(open(dn).read().split()); src = collections.OrderedDict()
+  # the loop runs ONE job then re-reads, so the queue that starts the list must rotate (22:10: with main always first,
+  # main-queue lines still ran before every branch): start from the queue after the one that ran last ($W/.rr-last)
+  python3 - $W/queue.all $W/.jobs-done $POD $W/.rr-last <<'PY' || true
+import sys, os, collections
+qa, dn, pod, rl = sys.argv[1:5]; done = set(open(dn).read().split()); src = collections.OrderedDict()
+last = open(rl).read().strip() if os.path.exists(rl) else ''
 for l in open(qa).read().split('\n'):
   n = l.split(':', 1)[0]
   if not l.strip() or l.startswith('#') or ': ' not in l or n in done or ('@' in n and n.rsplit('@', 1)[1] != pod): continue
   k = n.split('.', 1)[0] if n.startswith('project-thread-') else 'main'; src.setdefault(k, []).append(l)
+ks = list(src)   # all queues ever seen keep their order (main first, then branches.txt order)
+order = open(rl + '.order').read().split() if os.path.exists(rl + '.order') else []
+for k in ks:
+  if k not in order: order.append(k)
+open(rl + '.order', 'w').write('\n'.join(order))
+if last in order: i = order.index(last) + 1; order = order[i:] + order[:i]
+src = collections.OrderedDict((k, src[k]) for k in order if k in src)
 out = []
 while any(src.values()):
   for k in list(src):
@@ -70,6 +80,7 @@ PY
     echo "== job $name $(date -u +%T)"; report "start $name"
     ( cd $W && bash -c "$cmd" ) < /dev/null > $W/job-$name.log 2>&1; rc=$?
     echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
+    case "$name" in project-thread-*) echo "${name%%.*}" > $W/.rr-last;; *) echo main > $W/.rr-last;; esac
     ran=1; idle=0
     break   # re-read every queue after each job: lines added meanwhile (any branch) run next, not after the whole old pass (11 Dec: p38 sat 40+ min on one branch's batch while new lines waited)
   done < $W/queue.all
