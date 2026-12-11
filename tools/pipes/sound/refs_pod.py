@@ -69,7 +69,7 @@ def commons(queries, limit=40):
     for pg in (r.get('query') or {}).get('pages', {}).values():
       ii = pg['imageinfo'][0]; em = ii.get('extmetadata', {}); lic = (em.get('LicenseShortName', {}) or {}).get('value', '')
       l = lic.lower()
-      if not ('cc0' in l or 'public domain' in l or l.startswith('cc by') or l.startswith('cc-by') or l == 'pd'): continue
+      if not ('cc0' in l or 'public domain' in l or l.startswith('cc by') or l.startswith('cc-by') or l.startswith('pd')): continue  # PD-US, PD-old etc. (78 rpm transfers)
       if ii.get('size', 0) > 60e6 or ii['url'].lower().endswith(('.mid', '.midi')): continue
       import re as _re
       fid = 'c_' + _re.sub(r'[^A-Za-z0-9]+', '_', pg['title'][5:])[:60]
@@ -77,11 +77,25 @@ def commons(queries, limit=40):
                   'url': ii['url'], 'page': ii.get('descriptionurl'), 'tags': [], 'description': _re.sub('<[^>]+>', '', (em.get('ImageDescription', {}) or {}).get('value', ''))[:300]}
   return out
 def load_commons(v):
-  import requests, tempfile
-  d = '/workspace/commons_cache'; os.makedirs(d, exist_ok=True); f = os.path.join(d, os.path.basename(v['url']))
+  """download once (cached), politely: upload.wikimedia.org answers bursts with 429 and error pages, which round5 then
+  failed to decode (367 'skip' lines with an empty message, so music got no real bar). Retry with backoff, check the
+  answer is audio, keep a short hashed file name (long Cyrillic names hit 'File name too long')."""
+  import requests, hashlib, time
+  d = '/workspace/commons_cache'; os.makedirs(d, exist_ok=True)
+  url = v['url'].split('?')[0]; ext = os.path.splitext(url)[1][:6] or '.bin'
+  f = os.path.join(d, hashlib.sha1(url.encode()).hexdigest()[:20] + ext)
   if not os.path.exists(f):
-    r = requests.get(v['url'], headers={'User-Agent': 'TurnwaterSoundPipeline/0.1 (asset research)'}, timeout=120); open(f, 'wb').write(r.content)
-  return librosa.load(f, sr=48000, mono=True, duration=60)[0]
+    for k in range(5):
+      r = requests.get(url, headers={'User-Agent': 'TurnwaterSoundPipeline/0.1 (asset research)'}, timeout=120)
+      if r.status_code == 200 and not r.headers.get('content-type', '').startswith('text/'): break
+      time.sleep(min(60, 5 * 2 ** k))
+    else:
+      raise RuntimeError('commons download %s -> HTTP %s %s' % (url[-60:], r.status_code, r.headers.get('content-type', '')))
+    open(f, 'wb').write(r.content); time.sleep(1.0)  # one file a second
+  try:
+    return librosa.load(f, sr=48000, mono=True, duration=60)[0]
+  except Exception as e:
+    raise RuntimeError('decode %s: %s %r' % (os.path.basename(f), type(e).__name__, e))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gates
 feats = {c['id']: [] for c in cues}
 store = {'real_text': emb_text(REAL_T)}; meta = {'real_text': REAL_T, 'cues': {}}
@@ -114,7 +128,7 @@ for cue in cues:
       else:
         y, sr = librosa.load(get('clips/%s/%s.wav' % (split, fid)), sr=48000, mono=True)
     except Exception as e:
-      print('skip', fid, e); continue
+      print('skip', fid, type(e).__name__, e); continue
     if len(y) < 4800: continue
     ys.append(y[:48000 * 12]); full.append(y[:48000 * 30]); keep.append((split, fid, v))
   if not ys: print('NO REFS', cue['id']); continue
