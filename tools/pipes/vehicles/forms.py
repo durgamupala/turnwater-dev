@@ -12,6 +12,8 @@
 #             chain drive, leather saddle; built standing on both wheels
 #   cart    - two solid wheels of three planks each (held by two battens, a raised nave), a fixed axle, a plank bed on
 #             two long beams that run on forward as the A-frame draught pole, a yoke bar at the pole tip, low side boards
+#   motorcar - era V-VI two-seat motor car (original): ladder chassis on leaf springs, artillery wheels, bonnet and
+#             radiator, wooden dash, lacquered body tub with leather bench, raked steering column, mudguards, lamps
 # Frame while building: x along the length (front at +x), z up, ground at z = 0.
 import bpy, bmesh, math, mathutils
 from mathutils import Vector as V3
@@ -440,4 +442,94 @@ def bicycle():
   sp = Rx @ sp; stem = Rx @ stem
   USE.append(('ride', sp.x, sp.y, sp.z + 0.06)); USE.append(('push', stem.x, stem.y, stem.z)); USE.append(('stand_up', piv.x, piv.y, piv.z))
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle}[F['form']]()
+def panel(c, size, mat, yaw=0.0, pitch=0.0, bevel=0.25):
+  """a straight-cut board or sheet: a box with softly broken edges (no jitter: joinery and pressed steel are true)"""
+  bpy.ops.mesh.primitive_cube_add(size=1, location=c, rotation=(0, pitch, yaw)); o = bpy.context.object
+  o.scale = size; bpy.ops.object.transform_apply(scale=True, rotation=True)
+  md = o.modifiers.new('bv', 'BEVEL'); md.width = min(size) * bevel; md.segments = 2; bpy.ops.object.modifier_apply(modifier='bv')
+  log_uv(o); return finish(o, mat)
+
+
+def wood_wheel(c, R, mat_wood, mat_tyre, mat_hub, n=12, tyre_r=0.045):
+  """artillery wheel in the x-z plane, axis along y: turned wooden spokes into a felloe, solid rubber tyre, steel hub"""
+  ring(c, R - tyre_r, tyre_r, mat_tyre, seg=72, rseg=12)
+  fr = R - 2 * tyre_r - 0.02; ring(c, fr, 0.03, mat_wood, seg=72, rseg=8)
+  for k in range(n):
+    a = 2 * math.pi * k / n; d_ = V3((math.cos(a), 0, math.sin(a)))
+    tube([c + d_ * 0.08, c + d_ * (fr * 0.55), c + d_ * (fr - 0.01)], 0.026, mat_wood, taper=0.35, seg=8, wide=0.75, tall=1.2)
+  bar(c + V3((0, -0.09, 0)), c + V3((0, 0.09, 0)), 0.085, mat_hub, sides=16)
+
+
+def motorcar():
+  """era V-VI two-seat motor car (original design): steel ladder chassis on leaf springs, artillery wheels, front engine
+  under a hinged bonnet behind an upright radiator, wooden dash, a lacquered wooden body tub with a buttoned leather bench,
+  raked steering column, mudguards on running boards, two lamps"""
+  R = F.get('wheel_r', 0.42); wb = F.get('wheelbase_m', 2.0); tr = F.get('track_m', 1.32)
+  paint = _mat('body_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.16, 0.035, 0.03))), contrast=0.2)
+  steel = _mat('steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.42, 0.4, 0.37), contrast=0.3)
+  black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5)
+  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.34, 0.24, 0.1), contrast=0.6)
+  rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
+  leather = _mat('seat_leather', (0.85, 0.6, 0.42), 'brown_leather', 3.0)
+  wood = F.get('wood', 'oak')
+  xr = -wb / 2 + 0.15; xf = wb / 2 + 0.15                       # rear / front axle (engine forward)
+  for xa in (xr, xf):
+    for sgn in (-1, 1): wood_wheel(V3((xa, sgn * tr / 2, R)), R, wood, rubber, black)
+    bar(V3((xa, -tr / 2, R)), V3((xa, tr / 2, R)), 0.03, black, sides=10)                       # axle beam
+  zc = R + 0.16; cw = F.get('chassis_w', 0.8)
+  for sgn in (-1, 1):
+    panel(V3(((xr + xf) / 2 - 0.05, sgn * cw / 2, zc)), (wb + 0.75, 0.05, 0.12), black, bevel=0.1)   # side rails
+    for xa in (xr, xf):   # leaf springs: three leaves, shortest at the bottom
+      for q in range(3):
+        Lq = 0.9 - q * 0.22; zq = zc - 0.09 - q * 0.018
+        o = panel(V3((xa, sgn * cw / 2, zq)), (Lq, 0.05, 0.012), black, bevel=0.2)
+        for v in o.data.vertices: v.co.z += 0.18 * (v.co.x - xa) ** 2   # leaves curve up to the shackles
+      bar(V3((xa, sgn * cw / 2, R + 0.02)), V3((xa, sgn * cw / 2, zq - 0.01)), 0.022, black, sides=8)   # spring seat
+  for xq in (xr - 0.25, (xr + xf) / 2, xf - 0.35, xf + 0.3): panel(V3((xq, 0, zc)), (0.06, cw, 0.08), black, bevel=0.1)   # cross members
+  # radiator and bonnet
+  xrad = xf + 0.32; zt = zc + 0.66
+  panel(V3((xrad, 0, (zc + zt) / 2 + 0.02)), (0.09, 0.62, zt - zc + 0.04), brass, bevel=0.12)
+  panel(V3((xrad + 0.03, 0, (zc + zt) / 2 + 0.02)), (0.05, 0.5, zt - zc - 0.1), black, bevel=0.1)    # radiator core
+  bar(V3((xrad, 0, zt + 0.02)), V3((xrad, 0, zt + 0.09)), 0.035, brass, sides=12)                  # filler cap
+  xd = xf - 0.55; Lb = xrad - xd - 0.06
+  for sgn in (-1, 1):   # bonnet: two side sheets and two top sheets meeting at a hinge
+    panel(V3((xd + Lb / 2 + 0.02, sgn * 0.29, zc + 0.31)), (Lb, 0.02, 0.5), paint, bevel=0.2)
+    panel(V3((xd + Lb / 2 + 0.02, sgn * 0.15, zt - 0.03)), (Lb, 0.32, 0.02), paint, yaw=0.0, pitch=0.0, bevel=0.2)
+    for k in range(4): panel(V3((xd + 0.12 + k * 0.08, sgn * 0.302, zc + 0.36)), (0.035, 0.01, 0.22), black, bevel=0.2)   # louvres
+  bar(V3((xd + 0.02, 0, zt - 0.02)), V3((xrad - 0.04, 0, zt - 0.02)), 0.012, brass, sides=8)          # bonnet hinge
+  # dash and body tub
+  bw = F.get('body_w', 1.12); zf = zc + 0.07; xb0 = xr - 0.32; xs = xb0 + 0.78   # seat box ends at xs; footwell to the dash
+  panel(V3((xd, 0, zf + 0.3)), (0.04, bw - 0.1, 0.6), wood, bevel=0.15)                                # dash board
+  panel(V3(((xb0 + xd) / 2, 0, zf)), (xd - xb0, bw, 0.03), wood, bevel=0.2)                           # floor
+  hs, hf = 0.56, 0.3
+  for sgn in (-1, 1):
+    panel(V3(((xb0 + xs) / 2, sgn * bw / 2, zf + hs / 2)), (xs - xb0, 0.035, hs), paint, bevel=0.2)     # seat-box side
+    panel(V3(((xs + xd) / 2, sgn * bw / 2, zf + hf / 2)), (xd - xs, 0.035, hf), paint, bevel=0.2)       # footwell side (step-in)
+    tube([V3((xb0 + 0.02, sgn * bw / 2, zf + hs)), V3((xs - 0.02, sgn * bw / 2, zf + hs)), V3((xs + 0.06, sgn * bw / 2, zf + hf + 0.02)), V3((xd - 0.02, sgn * bw / 2, zf + hf))], 0.022, leather, taper=0.0, seg=8)   # rolled top edge
+  panel(V3((xb0, 0, zf + hs / 2)), (0.05, bw, hs), paint, bevel=0.45)                                   # rounded tub back
+  tube([V3((xb0, -bw / 2, zf + hs)), V3((xb0, bw / 2, zf + hs))], 0.022, leather, taper=0.0, seg=8)
+  panel(V3((xb0 + 0.4, 0, zf + 0.3)), (0.6, bw - 0.1, 0.1), leather, bevel=0.45)                        # seat cushion
+  panel(V3((xb0 + 0.1, 0, zf + 0.6)), (0.1, bw - 0.1, 0.48), leather, pitch=-0.22, bevel=0.45)          # backrest
+  for k in range(5): panel(V3((xb0 + 0.16, (k - 2) * (bw - 0.3) / 4, zf + 0.62)), (0.03, 0.03, 0.03), black, bevel=0.4)   # buttons
+  bar(V3((xrad + 0.06, 0, zc + 0.1)), V3((xrad + 0.16, 0, zc + 0.1)), 0.012, black, sides=6); bar(V3((xrad + 0.16, 0, zc + 0.1)), V3((xrad + 0.16, 0, zc - 0.08)), 0.012, black, sides=6)   # starting crank
+  # steering: column raked back from the dash to a wooden rim
+  sc0 = V3((xd - 0.05, -0.25, zf + 0.15)); sc1 = V3((xs - 0.12, -0.25, zf + 0.72)); bar(sc0, sc1, 0.022, black, sides=10)
+  rim = ring(V3((0, 0, 0)), 0.2, 0.016, wood, seg=48, rseg=8)
+  ax_ = (sc1 - sc0).normalized(); rim.matrix_world = Matrix.Translation(sc1) @ V3((0, 1, 0)).rotation_difference(ax_).to_matrix().to_4x4()
+  for k in range(3):
+    a = 2 * math.pi * k / 3; d_ = rim.matrix_world.to_3x3() @ V3((math.cos(a), 0, math.sin(a))); bar(sc1, sc1 + d_ * 0.19, 0.01, black, sides=6)
+  # mudguards and running boards
+  for sgn in (-1, 1):
+    for xa in (xr, xf):
+      arc = [V3((xa + math.cos(a) * (R + 0.07), sgn * tr / 2, R + math.sin(a) * (R + 0.07))) for a in [math.radians(d) for d in range(10, 175, 12)]]
+      tube(arc, 0.02, black, taper=0.0, seg=10, wide=4.6, tall=0.12)
+    panel(V3(((xr + xf) / 2, sgn * (tr / 2 + 0.02), zc - 0.08)), (xf - xr - 2 * R - 0.05, 0.22, 0.025), wood, bevel=0.2)
+    lamp = V3((xd - 0.02, sgn * (bw / 2 + 0.08), zf + 0.5))                                            # side lamps on the dash
+    bar(lamp + V3((0, 0, -0.12)), lamp + V3((0, 0, 0.12)), 0.06, black, sides=14); bar(lamp + V3((0.05, 0, 0)), lamp + V3((0.08, 0, 0)), 0.045, brass, sides=14)
+    hl = V3((xrad + 0.02, sgn * 0.42, zc + 0.5))                                                       # head lamps by the radiator
+    bar(hl + V3((-0.12, 0, 0)), hl + V3((0.06, 0, 0)), 0.08, brass, sides=18); bar(hl + V3((-0.05, 0, -0.08)), V3((xrad - 0.03, sgn * 0.3, zc + 0.3)), 0.012, black, sides=6)
+  USE.append(('drive', xb0 + 0.4, -0.25, zf + 0.36)); USE.append(('sit', xb0 + 0.4, 0.25, zf + 0.36))
+  USE.append(('door', (xs + xd) / 2, -bw / 2, zf + 0.2)); USE.append(('crank', xrad + 0.1, 0, zc + 0.12)); USE.append(('bonnet', xd + Lb / 2, 0.3, zt))
+
+
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar}[F['form']]()

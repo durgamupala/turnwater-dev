@@ -31,7 +31,8 @@ def turn(M):
 # length to x, up to z: the spec says which extent is which (sorted), so map the model's axes onto them
 V, lo, hi, ext = ext_now()
 want = sorted(range(3), key=lambda k: -bb[k]); have = sorted(range(3), key=lambda k: -ext[k])
-if have != want:
+near_ = have[0] == want[0] and abs(math.log(max(1e-6, ext[2] / max(1e-6, ext[1])) / (bb[2] / bb[1]))) < math.log(1.25)   # width ~ height (motorcar 1.68 x 1.70): the build frame is already right; sorting would lay it on its side
+if have != want and not near_:
   P = mathutils.Matrix(((0,) * 3,) * 3)
   for w_, h_ in zip(want, have): P[w_][h_] = 1.0
   if P.determinant() < 0: P[want[2]][have[2]] = -1.0   # a proper rotation, not a mirror
@@ -103,7 +104,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -198,6 +199,15 @@ elif F['form'] == 'bicycle':
   func = {'how': 'ridden', 'ground_contacts': clusters, 'saddle_m': round(sad.z - lo.z, 3), 'payload_kg': F['payload_kg']}
   if clusters not in (2, 3) or (gxs and gxs[-1] - gxs[0] < 0.6 * size[0]): issues.append('%d ground contacts spanning %.2f m: two tyres (and a stand foot) must touch' % (clusters, (gxs[-1] - gxs[0]) if gxs else 0))
   if not (0.78 <= sad.z - lo.z <= 1.05): issues.append('saddle at %.2f m: an adult rides at 0.78-1.05 m' % (sad.z - lo.z))
+elif F['form'] == 'motorcar':
+  # four tyres touch (one per corner) and nothing else; a seated driver's eye sits where a person can see over the bonnet
+  g = [v for v in V if v.z < lo.z + 0.01]; cx_, cy_ = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
+  quads = {(v.x > cx_, v.y > cy_) for v in g}
+  gx = sorted(v.x for v in g); gaps = [b_ - a_ for a_, b_ in zip(gx, gx[1:])]
+  func = {'how': 'driven', 'ground_corners': len(quads), 'wheelbase_m': round(max(gaps) + 0.0, 3) if gaps else None, 'payload_kg': F['payload_kg']}
+  if len(quads) != 4: issues.append('%d of 4 corners touch the ground' % len(quads))
+  low = [v for v in V if v.z < lo.z + 0.2 and min(abs(v.x - x_) for x_ in gx[::max(1, len(gx) // 40)]) > 0.5 and abs(v.y - cy_) < 0.4] if g else []
+  if low: issues.append('ground clearance under %.2f m mid-chassis' % (min(v.z for v in low) - lo.z))
 fitrep = {'form': F['form'], 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_spec': bb, 'volume_m3': round(vol, 4),
           'mass_kg': round(mass, 2), 'mass_spec': F['mass_kg'], 'com_m': [round(c, 3) for c in com], 'function': func,
           'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}

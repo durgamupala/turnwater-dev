@@ -1,0 +1,58 @@
+{
+ "id": "era5_motorcar",
+ "name": "two-seat motor car",
+ "size": 3.0,
+ "tris": 60000,
+ "prompt": "an early motor car from the first machine age, original design, no brand: steel ladder chassis on leaf springs, four wooden-spoked artillery wheels with solid rubber tyres, upright brass radiator, louvred bonnet, wooden dash with two lamps, open body tub in deep red lacquer with a buttoned leather bench seat, raked steering column with a wooden wheel, black mudguards over wooden running boards, used and dusty",
+ "avoid": [
+  "logo",
+  "brand",
+  "badge",
+  "chrome",
+  "a modern car",
+  "roof",
+  "windscreen glass"
+ ],
+ "photo": {
+  "query": "veteran car",
+  "control_query": "vintage car",
+  "control_scan": "wooden_ladder",
+  "side_on": 25
+ },
+ "fit": {
+  "form": "motorcar",
+  "bbox_m": [
+   3.0,
+   1.6,
+   1.58
+  ],
+  "wheel_r": 0.42,
+  "wheelbase_m": 2.0,
+  "track_m": 1.32,
+  "wood": "oak",
+  "density": 1200,
+  "mass_kg": 650.0,
+  "payload_kg": 180.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "density_note": "effective: sheet steel, hollow castings and air in the engine modelled as solid parts; ~650 kg real"
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "wheeled",
+  "name": "motorcar",
+  "materials": {
+   "steel": {
+    "cells": 3,
+    "density": 7850
+   },
+   "oak": {
+    "cells": 1,
+    "density": 700
+   }
+  }
+ }
+}
