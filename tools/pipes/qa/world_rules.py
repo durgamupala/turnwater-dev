@@ -65,7 +65,7 @@ a_, b_, c_ = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; vol6 = np.einsum('ij,ij->i', a_
 if abs(vol6.sum()) > 1e-9 and abs(vol6.sum()) / (np.abs(vol6).sum() + 1e-12) > 0.5: com = ((a_ + b_ + c_) * vol6[:, None]).sum(0) / (4 * vol6.sum())
 else:
   ar = np.linalg.norm(np.cross(b_ - a_, c_ - a_), axis=1); com = ((a_ + b_ + c_) / 3 * ar[:, None]).sum(0) / ar.sum()
-foot = V[V[:, 2] < zmin + 0.01][:, :2]
+foot = V[V[:, 2] < max(zmin, 0.0) + 0.01][:, :2]   # bedded parts (below ground) don't make the ground contact a point: everything down to ground level +1 cm bears
 def hull(P):
   P = sorted(set(map(tuple, np.round(P, 4))))
   if len(P) < 3: return P
@@ -93,7 +93,14 @@ if len(H) >= 3:
 else:
   rep['rules']['stable'] = {'com': [round(x, 3) for x in com], 'issues': ['touches the ground at a point or line only'], 'verdict': 'FAIL' if KIND != 'figure' else 'NOTE'}
 # --- buildings and containers reuse their own gates
-if KIND == 'building':
+multi = any(isinstance(json.loads(o['tw']) if isinstance(o.get('tw'), str) else o.get('tw'), dict) and 'storeys' in (json.loads(o['tw']) if isinstance(o['tw'], str) else o['tw']) for o in sc.objects if o.get('tw'))
+if KIND == 'building' and multi:   # plan-built houses (buildings/house.py): building_gate walks every storey with every door open, climbs stairs, swings every leaf
+  bj = OUT + '.building_gate.json'; log = run('building_gate.py', [G, bj])
+  try:
+    b = json.load(open(bj)); g = b.get('gates', {}); keys = ('enclosure', 'doors_swing_clear', 'reach_every_room', 'headroom', 'stairs')
+    rep['rules']['enclose'] = {'verdict': 'PASS' if all(g.get(k) for k in keys) else 'FAIL', 'detail': {k: g.get(k) for k in keys}, 'via': 'building_gate.py'}
+  except Exception: rep['rules']['enclose'] = {'verdict': 'ERROR', 'log': log[-400:]}
+elif KIND == 'building':
   uj = OUT + '.usable.json'; log = run('usable.py', [G, uj])
   try: u = json.load(open(uj)); rep['rules']['enclose'] = {'verdict': u.get('verdict', '?'), 'detail': {k: v for k, v in u.items() if k != 'verdict'}}
   except Exception: rep['rules']['enclose'] = {'verdict': 'ERROR', 'log': log[-400:]}

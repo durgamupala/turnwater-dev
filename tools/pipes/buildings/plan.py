@@ -83,7 +83,7 @@ class Plan:
       if abs(ca - cb) < 1e-6 and hi - lo > 0.2: return o, ca, lo, hi
     return None
   def door(s, f, o, c, lo, hi, ra, rb, into, where='lo', w=None, h=None, kind='door', margin=0.3):
-    w = w or s.dw; h = h or s.dh; margin = max(margin, s.te / 2 + 0.12)   # thick stone walls: keep the leaf off the wall's inner face
+    w = w or s.dw; h = h or s.dh; margin = max(margin, s.te / 2 + 0.12) if s.te >= 0.45 else margin   # thick stone walls: keep the leaf off the wall's inner face
     if hi - lo < w + 2 * margin - 1e-6: return None
     at = {'lo': lo + margin + w / 2, 'hi': hi - margin - w / 2, 'mid': (lo + hi) / 2}[where] if isinstance(where, str) else where
     d = dict(kind=kind, floor=f, orient=o, c=c, at=round(at, 4), w=w, sill=0.0, head=h, rooms=[ra, rb], into=into,

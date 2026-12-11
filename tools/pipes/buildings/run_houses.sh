@@ -7,7 +7,7 @@
 #   bash run_houses.sh RESULTS_DIR "ID ID ..." [SEEDS]
 # env: TEXRES (default 2k), BLD_BP (backplate HDRI for outside shots), IN_ROOMS (interiors per building, default 2)
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; IDS=${2:-"e2_stone_cottage e3_timber_shophouse e4_brick_terrace e5_family_house e6_apartment_block"}; N=${3:-1}
-B=${BLENDER:-$W/blender/blender}; mkdir -p $R/final $R/shots $R/verdict
+B=${BLENDER:-$W/blender/blender}; mkdir -p $R/final $R/shots $R/verdict; export B BLENDER_CMD=$B
 export TEXRES=${TEXRES:-2k}
 for id in $IDS; do for s in $(seq 1 $N); do
   g=$R/${id}_$s.glb
@@ -71,6 +71,8 @@ for g in sorted(glob.glob(R + '/*_[0-9].glb')):
   pr = pa.get(i + '_field.png'); v['paste'] = pr.get('verdict') if pr else None
   v['patches'] = patches
   u = J(R + '/' + i + '.gate.json'); v['use'] = u.get('verdict') if isinstance(u, dict) else None
+  wj = '%s/verdict/%s.world.json' % (R, i); subprocess.run([os.environ.get('B', 'blender'), '-b', '-P', Q + '/world_rules.py', '--', wj, g, 'building'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)   # real-world rules (owner 11 Dec)
+  wr = J(wj); v['world'] = wr.get('verdict') if isinstance(wr, dict) else None
   au = J(R + '/' + i + '.audit.json'); v['audit'] = 'PASS' if isinstance(au, list) and all(x.get('ok', True) for x in au) else ('FAIL' if au else None)
   json.dump(v, open('%s/verdict/%s.json' % (R, i), 'w'), indent=1)
   subprocess.run(['python3', Q + '/use_gate.py', g, '--type', 'building', '--verdict', '%s/verdict/%s.json' % (R, i), '--json', '%s/verdict/%s.use_gate.json' % (R, i)])

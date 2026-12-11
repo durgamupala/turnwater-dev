@@ -26,6 +26,12 @@ DEPTH = float(os.environ.get('PEN_DEPTH', 0.01)); SHARE = float(os.environ.get('
 CLOTH = os.environ.get('PEN_CLOTH', '0') == '1'
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 for f in files: bpy.ops.import_scene.gltf(filepath=f)
+BEDDED = 0.0   # foundations / bedded stones declare how deep they go into the ground (root tw bedded_m)
+for o_ in bpy.context.scene.objects:
+  t_ = o_.get('tw')
+  if t_:
+    try: t_ = json.loads(t_) if isinstance(t_, str) else dict(t_); BEDDED = max(BEDDED, float(t_.get('bedded_m', 0) or 0))
+    except Exception: pass
 arms = [o for o in sc.objects if o.type == 'ARMATURE']
 if MOTION:   # clips from a shared motion file (same joint names) play on every armature by bone name
   b4 = set(sc.objects); bpy.ops.import_scene.gltf(filepath=MOTION)
@@ -81,7 +87,7 @@ def top_arm(o):
   return a.name if a else None
 bodies = {}
 for o in meshes:
-  if any(w in o.name.lower() for w in INNER) or 'hair' in o.name.lower(): continue
+  if any(w in o.name.lower() for w in INNER) or 'hair' in o.name.lower() or 'straw' in o.name.lower(): continue   # hair and loose thatch stalks are thin cards, not solids
   k = top_arm(o) or o.name
   if k == o.name and skip(o): continue
   bodies.setdefault(k, []).append(o)
@@ -148,7 +154,7 @@ for ac, fr in plan:
       deep, dmax, step = deep_inside(Vx, cand, Vy, Fy); share = deep * step / len(Vx)
       if share > SHARE: worst.append({'frame': tag, 'object': x, 'kind': 'pair', 'a': x, 'b': y, 'share': round(share, 4), 'depth_m': round(dmax, 3)})
     if GROUND:
-      below = Xn[:, 2] < -float(os.environ.get('WR_SINK', 0.02)); share = float(below.mean())
+      below = Xn[:, 2] < -(float(os.environ.get('WR_SINK', 0.02)) + BEDDED); share = float(below.mean())
       if share > SHARE: worst.append({'frame': tag, 'object': x, 'kind': 'ground', 'a': x, 'b': 'ground', 'share': round(share, 4), 'depth_m': round(float(-Xn[:, 2].min()), 3)})
 worst.sort(key=lambda w: -w['share'] * (w['depth_m'] + 1e-3))
 rep = {'files': files, 'motion': MOTION, 'frames': frames_done, 'actions': [a.name for a in actions], 'depth_tol_m': DEPTH, 'share_tol': SHARE,

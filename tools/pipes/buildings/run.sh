@@ -3,7 +3,7 @@
 # -> photo bar vs real reconstructed roundhouses -> final/ (only seeds that pass usability)
 #   bash run.sh RESULTS_DIR [N_SEEDS]
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; N=${2:-3}
-B=$W/blender/blender; mkdir -p $R/final $R/shots
+B=$W/blender/blender; mkdir -p $R/final $R/shots; export B BLENDER_CMD=$B
 for s in $(seq 1 $N); do
   $B -b -P $P/hut.py -- $R/hut_$s.glb $R/tex $s 6.$((s+3)) > $R/hut_$s.log 2>&1 || { echo "HUT FAIL $s"; continue; }
   python3 $Q/low_spec.py $R/hut_$s.glb
@@ -67,6 +67,8 @@ for g in sorted(glob.glob(R + '/*_[0-9].glb')):
   pr = pa.get(f); v['paste'] = pr.get('verdict') if pr else None
   v['patches'] = patches
   u = J('%s/%s_%s.usable.json' % (R, k, s)); v['use'] = u.get('verdict') if isinstance(u, dict) else None
+  wj = '%s/verdict/%s.world.json' % (R, i); subprocess.run([os.environ.get('B', 'blender'), '-b', '-P', Q + '/world_rules.py', '--', wj, g, 'building'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)   # real-world rules (owner 11 Dec)
+  wr = J(wj); v['world'] = wr.get('verdict') if isinstance(wr, dict) else None
   json.dump(v, open('%s/verdict/%s.json' % (R, i), 'w'), indent=1)
   subprocess.run(['python3', Q + '/use_gate.py', g, '--type', 'building', '--verdict', '%s/verdict/%s.json' % (R, i), '--json', '%s/verdict/%s.use_gate.json' % (R, i)])
 EOF

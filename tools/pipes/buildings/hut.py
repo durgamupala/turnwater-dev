@@ -291,7 +291,7 @@ sdir = Vector((math.cos(DOOR_AZ + 2.2), math.sin(DOOR_AZ + 2.2), 0))
 marker('use_store', sdir * (R - 0.5), 'store', {'capacity_l': 60})
 marker('use_sit', Vector((0, 0, 0)) + side * 1.2, 'sit', {'height': 0.0})
 
-root['tw'] = json.dumps({'kind': 'building', 'era': 'I', 'type': 'roundhouse', 'enterable': True, 'diameter_m': DIAM, 'front_az': DOOR_AZ,
+root['tw'] = json.dumps({'kind': 'building', 'bedded_m': 0.03, 'era': 'I', 'type': 'roundhouse', 'enterable': True, 'diameter_m': DIAM, 'front_az': DOOR_AZ,
                          'wall_h': round(HW, 2), 'ridge_h': round(zA, 2), 'door_width': DW, 'door_height': DH,
                          'interior_floor_z': 0.0, 'materials': ['clay_plaster', 'riet_01', 'rough_wood', 'brown_mud_dry', 'bark_brown_01', 'rock_05'],
                          'sources': 'Poly Haven CC0 scans; proportions from excavated/reconstructed roundhouses'})

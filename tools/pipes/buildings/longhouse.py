@@ -142,7 +142,7 @@ for i in range(nb):                                  # sleeping platforms along 
   K.marker('use_bed_%d' % i, c + Vector((0, 0, 0.36)), 'bed', {'length': 1.9, 'width': 0.9})
 for sx in (-1, 1): K.marker('use_store_%s' % ('we'[sx > 0]), Vector((sx * (hx - 0.6), -hy * 0.5, 0)), 'store', {'capacity_l': 120})
 
-root['tw'] = json.dumps({'kind': 'building', 'era': 'I', 'type': 'longhouse', 'enterable': True, 'length_m': LEN, 'width_m': WID, 'front_az': DOOR_AZ,
+root['tw'] = json.dumps({'kind': 'building', 'bedded_m': 0.03, 'era': 'I', 'type': 'longhouse', 'enterable': True, 'length_m': LEN, 'width_m': WID, 'front_az': DOOR_AZ,
                          'wall_h': round(HW, 2), 'ridge_h': round(zR, 2), 'door_width': DW, 'door_height': DH, 'interior_floor_z': 0.0,
                          'materials': ['rough_plaster_03', 'thatch_roof_angled', 'weathered_planks', 'rough_wood', 'brown_mud_dry', 'bark_brown_01', 'rock_05'],
                          'sources': 'Poly Haven CC0 scans; proportions from excavated/reconstructed Neolithic longhouses'})
