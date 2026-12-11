@@ -102,21 +102,27 @@ def echo(F, t, P):
 def unmaking(rgb, alpha, prog, P, seed=3):
   # rgb HxWx3 sRGB of an object, alpha its mask (render or cut-out), prog 0..1 of the front through it
   rng = np.random.default_rng(seed); H, W = alpha.shape; f = lin(rgb)
-  yy, xx = np.mgrid[0:H, 0:W] / max(H, W)
-  # the front sweeps from the newest part of the thing (top by default) with a ragged, grain-following edge
+  yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+  # the front runs along the thing's own long axis (principal axis of its silhouette), from the end named in P['from']
+  # (the newest part: a spear's head before its shaft), with a ragged, grain-following edge
+  m = alpha > 0.5; ys, xs = np.nonzero(m); c = np.array([ys.mean(), xs.mean()]); cv = np.cov(np.stack([ys - c[0], xs - c[1]]))
+  ev, evec = np.linalg.eigh(cv); ax = evec[:, -1] * (1 if P.get('from', 'start') == 'start' else -1)
+  proj = (yy - c[0]) * ax[0] + (xx - c[1]) * ax[1]; lo, hi = proj[m].min(), proj[m].max(); u = (proj - lo) / max(hi - lo, 1)
   n = blur(rng.standard_normal((H, W)), 3) * P.get('ragged', 0.06) + blur(rng.standard_normal((H, W)), 0.8) * 0.015
-  front = (1 - yy) + n                                    # higher = unmade earlier
+  front = 1 - u + n                                       # higher = unmade earlier
   level = 1.0 - prog * (1 + P.get('ragged', 0.06) * 4)
-  gone = (front > level).astype(np.float32) * (alpha > 0.5)
-  edge = np.clip(1 - np.abs(front - level) / P.get('edge_w', 0.012), 0, 1) * (alpha > 0.5)
+  gone = (blur((front > level).astype(np.float32), 0.7) > 0.2).astype(np.float32) * (alpha > 0.01)   # antialiased rim goes too (else a ghost outline stays)
+  edge = np.clip(1 - np.abs(front - level) / P.get('edge_w', 0.012), 0, 1) * (alpha > 0.5) * (prog > 0)
+  edge = np.maximum(edge, blur(edge, 1.5) * 0.6)          # the filament glows into the air around it (bloom)
   out = f * (1 - gone)[..., None]
   # incandescent filament line (blackbody) at the front
   out = out + edge[..., None] * kelvin_rgb(P.get('edge_K', 3200)) * P.get('edge_gain', 3.0)
   # dust: material behind the front leaves as specks that fall (settling) and fade
   dust = np.zeros((H, W), np.float32); ys, xs = np.nonzero(gone * (rng.random((H, W)) < P.get('dust_rate', 0.02)))
   for y, x in zip(ys, xs):
-    age = rng.random(); fall = int(age * P.get('fall_px', 40) * H / 540); y2 = min(H - 1, y + fall); x2 = min(W - 1, max(0, x + int(rng.normal(0, 2))))
-    dust[y2, x2] = max(dust[y2, x2], (1 - age))
+    # settling: fall distance grows with age^2 at first
+    age = rng.random(); fall = int(age * age * P.get('fall_px', 160) * H / 540); y2 = min(H - 1, y + fall); x2 = min(W - 1, max(0, x + int(rng.normal(0, 2))))
+    dust[y2, x2] = max(dust[y2, x2], (1 - age) * 0.8)
   dust = blur(dust, 0.6); dcol = f.mean((0, 1)) * 0.8 + 0.05
   out = out + dust[..., None] * dcol
   a = np.clip(alpha * (1 - gone) + edge + dust, 0, 1)
