@@ -112,7 +112,7 @@ if ROOM == 'hut':
   wall_m = scan_mat('daub wall', os.environ.get('WALL', 'clay_plaster'), tint=(0.8, 0.78, 0.76), sat=0.45)
   H_room = 2.2
 else:
-  floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'wood_floor_worn'))
+  floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'herringbone_parquet'), os.environ.get('FLOOR_RES', '4k'))   # hh4: subject x1.4-1.7 sharper than the 2k floor beside it
   wall_m = scan_mat('wall paint', os.environ.get('WALL', 'white_plaster_02'), tint=(0.95, 0.94, 0.92))   # painted_plaster_wall read pink-purple (hh1)
   # painted wall: flat emulsion colour over the plaster's relief only (hh2: the plaster scan's stains read as a grungy
   # derelict room beside real home photos, which have clean bright walls)
@@ -175,7 +175,8 @@ if ROOM != 'hut' and float(os.environ.get('FILL_LIGHT', '1')) > 0:
   # hh2 rooms had black corners and a hard window key vs bright, even real home photos
   fa = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'AREA')); sc.collection.objects.link(fa); fa.data.shape = 'RECTANGLE'
   fa.data.size = 2.0; fa.data.size_y = 1.2; fa.data.energy = 140 * float(os.environ.get('FILL_LIGHT', '1')); fa.data.color = (1.0, 0.96, 0.9)
-  fa.location = (0.6, -RW + 0.6, H_room - 0.05); fa.rotation_euler = (0, 0, 0)
+  fy_ = float(os.environ.get('FILL_Y', '-0.6'))   # hh4 paste gate: a fill right behind the camera flattened contact shadows under every base
+  fa.location = (0.6, fy_ if fy_ > -RW + 0.6 else -RW + 0.6, H_room - 0.05); fa.rotation_euler = (0, 0, 0)
 if ROOM == 'hut':   # era I: an ember glow low in the room's middle-left (the hearth), warm, weak
   fl = bpy.data.objects.new('hearth_glow', bpy.data.lights.new('hearth_glow', 'POINT')); sc.collection.objects.link(fl); fl.data.energy = float(os.environ.get('HEARTH_W', '25')); fl.data.color = (1.0, 0.55, 0.25); fl.data.shadow_soft_size = 0.35; fl.location = (-0.9, -1.4, 0.25)
 

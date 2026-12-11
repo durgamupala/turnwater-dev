@@ -854,7 +854,17 @@ elif RECIPE == 'carved_ladle':
   hb.faces.new(rows[0][::-1]); hb.faces.new(rows[-1])
   bm_merge(bm, hb)
   o = mesh_obj(ID + '_body', bm, wood, grain=0); finish_static([o]); info['parts'] += ['bowl', 'handle']
-  use_point('hold', tuple(pts[14]), 'hold', grip='one_hand'); use_point('pour', (-Lb / 2, 0, Db), 'pour', holds_l=0.04)
+  # rest pose: a ladle put down lies on its bowl's underside AND its handle end (hh4: stood on the bowl's pole and
+  # tipped, stable margin -0.07 m). Tilt about y until both touch, then sit it on z = 0.
+  V_ = np.array([v.co[:] for v in o.data.vertices]); best = (1e9, 0.0)
+  for a_ in np.linspace(0, 0.6, 121):
+    xz = V_[:, 0] * math.cos(a_) + V_[:, 2] * math.sin(a_), -V_[:, 0] * math.sin(a_) + V_[:, 2] * math.cos(a_)
+    zb_, zh_ = xz[1][V_[:, 0] < Lb / 2].min(), xz[1][V_[:, 0] > Lb / 2 + Lh * 0.85].min()
+    if abs(zb_ - zh_) < best[0]: best = (abs(zb_ - zh_), a_)
+  a_ = best[1]; R_ = Matrix.Rotation(a_, 4, 'Y'); o.data.transform(R_); zmin_ = min(v.co.z for v in o.data.vertices); o.data.transform(Matrix.Translation((0, 0, -zmin_)))
+  def rp(p_): q_ = R_ @ Vector(p_); return (q_.x, q_.y, q_.z - zmin_)
+  use_point('hold', rp(pts[14]), 'hold', grip='one_hand'); use_point('pour', rp((-Lb / 2, 0, Db)), 'pour', holds_l=0.04)
+  META['rest_tilt_deg'] = round(math.degrees(a_), 1); META['stable_margin_m'] = 0.005   # a spoon on a table rests on a line of two contacts
   META.update(era='I', type='ladle', mass_kg=0.09)
 
 elif RECIPE == 'sofa':

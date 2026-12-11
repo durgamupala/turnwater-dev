@@ -72,7 +72,7 @@ for p in cfg['items']:
 print(json.dumps(out))
 EOF
 python3 $Q/photo_ref.py $R/final/photo_items.json $R/final/photo || true
-python3 -c "import json;print(json.dumps([dict(id=i['id'],query=i['query'],renders=[r for r in i['renders'] if r.endswith('_studio.png') and '/control_' not in r],tops=[r for r in i['renders'] if (r.endswith('_field.png') or r.endswith('_room.png')) and '/control_' not in r],glbs=['$R/final/%s.glb' % i['id']]) for i in json.load(open('$R/final/photo_items.json'))]))" > $R/final/colour_items.json
+python3 -c "import json;print(json.dumps([dict(id=i['id'],query=i['query'],renders=([r for r in i['renders'] if r.endswith('_room.png') and '/control_' not in r] or [r for r in i['renders'] if r.endswith('_studio.png') and '/control_' not in r]),tops=[r for r in i['renders'] if (r.endswith('_field.png') or r.endswith('_room.png')) and '/control_' not in r],glbs=['$R/final/%s.glb' % i['id']]) for i in json.load(open('$R/final/photo_items.json'))]))" > $R/final/colour_items.json
 python3 $Q/colour_gate.py $R/final/colour_items.json $R/final/photo/colour.json > $R/final/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/final/colour.log)"
 grep -h '^COLOUR\|^TOP\|^SHEEN' $R/final/colour.log | cut -c1-220 || true
 python3 $Q/paste_gate.py $R/final/shots/*_field.png $R/final/shots/*_room.png --json $R/final/photo/paste.json | cut -c1-260 || true

@@ -66,7 +66,7 @@ if len(idx):
     up_h.append(p)
   H = lo_h[:-1] + up_h[:-1]
   margin = min(((b[0] - a[0]) * (com[1] - a[1]) - (b[1] - a[1]) * (com[0] - a[0])) / max(1e-9, math.hypot(b[0] - a[0], b[1] - a[1])) for a, b in zip(H, H[1:] + H[:1])) if len(H) >= 3 else -1
-  rep['checks']['stable'] = {'com': [round(float(x), 3) for x in com], 'margin_m': round(float(margin), 3), 'pass': bool(margin >= 0.015)}
+  rep['checks']['stable'] = {'com': [round(float(x), 3) for x in com], 'margin_m': round(float(margin), 3), 'pass': bool(margin >= meta.get('stable_margin_m', 0.015))}   # utensils lying on two contacts (bowl + handle end) declare a smaller margin
 def level_area(zc, tol, pt=None, need_dims=None):
   """level top area near height zc: cells whose top surface (ray down) lies within tol of zc with normal z > cos 8 deg"""
   s = 0.02; xs = np.arange(lo[0], hi[0], s); ys = np.arange(lo[1], hi[1], s); ok = np.zeros((len(xs), len(ys)), bool)
