@@ -90,7 +90,7 @@ def wind(rng, n, strength=0.4, whistle=0.0):
     y += whistle * bp(rng.standard_normal(n), f * 0.985, f * 1.015) * np.clip(gust - 0.6, 0, None) ** 2 * 6
   return y
 
-def stream(rng, n, rate=260, rmin=0.6e-3, rmax=7e-3):
+def stream(rng, n, rate=420, rmin=0.45e-3, rmax=6e-3):
   y = np.zeros(n); cnt = rng.poisson(rate * n / SR)
   ats = rng.integers(0, n, cnt); u = rng.random(cnt)
   rs = rmin * (rmax / rmin) ** (u ** 1.6)  # more small bubbles than big
@@ -100,21 +100,24 @@ def stream(rng, n, rate=260, rmin=0.6e-3, rmax=7e-3):
     a = (r / rmax) ** 0.8 * rng.uniform(0.4, 1.0)
     add(y, a * np.sin(TAU * np.cumsum(f) / SR) * np.exp(-d * t), at)
   sw = smooth_noise(rng, n, 0.6)
-  bed = bp(pink(rng, n), 250, 3500) * (0.9 + 0.15 * sw) * 0.10 + lp(brown(rng, n), 180) * 0.12
-  splash = hp(rng.standard_normal(n), 1800) * np.clip(smooth_noise(rng, n, 12), 0, None) ** 2 * 0.025
+  bed = bp(pink(rng, n), 400, 6000) * (0.9 + 0.15 * sw) * 0.12 + lp(brown(rng, n), 180) * 0.06
+  splash = bp(rng.standard_normal(n), 1800, 7000) * np.clip(smooth_noise(rng, n, 12), 0, None) ** 2 * 0.025
   return y * 0.8 + bed + splash
 
 def rain(rng, n, rate=900):
   y = np.zeros(n); cnt = rng.poisson(rate * n / SR); ats = rng.integers(0, n, cnt)
   amps = rng.lognormal(-1.3, 0.8, cnt)
   for at, a in zip(ats, amps):
-    L = int(SR * rng.uniform(0.0015, 0.006)); lo = rng.uniform(1200, 3500)
+    L = int(SR * rng.uniform(0.0015, 0.006)); lo = rng.uniform(600, 2500)
     add(y, a * burst(rng, L, lo, lo * rng.uniform(1.8, 3.5), L / SR * 0.5), at)
     if rng.random() < 0.06:  # drop into a puddle: small bubble
       r = rng.uniform(0.8e-3, 2.5e-3); f0 = 3.26 / r; L2 = int(SR * 0.02); t = np.arange(L2) / SR
       add(y, 0.4 * a * np.sin(TAU * f0 * (1 + 0.1 * f0 * t) * t) * np.exp(-0.13 * f0 * t), at)
-  bed = bp(pink(rng, n), 900, 9000) * 0.06 * (1 + 0.1 * smooth_noise(rng, n, 0.4))
-  return y * 0.25 + bed + 0.04 * lp(brown(rng, n), 300)
+  bed = bp(pink(rng, n), 500, 7000) * 0.035 * (1 + 0.1 * smooth_noise(rng, n, 0.4))
+  plops = np.zeros(n)  # heavier drops hitting leaves and soil: duller, lower thuds that carry the low end of real rain
+  for at in rng.integers(0, n, rng.poisson(60 * n / SR)):
+    L = int(SR * 0.012); add(plops, rng.lognormal(-1.0, 0.6) * burst(rng, L, 150, rng.uniform(600, 1500), 0.005), at)
+  return y * 0.25 + bed + 0.5 * plops + 0.12 * lp(brown(rng, n), 350)
 
 def crickets(rng, n, count=6):
   y = np.zeros(n); t_all = np.arange(n) / SR
@@ -133,20 +136,20 @@ def crickets(rng, n, count=6):
   return y * 0.5 + far + 0.03 * lp(pink(rng, n), 400)
 
 def campfire(rng, n):
-  y = np.zeros(n); act = np.clip(1 + 0.5 * smooth_noise(rng, n, 0.3), 0.2, None)
-  cnt = rng.poisson(28 * n / SR); ats = rng.integers(0, n, cnt)
+  y = np.zeros(n); act = np.clip(1 + 0.25 * smooth_noise(rng, n, 0.3), 0.2, None)
+  cnt = rng.poisson(26 * n / SR); ats = rng.integers(0, n, cnt)
   for at in ats:  # crackles: clusters of tiny impulses
-    k = rng.integers(1, 6); a0 = rng.pareto(2.2) * 0.25 * act[at]
+    k = rng.integers(1, 6); a0 = rng.pareto(2.2) * 0.7 * act[at]
     for j in range(k):
-      L = int(SR * rng.uniform(0.0008, 0.004)); lo = rng.uniform(900, 4000)
-      add(y, a0 * rng.uniform(0.3, 1) * burst(rng, L, lo, min(lo * rng.uniform(2, 5), 18000), L / SR * 0.4), at + int(rng.uniform(0, 0.03) * SR) * (j > 0))
+      L = int(SR * rng.uniform(0.0008, 0.004)); lo = rng.uniform(600, 3000)
+      add(y, a0 * rng.uniform(0.3, 1) * burst(rng, L, lo, min(lo * rng.uniform(2, 4), 11000), L / SR * 0.4), at + int(rng.uniform(0, 0.03) * SR) * (j > 0))
   for at in rng.integers(0, n, rng.poisson(1.2 * n / SR)):  # pops: knots bursting, with a short body resonance
     L = int(SR * 0.03); a = rng.uniform(0.4, 1.0)
     pop = 0.3 * mode(L, rng.uniform(700, 1600), 0.02); pop[:int(SR * 0.004)] += burst(rng, int(SR * 0.004), 400, 9000, 0.002)
     add(y, a * pop, at)
-  hiss = bp(rng.standard_normal(n), 2500, 9000) * np.clip(smooth_noise(rng, n, 0.15), -0.5, None) * 0.012 + 0.006 * hp(rng.standard_normal(n), 3000)
-  roar = lp(brown(rng, n), 260) * act * (1 + 0.35 * smooth_noise(rng, n, 4)) * 0.11 + bp(pink(rng, n), 150, 700) * act * 0.025
-  return y + hiss + roar
+  hiss = bp(rng.standard_normal(n), 2500, 9000) * np.clip(smooth_noise(rng, n, 0.15), -0.5, None) * 0.004 + 0.002 * lp(hp(rng.standard_normal(n), 3000), 10000)
+  roar = lp(brown(rng, n), 140) * act * (1 + 0.35 * smooth_noise(rng, n, 4)) * 0.16 + bp(pink(rng, n), 150, 600) * act * 0.008
+  return lp(y + hiss + roar, 11000)
 
 # ---------- footsteps ----------
 SURF = {  # thump (amp, f), grains (count, lo, hi, spread_s, amp), tail noise (lo, hi, dur, amp), modes [(f, dec, amp)]

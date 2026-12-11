@@ -62,7 +62,6 @@ def features(y, sr, cue):
 KEYS = {'music': ['centroid', 'flatness', 'rolloff', 'dyn_sd'], 'loop': ['centroid', 'centroid_sd', 'flatness', 'rolloff', 'dyn_sd', 'mod_slow', 'mod_mid', 'mod_fast', 'onsets_s'],
         'shot': ['centroid', 'flatness', 'rolloff', 'attack_ms', 'decay30_ms']}
 LOGK = {'centroid', 'rolloff', 'onsets_s', 'attack_ms', 'decay30_ms'}
-ZMAX = 2.5
 
 FLOOR = {'centroid': 0.08, 'rolloff': 0.08, 'onsets_s': 0.15, 'attack_ms': 0.25, 'decay30_ms': 0.15, 'flatness': 0.01,
          'centroid_sd': 0.03, 'dyn_sd': 0.5, 'mod_slow': 0.5, 'mod_mid': 0.5, 'mod_fast': 0.5}
@@ -73,26 +72,41 @@ def _stats(refs, k):
 
 def _bandd(a, b): return float(np.sqrt(np.mean((np.array(a) - np.array(b)) ** 2)))
 
-def vs_real(ours, refs, kind):
-  """ours: list of feature dicts (variations), refs: list of feature dicts. Pass = median of our variations within ZMAX on
-  every key and band-profile distance within the refs' own 90th percentile leave-one-out distance."""
-  rep, fails = {}, []
-  if len(refs) < 3: return ['only %d real refs: no bar yet' % len(refs)], {'refs': len(refs)}
+ZHARD = 4.0  # one feature this far from every real recording fails on its own
+
+def _zs(x, refs, kind):
+  z = {}
   for k in KEYS[kind]:
-    if not all(k in r for r in refs): continue
-    med, sd = _stats(refs, k); v = np.median([o[k] for o in ours]); v = np.log(v + 1) if k in LOGK else v
-    z = (v - med) / sd; rep[k] = round(float(z), 2)
-    if abs(z) > ZMAX: fails.append('%s z %+.1f vs real' % (k, z))
+    if not all(k in r for r in refs) or k not in x: continue
+    med, sd = _stats(refs, k); v = np.log(x[k] + 1) if k in LOGK else x[k]; z[k] = (v - med) / sd
+  return z
+def _dist(z): return float(np.sqrt(np.mean(np.square(list(z.values()))))) if z else 0.0
+
+def vs_real(ours, refs, kind):
+  """ours: list of feature dicts (variations), refs: feature dicts of real recordings of the same thing.
+  Real recordings differ a lot (mic, distance, place), so the bar is the real cloud itself: our median sound's feature
+  distance (RMS of robust z) must be within the 75th percentile of each real recording's leave-one-out distance, no
+  single feature beyond ZHARD, and the spectrum shape within the refs' own leave-one-out spread."""
+  rep, fails = {}, []
+  if len(refs) < 4: return ['only %d real refs: no bar yet' % len(refs)], {'refs': len(refs)}
+  med = {k: float(np.median([o[k] for o in ours])) for k in ours[0] if k != 'band'}
+  z = _zs(med, refs, kind); rep['z'] = {k: round(float(v), 2) for k, v in z.items()}
+  loo = [_dist(_zs(r, [q for j, q in enumerate(refs) if j != i], kind)) for i, r in enumerate(refs)]
+  lim = max(1.0, float(np.percentile(loo, 75))); d = _dist(z); rep['feat_dist'] = round(d, 2); rep['feat_lim'] = round(lim, 2)
+  if d > lim: fails.append('sound features %.1f from real (real spread %.1f): worst %s' % (d, lim, ', '.join('%s %+.1f' % kv for kv in sorted(z.items(), key=lambda kv: -abs(kv[1]))[:2])))
+  for k, v in z.items():
+    if abs(v) > ZHARD: fails.append('%s z %+.1f: unlike every real recording' % (k, v))
   rb = np.median([r['band'] for r in refs], 0)
-  loo = [ _bandd(r['band'], np.median([q['band'] for j, q in enumerate(refs) if j != i], 0)) for i, r in enumerate(refs)]
-  lim = float(np.percentile(loo, 90)); d = _bandd(np.median([o['band'] for o in ours], 0), rb)
-  rep['band_dist'] = round(d, 2); rep['band_lim'] = round(lim, 2)
-  if d > lim: fails.append('spectrum shape %.1f dB from real (real spread %.1f)' % (d, lim))
+  bl = [_bandd(r['band'], np.median([q['band'] for j, q in enumerate(refs) if j != i], 0)) for i, r in enumerate(refs)]
+  blim = float(np.percentile(bl, 75)); bd = _bandd(np.median([o['band'] for o in ours], 0), rb)
+  rep['band_dist'] = round(bd, 2); rep['band_lim'] = round(blim, 2)
+  rep['band_diff'] = [round(float(x), 1) for x in (np.median([o['band'] for o in ours], 0) - rb)]
+  if bd > blim: fails.append('spectrum shape %.1f dB from real (real spread %.1f)' % (bd, blim))
   return fails, rep
 
 def control(refs, kind):
-  """leave-one-out: each real recording judged against the others. Returns pass fraction (bar is valid if >= 0.75)."""
-  if len(refs) < 4: return 0.0
+  """leave-one-out: each real recording judged against the others. Returns pass fraction (bar is valid if >= 0.6; ~0.75 by construction, lower = refs disagree)."""
+  if len(refs) < 5: return 0.0
   ok = 0
   for i, r in enumerate(refs):
     f, _ = vs_real([r], [q for j, q in enumerate(refs) if j != i], kind); ok += not f
@@ -145,7 +159,7 @@ if __name__ == '__main__':
     tech = technical(files, c); ours = [features(sf.read(p)[0], 48000, c) for p in files]
     refs = rf.get(c['id'], []); ctrl = control(refs, c['kind'])
     real_f, rep = vs_real(ours, refs, c['kind'])
-    if refs and ctrl < 0.75: real_f = ['real-recording control passes only %.0f%%: bar not valid yet' % (100 * ctrl)] + real_f
+    if refs and ctrl < 0.6: real_f = ['real-recording control passes only %.0f%%: bar not valid yet' % (100 * ctrl)] + real_f
     res[c['id']] = {'technical': tech, 'real': real_f, 'report': rep, 'control': round(ctrl, 2), 'refs': len(refs),
                     'pass_technical': not tech, 'pass_real': bool(refs) and not real_f}
     print('%-20s tech %-4s real %-4s ctrl %.2f %s' % (c['id'], 'ok' if not tech else 'FAIL', 'ok' if res[c['id']]['pass_real'] else 'FAIL', ctrl, (tech + real_f)[:3]))
