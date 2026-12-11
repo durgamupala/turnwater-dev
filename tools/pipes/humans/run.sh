@@ -32,6 +32,7 @@ while read id scan g age h af as ca mu we ur; do
   $BL -b -P $H/param/to_glb.py -- $d/B/body.obj $d/B/body.glb - 2>&1 | grep '^TO_GLB' || true
   SKIRT_BONES=0 GARMENT_BLEND=0.3 GPU=1 $BL -b -P $PP/rig.py -- $d/B/body.glb $PP/assets/skeleton.glb $PP/assets/motion.glb $d/B/rig $id $h 30000 > $d/B/rig.log 2>&1 || echo "RIG FAIL B $id"
   grep '^RIG ' $d/B/rig.log | tail -1 || true
+  $BL -b -P $H/param/fix_weights.py -- $d/B/rig/${id}_bl.glb $d/B/${id}_base_bl.glb 2>&1 | grep '^FIX_WEIGHTS' || true   # thigh off the belly
   # D: pose fit onto the scan, bake, own-skin base layer, re-rig
   GPU=1 $BL -b -P $H/hybrid/fit_scan.py -- $d/B/rig/${id}_bl.glb $d/C/scan.glb $d/D/fit $id $TEX > $d/D/fit.log 2>&1 || echo "FIT FAIL $id"
   grep -E '^FIT_DONE' $d/D/fit.log || tail -5 $d/D/fit.log
@@ -39,7 +40,7 @@ while read id scan g age h af as ca mu we ur; do
   $BL -b -P $H/hybrid/set_tex.py -- $d/D/fit/${id}_rest.glb $d/D/fit/${id}_base.png $d/D/base.glb 2>&1 | grep '^SET_TEX' || true
   SKIRT_BONES=0 GARMENT_BLEND=0.3 GPU=1 $BL -b -P $PP/rig.py -- $d/D/base.glb $PP/assets/skeleton.glb $PP/assets/motion.glb $d/D/rig $id $h 30000 > $d/D/rig.log 2>&1 || echo "RIG FAIL D $id"
   grep '^RIG ' $d/D/rig.log | tail -1 || true
-  [ -f $d/D/rig/${id}_bl.glb ] && cp $d/D/rig/${id}_bl.glb $d/D/${id}_base_bl.glb   # for the clothing pipeline
+  [ -f $d/D/rig/${id}_bl.glb ] && $BL -b -P $H/param/fix_weights.py -- $d/D/rig/${id}_bl.glb $d/D/${id}_base_bl.glb 2>&1 | grep '^FIX_WEIGHTS' || true   # for the clothing pipeline
   # same field shot for all three (the scan is posed as scanned; B and D in the game's idle pose)
   for k in C:$d/C/scan.glb B:$d/B/rig/idle_posed.glb D:$d/D/rig/idle_posed.glb; do a=${k%%:*}; g=${k#*:}; [ -f $g ] || continue
     python3 $Q/low_spec.py $g > /dev/null || true
