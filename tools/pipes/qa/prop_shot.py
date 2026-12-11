@@ -258,7 +258,7 @@ if METER > 0:
   try: os.remove(tmp_)
   except OSError: pass
 sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)
-if float(os.environ.get('CAMERA_POST', '0' if STUDIO else '1')) > 0:     # what a real camera adds (qa/camera_post.py)
+if float(os.environ.get('CAMERA_POST', '1')) > 0:     # what a real camera adds (qa/camera_post.py); studio too since studiolab1 (11 Dec): +0.2..0.5 realness on every real-scan control
   import numpy as _np, camera_post
   im_ = bpy.data.images.load(OUT); w_, h_ = im_.size; a_ = _np.array(im_.pixels[:], _np.float32).reshape(h_, w_, 4)
   a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ.get('CAMERA_POST', '1')))[::-1]
