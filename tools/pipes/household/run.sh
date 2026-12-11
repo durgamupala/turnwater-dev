@@ -8,6 +8,8 @@
 # (qa/colour_gate.py) -> looks pasted (qa/paste_gate.py on field + room) -> usable (household/use_check.py: stable,
 # sit, lie, open, switch; qa/use_props.py: water held, grip, carry) -> final/verdict.json + owner sheets.
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; ONLY=$2
+# shared pod time is scarce (p37 dies 4 h after launch): with no id list, run the ids in batch.txt (one pass that fits)
+[ -z "$ONLY" ] && [ -f $P/batch.txt ] && ONLY=$(grep -v '^#' $P/batch.txt | tr -s ' \n' ',' | sed 's/,$//')
 BL=$W/blender/blender; GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"; TEX=$W/src/public/tex/pbr; SKY=$W/src/public/sky
 mkdir -p $R/final/shots $R/final/use $R/final/photo $R/controls
 python3 -c "
