@@ -232,3 +232,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: planters needed real plants; craft.py bakes every part into one opaque atlas, so alpha leaf cards would bake as solid cards.
 - Fix: craft.py KEEP: parts whose materials all carry `tw_keep` stay out of the bake with their own scan materials + UVs (renamed 'bake') and are joined back after it (like tw_clear glass). highward/forms.py `plant(glb, pos, height)` imports LOD0 of an assets/scatter_bl scan and flags it.
 - Gotcha: a second import of the same glb names objects `..._LOD0.001`: match LOD0 with a regex, not endswith.
+
+## Rig bind can be wrong while every motion gate passes (11 Dec, humans thread finding, rig.py gate by build thread)
+- Problem: on MakeHuman bodies rig.py put the hand mesh 20-27 cm off the wrist bone and gave the whole hand to thumb_03, yet stretch/poke/collapse passed.
+- Cause: shoulder taken from the Quaternius reference height and arm bends undone only in the side plane; the motion gates measure stretch against the bind mesh, so a bad bind is invisible to them.
+- Gate: rig.py 'hand_bind' — centroid of the hand+finger verts within 0.06 m x k of the hand bone line, and no single joint owning > 85% of them. people_man (MakeHuman) 0.275 m / 97% thumb_03 -> FIX; ama (image-to-3D) 0.041 m / 13% -> PASS.
