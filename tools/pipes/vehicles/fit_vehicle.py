@@ -287,7 +287,7 @@ extras = {'vehicle': {'id': it['id'], 'name': it['name'], 'kind': kind},
                       'frame': 'glTF y-up after export; length along x, corner at origin'},
           'function': func, 'use_points': use_pts, 'features': feat_rep, 'fit': fitrep}
 # one item record every pipeline shares (tools/pipes/ITEM_CHECKLIST.md, qa/use_gate.py): kind, type, uses, features, contents
-VERB = {'door': ['open'], 'board': ['board'], 'steer': ['drive', 'steer'], 'ride': ['ride', 'drive'], 'pilot': ['drive', 'sit'], 'passenger': ['sit'], 'helm': ['drive'], 'row': ['drive', 'row'], 'paddle': ['drive'], 'pole': ['drive']}
+VERB = {'door': ['open'], 'board': ['board'], 'load': ['carry', 'place'], 'pull': ['pull', 'carry'], 'hitch': ['pull'], 'cargo': ['carry', 'store'], 'steer': ['drive', 'steer'], 'ride': ['ride', 'drive'], 'pilot': ['drive', 'sit'], 'passenger': ['sit'], 'helm': ['drive'], 'row': ['drive', 'row'], 'paddle': ['drive'], 'pole': ['drive']}
 FVERB = {'openable': ['open'], 'light': ['light', 'switch'], 'holder': ['store', 'place'], 'sound': ['play'], 'control': []}
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
           [{'use': v_, 'pos_m': f['pos_m'], 'from': f['name']} for f in feat_rep for v_ in FVERB.get(f['kind'], [])]
