@@ -66,7 +66,8 @@ def slab(name, lo, hi, mat, uvaxes=None):
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G); obs = list(set(bpy.data.objects) - before)
 for o in list(obs):
   if o.type == 'MESH' and '_LOD' in o.name and not o.name.endswith('_LOD0'): bpy.data.objects.remove(o); obs.remove(o)
-root = next((o for o in obs if isinstance(o.get('tw'), str) and '"household"' in o['tw']), None)
+ITEM_KINDS = ('household', 'device', 'tool')   # devices/ (electronics + tools) shares this shot
+root = next((o for o in obs if isinstance(o.get('tw'), str) and not json.loads(o['tw']).get('content') and json.loads(o['tw']).get('kind') in ITEM_KINDS), None)
 meta = json.loads(root['tw']) if root else {}
 bpy.context.view_layer.update()
 ms = [o for o in obs if o.type == 'MESH']
@@ -86,7 +87,9 @@ for o in obs:
       for sl in em.material_slots:
         if sl.material and sl.material.use_nodes:
           for n_ in sl.material.node_tree.nodes:
-            if n_.type == 'BSDF_PRINCIPLED': n_.inputs['Emission Strength'].default_value = 25.0; n_.inputs['Emission Color'].default_value = (1.0, 0.78, 0.5, 1)
+            if n_.type == 'BSDF_PRINCIPLED':   # screens/lit dials carry their picture in Emission Color and their own strength (devices/)
+              n_.inputs['Emission Strength'].default_value = float(t_.get('emit_strength', 25.0))
+              if not n_.inputs['Emission Color'].links: n_.inputs['Emission Color'].default_value = (1.0, 0.78, 0.5, 1)
     for gm in [m for m in obs if m.type == 'MESH' and any(m.name.startswith(g_) for g_ in t_.get('glow', []))]:   # thin fabric/paper shades: light passes through
       for sl in gm.material_slots:
         mt = sl.material
@@ -184,9 +187,10 @@ if ROOM == 'hut':   # era I: an ember glow low in the room's middle-left (the he
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = float(os.environ.get('LENS', '35'))
 c = Vector((0, 0, table_top + dims.z / 2)); az = math.radians(float(os.environ.get('VIEW_AZ', '32')))
 size = max(dims.x, dims.z, dims.y * 0.8); fov = 2 * math.atan(18 / cam.data.lens)
-dist = max(0.3 if size < 0.4 else 0.6, size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', '0.42' if PLACE == 'table' else '0.72' if PLACE == 'wall' else '0.55')))   # tall things against a wall are photographed filling the frame
+dist = max(float(os.environ.get('MIN_DIST', '0')) or (0.3 if size < 0.4 else 0.6), size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', '0.42' if PLACE == 'table' else '0.72' if PLACE == 'wall' else '0.55')))   # tall things against a wall are photographed filling the frame
 camh = float(os.environ.get('CAM_H', '0')) or min(1.55, max(table_top + dims.z * 1.25, c.z + dist * 0.45))
 if ROOM == 'hut' and 'CAM_H' not in os.environ: camh = min(camh, 1.1)
+if os.environ.get('ELEV'): camh = c.z + dist * math.sin(math.radians(float(os.environ['ELEV'])))   # small flat things (tools, phones) are photographed from above (LESSONS)
 flat = math.sqrt(max(0.05, dist * dist - (camh - c.z) ** 2))
 cam.location = Vector((math.sin(az) * flat, -math.cos(az) * flat, camh))
 cam.location.y = max(cam.location.y, -RW + 0.3); cam.location.x = min(max(cam.location.x, left + 0.3), 2.4)
