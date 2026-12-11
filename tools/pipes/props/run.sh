@@ -148,8 +148,14 @@ grep -h '^COLOUR' $R/final/colour.log | cut -c1-200 || true
 mkdir -p $R/final/use
 python3 -c "import json;[print(p['id'],p.get('use_check',p.get('use','none')),p.get('density',1000)) for p in json.load(open('$P/props.json'))['props'] if (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id use dens; do
   [ -f $R/final/${id}_bl.glb ] || continue
-  case $use in container|bag|grip|sit|carry) ;; *) continue;; esac
   $W/blender/blender -b -P $(dirname $P)/qa/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb $use $dens $R/final/use/${id}.json 2>&1 | grep '^USE' || echo "USE FAIL $id"
+done
+# real-world rules (qa/world_rules.py, owner 11 Dec): solids never inside solids, rests on the ground, stable, holds water
+mkdir -p $R/final/world
+python3 -c "import json;[print(p['id'],p.get('use_check',p.get('use','none'))) for p in json.load(open('$P/props.json'))['props'] if (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id use; do
+  [ -f $R/final/${id}_bl.glb ] || continue
+  case $use in container|bag) k=container;; *) k=item;; esac
+  BLENDER_CMD=$W/blender/blender $W/blender/blender -b -P $(dirname $P)/qa/world_rules.py -- $R/final/world/${id}.json $R/final/${id}_bl.glb $k 2>&1 | grep '^WORLD_RULES' || echo "WORLD_RULES ERROR $id"
 done
 # ONE checklist (tools/pipes/ITEM_CHECKLIST.md): own uses + contents into the glb root tw, then every shared gate's
 # result per item into final/verdict/<id>.json and qa/use_gate.py as the last word (only USE_GATE PASS is shown)
@@ -179,6 +185,7 @@ for p in cfg['props']:
   dl = J('%s/final/delight/%s.json' % (R, i)); ims = dl.get('images', []) if isinstance(dl, dict) else (dl or [])
   v['patches'] = (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else ('PASS' if ims and all(x.get('patches_after', 1) <= 0.005 for x in ims) else None))
   u = J('%s/final/use/%s.json' % (R, i)); v['use'] = (u.get('verdict') if isinstance(u, dict) else None)
+  w_ = J('%s/final/world/%s.json' % (R, i)); v['world'] = (w_.get('verdict') if isinstance(w_, dict) else None)
   json.dump(v, open('%s/final/verdict/%s.json' % (R, i), 'w'), indent=1)
   subprocess.run(['python3', Q + '/use_gate.py', '%s/final/%s.glb' % (R, i), '--type', p.get('type', '_default'), '--verdict', '%s/final/verdict/%s.json' % (R, i), '--json', '%s/final/verdict/%s.use_gate.json' % (R, i)])
 EOF
