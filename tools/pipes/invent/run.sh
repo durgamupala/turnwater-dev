@@ -124,13 +124,15 @@ grep -h "^PHOTO_REF" $R/photo_ref.log || true
 # object colour vs the real objects (owner 11 Dec: the sledge passed the photo bar with grey-white wood): studio shots
 python3 -c "import json,sys,glob; R=sys.argv[1]; print(json.dumps([{'id': it['id'], 'query': it['photo']['query'], 'renders': sorted(glob.glob('%s/props/%s/c*/shot.png' % (R, it['id']))), 'tops': sorted(glob.glob('%s/props/%s/c*/field.png' % (R, it['id']))), 'glbs': sorted(glob.glob('%s/props/%s/c*/fit/%s_bl.glb' % (R, it['id'], it['id'])))} for it in json.load(open(R + '/items.json'))['props']]))" $R > $R/colour_items.json
 python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
-grep -h "^COLOUR" $R/colour.log || true   # COLOUR_TOP lines: sunlit tops vs sides in the field shot
+grep -h "^COLOUR" $R/colour.log || true
+# looks-pasted gate (owner 11 Dec): every candidate's field shot vs its own backplate
+python3 $Q/paste_gate.py $R/props/*/c*/field.png --json $R/photo/paste.json > $R/paste.log 2>&1 || true; grep -h '^PASTE' $R/paste.log | cut -c1-220 || true   # COLOUR_TOP lines: sunlit tops vs sides in the field shot
 # verdict per item: best candidate that passes the fit, the fidelity check and the photo bar (and whose control passes).
 # Crafted candidates (c >= 5) are built from the engine geometry itself, so their design check is the fit gate, not CLIP
 # similarity to an image-path concept (kept in the row for the record).
 python3 - "$R" <<'PY'
 import json, sys, os, shutil
-R = sys.argv[1]; col = json.load(open(R + '/photo/colour.json')) if os.path.exists(R + '/photo/colour.json') else {}; qa = json.load(open(R + '/qa/qa.json')); ph = json.load(open(R + '/photo/photo_ref.json')) if os.path.exists(R + '/photo/photo_ref.json') else {}
+R = sys.argv[1]; paste = json.load(open(R + '/photo/paste.json')) if os.path.exists(R + '/photo/paste.json') else []; col = json.load(open(R + '/photo/colour.json')) if os.path.exists(R + '/photo/colour.json') else {}; qa = json.load(open(R + '/qa/qa.json')); ph = json.load(open(R + '/photo/photo_ref.json')) if os.path.exists(R + '/photo/photo_ref.json') else {}
 out = {}
 for it in json.load(open(R + '/items.json'))['props']:
   k = os.environ.get('SHOT', 'field')
@@ -152,6 +154,9 @@ for it in json.load(open(R + '/items.json'))['props']:
     tp = next((x for x in col.get(it['id'], {}).get('tops', []) if x['render'] == d + '/field.png'), None)
     issues += ['colour (top surfaces): ' + i for i in (tp or {}).get('issues', [])]
     if tp is None: issues.append('colour: top surfaces not checked (no UPMASK render)')
+    pg = next((x for x in paste if x['render'] == d + '/field.png'), None)
+    issues += ['looks pasted: ' + i for i in (pg or {}).get('issues', [])]
+    if pg is None or pg.get('verdict') in ('NO_MASK', 'NO_OBJECT'): issues.append('looks-pasted check not run (%s)' % ((pg or {}).get('verdict') or 'missing'))
     sh = next((x for x in col.get(it['id'], {}).get('sheen', []) if x['glb'] == '%s/fit/%s_bl.glb' % (d, it['id'])), None)
     issues += ['sheen: ' + i for i in (sh or {}).get('issues', [])]
     if cr is None or cr.get('verdict') == 'NO_OBJECT': issues.append('colour: not checked (%s)' % (col.get(it['id'], {}).get('verdict') or 'no studio shot'))

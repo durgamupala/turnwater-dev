@@ -42,6 +42,7 @@ def check(r):
   res = {'render': r}; iss = []
   if len(near) > 50 and len(far) > 50:
     c = 1 - float(np.median(near)) / max(float(np.median(far)), 1e-4); res['contact_darkening'] = round(c, 3)
+    if c > E('PASTE_CONTACT_MAX', '0.6'): iss.append('contact shadow too black (ground %.0f%% darker under the base): a painted-on blot, not occlusion' % (c * 100))
     if c < E('PASTE_CONTACT_MIN', '0.08'): iss.append('no contact shadow under the base (ground %.0f%% darker, need >= %.0f%%)' % (c * 100, E('PASTE_CONTACT_MIN', '0.08') * 100))
   # focus: Laplacian energy inside the subject vs in the ground band beside/below the base (same depth)
   lap = np.abs(np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.FIND_EDGES), np.float32)) / 255

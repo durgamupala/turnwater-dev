@@ -72,6 +72,7 @@ python3 $(dirname $P)/qa/photo_ref.py $R/photo_items.json $R/photo || true
 # exported materials; object colour vs the real photos is unreliable on a busy field shot, so renders are not passed
 python3 -c "import json,sys; S=json.load(open(sys.argv[1])); [s.update(tops=s['renders'], glbs=[s['renders'][0].replace('field.png','idle_posed.glb')], renders=[]) for s in S]; print(json.dumps(S))" $R/photo_items.json > $R/colour_items.json
 python3 $(dirname $P)/qa/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1; grep -hE '^(COLOUR|SHEEN)' $R/colour.log || true
+python3 $(dirname $P)/qa/paste_gate.py $R/people/*/c*/field.png --json $R/photo/paste.json > $R/paste.log 2>&1; grep -h '^PASTE' $R/paste.log | cut -c1-220 || true   # feet planted, not pasted
 python3 - "$P/people.json" "$R" <<'PY'
 import json, sys, os, shutil
 cfg = json.load(open(sys.argv[1])); R = sys.argv[2]
