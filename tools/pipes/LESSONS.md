@@ -304,3 +304,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: qa/coincident.py (world_rules 'surfaces') failed 8 of 9 crafted items with thousands of pairs.
 - Cause: props/lod.py packs _LOD0/_LOD1/_LOD2 on top of each other in one glb; nearly every pair was LOD0 vs LOD1. Real ones left: a part flush with the face of another (bridge end cross-beam top = landing top; dock door lamp lens = header face).
 - Fix: coincident.py judges LOD0 only (as world_rules' rest/stable already did); set small parts 5 mm proud or under, never flush.
+
+## Hanging things are photographed hanging (highward, 11 Dec)
+- Problem: the aerial-tram cabin was shot standing on a ground patch; no real photo of one looks like that (and the paste gate judged a contact that never exists).
+- Fix: prop_shot HANG=1 (spec photo.hang, photo.hang_drop = rope centre below the top): ground, patch, contact shadow and cover removed; a galvanised track rope (strand-lay bump, grease grime) runs through the grip along the long axis at 7 deg; camera looks up (HANG_ELEV, spec cam_elev -18) against a mountain backplate. paste_gate surface 'air' = nothing to judge. Seen from below, anything hung under a belly (cells, pans) reads as loose lumps: keep undersides closed.

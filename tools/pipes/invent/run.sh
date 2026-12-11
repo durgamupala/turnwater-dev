@@ -64,6 +64,7 @@ while read id c size tris; do
   BPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('backplate',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$BPX" ]; then export BACKPLATE=$BPX; else unset BACKPLATE; fi
   CEX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('cam_elev',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$CEX" ]; then export CAM_ELEV=$CEX; else unset CAM_ELEV; fi   # big ships: ~15 deg, from a quay
   GPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('gap',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$GPX" ]; then export GAP=$GPX; else unset GAP; fi   # bridges span a drop (photo.gap 'f0:f1')
+  HGX=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('photo',{}).get('hang') else '')" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HGX" ]; then export HANG=1; else unset HANG; fi; HDX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('hang_drop',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HDX" ]; then export HANG_DROP=$HDX; else unset HANG_DROP; fi   # cabins hanging from a rope (photo.hang)
   MATID=$R/props/$id/raw_$c.matid.png METAL_OK=$MO DELIGHT_MODE=$([ $c -ge 5 ] && echo patch || echo full) $BL -b -P $Q/delight.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $d/fit/delight.json > $d/delight.log 2>&1 || echo "DELIGHT FAIL $id $c"
   grep -h "DELIGHT" $d/delight.log | tail -1
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null || { echo "PACK FAIL $id $c"; continue; }
@@ -89,6 +90,7 @@ elif [ "${RESHOOT:-0}" = 1 ]; then   # PHOTO_ONLY=1 RESHOOT=1: same models, new 
     BPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('backplate',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$BPX" ]; then export BACKPLATE=$BPX; else unset BACKPLATE; fi
     CEX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('cam_elev',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$CEX" ]; then export CAM_ELEV=$CEX; else unset CAM_ELEV; fi   # big ships: ~15 deg, from a quay
   GPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('gap',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$GPX" ]; then export GAP=$GPX; else unset GAP; fi   # bridges span a drop (photo.gap 'f0:f1')
+  HGX=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('photo',{}).get('hang') else '')" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HGX" ]; then export HANG=1; else unset HANG; fi; HDX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('hang_drop',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HDX" ]; then export HANG_DROP=$HDX; else unset HANG_DROP; fi   # cabins hanging from a rope (photo.hang)
     if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $fg $d/fit/${id}_rest_bl.glb > $d/rest.log 2>&1 && fg=$d/fit/${id}_rest_bl.glb; fi
     UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
     CT=$(python3 $P/asm/crop_targets.py $R/props/$id/item.json $d/fit/assembly.json $d/crop_targets.json 2>/dev/null || true)
@@ -158,7 +160,7 @@ R = sys.argv[1]; rep = []
 for it in json.load(open(R + '/items.json'))['props']:
   fx = it['fit']; water = fx.get('form') in ('dugout', 'raft', 'plankboat', 'ship') or (it.get('engine') or {}).get('kind') == 'boat'
   for f in sorted(glob.glob('%s/props/%s/c*/field.png' % (R, it['id']))):
-    x = pg.check(f, 'water' if water else 'span' if (it.get('photo') or {}).get('gap') else 'ground'); rep.append(x)
+    x = pg.check(f, 'water' if water else 'span' if (it.get('photo') or {}).get('gap') else 'air' if (it.get('photo') or {}).get('hang') else 'ground'); rep.append(x)
     print('PASTE', x['verdict'], f, '; '.join(x.get('issues', [])))
 json.dump(rep, open(R + '/photo/paste.json', 'w'), indent=1)
 PY

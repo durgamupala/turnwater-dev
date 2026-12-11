@@ -22,6 +22,7 @@ def lum(a): return a @ np.array([0.2126, 0.7152, 0.0722], np.float32)
 
 def check(r, surface=None):
   surface = surface or os.environ.get('PASTE_SURFACE', 'ground')   # 'water': afloat, judged at the waterline
+  if surface == 'air': return {'render': r, 'surface': 'air', 'issues': [], 'verdict': 'PASS', 'note': 'hangs from a rope (prop_shot HANG): no surface under it to judge contact on'}
   m_ = r + '.up.png'
   if not (os.path.exists(r) and os.path.exists(m_)): return {'render': r, 'verdict': 'NO_MASK'}
   a = np.asarray(Image.open(r).convert('RGB'), np.float32) / 255; m = np.asarray(Image.open(m_).convert('RGB'), np.float32) / 255
