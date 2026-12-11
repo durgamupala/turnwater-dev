@@ -770,6 +770,44 @@ elif RECIPE == 'sink_unit':
   use_point('open_doors', (0, -Dp / 2 - 0.5, 0.5), 'open', target='door_left', reach=0.6)
   META.update(era='VI', type='sink', mass_kg=42, front=[0, -1])
 
+elif RECIPE == 'carved_ladle':
+  # era I ladle/spoon carved from one piece of green wood (knife and scraper marks), oval bowl, handle with a slight
+  # crook and a hanging hole. ~0.32 m long, bowl 7 x 5.5 cm, 2.5 cm deep.
+  wood = scan_mat('wood', os.environ.get('WOOD', 'fine_grained_wood'), '1k', rough_min=0.5, sat=0.85, target=(0.55, 0.42, 0.29))
+  Lb, Wb, Db, th = 0.075, 0.056, 0.026, 0.005; Lh = 0.25
+  # bowl: half-ellipsoid shell (outer + inner), rim at z = Db
+  bm = bmesh.new(); NA, NR = 40, 12; outer, inner = [], []
+  for j in range(NR + 1):
+    ph_ = (math.pi / 2) * j / NR; ro, ri = [], []
+    for k in range(NA):
+      a = 2 * math.pi * k / NA; x, y = math.cos(a) * math.sin(ph_), math.sin(a) * math.sin(ph_); z = 1 - math.cos(ph_)
+      ro.append(bm.verts.new((x * Lb / 2, y * Wb / 2, z * Db)))
+      ri.append(bm.verts.new((x * (Lb / 2 - th), y * (Wb / 2 - th), th + z * (Db - th) + 0.0001)))
+    outer.append(ro); inner.append(ri)
+  for j in range(NR):
+    for k in range(NA):
+      bm.faces.new((outer[j][k], outer[j + 1][k], outer[j + 1][(k + 1) % NA], outer[j][(k + 1) % NA]))
+      bm.faces.new((inner[j][k], inner[j][(k + 1) % NA], inner[j + 1][(k + 1) % NA], inner[j + 1][k]))
+  for k in range(NA): bm.faces.new((outer[NR][k], inner[NR][k], inner[NR][(k + 1) % NA], outer[NR][(k + 1) % NA]))
+  bm.faces.new([outer[0][0]] + []) if False else None
+  bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
+  for v in bm.verts:   # knife facets on the outside, gouge facets inside (crisp small planes)
+    vo = noise.voronoi(Vector((v.co.x * 90, v.co.y * 90, v.co.z * 90 + SEED)))[0][0]; v.co.z -= 0.0006 * min(1, vo * vo * 3) * (1 if v.co.z > th else -0.5)
+  # the bowl is flipped (rim up, base down): z grows from 0 at the bottom; handle leaves the rim at +x end
+  pts = [Vector((Lb / 2 - 0.001, 0, Db - 0.003))] + [Vector((Lb / 2 + Lh * t, 0.004 * math.sin(t * 3), Db + 0.012 + 0.05 * t ** 1.4 - 0.02 * math.sin(math.pi * t))) for t in [k / 20 for k in range(1, 21)]]
+  hb = bmesh.new(); rows = []; seg = 10
+  for i, p in enumerate(pts):
+    t = i / (len(pts) - 1); w = 0.016 - 0.004 * math.sin(math.pi * t * 0.8) + 0.004 * t ** 3; h = 0.009 + 0.003 * t
+    d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); side = Vector((0, 0, 1)).cross(d).normalized(); up = d.cross(side)
+    rows.append([hb.verts.new(p + side * math.cos(2 * math.pi * k / seg) * w / 2 + up * math.sin(2 * math.pi * k / seg) * h / 2 * (1 + 0.15 * abs(math.cos(2 * math.pi * k / seg)))) for k in range(seg)])
+  for j in range(len(rows) - 1):
+    for k in range(seg): hb.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+  hb.faces.new(rows[0][::-1]); hb.faces.new(rows[-1])
+  bm_merge(bm, hb)
+  o = mesh_obj(ID + '_body', bm, wood, grain=0); finish_static([o]); info['parts'] += ['bowl', 'handle']
+  use_point('hold', tuple(pts[14]), 'hold', grip='one_hand'); use_point('pour', (-Lb / 2, 0, Db), 'pour', holds_l=0.04)
+  META.update(era='I', type='ladle', mass_kg=0.09)
+
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 

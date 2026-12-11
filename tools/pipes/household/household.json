@@ -259,6 +259,29 @@
     "switch",
     "open"
    ]
+  },
+  {
+   "id": "carved_ladle",
+   "recipe": "carved_ladle",
+   "name": "carved wooden ladle",
+   "era": "I",
+   "photo_query": "carved wooden spoon | wooden ladle | hand carved spoon",
+   "not": [
+    "a metal spoon",
+    "a set of cutlery"
+   ],
+   "not_title": [
+    "DPLA",
+    "love spoon"
+   ],
+   "control": "wooden_spoon",
+   "density": 650,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "hold",
+    "pour"
+   ]
   }
  ]
 }
