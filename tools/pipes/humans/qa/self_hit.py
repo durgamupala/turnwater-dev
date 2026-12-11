@@ -7,13 +7,15 @@
 # Gate per clip: worst depth (p99.5 over the part's vertices, so a single noisy vertex cannot fail it) <= TOL (1.5 cm):
 # skin that touches (sitting hands on thighs) compresses a little in life; deeper is the limb passing through.
 #   blender -b -P self_hit.py -- BODY_bl.glb MOTION.glb OUT.json [CLIP_PREFIX ...]     env STEP (2), TOL (0.015)
+#   LIMBS=0: repair only the floor (chain: nudge limbs on ONE body, then only lift on the others, so nudges never add up
+#   across bodies; 11 Dec: three bodies x rounds of 20 deg re-posed the crouch and unfolded folded arms).
 #   FIX=OUT_MOTION.glb: also repair the failing frames (see fix_frame) and write the clips back with the repair keyed.
 import bpy, sys, os, json, math
 import numpy as np
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
 A = sys.argv[sys.argv.index('--') + 1:]; BODY, MOT, OUT = A[:3]; ONLY = A[3:]
-STEP = int(os.environ.get('STEP', '2')); SUB = int(os.environ.get('SUB', '3')); TOL = float(os.environ.get('TOL', '0.015')); FIX = os.environ.get('FIX'); MAXDEG = float(os.environ.get('MAXDEG', '20'))
+STEP = int(os.environ.get('STEP', '2')); SUB = int(os.environ.get('SUB', '3')); TOL = float(os.environ.get('TOL', '0.015')); FIX = os.environ.get('FIX'); MAXDEG = float(os.environ.get('MAXDEG', '12')); LIMBS = os.environ.get('LIMBS', '1') == '1'
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=BODY); arm = [o for o in sc.objects if o.type == 'ARMATURE'][0]
 body = max([o for o in sc.objects if o.type == 'MESH'], key=lambda o: len(o.data.vertices))
@@ -84,7 +86,7 @@ def fix_clip(ac, near=None):
   for f in todo:
     sc.frame_set(f); tb = set(); spent = {}
     for it in range(12):
-      PUSH = {}; depths(posed()); bad = {k: v for k, v in PUSH.items() if v[2] > TOL * 0.5}
+      PUSH = {}; depths(posed()); bad = {k: v for k, v in PUSH.items() if v[2] > TOL * 0.5} if LIMBS else {}
       if not bad: break
       for (a, b), (n, c, d) in bad.items():
         bn = LIMB(a)
