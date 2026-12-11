@@ -158,5 +158,14 @@ water16@p19: SCENES=shore bash /workspace/src/tools/pipes/water/run.sh /workspac
 vehicles5@p26: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles5
 people9@p25: mkdir -p /workspace/results/people9/people && for i in /workspace/results/people7/people/*/; do n=$(basename $i); mkdir -p /workspace/results/people9/people/$n && cp $i/raw_*.glb /workspace/results/people9/people/$n/; done && bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people9 --rig-only
 invent30@p26: PHOTO_ONLY=1 IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent29 rocky_hill_tower_sisu
+hutlab2@p18: bash /workspace/src/tools/pipes/buildings/hut_lab2.sh /workspace/results/hutlab2
 invent31@p27: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent31
 people10@p28: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people10 --cands 4
+water17@p19: SKY=qwantani_late_afternoon_puresky SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water17 4 1280
+water18@p19: SKY=qwantani_afternoon_puresky SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water18 4 1280
+water19@p19: SCENES=shore bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water19 3 1280
+water20@p19: SCENES=river bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water20 3 1280
+hutlab3@p18: bash /workspace/src/tools/pipes/buildings/hut_lab3.sh /workspace/results/hutlab2 /workspace/results/hutlab3
+woodlab1@p19: bash /workspace/src/tools/pipes/qa/wood_lab.sh /workspace/results/woodlab1
+woodlab2@p19: VARS='forest|BACKPLATE=forest_grove forest_nodof|BACKPLATE=forest_grove;DOF=0 forest_vhc|BACKPLATE=forest_grove;DOF=0;FIELD_LOOK=AgX_-_Very_High_Contrast epping|BACKPLATE=epping_forest_01;DOF=0 grove_elev30|BACKPLATE=forest_grove;DOF=0;CAM_ELEV=30' bash /workspace/src/tools/pipes/qa/wood_lab.sh /workspace/results/woodlab2
+hutlab4@p19: VARS='meadow|FIELD_GRASS=grass_medium_01,grass_medium_02;FIELD_EDGE=3500;FIELD_GRASS_N=1500;FIELD_DRY=0.6;FRONT_TURN=3;GROUND=leafy_grass;DOF=0 grove|FIELD_GRASS=grass_medium_01,grass_medium_02;FIELD_EDGE=3500;FIELD_GRASS_N=1500;FIELD_DRY=0.6;FRONT_TURN=3;GROUND=leafy_grass;DOF=0;BACKPLATE=forest_grove epping|FIELD_GRASS=grass_medium_01,grass_medium_02;FIELD_EDGE=3500;FIELD_GRASS_N=1500;FIELD_DRY=0.6;FRONT_TURN=3;GROUND=leafy_grass;DOF=0;BACKPLATE=epping_forest_01 grove_vhc|FIELD_GRASS=grass_medium_01,grass_medium_02;FIELD_EDGE=3500;FIELD_GRASS_N=1500;FIELD_DRY=0.6;FRONT_TURN=3;GROUND=leafy_grass;DOF=0;BACKPLATE=forest_grove;FIELD_LOOK=AgX_-_Very_High_Contrast' bash /workspace/src/tools/pipes/buildings/hut_lab.sh /workspace/results/hutlab4

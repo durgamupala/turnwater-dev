@@ -161,7 +161,8 @@ def door_lift(a, t):
   da = abs((a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi); w = max(0.0, 1 - da * RE / 1.7)
   return (DH + 0.35 - zE) * (w * w * (3 - 2 * w)) * max(0.0, 1 - t * 2.5)
 zA = zE + RE * math.tan(PITCH); TH = 0.45
-bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); S = 96; rows = 56
+bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); S = int(os.environ.get('HUT_S', 96)); rows = int(os.environ.get('HUT_ROWS', 56))
+COURSE = float(os.environ.get('HUT_COURSE', 0.06)); STREAK = os.environ.get('HUT_STREAK', '1') == '1'   # lab toggles (hut_lab.sh)
 def cone(off, inner):
   vs = []
   for j in range(rows + 1):
@@ -175,7 +176,7 @@ def cone(off, inner):
         # thatch courses: each ~0.35 m band of bundles laps over the one below (sawtooth along the slope, ragged butts)
         sl = t * RE / math.cos(PITCH); fr = (sl / 0.35 + 0.3 * noise.noise(Vector((a * 11, SEED, 3)))) % 1.0
         nrm = Vector((math.cos(a) * math.sin(PITCH), math.sin(a) * math.sin(PITCH), math.cos(PITCH)))
-        p = p + nrm * 0.06 * (1 - fr) * (1 - t) ** 0.3
+        p = p + nrm * COURSE * (1 - fr) * (1 - t) ** 0.3
       if j == 0: p.z += noise.noise(Vector((a * 9, SEED, 1))) * 0.09; p = p * (1 + noise.noise(Vector((a * 13, SEED, 2))) * 0.02)   # ragged eave
       row.append(bm.verts.new(p))
     vs.append(row)
@@ -194,7 +195,7 @@ for vs, flip in ((outer, False), (inner, True)):
       if not flip:   # weathering: darker rain streaks down the slope and a darker, greener lower skirt (faces -> 2nd material)
         a_ = 2 * math.pi * (i + 0.5) / S; t_ = (j + 0.5) / rows
         streak = noise.noise(Vector((a_ * 14, t_ * 1.2, SEED + 21))) + 0.5 * noise.noise(Vector((a_ * 37, t_ * 3, SEED + 22)))
-        if streak > 0.35 - 0.5 * (1 - t_) ** 2: f.material_index = 1
+        if STREAK and streak > 0.35 - 0.5 * (1 - t_) ** 2: f.material_index = 1
       for l, (di, dj) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
         l[uv].uv = ((i + di) / S * 2 * math.pi * RE / 1.6, (j + dj) / rows * slope / 1.6)
 for i in range(S):                       # eave edge: the thatch thickness seen from below

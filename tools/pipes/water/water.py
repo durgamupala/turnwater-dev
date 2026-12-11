@@ -157,8 +157,7 @@ def ocean(name, size, res, wind, scale, chop, foam_cov, repeat, depth_m=200.0, z
   zs = [v.co.z for v in o.data.vertices]; print('OCEAN', name, len(zs), 'verts, z', round(min(zs), 2), round(max(zs), 2))
   return o, md
 
-if SCENE == 'sea' and SEED % 2 == 0:   # looking down at the surface: centimetre ripples fill the frame (water12 down-views were smooth, realness -4.1..-4.9)
-  for k_, v_ in (('SEA_SIZE', '40'), ('CHOP_M', '5'), ('SEA_CHOP', '1.2'), ('RIPPLE', '1.4')): os.environ.setdefault(k_, v_)
+# (water15: a 40 m fine grid + 5 m chop on down-views made them worse, -4.9..-5.4 with low contrast: reverted)
 CHOP_M = float(os.environ.get('CHOP_M', 16.0)); CHOP = chop_map(CHOP_M, float(os.environ.get('WIND', 9)), 512, SEED) if SCENE in ('sea', 'shore') else None
 params = {'scene': SCENE, 'seed': SEED, 'sky': SKY, 'sun_az_deg': round(math.degrees(SUN_AZ), 1), 'sun_el_deg': round(math.degrees(SUN_EL), 1)}
 cam_d = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cam_d); sc.collection.objects.link(cam); sc.camera = cam
@@ -203,7 +202,7 @@ elif SCENE == 'shore':
     for i in range(N): a = j * (N + 1) + i; fs.append((a, a + 1, a + N + 2, a + N + 1))
   bm_.from_pydata(vs, [], fs); bed = bpy.data.objects.new('bed', bm_); sc.collection.objects.link(bed)
   for p in bm_.polygons: p.use_smooth = True
-  bed.data.materials.append(scan_mat('sand', os.environ.get('SAND', 'dense_sand'), 2.0, tint=(1.3, 1.28, 1.2), wet=(0.05, 0.55)))
+  bed.data.materials.append(scan_mat('sand', os.environ.get('SAND', 'dense_sand'), 2.0, tint=(1.3, 1.28, 1.2), wet=(0.03, 0.2)))
   o, md = ocean('sea', 100, 12, WIND, 0.5, 0.8, 0.45, 4, depth_m=6.0)
   o.location = (-120, -200, 0)
   # shoaling: the solver is deep-water; near the beach wave height falls with depth and the surface never rises
@@ -297,6 +296,13 @@ elif SCENE == 'river':
     ms_ = [o_ for o_ in set(bpy.data.objects) - b_ if o_.type == 'MESH']
     for o_ in ms_: o_.parent = None; o_.location.z = -1000
     if ms_: srcs[nm_] = ms_
+  BT = tuple(float(x) for x in os.environ.get('BANK_TINT', '1.3,1.4,1.05').split(','))   # river6: bank clumps read dark and dead vs the real photos' fresh green
+  for m_ in {sl.material for ms_ in srcs.values() for o_ in ms_ for sl in o_.material_slots if sl.material and sl.material.use_nodes}:
+    for bs_ in [x for x in m_.node_tree.nodes if x.type == 'BSDF_PRINCIPLED']:
+      inp_ = bs_.inputs['Base Color']; nt_ = m_.node_tree; mx_ = nt_.nodes.new('ShaderNodeMix'); mx_.data_type = 'RGBA'; mx_.blend_type = 'MULTIPLY'; mx_.inputs[0].default_value = 1.0
+      if inp_.links: nt_.links.new(inp_.links[0].from_socket, mx_.inputs[6])
+      else: mx_.inputs[6].default_value = inp_.default_value
+      mx_.inputs[7].default_value = (*BT, 1); nt_.links.new(mx_.outputs[2], inp_)
   def hz(x, y):
     dx = abs(x - cl(y)) / (Wr / 2); bank = 1.0 / (1.0 + math.exp(-(dx - 1.05) * 7)); return (0.7) * bank + (-Dr) * (1 - bank) * (0.7 if dx >= 1 else 1 - 0.3 * dx * dx)
   for k in range(int(os.environ.get('BANK_N', 14000)) if srcs else 0):
@@ -308,6 +314,7 @@ elif SCENE == 'river':
     for o_ in srcs[key]:
       d_ = o_.copy(); sc.collection.objects.link(d_); d_.location = (x, y, z - 0.03); d_.rotation_euler.z += rnd.uniform(0, 6.28); d_.scale = o_.scale * sc_
   o, md = ocean('river', 20, 11, 1.2, float(os.environ.get('RIVER_WAVE', 0.015)), 0.3, 0.02, 8, depth_m=Dr, align=0.9, wdir=1.5708); o.location = (-80, -80, 0)
+  os.environ.setdefault('RIPPLE', '0.12')   # slow lowland water is a near mirror (river6 read pale and frosted)
   o.data.materials.append(water_mat((0.8, 0.55, 0.7), (0.6, 0.7, 0.45), body=(0.012, 0.016, 0.01)))   # silty river: dark olive body, mirror surface
   cam.location = Vector((cl(-30) + Wr * 0.8, -30, 2.0)); cam_d.lens = 30
   tgt = Vector((cl(10), 10, -0.5)); cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()

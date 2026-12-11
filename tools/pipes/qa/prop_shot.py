@@ -242,7 +242,7 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
 # overshot contrast by z +1.6 once front-lit, props12). Only the controls tell whether this is right: they must pass first.
 METER = float(os.environ.get('METER', '0' if STUDIO else '0.44'))
 if METER > 0:
-  if not STUDIO: sc.view_settings.look = os.environ.get('FIELD_LOOK', 'AgX - Medium High Contrast')
+  if not STUDIO: sc.view_settings.look = os.environ.get('FIELD_LOOK', 'AgX - Medium High Contrast').replace('_', ' ')
   import numpy as _np
   rx, ry, smp = sc.render.resolution_x, sc.render.resolution_y, sc.cycles.samples
   sc.render.resolution_percentage = 25; sc.cycles.samples = 16; tmp_ = OUT + '.meter.png'
