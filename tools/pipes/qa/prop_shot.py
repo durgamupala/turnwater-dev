@@ -320,16 +320,20 @@ if float(os.environ.get('CAMERA_POST', '1')) > 0:     # what a real camera adds 
 if os.environ.get('UPMASK') == '1':   # build thread, 11 Dec (owner: sledge deck top "still white"): which pixels are the
   # subject's up-facing surfaces (normal z > 0.6, red) vs its other surfaces (green); background black. Same camera, flat
   # emission, Standard view, so invent/colour_gate.py can score sunlit tops separately from sides.
+  def _alive(o):
+    try: return o.name is not None
+    except ReferenceError: return False   # LOD1/LOD2 nodes removed after import (pod run vehicles20)
+  subj = [o for o in obs if _alive(o) and o.type == 'MESH']
   for o in [o for o in bpy.data.objects if o.type == 'MESH']:
-    if o not in obs: o.hide_render = True
+    if o not in subj: o.hide_render = True
   mm = bpy.data.materials.new('tw_upmask'); mm.use_nodes = True; nt = mm.node_tree; nt.nodes.clear()
   geo = nt.nodes.new('ShaderNodeNewGeometry'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(geo.outputs['True Normal'], sep.inputs[0])
   gt = nt.nodes.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = 0.6; nt.links.new(sep.outputs['Z'], gt.inputs[0])
   inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; nt.links.new(gt.outputs[0], inv.inputs[1])
   cc = nt.nodes.new('ShaderNodeCombineColor'); nt.links.new(gt.outputs[0], cc.inputs[0]); nt.links.new(inv.outputs[0], cc.inputs[1])
   em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(cc.outputs[0], em.inputs[0]); out_ = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], out_.inputs[0])
-  for o in obs:
-    if o.type == 'MESH':
+  for o in subj:
+    if True:
       for k in range(len(o.material_slots)): o.material_slots[k].material = mm
       if not o.material_slots: o.data.materials.append(mm)
   w0 = bpy.data.worlds.new('tw_black'); w0.use_nodes = True; w0.node_tree.nodes['Background'].inputs[1].default_value = 0; sc.world = w0
