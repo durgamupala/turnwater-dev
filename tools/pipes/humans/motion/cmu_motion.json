@@ -8,6 +8,7 @@
   "foot_slide_mps": 0.032,
   "penetration_m": -0.02,
   "ground_shift_m": 1.045,
+  "pelvis_h_median": 0.96,
   "verdict": "PASS"
  },
  "Walk_Loop_cmu05_01": {
@@ -19,6 +20,7 @@
   "foot_slide_mps": 0.063,
   "penetration_m": -0.011,
   "ground_shift_m": 1.049,
+  "pelvis_h_median": 0.96,
   "verdict": "PASS"
  },
  "Walk_Loop_cmu07_01": {
@@ -30,6 +32,7 @@
   "foot_slide_mps": 0.051,
   "penetration_m": -0.018,
   "ground_shift_m": 1.036,
+  "pelvis_h_median": 0.99,
   "verdict": "PASS"
  },
  "Jog_Loop_cmu02_03": {
@@ -41,6 +44,7 @@
   "foot_slide_mps": 0.11,
   "penetration_m": -0.021,
   "ground_shift_m": 1.038,
+  "pelvis_h_median": 0.97,
   "verdict": "PASS"
  },
  "Jog_Loop_cmu16_35": {
@@ -52,6 +56,7 @@
   "foot_slide_mps": 0,
   "penetration_m": -0.006,
   "ground_shift_m": 1.048,
+  "pelvis_h_median": 0.99,
   "verdict": "PASS"
  },
  "Sprint_Loop_cmu09_01": {
@@ -63,6 +68,7 @@
   "foot_slide_mps": 0.226,
   "penetration_m": -0.013,
   "ground_shift_m": 1.046,
+  "pelvis_h_median": 0.98,
   "verdict": "FIX"
  },
  "Sprint_Loop_cmu09_02": {
@@ -74,6 +80,7 @@
   "foot_slide_mps": 0.123,
   "penetration_m": -0.033,
   "ground_shift_m": 1.046,
+  "pelvis_h_median": 0.98,
   "verdict": "FIX"
  },
  "Sitting_Idle_Loop_cmu13_04": {
@@ -85,6 +92,7 @@
   "foot_slide_mps": 0.008,
   "penetration_m": -0.007,
   "ground_shift_m": 1.017,
+  "pelvis_h_median": 0.51,
   "verdict": "PASS"
  },
  "SitDown_cmu13_01": {
@@ -96,6 +104,7 @@
   "foot_slide_mps": 0.017,
   "penetration_m": -0.005,
   "ground_shift_m": 1.039,
+  "pelvis_h_median": 0.88,
   "verdict": "PASS"
  },
  "Pickup_cmu26_09": {
@@ -107,6 +116,7 @@
   "foot_slide_mps": 0.008,
   "penetration_m": -0.003,
   "ground_shift_m": 1.031,
+  "pelvis_h_median": 1.0,
   "verdict": "PASS"
  },
  "Pickup_cmu69_70": {
@@ -118,6 +128,7 @@
   "foot_slide_mps": 0.061,
   "penetration_m": -0.002,
   "ground_shift_m": 1.059,
+  "pelvis_h_median": 0.97,
   "verdict": "PASS"
  },
  "Carry_Loop_cmu70_03": {
@@ -129,6 +140,7 @@
   "foot_slide_mps": 0.009,
   "penetration_m": -0.001,
   "ground_shift_m": 1.064,
+  "pelvis_h_median": 0.99,
   "verdict": "PASS"
  },
  "Climb_cmu13_33": {
@@ -140,6 +152,7 @@
   "foot_slide_mps": 0.03,
   "penetration_m": -0.001,
   "ground_shift_m": 1.06,
+  "pelvis_h_median": 1.41,
   "verdict": "PASS"
  },
  "Jump_cmu02_04": {
@@ -151,6 +164,7 @@
   "foot_slide_mps": 0.024,
   "penetration_m": -0.001,
   "ground_shift_m": 1.063,
+  "pelvis_h_median": 0.98,
   "verdict": "PASS"
  },
  "Jump_cmu13_10": {
@@ -162,6 +176,7 @@
   "foot_slide_mps": 0.079,
   "penetration_m": -0.007,
   "ground_shift_m": 1.055,
+  "pelvis_h_median": 1.03,
   "verdict": "PASS"
  },
  "Sweep_cmu13_23": {
@@ -173,6 +188,7 @@
   "foot_slide_mps": 0.024,
   "penetration_m": -0.003,
   "ground_shift_m": 1.061,
+  "pelvis_h_median": 0.98,
   "verdict": "PASS"
  },
  "Drink_cmu13_09": {
@@ -184,6 +200,7 @@
   "foot_slide_mps": 0.009,
   "penetration_m": -0.0,
   "ground_shift_m": 1.077,
+  "pelvis_h_median": 0.97,
   "verdict": "PASS"
  },
  "Wave_cmu13_26": {
@@ -195,6 +212,7 @@
   "foot_slide_mps": 0.031,
   "penetration_m": -0.008,
   "ground_shift_m": 1.052,
+  "pelvis_h_median": 0.97,
   "verdict": "PASS"
  },
  "Dance_cmu05_02": {
@@ -206,6 +224,7 @@
   "foot_slide_mps": 0.115,
   "penetration_m": -0.001,
   "ground_shift_m": 1.069,
+  "pelvis_h_median": 0.92,
   "verdict": "PASS"
  },
  "Punch_cmu02_05": {
@@ -217,6 +236,7 @@
   "foot_slide_mps": 0.022,
   "penetration_m": -0.003,
   "ground_shift_m": 1.057,
+  "pelvis_h_median": 0.95,
   "verdict": "PASS"
  },
  "Kick_cmu10_01": {
@@ -228,6 +248,7 @@
   "foot_slide_mps": 0.019,
   "penetration_m": -0.003,
   "ground_shift_m": 1.043,
+  "pelvis_h_median": 0.97,
   "verdict": "PASS"
  },
  "Crouch_cmu13_29": {
@@ -239,6 +260,7 @@
   "foot_slide_mps": 0.02,
   "penetration_m": -0.014,
   "ground_shift_m": 1.049,
+  "pelvis_h_median": 0.96,
   "verdict": "PASS"
  },
  "Push_cmu80_19": {
@@ -250,6 +272,7 @@
   "foot_slide_mps": 0.013,
   "penetration_m": -0.026,
   "ground_shift_m": 1.051,
+  "pelvis_h_median": 1.03,
   "verdict": "PASS"
  },
  "Stretch_cmu42_01": {
@@ -261,6 +284,7 @@
   "foot_slide_mps": 0.028,
   "penetration_m": -0.003,
   "ground_shift_m": 1.061,
+  "pelvis_h_median": 0.97,
   "verdict": "PASS"
  },
  "Swim_Loop_cmu79_02": {
@@ -272,6 +296,7 @@
   "foot_slide_mps": 0.241,
   "penetration_m": -0.003,
   "ground_shift_m": 1.119,
+  "pelvis_h_median": 0.97,
   "verdict": "FIX"
  },
  "Wash_cmu02_10": {
@@ -283,6 +308,7 @@
   "foot_slide_mps": 0.013,
   "penetration_m": -0.006,
   "ground_shift_m": 1.053,
+  "pelvis_h_median": 0.99,
   "verdict": "PASS"
  },
  "Wash_cmu13_20": {
@@ -294,6 +320,187 @@
   "foot_slide_mps": 0.015,
   "penetration_m": -0.007,
   "ground_shift_m": 1.054,
+  "pelvis_h_median": 0.98,
+  "verdict": "PASS"
+ },
+ "Idle_Talk_Loop_cmu18_08": {
+  "locked_frames": 1020,
+  "frames": 522,
+  "src": "18_08.bvh",
+  "scale": 0.058,
+  "yaw_deg": 0.0,
+  "foot_slide_mps": 0.009,
+  "penetration_m": -0.001,
+  "ground_shift_m": 1.066,
+  "pelvis_h_median": 0.98,
+  "verdict": "PASS"
+ },
+ "Gesture_Loop_cmu19_10": {
+  "locked_frames": 448,
+  "frames": 452,
+  "src": "19_10.bvh",
+  "scale": 0.056,
+  "yaw_deg": 0.0,
+  "foot_slide_mps": 0.033,
+  "penetration_m": -0.009,
+  "ground_shift_m": 1.05,
+  "pelvis_h_median": 0.98,
+  "verdict": "PASS"
+ },
+ "Sitting_Eat_Loop_cmu79_12": {
+  "locked_frames": 514,
+  "frames": 257,
+  "src": "79_12.bvh",
+  "scale": 0.058,
+  "yaw_deg": -0.0,
+  "foot_slide_mps": 0.0,
+  "penetration_m": 0,
+  "ground_shift_m": 1.063,
+  "pelvis_h_median": 0.49,
+  "verdict": "PASS"
+ },
+ "Sitting_Work_Loop_cmu79_05": {
+  "locked_frames": 490,
+  "frames": 245,
+  "src": "79_05.bvh",
+  "scale": 0.058,
+  "yaw_deg": -0.0,
+  "foot_slide_mps": 0.0,
+  "penetration_m": 0,
+  "ground_shift_m": 1.063,
+  "pelvis_h_median": 0.49,
+  "verdict": "PASS"
+ },
+ "Sitting_Hold_Loop_cmu79_89": {
+  "locked_frames": 444,
+  "frames": 222,
+  "src": "79_89.bvh",
+  "scale": 0.058,
+  "yaw_deg": -0.0,
+  "foot_slide_mps": 0.0,
+  "penetration_m": 0,
+  "ground_shift_m": 1.063,
+  "pelvis_h_median": 0.49,
+  "verdict": "PASS"
+ },
+ "Sitting_Groom_Loop_cmu79_84": {
+  "locked_frames": 438,
+  "frames": 219,
+  "src": "79_84.bvh",
+  "scale": 0.058,
+  "yaw_deg": -0.0,
+  "foot_slide_mps": 0.0,
+  "penetration_m": 0,
+  "ground_shift_m": 1.063,
+  "pelvis_h_median": 0.49,
+  "verdict": "PASS"
+ },
+ "Sitting_Sad_Loop_cmu22_03": {
+  "locked_frames": 368,
+  "frames": 203,
+  "src": "22_03.bvh",
+  "scale": 0.058,
+  "yaw_deg": 0.0,
+  "foot_slide_mps": 0.013,
+  "penetration_m": -0.004,
+  "ground_shift_m": 1.015,
+  "pelvis_h_median": 0.73,
+  "verdict": "PASS"
+ },
+ "Stir_Loop_cmu79_13": {
+  "locked_frames": 310,
+  "frames": 166,
+  "src": "79_13.bvh",
+  "scale": 0.058,
+  "yaw_deg": -0.0,
+  "foot_slide_mps": 0.024,
+  "penetration_m": -0.002,
+  "ground_shift_m": 1.127,
+  "pelvis_h_median": 0.96,
+  "verdict": "PASS"
+ },
+ "Crouch_Walk_Loop_cmu77_29": {
+  "locked_frames": 648,
+  "frames": 526,
+  "src": "77_29.bvh",
+  "scale": 0.063,
+  "yaw_deg": 0.0,
+  "foot_slide_mps": 0.05,
+  "penetration_m": -0.008,
+  "ground_shift_m": 1.066,
+  "pelvis_h_median": 0.93,
+  "verdict": "PASS"
+ },
+ "Crouch_Walk_Loop_cmu17_03": {
+  "locked_frames": 2066,
+  "frames": 1589,
+  "src": "17_03.bvh",
+  "scale": 0.059,
+  "yaw_deg": -0.0,
+  "foot_slide_mps": 0.054,
+  "penetration_m": -0.034,
+  "ground_shift_m": 1.061,
+  "pelvis_h_median": 0.84,
+  "verdict": "FIX"
+ },
+ "Eat_Loop_cmu79_12": {
+  "locked_frames": 505,
+  "frames": 257,
+  "src": "79_12.bvh",
+  "scale": 0.058,
+  "yaw_deg": -0.0,
+  "foot_slide_mps": 0.015,
+  "penetration_m": -0.0,
+  "ground_shift_m": 1.122,
+  "pelvis_h_median": 0.96,
+  "verdict": "PASS"
+ },
+ "Work_Loop_cmu79_05": {
+  "locked_frames": 470,
+  "frames": 245,
+  "src": "79_05.bvh",
+  "scale": 0.058,
+  "yaw_deg": -0.0,
+  "foot_slide_mps": 0.008,
+  "penetration_m": -0.001,
+  "ground_shift_m": 1.128,
+  "pelvis_h_median": 0.96,
+  "verdict": "PASS"
+ },
+ "Hold_Loop_cmu79_89": {
+  "locked_frames": 429,
+  "frames": 222,
+  "src": "79_89.bvh",
+  "scale": 0.058,
+  "yaw_deg": -0.0,
+  "foot_slide_mps": 0.014,
+  "penetration_m": -0.001,
+  "ground_shift_m": 1.064,
+  "pelvis_h_median": 0.99,
+  "verdict": "PASS"
+ },
+ "Groom_Loop_cmu79_84": {
+  "locked_frames": 432,
+  "frames": 219,
+  "src": "79_84.bvh",
+  "scale": 0.058,
+  "yaw_deg": -0.0,
+  "foot_slide_mps": 0.019,
+  "penetration_m": -0.001,
+  "ground_shift_m": 1.07,
+  "pelvis_h_median": 0.98,
+  "verdict": "PASS"
+ },
+ "Sitting_Talk_Loop_cmu18_08": {
+  "locked_frames": 1044,
+  "frames": 522,
+  "src": "18_08.bvh",
+  "scale": 0.058,
+  "yaw_deg": 0.0,
+  "foot_slide_mps": 0.0,
+  "penetration_m": 0,
+  "ground_shift_m": 1.059,
+  "pelvis_h_median": 0.49,
   "verdict": "PASS"
  }
 }

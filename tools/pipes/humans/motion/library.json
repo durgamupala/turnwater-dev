@@ -1,25 +1,115 @@
 {
  "_source": "CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH conversion github.com/una-dinosauria/cmu-mocap. May be used in commercial products; the raw data must not be resold. Names: <game slot>_cmu<clip>; *_Loop clips are made in-place.",
  "clips": {
-  "Walk_Loop": ["02_01", "05_01", "07_01"],
-  "Jog_Loop": ["02_03", "16_35"],
-  "Sprint_Loop": ["09_01", "09_02"],
-  "Sitting_Idle_Loop": ["13_04"],
-  "SitDown": ["13_01"],
-  "Pickup": ["26_09", "69_70"],
-  "Carry_Loop": ["70_03"],
-  "Climb": ["13_33"],
-  "Jump": ["02_04", "13_10"],
-  "Sweep": ["13_23"],
-  "Drink": ["13_09"],
-  "Wave": ["13_26"],
-  "Dance": ["05_02"],
-  "Punch": ["02_05"],
-  "Kick": ["10_01"],
-  "Crouch": ["13_29"],
-  "Push": ["80_19"],
-  "Stretch": ["42_01"],
-  "Swim_Loop": ["79_02"],
-  "Wash": ["02_10", "13_20"]
+  "Walk_Loop": [
+   "02_01",
+   "05_01",
+   "07_01"
+  ],
+  "Jog_Loop": [
+   "02_03",
+   "16_35"
+  ],
+  "Sprint_Loop": [
+   "09_01",
+   "09_02"
+  ],
+  "Sitting_Idle_Loop": [
+   "13_04"
+  ],
+  "SitDown": [
+   "13_01"
+  ],
+  "Pickup": [
+   "26_09",
+   "69_70"
+  ],
+  "Carry_Loop": [
+   "70_03"
+  ],
+  "Climb": [
+   "13_33"
+  ],
+  "Jump": [
+   "02_04",
+   "13_10"
+  ],
+  "Sweep": [
+   "13_23"
+  ],
+  "Drink": [
+   "13_09"
+  ],
+  "Wave": [
+   "13_26"
+  ],
+  "Dance": [
+   "05_02"
+  ],
+  "Punch": [
+   "02_05"
+  ],
+  "Kick": [
+   "10_01"
+  ],
+  "Crouch": [
+   "13_29"
+  ],
+  "Push": [
+   "80_19"
+  ],
+  "Stretch": [
+   "42_01"
+  ],
+  "Swim_Loop": [
+   "79_02"
+  ],
+  "Wash": [
+   "02_10",
+   "13_20"
+  ],
+  "Idle_Talk_Loop": [
+   "18_08"
+  ],
+  "Gesture_Loop": [
+   "19_10"
+  ],
+  "Sitting_Eat_Loop": [
+   "79_12@13_04#450"
+  ],
+  "Sitting_Work_Loop": [
+   "79_05@13_04#450"
+  ],
+  "Sitting_Hold_Loop": [
+   "79_89@13_04#450"
+  ],
+  "Sitting_Groom_Loop": [
+   "79_84@13_04#450"
+  ],
+  "Sitting_Sad_Loop": [
+   "22_03"
+  ],
+  "Stir_Loop": [
+   "79_13"
+  ],
+  "Crouch_Walk_Loop": [
+   "77_29",
+   "17_03"
+  ],
+  "Eat_Loop": [
+   "79_12"
+  ],
+  "Work_Loop": [
+   "79_05"
+  ],
+  "Hold_Loop": [
+   "79_89"
+  ],
+  "Groom_Loop": [
+   "79_84"
+  ],
+  "Sitting_Talk_Loop": [
+   "18_08@13_04#450"
+  ]
  }
 }

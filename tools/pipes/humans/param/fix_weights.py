@@ -1,6 +1,6 @@
 # Keep thigh skin weights off the belly (wear thread 11 Dec: in Crouch_Idle_Loop Ama's thigh-front skin rose through
 # the belly to waist level, 16 mm deep, poking belts). Heat weights let the thigh reach ~0.69 H; real hip flexion
-# folds at the groin crease. Above the thigh head the thigh weight fades out (front: +1..+6 cm, back: +3..+9 cm, so
+# folds at the groin crease. Above the thigh head the thigh weight fades out (front: +0..+3 cm (Ama's left hip still reached the belt at +1..+6), back: +3..+9 cm, so
 # buttocks still follow the leg); what is removed goes to the pelvis.
 #   blender -b -P fix_weights.py -- IN_bl.glb OUT_bl.glb
 import bpy, sys, json
@@ -19,7 +19,7 @@ for n in ('thigh_l', 'thigh_r'):
     w = next((x.weight for x in v.groups if x.group == g.index), 0)
     if w <= 0: continue
     dz = v.co.z - hz; front = v.co.y < py   # body faces -Y
-    keep = 1 - (ss(dz, 0.01, 0.06) if front else ss(dz, 0.03, 0.09))
+    keep = 1 - (ss(dz, 0.0, 0.03) if front else ss(dz, 0.03, 0.09))
     if keep < 1:
       g.add([v.index], w * keep, 'REPLACE'); pel.add([v.index], w * (1 - keep), 'ADD'); moved += 1
   zs = [v.co.z for v in b.data.vertices if any(x.group == g.index and x.weight > 0.05 for x in v.groups)]

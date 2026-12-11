@@ -30,6 +30,7 @@ T0 = {n: rest(tgt, n) for n in MAP.values() if n in tgt.data.bones}
 tleg = (T0['thigh_l'].translation - rest(tgt, 'foot_l').translation).length + 1e-6
 report = {}
 for spec in CLIPS:
+  spec, _, lower = spec.partition('@')   # 'upper.bvh:Name[:s:e]@lower.bvh#frame': legs + pelvis held from a seated frame
   p = spec.split(':'); path, name = p[0], p[1]; s0 = int(p[2]) if len(p) > 2 else None; s1 = int(p[3]) if len(p) > 3 else None
   b1 = set(bpy.data.objects)
   bpy.ops.import_anim.bvh(filepath=path, global_scale=1.0, frame_start=1, use_fps_scale=True, update_scene_fps=False, update_scene_duration=False, rotate_mode='NATIVE')
@@ -52,6 +53,20 @@ for spec in CLIPS:
     ds = (Y.to_3x3() @ S0[s].to_3x3() @ Vector((0, 1, 0))).normalized(); dt = (T0[t].to_3x3() @ Vector((0, 1, 0))).normalized()
     Al[t] = dt.rotation_difference(ds).to_matrix()
   src.animation_data.action = act
+  LOW = {}
+  if lower:
+    lp, lf = lower.split('#'); b2 = set(bpy.data.objects)
+    bpy.ops.import_anim.bvh(filepath=lp, global_scale=1.0, frame_start=1, use_fps_scale=True, update_scene_fps=False, update_scene_duration=False, rotate_mode='NATIVE')
+    lo = [o for o in bpy.data.objects if o not in b2][0]; la = lo.animation_data.action; lo.animation_data.action = None
+    for pb in lo.pose.bones: pb.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update(); L0 = {s_: rest(lo, s_) for s_ in MAP if s_ in lo.data.bones}
+    lo.animation_data.action = la; sc.frame_set(int(lf))
+    for s_, t in MAP.items():
+      if t not in Al or s_ not in L0 or not (t == 'pelvis' or t.split('_')[0] in ('thigh', 'calf', 'foot', 'ball')): continue
+      D = Y.to_3x3() @ (amat(lo, s_).to_3x3() @ L0[s_].to_3x3().inverted()) @ Y.to_3x3().inverted()
+      LOW[t] = D @ Al[t] @ T0[t].to_3x3()
+    LOW['_hip'] = Y.to_3x3() @ (amat(lo, 'Hips').translation - L0['Hips'].translation) * k
+    bpy.data.objects.remove(lo, do_unlink=True); bpy.data.actions.remove(la)
   ac = bpy.data.actions.new(name); tgt.animation_data.action = ac
   order = [n for n in [b.name for b in tgt.data.bones] if n in Al]
   hips0 = S0['Hips'].translation.copy()
@@ -64,8 +79,14 @@ for spec in CLIPS:
     for s, t in MAP.items():
       if t not in Al: continue
       D = Y.to_3x3() @ (amat(src, s).to_3x3() @ S0[s].to_3x3().inverted()) @ Y.to_3x3().inverted()
-      M = (D @ Al[t] @ T0[t].to_3x3()).to_4x4()
-      if t == 'pelvis':
+      R_ = D @ Al[t] @ T0[t].to_3x3()
+      if LOW:
+        if t == 'pelvis': Rpu = R_.copy()
+        R_ = LOW[t] if t in LOW else LOW['pelvis'] @ Rpu.inverted() @ R_   # upper body rides on the seated pelvis
+      M = R_.to_4x4()
+      if t == 'pelvis' and LOW:
+        off = LOW['_hip'].copy(); off.z -= g; M.translation = T0['pelvis'].translation + off
+      elif t == 'pelvis':
         hp = amat(src, 'Hips').translation - hips0
         if inplace:
           u = (f - f0) / max(1, f1 - f0); tr = (ha - hips0) + (hb - ha) * u; hp = hp - Vector((tr.x, tr.y, 0))
@@ -117,7 +138,7 @@ for spec in CLIPS:
     turn(ca, Aa - K, W_ - K, K)
     M = Rf.to_4x4(); M.translation = (tgt.matrix_world @ fo.matrix).translation; fo.matrix = tgt.matrix_world.inverted() @ M
     bpy.context.view_layer.update()
-  feet = {'l': [], 'r': []}; minz = []
+  feet = {'l': [], 'r': []}; minz = []; pz = []
   for f in range(f0, f1 + 1):
     minz.append(pose(f, g))
     for sd in 'lr':
@@ -125,6 +146,7 @@ for spec in CLIPS:
     for t in order + [n + sd for n in ('thigh_', 'calf_', 'foot_') for sd in 'lr' if n + sd not in order]: tgt.pose.bones[t].keyframe_insert('rotation_quaternion', frame=f - f0 + 1, group=t)
     tgt.pose.bones['pelvis'].keyframe_insert('location', frame=f - f0 + 1, group='pelvis')
     for sd in 'lr': feet[sd].append(np.array(amat(tgt, 'ball_' + sd).translation))
+    pz.append(amat(tgt, 'pelvis').translation.z)
   # gates
   slide = []
   for sd in 'lr':
@@ -138,7 +160,8 @@ for spec in CLIPS:
     if planted.any(): slide.append(float(np.median(v[planted])))
   pen = float(np.percentile(np.array(minz), 1))
   r = {'locked_frames': sum(len(v) for v in lock.values()), 'frames': f1 - f0 + 1, 'src': os.path.basename(path), 'scale': round(k, 3), 'yaw_deg': round(math.degrees(yaw), 1),
-       'foot_slide_mps': round(max(slide) if slide else 0, 3), 'penetration_m': round(min(0, pen - fl), 3), 'ground_shift_m': round(g, 3)}
+       'foot_slide_mps': round(max(slide) if slide else 0, 3), 'penetration_m': round(min(0, pen - fl), 3), 'ground_shift_m': round(g, 3),
+       'pelvis_h_median': round(float(np.median(pz)) / T0['pelvis'].translation.z, 2)}   # ~1 standing, ~0.55-0.75 seated on a stool, ~0.3 seated on the ground or lying
   r['verdict'] = 'PASS' if r['foot_slide_mps'] < 0.15 and r['penetration_m'] > -0.03 else 'FIX'
   report[name] = r; print('RETARGET', name, json.dumps(r), flush=True)
   ac.use_fake_user = True; tgt.animation_data.action = None

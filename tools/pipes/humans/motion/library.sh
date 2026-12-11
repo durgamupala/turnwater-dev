@@ -8,10 +8,16 @@ if [ ! -d $C/.git ]; then git clone -q --depth 1 --filter=blob:none --no-checkou
 ARGS=$(python3 - $H/library.json <<'PY'
 import json, sys
 L = json.load(open(sys.argv[1]))['clips']
-print(' '.join('%s:%s_cmu%s' % ('data/%03d/%s.bvh' % (int(c.split('_')[0]), c), slot, c) for slot, cs in L.items() for c in cs))
+f = lambda c: 'data/%03d/%s.bvh' % (int(c.split('_')[0]), c)
+out = []
+for slot, cs in L.items():
+  for c in cs:
+    up, _, low = c.partition('@')   # '79_12@13_04#600': upper body of 79_12 on the seated legs of 13_04 frame 600
+    out.append('%s:%s_cmu%s' % (f(up), slot, up) + ('@%s#%s' % (f(low.split('#')[0]), low.split('#')[1]) if low else ''))
+print(' '.join(out))
 PY
 )
-FILES=$(for a in $ARGS; do echo ${a%%:*}; done)
+FILES=$(for a in $ARGS; do echo ${a%%:*}; l=${a#*@}; [ "$l" != "$a" ] && echo ${l%%#*}; done | sort -u)
 ( cd $C && git checkout -q HEAD -- $FILES )
-SPECS=$(for a in $ARGS; do echo $C/$a; done)
+SPECS=$(for a in $ARGS; do b=$C/$a; echo ${b/@/@$C/}; done)
 $BL -b -P $H/retarget.py -- $(dirname $H)/../people/assets/skeleton.glb $O/cmu_motion.glb $SPECS 2>&1 | grep -E '^RETARGET|Error' | cut -c1-260
