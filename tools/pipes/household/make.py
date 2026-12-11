@@ -1471,7 +1471,7 @@ elif RECIPE == 'straw_bed':
   # and a straw pillow. Head at +y.
   W_, L_, Hf = 1.4, 2.0, 0.24; parts = []
   wood = scan_mat('bed planks', os.environ.get('WOOD', 'rough_wood'), '2k', rough_min=0.55, sat=0.7, target=(0.42, 0.32, 0.22))
-  sack = scan_mat('straw sack linen', 'waffle_pique_cotton', '1k', rough_min=0.8, sat=0.5, target=(0.60, 0.54, 0.42))
+  sack = scan_mat('straw sack linen', 'rough_linen', '1k', rough_min=0.85, sat=0.6, target=(0.58, 0.52, 0.40))   # coarse homespun (waffle pique read as a modern mattress)
   wool = scan_mat('blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.6, target=(0.30, 0.23, 0.17))   # undyed brown wool
   for (sx_, sy_, sz_, c_, g_) in ((0.05, L_, Hf, (-W_ / 2 + 0.025, 0, Hf / 2), 1), (0.05, L_, Hf, (W_ / 2 - 0.025, 0, Hf / 2), 1), (W_ - 0.1, 0.05, Hf, (0, -L_ / 2 + 0.025, Hf / 2), 0), (W_ - 0.1, 0.05, Hf + 0.1, (0, L_ / 2 - 0.025, (Hf + 0.1) / 2), 0), (W_ - 0.1, L_ - 0.1, 0.025, (0, 0, 0.06), 0)):
     b = bm_box(sx_, sy_, sz_, c_, bevel=0.005, seg=2)
@@ -1481,8 +1481,11 @@ elif RECIPE == 'straw_bed':
     for sy in (-1, 1): parts.append(mesh_obj(ID + '_peg%d%d' % (sx, sy), bm_taper_leg((sx * (W_ / 2 - 0.025), sy * (L_ / 2 - 0.025), Hf + 0.02), (sx * (W_ / 2 - 0.025), sy * (L_ / 2 - 0.025), Hf - 0.08), 0.03, 0.025, round_=True, seg=10), wood, grain=2))
   st = 0.0725; sh_ = 0.22; m = bm_box(W_ - 0.11, L_ - 0.11, sh_, (0, 0, st + sh_ / 2), bevel=0.07, seg=5)
   bmesh.ops.subdivide_edges(m, edges=[e for e in m.edges if all(v.co.z > st + sh_ - 0.002 for v in e.verts)], cuts=12, use_grid_fill=True)
+  bmesh.ops.subdivide_edges(m, edges=m.edges[:], cuts=1, use_grid_fill=True); m.normal_update()
+  for v in m.verts:   # the whole sack bulges and sags unevenly (sides too), seams pull in at the edges
+    if v.co.z > st + 0.01: v.co += v.normal * (0.012 * noise.noise(v.co * 4 + Vector((3, 1, 2))) + 0.004 * noise.noise(v.co * 15))
   for v in m.verts:
-    if v.co.z > st + 0.05: v.co.z += 0.02 * (1 - (2 * v.co.x / W_) ** 2) * (1 - (2 * v.co.y / L_) ** 2) + 0.018 * noise.noise(v.co * 3) + 0.006 * noise.noise(v.co * 11)   # straw packs in lumps
+    if v.co.z > st + 0.05: v.co.z += 0.02 * (1 - (2 * v.co.x / W_) ** 2) * (1 - (2 * v.co.y / L_) ** 2) + 0.03 * noise.noise(v.co * 3.5) + 0.01 * noise.noise(v.co * 12)   # straw packs in lumps
   def top_at(x0, y0, hw, hd):   # lumpy straw gives under weight: press the lumps under a pillow/blanket flat at their median height
     vs_ = [v for v in m.verts if abs(v.co.x - x0) < hw and abs(v.co.y - y0) < hd and v.co.z > st + sh_ - 0.03]; z_ = sorted(v.co.z for v in vs_)[len(vs_) // 2]
     for v in vs_: v.co.z = z_ - 0.001   # straw packs level under the weight
