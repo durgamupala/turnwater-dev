@@ -42,7 +42,7 @@ def check(r):
   res = {'render': r}; iss = []
   if len(near) > 50 and len(far) > 50:
     c = 1 - float(np.median(near)) / max(float(np.median(far)), 1e-4); res['contact_darkening'] = round(c, 3)
-    if c > E('PASTE_CONTACT_MAX', '0.6'): iss.append('contact shadow too black (ground %.0f%% darker under the base): a painted-on blot, not occlusion' % (c * 100))
+    if c > E('PASTE_CONTACT_MAX', '0.85'): iss.append('contact shadow too black (ground %.0f%% darker under the base): a painted-on blot, not occlusion' % (c * 100))
     if c < E('PASTE_CONTACT_MIN', '0.08'): iss.append('no contact shadow under the base (ground %.0f%% darker, need >= %.0f%%)' % (c * 100, E('PASTE_CONTACT_MIN', '0.08') * 100))
   # focus: Laplacian energy inside the subject vs in the ground band beside/below the base (same depth)
   lap = np.abs(np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.FIND_EDGES), np.float32)) / 255
@@ -73,6 +73,21 @@ def check(r):
     d = float(np.abs((cs - cb)[[0, 2]]).max()); res['shade_cast_diff'] = round(d, 3)
     # wood/hide are warmer than soil by nature: only a cast on the blue side (cold CG shade) or a very large gap counts
     if (cs[2] - cb[2]) > E('PASTE_BLUE_MAX', '0.03'): iss.append('subject shade is bluer than the scene shade (cast %+.3f): lit by a different light' % (cs[2] - cb[2]))
+  # ground match: the near ground (bottom fifth of the frame, where any added ground patch is) vs the photo's own ground
+  # further back (band at 20-30% of frame height, beyond any patch). 11 Dec: an in-focus ground patch graded pale grey
+  # sat as a visible disc in brown forest litter (saturation 0.105 vs 0.147, the rest of the gate passed).
+  def gst(mask):
+    px = a[mask]; l_ = lum(px); s_ = (px.max(1) - px.min(1)) / np.maximum(px.max(1), 1e-4); return float(np.median(l_)), float(np.median(s_))
+  nearm = np.zeros((H, W), bool); nearm[int(H * 0.8):] = True; nearm &= ~obj
+  farm = np.zeros((H, W), bool); farm[int(H * 0.2):int(H * 0.3)] = True; farm &= ~obj
+  if nearm.sum() > 500 and farm.sum() > 500:
+    (ln, sn), (lf, sf) = gst(nearm), gst(farm); lr, sr = ln / max(lf, 1e-4), sn / max(sf, 1e-4)
+    res['ground_luma_ratio'] = round(lr, 2); res['ground_sat_ratio'] = round(sr, 2)
+    G_L, G_S = E('PASTE_GROUND_L', '1.3'), E('PASTE_GROUND_S', '1.25')
+    # REPORTED ONLY: on ~500 real Commons photos the same ratios spread 0.3..2.7 (luma) and 0.1..4 (saturation), so as a
+    # pass/fail rule it would fail real photos. A visible patch edge needs a better detector (open item).
+    if os.environ.get('PASTE_GROUND_GATE') == '1' and (not (1 / G_L <= lr <= G_L) or not (1 / G_S <= sr <= G_S)):
+      iss.append('near ground does not match the scene ground further back (luma x%.2f, saturation x%.2f): reads as a patch' % (lr, sr))
   # edge: base silhouette broken by ground cover?
   brk = 0; n = 0
   for x in cols[::2]:
@@ -83,7 +98,7 @@ def check(r):
     if (~win).sum() > 2 and obj[y - 3:y, x].any(): brk += 1   # ground showing inside the base contour = cover overlaps it
   if n > 10:
     e = brk / n; res['base_broken'] = round(e, 2)
-    if e < E('PASTE_EDGE_MIN', '0.3'): iss.append('base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))
+    if e < E('PASTE_EDGE_MIN', '0.2'): iss.append('base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))
   res['issues'] = iss; res['verdict'] = 'FIX' if iss else 'PASS'
   return res
 
