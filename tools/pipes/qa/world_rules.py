@@ -9,7 +9,8 @@
 #              before anyone passes, a 1.75 m person can walk in (qa/usable.py)
 #   contain  : containers hold their liquid/contents when upright (qa/use_props.py container/bag)
 # Runs in Blender:  blender -b -P world_rules.py -- OUT.json FILE.glb KIND [--motion M.glb]
-#   KIND = item | container | figure | building   (figure: solids over all motion frames, rest+stable in rest pose)
+#   KIND = item | container | figure | building | wall   (figure: solids over all motion frames, rest+stable in an idle
+#   clip; wall: hung on a wall plane, judged by 'hang' instead of floor rest/stable)
 # Game files that are meshopt-packed are unpacked first with qa/unpack.mjs (UNPACK env = node command prefix).
 import bpy, sys, os, json, math, subprocess, tempfile
 import numpy as np
@@ -34,7 +35,7 @@ def run(script, args):
   return ('\n'.join(l for l in r.stdout.splitlines() if l.split(' ')[0].isupper() and len(l.split(' ')[0]) > 3) + '\n' + r.stderr[-800:])[-2000:]
 # --- solids (separate process: it poses armatures)
 pj = OUT + '.penetrate.json'
-log = run('penetrate.py', [pj, G, '--ground'] + (['--motion', MOTION] if MOTION else []))
+log = run('penetrate.py', [pj, G] + ([] if KIND == 'wall' else ['--ground']) + (['--motion', MOTION] if MOTION else []))
 try: pr = json.load(open(pj)); rep['rules']['solids'] = {'verdict': pr['verdict'], 'frames': pr['frames'], 'worst': pr['hits'][:5]}
 except Exception as e: rep['rules']['solids'] = {'verdict': 'ERROR', 'log': log[-400:]}
 # --- rest + stable (rest pose, LOD0 only)
@@ -126,6 +127,23 @@ if isinstance(extras, dict) and extras.get('rooted'):
   else: off = float(np.linalg.norm(com[:2] - foot.mean(0))) if len(foot) else 0.0
   rep['rules']['stable'] = {'rooted': True, 'com': [round(x, 3) for x in com], 'com_outside_base_m': round(off, 3), 'issues': ['leans: centre of mass %.2f m outside the base (> 25%% of the height)' % off] if off > 0.25 * hh else [],
                             'verdict': 'FAIL' if off > 0.25 * hh else 'PASS'}
+# wall-hung things (household 11 Dec: pictures, mirrors; root = hook at the origin, tw mount='wall', wall_plane_y):
+# no floor rest/stability; instead nothing behind the wall, the back bears on the wall over >= 60% of the width and
+# height, and everything hangs below the hook
+if KIND == 'wall':
+  wy = float(extras.get('wall_plane_y', 0.0)) if isinstance(extras, dict) else 0.0; iss = []
+  side = 1.0 if (V[:, 1] - wy).mean() < 0 else -1.0                   # the item sits on the -y side unless built the other way
+  behind = float((side * (V[:, 1] - wy)).max())
+  if behind > 0.001: iss.append('%.0f mm behind the wall plane' % (behind * 1000))
+  back = V[side * (V[:, 1] - wy) > -0.005]
+  wx = float(V[:, 0].max() - V[:, 0].min()); hz = float(V[:, 2].max() - V[:, 2].min())
+  if len(back) < 3: iss.append('the back never touches the wall')
+  else:
+    fx = float(back[:, 0].max() - back[:, 0].min()) / max(wx, 1e-4); fz = float(back[:, 2].max() - back[:, 2].min()) / max(hz, 1e-4)
+    if min(fx, fz) < 0.6: iss.append('back bears on the wall over only %.0f%% x %.0f%% of its width x height' % (fx * 100, fz * 100))
+  if float(V[:, 2].max()) > 0.001: iss.append('reaches %.0f mm above its hook' % (float(V[:, 2].max()) * 1000))
+  rep['rules'].pop('rest', None); rep['rules'].pop('stable', None)
+  rep['rules']['hang'] = {'behind_wall_mm': round(behind * 1000, 1), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
 # --- buildings and containers reuse their own gates
 multi = any(isinstance(json.loads(o['tw']) if isinstance(o.get('tw'), str) else o.get('tw'), dict) and 'storeys' in (json.loads(o['tw']) if isinstance(o['tw'], str) else o['tw']) for o in sc.objects if o.get('tw'))
 if KIND == 'building' and multi:   # plan-built houses (buildings/house.py): building_gate walks every storey with every door open, climbs stairs, swings every leaf
