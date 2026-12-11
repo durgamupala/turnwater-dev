@@ -59,7 +59,7 @@ def features(y, sr, cue):
   return out
 
 # features compared to the real recordings (z against their spread); 'band' compared as a profile distance
-KEYS = {'loop': ['centroid', 'centroid_sd', 'flatness', 'rolloff', 'dyn_sd', 'mod_slow', 'mod_mid', 'mod_fast', 'onsets_s'],
+KEYS = {'music': ['centroid', 'flatness', 'rolloff', 'dyn_sd'], 'loop': ['centroid', 'centroid_sd', 'flatness', 'rolloff', 'dyn_sd', 'mod_slow', 'mod_mid', 'mod_fast', 'onsets_s'],
         'shot': ['centroid', 'flatness', 'rolloff', 'attack_ms', 'decay30_ms']}
 LOGK = {'centroid', 'rolloff', 'onsets_s', 'attack_ms', 'decay30_ms'}
 ZMAX = 2.5
@@ -103,12 +103,13 @@ def seam(y, sr):
   d = np.abs(np.diff(y)); jump = abs(y[0] - y[-1]); pj = float(np.percentile(d, 99.9))
   w = 1024; a = np.concatenate([y[-w:], y[:w]]); fr = lambda x: np.abs(np.fft.rfft(x * np.hanning(len(x))))
   def fluxat(x, i): return float(np.sum(np.maximum(0, np.log(fr(x[i:i + w]) + 1e-9) - np.log(fr(x[i - w:i]) + 1e-9))))
-  fs = fluxat(a, w); idx = np.random.default_rng(1).integers(w, len(y) - w, 200); fl = [fluxat(y, i) for i in idx]
-  l0 = 20 * np.log10(np.sqrt(np.mean(y[:sr] ** 2)) + 1e-9); l1 = 20 * np.log10(np.sqrt(np.mean(y[-sr:] ** 2)) + 1e-9)
+  fs = fluxat(a, w); idx = np.random.default_rng(1).integers(w, len(y) - w, 1000); fl = [fluxat(y, i) for i in idx]
+  lv = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9); h = sr // 2
+  l0, l1 = lv(y[:h]), lv(y[-h:]); steps = [abs(lv(y[i - h:i]) - lv(y[i:i + h])) for i in range(h, len(y) - h, h // 2)]
   bad = []
   if jump > pj: bad.append('seam sample jump %.4f > p99.9 %.4f' % (jump, pj))
-  if fs > np.percentile(fl, 99): bad.append('seam spectral flux %.0f > p99 %.0f' % (fs, np.percentile(fl, 99)))
-  if abs(l0 - l1) > 2.0: bad.append('seam level step %.1f dB' % (l0 - l1))
+  if fs > np.percentile(fl, 99.9): bad.append('seam spectral flux %.0f > p99.9 %.0f' % (fs, np.percentile(fl, 99.9)))
+  if abs(l0 - l1) > max(1.0, np.percentile(steps, 95)): bad.append('seam level step %.1f dB (elsewhere p95 %.1f)' % (l0 - l1, np.percentile(steps, 95)))
   return bad
 
 def technical(files, cue):

@@ -76,6 +76,12 @@
    "ref": ["Siren"], "ref_kw": ["siren"], "items": ["vehicles_land: emergency vehicles"], "uses": ["play"]},
   {"id": "cabin_chime", "kind": "shot", "n": 2, "source": "synth", "era": "VI", "lufs": -22,
    "prompt": "an airplane cabin chime, soft two tone ding", "not": ["doorbell buzzer", "alarm"],
-   "ref": ["Chime", "Doorbell", "Ringtone"], "ref_kw": ["chime", "ding", "bell"], "items": ["vehicles_air: airliner, light jet (cabin audio)"], "uses": ["play"]}
+   "ref": ["Chime", "Doorbell", "Ringtone"], "ref_kw": ["chime", "ding", "bell"], "items": ["vehicles_air: airliner, light jet (cabin audio)"], "uses": ["play"]},
+  {"id": "gramophone", "kind": "music", "n": 2, "source": "synth", "era": "V", "lufs": -20, "music": {"style": "waltz", "player": "gramophone"},
+   "prompt": "an old gramophone record playing a waltz, vintage 78 rpm recording with crackle", "not": ["modern studio pop music", "radio static", "rain"],
+   "ref": ["Music"], "ref_kw": ["gramophone", "phonograph", "78", "shellac", "vintage", "old record", "victrola"], "items": ["vehicles_land: veteran motor car (feat gramophone)", "household: era V gramophone"], "uses": ["play"]},
+  {"id": "radio", "kind": "music", "n": 2, "source": "synth", "era": "VI", "lufs": -20, "music": {"style": "swing", "player": "radio"},
+   "prompt": "jazz music playing from a small car radio speaker", "not": ["live concert hall", "radio static noise only", "speech"],
+   "ref": ["Music"], "ref_kw": ["radio", "car radio", "speaker", "transistor", "jazz", "swing"], "items": ["vehicles_land: hatchback (feat radio)", "vehicles_air: cockpit and cabin audio", "electronics: radio"], "uses": ["play", "switch"]}
  ]
 }
