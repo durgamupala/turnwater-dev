@@ -1,0 +1,54 @@
+# Bake a gas effect with our solver (fluid.py) and render it (vrender.py):
+#   OUT/flip/NNNN.png  straight RGBA flipbook frames (sRGB emission+scatter in RGB, coverage in A) for atlas.py
+#   OUT/shot/NNNN.png  the same frames as a camera sees them over the effect's dark backplate (for measure.py)
+#   OUT/fx_meta.json
+#   python bake_gas.py EFFECTS.json ID OUT [--quick]      (torch: CUDA when available)
+import sys, os, json, time, numpy as np, torch
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+from fluid import Gas
+from vrender import Cam, expose
+a = sys.argv[1:]; SPEC = json.load(open(a[0])); ID = a[1]; OUT = os.path.abspath(a[2]); QUICK = '--quick' in a
+E = next(e for e in SPEC['effects'] if e['id'] == ID); P = dict(E['sim']); R = dict(E.get('render', {}))
+if QUICK: P.update(E.get('quick', {})); R.update(E.get('quick_render', {}))
+dev = 'cuda' if torch.cuda.is_available() else 'cpu'; torch.set_grad_enabled(False)
+os.makedirs(OUT + '/flip', exist_ok=True); os.makedirs(OUT + '/shot', exist_ok=True)
+g = Gas(P, dev, P.get('seed', 1209)); cam = Cam(R, dev); fps = int(P.get('fps', 25)); n = int(P.get('frames', 64))
+ev = float(R.get('ev', 0.0)); cell = int(R.get('cell', 256)); t0 = time.time(); stats = []
+bg = np.array(R.get('backplate_rgb', [0.02, 0.018, 0.016]), np.float32)
+FR = []
+def frame(i, s):
+  rgb, al = cam.render_ortho(s); FR.append((rgb, al))
+  stats.append({'umax': float(s.u.abs().max()), 'Tmax': float(s.T.max()), 'smoke': float(s.smoke.sum()), 'alpha_max': float(al.max())})
+  if i % 10 == 0: print('frame', i, 'umax %.2f Tmax %.0f t %.1fs' % (stats[-1]['umax'], stats[-1]['Tmax'], time.time() - t0), flush=True)
+cam.P['ambient_rgb'] = [0.0, 0.0, 0.0]
+g.run(n / fps, fps, frame, warm=float(P.get('warm_s', 3.0)))
+# meter like a camera over the whole clip: the brightest ~0.3% of all frames lands at target (cores clip, as in footage)
+Ys = np.concatenate([(f[0] @ np.array([0.2126, 0.7152, 0.0722], np.float32)).ravel() for f in FR])
+EV = ev + (float(np.log2(R.get('meter_target', 2.5) / max(float(np.percentile(Ys, R.get('meter_pct', 99.7))), 1e-9))) if R.get('auto_ev', True) else 0.0)
+print('EXPOSURE ev %.2f' % EV, flush=True)
+# ambient (sky/scene) light scattered by the smoke, in display-linear units the camera should see; added as its own
+# term so it does not depend on the fire's absolute brightness
+amb = np.array(R.get('ambient_display', [0.004, 0.004, 0.005]), np.float32) * R.get('albedo', 0.35)
+# soft window: the sim domain is finite, so smoke leaving the top/sides fades out over the last cells (in game the plume
+# continues as the separate rising-smoke effect); without it the card shows a hard square edge (atlas edge_leak gate)
+H0, W0 = FR[0][1].shape
+def ramp(n, k):
+  r = np.ones(n, np.float32); m = max(1, int(n * k)); t = np.linspace(0, 1, m, dtype=np.float32); r[:m] = t * t * (3 - 2 * t); return r
+win = np.outer(ramp(H0, R.get('fade_top', 0.25)), ramp(W0, R.get('fade_side', 0.12)) * ramp(W0, R.get('fade_side', 0.12))[::-1])
+for i, (rgb, al) in enumerate(FR):
+  rgb = rgb * win[..., None]; al = al * win
+  # flipbook RGB = light the effect itself emits (flame + fire-lit smoke), A = coverage. Scene light on the smoke is the
+  # engine's job (fx.json smoke_albedo x ambient), so the same atlas works by day and by night
+  disp = expose(rgb, EV, R.get('shoulder', 1.0)).astype(np.float32)
+  H, W = al.shape; sc = cell / max(H, W); size = (max(1, int(W * sc)), max(1, int(H * sc)))
+  im = np.dstack([np.clip(disp, 0, 1), np.clip(al, 0, 1)[..., None]])
+  # flipbook: RGB = what the effect adds (premultiplied), A = how much it hides behind it
+  Image.fromarray((im * 255).astype(np.uint8), 'RGBA').resize(size, Image.LANCZOS).save('%s/flip/%04d.png' % (OUT, i))
+  # shot: composited over the backplate exactly like the engine will (premultiplied over)
+  sh = disp + al[..., None] * amb + (1 - al)[..., None] * bg
+  Image.fromarray((np.clip(sh, 0, 1) * 255).astype(np.uint8)).resize(size, Image.LANCZOS).save('%s/shot/%04d.png' % (OUT, i))
+meta = {'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': n, 'grid': list(g.shape), 'dx_m': g.dx, 'domain_m': P['domain_m'],
+        'pivot': 'bottom_centre', 'ground_cut': E.get('ground_cut', E['kind'] in ('fire', 'torch', 'smoke', 'steam', 'dust')), 'size_m': [P['domain_m'][0], P['domain_m'][2]], 'device': dev, 'secs': round(time.time() - t0, 1),
+        'blend': R.get('blend', 'premultiplied_emissive'), 'smoke_albedo': R.get('albedo', 0.35), 'light': 'emissive rgb + ambient*smoke_albedo*alpha', 'sim': P, 'render': R, 'stats': stats[-1], 'ev': EV}
+json.dump(meta, open(OUT + '/fx_meta.json', 'w'), indent=1); print('BAKE_DONE', ID, meta['secs'], 's', flush=True)

@@ -1,0 +1,148 @@
+# Our own gas solver for fire / smoke / dust / steam (torch: CPU for tests, CUDA on the pod).
+# Why not Mantaflow: the pip `bpy` module's Mantaflow fails ("LevelsetGrid has no attribute setConst"), so CPU tests
+# were impossible; owning the solver also lets every number be physical and come from the engines later.
+#
+# Physics, SI units (metres, seconds, kelvin):
+#   - Boussinesq buoyancy  a_z = g * (T - Ta) / Ta  - g * soot_weight * smoke   (hot gas rises at real speed, so the
+#     puffing / flicker frequency is not tuned: it emerges, and the gate compares it with real footage)
+#   - combustion: fuel burns where T > T_ignite at rate k_burn, releasing heat (raises T) and soot
+#   - radiative + mixing cooling  dT/dt = -c_rad ((T/T_ref)^4 - (Ta/T_ref)^4) * T_ref   - c_mix (T - Ta)
+#   - semi-Lagrangian MacCormack advection, vorticity confinement, Jacobi pressure projection, open top/sides, ground
+# Grids are (Z, Y, X), z up, cell size dx (m).
+import math, torch
+import torch.nn.functional as Fn
+
+class Gas:
+  def __init__(s, P, device='cpu', seed=1209):
+    s.P = P; s.dev = device; g = torch.Generator(device='cpu').manual_seed(seed); s.gen = g
+    s.dx = P['domain_m'][0] / P['nx']
+    s.nx = int(P['nx']); s.nz = int(round(P['domain_m'][2] / s.dx)); s.shape = (s.nz, s.nx, s.nx)
+    z = lambda: torch.zeros(s.shape, device=device)
+    s.u = torch.zeros((3,) + s.shape, device=device)     # (ux, uy, uz)
+    s.Ta = float(P.get('T_amb', 290.0)); s.T = z() + s.Ta; s.fuel = z(); s.smoke = z(); s.flame = z(); s.t = 0.0
+    zz, yy, xx = torch.meshgrid(*(torch.arange(n, device=device, dtype=torch.float32) for n in s.shape), indexing='ij')
+    s.pos = torch.stack([xx, yy, zz])                     # cell coords
+    s.cx = (s.nx - 1) / 2
+    s.src = s.source_mask(zz, yy, xx)
+    # smooth noise volume for source pockets (moves over time)
+    s.noise = Fn.interpolate(torch.rand((1, 1, 8, 16, 16), generator=g).to(device), size=(s.nz, s.nx, s.nx), mode='trilinear', align_corners=False)[0, 0]
+
+  def source_mask(s, zz, yy, xx):
+    P = s.P; dx = s.dx; X = (xx - s.cx) * dx; Y = (yy - s.cx) * dx; Z = zz * dx; R = torch.sqrt(X * X + Y * Y)
+    kind = P.get('source', 'logs')
+    if kind == 'logs':
+      # tepee of logs: fuel gas comes off the inner, burning surfaces of a cone (radius shrinks with height)
+      r0 = P.get('ring', 0.45) * 0.5; h = P.get('pile_h', 0.32)
+      cone_r = r0 * (1 - Z / h).clamp(min=0)
+      m = ((R < cone_r + 0.5 * dx) & (R > cone_r - P.get('shell', 0.06)) & (Z < h)).float()
+      # gaps between logs: azimuthal pattern of n logs (flames come through the gaps and over the log tops)
+      a = torch.atan2(Y, X); n = P.get('logs', 6)
+      m = m * (0.55 + 0.45 * torch.cos(n * a).abs())
+      core = ((R < r0 * 0.6) & (Z < h * 0.45)).float()   # glowing ember core at the base
+      return (m + core).clamp(max=1)
+    if kind == 'disc':   # pool / ember bed / torch head
+      return ((R < P.get('bed_r', 0.2)) & (Z < P.get('bed_h', 2 * dx) + dx)).float()
+    if kind == 'point':
+      c = P.get('src_at', [0, 0, 0.1]); d = torch.sqrt((X - c[0]) ** 2 + (Y - c[1]) ** 2 + (Z - c[2]) ** 2)
+      return (d < P.get('src_r', 0.1)).float()
+    raise ValueError(kind)
+
+  # ---------- helpers ----------
+  def sample(s, f, p):
+    # f: (C, Z, Y, X) or (Z, Y, X); p: (3, Z, Y, X) cell coords -> trilinear sample, clamped at the border
+    one = f.dim() == 3
+    if one: f = f[None]
+    n = torch.stack([p[0] / (s.nx - 1), p[1] / (s.nx - 1), p[2] / (s.nz - 1)], -1) * 2 - 1
+    r = Fn.grid_sample(f[None], n[None], mode='bilinear', padding_mode='border', align_corners=True)[0]
+    return r[0] if one else r
+
+  def advect(s, f, dt):
+    one = f.dim() == 3; F = f[None] if one else f
+    back = s.pos - s.u * (dt / s.dx)
+    a = s.sample(F, back)
+    if s.P.get('maccormack', True):
+      b = s.sample(a, s.pos + s.u * (dt / s.dx)); c = a + 0.5 * (F - b)
+      # clamp to the min/max around the back-traced point (keeps MacCormack from overshooting)
+      hi = s.sample(Fn.max_pool3d(F[None], 3, 1, 1)[0], back); lo = -s.sample(Fn.max_pool3d(-F[None], 3, 1, 1)[0], back)
+      a = torch.maximum(torch.minimum(c, hi), lo)
+    return a[0] if one else a
+
+  def grad(s, f):
+    # central differences in cell units, zero-gradient at the border
+    gx = torch.zeros_like(f); gy = torch.zeros_like(f); gz = torch.zeros_like(f)
+    gx[..., 1:-1] = (f[..., 2:] - f[..., :-2]) / 2; gy[:, 1:-1] = (f[:, 2:] - f[:, :-2]) / 2; gz[1:-1] = (f[2:] - f[:-2]) / 2
+    return gx, gy, gz
+
+  def project(s, iters):
+    ux, uy, uz = s.u
+    div = torch.zeros(s.shape, device=s.dev)
+    div[1:-1, 1:-1, 1:-1] = ((ux[1:-1, 1:-1, 2:] - ux[1:-1, 1:-1, :-2]) + (uy[1:-1, 2:, 1:-1] - uy[1:-1, :-2, 1:-1]) + (uz[2:, 1:-1, 1:-1] - uz[:-2, 1:-1, 1:-1])) / 2
+    p = torch.zeros_like(div)
+    for _ in range(iters):
+      q = torch.zeros_like(p)
+      q[1:-1, 1:-1, 1:-1] = (p[1:-1, 1:-1, 2:] + p[1:-1, 1:-1, :-2] + p[1:-1, 2:, 1:-1] + p[1:-1, :-2, 1:-1] + p[2:, 1:-1, 1:-1] + p[:-2, 1:-1, 1:-1] - div[1:-1, 1:-1, 1:-1]) / 6
+      q[0] = q[1]          # ground: dp/dz = 0 (closed); sides/top stay p = 0 (open air)
+      p = q
+    gx, gy, gz = s.grad(p); s.u = s.u - torch.stack([gx, gy, gz])
+    s.u[2, 0] = s.u[2, 0].clamp(min=0)
+
+  def vorticity(s, eps, dt):
+    ux, uy, uz = s.u
+    _, uxy, uxz = s.grad(ux); uyx, _, uyz = s.grad(uy); uzx, uzy, _ = s.grad(uz)
+    w = torch.stack([uzy - uyz, uxz - uzx, uyx - uxy]) / s.dx     # curl (1/s)
+    wm = w.norm(dim=0); gx, gy, gz = s.grad(wm); N = torch.stack([gx, gy, gz]); N = N / (N.norm(dim=0) + 1e-6)
+    f = torch.stack([N[1] * w[2] - N[2] * w[1], N[2] * w[0] - N[0] * w[2], N[0] * w[1] - N[1] * w[0]]) * (eps * s.dx)
+    s.u = s.u + f * dt
+
+  # ---------- one step ----------
+  def step(s, dt):
+    P = s.P; g = 9.81
+    # source: fuel and heat injected in pockets that drift (real logs emit from moving glowing gaps)
+    off = s.t * P.get('pocket_speed', 0.35) / s.dx
+    sh = int(off) % s.nx; nz = torch.roll(s.noise, shifts=(int(off * 0.7) % s.nz, sh), dims=(0, 2))
+    pocket = (nz - 0.35).clamp(min=0) / 0.65
+    rate = s.src * pocket * P.get('fuel_rate', 6.0) * dt
+    s.fuel = s.fuel + rate
+    s.T = torch.where(s.src > 0, torch.maximum(s.T, s.Ta + s.src * P.get('src_dT', 700.0) * (0.5 + pocket)), s.T)
+    if P.get('src_up', 0): s.u[2] = s.u[2] + s.src * P['src_up'] * dt * 10
+    # combustion
+    hot = (s.T > P.get('T_ignite', 600.0)).float()
+    burn = torch.minimum(s.fuel, s.fuel * P.get('k_burn', 8.0) * dt * hot)
+    s.fuel = s.fuel - burn
+    s.T = (s.T + burn * P.get('heat', 900.0)).clamp(max=P.get('T_max', 1500.0))   # adiabatic/soot ceiling of a wood fire in air
+    s.smoke = s.smoke + burn * P.get('soot', 0.6)
+    s.flame = burn / dt                                  # reaction rate (luminous soot formation zone)
+    # buoyancy
+    s.u[2] = s.u[2] + dt * (g * (s.T - s.Ta) / s.Ta * P.get('buoy', 1.0) - g * P.get('soot_weight', 0.0) * s.smoke)
+    # ambient wind
+    if P.get('wind'): s.u[0] = s.u[0] + (P['wind'] - s.u[0]) * min(1.0, dt * P.get('wind_couple', 0.5)) * (s.pos[2] / s.nz)
+    # sub-grid entrainment: a real plume pulls in cold air and loses momentum to it faster than a coarse grid resolves
+    s.u = s.u * math.exp(-dt * P.get('drag', 1.5))
+    s.vorticity(P.get('vort', 2.0), dt)
+    s.project(int(P.get('jacobi', 40)))
+    # advection
+    s.u = s.advect(s.u, dt)
+    s.T = s.advect(s.T, dt); s.fuel = s.advect(s.fuel, dt); s.smoke = s.advect(s.smoke, dt)
+    # cooling and dissipation
+    Tr = 1000.0
+    s.T = s.T - dt * (P.get('c_rad', 0.9) * Tr * ((s.T / Tr) ** 4 - (s.Ta / Tr) ** 4) + P.get('c_mix', 1.2) * (s.T - s.Ta))
+    s.T = s.T.clamp(min=s.Ta)
+    s.smoke = s.smoke * math.exp(-dt / P.get('smoke_life', 6.0))
+    s.fuel = s.fuel * math.exp(-dt / P.get('fuel_life', 0.4))
+    # damp the edge cells (open boundary sponge) so nothing reflects back
+    sp = P.get('sponge', 3)
+    for d in (1, 2):
+      for k in range(sp):
+        w = (k + 1) / (sp + 1)
+        idx = [slice(None)] * 3; idx[d] = k; s.smoke[tuple(idx)] *= w; idx[d] = -1 - k; s.smoke[tuple(idx)] *= w
+    s.smoke[-sp:] *= torch.linspace(0.9, 0.3, sp, device=s.dev)[:, None, None]; s.t += dt
+
+  def run(s, seconds, fps, on_frame, warm=0.0):
+    sub = int(s.P.get('substeps', 3)); dt = 1.0 / fps / sub
+    nwarm = int(warm * fps)
+    for f in range(int((seconds + warm) * fps)):
+      for _ in range(sub):
+        # CFL: no more than ~1.5 cells per substep
+        umax = float(s.u.abs().max()); d = min(dt, 1.5 * s.dx / max(umax, 1e-3)); k = min(4, max(1, int(math.ceil(dt / d))))
+        for _ in range(k): s.step(dt / k)
+      if f >= nwarm: on_frame(f - nwarm, s)

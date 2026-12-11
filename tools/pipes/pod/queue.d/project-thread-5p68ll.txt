@@ -1,0 +1,2 @@
+# effects pipeline (thread "Build effects pipeline"); lines run with cwd/SRC = this branch checkout
+fx1@p38: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx1 campfire

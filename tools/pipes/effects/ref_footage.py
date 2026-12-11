@@ -1,0 +1,87 @@
+# Real-footage bar for effects (owner 10 Dec: the bar is the real thing). For each effect, fetch real VIDEOS of the same
+# phenomenon from Wikimedia Commons (used only to MEASURE, never shipped; source URLs recorded), cut a few seconds of
+# frames with ffmpeg, and write:
+#   OUT/<id>/frames/<clip>_NNN.jpg   stills for qa/photo_ref.py-style comparison (real footage frames, not posed photos)
+#   OUT/<id>/footage.json            per-clip temporal stats from effects/measure.py (flicker Hz, colour, change rate)
+#   python3 ref_footage.py EFFECTS.json OUT [ids...]
+import json, os, sys, subprocess, time, urllib.request, urllib.parse, urllib.error, hashlib, glob
+UA = {'User-Agent': 'TidewrightPipelines/1.0 (asset quality check; effects reference footage)'}
+HERE = os.path.dirname(os.path.abspath(__file__))
+CACHE = os.environ.get('FX_REFCACHE', '/workspace/fx_refcache' if os.path.isdir('/workspace') else '/tmp/fx_refcache')
+os.makedirs(CACHE, exist_ok=True)
+
+def get(url, tries=6):
+  for k in range(tries):
+    try:
+      r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120).read()
+      if r[:15].lower().startswith(b'<!doctype html'): raise urllib.error.HTTPError(url, 429, 'html error page', {}, None)
+      return r
+    except urllib.error.HTTPError as e:
+      if e.code not in (429, 500, 502, 503, 504) or k == tries - 1: raise
+      w = float((e.headers or {}).get('Retry-After') or 0) or min(120, 10 * 2 ** k); print('COMMONS_RETRY', e.code, w, flush=True); time.sleep(w)
+    except urllib.error.URLError:
+      if k == tries - 1: raise
+      time.sleep(10 * 2 ** k)
+
+def search(q, n):
+  u = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'generator': 'search',
+      'gsrsearch': q + ' filetype:video', 'gsrnamespace': 6, 'gsrlimit': 40, 'prop': 'imageinfo', 'iiprop': 'url|size|mime|mediatype'})
+  f = os.path.join(CACHE, 'vq_' + hashlib.sha1(u.encode()).hexdigest() + '.json')
+  if not os.path.exists(f): open(f, 'wb').write(get(u)); time.sleep(1)
+  d = json.load(open(f)); out = []
+  for p in sorted(d.get('query', {}).get('pages', {}).values(), key=lambda p: p.get('index', 0)):
+    ii = (p.get('imageinfo') or [{}])[0]
+    if 'audio' in (ii.get('mime') or '') or ii.get('mediatype') == 'AUDIO': continue
+    out.append({'title': p['title'], 'url': (ii.get('url') or '').split('?')[0], 'size': ii.get('size', 0), 'page': ii.get('descriptionurl')})
+  return out[:n]
+
+def transcoded(url):
+  # Commons keeps small transcodes: .../transcoded/a/ab/Name.webm/Name.webm.480p.vp9.webm
+  base = url.replace('/commons/', '/commons/transcoded/', 1); name = url.rsplit('/', 1)[1]
+  return [base + '/' + name + s for s in ('.480p.vp9.webm', '.480p.webm', '.360p.vp9.webm', '.360p.webm')]
+
+def fetch(v):
+  f = os.path.join(CACHE, hashlib.sha1(v['url'].encode()).hexdigest()[:16] + '.vid')
+  if os.path.exists(f) and os.path.getsize(f) > 10000: return f
+  for u in transcoded(v['url']) + ([v['url']] if v['size'] < 60e6 else []):
+    try: open(f, 'wb').write(get(u, tries=3)); time.sleep(1); return f
+    except Exception as e: print('  skip', u.rsplit('/', 1)[1][:60], e)
+  return None
+
+def frames(vid, out, tag, start, secs, fps):
+  os.makedirs(out, exist_ok=True)
+  subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(start), '-t', str(secs), '-i', vid, '-vf', 'fps=%g,scale=-2:360' % fps,
+                  '-q:v', '3', os.path.join(out, tag + '_%03d.jpg')], check=False)
+  return sorted(glob.glob(os.path.join(out, tag + '_*.jpg')))
+
+def main():
+  spec = json.load(open(sys.argv[1])); OUT = sys.argv[2]; only = set(sys.argv[3:])
+  sys.path.insert(0, HERE); import measure
+  for e in spec['effects']:
+    if only and e['id'] not in only: continue
+    R = e.get('real') or {}
+    if not R.get('query'): continue
+    d = os.path.join(OUT, e['id']); os.makedirs(d, exist_ok=True); clips = []
+    seen = set(); vids = []
+    for q in R['query'].split(' | '):
+      for v in search(q.strip(), 12):
+        tl = v['title'].lower()
+        if v['title'] in seen or any(w in tl for w in R.get('not_title', [])): continue
+        # Commons search matches descriptions too (a 1959 recruiting film came back for 'campfire'): the title must name it
+        if R.get('title_any') and not any(w in tl for w in R['title_any']): continue
+        seen.add(v['title']); vids.append(v)
+    for v in vids[:R.get('clips', 6)]:
+      f = fetch(v)
+      if not f: continue
+      tag = 'c%02d' % len(clips)
+      dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout.strip() or 0)
+      st = max(0.0, min(dur * 0.3, dur - R.get('secs', 4) - 0.1))
+      fr = frames(f, os.path.join(d, 'frames'), tag, st, R.get('secs', 4), R.get('fps', 25))
+      if len(fr) < 8: continue
+      m = measure.measure(fr, R.get('fps', 25), e['kind'])
+      clips.append({'tag': tag, 'title': v['title'], 'page': v['page'], 'start_s': round(st, 2), 'frames': len(fr), **m})
+      print(e['id'], tag, v['title'][:60], json.dumps({k: m[k] for k in m if not isinstance(m[k], list)})[:300], flush=True)
+    json.dump({'id': e['id'], 'query': R['query'], 'clips': clips}, open(os.path.join(d, 'footage.json'), 'w'), indent=1)
+    print('FOOTAGE', e['id'], len(clips), 'clips', flush=True)
+
+if __name__ == '__main__': main()

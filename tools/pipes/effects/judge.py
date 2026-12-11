@@ -1,0 +1,71 @@
+# Judge one baked effect against real footage of the same phenomenon (the bar is real video, not our taste):
+#   1. motion + colour stats (measure.py) inside the spread of real clips (per-kind list in measure.JUDGED)
+#   2. CLIP: our clip is as typical as the real clips are of each other (clip-level, leave-one-out), and reads as
+#      footage rather than CGI as much as real clips do (realness z, as qa/photo_ref.py)
+#   3. bar sanity: each real clip judged against the other real clips must mostly pass (else the bar is wrong, not us)
+#   python3 judge.py EFFECTS.json ID FX_DIR REAL_DIR       -> FX_DIR/verdict.json + FX_DIR/sheet.jpg
+import sys, os, json, glob, numpy as np
+from PIL import Image, ImageDraw
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import measure
+SPEC, ID, FD, RD = sys.argv[1:5]
+E = next(e for e in json.load(open(SPEC))['effects'] if e['id'] == ID); kind = E['kind']; J = E.get('judge', {})
+ours_fr = sorted(glob.glob(os.path.join(FD, 'shot', '*.png'))); fps = json.load(open(os.path.join(FD, 'fx_meta.json')))['fps']
+ft = json.load(open(os.path.join(RD, ID, 'footage.json'))); clips = ft['clips']
+ours = measure.measure(ours_fr, fps, kind)
+issues = []; V = {'id': ID, 'kind': kind, 'real_clips': [{'title': c['title'], 'page': c['page']} for c in clips]}
+if len(clips) < 3: issues.append('only %d real clips (need 3+): bar not trustworthy' % len(clips))
+ok, st = measure.judge(ours, clips, kind); V['stats'] = st
+for k, v in st.items():
+  if v.get('pass') is False: issues.append('%s %.3g outside real %.3g..%.3g' % (k, v['ours'], v['real_min'], v['real_max']))
+# bar sanity: leave-one-out over real clips
+self_ok = [measure.judge(c, [d for d in clips if d is not c], kind)[0] for c in clips] if len(clips) >= 3 else []
+V['real_self_pass'] = round(float(np.mean(self_ok)), 2) if self_ok else None
+# CLIP
+try:
+  import torch, open_clip
+  dev = 'cuda' if torch.cuda.is_available() else 'cpu'
+  model, _, pre = open_clip.create_model_and_transforms('ViT-L-14-quickgelu', pretrained='openai', device=dev); model.eval(); tok = open_clip.get_tokenizer('ViT-L-14-quickgelu')
+  def emb(paths):
+    with torch.no_grad():
+      x = torch.stack([pre(Image.open(p).convert('RGB')) for p in paths]).to(dev); e = model.encode_image(x).float(); return (e / e.norm(dim=-1, keepdim=True)).cpu().numpy()
+  def temb(ts):
+    with torch.no_grad():
+      t = model.encode_text(tok(ts).to(dev)).float(); return (t / t.norm(dim=-1, keepdim=True)).cpu().numpy()
+  def clip_mean(fr, k=6):
+    pick = [fr[int(i)] for i in np.linspace(0, len(fr) - 1, k)]; e = emb(pick).mean(0); return e / np.linalg.norm(e), emb(pick)
+  R = []; Rall = []
+  for c in clips:
+    fr = sorted(glob.glob(os.path.join(RD, ID, 'frames', c['tag'] + '_*.jpg'))); m, a = clip_mean(fr); R.append(m); Rall.append(a)
+  R = np.array(R); o, oa = clip_mean(ours_fr)
+  C = R.mean(0); loo = np.array([(R[i] @ ((C * len(R) - R[i]) / (len(R) - 1))) / np.linalg.norm((C * len(R) - R[i]) / (len(R) - 1)) for i in range(len(R))])
+  sim = float(o @ C / np.linalg.norm(C)); rank = float((loo < sim).mean())
+  subj = J.get('subject', E.get('catalog', ID))
+  T = temb(['a video frame of %s' % subj, 'a 3D render of %s' % subj, 'a CGI visual effect of %s' % subj, 'a video game effect of %s' % subj, 'a digital painting of %s' % subj])
+  rr = np.concatenate(Rall) @ T[0] - (np.concatenate(Rall) @ T[1:].T).mean(1); rm, rs = float(rr.mean()), float(rr.std() + 1e-4)
+  ro = oa @ T[0] - (oa @ T[1:].T).mean(1); rz = (float(ro.mean()) - rm) / rs
+  V['clip'] = {'rank': round(rank, 2), 'sim': round(sim, 3), 'real_loo_sim': [round(float(x), 3) for x in loo], 'realness_z': round(rz, 2)}
+  if rank < J.get('rank_min', 0.2): issues.append('less typical than %d%% of real clips (CLIP)' % round((1 - rank) * 100))
+  if rz < J.get('realz_min', -2.5): issues.append('reads as CGI, not footage (realness z %+.1f)' % rz)
+except ImportError as e:
+  V['clip'] = {'note': 'open_clip not installed: %s' % e}; issues.append('CLIP check not run')
+G = json.load(open(os.path.join(FD, 'atlas_gates.json'))) if os.path.exists(os.path.join(FD, 'atlas_gates.json')) else {}
+V['atlas'] = G
+for k, v in G.items():
+  if isinstance(v, dict) and not v.get('pass', True): issues.append('game: %s %s' % (k, v))
+V['ours'] = {k: v for k, v in ours.items() if not isinstance(v, list)}; V['issues'] = issues; V['verdict'] = 'PASS' if not issues else 'FIX'
+json.dump(V, open(os.path.join(FD, 'verdict.json'), 'w'), indent=1)
+# sheet: ours on top, three real clips below, 6 frames each, same height
+H = 200; rows = [('OURS ' + ID, ours_fr)] + [('REAL ' + c['title'][5:60], sorted(glob.glob(os.path.join(RD, ID, 'frames', c['tag'] + '_*.jpg')))) for c in clips[:3]]
+cells = []
+for lab, fr in rows:
+  pick = [fr[int(i)] for i in np.linspace(0, len(fr) - 1, 6)] if fr else []
+  cells.append((lab, [Image.open(p).convert('RGB') for p in pick]))
+Wc = max(int(im.width * H / im.height) for _, ims in cells for im in ims) if cells else H
+S = Image.new('RGB', (Wc * 6, (H + 22) * len(cells) + 30), (16, 16, 16)); d = ImageDraw.Draw(S)
+for r, (lab, ims) in enumerate(cells):
+  d.text((6, r * (H + 22) + 4), lab, fill=(255, 255, 255))
+  for k, im in enumerate(ims): S.paste(im.resize((int(im.width * H / im.height), H)), (k * Wc, r * (H + 22) + 20))
+d.text((6, S.height - 24), '%s  %s  %s' % (ID, V['verdict'], '; '.join(issues)[:220]), fill=(255, 220, 120))
+S.save(os.path.join(FD, 'sheet.jpg'), quality=90)
+print('VERDICT', ID, V['verdict'], json.dumps(V.get('clip')), '|', '; '.join(issues))

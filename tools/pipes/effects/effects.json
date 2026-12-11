@@ -1,0 +1,107 @@
+{
+ "effects": [
+  {
+   "id": "campfire",
+   "kind": "fire",
+   "era": "I",
+   "catalog": "campfire flames",
+   "sim": {
+    "domain_m": [
+     1.2,
+     1.2,
+     1.8
+    ],
+    "nx": 112,
+    "fps": 25,
+    "frames": 76,
+    "warm_s": 4.0,
+    "source": "logs",
+    "logs": 6,
+    "ring": 0.45,
+    "pile_h": 0.32,
+    "shell": 0.06,
+    "fuel_rate": 4,
+    "src_dT": 700,
+    "T_ignite": 600,
+    "k_burn": 8.0,
+    "heat": 900,
+    "soot": 0.25,
+    "buoy": 1.0,
+    "vort": 2.0,
+    "jacobi": 40,
+    "c_rad": 0.9,
+    "c_mix": 3.5,
+    "smoke_life": 2.5,
+    "fuel_life": 0.35,
+    "substeps": 2,
+    "pocket_speed": 0.35,
+    "drag": 5,
+    "T_max": 1500
+   },
+   "quick": {
+    "nx": 40,
+    "frames": 40,
+    "warm_s": 3.0
+   },
+   "real": {
+    "query": "campfire | bonfire | camp fire | fire burning | fireplace fire",
+    "title_any": [
+     "fire",
+     "bonfire",
+     "feu",
+     "kokko",
+     "b\u00e5l",
+     "brasa",
+     "hoguera",
+     "lagerfeuer"
+    ],
+    "not_title": [
+     "holi",
+     "forest fire",
+     "wildfire",
+     "game",
+     "purrple",
+     "lightning",
+     "tampa",
+     "satellite",
+     "noaa",
+     "truck",
+     "department",
+     "firefighter",
+     "fireworks",
+     "firework",
+     "gun",
+     "fireteam",
+     "rocket",
+     "engine",
+     "marine"
+    ],
+    "clips": 8,
+    "secs": 4,
+    "fps": 25
+   },
+   "render": {
+    "k_abs": 5,
+    "k_emit": 1.0,
+    "T_ref": 1300,
+    "ev": 0.0,
+    "cell": 256,
+    "albedo": 0.3,
+    "fire_scatter": 0.03,
+    "ambient_display": [
+     0.006,
+     0.006,
+     0.007
+    ]
+   },
+   "quick_render": {
+    "cell": 160
+   },
+   "judge": {
+    "subject": "a campfire burning at night",
+    "rank_min": 0.2,
+    "realz_min": -2.5
+   }
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+# Pack flipbook frames into one game atlas + game-readiness gates.
+#   python3 atlas.py FX_DIR [--cols 8] [--loop 12]
+# Reads FX_DIR/flip/NNNN.png (premultiplied RGBA), writes FX_DIR/game/<id>_atlas.webp (+ _atlas.png lossless) and
+# <id>.fx.json (what the engine needs: grid, fps, size in metres, pivot, blend, loop) and FX_DIR/atlas_gates.json.
+# Gates (each says what a player would see if it failed):
+#   edge_leak    the effect touches the cell border -> a hard square edge cuts the flame/smoke in game (sim domain too small)
+#   loop_seam    after the loop crossfade, the jump from last to first frame is bigger than a normal frame step -> a pop every loop
+#   fill         the effect fills too little of its cell -> wasted texture memory and blurry fire
+#   budget       atlas larger than 4096 px or file larger than the limit -> too heavy for phones
+#   alive        frames barely change -> a frozen-looking effect
+import sys, os, json, glob, io, numpy as np
+from PIL import Image
+D = os.path.abspath(sys.argv[1]); a = sys.argv[2:]
+def opt(k, d): return type(d)(a[a.index(k) + 1]) if k in a else d
+COLS = opt('--cols', 8); LOOP = opt('--loop', 12); MAXPX = opt('--max', 4096); MAXMB = opt('--mb', 3.0)
+meta = json.load(open(os.path.join(D, 'fx_meta.json'))); ID = meta['id']
+F = [np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255 for f in sorted(glob.glob(os.path.join(D, 'flip', '*.png')))]
+n = len(F); H, W = F[0].shape[:2]
+# loop: crossfade the last LOOP frames into the first LOOP (frame i of the tail blends toward frame i of the head), then
+# drop the head: the clip plays tail->body seamlessly (standard flipbook loop; premultiplied so a plain mix is right)
+loop = meta.get('loop', True) and n > 3 * LOOP
+if loop:
+  body = F[LOOP:]; tail = body[-LOOP:]
+  for i in range(LOOP):
+    w = (i + 1) / (LOOP + 1); body[len(body) - LOOP + i] = tail[i] * (1 - w) + F[i] * w
+  F = body; n = len(F)
+steps = [float(np.abs(F[i + 1] - F[i]).mean()) for i in range(n - 1)]
+seam = float(np.abs(F[0] - F[-1]).mean()); med = float(np.median(steps))
+border = max(2, H // 64)
+edge = max(float(max(f[:border, :, 3].max(), f[-border:, :, 3].max() if not meta.get('ground_cut') else 0, f[:, :border, 3].max(), f[:, -border:, 3].max())) for f in F)
+# the bottom edge is allowed to touch for ground-rooted effects (fire, splash) when meta says ground_cut
+cov = [f[..., 3] > 0.02 for f in F]
+fill = float(np.mean([m.mean() for m in cov]))
+rows = int(np.ceil(n / COLS)); A = np.zeros((rows * H, COLS * W, 4), np.float32)
+for i, f in enumerate(F): r, c = divmod(i, COLS); A[r * H:(r + 1) * H, c * W:(c + 1) * W] = f
+os.makedirs(os.path.join(D, 'game'), exist_ok=True)
+im = Image.fromarray((np.clip(A, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA')
+im.save(os.path.join(D, 'game', ID + '_atlas.png'))
+b = io.BytesIO(); im.save(b, 'WEBP', quality=90, method=6); open(os.path.join(D, 'game', ID + '_atlas.webp'), 'wb').write(b.getvalue())
+mb = len(b.getvalue()) / 1e6
+fx = {'id': ID, 'kind': meta['kind'], 'atlas': ID + '_atlas.webp', 'cols': COLS, 'rows': rows, 'frames': n, 'fps': meta['fps'],
+      'cell_px': [W, H], 'size_m': meta.get('size_m'), 'pivot': meta.get('pivot', 'bottom_centre'), 'blend': meta.get('blend'),
+      'loop': bool(loop), 'premultiplied': True, 'light': meta.get('light'), 'smoke_albedo': meta.get('smoke_albedo'), 'source': 'tools/pipes/effects (own solver, real-light render)'}
+json.dump(fx, open(os.path.join(D, 'game', ID + '.fx.json'), 'w'), indent=1)
+G = {'edge_leak': {'value': round(edge, 4), 'max': 0.03, 'pass': edge <= 0.03},
+     'loop_seam': {'value': round(seam / max(med, 1e-6), 2), 'max': 1.6, 'pass': (not loop) or seam <= 1.6 * med},
+     'fill': {'value': round(fill, 3), 'min': 0.12, 'pass': fill >= 0.12},
+     'budget': {'px': list(im.size), 'mb': round(mb, 2), 'pass': max(im.size) <= MAXPX and mb <= MAXMB},
+     'alive': {'value': round(med, 4), 'min': 0.002, 'pass': med >= 0.002}}
+G['pass'] = all(v['pass'] for v in G.values() if isinstance(v, dict))
+json.dump(G, open(os.path.join(D, 'atlas_gates.json'), 'w'), indent=1)
+print('ATLAS', ID, 'frames', n, 'px', im.size, '%.2f MB' % mb, 'PASS' if G['pass'] else 'FAIL', json.dumps({k: v for k, v in G.items() if k != 'pass'}))
