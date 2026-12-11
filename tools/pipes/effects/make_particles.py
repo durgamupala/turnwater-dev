@@ -22,9 +22,9 @@ Ts, BB = blackbody_table(); Yb = BB @ np.array([0.2126, 0.7152, 0.0722]); Tref =
 BBn = BB / Yb[np.searchsorted(Ts, Tref)]
 def bb(T): i = np.clip((T - Ts[0]) / (Ts[1] - Ts[0]), 0, len(Ts) - 1.001); i0 = i.astype(int); f = (i - i0)[:, None]; return BBn[i0] * (1 - f) + BBn[i0 + 1] * f
 
-def spawn(k, t):
+def spawn(k, t, S=None):
   # emitter: a burst (strike) or continuous (embers), cone of directions, speed/size distributions from effects.json
-  S = P['emit']; n = k
+  S = S or P['emit']; n = k
   d = np.array(S.get('dir', [0, 0, 1]), float); d /= np.linalg.norm(d)
   # random directions inside a cone around d
   ct = 1 - rng.random(n) * (1 - math.cos(math.radians(S.get('cone_deg', 40)))); st = np.sqrt(1 - ct ** 2); ph = rng.random(n) * 2 * math.pi
@@ -34,6 +34,11 @@ def spawn(k, t):
   dia = np.exp(rng.normal(math.log(S['dia_m']), S.get('dia_sigma', 0.5), n))
   pos = np.array(S.get('at', [0, 0, 0.1]), float) + rng.normal(0, S.get('spread_m', 0.01), (n, 3))
   if S.get('box'): b = np.array(S['box'], float); pos = b[0] + rng.random((n, 3)) * (b[1] - b[0])     # area emitter (rain from above)
+  if S.get('ring_r'):
+    # crown: a ring rising from the rim of the cavity, each drop thrown outward-up at elev_deg (splash crowns)
+    a = rng.random(n) * 2 * math.pi; el = math.radians(S.get('elev_deg', 60)) + rng.normal(0, math.radians(S.get('cone_deg', 10)), n)
+    pos = np.array(S.get('at', [0, 0, 0]), float) + np.stack([np.cos(a), np.sin(a), np.zeros(n)], 1) * S['ring_r']
+    dirs = np.stack([np.cos(a) * np.cos(el), np.sin(a) * np.cos(el), np.sin(el)], 1)
   T0 = rng.normal(S['T0'], S.get('T0_sigma', 80), n)
   return {'p': pos, 'pp': pos.copy(), 'v': dirs * sp[:, None], 'd': dia, 'T': T0, 'age': np.zeros(n), 'born': np.full(n, t), 'burst': np.zeros(n, bool)}
 
@@ -101,10 +106,12 @@ for f in range(total):
     # emission: bursts at listed times, or a steady rate
     k = 0
     if emit.get('rate') and (not FOLD or f < n_fr): k = rng.poisson(emit['rate'] * dt)
-    for bt in emit.get('bursts', []):
-      if t - warm <= bt < t - warm + dt: k += int(emit['count'])
-    if k:
-      N = spawn(k, t); S = N if S is None else {kk: np.concatenate([S[kk], N[kk]]) for kk in S}
+    for em in [emit] + P.get('more_emits', []):
+      kk_ = k if em is emit else 0
+      for bt in em.get('bursts', []):
+        if t - warm <= bt < t - warm + dt: kk_ += int(em['count'])
+      if kk_:
+        N = spawn(kk_, t, em); S = N if S is None else {kk: np.concatenate([S[kk], N[kk]]) for kk in S}
     if S is not None and len(S['d']):
       step(S, t)
       if s < sub * shutter and f >= int(warm * fps):

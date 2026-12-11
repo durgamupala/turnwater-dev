@@ -738,6 +738,312 @@
     "rank_min": 0.2,
     "realz_min": -2.5
    }
+  },
+  {
+   "id": "snow_fall",
+   "kind": "rain",
+   "maker": "particles",
+   "era": "I",
+   "catalog": "snow",
+   "sim": {
+    "fps": 25,
+    "frames": 48,
+    "substeps": 6,
+    "shutter": 0.5,
+    "rho": 80,
+    "cp": 2000,
+    "eps": 0,
+    "lit": true,
+    "lit_rgb": [
+     0.95,
+     0.96,
+     1.0
+    ],
+    "life_s": 6.0,
+    "tile_x": true,
+    "emit": {
+     "rate": 160,
+     "box": [
+      [
+       -0.9,
+       -0.3,
+       2.6
+      ],
+      [
+       0.9,
+       0.3,
+       2.8
+      ]
+     ],
+     "dir": [
+      0,
+      0,
+      -1
+     ],
+     "cone_deg": 20,
+     "speed": 0.8,
+     "speed_sigma": 0.3,
+     "dia_m": 0.006,
+     "dia_sigma": 0.35,
+     "T0": 270,
+     "T0_sigma": 0
+    },
+    "turb": 3.0,
+    "wind": 0.3,
+    "view_m": [
+     1.8,
+     2.6
+    ],
+    "view_z0": 0.0,
+    "gain": 16000.0
+   },
+   "render": {
+    "cell": 256,
+    "meter_target": 0.8,
+    "meter_pct": 99.9,
+    "bloom": 0.8,
+    "bloom_px": 1.5
+   },
+   "real": {
+    "query": "snow falling | snowfall | heavy snowfall | snow falling slow",
+    "title_any": [
+     "snow",
+     "schnee",
+     "neige",
+     "nieve",
+     "snowfall"
+    ],
+    "not_title": [
+     "map",
+     "radar",
+     "plow",
+     "plough",
+     "ski",
+     "avalanche",
+     "board"
+    ],
+    "clips": 8,
+    "secs": 3,
+    "fps": 25
+   },
+   "judge": {
+    "subject": "snow falling",
+    "rank_min": 0.2,
+    "realz_min": -2.5
+   }
+  },
+  {
+   "id": "stone_splash",
+   "kind": "splash",
+   "maker": "particles",
+   "era": "I",
+   "catalog": "water splash",
+   "sim": {
+    "fps": 25,
+    "frames": 30,
+    "substeps": 12,
+    "shutter": 0.5,
+    "rho": 1000,
+    "cp": 4186,
+    "eps": 0,
+    "lit": true,
+    "lit_rgb": [
+     0.85,
+     0.9,
+     0.95
+    ],
+    "life_s": 2.0,
+    "emit": {
+     "bursts": [
+      0.0,
+      0.03,
+      0.06
+     ],
+     "count": 260,
+     "at": [
+      0,
+      0,
+      0.0
+     ],
+     "ring_r": 0.05,
+     "elev_deg": 62,
+     "cone_deg": 8,
+     "speed": 1.7,
+     "speed_sigma": 0.25,
+     "dia_m": 0.003,
+     "dia_sigma": 0.5,
+     "T0": 290,
+     "T0_sigma": 0,
+     "spread_m": 0.005
+    },
+    "view_m": [
+     1.0,
+     0.8
+    ],
+    "view_z0": 0.0,
+    "gain": 20000.0,
+    "more_emits": [
+     {
+      "bursts": [
+       0.16,
+       0.19,
+       0.22
+      ],
+      "count": 70,
+      "at": [
+       0,
+       0,
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       1
+      ],
+      "cone_deg": 4,
+      "speed": 2.4,
+      "speed_sigma": 0.15,
+      "dia_m": 0.005,
+      "dia_sigma": 0.3,
+      "T0": 290,
+      "T0_sigma": 0,
+      "spread_m": 0.008
+     }
+    ]
+   },
+   "loop": false,
+   "render": {
+    "cell": 256,
+    "meter_target": 0.9,
+    "meter_pct": 99.5,
+    "bloom": 0.2,
+    "bloom_px": 1.0
+   },
+   "real": {
+    "query": "stone thrown into water splash | water splash | splash slow motion | rock splash lake",
+    "title_any": [
+     "splash",
+     "plouf",
+     "spritzer",
+     "salpicadura"
+    ],
+    "not_title": [
+     "paint",
+     "milk",
+     "coffee",
+     "pool party",
+     "splash screen",
+     "logo"
+    ],
+    "clips": 8,
+    "secs": 1.5,
+    "fps": 25
+   },
+   "judge": {
+    "subject": "a stone splashing into water",
+    "rank_min": 0.2,
+    "realz_min": -2.5
+   }
+  },
+  {
+   "id": "explosion_small",
+   "kind": "explosion",
+   "maker": "gas",
+   "era": "VI",
+   "catalog": "explosions (no gore)",
+   "sim": {
+    "domain_m": [
+     4.0,
+     4.0,
+     4.4
+    ],
+    "nx": 64,
+    "fps": 25,
+    "frames": 40,
+    "warm_s": 0.0,
+    "source": "point",
+    "src_at": [
+     0,
+     0,
+     0.3
+    ],
+    "src_r": 0.45,
+    "fuel_rate": 30,
+    "src_dT": 1200,
+    "T_ignite": 500,
+    "emit_until": 0.35,
+    "src_burst": 5,
+    "burst_h": 0.3,
+    "burst_r": 0.5,
+    "k_burn": 6,
+    "heat": 900,
+    "T_max": 1700,
+    "soot": 0.5,
+    "buoy": 1.4,
+    "vort": 3.0,
+    "jacobi": 40,
+    "c_rad": 0.9,
+    "c_mix": 1.5,
+    "drag": 2.0,
+    "smoke_life": 5.0,
+    "substeps": 2,
+    "max_sub": 8
+   },
+   "quick": {
+    "nx": 40,
+    "frames": 36
+   },
+   "loop": false,
+   "render": {
+    "k_abs": 8,
+    "albedo": 0.3,
+    "fire_scatter": 0.05,
+    "meter_target": 2.5,
+    "meter_pct": 99.5,
+    "ambient_display": [
+     0.25,
+     0.27,
+     0.3
+    ],
+    "backplate_rgb": [
+     0.35,
+     0.38,
+     0.42
+    ],
+    "cell": 256,
+    "fade_top": 0.1,
+    "fade_side": 0.08
+   },
+   "real": {
+    "query": "explosion | controlled explosion | demolition blast | fuel explosion test",
+    "title_any": [
+     "explosion",
+     "explosive",
+     "blast",
+     "detonation",
+     "explosi\u00f3n",
+     "explosi\u00f3n"
+    ],
+    "not_title": [
+     "nuclear",
+     "atomic",
+     "star",
+     "supernova",
+     "diagram",
+     "animation",
+     "war",
+     "attack",
+     "bomb"
+    ],
+    "clips": 8,
+    "secs": 2,
+    "fps": 25
+   },
+   "judge": {
+    "subject": "a small fuel explosion fireball",
+    "rank_min": 0.2,
+    "realz_min": -2.5
+   }
   }
  ],
  "look_footage": [
