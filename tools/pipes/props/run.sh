@@ -125,7 +125,7 @@ EOF
 python3 $(dirname $P)/qa/photo_ref.py $R/final/photo_items.json $R/final/photo || true
 # object colour (build thread's invent/colour_gate.py): the item's own pixels vs the objects in real photos; catches
 # bleached/pale items that whole-frame stats miss (owner 11 Dec: pale quern, white sledge)
-python3 -c "import json;print(json.dumps([dict(id=i['id'],query=i['query'],renders=[r for r in i['renders'] if r.endswith('_studio.png') and '/control_' not in r],tops=[r for r in i['renders'] if r.endswith('_field.png')],glbs=['$R/final/%s.glb' % i['id']]) for i in json.load(open('$R/final/photo_items.json'))]))" > $R/final/colour_items.json
+python3 -c "import json,os;print(json.dumps([dict(id=i['id'],query=i['query'],renders=[r for r in i['renders'] if r.endswith('_studio.png') and '/control_' not in r],tops=[r for r in i['renders'] if r.endswith('_field.png') and '/control_' not in r],glbs=['$R/final/%s.glb' % i['id']],**({'top_control': i['control'].replace('_studio.png','_field.png')} if i.get('control') and os.path.exists(i['control'].replace('_studio.png','_field.png')) else {})) for i in json.load(open('$R/final/photo_items.json'))]))" > $R/final/colour_items.json
 python3 $(dirname $P)/qa/colour_gate.py $R/final/colour_items.json $R/final/photo/colour.json > $R/final/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/final/colour.log)"
 # "pasted" gate (qa/paste_gate.py, owner 11 Dec "objects look placed or pasted"): contact darkening, focus vs the ground
 # beside the base, grain, shade cast, broken base edge; on every field shot incl. controls (needs UPMASK renders)
