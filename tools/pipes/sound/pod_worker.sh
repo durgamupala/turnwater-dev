@@ -16,6 +16,7 @@ while [ $idle -lt 40 ]; do
     n=${line%%:*}; c=${line#*: }
     [ -z "$n" ] || [ "${n:0:1}" = "#" ] && continue
     grep -qx "$n" $R/.done && continue
+    grep -qx "$n" $S/tools/pipes/sound/pod_jobs_done.txt 2>/dev/null && continue  # finished on an earlier pod
     echo "$n" >> $R/.done; echo "== $n $(date -u +%T)" >> $R/worker.log
     ( cd $S && bash -c "$c" ) < /dev/null > $R/job-$n.log 2>&1; echo "== $n rc=$? $(date -u +%T)" >> $R/worker.log; ran=1
   done < $S/tools/pipes/sound/pod_jobs.txt
