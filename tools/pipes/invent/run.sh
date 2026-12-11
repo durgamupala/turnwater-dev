@@ -41,13 +41,13 @@ for it in json.load(open(R + '/items.json'))['props']:
 PY
 while read id c size tris; do
   d=$R/props/$id/c$c; mkdir -p $d/fit
-  POSE=; grep -qE '"form": "(travois|dugout|raft|sledge|cart)"' $R/props/$id/item.json && POSE=1   # vehicles are built standing as used
+  POSE=; grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat)"' $R/props/$id/item.json && POSE=1   # vehicles are built standing as used
   # crafted candidates (c5+) carry real scan albedo: no colour match to their own pale preview render (that bleached
   # the sledge grey-white, owner 11 Dec); lod.py colour-matches only image-to-3D output to its concept photo
   KEEP_POSE=$POSE $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && texres $R/props/$id/item.json || echo 1024) $([ $c -ge 5 ] && echo - || echo $R/props/$id/concept_$c.png) > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   FIT=$P/fit_body.py; if grep -qE '"form": "(wheelset|roller)"' $R/props/$id/item.json; then FIT=$P/fit.py; fi
-  if grep -qE '"form": "(travois|dugout|raft|sledge|cart)"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi
+  if grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat)"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi
   USE_JSON=$R/props/$id/raw_$c.use.json $BL -b -P $FIT -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
   # Blender exits 0 on a Python error: a missing output means the script died
   [ -s $d/fit/${id}_bl.glb ] || { echo "FIT FAIL $id $c (no output)"; grep -m1 -A3 -E "Error|Traceback" $d/fit.log || true; continue; }

@@ -50,6 +50,21 @@ def grid():
         p = mathutils.Vector(((i + .5) * step, (j + .5) * step, (k + .5) * step)); h = tree.find_nearest(p)
         if h[0] is not None and (h[0] - p).dot(h[1]) > 0: sol[i][j][k] = True
   return step, n, sol
+def ray_columns(step, n):
+  """thin-shell hulls (planks thinner than the voxel step leak in the voxel test): per column cast rays down and take the
+  first and last wood hit as top and bottom (same units as columns())"""
+  dg = bpy.context.evaluated_depsgraph_get(); tree = BVHTree.FromObject(L0, dg); D = mathutils.Vector((0, 0, -1))
+  bot = [[None] * n[1] for _ in range(n[0])]; top = [[0] * n[1] for _ in range(n[0])]
+  for i in range(n[0]):
+    for j in range(n[1]):
+      o = mathutils.Vector(((i + .5) * step, (j + .5) * step, n[2] * step + 1.0)); hits = []
+      while True:
+        h = tree.ray_cast(o, D)
+        if h[0] is None: break
+        hits.append(h[0].z); o = h[0] + D * 1e-4
+        if len(hits) > 40: break
+      if hits: top[i][j] = int(math.ceil(max(hits) / step)); bot[i][j] = max(0, int(math.floor(min(hits) / step)))
+  return bot, top
 def columns(step, n, sol):
   """per column: lowest wood, highest wood, and the level water would stand to (priority flood over the tops)"""
   bot = [[None] * n[1] for _ in range(n[0])]; top = [[0] * n[1] for _ in range(n[0])]
@@ -57,6 +72,7 @@ def columns(step, n, sol):
     for j in range(n[1]):
       ks = [k for k in range(n[2]) if sol[i][j][k]]
       if ks: bot[i][j] = ks[0]; top[i][j] = ks[-1] + 1
+  if F['form'] in ('plankboat',): bot, top = ray_columns(step, n)
   INF = 10 ** 9; lev = [[INF] * n[1] for _ in range(n[0])]; pq = []
   for i in range(n[0]):
     for j in range(n[1]):
@@ -74,7 +90,7 @@ def columns(step, n, sol):
 step, n, sol = grid(); bot, top, lev = columns(step, n, sol)
 kind = E.get('kind', F['form'])
 held = sum(max(0, lev[i][j] - top[i][j]) for i in range(n[0]) for j in range(n[1]) if bot[i][j] is not None)
-if kind == 'boat' and F['form'] == 'dugout' and held * step ** 3 < 0.01:   # holds nothing: it is upside down
+if kind == 'boat' and F['form'] in ('dugout', 'plankboat') and held * step ** 3 < 0.01:   # holds nothing: it is upside down
   turn(mathutils.Matrix.Translation((0, bb[1], bb[2])) @ mathutils.Matrix.Rotation(math.pi, 4, 'X')); V, lo, hi, ext = ext_now()
   step, n, sol = grid(); bot, top, lev = columns(step, n, sol); print('FLIPPED_OPEN_SIDE_UP')
 if F['form'] == 'travois':   # the crossing (where the poles come together) is the high end
@@ -87,7 +103,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -138,7 +154,7 @@ if kind == 'boat':
       else: b_ = m_
     return b_
   rim = sorted(envtop[c] for c in occ if envtop[c] > 0)
-  gun = rim[len(rim) // 10] * step if F['form'] == 'dugout' else sorted(top[c[0]][c[1]] for c in occ)[len(occ) // 2] * step   # dugout gunwale (low 10 %) / raft deck (median log top)
+  gun = rim[len(rim) // 10] * step if F['form'] in ('dugout', 'plankboat') else sorted(top[c[0]][c[1]] for c in occ)[len(occ) // 2] * step   # dugout gunwale (low 10 %) / raft deck (median log top)
   d0 = draft(mass); d1 = draft(mass + F['payload_kg']); cap = disp(gun) * 1000 - mass
   func = {'how': 'floats', 'draft_empty_m': round(d0, 3) if d0 else None, 'draft_loaded_m': round(d1, 3) if d1 else None,
           'payload_kg': F['payload_kg'], 'gunwale_m': round(gun, 3), 'freeboard_m': round(gun - d1, 3) if d1 else None, 'capacity_kg': round(cap, 1),

@@ -6,6 +6,8 @@
 #   raft    - whole logs side by side, two cross poles lashed over them at every log, a steering pole
 #   sledge  - two split-wood runners swept up at the front, short uprights lashed to them carrying crossbars, a deck of
 #             split slats along the crossbars, a bow bar joining the runner tips (pull rope ties there)
+#   plankboat - era II-III clinker (lapstrake) rowing boat: overlapping strakes on a keel, stem and stern posts rising to
+#             points, sawn frames inside, thwarts, wooden tholes and two oars; tarred dark near the waterline
 #   cart    - two solid wheels of three planks each (held by two battens, a raised nave), a fixed axle, a plank bed on
 #             two long beams that run on forward as the A-frame draught pole, a yoke bar at the pole tip, low side boards
 # Frame while building: x along the length (front at +x), z up, ground at z = 0.
@@ -216,4 +218,75 @@ def cart():
   USE.append(('load', x0 + bedL / 2, 0.0, zb + 0.14)); USE.append(('sit', x0 + bedL - 0.15, 0.0, zb + 0.14)); USE.append(('hitch', tip.x, 0.0, tip.z))
 
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart}[F['form']]()
+
+def plankboat():
+  """a lapstrake hull: one lofted shell whose surface steps out at every strake land (each plank overlaps the one
+  below), solidified to plank thickness; keel, stem/stern posts, frames, thwarts, tholes, oars as separate parts"""
+  t_pl = F.get('plank_m', 0.022); ns_ = F.get('strakes', 7); sheer = F.get('sheer_m', 0.28); nx, na = 64, 7 * ns_ * 2
+  keel_h = 0.08
+  def sec(t):
+    taper = max(0.0, 1 - abs(t) ** 1.8)
+    hw = max(0.01, W_ / 2 * taper ** 0.8)            # fine entry and run: clinker boats come to sharp ends
+    depth = (H_ - sheer - keel_h) * (0.75 + 0.25 * taper)
+    zk = keel_h + (1 - taper) * (H_ - sheer - keel_h) * 0.55          # the keel line sweeps up into stem and stern
+    top = H_ - sheer + sheer * abs(t) ** 2.2
+    pts = []
+    for j in range(na + 1):
+      a = math.pi * j / na; side = -1 if j < na / 2 else 1
+      band = (abs(a - math.pi / 2) / (math.pi / 2)) * ns_                 # strake index from keel (0) to sheer (ns_)
+      lap = F.get('lap_m', 0.012) * (1 - (band % 1))                     # each strake's lower edge stands proud
+      r = 1 + lap / max(hw, 0.05)
+      y = -math.cos(a) * hw * r; z = zk + depth * (1 - math.sin(a) ** 0.85) - lap * 0.4
+      pts.append((y, min(z, top)))
+    return pts, top
+  bm = bmesh.new(); rows = []
+  for i in range(nx + 1):
+    t = -1 + 2 * i / nx; x = t * L_ / 2; pts, top = sec(t)
+    rows.append([bm.verts.new((x, y, z)) for y, z in pts])
+  for i in range(nx):
+    for j in range(na): bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)   # no merging: welded end loops made the solidified shell non-manifold
+  me = bpy.data.meshes.new('shell'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('shell', me); bpy.context.collection.objects.link(o)
+  bpy.context.view_layer.objects.active = o; o.select_set(True)
+  md = o.modifiers.new('th', 'SOLIDIFY'); md.thickness = t_pl; md.offset = -1; md.use_even_offset = True; bpy.ops.object.modifier_apply(modifier='th')
+  if 'hull' not in M: M['hull'] = wood_mat('hull', F.get('hull_tint', (0.36, 0.27, 0.19)), 0.15)
+  jitter(o, 0.004); log_uv(o); finish(o, 'hull')
+  w = F.get('wood', 'oak')
+  # keel along the bottom, stem and stern posts following the rising ends
+  kp = []
+  for i in range(nx + 1):
+    t = -1 + 2 * i / nx; pts, top = sec(t); kp.append(V3((t * L_ / 2, 0, min(z for y, z in pts) - 0.03)))
+  ends = [V3((s_ * L_ / 2 * 1.01, 0, H_ + 0.05)) for s_ in (-1, 1)]
+  tube([ends[0]] + kp[2:-2] + [ends[1]], 0.045, w, taper=0.0, seg=8, wide=0.6, tall=1.4)
+  # frames (ribs) inside, following the section, every ~0.45 m in the middle 80 %
+  nf = max(5, int(L_ * 0.8 / 0.45))
+  for q in range(nf):
+    t = -0.8 + 1.6 * (q + 0.5) / nf; pts, top = sec(t); x = t * L_ / 2
+    rib = [V3((x, y * 0.97, z + t_pl + 0.02)) for y, z in pts[::max(1, na // 14)]]
+    tube(rib, 0.022, w, taper=0.0, seg=6, wide=1.0, tall=1.4)
+  # thwarts (seats) across, a gunwale rail each side, tholes, oars
+  for f in (-0.28, 0.05, 0.33):
+    pts, top = sec(f * 2 / 1.0 if abs(f) < 0.5 else f); z = top - 0.22; hw = max(abs(y) for y, z_ in pts) * 0.93
+    bar(V3((f * L_, -hw, z)), V3((f * L_, hw, z)), 0.03, 'pine', sides=6)
+    USE.append(('sit', f * L_, 0.0, z + 0.03))
+  for side in (-1, 1):
+    rail = []
+    for i in range(2, nx - 1, 2):
+      t = -1 + 2 * i / nx; pts, top = sec(t); rail.append(V3((t * L_ / 2, side * abs(pts[0][0]) * 0.99, top)))
+    tube(rail, 0.028, w, taper=0.0, seg=6, wide=1.0, tall=0.8)
+    pts, top = sec(0.1)
+    for dx in (-0.09, 0.09):
+      bar(V3((0.1 * L_ / 2 + dx, side * abs(pts[0][0]), top)), V3((0.1 * L_ / 2 + dx, side * abs(pts[0][0]), top + 0.14)), 0.018, w, sides=6)
+    # oars shipped (stowed) inboard on the thwarts, along the boat, as a boat at rest is left (rowing out they span ~6 m)
+    ol = F.get('oar_m', 2.9); zt = sec(0.05)[1] - 0.22 + 0.06
+    oar0 = V3((-ol * 0.45, side * 0.22, zt)); tip = V3((ol * 0.55, side * 0.26, zt + 0.03))
+    bar(oar0, tip, 0.024, 'pine', sides=8)
+    blade = bpy.data.objects.new('blade', bpy.data.meshes.new('blade')); bpy.context.collection.objects.link(blade)
+    bmb = bmesh.new(); bmesh.ops.create_cube(bmb, size=1.0); bmb.to_mesh(blade.data); bmb.free()
+    blade.scale = (0.14, 0.62, 0.016); blade.location = tip - (tip - oar0).normalized() * 0.3
+    blade.rotation_euler = (tip - oar0).to_track_quat('Y', 'Z').to_euler(); blade.location.z += 0.01; bpy.context.view_layer.update()
+    blade.data.transform(blade.matrix_world); blade.matrix_world = mathutils.Matrix(); blade.data.uv_layers.new(); finish(blade, 'pine')
+    USE.append(('row', 0.1 * L_ / 2, side * 0.3, top))
+  USE.append(('board', 0.0, W_ / 2, H_ * 0.7))
+
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat}[F['form']]()
