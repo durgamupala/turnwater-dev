@@ -294,8 +294,8 @@ def game_console():
   top = mat_once('ctop', lambda: flat_mat('console top plate', (0.20, 0.20, 0.19), rough=0.5, spec=0.4))
   parts.append(mesh_obj(ID + '_body', rrect_slab(W_, D_, H_, 0.012, 0.004, (0, 0, 0.004)), blk))
   parts.append(mesh_obj(ID + '_top', rrect_slab(W_ - 0.008, D_ - 0.026, 0.008, 0.010, 0.003, (0, 0.009, 0.004 + H_)), top))
-  for sx in (-1, 1):
-    for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx + 1, sy + 1), bm_box(0.03, 0.03, 0.004, (sx * 0.11, sy * 0.085, 0.002), bevel=0.001), plastic('rubber', (0.03, 0.03, 0.03), 0.8)))
+  # recessed rubber plinth (not four corner feet): a lit gap under the body read as floating (paste contact 5%)
+  parts.append(mesh_obj(ID + '_plinth', bm_box(W_ - 0.008, D_ - 0.008, 0.004, (0, 0, 0.002), bevel=0.001), plastic('rubber', (0.03, 0.03, 0.03), 0.8)))
   lt = mat_once('conlight', lambda: flat_mat('console light line', (0.75, 0.82, 0.95), rough=0.3, emit=((0.75, 0.82, 0.95), 3.0)))
   parts.append(mesh_obj(ID + '_lightline', bm_box(0.20, 0.0012, 0.0025, (0, -D_ / 2 - 0.0002, 0.004 + H_ * 0.62)), lt))
   parts.append(mesh_obj(ID + '_powerkey', bm_box(0.014, 0.0012, 0.006, (0.122, -D_ / 2 - 0.0004, 0.004 + H_ * 0.62), bevel=0.001), plastic('ckey', (0.06, 0.06, 0.065), 0.35)))

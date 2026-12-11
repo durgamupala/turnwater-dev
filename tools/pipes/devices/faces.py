@@ -114,7 +114,7 @@ def keycaps(w=2048, h=768):
   kw = w / 14.5; kh = h / 6
   for r, s in enumerate(rows):
     for k, ch in enumerate(s): ctext(d, ((k + 1.0 + r * 0.5) * kw + kw * 0.3, (r + 1.5) * kh), ch, font(48), (225, 225, 228))
-  save(im, 'keycaps', grain=1.0, blur=0.3)
+  save(im, 'keycaps', grain=1.0, blur=0.9)   # printed legends are not pixel-sharp (paste focus x1.6)
 
 def camera_view(w=960, h=640):
   # rear screen of a camera: live view of a coast at dusk with plain framing marks and exposure figures (no brand UI)

@@ -277,7 +277,12 @@ def hand_plane():
   parts.append(mesh_obj(ID + '_front', xz_extrude(front, -W / 2 + ch, W / 2 - ch), wood))
   # cheeks: full-length sides, cut down over the throat so shavings clear and the wedge shows
   cheek = [(0.004, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (0.11, 0.046), (0.05, 0.046), (0.03, H - 0.006), (0.008, H - 0.016), (0.0, 0.03)]
-  for k, (y0, y1) in enumerate(((-W / 2, -W / 2 + ch), (W / 2 - ch, W / 2))): parts.append(mesh_obj(ID + '_cheek%d' % k, xz_extrude(cheek, y0, y1), wood))
+  for k, (y0, y1) in enumerate(((-W / 2, -W / 2 + ch), (W / 2 - ch, W / 2))):
+    cb_ = xz_extrude(cheek, y0, y1); yo = y0 if k == 0 else y1
+    # chamfered sole arris (every used plane has one): a dead-sharp bottom edge left no contact line on the table
+    ed = [e for e in cb_.edges if all(abs(v.co.z) < 1e-5 and abs(v.co.y - yo) < 1e-5 for v in e.verts)]
+    bmesh.ops.bevel(cb_, geom=ed, offset=0.0025, segments=2, affect='EDGES', profile=0.5)
+    parts.append(mesh_obj(ID + '_cheek%d' % k, cb_, wood))
   # coffin plan: the sides swell at the throat and taper to both ends (a straight box read as a block of wood)
   for o_ in parts:
     for v in o_.data.vertices:
