@@ -175,3 +175,4 @@ invent33@p27: PHOTO_ONLY=1 IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent
 props22@p19: mkdir -p /workspace/results/era1v17 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v17/ && rm -rf /workspace/results/era1v17/final/shots /workspace/results/era1v17/final/photo /workspace/results/era1v17/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v17 --shots-only
 build20@p27: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build20 3
 water21@p27: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water21 4 1280
+invent34@p27: PHOTO_ONLY=1 RESHOOT=1 IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent31
