@@ -60,8 +60,8 @@ def iron_hatchet():
   # hand-forged iron hatchet (era III, first iron): 380 mm haft, 150 mm head, 85 mm bearded bit, 24 mm thick at the eye
   # tapering to a ground edge. Lies flat: x = haft (butt at 0), head at the far end, bit toward -y, z up.
   global KIND; Lh = 0.38; zc = 0.0125; hx = Lh - 0.028
-  iron = scan_mat('forged iron', 'rusty_metal_02', '2k', rough_min=0.5, sat=0.35, target=(0.21, 0.20, 0.19), spec=0.35)
-  edge_m = flat_mat('ground iron edge metal', (0.48, 0.47, 0.46), rough=0.3, metal=1.0)
+  iron = scan_mat('forged iron', 'rusty_metal_02', '2k', rough_min=0.62, sat=0.4, target=(0.22, 0.20, 0.18), spec=0.3)
+  edge_m = flat_mat('ground iron edge metal', (0.47, 0.45, 0.42), rough=0.45, metal=1.0)
   wood = _wood('ash haft', 'ash_veneer', tint=(0.92, 0.86, 0.76), sat=0.9)
   # head plate: v along -y from poll (y=+0.035) to the edge (y=-0.115 - beard bulge); u across x
   NU, NV = 14, 26
