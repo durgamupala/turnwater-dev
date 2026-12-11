@@ -31,6 +31,44 @@ MOVING = {"walk", "jog", "run", "crouch", "carry", "push", "slide"}
 TIGHT = ("top", "shirt", "jacket", "leggings", "shoe", "belt", "sash")
 
 
+COVER = ("top", "shirt", "jacket", "leggings", "shoe")
+
+
+def hide_covered(body_ob, objects, near=0.035, hem=0.06):
+    """Remove skin that is fully inside clothes, as game characters do: in wide poses skin
+    otherwise shows through where cloth stretches thin (crotch, inner thighs, armpits)."""
+    me = body_ob.data
+    B = np.array([body_ob.matrix_world @ v.co for v in me.vertices])
+    covered = np.zeros(len(B), bool)
+    for ob in objects:
+        if ob.type != "MESH" or not ob.name.startswith(COVER):
+            continue
+        G = np.array([ob.matrix_world @ v.co for v in ob.data.vertices])
+        if len(G) == 0:
+            continue
+        # open edges of the garment: hems, neck, cuffs; skin near them stays
+        count = {}
+        for poly in ob.data.polygons:
+            for e in poly.edge_keys:
+                count[e] = count.get(e, 0) + 1
+        rim = sorted({i for e, c in count.items() if c == 1 for i in e})
+        d, _ = cKDTree(G).query(B)
+        ok = d < near
+        if rim:
+            dr, _ = cKDTree(G[rim]).query(B)
+            ok &= dr > hem
+        covered |= ok
+    if not covered.any():
+        return 0
+    vg = body_ob.vertex_groups.new(name="under_clothes")
+    vg.add(np.where(covered)[0].tolist(), 1.0, "REPLACE")
+    m = body_ob.modifiers.new("hide_under_clothes", "MASK")
+    m.vertex_group = vg.name
+    m.invert_vertex_group = True
+    body_ob.modifiers.move(len(body_ob.modifiers) - 1, 0)
+    return int(covered.sum())
+
+
 def bind(rig_ob, body_ob, posed, wmat, bone_names, objects):
     """Body follows the rig by its own weights; everything worn copies the nearest skin's weights."""
     mod = body_ob.modifiers.new("rig", "ARMATURE")
@@ -101,6 +139,8 @@ def bind(rig_ob, body_ob, posed, wmat, bone_names, objects):
             ob.parent_bone = bone
             ob.matrix_parent_inverse = (rig_ob.matrix_world @ b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted()
             ob.matrix_basis = mw
+    n = hide_covered(body_ob, objects)
+    print("skin hidden under clothes:", n, "vertices", flush=True)
 
 
 def _smooth_weights(ob, W, iters):
