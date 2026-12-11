@@ -637,8 +637,14 @@ uvn = n.new('ShaderNodeUVMap'); uvn.uv_map = 'bake'
 def tex(k):
   t = n.new('ShaderNodeTexImage'); t.image = out_imgs[k]; L.new(uvn.outputs[0], t.inputs[0]); return t
 L.new(tex('albedo').outputs[0], b.inputs['Base Color'])
-L.new(tex('rough').outputs[0], b.inputs['Roughness'])
-if METAL: L.new(tex('metal').outputs[0], b.inputs['Metallic'])
+if METAL:   # glTF has ONE metallicRoughness texture (G rough, B metal): two separate images exported the rough map as metal
+  # too (vehicles26: rubber tyres came out 70% metallic, silver-white in sun). Pack them into one image first.
+  _m = out_imgs['metal']; _pm = _np.empty(len(_m.pixels), dtype=_np.float32); _m.pixels.foreach_get(_pm); _pm = _pm.reshape(-1, 4)
+  _pk = _np.ones_like(_px); _pk[:, 1] = _px[:, 0]; _pk[:, 2] = _pm[:, 0]; _pk[:, 0] = 1.0
+  _o = bpy.data.images.new('bake_mr', _r.size[0], _r.size[1], alpha=False); _o.colorspace_settings.name = 'Non-Color'; _o.pixels.foreach_set(_pk.ravel()); _o.update()
+  _o.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_mr.png'); _o.file_format = 'PNG'; _o.save(); out_imgs['mr'] = _o
+  sp_ = n.new('ShaderNodeSeparateColor'); L.new(tex('mr').outputs[0], sp_.inputs[0]); L.new(sp_.outputs['Green'], b.inputs['Roughness']); L.new(sp_.outputs['Blue'], b.inputs['Metallic'])
+else: L.new(tex('rough').outputs[0], b.inputs['Roughness'])
 # dry weathered wood, bark, hide and rough stone are porous and dusty: almost no mirror-like sheen. At the default
 # specular level (0.5) the bright sky reflecting off every upward face at a low camera turned the sledge deck grey-white
 # (owner 11 Dec, twice); a real scanned ladder went white on top the same way. Waxed items keep some.
