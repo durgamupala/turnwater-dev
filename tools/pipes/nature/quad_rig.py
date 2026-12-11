@@ -303,12 +303,27 @@ still_clip('graze', 4.0, lambda u: (PB['pelvis'].rotation_euler.__setitem__(0, s
 XC = B.get('extra_clips', [])
 belly = float(at((yS + yP) / 2)['z0']); drop = max(0.0, belly - 0.02 * H)   # lying: the belly comes down to the ground
 def lying(u, breathe=0.012):
+  _lying(u, breathe)
+def _lying(u, breathe=0.012):
   # sternal recumbency: legs folded under the trunk (front feet tucked back under the chest, hind feet forward beside
   # the belly, both a little out to the side so the shins do not cut through the body)
-  PB['root'].location = wloc('root', (0, 0, -drop + breathe * H * math.sin(2 * math.pi * 3 * u)))
+  PB['root'].location = wloc('root', (0, 0, -drop + breathe * H * (0.5 + 0.5 * math.sin(2 * math.pi * 3 * u))))   # breathing lifts, never sinks
   for k_, t_ in tg.items():
     a0 = rest_ank[k_]; f_ = k_[0] == 'F'
     t_.location = (a0.x * 1.35, a0.y + (0.32 if f_ else -0.32) * LEG, a0.z)
+def body_zmin():
+  bpy.context.view_layer.update(); ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); m_ = ev.to_mesh()
+  co = np.empty(len(m_.vertices) * 3, np.float32); m_.vertices.foreach_get('co', co); ev.to_mesh_clear()
+  co = co.reshape(-1, 3) @ np.array(body.matrix_world.to_3x3()).T + np.array(body.matrix_world.translation); return float(co[:, 2].min())
+if 'lie_rest' in XC or 'ruminate' in XC:
+  # the drop is solved on the deformed skin: skin under the belly (elbows, folded thighs) went 9 cm into the ground
+  # when the trunk came down by the belly height alone (world_rules solids, 11 Dec)
+  lo_, hi_ = 0.0, drop
+  for _ in range(12):
+    drop = (lo_ + hi_) / 2; reset(); _lying(0.25, 0.0)
+    if body_zmin() < -0.004 * H: hi_ = drop
+    else: lo_ = drop
+  drop = lo_; reset(); notes['lie_drop_m'] = round(drop, 3)
 if 'lie_rest' in XC:
   still_clip('lie_rest', 6.0, lambda u: (lying(u), head_chain(0.1 + 0.04 * math.sin(2 * math.pi * u), 0.25 * math.sin(2 * math.pi * u)), tail_wave(u, 0.04)))
 if 'ruminate' in XC:

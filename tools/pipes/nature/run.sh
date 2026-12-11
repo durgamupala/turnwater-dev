@@ -108,6 +108,14 @@ PY
 grep -h "^PHOTO_REF" $R/photo_ref.log || true
 python3 -c "import json,sys,glob; R=sys.argv[1]; print(json.dumps([{'id': it['id'], 'query': it['photo']['query'], 'renders': sorted(glob.glob('%s/items/%s/c*/shot.png' % (R, it['id']))), 'tops': sorted(glob.glob('%s/items/%s/c*/field.png' % (R, it['id']))), 'glbs': sorted(glob.glob('%s/items/%s/c*/fit/%s_bl.glb' % (R, it['id'], it['id']))), 'top_control': '%s/ctl/%s_field.png' % (R, it['photo']['control_scan'])} for it in json.load(open(R + '/items.json'))]))" $R > $R/colour_items.json
 python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
+# real-world rules (shared qa/world_rules.py, owner 11 Dec): no solid through another in any clip frame (legs through
+# legs, body into the ground when lying), rests on the ground, stands. Animals = skinned figure with all their clips.
+for g in $R/items/*/c*/fit/*_bl.glb; do
+  case $g in *_static_bl.glb) continue;; esac
+  d=$(dirname $(dirname $g)); id=$(basename $g _bl.glb); k=item; [ "$(J $id "['kind']")" = animal ] && k=figure
+  BLENDER_CMD=$BL timeout 2400 $BL -b -P $Q/world_rules.py -- $d/world.json $g $k > $d/world.log 2>&1 || echo "WORLD_RULES ERROR $id"
+  grep -h "^WORLD_RULES" $d/world.log | cut -c1-300 || true
+done
 SRC_QA=$Q python3 - "$R" <<'PY'
 import json, sys, os, glob, shutil
 sys.path.insert(0, os.environ['SRC_QA']); import paste_gate as pg, use_gate
@@ -133,10 +141,11 @@ for it in json.load(open(R + '/items.json')):
     dl = J(d + '/fit/delight.json'); dls = dl if isinstance(dl, list) else dl.get('images', []) if isinstance(dl, dict) else []
     gates = {'photo': 'PASS' if pr.get('verdict') and not pis else 'FAIL', 'colour': (cr or {}).get('verdict'), 'top': (tp or {}).get('verdict'), 'sheen': (sh or {}).get('verdict'),
              'paste': pa.get('verdict'), 'patches': (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else 'PASS' if all(x.get('blotch_after', 0) < 0.01 and x.get('patches_after', 0) < 0.01 for x in dls) else 'FAIL') if dl else None,
-             'use': fit.get('verdict')}
+             'use': fit.get('verdict'), 'world': J(d + '/world.json').get('verdict')}
+    wr = J(d + '/world.json').get('rules', {})
     ug = use_gate.check(g, None, gates); json.dump(ug, open(d + '/use_gate.json', 'w'), indent=1)
     issues = ['build: ' + x for x in fit.get('issues', [])] + ['photo: ' + x for x in pis] + ['colour: ' + x for x in (cr or {}).get('issues', [])] + \
-             ['top: ' + x for x in (tp or {}).get('issues', [])] + ['pasted: ' + x for x in pa.get('issues', [])] + ['checklist: ' + x for x in ug['fails'] if not x.startswith('gate ')]
+             ['top: ' + x for x in (tp or {}).get('issues', [])] + ['pasted: ' + x for x in pa.get('issues', [])] + ['world %s: %s' % (k, '; '.join(v.get('issues', [])) or str(v.get('worst', ''))[:200]) for k, v in wr.items() if v.get('verdict') == 'FAIL'] + ['checklist: ' + x for x in ug['fails'] if not x.startswith('gate ')]
     if ctl.get('verdict') != 'PASS': issues.append('control %s fails the photo bar: fix the shot first' % it['photo']['control_scan'])
     rows.append({'cand': os.path.basename(d), 'gates': gates, 'use_gate': ug['verdict'], 'photo_rank': pr.get('clip_rank'), 'realness': pr.get('p_photo'), 'issues': issues, 'verdict': 'PASS' if not issues and ug['verdict'] == 'PASS' else 'FIX'})
   rows.sort(key=lambda r: (r['verdict'] != 'PASS', len(r['issues'])))
