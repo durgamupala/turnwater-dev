@@ -847,7 +847,8 @@ def steam_engine():
     a = k * math.pi / 3; bar(V3((xs + math.cos(a) * 0.12, yf, zax + math.sin(a) * 0.12)), V3((xs + math.cos(a) * (Rf - 0.12), yf, zax + math.sin(a) * (Rf - 0.12))), 0.035, iron, sides=10)
   # vertical boiler behind the cylinder: shell, firebox door, chimney, steam pipe to the chest, gauge, glass, safety valve
   xb_ = xc0 - 0.9; Rb = F['boiler_r']; Hb = F['boiler_h']
-  tube([V3((xb_, 0, k * Hb / 8)) for k in range(9)], Rb, iron_b, taper=0.0, seg=32, wide=1.0, tall=1.0)
+  ob_ = disc(V3((xb_, 0, Hb / 2)), Rb, Hb, iron_b, seg=32); bpy.context.view_layer.update()
+  ob_.location.z -= min((ob_.matrix_world @ v.co).z for v in ob_.data.vertices)   # finish()'s hand jitter dropped it 1.5 cm below the stones' beds: the stones never touched   # flat-bottomed shell on the floor (a tube's rounded end cap stood it on a point, world_rules 11 Dec)
   disc(V3((xb_, 0, Hb + 0.02)), Rb * 0.98, 0.05, iron, seg=32)
   tube([V3((xb_, 0, Hb)), V3((xb_, 0, Hb + F['chimney_h']))], 0.12, iron_k, taper=0.1, seg=16, wide=1.0, tall=1.0)
   panel(V3((xb_ + Rb * 0.97, 0, 0.35)), (0.05, 0.34, 0.3), iron, bevel=0.2)   # firebox door
