@@ -1,0 +1,144 @@
+# Hand tools (exec'd by devices/make.py). Each tool lies at rest on a surface the way it is put down (on its side), so
+# photos, stability and contact checks see it as real ones are seen. Measured proportions in the comments.
+
+def _wood(name, asset, tint=None, sat=None, gain=1.0):
+  return scan_mat(name, asset, '2k', rough_min=0.45, tint=tint, sat=sat, gain=gain, spec=0.3)
+
+def _nail(nm, parent, loc, yaw, L=0.075, r=0.00165):
+  # common wire nail: 3.3 mm shank, 7 mm flat head, diamond point; lies on its side (head keeps it slightly tilted)
+  n = content(nm, 'wire nail 75 mm', 'part', ['hold', 'hammer_in', 'pull_out'], parent, loc, (0, 0, yaw), length_m=L)
+  st = mat_once('nail', lambda: flat_mat('nail bright steel metal', (0.55, 0.55, 0.56), rough=0.35, metal=1.0))
+  pts = [Vector((0.0012, 0, 0.0035)), Vector((L - 0.006, 0, 0.0035))]
+  mesh_obj(n.name + '_shank', bm_tube(pts, r, 10), st, parent=n)
+  h_ = bm_lathe([(0, 0), (0.0035, 0), (0.0035, 0.0012), (0, 0.0012)], 20)
+  for v in h_.verts: v.co = Vector((-v.co.z, v.co.y, v.co.x + 0.0035))
+  mesh_obj(n.name + '_head', h_, st, parent=n)
+  tip = bm_lathe([(r, 0), (0, 0.006)], 4)
+  for v in tip.verts: v.co = Vector((L - 0.006 + v.co.z, v.co.y, v.co.x + 0.0035))
+  mesh_obj(n.name + '_point', tip, st, parent=n); return n
+
+def claw_hammer():
+  # 16 oz curved-claw hammer: 330 mm overall, head 130 mm face to claw tip, 30 mm face, hickory handle 34 x 25 mm oval.
+  # Lies on its side: x = handle (butt at 0), y = head axis (face toward -y), z = up.
+  global KIND; L = 0.33; xh = L - 0.02; zc = 0.0135
+  steel = flat_mat('drop forged steel metal', (0.42, 0.42, 0.43), rough=0.32, metal=1.0)
+  face_m = flat_mat('polished face steel metal', (0.62, 0.62, 0.63), rough=0.16, metal=1.0)
+  wood = _wood('hickory handle', 'ash_veneer', tint=(1.02, 0.93, 0.80), sat=1.05)
+  X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+  # head body: rings along y; a = half size along x (eye length), b = half width (z)
+  prof = [(-0.066, 0.0125, 0.0125, 2.0), (-0.064, 0.0148, 0.0148, 2.0), (-0.050, 0.0150, 0.0150, 2.0), (-0.044, 0.0128, 0.0128, 2.0),
+          (-0.030, 0.0105, 0.0110, 2.4), (-0.019, 0.0150, 0.0128, 3.0), (0.019, 0.0155, 0.0130, 3.0), (0.028, 0.0100, 0.0130, 3.0)]
+  rings = [sec_ring((xh, y, zc), X, Z, a, b, p, 32) for y, a, b, p in prof]
+  parts = [mesh_obj(ID + '_head', bm_loft(rings), steel, grain=1)]
+  parts.append(mesh_obj(ID + '_face', bm_loft([sec_ring((xh, -0.0662, zc), X, Z, 0.0125, 0.0125, 2, 32), sec_ring((xh, -0.0668, zc), X, Z, 0.0118, 0.0118, 2, 32)]), face_m))
+  # claw: two tines curving back toward the handle (radius 85 mm), V slot widening 1 -> 6 mm toward the tips
+  Rc = 0.085; nseg = 9
+  for side in (-1, 1):
+    rr = []
+    for i in range(nseg + 1):
+      th = math.radians(48) * i / nseg; c = Vector((xh - Rc * (1 - math.cos(th)), 0.026 + Rc * math.sin(th), 0))
+      tang = Vector((-math.sin(th), math.cos(th), 0)); nrm = Vector((math.cos(th), math.sin(th), 0))
+      gap = 0.0006 + 0.0028 * (i / nseg) ** 1.3; tw_ = 0.0124 - gap - 0.0015 * (i / nseg)   # each tine's width (z)
+      thick = 0.0095 * (1 - 0.55 * (i / nseg)) if i < nseg else 0.0025
+      cz = zc + side * (gap + tw_ / 2) * 1.0
+      c.z = cz; rr.append(sec_ring(c, nrm, Z, thick / 2, tw_ / 2, 2.6, 20))
+    parts.append(mesh_obj(ID + '_claw%d' % side, bm_loft(rr), steel))
+  # handle: oval, swelling to a grip near the butt, slimmer neck below the head; enters the eye
+  hs = [(0.0, 0.0150, 0.0112), (0.004, 0.0170, 0.0128), (0.05, 0.0178, 0.0132), (0.12, 0.0165, 0.0124), (0.20, 0.0140, 0.0110), (0.27, 0.0135, 0.0105), (xh + 0.006, 0.0150, 0.0110)]
+  hr = [sec_ring((x, 0, zc + (0.0132 - b) * 0.0), Y, Z, a, b, 2.2, 28) for x, a, b in hs]
+  parts.append(uv_rot90(mesh_obj(ID + '_handle', bm_loft(hr), wood, grain=0)))
+  finish_static(parts); info['parts'] += ['head', 'face', 'claws', 'handle']
+  tool_point('hold', (0.07, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power', hand='right')
+  tool_point('strike', (xh, -0.0668, zc), 'strike', normal=[0, -1, 0], face_d=0.025)
+  th = math.radians(44); tool_point('pull', (xh - Rc * (1 - math.cos(th)), 0.026 + Rc * math.sin(th), zc), 'pull', slot_axis=[0, 0, 1], slot_mm=[1.5, 8])
+  for k, (x, y, yaw) in enumerate(((0.12, -0.075, 0.25), (0.16, -0.09, -0.15), (0.20, -0.07, 0.4), (0.10, -0.10, 0.05), (0.21, -0.105, -0.3))):
+    _nail('nail%d' % k, ROOT, (x, y, 0.0), yaw)
+  KIND = 'tool'; era_meta(era='VI', type='hammer', mass_kg=0.62, head_kg=0.45, front=[0, -1], rest='side')
+R_['claw_hammer'] = claw_hammer
+
+def iron_hatchet():
+  # hand-forged iron hatchet (era III, first iron): 380 mm haft, 150 mm head, 85 mm bearded bit, 24 mm thick at the eye
+  # tapering to a ground edge. Lies flat: x = haft (butt at 0), head at the far end, bit toward -y, z up.
+  global KIND; Lh = 0.38; zc = 0.0125; hx = Lh - 0.028
+  iron = scan_mat('forged iron', 'rusty_metal_02', '2k', rough_min=0.5, sat=0.35, target=(0.21, 0.20, 0.19), spec=0.35)
+  edge_m = flat_mat('ground iron edge metal', (0.48, 0.47, 0.46), rough=0.3, metal=1.0)
+  wood = _wood('ash haft', 'ash_veneer', tint=(0.92, 0.86, 0.76), sat=0.9)
+  # head plate: v along -y from poll (y=+0.035) to the edge (y=-0.115 - beard bulge); u across x
+  NU, NV = 14, 26
+  def xr(v):   # half width along x at depth v (0 poll .. 1 edge): eye 0.034, neck 0.026, flaring bit 0.088 wide
+    return 0.017 if v < 0.3 else (0.017 - 0.004 * (v - 0.3) / 0.2 if v < 0.5 else 0.013 + 0.031 * ((v - 0.5) / 0.5) ** 1.5)
+  def yy(u, v):
+    edge = -0.112 - 0.010 * (1 - (2 * u - 1) ** 2) - 0.012 * max(0, 0.5 - u)   # curved bit, slight beard toward the haft
+    return 0.035 + v * (edge - 0.035)
+  def th(v):   # thickness: 24 mm at the eye, wedge down to 1 mm at the edge
+    return 0.024 if v < 0.3 else max(0.0009, 0.024 * (1 - (v - 0.3) / 0.7) ** 1.25)
+  def head_grid(v0, v1, mat, nm):
+    bm = bmesh.new(); top = [[None] * (NU + 1) for _ in range(NV + 1)]; bot = [[None] * (NU + 1) for _ in range(NV + 1)]
+    for j in range(NV + 1):
+      v = v0 + (v1 - v0) * j / NV
+      for i in range(NU + 1):
+        u = i / NU; x = hx + (2 * u - 1) * xr(v); y = yy(u, v); t = th(v) * (1 - 0.25 * (2 * u - 1) ** 4)
+        top[j][i] = bm.verts.new((x, y, zc + t / 2)); bot[j][i] = bm.verts.new((x, y, zc - t / 2))
+    for j in range(NV):
+      for i in range(NU):
+        bm.faces.new((top[j][i], top[j][i + 1], top[j + 1][i + 1], top[j + 1][i])); bm.faces.new((bot[j][i], bot[j + 1][i], bot[j + 1][i + 1], bot[j][i + 1]))
+    for j in range(NV):
+      bm.faces.new((top[j][0], top[j + 1][0], bot[j + 1][0], bot[j][0])); bm.faces.new((top[j][NU], bot[j][NU], bot[j + 1][NU], top[j + 1][NU]))
+    for i in range(NU):
+      bm.faces.new((top[0][i], bot[0][i], bot[0][i + 1], top[0][i + 1])); bm.faces.new((top[NV][i], top[NV][i + 1], bot[NV][i + 1], bot[NV][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    for v_ in bm.verts: v_.co.z += 0.0006 * noise.noise(v_.co * 180)   # hammer marks
+    return mesh_obj(ID + '_' + nm, bm, mat)
+  parts = [head_grid(0.0, 0.9, iron, 'head'), head_grid(0.9, 1.0, edge_m, 'bit')]
+  # haft: slightly swelled at the butt (knob), oval 32 x 24 mm, a gentle S in plan
+  hs = [(0.0, 0.0175, 0.0108), (0.012, 0.0185, 0.0118), (0.035, 0.0150, 0.0110), (0.14, 0.0158, 0.0118), (0.26, 0.0150, 0.0115), (Lh, 0.0150, 0.0110)]
+  hr = [sec_ring((x, 0.006 * math.sin(x / Lh * math.pi * 2), zc + 0.0005 - 0.0125 + b), Vector((0, 1, 0)), Vector((0, 0, 1)), a, b, 2.2, 28) for x, a, b in hs]
+  parts.append(uv_rot90(mesh_obj(ID + '_haft', bm_loft(hr), wood, grain=0)))
+  finish_static(parts); info['parts'] += ['head', 'bit', 'haft']
+  tool_point('hold', (0.06, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
+  ey = yy(0.5, 1.0); tool_point('chop', (hx, ey, zc), 'chop', edge=[[hx - 0.04, yy(0.05, 1.0), zc], [hx + 0.04, yy(0.95, 1.0), zc]], blade_normal=[0, 0, 1], cut_dir=[0, -1, 0])
+  tool_point('split', (hx, ey, zc), 'split', wedge_deg=round(math.degrees(2 * math.atan(0.012 / 0.1)), 1))
+  # what comes with it: a whetstone to keep the edge (sandstone bar)
+  n = content('whetstone', 'sandstone whetstone', 'tool', ['hold', 'sharpen', 'wet'], ROOT, (0.20, -0.10, 0.0), (0, 0, 0.35), grit='medium')
+  st = flat_mat('whetstone sandstone', (0.15, 0.14, 0.125), rough=0.85, spec=0.2)
+  mesh_obj(n.name + '_stone', bm_box(0.15, 0.038, 0.022, (0, 0, 0.011), bevel=0.004, seg=3), st, parent=n)
+  KIND = 'tool'; era_meta(era='III', type='axe', mass_kg=0.95, head_kg=0.7, front=[0, -1], rest='side')
+R_['iron_hatchet'] = iron_hatchet
+
+def hand_saw():
+  # carpenter's handsaw (era V): 550 mm taper-ground blade, 0.9 mm thick, 115 mm at the heel, 65 mm at the toe,
+  # 8 points per inch, closed beech handle with three brass saw screws. Lies flat; heel on the handle, toe on the table.
+  global KIND; Lb = 0.55; t = 0.0009; pitch = 0.0254 / 8; toothh = 0.0026
+  blade = brushed_mat('saw blade steel', base=(0.58, 0.58, 0.58))
+  wood = _wood('beech handle', 'fine_grained_wood', tint=(1.0, 0.86, 0.68), sat=0.9, gain=1.7)
+  brass = flat_mat('brass screw metal', (0.62, 0.47, 0.22), rough=0.3, metal=1.0)
+  # blade outline (x along blade, y up): teeth along y=0, straight back tapering heel -> toe, nib near the toe
+  outl = [(0.0, 0.115), (0.0, toothh)]
+  n_t = int((Lb - 0.004) / pitch)
+  for k in range(n_t):
+    x0 = 0.002 + k * pitch; outl += [(x0 + pitch * 0.6, 0.0), (x0 + pitch, toothh)]   # rip/crosscut tooth: steep front, raked back
+  outl += [(Lb, toothh), (Lb, 0.065), (0.30, 0.093)]
+  zc = 0.011
+  parts = [mesh_obj(ID + '_blade', bm_extrude_outline(outl, zc - t / 2, zc + t / 2), blade)]
+  hd = [(0.025, -0.004), (-0.02, -0.014), (-0.09, -0.012), (-0.125, 0.008), (-0.134, 0.04), (-0.118, 0.07), (-0.112, 0.10), (-0.118, 0.128), (-0.094, 0.152), (-0.04, 0.150), (0.025, 0.125)]
+  hole = [(-0.022, 0.03), (-0.074, 0.032), (-0.088, 0.05), (-0.076, 0.085), (-0.066, 0.108), (-0.036, 0.108), (-0.022, 0.084)]
+  hb = bm_extrude_outline(hd, zc - 0.011, zc + 0.011, holes=[hole])
+  bmesh.ops.bevel(hb, geom=[e for e in hb.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6], offset=0.004, segments=3, profile=0.5, affect='EDGES', clamp_overlap=True)
+  parts.append(mesh_obj(ID + '_handle', hb, wood, grain=1))
+  for k, (x, y) in enumerate(((-0.005, 0.02), (-0.005, 0.10), (0.012, 0.06))):
+    for s_ in (-1, 1):
+      d_ = bm_lathe([(0, 0), (0.0065, 0), (0.0065, 0.0012), (0.004, 0.002), (0, 0.002)], 24)
+      for v in d_.verts: v.co = Vector((v.co.x + x, v.co.y + y, zc + s_ * (0.011 + v.co.z)))
+      parts.append(mesh_obj(ID + '_screw%d%d' % (k, s_ + 1), d_, brass))
+  finish_static(parts); info['parts'] += ['blade', 'handle', 'screws']
+  tool_point('hold', (-0.103, 0.075, zc), 'hold', grip_axis=[-0.2, 1, 0], grip='handsaw')
+  tool_point('cut', (Lb / 2, 0.0, zc), 'cut', edge=[[0.01, 0.0, zc], [Lb - 0.01, 0.0, zc]], blade_normal=[0, 0, 1], cut_dir=[0, -1, 0], tpi=8)
+  # lay it down: tilt about y so the toe's lower face touches the surface too
+  ang = math.atan2(zc - t / 2, Lb - 0.025)   # pivot on the handle's front-bottom edge (x 0.025, z 0)
+  place_all(Matrix.Translation((0.025, 0, 0)) @ Matrix.Rotation(ang, 4, 'Y') @ Matrix.Translation((-0.025, 0, 0)))
+  n = content('pencil', "carpenter's pencil", 'tool', ['hold', 'mark', 'sharpen'], ROOT, (0.22, 0.14, 0.0), (0, 0, 0.12), lead='graphite')
+  red = flat_mat('pencil lacquer', (0.42, 0.05, 0.035), rough=0.35, spec=0.4)
+  pb = bm_box(0.175, 0.012, 0.0065, (0, 0, 0.00325), bevel=0.0015, seg=2); mesh_obj(n.name + '_body', pb, red, parent=n)
+  tipb = bm_box(0.014, 0.004, 0.0018, (0.0945, 0, 0.00325), bevel=0.0005); mesh_obj(n.name + '_lead', tipb, flat_mat('graphite', (0.05, 0.05, 0.055), rough=0.4, metal=0.3), parent=n)
+  KIND = 'tool'; era_meta(era='V', type='saw', mass_kg=0.6, front=[0, -1], rest='side')
+R_['hand_saw'] = hand_saw

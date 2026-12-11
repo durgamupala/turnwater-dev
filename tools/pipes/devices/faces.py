@@ -1,0 +1,120 @@
+# Printed faces and screen pictures for devices: clock dials, radio tuning scales, keyboard legends, phone/laptop/TV
+# screen content. ALL ORIGINAL: no brand names, no real logos, no copied UI. Screens show what the game will show on
+# them (owner 11 Dec: screens show content); the game swaps in live pictures through the same emitter.
+# Run with system python (PIL) before make.py; make.py reads FACES/<name>.png.
+#   python3 faces.py OUT_DIR
+import sys, os, math, random
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/dev_faces'; os.makedirs(OUT, exist_ok=True); rnd = random.Random(11)
+def font(sz, bold=False, serif=False):
+  fam = 'DejaVuSerif' if serif else 'DejaVuSans'
+  for p in ('/usr/share/fonts/truetype/dejavu/%s%s.ttf' % (fam, '-Bold' if bold else ''), '/usr/share/fonts/truetype/liberation/Liberation%s-%s.ttf' % ('Serif' if serif else 'Sans', 'Bold' if bold else 'Regular')):
+    if os.path.exists(p): return ImageFont.truetype(p, sz)
+  return ImageFont.load_default(size=sz)
+def ctext(d, xy, s, f, fill, rot=None):
+  b = d.textbbox((0, 0), s, font=f); d.text((xy[0] - (b[2] - b[0]) / 2 - b[0], xy[1] - (b[3] - b[1]) / 2 - b[1]), s, font=f, fill=fill)
+def save(im, name, grain=3.0, blur=0.4):
+  if blur: im = im.filter(ImageFilter.GaussianBlur(blur))
+  a = np.asarray(im.convert('RGB'), np.float32); a += np.random.default_rng(len(name)).normal(0, grain, a.shape[:2])[..., None]
+  im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); im.save(os.path.join(OUT, name + '.png')); print('FACE', name, im.size)
+
+def clock_dial(n=1024):
+  # white enamel dial, aged a little (crazing, warm tone), black Roman hours, minute track, two winding holes
+  im = Image.new('RGB', (n, n), (236, 231, 214)); d = ImageDraw.Draw(im); c = n / 2
+  a = np.asarray(im, np.float32); yy, xx = np.mgrid[0:n, 0:n]; r = np.hypot(xx - c, yy - c) / c
+  a *= (1 - 0.06 * r ** 2)[..., None]; a[..., 2] *= 0.97; im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+  for k in range(60):   # minute track between two rings
+    t = math.radians(k * 6); r0, r1 = c * 0.86, c * (0.80 if k % 5 == 0 else 0.835); w = 6 if k % 5 == 0 else 3
+    d.line([(c + r0 * math.sin(t), c - r0 * math.cos(t)), (c + r1 * math.sin(t), c - r1 * math.cos(t))], fill=(25, 22, 20), width=w)
+  for rr in (0.86, 0.80): d.ellipse([c - c * rr, c - c * rr, c + c * rr, c + c * rr], outline=(25, 22, 20), width=3)
+  rom = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']; f = font(int(n * 0.085), serif=True)
+  for k, s in enumerate(rom):
+    t = math.radians(k * 30); rr = c * 0.66; x, y = c + rr * math.sin(t), c - rr * math.cos(t)
+    tile = Image.new('L', (int(n * 0.3), int(n * 0.14)), 0); td = ImageDraw.Draw(tile); ctext(td, (tile.size[0] / 2, tile.size[1] / 2), s, f, 255)
+    tile = tile.rotate(-k * 30, expand=True, resample=Image.BICUBIC); im.paste((22, 20, 18), (int(x - tile.size[0] / 2), int(y - tile.size[1] / 2)), tile)
+  for sx in (-1, 1):   # winding arbors (going train + strike train)
+    x, y, rr = c + sx * c * 0.30, c + c * 0.20, c * 0.045
+    d.ellipse([x - rr * 1.5, y - rr * 1.5, x + rr * 1.5, y + rr * 1.5], fill=(180, 150, 90)); d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=(30, 25, 20))
+  a = np.asarray(im, np.float32)   # fine crazing in the enamel
+  g = np.random.default_rng(3)
+  for _ in range(90):
+    x, y = g.uniform(0, n, 2); L = g.uniform(20, 90); t = g.uniform(0, math.pi)
+    ImageDraw.Draw(im).line([(x, y), (x + L * math.cos(t), y + L * math.sin(t))], fill=(210, 204, 186), width=1)
+  save(im, 'clock_dial', grain=2.5)
+
+def radio_scale(w=2048, h=512):
+  # glass tuning scale of a 1940s valve set: three wavebands, frequencies and invented Veyra station names
+  im = Image.new('RGB', (w, h), (214, 196, 150)); d = ImageDraw.Draw(im); f = font(30, serif=True); fs = font(22); fb = font(26, bold=True)
+  names = ['Highward', 'Ossen', 'Tellmar', 'Kavri', 'Lune Port', 'Dray', 'Saltmere', 'Ombrik', 'Ferrow', 'Annet', 'Vell', 'Corran', 'Istel', 'Marrow Bay', 'Quill', 'Pelt']
+  for b, (lab, f0, f1, y) in enumerate((('LONG', 150, 350, 110), ('MEDIUM', 550, 1600, 250), ('SHORT', 6, 18, 390))):
+    d.text((20, y - 16), lab, font=fb, fill=(60, 30, 20)); d.line([(170, y), (w - 30, y)], fill=(40, 30, 25), width=3)
+    for k in range(25):
+      x = 170 + k * (w - 200) / 24; d.line([(x, y - (14 if k % 4 == 0 else 7)), (x, y + (14 if k % 4 == 0 else 7))], fill=(40, 30, 25), width=2)
+      if k % 4 == 0: ctext(d, (x, y + 34), ('%d' % round(f0 + (f1 - f0) * k / 24)) if f1 > 50 else '%g' % round(f0 + (f1 - f0) * k / 24, 1), fs, (50, 35, 25))
+    for k in range(5):
+      x = 260 + k * (w - 380) / 4 + rnd.uniform(-40, 40); ctext(d, (x, y - 42), names[(b * 5 + k) % len(names)], f, (90, 20, 15))
+  d.rectangle([4, 4, w - 5, h - 5], outline=(70, 50, 35), width=6)
+  save(im, 'radio_scale', grain=3)
+
+def phone_screen(w=720, h=1560):
+  # lock/home screen: original wallpaper (Veyra dusk over water), time, date, a row of plain icon tiles (no real apps)
+  yy = np.linspace(0, 1, h)[:, None, None]; top = np.array([28, 40, 92], np.float32); mid = np.array([214, 120, 92], np.float32); low = np.array([20, 28, 44], np.float32)
+  a = np.where(yy < 0.55, top + (mid - top) * (yy / 0.55) ** 1.6, mid + (low - mid) * np.clip((yy - 0.55) / 0.2, 0, 1)) * np.ones((1, w, 1))
+  im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+  d.ellipse([w * 0.58, h * 0.40, w * 0.78, h * 0.40 + w * 0.2], fill=(255, 196, 140))   # low sun
+  for k in range(40):   # glints on the water
+    y = h * 0.6 + k * 9; x = w * 0.68 + rnd.uniform(-60, 60) * (1 + k / 20); d.line([(x - 20, y), (x + 20, y)], fill=(250, 170, 120), width=2)
+  d.polygon([(0, h * 0.56), (w * 0.2, h * 0.50), (w * 0.42, h * 0.55), (w * 0.55, h * 0.56), (0, h * 0.58)], fill=(24, 22, 36))   # headland
+  ctext(d, (w / 2, h * 0.14), '7:20', font(170), (250, 250, 252)); ctext(d, (w / 2, h * 0.23), 'Thursday, Ninth of Thaw', font(40), (240, 240, 245))
+  d.text((40, 22), '10:42', font=font(34, bold=True), fill=(255, 255, 255))
+  for k in range(3): d.rectangle([w - 150 + k * 14, 46 - k * 9, w - 141 + k * 14, 50], fill=(255, 255, 255))
+  d.rounded_rectangle([w - 92, 24, w - 40, 50], 6, outline=(255, 255, 255), width=3); d.rectangle([w - 88, 28, w - 56, 46], fill=(255, 255, 255))
+  cols = [(90, 190, 120), (80, 150, 230), (240, 180, 60), (230, 90, 80)]
+  for k, cc in enumerate(cols):   # dock: plain rounded tiles with simple glyphs (call, message, camera, music)
+    x = 60 + k * (w - 120) / 4 + 8; y = h * 0.86; s = (w - 120) / 4 - 16
+    d.rounded_rectangle([x, y, x + s, y + s], 34, fill=cc); g = [(x + s * 0.3, y + s * 0.3), (x + s * 0.7, y + s * 0.7)]
+    if k == 0: d.arc([x + s * 0.25, y + s * 0.25, x + s * 0.75, y + s * 0.75], 100, 260, fill=(255, 255, 255), width=12)
+    if k == 1: d.rounded_rectangle([x + s * 0.22, y + s * 0.3, x + s * 0.78, y + s * 0.66], 14, fill=(255, 255, 255))
+    if k == 2: d.ellipse([x + s * 0.3, y + s * 0.3, x + s * 0.7, y + s * 0.7], outline=(255, 255, 255), width=10)
+    if k == 3: d.ellipse([x + s * 0.28, y + s * 0.55, x + s * 0.48, y + s * 0.72], fill=(255, 255, 255)); d.line([(x + s * 0.46, y + s * 0.63), (x + s * 0.46, y + s * 0.28), (x + s * 0.7, y + s * 0.24)], fill=(255, 255, 255), width=9)
+  d.rounded_rectangle([w * 0.35, h - 26, w * 0.65, h - 16], 5, fill=(240, 240, 240))
+  save(im, 'phone_screen', grain=1.5, blur=0.3)
+
+def laptop_screen(w=1600, h=1000):
+  # desktop: original landscape wallpaper, a document window and a photo window, task bar with plain icons
+  yy = np.linspace(0, 1, h)[:, None, None]; a = (np.array([110, 150, 190], np.float32) * (1 - yy) + np.array([220, 200, 170], np.float32) * yy) * np.ones((1, w, 1))
+  im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+  pts = [(0, h * 0.62)] + [(x, h * 0.62 - 90 * math.sin(x / 210) - 50 * math.sin(x / 77 + 1)) for x in range(0, w + 20, 20)] + [(w, h)] + [(0, h)]
+  d.polygon(pts, fill=(70, 96, 80)); d.rectangle([0, h * 0.8, w, h], fill=(58, 80, 70))
+  d.rectangle([w * 0.08, h * 0.1, w * 0.58, h * 0.78], fill=(250, 250, 248)); d.rectangle([w * 0.08, h * 0.1, w * 0.58, h * 0.14], fill=(232, 232, 236))
+  for k in range(3): d.ellipse([w * 0.09 + k * 26, h * 0.112, w * 0.09 + k * 26 + 16, h * 0.112 + 16], fill=[(230, 90, 80), (240, 190, 60), (90, 190, 110)][k])
+  ctext(d, (w * 0.33, h * 0.19), 'Field notes: the first spark', font(34, bold=True), (40, 40, 44))
+  for k in range(16):
+    L = rnd.uniform(0.55, 0.95) * w * 0.44; d.rectangle([w * 0.11, h * 0.25 + k * 30, w * 0.11 + L, h * 0.25 + k * 30 + 9], fill=(150, 150, 156))
+  d.rectangle([w * 0.62, h * 0.2, w * 0.93, h * 0.62], fill=(30, 30, 34)); d.rectangle([w * 0.635, h * 0.25, w * 0.915, h * 0.6], fill=(200, 140, 90))
+  d.polygon([(w * 0.635, h * 0.6), (w * 0.72, h * 0.42), (w * 0.8, h * 0.52), (w * 0.86, h * 0.38), (w * 0.915, h * 0.6)], fill=(60, 50, 60))
+  d.rectangle([0, h - 56, w, h], fill=(30, 32, 38))
+  for k in range(7): d.rounded_rectangle([w / 2 - 210 + k * 60, h - 48, w / 2 - 170 + k * 60, h - 8], 9, fill=[(80, 150, 230), (90, 190, 120), (240, 180, 60), (230, 90, 80), (160, 110, 220), (200, 200, 205), (70, 200, 200)][k])
+  d.text((w - 110, h - 44), '10:42', font=font(28), fill=(240, 240, 240))
+  save(im, 'laptop_screen', grain=1.5, blur=0.3)
+
+def tv_game(w=1600, h=900):
+  # what a console shows: an original third-person scene (figure on a ridge at dusk) and a plain HUD
+  yy = np.linspace(0, 1, h)[:, None, None]; a = (np.array([40, 60, 110], np.float32) * (1 - yy) + np.array([240, 150, 90], np.float32) * yy) * np.ones((1, w, 1))
+  im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+  d.polygon([(0, h * 0.7), (w * 0.3, h * 0.55), (w * 0.55, h * 0.66), (w * 0.8, h * 0.5), (w, h * 0.6), (w, h), (0, h)], fill=(40, 34, 44))
+  d.ellipse([w * 0.47, h * 0.53, w * 0.5, h * 0.58], fill=(20, 18, 22)); d.rectangle([w * 0.475, h * 0.575, w * 0.495, h * 0.66], fill=(20, 18, 22))
+  d.rounded_rectangle([40, 40, 420, 66], 8, outline=(255, 255, 255), width=3); d.rounded_rectangle([44, 44, 330, 62], 6, fill=(220, 70, 60))
+  save(im, 'tv_game', grain=2, blur=0.3)
+
+def keycaps(w=2048, h=768):
+  # legends for a laptop keyboard (white on near-black), laid out on the same grid make.py uses
+  im = Image.new('RGB', (w, h), (16, 16, 18)); d = ImageDraw.Draw(im); rows = ['1234567890-=', 'QWERTYUIOP[]', 'ASDFGHJKL;\'', 'ZXCVBNM,./']
+  kw = w / 14.5; kh = h / 6
+  for r, s in enumerate(rows):
+    for k, ch in enumerate(s): ctext(d, ((k + 1.0 + r * 0.5) * kw + kw * 0.3, (r + 1.5) * kh), ch, font(48), (225, 225, 228))
+  save(im, 'keycaps', grain=1.0, blur=0.3)
+
+if __name__ == '__main__':
+  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps()

@@ -1,0 +1,13 @@
+#!/bin/bash
+# Build every devices.json recipe locally (CPU) and run the use check before pushing (a NameError in one recipe made the
+# household pod skip it, hh2).   BL=/tmp/bpyenv/bin/python bash smoke.sh   (BL unset: blender -b -P)
+P=$(cd "$(dirname "$0")" && pwd); OUT=${OUT:-/tmp/dev_smoke}; mkdir -p $OUT; fail=0
+run() { if [ -n "$BL" ]; then $BL "$@"; else blender -b -P "$@"; fi; }
+for f in $P/*.py; do python3 -m py_compile $f || fail=1; done
+for r in $(python3 -c "import json;print(' '.join(i['recipe'] for i in json.load(open('$P/devices.json'))['items']))"); do
+  run $P/make.py -- $r $r $OUT 1 > $OUT/$r.log 2>&1
+  grep -q '^MAKE_DONE' $OUT/$r.log || { echo "FAIL $r: $(grep -m1 -E 'Error' $OUT/$r.log)"; fail=1; continue; }
+  run $P/use_check.py -- $OUT/${r}_bl.glb $OUT/${r}_use.json 2>&1 | grep '^USE_CHECK' | cut -c1-400 | sed "s/^/$r /"
+  python3 $P/../qa/use_gate.py $OUT/${r}_bl.glb | cut -c1-300
+done
+exit $fail

@@ -20,7 +20,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(file
 def tw(o):
   v = o.get('tw'); return json.loads(v) if isinstance(v, str) else None
 objs = list(sc.objects)
-root = next(o for o in objs if tw(o) and tw(o).get('kind') == 'household')
+root = next(o for o in objs if tw(o) and not tw(o).get('content') and tw(o).get('kind') in ('household', 'device', 'tool'))   # devices/ shares this check
 meta = tw(root); hinges = [o for o in objs if tw(o) and tw(o).get('use') == 'open' and tw(o).get('joint')]
 def under(o, anc):
   while o:

@@ -1,0 +1,316 @@
+# Electronics by era (exec'd by devices/make.py): mantel clock (IV), valve radio (V), smartphone, laptop and game
+# console (VI). Front faces -y. Screens/dials carry original pictures (faces.py); the game drives emission, hands,
+# pointer and knobs through the tw joints. Everything comes with what belongs with it (key, cord, charger, cable,
+# case, controller), each a content node usable in its own way.
+
+def to_front(bm, c=(0, 0, 0)):
+  """a part built around +z (lathe) turned to face -y, centred at c"""
+  for v in bm.verts: v.co = Vector((v.co.x + c[0], -v.co.z + c[1], v.co.y + c[2]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+def xz_extrude(outline, y0, y1):
+  """front outline (x, z) pushed back from y0 to y1 (cabinets, cases)"""
+  bm = bm_extrude_outline(outline, y0, y1)
+  for v in bm.verts: v.co = Vector((v.co.x, v.co.z, v.co.y))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+def smooth_path(pts, n=6):
+  """Catmull-Rom through the points (cables lie in smooth curves)"""
+  P = [Vector(p) for p in pts]; out = []
+  for i in range(len(P) - 1):
+    p0, p1, p2, p3 = P[max(i - 1, 0)], P[i], P[i + 1], P[min(i + 2, len(P) - 1)]
+    for k in range(n):
+      t = k / n; out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+  out.append(P[-1]); return out
+def c_cable(nm, name, pts, r, mat, fits, ends=(), **kw):
+  """a cable lying in a smooth curve (points in item coordinates, z = r where it lies on the surface), with its ends"""
+  n = content(nm, name, 'part', ['plug_in', 'unplug', 'carry'], ROOT, (0, 0, 0), fits=fits, length_m=0, **kw)
+  lo_ = min(Vector(p).z for p in pts); path = smooth_path(pts)
+  for q in path: q.z = max(q.z, r if lo_ <= r + 1e-4 else q.z)   # spline overshoot must not push a lying cable into the surface
+  L = sum((path[i + 1] - path[i]).length for i in range(len(path) - 1))
+  mesh_obj(n.name + '_cord', bm_tube(path, r, 12), mat, parent=n)
+  for k, (where, sx, sy, sz, m_) in enumerate(ends):   # connector boots: box along the cable direction at an end
+    i0, i1 = (0, 1) if where == 0 else (-1, -2); d = (path[i0] - path[i1]).normalized(); c = path[i0] - d * (sy / 2 - 0.001)
+    b = bm_box(sx, sy, sz, (0, 0, 0), bevel=min(sx, sz) * 0.25, seg=2); q = d.to_track_quat('Y', 'Z')
+    for v in b.verts: v.co = q @ v.co + c
+    zb = min(v.co.z for v in b.verts)
+    if zb < 0: bmesh.ops.translate(b, verts=b.verts, vec=(0, 0, -zb))   # a plug lying on the table rests on it
+    mesh_obj(n.name + '_end%d' % k, b, m_, parent=n)
+  d_ = json.loads(n['tw']); d_['length_m'] = round(L, 2); n['tw'] = json.dumps(d_)
+  for c_ in CONTENTS:
+    if c_['id'] == nm: c_['length_m'] = round(L, 2)
+  return n
+def plastic(name, rgb, rough=0.5, spec=0.4): return mat_once(name, lambda: flat_mat(name + ' plastic', rgb, rough=rough, spec=spec))
+def alu(name, rgb=(0.62, 0.63, 0.65), rough=0.35): return mat_once(name, lambda: flat_mat(name + ' anodised aluminium metal', rgb, rough=rough, metal=1.0, spec=0.5))
+def dark_glass(): return mat_once('dglass', lambda: flat_mat('black glass', (0.006, 0.006, 0.007), rough=0.05, spec=0.5))
+def rot_node(name, loc, use, axis, **kw):
+  d = {'use': use, 'joint': 'rotate', 'axis': axis}; d.update(kw); return node(name, loc, d)
+
+# ---------------------------------------------------------------- era IV: spring-driven mantel clock
+def mantel_clock():
+  # 8-day striking mantel clock: 300 x 120 x 235 mm tambour case (mahogany), 125 mm enamel dial behind a hinged brass
+  # bezel with glass, blued steel spade hands, two winding arbors, plinth on brass feet. Comes with its winding key.
+  wood = scan_mat('mahogany case', 'lacquered_cherry_wood', '2k', rough_min=0.3, target=(0.32, 0.16, 0.09), spec=0.45)
+  brass = flat_mat('brass bezel metal', (0.66, 0.50, 0.24), rough=0.28, metal=1.0); blued = flat_mat('blued steel hands metal', (0.04, 0.05, 0.11), rough=0.25, metal=1.0)
+  glass = flat_mat('bezel glass', (0.95, 0.96, 0.96), rough=0.02, spec=0.5, transmission=1.0)
+  parts = []; fz = 0.010; pz = fz + 0.020; W_ = 0.290; D_ = 0.112
+  for sx in (-1, 1):
+    for sy in (-1, 1):
+      b = bm_lathe([(0, 0), (0.011, 0), (0.013, 0.004), (0.011, fz), (0, fz)], 24); bmesh.ops.translate(b, verts=b.verts, vec=(sx * 0.13, sy * 0.045, 0)); parts.append(mesh_obj(ID + '_foot%d%d' % (sx + 1, sy + 1), b, brass))
+  b = rrect_slab(0.32, 0.135, pz - fz, 0.006, 0.004, (0, 0, fz)); parts.append(mesh_obj(ID + '_plinth', b, wood, grain=0))
+  xs = np.linspace(-W_ / 2, W_ / 2, 41); top = [(x, pz + 0.118 + 0.085 * math.exp(-(x / 0.075) ** 2) + 0.012 * (1 - (2 * x / W_) ** 2)) for x in xs]
+  outl = [(-W_ / 2, pz), (W_ / 2, pz)] + top[::-1]
+  cb = xz_extrude(outl, -D_ / 2, D_ / 2); parts.append(mesh_obj(ID + '_case', cb, wood, grain=0))
+  dz = pz + 0.112; R = 0.0625; yF = -D_ / 2
+  ring = to_front(bm_lathe([(R - 0.001, 0.0006), (R + 0.010, 0.0006), (R + 0.011, 0.004), (R + 0.007, 0.010), (R + 0.001, 0.009), (R - 0.001, 0.007)], 64))
+  dial = to_front(bm_lathe([(0, 0), (R + 0.002, 0), (R + 0.002, 0.0015), (0, 0.0015)], 64), (0, yF, dz))
+  do = mesh_obj(ID + '_dial', dial, face_mat('enamel dial', 'clock_dial', rough=0.25, spec=0.45), uv=False); map_uv(do, -R, R, dz - R, dz + R, (0, 2)); parts.append(do)
+  bez = node('bezel', (-R - 0.011, yF - 0.0105, dz), {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed': 0, 'open_deg': -100})   # hinge pin on the bezel's FRONT plane: hinged at its back it swings into the case past 90 deg
+  for v in ring.verts: v.co += Vector((R + 0.011, 0.0105, 0))
+  mesh_obj(bez.name + '_ring', ring, brass, parent=bez)
+  gl = to_front(bm_lathe([(0, 0.006), (R + 0.001, 0.006), (R + 0.001, 0.0075), (0, 0.0075)], 48), (R + 0.011, 0.0105, 0)); mesh_obj(bez.name + '_glass', gl, glass, parent=bez)
+  def hand(nm, Lh, wd, yoff, deg, drive):
+    n_ = rot_node(nm, (0, yF - yoff, dz), 'set' if nm == 'minute' else 'read', [0, 1, 0], drive=drive, deg_per_unit=30 if drive == 'clock_hour' else 6)
+    o_ = [(-0.0012, -0.012), (0.0012, -0.012), (0.0011, Lh * 0.55), (wd, Lh * 0.68), (0.0008, Lh * 0.80), (0.0004, Lh), (-0.0004, Lh), (-0.0008, Lh * 0.80), (-wd, Lh * 0.68), (-0.0011, Lh * 0.55)]
+    hb = bm_extrude_outline(o_, 0, 0.0007)
+    for v in hb.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))
+    mesh_obj(n_.name + '_hand', hb, blued, parent=n_); n_.rotation_euler = (0, math.radians(deg), 0); return n_
+  hand('hour', 0.036, 0.0042, 0.0022, 305, 'clock_hour'); hand('minute', 0.052, 0.0032, 0.0032, 60, 'clock_minute')
+  nut = to_front(bm_lathe([(0, 0), (0.0025, 0), (0.0025, 0.0014), (0, 0.0014)], 16), (0, yF - 0.0042, dz)); parts.append(mesh_obj(ID + '_nut', nut, brass))
+  finish_static(parts); info['parts'] += ['case', 'plinth', 'feet', 'dial', 'bezel', 'hands']
+  use_point('read', (0, -0.9, dz + 0.2), 'read', target=ID + '_dial', facing=[0, 1])
+  use_point('open', (-R * 0.5, yF - 0.35, dz), 'open', target='bezel')
+  for k, sx in enumerate((-1, 1)): use_point('wind%d' % k, (sx * R * 0.30, yF - 0.001, dz - R * 0.20), 'wind', arbor=['going', 'strike'][k], turns=8, key='key')
+  use_point('set', (0, yF - 0.004, dz + 0.03), 'set', target=ID + '_minute')
+  n = content('key', 'clock winding key', 'tool', ['hold', 'wind', 'insert'], ROOT, (0.20, -0.09, 0.0), (0, 0, 0.5), square_mm=3.5)
+  kb = bm_lathe([(0, 0), (0.0045, 0), (0.0045, 0.032), (0, 0.032)], 20)
+  for v in kb.verts: v.co = Vector((v.co.z, v.co.y, v.co.x + 0.0045))
+  mesh_obj(n.name + '_barrel', kb, brass, parent=n)
+  wb = bm_extrude_outline([(0.032, -0.004), (0.036, -0.012), (0.050, -0.013), (0.054, 0.0), (0.050, 0.013), (0.036, 0.012), (0.032, 0.004)], 0.0, 0.003)
+  for v in wb.verts: v.co.z += 0.0015
+  mesh_obj(n.name + '_bow', wb, brass, parent=n)
+  KIND = globals()['KIND'] = 'device'
+  era_meta(era='IV', type='clock', mass_kg=3.2, power='spring (8 day)', features=['chime', 'strike', 'dial'], sounds=['tick', 'hour_strike'], front=[0, -1])
+R_['mantel_clock'] = mantel_clock
+
+# ---------------------------------------------------------------- era V: tabletop valve radio
+def valve_radio():
+  # 1940s superhet table set: 400 x 200 x 275 mm walnut cabinet with rounded shoulders, cloth speaker grille behind
+  # wooden frets, glass tuning scale lit from behind with a moving pointer, three bakelite knobs (on/volume, tuning,
+  # waveband), mains cord and two-pin plug.
+  wood = scan_mat('walnut cabinet', 'american_walnut_veneer', '2k', rough_min=0.35, spec=0.4, target=(0.36, 0.23, 0.14))   # the scan is raw grey veneer; oiled walnut sets read warm brown
+  cloth = scan_mat('speaker cloth', 'hessian_230', '1k', rough_min=0.8, tint=(0.80, 0.68, 0.48), sat=0.6, spec=0.2)
+  bake = flat_mat('phenolic knob', (0.055, 0.025, 0.012), rough=0.3, spec=0.5); red = flat_mat('pointer red', (0.45, 0.04, 0.03), rough=0.4)
+  glass = flat_mat('scale glass', (0.95, 0.96, 0.96), rough=0.02, spec=0.5, transmission=1.0)
+  W_, H_, D_ = 0.40, 0.275, 0.20; z0 = 0.006; parts = []
+  outl = []
+  for (cx, cz, r, a0) in ((W_ / 2 - 0.085, H_ - 0.085, 0.085, 0), (-W_ / 2 + 0.085, H_ - 0.085, 0.085, 90), (-W_ / 2 + 0.01, 0.01, 0.01, 180), (W_ / 2 - 0.01, 0.01, 0.01, 270)):
+    for i in range(10): t = math.radians(a0 + 90 * i / 9); outl.append((cx + r * math.cos(t), z0 + cz + r * math.sin(t)))
+  parts.append(uv_rot90(mesh_obj(ID + '_cabinet', xz_extrude(outl, -D_ / 2, D_ / 2), wood, grain=0)))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx + 1, sy + 1), bm_box(0.03, 0.03, z0, (sx * 0.16, sy * 0.07, z0 / 2), bevel=0.002), bake))
+  yF = -D_ / 2
+  parts.append(mesh_obj(ID + '_grille', bm_box(0.17, 0.004, 0.15, (-0.095, yF - 0.0005, z0 + 0.145)), cloth))
+  for k in range(4): parts.append(mesh_obj(ID + '_fret%d' % k, bm_box(0.010, 0.008, 0.15, (-0.17 + k * 0.05, yF - 0.003, z0 + 0.145), bevel=0.002), wood, grain=2))
+  for zz in (z0 + 0.068, z0 + 0.222): parts.append(mesh_obj(ID + '_frame%d' % int(zz * 1000), bm_box(0.18, 0.010, 0.010, (-0.095, yF - 0.003, zz), bevel=0.002), wood, grain=0))
+  sx0, sx1, sz0, sz1 = 0.010, 0.185, z0 + 0.150, z0 + 0.215
+  sc_ = bm_box(sx1 - sx0, 0.002, sz1 - sz0, ((sx0 + sx1) / 2, yF - 0.0005, (sz0 + sz1) / 2))
+  so = mesh_obj(ID + '_scale', sc_, face_mat('tuning scale', 'radio_scale', rough=0.3, spec=0.4, emit=0.0), uv=False); map_uv(so, sx0, sx1, sz0, sz1, (0, 2)); parts.append(so)
+  parts.append(mesh_obj(ID + '_scaleglass', bm_box(sx1 - sx0 + 0.01, 0.0008, sz1 - sz0 + 0.01, ((sx0 + sx1) / 2, yF - 0.004, (sz0 + sz1) / 2)), glass))  # thin pane at y -0.0034
+  parts.append(mesh_obj(ID + '_bezel', bm_box(sx1 - sx0 + 0.02, 0.006, 0.006, ((sx0 + sx1) / 2, yF - 0.004, sz1 + 0.008), bevel=0.002), mat_once('brassb', lambda: flat_mat('brass trim metal', (0.62, 0.47, 0.22), rough=0.3, metal=1.0))))
+  pt = node('pointer', (sx0 + 0.04, yF - 0.002, (sz0 + sz1) / 2), {'joint': 'slide', 'axis': [1, 0, 0], 'range_m': [-0.03, sx1 - sx0 - 0.05], 'drive': 'use_tune'})
+  mesh_obj(pt.name + '_needle', bm_box(0.0018, 0.0008, sz1 - sz0 - 0.006, (0, 0, 0)), red, parent=pt)
+  light = empty(ID + '_light_dial', ((sx0 + sx1) / 2, yF + 0.02, (sz0 + sz1) / 2), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 15, 'kelvin': 2200, 'emitter': ID + '_scale', 'emit_strength': 1.5})
+  knobs = []
+  for k, (x, use) in enumerate(((0.035, 'volume'), (0.098, 'tune'), (0.160, 'band'))):
+    kn = rot_node('knob_' + use, (x, yF - 0.0005, z0 + 0.075), use, [0, -1, 0], range_deg=[0, 300] if use != 'band' else [0, 90], steps=3 if use == 'band' else None)
+    kb = to_front(bm_lathe([(0, 0), (0.017, 0), (0.0175, 0.004), (0.016, 0.017), (0.012, 0.022), (0, 0.023)], 48, rfun=lambda t, z, r: r * (1 - 0.035 * (abs(math.sin(t * 12)) if z > 0.003 else 0))))
+    mesh_obj(kn.name + '_cap', kb, bake, parent=kn); knobs.append(kn)
+  finish_static(parts); info['parts'] += ['cabinet', 'grille', 'scale', 'pointer', 'knobs']
+  use_point('switch', (0.035, yF - 0.024, z0 + 0.075), 'switch', target=ID + '_light_dial', press='turn past click', knob=ID + '_knob_volume')
+  use_point('volume', (0.035, yF - 0.024, z0 + 0.075), 'volume', target=ID + '_knob_volume')
+  use_point('tune', (0.098, yF - 0.024, z0 + 0.075), 'tune', target=ID + '_knob_tune', drives=ID + '_pointer', bands=['long', 'medium', 'short'])
+  use_point('band', (0.160, yF - 0.024, z0 + 0.075), 'band', target=ID + '_knob_band')
+  use_point('listen', (0, -1.2, 0.35), 'listen', source=ID + '_grille', facing=[0, 1])
+  use_point('power', (0.15, D_ / 2 + 0.001, z0 + 0.03), 'power', port='mains_2pin')
+  cm = mat_once('cordm', lambda: flat_mat('braided cord fabric', (0.09, 0.07, 0.05), rough=0.75, spec=0.2))
+  c_cable('cord', 'mains cord with two-pin plug', [(0.15, D_ / 2, z0 + 0.03), (0.155, D_ / 2 + 0.03, 0.02), (0.17, D_ / 2 + 0.07, 0.0035), (0.24, D_ / 2 + 0.12, 0.0035), (0.30, D_ / 2 + 0.10, 0.0035), (0.33, D_ / 2 + 0.04, 0.0035)], 0.0035, cm, ['mains_2pin'], ends=[(1, 0.026, 0.034, 0.020, bake)], plugged_into='use_power')
+  globals()['KIND'] = 'device'
+  era_meta(era='V', type='radio', mass_kg=6.5, power_w=45, valves=5, features=['speaker', 'dial_lamp', 'tuning_scale'], sounds=['static', 'broadcast'], front=[0, -1])
+R_['valve_radio'] = valve_radio
+
+# ---------------------------------------------------------------- era VI: smartphone with charger, cable, case
+def smartphone():
+  # 6.1-inch class phone: 146.5 x 71.5 x 7.8 mm, aluminium frame, glass front with a lit picture, frosted glass back,
+  # dual camera island, side keys, USB-C port and speaker holes. Lies face up, rocking on its camera island.
+  W_, L_, H_ = 0.0715, 0.1465, 0.0078; parts = []; hz = 0.0012   # back sits on the camera island height
+  frame = alu('phone frame', (0.50, 0.51, 0.53), 0.32); back = mat_once('pback', lambda: flat_mat('frosted back glass', (0.045, 0.075, 0.068), rough=0.42, spec=0.5))
+  parts.append(mesh_obj(ID + '_frame', rrect_slab(W_, L_, H_ - 0.0012, 0.0095, 0.0011, (0, 0, hz + 0.0006)), frame))
+  parts.append(mesh_obj(ID + '_back', rrect_slab(W_ - 0.0008, L_ - 0.0008, 0.0007, 0.009, 0.0003, (0, 0, hz)), back))
+  parts.append(mesh_obj(ID + '_front', rrect_slab(W_ - 0.0006, L_ - 0.0006, 0.0007, 0.009, 0.0003, (0, 0, hz + H_ - 0.0007)), dark_glass()))
+  sw, sl = 0.0662, 0.1415; zt = hz + H_ + 0.00002
+  sb = bm_loft([rrect_ring(0, 0, sw, sl, 0.0078, zt, 8), rrect_ring(0, 0, sw, sl, 0.0078, zt + 0.00002, 8)])
+  so = mesh_obj(ID + '_screen', sb, screen_mat('phone display', 'phone_screen'), uv=False); map_uv(so, -sw / 2, sw / 2, -sl / 2, sl / 2); parts.append(so)
+  parts.append(mesh_obj(ID + '_earpiece', bm_box(0.010, 0.0012, 0.0002, (0, L_ / 2 - 0.0042, zt + 0.0001), bevel=0.0004), plastic('grille', (0.02, 0.02, 0.02))))
+  parts.append(mesh_obj(ID + '_frontcam', bm_lathe([(0, 0), (0.0011, 0), (0.0011, 0.0002), (0, 0.0002)], 16), dark_glass())); parts[-1].location = (0.012, L_ / 2 - 0.0042, zt)
+  isl = rrect_slab(0.031, 0.031, hz + 0.0003, 0.0075, 0.0004, (-0.0145, 0.0495, 0))
+  parts.append(mesh_obj(ID + '_camisland', isl, back))
+  for k, dy in enumerate((0.0075, -0.0075)):
+    ln = bm_lathe([(0, -0.0003), (0.0055, -0.0003), (0.0055, 0.0), (0, 0.0)], 32); bmesh.ops.translate(ln, verts=ln.verts, vec=(-0.0145 - 0.0045, 0.0495 + dy, 0.0003)); parts.append(mesh_obj(ID + '_lens%d' % k, ln, dark_glass()))
+  btn = []
+  for nm, sx, y0, ln in (('power', 1, 0.022, 0.018), ('vol_up', -1, 0.030, 0.011), ('vol_down', -1, 0.015, 0.011)):
+    b_ = node('key_' + nm, (sx * (W_ / 2 + 0.0001), y0, hz + H_ / 2), {'use': 'press', 'joint': 'slide', 'axis': [-sx, 0, 0], 'travel_m': 0.0004})
+    mesh_obj(b_.name + '_cap', bm_box(0.0012, ln, 0.0032, (sx * 0.0004, 0, 0), bevel=0.0005), frame, parent=b_)
+  parts.append(mesh_obj(ID + '_port', bm_box(0.0090, 0.0010, 0.0032, (0, -L_ / 2 + 0.0002, hz + H_ / 2), bevel=0.0012), plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  hb = bmesh.new()
+  for k in range(6): bm_merge(hb, bm_box(0.0011, 0.0010, 0.0011, (0.013 + k * 0.0022, -L_ / 2 + 0.0002, hz + H_ / 2), bevel=0.0003))
+  parts.append(mesh_obj(ID + '_speaker', hb, plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  finish_static(parts); info['parts'] += ['frame', 'front', 'screen', 'back', 'cameras', 'keys', 'port', 'speaker']
+  empty(ID + '_light_screen', (0, 0, zt + 0.01), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 4, 'kelvin': 6500, 'emitter': ID + '_screen', 'screen': True, 'aspect': '19.5:9', 'emit_strength': 1.2})
+  use_point('switch', (W_ / 2 + 0.0012, 0.022, hz + H_ / 2), 'switch', target=ID + '_light_screen', press=ID + '_key_power')
+  use_point('volume', (-W_ / 2 - 0.0012, 0.0225, hz + H_ / 2), 'volume', keys=[ID + '_key_vol_up', ID + '_key_vol_down'])
+  use_point('touch', (0, 0, zt + 0.0005), 'touch', target=ID + '_screen', gestures=['tap', 'swipe', 'pinch', 'type'])
+  use_point('watch', (0, -0.05, 0.35), 'watch', target=ID + '_screen', facing=[0, 0])
+  use_point('call', (0, L_ / 2 - 0.0042, zt + 0.0005), 'call', earpiece=ID + '_earpiece', mic=ID + '_speaker')
+  use_point('photo', (-0.0145, 0.0495, -0.0002), 'photo', lenses=2, front_camera=ID + '_frontcam')
+  use_point('charge', (0, -L_ / 2 - 0.0002, hz + H_ / 2), 'charge', port='usb_c', battery_wh=12)
+  # what comes with it: charger, cable plugged into the phone, a case
+  wht = plastic('charger', (0.80, 0.80, 0.78), 0.45)
+  n = content('charger', 'USB-C wall charger 20 W', 'tool', ['plug_in', 'charge'], ROOT, (0.075, -0.115, 0.0), (0, 0, 0.3), fits=['mains_euro'], port='usb_c', watts=20)
+  mesh_obj(n.name + '_body', rrect_slab(0.030, 0.034, 0.028, 0.004, 0.003, (0, 0, 0)), wht, parent=n)
+  for sx in (-1, 1):
+    pb = bm_tube([Vector((sx * 0.0095, -0.017, 0.012)), Vector((sx * 0.0095, -0.036, 0.012))], 0.002, 12)
+    mesh_obj(n.name + '_pin%d' % (sx + 1), pb, mat_once('pinm', lambda: flat_mat('nickel pins metal', (0.6, 0.6, 0.6), rough=0.3, metal=1.0)), parent=n)
+  mesh_obj(n.name + '_socket', bm_box(0.009, 0.0008, 0.0032, (0, 0.0172, 0.014), bevel=0.0012), plastic('port', (0.01, 0.01, 0.01), 0.6), parent=n)
+  # cable: from the charger's socket, looping on the table, into the phone's port
+  M = Matrix.Translation((0.075, -0.115, 0)) @ Matrix.Rotation(0.3, 4, 'Z'); s0 = M @ Vector((0, 0.030, 0.014))
+  r_ = 0.0018; pts = [s0, M @ Vector((0, 0.05, 0.006)), M @ Vector((0.0, 0.07, r_)), (0.06, -0.03, r_), (0.04, -0.105, r_), (0.0, -0.11, r_), (0, -L_ / 2 - 0.022, r_ + 0.002), (0, -L_ / 2 - 0.012, hz + H_ / 2)]
+  c_cable('cable', 'USB-C cable 1 m', pts, r_, wht, ['usb_c'], ends=[(0, 0.0082, 0.022, 0.0042, wht), (1, 0.0082, 0.022, 0.0042, wht)], plugged_into=['charger', 'use_charge'])
+  cs = content('case', 'protective phone case', 'tool', ['fit', 'remove', 'protect'], ROOT, (-0.095, -0.01, 0.0), (0, 0, 0.0), fits_item=ID)
+  cw, cl, t_, r0 = W_ + 0.003, L_ + 0.003, 0.0012, 0.011; hx_, hy_ = 0.0145, 0.0495   # inside view: camera window mirrored
+  rings = [rrect_ring(hx_, hy_, 0.034, 0.034, 0.0085, 0.0, 8), rrect_ring(0, 0, cw - 0.002, cl - 0.002, r0 - 0.001, 0.0, 8), rrect_ring(0, 0, cw, cl, r0, 0.001, 8),
+           rrect_ring(0, 0, cw, cl, r0, H_ + 0.002, 8), rrect_ring(0, 0, cw - 0.003, cl - 0.003, r0 - 0.0015, H_ + 0.0022, 8), rrect_ring(0, 0, cw - 2 * t_, cl - 2 * t_, r0 - t_, H_ - 0.001, 8),
+           rrect_ring(0, 0, cw - 2 * t_, cl - 2 * t_, r0 - t_, t_, 8), rrect_ring(hx_, hy_, 0.034, 0.034, 0.0085, t_, 8)]
+  mesh_obj(cs.name + '_shell', bm_loft(rings, caps=False, cyclic=True), mat_once('casem', lambda: flat_mat('silicone case', (0.16, 0.15, 0.13), rough=0.7, spec=0.3)), parent=cs)
+  globals()['KIND'] = 'device'
+  era_meta(era='VI', type='phone', mass_kg=0.17, battery_wh=12, features=['screen', 'camera', 'speaker', 'microphone', 'vibrate'], front=[0, -1], rest='face_up')
+R_['smartphone'] = smartphone
+
+# ---------------------------------------------------------------- era VI: laptop with charger
+def laptop():
+  # 14-inch class laptop: 312 x 218 x 15.5 mm aluminium base, lid open at 110 deg with a lit 16:10 display, chiclet
+  # keyboard with printed legends, glass touchpad, webcam, USB-C charging. Comes with its 65 W charger and cable.
+  W_, D_, H_ = 0.312, 0.218, 0.0155; parts = []; body = alu('laptop shell', (0.55, 0.56, 0.58), 0.38)
+  parts.append(mesh_obj(ID + '_base', rrect_slab(W_, D_, H_, 0.009, 0.003, (0, 0, 0.0015)), body))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx + 1, sy + 1), bm_box(0.05, 0.008, 0.0015, (sx * 0.1, sy * 0.09, 0.00075), bevel=0.0006), plastic('rubber', (0.03, 0.03, 0.03), 0.8)))
+  zt = 0.0015 + H_; kw, kh = 0.0185, 0.0172; KW = 14.5 * kw; KH = 6 * kh; ky1 = D_ / 2 - 0.018; ky0 = ky1 - KH; kx0 = -KW / 2
+  well = bm_box(KW + 0.004, KH + 0.004, 0.0003, (0, (ky0 + ky1) / 2, zt - 0.0001)); parts.append(mesh_obj(ID + '_kbwell', well, plastic('kbwell', (0.02, 0.02, 0.022), 0.7)))
+  keys = bmesh.new(); nkeys = 0
+  def key(u0, u1, row):   # u in key units across, row 0 = top (function row) .. 5 = space row
+    nonlocal nkeys; x0, x1 = kx0 + u0 * kw + 0.0015, kx0 + u1 * kw - 0.0015; yc = ky1 - (row + 0.5) * kh; nkeys += 1
+    bm_merge(keys, bm_box(x1 - x0, kh - 0.003 - (0.004 if row == 0 else 0), 0.0012, ((x0 + x1) / 2, yc, zt + 0.0004), bevel=0.0007))
+  for k in range(14): key(0.15 + k * 1.016, 0.15 + (k + 1) * 1.016, 0)
+  for r, n_ in enumerate((12, 12, 11, 10)):
+    first = 1.0 + r * 0.5 + 0.3 - 0.5; key(0.1, first, r + 1)
+    for k in range(n_): key(first + k, first + k + 1, r + 1)
+    key(first + n_, 14.4, r + 1)
+  for u0, u1 in ((0.1, 1.3), (1.3, 2.5), (2.5, 3.7), (3.7, 9.6), (9.6, 10.8), (10.8, 12.0), (12.0, 13.2), (13.2, 14.4)): key(u0, u1, 5)
+  ko = mesh_obj(ID + '_keys', keys, face_mat('keycaps', 'keycaps', rough=0.55, spec=0.3), uv=False); map_uv(ko, kx0, kx0 + KW, ky0, ky1); parts.append(ko)
+  tp = bm_loft([rrect_ring(0, -0.062, 0.118, 0.074, 0.006, zt + 0.00005, 8), rrect_ring(0, -0.062, 0.118, 0.074, 0.006, zt + 0.0002, 8)])
+  parts.append(mesh_obj(ID + '_touchpad', tp, mat_once('tpad', lambda: flat_mat('touchpad glass', (0.38, 0.39, 0.40), rough=0.3, spec=0.45))))
+  for sx in (-1, 1):
+    g = bmesh.new()
+    for i in range(6):
+      for j in range(14): bm_merge(g, bm_box(0.0009, 0.0009, 0.0002, (sx * (KW / 2 + 0.006 + i * 0.0018), ky0 + 0.006 + j * 0.0068, zt)))
+    parts.append(mesh_obj(ID + '_speaker%d' % (sx + 1), g, plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  parts.append(mesh_obj(ID + '_port', bm_box(0.0012, 0.0090, 0.0032, (-W_ / 2 + 0.0002, 0.03, 0.0015 + H_ / 2), bevel=0.0012), plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  # lid on its hinge (built closed over the base, opened 110 deg about x at the back edge)
+  # hinge axis through the lid's mid-plane, 4.5 mm up: the closed display clears the keys and no corner dips into the base
+  hy = D_ / 2 - 0.006; lz = 0.0045; lid = node('lid', (0, hy, zt + lz), {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed': 0, 'open_deg': -112, 'state': 'open'})
+  ld = 0.212; mesh_obj(lid.name + '_shell', rrect_slab(W_, ld, 0.0058, 0.009, 0.002, (0, -ld / 2 + 0.002, -0.0029)), body, parent=lid)
+  mesh_obj(lid.name + '_bezel', rrect_slab(W_ - 0.002, ld - 0.002, 0.0003, 0.008, 0.0, (0, -ld / 2 + 0.002, -0.0031)), dark_glass(), parent=lid)
+  sw, sl = 0.296, 0.185; scy = -ld / 2 + 0.002 + 0.004
+  sb = bm_loft([rrect_ring(0, scy, sw, sl, 0.002, -0.00312, 6), rrect_ring(0, scy, sw, sl, 0.002, -0.00314, 6)])
+  so = mesh_obj(lid.name + '_display', sb, screen_mat('laptop display', 'laptop_screen'), uv=False, parent=lid); map_uv(so, -sw / 2, sw / 2, scy + sl / 2, scy - sl / 2)
+  cam_ = bm_lathe([(0, 0), (0.0012, 0), (0.0012, 0.0001), (0, 0.0001)], 16); bmesh.ops.translate(cam_, verts=cam_.verts, vec=(0, -ld + 0.002 + 0.005, -0.0033)); mesh_obj(lid.name + '_webcam', cam_, plastic('port', (0.01, 0.01, 0.01), 0.6), parent=lid)
+  lid.rotation_euler = (math.radians(-112), 0, 0)
+  finish_static(parts); info['parts'] += ['base', 'keys', 'touchpad', 'lid', 'display', 'webcam', 'speakers']
+  empty(ID + '_light_screen', (0, hy + 0.0, zt + 0.12), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 60, 'kelvin': 6500, 'emitter': ID + '_lid_display', 'screen': True, 'aspect': '16:10', 'emit_strength': 1.2})
+  use_point('switch', (kx0 + 13.9 * kw, ky1 - 0.5 * kh, zt + 0.0018), 'switch', target=ID + '_light_screen', press='power key')
+  use_point('type', (0, (ky0 + ky1) / 2, zt + 0.002), 'type', target=ID + '_keys', keys=nkeys, layout='qwerty')
+  use_point('touch', (0, -0.062, zt + 0.0004), 'touch', target=ID + '_touchpad', gestures=['point', 'click', 'scroll'])
+  use_point('watch', (0, -0.55, 0.42), 'watch', target=ID + '_lid_display', facing=[0, 1])
+  use_point('open', (0, -D_ / 2 - 0.05, zt + 0.05), 'open', target='lid')
+  use_point('charge', (-W_ / 2 - 0.0002, 0.03, 0.0015 + H_ / 2), 'charge', port='usb_c', battery_wh=60)
+  wht = plastic('charger65', (0.78, 0.78, 0.76), 0.45)
+  n = content('charger', 'USB-C laptop charger 65 W', 'tool', ['plug_in', 'charge'], ROOT, (-0.26, -0.06, 0.0), (0, 0, 0.2), fits=['mains_euro'], port='usb_c', watts=65)
+  mesh_obj(n.name + '_body', rrect_slab(0.056, 0.056, 0.028, 0.008, 0.004, (0, 0, 0)), wht, parent=n)
+  for sx in (-1, 1): mesh_obj(n.name + '_pin%d' % (sx + 1), bm_tube([Vector((sx * 0.0095, -0.028, 0.012)), Vector((sx * 0.0095, -0.047, 0.012))], 0.002, 12), mat_once('pinm', lambda: flat_mat('nickel pins metal', (0.6, 0.6, 0.6), rough=0.3, metal=1.0)), parent=n)
+  M = Matrix.Translation((-0.26, -0.06, 0)) @ Matrix.Rotation(0.2, 4, 'Z'); r_ = 0.0022
+  pts = [M @ Vector((0, 0.028, 0.014)), M @ Vector((0, 0.05, r_)), M @ Vector((0.02, 0.09, r_)), (-0.20, 0.06, r_), (-W_ / 2 - 0.025, 0.035, r_ + 0.002), (-W_ / 2 - 0.012, 0.03, 0.0015 + H_ / 2)]
+  c_cable('cable', 'USB-C charging cable 2 m', pts, r_, wht, ['usb_c'], ends=[(0, 0.0085, 0.022, 0.0045, wht), (1, 0.0085, 0.022, 0.0045, wht)], plugged_into=['charger', 'use_charge'])
+  globals()['KIND'] = 'device'
+  era_meta(era='VI', type='laptop', mass_kg=1.4, battery_wh=60, features=['screen', 'keyboard', 'touchpad', 'camera', 'speaker', 'microphone'], front=[0, -1])
+R_['laptop'] = laptop
+
+# ---------------------------------------------------------------- era VI: game console with controller
+def _controller(nm, loc, yaw):
+  # original twin-stick controller: 150 x 100 x 55 mm, body + two grips lofted, two sticks, cross pad, four face
+  # buttons (plain caps, no symbols), two shoulder buttons. Lies on its grips and front edge.
+  n = content(nm, 'wireless game controller', 'tool', ['hold', 'press', 'steer', 'vibrate', 'charge'], ROOT, loc, (0, 0, yaw), port='usb_c', battery_wh=3.7)
+  blk = plastic('ctrl', (0.03, 0.03, 0.032), 0.55); rub = plastic('ctrlrub', (0.05, 0.05, 0.052), 0.8); grey = plastic('ctrlbtn', (0.11, 0.11, 0.115), 0.4)
+  mesh_obj(n.name + '_body', rrect_slab(0.106, 0.060, 0.032, 0.022, 0.010, (0, 0.012, 0.0)), blk, parent=n)
+  for sx in (-1, 1):
+    rr = []
+    for i in range(8):
+      t = i / 7; c = Vector((sx * (0.040 + 0.020 * t), 0.010 - 0.060 * t, 0.020 - 0.006 * t)); a = 0.020 - 0.004 * t; bb = 0.017 - 0.002 * t
+      if i == 7: a, bb = 0.012, 0.010
+      rr.append(sec_ring(c, Vector((1, 0, 0)), Vector((0, 0.35, 1)).normalized(), a, bb, 2.2, 24))
+    gm = bm_loft(rr)
+    zmin = min(v.co.z for v in gm.verts)
+    for v in gm.verts: v.co.z -= zmin   # grip ends rest on the surface
+    mesh_obj(n.name + '_grip%d' % (sx + 1), gm, blk, parent=n)
+  for k, sx in enumerate((-1, 1)):
+    st = node(nm + '_stick%d' % k, (sx * 0.021, -0.004, 0.032), {'use': 'steer', 'joint': 'tilt', 'range_deg': 24, 'click': True}, parent=n)
+    mesh_obj(st.name + '_post', bm_lathe([(0, 0), (0.0055, 0), (0.0055, 0.008), (0, 0.008)], 20), blk, parent=st)
+    mesh_obj(st.name + '_cap', bm_lathe([(0, 0.0105), (0.0095, 0.008), (0.0098, 0.0115), (0.0085, 0.0125), (0, 0.0115)], 32), rub, parent=st)
+  dp = bm_box(0.020, 0.0065, 0.003, (-0.036, 0.024, 0.0335), bevel=0.001); bm_merge(dp, bm_box(0.0065, 0.020, 0.003, (-0.036, 0.024, 0.0335), bevel=0.001))
+  mesh_obj(n.name + '_dpad', dp, grey, parent=n)
+  for k, (dx, dy) in enumerate(((0, 0.0085), (0.0085, 0), (0, -0.0085), (-0.0085, 0))):
+    b_ = node(nm + '_btn%d' % k, (0.036 + dx, 0.024 + dy, 0.0335), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, -1], 'travel_m': 0.0015}, parent=n)
+    mesh_obj(b_.name + '_cap', bm_lathe([(0, 0), (0.0042, 0), (0.0042, 0.0022), (0, 0.0026)], 20), grey, parent=b_)
+  for sx in (-1, 1): mesh_obj(n.name + '_shoulder%d' % (sx + 1), bm_box(0.026, 0.010, 0.008, (sx * 0.038, 0.040, 0.026), bevel=0.003), grey, parent=n)
+  mesh_obj(n.name + '_lightbar', bm_box(0.022, 0.0015, 0.002, (0, 0.0420, 0.022), bevel=0.0005), mat_once('ctrllight', lambda: flat_mat('controller light', (0.6, 0.7, 0.9), rough=0.3, emit=((0.6, 0.7, 0.9), 2.0))), parent=n)
+  c_use(n, 'press', (0.036, 0.024, 0.037)); c_use(n, 'steer', (-0.021, -0.004, 0.045)); return n
+
+def game_console():
+  # original home console: 300 x 240 x 64 mm, matte charcoal body with a pale ceramic-grey top plate, a light line in
+  # the front groove, touch power key, two front USB ports, rear vents. Comes with a controller, display cable, power cord.
+  W_, D_, H_ = 0.300, 0.240, 0.056; parts = []; blk = plastic('console', (0.028, 0.028, 0.030), 0.55)
+  top = mat_once('ctop', lambda: flat_mat('console top plate', (0.20, 0.20, 0.19), rough=0.5, spec=0.4))
+  parts.append(mesh_obj(ID + '_body', rrect_slab(W_, D_, H_, 0.012, 0.004, (0, 0, 0.004)), blk))
+  parts.append(mesh_obj(ID + '_top', rrect_slab(W_ - 0.008, D_ - 0.026, 0.008, 0.010, 0.003, (0, 0.009, 0.004 + H_)), top))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx + 1, sy + 1), bm_box(0.03, 0.03, 0.004, (sx * 0.11, sy * 0.085, 0.002), bevel=0.001), plastic('rubber', (0.03, 0.03, 0.03), 0.8)))
+  lt = mat_once('conlight', lambda: flat_mat('console light line', (0.75, 0.82, 0.95), rough=0.3, emit=((0.75, 0.82, 0.95), 3.0)))
+  parts.append(mesh_obj(ID + '_lightline', bm_box(0.20, 0.0012, 0.0025, (0, -D_ / 2 - 0.0002, 0.004 + H_ * 0.62)), lt))
+  parts.append(mesh_obj(ID + '_powerkey', bm_box(0.014, 0.0012, 0.006, (0.122, -D_ / 2 - 0.0004, 0.004 + H_ * 0.62), bevel=0.001), plastic('ckey', (0.06, 0.06, 0.065), 0.35)))
+  for k in range(2): parts.append(mesh_obj(ID + '_usb%d' % k, bm_box(0.0090, 0.0010, 0.0032, (-0.122 + k * 0.016, -D_ / 2 - 0.0002, 0.004 + H_ * 0.40), bevel=0.0012), plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  vb = bmesh.new()
+  for k in range(30): bm_merge(vb, bm_box(0.0035, 0.0012, 0.030, (-0.10 + k * 0.007, D_ / 2 + 0.0002, 0.004 + H_ / 2), bevel=0.0008))
+  parts.append(mesh_obj(ID + '_vents', vb, plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  for k, (x, nm) in enumerate(((0.10, 'video'), (0.125, 'mains'))): parts.append(mesh_obj(ID + '_rear_' + nm, bm_box(0.014, 0.0010, 0.007, (x, D_ / 2 + 0.0002, 0.004 + H_ * 0.35), bevel=0.001), plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  finish_static(parts); info['parts'] += ['body', 'top', 'lightline', 'ports', 'vents']
+  empty(ID + '_light_line', (0, -D_ / 2 - 0.01, 0.04), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 3, 'kelvin': 7000, 'emitter': ID + '_lightline', 'emit_strength': 3.0})
+  use_point('switch', (0.122, -D_ / 2 - 0.002, 0.004 + H_ * 0.62), 'switch', target=ID + '_light_line', press='touch key')
+  use_point('play', (0, -0.9, 0.5), 'play', controller='controller', needs_display=True, output='video')
+  use_point('watch', (0, -1.6, 1.0), 'watch', via='display cable to a television', target=ID + '_rear_video')
+  use_point('video_out', (0.10, D_ / 2 + 0.001, 0.004 + H_ * 0.35), 'video_out', port='video')
+  use_point('power', (0.125, D_ / 2 + 0.001, 0.004 + H_ * 0.35), 'power', port='mains_fig8')
+  use_point('charge', (-0.122, -D_ / 2 - 0.001, 0.004 + H_ * 0.40), 'charge', port='usb_c', charges='controller')
+  _controller('controller', (0.02, -0.22, 0.0), 0.12)
+  cm = mat_once('ccord', lambda: flat_mat('cable jacket', (0.02, 0.02, 0.022), rough=0.6, spec=0.3)); r_ = 0.0028
+  c_cable('display_cable', 'display cable 2 m', [(0.10, D_ / 2 + 0.010, 0.004 + H_ * 0.35), (0.10, D_ / 2 + 0.04, r_ + 0.004), (0.06, D_ / 2 + 0.09, r_), (-0.02, D_ / 2 + 0.10, r_), (-0.08, D_ / 2 + 0.07, r_)], r_, cm, ['video'], ends=[(0, 0.016, 0.026, 0.009, cm), (1, 0.016, 0.026, 0.009, cm)], plugged_into=['use_video_out'])
+  c_cable('power_cord', 'mains power cord', [(0.125, D_ / 2 + 0.010, 0.004 + H_ * 0.35), (0.13, D_ / 2 + 0.04, r_ + 0.004), (0.17, D_ / 2 + 0.08, r_), (0.22, D_ / 2 + 0.06, r_), (0.24, D_ / 2 + 0.01, r_)], r_, cm, ['mains_fig8', 'mains_euro'], ends=[(0, 0.016, 0.026, 0.009, cm), (1, 0.030, 0.040, 0.016, cm)], plugged_into=['use_power'])
+  globals()['KIND'] = 'device'
+  era_meta(era='VI', type='console', mass_kg=3.9, power_w=200, features=['controller', 'light', 'usb', 'video_out'], front=[0, -1])
+R_['game_console'] = game_console

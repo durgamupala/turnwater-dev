@@ -1,0 +1,116 @@
+# Tools and electronics, every era (hand tools, workshop tools, clocks, radios, phones, computers, consoles, cameras,
+# robots), built from parts with REAL scanned materials and measured proportions, like household/make.py. Each item
+# is USABLE in its own real way (owner 11 Dec): tools have a grip, a striking face / cutting edge the checks measure;
+# devices have screens that show content, buttons that press, knobs/hands that turn, ports their cables fit, and come
+# with what belongs with them (charger, cable, key, nails, whetstone, controller). No brands anywhere.
+#   blender -b -P make.py -- RECIPE ID OUT_DIR [SEED] [CACHE]          (or /tmp/bpyenv/bin/python make.py -- ...)
+# SHARED CODE: the material/geometry helpers, contents.py and the LOD/export tail come from household/make.py (one
+# library for every pipeline: a fix there reaches this pipeline too). Recipes live in devices/recipes_*.py.
+# Node layout: as household/make.py (root tw kind 'tool' or 'device'), plus
+#   rotate node ID_<part>  tw {"use":"turn"|"tune"|"volume"|"set","joint":"rotate","axis":[..],"range_deg":[a,b] | "drive":"clock_hour"}
+#   slide node  ID_<part>  tw {"joint":"slide","axis":[..],"range_m":[a,b],"drive":"<use point>"} (radio pointer)
+#   tool points use_<name> tw {"use":"hold","grip_axis":[..]} / {"use":"strike","normal":[..]} / {"use":"chop"|"cut","edge":[[..],[..]],"blade_normal":[..]}
+#   ports       use_charge tw {"use":"charge","port":"usb_c"} ; cable contents tw {"fits":["usb_c", ...]}
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); HH = os.path.join(HERE, '..', 'household', 'make.py')
+_src = open(HH).read()
+_head, _rest = _src.split("\nif RECIPE == 'log_stool':", 1)
+_tail = _rest.split('# ---------------------------------------------------------------- bevel weld, LODs, export', 1)[1]
+for a_, b_ in (("kind='household'", "kind=KIND"), ("made_by='household/make.py'", "made_by='devices/make.py'")):
+  assert a_ in _tail, 'household/make.py export tail changed: ' + a_; _tail = _tail.replace(a_, b_)
+__file__ = HH   # the head execs household/contents.py relative to its own file
+exec(compile(_head, HH, 'exec'))
+__file__ = os.path.join(HERE, 'make.py'); KIND = 'device'
+
+# ---------------------------------------------------------------- device helpers
+FACES = os.environ.get('FACES', os.path.join(CACHE, 'dev_faces'))
+def face_file(nm):
+  p = os.path.join(FACES, nm + '.png')
+  if not os.path.exists(p):
+    import subprocess; subprocess.run([os.environ.get('PY3', 'python3'), os.path.join(HERE, 'faces.py'), FACES], check=False)
+  return p
+def face_mat(name, nm, rough=0.4, spec=0.4, emit=0.0, metal=0.0):
+  """printed/enamel face or a screen picture: image base colour; emit > 0 also feeds the image to emission (screens,
+  lit dials). The game drives Emission Strength (switch on/off)."""
+  m, nt, bs = _img_mat(name); m['tile'] = 1.0; im = bpy.data.images.load(face_file(nm)); im.pack()
+  t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; nt.links.new(t.outputs[0], bs.inputs['Base Color'])
+  if emit: nt.links.new(t.outputs[0], bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value = emit
+  bs.inputs['Roughness'].default_value = rough; bs.inputs['Specular IOR Level'].default_value = spec; bs.inputs['Metallic'].default_value = metal
+  return m
+def screen_mat(name, nm, on=1.0):
+  # a lit screen under glass: picture in emission, near-black base, glossy (glass)
+  m = face_mat(name, nm, rough=0.06, spec=0.5, emit=on); bs = m.node_tree.nodes['Principled BSDF']
+  bs.inputs['Base Color'].links and m.node_tree.links.remove(bs.inputs['Base Color'].links[0]); bs.inputs['Base Color'].default_value = (0.004, 0.004, 0.005, 1)
+  m['screen'] = 1; return m
+def map_uv(o, x0, x1, y0, y1, ax=(0, 1)):
+  """planar UV over a rectangle in object space (faces, screens, legends): u from x0..x1 on axis ax[0], v on ax[1]"""
+  me = o.data; uvl = me.uv_layers.active or me.uv_layers.new()
+  for l in me.loops:
+    co = me.vertices[l.vertex_index].co; uvl.data[l.index].uv = ((co[ax[0]] - x0) / (x1 - x0), (co[ax[1]] - y0) / (y1 - y0))
+def sec_ring(c, n, b, a, bb, p=2.0, k=24, rot=0.0):
+  """superellipse ring around centre c in the plane of unit vectors n, b; half sizes a (along n), bb (along b)"""
+  out = []
+  for i in range(k):
+    t = 2 * math.pi * i / k + rot; ct, st = math.cos(t), math.sin(t)
+    out.append(Vector(c) + Vector(n) * (a * math.copysign(abs(ct) ** (2 / p), ct)) + Vector(b) * (bb * math.copysign(abs(st) ** (2 / p), st)))
+  return out
+def bm_loft(rings, caps=True, cyclic=False):
+  """skin rings (lists of Vectors, same length) in order; caps close both ends; cyclic joins last to first (shells)"""
+  bm = bmesh.new(); R_ = [[bm.verts.new(v) for v in r] for r in rings]; k = len(rings[0])
+  for j in range(len(R_) - (0 if cyclic else 1)):
+    a, b = R_[j], R_[(j + 1) % len(R_)]
+    for i in range(k): bm.faces.new((a[i], a[(i + 1) % k], b[(i + 1) % k], b[i]))
+  if caps and not cyclic: bm.faces.new(R_[0][::-1]); bm.faces.new(R_[-1])
+  bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-7); return bm
+def rrect_ring(cx, cy, w, d, r, z, n=8):
+  """rounded rectangle outline (w along x, d along y, corner radius r) at height z, 4*n points, same order every time"""
+  r = min(r, w / 2 - 1e-5, d / 2 - 1e-5); pts = []
+  for q, (sx, sy, a0) in enumerate(((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270))):
+    for i in range(n):
+      t = math.radians(a0 + 90 * i / (n - 1)); pts.append(Vector((cx + sx * (w / 2 - r) + r * math.cos(t), cy + sy * (d / 2 - r) + r * math.sin(t), z)))
+  return pts
+def rrect_slab(w, d, h, r, e=0.0, c=(0, 0, 0), n=8, steps=4):
+  """slab with rounded corners in plan (r) and rounded top/bottom edges (e): phones, laptops, consoles, cases"""
+  rings = []
+  zs = [(0, 0), (h, 0)]
+  if e > 0: zs = [(e - e * math.cos(math.pi / 2 * i / steps), e * (1 - math.sin(math.pi / 2 * i / steps))) for i in range(steps + 1)] + [(h - e + e * math.sin(math.pi / 2 * i / steps), e * (1 - math.cos(math.pi / 2 * i / steps))) for i in range(1, steps + 1)]
+  for z, ins in zs: rings.append(rrect_ring(c[0], c[1], w - 2 * ins, d - 2 * ins, max(0.0005, r - ins), c[2] + z, n))
+  return bm_loft(rings)
+def bm_extrude_outline(outline, z0, z1, holes=()):
+  """flat part from a 2D outline (x, y) with optional holes, extruded from z0 to z1 (saw blades, handles, plates)"""
+  bm = bmesh.new(); edges = []
+  for poly in [outline] + list(holes):
+    vs = [bm.verts.new((x, y, z0)) for x, y in poly]
+    edges += [bm.edges.new((vs[i], vs[(i + 1) % len(vs)])) for i in range(len(vs))]
+  bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=edges)
+  f0 = [f for f in bm.faces]
+  for f in f0:
+    if f.normal.z > 0: f.normal_flip()
+  ex = bmesh.ops.extrude_face_region(bm, geom=f0); vv = [v for v in ex['geom'] if isinstance(v, bmesh.types.BMVert)]
+  bmesh.ops.translate(bm, verts=vv, vec=(0, 0, z1 - z0)); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+def uv_rot90(o):
+  """turn a part's UVs a quarter turn (scans whose grain runs along U: veneers)"""
+  uvl = o.data.uv_layers.active
+  for d in uvl.data: d.uv = (d.uv[1], -d.uv[0])
+  return o
+def node(name, loc, tw, parent=None):
+  return empty(ID + '_' + name, loc, parent or ROOT, tw)
+def tool_point(name, loc, use, **kw):
+  return use_point(name, loc, use, **kw)
+def place_all(fn):
+  """apply a rigid transform to every mesh vertex and empty made so far (lay a saw so heel and toe both touch)"""
+  bpy.context.view_layer.update()
+  for o in list(sc.objects):
+    if o == ROOT: continue
+    if o.parent in (None, ROOT):
+      M = o.matrix_world.copy(); o.matrix_world = fn @ M
+def era_meta(**kw): META.update(kw)
+
+R_ = {}
+for f_ in sorted(os.listdir(HERE)):
+  if f_.startswith('recipes_') and f_.endswith('.py'): exec(compile(open(os.path.join(HERE, f_)).read(), os.path.join(HERE, f_), 'exec'))
+if RECIPE not in R_: raise SystemExit('unknown recipe ' + RECIPE + ' (have: ' + ', '.join(sorted(R_)) + ')')
+R_[RECIPE]()
+KIND = META.pop('kind', KIND)
+
+exec(compile(_tail, HH, 'exec'))

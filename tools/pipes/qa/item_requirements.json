@@ -365,6 +365,150 @@
      "detergent"
     ]
    }
+  },
+  "hammer": {
+   "uses": [
+    "hold",
+    "strike",
+    "pull"
+   ],
+   "contents_any": {
+    "part": [
+     "nail"
+    ]
+   }
+  },
+  "axe": {
+   "uses": [
+    "hold",
+    "chop",
+    "split"
+   ],
+   "contents_any": {
+    "tool": [
+     "whetstone",
+     "sharpening stone"
+    ]
+   }
+  },
+  "saw": {
+   "uses": [
+    "hold",
+    "cut"
+   ],
+   "contents_any": {
+    "tool": [
+     "pencil"
+    ]
+   }
+  },
+  "clock": {
+   "uses": [
+    "read",
+    "wind",
+    "open",
+    "set"
+   ],
+   "contents_any": {
+    "tool": [
+     "key"
+    ]
+   },
+   "features": [
+    "chime"
+   ]
+  },
+  "radio": {
+   "uses": [
+    "switch",
+    "tune",
+    "volume",
+    "listen",
+    "power"
+   ],
+   "contents_any": {
+    "part": [
+     "cord",
+     "plug"
+    ]
+   },
+   "features": [
+    "speaker",
+    "dial_lamp"
+   ]
+  },
+  "phone": {
+   "uses": [
+    "switch",
+    "touch",
+    "watch",
+    "call",
+    "photo",
+    "charge",
+    "volume"
+   ],
+   "contents_any": {
+    "tool": [
+     "charger"
+    ],
+    "part": [
+     "cable"
+    ]
+   },
+   "features": [
+    "screen",
+    "camera",
+    "speaker",
+    "microphone"
+   ]
+  },
+  "laptop": {
+   "uses": [
+    "open",
+    "switch",
+    "type",
+    "touch",
+    "watch",
+    "charge"
+   ],
+   "contents_any": {
+    "tool": [
+     "charger"
+    ],
+    "part": [
+     "cable"
+    ]
+   },
+   "features": [
+    "screen",
+    "keyboard",
+    "touchpad",
+    "camera",
+    "speaker"
+   ]
+  },
+  "console": {
+   "uses": [
+    "switch",
+    "play",
+    "watch",
+    "charge",
+    "video_out",
+    "power"
+   ],
+   "contents_any": {
+    "tool": [
+     "controller"
+    ],
+    "part": [
+     "display cable",
+     "power cord"
+    ]
+   },
+   "features": [
+    "controller",
+    "video_out"
+   ]
   }
  },
  "brands": [
@@ -406,6 +550,45 @@
   "evian",
   "volvic",
   "red bull",
-  "starbucks"
+  "starbucks",
+  "casio",
+  "nintendo",
+  "playstation",
+  "xbox",
+  "iphone",
+  "ipad",
+  "macbook",
+  "thinkpad",
+  "dell",
+  "lenovo",
+  "asus",
+  "acer",
+  "hp ",
+  "huawei",
+  "xiaomi",
+  "oppo",
+  "vivo",
+  "motorola",
+  "nokia",
+  "blackberry",
+  "qualcomm",
+  "intel",
+  "amd",
+  "nvidia",
+  "stanley",
+  "dewalt",
+  "makita",
+  "black & decker",
+  "fiskars",
+  "gransfors",
+  "husqvarna",
+  "estwing",
+  "rolex",
+  "seiko",
+  "grundig",
+  "telefunken",
+  "marconi",
+  "zenith",
+  "philco"
  ]
 }
