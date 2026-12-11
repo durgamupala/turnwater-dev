@@ -35,7 +35,7 @@ def steady(x):
   r = np.sqrt(uniform_filter1d(x ** 2, SR)) + 1e-9; return x / np.median(r)
 
 MINLEN = {'surface': 0.28, 'knap_flint': 0.15}
-def events(x, maxlen, minlen=0.06):
+def events(x, maxlen, minlen=0.06, impact=False):
   """single events: onsets closer than minlen are one event (a crunching step has many little onsets); each event ends
   20 ms before the next one starts and fades out, so no slice carries the attack of the next step."""
   on = librosa.onset.onset_detect(y=x, sr=SR, units='samples', backtrack=True, delta=0.12, wait=max(1, int(minlen * SR / 512)))
@@ -50,15 +50,18 @@ def events(x, maxlen, minlen=0.06):
     if len(ev) < int(minlen * SR): continue
     # end where the hit has really died away (35 dB under its peak), not where the window or the next onset forces it:
     # round10 sheet showed steps sliced off at -10..-20 dB and faded in 30 ms, which sounds chopped
-    h = int(0.005 * SR); fr = np.array([np.sqrt(np.mean(ev[j:j + h] ** 2)) for j in range(0, len(ev) - h + 1, h)]) + 1e-9
-    db = 20 * np.log10(fr / fr.max()); p = int(np.argmax(db))
-    quiet = min(-20, max(-35, 20 * np.log10(bg / fr.max()) + 4))  # died away = 35 dB down, or back to the recording's floor (gravel walks never fall silent)
-    below = np.nonzero(db[p:] < quiet)[0]  # (and at least 60 ms of ring after the peak, or it is a click / a floor too loud to cut from)
-    if not len(below) or below[0] < 12: continue  # still sounding when the window or the next step forces an end: it would be chopped
-    ev = ev[:min(len(ev), (p + below[0]) * h + int(0.02 * SR))]; db = db[:p + below[0] + 1]
-    T = min(0.15 * SR, len(ev) - p * h - h)  # what is left of the floor dies away exponentially (dB falls in a straight line, like a real
-    if T > 0.03 * SR: ev = ev.copy(); ev[-int(T):] *= 10 ** (-50 / 20 * np.arange(int(T)) / T)  # decay); a raised-cosine fade drops the last 40 dB in ~20 ms
-    if (db[p + int(0.2 / 0.005):] > -3).any(): continue  # a second hit as loud as the first: two steps, not one
+    if impact:  # steps/knaps only: a whistle or horn holds its tone and stops on purpose
+     h = int(0.005 * SR); fr = np.array([np.sqrt(np.mean(ev[j:j + h] ** 2)) for j in range(0, len(ev) - h + 1, h)]) + 1e-9
+     db = 20 * np.log10(fr / fr.max()); p = int(np.argmax(db))
+     quiet = min(-20, max(-35, 20 * np.log10(bg / fr.max()) + 4))  # died away = 35 dB down, or back to the recording's floor (gravel walks never fall silent)
+     below = np.nonzero(db[p:] < quiet)[0]  # (and at least 60 ms of ring after the peak, or it is a click / a floor too loud to cut from)
+     if not len(below) or below[0] < 12: continue  # still sounding when the window or the next step forces an end: it would be chopped
+     ev = ev[:min(len(ev), (p + below[0]) * h + int(0.02 * SR))]; db = db[:p + below[0] + 1]
+     # the rest dies away on an exponential tail at a fixed 50 dB per 150 ms (dB falls in a straight line like a real decay;
+     # a raised-cosine fade drops its last 40 dB in ~20 ms, which round11's gate still caught)
+     T = min(0.15 * SR, len(ev) - p * h - h)
+     if T > 0.03 * SR: ev = ev.copy(); ev[-int(T):] *= 10 ** (-50 / 20 * np.arange(int(T)) / (0.15 * SR))
+     if (db[p + int(0.2 / 0.005):] > -3).any(): continue  # a second hit as loud as the first: two steps, not one
     if len(ev) < int(minlen * SR): continue
     pk = np.max(np.abs(ev)); snr = 20 * np.log10(pk / floor)
     crest = 20 * np.log10(pk / (np.sqrt(np.mean(ev ** 2)) + 1e-9))
@@ -111,12 +114,15 @@ for c in cues:
   else:
     pool = []
     for i, x in clips.items():
-      for score, ev in events(x, LONG.get(c['id'], WIN['shot']), MINLEN['surface'] if c.get('surface') else MINLEN.get(c['id'], 0.06)): pool.append((score, i, ev))
+      for score, ev in events(x, LONG.get(c['id'], WIN['shot']), MINLEN['surface'] if c.get('surface') else MINLEN.get(c['id'], 0.06), impact=bool(c.get('surface')) or c['id'].startswith('knap')): pool.append((score, i, ev))
     pool.sort(key=lambda p: -p[0]); pick = []; per = {}
     for score, i, ev in pool:  # spread across recordings: at most ceil(n / clips) + 1 events from one clip
       if per.get(i, 0) >= max(1, c.get('n', 1) // max(1, len(clips)) + 1): continue
       pick.append((i, ev)); per[i] = per.get(i, 0) + 1
       if len(pick) >= c.get('n', 1): break
+    for score, i, ev in pool:  # still short of variations: take more from any recording (different events, never the same one twice)
+      if len(pick) >= c.get('n', 1): break
+      if not any(e is ev for _, e in pick): pick.append((i, ev)); per[i] = per.get(i, 0) + 1
     if len(pick) < max(2, c.get('n', 1) // 2): print(c['id'], 'only', len(pick), 'clean events: stays synth'); continue
     for k, (i, ev) in enumerate(pick):
       y = fade(hp(np.pad(ev, (0, int(0.05 * SR))), 25), 1.0, max(25, min(80, len(ev) / SR * 300)))
