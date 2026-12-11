@@ -987,22 +987,61 @@ def hatchback():
   lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.5), contrast=0.05, rough=0.1, smooth=True)
   red = _mat('tail_lens', None, 'metal_plate', 3.0, target=(0.3, 0.01, 0.01), contrast=0.05, rough=0.1, smooth=True)
   xr = -wb / 2 - 0.05; xf = wb / 2 - 0.05; xb, xn = -L_ / 2, L_ / 2; zs = 0.2; zbelt = 0.98
-  # lower body: rounded sections from bumper to bumper (super-ellipse), beltline sloping up toward the back
+  # body: ONE loft from bumper to bumper including the cabin (bonnet, raked screen, roof, steep hatch), tumblehome above
+  # the beltline, hollowed; glass laid on the skin (vehicles37: separate roof slab on bar pillars read as a toy)
+  zr = F.get('roof_z', H_ - 0.02); xa_, xc_ = 0.75, -1.55; PY, PZ = 0.3, 0.42
+  def ztop(x):
+    if x > 0.95: u = (x - 0.95) / (xn - 0.95); return 0.97 - 0.25 * u ** 1.6                       # bonnet falls to the nose
+    if x > 0.2: u = (0.95 - x) / 0.75; return 0.97 + (zr - 0.97) * (1 - (1 - u) ** 1.4)             # raked windscreen
+    if x > -1.45: return zr - 0.04 * ((0.2 - x) / 1.65) ** 2                                         # roof, slight fall aft
+    u = (-1.45 - x) / (-1.45 - xb); return (zr - 0.04) - (zr - 0.04 - 0.95) * u ** 0.8               # steep hatch
+  def zbot(x): e = min(1.0, min(x - xb, xn - x) / 0.35); return zs + 0.14 * (1 - e) ** 1.5
+  def hwid(x): e = min(1.0, min(x - xb, xn - x) / 0.4); return W2 * (0.84 + 0.16 * e ** 0.5)
+  def zb_(x): return zbelt + 0.05 * max(0.0, -x) / 2.0
+  def tumble(x, z): zb0 = zb_(x); return 1.0 if z <= zb0 else 1 - 0.27 * min(1.0, (z - zb0) / max(0.05, zr - zb0))
+  sq = lambda c_, p_: math.copysign(abs(c_) ** p_, c_)
   secs = []
-  for i in range(25):
-    u = i / 24; x = xb + u * L_; e = min(1.0, min(u, 1 - u) / 0.1)               # ends round off in plan
-    hw = W2 * (0.82 + 0.18 * e ** 0.5); top = (0.8 + 0.18 * min(1.0, (1 - u) / 0.25) ** 0.6) if u > 0.75 else zbelt + 0.04 * (0.75 - u)
-    bot = zs + 0.08 * (1 - e)
-    ring_ = []
-    for k in range(20):
-      a = 2 * math.pi * k / 20; cy, cz = math.cos(a), math.sin(a)
-      sq = lambda c_, p_: math.copysign(abs(c_) ** p_, c_)
-      ring_.append((x, hw * sq(cy, 0.35), (bot + top) / 2 + (top - bot) / 2 * sq(cz, 0.5)))
+  for i in range(48):
+    u = i / 47; x = xb + 0.01 + (L_ - 0.02) * (1 - math.cos(math.pi * u)) / 2; t_, b_ = ztop(x), zbot(x); hw = hwid(x); ring_ = []
+    for k in range(32):
+      an = 2 * math.pi * k / 32; z = (t_ + b_) / 2 + (t_ - b_) / 2 * sq(math.sin(an), PZ); ring_.append((x, hw * sq(math.cos(an), PY) * tumble(x, z), z))
     secs.append(ring_)
   body = _loft(secs, paint, 'body')
+  md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.03; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')   # hollow: the cabin is inside
   for xa in (xr, xf):   # wheel arches
-    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=R + 0.05, depth=W_ + 0.4, location=(xa, 0, R), rotation=(math.pi / 2, 0, 0)); _cut(body, bpy.context.object)
-  bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.35, 0, 0.98)); cb = bpy.context.object; cb.scale = (2.1, W_ - 0.16, 0.9); bpy.ops.object.transform_apply(scale=True); _cut(body, cb)   # cabin opening
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=R + 0.035, depth=W_ + 0.4, location=(xa, 0, R), rotation=(math.pi / 2, 0, 0)); _cut(body, bpy.context.object)
+  def side_y(x, z, lift=0.006):
+    t_, b_ = ztop(x), zbot(x); h2 = (t_ - b_) / 2; tt = max(-1.0, min(1.0, (z - (t_ + b_) / 2) / h2)); sn = abs(tt) ** (1 / PZ); cs = math.sqrt(max(0.0, 1 - sn * sn))
+    return hwid(x) * cs ** PY * tumble(x, z) + lift
+  def top_z(x, y, lift=0.008):
+    t_, b_ = ztop(x), zbot(x); h2 = (t_ - b_) / 2; hw = hwid(x) * tumble(x, t_); cs = min(1.0, (abs(y) / hw) ** (1 / PY)); sn = math.sqrt(max(0.0, 1 - cs * cs))
+    return (t_ + b_) / 2 + h2 * sn ** PZ + lift
+  def sheet(pts_grid, mat):
+    bm = bmesh.new(); rows = [[bm.verts.new(V3(p_)) for p_ in r_] for r_ in pts_grid]
+    for i in range(len(rows) - 1):
+      for j in range(len(rows[0]) - 1): bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]))
+    me = bpy.data.meshes.new('glass'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('glass', me); bpy.context.collection.objects.link(o)
+    md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.008; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh'); log_uv(o); return finish(o, mat)
+  for sgn in (-1, 1):   # side glass, front and rear, B pillar between; the front pane's top follows the screen rake
+    for x0, x1 in ((-0.38, 0.82), (-1.4, -0.52)):
+      g = []
+      for i in range(13):
+        x = x0 + (x1 - x0) * i / 12; za = zb_(x) + 0.04; zt_ = max(za + 0.01, min(ztop(x) - 0.07, zr - 0.09))
+        g.append([(x, sgn * side_y(x, za + (zt_ - za) * j / 6), za + (zt_ - za) * j / 6) for j in range(7)])
+      sheet(g if sgn > 0 else [r_[::-1] for r_ in g], glass)
+  for x0, x1 in ((0.28, 0.9), (-1.93, -1.52)):   # windscreen and hatch glass on the skin
+    g = []
+    for i in range(9):
+      x = x0 + (x1 - x0) * i / 8; hw = hwid(x) * tumble(x, ztop(x)) * 0.86
+      g.append([(x, -hw + 2 * hw * j / 10, top_z(x, -hw + 2 * hw * j / 10)) for j in range(11)])
+    sheet(g, glass)
+  for xs_ in (0.84, -0.45, -1.42):   # door shut lines and handles
+    for sgn in (-1, 1):
+      pts_ = [V3((xs_, sgn * side_y(xs_, z_, 0.002), z_)) for z_ in (zs + 0.12, (zs + zb_(xs_)) / 2, zb_(xs_) - 0.02)]
+      tube(pts_, 0.005, trim, taper=0.0, seg=5)
+  for sgn in (-1, 1):
+    for xh_ in (0.25, -0.85):
+      zh_ = zb_(xh_) - 0.1; panel(V3((xh_, sgn * side_y(xh_, zh_, 0.012), zh_)), (0.16, 0.02, 0.035), trim, bevel=0.4)
   # floor, seats, dash, console
   zfl = zs + 0.12; panel(V3((-0.35, 0, zfl)), (2.1, W_ - 0.18, 0.03), trim, bevel=0.2)
   xd = 0.72; panel(V3((xd, 0, zbelt - 0.05)), (0.35, W_ - 0.2, 0.3), plastic, bevel=0.3)              # dash
@@ -1030,20 +1069,6 @@ def hatchback():
   for nm_, p_ in seats.items():   # three-point belts: B-pillar anchor over the shoulder to the buckle
     a_ = p_ + V3((-0.35, -0.24 if p_.y < 0 else 0.24, 0.62)); b_ = p_ + V3((0.05, 0.22 if p_.y < 0 else -0.22, -0.05))
     bar(a_, b_, 0.01, trim, sides=4); feat('seat_belt_%s' % nm_, 'control', (a_ + b_) / 2, reach_from=nm_, tags=['seat_belt'], does='three-point belt, clicks into the buckle')
-  # greenhouse: pillars, roof, glass
-  zr = F.get('roof_z', H_ - 0.02); xa_, xc_ = 0.75, -1.55
-  for sgn in (-1, 1):
-    yb = sgn * (W2 - 0.1); yt = sgn * (W2 - 0.22)
-    bar(V3((xa_ + 0.15, yb, zbelt)), V3((xa_ - 0.55, yt, zr)), 0.035, paint, sides=8)        # A pillar
-    bar(V3((-0.45, yb, zbelt)), V3((-0.45, yt, zr)), 0.05, paint, sides=8)                   # B pillar
-    bar(V3((xc_, yb, zbelt - 0.05)), V3((xc_ + 0.35, yt, zr)), 0.07, paint, sides=8)          # C pillar
-    for x0_, x1_ in ((xa_, -0.45), (-0.45, xc_)):                                             # side glass
-      g_ = panel(V3((0, 0, 0)), (abs(x0_ - x1_) - 0.2, 0.012, math.hypot(zr - zbelt, yb - yt) - 0.06), glass, bevel=0.3)   # tumblehome: the glass leans in
-      g_.matrix_world = Matrix.Translation(V3(((x0_ + x1_) / 2 - 0.05, (yb + yt) / 2, (zbelt + zr) / 2))) @ Matrix.Rotation(sgn * math.atan2(abs(yb - yt), zr - zbelt), 4, 'X')
-  panel(V3((-0.4, 0, zr)), (2.0, W_ - 0.4, 0.04), paint, bevel=0.4)                            # roof
-  ws = panel(V3((0, 0, 0)), (0.012, W_ - 0.42, 0.75), glass, bevel=0.2)
-  ws.matrix_world = Matrix.Translation(V3((xa_ - 0.2, 0, (zbelt + zr) / 2))) @ Matrix.Rotation(-0.95, 4, 'Y')     # raked windscreen
-  rw = panel(V3((0, 0, 0)), (0.012, W_ - 0.5, 0.5), glass, bevel=0.2); rw.matrix_world = Matrix.Translation(V3((xc_ + 0.12, 0, (zbelt + zr) / 2))) @ Matrix.Rotation(0.5, 4, 'Y')
   for sgn in (-1, 1):   # wipers parked at the screen base
     p0 = V3((xa_ + 0.2, sgn * 0.3 - 0.1, zbelt + 0.03)); bar(p0, p0 + V3((-0.08, 0.45, 0.12)), 0.008, trim, sides=4)
   bar(swc + V3((0.12, -0.05, -0.08)), swc + V3((0.1, 0.17, -0.06)), 0.008, plastic, sides=6)   # wiper stalk on the column
@@ -1066,7 +1091,8 @@ def hatchback():
   for xa in (xr, xf):
     for sgn in (-1, 1):
       c_ = V3((xa, sgn * (tr / 2), R)); ring(c_, R - 0.095, 0.095, rubber, seg=64, rseg=14)
-      bar(c_ + V3((0, -sgn * 0.08, 0)), c_ + V3((0, sgn * 0.06, 0)), 0.2, alloy, sides=28)
+      bar(c_ + V3((0, -sgn * 0.08, 0)), c_ + V3((0, sgn * 0.035, 0)), 0.2, trim, sides=28)   # dark brake/hub well behind the spokes (a solid alloy disc read as a hubcap)
+      ring(c_ + V3((0, sgn * 0.05, 0)), 0.2, 0.014, alloy, seg=48, rseg=6)   # alloy rim lip
       for k in range(5):
         a = 2 * math.pi * k / 5; d_ = V3((math.cos(a), 0, math.sin(a))); bar(c_ + V3((0, sgn * 0.065, 0)) + d_ * 0.04, c_ + V3((0, sgn * 0.06, 0)) + d_ * 0.19, 0.022, alloy, sides=6)
   # doors, boot, bonnet, fuel flap: hinged openings

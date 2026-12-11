@@ -108,3 +108,6 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Pale albedo (linear > 0.45) on stone blows out in field shots after metering on a dark forest floor: real flint cortex/quern ~0.25-0.35.
 - Tiny objects (< 12 cm): contact grass clumps shrink to dark specks that read as insects; skip them.
 - Shared pod etiquette: one pod for all threads, IDLE auto-remove (boot.sh), A6000 first in launch.py.
+
+## Cars: one body loft, glass on the skin (hatchback, 11 Dec)
+- A roof slab on bar pillars with flat glass boxes read as a toy. Loft the whole body (bonnet, raked screen, roof, hatch) as one section function with tumblehome above the beltline, hollow it (solidify), cut arches, and lay glass as sheets evaluated on the same surface function (+6-8 mm). Solid alloy discs read as hubcaps: dark hub well, spokes and rim lip in alloy.
