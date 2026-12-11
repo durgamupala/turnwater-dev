@@ -78,10 +78,51 @@ for spec in CLIPS:
   # pass 1: where the feet land; the lowest foot joint rests at its rest height (5th percentile over the clip)
   fl = min(T0['ball_l'].translation.z, rest(tgt, 'foot_l').translation.z)
   g = float(np.percentile([pose(f, 0) for f in range(f0, f1 + 1, 2)], 5)) - fl
+  # foot lock: planted feet stay put in the world (in-place clips: put the straight-line travel back to find contacts,
+  # take it out again for the target); a two-bone IK on thigh+calf moves the ankle there, the foot keeps its rotation
+  tv = (Y.to_3x3() @ ((hb - ha) * k)) if inplace else Vector((0, 0, 0)); tv.z = 0
+  TV = lambda f: tv * ((f - f0) / max(1, f1 - f0))
+  lock = {'l': {}, 'r': {}}
+  if os.environ.get('FOOT_LOCK', '0' if 'Swim' in name else '1') == '1':   # swimmers have no ground
+    rec = {'l': [], 'r': []}
+    for f in range(f0, f1 + 1):
+      pose(f, g)
+      for sd in 'lr': rec[sd].append((np.array(amat(tgt, 'ball_' + sd).translation + TV(f)), np.array(amat(tgt, 'foot_' + sd).translation + TV(f))))
+    for sd in 'lr':
+      B = np.array([b for b, _ in rec[sd]]); An = np.array([a for _, a in rec[sd]])
+      sp = np.r_[0, np.linalg.norm(np.diff(B[:, :2], axis=0), axis=1) * FPS]; vz = np.r_[0, np.abs(np.diff(B[:, 2])) * FPS]
+      on = (B[:, 2] < np.percentile(B[:, 2], 30) + 0.02) & (vz < 0.1)   # same 'planted' as the slide gate
+      i = 0
+      while i < len(on):
+        if not on[i]: i += 1; continue
+        j = i
+        while j + 1 < len(on) and on[j + 1]: j += 1
+        if j > i:
+          m = i + int(np.argmin(sp[i:j + 1]))
+          for q in range(i, j + 1): lock[sd][f0 + q] = (An[m, 0], An[m, 1], An[q, 2])
+        i = j + 1
+  def ik(sd, want):
+    th, ca, fo = (tgt.pose.bones[n + sd] for n in ('thigh_', 'calf_', 'foot_'))
+    Rf = (tgt.matrix_world @ fo.matrix).to_3x3().copy()
+    H = np.array(tgt.matrix_world @ th.head); K = np.array(tgt.matrix_world @ ca.head); Aa = np.array(tgt.matrix_world @ fo.head)
+    W_ = np.array(want); l1 = np.linalg.norm(K - H); l2 = np.linalg.norm(Aa - K); d = np.linalg.norm(W_ - H)
+    d = min(max(d, abs(l1 - l2) + 1e-3), l1 + l2 - 1e-4); u = (W_ - H) / max(1e-6, np.linalg.norm(W_ - H))
+    pole = (K - H) - np.dot(K - H, u) * u; pole = pole / max(1e-6, np.linalg.norm(pole))
+    a = (l1 * l1 + d * d - l2 * l2) / (2 * d); h = math.sqrt(max(0, l1 * l1 - a * a)); K2 = H + u * a + pole * h
+    def turn(pb, frm, to, piv):
+      q = Vector(frm).rotation_difference(Vector(to)); M = Matrix.Translation(Vector(piv)) @ q.to_matrix().to_4x4() @ Matrix.Translation(Vector(-piv))
+      pb.matrix = tgt.matrix_world.inverted() @ M @ tgt.matrix_world @ pb.matrix; bpy.context.view_layer.update()
+    turn(th, K - H, K2 - H, H)
+    K = np.array(tgt.matrix_world @ ca.head); Aa = np.array(tgt.matrix_world @ fo.head)
+    turn(ca, Aa - K, W_ - K, K)
+    M = Rf.to_4x4(); M.translation = (tgt.matrix_world @ fo.matrix).translation; fo.matrix = tgt.matrix_world.inverted() @ M
+    bpy.context.view_layer.update()
   feet = {'l': [], 'r': []}; minz = []
   for f in range(f0, f1 + 1):
     minz.append(pose(f, g))
-    for t in order: tgt.pose.bones[t].keyframe_insert('rotation_quaternion', frame=f - f0 + 1, group=t)
+    for sd in 'lr':
+      if f in lock[sd]: x, y_, z_ = lock[sd][f]; ik(sd, Vector((x, y_, z_)) - TV(f))
+    for t in order + [n + sd for n in ('thigh_', 'calf_', 'foot_') for sd in 'lr' if n + sd not in order]: tgt.pose.bones[t].keyframe_insert('rotation_quaternion', frame=f - f0 + 1, group=t)
     tgt.pose.bones['pelvis'].keyframe_insert('location', frame=f - f0 + 1, group='pelvis')
     for sd in 'lr': feet[sd].append(np.array(amat(tgt, 'ball_' + sd).translation))
   # gates
@@ -92,10 +133,11 @@ for spec in CLIPS:
       tv = np.array(Y.to_3x3() @ ((hb - ha) * k)); tv[2] = 0
       P = P + np.linspace(0, 1, len(P))[:, None] * tv[None]
     v = np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1) * FPS
-    planted = (P[1:, 2] < np.percentile(P[:, 2], 30) + 0.02) & (np.abs(np.diff(P[:, 2])) * FPS < 0.1)
+    pl = (P[:, 2] < np.percentile(P[:, 2], 30) + 0.02) & (np.r_[0, np.abs(np.diff(P[:, 2]))] * FPS < 0.1)
+    planted = pl[1:] & pl[:-1]   # both ends of the step on the ground (a one-frame touch in a sprint has no slide to judge)
     if planted.any(): slide.append(float(np.median(v[planted])))
   pen = float(np.percentile(np.array(minz), 1))
-  r = {'frames': f1 - f0 + 1, 'src': os.path.basename(path), 'scale': round(k, 3), 'yaw_deg': round(math.degrees(yaw), 1),
+  r = {'locked_frames': sum(len(v) for v in lock.values()), 'frames': f1 - f0 + 1, 'src': os.path.basename(path), 'scale': round(k, 3), 'yaw_deg': round(math.degrees(yaw), 1),
        'foot_slide_mps': round(max(slide) if slide else 0, 3), 'penetration_m': round(min(0, pen - fl), 3), 'ground_shift_m': round(g, 3)}
   r['verdict'] = 'PASS' if r['foot_slide_mps'] < 0.15 and r['penetration_m'] > -0.03 else 'FIX'
   report[name] = r; print('RETARGET', name, json.dumps(r), flush=True)
