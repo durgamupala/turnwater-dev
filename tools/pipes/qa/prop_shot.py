@@ -61,7 +61,7 @@ for k, inp, data in (('d', 'Base Color', False), ('arm', None, True), ('n', None
   elif k == 'arm': s_ = n.new('ShaderNodeSeparateColor'); L.new(t.outputs[0], s_.inputs[0]); L.new(s_.outputs[1], b.inputs['Roughness'])
   else: nm = n.new('ShaderNodeNormalMap'); L.new(t.outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
 g.data.materials.append(m)
-SINK = float(os.environ.get('SINK', '0.012' if os.environ.get('BACKPLATE') and not STUDIO else '0'))   # real things settle a centimetre into soil/litter; a base resting exactly on the plane reads as floating
+SINK = float(os.environ.get('SINK', '0'))   # real things settle a centimetre into soil/litter; a base resting exactly on the plane reads as floating
 if SINK: g.location.z += SINK
 if os.environ.get('BACKPLATE') and not STUDIO:   # the photographed place shows through; the ground only catches shadows
   g.is_shadow_catcher = True
@@ -181,8 +181,9 @@ if FT != 'none' and not STUDIO and os.path.isdir(FT) and not os.environ.get('BAC
 # ground cover: real outdoor photos show things in grass and litter, not on a bare plain (field controls read grey and
 # flat). Our own scanned scatter (assets/scatter_bl) as linked duplicates around the subject, never on its footprint.
 # under a backplate the litter was only in the HDRI dome, so things looked pasted on, floating (build thread 11 Dec,
-# sledge): local forest-floor cover (moss, twigs, a little grass/fern) around and right against the footprint
-FG = os.environ.get('FIELD_GRASS', 'moss_01,dry_branches_medium_01,grass_medium_01,moss_01' if os.environ.get('BACKPLATE') else 'grass_medium_01,grass_bermuda_01,grass_medium_02,celandine_01,dandelion_01')
+# sledge): FIELD_GRASS=moss_01,grass_medium_01 FIELD_CONTACT=60 SINK=0.012 add local cover. OPT-IN: on the pods the
+# scatter came out giant (dry_branches metres long, knee-high grass; vehicles11/12) - verify scale before defaulting
+FG = os.environ.get('FIELD_GRASS', 'none' if os.environ.get('BACKPLATE') else 'grass_medium_01,grass_bermuda_01,grass_medium_02,celandine_01,dandelion_01')
 if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
   import random
   rng2 = random.Random(11); srcs = []
@@ -209,7 +210,7 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
   if DOOR_P is not None and FOOT_R > 0: DOOR_D = mathutils.Vector((DOOR_P.x - c.x, DOOR_P.y - c.y, 0)).normalized()
   NE = int(os.environ.get('FIELD_EDGE', '0')) if FOOT_R > 0 else 0
   # contact cover: small clumps hugging the footprint of non-round things (runners, rims, bases sit IN the litter)
-  NC = int(os.environ.get('FIELD_CONTACT', '60' if os.environ.get('BACKPLATE') and FOOT_R == 0 else '0'))
+  NC = int(os.environ.get('FIELD_CONTACT', '0'))   # opt-in (60 tried 11 Dec; pod renders of the cover were broken, vehicles11/12)
   # FIELD_DRY: share of clumps that are summer-dry (straw-tan), as uncut grass round real houses is in the reference
   # photos. Base colour x Object Info colour, so each linked copy can carry its own tint (white = unchanged).
   DRY = float(os.environ.get('FIELD_DRY', '0'))
