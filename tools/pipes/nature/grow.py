@@ -65,6 +65,9 @@ for i in range(nn - 1, -1, -1):
   r[i] = rtip if not kids[i] else sum(r[k] ** a for k in kids[i]) ** (1 / a)
 k_ = (G['trunk_d_m'] / 2) / r[min(len(r) - 1, int(1.3 / D))]
 r = np.maximum(r * k_, rtip)
+# thin-branch and leaf thresholds are given for an apple-sized tree; a big trunk scales every radius up (oak: tips
+# 1.5 cm, no node under leaf_r_m -> a bare tree that passed), so they follow the scaled tip radius
+SC = float(r.min()) / rtip
 # ---- bark tubes along chains (each chain follows its thickest child)
 bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); TILE = G.get('bark_tile_m', 0.9)
 def chain_from(i):
@@ -75,7 +78,7 @@ starts = [0] + [k for i in range(nn) for k in kids[i] if k != (max(kids[i], key=
 leaf_nodes = []; tri_b = 0
 for s0 in starts:
   c = chain_from(s0); pts = ([parent[s0]] if parent[s0] >= 0 else []) + c
-  pts = [p_ for p_ in pts if r[p_] >= G.get('min_branch_r_m', 0.006) or p_ == pts[0]]
+  pts = [p_ for p_ in pts if r[p_] >= SC * G.get('min_branch_r_m', 0.006) or p_ == pts[0]]
   if len(pts) < 2: continue
   K = 10 if r[pts[0]] > 0.06 else 7 if r[pts[0]] > 0.02 else 5
   ring_prev = None; vacc = 0.0; up = Vector((1, 0, 0)) if abs(float(N[pts[-1]][0] - N[pts[0]][0])) < 0.7 * float(np.linalg.norm(N[pts[-1]] - N[pts[0]]) + 1e-9) else Vector((0, 0, 1))
@@ -97,7 +100,7 @@ for s0 in starts:
           lo[uvl].uv = (uu * max(circ, 0.05) / TILE, vv / TILE)
     ring_prev = (ring, vacc)
 for i in range(nn):   # sprigs sit on the last two branch orders (thin, outer)
-  if r[i] < G.get('leaf_r_m', 0.012) and N[i][2] > cb * 0.8: leaf_nodes.append(i)
+  if r[i] < SC * G.get('leaf_r_m', 0.012) and N[i][2] > cb * 0.8: leaf_nodes.append(i)
 bark = bpy.data.objects.new(ID + '_bark', bpy.data.meshes.new('bark')); bm.to_mesh(bark.data); bm.free(); bpy.context.scene.collection.objects.link(bark)
 def pbr(name, base, alpha=False):
   m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']

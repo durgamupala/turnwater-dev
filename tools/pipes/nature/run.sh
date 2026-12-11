@@ -45,7 +45,10 @@ while read cls id scan; do
     tris=$(J $id "['src']['tris']"); split=$(J $id "['src'].get('split', 0)")
     if [ "$(J $id "['src']['path']")" = grow ]; then   # grown form + photographed leaf sprigs (leafgen.py on the GPU)
       [ -s $d/leaf/${id}_atlas.png ] || { python3 $P/leafgen.py $P/species.json $id $d/leaf $W/ComfyUI > $d/leaf.log 2>&1 || echo "LEAFGEN FAIL $id"; grep -h "^LEAFGEN" $d/leaf.log || true; }
-      $BL -b -P $P/grow.py -- $P/species.json $id $d/leaf/${id}_atlas.png $TEX $d/base.glb > $d/base.log 2>&1 || echo "GROW FAIL $id"; grep -h "^GROW" $d/base.log | cut -c1-300 || true
+      # bark scan not among the game's committed materials (oak, birch): fetch it like materials/fetch.py does
+      bk=$(J $id "['grow']['bark']"); BT=$TEX
+      if [ ! -f $TEX/${bk}_d.webp ]; then echo "{\"materials\": [{\"id\": \"$bk\"}]}" > $d/bark.json; python3 $(dirname $P)/materials/fetch.py $d/bark.json $R/tex 1024 > $d/bark.log 2>&1 || echo "BARK FAIL $id $bk"; BT=$R/tex; fi
+      $BL -b -P $P/grow.py -- $P/species.json $id $d/leaf/${id}_atlas.png $BT $d/base.glb > $d/base.log 2>&1 || echo "GROW FAIL $id"; grep -h "^GROW" $d/base.log | cut -c1-300 || true
     elif [ "$(J $id "['src']['path']")" = crop ]; then   # field patch from photographed stalks, real sowing density
       [ -s $d/leaf/${id}_atlas.png ] || { python3 $P/leafgen.py $P/species.json $id $d/leaf $W/ComfyUI > $d/leaf.log 2>&1 || echo "LEAFGEN FAIL $id"; grep -h "^LEAFGEN" $d/leaf.log || true; }
       $BL -b -P $P/crop.py -- $P/species.json $id $d/leaf/${id}_atlas.png $d/base.glb > $d/base.log 2>&1 || echo "CROP FAIL $id"; grep -h "^CROP" $d/base.log | cut -c1-300 || true

@@ -56,6 +56,7 @@ for i in li0:
   px = np.array(im.pixels[:], np.float32)[3::4]
   if len(px) and (px > 0.95).mean() > 0.9: issues.append('leaf material %s has no cut-out (%.0f%% opaque)' % (m.name, 100 * (px > 0.95).mean()))
   notes.setdefault('leaf_opaque_share', {})[m.name] = round(float((px > 0.95).mean()), 3) if len(px) else None
+if not lf0 and S.get('kind') in ('tree', 'herb', 'crop', 'fern', 'flower'): issues.append('no foliage: LOD0 has no leaf faces (a bare tree passed, 11 Dec)')
 notes['leaf_faces_lod0'] = len(lf0); notes['height_m'] = round(H, 3); notes['scale_applied'] = round(k, 3)
 
 # ---- trunk: section near the ground from bark (non-leaf) verts

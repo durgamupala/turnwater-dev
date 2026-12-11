@@ -516,6 +516,513 @@
     "backplate": "dry_hay_field",
     "cam_elev": 22
    }
+  },
+  {
+   "id": "pedunculate_oak",
+   "name": "oak",
+   "type": "tree",
+   "kind": "tree",
+   "src": {
+    "path": "grow",
+    "tris": 40000,
+    "leaf_prompt": "a single short twig of an english oak with five to seven fresh green deeply lobed leaves and two green acorns in cups, flat lay seen from directly above, isolated on a pure white background, botanical specimen photograph, soft even light, sharp focus, true colours"
+   },
+   "height_m": 16.0,
+   "wood_density": 720,
+   "trunk_taper": 0.42,
+   "uses": [
+    "fell",
+    "climb",
+    "gather",
+    "shake",
+    "rest_under"
+   ],
+   "yields": [
+    {
+     "id": "oak_log",
+     "kind": "material",
+     "name": "oak log",
+     "uses": [
+      "carry",
+      "split",
+      "build",
+      "carve",
+      "burn"
+     ],
+     "from": "fell"
+    },
+    {
+     "id": "acorns",
+     "kind": "food",
+     "name": "acorns",
+     "uses": [
+      "leach",
+      "roast",
+      "grind",
+      "feed",
+      "store"
+     ],
+     "from": "gather"
+    },
+    {
+     "id": "oak_bark",
+     "kind": "material",
+     "name": "oak bark",
+     "uses": [
+      "tan",
+      "dye",
+      "burn"
+     ],
+     "from": "fell"
+    },
+    {
+     "id": "oak_twigs",
+     "kind": "material",
+     "name": "dry twigs",
+     "uses": [
+      "carry",
+      "burn",
+      "kindle"
+     ],
+     "from": "gather"
+    }
+   ],
+   "stages": [
+    [
+     "acorn",
+     0,
+     0.0
+    ],
+    [
+     "seedling",
+     60,
+     0.01
+    ],
+    [
+     "sapling",
+     1800,
+     0.12
+    ],
+    [
+     "young",
+     7300,
+     0.45
+    ],
+    [
+     "mature",
+     29200,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "spring": "late leaves, catkins",
+    "summer": "dense green",
+    "autumn": "acorns fall, leaves brown",
+    "winter": "bare, dead leaves hang on"
+   },
+   "photo": {
+    "query": "pedunculate oak tree quercus robur | old oak tree in a field",
+    "not_title": [
+     "map",
+     "drawing",
+     "logo",
+     "leaf",
+     "bark",
+     "wood",
+     "furniture",
+     "forest fire"
+    ],
+    "control_scan": "tree_small_02",
+    "backplate": "dry_orchard_meadow",
+    "cam_elev": 8,
+    "control_query": "pedunculate oak tree quercus robur | old oak tree in a field"
+   },
+   "grow": {
+    "crown_base_m": 3.5,
+    "crown_rx_m": 6.5,
+    "ry_scale": 0.9,
+    "flat_top": 0.97,
+    "hollow": 0.45,
+    "points": 3200,
+    "seg_m": 0.25,
+    "influence_m": 2.2,
+    "kill_m": 0.45,
+    "tropism": 0.05,
+    "gravity": 0.15,
+    "pipe_exp": 2.4,
+    "tip_r_m": 0.004,
+    "trunk_d_m": 0.8,
+    "trunk_wander": 0.05,
+    "bark": "jolcham_oak_bark_01",
+    "bark_tile_m": 0.9,
+    "leaf_r_m": 0.014,
+    "sprig_m": 0.45,
+    "sprigs_per_node": 1.4,
+    "atlas_cells": 2,
+    "min_branch_r_m": 0.006
+   }
+  },
+  {
+   "id": "silver_birch",
+   "name": "silver birch",
+   "type": "tree",
+   "kind": "tree",
+   "src": {
+    "path": "grow",
+    "tris": 28000,
+    "leaf_prompt": "a single short twig of a silver birch with eight to ten small fresh green triangular toothed leaves on a thin dark twig, flat lay seen from directly above, isolated on a pure white background, botanical specimen photograph, soft even light, sharp focus, true colours"
+   },
+   "height_m": 14.0,
+   "wood_density": 650,
+   "trunk_taper": 0.42,
+   "uses": [
+    "fell",
+    "climb",
+    "gather",
+    "tap",
+    "peel"
+   ],
+   "yields": [
+    {
+     "id": "birch_log",
+     "kind": "material",
+     "name": "birch log",
+     "uses": [
+      "carry",
+      "split",
+      "carve",
+      "burn",
+      "build"
+     ],
+     "from": "fell"
+    },
+    {
+     "id": "birch_bark",
+     "kind": "material",
+     "name": "birch bark",
+     "uses": [
+      "fold",
+      "sew",
+      "kindle",
+      "boil_tar",
+      "write"
+     ],
+     "from": "peel"
+    },
+    {
+     "id": "birch_sap",
+     "kind": "food",
+     "name": "birch sap",
+     "uses": [
+      "drink",
+      "boil",
+      "pour",
+      "store"
+     ],
+     "from": "tap"
+    },
+    {
+     "id": "birch_twigs",
+     "kind": "material",
+     "name": "dry twigs",
+     "uses": [
+      "carry",
+      "burn",
+      "kindle",
+      "bind"
+     ],
+     "from": "gather"
+    }
+   ],
+   "stages": [
+    [
+     "seed",
+     0,
+     0.0
+    ],
+    [
+     "seedling",
+     40,
+     0.02
+    ],
+    [
+     "sapling",
+     900,
+     0.25
+    ],
+    [
+     "young",
+     3600,
+     0.6
+    ],
+    [
+     "mature",
+     10950,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "spring": "catkins, sap rises",
+    "summer": "light green",
+    "autumn": "yellow",
+    "winter": "bare white trunk"
+   },
+   "photo": {
+    "query": "silver birch tree betula pendula | birch tree white trunk",
+    "not_title": [
+     "map",
+     "drawing",
+     "logo",
+     "leaf",
+     "bark",
+     "wood",
+     "furniture",
+     "forest fire"
+    ],
+    "control_scan": "tree_small_02",
+    "backplate": "dry_orchard_meadow",
+    "cam_elev": 8,
+    "control_query": "silver birch tree betula pendula | birch tree white trunk"
+   },
+   "grow": {
+    "crown_base_m": 3.0,
+    "crown_rx_m": 2.6,
+    "ry_scale": 0.95,
+    "flat_top": 1.0,
+    "hollow": 0.35,
+    "points": 2200,
+    "seg_m": 0.2,
+    "influence_m": 1.5,
+    "kill_m": 0.35,
+    "tropism": 0.18,
+    "gravity": 0.45,
+    "pipe_exp": 2.4,
+    "tip_r_m": 0.004,
+    "trunk_d_m": 0.32,
+    "trunk_wander": 0.04,
+    "bark": "bark_platanus",
+    "bark_tile_m": 0.9,
+    "leaf_r_m": 0.014,
+    "sprig_m": 0.3,
+    "sprigs_per_node": 1.8,
+    "atlas_cells": 2,
+    "min_branch_r_m": 0.006
+   },
+   "note": "no white birch bark scan on Poly Haven: bark_platanus (pale, smooth) stands in; the photo bar decides"
+  },
+  {
+   "id": "barley",
+   "name": "six-row barley",
+   "type": "crop_grain",
+   "kind": "crop",
+   "src": {
+    "path": "crop",
+    "tris": 40000,
+    "leaf_prompt": "one whole ripe barley stalk with its nodding golden ear, long awns and two dry leaves, from the cut base to the tip of the awns, laid flat on a pure white background, seen from directly above, botanical specimen photograph, soft even light, sharp focus, true colours"
+   },
+   "height_m": 0.9,
+   "crop": {
+    "height_m": 0.9,
+    "tillers": [
+     2,
+     4
+    ],
+    "plants_m2": 200,
+    "row_m": 0.18,
+    "patch_m": [
+     1.6,
+     1.6
+    ],
+    "card_aspect": 0.22,
+    "atlas_cells": 2
+   },
+   "uses": [
+    "reap",
+    "gather",
+    "sow",
+    "thresh",
+    "winnow",
+    "grind"
+   ],
+   "contents": [
+    {
+     "id": "barley_grain",
+     "kind": "food",
+     "name": "barley grain",
+     "uses": [
+      "grind",
+      "cook",
+      "sow",
+      "store",
+      "roast",
+      "malt",
+      "eat"
+     ]
+    },
+    {
+     "id": "barley_straw",
+     "kind": "material",
+     "name": "straw",
+     "uses": [
+      "carry",
+      "thatch",
+      "bed",
+      "feed",
+      "burn",
+      "weave"
+     ]
+    }
+   ],
+   "yields": [
+    {
+     "id": "chaff",
+     "kind": "material",
+     "name": "chaff",
+     "uses": [
+      "feed",
+      "temper_clay",
+      "burn"
+     ],
+     "from": "winnow"
+    }
+   ],
+   "stages": [
+    [
+     "sown",
+     0,
+     0.0
+    ],
+    [
+     "sprout",
+     10,
+     0.08
+    ],
+    [
+     "tillering",
+     35,
+     0.3
+    ],
+    [
+     "green_ear",
+     80,
+     1.0
+    ],
+    [
+     "ripe",
+     110,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "spring": "sown, green tillers",
+    "summer": "ears nod, ripe gold",
+    "autumn": "stubble",
+    "winter": "bare field"
+   },
+   "photo": {
+    "query": "barley field ripe | barley ears close up field | hordeum vulgare field",
+    "not_title": [
+     "map",
+     "drawing",
+     "bread",
+     "flour",
+     "harvester",
+     "combine",
+     "logo",
+     "sign",
+     "beer",
+     "malt"
+    ],
+    "control_scan": "grass_medium_01",
+    "control_query": "tall grass meadow close up",
+    "backplate": "dry_hay_field",
+    "cam_elev": 22
+   }
+  },
+  {
+   "id": "lady_fern",
+   "name": "lady fern",
+   "type": "herb_food_fibre",
+   "kind": "fern",
+   "src": {
+    "scan": "fern_02",
+    "path": "prep",
+    "tris": 6000,
+    "split": 0
+   },
+   "height_m": 0.45,
+   "uses": [
+    "gather",
+    "cut",
+    "pick"
+   ],
+   "contents": [
+    {
+     "id": "fiddleheads",
+     "kind": "food",
+     "name": "young fiddleheads (cook well)",
+     "uses": [
+      "cook",
+      "eat"
+     ]
+    },
+    {
+     "id": "bracken_fronds",
+     "kind": "material",
+     "name": "dry fronds",
+     "uses": [
+      "bed",
+      "thatch",
+      "kindle",
+      "carry",
+      "compost"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "fiddlehead",
+     15,
+     0.2
+    ],
+    [
+     "young",
+     40,
+     0.6
+    ],
+    [
+     "mature",
+     90,
+     1.0
+    ],
+    [
+     "dry",
+     220,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "spring": "fiddleheads",
+    "summer": "green fronds",
+    "autumn": "rust brown",
+    "winter": "dead fronds"
+   },
+   "photo": {
+    "query": "lady fern athyrium filix-femina | fern fronds in forest | woodland fern plant",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "fossil",
+     "pattern",
+     "wallpaper"
+    ],
+    "control_scan": "fern_02",
+    "backplate": "forest_grove",
+    "cam_elev": 25,
+    "control_query": "fern fronds in forest | woodland fern plant"
+   },
+   "note": "fern_02 scan (0.43 m, real scale) reads as a young woodland fern; bracken needs a taller scan"
   }
  ],
  "animals": [
@@ -1662,6 +2169,644 @@
      "logo",
      "flying",
      "flight"
+    ],
+    "control_scan": "street_rat",
+    "control_query": "brown rat | rattus norvegicus",
+    "backplate": "meadow_2",
+    "cam_elev": 10
+   }
+  },
+  {
+   "id": "mouflon_sheep",
+   "name": "mouflon sheep",
+   "type": "animal_farm",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a wild mouflon ram with thick curled horns, short red-brown coat with a pale saddle patch, white belly and legs, slender legs, small hooves",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down"
+    ]
+   },
+   "scale_to_total_m": 1.3,
+   "mass_kg": 45,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 1.1,
+    "trot": 2.6,
+    "gallop": 10
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.18,
+     "neck": 0.11,
+     "shoulder": 0.32,
+     "hip": 0.84
+    },
+    "extra_clips": [
+     "lie_rest",
+     "ruminate"
+    ]
+   },
+   "uses": [
+    "herd",
+    "lead",
+    "feed",
+    "milk",
+    "shear",
+    "hunt",
+    "pen"
+   ],
+   "behaviour": {
+    "diet": "grazer: grass, herbs",
+    "group": "flock 10-30",
+    "flees_at_m": 50,
+    "tame": "domesticable: the first sheep; wool comes with breeding"
+   },
+   "yields": [
+    {
+     "id": "sheep_milk",
+     "kind": "food",
+     "name": "sheep milk",
+     "uses": [
+      "drink",
+      "pour",
+      "cook",
+      "curdle"
+     ],
+     "from": "milk"
+    },
+    {
+     "id": "mutton",
+     "kind": "food",
+     "name": "mutton",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "dry",
+      "smoke"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "fleece",
+     "kind": "material",
+     "name": "fleece",
+     "uses": [
+      "spin",
+      "felt",
+      "stuff",
+      "wear"
+     ],
+     "from": "shear"
+    },
+    {
+     "id": "sheepskin",
+     "kind": "material",
+     "name": "sheepskin",
+     "uses": [
+      "tan",
+      "wear",
+      "bed",
+      "sew"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "ram_horn",
+     "kind": "material",
+     "name": "horn",
+     "uses": [
+      "carve",
+      "blow",
+      "carry"
+     ],
+     "from": "hunt"
+    }
+   ],
+   "photo": {
+    "query": "mouflon ovis gmelini | mouflon sheep standing | wild sheep ram",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "meadow_2",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus"
+   }
+  },
+  {
+   "id": "red_fox",
+   "name": "red fox",
+   "type": "animal_wild",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a red fox with rusty orange fur, white chest and throat, black lower legs, long bushy tail with a white tip, pointed black-backed ears",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down"
+    ]
+   },
+   "scale_to_total_m": 1.05,
+   "mass_kg": 7,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 1.0,
+    "trot": 2.8,
+    "gallop": 13
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.22,
+     "neck": 0.1,
+     "shoulder": 0.3,
+     "hip": 0.84
+    },
+    "extra_clips": [
+     "lie_rest",
+     "stalk_walk",
+     "feed_tear"
+    ]
+   },
+   "uses": [
+    "hunt",
+    "trap",
+    "track"
+   ],
+   "behaviour": {
+    "diet": "omnivore: voles, hares, birds, berries, carrion",
+    "group": "alone or pairs",
+    "active": "dusk and night",
+    "pounce": "leaps onto mice under grass or snow",
+    "flees_at_m": 30
+   },
+   "yields": [
+    {
+     "id": "fox_pelt",
+     "kind": "material",
+     "name": "fox pelt",
+     "uses": [
+      "tan",
+      "wear",
+      "sew"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "fox_meat",
+     "kind": "food",
+     "name": "meat",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "dry",
+      "smoke"
+     ],
+     "from": "hunt"
+    }
+   ],
+   "photo": {
+    "query": "red fox vulpes vulpes standing",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "meadow_2",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus"
+   }
+  },
+  {
+   "id": "brown_hare",
+   "name": "brown hare",
+   "type": "animal_wild_small",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a brown hare with grizzled tawny-brown fur, very long black-tipped ears, long hind legs, amber eyes, white underside of the tail",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down"
+    ]
+   },
+   "scale_to_total_m": 0.6,
+   "mass_kg": 3.8,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 0.6,
+    "gallop": 18
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.2,
+     "neck": 0.08,
+     "shoulder": 0.3,
+     "hip": 0.78
+    },
+    "extra_clips": [
+     "lie_rest"
+    ]
+   },
+   "uses": [
+    "trap",
+    "hunt",
+    "catch",
+    "track"
+   ],
+   "behaviour": {
+    "diet": "grasses, herbs, crops, bark in winter",
+    "group": "alone; groups in spring",
+    "hides": "crouches flat in a shallow form",
+    "flees": "zigzag sprint",
+    "flees_at_m": 15
+   },
+   "yields": [
+    {
+     "id": "hare_meat",
+     "kind": "food",
+     "name": "hare meat",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "dry",
+      "smoke"
+     ],
+     "from": "catch"
+    },
+    {
+     "id": "hare_skin",
+     "kind": "material",
+     "name": "hare skin",
+     "uses": [
+      "tan",
+      "wear",
+      "sew",
+      "stuff"
+     ],
+     "from": "catch"
+    }
+   ],
+   "photo": {
+    "query": "european brown hare lepus europaeus | brown hare in field",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "meadow_2",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus"
+   }
+  },
+  {
+   "id": "brown_bear",
+   "name": "brown bear",
+   "type": "animal_wild",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a brown bear with a thick shaggy dark brown coat, a muscular shoulder hump, broad head with small round ears, long claws",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down"
+    ]
+   },
+   "scale_to_total_m": 2.2,
+   "mass_kg": 250,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 1.3,
+    "trot": 3.2,
+    "gallop": 13
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.18,
+     "neck": 0.1,
+     "shoulder": 0.3,
+     "hip": 0.85
+    },
+    "extra_clips": [
+     "lie_rest",
+     "feed_tear"
+    ]
+   },
+   "uses": [
+    "hunt",
+    "fend_off",
+    "track"
+   ],
+   "behaviour": {
+    "diet": "omnivore: roots, berries, fish, honey, carrion, deer calves",
+    "group": "alone; mother with cubs",
+    "danger": "charges when surprised or with cubs; winter in a den",
+    "flees_at_m": 60
+   },
+   "yields": [
+    {
+     "id": "bear_meat",
+     "kind": "food",
+     "name": "bear meat",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "dry",
+      "smoke"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "bear_fat",
+     "kind": "food",
+     "name": "bear fat",
+     "uses": [
+      "cook",
+      "burn",
+      "waterproof",
+      "store"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "bear_hide",
+     "kind": "material",
+     "name": "bear hide",
+     "uses": [
+      "tan",
+      "wear",
+      "bed",
+      "sew"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "bear_claws",
+     "kind": "material",
+     "name": "claws",
+     "uses": [
+      "wear",
+      "carve"
+     ],
+     "from": "hunt"
+    }
+   ],
+   "photo": {
+    "query": "brown bear ursus arctos standing",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "meadow_2",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus"
+   }
+  },
+  {
+   "id": "atlantic_salmon",
+   "name": "atlantic salmon",
+   "type": "animal_fish",
+   "kind": "animal",
+   "plan": "fish",
+   "src": {
+    "gen": "image",
+    "prompt": "a wild atlantic salmon with a silver body, steel-blue back, small black x-shaped spots above the lateral line, forked tail",
+    "avoid": [
+     "a cartoon fish",
+     "a cooked fish",
+     "a fish fillet"
+    ]
+   },
+   "scale_to_total_m": 0.8,
+   "mass_kg": 5.0,
+   "cruise_bl_s": 1.5,
+   "uses": [
+    "catch",
+    "spear",
+    "net",
+    "trap",
+    "gut",
+    "cook"
+   ],
+   "behaviour": {
+    "habitat": "sea; runs up rivers to spawn in autumn",
+    "diet": "small fish, shrimp",
+    "leaps": "jumps falls up to 3 m on the run",
+    "flees": "darts deep"
+   },
+   "yields": [
+    {
+     "id": "salmon_meat",
+     "kind": "food",
+     "name": "salmon",
+     "uses": [
+      "eat",
+      "cook",
+      "smoke",
+      "dry",
+      "cut"
+     ],
+     "from": "catch"
+    },
+    {
+     "id": "salmon_roe",
+     "kind": "food",
+     "name": "roe",
+     "uses": [
+      "eat",
+      "salt"
+     ],
+     "from": "gut"
+    },
+    {
+     "id": "salmon_skin",
+     "kind": "material",
+     "name": "fish skin",
+     "uses": [
+      "tan",
+      "sew",
+      "wear"
+     ],
+     "from": "gut"
+    }
+   ],
+   "photo": {
+    "query": "atlantic salmon salmo salar | salmon fish swimming",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "fillet",
+     "cooked",
+     "logo",
+     "fly",
+     "lure",
+     "sushi",
+     "steak",
+     "farm"
+    ],
+    "control_scan": "street_rat",
+    "control_query": "brown rat | rattus norvegicus",
+    "backplate": "none",
+    "cam_elev": 10,
+    "shot": "studio"
+   }
+  },
+  {
+   "id": "mallard",
+   "name": "mallard duck",
+   "type": "animal_farm_bird",
+   "kind": "animal",
+   "plan": "bird",
+   "src": {
+    "gen": "image",
+    "prompt": "a male mallard duck with a glossy green head, white neck ring, chestnut breast, grey flanks, yellow bill and orange feet",
+    "avoid": [
+     "a cartoon bird",
+     "a toy",
+     "a goose",
+     "a rubber duck"
+    ]
+   },
+   "scale_to_height_m": 0.4,
+   "mass_kg": 1.1,
+   "flap_hz": 8,
+   "uses": [
+    "herd",
+    "feed",
+    "catch",
+    "collect_eggs",
+    "pluck",
+    "cook",
+    "pen"
+   ],
+   "behaviour": {
+    "diet": "seeds, water plants, insects, snails",
+    "group": "flock; pairs in spring",
+    "habitat": "ponds, rivers, marsh",
+    "tame": "domesticable: becomes the farm duck",
+    "flees": "springs straight up from water"
+   },
+   "yields": [
+    {
+     "id": "duck_egg",
+     "kind": "food",
+     "name": "duck egg",
+     "uses": [
+      "eat",
+      "cook",
+      "crack",
+      "store"
+     ],
+     "from": "collect_eggs"
+    },
+    {
+     "id": "duck_meat",
+     "kind": "food",
+     "name": "duck meat",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "smoke"
+     ],
+     "from": "catch"
+    },
+    {
+     "id": "duck_down",
+     "kind": "material",
+     "name": "down feathers",
+     "uses": [
+      "stuff",
+      "fletch",
+      "wear"
+     ],
+     "from": "pluck"
+    }
+   ],
+   "photo": {
+    "query": "mallard duck anas platyrhynchos standing | mallard drake on grass",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "cartoon",
+     "logo",
+     "flying",
+     "flight",
+     "decoy",
+     "rubber"
     ],
     "control_scan": "street_rat",
     "control_query": "brown rat | rattus norvegicus",
