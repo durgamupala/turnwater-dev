@@ -92,25 +92,26 @@ class Plan:
   def windows(s, r, ext_edges):
     sp = s.sp; ww, wh, sill = sp.get('window', [1.0, 1.3, 0.9]); f = r['floor']; small = r['type'] in ('bath', 'wc', 'store', 'hall', 'landing')
     if small: ww, wh, sill = min(ww, 0.6), min(wh, 0.7), max(sill, 1.4)
-    need = 0.1 * r['area'] if r['type'] in HABITABLE else 0.0      # daylight: glazed area >= 1/10 of floor (building-code rule of thumb)
+    need = sp.get('daylight', 0.1) * r['area'] if r['type'] in HABITABLE else 0.0      # daylight: glazed area >= 1/10 of floor (building-code rule of thumb)
     got = 0.0
     for o, c, lo, hi in sorted(ext_edges, key=lambda e: (0 if (e[0] == 'x' and abs(e[1] - s.ex['y0']) < 1e-6) else 1 if e[0] == 'x' else 2, -(e[3] - e[2]))):   # street face first, then back, then sides
       L = hi - lo - 0.6
-      n = max(1, int(L // (ww + 1.0))) if r['type'] in HABITABLE else 1
+      n = max(1, int((L + 0.6) // (ww + 0.6))) if r['type'] in HABITABLE else 1
       if L < ww: continue
       for k in range(n):
         if got >= need and k > 0: break
         at = lo + 0.3 + L * (k + 0.5) / n
         clash = any(op['floor'] == f and op['orient'] == o and abs(op['c'] - c) < 1e-6 and abs(op['at'] - at) < (op['w'] + ww) / 2 + 0.3 for op in s.opens)
         if clash: continue
-        s.opens.append(dict(kind=sp.get('window_kind', 'casement'), floor=f, orient=o, c=c, at=round(at, 4), w=ww, sill=sill, head=sill + wh, rooms=[r['id'], None]))
-        got += ww * wh * 0.62   # glass is ~62% of the frame opening once frames and bars are counted
+        s.opens.append(dict(kind=sp.get('window_kind') or sp.get('kit_def', {}).get('window_kind', 'casement'), floor=f, orient=o, c=c, at=round(at, 4), w=ww, sill=sill, head=sill + wh, rooms=[r['id'], None]))
+        got += ww * wh * (0.62 if (sp.get('window_kind') or sp.get('kit_def', {}).get('window_kind')) != 'shutter' else 1.0)   # glass is ~62% of the frame opening once frames and bars are counted
       if got >= need and need > 0: break
     r['glazing_m2'] = round(got, 2)
   def ext_edges(s, r):
     x0, y0, x1, y1 = r['cell']; e = []
     for o, c, lo, hi in (('x', y0, x0, x1), ('x', y1, x0, x1), ('y', x0, y0, y1), ('y', x1, y0, y1)):
       if s.thick(o, c)[1]: e.append((o, c, lo, hi))
+    if s.sp.get('party_walls'): e = [x for x in e if x[0] == 'x']   # terraces: side walls are shared with the neighbours, no windows
     return e
 
   # ---- plans
@@ -147,10 +148,10 @@ class Plan:
     # straight flight against the hall's right wall, starting clear of the front door swing
     risers = max(1, round(s.H / 0.18)); rise = s.H / risers; going = 0.25; sw = sp.get('stair_w', 0.9)
     y_s = s.ex['y0'] + s.te / 2 + 1.4; y_e = y_s + (risers - 1) * going + going
-    sx1 = hx1 - s.ti / 2; sx0 = sx1 - sw
+    sx1 = hx1 - s.thick('y', hx1)[0] / 2; sx0 = sx1 - sw
     if s.N > 1:
       if y_e + 1.0 > s.ex['y1'] - s.te / 2: raise ValueError('house too shallow for a straight stair: need D >= %.2f' % (y_e + 1.0 + s.te))
-      if hw - s.ti - sw < 0.85: raise ValueError('hall too narrow: stair %.2f + passage 0.85' % sw)
+      if (sx1 - (hx + s.thick('y', hx)[0] / 2)) - sw < 0.85: raise ValueError('hall too narrow: stair %.2f + passage 0.85' % sw)
       for f in range(s.N - 1):
         s.stairs.append(dict(floor=f, x0=round(sx0, 3), x1=round(sx1, 3), y0=round(y_s, 3), y1=round(y_e, 3), risers=risers, rise=round(rise, 4),
                              going=going, z0=f * s.H, z1=(f + 1) * s.H, dir='+y', bottom=[round((sx0 + sx1) / 2, 3), round(y_s - 0.45, 3), f * s.H],
@@ -239,14 +240,20 @@ class Plan:
           blocked.append(s._zone(op, lo, hi, 0.25, r, h=op['sill']))   # under a window: only things lower than the sill
       for st in s.stairs:
         if st['floor'] == f or st['floor'] == f - 1: blocked.append((st['x0'] - 0.1, st['y0'] - 0.9, st['x1'] + 0.1, st['y1'] + 0.9, 0))
-      placed = []
-      for kind in want:
-        n = 1
-        if '*' in kind: kind, n = kind.split('*'); n = int(n)
-        for _ in range(n):
-          sl = s._place(r, kind, blocked, placed)
-          if sl: placed.append(sl); s.slots.append(sl)
-          else: r.setdefault('unplaced', []).append(kind)
+      best = None
+      for attempt in range(40):   # several packings; keep the first that fits everything (else the fullest)
+        placed, miss = [], []
+        for kind in want:
+          n = 1
+          if '*' in kind: kind, n = kind.split('*'); n = int(n)
+          for _ in range(n):
+            sl = s._place(r, kind, blocked, placed)
+            if sl: placed.append(sl)
+            else: miss.append(kind)
+        if best is None or len(miss) < len(best[1]): best = (placed, miss)
+        if not miss: break
+      s.slots += best[0]
+      if best[1]: r['unplaced'] = best[1]
   def _zone(s, op, lo, hi, dep, r, h):
     x0, y0, x1, y1 = r['clear']
     if op['orient'] == 'x':
@@ -286,10 +293,15 @@ class Plan:
         if sl: sl['by_id'] = id(host); return sl
       return None
     if mode == 'centre':
-      cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; rot = (x1 - x0) < (y1 - y0)
-      ww, dd = (d, w) if rot else (w, d)
-      for dx, dy in ((0, 0), (0.4, 0), (-0.4, 0), (0, 0.4), (0, -0.4), (0.6, 0.6), (-0.6, -0.6), (0.6, -0.6), (-0.6, 0.6)):
-        bx = (cx + dx - ww / 2, cy + dy - dd / 2, cx + dx + ww / 2, cy + dy + dd / 2)
+      cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+      cands = []
+      for rot in ((x1 - x0) < (y1 - y0), (x1 - x0) >= (y1 - y0)):
+        ww, dd = (d, w) if rot else (w, d)
+        for i in range(-12, 13):
+          for j in range(-12, 13):
+            cands.append((math.hypot(i, j) + (0.5 if rot != ((x1 - x0) < (y1 - y0)) else 0), cx + i * 0.2, cy + j * 0.2, ww, dd))
+      for _, px, py, ww, dd in sorted(cands):
+        bx = (px - ww / 2, py - dd / 2, px + ww / 2, py + dd / 2)
         if ok(bx, (bx[0] - 0.6, bx[1] - 0.6, bx[2] + 0.6, bx[3] + 0.6)): return mk(bx, 'all')
       return None
     # wall modes: try each wall of the room, sliding along it in 0.1 m steps
@@ -322,6 +334,9 @@ class Plan:
         for fx in ((-0.25, 0.25) if hw_ * 2 < 2 else (-0.33, 0, 0.33)):
           if hw_ >= hd_: cand.append(((cx + fx * hw_ * 2, cy + k * (hd_ + d / 2 - 0.05)), '-y' if k > 0 else '+y'))
           else: cand.append(((cx + k * (hw_ + d / 2 - 0.05), cy + fx * hd_ * 2), '-x' if k > 0 else '+x'))
+      for k in (-1, 1):   # one at each end of the table
+        if hw_ >= hd_: cand.append(((cx + k * (hw_ + d / 2 - 0.05), cy), '-x' if k > 0 else '+x'))
+        else: cand.append(((cx, cy + k * (hd_ + d / 2 - 0.05)), '-y' if k > 0 else '+y'))
     else:
       faces = [host['face']] if host['face'] != 'all' else ['+x', '-x', '+y', '-y']
       for hf in faces:

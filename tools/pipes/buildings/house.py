@@ -195,6 +195,7 @@ def frame_bars(group, o, c, t, l, r_, zs, zh, fw, depth, at_off, mat, sill=True)
     x0_, x1_ = c + at_off - depth / 2, c + at_off + depth / 2
     box(group, x0_, l, zs, x1_, l + fw, zh, mat); box(group, x0_, r_ - fw, zs, x1_, r_, zh, mat); box(group, x0_, l, zh - fw, x1_, r_, zh, mat)
     if sill: box(group, x0_, l, zs, x1_, r_, zs + fw, mat)
+LEAFN = [0]
 def leaf(name, o, c, at_plane, hinge_a, across, width, z0_, height, thick, mat, swing, tw, panes=None, glass=False, knob=True):
   """a hinged leaf (door, casement, shutter) on its own node: origin on the hinge line at the wall face it swings
   from, local +X across the opening; the leaf body lies on the wall side of the hinge line so it swings clear of the
@@ -206,6 +207,7 @@ def leaf(name, o, c, at_plane, hinge_a, across, width, z0_, height, thick, mat, 
   ya, yb = (-thick, 0.0) if sl > 0 else (0.0, thick)
   t_ = dict(tw, hinge_axis=[0, 0, 1], closed_deg=0, width=round(width, 3), height=round(height, 3))
   if deg: t_['open_deg'] = sl * deg
+  LEAFN[0] += 1; name = '%s_%d' % (name, LEAFN[0])   # unique: a reused name would overwrite another leaf's mesh
   nd = node(name, (hx + OX, hy + OY, z0_), ang, tw=t_)
   gname = name + '_leaf'; GROUPS[gname] = {'bm': bmesh.new(), 'mats': [], 'parent': nd, 'local': True}; GROUPS[gname]['bm'].loops.layers.uv.new('UVMap')
   if glass:
@@ -244,7 +246,7 @@ for op in P['opens']:
     if kind == 'shutter':   # unglazed opening, plank shutter inside, opens inward
       frame_bars('f%d_joinery' % f, o, c, t, l, r_, zs, zh, 0.05, t, 0.0, M['joinery'])
       plane = c + s_in * (t / 2 - 0.004)
-      leaf('shutter_f%d_%d' % (f, len(DOORS)), o, c, plane, l + 0.05, 1, w - 0.1, zs + 0.05, zh - zs - 0.1, 0.035, M['joinery'], (s_in, 100),
+      DOORS.append(None); leaf('shutter_f%d_%d' % (f, len(DOORS)), o, c, plane, l + 0.05, 1, w - 0.104, zs + 0.054, zh - zs - 0.108, 0.035, M['joinery'], (s_in, 100),
            {'use': 'open', 'what': 'window shutter', 'room': room}, knob=False)
       continue
     fw = 0.07 if kind != 'curtain' else 0.05
@@ -421,8 +423,14 @@ if M.get('beam'):
       if o == 'x': box('f%d_timbers' % f, p0, min(face, face + side * pro), z0_, p1, max(face, face + side * pro), z1_, M['beam'])
       else: box('f%d_timbers' % f, min(face, face + side * pro), p0, z0_, max(face, face + side * pro), p1, z1_, M['beam'])
     z0 = f * H + (0.45 if f == 0 else 0); z1 = (f + 1) * H
-    beam(a, b, z0, z0 + bw); beam(a, b, z1 - bw, z1)
     ops = [op for op in P['opens'] if op['floor'] == f and op['orient'] == o and abs(op['c'] - c) < 1e-6]
+    segs = [(a, b)]   # the sole plate stops at doorways
+    for op in ops:
+      if op['sill'] == 0:
+        l_, r2 = op['at'] - op['w'] / 2, op['at'] + op['w'] / 2
+        segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], l_)), (max(s_[0], r2), s_[1])) if s2[1] - s2[0] > 0.02]
+    for p0, p1 in segs: beam(p0, p1, z0, z0 + bw)
+    beam(a, b, z1 - bw, z1)
     posts = [a, b - bw]
     for op in ops: posts += [op['at'] - op['w'] / 2 - bw, op['at'] + op['w'] / 2]
     u = a + 1.1
