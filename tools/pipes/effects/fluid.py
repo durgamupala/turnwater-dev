@@ -156,6 +156,6 @@ class Gas:
     for f in range(int((seconds + warm) * fps)):
       for _ in range(sub):
         # CFL: no more than ~1.5 cells per substep
-        umax = float(s.u.abs().max()); d = min(dt, 1.5 * s.dx / max(umax, 1e-3)); k = min(4, max(1, int(math.ceil(dt / d))))
+        umax = float(s.u.abs().max()); d = min(dt, 1.5 * s.dx / max(umax, 1e-3)); k = min(int(s.P.get('max_sub', 8)), max(1, int(math.ceil(dt / d))))
         for _ in range(k): s.step(dt / k)
       if f >= nwarm: on_frame(f - nwarm, s)
