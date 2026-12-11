@@ -295,3 +295,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: boxes built to overlap (jamb + head both full length; posts + rails; collinear walls both running over a junction; roof slab bottom in the ceiling plaster plane). Overlapping coplanar faces that face the same way render BLACK in Cycles (a bounce ray leaving one face hits its twin: self-shadowing) and z-fight in the game.
 - Fix: parts butt instead of overlap (head/sill between jambs, rails between posts and a few mm less proud, walls stop at a through-wall's face or abut in line, skins butt at corners, slabs sit on the plaster).
 - Gate: qa/coincident.py MODEL.glb OUT.json lists visible coplanar same-facing overlaps (hidden/pressed faces ignored). Run it on any kit-built model; buildings report it in the verdict.
+## Span paste gate needs its own real-scan control (highward, 11 Dec)
+- Problem: the bridge failed paste 'span' on focus and base edge whatever the shot did; base_broken stayed 16% through every change.
+- Check: a real Poly Haven scan (dead_tree_trunk) laid over the same GAP cliffs looks real yet read focus x2.24, base 16%, and the 3 m log put the camera inside a 14 m cliff when GAP_FRONT was a fixed 3 m.
+- Fix: paste_gate 'span' holds focus to control x1.4 (PASTE_SPAN_FOCUS_MAX 3.1) and reports, not judges, the base edge (over a drop the lowest pixel is the free underside); GAP_FRONT and rubble size scale with span length. Always run a real-scan control through a new shot before trusting a gate on it.
