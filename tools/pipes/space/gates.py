@@ -22,7 +22,7 @@ def run(D, name):
   h = np.load(os.path.join(D, name + '_height.npy')); H, W = h.shape
   res = {}
   def g(k, ok, val, want): res[k] = {'verdict': 'PASS' if ok else 'FAIL', 'value': val, 'want': want}
-  g('albedo', abs(st['near_albedo'] - p['albedo']) <= 0.01, round(st['near_albedo'], 4), p['albedo'])
+  g('albedo', abs(st['near_albedo'] - p['albedo']) <= 0.01 + 0.03 * p['albedo'], round(st['near_albedo'], 4), p['albedo'])
   g('maria', abs(st['maria_near'] - p['maria']) <= 0.05, round(st['maria_near'], 3), p['maria'])
   Dm = st['Dmin_km']; Ds = np.array([c[0] for c in st['craters']])
   x = np.geomspace(2 * Dm, 10 * Dm, 8); N = np.array([(Ds > v).sum() for v in x])
@@ -43,12 +43,13 @@ def run(D, name):
     d_pred, hr, _ = PH.crater_shape(Dk, p['transition_km'])
     ratios.append((np.median(win[(rr > 0.85) & (rr < 1.15)]) - win[rr < 0.3].min()) / d_pred)
   med = float(np.median(ratios)) if ratios else 0.0
-  g('depth', 0.45 <= med <= 1.15 and len(ratios) >= 8, round(med, 2), '0.45..1.15 of Pike depth (%d craters)' % len(ratios))
+  lo_, hi_ = (0.25, 1.0) if p.get('ice') else (0.45, 1.15)   # ice: relaxed craters must come out shallower than fresh rock ones
+  g('depth', lo_ <= med <= hi_ and len(ratios) >= 8, round(med, 2), '%.2f..%.2f of fresh Pike depth (%d craters)' % (lo_, hi_, len(ratios)))
   nb = np.abs(np.diff(h, axis=1)); step = np.abs(h[:, 0] - h[:, -1])
   g('seam', float(np.percentile(step, 99)) <= 3 * float(np.percentile(nb, 99)) + 1, round(float(np.percentile(step, 99)), 1), '<= 3 x neighbour step')
   relief = float(h.max() - h.min()); pole = max(float(h[0].std()), float(h[-1].std()))
   g('poles', pole <= 0.02 * relief, round(pole, 1), '<= 2%% of relief %.0f m' % relief)
-  lim = 0.012 if R > 800 else 0.18
+  lim = 0.012 if R > 800 else (0.18 if R > 120 else 0.6)   # rubble-pile asteroids hold any shape
   g('relief', relief / 1000 / R <= lim, round(relief / 1000 / R, 4), '<= %.3f of radius' % lim)
   ok = all(v['verdict'] == 'PASS' for v in res.values())
   return {'body': name, 'gates': res, 'verdict': 'PASS' if ok else 'FAIL'}

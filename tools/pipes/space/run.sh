@@ -36,6 +36,14 @@ for v, q in (('full', 'full moon photograph | full moon telescope'), ('half', 'f
              'control': 'realmoon_%s.png' % v, 'not': ['a moon over a landscape or city', 'the moon low in a coloured sky']})
 it.append({'id': 'smallbody_full', 'query': 'Vesta Dawn spacecraft | Mimas Cassini | Ceres Dawn | Phobos', 'n': 30,
            'renders': ex([rr('small_moon_full'), rr('small_moon_half')])})
+# ice moons and the dark moon against spacecraft photos of real icy moons; the asteroid against asteroid flybys
+it.append({'id': 'icymoon_full', 'query': 'Europa Galileo spacecraft | Enceladus Cassini | Ariel Voyager', 'n': 30,
+           'renders': ex([rr('warm_giant_ice_moon_full'), rr('ringed_giant_ice_moon_full')])})
+it.append({'id': 'darkmoon_full', 'query': 'Ganymede Juno | Ganymede Galileo spacecraft | Callisto Galileo', 'n': 30,
+           'renders': ex([rr('warm_giant_dark_moon_full'), rr('warm_giant_dark_moon_half')])})
+it.append({'id': 'asteroid', 'query': 'asteroid spacecraft image Eros | Bennu OSIRIS-REx | Ryugu Hayabusa2 | Itokawa', 'n': 30,
+           'renders': ex([rr('asteroid_rubble_full'), rr('asteroid_rubble_half')])})
+it = [x for x in it if x['renders']]
 print(json.dumps(it))
 PY
 $PY $Q/photo_ref.py $R/photo_items.json $R/photo || true

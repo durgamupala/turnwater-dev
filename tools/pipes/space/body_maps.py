@@ -76,6 +76,8 @@ class Body:
   def crater(s, D, lat0=None, lon0=None, fresh=0.0, rays=False):
     if lat0 is None: lat0, lon0 = s.random_point()
     Rk = D / 2; ang = Rk / s.R; d, hr, kind = PH.crater_shape(D, s.p['transition_km'])
+    if s.p.get('ice'):   # warm-ish ice flows over aeons: big craters relax, their floors bow up (Ganymede, Callisto)
+      rel = 1 / (1 + (D / s.p.get('relax_km', 60.0)) ** 1.5); d *= 0.35 + 0.65 * rel; hr *= 0.5 + 0.5 * rel
     reach = 5.0 if not rays else 14.0
     ix, dist, az = s.window(lat0, lon0, min(ang * reach, math.pi))
     r = dist / ang
@@ -147,7 +149,7 @@ def build(name, W=4096):
       if ok: break
     b.crater(D, lat0, lon0); basins.append((D, lat0, lon0))
   # 3. old saturated population
-  n_old = b.population(1.0, Dmin, b.R * 0.3)
+  n_old = b.population(p.get('crater_density', 1.0), Dmin, b.R * 0.3)
   # 4. mare flooding of near-side basin floors, up to the maria share of the near side
   near = (np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]) > 0
   target = p['maria']
@@ -196,7 +198,28 @@ def build(name, W=4096):
     b.h = np.where(m, np.minimum(b.h, flat + ridges) * 0.3 + (flat + ridges) * 0.7, b.h)
     b.h = b.h * (1 - b.mare) + np.minimum(b.h, flat + ridges + 0.3) * b.mare
   # 5. younger population on top (a third of the density: maria show it, highlands are already saturated)
-  n_young = b.population(0.3, Dmin, b.R * 0.12)
+  n_young = b.population(0.3 * p.get('crater_density', 1.0), Dmin, b.R * 0.12)
+  # tectonic cracks on young ice shells (tidal flexing): long arcs on small circles, double ridges with a dark
+  # salt-stained band between (Europa's lineae), younger ones cutting older ones
+  lin = np.zeros((H, W), np.float32)
+  if p.get('lineae'):
+    X = np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]; Y = np.cos(b.lat)[:, None] * np.sin(b.lon)[None, :]; Z = np.sin(b.lat)[:, None] * np.ones((1, W))
+    wig = sub(sph_noise(la4, lo4, rng, 3.0, 4, 120)); wig2 = sub(sph_noise(la4, lo4, rng, 2.4, 6, 160))   # seamless at the poles
+    chaos = np.clip(sub(sph_noise(la4, lo4, rng, 3.4, 2, 60)) - 1.2, 0, None)          # chaos terrain: broken, stained ice
+    for k in range(int(p['lineae'])):
+      pv = rng.standard_normal(3); pv /= np.linalg.norm(pv); c0 = rng.uniform(-0.25, 0.25)       # small circle dot(x, p) = c0
+      av = np.cross(pv, rng.standard_normal(3)); av /= np.linalg.norm(av); span = rng.uniform(0.25, 1.0)  # arc: only within span of a start dir
+      w_km = rng.uniform(2, 12) * (1 if k % 4 else 2.5); w = w_km / b.R
+      along = np.arccos(np.clip(X * av[0] + Y * av[1] + Z * av[2], -1, 1))
+      # cracks wander (stress field varies) and pinch and swell along their length
+      dd = (X * pv[0] + Y * pv[1] + Z * pv[2]) - c0 + w * (2.5 * wig + 0.8 * np.sin(along * rng.uniform(15, 40) + rng.uniform(0, 6)))
+      wl = w * (0.45 + 0.55 * np.clip(0.5 + 0.5 * np.sin(along * rng.uniform(6, 18) + rng.uniform(0, 6)) + 0.3 * wig2, 0.1, 1.2))
+      m = (np.abs(dd) < 4 * wl) & (along < span * math.pi)
+      band = np.exp(-(dd[m] / wl[m]) ** 2); ridge = np.exp(-((np.abs(dd[m]) - 1.2 * wl[m]) / (0.5 * wl[m])) ** 2)
+      strength = min(1.0, rng.lognormal(-1.0, 0.6))                          # most cracks are faint, a few dominate
+      fade = np.clip((span * math.pi - along[m]) / 0.1, 0, 1) * strength
+      b.h[m] = b.h[m] * (1 - 0.7 * band * fade) + (0.25 * w_km / 10) * ridge * fade
+      lin[m] = np.maximum(lin[m] * (1 - band * fade * 0.6), band * fade * (0.5 + 0.5 * (k / max(1, p['lineae']))))
   # 6. youngest: fresh bright ejecta + rays
   for i in range(p['young_rayed']):
     D = float(np.clip(rng.lognormal(math.log(b.R * 0.02), 0.5), Dmin * 3, b.R * 0.06))
@@ -211,6 +234,8 @@ def build(name, W=4096):
   flows = fbm((H, W), 3.4, rng).astype(np.float32); flows = np.round(flows * 1.5) / 1.5
   ma = 0.5 * np.exp(0.10 * flows + 0.05 * fbm((H, W), 2.4, rng).astype(np.float32))
   a = hi * (1 - b.mare) + ma * b.mare
+  if p.get('lineae'):
+    lin = np.clip(lin + chaos * 0.8, 0, 1); a = a * (1 - 0.45 * lin)
   a = a * (1 + 0.9 * b.fresh)
   a = a * np.exp(0.05 * fbm((H, W), 1.6, rng).astype(np.float32))    # regolith grain
   wgt = (np.cos(b.lat)[:, None] * near)
@@ -219,6 +244,9 @@ def build(name, W=4096):
   rgb = a[..., None] * tint[None, None, :]
   # mare basalt is slightly bluer than highlands (titanium), fresh ejecta slightly bluer (immature)
   rgb = rgb * (1 + b.mare[..., None] * np.array([-0.04, 0.0, 0.05]) + b.fresh[..., None] * np.array([-0.02, 0, 0.03]))
+  if p.get('lineae'):
+    rgb = rgb * (1 + lin[..., None] * (np.array(p.get('lineae_tint', [0.85, 0.55, 0.35])) - 1))
+    rgb = rgb * (p['albedo'] / ((rgb.mean(-1) * wgt).sum() / wgt.sum()))   # keep the body's albedo after staining
   return b, np.clip(rgb, 0, 1), {'n_old': n_old, 'n_young': n_young, 'Dmin_km': Dmin}
 
 def normal_map(h_km, R_km):
