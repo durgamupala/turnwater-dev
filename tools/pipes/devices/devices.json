@@ -829,6 +829,37 @@
     "hold",
     "squeeze"
    ]
+  },
+  {
+   "id": "tape_measure",
+   "recipe": "tape_measure",
+   "name": "tape measure",
+   "era": "VI",
+   "photo_query": "tape measure | measuring tape 5m | retractable tape measure",
+   "not": [
+    "a sewing tape",
+    "a ruler",
+    "a drawing"
+   ],
+   "not_title": [
+    "logo",
+    "icon",
+    "set"
+   ],
+   "control": "pliers",
+   "density": 900,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.2",
+    "ELEV": "50"
+   },
+   "use": [
+    "hold",
+    "read",
+    "pull_out"
+   ]
   }
  ]
 }

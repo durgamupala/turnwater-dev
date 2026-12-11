@@ -191,5 +191,14 @@ def compass_card(n=1024):
     t = math.radians(k * 90); rr = c * 0.72; ctext(d, (c + rr * math.sin(t), c - rr * math.cos(t)), t_, font(70, bold=True, serif=True), (150, 25, 20) if k == 0 else (25, 25, 25))
   save(im, 'compass_card', grain=2)
 
+def tape_scale(w=2048, h=128):
+  # 5 m tape blade, first 160 mm: yellow lacquer, black mm/cm marks, red every 10 cm (plain, no maker)
+  im = Image.new('RGB', (w, h), (222, 182, 32)); d = ImageDraw.Draw(im); pxmm = w / 160.0
+  for mm in range(0, 161):
+    x = mm * pxmm; L = h * (0.5 if mm % 10 == 0 else 0.32 if mm % 5 == 0 else 0.2)
+    d.line([(x, 0), (x, L)], fill=(20, 18, 15), width=3 if mm % 10 == 0 else 2)
+    if mm % 10 == 0 and mm: ctext(d, (x - 14, h * 0.72), str(mm // 10), font(44, bold=True), (150, 20, 15) if mm % 100 == 0 else (20, 18, 15))
+  save(im, 'tape_scale', grain=2, blur=0.6)
+
 if __name__ == '__main__':
-  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card()
+  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale()

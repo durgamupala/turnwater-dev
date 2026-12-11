@@ -545,3 +545,29 @@ def pocket_compass():
   mesh_obj(n.name + '_leather', pb, mat_once('pouchm', lambda: scan_mat('pouch leather', 'brown_leather', '1k', rough_min=0.5, spec=0.3)), parent=n)
   KIND = 'device'; era_meta(era='IV', type='compass', mass_kg=0.09, features=['card', 'lid', 'needle'], front=[0, -1], rest='flat')
 R_['pocket_compass'] = pocket_compass
+
+def tape_measure():
+  # 5 m pocket tape measure (era VI): rounded ABS case 68 x 68 x 36 mm with rubber over-moulding, steel blade 19 mm wide
+  # (yellow, printed mm/cm) out of the mouth with its sliding end hook, thumb lock, belt clip; with a carpenter's pencil.
+  # Lies on its side (clip up).
+  global KIND; parts = []; S = 0.068; T = 0.036
+  body = plastic('tape case', (0.62, 0.50, 0.06), 0.45); rub = plastic('tape rubber', (0.04, 0.04, 0.045), 0.8)
+  steel = _metal('tape hook', (0.62, 0.62, 0.63), 0.35)
+  parts.append(mesh_obj(ID + '_case', rrect_slab(S, S, T, 0.016, 0.004, (0, 0, 0.0)), body))
+  parts.append(mesh_obj(ID + '_grip', rrect_slab(S - 0.02, S - 0.02, 0.0015, 0.012, 0.0006, (0, -0.002, T - 0.0004)), rub))
+  parts.append(mesh_obj(ID + '_clip', rrect_slab(0.018, 0.05, 0.0025, 0.004, 0.001, (-0.012, 0.0, T + 0.0011)), steel))
+  # blade: flat strip leaving the mouth at the front-bottom (+x side), lying on the table, slightly cupped
+  bl = node('blade', (S / 2, 0, 0.0), {'use': 'pull', 'joint': 'slide', 'axis': [1, 0, 0], 'range_m': [0, 0.3], 'length_m': 5.0, 'locked_by': ID + '_lock'})
+  bb = bm_box(0.040, 0.019, 0.0004, (0.020, 0, 0.0012))
+  bo = mesh_obj(bl.name + '_strip', bb, face_mat('tape blade', 'tape_scale', rough=0.35, spec=0.4), parent=bl, uv=False); map_uv(bo, 0.0, 0.16, -0.0095, 0.0095)   # 160 mm of scale per image width
+  mesh_obj(bl.name + '_hook', bm_box(0.0012, 0.021, 0.008, (0.0406, 0, 0.004), bevel=0.0003), steel, parent=bl)
+  lk = node('lock', (0.0, 0.0, 0.0), {'use': 'lock', 'joint': 'slide', 'axis': [0, 0, -1], 'range_m': [0, 0.006]})
+  mesh_obj(lk.name + '_button', rrect_slab(0.014, 0.008, 0.004, 0.003, 0.001, (S / 2 - 0.016, 0, T + 0.0001)), rub, parent=lk)
+  finish_static(parts); info['parts'] += ['case', 'grip', 'clip', 'blade', 'hook', 'lock']
+  use_point('hold', (0, 0, T / 2), 'hold', grip_axis=[0, 0, 1], grip='palm', grip_across=[1, 0, 0], grip_max_mm=75)
+  use_point('read', (0.02, -0.25, 0.3), 'read', target=ID + '_blade_strip', facing=[0, 0, -1])
+  use_point('pull', (S / 2 + 0.0406, 0, 0.004), 'pull_out', target='blade')
+  n = content('pencil', "carpenter's pencil, flat", 'tool', ['hold', 'mark', 'sharpen'], ROOT, (0.0, -0.065, 0.0), (0, 0, 0.15))
+  mesh_obj(n.name + '_wood', rrect_slab(0.175, 0.012, 0.0065, 0.002, 0.0008, (0, 0, 0)), plastic('pencil red', (0.45, 0.06, 0.04), 0.5), parent=n)
+  KIND = 'tool'; era_meta(era='VI', type='tape_measure', mass_kg=0.32, features=['blade', 'lock', 'clip'], front=[0, -1], rest='side')
+R_['tape_measure'] = tape_measure

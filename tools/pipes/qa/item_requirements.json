@@ -1432,6 +1432,18 @@
      "wire"
     ]
    }
+  },
+  "tape_measure": {
+   "uses": [
+    "hold",
+    "read",
+    "pull_out"
+   ],
+   "contents_any": {
+    "tool": [
+     "pencil"
+    ]
+   }
   }
  },
  "brands": [
