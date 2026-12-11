@@ -31,7 +31,8 @@ def chain(clips, n, rng, xf=int(SR * 1.5)):
 def steady(x):
   """drop handling noise at the ends and level the clip to its median short-term loudness"""
   x = x[int(0.5 * SR):-int(0.5 * SR)] if len(x) > 4 * SR else x
-  r = np.sqrt(np.convolve(x ** 2, np.ones(SR) / SR, 'same')) + 1e-9; return x / np.median(r)
+  from scipy.ndimage import uniform_filter1d  # (np.convolve with a 1 s box is O(n*SR): it hung the pod for 20+ min)
+  r = np.sqrt(uniform_filter1d(x ** 2, SR)) + 1e-9; return x / np.median(r)
 
 def events(x, maxlen):
   on = librosa.onset.onset_detect(y=x, sr=SR, units='samples', backtrack=True, delta=0.12, wait=int(0.08 * SR / 512))
