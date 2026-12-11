@@ -34,18 +34,37 @@ def steady(x):
   from scipy.ndimage import uniform_filter1d  # (np.convolve with a 1 s box is O(n*SR): it hung the pod for 20+ min)
   r = np.sqrt(uniform_filter1d(x ** 2, SR)) + 1e-9; return x / np.median(r)
 
-def events(x, maxlen):
-  on = librosa.onset.onset_detect(y=x, sr=SR, units='samples', backtrack=True, delta=0.12, wait=int(0.08 * SR / 512))
+MINLEN = {'surface': 0.28, 'knap_flint': 0.15}
+def events(x, maxlen, minlen=0.06):
+  """single events: onsets closer than minlen are one event (a crunching step has many little onsets); each event ends
+  20 ms before the next one starts and fades out, so no slice carries the attack of the next step."""
+  on = librosa.onset.onset_detect(y=x, sr=SR, units='samples', backtrack=True, delta=0.12, wait=max(1, int(minlen * SR / 512)))
   floor = np.percentile(np.abs(x), 30) + 1e-6; out = []
   for i, s in enumerate(on):
-    s = max(0, s - int(0.004 * SR)); e = min(len(x), s + int(maxlen * SR), on[i + 1] - int(0.002 * SR) if i + 1 < len(on) else len(x))
-    ev = x[s:e]
-    if len(ev) < int(0.05 * SR): continue
+    s = max(0, s - int(0.004 * SR)); nxt = on[i + 1] - int(0.02 * SR) if i + 1 < len(on) else len(x)
+    e = min(len(x), s + int(maxlen * SR), nxt); ev = x[s:e]
+    if len(ev) > int(0.03 * SR):  # start at the main hit (game triggers it when the foot lands): 15 ms before the first -12 dB point
+      env = np.sqrt(np.convolve(ev ** 2, np.ones(96) / 96, 'same')); k = int(np.argmax(env > env.max() * 0.25))
+      s2 = max(0, k - int(0.015 * SR)); ev = ev[s2:]
+    if len(ev) < int(minlen * SR): continue
     pk = np.max(np.abs(ev)); snr = 20 * np.log10(pk / floor)
     crest = 20 * np.log10(pk / (np.sqrt(np.mean(ev ** 2)) + 1e-9))
     if pk > 0.99 or snr < 18 or crest > 24: continue  # clipped, buried in the floor, or a lone click with no body
     tail = np.sqrt(np.mean(ev[-int(0.02 * SR):] ** 2)); decay = 20 * np.log10(tail / pk + 1e-9)
     out.append((snr + min(0, decay + 30), ev))
+  return out
+
+def eq_match(clips):
+  """level every clip's long-term spectrum to the clips' median (1/3-octave gains, +-12 dB), so chained loops don't jump
+  in background colour where one recording hands over to the next"""
+  import scipy.signal as ss
+  f = np.fft.rfftfreq(8192, 1 / SR); specs = []
+  for x in clips:
+    _, P = ss.welch(x, SR, nperseg=8192); specs.append(10 * np.log10(P + 1e-14))
+  med = np.median(specs, 0); out = []
+  for x, sp in zip(clips, specs):
+    g = np.clip(med - sp, -12, 12); g = np.convolve(g, np.ones(31) / 31, 'same')  # smooth across ~180 Hz
+    h = ss.firwin2(2047, f / (SR / 2), 10 ** (g / 20)); out.append(ss.fftconvolve(x, h, 'same'))
   return out
 
 for c in cues:
@@ -60,13 +79,13 @@ for c in cues:
     ids = [k for k, x in clips.items() if len(x) > 3 * SR]
     if len(ids) < 2: print(c['id'], 'no long clips'); continue
     for k in range(c.get('n', 1)):
-      n = int(SR * c['dur']); xf = int(SR * 2); y = chain([steady(clips[i]) for i in ids], n + xf, np.random.default_rng(1209 + k))
+      n = int(SR * c['dur']); xf = int(SR * 2); y = chain(eq_match([steady(clips[i]) for i in ids]), n + xf, np.random.default_rng(1209 + k), xf=int(SR * 3))
       y = loopify(y[:n + xf], n, xf); y = normalise(y - y.mean(), c['lufs'], loop=True)
       sf.write('%s/%s_%d.wav' % (d, c['id'], k + 1), y.astype(np.float32), SR, subtype='PCM_24'); used |= set(ids)
   else:
     pool = []
     for i, x in clips.items():
-      for score, ev in events(x, LONG.get(c['id'], WIN['shot'])): pool.append((score, i, ev))
+      for score, ev in events(x, LONG.get(c['id'], WIN['shot']), MINLEN['surface'] if c.get('surface') else MINLEN.get(c['id'], 0.06)): pool.append((score, i, ev))
     pool.sort(key=lambda p: -p[0]); pick = []; per = {}
     for score, i, ev in pool:  # spread across recordings: at most ceil(n / clips) + 1 events from one clip
       if per.get(i, 0) >= max(1, c.get('n', 1) // max(1, len(clips)) + 1): continue
@@ -74,7 +93,7 @@ for c in cues:
       if len(pick) >= c.get('n', 1): break
     if len(pick) < max(2, c.get('n', 1) // 2): print(c['id'], 'only', len(pick), 'clean events: stays synth'); continue
     for k, (i, ev) in enumerate(pick):
-      y = fade(hp(np.pad(ev, (0, int(0.05 * SR))), 25), 1.0, min(60, len(ev) / SR * 300))
+      y = fade(hp(np.pad(ev, (0, int(0.05 * SR))), 25), 1.0, max(25, min(80, len(ev) / SR * 300)))
       if not np.isfinite(y).all() or np.max(np.abs(y)) < 1e-4: continue
       y = normalise(y, c['lufs']); y = fade(y - np.mean(y) * np.hanning(len(y)) / np.mean(np.hanning(len(y))), 0.5, 40)
       if not np.isfinite(y).all(): continue
