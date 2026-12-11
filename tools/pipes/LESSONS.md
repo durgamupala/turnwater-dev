@@ -108,3 +108,14 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Pale albedo (linear > 0.45) on stone blows out in field shots after metering on a dark forest floor: real flint cortex/quern ~0.25-0.35.
 - Tiny objects (< 12 cm): contact grass clumps shrink to dark specks that read as insects; skip them.
 - Shared pod etiquette: one pod for all threads, IDLE auto-remove (boot.sh), A6000 first in launch.py.
+
+## Enterable buildings (buildings thread, 11 Dec)
+- Problem: walkable-house gate found NOTHING reachable. Cause: the glTF importer gives nodes QUATERNION rotation, so setting rotation_euler swung no door. Fix: set rotation_mode 'XYZ' (converting) before swinging any imported node. Gate: qa/building_gate.py reach.
+- Problem: plinth and timber sole plate ran straight across doorways (a 0.45 m kerb nobody can walk through). Fix: break every ground-level band at openings with sill 0. Gate: building_gate reach.
+- Problem: the front door, opened, lay flat over the living-room door beside it. Fix: room doors keep clear of the entrance door's swing zone. Gate: reach (rooms behind it unreachable).
+- Problem: door leaves clashed with their own jambs at 90+ deg. Cause: leaf centred in the wall and jambs proud of the face. Fix: hinge line at the wall face, leaf body on the wall side, jambs flush. Gate: building_gate doors (10 deg sweep vs static geometry).
+- Problem: a second window's sashes vanished. Cause: two leaves got the same name and the second bmesh replaced the first. Fix: unique leaf names. Gate: daylight (glass area per room measured from geometry).
+- Problem: a wardrobe stood in a door's swing. Cause: blocked zones used 'item taller than h' and doors had h=9. Fix: doors block everything (h=0). Gate: building_gate slots.
+- Thatch everywhere scored detail z -2.3 (build25): a textured surface reads smooth at building distance. Fix: buildings/straw.py scatters stalk cards + a ragged eave fringe on every thatch (hut, longhouse, cottage).
+- Indoors, plaster scans read as mottled concrete: modern rooms use smooth matte emulsion (kit wall_paint); outside keeps scans.
+- Weathering lives in vertex colour (COLOR_0): Blender's importer and three.js both multiply it into base colour, so game = render. Export with export_vertex_color='ACTIVE'.
