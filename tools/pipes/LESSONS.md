@@ -289,3 +289,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: GAP seated the cliff by the rock under the landing's footprint, but the scan's face was turned toward the lens, so the rock at landing level ended behind the landing; the cliff foot far below counted as "in front". 2k cliff textures scaled ~2x read soft.
 - Fix: prop_shot GAP shifts each cliff along the cross axis until rock AT LANDING LEVEL reaches GAP_FRONT (3 m) past the lens-side edge; cliff scans load at GAP_RES (4k); GAP_RUBBLE scanned stones (namaqualand_stones_01) dropped on the cliff at the landing feet (ray-cast on the cliff only: the bounce plane sits in the way).
 - Still open: paste_gate 'span' focus/base-edge read the dark under-bridge shadow; a real-scan span control is needed before changing that gate.
+
+## Black squares at frame corners, timber joints and wall junctions (11 Dec, buildings)
+- Problem: furnished interior renders showed black squares at every window/door frame corner and casement handle line; timber-frame facades had the same at each joint.
+- Cause: boxes built to overlap (jamb + head both full length; posts + rails; collinear walls both running over a junction; roof slab bottom in the ceiling plaster plane). Overlapping coplanar faces that face the same way render BLACK in Cycles (a bounce ray leaving one face hits its twin: self-shadowing) and z-fight in the game.
+- Fix: parts butt instead of overlap (head/sill between jambs, rails between posts and a few mm less proud, walls stop at a through-wall's face or abut in line, skins butt at corners, slabs sit on the plaster).
+- Gate: qa/coincident.py MODEL.glb OUT.json lists visible coplanar same-facing overlaps (hidden/pressed faces ignored). Run it on any kit-built model; buildings report it in the verdict.

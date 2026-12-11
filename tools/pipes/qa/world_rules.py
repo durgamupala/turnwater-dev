@@ -144,6 +144,11 @@ if KIND == 'wall':
   if float(V[:, 2].max()) > 0.001: iss.append('reaches %.0f mm above its hook' % (float(V[:, 2].max()) * 1000))
   rep['rules'].pop('rest', None); rep['rules'].pop('stable', None)
   rep['rules']['hang'] = {'behind_wall_mm': round(behind * 1000, 1), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
+# coincident faces (buildings 11 Dec: black squares at every frame corner): visible coplanar same-facing overlaps
+# render black in Cycles and z-fight in the game (qa/coincident.py)
+cj = OUT + '.coincident.json'; log = run('coincident.py', [G, cj])
+try: c_ = json.load(open(cj)); rep['rules']['surfaces'] = {'verdict': 'PASS' if c_.get('verdict') == 'PASS' else 'FAIL', 'overlaps': c_.get('pairs'), 'worst': c_.get('by_objects', [])[:5], 'issues': ['%d coplanar overlapping face pairs (render black / z-fight)' % c_.get('pairs', 0)] if c_.get('verdict') != 'PASS' else []}
+except Exception: rep['rules']['surfaces'] = {'verdict': 'ERROR', 'log': log[-400:]}
 # --- buildings and containers reuse their own gates
 multi = any(isinstance(json.loads(o['tw']) if isinstance(o.get('tw'), str) else o.get('tw'), dict) and 'storeys' in (json.loads(o['tw']) if isinstance(o['tw'], str) else o['tw']) for o in sc.objects if o.get('tw'))
 if KIND == 'building' and multi:   # plan-built houses (buildings/house.py): building_gate walks every storey with every door open, climbs stairs, swings every leaf
