@@ -169,6 +169,13 @@
    "code": [
     "agole tools/turnwater/life"
    ]
+  },
+  "sound": {
+   "thread": "Build sound pipeline",
+   "branch": "claude/project-thread-3m375p",
+   "code": [
+    "tools/pipes/sound"
+   ]
   }
  },
  "categories": [
@@ -1282,9 +1289,9 @@
    "id": "audio",
    "group": "Sound",
    "name": "Sound: ambience, foley, voices",
-   "owner": "NEW",
+   "owner": "sound",
    "also": [],
-   "status": "no_pipeline",
+   "status": "in_progress",
    "priority": 1,
    "items": {
     "P": [
@@ -1307,8 +1314,15 @@
      "city bed, jets, devices"
     ]
    },
-   "passing": [],
-   "note": "ITEM_CHECKLIST wants working music in cars etc.; every use verb needs a sound. No pipeline or real-recording bar yet.",
+   "passing": [
+    "amb_wind_ridge",
+    "amb_river_stream",
+    "amb_birds_dawn",
+    "fs_gravel",
+    "ship_whistle",
+    "kettle_boil"
+   ],
+   "note": "Sound pipeline: real CC0/CC-BY recordings route + own synthesis + original music; gates vs held-out real recordings (loudness, seams, spectrum, CLAP) plus sheet eye check. Passing = round12 gates + eye check, 11 Dec. ITEM_CHECKLIST wants working music in cars etc.; every use verb needs a sound.",
    "gates_extra": []
   },
   {
