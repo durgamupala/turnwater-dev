@@ -1,0 +1,1220 @@
+{
+ "note": "Wearables catalogue (clothes, footwear, jewellery, bags) for every era. kind shell = garment cut from the body envelope (shell.bones = owner bones kept, shell.cuts = half-space planes on the skeleton, keep the side the dir points to); kind rigid = beads/pouches/bags riding one bone. materials = Poly Haven scans regraded to the real material's colour (albedo = mean linear RGB). uses/contents/features feed qa/use_gate.py. All designs original, no brands.",
+ "materials": {
+  "buckskin": {
+   "scan": "scuba_suede",
+   "albedo": [
+    0.25,
+    0.15,
+    0.085
+   ],
+   "contrast": 1.6,
+   "colour_var": 0.0,
+   "tex_m": 0.29,
+   "rough_min": 0.7,
+   "spec": 0.12,
+   "normal": 1.2,
+   "sheen": 0.15
+  },
+  "smoked_hide": {
+   "scan": "brown_leather",
+   "albedo": [
+    0.16,
+    0.095,
+    0.055
+   ],
+   "contrast": 1.2,
+   "colour_var": 0.4,
+   "tex_m": 0.4,
+   "rough_min": 0.62,
+   "spec": 0.15
+  },
+  "sheepskin": {
+   "scan": "curly_teddy_natural",
+   "albedo": [
+    0.42,
+    0.36,
+    0.28
+   ],
+   "contrast": 1.3,
+   "colour_var": 0.2,
+   "tex_m": 0.34,
+   "rough_min": 0.85,
+   "spec": 0.08,
+   "normal": 1.5,
+   "sheen": 0.4
+  },
+  "cotton_jersey": {
+   "scan": "cotton_jersey",
+   "albedo": [
+    0.08,
+    0.11,
+    0.16
+   ],
+   "contrast": 1.0,
+   "colour_var": 0.2,
+   "tex_m": 0.3,
+   "rough_min": 0.8,
+   "spec": 0.1,
+   "sheen": 0.5,
+   "mottle": 0.08
+  },
+  "denim": {
+   "scan": "denim_fabric_03",
+   "contrast": 1.0,
+   "tex_m": 0.3,
+   "rough_min": 0.75,
+   "spec": 0.12,
+   "sheen": 0.2,
+   "mottle": 0.15
+  },
+  "white_leather": {
+   "scan": "leather_white",
+   "contrast": 1.0,
+   "tex_m": 0.4,
+   "rough_min": 0.45,
+   "spec": 0.3,
+   "mottle": 0.05
+  },
+  "canvas": {
+   "scan": "hessian_380",
+   "albedo": [
+    0.1,
+    0.11,
+    0.07
+   ],
+   "contrast": 0.8,
+   "colour_var": 0.2,
+   "tex_m": 0.25,
+   "rough_min": 0.8,
+   "spec": 0.12,
+   "mottle": 0.1
+  },
+  "smoked_buckskin": {
+   "scan": "scuba_suede",
+   "albedo": [
+    0.15,
+    0.092,
+    0.055
+   ],
+   "contrast": 1.6,
+   "colour_var": 0.0,
+   "tex_m": 0.29,
+   "rough_min": 0.7,
+   "spec": 0.12,
+   "normal": 1.2,
+   "sheen": 0.15,
+   "mottle": 0.3
+  },
+  "brown_fur": {
+   "scan": "brown_leather",
+   "albedo": [
+    0.16,
+    0.095,
+    0.055
+   ],
+   "contrast": 1.2,
+   "colour_var": 0.4,
+   "tex_m": 0.4,
+   "rough_min": 0.62,
+   "spec": 0.15,
+   "fur": {
+    "len_mm": 24,
+    "shells": 10,
+    "albedo": [
+     0.24,
+     0.15,
+     0.085
+    ],
+    "strands": 9000,
+    "tex_m": 0.04,
+    "seed": 7
+   }
+  },
+  "pack_canvas": {
+   "scan": "hessian_380",
+   "albedo": [
+    0.085,
+    0.095,
+    0.06
+   ],
+   "contrast": 0.9,
+   "colour_var": 0.2,
+   "tex_m": 0.2,
+   "rough_min": 0.8,
+   "spec": 0.12,
+   "mottle": 0.12
+  }
+ },
+ "items": [
+  {
+   "id": "hide_mantle",
+   "name": "buckskin shoulder mantle",
+   "type": "garment_upper_outer",
+   "era": 1,
+   "slot": "shoulders",
+   "layer": 3,
+   "kind": "shell",
+   "material": "buckskin",
+   "ease": 0.012,
+   "thickness": 0.003,
+   "hem_amp": 0.025,
+   "hem_freq": 5.0,
+   "weight_smooth": 2,
+   "warmth_clo": 0.35,
+   "uses": [
+    "wear",
+    "tie",
+    "wrap"
+   ],
+   "features": [
+    "front_tie"
+   ],
+   "shell": {
+    "bones": [
+     "spine_02",
+     "spine_03",
+     "clavicle_l",
+     "clavicle_r",
+     "upperarm_l",
+     "upperarm_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "spine_02",
+       0.6
+      ],
+      "dir": [
+       0,
+       0,
+       1
+      ]
+     },
+     {
+      "at": [
+       "neck_01",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ],
+      "offset": 0.0
+     },
+     {
+      "at": [
+       "upperarm_l",
+       0.4
+      ],
+      "dir": [
+       [
+        "upperarm_l",
+        1
+       ],
+       [
+        "upperarm_l",
+        0
+       ]
+      ]
+     },
+     {
+      "at": [
+       "upperarm_r",
+       0.4
+      ],
+      "dir": [
+       [
+        "upperarm_r",
+        1
+       ],
+       [
+        "upperarm_r",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   "photo_query": "buckskin cape | deerskin poncho reenactment",
+   "focus_z": 0.72,
+   "cam_dist": 1.6,
+   "folds": {
+    "amp": 0.006,
+    "wave": 0.08,
+    "joints": []
+   },
+   "bridge": 30
+  },
+  {
+   "id": "hide_coat",
+   "name": "stitched hide coat",
+   "type": "garment_upper",
+   "era": 1,
+   "slot": "torso",
+   "layer": 1,
+   "kind": "shell",
+   "material": "smoked_buckskin",
+   "ease": 0.009,
+   "thickness": 0.003,
+   "hem_amp": 0.02,
+   "hem_freq": 5.0,
+   "weight_smooth": 2,
+   "warmth_clo": 0.6,
+   "uses": [
+    "wear",
+    "tie"
+   ],
+   "features": [
+    "side_lacing",
+    "sinew_seams"
+   ],
+   "shell": {
+    "bones": [
+     "pelvis",
+     "spine_01",
+     "spine_02",
+     "spine_03",
+     "clavicle_l",
+     "clavicle_r",
+     "upperarm_l",
+     "upperarm_r",
+     "thigh_l",
+     "thigh_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "pelvis",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       1
+      ],
+      "offset": 0.0
+     },
+     {
+      "at": [
+       "neck_01",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ]
+     },
+     {
+      "at": [
+       "upperarm_l",
+       0.55
+      ],
+      "dir": [
+       [
+        "upperarm_l",
+        1
+       ],
+       [
+        "upperarm_l",
+        0
+       ]
+      ]
+     },
+     {
+      "at": [
+       "upperarm_r",
+       0.55
+      ],
+      "dir": [
+       [
+        "upperarm_r",
+        1
+       ],
+       [
+        "upperarm_r",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   "photo_query": "buckskin shirt reenactment | prehistoric leather tunic",
+   "focus_z": 0.68,
+   "cam_dist": 1.9,
+   "folds": {
+    "amp": 0.007,
+    "wave": 0.06,
+    "joints": [
+     "spine_01",
+     "upperarm_l",
+     "upperarm_r"
+    ]
+   },
+   "bridge": 40,
+   "drape": 0.4
+  },
+  {
+   "id": "hide_leggings",
+   "name": "hide leggings",
+   "type": "garment_lower",
+   "era": 1,
+   "slot": "legs",
+   "layer": 1,
+   "kind": "shell",
+   "material": "smoked_hide",
+   "ease": 0.008,
+   "thickness": 0.003,
+   "hem_amp": 0.012,
+   "hem_freq": 7.0,
+   "weight_smooth": 2,
+   "warmth_clo": 0.35,
+   "uses": [
+    "wear",
+    "tie"
+   ],
+   "features": [
+    "sinew_ties",
+    "belt_loops"
+   ],
+   "pieces": 2,
+   "shell": {
+    "bones": [
+     "pelvis",
+     "thigh_l",
+     "thigh_r",
+     "calf_l",
+     "calf_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "spine_01",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ],
+      "offset": 0.03
+     },
+     {
+      "at": [
+       "foot_l",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       1
+      ],
+      "offset": -0.04
+     }
+    ]
+   },
+   "photo_query": "leather leggings reenactment | buckskin leggings",
+   "focus_z": 0.3,
+   "cam_dist": 2.0,
+   "folds": {
+    "amp": 0.008,
+    "wave": 0.05,
+    "joints": [
+     "calf_l",
+     "calf_r",
+     "foot_l",
+     "foot_r",
+     "thigh_l",
+     "thigh_r"
+    ]
+   },
+   "cover_margin": 0.04
+  },
+  {
+   "id": "hide_shoes",
+   "name": "hide shoes with grass lining",
+   "type": "footwear",
+   "era": 1,
+   "slot": "feet",
+   "layer": 2,
+   "kind": "shell",
+   "material": "smoked_hide",
+   "ease": 0.007,
+   "thickness": 0.005,
+   "hem_amp": 0.008,
+   "hem_freq": 9.0,
+   "weight_smooth": 1,
+   "warmth_clo": 0.1,
+   "uses": [
+    "wear",
+    "tie",
+    "walk"
+   ],
+   "features": [
+    "thick_sole",
+    "laces",
+    "grass_lining"
+   ],
+   "pieces": 2,
+   "contents": [
+    {
+     "id": "dry_grass_lining",
+     "name": "dry grass lining",
+     "kind": "insulation",
+     "uses": [
+      "stuff",
+      "replace"
+     ]
+    }
+   ],
+   "shell": {
+    "bones": [
+     "foot_l",
+     "foot_r",
+     "ball_l",
+     "ball_r",
+     "calf_l",
+     "calf_r",
+     "ball_leaf_l",
+     "ball_leaf_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "foot_l",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ],
+      "offset": 0.09
+     }
+    ],
+    "hull": [
+     [
+      "foot_l",
+      "ball_l",
+      "calf_l"
+     ],
+     [
+      "foot_r",
+      "ball_r",
+      "calf_r"
+     ]
+    ]
+   },
+   "photo_query": "prehistoric leather shoes reconstruction | moccasins",
+   "focus_z": 0.04,
+   "cam_dist": 0.9,
+   "sole": {
+    "mm": 6,
+    "col": [
+     0.09,
+     0.06,
+     0.04
+    ],
+    "rough": 0.85,
+    "name": "rawhide"
+   }
+  },
+  {
+   "id": "fur_cap",
+   "name": "fur cap with chin strap",
+   "type": "headwear",
+   "era": 1,
+   "slot": "head",
+   "layer": 1,
+   "kind": "shell",
+   "material": "brown_fur",
+   "ease": 0.02,
+   "thickness": 0.012,
+   "hem_amp": 0.003,
+   "hem_freq": 8.0,
+   "weight_smooth": 0,
+   "warmth_clo": 0.1,
+   "uses": [
+    "wear",
+    "tie"
+   ],
+   "features": [
+    "chin_strap"
+   ],
+   "shell": {
+    "bones": [
+     "Head",
+     "neck_01"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "Head",
+       0.22
+      ],
+      "dir": [
+       0,
+       0.3,
+       1
+      ]
+     }
+    ]
+   },
+   "photo_query": "fur hat bearskin cap",
+   "focus_z": 0.92,
+   "cam_dist": 0.9,
+   "cover_margin": 0.03
+  },
+  {
+   "id": "belt_pouch",
+   "name": "hide belt with drawstring pouch",
+   "type": "belt_pouch",
+   "era": 1,
+   "slot": "waist",
+   "layer": 3,
+   "kind": "set",
+   "material": "smoked_hide",
+   "uses": [
+    "wear",
+    "tie",
+    "open",
+    "store",
+    "take_out"
+   ],
+   "features": [
+    "drawstring",
+    "belt_loop"
+   ],
+   "warmth_clo": 0.0,
+   "contents": [
+    {
+     "id": "flint_scraper",
+     "name": "flint scraper",
+     "kind": "tool",
+     "uses": [
+      "hold",
+      "scrape",
+      "cut"
+     ]
+    },
+    {
+     "id": "bone_awl",
+     "name": "bone awl",
+     "kind": "tool",
+     "uses": [
+      "hold",
+      "pierce",
+      "sew"
+     ]
+    },
+    {
+     "id": "fire_drill",
+     "name": "fire drill and hearth board",
+     "kind": "tool",
+     "uses": [
+      "hold",
+      "make_fire"
+     ]
+    },
+    {
+     "id": "tinder_fungus",
+     "name": "dried tinder fungus",
+     "kind": "material",
+     "uses": [
+      "light",
+      "catch_spark"
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "kind": "shell",
+     "name": "belt",
+     "ease": 0.012,
+     "thickness": 0.004,
+     "hem_amp": 0.0,
+     "weight_smooth": 2,
+     "tris": 1200,
+     "shell": {
+      "bones": [
+       "pelvis",
+       "spine_01",
+       "spine_02"
+      ],
+      "cuts": [
+       {
+        "at": [
+         "pelvis",
+         0.0
+        ],
+        "dir": [
+         0,
+         0,
+         1
+        ],
+        "offset": -0.1
+       },
+       {
+        "at": [
+         "pelvis",
+         0.0
+        ],
+        "dir": [
+         0,
+         0,
+         -1
+        ],
+        "offset": 0.14
+       }
+      ]
+     }
+    },
+    {
+     "kind": "pouch",
+     "material": "buckskin",
+     "size": [
+      0.13,
+      0.05,
+      0.12
+     ],
+     "yaw": 125,
+     "belt_dz": 0.12000000000000001
+    }
+   ],
+   "belt_out": 0.02,
+   "photo_query": "leather drawstring pouch | medieval leather belt pouch",
+   "focus_z": 0.55,
+   "cam_dist": 1.0
+  },
+  {
+   "id": "bone_necklace",
+   "name": "bone bead necklace with stone pendant",
+   "type": "jewellery",
+   "era": 1,
+   "slot": "neck",
+   "layer": 3,
+   "kind": "set",
+   "material": "smoked_hide",
+   "uses": [
+    "wear",
+    "take_off"
+   ],
+   "features": [
+    "pendant"
+   ],
+   "warmth_clo": 0.0,
+   "parts": [
+    {
+     "kind": "necklace",
+     "bead_mm": 9,
+     "droop": 0.07,
+     "pendant": true,
+     "dz": -0.03,
+     "bone": "spine_03",
+     "out": 0.014
+    }
+   ],
+   "photo_query": "bone bead necklace | prehistoric necklace bone beads",
+   "focus_z": 0.78,
+   "cam_dist": 0.8
+  },
+  {
+   "id": "cotton_tee",
+   "name": "cotton t-shirt",
+   "type": "garment_upper",
+   "era": 7,
+   "slot": "torso",
+   "layer": 1,
+   "kind": "shell",
+   "material": "cotton_jersey",
+   "ease": 0.01,
+   "thickness": 0.0015,
+   "hem_amp": 0.0,
+   "weight_smooth": 2,
+   "warmth_clo": 0.09,
+   "uses": [
+    "wear"
+   ],
+   "features": [
+    "ribbed_collar",
+    "hemmed_sleeves"
+   ],
+   "folds": {
+    "amp": 0.005,
+    "wave": 0.06,
+    "joints": [
+     "spine_01",
+     "upperarm_l",
+     "upperarm_r"
+    ]
+   },
+   "shell": {
+    "bones": [
+     "pelvis",
+     "spine_01",
+     "spine_02",
+     "spine_03",
+     "clavicle_l",
+     "clavicle_r",
+     "upperarm_l",
+     "upperarm_r",
+     "thigh_l",
+     "thigh_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "pelvis",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       1
+      ],
+      "offset": 0.09
+     },
+     {
+      "at": [
+       "neck_01",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ],
+      "offset": -0.01
+     },
+     {
+      "at": [
+       "upperarm_l",
+       0.45
+      ],
+      "dir": [
+       [
+        "upperarm_l",
+        1
+       ],
+       [
+        "upperarm_l",
+        0
+       ]
+      ]
+     },
+     {
+      "at": [
+       "upperarm_r",
+       0.45
+      ],
+      "dir": [
+       [
+        "upperarm_r",
+        1
+       ],
+       [
+        "upperarm_r",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   "photo_query": "plain t-shirt worn | navy t-shirt man",
+   "focus_z": 0.68,
+   "cam_dist": 1.9,
+   "bridge": 30,
+   "drape": 0.7
+  },
+  {
+   "id": "denim_jeans",
+   "name": "five-pocket denim jeans",
+   "type": "garment_lower",
+   "era": 7,
+   "slot": "legs",
+   "layer": 1,
+   "kind": "shell",
+   "material": "denim",
+   "ease": 0.009,
+   "thickness": 0.002,
+   "hem_amp": 0.0,
+   "weight_smooth": 2,
+   "warmth_clo": 0.24,
+   "uses": [
+    "wear",
+    "fasten",
+    "store"
+   ],
+   "features": [
+    "pockets",
+    "belt_loops",
+    "button_fly"
+   ],
+   "pieces": 1,
+   "contents": [
+    {
+     "id": "front_pocket_l",
+     "name": "front pocket",
+     "kind": "pocket",
+     "uses": [
+      "store",
+      "take_out"
+     ],
+     "capacity_l": 0.25
+    },
+    {
+     "id": "front_pocket_r",
+     "name": "front pocket",
+     "kind": "pocket",
+     "uses": [
+      "store",
+      "take_out"
+     ],
+     "capacity_l": 0.25
+    },
+    {
+     "id": "back_pocket_l",
+     "name": "back pocket",
+     "kind": "pocket",
+     "uses": [
+      "store",
+      "take_out"
+     ],
+     "capacity_l": 0.2
+    },
+    {
+     "id": "back_pocket_r",
+     "name": "back pocket",
+     "kind": "pocket",
+     "uses": [
+      "store",
+      "take_out"
+     ],
+     "capacity_l": 0.2
+    }
+   ],
+   "folds": {
+    "amp": 0.007,
+    "wave": 0.045,
+    "joints": [
+     "calf_l",
+     "calf_r",
+     "foot_l",
+     "foot_r",
+     "thigh_l",
+     "thigh_r"
+    ]
+   },
+   "shell": {
+    "bones": [
+     "pelvis",
+     "thigh_l",
+     "thigh_r",
+     "calf_l",
+     "calf_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "spine_01",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ],
+      "offset": 0.01
+     },
+     {
+      "at": [
+       "foot_l",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       1
+      ],
+      "offset": -0.025
+     }
+    ]
+   },
+   "photo_query": "blue jeans worn | denim jeans legs",
+   "focus_z": 0.3,
+   "cam_dist": 2.0,
+   "cover_margin": 0.04
+  },
+  {
+   "id": "trainers",
+   "name": "leather trainers",
+   "type": "footwear",
+   "era": 7,
+   "slot": "feet",
+   "layer": 2,
+   "kind": "shell",
+   "material": "white_leather",
+   "ease": 0.008,
+   "thickness": 0.004,
+   "hem_amp": 0.0,
+   "weight_smooth": 1,
+   "warmth_clo": 0.04,
+   "uses": [
+    "wear",
+    "tie",
+    "walk",
+    "run"
+   ],
+   "features": [
+    "laces",
+    "cushioned_sole"
+   ],
+   "pieces": 2,
+   "tris": 4000,
+   "sole": {
+    "mm": 20,
+    "heel_mm": 8,
+    "col": [
+     0.7,
+     0.68,
+     0.64
+    ],
+    "rough": 0.7,
+    "name": "foam"
+   },
+   "shell": {
+    "bones": [
+     "foot_l",
+     "foot_r",
+     "ball_l",
+     "ball_r",
+     "calf_l",
+     "calf_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "foot_l",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ],
+      "offset": 0.03
+     }
+    ],
+    "hull": [
+     [
+      "foot_l",
+      "ball_l",
+      "calf_l"
+     ],
+     [
+      "foot_r",
+      "ball_r",
+      "calf_r"
+     ]
+    ]
+   },
+   "photo_query": "white leather sneakers worn | white trainers on feet",
+   "focus_z": 0.04,
+   "cam_dist": 0.9
+  },
+  {
+   "id": "backpack",
+   "name": "canvas day pack",
+   "type": "bag",
+   "era": 7,
+   "slot": "back",
+   "layer": 3,
+   "kind": "set",
+   "material": "pack_canvas",
+   "uses": [
+    "wear",
+    "carry",
+    "open",
+    "store",
+    "take_out"
+   ],
+   "features": [
+    "zip_main",
+    "front_pocket",
+    "grab_loop",
+    "padded_straps"
+   ],
+   "warmth_clo": 0.0,
+   "contents": [
+    {
+     "id": "water_bottle",
+     "name": "steel water bottle, full",
+     "kind": "drink",
+     "uses": [
+      "hold",
+      "open",
+      "drink",
+      "refill"
+     ]
+    },
+    {
+     "id": "notebook",
+     "name": "lined notebook and pencil",
+     "kind": "tool",
+     "uses": [
+      "hold",
+      "open",
+      "write",
+      "read"
+     ]
+    },
+    {
+     "id": "apple",
+     "name": "apple",
+     "kind": "food",
+     "uses": [
+      "hold",
+      "eat"
+     ]
+    },
+    {
+     "id": "rain_shell",
+     "name": "folded rain jacket",
+     "kind": "garment",
+     "uses": [
+      "hold",
+      "unfold",
+      "wear"
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "kind": "pack",
+     "material": "pack_canvas",
+     "size": [
+      0.28,
+      0.17,
+      0.43
+     ],
+     "bone": "spine_03",
+     "dz": -0.1
+    },
+    {
+     "kind": "shell",
+     "name": "strap_l",
+     "ease": 0.01,
+     "thickness": 0.007,
+     "hem_amp": 0.0,
+     "tris": 1600,
+     "bridge": 20,
+     "shell": {
+      "bones": [
+       "spine_02",
+       "spine_03",
+       "clavicle_l",
+       "neck_01"
+      ],
+      "cuts": [
+       {
+        "at": [
+         "clavicle_l",
+         0.55
+        ],
+        "dir": [
+         1,
+         0,
+         0
+        ],
+        "offset": 0.02
+       },
+       {
+        "at": [
+         "clavicle_l",
+         0.55
+        ],
+        "dir": [
+         -1,
+         0,
+         0
+        ],
+        "offset": 0.02
+       },
+       {
+        "at": [
+         "spine_02",
+         0.35
+        ],
+        "dir": [
+         0,
+         0,
+         1
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "kind": "shell",
+     "name": "strap_r",
+     "ease": 0.01,
+     "thickness": 0.007,
+     "hem_amp": 0.0,
+     "tris": 1600,
+     "bridge": 20,
+     "shell": {
+      "bones": [
+       "spine_02",
+       "spine_03",
+       "clavicle_r",
+       "neck_01"
+      ],
+      "cuts": [
+       {
+        "at": [
+         "clavicle_r",
+         0.55
+        ],
+        "dir": [
+         1,
+         0,
+         0
+        ],
+        "offset": 0.02
+       },
+       {
+        "at": [
+         "clavicle_r",
+         0.55
+        ],
+        "dir": [
+         -1,
+         0,
+         0
+        ],
+        "offset": 0.02
+       },
+       {
+        "at": [
+         "spine_02",
+         0.35
+        ],
+        "dir": [
+         0,
+         0,
+         1
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "photo_query": "backpack worn hiking day pack | rucksack on back",
+   "focus_z": 0.7,
+   "cam_dist": 1.6,
+   "cover_margin": 0.02
+  }
+ ]
+}
