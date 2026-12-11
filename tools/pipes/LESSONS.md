@@ -174,3 +174,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   points; mass centre = length-weighted segment midpoints; cords never prop what stands on them. Check any shape whose points are absolute.
 - A dimension's colours can be lost in the light path, not the maths: minds/dim_render.py renders each dimension's sun and sky
   and gates sky and 18% grey card chromaticity (0.03). The game renderer must pass the same test.
+
+## Stale code on a long pod pass (11 Dec, build thread)
+- Problem: vehicles44 on p37 showed the OLD hatchback (roof slab on bar pillars) although the rebuild was pushed 36 min before the job started.
+- Cause: boot.sh fetches src once per PASS of the queue; p37's pass began before the push, so every job in that pass (vehicles43-46) ran the code of the pass start.
+- Fix: put reruns of changed code on a pod whose next pass starts after the push (or a fresh pod); check the job log's first lines / a known code marker before judging results.
+- Also: a field shot on chapmans_drive washed dark paint to salmon pink and black tyres to white (studio shot of the same glb was right): judge colour on the studio shot too; bike/car moved to derelict_highway_midday.
+- colour_gate top_check: achromatic objects (side saturation < 0.12, e.g. white jet paint) skip the saturation ratios (noise), keep the luma check.

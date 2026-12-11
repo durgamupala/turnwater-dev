@@ -79,7 +79,10 @@ def top_check(r, control=None):
   t, d = t_; iss = []; sr = t[1] / max(d[1], 1e-4); wr = t[2] / d[2] if d[2] > 0.03 else None
   res = {'render': r, 'top': [round(x, 3) for x in t], 'sides': [round(x, 3) for x in d], 'sat_ratio': round(sr, 2)}
   c_ = _tops(control) if control else None
-  if c_ not in (None, 'few'):
+  if d[1] < float(os.environ.get('TOP_ACHRO', '0.12')):   # a white/grey/black object (jet paint, steel): saturation ratios are noise
+    res['achromatic'] = True
+    if t[0] > 2.6 * d[0]: iss.append('top surfaces far brighter than sides (luma %.2f vs %.2f)' % (t[0], d[0]))
+  elif c_ not in (None, 'few'):
     ct, cd = c_; csr = ct[1] / max(cd[1], 1e-4); res['control_sat_ratio'] = round(csr, 2); M = float(os.environ.get('TOP_MARGIN', '0.1'))
     if sr < float(os.environ.get('TOP_SAT_FLOOR', '0.2')): iss.append('top surfaces read grey-white whatever the light (sat ratio %.2f < %.2f)' % (sr, float(os.environ.get('TOP_SAT_FLOOR', '0.2'))))
     if sr < csr - M: iss.append('top surfaces lose more colour than a real scan in the same light (sat ratio %.2f vs control %.2f)' % (sr, csr))
