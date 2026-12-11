@@ -14,7 +14,7 @@ ERA = {   # era palette: how things are made in each era (tools, finish, wear)
 }
 WOOD = {'pine': 'pale yellow-brown pine', 'oak': 'dark brown oak', 'granite': 'grey granite', 'wax': 'dark amber beeswax',
         'rock_salt': 'white rock salt', 'iron': 'dark forged iron', 'bronze': 'golden-brown bronze', 'ice': 'clear ice', 'concrete': 'grey lime concrete'}
-MATQ = {'oak': 'weathered wood texture', 'pine': 'weathered wood texture', 'granite': 'stone wall texture', 'rock_salt': 'salt mine wall',   # 'texture' finds close-ups (invent31: crops vs wide wall/field photos ranked 0.0-0.2)
+MATQ = {'oak': 'weathered wood texture', 'pine': 'weathered wood texture', 'granite': 'stone wall', 'rock_salt': 'salt mine wall',   # 'texture' finds close-ups (invent31: crops vs wide wall/field photos ranked 0.0-0.2)
         'wax': 'raw beeswax', 'hide': 'rawhide'}   # short queries: Commons has few on-topic "close up" photos (NO_REFS)
 STYLE = ('single object, whole object fully in frame and centred, three-quarter view from slightly above, isolated on a plain light grey '
          'studio background, soft even overcast light, no people, no text, sharp focus, photorealistic product photograph')
@@ -77,7 +77,7 @@ def carved(s):
     text = ('an ancient dry-stone tower %s tall: a round tower of rough blocks stacked in courses without mortar (%s), with rings of timber lacing where wood is used, joints staggered, slightly tapering, '
             'a pillar of single great stones rising from its top, weathered, lichen in the joints, %s') % ('%d m' % round(h), woods, ERA['II'].split(':')[0])
     avoid = ['a castle', 'mortar or cement', 'a modern building', 'bricks']
-    photo = {'query': 'broch', 'control_query': 'boulder rock', 'control_scan': 'boulder_01'}
+    photo = {'query': 'round stone tower', 'control_query': 'boulder rock', 'control_scan': 'boulder_01'}
     name = 'ancient dry-stone tower'
   elif s['need'] == 'tower':
     text = ('an ancient hand-built log watchtower %s tall: a tapering crib of whole %s logs laid crosswise in courses, notched at the corners, '
