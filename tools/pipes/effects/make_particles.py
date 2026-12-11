@@ -106,7 +106,10 @@ for f in range(total):
   for s in range(sub):
     # emission: bursts at listed times, or a steady rate
     k = 0
-    if emit.get('rate') and (not FOLD or f < n_fr): k = rng.poisson(emit['rate'] * dt)
+    # gusts: real rain/snow comes in bursts (footage area CV 0.24-0.9, a steady emitter gave 0.03); whole cycles per
+    # loop period so the fold stays exact
+    gm = 1.0 + emit.get('gust', 0.0) * math.sin(2 * math.pi * emit.get('gust_cycles', 2) * (f + s / sub) / n_fr)
+    if emit.get('rate') and (not FOLD or f < n_fr): k = rng.poisson(emit['rate'] * max(gm, 0.0) * dt)
     for em in [emit] + P.get('more_emits', []):
       kk_ = k if em is emit else 0
       for bt in em.get('bursts', []):
@@ -140,7 +143,7 @@ bg = np.array(R.get('backplate_rgb', [0.02, 0.018, 0.016]), np.float32)
 for i, fr in enumerate(frames):
   # lens + atmosphere: a little bloom around hot specks (real lenses flare around points this bright)
   fr = fr + gaussian_filter(fr, (R.get('bloom_px', 2.0), R.get('bloom_px', 2.0), 0)) * R.get('bloom', 0.6)
-  disp = expose(fr, EV, 1.0, R.get('crosstalk', 0.0)).astype(np.float32); al = np.clip(disp.max(-1) * 1.2, 0, 1)
+  disp = expose(fr, EV, 1.0, R.get('crosstalk', 0.0)).astype(np.float32); al = np.clip(disp.max(-1) * R.get('alpha_gain', 1.2), 0, 1)   # water drops: mostly see-through
   Image.fromarray((np.dstack([disp, al]) * 255).astype(np.uint8), 'RGBA').save('%s/flip/%04d.png' % (OUT, i))
   Image.fromarray((np.clip(disp + (1 - al)[..., None] * bg, 0, 1) * 255).astype(np.uint8)).save('%s/shot/%04d.png' % (OUT, i))
 if 'FROZEN' in globals():

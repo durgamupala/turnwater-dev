@@ -105,7 +105,17 @@
    "judge": {
     "subject": "a campfire burning at night",
     "rank_min": 0.2,
-    "realz_min": -2.5
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "dikhololo_night",
+     "pitch": -8,
+     "fov": 70,
+     "height": 0.5,
+     "bottom": 0.9,
+     "ev": -3,
+     "cast_light": 3.0,
+     "albedo": 0.3
+    }
    },
    "atlas": {
     "fill_min": 0.08
@@ -201,7 +211,16 @@
    "judge": {
     "subject": "orange sparks flying in the dark",
     "rank_min": 0.2,
-    "realz_min": -2.5
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "moonless_golf",
+     "pitch": -5,
+     "fov": 60,
+     "height": 0.35,
+     "bottom": 0.7,
+     "ev": -2,
+     "cast_light": 1.0
+    }
    }
   },
   {
@@ -301,7 +320,16 @@
    "judge": {
     "subject": "glowing sparks and embers rising from a fire at night",
     "rank_min": 0.2,
-    "realz_min": -2.5
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "dikhololo_night",
+     "pitch": -4,
+     "fov": 70,
+     "height": 0.75,
+     "bottom": 0.9,
+     "ev": -3,
+     "cast_light": 1.0
+    }
    }
   },
   {
@@ -363,7 +391,15 @@
    "judge": {
     "subject": "a lightning bolt striking the ground at night",
     "rank_min": 0.2,
-    "realz_min": -2.5
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "kloppenheim_02",
+     "pitch": 8,
+     "fov": 80,
+     "height": 0.95,
+     "bottom": 0.97,
+     "ev": -2
+    }
    }
   },
   {
@@ -470,7 +506,15 @@
    "judge": {
     "subject": "grey smoke rising into the sky",
     "rank_min": 0.2,
-    "realz_min": -2.5
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "autumn_field",
+     "pitch": 5,
+     "fov": 70,
+     "height": 0.8,
+     "bottom": 0.95,
+     "albedo": 0.3
+    }
    }
   },
   {
@@ -583,7 +627,15 @@
    "judge": {
     "subject": "a puff of dust kicked up from dry ground",
     "rank_min": 0.2,
-    "realz_min": -2.5
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "rural_asphalt_road",
+     "pitch": -10,
+     "fov": 70,
+     "height": 0.3,
+     "bottom": 0.85,
+     "albedo": 0.5
+    }
    }
   },
   {
@@ -617,7 +669,11 @@
     "drag": 3.0,
     "smoke_life": 1.2,
     "substeps": 2,
-    "pocket_speed": 0.5
+    "pocket_speed": 0.5,
+    "pulse": [
+     0.8,
+     0.7
+    ]
    },
    "quick": {
     "nx": 36,
@@ -685,7 +741,15 @@
    "judge": {
     "subject": "white steam rising from a vent in the ground",
     "rank_min": 0.2,
-    "realz_min": -2.5
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "forest_slope",
+     "pitch": 0,
+     "fov": 70,
+     "height": 0.75,
+     "bottom": 0.95,
+     "albedo": 0.95
+    }
    }
   },
   {
@@ -734,7 +798,9 @@
      "dia_m": 0.002,
      "dia_sigma": 0.35,
      "T0": 290,
-     "T0_sigma": 0
+     "T0_sigma": 0,
+     "gust": 0.7,
+     "gust_cycles": 1
     },
     "wind": 0.8,
     "view_m": [
@@ -749,7 +815,8 @@
     "cell": 256,
     "meter_target": 0.6,
     "meter_pct": 99.9,
-    "bloom": 0.0
+    "bloom": 0.0,
+    "alpha_gain": 0.35
    },
    "real": {
     "query": "heavy rain falling | rain falling slow motion | rain storm street | downpour",
@@ -776,7 +843,16 @@
    "judge": {
     "subject": "heavy rain falling",
     "rank_min": 0.2,
-    "realz_min": -2.5
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "cloudy_vondelpark",
+     "pitch": 0,
+     "fov": 70,
+     "tile": true,
+     "ev": -0.5,
+     "gain": 0.45,
+     "tile_scale": 0.5
+    }
    }
   },
   {
@@ -826,7 +902,9 @@
      "dia_m": 0.006,
      "dia_sigma": 0.35,
      "T0": 270,
-     "T0_sigma": 0
+     "T0_sigma": 0,
+     "gust": 0.8,
+     "gust_cycles": 1
     },
     "turb": 3.0,
     "wind": 0.3,
@@ -842,7 +920,8 @@
     "meter_target": 0.8,
     "meter_pct": 99.9,
     "bloom": 0.8,
-    "bloom_px": 1.5
+    "bloom_px": 1.5,
+    "alpha_gain": 0.9
    },
    "real": {
     "query": "snow falling | snowfall | heavy snowfall | snow falling slow",
@@ -869,7 +948,16 @@
    "judge": {
     "subject": "snow falling",
     "rank_min": 0.2,
-    "realz_min": -2.5
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "snowy_park_01",
+     "pitch": 0,
+     "fov": 70,
+     "tile": true,
+     "ev": -0.7,
+     "gain": 0.8,
+     "tile_scale": 0.5
+    }
    }
   },
   {
@@ -917,8 +1005,8 @@
      "spread_m": 0.005
     },
     "view_m": [
-     1.0,
-     0.8
+     1.6,
+     1.3
     ],
     "view_z0": 0.0,
     "gain": 20000.0,
@@ -957,7 +1045,8 @@
     "meter_target": 0.9,
     "meter_pct": 99.5,
     "bloom": 0.2,
-    "bloom_px": 1.0
+    "bloom_px": 1.0,
+    "alpha_gain": 0.35
    },
    "real": {
     "query": "stone thrown into water splash | water splash | splash slow motion | rock splash lake",
@@ -993,9 +1082,9 @@
    "catalog": "explosions (no gore)",
    "sim": {
     "domain_m": [
-     4.0,
-     4.0,
-     4.4
+     5.0,
+     5.0,
+     5.2
     ],
     "nx": 64,
     "fps": 25,
@@ -1052,7 +1141,8 @@
     ],
     "cell": 256,
     "fade_top": 0.1,
-    "fade_side": 0.08
+    "fade_side": 0.08,
+    "crosstalk": 1.0
    },
    "real": {
     "query": "explosion | controlled explosion | demolition blast | fuel explosion test",
@@ -1082,7 +1172,15 @@
    "judge": {
     "subject": "a small fuel explosion fireball",
     "rank_min": 0.2,
-    "realz_min": -2.5
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "autumn_field",
+     "pitch": 2,
+     "fov": 70,
+     "height": 0.6,
+     "bottom": 0.85,
+     "albedo": 0.3
+    }
    }
   },
   {

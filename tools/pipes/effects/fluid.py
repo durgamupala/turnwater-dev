@@ -104,7 +104,8 @@ class Gas:
     off = s.t * P.get('pocket_speed', 0.35) / s.dx
     sh = int(off) % s.nx; nz = torch.roll(s.noise, shifts=(int(off * 0.7) % s.nz, int(off * 0.6) % s.nx, sh), dims=(0, 1, 2))
     pocket = (nz - 0.35).clamp(min=0) / 0.65
-    pf = P.get('pocket_floor', 0.0); pocket = pf + (1 - pf) * pocket   # floor: a log bed never goes fully dark
+    pf = P.get('pocket_floor', 0.0); pocket = pf + (1 - pf) * pocket
+    if P.get('pulse'): pocket = pocket * max(0.0, 1 + P['pulse'][1] * math.sin(2 * math.pi * P['pulse'][0] * s.t))   # vents puff   # floor: a log bed never goes fully dark
     if on:
       s.fuel = s.fuel + s.src * pocket * P.get('fuel_rate', 6.0) * dt
       if P.get('src_dT', 700.0) > 0: s.T = torch.where(s.src > 0, torch.maximum(s.T, s.Ta + s.src * P.get('src_dT', 700.0) * (0.5 + pocket)), s.T)

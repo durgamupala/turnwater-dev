@@ -15,6 +15,6 @@ for id in $IDS; do
   esac
   python3 $P/atlas.py $R/$id --loop ${LOOP:-12}
   python3 $P/judge.py $S $id $R/$id $R/real
-  rm -rf $R/$id/flip            # atlas holds the frames; keeps the pushed results small
+  rm -rf $R/$id/flip $R/$id/ctx   # atlas holds the frames; keeps the pushed results small
 done
 echo EFFECTS_RUN_DONE

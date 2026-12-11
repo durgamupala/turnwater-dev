@@ -1,0 +1,74 @@
+# Real-photo backplates for judging effects IN CONTEXT. Real footage always shows fire/smoke/rain inside a scene; our
+# isolated card on black read to CLIP as "a black image" -> rank 0 / realness z -4 even when the effect itself was fine.
+# The game composites every effect over the world, so the fair test is the same: our flipbook over a real photo plate.
+#   plate(hdri_id, yaw_deg, pitch_deg, fov_deg, W, H) -> float32 sRGB (H, W, 3) rectilinear crop of a Poly Haven
+#     tonemapped equirect photo (CC0), cached under ~/.cache/tw_plates
+#   composite(flip_rgba, plate, spec) -> sRGB frame: premultiplied emissive RGB + A * scene light * albedo + (1-A) * plate
+import os, sys, json, math, urllib.request, numpy as np
+from PIL import Image
+CACHE = os.path.expanduser('~/.cache/tw_plates')
+
+def _equirect(hid):
+  os.makedirs(CACHE, exist_ok=True); p = os.path.join(CACHE, hid + '.jpg')
+  if not os.path.exists(p):
+    get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'tw-pipes/1.0'}), timeout=120).read()
+    info = json.loads(get('https://api.polyhaven.com/files/' + hid))
+    open(p + '.part', 'wb').write(get(info['tonemapped']['url'])); os.replace(p + '.part', p)
+  im = Image.open(p).convert('RGB')
+  if im.size[0] > 4096: im = im.resize((4096, 2048), Image.LANCZOS)
+  return np.asarray(im, np.float32) / 255
+
+def plate(hid, yaw=0.0, pitch=0.0, fov=60.0, W=640, H=640):
+  E = _equirect(hid); h, w = E.shape[:2]
+  f = 0.5 * W / math.tan(math.radians(fov) / 2)
+  xs, ys = np.meshgrid(np.arange(W) - W / 2 + 0.5, np.arange(H) - H / 2 + 0.5)
+  d = np.stack([xs, np.full_like(xs, f), -ys], -1); d /= np.linalg.norm(d, axis=-1, keepdims=True)
+  cp, sp = math.cos(math.radians(pitch)), math.sin(math.radians(pitch))
+  y2 = d[..., 1] * cp - d[..., 2] * sp; z2 = d[..., 1] * sp + d[..., 2] * cp; x2 = d[..., 0]
+  lon = np.arctan2(x2, y2) + math.radians(yaw); lat = np.arcsin(np.clip(z2, -1, 1))
+  u = ((lon / (2 * math.pi) + 0.5) % 1) * (w - 1); v = (0.5 - lat / math.pi) * (h - 1)
+  return E[v.astype(int), u.astype(int)]
+
+def composite(fl, P, S):
+  # fl: (h, w, 4) float 0..1 flipbook frame (RGB premultiplied emissive, A coverage); P: plate (H, W, 3)
+  # S: {'height': card height as share of plate height, 'bottom': card bottom row as share, 'albedo': smoke albedo,
+  #     'tile': True for sheets that cover the whole view (rain, snow)}
+  H, W = P.shape[:2]; out = P.copy()
+  amb = P.reshape(-1, 3).mean(0) * S.get('light_gain', 1.6)          # scene light reaching the effect ~ plate average
+  if S.get('tile'):
+    # a tiling sheet sits some metres away: tile_scale = card width as share of the view (2 m sheet, ~6 m view)
+    tw = max(8, int(W * S.get('tile_scale', 0.33))); im = Image.fromarray((fl * 255).astype(np.uint8), 'RGBA')
+    im = np.asarray(im.resize((tw, H), Image.LANCZOS), np.float32) / 255      # sheets tile sideways only (tile_x)
+    im = np.tile(im, (1, int(math.ceil(W / tw)), 1))[:, :W] * S.get('gain', 1.0); y0, x0 = 0, 0
+  else:
+    ch = int(H * S.get('height', 0.55)); cw = max(1, int(fl.shape[1] * ch / fl.shape[0]))
+    if cw > W: cw = W; ch = int(fl.shape[0] * W / fl.shape[1])
+    im = np.asarray(Image.fromarray((fl * 255).astype(np.uint8), 'RGBA').resize((cw, ch), Image.LANCZOS), np.float32) / 255
+    y0 = int(H * S.get('bottom', 0.88)) - ch; x0 = (W - cw) // 2
+    yc0, xc0 = max(0, -y0), max(0, -x0); y0, x0 = max(0, y0), max(0, x0); im = im[yc0:yc0 + H - y0, xc0:xc0 + W - x0]
+  hh, ww = im.shape[:2]; a = im[..., 3:4]
+  if S.get('cast_light', 0) and not S.get('tile'):
+    # an emissive effect lights its surroundings: plate x (1 + flux / (r^2 + r0^2)) around the base, flux from the card
+    flux = im[..., :3].reshape(-1, 3).mean(0) * S['cast_light']; yy, xx = np.mgrid[0:H, 0:W]
+    r2 = ((xx - (x0 + ww / 2)) / ww) ** 2 + ((yy - (y0 + hh * 0.9)) / ww) ** 2
+    out = np.clip(out * (1 + flux[None, None] / (r2[..., None] + 0.08)), 0, 1)
+  reg = out[y0:y0 + hh, x0:x0 + ww]
+  out[y0:y0 + hh, x0:x0 + ww] = np.clip(im[..., :3] + a * amb * S.get('albedo', 0.35) + (1 - a) * reg, 0, 1)
+  return out
+
+def context_frames(flip_dir, out_dir, S, every=1):
+  import glob
+  os.makedirs(out_dir, exist_ok=True)
+  P = plate(S['hdri'], S.get('yaw', 0), S.get('pitch', 0), S.get('fov', 60), S.get('W', 640), S.get('H', 640))
+  if S.get('ev'):   # plates are tonemapped photos: darken in linear (night plates are long exposures, footage is not)
+    P = np.clip(((P ** 2.2) * 2 ** S['ev']) ** (1 / 2.2), 0, 1)
+  outs = []
+  for i, f in enumerate(sorted(glob.glob(os.path.join(flip_dir, '*.png')))[::every]):
+    fl = np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255
+    o = os.path.join(out_dir, '%04d.jpg' % i); Image.fromarray((composite(fl, P, S) * 255).astype(np.uint8)).save(o, quality=92); outs.append(o)
+  return outs
+
+if __name__ == '__main__':
+  spec = json.load(open(sys.argv[1])); fid, fd = sys.argv[2], sys.argv[3]
+  E = next(e for e in spec['effects'] if e['id'] == fid)
+  print(len(context_frames(os.path.join(fd, 'flip'), os.path.join(fd, 'ctx'), E['judge']['context'])), 'context frames')

@@ -13,6 +13,13 @@ E = next(e for e in json.load(open(SPEC))['effects'] if e['id'] == ID); kind = E
 ours_fr = sorted(glob.glob(os.path.join(FD, 'shot', '*.png'))); fps = json.load(open(os.path.join(FD, 'fx_meta.json')))['fps']
 ft = json.load(open(os.path.join(RD, ID, 'footage.json'))); clips = ft['clips']
 ours = measure.measure(ours_fr, fps, kind)
+# CLIP sees our effect IN CONTEXT (flipbook over a real Poly Haven photo plate, as the game composites it): real
+# footage always has a scene around the fire/smoke, an isolated card on black reads as 'a black image' (backplate.py)
+clip_fr = ours_fr
+if J.get('context'):
+  try:
+    import backplate; clip_fr = backplate.context_frames(os.path.join(FD, 'flip'), os.path.join(FD, 'ctx'), J['context'])
+  except Exception as ex: print('context plate failed, judging on black:', ex, flush=True)
 issues = []; V = {'id': ID, 'kind': kind, 'real_clips': [{'title': c['title'], 'page': c['page']} for c in clips]}
 if len(clips) < 3: issues.append('only %d real clips (need 3+): bar not trustworthy' % len(clips))
 ok, st = measure.judge(ours, clips, kind); V['stats'] = st
@@ -38,7 +45,7 @@ try:
   R = []; Rall = []
   for c in clips:
     fr = sorted(glob.glob(os.path.join(RD, ID, 'frames', c['tag'] + '_*.jpg'))); m, a = clip_mean(fr); R.append(m); Rall.append(a)
-  R = np.array(R); o, oa = clip_mean(ours_fr)
+  R = np.array(R); o, oa = clip_mean(clip_fr)
   C = R.mean(0); loo = np.array([(R[i] @ ((C * len(R) - R[i]) / (len(R) - 1))) / np.linalg.norm((C * len(R) - R[i]) / (len(R) - 1)) for i in range(len(R))])
   sim = float(o @ C / np.linalg.norm(C)); rank = float((loo < sim).mean())
   subj = J.get('subject', E.get('catalog', ID))
@@ -66,7 +73,7 @@ if Ph:
 V['ours'] = {k: v for k, v in ours.items() if not isinstance(v, list)}; V['issues'] = issues; V['verdict'] = 'PASS' if not issues else 'FIX'
 json.dump(V, open(os.path.join(FD, 'verdict.json'), 'w'), indent=1)
 # sheet: ours on top, three real clips below, 6 frames each, same height
-H = 200; rows = [('OURS ' + ID, ours_fr)] + [('REAL ' + c['title'][5:60], sorted(glob.glob(os.path.join(RD, ID, 'frames', c['tag'] + '_*.jpg')))) for c in clips[:3]]
+H = 200; rows = [('OURS ' + ID, ours_fr)] + ([('OURS IN CONTEXT', clip_fr)] if clip_fr is not ours_fr else []) + [('REAL ' + c['title'][5:60], sorted(glob.glob(os.path.join(RD, ID, 'frames', c['tag'] + '_*.jpg')))) for c in clips[:3]]
 cells = []
 for lab, fr in rows:
   pick = [fr[int(i)] for i in np.linspace(0, len(fr) - 1, 6)] if fr else []
