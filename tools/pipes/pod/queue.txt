@@ -217,3 +217,4 @@ vehicles22@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/resul
 invent37@p33: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent37
 props33@p32: mkdir -p /workspace/results/era1v28 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v28/ && rm -rf /workspace/results/era1v28/final/shots /workspace/results/era1v28/final/photo /workspace/results/era1v28/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v28 --shots-only
 build23@p32: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build23 2
+props34@p32: mkdir -p /workspace/results/era1v29 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v29/ && rm -rf /workspace/results/era1v29/final/shots /workspace/results/era1v29/final/photo /workspace/results/era1v29/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v29 --shots-only
