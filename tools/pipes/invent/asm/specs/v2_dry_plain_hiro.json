@@ -1,0 +1,160 @@
+{
+ "id": "v2_dry_plain_hiro",
+ "name": "hiro",
+ "size": 1.0,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "rough stone surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   1.0,
+   1.0,
+   0.152
+  ],
+  "mass_kg": 34.36,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "granite wall",
+     "material": "granite",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.075
+     ],
+     "size": [
+      0.4,
+      0.2,
+      0.15
+     ]
+    },
+    {
+     "id": "P2",
+     "name": "ochre film",
+     "material": "ochre",
+     "shape": "sheet",
+     "c": [
+      0,
+      0,
+      0.15009999999999998
+     ],
+     "size": [
+      0.4,
+      0.2,
+      0.0002
+     ]
+    },
+    {
+     "id": "P3",
+     "name": "beeswax film",
+     "material": "beeswax",
+     "shape": "sheet",
+     "c": [
+      0,
+      0,
+      0.15119999999999997
+     ],
+     "size": [
+      1.0,
+      1.0,
+      0.002
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0.15
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.004,
+     "material": "resin"
+    },
+    {
+     "id": "J2",
+     "a": "P2",
+     "b": "P3",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0.1502
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.004,
+     "material": "beeswax"
+    }
+   ],
+   "function": {
+    "kind": "record_years",
+    "record_years": 30000.0
+   },
+   "uses": [
+    {
+     "kind": "read",
+     "at": [
+      0.0,
+      0.0,
+      0.1216
+     ]
+    }
+   ]
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "coloured earth with fat or resin stays where it is put",
+  "how": "make P1: split and dressed granite into a slab (length 0.4, width 0.2, thickness 0.15); make P2: ground and painted ochre into a film (length 0.4, width 0.2, thickness 0.0002); make P3: melted on as a coat beeswax into a film (length 1.0, width 1.0, thickness 0.002); join P2 to P1: painted on, bound into the surface; join P3 to P1: glue joint",
+  "does": "keeps marks 30000 years",
+  "numbers": {
+   "years": 30000.0
+  }
+ },
+ "engine": {
+  "need": "record_years",
+  "gaps_closed": {
+   "memory": 0.052
+  },
+  "people": "Huto",
+  "place": "dry_plain",
+  "materials": [
+   "beeswax",
+   "granite",
+   "ochre"
+  ],
+  "kind": "invention",
+  "name": "hiro"
+ }
+}

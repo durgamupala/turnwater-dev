@@ -1,0 +1,139 @@
+{
+ "id": "v2_frost_steppe_kise",
+ "name": "kise",
+ "size": 1.973,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "weathered wood grain close up",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   0.159,
+   0.159,
+   1.973
+  ],
+  "mass_kg": 4.15,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "pine fuel",
+     "material": "pine",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.0795
+     ],
+     "size": [
+      0.159,
+      0.159,
+      0.159
+     ]
+    },
+    {
+     "id": "P2",
+     "name": "bone shaft",
+     "material": "bone",
+     "shape": "rod",
+     "p0": [
+      0,
+      0,
+      0.159
+     ],
+     "p1": [
+      0,
+      0,
+      1.959
+     ],
+     "r": 0.01385
+    },
+    {
+     "id": "P3",
+     "name": "flint blade",
+     "material": "flint",
+     "shape": "plank",
+     "c": [
+      0,
+      0,
+      1.963
+     ],
+     "size": [
+      0.12,
+      0.04,
+      0.008
+     ]
+    }
+   ],
+   "joints": [],
+   "function": {
+    "kind": "pierce",
+    "cut": 1.0,
+    "edge_mohs": 7.0,
+    "pierce": 1.0,
+    "fire_T": 800,
+    "heat_W": 3000.0
+   },
+   "uses": [
+    {
+     "kind": "cut",
+     "at": [
+      0.0,
+      0.0,
+      1.5784000000000002
+     ]
+    },
+    {
+     "kind": "heat",
+     "at": [
+      0.0,
+      0.0,
+      1.5784000000000002
+     ]
+    }
+   ]
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "fire can be made and kept; it cooks, warms and lights; stone that breaks like glass leaves an edge sharper than any tooth",
+  "how": "make P1: gathered pine into a lump (approx_size 0.159); make P2: cut bone into a rod (length 1.8, diameter 0.0277); make P3: knapped flint into a slab (length 0.12, width 0.04, thickness 0.008); join P2 to P1: held inside or set on (contents, not fastened); join P3 to P1: held inside or set on (contents, not fastened)",
+  "does": "cuts (1.00), pierces (1.00), fires to 800 C",
+  "numbers": {
+   "mohs": 7.0,
+   "cut": 1.0,
+   "T_C": 800
+  }
+ },
+ "engine": {
+  "need": "pierce",
+  "gaps_closed": {
+   "food": 0.132,
+   "danger": 0.062
+  },
+  "people": "Zugu",
+  "place": "frost_steppe",
+  "materials": [
+   "bone",
+   "flint",
+   "pine"
+  ],
+  "kind": "invention",
+  "name": "kise"
+ }
+}

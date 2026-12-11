@@ -1,0 +1,165 @@
+{
+ "id": "v2_salt_shore_rolami",
+ "name": "rolami",
+ "size": 1.887,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "fired clay pottery surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   0.12,
+   0.065,
+   1.887
+  ],
+  "mass_kg": 2.65,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "clay lump",
+     "material": "clay",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.0325
+     ],
+     "size": [
+      0.065,
+      0.065,
+      0.065
+     ]
+    },
+    {
+     "id": "P2",
+     "name": "obsidian blade",
+     "material": "obsidian",
+     "shape": "plank",
+     "c": [
+      0,
+      0,
+      0.069
+     ],
+     "size": [
+      0.12,
+      0.04,
+      0.008
+     ]
+    },
+    {
+     "id": "P3",
+     "name": "bone shaft",
+     "material": "bone",
+     "shape": "rod",
+     "p0": [
+      0,
+      0,
+      0.07300000000000001
+     ],
+     "p1": [
+      0,
+      0,
+      1.873
+     ],
+     "r": 0.01385
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0.065
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.004,
+     "material": "resin"
+    },
+    {
+     "id": "J2",
+     "a": "P2",
+     "b": "P3",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0.073
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.004,
+     "material": "resin"
+    }
+   ],
+   "function": {
+    "kind": "cut",
+    "cut": 0.945,
+    "edge_mohs": 5.5,
+    "pierce": 0.917
+   },
+   "uses": [
+    {
+     "kind": "cut",
+     "at": [
+      0.0,
+      0.0,
+      1.5096
+     ]
+    }
+   ]
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "stone that breaks like glass leaves an edge sharper than any tooth",
+  "how": "make P1: gathered clay into a lump (approx_size 0.065); make P2: knapped obsidian into a slab (length 0.12, width 0.04, thickness 0.008); make P3: cut bone into a rod (length 1.8, diameter 0.0277); join P2 to P1: luted with wet clay and fired; join P3 to P1: luted with wet clay and fired",
+  "does": "cuts (0.94), pierces (0.92)",
+  "numbers": {
+   "mohs": 5.5,
+   "cut": 0.945
+  }
+ },
+ "engine": {
+  "need": "cut",
+  "gaps_closed": {
+   "food": 0.007,
+   "danger": 0.013
+  },
+  "people": "Fapi",
+  "place": "salt_shore",
+  "materials": [
+   "bone",
+   "clay",
+   "obsidian"
+  ],
+  "kind": "invention",
+  "name": "rolami"
+ }
+}

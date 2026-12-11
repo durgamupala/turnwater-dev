@@ -1,0 +1,216 @@
+{
+ "id": "v2_dry_plain_gatisa",
+ "name": "gatisa",
+ "size": 3.26,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "raw leather hide texture",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   3.0,
+   2.0,
+   3.26
+  ],
+  "mass_kg": 22.29,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "hide sail",
+     "material": "hide",
+     "shape": "sheet",
+     "c": [
+      0,
+      0,
+      0.002
+     ],
+     "size": [
+      3.0,
+      2.0,
+      0.004
+     ]
+    },
+    {
+     "id": "P2",
+     "name": "pine pole",
+     "material": "pine",
+     "shape": "rod",
+     "p0": [
+      0,
+      0,
+      0.004
+     ],
+     "p1": [
+      0,
+      0,
+      3.004
+     ],
+     "r": 0.02615
+    },
+    {
+     "id": "P3",
+     "name": "stoneware vessel",
+     "material": "stoneware",
+     "shape": "bowl",
+     "c": [
+      0,
+      0,
+      3.004
+     ],
+     "r": 0.164,
+     "depth": 0.234,
+     "wall": 0.008
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      0.004
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "bast_fibre",
+     "wraps": 4,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    },
+    {
+     "id": "J2",
+     "a": "P2",
+     "b": "P3",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      3.004
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "bast_fibre",
+     "wraps": 4,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    }
+   ],
+   "function": {
+    "kind": "travel_kmd",
+    "cord_N": 49.1,
+    "holds_L": 18,
+    "dry_store": 1.0,
+    "sealed": 1.0,
+    "boil": 1.0,
+    "shelter_UA": 79.7,
+    "float_kg": 214.0,
+    "travel_kmd": 130.0
+   },
+   "uses": [
+    {
+     "kind": "drive",
+     "at": [
+      0.0,
+      0.0,
+      2.608
+     ]
+    },
+    {
+     "kind": "heat",
+     "at": [
+      0.0,
+      0.0,
+      2.608
+     ]
+    },
+    {
+     "kind": "hold",
+     "at": [
+      0.0,
+      0.0,
+      2.608
+     ]
+    },
+    {
+     "kind": "store",
+     "at": [
+      0.0,
+      0.0,
+      2.608
+     ]
+    },
+    {
+     "kind": "use",
+     "at": [
+      0.0,
+      0.0,
+      2.608
+     ]
+    }
+   ]
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "fire can be made and kept; it cooks, warms and lights; stuff lighter than water rides on it and carries weight; fibres twisted together hold far more than loose ones; wind pushes hard on a wide sheet",
+  "how": "make P1: woven hide into a cloth (length 3.0, width 2.0, thickness 0.004); make P2: cut and shaved pine into a rod (length 3.0, diameter 0.0523); make P3: coiled wet and fired stoneware into a hollow (inner_radius 0.156, height 0.234, wall 0.008); join P2 to P1: lashing; join P3 to P1: lashing",
+  "does": "holds 49 N, holds 18.0 litres, boils water, shelters (loses 79 W per degree), floats 214 kg, travels 130 km a day",
+  "numbers": {
+   "sigma_MPa": 20,
+   "efficiency": 0.25,
+   "F_N": 155.52,
+   "L": 18,
+   "heatproof": true,
+   "A_m2": 40,
+   "t_m": 0.02,
+   "k": 0.04,
+   "UA_W_K": 79.7015,
+   "rho_mean": 375.4386,
+   "V_m3": 0.342,
+   "kg": 213.6,
+   "v_ms": 3.6
+  }
+ },
+ "engine": {
+  "need": "travel_kmd",
+  "gaps_closed": {
+   "travel": 0.26
+  },
+  "people": "Huto",
+  "place": "dry_plain",
+  "materials": [
+   "hide",
+   "pine",
+   "stoneware"
+  ],
+  "kind": "invention",
+  "name": "gatisa"
+ }
+}

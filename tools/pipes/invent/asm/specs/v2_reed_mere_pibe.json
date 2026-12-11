@@ -1,0 +1,146 @@
+{
+ "id": "v2_reed_mere_pibe",
+ "name": "pibe",
+ "size": 1.881,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "rough stone surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   0.06,
+   0.06,
+   1.881
+  ],
+  "mass_kg": 6.43,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "glass shaft",
+     "material": "glass",
+     "shape": "rod",
+     "p0": [
+      0,
+      0,
+      0.0
+     ],
+     "p1": [
+      0,
+      0,
+      1.8
+     ],
+     "r": 0.0205
+    },
+    {
+     "id": "P2",
+     "name": "stoneware lump",
+     "material": "stoneware",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      1.83
+     ],
+     "size": [
+      0.06,
+      0.06,
+      0.06
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      1.8
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "bast_fibre",
+     "wraps": 4,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    }
+   ],
+   "function": {
+    "kind": "pierce",
+    "cut": 1.0,
+    "edge_mohs": 6.0,
+    "pierce": 1.0,
+    "height_m": 5.0,
+    "clock_s": 2.016
+   },
+   "uses": [
+    {
+     "kind": "cut",
+     "at": [
+      0.0,
+      0.0,
+      1.5048000000000001
+     ]
+    },
+    {
+     "kind": "use",
+     "at": [
+      0.0,
+      0.0,
+      1.5048000000000001
+     ]
+    }
+   ]
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "stone that breaks like glass leaves an edge sharper than any tooth; a weight on a cord swings in the same time, however wide",
+  "how": "make P1: drawn hot glass into a rod (length 1.8, diameter 0.041); make P2: made stoneware into a lump (approx_size 0.06); join P2 to P1: lashing",
+  "does": "cuts (1.00), pierces (1.00), stands 5 m, swings every 2.02 s",
+  "numbers": {
+   "mohs": 6.0,
+   "cut": 1.0,
+   "h_m": 5.0,
+   "L_m": 1.0,
+   "g": 9.7132,
+   "T_s": 2.016
+  }
+ },
+ "engine": {
+  "need": "pierce",
+  "gaps_closed": {
+   "danger": 0.021
+  },
+  "people": "Hunu",
+  "place": "reed_mere",
+  "materials": [
+   "glass",
+   "stoneware"
+  ],
+  "kind": "invention",
+  "name": "pibe"
+ }
+}

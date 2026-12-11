@@ -1,0 +1,87 @@
+{
+ "id": "v2_salt_shore_paka",
+ "name": "paka",
+ "size": 0.061,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "rough stone surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   0.061,
+   0.061,
+   0.061
+  ],
+  "mass_kg": 0.5,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "salt lump",
+     "material": "salt",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.0305
+     ],
+     "size": [
+      0.061,
+      0.061,
+      0.061
+     ]
+    }
+   ],
+   "joints": [],
+   "function": {
+    "kind": "keep_days",
+    "keep_days": 180
+   },
+   "uses": [
+    {
+     "kind": "store",
+     "at": [
+      0.0,
+      0.0,
+      0.05
+     ]
+    }
+   ]
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "meat rubbed with salt does not rot",
+  "how": "make P1: made salt into a lump (approx_size 0.061)",
+  "does": "keeps food 180 days",
+  "numbers": {}
+ },
+ "engine": {
+  "need": "keep_days",
+  "gaps_closed": {
+   "food": 0.095
+  },
+  "people": "Fapi",
+  "place": "salt_shore",
+  "materials": [
+   "salt"
+  ],
+  "kind": "invention",
+  "name": "paka"
+ }
+}
