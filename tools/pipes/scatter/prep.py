@@ -1,6 +1,6 @@
 # Ground cover pipeline, Blender step: join, decimate to a budget (LOD0) + 30% (LOD1), base at z=0, export glb.
 #   python prep.py -- IN.gltf OUT.glb TRIS NAME
-import bpy, sys, mathutils
+import bpy, sys, os, mathutils
 a = sys.argv[sys.argv.index('--') + 1:]; IN, OUT, TRIS, NAME = a[0], a[1], int(a[2]), a[3]; SPLIT = (a[4] != '0') if len(a) > 4 else True
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN)
 # Poly Haven ships several variants side by side (grass clumps, stones): keep each as its own variant node set
@@ -98,4 +98,5 @@ lods = sizes
 bpy.ops.object.select_all(action='DESELECT')
 for o in bpy.context.scene.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_format='GLB')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(OUT))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 print('PREP', NAME, 'variants', len(sizes), 'sizes', sizes[:4])

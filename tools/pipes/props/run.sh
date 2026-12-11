@@ -75,6 +75,8 @@ for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb
   [ -f $R/final/${id}_d_bl.glb ] && mv $R/final/${id}_d_bl.glb $g
   $GT webp $g $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
 done
+# low sheen written into every final glb (qa/low_spec.py: dry natural materials get KHR specular 0.3, owner 11 Dec)
+python3 $(dirname $P)/qa/low_spec.py $R/final/*.glb | cut -c1-120
 # photo bar on the finalists: studio shot (how real objects are photographed for reference) + in-situ shot,
 # both scored against real photos of the thing; result lands in final/photo/photo_ref.json
 mkdir -p $R/final/shots
@@ -123,8 +125,8 @@ EOF
 python3 $(dirname $P)/qa/photo_ref.py $R/final/photo_items.json $R/final/photo || true
 # object colour (build thread's invent/colour_gate.py): the item's own pixels vs the objects in real photos; catches
 # bleached/pale items that whole-frame stats miss (owner 11 Dec: pale quern, white sledge)
-python3 -c "import json;print(json.dumps([dict(id=i['id'],query=i['query'],renders=[r for r in i['renders'] if r.endswith('_studio.png') and '/control_' not in r],tops=[r for r in i['renders'] if r.endswith('_field.png')]) for i in json.load(open('$R/final/photo_items.json'))]))" > $R/final/colour_items.json
-python3 $(dirname $P)/invent/colour_gate.py $R/final/colour_items.json $R/final/photo/colour.json > $R/final/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/final/colour.log)"
+python3 -c "import json;print(json.dumps([dict(id=i['id'],query=i['query'],renders=[r for r in i['renders'] if r.endswith('_studio.png') and '/control_' not in r],tops=[r for r in i['renders'] if r.endswith('_field.png')],glbs=['$R/final/%s.glb' % i['id']]) for i in json.load(open('$R/final/photo_items.json'))]))" > $R/final/colour_items.json
+python3 $(dirname $P)/qa/colour_gate.py $R/final/colour_items.json $R/final/photo/colour.json > $R/final/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/final/colour.log)"
 grep -h '^COLOUR' $R/final/colour.log | cut -c1-200 || true
 # usability: what each item is for, measured and checked (water held, grip, seat, one-person carry)
 mkdir -p $R/final/use

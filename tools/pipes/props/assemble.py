@@ -389,5 +389,6 @@ for o, _ in lods: o.select_set(True)
 info['size_m'] = [round(hi[i] - lo[i], 3) for i in range(3)]; info['tris'] = [n for _, n in lods]
 lods[0][0]['tw'] = json.dumps({'made_by': 'assemble.py', 'recipe': RECIPE, 'sources': info['sources']})
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '_bl.glb')))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 json.dump(info, open(os.path.join(OUT, ID + '_assemble.json'), 'w'), indent=1)
 print('ASSEMBLE_DONE', ID, json.dumps(info))

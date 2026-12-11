@@ -115,6 +115,7 @@ for i, (o, n) in enumerate(lods): o.location.x = 0
 bpy.ops.object.select_all(action='DESELECT')
 for o, _ in lods: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '.glb'), use_selection=True, export_format='GLB', export_image_format='AUTO')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '.glb')))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 
 # ---------- quality renders ----------
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'

@@ -146,4 +146,5 @@ root['tw'] = json.dumps({'kind': 'building', 'era': 'I', 'type': 'longhouse', 'e
                          'sources': 'Poly Haven CC0 scans; proportions from excavated/reconstructed Neolithic longhouses'})
 for o in sc.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(OUT))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 print('LONGHOUSE_DONE', OUT, json.dumps({'len': LEN, 'wid': WID, 'wall_h': HW, 'ridge': zR}))

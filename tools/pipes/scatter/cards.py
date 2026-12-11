@@ -190,6 +190,7 @@ for o in list(sc.objects):
 for o in sc.objects: o.select_set(True)
 n0 = sum(len(p.vertices) - 2 for p in l0.data.polygons); n1 = sum(len(p.vertices) - 2 for p in l1.data.polygons)
 bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_format='GLB')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(OUT))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 dims = [round(float(x), 2) for x in (mx - mn)]
 if n0 > TRIS * 2: print('BUDGET_FAIL', NAME, n0, 'want', TRIS)
 print('CARDS', json.dumps({'id': NAME, 'leaf_faces': nl, 'bark_tris': nb, 'lod_tris': [n0, n1], 'cards': [len(q0), len(q1)], 'atlas_cover': round(cover, 3)}))
