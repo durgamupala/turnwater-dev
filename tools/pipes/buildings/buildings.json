@@ -1201,6 +1201,100 @@
     2,
     3
    ]
+  },
+  {
+   "id": "e7_apartment_tower",
+   "era": "VII",
+   "type": "apartment tower",
+   "plan": "core",
+   "W": 24.0,
+   "D": 16.0,
+   "storeys": 14,
+   "storey_h": 3.0,
+   "wall_ext": 0.35,
+   "wall_int": 0.15,
+   "kit": "modern_flat",
+   "room_kit": "flat",
+   "window": [
+    1.8,
+    1.6,
+    0.6
+   ],
+   "balconies": true,
+   "floors": [
+    [
+     "shop",
+     "shop",
+     "shop",
+     "shop"
+    ],
+    [
+     "flat",
+     "flat",
+     "flat",
+     "flat"
+    ]
+   ],
+   "units": {
+    "flat": [
+     "living:1.7",
+     "bed:1.1",
+     "bath:0.75"
+    ]
+   },
+   "photo": {
+    "out": "residential tower | high rise apartment building | modern apartment tower",
+    "in": "modern apartment living room | apartment kitchen interior | high rise apartment interior",
+    "backplate": "suburban_parking_area"
+   },
+   "storeys_range": [
+    10,
+    20
+   ]
+  },
+  {
+   "id": "e4_townhouse",
+   "era": "IV",
+   "type": "town house",
+   "plan": "hall",
+   "W": 6.5,
+   "D": 11.0,
+   "storeys": 3,
+   "storey_h": 3.0,
+   "wall_ext": 0.4,
+   "wall_int": 0.12,
+   "hall_side": "right",
+   "hall_w": 2.0,
+   "kit": "brick_slate",
+   "room_kit": "era4",
+   "window": [
+    1.2,
+    2.1,
+    0.6
+   ],
+   "party_walls": true,
+   "ridge": "x",
+   "floors": [
+    [
+     "L/living:1.0",
+     "L/kitchen:1.0"
+    ],
+    [
+     "L/bed:1.1",
+     "L/bath:0.6",
+     "R/wc:0.3",
+     "R/bed:0.7"
+    ],
+    [
+     "L/bed:1.0",
+     "L/bed:1.0"
+    ]
+   ],
+   "photo": {
+    "out": "georgian town house | brick town house | three storey terraced house",
+    "in": "georgian house interior | town house living room | period house bedroom",
+    "backplate": "german_town_street"
+   }
   }
  ]
 }
