@@ -4,3 +4,4 @@ space2@p38: PY=python3 bash $SRC/tools/pipes/space/run_stars.sh /workspace/resul
 space3@p38: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space3 era7_crew_launcher
 space4@p38: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space4 4096 "warm_giant_ice_moon warm_giant_dark_moon ringed_giant_ice_moon asteroid_rubble"
 space5@p38: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space5 era8_orbital_station
+space6@p38: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space6 4096 "ember_sister"

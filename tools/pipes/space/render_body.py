@@ -87,8 +87,32 @@ den = math_('ADD', cmax(ci.outputs['Value']), cmax(ce.outputs['Value']))
 two = N.new('ShaderNodeValue'); two.outputs[0].default_value = 2.0
 fac = math_('MINIMUM', math_('DIVIDE', two.outputs[0], den), v=6.0)
 mul = N.new('ShaderNodeVectorMath'); mul.operation = 'SCALE'; L.new(ta.outputs[0], mul.inputs[0]); L.new(fac, mul.inputs['Scale'])
-L.new(mul.outputs[0], dif.inputs['Color'])
+if os.environ.get('LAW', 'lunar') == 'lambert':   # dusty worlds with air: the dust layer scatters more like a matte surface
+  L.new(ta.outputs[0], dif.inputs['Color'])
+else: L.new(mul.outputs[0], dif.inputs['Color'])
 ob.data.materials.append(m)
+ob.rotation_euler[2] = math.radians(float(os.environ.get('YAW_DEG', '0')))   # turn the globe to show another face
+# thin air with dust: an exponential shell (scale height H, vertical dust optical depth tau) that scatters forward
+# (dust grains ~1.5 um, g ~ 0.6) and reddens; it lifts the shadows, softens the terminator and shows as a limb haze
+if os.environ.get('ATMO'):
+  Hk, tau, hr, hg, hb = [float(x) for x in os.environ['ATMO'].split(',')]
+  h1 = Hk / RKM; top = 1.0 + 8 * h1
+  bpy.ops.mesh.primitive_uv_sphere_add(segments=128, ring_count=64, radius=top); sh = bpy.context.object
+  ma = bpy.data.materials.new('air'); ma.use_nodes = True; an = ma.node_tree; AN = an.nodes; AL = an.links
+  for x_ in list(AN): AN.remove(x_)
+  ao = AN.new('ShaderNodeOutputMaterial'); vs = AN.new('ShaderNodeVolumePrincipled'); AL.new(vs.outputs[0], ao.inputs['Volume'])
+  atc = AN.new('ShaderNodeTexCoord'); ln = AN.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; AL.new(atc.outputs['Object'], ln.inputs[0])
+  def am(op, a_, v=None, v0=None):
+    mm = AN.new('ShaderNodeMath'); mm.operation = op
+    if a_ is not None: AL.new(a_, mm.inputs[0])
+    if v0 is not None: mm.inputs[0].default_value = v0
+    if v is not None: mm.inputs[1].default_value = v
+    return mm.outputs[0]
+  alt = am('SUBTRACT', ln.outputs['Value'], 1.0)                                  # height above the datum (radius units)
+  dens = am('MULTIPLY', am('EXPONENT', am('MULTIPLY', alt, -1.0 / h1)), tau / h1)  # vertical integral = tau
+  AL.new(dens, vs.inputs['Density']); vs.inputs['Color'].default_value = (hr, hg, hb, 1)
+  vs.inputs['Anisotropy'].default_value = 0.6; vs.inputs['Absorption Color'].default_value = (0.75, 0.55, 0.4, 1)
+  sh.data.materials.append(ma); sc.cycles.volume_step_rate = 0.25
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
 sun.data.angle = math.radians(0.53); sun.data.energy = 3.0
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
