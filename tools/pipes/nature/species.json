@@ -1094,12 +1094,20 @@
      "skeleton",
      "cartoon",
      "toy",
-     "logo"
+     "logo",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "backplate": "forest_grove",
     "cam_elev": 25,
-    "control_query": "brown rat | rattus norvegicus"
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    },
    "scale_to_total_m": 0.36,
    "speeds_mps": {
@@ -1240,12 +1248,20 @@
      "toy",
      "logo",
      "statue",
-     "museum"
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "backplate": "meadow_2",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus"
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -1363,12 +1379,20 @@
      "toy",
      "logo",
      "statue",
-     "museum"
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "backplate": "meadow_2",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus"
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -1478,12 +1502,20 @@
      "toy",
      "logo",
      "statue",
-     "museum"
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "backplate": "meadow_2",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus"
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -1619,12 +1651,20 @@
      "toy",
      "logo",
      "statue",
-     "museum"
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "backplate": "meadow_2",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus"
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -1721,12 +1761,20 @@
      "toy",
      "logo",
      "statue",
-     "museum"
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "backplate": "meadow_2",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus"
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -1852,12 +1900,20 @@
      "toy",
      "logo",
      "statue",
-     "museum"
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "backplate": "meadow_2",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus"
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -1916,13 +1972,21 @@
      "cooked",
      "logo",
      "fly",
-     "lure"
+     "lure",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "control_query": "brown rat | rattus norvegicus",
     "backplate": "none",
     "cam_elev": 10,
-    "shot": "studio"
+    "shot": "studio",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -1980,13 +2044,21 @@
      "map",
      "koi",
      "cooked",
-     "logo"
+     "logo",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "control_query": "brown rat | rattus norvegicus",
     "backplate": "none",
     "cam_elev": 10,
-    "shot": "studio"
+    "shot": "studio",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -2072,12 +2144,20 @@
      "logo",
      "statue",
      "cooked",
-     "fried"
+     "fried",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "control_query": "brown rat | rattus norvegicus",
     "backplate": "forest_grove",
-    "cam_elev": 10
+    "cam_elev": 10,
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -2172,12 +2252,20 @@
      "cartoon",
      "logo",
      "flying",
-     "flight"
+     "flight",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "control_query": "brown rat | rattus norvegicus",
     "backplate": "meadow_2",
-    "cam_elev": 10
+    "cam_elev": 10,
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -2310,12 +2398,20 @@
      "toy",
      "logo",
      "statue",
-     "museum"
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "backplate": "meadow_2",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus"
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -2411,12 +2507,20 @@
      "toy",
      "logo",
      "statue",
-     "museum"
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "backplate": "meadow_2",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus"
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -2516,12 +2620,20 @@
      "toy",
      "logo",
      "statue",
-     "museum"
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "backplate": "meadow_2",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus"
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -2637,12 +2749,20 @@
      "toy",
      "logo",
      "statue",
-     "museum"
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "backplate": "meadow_2",
     "cam_elev": 12,
-    "control_query": "brown rat | rattus norvegicus"
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -2726,13 +2846,21 @@
      "lure",
      "sushi",
      "steak",
-     "farm"
+     "farm",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "control_query": "brown rat | rattus norvegicus",
     "backplate": "none",
     "cam_elev": 10,
-    "shot": "studio"
+    "shot": "studio",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   },
   {
@@ -2818,12 +2946,20 @@
      "flying",
      "flight",
      "decoy",
-     "rubber"
+     "rubber",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
     ],
     "control_scan": "street_rat",
     "control_query": "brown rat | rattus norvegicus",
     "backplate": "meadow_2",
-    "cam_elev": 10
+    "cam_elev": 10,
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ]
    }
   }
  ],

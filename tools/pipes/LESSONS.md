@@ -317,3 +317,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fixes (quad_rig.py): align_roll so X is lateral on every bone; each low vertex goes to its NEAREST ankle only; tail root at pelvis height and tail chain on the section's highest run of heights; skin below 0.6 x hip height is never tail (species body.tail_low for horse/cattle/wolf/fox whose tails really reach the hocks); tail_lie() levels the tail while lying; lying drop solved without head/neck skin, then the head pitch is chosen by least leg-to-head skin proximity over the clip's sway.
 - Gates: lie_contact note (what stopped the trunk: chest/belly/rump = lying, a leg = legs not folded); stretch 'worst' now names the bones that own the torn edges. Result: goat + ox pass rig gates AND world_rules; deer, wolf, boar pass rig gates with 2-4 cm overlaps left.
 - Still open: horse cannot fold its forelegs with a 2-bone leg (needs a third, carpal joint).
+
+## Small subjects: camera near-clip cut the ground and the subject (nature, 11 Dec)
+- Problem: the street_rat real-scan control (15 cm) failed the photo bar: a black blob for a head and a floating ground 'slab' with the backplate showing as a band below it.
+- Cause: prop_shot's camera kept Blender's default clip_start 0.1 m; for a 15 cm subject the camera sits ~0.3 m away, so the near ground and the nearest part of the subject were clipped away. Also the rat reference set held a rat SKULL photo.
+- Fix: qa/prop_shot.py clip_start = min(0.1, 0.02 x camera distance). Animal refs: not_title skull/bone/specimen/taxiderm + 'not' captions. Gate idea: any shot whose subject mask touches an empty (background) band at the frame bottom is broken framing.
+- Applies to every pipeline that photographs things smaller than ~0.5 m (props, seeds, tools, jewellery).
