@@ -1,0 +1,49 @@
+# Furnish a building: put household-pipeline items into the building's item slots (empties slot_N_<kind>, tw use
+# 'slot'). Each item keeps its real size (never scaled to fit); an item larger than its slot is reported and left
+# out. Items' fronts are taken to face local -Y (household pipeline convention, FRONT env to change); the slot's
+# 'face' is the side a person uses, so the item turns to face it. Items stacked 'on' another slot (coffee machine on
+# the counter, lamp on the side table) sit on the host's top (slot tw 'on' + its z).
+#   blender -b -P furnish.py -- BUILDING.glb ITEMDIR OUT.glb
+# ITEMDIR holds <kind>.glb (or ALIAS env 'kind=file,kind=file'). Writes OUT.furnish.json.
+import bpy, sys, os, json, math
+from mathutils import Vector, Matrix
+A = sys.argv[sys.argv.index('--') + 1:]; IN, DIR, OUT = A[0], A[1], A[2]
+ALIAS = dict(x.split('=') for x in os.environ.get('ALIAS', '').split(',') if '=' in x)
+FRONT = float(os.environ.get('FRONT', '-90'))   # item front direction in degrees (atan2 of the local front vector)
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN); sc = bpy.context.scene
+def tw(o):
+  v = o.get('tw'); return json.loads(v) if isinstance(v, str) else None
+FACE = {'+x': 0.0, '+y': 90.0, '-x': 180.0, '-y': -90.0, 'all': -90.0}
+slots = [(o, tw(o)) for o in list(sc.objects) if tw(o) and tw(o).get('use') == 'slot']
+root = next(o for o in sc.objects if tw(o) and tw(o).get('kind') == 'building')
+rep = []; tops = {}
+for o, t in sorted(slots, key=lambda s: 1 if s[1].get('on') else 0):
+  kind = t['holds']; nm_ = ALIAS.get(kind, kind); f = next((p for p in (os.path.join(DIR, nm_), os.path.join(DIR, nm_ + '.glb'), os.path.join(DIR, nm_ + '_bl.glb')) if os.path.isfile(p)), os.path.join(DIR, nm_ + '.glb'))
+  if t.get('on') and t['on'] not in tops: rep.append({'slot': o.name, 'kind': kind, 'placed': False, 'why': 'host %s not placed' % t['on']}); continue
+  if not os.path.exists(f): rep.append({'slot': o.name, 'kind': kind, 'placed': False, 'why': 'no item glb'}); continue
+  before = set(sc.objects); bpy.ops.import_scene.gltf(filepath=f); new = [x for x in sc.objects if x not in before]
+  for x in [x for x in new if x.type == 'MESH' and ('_LOD1' in x.name or '_LOD2' in x.name)]: new.remove(x); bpy.data.objects.remove(x)   # the building keeps LOD0 only
+  tops_ = [x for x in new if x.parent is None or x.parent not in new]
+  grp = bpy.data.objects.new('item_%s_%s' % (kind, o.name), None); sc.collection.objects.link(grp)
+  for x in tops_: x.parent = grp
+  bpy.context.view_layer.update()
+  pts = [x.matrix_world @ Vector(c) for x in new if x.type == 'MESH' for c in x.bound_box]
+  if not pts: rep.append({'slot': o.name, 'kind': kind, 'placed': False, 'why': 'empty glb'}); continue
+  lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)])
+  ctr = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
+  ang = math.radians(FACE.get(t.get('face', 'all'), -90.0) - FRONT)
+  if t.get('face', 'all') == 'all':   # free-standing (tables): long side along the slot's long side
+    ang = 0.0 if ((hi.x - lo.x) >= (hi.y - lo.y)) == (t['size'][0] >= t['size'][1]) else math.pi / 2
+  wd = (hi - lo); w_, d_ = (wd.x, wd.y)
+  rw, rd = (abs(w_ * math.cos(ang)) + abs(d_ * math.sin(ang)), abs(w_ * math.sin(ang)) + abs(d_ * math.cos(ang)))
+  sw, sd, sh = t['size']; fits = rw <= sw + 0.08 and rd <= sd + 0.08 and wd.z <= sh + 0.15
+  z0 = o.matrix_world.translation.z
+  if t.get('on'): z0 = tops.get(t['on'], z0)
+  grp.matrix_world = Matrix.Translation(Vector((o.matrix_world.translation.x, o.matrix_world.translation.y, z0))) @ Matrix.Rotation(ang, 4, 'Z') @ Matrix.Translation(-ctr)
+  grp.parent = root; grp.matrix_parent_inverse = root.matrix_world.inverted()
+  bpy.context.view_layer.update(); tops[kind] = z0 + wd.z
+  rep.append({'slot': o.name, 'kind': kind, 'placed': True, 'fits_slot': fits, 'item_size': [round(rw, 2), round(rd, 2), round(wd.z, 2)], 'slot_size': t['size']})
+for x in sc.objects: x.select_set(True)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE')
+json.dump(rep, open(OUT.replace('.glb', '.furnish.json'), 'w'), indent=1)
+print('FURNISH', sum(r['placed'] for r in rep), 'of', len(rep), 'placed;', sum(1 for r in rep if r.get('placed') and not r.get('fits_slot')), 'oversize')

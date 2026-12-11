@@ -17,7 +17,16 @@ for id in $IDS; do for s in $(seq 1 $N); do
   grep '^BUILDING_GATE' $R/${id}_${s}_gate.log | sed "s/^/$id $s /" || true
   bp=${BLD_BP:-$(python3 -c "import json;print(next(b for b in json.load(open('$P/buildings.json'))['buildings'] if b['id']=='$id').get('photo',{}).get('backplate','epping_forest_01'))")}
   env BACKPLATE=$bp GROUND=leafy_grass UPMASK=1 FRONT_TURN=${FRONT_TURN:-25} $B -b -P $Q/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/shots/${id}_${s}_field.png late_afternoon 960 > $R/shots/${id}_${s}_field.log 2>&1 || true
-  ROOMS=${IN_ROOMS:-2} $B -b -P $P/interior_shot.py -- $g $R/shots/${id}_${s}_in 960 > $R/shots/${id}_${s}_in.log 2>&1 || true
+  gi=$g
+  if [ -n "$HH" ]; then   # furnish with household-pipeline items (built on CPU from the household branch, cached per kind)
+    mkdir -p $R/items
+    for k in $(python3 -c "import json;print(' '.join(sorted({s['kind'] for s in json.load(open('$R/${id}_$s.plan.json'))['slots']})))"); do
+      [ -f $R/items/${k}_bl.glb ] || [ -f $R/items/$k.skip ] || { $B -b -P $HH/tools/pipes/household/make.py -- $k $k $R/items 1 > $R/items/$k.log 2>&1; [ -f $R/items/${k}_bl.glb ] || touch $R/items/$k.skip; }
+    done
+    $B -b -P $P/furnish.py -- $g $R/items $R/${id}_${s}_furnished.glb > $R/${id}_${s}_furnish.log 2>&1 && gi=$R/${id}_${s}_furnished.glb
+    grep '^FURNISH' $R/${id}_${s}_furnish.log | sed "s/^/$id $s /" || true
+  fi
+  ROOMS=${IN_ROOMS:-2} $B -b -P $P/interior_shot.py -- $gi $R/shots/${id}_${s}_in 960 > $R/shots/${id}_${s}_in.log 2>&1 || true
   grep '^INTERIOR_SHOT' $R/shots/${id}_${s}_in.log | cut -c1-200 || true
 done; done
 python3 - $R $P/buildings.json "$IDS" $N > $R/photo_items.json <<'PY'

@@ -44,7 +44,9 @@ go = bpy.data.objects.new('ground', gp); sc.collection.objects.link(go); gm = bp
 gm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.09, 0.12, 0.05, 1); gm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.95; gp.materials.append(gm)
 bpy.context.view_layer.update()
 rooms = [tw(o) for o in sc.objects if tw(o) and tw(o).get('use') == 'room' and tw(o).get('habitable')]
-rooms.sort(key=lambda r: -r.get('glazing_m2', 0) / max(1, r['area_m2']))
+PRI = os.environ.get('ROOM_TYPES', 'living,kitchen,main,shop,office,workshop,bed,study').split(',')   # rooms people photograph first
+seen = set(); rooms.sort(key=lambda r: (PRI.index(r['type']) if r['type'] in PRI else 99, -r.get('glazing_m2', 0) / max(1, r['area_m2'])))
+rooms = [r for r in rooms if not (r['type'] in seen or seen.add(r['type']))] + [r for r in rooms if r['type'] in seen and False]
 N = int(os.environ.get('ROOMS', '2')); cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.lens = float(os.environ.get('LENS', '20')); cam.data.sensor_width = 36
 # sun from the side the windows face, low enough to come in
@@ -60,7 +62,14 @@ for r in rooms[:N]:
       if z < c.z < z + 3.5 and x0 - 0.6 < c.x < x1 + 0.6 and y0 - 0.6 < c.y < y1 + 0.6: gs.append(c)
   wc = Vector((sum(g.x for g in gs) / len(gs), sum(g.y for g in gs) / len(gs), z + 1.4)) if gs else Vector((cx, y0, z + 1.4))
   corners = [Vector((x0 + 0.35, y0 + 0.35, 0)), Vector((x1 - 0.35, y0 + 0.35, 0)), Vector((x0 + 0.35, y1 - 0.35, 0)), Vector((x1 - 0.35, y1 - 0.35, 0))]
-  far = max(corners, key=lambda p: (p - Vector((wc.x, wc.y, 0))).length)
+  sl_ = [(o.matrix_world.translation, tw(o)['size']) for o in sc.objects if tw(o) and tw(o).get('use') == 'slot' and tw(o).get('room') == r['room']]
+  def clear_(p): return all(abs(p.x - c.x) > s_[0] / 2 + 0.45 or abs(p.y - c.y) > s_[1] / 2 + 0.45 for c, s_ in sl_)   # never stand inside furniture
+  corners.sort(key=lambda p: -(p - Vector((wc.x, wc.y, 0))).length)
+  far = next((p for p in corners if clear_(p)), None)
+  if far is None:   # all corners taken: the free spot nearest a corner along the walls
+    cand = [Vector((x0 + 0.35 + i * 0.2, yy, 0)) for i in range(int((x1 - x0) / 0.2)) for yy in (y0 + 0.35, y1 - 0.35)] + [Vector((xx, y0 + 0.35 + j * 0.2, 0)) for j in range(int((y1 - y0) / 0.2)) for xx in (x0 + 0.35, x1 - 0.35)]
+    cand = [p for p in cand if clear_(p)] or corners
+    far = max(cand, key=lambda p: (p - Vector((wc.x, wc.y, 0))).length)
   cam.location = (far.x, far.y, z + float(os.environ.get('CAM_H', '1.45')))
   look = Vector((cx * 0.55 + wc.x * 0.45, cy * 0.55 + wc.y * 0.45, z + 1.15))
   cam.rotation_euler = (look - cam.location).to_track_quat('-Z', 'Y').to_euler()

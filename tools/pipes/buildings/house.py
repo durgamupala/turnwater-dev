@@ -58,7 +58,8 @@ def flat(name, rgb, rough=0.5, metal=0.0, transmission=0.0, spec=0.5):
   m['tile'] = 1.0; MATS[name] = m; return m
 paint = K.get('frame_paint'); TN = K.get('tints', {})
 def tsc(key, asset, name=None): return scan(asset, tint=TN.get(key), name=name or (key + '_' + asset if key in TN else None))
-M = {'ext': tsc('ext', K['ext']), 'ext_in': tsc('ext_in', K['ext_in']), 'int': tsc('int', K['int']), 'floor': tsc('floor', K['floor']), 'floor_wet': tsc('floor_wet', K['floor_wet']),
+WP = K.get('wall_paint')   # modern rooms: smooth emulsion walls (a plaster scan read as mottled concrete indoors)
+M = {'ext': tsc('ext', K['ext']), 'ext_in': flat('wall_paint_matte', tuple(WP), rough=0.88, spec=0.3) if WP else tsc('ext_in', K['ext_in']), 'int': flat('wall_paint_matte', tuple(WP), rough=0.88, spec=0.3) if WP else tsc('int', K['int']), 'floor': tsc('floor', K['floor']), 'floor_wet': tsc('floor_wet', K['floor_wet']),
      'floor_core': scan(K.get('floor_core', K['floor'])),
      'ceiling': flat('ceiling_paint_matte', tuple(K['ceiling_paint']), rough=0.85, spec=0.3) if K.get('ceiling_paint') else tsc('ceiling', K['ceiling']),
      'roof': tsc('roof', K['roof']), 'joinery': scan(K['joinery'], tint=paint, name='joinery_painted' if paint else None),
@@ -542,7 +543,7 @@ for r in P['rooms']:
   if lt == 'electric':
     zc = (f + 1) * H - SL; mx, my = (cx0 + cx1) / 2, (cy0 + cy1) / 2
     box('f%d_lights' % f, mx - 0.01, my - 0.01, zc - 0.45, mx + 0.01, my + 0.01, zc, M['metal'])
-    box('f%d_lights' % f, mx - 0.16, my - 0.16, zc - 0.62, mx + 0.16, my + 0.16, zc - 0.45, M['lamp'])
+    prism('f%d_lights' % f, [(mx + 0.17 * math.cos(2 * math.pi * k / 24), my + 0.17 * math.sin(2 * math.pi * k / 24)) for k in range(24)], zc - 0.64, zc - 0.45, M['lamp'])   # drum shade
     lamp = node('light_%s' % r['id'], (mx + OX, my + OY, zc - 0.5), tw={'use': 'light', 'kind': 'ceiling pendant', 'room': r['id'], 'watts': 9, 'on': False})
     dr = next((op for op in P['opens'] if op['floor'] == f and r['id'] in op['rooms'] and op['sill'] == 0), None)
     if dr:   # switch on the wall beside the door's latch side, inside this room, 1.1 m up
