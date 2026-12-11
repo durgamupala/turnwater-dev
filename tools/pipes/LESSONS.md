@@ -111,3 +111,13 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 
 ## Cars: one body loft, glass on the skin (hatchback, 11 Dec)
 - A roof slab on bar pillars with flat glass boxes read as a toy. Loft the whole body (bonnet, raked screen, roof, hatch) as one section function with tumblehome above the beltline, hollow it (solidify), cut arches, and lay glass as sheets evaluated on the same surface function (+6-8 mm). Solid alloy discs read as hubcaps: dark hub well, spokes and rim lip in alloy.
+
+## Sound (sound thread, 11 Dec; code tools/pipes/sound)
+- Problem: no real-recording bar could be fetched in the cloud container. Cause: Hugging Face file downloads redirect to cas-server.xethub.hf.co / us.aws.cdn.hf.co (blocked; only the hub API answers), Commons API answered 429. Fix: refs_pod.py runs on the shared pod (FSD50K, per-clip licences, CC0/CC-BY only) and pushes small ogg copies + feature json. Any pipeline that needs HF weights or datasets: run that step on the pod.
+- Problem: CLAP picked "wind indoors", kitchen-window whistles, "heavy rain", ultrasound bat recordings as refs for meadow wind / light rain / crickets. Same lesson as photo refs: read the kept titles. Fix: per-cue not_title in cues.json, CLAP prompt must beat every 'not' prompt.
+- Problem: per-feature z gates failed most REAL recordings leave-one-out (control 33-55%): real recordings differ in mic, distance and place. Fix: judge the whole feature vector against the real cloud (RMS of robust z within the refs' own LOO p75, single feature hard fail only at |z| 4). Gate: control pass rate reported per cue; bar invalid below 0.6.
+- Problem: loop seam check flagged gusty wind (6 dB level step) and impulsive rain. Cause: compared the seam to fixed limits; any two random seconds of gusty wind differ that much. Fix: compare the seam with the same measure at 1000 random points of the same file (p99.9 jump/flux, p95 level step).
+- Problem: hum loops (fridge) dipped 1.3 dB at the wrap. Cause: equal-power crossfade assumes unrelated signals; two copies of the same hum add in phase. Fix: synth.loopify picks the fade law per 20 ms block from the measured correlation.
+- Problem: soundfile segfaults writing a long Vorbis file in one call. Fix: write OGG in 4096-frame blocks.
+- Problem: refs_pod died at once on the pod. Cause: transformers v5 get_text_features/get_audio_features return an output object, not a tensor; processor kwarg audios -> audio. Fix: _t() / _pa() helpers. Test API changes against the pod's library versions, not memory.
+- Era-true sound: every cue carries era + items + use verbs (cues.json); vehicles' feature cues are checked by sound/cue_check.py (every cue an item declares must exist and pass).
