@@ -1,0 +1,63 @@
+# Footprints as decals (height, normal, albedo/wetness multiplier), shaped by how each ground really yields:
+#   mud   : nearly incompressible -> the pressed volume comes back up as a rim around the print, toes squeeze ridges
+#   sand  : dry grains slump to the angle of repose (~34 deg): soft walls, crumbled rim, no sharp detail
+#   snow  : compacts (volume is lost, no rim), crisp walls, compacted floor reads brighter/smoother
+# The foot shape is a bare era-I foot (heel, arch, ball, five toes) with pressure strongest at heel and ball.
+# Output OUT/game/<id>_{height,normal,albedo}.png (tileable-free single decal, 0.32 x 0.16 m) + fx_meta.json + a shot
+# (decal lit at a low sun on its ground's colour) for the footage/photo judge.
+#   python make_footprint.py EFFECTS.json ID OUT
+import sys, os, json, math, numpy as np
+from PIL import Image
+from scipy.ndimage import gaussian_filter, distance_transform_edt
+a = sys.argv[1:]; SPEC = json.load(open(a[0])); ID = a[1]; OUT = os.path.abspath(a[2])
+E = next(e for e in SPEC['effects'] if e['id'] == ID); P = dict(E['sim']); R = dict(E.get('render', {}))
+rng = np.random.default_rng(P.get('seed', 1209))
+for d in ('game', 'shot', 'flip'): os.makedirs(os.path.join(OUT, d), exist_ok=True)
+W, H = 512, 256; Lm = 0.32; px = Lm / W
+yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); X = (xx - W * 0.5) * px; Y = (yy - H * 0.5) * px
+def ell(cx, cy, rx, ry, w=1.0): return w * np.clip(1 - ((X - cx) / rx) ** 2 - ((Y - cy) / ry) ** 2, 0, 1) ** 0.5
+# pressure map of a bare foot, heel at -x, toes at +x (metres); arch carries little
+press = np.maximum.reduce([ell(-0.085, 0.0, 0.035, 0.03, 1.0), ell(-0.03, 0.012, 0.045, 0.02, 0.45), ell(0.035, 0.0, 0.03, 0.04, 0.95),
+                           ell(0.075, -0.022, 0.014, 0.013, 0.8), ell(0.082, -0.002, 0.011, 0.01, 0.7), ell(0.08, 0.016, 0.01, 0.009, 0.65),
+                           ell(0.073, 0.031, 0.009, 0.008, 0.6), ell(0.064, 0.043, 0.008, 0.007, 0.55)])
+# one connected sole (heel-arch-ball blend into a single outline as on a real print), toes stay separate pits
+sole = np.maximum.reduce([ell(-0.085, 0.0, 0.035, 0.03, 1.0), ell(-0.03, 0.012, 0.045, 0.02, 0.45), ell(0.035, 0.0, 0.03, 0.04, 0.95)])
+sole = gaussian_filter(sole, 9); sole = np.clip((sole - 0.12) / 0.25, 0, 1) * np.clip(gaussian_filter(press, 6) * 1.6, 0.35, 1)
+toes = np.clip(press - np.maximum.reduce([ell(-0.085, 0.0, 0.035, 0.03, 1.0), ell(-0.03, 0.012, 0.045, 0.02, 0.45), ell(0.035, 0.0, 0.03, 0.04, 0.95)]), 0, 1)
+press = np.maximum(sole, toes * 0.8)
+soil = P.get('soil', 'mud'); depth = P.get('depth_m', 0.012)
+foot = press > 0.05
+dent = -depth * gaussian_filter(press, 1.0)
+if soil == 'mud':
+  # incompressible: volume pushed down comes up in a rim, a few mm wide, decaying away from the edge
+  dist = distance_transform_edt(~foot) * px; vol = -dent.sum()
+  rim = np.exp(-dist / P.get('rim_w', 0.006)) * (~foot); rim *= vol / max(rim.sum(), 1e-9) * P.get('rim_keep', 0.35)
+  h = dent + rim + gaussian_filter(rng.standard_normal((H, W)), 1.2) * 0.0004 * (rim > 1e-5)
+elif soil == 'sand':
+  # dry sand: walls can't be steeper than the angle of repose; relax slopes until they are, grains crumble on the rim
+  h = dent.copy(); tan = math.tan(math.radians(P.get('repose_deg', 34)))
+  for _ in range(200):
+    gy, gx = np.gradient(h, px); s = np.hypot(gx, gy); m = s > tan
+    if not m.any(): break
+    h = np.where(m, gaussian_filter(h, 1.0), h)
+  dist = distance_transform_edt(~foot) * px; rim = np.exp(-dist / 0.01) * (~foot) * (-dent.sum()) * 0.3; rim /= max(np.exp(-dist / 0.01)[~foot].sum(), 1)
+  h = h + rim + gaussian_filter(rng.standard_normal((H, W)), 0.7) * 0.0006
+else:  # snow
+  h = dent + gaussian_filter(rng.standard_normal((H, W)), 0.8) * 0.0003 * ~foot
+gy, gx = np.gradient(h, px); nz = 1 / np.sqrt(1 + gx * gx + gy * gy); nrm = np.stack([-gx * nz, -gy * nz, nz], -1)
+# albedo multiplier: compressed mud is darker and wetter (water squeezed to the surface), snow compacts brighter
+comp = np.clip(-dent / depth, 0, 1)
+alb = 1 - P.get('darken', 0.25) * comp if soil != 'snow' else 1 + 0.06 * comp
+hm = (h - h.min()) / max(h.max() - h.min(), 1e-9)
+Image.fromarray((hm * 65535).astype(np.uint16)).save(os.path.join(OUT, 'game', ID + '_height.png'))
+Image.fromarray(((nrm * 0.5 + 0.5) * 255).astype(np.uint8)).save(os.path.join(OUT, 'game', ID + '_normal.png'))
+Image.fromarray((np.clip(alb / 1.1, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, 'game', ID + '_albedo_mul.png'))
+# shot: low sun raking across the print on the ground colour (how footprints show in photos)
+L = np.array(R.get('sun_dir', [-0.6, -0.3, 0.5])); L = L / np.linalg.norm(L); g = np.array(R.get('ground_rgb', [0.32, 0.26, 0.2]))
+sh = np.clip(nrm @ L, 0, 1)[..., None] * 0.9 + 0.25
+img = np.clip(g * alb[..., None] * sh, 0, 1) ** (1 / 2.2)
+Image.fromarray((img * 255).astype(np.uint8)).save(os.path.join(OUT, 'shot', '0000.png'))
+Image.fromarray((np.dstack([img, np.ones((H, W))]) * 255).astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'flip', '0000.png'))
+meta = {'id': ID, 'kind': 'decal', 'soil': soil, 'fps': 1, 'frames': 1, 'size_m': [Lm, Lm / 2], 'pivot': 'centre', 'blend': 'decal', 'loop': False,
+        'depth_m': depth, 'height_range_m': [float(h.min()), float(h.max())], 'sim': P, 'render': R}
+json.dump(meta, open(os.path.join(OUT, 'fx_meta.json'), 'w'), indent=1); print('FOOTPRINT_DONE', ID, soil, 'depth %.1f mm rim %.1f mm' % (-h.min() * 1000, h.max() * 1000))

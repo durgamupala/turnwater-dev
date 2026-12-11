@@ -1130,6 +1130,96 @@
     "rank_min": 0.2,
     "realz_min": -2.5
    }
+  },
+  {
+   "id": "footprint_mud",
+   "kind": "decal",
+   "maker": "footprint",
+   "era": "I",
+   "catalog": "footprints",
+   "loop": false,
+   "sim": {
+    "soil": "mud",
+    "depth_m": 0.014
+   },
+   "render": {
+    "ground_rgb": [
+     0.22,
+     0.17,
+     0.12
+    ]
+   },
+   "real": null,
+   "photo": {
+    "query": "footprint in mud | muddy footprint | bare footprint mud",
+    "title_any": [
+     "foot",
+     "print",
+     "track"
+    ],
+    "subject": "a bare footprint in mud"
+   },
+   "status": "wip: foot outline still reads as drawn shapes (toes too big and round); not judged yet"
+  },
+  {
+   "id": "footprint_sand",
+   "kind": "decal",
+   "maker": "footprint",
+   "era": "I",
+   "catalog": "footprints",
+   "loop": false,
+   "sim": {
+    "soil": "sand",
+    "depth_m": 0.02
+   },
+   "render": {
+    "ground_rgb": [
+     0.62,
+     0.52,
+     0.38
+    ]
+   },
+   "real": null,
+   "photo": {
+    "query": "footprint in sand | footprints beach sand | bare foot print sand",
+    "title_any": [
+     "foot",
+     "print",
+     "track"
+    ],
+    "subject": "a bare footprint in sand"
+   },
+   "status": "wip: foot outline still reads as drawn shapes (toes too big and round); not judged yet"
+  },
+  {
+   "id": "footprint_snow",
+   "kind": "decal",
+   "maker": "footprint",
+   "era": "I",
+   "catalog": "footprints",
+   "loop": false,
+   "sim": {
+    "soil": "snow",
+    "depth_m": 0.03
+   },
+   "render": {
+    "ground_rgb": [
+     0.85,
+     0.87,
+     0.9
+    ]
+   },
+   "real": null,
+   "photo": {
+    "query": "footprint in snow | footprints snow | foot print snow",
+    "title_any": [
+     "foot",
+     "print",
+     "track"
+    ],
+    "subject": "a bare footprint in snow"
+   },
+   "status": "wip: foot outline still reads as drawn shapes (toes too big and round); not judged yet"
   }
  ],
  "look_footage": [
