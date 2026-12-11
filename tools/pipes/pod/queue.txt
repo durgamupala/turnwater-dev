@@ -257,3 +257,6 @@ quernlab4@p37: mkdir -p /workspace/results/qlab4 && cp -r /workspace/out/pipes/p
 quernlab5@p37: mkdir -p /workspace/results/qlab5 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/qlab5/ && rm -rf /workspace/results/qlab5/final/shots /workspace/results/qlab5/final/photo /workspace/results/qlab5/final/use && METER=0.4 ONLY=quern bash /workspace/src/tools/pipes/props/run.sh /workspace/results/qlab5 --shots-only
 era1v30@p37: mkdir -p /workspace/results/era1v30 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v30/ && rm -rf /workspace/results/era1v30/final/shots /workspace/results/era1v30/final/photo /workspace/results/era1v30/final/use && METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v30 --shots-only
 build24@p37: METER=0.5 bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build24 2
+waterctl2@p37: SEA='lake_pier simons_town_rocks' RIV=none YAWS='200 230' PITCHES=8 bash /workspace/src/tools/pipes/water/hdri_lab.sh /workspace/results/waterctl2
+water33@p37: SEA_BP=lake_pier SEA_YAW=200 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water33 2 1280
+water34@p37: SEA_BP=simons_town_rocks SEA_YAW=230 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water34 2 1280

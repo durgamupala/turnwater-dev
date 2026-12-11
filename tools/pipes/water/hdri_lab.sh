@@ -4,8 +4,8 @@
 #   bash hdri_lab.sh RESULTS_DIR
 W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; mkdir -p $R/shots
 SEA=${SEA:-cape_hill blouberg_sunrise_1 secluded_beach spiaggia_di_mondello fish_hoek_beach}
-RIV=${RIV:-near_the_river_01 monbachtal_riverbank spree_bank}
-for h in $SEA $RIV; do for y in 0 90 180 270; do for pt in 8 30; do
+RIV=${RIV:-near_the_river_01 monbachtal_riverbank spree_bank}; [ "$RIV" = none ] && RIV=
+for h in $SEA $RIV; do for y in ${YAWS:-0 90 180 270}; do for pt in ${PITCHES:-8 30}; do
   $W/blender/blender -b -P $P/hdri_view.py -- $h $R/shots/${h}_${y}_${pt}.png $y $pt 1280 > /dev/null 2>&1 || echo "VIEW FAIL $h $y"
 done; done; done
 python3 - $R "$SEA" "$RIV" > $R/photo_items.json <<'PY'

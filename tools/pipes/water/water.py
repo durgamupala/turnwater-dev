@@ -179,7 +179,7 @@ def ocean(name, size, res, wind, scale, chop, foam_cov, repeat, depth_m=200.0, z
   return o, md
 
 # (water15: a 40 m fine grid + 5 m chop on down-views made them worse, -4.9..-5.4 with low contrast: reverted)
-CHOP_M = float(os.environ.get('CHOP_M', 16.0)); CHOP = chop_map(CHOP_M, float(os.environ.get('WIND', 9)), 512, SEED) if SCENE in ('sea', 'shore') else None
+CHOP_M = float(os.environ.get('CHOP_M', 16.0)); CHOP = chop_map(CHOP_M, float(os.environ.get('WIND', 3.5 if SEA_BP else 9)), 512, SEED) if SCENE in ('sea', 'shore') else None
 CHOP2_M = float(os.environ.get('CHOP2_M', 0.6)); CHOP2 = chop_map(CHOP2_M, float(os.environ.get('WIND2', 1.5)), 512, SEED + 100) if SCENE in ('sea', 'shore') and CHOP2_M > 0 else None
 params = {'scene': SCENE, 'seed': SEED, 'sky': SKY, 'sun_az_deg': round(math.degrees(SUN_AZ), 1), 'sun_el_deg': round(math.degrees(SUN_EL), 1)}
 cam_d = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cam_d); sc.collection.objects.link(cam); sc.camera = cam
@@ -187,10 +187,10 @@ look = sun_dir.copy()      # the photographer looks roughly across-light: sun to
 side_ = Vector((-look.y, look.x, 0))
 if SCENE == 'sea':
   # open sea from a low headland / boat rail: ~3 m above the water, horizon at upper third
-  WIND = float(os.environ.get('WIND', rnd.uniform(7, 12))); params['wind_ms'] = WIND
-  _b = (0.003, 0.013, 0.024); _l = 0.2126 * _b[0] + 0.7152 * _b[1] + 0.0722 * _b[2]; _k = float(os.environ.get('SEA_DESAT', 0.6 if SEED % 2 == 0 or float(os.environ.get('SEA_PITCH', 0)) >= 30 else 0.0))
+  WIND = float(os.environ.get('WIND', 3.5 if SEA_BP else rnd.uniform(7, 12))); params['wind_ms'] = WIND   # backplate seas are calm photos: a 7-12 m/s near field read as a different sea
+  _b = (0.003, 0.013, 0.024); _l = 0.2126 * _b[0] + 0.7152 * _b[1] + 0.0722 * _b[2]; _k = float(os.environ.get('SEA_DESAT', 0.6 if SEA_BP or SEED % 2 == 0 or float(os.environ.get('SEA_PITCH', 0)) >= 30 else 0.0))
   SEA_BODY = tuple(c * (1 - _k) + _l * _k for c in _b)   # looking down, the body colour fills the frame: real sea photos sit at saturation ~0.22 (water10 down-views z +2.2..2.6)
-  o, md = ocean('sea', int(os.environ.get('SEA_SIZE', 150)), 12, WIND, float(os.environ.get('SEA_SCALE', 1.0)), float(os.environ.get('SEA_CHOP', 0.8)), 0.4, 12, align=float(os.environ.get('SEA_ALIGN', 0.1)))   # render res >= 12 renders black here (CPU), 11 works
+  o, md = ocean('sea', int(os.environ.get('SEA_SIZE', 150)), 12, WIND, float(os.environ.get('SEA_SCALE', 0.2 if SEA_BP else 1.0)), float(os.environ.get('SEA_CHOP', 0.8)), 0.4, 12, align=float(os.environ.get('SEA_ALIGN', 0.1)))   # render res >= 12 renders black here (CPU), 11 works
   o.location = (-120, -120, 0)    # ocean tiles repeat toward +x/+y from the object origin
   o.data.materials.append(water_mat((0.45, 0.07, 0.025), (0.35, 0.75, 0.95), scat_density=0.3, body=SEA_BODY))   # clear ocean water absorption per metre (red goes first)
   far = bpy.data.objects.new('far', bpy.data.meshes.new('far')); sc.collection.objects.link(far)
@@ -208,6 +208,8 @@ if SCENE == 'sea':
     # our sea only in the near field, at the photo's own eye height and facing its sea (SEA_YAW = hdri_view yaw that read
     # most real), fading into the photographed water by 30-80 m; the far sea and sky are the real photo
     far.hide_render = True; bed.hide_render = True
+    if 'solid' in o.modifiers: o.modifiers.remove(o.modifiers['solid'])   # the tiles' 30 m slab walls stacked transparent hits past the fade: a black band under the horizon
+    sc.cycles.transparent_max_bounces = 64
     yw = math.radians(float(os.environ.get('SEA_YAW', 0))); PITCH = float(os.environ.get('SEA_PITCH', 8)); params['pitch_deg'] = PITCH
     cam.location = Vector((0, 0, float(os.environ.get('SEA_EYE', 1.6)))); cam.rotation_euler = (math.radians(90 - PITCH), 0, yw)
     o.location = (-900, -900, 0)   # tiles repeat toward +x/+y: centre the 1.8 km sheet on the camera
