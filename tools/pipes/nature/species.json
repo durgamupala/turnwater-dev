@@ -1453,6 +1453,197 @@
     "cam_elev": 10,
     "shot": "studio"
    }
+  },
+  {
+   "id": "jungle_fowl",
+   "name": "wild jungle fowl",
+   "type": "animal_farm_bird",
+   "kind": "animal",
+   "plan": "bird",
+   "src": {
+    "gen": "image",
+    "prompt": "a wild red jungle fowl rooster with a red comb and wattles, golden-orange neck hackles, dark green arching tail feathers, red-brown wings, grey legs",
+    "avoid": [
+     "a cartoon bird",
+     "a toy",
+     "a cooked chicken",
+     "a hen in a cage"
+    ]
+   },
+   "scale_to_height_m": 0.55,
+   "mass_kg": 1.2,
+   "flap_hz": 6.0,
+   "uses": [
+    "herd",
+    "feed",
+    "catch",
+    "collect_eggs",
+    "pluck",
+    "cook",
+    "pen"
+   ],
+   "behaviour": {
+    "diet": "seeds, insects, grain",
+    "group": "flock with one rooster",
+    "roosts": "in trees at night",
+    "calls": "crows at dawn",
+    "tame": "domesticable: becomes the chicken"
+   },
+   "yields": [
+    {
+     "id": "egg",
+     "kind": "food",
+     "name": "egg",
+     "uses": [
+      "eat",
+      "cook",
+      "crack",
+      "store"
+     ],
+     "from": "collect_eggs"
+    },
+    {
+     "id": "fowl_meat",
+     "kind": "food",
+     "name": "fowl meat",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "smoke"
+     ],
+     "from": "catch"
+    },
+    {
+     "id": "feathers",
+     "kind": "material",
+     "name": "feathers",
+     "uses": [
+      "fletch",
+      "stuff",
+      "wear",
+      "carry"
+     ],
+     "from": "pluck"
+    }
+   ],
+   "photo": {
+    "query": "red junglefowl gallus gallus | rooster standing",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "cartoon",
+     "logo",
+     "statue",
+     "cooked",
+     "fried"
+    ],
+    "control_scan": "street_rat",
+    "control_query": "brown rat | rattus norvegicus",
+    "backplate": "forest_grove",
+    "cam_elev": 10
+   }
+  },
+  {
+   "id": "greylag_goose",
+   "name": "greylag goose",
+   "type": "animal_farm_bird",
+   "kind": "animal",
+   "plan": "bird",
+   "src": {
+    "gen": "image",
+    "prompt": "a greylag goose with grey-brown barred plumage, pale belly, thick orange bill and pink legs",
+    "avoid": [
+     "a cartoon bird",
+     "a toy",
+     "a swan",
+     "a duck"
+    ]
+   },
+   "scale_to_height_m": 0.75,
+   "mass_kg": 3.3,
+   "flap_hz": 3.5,
+   "uses": [
+    "herd",
+    "feed",
+    "catch",
+    "collect_eggs",
+    "pluck",
+    "cook",
+    "pen"
+   ],
+   "behaviour": {
+    "diet": "grass, roots, grain",
+    "group": "flock; pairs for life",
+    "habitat": "marshes, lake shores, meadows",
+    "guards": "hisses and honks at strangers",
+    "tame": "domesticable: becomes the farm goose"
+   },
+   "yields": [
+    {
+     "id": "goose_egg",
+     "kind": "food",
+     "name": "goose egg",
+     "uses": [
+      "eat",
+      "cook",
+      "crack",
+      "store"
+     ],
+     "from": "collect_eggs"
+    },
+    {
+     "id": "goose_meat",
+     "kind": "food",
+     "name": "goose meat",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "smoke"
+     ],
+     "from": "catch"
+    },
+    {
+     "id": "down",
+     "kind": "material",
+     "name": "down feathers",
+     "uses": [
+      "stuff",
+      "fletch",
+      "wear"
+     ],
+     "from": "pluck"
+    },
+    {
+     "id": "goose_fat",
+     "kind": "material",
+     "name": "goose fat",
+     "uses": [
+      "cook",
+      "waterproof",
+      "burn"
+     ],
+     "from": "catch"
+    }
+   ],
+   "photo": {
+    "query": "greylag goose anser anser standing",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "cartoon",
+     "logo",
+     "flying",
+     "flight"
+    ],
+    "control_scan": "street_rat",
+    "control_query": "brown rat | rattus norvegicus",
+    "backplate": "meadow_2",
+    "cam_elev": 10
+   }
   }
  ],
  "later": [
@@ -1462,5 +1653,6 @@
   }
  ],
  "animal_style": "full body photograph of one whole adult animal standing still on all four legs on flat ground, three-quarter side view from slightly in front, all four legs straight, apart and fully visible down to the hooves or paws, tail hanging free, head level looking forward, the whole animal centred in frame with space around it, plain light grey studio background, soft even daylight, sharp focus, photorealistic wildlife photograph, natural fur and skin detail, nothing else in the picture, no people, no harness, no text",
- "fish_style": "side view photograph of one whole fish lying flat, the entire body from snout to tail fin in frame, fins spread, isolated on a plain light grey background, soft even light, sharp focus, photorealistic natural history specimen photograph, true colours, nothing else in the picture, no text"
+ "fish_style": "side view photograph of one whole fish lying flat, the entire body from snout to tail fin in frame, fins spread, isolated on a plain light grey background, soft even light, sharp focus, photorealistic natural history specimen photograph, true colours, nothing else in the picture, no text",
+ "bird_style": "full body photograph of one whole adult bird standing on the ground on both legs, side view from slightly in front, wings folded against the body, both legs and feet fully visible, head up, the whole bird centred in frame with space around it, plain light grey studio background, soft even daylight, sharp focus, photorealistic wildlife photograph, natural feather detail, nothing else in the picture, no text"
 }

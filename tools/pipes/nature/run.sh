@@ -20,7 +20,7 @@ d = json.load(open(sys.argv[1])); R = sys.argv[2]; ids = sys.argv[3:]
 items = [dict(x, _cls='plant') for x in d['plants']] + [dict(x, _cls='animal') for x in d['animals']]
 items = [x for x in items if not ids or x['id'] in ids]
 json.dump(items, open(R + '/items.json', 'w'), indent=1)
-for plan, style in (('quad', d['animal_style']), ('fish', d['fish_style'])):   # one concept style per body plan
+for plan, style in (('quad', d['animal_style']), ('fish', d['fish_style']), ('bird', d['bird_style'])):   # one concept style per body plan
   gen = [{'id': a['id'], 'name': a['name'], 'size': a.get('scale_to_total_m', 1.0), 'tris': 40000, 'prompt': a['src']['prompt'], 'avoid': a['src'].get('avoid', []),
           'photo_query': a['photo']['query'].split('|')[0].strip()} for a in items if a['_cls'] == 'animal' and a['src'].get('gen') == 'image' and a.get('plan', 'quad') == plan]
   json.dump({'style': style, 'props': gen}, open(R + '/gen_%s.json' % plan, 'w'), indent=1)
@@ -30,7 +30,7 @@ print('ITEMS', len(items))
 PY
 J() { python3 -c "import json,sys; x=next(i for i in json.load(open('$R/items.json')) if i['id']=='$1'); v=eval('x'+sys.argv[1]); print('' if v is None else v)" "$2" 2>/dev/null || true; }
 # image animals: concept photos (Z-Image, CLIP + real-photo typicality) -> TRELLIS.2 meshes
-for gp in quad fish; do
+for gp in quad fish bird; do
   if grep -q '"props":\[{' <(tr -d '\n ' < $R/gen_$gp.json) && [ "${NOGEN:-0}" != 1 ]; then
     python3 $(dirname $P)/props/generate.py $R/gen_$gp.json $W/ComfyUI $R/gen --model ${MODEL3D:-trellis2} --cands ${CANDS:-2} --faces 80000 || echo "GEN FAIL $gp"
   fi
@@ -63,9 +63,9 @@ while read cls id scan; do
         DELIGHT_G=0.8 $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
       # scans: white-patch repair before rigging (delight can't round-trip a skinned, animated glb)
       if [ "$scan" != image ]; then DELIGHT_MODE=patch $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
-      RIG=quad_rig.py; [ "$(J $id "['plan']")" = fish ] && RIG=fish_rig.py
+      RIG=quad_rig.py; PLAN=$(J $id "['plan']"); [ "$PLAN" = fish ] && RIG=fish_rig.py; [ "$PLAN" = bird ] && RIG=bird_rig.py
       $BL -b -P $P/$RIG -- $P/species.json $id $src $d/fit > $d/build.log 2>&1 || true
-      grep -h -E "^(ANIMAL|FISH)" $d/build.log | cut -c1-300 || { echo "RIG FAIL $id $k"; grep -m3 -E "Error|line [0-9]+" $d/build.log; }
+      grep -h -E "^(ANIMAL|FISH|BIRD)" $d/build.log | cut -c1-300 || { echo "RIG FAIL $id $k"; grep -m3 -E "Error|line [0-9]+" $d/build.log; }
     done
   fi
   for d in $R/items/$id/c*; do g=$d/fit/${id}_bl.glb; [ -s $g ] || continue

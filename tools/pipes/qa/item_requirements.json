@@ -707,6 +707,23 @@
     "clips:burst",
     "clips:idle"
    ]
+  },
+  "animal_farm_bird": {
+   "uses": [
+    "herd",
+    "feed",
+    "catch"
+   ],
+   "contents": {
+    "food": 2
+   },
+   "features": [
+    "clips:walk",
+    "clips:run",
+    "clips:peck",
+    "clips:idle",
+    "clips:flap"
+   ]
   }
  },
  "brands": [
