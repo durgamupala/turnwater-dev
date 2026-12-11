@@ -53,10 +53,13 @@ KEYS = [('hand_l', ('hand_l', 'hand.l', 'lefthand', 'l_hand', 'thumb_l', 'index_
         ('thigh_l', ('thigh_l', 'thigh.l', 'leftupleg')), ('thigh_r', ('thigh_r', 'thigh.r', 'rightupleg')),
         ('calf_l', ('calf_l', 'shin.l', 'leftleg', 'foot_l', 'ball_l', 'toe')), ('calf_r', ('calf_r', 'shin.r', 'rightleg', 'foot_r', 'ball_r')),
         ('head', ('head', 'neck')), ('torso', ('spine', 'pelvis', 'hips', 'chest', 'root')),
-        ('leg_fl', ('leg_fl_', 'foot_fl')), ('leg_fr', ('leg_fr_', 'foot_fr')), ('leg_hl', ('leg_hl_', 'foot_hl')), ('leg_hr', ('leg_hr_', 'foot_hr')), ('tail', ('tail_',))]
+        ('haunch_l', ('leg_hl_upper',)), ('haunch_r', ('leg_hr_upper',)), ('leg_fl', ('leg_fl_', 'foot_fl')), ('leg_fr', ('leg_fr_', 'foot_fr')), ('leg_hl', ('leg_hl_', 'foot_hl')), ('leg_hr', ('leg_hr_', 'foot_hr')), ('tail', ('tail_',))]
 NEAR = {('hand_l', 'forearm_l'), ('hand_r', 'forearm_r'), ('forearm_l', 'upperarm_l'), ('forearm_r', 'upperarm_r'), ('upperarm_l', 'torso'), ('upperarm_r', 'torso'),
         ('thigh_l', 'torso'), ('thigh_r', 'torso'), ('thigh_l', 'calf_l'), ('thigh_r', 'calf_r'), ('head', 'torso'), ('upperarm_l', 'head'), ('upperarm_r', 'head'),
-        ('thigh_l', 'thigh_r'), ('leg_fl', 'torso'), ('leg_fr', 'torso'), ('leg_hl', 'torso'), ('leg_hr', 'torso'), ('tail', 'torso')}   # inner thighs touch at the crotch by design; judged as a pair only below the crotch (see below)
+        ('thigh_l', 'thigh_r'), ('leg_fl', 'torso'), ('leg_fr', 'torso'), ('leg_hl', 'torso'), ('leg_hr', 'torso'), ('tail', 'torso'),
+        # quadruped inner thighs meet under the tail like human thighs at the crotch (boar trot 2.4 cm, 11 Dec); hocks,
+        # shins and hooves are still judged against each other
+        ('haunch_l', 'haunch_r'), ('haunch_l', 'torso'), ('haunch_r', 'torso'), ('haunch_l', 'leg_hl'), ('haunch_r', 'leg_hr'), ('haunch_l', 'tail'), ('haunch_r', 'tail')}   # inner thighs touch at the crotch by design; judged as a pair only below the crotch (see below)
 def region_of(name):
   n = name.lower()
   for r, ks in KEYS:
