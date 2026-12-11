@@ -14,7 +14,7 @@ ERA = {   # era palette: how things are made in each era (tools, finish, wear)
 }
 WOOD = {'pine': 'pale yellow-brown pine', 'oak': 'dark brown oak', 'granite': 'grey granite', 'wax': 'dark amber beeswax',
         'rock_salt': 'white rock salt', 'iron': 'dark forged iron', 'bronze': 'golden-brown bronze', 'ice': 'clear ice', 'concrete': 'grey lime concrete'}
-MATQ = {'oak': 'weathered wood', 'pine': 'weathered wood', 'granite': 'dry stone wall', 'rock_salt': 'salt mine wall',
+MATQ = {'oak': 'weathered wood texture', 'pine': 'weathered wood texture', 'granite': 'stone wall texture', 'rock_salt': 'salt mine wall',   # 'texture' finds close-ups (invent31: crops vs wide wall/field photos ranked 0.0-0.2)
         'wax': 'raw beeswax', 'hide': 'rawhide'}   # short queries: Commons has few on-topic "close up" photos (NO_REFS)
 STYLE = ('single object, whole object fully in frame and centred, three-quarter view from slightly above, isolated on a plain light grey '
          'studio background, soft even overcast light, no people, no text, sharp focus, photorealistic product photograph')
@@ -122,7 +122,7 @@ def item(s):
   main = max(s['materials'], key=lambda k: s['materials'][k]['cells'])
   bark = fit.get('form') == 'tower' and main in ('pine', 'oak')
   if fit.get('form') == 'tower' and main == 'granite': fit['shape_bar'] = 'real'   # a round dry-stone tower IS a broch: judge the whole shot against brochs too
-  photo['material_query'] = 'log wall' if bark else MATQ.get(main, 'weathered wood grain close up')
+  photo['material_query'] = 'log wall texture' if bark else MATQ.get(main, 'weathered wood grain close up')
   return {'id': s['id'], 'name': name, 'size': round(size, 3),
           'tris': 12000, 'prompt': text, 'avoid': avoid, 'photo': photo, 'fit': fit,
           'engine': {k: s[k] for k in ('need', 'name', 'their_word', 'said', 'credit', 'place', 'world_day', 'mass_kg', 'com_m', 'materials', 'judged', 'novelty', 'rolling', 'body', 'cell_m', 'grid', 'bbox_m') if k in s}}
