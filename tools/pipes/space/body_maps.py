@@ -124,7 +124,9 @@ class Body:
     for Di in D:
       lat0, lon0 = s.random_point()
       if where is not None and not where(lat0, lon0): continue
-      s.crater(float(Di), lat0, lon0)
+      # space1 (11 Dec): real full-moon photos are mottled all over by crater ejecta of every age (bright when young,
+      # darkening over ~1 Gyr of space weathering); without it highlands read as one flat bright plate (contrast z +2.3)
+      u_ = s.rng.random(); s.crater(float(Di), lat0, lon0, fresh=float(0.35 * u_ ** 4) if s.p.get('halos', True) and u_ > 0.3 else 0.0)
     return n
 
 def build(name, W=4096):
@@ -140,7 +142,7 @@ def build(name, W=4096):
   basins = []
   for i in range(p['basins']):
     for _try in range(200):   # basins do not pile on one spot: centres at least 0.7 x the sum of radii apart
-      D = float(b.R * rng.uniform(0.3, 0.75))
+      D = float(b.R * (0.75 - 0.6 * rng.random() ** 0.6))   # space1: few great basins, more mid-size ones (the Moon's run 300-1200 km on R 1737)
       if i < max(1, int(p['basins'] * 0.6)) and p.get('tidally_locked'):   # near-side basins (lon ~ 0 faces Veyra)
         lat0 = rng.uniform(-0.9, 0.9); lon0 = rng.uniform(-1.3, 1.3)
       else: lat0, lon0 = b.random_point()
@@ -253,12 +255,22 @@ def build(name, W=4096):
     # (a smooth penalty with distance from the sub-Veyra point, never a hard hemisphere line)
     cosv = np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]
     score = b.h - 0.6 * inb * relief + (0.6 * relief * (1 - cosv) if p.get('tidally_locked') else 0)
+    # space1: basin floors are flat, so the flood line hugged the rim circle (round seas, hard rims). Real shores follow
+    # the buried, broken pre-mare ground: lobes, bays, islands. Fractal ground under the lava sets the shore.
+    score = score + 0.3 * relief * fbm((H, W), 2.3, rng).astype(np.float32)
     # lava stays inside basins and spills only a little past their rims (round seas, not one continental flood)
     pool = inb > 0.05
     hn = np.where(pool, score, np.inf); w = np.cos(b.lat)[:, None] * np.ones((1, W))
     from scipy import ndimage
     order = np.argsort(hn, axis=None); cw = np.cumsum(w.ravel()[order]); tot = (w * near).sum()
     lo_w, hi_w = 0.0, 1.0; want = target; dark_draw = rng.random(1 << 22); best = None
+    # basins are deep, so the flood stopped at the rim circle (space1: round seas, hard rims); real shores are lobate
+    # (lava ran into the broken ground round the rim, ejecta and later craters ate back into it): the sea outline is
+    # warped by fractal offsets of tens of km at every scale, inside the share search so the share still holds
+    amp = 70.0 / b.px_km
+    dy = fbm((H, W), 2.6, rng).astype(np.float32) * amp; dx = fbm((H, W), 2.6, rng).astype(np.float32) * amp / np.maximum(np.cos(b.lat), 0.2)[:, None]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); wy, wx = np.clip(yy + dy, 0, H - 1), (xx + dx) % W; del yy, xx
+    warp = lambda m_: ndimage.map_coordinates(m_.astype(np.uint8), [wy, wx], order=0, mode='wrap').astype(bool)
     for it in range(14):   # bisection on the flood level: merging lowlands can jump the share, so keep the closest
       k = min(int(np.searchsorted(cw, want * tot)), int(pool.sum()) - 1); level = hn.ravel()[order[k]]
       m = (hn <= level)
@@ -268,7 +280,7 @@ def build(name, W=4096):
       keep = np.unique(lab[(inb > 0.5) & m]); keep = keep[keep > 0]
       size = ndimage.sum(np.ones_like(lab), lab, index=np.arange(1, nl + 1))
       dark_floor = np.arange(1, nl + 1)[(size > 40) & (dark_draw[:nl] < 0.25)]
-      m = np.isin(lab, np.concatenate([keep, dark_floor]))
+      m = warp(np.isin(lab, np.concatenate([keep, dark_floor])))
       share = float((w * m * near).sum() / tot)
       if best is None or abs(share - target) < abs(best[0] - target): best = (share, m)
       if abs(share - target) < 0.01: break
@@ -277,9 +289,15 @@ def build(name, W=4096):
       want = (lo_w + hi_w) / 2
     m = best[1]
     # shores: highland ejecta thrown over the lava edge mixes the two over ~10-25 km, ragged, never a clean line
-    mf = ndimage.gaussian_filter(m.astype(np.float32), max(1.0, 9.0 / b.px_km), mode=('nearest', 'wrap'))
-    edge_n = fbm((H, W), 2.2, rng).astype(np.float32)
-    b.mare = np.clip((mf - 0.5 + 0.18 * edge_n) / 0.5 + 0.5, 0, 1) ** 1.3
+    mf = ndimage.gaussian_filter(m.astype(np.float32), max(1.0, 18.0 / b.px_km), mode=('nearest', 'wrap'))
+    edge_n = fbm((H, W), 2.2, rng).astype(np.float32) + 0.8 * fbm((H, W), 3.0, rng).astype(np.float32)   # ragged at every scale
+    lo_t, hi_t = 0.1, 0.9
+    for _ in range(12):   # the ragged blend thins the seas: move the shore threshold so the blended share = the clock's
+      t_ = (lo_t + hi_t) / 2; te = 0.5 + (t_ - 0.5) * np.clip(cosv * 3 + 0.5, 0, 1)   # far side keeps its own few dark floors
+      b.mare = np.clip((mf - te + 0.18 * edge_n) / 0.5 + 0.5, 0, 1) ** 1.3
+      if float((w * b.mare * near).sum() / tot) < target: hi_t = t_
+      else: lo_t = t_
+    b.fresh *= (1 - b.mare)   # lava buries the halos of the craters that came before it
     lvl = float(np.percentile(b.h[hn <= level], 70))   # lava pools level: the basalt surface sits near the fill height
     flat = lvl + 0.04 * fbm((H, W), 3.2, rng).astype(np.float32)           # basalt surface: smooth + wrinkle ridges
     ridges = np.abs(fbm((H, W), 2.6, rng)).astype(np.float32); ridges = np.clip(0.25 - ridges, 0, None) * 0.6
@@ -319,9 +337,9 @@ def build(name, W=4096):
   # slopes expose fresher, brighter material (crater walls and rims read brighter than level ground)
   gy, gx = np.gradient(b.h, math.pi * b.R / H, 2 * math.pi * b.R / W)
   slope = np.hypot(gy, gx / np.maximum(np.cos(b.lat), 0.05)[:, None])
-  hi = np.exp(0.10 * comp) * (1 + 0.35 * np.clip(slope / 0.25, 0, 1)); # mare basalt: separate lava flows of different iron/titanium content, sharp-edged patches of a few tens of km
-  flows = fbm((H, W), 3.4, rng).astype(np.float32); flows = np.round(flows * 1.5) / 1.5
-  ma = 0.5 * np.exp(0.10 * flows + 0.05 * fbm((H, W), 2.4, rng).astype(np.float32))
+  hi = np.exp(0.18 * comp) * (1 + 0.35 * np.clip(slope / 0.25, 0, 1)); # mare basalt: separate lava flows of different iron/titanium content, sharp-edged patches of a few tens of km
+  flows = fbm((H, W), 2.9, rng).astype(np.float32); flows = np.round(flows * 1.5) / 1.5   # flow units tens to hundreds of km
+  ma = 0.32 * np.exp(0.2 * flows + 0.08 * fbm((H, W), 2.4, rng).astype(np.float32))   # real maria: 0.05-0.09 by titanium (x1.8)
   a = hi * (1 - b.mare) + ma * b.mare
   if p.get('lineae'):
     lin = np.clip(lin + chaos * 0.8, 0, 1); a = a * (1 - 0.45 * lin)
@@ -331,6 +349,9 @@ def build(name, W=4096):
   a = a * np.exp(0.05 * fbm((H, W), 1.6, rng).astype(np.float32))    # regolith grain
   wgt = (np.cos(b.lat)[:, None] * near)
   a = a * (p['albedo'] / ((a * wgt).sum() / wgt.sum()))              # near-side mean = the clock's albedo
+  for _ in range(6):   # bright ice (0.8+) clips at 1: rescale until the clipped mean holds the clock's albedo
+    a = np.minimum(a, 1.0); a = a * (p['albedo'] / ((a * wgt).sum() / wgt.sum()))
+  a = np.minimum(a, 1.0)
   tint = np.array(p['tint'], np.float32); tint = tint / tint.mean()
   rgb = a[..., None] * tint[None, None, :]
   # mare basalt is slightly bluer than highlands (titanium), fresh ejecta slightly bluer (immature)
@@ -375,6 +396,12 @@ if __name__ == '__main__':
   name, OUT = sys.argv[1], sys.argv[2]; W = int(sys.argv[3]) if len(sys.argv) > 3 else 4096
   os.makedirs(OUT, exist_ok=True)
   b, rgb, info = build(name, W)
+  # the polar rows are one point: where a row's whole circle is under ~8 pixels wide, pull it to its mean (space4 at
+  # 4096: a small crater stamped at the pole left the top row varying, poles FAIL on two moons that pass at 2048)
+  circ = 2 * np.pi * b.R * np.cos(b.lat) / b.px_km
+  for i in np.where(circ < 8)[0]:
+    k_ = float(1 - circ[i] / 8)
+    b.h[i] = b.h[i] * (1 - k_) + b.h[i].mean() * k_; rgb[i] = rgb[i] * (1 - k_) + rgb[i].mean(0) * k_
   hm = b.h * 1000.0
   np.save(os.path.join(OUT, name + '_height.npy'), hm.astype(np.float32))
   lo, hi_ = float(hm.min()), float(hm.max())

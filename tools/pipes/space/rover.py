@@ -89,5 +89,5 @@ def spec(D):
   return out
 
 if __name__ == '__main__':
-  D = json.load(open(sys.argv[1])); out = spec(D); json.dump(out, open(sys.argv[2], 'w'), indent=1)
+  D = json.load(open(sys.argv[1])); from finish_specs import finish; out = finish(spec(D)); json.dump(out, open(sys.argv[2], 'w'), indent=1)
   print('ROVER', D['id'], json.dumps(out['fit']['assembly']['theory']['numbers']))

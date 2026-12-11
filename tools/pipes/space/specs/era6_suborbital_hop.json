@@ -3,15 +3,83 @@
  "name": "single-stage suborbital crew rocket",
  "size": 7.96,
  "tris": 220000,
- "engine": {},
+ "engine": {
+  "need": "carry people up out of the air and bring them home"
+ },
  "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
  "avoid": [],
  "photo": {
-  "material_query": "painted aluminium panel close up",
-  "control_query": "industrial metal tank",
-  "control_scan": "wooden_ladder",
+  "material_query": "white painted steel",
+  "control_query": "propane tank",
+  "control_scan": "propane_tank",
   "invention": true,
-  "backplate": "derelict_highway_midday"
+  "backplate": "derelict_highway_midday",
+  "materials": {
+   "paint": {
+    "query": "painted metal tank",
+    "queries": [
+     "painted metal tank",
+     "white painted steel",
+     "painted metal surface"
+    ],
+    "control_scan": "propane_tank",
+    "control_query": "propane tank",
+    "parts": [
+     "hull",
+     "hatch",
+     "deck",
+     "panel"
+    ]
+   },
+   "metal": {
+    "query": "galvanized sheet metal",
+    "queries": [
+     "galvanized sheet metal",
+     "brushed aluminium",
+     "stainless steel surface"
+    ],
+    "control_scan": "modular_airduct_rectangular_01",
+    "control_query": "air duct",
+    "parts": [
+     "s1_engine1",
+     "s1_engine1_turbopump",
+     "s1_engine1_mount",
+     "s1_engine1_yoke",
+     "s1_engine1_yoke_b",
+     "s1_thrust",
+     "s1_skirt",
+     "s1_fuel_tank",
+     "s1_intertank",
+     "s1_ox_tank",
+     "s1_feedline",
+     "fin1",
+     "fin2",
+     "fin3",
+     "fin4",
+     "adapter",
+     "hatch_frame",
+     "seat1_leg",
+     "seat2_leg",
+     "panel_post",
+     "tower",
+     "tower_motor"
+    ]
+   },
+   "cloth": {
+    "query": "upholstery fabric",
+    "queries": [
+     "upholstery fabric",
+     "canvas fabric texture",
+     "woven fabric"
+    ],
+    "control_scan": "Ottoman_01",
+    "control_query": "ottoman",
+    "parts": [
+     "seat1",
+     "seat2"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",
@@ -1586,7 +1654,8 @@
      ],
      "lift_off_thrust_weight": 1.5,
      "payload_kg": 1500
-    }
+    },
+    "does": "Lifts a crew capsule above the air on stacked rocket stages, then brings the crew back through the air under its heat shield."
    }
   }
  }
