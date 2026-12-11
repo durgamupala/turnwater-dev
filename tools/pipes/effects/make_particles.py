@@ -140,12 +140,12 @@ bg = np.array(R.get('backplate_rgb', [0.02, 0.018, 0.016]), np.float32)
 for i, fr in enumerate(frames):
   # lens + atmosphere: a little bloom around hot specks (real lenses flare around points this bright)
   fr = fr + gaussian_filter(fr, (R.get('bloom_px', 2.0), R.get('bloom_px', 2.0), 0)) * R.get('bloom', 0.6)
-  disp = expose(fr, EV, 1.0).astype(np.float32); al = np.clip(disp.max(-1) * 1.2, 0, 1)
+  disp = expose(fr, EV, 1.0, R.get('crosstalk', 0.0)).astype(np.float32); al = np.clip(disp.max(-1) * 1.2, 0, 1)
   Image.fromarray((np.dstack([disp, al]) * 255).astype(np.uint8), 'RGBA').save('%s/flip/%04d.png' % (OUT, i))
   Image.fromarray((np.clip(disp + (1 - al)[..., None] * bg, 0, 1) * 255).astype(np.uint8)).save('%s/shot/%04d.png' % (OUT, i))
 if 'FROZEN' in globals():
   fz = FROZEN + gaussian_filter(FROZEN, (0.6, 0.6, 0)) * 0.6
-  d_ = expose(fz, EV - 0.5, 1.0).astype(np.float32); al = np.clip(d_.max(-1) * 1.2, 0, 1)
+  d_ = expose(fz, EV - 0.5, 1.0, R.get('crosstalk', 0.0)).astype(np.float32); al = np.clip(d_.max(-1) * 1.2, 0, 1)
   os.makedirs(OUT + '/game', exist_ok=True)
   Image.fromarray((np.dstack([d_, al]) * 255).astype(np.uint8), 'RGBA').save('%s/game/%s_frozen.png' % (OUT, ID))
   json.dump(FROZEN_STATE, open('%s/game/%s_frozen_state.json' % (OUT, ID), 'w'))

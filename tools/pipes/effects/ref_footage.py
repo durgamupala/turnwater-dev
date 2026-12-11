@@ -5,6 +5,7 @@
 #   OUT/<id>/footage.json            per-clip temporal stats from effects/measure.py (flicker Hz, colour, change rate)
 #   python3 ref_footage.py EFFECTS.json OUT [ids...]
 import json, os, sys, subprocess, time, urllib.request, urllib.parse, urllib.error, hashlib, glob
+import numpy as np
 UA = {'User-Agent': 'TidewrightPipelines/1.0 (asset quality check; effects reference footage)'}
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.environ.get('FX_REFCACHE', '/workspace/fx_refcache' if os.path.isdir('/workspace') else '/tmp/fx_refcache')
@@ -54,6 +55,28 @@ def frames(vid, out, tag, start, secs, fps):
                   '-q:v', '3', os.path.join(out, tag + '_%03d.jpg')], check=False)
   return sorted(glob.glob(os.path.join(out, tag + '_*.jpg')))
 
+_CLIP = {}
+def on_topic(paths, subject):
+  # Commons titles lie ('steel' found pedal-steel guitars, 'Lightning' found a jet fighter): CLIP zero-shot on 3 frames,
+  # the subject must beat every distractor. Returns (keep, p_subject); no CLIP installed -> keep everything
+  try:
+    import torch, open_clip
+    from PIL import Image
+  except ImportError: return True, None
+  if not _CLIP:
+    dev = 'cuda' if torch.cuda.is_available() else 'cpu'
+    m, _, pre = open_clip.create_model_and_transforms('ViT-L-14-quickgelu', pretrained='openai', device=dev); m.eval()
+    _CLIP.update(m=m, pre=pre, tok=open_clip.get_tokenizer('ViT-L-14-quickgelu'), dev=dev)
+  C = _CLIP; pick = [paths[int(i)] for i in np.linspace(0, len(paths) - 1, 3)]
+  txt = ['a photo of %s' % subject] + ['a photo of %s' % d for d in DISTRACT]
+  with torch.no_grad():
+    x = torch.stack([C['pre'](Image.open(p).convert('RGB')) for p in pick]).to(C['dev']); ie = C['m'].encode_image(x).float(); ie = ie / ie.norm(dim=-1, keepdim=True)
+    te = C['m'].encode_text(C['tok'](txt).to(C['dev'])).float(); te = te / te.norm(dim=-1, keepdim=True)
+    p = (100 * ie @ te.T).softmax(-1).mean(0).cpu().numpy()
+  return bool(p[0] >= p[1:].max()), round(float(p[0]), 3)
+DISTRACT = ['a person talking', 'a musical instrument', 'an aircraft', 'a building', 'a city street', 'a landscape in daylight',
+            'text on a screen', 'a cartoon', 'a machine in a factory', 'a crowd of people', 'a vehicle', 'a sports game', 'a roller coaster']
+
 def main():
   spec = json.load(open(sys.argv[1])); OUT = sys.argv[2]; only = set(sys.argv[3:])
   sys.path.insert(0, HERE); import measure
@@ -70,7 +93,9 @@ def main():
         # Commons search matches descriptions too (a 1959 recruiting film came back for 'campfire'): the title must name it
         if R.get('title_any') and not any(w in tl for w in R['title_any']): continue
         seen.add(v['title']); vids.append(v)
-    for v in vids[:R.get('clips', 6)]:
+    subj = e.get('judge', {}).get('subject') or e.get('catalog') or e['id']
+    for v in vids[:R.get('clips', 6) * 3]:
+      if len(clips) >= R.get('clips', 6): break
       f = fetch(v)
       if not f: continue
       tag = 'c%02d' % len(clips)
@@ -78,8 +103,11 @@ def main():
       st = max(0.0, min(dur * 0.3, dur - R.get('secs', 4) - 0.1))
       fr = frames(f, os.path.join(d, 'frames'), tag, st, R.get('secs', 4), R.get('fps', 25))
       if len(fr) < 8: continue
+      keep, ps = on_topic(fr, subj)
+      if not keep:
+        print(e['id'], 'OFF-TOPIC', v['title'][:60], ps, flush=True); [os.remove(p) for p in fr]; continue
       m = measure.measure(fr, R.get('fps', 25), e['kind'])
-      clips.append({'tag': tag, 'title': v['title'], 'page': v['page'], 'start_s': round(st, 2), 'frames': len(fr), **m})
+      clips.append({'tag': tag, 'title': v['title'], 'page': v['page'], 'p_subject': ps, 'start_s': round(st, 2), 'frames': len(fr), **m})
       print(e['id'], tag, v['title'][:60], json.dumps({k: m[k] for k in m if not isinstance(m[k], list)})[:300], flush=True)
     json.dump({'id': e['id'], 'query': R['query'], 'clips': clips}, open(os.path.join(d, 'footage.json'), 'w'), indent=1)
     print('FOOTAGE', e['id'], len(clips), 'clips', flush=True)

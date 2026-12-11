@@ -48,7 +48,7 @@ if meta.get('tile_x'):
   seam_d = np.mean([jump(f, -1, 0) for f in F]); inner = np.mean([jump(f, k, k + 1) for f in F for k in range(0, W - 1, max(1, W // 16))])
   edge = float(0.03 * seam_d / max(inner, 1e-6) / 1.5)   # 0.03 (the gate) when the seam jump is 1.5x a normal column step
 else:
-  edge = max(float(max(f[:border, :, 3].max(), f[-border:, :, 3].max() if not meta.get('ground_cut') else 0, f[:, :border, 3].max(), f[:, -border:, 3].max())) for f in F)
+  edge = max(float(max(f[:border, :, 3].max() if not meta.get('top_cut') else 0, f[-border:, :, 3].max() if not meta.get('ground_cut') else 0, f[:, :border, 3].max(), f[:, -border:, 3].max())) for f in F)
 # the bottom edge is allowed to touch for ground-rooted effects (fire, splash) when meta says ground_cut
 cov = [f[..., 3] > 0.02 for f in F]
 fill = float(np.mean([m.mean() for m in cov]))

@@ -19,15 +19,15 @@
     "logs": 6,
     "ring": 0.6,
     "pile_h": 0.38,
-    "shell": 0.06,
-    "fuel_rate": 5,
+    "shell": 0.1,
+    "fuel_rate": 10,
     "src_dT": 700,
     "T_ignite": 600,
-    "k_burn": 8.0,
+    "k_burn": 16.0,
     "heat": 900,
     "soot": 0.25,
     "buoy": 1.0,
-    "vort": 3.0,
+    "vort": 2.0,
     "jacobi": 40,
     "c_rad": 0.9,
     "c_mix": 3.5,
@@ -36,7 +36,8 @@
     "substeps": 2,
     "pocket_speed": 0.35,
     "drag": 5,
-    "T_max": 1500
+    "T_max": 1500,
+    "pocket_floor": 0.45
    },
    "quick": {
     "nx": 40,
@@ -50,7 +51,7 @@
      "bonfire",
      "feu",
      "kokko",
-     "b\u00e5l",
+     "bål",
      "brasa",
      "hoguera",
      "lagerfeuer"
@@ -92,7 +93,11 @@
      0.006,
      0.006,
      0.007
-    ]
+    ],
+    "crosstalk": 1.0,
+    "meter_target": 4.0,
+    "bloom": 0.25,
+    "bloom_px": 1.2
    },
    "quick_render": {
     "cell": 160
@@ -159,30 +164,42 @@
    "render": {
     "cell": 256,
     "meter_target": 3.0,
-    "bloom": 0.5
+    "bloom": 0.5,
+    "crosstalk": 1.0
    },
    "quick": {},
    "loop": false,
    "real": {
-    "query": "flint sparks | flint and steel | fire striker sparks | ferro rod sparks | striking flint",
+    "query": "flint sparks | flint and steel | fire steel | striking sparks | sparks slow motion | sparks dark",
     "title_any": [
      "flint",
      "spark",
-     "steel",
+     "funke",
+     "feuerstahl",
+     "firesteel",
+     "fire steel",
      "striker",
-     "ferro",
-     "feuerstein"
+     "chispa",
+     "étincelle"
     ],
     "not_title": [
      "lighter fluid",
-     "welding"
+     "welding",
+     "pedal",
+     "guitar",
+     "tears of steel",
+     "roller",
+     "coaster",
+     "plug",
+     "spark plug",
+     "sparkling"
     ],
     "clips": 8,
     "secs": 2,
     "fps": 25
    },
    "judge": {
-    "subject": "sparks struck from flint and steel",
+    "subject": "orange sparks flying in the dark",
     "rank_min": 0.2,
     "realz_min": -2.5
    }
@@ -248,30 +265,41 @@
    "render": {
     "cell": 256,
     "meter_target": 2.0,
-    "bloom": 0.4
+    "bloom": 0.4,
+    "crosstalk": 1.0
    },
    "real": {
-    "query": "campfire embers | bonfire sparks night | embers rising | fire sparks night",
+    "query": "campfire night | bonfire night | embers | sparks fire | fire sparks | bonfire | campfire",
     "title_any": [
      "ember",
      "spark",
      "fire",
      "bonfire",
-     "glut"
+     "glut",
+     "feu",
+     "funken",
+     "hoguera",
+     "kokko"
     ],
     "not_title": [
      "holi",
      "fireworks",
      "firework",
      "welding",
-     "grinder"
+     "grinder",
+     "engine",
+     "department",
+     "firefighter",
+     "truck",
+     "forest fire",
+     "wildfire"
     ],
     "clips": 8,
     "secs": 4,
     "fps": 25
    },
    "judge": {
-    "subject": "embers rising from a campfire at night",
+    "subject": "glowing sparks and embers rising from a fire at night",
     "rank_min": 0.2,
     "realz_min": -2.5
    }
@@ -291,30 +319,42 @@
     "height_m": 900,
     "branch_gain": 0.5,
     "branch_pow": 0.8,
-    "visible": 0.06
+    "visible": 0.08
    },
    "render": {
     "cell": 384,
-    "glow": 0.5
+    "glow": 0.5,
+    "core_px": 1.5
    },
    "real": {
     "query": "lightning strike | lightning bolt | thunderstorm lightning | cloud to ground lightning",
     "title_any": [
      "lightning",
      "blitz",
-     "\u00e9clair",
+     "éclair",
      "eclair",
      "thunder",
      "storm",
      "orage",
-     "rel\u00e1mpago"
+     "relámpago"
     ],
     "not_title": [
      "tampa",
      "biden",
      "hockey",
      "forum",
-     "bay lightning"
+     "bay lightning",
+     "f-35",
+     "f35",
+     "lightning ii",
+     "fighter",
+     "jet",
+     "aircraft",
+     "raf",
+     "squadron",
+     "car",
+     "ford",
+     "bolt ev"
     ],
     "clips": 8,
     "secs": 3,
@@ -409,7 +449,7 @@
     "title_any": [
      "smoke",
      "rauch",
-     "fum\u00e9e",
+     "fumée",
      "fumee",
      "plume"
     ],
@@ -524,7 +564,7 @@
     "title_any": [
      "dust",
      "staub",
-     "poussi\u00e8re",
+     "poussière",
      "dusty"
     ],
     "not_title": [
@@ -1021,8 +1061,8 @@
      "explosive",
      "blast",
      "detonation",
-     "explosi\u00f3n",
-     "explosi\u00f3n"
+     "explosión",
+     "explosión"
     ],
     "not_title": [
      "nuclear",

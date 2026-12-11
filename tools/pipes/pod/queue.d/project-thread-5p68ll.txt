@@ -6,3 +6,5 @@ fx4@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx4 rain_heavy
 fx5@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx5 snow_fall stone_splash explosion_small
 fx6@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx6 stone_ripples rain_on_pond
 fx7@p40: bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx7
+fx8@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx8 campfire
+fx9@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx9 flint_sparks campfire_embers lightning_strike

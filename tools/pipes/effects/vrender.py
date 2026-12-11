@@ -75,8 +75,19 @@ class Cam:
     alpha = 1 - Tr[:, -1]
     return torch.flip(rgb, [0]).cpu().numpy(), torch.flip(alpha, [0]).cpu().numpy()   # top row first
 
-def expose(rgb_lin, ev, shoulder=1.0):
-  # camera: exposure then per-channel soft clip (filmic shoulder), then sRGB encode
+def expose(rgb_lin, ev, shoulder=1.0, crosstalk=0.0, bloom=0.0, bloom_px=0.0):
+  # camera: exposure then per-channel soft clip (filmic shoulder), then sRGB encode.
+  #   crosstalk: real sensor dyes overlap spectrally (the blue and green sites still see 550-620 nm light), so a flame
+  #     several stops over clips toward yellow-white instead of staying saturated orange (footage gb 1..4.5, not 40)
+  #   bloom: lens veiling glare / sensor bleed around overexposed cores (energy above clip spread by a gaussian)
   x = rgb_lin * (2.0 ** ev)
+  if crosstalk:
+    # neighbouring dyes leak most (G sees red, B sees green), far ones little: rows = what each site also records
+    K = np.array([[0.0, 0.15, 0.02], [0.35, 0.0, 0.1], [0.06, 0.3, 0.0]], np.float32)
+    x = x + crosstalk * (x @ K.T)
+  if bloom and bloom_px:
+    from scipy.ndimage import gaussian_filter
+    over = np.maximum(x - 1.0, 0)
+    x = x + bloom * np.stack([gaussian_filter(over[..., c], bloom_px) for c in range(3)], -1)
   y = 1 - np.exp(-x * shoulder) if shoulder else np.clip(x, 0, 1)
   return np.where(y <= 0.0031308, 12.92 * y, 1.055 * np.power(np.maximum(y, 0), 1 / 2.4) - 0.055)

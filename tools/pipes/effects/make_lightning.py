@@ -18,7 +18,7 @@ E = next(e for e in SPEC['effects'] if e['id'] == ID); P = dict(E['sim']); R = d
 if QUICK: P.update(E.get('quick', {}))
 rng = np.random.default_rng(P.get('seed', 1209))
 for d in ('flip', 'shot', 'game'): os.makedirs(os.path.join(OUT, d), exist_ok=True)
-GW, GH = int(P.get('grid_w', 160)), int(P.get('grid_h', 320)); eta = float(P.get('eta', 2.5)); R1 = 0.5
+GW, GH = int(P.get('grid_w', 160)), int(P.get('grid_h', 320)); MG = int(GW * P.get('side_margin', 0.08)); eta = float(P.get('eta', 2.5)); R1 = 0.5
 
 def grow():
   start = (int(GW / 2 + rng.normal(0, GW * 0.08)), 0)
@@ -28,7 +28,7 @@ def grow():
   def add_cands(p):
     for dx, dy in N8:
       q = (p[0] + dx, p[1] + dy)
-      if 0 <= q[0] < GW and 0 <= q[1] < GH and q not in ch and q not in cand:
+      if MG <= q[0] < GW - MG and 0 <= q[1] < GH and q not in ch and q not in cand:
         # potential: sum over channel of (1 - R1/r), plus a ground field pulling down (ambient field E0*y)
         pts = np.array(order, float); r = np.hypot(pts[:, 0] - q[0], pts[:, 1] - q[1]); cand[q] = [float((1 - R1 / r).sum()), p]
   def update(p):
@@ -68,13 +68,22 @@ json.dump({'id': ID, 'height_m': H_m, 'segments': segs, 'eta': eta, 'cells': len
 # render: channel radiance per cell -> image, glow = atmospheric scattering (multi-scale), colour = hot plasma white with
 # the violet-blue of excited nitrogen lines (photographs of strokes look white-violet), glow bluer than the core
 res = int(R.get('cell', 512)); Wp = res; Hp = int(res * GH / GW)
+# lattice growth leaves 45/90-degree stair steps that no real channel has (and that read as CGI): each node gets a
+# sub-cell jitter, then is averaged with its parent and grandparent along the channel -> random-angle tortuous segments
+_jr = np.random.default_rng(P.get('seed', 1209) + 7)
+_j = {c: (c[0] + _jr.uniform(-0.45, 0.45), c[1] + _jr.uniform(-0.45, 0.45)) for c in ch}
+POS = {}
+for c in ch:
+  a = [c]; q = ch[c]
+  while q is not None and len(a) < 3: a.append(q); q = ch[q]
+  POS[c] = (float(np.mean([_j[x][0] for x in a])), float(np.mean([_j[x][1] for x in a])))
 def image(which, k):
   im = np.zeros((Hp, Wp), np.float32)
   for c, p in ch.items():
     if p is None or not which(c): continue
-    n = 6
+    n = 6; pp, cc = POS[p], POS[c]
     for t in np.linspace(0, 1, n):
-      x = ((p[0] + (c[0] - p[0]) * t) + 0.5) * Wp / GW; y = ((p[1] + (c[1] - p[1]) * t) + 0.5) * Hp / GH
+      x = ((pp[0] + (cc[0] - pp[0]) * t) + 0.5) * Wp / GW; y = ((pp[1] + (cc[1] - pp[1]) * t) + 0.5) * Hp / GH
       xi, yi = int(x), int(y)
       if 0 <= xi < Wp and 0 <= yi < Hp: im[yi, xi] = max(im[yi, xi], cur[c] * k)
   core = gaussian_filter(im, R.get('core_px', 0.7) * res / 512) * 4
@@ -98,7 +107,7 @@ for i, (img, flash) in enumerate(frames):
   # the sky flashes: clouds lit by the stroke brighten the whole frame (the thing every real clip shows)
   sky = bg + np.array(R.get('flash_rgb', [0.16, 0.16, 0.2]), np.float32) * flash
   Image.fromarray((np.clip(disp + (1 - al)[..., None] * sky, 0, 1) * 255).astype(np.uint8)).save('%s/shot/%04d.png' % (OUT, i))
-meta = {'id': ID, 'kind': 'lightning', 'fps': fps, 'frames': len(frames), 'size_m': [H_m * GW / GH, H_m], 'pivot': 'bottom_centre', 'ground_cut': True,
+meta = {'id': ID, 'kind': 'lightning', 'fps': fps, 'frames': len(frames), 'size_m': [H_m * GW / GH, H_m], 'pivot': 'bottom_centre', 'ground_cut': True, 'top_cut': True,
         'blend': 'additive', 'loop': False, 'bolt': ID + '_bolt.json', 'cells': len(ch), 'main_cells': len(main), 'sim': P, 'render': R,
         'flash': [f for _, f in frames]}
 json.dump(meta, open(os.path.join(OUT, 'fx_meta.json'), 'w'), indent=1); print('LIGHTNING_DONE', ID, len(ch), 'cells main', len(main), flush=True)

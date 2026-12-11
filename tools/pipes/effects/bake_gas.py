@@ -43,7 +43,7 @@ for i, (rgb, al) in enumerate(FR):
   rgb = rgb * win[..., None]; al = al * win
   # flipbook RGB = light the effect itself emits (flame + fire-lit smoke), A = coverage. Scene light on the smoke is the
   # engine's job (fx.json smoke_albedo x ambient), so the same atlas works by day and by night
-  disp = expose(rgb, EV, R.get('shoulder', 1.0)).astype(np.float32)
+  disp = expose(rgb, EV, R.get('shoulder', 1.0), R.get('crosstalk', 0.0), R.get('bloom', 0.0), R.get('bloom_px', 0.0) * rgb.shape[1] / 100.0).astype(np.float32)
   H, W = al.shape; sc = cell / max(H, W); size = (max(1, int(W * sc)), max(1, int(H * sc)))
   im = np.dstack([np.clip(disp, 0, 1), np.clip(al, 0, 1)[..., None]])
   # flipbook: RGB = what the effect adds (premultiplied), A = how much it hides behind it

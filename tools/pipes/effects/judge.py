@@ -23,6 +23,7 @@ self_ok = [measure.judge(c, [d for d in clips if d is not c], kind)[0] for c in 
 V['real_self_pass'] = round(float(np.mean(self_ok)), 2) if self_ok else None
 # CLIP
 try:
+  if not clips: raise ImportError('no real clips fetched')
   import torch, open_clip
   dev = 'cuda' if torch.cuda.is_available() else 'cpu'
   model, _, pre = open_clip.create_model_and_transforms('ViT-L-14-quickgelu', pretrained='openai', device=dev); model.eval(); tok = open_clip.get_tokenizer('ViT-L-14-quickgelu')
