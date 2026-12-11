@@ -7,6 +7,7 @@ B=claude/project-thread-3m375p; S=/workspace/sndsrc; export R=/workspace/results
 [ -d $S/.git ] || git clone -q --depth 1 -b $B https://github.com/durgamupala/turnwater-dev $S
 which fluidsynth > /dev/null || (apt-get update -qq && apt-get install -y -qq fluidsynth fluid-soundfont-gm) >> $R/apt.log 2>&1
 python3 -c "import soundfile, librosa, pyloudnorm, transformers, mido, matplotlib" 2>/dev/null || pip install -q soundfile librosa pyloudnorm transformers huggingface_hub scipy mido matplotlib >> $R/pip.log 2>&1
+exec 9> /workspace/.sndworker.lock; flock -n 9 || { echo "worker already running" >> $R/worker.log; exit 0; }
 idle=0
 while [ $idle -lt 40 ]; do
   ( cd $S && git fetch -q --depth 1 origin $B && git reset -q --hard FETCH_HEAD )
