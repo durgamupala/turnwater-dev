@@ -148,7 +148,26 @@ def updraught_kiln(m, spec):
   if m['flue_r_m'] < 0.06: iss.append('flue r %.2f m: it would not draw' % m['flue_r_m'])
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln}
+def forge_bellows(m, spec):
+  """m: board_l, board_w, open_deg (the hinged bellows), hearth_top_m, anvil_reach_m. Air per stroke = the wedge the
+  top board sweeps; the engine's combustion of charcoal turns air into charcoal burned and heat; the hand force is the
+  blast pressure on the board taken at the handle."""
+  S, P, _ = engines(); import importlib; C = importlib.import_module('engines.chemistry')
+  th = math.radians(m['open_deg']); v_stroke = 0.5 * m['board_l'] ** 2 * m['board_w'] * math.sin(th) * 0.85   # leather pleats take ~15%
+  spm = spec.get('strokes_per_min', 40); rho = P.air_density(288.15)
+  air_kg_h = v_stroke * spm * 60 * rho; burn = C.combustion('charcoal', 1.0); coal_kg_h = air_kg_h / burn['air_kg']; kw = coal_kg_h * burn['heat_J'] / 3600 / 1000
+  p_blast = spec.get('blast_pa', 1000.0); F_hand = p_blast * m['board_l'] * m['board_w'] / 2
+  f = {'how': 'blows', 'engine': 'chemistry.combustion(charcoal), physics.air_density', 'stroke_l': round(v_stroke * 1000, 1), 'strokes_per_min': spm,
+       'air_kg_per_h': round(air_kg_h, 1), 'charcoal_kg_per_h': round(coal_kg_h, 2), 'heat_kw': round(kw, 1), 'flame_c': round(P.C(burn['flame_K'])),
+       'hand_force_n': round(F_hand), 'hearth_top_m': round(m['hearth_top_m'], 2)}
+  iss = []
+  if coal_kg_h < 1.5: iss.append('bellows feed air for only %.1f kg charcoal/h (a working hearth burns 1.5+)' % coal_kg_h)
+  if F_hand > 150: iss.append('pumping needs %.0f N: too hard to keep up (150)' % F_hand)
+  if not 0.5 <= m['hearth_top_m'] <= 0.95: iss.append('hearth top %.2f m: a smith works at 0.5-0.95 m' % m['hearth_top_m'])
+  if P.C(burn['flame_K']) < 1000: iss.append('charcoal flame %d C cannot bring bronze to working heat' % P.C(burn['flame_K']))
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

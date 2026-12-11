@@ -316,7 +316,69 @@ def updraught_kiln():
   print('WORKS_KILN r %.2f wall %.2f crown %.2f flue %.2f' % (ro, t, zt, rf))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era III forge with hinged-board bellows
+def forge_bellows():
+  hx, hy, hh = F['hearth_l'], F['hearth_w'], F['hearth_h']
+  # stone hearth: three courses of field stones over the footprint, a clay pan on top with the charcoal bed
+  nc = 3; ch = hh / nc
+  for k in range(nc):
+    nx_, ny_ = 3, 2
+    for i in range(nx_):
+      for j in range(ny_):
+        stone((-hx / 2 + (i + 0.5) * hx / nx_ + rnd.uniform(-0.02, 0.02) + (0.04 if k % 2 else 0) * (1 if i < 2 else -1), -hy / 2 + (j + 0.5) * hy / ny_ + rnd.uniform(-0.02, 0.02), k * ch),
+              (hx / nx_ * rnd.uniform(0.9, 1.0), hy / ny_ * rnd.uniform(0.9, 1.0), ch * rnd.uniform(0.95, 1.05)), yaw=rnd.uniform(-0.05, 0.05))
+  daub = _mat('forge_clay', None, 'brown_mud_02', 5.0, target=(0.17, 0.12, 0.09), contrast=0.6)
+  disc((0, 0, hh + 0.03), min(hx, hy) / 2 * 0.95, 0.06, daub, seg=40)
+  coal = _mat('charcoal', None, 'rock_boulder_dry', 3.0, target=(0.035, 0.033, 0.032), contrast=0.7, rough=0.85)
+  for k in range(26):   # a heap of charcoal lumps over the tuyere's mouth
+    a = rnd.uniform(0, 2 * math.pi); r = rnd.uniform(0, 0.2) ** 1.0; z0 = hh + 0.06 + max(0.0, 0.12 - r * 0.5) * rnd.uniform(0.2, 1.0)
+    stone((math.cos(a) * r, math.sin(a) * r, z0), (rnd.uniform(0.04, 0.07), rnd.uniform(0.03, 0.06), rnd.uniform(0.03, 0.05)), yaw=rnd.uniform(0, 3), mat=coal)
+  # tuyere: a clay pipe through the side wall into the bed
+  tz = hh + 0.09; tube([V3((0, -hy / 2 - 0.12, tz - 0.05)), V3((0, -hy / 2 + 0.05, tz - 0.02)), V3((0, -0.12, tz))], 0.035, daub, taper=0.1, seg=10)
+  feat('tuyere', 'control', V3((0, -hy / 2 - 0.1, tz - 0.05)), does='the bellows blast enters the charcoal here')
+  # bellows on a low log stand: bottom board fixed, top board hinged at the nozzle, leather sides, a handle stick
+  L_, W_ = F['bellows_l'], F['bellows_w']; zb = F['bellows_z']; y0 = -hy / 2 - F.get('bellows_gap', 0.2); th = math.radians(F['open_deg'])
+  if zb > 0.3:   # raised bellows (nozzle near level with the tuyere): two stacked-stone piers with a log sill across them
+    for yy in (y0 - 0.15, y0 - L_ + 0.12):
+      stone((0, yy, 0.0), (W_ + 0.12, 0.2, zb - 0.1), yaw=rnd.uniform(-0.04, 0.04))
+      bar(V3((-W_ / 2 - 0.08, yy, zb - 0.05)), V3((W_ / 2 + 0.08, yy, zb - 0.05)), 0.05, 'oak_log', sides=9)
+  else:
+    for yy in (y0 - 0.15, y0 - L_ + 0.1): bar(V3((-W_ / 2 - 0.08, yy, zb / 2)), V3((W_ / 2 + 0.08, yy, zb / 2)), zb / 2, 'oak_log', sides=9)
+  panel(V3((0, y0 - L_ / 2, zb + 0.015)), (W_, L_, 0.03), 'oak', bevel=0.2)
+  hz = zb + 0.045   # hinge line at the nozzle end
+  top = panel(V3((0, 0, 0)), (W_, L_, 0.03), 'oak', bevel=0.2)
+  top.data.transform(Matrix.Translation(V3((0, -L_ / 2, 0.015)))); top.data.transform(Matrix.Rotation(-th, 4, 'X')); top.data.transform(Matrix.Translation(V3((0, y0, hz))))
+  hy_ = y0 - (L_ - 0.05) * math.cos(th); hz_ = hz + (L_ - 0.05) * math.sin(th) + 0.03
+  tube([V3((0, hy_, hz_)), V3((0, hy_ - 0.02, hz_ + 0.18)), V3((0, hy_ - 0.03, hz_ + 0.34))], 0.022, 'oak', taper=0.0, seg=8)
+  hide = 'hide'
+  bm = bmesh.new()   # the leather: a wedge between the boards, sides drawn in a little (pleated hide)
+  for (yy, zt_) in ((y0 - 0.02, hz + 0.005), (y0 - L_ + 0.02, hz + 0.02 + (L_ - 0.04) * math.sin(th) - 0.01)):
+    for xx in (-W_ / 2 + 0.02, W_ / 2 - 0.02):
+      bm.verts.new((xx, yy, zb + 0.032)); bm.verts.new((xx * 0.97, yy, zt_))
+  bmesh.ops.convex_hull(bm, input=bm.verts[:])
+  me = bpy.data.meshes.new('leather'); bm.to_mesh(me); bm.free(); lo = bpy.data.objects.new('leather', me); bpy.context.collection.objects.link(lo)
+  me.uv_layers.new(); log_uv(lo); finish(lo, hide)
+  tube([V3((0, y0 + 0.03, zb + 0.04)), V3((0, -hy / 2 - 0.12, tz - 0.05))], 0.025, 'oak', taper=0.2, seg=8)   # wooden nozzle into the tuyere
+  mover('bellows', 'rotate', (1, 0, 0), (0, y0, hz), [box_r((-W_ / 2 - 0.03, y0 - L_ - 0.06, hz - 0.012 + 0.0), (W_ / 2 + 0.03, y0 + 0.005, hz_ + 0.4))], 'pump', reach_from='blow',
+        range_deg=[-int(F['open_deg']) + 1, 3], flex=[box_r((-W_ / 2, y0 - L_, zb + 0.03), (W_ / 2, y0, hz_)), box_r((-0.06, y0 - 0.03, zb), (0.06, y0 + 0.1, hz + 0.08))],   # leather sides; the hide-lashed nozzle joint journal_r=0.02,
+        board_l=L_, board_w=W_, open_deg=F['open_deg'])
+  feat('bellows_handle', 'control', V3((0, hy_ - 0.03, hz_ + 0.3)), reach_from='blow', does='pump: lift and press the top board')
+  # stone anvil, hammerstone, wooden tongs, a hollowed-log quench trough with water
+  ax_ = hx / 2 + 0.45
+  stone((ax_, 0.05, 0.0), (0.42, 0.34, 0.42), yaw=0.2, mat=FIELD[1])
+  stone((ax_ + 0.05, 0.0, 0.42), (0.11, 0.08, 0.07), yaw=0.6, mat=FIELD[0])
+  for sgn in (-1, 1): bar(V3((hx / 2 - 0.05, -hy / 2 + 0.12 + sgn * 0.015, hh + 0.015)), V3((hx / 2 - 0.55, -hy / 2 + 0.12 - sgn * 0.02, hh + 0.02)), 0.012, 'oak', sides=6)
+  lash(V3((hx / 2 - 0.2, -hy / 2 + 0.12, hh + 0.015)), V3((1, 0, 0)), 0.03)
+  tc = V3((ax_ - 0.05, 0.6, 0.34)); open_vessel(tc, (0.46, 0.34, 0.24), 'oak', wall=0.035)   # a hewn tub beside the anvil
+  wm = _mat('quench_water', None, 'brown_mud_02', 3.0, target=(0.02, 0.022, 0.018), rough=0.1, smooth=True)
+  panel(V3((tc.x, tc.y, tc.z - 0.14)), (0.44, 0.32, 0.01), wm, bevel=0.3)
+  feat('quench_trough', 'holder', tc, r=0.16, depth=0.1, reach_from='smith', tags=['quench'], does='water to quench the hot work')
+  feat('anvil', 'control', V3((ax_, 0.05, 0.42)), reach_from='smith', tags=['anvil'], does='the stone the work is hammered on')
+  USE.append(('blow', 0.0, y0 - L_ - 0.25, 0.0)); USE.append(('smith', ax_ + 0.45, 0.12, 0.0))
+  print('WORKS_FORGE hearth %.2f x %.2f x %.2f, bellows %.2f x %.2f open %d deg' % (hx, hy, hh, L_, W_, F['open_deg']))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -324,7 +386,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'sponge': 100, 'well_water': 0}
+       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'quench_water': 0, 'sponge': 100, 'well_water': 0}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

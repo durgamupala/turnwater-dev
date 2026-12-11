@@ -538,6 +538,25 @@
     "firewood",
     "flue"
    ]
+  },
+  "forge": {
+   "uses": [
+    "pump",
+    "forge",
+    "hammer",
+    "quench"
+   ],
+   "features": [
+    "anvil",
+    "quench"
+   ],
+   "contents_any": {
+    "tool": [
+     "tongs",
+     "hammerstone",
+     "charcoal"
+    ]
+   }
   }
  },
  "brands": [

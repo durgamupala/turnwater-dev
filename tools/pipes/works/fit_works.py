@@ -265,6 +265,10 @@ try:
     ro_ = F['r_out'] * ks; hw = (F['wall_top'] - F['base_h']) * ks; dome = 2 * math.pi * ro_ * (F['crown_z'] - F['wall_top']) * ks
     m = {'wall_area_m2': 2 * math.pi * ro_ * hw + dome, 'wall_t_m': F['wall_t'] * ks, 'chamber_m3': vol + math.pi * prev[1] ** 2 * 0.3 if prev else 0.0,
          'stoke_w_m': F['stoke_w'] * ks, 'flue_r_m': F['flue_r'] * ks}
+  if form == 'forge_bellows':
+    bm_ = next(x for x in side['movers'] if x['name'] == 'bellows')
+    top_ = max((v.z for v in Vs if abs(v.x - size[0] * 0.0 - P_(bm_['pivot']).x) < F['hearth_l'] * ks / 2 and P_(bm_['pivot']).y + 0.25 < v.y < P_(bm_['pivot']).y + 0.2 + F['hearth_w'] * ks), default=0.0)
+    m = {'board_l': bm_['board_l'] * ks, 'board_w': bm_['board_w'] * ks, 'open_deg': bm_['open_deg'], 'hearth_top_m': F['hearth_h'] * ks + 0.06}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -274,7 +278,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

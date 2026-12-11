@@ -1,0 +1,98 @@
+{
+ "id": "era3_forge_bellows",
+ "name": "smith's forge with hinged bellows",
+ "size": 2.65,
+ "tris": 60000,
+ "prompt": "a bronze age smith's forge: a waist-high hearth of stacked field stones with a clay pan and a heap of charcoal on top, a clay tuyere pipe entering its side, a pair of hinged wooden boards with leather sides as bellows on a waist-high stone stand feeding the tuyere, a stone anvil beside it with a hammerstone, green-wood tongs, a small hewn wooden quench tub with water, no iron, sooty and worn",
+ "avoid": [
+  "iron anvil",
+  "a modern forge",
+  "bricks",
+  "gas",
+  "electric blower",
+  "paint"
+ ],
+ "photo": {
+  "query": "reconstruction ancient forge bellows | bronze age smithing hearth",
+  "control_query": "stone fire pit ring",
+  "control_scan": "stone_fire_pit"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "forge",
+  "form": "forge_bellows",
+  "bbox_m": [
+   1.95,
+   2.65,
+   1.2
+  ],
+  "hearth_l": 1.0,
+  "hearth_w": 0.8,
+  "hearth_h": 0.69,
+  "bellows_l": 0.7,
+  "bellows_w": 0.32,
+  "bellows_z": 0.6,
+  "open_deg": 14,
+  "strokes_per_min": 40,
+  "blast_pa": 1000,
+  "wood": "oak",
+  "density": 2700,
+  "mass_kg": 1950,
+  "payload_kg": 2.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  },
+  "contents": [
+   {
+    "id": "forge_tongs",
+    "name": "green-wood tongs",
+    "kind": "tool",
+    "uses": [
+     "hold",
+     "grip"
+    ]
+   },
+   {
+    "id": "forge_hammerstone",
+    "name": "hammerstone",
+    "kind": "tool",
+    "uses": [
+     "hold",
+     "hammer"
+    ]
+   },
+   {
+    "id": "forge_charcoal",
+    "name": "charcoal",
+    "kind": "tool",
+    "uses": [
+     "carry",
+     "burn"
+    ]
+   }
+  ],
+  "bellows_gap": 0.45
+ },
+ "engine": {
+  "need": "working metal",
+  "kind": "forge",
+  "name": "forge",
+  "materials": {
+   "granite": {
+    "cells": 3,
+    "density": 2700
+   },
+   "oak": {
+    "cells": 1,
+    "density": 750
+   },
+   "clay": {
+    "cells": 1,
+    "density": 1800
+   }
+  }
+ }
+}
