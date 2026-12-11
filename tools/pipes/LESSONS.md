@@ -90,3 +90,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 
 ## Glass on a curved skin (jet, 11 Dec)
 - Flat windscreen boxes either sink under a tapering nose or stick out of it. Build glass as a patch that follows the fuselage section function (skin_patch) and lift it 8 mm.
+
+## Realness is relative to the real-scan control (11 Dec)
+- Problem: plank boat -4.47 failed the absolute realness bar -4.0 while the REAL scanned ladder through the same renderer sat at -4.05.
+- Fix: invent/run.sh verdict judges realness against the passing control (fail only if > 0.5 below it), as photo_ref already does for controls.
+- AO baked into crafted albedo (CRAFT_AO 0.6) did not move realness (sledge -4.3/-4.8 -> -4.5/-5.1): the gap is the renderer/shot, not the texture.
+- Gates passing is not enough: v38 plank boat passed every gate but its field shot has a hard black shadow wedge on the water. Always look at the sheet before showing anyone.

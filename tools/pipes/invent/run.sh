@@ -163,6 +163,13 @@ for it in json.load(open(R + '/items.json'))['props']:
     pr = next((x for x in ph.get(it['id'], {}).get('renders', []) if x['render'] == d + '/' + k + '.png'), {'verdict': 'MISSING', 'issues': ['no photo check']})
     novel = it['fit'].get('shape_bar') == 'novel'
     pis = [i for i in pr.get('issues', []) if not (novel and 'less typical' in i)]
+    # realness is judged against the real-subject control through the same renderer (photo_ref's own rule): even a
+    # real scanned ladder reads -4.05 here, so an asset within 0.5 of it is as photo-like as this renderer allows
+    # (v38: plank boat -4.47 failed the absolute -4.0 bar while the real-scan control sat at -4.05)
+    c0r = (ctl.get('renders') or [{}])[0].get('p_photo') if ctl.get('verdict') == 'PASS' else None
+    if c0r is not None and pr.get('p_photo') is not None:
+      pis = [i for i in pis if not i.startswith('reads as a 3D render')]
+      if pr['p_photo'] < c0r - 0.5: pis.append('reads more like a render than the real-subject control (realness z %+.1f vs %+.1f)' % (pr['p_photo'], c0r))
     crops = [x for x in ph.get('crops_' + it['id'], {}).get('renders', []) if x['render'].startswith(d + '/crop_')]
     cro = [{'render': os.path.basename(x['render']), 'rank': x.get('clip_rank'), 'z': x.get('stat_z')} for x in crops]
     cis = ['material crop %s: rank %.2f' % (x['render'], x['rank'] or 0) for x in cro if (x['rank'] or 0) < 0.3] + \
