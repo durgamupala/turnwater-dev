@@ -50,7 +50,7 @@ def check(r):
     x0, x1 = max(0, int(x0)), min(W, int(x1)); band = L[max(0, ymx - b1):min(H, ymx + b1 + 1), x0:x1][~obj[max(0, ymx - b1):min(H, ymx + b1 + 1), x0:x1]] if x1 > x0 else np.zeros(0)
     if band.size > 30: sides.append(float(np.median(band)))
   if HARD and sides: far = [max(sides)] * 60; res['contact_ref'] = 'side'
-  fh = hgt / H; flat = fh < E('PASTE_FLAT_H', '0.12'); res['subject_frame_h'] = round(fh, 3)   # flat/low things lying down (sticks, phones, tools)
+  fh = hgt / H; flat = fh < E('PASTE_FLAT_H', '0.12'); res['subject_frame_h'] = round(float(fh), 3)   # flat/low things lying down (sticks, phones, tools)
   if len(near) > 50 and len(far) > 50:
     c = 1 - float(np.median(near)) / max(float(np.median(far)), 1e-4); res['contact_darkening'] = round(c, 3)
     # flat things: the occluded strip under a 25 mm shaft really is near black, and the 1-2 px band under a phone is
