@@ -13,7 +13,7 @@ import numpy as np
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
 A = sys.argv[sys.argv.index('--') + 1:]; BODY, MOT, OUT = A[:3]; ONLY = A[3:]
-STEP = int(os.environ.get('STEP', '2')); SUB = int(os.environ.get('SUB', '3')); TOL = float(os.environ.get('TOL', '0.015')); FIX = os.environ.get('FIX')
+STEP = int(os.environ.get('STEP', '2')); SUB = int(os.environ.get('SUB', '3')); TOL = float(os.environ.get('TOL', '0.015')); FIX = os.environ.get('FIX'); MAXDEG = float(os.environ.get('MAXDEG', '20'))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=BODY); arm = [o for o in sc.objects if o.type == 'ARMATURE'][0]
 body = max([o for o in sc.objects if o.type == 'MESH'], key=lambda o: len(o.data.vertices))
@@ -82,7 +82,7 @@ def fix_clip(ac, near=None):
   K0 = int(os.environ.get('SMOOTH', '3')) + STEP
   todo = fr if near is None else sorted({g for b_ in near for g in range(b_ - K0, b_ + K0 + 1) if f0 <= g <= f1})
   for f in todo:
-    sc.frame_set(f); tb = set()
+    sc.frame_set(f); tb = set(); spent = {}
     for it in range(12):
       PUSH = {}; depths(posed()); bad = {k: v for k, v in PUSH.items() if v[2] > TOL * 0.5}
       if not bad: break
@@ -92,7 +92,11 @@ def fix_clip(ac, near=None):
         h = np.array((arm.matrix_world @ arm.pose.bones[bn].matrix).translation); r = c - h; L = np.linalg.norm(r)
         ax = np.cross(r, n)
         if L < 0.05 or np.linalg.norm(ax) < 1e-6: continue
-        rot_world(bn, Matrix.Rotation(min(0.35, (d + 0.006) / L), 3, Vector(ax / np.linalg.norm(ax)))); tb.add(bn)
+        # a repair may nudge a limb, never re-pose it: total turn per bone per frame <= MAXDEG (11 Dec sheet: an
+        # uncapped repair flung the crouch arm sideways and unfolded folded arms). Unsolved frames stay FIX.
+        ang = min(0.35, (d + 0.006) / L, math.radians(MAXDEG) - spent.get(bn, 0.0))
+        if ang <= 0.002: continue
+        rot_world(bn, Matrix.Rotation(ang, 3, Vector(ax / np.linalg.norm(ax)))); tb.add(bn); spent[bn] = spent.get(bn, 0.0) + ang
     PUSH = None
     lift = float(-posed()[:, 2].min()) - 0.002
     if lift > TOL * 0.5:
