@@ -178,3 +178,4 @@ water21@p27: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/wat
 invent34@p27: PHOTO_ONLY=1 RESHOOT=1 IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent31
 vehicles7@p29: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles7
 invent35@p29: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent35 rocky_hill_tower_sisu
+people11@p28: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people10 --photo-only

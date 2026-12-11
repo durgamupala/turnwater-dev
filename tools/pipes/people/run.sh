@@ -7,7 +7,7 @@
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); R=$1; shift
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"
 mkdir -p $R/people $R/final
-if [ "$1" = "--rig-only" ]; then shift; else python3 $(dirname $P)/props/generate.py $P/people.json $W/ComfyUI $R/people --faces 80000 "$@"; fi
+PHOTO_ONLY=0; if [ "$1" = "--photo-only" ]; then PHOTO_ONLY=1; shift; elif [ "$1" = "--rig-only" ]; then shift; else python3 $(dirname $P)/props/generate.py $P/people.json $W/ComfyUI $R/people --faces 80000 "$@"; fi
 python3 - "$P/people.json" "$R" > $R/items.txt <<'PY'
 import json, sys, glob
 cfg = json.load(open(sys.argv[1])); R = sys.argv[2]
@@ -16,6 +16,7 @@ for p in cfg['props']:
     print(p['id'], g.rsplit('_', 1)[1].split('.')[0], p['height'])
 PY
 while read id c h; do
+  [ $PHOTO_ONLY = 1 ] && continue   # --photo-only: rigs kept, only the outdoor shots + photo bar again
   d=$R/people/$id/c$c; mkdir -p $d
   # baked light out of the generated albedo + material sanity (no metal, roughness floor) + blotch gate, before rigging
   src=$R/people/$id/raw_$c.glb
