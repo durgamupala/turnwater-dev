@@ -1159,7 +1159,7 @@
     ],
     "subject": "a bare footprint in mud"
    },
-   "status": "wip: foot outline still reads as drawn shapes (toes too big and round); not judged yet"
+   "status": "testing: real outline (continuous lateral border, arch cut, five toe pads); photo bar on pod"
   },
   {
    "id": "footprint_sand",
@@ -1189,7 +1189,7 @@
     ],
     "subject": "a bare footprint in sand"
    },
-   "status": "wip: foot outline still reads as drawn shapes (toes too big and round); not judged yet"
+   "status": "testing: real outline (continuous lateral border, arch cut, five toe pads); photo bar on pod"
   },
   {
    "id": "footprint_snow",
@@ -1219,7 +1219,7 @@
     ],
     "subject": "a bare footprint in snow"
    },
-   "status": "wip: foot outline still reads as drawn shapes (toes too big and round); not judged yet"
+   "status": "testing: real outline (continuous lateral border, arch cut, five toe pads); photo bar on pod"
   }
  ],
  "look_footage": [

@@ -1,0 +1,17 @@
+#!/bin/bash
+# Footprint decals on the pod: build each, then the photo bar (qa/photo_ref.py: real Commons photos of footprints in
+# the same ground, typicality + image stats + realness z).   bash effects/run_decals.sh OUT_DIR
+R=$1; P=$(dirname $(readlink -f $0)); S=$P/effects.json; mkdir -p $R
+for s in mud sand snow; do python3 $P/make_footprint.py $S footprint_$s $R/footprint_$s; done
+python3 - $S $R > $R/photo_items.json <<'PY'
+import json, sys
+S, R = sys.argv[1], sys.argv[2]
+out = []
+for e in json.load(open(S))['effects']:
+  if e.get('maker') == 'footprint':
+    ph = e['photo']; out.append({'id': e['id'], 'query': ph['query'], 'n': 30, 'not': ['a drawing or illustration', 'a shoe or boot print', 'a dinosaur track', 'an animal track'],
+                                 'not_title': ['dinosaur', 'fossil', 'shoe', 'boot', 'tyre', 'tire', 'paw', 'logo', 'icon'], 'renders': ['%s/%s/shot/0000.png' % (R, e['id'])]})
+print(json.dumps(out))
+PY
+python3 $P/../qa/photo_ref.py $R/photo_items.json $R/photo || true
+echo DECALS_DONE

@@ -20,11 +20,23 @@ def ell(cx, cy, rx, ry, w=1.0): return w * np.clip(1 - ((X - cx) / rx) ** 2 - ((
 press = np.maximum.reduce([ell(-0.085, 0.0, 0.035, 0.03, 1.0), ell(-0.03, 0.012, 0.045, 0.02, 0.45), ell(0.035, 0.0, 0.03, 0.04, 0.95),
                            ell(0.075, -0.022, 0.014, 0.013, 0.8), ell(0.082, -0.002, 0.011, 0.01, 0.7), ell(0.08, 0.016, 0.01, 0.009, 0.65),
                            ell(0.073, 0.031, 0.009, 0.008, 0.6), ell(0.064, 0.043, 0.008, 0.007, 0.55)])
-# one connected sole (heel-arch-ball blend into a single outline as on a real print), toes stay separate pits
-sole = np.maximum.reduce([ell(-0.085, 0.0, 0.035, 0.03, 1.0), ell(-0.03, 0.012, 0.045, 0.02, 0.45), ell(0.035, 0.0, 0.03, 0.04, 0.95)])
-sole = gaussian_filter(sole, 9); sole = np.clip((sole - 0.12) / 0.25, 0, 1) * np.clip(gaussian_filter(press, 6) * 1.6, 0.35, 1)
-toes = np.clip(press - np.maximum.reduce([ell(-0.085, 0.0, 0.035, 0.03, 1.0), ell(-0.03, 0.012, 0.045, 0.02, 0.45), ell(0.035, 0.0, 0.03, 0.04, 0.95)]), 0, 1)
-press = np.maximum(sole, toes * 0.8)
+# a real bare-foot print outline (right foot, heel at -x): the lateral border is one continuous band from heel to the
+# little-toe joint, the medial arch is cut away, the ball is broad, toes are five separate pads close to the ball with
+# the big toe largest. Drawn as polygons at 4x then blurred, so edges are soft like a pressed print.
+from PIL import ImageDraw
+SS = 4; im = Image.new('L', (W * SS, H * SS), 0); dr = ImageDraw.Draw(im)
+def P2(x, y): return ((x / px + W * 0.5) * SS, (y / px + H * 0.5) * SS)
+sole_pts = [(-0.118, 0.0), (-0.113, -0.022), (-0.098, -0.032), (-0.075, -0.034), (-0.04, -0.033), (-0.005, -0.036), (0.03, -0.041),
+            (0.055, -0.038), (0.062, -0.02), (0.064, 0.0), (0.062, 0.02), (0.054, 0.036), (0.035, 0.044), (0.018, 0.043),
+            (0.0, 0.03), (-0.02, 0.012), (-0.045, 0.008), (-0.07, 0.018), (-0.095, 0.03), (-0.112, 0.022)]   # y>0 medial side, arch cut in
+dr.polygon([P2(x, y) for x, y in sole_pts], fill=255)
+for (cx, cy, rx, ry) in ((0.088, 0.032, 0.017, 0.013), (0.087, 0.008, 0.009, 0.008), (0.082, -0.008, 0.0085, 0.0075), (0.076, -0.022, 0.008, 0.007), (0.067, -0.033, 0.007, 0.006)):
+  x0, y0 = P2(cx - rx, cy - ry); x1, y1 = P2(cx + rx, cy + ry); dr.ellipse([x0, y0, x1, y1], fill=255)
+shape = np.asarray(im.resize((W, H), Image.LANCZOS), np.float32) / 255
+shape = gaussian_filter(shape, 2.4)   # smooth the polygon corners and soften the walls
+# pressure inside the outline: heel and ball carry the body, lateral band moderate, toes firm at their tips
+load = 0.35 + 0.65 * np.maximum(np.exp(-((X + 0.09) ** 2 + Y ** 2) / 0.0012), np.exp(-((X - 0.035) ** 2 + (Y - 0.005) ** 2) / 0.0012))
+press = shape * np.clip(load, 0, 1)
 soil = P.get('soil', 'mud'); depth = P.get('depth_m', 0.012)
 foot = press > 0.05
 dent = -depth * gaussian_filter(press, 1.0)
