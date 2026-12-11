@@ -368,3 +368,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   first. Opening the boot/bonnet exposed bare tyres: inner wheel tubs sized for full lock + bump.
 - Gate: motion_check swings every panel shut->open->shut at 60 fps against body, wheels, everything; a panel that
   touches the body when shut fails ("no gap").
+- (same day) Panels that are parked open (an airstair) are built shut from the skin, then deployed: mover rest='open',
+  open_deg swings them shut. Hardware on a door's inner face must clear the cabin when shut (a stringer tip met the
+  ceiling curve at the top of the door): taper it toward the far end. A stripe or trim laid across a shut line must be
+  cut at the line and the door must carry its own piece. A part whose face ends exactly on another's end cap
+  (an exhaust disc on a nacelle) is a coplanar pair: set it 5 mm in.

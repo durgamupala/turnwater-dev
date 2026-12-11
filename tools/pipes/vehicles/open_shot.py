@@ -24,8 +24,9 @@ w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.node
 bpy.ops.object.light_add(type='SUN', rotation=(math.radians(45), 0, math.radians(40))); bpy.context.object.data.energy = 3.5
 bpy.ops.mesh.primitive_plane_add(size=40, location=(c.x, c.y, lo.z))
 sc.view_settings.view_transform = 'AgX'
-for i, (az, el) in enumerate(((-40, 18), (200, 22))):
+DIST = max(hi - lo) * 1.15
+for i, (az, el) in enumerate(((-40, 18), (200, 22), (70, 12))):   # front 3/4 starboard, rear 3/4, port side
   cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 35
   d = mathutils.Vector((math.cos(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(el))))
-  cam.location = c + d * 7.0; cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
+  cam.location = c + d * DIST; cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
   sc.render.filepath = OUT + '_%d.png' % i; bpy.ops.render.render(write_still=True)

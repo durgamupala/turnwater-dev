@@ -1303,7 +1303,7 @@ def lightjet():
     tube([V3((xe0, ye, ze)), V3((xe0 - 0.7, ye, ze)), V3((xe0 - 1.6, ye, ze)), V3((xe1, ye, ze))], Re, paint, taper=0.28, seg=28, wide=1.0, tall=1.0)
     ring(V3((xe0 + 0.01, ye, ze)), Re * 0.86, Re * 0.12, alloy, seg=48, rseg=10, axis='x')
     panel(V3((xe0 - 0.08, ye, ze)), (0.02, Re * 1.75, Re * 1.75), dark, bevel=0.48)        # fan face
-    panel(V3((xe1 + 0.02, ye, ze)), (0.04, Re * 1.2, Re * 1.2), dark, bevel=0.48)            # exhaust
+    panel(V3((xe1 + 0.035, ye, ze)), (0.04, Re * 1.2, Re * 1.2), dark, bevel=0.48)           # exhaust, set 5 mm into the nozzle (its face sat coplanar with the tube's end cap: world_rules surfaces)
     panel(V3((xe0 - 1.1, (ye + sgn * sect(xe0 - 1.1)[0]) / 2, ze)), (1.3, abs(ye) - sect(xe0 - 1.1)[0], 0.1), paint, bevel=0.3)   # pylon
   # T-tail: swept fin from the tail cone, tailplane on top
   hf = F.get('fin_h_m', 2.1); xf0 = xt + 2.6; _, hh_, z0_ = sect(xf0 - 0.6); zf0 = z0_ + hh_ * 0.6
