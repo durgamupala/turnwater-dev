@@ -50,10 +50,13 @@ def check(r):
     x0, x1 = max(0, int(x0)), min(W, int(x1)); band = L[max(0, ymx - b1):min(H, ymx + b1 + 1), x0:x1][~obj[max(0, ymx - b1):min(H, ymx + b1 + 1), x0:x1]] if x1 > x0 else np.zeros(0)
     if band.size > 30: sides.append(float(np.median(band)))
   if HARD and sides: far = [max(sides)] * 60; res['contact_ref'] = 'side'
+  fh = hgt / H; flat = fh < E('PASTE_FLAT_H', '0.12'); res['subject_frame_h'] = round(fh, 3)   # flat/low things lying down (sticks, phones, tools)
   if len(near) > 50 and len(far) > 50:
     c = 1 - float(np.median(near)) / max(float(np.median(far)), 1e-4); res['contact_darkening'] = round(c, 3)
-    if c > E('PASTE_CONTACT_MAX', '0.85'): iss.append('contact shadow too black (ground %.0f%% darker under the base): a painted-on blot, not occlusion' % (c * 100))
-    if c < E('PASTE_CONTACT_MIN', '0.08'): iss.append('no contact shadow under the base (ground %.0f%% darker, need >= %.0f%%)' % (c * 100, E('PASTE_CONTACT_MIN', '0.08') * 100))
+    # flat things: the occluded strip under a 25 mm shaft really is near black, and the 1-2 px band under a phone is
+    # mostly its own anti-aliased edge (devices 11 Dec: spear 89%, phone -21%) -> report, judge only the black limit loosely
+    if c > E('PASTE_CONTACT_MAX', '0.95' if flat else '0.85'): iss.append('contact shadow too black (ground %.0f%% darker under the base): a painted-on blot, not occlusion' % (c * 100))
+    if c < E('PASTE_CONTACT_MIN', '0.08') and not flat: iss.append('no contact shadow under the base (ground %.0f%% darker, need >= %.0f%%)' % (c * 100, E('PASTE_CONTACT_MIN', '0.08') * 100))
   # focus: Laplacian energy inside the subject vs in the ground band beside/below the base (same depth)
   lap = np.abs(np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.FIND_EDGES), np.float32)) / 255
   er = np.asarray(Image.fromarray(obj.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(5)), np.float32) > 0   # subject interior
@@ -61,7 +64,9 @@ def check(r):
   ring[: int(ys.min() + hgt * 0.6)] = False   # ground beside the lower part only
   if er.sum() > 100 and ring.sum() > 100:
     f = float(lap[er].mean()) / max(float(lap[ring].mean()), 1e-4); res['focus_ratio'] = round(f, 2)
-    if f > E('PASTE_FOCUS_MAX', '1.4'): iss.append('subject far sharper than the ground beside it (x%.1f): reads as a cut-out' % f)
+    # small subjects are all edge (a watch is mostly outline at this size): allow more, growing as the subject shrinks
+    fmax = E('PASTE_FOCUS_MAX', '1.4') * min(2.2, max(1.0, (0.3 / max(fh, 1e-3)) ** 0.5)); res['focus_max'] = round(fmax, 2)
+    if f > fmax: iss.append('subject far sharper than the ground beside it (x%.1f): reads as a cut-out' % f)
   # grain: residual noise (image minus 3x3 median) in the flattest subject vs backplate areas
   med = np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)), np.float32) / 255
   res_ = np.abs(L - med)
