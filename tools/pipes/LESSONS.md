@@ -287,3 +287,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: the rod tube (r 0.028) builds with faces out to r 0.031; the mover region (r 0.029) left those strips in the fixed body.
 - Fix: region radius = built radius + a few mm, and bores/glands opened to clear the region (0.04).
 - Planted posts/piles: set fit.planted_m (pole 1.6 m, driven piles 2 m); world_rules stable accepts planted_m >= 0.3.
+
+## Sweep moving parts at every in-between position, not keyframes (works, 11 Dec 22:30)
+- Problem: 10 deg / 5-step sweeps passed the loom's cloth beam and the forge bellows; 2 cm steps found a lever tip left in the fixed body and a bellows range that pressed the top board 3 deg into the bottom one.
+- Fix: fit_works.py steps so the outermost point moves <= SWEEP_STEP_M (2 cm, thinner than a cog, stave or rail) per step, capped at 2000 per turn; slides every 2 cm. Ranges end where the part physically stops (shut = 0).
+- Also: a trailing comment inside a multi-line call swallowed `journal_r=0.02` (third time): never put a comment before a continuation argument.

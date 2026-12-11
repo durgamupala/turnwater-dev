@@ -119,14 +119,21 @@ for mv in side['movers']:
   piv = P_(mv['pivot']); base_ = contacts(o, Matrix()) or set(); jams = []
   if mv['motion'] == 'rotate':
     r0_, r1_ = mv.get('range_deg', [0, 360])   # gates and doors swing through their range only
-    degs = [d for d in range(int(r0_), int(r1_) + 1, 10) if d % 360] if 'range_deg' in mv else list(range(10, 360, 10))
+    # every in-between position, not only keyframes (coordinator 11 Dec 22:10): the outermost point moves <= SWEEP_STEP_M
+    # (2 cm, thinner than any cog, stave or rail) per step, capped at 2000 steps a turn
+    ax0 = V3(mv['axis']).normalized(); Rm = max(((o.matrix_world @ v.co - piv) - ax0 * (o.matrix_world @ v.co - piv).dot(ax0)).length for v in o.data.vertices)
+    dd = max(360 / 2000, min(10.0, math.degrees(float(os.environ.get('SWEEP_STEP_M', 0.02)) / max(Rm, 1e-3))))
+    if 'range_deg' in mv: n_ = max(1, int(math.ceil((r1_ - r0_) / dd))); degs = [r0_ + (r1_ - r0_) * k / n_ for k in range(n_ + 1)]
+    else: n_ = int(math.ceil(360 / dd)); degs = [360 * k / n_ for k in range(1, n_)]
+    degs = [d for d in degs if abs(d) > 1e-6]
     steps = [Matrix.Translation(piv) @ Matrix.Rotation(math.radians(d), 4, V3(mv['axis'])) @ Matrix.Translation(-piv) for d in degs]
-    labels = ['%d deg' % d for d in degs]
+    labels = ['%.1f deg' % d for d in degs]
   else:   # slide: a path of offsets (lift off the wall, swing over the shaft, lower)
     path = [V3(p) * ks for p in mv.get('path', [])] or [V3(mv['axis']) * min(mv.get('travel_m', 0.5), 0.6)]
     pts = [V3()]; steps = []; labels = []
     for q in path:
-      for k in range(1, 6): pts.append(pts[-1] + q / 5); steps.append(Matrix.Translation(pts[-1])); labels.append('at %s' % [round(x, 2) for x in pts[-1]])
+      ns_ = max(5, int(math.ceil(q.length / float(os.environ.get('SWEEP_STEP_M', 0.02)))))   # every 2 cm of travel
+      for k in range(1, ns_ + 1): pts.append(pts[-1] + q / ns_); steps.append(Matrix.Translation(pts[-1])); labels.append('at %s' % [round(x, 3) for x in pts[-1]])
   bear = mv.get('journal_r', 0.0) * ks * 1.6
   flex = {j for j, pl in enumerate(L0.data.polygons) if mv.get('flex') and in_region(pl.center, {'regions': mv['flex']})}   # ropes and cords give way
   for M, lab in zip(steps, labels):

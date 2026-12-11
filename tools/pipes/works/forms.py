@@ -371,7 +371,8 @@ def forge_bellows():
   me.uv_layers.new(); log_uv(lo); finish(lo, hide)
   tube([V3((0, y0 + 0.03, zb + 0.04)), V3((0, -hy / 2 - 0.12, tz - 0.05))], 0.025, 'oak', taper=0.2, seg=8)   # wooden nozzle into the tuyere
   mover('bellows', 'rotate', (1, 0, 0), (0, y0, hz), [box_r((-W_ / 2 - 0.03, y0 - L_ - 0.06, hz - 0.012 + 0.0), (W_ / 2 + 0.03, y0 + 0.005, hz_ + 0.4))], 'pump', reach_from='blow',
-        range_deg=[-int(F['open_deg']) + 1, 3], flex=[box_r((-W_ / 2, y0 - L_, zb + 0.03), (W_ / 2, y0, hz_)), box_r((-0.06, y0 - 0.03, zb), (0.06, y0 + 0.1, hz + 0.08))],   # leather sides; the hide-lashed nozzle joint journal_r=0.02,
+        range_deg=[-int(F['open_deg']) + 1, 0],   # shut is 0: the top board cannot go past the bottom one
+        flex=[box_r((-W_ / 2, y0 - L_, zb + 0.03), (W_ / 2, y0, hz_)), box_r((-0.06, y0 - 0.03, zb), (0.06, y0 + 0.1, hz + 0.08))], journal_r=0.02,   # flex: leather sides and the hide-lashed nozzle joint
         board_l=L_, board_w=W_, open_deg=F['open_deg'])
   feat('bellows_handle', 'control', V3((0, hy_ - 0.03, hz_ + 0.3)), reach_from='blow', does='pump: lift and press the top board')
   # stone anvil, hammerstone, wooden tongs, a hollowed-log quench trough with water
@@ -775,7 +776,8 @@ def warp_loom():
   bar(V3((-Wl / 2 - 0.08, ywarp(zh_) - 0.04, zh_)), V3((Wl / 2 + 0.08, ywarp(zh_) - 0.04, zh_)), 0.02, 'oak', sides=8)
   mover('heddle', 'slide', (0, -1, 0), (0, ywarp(zh_) - 0.04, zh_), [cyl_r((-Wl / 2 - 0.16, ywarp(zh_) - 0.04, zh_), (Wl / 2 + 0.16, ywarp(zh_) - 0.04, zh_), 0.03)],
         'shed', reach_from='weave', path=[[0, -0.1, 0]], travel_m=0.1, flex=[box_r((-Wl / 2, ywarp(zh_) - 0.06, zh_ - 0.35), (Wl / 2, ywarp(zh_) + 0.08, zh_ + 0.35))])
-  mover('cloth_beam', 'rotate', (1, 0, 0), (0, yb, zb), [cyl_r((-Wl / 2 - 0.17, yb, zb), (Wl / 2 + 0.17, yb, zb), rb + 0.03), cyl_r((Wl / 2 + 0.1, yb + 0.02, zb), (Wl / 2 + 0.1, yb - 0.33, zb), 0.04)],
+  # lever region along the peg as built (it rises 2 cm; a level region left its tip fixed and the fine sweep caught it)
+  mover('cloth_beam', 'rotate', (1, 0, 0), (0, yb, zb), [cyl_r((-Wl / 2 - 0.17, yb, zb), (Wl / 2 + 0.17, yb, zb), rb + 0.03), cyl_r((Wl / 2 + 0.12, yb + 0.02, zb), (Wl / 2 + 0.12, yb - 0.33, zb + 0.022), 0.035)],
         'roll', reach_from='weave', range_deg=[-30, 30], journal_r=rb, flex=[box_r((-Wl / 2, yb - rb - 0.05, zc0 - 0.05), (Wl / 2, yb + 0.02, zb - rb + 0.02))])
   # the weaving sword (flat beater) leaning on the frame, a basket with balls of yarn
   panel(V3((-Wl / 2 - 0.18, -lean * 0.6, 0.45)), (0.05, 0.012, 0.85), 'oak', pitch=0.25, bevel=0.3)
