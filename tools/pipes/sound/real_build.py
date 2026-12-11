@@ -56,11 +56,12 @@ def events(x, maxlen, minlen=0.06, impact=False):
      quiet = min(-20, max(-35, 20 * np.log10(bg / fr.max()) + 4))  # died away = 35 dB down, or back to the recording's floor (gravel walks never fall silent)
      below = np.nonzero(db[p:] < quiet)[0]  # (and at least 60 ms of ring after the peak, or it is a click / a floor too loud to cut from)
      if not len(below) or below[0] < 12: continue  # still sounding when the window or the next step forces an end: it would be chopped
-     ev = ev[:min(len(ev), (p + below[0]) * h + int(0.02 * SR))]; db = db[:p + below[0] + 1]
-     # the rest dies away on an exponential tail at a fixed 50 dB per 150 ms (dB falls in a straight line like a real decay;
-     # a raised-cosine fade drops its last 40 dB in ~20 ms, which round11's gate still caught)
-     T = min(0.15 * SR, len(ev) - p * h - h)
-     if T > 0.03 * SR: ev = ev.copy(); ev[-int(T):] *= 10 ** (-50 / 20 * np.arange(int(T)) / (0.15 * SR))
+     q = (p + below[0]) * h; L = int(0.2 * SR); db = db[:p + below[0] + 1]
+     # from the point it has died away, the floor fades on an exponential tail, 66 dB over 200 ms (dB falls in a straight line
+     # like a real decay). Truncating there and fading (rounds 10-12) still fell 45 dB in 40-55 ms; real steps take 80 ms+.
+     tl = ev[q:q + L]
+     while len(tl) < L: tl = np.concatenate([tl, tl[::-1]])[:L] if len(tl) else np.zeros(L)  # short of floor: mirror it (it is quiet noise)
+     ev = np.concatenate([ev[:q], tl * 10 ** (-66 / 20 * np.arange(L) / L)])
      if (db[p + int(0.2 / 0.005):] > -3).any(): continue  # a second hit as loud as the first: two steps, not one
     if len(ev) < int(minlen * SR): continue
     pk = np.max(np.abs(ev)); snr = 20 * np.log10(pk / floor)
