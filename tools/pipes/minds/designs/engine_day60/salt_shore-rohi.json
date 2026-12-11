@@ -1,8 +1,8 @@
 {
- "id": "salt_shore-voro",
+ "id": "salt_shore-rohi",
  "era": "I",
  "place": "salt_shore",
- "name": "voro",
+ "name": "rohi",
  "for": "record_years",
  "mount": "ground",
  "gaps_closed": {
@@ -217,7 +217,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[salt_shore].works[voro].theory",
+ "theory": "open.places[salt_shore].works[rohi].theory",
  "engine_mass_kg": 4.88,
  "source": "world.json"
 }
