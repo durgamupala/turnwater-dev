@@ -191,7 +191,8 @@
      ]
     }
    ],
-   "use_check": "grind"
+   "use_check": "grind",
+   "shot_env": "SINK=0.02"
   },
   {
    "id": "firewood",
