@@ -1,0 +1,231 @@
+{
+ "_note": "Turnwater chapter one cast (docs/story.md, people/people.json on the humans thread). Bodies from the CC0 MakeHuman base; clothes modelled here from the body, era I as real finds show (stitched hide, sinew ties, fibre belts, bone beads). Nobody under 18 fights.",
+ "cast": [
+  {
+   "id": "ama",
+   "role": "Ama, the band's tinkerer (chapter one lead)",
+   "body": {
+    "gender": 0.0,
+    "age_years": 30,
+    "muscle": 0.6,
+    "weight": 0.45,
+    "african": 0.75,
+    "asian": 0.1,
+    "caucasian": 0.15,
+    "height_m": 1.64,
+    "proportions": 0.6
+   },
+   "skin": {
+    "tone": [
+     0.12,
+     0.065,
+     0.038
+    ],
+    "redness": 0.036,
+    "sss_radius": [
+     1.0,
+     0.35,
+     0.2
+    ]
+   },
+   "eyes": "dark",
+   "hair": {
+    "style": "braid",
+    "color": [
+     0.018,
+     0.012,
+     0.009
+    ],
+    "length": 0.42,
+    "count": 20160
+   },
+   "brows": {
+    "color": [
+     0.02,
+     0.014,
+     0.01
+    ],
+    "density": 1.0
+   },
+   "outfit": [
+    "top_sleeveless",
+    "leggings",
+    "wrap_shoes",
+    "fibre_belt",
+    "pouch"
+   ],
+   "hide": {
+    "color": [
+     0.075,
+     0.044,
+     0.025
+    ],
+    "top_color": [
+     0.19,
+     0.13,
+     0.07
+    ],
+    "mottle": 0.4
+   },
+   "iris": [
+    0.045,
+    0.02,
+    0.008
+   ]
+  },
+  {
+   "id": "walker",
+   "role": "the Walker (the player), a traveller who bends time",
+   "body": {
+    "gender": 1.0,
+    "age_years": 25,
+    "muscle": 0.62,
+    "weight": 0.42,
+    "african": 0.3,
+    "asian": 0.35,
+    "caucasian": 0.35,
+    "height_m": 1.76,
+    "proportions": 0.65
+   },
+   "skin": {
+    "tone": [
+     0.22,
+     0.12,
+     0.072
+    ],
+    "redness": 0.048,
+    "sss_radius": [
+     1.0,
+     0.35,
+     0.2
+    ]
+   },
+   "eyes": "dark",
+   "hair": {
+    "style": "loose",
+    "color": [
+     0.022,
+     0.015,
+     0.011
+    ],
+    "length": 0.27,
+    "count": 14400
+   },
+   "beard": {
+    "length": 0.012,
+    "color": [
+     0.02,
+     0.014,
+     0.01
+    ],
+    "count": 9000
+   },
+   "brows": {
+    "color": [
+     0.02,
+     0.014,
+     0.01
+    ],
+    "density": 1.0
+   },
+   "outfit": [
+    "shirt",
+    "leggings",
+    "wrap_shoes",
+    "hide_belt",
+    "necklace"
+   ],
+   "hide": {
+    "color": [
+     0.15,
+     0.095,
+     0.052
+    ],
+    "mottle": 0.3
+   },
+   "iris": [
+    0.05,
+    0.03,
+    0.012
+   ]
+  },
+  {
+   "id": "elder",
+   "role": "the band's elder",
+   "body": {
+    "gender": 1.0,
+    "age_years": 62,
+    "muscle": 0.42,
+    "weight": 0.55,
+    "african": 0.2,
+    "asian": 0.2,
+    "caucasian": 0.6,
+    "height_m": 1.68,
+    "proportions": 0.45
+   },
+   "skin": {
+    "tone": [
+     0.33,
+     0.2,
+     0.135
+    ],
+    "redness": 0.072,
+    "sss_radius": [
+     1.0,
+     0.35,
+     0.2
+    ],
+    "age_spots": 0.5
+   },
+   "eyes": "dark",
+   "hair": {
+    "style": "loose",
+    "color": [
+     0.32,
+     0.3,
+     0.28
+    ],
+    "length": 0.16,
+    "count": 11200,
+    "grey": 0.75
+   },
+   "beard": {
+    "length": 0.05,
+    "color": [
+     0.36,
+     0.34,
+     0.32
+    ],
+    "count": 9000,
+    "grey": 0.8
+   },
+   "brows": {
+    "color": [
+     0.3,
+     0.28,
+     0.26
+    ],
+    "density": 1.2
+   },
+   "outfit": [
+    "jacket_fur",
+    "leggings",
+    "wrap_shoes",
+    "sash"
+   ],
+   "hide": {
+    "color": [
+     0.105,
+     0.068,
+     0.037
+    ],
+    "mottle": 0.4
+   },
+   "iris": [
+    0.04,
+    0.028,
+    0.015
+   ]
+  }
+ ]
+}
