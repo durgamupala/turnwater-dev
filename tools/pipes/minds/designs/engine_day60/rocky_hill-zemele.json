@@ -1,9 +1,9 @@
 {
- "id": "reed_mere-vuga",
+ "id": "rocky_hill-zemele",
  "era": "I",
- "place": "reed_mere",
- "name": "vuga",
- "for": "sound_dB",
+ "place": "rocky_hill",
+ "name": "zemele",
+ "for": "holds_L",
  "mount": "ground",
  "gaps_closed": {
   "reach": 0.075
@@ -11,35 +11,35 @@
  "parts": [
   {
    "id": "P1_floor",
-   "material": "reed",
+   "material": "bone",
    "shape": {
     "kind": "cylinder",
-    "r": 0.1855,
-    "h": 0.004
+    "r": 0.0475,
+    "h": 0.003
    },
    "at": [
     0.0,
     0.0,
-    0.002
+    0.0015
    ],
    "role": "floor"
   },
   {
    "id": "P1",
-   "material": "reed",
+   "material": "bone",
    "shape": {
     "kind": "tube",
-    "r_in": 0.185,
-    "r_out": 0.189,
-    "h": 0.278
+    "r_in": 0.047,
+    "r_out": 0.05,
+    "h": 0.074
    },
    "at": [
     0.0,
     0.0,
-    0.139
+    0.037
    ],
-   "role": "body",
-   "engine_mass_kg": 0.647
+   "role": "vessel",
+   "engine_mass_kg": 0.201
   }
  ],
  "joints": [
@@ -49,9 +49,9 @@
    "a": "P1",
    "b": "P1_floor",
    "at": [
-    0.185,
+    0.047,
     0.0,
-    0.002
+    0.0015
    ],
    "layout": "made in one piece"
   }
@@ -67,14 +67,22 @@
  ],
  "moves": [],
  "logic": null,
- "claims": {},
+ "claims": {
+  "holds_L": 0.5
+ },
  "uses": [
   {
    "use": "blow"
+  },
+  {
+   "use": "pour"
+  },
+  {
+   "use": "store"
   }
  ],
  "type": "invention",
- "theory": "open.places[reed_mere].works[vuga].theory",
- "engine_mass_kg": 0.65,
+ "theory": "open.places[rocky_hill].works[zemele].theory",
+ "engine_mass_kg": 0.2,
  "source": "world.json"
 }

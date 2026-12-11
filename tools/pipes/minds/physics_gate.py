@@ -129,8 +129,8 @@ class Gate:
           ok_all &= self.add('bond', False, '%s: a weld joins one metal to itself (%s, %s)' % (jid, ma['name'], mb['name'])); continue
         if kind == 'glue':
           fm = M.get(f.get('material', ''))
-          paint = any(self.parts[x].spec.get('role') in ('coating', 'film', 'pigment')
-                      and min(S.half_extent_local(self.parts[x].kind, self.parts[x].d)) < 0.0015 for x in (a, b))
+          def thin(P): return (P.kind == 'tube' and P.d['r_out'] - P.d['r_in'] < 0.003) or min(S.half_extent_local(P.kind, P.d)) < 0.0015
+          paint = any(self.parts[x].spec.get('role') in ('coating', 'film', 'pigment') and thin(self.parts[x]) for x in (a, b))
           oily = any(w in (fm['name'] or '') for w in PAINT_BINDERS)
           if not fm['binds'] and not (paint and oily):
             ok_all &= self.add('bond', False, '%s: glue %s does not bind (needs a binding stuff: resin, wax...)' % (jid, f.get('material'))); continue
@@ -203,31 +203,42 @@ class Gate:
     hull = S.hull2d(np.asarray(pts)) if pts else []
     if len(hull) < 3: return self.add('stands', False, 'touches the ground at a point or line only: it falls over')
     margin = S.inside_margin(hull, self.com[:2]); size = float(np.ptp(np.asarray(hull), axis=0).min())
-    # what stands ON each ground part must have its own centre of mass over where it touches that part
+    # what stands ON the ground parts must have its own centre of mass over where it touches them. Ground parts that
+    # carry the same load together (the legs of a tripod) share it: their contacts with it count as one footprint.
+    cords = {p for p, P in self.parts.items() if P.kind == 'rod_path' and (self.mat[p]['kind'] in ('fibre', 'plant', 'animal') or P.d['r'] <= 0.003)}   # cords and thin wire leads pull, never prop
+    ab = {}
     for gp in self.ground:
       above, stack = set(), [gp]
-      cords = {p for p, P in self.parts.items() if P.kind == 'rod_path' and (self.mat[p]['kind'] in ('fibre', 'plant', 'animal') or P.d['r'] <= 0.003)}   # cords and thin wire leads pull, never prop
       while stack:
         q = stack.pop()
         for (x, y), _ in self.touch.items():
           if x == q and y not in above and y not in self.ground and y not in cords and self.parts[y].mid[2] > self.parts[x].mid[2]: above.add(y); stack.append(y)
-        for j in self.D.get('joints', []):
-          for x, y in ((j['a'], j['b']), (j['b'], j['a'])):
+        for jt in self.D.get('joints', []):
+          for x, y in ((jt['a'], jt['b']), (jt['b'], jt['a'])):
             if x == q and y in self.parts and y not in above and y not in self.ground and y not in cords and self.parts[y].mid[2] > self.parts[x].mid[2]: above.add(y); stack.append(y)
-      if not above: continue
+      if above: ab[gp] = above
+    groups = []
+    for gp in ab:   # ground parts sharing any load stand together
+      hit = [gr for gr in groups if any(ab[gp] & ab[o] for o in gr)]
+      merged = {gp}.union(*hit) if hit else {gp}
+      groups = [gr for gr in groups if gr not in hit] + [merged]
+    for gr in groups:
+      above = set().union(*(ab[g_] for g_ in gr))
       kg = sum(self.part_kg[p] for p in above); c = sum(self.part_kg[p] * self.parts[p].centroid for p in above) / max(kg, 1e-12)
-      G = self.parts[gp]; cp = []
-      for p in above:
-        if (gp, p) not in self.touch: continue
-        P = self.parts[p]; lo = np.maximum(G.lo, P.lo) - TOL; hi = np.minimum(G.hi, P.hi) + TOL
-        ax = [np.linspace(lo[i], hi[i], 24) for i in range(3)]; g = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)
-        step = float(np.max((hi - lo) / 23)) * 0.87
-        g = g[(G.sdf(g) <= TOL + step) & (P.sdf(g) <= TOL + step)]; cp += g[:, :2].tolist()
-      cp += [j['at'][:2] for j in self.D.get('joints', []) if gp in (j['a'], j['b']) and ({j['a'], j['b']} - {gp}) & above]
+      cp = []
+      for gp in gr:
+        G = self.parts[gp]
+        for p in above:
+          if (gp, p) not in self.touch: continue
+          P = self.parts[p]; lo = np.maximum(G.lo, P.lo) - TOL; hi = np.minimum(G.hi, P.hi) + TOL
+          ax = [np.linspace(lo[i], hi[i], 24) for i in range(3)]; gg = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)
+          step = float(np.max((hi - lo) / 23)) * 0.87
+          gg = gg[(G.sdf(gg) <= TOL + step) & (P.sdf(gg) <= TOL + step)]; cp += gg[:, :2].tolist()
+        cp += [jt['at'][:2] for jt in self.D.get('joints', []) if gp in (jt['a'], jt['b']) and ({jt['a'], jt['b']} - {gp}) & above]
       h2 = S.hull2d(np.asarray(cp)) if len(cp) >= 3 else []
       m2 = S.inside_margin(h2, c[:2]) if len(h2) >= 3 else -1
       if m2 < 0:
-        self.add('stands', False, 'what stands on %s (%.0f kg) has its centre of mass %.0f mm outside where it touches it: it topples' % (gp, kg, -m2 * 1000 if m2 > -1 else 0))
+        self.add('stands', False, 'what stands on %s (%.0f kg) has its centre of mass %.0f mm outside where it touches it: it topples' % ('+'.join(sorted(gr)), kg, -m2 * 1000 if m2 > -1 else 0))
     return self.add('stands', margin > 0.02 * size, 'centre of mass %.0f mm inside its footprint (%.0f mm across)' % (margin * 1000, size * 1000))
 
   # ---------------------------------------------------------------- 4. working physics: nets
@@ -390,6 +401,27 @@ class Gate:
     self.computed[nid + '.reach_km'] = reach / 1000
     return self.add('signal', True, '%s: seen from %.1f km (top %.1f m on Veyra, R %.0f km)' % (nid, reach / 1000, h, R / 1000))
 
+  def flash(self, net):
+    """Sunlight thrown by a polished mirror (a heliograph): the beam spreads as wide as the sun looks (0.53 deg, Veyra has
+    Earth's sun), so its intensity is E_sun x area x reflectance / beam solid angle; it is seen while its light at the
+    eye beats a point the eye can find in daylight (Venus at her brightest, 1.75e-4 lux), dimmed by clean air
+    (0.0116 /km), and while both ends are above each other's horizon on Veyra's curve."""
+    nid = net.get('id', 'flash'); mid = net['mirror']; P = self.parts[mid]; m = self.mat[mid]
+    if not m['metal'] or not m['f0_rgb'] or P.spec.get('finish') != 'polished':
+      return self.add('flash', False, '%s: %s is not a polished metal: it throws no beam' % (nid, m['name']))
+    rho = sum(m['f0_rgb']) / 3; r = P.d.get('r', 0.0); A = math.pi * r * r
+    E_sun = 1.0e5; half = math.radians(0.53) / 2; omega = math.pi * half ** 2
+    I = E_sun * A * rho / omega; beta = 0.0116e-3; thr = 1.75e-4
+    d = math.sqrt(I / thr)
+    for _ in range(40): d = math.sqrt(I * math.exp(-beta * d) / thr)   # fixed point with the air's dimming
+    h = float(P.mid[2]) + net.get('stands_on_m', 0.0); ho = net.get('observer_h_m', 1.6); R = M.R_VEYRA
+    hor = math.sqrt(2 * R * h) + math.sqrt(2 * R * ho)
+    if not any(mv['part'] == mid for mv in self.D.get('moves', [])):
+      return self.add('flash', False, '%s: the mirror cannot be turned to follow the sun and aim' % nid)
+    reach = min(d, hor); self.computed[nid + '.reach_km'] = reach / 1000
+    return self.add('flash', True, '%s: %.0f cm %s mirror (reflects %.0f%%), beam %.2g cd, light alone reaches %.0f km, horizon %.1f km: seen at %.1f km'
+                    % (nid, 200 * r, m['name'], 100 * rho, I, d / 1000, hor / 1000, reach / 1000))
+
   def span(self, net):
     """A line strung from this mast to the next one (a sky-cable): parabolic sag H = w S^2 / (8 f) on Veyra's g, the
     line's own strength (x2), each guy's cord strength (x2, the engine's cord formula) against its share of the pull,
@@ -478,7 +510,8 @@ class Gate:
       f0 = fuels[0]; nm = self.mat[f0]['name'] or ''; kd = self.mat[f0]['kind']
       fk = ('charcoal' if 'charcoal' in nm else 'dung' if 'dung' in nm else 'fat' if any(w in nm for w in ('fat', 'tallow', 'wax', 'oil')) or kd == 'animal'
             else 'wood')
-      encl = any(self.parts[v].kind == 'tube' and self._linked(v, f0) and self.parts[v].spec.get('role') != 'pipe' for v in self.parts if v != f0)
+      encl = any(self.parts[v].kind == 'tube' and self.parts[v].spec.get('role') not in ('pipe', 'coating')
+                 and (self._linked(v, f0) or self._linked(v + '_floor', f0)) for v in self.parts if v != f0)
       forced = any(P.spec.get('role') in ('bellows', 'blower', 'tuyere') for P in self.parts.values())
       FS = M.FIRE_SETUPS; key = fk + ('|enclosed' if encl else '|open') + ('|forced' if forced and encl else '')
       t = FS.get(key) or FS.get(fk + '|open')
@@ -507,7 +540,7 @@ class Gate:
     self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands()
     for net in self.D.get('nets', []):
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
-            'span': self.span}.get(net['kind'])
+            'span': self.span, 'flash': self.flash}.get(net['kind'])
       if fn is None: self.add('net', False, 'net kind %s has no physics here yet' % net['kind'])
       else: fn(net)
     self.logic(); self.capacities(); self.claims()

@@ -1,8 +1,8 @@
 {
- "id": "frost_steppe-tebema",
+ "id": "forest_flats-fite",
  "era": "I",
- "place": "frost_steppe",
- "name": "tebema",
+ "place": "forest_flats",
+ "name": "fite",
  "for": "sound_dB",
  "mount": "ground",
  "gaps_closed": {
@@ -31,12 +31,12 @@
     "kind": "tube",
     "r_in": 0.047,
     "r_out": 0.05,
-    "h": 0.071
+    "h": 0.074
    },
    "at": [
     0.0,
     0.0,
-    0.0355
+    0.037
    ],
    "role": "vessel",
    "engine_mass_kg": 0.201
@@ -82,7 +82,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[frost_steppe].works[tebema].theory",
+ "theory": "open.places[forest_flats].works[fite].theory",
  "engine_mass_kg": 0.2,
  "source": "world.json"
 }

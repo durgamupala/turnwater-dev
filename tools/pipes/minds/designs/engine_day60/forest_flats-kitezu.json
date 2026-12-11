@@ -1,8 +1,8 @@
 {
- "id": "reed_mere-lolige",
+ "id": "forest_flats-kitezu",
  "era": "I",
- "place": "reed_mere",
- "name": "lolige",
+ "place": "forest_flats",
+ "name": "kitezu",
  "for": "sound_dB",
  "mount": "ground",
  "gaps_closed": {
@@ -10,39 +10,7 @@
  },
  "parts": [
   {
-   "id": "P1_floor",
-   "material": "bone",
-   "shape": {
-    "kind": "cylinder",
-    "r": 0.0475,
-    "h": 0.003
-   },
-   "at": [
-    0.0,
-    0.0,
-    0.0035
-   ],
-   "role": "floor"
-  },
-  {
    "id": "P1",
-   "material": "bone",
-   "shape": {
-    "kind": "tube",
-    "r_in": 0.047,
-    "r_out": 0.05,
-    "h": 0.071
-   },
-   "at": [
-    0.0,
-    0.0,
-    0.0375
-   ],
-   "role": "vessel",
-   "engine_mass_kg": 0.201
-  },
-  {
-   "id": "P2",
    "material": "hide",
    "shape": {
     "kind": "box",
@@ -57,6 +25,38 @@
    ],
    "role": "head",
    "engine_mass_kg": 0.5
+  },
+  {
+   "id": "P2_floor",
+   "material": "hide",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.1295,
+    "h": 0.003
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.0035
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P2",
+   "material": "hide",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.129,
+    "r_out": 0.132,
+    "h": 0.196
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.1
+   ],
+   "role": "vessel",
+   "engine_mass_kg": 0.778
   }
  ],
  "joints": [
@@ -66,9 +66,9 @@
    "a": "P1",
    "b": "P2",
    "at": [
-    -0.04931,
-    -0.00807,
-    0.0016
+    0.1305,
+    0.0,
+    0.002
    ],
    "fastener": {
     "material": "bast_fibre",
@@ -91,12 +91,12 @@
    "layout": "on top"
   },
   {
-   "id": "P1_floor_J",
+   "id": "P2_floor_J",
    "kind": "fused",
-   "a": "P1",
-   "b": "P1_floor",
+   "a": "P2",
+   "b": "P2_floor",
    "at": [
-    0.047,
+    0.129,
     0.0,
     0.0035
    ],
@@ -107,8 +107,8 @@
   {
    "kind": "sound",
    "path": [
-    "P2",
-    "P1"
+    "P1",
+    "P2"
    ],
    "id": "sound"
   }
@@ -116,7 +116,8 @@
  "moves": [],
  "logic": null,
  "claims": {
-  "holds_L": 0.5
+  "holds_L": 10,
+  "float_kg": 10.0
  },
  "uses": [
   {
@@ -130,7 +131,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[reed_mere].works[lolige].theory",
- "engine_mass_kg": 0.7,
+ "theory": "open.places[forest_flats].works[kitezu].theory",
+ "engine_mass_kg": 1.28,
  "source": "world.json"
 }

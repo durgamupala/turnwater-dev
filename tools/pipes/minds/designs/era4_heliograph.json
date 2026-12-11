@@ -1,0 +1,415 @@
+{
+ "id": "era4_heliograph",
+ "era": "IV",
+ "name": "(engine names it)",
+ "mount": "ground",
+ "parts": [
+  {
+   "id": "head",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.12,
+    "y": 0.12,
+    "z": 0.06
+   },
+   "at": [
+    0,
+    0,
+    1.3
+   ]
+  },
+  {
+   "id": "leg0",
+   "material": "oak",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.025,
+    "points": [
+     [
+      3.673940397442059e-18,
+      0.06,
+      1.27
+     ],
+     [
+      3.367778697655222e-17,
+      0.55,
+      0.025
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "leg1",
+   "material": "oak",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.025,
+    "points": [
+     [
+      -0.05196152422706631,
+      -0.030000000000000006,
+      1.27
+     ],
+     [
+      -0.4763139720814413,
+      -0.2750000000000001,
+      0.025
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "leg2",
+   "material": "oak",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.025,
+    "points": [
+     [
+      0.0519615242270663,
+      -0.030000000000000027,
+      1.27
+     ],
+     [
+      0.47631397208144116,
+      -0.27500000000000024,
+      0.025
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "yoke_base",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.08,
+    "y": 0.08,
+    "z": 0.03
+   },
+   "at": [
+    0,
+    0,
+    1.345
+   ]
+  },
+  {
+   "id": "yoke_bar",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.26,
+    "y": 0.04,
+    "z": 0.03
+   },
+   "at": [
+    0,
+    0,
+    1.375
+   ]
+  },
+  {
+   "id": "arm_a",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.02,
+    "y": 0.04,
+    "z": 0.21
+   },
+   "at": [
+    -0.12,
+    0,
+    1.495
+   ]
+  },
+  {
+   "id": "arm_b",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.02,
+    "y": 0.04,
+    "z": 0.21
+   },
+   "at": [
+    0.12,
+    0,
+    1.495
+   ]
+  },
+  {
+   "id": "mirror",
+   "material": "bronze",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.1,
+    "h": 0.006
+   },
+   "at": [
+    0,
+    0,
+    1.5
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "finish": "polished"
+  },
+  {
+   "id": "axle",
+   "material": "iron",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.005,
+    "h": 0.26
+   },
+   "at": [
+    0,
+    0,
+    1.5
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "id": "lash_leg0",
+   "kind": "lash",
+   "a": "leg0",
+   "b": "head",
+   "at": [
+    0.0,
+    0.06,
+    1.27
+   ],
+   "fastener": {
+    "material": "hide",
+    "d_m": 0.006,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "lash_leg1",
+   "kind": "lash",
+   "a": "leg1",
+   "b": "head",
+   "at": [
+    -0.051962,
+    -0.03,
+    1.27
+   ],
+   "fastener": {
+    "material": "hide",
+    "d_m": 0.006,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "lash_leg2",
+   "kind": "lash",
+   "a": "leg2",
+   "b": "head",
+   "at": [
+    0.051962,
+    -0.03,
+    1.27
+   ],
+   "fastener": {
+    "material": "hide",
+    "d_m": 0.006,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "pivot_turn",
+   "kind": "hinge",
+   "a": "yoke_base",
+   "b": "head",
+   "at": [
+    0,
+    0,
+    1.33
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.01,
+    "l_m": 0.1
+   }
+  },
+  {
+   "id": "glue_bar",
+   "kind": "glue",
+   "a": "yoke_bar",
+   "b": "yoke_base",
+   "at": [
+    0,
+    0,
+    1.36
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "wedge_arm_a",
+   "kind": "wedge",
+   "a": "arm_a",
+   "b": "yoke_bar",
+   "at": [
+    -0.12,
+    0,
+    1.39
+   ]
+  },
+  {
+   "id": "wedge_arm_b",
+   "kind": "wedge",
+   "a": "arm_b",
+   "b": "yoke_bar",
+   "at": [
+    0.12,
+    0,
+    1.39
+   ]
+  },
+  {
+   "id": "axle_mirror",
+   "kind": "press",
+   "a": "axle",
+   "b": "mirror",
+   "at": [
+    0,
+    0,
+    1.5
+   ]
+  },
+  {
+   "id": "axle_a",
+   "kind": "hinge",
+   "a": "axle",
+   "b": "arm_a",
+   "at": [
+    -0.12,
+    0,
+    1.5
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.01,
+    "l_m": 0.03,
+    "through": [
+     "arm_a"
+    ]
+   }
+  },
+  {
+   "id": "axle_b",
+   "kind": "hinge",
+   "a": "axle",
+   "b": "arm_b",
+   "at": [
+    0.12,
+    0,
+    1.5
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.01,
+    "l_m": 0.03,
+    "through": [
+     "arm_b"
+    ]
+   }
+  }
+ ],
+ "moves": [
+  {
+   "part": "yoke_base",
+   "kind": "rotate",
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "range": [
+    -180,
+    180
+   ]
+  },
+  {
+   "part": "mirror",
+   "kind": "rotate",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "range": [
+    -80,
+    80
+   ]
+  }
+ ],
+ "nets": [
+  {
+   "id": "flash",
+   "kind": "flash",
+   "mirror": "mirror",
+   "stands_on_m": 6.0,
+   "observer_h_m": 1.6
+  }
+ ],
+ "uses": [
+  {
+   "use": "signal",
+   "part": "mirror"
+  },
+  {
+   "use": "look",
+   "at": [
+    0,
+    -0.4,
+    1.5
+   ]
+  }
+ ],
+ "claims": {}
+}
