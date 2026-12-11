@@ -1,0 +1,144 @@
+{
+ "id": "v2_rocky_hill_pule",
+ "name": "pule",
+ "size": 1.854,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "old metal surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   0.038,
+   0.038,
+   1.854
+  ],
+  "mass_kg": 1.25,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "copper lump",
+     "material": "copper",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.019
+     ],
+     "size": [
+      0.038,
+      0.038,
+      0.038
+     ]
+    },
+    {
+     "id": "P2",
+     "name": "pine shaft",
+     "material": "pine",
+     "shape": "rod",
+     "p0": [
+      0,
+      0,
+      0.038
+     ],
+     "p1": [
+      0,
+      0,
+      1.838
+     ],
+     "r": 0.01625
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "rivet",
+     "at": [
+      0,
+      0,
+      0.038
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.004,
+     "material": "copper"
+    }
+   ],
+   "function": {
+    "kind": "clock_s",
+    "cut": 0.324,
+    "edge_mohs": 3.0,
+    "pierce": 0.5,
+    "clock_s": 2.016
+   },
+   "uses": [
+    {
+     "kind": "cut",
+     "at": [
+      0.0,
+      0.0,
+      1.4832
+     ]
+    },
+    {
+     "kind": "use",
+     "at": [
+      0.0,
+      0.0,
+      1.4832
+     ]
+    }
+   ],
+   "bowl_c": "base",
+   "densities": {
+    "copper": 8960,
+    "pine": 500
+   }
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "stone that breaks like glass leaves an edge sharper than any tooth; a weight on a cord swings in the same time, however wide",
+  "how": "make P1: made copper into a lump (approx_size 0.038); make P2: cut and shaved pine into a rod (length 1.8, diameter 0.0325); join P2 to P1: rivet, peened over hot",
+  "does": "cuts (0.32), pierces (0.50), swings every 2.02 s",
+  "numbers": {
+   "mohs": 3.0,
+   "cut": 0.324,
+   "L_m": 1.0,
+   "g": 9.7132,
+   "T_s": 2.016
+  }
+ },
+ "engine": {
+  "need": "clock_s",
+  "gaps_closed": {},
+  "people": "Mana",
+  "place": "rocky_hill",
+  "materials": [
+   "copper",
+   "pine"
+  ],
+  "kind": "invention",
+  "name": "pule"
+ }
+}

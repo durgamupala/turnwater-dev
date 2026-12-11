@@ -9,7 +9,7 @@ for s in $(seq 1 $N); do
   python3 $Q/low_spec.py $R/hut_$s.glb
   $B -b -P $Q/usable.py -- $R/hut_$s.glb $R/hut_$s.usable.json $R/hut_${s}_map.png > $R/hut_${s}_usable.log 2>&1 || true
   grep '^USABLE' $R/hut_${s}_usable.log || true
-  FIELD_GRASS=grass_medium_01,grass_medium_02 FIELD_EDGE=3500 FIELD_GRASS_N=${HUT_GRASS_N:-1500} FIELD_DRY=${HUT_DRY:-0.6} FRONT_TURN=${HUT_TURN:-3} BACKPLATE=${HUT_BP:-epping_forest_01} GROUND=leafy_grass UPMASK=1 $B -b -P $Q/prop_shot.py -- $R/hut_$s.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/hut_${s}_field.png late_afternoon 720 > $R/shots/hut_${s}_field.log 2>&1 || true
+  env ${HUT_FIELD:-FIELD_GRASS=grass_medium_01,grass_medium_02 FIELD_EDGE=3500 FIELD_GRASS_N=${HUT_GRASS_N:-1500} FIELD_DRY=${HUT_DRY:-0.6}} FRONT_TURN=${HUT_TURN:-3} BACKPLATE=${HUT_BP:-epping_forest_01} GROUND=leafy_grass UPMASK=1 $B -b -P $Q/prop_shot.py -- $R/hut_$s.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/hut_${s}_field.png late_afternoon 720 > $R/shots/hut_${s}_field.log 2>&1 || true
 done
 # longhouses (door in the east gable; seeds vary length/width) and hide tents (door flap on a slanted pole)
 for s in $(seq 1 $N); do
@@ -19,7 +19,7 @@ for s in $(seq 1 $N); do
     python3 $Q/low_spec.py $R/${k}_$s.glb
     $B -b -P $Q/usable.py -- $R/${k}_$s.glb $R/${k}_$s.usable.json $R/${k}_${s}_map.png > $R/${k}_${s}_usable.log 2>&1 || true
     grep '^USABLE' $R/${k}_${s}_usable.log || true
-    GROUND=leafy_grass UPMASK=1 $B -b -P $Q/prop_shot.py -- $R/${k}_$s.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/${k}_${s}_field.png late_afternoon 720 > $R/shots/${k}_${s}_field.log 2>&1 || true
+    env ${BLD_BP:+BACKPLATE=$BLD_BP} GROUND=leafy_grass UPMASK=1 $B -b -P $Q/prop_shot.py -- $R/${k}_$s.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/${k}_${s}_field.png late_afternoon 720 > $R/shots/${k}_${s}_field.log 2>&1 || true
   done
 done
 python3 - $R $N > $R/photo_items.json <<'PY'
@@ -31,7 +31,7 @@ print(json.dumps([{'id': 'roundhouse_%d' % s, 'query': 'iron age roundhouse', 'n
   'renders': ['%s/shots/hut_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/hut_%d_field.png' % (R, s))]
   + [{'id': 'longhouse_%d' % s, 'query': 'reconstructed neolithic longhouse', 'n': 30, **X,
   'renders': ['%s/shots/long_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/long_%d_field.png' % (R, s))]
-  + [{'id': 'hide_tent_%d' % s, 'query': 'skin tent', 'n': 30, **X,
+  + [{'id': 'hide_tent_%d' % s, 'query': 'skin tent | hide tent | lavvu | reindeer skin tent', 'n': 30, **X,
   'renders': ['%s/shots/tent_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/tent_%d_field.png' % (R, s))]))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
@@ -40,6 +40,36 @@ python3 -c "import json,os;print(json.dumps([dict(id=i['id'],query=i['query'],n=
 python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
 grep -h '^COLOUR' $R/colour.log || true
 python3 $Q/paste_gate.py $R/shots/*_field.png --json $R/photo/paste.json | cut -c1-260 || true
+# ONE checklist (tools/pipes/ITEM_CHECKLIST.md): uses/contents in root tw, every gate per building -> verdict, use_gate last
+mkdir -p $R/verdict
+python3 $Q/patches.py $R/tex/*_d.jpg > $R/patches.log 2>&1 || true
+python3 - "$R" "$Q" <<'EOF'
+import json, sys, os, glob, subprocess
+R, Q = sys.argv[1], sys.argv[2]; sys.path.insert(0, Q); import tw_meta
+def J(p):
+  try: return json.load(open(p))
+  except Exception: return None
+ph = J(R + '/photo/photo_ref.json') or {}; co = J(R + '/photo/colour.json') or {}; pa = {os.path.basename(r['render']): r for r in (J(R + '/photo/paste.json') or [])}
+pl = open(R + '/patches.log').read() if os.path.exists(R + '/patches.log') else ''
+patches = 'PASS' if 'PATCHES' in pl and ' FIX' not in pl else ('FAIL' if 'PATCHES' in pl else None)
+META = {'hut': {'type': 'building', 'uses': ['open', 'enter', 'sit', 'lie', 'cook'], 'contents': [{'id': 'hearth', 'kind': 'tool', 'name': 'hearth', 'uses': ['cook']}, {'id': 'bed', 'kind': 'tool', 'name': 'fleece bed', 'uses': ['lie', 'sit']}]},
+        'long': {'type': 'building', 'uses': ['open', 'enter', 'sit', 'lie', 'cook'], 'contents': [{'id': 'hearth', 'kind': 'tool', 'name': 'hearth', 'uses': ['cook']}, {'id': 'bed', 'kind': 'tool', 'name': 'fleece bed', 'uses': ['lie', 'sit']}]},
+        'tent': {'type': 'building', 'uses': ['open', 'enter', 'lie'], 'contents': [{'id': 'bed', 'kind': 'tool', 'name': 'hide bedding', 'uses': ['lie', 'sit']}]}}
+NAME = {'hut': 'roundhouse', 'long': 'longhouse', 'tent': 'hide_tent'}
+for g in sorted(glob.glob(R + '/*_[0-9].glb')):
+  k, s = os.path.basename(g)[:-4].rsplit('_', 1); i = '%s_%s' % (NAME.get(k, k), s)
+  tw_meta.write(g, META.get(k, {'type': 'building'}))
+  v = {}; f = '%s_%s_field.png' % (k, s)
+  fr = [r for r in (ph.get(i) or {}).get('renders', []) if r['render'].endswith('/' + f)]; v['photo'] = fr[0].get('verdict') if fr else None
+  c = co.get(i) or {}; rs = c.get('renders', []); v['colour'] = 'PASS' if rs and all(r.get('verdict') == 'PASS' for r in rs) else ('FAIL' if rs else None)
+  tp = c.get('tops', []); v['top'] = 'PASS' if tp and all(t.get('verdict') in ('PASS', 'NO_TOPS') for t in tp) else ('FAIL' if tp else None)
+  sh = c.get('sheen', []); v['sheen'] = 'PASS' if sh and all(x.get('verdict') == 'PASS' for x in sh) else ('FAIL' if sh else None)
+  pr = pa.get(f); v['paste'] = pr.get('verdict') if pr else None
+  v['patches'] = patches
+  u = J('%s/%s_%s.usable.json' % (R, k, s)); v['use'] = u.get('verdict') if isinstance(u, dict) else None
+  json.dump(v, open('%s/verdict/%s.json' % (R, i), 'w'), indent=1)
+  subprocess.run(['python3', Q + '/use_gate.py', g, '--type', 'building', '--verdict', '%s/verdict/%s.json' % (R, i), '--json', '%s/verdict/%s.use_gate.json' % (R, i)])
+EOF
 # white-patch / gloss / metal audit on every building's materials (qa/blotch_audit.py); final needs usable + audit
 for s in $(seq 1 $N); do for k in hut long tent; do [ -f $R/${k}_$s.glb ] || continue
   $B -b -P $Q/blotch_audit.py -- $R/${k}_$s.audit.json $R/${k}_$s.glb 2>&1 | grep -E '^AUDIT|FAIL' | cut -c1-240 | sed "s/^/${k}_$s /" || true

@@ -1,0 +1,159 @@
+{
+ "id": "era7_lightjet",
+ "name": "light business jet",
+ "size": 13.0,
+ "tris": 120000,
+ "prompt": "a modern light business jet, original design, no logo, no registration letters, no airline livery: white painted aluminium fuselage with a thin dark cheatline, low swept wing with winglets, two rear-mounted turbofans on pylons, T-tail, oval cabin windows, tricycle landing gear, cabin door open with the airstair down, parked on a concrete apron",
+ "avoid": [
+  "logo",
+  "registration",
+  "airline livery",
+  "an airliner",
+  "a fighter jet",
+  "propellers",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "business jet parked",
+  "control_query": "parked aircraft",
+  "control_scan": "wooden_ladder",
+  "backplate": "derelict_highway_midday",
+  "side_on": 215,
+  "cam_elev": 12
+ },
+ "fit": {
+  "form": "lightjet",
+  "item_type": "aircraft_jet",
+  "bbox_m": [
+   13.7,
+   13.4,
+   4.0
+  ],
+  "span_m": 13.2,
+  "root_chord_m": 2.4,
+  "tip_chord_m": 0.95,
+  "wing_area_m2": 22.8,
+  "fuse_r": 0.8,
+  "paint": [
+   0.62,
+   0.62,
+   0.61
+  ],
+  "stripe": [
+   0.05,
+   0.08,
+   0.14
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.05,
+  "wood": "oak",
+  "density": 500,
+  "shell_kg_m2": 4.0,
+  "shell_min_m3": 0.3,
+  "mass_kg": 2700.0,
+  "payload_kg": 1100.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "extra_kg": [
+   {
+    "what": "turbofan cores, fuel system, avionics, wiring, pressurisation, gear actuators, insulation and trim (not modelled)",
+    "kg": 1200
+   }
+  ],
+  "features_required": [
+   "yoke_pilot",
+   "yoke_copilot",
+   "throttle_quadrant",
+   "seat_belt_pilot",
+   "seat_belt_copilot",
+   "cup_holder_port",
+   "cup_holder_starboard",
+   "cabin_audio",
+   "cockpit_audio",
+   "reading_light_fwd",
+   "reading_light_aft",
+   "nav_light_port",
+   "nav_light_starboard",
+   "tail_light",
+   "landing_light_port",
+   "landing_light_starboard",
+   "cabin_door",
+   "baggage_door",
+   "refreshment_cabinet",
+   "table",
+   "fuel_filler_port",
+   "fuel_filler_starboard"
+  ],
+  "contents": [
+   {
+    "id": "water_bottle",
+    "kind": "drink",
+    "name": "bottle of water",
+    "uses": [
+     "open",
+     "pour",
+     "drink"
+    ]
+   },
+   {
+    "id": "headset",
+    "kind": "tool",
+    "name": "pilot headset",
+    "uses": [
+     "hold",
+     "wear",
+     "listen"
+    ]
+   },
+   {
+    "id": "blanket",
+    "kind": "textile",
+    "name": "cabin blanket",
+    "uses": [
+     "hold",
+     "wrap"
+    ]
+   },
+   {
+    "id": "first_aid_kit",
+    "kind": "tool",
+    "name": "first aid kit",
+    "uses": [
+     "hold",
+     "open"
+    ]
+   },
+   {
+    "id": "snack_box",
+    "kind": "food",
+    "name": "box of snacks",
+    "uses": [
+     "open",
+     "eat"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "aircraft",
+  "name": "light jet",
+  "materials": {
+   "aluminium": {
+    "cells": 4,
+    "density": 2700
+   },
+   "titanium": {
+    "cells": 1,
+    "density": 4500
+   },
+   "composite": {
+    "cells": 1,
+    "density": 1600
+   }
+  }
+ }
+}

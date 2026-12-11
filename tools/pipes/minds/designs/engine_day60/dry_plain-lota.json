@@ -1,0 +1,128 @@
+{
+ "id": "dry_plain-lota",
+ "era": "I",
+ "place": "dry_plain",
+ "name": "lota",
+ "for": "sound_dB",
+ "mount": "ground",
+ "gaps_closed": {
+  "reach": 0.216
+ },
+ "parts": [
+  {
+   "id": "P1_floor",
+   "material": "rock_salt",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.1855,
+    "h": 0.03
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.015
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1",
+   "material": "rock_salt",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.185,
+    "r_out": 0.215,
+    "h": 0.30800000000000005
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.154
+   ],
+   "role": "body",
+   "engine_mass_kg": 35.125
+  },
+  {
+   "id": "P2",
+   "material": "hide",
+   "shape": {
+    "kind": "box",
+    "x": 0.5,
+    "y": 0.5,
+    "z": 0.002
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.309
+   ],
+   "role": "head",
+   "engine_mass_kg": 0.5
+  }
+ ],
+ "joints": [
+  {
+   "id": "J1",
+   "kind": "lash",
+   "a": "P1",
+   "b": "P2",
+   "at": [
+    0.2,
+    0.0,
+    0.308
+   ],
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.005,
+    "wraps": 4
+   },
+   "load_N": 200,
+   "detail": {
+    "kind": "lashing",
+    "cord_mm": 5,
+    "turns": 4,
+    "frapping_turns": 2,
+    "stuff": "bast_fibre"
+   },
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "over the rim"
+  },
+  {
+   "id": "P1_floor_J",
+   "kind": "fused",
+   "a": "P1",
+   "b": "P1_floor",
+   "at": [
+    0.185,
+    0.0,
+    0.015
+   ],
+   "layout": "made in one piece"
+  }
+ ],
+ "nets": [
+  {
+   "kind": "sound",
+   "path": [
+    "P2",
+    "P1"
+   ],
+   "id": "sound"
+  }
+ ],
+ "moves": [],
+ "logic": null,
+ "claims": {},
+ "uses": [
+  {
+   "use": "strike"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[dry_plain].works[lota].theory",
+ "engine_mass_kg": 35.63,
+ "source": "world.json"
+}

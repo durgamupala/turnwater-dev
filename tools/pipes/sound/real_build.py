@@ -1,0 +1,82 @@
+"""Sounds built from real recordings (the audio version of 'build natural things from real scans', LESSONS).
+Material = the 'build' half of each cue's real recordings (refs_pod.py, CC0 / public domain / CC-BY only, kept on the
+pod in $SHIP); the 'bar' half never goes into a sound, it only judges. Per cue kind:
+  loop  : cut the steady part of each clip, chain clips with correlation-aware crossfades, wrap seamlessly, level.
+  shot  : split clips into single events at onsets (one footstep, one hit, one ring), keep clean events (event well
+          above the clip's floor, not clipped, decays inside the window), pick n from as many different clips as possible.
+Writes OUT/<cue>/<cue>_k.wav + OUT/<cue>/credits.json (every clip used: title, author, licence, source: CC-BY needs
+the credit in the game). Cues with source 'synth_only' (Veyra's own inventions) and music are skipped.
+python real_build.py cues.json REFS_OUT OUT [cue ...]"""
+import json, os, sys, glob
+import numpy as np, soundfile as sf, librosa
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from synth import SR, loopify, normalise, hp, fade
+SHIP = os.environ.get('SHIP', '/workspace/sndship')
+cues = json.load(open(sys.argv[1]))['cues']; R, O = sys.argv[2], sys.argv[3]; only = set(sys.argv[4:])
+meta = json.load(open(R + '/refs.json'))['cues']
+WIN = {'shot': 0.7}; LONG = {'bicycle_bell': 2.0, 'ship_bell': 4.0, 'bell': 2.5, 'ship_whistle': 4.0, 'bulb_horn': 1.5, 'car_horn': 1.5,
+                             'klaxon': 2.0, 'siren': 6.0, 'cabin_chime': 2.5, 'pour_water': 3.0, 'knap_flint': 0.6}
+
+def chain(clips, n, rng, xf=int(SR * 1.5)):
+  out = np.zeros(0); order = list(rng.permutation(len(clips)))
+  while len(out) < n:
+    if not order: order = list(rng.permutation(len(clips)))
+    x = clips[order.pop()]
+    if len(out) == 0: out = x.copy(); continue
+    k = min(xf, len(x) // 3, len(out) // 3); a, b = out[-k:], x[:k]; t = np.linspace(0, 1, k)
+    rho = np.dot(a, b) / (np.sqrt(np.dot(a, a) * np.dot(b, b)) + 1e-12); g = 1 / np.sqrt(np.maximum((1 - t) ** 2 + t ** 2 + 2 * rho * t * (1 - t), 0.25))
+    out = np.concatenate([out[:-k], (a * (1 - t) + b * t) * g, x[k:]])
+  return out
+
+def steady(x):
+  """drop handling noise at the ends and level the clip to its median short-term loudness"""
+  x = x[int(0.5 * SR):-int(0.5 * SR)] if len(x) > 4 * SR else x
+  r = np.sqrt(np.convolve(x ** 2, np.ones(SR) / SR, 'same')) + 1e-9; return x / np.median(r)
+
+def events(x, maxlen):
+  on = librosa.onset.onset_detect(y=x, sr=SR, units='samples', backtrack=True, delta=0.12, wait=int(0.08 * SR / 512))
+  floor = np.percentile(np.abs(x), 30) + 1e-6; out = []
+  for i, s in enumerate(on):
+    s = max(0, s - int(0.004 * SR)); e = min(len(x), s + int(maxlen * SR), on[i + 1] - int(0.002 * SR) if i + 1 < len(on) else len(x))
+    ev = x[s:e]
+    if len(ev) < int(0.05 * SR): continue
+    pk = np.max(np.abs(ev)); snr = 20 * np.log10(pk / floor)
+    crest = 20 * np.log10(pk / (np.sqrt(np.mean(ev ** 2)) + 1e-9))
+    if pk > 0.99 or snr < 18 or crest > 24: continue  # clipped, buried in the floor, or a lone click with no body
+    tail = np.sqrt(np.mean(ev[-int(0.02 * SR):] ** 2)); decay = 20 * np.log10(tail / pk + 1e-9)
+    out.append((snr + min(0, decay + 30), ev))
+  return out
+
+for c in cues:
+  if (only and c['id'] not in only) or c.get('music') or c.get('source') == 'synth_only': continue
+  files = sorted(glob.glob('%s/%s/*.flac' % (SHIP, c['id'])))
+  if len(files) < 2: print(c['id'], 'only', len(files), 'build clips: stays synth'); continue
+  info = {r['fsd_id']: r for r in meta.get(c['id'], {}).get('build', [])}
+  clips = {os.path.basename(f)[:-5]: hp(sf.read(f)[0], 30) for f in files}; d = O + '/' + c['id']; os.makedirs(d, exist_ok=True)
+  for f in glob.glob(d + '/*.wav'): os.remove(f)
+  used = set(); rng = np.random.default_rng(1209)
+  if c['kind'] == 'loop':
+    ids = [k for k, x in clips.items() if len(x) > 3 * SR]
+    if len(ids) < 2: print(c['id'], 'no long clips'); continue
+    for k in range(c.get('n', 1)):
+      n = int(SR * c['dur']); xf = int(SR * 2); y = chain([steady(clips[i]) for i in ids], n + xf, np.random.default_rng(1209 + k))
+      y = loopify(y[:n + xf], n, xf); y = normalise(y - y.mean(), c['lufs'], loop=True)
+      sf.write('%s/%s_%d.wav' % (d, c['id'], k + 1), y.astype(np.float32), SR, subtype='PCM_24'); used |= set(ids)
+  else:
+    pool = []
+    for i, x in clips.items():
+      for score, ev in events(x, LONG.get(c['id'], WIN['shot'])): pool.append((score, i, ev))
+    pool.sort(key=lambda p: -p[0]); pick = []; per = {}
+    for score, i, ev in pool:  # spread across recordings: at most ceil(n / clips) + 1 events from one clip
+      if per.get(i, 0) >= max(1, c.get('n', 1) // max(1, len(clips)) + 1): continue
+      pick.append((i, ev)); per[i] = per.get(i, 0) + 1
+      if len(pick) >= c.get('n', 1): break
+    if len(pick) < max(2, c.get('n', 1) // 2): print(c['id'], 'only', len(pick), 'clean events: stays synth'); continue
+    for k, (i, ev) in enumerate(pick):
+      y = fade(hp(np.pad(ev, (0, int(0.05 * SR))), 25), 1.0, min(60, len(ev) / SR * 300))
+      if not np.isfinite(y).all() or np.max(np.abs(y)) < 1e-4: continue
+      y = normalise(y, c['lufs']); y = fade(y - np.mean(y) * np.hanning(len(y)) / np.mean(np.hanning(len(y))), 0.5, 40)
+      if not np.isfinite(y).all(): continue
+      sf.write('%s/%s_%d.wav' % (d, c['id'], k + 1), y.astype(np.float32), SR, subtype='PCM_24'); used.add(i)
+  json.dump([info.get(i, {'fsd_id': i}) for i in sorted(used)], open(d + '/credits.json', 'w'), indent=1)
+  print(c['id'], 'built from', len(used), 'real recordings', flush=True)

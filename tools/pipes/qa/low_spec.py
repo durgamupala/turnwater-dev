@@ -6,7 +6,7 @@
 #   python3 low_spec.py a.glb [b.glb ...]
 import sys, os, re, io, json, struct
 import numpy as np
-GLOSSY = re.compile(os.environ.get('GLOSSY_OK', r'wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair'), re.I)
+GLOSSY = re.compile(os.environ.get('GLOSSY_OK', r'flint|chert|obsidian|wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair'), re.I)
 LOW = float(os.environ.get('LOW_SPEC', '0.3'))
 
 def fix(glb):

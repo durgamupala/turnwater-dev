@@ -12,7 +12,33 @@
    "density": 2500,
    "control": "stone_fire_pit",
    "shot": "field",
-   "gen": "assemble:stone_ring"
+   "gen": "assemble:stone_ring",
+   "type": "hearth",
+   "uses": [
+    "cook",
+    "place"
+   ],
+   "contents": [
+    {
+     "id": "poker_stick",
+     "kind": "tool",
+     "name": "fire stick",
+     "uses": [
+      "hold",
+      "poke"
+     ]
+    },
+    {
+     "id": "cooking_stones",
+     "kind": "tool",
+     "name": "cooking stones",
+     "uses": [
+      "hold",
+      "cook"
+     ]
+    }
+   ],
+   "use_check": "container"
   },
   {
    "id": "clay_pot",
@@ -24,10 +50,40 @@
     "a smooth wheel-thrown modern flower pot",
     "a pot with fine horizontal wheel-thrown lines"
    ],
-   "photo_query": "neolithic pottery vessel",
+   "photo_query": "neolithic pottery vessel | prehistoric pot | coil built pot | hand built earthenware pot",
    "use": "container",
    "density": 1900,
-   "control": "planter_pot_clay"
+   "control": "planter_pot_clay",
+   "type": "pot",
+   "uses": [
+    "hold",
+    "pour",
+    "store",
+    "cook"
+   ],
+   "contents": [
+    {
+     "id": "grain",
+     "kind": "food",
+     "name": "wild grain",
+     "uses": [
+      "eat",
+      "cook"
+     ]
+    }
+   ],
+   "gen": "assemble:coil_pot",
+   "shot": "field",
+   "field_elev": 22,
+   "photo_not": [
+    "a drawing or diagram",
+    "a broken sherd or fragment"
+   ],
+   "photo_not_title": [
+    "sherd",
+    "drawing",
+    "fragment"
+   ]
   },
   {
    "id": "reed_basket",
@@ -39,7 +95,32 @@
    "use": "container",
    "density": 350,
    "control": "wicker_basket_01",
-   "gen": "assemble:woven_basket"
+   "gen": "assemble:woven_basket",
+   "type": "basket",
+   "uses": [
+    "carry",
+    "store"
+   ],
+   "contents": [
+    {
+     "id": "berries",
+     "kind": "food",
+     "name": "berries",
+     "uses": [
+      "eat",
+      "cook"
+     ]
+    },
+    {
+     "id": "nuts",
+     "kind": "food",
+     "name": "hazel nuts",
+     "uses": [
+      "eat",
+      "crack"
+     ]
+    }
+   ]
   },
   {
    "id": "hand_axe",
@@ -51,10 +132,26 @@
     "a metal axe head",
     "an axe with a wooden handle"
    ],
-   "photo_query": "acheulean hand axe",
+   "photo_query": "acheulean hand axe | flint hand axe | handaxe biface",
    "use": "grip",
    "density": 2600,
-   "gen": "assemble:hand_axe"
+   "gen": "assemble:hand_axe",
+   "type": "hand_axe",
+   "uses": [
+    "hold",
+    "cut"
+   ],
+   "photo_not": [
+    "a cave, excavation or archaeological site",
+    "a person holding a tool",
+    "a drawing or diagram"
+   ],
+   "photo_not_title": [
+    "cave",
+    "excavation",
+    "site",
+    "drawing"
+   ]
   },
   {
    "id": "quern",
@@ -68,7 +165,33 @@
    "control": "boulder_01",
    "shot": "field",
    "gen": "assemble:quern",
-   "field_elev": 35
+   "field_elev": 35,
+   "type": "quern",
+   "uses": [
+    "grind",
+    "place"
+   ],
+   "contents": [
+    {
+     "id": "rubbing_stone",
+     "kind": "tool",
+     "name": "rubbing stone",
+     "uses": [
+      "hold",
+      "grind"
+     ]
+    },
+    {
+     "id": "grain",
+     "kind": "food",
+     "name": "wild grain",
+     "uses": [
+      "eat",
+      "cook"
+     ]
+    }
+   ],
+   "use_check": "grind"
   },
   {
    "id": "firewood",
@@ -81,22 +204,13 @@
    "density": 650,
    "control": "dead_tree_trunk",
    "shot": "field",
-   "gen": "assemble:branch_pile"
-  },
-  {
-   "id": "hide_tent",
-   "name": "hide tent",
-   "size": 4.5,
-   "tris": 12000,
-   "prompt": "a prehistoric conical tent made of stitched brown animal hides stretched over long wooden poles that cross at the top, a flap door, stones weighing the hem",
-   "avoid": [
-    "a modern camping tent",
-    "a canvas tipi with painted patterns"
+   "gen": "assemble:branch_pile",
+   "type": "firewood",
+   "uses": [
+    "carry",
+    "burn"
    ],
-   "photo_query": "skin tent",
-   "use": "building",
-   "density": 0,
-   "note": "image-to-3D gives a sealed shell; the enterable version comes from tools/pipes/buildings"
+   "use_check": "carry"
   },
   {
    "id": "water_skin",
@@ -104,9 +218,51 @@
    "size": 0.5,
    "tris": 2500,
    "prompt": "a primitive leather water skin bag sewn from goat hide, bulging with water, tied neck with a cord and a carrying thong",
-   "photo_query": "leather water bag",
+   "photo_query": "goatskin water bag | guerba goatskin | mashak water bag | animal skin water bag | bota bag",
    "use": "bag",
-   "density": 950
+   "density": 950,
+   "type": "water_skin",
+   "uses": [
+    "carry",
+    "pour",
+    "drink",
+    "open"
+   ],
+   "contents": [
+    {
+     "id": "water",
+     "kind": "drink",
+     "name": "water",
+     "uses": [
+      "open",
+      "pour",
+      "drink"
+     ]
+    }
+   ],
+   "gen": "assemble:water_skin",
+   "shot": "field",
+   "field_elev": 22,
+   "photo_not": [
+    "a plant",
+    "a tree watering bag",
+    "a gas mask bag",
+    "a plastic bag"
+   ],
+   "photo_not_title": [
+    "Echinodorus",
+    "Sword-Plant",
+    "Gas Mask",
+    "Watering",
+    "Tree",
+    "Hot Water",
+    "Saigon",
+    "execution",
+    "hoses",
+    "flight bag",
+    "hand bag",
+    "Bagpipe"
+   ]
   },
   {
    "id": "fire_stones",
@@ -118,25 +274,36 @@
     "a lighter",
     "a single rock"
    ],
-   "photo_query": "flint strike-a-light",
+   "photo_query": "flint nodule | pyrite nodule | flint nodule on the ground | flint and pyrite fire starting",
    "use": "grip",
    "density": 2600,
-   "control": "coast_rocks_03"
-  },
-  {
-   "id": "longhouse",
-   "name": "timber longhouse",
-   "size": 14,
-   "tris": 16000,
-   "prompt": "an early timber longhouse with thick reed thatched roof reaching low to the ground, walls of upright split logs and wattle, a single low wooden door, rustic and weathered",
-   "avoid": [
-    "a modern house",
-    "a stone cottage with windows"
+   "control": "coast_rocks_03",
+   "type": "fire_stones",
+   "uses": [
+    "hold",
+    "cook"
    ],
-   "photo_query": "reconstructed longhouse",
-   "use": "building",
-   "density": 0,
-   "note": "image-to-3D gives a sealed shell; the enterable version comes from tools/pipes/buildings"
+   "gen": "assemble:fire_stones",
+   "shot": "field",
+   "field_elev": 28,
+   "photo_not": [
+    "an object on a plain white background",
+    "a museum label or scale bar",
+    "a lighter or matches"
+   ],
+   "photo_not_title": [
+    "Graphite",
+    "PAS ",
+    "Ridge",
+    "Vanport",
+    "cm",
+    "finds",
+    "museum",
+    "quarr",
+    "scale"
+   ],
+   "backplate": "blue_grotto",
+   "shot_env": "GROUND_PATCH=0"
   },
   {
    "id": "drying_rack",
@@ -147,10 +314,28 @@
    "photo_query": "hide tanning frame",
    "use": "none",
    "density": 600,
-   "anchored": true
+   "anchored": true,
+   "type": "drying_rack",
+   "uses": [
+    "hang",
+    "place"
+   ],
+   "contents": [
+    {
+     "id": "hide",
+     "kind": "tool",
+     "name": "drying hide",
+     "uses": [
+      "hang",
+      "wear"
+     ]
+    }
+   ]
   }
  ],
  "moved": {
-  "sledge": "vehicles pipeline: tools/pipes/vehicles/specs/era1_sledge.json (passed every gate, vehicles7 11 Dec)"
+  "sledge": "vehicles pipeline: tools/pipes/vehicles/specs/era1_sledge.json (passed every gate, vehicles7 11 Dec)",
+  "hide_tent": "buildings pipeline: tools/pipes/buildings/tent.py (enterable, door flap; image-to-3D tent was a sealed pale shell)",
+  "longhouse": "buildings pipeline: tools/pipes/buildings/longhouse.py (enterable; image-to-3D was a sealed shell)"
  }
 }

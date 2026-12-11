@@ -1,0 +1,120 @@
+{
+ "id": "era6_steamer",
+ "name": "coastal cargo steamer",
+ "size": 30.0,
+ "tris": 90000,
+ "prompt": "a small coastal cargo steamship from the age of steam, original design, no flags or names: riveted iron hull painted black over a red-brown bottom, a planked deck with two cargo hatches, a cream deckhouse with brass portholes and a varnished wooden wheelhouse, one tall raked buff funnel with a black top, two pole masts with cargo derricks and rope shrouds, cowl ventilators, two white ship's boats, weathered and rust-streaked",
+ "avoid": [
+  "logo",
+  "flag",
+  "name on the hull",
+  "a modern ship",
+  "containers",
+  "a sailing ship",
+  "a warship"
+ ],
+ "photo": {
+  "query": "steam coaster",
+  "control_query": "old steamship",
+  "control_scan": "wooden_ladder",
+  "backplate": "bell_park_pier",
+  "side_on": 30,
+  "cam_elev": 15
+ },
+ "fit": {
+  "form": "plankboat",
+  "bbox_m": [
+   30.0,
+   6.6,
+   14.0
+  ],
+  "hull_m": [
+   30.0,
+   6.6,
+   3.6
+  ],
+  "plank_m": 0.014,
+  "strakes": 22,
+  "sheer_m": 0.7,
+  "lap_m": 0.0,
+  "hull_mat": "iron",
+  "boot_z": 2.1,
+  "wood": "oak",
+  "density": 1000,
+  "mass_kg": 150000.0,
+  "payload_kg": 120000.0,
+  "freeboard_m": 0.5,
+  "steam": {
+   "house_l": 8.0,
+   "house_w": 4.2,
+   "house_h": 2.3,
+   "house_x": -3.0,
+   "funnel_r": 0.7,
+   "funnel_h": 5.5,
+   "rake_deg": 8,
+   "mast_h": 10.0,
+   "funnel_paint": [
+    0.34,
+    0.27,
+    0.16
+   ]
+  },
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "fine": 3.5,
+  "bilge": 0.4,
+  "item_type": "ship_steam",
+  "contents": [
+   {
+    "id": "cargo_crates",
+    "kind": "tool",
+    "name": "cargo crates",
+    "uses": [
+     "hold",
+     "carry",
+     "open"
+    ]
+   },
+   {
+    "id": "coal",
+    "kind": "tool",
+    "name": "coal for the boiler",
+    "uses": [
+     "hold",
+     "carry"
+    ]
+   }
+  ],
+  "features_required": [
+   "ship_whistle",
+   "ship_bell",
+   "port_light",
+   "starboard_light",
+   "masthead_light",
+   "ships_wheel",
+   "engine_telegraph",
+   "anchor",
+   "hatch_fore",
+   "hatch_aft",
+   "lifeboat"
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "boat",
+  "name": "steamer",
+  "materials": {
+   "iron": {
+    "cells": 4,
+    "density": 7850
+   },
+   "oak": {
+    "cells": 1,
+    "density": 700
+   }
+  }
+ }
+}

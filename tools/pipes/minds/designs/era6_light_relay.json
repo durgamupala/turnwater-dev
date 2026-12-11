@@ -1,0 +1,347 @@
+{
+ "id": "era6_light_relay",
+ "era": "VI",
+ "name": "(engine names it)",
+ "mount": "ground",
+ "parts": [
+  {
+   "id": "rail",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.74,
+    "y": 0.06,
+    "z": 0.03
+   },
+   "at": [
+    0.18,
+    0,
+    0.015
+   ]
+  },
+  {
+   "id": "stand_a",
+   "material": "bronze",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.006,
+    "h": 0.096
+   },
+   "at": [
+    0.0,
+    0,
+    0.078
+   ]
+  },
+  {
+   "id": "ring_a",
+   "material": "bronze",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.034,
+    "r_in": 0.03,
+    "h": 0.008
+   },
+   "at": [
+    0.0,
+    0,
+    0.16
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "lens_a",
+   "material": "glass",
+   "shape": {
+    "kind": "lens",
+    "r": 0.03,
+    "t": 0.00984,
+    "R1": 0.104,
+    "R2": 0.104
+   },
+   "at": [
+    0.0,
+    0,
+    0.16
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "stand_b",
+   "material": "bronze",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.006,
+    "h": 0.101
+   },
+   "at": [
+    0.4,
+    0,
+    0.0805
+   ]
+  },
+  {
+   "id": "ring_b",
+   "material": "bronze",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.029,
+    "r_in": 0.025,
+    "h": 0.008
+   },
+   "at": [
+    0.4,
+    0,
+    0.16
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "lens_b",
+   "material": "glass",
+   "shape": {
+    "kind": "lens",
+    "r": 0.025,
+    "t": 0.01381,
+    "R1": 0.052,
+    "R2": 0.052
+   },
+   "at": [
+    0.4,
+    0,
+    0.16
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "stand_lamp",
+   "material": "bronze",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.006,
+    "h": 0.11800000000000001
+   },
+   "at": [
+    -0.15,
+    0,
+    0.089
+   ]
+  },
+  {
+   "id": "lamp",
+   "material": "beeswax",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.012
+   },
+   "at": [
+    -0.15,
+    0,
+    0.16
+   ]
+  },
+  {
+   "id": "stand_screen",
+   "material": "bronze",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.006,
+    "h": 0.09
+   },
+   "at": [
+    0.5,
+    0,
+    0.075
+   ]
+  },
+  {
+   "id": "screen",
+   "material": "bronze",
+   "shape": {
+    "kind": "box",
+    "x": 0.003,
+    "y": 0.08,
+    "z": 0.08
+   },
+   "at": [
+    0.5,
+    0,
+    0.16
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "id": "thread_a",
+   "kind": "thread",
+   "a": "stand_a",
+   "b": "rail",
+   "at": [
+    0.0,
+    0,
+    0.03
+   ]
+  },
+  {
+   "id": "solder_ring_a",
+   "kind": "solder",
+   "a": "ring_a",
+   "b": "stand_a",
+   "at": [
+    0.0,
+    0,
+    0.126
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "seat_a",
+   "kind": "glue",
+   "a": "lens_a",
+   "b": "ring_a",
+   "at": [
+    0.0,
+    0,
+    0.19
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "thread_b",
+   "kind": "thread",
+   "a": "stand_b",
+   "b": "rail",
+   "at": [
+    0.4,
+    0,
+    0.03
+   ]
+  },
+  {
+   "id": "solder_ring_b",
+   "kind": "solder",
+   "a": "ring_b",
+   "b": "stand_b",
+   "at": [
+    0.4,
+    0,
+    0.131
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "seat_b",
+   "kind": "glue",
+   "a": "lens_b",
+   "b": "ring_b",
+   "at": [
+    0.4,
+    0,
+    0.185
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "thread_lamp",
+   "kind": "thread",
+   "a": "stand_lamp",
+   "b": "rail",
+   "at": [
+    -0.15,
+    0,
+    0.03
+   ]
+  },
+  {
+   "id": "lamp_seat",
+   "kind": "glue",
+   "a": "lamp",
+   "b": "stand_lamp",
+   "at": [
+    -0.15,
+    0,
+    0.148
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "thread_screen",
+   "kind": "thread",
+   "a": "stand_screen",
+   "b": "rail",
+   "at": [
+    0.5,
+    0,
+    0.03
+   ]
+  },
+  {
+   "id": "screen_solder",
+   "kind": "solder",
+   "a": "screen",
+   "b": "stand_screen",
+   "at": [
+    0.5,
+    0,
+    0.12
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  }
+ ],
+ "nets": [
+  {
+   "id": "beam",
+   "kind": "light",
+   "path": [
+    "lamp",
+    "lens_a",
+    "lens_b",
+    "screen"
+   ],
+   "image_on": "screen"
+  }
+ ],
+ "uses": [
+  {
+   "use": "light",
+   "part": "lamp"
+  },
+  {
+   "use": "read",
+   "part": "screen"
+  }
+ ],
+ "claims": {
+  "lens_a.focal_m": 0.1,
+  "lens_b.focal_m": 0.05,
+  "beam.image_m": 0.1
+ }
+}

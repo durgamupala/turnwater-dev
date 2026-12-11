@@ -1,0 +1,1534 @@
+{
+ "id": "era7_moon_rover",
+ "name": "great-moon rover",
+ "size": 3.32,
+ "tris": 80000,
+ "engine": {},
+ "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "material_query": "aluminium frame tubes close up",
+  "control_query": "industrial metal tank",
+  "control_scan": "wooden_ladder",
+  "invention": true
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "vehicle_rover",
+  "shape_bar": "novel",
+  "bbox_m": [
+   3.32,
+   1.8,
+   1.98
+  ],
+  "density": 1200,
+  "mass_kg": 210,
+  "payload_kg": 320,
+  "tol": {
+   "size": 0.25,
+   "mass": 0.9
+  },
+  "uses": [
+   "sit",
+   "drive",
+   "carry",
+   "steer"
+  ],
+  "features": [
+   "seat_belt",
+   "radio",
+   "light",
+   "fenders"
+  ],
+  "contents": [
+   {
+    "id": "water_store",
+    "kind": "drink",
+    "name": "suit water bags",
+    "uses": [
+     "open",
+     "drink"
+    ]
+   },
+   {
+    "id": "sample_box",
+    "kind": "tool",
+    "name": "rock sample box and tongs",
+    "uses": [
+     "open",
+     "store",
+     "grab"
+    ]
+   }
+  ],
+  "assembly": {
+   "materials": {
+    "alloy": [
+     "metal_plate",
+     [
+      0.55,
+      0.55,
+      0.56
+     ],
+     0.35,
+     1.0,
+     2700
+    ],
+    "steel": [
+     "metal_plate",
+     [
+      0.4,
+      0.39,
+      0.37
+     ],
+     0.3,
+     1.0,
+     7850
+    ],
+    "wire_mesh": [
+     "metal_plate",
+     [
+      0.45,
+      0.44,
+      0.42
+     ],
+     0.6,
+     1.0,
+     900
+    ],
+    "fender_blue": [
+     "metal_plate",
+     [
+      0.12,
+      0.2,
+      0.35
+     ],
+     0.3,
+     0.0,
+     1600
+    ],
+    "seat_fabric": [
+     "brown_leather",
+     [
+      0.35,
+      0.34,
+      0.3
+     ],
+     0.5,
+     0.0,
+     300
+    ],
+    "strap": [
+     "brown_leather",
+     [
+      0.2,
+      0.18,
+      0.14
+     ],
+     0.4,
+     0.0,
+     600
+    ],
+    "panel": [
+     "metal_plate",
+     [
+      0.08,
+      0.08,
+      0.08
+     ],
+     0.4,
+     0.0,
+     2000
+    ],
+    "foil_gold": [
+     "metal_plate",
+     [
+      0.62,
+      0.45,
+      0.16
+     ],
+     0.25,
+     1.0,
+     1800
+    ],
+    "hull_white": [
+     "metal_plate",
+     [
+      0.7,
+      0.7,
+      0.68
+     ],
+     0.35,
+     0.0,
+     1600
+    ]
+   },
+   "parts": [
+    {
+     "id": "chassis",
+     "name": "chassis floor",
+     "shape": "plank",
+     "material": "alloy",
+     "c": [
+      0,
+      0,
+      0.53
+     ],
+     "size": [
+      2.8,
+      0.9499581148675889,
+      0.08
+     ]
+    },
+    {
+     "id": "hub1",
+     "name": "hub motor 1",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      1.15,
+      0.38748952871689735,
+      0.41
+     ],
+     "p1": [
+      1.15,
+      0.8,
+      0.41
+     ],
+     "r": 0.09
+    },
+    {
+     "id": "arm1",
+     "name": "suspension arm 1",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      1.15,
+      0.38748952871689735,
+      0.43
+     ],
+     "p1": [
+      1.15,
+      0.38748952871689735,
+      0.53
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "wheel1",
+     "name": "mesh wheel 1",
+     "shape": "lathe",
+     "material": "wire_mesh",
+     "p0": [
+      1.15,
+      0.6974895287168973,
+      0.41
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "sides": 40,
+     "profile": [
+      [
+       0.092,
+       0.0
+      ],
+      [
+       0.38,
+       0.0
+      ],
+      [
+       0.41,
+       0.04
+      ],
+      [
+       0.41,
+       0.1650209425662056
+      ],
+      [
+       0.38,
+       0.2050209425662056
+      ],
+      [
+       0.092,
+       0.2050209425662056
+      ]
+     ],
+     "wall": 0.012
+    },
+    {
+     "id": "fender1",
+     "name": "dust fender 1",
+     "shape": "plate",
+     "material": "fender_blue",
+     "c": [
+      1.15,
+      0.8,
+      0.8899999999999999
+     ],
+     "size": [
+      0.656,
+      0.2850209425662056,
+      0.02
+     ]
+    },
+    {
+     "id": "fstrut1",
+     "name": "fender strut 1",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      1.15,
+      0.38748952871689735,
+      0.5700000000000001
+     ],
+     "p1": [
+      1.15,
+      0.6674895287168973,
+      0.8799999999999999
+     ],
+     "r": 0.02
+    },
+    {
+     "id": "hub2",
+     "name": "hub motor 2",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      1.15,
+      -0.38748952871689735,
+      0.41
+     ],
+     "p1": [
+      1.15,
+      -0.8,
+      0.41
+     ],
+     "r": 0.09
+    },
+    {
+     "id": "arm2",
+     "name": "suspension arm 2",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      1.15,
+      -0.38748952871689735,
+      0.43
+     ],
+     "p1": [
+      1.15,
+      -0.38748952871689735,
+      0.53
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "wheel2",
+     "name": "mesh wheel 2",
+     "shape": "lathe",
+     "material": "wire_mesh",
+     "p0": [
+      1.15,
+      -0.6974895287168973,
+      0.41
+     ],
+     "axis": [
+      0,
+      -1,
+      0
+     ],
+     "sides": 40,
+     "profile": [
+      [
+       0.092,
+       0.0
+      ],
+      [
+       0.38,
+       0.0
+      ],
+      [
+       0.41,
+       0.04
+      ],
+      [
+       0.41,
+       0.1650209425662056
+      ],
+      [
+       0.38,
+       0.2050209425662056
+      ],
+      [
+       0.092,
+       0.2050209425662056
+      ]
+     ],
+     "wall": 0.012
+    },
+    {
+     "id": "fender2",
+     "name": "dust fender 2",
+     "shape": "plate",
+     "material": "fender_blue",
+     "c": [
+      1.15,
+      -0.8,
+      0.8899999999999999
+     ],
+     "size": [
+      0.656,
+      0.2850209425662056,
+      0.02
+     ]
+    },
+    {
+     "id": "fstrut2",
+     "name": "fender strut 2",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      1.15,
+      -0.38748952871689735,
+      0.5700000000000001
+     ],
+     "p1": [
+      1.15,
+      -0.6674895287168973,
+      0.8799999999999999
+     ],
+     "r": 0.02
+    },
+    {
+     "id": "hub3",
+     "name": "hub motor 3",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -1.15,
+      0.38748952871689735,
+      0.41
+     ],
+     "p1": [
+      -1.15,
+      0.8,
+      0.41
+     ],
+     "r": 0.09
+    },
+    {
+     "id": "arm3",
+     "name": "suspension arm 3",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      -1.15,
+      0.38748952871689735,
+      0.43
+     ],
+     "p1": [
+      -1.15,
+      0.38748952871689735,
+      0.53
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "wheel3",
+     "name": "mesh wheel 3",
+     "shape": "lathe",
+     "material": "wire_mesh",
+     "p0": [
+      -1.15,
+      0.6974895287168973,
+      0.41
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "sides": 40,
+     "profile": [
+      [
+       0.092,
+       0.0
+      ],
+      [
+       0.38,
+       0.0
+      ],
+      [
+       0.41,
+       0.04
+      ],
+      [
+       0.41,
+       0.1650209425662056
+      ],
+      [
+       0.38,
+       0.2050209425662056
+      ],
+      [
+       0.092,
+       0.2050209425662056
+      ]
+     ],
+     "wall": 0.012
+    },
+    {
+     "id": "fender3",
+     "name": "dust fender 3",
+     "shape": "plate",
+     "material": "fender_blue",
+     "c": [
+      -1.15,
+      0.8,
+      0.8899999999999999
+     ],
+     "size": [
+      0.656,
+      0.2850209425662056,
+      0.02
+     ]
+    },
+    {
+     "id": "fstrut3",
+     "name": "fender strut 3",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      -1.15,
+      0.38748952871689735,
+      0.5700000000000001
+     ],
+     "p1": [
+      -1.15,
+      0.6674895287168973,
+      0.8799999999999999
+     ],
+     "r": 0.02
+    },
+    {
+     "id": "hub4",
+     "name": "hub motor 4",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -1.15,
+      -0.38748952871689735,
+      0.41
+     ],
+     "p1": [
+      -1.15,
+      -0.8,
+      0.41
+     ],
+     "r": 0.09
+    },
+    {
+     "id": "arm4",
+     "name": "suspension arm 4",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      -1.15,
+      -0.38748952871689735,
+      0.43
+     ],
+     "p1": [
+      -1.15,
+      -0.38748952871689735,
+      0.53
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "wheel4",
+     "name": "mesh wheel 4",
+     "shape": "lathe",
+     "material": "wire_mesh",
+     "p0": [
+      -1.15,
+      -0.6974895287168973,
+      0.41
+     ],
+     "axis": [
+      0,
+      -1,
+      0
+     ],
+     "sides": 40,
+     "profile": [
+      [
+       0.092,
+       0.0
+      ],
+      [
+       0.38,
+       0.0
+      ],
+      [
+       0.41,
+       0.04
+      ],
+      [
+       0.41,
+       0.1650209425662056
+      ],
+      [
+       0.38,
+       0.2050209425662056
+      ],
+      [
+       0.092,
+       0.2050209425662056
+      ]
+     ],
+     "wall": 0.012
+    },
+    {
+     "id": "fender4",
+     "name": "dust fender 4",
+     "shape": "plate",
+     "material": "fender_blue",
+     "c": [
+      -1.15,
+      -0.8,
+      0.8899999999999999
+     ],
+     "size": [
+      0.656,
+      0.2850209425662056,
+      0.02
+     ]
+    },
+    {
+     "id": "fstrut4",
+     "name": "fender strut 4",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      -1.15,
+      -0.38748952871689735,
+      0.5700000000000001
+     ],
+     "p1": [
+      -1.15,
+      -0.6674895287168973,
+      0.8799999999999999
+     ],
+     "r": 0.02
+    },
+    {
+     "id": "seat1",
+     "name": "seat 1",
+     "shape": "plank",
+     "material": "seat_fabric",
+     "c": [
+      -0.2,
+      0.38,
+      0.8700000000000001
+     ],
+     "size": [
+      0.5,
+      0.5,
+      0.06
+     ]
+    },
+    {
+     "id": "back1",
+     "name": "seat back 1",
+     "shape": "plank",
+     "material": "seat_fabric",
+     "c": [
+      -0.47,
+      0.38,
+      1.1800000000000002
+     ],
+     "size": [
+      0.06,
+      0.5,
+      0.6
+     ]
+    },
+    {
+     "id": "seatpost1",
+     "name": "seat post 1",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      -0.2,
+      0.38,
+      0.5700000000000001
+     ],
+     "p1": [
+      -0.2,
+      0.38,
+      0.8400000000000001
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "belt1",
+     "name": "lap belt 1",
+     "shape": "plank",
+     "material": "strap",
+     "c": [
+      -0.2,
+      0.38,
+      0.905
+     ],
+     "size": [
+      0.05,
+      0.52,
+      0.01
+     ]
+    },
+    {
+     "id": "seat2",
+     "name": "seat 2",
+     "shape": "plank",
+     "material": "seat_fabric",
+     "c": [
+      -0.2,
+      -0.38,
+      0.8700000000000001
+     ],
+     "size": [
+      0.5,
+      0.5,
+      0.06
+     ]
+    },
+    {
+     "id": "back2",
+     "name": "seat back 2",
+     "shape": "plank",
+     "material": "seat_fabric",
+     "c": [
+      -0.47,
+      -0.38,
+      1.1800000000000002
+     ],
+     "size": [
+      0.06,
+      0.5,
+      0.6
+     ]
+    },
+    {
+     "id": "seatpost2",
+     "name": "seat post 2",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      -0.2,
+      -0.38,
+      0.5700000000000001
+     ],
+     "p1": [
+      -0.2,
+      -0.38,
+      0.8400000000000001
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "belt2",
+     "name": "lap belt 2",
+     "shape": "plank",
+     "material": "strap",
+     "c": [
+      -0.2,
+      -0.38,
+      0.905
+     ],
+     "size": [
+      0.05,
+      0.52,
+      0.01
+     ]
+    },
+    {
+     "id": "console",
+     "name": "control console",
+     "shape": "plank",
+     "material": "panel",
+     "c": [
+      0.35,
+      0,
+      1.03
+     ],
+     "size": [
+      0.3,
+      0.3,
+      0.12
+     ]
+    },
+    {
+     "id": "console_post",
+     "name": "console post",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      0.35,
+      0,
+      0.5700000000000001
+     ],
+     "p1": [
+      0.35,
+      0,
+      0.98
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "stick",
+     "name": "drive stick",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.42,
+      0,
+      1.09
+     ],
+     "p1": [
+      0.42,
+      0,
+      1.25
+     ],
+     "r": 0.015
+    },
+    {
+     "id": "battery",
+     "name": "battery pack 3187 Wh",
+     "shape": "plank",
+     "material": "foil_gold",
+     "c": [
+      1.0499999999999998,
+      0,
+      0.7000000000000001
+     ],
+     "size": [
+      0.6,
+      0.6,
+      0.25
+     ]
+    },
+    {
+     "id": "mast",
+     "name": "antenna mast",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      1.2,
+      0.2,
+      0.8200000000000001
+     ],
+     "p1": [
+      1.2,
+      0.2,
+      1.83
+     ],
+     "r": 0.02
+    },
+    {
+     "id": "dish",
+     "name": "radio dish",
+     "shape": "lathe",
+     "material": "hull_white",
+     "p0": [
+      1.2,
+      0.2,
+      1.83
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "profile": [
+      [
+       0.002,
+       0.0
+      ],
+      [
+       0.2,
+       0.04
+      ],
+      [
+       0.4,
+       0.14
+      ]
+     ],
+     "wall": 0.008
+    }
+   ],
+   "joints": [
+    {
+     "id": "arm1_weld",
+     "a": "arm1",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      1.15,
+      0.38748952871689735,
+      0.49000000000000005
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "hub1_weld",
+     "a": "hub1",
+     "b": "arm1",
+     "kind": "weld",
+     "at": [
+      1.15,
+      0.38748952871689735,
+      0.47
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "wheel1_axle",
+     "a": "hub1",
+     "b": "wheel1",
+     "kind": "axle",
+     "at": [
+      1.15,
+      0.74,
+      0.41
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.18,
+     "material": "steel",
+     "moves": {
+      "range_deg": [
+       0,
+       360
+      ]
+     }
+    },
+    {
+     "id": "fstrut1_weld",
+     "a": "fstrut1",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      1.15,
+      0.38748952871689735,
+      0.5700000000000001
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "fender1_weld",
+     "a": "fender1",
+     "b": "fstrut1",
+     "kind": "weld",
+     "at": [
+      1.15,
+      0.6674895287168973,
+      0.8799999999999999
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "arm2_weld",
+     "a": "arm2",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      1.15,
+      -0.38748952871689735,
+      0.49000000000000005
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "hub2_weld",
+     "a": "hub2",
+     "b": "arm2",
+     "kind": "weld",
+     "at": [
+      1.15,
+      -0.38748952871689735,
+      0.47
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "wheel2_axle",
+     "a": "hub2",
+     "b": "wheel2",
+     "kind": "axle",
+     "at": [
+      1.15,
+      -0.74,
+      0.41
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.18,
+     "material": "steel",
+     "moves": {
+      "range_deg": [
+       0,
+       360
+      ]
+     }
+    },
+    {
+     "id": "fstrut2_weld",
+     "a": "fstrut2",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      1.15,
+      -0.38748952871689735,
+      0.5700000000000001
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "fender2_weld",
+     "a": "fender2",
+     "b": "fstrut2",
+     "kind": "weld",
+     "at": [
+      1.15,
+      -0.6674895287168973,
+      0.8799999999999999
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "arm3_weld",
+     "a": "arm3",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      -1.15,
+      0.38748952871689735,
+      0.49000000000000005
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "hub3_weld",
+     "a": "hub3",
+     "b": "arm3",
+     "kind": "weld",
+     "at": [
+      -1.15,
+      0.38748952871689735,
+      0.47
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "wheel3_axle",
+     "a": "hub3",
+     "b": "wheel3",
+     "kind": "axle",
+     "at": [
+      -1.15,
+      0.74,
+      0.41
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.18,
+     "material": "steel",
+     "moves": {
+      "range_deg": [
+       0,
+       360
+      ]
+     }
+    },
+    {
+     "id": "fstrut3_weld",
+     "a": "fstrut3",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      -1.15,
+      0.38748952871689735,
+      0.5700000000000001
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "fender3_weld",
+     "a": "fender3",
+     "b": "fstrut3",
+     "kind": "weld",
+     "at": [
+      -1.15,
+      0.6674895287168973,
+      0.8799999999999999
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "arm4_weld",
+     "a": "arm4",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      -1.15,
+      -0.38748952871689735,
+      0.49000000000000005
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "hub4_weld",
+     "a": "hub4",
+     "b": "arm4",
+     "kind": "weld",
+     "at": [
+      -1.15,
+      -0.38748952871689735,
+      0.47
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "wheel4_axle",
+     "a": "hub4",
+     "b": "wheel4",
+     "kind": "axle",
+     "at": [
+      -1.15,
+      -0.74,
+      0.41
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.18,
+     "material": "steel",
+     "moves": {
+      "range_deg": [
+       0,
+       360
+      ]
+     }
+    },
+    {
+     "id": "fstrut4_weld",
+     "a": "fstrut4",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      -1.15,
+      -0.38748952871689735,
+      0.5700000000000001
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "fender4_weld",
+     "a": "fender4",
+     "b": "fstrut4",
+     "kind": "weld",
+     "at": [
+      -1.15,
+      -0.6674895287168973,
+      0.8799999999999999
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "seatpost1_weld",
+     "a": "seatpost1",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      -0.2,
+      0.42,
+      0.5700000000000001
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "seat1_bolt",
+     "a": "seat1",
+     "b": "seatpost1",
+     "kind": "bolt",
+     "at": [
+      -0.2,
+      0.38,
+      0.8600000000000001
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "back1_hinge",
+     "a": "seat1",
+     "b": "back1",
+     "kind": "hinge",
+     "at": [
+      -0.47,
+      0.38,
+      0.9
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.02,
+     "material": "steel",
+     "moves": {
+      "range_deg": [
+       0,
+       70
+      ]
+     }
+    },
+    {
+     "id": "belt1_sew",
+     "a": "belt1",
+     "b": "seat1",
+     "kind": "glue",
+     "at": [
+      -0.2,
+      0.38,
+      0.9
+     ]
+    },
+    {
+     "id": "seatpost2_weld",
+     "a": "seatpost2",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      -0.2,
+      -0.34,
+      0.5700000000000001
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "seat2_bolt",
+     "a": "seat2",
+     "b": "seatpost2",
+     "kind": "bolt",
+     "at": [
+      -0.2,
+      -0.38,
+      0.8600000000000001
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "back2_hinge",
+     "a": "seat2",
+     "b": "back2",
+     "kind": "hinge",
+     "at": [
+      -0.47,
+      -0.38,
+      0.9
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.02,
+     "material": "steel",
+     "moves": {
+      "range_deg": [
+       0,
+       70
+      ]
+     }
+    },
+    {
+     "id": "belt2_sew",
+     "a": "belt2",
+     "b": "seat2",
+     "kind": "glue",
+     "at": [
+      -0.2,
+      -0.38,
+      0.9
+     ]
+    },
+    {
+     "id": "console_bolt",
+     "a": "console",
+     "b": "console_post",
+     "kind": "bolt",
+     "at": [
+      0.35,
+      0.025,
+      1.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "cpost_weld",
+     "a": "console_post",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      0.35,
+      0.04,
+      0.5700000000000001
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "stick_pivot",
+     "a": "console",
+     "b": "stick",
+     "kind": "hinge",
+     "at": [
+      0.42,
+      0,
+      1.09
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.012,
+     "material": "steel",
+     "moves": {
+      "range_deg": [
+       -20,
+       20
+      ]
+     }
+    },
+    {
+     "id": "battery_bolt",
+     "a": "battery",
+     "b": "chassis",
+     "kind": "bolt",
+     "at": [
+      1.0499999999999998,
+      0.2,
+      0.5900000000000001
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "mast_weld",
+     "a": "mast",
+     "b": "battery",
+     "kind": "weld",
+     "at": [
+      1.2,
+      0.2,
+      0.8200000000000001
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "dish_weld",
+     "a": "dish",
+     "b": "mast",
+     "kind": "weld",
+     "at": [
+      1.22,
+      0.2,
+      1.84
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    }
+   ],
+   "touch_mm": 15.0,
+   "function": {
+    "kind": "vehicle",
+    "load_kg": 320
+   },
+   "theory": {
+    "principle": "On the moon everything weighs a sixth or less, so a light open frame carries two suited people; the danger is soft dust, so the wheels are wide woven tyres that spread the load, and speed stays low because a small bump throws a car far in weak gravity.",
+    "how": "Four hub motors fed by a 3187 Wh battery; ground pressure 7.0 kPa on dust that bears about 7 kPa.",
+    "numbers": {
+     "moon": "great_moon",
+     "gravity_m_s2": 1.995,
+     "loaded_kg": 590,
+     "weight_N": 1177,
+     "wheel_d_m": 0.82,
+     "wheel_width_m": 0.205,
+     "top_speed_kmh": 7.4,
+     "battery_Wh": 3187,
+     "range_km": 60.0,
+     "track_m": 1.6,
+     "rollover_slope_deg": 46.5
+    }
+   }
+  }
+ }
+}

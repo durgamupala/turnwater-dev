@@ -1,0 +1,500 @@
+{
+ "id": "era1_fire_relay",
+ "era": "I",
+ "name": "(engine names it)",
+ "mount": "ground",
+ "parts": [
+  {
+   "id": "footing",
+   "material": "granite",
+   "shape": {
+    "kind": "box",
+    "x": 1.6,
+    "y": 1.6,
+    "z": 0.3
+   },
+   "at": [
+    0,
+    0,
+    0.15
+   ]
+  },
+  {
+   "id": "log0a",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    0,
+    -0.6,
+    0.38
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "log0b",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    0,
+    0.6,
+    0.38
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "log1a",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    -0.6,
+    0,
+    0.54
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "log1b",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    0.6,
+    0,
+    0.54
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "log2a",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    0,
+    -0.6,
+    0.7
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "log2b",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    0,
+    0.6,
+    0.7
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "log3a",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    -0.6,
+    0,
+    0.86
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "log3b",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    0.6,
+    0,
+    0.86
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "log4a",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    0,
+    -0.6,
+    1.02
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "log4b",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    0,
+    0.6,
+    1.02
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "log5a",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    -0.6,
+    0,
+    1.18
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "log5b",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    0.6,
+    0,
+    1.18
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "log6a",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    0,
+    -0.6,
+    1.34
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "log6b",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    0,
+    0.6,
+    1.34
+   ],
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  },
+  {
+   "id": "log7a",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    -0.6,
+    0,
+    1.5
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "log7b",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 1.5
+   },
+   "at": [
+    0.6,
+    0,
+    1.5
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "fire_dish",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.75,
+    "h": 0.08
+   },
+   "at": [
+    0,
+    0,
+    1.62
+   ]
+  },
+  {
+   "id": "charcoal_bed",
+   "material": "charcoal",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.55,
+    "h": 0.1
+   },
+   "at": [
+    0,
+    0,
+    1.71
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "id": "lash1",
+   "kind": "lash",
+   "a": "log1a",
+   "b": "log0a",
+   "at": [
+    -0.6,
+    -0.6,
+    0.46
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.008,
+    "wraps": 8
+   }
+  },
+  {
+   "id": "lash2",
+   "kind": "lash",
+   "a": "log2a",
+   "b": "log1a",
+   "at": [
+    -0.6,
+    -0.6,
+    0.62
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.008,
+    "wraps": 8
+   }
+  },
+  {
+   "id": "lash3",
+   "kind": "lash",
+   "a": "log3a",
+   "b": "log2a",
+   "at": [
+    -0.6,
+    -0.6,
+    0.78
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.008,
+    "wraps": 8
+   }
+  },
+  {
+   "id": "lash4",
+   "kind": "lash",
+   "a": "log4a",
+   "b": "log3a",
+   "at": [
+    -0.6,
+    -0.6,
+    0.94
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.008,
+    "wraps": 8
+   }
+  },
+  {
+   "id": "lash5",
+   "kind": "lash",
+   "a": "log5a",
+   "b": "log4a",
+   "at": [
+    -0.6,
+    -0.6,
+    1.1
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.008,
+    "wraps": 8
+   }
+  },
+  {
+   "id": "lash6",
+   "kind": "lash",
+   "a": "log6a",
+   "b": "log5a",
+   "at": [
+    -0.6,
+    -0.6,
+    1.26
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.008,
+    "wraps": 8
+   }
+  },
+  {
+   "id": "lash7",
+   "kind": "lash",
+   "a": "log7a",
+   "b": "log6a",
+   "at": [
+    -0.6,
+    -0.6,
+    1.42
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.008,
+    "wraps": 8
+   }
+  }
+ ],
+ "nets": [
+  {
+   "id": "beacon",
+   "kind": "sight",
+   "path": [
+    "charcoal_bed"
+   ],
+   "observer_h_m": 1.6
+  }
+ ],
+ "uses": [
+  {
+   "use": "light",
+   "at": [
+    0,
+    -0.9,
+    1.0
+   ]
+  },
+  {
+   "use": "climb",
+   "at": [
+    0,
+    -0.9,
+    0.3
+   ]
+  }
+ ],
+ "claims": {
+  "beacon.reach_km": 9.23
+ }
+}

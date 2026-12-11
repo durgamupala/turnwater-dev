@@ -1,0 +1,75 @@
+{
+ "id": "era5_bicycle",
+ "name": "steel safety bicycle",
+ "size": 1.75,
+ "tris": 30000,
+ "prompt": "an old steel safety bicycle from the early machine age: diamond frame of painted steel tube, worn dark green paint with rust at the joints, two equal spoked wheels with rubber tyres, leather saddle on a seat post, straight handlebar with leather grips, chain drive, no brand, no logo, used and weathered, standing on its own",
+ "avoid": [
+  "logo",
+  "brand",
+  "plastic",
+  "carbon",
+  "gears",
+  "suspension",
+  "a modern bicycle"
+ ],
+ "photo": {
+  "query": "antique bicycle",
+  "control_query": "old bicycle",
+  "control_scan": "wooden_ladder",
+  "side_on": 20,
+  "backplate": "derelict_highway_midday"
+ },
+ "fit": {
+  "form": "bicycle",
+  "bbox_m": [
+   1.75,
+   0.56,
+   1.05
+  ],
+  "wheel_r": 0.35,
+  "wheelbase_m": 1.05,
+  "bar_w": 0.56,
+  "seatpost_m": 0.16,
+  "wood": "oak",
+  "density": 1950,
+  "mass_kg": 18.0,
+  "payload_kg": 90.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.4
+  },
+  "density_note": "effective: thin-wall steel tube (~1 mm) and air-filled tyres modelled as solid parts; 18 kg real",
+  "features_required": [
+   "bell",
+   "lamp",
+   "basket",
+   "brake_lever",
+   "pedals"
+  ],
+  "item_type": "bicycle",
+  "contents": [
+   {
+    "id": "basket_loaf",
+    "kind": "food",
+    "name": "loaf of bread",
+    "uses": [
+     "eat",
+     "cut"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "wheeled",
+  "name": "bicycle",
+  "materials": {
+   "steel": {
+    "cells": 1,
+    "density": 7850
+   }
+  }
+ }
+}
