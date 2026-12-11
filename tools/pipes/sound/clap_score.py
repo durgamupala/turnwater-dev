@@ -44,7 +44,7 @@ for c in cues:
     fails.append('fewer than 4 real refs: CLAP bar not set')
   res[c['id']] = {'fails': fails, 'prompt': round(float(np.median(s[:, 0])), 3), 'margin': round(float(np.median(margin)), 3),
                   'real_prompt_p10': round(float(np.percentile(rs[:, 0], 10)), 3) if len(rs) else None,
-                  'realness': round(float(np.median(realm(ea))), 3), 'real_realness': round(float(np.median(realm(ra))), 3) if len(ra) else None,
+                  'realness': round(float(np.median(realm(ea))), 3), 'dist': round(float(np.median(1 - ea @ (ra.mean(0) / np.linalg.norm(ra.mean(0))))), 3) if len(ra) else None, 'real_realness': round(float(np.median(realm(ra))), 3) if len(ra) else None,
                   'per_file': {os.path.basename(f): round(float(m), 3) for f, m in zip(fs, margin)}}
   print(c['id'], 'PASS' if not fails else fails, flush=True)
 json.dump(res, open(OUT + '/clap.json', 'w'), indent=1)
