@@ -246,3 +246,6 @@ vehicles38@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/resul
 vehicles39@p36: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles39 era1_dugout_oak era1_raft_pine era1_travois era2_cart
 vehicles40@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles40 era7_lightjet
 vehicles41@p36: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles41 era6_steamer
+water30@p34: SEA_BP=spiaggia_di_mondello SEA_YAW=0 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water30 2 1280
+water31@p34: SEA_BP=fish_hoek_beach SEA_YAW=180 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water31 2 1280
+water32@p34: SEA_BP=spiaggia_di_mondello SEA_YAW=90 SEA_FADE0=15 SEA_FADE1=40 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water32 2 1280

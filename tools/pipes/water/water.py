@@ -33,7 +33,8 @@ def get(u, p):
 def files(asset): return json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
 
 # ---- sky: a real photographed sky lights the water and is what the water reflects
-SKY = os.environ.get('SKY', 'meadow_2' if SCENE == 'river' else 'qwantani_late_afternoon_puresky' if SCENE == 'sea' else 'kloofendal_48d_partly_cloudy_puresky')   # sea: water17 late-afternoon sun gave the first pass
+SEA_BP = os.environ.get('SEA_BP', '') if SCENE == 'sea' else ''   # real photographed sea as backplate (waterctl1: real seas through our camera read -0..-1, ours -6..-8)
+SKY = SEA_BP or os.environ.get('SKY', 'meadow_2' if SCENE == 'river' else 'qwantani_late_afternoon_puresky' if SCENE == 'sea' else 'kloofendal_48d_partly_cloudy_puresky')   # sea: water17 late-afternoon sun gave the first pass
 hdr = get(files(SKY)['hdri']['2k']['hdr']['url'], os.path.join(CACHE, SKY + '_2k.hdr'))
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hdr); nt.links.new(env.outputs[0], nt.nodes['Background'].inputs[0])
@@ -203,6 +204,20 @@ if SCENE == 'sea':
   PITCH = float(os.environ.get('SEA_PITCH', 6 if SEED % 2 else 24)); params['pitch_deg'] = PITCH   # even seeds look down at the surface (like most real sea-surface photos)
   tgt = cam.location + view * 100 + Vector((0, 0, -100 * math.tan(math.radians(PITCH))))
   cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+  if SEA_BP:
+    # our sea only in the near field, at the photo's own eye height and facing its sea (SEA_YAW = hdri_view yaw that read
+    # most real), fading into the photographed water by 30-80 m; the far sea and sky are the real photo
+    far.hide_render = True; bed.hide_render = True
+    yw = math.radians(float(os.environ.get('SEA_YAW', 0))); PITCH = float(os.environ.get('SEA_PITCH', 8)); params['pitch_deg'] = PITCH
+    cam.location = Vector((0, 0, float(os.environ.get('SEA_EYE', 1.6)))); cam.rotation_euler = (math.radians(90 - PITCH), 0, yw)
+    o.location = (-900, -900, 0)   # tiles repeat toward +x/+y: centre the 1.8 km sheet on the camera
+    m_ = o.data.materials[0]; t_ = m_.node_tree; out_ = [n for n in t_.nodes if n.type == 'OUTPUT_MATERIAL'][0]; srf_ = out_.inputs['Surface'].links[0].from_socket
+    cd_ = t_.nodes.new('ShaderNodeCameraData'); mr_ = t_.nodes.new('ShaderNodeMapRange'); mr_.interpolation_type = 'SMOOTHSTEP'
+    mr_.inputs['From Min'].default_value = float(os.environ.get('SEA_FADE0', 30)); mr_.inputs['From Max'].default_value = float(os.environ.get('SEA_FADE1', 80))
+    t_.links.new(cd_.outputs['View Distance'], mr_.inputs['Value']); tr_ = t_.nodes.new('ShaderNodeBsdfTransparent'); mx_ = t_.nodes.new('ShaderNodeMixShader')
+    t_.links.new(mr_.outputs['Result'], mx_.inputs[0]); t_.links.new(srf_, mx_.inputs[1]); t_.links.new(tr_.outputs[0], mx_.inputs[2]); t_.links.new(mx_.outputs[0], out_.inputs['Surface'])
+    if out_.inputs['Volume'].links: t_.links.remove(out_.inputs['Volume'].links[0])   # no absorbing slab under a see-through far field
+    params['backplate'] = SEA_BP
   photo_query = 'ocean waves'
 elif SCENE == 'shore':
   # sandy beach: bed rises from ~6 m deep to dry sand; waves shoal (the solver's depth term slows/steepens them), foam
