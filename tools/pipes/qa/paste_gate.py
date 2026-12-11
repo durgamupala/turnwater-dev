@@ -22,7 +22,7 @@ def lum(a): return a @ np.array([0.2126, 0.7152, 0.0722], np.float32)
 
 def check(r):
   m_ = r + '.up.png'
-  mj = r + '.meta.json'; HARD = os.path.exists(mj) and json.load(open(mj)).get('surface') == 'hard'   # room_shot: floor/table
+  mj = r + '.meta.json'; META_ = json.load(open(mj)) if os.path.exists(mj) else {}; HARD = META_.get('surface') == 'hard'   # room_shot: floor/table
   if not (os.path.exists(r) and os.path.exists(m_)): return {'render': r, 'verdict': 'NO_MASK'}
   a = np.asarray(Image.open(r).convert('RGB'), np.float32) / 255; m = np.asarray(Image.open(m_).convert('RGB'), np.float32) / 255
   obj = (m[..., 0] > 0.5) | (m[..., 1] > 0.5); H, W = obj.shape
@@ -50,7 +50,9 @@ def check(r):
     x0, x1 = max(0, int(x0)), min(W, int(x1)); band = L[max(0, ymx - b1):min(H, ymx + b1 + 1), x0:x1][~obj[max(0, ymx - b1):min(H, ymx + b1 + 1), x0:x1]] if x1 > x0 else np.zeros(0)
     if band.size > 30: sides.append(float(np.median(band)))
   if HARD and sides: far = [max(sides)] * 60; res['contact_ref'] = 'side'
-  fh = hgt / H; flat = fh < E('PASTE_FLAT_H', '0.12'); res['subject_frame_h'] = round(float(fh), 3)   # flat/low things lying down (sticks, phones, tools)
+  fh = hgt / H; res['subject_frame_h'] = round(float(fh), 3)
+  # flat = lying low: real height under 4 cm when the shot says it (meta size_m), else under 12% of the frame height
+  flat = (META_['size_m'][2] < E('PASTE_FLAT_M', '0.04')) if META_.get('size_m') else fh < E('PASTE_FLAT_H', '0.12')   # flat/low things lying down (sticks, phones, tools)
   if len(near) > 50 and len(far) > 50:
     c = 1 - float(np.median(near)) / max(float(np.median(far)), 1e-4); res['contact_darkening'] = round(c, 3)
     # flat things: the occluded strip under a 25 mm shaft really is near black, and the 1-2 px band under a phone is
