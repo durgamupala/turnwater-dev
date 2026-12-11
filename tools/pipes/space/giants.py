@@ -32,7 +32,7 @@ def params(name):
 PALETTES = {   # linear albedo of zones, belts and the deep chromophore, by temperature class
   'ammonia_warm': dict(zone=(0.78, 0.74, 0.64), belt=(0.42, 0.31, 0.22), deep=(0.55, 0.30, 0.16), haze=0.15, contrast=1.0),
   'ammonia_hazy': dict(zone=(0.72, 0.64, 0.46), belt=(0.56, 0.46, 0.30), deep=(0.60, 0.44, 0.26), haze=0.55, contrast=0.55),
-  'methane_ice': dict(zone=(0.46, 0.66, 0.74), belt=(0.36, 0.55, 0.66), deep=(0.24, 0.40, 0.58), haze=0.4, contrast=0.35),
+  'methane_ice': dict(zone=(0.30, 0.48, 0.72), belt=(0.24, 0.40, 0.66), deep=(0.12, 0.20, 0.42), haze=0.4, contrast=0.6, bright_clouds=True),
 }
 
 def afbm(shape, beta, rng, aspect=8.0):
@@ -91,8 +91,31 @@ def build(name, W=4096):
   zbs, streak = field[..., 0], field[..., 1]
   # polar cyclone region: bands fade, small round storms
   polar = np.clip((np.abs(np.degrees(lat)) - 58) / 12, 0, 1)[:, None]
-  pc = fbm((H, W), 2.2, rng)
-  zone_w = np.clip(0.5 + 0.5 * (zbs * (1 - 0.7 * polar) + 0.45 * streak * (1 - polar) + 0.6 * pc * polar), 0, 1) ** 1.2
+  # polar caps are made in a flat polar grid (no pole singularity): turbulent haze plus a cluster of cyclones, one at
+  # the pole and a ring of 5-8 round it (Juno, 2017-), then laid back onto the map
+  def polar_cap(sign):
+    n = 1024; ext = 34.0                                    # degrees from the pole covered by the cap grid
+    P = fbm((n, n), 2.8, rng); yy_, xx_ = (np.mgrid[0:n, 0:n] + 0.5) / n * 2 * ext - ext
+    DXp = np.zeros((n, n), np.float32); DYp = np.zeros((n, n), np.float32)
+    ring = int(rng.integers(5, 9)); rr0 = rng.uniform(8, 11)
+    cents = [(0.0, 0.0, rng.uniform(3.5, 5))] + [(rr0 * math.cos(2 * math.pi * k / ring + 0.3), rr0 * math.sin(2 * math.pi * k / ring + 0.3), rng.uniform(2.5, 4)) for k in range(ring)]
+    cyc = np.zeros((n, n), np.float32)
+    for cx, cy, rad in cents:
+      dx = xx_ - cx; dy = yy_ - cy; r2 = (dx ** 2 + dy ** 2) / rad ** 2
+      ang = 3.2 * np.exp(-r2 * 0.7) * sign * np.sqrt(np.clip(r2, 0, None) + 0.15)   # spiral arms: rotation grows then falls
+      c, s_ = np.cos(ang), np.sin(ang); DXp += (dx * c - dy * s_) - dx; DYp += (dx * s_ + dy * c) - dy
+      cyc = np.maximum(cyc, np.exp(-r2 * 1.5))
+    px_ = n / (2 * ext)
+    P = warp(P, DXp * px_, DYp * px_)
+    return P, cyc, ext, n
+  pc = np.zeros((H, W), np.float32); pcy = np.zeros((H, W), np.float32)
+  for sign, rows in ((1, np.where(np.degrees(lat) > 52)[0]), (-1, np.where(np.degrees(lat) < -52)[0])):
+    Pc, cyc, ext, n = polar_cap(sign)
+    co = 90 - np.abs(np.degrees(lat[rows]))[:, None]
+    gx = ((co * np.cos(lon)[None, :] + ext) / (2 * ext) * n).astype(int).clip(0, n - 1); gy = ((co * np.sin(lon)[None, :] + ext) / (2 * ext) * n).astype(int).clip(0, n - 1)
+    pc[rows] = Pc[gy, gx]; pcy[rows] = cyc[gy, gx]
+  fine = afbm((H, W), 1.6, rng, 16.0)                       # thin shear filaments at the smallest scales
+  zone_w = np.clip(0.5 + 0.5 * (zbs * (1 - 0.7 * polar) + (0.45 * streak + 0.18 * fine) * (1 - polar) + (0.55 * pc + 0.5 * pcy) * polar), 0, 1) ** 1.2
   P = PALETTES[p['palette']]; zc, bc, dc = (np.array(P[k], np.float32) for k in ('zone', 'belt', 'deep'))
   chrom = np.clip(fbm((H, W), 3.0, rng) * 0.5 + 0.2, 0, 1) * (1 - zone_w)           # chromophore patches in belts
   rgb = zone_w[..., None] * zc + (1 - zone_w[..., None]) * (bc * (1 - chrom[..., None]) + dc * chrom[..., None])
@@ -101,15 +124,12 @@ def build(name, W=4096):
   if big:   # the big oval: a high red-tinted cloud top (deep chromophore), bright collar
     i0, j0, a, b_ = big[0]; dx = ((xx - j0 + W / 2) % W) - W / 2; dy = yy - i0; r2 = (dx / a) ** 2 + (dy / b_) ** 2
     core = np.exp(-(r2 / 0.6) ** 2)[..., None]; rgb = rgb * (1 - core * 0.6) + dc * 1.15 * core * 0.6
+  if P.get('bright_clouds'):   # methane-ice clouds high above the haze: sparse bright streaks drawn out by the jets
+    bc = np.clip(afbm((H, W), 3.2, rng, 7.0) - 1.7, 0, None); bc = np.clip(bc * 1.2, 0, 0.9) ** 0.8
+    rgb = rgb * (1 - bc[..., None]) + np.array([0.85, 0.88, 0.9]) * bc[..., None]
   rgb = rgb * np.exp(0.04 * fbm((H, W), 1.4, rng))[..., None]
-  # poles: the equirect map squeezes a whole circle of longitude into a point; average along longitude over the
-  # true ground distance so nothing pinches into a star there (kernel width ~ 1 / cos(lat))
-  from scipy import ndimage
-  for i in range(H):
-    c_ = math.cos(lat[i])
-    if c_ < 0.45:
-      wpx = min(W // 2, int(2.0 / max(c_, 1e-3)))
-      rgb[i] = ndimage.uniform_filter1d(rgb[i], wpx, axis=0, mode='wrap')
+  # the very last rows (inside 1 degree of the pole) collapse to one point on the sphere: average them along longitude
+  for i in list(range(0, max(1, H // 180))) + list(range(H - max(1, H // 180), H)): rgb[i] = rgb[i].mean(0)
   rings = None
   if p.get('rings'):
     rr = p['rings']; n = 2048; r = np.linspace(rr['inner'], rr['outer'], n)
