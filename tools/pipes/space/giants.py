@@ -29,10 +29,11 @@ def params(name):
   q = Om ** 2 * R ** 3 / (G * M)
   return dict(p, name=name, jets_per_hemisphere=max(1, int(round((math.pi * R / 2) / L))), flattening=0.68 * q, q=q, omega=Om)
 
+P_SUB = {'ammonia_warm': 0.32, 'ammonia_hazy': 0.25, 'methane_ice': 0.1}
 PALETTES = {   # linear albedo of zones, belts and the deep chromophore, by temperature class
-  'ammonia_warm': dict(zone=(0.78, 0.74, 0.64), belt=(0.42, 0.31, 0.22), deep=(0.55, 0.30, 0.16), haze=0.15, contrast=1.0),
-  'ammonia_hazy': dict(zone=(0.72, 0.64, 0.46), belt=(0.56, 0.46, 0.30), deep=(0.60, 0.44, 0.26), haze=0.55, contrast=0.55),
-  'methane_ice': dict(zone=(0.30, 0.48, 0.72), belt=(0.24, 0.40, 0.66), deep=(0.12, 0.20, 0.42), haze=0.4, contrast=0.6, bright_clouds=True),
+  'ammonia_warm': dict(zone=(0.76, 0.69, 0.55), belt=(0.38, 0.26, 0.17), deep=(0.55, 0.30, 0.16), haze=0.15, contrast=1.0, polar_hood=0.45),
+  'ammonia_hazy': dict(zone=(0.72, 0.64, 0.46), belt=(0.56, 0.46, 0.30), deep=(0.60, 0.44, 0.26), haze=0.55, contrast=0.55, polar_hood=0.3),
+  'methane_ice': dict(zone=(0.30, 0.48, 0.72), belt=(0.24, 0.40, 0.66), deep=(0.12, 0.20, 0.42), haze=0.4, contrast=0.6, bright_clouds=True, streak=0.55)   # deep haze hides small eddies: broad smooth bands,
 }
 
 def afbm(shape, beta, rng, aspect=8.0):
@@ -63,6 +64,9 @@ def build(name, W=4096):
   dudy = np.gradient(u, lat); anti = -dudy * np.tanh(lat / 0.06)
   zb = np.tanh(anti / (np.abs(anti).max() * 0.25))          # +1 zone, -1 belt
   zb = zb + 0.35 * fbm((1, H), 2.0, rng)[0] * 0.5            # bands vary in width and strength
+  # sub-belts: each broad band carries thinner bands inside it (secondary jets and cloud-height steps, as in close
+  # spacecraft views), strongest near the jets' flanks and weaker in the haze-covered ice giants
+  zb = zb + P_SUB.get(p['palette'], 0.25) * np.sin(lat * nj * 5.3 + rng.uniform(0, 6)) * (0.6 + 0.4 * fbm((1, H), 1.6, rng)[0])
   # tracers: streaks stretched by the shear at every scale, shear-aligned filaments strongest on jet flanks
   shear = np.abs(dudy) / (np.abs(dudy).max() + 1e-9)
   streak = (afbm((H, W), 2.4, rng, 10.0) * (0.5 + shear[:, None]) + 0.5 * afbm((H, W), 2.0, rng, 4.0)) / 1.6
@@ -115,7 +119,8 @@ def build(name, W=4096):
     gx = ((co * np.cos(lon)[None, :] + ext) / (2 * ext) * n).astype(int).clip(0, n - 1); gy = ((co * np.sin(lon)[None, :] + ext) / (2 * ext) * n).astype(int).clip(0, n - 1)
     pc[rows] = Pc[gy, gx]; pcy[rows] = cyc[gy, gx]
   fine = afbm((H, W), 1.6, rng, 16.0)                       # thin shear filaments at the smallest scales
-  zone_w = np.clip(0.5 + 0.5 * (zbs * (1 - 0.7 * polar) + (0.45 * streak + 0.18 * fine) * (1 - polar) + (0.55 * pc + 0.5 * pcy) * polar), 0, 1) ** 1.2
+  belt_t = 1 + 0.7 * np.clip(-zbs, 0, 1) * P_SUB.get(p['palette'], 0.25) / 0.32                    # belts are turbulent (sinking, convective storms); zones smoother
+  zone_w = np.clip(0.5 + 0.5 * (zbs * (1 - 0.7 * polar) + (0.45 * streak + 0.18 * fine) * belt_t * PALETTES[p['palette']].get('streak', 1.0) * (1 - polar) + (0.55 * pc + 0.5 * pcy) * polar), 0, 1) ** 1.2
   P = PALETTES[p['palette']]; zc, bc, dc = (np.array(P[k], np.float32) for k in ('zone', 'belt', 'deep'))
   chrom = np.clip(fbm((H, W), 3.0, rng) * 0.5 + 0.2, 0, 1) * (1 - zone_w)           # chromophore patches in belts
   rgb = zone_w[..., None] * zc + (1 - zone_w[..., None]) * (bc * (1 - chrom[..., None]) + dc * chrom[..., None])
@@ -128,6 +133,10 @@ def build(name, W=4096):
     bc = np.clip(afbm((H, W), 3.2, rng, 7.0) - 1.7, 0, None); bc = np.clip(bc * 1.2, 0, 0.9) ** 0.8
     rgb = rgb * (1 - bc[..., None]) + np.array([0.85, 0.88, 0.9]) * bc[..., None]
   rgb = rgb * np.exp(0.04 * fbm((H, W), 1.4, rng))[..., None]
+  # polar hoods: above ~60 deg the clouds sit under more stratospheric haze (aerosols from auroral chemistry), so the
+  # poles read darker and greyer than the banded tropics (Cassini/Juno global views)
+  hood = np.clip((np.abs(np.degrees(lat)) - 55) / 20, 0, 1)[:, None, None] * P.get('polar_hood', 0.0)
+  rgb = rgb * (1 - hood) + rgb.mean(-1, keepdims=True) * np.array([0.82, 0.84, 0.9]) * 0.7 * hood
   # the very last rows (inside 1 degree of the pole) collapse to one point on the sphere: average them along longitude
   for i in list(range(0, max(1, H // 180))) + list(range(H - max(1, H // 180), H)): rgb[i] = rgb[i].mean(0)
   rings = None

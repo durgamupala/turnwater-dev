@@ -24,7 +24,9 @@ def run(D, name):
   prof = y.mean(1); sig = (90.0 / J) / 4 / 180 * H
   p = ndimage.gaussian_filter1d(prof, sig)[sel]; zones = int(((p[1:-1] > p[:-2]) & (p[1:-1] > p[2:])).sum()); want = 2 * 60 / 90 * J / 2
   g('bands', 0.5 * want <= zones <= 1.6 * want, zones, '%.1f..%.1f (jets/hemisphere %d)' % (0.5 * want, 1.6 * want, J))
-  zr = float(prof[sel].var() / max(y[sel].var(), 1e-12)); g('zonal', 0.25 <= zr <= 0.92, round(zr, 3), '0.25..0.92')
+  # robust: isolated bright high clouds (methane ice, a few % of the disk) are weather above the bands, not eddies in them
+  yc = np.clip(y, *np.percentile(y[sel], [2, 98])); pc_ = yc.mean(1)
+  zr = float(pc_[sel].var() / max(yc[sel].var(), 1e-12)); g('zonal', 0.25 <= zr <= 0.92, round(zr, 3), '0.25..0.92')
   am = float(y.mean()); g('albedo', 0.3 <= am <= 0.65, round(am, 3), '0.30..0.65')
   g('spin', st['flattening'] < 0.15 and st['q'] < 0.3, round(st['flattening'], 4), 'f < 0.15, q < 0.3')
   if st.get('rings'):
