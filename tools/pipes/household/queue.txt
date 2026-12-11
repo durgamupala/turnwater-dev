@@ -3,3 +3,4 @@
 setup: bash /workspace/src/tools/pipes/pod/setup.sh
 hh1@p41: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh1
 hh2@p41: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh2
+hh3@p41: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh3 carved_bowl,sink_unit

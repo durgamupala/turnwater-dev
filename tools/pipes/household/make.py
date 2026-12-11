@@ -273,7 +273,7 @@ if RECIPE == 'log_stool':
 
 elif RECIPE == 'carved_bowl':
   # era I/II bowl adzed and scraped from a half log: thick, slightly oval, grain across, gouge facets inside, flat foot.
-  Dm = rnd.uniform(0.24, 0.30); Hh = Dm * rnd.uniform(0.40, 0.45); wall = 0.009   # hh1: held share 0.28 < 0.3 (too shallow for a food bowl); foot = Dm * 0.36; ov = rnd.uniform(0.9, 0.97)
+  Dm = rnd.uniform(0.24, 0.30); Hh = Dm * rnd.uniform(0.40, 0.45); wall = 0.009; foot = Dm * 0.36; ov = rnd.uniform(0.9, 0.97)   # hh1: held share 0.28 < 0.3 (too shallow for a food bowl); foot = Dm * 0.36; ov = rnd.uniform(0.9, 0.97)
   wood = scan_mat('wood', os.environ.get('WOOD', 'fine_grained_wood'), '2k', rough_min=0.5, sat=0.9, tint=(0.82, 0.78, 0.74))
   ph = [rnd.uniform(0, 6.28) for _ in range(4)]
   def rf(t, z, r):
