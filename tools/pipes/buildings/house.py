@@ -118,6 +118,12 @@ def solid(group, pts_a, pts_b, mat):
   """solid between two matching polygons (each list of (x,y,z) plan coords, same winding)"""
   poly(group, pts_a[::-1], mat); poly(group, pts_b, mat); n = len(pts_a)
   for i in range(n): poly(group, [pts_a[i], pts_a[(i + 1) % n], pts_b[(i + 1) % n], pts_b[i]], mat)
+def solid_out(group, pts_a, pts_b, mat):
+  """solid() for convex prisms with every face turned away from the centre (callers needn't get the winding right)"""
+  n = len(pts_a); cen = sum((Vector(v) for v in pts_a + pts_b), Vector()) / (2 * n); cen = Vector((cen.x + OX, cen.y + OY, cen.z))
+  fs_ = [poly(group, pts_a, mat), poly(group, pts_b, mat)] + [poly(group, [pts_a[i], pts_a[(i + 1) % n], pts_b[(i + 1) % n], pts_b[i]], mat) for i in range(n)]
+  for f_ in fs_:
+    if f_.normal.dot(f_.calc_center_median() - cen) < 0: f_.normal_flip()
 def node(name, loc, rot_z=0.0, parent=None, tw=None):
   e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.parent = parent or root
   e.location = loc; e.rotation_euler = (0, 0, rot_z)
@@ -635,7 +641,19 @@ else:
     tri_a = [RP(u0, 0, zg), RP(u0, span, zg), RP(u0, span / 2, zr)]
     tri_b = [RP(u0 + TE, 0, zg), RP(u0 + TE, span, zg), RP(u0 + TE, span / 2, zr)]
     if (e_ == 0) == along_x: tri_a, tri_b = tri_b, tri_a
-    solid('roof_gables', tri_a if along_x else tri_b, tri_b if along_x else tri_a, M['ext'])
+    solid_out('roof_gables', tri_a, tri_b, M['ext'])   # (the old winding swap left the far gable inside out)
+    if M.get('beam'):   # timber-framed gable: tie beam, collar, king post and studs on the outer face (real frames carry on up)
+      bw_, pro_ = 0.16, 0.025; uo, us = (0.0, -1) if e_ == 0 else (L_, 1); tp_ = math.tan(pitch)
+      def GB(v0, v1, z0_, z1_, pr):
+        a_, b_ = RP(uo, v0, z0_), RP(uo + us * pr, v1, z1_)
+        box('roof_timbers', min(a_[0], b_[0]), min(a_[1], b_[1]), z0_, max(a_[0], b_[0]), max(a_[1], b_[1]), z1_, M['beam'])
+      hgt = lambda v: ZT + min(v, span - v) * tp_ - 0.06   # under the roof deck
+      GB(0.25, span - 0.25, ZT + 0.002, ZT + 0.002 + bw_, pro_ - 0.005)             # tie beam
+      zc_ = ZT + (zr - ZT) * 0.5; vc = (zc_ + bw_ - ZT + 0.06) / tp_ + 0.02
+      if span / 2 - vc > 0.3: GB(vc, span - vc, zc_, zc_ + bw_, pro_ - 0.005)       # collar
+      for vv in (span / 2 - bw_ / 2, span * 0.25 - bw_ / 2, span * 0.75 - bw_ / 2):  # king post + two studs
+        top = min(hgt(vv), hgt(vv + bw_))
+        if top - ZT > 0.4: GB(vv, vv + bw_, ZT + 0.006, top, pro_)
   # attic floor boards visible from nowhere; ceiling slab already closes the top storey
   if K.get('chimney'):
     nz_c = rt / math.cos(pitch); u_c = L_ * 0.82; cw = 0.55 if sp.get('era') != 'II' else 0.8
@@ -704,6 +722,28 @@ if M.get('beam'):
       if spans and p < spans[-1][1] + 0.01: spans[-1][1] = max(spans[-1][1], p + bw)
       else: spans.append([p, p + bw])
     for p0_, p1_ in spans: beam(p0_, p1_, z0 + 0.004, z1 - 0.004)   # ends inside the sole/head rails' top and bottom planes
+    # corner braces (real frames are triangulated): in the end bays, from the sole rail up to the corner post, unless
+    # an opening is in that bay. Front plane between the rails' and the posts' planes (no coincident faces).
+    def brace(g0, g1, zb, zt):
+      dh, dv = abs(g1 - g0), zt - zb; Lb = math.hypot(dh, dv); wh, wv = bw * Lb / dv, bw * Lb / dh
+      if dh < 0.5 or wv > dv * 0.4: return
+      sg_ = 1 if g0 < g1 else -1   # g0 = corner post face, g1 = foot of the brace (away from the corner)
+      q2 = [(g1 - sg_ * wh, zb), (g1, zb), (g0, zt), (g0, zt - wv)]   # the foot nearer the corner meets the post lower (no bow-tie)
+      bp = pro - 0.0025
+      def P3(u, z_, off):
+        return (u, face + side * off, z_) if o == 'x' else (face + side * off, u, z_)
+      A_ = [P3(u, z_, 0.0) for u, z_ in q2]; B_ = [P3(u, z_, bp) for u, z_ in q2]
+      cen = sum((Vector(v) for v in A_ + B_), Vector()) / 8
+      fs_ = [poly('f%d_timbers' % f, A_, M['beam']), poly('f%d_timbers' % f, B_, M['beam'])] + [poly('f%d_timbers' % f, [A_[i], A_[(i + 1) % 4], B_[(i + 1) % 4], B_[i]], M['beam']) for i in range(4)]
+      for f_ in fs_:   # every face points away from the brace's centre
+        if f_.normal.dot(f_.calc_center_median() - Vector((cen.x + OX, cen.y + OY, cen.z))) < 0: f_.normal_flip()
+    if len(spans) >= 3:
+      zb_, zt_ = z0 + bw, z1 - bw - 0.004
+      for (c0, c1), (n0, n1) in ((spans[0], spans[1]), (spans[-1], spans[-2])):
+        g0, g1 = (c1, n0) if c1 < n0 else (c0, n1)
+        lo_, hi_ = min(g0, g1), max(g0, g1)
+        if any(op['at'] + op['w'] / 2 > lo_ - 0.05 and op['at'] - op['w'] / 2 < hi_ + 0.05 for op in ops): continue
+        brace(g0, g1, zb_, zt_)
     for op in ops:
       if op['sill'] > 0: rail(op['at'] - op['w'] / 2 + 0.004, op['at'] + op['w'] / 2 - 0.004, f * H + op['sill'] - bw - 0.004, f * H + op['sill'] - 0.004)   # rails run between the posts
       rail(op['at'] - op['w'] / 2 + 0.004, op['at'] + op['w'] / 2 - 0.004, f * H + op['head'], f * H + op['head'] + bw)
