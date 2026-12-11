@@ -106,7 +106,7 @@ for it in json.load(open(R + '/items.json')):
   out.append({'id': it['id'], 'query': ph['query'], 'n': 24, 'not_title': ph.get('not_title', []), 'not': ph.get('not', []), 'renders': sorted(glob.glob('%s/items/%s/c*/%s.png' % (R, it['id'], k)))})
   cs = ph['control_scan']
   if cs not in seen:
-    seen.add(cs); out.append({'id': 'control_' + cs, 'query': ph.get('control_query', ph['query']), 'n': 24, 'not_title': ph.get('not_title', []), 'renders': ['%s/ctl/%s_field.png' % (R, cs)], 'control': '%s/ctl/%s_field.png' % (R, cs)})
+    seen.add(cs); out.append({'id': 'control_' + cs, 'query': ph.get('control_query', ph['query']), 'n': 24, 'not_title': ph.get('not_title', []), 'not': ph.get('not', []), 'renders': ['%s/ctl/%s_field.png' % (R, cs)], 'control': '%s/ctl/%s_field.png' % (R, cs)})
 print(json.dumps(out))
 PY
 [ "${PHOTO:-1}" = 1 ] && for t in 1 2 3; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; echo "PHOTO_REF try $t: $(tail -1 $R/photo_ref.log)"; sleep $((t * 120)); done
