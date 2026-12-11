@@ -369,9 +369,9 @@
  },
  "Fixing_Kneeling": {
   "self_hit": {
-   "worst_depth_m": 0.0206,
+   "worst_depth_m": 0.0213,
    "pair": "upper_l in thigh_l",
-   "bad_frames": 7,
+   "bad_frames": 8,
    "frames_tested": 251,
    "fps_tested": 60.0,
    "verdict": "FIX",
@@ -396,17 +396,17 @@
     "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0206,
+    "worst_depth_m": 0.0213,
     "pair": "upper_l in thigh_l",
-    "bad_frames": 7,
+    "bad_frames": 8,
     "frames_tested": 251,
     "fps_tested": 60.0,
     "verdict": "FIX"
    },
    "elder": {
-    "worst_depth_m": 0.0187,
+    "worst_depth_m": 0.0171,
     "pair": "upper_l in thigh_l",
-    "bad_frames": 6,
+    "bad_frames": 10,
     "frames_tested": 251,
     "fps_tested": 60.0,
     "verdict": "FIX"
@@ -507,12 +507,12 @@
  },
  "Idle_FoldArms_Loop": {
   "self_hit": {
-   "worst_depth_m": 0.0474,
-   "pair": "fore_l in upper_r",
-   "bad_frames": 3,
+   "worst_depth_m": 0.0129,
+   "pair": "fore_r in upper_l",
+   "bad_frames": 0,
    "frames_tested": 97,
    "fps_tested": 60.0,
-   "verdict": "FIX",
+   "verdict": "PASS",
    "bodies": "ama,walker,elder"
   },
   "hands": {
@@ -526,24 +526,24 @@
   },
   "self_hit_60fps": {
    "ama": {
-    "worst_depth_m": 0.0445,
-    "pair": "fore_l in upper_r",
-    "bad_frames": 1,
+    "worst_depth_m": 0.0071,
+    "pair": "fore_l in fore_r",
+    "bad_frames": 0,
     "frames_tested": 97,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0474,
-    "pair": "fore_l in upper_r",
-    "bad_frames": 3,
+    "worst_depth_m": 0.0129,
+    "pair": "fore_r in upper_l",
+    "bad_frames": 0,
     "frames_tested": 97,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
    },
    "elder": {
-    "worst_depth_m": 0.0111,
-    "pair": "fore_r in trunk",
+    "worst_depth_m": 0.0068,
+    "pair": "body in ground",
     "bad_frames": 0,
     "frames_tested": 97,
     "fps_tested": 60.0,
@@ -921,12 +921,12 @@
  },
  "Jump_Start": {
   "self_hit": {
-   "worst_depth_m": 0.0261,
-   "pair": "fore_l in shin_l",
-   "bad_frames": 2,
+   "worst_depth_m": 0.0072,
+   "pair": "fore_r in thigh_r",
+   "bad_frames": 0,
    "frames_tested": 65,
    "fps_tested": 60.0,
-   "verdict": "FIX",
+   "verdict": "PASS",
    "bodies": "ama,walker,elder"
   },
   "hands": {
@@ -940,24 +940,24 @@
   },
   "self_hit_60fps": {
    "ama": {
-    "worst_depth_m": 0.0174,
-    "pair": "fore_l in thigh_l",
-    "bad_frames": 2,
+    "worst_depth_m": 0.0072,
+    "pair": "fore_r in thigh_r",
+    "bad_frames": 0,
     "frames_tested": 65,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0261,
-    "pair": "fore_l in shin_l",
-    "bad_frames": 2,
+    "worst_depth_m": 0.0045,
+    "pair": "fore_l in thigh_l",
+    "bad_frames": 0,
     "frames_tested": 65,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
    },
    "elder": {
-    "worst_depth_m": 0.0124,
-    "pair": "fore_l in thigh_l",
+    "worst_depth_m": 0.0,
+    "pair": null,
     "bad_frames": 0,
     "frames_tested": 65,
     "fps_tested": 60.0,
@@ -1887,12 +1887,12 @@
  },
  "Walk_Loop": {
   "self_hit": {
-   "worst_depth_m": 0.0151,
+   "worst_depth_m": 0.0121,
    "pair": "body in ground",
-   "bad_frames": 1,
+   "bad_frames": 0,
    "frames_tested": 65,
    "fps_tested": 60.0,
-   "verdict": "FIX",
+   "verdict": "PASS",
    "bodies": "ama,walker,elder"
   },
   "hands": {
@@ -1906,7 +1906,7 @@
   },
   "self_hit_60fps": {
    "ama": {
-    "worst_depth_m": 0.0104,
+    "worst_depth_m": 0.0089,
     "pair": "body in ground",
     "bad_frames": 0,
     "frames_tested": 65,
@@ -1914,15 +1914,15 @@
     "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0151,
+    "worst_depth_m": 0.0121,
     "pair": "body in ground",
-    "bad_frames": 1,
+    "bad_frames": 0,
     "frames_tested": 65,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
    },
    "elder": {
-    "worst_depth_m": 0.0147,
+    "worst_depth_m": 0.0116,
     "pair": "body in ground",
     "bad_frames": 0,
     "frames_tested": 65,
