@@ -122,8 +122,8 @@ def make_shape(kind, d, name):
     r, t = d['r'], d['t']; prof = []
     for sgn, R in ((-1, d.get('R2')), (1, d.get('R1'))):
       pts = []
-      for i in range(13):
-        rr = r * i / 12
+      for i in range(17):
+        rr = r * i / 16
         z = sgn * t / 2 if R is None else sgn * (t / 2 - R + math.sqrt(max(R * R - rr * rr, 0)))
         pts.append((rr, z))
       prof += pts if sgn < 0 else pts[::-1]
