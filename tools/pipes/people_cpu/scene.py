@@ -230,6 +230,28 @@ def stones(tinfo, n=22, seed=21):
         bpy.ops.object.shade_smooth()
 
 
+def seat(x, y, top):
+    """A flat-topped boulder to sit on, its top at height top, sunk into the ground."""
+    mat = bpy.data.materials.get("stone")
+    h = top + 0.15
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5, radius=1.0, location=(x, y, top - h / 2))
+    ob = bpy.context.active_object
+    ob.name = "seat"
+    ob.scale = (0.42, 0.34, h / 2)
+    ob.rotation_euler = (0.06, -0.04, 0.5)
+    tex = bpy.data.textures.new("seat_tex", "CLOUDS")
+    tex.noise_scale = 0.45
+    tex.noise_depth = 4
+    d = ob.modifiers.new("disp", "DISPLACE")
+    d.texture = tex
+    d.texture_coords = "LOCAL"
+    d.strength = 0.22
+    if mat:
+        ob.data.materials.append(mat)
+    bpy.ops.object.shade_smooth()
+    return ob
+
+
 def hills(seed=5):
     """A ring of low hills far away, softened by haze and depth of field."""
     rng = np.random.default_rng(seed)

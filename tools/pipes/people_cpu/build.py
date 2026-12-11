@@ -493,6 +493,15 @@ def film(args, ch, sc, rig_ob, body_ob, posed, wmat, bone_names, worn, body_v_id
         if hold:
             path = np.concatenate([path, np.repeat(path[-1:], hold, axis=0)])
             end += hold
+        seat_ob = bpy.data.objects.get("seat")
+        if act == "sit":
+            # sitting needs something to sit on: a boulder just under and behind the hips
+            if seat_ob is None:
+                i = int(np.argmin(path[:, 2]))
+                seat_ob = scene.seat(path[i, 0], path[i, 1] + 0.06, path[i, 2] - 0.11 * rt.scale)
+            seat_ob.hide_render = False
+        elif seat_ob is not None:
+            seat_ob.hide_render = True
         animate.follow_camera(cam, path, 1, top, offset=(2.6, -4.2, 0.0) if mv else (1.9, -3.6, 0.0),
                               lens=45 if mv else 40)
         last = end if not args.max_frames else min(end, args.max_frames)
@@ -511,7 +520,7 @@ def film(args, ch, sc, rig_ob, body_ob, posed, wmat, bone_names, worn, body_v_id
                 scene.finish(sc.render.filepath, seed=f, strength=1.0)
             print("frame", act, f, "/", last, flush=True)
         mp4 = os.path.join(args.out, f"{ch['id']}_{act}.mp4")
-        animate.encode(d, mp4, fps=args.fps // args.every)
+        animate.encode(d, mp4, fps=max(1, args.fps // args.every))
         shots.append(mp4)
         print("wrote", mp4, flush=True)
     return shots

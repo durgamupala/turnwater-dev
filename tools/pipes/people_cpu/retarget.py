@@ -134,8 +134,24 @@ class Retarget:
         leg = lambda P: np.linalg.norm(P["hipL"] - P["kneeL"]) + np.linalg.norm(P["kneeL"] - P["ankleL"])
         self.scale = leg(self.rest) / leg(src_rest_points)
         self.src_hip0 = src_rest_points["hips"].copy()
-        self.src_feet0 = min(src_rest_points[k][2] for k in ("ankleL", "ankleR", "ballL", "ballR"))
-        self.rest_feet = min(self.rest[k][2] for k in ("ankleL", "ankleR", "ballL", "ballR"))
+        # how far each joint sits above the ground when that part of the body rests on it:
+        # the feet's own standing heights, and a flesh thickness for the rest
+        flesh = {"knee": 0.055, "hips": 0.10, "wrist": 0.03, "handmid": 0.02, "elbow": 0.04,
+                 "shoulder": 0.07, "spineA": 0.11, "spineB": 0.12, "headbase": 0.10}
+
+        def clear(pts):
+            c = {}
+            for s in ("L", "R"):
+                c[f"ankle{s}"] = pts[f"ankle{s}"][2]
+                c[f"ball{s}"] = pts[f"ball{s}"][2]
+            for k, t in flesh.items():
+                for name in ((k,) if k in pts else (k + "L", k + "R")):
+                    if name in pts:
+                        c[name] = t
+            return c
+        # standing on both feet both gaps are 0, so the standing pose is unchanged
+        self.src_clear = clear(src_rest_points)
+        self.rig_clear = clear(self.rest)
         self.prev_side = {}
         order, seen = [], set()
 
@@ -185,15 +201,16 @@ class Retarget:
                 head = rest_head + (want - hips_now)
                 # keep the feet on the ground the way the recording does: limbs of other lengths
                 # would otherwise sink the feet into the ground or lift them off it
-                feet = self._posed_feet(D, head)
-                src_feet = min(P[k][2] for k in ("ankleL", "ankleR", "ballL", "ballR"))
-                want_feet = self.rest_feet + (src_feet - self.src_feet0) * self.scale
-                head[2] += want_feet - feet
+                # (and in rolls, slides and falls, the back, hips, knees or hands that touch it)
+                posed = self._posed_points(D, head)
+                gap_src = min(P[k][2] - c for k, c in self.src_clear.items())
+                gap_rig = min(posed[k][2] - c for k, c in self.rig_clear.items())
+                head[2] += gap_src * self.scale - gap_rig
                 loc = Rb.T @ (head - rest_head)
                 pb.location = Vector(loc.tolist())
 
-    def _posed_feet(self, D, root_head):
-        """Lowest foot point (ankle or ball) of the rig posed by the world deltas D."""
+    def _posed_points(self, D, root_head):
+        """The anatomical points of the rig posed by the world deltas D, root head at root_head."""
         heads = {}
         for b in self.order:
             if b.parent is None:
@@ -201,12 +218,15 @@ class Retarget:
             else:
                 p = b.parent
                 heads[b.name] = heads[p.name] + D[p.name] @ (np.array(b.head_local) - np.array(p.head_local))
-        z = []
-        for s in ("L", "R"):
-            f = self.rig.data.bones[f"foot.{s}"]
-            h = heads[f.name]
-            z += [h[2], (h + D[f.name] @ (np.array(f.tail_local) - np.array(f.head_local)))[2]]
-        return min(z)
+        out = {}
+        for k in self.rig_clear:
+            bn, end = MH_POINTS[k]
+            h = heads[bn]
+            if end == "tail":
+                b = self.rig.data.bones[bn]
+                h = h + D[bn] @ (np.array(b.tail_local) - np.array(b.head_local))
+            out[k] = h
+        return out
 
     def key(self, frame):
         for pb in self.rig.pose.bones:
