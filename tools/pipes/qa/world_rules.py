@@ -56,6 +56,9 @@ for o in sc.objects:
   V += [(M @ v.co)[:] for v in me.vertices]; me.calc_loop_triangles(); T += [[b + i for i in t.vertices] for t in me.loop_triangles]; e.to_mesh_clear()
 V = np.array(V, np.float64); T = np.array(T)
 zmin = float(V[:, 2].min()); sink_ok = SINK + (float(extras.get('bedded_m', 0)) if isinstance(extras, dict) else 0)
+if sink_ok > SINK and rep['rules'].get('solids', {}).get('verdict') == 'FAIL':   # a declared bedded/planted foot is meant to be in the ground
+  hs_ = [h for h in pr.get('hits', []) if not (h.get('kind') == 'ground' and h.get('depth_m', 1) <= sink_ok + 0.005)]
+  rep['rules']['solids'] = {'verdict': 'FAIL' if hs_ else 'PASS', 'frames': pr['frames'], 'worst': hs_[:5], 'bedded_m': round(sink_ok - SINK, 3)}
 iss = []
 if zmin > FLOAT: iss.append('floats %.0f mm above the ground' % (zmin * 1000))
 if zmin < -sink_ok: iss.append('sunk %.0f mm into the ground' % (-zmin * 1000))
@@ -87,7 +90,8 @@ if len(H) >= 3:
     d = float((c2 - p) @ -n_); dmin = min(dmin, d)
     if d < 0: inside = False
   tip = math.degrees(math.atan2(max(dmin, 0), max(com[2] - zmin, 1e-4)))
-  if not inside: iss.append('centre of mass lies outside its footprint: it would topple')
+  if float(extras.get('planted_m', 0) or 0) >= 0.3: pass   # a post set >= 0.3 m into the ground is held by the ground, not by its footprint
+  elif not inside: iss.append('centre of mass lies outside its footprint: it would topple')
   elif tip < TIP: iss.append('tips over at %.1f deg (< %.0f): balanced on an edge' % (tip, TIP))
   rep['rules']['stable'] = {'com': [round(x, 3) for x in com], 'tip_deg': round(tip, 1), 'footprint_pts': len(H), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
 else:

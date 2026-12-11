@@ -156,6 +156,12 @@ grep -h '^PASTE' $R/paste.log | cut -c1-220 || true
 # verdict per item: best candidate that passes the fit, the fidelity check and the photo bar (and whose control passes).
 # Crafted candidates (c >= 5) are built from the engine geometry itself, so their design check is the fit gate, not CLIP
 # similarity to an image-path concept (kept in the row for the record).
+# real-world rules (qa/world_rules.py, owner 11 Dec 17:30): no solid inside another in any pose, resting on the ground
+# (not floating, not sunk), stable; recorded per candidate as gates['world'] (use_gate FAILS without it)
+for g in $R/props/*/c*/fit/*_bl.glb; do
+  [ -f "$g" ] || continue; d=$(dirname $(dirname $g))
+  BLENDER_CMD=$BL $BL -b -P $Q/world_rules.py -- $d/world.json $g item 2>&1 | grep '^WORLD_RULES' || echo "WORLD_RULES ERROR $g"
+done
 SRC_QA=$Q python3 - "$R" <<'PY'
 import json, sys, os, shutil
 R = sys.argv[1]; paste = json.load(open(R + '/photo/paste.json')) if os.path.exists(R + '/photo/paste.json') else []; col = json.load(open(R + '/photo/colour.json')) if os.path.exists(R + '/photo/colour.json') else {}; qa = json.load(open(R + '/qa/qa.json')); ph = json.load(open(R + '/photo/photo_ref.json')) if os.path.exists(R + '/photo/photo_ref.json') else {}
@@ -202,7 +208,9 @@ for it in json.load(open(R + '/items.json'))['props']:
     gates = {'photo': 'PASS' if pr.get('verdict') == 'PASS' or (pr.get('verdict') and not pis) else 'FAIL' if pr.get('verdict') else None,
              'colour': (cr or {}).get('verdict'), 'top': (tp or {}).get('verdict'), 'sheen': (sh or {}).get('verdict') if sh else None,
              'paste': (pg or {}).get('verdict'), 'patches': (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else 'PASS' if all((x.get('blotch_after', 0) < 0.01 and x.get('patches_after', 0) < 0.01) for x in dls) else 'FAIL') if dl is not None else None,
-             'use': fit.get('verdict')}
+             'use': fit.get('verdict'),
+             'world': (json.load(open(d + '/world.json')).get('verdict') if os.path.exists(d + '/world.json') else None)}
+    if gates['world'] not in (None, 'PASS'): issues += ['world %s: %s' % (k_, '; '.join(r_.get('issues', [])) or r_['verdict']) for k_, r_ in json.load(open(d + '/world.json')).get('rules', {}).items() if r_.get('verdict') != 'PASS']
     if inv:
       gates['photo'] = 'PASS' if cro and not cis else 'FAIL'   # materials vs real close-up photos
       asm_ = json.load(open(d + '/fit/assembly.json')) if os.path.exists(d + '/fit/assembly.json') else None
