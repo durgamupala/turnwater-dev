@@ -41,6 +41,8 @@ class Kit:
       else: nt.links.new(out, bs.inputs[sock])
     return m
   def tint(self, m, rgb):
+    import tintbake; return tintbake.bake(m, rgb)
+  def tint_node(self, m, rgb):
     nt = m.node_tree; bs = nt.nodes['Principled BSDF']; l = bs.inputs['Base Color'].links
     if not l: return m
     mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1.0

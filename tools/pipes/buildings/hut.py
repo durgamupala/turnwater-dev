@@ -11,7 +11,7 @@ from mathutils import Vector, Matrix, noise
 A = sys.argv[sys.argv.index('--') + 1:]
 OUT, TEX = A[0], A[1]; SEED = int(A[2]) if len(A) > 2 else 1; DIAM = float(A[3]) if len(A) > 3 else 6.4
 rnd = random.Random(SEED); os.makedirs(TEX, exist_ok=True)
-R = DIAM / 2; T = 0.2; HW = 1.5 + rnd.uniform(-0.05, 0.1); PITCH = math.radians(rnd.uniform(43, 48)); OVER = 0.95
+R = DIAM / 2; T = 0.2; HW = 1.5 + rnd.uniform(-0.05, 0.1); PITCH = math.radians(rnd.uniform(43, 48)); OVER = float(os.environ.get('HUT_OVER', 0.8))
 DW, DH = float(os.environ.get('DOOR_W', 1.0)), 1.8                       # doorway clear width / height (an adult walks in upright)
 DOOR_AZ = -math.pi / 2                  # doorway faces -Y (towards the camera / camp centre by convention)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -52,13 +52,15 @@ def mat(name, asset, tint=None, breakup=False):
     else: nt.links.new(out, bs.inputs[sock])
   return m
 def tint(m, rgb):
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import tintbake; return tintbake.bake(m, rgb)
+def tint_node(m, rgb):
   nt = m.node_tree; bs = nt.nodes['Principled BSDF']; l = bs.inputs['Base Color'].links
   if not l: return m
   mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1.0
   nt.links.new(l[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*rgb, 1); nt.links.new(mix.outputs['Result'], bs.inputs['Base Color'])
   return m
 # thatch = thatch_roof_angled, daub = rough_plaster_03: the longhouse's scans (realness -4.5 vs -11 with riet_01 + clay_plaster, build16-18)
-M = {'daub': tint(mat('daub', 'rough_plaster_03', breakup=True), (0.9, 0.78, 0.62)), 'thatch': tint(mat('thatch', 'thatch_roof_angled', breakup=True), (1.4, 1.3, 1.12)), 'wood': mat('wood', 'rough_wood'),   # thatch weathered grey-brown, as standing reconstructions are
+M = {'daub': tint(mat('daub', 'rough_plaster_03', breakup=True), tuple(float(v) for v in os.environ.get('HUT_DAUB', '1.1,1.02,0.9').split(','))), 'thatch': tint(mat('thatch', 'thatch_roof_angled', breakup=True), (1.4, 1.3, 1.12)), 'wood': mat('wood', 'rough_wood'),   # thatch weathered grey-brown, as standing reconstructions are
      'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01'),
      'thatch_old': tint(mat('thatch_old', 'thatch_roof_angled', breakup=True), (1.05, 0.98, 0.86)),
      'splash': tint(mat('splash', 'rough_plaster_03', breakup=True), (0.62, 0.52, 0.42))}
@@ -81,9 +83,9 @@ gap = (DW + 0.16) / R                    # door + posts
 N = 320; NZ = 30; bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
 a0 = DOOR_AZ + gap / 2; span = 2 * math.pi - gap
 RW = R + T - 0.005; patches = []   # wattle where the daub has fallen away (recessed into the wall)
-for k in range(rnd.randint(2, 4)):
+for k in range(rnd.randint(1, 2)):   # build25 refs: daub mostly intact, small worn patches (4 big ones read as a ruin)
   for _ in range(30):
-    ac = (DOOR_AZ + rnd.choice((-1, 1)) * rnd.uniform(0.55, 0.9)) if k == 0 else a0 + span * rnd.uniform(0.05, 0.95); wa = rnd.uniform(0.9, 2.2) / RW; z0 = rnd.uniform(0.1, 0.45); z1 = min(HW - 0.1, z0 + rnd.uniform(0.6, 1.1))   # first patch in the front quarter, where people look
+    ac = (DOOR_AZ + rnd.choice((-1, 1)) * rnd.uniform(0.55, 0.9)) if k == 0 else a0 + span * rnd.uniform(0.05, 0.95); wa = rnd.uniform(0.5, 1.1) / RW; z0 = rnd.uniform(0.2, 0.6); z1 = min(HW - 0.1, z0 + rnd.uniform(0.35, 0.7))   # first patch in the front quarter, where people look
     if all(abs(((ac - q[0] + math.pi) % (2 * math.pi)) - math.pi) > (wa + q[1]) / 2 + 0.1 for q in patches): break
   patches.append((ac, wa, z0, z1))
 def daub_r(a, z):
@@ -155,7 +157,8 @@ if patches: obj('wattle', bmw, M['bark'], root)
 else: bmw.free()
 
 # ---- roof: thick cone, eaves overhang the wall, inner surface visible from inside
-RE = R + T + OVER; zE = HW - 0.45;   # broad, low eaves like reconstructed roundhouses (photo bar 10 Dec: ours read small-roofed)
+RE = R + T + OVER; zE = HW - float(os.environ.get('HUT_EAVE_DROP', 0.15));   # build25 refs: eave ~1.4 m, daub wall visible under it (at -0.45 the roof hid the walls and read as a cone on the grass)
+#   # broad, low eaves like reconstructed roundhouses (photo bar 10 Dec: ours read small-roofed)
 # no porch (real reconstructions have none): the eave arches up over the doorway instead
 def door_lift(a, t):
   da = abs((a - DOOR_AZ + math.pi) % (2 * math.pi) - math.pi); w = max(0.0, 1 - da * RE / 1.7)
