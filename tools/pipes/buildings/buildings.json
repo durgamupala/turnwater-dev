@@ -1346,6 +1346,50 @@
     "backplate": "konigsallee"
    },
    "note": "Ira's home (opening mission): sky-facing glass wall + balcony on the back (y+) face, front door onto the sky plaza deck (y-)."
+  },
+  {
+   "id": "e4_townhouse",
+   "era": "IV",
+   "type": "town house",
+   "plan": "hall",
+   "W": 7.2,
+   "D": 11.0,
+   "storeys": 3,
+   "storey_h": 3.0,
+   "wall_ext": 0.4,
+   "wall_int": 0.12,
+   "hall_side": "right",
+   "hall_w": 2.2,
+   "kit": "brick_slate",
+   "room_kit": "era4",
+   "window": [
+    1.2,
+    2.1,
+    0.6
+   ],
+   "party_walls": true,
+   "ridge": "x",
+   "floors": [
+    [
+     "L/living:1.0",
+     "L/kitchen:1.0"
+    ],
+    [
+     "L/bed:1.1",
+     "L/bath:0.6",
+     "R/wc:0.3",
+     "R/bed:0.7"
+    ],
+    [
+     "L/bed:1.0",
+     "L/bed:1.0"
+    ]
+   ],
+   "photo": {
+    "out": "georgian town house | brick town house | three storey terraced house",
+    "in": "georgian house interior | town house living room | period house bedroom",
+    "backplate": "german_town_street"
+   }
   }
  ]
 }

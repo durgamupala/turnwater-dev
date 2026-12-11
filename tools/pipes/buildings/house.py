@@ -541,8 +541,11 @@ for k, st in enumerate(P['stairs']):
     x0, x1, y0, y1 = st['x0'], st['x1'], st['y0'], st['y1']
     for i in range(R_):
       box(g, x0, y0 + i * going - 0.03, max(z0, z0 + i * rise - 0.2), x1, y0 + (i + 1) * going, z0 + (i + 1) * rise, mt)
-    # closed string / spandrel panel on the open (x0) side, with a cupboard opening under the top steps
-    for i in range(R_ - 7):
+    stacked_below = any(o_['floor'] == st['floor'] - 1 and abs(o_['x0'] - x0) < 1e-6 and abs(o_['y0'] - y0) < 1e-6 for o_ in P['stairs'])   # 3+ storeys: flights stacked in one stairwell
+    stacked_above = any(o_['floor'] == st['floor'] + 1 and abs(o_['x0'] - x0) < 1e-6 and abs(o_['y0'] - y0) < 1e-6 for o_ in P['stairs'])
+    # closed string / spandrel panel on the open (x0) side, with a cupboard opening under the top steps (ground flight only:
+    # under an upper flight is the stairwell)
+    for i in range(R_ - 7 if not stacked_below else 0):
       box(g, x0 - 0.03, y0 + i * going, z0, x0, y0 + (i + 1) * going, z0 + (i + 1) * rise - 0.15, M['int'])
     # handrail on the open side, newel posts at foot and head
     ya, yb, za, zb = y0, y1, z0 + rise + 0.9, st['z1'] + 0.9
@@ -555,11 +558,12 @@ for k, st in enumerate(P['stairs']):
     box(g, x0 - 0.1, y0 - 0.05, z0, x0, y0 + 0.05, za + 0.15, M['joinery'])
     # cupboard door under the head of the flight (hinged node)
     cy0 = y0 + (R_ - 7) * going
-    leaf('door_understair_f%d' % st['floor'], 'y', x0, x0 - 0.03, cy0 + 0.05, 1, min(0.7, y1 - cy0 - 0.25), z0 + 0.01, min(1.75, z0 + (R_ - 7) * rise - 0.2 - z0), 0.025,
+    if not stacked_below: leaf('door_understair_f%d' % st['floor'], 'y', x0, x0 - 0.03, cy0 + 0.05, 1, min(0.7, y1 - cy0 - 0.25), z0 + 0.01, min(1.75, z0 + (R_ - 7) * rise - 0.2 - z0), 0.025,
          M['joinery'], (-1, 95), {'use': 'door', 'what': 'under-stair cupboard', 'opens': 'into hall', 'mass_kg': 6})
     # landing balustrade on the upper floor around the stairwell (passage side + foot end)
     hy0 = y0 + 0.8; zu = st['z1']
-    spindles('f%d_stairs' % (st['floor'] + 1), [(x0 - 0.04, y1), (x0 - 0.04, hy0), (x1, hy0)], zu, 0.95)
+    if stacked_above: spindles('f%d_stairs' % (st['floor'] + 1), [(x0 - 0.04, y1), (x0 - 0.04, y0 + (R_ - 1) * going * 0.55)], zu, 0.95)   # the next flight rises out of this stairwell: guard only where the drop is
+    else: spindles('f%d_stairs' % (st['floor'] + 1), [(x0 - 0.04, y1), (x0 - 0.04, hy0), (x1, hy0)], zu, 0.95)
     st['flights'] = [dict(x0=x0, x1=x1, y0=y0, y1=y1, dir='+y', z0=z0, z1=st['z1'], n=R_)]
   STAIRS.append(node('stair_%d' % k, (OX, OY, 0), tw={'use': 'climb', 'bottom': [st['bottom'][0] + OX, st['bottom'][1] + OY, st['bottom'][2]],
                                                     'top': [st['top'][0] + OX, st['top'][1] + OY, st['top'][2]], 'rise': rise, 'going': going, 'risers': R_,

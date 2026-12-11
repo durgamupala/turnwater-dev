@@ -216,7 +216,7 @@ class Plan:
         if back: s.door(0, 'x', s.ex['y1'], hx, hx1, hall['id'], None, into=hall['id'], where='lo', kind='back_door', margin=0.15)
       else:
         s.windows(hall, [e for e in s.ext_edges(hall) if abs(e[1] - s.ex['y1']) < 1e-6])
-    for st in s.stairs:   # under-stair cupboard: the low wedge under the flight is a real store in every such house
+    for st in [x for x in s.stairs if x['floor'] == 0]:   # under-stair cupboard: the low wedge under the flight is a real store in every such house
       s.slots.append(dict(room='f%d_hall' % st['floor'], kind='under_stair_store', box=[st['x0'] + 0.05, st['y1'] - 1.55, st['x1'] - 0.05, st['y1'] - 0.35, 1.1], face='-x', uses=['open', 'store'], fixed=True))
 
   def plan_core(s):
