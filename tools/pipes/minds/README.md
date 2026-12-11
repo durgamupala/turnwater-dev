@@ -54,11 +54,13 @@ Owner rules this pipeline is built on (11 Dec):
 - `DESIGN.md` build-design format (shared with the invention engine, which emits it at `works[].build`).
 - `shapes.py` SDFs, volumes, contact; `materials.py` one material table from the engines; `engine_data/` vendored engine data (SOURCE.txt).
 - `from_engine.py` engine build -> design; `physics_gate.py`; `tests.py`; `build.py`; `looks.json` stuff -> scan + real albedo; `tex2k/` extra scans.
-- `designs/make_fixtures.py` nine test devices across eras (beacon, tally store, sun-flash heliograph, gear reckoner, electromagnet relay, relay adder, two-lens light relay, earth-return wire line station, sky-cable end mast). `designs/engine_day60/` the World Clock's own inventions after 60 days (agole vcvk3p 1bbd3e3), converted.
-- `dim_render.py` dimension light test (Cycles CPU): sky and an 18% grey card must keep the computed sky / sun+sky+bounce chromaticity within 0.03; far cards at 5/20/50 km must dim by the dimension's clean-air extinction (transmittance within 0.03).
+- `designs/make_fixtures.py` nine test devices across eras (beacon, tally store, sun-flash heliograph, gear reckoner, electromagnet relay, relay adder, two-lens light relay, earth-return wire line station, sky-cable end mast). `designs/engine_day60/` the World Clock's own inventions after 60 days (agole vcvk3p 606a06e), converted.
+- `dim_render.py` dimension light test (Cycles CPU): sky and an 18% grey card must keep the computed sky / sun+sky+bounce chromaticity within 0.03; far cards at 5/20/50 km must dim by the dimension's clean-air extinction (transmittance within 0.03); lamp falloff read back from cards must be 1/r^(n-1) within 0.1 (four_fold's 1/r^3 via the light's node tree).
 - `dimensions.json`, `dimensions.py`, `DIMENSIONS.md` other dimensions.
 
 ## Status (11 Dec)
+
+- 11 Dec 17:50 UTC: after the invention thread's fire/float fix (agole PR #33), the 60-day run (vcvk3p 606a06e, 99 works) gives 19 of 19 minds builds passing physics; all build on CPU with sheen and patches passing. Dimension falloff test added (four_fold 1/r^3 PASS).
 
 - 11 Dec 17:00 UTC: World Clock 60-day run (vcvk3p 1bbd3e3, 96 works): 18 of 19 minds builds pass physics. Converter: vessel height = inside depth (floor below), contents rest on the floor, coatings wrap the host, nets become a cord bundle of their real cord length. The one fail (hapi: fire 1050 C claimed from a wood/forced set-up that the build does not have) is sent to the invention thread.
 

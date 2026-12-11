@@ -305,7 +305,8 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     # sides and rim, never on the worn grinding surface; detail is gated now (photo_ref centre_detail)
     for v in slab.data.vertices:
       v.co += v.normal * (_nz.noise(v.co * 90 + Vector((SEED, 3, 1))) * 0.0025 + _nz.noise(v.co * 25 + Vector((1, SEED, 5))) * 0.004)
-    stone = grade(pbr('quernstone', os.environ.get('QUERN_STONE', 'rock_04'), '2k'), 0.5, (0.7, 0.67, 0.64))   # qlab7 (0.84) still centre luma z +2.1, contrast +2.8; qlab6: realness matched the boulder control (-3.39 vs -3.42) but centre luma z +1.6: a touch darker; lich = grade(pbr('quernlichen', 'mossy_rock', '2k'), 0.3, (0.95, 0.97, 0.9))   # props24: rock_04 read yellow, lichen painted-green; real querns are grey-pink granite with pale crusts
+    stone = grade(pbr('quernstone', os.environ.get('QUERN_STONE', 'rock_04'), '2k'), 0.5, (0.7, 0.67, 0.64))   # qlab7 (0.84) still centre luma z +2.1, contrast +2.8; qlab6: realness matched the boulder control (-3.39 vs -3.42) but centre luma z +1.6: a touch darker
+    lich = grade(pbr('quernlichen', 'mossy_rock', '2k'), 0.3, (0.95, 0.97, 0.9))   # props24: rock_04 read yellow, lichen painted-green; real querns are grey-pink granite with pale crusts
     slab.data.materials.append(stone); slab.data.materials.append(lich)
     for f in slab.data.polygons:
       c_ = f.center; u = c_.x / (Lq / 2); w = c_.y / (Wq / 2); worn = c_.z > 0 and (1 - u * u * 0.8 - (w / 0.85) ** 2) > 0.05
@@ -324,6 +325,8 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     # tlab1: image-to-3D gave two pale faceted blobs (realness -8.1)
     Lf = rnd.uniform(0.085, 0.11)
     fn = blob('flint', (Lf, Lf * rnd.uniform(0.62, 0.75), Lf * rnd.uniform(0.5, 0.6)), 6, 0.16, flat_bottom=0.1)
+    for v in fn.data.vertices:   # fire3: a smooth pillow; real nodules are knobbly, lobed concretions
+      c_ = v.co / Lf; v.co *= 1 + 0.32 * max(0.0, _nz.noise(c_ * 4.5 + Vector((SEED, 9, 1)))) + 0.08 * _nz.noise(c_ * 11 + Vector((3, SEED, 4)))
     cuts = []
     for k_ in range(rnd.randint(2, 4)):      # broken faces: plane cut, then a shallow conchoidal scoop (sphere) in it
       a_ = rnd.uniform(0, 2 * math.pi); nrm_ = Vector((math.cos(a_), math.sin(a_), rnd.uniform(-0.1, 0.6))).normalized()
@@ -335,7 +338,7 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
         dd = v.co - cen
         if dd.length < Rs: v.co = cen + dd.normalized() * Rs
     fn.data.update()
-    flint_in = soften(pbr('flintcore', 'dark_rock', '1k'), 1.0, (0.8, 0.82, 0.88)); flint_in.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.38
+    flint_in = soften(pbr('flintcore', 'dark_rock', '1k'), 1.0, (0.5, 0.5, 0.54))   # broken flint is near-black glass (fire3: mid-grey read as paint); flint_in.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.38
     cortex = soften(pbr('nodulecrust', 'rock_boulder_dry', '1k'), 0.8, (0.55, 0.5, 0.42))
     fn.data.materials.append(cortex); fn.data.materials.append(flint_in)
     for f in fn.data.polygons:
