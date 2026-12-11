@@ -13,13 +13,19 @@ while [ $# -gt 0 ]; do case $1 in --only) ONLY=$2; shift 2;; --photo) PHOTO=1; s
 BL=${BLENDER:-"$W/blender/blender -b -P"}
 mkdir -p $R
 IDS=$(python3 -c "import json,sys; print(' '.join(i['id'] for i in json.load(open('$P/wear.json'))['items'] if not '$ONLY' or i['id'] in '$ONLY'.split(',')))")
+# real-world rules (qa/world_rules.py, shared by every pipeline): the worn glb (body + garment, all clips) is compared
+# with the BARE body run once per body, so a garment is blamed only for hits it adds; the body's own hits (hands
+# through thighs in a clip) still fail 'world' honestly and are reported to the people pipeline
+case "$BL" in *bpy_run*) export BLENDER_CMD=${BLENDER_CMD:-$P/bpy_blender.sh};; *) export BLENDER_CMD=${BLENDER_CMD:-${BL%% *}};; esac
 for b in ${BODIES:?set BODIES=\"name=path.glb ...\"}; do bn=${b%%=*}; bg=${b#*=}
+  mkdir -p $R/$bn; [ -f $R/$bn/_body_world.json ] || $BL $Q/world_rules.py -- $R/$bn/_body_world.json $bg figure --motion $P/../people/assets/motion.glb > $R/$bn/_body_world.log 2>&1 || true
   for id in $IDS; do o=$R/$bn/$id; mkdir -p $o
     $BL $P/make.py -- $bg $P/wear.json $id $o $P/../people/assets/motion.glb > $o/make.log 2>&1 || true   # bpy as a module can segfault at exit after writing everything
     grep -q '^WEAR_DONE' $o/make.log || echo "MAKE FAIL $bn $id"
     grep -E '^WEAR ' $o/make.log | cut -c1-240 || true
     [ -f $o/${id}_bl.glb ] || continue
     python3 $Q/low_spec.py $o/${id}_bl.glb > /dev/null || true
+    $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $P/../people/assets/motion.glb > $o/world.log 2>&1 || true
     if [ $PHOTO = 1 ] && [ -f $o/${id}_idle_posed.glb ]; then
       UPMASK=1 CAM_ELEV=${WEAR_ELEV:-6} $BL $Q/prop_shot.py -- $o/${id}_idle_posed.glb $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
     fi
@@ -58,10 +64,20 @@ for it in cat['items']:
       c = col.get(key, {}); v[k] = c.get(k, {}).get('verdict') if isinstance(c.get(k), dict) else c.get(k)
     pk = [x for x in (pas if isinstance(pas, list) else pas.values() if isinstance(pas, dict) else []) if isinstance(x, dict) and key.rsplit('_', 1)[0] in str(x.get('file', ''))]
     if pk: v['paste'] = pk[0].get('verdict')
+    # world: garment-added hits = hits of the worn figure not present on the bare body (same clip + region pair)
+    wb = load(os.path.join(R, bn, '_body_world.json')); wi = load(o + '/world.json')
+    pb = load(os.path.join(R, bn, '_body_world.json.penetrate.json')); pi = load(o + '/world.json.penetrate.json')
+    key_ = lambda h: (h['frame'].split('@')[0], h['kind'], h['a'], h['b'])
+    base = {key_(h) for h in pb.get('hits', [])}; extra = [h for h in pi.get('hits', []) if key_(h) not in base or h['kind'] == 'pair']
+    rb_ = wb.get('rules', {}); ri_ = wi.get('rules', {})
+    same = all(ri_.get(k, {}).get('verdict') == rb_.get(k, {}).get('verdict') for k in ('rest', 'stable'))
+    gv = 'PASS' if wi and not extra and same and pi.get('n_hits', 0) <= pb.get('n_hits', 0) else ('ERROR' if not wi else 'FAIL')
+    v['world'] = 'PASS' if gv == 'PASS' and wb.get('verdict') == 'PASS' else 'FAIL'
+    v['world_garment'] = gv; v['world_body'] = wb.get('verdict'); v['world_extra_hits'] = extra[:5]
     v['patches'] = 'PASS'   # scans pass qa/patches.py at fetch time (materials pipeline); garment textures are those scans
     json.dump(v, open(o + '/verdict.json', 'w'), indent=1)
     r = subprocess.run(['python3', Q + '/use_gate.py', o + '/%s_bl.glb' % it['id'], '--verdict', o + '/verdict.json', '--json', o + '/use_gate.json'], capture_output=True, text=True)
-    print(r.stdout.strip()[:300]); summary[key] = {'clip_gate': w.get('verdict'), 'gates': w.get('gates'), 'cover_min': w.get('cover_min'), 'use_gate': load(o + '/use_gate.json').get('verdict')}
+    print(r.stdout.strip()[:300]); summary[key] = {'clip_gate': w.get('verdict'), 'gates': w.get('gates'), 'cover_min': w.get('cover_min'), 'use_gate': load(o + '/use_gate.json').get('verdict'), 'world_garment': v.get('world_garment'), 'world_body': v.get('world_body')}
 json.dump(summary, open(R + '/summary.json', 'w'), indent=1)
 PY
 echo WEAR_RUN_DONE
