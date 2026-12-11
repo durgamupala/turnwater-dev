@@ -315,7 +315,8 @@
       ]
      }
     }
-   ]
+   ],
+   "canopy": false
   },
   "concrete_flat": {
    "ext": "concrete_wall_007",
@@ -372,7 +373,8 @@
     {
      "ext": "concrete_panels"
     }
-   ]
+   ],
+   "canopy": true
   },
   "glass_tower": {
    "ext": "concrete_wall_007",
@@ -483,6 +485,80 @@
      }
     }
    ]
+  },
+  "modern_flat": {
+   "ext": "white_stucco",
+   "ext_alt": [
+    "painted_concrete",
+    "concrete_panels"
+   ],
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "laminate_floor_03",
+   "floor_wet": "floor_tiles_08",
+   "floor_core": "terrazzo_tiles",
+   "ceiling": "white_plaster_02",
+   "roof": "bitumen",
+   "roof_kind": "flat",
+   "parapet": 0.5,
+   "joinery": "white_planks_clean",
+   "door_panel": "white_planks_clean",
+   "glass": true,
+   "panes": [
+    1,
+    1
+   ],
+   "window_kind": "casement",
+   "frame_paint": [
+    0.16,
+    0.17,
+    0.18
+   ],
+   "light": "electric",
+   "balcony": false,
+   "plinth": null,
+   "chimney": null,
+   "ceiling_paint": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "wall_paint": [
+    0.76,
+    0.75,
+    0.72
+   ],
+   "variants": [
+    {
+     "ext": "white_stucco"
+    },
+    {
+     "ext": "white_stucco",
+     "ext_upper": "black_painted_planks"
+    },
+    {
+     "ext": "concrete_wall_007",
+     "ext_upper": "japanese_cedar_planks"
+    },
+    {
+     "ext": "white_stucco",
+     "ext_upper": null
+    }
+   ],
+   "tints": {
+    "ext": [
+     0.95,
+     0.95,
+     0.94
+    ],
+    "ext_upper": [
+     0.78,
+     0.68,
+     0.6
+    ]
+   },
+   "ext_upper": "japanese_cedar_planks",
+   "canopy": true
   }
  },
  "room_kits": {
@@ -651,6 +727,11 @@
    ],
    "shop": [
     "shop_counter",
+    "shelves*2"
+   ],
+   "classroom": [
+    "desk*4",
+    "office_chair*4",
     "shelves*2"
    ]
   }
@@ -1041,6 +1122,85 @@
     "in": "bungalow interior living room | small house kitchen | bungalow bedroom",
     "backplate": "suburban_garden"
    }
+  },
+  {
+   "id": "e7_modern_house",
+   "era": "VII",
+   "type": "modern house",
+   "plan": "hall",
+   "W": 12.0,
+   "D": 9.5,
+   "storeys": 2,
+   "storey_h": 3.0,
+   "wall_ext": 0.4,
+   "wall_int": 0.12,
+   "hall_side": "mid",
+   "hall_at": 0.5,
+   "hall_w": 2.1,
+   "kit": "modern_flat",
+   "room_kit": "era5",
+   "window": [
+    2.2,
+    2.0,
+    0.5
+   ],
+   "back_door": true,
+   "floors": [
+    [
+     "L/living:1.3",
+     "L/kitchen:1.1",
+     "R/study:1.0",
+     "R/wc:0.45"
+    ],
+    [
+     "L/bed:1.2",
+     "L/bath:0.7",
+     "R/bed:1.0",
+     "R/bed:0.9"
+    ]
+   ],
+   "photo": {
+    "out": "modern house flat roof | contemporary white house | modern villa",
+    "in": "modern house living room | contemporary kitchen interior | modern bedroom",
+    "backplate": "suburban_garden"
+   }
+  },
+  {
+   "id": "e6_school",
+   "era": "VI",
+   "type": "school",
+   "plan": "core",
+   "W": 28.0,
+   "D": 14.0,
+   "storeys": 2,
+   "storey_h": 3.4,
+   "wall_ext": 0.35,
+   "wall_int": 0.15,
+   "kit": "concrete_flat",
+   "room_kit": "flat",
+   "window": [
+    2.4,
+    1.8,
+    0.8
+   ],
+   "corridor_w": 2.4,
+   "floors": [
+    [
+     "classroom",
+     "classroom",
+     "classroom",
+     "classroom"
+    ]
+   ],
+   "photo": {
+    "out": "school building | primary school building | secondary school exterior",
+    "in": "classroom interior | school classroom | empty classroom",
+    "backplate": "suburban_parking_area"
+   },
+   "storeys_range": [
+    2,
+    3
+   ]
   }
  ]
 }

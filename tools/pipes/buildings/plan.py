@@ -26,8 +26,8 @@ ITEM = {   # nominal footprint (along wall, depth, height) + how it is placed; f
   'shelves': (1.0, 0.35, 1.9, 'wall'), 'shop_counter': (2.0, 0.6, 1.0, 'wall_off:1.2'), 'workbench': (2.0, 0.75, 0.9, 'wall'),
   'forge': (1.2, 1.0, 0.9, 'wall'), 'anvil': (0.6, 0.35, 0.75, 'front:forge'), 'plank_chest': (1.0, 0.5, 0.55, 'wall'),
   'log_stool': (0.4, 0.4, 0.45, 'near:hearth|front:workbench|front:loom|around:trestle_table'), 'trestle_table': (1.8, 0.8, 0.75, 'centre|wall'), 'bench': (1.6, 0.35, 0.45, 'wall'),
-  'straw_bed': (1.4, 2.0, 0.35, 'wall_head'), 'loom': (1.4, 1.0, 1.7, 'wall'), 'water_jar': (0.45, 0.45, 0.6, 'wall'),
-  'cupboard': (1.0, 0.45, 1.9, 'wall'), 'filing_cabinet': (0.45, 0.6, 1.3, 'wall'), 'meeting_table': (2.4, 1.1, 0.75, 'centre'),
+  'straw_bed': (1.4, 2.0, 0.39, 'wall_head'), 'loom': (1.4, 1.0, 1.7, 'wall'), 'water_jar': (0.45, 0.45, 0.7, 'wall'),
+  'cupboard': (1.04, 0.52, 1.92, 'wall'), 'filing_cabinet': (0.47, 0.67, 1.32, 'wall'), 'meeting_table': (2.4, 1.1, 0.75, 'centre'),
 }
 USE = {'hearth': ['cook', 'warm', 'sit'], 'fireplace': ['warm'], 'range_hearth': ['cook', 'warm'], 'stove': ['cook', 'switch', 'open'],
        'sink_unit': ['wash', 'switch', 'open'], 'fridge': ['open', 'light'], 'counter': ['place', 'prepare'], 'coffee_machine': ['switch', 'pour'],
@@ -38,7 +38,7 @@ USE = {'hearth': ['cook', 'warm', 'sit'], 'fireplace': ['warm'], 'range_hearth':
        'shop_counter': ['trade', 'place'], 'workbench': ['work', 'place'], 'forge': ['heat', 'work'], 'anvil': ['work'], 'plank_chest': ['open', 'store', 'sit'],
        'log_stool': ['sit'], 'trestle_table': ['place', 'eat'], 'bench': ['sit'], 'straw_bed': ['lie', 'sleep'], 'loom': ['weave'],
        'water_jar': ['pour', 'hold'], 'cupboard': ['open', 'store'], 'filing_cabinet': ['open', 'store'], 'meeting_table': ['place', 'meet']}
-HABITABLE = {'living', 'kitchen', 'bed', 'hall_room', 'shop', 'workshop', 'office', 'dining', 'main', 'study', 'forge_room'}
+HABITABLE = {'classroom', 'living', 'kitchen', 'bed', 'hall_room', 'shop', 'workshop', 'office', 'dining', 'main', 'study', 'forge_room'}
 
 def lines_to_cells(xs, ys):
   return [(xs[i], ys[j], xs[i + 1], ys[j + 1]) for i in range(len(xs) - 1) for j in range(len(ys) - 1)]

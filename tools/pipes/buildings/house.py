@@ -70,6 +70,7 @@ M = {'ext': tsc('ext', K['ext']), 'ext_in': flat('wall_paint_matte', tuple(WP), 
      'glass': flat('window_glass', (0.9, 0.93, 0.92), rough=0.02, transmission=1.0, spec=0.5),
      'metal': flat('fittings_metal', (0.55, 0.53, 0.5), rough=0.35, metal=1.0), 'switch': flat('switch_plate', (0.86, 0.85, 0.82), rough=0.4),
      'lamp': flat('lamp_shade_linen', (0.85, 0.8, 0.7), rough=0.8)}
+if K.get('ext_upper'): M['ext_up'] = scan(K['ext_upper'], tint=TN.get('ext_upper'), name='ext_upper_' + K['ext_upper'])   # two-tone modern facades (cladding over render)
 if K.get('ext_ground'): M['ext_g'] = scan(K['ext_ground'], name='ext_ground_' + K['ext_ground'])
 if K.get('plinth'): M['plinth'] = scan(K['plinth'], tint=TN.get('plinth'), name='plinth_' + K['plinth'])
 if K.get('half_timber'): M['beam'] = scan(K['half_timber'], tint=TN.get('beam'), name='half_timber_beam')
@@ -224,7 +225,7 @@ for wl in P['walls']:
     inside = (1 if c < D / 2 else -1) if o == 'x' else (1 if c < W / 2 else -1)
     def mf(n, f_, inside=inside, o=o, f=f):
       nn = n.y if o == 'x' else n.x
-      return M['ext_in'] if nn * inside > 0.5 else (M['ext_g'] if f == 0 and 'ext_g' in M else M['ext'])
+      return M['ext_in'] if nn * inside > 0.5 else (M['ext_g'] if f == 0 and 'ext_g' in M else M['ext_up'] if f >= 1 and 'ext_up' in M else M['ext'])
   else: mf = lambda n, f_: M['int']
   grp = 'f%d_walls_%s' % (f, 'ext' if ext else 'int')
   def piece(p0, p1, zz0, zz1):
@@ -434,6 +435,12 @@ if K.get('skin') == 'curtain' and N > 1:
     cw = dr['w'] + 3.0; zc = min(H - 0.3, dr['head'] + 0.9)
     box('f0_canopy', dr['at'] - cw / 2, -2.4, zc, dr['at'] + cw / 2, 0.0, zc + 0.22, M['mullion'])
 
+# ---------------- entrance canopy (modern kits): flat slab on the facade over the front door
+if K.get('canopy') and not K.get('skin'):
+  dr = next((op for op in P['opens'] if op['kind'] == 'front_door'), None)
+  if dr and dr['orient'] == 'x':
+    cw = dr['w'] + 1.6; zc = dr['head'] + 0.35
+    box('f0_canopy', dr['at'] - cw / 2, -1.3, zc, dr['at'] + cw / 2, 0.0, zc + 0.16, M.get('canopy_m') or M['metal'])
 # ---------------- balconies: cantilevered slab outside each balcony door, steel railing with glass infill, drip edge
 for op in P['opens']:
   if op['kind'] != 'balcony_door': continue
