@@ -67,7 +67,27 @@ def scan_mat(name, asset, res='2k', rough_min=0.45, tint=None, sat=None, rough_m
       im.colorspace_settings.name = 'Non-Color'; nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
   bs.inputs['Specular IOR Level'].default_value = spec
   return m
-def flat_mat(name, rgb, rough=0.5, metal=0.0, spec=0.5, emit=None, alpha=None, transmission=0.0):
+def micro_images(rgb, rough, n=256, seed=0, amp=0.03, ramp=0.12, bump=1.0):
+  """real finishes are never one flat value: low-frequency tone drift, fine speckle, roughness variation (handled
+  areas glossier), and an orange-peel / grain normal. Tileable (wrap). Returns rgba, rough image, normal."""
+  g = np.random.default_rng(seed)
+  def wrapnoise(k):   # tileable smooth noise: random k x k grid, cubic-ish upsample with wrap
+    c = g.normal(0, 1, (k, k)).astype(np.float32); y, x = np.mgrid[0:n, 0:n].astype(np.float32) * k / n; y0, x0 = y.astype(int), x.astype(int)
+    ty, tx = y - y0, x - x0; ty, tx = ty * ty * (3 - 2 * ty), tx * tx * (3 - 2 * tx)
+    return (c[y0 % k, x0 % k] * (1 - tx) + c[y0 % k, (x0 + 1) % k] * tx) * (1 - ty) + (c[(y0 + 1) % k, x0 % k] * (1 - tx) + c[(y0 + 1) % k, (x0 + 1) % k] * tx) * ty
+  lo_, mid, fine = wrapnoise(4), wrapnoise(24), g.normal(0, 1, (n, n)).astype(np.float32)
+  col = np.array(rgb, np.float32)[None, None, :] * (1 + amp * lo_[..., None] + amp * 0.4 * mid[..., None] + amp * 0.25 * fine[..., None])
+  col = np.clip(col, 0, 1); col = np.where(col <= 0.0031308, 12.92 * col, 1.055 * col ** (1 / 2.4) - 0.055)   # flat_mat colours are LINEAR; the image is read as sRGB
+  rgba = np.dstack([col.astype(np.float32), np.ones((n, n), np.float32)])
+  r = np.clip(rough * (1 + ramp * lo_ + ramp * 0.5 * mid), 0.02, 1).astype(np.float32)
+  return rgba, r, height_to_normal(mid * 0.15 + fine * 0.05, bump).astype(np.float32)
+def flat_mat(name, rgb, rough=0.5, metal=0.0, spec=0.5, emit=None, alpha=None, transmission=0.0, micro=None):
+  # micro (default on for opaque, non-emissive finishes): baked variation, see micro_images (hh3: flat-value
+  # appliances read as renders, realness z -5.8)
+  if micro is None: micro = os.environ.get('MICRO', '1') == '1' and not emit and not transmission and alpha is None
+  if micro:
+    rgba, r_, n_ = micro_images(rgb, rough, seed=SEED + sum(map(ord, name)), amp=0.035 if metal else 0.03, ramp=0.15)
+    m = image_mat(name, rgba, r_, metal=metal, spec=spec, nrm=n_); m['tile'] = 0.3; return m
   m, nt, bs = _img_mat(name); m['tile'] = 1.0
   bs.inputs['Base Color'].default_value = (*rgb, 1); bs.inputs['Roughness'].default_value = rough; bs.inputs['Metallic'].default_value = metal
   bs.inputs['Specular IOR Level'].default_value = spec
