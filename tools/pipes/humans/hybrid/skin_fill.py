@@ -89,6 +89,10 @@ if good and fillp.any():
   out[edge & covered] = blur[edge & covered]
 # fitted underclothes over the hips (plain woven fibre, darker than skin, with weave noise)
 ur = np.array([int(x) for x in a.under_rgb.split(',')]) / 255.0
+# underclothes must read as cloth, not skin: if their brightness is within 0.15 of the skin's, use undyed linen on
+# dark skin and a dark weave on light skin (humans3 walker: brown briefs on dark skin read as bare)
+lum = lambda c: float(0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]); sk_t = np.median(out[skin], 0) if skin.sum() > 500 else np.median(out[onbody], 0)
+if abs(lum(ur) - lum(sk_t)) < 0.15: ur = np.array([0.78, 0.74, 0.66]) if lum(sk_t) < 0.45 else np.array([0.2, 0.17, 0.15]); rep['under_rgb_auto'] = [round(float(x), 2) for x in ur]
 hips = covered & (P == GN.index('hips'))
 if a.mesh:
   import struct

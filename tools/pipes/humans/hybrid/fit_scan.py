@@ -144,6 +144,80 @@ if 'Head' in names:
   ang = math.degrees(math.acos(max(-1, min(1, (np.trace(Rt) - 1) / 2))))
   rep['face_lock'] = {'shift_mm': round(float(np.linalg.norm(shift)) * 1000, 1), 'scale': round(st, 3), 'deg': round(ang, 1), 'pairs': int(ok.sum())}
   print('FACE_LOCK', rep['face_lock'], flush=True)
+# ---- face warp: a similarity lock cannot match proportions (humans3 walker: nostrils baked onto a cheek, lips smeared
+# under the nose). Both faces are rendered front-on with the same camera, MediaPipe finds 478 landmarks on each, the
+# landmarks are cast onto the scan / body surfaces, and the body face (bake copy only) is moved by the smooth
+# landmark-to-landmark field. Env LM_PY (python with mediapipe) + LM_MODEL (face_landmarker.task); else skipped.
+LM_PY, LM_MODEL = os.environ.get('LM_PY'), os.environ.get('LM_MODEL')
+def lm_pass(tag):
+  """render scan + body face with one camera, landmarks on both, cast to 3D -> (S3, B3) or None"""
+  import subprocess
+  polys = [list(p.vertices) for p in body.data.polygons]; bvb = BVHTree.FromPolygons([Vector(p) for p in P], polys)
+  bvs = BVHTree.FromObject(scan, dg)
+  hb_ = arm.pose.bones['Head']; Rh = np.array((arm.matrix_world @ hb_.matrix).to_3x3().normalized() @ hb_.bone.matrix_local.to_3x3().inverted())
+  Rl = Rt if 'face_lock' in rep else np.eye(3)
+  fwd = Rl @ Rh @ np.array([0, -1.0, 0]); up = Rl @ Rh @ np.array([0, 0, 1.0])   # the body faces -Y at rest
+  fwd /= np.linalg.norm(fwd); up = up - fwd * up.dot(fwd); up /= np.linalg.norm(up); rt = np.cross(up, fwd)
+  fc = P[face_v].mean(0); SZ, PX = 0.30, 512
+  fo = bpy.data.objects.new('face_tmp', body.data.copy()); fo.data.vertices.foreach_set('co', P.ravel()); fo.data.update()
+  sc.collection.objects.link(fo)
+  cam = bpy.data.objects.new('lm_cam', bpy.data.cameras.new('lm_cam')); sc.collection.objects.link(cam); sc.camera = cam
+  cam.data.type = 'ORTHO'; cam.data.ortho_scale = SZ; c0 = fc + fwd
+  cam.matrix_world = Matrix([[rt[0], up[0], fwd[0], c0[0]], [rt[1], up[1], fwd[1], c0[1]], [rt[2], up[2], fwd[2], c0[2]], [0, 0, 0, 1]])
+  if not sc.world: sc.world = bpy.data.worlds.new('w')
+  sc.world.color = (0.8, 0.8, 0.8); sc.render.engine = 'CYCLES'; sc.cycles.samples = 16
+  sc.cycles.device = 'GPU' if os.environ.get('GPU') else 'CPU'; sc.render.resolution_x = sc.render.resolution_y = PX
+  li = bpy.data.objects.new('lm_sun', bpy.data.lights.new('lm_sun', 'SUN')); sc.collection.objects.link(li)
+  li.data.energy = 3; li.rotation_euler = Vector(-(fwd + 0.4 * up)).to_track_quat('-Z', 'Y').to_euler()
+  hide0 = {o.name: o.hide_render for o in bpy.data.objects}; shots = {}
+  for k, show in (('scan', scan), ('body', fo)):
+    for o in bpy.data.objects:
+      if o.type == 'MESH': o.hide_render = o != show
+    sc.render.filepath = os.path.join(OUT, 'lm_%s_%s.png' % (tag, k)); bpy.ops.render.render(write_still=True); shots[k] = sc.render.filepath
+  for o in bpy.data.objects: o.hide_render = hide0.get(o.name, False)
+  for o in (fo, li, cam): bpy.data.objects.remove(o, do_unlink=True)
+  lmj = os.path.join(OUT, 'lm_%s.json' % tag)
+  try: subprocess.run([LM_PY, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'face_lm.py'), LM_MODEL, lmj, shots['scan'], shots['body']], timeout=300, check=False)
+  except Exception as e: print('FACE_LM fail', e)
+  L = json.load(open(lmj)) if os.path.exists(lmj) else {}
+  ls_, lb_ = L.get(shots['scan']), L.get(shots['body'])
+  if not (ls_ and lb_): return None
+  def cast(pts, tree):
+    out = []
+    for x, y, _ in pts:
+      o = fc + rt * ((x / PX - 0.5) * SZ) + up * ((0.5 - y / PX) * SZ) + fwd * 0.5
+      hit = tree.ray_cast(Vector(o), Vector(-fwd), 1.0); out.append(np.array(hit[0]) if hit[0] is not None else np.full(3, np.nan))
+    return np.array(out)
+  return cast(ls_, bvs), cast(lb_, bvb)
+def head_apply(R2, s2, t2):
+  """move the head (blended into the neck) by a similarity, folded into the face-lock transform"""
+  global P, N, Rt, st, tt
+  Pm = (s2 * (R2 @ P.T)).T + t2; f_ = wh[:, None] ** 0.5; P = P + (Pm - P) * f_; N = N + ((R2 @ N.T).T - N) * f_
+  Rt, st, tt = R2 @ Rt, s2 * st, s2 * (R2 @ tt) + t2
+warp_d = np.zeros_like(P)
+if face_v.any() and LM_PY and LM_MODEL and os.path.exists(LM_MODEL):
+  rep['face_warp'] = {}
+  r = lm_pass('a')
+  if r is not None:   # 1) similarity from landmark pairs (trimmed), replaces a poor ICP lock
+    S3, B3 = r; ok = ~np.isnan(S3 - B3).any(1)
+    for k in range(3):
+      X0, Y0 = B3[ok], S3[ok]; mx, my = X0.mean(0), Y0.mean(0); U_, S_, Vt_ = np.linalg.svd((X0 - mx).T @ (Y0 - my))
+      D_ = np.diag([1, 1, np.sign(np.linalg.det(Vt_.T @ U_.T))]); R2 = Vt_.T @ D_ @ U_.T
+      s2 = float(np.clip((S_ * np.diag(D_)).sum() / ((X0 - mx) ** 2).sum(), 0.85, 1.15)); t2 = my - s2 * R2 @ mx
+      res = np.linalg.norm((s2 * (R2 @ B3.T)).T + t2 - S3, axis=1); ok = ok & (np.nan_to_num(res, nan=9) < np.percentile(res[ok], 80))
+    head_apply(R2, s2, t2)
+    rep['face_warp'].update({'sim_pairs': int(ok.sum()), 'sim_scale': round(s2, 3), 'sim_shift_mm': round(float(np.linalg.norm(t2 + s2 * R2 @ P[face_v].mean(0) - P[face_v].mean(0))) * 1000, 1), 'sim_resid_mm': round(float(np.median(res[ok])) * 1000, 1)})
+    r = lm_pass('b')
+  if r is not None:   # 2) residual per-landmark warp, smooth (12 mm kernel), fades out away from the landmarks
+    S3, B3 = r; D = S3 - B3; ok = ~np.isnan(D).any(1) & (np.linalg.norm(np.nan_to_num(D), axis=1) < 0.025)
+    rep['face_warp'].update({'pairs': int(ok.sum()), 'median_mm': round(float(np.median(np.linalg.norm(D[ok], axis=1))) * 1000, 1) if ok.any() else None})
+    if ok.sum() > 200:
+      Bl, Dl = B3[ok], D[ok]; SG = 0.012; reg = math.exp(-3.1)
+      idx = np.nonzero(wh > 0.05)[0]; g = np.exp(-((P[idx, None, :] - Bl[None]) ** 2).sum(-1) / (2 * SG * SG))
+      disp = (g @ Dl) / (g.sum(1) + reg)[:, None]; P[idx] += disp * (wh[idx, None] ** 0.5); warp_d[idx] = disp * (wh[idx, None] ** 0.5)
+      rep['face_warp']['moved_p95_mm'] = round(float(np.percentile(np.linalg.norm(disp, axis=1), 95)) * 1000, 1)
+      # the warp is part of the person's face shape: it goes into the rest offsets too (below)
+  print('FACE_WARP', rep['face_warp'], flush=True)
 # ---- shape: nearest point on the scan SURFACE along the body, capped + smoothed; hands/feet stay parametric
 bvh = BVHTree.FromObject(scan, dg)
 # hair: the scalp may move further out (HAIR_MAX) so the scan's hair volume comes with it; scalp = head vertices above
@@ -163,7 +237,12 @@ keep = np.ones(nv)
 for k in NOOFF: keep[np.char.find(dom.astype(str), k) >= 0] = 0
 # the face keeps the clean MakeHuman shape (scan faces are the noisiest part and any offset that lands a few mm off
 # melts the nose and lids: humans2/3 walker); the face lock already lines the scan's colour up with it
-keep[face_v] = 0
+# Once landmarks line the faces up (face_warp pairs), the scan's face shape is trusted again, capped at FACE_MAX
+FACE_OK = rep.get('face_warp', {}).get('pairs', 0) > 200
+if FACE_OK:
+  fm = float(os.environ.get('FACE_MAX', '0.012')); fmag = np.linalg.norm(off[face_v], axis=1) + 1e-9
+  off[face_v] *= np.minimum(1, fm / fmag)[:, None]; rep['face_shape'] = 'scan (landmark-aligned, cap %.3f)' % fm
+else: keep[face_v] = 0; rep['face_shape'] = 'makehuman'
 adj = [[] for _ in range(nv)]
 for e in body.data.edges: a, b = e.vertices; adj[a].append(b); adj[b].append(a)
 for _ in range(4):   # soften the parametric/scan border and the scan's noise
@@ -205,6 +284,7 @@ for poly in body.data.polygons:
     lab.append([dom[body.data.loops[j].vertex_index] for j in (li[0], li[k], li[k + 1])])
 np.savez_compressed(os.path.join(OUT, 'uvparts.npz'), tri=np.array(tri, dtype=np.float32), lab=np.array(lab))
 # offsets were measured on the locked (moved) head: turn them back into the head's own frame for the rest shape
+off = off + warp_d   # landmark warp: the face moved to the scan's proportions, keep that shape at rest
 if 'face_lock' in rep: back = (Rt.T @ off.T).T / st; off = off + (back - off) * wh[:, None] ** 0.5
 # ---- back to rest: the offset is turned by the inverse of each vertex's blended bone transform
 Ms = {}

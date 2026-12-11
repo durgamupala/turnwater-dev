@@ -11,6 +11,14 @@ BL=${BLENDER:-$W/blender/blender}; PP=$(dirname $H)/people; Q=$(dirname $H)/qa
 MP=${MPFB_DATA:-$W/mpfb2/src/mpfb/data}
 [ -d $MP ] || git clone -q --depth 1 https://github.com/makehumancommunity/mpfb2 $W/mpfb2
 mkdir -p $R
+# face landmarks for the hybrid face warp (hybrid/face_lm.py): MediaPipe in its own venv + the CPU EGL libs it loads
+LMV=$W/mpenv; LM_MODEL=$W/mpm/face_landmarker.task
+if [ ! -x $LMV/bin/python ] || ! $LMV/bin/python -c 'import mediapipe' 2>/dev/null; then
+  (command -v apt-get >/dev/null && (apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/dev/null 2>&1 && apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1))) || true
+  python3 -m venv $LMV && $LMV/bin/pip install -q mediapipe pillow numpy >/dev/null 2>&1 || echo "LM venv failed"
+fi
+[ -f $LM_MODEL ] || { mkdir -p $(dirname $LM_MODEL); curl -sSLo $LM_MODEL https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task || echo "LM model failed"; }
+export LM_PY=$LMV/bin/python LM_MODEL
 python3 - $H/hybrid/cast.json "$ONLY" > $R/cast.txt <<'PY'
 import json, sys
 only = [x for x in sys.argv[2].split(',') if x]
@@ -36,7 +44,7 @@ while read id scan g age h af as ca mu we ur; do
   $BL -b -P $H/param/fix_weights.py -- $d/B/rig/${id}_bl.glb $d/B/${id}_base_bl.glb 2>&1 | grep '^FIX_WEIGHTS' || true   # thigh off the belly
   # D: pose fit onto the scan, bake, own-skin base layer, re-rig
   GPU=1 $BL -b -P $H/hybrid/fit_scan.py -- $d/B/rig/${id}_bl.glb $d/C/scan.glb $d/D/fit $id $TEX > $d/D/fit.log 2>&1 || echo "FIT FAIL $id"
-  grep -E '^FIT_DONE' $d/D/fit.log || tail -5 $d/D/fit.log
+  grep -E '^(FIT_DONE|FACE_WARP)' $d/D/fit.log || tail -5 $d/D/fit.log
   python3 $H/hybrid/skin_fill.py $d/D/fit/${id}_albedo.png $d/D/fit/uvparts.npz $d/D/fit/${id}_base.png --under-rgb $ur --json $d/D/fit/skin_fill.json --mesh $d/D/fit/${id}_rest.glb || true
   $BL -b -P $H/hybrid/set_tex.py -- $d/D/fit/${id}_rest.glb $d/D/fit/${id}_base.png $d/D/base.glb 2>&1 | grep '^SET_TEX' || true
   GPU=1 $BL -b -P $H/param/mh_rig.py -- $d/B/body.glb $d/B/body_mhw.npz $d/B/body.json $PP/assets/skeleton.glb $PP/assets/motion.glb $d/D/rig $id $d/D/base.glb > $d/D/rig.log 2>&1 || echo "RIG FAIL D $id"
