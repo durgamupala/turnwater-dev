@@ -285,6 +285,48 @@
    "features": [
     "door"
    ]
+  },
+  "sofa": {
+   "uses": [
+    "sit",
+    "lie"
+   ],
+   "contents_any": {
+    "tool": [
+     "cushion",
+     "throw",
+     "blanket"
+    ]
+   }
+  },
+  "wardrobe": {
+   "uses": [
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "shirt",
+     "coat",
+     "jumper",
+     "shoes",
+     "hanger"
+    ]
+   }
+  },
+  "chest": {
+   "uses": [
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "blanket",
+     "cloth",
+     "fleece",
+     "tools"
+    ]
+   }
   }
  },
  "brands": [

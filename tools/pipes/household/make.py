@@ -857,6 +857,122 @@ elif RECIPE == 'carved_ladle':
   use_point('hold', tuple(pts[14]), 'hold', grip='one_hand'); use_point('pour', (-Lb / 2, 0, Db), 'pour', holds_l=0.04)
   META.update(era='I', type='ladle', mass_kg=0.09)
 
+elif RECIPE == 'sofa':
+  # modern three-seat sofa, original design: 2.10 x 0.95 m, seat 0.44 m, arms 0.60, back 0.82. Upholstered frame,
+  # loose seat + back cushions (soft sag where people sit, piped seams), tapered oak feet. Woven wool-mix scan.
+  W_, D_, SH, AH, BH = 2.10, 0.95, 0.44, 0.60, 0.82; aw = 0.17; parts = []
+  fab = scan_mat('sofa woven fabric', os.environ.get('FABRIC', 'poly_wool_herringbone'), '2k', rough_min=0.75, sat=0.6, target=(0.42, 0.44, 0.44))
+  oak = scan_mat('feet oak oiled', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35)
+  base_z = 0.14; parts.append(mesh_obj(ID + '_base', bm_box(W_ - 2 * aw + 0.04, D_ - 0.01, 0.24, (0, 0.005, base_z + 0.12), bevel=0.02, seg=3), fab))   # between the arms: coplanar overlap rendered as black patches
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_arm%d' % sx, bm_box(aw, D_, AH - base_z, (sx * (W_ / 2 - aw / 2), 0, base_z + (AH - base_z) / 2), bevel=0.05, seg=5), fab))
+  parts.append(mesh_obj(ID + '_backframe', bm_box(W_ - 2 * aw + 0.02, 0.16, BH - base_z - 0.1, (0, D_ / 2 - 0.08, base_z + (BH - base_z - 0.1) / 2), bevel=0.04, seg=4), fab))
+  cw = (W_ - 2 * aw) / 3; seat_d = D_ - 0.16 - 0.17; cz0 = base_z + 0.24
+  for k in range(3):   # seat cushions: thick, soft, a shallow dip where people sit
+    x = -cw + k * cw; b = bm_box(cw - 0.008, seat_d, SH - cz0, (x, -D_ / 2 + seat_d / 2 + 0.005, cz0 + (SH - cz0) / 2), bevel=0.035, seg=5)
+    for v in b.verts:
+      if v.co.z > SH - 0.03:
+        u = (v.co.x - x) / (cw / 2); w_ = (v.co.y + D_ / 2 - seat_d / 2) / (seat_d / 2); v.co.z -= 0.012 * max(0, 1 - u * u) * max(0, 1 - w_ * w_) + 0.002 * noise.noise(v.co * 30)
+    parts.append(mesh_obj(ID + '_seat%d' % k, b, fab))
+    bb = bm_box(cw - 0.01, 0.17, BH - SH + 0.02, (x, D_ / 2 - 0.16 - 0.085, SH + (BH - SH) / 2), bevel=0.05, seg=5)
+    for v in bb.verts: v.co.y += (v.co.z - SH) * 0.18; v.co += Vector((0, 0, 0.003 * noise.noise(v.co * 25)))   # leans back, plump
+    parts.append(mesh_obj(ID + '_back%d' % k, bb, fab))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_taper_leg((sx * (W_ / 2 - 0.07), sy * (D_ / 2 - 0.07), base_z), (sx * (W_ / 2 - 0.06), sy * (D_ / 2 - 0.06), 0), 0.045, 0.03, bevel=0.003), oak, grain=2))
+  finish_static(parts); info['parts'] += ['base', 'arms', 'cushions', 'feet']
+  for k in range(3): use_point('sit%d' % k, (-cw + k * cw, -D_ / 2 + seat_d * 0.45, SH), 'sit', seat_h=SH, facing=[0, -1], back=True)
+  use_point('lie', (0, -D_ / 2 + seat_d / 2, SH), 'lie', head=[-W_ / 2 + aw + 0.2, 0], length=round(W_ - 2 * aw, 2))
+  lin = scan_mat('cushion linen', 'rough_linen', '1k', rough_min=0.8, sat=0.7, target=(0.62, 0.52, 0.38))
+  for k, x in enumerate((-cw - 0.1, cw + 0.12)):   # scatter cushions leaning in the corners
+    n = content('cushion%d' % k, 'scatter cushion', 'tool', ['hold', 'rest'], ROOT, (x, D_ / 2 - 0.32, SH + 0.156), (math.radians(-20), 0, math.radians(8 * (1 if k else -1))))
+    c = bm_box(0.45, 0.14, 0.45, (0, 0, 0), bevel=0.06, seg=5)
+    for v in c.verts: v.co.y *= 1 - 0.55 * (abs(v.co.x) / 0.225) ** 2 * (abs(v.co.z) / 0.225) ** 2   # pinched corners
+    mesh_obj(n.name + '_pad', c, lin, parent=n)
+  kn = scan_mat('throw knit', 'knitted_fleece', '1k', rough_min=0.8, sat=0.7, target=(0.70, 0.66, 0.58))
+  n = content('throw', 'knitted throw blanket', 'tool', ['cover', 'hold'], ROOT, (W_ / 2 - aw / 2, 0.05, AH), hangs=True)
+  t = bmesh.new(); rows = []
+  for j, (xx, zz) in enumerate([(-0.105, -0.15), (-0.1, -0.06), (-0.085, -0.012), (-0.05, 0.0), (0.0, 0.0), (0.05, 0.0), (0.085, -0.012), (0.1, -0.12), (0.105, -0.3)]):   # draped across the arm: short fall to the seat side, long fall outside
+    rows.append([t.verts.new((xx + 0.003 * math.sin(i * 1.3 + j), -0.25 + 0.5 * i / 8, zz + 0.0005 + 0.003 * math.sin(i * 1.7 + j) * (abs(zz) > 0.01))) for i in range(9)])
+  for j in range(len(rows) - 1):
+    for i in range(8): t.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+  bmesh.ops.solidify(t, geom=t.faces[:], thickness=0.012); bmesh.ops.recalc_face_normals(t, faces=t.faces[:]); mesh_obj(n.name + '_cloth', t, kn, parent=n)
+  META.update(era='VI', type='sofa', mass_kg=55, front=[0, -1])
+
+elif RECIPE == 'wardrobe':
+  # two-door oak wardrobe, original design: 1.00 x 0.60 x 2.00 m, plinth, hanging rail under a top shelf, bottom
+  # shelf. Stocked: shirts and a coat on hangers, folded jumpers, a pair of shoes.
+  Wd, Dp, Ht, T = 1.00, 0.60, 2.00, 0.019; parts = []
+  oak = scan_mat('wardrobe oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); back = flat_mat('back board', (0.55, 0.45, 0.33), rough=0.6)
+  chrome = flat_mat('rail chrome metal', (0.8, 0.8, 0.8), rough=0.2, metal=1.0)
+  for (sx_, sy_, sz_, c_, g_) in ((T, Dp, Ht, (-Wd / 2 + T / 2, 0, Ht / 2), 2), (T, Dp, Ht, (Wd / 2 - T / 2, 0, Ht / 2), 2), (Wd, Dp, T, (0, 0, Ht - T / 2), 0),
+                                  (Wd - 2 * T, Dp - 0.01, T, (0, 0.005, 0.08), 0), (Wd - 2 * T, Dp - 0.03, T, (0, 0.015, 1.80), 0), (Wd - 2 * T, 0.02, 0.07, (0, -Dp / 2 + 0.03, 0.035), 0)):
+    parts.append(mesh_obj(ID + '_panel%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), oak, grain=g_))
+  parts.append(mesh_obj(ID + '_back', bm_box(Wd - 0.01, 0.006, Ht - 0.01, (0, Dp / 2 - 0.003, Ht / 2)), back))
+  parts.append(mesh_obj(ID + '_rail', bm_taper_leg((-Wd / 2 + T, 0.02, 1.72), (Wd / 2 - T, 0.02, 1.72), 0.025, 0.025, round_=True, seg=16), chrome))
+  finish_static(parts)
+  y0 = -Dp / 2
+  for side in (-1, 1):   # doors hinge on the outer edges, open outward 110 deg
+    hx = side * Wd / 2; dw = Wd / 2 - 0.002
+    h = empty(ID + '_door_%s' % ('l' if side < 0 else 'r'), (hx, y0, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 110 * side, 'mass_kg': 12})
+    mesh_obj(h.name + '_slab', bm_box(dw, T, Ht - 0.01, (-side * dw / 2, -T / 2, Ht / 2), bevel=0.002), oak, parent=h, grain=2)
+    mesh_obj(h.name + '_knob', bm_lathe([(0, 0), (0.008, 0), (0.007, 0.02), (0.014, 0.028), (0.013, 0.036), (0, 0.037)], 20), chrome, parent=h).rotation_euler = (math.radians(90), 0, 0)
+    for o_ in h.children:
+      if o_.name.endswith('_knob'): o_.location = (-side * (dw - 0.04), -T, 1.05)
+  use_point('open_doors', (0, y0 - 0.5, 1.2), 'open', target='door_l', reach=0.6); use_point('open_door_r', (0.2, y0 - 0.5, 1.2), 'open', target='door_r', reach=0.6)
+  use_point('store', (0, 0, 1.2), 'store', volume_l=round((Wd - 2 * T) * Dp * 1.7 * 1000))
+  fabs = [('cotton shirt', 'stretch_poplin', (0.80, 0.84, 0.90)), ('denim shirt', 'denim_fabric', (0.30, 0.38, 0.52)), ('jersey top', 'jersey_melange', (0.55, 0.55, 0.56)), ('wool coat', 'caban', (0.22, 0.20, 0.19))]
+  hm = scan_mat('hanger wood', 'oak_veneer_01', '1k', rough_min=0.45)
+  for k, (nm_, asset, col) in enumerate(fabs):
+    fm = scan_mat(nm_, asset, '1k', rough_min=0.7, sat=0.8, target=col); x = -0.36 + k * 0.13 + (0.06 if k == 3 else 0)
+    L_ = 1.0 if 'coat' in nm_ else 0.72
+    n = content('garment%d' % k, nm_ + ' on a hanger', 'tool', ['hold', 'wear'], ROOT, (x, 0.02, 1.72), hangs=True)
+    mesh_obj(n.name + '_hanger', bm_tube([Vector((0, -0.2, -0.06)), Vector((0, 0, -0.03)), Vector((0, 0.2, -0.06))], 0.006, 10), hm, parent=n)
+    mesh_obj(n.name + '_hook', bm_tube([Vector((0, 0, -0.03)), Vector((0, 0, 0.01)), Vector((0, -0.015, 0.018))], 0.002, 8), chrome, parent=n)
+    g = bmesh.new(); rows = []; NZ = 10
+    for j in range(NZ + 1):   # garment hangs from the shoulders: narrow at the neck, full width below the armpits
+      t_ = j / NZ; z = -0.055 - L_ * t_; hw = 0.08 + 0.15 * min(1, t_ * 6) + 0.01 * math.sin(t_ * 9); th = 0.012 + 0.02 * min(1, t_ * 4)
+      rows.append([g.verts.new((th * math.cos(a_) + 0.003 * math.sin(j + a_ * 3), hw * math.sin(a_), z)) for a_ in [2 * math.pi * i / 16 for i in range(16)]])
+    for j in range(NZ):
+      for i in range(16): g.faces.new((rows[j][i], rows[j][(i + 1) % 16], rows[j + 1][(i + 1) % 16], rows[j + 1][i]))
+    g.faces.new(rows[-1][::-1]); g.faces.new(rows[0])
+    mesh_obj(n.name + '_cloth', g, fm, parent=n)
+  kn = scan_mat('jumper knit', 'knitted_fleece', '1k', rough_min=0.8, sat=0.8, target=(0.45, 0.20, 0.16))
+  n = content('jumpers', 'folded jumpers', 'tool', ['hold', 'wear'], ROOT, (-0.22, -0.02, 0.08 + T / 2))
+  for k in range(3): mesh_obj(n.name + '_f%d' % k, bm_box(0.32, 0.26, 0.06, (rnd.uniform(-0.01, 0.01), 0, 0.03 + k * 0.062), bevel=0.02, seg=3), kn, parent=n)
+  lea = scan_mat('shoe leather', 'brown_leather', '1k', rough_min=0.5, target=(0.25, 0.15, 0.09))
+  n = content('shoes', 'pair of leather shoes', 'tool', ['wear', 'hold'], ROOT, (0.22, -0.05, 0.08 + T / 2))
+  for sx in (-0.055, 0.055):
+    s = bm_box(0.095, 0.27, 0.07, (sx, 0, 0.035), bevel=0.03, seg=4)
+    for v in s.verts:
+      if v.co.y > 0.05: v.co.z *= 0.75
+    mesh_obj(n.name + '_s%d' % (sx > 0), s, lea, parent=n)
+  META.update(era='VI', type='wardrobe', mass_kg=70, front=[0, -1])
+
+elif RECIPE == 'plank_chest':
+  # era II-III storage chest of split/adzed planks with forged iron straps and a hinged lid; wool blankets inside.
+  L, Wc, Hc, T = 0.90, 0.50, 0.48, 0.03; parts = []
+  wood = scan_mat('chest planks', os.environ.get('WOOD', 'rough_wood'), '2k', rough_min=0.55, sat=0.7, target=(0.42, 0.32, 0.22))
+  iron = flat_mat('strap iron', (0.07, 0.065, 0.06), rough=0.7, metal=0.0)   # forged, blackened with oil and soot: not bright metal
+  for (sx_, sy_, sz_, c_, g_) in ((L, T, Hc, (0, -Wc / 2 + T / 2, Hc / 2), 0), (L, T, Hc, (0, Wc / 2 - T / 2, Hc / 2), 0), (T, Wc - 2 * T, Hc, (-L / 2 + T / 2, 0, Hc / 2), 1), (T, Wc - 2 * T, Hc, (L / 2 - T / 2, 0, Hc / 2), 1), (L - 2 * T, Wc - 2 * T, T, (0, 0, 0.05 + T / 2), 0)):
+    b = bm_box(sx_, sy_, sz_, c_, bevel=0.004, seg=2)
+    for v in b.verts: v.co += Vector((0, 0, 0)) + 0.0025 * Vector((noise.noise(v.co * 7), noise.noise(v.co * 7 + Vector((5, 0, 0))), 0))   # hand-worked, not machine-true
+    parts.append(mesh_obj(ID + '_plank%d' % len(parts), b, wood, grain=g_))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_skid%d' % sx, bm_box(0.06, Wc + 0.02, 0.05, (sx * (L / 2 - 0.1), 0, 0.025), bevel=0.006), wood, grain=1))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_strap%d%d' % (sx, sy), bm_box(0.04, 0.004, Hc - 0.04, (sx * (L / 2 - 0.12), sy * (Wc / 2 + 0.002), Hc / 2), bevel=0.0015), iron))
+  finish_static(parts)
+  lid = empty(ID + '_lid', (0, Wc / 2, Hc), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'open_deg': -85, 'mass_kg': 8, 'stay': 'chain'})
+  lb = bm_box(L + 0.02, Wc + 0.02, T, (0, -Wc / 2, T / 2), bevel=0.005, seg=2)
+  for v in lb.verts: v.co += 0.002 * Vector((noise.noise(v.co * 7), 0, noise.noise(v.co * 7 + Vector((0, 3, 0)))))
+  mesh_obj(ID + '_lid_top', lb, wood, parent=lid, grain=0)
+  for sx in (-1, 1): mesh_obj(ID + '_lid_strap%d' % sx, bm_box(0.04, Wc + 0.03, 0.004, (sx * (L / 2 - 0.12), -Wc / 2, T + 0.002), bevel=0.0015), iron, parent=lid)
+  mesh_obj(ID + '_lid_hasp', bm_box(0.05, 0.004, 0.08, (0, -Wc - 0.012, -0.02), bevel=0.002), iron, parent=lid)
+  use_point('open_lid', (0, -Wc / 2 - 0.45, 1.5), 'open', target='lid', reach=0.6, look='down'); use_point('store', (0, 0, Hc / 2), 'store', volume_l=round((L - 2 * T) * (Wc - 2 * T) * (Hc - 0.08) * 1000))
+  use_point('sit', (0.25, -Wc / 2 + 0.1, Hc + T), 'sit', seat_h=round(Hc + T, 3), facing=[0, -1])
+  wl = scan_mat('wool blanket', 'poly_wool_herringbone', '1k', rough_min=0.8, sat=0.8, target=(0.48, 0.40, 0.30))
+  n = content('blankets', 'folded wool blankets', 'tool', ['hold', 'cover', 'wear'], ROOT, (0, 0, 0.05 + T))
+  for k in range(3): mesh_obj(n.name + '_b%d' % k, bm_box(L - 2 * T - 0.08, Wc - 2 * T - 0.06, 0.07, (rnd.uniform(-0.01, 0.01), rnd.uniform(-0.01, 0.01), 0.035 + k * 0.072), bevel=0.025, seg=3), wl, parent=n)
+  META.update(era='II', type='chest', mass_kg=28)
+
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 

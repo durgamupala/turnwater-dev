@@ -115,7 +115,7 @@ for u in meta.get('uses', []):
     dv, df = tris(parts); DB = BVHTree.FromPolygons(dv, df)
     for dx in np.linspace(-0.2, 0.2, 5):
       for dz in np.linspace(-0.2, 0.2, 5):
-        tg = Vector((dx, (lo[1] + hi[1]) / 2, up.z + dz)); d = (tg - up).normalized(); total += 1
+        tg = Vector((dx, (lo[1] + hi[1]) / 2, ((lo[2] + hi[2]) / 2 if u.get('look') == 'down' else up.z) + dz)); d = (tg - up).normalized(); total += 1   # look=down: low chests/boxes are looked into from above
         hs = SB.ray_cast(up, d, 3.0); hd = DB.ray_cast(up, d, 3.0)
         if hs[0] is not None and (hd[0] is None or (hd[0] - up).length > (hs[0] - up).length) and (hs[0] - up).length > abs(up.y - lo[1]) + 0.08: inside += 1   # the ray must get INTO the cavity, not stop at a front face
     tgt.matrix_world = base
@@ -149,6 +149,9 @@ for c in cn:
   if abs(zmin - lo[2]) < 0.004: gap = 0.003   # stands on the same floor/counter as the item itself
   # sunk: points of the content's own mesh deep inside a host part (ray up from inside hits host back-faces)
   r = {'rest_gap_m': round(gap - 0.003, 4), 'pass': bool(-0.004 <= gap - 0.003 <= 0.006)}
+  if tw(c).get('hangs'):   # hung or draped things: their top must touch what holds them (hook on the rail, throw on the arm)
+    top = P[P[:, 2] > P[:, 2].max() - 0.01]; ds = [(OB.find_nearest(Vector(q))[0] - Vector(q)).length if OB.find_nearest(Vector(q))[0] else 1.0 for q in top[:: max(1, len(top) // 24)]]
+    r = {'hang_gap_m': round(float(min(ds)), 4), 'pass': bool(min(ds) <= 0.012)}
   rep['checks']['content_' + tw(c)['id']] = r
 rep['verdict'] = 'PASS' if all(c.get('pass', True) for c in rep['checks'].values()) else 'FIX'
 json.dump(rep, open(OUT, 'w'), indent=1); print('USE_CHECK', rep['verdict'], json.dumps(rep['checks'])[:600])

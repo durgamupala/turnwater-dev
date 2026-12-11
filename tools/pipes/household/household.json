@@ -282,6 +282,73 @@
     "hold",
     "pour"
    ]
+  },
+  {
+   "id": "sofa",
+   "recipe": "sofa",
+   "name": "three-seat fabric sofa",
+   "era": "VI",
+   "photo_query": "fabric sofa | three seat sofa | couch living room",
+   "not": [
+    "a sofa bed",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "control": "sofa_02",
+   "density": 250,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "sit",
+    "lie"
+   ]
+  },
+  {
+   "id": "wardrobe",
+   "recipe": "wardrobe",
+   "name": "two-door oak wardrobe",
+   "era": "VI",
+   "photo_query": "wooden wardrobe | oak wardrobe | two door wardrobe",
+   "not": [
+    "a walk-in closet",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "control": "modern_wooden_cabinet",
+   "density": 500,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "open",
+    "store"
+   ]
+  },
+  {
+   "id": "plank_chest",
+   "recipe": "plank_chest",
+   "name": "wooden storage chest with iron straps",
+   "era": "II",
+   "photo_query": "wooden chest iron bands | medieval chest | antique wooden trunk",
+   "not": [
+    "a treasure chest toy",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "control": "vintage_wooden_drawer_01",
+   "density": 600,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "open",
+    "store",
+    "sit"
+   ]
   }
  ]
 }
