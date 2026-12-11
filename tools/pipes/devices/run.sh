@@ -34,6 +34,9 @@ while read id rec room place dens uses shotenv; do
   ls $R/final/shots/${id}_*.png 2>/dev/null | tr '\n' ' '; echo
   # usable
   $BL -b -P $P/use_check.py -- $R/final/${id}_bl.glb $R/final/use/${id}_check.json 2>&1 | grep '^USE_CHECK' | cut -c1-300 || echo "USE_CHECK FAIL $id"
+  # real-world rules (owner 11 Dec 17:30): nothing inside anything, rests on its support, stays put (container: holds)
+  wk=item; case ",$uses," in *,container,*) wk=container;; esac
+  $BL -b -P $Q/world_rules.py -- $R/final/use/${id}_world.json $R/final/${id}_bl.glb $wk 2>&1 | grep '^WORLD_RULES' | cut -c1-300 || echo "WORLD_RULES FAIL $id"
   case ",$uses," in *,container,*) $BL -b -P $Q/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb container $dens $R/final/use/${id}_props.json 2>&1 | grep '^USE' | cut -c1-300 || true;; esac
 done < $R/items.txt
 # controls: real scanned objects of the same kind, same shots (if a control fails, the shot is wrong, not the item)
@@ -117,6 +120,7 @@ for line in open(R + '/items.txt'):
   if not line.strip(): continue
   i = line.split()[0]; v = {'id': i}
   v['use'] = jl(F + '/use/%s_check.json' % i).get('verdict', 'MISSING')
+  v['world'] = jl(F + '/use/%s_world.json' % i).get('verdict', 'MISSING')
   pr = ph.get(i, {}) if isinstance(ph, dict) else {}
   room = [x for x in pr.get('renders', []) if isinstance(x, dict) and str(x.get('render', '')).endswith('_room.png') and '/control_' not in str(x.get('render', ''))]
   v['photo'] = v_(room and all(x.get('verdict') == 'PASS' for x in room)); v['photo_detail'] = room or pr.get('verdict', 'MISSING')

@@ -8,6 +8,7 @@ for r in $(python3 -c "import json;print(' '.join(i['recipe'] for i in json.load
   run $P/make.py -- $r $r $OUT 1 > $OUT/$r.log 2>&1
   grep -q '^MAKE_DONE' $OUT/$r.log || { echo "FAIL $r: $(grep -m1 -E 'Error' $OUT/$r.log)"; fail=1; continue; }
   run $P/use_check.py -- $OUT/${r}_bl.glb $OUT/${r}_use.json 2>&1 | grep '^USE_CHECK' | cut -c1-400 | sed "s/^/$r /"
+  BLENDER_CMD=${BLENDER_CMD:-$([ -n "$BL" ] && echo $P/blwrap.sh || echo blender)} run $P/../qa/world_rules.py -- $OUT/${r}_world.json $OUT/${r}_bl.glb item 2>&1 | grep '^WORLD_RULES' | cut -c1-300 | sed "s/^/$r /"
   python3 $P/../qa/use_gate.py $OUT/${r}_bl.glb | cut -c1-300
 done
 exit $fail

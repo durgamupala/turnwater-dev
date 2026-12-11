@@ -192,12 +192,13 @@ def hunting_bow():
   use_point('draw', (0, 0.002, tipz), 'draw', target=ID + '_string', draw_m=0.65, draw_weight_kg=20)
   use_point('shoot', (0, 0.07, 0.03), 'shoot', arrows='arrow')
   for k in range(3):
-    y0 = -0.06 - k * 0.03; n = content('arrow%d' % k, 'reed arrow with flint head', 'tool', ['nock', 'shoot', 'retrieve'], ROOT, (-0.36 + k * 0.03, y0, 0.0), (0, 0, 0.03 * (k - 1)))
+    y0 = -0.06 - k * 0.03; n = content('arrow%d' % k, 'reed arrow with flint head', 'tool', ['nock', 'shoot', 'retrieve'], ROOT, (-0.36 + k * 0.03, y0, 0.0035), (0, 0, 0.03 * (k - 1)))
     ra = 0.0042
     mesh_obj(n.name + '_shaft', bm_tube([Vector((0, 0, ra)), Vector((0.76, 0, ra))], ra, 10), mat_once('reed', lambda: flat_mat('reed shaft', (0.30, 0.25, 0.14), rough=0.55, spec=0.35)), parent=n)
     knapped('arrowhead%d' % k, 0.028, 0.014, 0.004, _e1_flint(), at=(0.755, 0, ra), base=0.1, scars=8, parent=n)
     for v_ in range(3):   # fletching: three split-feather vanes
-      a = 2 * math.pi * v_ / 3 + 0.5; nrm = Vector((0, math.cos(a), math.sin(a)))
+      # cock vane up: the arrow lies on two vanes, not one stabbed into the ground
+      a = 2 * math.pi * v_ / 3 + math.pi / 2; nrm = Vector((0, math.cos(a), math.sin(a)))
       vb = bm_extrude_outline([(0.03, 0.0), (0.14, 0.0), (0.13, 0.011), (0.05, 0.009)], -0.0003, 0.0003)
       for vv in vb.verts: p_ = vv.co.copy(); vv.co = Vector((p_.x, 0, ra)) + nrm * (ra + p_.y) + Vector((0, -nrm.z, nrm.y)) * p_.z
       bmesh.ops.recalc_face_normals(vb, faces=vb.faces[:])
@@ -222,6 +223,7 @@ def flint_sickle():
     o.data.transform(M); parts.append(o); edges.append(c + n * (r * 0.55 + 0.010))
     tr = [sec_ring(c + d * s_ + n * r * 0.5, n, Vector((0, 0, 1)), 0.0042, 0.0050, 2.0, 12) for s_ in np.linspace(-0.019, 0.019, 6)]   # birch tar bedding the segment
     parts.append(mesh_obj(ID + '_tar%d' % k, bm_loft(tr), _e1_pitch()))
+  parts = [weld(parts)]   # flint blades set in the haft groove with tar: one rigid solid
   finish_static(parts); info['parts'] += ['haft', 'blades', 'tar']
   tool_point('hold', tuple(c_(0.15)), 'hold', grip_axis=list((c_(0.2) - c_(0.1)).normalized()), grip='power')
   mid = edges[1]; dm = (edges[2] - edges[1]).normalized()

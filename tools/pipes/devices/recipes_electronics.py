@@ -65,8 +65,8 @@ def mantel_clock():
   do = mesh_obj(ID + '_dial', dial, face_mat('enamel dial', 'clock_dial', rough=0.25, spec=0.45), uv=False); map_uv(do, -R, R, dz - R, dz + R, (0, 2)); parts.append(do)
   bez = node('bezel', (-R - 0.011, yF - 0.0105, dz), {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed': 0, 'open_deg': -100})   # hinge pin on the bezel's FRONT plane: hinged at its back it swings into the case past 90 deg
   for v in ring.verts: v.co += Vector((R + 0.011, 0.0105, 0))
-  mesh_obj(bez.name + '_ring', ring, brass, parent=bez)
-  gl = to_front(bm_lathe([(0, 0.006), (R + 0.001, 0.006), (R + 0.001, 0.0075), (0, 0.0075)], 48), (R + 0.011, 0.0105, 0)); mesh_obj(bez.name + '_glass', gl, glass, parent=bez)
+  br_ = mesh_obj(bez.name + '_ring', ring, brass, parent=bez)
+  gl = to_front(bm_lathe([(0, 0.006), (R + 0.001, 0.006), (R + 0.001, 0.0075), (0, 0.0075)], 48), (R + 0.011, 0.0105, 0)); weld([br_, mesh_obj(bez.name + '_glass', gl, glass, parent=bez)])   # glass sits in the bezel's rebate
   def hand(nm, Lh, wd, yoff, deg, drive):
     n_ = rot_node(nm, (0, yF - yoff, dz), 'set' if nm == 'minute' else 'read', [0, 1, 0], drive=drive, deg_per_unit=30 if drive == 'clock_hour' else 6)
     o_ = [(-0.0012, -0.012), (0.0012, -0.012), (0.0011, Lh * 0.55), (wd, Lh * 0.68), (0.0008, Lh * 0.80), (0.0004, Lh), (-0.0004, Lh), (-0.0008, Lh * 0.80), (-wd, Lh * 0.68), (-0.0011, Lh * 0.55)]
@@ -262,7 +262,7 @@ def _controller(nm, loc, yaw):
   # buttons (plain caps, no symbols), two shoulder buttons. Lies on its grips and front edge.
   n = content(nm, 'wireless game controller', 'tool', ['hold', 'press', 'steer', 'vibrate', 'charge'], ROOT, loc, (0, 0, yaw), port='usb_c', battery_wh=3.7)
   blk = plastic('ctrl', (0.03, 0.03, 0.032), 0.55); rub = plastic('ctrlrub', (0.05, 0.05, 0.052), 0.8); grey = plastic('ctrlbtn', (0.11, 0.11, 0.115), 0.4)
-  mesh_obj(n.name + '_body', rrect_slab(0.106, 0.060, 0.032, 0.022, 0.010, (0, 0.012, 0.0)), blk, parent=n)
+  cparts = [mesh_obj(n.name + '_body', rrect_slab(0.106, 0.060, 0.032, 0.022, 0.010, (0, 0.012, 0.0)), blk, parent=n)]
   for sx in (-1, 1):
     rr = []
     for i in range(8):
@@ -272,7 +272,8 @@ def _controller(nm, loc, yaw):
     gm = bm_loft(rr)
     zmin = min(v.co.z for v in gm.verts)
     for v in gm.verts: v.co.z -= zmin   # grip ends rest on the surface
-    mesh_obj(n.name + '_grip%d' % (sx + 1), gm, blk, parent=n)
+    cparts.append(mesh_obj(n.name + '_grip%d' % (sx + 1), gm, blk, parent=n))
+  weld(cparts)   # one moulded shell
   for k, sx in enumerate((-1, 1)):
     st = node(nm + '_stick%d' % k, (sx * 0.021, -0.004, 0.032), {'use': 'steer', 'joint': 'tilt', 'range_deg': 24, 'click': True}, parent=n)
     mesh_obj(st.name + '_post', bm_lathe([(0, 0), (0.0055, 0), (0.0055, 0.008), (0, 0.008)], 20), blk, parent=st)
@@ -363,21 +364,22 @@ def desk_telephone():
   for j in range(25):
     t = j / 24; x = -0.105 + 0.21 * t; z = 0.012 * math.sin(math.pi * t) - 0.004
     rows.append(sec_ring((x, 0, z), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.016 if 0.15 < t < 0.85 else 0.019, 0.011, 2.5, 18))
-  mesh_obj(hs.name + '_grip', bm_loft(rows), blk, parent=hs)
+  hparts = [mesh_obj(hs.name + '_grip', bm_loft(rows), blk, parent=hs)]
   for k, sx in enumerate((-1, 1)):
     cup = bm_lathe([(0, 0), (0.024, 0), (0.027, 0.012), (0.026, 0.022), (0.02, 0.025), (0, 0.022)], 40)
     for v in cup.verts: v.co = Vector((v.co.x + sx * 0.098, v.co.y, -v.co.z + 0.004))
-    mesh_obj(hs.name + ('_earcup' if sx < 0 else '_mouthcup'), cup, blk, parent=hs)
+    hparts.append(mesh_obj(hs.name + ('_earcup' if sx < 0 else '_mouthcup'), cup, blk, parent=hs))
+  weld(hparts).name = hs.name + '_shell'   # moulded handset: grip and cups are one piece
   finish_static(parts); info['parts'] += ['body', 'cradle', 'dial', 'handset']
   # coiled cord: handset end (under the transmitter) to the body's left side
   # handset cord: from under the transmitter down to the body's side (lies in loose loops)
-  c_cable('coil', 'coiled handset cord', [Vector((0.10, 0.06, 0.12)), Vector((0.13, 0.06, 0.05)), Vector((0.14, 0.03, 0.0035)), Vector((0.15, -0.04, 0.0035)), Vector((0.112, -0.05, 0.03))], 0.0035, blk, ['handset_jack'], plugged_into=['handset', 'body'])
+  c_cable('coil', 'coiled handset cord', [Vector((0.098, 0.058, 0.1055)), Vector((0.12, 0.06, 0.07)), Vector((0.13, 0.06, 0.05)), Vector((0.14, 0.03, 0.0035)), Vector((0.15, -0.04, 0.0035)), Vector((0.112, -0.05, 0.03))], 0.0035, blk, ['handset_jack'], plugged_into=['handset', 'body'])
   wc = mat_once('wcord', lambda: flat_mat('cloth line cord', (0.06, 0.05, 0.04), rough=0.75, spec=0.2))
   c_cable('line', 'line cord with wall plug', [(0.0, D_ / 2, 0.02), (0.0, D_ / 2 + 0.04, 0.003), (-0.08, D_ / 2 + 0.08, 0.003), (-0.16, D_ / 2 + 0.05, 0.003)], 0.003, wc, ['phone_line'], ends=[(1, 0.022, 0.03, 0.014, blk)], plugged_into=['use_line'])
   use_point('lift', (0, 0.055, 0.15), 'lift', target='handset', hook_switch=True)
   use_point('dial', tuple(dc + nrm * 0.006), 'dial', target=ID + '_dial', digits=10)
-  use_point('listen', (-0.098, 0.055, 0.11), 'listen', source=ID + '_handset_earcup', facing=None)
-  use_point('call', (0.098, 0.055, 0.11), 'call', earpiece=ID + '_handset_earcup', mic=ID + '_handset_mouthcup')
+  use_point('listen', (-0.098, 0.055, 0.11), 'listen', source=ID + '_handset_shell', at='left cup', facing=None)
+  use_point('call', (0.098, 0.055, 0.11), 'call', earpiece=ID + '_handset_shell', mic=ID + '_handset_shell', ear_at=[-0.098, 0.055, 0.11], mic_at=[0.098, 0.055, 0.11])
   use_point('line', (0.0, D_ / 2 + 0.001, 0.02), 'power', port='phone_line')
   globals()['KIND'] = 'device'
   era_meta(era='V', type='telephone', mass_kg=2.4, features=['bell', 'dial', 'hook_switch'], sounds=['ring', 'dial_tone', 'dial_click'], front=[0, -1])

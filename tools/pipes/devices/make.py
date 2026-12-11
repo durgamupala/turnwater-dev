@@ -105,6 +105,18 @@ def place_all(fn):
     if o == ROOT: continue
     if o.parent in (None, ROOT):
       M = o.matrix_world.copy(); o.matrix_world = fn @ M
+def weld(objs):
+  """one rigid solid from parts that are fixed into each other (a saw blade in its handle kerf, flint blades in a
+  haft groove, a crystal in its bezel rebate): the real object is their union, so the shared world-rules solids
+  test (no solid inside another) sees one body. Materials are kept per face. Returns the first object."""
+  objs = [o for o in objs if o is not None]; base = objs[0]; bpy.context.view_layer.update()
+  bm = bmesh.new(); bm.from_mesh(base.data); inv = base.matrix_world.inverted()
+  for o in objs[1:]:
+    me = o.data.copy(); me.transform(inv @ o.matrix_world); off = len(base.data.materials)
+    for m in me.materials: base.data.materials.append(m)
+    for p_ in me.polygons: p_.material_index += off
+    bm.from_mesh(me); bpy.data.meshes.remove(me); bpy.data.objects.remove(o)
+  bm.to_mesh(base.data); bm.free(); return base
 def era_meta(**kw): META.update(kw)
 
 R_ = {}

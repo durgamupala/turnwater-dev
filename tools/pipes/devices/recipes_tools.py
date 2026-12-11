@@ -130,6 +130,7 @@ def hand_saw():
       d_ = bm_lathe([(0, 0), (0.0065, 0), (0.0065, 0.0012), (0.004, 0.002), (0, 0.002)], 24)
       for v in d_.verts: v.co = Vector((v.co.x + x, v.co.y + y, zc + s_ * (0.011 + v.co.z)))
       parts.append(mesh_obj(ID + '_screw%d%d' % (k, s_ + 1), d_, brass))
+  parts = [weld(parts)]   # blade sits in the handle's kerf, screws through both: one rigid solid
   finish_static(parts); info['parts'] += ['blade', 'handle', 'screws']
   tool_point('hold', (-0.103, 0.075, zc), 'hold', grip_axis=[-0.2, 1, 0], grip='handsaw')
   tool_point('cut', (Lb / 2, 0.0, zc), 'cut', edge=[[0.01, 0.0, zc], [Lb - 0.01, 0.0, zc]], blade_normal=[0, 0, 1], cut_dir=[0, -1, 0], tpi=8)
