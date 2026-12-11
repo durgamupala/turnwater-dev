@@ -61,6 +61,26 @@ render a quick preview.
 - `animate.py`: binds clothes, hair and eyes to the rig, plays a clip, camera follow, MP4 encode.
 - `bvh.py`: reads BVH motion files (CMU) as joint positions.
 
+## Films: CPU previews and the one GPU run
+
+CPU preview of one person doing all 28 actions (about 2 seconds a frame on 4 cores, 80 minutes a person):
+
+```
+python3 build.py --char walker --mh ... --eyes ... --out out --samples 8 --res 480 --shots none \
+    --anim idle,walk,jog,run,brace,crouch,cheer,yes,talk,carry,work,fix,sit,power,cast,arms,no,lantern,hit,fall,getup,push,chop,pick,throw,roll,jump,slide
+sh reel.sh out walker        # joins the actions into walker_reel.mp4
+```
+
+The final film is the same scene and the same motion with more pixels, samples, light bounces and
+hair and grass strands: `sh gpu_film.sh <mpfb data> <eyes> out_gpu` on one NVIDIA card
+(`--gpu` uses OptiX, else CUDA; `--detail 2.5` multiplies hair and grass strands).
+What it improves: sharp 1080p frames without noise smear, fuller hair and grass, softer shadows and
+light inside skin. What it does not change: faces, cloth shapes and motion, which are fixed by the
+pipeline itself, so judge those on the CPU previews before paying for a GPU.
+
+Short clips are looped or held so every shot lasts about 2.5 seconds; walking clips cross a
+22 m path through the grass.
+
 ## How close to real it gets on CPU
 
 Good: body proportions, natural pose, skin with subsurface light, hair and braid

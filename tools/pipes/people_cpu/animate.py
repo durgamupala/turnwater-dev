@@ -27,6 +27,10 @@ ACTIONS = {
 MOVING = {"walk", "jog", "run", "crouch", "carry", "push", "slide"}
 
 
+# garments that sit close to the skin and must never sink into it
+TIGHT = ("top", "shirt", "jacket", "leggings", "shoe", "belt", "sash")
+
+
 def bind(rig_ob, body_ob, posed, wmat, bone_names, objects):
     """Body follows the rig by its own weights; everything worn copies the nearest skin's weights."""
     mod = body_ob.modifiers.new("rig", "ARMATURE")
@@ -34,12 +38,25 @@ def bind(rig_ob, body_ob, posed, wmat, bone_names, objects):
     mod.use_deform_preserve_volume = True
     body_ob.modifiers.move(len(body_ob.modifiers) - 1, 0)
     tree = cKDTree(posed)
+    # hands hang beside the hips at rest: a belt, pouch or legging must not pick up hand or arm
+    # weights there, or it tears away when the arm lifts. Sleeved tops may follow the arm, not the hand.
+    dom = np.array([bone_names[i] for i in np.argmax(wmat, axis=1)])
+    hand = np.array([n.startswith(("wrist", "finger", "metacarpal")) for n in dom])
+    arm = hand | np.array([n.startswith(("upperarm", "lowerarm")) for n in dom])
+    trees = {"upper": (cKDTree(posed[~hand]), np.where(~hand)[0]),
+             "other": (cKDTree(posed[~arm]), np.where(~arm)[0])}
     for ob in objects:
         if ob.type == "MESH":
             co = np.array([ob.matrix_world @ v.co for v in ob.data.vertices])
-            d, idx = tree.query(co, k=4)
+            if ob.name.startswith(("eye", "cornea", "Torus", "lash")):
+                d, idx = tree.query(co, k=4)
+            else:
+                t, keep = trees["upper" if ob.name.startswith(("top", "shirt", "jacket", "fur")) else "other"]
+                d, idx = t.query(co, k=6)
+                idx = keep[idx]
             w = 1.0 / (d + 0.004) ** 2
             W = (wmat[idx] * w[..., None]).sum(1) / w.sum(1, keepdims=True)
+            W = _smooth_weights(ob, W, 6)
             top = np.argsort(-W, axis=1)[:, :4]
             groups = {}
             for vi in range(len(co)):
@@ -57,6 +74,15 @@ def bind(rig_ob, body_ob, posed, wmat, bone_names, objects):
             ob.modifiers.move(len(ob.modifiers) - 1, 0)
             for cm in [x for x in ob.modifiers if x.type in ("CLOTH", "COLLISION")]:
                 ob.modifiers.remove(cm)
+            if ob.name.startswith(TIGHT):
+                # in deep bends (crouch, kneel) skin moves faster than cloth weights can follow and
+                # pokes through: push any cloth that ends up inside the body back out to its surface
+                sw = ob.modifiers.new("stay_outside", "SHRINKWRAP")
+                sw.target = body_ob
+                sw.wrap_method = "NEAREST_SURFACEPOINT"
+                sw.wrap_mode = "OUTSIDE"  # only cloth that sank in moves
+                sw.offset = 0.004 if not ob.name.startswith("shoe") else 0.002
+                ob.modifiers.move(len(ob.modifiers) - 1, 1)
         elif ob.type in ("CURVES", "CURVE"):
             if ob.type == "CURVES":
                 pts = np.empty(len(ob.data.points) * 3)
@@ -75,6 +101,42 @@ def bind(rig_ob, body_ob, posed, wmat, bone_names, objects):
             ob.parent_bone = bone
             ob.matrix_parent_inverse = (rig_ob.matrix_world @ b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted()
             ob.matrix_basis = mw
+
+
+def _smooth_weights(ob, W, iters):
+    """Average weights over mesh edges so cloth stretches smoothly instead of splitting."""
+    e = np.empty(len(ob.data.edges) * 2, dtype=np.int64)
+    ob.data.edges.foreach_get("vertices", e)
+    e = e.reshape(-1, 2)
+    if len(e) == 0:
+        return W
+    n = len(W)
+    for _ in range(iters):
+        acc = np.zeros_like(W)
+        cnt = np.zeros(n)
+        np.add.at(acc, e[:, 0], W[e[:, 1]])
+        np.add.at(acc, e[:, 1], W[e[:, 0]])
+        np.add.at(cnt, e[:, 0], 1)
+        np.add.at(cnt, e[:, 1], 1)
+        nb = acc / np.maximum(cnt, 1)[:, None]
+        W = np.where(cnt[:, None] > 0, 0.5 * W + 0.5 * nb, W)
+    return W
+
+
+def clip_frames(lib, clip, fps=24):
+    """Length of one play of a clip, in frames."""
+    j = lib.g.j
+    a = lib.anims[clip]
+    t = max(j["accessors"][sm["input"]].get("max", [0])[0] for sm in a["samplers"])
+    return int(t * fps) + 1
+
+
+def shot_plan(lib, act, clip, fps=24, min_seconds=2.5):
+    """How many times to play a clip and how long to hold its last pose, so every shot can be watched."""
+    n = clip_frames(lib, clip, fps)
+    if act in MOVING or "Loop" in clip:
+        return max(2, -(-int(min_seconds * fps) // n)), 0
+    return 1, fps // 2
 
 
 def _travel_speed(P, lib):
@@ -145,8 +207,11 @@ def follow_camera(cam, path, frame0, top, offset=(2.2, -3.9, 0.0), lens=50, smoo
     for a in (0, 1):
         pad = np.pad(p[:, a], (smooth, smooth), mode="edge")
         p[:, a] = np.convolve(pad, k, mode="same")[smooth:-smooth]
+    # aim at the hips height, slowly, so crouches, falls and rolls stay framed
+    zs = np.convolve(np.pad(p[:, 2], (24, 24), mode="edge"), np.ones(24) / 24, mode="same")[24:-24]
+    zs = np.clip(zs * (0.52 / 0.55), top * 0.22, top * 0.52)
     for i, h in enumerate(p):
-        aim = Vector((h[0], h[1], top * 0.52))
+        aim = Vector((h[0], h[1], zs[i]))
         cam.location = aim + Vector(offset) + Vector((0, 0, top * 0.08))
         cam.rotation_euler = (aim - cam.location).to_track_quat("-Z", "Y").to_euler()
         cam.keyframe_insert("location", frame=frame0 + i)

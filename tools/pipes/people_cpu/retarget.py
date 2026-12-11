@@ -134,6 +134,8 @@ class Retarget:
         leg = lambda P: np.linalg.norm(P["hipL"] - P["kneeL"]) + np.linalg.norm(P["kneeL"] - P["ankleL"])
         self.scale = leg(self.rest) / leg(src_rest_points)
         self.src_hip0 = src_rest_points["hips"].copy()
+        self.src_feet0 = min(src_rest_points[k][2] for k in ("ankleL", "ankleR", "ballL", "ballR"))
+        self.rest_feet = min(self.rest[k][2] for k in ("ankleL", "ankleR", "ballL", "ballR"))
         self.prev_side = {}
         order, seen = [], set()
 
@@ -180,8 +182,31 @@ class Retarget:
                 want = self.rest["hips"] + (P["hips"] - self.src_hip0) * self.scale + np.asarray(root_offset)
                 # the root bone's head is not at the hips: move it so that the hips land where wanted
                 hips_now = rest_head + D[b.name] @ (self.rest["hips"] - rest_head)
-                loc = Rb.T @ (want - hips_now)
+                head = rest_head + (want - hips_now)
+                # keep the feet on the ground the way the recording does: limbs of other lengths
+                # would otherwise sink the feet into the ground or lift them off it
+                feet = self._posed_feet(D, head)
+                src_feet = min(P[k][2] for k in ("ankleL", "ankleR", "ballL", "ballR"))
+                want_feet = self.rest_feet + (src_feet - self.src_feet0) * self.scale
+                head[2] += want_feet - feet
+                loc = Rb.T @ (head - rest_head)
                 pb.location = Vector(loc.tolist())
+
+    def _posed_feet(self, D, root_head):
+        """Lowest foot point (ankle or ball) of the rig posed by the world deltas D."""
+        heads = {}
+        for b in self.order:
+            if b.parent is None:
+                heads[b.name] = root_head
+            else:
+                p = b.parent
+                heads[b.name] = heads[p.name] + D[p.name] @ (np.array(b.head_local) - np.array(p.head_local))
+        z = []
+        for s in ("L", "R"):
+            f = self.rig.data.bones[f"foot.{s}"]
+            h = heads[f.name]
+            z += [h[2], (h + D[f.name] @ (np.array(f.tail_local) - np.array(f.head_local)))[2]]
+        return min(z)
 
     def key(self, frame):
         for pb in self.rig.pose.bones:

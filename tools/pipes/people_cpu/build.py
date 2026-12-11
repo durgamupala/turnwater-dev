@@ -197,12 +197,35 @@ def fit_mhclo(mhclo_path, base_mh_verts):
 
 # ---------------------------------------------------------------- scene
 
+GPU = False
+
+
 def setup_scene(out_res, samples):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
+    if GPU:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        for kind in ("OPTIX", "CUDA"):
+            try:
+                prefs.compute_device_type = kind
+                prefs.get_devices()
+                devs = [d for d in prefs.devices if d.type == kind]
+            except Exception:
+                devs = []
+            if devs:
+                for d in prefs.devices:
+                    d.use = d.type == kind
+                sc.cycles.device = "GPU"
+                print("rendering on", kind, [d.name for d in devs], flush=True)
+                break
+        else:
+            print("no GPU found, rendering on CPU", flush=True)
     sc.cycles.samples = samples
     sc.cycles.use_denoising = True
+    # the cornea is a glass lens: with caustics on it focuses the sun onto the iris and the eyes glow
+    sc.cycles.caustics_refractive = False
+    sc.cycles.caustics_reflective = False
     try:
         sc.cycles.denoiser = "OPENIMAGEDENOISE"
     except Exception:
@@ -301,9 +324,17 @@ def main():
     ap.add_argument("--fps", type=int, default=24)
     ap.add_argument("--max-frames", type=int, default=0, help="limit frames per shot (tests)")
     ap.add_argument("--every", type=int, default=1, help="render every n-th frame (tests)")
+    ap.add_argument("--gpu", action="store_true", help="render on an NVIDIA GPU (OptiX, else CUDA)")
+    ap.add_argument("--detail", type=float, default=1.0, help="hair and grass density multiplier")
     args = ap.parse_args()
     cast = json.load(open(os.path.join(HERE, "characters.json")))["cast"]
     ch = next(c for c in cast if c["id"] == args.char)
+    global GPU
+    GPU = args.gpu
+    scene.DETAIL = args.detail
+    for k in ("hair", "beard"):
+        if "count" in ch.get(k, {}):
+            ch[k]["count"] = int(ch[k]["count"] * args.detail)
     os.makedirs(args.out, exist_ok=True)
     reset()
 
@@ -438,12 +469,18 @@ def film(args, ch, sc, rig_ob, body_ob, posed, wmat, bone_names, worn, body_v_id
     top = posed[body_v_idx, 2].max()
     actions = args.anim.split(",")
     moving = [a for a in actions if a in animate.MOVING]
-    scene.build(path=(-7.0, 7.0) if moving else None)
+    scene.build(path=(-11.0, 11.0) if moving else None)
     add_fill_light()
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)
     sc.camera = cam
-    sc.render.resolution_x, sc.render.resolution_y = args.res, int(args.res * 9 / 16) if args.res > 0 else 360
+    sc.render.resolution_x, sc.render.resolution_y = args.res, int(args.res * 9 / 32) * 2 if args.res > 0 else 360
+    # keep the scene loaded between frames: only the pose changes, so this saves the rebuild each frame
+    sc.render.use_persistent_data = True
+    if args.samples <= 16:
+        # preview films: fewer light bounces, the difference is hard to see at this size
+        sc.cycles.max_bounces = 4
+        sc.cycles.transparent_max_bounces = 8
     sc.render.fps = args.fps
     shots = []
     for act in actions:
@@ -451,10 +488,13 @@ def film(args, ch, sc, rig_ob, body_ob, posed, wmat, bone_names, worn, body_v_id
         animate.clear(rig_ob)
         cam.animation_data_clear()
         mv = act in animate.MOVING
-        loops = 2 if mv or "Loop" in clip else 1
+        loops, hold = animate.shot_plan(lib, act, clip, fps=args.fps)
         end, path = animate.play(rig_ob, lib, rt, clip, loops=loops, moving=mv)
+        if hold:
+            path = np.concatenate([path, np.repeat(path[-1:], hold, axis=0)])
+            end += hold
         animate.follow_camera(cam, path, 1, top, offset=(2.6, -4.2, 0.0) if mv else (1.9, -3.6, 0.0),
-                              lens=45 if mv else 50)
+                              lens=45 if mv else 40)
         last = end if not args.max_frames else min(end, args.max_frames)
         if args.blend:
             bpy.ops.wm.save_as_mainfile(filepath=os.path.join(args.out, f"{ch['id']}_{act}.blend"))

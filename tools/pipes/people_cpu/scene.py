@@ -23,7 +23,9 @@ def _fbm2(x, y, seed, octaves=5):
     return out
 
 
-PATH = None  # (y0, y1): a walkway along x = 0 kept level and clear, for shots where people move
+PATH = None
+# grass density multiplier: 1 for CPU, 2 or more for a final GPU render
+DETAIL = 1.0  # (y0, y1): a walkway along x = 0 kept level and clear, for shots where people move
 
 
 def clear_dist(X, Y):
@@ -130,7 +132,8 @@ def ground_material():
 def grass(tinfo, avoid_r=0.35, radius=7.0, n=70000, seed=9):
     """Dry grass in clumps, thinner near the feet where people walk."""
     rng = np.random.default_rng(seed)
-    centres = rng.uniform(-radius, radius, (900, 2))
+    n = int(n * DETAIL)
+    centres = rng.uniform(-radius, radius, (int(900 * DETAIL), 2))
     pts = []
     for c in centres:
         k = rng.integers(20, 120)
