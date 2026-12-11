@@ -116,7 +116,7 @@ if PLACE == 'floor' and front: PLACE = 'wall'
 
 # ---- the room. Item at the origin, its front toward -y. Back wall behind it, window in the left wall.
 if ROOM == 'hut':
-  floor_m = scan_mat('earth floor', os.environ.get('FLOOR', 'clay_floor_001'), tint=(0.62, 0.58, 0.54), sat=0.55)
+  floor_m = scan_mat('earth floor', os.environ.get('FLOOR', 'clay_floor_001'), os.environ.get('FLOOR_RES', '4k'), tint=(0.62, 0.58, 0.54), sat=0.55)   # 2k read soft next to sharp props (paste focus x1.6-4.1 on era I tools)
   wall_m = scan_mat('daub wall', os.environ.get('WALL', 'clay_plaster'), tint=(0.8, 0.78, 0.76), sat=0.45)
   H_room = 2.2
 else:
@@ -218,6 +218,7 @@ try: os.remove(tmp_)
 except OSError: pass
 sc.render.resolution_percentage = 100; sc.cycles.samples = smp
 sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)
+json.dump({'surface': 'hard', 'room': ROOM, 'place': PLACE}, open(OUT + '.meta.json', 'w'))   # paste_gate: floors/tables are hard surfaces, a clean base line is right there
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa'))
 if float(os.environ.get('CAMERA_POST', '1')) > 0:
   import camera_post
