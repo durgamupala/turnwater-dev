@@ -61,7 +61,7 @@ def plant(glb, pos, height, yaw=0.0):
   only, scaled to height, its scan materials kept out of the atlas bake (tw_keep)"""
   import os as _os
   f_ = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)) if '__file__' in globals() else '', glb)
-  for root_ in (_os.environ.get('SCATTER_BL', ''), '/workspace/src/assets/scatter_bl', _os.path.join(_os.getcwd(), 'assets', 'scatter_bl'), '/home/user/turnwater-dev/assets/scatter_bl'):
+  for root_ in (_os.environ.get('SCATTER_BL', ''), _os.path.join(_os.environ.get('SRC', '/nonexistent'), 'assets', 'scatter_bl'), '/workspace/src/assets/scatter_bl', _os.path.join(_os.getcwd(), 'assets', 'scatter_bl'), '/home/user/turnwater-dev/assets/scatter_bl'):
     if root_ and _os.path.exists(_os.path.join(root_, glb)): f_ = _os.path.join(root_, glb); break
   if not _os.path.exists(f_): print('PLANT_MISSING', glb); return []
   b0 = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f_); new_ = [o for o in set(bpy.data.objects) - b0]
