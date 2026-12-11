@@ -1,0 +1,309 @@
+{
+ "id": "v2_salt_shore_malodi",
+ "name": "malodi",
+ "size": 1.0,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "fired clay pottery surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   1.0,
+   1.0,
+   0.394
+  ],
+  "mass_kg": 10.86,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "ochre film",
+     "material": "ochre",
+     "shape": "sheet",
+     "c": [
+      0,
+      0,
+      0.001
+     ],
+     "size": [
+      1.0,
+      1.0,
+      0.002
+     ]
+    },
+    {
+     "id": "P2",
+     "name": "shell vessel",
+     "material": "shell",
+     "shape": "bowl",
+     "c": [
+      0,
+      0,
+      0.002
+     ],
+     "r": 0.077,
+     "depth": 0.071,
+     "wall": 0.03
+    },
+    {
+     "id": "P3",
+     "name": "animal fat fuel",
+     "material": "animal_fat",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.138
+     ],
+     "size": [
+      0.13,
+      0.13,
+      0.13
+     ]
+    },
+    {
+     "id": "P4",
+     "name": "grass fibre",
+     "material": "grass",
+     "shape": "cord",
+     "pts": [
+      [
+       0.06,
+       0.0,
+       0.203
+      ],
+      [
+       0.0328,
+       0.0502,
+       0.2129
+      ],
+      [
+       -0.0241,
+       0.0549,
+       0.2228
+      ],
+      [
+       -0.0592,
+       0.0099,
+       0.2328
+      ],
+      [
+       -0.0406,
+       -0.0441,
+       0.2427
+      ],
+      [
+       0.0147,
+       -0.0582,
+       0.2526
+      ],
+      [
+       0.0567,
+       -0.0195,
+       0.2625
+      ],
+      [
+       0.0473,
+       0.0369,
+       0.2724
+      ],
+      [
+       -0.005,
+       0.0598,
+       0.2824
+      ],
+      [
+       -0.0528,
+       0.0286,
+       0.2923
+      ],
+      [
+       -0.0528,
+       -0.0286,
+       0.3022
+      ],
+      [
+       -0.005,
+       -0.0598,
+       0.3121
+      ],
+      [
+       0.0473,
+       -0.0369,
+       0.322
+      ],
+      [
+       0.0567,
+       0.0195,
+       0.332
+      ],
+      [
+       0.0147,
+       0.0582,
+       0.3419
+      ],
+      [
+       -0.0406,
+       0.0441,
+       0.3518
+      ],
+      [
+       -0.0592,
+       -0.0099,
+       0.3617
+      ],
+      [
+       -0.0241,
+       -0.0549,
+       0.3717
+      ],
+      [
+       0.0328,
+       -0.0502,
+       0.3816
+      ],
+      [
+       0.06,
+       -0.0,
+       0.3915
+      ]
+     ],
+     "r": 0.0025,
+     "flexible": true
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      0.002
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "grass",
+     "wraps": 16,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    },
+    {
+     "id": "J2",
+     "a": "P3",
+     "b": "P4",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      0.203
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "grass",
+     "wraps": 16,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    }
+   ],
+   "function": {
+    "kind": "record_years",
+    "cord_N": 7.9,
+    "holds_L": 0.5,
+    "dry_store": 0.05,
+    "sealed": 0.0,
+    "boil": 0.0,
+    "record_years": 30000.0
+   },
+   "uses": [
+    {
+     "kind": "hold",
+     "at": [
+      0.0,
+      0.0,
+      0.31520000000000004
+     ]
+    },
+    {
+     "kind": "read",
+     "at": [
+      0.0,
+      0.0,
+      0.31520000000000004
+     ]
+    },
+    {
+     "kind": "store",
+     "at": [
+      0.0,
+      0.0,
+      0.31520000000000004
+     ]
+    }
+   ],
+   "bowl_c": "base",
+   "densities": {
+    "ochre": 3000,
+    "shell": 2700,
+    "animal_fat": 900,
+    "grass": 100
+   }
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "coloured earth with fat or resin stays where it is put",
+  "how": "make P1: ground and painted ochre into a film (length 1.0, width 1.0, thickness 0.002); make P2: natural hollow shell into a hollow (inner_radius 0.047, height 0.071, wall 0.03); make P3: gathered animal fat into a lump (approx_size 0.13); make P4: bundled grass into a fibre (length 4.0, diameter 0.005); join P2 to P1: lashing; join P3 to P1: held inside or set on (contents, not fastened); join P4 to P1: lashing",
+  "does": "holds 7 N, holds 0.5 litres, keeps marks 30000 years",
+  "numbers": {
+   "sigma_MPa": 10,
+   "efficiency": 0.08,
+   "F_N": 7.854,
+   "L": 0.5,
+   "heatproof": true,
+   "years": 30000.0
+  }
+ },
+ "engine": {
+  "need": "record_years",
+  "gaps_closed": {
+   "memory": 0.251,
+   "foresee": 0.087
+  },
+  "people": "Fapi",
+  "place": "salt_shore",
+  "materials": [
+   "animal_fat",
+   "grass",
+   "ochre",
+   "shell"
+  ],
+  "kind": "invention",
+  "name": "malodi"
+ }
+}

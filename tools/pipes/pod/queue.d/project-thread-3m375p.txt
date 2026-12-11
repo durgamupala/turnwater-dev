@@ -1,0 +1,1 @@
+sndw: mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)

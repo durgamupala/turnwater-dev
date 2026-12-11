@@ -1,0 +1,112 @@
+{
+ "id": "v2_dry_plain_sogu",
+ "name": "sogu",
+ "size": 0.204,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "fired clay pottery surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   0.139,
+   0.139,
+   0.204
+  ],
+  "mass_kg": 2.5,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "clay lump",
+     "material": "clay",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.0325
+     ],
+     "size": [
+      0.065,
+      0.065,
+      0.065
+     ]
+    },
+    {
+     "id": "P2",
+     "name": "oak fuel",
+     "material": "oak",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.1345
+     ],
+     "size": [
+      0.139,
+      0.139,
+      0.139
+     ]
+    }
+   ],
+   "joints": [],
+   "function": {
+    "kind": "kiln",
+    "fire_T": 1050,
+    "heat_W": 3000.0,
+    "kiln": 1.0,
+    "mould": 1.0
+   },
+   "uses": [
+    {
+     "kind": "heat",
+     "at": [
+      0.0,
+      0.0,
+      0.1632
+     ]
+    }
+   ],
+   "bowl_c": "base",
+   "densities": {
+    "clay": 1800,
+    "oak": 750
+   }
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "fire can be made and kept; it cooks, warms and lights",
+  "how": "make P1: gathered clay into a lump (approx_size 0.065); make P2: gathered oak into a lump (approx_size 0.139); join P2 to P1: held inside or set on (contents, not fastened)",
+  "does": "fires to 1050 C",
+  "numbers": {
+   "T_C": 1050
+  }
+ },
+ "engine": {
+  "need": "kiln",
+  "gaps_closed": {},
+  "people": "Huto",
+  "place": "dry_plain",
+  "materials": [
+   "clay",
+   "oak"
+  ],
+  "kind": "invention",
+  "name": "sogu"
+ }
+}

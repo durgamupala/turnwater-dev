@@ -13,6 +13,7 @@ try:
   sc.cycles.device = 'GPU'
 except Exception: pass
 sc.cycles.samples = 64; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = RES
+sc.cycles.transparent_max_bounces = 64   # dense alpha cut-outs (grass clumps, crowns, wheat) went black past the default 8 layers (animals/plants thread 11 Dec)
 VIEW = os.environ.get('VIEW', 'AgX'); sc.view_settings.view_transform = VIEW; sc.view_settings.look = 'AgX - Medium High Contrast' if VIEW == 'AgX' else 'None'   # VIEW lab: AgX bleaches bright tops (top_check)
 sky = json.load(open(os.path.join(SKY, 'sky.json')))['times'][T]; YAW = math.radians(sky.get('yaw_deg', 0))
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
@@ -49,6 +50,15 @@ if BP and not STUDIO:
   _gr = (_el < math.radians(-8)) & (_el > math.radians(-40)); _Lg = _rgb[_gr].reshape(-1, 3).mean(0)
   BP_ALBEDO = _np.clip(math.pi * _Lg / _np.maximum(_E, 1e-4), 0.02, 0.6); print('BP_ALBEDO', [round(float(x), 3) for x in BP_ALBEDO])
   BP_RGB_SMALL, BP_E, BP_EL = _rgb, _E, _el
+  _fd = float(os.environ.get('SKY_FILL_SAT', '0.35'))   # dry_hay_field sledge: cast +0.090 at 1.0, +0.035 at 0.45
+  if _fd < 1.0:
+    # the plate's shade is warmed by sunlit ground and haze; our subject's shade saw the raw blue dome (paste_gate
+    # shade cast +0.09..0.13 on open plates). Light the scene with a less saturated dome; the camera still sees the
+    # photo itself (Light Path: camera rays get the original).
+    lp_ = nt.nodes.new('ShaderNodeLightPath'); hs_w = nt.nodes.new('ShaderNodeHueSaturation'); hs_w.inputs['Saturation'].default_value = _fd
+    mx_w = nt.nodes.new('ShaderNodeMix'); mx_w.data_type = 'RGBA'; nt.links.new(env.outputs[0], hs_w.inputs['Color'])
+    nt.links.new(lp_.outputs['Is Camera Ray'], mx_w.inputs[0]); nt.links.new(hs_w.outputs['Color'], mx_w.inputs[6]); nt.links.new(env.outputs[0], mx_w.inputs[7])
+    nt.links.new(mx_w.outputs[2], nt.nodes['Background'].inputs[0])
 d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el), math.sin(el))); sun.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)
 obs = [o for o in set(bpy.data.objects) - before]
@@ -82,8 +92,24 @@ if WL and not STUDIO:   # boats are photographed afloat: the ground becomes open
   g.location.z = lo.z + float(WL); g.is_shadow_catcher = False
   mw = bpy.data.materials.new('water'); mw.use_nodes = True; nw = mw.node_tree.nodes; Lw = mw.node_tree.links; bw = nw['Principled BSDF']
   bw.inputs['Base Color'].default_value = (0.012, 0.016, 0.01, 1); bw.inputs['Roughness'].default_value = 0.07; bw.inputs['IOR'].default_value = 1.333
-  nz = nw.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6.0 / max(0.5, size) * 4; nz.inputs['Detail'].default_value = 6
-  bm_ = nw.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = 0.3; Lw.new(nz.outputs['Fac'], bm_.inputs['Height']); Lw.new(bm_.outputs['Normal'], bw.inputs['Normal'])
+  # ripples in METRES (object coords; the old Generated-coord noise was ~375 m across on a 15 m ship's 600 m sheet, so the
+  # water read as a flat saturated mirror of the sky; build thread vehicles28): wind chop ~0.5-1.5 m + capillaries ~5 cm,
+  # stretched across the wind; the hull's dark reflection comes for free once the surface is broken up
+  tcw = nw.new('ShaderNodeTexCoord'); mpw = nw.new('ShaderNodeMapping'); mpw.inputs['Scale'].default_value = (1.0, 2.2, 1.0); Lw.new(tcw.outputs['Object'], mpw.inputs[0])
+  nz = nw.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = float(os.environ.get('RIPPLE_SCALE', '1.2')); nz.inputs['Detail'].default_value = 8; nz.inputs['Roughness'].default_value = 0.62; Lw.new(mpw.outputs[0], nz.inputs['Vector'])
+  nz2 = nw.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 18.0; nz2.inputs['Detail'].default_value = 4; Lw.new(mpw.outputs[0], nz2.inputs['Vector'])
+  bm_ = nw.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = float(os.environ.get('RIPPLE', '0.35')); bm_.inputs['Distance'].default_value = 0.05; Lw.new(nz.outputs['Fac'], bm_.inputs['Height'])
+  bm2_ = nw.new('ShaderNodeBump'); bm2_.inputs['Strength'].default_value = 0.15; bm2_.inputs['Distance'].default_value = 0.01; Lw.new(nz2.outputs['Fac'], bm2_.inputs['Height']); Lw.new(bm_.outputs['Normal'], bm2_.inputs['Normal'])
+  Lw.new(bm2_.outputs['Normal'], bw.inputs['Normal'])
+  if 'BP_RGB_SMALL' in globals():
+    # body colour from the photographed place's own water/ground near the horizon in the view direction (green-grey
+    # harbour water vs our saturated blue); scattered light only, the mirror part is Fresnel on top
+    _azv = (phi + math.radians(float(os.environ.get('SUN_OFF_DEG', '35'))) + math.pi) % (2 * math.pi); _w = BP_RGB_SMALL.shape[1]
+    _cols = (_np.arange(_w) + 0.5) / _w * 2 * math.pi; _cm = _np.abs((_cols - _azv + math.pi) % (2 * math.pi) - math.pi) < math.radians(45)
+    _rm = (BP_EL < math.radians(-3)) & (BP_EL > math.radians(-30)); _Lw = _np.median(BP_RGB_SMALL[_rm][:, _cm].reshape(-1, 3), 0)
+    _aw = _np.clip(math.pi * _Lw / _np.maximum(BP_E, 1e-4) * 0.35, 0.004, 0.12)   # most of what is seen on water is reflection: the body is darker
+    bw.inputs['Base Color'].default_value = (float(_aw[0]), float(_aw[1]), float(_aw[2]), 1); bw.inputs['Roughness'].default_value = 0.1
+    print('WATER_BODY', [round(float(x), 3) for x in _aw])
   g.data.materials[0] = mw
   # no water inside the hull: cut the boat's waterline outline (2D convex hull of the hull points at the waterline) out of
   # the water sheet (vehicles4: the dugout's floor sat below the waterline and the boat read as flooded and black inside)
@@ -102,6 +128,10 @@ if WL and not STUDIO:   # boats are photographed afloat: the ground becomes open
     vs_ = [(x, y, wl_ - 1.0) for x, y in hull_] + [(x, y, wl_ + 1.0) for x, y in hull_]
     fs_ = [tuple(range(n_ - 1, -1, -1)), tuple(range(n_, 2 * n_))] + [(k, (k + 1) % n_, n_ + (k + 1) % n_, n_ + k) for k in range(n_)]
     cm_ = bpy.data.meshes.new('cut'); cm_.from_pydata(vs_, [], fs_); cm_.update(); co_ = bpy.data.objects.new('cut', cm_); sc.collection.objects.link(co_)
+    # cut a fine grid, not the single 600 m quad: the exact boolean left one huge n-gon around the hole whose
+    # triangulation dropped wedges, rendered as black triangles beside the hull (build thread vehicles38 plank boat)
+    import bmesh as _bm
+    _b = _bm.new(); _b.from_mesh(g.data); _bm.ops.subdivide_edges(_b, edges=_b.edges[:], cuts=96, use_grid_fill=True); _b.to_mesh(g.data); _b.free()
     bo_ = g.modifiers.new('cut', 'BOOLEAN'); bo_.operation = 'DIFFERENCE'; bo_.object = co_; bo_.solver = 'EXACT'
     bpy.context.view_layer.objects.active = g; bpy.ops.object.modifier_apply(modifier='cut'); bpy.data.objects.remove(co_)
 if STUDIO:   # neutral seamless backdrop, as museum/reference photos are shot: mid-grey matte, soft light
@@ -127,9 +157,22 @@ for o in [x for x in bpy.data.objects if x.get('tw') is not None]:     # live ob
     if '"building"' in tw_: want += math.radians(float(os.environ.get('FRONT_TURN', '15')))   # three-quarter view, as photographed
     o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(want - _j.loads(tw_)['front_az'], 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
     bpy.context.view_layer.update()
+if os.environ.get('SIDE_ON'):   # build thread 11 Dec: bicycles/cars are photographed in profile; turn the subject (not the camera, so light stays) so its -Y side faces the lens, then SIDE_ON degrees toward three-quarter
+  want = math.atan2(math.sin(az), -math.cos(az)) + math.pi / 2 + math.radians(float(os.environ['SIDE_ON']))
+  _roots = set()
+  for o in ms:
+    try: _r = o
+    except ReferenceError: continue
+    while _r.parent is not None: _r = _r.parent
+    _roots.add(_r)
+  for o in _roots:
+    o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(want, 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
+  bpy.context.view_layer.update()
+  pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]; lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
 BUILDING = any(isinstance(o.get('tw'), str) and '"building"' in o.get('tw') for o in bpy.data.objects)
 SPEC_MAX = float(os.environ.get('SPEC_MAX', '0.2' if not STUDIO else '9'))
-for m_ in {sl.material for o in bpy.data.objects if o.type == 'MESH' and o != g for sl in o.material_slots if sl.material and sl.material.use_nodes}:
+import re as _re; _GLOSSY = _re.compile(os.environ.get('GLOSSY_OK', r'flint|chert|obsidian|wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair'), _re.I)   # same list as qa/low_spec.py
+for m_ in {sl.material for o in bpy.data.objects if o.type == 'MESH' and o != g for sl in o.material_slots if sl.material and sl.material.use_nodes and not _GLOSSY.search(sl.material.name)}:
   # field: rough wood/stone/hide tops mirrored the bright sky at the grazing view and read grey-white, then the meter
   # darkened the rest (build thread 11 Dec: ladder control rung tops luma 0.66 sat 0.06 vs brown sides). Cap dielectric
   # specular on the subject; metals keep theirs.
@@ -161,6 +204,15 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   oo = nd.new('ShaderNodeOutputMaterial'); Ld.new(mx.outputs[0], oo.inputs['Surface'])
   dp.data.materials.append(md); dp.visible_shadow = False
   print('CONTACT_AO', len(low), 'pts r', round(rr, 3)); CONTACT_PTS = low; CONTACT_H = H_
+if GROUNDED and float(os.environ.get('GROUND_BOUNCE', '1')) > 0 and 'BP_ALBEDO' in globals():
+  # sunlit ground bounce in the photo's own ground colour (build thread 11 Dec: paste_gate 'subject shade bluer than
+  # the scene shade' +0.12 on farm_road/dry_hay_field). The shadow catcher does not bounce light, so the subject's shaded
+  # side saw only the blue dome. An unseen disc (camera rays off) of the backplate ground albedo lights it from below.
+  bpy.ops.mesh.primitive_circle_add(vertices=64, radius=max(6.0, 5 * size), fill_type='NGON', location=(c.x, c.y, g.location.z + 0.0002)); gb_ = bpy.context.object; gb_.name = 'ground_bounce'; gb_['tw_aux'] = 1
+  gb_.visible_camera = False; gb_.visible_shadow = False
+  mb_ = bpy.data.materials.new('ground_bounce'); mb_.use_nodes = True; pb_ = mb_.node_tree.nodes['Principled BSDF']
+  pb_.inputs['Base Color'].default_value = (float(BP_ALBEDO[0]), float(BP_ALBEDO[1]), float(BP_ALBEDO[2]), 1); pb_.inputs['Roughness'].default_value = 1.0; pb_.inputs['Specular IOR Level'].default_value = 0.0
+  gb_.data.materials.append(mb_)
 if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' in globals():
   # owner 11 Dec "objects look placed/pasted": the shadow catcher shows the HDRI dome's ground, projected from infinity,
   # soft and with the wrong perspective, so the subject sat sharp on a blur (build thread paste_gate focus_ratio 1.5-1.7).
@@ -176,7 +228,7 @@ if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' i
     dd_ = float(_np.abs(m0_ / m0_.sum() - _bc).sum())
     if _best is None or dd_ < _best[0]: _best = (dd_, nm_, m0_)
   _bpn = os.path.basename(BP).lower()
-  _byname = 'forest_floor' if 'epping' in _bpn else 'forest_leaves_02' if any(w in _bpn for w in ('forest', 'grove', 'wood')) else 'sparse_grass' if any(w in _bpn for w in ('meadow', 'field', 'grass')) else 'coast_sand_01' if any(w in _bpn for w in ('beach', 'coast', 'sand')) else None
+  _byname = 'forest_floor' if 'epping' in _bpn else 'forest_leaves_02' if any(w in _bpn for w in ('forest', 'grove', 'wood')) else 'sparse_grass' if any(w in _bpn for w in ('meadow', 'field', 'grass')) else 'coast_sand_01' if any(w in _bpn for w in ('beach', 'coast', 'sand')) else 'coast_land_rocks_01' if any(w in _bpn for w in ('wreck', 'rocks', 'cliff', 'rock')) else os.environ.get('GROUND_PATCH_SCAN') or None
   GP = os.environ.get('GROUND_PATCH_TEX', _byname or (_best[1] if _best else 'forest_ground_04')); _tm = _best[2] if _best and _best[1] == GP else None
   cache_ = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), 'ground'); os.makedirs(cache_, exist_ok=True); maps_ = {}; tile_ = 3.0
   try:
@@ -326,7 +378,7 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
   NE = int(os.environ.get('FIELD_EDGE', '0')) if FOOT_R > 0 else 0
   # contact cover: small clumps hugging the footprint of non-round things (runners, rims, bases sit IN the litter)
   CP_ = globals().get('CONTACT_PTS'); CH_ = globals().get('CONTACT_H', dims.z)
-  NC = int(os.environ.get('FIELD_CONTACT', str(int(min(70, max(16, 25 * (dims.x + dims.y)))) if GROUNDED and CP_ is not None and FOOT_R == 0 else 0)))   # default on under BACKPLATE: clumps at the touching points (11 Dec: the giant pale cover in vehicles11/12 was the dry_branches pile asset, now never in the default set)
+  NC = int(os.environ.get('FIELD_CONTACT', str(int(min(70, max(16, 25 * (dims.x + dims.y)))) if GROUNDED and CP_ is not None and FOOT_R == 0 and dims.z >= 0.12 else 0)))   # objects under 12 cm: clumps shrink to dark specks that read as insects (fire stones 11 Dec)   # default on under BACKPLATE: clumps at the touching points (11 Dec: the giant pale cover in vehicles11/12 was the dry_branches pile asset, now never in the default set)
   # FIELD_DRY: share of clumps that are summer-dry (straw-tan), as uncut grass round real houses is in the reference
   # photos. Base colour x Object Info colour, so each linked copy can carry its own tint (white = unchanged).
   DRY = float(os.environ.get('FIELD_DRY', '0'))
@@ -375,6 +427,76 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
       d_ = o.copy(); sc.collection.objects.link(d_); d_.location = (x_, y_, lo.z + SINK); d_.rotation_euler.z += rz; d_.scale = o.scale * s_
       if DRY > 0: d_.color = tint_
       if os.environ.get('COVER_DEBUG') and k_ % 10 == 0: bpy.context.view_layer.update(); _bb = [d_.matrix_world @ mathutils.Vector(v) for v in d_.bound_box]; print('COVER_OBJ', d_.name, [round(min(p[i] for p in _bb), 3) for i in range(3)], [round(max(p[i] for p in _bb), 3) for i in range(3)], 'subj', [round(x, 2) for x in lo], [round(x, 2) for x in hi])
+# GAP (highward thread 11 Dec): things that span a drop (footbridges, skywalks, gantries) were shot standing on a flat
+# patch, so a bridge read as a trough on the ground. GAP=f0:f1 (fractions along the subject's own long horizontal axis,
+# as it stands after SIDE_ON) cuts the ground away between them: catcher hidden, ground patch and cover dropped, and the
+# two edges become real scanned cliffs (Poly Haven GAP_CLIFF, default namaqualand_cliff_02) with their faces to the gap,
+# flat ground in the place's own colour behind. Below the span the photographed place itself shows.
+# Tried first: displaced boxes with a rock texture: read as orange clay blocks. Cutting the catcher left pale bands.
+if os.environ.get('GAP') and not STUDIO:
+  import urllib.request as _u3
+  f0_, f1_ = [float(x) for x in os.environ['GAP'].split(':')]; subj_ = set(o.name for o in ms)
+  Pg_ = _np.array([tuple(o.matrix_world @ v.co) for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 6000)]], _np.float32)
+  xyg_ = Pg_[:, :2] - Pg_[:, :2].mean(0); evg_ = _np.linalg.eigh(xyg_.T @ xyg_)[1][:, -1]
+  A_ = mathutils.Vector((float(evg_[0]), float(evg_[1]), 0)).normalized(); B_ = mathutils.Vector((-A_.y, A_.x, 0)); o2_ = mathutils.Vector((float(Pg_[:, 0].mean()), float(Pg_[:, 1].mean()), 0))
+  ta_ = xyg_ @ evg_; t0_, t1_ = float(ta_.min()), float(ta_.max()); tb_ = xyg_ @ _np.array([B_.x, B_.y]); wb_ = float(tb_.max() - tb_.min()); zg0_ = float(Pg_[:, 2].min())
+  g0_, g1_ = t0_ + f0_ * (t1_ - t0_), t0_ + f1_ * (t1_ - t0_)
+  g.hide_render = True                                                    # a drop: the shadow falls far below, out of sight
+  for o in list(bpy.data.objects):                                       # ground patch, decal, cover in the gap: gone
+    if o.type != 'MESH' or o.name in subj_ or o == g: continue
+    if o.name.startswith('ground_patch') or o.name.startswith('contact_ao'): bpy.data.objects.remove(o); continue
+    if o.get('tw_aux'): continue
+    t_ = (o.matrix_world.translation - o2_).dot(A_)
+    if g0_ - 2 < t_ < g1_ + 2: bpy.data.objects.remove(o)
+  if 'GP_MIX' in globals(): del GP_MIX
+  if os.environ.get('GAP_CLIFF', 'namaqualand_cliff_02') != 'none':
+    cn_ = os.environ.get('GAP_CLIFF', 'namaqualand_cliff_02'); cd_ = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), 'models', cn_)
+    fj_ = json.loads(_u3.urlopen(_u3.Request('https://api.polyhaven.com/files/' + cn_, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read())['gltf']['2k']['gltf']
+    for rel_, url_ in [(os.path.basename(fj_['url']), fj_['url'])] + [(k, v['url']) for k, v in fj_['include'].items()]:
+      p_ = os.path.join(cd_, rel_); os.makedirs(os.path.dirname(p_), exist_ok=True)
+      if not os.path.exists(p_): open(p_, 'wb').write(_u3.urlopen(_u3.Request(url_, headers={'User-Agent': 'tidewright-pipeline'}), timeout=300).read())
+    # ground behind each cliff top: the patch scan if one was chosen, graded to the plate's ground albedo
+    rk_ = os.environ.get('GAP_GROUND', GP if 'GP' in globals() else 'rocky_terrain_02'); mr_ = bpy.data.materials.new('gap_ground'); mr_.use_nodes = True; nr_ = mr_.node_tree.nodes; lr_ = mr_.node_tree.links; br_ = nr_['Principled BSDF']
+    tc_ = nr_.new('ShaderNodeTexCoord'); mpr_ = nr_.new('ShaderNodeMapping'); mpr_.inputs['Scale'].default_value = (1 / 2.5, 1 / 2.5, 1); lr_.new(tc_.outputs['Object'], mpr_.inputs[0])
+    for k_, dat_ in (('d', False), ('arm', True), ('n', True)):
+      f_ = os.path.join(TEX, '%s_%s.webp' % (rk_, k_))
+      if not os.path.exists(f_): continue
+      t_ = nr_.new('ShaderNodeTexImage'); t_.image = bpy.data.images.load(f_); lr_.new(mpr_.outputs[0], t_.inputs[0])
+      if dat_: t_.image.colorspace_settings.name = 'Non-Color'
+      if k_ == 'd':
+        m_ = (_np.array(t_.image.pixels[:], _np.float32).reshape(-1, 4)[::17, :3] ** 2.2).mean(0); g3_ = _np.clip(BP_ALBEDO / _np.maximum(m_, 1e-3), 0.5, 2.0) ** 0.5 if 'BP_ALBEDO' in globals() else _np.ones(3)
+        mu_ = nr_.new('ShaderNodeMix'); mu_.data_type = 'RGBA'; mu_.blend_type = 'MULTIPLY'; mu_.inputs[0].default_value = 1.0
+        lr_.new(t_.outputs[0], mu_.inputs[6]); mu_.inputs[7].default_value = (float(g3_[0]), float(g3_[1]), float(g3_[2]), 1); lr_.new(mu_.outputs[2], br_.inputs['Base Color'])
+      elif k_ == 'arm': s2_ = nr_.new('ShaderNodeSeparateColor'); lr_.new(t_.outputs[0], s2_.inputs[0]); lr_.new(s2_.outputs[1], br_.inputs['Roughness'])
+      else: nm2_ = nr_.new('ShaderNodeNormalMap'); lr_.new(t_.outputs[0], nm2_.inputs['Color']); lr_.new(nm2_.outputs[0], br_.inputs['Normal'])
+    br_.inputs['Specular IOR Level'].default_value = 0.2
+    across_ = max(24.0, 4.0 * wb_); back_ = max(40.0, 1.5 * size)
+    for sgn_, edge_ in ((-1, g0_), (1, g1_)):
+      b0_ = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(cd_, os.path.basename(fj_['url'])))
+      cms_ = [o for o in set(bpy.data.objects) - b0_ if o.type == 'MESH']; bpy.ops.object.select_all(action='DESELECT')
+      for o in cms_: o.select_set(True)
+      bpy.context.view_layer.objects.active = cms_[0]; bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')   # Poly Haven scans hang under a scaled root
+      if len(cms_) > 1: bpy.ops.object.join()
+      cl_ = bpy.context.view_layer.objects.active; cl_.name = 'gap_cliff'; cl_['tw_aux'] = 1; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+      vs_ = _np.array([tuple(v.co) for v in cl_.data.vertices], _np.float32); xy_ = vs_[:, :2] - vs_[:, :2].mean(0)
+      ev_ = _np.linalg.eigh(xy_.T @ xy_)[1][:, -1]; Px_ = mathutils.Vector((-float(ev_[1]), float(ev_[0]), 0))   # across the scan's long axis
+      ln_ = float((xy_ @ ev_).max() - (xy_ @ ev_).min()); ht_ = float(vs_[:, 2].max() - vs_[:, 2].min()); sc0_ = max(across_ / max(ln_, 1e-3), 14.0 / max(ht_, 1e-3))
+      sd_ = sum(p_.area * (p_.normal.x * Px_.x + p_.normal.y * Px_.y) for p_ in cl_.data.polygons if abs(p_.normal.z) < 0.5); fn_ = Px_ * (1 if sd_ >= 0 else -1)   # the steep side is its face
+      cv_ = cam.location - o2_; cv_.z = 0; cv_.normalize()   # an open scan shell is invisible from behind: turn each face partly to the lens
+      want_ = (A_ * (-sgn_) * 0.6 + cv_ * 0.8).normalized(); yaw_ = math.atan2(want_.y, want_.x) - math.atan2(fn_.y, fn_.x)
+      cl_.location = (-float(vs_[:, 0].mean()), -float(vs_[:, 1].mean()), 0); bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+      cl_.rotation_mode = 'XYZ'; cl_.rotation_euler = (0, 0, yaw_); cl_.scale = (sc0_, sc0_, sc0_)   # glTF imports come in QUATERNION mode: euler alone did nothing; bpy.context.view_layer.update(); bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+      vs_ = _np.array([tuple(v.co) for v in cl_.data.vertices], _np.float32); ta2_ = vs_[:, 0] * A_.x + vs_[:, 1] * A_.y
+      face_ = float(ta2_.min()) if sgn_ > 0 else float(ta2_.max()); dd_ = float(ta2_.max() - ta2_.min())
+      tw_ = ta2_ + (edge_ + sgn_ * 0.3 - face_); tb2_ = vs_[:, 0] * B_.x + vs_[:, 1] * B_.y; ld0_, ld1_ = sorted((edge_, t1_ if sgn_ > 0 else t0_))
+      fp_ = (tw_ > ld0_) & (tw_ < ld1_) & (_np.abs(tb2_) < wb_ / 2)   # rock under the landing's footprint carries it
+      top_ = float(_np.percentile(vs_[fp_, 2], float(os.environ.get('GAP_SEAT_PCT', '95')))) if fp_.sum() > 50 else float(vs_[:, 2].max())
+      top_ += float(os.environ.get('GAP_SEAT', '0.3'))   # the landing is set into the rock, not perched on its highest bump
+      cl_.location = o2_ + A_ * (edge_ + sgn_ * 0.3 - face_) + mathutils.Vector((0, 0, zg0_ + SINK - top_))
+      bpy.ops.mesh.primitive_plane_add(size=1); gr_ = bpy.context.object; gr_.name = 'gap_ground'; gr_['tw_aux'] = 1; gr_.scale = (back_, across_ * 0.9, 1)
+      gr_.rotation_euler.z = math.atan2(A_.y, A_.x); gr_.location = o2_ + A_ * (edge_ + sgn_ * (0.3 + dd_ * 0.55 + back_ / 2)) + mathutils.Vector((0, 0, zg0_ + SINK - 0.2)); gr_.data.materials.append(mr_)
+      print('GAP_CLIFF', sgn_, 'scale', round(sc0_, 2), 'depth', round(dd_, 1), 'height', round(ht_ * sc0_, 1), 'at', [round(x, 1) for x in cl_.location])
+  print('GAP', round(g0_, 2), round(g1_, 2), 'axis', [round(A_.x, 2), round(A_.y, 2)])
 # Camera metering (10 Dec: field controls - real scans through this shot - read dark and flat vs real outdoor photos,
 # luma z -1.4..-2.9, contrast z -1.8..-3.3, because a fixed exposure from measured irradiance is not how a photo is
 # taken). A camera meters the frame: exposure is set so the frame's mean output luma reaches METER (0.44, the median

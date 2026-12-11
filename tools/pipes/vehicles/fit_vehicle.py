@@ -31,12 +31,14 @@ def turn(M):
 # length to x, up to z: the spec says which extent is which (sorted), so map the model's axes onto them
 V, lo, hi, ext = ext_now()
 want = sorted(range(3), key=lambda k: -bb[k]); have = sorted(range(3), key=lambda k: -ext[k])
-if have != want:
+near_ = have[0] == want[0] and abs(math.log(max(1e-6, ext[2] / max(1e-6, ext[1])) / (bb[2] / bb[1]))) < math.log(1.25)   # width ~ height (motorcar 1.68 x 1.70): the build frame is already right; sorting would lay it on its side
+if have != want and not near_:
   P = mathutils.Matrix(((0,) * 3,) * 3)
   for w_, h_ in zip(want, have): P[w_][h_] = 1.0
   if P.determinant() < 0: P[want[2]][have[2]] = -1.0   # a proper rotation, not a mirror
   turn(P.to_4x4()); V, lo, hi, ext = ext_now(); print('AXES', have, '->', want)
 s = sum(bb[k] / ext[k] for k in range(3)) / 3   # uniform scale to the spec's size (hand-made, so a mean)
+if F['form'] == 'assembly': s = 1.0   # an invention build is already in metres, part by part: never rescale it to the engine's first-placement box
 turn(mathutils.Matrix.Translation((bb[0] / 2, bb[1] / 2, 0)) @ mathutils.Matrix.Scale(s, 4) @ mathutils.Matrix.Translation(-mathutils.Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))))
 V, lo, hi, ext = ext_now(); size = list(ext)
 
@@ -50,6 +52,21 @@ def grid():
         p = mathutils.Vector(((i + .5) * step, (j + .5) * step, (k + .5) * step)); h = tree.find_nearest(p)
         if h[0] is not None and (h[0] - p).dot(h[1]) > 0: sol[i][j][k] = True
   return step, n, sol
+def ray_columns(step, n):
+  """thin-shell hulls (planks thinner than the voxel step leak in the voxel test): per column cast rays down and take the
+  first and last wood hit as top and bottom (same units as columns())"""
+  dg = bpy.context.evaluated_depsgraph_get(); tree = BVHTree.FromObject(L0, dg); D = mathutils.Vector((0, 0, -1))
+  bot = [[None] * n[1] for _ in range(n[0])]; top = [[0] * n[1] for _ in range(n[0])]
+  for i in range(n[0]):
+    for j in range(n[1]):
+      o = mathutils.Vector(((i + .5) * step, (j + .5) * step, n[2] * step + 1.0)); hits = []
+      while True:
+        h = tree.ray_cast(o, D)
+        if h[0] is None: break
+        hits.append(h[0].z); o = h[0] + D * 1e-4
+        if len(hits) > 40: break
+      if hits: top[i][j] = int(math.ceil(max(hits) / step)); bot[i][j] = max(0, int(math.floor(min(hits) / step)))
+  return bot, top
 def columns(step, n, sol):
   """per column: lowest wood, highest wood, and the level water would stand to (priority flood over the tops)"""
   bot = [[None] * n[1] for _ in range(n[0])]; top = [[0] * n[1] for _ in range(n[0])]
@@ -57,6 +74,7 @@ def columns(step, n, sol):
     for j in range(n[1]):
       ks = [k for k in range(n[2]) if sol[i][j][k]]
       if ks: bot[i][j] = ks[0]; top[i][j] = ks[-1] + 1
+  if F['form'] in ('plankboat',): bot, top = ray_columns(step, n)
   INF = 10 ** 9; lev = [[INF] * n[1] for _ in range(n[0])]; pq = []
   for i in range(n[0]):
     for j in range(n[1]):
@@ -74,7 +92,7 @@ def columns(step, n, sol):
 step, n, sol = grid(); bot, top, lev = columns(step, n, sol)
 kind = E.get('kind', F['form'])
 held = sum(max(0, lev[i][j] - top[i][j]) for i in range(n[0]) for j in range(n[1]) if bot[i][j] is not None)
-if kind == 'boat' and F['form'] == 'dugout' and held * step ** 3 < 0.01:   # holds nothing: it is upside down
+if kind == 'boat' and F['form'] in ('dugout', 'plankboat') and not F.get('steam') and held * step ** 3 < 0.01:   # holds nothing: it is upside down
   turn(mathutils.Matrix.Translation((0, bb[1], bb[2])) @ mathutils.Matrix.Rotation(math.pi, 4, 'X')); V, lo, hi, ext = ext_now()
   step, n, sol = grid(); bot, top, lev = columns(step, n, sol); print('FLIPPED_OPEN_SIDE_UP')
 if F['form'] == 'travois':   # the crossing (where the poles come together) is the high end
@@ -87,13 +105,14 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
   import bmesh
   bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
   bm.faces.ensure_lookup_table(); seen = set(); pv = 0.0; nclosed = nopen = 0; vopen = 0.0
+  SHELL = F.get('shell_kg_m2', 0.0); SHELL_MIN = F.get('shell_min_m3', 0.03); shell_kg = 0.0; nshell = 0
   for f0 in bm.faces:
     if f0.index in seen: continue
     st_ = [f0]; comp = []
@@ -109,11 +128,18 @@ if F['form'] in ('travois', 'raft', 'sledge', 'cart'):
     for f in comp:   # signed volume by fan tetrahedra from a point on the part itself
       vs_ = [v.co for v in f.verts]
       for t in range(1, len(vs_) - 1): v6 += (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o))
-    if closed: pv += abs(v6) / 6; nclosed += 1
-    else: nopen += 1; vopen += abs(v6) / 6
+    if SHELL and (abs(v6) / 6 > SHELL_MIN or (not closed and sum(f.calc_area() for f in comp) > 4.0)):   # skins weigh by area, closed or cut open (a body shell after its door/arch cuts)   # a covered frame (doped-linen wing, tail): mass by skin area, not solid volume
+      shell_kg += sum(f.calc_area() for f in comp) * SHELL; nclosed += 1; nshell += 1
+    elif closed: pv += abs(v6) / 6; nclosed += 1
+    else:
+      nopen += 1; vopen += abs(v6) / 6
+      if os.environ.get('FIT_DEBUG'): cs_ = [v.co for f in comp for v in f.verts]; print('OPEN_PART faces %d bbox %s..%s' % (len(comp), [round(min(c[k] for c in cs_), 2) for k in range(3)], [round(max(c[k] for c in cs_), 2) for k in range(3)]))
   bm.free(); print('PARTS closed %d open %d (open parts %.4f m3 not counted)' % (nclosed, nopen, vopen))
-  if nclosed and vopen < 0.2 * pv: vol = pv   # else keep the voxel count
-mass = vol * rho
+  if nclosed and vopen < 0.2 * max(pv, 1e-6) + (0.05 if nshell else 0): vol = pv   # else keep the voxel count
+  else: shell_kg = 0.0
+  if nshell: print('SHELL parts %d %.1f kg by skin area' % (nshell, shell_kg))
+else: shell_kg = 0.0
+mass = vol * rho + shell_kg + sum(x['kg'] for x in F.get('extra_kg', []))   # parts inside that are not modelled (an engine under a cowling), named in the spec
 mom = mathutils.Vector()
 for i in range(n[0]):
   for j in range(n[1]):
@@ -121,7 +147,12 @@ for i in range(n[0]):
       if sol[i][j][k]: mom += mathutils.Vector(((i + .5) * step, (j + .5) * step, (k + .5) * step))
 com = mom / max(1, solid)
 T = F['tol']; issues = []; notes = []; func = {}
+_ASMF = F['form'] == 'assembly'
+_AJ0 = (os.environ.get('USE_JSON') or '')[:-len('.use.json')] + '.assembly.json'
+if _ASMF and os.path.exists(_AJ0):   # mass = the build's own bill of materials (each part's volume x its material density), not one density
+  mass = json.load(open(_AJ0))['mass_kg']; notes.append('mass from the build BOM (per-material densities)')
 for k, n_ in enumerate('xyz'):
+  if _ASMF and abs(size[k] / bb[k] - 1) > T['size']: notes.append('size %s %.3f vs engine first placement %.3f m (re-placed by the build check)' % (n_, size[k], bb[k])); continue
   if abs(size[k] / bb[k] - 1) > T['size']: issues.append('size %s %.3f vs spec %.3f m' % (n_, size[k], bb[k]))
 if abs(mass / F['mass_kg'] - 1) > T['mass']: issues.append('mass %.1f kg vs spec %.1f kg' % (mass, F['mass_kg']))
 if kind == 'boat':
@@ -138,7 +169,7 @@ if kind == 'boat':
       else: b_ = m_
     return b_
   rim = sorted(envtop[c] for c in occ if envtop[c] > 0)
-  gun = rim[len(rim) // 10] * step if F['form'] == 'dugout' else sorted(top[c[0]][c[1]] for c in occ)[len(occ) // 2] * step   # dugout gunwale (low 10 %) / raft deck (median log top)
+  gun = rim[len(rim) // 10] * step if F['form'] in ('dugout', 'plankboat') else sorted(top[c[0]][c[1]] for c in occ)[len(occ) // 2] * step   # dugout gunwale (low 10 %) / raft deck (median log top)
   d0 = draft(mass); d1 = draft(mass + F['payload_kg']); cap = disp(gun) * 1000 - mass
   func = {'how': 'floats', 'draft_empty_m': round(d0, 3) if d0 else None, 'draft_loaded_m': round(d1, 3) if d1 else None,
           'payload_kg': F['payload_kg'], 'gunwale_m': round(gun, 3), 'freeboard_m': round(gun - d1, 3) if d1 else None, 'capacity_kg': round(cap, 1),
@@ -171,6 +202,105 @@ elif F['form'] == 'cart':
   if not g or max(gxs) - min(gxs) > 0.35: issues.append('something besides the wheels touches the ground (ground contact spans %.2f m along the cart)' % (func['ground_x_spread_m'] or -1))
   if not func['wheels_down']: issues.append('not both wheels on the ground')
   if not (0.85 <= hitch.z - lo.z <= 1.35): issues.append('yoke at %.2f m: an ox neck is 0.85-1.35 m' % (hitch.z - lo.z))
+elif F['form'] == 'bicycle':
+  # parked: two tyres plus at most a side-stand foot touch, saddle at a rider's height
+  g = [v for v in V if v.z < lo.z + 0.01]; gxs = sorted(v.x for v in g)
+  clusters = 0; prev = None
+  for x in gxs:
+    if prev is None or x - prev > 0.2: clusters += 1
+    prev = x
+  sad = max(V, key=lambda v: v.z if lo.x + 0.2 * size[0] < v.x < lo.x + 0.55 * size[0] else -1)
+  func = {'how': 'ridden', 'ground_contacts': clusters, 'saddle_m': round(sad.z - lo.z, 3), 'payload_kg': F['payload_kg']}
+  if clusters not in (2, 3) or (gxs and gxs[-1] - gxs[0] < 0.6 * size[0]): issues.append('%d ground contacts spanning %.2f m: two tyres (and a stand foot) must touch' % (clusters, (gxs[-1] - gxs[0]) if gxs else 0))
+  if not (0.78 <= sad.z - lo.z <= 1.05): issues.append('saddle at %.2f m: an adult rides at 0.78-1.05 m' % (sad.z - lo.z))
+elif F['form'] in ('motorcar', 'hatchback'):
+  # four tyres touch (one per corner) and nothing else; a seated driver's eye sits where a person can see over the bonnet
+  g = [v for v in V if v.z < lo.z + 0.01]; cx_, cy_ = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
+  quads = {(v.x > cx_, v.y > cy_) for v in g}
+  gx = sorted(v.x for v in g); gaps = [b_ - a_ for a_, b_ in zip(gx, gx[1:])]
+  func = {'how': 'driven', 'ground_corners': len(quads), 'wheelbase_m': round(max(gaps) + 0.0, 3) if gaps else None, 'payload_kg': F['payload_kg']}
+  if len(quads) != 4: issues.append('%d of 4 corners touch the ground' % len(quads))
+  low = [v for v in V if v.z < lo.z + F.get('clearance_min', 0.2) and min(abs(v.x - x_) for x_ in gx[::max(1, len(gx) // 40)]) > 0.5 and abs(v.y - cy_) < 0.4] if g else []
+  if low and min(v.z for v in low) - lo.z < F.get('clearance_min', 0.2) - 0.0: issues.append('ground clearance under %.2f m mid-chassis' % (min(v.z for v in low) - lo.z))
+elif F['form'] == 'glider':
+  # parked: skid and one wingtip on the ground; wing loading with a pilot like real primary gliders (~8-16 kg/m2)
+  g = [v for v in V if v.z < lo.z + 0.02]; ys = sorted(v.y for v in g)
+  area = F.get('span_m', 10.0) * F.get('chord_m', 1.6) * 0.92; load = (F['mass_kg'] + F['payload_kg']) / area
+  func = {'how': 'flies', 'span_m': round(size[1], 3), 'wing_area_m2': round(area, 2), 'wing_loading_kg_m2': round(load, 1), 'payload_kg': F['payload_kg'],
+          'rest_contacts_y_spread_m': round(ys[-1] - ys[0], 3) if ys else None}
+  if not ys or ys[-1] - ys[0] < size[1] * 0.3: issues.append('not resting on its skid and a wingtip (ground contacts span %.2f m across)' % ((ys[-1] - ys[0]) if ys else 0))
+  if not (6.0 <= load <= 18.0): issues.append('wing loading %.1f kg/m2 with pilot: a primary glider flies at 6-18' % load)
+elif F['form'] == 'biplane':
+  # parked tail-down: two wheels forward and the tailskid aft touch; wing loading of an early aeroplane
+  g = [v for v in V if v.z < lo.z + 0.03]; fwd = [v for v in g if v.x > lo.x + 0.5 * size[0]]; aft = [v for v in g if v.x < lo.x + 0.25 * size[0]]
+  sides = {v.y > (lo.y + hi.y) / 2 for v in fwd}
+  area = F.get('span_m', 10.0) * F.get('chord_m', 1.6) * 1.75; load = (F['mass_kg'] + F['payload_kg']) / area
+  func = {'how': 'flies', 'span_m': round(size[1], 3), 'wing_area_m2': round(area, 2), 'wing_loading_kg_m2': round(load, 1), 'payload_kg': F['payload_kg'],
+          'rests_on': '%d wheels + %s' % (len(sides), 'tailskid' if aft else 'no tailskid')}
+  if len(sides) != 2 or not aft or len(g) != len(fwd) + len(aft): issues.append('not parked on two wheels and the tailskid (%s)' % func['rests_on'])
+  if not (15.0 <= load <= 50.0): issues.append('wing loading %.1f kg/m2: early aeroplanes flew at 15-50' % load)
+elif F['form'] == 'lightjet':
+  # parked on a tricycle gear: the nose wheel and both main wheels touch (the airstair foot may too); wing loading of a
+  # light jet at max take-off (~150-350 kg/m2); cabin floor reachable from the stair
+  g = [v for v in V if v.z < lo.z + 0.03]; nose = [v for v in g if v.x > lo.x + 0.75 * size[0]]
+  mains = [v for v in g if lo.x + 0.3 * size[0] < v.x < lo.x + 0.6 * size[0] and abs(v.y - (lo.y + hi.y) / 2) > 1.0]
+  sides = {v.y > (lo.y + hi.y) / 2 for v in mains}
+  area = F['wing_area_m2']; load = (F['mass_kg'] + F['payload_kg']) / area
+  func = {'how': 'flies', 'span_m': round(size[1], 3), 'wing_area_m2': area, 'wing_loading_kg_m2': round(load, 1), 'payload_kg': F['payload_kg'],
+          'rests_on': '%s nose wheel + %d main sides' % ('a' if nose else 'no', len(sides))}
+  if not nose or len(sides) != 2: issues.append('not parked on its nose wheel and both main wheels (%s)' % func['rests_on'])
+  if not (150.0 <= load <= 350.0): issues.append('wing loading %.1f kg/m2: light jets fly at 150-350' % load)
+# working features (owner 11 Dec: each thing its own real features, used its own way): each declared feature must be
+# really there and really work: a sound/control/openable part at its point, a lamp lens facing out, a holder an open
+# cavity that keeps a thing in, a control within reach of whoever works it; every spec-required feature present
+if F.get('forms') == 'highward':   # Highward: mass by material (glass, skins, solid parts) and the form's own engineering checks
+  exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'physics.py')).read())
+UJ_ = os.environ.get('USE_JSON'); FJ = UJ_[:-len('.use.json')] + '.features.json' if UJ_ and UJ_.endswith('.use.json') else None
+feats = json.load(open(FJ)) if FJ and os.path.exists(FJ) else []
+uses_ = json.load(open(UJ_)) if UJ_ and os.path.exists(UJ_) else []
+from mathutils.bvhtree import BVHTree
+bvh = BVHTree.FromPolygons([v.co for v in L0.data.vertices], [p_.vertices[:] for p_ in L0.data.polygons]) if feats else None
+CUES = {'bulb_horn', 'bicycle_bell', 'ship_whistle', 'ship_bell', 'gramophone', 'radio', 'car_horn', 'klaxon', 'siren', 'bell', 'cabin_chime', 'intercom'}
+def P_(fr): return mathutils.Vector([lo[k] + fr[k] * size[k] for k in range(3)])
+feat_rep = []
+for f in feats:
+  p = P_(f['frac']); bad = []
+  if f['kind'] == 'holder':
+    r, d = f.get('r', 0.05), f.get('depth', 0.1)
+    h = bvh.ray_cast(p + mathutils.Vector((0, 0, 0.002)), mathutils.Vector((0, 0, -1)), d * 1.4)
+    if h[0] is None or (p.z - h[0].z) < d * 0.5: bad.append('no floor %.2f-%.2f m down' % (d * 0.5, d * 1.4))
+    walls = 0
+    for k in range(8):
+      a = 2 * math.pi * k / 8; dv = mathutils.Vector((math.cos(a), math.sin(a), 0))
+      if bvh.ray_cast(p - mathutils.Vector((0, 0, d * 0.5)), dv, r * 1.6)[0] is not None: walls += 1
+    if walls < 7: bad.append('open sides (%d of 8 walls): things would fall out' % walls)
+    occ = bvh.find_nearest(p - mathutils.Vector((0, 0, d * 0.5)), r * 0.5)
+    if occ[0] is not None: bad.append('cavity filled (solid within %.2f m of its centre)' % (r * 0.5))
+  else:
+    nn = bvh.find_nearest(p, 0.12)
+    if nn[0] is None: bad.append('nothing built at its point')
+  if f['kind'] == 'light':
+    dv = mathutils.Vector(f.get('dir', (1, 0, 0))).normalized(); h = bvh.ray_cast(p + dv * 0.4, -dv, 0.5)
+    if h[0] is None or h[1].dot(dv) < 0.3: bad.append('no lens facing its beam')
+  if f['kind'] == 'sound' and f.get('cue') not in CUES: bad.append('unknown sound cue %s' % f.get('cue'))
+  if f.get('reach_from'):
+    u = next((u for u in uses_ if u['kind'] == f['reach_from']), None)
+    if u is None: bad.append('no %s point to reach from' % f['reach_from'])
+    else:
+      dd = (P_(u['frac']) - p).length; lim = 0.85 if f['kind'] in ('control', 'sound', 'holder') else 1.2
+      if dd > lim: bad.append('%.2f m from the %s point (reach %.2f)' % (dd, f['reach_from'], lim))
+  feat_rep.append({'name': f['name'], 'kind': f['kind'], 'pos_m': [round(x, 3) for x in p], 'ok': not bad, 'issues': bad,
+                   **{k: f[k] for k in ('dir', 'cue', 'colour', 'lumens', 'source', 'does', 'hinge', 'r', 'depth', 'reach_from') if k in f}})
+  for b_ in bad: issues.append('feature %s: %s' % (f['name'], b_))
+have_ = {f['name'] for f in feats}
+for need in F.get('features_required', []):
+  if need not in have_: issues.append('missing feature %s' % need)
+func['features'] = feat_rep
+AJ = UJ_[:-len('.use.json')] + '.assembly.json' if UJ_ and UJ_.endswith('.use.json') else None
+asm = json.load(open(AJ)) if AJ and os.path.exists(AJ) else None
+if F['form'] == 'assembly':   # inventions: the build itself is a gate (every part joined, every fastener through its parts, moving parts clear)
+  if asm is None: issues.append('assembly record missing (craft did not build parts and joints)')
+  else: issues += ['build: ' + i for i in asm['issues']]
 fitrep = {'form': F['form'], 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_spec': bb, 'volume_m3': round(vol, 4),
           'mass_kg': round(mass, 2), 'mass_spec': F['mass_kg'], 'com_m': [round(c, 3) for c in com], 'function': func,
           'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}
@@ -181,7 +311,17 @@ extras = {'vehicle': {'id': it['id'], 'name': it['name'], 'kind': kind},
           'physics': {'mass_kg': round(mass, 2), 'com_m': fitrep['com_m'], 'density': rho,
                       'colliders': [{'shape': 'box', 'centre': [round(x / 2, 4) for x in size], 'size': [round(x, 4) for x in size]}],
                       'frame': 'glTF y-up after export; length along x, corner at origin'},
-          'function': func, 'use_points': use_pts, 'fit': fitrep}
+          'function': func, 'use_points': use_pts, 'features': feat_rep, 'fit': fitrep}
+# one item record every pipeline shares (tools/pipes/ITEM_CHECKLIST.md, qa/use_gate.py): kind, type, uses, features, contents
+VERB = {'door': ['open'], 'board': ['board'], 'load': ['carry', 'place'], 'pull': ['pull', 'carry'], 'hitch': ['pull'], 'cargo': ['carry', 'store'], 'steer': ['drive', 'steer'], 'ride': ['ride', 'drive'], 'pilot': ['drive', 'sit'], 'copilot': ['sit'], 'sit_aft': ['sit'], 'passenger': ['sit'], 'helm': ['drive'], 'row': ['drive', 'row'], 'paddle': ['drive'], 'pole': ['drive']}
+FVERB = {'openable': ['open'], 'light': ['light', 'switch'], 'holder': ['store', 'place'], 'sound': ['play'], 'control': []}
+tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
+          [{'use': v_, 'pos_m': f['pos_m'], 'from': f['name']} for f in feat_rep for v_ in FVERB.get(f['kind'], [])]
+tw_feats = sorted({f['name'] for f in feat_rep} | {t_ for f in feats for t_ in f.get('tags', [])} | {f['kind'] for f in feat_rep if f['kind'] == 'light'})
+tw = {'kind': 'invention' if F['form'] == 'assembly' else 'vehicle', 'type': F.get('item_type', E.get('name', F['form'])), 'uses': tw_uses, 'features': tw_feats, 'contents': F.get('contents', []),
+      'feature_detail': feat_rep}
+if asm: tw['assembly'] = {'parts': asm['parts'], 'fasteners': [{k_: f_[k_] for k_ in ('joint', 'kind', 'a', 'b', 'grip_m', 'd_m', 'material', 'mass_kg')} for f_ in asm['fasteners']], 'motion': asm['motion'], 'mass_kg': asm['mass_kg'], 'build': asm['verdict']}
+extras['tw'] = tw
 root = bpy.data.objects.new(it['id'], None); bpy.context.scene.collection.objects.link(root)
 for o in lods: o.parent = root
 for k, v in extras.items(): root[k] = json.dumps(v)

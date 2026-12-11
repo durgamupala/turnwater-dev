@@ -1,0 +1,80 @@
+{
+ "id": "reed_mere-vuga",
+ "era": "I",
+ "place": "reed_mere",
+ "name": "vuga",
+ "for": "sound_dB",
+ "mount": "ground",
+ "gaps_closed": {
+  "reach": 0.075
+ },
+ "parts": [
+  {
+   "id": "P1_floor",
+   "material": "reed",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.1855,
+    "h": 0.004
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.002
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.185,
+    "r_out": 0.189,
+    "h": 0.28200000000000003
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.141
+   ],
+   "role": "body",
+   "engine_mass_kg": 0.647
+  }
+ ],
+ "joints": [
+  {
+   "id": "P1_floor_J",
+   "kind": "fused",
+   "a": "P1",
+   "b": "P1_floor",
+   "at": [
+    0.185,
+    0.0,
+    0.002
+   ],
+   "layout": "made in one piece"
+  }
+ ],
+ "nets": [
+  {
+   "kind": "sound",
+   "path": [
+    "P1"
+   ],
+   "id": "sound"
+  }
+ ],
+ "moves": [],
+ "logic": null,
+ "claims": {},
+ "uses": [
+  {
+   "use": "blow"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[reed_mere].works[vuga].theory",
+ "engine_mass_kg": 0.65,
+ "source": "world.json"
+}

@@ -1,0 +1,81 @@
+{
+ "id": "era2_plankboat",
+ "name": "clinker plank rowing boat",
+ "size": 6.0,
+ "tris": 30000,
+ "prompt": "an early iron-age clinker-built wooden rowing boat 6 m long: overlapping oak planks riveted on a keel, pointed stem and stern posts rising high, sawn frames inside, three thwarts, two long oars in wooden tholes, tar-dark hull near the waterline, hand-made, old and used",
+ "avoid": [
+  "a modern boat",
+  "paint",
+  "outboard motor",
+  "fibreglass",
+  "a canoe"
+ ],
+ "photo": {
+  "query": "clinker boat",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "side_on": 30
+ },
+ "fit": {
+  "form": "plankboat",
+  "bbox_m": [
+   6.0,
+   1.6,
+   0.9
+  ],
+  "plank_m": 0.022,
+  "strakes": 7,
+  "sheer_m": 0.28,
+  "lap_m": 0.012,
+  "wood": "oak",
+  "density": 700,
+  "mass_kg": 220.0,
+  "payload_kg": 400.0,
+  "freeboard_m": 0.2,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.3
+  },
+  "item_type": "boat_rowing",
+  "features_required": [
+   "oar_left",
+   "oar_right",
+   "anchor",
+   "bailer"
+  ],
+  "contents": [
+   {
+    "id": "water_skin",
+    "kind": "drink",
+    "name": "water skin",
+    "uses": [
+     "open",
+     "pour",
+     "drink"
+    ]
+   },
+   {
+    "id": "fishing_line",
+    "kind": "tool",
+    "name": "fishing line and hooks",
+    "uses": [
+     "hold",
+     "fish"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "boat",
+  "name": "plank boat",
+  "materials": {
+   "oak": {
+    "cells": 1,
+    "density": 700
+   }
+  }
+ }
+}

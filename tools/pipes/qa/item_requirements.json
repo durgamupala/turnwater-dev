@@ -24,6 +24,166 @@
   ]
  },
  "types": {
+  "glider_wing": {
+   "uses": [
+    "fly",
+    "carry",
+    "hold"
+   ],
+   "features": [
+    "control",
+    "seat_belt"
+   ],
+   "note": "Highward escape glider (highward/): carry it to the edge, clip in, fly with the control bar"
+  },
+  "sky_dock": {
+   "uses": [
+    "board",
+    "sit",
+    "wait",
+    "walk"
+   ],
+   "features": [
+    "light",
+    "screen"
+   ],
+   "note": "Highward sky-tram dock (highward/): wait, sit, board through the screen doors when the cabin is coupled"
+  },
+  "sky_plaza": {
+   "uses": [
+    "walk",
+    "sit",
+    "look",
+    "hold",
+    "board"
+   ],
+   "features": [
+    "light",
+    "screen"
+   ],
+   "note": "Highward pocket plaza (highward/): a public deck on a vacuum-cell keel; walk, sit, lean on the rail, board the sky-tram at the dock gate"
+  },
+  "mooring_mast": {
+   "uses": [
+    "climb",
+    "couple",
+    "operate",
+    "stand"
+   ],
+   "features": [
+    "light",
+    "cabin_coupling",
+    "winch"
+   ],
+   "note": "Highward mooring mast (highward/): climb the caged ladder, couple the hull nose to the cup, work the winch"
+  },
+  "skiff": {
+   "uses": [
+    "sit",
+    "drive",
+    "board"
+   ],
+   "features": [
+    "seat_belt",
+    "stick",
+    "light",
+    "horn",
+    "screen"
+   ],
+   "contents": {
+    "tool": 1
+   },
+   "note": "Highward sky-skiff (highward/): two-seat ducted-fan flier"
+  },
+  "lift_hull": {
+   "uses": [
+    "couple",
+    "inspect"
+   ],
+   "features": [
+    "light",
+    "cabin_coupling"
+   ],
+   "note": "Highward lift hull (highward/): carries a sky-tram cabin by vacuum-cell buoyancy"
+  },
+  "skytram": {
+   "uses": [
+    "board",
+    "sit",
+    "stand",
+    "hold",
+    "look",
+    "open"
+   ],
+   "features": [
+    "intercom",
+    "brake",
+    "screen",
+    "light",
+    "lift_cells",
+    "hull_coupling"
+   ],
+   "contents": {
+    "tool": 1
+   },
+   "note": "Highward sky-tram cabin (highward/): boards from either side at the dock, seats + standing with poles, screens, intercom, rope brake"
+  },
+  "footbridge": {
+   "uses": [
+    "walk",
+    "hold",
+    "look",
+    "step"
+   ],
+   "features": [
+    "light",
+    "walk_surface"
+   ],
+   "note": "Highward footbridge span (highward/): walk, hold the handrail, look down through the glass floor"
+  },
+  "paper_glider": {
+   "uses": [
+    "hold",
+    "throw"
+   ],
+   "features": [
+    "keel_grip"
+   ],
+   "note": "Ira's paper glider (highward/)"
+  },
+  "invention": {
+   "uses_any": [
+    "turn",
+    "use",
+    "pull",
+    "push",
+    "lift",
+    "carry",
+    "sit",
+    "hold",
+    "open",
+    "play",
+    "light",
+    "drive",
+    "store",
+    "place",
+    "wear",
+    "strike",
+    "pour",
+    "blow",
+    "cut",
+    "grind",
+    "press",
+    "read",
+    "write",
+    "throw",
+    "dig",
+    "heat",
+    "cook"
+   ],
+   "features": [],
+   "era_note": "engine inventions: uses come from the engine's own function; never judged against known objects (owner 11 Dec 12:55)"
+  },
   "_default": {
    "uses_any": [
     "sit",
@@ -252,7 +412,8 @@
    ],
    "features": [
     "bell",
-    "brake"
+    "brake",
+    "light"
    ]
   },
   "boat": {
@@ -285,6 +446,377 @@
    "features": [
     "door"
    ]
+  },
+  "hearth": {
+   "uses": [
+    "cook",
+    "place"
+   ],
+   "contents_any": {
+    "tool": [
+     "stick",
+     "poker",
+     "tongs",
+     "stones"
+    ]
+   }
+  },
+  "pot": {
+   "uses": [
+    "hold",
+    "pour",
+    "store"
+   ],
+   "contents_any": {
+    "food": [
+     "grain",
+     "stew",
+     "porridge",
+     "nuts",
+     "berries",
+     "water"
+    ]
+   }
+  },
+  "basket": {
+   "uses": [
+    "carry",
+    "store"
+   ],
+   "contents_any": {
+    "food": [
+     "berries",
+     "nuts",
+     "roots",
+     "fruit",
+     "grain"
+    ]
+   }
+  },
+  "hand_axe": {
+   "uses": [
+    "hold",
+    "cut"
+   ]
+  },
+  "quern": {
+   "uses": [
+    "grind"
+   ],
+   "contents_any": {
+    "tool": [
+     "rubbing stone",
+     "handstone"
+    ],
+    "food": [
+     "grain",
+     "seeds",
+     "acorns"
+    ]
+   }
+  },
+  "firewood": {
+   "uses": [
+    "carry",
+    "burn"
+   ]
+  },
+  "water_skin": {
+   "uses": [
+    "carry",
+    "pour",
+    "drink"
+   ],
+   "contents_any": {
+    "drink": [
+     "water",
+     "milk"
+    ]
+   }
+  },
+  "fire_stones": {
+   "uses": [
+    "hold",
+    "cook"
+   ]
+  },
+  "drying_rack": {
+   "uses": [
+    "hang"
+   ],
+   "contents_any": {
+    "tool": [
+     "hide",
+     "fish",
+     "meat",
+     "herbs"
+    ]
+   }
+  },
+  "car_veteran": {
+   "uses": [
+    "drive",
+    "sit",
+    "open",
+    "light",
+    "switch"
+   ],
+   "features": [
+    "music",
+    "cup_holder",
+    "horn",
+    "light",
+    "brake"
+   ],
+   "era_note": "era V-VI motor car: no radio, belts, wipers or mirrors yet; music from a portable wind-up gramophone"
+  },
+  "glider": {
+   "uses": [
+    "sit"
+   ],
+   "features": [
+    "seat_belt",
+    "stick"
+   ]
+  },
+  "aircraft_early": {
+   "uses": [
+    "drive",
+    "sit",
+    "open"
+   ],
+   "features": [
+    "seat_belt",
+    "stick"
+   ],
+   "era_note": "era VI aeroplane: no radio or lights yet"
+  },
+  "boat_rowing": {
+   "uses": [
+    "sit",
+    "row"
+   ],
+   "features": [
+    "anchor"
+   ]
+  },
+  "ship_sail": {
+   "uses": [
+    "drive",
+    "board"
+   ],
+   "features": [
+    "anchor"
+   ]
+  },
+  "ship_steam": {
+   "uses": [
+    "drive",
+    "board",
+    "open",
+    "light"
+   ],
+   "features": [
+    "anchor",
+    "light",
+    "helm"
+   ]
+  },
+  "aircraft_jet": {
+   "uses": [
+    "drive",
+    "sit",
+    "open",
+    "switch",
+    "light",
+    "board"
+   ],
+   "features": [
+    "seat_belt",
+    "yoke",
+    "throttle",
+    "cup_holder",
+    "music",
+    "light"
+   ],
+   "era_note": "era VII jet: cabin comforts, nav/landing lights, airstair"
+  },
+  "garment_upper": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "garment_upper_outer": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "garment_lower": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "footwear": {
+   "uses": [
+    "wear",
+    "walk"
+   ]
+  },
+  "headwear": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "jewellery": {
+   "uses": [
+    "wear",
+    "take_off"
+   ]
+  },
+  "belt_pouch": {
+   "uses": [
+    "wear",
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "flint",
+     "awl",
+     "drill",
+     "knife",
+     "needle",
+     "scraper"
+    ]
+   }
+  },
+  "bag": {
+   "uses": [
+    "wear",
+    "open",
+    "store",
+    "carry"
+   ],
+   "contents_any": {
+    "tool": [
+     "knife",
+     "flint",
+     "needle",
+     "bottle",
+     "notebook"
+    ]
+   }
+  },
+  "spacecraft_lander": {
+   "uses": [
+    "board",
+    "open",
+    "look_out",
+    "climb"
+   ],
+   "features": [
+    "hatch",
+    "window",
+    "light",
+    "radio",
+    "landing_legs",
+    "ladder",
+    "air_supply"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   }
+  },
+  "satellite": {
+   "uses": [
+    "send",
+    "receive",
+    "turn"
+   ],
+   "features": [
+    "radio",
+    "solar_power",
+    "antenna"
+   ]
+  },
+  "vehicle_rover": {
+   "uses": [
+    "sit",
+    "drive",
+    "steer"
+   ],
+   "features": [
+    "seat_belt",
+    "radio",
+    "light"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ]
+   }
+  },
+  "space_station": {
+   "uses": [
+    "board",
+    "sleep",
+    "eat",
+    "drink",
+    "look_out",
+    "dock",
+    "open"
+   ],
+   "features": [
+    "hatch",
+    "window",
+    "light",
+    "radio",
+    "air_supply",
+    "galley",
+    "toilet"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   }
+  },
+  "spacecraft_crewed": {
+   "uses": [
+    "board",
+    "sit",
+    "open",
+    "look_out"
+   ],
+   "features": [
+    "seat_belt",
+    "hatch",
+    "window",
+    "heat_shield",
+    "escape_system",
+    "radio",
+    "light"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   },
+   "era_note": "crewed launcher/capsule built by Veyra's people (space/rocket.py); judged on working physics, build checks and real-looking materials, never on likeness to real spacecraft"
   },
   "sofa": {
    "uses": [
@@ -722,45 +1254,45 @@
   }
  },
  "brands": [
-  "coca",
-  "pepsi",
-  "nestle",
-  "samsung",
-  "lg ",
-  "bosch",
-  "whirlpool",
-  "siemens",
-  "miele",
-  "philips",
-  "sony",
-  "panasonic",
-  "ikea",
-  "nespresso",
-  "delonghi",
-  "breville",
-  "smeg",
-  "frigidaire",
-  "hisense",
-  "apple",
-  "google",
-  "toyota",
-  "ford",
-  "bmw",
-  "mercedes",
-  "audi",
-  "tesla",
-  "honda",
-  "yamaha",
-  "nike",
   "adidas",
-  "heinz",
-  "kellogg",
+  "apple",
+  "audi",
+  "bmw",
+  "bosch",
+  "breville",
+  "coca",
   "danone",
-  "tropicana",
+  "delonghi",
   "evian",
-  "volvic",
+  "ford",
+  "frigidaire",
+  "google",
+  "heinz",
+  "hisense",
+  "honda",
+  "ikea",
+  "kellogg",
+  "lg ",
+  "mercedes",
+  "miele",
+  "nespresso",
+  "nestle",
+  "nike",
+  "panasonic",
+  "pepsi",
+  "philips",
   "red bull",
+  "samsung",
+  "siemens",
+  "smeg",
+  "sony",
   "starbucks",
+  "tesla",
+  "toyota",
+  "tropicana",
+  "volvic",
+  "whirlpool",
+  "yamaha",
   "casio",
   "nintendo",
   "playstation",

@@ -1,0 +1,8 @@
+# Highward sky-city pipeline (thread "Build Highward sky-city pipeline", branch claude/project-thread-4pjhwi). Jobs run with
+# SRC = this branch's checkout as cwd. One batched line per pass; results under agole hukg42 pipes/<pod>/results/hwN.
+hw1@p40: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw1 hw_skytram_cabin hw_glass_bridge hw_paper_glider
+hw2@p40: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw2 hw_lift_hull hw_sky_skiff
+hw3@p40: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw3 hw_mooring_mast
+hw4@p40: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw4 hw_sky_plaza
+hw5@p40: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw5 hw_sky_dock
+hw6@p40: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw6 hw_escape_glider

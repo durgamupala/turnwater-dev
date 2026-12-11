@@ -11,7 +11,7 @@
 # FAIL lists which of these read as pasted. Thresholds env-tunable (PASTE_*). First calibration 11 Dec: the sledge the
 # owner called pasted and the real-scan ladder control in the same forest shot BOTH fail (focus x1.5-1.9, base 14%
 # broken): the shot, not the asset, has to change. Any surface: ground, floor, table, sand, snow, water (base = the
-# waterline), feet.
+# waterline), feet, and spans over a drop ('span': judged where the landings meet the rock).
 #   python3 paste_gate.py FIELD.png [...]        (needs FIELD.png.up.png)   -> PASTE PASS/FIX lines, JSON with --json OUT
 import sys, os, json
 import numpy as np
@@ -20,7 +20,8 @@ E = lambda k, d: float(os.environ.get(k, d))
 
 def lum(a): return a @ np.array([0.2126, 0.7152, 0.0722], np.float32)
 
-def check(r):
+def check(r, surface=None):
+  surface = surface or os.environ.get('PASTE_SURFACE', 'ground')   # 'water': afloat, judged at the waterline
   m_ = r + '.up.png'
   mj = r + '.meta.json'; META_ = json.load(open(mj)) if os.path.exists(mj) else {}; HARD = META_.get('surface') == 'hard'   # room_shot: floor/table
   if not (os.path.exists(r) and os.path.exists(m_)): return {'render': r, 'verdict': 'NO_MASK'}
@@ -28,6 +29,9 @@ def check(r):
   obj = (m[..., 0] > 0.5) | (m[..., 1] > 0.5); H, W = obj.shape
   if obj.sum() < 300: return {'render': r, 'verdict': 'NO_OBJECT'}
   L = lum(a); cols = np.where(obj.any(0))[0]
+  if surface == 'span':   # bridges/skywalks over a drop (prop_shot GAP): only the ends rest on anything; judge contact,
+    # focus and base edge where the landings meet the rock (outer PASTE_SPAN_END of the subject's width each side)
+    e_ = max(3, int((cols.max() - cols.min()) * E('PASTE_SPAN_END', '0.14'))); cols = cols[(cols < cols.min() + e_) | (cols > cols.max() - e_)]
   # base line: lowest subject pixel per column
   base = np.full(W, -1);
   for x in cols: base[x] = np.where(obj[:, x])[0].max()
@@ -64,6 +68,7 @@ def check(r):
   er = np.asarray(Image.fromarray(obj.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(5)), np.float32) > 0   # subject interior
   ring = (np.asarray(Image.fromarray(obj.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(int(max(9, hgt * 0.25)) | 1)), np.float32) > 0) & ~obj
   ring[: int(ys.min() + hgt * 0.6)] = False   # ground beside the lower part only
+  if surface == 'span': kc_ = np.zeros(W, bool); kc_[cols] = True; ring &= kc_[None, :]; er = er & kc_[None, :]
   if er.sum() > 100 and ring.sum() > 100:
     f0 = float(lap[er].mean()) / max(float(lap[ring].mean()), 1e-4); res['focus_energy_ratio'] = round(f0, 2)
     # contrast-normalised: a smooth clay floor or plain oak has little edge ENERGY even when perfectly sharp (11 Dec: 8k vs 2k
@@ -72,7 +77,7 @@ def check(r):
     f = sharp(er) / max(sharp(ring), 1e-4); res['focus_ratio'] = round(f, 2)
     # small subjects are all edge (a watch is mostly outline at this size): allow more, growing as the subject shrinks
     fmax = E('PASTE_FOCUS_MAX', '1.4') * min(2.2, max(1.0, (0.3 / max(fh, 1e-3)) ** 0.5)); res['focus_max'] = round(fmax, 2)
-    if f > fmax and f0 > fmax: iss.append('subject far sharper than the ground beside it (x%.1f, edge energy x%.1f): reads as a cut-out' % (f, f0))   # both measures must agree: energy alone blamed smooth floors, steepness alone is noisy
+    if surface != 'water' and f > fmax and f0 > fmax: iss.append('subject far sharper than the ground beside it (x%.1f, edge energy x%.1f): reads as a cut-out' % (f, f0))   # both measures must agree: energy alone blamed smooth floors, steepness alone is noisy
   # grain: residual noise (image minus 3x3 median) in the flattest subject vs backplate areas
   med = np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)), np.float32) / 255
   res_ = np.abs(L - med)
@@ -85,28 +90,27 @@ def check(r):
       g = gs / max(gb, 1e-4); res['grain_ratio'] = round(g, 2)
       if g < E('PASTE_GRAIN_MIN', '0.45'): iss.append('subject cleaner than the photo around it (grain x%.2f)' % g)
   # balance: colour cast of shaded subject pixels vs shaded ground pixels (chromaticity of the darkest third)
-  def cast(mask):
+  def cast(mask, lit=False):
     px = a[mask]; l = lum(px)
     if len(px) < 100: return None
-    sh = px[l < np.percentile(l, 33)]; s = sh.sum(1, keepdims=True) + 1e-4; return (sh / s).mean(0)
-  cs, cb = cast(er), cast(ring | (bg & (np.arange(H)[:, None] > ys.max() - hgt * 0.2)))
+    sel = px[l > np.percentile(l, 67)] if lit else px[l < np.percentile(l, 33)]; s = sel.sum(1, keepdims=True) + 1e-4; return (sel / s).mean(0)
+  gm = ring | (bg & (np.arange(H)[:, None] > ys.max() - hgt * 0.2))
+  cs, cb = cast(er), cast(gm); ls_, lb = cast(er, True), cast(gm, True)
   if cs is not None and cb is not None:
     d = float(np.abs((cs - cb)[[0, 2]]).max()); res['shade_cast_diff'] = round(d, 3)
-    # 11 Dec (devices + household): comparing raw shade chroma blamed the ALBEDO: neutral grey/white things (real Poly Haven
-    # hammer, camera, laptop scans too) read 'bluer' than shade on orange oak or soil. Judge the LIGHT instead: how much
-    # bluer each surface gets going from its own lit third to its own shaded third (albedo cancels out). A subject lit
-    # by a different (colder) light shifts further to blue than the ground does.
-    def shift(mask):
-      px = a[mask]; l = lum(px)
-      if len(px) < 150: return None
-      lo_, hi_ = px[l < np.percentile(l, 33)], px[l > np.percentile(l, 67)]
-      c = lambda q: (q / (q.sum(1, keepdims=True) + 1e-4)).mean(0); return c(lo_) - c(hi_)
-    ss, sb = shift(er), shift(ring | (bg & (np.arange(H)[:, None] > ys.max() - hgt * 0.2)))
-    if ss is not None and sb is not None:
-      bd = float(ss[2] - sb[2]); ob = float(cs[2] - cb[2]); res['shade_blue_shift_diff'] = round(bd, 3); res['shade_blue'] = round(ob, 3)
-      # calibrated on 12 real-scan room controls (hh1/hh2: chair, table, stove, stump, bowl): raw shade blue alone failed
-      # 5 of 6 (+0.05..+0.13), the shift alone failed 2 (devices hammer control: cast +0.073, shift +0.130 -> shift limit 0.15); flag only when BOTH say the light is colder.
-      if ob > E('PASTE_BLUE_MAX', '0.03') and bd > E('PASTE_SHIFT_MAX', '0.15'): iss.append('subject shade is bluer than the scene shade (cast %+.3f) and turns bluer from lit to shade (shift %+.3f): lit by a different light' % (ob, bd))
+    # 11 Dec (people thread): the raw test failed the REAL scanned person in blue/grey clothes (+0.057): albedo, not light.
+    # Judge the LIGHT: how much bluer shade is than the lit side, on the subject vs on the ground (albedo cancels).
+    # Controls 11 Dec: real scans reach +0.138 (grey coast rock), people scans +0.044: limit 0.15. The raw test stays only when the subject has no usable lit side (lit and shade nearly the same brightness).
+    if ls_ is not None and lb is not None and float(lum(a[er]).std()) > 0.03:
+      shift_s = cs[2] / max(ls_[2], 1e-4); shift_b = cb[2] / max(lb[2], 1e-4); r_ = shift_s / max(shift_b, 1e-4) - 1
+      res['shade_light_shift'] = round(float(r_), 3)
+      # household/devices room controls (real WoodenChair in the room: ratio +0.34) fail the ratio alone: also require the
+      # additive form to agree (shade-blue cast > PASTE_BLUE_MAX and lit->shade blue shift difference > PASTE_SHIFT_D)
+      def sh_(q):
+        lq = lum(q); lo_, hi_ = q[lq < np.percentile(lq, 33)], q[lq > np.percentile(lq, 67)]; c_ = lambda z: (z / (z.sum(1, keepdims=True) + 1e-4)).mean(0); return c_(lo_) - c_(hi_)
+      bd = float(sh_(a[er])[2] - sh_(a[gm])[2]); ob = float(cs[2] - cb[2]); res['shade_blue_shift_diff'] = round(bd, 3); res['shade_blue'] = round(ob, 3)
+      if r_ > E('PASTE_SHIFT_MAX', '0.15') and ob > E('PASTE_BLUE_MAX', '0.03') and bd > E('PASTE_SHIFT_D', '0.15'): iss.append('subject shade turns bluer than the scene shade does (light shift %+.3f, cast %+.3f, shift diff %+.3f): lit by a different light' % (r_, ob, bd))
+    elif (cs[2] - cb[2]) > E('PASTE_BLUE_MAX', '0.03'): iss.append('subject shade is bluer than the scene shade (cast %+.3f): lit by a different light' % (cs[2] - cb[2]))
   # ground match: the near ground (bottom fifth of the frame, where any added ground patch is) vs the photo's own ground
   # further back (band at 20-30% of frame height, beyond any patch). 11 Dec: an in-focus ground patch graded pale grey
   # sat as a visible disc in brown forest litter (saturation 0.105 vs 0.147, the rest of the gate passed).
@@ -132,7 +136,8 @@ def check(r):
     if (~win).sum() > 2 and obj[y - 3:y, x].any(): brk += 1   # ground showing inside the base contour = cover overlaps it
   if n > 10:
     e = brk / n; res['base_broken'] = round(e, 2)
-    if e < E('PASTE_EDGE_MIN', '0.2') and not HARD: iss.append('base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))   # a clean contact line is right on a table or polished floor
+    if surface != 'water' and not HARD and e < E('PASTE_EDGE_MIN', '0.2'): iss.append(   # a waterline on calm water, or contact on a table/polished floor, is a clean line
+      'base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))
   res['issues'] = iss; res['verdict'] = 'FIX' if iss else 'PASS'
   return res
 

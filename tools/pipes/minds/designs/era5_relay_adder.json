@@ -1,0 +1,809 @@
+{
+ "id": "era5_relay_adder",
+ "era": "V",
+ "name": "(engine names it)",
+ "mount": "ground",
+ "parts": [
+  {
+   "id": "board",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.56,
+    "y": 0.12,
+    "z": 0.02
+   },
+   "at": [
+    0.24,
+    0.0,
+    0.01
+   ]
+  },
+  {
+   "id": "core_n1",
+   "material": "iron",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.01,
+    "h": 0.06
+   },
+   "at": [
+    0.03,
+    0,
+    0.04
+   ]
+  },
+  {
+   "id": "coil_n1",
+   "material": "copper",
+   "shape": {
+    "kind": "coil",
+    "r_coil": 0.0105,
+    "r_wire": 0.0002,
+    "pitch": 0.0004,
+    "turns": 110,
+    "layers": 10
+   },
+   "at": [
+    0.03,
+    0,
+    0.045
+   ]
+  },
+  {
+   "id": "post_n1",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.012,
+    "y": 0.02,
+    "z": 0.095
+   },
+   "at": [
+    0.08,
+    0,
+    0.0675
+   ]
+  },
+  {
+   "id": "arm_n1",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.062,
+    "y": 0.012,
+    "z": 0.008
+   },
+   "at": [
+    0.052,
+    0,
+    0.075
+   ]
+  },
+  {
+   "id": "core_n2",
+   "material": "iron",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.01,
+    "h": 0.06
+   },
+   "at": [
+    0.135,
+    0,
+    0.04
+   ]
+  },
+  {
+   "id": "coil_n2",
+   "material": "copper",
+   "shape": {
+    "kind": "coil",
+    "r_coil": 0.0105,
+    "r_wire": 0.0002,
+    "pitch": 0.0004,
+    "turns": 110,
+    "layers": 10
+   },
+   "at": [
+    0.135,
+    0,
+    0.045
+   ]
+  },
+  {
+   "id": "post_n2",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.012,
+    "y": 0.02,
+    "z": 0.095
+   },
+   "at": [
+    0.185,
+    0,
+    0.0675
+   ]
+  },
+  {
+   "id": "arm_n2",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.062,
+    "y": 0.012,
+    "z": 0.008
+   },
+   "at": [
+    0.157,
+    0,
+    0.075
+   ]
+  },
+  {
+   "id": "core_n3",
+   "material": "iron",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.01,
+    "h": 0.06
+   },
+   "at": [
+    0.24,
+    0,
+    0.04
+   ]
+  },
+  {
+   "id": "coil_n3",
+   "material": "copper",
+   "shape": {
+    "kind": "coil",
+    "r_coil": 0.0105,
+    "r_wire": 0.0002,
+    "pitch": 0.0004,
+    "turns": 110,
+    "layers": 10
+   },
+   "at": [
+    0.24,
+    0,
+    0.045
+   ]
+  },
+  {
+   "id": "post_n3",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.012,
+    "y": 0.02,
+    "z": 0.095
+   },
+   "at": [
+    0.29,
+    0,
+    0.0675
+   ]
+  },
+  {
+   "id": "arm_n3",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.062,
+    "y": 0.012,
+    "z": 0.008
+   },
+   "at": [
+    0.262,
+    0,
+    0.075
+   ]
+  },
+  {
+   "id": "core_sum",
+   "material": "iron",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.01,
+    "h": 0.06
+   },
+   "at": [
+    0.345,
+    0,
+    0.04
+   ]
+  },
+  {
+   "id": "coil_sum",
+   "material": "copper",
+   "shape": {
+    "kind": "coil",
+    "r_coil": 0.0105,
+    "r_wire": 0.0002,
+    "pitch": 0.0004,
+    "turns": 110,
+    "layers": 10
+   },
+   "at": [
+    0.345,
+    0,
+    0.045
+   ]
+  },
+  {
+   "id": "post_sum",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.012,
+    "y": 0.02,
+    "z": 0.095
+   },
+   "at": [
+    0.395,
+    0,
+    0.0675
+   ]
+  },
+  {
+   "id": "arm_sum",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.062,
+    "y": 0.012,
+    "z": 0.008
+   },
+   "at": [
+    0.367,
+    0,
+    0.075
+   ]
+  },
+  {
+   "id": "core_carry",
+   "material": "iron",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.01,
+    "h": 0.06
+   },
+   "at": [
+    0.45,
+    0,
+    0.04
+   ]
+  },
+  {
+   "id": "coil_carry",
+   "material": "copper",
+   "shape": {
+    "kind": "coil",
+    "r_coil": 0.0105,
+    "r_wire": 0.0002,
+    "pitch": 0.0004,
+    "turns": 110,
+    "layers": 10
+   },
+   "at": [
+    0.45,
+    0,
+    0.045
+   ]
+  },
+  {
+   "id": "post_carry",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.012,
+    "y": 0.02,
+    "z": 0.095
+   },
+   "at": [
+    0.5,
+    0,
+    0.0675
+   ]
+  },
+  {
+   "id": "arm_carry",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.062,
+    "y": 0.012,
+    "z": 0.008
+   },
+   "at": [
+    0.472,
+    0,
+    0.075
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "id": "press_core_n1",
+   "kind": "press",
+   "a": "core_n1",
+   "b": "board",
+   "at": [
+    0.03,
+    0,
+    0.015
+   ]
+  },
+  {
+   "id": "glue_coil_n1",
+   "kind": "glue",
+   "a": "coil_n1",
+   "b": "core_n1",
+   "at": [
+    0.0401,
+    0,
+    0.045
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "bolt_post_n1",
+   "kind": "bolt",
+   "a": "post_n1",
+   "b": "board",
+   "at": [
+    0.08,
+    0,
+    0.02
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.005,
+    "l_m": 0.12
+   }
+  },
+  {
+   "id": "hinge_arm_n1",
+   "kind": "hinge",
+   "a": "arm_n1",
+   "b": "post_n1",
+   "at": [
+    0.079,
+    0,
+    0.075
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.003,
+    "l_m": 0.034
+   }
+  },
+  {
+   "id": "press_core_n2",
+   "kind": "press",
+   "a": "core_n2",
+   "b": "board",
+   "at": [
+    0.135,
+    0,
+    0.015
+   ]
+  },
+  {
+   "id": "glue_coil_n2",
+   "kind": "glue",
+   "a": "coil_n2",
+   "b": "core_n2",
+   "at": [
+    0.1451,
+    0,
+    0.045
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "bolt_post_n2",
+   "kind": "bolt",
+   "a": "post_n2",
+   "b": "board",
+   "at": [
+    0.185,
+    0,
+    0.02
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.005,
+    "l_m": 0.12
+   }
+  },
+  {
+   "id": "hinge_arm_n2",
+   "kind": "hinge",
+   "a": "arm_n2",
+   "b": "post_n2",
+   "at": [
+    0.184,
+    0,
+    0.075
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.003,
+    "l_m": 0.034
+   }
+  },
+  {
+   "id": "press_core_n3",
+   "kind": "press",
+   "a": "core_n3",
+   "b": "board",
+   "at": [
+    0.24,
+    0,
+    0.015
+   ]
+  },
+  {
+   "id": "glue_coil_n3",
+   "kind": "glue",
+   "a": "coil_n3",
+   "b": "core_n3",
+   "at": [
+    0.2501,
+    0,
+    0.045
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "bolt_post_n3",
+   "kind": "bolt",
+   "a": "post_n3",
+   "b": "board",
+   "at": [
+    0.29,
+    0,
+    0.02
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.005,
+    "l_m": 0.12
+   }
+  },
+  {
+   "id": "hinge_arm_n3",
+   "kind": "hinge",
+   "a": "arm_n3",
+   "b": "post_n3",
+   "at": [
+    0.289,
+    0,
+    0.075
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.003,
+    "l_m": 0.034
+   }
+  },
+  {
+   "id": "press_core_sum",
+   "kind": "press",
+   "a": "core_sum",
+   "b": "board",
+   "at": [
+    0.345,
+    0,
+    0.015
+   ]
+  },
+  {
+   "id": "glue_coil_sum",
+   "kind": "glue",
+   "a": "coil_sum",
+   "b": "core_sum",
+   "at": [
+    0.3551,
+    0,
+    0.045
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "bolt_post_sum",
+   "kind": "bolt",
+   "a": "post_sum",
+   "b": "board",
+   "at": [
+    0.395,
+    0,
+    0.02
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.005,
+    "l_m": 0.12
+   }
+  },
+  {
+   "id": "hinge_arm_sum",
+   "kind": "hinge",
+   "a": "arm_sum",
+   "b": "post_sum",
+   "at": [
+    0.394,
+    0,
+    0.075
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.003,
+    "l_m": 0.034
+   }
+  },
+  {
+   "id": "press_core_carry",
+   "kind": "press",
+   "a": "core_carry",
+   "b": "board",
+   "at": [
+    0.45,
+    0,
+    0.015
+   ]
+  },
+  {
+   "id": "glue_coil_carry",
+   "kind": "glue",
+   "a": "coil_carry",
+   "b": "core_carry",
+   "at": [
+    0.4601,
+    0,
+    0.045
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "bolt_post_carry",
+   "kind": "bolt",
+   "a": "post_carry",
+   "b": "board",
+   "at": [
+    0.5,
+    0,
+    0.02
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.005,
+    "l_m": 0.12
+   }
+  },
+  {
+   "id": "hinge_arm_carry",
+   "kind": "hinge",
+   "a": "arm_carry",
+   "b": "post_carry",
+   "at": [
+    0.499,
+    0,
+    0.075
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.003,
+    "l_m": 0.034
+   }
+  }
+ ],
+ "moves": [
+  {
+   "part": "arm_n1",
+   "kind": "rotate",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "range": [
+    -4,
+    0
+   ]
+  },
+  {
+   "part": "arm_n2",
+   "kind": "rotate",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "range": [
+    -4,
+    0
+   ]
+  },
+  {
+   "part": "arm_n3",
+   "kind": "rotate",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "range": [
+    -4,
+    0
+   ]
+  },
+  {
+   "part": "arm_sum",
+   "kind": "rotate",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "range": [
+    -4,
+    0
+   ]
+  },
+  {
+   "part": "arm_carry",
+   "kind": "rotate",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "range": [
+    -4,
+    0
+   ]
+  }
+ ],
+ "logic": {
+  "inputs": [
+   "a",
+   "b"
+  ],
+  "outputs": [
+   "sum",
+   "carry"
+  ],
+  "elements": [
+   {
+    "id": "n1",
+    "gate": "nand",
+    "inputs": [
+     "a",
+     "b"
+    ],
+    "part": "arm_n1"
+   },
+   {
+    "id": "n2",
+    "gate": "nand",
+    "inputs": [
+     "a",
+     "n1"
+    ],
+    "part": "arm_n2"
+   },
+   {
+    "id": "n3",
+    "gate": "nand",
+    "inputs": [
+     "b",
+     "n1"
+    ],
+    "part": "arm_n3"
+   },
+   {
+    "id": "sum",
+    "gate": "nand",
+    "inputs": [
+     "n2",
+     "n3"
+    ],
+    "part": "arm_sum"
+   },
+   {
+    "id": "carry",
+    "gate": "not",
+    "inputs": [
+     "n1"
+    ],
+    "part": "arm_carry"
+   }
+  ],
+  "truth": {
+   "sum": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "carry": [
+    0,
+    0,
+    0,
+    1
+   ]
+  }
+ },
+ "uses": [
+  {
+   "use": "switch",
+   "part": "arm_n1"
+  }
+ ],
+ "claims": {}
+}

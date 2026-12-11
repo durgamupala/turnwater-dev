@@ -1,0 +1,77 @@
+{
+ "id": "era5_glider",
+ "name": "primary glider",
+ "size": 9.6,
+ "tris": 40000,
+ "prompt": "an early primary training glider from the first machine age, original design: a high wing of cream doped linen over wooden ribs on wooden struts, an open wooden keel girder with a long ash landing skid, a bare seat in the open with a control stick, an open girder boom to a fabric tail, steel bracing wires, weathered, resting on its skid with one wingtip on a grass field",
+ "avoid": [
+  "engine",
+  "propeller",
+  "cockpit canopy",
+  "logo",
+  "markings",
+  "a modern glider",
+  "fibreglass"
+ ],
+ "photo": {
+  "query": "primary glider",
+  "control_query": "wooden glider",
+  "control_scan": "wooden_ladder",
+  "side_on": 35,
+  "backplate": "dry_hay_field"
+ },
+ "fit": {
+  "form": "glider",
+  "bbox_m": [
+   5.2,
+   9.6,
+   2.9
+  ],
+  "hull_m": [
+   5.5,
+   10.0,
+   1.6
+  ],
+  "span_m": 10.0,
+  "chord_m": 1.6,
+  "wing_z": 1.4,
+  "wood": "oak",
+  "density": 500,
+  "mass_kg": 105.0,
+  "payload_kg": 80.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "shell_kg_m2": 1.8,
+  "item_type": "glider",
+  "contents": [],
+  "features_required": [
+   "lap_strap",
+   "control_stick",
+   "rudder_bar",
+   "launch_hook"
+  ],
+  "fabric": [
+   0.42,
+   0.33,
+   0.17
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "aircraft",
+  "name": "glider",
+  "materials": {
+   "pine": {
+    "cells": 3,
+    "density": 450
+   },
+   "linen": {
+    "cells": 1,
+    "density": 300
+   }
+  }
+ }
+}

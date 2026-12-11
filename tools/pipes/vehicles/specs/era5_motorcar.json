@@ -1,0 +1,118 @@
+{
+ "id": "era5_motorcar",
+ "name": "two-seat motor car",
+ "size": 3.0,
+ "tris": 60000,
+ "prompt": "an early motor car from the first machine age, original design, no brand: steel ladder chassis on leaf springs, four wooden-spoked artillery wheels with solid rubber tyres, upright brass radiator, louvred bonnet, wooden dash with two lamps, open body tub in deep red lacquer with a buttoned leather bench seat, raked steering column with a wooden wheel, black mudguards over wooden running boards, used and dusty",
+ "avoid": [
+  "logo",
+  "brand",
+  "badge",
+  "chrome",
+  "a modern car",
+  "roof",
+  "windscreen glass"
+ ],
+ "photo": {
+  "query": "veteran car",
+  "control_query": "vintage car",
+  "control_scan": "wooden_ladder",
+  "side_on": 25,
+  "backplate": "derelict_highway_midday"
+ },
+ "fit": {
+  "form": "motorcar",
+  "bbox_m": [
+   3.0,
+   1.6,
+   1.58
+  ],
+  "wheel_r": 0.42,
+  "wheelbase_m": 2.0,
+  "track_m": 1.32,
+  "wood": "oak",
+  "density": 1200,
+  "mass_kg": 650.0,
+  "payload_kg": 180.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "density_note": "effective: sheet steel, hollow castings and air in the engine modelled as solid parts; ~650 kg real",
+  "paint": [
+   0.12,
+   0.035,
+   0.03
+  ],
+  "features_required": [
+   "horn",
+   "head_lamp_left",
+   "head_lamp_right",
+   "starting_crank",
+   "steering_wheel",
+   "hand_brake",
+   "gear_lever",
+   "luggage_basket",
+   "cup_holder",
+   "toolbox",
+   "bonnet",
+   "gramophone"
+  ],
+  "item_type": "car_veteran",
+  "contents": [
+   {
+    "id": "picnic_bread",
+    "kind": "food",
+    "name": "loaf of bread",
+    "uses": [
+     "eat",
+     "cut"
+    ]
+   },
+   {
+    "id": "tea_flask",
+    "kind": "drink",
+    "name": "flask of tea",
+    "uses": [
+     "open",
+     "pour",
+     "drink"
+    ]
+   },
+   {
+    "id": "tool_roll",
+    "kind": "tool",
+    "name": "tool roll with spanners",
+    "uses": [
+     "hold",
+     "open"
+    ]
+   },
+   {
+    "id": "records",
+    "kind": "tool",
+    "name": "gramophone records",
+    "uses": [
+     "hold",
+     "play"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "wheeled",
+  "name": "motorcar",
+  "materials": {
+   "steel": {
+    "cells": 3,
+    "density": 7850
+   },
+   "oak": {
+    "cells": 1,
+    "density": 700
+   }
+  }
+ }
+}

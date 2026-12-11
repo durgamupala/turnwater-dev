@@ -1,0 +1,97 @@
+{
+ "id": "era6_biplane",
+ "name": "two-seat biplane",
+ "size": 10.0,
+ "tris": 70000,
+ "prompt": "an early two-seat biplane from the first age of flight, original design, no markings or roundels: olive doped-fabric fuselage, cream fabric wings with rib tapes, staggered upper and lower wings with wooden interplane struts and steel flying wires, an inline engine under a grey sheet-metal cowling with an exhaust stack, a laminated wooden two-blade propeller, V-strut undercarriage with spoked wheels, a wooden tailskid, two open cockpits with leather coamings, weathered, parked tail-down on a grass airfield",
+ "avoid": [
+  "markings",
+  "roundels",
+  "numbers",
+  "logo",
+  "guns",
+  "a modern aircraft",
+  "jet",
+  "cockpit canopy"
+ ],
+ "photo": {
+  "query": "vintage biplane",
+  "control_query": "old aeroplane",
+  "control_scan": "wooden_ladder",
+  "backplate": "dry_hay_field",
+  "side_on": 30
+ },
+ "fit": {
+  "form": "biplane",
+  "bbox_m": [
+   7.6,
+   10.0,
+   3.0
+  ],
+  "span_m": 10.0,
+  "chord_m": 1.6,
+  "gap_m": 1.6,
+  "wheel_r": 0.36,
+  "wood": "oak",
+  "density": 300,
+  "shell_kg_m2": 2.2,
+  "mass_kg": 650.0,
+  "payload_kg": 250.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "item_type": "aircraft_early",
+  "contents": [
+   {
+    "id": "map_case",
+    "kind": "tool",
+    "name": "map in a leather case",
+    "uses": [
+     "hold",
+     "open",
+     "read"
+    ]
+   }
+  ],
+  "features_required": [
+   "control_stick",
+   "throttle",
+   "pilot_belt",
+   "passenger_belt",
+   "fuel_filler",
+   "propeller"
+  ],
+  "extra_kg": [
+   {
+    "what": "engine, petrol tank, oil, instruments (inside cowling and fuselage, not modelled)",
+    "kg": 330
+   }
+  ],
+  "fabric": [
+   0.46,
+   0.36,
+   0.19
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "aircraft",
+  "name": "biplane",
+  "materials": {
+   "spruce": {
+    "cells": 3,
+    "density": 450
+   },
+   "steel": {
+    "cells": 1,
+    "density": 7850
+   },
+   "linen": {
+    "cells": 1,
+    "density": 300
+   }
+  }
+ }
+}
