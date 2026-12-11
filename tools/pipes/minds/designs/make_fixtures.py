@@ -1,0 +1,163 @@
+# Test designs for the minds pipeline, written in the build-design format (../DESIGN.md) the way the invention engine
+# writes them: every part, joint and fastener, with claims the physics gate must reproduce. These stand in until the
+# World Clock's open invention engine emits its own designs; they are NOT a list of inventions for Veyra (the engine
+# decides what people invent). Each one exercises a different kind of physics:
+#   era1_fire_relay   fire signal on a log crib: horizon reach on Veyra's curve, resting stacks, lashings
+#   era4_count_wheels gear reckoner: spur mesh, tooth size, ratio, axles, bolts
+#   era5_wire_relay   iron|brine|copper cell driving an electromagnet: EMF from electrode potentials, current, pull
+#   era5_relay_adder  five relays computing a sum and carry: logic truth table on physical switching parts
+#   era6_light_relay  two-lens light path: lensmaker focal lengths, image lands on the receiving plate
+#   python3 make_fixtures.py   (writes *.json next to this file)
+import json, math, os
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def part(pid, mat, kind, at, rot=None, **dims):
+  p = {'id': pid, 'material': mat, 'shape': dict(kind=kind, **dims), 'at': [round(v, 6) for v in at]}
+  if rot: p['rot'] = rot
+  return p
+
+
+def joint(jid, kind, a, b, at, axis=None, **fast):
+  j = {'id': jid, 'kind': kind, 'a': a, 'b': b, 'at': [round(v, 6) for v in at]}
+  if axis: j['axis'] = axis
+  if fast: j['fastener'] = fast
+  return j
+
+
+def fire_relay():
+  P, J = [], []
+  P.append(part('footing', 'granite', 'box', (0, 0, 0.15), x=1.6, y=1.6, z=0.3))
+  r = 0.08; z = 0.3 + r; layers = 8
+  for k in range(layers):
+    along_x = k % 2 == 0
+    for s in (-1, 1):
+      pid = 'log%d%s' % (k, 'ab'[s > 0])
+      at = (0, s * 0.6, z) if along_x else (s * 0.6, 0, z)
+      P.append(part(pid, 'pine', 'cylinder', at, rot=[0, 90, 0] if along_x else [90, 0, 0], r=r, h=1.5))
+    if k:   # lash one crossing of each layer to the layer below with bast cord
+      J.append(joint('lash%d' % k, 'lash', 'log%da' % k, 'log%da' % (k - 1), (-0.6, -0.6, z - r), fastener_wraps=None, material='cord', d_m=0.008, wraps=8))
+    z += 2 * r
+  top = z - r
+  P.append(part('fire_dish', 'fired_clay', 'cylinder', (0, 0, top + 0.04), r=0.75, h=0.08))
+  P.append(part('charcoal_bed', 'charcoal', 'cylinder', (0, 0, top + 0.08 + 0.05), r=0.55, h=0.1))
+  for j in J: j['fastener'].pop('fastener_wraps', None)
+  reach = (math.sqrt(2 * 6.34e6 * (top + 0.18)) + math.sqrt(2 * 6.34e6 * 1.6)) / 1000
+  return dict(id='era1_fire_relay', era='I', name='(engine names it)', mount='ground', parts=P, joints=J,
+              nets=[dict(id='beacon', kind='sight', path=['charcoal_bed'], observer_h_m=1.6)],
+              uses=[{'use': 'light', 'at': [0, -0.9, 1.0]}, {'use': 'climb', 'at': [0, -0.9, 0.3]}],
+              claims={'beacon.reach_km': round(reach, 2)})
+
+
+def count_wheels():
+  P, J, MV = [], [], []
+  P.append(part('bed', 'oak', 'box', (-0.02, 0, 0.02), x=0.50, y=0.34, z=0.04))
+  gears = [('pinion', -0.165, 0.015, 15), ('wheel', 0.0, 0.150, 150)]
+  for gid, x, r, n in gears:
+    ax = 'axle_' + gid
+    P.append(part(ax, 'iron', 'cylinder', (x, 0, 0.052), r=0.004, h=0.044))         # 0.03..0.074: 10 mm in the bed, flush with the gear
+    J.append(joint('press_' + gid, 'press', ax, 'bed', (x, 0, 0.035)))
+    P.append(part(gid, 'bronze', 'gear', (x, 0, 0.07), r=r, h=0.008, teeth=n))
+    J.append(joint('hinge_' + gid, 'hinge', gid, ax, (x, 0, 0.07), axis=[0, 0, 1], material='iron', d_m=0.008, l_m=0.044, through=[gid]))
+    MV.append({'part': gid, 'kind': 'rotate', 'axis': [0, 0, 1], 'range': [-360, 360]})
+  P.append(part('crank', 'oak', 'box', (-0.165, 0.035, 0.08), x=0.016, y=0.07, z=0.012))
+  J.append(joint('crank_bolt', 'bolt', 'crank', 'pinion', (-0.165, 0.009, 0.074), axis=[0, 0, 1], material='iron', d_m=0.003, l_m=0.026))
+  P.append(part('dial_mark', 'ochre', 'box', (0.0, 0.12, 0.0745), x=0.004, y=0.02, z=0.001))
+  J.append(joint('mark_glue', 'glue', 'dial_mark', 'wheel', (0.0, 0.12, 0.0742), material='resin'))
+  return dict(id='era4_count_wheels', era='IV', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV,
+              nets=[dict(id='count', kind='mechanical', path=['pinion', 'wheel'])],
+              uses=[{'use': 'turn', 'part': 'crank'}, {'use': 'read', 'part': 'wheel'}],
+              claims={'count.ratio': 10.0})
+
+
+def relay(P, J, MV, tag, cx, cy):
+  """One electromagnet relay on the shared board: iron core pressed in, a 10-layer copper winding glued on, an iron
+  armature hinged on a bolted oak post 1 mm above the core."""
+  P.append(part('core' + tag, 'iron', 'cylinder', (cx, cy, 0.04), r=0.01, h=0.06))            # z 0.01..0.07
+  J.append(joint('press_core' + tag, 'press', 'core' + tag, 'board', (cx, cy, 0.015)))
+  P.append(part('coil' + tag, 'copper', 'coil', (cx, cy, 0.045), r_coil=0.0105, r_wire=0.0002, pitch=0.0004, turns=110, layers=10))
+  J.append(joint('glue_coil' + tag, 'glue', 'coil' + tag, 'core' + tag, (cx + 0.0101, cy, 0.045), material='resin'))
+  P.append(part('post' + tag, 'oak', 'box', (cx + 0.05, cy, 0.0675), x=0.012, y=0.02, z=0.095))  # 0.02..0.115
+  J.append(joint('bolt_post' + tag, 'bolt', 'post' + tag, 'board', (cx + 0.05, cy, 0.02), axis=[0, 0, 1], material='iron', d_m=0.005, l_m=0.12))
+  P.append(part('arm' + tag, 'iron', 'box', (cx + 0.022, cy, 0.075), x=0.062, y=0.012, z=0.008))   # bottom 0.071: 1 mm gap
+  J.append(joint('hinge_arm' + tag, 'hinge', 'arm' + tag, 'post' + tag, (cx + 0.049, cy, 0.075), axis=[0, 1, 0], material='iron', d_m=0.003, l_m=0.034))
+  MV.append({'part': 'arm' + tag, 'kind': 'rotate', 'axis': [0, 1, 0], 'range': [-4, 0]})
+
+
+def wire_relay():
+  P, J, MV = [], [], []
+  P.append(part('board', 'oak', 'box', (0.12, 0, 0.01), x=0.30, y=0.16, z=0.02))
+  relay(P, J, MV, '', 0.15, 0)
+  # the cell: a fired-clay pot of brine with an iron and a copper plate standing in it
+  P.append(part('pot_floor', 'fired_clay', 'cylinder', (-0.12, 0, 0.004), r=0.06, h=0.008))
+  P.append(part('pot_wall', 'fired_clay', 'tube', (-0.12, 0, 0.068), r_out=0.06, r_in=0.052, h=0.12))
+  J.append(joint('pot_seal', 'glue', 'pot_wall', 'pot_floor', (-0.12, 0.056, 0.008), material='resin'))
+  P.append(part('brine', 'brine', 'cylinder', (-0.12, 0, 0.053), r=0.0515, h=0.09))
+  P[-1]['loose'] = True
+  P.append(part('plate_iron', 'iron', 'box', (-0.14, 0, 0.078), x=0.004, y=0.04, z=0.14))
+  P.append(part('plate_copper', 'copper', 'box', (-0.10, 0, 0.078), x=0.004, y=0.04, z=0.14))
+  top = 0.148 + 0.0008
+  P.append(part('wire_out', 'copper', 'rod_path', (0, 0, 0), r=0.0008,
+                points=[[-0.10, 0.0, top], [-0.10, 0.03, 0.20], [0.20, 0.03, 0.20], [0.20, 0.0, 0.045], [0.15 + 0.0153 + 0.0008, 0.0, 0.045]]))
+  P.append(part('wire_back', 'copper', 'rod_path', (0, 0, 0), r=0.0008,
+                points=[[0.15 - 0.0153 - 0.0008, 0.0, 0.045], [0.10, 0.0, 0.045], [0.10, -0.03, 0.20], [-0.14, -0.03, 0.20], [-0.14, 0.0, top]]))
+  for w, pl, at in (('wire_out', 'plate_copper', (-0.10, 0, 0.1485)), ('wire_back', 'plate_iron', (-0.14, 0, 0.1485))):
+    J.append(joint('solder_' + w, 'solder', w, pl, at, material='tin'))
+  J.append(joint('solder_coil_out', 'solder', 'wire_out', 'coil', (0.1661, 0, 0.045), material='tin'))
+  J.append(joint('solder_coil_back', 'solder', 'wire_back', 'coil', (0.1339, 0, 0.045), material='tin'))
+  return dict(id='era5_wire_relay', era='V', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV,
+              nets=[dict(id='drive', kind='electric', path=['plate_copper', 'wire_out', 'coil', 'wire_back', 'plate_iron', 'brine'],
+                         cells=[{'anode': 'plate_iron', 'cathode': 'plate_copper', 'electrolyte': 'brine'}],
+                         drives={'coil': 'coil', 'core': 'core', 'armature': 'arm'})],
+              uses=[{'use': 'switch', 'part': 'arm'}, {'use': 'connect'}],
+              claims={'drive.emf_V': 0.78, 'drive.current_A': 0.060})
+
+
+def relay_adder():
+  P, J, MV = [], [], []
+  P.append(part('board', 'oak', 'box', (0.24, 0.0, 0.01), x=0.56, y=0.12, z=0.02))
+  names = ['n1', 'n2', 'n3', 'sum', 'carry']
+  for i, n in enumerate(names): relay(P, J, MV, '_' + n, 0.03 + 0.105 * i, 0)
+  logic = dict(inputs=['a', 'b'], outputs=['sum', 'carry'], elements=[
+    dict(id='n1', gate='nand', inputs=['a', 'b'], part='arm_n1'),
+    dict(id='n2', gate='nand', inputs=['a', 'n1'], part='arm_n2'),
+    dict(id='n3', gate='nand', inputs=['b', 'n1'], part='arm_n3'),
+    dict(id='sum', gate='nand', inputs=['n2', 'n3'], part='arm_sum'),
+    dict(id='carry', gate='not', inputs=['n1'], part='arm_carry')],
+    truth={'sum': [0, 1, 1, 0], 'carry': [0, 0, 0, 1]})
+  return dict(id='era5_relay_adder', era='V', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV, logic=logic,
+              uses=[{'use': 'switch', 'part': 'arm_n1'}], claims={})
+
+
+def light_relay():
+  """Lamp -> lens a (f 0.10 m) forms an image 0.30 m behind it; lens b (f 0.05 m) 0.10 m past that image re-forms it
+  0.10 m behind itself, on the receiving plate. The gate recomputes every distance from the glass and the radii."""
+  P, J = [], []
+  P.append(part('rail', 'oak', 'box', (0.18, 0, 0.015), x=0.74, y=0.06, z=0.03))
+  def stand(tag, x, h):
+    P.append(part('stand_' + tag, 'bronze', 'cylinder', (x, 0, 0.03 + h / 2), r=0.006, h=h))
+    J.append(joint('thread_' + tag, 'thread', 'stand_' + tag, 'rail', (x, 0, 0.03)))   # stand screwed into a tapped hole
+  n = 1.52; f1 = 0.10; f2 = 0.05; zc = 0.16
+  for tag, x, r, f in (('a', 0.0, 0.03, f1), ('b', 0.40, 0.025, f2)):
+    R = 2 * (n - 1) * f                               # symmetric biconvex: 1/f = (n-1) 2/R
+    stand(tag, x, zc - 0.03 - r - 0.004)
+    P.append(part('ring_' + tag, 'bronze', 'tube', (x, 0, zc), rot=[0, 90, 0], r_out=r + 0.004, r_in=r, h=0.008))
+    J.append(joint('solder_ring_' + tag, 'solder', 'ring_' + tag, 'stand_' + tag, (x, 0, zc - r - 0.004), material='tin'))
+    t = 2 * (R - math.sqrt(R * R - r * r)) + 0.001
+    P.append(part('lens_' + tag, 'glass', 'lens', (x, 0, zc), rot=[0, 90, 0], r=r, t=round(t, 5), R1=round(R, 5), R2=round(R, 5)))
+    J.append(joint('seat_' + tag, 'glue', 'lens_' + tag, 'ring_' + tag, (x, 0, zc + r), material='resin'))
+  stand('lamp', -0.15, zc - 0.03 - 0.012)
+  P.append(part('lamp', 'beeswax', 'sphere', (-0.15, 0, zc), r=0.012))
+  J.append(joint('lamp_seat', 'glue', 'lamp', 'stand_lamp', (-0.15, 0, zc - 0.012), material='resin'))
+  stand('screen', 0.50, zc - 0.03 - 0.04)
+  P.append(part('screen', 'bronze', 'box', (0.50, 0, zc), x=0.003, y=0.08, z=0.08))
+  J.append(joint('screen_solder', 'solder', 'screen', 'stand_screen', (0.50, 0, zc - 0.04), material='tin'))
+  return dict(id='era6_light_relay', era='VI', name='(engine names it)', mount='ground', parts=P, joints=J,
+              nets=[dict(id='beam', kind='light', path=['lamp', 'lens_a', 'lens_b', 'screen'], image_on='screen')],
+              uses=[{'use': 'light', 'part': 'lamp'}, {'use': 'read', 'part': 'screen'}],
+              claims={'lens_a.focal_m': f1, 'lens_b.focal_m': f2, 'beam.image_m': 0.10})
+
+
+if __name__ == '__main__':
+  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay):
+    d = fn(); json.dump(d, open(os.path.join(HERE, d['id'] + '.json'), 'w'), indent=1); print('wrote', d['id'], len(d['parts']), 'parts')
