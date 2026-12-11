@@ -207,7 +207,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "wire_back",
@@ -247,7 +251,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   }
  ],
  "joints": [

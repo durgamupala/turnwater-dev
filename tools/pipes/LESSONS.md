@@ -284,6 +284,12 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: crops aimed at random surface points; the crop camera kept Blender's 0.1 m clip_start, so a camera 5 cm from a small part cut into it and showed unlit insides.
 - Fix: spec photo.materials (asm/matkind.py: class -> query + control scan), assembly BOM bbox_rel, asm/crop_targets.py -> crops.py CROP_TARGETS aims crops at each class's biggest part (from above the ground, never its standing face), photo_ref judges each class against its own query and control; clip_start = 5% of the camera distance.
 - Gate: invent/run.sh material crop verdict collects crops_<id>__<class> entries. Any close-up renderer: set clip_start from the camera distance.
+
+## Thin bare copper wire reads pale (minds, 11 Dec)
+- Problem: hook-up wires (r <= 1 mm) rendered pinkish-white at any distance.
+- Cause: copper's f0 is itself pale salmon, and a 1-2 px wide metal cylinder mostly shows the sky's reflection, blended with the background.
+- Fix: period hook-up wire was thread-covered. A part `covered: {material, t_m}` builds the wire at r + t in the covering's scanned look and adds the thread's mass. The physics gate no longer counts two covered wires that merely touch as connected: only solder, press and the other conducting joints connect them.
+- Gate: close-up CPU crop of the wiring before shipping; the pod colour gate judges it.
 ## Span shots: rock must be under the landing in the picture, not just in plan (highward, 11 Dec)
 - Problem: the glass bridge's lens-side landing sat in front of the valley plate (looked pasted, paste focus x3, base 16% broken).
 - Cause: GAP seated the cliff by the rock under the landing's footprint, but the scan's face was turned toward the lens, so the rock at landing level ended behind the landing; the cliff foot far below counted as "in front". 2k cliff textures scaled ~2x read soft.
