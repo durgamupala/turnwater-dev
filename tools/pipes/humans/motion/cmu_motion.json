@@ -9,7 +9,23 @@
   "penetration_m": -0.02,
   "ground_shift_m": 1.045,
   "pelvis_h_median": 0.96,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0075,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 23,
+   "verdict": "PASS"
+  }
  },
  "Walk_Loop_cmu05_01": {
   "locked_frames": 115,
@@ -21,7 +37,23 @@
   "penetration_m": -0.011,
   "ground_shift_m": 1.049,
   "pelvis_h_median": 0.96,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0063,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 41,
+   "verdict": "PASS"
+  }
  },
  "Walk_Loop_cmu07_01": {
   "locked_frames": 53,
@@ -33,7 +65,23 @@
   "penetration_m": -0.018,
   "ground_shift_m": 1.036,
   "pelvis_h_median": 0.99,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0161,
+   "pair": "fore_l in thigh_l",
+   "bad_frames": 1,
+   "frames_tested": 22,
+   "verdict": "FIX"
+  }
  },
  "Jog_Loop_cmu02_03": {
   "locked_frames": 6,
@@ -45,7 +93,23 @@
   "penetration_m": -0.021,
   "ground_shift_m": 1.038,
   "pelvis_h_median": 0.97,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0123,
+   "pair": "fore_l in trunk",
+   "bad_frames": 0,
+   "frames_tested": 12,
+   "verdict": "PASS"
+  }
  },
  "Jog_Loop_cmu16_35": {
   "locked_frames": 0,
@@ -57,7 +121,23 @@
   "penetration_m": -0.006,
   "ground_shift_m": 1.048,
   "pelvis_h_median": 0.99,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.011,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 11,
+   "verdict": "PASS"
+  }
  },
  "Sprint_Loop_cmu09_01": {
   "locked_frames": 2,
@@ -69,7 +149,23 @@
   "penetration_m": -0.013,
   "ground_shift_m": 1.046,
   "pelvis_h_median": 0.98,
-  "verdict": "FIX"
+  "verdict": "FIX",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0,
+   "pair": null,
+   "bad_frames": 0,
+   "frames_tested": 10,
+   "verdict": "PASS"
+  }
  },
  "Sprint_Loop_cmu09_02": {
   "locked_frames": 2,
@@ -81,7 +177,23 @@
   "penetration_m": -0.033,
   "ground_shift_m": 1.046,
   "pelvis_h_median": 0.98,
-  "verdict": "FIX"
+  "verdict": "FIX",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0092,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 9,
+   "verdict": "PASS"
+  }
  },
  "Sitting_Idle_Loop_cmu13_04": {
   "locked_frames": 1057,
@@ -93,7 +205,23 @@
   "penetration_m": -0.007,
   "ground_shift_m": 1.017,
   "pelvis_h_median": 0.51,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0537,
+   "pair": "fore_l in shin_l",
+   "bad_frames": 40,
+   "frames_tested": 318,
+   "verdict": "FIX"
+  }
  },
  "SitDown_cmu13_01": {
   "locked_frames": 658,
@@ -105,7 +233,23 @@
   "penetration_m": -0.005,
   "ground_shift_m": 1.039,
   "pelvis_h_median": 0.88,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0598,
+   "pair": "fore_r in thigh_r",
+   "bad_frames": 28,
+   "frames_tested": 155,
+   "verdict": "FIX"
+  }
  },
  "Pickup_cmu26_09": {
   "locked_frames": 326,
@@ -117,7 +261,23 @@
   "penetration_m": -0.003,
   "ground_shift_m": 1.031,
   "pelvis_h_median": 1.0,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0074,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 50,
+   "verdict": "PASS"
+  }
  },
  "Pickup_cmu69_70": {
   "locked_frames": 274,
@@ -129,7 +289,23 @@
   "penetration_m": -0.002,
   "ground_shift_m": 1.059,
   "pelvis_h_median": 0.97,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0137,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 70,
+   "verdict": "PASS"
+  }
  },
  "Carry_Loop_cmu70_03": {
   "locked_frames": 921,
@@ -141,7 +317,23 @@
   "penetration_m": -0.001,
   "ground_shift_m": 1.064,
   "pelvis_h_median": 0.99,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0109,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 124,
+   "verdict": "PASS"
+  }
  },
  "Climb_cmu13_33": {
   "locked_frames": 218,
@@ -153,7 +345,23 @@
   "penetration_m": -0.001,
   "ground_shift_m": 1.06,
   "pelvis_h_median": 1.41,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0078,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 101,
+   "verdict": "PASS"
+  }
  },
  "Jump_cmu02_04": {
   "locked_frames": 154,
@@ -165,7 +373,23 @@
   "penetration_m": -0.001,
   "ground_shift_m": 1.063,
   "pelvis_h_median": 0.98,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0052,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 33,
+   "verdict": "PASS"
+  }
  },
  "Jump_cmu13_10": {
   "locked_frames": 692,
@@ -177,7 +401,23 @@
   "penetration_m": -0.007,
   "ground_shift_m": 1.055,
   "pelvis_h_median": 1.03,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0129,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 160,
+   "verdict": "PASS"
+  }
  },
  "Sweep_cmu13_23": {
   "locked_frames": 1265,
@@ -189,7 +429,23 @@
   "penetration_m": -0.003,
   "ground_shift_m": 1.061,
   "pelvis_h_median": 0.98,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0127,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 269,
+   "verdict": "PASS"
+  }
  },
  "Drink_cmu13_09": {
   "locked_frames": 541,
@@ -201,7 +457,23 @@
   "penetration_m": -0.0,
   "ground_shift_m": 1.077,
   "pelvis_h_median": 0.97,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0052,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 74,
+   "verdict": "PASS"
+  }
  },
  "Wave_cmu13_26": {
   "locked_frames": 1027,
@@ -213,7 +485,23 @@
   "penetration_m": -0.008,
   "ground_shift_m": 1.052,
   "pelvis_h_median": 0.97,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0131,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 202,
+   "verdict": "PASS"
+  }
  },
  "Dance_cmu05_02": {
   "locked_frames": 251,
@@ -225,7 +513,23 @@
   "penetration_m": -0.001,
   "ground_shift_m": 1.069,
   "pelvis_h_median": 0.92,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0142,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 75,
+   "verdict": "PASS"
+  }
  },
  "Punch_cmu02_05": {
   "locked_frames": 689,
@@ -237,7 +541,23 @@
   "penetration_m": -0.003,
   "ground_shift_m": 1.057,
   "pelvis_h_median": 0.95,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "fist",
+   "curl_deg": [
+    260,
+    260
+   ],
+   "splay_deg": 2.3,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0138,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 124,
+   "verdict": "PASS"
+  }
  },
  "Kick_cmu10_01": {
   "locked_frames": 322,
@@ -249,7 +569,23 @@
   "penetration_m": -0.003,
   "ground_shift_m": 1.043,
   "pelvis_h_median": 0.97,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.011,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 54,
+   "verdict": "PASS"
+  }
  },
  "Crouch_cmu13_29": {
   "locked_frames": 1297,
@@ -261,7 +597,23 @@
   "penetration_m": -0.014,
   "ground_shift_m": 1.049,
   "pelvis_h_median": 0.96,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0131,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 307,
+   "verdict": "PASS"
+  }
  },
  "Push_cmu80_19": {
   "locked_frames": 501,
@@ -273,7 +625,23 @@
   "penetration_m": -0.026,
   "ground_shift_m": 1.051,
   "pelvis_h_median": 1.03,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0252,
+   "pair": "fore_r in fore_l",
+   "bad_frames": 24,
+   "frames_tested": 122,
+   "verdict": "FIX"
+  }
  },
  "Stretch_cmu42_01": {
   "locked_frames": 401,
@@ -285,7 +653,23 @@
   "penetration_m": -0.003,
   "ground_shift_m": 1.061,
   "pelvis_h_median": 0.97,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0091,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 76,
+   "verdict": "PASS"
+  }
  },
  "Swim_Loop_cmu79_02": {
   "locked_frames": 0,
@@ -297,7 +681,23 @@
   "penetration_m": -0.003,
   "ground_shift_m": 1.119,
   "pelvis_h_median": 0.97,
-  "verdict": "FIX"
+  "verdict": "FIX",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0147,
+   "pair": "fore_l in trunk",
+   "bad_frames": 0,
+   "frames_tested": 52,
+   "verdict": "PASS"
+  }
  },
  "Wash_cmu02_10": {
   "locked_frames": 1190,
@@ -309,7 +709,23 @@
   "penetration_m": -0.006,
   "ground_shift_m": 1.053,
   "pelvis_h_median": 0.99,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0588,
+   "pair": "fore_r in fore_l",
+   "bad_frames": 14,
+   "frames_tested": 177,
+   "verdict": "FIX"
+  }
  },
  "Wash_cmu13_20": {
   "locked_frames": 1764,
@@ -321,7 +737,23 @@
   "penetration_m": -0.007,
   "ground_shift_m": 1.054,
   "pelvis_h_median": 0.98,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0128,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 382,
+   "verdict": "PASS"
+  }
  },
  "Idle_Talk_Loop_cmu18_08": {
   "locked_frames": 1020,
@@ -333,7 +765,23 @@
   "penetration_m": -0.001,
   "ground_shift_m": 1.066,
   "pelvis_h_median": 0.98,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0122,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 140,
+   "verdict": "PASS"
+  }
  },
  "Gesture_Loop_cmu19_10": {
   "locked_frames": 448,
@@ -345,7 +793,23 @@
   "penetration_m": -0.009,
   "ground_shift_m": 1.05,
   "pelvis_h_median": 0.98,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0258,
+   "pair": "fore_l in trunk",
+   "bad_frames": 3,
+   "frames_tested": 121,
+   "verdict": "FIX"
+  }
  },
  "Sitting_Eat_Loop_cmu79_12": {
   "locked_frames": 514,
@@ -357,7 +821,23 @@
   "penetration_m": 0,
   "ground_shift_m": 1.063,
   "pelvis_h_median": 0.49,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0532,
+   "pair": "fore_r in thigh_r",
+   "bad_frames": 7,
+   "frames_tested": 69,
+   "verdict": "FIX"
+  }
  },
  "Sitting_Work_Loop_cmu79_05": {
   "locked_frames": 490,
@@ -369,7 +849,23 @@
   "penetration_m": 0,
   "ground_shift_m": 1.063,
   "pelvis_h_median": 0.49,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0571,
+   "pair": "fore_r in thigh_r",
+   "bad_frames": 8,
+   "frames_tested": 66,
+   "verdict": "FIX"
+  }
  },
  "Sitting_Hold_Loop_cmu79_89": {
   "locked_frames": 444,
@@ -381,7 +877,23 @@
   "penetration_m": 0,
   "ground_shift_m": 1.063,
   "pelvis_h_median": 0.49,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0518,
+   "pair": "fore_r in thigh_r",
+   "bad_frames": 11,
+   "frames_tested": 60,
+   "verdict": "FIX"
+  }
  },
  "Sitting_Groom_Loop_cmu79_84": {
   "locked_frames": 438,
@@ -393,7 +905,23 @@
   "penetration_m": 0,
   "ground_shift_m": 1.063,
   "pelvis_h_median": 0.49,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.058,
+   "pair": "fore_r in thigh_r",
+   "bad_frames": 10,
+   "frames_tested": 59,
+   "verdict": "FIX"
+  }
  },
  "Sitting_Sad_Loop_cmu22_03": {
   "locked_frames": 368,
@@ -405,7 +933,23 @@
   "penetration_m": -0.004,
   "ground_shift_m": 1.015,
   "pelvis_h_median": 0.73,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0143,
+   "pair": "fore_l in thigh_l",
+   "bad_frames": 0,
+   "frames_tested": 55,
+   "verdict": "PASS"
+  }
  },
  "Stir_Loop_cmu79_13": {
   "locked_frames": 310,
@@ -417,7 +961,23 @@
   "penetration_m": -0.002,
   "ground_shift_m": 1.127,
   "pelvis_h_median": 0.96,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0109,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 45,
+   "verdict": "PASS"
+  }
  },
  "Crouch_Walk_Loop_cmu77_29": {
   "locked_frames": 648,
@@ -429,7 +989,23 @@
   "penetration_m": -0.008,
   "ground_shift_m": 1.066,
   "pelvis_h_median": 0.93,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0586,
+   "pair": "fore_r in thigh_r",
+   "bad_frames": 10,
+   "frames_tested": 141,
+   "verdict": "FIX"
+  }
  },
  "Crouch_Walk_Loop_cmu17_03": {
   "locked_frames": 2066,
@@ -441,7 +1017,23 @@
   "penetration_m": -0.034,
   "ground_shift_m": 1.061,
   "pelvis_h_median": 0.84,
-  "verdict": "FIX"
+  "verdict": "FIX",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0156,
+   "pair": "body in ground",
+   "bad_frames": 1,
+   "frames_tested": 424,
+   "verdict": "FIX"
+  }
  },
  "Eat_Loop_cmu79_12": {
   "locked_frames": 505,
@@ -453,7 +1045,23 @@
   "penetration_m": -0.0,
   "ground_shift_m": 1.122,
   "pelvis_h_median": 0.96,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0105,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 69,
+   "verdict": "PASS"
+  }
  },
  "Work_Loop_cmu79_05": {
   "locked_frames": 470,
@@ -465,7 +1073,23 @@
   "penetration_m": -0.001,
   "ground_shift_m": 1.128,
   "pelvis_h_median": 0.96,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0095,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 66,
+   "verdict": "PASS"
+  }
  },
  "Hold_Loop_cmu79_89": {
   "locked_frames": 429,
@@ -477,7 +1101,23 @@
   "penetration_m": -0.001,
   "ground_shift_m": 1.064,
   "pelvis_h_median": 0.99,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0131,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 60,
+   "verdict": "PASS"
+  }
  },
  "Groom_Loop_cmu79_84": {
   "locked_frames": 432,
@@ -489,7 +1129,23 @@
   "penetration_m": -0.001,
   "ground_shift_m": 1.07,
   "pelvis_h_median": 0.98,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0127,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 59,
+   "verdict": "PASS"
+  }
  },
  "Sitting_Talk_Loop_cmu18_08": {
   "locked_frames": 1044,
@@ -501,7 +1157,23 @@
   "penetration_m": 0,
   "ground_shift_m": 1.059,
   "pelvis_h_median": 0.49,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0597,
+   "pair": "fore_r in thigh_r",
+   "bad_frames": 57,
+   "frames_tested": 140,
+   "verdict": "FIX"
+  }
  },
  "Sitting_Ground_Idle_Loop_cmu82_05": {
   "locked_frames": 997,
@@ -513,7 +1185,23 @@
   "penetration_m": -0.031,
   "ground_shift_m": 0.972,
   "pelvis_h_median": 0.14,
-  "verdict": "FIX"
+  "verdict": "FIX",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0574,
+   "pair": "upper_r in thigh_r",
+   "bad_frames": 21,
+   "frames_tested": 150,
+   "verdict": "FIX"
+  }
  },
  "Sitting_Ground_Work_Loop_cmu79_05": {
   "locked_frames": 490,
@@ -525,7 +1213,23 @@
   "penetration_m": -0.0,
   "ground_shift_m": 0.919,
   "pelvis_h_median": 0.17,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0202,
+   "pair": "fore_r in thigh_r",
+   "bad_frames": 1,
+   "frames_tested": 66,
+   "verdict": "FIX"
+  }
  },
  "Crouch_Stir_Loop_cmu79_13": {
   "locked_frames": 332,
@@ -534,10 +1238,26 @@
   "scale": 0.058,
   "yaw_deg": -0.0,
   "foot_slide_mps": 0.0,
-  "penetration_m": 0,
-  "ground_shift_m": 1.125,
-  "pelvis_h_median": 0.96,
-  "verdict": "PASS"
+  "penetration_m": -0.0,
+  "ground_shift_m": 1.053,
+  "pelvis_h_median": 0.33,
+  "verdict": "PASS",
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0591,
+   "pair": "fore_r in thigh_r",
+   "bad_frames": 3,
+   "frames_tested": 45,
+   "verdict": "FIX"
+  }
  },
  "Lie_Sleep_Loop_proc": {
   "frames": 120,
@@ -546,7 +1266,23 @@
   "pelvis_h_median": 0.29,
   "foot_slide_mps": 0,
   "penetration_m": 0,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0,
+   "pair": null,
+   "bad_frames": 0,
+   "frames_tested": 33,
+   "verdict": "PASS"
+  }
  },
  "Hug_proc": {
   "frames": 90,
@@ -554,6 +1290,22 @@
   "foot_slide_mps": 0,
   "penetration_m": 0,
   "pelvis_h_median": 1.0,
-  "verdict": "PASS"
+  "verdict": "PASS",
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.0,
+   "verdict": "PASS"
+  },
+  "self_hit": {
+   "worst_depth_m": 0.0077,
+   "pair": "fore_r in fore_l",
+   "bad_frames": 0,
+   "frames_tested": 24,
+   "verdict": "PASS"
+  }
  }
 }
