@@ -1,0 +1,4 @@
+{"id": "era6_suborbital_hop", "name": "single-stage suborbital crew rocket", "propellant": "alcohol_lox",
+ "payload_kg": 1500, "dv_split": [2600], "dry_fraction": [0.12], "exit_kPa": [70], "thrust_weight": [1.5],
+ "engine_kN": [300], "diameter_m": 1.8, "gravity": 9.81, "chamber_MPa": 4.0,
+ "capsule": {"base_r": 0.9, "height": 1.9, "tower_m": 2.0}, "fins": true}

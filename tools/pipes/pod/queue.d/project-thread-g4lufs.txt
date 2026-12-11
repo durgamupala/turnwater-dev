@@ -10,3 +10,4 @@ space8@p40: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRA
 space9@p40: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space9 era7_relay_satellite
 space10@p40: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space10 era7_moon_rover
 space11@p40: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space11 4096 "warm_giant_fire_moon"
+space12@p40: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space12 era6_suborbital_hop
