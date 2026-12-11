@@ -16,6 +16,7 @@ IDS=$(python3 -c "import json,sys; print(' '.join(i['id'] for i in json.load(ope
 # real-world rules (qa/world_rules.py, shared by every pipeline): the worn glb (body + garment, all clips) is compared
 # with the BARE body run once per body, so a garment is blamed only for hits it adds; the body's own hits (hands
 # through thighs in a clip) still fail 'world' honestly and are reported to the people pipeline
+export PEN_ALL=1
 case "$BL" in *bpy_run*) export BLENDER_CMD=${BLENDER_CMD:-$P/bpy_blender.sh};; *) export BLENDER_CMD=${BLENDER_CMD:-${BL%% *}};; esac
 for b in ${BODIES:?set BODIES=\"name=path.glb ...\"}; do bn=${b%%=*}; bg=${b#*=}
   mkdir -p $R/$bn; [ -f $R/$bn/_body_world.json ] || $BL $Q/world_rules.py -- $R/$bn/_body_world.json $bg figure --motion $P/../people/assets/motion.glb > $R/$bn/_body_world.log 2>&1 || true
@@ -68,10 +69,18 @@ for it in cat['items']:
     wb = load(os.path.join(R, bn, '_body_world.json')); wi = load(o + '/world.json')
     pb = load(os.path.join(R, bn, '_body_world.json.penetrate.json')); pi = load(o + '/world.json.penetrate.json')
     key_ = lambda h: (h['frame'].split('@')[0], h['kind'], h['a'], h['b'])
-    base = {key_(h) for h in pb.get('hits', [])}; extra = [h for h in pi.get('hits', []) if key_(h) not in base or h['kind'] == 'pair']
+    base = {key_(h) for h in pb.get('hits_all', pb.get('hits', []))}; added = [h for h in pi.get('hits_all', pi.get('hits', [])) if key_(h) not in base or h['kind'] == 'pair']
+    # cloth squeezes: a limb pressed on a clothed limb (or on the ground) sinks into the cloth stack, which the shared
+    # gate counts as solid. Added self/ground hits no deeper than the gate tolerance + cloth stack on both sides
+    # (ease + layer gaps + shell thickness, x2) are soft contact; rigid parts ('pair') and anything deeper fail.
+    fur_ = (cat['materials'].get(it.get('material'), {}).get('fur') or {}).get('len_mm', 0) / 1000.0   # fur pile flattens too
+    stack = it.get('ease', 0.012) + float(os.environ.get('LAYER_GAP', '0.007')) * (max(1, it.get('layer', 1)) - 1) + it.get('thick', 0.005) + fur_
+    soft_tol = min(0.04 + fur_, pi.get('depth_tol_m', 0.01) + 2 * stack)
+    extra = [h for h in added if h['kind'] == 'pair' or h['depth_m'] > soft_tol]
+    v['world_soft_contacts'] = len(added) - len(extra); v['world_soft_tol_m'] = round(soft_tol, 4)
     rb_ = wb.get('rules', {}); ri_ = wi.get('rules', {})
-    same = all(ri_.get(k, {}).get('verdict') == rb_.get(k, {}).get('verdict') for k in ('rest', 'stable'))
-    gv = 'PASS' if wi and not extra and same and pi.get('n_hits', 0) <= pb.get('n_hits', 0) else ('ERROR' if not wi else 'FAIL')
+    same = not any(ri_.get(k, {}).get('verdict') == 'FAIL' and rb_.get(k, {}).get('verdict') != 'FAIL' for k in ('rest', 'stable'))   # the garment made it worse
+    gv = 'PASS' if wi and not extra and same else ('ERROR' if not wi else 'FAIL')
     v['world'] = 'PASS' if gv == 'PASS' and wb.get('verdict') == 'PASS' else 'FAIL'
     v['world_garment'] = gv; v['world_body'] = wb.get('verdict'); v['world_extra_hits'] = extra[:5]
     v['patches'] = 'PASS'   # scans pass qa/patches.py at fetch time (materials pipeline); garment textures are those scans

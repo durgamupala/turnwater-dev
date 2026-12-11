@@ -1066,13 +1066,23 @@ if a_:
     c = bpy.data.objects.new(o.name + '_idle', me); sc.collection.objects.link(c); c.matrix_world = o.matrix_world.copy(); st_.append(c)
   for o in st_:
     for m_ in list(o.modifiers): o.modifiers.remove(m_)
+  # how far worn soles reach below the bare skin when standing (Idle): the worn figure is lifted by this
+  zmin_ = lambda L: min([min((c.matrix_world @ v.co).z for v in c.data.vertices) for c in L if len(c.data.vertices)] or [9])
+  IDLE_DROP = max(0.0, zmin_([st_[-1]]) - zmin_(st_[:len(parts)])) if R.get('sole') else 0.0
   sel(st_); bpy.ops.export_scene.gltf(filepath='%s/%s_idle_posed.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=False)
   for o in st_: bpy.data.objects.remove(o, do_unlink=True)
 rest_pose(); arm.animation_data.action = None
+# footwear lifts the wearer by its sole (or by how far the worn soles reach below the bare skin in Idle, if more):
+# the game raises the person's root by tw.lift_m, and the worn figure is exported standing on its soles
+LIFT = ((R.get('sole') or {}).get('mm', 0) + (R.get('sole') or {}).get('heel_mm', 0)) / 1000.0
+LIFT = round(max(LIFT, globals().get('IDLE_DROP', 0.0)), 4)
+if LIFT: tw['lift_m'] = LIFT; arm['tw'] = json.dumps(tw); rep['lift_m'] = LIFT
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 bpy.data.objects.remove(ENV, do_unlink=True)
 sel(parts + FURS + [arm], parts[0])
 bpy.ops.export_scene.gltf(filepath='%s/%s_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=True, export_yup=True)
+if LIFT:
+  arm.location.z += LIFT; dg.update()
 sel(parts + FURS + [arm, body], parts[0])
 bpy.ops.export_scene.gltf(filepath='%s/%s_worn_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=True, export_yup=True)
 json.dump(rep, open('%s/%s_wear.json' % (OUT, IID), 'w'), indent=1)
