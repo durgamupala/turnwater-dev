@@ -116,3 +116,13 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - invent/assembly.py builds fit.assembly specs (parts by shape + material, joints with real fasteners: bolt+washer+nut, pin+cotter, axle, peg, rivet, lashing, hinge, bearing, weld, glue) and checks BEFORE the bake joins everything: each part touches the build, each fastener reaches both parts and has something to pass through, all parts are one structure, moving joints sweep their range clear (flexible parts like ropes excluded). ASM_DEBUG=1 names the colliding parts.
 - run.sh: inventions get no whole-object photo check; photo gate = material crops vs close-up material photos; build gate from the assembly record; theory.py writes the theory page (principle, numbers, BOM, fasteners, assembly order from the ground up).
 - First test (kovaru hand lifter) caught real faults: brace bolts outside the post, crank arm hitting the braces as it turned.
+
+## Tools + electronics (devices/, 11 Dec)
+- Hinged parts must pivot on the plane they swing clear of. A 10 mm clock bezel hinged at its BACK swings into the case past 90 deg; a laptop lid hinged at the base top dips its back corner 5 mm into the base. Fix: pin on the bezel's front plane; lid axis through the lid mid-plane, raised so the closed screen clears the keys. Gate: devices/use_check sweeps every hinge, knob and slide through its range against all other parts.
+- Spline-smoothed cables and plug boxes dipped below the floor, so the item's lowest point dropped 5 mm and EVERY content's rest check failed (controller 0.5 m 'gap'). Fix: clamp lying cable paths to z >= radius and lift end boxes onto the surface.
+- Raw veneer scans (american_walnut_veneer) are unfinished grey wood; oiled or lacquered furniture needs a target colour (scan_mat target=).
+- household/room_shot USE_STATE=on set every emitter to strength 25 with a warm colour: screens blew out. Lights now carry tw emit_strength, and a linked Emission Color (a screen picture) is kept.
+- Small things on a table were framed tiny (FILL 0.42, min distance 0.3 m): room_shot now takes FILL, MIN_DIST and ELEV per item (small flat things from above).
+- All recipes_*.py files exec into one namespace: a second _wood() in another file silently replaced the first (TypeError at build). Prefix helpers per file.
+- Trunk bark scans at real tile size read as stripes on a 2 cm branch: twigs need fine bark (flat colour with micro detail, or the scan at ~1/8 scale).
+- The comment-swallows-code bug hit again: a comment added after an opening bracket hid the rest of the call (SyntaxError at build, caught by smoke.sh py_compile + build).
