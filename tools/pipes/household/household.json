@@ -868,6 +868,74 @@
    "density": 650,
    "room": "hut",
    "place": "floor"
+  },
+  {
+   "id": "bar_stool",
+   "recipe": "bar_stool",
+   "name": "kitchen bar stool",
+   "era": "VI",
+   "photo_query": "wooden bar stool | kitchen counter stool",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "butter_churn",
+   "recipe": "butter_churn",
+   "name": "wooden butter churn",
+   "era": "III",
+   "photo_query": "wooden butter churn | antique plunger churn",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
+  },
+  {
+   "id": "floor_lamp",
+   "recipe": "floor_lamp",
+   "name": "floor lamp with linen shade",
+   "era": "VI",
+   "photo_query": "floor lamp linen shade | standing lamp",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "bread_oven",
+   "recipe": "bread_oven",
+   "name": "clay bread oven",
+   "era": "II",
+   "photo_query": "clay bread oven | cob oven | earthen dome oven",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
   }
  ]
 }

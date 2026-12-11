@@ -1800,6 +1800,93 @@ elif RECIPE == 'cradle':
   use_point('rock', (0, -Lc / 2 - 0.35, 0.4), 'rock', target=ID, axis=[0, 1, 0], range_deg=[-8, 8])
   META.update(era='II', type='cradle', mass_kg=12, front=[0, -1], rocks=True)
 
+elif RECIPE == 'bar_stool':
+  # kitchen bar stool (era VI): oak round seat 0.36 dia at 0.75, four splayed black steel legs with a foot ring.
+  parts = []; oak = scan_mat('stool oak', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35); st = flat_mat('stool black steel', (0.04, 0.04, 0.045), rough=0.45)
+  sh = 0.75; parts.append(mesh_obj(ID + '_seat', bm_lathe([(0, sh - 0.035), (0.17, sh - 0.035), (0.18, sh - 0.02), (0.178, sh - 0.004), (0.15, sh + 0.0), (0, sh - 0.004)], 48), oak, grain=0))
+  for k in range(4):
+    a_ = math.pi / 4 + k * math.pi / 2; parts.append(mesh_obj(ID + '_leg%d' % k, bm_taper_leg((0.11 * math.cos(a_), 0.11 * math.sin(a_), sh - 0.035), (0.2 * math.cos(a_), 0.2 * math.sin(a_), 0), 0.022, 0.022, round_=True, seg=10), st))
+  parts.append(mesh_obj(ID + '_ring', bm_tube([Vector((0.172 * math.cos(t_), 0.172 * math.sin(t_), 0.27)) for t_ in np.linspace(0, 2 * math.pi, 33)], 0.009, 8, caps=False), st))
+  finish_static(parts); use_point('sit', (0, -0.02, sh), 'sit', seat_h=sh, facing=[0, -1], high=True, foot_rest_h=0.27)
+  META.update(era='VI', type='bar_stool', mass_kg=6)
+
+elif RECIPE == 'butter_churn':
+  # era III-IV plunge churn: coopered oak staves with iron hoops, lid with a dasher through it, cream inside.
+  parts = []; wood = scan_mat('churn staves', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8, target=(0.45, 0.33, 0.2)); iron = flat_mat('hoop iron', (0.06, 0.055, 0.05), rough=0.7)
+  NSt = 14; H_ = 0.62
+  for k in range(NSt):
+    a0 = 2 * math.pi * k / NSt; a1 = 2 * math.pi * (k + 1) / NSt - 0.003; st_ = bmesh.new(); rows = []
+    for z in (0.0, H_):
+      r_ = 0.15 - 0.03 * z / H_; ri = r_ - 0.018
+      rows.append([st_.verts.new((rr * math.cos(a), rr * math.sin(a), z)) for (rr, a) in ((r_, a0), (r_, a1), (ri, a1), (ri, a0))])
+    for i in range(4): st_.faces.new((rows[0][i], rows[0][(i + 1) % 4], rows[1][(i + 1) % 4], rows[1][i]))
+    st_.faces.new(rows[0][::-1]); st_.faces.new(rows[1])
+    parts.append(mesh_obj(ID + '_stave%d' % k, st_, wood, grain=2))
+  parts.append(mesh_obj(ID + '_bottom', bm_lathe([(0, 0.02), (0.135, 0.02), (0.135, 0.045), (0, 0.045)], 32), wood))
+  for z in (0.08, 0.3, 0.54):
+    r_ = 0.15 - 0.03 * z / H_ + 0.003; parts.append(mesh_obj(ID + '_hoop%d' % len(parts), bm_lathe([(r_ - 0.004, z - 0.02), (r_, z - 0.02), (r_, z + 0.02), (r_ - 0.004, z + 0.02)], 40), iron))
+  finish_static(parts)
+  n = content('cream', 'cream for churning', 'ingredient', ['churn', 'pour', 'cook'], ROOT, (0, 0, 0.045), volume_l=6)
+  mesh_obj(n.name + '_body', bm_lathe([(0, 0.0005), (0.13, 0.0005), (0.123, 0.3), (0, 0.3)], 40), mat_once('cream', lambda: flat_mat('fresh cream', (0.92, 0.89, 0.78), rough=0.3, spec=0.5)), parent=n)
+  ld = empty(ID + '_lid', (0, 0, H_), ROOT, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.3, 'detach': True})
+  mesh_obj(ld.name + '_disc', bm_lathe([(0.018, 0), (0.122, 0), (0.122, 0.025), (0.018, 0.025)], 32), wood, parent=ld)
+  da = empty(ID + '_dasher', (0, 0, 0.36), ROOT, {'use': 'churn', 'joint': 'slide', 'axis': [0, 0, 1], 'travel_m': 0.22, 'stroke_per_min': 60})
+  mesh_obj(da.name + '_handle', bm_taper_leg((0, 0, 0), (0, 0, 0.75), 0.03, 0.028, round_=True, seg=10), wood, parent=da)
+  mesh_obj(da.name + '_cross', bm_box(0.2, 0.03, 0.02, (0, 0, 0.0), bevel=0.003), wood, parent=da)
+  use_point('churn', (0, -0.4, 0.95), 'churn', target='dasher', facing=[0, 1])
+  use_point('open', (0, -0.5, 1.3), 'open', target='lid', reach=0.5, look_at=[0, 0, 0.3])
+  META.update(era='III', type='butter_churn', mass_kg=11, front=[0, -1], makes='butter from cream after ~30 min churning')
+
+elif RECIPE == 'floor_lamp':
+  # era VI floor lamp: weighted steel disc, slim pole, linen drum shade; foot switch on the cable.
+  parts = []; st = flat_mat('lamp brushed steel metal', (0.6, 0.6, 0.6), rough=0.3, metal=1.0)
+  shade = scan_mat('lamp shade linen', 'rough_linen', '1k', rough_min=0.8, sat=0.4, target=(0.85, 0.82, 0.74))
+  parts.append(mesh_obj(ID + '_base', bm_lathe([(0, 0), (0.15, 0), (0.15, 0.015), (0.13, 0.025), (0, 0.027)], 48), st))
+  parts.append(mesh_obj(ID + '_pole', bm_taper_leg((0, 0, 0.025), (0, 0, 1.42), 0.022, 0.02, round_=True, seg=12), st))
+  sb = bm_lathe([(0.22, 1.3), (0.2, 1.58), (0.195, 1.58), (0.215, 1.3)], 64); parts.append(mesh_obj(ID + '_shade', sb, shade))
+  parts.append(mesh_obj(ID + '_bulb', bm_lathe([(0, 1.4), (0.03, 1.42), (0.03, 1.46), (0, 1.48)], 16), flat_mat('bulb glass', (1.0, 0.95, 0.85), emit=((1.0, 0.82, 0.6), 0.0))))
+  parts.append(mesh_obj(ID + '_switch', bm_box(0.06, 0.04, 0.02, (0.3, -0.1, 0.01), bevel=0.006), flat_mat('switch black', (0.03, 0.03, 0.03), rough=0.4)))
+  parts.append(mesh_obj(ID + '_cable', bm_tube([Vector((0.0, 0.14, 0.012)), Vector((0.15, 0.05, 0.004)), Vector((0.3, -0.1, 0.004))], 0.004, 6), flat_mat('cable black', (0.03, 0.03, 0.03), rough=0.5)))
+  finish_static(parts)
+  use_point('switch', (0.3, -0.1, 0.02), 'switch', target=ID + '_light_bulb', press='foot')
+  empty(ID + '_light_bulb', (0, 0, 1.44), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 1000, 'kelvin': 2700, 'emitter': ID + '_bulb', 'glow': [ID + '_shade'], 'glow_transmit': 0.3})
+  META.update(era='VI', type='floor_lamp', mass_kg=6, front=[0, -1])
+
+elif RECIPE == 'bread_oven':
+  # era II-III clay dome oven 1.10 x 1.20 x 1.10 on a stone plinth: arched mouth with a wooden door, smoke hole, bread
+  # baking inside, wooden peel leaning on it. Fired with wood: fire node like the hearths.
+  parts = []; clay = scan_mat('oven clay', 'clay_plaster', '1k', rough_min=0.8, sat=0.7, target=(0.5, 0.36, 0.25))
+  stone = scan_mat('plinth stone', 'rustic_stone_wall', '2k', rough_min=0.75, sat=0.7)
+  ph = 0.55; parts.append(mesh_obj(ID + '_plinth', bm_box(1.1, 1.2, ph, (0, 0, ph / 2), bevel=0.02, seg=2), stone))
+  R_ = 0.5; Hd = 0.53; Ri, Hi = R_ - 0.08, 0.45   # smooth half-ellipsoid shell (sparse profile read as a faceted hut roof)
+  prof_ = [(R_ * math.cos(t_), ph + Hd * math.sin(t_)) for t_ in np.linspace(0, math.pi / 2, 14)] + [(Ri * math.cos(t_), ph + 0.02 + (Hi - 0.02) * math.sin(t_)) for t_ in np.linspace(math.pi / 2, 0, 14)]
+  dm = bm_lathe(prof_, 64, lambda t, z, r: r * (1 + 0.012 * math.sin(5 * t + 13 * z)))
+  bmesh.ops.delete(dm, geom=[f for f in dm.faces if f.calc_center_median().y < -0.25 and f.calc_center_median().z < ph + 0.28 and abs(f.calc_center_median().x) < 0.17], context='FACES')
+  parts.append(mesh_obj(ID + '_dome', dm, clay))
+  parts.append(mesh_obj(ID + '_floor', bm_box(0.84, 0.84, 0.02, (0, 0, ph + 0.01), bevel=0.003), flat_mat('oven floor brick', (0.32, 0.2, 0.14), rough=0.9)))
+  finish_static(parts)
+  dr = empty(ID + '_door', (-0.17, -R_ - 0.01, ph + 0.02), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'open_deg': -100, 'detach': True})
+  mesh_obj(dr.name + '_board', bm_box(0.36, 0.03, 0.26, (0.18, -0.015, 0.13), bevel=0.005), scan_mat('door planks', 'rough_wood', '1k', rough_min=0.6, sat=0.7, target=(0.35, 0.26, 0.18)), parent=dr)
+  flame = flat_mat('fire flame', (1.0, 0.45, 0.12), emit=((1.0, 0.45, 0.12), 6.0)); fb = bmesh.new()
+  for k in range(4):
+    t = bm_lathe([(0, 0), (0.03, 0.0), (0.02, 0.06), (0, 0.12)], 10); bmesh.ops.translate(t, verts=t.verts, vec=(-0.2 + k * 0.13, 0.2, ph + 0.02)); bm_merge(fb, t)
+  mesh_obj(ID + '_fire_stream', fb, flame, parent=ROOT)
+  empty(ID + '_light_fire', (0, 0.15, ph + 0.15), ROOT, {'use': 'light', 'on_by': 'use_light', 'lumen': 900, 'kelvin': 1900, 'emitter': ID + '_fire_stream', 'fire': True, 'heat_w': 8000, 'bake_c': 230, 'note': 'fire burns 1-2 h, ashes raked out, bread baked on the hot floor'})
+  use_point('light', (-0.2, 0.2, ph + 0.05), 'switch', target=ID + '_light_fire', press='strike')
+  use_point('open_door', (0, -R_ - 0.7, 1.4), 'open', target='door', reach=0.6, look_at=[0, -0.1, ph + 0.05])
+  use_point('bake', (0, -R_ - 0.5, 0), 'bake', facing=[0, 1])
+  for k, x in enumerate((-0.12, 0.14)):
+    n = content('loaf%d' % k, 'round loaf baking', 'food', ['bake', 'cut', 'eat'], ROOT, (x, -0.05 + 0.12 * k, ph + 0.02))
+    mesh_obj(n.name + '_crust', bm_lathe([(0, 0), (0.08, 0), (0.09, 0.02), (0.075, 0.06), (0.03, 0.085), (0, 0.088)], 32, lambda t, z, r: r * (1 + 0.03 * math.sin(5 * t))), mat_once('crust', lambda: flat_mat('bread crust', (0.52, 0.31, 0.14), rough=0.75)), parent=n)
+  n = content('peel', 'wooden bread peel', 'tool', ['hold', 'bake', 'lift'], ROOT, (0.45, -0.68, 0.0))
+  pb = bm_box(0.26, 0.012, 0.3, (0, 0, 0.15), bevel=0.004); hb = bm_taper_leg((0, 0, 0.3), (0, 0, 1.1), 0.03, 0.028, round_=True, seg=8); bm_merge(pb, hb)
+  M_ = Matrix.Rotation(math.radians(-16), 4, 'X')
+  for v in pb.verts: v.co = M_ @ v.co
+  zmin = min(v.co.z for v in pb.verts)
+  for v in pb.verts: v.co.z -= zmin
+  mesh_obj(n.name + '_wood', pb, mat_once('board', lambda: scan_mat('board beech', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8)), parent=n)
+  META.update(era='II', type='bread_oven', mass_kg=1800, front=[0, -1], built_in=True, outdoor_ok=True)
+
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 

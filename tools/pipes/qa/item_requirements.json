@@ -696,6 +696,29 @@
     "lay_baby",
     "rock"
    ]
+  },
+  "bar_stool": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "butter_churn": {
+   "uses": [
+    "churn",
+    "open"
+   ]
+  },
+  "floor_lamp": {
+   "uses": [
+    "switch"
+   ]
+  },
+  "bread_oven": {
+   "uses": [
+    "switch",
+    "open",
+    "bake"
+   ]
   }
  },
  "brands": [

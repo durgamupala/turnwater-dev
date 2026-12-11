@@ -88,7 +88,7 @@ for u in meta.get('uses', []):
       p0 = Vector((u_ for u_ in (0, 0, 0))); pt = next(o for o in objs if o.name == key).matrix_world.translation
       start = pt + Vector((f[0], f[1], 0)) * 0.45; start.z = 0.45
       h = AB.ray_cast(start, (pt - start).normalized() * Vector((1, 1, 0)), 0.3); clear = h[0] is None
-    r['legs_clear'] = clear; r['pass'] = bool(r['area_m2'] >= 0.07 and (0.15 if u.get('low') else 0.28) <= sh <= 0.6 and clear)   # low: floor-level seating (era I beds, benches)
+    r['legs_clear'] = clear; r['pass'] = bool(r['area_m2'] >= 0.07 and (0.15 if u.get('low') else 0.28) <= sh <= (0.85 if u.get('high') else 0.6) and clear)   # high: bar/counter stools with a foot rest   # low: floor-level seating (era I beds, benches)
     rep['checks'][key] = r
   elif kind == 'lie':
     pt = next(o for o in objs if o.name == key).matrix_world.translation; r = level_area(pt.z - 0.04, 0.06, need_dims=True)
