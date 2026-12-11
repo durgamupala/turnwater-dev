@@ -20,7 +20,9 @@ while read id c h; do
   d=$R/people/$id/c$c; mkdir -p $d
   # baked light out of the generated albedo + material sanity (no metal, roughness floor) + blotch gate, before rigging
   src=$R/people/$id/raw_$c.glb
-  if $W/blender/blender -b -P $(dirname $P)/qa/delight.py -- $src $d/raw_d.glb $d/delight.json 2>&1 | grep '^DELIGHT' | cut -c1-200; then
+  # people photos (people11/12) read contrast z -1.8..-2.1 against real ones: the default shading compression (G 0.55)
+  # flattened skin/hide; people keep more of it
+  if DELIGHT_G=${PEOPLE_DELIGHT_G:-0.8} $W/blender/blender -b -P $(dirname $P)/qa/delight.py -- $src $d/raw_d.glb $d/delight.json 2>&1 | grep '^DELIGHT' | cut -c1-200; then
     [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
   # garment blend search: same body rigged at three blend strengths, the gates pick (PASS first, then fewest fails,
   # then lowest worst stretch)
@@ -64,6 +66,7 @@ for p in cfg['props']:
 print(json.dumps(out))
 PY
 python3 $(dirname $P)/qa/photo_ref.py $R/photo_items.json $R/photo || true
+python3 $(dirname $P)/invent/colour_gate.py $R/photo_items.json $R/photo/colour.json > $R/colour.log 2>&1; grep -h '^COLOUR' $R/colour.log || true   # clothing/skin colour vs real (pale-hide check)
 python3 - "$P/people.json" "$R" <<'PY'
 import json, sys, os, shutil
 cfg = json.load(open(sys.argv[1])); R = sys.argv[2]

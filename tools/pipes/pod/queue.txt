@@ -188,3 +188,4 @@ water22@p30: SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/
 vehicles9@p29: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles9
 invent36@p28: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent36
 vehicles10@p29: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles10 era1_sledge era2_cart
+people13@p31: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people13 --cands 4
