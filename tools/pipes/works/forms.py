@@ -59,6 +59,8 @@ def stone(c, size, yaw=0.0, mat=None):
     v.co += n_ * (cell * m_ * 0.12 + mathutils.noise.noise(v.co * 4 / m_ + ph) * m_ * 0.04)
   R_ = Matrix.Rotation(yaw + rnd.uniform(-.04, .04), 4, 'Z') @ Matrix.Rotation(rnd.uniform(-.035, .035), 4, 'X') @ Matrix.Rotation(rnd.uniform(-.035, .035), 4, 'Y')
   bm.transform(Matrix.Translation(V3((c[0], c[1], c[2] + lz / 2))) @ R_)
+  for v in bm.verts:   # a settled bed face: real stones bear flat on what they sit on (world_rules: a noisy underside
+    if v.co.z < c[2] + lz * 0.06: v.co.z = c[2]   # touched the ground at 6 points and the bridge 'tipped at 2.8 deg')
   me = bpy.data.meshes.new('stone'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('stone', me); bpy.context.collection.objects.link(o)
   uvl = me.uv_layers.new(name='src'); ou, ov = rnd.random(), rnd.random()
   for p in me.polygons:
@@ -67,6 +69,15 @@ def stone(c, size, yaw=0.0, mat=None):
       co = me.vertices[me.loops[li].vertex_index].co
       uvl.data[li].uv = (ou + (co.y if ax == 0 else co.x), ov + (co.y if ax == 2 else co.z))
   return finish(o, mat)
+
+
+def bore(o, p0, p1, r):
+  """drill a round hole (bearing, eye) through a built part along p0 -> p1 (world_rules: a journal turning in a post
+  needs the post's hole, or the shaft is a solid inside a solid)"""
+  p0, p1 = V3(p0), V3(p1); d = p1 - p0
+  bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=r, depth=d.length, location=(p0 + p1) / 2)
+  cu = bpy.context.object; cu.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.context.view_layer.update()
+  _cut(o, cu); return o
 
 def disc(c, R, t, mat, seg=48, axis='z', hole=0.0):
   """a turned or dressed disc (flywheel, wheelhead) centred at c, axis along z (or y), optionally with a shaft hole"""
@@ -136,7 +147,7 @@ def well_windlass():
   # two hewn oak posts outside the wall on the x axis, a cross piece on top (stops the drum lifting, carries a rope guide)
   yp = Ro + 0.12
   for sy in (-1, 1):
-    panel(V3((0, sy * yp, (zax + 0.22) / 2)), (0.15, 0.15, zax + 0.22), 'oak', bevel=0.08)
+    bore(panel(V3((0, sy * yp, (zax + 0.22) / 2)), (0.15, 0.15, zax + 0.22), 'oak', bevel=0.08), (0, sy * (yp - 0.2), zax), (0, sy * (yp + 0.2), zax), 0.038)
     # pegged brace from the post's foot outwards
     bar(V3((0.0, sy * (yp + 0.45), 0.02)), V3((0.0, sy * (yp + 0.05), zax * 0.55)), 0.04, 'oak', sides=8)
   panel(V3((0, 0, zax + 0.28)), (0.12, 2 * yp + 0.15, 0.1), 'oak', bevel=0.12)   # ends flush with the posts: the crank swings past (sweep caught a 0.25 overhang)
@@ -402,8 +413,8 @@ def treadwheel_crane():
       bar(V3((sx * 1.25, y, zs + hs)), V3((sx * 0.16, y, zax + 0.12)), 0.085, 'oak', sides=8)
     zt_ = zs + hs + (zax - zs - hs) * 0.45; xt_ = 1.25 - (1.25 - 0.16) * 0.45
     bar(V3((-xt_ - 0.05, y, zt_)), V3((xt_ + 0.05, y, zt_)), 0.06, 'oak', sides=8)
-    panel(V3((0, y, zax)), (0.46, 0.2, 0.34), 'oak', bevel=0.1)
-  panel(V3((0, yo, (ztop + zax + 0.17) / 2)), (0.22, 0.2, zax + 0.17 - ztop), 'oak', bevel=0.08)   # outer post (holds the axle's far end)
+    bore(panel(V3((0, y, zax)), (0.46, 0.2, 0.34), 'oak', bevel=0.1), (0, y - 0.2, zax), (0, y + 0.2, zax), ra + 0.004)
+  bore(panel(V3((0, yo, (ztop + zax + 0.17) / 2)), (0.22, 0.2, zax + 0.17 - ztop), 'oak', bevel=0.08), (0, yo - 0.2, zax), (0, yo + 0.2, zax), ra + 0.004)   # outer post (holds the axle's far end)
   # the axle: a turned oak shaft through both A-frames and the outer post; many rings so each face lies in one region
   ys = [-yA - 0.22 + k * 0.05 for k in range(int((yo + 0.16 + yA + 0.22) / 0.05) + 1)]
   tube([V3((0, y, zax)) for y in ys], ra, 'oak', taper=0.0, seg=16, wide=1.0, tall=1.0)
@@ -484,7 +495,7 @@ def water_mill():
   # piers: dry-stone blocks under the axle's journals either side of the wheel, oak bearing blocks on top
   for y_ in (-W / 2 - 0.3, W / 2 + 0.28):
     stone((0, y_, 0.0), (0.5, 0.34, zax - ra - 0.12), yaw=rnd.uniform(-0.05, 0.05))
-    panel(V3((0, y_, zax - ra - 0.06 + 0.17)), (0.4, 0.22, 0.34), 'oak', bevel=0.1)
+    bore(panel(V3((0, y_, zax - ra - 0.06 + 0.17)), (0.4, 0.22, 0.34), 'oak', bevel=0.1), (0, y_ - 0.2, zax), (0, y_ + 0.2, zax), ra + 0.004)
   # the axle: a big oak shaft from the outer pier through the inner one to the face wheel (many rings: one region each)
   y0a, y1a = -W / 2 - 0.45, yg + 0.12
   tube([V3((0, y0a + k * 0.05, zax)) for k in range(int((y1a - y0a) / 0.05) + 1)], ra, 'oak', taper=0.0, seg=16, wide=1.0, tall=1.0)
@@ -825,7 +836,8 @@ def steam_engine():
   yb_ = (-0.26, 0.26); yf = F['fly_y']
   for y_ in yb_:
     stone((xs, y_, 0.0), (0.42, 0.2, zax - 0.12), yaw=0.0)   # narrow: the movers' regions must not reach its faces
-    panel(V3((xs, y_, zax - 0.06)), (0.3, 0.16, 0.12), iron, bevel=0.15); panel(V3((xs, y_, zax + 0.07)), (0.2, 0.14, 0.06), brass, bevel=0.2)
+    bore(panel(V3((xs, y_, zax - 0.06)), (0.3, 0.16, 0.12), iron, bevel=0.15), (xs, y_ - 0.15, zax), (xs, y_ + 0.15, zax), F['shaft_r'] + 0.003)
+    bore(panel(V3((xs, y_, zax + 0.05)), (0.2, 0.14, 0.1), brass, bevel=0.2), (xs, y_ - 0.15, zax), (xs, y_ + 0.15, zax), F['shaft_r'] + 0.003)
   tube([V3((xs, -0.38 + k * (yf + 0.26) / 10, zax)) for k in range(11)], F['shaft_r'], steelb, taper=0.0, seg=16, wide=1.0, tall=1.0)
   panel(V3((xs + crank / 2, -0.08, zax)), (crank + 0.16, 0.05, 0.14), iron, bevel=0.2)   # crank web
   tube([V3((xp, -0.1 + k * 0.025, zax)) for k in range(7)], 0.035, steelb, taper=0.0, seg=12, wide=1.0, tall=1.0)
