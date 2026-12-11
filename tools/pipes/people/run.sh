@@ -43,6 +43,7 @@ if best:
   print('RIG_PICK', i, os.path.basename(best[1]), best[0])
 PY
   $GT webp $d/${id}_bl.glb $d/$id.w.glb --quality 82 > /dev/null && $GT meshopt $d/$id.w.glb $d/$id.glb --level high > /dev/null && rm -f $d/$id.w.glb
+  python3 $(dirname $P)/qa/low_spec.py $d/*.glb | tail -1   # dry hide/cloth: low sheen written into every export
   python3 -c "
 from PIL import Image; import glob,sys
 fs=sorted(glob.glob('$d/pose_*.png')); fs=[f for f in fs if 'rest' in f]+[f for f in fs if 'rest' not in f]
@@ -53,6 +54,7 @@ done < $R/items.txt
 # grey-room rig render (people9: every candidate luma z -3.3 on the rig render)
 SRC=$(cd $P/../../.. && pwd)
 for g in $R/people/*/c*/idle_posed.glb; do [ -f "$g" ] || continue
+  python3 $(dirname $P)/qa/low_spec.py $g > /dev/null
   UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $(dirname $g)/field.png late_afternoon 640 > $(dirname $g)/field.log 2>&1 || echo "FIELD FAIL $g"
 done
 python3 - "$P/people.json" "$R" > $R/photo_items.json <<'PY'
