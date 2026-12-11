@@ -1,0 +1,33 @@
+# Wearables pipeline (clothes, footwear, jewellery, bags; every era)
+
+Thread "Build clothing and wearables pipeline" (from 11 Dec). Everything original: no brands, no copied designs.
+Era I items follow what real finds show people wore (stitched hide coats and leggings, hide shoes lined with grass,
+fur caps, belt pouches holding a scraper, awl, fire drill and tinder, bone bead necklaces).
+
+| file | what |
+|------|------|
+| `wear.json` | catalogue: materials (Poly Haven scans regraded to the real material's colour) and items (recipe, slot, layer, warmth, uses, contents, photo query) |
+| `make.py` | one item on one rigged body: build, skin, clip gate, pose sheet, `<id>_bl.glb` (garment + skeleton), `<id>_worn_bl.glb`, `<id>_idle_posed.glb`, `<id>_wear.json` |
+| `run.sh` | items x bodies, sheen, optional `--photo` field shot + photo bar + colour/paste gates, verdicts, `qa/use_gate.py` |
+| `bpy_run.sh` | CPU runner (Blender as a Python module) for `BLENDER=` |
+
+## Item kinds
+- `shell`: cut from the body's skinned collision proxy (watertight voxel envelope): `shell.bones` keeps the region by
+  skin-weight share, `shell.cuts` are half-space planes placed on the skeleton (`at` bone point, `dir` vector or bone
+  axis, `offset` grows the kept side), `shell.hull` builds footwear on a convex-hull last of each foot. Then ease,
+  folds, natural hem, game-budget decimation (`tris`), real-scale UVs, scan material + vertex-colour mottle,
+  thickness (solidify), optional `sole`.
+- `set`: several parts, e.g. a belt (`shell`) + a drawstring `pouch` (rides the pelvis, lower part follows the thigh,
+  `tw.dangle`) or a `necklace` (beads round the neck base, pendant on the breastbone, rides spine_03).
+
+## Gates (make.py; thresholds in env)
+- poke <= 0.5% of points inside the posed body proxy by > 3 mm in any of 12 clips (squeezed, skin-fold and hidden
+  points counted apart: `squeezed`, `body_fold`, `hidden` per clip)
+- cover >= 98%: body skin in the garment's region has garment over it, at rest and in every clip
+- stretch: garment p99 <= 1.1 x the skin's own p99 under it + 0.05 (cap 2.6)
+- then the shared gates through `run.sh --photo` and `qa/use_gate.py`
+
+## Uses (ITEM_CHECKLIST.md)
+Root `tw` extras: kind `wearable`, type, slot, layer (1 skin ... 5 jewellery), `warmth_clo`, uses (wear, tie, open,
+store, take_out, walk...), features, contents (pocket capacities, pouch tools, shoe grass lining). Types are in
+`qa/item_requirements.json`.

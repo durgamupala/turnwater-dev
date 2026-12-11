@@ -1,0 +1,93 @@
+{
+ "id": "hw_escape_glider",
+ "name": "Highward escape glider",
+ "size": 10.0,
+ "tris": 40000,
+ "prompt": "original design flex wing hang glider standing on its base bar and nose: ochre sail, aluminium tubes, triangular control frame, kingpost and wires, dark prone harness, daylight, no logo",
+ "avoid": [
+  "logo",
+  "brand",
+  "text",
+  "cartoon",
+  "toy",
+  "paraglider"
+ ],
+ "photo": {
+  "query": "hang glider on ground | hang glider launch | hang glider",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "backplate": "dry_hay_field",
+  "cam_elev": 14
+ },
+ "fit": {
+  "form": "hangglider",
+  "forms": "highward",
+  "item_type": "glider_wing",
+  "bbox_m": [
+   3.2,
+   10.0,
+   2.9
+  ],
+  "span_m": 10.0,
+  "root_chord_m": 2.6,
+  "nose_deg": 125,
+  "keel_z": 1.75,
+  "sail_m2": 14.0,
+  "sail": [
+   0.5,
+   0.42,
+   0.08
+  ],
+  "spec_level": 0.4,
+  "rough_min": 0.35,
+  "shape_bar": "real",
+  "density": 2700,
+  "solid_share": 0.12,
+  "shell_kg_m2": 0.25,
+  "skin_ratio": 0.2,
+  "glass_t": 0.004,
+  "pilot_kg": 80.0,
+  "altitude_m": 2000,
+  "cl_max": 1.3,
+  "oswald": 0.75,
+  "cd0": 0.035,
+  "mass_kg": 28.0,
+  "tol": {
+   "size": 0.12,
+   "mass": 0.4
+  },
+  "features_required": [
+   "control_bar",
+   "harness_belt",
+   "reserve_chute"
+  ],
+  "contents": [
+   {
+    "id": "helmet",
+    "kind": "tool",
+    "name": "flying helmet",
+    "uses": [
+     "wear",
+     "hold"
+    ]
+   }
+  ],
+  "extra_kg": [
+   {
+    "what": "prone harness + reserve parachute",
+    "kg": 7.0
+   }
+  ]
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "glider",
+  "name": "escape glider",
+  "materials": {
+   "aluminium": {
+    "cells": 1,
+    "density": 2700
+   }
+  }
+ }
+}

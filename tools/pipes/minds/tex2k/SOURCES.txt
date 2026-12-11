@@ -1,0 +1,1 @@
+rusty_metal_02: Poly Haven (CC0 1.0), polyhaven.com/a/rusty_metal_02, 2k jpg -> webp (11 Dec). Greyed and graded per metal in build.py: its rust reads as tarnish/forge mottling on hand-worked copper, bronze, iron.

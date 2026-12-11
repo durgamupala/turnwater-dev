@@ -129,6 +129,9 @@ def dedupe(P):
   return keep
 def reference(query, n=24):
   """real-photo cloud for a subject: embeddings, centroid, leave-one-out typicality of each photo"""
+  # bounded wait (11 Dec p39: called from props/generate.py with no deadline, Commons answered 429 + Retry-After 600
+  # for every thumbnail and the GPU sat idle; the concept stage can go on without refs)
+  _deadline[0] = _time.time() + float(os.environ.get('COMMONS_REF_BUDGET_S', '120'))
   ims = []
   for t, u in commons(query, n):
     try: ims.append(fetch(u))

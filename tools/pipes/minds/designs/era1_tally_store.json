@@ -1,0 +1,512 @@
+{
+ "id": "era1_tally_store",
+ "era": "I",
+ "name": "(engine names it)",
+ "mount": "ground",
+ "parts": [
+  {
+   "id": "pot_floor",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.09,
+    "h": 0.012
+   },
+   "at": [
+    0,
+    0,
+    0.006
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "pot_wall",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.09,
+    "r_in": 0.08,
+    "h": 0.2
+   },
+   "at": [
+    0,
+    0,
+    0.11
+   ]
+  },
+  {
+   "id": "stone0",
+   "material": "granite",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.03
+   },
+   "at": [
+    -0.035,
+    -0.035,
+    0.042
+   ]
+  },
+  {
+   "id": "stone1",
+   "material": "granite",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.03
+   },
+   "at": [
+    0.035,
+    -0.035,
+    0.042
+   ]
+  },
+  {
+   "id": "stone2",
+   "material": "granite",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.03
+   },
+   "at": [
+    -0.035,
+    0.035,
+    0.042
+   ]
+  },
+  {
+   "id": "stone3",
+   "material": "granite",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.03
+   },
+   "at": [
+    0.035,
+    0.035,
+    0.042
+   ]
+  },
+  {
+   "id": "stone4",
+   "material": "granite",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.03
+   },
+   "at": [
+    0,
+    0,
+    0.0759
+   ]
+  },
+  {
+   "id": "thong_ring",
+   "material": "hide",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.003,
+    "points": [
+     [
+      0.093,
+      0.0,
+      0.19
+     ],
+     [
+      0.089831,
+      0.02407,
+      0.19
+     ],
+     [
+      0.08054,
+      0.0465,
+      0.19
+     ],
+     [
+      0.065761,
+      0.065761,
+      0.19
+     ],
+     [
+      0.0465,
+      0.08054,
+      0.19
+     ],
+     [
+      0.02407,
+      0.089831,
+      0.19
+     ],
+     [
+      0.0,
+      0.093,
+      0.19
+     ],
+     [
+      -0.02407,
+      0.089831,
+      0.19
+     ],
+     [
+      -0.0465,
+      0.08054,
+      0.19
+     ],
+     [
+      -0.065761,
+      0.065761,
+      0.19
+     ],
+     [
+      -0.08054,
+      0.0465,
+      0.19
+     ],
+     [
+      -0.089831,
+      0.02407,
+      0.19
+     ],
+     [
+      -0.093,
+      0.0,
+      0.19
+     ],
+     [
+      -0.089831,
+      -0.02407,
+      0.19
+     ],
+     [
+      -0.08054,
+      -0.0465,
+      0.19
+     ],
+     [
+      -0.065761,
+      -0.065761,
+      0.19
+     ],
+     [
+      -0.0465,
+      -0.08054,
+      0.19
+     ],
+     [
+      -0.02407,
+      -0.089831,
+      0.19
+     ],
+     [
+      -0.0,
+      -0.093,
+      0.19
+     ],
+     [
+      0.02407,
+      -0.089831,
+      0.19
+     ],
+     [
+      0.0465,
+      -0.08054,
+      0.19
+     ],
+     [
+      0.065761,
+      -0.065761,
+      0.19
+     ],
+     [
+      0.08054,
+      -0.0465,
+      0.19
+     ],
+     [
+      0.089831,
+      -0.02407,
+      0.19
+     ],
+     [
+      0.093,
+      -0.0,
+      0.19
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "thong_tail",
+   "material": "hide",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.003,
+    "points": [
+     [
+      0.093,
+      0,
+      0.19
+     ],
+     [
+      0.097,
+      0,
+      0.12
+     ],
+     [
+      0.097,
+      0,
+      0.04
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "knot0",
+   "material": "hide",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.006
+   },
+   "at": [
+    0.094714,
+    0,
+    0.16
+   ]
+  },
+  {
+   "id": "knot1",
+   "material": "hide",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.006
+   },
+   "at": [
+    0.095857,
+    0,
+    0.14
+   ]
+  },
+  {
+   "id": "knot2",
+   "material": "hide",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.006
+   },
+   "at": [
+    0.097,
+    0,
+    0.11
+   ]
+  },
+  {
+   "id": "knot3",
+   "material": "hide",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.006
+   },
+   "at": [
+    0.097,
+    0,
+    0.09
+   ]
+  },
+  {
+   "id": "knot4",
+   "material": "hide",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.006
+   },
+   "at": [
+    0.097,
+    0,
+    0.07
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "id": "pot_seal",
+   "kind": "glue",
+   "a": "pot_wall",
+   "b": "pot_floor",
+   "at": [
+    0,
+    0.085,
+    0.011
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "in0",
+   "kind": "rests_in",
+   "a": "stone0",
+   "b": "pot_floor",
+   "at": [
+    -0.035,
+    -0.035,
+    0.012
+   ]
+  },
+  {
+   "id": "in1",
+   "kind": "rests_in",
+   "a": "stone1",
+   "b": "pot_floor",
+   "at": [
+    0.035,
+    -0.035,
+    0.012
+   ]
+  },
+  {
+   "id": "in2",
+   "kind": "rests_in",
+   "a": "stone2",
+   "b": "pot_floor",
+   "at": [
+    -0.035,
+    0.035,
+    0.012
+   ]
+  },
+  {
+   "id": "in3",
+   "kind": "rests_in",
+   "a": "stone3",
+   "b": "pot_floor",
+   "at": [
+    0.035,
+    0.035,
+    0.012
+   ]
+  },
+  {
+   "id": "in4",
+   "kind": "rests_in",
+   "a": "stone4",
+   "b": "stone0",
+   "at": [
+    -0.0175,
+    -0.0175,
+    0.059
+   ]
+  },
+  {
+   "id": "tie",
+   "kind": "lash",
+   "a": "thong_tail",
+   "b": "thong_ring",
+   "at": [
+    0.093,
+    0,
+    0.19
+   ],
+   "fastener": {
+    "material": "hide",
+    "d_m": 0.006,
+    "wraps": 2
+   }
+  },
+  {
+   "id": "grip",
+   "kind": "lash",
+   "a": "thong_ring",
+   "b": "pot_wall",
+   "at": [
+    0.09,
+    0,
+    0.19
+   ],
+   "fastener": {
+    "material": "hide",
+    "d_m": 0.006,
+    "wraps": 1
+   }
+  },
+  {
+   "id": "knot_j0",
+   "kind": "fused",
+   "a": "knot0",
+   "b": "thong_tail",
+   "at": [
+    0.094714,
+    0,
+    0.16
+   ]
+  },
+  {
+   "id": "knot_j1",
+   "kind": "fused",
+   "a": "knot1",
+   "b": "thong_tail",
+   "at": [
+    0.095857,
+    0,
+    0.14
+   ]
+  },
+  {
+   "id": "knot_j2",
+   "kind": "fused",
+   "a": "knot2",
+   "b": "thong_tail",
+   "at": [
+    0.097,
+    0,
+    0.11
+   ]
+  },
+  {
+   "id": "knot_j3",
+   "kind": "fused",
+   "a": "knot3",
+   "b": "thong_tail",
+   "at": [
+    0.097,
+    0,
+    0.09
+   ]
+  },
+  {
+   "id": "knot_j4",
+   "kind": "fused",
+   "a": "knot4",
+   "b": "thong_tail",
+   "at": [
+    0.097,
+    0,
+    0.07
+   ]
+  }
+ ],
+ "uses": [
+  {
+   "use": "store"
+  },
+  {
+   "use": "write",
+   "part": "thong_tail"
+  },
+  {
+   "use": "read",
+   "part": "thong_tail"
+  }
+ ],
+ "claims": {
+  "holds_L": 3.78
+ }
+}

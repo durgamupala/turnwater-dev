@@ -1,0 +1,267 @@
+{
+ "id": "v2_forest_flats_dupelu",
+ "name": "dupelu",
+ "size": 0.265,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "raw leather hide texture",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   0.264,
+   0.264,
+   0.265
+  ],
+  "mass_kg": 1.31,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "hide vessel",
+     "material": "hide",
+     "shape": "bowl",
+     "c": [
+      0,
+      0,
+      0.0
+     ],
+     "r": 0.132,
+     "depth": 0.193,
+     "wall": 0.003
+    },
+    {
+     "id": "P2",
+     "name": "honey lump",
+     "material": "honey",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.0385
+     ],
+     "size": [
+      0.071,
+      0.071,
+      0.071
+     ]
+    },
+    {
+     "id": "P3",
+     "name": "bark fibre",
+     "material": "bark",
+     "shape": "cord",
+     "pts": [
+      [
+       0.06,
+       0.0,
+       0.074
+      ],
+      [
+       0.0328,
+       0.0502,
+       0.0839
+      ],
+      [
+       -0.0241,
+       0.0549,
+       0.0938
+      ],
+      [
+       -0.0592,
+       0.0099,
+       0.1038
+      ],
+      [
+       -0.0406,
+       -0.0441,
+       0.1137
+      ],
+      [
+       0.0147,
+       -0.0582,
+       0.1236
+      ],
+      [
+       0.0567,
+       -0.0195,
+       0.1335
+      ],
+      [
+       0.0473,
+       0.0369,
+       0.1434
+      ],
+      [
+       -0.005,
+       0.0598,
+       0.1534
+      ],
+      [
+       -0.0528,
+       0.0286,
+       0.1633
+      ],
+      [
+       -0.0528,
+       -0.0286,
+       0.1732
+      ],
+      [
+       -0.005,
+       -0.0598,
+       0.1831
+      ],
+      [
+       0.0473,
+       -0.0369,
+       0.193
+      ],
+      [
+       0.0567,
+       0.0195,
+       0.203
+      ],
+      [
+       0.0147,
+       0.0582,
+       0.2129
+      ],
+      [
+       -0.0406,
+       0.0441,
+       0.2228
+      ],
+      [
+       -0.0592,
+       -0.0099,
+       0.2327
+      ],
+      [
+       -0.0241,
+       -0.0549,
+       0.2427
+      ],
+      [
+       0.0328,
+       -0.0502,
+       0.2526
+      ],
+      [
+       0.06,
+       -0.0,
+       0.2625
+      ]
+     ],
+     "r": 0.0025,
+     "flexible": true
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P2",
+     "b": "P3",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      0.074
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "bark",
+     "wraps": 16,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    }
+   ],
+   "function": {
+    "kind": "keep_days",
+    "cord_N": 19.6,
+    "holds_L": 10,
+    "dry_store": 1.0,
+    "sealed": 0.0,
+    "boil": 0.0,
+    "keep_days": 120,
+    "wound_care": 0.6
+   },
+   "uses": [
+    {
+     "kind": "hold",
+     "at": [
+      0.0,
+      0.0,
+      0.21200000000000002
+     ]
+    },
+    {
+     "kind": "store",
+     "at": [
+      0.0,
+      0.0,
+      0.21200000000000002
+     ]
+    },
+    {
+     "kind": "use",
+     "at": [
+      0.0,
+      0.0,
+      0.21200000000000002
+     ]
+    }
+   ],
+   "bowl_c": "base",
+   "densities": {
+    "hide": 1000,
+    "honey": 1420,
+    "bark": 450
+   }
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "a wound covered with honey does not fester; fibres twisted together hold far more than loose ones",
+  "how": "make P1: folded and tied hide into a hollow (inner_radius 0.129, height 0.193, wall 0.003); make P2: gathered honey into a lump (approx_size 0.071); make P3: twisted bark into a fibre (length 4.0, diameter 0.005); join P2 to P1: held inside or set on (contents, not fastened); join P3 to P1: lashing",
+  "does": "holds 19 N, holds 10.0 litres, keeps food 120 days, dresses wounds",
+  "numbers": {
+   "sigma_MPa": 8,
+   "efficiency": 0.25,
+   "F_N": 19.635,
+   "L": 10,
+   "heatproof": false
+  }
+ },
+ "engine": {
+  "need": "keep_days",
+  "gaps_closed": {},
+  "people": "Bisa",
+  "place": "forest_flats",
+  "materials": [
+   "bark",
+   "hide",
+   "honey"
+  ],
+  "kind": "invention",
+  "name": "dupelu"
+ }
+}

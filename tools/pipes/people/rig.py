@@ -328,6 +328,23 @@ for vv in body.data.vertices:
     leak.append(bad)
 rep['unweighted'] = round(float((wsum < 0.5).mean()), 4)
 rep['cross_side_leak'] = round(float(np.mean(np.array(leak) > 0.2)) if leak else 0.0, 4)
+# bind check (humans thread 11 Dec: on MakeHuman bodies a forward-hanging forearm left the hand mesh 20 cm off the
+# wrist bone, yet every stretch gate passed because they measure against the bind mesh): the hand verts' centroid in
+# the T rest must sit on the hand bone, and no single finger joint may own the whole hand
+HB = {}
+for sd, sfx in ((1, '_l'), (-1, '_r')):
+  hb = arm.data.bones.get('hand' + sfx)
+  if hb is None: continue
+  hv, own = [], {}
+  for vv in body.data.vertices:
+    if not len(vv.groups): continue
+    g = max(vv.groups, key=lambda g: g.weight); n_ = gn[g.group]
+    if n_.endswith(sfx) and n_.startswith(('hand', 'index', 'middle', 'ring', 'pinky', 'thumb')): hv.append(vv.co.copy()); own[n_] = own.get(n_, 0) + 1
+  if len(hv) < 20: HB[sfx] = {'verts': len(hv)}; continue
+  cen = sum(hv, Vector()) / len(hv); a_, b_ = hb.head_local, hb.tail_local + (hb.tail_local - hb.head_local) * 1.5   # the hand runs on past its bone into the fingers
+  t_ = max(0.0, min(1.0, (cen - a_).dot(b_ - a_) / max((b_ - a_).length_squared, 1e-9))); d_ = (cen - (a_ + (b_ - a_) * t_)).length
+  HB[sfx] = {'verts': len(hv), 'centroid_to_bone_m': round(d_, 3), 'top_owner_share': round(max(own.values()) / len(hv), 2), 'top_owner': max(own, key=own.get)}
+rep['hand_bind'] = HB
 
 # ---- deformation on the game's own clips
 mo = imp(MOTION); marm = [o for o in mo if o.type == 'ARMATURE']
@@ -436,6 +453,7 @@ rep['motion'] = per; rep['stretch_by_bone'] = dict(sorted(BLAME.items(), key=lam
 st = [p['stretch_p995'] for p in per.values()] or [9]; sq = [p['squash_p005'] for p in per.values()] or [0]
 G = {'pose': rep['pose_ok'], 'coverage': rep['unweighted'] <= 0.01, 'leak': rep['cross_side_leak'] <= 0.02,
      'moved': all(p['moved'] > 0.02 * H for p in per.values()), 'stretch': max(st) <= 2.4, 'poke': max(p['poke'] for p in per.values()) <= 0.02, 'garment': max(p['garment_stretch_p98'] for p in per.values()) <= 3.0, 'collapse': min(sq) >= 0.2, 'clips': len(per) >= 4,
+     'hand_bind': all(h.get('centroid_to_bone_m', 1) <= float(os.environ.get('HAND_BIND_M', '0.06')) * k and h.get('top_owner_share', 1) <= 0.85 for h in rep.get('hand_bind', {}).values()) if rep.get('hand_bind') else False,
      'hem': COLLIDE or rep.get('hem_z') is None or rep['hem_z'] >= rep['thigh_head_z'] - float(os.environ.get('HEM_DROP', '0.06'))}   # with leg collision the motion gates measure the result itself (people8: knee-length walker c3 passed every motion gate)
 rep['gates'] = G; rep['verdict'] = 'PASS' if all(G.values()) else 'FIX'
 

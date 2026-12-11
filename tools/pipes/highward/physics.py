@@ -1,0 +1,245 @@
+# Highward pipeline, physics and engineering checks: exec'd inside vehicles/fit_vehicle.py (after size, before the
+# feature checks) for every spec with fit.forms == 'highward'. Highward is the future, so it is held to real physics
+# harder, not softer: real ISA air at altitude, real steel/aluminium/glass properties, real design limits.
+# Uses fit_vehicle's names: L0 (model, metres, length x, up z, ground z=0), size, lo, hi, F, E, it, issues, notes, func,
+# mass, com. Sets mass (by material), func (what it does and the numbers behind it), and adds issues.
+# Numbers: ISA (ICAO Doc 7488); steel S355 E 210 GPa; aluminium 6082-T6 E 70 GPa; soda-lime glass 2500 kg/m3;
+# footbridge comfort f1 >= 3 Hz vertical (Setra / EN 1990 A2 guidance), deflection <= span/360, crowd 5 kPa.
+# Engine cross-check: ENGINES=<checkout of agole veyra-engines-1128 tools/veyra> makes the same numbers come from
+# engines/physics.py (isa, air_density) and engines/structures.py (beam_deflection), and records both.
+import bmesh, math, os, sys, json
+G0 = 9.80665
+def isa_rho(h):
+  """ISA troposphere density at geometric height h (m)"""
+  T = 288.15 - 0.0065 * h; p = 101325.0 * (T / 288.15) ** (G0 / (287.053 * 0.0065)); return p / (287.053 * T)
+eng = {}
+if os.environ.get('ENGINES') and os.path.isdir(os.environ['ENGINES']):
+  try:
+    sys.path.insert(0, os.environ['ENGINES']); from engines import physics as _ep, structures as _es
+    eng = {'source': 'veyra engines', 'isa': _ep.isa, 'rho': lambda h: _ep.air_density(_ep.isa(h)[0] if isinstance(_ep.isa(h), (tuple, list)) else 288.15 - 0.0065 * h, _ep.pressure_at(h)),
+           'defl': _es.beam_deflection}
+  except Exception as e_: notes.append('engines not loaded (%s): ISA/beam formulas used directly' % e_)
+
+# ---- mass by material: glass (second material slot) by volume, big skins by area, other closed parts by volume
+bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.faces.ensure_lookup_table()
+glass_idx = {i for i, m_ in enumerate(L0.data.materials) if m_ and ('glass' in m_.name.lower() or (m_.node_tree and any(n_.type == 'BSDF_PRINCIPLED' and n_.inputs['Transmission Weight'].default_value > 0.5 for n_ in m_.node_tree.nodes)))}
+seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
+RHO_GR = F.get('ground_density', 0)   # parts standing on the ground taller than 0.5 m (cast-stone landings, plinths): solid, their own density; glass_area = 0.0
+SHELL = F.get('shell_kg_m2', 0.0); RHO_P = F.get('density', 2700); RHO_G = 2500.0
+for f0 in bm.faces:
+  if f0.index in seen: continue
+  st_ = [f0]; comp = []
+  while st_:
+    f = st_.pop()
+    if f.index in seen: continue
+    seen.add(f.index); comp.append(f)
+    for e in f.edges:
+      for g in e.link_faces:
+        if g.index not in seen: st_.append(g)
+  closed = all(len(e.link_faces) == 2 for f in comp for e in f.edges)
+  o = comp[0].verts[0].co; v6 = 0.0
+  for f in comp:
+    vs_ = [v.co for v in f.verts]
+    for t in range(1, len(vs_) - 1): v6 += (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o))
+  vol_ = abs(v6) / 6; area_ = sum(f.calc_area() for f in comp)
+  if sum(1 for f in comp if f.material_index in glass_idx) > len(comp) / 2:
+    kg['glass'] += vol_ * RHO_G if closed else area_ / 2 * F.get('glass_t', 0.012) * RHO_G; parts_n['glass'] += 1; glass_area += area_ / 2
+  elif SHELL and area_ > 4.0 and (not closed or vol_ / max(area_, 1e-6) < F.get('skin_ratio', 0.05) or vol_ > F.get('envelope_min_m3', 1e9)):   # envelopes (a lift hull) weigh by skin area too   # thin big skin: weigh by area (panels + frames)
+    kg['skin'] += area_ / (1 if closed and vol_ > F.get('envelope_min_m3', 1e9) else 2) * SHELL; parts_n['skin'] += 1   # a solidified skin counts both faces, a bare envelope one
+  elif closed and RHO_GR and min(v.co.z for f in comp for v in f.verts) < lo.z + 0.02 and max(v.co.z for f in comp for v in f.verts) > lo.z + 0.5:
+    kg['ground'] += vol_ * RHO_GR; parts_n['ground'] += 1
+  elif closed: kg['parts'] += vol_ * RHO_P * F.get('solid_share', 1.0); parts_n['parts'] += 1   # solid_share: hollow sections/extrusions/honeycomb modelled solid
+  else: parts_n['open'] += 1
+bm.free()
+extra = sum(x['kg'] for x in F.get('extra_kg', []))
+mass = sum(kg.values()) + extra
+issues[:] = [i for i in issues if not i.startswith('mass ')]
+if abs(mass / F['mass_kg'] - 1) > F['tol']['mass']: issues.append('mass %.1f kg vs spec %.1f kg' % (mass, F['mass_kg']))
+func['mass_by_material_kg'] = {k: round(v, 2) for k, v in kg.items()}; func['mass_by_material_kg']['equipment'] = extra; func['parts'] = parts_n
+print('HW_MASS', json.dumps(func['mass_by_material_kg']), parts_n, 'total %.1f kg' % mass)
+
+from mathutils.bvhtree import BVHTree
+tree = BVHTree.FromObject(L0, bpy.context.evaluated_depsgraph_get())
+CX, CY = lo.x + size[0] / 2, lo.y + size[1] / 2   # fit_vehicle puts the model's corner at the origin: rays below are written centred
+def ray(p, d, far=50.0):
+  p = mathutils.Vector((p[0] + CX, p[1] + CY, p[2]))
+  h = tree.ray_cast(p, mathutils.Vector(d).normalized(), far); return None if h[0] is None else (h[0] - mathutils.Vector((CX, CY, 0)), h[2])   # (point, polygon index)
+def gaps_up(p):   # clear height above a point (first hit straight up)
+  h = ray(p, (0, 0, 1)); return (h[0].z - p[2]) if h else None
+
+form = F['form']
+if form == 'skytram':
+  # ---- the cabin: payload, clear height, doors, seats, what the lift hull must carry at Highward's altitude
+  alt = E.get('lift', {}).get('altitude_m', 2000); rho_a = isa_rho(alt); rho_e = eng['rho'](alt) if eng else None
+  pax = F.get('seats', 0) + F.get('standing', 0); pay = F['payload_kg']
+  if pay < pax * 80: issues.append('payload %.0f kg is less than %d people at 80 kg' % (pay, pax))
+  gross = mass + pay; hull_m3 = gross * 1.1 / rho_a   # vacuum cells: lift = rho_air * V (shell mass is the hull's own item)
+  # floor: the highest up-facing hit at mid-cabin below 1 m
+  fl = ray((0, 0.3, size[2] * 0.6), (0, 0, -1)); zf = fl[0].z if fl else None
+  ch = gaps_up((0.0, 0.3, (zf or 0) + 0.05)) if zf is not None else None
+  if ch is None or ch < 2.1: issues.append('clear height inside %.2f m < 2.10 m' % (ch or 0))
+  # door opening: free passage through each side at mid-length, 0.9 m wide x 2.0 m tall
+  door_ok = []
+  for sgn in (-1, 1):
+    ok = all(ray((dx, 0.0, (zf or 0) + dz), (0, sgn, 0), size[1]) is None or ray((dx, 0.0, (zf or 0) + dz), (0, sgn, 0), size[1])[0].y * sgn > size[1] / 2 - 0.1
+             for dx in (-0.4, 0.0, 0.4) for dz in (0.2, 1.0, 1.9))
+    door_ok.append(ok)
+  # doors are drawn closed; their leaves sit in the opening (glass + frame), so a ray reaches the leaf at the skin line:
+  # the test above treats a hit within 10 cm of the outer skin as the door leaf, not a wall
+  if not all(door_ok): issues.append('door opening blocked on %s side' % ('both' if not any(door_ok) else 'one'))
+  # dock: resting on its pads, nothing else touching the ground
+  lowp = [v for v in L0.data.vertices if v.co.z < 0.01]
+  func.update({'how': 'hangs', 'carried_by': 'lift hull (vacuum cells of the lift mineral) through the roof coupling, guided by its rope',
+               'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'air_density_engines': round(rho_e, 4) if rho_e else None,
+               'payload_kg': pay, 'people': pax, 'gross_kg': round(gross, 1), 'hull_volume_needed_m3': round(hull_m3, 0),
+               'hull_sphere_equiv_d_m': round((6 * hull_m3 / math.pi) ** (1 / 3), 1), 'floor_z_m': round(zf, 3) if zf else None,
+               'clear_height_m': round(ch, 3) if ch else None, 'doors_clear': door_ok, 'ground_vertices': len(lowp)})
+  notes.append('lift hull must displace %.0f m3 at %d m (ISA %.3f kg/m3) with a 10%% margin: a separate item (hw_lift_hull)' % (hull_m3, alt, rho_a))
+elif form == 'glassbridge':
+  # ---- footbridge: two steel box girders carry dead + crowd load; deflection, stress, first vertical frequency
+  L = F['span_m']; Wd = F.get('deck_w', F['bbox_m'][1]); h = F['girder_h']; b = F['girder_b']; t = F.get('girder_t', 0.02); E_s = 210e9; fy = 355e6
+  I1 = (b * h ** 3 - (b - 2 * t) * (h - 2 * t) ** 3) / 12; I = 2 * I1; c = h / 2
+  dead = (kg['glass'] + kg['skin'] + kg['parts']) * G0 / (L + 0.4)   # N/m: everything but the landings (on the ground) hangs on the span
+  live = F.get('crowd_kpa', 5.0) * 1000 * (Wd - 0.2)
+  w = dead + live; d = 5 * w * L ** 4 / (384 * E_s * I); M_ = w * L ** 2 / 8; sig = M_ * c / I
+  d_e = None
+  if eng:
+    try: d_e = eng['defl'](w * L, L, E_s, I, support='simple', kind='udl')
+    except Exception: d_e = None
+  m_lin = dead / G0; f1 = (math.pi / (2 * L ** 2)) * math.sqrt(E_s * I / m_lin)
+  if d > L / 360: issues.append('deflection %.0f mm > span/360 (%.0f mm)' % (d * 1000, L / 360 * 1000))
+  if sig > fy / 1.5: issues.append('girder stress %.0f MPa > %.0f MPa (S355 / 1.5)' % (sig / 1e6, fy / 1.5 / 1e6))
+  if f1 < 3.0: issues.append('first vertical frequency %.2f Hz < 3 Hz: it would bounce under footsteps' % f1)
+  zd = F.get('deck_z', 1.6)
+  rail = ray((0.0, Wd / 2 - 0.05, zd + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zd) if rail else 0
+  if rail_h < 1.08: issues.append('handrail %.2f m above the deck < 1.10 m' % rail_h)
+  # clear walking width at hand height, measured across the middle of the span
+  l_ = ray((0.37, 0.0, zd + 0.9), (0, 1, 0)); r_ = ray((0.37, 0.0, zd + 0.9), (0, -1, 0))   # off the panel joints (12 mm gaps every 1.5 m)
+  cw = (l_[0].y - r_[0].y) if (l_ and r_) else 0
+  if cw < 2.4: issues.append('clear width %.2f m < 2.4 m (two prams pass)' % cw)
+  gs = ray((L * 0.25 + 0.43, 0.0, zd + 0.5), (0, 0, -1))   # off the 8 mm floor joints
+  floor_glass = bool(gs) and gs[1] is not None and L0.data.polygons[gs[1]].material_index in glass_idx
+  if not floor_glass: issues.append('walking surface is not glass at quarter span')
+  func.update({'how': 'stands', 'span_m': L, 'girders': {'h_m': h, 'b_m': b, 't_m': t, 'I_m4_each': round(I1, 6)},
+               'load_N_m': {'dead': round(dead), 'crowd': round(live)}, 'deflection_mm': round(d * 1000, 1), 'deflection_engines_mm': round(d_e * 1000, 1) if d_e else None,
+               'limit_mm': round(L / 360 * 1000, 1), 'stress_MPa': round(sig / 1e6, 1), 'f1_Hz': round(f1, 2), 'handrail_m': round(rail_h, 3),
+               'clear_width_m': round(cw, 3), 'glass_walk_surface': floor_glass, 'glass_area_m2': round(glass_area, 1)})
+elif form == 'lifthull':
+  # ---- buoyancy: vacuum cells displace the hull's volume of air; lift must carry the hull itself + the cabin it couples
+  alt = E.get('lift', {}).get('altitude_m', 2000); rho_a = isa_rho(alt); rho_e = eng['rho'](alt) if eng else None
+  HL, HW, HH = F['hull_m']; sc_ = size[0] / F['bbox_m'][0]
+  a_, b_, c_ = HL * sc_ / 2, HW * sc_ / 2, HH * sc_ / 2
+  # volume of the hull shape (forms.lifthull rad(x)): integrate the section area pi b c r(x)^2 along x
+  N_ = 400; V_ = 0.0
+  for i in range(N_):
+    t = -1 + (i + .5) * 2 / N_; r2 = max(0.0, 1 - t * t) * (1 - 0.12 * max(0.0, -t) ** 2) ** 2; V_ += math.pi * b_ * c_ * r2 * (2 * a_ / N_)
+  cell_share = F.get('cell_share', 0.92)   # the rest is frames, walkways, fan ducts inside the envelope
+  lift = rho_a * V_ * cell_share; carried = F.get('carries_kg', 0.0); margin = lift - mass - carried
+  if margin < 0.05 * (mass + carried): issues.append('lift %.0f kg at %d m carries hull %.0f + cabin %.0f kg with %.0f kg spare (< 5%%)' % (lift, alt, mass, carried, margin))
+  func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'air_density_engines': round(rho_e, 4) if rho_e else None,
+               'hull_volume_m3': round(V_), 'cell_share': cell_share, 'lift_kg': round(lift), 'hull_kg': round(mass), 'carries_kg': carried, 'spare_kg': round(margin),
+               'lift_mineral': 'Veyra lift mineral vacuum cells (real_basis needs_research: no known material holds vacuum at this mass)'})
+elif form == 'skyskiff':
+  # ---- ducted-fan hover by momentum theory at Highward's altitude; battery endurance; disk loading
+  alt = F.get('altitude_m', 2000); rho_a = isa_rho(alt); Rf = F['duct_r']; nf = F.get('fans', 4); A = nf * math.pi * Rf ** 2
+  gross = mass + F['payload_kg']; T = gross * G0; FM = F.get('figure_of_merit', 0.75)
+  P_hover = T ** 1.5 / math.sqrt(2 * rho_a * A) / FM / F.get('duct_gain', 1.26)   # a duct recovers ~26 % over an open rotor (thrust share, Pereira 2008)
+  E_kwh = F['battery_kg'] * F.get('wh_per_kg', 450) / 1000 * 0.85
+  t_hover = E_kwh * 1000 / P_hover * 60; DL = T / A
+  if t_hover < 20: issues.append('hover endurance %.0f min < 20 min reserve' % t_hover)
+  if DL > 1500: issues.append('disk loading %.0f N/m2 > 1500 (downwash would strip a deck)' % DL)
+  func.update({'how': 'hovers', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'gross_kg': round(gross, 1), 'fan_area_m2': round(A, 2),
+               'disk_loading_N_m2': round(DL), 'hover_power_kW': round(P_hover / 1000, 1), 'battery_kWh': round(E_kwh, 1), 'hover_min': round(t_hover, 1)})
+elif form == 'mooringmast':
+  # ---- mooring mast: the moored hull's wind pull at the head; leg stress and buckling, head sway, platform rail.
+  # Pull = 0.5 rho v^2 Cd A of the hull broadside-on at the design gust (a moored hull weathervanes; broadside is the
+  # gust-before-it-swings case). Tower bending by the leg pairs; sway of a tapered lattice at its mid-height section.
+  H = F['mast_h']; b0 = F['base_w']; b1 = F['top_w']; d_ = F['leg_d']; t_ = F['leg_t']; E_s = 210e9; fy = 355e6
+  rho = isa_rho(F.get('altitude_m', 0)); v = F.get('gust_ms', 25.0); A_h = F['hull_side_m2']; Cd = F.get('hull_cd', 0.3)
+  P = 0.5 * rho * v * v * Cd * A_h + F.get('line_pull_kN', 10.0) * 1000   # wind on the hull + winch line tension
+  zp = H - 2.2; Aleg = math.pi * (d_ * d_ - (d_ - 2 * t_) ** 2) / 4; Ileg = math.pi * (d_ ** 4 - (d_ - 2 * t_) ** 4) / 64
+  M_ = P * (zp + 1.95); dead_leg = (kg['parts'] + kg['skin']) * G0 / 4
+  N_ = M_ / b0 / 2 + dead_leg   # two legs on the far side share the overturning couple
+  sig = N_ / Aleg; Lp = (zp - 0.6) / F.get('panels', 8); Pcr = math.pi ** 2 * E_s * Ileg / (Lp ** 2); bf = Pcr / N_
+  bm_ = (b0 + b1) / 2; I_t = 4 * Aleg * (bm_ / 2) ** 2; sway = P * zp ** 3 / (3 * E_s * I_t)
+  # overturning: the foot pads + mast weight vs the pull (pads are not anchored in this check: worst case)
+  W_ = (sum(kg.values()) + extra) * G0; ot = W_ * b0 / 2 / max(M_, 1.0)
+  if sig > fy / 1.5: issues.append('leg stress %.0f MPa > %.0f MPa (S355 / 1.5)' % (sig / 1e6, fy / 1.5 / 1e6))
+  if bf < 3.0: issues.append('leg buckling margin %.1f < 3 between panel points' % bf)
+  if sway > zp / 200: issues.append('head sway %.0f mm > height/200 (%.0f mm)' % (sway * 1000, zp / 200 * 1000))
+  if ot < 1.5 and not F.get('anchored'): issues.append('overturning safety %.2f < 1.5 and the pads are not anchored' % ot)
+  rail = ray((b1 / 2 + 0.8, 0.3, zp + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zp) if rail else 0
+  if rail_h < 1.05: issues.append('head platform rail %.2f m < 1.10 m' % rail_h)
+  rung = []; z = 0.95   # ladder: rungs found every 0.3 m (+-30 mm), hoops overhead from 2.3 m
+  for k_ in range(6):
+    h_ = ray((0.0, -0.2, 0.9 + k_ * 0.3 + 0.15), (0, 0, -1), 0.3); rung.append(round(0.9 + k_ * 0.3 + 0.15 - h_[0].z, 3) if h_ else None)
+  if any(r_ is None or r_ > 0.33 for r_ in rung): issues.append('ladder rungs not every 0.3 m (%s)' % rung)
+  func.update({'how': 'stands', 'height_m': H, 'design_pull_kN': round(P / 1000, 1), 'air_density_kg_m3': round(rho, 4), 'gust_ms': v,
+               'leg': {'d_m': d_, 't_m': t_, 'axial_kN': round(N_ / 1000, 1), 'stress_MPa': round(sig / 1e6, 1), 'buckling_margin': round(bf, 1)},
+               'head_sway_mm': round(sway * 1000, 1), 'sway_limit_mm': round(zp / 200 * 1000, 1), 'overturning_safety': round(ot, 2),
+               'platform_rail_m': round(rail_h, 3), 'rung_gaps_m': rung})
+elif form == 'skyplaza':
+  # ---- pocket plaza: the keel's vacuum cells must carry the deck, its fittings and a crowd. Keel = paraboloid
+  # r(z) = Rk sqrt(z/D): volume pi Rk^2 D / 2 (scaled to the built size).
+  alt = F.get('altitude_m', 2000); rho_a = isa_rho(alt); sc_ = size[2] / F['bbox_m'][2]
+  Rk = F['deck_r'] * F.get('keel_r_share', 0.96) * sc_; D = F['keel_d'] * sc_; V_ = math.pi * Rk * Rk * D / 2
+  cell_share = F.get('cell_share', 0.92); lift = rho_a * V_ * cell_share; crowd = F.get('crowd_people', 60) * 80.0
+  margin = lift - mass - crowd
+  if margin < 0.05 * (mass + crowd): issues.append('lift %.0f kg carries plaza %.0f + crowd %.0f kg with %.0f kg spare (< 5%%)' % (lift, mass, crowd, margin))
+  zd = (F['keel_d'] + F.get('deck_t', 0.6)) * sc_; Rr = F['deck_r'] * sc_
+  rail = ray((-(Rr - 0.12), 0.0, zd + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zd) if rail else 0
+  if rail_h < 1.08: issues.append('rim handrail %.2f m above the deck < 1.10 m' % rail_h)
+  g1 = ray((Rr - 0.3, 0.0, zd + 0.9), (0, 1, 0)); g2 = ray((Rr - 0.3, 0.0, zd + 0.9), (0, -1, 0)); gw_ = (g1[0].y - g2[0].y) if (g1 and g2) else 99
+  if gw_ < 1.2: issues.append('dock gate clear width %.2f m < 1.2 m' % gw_)
+  func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'keel_volume_m3': round(V_), 'cell_share': cell_share,
+               'lift_kg': round(lift), 'plaza_kg': round(mass), 'crowd_kg': crowd, 'spare_kg': round(margin), 'rim_rail_m': round(rail_h, 3), 'gate_clear_m': round(min(gw_, 99), 2),
+               'lift_mineral': 'Veyra lift mineral vacuum cells (real_basis needs_research)'})
+elif form == 'skydock':
+  # ---- dock platform: screen-door clear width, canopy headroom, edge gap to the cabin side, level boarding
+  Lp, Wp, zp = F['plat_l'], F['plat_w'], F['plat_z']; ys = -Wp / 2 + 0.35; sc_ = size[0] / F['bbox_m'][0]
+  ws_ = []
+  for d in F.get('doors_x', [-2.6, 2.6]):
+    a = ray((d * sc_, ys * sc_, (zp + 1.0) * sc_), (1, 0, 0), 3.0); b = ray((d * sc_, ys * sc_, (zp + 1.0) * sc_), (-1, 0, 0), 3.0)
+    ws_.append(round((a[0].x - b[0].x) if (a and b) else 9.9, 3))
+  if min(ws_) < 1.2: issues.append('screen door clear width %.2f m < 1.2 m' % min(ws_))
+  head = gaps_up((0.0, 0.3 * sc_, (zp + 0.05) * sc_)); head = (head + 0.05) if head else 99
+  if head < 2.3: issues.append('canopy headroom %.2f m < 2.3 m' % head)
+  gap_ = F.get('cabin_edge_gap_m', 0.08); step_ = abs(F.get('cabin_floor_z', zp) - zp)
+  if gap_ > 0.1: issues.append('platform-to-cabin gap %.2f m > 0.10 m' % gap_)
+  if step_ > 0.05: issues.append('step to the cabin floor %.2f m > 0.05 m (level boarding)' % step_)
+  func.update({'how': 'stands', 'door_clear_m': ws_, 'canopy_headroom_m': round(head, 2), 'edge_gap_m': gap_, 'boarding_step_m': step_})
+elif form == 'hangglider':
+  # ---- flex wing: wing loading, stall speed at Highward's height, glide ratio from span and drag
+  b = F['span_m']; S = F['sail_m2']; pilot = F.get('pilot_kg', 80.0); alt = F.get('altitude_m', 2000); rho = isa_rho(alt)
+  W = (mass + pilot) * G0; ws = W / S; CLmax = F.get('cl_max', 1.3); vs = math.sqrt(2 * W / (rho * S * CLmax))
+  AR = b * b / S; e = F.get('oswald', 0.75); CD0 = F.get('cd0', 0.035); LD = 0.5 * math.sqrt(math.pi * AR * e / CD0)
+  if vs > 11.0: issues.append('stall speed %.1f m/s at %d m > 11 m/s: no safe foot launch or landing' % (vs, alt))
+  if LD < 8.0: issues.append('glide ratio %.1f < 8' % LD)
+  if mass > 35: issues.append('glider %.1f kg > 35 kg: one person cannot carry it to the edge' % mass)
+  func.update({'how': 'glides', 'altitude_m': alt, 'air_density_kg_m3': round(rho, 4), 'span_m': b, 'sail_m2': S, 'aspect_ratio': round(AR, 2),
+               'wing_loading_N_m2': round(ws, 1), 'stall_ms': round(vs, 2), 'glide_ratio': round(LD, 1), 'glider_kg': round(mass, 1), 'pilot_kg': pilot})
+elif form == 'paperglider':
+  # ---- paper: mass from area x grammage (one sheet), balance ahead of the wing centre so it glides, not tumbles
+  sheet_m2 = 0.210 * 0.297; m_paper = sheet_m2 * F.get('gsm', 80) / 1000.0
+  mass = m_paper; issues[:] = [i for i in issues if not i.startswith('mass ')]
+  if abs(mass / F['mass_kg'] - 1) > F['tol']['mass']: issues.append('mass %.4f kg vs spec %.4f kg' % (mass, F['mass_kg']))
+  vs = [v.co for v in L0.data.vertices]; xs = [v.x for v in vs]; x0_, x1_ = min(xs), max(xs)
+  # projected wing area from above and its centroid, by a ray grid; balance point = paper mass centroid (folds stack at the nose)
+  N = 60; hits = []; ys = [v.y for v in vs]; y0_, y1_ = min(ys), max(ys)
+  for i in range(N):
+    for j in range(N):
+      p = (x0_ + (x1_ - x0_) * (i + .5) / N, y0_ + (y1_ - y0_) * (j + .5) / N, size[2] + 1.0)
+      if ray(p, (0, 0, -1)): hits.append(p[0])
+  A = len(hits) * (x1_ - x0_) * (y1_ - y0_) / N ** 2; xac = sum(hits) / max(1, len(hits))
+  # balance: the visible surfaces by area, plus the paper hidden in the folds (sheet area minus what shows), which a
+  # dart stacks in its front 40 %
+  vis_a = 0.0; vis_m = 0.0
+  for p_ in L0.data.polygons: vis_a += p_.area; vis_m += p_.area * p_.center.x
+  vis_a /= 2; vis_m /= 2   # both faces of each solidified sheet
+  fold_a = max(0.0, sheet_m2 - vis_a); x_fold = x1_ - 0.2 * (x1_ - x0_)
+  xcg = (vis_m + fold_a * x_fold) / max(1e-9, vis_a + fold_a)
+  load = mass / max(A, 1e-6)
+  if not (x0_ < xcg and xcg > xac - 0.002): issues.append('balance point %.3f behind the wing centre %.3f: it would stall and tumble' % (xcg - x0_, xac - x0_))
+  func.update({'how': 'glides', 'paper_m2': round(sheet_m2, 4), 'wing_area_m2': round(A, 4), 'wing_loading_kg_m2': round(load, 3), 'balance_from_tail_m': round(xcg - x0_, 3),
+               'wing_centre_from_tail_m': round(xac - x0_, 3), 'glide_speed_m_s': round(math.sqrt(2 * load * G0 / (isa_rho(0) * 0.6)), 2)})
+print('HW_PHYSICS', json.dumps({k: v for k, v in func.items() if k not in ('features',)}), 'issues', issues)

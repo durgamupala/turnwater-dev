@@ -1,0 +1,2 @@
+{"id": "era8_orbital_station", "name": "four-module crewed orbital station", "crew": 4, "module_diameter_m": 4.0, "module_length_m": 9.0,
+ "volume_per_person_m3": 45, "kw_per_person": 13.0, "cell_efficiency": 0.22, "radiator_K": 285, "orbit_km": 410, "truss_m": 24.0, "wing_width_m": 4.5, "mass_kg": 75000}

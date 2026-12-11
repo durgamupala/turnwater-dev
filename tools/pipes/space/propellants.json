@@ -1,0 +1,9 @@
+{
+ "about": "Equilibrium combustion at ~7 MPa chamber pressure, typical mixture ratios (NASA CEA runs as tabulated in Sutton and Biblarz, Rocket Propulsion Elements 9th ed., table 5-5, and Huzel and Huang). Densities at storage temperature. Inventions from the World Clock may add their own.",
+ "propellants": {
+  "alcohol_lox": {"Tc_K": 3250, "M_g_mol": 23.0, "gamma": 1.22, "OF": 1.3, "rho_ox": 1141, "rho_fuel": 860, "note": "75 % ethanol / water + liquid oxygen: the first big liquid rockets"},
+  "kerosene_lox": {"Tc_K": 3670, "M_g_mol": 22.0, "gamma": 1.22, "OF": 2.56, "rho_ox": 1141, "rho_fuel": 810},
+  "methane_lox": {"Tc_K": 3550, "M_g_mol": 20.5, "gamma": 1.21, "OF": 3.5, "rho_ox": 1141, "rho_fuel": 422},
+  "hydrogen_lox": {"Tc_K": 3250, "M_g_mol": 11.8, "gamma": 1.21, "OF": 6.0, "rho_ox": 1141, "rho_fuel": 71}
+ }
+}

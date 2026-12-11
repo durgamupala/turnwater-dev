@@ -38,8 +38,14 @@ if have != want and not near_:
   if P.determinant() < 0: P[want[2]][have[2]] = -1.0   # a proper rotation, not a mirror
   turn(P.to_4x4()); V, lo, hi, ext = ext_now(); print('AXES', have, '->', want)
 s = sum(bb[k] / ext[k] for k in range(3)) / 3   # uniform scale to the spec's size (hand-made, so a mean)
+if F['form'] == 'assembly': s = 1.0   # an invention build is already in metres, part by part: never rescale it to the engine's first-placement box
 turn(mathutils.Matrix.Translation((bb[0] / 2, bb[1] / 2, 0)) @ mathutils.Matrix.Scale(s, 4) @ mathutils.Matrix.Translation(-mathutils.Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))))
 V, lo, hi, ext = ext_now(); size = list(ext)
+_PL = 0.0
+if F['form'] == 'assembly':   # a planted post stands in the ground: its buried foot goes below z = 0
+  _aj_ = (os.environ.get('USE_JSON') or '')[:-len('.use.json')] + '.assembly.json'
+  _PL = float(json.load(open(_aj_)).get('planted_m', 0) or 0) if os.path.exists(_aj_) else 0.0
+  if _PL > 0: turn(mathutils.Matrix.Translation((0, 0, -_PL))); V, lo, hi, ext = ext_now()
 
 def grid():
   dg = bpy.context.evaluated_depsgraph_get(); tree = BVHTree.FromObject(L0, dg)
@@ -146,7 +152,12 @@ for i in range(n[0]):
       if sol[i][j][k]: mom += mathutils.Vector(((i + .5) * step, (j + .5) * step, (k + .5) * step))
 com = mom / max(1, solid)
 T = F['tol']; issues = []; notes = []; func = {}
+_ASMF = F['form'] == 'assembly'
+_AJ0 = (os.environ.get('USE_JSON') or '')[:-len('.use.json')] + '.assembly.json'
+if _ASMF and os.path.exists(_AJ0):   # mass = the build's own bill of materials (each part's volume x its material density), not one density
+  mass = json.load(open(_AJ0))['mass_kg']; notes.append('mass from the build BOM (per-material densities)')
 for k, n_ in enumerate('xyz'):
+  if _ASMF and abs(size[k] / bb[k] - 1) > T['size']: notes.append('size %s %.3f vs engine first placement %.3f m (re-placed by the build check)' % (n_, size[k], bb[k])); continue
   if abs(size[k] / bb[k] - 1) > T['size']: issues.append('size %s %.3f vs spec %.3f m' % (n_, size[k], bb[k]))
 if abs(mass / F['mass_kg'] - 1) > T['mass']: issues.append('mass %.1f kg vs spec %.1f kg' % (mass, F['mass_kg']))
 if kind == 'boat':
@@ -247,12 +258,14 @@ elif F['form'] == 'lightjet':
 # working features (owner 11 Dec: each thing its own real features, used its own way): each declared feature must be
 # really there and really work: a sound/control/openable part at its point, a lamp lens facing out, a holder an open
 # cavity that keeps a thing in, a control within reach of whoever works it; every spec-required feature present
+if F.get('forms') == 'highward':   # Highward: mass by material (glass, skins, solid parts) and the form's own engineering checks
+  exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'physics.py')).read())
 UJ_ = os.environ.get('USE_JSON'); FJ = UJ_[:-len('.use.json')] + '.features.json' if UJ_ and UJ_.endswith('.use.json') else None
 feats = json.load(open(FJ)) if FJ and os.path.exists(FJ) else []
 uses_ = json.load(open(UJ_)) if UJ_ and os.path.exists(UJ_) else []
 from mathutils.bvhtree import BVHTree
 bvh = BVHTree.FromPolygons([v.co for v in L0.data.vertices], [p_.vertices[:] for p_ in L0.data.polygons]) if feats else None
-CUES = {'bulb_horn', 'bicycle_bell', 'ship_whistle', 'ship_bell', 'gramophone', 'radio', 'car_horn', 'klaxon', 'siren', 'bell', 'cabin_chime'}
+CUES = {'bulb_horn', 'bicycle_bell', 'ship_whistle', 'ship_bell', 'gramophone', 'radio', 'car_horn', 'klaxon', 'siren', 'bell', 'cabin_chime', 'intercom'}
 def P_(fr): return mathutils.Vector([lo[k] + fr[k] * size[k] for k in range(3)])
 feat_rep = []
 for f in feats:
@@ -288,6 +301,11 @@ have_ = {f['name'] for f in feats}
 for need in F.get('features_required', []):
   if need not in have_: issues.append('missing feature %s' % need)
 func['features'] = feat_rep
+AJ = UJ_[:-len('.use.json')] + '.assembly.json' if UJ_ and UJ_.endswith('.use.json') else None
+asm = json.load(open(AJ)) if AJ and os.path.exists(AJ) else None
+if F['form'] == 'assembly':   # inventions: the build itself is a gate (every part joined, every fastener through its parts, moving parts clear)
+  if asm is None: issues.append('assembly record missing (craft did not build parts and joints)')
+  else: issues += ['build: ' + i for i in asm['issues']]
 fitrep = {'form': F['form'], 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_spec': bb, 'volume_m3': round(vol, 4),
           'mass_kg': round(mass, 2), 'mass_spec': F['mass_kg'], 'com_m': [round(c, 3) for c in com], 'function': func,
           'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}
@@ -305,8 +323,10 @@ FVERB = {'openable': ['open'], 'light': ['light', 'switch'], 'holder': ['store',
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
           [{'use': v_, 'pos_m': f['pos_m'], 'from': f['name']} for f in feat_rep for v_ in FVERB.get(f['kind'], [])]
 tw_feats = sorted({f['name'] for f in feat_rep} | {t_ for f in feats for t_ in f.get('tags', [])} | {f['kind'] for f in feat_rep if f['kind'] == 'light'})
-tw = {'kind': 'vehicle', 'type': F.get('item_type', E.get('name', F['form'])), 'uses': tw_uses, 'features': tw_feats, 'contents': F.get('contents', []),
+tw = {'kind': 'invention' if F['form'] == 'assembly' else 'vehicle', 'type': F.get('item_type', E.get('name', F['form'])), 'uses': tw_uses, 'features': tw_feats, 'contents': F.get('contents', []),
       'feature_detail': feat_rep}
+if _PL > 0: tw['planted_m'] = round(_PL, 2); tw['bedded_m'] = round(_PL + 0.01, 2)   # world_rules: held by the ground, not sunk by mistake
+if asm: tw['assembly'] = {'parts': asm['parts'], 'fasteners': [{k_: f_[k_] for k_ in ('joint', 'kind', 'a', 'b', 'grip_m', 'd_m', 'material', 'mass_kg')} for f_ in asm['fasteners']], 'motion': asm['motion'], 'mass_kg': asm['mass_kg'], 'build': asm['verdict']}
 extras['tw'] = tw
 root = bpy.data.objects.new(it['id'], None); bpy.context.scene.collection.objects.link(root)
 for o in lods: o.parent = root

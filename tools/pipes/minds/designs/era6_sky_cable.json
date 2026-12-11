@@ -1,0 +1,420 @@
+{
+ "id": "era6_sky_cable",
+ "era": "VI",
+ "name": "(engine names it)",
+ "mount": "ground",
+ "parts": [
+  {
+   "id": "footing",
+   "material": "granite",
+   "shape": {
+    "kind": "box",
+    "x": 0.8,
+    "y": 0.8,
+    "z": 0.2
+   },
+   "at": [
+    0,
+    0,
+    0.1
+   ]
+  },
+  {
+   "id": "mast",
+   "material": "pine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.08,
+    "h": 6.0
+   },
+   "at": [
+    0,
+    0,
+    3.2
+   ]
+  },
+  {
+   "id": "arm",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.08,
+    "y": 1.2,
+    "z": 0.1
+   },
+   "at": [
+    0.12,
+    0,
+    5.9
+   ]
+  },
+  {
+   "id": "insulator_a",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.03,
+    "h": 0.08
+   },
+   "at": [
+    0.12,
+    -0.5,
+    5.99
+   ]
+  },
+  {
+   "id": "line_a",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.002,
+    "points": [
+     [
+      0.12,
+      -0.5,
+      6.032
+     ],
+     [
+      1.6,
+      -0.5,
+      6.0
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "line": true
+  },
+  {
+   "id": "anchor_a",
+   "material": "granite",
+   "shape": {
+    "kind": "box",
+    "x": 0.8,
+    "y": 0.8,
+    "z": 0.4
+   },
+   "at": [
+    -4.0,
+    -2.5,
+    0.2
+   ]
+  },
+  {
+   "id": "guy_a",
+   "material": "cord",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.006,
+    "points": [
+     [
+      -0.06783986432040705,
+      -0.04239991520025441,
+      5.4
+     ],
+     [
+      -4.0,
+      -2.5,
+      0.4
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "twisted": true
+  },
+  {
+   "id": "insulator_b",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.03,
+    "h": 0.08
+   },
+   "at": [
+    0.12,
+    0.5,
+    5.99
+   ]
+  },
+  {
+   "id": "line_b",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.002,
+    "points": [
+     [
+      0.12,
+      0.5,
+      6.032
+     ],
+     [
+      1.6,
+      0.5,
+      6.0
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "line": true
+  },
+  {
+   "id": "anchor_b",
+   "material": "granite",
+   "shape": {
+    "kind": "box",
+    "x": 0.8,
+    "y": 0.8,
+    "z": 0.4
+   },
+   "at": [
+    -4.0,
+    2.5,
+    0.2
+   ]
+  },
+  {
+   "id": "guy_b",
+   "material": "cord",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.006,
+    "points": [
+     [
+      -0.06783986432040705,
+      0.04239991520025441,
+      5.4
+     ],
+     [
+      -4.0,
+      2.5,
+      0.4
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "twisted": true
+  }
+ ],
+ "joints": [
+  {
+   "id": "pin_mast",
+   "kind": "pin",
+   "a": "mast",
+   "b": "footing",
+   "at": [
+    0,
+    0,
+    0.2
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.025,
+    "l_m": 0.4,
+    "through": [
+     "footing"
+    ]
+   }
+  },
+  {
+   "id": "bolt_arm",
+   "kind": "bolt",
+   "a": "arm",
+   "b": "mast",
+   "at": [
+    0.08,
+    0,
+    5.9
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.012,
+    "l_m": 0.3
+   }
+  },
+  {
+   "id": "seat_a",
+   "kind": "glue",
+   "a": "insulator_a",
+   "b": "arm",
+   "at": [
+    0.12,
+    -0.5,
+    5.95
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "tie_a",
+   "kind": "lash",
+   "a": "line_a",
+   "b": "insulator_a",
+   "at": [
+    0.12,
+    -0.5,
+    6.03
+   ],
+   "fastener": {
+    "material": "copper",
+    "d_m": 0.002,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "guy_top_a",
+   "kind": "lash",
+   "a": "guy_a",
+   "b": "mast",
+   "at": [
+    -0.06784,
+    -0.0424,
+    5.4
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.006,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "guy_foot_a",
+   "kind": "lash",
+   "a": "guy_a",
+   "b": "anchor_a",
+   "at": [
+    -4.0,
+    -2.5,
+    0.4
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.006,
+    "wraps": 4
+   }
+  },
+  {
+   "id": "seat_b",
+   "kind": "glue",
+   "a": "insulator_b",
+   "b": "arm",
+   "at": [
+    0.12,
+    0.5,
+    5.95
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "tie_b",
+   "kind": "lash",
+   "a": "line_b",
+   "b": "insulator_b",
+   "at": [
+    0.12,
+    0.5,
+    6.03
+   ],
+   "fastener": {
+    "material": "copper",
+    "d_m": 0.002,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "guy_top_b",
+   "kind": "lash",
+   "a": "guy_b",
+   "b": "mast",
+   "at": [
+    -0.06784,
+    0.0424,
+    5.4
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.006,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "guy_foot_b",
+   "kind": "lash",
+   "a": "guy_b",
+   "b": "anchor_b",
+   "at": [
+    -4.0,
+    2.5,
+    0.4
+   ],
+   "fastener": {
+    "material": "cord",
+    "d_m": 0.006,
+    "wraps": 4
+   }
+  }
+ ],
+ "nets": [
+  {
+   "id": "line",
+   "kind": "span",
+   "mast": "mast",
+   "wires": [
+    "line_a",
+    "line_b"
+   ],
+   "span_m": 60.0,
+   "sag_m": 1.0,
+   "guys": [
+    "guy_a",
+    "guy_b"
+   ],
+   "toward": "+x"
+  }
+ ],
+ "uses": [
+  {
+   "use": "connect",
+   "part": "line_a"
+  },
+  {
+   "use": "climb",
+   "at": [
+    -0.3,
+    0,
+    0.2
+   ]
+  }
+ ],
+ "claims": {
+  "line.tension_N": 984.3
+ }
+}
