@@ -1,2 +1,3 @@
 # name: command (run once each by pod_worker.sh, cwd = branch checkout, $R = /workspace/results/sound)
 refs1: python3 tools/pipes/sound/refs_pod.py tools/pipes/sound/cues.json $R/refs 12 90
+round1: bash tools/pipes/sound/run_pod.sh round1

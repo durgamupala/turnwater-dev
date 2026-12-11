@@ -83,6 +83,8 @@ for cue in cues:
     with sf.SoundFile('%s/%s.ogg' % (d, fid), 'w', 48000, 1, format='OGG', subtype='VORBIS') as fo:  # listening copy, written in blocks (one-call Vorbis writes segfault)
       for b in range(0, min(len(ys[i]), 48000 * 8), 4096): fo.write(ys[i][b:min(b + 4096, 48000 * 8)])
     feats[cue['id']].append(gates.features(ys[i], 48000, cue))
+    if cue.get('source') == 'real':  # shipping material: keep the full clip losslessly for real_build.py
+      os.makedirs(OUT + '/ship/' + cue['id'], exist_ok=True); sf.write('%s/ship/%s/%s.flac' % (OUT, cue['id'], fid), ys[i], 48000)
     rows.append({'fsd_id': fid, 'split': split, 'file': 'refs/%s/%s.ogg' % (cue['id'], fid), 'title': v.get('title'), 'uploader': v.get('uploader'),
                  'licence': lic_name(v.get('license')), 'licence_url': v.get('license'), 'freesound': 'https://freesound.org/s/%s/' % fid,
                  'clap_prompt': round(float(s[i, 0]), 4), 'clap_margin': round(float(on[i]), 4), 'secs': round(len(ys[i]) / 48000, 2)})
