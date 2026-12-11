@@ -119,7 +119,31 @@ for o in [x for x in bpy.data.objects if x.get('tw') is not None]:     # live ob
     o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(want - _j.loads(tw_)['front_az'], 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
     bpy.context.view_layer.update()
 BUILDING = any(isinstance(o.get('tw'), str) and '"building"' in o.get('tw') for o in bpy.data.objects)
-ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else '12'))
+CAO = float(os.environ.get('CONTACT_AO', '0.55'))
+if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get('WATERLINE'):
+  # contact darkening: a shadow catcher only gets the sun shadow, so where a thing touches the soil there is no occlusion
+  # and it reads as floating (build thread 11 Dec, qa_floating_travois_rest). Rasterise distance to the touching vertices
+  # into an alpha decal laid just over the catcher; blob radius grows with the local height of the thing above it.
+  import numpy as _np
+  P_ = _np.array([tuple(o.matrix_world @ v.co) for o in bpy.data.objects if o.type == 'MESH' for v in o.data.vertices], _np.float32)
+  z0 = float(P_[:, 2].min()); H_ = float(P_[:, 2].max() - z0); low = P_[P_[:, 2] < z0 + max(0.02, 0.05 * H_)]
+  if len(low) > 4000: low = low[_np.random.default_rng(3).choice(len(low), 4000, replace=False)]
+  rr = min(0.3, max(0.03, 0.12 * H_)); m0 = low[:, :2].min(0) - 3 * rr; m1 = low[:, :2].max(0) + 3 * rr; N_ = 192
+  gx, gy = _np.meshgrid(_np.linspace(m0[0], m1[0], N_), _np.linspace(m0[1], m1[1], N_)); a_ = _np.zeros((N_, N_), _np.float32)
+  for k in range(0, len(low), 256):
+    q = low[k:k + 256]; d2 = (gx[..., None] - q[:, 0]) ** 2 + (gy[..., None] - q[:, 1]) ** 2
+    a_ = _np.maximum(a_, _np.exp(-d2 / (rr * rr)).max(-1))
+  im = bpy.data.images.new('contact_ao', N_, N_, alpha=True); px = _np.zeros((N_, N_, 4), _np.float32); px[..., 3] = a_; im.pixels.foreach_set(px.ravel()); im.pack()
+  bpy.ops.mesh.primitive_plane_add(size=1, calc_uvs=True); dp = bpy.context.object; dp.name = 'contact_ao'
+  dp.scale = (float(m1[0] - m0[0]), float(m1[1] - m0[1]), 1); dp.location = (float(m0[0] + m1[0]) / 2, float(m0[1] + m1[1]) / 2, z0 + 0.0015 + SINK)
+  md = bpy.data.materials.new('contact_ao'); md.use_nodes = True; nd = md.node_tree.nodes; Ld = md.node_tree.links; nd.clear()
+  ti = nd.new('ShaderNodeTexImage'); ti.image = im; ti.extension = 'EXTEND'; tr = nd.new('ShaderNodeBsdfTransparent'); df = nd.new('ShaderNodeBsdfDiffuse'); df.inputs['Color'].default_value = (0.0, 0.0, 0.0, 1)
+  mu = nd.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = CAO; Ld.new(ti.outputs['Alpha'], mu.inputs[0])
+  mx = nd.new('ShaderNodeMixShader'); Ld.new(mu.outputs[0], mx.inputs[0]); Ld.new(tr.outputs[0], mx.inputs[1]); Ld.new(df.outputs[0], mx.inputs[2])
+  oo = nd.new('ShaderNodeOutputMaterial'); Ld.new(mx.outputs[0], oo.inputs['Surface'])
+  dp.data.materials.append(md); dp.visible_shadow = False
+  print('CONTACT_AO', len(low), 'pts r', round(rr, 3))
+ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else ('20' if os.environ.get('BACKPLATE') else '12')))   # backplate: the HDRI was shot from ~1.6 m, so a crouched 12 deg view puts its horizon too high and the thing floats (build thread, travois 11 Dec)
 if 'CAM_ELEV' not in os.environ and os.environ.get('WATERLINE') and not STUDIO: ELEV = 32.0   # boats afloat are photographed from the bank, looking down into the hull (vehicles4: low shots read as renders)
 if 'CAM_ELEV' not in os.environ and size < 0.5 and dims.z < 0.4 * max(dims.x, dims.y): ELEV = 55.0   # small flat things (tools, blades) are photographed from above   # field: a person crouches to photograph a thing outdoors
 cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist * math.cos(math.radians(ELEV)) + mathutils.Vector((0, 0, dist * math.sin(math.radians(ELEV))))
