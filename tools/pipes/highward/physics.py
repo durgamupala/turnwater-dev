@@ -194,6 +194,20 @@ elif form == 'skyplaza':
   func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'keel_volume_m3': round(V_), 'cell_share': cell_share,
                'lift_kg': round(lift), 'plaza_kg': round(mass), 'crowd_kg': crowd, 'spare_kg': round(margin), 'rim_rail_m': round(rail_h, 3), 'gate_clear_m': round(min(gw_, 99), 2),
                'lift_mineral': 'Veyra lift mineral vacuum cells (real_basis needs_research)'})
+elif form == 'skydock':
+  # ---- dock platform: screen-door clear width, canopy headroom, edge gap to the cabin side, level boarding
+  Lp, Wp, zp = F['plat_l'], F['plat_w'], F['plat_z']; ys = -Wp / 2 + 0.35; sc_ = size[0] / F['bbox_m'][0]
+  ws_ = []
+  for d in F.get('doors_x', [-2.6, 2.6]):
+    a = ray((d * sc_, ys * sc_, (zp + 1.0) * sc_), (1, 0, 0), 3.0); b = ray((d * sc_, ys * sc_, (zp + 1.0) * sc_), (-1, 0, 0), 3.0)
+    ws_.append(round((a[0].x - b[0].x) if (a and b) else 9.9, 3))
+  if min(ws_) < 1.2: issues.append('screen door clear width %.2f m < 1.2 m' % min(ws_))
+  head = gaps_up((0.0, 0.3 * sc_, (zp + 0.05) * sc_)); head = (head + 0.05) if head else 99
+  if head < 2.3: issues.append('canopy headroom %.2f m < 2.3 m' % head)
+  gap_ = F.get('cabin_edge_gap_m', 0.08); step_ = abs(F.get('cabin_floor_z', zp) - zp)
+  if gap_ > 0.1: issues.append('platform-to-cabin gap %.2f m > 0.10 m' % gap_)
+  if step_ > 0.05: issues.append('step to the cabin floor %.2f m > 0.05 m (level boarding)' % step_)
+  func.update({'how': 'stands', 'door_clear_m': ws_, 'canopy_headroom_m': round(head, 2), 'edge_gap_m': gap_, 'boarding_step_m': step_})
 elif form == 'paperglider':
   # ---- paper: mass from area x grammage (one sheet), balance ahead of the wing centre so it glides, not tumbles
   sheet_m2 = 0.210 * 0.297; m_paper = sheet_m2 * F.get('gsm', 80) / 1000.0
