@@ -1399,5 +1399,23 @@
     "fps": 25
    }
   }
- ]
+ ],
+ "looks": {
+  "freeze": {
+   "flash": 0.6,
+   "drain": 0.45,
+   "cool": 0.9,
+   "schlieren": 0.5,
+   "air": 0.08
+  },
+  "rewind": {},
+  "echo": {},
+  "gates": {
+   "real_drop": 1.0,
+   "clip_dist": 0.04,
+   "pix": 0.03,
+   "cliche_margin": 0.01,
+   "legible": 0.55
+  }
+ }
 }
