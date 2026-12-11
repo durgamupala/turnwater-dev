@@ -1,11 +1,241 @@
 {
  "note": "Household items, every era. gen = make.py recipe. control = a REAL scanned object of the same kind (Poly Haven CC0) shot the same way; it must pass first. room/place = indoor room_shot. use = what qa checks (household/use_check.py).",
  "items": [
-  {"id": "log_stool", "recipe": "log_stool", "name": "log stool", "era": "I", "photo_query": "tree stump seat | log stool | wooden stump stool", "not": ["a drawing", "a forest landscape"], "control": "tree_stump_01", "density": 650, "room": "hut", "place": "floor", "use": ["sit"]},
-  {"id": "carved_bowl", "recipe": "carved_bowl", "name": "carved wooden bowl", "era": "I", "photo_query": "carved wooden bowl | hand carved wooden bowl", "not": ["a lathe-turned glossy salad bowl"], "control": "wooden_bowl_01", "density": 700, "room": "hut", "place": "table", "use": ["container", "hold"]},
-  {"id": "hide_bed", "recipe": "hide_bed", "name": "hide bed", "era": "I", "photo_query": "reconstructed prehistoric house bed | animal skins on bed reconstruction | fur bed reconstruction", "not": ["a modern bedroom", "a hotel bed"], "density": 450, "room": "hut", "place": "floor", "use": ["lie", "sit"]},
-  {"id": "dining_chair", "recipe": "dining_chair", "name": "wooden dining chair", "era": "V", "photo_query": "wooden dining chair | spindle back chair", "not": ["a sofa", "an office chair"], "control": "WoodenChair_01", "density": 700, "room": "modern", "place": "floor", "use": ["sit"]},
-  {"id": "fridge", "recipe": "fridge", "name": "fridge freezer", "era": "VI", "photo_query": "refrigerator | fridge freezer", "not": ["an open refrigerator full of food", "a commercial display fridge"], "density": 120, "room": "modern", "place": "wall", "use": ["open", "light"]},
-  {"id": "table_lamp", "recipe": "table_lamp", "name": "table lamp", "era": "VI", "photo_query": "table lamp | bedside lamp", "not": ["a street lamp", "a desk lamp with an arm"], "density": 900, "room": "modern", "place": "table", "use": ["switch", "light"]}
+  {
+   "id": "log_stool",
+   "recipe": "log_stool",
+   "name": "log stool",
+   "era": "I",
+   "photo_query": "tree stump seat | log stool | wooden stump stool",
+   "not": [
+    "a drawing",
+    "a forest landscape"
+   ],
+   "control": "tree_stump_01",
+   "density": 650,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "sit"
+   ]
+  },
+  {
+   "id": "carved_bowl",
+   "recipe": "carved_bowl",
+   "name": "carved wooden bowl",
+   "era": "I",
+   "photo_query": "wooden bowl | hand carved wooden bowl | treen bowl",
+   "not": [
+    "a lathe-turned glossy salad bowl"
+   ],
+   "control": "wooden_bowl_01",
+   "density": 700,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "container",
+    "hold"
+   ],
+   "not_title": [
+    "bench",
+    "pipe",
+    "spoon",
+    "sandiq",
+    "placenta",
+    "afterbirth",
+    "divination",
+    "ritual",
+    "png"
+   ]
+  },
+  {
+   "id": "hide_bed",
+   "recipe": "hide_bed",
+   "name": "hide bed",
+   "era": "I",
+   "photo_query": "roundhouse interior bed | reconstructed prehistoric bed furs | sheepskin bed reconstruction",
+   "not": [
+    "a modern bedroom",
+    "a hotel bed"
+   ],
+   "density": 450,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "lie",
+    "sit"
+   ],
+   "not_title": [
+    "hotel",
+    "modern",
+    "bedroom"
+   ]
+  },
+  {
+   "id": "dining_chair",
+   "recipe": "dining_chair",
+   "name": "wooden dining chair",
+   "era": "V",
+   "photo_query": "dining chair | wooden chair | kitchen chair",
+   "not": [
+    "a sofa",
+    "an office chair"
+   ],
+   "control": "WoodenChair_01",
+   "density": 700,
+   "room": "modern",
+   "place": "floor",
+   "use": [
+    "sit"
+   ],
+   "not_title": [
+    "DPLA",
+    "office",
+    "armchair",
+    "sofa",
+    "stool"
+   ]
+  },
+  {
+   "id": "fridge",
+   "recipe": "fridge",
+   "name": "fridge freezer",
+   "era": "VI",
+   "photo_query": "refrigerator | fridge freezer",
+   "not": [
+    "an open refrigerator full of food",
+    "a commercial display fridge"
+   ],
+   "density": 120,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "open",
+    "light"
+   ],
+   "not_title": [
+    "badge",
+    "inside",
+    "spec",
+    "IFA"
+   ]
+  },
+  {
+   "id": "table_lamp",
+   "recipe": "table_lamp",
+   "name": "table lamp",
+   "era": "VI",
+   "photo_query": "table lamp | bedside lamp | lamp with lampshade",
+   "not": [
+    "a street lamp",
+    "a desk lamp with an arm"
+   ],
+   "density": 900,
+   "room": "modern",
+   "place": "table",
+   "use": [
+    "switch",
+    "light"
+   ],
+   "not_title": [
+    "shattered",
+    "staircase",
+    "street",
+    "fixture"
+   ]
+  },
+  {
+   "id": "dining_table",
+   "recipe": "dining_table",
+   "name": "wooden dining table",
+   "era": "V",
+   "photo_query": "wooden dining table | oak kitchen table",
+   "not": [
+    "a table set with food",
+    "a restaurant"
+   ],
+   "not_title": [
+    "DPLA",
+    "restaurant"
+   ],
+   "control": "WoodenTable_01",
+   "density": 700,
+   "room": "modern",
+   "place": "floor",
+   "use": [
+    "place",
+    "eat"
+   ]
+  },
+  {
+   "id": "stove",
+   "recipe": "stove",
+   "name": "electric cooker",
+   "era": "VI",
+   "photo_query": "electric cooker | kitchen stove oven | freestanding cooker",
+   "not": [
+    "a gas hob close-up",
+    "an old cast iron stove"
+   ],
+   "not_title": [
+    "badge",
+    "logo"
+   ],
+   "control": "electric_stove",
+   "density": 300,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "cook",
+    "switch",
+    "open"
+   ]
+  },
+  {
+   "id": "tv",
+   "recipe": "tv",
+   "name": "flat screen television",
+   "era": "VI",
+   "photo_query": "flat screen television | LCD television | LED TV",
+   "not": [
+    "a CRT television",
+    "a TV studio"
+   ],
+   "not_title": [
+    "studio",
+    "logo",
+    "screenshot"
+   ],
+   "density": 200,
+   "room": "modern",
+   "place": "table",
+   "use": [
+    "switch",
+    "watch"
+   ]
+  },
+  {
+   "id": "coffee_machine",
+   "recipe": "coffee_machine",
+   "name": "espresso machine",
+   "era": "VI",
+   "photo_query": "espresso machine | home espresso machine",
+   "not": [
+    "a cafe counter",
+    "a cup of coffee"
+   ],
+   "not_title": [
+    "cafe",
+    "latte"
+   ],
+   "density": 600,
+   "room": "modern",
+   "place": "table",
+   "use": [
+    "switch",
+    "pour",
+    "hold"
+   ]
+  }
  ]
 }

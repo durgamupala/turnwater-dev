@@ -90,6 +90,14 @@ def image_mat(name, rgba, rough=0.5, metal=0.0, spec=0.5, nrm=None):
     t = img(nrm, name + '_n', True); nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
   bs.inputs['Metallic'].default_value = metal; bs.inputs['Specular IOR Level'].default_value = spec
   return m
+def brushed_mat(name, base=(0.72, 0.72, 0.71), n=1024):
+  """brushed stainless: fine streaks along U in colour and roughness (baked, survives export), metallic"""
+  g = np.random.default_rng(SEED + len(name)).normal(0, 1, (n, n)).astype(np.float32)
+  k = 48; c = np.cumsum(np.pad(g, ((0, 0), (k, 0)), mode='wrap'), 1); st = (c[:, k:] - c[:, :-k]) / math.sqrt(k)   # streaks along U
+  st = (st - st.mean()) / (st.std() + 1e-6)
+  rgba = np.dstack([np.clip(np.array(base, np.float32)[None, None, :] * (1 + 0.04 * st[..., None]), 0, 1), np.ones((n, n), np.float32)])
+  r = np.clip(0.38 + 0.06 * st, 0.25, 0.55).astype(np.float32)
+  m = image_mat(name, rgba, r, metal=1.0, spec=0.5); m['tile'] = 0.25; return m
 def height_to_normal(h, strength):
   gy, gx = np.gradient(h); n = np.dstack([-gx * strength, gy * strength, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
   return np.dstack([n * 0.5 + 0.5, np.ones_like(h)])
@@ -203,7 +211,7 @@ if RECIPE == 'log_stool':
   # era I seat: a log section cut with a stone axe (chopped, faceted top, not sawn), bark left on, drying checks.
   # Proportions: seat height 0.40-0.45 m, 0.32-0.40 m across (people sat on rounds of trunk everywhere wood grew).
   R = rnd.uniform(0.165, 0.19); H = rnd.uniform(0.40, 0.44); seg = 72; nz = 14
-  bark = scan_mat('bark', os.environ.get('BARK', 'bark_brown_01'), '2k', rough_min=0.6)
+  bark = scan_mat('bark', os.environ.get('BARK', 'bark_brown_01'), '2k', rough_min=0.6, sat=0.55, tint=(0.94, 0.94, 0.96))   # hh1: bark centre saturation z +4.3 vs real stump seats (grey-brown)
   eg_rgba, eg_r, eg_n = end_grain(); top = image_mat('end_grain', eg_rgba, eg_r, spec=0.25, nrm=eg_n); top['tile'] = 2 * R * 1.04
   ov = rnd.uniform(0.93, 1.0); ph = [rnd.uniform(0, 6.28) for _ in range(6)]
   def rad(t, z):   # oval, lumpy trunk with a little root flare at the base
@@ -253,7 +261,7 @@ if RECIPE == 'log_stool':
 
 elif RECIPE == 'carved_bowl':
   # era I/II bowl adzed and scraped from a half log: thick, slightly oval, grain across, gouge facets inside, flat foot.
-  Dm = rnd.uniform(0.24, 0.30); Hh = Dm * rnd.uniform(0.32, 0.38); wall = 0.011; foot = Dm * 0.36; ov = rnd.uniform(0.9, 0.97)
+  Dm = rnd.uniform(0.24, 0.30); Hh = Dm * rnd.uniform(0.40, 0.45); wall = 0.009   # hh1: held share 0.28 < 0.3 (too shallow for a food bowl); foot = Dm * 0.36; ov = rnd.uniform(0.9, 0.97)
   wood = scan_mat('wood', os.environ.get('WOOD', 'fine_grained_wood'), '2k', rough_min=0.5, sat=0.9, tint=(0.82, 0.78, 0.74))
   ph = [rnd.uniform(0, 6.28) for _ in range(4)]
   def rf(t, z, r):
@@ -554,6 +562,140 @@ elif RECIPE == 'table_lamp':
   use_point('switch', (0.09, -0.05, 0.16), 'switch', target=ID + '_light_bulb', states=['off', 'on'], press='button')
   empty(ID + '_light_bulb', (0, 0, 0.42), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 806, 'kelvin': 2700, 'emitter': ID + '_bulb'})
   META.update(era='VI', type='lamp', power_w=8.5)
+
+elif RECIPE == 'dining_table':
+  # modern solid-oak dining table, original design: 1.6 x 0.9 m top 32 mm thick with eased edges, aprons, tapered
+  # square legs set in 60 mm from the corners. Height 0.75 m (dining standard 0.73-0.76).
+  oak = scan_mat('oak oiled', os.environ.get('WOOD', 'oak_veneer_01'), '2k', rough_min=0.45, spec=0.35)
+  TL, TWd, TH, T = 1.6, 0.9, 0.75, 0.032; parts = []
+  parts.append(mesh_obj(ID + '_top', bm_box(TL, TWd, T, (0, 0, TH - T / 2), bevel=0.006, seg=3), oak, grain=0))
+  for sx in (-1, 1):
+    for sy in (-1, 1):
+      parts.append(mesh_obj(ID + '_leg%d%d' % (sx, sy), bm_taper_leg((sx * (TL / 2 - 0.085), sy * (TWd / 2 - 0.085), 0), (sx * (TL / 2 - 0.09), sy * (TWd / 2 - 0.09), TH - T), 0.042, 0.062, bevel=0.003), oak, grain=2))
+  for sy in (-1, 1): parts.append(mesh_obj(ID + '_apron_l%d' % sy, bm_box(TL - 0.24, 0.022, 0.09, (0, sy * (TWd / 2 - 0.09), TH - T - 0.045), bevel=0.002), oak, grain=0))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_apron_s%d' % sx, bm_box(0.022, TWd - 0.24, 0.09, (sx * (TL / 2 - 0.09), 0, TH - T - 0.045), bevel=0.002), oak, grain=1))
+  finish_static(parts); info['parts'] += ['top', 'legs', 'aprons']
+  use_point('place', (0, 0, TH), 'place', surface=[TL - 0.06, TWd - 0.06], height=TH)
+  for k, (x, y, f) in enumerate(((-0.45, -TWd / 2 - 0.25, [0, 1]), (0.45, -TWd / 2 - 0.25, [0, 1]), (-0.45, TWd / 2 + 0.25, [0, -1]), (0.45, TWd / 2 + 0.25, [0, -1]))):
+    use_point('eat%d' % k, (x, y, 0), 'eat', facing=f, chair_slot=True)
+  META.update(era='V', type='table', mass_kg=38)
+
+elif RECIPE == 'stove':
+  # modern freestanding electric range, original design: 0.60 x 0.60 x 0.90 m; black glass top with four printed zones,
+  # brushed steel front, five rotary knobs on a control strip, drop-down oven door (bottom hinge) with a dark glass
+  # window and a bar handle, enamelled cavity with two racks and a lamp.
+  Wd, Dp, Ht = 0.60, 0.60, 0.90; parts = []
+  steel = brushed_mat('front brushed steel metal'); enamel = flat_mat('cavity enamel', (0.03, 0.03, 0.035), rough=0.35, spec=0.5)
+  body = flat_mat('body enamel', (0.72, 0.72, 0.71), rough=0.3, spec=0.5); dark = flat_mat('door glass dark', (0.015, 0.015, 0.018), rough=0.05, spec=0.5)
+  knobm = flat_mat('knob plastic', (0.05, 0.05, 0.055), rough=0.4, spec=0.4); rack = flat_mat('rack chrome metal', (0.8, 0.8, 0.8), rough=0.2, metal=1.0)
+  lamp = flat_mat('oven lamp emissive', (0.9, 0.85, 0.75), rough=0.4, emit=((1.0, 0.8, 0.55), 0.0))
+  # glass top with zone rings baked into its colour (printed pattern), slight smudges in roughness
+  n_ = 1024; yy, xx = np.mgrid[0:n_, 0:n_] / n_; col = np.zeros((n_, n_, 4), np.float32); col[..., :3] = 0.018; col[..., 3] = 1
+  zones = [(0.28, 0.32, 0.18), (0.72, 0.30, 0.14), (0.28, 0.72, 0.14), (0.72, 0.72, 0.18)]
+  for zx, zy, zr in zones:
+    d = np.hypot(xx - zx, yy - zy)
+    for rr_ in (zr * 0.98, zr * 0.62): col[..., :3] += (np.abs(d - rr_) < 0.0018)[..., None] * 0.09
+  sm = np.clip(np.random.default_rng(SEED).normal(0, 1, (32, 32)), -2, 2); sm = np.kron(sm, np.ones((32, 32))); r_ = np.clip(0.06 + 0.05 * np.abs(sm) * (np.random.default_rng(1).random((n_, n_)) > 0.2), 0.03, 0.25).astype(np.float32)
+  glass = image_mat('cooktop glass', col, r_, spec=0.5); glass['tile'] = Wd
+  zb = 0.11; parts.append(mesh_obj(ID + '_body', bm_box(Wd, Dp - 0.02, Ht - 0.006 - zb + 0.1, (0, 0.01, (Ht - 0.006 + zb - 0.1) / 2), bevel=0.004), body))
+  parts.append(mesh_obj(ID + '_plinth', bm_box(Wd - 0.04, 0.02, zb - 0.01, (0, -Dp / 2 + 0.04, zb / 2), bevel=0.003), knobm))
+  tb = bm_box(Wd, Dp, 0.006, (0, 0, Ht - 0.003), bevel=0.0025); uvl = tb.loops.layers.uv.verify()
+  for f in tb.faces:
+    for l in f.loops: l[uvl].uv = (l.vert.co.x / Wd + 0.5, l.vert.co.y / Dp + 0.5)
+  parts.append(mesh_obj(ID + '_glass', tb, glass, uv=False))
+  for k, (zx, zy, zr) in enumerate(zones):   # zone heaters under the glass: emitters the game turns on (red glow)
+    zm = flat_mat('zone%d emissive' % k, (0.02, 0.0, 0.0), rough=0.6, emit=((1.0, 0.12, 0.02), 0.0))
+    parts.append(mesh_obj(ID + '_zone%d' % k, bm_lathe([(0, Ht - 0.0065), (zr * Wd * 0.95, Ht - 0.0065)], 48), zm))
+    use_point('cook%d' % k, ((zx - 0.5) * Wd, (zy - 0.5) * Dp, Ht), 'cook', zone=k, radius_m=round(zr * Wd, 3), max_w=1800 if zr > 0.15 else 1200, emitter=ID + '_zone%d' % k)
+  zc = Ht - 0.07; parts.append(mesh_obj(ID + '_strip', bm_box(Wd - 0.004, 0.02, 0.1, (0, -Dp / 2 - 0.0, zc), bevel=0.003), steel))
+  for k in range(5):
+    x = -0.22 + k * 0.11; kn = empty(ID + '_knob%d' % k, (x, -Dp / 2 - 0.01, zc), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 270], 'target': ID + '_zone%d' % k if k < 4 else ID + '_light_oven'})
+    kb = bm_lathe([(0, 0), (0.019, 0), (0.02, 0.004), (0.019, 0.026), (0.016, 0.03), (0, 0.03)], 32)
+    for v in kb.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))
+    o = mesh_obj(ID + '_knob%d_cap' % k, kb, knobm, parent=kn)
+    o2 = mesh_obj(ID + '_knob%d_mark' % k, bm_box(0.003, 0.003, 0.012, (0, -0.0305, 0.008)), rack, parent=kn)
+    use_point('knob%d' % k, (x, -Dp / 2 - 0.04, zc), 'switch', target=ID + '_knob%d' % k, press='turn')
+  # oven: cavity box (open front), racks, lamp; door hinged at the bottom front edge, opens 90 deg down
+  oz0, oz1 = zb + 0.02, Ht - 0.15; cw = Wd - 0.1; cd = Dp - 0.12
+  cb = bm_box(cw, cd, oz1 - oz0, (0, -Dp / 2 + 0.06 + cd / 2, (oz0 + oz1) / 2), bevel=0.01, seg=3); cb.normal_update()
+  for f in [f for f in cb.faces if f.normal.y < -0.9]: cb.faces.remove(f)
+  bmesh.ops.reverse_faces(cb, faces=cb.faces[:]); parts.append(mesh_obj(ID + '_cavity', cb, enamel))
+  for zr_ in (oz0 + 0.12, oz0 + 0.26):
+    for k in range(9): parts.append(mesh_obj(ID + '_rack%d_%d' % (int(zr_ * 100), k), bm_taper_leg((-cw / 2 + 0.01, -Dp / 2 + 0.08 + k * cd / 9, zr_), (cw / 2 - 0.01, -Dp / 2 + 0.08 + k * cd / 9, zr_), 0.004, 0.004, round_=True, seg=6), rack))
+  parts.append(mesh_obj(ID + '_ovenlamp', bm_lathe([(0, 0), (0.02, 0), (0.02, 0.01), (0, 0.012)], 16), lamp))
+  parts[-1].location = (cw / 2 - 0.03, -Dp / 2 + 0.1, oz1 - 0.012)
+  # body front must be open where the oven is: cut by rebuilding the body front as a frame
+  me = parts[0].data; bm = bmesh.new(); bm.from_mesh(me); bm.normal_update()
+  bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y < -0.99], context='FACES')
+  y_f = -Dp / 2 + 0.01
+  for (x0, x1, z0, z1) in ((-Wd / 2, Wd / 2, zb - 0.1, oz0), (-Wd / 2, Wd / 2, oz1, Ht - 0.006), (-Wd / 2, -cw / 2, oz0, oz1), (cw / 2, Wd / 2, oz0, oz1)):
+    bm_merge(bm, bm_box(x1 - x0, 0.002, z1 - z0, ((x0 + x1) / 2, y_f, (z0 + z1) / 2)))
+  bm.to_mesh(me); bm.free()
+  finish_static(parts)
+  hz = zb + 0.005; dh = Ht - 0.13 - hz; dr = empty(ID + '_door_oven', (0, -Dp / 2 - 0.0, hz), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'open_deg': 88, 'mass_kg': 7})
+  dd = 0.045
+  for nm_, bmx, mt in (('frame', bm_box(Wd - 0.006, dd, dh, (0, -dd / 2 - 0.002, dh / 2), bevel=0.006, seg=3), steel), ('window', bm_box(Wd - 0.16, 0.004, dh * 0.5, (0, -dd - 0.003, dh * 0.5), bevel=0.003), dark),
+                       ('handle', bm_taper_leg((-Wd / 2 + 0.06, -dd - 0.05, dh - 0.05), (Wd / 2 - 0.06, -dd - 0.05, dh - 0.05), 0.02, 0.02, round_=True, seg=20), steel)):
+    mesh_obj(ID + '_door_' + nm_, bmx, mt, parent=dr)
+  for sx in (-1, 1): mesh_obj(ID + '_door_post%d' % sx, bm_taper_leg((sx * (Wd / 2 - 0.08), -dd - 0.05, dh - 0.05), (sx * (Wd / 2 - 0.08), -dd, dh - 0.05), 0.014, 0.016, round_=True), steel, parent=dr)
+  empty(ID + '_light_oven', (cw / 2 - 0.03, -Dp / 2 + 0.1, oz1 - 0.02), ROOT, {'use': 'light', 'on_by': 'use_knob4', 'lumen': 300, 'kelvin': 2800, 'emitter': ID + '_ovenlamp'})
+  use_point('open_oven', (0, -Dp / 2 - 0.55, 0.85), 'open', target='door_oven', reach=0.7)
+  META.update(era='VI', type='stove', mass_kg=48, power_w=9000, front=[0, -1])
+
+elif RECIPE == 'tv':
+  # flat television, original design: 55-inch class 16:9 panel (1.21 x 0.68 m picture), 6 mm black bezel, 28 mm
+  # deep at the edge, two splayed metal feet, power button under the lower edge. Screen = emitter (picture from game).
+  Wp, Hp = 1.21, 0.68; bz = 0.006; dep = 0.028; foot_h = 0.075; parts = []
+  screen = flat_mat('screen glass', (0.008, 0.008, 0.009), rough=0.08, spec=0.5, emit=((0.6, 0.7, 0.8), 0.0))
+  bez = flat_mat('bezel plastic', (0.02, 0.02, 0.022), rough=0.45, spec=0.4); back = flat_mat('back plastic', (0.04, 0.04, 0.045), rough=0.6, spec=0.3)
+  steel = brushed_mat('feet brushed metal', base=(0.35, 0.35, 0.36))
+  z0 = foot_h + 0.02; W_ = Wp + 2 * bz; H_ = Hp + 2 * bz
+  parts.append(mesh_obj(ID + '_frame', bm_box(W_, dep, H_, (0, 0, z0 + H_ / 2), bevel=0.003), bez))
+  parts.append(mesh_obj(ID + '_screen', bm_box(Wp, 0.002, Hp, (0, -dep / 2 - 0.0005, z0 + H_ / 2)), screen))
+  parts.append(mesh_obj(ID + '_back', bm_box(W_ * 0.7, 0.05, H_ * 0.55, (0, dep / 2 + 0.024, z0 + H_ * 0.42), bevel=0.02, seg=4), back))
+  for sx in (-1, 1):
+    x = sx * (W_ / 2 - 0.12)
+    f1 = bm_taper_leg((x, -0.0, z0 + 0.01), (x + sx * 0.02, -0.13, 0.0), 0.016, 0.012, bevel=0.002); f2 = bm_taper_leg((x, 0.0, z0 + 0.01), (x + sx * 0.02, 0.12, 0.0), 0.016, 0.012, bevel=0.002)
+    bm_merge(f1, f2); parts.append(mesh_obj(ID + '_foot%d' % sx, f1, steel))
+  finish_static(parts); info['parts'] += ['frame', 'screen', 'back', 'feet']
+  use_point('switch', (0.0, -0.005, z0 - 0.005), 'switch', target=ID + '_light_screen', press='button')
+  empty(ID + '_light_screen', (0, -0.05, z0 + H_ / 2), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 350, 'kelvin': 6500, 'emitter': ID + '_screen', 'screen': True, 'aspect': '16:9'})
+  use_point('watch', (0, -2.4, 1.1), 'watch', facing=[0, 1])
+  META.update(era='VI', type='tv', mass_kg=17, power_w=110, front=[0, -1])
+
+elif RECIPE == 'coffee_machine':
+  # countertop pump espresso machine, original design: 0.26 x 0.30 x 0.34 m brushed steel box, black side panels, a
+  # group head with a wood-handled portafilter, steam wand, drip tray grille, cup rail on top, rocker switch, gauge.
+  W_, D_, H_ = 0.26, 0.30, 0.34; parts = []
+  steel = brushed_mat('body brushed steel metal'); blk = flat_mat('side plastic', (0.03, 0.03, 0.032), rough=0.5, spec=0.4)
+  chrome = flat_mat('chrome metal', (0.85, 0.85, 0.86), rough=0.08, metal=1.0); wood = scan_mat('handle walnut', 'walnut_veneer', '1k', rough_min=0.45, spec=0.35)
+  lamp = flat_mat('power lamp emissive', (0.2, 0.05, 0.02), rough=0.3, emit=((1.0, 0.25, 0.05), 0.0)); gauge = flat_mat('gauge face', (0.9, 0.9, 0.86), rough=0.3)
+  parts.append(mesh_obj(ID + '_body', bm_box(W_ - 0.02, D_, H_, (0, 0, H_ / 2), bevel=0.012, seg=4), steel))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_side%d' % sx, bm_box(0.012, D_ - 0.01, H_ - 0.01, (sx * (W_ / 2 - 0.006), 0, H_ / 2), bevel=0.005, seg=3), blk))
+  # recess for cups: front lower part cut back by a separate darker plate + drip tray
+  parts.append(mesh_obj(ID + '_tray', bm_box(W_ - 0.04, 0.12, 0.025, (0, -D_ / 2 - 0.045, 0.0125), bevel=0.004), steel))
+  gr = bmesh.new()
+  for k in range(11): bm_merge(gr, bm_box(0.004, 0.11, 0.003, (-0.1 + k * 0.02, -D_ / 2 - 0.045, 0.026)))
+  parts.append(mesh_obj(ID + '_grille', gr, chrome))
+  gz = 0.2; parts.append(mesh_obj(ID + '_group', bm_lathe([(0, gz + 0.06), (0.035, gz + 0.06), (0.038, gz + 0.03), (0.034, gz), (0, gz)], 32), chrome)); parts[-1].location = (0, -D_ / 2 - 0.04, 0)
+  parts.append(mesh_obj(ID + '_groupneck', bm_box(0.05, 0.05, 0.05, (0, -D_ / 2 - 0.02, gz + 0.045), bevel=0.01), chrome))
+  pf = empty(ID + '_portafilter', (0, -D_ / 2 - 0.04, gz - 0.005), ROOT, {'use': 'hold', 'joint': 'twist', 'axis': [0, 0, 1], 'range_deg': [0, 40]})
+  mesh_obj(ID + '_pf_basket', bm_lathe([(0, -0.035), (0.03, -0.035), (0.036, -0.005), (0.036, 0), (0, 0)], 32), chrome, parent=pf)
+  mesh_obj(ID + '_pf_arm', bm_taper_leg((0, -0.03, -0.02), (0, -0.07, -0.025), 0.014, 0.014, round_=True), chrome, parent=pf)
+  mesh_obj(ID + '_pf_handle', bm_taper_leg((0, -0.07, -0.025), (0, -0.17, -0.035), 0.024, 0.028, round_=True, seg=20), wood, parent=pf)
+  wand = bm_taper_leg((W_ / 2 - 0.035, -D_ / 2 - 0.005, 0.26), (W_ / 2 - 0.03, -D_ / 2 - 0.02, 0.1), 0.008, 0.007, round_=True, seg=12); parts.append(mesh_obj(ID + '_wand', wand, chrome))
+  parts.append(mesh_obj(ID + '_gauge_rim', bm_lathe([(0, 0), (0.026, 0), (0.026, 0.008), (0, 0.008)], 32), chrome))
+  for v in parts[-1].data.vertices: v.co = Vector((v.co.x, -v.co.z, v.co.y))
+  parts[-1].location = (0, -D_ / 2 + 0.0, 0.29)
+  parts.append(mesh_obj(ID + '_gauge_face', bm_box(0.04, 0.001, 0.04, (0, -D_ / 2 - 0.0085, 0.29)), gauge))
+  parts.append(mesh_obj(ID + '_rail', bm_box(W_ - 0.04, D_ - 0.04, 0.012, (0, 0, H_ + 0.006), bevel=0.003), chrome))
+  parts.append(mesh_obj(ID + '_switch', bm_box(0.018, 0.012, 0.03, (-W_ / 2 + 0.04, -D_ / 2 - 0.006, 0.29), bevel=0.003), blk))
+  parts.append(mesh_obj(ID + '_lamp', bm_box(0.008, 0.004, 0.008, (-W_ / 2 + 0.04, -D_ / 2 - 0.002, 0.255), bevel=0.002), lamp))
+  finish_static(parts); info['parts'] += ['body', 'group', 'portafilter', 'wand', 'tray', 'gauge']
+  use_point('switch', (-W_ / 2 + 0.04, -D_ / 2 - 0.012, 0.29), 'switch', target=ID + '_light_lamp', press='rocker')
+  empty(ID + '_light_lamp', (-W_ / 2 + 0.04, -D_ / 2 - 0.01, 0.255), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 2, 'kelvin': 1800, 'emitter': ID + '_lamp'})
+  use_point('pour', (0, -D_ / 2 - 0.04, gz - 0.05), 'pour', liquid='coffee', ml=40, cup_on=[0, -D_ / 2 - 0.045, 0.028])
+  META.update(era='VI', type='coffee_machine', mass_kg=11, power_w=1300, front=[0, -1])
 
 else:
   raise SystemExit('unknown recipe ' + RECIPE)

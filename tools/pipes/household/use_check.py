@@ -122,8 +122,13 @@ for u in meta.get('uses', []):
     r = {'open_deg': a1, 'collisions': hits[:6], 'inside_visible': round(inside / max(1, total), 2)}
     r['pass'] = bool(not hits and inside / max(1, total) >= 0.6); rep['checks'][key] = r
   elif kind == 'switch':
-    lt = next((o for o in objs if o.name == u.get('target')), None); em = None
-    if lt and tw(lt): em = next((o for o in lod0 if o.name.startswith(tw(lt).get('emitter', '#')) ), None)
+    # follow the chain: switch point -> (knob node ->) light node with an emitter, or straight to an emitter mesh
+    lt = next((o for o in objs if o.name == u.get('target')), None); em = None; hops = 0
+    while lt is not None and hops < 4:
+      t_ = tw(lt) or {}
+      if t_.get('emitter'): em = next((o for o in lod0 if o.name.startswith(t_['emitter'])), None); break
+      if lt.type == 'MESH': em = lt; break
+      nxt = t_.get('target'); lt = next((o for o in objs if o.name == nxt or o.name == nxt + '_LOD0'), None) if nxt else None; hops += 1
     has_em = bool(em and any(sl.material and sl.material.use_nodes and any(n.type == 'BSDF_PRINCIPLED' and 'Emission Color' in n.inputs for n in sl.material.node_tree.nodes) for sl in em.material_slots))
     pt = next(o for o in objs if o.name == key).matrix_world.translation; nd = AB.find_nearest(pt)
     r = {'light': bool(lt), 'emitter': em.name if em else None, 'emissive_material': has_em, 'press_dist_m': round((nd[0] - pt).length, 3) if nd[0] else None}

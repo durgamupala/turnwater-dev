@@ -101,7 +101,7 @@ if ROOM == 'hut':
   H_room = 2.2
 else:
   floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'wood_floor_worn'))
-  wall_m = scan_mat('wall plaster', os.environ.get('WALL', 'painted_plaster_wall'), tint=(0.92, 0.9, 0.86))
+  wall_m = scan_mat('wall plaster', os.environ.get('WALL', 'white_plaster_02'), tint=(0.95, 0.94, 0.92))   # painted_plaster_wall read pink-purple (hh1)
   skirt_m = scan_mat('skirting painted', 'white_plaster_02', '1k')
   H_room = 2.6
 z0 = lo.z
@@ -143,7 +143,7 @@ hp = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), HD + '_2k.hdr')
 if not os.path.exists(hp): get(api('files/' + HD)['hdri']['2k']['hdr']['url'], hp)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree; env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hp)
 nt.links.new(env.outputs[0], nt.nodes['Background'].inputs[0]); nt.nodes['Background'].inputs[1].default_value = float(os.environ.get('SKY_GAIN', '1.0'))
-sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = float(os.environ.get('SUN', '2.5')); sun.data.angle = math.radians(1.0)
+sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = float(os.environ.get('SUN', '1.6')); sun.data.angle = math.radians(1.0)
 # sun comes in through the window, falls on the floor short of the item (a patch of sun beside things, as in photos)
 win_c = Vector((left, (WX0 + WX1) / 2, (WZ0 + WZ1) / 2)); target = Vector((0.35 if ROOM != 'hut' else 0.0, -0.5, table_top))
 d = (target - win_c).normalized(); sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
@@ -157,7 +157,7 @@ if ROOM == 'hut':   # era I: an ember glow low in the room's middle-left (the he
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = float(os.environ.get('LENS', '35'))
 c = Vector((0, 0, table_top + dims.z / 2)); az = math.radians(float(os.environ.get('VIEW_AZ', '32')))
 size = max(dims.x, dims.z, dims.y * 0.8); fov = 2 * math.atan(18 / cam.data.lens)
-dist = max(0.6, size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', '0.42' if PLACE == 'table' else '0.55')))
+dist = max(0.6, size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', '0.42' if PLACE == 'table' else '0.72' if PLACE == 'wall' else '0.55')))   # tall things against a wall are photographed filling the frame
 camh = float(os.environ.get('CAM_H', '0')) or min(1.55, max(table_top + dims.z * 1.25, c.z + dist * 0.45))
 if ROOM == 'hut' and 'CAM_H' not in os.environ: camh = min(camh, 1.1)
 flat = math.sqrt(max(0.05, dist * dist - (camh - c.z) ** 2))
@@ -167,7 +167,7 @@ cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
 cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = float(os.environ.get('FSTOP', '5.6'))
 
 # ---- meter + render + camera post (same camera model as prop_shot)
-METER = float(os.environ.get('METER', '0.42'))
+METER = float(os.environ.get('METER', '0.48' if ROOM != 'hut' else '0.4'))   # hh1: real home photos are bright (fridge luma z -1.6 at 0.42)
 if US == 'on': sc.world.node_tree.nodes['Background'].inputs[1].default_value *= 0.08; sun.data.energy *= 0.05; METER = min(METER, 0.3)   # dusk: the lamp is the light
 rx = sc.render.resolution_x; smp = sc.cycles.samples
 sc.render.resolution_percentage = 25; sc.cycles.samples = 24; tmp_ = OUT + '.meter.png'; lum = 0
