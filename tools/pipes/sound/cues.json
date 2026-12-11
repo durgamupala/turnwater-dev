@@ -1,0 +1,1174 @@
+{
+ "note": "Every sound cue the game asks for. id = cue name used by items (vehicles forms.py feat(... cue=...), household use points, catalog 'audio'). kind: loop (seamless, played under a scene) or shot (one-shot, several variations). source: synth (sound/synth.py, our own, no licence needed) or real (CC0 / CC-BY recordings, licence logged in refs). prompt = what a listener should hear (CLAP text check); not = what it must not sound like. ref = FSD50K classes holding real recordings of it (the bar); ref_kw = words a real recording's title/tags should carry. lufs = loudness target (integrated, EBU R128) at game mix level 0 dB. Items = catalog ids / item names the cue serves; uses = the use verbs (ITEM_CHECKLIST) that play it.",
+ "sr": 48000,
+ "cues": [
+  {
+   "id": "amb_wind_meadow",
+   "not_title": [
+    "rain",
+    "bird",
+    "leaves falling",
+    "falling leaves",
+    "storm",
+    "indoor",
+    "window",
+    "traffic"
+   ],
+   "kind": "loop",
+   "dur": 24,
+   "source": "synth",
+   "era": "all",
+   "lufs": -26,
+   "prompt": "soft wind blowing across an open grass meadow, outdoor field recording",
+   "not": [
+    "synthesizer pad",
+    "white noise static",
+    "ocean waves"
+   ],
+   "ref": [
+    "Wind"
+   ],
+   "ref_kw": [
+    "wind",
+    "breeze"
+   ],
+   "items": [
+    "sky_weather: wind in grass and trees",
+    "audio: wind"
+   ],
+   "uses": []
+  },
+  {
+   "id": "amb_wind_ridge",
+   "not_title": [
+    "indoor",
+    "window",
+    "room",
+    "kitchen",
+    "door",
+    "house",
+    "car",
+    "rain"
+   ],
+   "kind": "loop",
+   "dur": 24,
+   "source": "synth",
+   "era": "all",
+   "lufs": -23,
+   "prompt": "strong gusty wind on an exposed mountain ridge, howling gusts, outdoor recording",
+   "not": [
+    "synthesizer pad",
+    "jet engine",
+    "ocean waves"
+   ],
+   "ref": [
+    "Wind"
+   ],
+   "ref_kw": [
+    "wind",
+    "gust",
+    "storm",
+    "howl"
+   ],
+   "items": [
+    "terrain: ridges and cliffs",
+    "audio: wind"
+   ],
+   "uses": []
+  },
+  {
+   "id": "amb_river_stream",
+   "not_title": [
+    "toilet",
+    "sink",
+    "tap",
+    "fountain",
+    "rain"
+   ],
+   "kind": "loop",
+   "dur": 24,
+   "source": "synth",
+   "era": "all",
+   "lufs": -24,
+   "prompt": "a shallow stream babbling over stones, close field recording of running water",
+   "not": [
+    "rain on a roof",
+    "white noise static",
+    "toilet flush"
+   ],
+   "ref": [
+    "Stream",
+    "Trickle_and_dribble",
+    "Gurgling"
+   ],
+   "ref_kw": [
+    "stream",
+    "brook",
+    "creek",
+    "river",
+    "water"
+   ],
+   "items": [
+    "water: river (calm, rapids)",
+    "audio: river"
+   ],
+   "uses": []
+  },
+  {
+   "id": "amb_rain_light",
+   "not_title": [
+    "heavy",
+    "thunder",
+    "freezing",
+    "storm",
+    "roof",
+    "umbrella",
+    "car",
+    "window",
+    "tent"
+   ],
+   "kind": "loop",
+   "dur": 24,
+   "source": "synth",
+   "era": "all",
+   "lufs": -25,
+   "prompt": "light rain falling on leaves and ground outdoors",
+   "not": [
+    "white noise static",
+    "frying food",
+    "applause"
+   ],
+   "ref": [
+    "Rain",
+    "Raindrop"
+   ],
+   "ref_kw": [
+    "rain"
+   ],
+   "items": [
+    "sky_weather: rain",
+    "water: rain puddles"
+   ],
+   "uses": []
+  },
+  {
+   "id": "amb_night_crickets",
+   "not_title": [
+    "ultrasound",
+    "town",
+    "traffic",
+    "street",
+    "frog"
+   ],
+   "kind": "loop",
+   "dur": 24,
+   "source": "synth",
+   "era": "all",
+   "lufs": -28,
+   "prompt": "crickets chirping at night in a field, nature recording",
+   "not": [
+    "electronic beeping",
+    "smoke alarm",
+    "birds singing"
+   ],
+   "ref": [
+    "Cricket",
+    "Insect"
+   ],
+   "ref_kw": [
+    "cricket",
+    "night",
+    "insect"
+   ],
+   "items": [
+    "animals: insects",
+    "audio: insects"
+   ],
+   "uses": []
+  },
+  {
+   "id": "amb_birds_dawn",
+   "not_title": [
+    "warning",
+    "parrot",
+    "chicken",
+    "crow",
+    "rooster",
+    "city",
+    "traffic",
+    "kauai",
+    "lyrebird"
+   ],
+   "kind": "loop",
+   "dur": 24,
+   "source": "real",
+   "era": "all",
+   "lufs": -26,
+   "prompt": "songbirds singing at dawn in a forest, nature recording",
+   "not": [
+    "bird whistle toy",
+    "electronic beeps",
+    "parrot talking"
+   ],
+   "ref": [
+    "Bird_vocalization_and_bird_call_and_bird_song",
+    "Chirp_and_tweet"
+   ],
+   "ref_kw": [
+    "bird",
+    "dawn",
+    "forest",
+    "song"
+   ],
+   "items": [
+    "animals: birds",
+    "audio: birds"
+   ],
+   "uses": []
+  },
+  {
+   "id": "amb_campfire",
+   "not_title": [
+    "highway",
+    "traffic",
+    "gas",
+    "stove",
+    "match",
+    "lighter",
+    "torch"
+   ],
+   "kind": "loop",
+   "dur": 24,
+   "source": "synth",
+   "era": "all",
+   "lufs": -24,
+   "prompt": "a wood campfire crackling and popping up close",
+   "not": [
+    "rain",
+    "frying bacon",
+    "vinyl record crackle"
+   ],
+   "ref": [
+    "Fire",
+    "Crackle"
+   ],
+   "ref_kw": [
+    "fire",
+    "campfire",
+    "crackl",
+    "fireplace"
+   ],
+   "items": [
+    "effects: campfire flames, embers",
+    "household: stone hearth",
+    "audio: fire crackle"
+   ],
+   "uses": [
+    "cook",
+    "warm"
+   ]
+  },
+  {
+   "id": "fs_grass",
+   "not_title": [
+    "bird",
+    "car",
+    "concrete",
+    "gravel",
+    "heels",
+    "rain",
+    "sand",
+    "snow",
+    "stairs",
+    "stick",
+    "van",
+    "wood"
+   ],
+   "kind": "shot",
+   "n": 8,
+   "source": "synth",
+   "era": "all",
+   "lufs": -26,
+   "surface": "grass",
+   "prompt": "a single footstep on grass",
+   "not": [
+    "paper crumpling",
+    "gunshot"
+   ],
+   "ref": [
+    "Walk_and_footsteps"
+   ],
+   "ref_kw": [
+    "grass",
+    "footstep",
+    "walk"
+   ],
+   "items": [
+    "ground_biomes: grass meadow",
+    "audio: footsteps per ground"
+   ],
+   "uses": [
+    "walk",
+    "run"
+   ]
+  },
+  {
+   "id": "fs_dirt",
+   "not_title": [
+    "car",
+    "concrete",
+    "heels",
+    "rain",
+    "snow",
+    "stairs",
+    "van",
+    "wood"
+   ],
+   "kind": "shot",
+   "n": 8,
+   "source": "synth",
+   "era": "all",
+   "lufs": -25,
+   "surface": "dirt",
+   "prompt": "a single footstep on a dirt path",
+   "not": [
+    "knock on a door",
+    "gunshot"
+   ],
+   "ref": [
+    "Walk_and_footsteps"
+   ],
+   "ref_kw": [
+    "dirt",
+    "earth",
+    "soil",
+    "path",
+    "footstep"
+   ],
+   "items": [
+    "ground_biomes: river gravel and mud",
+    "audio: footsteps per ground"
+   ],
+   "uses": [
+    "walk",
+    "run"
+   ]
+  },
+  {
+   "id": "fs_gravel",
+   "not_title": [
+    "grass",
+    "heels",
+    "rain",
+    "snow",
+    "stairs",
+    "wood"
+   ],
+   "kind": "shot",
+   "n": 8,
+   "source": "synth",
+   "era": "all",
+   "lufs": -23,
+   "surface": "gravel",
+   "prompt": "a single footstep crunching on gravel",
+   "not": [
+    "chips packet crumpling",
+    "rain"
+   ],
+   "ref": [
+    "Walk_and_footsteps"
+   ],
+   "ref_kw": [
+    "gravel",
+    "footstep",
+    "walk",
+    "crunch"
+   ],
+   "items": [
+    "ground_biomes: river gravel and mud",
+    "audio: footsteps per ground"
+   ],
+   "uses": [
+    "walk",
+    "run"
+   ]
+  },
+  {
+   "id": "fs_stone",
+   "not_title": [
+    "gravel",
+    "heels",
+    "rain",
+    "snow",
+    "stairs",
+    "tile",
+    "wood"
+   ],
+   "kind": "shot",
+   "n": 8,
+   "source": "synth",
+   "era": "all",
+   "lufs": -24,
+   "surface": "stone",
+   "prompt": "a single footstep on hard rock",
+   "not": [
+    "high heels on tiles",
+    "knock on a door",
+    "gunshot"
+   ],
+   "ref": [
+    "Walk_and_footsteps"
+   ],
+   "ref_kw": [
+    "stone",
+    "rock",
+    "concrete",
+    "footstep"
+   ],
+   "items": [
+    "ground_biomes: rock and scree",
+    "audio: footsteps per ground"
+   ],
+   "uses": [
+    "walk",
+    "run"
+   ]
+  },
+  {
+   "id": "fs_sand",
+   "not_title": [
+    "concrete",
+    "heels",
+    "rain",
+    "snow",
+    "stairs",
+    "wood"
+   ],
+   "kind": "shot",
+   "n": 8,
+   "source": "synth",
+   "era": "all",
+   "lufs": -26,
+   "surface": "sand",
+   "prompt": "a single footstep in dry sand on a beach",
+   "not": [
+    "paper crumpling",
+    "rain"
+   ],
+   "ref": [
+    "Walk_and_footsteps"
+   ],
+   "ref_kw": [
+    "sand",
+    "beach",
+    "footstep"
+   ],
+   "items": [
+    "ground_biomes: sand beach",
+    "audio: footsteps per ground"
+   ],
+   "uses": [
+    "walk",
+    "run"
+   ]
+  },
+  {
+   "id": "fs_leaves",
+   "not_title": [
+    "car",
+    "concrete",
+    "heels",
+    "rain",
+    "snow",
+    "stairs",
+    "van",
+    "wood"
+   ],
+   "kind": "shot",
+   "n": 8,
+   "source": "synth",
+   "era": "all",
+   "lufs": -24,
+   "surface": "leaves",
+   "prompt": "a single footstep on dry fallen leaves in a forest",
+   "not": [
+    "paper crumpling",
+    "fire crackling"
+   ],
+   "ref": [
+    "Walk_and_footsteps"
+   ],
+   "ref_kw": [
+    "leaves",
+    "leaf",
+    "forest",
+    "footstep"
+   ],
+   "items": [
+    "ground_biomes: forest floor (leaves, needles)",
+    "audio: footsteps per ground"
+   ],
+   "uses": [
+    "walk",
+    "run"
+   ]
+  },
+  {
+   "id": "fs_snow",
+   "not_title": [
+    "concrete",
+    "gravel",
+    "heels",
+    "rain",
+    "running",
+    "stairs",
+    "wood"
+   ],
+   "kind": "shot",
+   "n": 8,
+   "source": "synth",
+   "era": "all",
+   "lufs": -25,
+   "surface": "snow",
+   "prompt": "a single footstep crunching in snow",
+   "not": [
+    "paper crumpling",
+    "styrofoam squeak"
+   ],
+   "ref": [
+    "Walk_and_footsteps"
+   ],
+   "ref_kw": [
+    "snow",
+    "footstep",
+    "crunch"
+   ],
+   "items": [
+    "ground_biomes: snow and frost",
+    "audio: footsteps per ground"
+   ],
+   "uses": [
+    "walk",
+    "run"
+   ]
+  },
+  {
+   "id": "fs_wood",
+   "not_title": [
+    "carpet",
+    "dock",
+    "grass",
+    "gravel",
+    "heels",
+    "snow",
+    "stair",
+    "tile"
+   ],
+   "kind": "shot",
+   "n": 8,
+   "source": "synth",
+   "era": "all",
+   "lufs": -24,
+   "surface": "wood",
+   "prompt": "a single footstep on a wooden floor board",
+   "not": [
+    "knock on a door",
+    "drum"
+   ],
+   "ref": [
+    "Walk_and_footsteps",
+    "Wood"
+   ],
+   "ref_kw": [
+    "wood",
+    "floor",
+    "footstep",
+    "board"
+   ],
+   "items": [
+    "buildings: roundhouse, longhouse floors",
+    "infrastructure: log bridge",
+    "vehicles_water: log raft (pine)"
+   ],
+   "uses": [
+    "walk",
+    "run"
+   ]
+  },
+  {
+   "id": "knap_flint",
+   "not_title": [
+    "glass",
+    "metal",
+    "door",
+    "gun",
+    "knuckle",
+    "table"
+   ],
+   "kind": "shot",
+   "n": 8,
+   "source": "synth",
+   "era": "I",
+   "lufs": -24,
+   "prompt": "two stones knocked together, a sharp stone on stone hit",
+   "not": [
+    "glass breaking",
+    "gunshot",
+    "metal clang",
+    "wooden knock on a door"
+   ],
+   "ref": [
+    "Crack",
+    "Chink_and_clink",
+    "Knock",
+    "Thump_and_thud",
+    "Hammer",
+    "Tap"
+   ],
+   "ref_kw": [
+    "stone",
+    "stones",
+    "rock",
+    "rocks",
+    "pebble",
+    "flint",
+    "knapp"
+   ],
+   "items": [
+    "tools: hand axe",
+    "small_props: flint cores, flakes",
+    "motion: knap stone",
+    "audio: stone knapping"
+   ],
+   "uses": [
+    "knap",
+    "hold"
+   ],
+   "commons": [
+    "flint knapping",
+    "knapping",
+    "stones knocked together",
+    "stone tool making"
+   ]
+  },
+  {
+   "id": "bicycle_bell",
+   "kind": "shot",
+   "n": 4,
+   "source": "synth",
+   "era": "V",
+   "lufs": -18,
+   "prompt": "a bicycle bell ringing",
+   "not": [
+    "telephone ringing",
+    "alarm clock"
+   ],
+   "ref": [
+    "Bicycle_bell",
+    "Bell"
+   ],
+   "ref_kw": [
+    "bicycle",
+    "bike",
+    "bell"
+   ],
+   "items": [
+    "vehicles_land: bicycle (feat bell)"
+   ],
+   "uses": [
+    "play"
+   ]
+  },
+  {
+   "id": "ship_bell",
+   "kind": "shot",
+   "n": 4,
+   "source": "synth",
+   "era": "IV",
+   "lufs": -18,
+   "prompt": "a large brass ship's bell struck",
+   "not": [
+    "church bells pealing",
+    "gong",
+    "doorbell"
+   ],
+   "ref": [
+    "Bell",
+    "Church_bell"
+   ],
+   "ref_kw": [
+    "bell",
+    "ship",
+    "brass"
+   ],
+   "items": [
+    "vehicles_water: steamer, sailing ship (feat ship_bell)"
+   ],
+   "uses": [
+    "play"
+   ],
+   "commons": [
+    "ship's bell",
+    "ships bell",
+    "ship bell",
+    "ship bell rung",
+    "harbour bell"
+   ],
+   "not_title": [
+    "train",
+    "tinkling",
+    "small"
+   ]
+  },
+  {
+   "id": "bell",
+   "kind": "shot",
+   "n": 4,
+   "source": "synth",
+   "era": "III",
+   "lufs": -18,
+   "prompt": "a hand bell rung",
+   "not": [
+    "telephone ringing",
+    "doorbell buzzer"
+   ],
+   "ref": [
+    "Bell"
+   ],
+   "ref_kw": [
+    "bell",
+    "hand bell"
+   ],
+   "items": [
+    "vehicles: carts, trams (feat bell)"
+   ],
+   "uses": [
+    "play"
+   ]
+  },
+  {
+   "id": "ship_whistle",
+   "kind": "shot",
+   "n": 2,
+   "source": "synth",
+   "era": "IV",
+   "lufs": -16,
+   "prompt": "a steam ship whistle blowing",
+   "not": [
+    "train horn",
+    "human whistling",
+    "flute"
+   ],
+   "ref": [
+    "Boat_and_Water_vehicle",
+    "Vehicle_horn_and_car_horn_and_honking"
+   ],
+   "ref_kw": [
+    "ship",
+    "steam",
+    "whistle",
+    "horn",
+    "boat"
+   ],
+   "items": [
+    "vehicles_water: steamer (feat ship_whistle)"
+   ],
+   "uses": [
+    "play"
+   ],
+   "commons": [
+    "steam whistle",
+    "ship whistle",
+    "ship horn",
+    "steamboat whistle",
+    "steamship whistle"
+   ],
+   "not_title": [
+    "car",
+    "engine",
+    "village",
+    "traffic",
+    "boat 2"
+   ]
+  },
+  {
+   "id": "bulb_horn",
+   "kind": "shot",
+   "n": 3,
+   "source": "synth",
+   "era": "V",
+   "lufs": -17,
+   "prompt": "an old rubber bulb horn honking on a vintage car",
+   "not": [
+    "duck quacking",
+    "trumpet",
+    "modern car horn"
+   ],
+   "ref": [
+    "Vehicle_horn_and_car_horn_and_honking"
+   ],
+   "ref_kw": [
+    "horn",
+    "honk",
+    "old",
+    "vintage"
+   ],
+   "items": [
+    "vehicles_land: veteran motor car (feat horn)"
+   ],
+   "uses": [
+    "play"
+   ],
+   "commons": [
+    "bulb horn",
+    "squeeze horn",
+    "bicycle horn",
+    "clown horn",
+    "rubber bulb horn"
+   ],
+   "not_title": [
+    "alarm",
+    "beep"
+   ]
+  },
+  {
+   "id": "car_horn",
+   "kind": "shot",
+   "n": 3,
+   "source": "synth",
+   "era": "VI",
+   "lufs": -16,
+   "prompt": "a car horn honking",
+   "not": [
+    "truck air horn",
+    "trumpet",
+    "alarm"
+   ],
+   "ref": [
+    "Vehicle_horn_and_car_horn_and_honking"
+   ],
+   "ref_kw": [
+    "car",
+    "horn",
+    "honk"
+   ],
+   "items": [
+    "vehicles_land: hatchback (feat horn)"
+   ],
+   "uses": [
+    "play"
+   ],
+   "not_title": [
+    "alarm",
+    "beep"
+   ]
+  },
+  {
+   "id": "klaxon",
+   "kind": "shot",
+   "n": 2,
+   "source": "synth",
+   "era": "V",
+   "lufs": -16,
+   "prompt": "an old mechanical klaxon horn, awooga",
+   "not": [
+    "siren",
+    "alarm buzzer"
+   ],
+   "ref": [
+    "Vehicle_horn_and_car_horn_and_honking"
+   ],
+   "ref_kw": [
+    "klaxon",
+    "horn",
+    "old"
+   ],
+   "items": [
+    "vehicles_land: early cars, trucks"
+   ],
+   "uses": [
+    "play"
+   ],
+   "commons": [
+    "klaxon",
+    "ahooga horn",
+    "awooga horn",
+    "klaxon horn"
+   ],
+   "only_commons": true,
+   "not_title": [
+    "alarm",
+    "beep"
+   ]
+  },
+  {
+   "id": "siren",
+   "kind": "shot",
+   "n": 2,
+   "source": "synth",
+   "era": "VI",
+   "lufs": -17,
+   "prompt": "an emergency vehicle siren wailing",
+   "not": [
+    "alarm clock",
+    "car horn"
+   ],
+   "ref": [
+    "Siren"
+   ],
+   "ref_kw": [
+    "siren"
+   ],
+   "items": [
+    "vehicles_land: emergency vehicles"
+   ],
+   "uses": [
+    "play"
+   ]
+  },
+  {
+   "id": "cabin_chime",
+   "kind": "shot",
+   "n": 2,
+   "source": "synth",
+   "era": "VI",
+   "lufs": -22,
+   "prompt": "an airplane cabin chime, soft two tone ding",
+   "not": [
+    "doorbell buzzer",
+    "alarm"
+   ],
+   "ref": [
+    "Chime",
+    "Doorbell",
+    "Ringtone"
+   ],
+   "ref_kw": [
+    "chime",
+    "ding",
+    "bell"
+   ],
+   "items": [
+    "vehicles_air: airliner, light jet (cabin audio)"
+   ],
+   "uses": [
+    "play"
+   ],
+   "commons": [
+    "chime",
+    "ding dong chime",
+    "doorbell chime",
+    "two tone chime"
+   ],
+   "not_title": [
+    "wind",
+    "door",
+    "barn",
+    "bells"
+   ]
+  },
+  {
+   "id": "fridge_hum",
+   "kind": "loop",
+   "dur": 20,
+   "source": "synth",
+   "era": "VI",
+   "lufs": -34,
+   "prompt": "a refrigerator humming in a quiet kitchen",
+   "not": [
+    "electric guitar amplifier hum",
+    "air conditioner",
+    "car engine"
+   ],
+   "not_title": [
+    "guitar",
+    "amp",
+    "car"
+   ],
+   "ref": [
+    "Mechanical_fan",
+    "Domestic_sounds_and_home_sounds",
+    "Hum",
+    "Mechanisms"
+   ],
+   "ref_kw": [
+    "fridge",
+    "refrigerator",
+    "freezer",
+    "hum",
+    "kitchen"
+   ],
+   "items": [
+    "household: fridge (era VI+)"
+   ],
+   "uses": [
+    "open",
+    "store"
+   ]
+  },
+  {
+   "id": "kettle_boil",
+   "kind": "loop",
+   "dur": 20,
+   "source": "synth",
+   "era": "IV",
+   "lufs": -28,
+   "prompt": "water boiling in a kettle",
+   "not": [
+    "rain",
+    "frying food",
+    "waterfall"
+   ],
+   "not_title": [
+    "fry",
+    "rain",
+    "pan"
+   ],
+   "ref": [
+    "Boiling"
+   ],
+   "ref_kw": [
+    "kettle",
+    "boil",
+    "water"
+   ],
+   "items": [
+    "household: kettle, pot on the hearth",
+    "food_drink: water"
+   ],
+   "uses": [
+    "cook"
+   ]
+  },
+  {
+   "id": "pour_water",
+   "kind": "shot",
+   "n": 4,
+   "source": "synth",
+   "era": "all",
+   "lufs": -26,
+   "prompt": "water poured into a cup",
+   "not": [
+    "toilet flush",
+    "rain",
+    "peeing"
+   ],
+   "not_title": [
+    "toilet",
+    "pee",
+    "piss",
+    "beer"
+   ],
+   "ref": [
+    "Pour",
+    "Fill_(with_liquid)",
+    "Trickle_and_dribble"
+   ],
+   "ref_kw": [
+    "pour",
+    "water",
+    "glass",
+    "cup",
+    "fill"
+   ],
+   "items": [
+    "food_drink: water in skins and bowls",
+    "household: clay pot, carved bowl, jug, cups"
+   ],
+   "uses": [
+    "pour",
+    "drink"
+   ]
+  },
+  {
+   "id": "gramophone",
+   "kind": "music",
+   "n": 2,
+   "source": "synth",
+   "era": "V",
+   "lufs": -20,
+   "music": {
+    "style": "waltz",
+    "player": "gramophone"
+   },
+   "prompt": "an old gramophone record playing a waltz, vintage 78 rpm recording with crackle",
+   "not": [
+    "modern studio pop music",
+    "radio static",
+    "rain"
+   ],
+   "ref": [
+    "Music"
+   ],
+   "ref_kw": [
+    "gramophone",
+    "phonograph",
+    "78",
+    "shellac",
+    "vintage",
+    "old record",
+    "victrola"
+   ],
+   "items": [
+    "vehicles_land: veteran motor car (feat gramophone)",
+    "household: era V gramophone"
+   ],
+   "uses": [
+    "play"
+   ],
+   "commons": [
+    "78 rpm",
+    "gramophone record",
+    "phonograph record",
+    "shellac record waltz",
+    "Edison phonograph"
+   ],
+   "only_commons": true
+  },
+  {
+   "id": "radio",
+   "kind": "music",
+   "n": 2,
+   "source": "synth",
+   "era": "VI",
+   "lufs": -20,
+   "music": {
+    "style": "swing",
+    "player": "radio"
+   },
+   "prompt": "jazz music playing from a small car radio speaker",
+   "not": [
+    "live concert hall",
+    "radio static noise only",
+    "speech"
+   ],
+   "ref": [
+    "Music"
+   ],
+   "ref_kw": [
+    "radio",
+    "car radio",
+    "speaker",
+    "transistor",
+    "jazz",
+    "swing"
+   ],
+   "items": [
+    "vehicles_land: hatchback (feat radio)",
+    "vehicles_air: cockpit and cabin audio",
+    "electronics: radio"
+   ],
+   "uses": [
+    "play",
+    "switch"
+   ],
+   "commons": [
+    "jazz 78 rpm",
+    "swing band recording 1930s",
+    "dance band 1920s",
+    "old time radio music"
+   ],
+   "only_commons": true
+  }
+ ]
+}
