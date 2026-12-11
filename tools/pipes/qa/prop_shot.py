@@ -308,4 +308,26 @@ if float(os.environ.get('CAMERA_POST', '1')) > 0:     # what a real camera adds 
   im_ = bpy.data.images.load(OUT); w_, h_ = im_.size; a_ = _np.array(im_.pixels[:], _np.float32).reshape(h_, w_, 4)
   a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ.get('CAMERA_POST', '1')))[::-1]
   im_.pixels[:] = a_.ravel(); im_.filepath_raw = OUT; im_.file_format = 'PNG'; im_.save()
+if os.environ.get('UPMASK') == '1':   # build thread, 11 Dec (owner: sledge deck top "still white"): which pixels are the
+  # subject's up-facing surfaces (normal z > 0.6, red) vs its other surfaces (green); background black. Same camera, flat
+  # emission, Standard view, so invent/colour_gate.py can score sunlit tops separately from sides.
+  for o in [o for o in bpy.data.objects if o.type == 'MESH']:
+    if o not in obs: o.hide_render = True
+  mm = bpy.data.materials.new('tw_upmask'); mm.use_nodes = True; nt = mm.node_tree; nt.nodes.clear()
+  geo = nt.nodes.new('ShaderNodeNewGeometry'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(geo.outputs['True Normal'], sep.inputs[0])
+  gt = nt.nodes.new('ShaderNodeMath'); gt.operation = 'GREATER_THAN'; gt.inputs[1].default_value = 0.6; nt.links.new(sep.outputs['Z'], gt.inputs[0])
+  inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; nt.links.new(gt.outputs[0], inv.inputs[1])
+  cc = nt.nodes.new('ShaderNodeCombineColor'); nt.links.new(gt.outputs[0], cc.inputs[0]); nt.links.new(inv.outputs[0], cc.inputs[1])
+  em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(cc.outputs[0], em.inputs[0]); out_ = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(em.outputs[0], out_.inputs[0])
+  for o in obs:
+    if o.type == 'MESH':
+      for k in range(len(o.material_slots)): o.material_slots[k].material = mm
+      if not o.material_slots: o.data.materials.append(mm)
+  w0 = bpy.data.worlds.new('tw_black'); w0.use_nodes = True; w0.node_tree.nodes['Background'].inputs[1].default_value = 0; sc.world = w0
+  for o in bpy.data.objects:
+    if o.type == 'LIGHT': o.hide_render = True
+  sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'; sc.view_settings.exposure = 0; sc.cycles.samples = 4
+  try: sc.render.film_transparent = False
+  except Exception: pass
+  sc.render.filepath = OUT + '.up.png'; bpy.ops.render.render(write_still=True); print('UPMASK', OUT + '.up.png')
 print('PROP_SHOT_DONE')

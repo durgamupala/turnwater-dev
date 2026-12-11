@@ -620,6 +620,10 @@ def tex(k):
   t = n.new('ShaderNodeTexImage'); t.image = out_imgs[k]; L.new(uvn.outputs[0], t.inputs[0]); return t
 L.new(tex('albedo').outputs[0], b.inputs['Base Color'])
 L.new(tex('rough').outputs[0], b.inputs['Roughness'])
+# dry weathered wood, bark, hide and rough stone are porous and dusty: almost no mirror-like sheen. At the default
+# specular level (0.5) the bright sky reflecting off every upward face at a low camera turned the sledge deck grey-white
+# (owner 11 Dec, twice); a real scanned ladder went white on top the same way. Waxed items keep some.
+b.inputs['Specular IOR Level'].default_value = float(os.environ.get('CRAFT_SPEC', '0.3' if 'wax' in M and M['wax'].users > 1 else '0.0'))
 nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'bake'; L.new(tex('normal').outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
 ob.data.materials.clear(); ob.data.materials.append(fm)
 ob.data.uv_layers.remove(ob.data.uv_layers['src']); ob.data.uv_layers['bake'].active_render = True
