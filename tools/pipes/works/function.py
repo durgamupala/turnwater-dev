@@ -186,11 +186,14 @@ def treadwheel_crane(m, spec):
   v_rope = 0.6 * m['drum_r'] / m['wheel_r']   # walking 0.6 m/s on the treads
   turns = spec['lift_m'] / (2 * math.pi * m['drum_r']); wind_len = turns * m['rope_d'] * 1.1
   head = m['wheel_r'] - 0.08 - m['axle_r']
-  f = {'how': 'lifts', 'engine': 'physics.prop(oak E), g0, structures.beam_moment/bending_stress/rect_I/euler_buckling',
+  import importlib; Mc = importlib.import_module('engines.machines')
+  tw_ = Mc.treadwheel_lift(n, m['wheel_r'], m['drum_r'], g=g)   # the machines engine's own walked-wheel rule, as a second opinion
+  P_in = n * 85.0; P_out = L * v_rope * 0.5   # walkers' sustained power vs lifting the load at the walking pace (rope speed / 2: they slow under load)
+  f = {'how': 'lifts', 'engine': 'physics.prop(oak E), g0, structures.beam_moment/bending_stress/rect_I/euler_buckling, machines.treadwheel_lift/check_no_free_work',
        'walkers': n, 'walk_torque_nm': round(T_walk), 'capacity_kg': round(cap_kg), 'load_kg': round(m['load_kg']),
        'rope_safety': round(rope_break / max(L, 1), 1), 'jib_stress_mpa': round(sig_j / 1e6, 2), 'jib_allow_mpa': round(mor / 1e6, 2),
        'mast_buckling_safety': round(P_cr / max(N_mast, 1), 1), 'tip_safety': round(M_r / max(M_o, 1), 2),
-       'lift_speed_m_s': round(v_rope, 3), 'lift_time_s': round(spec['lift_m'] / v_rope), 'drum_turns': round(turns, 1), 'headroom_m': round(head, 2)}
+       'lift_speed_m_s': round(v_rope, 3), 'lift_time_s': round(spec['lift_m'] / v_rope), 'drum_turns': round(turns, 1), 'headroom_m': round(head, 2), 'engine_hold_kg': round(tw_['max_load_kg']), 'engine_lift_speed_m_s': round(tw_['lift_speed_ms_at_half'], 3)}
   iss = []
   if cap_kg < m['load_kg']: iss.append('%d walkers raise only %.0f kg; the block is %.0f kg' % (n, cap_kg, m['load_kg']))
   if rope_break / L < ST['safety_factor']['fibre_rope']: iss.append('rope safety %.1f (need %.0f)' % (rope_break / L, ST['safety_factor']['fibre_rope']))
@@ -198,6 +201,8 @@ def treadwheel_crane(m, spec):
   if P_cr < 3 * N_mast: iss.append('mast buckles at %.0f kN under %.0f kN (need x3)' % (P_cr / 1e3, N_mast / 1e3))
   if M_r < 1.5 * M_o: iss.append('tips over: restoring %.0f kN m vs %.0f kN m from the load (need x1.5)' % (M_r / 1e3, M_o / 1e3))
   if wind_len > m['drum_len']: iss.append('the drum is %.2f m long; %.1f turns of rope need %.2f m' % (m['drum_len'], turns, wind_len))
+  if tw_['max_load_kg'] < m['load_kg']: iss.append('machines engine: %d walkers hold only %.0f kg' % (n, tw_['max_load_kg']))
+  if not Mc.check_no_free_work(P_in, P_out): iss.append('lifting at %.3f m/s needs more than the walkers give' % (v_rope * 0.5))
   if head < 1.85: iss.append('only %.2f m from the bottom tread to the axle: walkers hit their heads' % head)
   if not 0.02 <= v_rope <= 0.3: iss.append('the load rises at %.3f m/s' % v_rope)
   return f, iss
