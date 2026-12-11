@@ -812,8 +812,8 @@ def steam_engine():
   # cylinder with covers and a steam chest on top; piston rod through a gland
   # cylinder and front cover as rings with a bore for the piston rod (the rod slides back into them; capped solids put
   # faces on its path), back cover solid
-  annulus(((xc0 + xc1) / 2, 0, zax), 0.031, rc + 0.025, xc1 - xc0, iron_c, seg=24, axis='x')
-  annulus((xc1 + 0.02, 0, zax), 0.031, rc + 0.05, 0.04, iron, seg=24, axis='x')
+  annulus(((xc0 + xc1) / 2, 0, zax), 0.04, rc + 0.025, xc1 - xc0, iron_c, seg=24, axis='x')
+  annulus((xc1 + 0.02, 0, zax), 0.04, rc + 0.05, 0.04, iron, seg=24, axis='x')
   bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=rc + 0.05, radius2=rc + 0.05, depth=0.04)
   for v in bm.verts: v.co = V3((v.co.z + xc0 - 0.02, v.co.y, v.co.x + zax))
   me = bpy.data.meshes.new('cover'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('cover', me); bpy.context.collection.objects.link(o); me.uv_layers.new(); log_uv(o); finish(o, iron)
@@ -829,7 +829,7 @@ def steam_engine():
   xh_now = xh + Ls / 2   # crank at 0 deg: crosshead at its outer end
   panel(V3((xh_now, 0, zax)), (0.16, 0.1, 0.12), steelb, bevel=0.15)
   tube([V3((xc1 + 0.045 + k * (xh_now - 0.08 - xc1 - 0.045) / 7, 0, zax)) for k in range(8)], 0.028, steelb, taper=0.0, seg=12, wide=1.0, tall=1.0)
-  annulus((xc1 + 0.09, 0, zax), 0.034, 0.055, 0.1, brass, seg=20, axis='x')   # gland: a ring round the rod (a capped tube's end faces sat on the rod's axis and moved with it)
+  annulus((xc1 + 0.09, 0, zax), 0.04, 0.06, 0.1, brass, seg=20, axis='x')   # gland: a ring round the rod (a capped tube's end faces sat on the rod's axis and moved with it)
   xp = xs + crank   # crank pin at 0 deg
   tube([V3((xh_now, 0, zax)), V3(((xh_now + xp) / 2, 0, zax)), V3((xp, 0, zax))], 0.04, steelb, taper=0.0, seg=12, wide=1.0, tall=0.75)
   # crankshaft on two pedestal bearings, crank web and pin, flywheel with six spokes outboard
@@ -867,8 +867,9 @@ def steam_engine():
   mover('flywheel', 'rotate', (0, 1, 0), (xs, 0, zax), [cyl_r((xs, -0.13, zax), (xs, -0.05, zax), crank + 0.1), cyl_r((xs, -0.4, zax), (xs, -0.26 - 0.085, zax), F['shaft_r'] + 0.02),
         cyl_r((xs, -0.26 + 0.085, zax), (xs, -0.13, zax), F['shaft_r'] + 0.02), cyl_r((xs, -0.05, zax), (xs, 0.26 - 0.085, zax), F['shaft_r'] + 0.02), cyl_r((xs, 0.4, zax), (xs, yf + 0.12, zax), Rf + 0.03)],
         'run', reach_from='drive', journal_r=F['shaft_r'], fly_r=Rf, stroke=Ls, flex=[rodflex])
+  # rod region r 0.036: the rod's built faces reach r 0.031 (12-sided tube jitter); 0.029 left strips fixed that 'jammed'
   mover('crosshead', 'slide', (-1, 0, 0), (xh_now, 0, zax), [box_r((xh_now - 0.09, -0.06, zax - 0.07), (xh_now + 0.09, 0.06, zax + 0.07)),
-        cyl_r((xc1 - 0.01, 0, zax), (xh_now - 0.07, 0, zax), 0.029)], 'run', reach_from='drive', path=[[-Ls, 0, 0]], travel_m=Ls, flex=[rodflex])   # the rod region starts inside the bore so the rod's end cap is surely in it
+        cyl_r((xc1 - 0.01, 0, zax), (xh_now - 0.07, 0, zax), 0.036)], 'run', reach_from='drive', path=[[-Ls, 0, 0]], travel_m=Ls, flex=[rodflex])   # the rod region starts inside the bore so the rod's end cap is surely in it
   feat('firebox_door', 'control', V3((xb_ + Rb * 0.97 + 0.03, 0, 0.35)), reach_from='stoke', tags=['firebox'], does='coal goes on the grate through here')
   feat('pressure_gauge', 'control', V3((xb_ + Rb + 0.05, -0.2, Hb * 0.78)), reach_from='stoke', tags=['gauge'], does='shows the boiler\'s steam pressure')
   feat('flywheel', 'control', V3((xs, yf, zax - Rf + 0.03)), reach_from='oil', tags=['flywheel'], does='stores the strokes\' energy and evens the turning')

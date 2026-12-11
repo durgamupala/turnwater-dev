@@ -2,7 +2,7 @@
  "id": "era2_well_windlass",
  "name": "stone well with a windlass",
  "size": 2.75,
- "tris": 60000,
+ "tris": 90000,
  "prompt": "an ancient village well: a round dry-stone well head of field stones about knee to waist high with flat cap stones, two hewn oak posts carrying a log drum turned by a wooden crank, a fibre rope wound on the drum down to a wooden stave bucket resting on the wall, no metal, weathered, mossy at the foot",
  "avoid": [
   "metal",

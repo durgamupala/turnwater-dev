@@ -275,3 +275,15 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: the physics gate allowed any joined parts to overlap, so bolts, axles and pressed cores sat INSIDE solid meshes (no hole) and tripod legs sank 25 mm into the head they are tied to; world_rules solids caught the legs (meshes over 200 verts) but would miss small bolts by luck of vertex count.
   Fix: physics_gate allows overlap only for joinery that cuts (pin/bolt/rivet/peg/hinge/press/thread/wedge/mortar/fused); tied/glued/soldered/resting parts may sink at most 3 mm. build.py boolean-drills every fastener's bore and every socket (smaller part cut out of the larger) and pushes liquids aside. Rod ends are rounded like the gate's capsule (flat ends floated 16 mm).
 - CPU runs of world_rules without a Blender install: minds/bpy_blender.sh gives the `blender -b -P script --` command line on a pip bpy python (BLENDER_CMD=that script, BPY_PYTHON=the python).
+
+## LOD0 decimation fills bearing holes (works, 11 Dec)
+- Problem: world_rules found the well's drum journals 6.5 cm deep inside its posts although forms.py bored the holes.
+- Cause: props/lod.py decimates LOD0 down to the spec's `tris`; collapse decimation closed the small bored holes.
+- Fix: set `tris` at or above the crafted face count for anything with bores, journals or close running fits (well 60k -> 90k).
+- Gate: world_rules solids on the _bl.glb (LOD0) catches it; check `CRAFT_DONE n faces` against `tris`.
+
+## Moving-part regions must cover the built radius, not the nominal one (works, 11 Dec)
+- Problem: steam engine crosshead 'jammed' against faces at the piston rod.
+- Cause: the rod tube (r 0.028) builds with faces out to r 0.031; the mover region (r 0.029) left those strips in the fixed body.
+- Fix: region radius = built radius + a few mm, and bores/glands opened to clear the region (0.04).
+- Planted posts/piles: set fit.planted_m (pole 1.6 m, driven piles 2 m); world_rules stable accepts planted_m >= 0.3.

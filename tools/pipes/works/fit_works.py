@@ -348,6 +348,7 @@ tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts 
 gl = lambda v: [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]   # Blender z-up -> glTF y-up
 tw = {'kind': F.get('kind', 'works'), 'type': F.get('item_type', form), 'uses': tw_uses, 'features': sorted({f['name'] for f in feat_rep} | {t for f in feats for t in f.get('tags', [])}),
       'contents': F.get('contents', []), 'feature_detail': feat_rep,
+      **({'planted_m': F['planted_m']} if F.get('planted_m') else {}),   # set into the ground (pole butt, driven piles): world_rules stable
       'movers': [{'name': mv['name'], 'motion': mv['motion'], 'axis_gltf': gl(mv['axis']), 'pivot_gltf': gl(P_(mv['pivot'])), 'use': mv['use'],
                   **{k: mv[k] for k in ('travel_m', 'rpm_work', 'path') if k in mv}} for mv in side['movers']]}
 extras = {'works': {'id': it['id'], 'name': it['name'], 'form': form},
