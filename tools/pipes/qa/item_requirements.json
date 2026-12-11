@@ -1359,6 +1359,32 @@
      "yarn"
     ]
    }
+  },
+  "oil_lamp": {
+   "uses": [
+    "switch",
+    "carry"
+   ],
+   "contents_any": {
+    "ingredient": [
+     "oil"
+    ]
+   }
+  },
+  "washstand": {
+   "uses": [
+    "wash"
+   ],
+   "contents_any": {
+    "drink": [
+     "ewer",
+     "water"
+    ],
+    "tool": [
+     "soap",
+     "towel"
+    ]
+   }
   }
  },
  "brands": [

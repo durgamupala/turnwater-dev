@@ -1125,6 +1125,40 @@
    "density": 650,
    "room": "hut",
    "place": "floor"
+  },
+  {
+   "id": "oil_lamp",
+   "recipe": "oil_lamp",
+   "name": "clay oil lamp",
+   "era": "II",
+   "photo_query": "ancient clay oil lamp lit | terracotta oil lamp with wick",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "table"
+  },
+  {
+   "id": "washstand",
+   "recipe": "washstand",
+   "name": "pine washstand with jug and basin",
+   "era": "IV",
+   "photo_query": "antique washstand with jug and basin | victorian pine washstand",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "wall"
   }
  ]
 }

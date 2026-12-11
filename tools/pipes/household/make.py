@@ -2253,6 +2253,74 @@ elif RECIPE == 'spinning_wheel':
   use_point('spin', (-0.05, -0.45, 0), 'spin', facing=[0, 1], chair_slot=True, seat_h=0.45, target='wheel')
   use_point('treadle', (-0.05, 0.1, 0.06), 'press', target='treadle', press='foot')
   META.update(era='III', type='spinning_wheel', mass_kg=7, front=[0, -1], makes='woollen yarn from combed fleece')
+elif RECIPE == 'oil_lamp':
+  # era II-III clay oil lamp (wheel-thrown, pinched spout, ring handle) on a flat stone: olive/animal oil inside, a
+  # twisted flax wick in the spout; lit = a small flame '_stream' mesh + light. 0.13 x 0.08 x 0.05.
+  parts = []; clay = scan_mat('lamp fired clay', 'clay_plaster', '1k', rough_min=0.7, sat=0.6, target=(0.50, 0.37, 0.27))
+  flame = flat_mat('oil flame emissive', (1.0, 0.6, 0.2), rough=0.5, emit=((1.0, 0.55, 0.18), 6.0), alpha=0.8)
+  def lr(t, z, r):   # pinch the spout toward +x
+    return r * (1 + 0.55 * max(0.0, math.cos(t)) ** 6 * min(1, z / 0.02)) if r > 0.01 else r
+  body = bm_lathe([(0, 0.0), (0.03, 0.0), (0.045, 0.012), (0.048, 0.024), (0.04, 0.034), (0.02, 0.036), (0.016, 0.03), (0.013, 0.03),   # top dish with the filling hole
+                   (0.012, 0.026), (0.036, 0.029), (0.042, 0.022), (0.04, 0.012), (0.027, 0.004), (0, 0.004)], 48, lr)
+  parts.append(mesh_obj(ID + '_body', body, clay))
+  parts.append(mesh_obj(ID + '_handle', bm_tube([Vector((-0.044, 0, 0.012)), Vector((-0.064, 0, 0.016)), Vector((-0.066, 0, 0.03)), Vector((-0.044, 0, 0.031))], 0.006, 10), clay))
+  finish_static(parts)
+  n = content('oil', 'lamp oil', 'ingredient', ['pour', 'burn', 'fill'], ROOT, (0, 0, 0.0045), volume_l=0.06)
+  mesh_obj(n.name + '_pool', bm_lathe([(0, 0.0), (0.026, 0.0), (0.037, 0.008), (0.039, 0.014), (0, 0.014)], 40, lr), mat_once('oil', lambda: flat_mat('olive oil', (0.55, 0.45, 0.12), rough=0.05, spec=0.5, transmission=0.6)), parent=n)
+  n = content('wick', 'twisted flax wick', 'tool', ['burn', 'trim'], ROOT, (0.0, 0, 0.0185), threaded=True)
+  mesh_obj(n.name + '_cord', bm_tube([Vector((0.03, 0, 0.0)), Vector((0.056, 0, 0.0075)), Vector((0.066, 0, 0.0145))], 0.0028, 8), mat_once('wick', lambda: flat_mat('flax wick sooted', (0.18, 0.15, 0.12), rough=0.8)), parent=n)
+  fs = bm_lathe([(0, 0), (0.0045, 0.002), (0.004, 0.01), (0.0018, 0.02), (0, 0.027)], 10); bmesh.ops.translate(fs, verts=fs.verts, vec=(0.067, 0, 0.0345))
+  mesh_obj(ID + '_fire_stream', fs, flame, parent=ROOT)
+  empty(ID + '_light_fire', (0.067, 0, 0.045), ROOT, {'use': 'light', 'on_by': 'use_light', 'lumen': 12, 'kelvin': 1850, 'emitter': ID + '_fire_stream', 'fire': True, 'fuel': ID + '_c_oil', 'fuel_ml_h': 8})
+  use_point('light', (0.068, 0, 0.036), 'switch', target=ID + '_light_fire', press='strike')
+  use_point('carry', (-0.065, 0, 0.022), 'carry', grip='finger_ring')
+  use_point('fill', (0, 0, 0.034), 'fill', holds='oil')
+  META.update(era='II', type='oil_lamp', mass_kg=0.25, front=[1, 0])
+
+elif RECIPE == 'washstand':
+  # era IV bedroom washstand 0.76 x 0.45 x 0.80: turned-leg pine stand with a round cut-out holding a glazed basin,
+  # splash-back with a towel rail each side, low shelf; ewer of water in the basin, soap dish, towel on the rail.
+  parts = []; pine = scan_mat('washstand pine', 'fine_grained_wood', '2k', rough_min=0.5, sat=0.8, target=(0.55, 0.40, 0.24))
+  cer = flat_mat('basin glazed earthenware', (0.92, 0.91, 0.87), rough=0.15, spec=0.5); band = flat_mat('glaze blue band', (0.22, 0.32, 0.55), rough=0.15, spec=0.5)
+  Wd, Dp, Ht, T = 0.76, 0.45, 0.80, 0.025; br = 0.17; bx = 0.0
+  top = bmesh.new(); nseg = 64; outer = []; inner = []   # top board with a round hole: ring of quads hole -> rectangle
+  for k in range(nseg):
+    a = 2 * math.pi * k / nseg; c, s_ = math.cos(a), math.sin(a); m = max(abs(c) / (Wd / 2), abs(s_) / (Dp / 2))
+    outer.append((c / m, s_ / m)); inner.append((bx + br * c, br * s_))
+  vt = [[top.verts.new((x, y, z)) for (x, y) in outer] for z in (Ht - T, Ht)] + [[top.verts.new((x, y, z)) for (x, y) in inner] for z in (Ht - T, Ht)]
+  for k in range(nseg):
+    k1 = (k + 1) % nseg
+    top.faces.new((vt[1][k], vt[1][k1], vt[3][k1], vt[3][k])); top.faces.new((vt[0][k1], vt[0][k], vt[2][k], vt[2][k1]))
+    top.faces.new((vt[0][k], vt[0][k1], vt[1][k1], vt[1][k])); top.faces.new((vt[2][k1], vt[2][k], vt[3][k], vt[3][k1]))
+  parts.append(mesh_obj(ID + '_top', top, pine, grain=0))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_leg%d%d' % (sx, sy), bm_lathe([(0.0, 0), (0.016, 0), (0.019, 0.05), (0.016, 0.1), (0.021, 0.3), (0.017, 0.5), (0.022, 0.55), (0.022, Ht - T - 0.1), (0.02, Ht - T), (0, Ht - T)], 20), pine, grain=2)); parts[-1].location = (sx * (Wd / 2 - 0.035), sy * (Dp / 2 - 0.035), 0)
+  parts.append(mesh_obj(ID + '_shelf', bm_box(Wd - 0.04, Dp - 0.04, 0.02, (0, 0, 0.16), bevel=0.003), pine, grain=0))
+  parts.append(mesh_obj(ID + '_apron', bm_box(Wd - 0.1, 0.018, 0.09, (0, -Dp / 2 + 0.035, Ht - T - 0.045), bevel=0.002), pine, grain=0))
+  parts.append(mesh_obj(ID + '_splash', bm_box(Wd, 0.02, 0.22, (0, Dp / 2 - 0.01, Ht + 0.11), bevel=0.004), pine, grain=0))
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_bracket%d' % sx, bm_box(0.02, Dp - 0.12, 0.12, (sx * (Wd / 2 - 0.01), 0.05, Ht + 0.06), bevel=0.004), pine, grain=1))
+    parts.append(mesh_obj(ID + '_rail%d' % sx, bm_taper_leg((sx * (Wd / 2 + 0.002), -Dp / 2 + 0.06, Ht + 0.1), (sx * (Wd / 2 + 0.002), Dp / 2 - 0.03, Ht + 0.1), 0.016, 0.016, round_=True, seg=12), pine, grain=1))
+  parts.append(mesh_obj(ID + '_basin', bm_lathe([(0, Ht - 0.1), (0.1, Ht - 0.1), (0.15, Ht - 0.07), (br + 0.003, Ht - 0.02), (br + 0.04, Ht + 0.004), (br + 0.046, Ht + 0.012), (br + 0.035, Ht + 0.012), (br - 0.004, Ht - 0.012), (0.145, Ht - 0.066), (0.098, Ht - 0.094), (0, Ht - 0.094)], 64), cer))
+  parts.append(mesh_obj(ID + '_band', bm_lathe([(br + 0.036, Ht + 0.0125), (br + 0.046, Ht + 0.0125), (br + 0.046, Ht + 0.0128), (br + 0.036, Ht + 0.0128)], 64), band))
+  finish_static(parts)
+  n = content('ewer', 'ewer of washing water', 'drink', ['hold', 'open', 'pour', 'drink', 'wash'], ROOT, (bx + 0.02, 0.0, Ht - 0.094), liquid='water', volume_l=2.5, close='none (open jug)')
+  mesh_obj(n.name + '_jug', bm_lathe([(0, 0.0), (0.06, 0.0), (0.075, 0.06), (0.08, 0.13), (0.06, 0.2), (0.055, 0.25), (0.07, 0.28), (0.066, 0.282), (0.05, 0.25), (0.055, 0.2), (0.076, 0.13), (0.071, 0.06), (0.056, 0.006), (0, 0.006)], 48, lambda t, z, r: r * (1 + 0.25 * max(0.0, math.cos(t)) ** 8 * max(0.0, (z - 0.22) / 0.06))), cer, parent=n)
+  mesh_obj(n.name + '_handle', bm_tube([Vector((-0.06, 0, 0.23)), Vector((-0.11, 0, 0.2)), Vector((-0.1, 0, 0.1)), Vector((-0.074, 0, 0.08))], 0.009, 10), cer, parent=n)
+  mesh_obj(n.name + '_water', bm_lathe([(0, 0.0065), (0.0555, 0.0065), (0.0705, 0.06), (0.0755, 0.13), (0.06, 0.18), (0, 0.18)], 40), mat_once('water', m_water), parent=n)
+  c_soap('soap', ROOT, (Wd / 2 - 0.1, -0.1, Ht))
+  n = content('towel', 'linen hand towel on the rail', 'tool', ['hold', 'dry', 'wipe'], ROOT, (Wd / 2 + 0.002, 0.03, Ht + 0.1), hangs=True)
+  cl = bmesh.new(); rows = []
+  for j in range(9):
+    a_ = math.pi * j / 8; rows.append([cl.verts.new((-0.0115 * math.cos(a_), y_, 0.0115 * math.sin(a_))) for y_ in (-0.16, 0.0, 0.16)])
+  rows = [[cl.verts.new((v.co.x, v.co.y, v.co.z - 0.3)) for v in rows[0]]] + rows + [[cl.verts.new((v.co.x, v.co.y, v.co.z - 0.22)) for v in rows[-1]]]
+  for j in range(len(rows) - 1):
+    for i in range(2): cl.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+  cl.normal_update(); bmesh.ops.solidify(cl, geom=cl.faces[:], thickness=-0.003)
+  mesh_obj(n.name + '_linen', cl, mat_once('towel', lambda: scan_mat('hand towel linen', 'rough_linen', '1k', rough_min=0.8, sat=0.6, target=(0.85, 0.82, 0.74))), parent=n)
+  use_point('wash', (0, -Dp / 2 - 0.35, 0), 'wash', facing=[0, 1], basin=True, water_by='ewer')
+  use_point('place', (Wd / 2 - 0.1, -0.1, Ht), 'place', surface=[0.12, 0.15], height=Ht)
+  META.update(era='IV', type='washstand', mass_kg=16, front=[0, -1])
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 
