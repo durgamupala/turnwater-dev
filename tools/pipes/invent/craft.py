@@ -22,6 +22,8 @@ sc.cycles.samples = 16
 TEX2K = os.path.normpath(os.path.join(TEX, '..', '..', '..', 'assets', 'pbr_2k'))   # 2k scans for baking (not shipped)
 def img(name, data):
   own = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex2k', name)   # invention-only scans
+  hw = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'tex2k', name)   # Highward scans (metal, concrete, terrazzo)
+  if not os.path.exists(own) and os.path.exists(hw): own = hw
   p = own if os.path.exists(own) else os.path.join(TEX2K, name) if os.path.exists(os.path.join(TEX2K, name)) else os.path.join(TEX, name)
   i = bpy.data.images.load(p, check_existing=True)
   if data: i.colorspace_settings.name = 'Non-Color'
@@ -478,6 +480,9 @@ def tower():
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
 if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet'):   # vehicles: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
+elif F.get('forms') == 'highward':   # Highward sky-city (highward/forms.py) reuses the vehicle part helpers, not their dispatch
+  D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; _vs = open(VEH).read(); exec(_vs[:_vs.rfind("\n{'travois'")])
+  exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'forms.py')).read())
 elif F['form'] == 'tower':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; tower()
 elif F['form'] == 'carved':
@@ -566,6 +571,11 @@ else:
     if abs(sh - F['solid_share']) < 0.01: break
     bw *= max(0.7, min(1.4, (F['solid_share'] / max(sh, 1e-3)) ** 0.6))
   rnd.setstate(seed0); build(bw, True)
+# clear parts (materials flagged tw_clear: real glass) stay out of the bake: a baked atlas can't carry transmission, and
+# opaque dark 'glass' can't show a glass floor or a cabin seen through. They keep one real glass material (KHR
+# transmission + IOR in the glb) and are joined back after the bake as a second material slot.
+CLEAR = [o for o in parts if o.data.materials and o.data.materials[0].get('tw_clear')]
+parts[:] = [o for o in parts if o not in CLEAR]
 # one mesh, one UV atlas, baked: albedo (diffuse colour), tangent normal, roughness
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts: o.select_set(True)
@@ -639,6 +649,27 @@ if METAL:   # painted/bare metal parts (wheels, frames): bake a metalness map to
     for nd in list(m.node_tree.nodes):
       if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
     for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
+# material-ID map (not shipped): one flat colour per source material, so the white-patch pass (qa/delight.py MATID=)
+# judges each texel against its own material: a stainless roof beside dark paint is two materials, not a pale patch
+_used = [m for m in M.values() if m.users > 0 and not m.get('tw_clear')]
+if len(_used) > 1:
+  saved = {}
+  for k_, m in enumerate(_used, 1):
+    out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL'); saved[m.name] = [l.from_socket for l in out_.inputs['Surface'].links]
+    em = m.node_tree.nodes.new('ShaderNodeEmission'); em.name = 'BAKE_ID'; em.inputs[0].default_value = ((k_ // 64 % 8) / 7, (k_ // 8 % 8) / 7, (k_ % 8) / 7, 1)
+    m.node_tree.links.new(em.outputs[0], out_.inputs['Surface'])
+    t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.name = 'BAKE'
+    uvn = m.node_tree.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'bake'; m.node_tree.links.new(uvn.outputs[0], t.inputs[0])
+  im_id = bpy.data.images.new('bake_matid', min(RES, 1024), min(RES, 1024), float_buffer=False); im_id.colorspace_settings.name = 'Non-Color'
+  for m in _used:
+    t = next(nd for nd in m.node_tree.nodes if nd.name.startswith('BAKE') and nd.type == 'TEX_IMAGE'); t.image = im_id; t.interpolation = 'Closest'; m.node_tree.nodes.active = t
+  bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.bake(type='EMIT', margin=2)
+  for m in _used:
+    out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL')
+    for nd in list(m.node_tree.nodes):
+      if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
+    for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
+  im_id.filepath_raw = OUT[:-4] + '.matid.png'; im_id.file_format = 'PNG'; im_id.save(); print('CRAFT_MATID', len(_used), 'materials')
 # natural wood, hide, stone and wax are never mirror-glossy: floor the baked roughness (white-patch audit, 10 Dec)
 import numpy as _np
 _r = out_imgs['rough']; _px = _np.empty(len(_r.pixels), dtype=_np.float32); _r.pixels.foreach_get(_px)
@@ -668,6 +699,16 @@ nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'bake'; L.new(tex('normal').outpu
 ob.data.materials.clear(); ob.data.materials.append(fm)
 ob.data.uv_layers.remove(ob.data.uv_layers['src']); ob.data.uv_layers['bake'].active_render = True
 ob.name = 'raw'
+if CLEAR:
+  bpy.ops.object.select_all(action='DESELECT')
+  for o in CLEAR:
+    for l in list(o.data.uv_layers): o.data.uv_layers.remove(l)
+    o.data.uv_layers.new(name='bake'); o.select_set(True)
+  bpy.context.view_layer.objects.active = CLEAR[0]
+  if len(CLEAR) > 1: bpy.ops.object.join()
+  gl = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+  bpy.ops.object.select_all(action='DESELECT'); gl.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+  bpy.ops.object.join(); ob = bpy.context.object; ob.name = 'raw'; print('CRAFT_CLEAR', len(CLEAR), 'glass parts')
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)
 if FEAT:
   vs_ = [ob.matrix_world @ v.co for v in ob.data.vertices]; lo_ = [min(v[k] for v in vs_) for k in range(3)]; hi_ = [max(v[k] for v in vs_) for k in range(3)]

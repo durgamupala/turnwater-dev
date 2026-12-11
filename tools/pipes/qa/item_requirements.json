@@ -480,6 +480,51 @@
     "light"
    ],
    "era_note": "era VII jet: cabin comforts, nav/landing lights, airstair"
+  },
+  "skytram": {
+   "uses": [
+    "board",
+    "sit",
+    "stand",
+    "hold",
+    "look",
+    "open"
+   ],
+   "features": [
+    "intercom",
+    "brake",
+    "screen",
+    "light",
+    "lift_cells",
+    "hull_coupling"
+   ],
+   "contents": {
+    "tool": 1
+   },
+   "note": "Highward sky-tram cabin (highward/): boards from either side at the dock, seats + standing with poles, screens, intercom, rope brake"
+  },
+  "footbridge": {
+   "uses": [
+    "walk",
+    "hold",
+    "look",
+    "step"
+   ],
+   "features": [
+    "light",
+    "walk_surface"
+   ],
+   "note": "Highward footbridge span (highward/): walk, hold the handrail, look down through the glass floor"
+  },
+  "paper_glider": {
+   "uses": [
+    "hold",
+    "throw"
+   ],
+   "features": [
+    "keel_grip"
+   ],
+   "note": "Ira's paper glider (highward/)"
   }
  },
  "brands": [
