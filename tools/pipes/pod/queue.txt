@@ -260,3 +260,6 @@ build24@p37: METER=0.5 bash /workspace/src/tools/pipes/buildings/run.sh /workspa
 waterctl2@p37: SEA='lake_pier simons_town_rocks' RIV=none YAWS='200 230' PITCHES=8 bash /workspace/src/tools/pipes/water/hdri_lab.sh /workspace/results/waterctl2
 water33@p37: SEA_BP=lake_pier SEA_YAW=200 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water33 2 1280
 water34@p37: SEA_BP=simons_town_rocks SEA_YAW=230 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water34 2 1280
+vehicles43@p37: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles43 era2_plankboat era5_glider era6_biplane
+vehicles44@p37: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles44 era7_hatchback era7_lightjet era5_motorcar era5_bicycle
+vehicles45@p37: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles45 era1_dugout_oak era1_raft_pine era1_travois era2_cart era6_steamer

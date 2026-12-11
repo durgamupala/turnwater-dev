@@ -17,7 +17,7 @@
   "query": "business jet parked",
   "control_query": "parked aircraft",
   "control_scan": "wooden_ladder",
-  "backplate": "evening_road_01",
+  "backplate": "derelict_highway_midday",
   "side_on": 215,
   "cam_elev": 12
  },

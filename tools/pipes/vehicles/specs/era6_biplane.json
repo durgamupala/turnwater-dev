@@ -68,6 +68,11 @@
     "what": "engine, petrol tank, oil, instruments (inside cowling and fuselage, not modelled)",
     "kg": 330
    }
+  ],
+  "fabric": [
+   0.46,
+   0.36,
+   0.19
   ]
  },
  "engine": {

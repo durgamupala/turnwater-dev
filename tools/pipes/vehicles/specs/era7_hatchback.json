@@ -18,7 +18,7 @@
   "query": "hatchback car parked",
   "control_query": "parked car",
   "control_scan": "wooden_ladder",
-  "backplate": "evening_road_01",
+  "backplate": "derelict_highway_midday",
   "side_on": 30
  },
  "fit": {
