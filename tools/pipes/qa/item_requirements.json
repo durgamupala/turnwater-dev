@@ -518,6 +518,7 @@
    "features": [],
    "era_note": "engine inventions: uses come from the engine's own function; never judged against known objects (owner 11 Dec 12:55)"
   },
+  "space_station": {"uses": ["board", "sleep", "eat", "drink", "look_out", "dock", "open"], "features": ["hatch", "window", "light", "radio", "air_supply", "galley", "toilet"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}},
   "spacecraft_crewed": {
    "uses": [
     "board",
