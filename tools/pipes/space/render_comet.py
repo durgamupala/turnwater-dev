@@ -1,4 +1,4 @@
-# WORK IN PROGRESS (11 Dec): second pass, not queued or gated yet. Known faults: a hard edge in the dust fan near the head, no star field (denoiser or threshold), a small notch in the ion tail.
+# WORK IN PROGRESS (11 Dec): third pass, not queued or gated yet. Known fault: a hard edge on one side of the dust fan in the close (head) view.
 # Render a comet's coma and tails the way long-exposure telescope photos show them (the nucleus itself is a small
 # dark body: render it with render_body.py from body_maps 'comet_nucleus').
 #   blender -b -P render_comet.py -- OUT_PREFIX [RES] [Q_GAS] [DUST_BETA]
@@ -28,7 +28,7 @@ pw = wn.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_valu
 sel = wn.new('ShaderNodeMath'); sel.operation = 'GREATER_THAN'; sel.inputs[1].default_value = 0.8; wl.new(vo.outputs['Color'], sel.inputs[0])
 mm = wn.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'; wl.new(pw.outputs[0], mm.inputs[0]); wl.new(sel.outputs[0], mm.inputs[1])
 m2 = wn.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'; m2.inputs[1].default_value = 60.0; wl.new(mm.outputs[0], m2.inputs[0])
-wl.new(m2.outputs[0], bg.inputs[1]); bg.inputs[0].default_value = (0.9, 0.92, 1.0, 1)
+bg.inputs[1].default_value = 0.0   # stars are added after the render
 
 # scene units: 1 = 1e5 km (the coma scale). Sun along -X, so the tails stream to +X.
 rc = 1.6 * (Q / 5e28) ** 0.5          # visible coma radius grows with production (more gas, longer reach)
@@ -98,5 +98,16 @@ for vname, (loc, tgt, lens) in VIEWS.items():
   im = bpy.data.images.load(OUT + '_meter.exr'); px = np.array(im.pixels[:], np.float32).reshape(-1, 4)[:, :3] @ np.array([0.2126, 0.7152, 0.0722]); bpy.data.images.remove(im); os.remove(OUT + '_meter.exr')
   sc.view_settings.exposure = math.log2(0.6 / max(float(np.percentile(px, 99.5)), 1e-6)); sc.render.resolution_x, sc.render.resolution_y = rx, ry
   sc.render.image_settings.file_format = 'PNG'
-  sc.render.filepath = OUT + '_' + vname + '.png'; bpy.ops.render.render(write_still=True); print('COMET_RENDER', vname, flush=True)
+  sc.render.filepath = OUT + '_' + vname + '.png'; bpy.ops.render.render(write_still=True)
+  # star field added after the render (the denoiser wipes one-pixel stars): counts per magnitude follow the real sky,
+  # N(<m) ~ 10^(0.48 m), each star a small gaussian spot whose peak falls 2.512x per magnitude
+  im = bpy.data.images.load(sc.render.filepath); W_, H_ = im.size; px = np.array(im.pixels[:], np.float32).reshape(H_, W_, 4)
+  rs = np.random.default_rng(7 + len(vname)); n_ = int(W_ * H_ / 1100); m = 6 + np.log10(rs.random(n_) * 0.999 + 0.001) / 0.48 + 4
+  ys_, xs_ = rs.integers(2, H_ - 2, n_), rs.integers(2, W_ - 2, n_)
+  for x_, y_, mg in zip(xs_, ys_, m):
+    pk = min(1.0, 0.9 * 2.512 ** (-(mg - 6))); col_ = np.array([1.0, 0.95 + 0.05 * rs.random(), 0.85 + 0.25 * rs.random()])
+    for dy in (-1, 0, 1):
+      for dx in (-1, 0, 1):
+        f_ = pk * math.exp(-(dx * dx + dy * dy) / 0.6); px[y_ + dy, x_ + dx, :3] = 1 - (1 - px[y_ + dy, x_ + dx, :3]) * (1 - f_ * col_)
+  im.pixels.foreach_set(px.ravel()); im.filepath_raw = sc.render.filepath; im.file_format = 'PNG'; im.save(); bpy.data.images.remove(im); print('COMET_RENDER', vname, flush=True)
 print('COMET_RENDER_DONE')
