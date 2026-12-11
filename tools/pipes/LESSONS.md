@@ -155,3 +155,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: commons thumbnails (thumb.wikimedia.org) are not reachable from the dev container even when the Commons API is: photo_ref only runs on the pod.
 - Assemblies: a moving joint's MOVING side is part b (assembly.py walks from b). Put the frame part as a, or the whole craft "swings" into the part you meant to move.
 - Engine clusters: check the swept radius of every bell round its gimbal (exit radius + (bell + chamber) sin 6 deg) before placing; fewer, bigger engines or a flared skirt when the cluster does not fit. The build check (assembly motion sweep) finds every clash.
+
+## Highward (future tech, 11 Dec)
+- Problem: booleans on a hollowed (solidified) lofted cabin ate the whole body (only one nose cap survived). Fix: build the skin as one open grid with the openings left out (x stations at every opening edge, section angles solved for the band heights), then solidify; glazing = the openings' own quads set 3 cm in. Gate: look at a preview render after every form change.
+- Problem: a multi-material crafted atlas (dark paint + stainless + terrazzo) failed the white-patch gate and delight repainted the stainless as "glare" (20% of texels). Cause: patches.py judges pale against the WHOLE atlas median. Fix: craft bakes a material-ID map (raw_N.matid.png), delight MATID= runs per material region (tram 0.24 -> 0.0005 patches, glare 0.45%). Every crafted car/bike/tram gets this through invent/run.sh.
+- Problem: glass can't be baked (opaque dark "glass" hides cabins and glass floors). Fix: tw_clear materials stay out of the bake, ship as KHR transmission glass in a second slot; delight leaves glass roughness alone.
+- Problem: a physics ray "missed" the balustrade and the glass floor. Cause: the ray ran exactly down a 12 mm panel joint (x = 0 and quarter span are joints). Fix: probe off the joints. Also: BVH ray_cast returns (loc, normal, index, dist): index is [2], not [3].
+- Engineering gate earns its keep: 0.9 m girders on a 24 m glass-floor span looked fine but deflect 70 mm (> span/360) and bounce at 2.9 Hz (< 3 Hz); 1.1 m girders: 45 mm, 3.6 Hz. Future things must pass real limits, not look plausible.
+- A bridge photographed standing on flat ground reads as a trough, not a bridge (field shot): spans need a gap/chasm shot (open).
