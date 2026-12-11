@@ -10,16 +10,17 @@ converts them) or a designer writes it directly (`designs/`). Units: metres, kil
                                                  # cone r1 r2 h | lens r t R1 R2 | gear r h teeth | rod_path points r |
                                                  # coil r_coil r_wire pitch turns layers
              at: [x, y, z], rot: [deg x, y, z],  # centre and XYZ Euler turn
-             role?, loose?, line?, length_m?, ohm?, switch?, twisted?, efficiency? } ],
+             role?, loose?, line?, earth?, length_m?, ohm?, switch?, twisted?, efficiency?, finish?: polished } ],
   joints: [ { id, kind, a, b, at: [x,y,z], axis?: [x,y,z],
               # kind: pin | bolt | rivet | peg | hinge | lash (need fastener) ; glue | solder | weld | press | thread |
               #       wedge | mortar | fused | rests_in (bonds/contacts)
               fastener: { material, d_m, l_m, count?, wraps?, through?: [part ids it is drilled through] },
               load_N? } ],
-  nets: [ { id, kind: electric | light | sound | mechanical | sight | span, path: [part ids in order],
+  nets: [ { id, kind: electric | light | sound | mechanical | sight | span | flash, path: [part ids in order],
             cells?: [{anode, cathode, electrolyte}], drives?: {coil, core, armature},
             return?: wire | earth, detect_A?, image_on?, source_at_infinity?, observer_h_m?, stands_on_m?,
-            span: {mast, wires: [...], span_m, sag_m, guys: [...], toward: +x | -x} (a line strung to the next mast) } ],
+            span: {mast, wires: [...], span_m, sag_m, guys: [...], toward: +x | -x} (a line strung to the next mast),
+            flash: {mirror (polished metal, must turn: in moves), stands_on_m?, observer_h_m?} (sun-flash signal) } ],
   logic?: { inputs: [...], outputs: [...], elements: [{id, gate, inputs, part}], truth: {output: [rows in binary order]} },
   moves: [ { part, kind: rotate | slide, axis, range } ],
   uses: [ { use, part? | at? } ],

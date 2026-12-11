@@ -27,7 +27,12 @@ def dims(q):
       return 'coil', dict(r_coil=rc, r_wire=d / 2, pitch=max(d, 0.04 / tl), turns=round(tl, 2), layers=layers), {'length_m': L}
     return 'rod_path', dict(points=[[-L / 2, 0, 0], [L / 2, 0, 0]], r=d / 2), {}
   if k == 'tube':
-    ri = s['inner_radius']; return 'tube', dict(r_in=ri, r_out=ri + s['wall'], h=s['height']), {'floor_t': s['wall']}
+    # the engine's height is the inside depth: the wall runs on down round a floor as thick as the wall
+    ri = s['inner_radius']; return 'tube', dict(r_in=ri, r_out=ri + s['wall'], h=s['height'] + s['wall']), {'floor_t': s['wall']}
+  if k in ('box', 'sheet') and s.get('cord_length') and 'diameter' in s:   # a knotted net: its whole cord, folded into a bundle
+    L, d = s['cord_length'], s['diameter']; rc, H = 0.03, 0.2; tl = H / d; layers, run = 0, 0.0
+    while run < L: run += 2 * math.pi * (rc + (layers + 0.5) * d) * tl; layers += 1   # wind layer on layer until it is all on
+    return 'coil', dict(r_coil=rc, r_wire=d / 2, pitch=d, turns=round(tl, 2), layers=layers), {'length_m': L, 'net': [s['length'], s.get('width'), s.get('mesh')]}
   if k in ('box', 'sheet') and 'diameter' in s and 'width' not in s:   # a knotted net / cord of this length: bundled
     return dims(dict(q, shape=dict(kind='rod_path', length=s['length'], diameter=s['diameter']), role='wire' if s['length'] > 2.0 else role))
   if k in ('box', 'sheet'): return 'box', dict(x=s['length'], y=s['width'], z=max(s['thickness'], 0.0005)), {}
@@ -90,6 +95,7 @@ def convert(b):
     kind, d, extra = dims(q)
     p = {'id': q['id'], 'material': q['material'], 'shape': dict(kind=kind, **d), 'at': [0, 0, 0], 'role': q.get('role'), 'engine_mass_kg': q.get('mass_kg')}
     if 'length_m' in extra: p['length_m'] = extra['length_m']
+    if 'net' in extra: p['net_spread_m'] = extra['net']   # length, width, mesh when spread out (the bundle is how it is kept)
     for k in ('twisted', 'efficiency'):
       if k in q: p[k] = q[k]
     if kind == 'lens': p['rot'] = [0, 90, 0]
@@ -103,6 +109,10 @@ def convert(b):
   def place(child, parent, j):
     c, p = parts[child], parts[parent]; ck, cs = c['shape']['kind'], c['shape']; pk, ps = p['shape']['kind'], p['shape']
     px, py, pz = p['at']; role = c.get('role')
+    if role == 'coating' and ck == 'box' and pk in ('tube', 'cylinder'):   # paint wraps the host's outside, as thick as it is
+      ro = ps.get('r_out', ps.get('r')); t = cs['z']
+      c['shape'] = dict(kind='tube', r_in=ro, r_out=ro + t, h=ps['h']); c['at'] = [px, py, pz]
+      placed[child] = True; return [px + ro + t / 2, py, pz], [1, 0, 0], 'painted round it'
     if pk == 'tube' and p.get('_floor') and ck == 'sphere' and cs['r'] < ps['r_in'] and role in ('fuel', 'lump', None):
       floor_top = pz - ps['h'] / 2 + p['_floor']
       c['at'] = [px, py, floor_top + cs['r']]; at = [px, py, floor_top]; axis = [0, 0, 1]; how = 'inside'
@@ -182,6 +192,10 @@ def convert(b):
       out_parts.append({'id': pid + '_floor', 'material': p['material'], 'shape': dict(kind='cylinder', r=s['r_in'] + 0.0005, h=fl), 'at': [p['at'][0], p['at'][1], z0 + fl / 2], 'role': 'floor'})
       extra_j.append({'id': pid + '_floor_J', 'kind': 'fused', 'a': pid, 'b': pid + '_floor', 'at': [p['at'][0] + s['r_in'], p['at'][1], z0 + fl / 2], 'layout': 'made in one piece'})
     p['at'] = [round(v, 5) for v in p['at']]; out_parts.append(p)
+  for j in joints:   # what lies inside a vessel rests on its floor (made in one piece with the wall)
+    if j.get('layout') == 'inside':
+      for k in ('a', 'b'):
+        if j[k] + '_floor' in {o['id'] for o in out_parts}: j[k] = j[k] + '_floor'
   # drop the stack: whatever ends up lowest rests on the ground
   zmin = min(o['at'][2] - half_h(o['shape']['kind'], o['shape'], o.get('rot')) for o in out_parts)
   for o in out_parts: o['at'][2] = round(o['at'][2] - zmin, 5)

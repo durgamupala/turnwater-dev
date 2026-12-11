@@ -44,10 +44,13 @@ def graded(scan, target, contrast, tag):
   return out
 
 
-def material(stuff):
-  if stuff in MATS: return MATS[stuff]
+def material(stuff, finish=None):
+  key = stuff + ('|' + finish if finish else '')
+  if key in MATS: return MATS[key]
   L = LOOKS['looks'].get(stuff)
   if L is None: raise SystemExit('BUILD_FAIL no look for stuff %s: add it to looks.json' % stuff)
+  if finish == 'polished':   # ground and rubbed bright (a mirror): smooth, the scan's wear kept faint
+    L = dict(L, rough=0.08, contrast=min(0.15, L.get('contrast', 1.0)), name=L.get('name', stuff) + ' polished')
   m = bpy.data.materials.new(L.get('name', stuff)); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
   b.inputs['Roughness'].default_value = L.get('rough', 0.7); b.inputs['Metallic'].default_value = L.get('metal', 0.0)
   if L.get('clear'):
@@ -59,7 +62,7 @@ def material(stuff):
       import materials as MM
       f0 = MM.get(stuff)['f0_rgb']; tgt = [c * L.get('dim', 1.0) for c in f0]
     if tgt is None: dpath = scan_path(L['scan'], '_d.webp')
-    else: dpath = graded(L['scan'], tgt, L.get('contrast', 1.0), stuff)
+    else: dpath = graded(L['scan'], tgt, L.get('contrast', 1.0), key.replace('|', '_'))
     td = nt.nodes.new('ShaderNodeTexImage'); td.image = bpy.data.images.load(dpath); nt.links.new(td.outputs[0], b.inputs['Base Color'])
     npath = scan_path(L['scan'], '_n.webp')
     if npath and L.get('contrast', 1.0) > 0.2:
@@ -68,7 +71,7 @@ def material(stuff):
       nt.links.new(tn.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], b.inputs['Normal'])
   if not L.get('metal') and not L.get('clear'):
     b.inputs['Specular IOR Level'].default_value = 0.15     # dry stuff: low sheen (LESSONS: tops went white)
-  m['tile_m'] = L.get('tile_m', 1.0); MATS[stuff] = m; return m
+  m['tile_m'] = L.get('tile_m', 1.0); MATS[key] = m; return m
 
 
 def box_uv(bm, tile):
@@ -237,7 +240,7 @@ for j in D.get('joints', []):
   if j['kind'] == 'hinge': hinge_at.setdefault(j['a'], np.asarray(j['at'], float))
 moving = {mv['part']: mv for mv in D.get('moves', [])}
 for p in D['parts']:
-  P = S.Part(p); parts[p['id']] = P; m = material(p['material'])
+  P = S.Part(p); parts[p['id']] = P; m = material(p['material'], p.get('finish'))
   bm, me = make_shape(P.kind, P.d, p['id'])
   box_uv(bm, m['tile_m']); bm.to_mesh(me); bm.free()
   for poly in me.polygons: poly.use_smooth = P.kind not in ('box', 'plate', 'sheet', 'gear')

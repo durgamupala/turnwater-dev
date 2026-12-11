@@ -30,20 +30,25 @@
    "material": "hide",
    "shape": {
     "kind": "coil",
-    "r_coil": 0.06,
+    "r_coil": 0.03,
     "r_wire": 0.0025,
-    "pitch": 0.0052778756580308525,
-    "turns": 7.58,
-    "layers": 7
+    "pitch": 0.005,
+    "turns": 40.0,
+    "layers": 20
    },
    "at": [
     0.0,
     0.0,
-    0.12128
+    0.22837
    ],
    "role": "mesh",
-   "engine_mass_kg": 0.393,
-   "length_m": 20.0,
+   "engine_mass_kg": 7.854,
+   "length_m": 400.0,
+   "net_spread_m": [
+    20.0,
+    1.0,
+    0.1
+   ],
    "twisted": true,
    "efficiency": 0.25
   },
@@ -72,9 +77,9 @@
    "a": "P1",
    "b": "P2",
    "at": [
-    -0.04913,
-    -0.02903,
-    0.09897
+    0.00504,
+    0.02666,
+    0.1264
    ],
    "fastener": {},
    "detail": {
@@ -126,6 +131,6 @@
  ],
  "type": "invention",
  "theory": "open.places[frost_steppe].works[fobi].theory",
- "engine_mass_kg": 8.39,
+ "engine_mass_kg": 15.85,
  "source": "world.json"
 }
