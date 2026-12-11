@@ -438,4 +438,83 @@ def skyskiff():
   USE.append(('board', 0.0, Ws / 2 + 0.3, 0.0)); USE.append(('drive', 0.55, 0.0, zf + 0.3))
 
 
-{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff}[F['form']]()
+# ------------------------------------------------------------------------------------------------------- mooring mast
+def steel_tube(p0, p1, r, mat, sides=12):
+  """a true (unjittered) steel tube between two points: rolled sections are straight"""
+  d = p1 - p0; bpy.ops.mesh.primitive_cylinder_add(vertices=sides, radius=r, depth=d.length, location=(p0 + p1) / 2)
+  o = bpy.context.object; o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.ops.object.transform_apply(rotation=True)
+  o.data.uv_layers.new(); log_uv(o); return finish(o, mat)
+
+
+def mooringmast():
+  """Highward mooring mast (original design, real type: the lattice masts airships ride at). Four galvanised steel tube
+  legs tapering from a wide base to a small head platform, girts and X-bracing on every face, concrete foot pads. A
+  caged ladder with rest landings inside, a railed head platform with the mooring cup on a turntable, a winch for the
+  nose line, a red obstruction light and a windsock. Tower strength and sway under the moored hull's wind pull are
+  checked in physics.py."""
+  H = F['mast_h']; b0 = F['base_w']; b1 = F['top_w']; rl = F['leg_d'] / 2; zp = H - 2.2   # head platform level
+  galv = _mat('hw_galvanised', None, 'metal_plate_02', 3.0, metal=1.0, target=(0.42, 0.43, 0.44), contrast=0.35, rough=0.45)
+  conc = _mat('hw_caststone', None, 'smooth_concrete_floor', 1.0, target=(0.28, 0.27, 0.25), contrast=0.9, rough=0.75)
+  grate = _mat('hw_grating', None, 'anti_slip_concrete', 2.0, target=(0.2, 0.2, 0.2), contrast=0.6, rough=0.6)
+  paint = _mat('hw_aviation_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.5, 0.08, 0.03))), contrast=0.15, rough=0.35, smooth=True)
+  lens = _mat('hw_lens_red', None, 'metal_plate_02', 3.0, target=(0.5, 0.04, 0.03), contrast=0.05, rough=0.15, smooth=True)
+  cloth = _mat('hw_windsock', None, 'rough_linen', 3.0, target=(0.55, 0.16, 0.03), contrast=0.4, rough=0.8)
+  def half(z): return b0 / 2 + (b1 / 2 - b0 / 2) * min(1.0, z / zp)   # leg line: straight taper to the head platform
+  C = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
+  for sx, sy in C:   # foot pads, then the legs
+    panel(V3((sx * half(0), sy * half(0), 0.3)), (1.3, 1.3, 0.6), conc, bevel=0.04)
+    steel_tube(V3((sx * half(0), sy * half(0), 0.55)), V3((sx * half(zp), sy * half(zp), zp)), rl, galv, sides=16)
+  nP = int(F.get('panels', 8)); zs = [0.6 + (zp - 0.6) * k / nP for k in range(nP + 1)]
+  for k, z in enumerate(zs):   # girts at every panel point, X-bracing on each face between them
+    for i in range(4):
+      (ax, ay), (bx, by) = C[i], C[(i + 1) % 4]
+      steel_tube(V3((ax * half(z), ay * half(z), z)), V3((bx * half(z), by * half(z), z)), rl * 0.42, galv)
+      if k < nP:
+        z2 = zs[k + 1]
+        steel_tube(V3((ax * half(z), ay * half(z), z)), V3((bx * half(z2), by * half(z2), z2)), rl * 0.32, galv)
+        steel_tube(V3((bx * half(z), by * half(z), z)), V3((ax * half(z2), ay * half(z2), z2)), rl * 0.32, galv)
+  # caged ladder up the middle (rails, rungs every 0.3 m, hoops from 2.3 m, straps), rest landings every third of the way
+  lx = 0.0; ly0 = -0.2; zl1 = zp
+  for sy in (-1, 1): steel_tube(V3((lx, ly0 + sy * 0.22, 0.6)), V3((lx, ly0 + sy * 0.22, zl1 + 1.1)), 0.025, galv, sides=8)
+  z = 0.9
+  while z < zl1: steel_tube(V3((lx, ly0 - 0.22, z)), V3((lx, ly0 + 0.22, z)), 0.012, galv, sides=6); z += 0.3
+  z = 2.3
+  while z < zl1:
+    pts = [V3((lx + 0.36 * math.cos(a_), ly0 + 0.36 * math.sin(a_), z)) for a_ in [math.pi * (0.5 + 1.0 * q / 8) for q in range(9)]]
+    for q in range(8): steel_tube(pts[q], pts[q + 1], 0.01, galv, sides=5)
+    z += 1.0
+  for q in range(5):
+    a_ = math.pi * (0.5 + q / 4); steel_tube(V3((lx + 0.36 * math.cos(a_), ly0 + 0.36 * math.sin(a_), 2.3)), V3((lx + 0.36 * math.cos(a_), ly0 + 0.36 * math.sin(a_), zl1)), 0.01, galv, sides=5)
+  for zr_ in (zp / 3, 2 * zp / 3):   # rest landings: a grated platform with a rail where the ladder is offset
+    panel(V3((0.55, ly0, zr_)), (0.9, 1.1, 0.05), grate, bevel=0.1)
+    for q in (0, 1): steel_tube(V3((1.0, ly0 - 0.55, zr_ + 0.5 + q * 0.6)), V3((1.0, ly0 + 0.55, zr_ + 0.5 + q * 0.6)), 0.02, galv, sides=8)
+    USE.append(('rest', 0.55, ly0, zr_ + 0.03))
+  # head platform: grating, posts, top + knee rails, toe boards
+  pw = b1 + 1.6; panel(V3((0, 0, zp)), (pw, pw, 0.08), grate, bevel=0.1)
+  for i in range(4):
+    (ax, ay), (bx, by) = C[i], C[(i + 1) % 4]; pa, pb = V3((ax * pw / 2, ay * pw / 2, zp)), V3((bx * pw / 2, by * pw / 2, zp))
+    for zz, rr in ((1.1, 0.024), (0.55, 0.018)): steel_tube(pa + V3((0, 0, zz)), pb + V3((0, 0, zz)), rr, paint if zz > 1 else galv, sides=10)
+    for q in range(4): pq = pa.lerp(pb, q / 3); steel_tube(pq + V3((0, 0, 0.04)), pq + V3((0, 0, 1.1)), 0.022, galv, sides=8)
+    m_ = (pa + pb) / 2; dd = pb - pa; panel(m_ + V3((0, 0, 0.1)), (abs(dd.x) + 0.02 if abs(dd.x) > 0.1 else 0.01, abs(dd.y) + 0.02 if abs(dd.y) > 0.1 else 0.01, 0.15), galv, bevel=0.1)
+  # mooring head: turntable drum, swivel arm, the cup the hull's nose cone locks into (painted, worn by the nose)
+  revolve(V3((0, 0, zp + 0.04)), [(0.0, 0.0), (0.7, 0.0), (0.7, 0.35), (0.62, 0.42), (0.0, 0.42)], galv, n=48, name='turntable')
+  steel_tube(V3((0, 0, zp + 0.42)), V3((0, 0, zp + 1.7)), 0.22, paint, sides=24)
+  hd = V3((0.0, 0, zp + 1.95))
+  revolve(hd, [(0.12, -0.3), (0.3, -0.25), (0.62, 0.05), (0.66, 0.12), (0.58, 0.12), (0.26, -0.16), (0.1, -0.2)], paint, n=48, name='mooring_cup')
+  feat('mooring_head', 'control', hd + V3((0, 0, 0.1)), tags=['cabin_coupling', 'coupling'], does='the hull nose cone locks into the cup; the head turns so the hull weathervanes into the wind')
+  USE.append(('couple', hd.x, hd.y, hd.z + 0.1))
+  w0 = V3((-0.9, 0.7, zp + 0.04)); panel(w0 + V3((0, 0, 0.25)), (0.7, 0.5, 0.5), paint, bevel=0.1)   # winch for the nose line
+  revolve(w0 + V3((0, 0, 0.55)), [(0.0, -0.18), (0.22, -0.18), (0.22, 0.18), (0.0, 0.18)], galv, n=24, name='winch_drum')
+  feat('winch', 'control', w0 + V3((0.12, 0, 0.55)), reach_from='operate', tags=['winch'], does='hauls the nose line in to bring the hull down to the cup')
+  USE.append(('operate', w0.x + 0.6, w0.y - 0.3, zp + 0.04))
+  lt = V3((0, 0, zp + 2.35)); steel_tube(V3((0, 0, zp + 2.07)), lt, 0.03, galv, sides=8)   # red obstruction light on top
+  revolve(lt, [(0.0, 0.0), (0.09, 0.0), (0.09, 0.12), (0.05, 0.18), (0.0, 0.19)], lens, n=24, name='obstruction_light')
+  feat('obstruction_light', 'light', lt + V3((0, 0, 0.1)), dir=V3((0, 0, 1)), colour=[1.0, 0.1, 0.05], lumens=400, source='led', tags=['light'], does='steady red light so fliers see the mast at night')
+  ws = V3((pw / 2 - 0.1, -pw / 2 + 0.1, zp)); steel_tube(ws, ws + V3((0, 0, 2.4)), 0.025, galv, sides=8)   # windsock on a short pole
+  g_ = [[ws + V3((0.06 + 0.9 * u, 0.0, 2.25)) + V3((0, (0.16 - 0.08 * u) * math.cos(a_), (0.16 - 0.08 * u) * math.sin(a_) - 0.12 * u * u)) for a_ in [2 * math.pi * q / 12 for q in range(13)]] for u in [k / 5 for k in range(6)]]
+  sheet_grid(g_, cloth, 0.006, 'windsock')
+  feat('windsock', 'control', ws + V3((0.5, 0, 2.25)), tags=['wind_indicator'], does='shows the wind the hull will swing to')
+  USE.append(('climb', lx, ly0 + 0.5, 0.6)); USE.append(('stand', 0.6, 0.6, zp + 0.04)); USE.append(('look', -0.6, -0.6, zp + 0.04))
+
+
+{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast}[F['form']]()

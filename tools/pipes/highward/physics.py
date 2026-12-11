@@ -150,6 +150,34 @@ elif form == 'skyskiff':
   if DL > 1500: issues.append('disk loading %.0f N/m2 > 1500 (downwash would strip a deck)' % DL)
   func.update({'how': 'hovers', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'gross_kg': round(gross, 1), 'fan_area_m2': round(A, 2),
                'disk_loading_N_m2': round(DL), 'hover_power_kW': round(P_hover / 1000, 1), 'battery_kWh': round(E_kwh, 1), 'hover_min': round(t_hover, 1)})
+elif form == 'mooringmast':
+  # ---- mooring mast: the moored hull's wind pull at the head; leg stress and buckling, head sway, platform rail.
+  # Pull = 0.5 rho v^2 Cd A of the hull broadside-on at the design gust (a moored hull weathervanes; broadside is the
+  # gust-before-it-swings case). Tower bending by the leg pairs; sway of a tapered lattice at its mid-height section.
+  H = F['mast_h']; b0 = F['base_w']; b1 = F['top_w']; d_ = F['leg_d']; t_ = F['leg_t']; E_s = 210e9; fy = 355e6
+  rho = isa_rho(F.get('altitude_m', 0)); v = F.get('gust_ms', 25.0); A_h = F['hull_side_m2']; Cd = F.get('hull_cd', 0.3)
+  P = 0.5 * rho * v * v * Cd * A_h + F.get('line_pull_kN', 10.0) * 1000   # wind on the hull + winch line tension
+  zp = H - 2.2; Aleg = math.pi * (d_ * d_ - (d_ - 2 * t_) ** 2) / 4; Ileg = math.pi * (d_ ** 4 - (d_ - 2 * t_) ** 4) / 64
+  M_ = P * (zp + 1.95); dead_leg = (kg['parts'] + kg['skin']) * G0 / 4
+  N_ = M_ / b0 / 2 + dead_leg   # two legs on the far side share the overturning couple
+  sig = N_ / Aleg; Lp = (zp - 0.6) / F.get('panels', 8); Pcr = math.pi ** 2 * E_s * Ileg / (Lp ** 2); bf = Pcr / N_
+  bm_ = (b0 + b1) / 2; I_t = 4 * Aleg * (bm_ / 2) ** 2; sway = P * zp ** 3 / (3 * E_s * I_t)
+  # overturning: the foot pads + mast weight vs the pull (pads are not anchored in this check: worst case)
+  W_ = (sum(kg.values()) + extra) * G0; ot = W_ * b0 / 2 / max(M_, 1.0)
+  if sig > fy / 1.5: issues.append('leg stress %.0f MPa > %.0f MPa (S355 / 1.5)' % (sig / 1e6, fy / 1.5 / 1e6))
+  if bf < 3.0: issues.append('leg buckling margin %.1f < 3 between panel points' % bf)
+  if sway > zp / 200: issues.append('head sway %.0f mm > height/200 (%.0f mm)' % (sway * 1000, zp / 200 * 1000))
+  if ot < 1.5 and not F.get('anchored'): issues.append('overturning safety %.2f < 1.5 and the pads are not anchored' % ot)
+  rail = ray((b1 / 2 + 0.8, 0.3, zp + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zp) if rail else 0
+  if rail_h < 1.05: issues.append('head platform rail %.2f m < 1.10 m' % rail_h)
+  rung = []; z = 0.95   # ladder: rungs found every 0.3 m (+-30 mm), hoops overhead from 2.3 m
+  for k_ in range(6):
+    h_ = ray((0.0, -0.2, 0.9 + k_ * 0.3 + 0.15), (0, 0, -1), 0.3); rung.append(round(0.9 + k_ * 0.3 + 0.15 - h_[0].z, 3) if h_ else None)
+  if any(r_ is None or r_ > 0.33 for r_ in rung): issues.append('ladder rungs not every 0.3 m (%s)' % rung)
+  func.update({'how': 'stands', 'height_m': H, 'design_pull_kN': round(P / 1000, 1), 'air_density_kg_m3': round(rho, 4), 'gust_ms': v,
+               'leg': {'d_m': d_, 't_m': t_, 'axial_kN': round(N_ / 1000, 1), 'stress_MPa': round(sig / 1e6, 1), 'buckling_margin': round(bf, 1)},
+               'head_sway_mm': round(sway * 1000, 1), 'sway_limit_mm': round(zp / 200 * 1000, 1), 'overturning_safety': round(ot, 2),
+               'platform_rail_m': round(rail_h, 3), 'rung_gaps_m': rung})
 elif form == 'paperglider':
   # ---- paper: mass from area x grammage (one sheet), balance ahead of the wing centre so it glides, not tumbles
   sheet_m2 = 0.210 * 0.297; m_paper = sheet_m2 * F.get('gsm', 80) / 1000.0
