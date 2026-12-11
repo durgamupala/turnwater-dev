@@ -1,0 +1,189 @@
+# Nature pipeline, plant step (Blender, CPU): a real scanned plant (Poly Haven CC0), already brought to game budget by
+# scatter/cards.py (trees: bark + billboard cloud) or scatter/prep.py (herbs, flowers), becomes a USABLE living plant:
+#   * fruit (fruiting plants): a real scanned fruit, decimated, hung on the crown's outer leaves where fruit really hangs
+#     (outer shell, lower 2/3 of the crown, never inside the wood), each one its own pickable node (tw content)
+#   * uses as use points (pick at each reachable fruit, fell / climb at the trunk, gather on the ground under the crown)
+#   * yields: what using it gives (logs with mass from the trunk's measured section and wood density, twigs, leaves,
+#     fibre), each usable in its own way (qa/use_gate.py checks)
+#   * growth stages (age days -> scale of the same mesh) and seasons, read by the game's World Clock
+#   * wind: per-vertex custom attribute _SWAY (x = height share, y = flex: distance from the trunk axis, z = phase per
+#     card/leaf cluster) so the game's vertex shader bends crowns and herbs without bones
+#   * physics: trunk capsule collider + mass; herbs are walk-through (soft)
+#   * use check (geometry): stands upright on its base, fruit attached (within 6 cm of foliage), some fruit reachable
+#     from the ground (<= 2.1 m) or by climbing, wind attribute on every LOD, budget
+#   blender -b -P plant.py -- SPECIES.json ID BASE.glb PHDIR OUT_DIR
+#   -> OUT_DIR/ID_bl.glb (LOD0/LOD1 + fruit), OUT_DIR/fit.json {"fit": {"verdict", "issues", ...}}
+import bpy, bmesh, sys, os, json, math, random
+import numpy as np
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+A = sys.argv[sys.argv.index('--') + 1:]; SPEC, ID, BASE, PH, OUT = A[:5]
+cfg = json.load(open(SPEC)); S = next(p for p in cfg['plants'] if p['id'] == ID)
+os.makedirs(OUT, exist_ok=True); rng = random.Random(1207)
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+bpy.ops.import_scene.gltf(filepath=BASE)
+for o in list(sc.objects):   # keep variant 0 only (Poly Haven sets ship several clumps side by side)
+  if o.type != 'MESH' or '_v0_' not in o.name: bpy.data.objects.remove(o, do_unlink=True)
+L = {}
+for o in sc.objects:
+  o.matrix_world = o.matrix_world.copy(); L[o.name.rsplit('_', 1)[1]] = o
+for o in sc.objects:
+  o.parent = None
+  bpy.context.view_layer.objects.active = o; o.select_set(True)
+bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+L0 = L['LOD0']; L1 = L.get('LOD1')
+def verts(o):
+  v = np.zeros(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', v); return v.reshape(-1, 3)
+V0 = verts(L0); mn, mx = V0.min(0), V0.max(0)
+# real height: scans are real size already; a spec height only rescales when it is far off (another plant of the species)
+H = float(mx[2] - mn[2]); k = S['scale_to_m'] / H if S.get('scale_to_m') else 1.0   # scans are real size: rescale only on purpose
+shift = Vector((-(mn[0] + mx[0]) / 2, -(mn[1] + mx[1]) / 2, -mn[2]))
+for o in (L0, L1):
+  if o: o.data.transform(Matrix.Translation(shift)); o.data.transform(Matrix.Scale(k, 4)); o.data.update()
+V0 = verts(L0); mn, mx = V0.min(0), V0.max(0); H = float(mx[2])
+def is_leaf(m):
+  b = m and m.use_nodes and m.node_tree.nodes.get('Principled BSDF'); return bool(b and b.inputs['Alpha'].is_linked)
+issues = []; notes = {}
+def leaf_faces(o):
+  li = {i for i, m in enumerate(o.data.materials) if is_leaf(m)}
+  return [p for p in o.data.polygons if p.material_index in li], li
+lf0, li0 = leaf_faces(L0)
+notes['leaf_faces_lod0'] = len(lf0); notes['height_m'] = round(H, 3); notes['scale_applied'] = round(k, 3)
+
+# ---- trunk: section near the ground from bark (non-leaf) verts
+def trunk_of(o, li):
+  vs = verts(o); mi = np.zeros(len(o.data.polygons), np.int32); o.data.polygons.foreach_get('material_index', mi)
+  bark_v = set()
+  for p in o.data.polygons:
+    if p.material_index not in li: bark_v.update(p.vertices)
+  if not bark_v: return None
+  B = vs[sorted(bark_v)]; band = B[(B[:, 2] > 0.05 * H) & (B[:, 2] < 0.12 * H)]
+  if len(band) < 6: return None
+  c = band[:, :2].mean(0); r = float(np.percentile(np.linalg.norm(band[:, :2] - c, axis=1), 80))
+  top = float(B[:, 2].max()); return {'x': float(c[0]), 'y': float(c[1]), 'r': r, 'bark_top': top, 'bark_verts': B}
+T = trunk_of(L0, li0) if S['kind'] == 'tree' else None
+
+# ---- wind attribute _SWAY on every LOD: x height share, y flex (distance from trunk axis vs crown radius), z phase
+cx, cy = (T['x'], T['y']) if T else (0.0, 0.0)
+crownR = float(np.percentile(np.linalg.norm(V0[:, :2] - np.array([cx, cy]), axis=1), 95)) or 0.1
+def sway(o):
+  vs = verts(o); a = o.data.attributes.new('_SWAY', 'FLOAT_VECTOR', 'POINT')
+  hs = np.clip(vs[:, 2] / max(H, 1e-3), 0, 1); fl = np.clip(np.linalg.norm(vs[:, :2] - np.array([cx, cy]), axis=1) / crownR, 0, 1)
+  ph = np.zeros(len(vs), np.float32)
+  bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()   # one phase per loose part (card / leaf cluster)
+  seen = np.full(len(vs), -1, np.int32); part = 0
+  for v in bm.verts:
+    if seen[v.index] >= 0: continue
+    st = [v]; seen[v.index] = part
+    while st:
+      u = st.pop()
+      for e in u.link_edges:
+        w = e.other_vert(u)
+        if seen[w.index] < 0: seen[w.index] = part; st.append(w)
+    part += 1
+  bm.free(); rp = np.random.default_rng(5).random(part).astype(np.float32); ph = rp[seen]
+  if S['kind'] == 'tree': fl = np.where(hs < 0.25, fl * hs / 0.25, fl)   # the trunk foot never bends
+  else: fl = np.maximum(fl, hs)                                        # herbs bend from the ground up
+  a.data.foreach_set('vector', np.stack([hs, fl, ph], 1).astype(np.float32).ravel()); return part
+notes['sway_parts'] = [sway(o) for o in (L0, L1) if o]
+
+root = bpy.data.objects.new(ID, None); sc.collection.objects.link(root)
+for nm, o in (('LOD0', L0), ('LOD1', L1)):
+  if o: o.name = '%s_%s' % (ID, nm); o.parent = root
+uses = []
+def use(u, at, **kw): d = {'use': u, 'at': [round(float(x), 3) for x in at]}; d.update(kw); uses.append(d)
+contents = [dict(c) for c in S.get('contents', [])]
+
+# ---- fruit
+F = S.get('fruit')
+if F:
+  fd = os.path.join(PH, F['scan']); bpy.ops.import_scene.gltf(filepath=os.path.join(fd, F['scan'] + '.gltf'))
+  fm = [o for o in sc.objects if o.type == 'MESH' and o.parent is None and o not in (L0, L1)]
+  for o in sc.objects: o.select_set(o in fm)
+  bpy.context.view_layer.objects.active = fm[0]
+  if len(fm) > 1: bpy.ops.object.join()
+  fr = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+  for o in list(sc.objects):
+    if o.type == 'EMPTY' and o != root: bpy.data.objects.remove(o, do_unlink=True)
+  fv = verts(fr); fc = (fv.min(0) + fv.max(0)) / 2; fr.data.transform(Matrix.Translation(Vector(-fc)))
+  fr.data.transform(Matrix.Scale(F['diam_m'] / float((fv.max(0) - fv.min(0))[:2].max()), 4))
+  dec = fr.modifiers.new('d', 'DECIMATE'); dec.ratio = min(1.0, F['tris'] / max(1, len(fr.data.polygons)))
+  bpy.ops.object.modifier_apply(modifier='d')
+  # where fruit hangs: outer shell of the crown, lower two thirds of the crown, under a leaf (fruit hang below foliage)
+  C = np.array([p.center[:] for p in lf0]) if lf0 else V0
+  ctr = C.mean(0); cz0, cz1 = np.percentile(C[:, 2], 5), np.percentile(C[:, 2], 98)
+  rad = np.linalg.norm((C - ctr) * np.array([1, 1, 0.8]), axis=1)
+  ok = (rad > np.percentile(rad, 55)) & (C[:, 2] < cz0 + 0.7 * (cz1 - cz0)) & (C[:, 2] > 0.9)
+  cand = C[ok]; rng.shuffle(cand_l := list(range(len(cand)))); picked = []
+  bvh = BVHTree.FromObject(L0, bpy.context.evaluated_depsgraph_get())
+  for i in cand_l:
+    p = cand[i] - np.array([0, 0, F['diam_m'] * 0.7])
+    if any(np.linalg.norm(p - q) < 0.22 for q in picked): continue
+    # not inside wood: nearest surface must be foliage, not bark
+    loc, nrm, fi, dist = bvh.find_nearest(Vector(p))
+    if fi is not None and L0.data.polygons[fi].material_index not in li0: continue
+    picked.append(p)
+    if len(picked) >= F['count']: break
+  stalk_mat = bpy.data.materials.new('fruit_stalk'); stalk_mat.diffuse_color = (0.09, 0.06, 0.03, 1)
+  for n, p in enumerate(picked):
+    o = fr.copy(); o.data = fr.data if n else fr.data; sc.collection.objects.link(o)
+    o.name = '%s_fruit_%02d_LOD0' % (ID, n)   # *_LOD0: shot and game keep it with the near LOD; o.location = Vector(p); o.rotation_euler = (rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), rng.uniform(0, 6.28))
+    s = rng.uniform(0.85, 1.1); o.scale = (s, s, s); o.parent = root
+    o['tw'] = json.dumps({'use': 'pick', 'content': F['id'], 'kind': 'food', 'kg': F['kg'], 'reach': 'ground' if p[2] < 2.1 else 'climb'})
+  bpy.data.objects.remove(fr, do_unlink=True)
+  reach = [p for p in picked if p[2] < 2.1]
+  notes['fruit'] = len(picked); notes['fruit_reachable_ground'] = len(reach)
+  if len(picked) < F['count'] * 0.6: issues.append('only %d of %d fruit found a hanging place' % (len(picked), F['count']))
+  if not reach: issues.append('no fruit reachable from the ground (<= 2.1 m): lower the crown band or add shake')
+  # fruit attached: every fruit's top within 6 cm of foliage
+  far = [n for n, p in enumerate(picked) if (lambda r: r[3] is None or r[3] > 0.06 + F['diam_m'])(bvh.find_nearest(Vector(p)))]
+  if far: issues.append('%d fruit float away from the foliage' % len(far))
+  for p in (reach[:4] or picked[:2]): use('pick', p, content=F['id'])
+  contents.append({'id': F['id'], 'kind': 'food', 'name': F['name'], 'uses': F['uses'], 'count': len(picked), 'kg_each': F['kg'], 'ripe_days': F.get('ripe_days')})
+
+# ---- trunk uses, mass and collider
+phys = {}
+if T:
+  r = T['r']; h = T['bark_top']; vol = math.pi * r * r * h * S.get('trunk_taper', 0.45)
+  kg = vol * S.get('wood_density', 650); phys = {'collider': {'shape': 'capsule', 'at': [T['x'], T['y'], 0], 'r': round(r, 3), 'h': round(min(h, 0.5 * H), 3)},
+          'trunk_r_m': round(r, 3), 'wood_kg': round(kg, 1), 'how': 'static rooted; falls along the cut when felled'}
+  use('fell', (T['x'] + r + 0.45, T['y'], 0.0), tool='axe', strokes=int(max(6, r * 220)))
+  use('climb', (T['x'] - r - 0.3, T['y'], 0.0), max_load_kg=round(min(160, kg * 0.6), 0))
+  use('shake', (T['x'], T['y'] + r + 0.4, 0.0), drops=S.get('fruit', {}).get('id'))
+  use('gather', (cx + crownR * 0.7, cy, 0.0), radius=round(crownR, 2))
+  use('rest_under', (cx - crownR * 0.6, cy + crownR * 0.3, 0.0), shade_r=round(crownR, 2))
+  if r < 0.03: issues.append('trunk section not found (r %.3f m)' % r)
+else:
+  phys = {'collider': {'shape': 'none', 'note': 'soft, walk-through, bends under feet'}, 'kg': round(0.25 * H, 3)}
+  for u in S['uses']:
+    if u not in [x['use'] for x in uses]: use(u, (0.18, 0.0, 0.0))
+for u in S['uses']:
+  if u not in [x['use'] for x in uses]: use(u, (0.3, 0.0, 0.0))
+yields = []
+for y in S.get('yields', []):
+  y = dict(y)
+  if y['id'].endswith('_log') and phys.get('wood_kg'): y['kg'] = phys['wood_kg']
+  yields.append(y)
+# use check: upright (crown centre over the base), on the ground, budget
+foot = V0[V0[:, 2] < 0.04 * H]
+if T and len(foot) and np.linalg.norm(V0[:, :2].mean(0) - foot[:, :2].mean(0)) > 0.35 * crownR + 0.1: issues.append('leans: crown centre far from its base')
+tris = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in sc.objects if o.type == 'MESH' and o.name.endswith(('LOD0', 'LOD1'))}
+ftris = sum(len(p.vertices) - 2 for p in L0.data.polygons) if False else (F['tris'] * notes.get('fruit', 0) if F else 0)
+notes['tris'] = tris; notes['fruit_tris'] = ftris
+if tris.get(ID + '_LOD0', 0) > 2.2 * S['src']['tris']: issues.append('LOD0 over budget: %d vs %d' % (tris[ID + '_LOD0'], S['src']['tris']))
+for o in (L0, L1):
+  if o and '_SWAY' not in o.data.attributes: issues.append('no wind attribute on ' + o.name)
+tw = {'kind': S['kind'], 'type': S['type'], 'name': S['name'], 'species': ID, 'uses': uses, 'contents': contents + yields,
+      'yields': [y['id'] for y in yields], 'stages': [{'stage': s, 'day': d, 'scale': sc_} for s, d, sc_ in S.get('stages', [])],
+      'seasons': S.get('seasons'), 'hazard': S.get('hazard'), 'physics': phys, 'wind': {'attr': '_SWAY', 'x': 'height share', 'y': 'flex', 'z': 'phase'},
+      'features': ['wind_sway', 'growth_stages'] + (['fruit'] if F else []), 'height_m': round(H, 3), 'source': 'Poly Haven CC0 scans: ' + S['src']['scan'] + ((', ' + F['scan']) if F else '')}
+root['tw'] = json.dumps(tw)
+for o in sc.objects: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True, export_attributes=True, export_apply=True)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa'))
+try:
+  import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '_bl.glb')))
+except Exception as e: issues.append('low_spec failed: %s' % e)
+fit = {'verdict': 'PASS' if not issues else 'FIX', 'issues': issues, 'notes': notes}
+json.dump({'fit': fit, 'function': {'how': 'plant'}, 'tw': tw}, open(os.path.join(OUT, 'fit.json'), 'w'), indent=1)
+print('PLANT', ID, fit['verdict'], json.dumps(notes)[:400], issues)

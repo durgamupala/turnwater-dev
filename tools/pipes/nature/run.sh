@@ -1,0 +1,129 @@
+#!/bin/bash
+# Living nature pipeline (plants + animals) on a pipeline pod (pod/setup.sh done; ComfyUI on :8188 for image animals):
+#   bash run.sh RESULTS_DIR [id ...]          (ids from nature/species.json; none = all)
+# plants : Poly Haven scan WITH its leaf cut-outs (phfetch.py) -> one plant of a set (pick.py) -> game budget
+#          (scatter/cards.py for trees, scatter/prep.py for herbs) -> plant.py (fruit, uses, yields, stages, wind, use check)
+# animals: real scan, or concept photo + TRELLIS.2 (props/generate.py, standing pose, legs visible) -> delight ->
+#          quad_rig.py (anatomy, skeleton, weights, gait + behaviour clips, rig gates)
+# both   : low sheen -> meshopt -> studio + field shots (real backplate where the thing lives) -> photo bar vs real
+#          photos with a real-scan control through the same renderer -> colour, top, sheen, paste, patches -> use_gate
+#          (ITEM_CHECKLIST.md) -> final/verdict.json
+set -eE; trap 'echo "RUN_FAIL line $LINENO: $BASH_COMMAND"' ERR
+W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; shift; IDS="$*"
+for f in $P/*.py $Q/*.py; do python3 -m py_compile $f; done
+n1=$(grep -c "<<'PY'$" $0); n2=$(grep -c '^PY$' $0); [ $n1 = $n2 ] || { echo "HEREDOC MISMATCH $n1 $n2"; exit 1; }
+BL=${BL:-$W/blender/blender}; GT=${GT:-"$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"}; SRCP=$(dirname $(dirname $P)); SRCP=$(dirname $SRCP)
+TEX=$SRCP/public/tex/pbr; SKY=$SRCP/public/sky; PH=$R/ph; mkdir -p $R/items $R/final $R/photo $PH
+python3 - "$P/species.json" "$R" $IDS <<'PY'
+import json, sys, os
+d = json.load(open(sys.argv[1])); R = sys.argv[2]; ids = sys.argv[3:]
+items = [dict(x, _cls='plant') for x in d['plants']] + [dict(x, _cls='animal') for x in d['animals']]
+items = [x for x in items if not ids or x['id'] in ids]
+json.dump(items, open(R + '/items.json', 'w'), indent=1)
+gen = [{'id': a['id'], 'name': a['name'], 'size': a.get('scale_to_total_m', 1.0), 'tris': 40000, 'prompt': a['src']['prompt'], 'avoid': a['src'].get('avoid', []),
+        'photo_query': a['photo']['query'].split('|')[0].strip()} for a in items if a['_cls'] == 'animal' and a['src'].get('gen') == 'image']
+json.dump({'style': d['animal_style'], 'props': gen}, open(R + '/gen.json', 'w'), indent=1)
+open(R + '/todo.txt', 'w').write('\n'.join('%s %s %s' % (x['_cls'], x['id'], x['src'].get('scan') or 'image') for x in items) + '\n')
+open(R + '/controls.txt', 'w').write('\n'.join(sorted({x['photo']['control_scan'] for x in items})) + '\n')
+print('ITEMS', len(items), 'image animals', len(gen))
+PY
+J() { python3 -c "import json,sys; x=next(i for i in json.load(open('$R/items.json')) if i['id']=='$1'); v=eval('x'+sys.argv[1]); print('' if v is None else v)" "$2" 2>/dev/null || true; }
+# image animals: concept photos (Z-Image, CLIP + real-photo typicality) -> TRELLIS.2 meshes
+if grep -q '"props": \[{' <(tr -d '\n ' < $R/gen.json) && [ "${NOGEN:-0}" != 1 ]; then
+  python3 $(dirname $P)/props/generate.py $R/gen.json $W/ComfyUI $R/gen --model ${MODEL3D:-trellis2} --cands ${CANDS:-2} --faces 80000 || echo "GEN FAIL"
+fi
+while read cls id scan; do
+  [ -z "$id" ] && continue; mkdir -p $R/items/$id
+  if [ "$scan" != image ]; then python3 $P/phfetch.py $scan $PH/$scan 1k > $R/items/$id/fetch.log 2>&1 || { echo "FETCH FAIL $id"; continue; }; fi
+  if [ $cls = plant ]; then
+    d=$R/items/$id/c0; mkdir -p $d; src=$PH/$scan/$scan.gltf; obj=$(J $id "['src'].get('object')")
+    if [ -n "$obj" ]; then $BL -b -P $P/pick.py -- $src $d/pick.glb $obj > $d/pick.log 2>&1; src=$d/pick.glb; fi
+    tris=$(J $id "['src']['tris']"); split=$(J $id "['src'].get('split', 0)")
+    if [ "$(J $id "['src']['path']")" = cards ]; then $BL -b -P $(dirname $P)/scatter/cards.py -- $src $d/base.glb $tris $id > $d/base.log 2>&1 || echo "CARDS FAIL $id"
+    else $BL -b -P $(dirname $P)/scatter/prep.py -- $src $d/base.glb $tris $id $split > $d/base.log 2>&1 || echo "PREP FAIL $id"; fi
+    $BL -b -P $P/plant.py -- $P/species.json $id $d/base.glb $PH $d/fit > $d/build.log 2>&1 || true
+    grep -h "^PLANT" $d/build.log || { echo "PLANT FAIL $id"; tail -3 $d/build.log; }
+  else
+    if [ "$scan" = image ]; then cands=$(ls $R/gen/$id/raw_*.glb 2>/dev/null || true); else cands=$PH/$scan/$scan.gltf; fi
+    k=0; for raw in $cands; do d=$R/items/$id/c$k; mkdir -p $d/fit; k=$((k + 1)); src=$raw
+      if [ "$scan" = image ]; then   # image-to-3D albedo carries the concept photo's light (people lesson: G 0.8 keeps contrast)
+        DELIGHT_G=0.8 $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
+      # scans: white-patch repair before rigging (delight can't round-trip a skinned, animated glb)
+      if [ "$scan" != image ]; then DELIGHT_MODE=patch $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
+      $BL -b -P $P/quad_rig.py -- $P/species.json $id $src $d/fit > $d/build.log 2>&1 || true
+      grep -h "^ANIMAL" $d/build.log | cut -c1-300 || { echo "RIG FAIL $id $k"; grep -m3 -E "Error|line [0-9]+" $d/build.log; }
+    done
+  fi
+  for d in $R/items/$id/c*; do g=$d/fit/${id}_bl.glb; [ -s $g ] || continue
+    if [ $cls = animal ]; then g=$d/fit/${id}_static_bl.glb; cp $d/delight_raw.json $d/fit/delight.json 2>/dev/null || true   # shots + texture gates on the rest-pose mesh
+    else DELIGHT_MODE=patch $BL -b -P $Q/delight.py -- $g $g $d/fit/delight.json > $d/delight.log 2>&1 || echo "DELIGHT FAIL $id"; fi
+    $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null 2>&1 || echo "PACK FAIL $id"
+    export BACKPLATE=$(J $id "['photo']['backplate']") CAM_ELEV=$(J $id "['photo']['cam_elev']")
+    $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id"
+    UPMASK=1 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
+    $BL -b -P $Q/blotch_audit.py -- $d/audit.json $g > $d/audit.log 2>&1 || echo "AUDIT FAIL $id"
+    echo "OK $id $(basename $d) $(grep -o '"verdict": "[A-Z]*"' $d/fit/fit.json | head -1)"
+  done
+done < $R/todo.txt
+# controls: real scans through the same shots (plants: the untouched scan itself; animals: a real scanned animal)
+mkdir -p $R/ctl
+[ "${CTL:-1}" = 1 ] && while read cs; do [ -z "$cs" ] && continue
+  python3 $P/phfetch.py $cs $PH/$cs 1k > /dev/null 2>&1; BP=$(python3 -c "import json; print(next(i['photo']['backplate'] for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))")
+  CE=$(python3 -c "import json; print(next(i['photo']['cam_elev'] for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))")
+  $BL -b -P $(dirname $P)/invent/ctl.py -- $PH/$cs/$cs.gltf $R/ctl/${cs}_bl.glb > $R/ctl/$cs.log 2>&1 \
+    && BACKPLATE=$BP CAM_ELEV=$CE $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $TEX $SKY $R/ctl/${cs}_shot.png late_afternoon 640 studio >> $R/ctl/$cs.log 2>&1 \
+    && BACKPLATE=$BP CAM_ELEV=$CE UPMASK=1 $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $TEX $SKY $R/ctl/${cs}_field.png late_afternoon 640 >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
+done < $R/controls.txt
+python3 - "$R" > $R/photo_items.json <<'PY'
+import json, sys, glob
+R = sys.argv[1]; out = []; seen = set()
+for it in json.load(open(R + '/items.json')):
+  ph = it['photo']; out.append({'id': it['id'], 'query': ph['query'], 'n': 24, 'not_title': ph.get('not_title', []), 'not': ph.get('not', []), 'renders': sorted(glob.glob('%s/items/%s/c*/field.png' % (R, it['id'])))})
+  cs = ph['control_scan']
+  if cs not in seen:
+    seen.add(cs); out.append({'id': 'control_' + cs, 'query': ph.get('control_query', ph['query']), 'n': 24, 'not_title': ph.get('not_title', []), 'renders': ['%s/ctl/%s_field.png' % (R, cs)], 'control': '%s/ctl/%s_field.png' % (R, cs)})
+print(json.dumps(out))
+PY
+[ "${PHOTO:-1}" = 1 ] && for t in 1 2 3; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; echo "PHOTO_REF try $t: $(tail -1 $R/photo_ref.log)"; sleep $((t * 120)); done
+grep -h "^PHOTO_REF" $R/photo_ref.log || true
+python3 -c "import json,sys,glob; R=sys.argv[1]; print(json.dumps([{'id': it['id'], 'query': it['photo']['query'], 'renders': sorted(glob.glob('%s/items/%s/c*/shot.png' % (R, it['id']))), 'tops': sorted(glob.glob('%s/items/%s/c*/field.png' % (R, it['id']))), 'glbs': sorted(glob.glob('%s/items/%s/c*/fit/%s_bl.glb' % (R, it['id'], it['id']))), 'top_control': '%s/ctl/%s_field.png' % (R, it['photo']['control_scan'])} for it in json.load(open(R + '/items.json'))]))" $R > $R/colour_items.json
+python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
+SRC_QA=$Q python3 - "$R" <<'PY'
+import json, sys, os, glob, shutil
+sys.path.insert(0, os.environ['SRC_QA']); import paste_gate as pg, use_gate
+R = sys.argv[1]; J = lambda p: json.load(open(p)) if os.path.exists(p) else {}
+ph = J(R + '/photo/photo_ref.json'); col = J(R + '/photo/colour.json'); out = {}
+for it in json.load(open(R + '/items.json')):
+  i = it['id']; ctl = ph.get('control_' + it['photo']['control_scan'], {}); c0r = (ctl.get('renders') or [{}])[0].get('p_photo') if ctl.get('verdict') == 'PASS' else None; rows = []
+  for d in sorted(glob.glob('%s/items/%s/c*' % (R, i))):
+    g = '%s/fit/%s_bl.glb' % (d, i)
+    if not os.path.exists(g): continue
+    fit = J(d + '/fit/fit.json').get('fit', {'verdict': 'MISSING', 'issues': ['no build']})
+    pr = next((x for x in ph.get(i, {}).get('renders', []) if x['render'] == d + '/field.png'), {'verdict': 'MISSING', 'issues': ['no photo check']})
+    pis = list(pr.get('issues', []))
+    if c0r is not None and pr.get('p_photo') is not None:   # realness relative to the real-scan control (LESSONS 11 Dec)
+      pis = [x for x in pis if not x.startswith('reads as a 3D render')]
+      if pr['p_photo'] < c0r - 0.5: pis.append('reads more like a render than the real-scan control (%+.1f vs %+.1f)' % (pr['p_photo'], c0r))
+    cr = next((x for x in col.get(i, {}).get('renders', []) if x['render'] == d + '/shot.png'), None)
+    tp = next((x for x in col.get(i, {}).get('tops', []) if x['render'] == d + '/field.png'), None)
+    sh = next((x for x in col.get(i, {}).get('sheen', []) if x['glb'] == g), None)
+    pa = pg.check(d + '/field.png', 'ground') if os.path.exists(d + '/field.png.up.png') else {'verdict': 'MISSING', 'issues': ['no mask']}
+    dl = J(d + '/fit/delight.json'); dls = dl if isinstance(dl, list) else dl.get('images', []) if isinstance(dl, dict) else []
+    gates = {'photo': 'PASS' if pr.get('verdict') and not pis else 'FAIL', 'colour': (cr or {}).get('verdict'), 'top': (tp or {}).get('verdict'), 'sheen': (sh or {}).get('verdict'),
+             'paste': pa.get('verdict'), 'patches': (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else 'PASS' if all(x.get('blotch_after', 0) < 0.01 and x.get('patches_after', 0) < 0.01 for x in dls) else 'FAIL') if dl else None,
+             'use': fit.get('verdict')}
+    ug = use_gate.check(g, None, gates); json.dump(ug, open(d + '/use_gate.json', 'w'), indent=1)
+    issues = ['build: ' + x for x in fit.get('issues', [])] + ['photo: ' + x for x in pis] + ['colour: ' + x for x in (cr or {}).get('issues', [])] + \
+             ['top: ' + x for x in (tp or {}).get('issues', [])] + ['pasted: ' + x for x in pa.get('issues', [])] + ['checklist: ' + x for x in ug['fails'] if not x.startswith('gate ')]
+    if ctl.get('verdict') != 'PASS': issues.append('control %s fails the photo bar: fix the shot first' % it['photo']['control_scan'])
+    rows.append({'cand': os.path.basename(d), 'gates': gates, 'use_gate': ug['verdict'], 'photo_rank': pr.get('clip_rank'), 'realness': pr.get('p_photo'), 'issues': issues, 'verdict': 'PASS' if not issues and ug['verdict'] == 'PASS' else 'FIX'})
+  rows.sort(key=lambda r: (r['verdict'] != 'PASS', len(r['issues'])))
+  out[i] = {'best': rows[0] if rows else None, 'all': rows, 'control': ctl.get('verdict')}
+  if rows:
+    d = '%s/items/%s/%s' % (R, i, rows[0]['cand'])
+    for f, nm in (('fit/%s.glb' % i, i + '.glb'), ('fit/fit.json', i + '_fit.json'), ('shot.png', i + '_shot.png'), ('field.png', i + '_field.png'), ('fit/poses.png', i + '_poses.png')):
+      if os.path.exists(d + '/' + f): shutil.copy(d + '/' + f, R + '/final/' + nm)
+json.dump(out, open(R + '/final/verdict.json', 'w'), indent=1)
+print('VERDICT', json.dumps({k: (v['best'] or {}).get('verdict') for k, v in out.items()}), 'controls', {k: v['control'] for k, v in out.items()})
+PY
+echo NATURE_DONE

@@ -480,6 +480,128 @@
     "light"
    ],
    "era_note": "era VII jet: cabin comforts, nav/landing lights, airstair"
+  },
+  "herb_food": {
+   "uses": [
+    "pick"
+   ],
+   "contents": {
+    "food": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "herb_food_fibre": {
+   "uses": [
+    "gather"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "tree_fruit": {
+   "uses": [
+    "pick",
+    "fell",
+    "climb",
+    "gather"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages",
+    "fruit"
+   ]
+  },
+  "tree": {
+   "uses": [
+    "fell",
+    "climb",
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "animal_wild_small": {
+   "uses_any": [
+    "trap",
+    "hunt",
+    "catch"
+   ],
+   "contents": {
+    "food": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:gallop"
+   ]
+  },
+  "animal_wild": {
+   "uses": [
+    "hunt"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:alert"
+   ]
+  },
+  "animal_farm": {
+   "uses": [
+    "herd",
+    "lead",
+    "feed"
+   ],
+   "contents": {
+    "food": 2,
+    "material": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:graze"
+   ]
+  },
+  "animal_mount": {
+   "uses": [
+    "ride",
+    "lead",
+    "feed"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:graze"
+   ]
   }
  },
  "brands": [

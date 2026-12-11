@@ -1,0 +1,365 @@
+# Nature pipeline, animal step (Blender, CPU): a four-legged animal mesh (real scan, or photo-grounded image-to-3D)
+# -> measured anatomy -> skeleton -> skin weights -> the animal's own motion clips (gaits + behaviours) -> gates -> glb.
+#   blender -b -P quad_rig.py -- SPECIES.json ID MESH.(gltf|glb) OUT_DIR
+#   -> OUT_DIR/ID_bl.glb (skinned, clips as glTF animations, root tw extras), OUT_DIR/fit.json, OUT_DIR/poses.png
+# How (and why):
+#  * orient: longest horizontal axis = body; the thin end is the tail (profile of section size along the body), head
+#    turned to -Y (the game's forward, same as people)
+#  * anatomy from the mesh itself: section profile along the body (centre line, back height, belly), tail start where
+#    the section drops under 35% of the body's, feet as ground blobs (falls back to body fractions when the legs are
+#    tucked, e.g. a crouched rat)
+#  * weights: scans/generated meshes are not watertight, where bone heat fails; a voxel-remeshed proxy is weighted
+#    with heat at ~2 m scale (heat's tolerances, same lesson as people/rig.py), then copied to the real mesh by
+#    nearest face; legs cannot leak across the midline; 4 influences per vertex (game skinning)
+#  * clips: real quadruped gait patterns (footfall order + duty factor from the biomechanics literature: walk = lateral
+#    4-beat, duty ~0.7; trot = diagonal pairs, duty ~0.45; gallop = rotary, duty ~0.3), feet planted by IK during
+#    stance (no sliding), swing arcs, body bob / roll, head counter-motion, tail follow-through; behaviours: idle
+#    (breathing, looking), graze/forage (snout to the ground), alert (head up, still), all baked to bones (FK)
+#  * gates (fit.json): weight coverage, cross-side leaks, IK reach (planted feet land on their marks), foot slide in
+#    stance, ground contact per frame, edge stretch / collapse over every clip (people bar: p98 <= 2.4)
+import bpy, bmesh, sys, os, json, math
+import numpy as np
+from mathutils import Vector, Matrix
+A = sys.argv[sys.argv.index('--') + 1:]; SPEC, ID, MESH, OUT = A[:4]
+S = next(a for a in json.load(open(SPEC))['animals'] if a['id'] == ID); B = S.get('body', {})
+os.makedirs(OUT, exist_ok=True); FPS = 30; issues = []; notes = {}
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = FPS
+(bpy.ops.import_scene.gltf if MESH.endswith(('.gltf', '.glb')) else bpy.ops.wm.obj_import)(filepath=MESH)
+ms = [o for o in sc.objects if o.type == 'MESH']
+for o in sc.objects: o.select_set(o in ms)
+bpy.context.view_layer.objects.active = ms[0]
+bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+if len(ms) > 1: bpy.ops.object.join()
+body = bpy.context.view_layer.objects.active; body.name = ID + '_mesh'
+for o in list(sc.objects):
+  if o != body: bpy.data.objects.remove(o, do_unlink=True)
+def V(o=None):
+  o = o or body; v = np.zeros(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', v); return v.reshape(-1, 3)
+def tf(M): body.data.transform(M); body.data.update()
+# ---- orient: body axis on Y (PCA of the horizontal spread), ground at z=0, centred
+P = V(); c = P[:, :2].mean(0); w, U = np.linalg.eigh(np.cov((P[:, :2] - c).T)); ax = U[:, np.argmax(w)]
+tf(Matrix.Translation((-c[0], -c[1], 0))); tf(Matrix.Rotation(math.atan2(ax[0], ax[1]), 4, 'Z'))
+NB = 40
+def profile(P):
+  y0, y1 = P[:, 1].min(), P[:, 1].max(); e = np.linspace(y0, y1, NB + 1); rows = []
+  for i in range(NB):
+    s = P[(P[:, 1] >= e[i]) & (P[:, 1] <= e[i + 1])]
+    if len(s) < 3: rows.append(None); continue
+    rows.append({'y': float((e[i] + e[i + 1]) / 2), 'z0': float(s[:, 2].min()), 'z1': float(s[:, 2].max()), 'x0': float(s[:, 0].min()), 'x1': float(s[:, 0].max()),
+                 'xc': float(np.median(s[:, 0])), 'zc': float((s[:, 2].min() + s[:, 2].max()) / 2)})
+  for i in range(NB):   # fill empty bins from neighbours
+    if rows[i] is None: rows[i] = dict(next(r for r in (rows[i - 1:i] + rows[i + 1:]) if r)); rows[i]['y'] = float((e[i] + e[i + 1]) / 2)
+  return rows
+def size(r): return (r['z1'] - r['z0']) * (r['x1'] - r['x0'])
+R = profile(V()); sz = np.array([size(r) for r in R]); big = sz.max()
+# facing: the thinner end is the tail (3 end bins each side); head goes to -Y
+f = sz[:3].mean(); b = sz[-3:].mean(); face = S.get('facing', 'auto')
+flip = (f < b) if face == 'auto' else (face == '+y')
+if flip: tf(Matrix.Rotation(math.pi, 4, 'Z')); R = profile(V()); sz = np.array([size(r) for r in R])
+P = V(); mn, mx = P.min(0), P.max(0)
+if S.get('scale_to_total_m'):
+  k = S['scale_to_total_m'] / float(mx[1] - mn[1]); tf(Matrix.Scale(k, 4)); notes['scale_applied'] = round(k, 3)
+P = V(); tf(Matrix.Translation((0, 0, -float(P[:, 2].min())))); P = V(); mn, mx = P.min(0), P.max(0); R = profile(P); sz = np.array([size(r) for r in R])
+H = float(mx[2]); TOT = float(mx[1] - mn[1])
+# tail: from the back end, bins thinner than 35% of the biggest section
+it = NB
+if B.get('tail', True):
+  while it > NB // 2 and sz[it - 1] < 0.35 * sz.max(): it -= 1
+yH, yT = R[0]['y'] - (R[1]['y'] - R[0]['y']) / 2, R[it - 1]['y'] + (R[1]['y'] - R[0]['y']) / 2   # snout tip, rump end
+Lb = yT - yH; notes.update({'total_m': round(TOT, 3), 'body_m': round(Lb, 3), 'height_m': round(H, 3), 'tail_bins': NB - it, 'flipped': bool(flip)})
+def at(y):   # interpolated section at y
+  ys = np.array([r['y'] for r in R]); i = int(np.clip(np.searchsorted(ys, y), 1, NB - 1)); t = float(np.clip((y - ys[i - 1]) / (ys[i] - ys[i - 1] + 1e-9), 0, 1))
+  return {k: R[i - 1][k] * (1 - t) + R[i][k] * t for k in ('z0', 'z1', 'x0', 'x1', 'xc', 'zc')}
+fr = B.get('fractions', {}); f_head = fr.get('head', 0.2); f_neck = fr.get('neck', 0.12); f_sh = fr.get('shoulder', 0.3); f_hip = fr.get('hip', 0.82)
+yS, yP = yH + f_sh * Lb, yH + f_hip * Lb; yN = yH + f_head * Lb; yC = yH + (f_head + f_neck) * Lb
+# ---- feet: ground blobs (verts in the lowest 12% of height) on a grid -> components
+feet = None; low = P[P[:, 2] < 0.12 * H]
+if len(low) > 20:
+  g = max(Lb / 40, 1e-4); ij = np.floor((low[:, :2] - low[:, :2].min(0)) / g).astype(int); occ = {}
+  for p_, q in zip(map(tuple, ij), low): occ.setdefault(p_, []).append(q)
+  seen = set(); comps = []
+  for k0 in occ:
+    if k0 in seen: continue
+    st = [k0]; seen.add(k0); cc = []
+    while st:
+      u = st.pop(); cc += occ[u]
+      for d in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+        v_ = (u[0] + d[0], u[1] + d[1])
+        if v_ in occ and v_ not in seen: seen.add(v_); st.append(v_)
+    comps.append(np.array(cc))
+  # feet only: blobs under the trunk, off the midline (a tail lying on the ground made a 'hind foot' on the midline, 26 cm back)
+  hwb = max(1e-4, float(np.abs(P[:, 0]).max()))
+  comps = [c_ for c_ in comps if len(c_) > 0.02 * len(low) and yH + 0.1 * Lb < c_[:, 1].mean() < yT and abs(c_[:, 0].mean()) > 0.12 * hwb]
+  cs = [c_[:, :2].mean(0) for c_ in comps]
+  if len(cs) >= 4:
+    cs = sorted(cs, key=lambda p: p[1]); fr_, hd_ = sorted(cs[:2], key=lambda p: p[0]), sorted(cs[-2:], key=lambda p: p[0])
+    if fr_[0][0] < 0 < fr_[1][0] and hd_[0][0] < 0 < hd_[1][0] and hd_[0][1] - fr_[0][1] > 0.3 * Lb:
+      feet = {'FR': fr_[0], 'FL': fr_[1], 'HR': hd_[0], 'HL': hd_[1]}   # head at -Y, so +X is the animal's left
+if feet is None:   # tucked legs (crouched scans): feet under shoulder/hip at 60% of the body half-width
+  sS, sP = at(yS), at(yP)
+  feet = {'FL': np.array([0.6 * sS['x1'], yS]), 'FR': np.array([0.6 * sS['x0'], yS]), 'HL': np.array([0.6 * sP['x1'], yP]), 'HR': np.array([0.6 * sP['x0'], yP])}
+  notes['feet'] = 'fallback (legs tucked or fused)'
+else: notes['feet'] = 'measured ground blobs'
+# ---- skeleton
+arm = bpy.data.armatures.new(ID + '_rig'); rig = bpy.data.objects.new(ID + '_rig', arm); sc.collection.objects.link(rig)
+bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); E = arm.edit_bones
+def bone(n, h, t, par=None, conn=False, deform=True):
+  b_ = E.new(n); b_.head = Vector(h); b_.tail = Vector(t); b_.use_deform = deform
+  if par: b_.parent = E[par]; b_.use_connect = conn
+  return b_
+def spine_pt(y, up=0.0): s = at(y); return (s['xc'], y, s['z0'] + (0.55 + up) * (s['z1'] - s['z0']))
+bone('root', (0, (yS + yP) / 2, 0), (0, (yS + yP) / 2 - 0.25 * Lb, 0), deform=False)
+bone('pelvis', spine_pt(yP), spine_pt(yP - 0.12 * Lb), 'root')
+ns = 3; ys_ = np.linspace(yP - 0.12 * Lb, yC, ns + 1); prev = 'pelvis'
+for i in range(ns): bone('spine_%d' % i, spine_pt(ys_[i]), spine_pt(ys_[i + 1]), prev, True); prev = 'spine_%d' % i
+bone('neck', spine_pt(yC), spine_pt(yN, 0.1), prev, True); bone('head', spine_pt(yN, 0.1), (at(yH + 0.02 * Lb)['xc'], yH, at(yH + 0.02 * Lb)['zc']), 'neck', True)
+tails = []
+if it < NB:
+  tb = list(range(it - 1, NB)); nt = int(np.clip(len(tb) // 2, 2, 6)); idx = np.linspace(0, len(tb) - 1, nt + 1).astype(int); prev = 'pelvis'
+  for i in range(nt):
+    a_, b2 = R[tb[idx[i]]], R[tb[idx[i + 1]]]; n_ = 'tail_%d' % i
+    bone(n_, (a_['xc'], a_['y'], a_['zc']), (b2['xc'], b2['y'] if i < nt - 1 else yT + (TOT - (yT - yH)) * 0.98, b2['zc']), prev, i > 0); prev = n_; tails.append(n_)
+legs = {}
+for k_, p in feet.items():
+  front = k_[0] == 'F'; side = 1 if k_[1] == 'L' else -1; ya = yS if front else yP; s = at(ya)
+  # hip / shoulder joints sit deep in the body (real anatomy: acetabulum and scapula pivot ~halfway up the trunk); a
+  # leg starting at the belly line was too short to walk (rat: 2.8 cm leg, 1.5 cm max stride)
+  top = Vector((side * 0.45 * abs((s['x1'] if side > 0 else s['x0'])), p[1], s['z0'] + 0.5 * (s['z1'] - s['z0'])))
+  ank = Vector((p[0], p[1], 0.06 * max(top.z, 1e-3))); toe = ank + Vector((0, -0.25 * max(top.z, 1e-3), -ank.z * 0.8))
+  mid = (top + ank) / 2 + Vector((0, (0.2 if front else -0.24) * top.z, 0))   # folded rest pose: elbow back, stifle forward (reach to stride)
+  u, l, ft = 'leg_%s_upper' % k_, 'leg_%s_lower' % k_, 'foot_%s' % k_
+  bone(u, top, mid, 'spine_%d' % (ns - 1) if front else 'pelvis'); bone(l, mid, ank, u, True); bone(ft, ank, toe, l, True)
+  legs[k_] = {'upper': u, 'lower': l, 'foot': ft, 'ank': ank.copy(), 'toe': toe.copy(), 'pole': mid + Vector((0, (0.8 if front else -0.8) * top.z, 0)), 'len': (top - mid).length + (mid - ank).length, 'top': top.copy()}
+for b_ in E: b_.roll = 0
+bpy.ops.object.mode_set(mode='OBJECT')
+notes['bones'] = len(arm.bones)
+# ---- weights: voxel proxy (watertight) -> heat at ~2 m scale -> nearest-face transfer to the real mesh
+prox = body.copy(); prox.data = body.data.copy(); sc.collection.objects.link(prox); prox.name = 'proxy'
+for m_ in list(prox.modifiers): prox.modifiers.remove(m_)
+rm = prox.modifiers.new('r', 'REMESH'); rm.mode = 'VOXEL'; rm.voxel_size = TOT / 90; rm.use_smooth_shade = True
+bpy.context.view_layer.objects.active = prox; bpy.ops.object.select_all(action='DESELECT'); prox.select_set(True); bpy.ops.object.modifier_apply(modifier='r')
+bm = bmesh.new(); bm.from_mesh(prox.data); parts = []; seen = set()   # largest shell only
+for v_ in bm.verts:
+  if v_.index in seen: continue
+  st = [v_]; seen.add(v_.index); cc = [v_.index]
+  while st:
+    u = st.pop()
+    for e_ in u.link_edges:
+      w_ = e_.other_vert(u)
+      if w_.index not in seen: seen.add(w_.index); st.append(w_); cc.append(w_.index)
+  parts.append(cc)
+keep = set(max(parts, key=len)); bmesh.ops.delete(bm, geom=[v_ for v_ in bm.verts if v_.index not in keep], context='VERTS'); bm.to_mesh(prox.data); bm.free()
+k2 = 2.0 / TOT; prox.scale = rig.scale = (k2, k2, k2)
+bpy.ops.object.select_all(action='DESELECT'); prox.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
+bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+prox.parent = None; prox.scale = rig.scale = (1, 1, 1); prox.matrix_world = Matrix.Identity(4); rig.matrix_world = Matrix.Identity(4)
+for m_ in list(prox.modifiers): prox.modifiers.remove(m_)
+pv = V(prox); wsum = np.zeros(len(pv));
+for g_ in prox.vertex_groups:
+  for v_ in prox.data.vertices:
+    for gg in v_.groups:
+      if gg.group == g_.index: wsum[v_.index] += gg.weight
+notes['proxy_cov'] = round(float((wsum > 0.01).mean()), 4)
+if (wsum > 0.01).mean() < 0.98:   # heat failed on part of the proxy: envelope weights fill the gaps
+  issues.append('heat weights covered only %.0f%% of the proxy' % (100 * (wsum > 0.01).mean()))
+for b_ in arm.bones:
+  if b_.use_deform: body.vertex_groups.new(name=b_.name)
+dt = body.modifiers.new('dt', 'DATA_TRANSFER'); dt.object = prox; dt.use_vert_data = True; dt.data_types_verts = {'VGROUP_WEIGHTS'}; dt.vert_mapping = 'POLYINTERP_NEAREST'
+dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
+bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='dt')
+bpy.data.objects.remove(prox, do_unlink=True)
+# no cross-side legs; normalise; 4 influences
+BV = V(); W = np.zeros((len(BV), len(body.vertex_groups)), np.float32)
+for v_ in body.data.vertices:
+  for gg in v_.groups: W[v_.index, gg.group] = gg.weight
+gn = [g_.name for g_ in body.vertex_groups]; hw = max(1e-4, float(np.abs(BV[:, 0]).max()))
+leak = 0.0
+for j, n_ in enumerate(gn):
+  if n_.startswith(('leg_', 'foot_')):
+    side = 1 if n_.split('_')[1][1] == 'L' else -1; wrong = side * BV[:, 0] < -0.15 * hw
+    leak += float(W[wrong, j].sum()); W[wrong, j] = 0
+tot = W.sum(1); empty = tot < 1e-4
+if empty.any():   # unweighted bits: nearest bone by distance to its segment
+  segs = [(gn.index(b_.name), Vector(b_.head_local), Vector(b_.tail_local)) for b_ in arm.bones if b_.use_deform]
+  for i in np.where(empty)[0]:
+    p_ = Vector(BV[i]); best = min(segs, key=lambda s_: (p_ - (s_[1] + (s_[2] - s_[1]) * max(0, min(1, (p_ - s_[1]).dot(s_[2] - s_[1]) / max(1e-9, (s_[2] - s_[1]).length_squared))))).length); W[i, best[0]] = 1
+notes['coverage_before_fill'] = round(float(1 - empty.mean()), 4); notes['cross_side_leak'] = round(leak / max(1e-6, float(W.sum())), 4)
+if empty.mean() > 0.05: issues.append('%.0f%% of the mesh had no weights after transfer' % (100 * empty.mean()))
+# paws and hooves ride on their foot bone only: shared with the shin, they dipped into the ground whenever the shin
+# tilted (rat walk -5 mm on an 8 cm animal)
+for k_, L in legs.items():
+  jf = gn.index(L['foot']); a2 = np.array(L['ank'][:]); zt = 1.2 * a2[2] + 0.015 * H
+  near = (BV[:, 2] < 2.2 * zt) & (np.linalg.norm(BV[:, :2] - a2[:2], axis=1) < 0.4 * L['len'])
+  t2 = np.clip((2.2 * zt - BV[near, 2]) / (1.2 * zt), 0, 1)[:, None]   # full foot below zt, blended up to 2.2 zt (a hard edge stretched the ankle skin, p98 2.4)
+  oh = np.zeros_like(W[near]); oh[:, jf] = 1; W[near] = W[near] * (1 - t2) + oh * t2
+o4 = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, o4, 0, 1); W /= W.sum(1, keepdims=True)
+for g_ in body.vertex_groups: g_.remove(list(range(len(BV))))
+for j, g_ in enumerate(body.vertex_groups):
+  nz = np.where(W[:, j] > 1e-4)[0]
+  for i in nz: g_.add([int(i)], float(W[i, j]), 'REPLACE')
+body.parent = rig; md = body.modifiers.new('arm', 'ARMATURE'); md.object = rig
+# ---- clips: IK targets + poles, keyed per gait, baked to bones
+bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='POSE'); PB = rig.pose.bones
+tg = {}
+for k_, L in legs.items():
+  t_ = bpy.data.objects.new('ik_' + k_, None); sc.collection.objects.link(t_); t_.location = L['ank']
+  p_ = bpy.data.objects.new('pole_' + k_, None); sc.collection.objects.link(p_); p_.location = L['pole']
+  c_ = PB[L['lower']].constraints.new('IK'); c_.target = t_; c_.pole_target = p_; c_.chain_count = 2; c_.pole_angle = -math.pi / 2
+  # the foot keeps its own world orientation (planted flat): as a plain child of the shin, the toe dug into the ground
+  # whenever the shin tilted (rat walk sank 6 mm)
+  t_.rotation_mode = 'QUATERNION'; t_.rotation_quaternion = (rig.matrix_world @ arm.bones[L['foot']].matrix_local).to_quaternion()
+  cr = PB[L['foot']].constraints.new('COPY_ROTATION'); cr.target = t_; cr.target_space = 'WORLD'; cr.owner_space = 'WORLD'
+  tg[k_] = t_
+for pb in PB: pb.rotation_mode = 'XYZ'
+LEG = float(np.mean([L['len'] for L in legs.values()])); HH = float(np.mean([(L['top'] - L['ank']).z for L in legs.values()]))
+# the longest stride a planted foot can reach: hip height HH, leg reach 0.97 LEG (real gallops add flight + back flex)
+SMAX = 2 * math.sqrt(max(1e-9, (0.97 * LEG) ** 2 - HH ** 2)); notes['leg_m'] = round(LEG, 4); notes['hip_h_m'] = round(HH, 4); notes['stride_max_m'] = round(SMAX, 4)
+GAITS = {   # footfall phase per foot (fraction of the cycle), duty factor, stride x leg length, cycle seconds scale, body motion
+  'walk':   {'ph': {'HL': 0.0, 'FL': 0.25, 'HR': 0.5, 'FR': 0.75}, 'duty': 0.68, 'froude': 0.25, 'lift': 0.18, 'bob': 0.012, 'flex': 0.0},
+  'trot':   {'ph': {'HL': 0.0, 'FR': 0.0, 'HR': 0.5, 'FL': 0.5}, 'duty': 0.45, 'froude': 1.0, 'crouch': 0.05, 'lift': 0.26, 'bob': 0.02, 'flex': 0.0},
+  'gallop': {'ph': {'HL': 0.0, 'HR': 0.1, 'FR': 0.45, 'FL': 0.55}, 'duty': 0.3, 'froude': 3.0, 'crouch': 0.15, 'lift': 0.32, 'bob': 0.04, 'flex': 0.12}}
+clips = {}; rest_ank = {k_: L['ank'].copy() for k_, L in legs.items()}
+def key_all(f_):
+  for t_ in tg.values(): t_.keyframe_insert('location', frame=f_); t_.keyframe_insert('rotation_quaternion', frame=f_)
+  for pb in PB: pb.keyframe_insert('location', frame=f_); pb.keyframe_insert('rotation_euler', frame=f_)
+def reset():
+  for k_, t_ in tg.items(): t_.location = rest_ank[k_]
+  for pb in PB: pb.location = (0, 0, 0); pb.rotation_euler = (0, 0, 0)
+def head_chain(pitch, yaw=0.0):   # spread a head pitch/yaw over spine_2, neck, head
+  for n_, s_ in (('spine_%d' % (ns - 1), 0.08), ('neck', 0.52), ('head', 0.4)): PB[n_].rotation_euler = (pitch * s_, 0, yaw * s_)   # the chest carries the front legs: keep it nearly still
+def tail_wave(t, amp, freq=1.0):
+  for i, n_ in enumerate(tails): PB[n_].rotation_euler = (amp * 0.3 * (0.5 + 0.5 * math.sin(2 * math.pi * (freq * t - 0.12 * i))), 0, amp * math.sin(2 * math.pi * (freq * t - 0.15 * i)))   # tails lift and sway, never dig into the ground
+foot_err = {}; slide = {}
+for g_, G in GAITS.items():
+  if g_ not in B.get('gaits', ['walk', 'trot', 'gallop']): continue
+  # real speed and stride by dynamic similarity (Alexander 1984: animals of any size move alike at equal Froude number
+  # Fr = v^2 / (g h); relative stride lambda/h = 2.3 Fr^0.3; walk Fr ~0.25, trot ~1, gallop ~3): the cycle keeps the
+  # real stride FREQUENCY; the stride is what the legs can reach (a gallop runs crouched, hips 15% lower), so a
+  # shortfall shows as a slower speed and the speed gate catches it
+  Fr = G['froude']; v_real = math.sqrt(Fr * 9.81 * HH); lam = 2.3 * Fr ** 0.3 * HH; T = lam / v_real
+  crouch = G.get('crouch', 0.0); hh_ = HH * (1 - crouch); smax_ = 2 * math.sqrt(max(1e-9, (0.97 * LEG) ** 2 - hh_ ** 2))
+  st_ = min(lam, smax_); nF = max(8, int(round(T * FPS))); T = nF / FPS; speed = st_ / T
+  act = bpy.data.actions.new(g_); rig.animation_data_create(); rig.animation_data.action = act
+  for t_ in tg.values(): t_.animation_data_create(); t_.animation_data.action = bpy.data.actions.new(g_ + '_ik_' + t_.name)
+  for f_ in range(nF + 1):
+    u = f_ / nF; reset()
+    for k_, L in legs.items():
+      ph = (u - G['ph'][k_]) % 1.0; d = G['duty']; a0 = rest_ank[k_]
+      if ph < d: y_ = -st_ / 2 + st_ * ph / d; z_ = a0.z                     # stance: foot planted, body moves over it (in place: foot slides back at body speed)
+      else: q = (ph - d) / (1 - d); y_ = st_ / 2 - st_ * q; z_ = a0.z + G['lift'] * LEG * math.sin(math.pi * q)
+      tg[k_].location = (a0.x, a0.y + y_, z_)
+    PB['root'].location = (0, 0, 0)
+    PB['pelvis'].location = (0, 0, -crouch * HH - G['bob'] * LEG * (0.5 + 0.5 * math.cos(4 * math.pi * u)))   # bone-local Z = up for a level bone (roll 0): the body only dips
+    # back flex is capped so the shoulders move < 8% of a leg (rat gallop: uncapped flex lifted the shoulders 40% of a leg)
+    FX = min(G['flex'], 0.08 * LEG / (0.5 * Lb))
+    PB['pelvis'].rotation_euler = (FX * math.sin(2 * math.pi * u), 0, 0.04 * math.sin(2 * math.pi * u))
+    for i in range(ns): PB['spine_%d' % i].rotation_euler = (-FX * 0.6 * math.sin(2 * math.pi * u + 0.6 * i), 0.02 * math.sin(2 * math.pi * u), 0)
+    head_chain(0.06 * math.cos(4 * math.pi * u)); tail_wave(u, 0.18 + G['flex'])
+    key_all(f_)
+  clips[g_] = {'frames': nF + 1, 'seconds': round(nF / FPS, 3), 'speed_mps': round(speed, 3), 'speed_real_mps': round(v_real, 3), 'stride_m': round(st_, 4), 'stride_real_m': round(lam, 4), 'loop': True, 'root_motion': 'in place; move the animal at speed_mps'}
+def still_clip(name, secs, fn):
+  nF = int(secs * FPS); act = bpy.data.actions.new(name); rig.animation_data.action = act
+  for t_ in tg.values(): t_.animation_data.action = bpy.data.actions.new(name + '_ik_' + t_.name)
+  for f_ in range(nF + 1): reset(); fn(f_ / nF); key_all(f_)
+  clips[name] = {'frames': nF + 1, 'seconds': secs, 'speed_mps': 0, 'loop': True}
+still_clip('idle', 4.0, lambda u: (PB['spine_0'].rotation_euler.__setitem__(0, 0.015 * math.sin(2 * math.pi * 3 * u)), head_chain(0.05 * math.sin(2 * math.pi * u), 0.35 * math.sin(2 * math.pi * u)), tail_wave(u, 0.12)))
+# graze / forage: the snout goes to the ground; the pitch is solved from the head bone's height
+hp = Vector(arm.bones['head'].tail_local); pv_ = Vector(arm.bones['spine_%d' % (ns - 1)].head_local)
+dn = -math.asin(min(1.0, max(0.0, (hp.z - 0.02 * H) / max(1e-6, (hp - pv_).length)))) * 1.1
+still_clip('graze', 4.0, lambda u: (head_chain(dn * (0.85 + 0.15 * math.sin(2 * math.pi * 2 * u)), 0.15 * math.sin(2 * math.pi * u)), tail_wave(u, 0.08)))
+still_clip('alert', 2.0, lambda u: (head_chain(-0.25, 0.2 * math.sin(2 * math.pi * u)), tail_wave(u, 0.03)))
+# ---- bake every clip to bones (visual keying through IK), then drop IK
+bakes = {}
+for name in list(clips):
+  rig.animation_data.action = bpy.data.actions[name]
+  for k_, t_ in tg.items(): t_.animation_data.action = bpy.data.actions[name + '_ik_' + t_.name]
+  sc.frame_start, sc.frame_end = 0, clips[name]['frames'] - 1
+  # gates measured here, while IK targets exist: reach (ankle on its mark), slide in stance, ground, stretch
+  rest_e = None; me0 = body.data; ed = np.array([e_.vertices[:] for e_ in me0.edges]); r0 = V()
+  rl = np.linalg.norm(r0[ed[:, 0]] - r0[ed[:, 1]], axis=1); okE = rl > 1e-3 * TOT
+  worst = {}; errs = []; st_max = []; col_min = []; zmins = []; prev_ank = {}
+  for f_ in range(0, clips[name]['frames'], max(1, clips[name]['frames'] // 12)):
+    sc.frame_set(f_); dg = bpy.context.evaluated_depsgraph_get()
+    for k_, L in legs.items():
+      a_ = rig.matrix_world @ rig.pose.bones[L['lower']].tail; errs.append((a_ - tg[k_].matrix_world.translation).length / LEG)
+      if errs[-1] > 0.06: worst.setdefault('reach', []).append((f_, k_, round(errs[-1], 2), [round(x, 3) for x in tg[k_].matrix_world.translation]))
+    ev = body.evaluated_get(dg); m_ = ev.to_mesh(); pe = np.array([v_.co[:] for v_ in m_.vertices]); ev.to_mesh_clear()
+    if len(pe) == len(r0):
+      el = np.linalg.norm(pe[ed[:, 0]] - pe[ed[:, 1]], axis=1); ratio = el[okE] / rl[okE]; st_max.append(float(np.percentile(ratio, 98))); col_min.append(float(np.percentile(ratio, 1)))
+      zmins.append(float(pe[:, 2].min()))
+      if zmins[-1] < -0.04 * H: iv = int(np.argmin(pe[:, 2])); worst.setdefault('sink', []).append((f_, round(zmins[-1], 4), gn[int(np.argmax(W[iv]))], [round(float(x), 3) for x in r0[iv]]))
+  clips[name]['gate'] = {'reach_err_max': round(max(errs), 3), 'stretch_p98': round(max(st_max), 2) if st_max else None, 'collapse_p1': round(min(col_min), 2) if col_min else None,
+                         'ground_min_m': round(min(zmins), 4) if zmins else None, 'worst': {k: v[:3] for k, v in worst.items()}}
+  rig.select_set(True); bpy.context.view_layer.objects.active = rig
+  bpy.ops.nla.bake(frame_start=0, frame_end=clips[name]['frames'] - 1, only_selected=False, visual_keying=True, clear_constraints=False, use_current_action=True, bake_types={'POSE'})
+  bakes[name] = rig.animation_data.action
+for pb in PB:
+  for c_ in list(pb.constraints): pb.constraints.remove(c_)
+for t_ in list(tg.values()): bpy.data.objects.remove(bpy.data.objects['pole_' + t_.name[3:]], do_unlink=True); bpy.data.objects.remove(t_, do_unlink=True)
+for a_ in list(bpy.data.actions):
+  if '_ik_' in a_.name: bpy.data.actions.remove(a_)
+# gates over all clips
+for n_, c_ in clips.items():
+  g = c_['gate']
+  sp = (S.get('speeds_mps') or {}).get(n_)
+  if c_.get('speed_mps') and c_['speed_mps'] < 0.6 * c_['speed_real_mps']: issues.append('%s: legs reach only %.0f%% of the real stride (%.2f of %.2f m/s): the mesh hides the legs (crouched/folded scan)' % (n_, 100 * c_['speed_mps'] / c_['speed_real_mps'], c_['speed_mps'], c_['speed_real_mps']))
+  if sp and c_.get('speed_mps') and not (0.5 * sp < c_['speed_mps'] < 2 * sp): issues.append('%s: %.2f m/s vs %.2f m/s measured for the real species' % (n_, c_['speed_mps'], sp))
+  if g['reach_err_max'] > 0.06: issues.append('%s: a planted foot misses its mark by %.0f%% of leg length (legs too short for the stride?)' % (n_, 100 * g['reach_err_max']))
+  if g['stretch_p98'] and g['stretch_p98'] > 2.4: issues.append('%s: skin stretch p98 %.2f > 2.4' % (n_, g['stretch_p98']))
+  if g['collapse_p1'] is not None and g['collapse_p1'] < 0.2: issues.append('%s: skin collapses (p1 %.2f < 0.2)' % (n_, g['collapse_p1']))
+  if g['ground_min_m'] is not None and g['ground_min_m'] < -0.04 * H: issues.append('%s: sinks into the ground (%.3f m)' % (n_, g['ground_min_m']))
+if notes['cross_side_leak'] > 0.1: issues.append('heat gave %.0f%% of the weight to the wrong side (removed, but the proxy is suspect)' % (100 * notes['cross_side_leak']))
+# ---- NLA: one strip per clip so the glTF exporter writes every action as its own animation
+for n_, a_ in bakes.items():
+  tr = rig.animation_data.nla_tracks.new(); tr.name = n_; tr.strips.new(n_, 0, a_); tr.mute = True
+rig.animation_data.action = None
+# ---- what it is, how it is used, what it gives
+cent = Vector((0, (yS + yP) / 2, 0.55 * H))
+uses = [{'use': u, 'at': [0.0, round((yS + yP) / 2, 3), round(0.5 * H, 3)]} for u in S['uses']]
+for u in uses:
+  if u['use'] in ('ride', 'mount'): u['at'] = [0.0, round((yS + yP) / 2 - 0.05 * Lb, 3), round(float(at((yS + yP) / 2)['z1']), 3)]
+  if u['use'] in ('milk',): u['at'] = [round(0.3 * hw, 3), round(yP - 0.1 * Lb, 3), round(0.35 * H, 3)]
+  if u['use'] in ('lead', 'halter'): u['at'] = [0.0, round(yN, 3), round(float(at(yN)['zc']), 3)]
+phys = {'mass_kg': S.get('mass_kg'), 'collider': {'shape': 'capsule', 'axis': 'y', 'r': round(0.5 * float(at((yS + yP) / 2)['z1'] - at((yS + yP) / 2)['z0']), 3), 'length': round(Lb, 3), 'centre': [0, round((yS + yP) / 2, 3), round(0.55 * H, 3)]}}
+tw = {'kind': 'animal', 'type': S['type'], 'name': S['name'], 'species': ID, 'uses': uses, 'contents': S.get('yields', []), 'yields': [y['id'] for y in S.get('yields', [])],
+      'behaviour': S.get('behaviour'), 'clips': clips, 'physics': phys, 'features': ['clips:' + n_ for n_ in clips] + ['skinned', 'ik_feet:' + ','.join(sorted(legs))],
+      'foot_bones': {k_: L['foot'] for k_, L in legs.items()}, 'source': S['src']}
+root = bpy.data.objects.new(ID, None); sc.collection.objects.link(root); rig.parent = root; root['tw'] = json.dumps(tw)
+bpy.ops.object.mode_set(mode='OBJECT')
+# ---- contact sheet: rest + a frame of each clip (Workbench-free: tiny Cycles renders on CPU)
+try:
+  sc.render.engine = 'CYCLES'; sc.cycles.samples = 8; sc.render.resolution_x, sc.render.resolution_y = 320, 240
+  w_ = bpy.data.worlds.new('w'); sc.world = w_; w_.use_nodes = True; w_.node_tree.nodes['Background'].inputs[1].default_value = 0.6
+  sl = bpy.data.objects.new('sl', bpy.data.lights.new('sl', 'SUN')); sc.collection.objects.link(sl); sl.data.energy = 4; sl.rotation_euler = (0.7, 0.2, 0.8)
+  cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
+  cam.location = (TOT * 1.3, (yS + yP) / 2 - TOT * 1.0, H * 1.2 + TOT * 0.45); d_ = Vector((0, (yS + yP) / 2, 0.4 * H)) - cam.location; cam.rotation_euler = d_.to_track_quat('-Z', 'Y').to_euler()
+  from PIL import Image
+  tiles = []
+  for n_ in ['rest'] + list(clips):
+    for tr in rig.animation_data.nla_tracks: tr.mute = (tr.name != n_)
+    sc.frame_set(int(clips[n_]['frames'] * 0.3) if n_ in clips else 0)
+    p_ = os.path.join(OUT, '_pose_%s.png' % n_); sc.render.filepath = p_; bpy.ops.render.render(write_still=True); tiles.append(Image.open(p_).convert('RGB'))
+  sheet = Image.new('RGB', (320 * 4, 240 * ((len(tiles) + 3) // 4)))
+  for i, t_ in enumerate(tiles): sheet.paste(t_, (320 * (i % 4), 240 * (i // 4)))
+  sheet.save(os.path.join(OUT, 'poses.png'))
+  for tr in rig.animation_data.nla_tracks: tr.mute = True
+except Exception as e: notes['poses'] = 'contact sheet failed: %s' % e
+# static rest-pose copy for shots and texture gates (Blender's glTF importer adds a 2 m Icosphere bone shape to rigged
+# files, which made prop_shot frame a 36 cm rat as a speck)
+st = body.copy(); st.data = body.data.copy(); sc.collection.objects.link(st); st.parent = None; st.matrix_world = Matrix.Identity(4); st.name = ID + '_LOD0'
+for m_ in list(st.modifiers): st.modifiers.remove(m_)
+st.vertex_groups.clear(); bpy.ops.object.select_all(action='DESELECT'); st.select_set(True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_static_bl.glb'), use_selection=True, export_format='GLB')
+bpy.data.objects.remove(st, do_unlink=True)
+bpy.ops.object.select_all(action='DESELECT')
+for o in (root, rig, body): o.select_set(True)
+for o in [o for o in sc.objects if o.type in ('CAMERA', 'LIGHT')]: o.select_set(False)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True, export_animations=True,
+                          export_animation_mode='NLA_TRACKS', export_skins=True, export_def_bones=True, export_force_sampling=True)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa'))
+try:
+  import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '_bl.glb')))
+except Exception as e: issues.append('low_spec failed: %s' % e)
+fit = {'verdict': 'PASS' if not issues else 'FIX', 'issues': issues, 'notes': notes}
+json.dump({'fit': fit, 'function': {'how': 'animal'}, 'tw': tw}, open(os.path.join(OUT, 'fit.json'), 'w'), indent=1)
+print('ANIMAL', ID, fit['verdict'], json.dumps(notes)[:500], json.dumps({k: v['gate'] for k, v in clips.items()})[:700], issues)

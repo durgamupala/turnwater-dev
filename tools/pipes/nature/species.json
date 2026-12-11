@@ -1,0 +1,1082 @@
+{
+ "note": "Living nature on Veyra (plants + animals). Each entry: how it is built (src), its real size, what people do with it (uses: verbs the game offers, each a use point in the glb), what it gives (yields/contents, each usable in its own way), how it grows (stages) and moves (wind / clips), and how it is judged (photo: real-photo query + the real scan control). Built only from real scans (Poly Haven CC0) or, later, photo-grounded image-to-3D; species may be Veyra's own but stay real biology.",
+ "plants": [
+  {
+   "id": "wild_apple_tree",
+   "name": "wild apple tree",
+   "type": "tree_fruit",
+   "kind": "tree",
+   "src": {
+    "scan": "tree_small_02",
+    "path": "cards",
+    "tris": 12000
+   },
+   "height_m": 4.6,
+   "wood_density": 750,
+   "trunk_taper": 0.42,
+   "fruit": {
+    "scan": "food_apple_01",
+    "name": "wild apple",
+    "id": "wild_apple",
+    "diam_m": 0.062,
+    "count": 36,
+    "tris": 240,
+    "kg": 0.09,
+    "uses": [
+     "pick",
+     "eat",
+     "cut",
+     "peel",
+     "cook",
+     "store",
+     "throw"
+    ],
+    "ripe_days": [
+     200,
+     280
+    ]
+   },
+   "uses": [
+    "pick",
+    "fell",
+    "climb",
+    "shake",
+    "gather",
+    "rest_under"
+   ],
+   "yields": [
+    {
+     "id": "apple_wood_log",
+     "kind": "material",
+     "name": "apple wood log",
+     "uses": [
+      "carry",
+      "burn",
+      "carve",
+      "build",
+      "split"
+     ],
+     "from": "fell"
+    },
+    {
+     "id": "apple_twigs",
+     "kind": "material",
+     "name": "dry twigs",
+     "uses": [
+      "carry",
+      "burn",
+      "kindle"
+     ],
+     "from": "gather"
+    },
+    {
+     "id": "apple_leaves",
+     "kind": "material",
+     "name": "fallen leaves",
+     "uses": [
+      "carry",
+      "bed",
+      "compost"
+     ],
+     "from": "gather"
+    }
+   ],
+   "stages": [
+    [
+     "seed",
+     0,
+     0.0
+    ],
+    [
+     "seedling",
+     30,
+     0.04
+    ],
+    [
+     "sapling",
+     700,
+     0.35
+    ],
+    [
+     "young",
+     1800,
+     0.65
+    ],
+    [
+     "mature",
+     3600,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "spring": "blossom",
+    "summer": "green fruit",
+    "autumn": "ripe fruit, leaves turning",
+    "winter": "bare"
+   },
+   "photo": {
+    "query": "apple tree with apples | wild apple tree fruit | malus sylvestris tree",
+    "not_title": [
+     "blossom",
+     "map",
+     "drawing",
+     "logo",
+     "pie",
+     "market"
+    ],
+    "control_scan": "tree_small_02",
+    "backplate": "dry_orchard_meadow",
+    "cam_elev": 8,
+    "control_query": "apple tree with apples | wild apple tree fruit | malus sylvestris tree"
+   }
+  },
+  {
+   "id": "sorrel",
+   "name": "wood sorrel",
+   "type": "herb_food",
+   "kind": "herb",
+   "src": {
+    "scan": "shrub_sorrel_01",
+    "path": "prep",
+    "tris": 2500,
+    "split": 0
+   },
+   "height_m": 0.06,
+   "uses": [
+    "pick",
+    "eat",
+    "cook"
+   ],
+   "contents": [
+    {
+     "id": "sorrel_leaves",
+     "kind": "food",
+     "name": "sour sorrel leaves",
+     "uses": [
+      "eat",
+      "cook",
+      "cut"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "seedling",
+     10,
+     0.15
+    ],
+    [
+     "young",
+     35,
+     0.55
+    ],
+    [
+     "mature",
+     70,
+     1.0
+    ]
+   ],
+   "photo": {
+    "query": "wood sorrel plant | oxalis plant leaves | sorrel plant",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "dish",
+     "soup",
+     "sauce"
+    ],
+    "control_scan": "shrub_sorrel_01",
+    "backplate": "forest_grove",
+    "cam_elev": 30,
+    "control_query": "wood sorrel plant | oxalis plant leaves | sorrel plant"
+   }
+  },
+  {
+   "id": "dandelion",
+   "name": "dandelion",
+   "type": "herb_food",
+   "kind": "flower",
+   "src": {
+    "scan": "dandelion_01",
+    "path": "prep",
+    "tris": 6000,
+    "split": 0,
+    "object": "dandelion_01_a"
+   },
+   "height_m": 0.17,
+   "uses": [
+    "pick",
+    "eat",
+    "dig",
+    "blow_seeds"
+   ],
+   "contents": [
+    {
+     "id": "dandelion_greens",
+     "kind": "food",
+     "name": "dandelion leaves and root",
+     "uses": [
+      "eat",
+      "cook",
+      "brew",
+      "cut"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "seedling",
+     10,
+     0.2
+    ],
+    [
+     "rosette",
+     40,
+     0.6
+    ],
+    [
+     "flower",
+     70,
+     1.0
+    ],
+    [
+     "seed_head",
+     85,
+     1.0
+    ]
+   ],
+   "photo": {
+    "query": "dandelion plant flower | taraxacum officinale plant",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "macro",
+     "seed head",
+     "clock",
+     "wallpaper"
+    ],
+    "control_scan": "dandelion_01",
+    "backplate": "dry_hay_field",
+    "cam_elev": 35,
+    "control_query": "dandelion plant flower | taraxacum officinale plant"
+   }
+  }
+ ],
+ "animals": [
+  {
+   "id": "brown_rat",
+   "name": "brown rat",
+   "type": "animal_wild_small",
+   "kind": "animal",
+   "src": {
+    "scan": "street_rat"
+   },
+   "length_m": 0.25,
+   "mass_kg": 0.35,
+   "facing": "auto",
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "stride_m": 0.07
+   },
+   "uses": [
+    "trap",
+    "hunt",
+    "catch",
+    "skin",
+    "cook"
+   ],
+   "behaviour": {
+    "diet": "omnivore scavenger",
+    "flees_at_m": 3,
+    "active": "dusk and night",
+    "group": "colony",
+    "senses": "smell, whiskers"
+   },
+   "yields": [
+    {
+     "id": "rat_meat",
+     "kind": "food",
+     "name": "small game meat",
+     "uses": [
+      "eat",
+      "cook",
+      "cut"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "rat_pelt",
+     "kind": "material",
+     "name": "small pelt",
+     "uses": [
+      "carry",
+      "sew",
+      "wear"
+     ],
+     "from": "skin"
+    }
+   ],
+   "photo": {
+    "query": "brown rat | rattus norvegicus",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "forest_grove",
+    "cam_elev": 25,
+    "control_query": "brown rat | rattus norvegicus"
+   },
+   "scale_to_total_m": 0.36,
+   "speeds_mps": {
+    "walk": 0.3,
+    "trot": 0.6,
+    "gallop": 2.0
+   }
+  },
+  {
+   "id": "wild_goat",
+   "name": "wild goat",
+   "type": "animal_farm",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a wild goat with long backward-curving ridged horns, coarse grey-brown coat with a dark stripe along the back, short beard, slender legs, small hooves",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down"
+    ]
+   },
+   "scale_to_total_m": 1.7,
+   "mass_kg": 55,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 1.1,
+    "trot": 2.5,
+    "gallop": 6
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.18,
+     "neck": 0.12,
+     "shoulder": 0.32,
+     "hip": 0.84
+    }
+   },
+   "uses": [
+    "herd",
+    "lead",
+    "feed",
+    "milk",
+    "shear",
+    "hunt",
+    "pen"
+   ],
+   "behaviour": {
+    "diet": "browser: shrubs, leaves, herbs",
+    "group": "herd 5-20",
+    "flees_at_m": 40,
+    "climbs": "steep rock",
+    "tame": "domesticable: follows a herd leader, milked daily"
+   },
+   "yields": [
+    {
+     "id": "goat_milk",
+     "kind": "food",
+     "name": "goat milk",
+     "uses": [
+      "drink",
+      "pour",
+      "open",
+      "cook",
+      "curdle"
+     ],
+     "from": "milk"
+    },
+    {
+     "id": "goat_meat",
+     "kind": "food",
+     "name": "goat meat",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "dry",
+      "smoke"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "goat_hide",
+     "kind": "material",
+     "name": "goat hide",
+     "uses": [
+      "tan",
+      "sew",
+      "wear",
+      "carry"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "goat_hair",
+     "kind": "material",
+     "name": "goat hair",
+     "uses": [
+      "spin",
+      "weave",
+      "stuff"
+     ],
+     "from": "shear"
+    },
+    {
+     "id": "goat_horn",
+     "kind": "material",
+     "name": "horn",
+     "uses": [
+      "carve",
+      "blow",
+      "carry"
+     ],
+     "from": "hunt"
+    }
+   ],
+   "photo": {
+    "query": "wild goat capra aegagrus | bezoar ibex | domestic goat standing",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "meadow_2",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus"
+   }
+  },
+  {
+   "id": "red_deer",
+   "name": "red deer stag",
+   "type": "animal_wild",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a red deer stag with large branching antlers, reddish-brown summer coat, pale rump patch, long slender legs, thick neck",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down"
+    ]
+   },
+   "scale_to_total_m": 2.2,
+   "mass_kg": 180,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 1.3,
+    "trot": 3.5,
+    "gallop": 12
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.17,
+     "neck": 0.14,
+     "shoulder": 0.33,
+     "hip": 0.85
+    }
+   },
+   "uses": [
+    "track",
+    "hunt",
+    "butcher"
+   ],
+   "behaviour": {
+    "diet": "grazer-browser: grass, shoots, bark",
+    "group": "herd; stags alone outside the rut",
+    "flees_at_m": 80,
+    "senses": "smell and hearing far beyond people",
+    "rut": "autumn roaring"
+   },
+   "yields": [
+    {
+     "id": "venison",
+     "kind": "food",
+     "name": "venison",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "dry",
+      "smoke"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "deer_hide",
+     "kind": "material",
+     "name": "deer hide",
+     "uses": [
+      "tan",
+      "sew",
+      "wear",
+      "carry"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "antler",
+     "kind": "material",
+     "name": "antler",
+     "uses": [
+      "carve",
+      "dig",
+      "knap",
+      "carry"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "sinew",
+     "kind": "material",
+     "name": "sinew",
+     "uses": [
+      "tie",
+      "string",
+      "sew"
+     ],
+     "from": "hunt"
+    }
+   ],
+   "photo": {
+    "query": "red deer stag cervus elaphus",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "meadow_2",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus"
+   }
+  },
+  {
+   "id": "wild_horse",
+   "name": "wild horse",
+   "type": "animal_mount",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a stocky wild horse with a dun coat, dark erect mane, dark legs and a dark stripe along the back, thick neck, large head",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down"
+    ]
+   },
+   "scale_to_total_m": 2.6,
+   "mass_kg": 350,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 1.6,
+    "trot": 3.8,
+    "gallop": 12
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.17,
+     "neck": 0.15,
+     "shoulder": 0.33,
+     "hip": 0.84
+    }
+   },
+   "uses": [
+    "ride",
+    "lead",
+    "herd",
+    "feed",
+    "groom",
+    "harness",
+    "pull",
+    "hunt"
+   ],
+   "behaviour": {
+    "diet": "grazer: grass",
+    "group": "harem band led by a mare",
+    "flees_at_m": 60,
+    "tame": "can be gentled, ridden and harnessed"
+   },
+   "yields": [
+    {
+     "id": "horse_hair",
+     "kind": "material",
+     "name": "horse hair",
+     "uses": [
+      "spin",
+      "tie",
+      "string",
+      "weave"
+     ],
+     "from": "groom"
+    },
+    {
+     "id": "horse_meat",
+     "kind": "food",
+     "name": "horse meat",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "dry",
+      "smoke"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "horse_hide",
+     "kind": "material",
+     "name": "horse hide",
+     "uses": [
+      "tan",
+      "sew",
+      "wear"
+     ],
+     "from": "hunt"
+    }
+   ],
+   "photo": {
+    "query": "przewalski horse | wild horse standing",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "meadow_2",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus"
+   }
+  },
+  {
+   "id": "aurochs_ox",
+   "name": "wild ox",
+   "type": "animal_farm",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a large heavy wild ox bull with long forward-curving pale horns tipped black, black-brown coat with a pale stripe along the back, massive shoulders, deep chest",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down"
+    ]
+   },
+   "scale_to_total_m": 3.0,
+   "mass_kg": 750,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 1.1,
+    "trot": 2.5,
+    "gallop": 7
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.16,
+     "neck": 0.1,
+     "shoulder": 0.3,
+     "hip": 0.86
+    }
+   },
+   "uses": [
+    "herd",
+    "lead",
+    "feed",
+    "milk",
+    "harness",
+    "pull",
+    "plough",
+    "hunt"
+   ],
+   "behaviour": {
+    "diet": "grazer: grass",
+    "group": "herd led by cows",
+    "danger": "bulls charge when pressed",
+    "tame": "domesticable: draught, milk, meat"
+   },
+   "yields": [
+    {
+     "id": "cow_milk",
+     "kind": "food",
+     "name": "milk",
+     "uses": [
+      "drink",
+      "pour",
+      "open",
+      "cook",
+      "curdle"
+     ],
+     "from": "milk"
+    },
+    {
+     "id": "beef",
+     "kind": "food",
+     "name": "beef",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "dry",
+      "smoke"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "ox_hide",
+     "kind": "material",
+     "name": "ox hide",
+     "uses": [
+      "tan",
+      "sew",
+      "wear",
+      "carry",
+      "roof"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "ox_horn",
+     "kind": "material",
+     "name": "horn",
+     "uses": [
+      "carve",
+      "drink_from",
+      "blow"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "dung",
+     "kind": "material",
+     "name": "dung",
+     "uses": [
+      "burn",
+      "fertilise",
+      "plaster"
+     ],
+     "from": "herd"
+    }
+   ],
+   "photo": {
+    "query": "aurochs heck cattle bull | ox standing in field",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "meadow_2",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus"
+   }
+  },
+  {
+   "id": "grey_wolf",
+   "name": "grey wolf",
+   "type": "animal_wild",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a grey wolf with thick grizzled grey-brown winter fur, pale belly and legs, bushy tail, long legs and narrow chest, alert ears",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down"
+    ]
+   },
+   "scale_to_total_m": 1.6,
+   "mass_kg": 40,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 1.4,
+    "trot": 3.0,
+    "gallop": 14
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.2,
+     "neck": 0.1,
+     "shoulder": 0.3,
+     "hip": 0.84
+    }
+   },
+   "uses": [
+    "hunt",
+    "fend_off",
+    "tame",
+    "feed"
+   ],
+   "behaviour": {
+    "diet": "carnivore: deer, boar, carrion",
+    "group": "pack 4-8",
+    "danger": "attacks when hungry or cornered; follows hunters for scraps",
+    "tame": "pups raised by people become the first dogs"
+   },
+   "yields": [
+    {
+     "id": "wolf_pelt",
+     "kind": "material",
+     "name": "wolf pelt",
+     "uses": [
+      "tan",
+      "wear",
+      "sew"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "wolf_meat",
+     "kind": "food",
+     "name": "meat",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "dry",
+      "smoke"
+     ],
+     "from": "hunt"
+    }
+   ],
+   "photo": {
+    "query": "grey wolf canis lupus standing",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "meadow_2",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus"
+   }
+  },
+  {
+   "id": "wild_boar",
+   "name": "wild boar",
+   "type": "animal_wild",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a wild boar with a coarse dark grey-brown bristly coat, high shoulders with a bristle crest, long snout, short curved tusks, thin legs",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down"
+    ]
+   },
+   "scale_to_total_m": 1.6,
+   "mass_kg": 90,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 1.2,
+    "trot": 3.0,
+    "gallop": 11
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.22,
+     "neck": 0.06,
+     "shoulder": 0.32,
+     "hip": 0.86
+    }
+   },
+   "uses": [
+    "hunt",
+    "trap",
+    "track",
+    "butcher",
+    "pen"
+   ],
+   "behaviour": {
+    "diet": "omnivore: roots, nuts, grubs, carrion; roots up the ground",
+    "group": "sounder of sows and young",
+    "danger": "charges with tusks when wounded",
+    "tame": "domesticable: becomes the pig"
+   },
+   "yields": [
+    {
+     "id": "pork",
+     "kind": "food",
+     "name": "boar meat",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "dry",
+      "smoke"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "boar_hide",
+     "kind": "material",
+     "name": "boar hide",
+     "uses": [
+      "tan",
+      "sew",
+      "wear"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "tusk",
+     "kind": "material",
+     "name": "tusk",
+     "uses": [
+      "carve",
+      "scrape",
+      "wear"
+     ],
+     "from": "hunt"
+    },
+    {
+     "id": "fat",
+     "kind": "material",
+     "name": "fat",
+     "uses": [
+      "cook",
+      "burn",
+      "waterproof"
+     ],
+     "from": "butcher"
+    },
+    {
+     "id": "bristles",
+     "kind": "material",
+     "name": "bristles",
+     "uses": [
+      "brush",
+      "sew"
+     ],
+     "from": "butcher"
+    }
+   ],
+   "photo": {
+    "query": "wild boar sus scrofa standing",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "meadow_2",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus"
+   }
+  }
+ ],
+ "later": [
+  {
+   "id": "nettle",
+   "why": "Poly Haven nettle_plant is a 1 m row of 22 cm cut sprigs; real nettle photos show 1-1.5 m stands. Needs a stand assembled from sprigs (or another scan) before it can face the photo bar."
+  }
+ ],
+ "animal_style": "full body photograph of one whole adult animal standing still on all four legs on flat ground, three-quarter side view from slightly in front, all four legs straight, apart and fully visible down to the hooves or paws, tail hanging free, head level looking forward, the whole animal centred in frame with space around it, plain light grey studio background, soft even daylight, sharp focus, photorealistic wildlife photograph, natural fur and skin detail, nothing else in the picture, no people, no harness, no text"
+}
