@@ -111,6 +111,8 @@ def _(d): pass
 def _(d): pt(d, 'mirror')['material'] = 'oak'
 @case('bronze left rough, not polished', 'era4_heliograph', 'FAIL', 'polished metal')
 def _(d): pt(d, 'mirror').pop('finish')
+@case('lashed leg sunk into the head block', 'era4_heliograph', 'FAIL', 'sink')
+def _(d): pt(d, 'leg0')['shape']['points'][0][2] += 0.02
 @case('mirror fixed, cannot aim', 'era4_heliograph', 'FAIL', 'cannot be turned')
 def _(d): d['moves'] = [m for m in d['moves'] if m['part'] != 'mirror']
 bad = 0

@@ -76,8 +76,6 @@ while read id c size tris; do
   UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
   $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id $c"
   $BL -b -P $Q/blotch_audit.py -- $d/audit.json $d/fit/${id}_bl.glb > $d/audit.log 2>&1 || echo "AUDIT FAIL $id $c"
-  BLENDER_CMD=${BLENDER_CMD:-$BL} $BL -b -P $Q/world_rules.py -- $d/fit/world.json $d/fit/${id}_bl.glb item > $d/world.log 2>&1 || echo "WORLD FAIL $id $c"   # real-world rules (solids, rest, stable)
-  grep -h WORLD_RULES $d/world.log | tail -1
   echo "OK $id $c $(grep -o '"verdict": "[A-Z]*"' $d/fit/fit.json | tail -1)"
 done < $R/todo.txt
 elif [ "${RESHOOT:-0}" = 1 ]; then   # PHOTO_ONLY=1 RESHOOT=1: same models, new field shots + crops (e.g. another BACKPLATE)
@@ -155,6 +153,14 @@ for it in json.load(open(R + '/items.json'))['props']:
 json.dump(rep, open(R + '/photo/paste.json', 'w'), indent=1)
 PY
 grep -h '^PASTE' $R/paste.log | cut -c1-220 || true
+# real-world rules (qa/world_rules.py, 11 Dec): nothing passes through anything, it rests on the ground, it stands
+# stable; fit.world_kind picks the rules (item | container | building | orbital = free fall, solids only)
+for g_ in $R/props/*/c*/fit/*_bl.glb; do
+  [ -f "$g_" ] || continue; id_=$(basename "$g_" _bl.glb)
+  wk=$(python3 -c "import json,sys;its={i['id']:i for i in json.load(open(sys.argv[1]))['props']};print(its.get(sys.argv[2],{}).get('fit',{}).get('world_kind','item'))" $R/items.json $id_)
+  BLENDER_CMD=$BL timeout 1800 $BL -b -P $Q/world_rules.py -- $(dirname "$g_")/world.json "$g_" $wk > $(dirname "$g_")/world.log 2>&1 || true
+  grep -h '^WORLD_RULES' $(dirname "$g_")/world.log | cut -c1-220 || echo "WORLD_RULES ERROR $g_"
+done
 # verdict per item: best candidate that passes the fit, the fidelity check and the photo bar (and whose control passes).
 # Crafted candidates (c >= 5) are built from the engine geometry itself, so their design check is the fit gate, not CLIP
 # similarity to an image-path concept (kept in the row for the record).
@@ -204,7 +210,9 @@ for it in json.load(open(R + '/items.json'))['props']:
     gates = {'photo': 'PASS' if pr.get('verdict') == 'PASS' or (pr.get('verdict') and not pis) else 'FAIL' if pr.get('verdict') else None,
              'colour': (cr or {}).get('verdict'), 'top': (tp or {}).get('verdict'), 'sheen': (sh or {}).get('verdict') if sh else None,
              'paste': (pg or {}).get('verdict'), 'patches': (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else 'PASS' if all((x.get('blotch_after', 0) < 0.01 and x.get('patches_after', 0) < 0.01) for x in dls) else 'FAIL') if dl is not None else None,
-             'use': fit.get('verdict'), 'world': (json.load(open(d + '/fit/world.json')).get('verdict') if os.path.exists(d + '/fit/world.json') else None)}
+             'use': fit.get('verdict'),
+             'world': (json.load(open(d + '/fit/world.json')).get('verdict') if os.path.exists(d + '/fit/world.json') else None)}
+    if gates['world'] not in (None, 'PASS'): issues += ['world %s: %s' % (k_, '; '.join(r_.get('issues', [])) or r_['verdict']) for k_, r_ in json.load(open(d + '/fit/world.json')).get('rules', {}).items() if r_.get('verdict') != 'PASS']
     if inv:
       gates['photo'] = 'PASS' if cro and not cis else 'FAIL'   # materials vs real close-up photos
       asm_ = json.load(open(d + '/fit/assembly.json')) if os.path.exists(d + '/fit/assembly.json') else None
