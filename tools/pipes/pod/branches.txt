@@ -2,6 +2,7 @@
 # order = run order after queue.txt: short-job branches first, long batches (buildings) later
 claude/project-thread-5p68ll
 claude/project-thread-u3aduz
+claude/project-thread-4pjhwi
 claude/project-thread-g4lufs
 claude/project-thread-j3sr4e
 claude/project-thread-flb540
@@ -11,4 +12,3 @@ claude/project-thread-0pmsp1
 claude/project-thread-8lnc2o
 claude/project-thread-an5ipy
 claude/project-thread-ivk3c9
-claude/project-thread-4pjhwi
