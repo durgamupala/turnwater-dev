@@ -1,11 +1,13 @@
 {
  "ClimbUp_1m_RM": {
   "self_hit": {
-   "worst_depth_m": 0.0058,
-   "pair": "body in ground",
+   "worst_depth_m": 0.0,
+   "pair": null,
    "bad_frames": 0,
-   "frames_tested": 7,
-   "verdict": "PASS"
+   "frames_tested": 25,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "grip",
@@ -15,6 +17,32 @@
    ],
    "splay_deg": 10.5,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 25,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 25,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 25,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Consume": {
@@ -22,8 +50,10 @@
    "worst_depth_m": 0.0065,
    "pair": "body in ground",
    "bad_frames": 0,
-   "frames_tested": 13,
-   "verdict": "PASS"
+   "frames_tested": 51,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "grip",
@@ -33,15 +63,43 @@
    ],
    "splay_deg": 10.5,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0042,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 51,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 51,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0065,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 51,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Crouch_Fwd_Loop": {
   "self_hit": {
-   "worst_depth_m": 0.0321,
-   "pair": "upper_r in thigh_r",
-   "bad_frames": 10,
-   "frames_tested": 25,
-   "verdict": "FIX"
+   "worst_depth_m": 0.0149,
+   "pair": "thigh_r in upper_r",
+   "bad_frames": 0,
+   "frames_tested": 97,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -51,15 +109,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0109,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0143,
+    "pair": "upper_r in thigh_r",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0149,
+    "pair": "thigh_r in upper_r",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Crouch_Idle_Loop": {
   "self_hit": {
-   "worst_depth_m": 0.0215,
+   "worst_depth_m": 0.0117,
    "pair": "upper_l in thigh_l",
-   "bad_frames": 21,
-   "frames_tested": 36,
-   "verdict": "FIX"
+   "bad_frames": 0,
+   "frames_tested": 143,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -69,6 +155,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 143,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0117,
+    "pair": "upper_l in thigh_l",
+    "bad_frames": 0,
+    "frames_tested": 143,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 143,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Dance_Loop": {
@@ -76,8 +188,10 @@
    "worst_depth_m": 0.0,
    "pair": null,
    "bad_frames": 0,
-   "frames_tested": 13,
-   "verdict": "PASS"
+   "frames_tested": 49,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -87,15 +201,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 49,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 49,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 49,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Death01": {
   "self_hit": {
-   "worst_depth_m": 0.0558,
-   "pair": "fore_l in shin_l",
-   "bad_frames": 5,
-   "frames_tested": 30,
-   "verdict": "FIX"
+   "worst_depth_m": 0.0121,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 117,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -105,15 +247,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0073,
+    "pair": "fore_r in thigh_r",
+    "bad_frames": 0,
+    "frames_tested": 117,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 117,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0121,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 117,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Farm_Harvest": {
   "self_hit": {
-   "worst_depth_m": 0.0208,
-   "pair": "upper_l in thigh_l",
-   "bad_frames": 1,
-   "frames_tested": 25,
-   "verdict": "FIX"
+   "worst_depth_m": 0.0111,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 97,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "grip",
@@ -123,15 +293,43 @@
    ],
    "splay_deg": 10.5,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0098,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0111,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Farm_PlantSeed": {
   "self_hit": {
-   "worst_depth_m": 0.033,
-   "pair": "fore_l in shin_l",
-   "bad_frames": 3,
-   "frames_tested": 27,
-   "verdict": "FIX"
+   "worst_depth_m": 0.0122,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 105,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "grip",
@@ -141,15 +339,43 @@
    ],
    "splay_deg": 10.5,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0093,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 105,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 105,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0122,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 105,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Fixing_Kneeling": {
   "self_hit": {
-   "worst_depth_m": 0.0539,
+   "worst_depth_m": 0.0206,
    "pair": "upper_l in thigh_l",
-   "bad_frames": 47,
-   "frames_tested": 63,
-   "verdict": "FIX"
+   "bad_frames": 7,
+   "frames_tested": 251,
+   "fps_tested": 60.0,
+   "verdict": "FIX",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "grip",
@@ -159,6 +385,32 @@
    ],
    "splay_deg": 10.5,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.013,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 251,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0206,
+    "pair": "upper_l in thigh_l",
+    "bad_frames": 7,
+    "frames_tested": 251,
+    "fps_tested": 60.0,
+    "verdict": "FIX"
+   },
+   "elder": {
+    "worst_depth_m": 0.0187,
+    "pair": "upper_l in thigh_l",
+    "bad_frames": 6,
+    "frames_tested": 251,
+    "fps_tested": 60.0,
+    "verdict": "FIX"
+   }
   }
  },
  "Hit_Chest": {
@@ -166,8 +418,10 @@
    "worst_depth_m": 0.0052,
    "pair": "body in ground",
    "bad_frames": 0,
-   "frames_tested": 5,
-   "verdict": "PASS"
+   "frames_tested": 17,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -177,15 +431,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 17,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 17,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0052,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 17,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Hit_Knockback": {
   "self_hit": {
-   "worst_depth_m": 0.0495,
+   "worst_depth_m": 0.0131,
    "pair": "upper_l in thigh_l",
-   "bad_frames": 1,
-   "frames_tested": 9,
-   "verdict": "FIX"
+   "bad_frames": 0,
+   "frames_tested": 33,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -195,15 +477,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 33,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0131,
+    "pair": "upper_l in thigh_l",
+    "bad_frames": 0,
+    "frames_tested": 33,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 33,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Idle_FoldArms_Loop": {
   "self_hit": {
-   "worst_depth_m": 0.017,
-   "pair": "fore_l in fore_r",
-   "bad_frames": 5,
-   "frames_tested": 25,
-   "verdict": "FIX"
+   "worst_depth_m": 0.0474,
+   "pair": "fore_l in upper_r",
+   "bad_frames": 3,
+   "frames_tested": 97,
+   "fps_tested": 60.0,
+   "verdict": "FIX",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -213,6 +523,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0445,
+    "pair": "fore_l in upper_r",
+    "bad_frames": 1,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "FIX"
+   },
+   "walker": {
+    "worst_depth_m": 0.0474,
+    "pair": "fore_l in upper_r",
+    "bad_frames": 3,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "FIX"
+   },
+   "elder": {
+    "worst_depth_m": 0.0111,
+    "pair": "fore_r in trunk",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Idle_Lantern_Loop": {
@@ -220,8 +556,10 @@
    "worst_depth_m": 0.0063,
    "pair": "body in ground",
    "bad_frames": 0,
-   "frames_tested": 25,
-   "verdict": "PASS"
+   "frames_tested": 97,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "grip",
@@ -231,6 +569,32 @@
    ],
    "splay_deg": 10.5,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0046,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0063,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Idle_Loop": {
@@ -238,8 +602,10 @@
    "worst_depth_m": 0.0,
    "pair": null,
    "bad_frames": 0,
-   "frames_tested": 31,
-   "verdict": "PASS"
+   "frames_tested": 121,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -249,6 +615,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 121,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 121,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 121,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Idle_No_Loop": {
@@ -256,8 +648,10 @@
    "worst_depth_m": 0.0068,
    "pair": "body in ground",
    "bad_frames": 0,
-   "frames_tested": 25,
-   "verdict": "PASS"
+   "frames_tested": 97,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -267,6 +661,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0052,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0068,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Idle_Talking_Loop": {
@@ -274,8 +694,10 @@
    "worst_depth_m": 0.0,
    "pair": null,
    "bad_frames": 0,
-   "frames_tested": 36,
-   "verdict": "PASS"
+   "frames_tested": 141,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -285,15 +707,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 141,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 141,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 141,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Interact": {
   "self_hit": {
-   "worst_depth_m": 0.0,
-   "pair": null,
+   "worst_depth_m": 0.0123,
+   "pair": "fore_l in thigh_l",
    "bad_frames": 0,
-   "frames_tested": 25,
-   "verdict": "PASS"
+   "frames_tested": 97,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -303,6 +753,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0123,
+    "pair": "fore_l in thigh_l",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Jog_Fwd_Loop": {
@@ -310,8 +786,10 @@
    "worst_depth_m": 0.0,
    "pair": null,
    "bad_frames": 0,
-   "frames_tested": 12,
-   "verdict": "PASS"
+   "frames_tested": 45,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -321,15 +799,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 45,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 45,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 45,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Jump_Land": {
   "self_hit": {
-   "worst_depth_m": 0.0369,
-   "pair": "upper_l in thigh_l",
-   "bad_frames": 3,
-   "frames_tested": 16,
-   "verdict": "FIX"
+   "worst_depth_m": 0.0042,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 63,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -339,6 +845,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 63,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 63,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0042,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 63,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Jump_Loop": {
@@ -346,8 +878,10 @@
    "worst_depth_m": 0.0089,
    "pair": "body in ground",
    "bad_frames": 0,
-   "frames_tested": 31,
-   "verdict": "PASS"
+   "frames_tested": 121,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -357,15 +891,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 121,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0059,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 121,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0089,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 121,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Jump_Start": {
   "self_hit": {
-   "worst_depth_m": 0.0238,
-   "pair": "fore_r in thigh_r",
-   "bad_frames": 1,
-   "frames_tested": 17,
-   "verdict": "FIX"
+   "worst_depth_m": 0.0261,
+   "pair": "fore_l in shin_l",
+   "bad_frames": 2,
+   "frames_tested": 65,
+   "fps_tested": 60.0,
+   "verdict": "FIX",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -375,15 +937,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0174,
+    "pair": "fore_l in thigh_l",
+    "bad_frames": 2,
+    "frames_tested": 65,
+    "fps_tested": 60.0,
+    "verdict": "FIX"
+   },
+   "walker": {
+    "worst_depth_m": 0.0261,
+    "pair": "fore_l in shin_l",
+    "bad_frames": 2,
+    "frames_tested": 65,
+    "fps_tested": 60.0,
+    "verdict": "FIX"
+   },
+   "elder": {
+    "worst_depth_m": 0.0124,
+    "pair": "fore_l in thigh_l",
+    "bad_frames": 0,
+    "frames_tested": 65,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "LayToIdle": {
   "self_hit": {
-   "worst_depth_m": 0.0201,
-   "pair": "fore_r in trunk",
-   "bad_frames": 1,
-   "frames_tested": 15,
-   "verdict": "FIX"
+   "worst_depth_m": 0.0128,
+   "pair": "fore_r in thigh_r",
+   "bad_frames": 0,
+   "frames_tested": 57,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -393,6 +983,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 57,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0128,
+    "pair": "fore_r in thigh_r",
+    "bad_frames": 0,
+    "frames_tested": 57,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 57,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "NinjaJump_Idle_Loop": {
@@ -400,8 +1016,10 @@
    "worst_depth_m": 0.0,
    "pair": null,
    "bad_frames": 0,
-   "frames_tested": 20,
-   "verdict": "PASS"
+   "frames_tested": 77,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -411,15 +1029,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 77,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 77,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 77,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "NinjaJump_Land": {
   "self_hit": {
-   "worst_depth_m": 0.0374,
-   "pair": "fore_l in thigh_l",
-   "bad_frames": 3,
-   "frames_tested": 13,
-   "verdict": "FIX"
+   "worst_depth_m": 0.0134,
+   "pair": "upper_l in thigh_l",
+   "bad_frames": 0,
+   "frames_tested": 49,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -429,15 +1075,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 49,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0134,
+    "pair": "upper_l in thigh_l",
+    "bad_frames": 0,
+    "frames_tested": 49,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0118,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 49,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "NinjaJump_Start": {
   "self_hit": {
-   "worst_depth_m": 0.0,
-   "pair": null,
+   "worst_depth_m": 0.0132,
+   "pair": "fore_l in shin_l",
    "bad_frames": 0,
-   "frames_tested": 10,
-   "verdict": "PASS"
+   "frames_tested": 37,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -447,15 +1121,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 37,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0128,
+    "pair": "fore_l in shin_l",
+    "bad_frames": 0,
+    "frames_tested": 37,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0132,
+    "pair": "fore_l in shin_l",
+    "bad_frames": 0,
+    "frames_tested": 37,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "OverhandThrow": {
   "self_hit": {
-   "worst_depth_m": 0.0197,
+   "worst_depth_m": 0.013,
    "pair": "body in ground",
-   "bad_frames": 1,
-   "frames_tested": 13,
-   "verdict": "FIX"
+   "bad_frames": 0,
+   "frames_tested": 51,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "grip",
@@ -465,15 +1167,43 @@
    ],
    "splay_deg": 10.5,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.013,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 51,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 51,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 51,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "PickUp_Table": {
   "self_hit": {
-   "worst_depth_m": 0.0148,
-   "pair": "fore_l in thigh_l",
+   "worst_depth_m": 0.0,
+   "pair": null,
    "bad_frames": 0,
-   "frames_tested": 11,
-   "verdict": "PASS"
+   "frames_tested": 41,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "grip",
@@ -483,6 +1213,32 @@
    ],
    "splay_deg": 10.5,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 41,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 41,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 41,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Push_Loop": {
@@ -490,8 +1246,10 @@
    "worst_depth_m": 0.0,
    "pair": null,
    "bad_frames": 0,
-   "frames_tested": 33,
-   "verdict": "PASS"
+   "frames_tested": 129,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -501,15 +1259,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 129,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 129,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 129,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Roll": {
   "self_hit": {
-   "worst_depth_m": 0.048,
-   "pair": "fore_r in shin_r",
-   "bad_frames": 3,
-   "frames_tested": 19,
-   "verdict": "FIX"
+   "worst_depth_m": 0.0127,
+   "pair": "body in ground",
+   "bad_frames": 0,
+   "frames_tested": 73,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -519,15 +1305,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0093,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 73,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 73,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0127,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 73,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Sitting_Idle_Loop": {
   "self_hit": {
-   "worst_depth_m": 0.0262,
-   "pair": "fore_l in thigh_l",
-   "bad_frames": 21,
-   "frames_tested": 21,
-   "verdict": "FIX"
+   "worst_depth_m": 0.0,
+   "pair": null,
+   "bad_frames": 0,
+   "frames_tested": 81,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -537,6 +1351,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 81,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 81,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 81,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Sitting_Talking_Loop": {
@@ -544,8 +1384,10 @@
    "worst_depth_m": 0.0,
    "pair": null,
    "bad_frames": 0,
-   "frames_tested": 36,
-   "verdict": "PASS"
+   "frames_tested": 141,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -555,15 +1397,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 141,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 141,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 141,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Slide_Exit": {
   "self_hit": {
-   "worst_depth_m": 0.0419,
+   "worst_depth_m": 0.0139,
    "pair": "body in ground",
-   "bad_frames": 1,
-   "frames_tested": 5,
-   "verdict": "FIX"
+   "bad_frames": 0,
+   "frames_tested": 19,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -573,15 +1443,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0139,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 19,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0126,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 19,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0111,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 19,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Slide_Loop": {
   "self_hit": {
-   "worst_depth_m": 0.0042,
+   "worst_depth_m": 0.0096,
    "pair": "body in ground",
    "bad_frames": 0,
-   "frames_tested": 20,
-   "verdict": "PASS"
+   "frames_tested": 77,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -591,15 +1489,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 77,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 77,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0096,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 77,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Slide_Start": {
   "self_hit": {
-   "worst_depth_m": 0.0598,
+   "worst_depth_m": 0.0146,
    "pair": "body in ground",
-   "bad_frames": 1,
-   "frames_tested": 9,
-   "verdict": "FIX"
+   "bad_frames": 0,
+   "frames_tested": 33,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -609,6 +1535,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 33,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 33,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0146,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 33,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Spell_Simple_Enter": {
@@ -616,8 +1568,10 @@
    "worst_depth_m": 0.0,
    "pair": null,
    "bad_frames": 0,
-   "frames_tested": 7,
-   "verdict": "PASS"
+   "frames_tested": 25,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -627,6 +1581,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 25,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 25,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 25,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Spell_Simple_Exit": {
@@ -634,8 +1614,10 @@
    "worst_depth_m": 0.0,
    "pair": null,
    "bad_frames": 0,
-   "frames_tested": 6,
-   "verdict": "PASS"
+   "frames_tested": 21,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -645,6 +1627,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 21,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 21,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 21,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Spell_Simple_Idle_Loop": {
@@ -652,8 +1660,10 @@
    "worst_depth_m": 0.0,
    "pair": null,
    "bad_frames": 0,
-   "frames_tested": 26,
-   "verdict": "PASS"
+   "frames_tested": 101,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -663,6 +1673,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 101,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 101,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 101,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Spell_Simple_Shoot": {
@@ -670,8 +1706,10 @@
    "worst_depth_m": 0.0,
    "pair": null,
    "bad_frames": 0,
-   "frames_tested": 7,
-   "verdict": "PASS"
+   "frames_tested": 25,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -681,15 +1719,43 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 25,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 25,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 25,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Sprint_Loop": {
   "self_hit": {
-   "worst_depth_m": 0.0,
-   "pair": null,
+   "worst_depth_m": 0.01,
+   "pair": "body in ground",
    "bad_frames": 0,
-   "frames_tested": 8,
-   "verdict": "PASS"
+   "frames_tested": 31,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -699,6 +1765,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.01,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 31,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 31,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 31,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "TreeChopping_Loop": {
@@ -706,8 +1798,10 @@
    "worst_depth_m": 0.0094,
    "pair": "body in ground",
    "bad_frames": 0,
-   "frames_tested": 10,
-   "verdict": "PASS"
+   "frames_tested": 37,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "grip",
@@ -717,15 +1811,43 @@
    ],
    "splay_deg": 10.5,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 37,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 37,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0094,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 37,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Walk_Carry_Loop": {
   "self_hit": {
-   "worst_depth_m": 0.0046,
+   "worst_depth_m": 0.0092,
    "pair": "body in ground",
    "bad_frames": 0,
-   "frames_tested": 20,
-   "verdict": "PASS"
+   "frames_tested": 77,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "grip",
@@ -735,15 +1857,43 @@
    ],
    "splay_deg": 10.5,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 77,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0092,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 77,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0046,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 77,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Walk_Loop": {
   "self_hit": {
-   "worst_depth_m": 0.0114,
+   "worst_depth_m": 0.0151,
    "pair": "body in ground",
-   "bad_frames": 0,
-   "frames_tested": 17,
-   "verdict": "PASS"
+   "bad_frames": 1,
+   "frames_tested": 65,
+   "fps_tested": 60.0,
+   "verdict": "FIX",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -753,6 +1903,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0104,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 65,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0151,
+    "pair": "body in ground",
+    "bad_frames": 1,
+    "frames_tested": 65,
+    "fps_tested": 60.0,
+    "verdict": "FIX"
+   },
+   "elder": {
+    "worst_depth_m": 0.0147,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 65,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  },
  "Yes": {
@@ -760,8 +1936,10 @@
    "worst_depth_m": 0.0078,
    "pair": "body in ground",
    "bad_frames": 0,
-   "frames_tested": 25,
-   "verdict": "PASS"
+   "frames_tested": 97,
+   "fps_tested": 60.0,
+   "verdict": "PASS",
+   "bodies": "ama,walker,elder"
   },
   "hands": {
    "pose": "relaxed",
@@ -771,6 +1949,32 @@
    ],
    "splay_deg": 14.1,
    "verdict": "PASS"
+  },
+  "self_hit_60fps": {
+   "ama": {
+    "worst_depth_m": 0.0058,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "walker": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0078,
+    "pair": "body in ground",
+    "bad_frames": 0,
+    "frames_tested": 97,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
+   }
   }
  }
 }

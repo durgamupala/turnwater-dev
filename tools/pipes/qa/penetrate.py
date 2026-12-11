@@ -132,7 +132,11 @@ if actions and arms:
   plan = []
   for ac in actions:
     f0, f1 = [int(x) for x in ac.frame_range]
-    for k in range(NF): plan.append((ac, int(round(f0 + (f1 - f0) * k / max(1, NF - 1)))))
+    if os.environ.get('PEN_FPS'):   # every in-between pose at this rate (sub-frames), e.g. PEN_FPS=60
+      st_ = sc.render.fps / sc.render.fps_base / float(os.environ['PEN_FPS'])
+      for x in np.arange(f0, f1 + 1e-6, st_): plan.append((ac, float(x)))
+    else:
+      for k in range(NF): plan.append((ac, int(round(f0 + (f1 - f0) * k / max(1, NF - 1)))))
 def deep_inside(Vx, idx, V, F):
   """share of the sampled vertices idx of Vx deeper than DEPTH inside the solid (V, F); max depth"""
   if not len(idx) or len(F) < 4: return 0.0, 0.0, 1
@@ -147,8 +151,8 @@ for ac, fr in plan:
     for a in arms:
       ad = a.animation_data_create(); ad.action = ac
       if hasattr(ad, 'action_suitable_slots') and ad.action_slot is None and len(ad.action_suitable_slots): ad.action_slot = ad.action_suitable_slots[0]   # Blender 4.4+ slotted actions: no slot = no motion
-    sc.frame_set(fr)
-  G = frame_bodies(); frames_done += 1; tag = (ac.name if ac else 'static') + '@%d' % fr
+    sc.frame_set(int(fr), subframe=float(fr - int(fr)))
+  G = frame_bodies(); frames_done += 1; tag = (ac.name if ac else 'static') + ('@%d' % fr if float(fr).is_integer() else '@%.2f' % fr)
   for k, reg in REGS.items():          # a body against itself, region by region
     V, F = G[k]; Vn = np.array([v[:] for v in V])
     for ia, ra in enumerate(names):

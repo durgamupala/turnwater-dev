@@ -119,7 +119,7 @@
    "rough_min": 0.62,
    "spec": 0.15,
    "fur": {
-    "len_mm": 18,
+    "len_mm": 14,
     "shells": 10,
     "albedo": [
      0.24,
@@ -456,7 +456,13 @@
     ]
    },
    "bridge": 40,
-   "drape": 0.4
+   "drape": 0.4,
+   "cinch": {
+    "bone": "pelvis",
+    "dz": 0.12,
+    "band": 0.04,
+    "fade": 0.06
+   }
   },
   {
    "id": "hide_leggings",
@@ -513,7 +519,7 @@
        0,
        1
       ],
-      "offset": -0.04
+      "offset": -0.065
      }
     ]
    },
@@ -543,7 +549,7 @@
    "layer": 2,
    "kind": "shell",
    "material": "smoked_buckskin",
-   "ease": 0.008,
+   "ease": 0.014,
    "thickness": 0.003,
    "hem_amp": 0.008,
    "hem_freq": 9.0,
@@ -655,9 +661,9 @@
    "layer": 1,
    "kind": "shell",
    "material": "brown_fur",
-   "ease": 0.02,
-   "thickness": 0.012,
-   "hem_amp": 0.003,
+   "ease": 0.006,
+   "thickness": 0.004,
+   "hem_amp": 0.006,
    "hem_freq": 8.0,
    "weight_smooth": 0,
    "warmth_clo": 0.1,
@@ -690,7 +696,12 @@
    "photo_query": "fur hat bearskin cap",
    "focus_z": 0.92,
    "cam_dist": 0.9,
-   "cover_margin": 0.03
+   "cover_margin": 0.03,
+   "folds": {
+    "amp": 0.004,
+    "wave": 0.035,
+    "joints": []
+   }
   },
   {
    "id": "belt_pouch",
@@ -757,7 +768,7 @@
     {
      "kind": "shell",
      "name": "belt",
-     "ease": 0.012,
+     "ease": 0.016,
      "thickness": 0.004,
      "hem_amp": 0.0,
      "weight_smooth": 2,
@@ -808,7 +819,7 @@
      "belt_dz": 0.12000000000000001
     }
    ],
-   "belt_out": 0.02,
+   "belt_out": 0.04,
    "photo_query": "leather drawstring pouch | medieval leather belt pouch",
    "focus_z": 0.55,
    "cam_dist": 1.0
@@ -838,7 +849,7 @@
      "pendant": true,
      "dz": -0.03,
      "bone": "spine_03",
-     "out": 0.014
+     "out": 0.03
     }
    ],
    "photo_query": "bone bead necklace | prehistoric necklace bone beads",
@@ -1519,7 +1530,7 @@
        0,
        1
       ],
-      "offset": -0.055
+      "offset": -0.04
      }
     ]
    },
