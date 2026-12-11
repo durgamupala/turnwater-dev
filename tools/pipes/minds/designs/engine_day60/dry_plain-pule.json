@@ -1,12 +1,13 @@
 {
- "id": "dry_plain-hapi",
+ "id": "dry_plain-pule",
  "era": "I",
  "place": "dry_plain",
- "name": "hapi",
+ "name": "pule",
  "for": "record_years",
  "mount": "ground",
  "gaps_closed": {
-  "memory": 0.052
+  "memory": 0.4,
+  "foresee": 0.09
  },
  "parts": [
   {
@@ -140,7 +141,7 @@
  "logic": null,
  "claims": {
   "holds_L": 25,
-  "fire_C": 1050
+  "fire_C": 800
  },
  "uses": [
   {
@@ -157,7 +158,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[dry_plain].works[hapi].theory",
+ "theory": "open.places[dry_plain].works[pule].theory",
  "engine_mass_kg": 40.75,
  "source": "world.json"
 }

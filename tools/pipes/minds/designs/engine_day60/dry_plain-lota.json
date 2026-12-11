@@ -1,8 +1,8 @@
 {
- "id": "dry_plain-hatu",
+ "id": "dry_plain-lota",
  "era": "I",
  "place": "dry_plain",
- "name": "hatu",
+ "name": "lota",
  "for": "sound_dB",
  "mount": "ground",
  "gaps_closed": {
@@ -11,7 +11,7 @@
  "parts": [
   {
    "id": "P1_floor",
-   "material": "pyrite",
+   "material": "rock_salt",
    "shape": {
     "kind": "cylinder",
     "r": 0.1855,
@@ -26,7 +26,7 @@
   },
   {
    "id": "P1",
-   "material": "pyrite",
+   "material": "rock_salt",
    "shape": {
     "kind": "tube",
     "r_in": 0.185,
@@ -39,7 +39,7 @@
     0.154
    ],
    "role": "body",
-   "engine_mass_kg": 80.934
+   "engine_mass_kg": 35.125
   },
   {
    "id": "P2",
@@ -122,7 +122,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[dry_plain].works[hatu].theory",
- "engine_mass_kg": 81.43,
+ "theory": "open.places[dry_plain].works[lota].theory",
+ "engine_mass_kg": 35.63,
  "source": "world.json"
 }

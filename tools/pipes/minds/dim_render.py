@@ -149,10 +149,54 @@ def haze_test(x):
   return dict(dim=x['id'], shot='haze', ok=ok, cards=out)
 
 
+def falloff_test(x):
+  """Lamp falloff: in a dimension with n space dimensions a field thins as 1/r^(n-1). A point lamp lights matte cards
+  facing it at 1, 2 and 4 m; the renderer gets the extra powers of r from the light's own node tree (Light Falloff
+  driven by the shading point's distance, Light Path ray length), and the exponent read back from the cards must be
+  n-1 within 0.1. Home (n = 3) checks the plain inverse square."""
+  n = int(x['field_falloff'].split('^')[1]) + 1
+  bpy.ops.wm.read_factory_settings(use_empty=True)
+  sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = max(SPP, 32)
+  sc.cycles.use_denoising = False; sc.render.resolution_x = SIZE; sc.render.resolution_y = int(SIZE * 0.5)
+  sc.view_settings.view_transform = 'Standard'; sc.cycles.max_bounces = 0
+  w = bpy.data.worlds.new('dark'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0.0
+  ld = bpy.data.lights.new('lamp', 'POINT'); ld.shadow_soft_size = 0.0; ld.energy = 100.0; ld.use_nodes = True
+  nt = ld.node_tree; em = nt.nodes['Emission']; fo = nt.nodes.new('ShaderNodeLightFalloff'); fo.inputs['Strength'].default_value = 1.0
+  extra = n - 3
+  if extra:   # strength / r^extra on top of the inverse square
+    lp = nt.nodes.new('ShaderNodeLightPath'); pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = -extra
+    nt.links.new(lp.outputs['Ray Length'], pw.inputs[0]); nt.links.new(pw.outputs[0], fo.inputs['Strength'])
+  nt.links.new(fo.outputs['Quadratic'], em.inputs['Strength'])
+  lo = bpy.data.objects.new('lamp', ld); sc.collection.objects.link(lo); lo.location = (0, 0, 1.0)
+  objs = []
+  for i, d in enumerate((1.0, 2.0, 4.0)):
+    a = math.radians(-30 + 30 * i)
+    bpy.ops.mesh.primitive_plane_add(size=0.08 * d, location=(d * math.sin(a), d * math.cos(a), 1.0), rotation=(math.radians(90), 0, -a))
+    o = bpy.context.object; m = bpy.data.materials.new('c%d' % i); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (0.5, 0.5, 0.5, 1); b.inputs['Roughness'].default_value = 1.0; b.inputs['Specular IOR Level'].default_value = 0.0
+    o.data.materials.append(m); objs.append((d, o))
+  cd = bpy.data.cameras.new('cam'); cd.lens = 18; cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam); sc.camera = cam
+  cam.location = (0, -0.3, 1.0); cam.rotation_euler = (math.radians(90), 0, 0)
+  px = render(os.path.join(OUT, '%s_falloff.exr' % x['id'])); H, W, _ = px.shape
+  from bpy_extras.object_utils import world_to_camera_view
+  vals = []
+  for d, o in objs:
+    v = world_to_camera_view(sc, cam, o.location); r, c = int((1 - v.y) * H), int(v.x * W)
+    vals.append((d, float(px[max(r - 1, 0): r + 2, max(c - 1, 0): c + 2, 1].mean())))
+  ds = np.log([v[0] for v in vals]); ls = np.log([max(v[1], 1e-12) for v in vals]); k = -float(np.polyfit(ds, ls, 1)[0])
+  ok = abs(k - (n - 1)) <= 0.1
+  print('DIM_FALLOFF %-15s %s measured 1/r^%.2f, rule 1/r^%d' % (x['id'], 'PASS' if ok else 'FAIL', k, n - 1))
+  return dict(dim=x['id'], shot='falloff', ok=ok, exponent=round(k, 3), rule=n - 1)
+
+
 hz = set()
 for x in dims:
   if x['air_ext_550_per_km'] in hz: continue
   hz.add(x['air_ext_550_per_km']); res.append(haze_test(x))
+fs = set()
+for x in dims:
+  if x['field_falloff'] in fs: continue
+  fs.add(x['field_falloff']); res.append(falloff_test(x))
 verdict = 'PASS' if all(r['ok'] for r in res) else 'FAIL'
 json.dump(dict(verdict=verdict, tol=TOL, results=res), open(os.path.join(OUT, 'dim_render.json'), 'w'), indent=1)
 try:

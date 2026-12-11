@@ -1,8 +1,8 @@
 {
- "id": "forest_flats-kitezu",
+ "id": "forest_flats-hesu",
  "era": "I",
  "place": "forest_flats",
- "name": "kitezu",
+ "name": "hesu",
  "for": "sound_dB",
  "mount": "ground",
  "gaps_closed": {
@@ -28,35 +28,35 @@
   },
   {
    "id": "P2_floor",
-   "material": "hide",
+   "material": "bark",
    "shape": {
     "kind": "cylinder",
-    "r": 0.1295,
-    "h": 0.003
+    "r": 0.1195,
+    "h": 0.004
    },
    "at": [
     0.0,
     0.0,
-    0.0035
+    0.004
    ],
    "role": "floor"
   },
   {
    "id": "P2",
-   "material": "hide",
+   "material": "bark",
    "shape": {
     "kind": "tube",
-    "r_in": 0.129,
-    "r_out": 0.132,
-    "h": 0.196
+    "r_in": 0.119,
+    "r_out": 0.123,
+    "h": 0.183
    },
    "at": [
     0.0,
     0.0,
-    0.1
+    0.0935
    ],
    "role": "vessel",
-   "engine_mass_kg": 0.778
+   "engine_mass_kg": 0.402
   }
  ],
  "joints": [
@@ -66,7 +66,7 @@
    "a": "P1",
    "b": "P2",
    "at": [
-    0.1305,
+    0.121,
     0.0,
     0.002
    ],
@@ -96,9 +96,9 @@
    "a": "P2",
    "b": "P2_floor",
    "at": [
-    0.129,
+    0.119,
     0.0,
-    0.0035
+    0.004
    ],
    "layout": "made in one piece"
   }
@@ -116,8 +116,7 @@
  "moves": [],
  "logic": null,
  "claims": {
-  "holds_L": 10,
-  "float_kg": 10.0
+  "holds_L": 8
  },
  "uses": [
   {
@@ -131,7 +130,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[forest_flats].works[kitezu].theory",
- "engine_mass_kg": 1.28,
+ "theory": "open.places[forest_flats].works[hesu].theory",
+ "engine_mass_kg": 0.9,
  "source": "world.json"
 }

@@ -1,15 +1,15 @@
 {
- "id": "dry_plain-pekava",
+ "id": "rocky_hill-fivo",
  "era": "I",
- "place": "dry_plain",
- "name": "pekava",
+ "place": "rocky_hill",
+ "name": "fivo",
  "for": "wire",
  "mount": "ground",
  "gaps_closed": {},
  "parts": [
   {
    "id": "P1",
-   "material": "iron",
+   "material": "copper",
    "shape": {
     "kind": "coil",
     "r_coil": 0.06,
@@ -24,7 +24,7 @@
     0.0605
    ],
    "role": "wire",
-   "engine_mass_kg": 0.062,
+   "engine_mass_kg": 0.07,
    "length_m": 10.0,
    "rot": [
     0,
@@ -52,7 +52,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[dry_plain].works[pekava].theory",
- "engine_mass_kg": 0.06,
+ "theory": "open.places[rocky_hill].works[fivo].theory",
+ "engine_mass_kg": 0.07,
  "source": "world.json"
 }
