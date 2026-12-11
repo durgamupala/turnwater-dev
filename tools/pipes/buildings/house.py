@@ -441,6 +441,18 @@ if K.get('canopy') and not K.get('skin'):
   if dr and dr['orient'] == 'x':
     cw = dr['w'] + 1.6; zc = dr['head'] + 0.35
     box('f0_canopy', dr['at'] - cw / 2, -1.3, zc, dr['at'] + cw / 2, 0.0, zc + 0.16, M.get('canopy_m') or M['metal'])
+# ---------------- site: a worn path from the street to the front door (bld3 field shots: every building stood on bare
+# ground, real photos always show how people reach the door), material by era unless the kit names one
+PATHS = {'II': 'stony_dirt_path', 'III': 'cobblestone_floor_01', 'IV': 'grey_stone_path', 'V': 'patterned_paving', 'VI': 'concrete_pavement', 'VII': 'precast_stone_paving'}
+pm_ = K.get('path', PATHS.get(sp.get('era')))
+if pm_ and os.environ.get('SITE', '1') == '1':
+  dr = next((op for op in P['opens'] if op['kind'] == 'front_door'), None)
+  if dr and dr['orient'] == 'x':
+    M['path'] = scan(pm_, name='site_path_' + pm_); pw = max(1.2, dr['w'] + 0.6) if N < 3 else max(2.6, dr['w'] + 1.6); pl = K.get('path_len', 4.0)
+    box('site_path', dr['at'] - pw / 2, -pl, -0.02, dr['at'] + pw / 2, -0.01, 0.025, M['path'])
+    if sp.get('era') in ('V', 'VI', 'VII'):   # kerb edging
+      for x_ in (dr['at'] - pw / 2 - 0.06, dr['at'] + pw / 2):
+        box('site_path', x_, -pl, -0.05, x_ + 0.06, -0.01, 0.06, M.get('plinth', M['slab_edge']))
 # ---------------- balconies: cantilevered slab outside each balcony door, steel railing with glass infill, drip edge
 for op in P['opens']:
   if op['kind'] != 'balcony_door': continue
