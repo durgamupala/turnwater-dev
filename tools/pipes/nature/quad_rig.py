@@ -52,7 +52,7 @@ def profile(P):
     s = P[(P[:, 1] >= e[i]) & (P[:, 1] <= e[i + 1])]
     if len(s) < 3: rows.append(None); continue
     rows.append({'y': float((e[i] + e[i + 1]) / 2), 'z0': float(s[:, 2].min()), 'z1': float(s[:, 2].max()), 'x0': float(s[:, 0].min()), 'x1': float(s[:, 0].max()),
-                 'xc': float(np.median(s[:, 0])), 'zc': float((s[:, 2].min() + s[:, 2].max()) / 2), 'zm': float(np.median(s[:, 2]))})
+                 'xc': float(np.median(s[:, 0])), 'zc': float((s[:, 2].min() + s[:, 2].max()) / 2), 'zm': float(np.percentile(s[:, 2], 30))})
   for i in range(NB):   # fill empty bins from neighbours
     if rows[i] is None: rows[i] = dict(next(r for r in (rows[i - 1:i] + rows[i + 1:]) if r)); rows[i]['y'] = float((e[i] + e[i + 1]) / 2)
   return rows
