@@ -14,7 +14,8 @@
  "photo": {
   "query": "clinker boat",
   "control_query": "wooden ladder",
-  "control_scan": "wooden_ladder"
+  "control_scan": "wooden_ladder",
+  "side_on": 30
  },
  "fit": {
   "form": "plankboat",

@@ -23,7 +23,7 @@ def tw_of(x):
   return e or {}
 def check(glb, typ=None, verdict=None):
   j = glb_json(glb); nodes = j.get('nodes', []); tws = [tw_of(n) for n in nodes]
-  root = next((t for t in tws if t.get('kind')), {}); typ = typ or root.get('type') or '_default'
+  root = next((t for t in tws if t.get('kind') and not t.get('content')), {}); typ = typ or root.get('type') or '_default'   # content nodes carry a kind too (food, drink...)
   spec = REQ['types'].get(typ, REQ['types']['_default']); fails = []
   have = set(u.get('use') for u in root.get('uses', []) if isinstance(u, dict)) | set(t.get('use') for t in tws if t.get('use'))
   for u in spec.get('uses', []):
@@ -48,7 +48,8 @@ def check(glb, typ=None, verdict=None):
   for f in spec.get('features', []):
     if f not in feats: fails.append('missing feature: %s' % f)
   text = json.dumps([j.get(k) for k in ('nodes', 'materials', 'images', 'meshes')]).lower()
-  hit = [b for b in REQ['brands'] if re.search(r'\b' + re.escape(b.strip()) + r'\b', text)]
+  food_words = {w for c in cont if c.get('kind') in ('food', 'drink', 'ingredient') for w in re.findall(r'[a-z]+', (c.get('name', '') + ' ' + c.get('id', '')).lower())}   # an apple is a fruit, not a brand
+  hit = [b for b in REQ['brands'] if b.strip() not in food_words and re.search(r'\b' + re.escape(b.strip()) + r'\b', text)]
   if hit: fails.append('brand names: %s' % ', '.join(hit))
   gate = {}
   if verdict is not None:
