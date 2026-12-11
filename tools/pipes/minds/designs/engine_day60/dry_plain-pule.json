@@ -1,0 +1,164 @@
+{
+ "id": "dry_plain-pule",
+ "era": "I",
+ "place": "dry_plain",
+ "name": "pule",
+ "for": "record_years",
+ "mount": "ground",
+ "gaps_closed": {
+  "memory": 0.4,
+  "foresee": 0.09
+ },
+ "parts": [
+  {
+   "id": "P1_floor",
+   "material": "granite",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.1745,
+    "h": 0.03
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.015
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1",
+   "material": "granite",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.174,
+    "r_out": 0.204,
+    "h": 0.29200000000000004
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.146
+   ],
+   "role": "vessel",
+   "engine_mass_kg": 38.702
+  },
+  {
+   "id": "P2",
+   "material": "beeswax",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.064
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.094
+   ],
+   "role": "fuel",
+   "engine_mass_kg": 2.0
+  },
+  {
+   "id": "P3",
+   "material": "ochre",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.204,
+    "r_out": 0.2045,
+    "h": 0.29200000000000004
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.146
+   ],
+   "role": "coating",
+   "engine_mass_kg": 0.0456
+  }
+ ],
+ "joints": [
+  {
+   "id": "J1",
+   "kind": "rests_in",
+   "a": "P1_floor",
+   "b": "P2",
+   "at": [
+    0.0,
+    0.0,
+    0.03
+   ],
+   "fastener": {},
+   "detail": {
+    "kind": "held inside or set on (contents, not fastened)"
+   },
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "inside"
+  },
+  {
+   "id": "J2",
+   "kind": "glue",
+   "a": "P1",
+   "b": "P3",
+   "at": [
+    0.20425,
+    0.0,
+    0.146
+   ],
+   "fastener": {
+    "material": "beeswax",
+    "count": 1
+   },
+   "detail": {
+    "kind": "painted on, bound into the surface",
+    "binder": "beeswax",
+    "stuff": "beeswax"
+   },
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "layout": "painted round it"
+  },
+  {
+   "id": "P1_floor_J",
+   "kind": "fused",
+   "a": "P1",
+   "b": "P1_floor",
+   "at": [
+    0.174,
+    0.0,
+    0.015
+   ],
+   "layout": "made in one piece"
+  }
+ ],
+ "nets": [],
+ "moves": [],
+ "logic": null,
+ "claims": {
+  "holds_L": 25,
+  "fire_C": 800
+ },
+ "uses": [
+  {
+   "use": "write"
+  },
+  {
+   "use": "read"
+  },
+  {
+   "use": "pour"
+  },
+  {
+   "use": "store"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[dry_plain].works[pule].theory",
+ "engine_mass_kg": 40.75,
+ "source": "world.json"
+}

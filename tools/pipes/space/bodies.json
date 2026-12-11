@@ -1,12 +1,214 @@
 {
  "about": "Bodies of Veyra's sky and beyond. Moon angular sizes, albedo, tint, period and maria share come from the engines' clock (agole veyra-engines-1128 tools/veyra/data/clock.json, the same numbers the sky engine draws); sizes and distances follow from them by Kepler's third law around an Earth-mass Veyra (space/physics.py). Everything here is invented: no real body is copied.",
- "veyra": {"mass_kg": 5.972e24, "radius_km": 6371.0},
+ "veyra": {
+  "mass_kg": 5.972e+24,
+  "radius_km": 6371.0
+ },
  "bodies": {
-  "great_moon": {"kind": "rocky_airless", "clock_moon": "great moon", "density_kg_m3": 3340, "age_gyr": 4.4,
-                 "albedo": 0.12, "maria": 0.35, "tint": [1.0, 0.96, 0.9], "seed": 2111, "tidally_locked": true,
-                 "basins": 12, "young_rayed": 16, "note": "Veyra's big grey moon: old cratered highlands, dark basalt seas on the side facing Veyra, a few young rayed craters."},
-  "small_moon": {"kind": "rocky_airless", "clock_moon": "small moon", "density_kg_m3": 2600, "age_gyr": 4.1,
-                 "albedo": 0.28, "maria": 0.1, "tint": [1.0, 0.82, 0.62], "seed": 3407, "tidally_locked": true,
-                 "basins": 2, "young_rayed": 3, "shape_lumps_km": 9.0, "note": "Small fast moon: iron-oxide dust gives the warm tint; low gravity keeps every crater a deep bowl and leaves it slightly lumpy."}
+  "great_moon": {
+   "kind": "rocky_airless",
+   "clock_moon": "great moon",
+   "density_kg_m3": 3340,
+   "age_gyr": 4.4,
+   "albedo": 0.12,
+   "maria": 0.35,
+   "tint": [
+    1.0,
+    0.96,
+    0.9
+   ],
+   "seed": 2111,
+   "tidally_locked": true,
+   "basins": 12,
+   "young_rayed": 16,
+   "note": "Veyra's big grey moon: old cratered highlands, dark basalt seas on the side facing Veyra, a few young rayed craters."
+  },
+  "small_moon": {
+   "kind": "rocky_airless",
+   "clock_moon": "small moon",
+   "density_kg_m3": 2000,
+   "age_gyr": 4.1,
+   "albedo": 0.28,
+   "maria": 0.1,
+   "tint": [
+    1.0,
+    0.82,
+    0.62
+   ],
+   "seed": 3407,
+   "tidally_locked": true,
+   "basins": 2,
+   "young_rayed": 3,
+   "shape_lumps_km": 9.0,
+   "note": "Small fast moon: iron-oxide dust gives the warm tint; low gravity keeps every crater a deep bowl and leaves it slightly lumpy."
+  },
+  "warm_giant_ice_moon": {
+   "kind": "icy",
+   "radius_km": 1540,
+   "density_kg_m3": 3000,
+   "orbit_km": 640000,
+   "period_days": 3.4,
+   "parent": "giant_warm",
+   "albedo": 0.64,
+   "maria": 0.0,
+   "tint": [
+    1.0,
+    0.97,
+    0.9
+   ],
+   "seed": 7211,
+   "tidally_locked": true,
+   "ice": true,
+   "relax_km": 25,
+   "crater_density": 0.04,
+   "basins": 0,
+   "young_rayed": 3,
+   "lineae": 140,
+   "lineae_tint": [
+    0.78,
+    0.55,
+    0.36
+   ],
+   "note": "young cracked ice shell over an ocean, flexed by the giant's tides: few craters, long reddish double-ridged cracks"
+  },
+  "warm_giant_dark_moon": {
+   "kind": "icy",
+   "radius_km": 2380,
+   "density_kg_m3": 1850,
+   "orbit_km": 1850000,
+   "period_days": 16.7,
+   "parent": "giant_warm",
+   "albedo": 0.2,
+   "maria": 0.0,
+   "tint": [
+    1.0,
+    0.95,
+    0.88
+   ],
+   "seed": 7349,
+   "tidally_locked": true,
+   "ice": true,
+   "relax_km": 80,
+   "crater_density": 1.0,
+   "basins": 2,
+   "young_rayed": 14,
+   "note": "old dark ice and dust, saturated with craters; bright fresh-ice crater rays"
+  },
+  "ringed_giant_ice_moon": {
+   "kind": "icy",
+   "radius_km": 250,
+   "density_kg_m3": 1150,
+   "orbit_km": 238000,
+   "period_days": 1.37,
+   "parent": "giant_ringed",
+   "albedo": 0.82,
+   "maria": 0.0,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "seed": 7451,
+   "tidally_locked": true,
+   "ice": true,
+   "relax_km": 40,
+   "crater_density": 0.6,
+   "basins": 1,
+   "young_rayed": 2,
+   "lineae": 24,
+   "lineae_tint": [
+    0.9,
+    0.95,
+    1.0
+   ],
+   "note": "small bright ice moon, half old craters, half tiger-striped young plains"
+  },
+  "asteroid_rubble": {
+   "kind": "rocky_airless",
+   "radius_km": 26,
+   "density_kg_m3": 1900,
+   "albedo": 0.09,
+   "maria": 0.0,
+   "tint": [
+    1.0,
+    0.97,
+    0.93
+   ],
+   "seed": 7529,
+   "tidally_locked": false,
+   "basins": 1,
+   "young_rayed": 0,
+   "shape_lumps_km": 2.6,
+   "note": "carbon-rich rubble pile between the planets: dark, lumpy, cratered"
+  },
+  "ember_sister": {
+   "kind": "rocky_dusty",
+   "radius_km": 3600,
+   "density_kg_m3": 3900,
+   "orbit_km": 0,
+   "age_gyr": 4.4,
+   "albedo": 0.2,
+   "maria": 0.0,
+   "tint": [
+    1.0,
+    0.6,
+    0.38
+   ],
+   "dark_tint": [
+    1.0,
+    0.7,
+    0.52
+   ],
+   "cap_rgb": [
+    0.66,
+    0.64,
+    0.62
+   ],
+   "seed": 4211,
+   "basins": 4,
+   "young_rayed": 2,
+   "crater_density": 0.5,
+   "eroded": true,
+   "dichotomy_km": 4.0,
+   "rise_km": 6.0,
+   "volcanoes": 5,
+   "rift_km": 6.0,
+   "rift_branches": 3,
+   "cap_lat": 79.0,
+   "atmosphere": {
+    "scale_height_km": 11.0,
+    "dust_tau": 0.22,
+    "haze_rgb": [
+     0.95,
+     0.62,
+     0.4
+    ]
+   },
+   "note": "Veyra's red sister world, next one out from the sun: thin cold air, dust plains, a volcanic rise with great shield volcanoes, a rift canyon, ice caps. Invented, not a copy of any real planet.",
+   "view_yaw_deg": 100
+  },
+  "warm_giant_fire_moon": {
+   "kind": "volcanic",
+   "radius_km": 1820,
+   "density_kg_m3": 3530,
+   "orbit_km": 420000,
+   "age_gyr": 0.001,
+   "albedo": 0.6,
+   "maria": 0.0,
+   "tint": [
+    1.0,
+    0.9,
+    0.5
+   ],
+   "seed": 5039,
+   "basins": 0,
+   "young_rayed": 0,
+   "crater_density": 0.0,
+   "paterae_per_Mkm2": 10,
+   "plume_share": 0.06,
+   "mountains": 14,
+   "mountain_km": 10,
+   "note": "Innermost big moon of the warm giant: squeezed by tides every orbit, it is the most volcanic place in the system; eruptions repaint it faster than impacts can mark it."
+  }
  }
 }

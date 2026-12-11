@@ -31,13 +31,14 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 | 1 | Ground surfaces and biomes (`ground_biomes`) | Build realistic asset pipelines | in_progress | - |
 | 1 | Water: sea, shore, rivers, lakes (`water`) | Build realistic asset pipelines | in_progress | - |
 | 1 | Sky, light and weather (`sky_weather`) | Build realistic asset pipelines | in_progress | - |
+| 1 | Life and behaviour, people and animals (`life_behaviour`) | Build life and behaviour pipeline | in_progress | - |
 | 1 | Plants, trees and crops (`plants`) | Build animals and plants pipeline (with Build realistic asset pipelines) | started | - |
 | 1 | Animals (`animals`) | Build animals and plants pipeline | started | - |
 | 1 | People bodies, faces and hair (`people`) | Build realistic people pipeline (with Build more asset pipelines (game paused)) | started | - |
 | 1 | Motion and animation (`motion`) | Build realistic people pipeline (with Build more asset pipelines (game paused)) | started | - |
 | 1 | Clothing and wearables (`clothing`) | Build clothing and wearables pipeline | started | - |
 | 1 | Enterable buildings and interiors (`buildings`) | Build enterable buildings pipeline (with Build realistic asset pipelines, Build household items pipeline) | in_progress | - |
-| 1 | Highward sky-city and future tech (`highward`) | needs a new pipeline thread | no_pipeline | - |
+| 1 | Highward sky-city and future tech (`highward`) | Build Highward sky-city pipeline | started | sky-tram cabin, glass bridge, paper glider: fit + physics + use_gate PASS locally (11 Dec); photo gates on pod hw1 |
 | 1 | Household items (`household`) | Build household items pipeline (with Build realistic asset pipelines) | in_progress | tv: photo bar PASS in room shot (hh run, not yet full use_gate) |
 | 1 | Small props and trade goods (`small_props`) | Build realistic asset pipelines | in_progress | - |
 | 1 | Tools and hand gear (`tools`) | Build electronics and tools pipeline (with Build realistic asset pipelines) | started | - |
@@ -60,7 +61,7 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 
 ## Gaps: categories with no pipeline
 
-- **Highward sky-city and future tech** (P1, needs a new thread): FIRST RELEASE needs the playable Fall of Highward. Nothing real-photo exists for it: needs its own bar (real architecture/engineering references + engine physics), and an un-invent sequence (newest to oldest material).
+- **Highward sky-city and future tech** (P1, started 11 Dec: thread Build Highward sky-city pipeline, tools/pipes/highward, see highward/README.md): FIRST RELEASE needs the playable Fall of Highward. Nothing real-photo exists for it: needs its own bar (real architecture/engineering references + engine physics), and an un-invent sequence (newest to oldest material).
 - **Effects: fire, smoke, dust, time powers** (P1, needs a new thread): Era I chapter 4 (The Spark) and the prologue depend on fire, lightning and time-power effects. Nobody owns them.
 - **Sound: ambience, foley, voices** (P1, needs a new thread): ITEM_CHECKLIST wants working music in cars etc.; every use verb needs a sound. No pipeline or real-recording bar yet.
 - **Infrastructure and settlement works** (P2, needs a new thread): Modular, tileable, snaps to terrain; drivable/walkable surfaces; nobody owns it yet.
@@ -74,6 +75,7 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 - `assets`: Build realistic asset pipelines, branch `claude/project-thread-hukg42`, code `tools/pipes/planet`, `tools/pipes/terrain`, `tools/pipes/scatter`, `tools/pipes/materials`, `tools/pipes/sky`, `tools/pipes/water`, `tools/pipes/props`, `tools/pipes/qa`, `tools/pipes/pod`
 - `build`: Build more asset pipelines (game paused), branch `claude/project-thread-hukg42`, code `tools/pipes/vehicles`, `tools/pipes/invent`, `tools/pipes/people/rig.py`
 - `household`: Build household items pipeline, branch `claude/project-thread-j3sr4e`, code `tools/pipes/household`
+- `highward`: Build Highward sky-city pipeline, branch `claude/project-thread-4pjhwi`, code `tools/pipes/highward`
 - `buildings`: Build enterable buildings pipeline, branch `(new, 11 Dec)`, code `tools/pipes/buildings`
 - `animals_plants`: Build animals and plants pipeline, branch `(new, 11 Dec)`
 - `clothing`: Build clothing and wearables pipeline, branch `(new, 11 Dec)`
@@ -151,6 +153,19 @@ sky/ (Poly Haven puresky day cycle, era night skies, sun yaw). Volumetric storms
 
 
 ## Living
+
+### Life and behaviour (people and animals) (`life_behaviour`)
+
+Owner: Build life and behaviour pipeline (with people, animals). Status: **in_progress**. Priority P1.
+
+| Era | Items |
+|---|---|
+| I | camp daily routines from needs, body clock, light and food; moods, quarrels, friendships, grief; families, births, ageing, deaths over centuries; skills by practice (camp tinkering drives the open invention engine, discoveries credited to people); crowd walking (collision-free speed model); herds (grazing, watch, flight, fission-fusion, seasonal moves) and wolf packs |
+| II | villages, markets, trade, work roles |
+| IV | towns, crowds, shifts and clocks |
+| VII | cities, people traffic, screens and networks in daily life |
+
+agole claude/project-thread-vm8lds tools/turnwater/life (run.sh -> verdict.json). Checked against field data: forager sleep and time use, Gurven & Kaplan mortality, natural fertility, Weidmann crowds, Koster skill ages, red deer/horse/wolf ethology. Clips from people (cmu_motion.json) and nature (species.json extra_clips). Extra gates: life/checks.py behaviour verdict, life/anim.py clip coverage.
 
 ### Plants, trees and crops (`plants`)
 

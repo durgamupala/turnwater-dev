@@ -27,7 +27,14 @@ def dims(q):
       return 'coil', dict(r_coil=rc, r_wire=d / 2, pitch=max(d, 0.04 / tl), turns=round(tl, 2), layers=layers), {'length_m': L}
     return 'rod_path', dict(points=[[-L / 2, 0, 0], [L / 2, 0, 0]], r=d / 2), {}
   if k == 'tube':
-    ri = s['inner_radius']; return 'tube', dict(r_in=ri, r_out=ri + s['wall'], h=s['height']), {'floor_t': s['wall']}
+    # the engine's height is the inside depth: the wall runs on down round a floor as thick as the wall
+    ri = s['inner_radius']; return 'tube', dict(r_in=ri, r_out=ri + s['wall'], h=s['height'] + s['wall']), {'floor_t': s['wall']}
+  if k in ('box', 'sheet') and s.get('cord_length') and 'diameter' in s:   # a knotted net: its whole cord, folded into a bundle
+    L, d = s['cord_length'], s['diameter']; rc, H = 0.03, 0.2; tl = H / d; layers, run = 0, 0.0
+    while run < L: run += 2 * math.pi * (rc + (layers + 0.5) * d) * tl; layers += 1   # wind layer on layer until it is all on
+    return 'coil', dict(r_coil=rc, r_wire=d / 2, pitch=d, turns=round(tl, 2), layers=layers), {'length_m': L, 'net': [s['length'], s.get('width'), s.get('mesh')]}
+  if k in ('box', 'sheet') and 'diameter' in s and 'width' not in s:   # a knotted net / cord of this length: bundled
+    return dims(dict(q, shape=dict(kind='rod_path', length=s['length'], diameter=s['diameter']), role='wire' if s['length'] > 2.0 else role))
   if k in ('box', 'sheet'): return 'box', dict(x=s['length'], y=s['width'], z=max(s['thickness'], 0.0005)), {}
   if k == 'ring': return 'tube', dict(r_out=s['radius'], r_in=s.get('bore', 0.05) / 2, h=s['thickness']), {'wheel': True}
   if k == 'sphere': return 'sphere', dict(r=s.get('approx_size', 0.1) / 2), {}
@@ -38,14 +45,48 @@ def dims(q):
   raise ValueError('engine shape %s has no minds shape yet' % k)
 
 
-def half_h(kind, d):
+def half_h(kind, d, rot=None):
   if kind == 'box': return d['z'] / 2
   if kind in ('tube', 'cylinder'): return d['h'] / 2
   if kind == 'sphere': return d['r']
   if kind == 'lens': return d['r']          # stood on edge
   if kind == 'rod_path': return d['r']
-  if kind == 'coil': return d['r_coil'] + (2 * d.get('layers', 1) - 1) * d['r_wire']
+  if kind == 'coil':
+    if rot and any(rot): return d['r_coil'] + (2 * d.get('layers', 1) - 1) * d['r_wire']   # axis laid flat
+    return d['turns'] * d['pitch'] / 2 + d['r_wire']                                     # a hank lying on its side
   return 0.05
+
+
+def foot(kind, d):
+  """Footprint half width on the ground, as laid out."""
+  if kind == 'box': return max(d['x'], d['y']) / 2
+  if kind in ('tube', 'cylinder'): return d.get('r_out', d.get('r', 0.05))
+  if kind == 'sphere': return d['r']
+  if kind == 'rod_path': return max(abs(c) for p in d['points'] for c in p[:2]) or d['r']
+  if kind == 'coil': return d['r_coil']
+  if kind == 'lens': return d['r']
+  return 0.05
+
+
+def snap(c, p, axis, steps=16):
+  """Slide part c along -axis until it just touches p (SDF gap, never resizing): double the slide until they touch,
+  then halve back to the first touch. A pair the grid cannot see (a 0.5 mm film over 2 m) keeps its layout."""
+  import shapes as S
+  ax = np.asarray(axis, float); start = np.asarray(c['at'], float)
+  def at(t):
+    c['at'] = list(start - ax * t); return S.gap(S.Part(c), S.Part(p), cap=60000)
+  g, err, pt = at(0.0)
+  if g <= 0.0005: return pt          # touching already (overlap within a joint is allowed): never lift it
+  if g > 0.05 or err >= g: c['at'] = list(start); return None
+  lo, hi = 0.0, g
+  while at(hi)[0] > 0.0005:
+    lo, hi = hi, hi * 2
+    if hi > 0.4: c['at'] = list(start); return None
+  for _ in range(steps):
+    mid = (lo + hi) / 2
+    if at(mid)[0] > 0.0005: lo = mid
+    else: hi = mid
+  g, err, pt = at(hi); return pt
 
 
 def convert(b):
@@ -54,6 +95,7 @@ def convert(b):
     kind, d, extra = dims(q)
     p = {'id': q['id'], 'material': q['material'], 'shape': dict(kind=kind, **d), 'at': [0, 0, 0], 'role': q.get('role'), 'engine_mass_kg': q.get('mass_kg')}
     if 'length_m' in extra: p['length_m'] = extra['length_m']
+    if 'net' in extra: p['net_spread_m'] = extra['net']   # length, width, mesh when spread out (the bundle is how it is kept)
     for k in ('twisted', 'efficiency'):
       if k in q: p[k] = q[k]
     if kind == 'lens': p['rot'] = [0, 90, 0]
@@ -61,12 +103,16 @@ def convert(b):
     p['_floor'] = extra.get('floor_t'); parts[q['id']] = p; order.append(q['id'])
   joints = [dict(j) for j in b['joints']]; placed = {}; notes = []; slots = {}
   def top(pid):
-    p = parts[pid]; return p['at'][2] + half_h(p['shape']['kind'], p['shape'])
+    p = parts[pid]; return p['at'][2] + half_h(p['shape']['kind'], p['shape'], p.get('rot'))
   def place_root(pid):
-    p = parts[pid]; p['at'] = [0.0, 0.0, half_h(p['shape']['kind'], p['shape'])]; placed[pid] = True
+    p = parts[pid]; p['at'] = [0.0, 0.0, half_h(p['shape']['kind'], p['shape'], p.get('rot'))]; placed[pid] = True
   def place(child, parent, j):
     c, p = parts[child], parts[parent]; ck, cs = c['shape']['kind'], c['shape']; pk, ps = p['shape']['kind'], p['shape']
     px, py, pz = p['at']; role = c.get('role')
+    if role == 'coating' and ck == 'box' and pk in ('tube', 'cylinder'):   # paint wraps the host's outside, as thick as it is
+      ro = ps.get('r_out', ps.get('r')); t = cs['z']
+      c['shape'] = dict(kind='tube', r_in=ro, r_out=ro + t, h=ps['h']); c['at'] = [px, py, pz]
+      placed[child] = True; return [px + ro + t / 2, py, pz], [1, 0, 0], 'painted round it'
     if pk == 'tube' and p.get('_floor') and ck == 'sphere' and cs['r'] < ps['r_in'] and role in ('fuel', 'lump', None):
       floor_top = pz - ps['h'] / 2 + p['_floor']
       c['at'] = [px, py, floor_top + cs['r']]; at = [px, py, floor_top]; axis = [0, 0, 1]; how = 'inside'
@@ -89,12 +135,15 @@ def convert(b):
       if ck == 'tube': c['rot'] = [0, 90, 0]
       c['at'] = [ex + sgn * w, py, pz]; at = [ex, py, pz]; axis = [1, 0, 0]; how = 'on the end of the shaft'
       if ck in ('box', 'sphere', 'rod_path'):   # rest it on the ground beside the shaft's line
-        c['at'][2] = half_h(ck, cs); at[2] = min(pz, c['at'][2])
+        c['at'][2] = half_h(ck, cs, c.get('rot')); at[2] = min(pz, c['at'][2])
     else:   # first child on top; the next ones against the parent's sides (+x, -x, +y, -y), touching it
-      ch = half_h(ck, cs); used = slots.setdefault(parent, []); k = len(used); used.append(child)
+      ch = half_h(ck, cs, c.get('rot')); used = slots.setdefault(parent, []); k = len(used); used.append(child)
       dx = (cs['r_in'] + cs['r_out']) / 2 if ck == 'tube' else 0.0
-      if k == 0:
-        c['at'] = [px, py, top(parent) + ch]; at = [px + dx, py, top(parent)]; axis = [0, 0, 1]; how = 'on top'
+      flat = pk == 'box' and ps['z'] < 0.02 and min(ps['x'], ps['y']) > 2.5 * 2 * max(ch, foot(ck, cs))
+      if k == 0 or flat:
+        ox, oy = (0.0, 0.0) if k == 0 else [(1, 0), (-1, 0), (0, 1), (0, -1)][(k - 1) % 4]
+        ox, oy = ox * ps.get('x', 0) / 4, oy * ps.get('y', 0) / 4
+        c['at'] = [px + ox, py + oy, top(parent) + ch]; at = [px + ox + dx, py + oy, top(parent)]; axis = [0, 0, 1]; how = 'on top'
       else:
         hx = {'box': ps.get('x', 0) / 2, 'tube': ps.get('r_out', 0), 'sphere': ps.get('r', 0), 'lens': ps.get('t', 0) / 2}.get(pk, 0.05)
         hy = {'box': ps.get('y', 0) / 2, 'tube': ps.get('r_out', 0), 'sphere': ps.get('r', 0), 'lens': ps.get('r', 0)}.get(pk, 0.05)
@@ -102,19 +151,31 @@ def convert(b):
               'rod_path': abs(cs['points'][0][0]) if ck == 'rod_path' else 0}.get(ck, 0.05)
         cy = {'box': cs.get('y', 0) / 2}.get(ck, cw)
         sx, sy = [(1, 0), (-1, 0), (0, 1), (0, -1)][(k - 1) % 4]
-        c['at'] = [px + sx * (hx + cw), py + sy * (hy + cy), max(pz, ch)]
+        c['at'] = [px + sx * (hx + cw), py + sy * (hy + cy), ch if ch <= top(parent) else max(pz, ch)]
         at = [px + sx * hx, py + sy * hy, max(pz, ch) if ck != 'box' else c['at'][2]]; axis = [sx, sy, 0]; how = 'against its side'
     placed[child] = True; return at, axis, how
   if not order: return None
-  root = order[0]; place_root(root)
-  for j in joints:   # in the engine's order, joined child to an already placed part
-    a, b2 = j['a'], j['b']
+  root = order[0]
+  fp = {pid: foot(parts[pid]['shape']['kind'], parts[pid]['shape']) for pid in order}
+  for pid in order:   # a wide thin sheet (a film, a mat) lies flat on the ground under the rest, never stood beside it
+    s = parts[pid]['shape']
+    if s['kind'] == 'box' and s['z'] < 0.02 and all(fp[pid] >= 2 * fp[o] for o in order if o != pid): root = pid
+  place_root(root)
+  todo = list(joints)
+  while todo:   # joined child to an already placed part, from the root outwards (engine order among equals)
+    nxt = next((j for j in todo if j['a'] in placed or j['b'] in placed), todo[0])
+    todo.remove(nxt)
+    a, b2 = nxt['a'], nxt['b']; j = nxt; pre = {x for x in placed}
     if a in placed and b2 not in placed: at, axis, how = place(b2, a, j)
     elif b2 in placed and a not in placed: at, axis, how = place(a, b2, j)
     elif a not in placed and b2 not in placed: place_root(a); at, axis, how = place(b2, a, j)
     else:
       A, B = parts[a], parts[b2]; at = list((np.asarray(A['at']) + np.asarray(B['at'])) / 2); axis = [0, 0, 1]; how = 'both placed already'
-    j['at'] = [round(v, 5) for v in at]; j['axis'] = axis; j['layout'] = how
+    if how in ('against its side', 'on top'):   # settle it until it really rests on its parent (a ring sinks round a ball)
+      ch, pa = (b2, a) if b2 not in pre else (a, b2)
+      pt = snap(parts[ch], parts[pa], axis)
+      if pt is not None: at = list(pt)
+    j['at'] = [round(float(v), 5) for v in at]; j['axis'] = axis; j['layout'] = how
     f = j.get('fastener') or {}
     if j['kind'] == 'lash': f['wraps'] = f.pop('count', 4) or 4
     if j['kind'] in ('glue', 'press', 'rests_in') and not f.get('material'): f.pop('material', None)
@@ -131,8 +192,12 @@ def convert(b):
       out_parts.append({'id': pid + '_floor', 'material': p['material'], 'shape': dict(kind='cylinder', r=s['r_in'] + 0.0005, h=fl), 'at': [p['at'][0], p['at'][1], z0 + fl / 2], 'role': 'floor'})
       extra_j.append({'id': pid + '_floor_J', 'kind': 'fused', 'a': pid, 'b': pid + '_floor', 'at': [p['at'][0] + s['r_in'], p['at'][1], z0 + fl / 2], 'layout': 'made in one piece'})
     p['at'] = [round(v, 5) for v in p['at']]; out_parts.append(p)
+  for j in joints:   # what lies inside a vessel rests on its floor (made in one piece with the wall)
+    if j.get('layout') == 'inside':
+      for k in ('a', 'b'):
+        if j[k] + '_floor' in {o['id'] for o in out_parts}: j[k] = j[k] + '_floor'
   # drop the stack: whatever ends up lowest rests on the ground
-  zmin = min(o['at'][2] - half_h(o['shape']['kind'], o['shape']) for o in out_parts)
+  zmin = min(o['at'][2] - half_h(o['shape']['kind'], o['shape'], o.get('rot')) for o in out_parts)
   for o in out_parts: o['at'][2] = round(o['at'][2] - zmin, 5)
   for j in joints + extra_j: j['at'][2] = round(j['at'][2] - zmin, 5)
   claims = {}

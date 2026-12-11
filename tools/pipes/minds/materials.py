@@ -10,6 +10,7 @@ EXTRA = json.load(open(os.path.join(D, 'extra.json')))['materials']
 PLANET = json.load(open(os.path.join(D, 'veyra_planet.json')))['veyra']
 G_NEWTON = 6.6743e-11
 R_VEYRA = PLANET['radius_km'] * 1e3
+FIRE_SETUPS = {k: v for k, v in _OI.get('fire_setups', {}).items() if k != 'about'}   # Rehder 2000, engine's table
 G_VEYRA = G_NEWTON * 4 / 3 * 3.141592653589793 * R_VEYRA ** 3 * PLANET['mean_density'] / R_VEYRA ** 2   # 9.71 m/s2
 ALIAS = {'glass': 'soda_lime_glass', 'sand': 'quartz_sand', 'salt': 'salt', 'beeswax': 'paraffin_wax'}
 
@@ -48,4 +49,5 @@ def get(name):
   r['conducts'] = bool(oi.get('conducts')) or (r['sigma'] or 0) > 1e3
   r['metal'] = r['kind'] == 'metal' or r['conducts'] and (r['sigma'] or 0) > 1e5
   r['binds'] = bool(oi.get('binds') or oi.get('seals'))
+  r['fuel_MJ'] = pick('fuel_MJ')
   return r

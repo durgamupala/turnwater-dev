@@ -24,6 +24,133 @@
   ]
  },
  "types": {
+  "glider_wing": {
+   "uses": [
+    "fly",
+    "carry",
+    "hold"
+   ],
+   "features": [
+    "control",
+    "seat_belt"
+   ],
+   "note": "Highward escape glider (highward/): carry it to the edge, clip in, fly with the control bar"
+  },
+  "sky_dock": {
+   "uses": [
+    "board",
+    "sit",
+    "wait",
+    "walk"
+   ],
+   "features": [
+    "light",
+    "screen"
+   ],
+   "note": "Highward sky-tram dock (highward/): wait, sit, board through the screen doors when the cabin is coupled"
+  },
+  "sky_plaza": {
+   "uses": [
+    "walk",
+    "sit",
+    "look",
+    "hold",
+    "board"
+   ],
+   "features": [
+    "light",
+    "screen"
+   ],
+   "note": "Highward pocket plaza (highward/): a public deck on a vacuum-cell keel; walk, sit, lean on the rail, board the sky-tram at the dock gate"
+  },
+  "mooring_mast": {
+   "uses": [
+    "climb",
+    "couple",
+    "operate",
+    "stand"
+   ],
+   "features": [
+    "light",
+    "cabin_coupling",
+    "winch"
+   ],
+   "note": "Highward mooring mast (highward/): climb the caged ladder, couple the hull nose to the cup, work the winch"
+  },
+  "skiff": {
+   "uses": [
+    "sit",
+    "drive",
+    "board"
+   ],
+   "features": [
+    "seat_belt",
+    "stick",
+    "light",
+    "horn",
+    "screen"
+   ],
+   "contents": {
+    "tool": 1
+   },
+   "note": "Highward sky-skiff (highward/): two-seat ducted-fan flier"
+  },
+  "lift_hull": {
+   "uses": [
+    "couple",
+    "inspect"
+   ],
+   "features": [
+    "light",
+    "cabin_coupling"
+   ],
+   "note": "Highward lift hull (highward/): carries a sky-tram cabin by vacuum-cell buoyancy"
+  },
+  "skytram": {
+   "uses": [
+    "board",
+    "sit",
+    "stand",
+    "hold",
+    "look",
+    "open"
+   ],
+   "features": [
+    "intercom",
+    "brake",
+    "screen",
+    "light",
+    "lift_cells",
+    "hull_coupling"
+   ],
+   "contents": {
+    "tool": 1
+   },
+   "note": "Highward sky-tram cabin (highward/): boards from either side at the dock, seats + standing with poles, screens, intercom, rope brake"
+  },
+  "footbridge": {
+   "uses": [
+    "walk",
+    "hold",
+    "look",
+    "step"
+   ],
+   "features": [
+    "light",
+    "walk_surface"
+   ],
+   "note": "Highward footbridge span (highward/): walk, hold the handrail, look down through the glass floor"
+  },
+  "paper_glider": {
+   "uses": [
+    "hold",
+    "throw"
+   ],
+   "features": [
+    "keel_grip"
+   ],
+   "note": "Ira's paper glider (highward/)"
+  },
   "invention": {
    "uses_any": [
     "turn",
@@ -514,6 +641,156 @@
    ],
    "era_note": "era VII jet: cabin comforts, nav/landing lights, airstair"
   },
+  "garment_upper": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "garment_upper_outer": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "garment_lower": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "footwear": {
+   "uses": [
+    "wear",
+    "walk"
+   ]
+  },
+  "headwear": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "jewellery": {
+   "uses": [
+    "wear",
+    "take_off"
+   ]
+  },
+  "belt_pouch": {
+   "uses": [
+    "wear",
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "flint",
+     "awl",
+     "drill",
+     "knife",
+     "needle",
+     "scraper"
+    ]
+   }
+  },
+  "bag": {
+   "uses": [
+    "wear",
+    "open",
+    "store",
+    "carry"
+   ],
+   "contents_any": {
+    "tool": [
+     "knife",
+     "flint",
+     "needle",
+     "bottle",
+     "notebook"
+    ]
+   }
+  },
+  "spacecraft_lander": {
+   "uses": [
+    "board",
+    "open",
+    "look_out",
+    "climb"
+   ],
+   "features": [
+    "hatch",
+    "window",
+    "light",
+    "radio",
+    "landing_legs",
+    "ladder",
+    "air_supply"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   }
+  },
+  "satellite": {
+   "uses": [
+    "send",
+    "receive",
+    "turn"
+   ],
+   "features": [
+    "radio",
+    "solar_power",
+    "antenna"
+   ]
+  },
+  "vehicle_rover": {
+   "uses": [
+    "sit",
+    "drive",
+    "steer"
+   ],
+   "features": [
+    "seat_belt",
+    "radio",
+    "light"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ]
+   }
+  },
+  "space_station": {
+   "uses": [
+    "board",
+    "sleep",
+    "eat",
+    "drink",
+    "look_out",
+    "dock",
+    "open"
+   ],
+   "features": [
+    "hatch",
+    "window",
+    "light",
+    "radio",
+    "air_supply",
+    "galley",
+    "toilet"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   }
+  },
   "spacecraft_crewed": {
    "uses": [
     "board",
@@ -541,147 +818,11 @@
    },
    "era_note": "crewed launcher/capsule built by Veyra's people (space/rocket.py); judged on working physics, build checks and real-looking materials, never on likeness to real spacecraft"
   },
-  "herb_food": {
-   "uses": [
-    "pick"
-   ],
-   "contents": {
-    "food": 1
-   },
-   "features": [
-    "wind_sway",
-    "growth_stages"
-   ]
-  },
-  "herb_food_fibre": {
-   "uses": [
-    "gather"
-   ],
-   "contents": {
-    "food": 1,
-    "material": 1
-   },
-   "features": [
-    "wind_sway",
-    "growth_stages"
-   ]
-  },
-  "tree_fruit": {
-   "uses": [
-    "pick",
-    "fell",
-    "climb",
-    "gather"
-   ],
-   "contents": {
-    "food": 1,
-    "material": 1
-   },
-   "features": [
-    "wind_sway",
-    "growth_stages",
-    "fruit"
-   ]
-  },
-  "tree": {
-   "uses": [
-    "fell",
-    "climb",
-    "gather"
-   ],
-   "contents": {
-    "material": 1
-   },
-   "features": [
-    "wind_sway",
-    "growth_stages"
-   ]
-  },
-  "animal_wild_small": {
-   "uses_any": [
-    "trap",
-    "hunt",
-    "catch"
-   ],
-   "contents": {
-    "food": 1
-   },
-   "features": [
-    "clips:idle",
-    "clips:walk",
-    "clips:gallop"
-   ]
-  },
-  "animal_wild": {
-   "uses": [
-    "hunt"
-   ],
-   "contents": {
-    "food": 1,
-    "material": 1
-   },
-   "features": [
-    "clips:idle",
-    "clips:walk",
-    "clips:trot",
-    "clips:gallop",
-    "clips:alert"
-   ]
-  },
-  "animal_farm": {
-   "uses": [
-    "herd",
-    "lead",
-    "feed"
-   ],
-   "contents": {
-    "food": 2,
-    "material": 1
-   },
-   "features": [
-    "clips:idle",
-    "clips:walk",
-    "clips:trot",
-    "clips:gallop",
-    "clips:graze"
-   ]
-  },
-  "animal_mount": {
-   "uses": [
-    "ride",
-    "lead",
-    "feed"
-   ],
-   "contents": {
-    "material": 1
-   },
-   "features": [
-    "clips:idle",
-    "clips:walk",
-    "clips:trot",
-    "clips:gallop",
-    "clips:graze"
-   ]
-  },
   "crop_grain": {
    "uses": [
     "reap",
     "sow",
     "thresh"
-   ],
-   "contents": {
-    "food": 1,
-    "material": 1
-   },
-   "features": [
-    "wind_sway",
-    "growth_stages"
-   ]
-  },
-  "crop_fibre": {
-   "uses": [
-    "pull",
-    "sow"
    ],
    "contents": {
     "food": 1,
@@ -708,6 +849,80 @@
     "clips:idle"
    ]
   },
+  "crop_fibre": {
+   "uses": [
+    "pull",
+    "sow"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "animal_wild_small": {
+   "uses_any": [
+    "trap",
+    "hunt",
+    "catch"
+   ],
+   "contents": {
+    "food": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:gallop"
+   ]
+  },
+  "animal_mount": {
+   "uses": [
+    "ride",
+    "lead",
+    "feed"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:graze"
+   ]
+  },
+  "herb_food": {
+   "uses": [
+    "pick"
+   ],
+   "contents": {
+    "food": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "animal_wild": {
+   "uses": [
+    "hunt"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:alert"
+   ]
+  },
   "animal_farm_bird": {
    "uses": [
     "herd",
@@ -723,6 +938,68 @@
     "clips:peck",
     "clips:idle",
     "clips:flap"
+   ]
+  },
+  "tree_fruit": {
+   "uses": [
+    "pick",
+    "fell",
+    "climb",
+    "gather"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages",
+    "fruit"
+   ]
+  },
+  "herb_food_fibre": {
+   "uses": [
+    "gather"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "animal_farm": {
+   "uses": [
+    "herd",
+    "lead",
+    "feed"
+   ],
+   "contents": {
+    "food": 2,
+    "material": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:graze"
+   ]
+  },
+  "tree": {
+   "uses": [
+    "fell",
+    "climb",
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
    ]
   }
  },

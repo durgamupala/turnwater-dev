@@ -76,6 +76,8 @@ class Body:
   def crater(s, D, lat0=None, lon0=None, fresh=0.0, rays=False):
     if lat0 is None: lat0, lon0 = s.random_point()
     Rk = D / 2; ang = Rk / s.R; d, hr, kind = PH.crater_shape(D, s.p['transition_km'])
+    if s.p.get('ice'):   # warm-ish ice flows over aeons: big craters relax, their floors bow up (Ganymede, Callisto)
+      rel = 1 / (1 + (D / s.p.get('relax_km', 60.0)) ** 1.5); d *= 0.35 + 0.65 * rel; hr *= 0.5 + 0.5 * rel
     reach = 5.0 if not rays else 14.0
     ix, dist, az = s.window(lat0, lon0, min(ang * reach, math.pi))
     r = dist / ang
@@ -147,7 +149,96 @@ def build(name, W=4096):
       if ok: break
     b.crater(D, lat0, lon0); basins.append((D, lat0, lon0))
   # 3. old saturated population
-  n_old = b.population(1.0, Dmin, b.R * 0.3)
+  n_old = b.population(p.get('crater_density', 1.0), Dmin, b.R * 0.3)
+  # 3b. rocky planets with air (kind rocky_dusty): the crust split into old cratered uplands and younger smooth
+  # lowlands (a hemispheric step, like Mars' dichotomy: lowlands resurfaced, so their old craters are buried), a
+  # volcanic rise with shield volcanoes whose height gravity caps (H_max ~ 78 km / g: a taller cone sinks into its
+  # own crust), and a great rift canyon cut across the rise
+  b.dust = np.zeros((H, W), np.float32); b.cap = np.zeros((H, W), np.float32); b.low = np.zeros((H, W), np.float32); b.rift = np.zeros((H, W), np.float32)
+  if p.get('kind') == 'rocky_dusty':
+    X = np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]; Y = np.cos(b.lat)[:, None] * np.sin(b.lon)[None, :]; Z = np.sin(b.lat)[:, None] * np.ones((1, W))
+    pv = np.array([0.25, -0.2, 0.95]); pv /= np.linalg.norm(pv)
+    edge = sub(sph_noise(la4, lo4, rng, 2.6, 2, 60)) * 0.12
+    low = np.clip(((X * pv[0] + Y * pv[1] + Z * pv[2]) - 0.25 + edge) / 0.08 + 0.5, 0, 1); low = low * low * (3 - 2 * low)
+    b.low = low.astype(np.float32)
+    b.h = b.h * (1 - 0.8 * low) - p.get('dichotomy_km', 4.0) * low
+    gH = 78.0 / b.p['g']; b.vol = []
+    rv = np.array([math.cos(-0.15) * math.cos(-1.9), math.cos(-0.15) * math.sin(-1.9), math.sin(-0.15)])   # the rise, away from the near-side centre
+    dot = np.clip(X * rv[0] + Y * rv[1] + Z * rv[2], -1, 1); ang = np.arccos(dot)
+    rise = p.get('rise_km', 7.0) * np.clip(1 - ang / 0.55, 0, 1) ** 1.6; b.h += rise
+    for k in range(int(p.get('volcanoes', 0))):
+      Hv = gH * (0.95 if k == 0 else float(rng.uniform(0.25, 0.65))) - (rise.max() if k == 0 else 0) * 0.5
+      if k == 0: c = rv + 0.35 * np.cross(rv, [0, 0, 1])
+      else: c = rv + rng.uniform(-0.35, 0.35, 3)
+      c = c / np.linalg.norm(c); Rv = 20.0 * Hv / b.R   # shield flanks ~3-5 deg
+      da = np.arccos(np.clip(X * c[0] + Y * c[1] + Z * c[2], -1, 1)); m = da < Rv * 1.2
+      rr = da[m] / Rv; cone = Hv * np.clip(1 - rr, 0, None) ** 1.5
+      cone = cone - Hv * 0.12 * np.clip(1 - rr / 0.08, 0, 1) ** 0.5                     # summit caldera
+      cone = cone + 0.6 * np.exp(-((rr - 1.0) / 0.06) ** 2) * (Hv / 20)                 # basal scarp
+      b.h[m] = b.h[m] + cone
+      b.vol.append((round(Hv, 2), round(float(math.degrees(math.asin(c[2]))), 2), round(float(math.degrees(math.atan2(c[1], c[0]))), 2)))
+    # rift canyon: an arc east of the rise, steep walls, ragged width, a few side branches
+    av = np.cross(rv, [0, 0, 1]); av /= np.linalg.norm(av); nv = np.cross(rv, av)
+    wig = sub(sph_noise(la4, lo4, rng, 3.0, 4, 120))
+    for j in range(1 + int(p.get('rift_branches', 3))):
+      if j == 0: n_ = nv; s0, s1, wk, dk = 0.3, 1.3, 110.0, p.get('rift_km', 6.0)
+      else:
+        off = rng.uniform(-0.06, 0.06); n_ = nv + off * rv; s0 = rng.uniform(0.4, 1.0); s1 = s0 + rng.uniform(0.12, 0.3); wk = rng.uniform(20, 45); dk = p.get('rift_km', 6.0) * rng.uniform(0.4, 0.8)
+      n_ = n_ / np.linalg.norm(n_)
+      dd = X * n_[0] + Y * n_[1] + Z * n_[2] + (wk / b.R) * 0.8 * wig
+      along = np.arctan2(X * av[0] + Y * av[1] + Z * av[2], X * rv[0] + Y * rv[1] + Z * rv[2])
+      wl = (wk / b.R) * (0.6 + 0.5 * np.clip(np.sin(along * 23 + j) * 0.5 + 0.5 + 0.4 * wig, 0, 1.5))
+      inr = np.clip(np.minimum(along - s0, s1 - along) / 0.08, 0, 1)
+      m = (np.abs(dd) < 1.5 * wl) & (inr > 0)
+      prof = np.clip((1.0 - np.abs(dd[m]) / wl[m]) / 0.25, 0, 1)                       # flat floor, steep walls
+      b.h[m] = b.h[m] - dk * prof * inr[m]; b.rift[m] = np.maximum(b.rift[m], prof * inr[m])
+    # dust: wind piles bright fine dust on high, smooth, old ground; dark sand and bare rock in lowland basins and
+    # on slopes the wind sweeps (patchy provinces hundreds of km across, with ragged edges)
+    hn_ = (b.h - np.percentile(b.h, 5)) / max(1e-6, float(np.percentile(b.h, 95) - np.percentile(b.h, 5)))
+    prov = sub(sph_noise(la4, lo4, rng, 2.8, 2, 90)) + 0.45 * sub(sph_noise(la4, lo4, rng, 2.2, 12, 220))
+    b.dust = np.clip(0.5 + 0.5 * prov + 0.7 * (hn_ - 0.5) + 0.5 * rise / max(1e-6, rise.max()), 0, 1).astype(np.float32)
+    # polar caps: water ice under a seasonal frost; edges cut by spiral troughs the katabatic winds carve
+    for sgn, latc in ((1, p.get('cap_lat', 80.0)), (-1, p.get('cap_lat', 80.0) + 3)):
+      colat = (math.pi / 2 - sgn * b.lat)[:, None] * np.ones((1, W))
+      ang_ = b.lon[None, :] * np.ones((H, 1))
+      spiral = np.sin(2 * ang_ + colat * 18 * sgn + sub(sph_noise(la4, lo4, rng, 3.0, 3, 80)) * 1.2)
+      lim = math.radians(90 - latc) * (1 + 0.25 * sub(sph_noise(la4, lo4, rng, 2.4, 2, 60)))
+      trough = np.clip((spiral - 0.82) / 0.12, 0, 1)                                       # thin dark spiral troughs (sun-facing slopes bare)
+      cap = np.clip((lim - colat) / 0.03 + 0.5, 0, 1) * (1 - 0.6 * trough)
+      b.cap = np.maximum(b.cap, cap.astype(np.float32))
+      b.h = b.h + 2.5 * np.clip((lim - colat) / 0.12, 0, 1) * (sgn > 0 or 0.8)
+  # 3c. tidally heated volcanic moon (kind volcanic): eruptions bury every impact crater, so the surface shows calderas
+  # (paterae: steep-walled pits 20-200 km across, black fresh lava floors), long dark lava flows, and plume fallout
+  # rings (red short-chain sulphur, white SO2 frost) around the big vents; tall isolated block mountains pushed up by
+  # crust sinking under the lava load. Paterae density ~10 per million km^2 (Io: ~400 over 42 million km^2)
+  b.pat = np.zeros((H, W), np.float32); b.ring = np.zeros((H, W), np.float32); b.frost = np.zeros((H, W), np.float32); b.flow = np.zeros((H, W), np.float32)
+  if p.get('kind') == 'volcanic':
+    X = np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]; Y = np.cos(b.lat)[:, None] * np.sin(b.lon)[None, :]; Z = np.sin(b.lat)[:, None] * np.ones((1, W))
+    area = 4 * math.pi * b.R ** 2; n_p = int(p.get('paterae_per_Mkm2', 10) * area / 1e6); b.n_pat = n_p
+    edge = sub(sph_noise(la4, lo4, rng, 2.2, 8, 200))
+    for k in range(n_p):
+      v = rng.standard_normal(3); v /= np.linalg.norm(v); Dk = float(np.clip(rng.lognormal(math.log(45), 0.6), 15, 220)); rk = Dk / 2 / b.R
+      ix, dist, _ = b.window(math.asin(v[2]), math.atan2(v[1], v[0]), rk * 4 + 0.02)
+      shape = dist / rk * (1 + 0.25 * edge[ix])                                  # irregular, scalloped outlines
+      fl = np.clip((1.0 - shape) / 0.06, 0, 1)
+      b.h[ix] = b.h[ix] - float(rng.uniform(0.5, 2.0)) * fl                          # flat floor, steep wall
+      b.pat[ix] = np.maximum(b.pat[ix], fl * float(rng.uniform(0.5, 1.0)))
+      if rng.random() < 0.3:   # an active vent: a lava flow running downhill-ish from the rim, and plume fallout
+        ang = rng.uniform(0, 2 * math.pi); Lf = rk * rng.uniform(2, 6)
+        ca, sa = math.cos(ang), math.sin(ang)
+        along = (dist * np.cos(_ - ang) if isinstance(_, np.ndarray) else dist); acr = dist * np.sin(_ - ang) if isinstance(_, np.ndarray) else 0 * dist
+        flow = np.clip(1 - np.abs(acr) / (rk * 0.35 * (1 + 0.6 * edge[ix])), 0, 1) * (along > 0) * np.clip(1 - along / Lf, 0, 1)
+        b.flow[ix] = np.maximum(b.flow[ix], flow)
+      if rng.random() < p.get('plume_share', 0.06):   # big plume: a fallout ring 300-700 km out, red or white
+        Rr = rng.uniform(300, 700) / b.R; ix2, d2, _2 = b.window(math.asin(v[2]), math.atan2(v[1], v[0]), Rr * 1.4)
+        ringv = 0.6 * np.exp(-((d2 - Rr * (1 + 0.2 * edge[ix2])) / (Rr * 0.3)) ** 2) + 0.25 * np.clip(1 - d2 / Rr, 0, 1)   # diffuse fallout
+        if rng.random() < 0.5: b.ring[ix2] = np.maximum(b.ring[ix2], ringv)
+        else: b.frost[ix2] = np.maximum(b.frost[ix2], ringv * 0.8)
+    for k in range(int(p.get('mountains', 12))):   # block mountains: tilted crust slabs, steep scarps, several km tall
+      v = rng.standard_normal(3); v /= np.linalg.norm(v); Lm = rng.uniform(80, 250) / b.R
+      ix, dist, az = b.window(math.asin(v[2]), math.atan2(v[1], v[0]), Lm * 1.5)
+      tilt = 1 + 0.6 * np.cos(az - rng.uniform(0, 6)) if isinstance(az, np.ndarray) else 1
+      b.h[ix] = b.h[ix] + float(rng.uniform(3, 0.9 * p.get('mountain_km', 10))) * np.clip((1 - dist / Lm * (1 + 0.2 * edge[ix])) / 0.15, 0, 1) * 0.5 * tilt
   # 4. mare flooding of near-side basin floors, up to the maria share of the near side
   near = (np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]) > 0
   target = p['maria']
@@ -196,7 +287,28 @@ def build(name, W=4096):
     b.h = np.where(m, np.minimum(b.h, flat + ridges) * 0.3 + (flat + ridges) * 0.7, b.h)
     b.h = b.h * (1 - b.mare) + np.minimum(b.h, flat + ridges + 0.3) * b.mare
   # 5. younger population on top (a third of the density: maria show it, highlands are already saturated)
-  n_young = b.population(0.3, Dmin, b.R * 0.12)
+  n_young = b.population(0.3 * p.get('crater_density', 1.0), Dmin, b.R * 0.12)
+  # tectonic cracks on young ice shells (tidal flexing): long arcs on small circles, double ridges with a dark
+  # salt-stained band between (Europa's lineae), younger ones cutting older ones
+  lin = np.zeros((H, W), np.float32)
+  if p.get('lineae'):
+    X = np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]; Y = np.cos(b.lat)[:, None] * np.sin(b.lon)[None, :]; Z = np.sin(b.lat)[:, None] * np.ones((1, W))
+    wig = sub(sph_noise(la4, lo4, rng, 3.0, 4, 120)); wig2 = sub(sph_noise(la4, lo4, rng, 2.4, 6, 160))   # seamless at the poles
+    chaos = np.clip(sub(sph_noise(la4, lo4, rng, 3.4, 2, 60)) - 1.2, 0, None)          # chaos terrain: broken, stained ice
+    for k in range(int(p['lineae'])):
+      pv = rng.standard_normal(3); pv /= np.linalg.norm(pv); c0 = rng.uniform(-0.25, 0.25)       # small circle dot(x, p) = c0
+      av = np.cross(pv, rng.standard_normal(3)); av /= np.linalg.norm(av); span = rng.uniform(0.25, 1.0)  # arc: only within span of a start dir
+      w_km = rng.uniform(2, 12) * (1 if k % 4 else 2.5); w = w_km / b.R
+      along = np.arccos(np.clip(X * av[0] + Y * av[1] + Z * av[2], -1, 1))
+      # cracks wander (stress field varies) and pinch and swell along their length
+      dd = (X * pv[0] + Y * pv[1] + Z * pv[2]) - c0 + w * (2.5 * wig + 0.8 * np.sin(along * rng.uniform(15, 40) + rng.uniform(0, 6)))
+      wl = w * (0.45 + 0.55 * np.clip(0.5 + 0.5 * np.sin(along * rng.uniform(6, 18) + rng.uniform(0, 6)) + 0.3 * wig2, 0.1, 1.2))
+      m = (np.abs(dd) < 4 * wl) & (along < span * math.pi)
+      band = np.exp(-(dd[m] / wl[m]) ** 2); ridge = np.exp(-((np.abs(dd[m]) - 1.2 * wl[m]) / (0.5 * wl[m])) ** 2)
+      strength = min(1.0, rng.lognormal(-1.0, 0.6))                          # most cracks are faint, a few dominate
+      fade = np.clip((span * math.pi - along[m]) / 0.1, 0, 1) * strength
+      b.h[m] = b.h[m] * (1 - 0.7 * band * fade) + (0.25 * w_km / 10) * ridge * fade
+      lin[m] = np.maximum(lin[m] * (1 - band * fade * 0.6), band * fade * (0.5 + 0.5 * (k / max(1, p['lineae']))))
   # 6. youngest: fresh bright ejecta + rays
   for i in range(p['young_rayed']):
     D = float(np.clip(rng.lognormal(math.log(b.R * 0.02), 0.5), Dmin * 3, b.R * 0.06))
@@ -211,6 +323,10 @@ def build(name, W=4096):
   flows = fbm((H, W), 3.4, rng).astype(np.float32); flows = np.round(flows * 1.5) / 1.5
   ma = 0.5 * np.exp(0.10 * flows + 0.05 * fbm((H, W), 2.4, rng).astype(np.float32))
   a = hi * (1 - b.mare) + ma * b.mare
+  if p.get('lineae'):
+    lin = np.clip(lin + chaos * 0.8, 0, 1); a = a * (1 - 0.45 * lin)
+  if p.get('kind') == 'rocky_dusty':   # dust bright, sand/rock dark (normal albedo ~ 0.3 vs 0.12)
+    a = hi * (0.45 + 0.75 * b.dust) * (1 - 0.15 * b.low) * (1 - 0.35 * b.rift)   # canyon floors: dark sand and layered rock
   a = a * (1 + 0.9 * b.fresh)
   a = a * np.exp(0.05 * fbm((H, W), 1.6, rng).astype(np.float32))    # regolith grain
   wgt = (np.cos(b.lat)[:, None] * near)
@@ -219,7 +335,31 @@ def build(name, W=4096):
   rgb = a[..., None] * tint[None, None, :]
   # mare basalt is slightly bluer than highlands (titanium), fresh ejecta slightly bluer (immature)
   rgb = rgb * (1 + b.mare[..., None] * np.array([-0.04, 0.0, 0.05]) + b.fresh[..., None] * np.array([-0.02, 0, 0.03]))
-  return b, np.clip(rgb, 0, 1), {'n_old': n_old, 'n_young': n_young, 'Dmin_km': Dmin}
+  if p.get('kind') == 'rocky_dusty':   # dark ground is greyer, dust redder; ice caps white over everything
+    dark_t = np.array(p.get('dark_tint', [1.0, 0.8, 0.66]), np.float32); dark_t = dark_t / dark_t.mean()
+    rgb = rgb * (b.dust[..., None] + (1 - b.dust[..., None]) * (dark_t / tint)[None, None, :])
+    rgb = rgb * (p['albedo'] / ((rgb.mean(-1) * wgt).sum() / wgt.sum()))
+    capc = np.array(p.get('cap_rgb', [0.62, 0.6, 0.58]), np.float32)
+    rgb = rgb * (1 - b.cap[..., None]) + capc[None, None, :] * b.cap[..., None] * np.exp(0.06 * fbm((H, W), 2.0, rng).astype(np.float32))[..., None]
+  if p.get('kind') == 'volcanic':   # sulphur plains: yellow to orange by sulphur chain length; reddish-brown poles
+    g4 = sph_grid(H // 4, W // 4); var = sub(sph_noise(g4[0], g4[1], rng, 2.6, 3, 160)) + 0.6 * sub(sph_noise(g4[0], g4[1], rng, 2.0, 20, 300))
+    brn = np.clip(sub(sph_noise(g4[0], g4[1], rng, 2.4, 6, 200)) - 0.6, 0, 1)[..., None] * 0.6   # brown and greenish silicate-rich patches
+    yel = np.array([0.80, 0.72, 0.36]); ora = np.array([0.78, 0.55, 0.30]); wht = np.array([0.86, 0.86, 0.80]); red = np.array([0.62, 0.32, 0.20])
+    pol = np.clip((np.abs(np.degrees(b.lat)) - 40) / 30, 0, 1)[:, None, None]
+    base = yel * np.clip(0.5 + 0.5 * var, 0, 1)[..., None] + ora * np.clip(0.5 - 0.5 * var, 0, 1)[..., None]
+    base = base * (1 - 0.35 * pol) + np.array([0.5, 0.36, 0.26]) * 0.35 * pol
+    base = base * (1 - brn) + np.array([0.52, 0.48, 0.30]) * brn
+    w_ = np.clip(var - 0.9, 0, 1)[..., None]; base = base * (1 - w_) + wht * w_
+    base = base * (1 - b.ring[..., None]) + red * b.ring[..., None]
+    base = base * (1 - b.frost[..., None]) + wht * b.frost[..., None]
+    lava = np.clip(np.maximum(b.pat, b.flow), 0, 1)[..., None]
+    base = base * (1 - lava) + np.array([0.06, 0.055, 0.05]) * lava
+    base = base * np.exp(0.05 * fbm((H, W), 1.8, rng).astype(np.float32))[..., None]
+    rgb = base * (p['albedo'] / ((base.mean(-1) * wgt).sum() / wgt.sum()))
+  if p.get('lineae'):
+    rgb = rgb * (1 + lin[..., None] * (np.array(p.get('lineae_tint', [0.85, 0.55, 0.35])) - 1))
+    rgb = rgb * (p['albedo'] / ((rgb.mean(-1) * wgt).sum() / wgt.sum()))   # keep the body's albedo after staining
+  return b, np.clip(rgb, 0, 1), {'n_old': n_old, 'n_young': n_young, 'Dmin_km': Dmin, 'volcanoes_km': getattr(b, 'vol', []), 'paterae': getattr(b, 'n_pat', 0), 'cap_share': float((b.cap * np.cos(b.lat)[:, None]).sum() / (np.cos(b.lat)[:, None] * np.ones((1, W))).sum())}
 
 def normal_map(h_km, R_km):
   H, W = h_km.shape; lat = (0.5 - (np.arange(H) + 0.5) / H) * math.pi

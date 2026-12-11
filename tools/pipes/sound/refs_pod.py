@@ -1,0 +1,152 @@
+"""Real-recording bar for every cue (runs on the pod: this container can't download from Hugging Face).
+
+FSD50K = 51k human-labelled real recordings from Freesound, each clip with its own licence. We keep only licences that
+allow commercial use (CC0, CC-BY); NC and Sampling+ are dropped. For each cue in cues.json: candidates = clips carrying
+one of cue.ref classes, ranked by cue.ref_kw words in title/tags; CLAP (laion/larger_clap_general, Apache-2.0) keeps
+only clips that sound like cue.prompt more than like cue.not (LESSONS: read what the refs are before trusting them),
+dedupes near copies (cos > 0.97), keeps up to KEEP. Writes OUT/refs/<cue>/<fsd id>.ogg (listening copy, 8 s), OUT/ref_feats.json (gates.features of the full clip),
+OUT/refs.json (licence, uploader, title, CLAP scores) and OUT/clap_refs.npz (audio embeddings per clip + text embeddings).
+
+usage: python refs_pod.py cues.json OUT [KEEP=20] [CAND=90]
+"""
+import json, os, re, sys, csv
+import numpy as np, soundfile as sf, librosa
+from huggingface_hub import hf_hub_download
+
+cues = json.load(open(sys.argv[1]))['cues']; OUT = sys.argv[2]
+KEEP = int(sys.argv[3]) if len(sys.argv) > 3 else 12; CAND = int(sys.argv[4]) if len(sys.argv) > 4 else 90
+SHIP = os.environ.get('SHIP', '/workspace/sndship')  # build material stays on the pod disk (too big to push)
+REPO = 'Fhrozen/FSD50k'; CACHE = '/workspace/fsd50k'
+os.makedirs(OUT + '/refs', exist_ok=True); os.makedirs(CACHE, exist_ok=True)
+def get(p): return hf_hub_download(REPO, p, repo_type='dataset', local_dir=CACHE)
+
+labels = {}
+for split in ('dev', 'eval'):
+  for r in csv.DictReader(open(get('labels/%s.csv' % split))):
+    labels[(split, r['fname'])] = r['labels'].split(',')
+info = {}
+for split in ('dev', 'eval'):
+  for k, v in json.load(open(get('metadata/%s_clips_info_FSD50K.json' % split))).items(): info[(split, k)] = v
+def lic_ok(l):
+  l = (l or '').lower(); return ('publicdomain/zero' in l or '/by/' in l) and 'nc' not in l.split('/')
+def lic_name(l):
+  if l and not l.startswith('http'): return l  # Commons short names
+  l = (l or '').lower(); return 'CC0-1.0' if 'zero' in l else ('CC-BY-' + (re.findall(r'/by/([\d.]+)', l) or ['?'])[0])
+
+from transformers import ClapModel, ClapProcessor
+import torch
+dev = 'cuda' if torch.cuda.is_available() else 'cpu'
+M = ClapModel.from_pretrained('laion/larger_clap_general').to(dev).eval(); P = ClapProcessor.from_pretrained('laion/larger_clap_general')
+def _t(o):
+  """transformers v5 returns an output object from get_*_features (projected embeds in pooler_output)"""
+  import torch as _tt
+  return o if _tt.is_tensor(o) else o.pooler_output
+def _pa(ys):
+  try: return P(audio=ys, sampling_rate=48000, return_tensors='pt')
+  except (TypeError, ValueError): return P(audios=ys, sampling_rate=48000, return_tensors='pt')
+def emb_text(ts):
+  with torch.no_grad():
+    x = P(text=ts, return_tensors='pt', padding=True).to(dev); e = _t(M.get_text_features(**x))
+  e = e / e.norm(dim=-1, keepdim=True); return e.cpu().numpy()
+def emb_audio(ys):
+  with torch.no_grad():
+    x = _pa(ys).to(dev); e = _t(M.get_audio_features(**x))
+  e = e / e.norm(dim=-1, keepdim=True); return e.cpu().numpy()
+
+REAL_T = ['a real field recording made with a microphone', 'a synthesized computer generated sound effect',
+          'an electronic synthesizer tone', 'a retro 8-bit video game sound']
+
+def commons(queries, limit=40):
+  """real recordings from Wikimedia Commons (pod only: the cloud container gets 429). Reference use; shipping needs CC0/PD/CC-BY."""
+  import requests, urllib.parse
+  H = {'User-Agent': 'TurnwaterSoundPipeline/0.1 (asset research)'}; out = {}
+  for q in queries:
+    try:
+      r = requests.get('https://commons.wikimedia.org/w/api.php', params=dict(action='query', format='json', generator='search',
+          gsrsearch=q + ' filetype:audio', gsrnamespace=6, gsrlimit=limit, prop='imageinfo', iiprop='url|size|extmetadata'), headers=H, timeout=60).json()
+    except Exception as e:
+      print('commons search failed', q, e); continue
+    for pg in (r.get('query') or {}).get('pages', {}).values():
+      ii = pg['imageinfo'][0]; em = ii.get('extmetadata', {}); lic = (em.get('LicenseShortName', {}) or {}).get('value', '')
+      l = lic.lower()
+      if not ('cc0' in l or 'public domain' in l or l.startswith('cc by') or l.startswith('cc-by') or l == 'pd'): continue
+      if ii.get('size', 0) > 60e6 or ii['url'].lower().endswith(('.mid', '.midi')): continue
+      import re as _re
+      fid = 'c_' + _re.sub(r'[^A-Za-z0-9]+', '_', pg['title'][5:])[:60]
+      out[fid] = {'title': pg['title'][5:], 'uploader': _re.sub('<[^>]+>', '', (em.get('Artist', {}) or {}).get('value', ''))[:80], 'license': lic,
+                  'url': ii['url'], 'page': ii.get('descriptionurl'), 'tags': [], 'description': _re.sub('<[^>]+>', '', (em.get('ImageDescription', {}) or {}).get('value', ''))[:300]}
+  return out
+def load_commons(v):
+  import requests, tempfile
+  d = '/workspace/commons_cache'; os.makedirs(d, exist_ok=True); f = os.path.join(d, os.path.basename(v['url']))
+  if not os.path.exists(f):
+    r = requests.get(v['url'], headers={'User-Agent': 'TurnwaterSoundPipeline/0.1 (asset research)'}, timeout=120); open(f, 'wb').write(r.content)
+  return librosa.load(f, sr=48000, mono=True, duration=60)[0]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gates
+feats = {c['id']: [] for c in cues}
+store = {'real_text': emb_text(REAL_T)}; meta = {'real_text': REAL_T, 'cues': {}}
+for cue in cues:
+  want = set(cue['ref']); kws = [w.lower() for w in cue.get('ref_kw', [])]
+  cand = []
+  for key, labs in ([] if cue.get('only_commons') else labels.items()):
+    if not want & set(labs): continue
+    v = info.get(key) or {}
+    if not lic_ok(v.get('license')): continue
+    if any(w in (v.get('title') or '').lower() for w in cue.get('not_title', [])): continue  # read what the recording is (LESSONS)
+    text = (v.get('title', '') + ' ' + ' '.join(v.get('tags', [])) + ' ' + v.get('description', '')[:300]).lower()
+    cand.append((sum(w in text for w in kws), key, v))
+  cand.sort(key=lambda c: -c[0]); cand = cand[:CAND]
+  if cue.get('commons'):
+    for fid, v in commons(cue['commons']).items():
+      if any(w in v['title'].lower() for w in cue.get('not_title', [])): continue
+      cand.append((9, ('commons', fid), v))
+  ys, full, keep = [], [], []
+  for _, (split, fid), v in cand:
+    try:
+      if split == 'commons':
+        y = load_commons(v)
+        # long Commons recordings: take the loudest 12 s (the event), not the silent lead-in
+        if len(y) > 48000 * 12:
+          e = np.convolve(y ** 2, np.ones(4800), 'valid')[::4800]; k = int(np.argmax(np.convolve(e, np.ones(120), 'valid'))); y = y[k * 4800:k * 4800 + 48000 * 12]
+      else:
+        y, sr = librosa.load(get('clips/%s/%s.wav' % (split, fid)), sr=48000, mono=True)
+    except Exception as e:
+      print('skip', fid, e); continue
+    if len(y) < 4800: continue
+    ys.append(y[:48000 * 12]); full.append(y[:48000 * 30]); keep.append((split, fid, v))
+  if not ys: print('NO REFS', cue['id']); continue
+  ea = np.concatenate([emb_audio(ys[i:i + 16]) for i in range(0, len(ys), 16)])
+  et = emb_text([cue['prompt']] + cue.get('not', []))
+  s = ea @ et.T; on = s[:, 0] - (s[:, 1:].max(1) if s.shape[1] > 1 else 0)
+  order = np.argsort(-s[:, 0]); chosen = []
+  for i in order:
+    if on[i] <= 0 or s[i, 0] < 0.15: continue
+    if any(float(ea[i] @ ea[j]) > 0.97 for j in chosen): continue
+    chosen.append(i)
+    if len(chosen) >= 2 * KEEP: break
+  # two disjoint sets of equally good real recordings: 'bar' (judges) and 'build' (material the sound is made from)
+  build = chosen[1::2]; chosen = chosen[0::2]
+  import shutil; shutil.rmtree(OUT + '/refs/' + cue['id'], ignore_errors=True); shutil.rmtree(SHIP + '/' + cue['id'], ignore_errors=True)
+  d = OUT + '/refs/' + cue['id']; os.makedirs(d, exist_ok=True); rows = []
+  for i in chosen:
+    split, fid, v = keep[i]
+    with sf.SoundFile('%s/%s.ogg' % (d, fid), 'w', 48000, 1, format='OGG', subtype='VORBIS') as fo:  # listening copy, written in blocks (one-call Vorbis writes segfault)
+      for b in range(0, min(len(ys[i]), 48000 * 8), 4096): fo.write(ys[i][b:min(b + 4096, 48000 * 8)])
+    feats[cue['id']].append(gates.features(ys[i], 48000, cue))
+    rows.append({'fsd_id': fid, 'split': split, 'file': 'refs/%s/%s.ogg' % (cue['id'], fid), 'title': v.get('title'), 'uploader': v.get('uploader'),
+                 'licence': lic_name(v.get('license')), 'licence_url': v.get('license'), 'source': v.get('page') or 'https://freesound.org/s/%s/' % fid,
+                 'clap_prompt': round(float(s[i, 0]), 4), 'clap_margin': round(float(on[i]), 4), 'secs': round(len(ys[i]) / 48000, 2)})
+  brows = []
+  for i in build:  # build material: full clip, lossless, only licences that allow shipping (CC0 / public domain / CC-BY)
+    split, fid, v = keep[i]; ln = lic_name(v.get('license')); l = ln.lower()
+    if 'sa' in l.replace('-', ' ').split() or 'nc' in l: continue
+    os.makedirs(SHIP + '/' + cue['id'], exist_ok=True); sf.write('%s/%s/%s.flac' % (SHIP, cue['id'], fid), full[i], 48000)
+    brows.append({'fsd_id': fid, 'title': v.get('title'), 'uploader': v.get('uploader'), 'licence': ln, 'licence_url': v.get('license'),
+                  'source': v.get('page') or 'https://freesound.org/s/%s/' % fid, 'clap_prompt': round(float(s[i, 0]), 4), 'secs': round(len(full[i]) / 48000, 2)})
+  store[cue['id'] + '/audio'] = ea[chosen] if chosen else np.zeros((0, ea.shape[1])); store[cue['id'] + '/text'] = et
+  meta['cues'][cue['id']] = {'candidates': len(ys), 'kept': len(rows), 'refs': rows, 'build': brows}
+  print(cue['id'], 'candidates', len(ys), 'kept', len(rows), flush=True)
+  json.dump(meta, open(OUT + '/refs.json', 'w'), indent=1)
+np.savez_compressed(OUT + '/clap_refs.npz', **store)
+json.dump(feats, open(OUT + '/ref_feats.json', 'w'))
+json.dump(meta, open(OUT + '/refs.json', 'w'), indent=1)

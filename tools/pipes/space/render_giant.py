@@ -43,17 +43,20 @@ if rings:   # ring disk: transmission exp(-tau / mu) through the plane, colour f
   bpy.ops.mesh.primitive_circle_add(vertices=512, radius=r1, fill_type='NGON'); D = bpy.context.object
   n_ = 1024; img = bpy.data.images.new('ringtau', n_, 1, float_buffer=True, is_data=True)
   rr = np.linspace(0, r1, n_); tt = np.interp(rr, r, tau, left=0, right=0)
-  px = np.zeros((1, n_, 4), np.float32); px[..., 0] = px[..., 1] = px[..., 2] = tt[None]; px[..., 3] = 1; img.pixels.foreach_set(px.ravel())
+  bb = np.interp(rr, r, np.array(rings.get('bright', [1.0] * len(r))), left=1, right=1)   # particle brightness by radius
+  px = np.zeros((1, n_, 4), np.float32); px[..., 0] = tt[None]; px[..., 1] = bb[None]; px[..., 2] = tt[None]; px[..., 3] = 1; img.pixels.foreach_set(px.ravel())
   rm = bpy.data.materials.new('rings'); rm.use_nodes = True; rn = rm.node_tree.nodes; rl = rm.node_tree.links
   rn.remove(rn['Principled BSDF']); tco = rn.new('ShaderNodeTexCoord'); ln_ = rn.new('ShaderNodeVectorMath'); ln_.operation = 'LENGTH'
   rl.new(tco.outputs['Object'], ln_.inputs[0]); sc_ = rn.new('ShaderNodeMath'); sc_.operation = 'DIVIDE'; rl.new(ln_.outputs['Value'], sc_.inputs[0]); sc_.inputs[1].default_value = r1
   cmb = rn.new('ShaderNodeCombineXYZ'); rl.new(sc_.outputs[0], cmb.inputs[0]); cmb.inputs[1].default_value = 0.5
   ti = rn.new('ShaderNodeTexImage'); ti.image = img; ti.extension = 'EXTEND'; rl.new(cmb.outputs[0], ti.inputs[0])
   # opacity 1 - exp(-tau / mu); mu ~ 0.3 at the photo angles used here
-  ex = rn.new('ShaderNodeMath'); ex.operation = 'MULTIPLY'; ex.inputs[1].default_value = -1 / 0.3; rl.new(ti.outputs[0], ex.inputs[0])
+  spl = rn.new('ShaderNodeSeparateColor'); rl.new(ti.outputs[0], spl.inputs[0])
+  ex = rn.new('ShaderNodeMath'); ex.operation = 'MULTIPLY'; ex.inputs[1].default_value = -1 / 0.3; rl.new(spl.outputs[0], ex.inputs[0])
   e2 = rn.new('ShaderNodeMath'); e2.operation = 'EXPONENT'; rl.new(ex.outputs[0], e2.inputs[0])
   op = rn.new('ShaderNodeMath'); op.operation = 'SUBTRACT'; op.inputs[0].default_value = 1.0; rl.new(e2.outputs[0], op.inputs[1])
-  dif = rn.new('ShaderNodeBsdfDiffuse'); dif.inputs['Color'].default_value = tuple(rings['colour']) + (1,)
+  dif = rn.new('ShaderNodeBsdfDiffuse'); cm_ = rn.new('ShaderNodeVectorMath'); cm_.operation = 'SCALE'; cm_.inputs[0].default_value = tuple(rings['colour'])
+  rl.new(spl.outputs[1], cm_.inputs['Scale']); rl.new(cm_.outputs[0], dif.inputs['Color'])
   tr_ = rn.new('ShaderNodeBsdfTranslucent'); tr_.inputs['Color'].default_value = tuple(c * 0.25 for c in rings['colour']) + (1,)
   ad = rn.new('ShaderNodeAddShader'); rl.new(dif.outputs[0], ad.inputs[0]); rl.new(tr_.outputs[0], ad.inputs[1])
   tp = rn.new('ShaderNodeBsdfTransparent'); mx = rn.new('ShaderNodeMixShader'); rl.new(op.outputs[0], mx.inputs[0])

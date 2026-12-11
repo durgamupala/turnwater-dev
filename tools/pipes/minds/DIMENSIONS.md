@@ -16,7 +16,18 @@ computed from those constants (`dimensions.py`), so the world stays as real as h
 | time's arrow | dissipative processes run backward: smoke gathers into wood, rust into iron, made things come apart into their stuff (the Unturner's home) |
 
 First six: heavy_deep, drift_reach, slow_light, four_fold, quick_time, unturners_home (dimensions.json). The swatch
-(`dimensions.py --png`) shows each one's sky, sun and sunset colour.
+(`dimensions.py --png`) shows each one's sky, sun and sunset colour. `dim_render.py` renders a plain test scene (grey
+ground, 18% grey card, white ball, person-height post) under each dimension's sun and sky at noon and at sunset and
+gates that the renderer keeps the computed colours (sky chromaticity; card = sun + half sky + ground bounce, within
+0.03 chromaticity and 0.8-1.25x luminance). It checks the light path, not beauty: the game's renderer must pass the same
+test before a dimension ships. First run (11 Dec): PASS for home, heavy_deep, drift_reach, unturners_home (slow_light,
+four_fold and quick_time share home's light). The air test then sets black and glowing cards side by side at 5, 20
+and 50 km in air with the computed clean-air extinction (0.0116 /km at 1 bar, Bucholtz 1995, x air density) and gates
+glow minus black against exp(-beta d): PASS for all four airs (heavy_deep's far hills fade out by ~105 km, drift_reach's
+by ~960 km). Dust and mist come on top from the weather engine; they are not modelled here. The falloff test lights matte cards at
+1, 2 and 4 m from a point lamp: four_fold's 1/r^3 is made in the light's own node tree (Light Falloff strength divided by
+the ray length) and read back from the render as 1/r^3.00 (home 1/r^2.00): PASS. The game renderer needs the same
+per-light term for that dimension.
 
 ## How it plugs into the other pipelines
 

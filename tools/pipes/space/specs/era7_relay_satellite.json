@@ -1,0 +1,887 @@
+{
+ "id": "era7_relay_satellite",
+ "name": "fixed-spot relay satellite",
+ "size": 5.93,
+ "tris": 60000,
+ "engine": {},
+ "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "material_query": "gold insulation foil spacecraft close up",
+  "control_query": "industrial metal tank",
+  "control_scan": "wooden_ladder",
+  "invention": true
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "satellite",
+  "shape_bar": "novel",
+  "bbox_m": [
+   3.26,
+   5.93,
+   4.33
+  ],
+  "density": 1200,
+  "mass_kg": 2500,
+  "payload_kg": 0,
+  "tol": {
+   "size": 0.25,
+   "mass": 0.9
+  },
+  "uses": [
+   "send",
+   "receive",
+   "turn"
+  ],
+  "features": [
+   "radio",
+   "solar_power",
+   "antenna"
+  ],
+  "contents": [],
+  "assembly": {
+   "materials": {
+    "hull_white": [
+     "metal_plate",
+     [
+      0.7,
+      0.7,
+      0.68
+     ],
+     0.35,
+     0.0,
+     1600
+    ],
+    "steel": [
+     "metal_plate",
+     [
+      0.4,
+      0.39,
+      0.37
+     ],
+     0.3,
+     1.0,
+     7850
+    ],
+    "alloy": [
+     "metal_plate",
+     [
+      0.55,
+      0.55,
+      0.56
+     ],
+     0.35,
+     1.0,
+     2700
+    ],
+    "foil_gold": [
+     "metal_plate",
+     [
+      0.62,
+      0.45,
+      0.16
+     ],
+     0.25,
+     1.0,
+     800
+    ],
+    "nozzle_alloy": [
+     "metal_plate",
+     [
+      0.22,
+      0.21,
+      0.2
+     ],
+     0.45,
+     1.0,
+     8500
+    ],
+    "solar_cells": [
+     "metal_plate",
+     [
+      0.03,
+      0.04,
+      0.09
+     ],
+     0.6,
+     0.0,
+     2300
+    ],
+    "radiator_white": [
+     "metal_plate",
+     [
+      0.78,
+      0.78,
+      0.77
+     ],
+     0.2,
+     0.0,
+     2700
+    ]
+   },
+   "parts": [
+    {
+     "id": "bus",
+     "name": "satellite body",
+     "shape": "plank",
+     "material": "foil_gold",
+     "c": [
+      0,
+      0,
+      4.2
+     ],
+     "size": [
+      1.8,
+      1.8,
+      2.4
+     ]
+    },
+    {
+     "id": "radiator1",
+     "name": "radiator panel 1",
+     "shape": "plate",
+     "material": "radiator_white",
+     "c": [
+      0.915,
+      0,
+      4.2
+     ],
+     "size": [
+      0.03,
+      1.62,
+      0.7051206420897909
+     ]
+    },
+    {
+     "id": "radiator2",
+     "name": "radiator panel 2",
+     "shape": "plate",
+     "material": "radiator_white",
+     "c": [
+      -0.915,
+      0,
+      4.2
+     ],
+     "size": [
+      0.03,
+      1.62,
+      0.7051206420897909
+     ]
+    },
+    {
+     "id": "drive1",
+     "name": "solar drive 1",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0,
+      0.7,
+      4.2
+     ],
+     "p1": [
+      0,
+      1.15,
+      4.2
+     ],
+     "r": 0.1
+    },
+    {
+     "id": "yoke1",
+     "name": "wing yoke 1",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      0,
+      1.15,
+      4.2
+     ],
+     "p1": [
+      0,
+      2.05,
+      4.2
+     ],
+     "r": 0.05
+    },
+    {
+     "id": "wing1",
+     "name": "solar wing 1",
+     "shape": "plate",
+     "material": "solar_cells",
+     "c": [
+      0,
+      2.506313343193026,
+      4.2
+     ],
+     "size": [
+      2.2,
+      0.9126266863860524,
+      0.03
+     ]
+    },
+    {
+     "id": "drive2",
+     "name": "solar drive 2",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0,
+      -0.7,
+      4.2
+     ],
+     "p1": [
+      0,
+      -1.15,
+      4.2
+     ],
+     "r": 0.1
+    },
+    {
+     "id": "yoke2",
+     "name": "wing yoke 2",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      0,
+      -1.15,
+      4.2
+     ],
+     "p1": [
+      0,
+      -2.05,
+      4.2
+     ],
+     "r": 0.05
+    },
+    {
+     "id": "wing2",
+     "name": "solar wing 2",
+     "shape": "plate",
+     "material": "solar_cells",
+     "c": [
+      0,
+      -2.506313343193026,
+      4.2
+     ],
+     "size": [
+      2.2,
+      0.9126266863860524,
+      0.03
+     ]
+    },
+    {
+     "id": "boom",
+     "name": "dish boom",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      0.75,
+      0,
+      5.48
+     ],
+     "p1": [
+      0.75,
+      0,
+      6.4
+     ],
+     "r": 0.05
+    },
+    {
+     "id": "boom_mount",
+     "name": "boom mount",
+     "shape": "plank",
+     "material": "steel",
+     "c": [
+      0.75,
+      0,
+      5.44
+     ],
+     "size": [
+      0.2,
+      0.2,
+      0.08
+     ]
+    },
+    {
+     "id": "dish",
+     "name": "reflector dish 1.5 m",
+     "shape": "lathe",
+     "material": "hull_white",
+     "p0": [
+      0.8,
+      0,
+      6.4
+     ],
+     "axis": [
+      -1,
+      0,
+      0
+     ],
+     "profile": [
+      [
+       0.002,
+       0.0
+      ],
+      [
+       0.14573611111111112,
+       0.009108506944444445
+      ],
+      [
+       0.29147222222222224,
+       0.03643402777777778
+      ],
+      [
+       0.4372083333333333,
+       0.08197656249999999
+      ],
+      [
+       0.5829444444444445,
+       0.14573611111111112
+      ],
+      [
+       0.7286805555555556,
+       0.2277126736111111
+      ]
+     ],
+     "wall": 0.02
+    },
+    {
+     "id": "feed_arm",
+     "name": "feed arm",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      0.6393259375000001,
+      0,
+      5.787908333333334
+     ],
+     "p1": [
+      0.21705555555555556,
+      0.06,
+      6.4
+     ],
+     "r": 0.025
+    },
+    {
+     "id": "feed",
+     "name": "feed horn",
+     "shape": "lathe",
+     "material": "steel",
+     "p0": [
+      0.09705555555555556,
+      0,
+      6.4
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "profile": [
+      [
+       0.04,
+       0.0
+      ],
+      [
+       0.09,
+       0.15
+      ]
+     ],
+     "wall": 0.005
+    },
+    {
+     "id": "thruster",
+     "name": "station-keeping thruster",
+     "shape": "lathe",
+     "material": "nozzle_alloy",
+     "p0": [
+      0,
+      0,
+      2.7
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "profile": [
+      [
+       0.12,
+       0.0
+      ],
+      [
+       0.05,
+       0.22
+      ],
+      [
+       0.06,
+       0.3
+      ]
+     ],
+     "wall": 0.004
+    },
+    {
+     "id": "thruster_plate",
+     "name": "thruster mount",
+     "shape": "disc",
+     "material": "steel",
+     "c": [
+      0,
+      0,
+      3.0
+     ],
+     "r": 0.18,
+     "t": 0.03,
+     "axis": [
+      0,
+      0,
+      1
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "id": "radiator1_bolt1",
+     "a": "radiator1",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      0.91,
+      0.63,
+      4.482048256835917
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.008
+    },
+    {
+     "id": "radiator1_bolt2",
+     "a": "radiator1",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      0.91,
+      -0.63,
+      4.482048256835917
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.008
+    },
+    {
+     "id": "radiator1_bolt3",
+     "a": "radiator1",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      0.91,
+      0.63,
+      3.917951743164084
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.008
+    },
+    {
+     "id": "radiator1_bolt4",
+     "a": "radiator1",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      0.91,
+      -0.63,
+      3.917951743164084
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.008
+    },
+    {
+     "id": "radiator2_bolt1",
+     "a": "radiator2",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      -0.91,
+      0.63,
+      4.482048256835917
+     ],
+     "axis": [
+      -1,
+      0,
+      0
+     ],
+     "d": 0.008
+    },
+    {
+     "id": "radiator2_bolt2",
+     "a": "radiator2",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      -0.91,
+      -0.63,
+      4.482048256835917
+     ],
+     "axis": [
+      -1,
+      0,
+      0
+     ],
+     "d": 0.008
+    },
+    {
+     "id": "radiator2_bolt3",
+     "a": "radiator2",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      -0.91,
+      0.63,
+      3.917951743164084
+     ],
+     "axis": [
+      -1,
+      0,
+      0
+     ],
+     "d": 0.008
+    },
+    {
+     "id": "radiator2_bolt4",
+     "a": "radiator2",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      -0.91,
+      -0.63,
+      3.917951743164084
+     ],
+     "axis": [
+      -1,
+      0,
+      0
+     ],
+     "d": 0.008
+    },
+    {
+     "id": "drive1_weld",
+     "a": "drive1",
+     "b": "bus",
+     "kind": "weld",
+     "at": [
+      0.1,
+      0.9,
+      4.2
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "wing1_turn",
+     "a": "drive1",
+     "b": "yoke1",
+     "kind": "axle",
+     "at": [
+      0,
+      1.0299999999999998,
+      4.2
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.06,
+     "material": "steel",
+     "moves": {
+      "range_deg": [
+       -180,
+       180
+      ]
+     }
+    },
+    {
+     "id": "wing1_root",
+     "a": "wing1",
+     "b": "yoke1",
+     "kind": "weld",
+     "at": [
+      0,
+      2.05,
+      4.2
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.04,
+     "material": "steel"
+    },
+    {
+     "id": "drive2_weld",
+     "a": "drive2",
+     "b": "bus",
+     "kind": "weld",
+     "at": [
+      0.1,
+      -0.9,
+      4.2
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "wing2_turn",
+     "a": "drive2",
+     "b": "yoke2",
+     "kind": "axle",
+     "at": [
+      0,
+      -1.0299999999999998,
+      4.2
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.06,
+     "material": "steel",
+     "moves": {
+      "range_deg": [
+       -180,
+       180
+      ]
+     }
+    },
+    {
+     "id": "wing2_root",
+     "a": "wing2",
+     "b": "yoke2",
+     "kind": "weld",
+     "at": [
+      0,
+      -2.05,
+      4.2
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.04,
+     "material": "steel"
+    },
+    {
+     "id": "mount_weld",
+     "a": "boom_mount",
+     "b": "bus",
+     "kind": "weld",
+     "at": [
+      0.75,
+      0.09,
+      5.4
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "boom_hinge",
+     "a": "boom_mount",
+     "b": "boom",
+     "kind": "hinge",
+     "at": [
+      0.75,
+      0,
+      5.5
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.03,
+     "material": "steel",
+     "moves": {
+      "range_deg": [
+       0,
+       75
+      ]
+     }
+    },
+    {
+     "id": "dish_weld",
+     "a": "dish",
+     "b": "boom",
+     "kind": "weld",
+     "at": [
+      0.8,
+      0,
+      6.37
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "arm_weld",
+     "a": "feed_arm",
+     "b": "dish",
+     "kind": "weld",
+     "at": [
+      0.6393259375000001,
+      0,
+      5.787908333333334
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "feed_weld",
+     "a": "feed",
+     "b": "feed_arm",
+     "kind": "weld",
+     "at": [
+      0.21705555555555556,
+      0.078,
+      6.4
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "thruster_weld",
+     "a": "thruster",
+     "b": "thruster_plate",
+     "kind": "weld",
+     "at": [
+      0.06,
+      0,
+      2.985
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "thr_bolt1",
+     "a": "thruster_plate",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      0.12,
+      0.0,
+      3.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "thr_bolt2",
+     "a": "thruster_plate",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      -0.05999999999999997,
+      0.10392304845413264,
+      3.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "thr_bolt3",
+     "a": "thruster_plate",
+     "b": "bus",
+     "kind": "bolt",
+     "at": [
+      -0.06000000000000005,
+      -0.1039230484541326,
+      3.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01
+    }
+   ],
+   "touch_mm": 15.0,
+   "function": {
+    "kind": "relay",
+    "load_kg": 0
+   },
+   "theory": {
+    "principle": "Far enough out, an orbit takes exactly one day, so the relay seems to hang still over one place and ground dishes never need to turn. Its dish gathers the faint signals from below and its transmitters send them back to a whole region at once.",
+    "how": "A 1.5 m dish makes a 1 degree beam over the service region; 24 channels need 311 W of radio power, paid for by 4.0 m2 of solar wings that turn to the sun once a day.",
+    "numbers": {
+     "orbit_radius_km": 41949,
+     "height_km": 35609,
+     "period_h": 24.0,
+     "freq_GHz": 12.0,
+     "dish_m": 1.46,
+     "tx_power_W": 310.9,
+     "bus_power_kW": 1.05,
+     "solar_m2": 4.0,
+     "radiator_m2": 2.28,
+     "channels": 24
+    }
+   }
+  }
+ }
+}

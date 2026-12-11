@@ -22,6 +22,8 @@ sc.cycles.samples = 16
 TEX2K = os.path.normpath(os.path.join(TEX, '..', '..', '..', 'assets', 'pbr_2k'))   # 2k scans for baking (not shipped)
 def img(name, data):
   own = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tex2k', name)   # invention-only scans
+  hw = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'tex2k', name)   # Highward scans (metal, concrete, terrazzo)
+  if not os.path.exists(own) and os.path.exists(hw): own = hw
   p = own if os.path.exists(own) else os.path.join(TEX2K, name) if os.path.exists(os.path.join(TEX2K, name)) else os.path.join(TEX, name)
   i = bpy.data.images.load(p, check_existing=True)
   if data: i.colorspace_settings.name = 'Non-Color'
@@ -478,6 +480,9 @@ def tower():
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
 if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
+elif F.get('forms') == 'highward':   # Highward sky-city (highward/forms.py) reuses the vehicle part helpers, not their dispatch
+  D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; _vs = open(VEH).read(); exec(_vs[:_vs.rfind("\n{'travois'")])
+  exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'forms.py')).read())
 elif F['form'] == 'tower':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; tower()
 elif F['form'] == 'carved':
@@ -566,6 +571,15 @@ else:
     if abs(sh - F['solid_share']) < 0.01: break
     bw *= max(0.7, min(1.4, (F['solid_share'] / max(sh, 1e-3)) ** 0.6))
   rnd.setstate(seed0); build(bw, True)
+# clear parts (materials flagged tw_clear: real glass) stay out of the bake: a baked atlas can't carry transmission, and
+# opaque dark 'glass' can't show a glass floor or a cabin seen through. They keep one real glass material (KHR
+# transmission + IOR in the glb) and are joined back after the bake as a second material slot.
+CLEAR = [o for o in parts if o.data.materials and o.data.materials[0].get('tw_clear')]
+parts[:] = [o for o in parts if o not in CLEAR]
+# kept parts (every material flagged tw_keep: real scanned plants with alpha leaf cards from assets/scatter_bl) keep their
+# own scan materials and UVs: an atlas bake loses the alpha cut-out, so leaves would bake as opaque cards
+KEEP = [o for o in parts if o.data.materials and all(m_ is not None and m_.get('tw_keep') for m_ in o.data.materials)]
+parts[:] = [o for o in parts if o not in KEEP]
 # one mesh, one UV atlas, baked: albedo (diffuse colour), tangent normal, roughness
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts: o.select_set(True)
@@ -622,6 +636,40 @@ if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) wh
   _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4) * (1 - AO_K * (1 - _np.clip(_pa, 0, 1)))
   _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
   print('CRAFT_AO', AO_K, 'mean ao %.3f' % float(_pa.mean()))
+GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship') else '0')))
+if GRIME > 0:   # used machines carry road dust and grime low down and in blotches; clean CG reads as a render (realness z -6..-10)
+  import numpy as _np
+  saved = {}; bb_ = [ob.matrix_world @ __import__('mathutils').Vector(c) for c in ob.bound_box]; z0_ = min(c.z for c in bb_); hg_ = float(F.get('grime_h', 0.45))
+  for m in M.values():
+    nt_ = m.node_tree; out_ = next(nd for nd in nt_.nodes if nd.type == 'OUTPUT_MATERIAL'); saved[m.name] = [l.from_socket for l in out_.inputs['Surface'].links]
+    geo = nt_.nodes.new('ShaderNodeNewGeometry'); geo.name = 'BAKE_GEO'; sep = nt_.nodes.new('ShaderNodeSeparateXYZ'); sep.name = 'BAKE_SEP'; nt_.links.new(geo.outputs['Position'], sep.inputs[0])
+    mr = nt_.nodes.new('ShaderNodeMapRange'); mr.name = 'BAKE_MR'; mr.inputs['From Min'].default_value = z0_; mr.inputs['From Max'].default_value = z0_ + hg_; mr.inputs['To Min'].default_value = 1.0; mr.inputs['To Max'].default_value = 0.0
+    nt_.links.new(sep.outputs['Z'], mr.inputs['Value'])
+    nz = nt_.nodes.new('ShaderNodeTexNoise'); nz.name = 'BAKE_NZ'; nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 6; nt_.links.new(geo.outputs['Position'], nz.inputs['Vector'])
+    cm = nt_.nodes.new('ShaderNodeCombineXYZ'); cm.name = 'BAKE_CM'; nt_.links.new(mr.outputs[0], cm.inputs[0]); nt_.links.new(nz.outputs['Fac'], cm.inputs[1]); nt_.links.new(geo.outputs['Pointiness'], cm.inputs[2])
+    em = nt_.nodes.new('ShaderNodeEmission'); em.name = 'BAKE_EM'; nt_.links.new(cm.outputs[0], em.inputs[0]); nt_.links.new(em.outputs[0], out_.inputs['Surface'])
+  im = bpy.data.images.new('bake_grime', RES, RES, float_buffer=False); im.colorspace_settings.name = 'Non-Color'
+  for m in M.values():
+    t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; t.name = 'BAKE'
+    uvn = m.node_tree.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'bake'; m.node_tree.links.new(uvn.outputs[0], t.inputs[0]); m.node_tree.nodes.active = t
+  bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.bake(type='EMIT', margin=8)
+  for m in M.values():
+    out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL')
+    for nd in list(m.node_tree.nodes):
+      if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
+    for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
+  _g = _np.empty(len(im.pixels), dtype=_np.float32); im.pixels.foreach_get(_g); _g = _g.reshape(-1, 4)
+  low, nzv, cav = _np.clip(_g[:, 0], 0, 1), _np.clip(_g[:, 1], 0, 1), _np.clip(_g[:, 2], 0, 1)
+  blot = _np.clip((nzv - 0.45) * 4, 0, 1)
+  amt = GRIME * _np.clip(0.75 * low ** 1.5 * (0.5 + 0.5 * blot) + 0.25 * blot * 0.4 + 0.5 * _np.clip((0.5 - cav) * 4, 0, 1), 0, 0.85)   # low down, blotchy, and in crevices
+  _c = out_imgs['albedo']; _pc = _np.empty(len(_c.pixels), dtype=_np.float32); _c.pixels.foreach_get(_pc); _pc = _pc.reshape(-1, 4)
+  _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4)
+  dust = _np.array(F.get('grime_colour', (0.16, 0.13, 0.095)), _np.float32)   # dry road dust over dark paint lightens, over pale paint darkens
+  _lin = _lin * (1 - amt[:, None]) + dust[None, :] * amt[:, None]
+  _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
+  _r = out_imgs['rough']; _pr = _np.empty(len(_r.pixels), dtype=_np.float32); _r.pixels.foreach_get(_pr); _pr = _pr.reshape(-1, 4)
+  _pr[:, :3] = _pr[:, :3] * (1 - amt[:, None]) + 0.85 * amt[:, None]; _r.pixels.foreach_set(_pr.ravel()); _r.update()   # dust is matt
+  bpy.data.images.remove(im); print('CRAFT_GRIME', GRIME, 'mean %.3f' % float(amt.mean()))
 METAL = any(m.get('tw_metal', 0) > 0 and m.users > 0 for m in M.values())
 if METAL:   # painted/bare metal parts (wheels, frames): bake a metalness map too (emission = each material's metalness)
   saved = {}
@@ -639,6 +687,27 @@ if METAL:   # painted/bare metal parts (wheels, frames): bake a metalness map to
     for nd in list(m.node_tree.nodes):
       if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
     for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
+# material-ID map (not shipped): one flat colour per source material, so the white-patch pass (qa/delight.py MATID=)
+# judges each texel against its own material: a stainless roof beside dark paint is two materials, not a pale patch
+_used = [m for m in M.values() if m.users > 0 and not m.get('tw_clear')]
+if len(_used) > 1:
+  saved = {}
+  for k_, m in enumerate(_used, 1):
+    out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL'); saved[m.name] = [l.from_socket for l in out_.inputs['Surface'].links]
+    em = m.node_tree.nodes.new('ShaderNodeEmission'); em.name = 'BAKE_ID'; em.inputs[0].default_value = ((k_ // 64 % 8) / 7, (k_ // 8 % 8) / 7, (k_ % 8) / 7, 1)
+    m.node_tree.links.new(em.outputs[0], out_.inputs['Surface'])
+    t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.name = 'BAKE'
+    uvn = m.node_tree.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'bake'; m.node_tree.links.new(uvn.outputs[0], t.inputs[0])
+  im_id = bpy.data.images.new('bake_matid', min(RES, 1024), min(RES, 1024), float_buffer=False); im_id.colorspace_settings.name = 'Non-Color'
+  for m in _used:
+    t = next(nd for nd in m.node_tree.nodes if nd.name.startswith('BAKE') and nd.type == 'TEX_IMAGE'); t.image = im_id; t.interpolation = 'Closest'; m.node_tree.nodes.active = t
+  bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.bake(type='EMIT', margin=2)
+  for m in _used:
+    out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL')
+    for nd in list(m.node_tree.nodes):
+      if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
+    for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
+  im_id.filepath_raw = OUT[:-4] + '.matid.png'; im_id.file_format = 'PNG'; im_id.save(); print('CRAFT_MATID', len(_used), 'materials')
 # natural wood, hide, stone and wax are never mirror-glossy: floor the baked roughness (white-patch audit, 10 Dec)
 import numpy as _np
 _r = out_imgs['rough']; _px = _np.empty(len(_r.pixels), dtype=_np.float32); _r.pixels.foreach_get(_px)
@@ -668,6 +737,29 @@ nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'bake'; L.new(tex('normal').outpu
 ob.data.materials.clear(); ob.data.materials.append(fm)
 ob.data.uv_layers.remove(ob.data.uv_layers['src']); ob.data.uv_layers['bake'].active_render = True
 ob.name = 'raw'
+if CLEAR:
+  bpy.ops.object.select_all(action='DESELECT')
+  for o in CLEAR:
+    for l in list(o.data.uv_layers): o.data.uv_layers.remove(l)
+    o.data.uv_layers.new(name='bake'); o.select_set(True)
+  bpy.context.view_layer.objects.active = CLEAR[0]
+  if len(CLEAR) > 1: bpy.ops.object.join()
+  gl = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+  bpy.ops.object.select_all(action='DESELECT'); gl.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+  bpy.ops.object.join(); ob = bpy.context.object; ob.name = 'raw'; print('CRAFT_CLEAR', len(CLEAR), 'glass parts')
+if KEEP:
+  bpy.ops.object.select_all(action='DESELECT')
+  for o in KEEP:
+    ls_ = list(o.data.uv_layers)
+    for l in ls_[1:]: o.data.uv_layers.remove(l)
+    if ls_: o.data.uv_layers[0].name = 'bake'
+    else: o.data.uv_layers.new(name='bake')
+    o.select_set(True)
+  bpy.context.view_layer.objects.active = KEEP[0]
+  if len(KEEP) > 1: bpy.ops.object.join()
+  kp = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+  bpy.ops.object.select_all(action='DESELECT'); kp.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+  bpy.ops.object.join(); ob = bpy.context.object; ob.name = 'raw'; print('CRAFT_KEEP', len(KEEP), 'scanned plant parts')
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)
 if FEAT:
   vs_ = [ob.matrix_world @ v.co for v in ob.data.vertices]; lo_ = [min(v[k] for v in vs_) for k in range(3)]; hi_ = [max(v[k] for v in vs_) for k in range(3)]
