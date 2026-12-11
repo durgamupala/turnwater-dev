@@ -107,9 +107,9 @@
      0.36
     ],
     "roof": [
-     0.86,
-     0.8,
-     0.78
+     0.72,
+     0.6,
+     0.56
     ],
     "ext": [
      1.0,
@@ -133,9 +133,9 @@
        0.36
       ],
       "roof": [
-       0.86,
-       0.8,
-       0.78
+       0.72,
+       0.6,
+       0.56
       ],
       "ext": [
        1.0,
@@ -413,6 +413,76 @@
    ],
    "skin": "curtain",
    "ext_ground": "granite_tile"
+  },
+  "stone_slate": {
+   "ext": "stone_wall_04",
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "plank_flooring",
+   "floor_wet": "floor_tiles_06",
+   "ceiling": "white_plaster_02",
+   "roof": "roof_slates_02",
+   "roof_kind": "gable",
+   "pitch": 38,
+   "roof_t": 0.2,
+   "eave": 0.25,
+   "joinery": "white_planks_clean",
+   "door_panel": "dark_wood",
+   "glass": true,
+   "panes": [
+    2,
+    3
+   ],
+   "window_kind": "sash",
+   "frame_paint": [
+    0.9,
+    0.89,
+    0.86
+   ],
+   "light": "electric",
+   "plinth": null,
+   "chimney": "stone_wall_04",
+   "ceiling_paint": [
+    0.8,
+    0.79,
+    0.76
+   ],
+   "lintel": "white_sandstone_blocks_02",
+   "tints": {
+    "roof": [
+     0.55,
+     0.57,
+     0.6
+    ]
+   },
+   "course": 0.23,
+   "course_t": 0.018,
+   "variants": [
+    {
+     "ext": "stone_wall_04"
+    },
+    {
+     "ext": "stacked_stone_wall"
+    },
+    {
+     "ext": "old_stone_wall"
+    },
+    {
+     "ext": "white_stucco",
+     "tints": {
+      "roof": [
+       0.55,
+       0.57,
+       0.6
+      ],
+      "ext": [
+       0.95,
+       0.93,
+       0.88
+      ]
+     }
+    }
+   ]
   }
  },
  "room_kits": {
@@ -469,6 +539,11 @@
     "forge",
     "anvil",
     "workbench",
+    "water_jar"
+   ],
+   "store": [
+    "shelves",
+    "plank_chest",
     "water_jar"
    ]
   },
@@ -819,6 +894,153 @@
     24
    ],
    "ribbon": true
+  },
+  {
+   "id": "e3_smithy",
+   "era": "III",
+   "type": "village smithy",
+   "plan": "row",
+   "W": 10.0,
+   "D": 6.4,
+   "storeys": 1,
+   "storey_h": 3.0,
+   "wall_ext": 0.45,
+   "wall_int": 0.18,
+   "door": [
+    1.2,
+    2.1
+   ],
+   "window": [
+    0.8,
+    0.9,
+    1.0
+   ],
+   "kit": "timber_frame",
+   "room_kit": "era3",
+   "entry_types": [
+    "forge_room"
+   ],
+   "floors": [
+    [
+     "forge_room:1.4",
+     "workshop:1.0",
+     "store:0.6"
+    ]
+   ],
+   "photo": {
+    "out": "old smithy building | blacksmith forge building | village forge",
+    "in": "blacksmith forge interior | old smithy interior | blacksmith workshop",
+    "backplate": "cobblestone_parish_road"
+   }
+  },
+  {
+   "id": "e4_village_shop",
+   "era": "IV",
+   "type": "village shop",
+   "plan": "row",
+   "W": 8.0,
+   "D": 7.0,
+   "storeys": 1,
+   "storey_h": 3.2,
+   "wall_ext": 0.35,
+   "wall_int": 0.12,
+   "kit": "brick_slate",
+   "room_kit": "era3",
+   "shopfront": true,
+   "entry_types": [
+    "shop"
+   ],
+   "window": [
+    1.2,
+    1.8,
+    0.7
+   ],
+   "floors": [
+    [
+     "shop:1.6",
+     "store:0.7"
+    ]
+   ],
+   "photo": {
+    "out": "village shop front | old shop front brick | victorian shopfront",
+    "in": "old village shop interior | general store interior | traditional shop interior",
+    "backplate": "german_town_street"
+   }
+  },
+  {
+   "id": "e4_stone_farmhouse",
+   "era": "IV",
+   "type": "stone farmhouse",
+   "plan": "hall",
+   "W": 10.5,
+   "D": 8.6,
+   "storeys": 2,
+   "storey_h": 2.8,
+   "wall_ext": 0.55,
+   "wall_int": 0.15,
+   "hall_side": "mid",
+   "hall_at": 0.5,
+   "hall_w": 2.0,
+   "kit": "stone_slate",
+   "room_kit": "era4",
+   "window": [
+    1.0,
+    1.4,
+    0.8
+   ],
+   "back_door": true,
+   "floors": [
+    [
+     "L/kitchen:1.0",
+     "R/living:1.0"
+    ],
+    [
+     "L/bed:1.0",
+     "L/bath:0.55",
+     "R/bed:1.0"
+    ]
+   ],
+   "photo": {
+    "out": "stone farmhouse | old stone farm house | stone house slate roof",
+    "in": "farmhouse kitchen interior | stone farmhouse interior | country house interior",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e5_bungalow",
+   "era": "V",
+   "type": "bungalow",
+   "plan": "hall",
+   "W": 12.0,
+   "D": 8.5,
+   "storeys": 1,
+   "storey_h": 2.7,
+   "wall_ext": 0.35,
+   "wall_int": 0.12,
+   "hall_side": "mid",
+   "hall_at": 0.45,
+   "hall_w": 1.4,
+   "kit": "render_tile",
+   "room_kit": "era5",
+   "window": [
+    1.4,
+    1.3,
+    0.9
+   ],
+   "floors": [
+    [
+     "L/living:1.2",
+     "L/kitchen:1.0",
+     "R/bed:1.0",
+     "R/bath:0.6",
+     "R/bed:0.8"
+    ]
+   ],
+   "photo": {
+    "out": "bungalow house | single storey house | suburban bungalow",
+    "in": "bungalow interior living room | small house kitchen | bungalow bedroom",
+    "backplate": "suburban_garden"
+   }
   }
  ]
 }
