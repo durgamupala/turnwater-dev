@@ -89,6 +89,22 @@
    "rough_min": 0.8,
    "spec": 0.12,
    "mottle": 0.1
+  },
+  "smoked_buckskin": {
+   "scan": "scuba_suede",
+   "albedo": [
+    0.15,
+    0.092,
+    0.055
+   ],
+   "contrast": 1.6,
+   "colour_var": 0.0,
+   "tex_m": 0.29,
+   "rough_min": 0.7,
+   "spec": 0.12,
+   "normal": 1.2,
+   "sheen": 0.15,
+   "mottle": 0.3
   }
  },
  "items": [
@@ -98,7 +114,7 @@
    "type": "garment_upper_outer",
    "era": 1,
    "slot": "shoulders",
-   "layer": 3,
+   "layer": 2,
    "kind": "shell",
    "material": "buckskin",
    "ease": 0.01,
@@ -189,7 +205,8 @@
     "amp": 0.006,
     "wave": 0.08,
     "joints": []
-   }
+   },
+   "bridge": 30
   },
   {
    "id": "hide_coat",
@@ -197,9 +214,9 @@
    "type": "garment_upper",
    "era": 1,
    "slot": "torso",
-   "layer": 2,
+   "layer": 1,
    "kind": "shell",
-   "material": "buckskin",
+   "material": "smoked_buckskin",
    "ease": 0.009,
    "thickness": 0.003,
    "hem_amp": 0.02,
@@ -296,7 +313,8 @@
      "upperarm_l",
      "upperarm_r"
     ]
-   }
+   },
+   "bridge": 40
   },
   {
    "id": "hide_leggings",
@@ -304,7 +322,7 @@
    "type": "garment_lower",
    "era": 1,
    "slot": "legs",
-   "layer": 2,
+   "layer": 1,
    "kind": "shell",
    "material": "smoked_hide",
    "ease": 0.008,
@@ -340,7 +358,8 @@
        0,
        0,
        -1
-      ]
+      ],
+      "offset": 0.03
      },
      {
       "at": [
@@ -467,7 +486,7 @@
    "type": "headwear",
    "era": 1,
    "slot": "head",
-   "layer": 2,
+   "layer": 1,
    "kind": "shell",
    "material": "sheepskin",
    "ease": 0.02,
@@ -512,7 +531,7 @@
    "type": "belt_pouch",
    "era": 1,
    "slot": "waist",
-   "layer": 4,
+   "layer": 3,
    "kind": "set",
    "material": "smoked_hide",
    "uses": [
@@ -571,7 +590,7 @@
     {
      "kind": "shell",
      "name": "belt",
-     "ease": 0.016,
+     "ease": 0.012,
      "thickness": 0.004,
      "hem_amp": 0.0,
      "weight_smooth": 2,
@@ -635,7 +654,7 @@
    "type": "jewellery",
    "era": 1,
    "slot": "neck",
-   "layer": 5,
+   "layer": 2,
    "kind": "set",
    "material": "smoked_hide",
    "uses": [
@@ -764,7 +783,8 @@
    },
    "photo_query": "plain t-shirt worn | navy t-shirt man",
    "focus_z": 0.68,
-   "cam_dist": 1.9
+   "cam_dist": 1.9,
+   "bridge": 30
   },
   {
    "id": "denim_jeans",
@@ -864,7 +884,7 @@
        0,
        -1
       ],
-      "offset": -0.02
+      "offset": 0.01
      },
      {
       "at": [

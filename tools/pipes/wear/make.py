@@ -623,8 +623,11 @@ def lbs(g, M, inverse=False):
     v.co = (acc.inverted_safe() @ v.co) if inverse else (acc @ v.co)
   g.data.update()
 
+LAYER_GAP = float(os.environ.get('LAYER_GAP', '0.007'))   # per layer above skin layer 1: inner cloth thickness + folds
 def build_shell(R):
-  g = shell(R['shell']); ease = R.get('ease', 0.012)
+  # layers stack outward: a mantle (layer 2) cut from the same skin as the coat (layer 1) sat 39% INSIDE it (outfit
+  # check, 11 Dec). ease = the garment's own fit + LAYER_GAP per layer under it
+  g = shell(R['shell']); ease = R.get('ease', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1)
   if os.environ.get('STAGE') == 'shell': ease = 0.0
   # BUILD POSE: cloth is shaped where people wear it (arms down, Idle), then un-skinned back to the T rest. Shaped in
   # T, a sleeve over the shoulder stretched ~1.4x its skin once the arms came down (11 Dec coat).
@@ -699,7 +702,7 @@ def build_pouch(P):
   thong loop over the belt. Rides the pelvis bone."""
   w, d_, h = P.get('size', [0.14, 0.05, 0.13])
   zb = bh('pelvis').z + P.get('belt_dz', 0.07)
-  at, n = surface_point(zb, P.get('yaw', 35), out=R.get('belt_out', 0.012))
+  at, n = surface_point(zb, P.get('yaw', 35), out=R.get('belt_out', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1))
   bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
   bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=6, use_grid_fill=True)
   for v in bm.verts:
@@ -738,7 +741,7 @@ def build_necklace(P):
   for a_ in np.linspace(0, 360, 72, endpoint=False):
     front = math.cos(math.radians(a_)) ** 2 if abs(((a_ + 180) % 360) - 180) < 90 else 0.0
     # droop to the front: follow the chest surface down
-    q2, n2 = surface_point(zc - P.get('droop', 0.06) * front, a_, out=0.005, axis=NA)
+    q2, n2 = surface_point(zc - P.get('droop', 0.06) * front, a_, out=0.005 + LAYER_GAP * (max(1, R.get('layer', 1)) - 1), axis=NA)
     pts.append(q2)
   L = 0; segs = []
   for i in range(len(pts)):
@@ -754,7 +757,7 @@ def build_necklace(P):
   me = bpy.data.meshes.new('beads'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(IID + '_beads', me); sc.collection.objects.link(o)
   o.data.materials.append(plain_mat('bone_bead', P.get('bead_col', (0.55, 0.47, 0.36)), 0.55, 0.25))
   if P.get('pendant'):
-    q, n = surface_point(zc - P.get('droop', 0.06) - 0.03, 0, out=0.006, axis=NA); bm = bmesh.new()
+    q, n = surface_point(zc - P.get('droop', 0.06) - 0.03, 0, out=0.006 + LAYER_GAP * (max(1, R.get('layer', 1)) - 1), axis=NA); bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=0.018)
     for v in bm.verts: v.co = Vector((v.co.x * 1.0, v.co.y * 0.35, v.co.z * 1.3))
     me = bpy.data.meshes.new('pend'); bm.to_mesh(me); bm.free(); pd = bpy.data.objects.new(IID + '_pendant', me); sc.collection.objects.link(pd)
