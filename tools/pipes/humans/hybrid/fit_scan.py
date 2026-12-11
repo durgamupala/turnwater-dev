@@ -155,7 +155,8 @@ sc.render.engine = 'CYCLES'; sc.cycles.device = 'GPU' if os.environ.get('GPU') e
 for o in bpy.data.objects: o.select_set(False)
 body.hide_render = True; arm.hide_render = True
 scan.select_set(True); bo_.select_set(True); bpy.context.view_layer.objects.active = bo_
-bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=0.03, max_ray_distance=0.06, margin=8)
+# humans1: 0.03/0.06 left half the torso unbaked where the arm fit was off; misses are filled from own skin later
+bpy.ops.object.bake(type='EMIT', use_selected_to_active=True, cage_extrusion=float(os.environ.get('CAGE', '0.06')), max_ray_distance=float(os.environ.get('RAY', '0.2')), margin=8)
 img.filepath_raw = os.path.join(OUT, ID + '_albedo.png'); img.file_format = 'PNG'; img.save()
 px = np.array(img.pixels[:]).reshape(-1, 4); rep['baked_cover'] = float((px[:, :3].sum(1) > 0.01).mean())
 # UV part map input for skin_fill.py: per-triangle UVs + the dominant bone of each corner
