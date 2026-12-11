@@ -180,3 +180,4 @@ vehicles7@p29: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/result
 invent35@p29: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent35 rocky_hill_tower_sisu
 people11@p28: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people10 --photo-only
 props23@p19: mkdir -p /workspace/results/era1v18 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v18/ && rm -rf /workspace/results/era1v18/final/shots /workspace/results/era1v18/final/photo /workspace/results/era1v18/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v18 --shots-only
+studiolab1@p30: MODE=studio VARS='base|X=1 post|CAMERA_POST=1 black|STUDIO_BG=0.02;CAMERA_POST=1 white|STUDIO_BG=0.85;CAMERA_POST=1 post_notone|CAMERA_POST=1;TONE=1' bash /workspace/src/tools/pipes/qa/shot_lab.sh /workspace/results/studiolab1

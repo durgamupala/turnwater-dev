@@ -95,7 +95,7 @@ if WL and not STUDIO:   # boats are photographed afloat: the ground becomes open
     bpy.context.view_layer.objects.active = g; bpy.ops.object.modifier_apply(modifier='cut'); bpy.data.objects.remove(co_)
 if STUDIO:   # neutral seamless backdrop, as museum/reference photos are shot: mid-grey matte, soft light
   m2 = bpy.data.materials.new('studio'); m2.use_nodes = True; bb = m2.node_tree.nodes['Principled BSDF']
-  bb.inputs['Base Color'].default_value = (0.42, 0.42, 0.41, 1); bb.inputs['Roughness'].default_value = 1.0
+  _bg = float(os.environ.get('STUDIO_BG', '0.42')); bb.inputs['Base Color'].default_value = (_bg, _bg, _bg * 0.98, 1); bb.inputs['Roughness'].default_value = 1.0   # STUDIO_BG: museum photos use black velvet or white sweeps too
   g.data.materials[0] = m2; sun.data.angle = math.radians(12)
   sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.8, 0.8, 0.8, 1)
   for l_ in list(sc.world.node_tree.links):
