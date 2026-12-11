@@ -708,6 +708,7 @@ if len(_used) > 1:
       if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
     for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
   im_id.filepath_raw = OUT[:-4] + '.matid.png'; im_id.file_format = 'PNG'; im_id.save(); print('CRAFT_MATID', len(_used), 'materials')
+  import json as _jm; _jm.dump({m.name: [round((k_ // 64 % 8) / 7, 4), round((k_ // 8 % 8) / 7, 4), round((k_ % 8) / 7, 4)] for k_, m in enumerate(_used, 1)}, open(OUT[:-4] + '.matid.json', 'w'))   # which colour is which material (crops aim by it)
 # natural wood, hide, stone and wax are never mirror-glossy: floor the baked roughness (white-patch audit, 10 Dec)
 import numpy as _np
 _r = out_imgs['rough']; _px = _np.empty(len(_r.pixels), dtype=_np.float32); _r.pixels.foreach_get(_px)

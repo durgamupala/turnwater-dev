@@ -75,7 +75,7 @@ while read id c size tris; do
   if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $fg $d/fit/${id}_rest_bl.glb > $d/rest.log 2>&1 && fg=$d/fit/${id}_rest_bl.glb; fi
   UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
   # inventions: crops per material class, aimed at that material's part (asm/crop_targets.py), 2 each
-  CT=$(python3 $P/asm/crop_targets.py $R/props/$id/item.json $d/fit/assembly.json $d/crop_targets.json 2>/dev/null || true)
+  CT=$(python3 $P/asm/crop_targets.py $R/props/$id/item.json $d/fit/assembly.json $d/crop_targets.json $R/props/$id/raw_$c.matid.json 2>/dev/null || true); export CROP_MATID=$R/props/$id/raw_$c.matid.png
   if [ -n "$CT" ]; then CROP_TARGETS=$d/crop_targets.json $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 2 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id $c"
   else $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id $c"; fi
   $BL -b -P $Q/blotch_audit.py -- $d/audit.json $d/fit/${id}_bl.glb > $d/audit.log 2>&1 || echo "AUDIT FAIL $id $c"
@@ -91,7 +91,7 @@ elif [ "${RESHOOT:-0}" = 1 ]; then   # PHOTO_ONLY=1 RESHOOT=1: same models, new 
   GPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('gap',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$GPX" ]; then export GAP=$GPX; else unset GAP; fi   # bridges span a drop (photo.gap 'f0:f1')
     if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $fg $d/fit/${id}_rest_bl.glb > $d/rest.log 2>&1 && fg=$d/fit/${id}_rest_bl.glb; fi
     UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
-    CT=$(python3 $P/asm/crop_targets.py $R/props/$id/item.json $d/fit/assembly.json $d/crop_targets.json 2>/dev/null || true)
+    CT=$(python3 $P/asm/crop_targets.py $R/props/$id/item.json $d/fit/assembly.json $d/crop_targets.json $R/props/$id/raw_$c.matid.json 2>/dev/null || true); export CROP_MATID=$R/props/$id/raw_$c.matid.png
     if [ -n "$CT" ]; then rm -f $d/crop_*.png; CROP_TARGETS=$d/crop_targets.json $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 2 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"
     else $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"; fi
     echo "RESHOT $id $(basename $d)"
