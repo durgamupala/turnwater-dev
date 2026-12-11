@@ -278,13 +278,23 @@ elif RECIPE in ('hand_axe', 'quern'):
     for v in slab.data.vertices:            # worn saddle: deepest in the middle, along the long axis
       u = v.co.x / (Lq / 2); w = v.co.y / (Wq / 2)
       if v.co.z > 0: v.co.z -= Hq * 0.38 * max(0.0, 1 - u * u * 0.8 - (w / 0.85) ** 2) ** 0.8 * (v.co.z / top)
-    stone = pbr('quernstone', 'rock_boulder_dry', '2k'); slab.data.materials.append(stone); uv_scale(slab, 2.2); drop(slab, -0.015)   # granite grain at real size, not a smeared wash
+    # owner 11 Dec: the rock_boulder_dry quern read pale, smooth and blobby beside speckled, lichened real querns.
+    # rock_04 = speckled granite-like scan; pitted surface (fine displacement); lichen (mossy_rock scan) on the weathered
+    # sides and rim, never on the worn grinding surface; detail is gated now (photo_ref centre_detail)
+    for v in slab.data.vertices:
+      v.co += v.normal * (_nz.noise(v.co * 90 + Vector((SEED, 3, 1))) * 0.0025 + _nz.noise(v.co * 25 + Vector((1, SEED, 5))) * 0.004)
+    stone = pbr('quernstone', os.environ.get('QUERN_STONE', 'rock_04'), '2k'); lich = pbr('quernlichen', 'mossy_rock', '2k')
+    slab.data.materials.append(stone); slab.data.materials.append(lich)
+    for f in slab.data.polygons:
+      c_ = f.center; u = c_.x / (Lq / 2); w = c_.y / (Wq / 2); worn = c_.z > 0 and (1 - u * u * 0.8 - (w / 0.85) ** 2) > 0.05
+      if not worn and _nz.noise(c_ * 9 + Vector((SEED, 7, 2))) + 0.5 * _nz.noise(c_ * 30 + Vector((2, SEED, 9))) > 0.25: f.material_index = 1
+    uv_scale(slab, 2.2); drop(slab, -0.015)   # granite grain at real size, not a smeared wash
     parts.append(slab); bpy.context.view_layer.update()
     zc = max((v.co.z + slab.location.z for v in slab.data.vertices if abs(v.co.x) < 0.03 and abs(v.co.y) < 0.03 and v.co.z > 0), default=Hq * 0.7)
     rub = blob('rubber', (Wq * 0.92, Lq * 0.26, 0.075), 5, 0.07, flat_bottom=0.2)
     rub.data.materials.append(stone); uv_scale(rub, 1.4); rub.rotation_euler = Euler((0, 0, math.pi / 2 + rnd.uniform(-0.3, 0.3)))
     rub.location = Vector((rnd.uniform(-0.03, 0.05), 0, 0)); drop(rub, zc - 0.006); parts.append(rub)
-    info['sources'] += ['rock_boulder_dry']
+    info['sources'] += [os.environ.get('QUERN_STONE', 'rock_04'), 'mossy_rock']
 elif RECIPE == 'sledge':
   # drag sledge: two long poles (bark scans) curving up at the front, 4-6 split crossbars, rawhide lashings at every joint
   bark = weathered(pbr('bark', 'bark_brown_01'), 0.2, 0.8); grain = weathered(pbr('grain', 'rough_wood'), 0.4, 0.8)
