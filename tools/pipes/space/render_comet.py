@@ -1,4 +1,4 @@
-# WORK IN PROGRESS (11 Dec): first pass, not queued or gated yet. Known faults: ion tail reads as a hard tube, the coma glow is too small, the star field does not show.
+# WORK IN PROGRESS (11 Dec): second pass, not queued or gated yet. Known faults: a hard edge in the dust fan near the head, no star field (denoiser or threshold), a small notch in the ion tail.
 # Render a comet's coma and tails the way long-exposure telescope photos show them (the nucleus itself is a small
 # dark body: render it with render_body.py from body_maps 'comet_nucleus').
 #   blender -b -P render_comet.py -- OUT_PREFIX [RES] [Q_GAS] [DUST_BETA]
@@ -25,13 +25,13 @@ vo = wn.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 900.0; v
 mr = wn.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.0; mr.inputs['From Max'].default_value = 0.035
 mr.inputs['To Min'].default_value = 1.0; mr.inputs['To Max'].default_value = 0.0; wl.new(vo.outputs['Distance'], mr.inputs['Value'])
 pw = wn.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 6.0; wl.new(mr.outputs[0], pw.inputs[0])
-sel = wn.new('ShaderNodeMath'); sel.operation = 'GREATER_THAN'; sel.inputs[1].default_value = 0.93; wl.new(vo.outputs['Color'], sel.inputs[0])
+sel = wn.new('ShaderNodeMath'); sel.operation = 'GREATER_THAN'; sel.inputs[1].default_value = 0.8; wl.new(vo.outputs['Color'], sel.inputs[0])
 mm = wn.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'; wl.new(pw.outputs[0], mm.inputs[0]); wl.new(sel.outputs[0], mm.inputs[1])
-m2 = wn.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'; m2.inputs[1].default_value = 4.0; wl.new(mm.outputs[0], m2.inputs[0])
+m2 = wn.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'; m2.inputs[1].default_value = 60.0; wl.new(mm.outputs[0], m2.inputs[0])
 wl.new(m2.outputs[0], bg.inputs[1]); bg.inputs[0].default_value = (0.9, 0.92, 1.0, 1)
 
 # scene units: 1 = 1e5 km (the coma scale). Sun along -X, so the tails stream to +X.
-rc = 0.8 * 1e5 / 1e5 * (Q / 5e28) ** 0.5          # visible coma radius grows with production (more gas, longer reach)
+rc = 1.6 * (Q / 5e28) ** 0.5          # visible coma radius grows with production (more gas, longer reach)
 Lion = 60.0; Ldust = 40.0 * BETA / 0.5
 bpy.ops.mesh.primitive_cube_add(size=1.0); dom = bpy.context.object
 dom.scale = (Lion + 6, 60, 30); dom.location = (Lion / 2 - 1.5, 18, 0)
@@ -56,12 +56,15 @@ r2 = M('ADD', M('ADD', M('MULTIPLY', X, X), M('MULTIPLY', Y, Y)), M('MULTIPLY', 
 coma = M('MULTIPLY', M('DIVIDE', va=1.0, b_=M('ADD', r2, vb=0.003)), M('EXPONENT', M('MULTIPLY', r, vb=-1.0 / rc)))
 xp = M('MAXIMUM', X, vb=0.0)
 # ion tail: straight down +X, width grows slowly, kinks from the solar wind (noise), fades with length
-wi = M('ADD', M('MULTIPLY', xp, vb=0.015), vb=0.12)
+wi = M('ADD', M('MULTIPLY', xp, vb=0.035), vb=0.3)
 offi = M('MULTIPLY', M('SUBTRACT', noise.outputs[0], vb=0.5), M('MULTIPLY', xp, vb=0.06))
 perp_i = M('ADD', M('POWER', M('SUBTRACT', Y, offi), vb=2.0), M('POWER', Z, vb=2.0))
 ion = M('MULTIPLY', M('EXPONENT', M('DIVIDE', M('MULTIPLY', perp_i, vb=-1.0), M('MULTIPLY', wi, wi))),
         M('MULTIPLY', M('EXPONENT', M('MULTIPLY', xp, vb=-1.0 / (Lion * 0.35))), M('MINIMUM', M('MULTIPLY', xp, vb=2.0), vb=1.0)))
-ion = M('MULTIPLY', ion, nz)
+# streamers: ion rays stretched along the solar wind (noise squashed along x)
+mp_ = N.new('ShaderNodeMapping'); mp_.inputs['Scale'].default_value = (0.08, 6.0, 6.0); L.new(tc.outputs['Object'], mp_.inputs['Vector'])
+nst = N.new('ShaderNodeTexNoise'); nst.inputs['Scale'].default_value = 4.0; nst.inputs['Detail'].default_value = 4.0; L.new(mp_.outputs[0], nst.inputs['Vector'])
+ion = M('MULTIPLY', ion, M('ADD', M('MULTIPLY', M('POWER', nst.outputs[0], vb=3.0), vb=3.0), vb=0.15))
 # dust tail: grains lag the orbit (+Y is behind the comet's motion) -> centre line curves y = k x^2, width ~ x
 k = 0.35 / max(BETA, 0.05) / Ldust
 yc = M('MULTIPLY', M('MULTIPLY', xp, xp), vb=k)
@@ -74,7 +77,7 @@ em = N.new('ShaderNodeEmission')
 # emission colours: dust scatters sunlight (yellow-white), ions fluoresce blue, the inner coma green-cyan (C2 / CN)
 mix1 = N.new('ShaderNodeMix'); mix1.data_type = 'RGBA'
 def col(c): v_ = N.new('ShaderNodeRGB'); v_.outputs[0].default_value = c + (1,); return v_.outputs[0]
-sd = M('MULTIPLY', dust, vb=1.4 * (Q / 5e28) ** 0.3); si = M('MULTIPLY', ion, vb=0.9); scm = M('MULTIPLY', coma, vb=0.04 * (Q / 5e28))
+sd = M('MULTIPLY', dust, vb=1.4 * (Q / 5e28) ** 0.3); si = M('MULTIPLY', ion, vb=0.5); scm = M('MULTIPLY', coma, vb=0.12 * (Q / 5e28))
 tot = M('ADD', M('ADD', sd, si), scm)
 # colour = weighted mean of the three components
 def scale_rgb(s_, c):
@@ -83,7 +86,7 @@ add1 = N.new('ShaderNodeVectorMath'); add1.operation = 'ADD'; L.new(scale_rgb(sd
 add2 = N.new('ShaderNodeVectorMath'); add2.operation = 'ADD'; L.new(add1.outputs[0], add2.inputs[0]); L.new(scale_rgb(scm, (0.75, 1.0, 0.85)), add2.inputs[1])
 L.new(add2.outputs[0], em.inputs['Color']); L.new(M('MULTIPLY', tot, vb=0.05), em.inputs['Strength'])
 L.new(em.outputs[0], out.inputs['Volume'])
-dom.data.materials.append(mt); sc.cycles.volume_step_rate = 0.5; sc.cycles.volume_max_steps = 512
+dom.data.materials.append(mt); sc.cycles.volume_step_rate = 0.5; sc.cycles.volume_max_steps = 2048
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.clip_end = 1e4
 VIEWS = {'wide': ((Lion * 0.3, 10, -110), (Lion * 0.3, 10, 0), 50), 'head': ((4.0, 1.0, -26), (4.0, 1.0, 0), 50)}   # from 'above' the orbit plane: the dust tail's curve shows
