@@ -6,7 +6,7 @@
 # albedo_patches = blotch texels that clump into visible patches (qa/patches.py).
 # Gate per material: albedo_patches <= 0.5%, gloss_share <= 5% (unless the item is glazed/wet), metal_share <= 1%.
 #   blender -b -P blotch_audit.py -- OUT.json A.glb [B.glb ...]
-import bpy, sys, json, os
+import re, bpy, sys, json, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import patches
 A = sys.argv[sys.argv.index('--') + 1:]; OUT = A[0]; FILES = A[1:]
@@ -77,7 +77,9 @@ for f in FILES:
         r[key] = round(float((px[um] < thr).mean() if below else (px[um] > thr).mean()), 4)
       elif not sock.links:
         v = sock.default_value; r[key] = 1.0 if (v < thr if below else v > thr) else 0.0
-    r['ok'] = r.get('albedo_patches', 0) <= patches.PATCH_MAX and r.get('gloss_share', 0) <= 0.05 and r.get('metal_share', 0) <= 0.01
+    # materials that ARE glossy or metal in life (window glass, door handles, gutters) are named so; everything else must be dry
+    _gl = re.search(os.environ.get('AUDIT_GLOSS_OK', r'glass|gutter|lacquer|glaz'), m.name, re.I); _mt = re.search(os.environ.get('AUDIT_METAL_OK', r'fittings_metal|steel|iron|brass'), m.name, re.I)
+    r['ok'] = r.get('albedo_patches', 0) <= patches.PATCH_MAX and (r.get('gloss_share', 0) <= 0.05 or bool(_gl)) and (r.get('metal_share', 0) <= 0.01 or bool(_mt))
     res.append(r)
 json.dump(res, open(OUT, 'w'), indent=1)
 bad = [x for x in res if not x.get('ok', True)]

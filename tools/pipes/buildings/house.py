@@ -56,16 +56,18 @@ def flat(name, rgb, rough=0.5, metal=0.0, transmission=0.0, spec=0.5):
   try: bs.inputs['Specular IOR Level'].default_value = spec
   except Exception: pass
   m['tile'] = 1.0; MATS[name] = m; return m
-paint = K.get('frame_paint')
-M = {'ext': scan(K['ext']), 'ext_in': scan(K['ext_in']), 'int': scan(K['int']), 'floor': scan(K['floor']), 'floor_wet': scan(K['floor_wet']),
-     'floor_core': scan(K.get('floor_core', K['floor'])), 'ceiling': scan(K['ceiling']),
-     'roof': scan(K['roof']), 'joinery': scan(K['joinery'], tint=paint, name='joinery_painted' if paint else None),
+paint = K.get('frame_paint'); TN = K.get('tints', {})
+def tsc(key, asset, name=None): return scan(asset, tint=TN.get(key), name=name or (key + '_' + asset if key in TN else None))
+M = {'ext': tsc('ext', K['ext']), 'ext_in': tsc('ext_in', K['ext_in']), 'int': tsc('int', K['int']), 'floor': tsc('floor', K['floor']), 'floor_wet': tsc('floor_wet', K['floor_wet']),
+     'floor_core': scan(K.get('floor_core', K['floor'])),
+     'ceiling': flat('ceiling_paint_matte', tuple(K['ceiling_paint']), rough=0.85, spec=0.3) if K.get('ceiling_paint') else tsc('ceiling', K['ceiling']),
+     'roof': tsc('roof', K['roof']), 'joinery': scan(K['joinery'], tint=paint, name='joinery_painted' if paint else None),
      'door': scan(K['door_panel'], name='door_panel'), 'slab_edge': scan(K['ext']),
      'glass': flat('window_glass', (0.9, 0.93, 0.92), rough=0.02, transmission=1.0, spec=0.5),
      'metal': flat('fittings_metal', (0.55, 0.53, 0.5), rough=0.35, metal=1.0), 'switch': flat('switch_plate', (0.86, 0.85, 0.82), rough=0.4),
      'lamp': flat('lamp_shade_linen', (0.85, 0.8, 0.7), rough=0.8)}
-if K.get('plinth'): M['plinth'] = scan(K['plinth'])
-if K.get('half_timber'): M['beam'] = scan(K['half_timber'], name='half_timber_beam')
+if K.get('plinth'): M['plinth'] = scan(K['plinth'], tint=TN.get('plinth'), name='plinth_' + K['plinth'])
+if K.get('half_timber'): M['beam'] = scan(K['half_timber'], tint=TN.get('beam'), name='half_timber_beam')
 if K.get('chimney'): M['chimney'] = scan(K['chimney'], name='chimney_stack')
 FLOOR_OF = {'bath': 'floor_wet', 'wc': 'floor_wet', 'kitchen': 'floor_wet' if sp.get('era') in ('V', 'VI', 'VII') else 'floor', 'stair_core': 'floor_core',
             'corridor': 'floor_core', 'shop': 'floor_core' if sp.get('era') in ('VI', 'VII') else 'floor'}
@@ -381,7 +383,7 @@ if K.get('roof_kind') == 'flat':
   if P['stairs'] and P['stairs'][0].get('kind') == 'dogleg':
     st = P['stairs'][0]; box('roof_core', 0, 0, ZT, st['x1'] + TI / 2, D, ZT + 2.8, M['ext']); box('roof_core', -0.05, -0.05, ZT + 2.8, st['x1'] + TI / 2 + 0.05, D + 0.05, ZT + 3.0, M['metal'])
 else:
-  pitch = math.radians(K.get('pitch', 40)); ev = K.get('eave', 0.4); rt = K.get('roof_t', 0.22); along_x = W >= D * 0.9
+  pitch = math.radians(K.get('pitch', 40)); ev = K.get('eave', 0.4); rt = K.get('roof_t', 0.22); along_x = {'x': True, 'y': False}.get(sp.get('ridge'), W >= D * 0.9)   # terraces: ridge parallel to the street
   span = D if along_x else W; L_ = W if along_x else D; rise_ = span / 2 * math.tan(pitch); zr = ZT + rise_
   ov = ev; dz = ov * math.tan(pitch)
   def RP(u, v, z):   # u along ridge, v across (0..span)
@@ -410,6 +412,30 @@ else:
     box('roof_chimney', min(x0_, x1_), min(y0_, y1_), ZT, max(x0_, x1_), max(y0_, y1_), zr + 0.9, M['chimney'])
     for dx in (-0.12, 0.12):
       cxp, cyp = RP(u_c + dx, span / 2, 0)[:2]; box('roof_chimney', cxp - 0.07, cyp - 0.07, zr + 0.9, cxp + 0.07, cyp + 0.07, zr + 1.15, M['chimney'])
+
+# ---------------- rainwater goods (eras IV+ pitched roofs): gutters along both eaves, downpipes at the corners to the ground
+if K.get('roof_kind') != 'flat' and K.get('gutters', sp.get('era') in ('IV', 'V', 'VI', 'VII')):
+  gm = flat('gutter_paint', tuple(K.get('gutter_rgb', (0.06, 0.06, 0.065))), rough=0.45, spec=0.5)
+  for side in (0, 1):
+    v_out = (-ov - 0.06) if side == 0 else (span + ov + 0.06); ze = ZT - dz - 0.02
+    a_ = RP(-ov, v_out - 0.06, ze - 0.11); b_ = RP(L_ + ov, v_out + 0.06, ze)
+    box('roof_gutters', min(a_[0], b_[0]), min(a_[1], b_[1]), a_[2], max(a_[0], b_[0]), max(a_[1], b_[1]), b_[2], gm)
+    for u_ in (-ov + 0.25, L_ + ov - 0.25):
+      p_ = RP(u_, v_out, 0)
+      vin = 0.0 if side == 0 else span   # the pipe drops in front of the wall face
+      q_ = RP(u_, vin + (-0.07 if side == 0 else 0.07), 0)
+      box('roof_gutters', q_[0] - 0.04, q_[1] - 0.04, 0.05, q_[0] + 0.04, q_[1] + 0.04, ze - 0.35, gm)
+      box('roof_gutters', min(p_[0], q_[0]) - 0.04, min(p_[1], q_[1]) - 0.04, ze - 0.4, max(p_[0], q_[0]) + 0.04, max(p_[1], q_[1]) + 0.04, ze - 0.1, gm)
+# ---------------- stone lintels over openings on brick fronts (era IV kits ask for them)
+if K.get('lintel'):
+  lm = scan(K['lintel'], name='lintel_stone')
+  for op in P['opens']:
+    o, c = op['orient'], op['c']; ext = any(abs(c - v) < 1e-6 for v in ((TE / 2, D - TE / 2) if o == 'x' else (TE / 2, W - TE / 2)))
+    if not ext: continue
+    side = -1 if (o == 'x' and c < D / 2) or (o == 'y' and c < W / 2) else 1; face = c + side * TE / 2; z_ = op['floor'] * H + op['head']
+    l_, r2 = op['at'] - op['w'] / 2 - 0.1, op['at'] + op['w'] / 2 + 0.1
+    if o == 'x': box('f%d_lintels' % op['floor'], l_, min(face, face + side * 0.015), z_, r2, max(face, face + side * 0.015), z_ + 0.18, lm)
+    else: box('f%d_lintels' % op['floor'], min(face, face + side * 0.015), l_, z_, max(face, face + side * 0.015), r2, z_ + 0.18, lm)
 
 # ---------------- half-timbering (exposed frame on the outside face of timber-frame houses)
 if M.get('beam'):

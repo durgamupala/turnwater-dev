@@ -1,0 +1,88 @@
+# Interior photo of a building's room, the way estate agents and interior photographers shoot: standing in a doorway or
+# corner at ~1.5 m, wide lens (18-24 mm full-frame), daylight through the room's own windows from a real sky (Poly Haven
+# CC0 HDRI), interior exposed for the room (windows may blow out, as in real photos), AgX. The building's own geometry
+# makes the light: walls, ceilings, glass and the open doors bounce and occlude physically.
+#   blender -b -P interior_shot.py -- BUILDING.glb OUT_PREFIX [RES]       -> OUT_PREFIX_<room>.png per chosen room
+# env: ROOMS=n (most-glazed habitable rooms first, default 2), HDRI (Poly Haven id), SUN_ELEV, SAMPLES, METER (target
+#      mean luma of the room pixels, default 0.40), LENS (mm, default 20), FURNISH=dir (household glbs placed by slots)
+import bpy, sys, os, math, json, urllib.request
+import numpy as np
+from mathutils import Vector
+A = sys.argv[sys.argv.index('--') + 1:]; IN, OUTP = A[0], A[1]; RES = int(A[2]) if len(A) > 2 else 960
+UA = {'User-Agent': 'tidewright-pipeline'}
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN); sc = bpy.context.scene
+sc.render.engine = 'CYCLES'
+try:
+  pr = bpy.context.preferences.addons['cycles'].preferences
+  for t in ('OPTIX', 'CUDA'):
+    try: pr.compute_device_type = t; pr.get_devices(); break
+    except Exception: pass
+  for dv in pr.devices: dv.use = True
+  sc.cycles.device = 'GPU'
+except Exception: pass
+sc.cycles.samples = int(os.environ.get('SAMPLES', '256')); sc.cycles.use_denoising = True
+sc.cycles.max_bounces = 10; sc.cycles.diffuse_bounces = 6; sc.cycles.transmission_bounces = 8; sc.cycles.transparent_max_bounces = 8
+sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+sc.render.resolution_x = RES; sc.render.resolution_y = int(RES * 2 / 3)
+HDRI = os.environ.get('HDRI', 'kloofendal_48d_partly_cloudy_puresky'); cache = os.environ.get('HDRI_CACHE', '/tmp/hdri'); os.makedirs(cache, exist_ok=True)
+hp = os.path.join(cache, HDRI + '_2k.hdr')
+if not os.path.exists(hp):
+  f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + HDRI, headers=UA), timeout=60).read())
+  open(hp, 'wb').write(urllib.request.urlopen(urllib.request.Request(f['hdri']['2k']['hdr']['url'], headers=UA), timeout=300).read())
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
+env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hp); nt.links.new(env.outputs['Color'], nt.nodes['Background'].inputs['Color'])
+sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = float(os.environ.get('SUN', '3.0')); sun.data.angle = math.radians(0.53)
+def tw(o):
+  v = o.get('tw'); return json.loads(v) if isinstance(v, str) else None
+for o in list(sc.objects):
+  t = tw(o)
+  if t and t.get('use') == 'door':
+    o.rotation_mode = 'XYZ'; o.rotation_euler.z += math.radians(t.get('open_deg', 90))
+# outside ground (seen through windows) and a far tree line feel come from the HDRI horizon; add a grass plane
+gp = bpy.data.meshes.new('ground'); gp.from_pydata([(-300, -300, -0.3), (300, -300, -0.3), (300, 300, -0.3), (-300, 300, -0.3)], [], [(0, 1, 2, 3)])
+go = bpy.data.objects.new('ground', gp); sc.collection.objects.link(go); gm = bpy.data.materials.new('ground_grass'); gm.use_nodes = True
+gm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.09, 0.12, 0.05, 1); gm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.95; gp.materials.append(gm)
+bpy.context.view_layer.update()
+rooms = [tw(o) for o in sc.objects if tw(o) and tw(o).get('use') == 'room' and tw(o).get('habitable')]
+rooms.sort(key=lambda r: -r.get('glazing_m2', 0) / max(1, r['area_m2']))
+N = int(os.environ.get('ROOMS', '2')); cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
+cam.data.lens = float(os.environ.get('LENS', '20')); cam.data.sensor_width = 36
+# sun from the side the windows face, low enough to come in
+glass = [o for o in sc.objects if o.type == 'MESH' and any(m and 'glass' in m.name for m in o.data.materials)]
+done = []
+for r in rooms[:N]:
+  x0, y0, x1, y1 = r['clear']; z = r['z']; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+  # stand in the corner farthest from the room's main window, look across toward it (window in frame, light toward camera side)
+  gs = []
+  for o in glass:
+    for p in o.data.polygons:
+      c = o.matrix_world @ p.center
+      if z < c.z < z + 3.5 and x0 - 0.6 < c.x < x1 + 0.6 and y0 - 0.6 < c.y < y1 + 0.6: gs.append(c)
+  wc = Vector((sum(g.x for g in gs) / len(gs), sum(g.y for g in gs) / len(gs), z + 1.4)) if gs else Vector((cx, y0, z + 1.4))
+  corners = [Vector((x0 + 0.35, y0 + 0.35, 0)), Vector((x1 - 0.35, y0 + 0.35, 0)), Vector((x0 + 0.35, y1 - 0.35, 0)), Vector((x1 - 0.35, y1 - 0.35, 0))]
+  far = max(corners, key=lambda p: (p - Vector((wc.x, wc.y, 0))).length)
+  cam.location = (far.x, far.y, z + float(os.environ.get('CAM_H', '1.45')))
+  look = Vector((cx * 0.55 + wc.x * 0.45, cy * 0.55 + wc.y * 0.45, z + 1.15))
+  cam.rotation_euler = (look - cam.location).to_track_quat('-Z', 'Y').to_euler()
+  # sun: into the windows (azimuth from the window toward the room centre), elevation SUN_ELEV
+  wdir = Vector((cx - wc.x, cy - wc.y, 0)).normalized() if gs else Vector((0, 1, 0)); el = math.radians(float(os.environ.get('SUN_ELEV', '32')))
+  d = Vector((wdir.x * math.cos(el), wdir.y * math.cos(el), -math.sin(el)))
+  sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+  env_rot = nt.nodes.new('ShaderNodeMapping') if 'Mapping' not in nt.nodes else nt.nodes['Mapping']
+  # meter on a small render: interior photographers expose for the room
+  sc.view_settings.exposure = 0.0; sc.render.resolution_percentage = 25; sc.cycles.samples, S0 = 24, sc.cycles.samples
+  tmp = OUTP + '_meter.png'
+  for it in range(3):
+    sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
+    im = bpy.data.images.load(tmp); px = np.array(im.pixels[:]).reshape(-1, 4)[:, :3]; bpy.data.images.remove(im)
+    lum = (0.2126 * px[:, 0] + 0.7152 * px[:, 1] + 0.0722 * px[:, 2]); lum = lum[lum < 0.97]
+    m = float(np.mean(lum)) if len(lum) else 0.4; tgt = float(os.environ.get('METER', '0.40'))
+    if abs(m - tgt) < 0.03: break
+    sc.view_settings.exposure += max(-3, min(3, math.log2(max(1e-3, tgt) / max(1e-3, m)) * 1.6))
+  sc.render.resolution_percentage = 100; sc.cycles.samples = S0
+  out = '%s_%s.png' % (OUTP, r['room']); sc.render.filepath = out; bpy.ops.render.render(write_still=True)
+  done.append({'room': r['room'], 'type': r['type'], 'render': out, 'exposure': round(sc.view_settings.exposure, 2)})
+  try: os.remove(tmp)
+  except Exception: pass
+json.dump(done, open(OUTP + '_interiors.json', 'w'), indent=1)
+print('INTERIOR_SHOT', json.dumps(done))

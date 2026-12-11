@@ -1,0 +1,71 @@
+#!/bin/bash
+# Enterable buildings, every era (plan.py -> house.py): build -> building_gate (walk every storey, stairs, door swings,
+# daylight, headroom, item slots) -> outside field shot (qa/prop_shot.py, eye height, doors open) + interior shots
+# (interior_shot.py, daylight through the building's own windows) -> photo bar vs real photos of the same kind of
+# building, outside and inside (qa/photo_ref.py) -> colour/top/sheen (colour_gate), paste_gate, patches, blotch audit ->
+# verdict -> use_gate (ITEM_CHECKLIST.md). final/ holds only buildings whose use_gate passes.
+#   bash run_houses.sh RESULTS_DIR "ID ID ..." [SEEDS]
+# env: TEXRES (default 2k), BLD_BP (backplate HDRI for outside shots), IN_ROOMS (interiors per building, default 2)
+set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; IDS=${2:-"e2_stone_cottage e3_timber_shophouse e4_brick_terrace e5_family_house e6_apartment_block"}; N=${3:-1}
+B=${BLENDER:-$W/blender/blender}; mkdir -p $R/final $R/shots $R/verdict
+export TEXRES=${TEXRES:-2k}
+for id in $IDS; do for s in $(seq 1 $N); do
+  g=$R/${id}_$s.glb
+  $B -b -P $P/house.py -- $P/buildings.json $id $g $R/tex $s > $R/${id}_$s.log 2>&1 || { echo "HOUSE FAIL $id $s"; tail -3 $R/${id}_$s.log; continue; }
+  grep HOUSE_DONE $R/${id}_$s.log | cut -c1-200
+  $B -b -P $Q/building_gate.py -- $g $R/${id}_$s.gate.json $R/${id}_${s}_map > $R/${id}_${s}_gate.log 2>&1 || true
+  grep '^BUILDING_GATE' $R/${id}_${s}_gate.log | sed "s/^/$id $s /" || true
+  env ${BLD_BP:+BACKPLATE=$BLD_BP} GROUND=leafy_grass UPMASK=1 FRONT_TURN=${FRONT_TURN:-25} $B -b -P $Q/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/shots/${id}_${s}_field.png late_afternoon 960 > $R/shots/${id}_${s}_field.log 2>&1 || true
+  ROOMS=${IN_ROOMS:-2} $B -b -P $P/interior_shot.py -- $g $R/shots/${id}_${s}_in 960 > $R/shots/${id}_${s}_in.log 2>&1 || true
+  grep '^INTERIOR_SHOT' $R/shots/${id}_${s}_in.log | cut -c1-200 || true
+done; done
+python3 - $R $P/buildings.json "$IDS" $N > $R/photo_items.json <<'PY'
+import json, sys, os, glob
+R, S, IDS, N = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3].split(), int(sys.argv[4])
+by = {b['id']: b for b in S['buildings']}; out = []
+X_OUT = {'not': ['the inside of a room', 'a scale model', 'a drawing or map', 'a painting'], 'not_title': ['interior', 'inside', 'modell', 'model ', '.png', 'map', 'plan']}
+X_IN = {'not': ['the outside of a house', 'a scale model', 'a drawing or plan', 'a painting'], 'not_title': ['exterior', 'facade', 'modell', '.png', 'plan']}
+for id in IDS:
+  ph = by[id].get('photo', {})
+  for s in range(1, N + 1):
+    f = '%s/shots/%s_%d_field.png' % (R, id, s)
+    if os.path.exists(f): out.append({'id': '%s_%d_out' % (id, s), 'query': ph.get('out', by[id]['type']), 'n': 30, **X_OUT, 'renders': [f]})
+    ins = sorted(glob.glob('%s/shots/%s_%d_in_f*.png' % (R, id, s)))
+    if ins: out.append({'id': '%s_%d_in' % (id, s), 'query': ph.get('in', by[id]['type'] + ' interior'), 'n': 30, **X_IN, 'renders': ins})
+print(json.dumps(out))
+PY
+python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
+python3 -c "import json;print(json.dumps([dict(id=i['id'],query=i['query'],n=30,renders=i['renders'],tops=i['renders'] if i['id'].endswith('_out') else [],glbs=['$R/'+i['id'].rsplit('_',1)[0]+'.glb']) for i in json.load(open('$R/photo_items.json'))]))" > $R/colour_items.json
+python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
+grep -h '^COLOUR' $R/colour.log || true
+python3 $Q/paste_gate.py $R/shots/*_field.png --json $R/photo/paste.json | cut -c1-260 || true
+python3 $Q/patches.py $R/tex/*Diffuse*.jpg > $R/patches.log 2>&1 || true
+for g in $R/*_[0-9].glb; do $B -b -P $Q/blotch_audit.py -- ${g%.glb}.audit.json $g 2>&1 | grep -E '^AUDIT|FAIL' | cut -c1-200 || true; done
+python3 - "$R" "$Q" <<'PY'
+import json, sys, os, glob, subprocess
+R, Q = sys.argv[1], sys.argv[2]
+def J(p):
+  try: return json.load(open(p))
+  except Exception: return None
+ph = J(R + '/photo/photo_ref.json') or {}; co = J(R + '/photo/colour.json') or {}; pa = {os.path.basename(r['render']): r for r in (J(R + '/photo/paste.json') or [])}
+pl = open(R + '/patches.log').read() if os.path.exists(R + '/patches.log') else ''
+patches = 'PASS' if 'PATCHES' in pl and ' FIX' not in pl else ('FAIL' if 'PATCHES' in pl else None)
+for g in sorted(glob.glob(R + '/*_[0-9].glb')):
+  i = os.path.basename(g)[:-4]; v = {}
+  po, pi = (ph.get(i + '_out') or {}).get('renders', []), (ph.get(i + '_in') or {}).get('renders', [])
+  v['photo'] = 'PASS' if po and pi and all(r.get('verdict') == 'PASS' for r in po + pi) else ('FAIL' if po or pi else None)
+  v['photo_detail'] = {'out': [r.get('verdict') for r in po], 'in': [r.get('verdict') for r in pi]}
+  c = co.get(i + '_out') or {}; rs = c.get('renders', []); v['colour'] = 'PASS' if rs and all(r.get('verdict') == 'PASS' for r in rs) else ('FAIL' if rs else None)
+  tp = c.get('tops', []); v['top'] = 'PASS' if tp and all(t.get('verdict') in ('PASS', 'NO_TOPS') for t in tp) else ('FAIL' if tp else None)
+  sh = c.get('sheen', []); v['sheen'] = 'PASS' if sh and all(x.get('verdict') == 'PASS' for x in sh) else ('FAIL' if sh else None)
+  pr = pa.get(i + '_field.png'); v['paste'] = pr.get('verdict') if pr else None
+  v['patches'] = patches
+  u = J(R + '/' + i + '.gate.json'); v['use'] = u.get('verdict') if isinstance(u, dict) else None
+  au = J(R + '/' + i + '.audit.json'); v['audit'] = 'PASS' if isinstance(au, list) and all(x.get('ok', True) for x in au) else ('FAIL' if au else None)
+  json.dump(v, open('%s/verdict/%s.json' % (R, i), 'w'), indent=1)
+  subprocess.run(['python3', Q + '/use_gate.py', g, '--type', 'building', '--verdict', '%s/verdict/%s.json' % (R, i), '--json', '%s/verdict/%s.use_gate.json' % (R, i)])
+  ug = J('%s/verdict/%s.use_gate.json' % (R, i)) or {}
+  if ug.get('verdict') == 'PASS' or ug.get('pass'): os.system('cp %s %s/final/' % (g, R))
+  print('VERDICT', i, json.dumps(v))
+PY
+echo HOUSES_DONE
