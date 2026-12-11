@@ -46,12 +46,19 @@ fs=sorted(glob.glob('$d/pose_*.png')); fs=[f for f in fs if 'rest' in f]+[f for 
 ims=[Image.open(f).convert('RGBA') for f in fs]; w,h=ims[0].size; s=Image.new('RGB',(w*len(ims),h),(128,128,128))
 [s.paste(im,(i*w,0),im) for i,im in enumerate(ims)]; s.save('$d/rig_sheet.jpg',quality=88)" || true
 done < $R/items.txt
+# photo bar: the idle pose (after leg collision) shot outdoors on the real backplate like a photo of a person, not the
+# grey-room rig render (people9: every candidate luma z -3.3 on the rig render)
+SRC=$(cd $P/../../.. && pwd)
+for g in $R/people/*/c*/idle_posed.glb; do [ -f "$g" ] || continue
+  CAM_ELEV=${PEOPLE_ELEV:-6} $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $(dirname $g)/field.png late_afternoon 640 > $(dirname $g)/field.log 2>&1 || echo "FIELD FAIL $g"
+done
 python3 - "$P/people.json" "$R" > $R/photo_items.json <<'PY'
 import json, sys, os
 cfg = json.load(open(sys.argv[1])); R = sys.argv[2]; out = []
 for p in cfg['props']:
   for c in range(8):
-    f = '%s/people/%s/c%d/pose_Idle_Loop.png' % (R, p['id'], c)
+    f = '%s/people/%s/c%d/field.png' % (R, p['id'], c)
+    if not os.path.exists(f): f = '%s/people/%s/c%d/pose_Idle_Loop.png' % (R, p['id'], c)
     if os.path.exists(f): out.append({'id': '%s_c%d' % (p['id'], c), 'query': p['photo_query'], 'n': 30, 'renders': [f]})
 print(json.dumps(out))
 PY

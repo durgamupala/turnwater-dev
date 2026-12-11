@@ -480,7 +480,11 @@ for nm, f in frames:
     segs_ = [(np.array(arm.matrix_world @ arm.pose.bones[n].head), np.array(arm.matrix_world @ arm.pose.bones[n].tail)) for n in ('thigh_l', 'thigh_r', 'calf_l', 'calf_r')]
     pp_ = np.array([vv.co[:] for vv in me_.vertices]); pp_, _ = collide(pp_, segs_); me_.vertices.foreach_set('co', pp_.ravel().astype(np.float32)); me_.update()
     tmp_ = bpy.data.objects.new('posed', me_); sc.collection.objects.link(tmp_); tmp_.matrix_world = body.matrix_world.copy(); body.hide_render = True
-    bpy.ops.render.render(write_still=True); body.hide_render = False; bpy.data.objects.remove(tmp_); bpy.data.meshes.remove(me_)
+    bpy.ops.render.render(write_still=True); body.hide_render = False
+    if nm.startswith('Idle'):   # the idle pose as a static mesh: the photo bar shoots it outdoors like a real person (prop_shot field)
+      for o_ in bpy.data.objects: o_.select_set(o_ == tmp_)
+      bpy.ops.export_scene.gltf(filepath=OUT + '/idle_posed.glb', use_selection=True, export_format='GLB', export_skins=False, export_animations=False)
+    bpy.data.objects.remove(tmp_); bpy.data.meshes.remove(me_)
   else: bpy.ops.render.render(write_still=True)
   shots.append(sc.render.filepath)
 try:
