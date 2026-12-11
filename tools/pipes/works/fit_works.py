@@ -328,6 +328,9 @@ try:
     wb = (F['weight_z'] - F['weight_R'] - F['weight_r']) * ks
     m = {'weight_kg': wk, 'weights': nw_, 'threads_per_weight': F['threads_per_weight'], 'weight_bottom_m': wb, 'beam_r': F['beam_r'] * ks, 'frame_w': F['frame_w'] * ks,
          'com_y': cy, 'foot_y0': min(feet) if feet else 0.0, 'foot_y1': max(feet) if feet else 0.0}
+  if form == 'steam_engine':
+    fm = next(x for x in side['movers'] if x['name'] == 'flywheel'); _, If = mesh_kg_I(movers['flywheel'][0], fm['axis'], fm)
+    m = {'cyl_r': F['cyl_r'] * ks, 'stroke': F['stroke'] * ks, 'rpm': F['rpm'], 'I_fly': If, 'boiler_r': F['boiler_r'] * ks, 'shell_t': F['shell_t']}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -337,7 +340,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

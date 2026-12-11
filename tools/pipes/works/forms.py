@@ -466,7 +466,7 @@ def annulus(c, R0, R1, t, mat, seg=64, axis='y'):
   bm = bmesh.new(); sec = ((R0, -t / 2), (R1, -t / 2), (R1, t / 2), (R0, t / 2)); rows = []
   for i in range(seg):
     a = 2 * math.pi * i / seg; ca, sa = math.cos(a), math.sin(a)
-    rows.append([bm.verts.new(V3((ca * r, h, sa * r)) if axis == 'y' else V3((ca * r, sa * r, h))) for (r, h) in sec])
+    rows.append([bm.verts.new(V3((ca * r, h, sa * r)) if axis == 'y' else (V3((h, ca * r, sa * r)) if axis == 'x' else V3((ca * r, sa * r, h)))) for (r, h) in sec])
   for i in range(seg):
     for j in range(4): bm.faces.new((rows[i][j], rows[(i + 1) % seg][j], rows[(i + 1) % seg][(j + 1) % 4], rows[i][(j + 1) % 4]))
   bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -781,7 +781,91 @@ def warp_loom():
   print('WORKS_LOOM %.1f x %.1f m, %d warp threads on %d weights' % (Wl, Hl, nth, nw))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era VI horizontal mill steam engine with vertical boiler
+def steam_engine():
+  zax = F['axle_z']; Rf = F['fly_r']; rc = F['cyl_r']; Ls = F['stroke']; crank = Ls / 2; xs = F['shaft_x']
+  iron = _mat('cast_iron', None, 'rock_boulder_dry', 12.0, metal=1.0, target=(0.045, 0.045, 0.045), contrast=0.35, rough=0.55, smooth=True)
+  steelb = _mat('bright_steel', None, 'rock_boulder_dry', 16.0, metal=1.0, target=(0.38, 0.38, 0.38), contrast=0.12, rough=0.28, smooth=True)
+  # hollow parts weigh as their shells: the boiler (10 mm shell, half full of water), the cylinder (bore and ports), the
+  # chimney (5 mm plate) take their own names so the sidecar can give each an effective density (forms RHO)
+  iron_b = _mat('boiler_iron', None, 'rock_boulder_dry', 12.0, metal=1.0, target=(0.045, 0.045, 0.045), contrast=0.35, rough=0.55, smooth=True)
+  iron_c = _mat('cyl_iron', None, 'rock_boulder_dry', 12.0, metal=1.0, target=(0.045, 0.045, 0.045), contrast=0.35, rough=0.55, smooth=True)
+  iron_k = _mat('chimney_iron', None, 'rock_boulder_dry', 12.0, metal=1.0, target=(0.045, 0.045, 0.045), contrast=0.35, rough=0.55, smooth=True)
+  brass = _mat('brass', None, 'rock_boulder_dry', 16.0, metal=1.0, target=(0.42, 0.3, 0.12), contrast=0.12, rough=0.3, smooth=True)
+  # bed: a dressed-stone plinth under the cylinder and guides, two pedestals for the crankshaft bearings
+  xc0, xc1 = xs - crank - F['rod_l'] - 0.45 - 0.62, xs - crank - F['rod_l'] - 0.45   # cylinder from xc0 to xc1
+  zp = zax - rc - 0.12
+  xe = xs - crank - 0.16   # the bed stops short of the crank's circle (the web swept through it, 11 Dec)
+  for k in range(4): stone((xc0 + 0.1 + k * (xe - xc0) / 3.6, 0.0, 0.0), ((xe - xc0) / 3.6 + 0.04, 0.62, zp), yaw=rnd.uniform(-0.02, 0.02))
+  panel(V3(((xc0 - 0.1 + xe) / 2, 0, zp + 0.03)), (xe - xc0 + 0.1, 0.5, 0.06), iron, bevel=0.2)   # cast bed plate
+  # cylinder with covers and a steam chest on top; piston rod through a gland
+  # cylinder and front cover as rings with a bore for the piston rod (the rod slides back into them; capped solids put
+  # faces on its path), back cover solid
+  annulus(((xc0 + xc1) / 2, 0, zax), 0.031, rc + 0.025, xc1 - xc0, iron_c, seg=24, axis='x')
+  annulus((xc1 + 0.02, 0, zax), 0.031, rc + 0.05, 0.04, iron, seg=24, axis='x')
+  bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=rc + 0.05, radius2=rc + 0.05, depth=0.04)
+  for v in bm.verts: v.co = V3((v.co.z + xc0 - 0.02, v.co.y, v.co.x + zax))
+  me = bpy.data.meshes.new('cover'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('cover', me); bpy.context.collection.objects.link(o); me.uv_layers.new(); log_uv(o); finish(o, iron)
+  panel(V3(((xc0 + xc1) / 2, 0, zax + rc + 0.09)), (xc1 - xc0 - 0.1, 0.2, 0.14), iron, bevel=0.15)   # steam chest
+  for sx in (-1, 1): bar(V3(((xc0 + xc1) / 2 + sx * 0.2, 0, zp + 0.06)), V3(((xc0 + xc1) / 2 + sx * 0.2, 0, zax - rc)), 0.06, iron, sides=10)   # feet
+  # guides: two flat bars above and below the crosshead path, on a cast frame from the cylinder to the pedestals
+  xh0 = xc1 + 0.12; xh = xs - crank - F['rod_l']   # crosshead at mid... at the crank's 0 deg (outer dead centre at max x)
+  xg0, xg1 = xh - Ls / 2 - 0.12, xh + Ls / 2 + 0.12
+  for dz in (-0.1, 0.1): panel(V3(((xg0 + xg1) / 2, 0, zax + dz)), (xg1 - xg0, 0.12, 0.03), steelb, bevel=0.2)   # 2.5 cm clear of the crosshead
+  for x_ in (xg0, xg1):   # cheeks either side of the rod's path carry the bar ends (a plate across blocked the rod, 11 Dec)
+    for sy in (-1, 1): panel(V3((x_, sy * 0.09, (zp + 0.06 + zax + 0.12) / 2)), (0.06, 0.04, zax + 0.06 - zp), iron, bevel=0.15)
+  # crosshead (block between the guides), piston rod back into the cylinder gland, connecting rod to the crank pin
+  xh_now = xh + Ls / 2   # crank at 0 deg: crosshead at its outer end
+  panel(V3((xh_now, 0, zax)), (0.16, 0.1, 0.12), steelb, bevel=0.15)
+  tube([V3((xc1 + 0.045 + k * (xh_now - 0.08 - xc1 - 0.045) / 7, 0, zax)) for k in range(8)], 0.028, steelb, taper=0.0, seg=12, wide=1.0, tall=1.0)
+  annulus((xc1 + 0.09, 0, zax), 0.034, 0.055, 0.1, brass, seg=20, axis='x')   # gland: a ring round the rod (a capped tube's end faces sat on the rod's axis and moved with it)
+  xp = xs + crank   # crank pin at 0 deg
+  tube([V3((xh_now, 0, zax)), V3(((xh_now + xp) / 2, 0, zax)), V3((xp, 0, zax))], 0.04, steelb, taper=0.0, seg=12, wide=1.0, tall=0.75)
+  # crankshaft on two pedestal bearings, crank web and pin, flywheel with six spokes outboard
+  yb_ = (-0.26, 0.26); yf = F['fly_y']
+  for y_ in yb_:
+    stone((xs, y_, 0.0), (0.42, 0.2, zax - 0.12), yaw=0.0)   # narrow: the movers' regions must not reach its faces
+    panel(V3((xs, y_, zax - 0.06)), (0.3, 0.16, 0.12), iron, bevel=0.15); panel(V3((xs, y_, zax + 0.07)), (0.2, 0.14, 0.06), brass, bevel=0.2)
+  tube([V3((xs, -0.38 + k * (yf + 0.26) / 10, zax)) for k in range(11)], F['shaft_r'], steelb, taper=0.0, seg=16, wide=1.0, tall=1.0)
+  panel(V3((xs + crank / 2, -0.08, zax)), (crank + 0.16, 0.05, 0.14), iron, bevel=0.2)   # crank web
+  tube([V3((xp, -0.1 + k * 0.025, zax)) for k in range(7)], 0.035, steelb, taper=0.0, seg=12, wide=1.0, tall=1.0)
+  ring(V3((xs, yf, zax)), Rf - 0.06, 0.07, iron, seg=96, rseg=10, axis='y')
+  disc(V3((xs, yf, zax)), 0.14, 0.16, iron, seg=24, axis='y')
+  for k in range(6):
+    a = k * math.pi / 3; bar(V3((xs + math.cos(a) * 0.12, yf, zax + math.sin(a) * 0.12)), V3((xs + math.cos(a) * (Rf - 0.12), yf, zax + math.sin(a) * (Rf - 0.12))), 0.035, iron, sides=10)
+  # vertical boiler behind the cylinder: shell, firebox door, chimney, steam pipe to the chest, gauge, glass, safety valve
+  xb_ = xc0 - 0.9; Rb = F['boiler_r']; Hb = F['boiler_h']
+  tube([V3((xb_, 0, k * Hb / 8)) for k in range(9)], Rb, iron_b, taper=0.0, seg=32, wide=1.0, tall=1.0)
+  disc(V3((xb_, 0, Hb + 0.02)), Rb * 0.98, 0.05, iron, seg=32)
+  tube([V3((xb_, 0, Hb)), V3((xb_, 0, Hb + F['chimney_h']))], 0.12, iron_k, taper=0.1, seg=16, wide=1.0, tall=1.0)
+  panel(V3((xb_ + Rb * 0.97, 0, 0.35)), (0.05, 0.34, 0.3), iron, bevel=0.2)   # firebox door
+  tube([V3((xb_ + Rb * 0.7, 0, Hb - 0.05)), V3((xb_ + Rb * 0.7, 0, Hb + 0.25)), V3(((xb_ + xc0) / 2, 0, zax + rc + 0.45)), V3(((xc0 + xc1) / 2, 0, zax + rc + 0.17))], 0.035, iron, taper=0.0, seg=10)
+  bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.08, radius2=0.08, depth=0.03)
+  for v in bm.verts: v.co = V3((v.co.z + xb_ + Rb + 0.03, v.co.y - 0.2, v.co.x + Hb * 0.78))
+  me = bpy.data.meshes.new('gauge'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('gauge', me); bpy.context.collection.objects.link(o); me.uv_layers.new(); log_uv(o); finish(o, brass)
+  tube([V3((xb_ + Rb + 0.04, 0.2, Hb * 0.45)), V3((xb_ + Rb + 0.04, 0.2, Hb * 0.7))], 0.016, brass, taper=0.0, seg=8, wide=1.0, tall=1.0)   # water gauge glass
+  tube([V3((xb_ - 0.15, 0, Hb + 0.04)), V3((xb_ - 0.15, 0, Hb + 0.22))], 0.03, brass, taper=0.0, seg=10, wide=1.0, tall=1.0)   # safety valve
+  coal = _mat('coal', None, 'rock_boulder_dry', 3.0, target=(0.03, 0.03, 0.03), contrast=0.6, rough=0.6)
+  for k in range(22):
+    a = rnd.uniform(-0.9, 0.9); r_ = rnd.uniform(0.0, 0.3)
+    stone((xb_ + Rb + 0.55 + math.cos(a) * r_, math.sin(a) * r_ + 0.45, max(0.0, 0.12 - r_ * 0.4)), (rnd.uniform(0.05, 0.09), rnd.uniform(0.04, 0.08), rnd.uniform(0.04, 0.06)), yaw=rnd.uniform(0, 3), mat=coal)
+  # movers: the flywheel turns with shaft, web and pin; the crosshead slides with the piston rod; the connecting rod
+  # is the linkage between them (flex in both sweeps; the game drives it from the two)
+  rodflex = box_r((xh_now - 0.02, -0.05, zax - 0.05), (xp + 0.05, 0.05, zax + 0.05))   # the connecting rod and the pin in its eye
+  mover('flywheel', 'rotate', (0, 1, 0), (xs, 0, zax), [cyl_r((xs, -0.13, zax), (xs, -0.05, zax), crank + 0.1), cyl_r((xs, -0.4, zax), (xs, -0.26 - 0.085, zax), F['shaft_r'] + 0.02),
+        cyl_r((xs, -0.26 + 0.085, zax), (xs, -0.13, zax), F['shaft_r'] + 0.02), cyl_r((xs, -0.05, zax), (xs, 0.26 - 0.085, zax), F['shaft_r'] + 0.02), cyl_r((xs, 0.4, zax), (xs, yf + 0.12, zax), Rf + 0.03)],
+        'run', reach_from='drive', journal_r=F['shaft_r'], fly_r=Rf, stroke=Ls, flex=[rodflex])
+  mover('crosshead', 'slide', (-1, 0, 0), (xh_now, 0, zax), [box_r((xh_now - 0.09, -0.06, zax - 0.07), (xh_now + 0.09, 0.06, zax + 0.07)),
+        cyl_r((xc1 - 0.01, 0, zax), (xh_now - 0.07, 0, zax), 0.029)], 'run', reach_from='drive', path=[[-Ls, 0, 0]], travel_m=Ls, flex=[rodflex])   # the rod region starts inside the bore so the rod's end cap is surely in it
+  feat('firebox_door', 'control', V3((xb_ + Rb * 0.97 + 0.03, 0, 0.35)), reach_from='stoke', tags=['firebox'], does='coal goes on the grate through here')
+  feat('pressure_gauge', 'control', V3((xb_ + Rb + 0.05, -0.2, Hb * 0.78)), reach_from='stoke', tags=['gauge'], does='shows the boiler\'s steam pressure')
+  feat('flywheel', 'control', V3((xs, yf, zax - Rf + 0.03)), reach_from='oil', tags=['flywheel'], does='stores the strokes\' energy and evens the turning')
+  feat('steam_valve', 'control', V3(((xb_ + xc0) / 2, 0, zax + rc + 0.45)), reach_from='drive', tags=['valve'], does='the stop valve lets steam to the cylinder')
+  USE.append(('stoke', xb_ + Rb + 0.45, -0.35, 0.0)); USE.append(('drive', (xb_ + xc0) / 2 + 0.2, -0.65, 0.0)); USE.append(('oil', xs + 0.35, 0.05, 0.0))
+  print('WORKS_STEAM cyl r %.2f stroke %.2f flywheel R %.2f boiler %.2f x %.2f' % (rc, Ls, Rf, Rb, Hb))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -789,7 +873,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0}
+       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

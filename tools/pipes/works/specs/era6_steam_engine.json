@@ -1,0 +1,92 @@
+{
+ "id": "era6_steam_engine",
+ "name": "horizontal mill steam engine with vertical boiler",
+ "size": 4.76,
+ "tris": 120000,
+ "prompt": "a small nineteenth-century style horizontal mill steam engine in a works yard: a cast iron cylinder with a steam chest on a dressed stone bed, a polished piston rod and crosshead running in guide bars, a connecting rod to a crank and a large six-spoke cast iron flywheel, brass bearing caps and gland, a black vertical boiler with a firebox door, a tall chimney, a brass pressure gauge and water glass, a steam pipe to the cylinder, a heap of coal, no brand, no text",
+ "avoid": [
+  "a locomotive",
+  "a tractor",
+  "text",
+  "brand",
+  "paint colours",
+  "a building"
+ ],
+ "photo": {
+  "query": "stationary steam engine flywheel | horizontal steam engine",
+  "control_query": "old drill press",
+  "control_scan": "old_drill_press"
+ },
+ "engine": {
+  "need": "power",
+  "kind": "engine",
+  "name": "mill steam engine",
+  "materials": {
+   "iron": {
+    "cells": 3,
+    "density": 7200
+   },
+   "granite": {
+    "cells": 1,
+    "density": 2700
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "steam_engine",
+  "form": "steam_engine",
+  "bbox_m": [
+   4.76,
+   1.34,
+   3.94
+  ],
+  "axle_z": 1.0,
+  "fly_r": 0.95,
+  "fly_y": 0.55,
+  "shaft_r": 0.06,
+  "cyl_r": 0.1,
+  "stroke": 0.35,
+  "rod_l": 1.0,
+  "boiler_r": 0.6,
+  "boiler_h": 1.9,
+  "chimney_h": 2.0,
+  "shell_t": 0.01,
+  "rpm": 100,
+  "boiler_bar_g": 4.0,
+  "cutoff": 0.25,
+  "shaft_min_w": 3000,
+  "wood": "oak",
+  "density": 7200,
+  "metal": 1,
+  "mass_kg": 7450.0,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "contents": [
+   {
+    "id": "engine_coal",
+    "name": "coal heap",
+    "kind": "tool",
+    "uses": [
+     "stoke",
+     "carry"
+    ]
+   },
+   {
+    "id": "engine_oilcan",
+    "name": "oil can",
+    "kind": "tool",
+    "uses": [
+     "oil",
+     "carry"
+    ]
+   }
+  ],
+  "shaft_x": 1.6
+ }
+}

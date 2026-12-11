@@ -332,7 +332,34 @@ def warp_loom(m, spec):
   if roll_n > ST['people']['crank_force_sustained_n']: iss.append('rolling the cloth needs %.0f N' % roll_n)
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom}
+def steam_engine(m, spec):
+  """m: cyl_r (bore radius), stroke, rpm, I_fly (flywheel rotor, integrated from the built parts), boiler_r,
+  shell_t. Indicated power from the mean effective pressure of expansion with cut-off; the machines engine's steam
+  cycle bound and its real low-pressure steam reach give the efficiency and so the coal; the first law checked."""
+  S, P, _ = engines(); import importlib; Mc = importlib.import_module('engines.machines'); ST_ = ST['steam']
+  p1 = (spec['boiler_bar_g'] + 1.013) * 1e5; c = spec['cutoff']; pb = 1.1e5
+  pm = p1 * c * (1 + math.log(1 / c)) - pb
+  A = math.pi * m['cyl_r'] ** 2; ind = pm * A * m['stroke'] * 2 * m['rpm'] / 60
+  shaft = ind * ST_['mech_eff']
+  ideal = Mc.steam_cycle_ideal(spec['boiler_bar_g'] + 1.013, condenser_C=100.0)
+  eff = ideal * Mc.REACH['low_pressure_steam']; coal = Mc.fuel_for(shaft * 3600, 'coal', eff)
+  heat = coal * Mc.LHV_MJ_KG['coal'] * 1e6 / 3600; grate = math.pi * (m['boiler_r'] * 0.8) ** 2 * ST_['grate_kg_m2_h']
+  w = m['rpm'] * 2 * math.pi / 60; dE = ST_['fluct_k'] * shaft / ST_['mech_eff'] * 60 / m['rpm']; Cs = dE / (m['I_fly'] * w * w)
+  hoop = (p1 - 1.013e5) * m['boiler_r'] / m['shell_t']; vp = 2 * m['stroke'] * m['rpm'] / 60
+  f = {'how': 'turns', 'engine': 'machines.steam_cycle_ideal/REACH/fuel_for/check_no_free_work, physics.water_tsat',
+       'boiler_bar_g': spec['boiler_bar_g'], 'cutoff': c, 'mean_eff_pressure_bar': round(pm / 1e5, 2), 'indicated_kw': round(ind / 1e3, 1), 'shaft_kw': round(shaft / 1e3, 1),
+       'cycle_ideal': round(ideal, 3), 'efficiency': round(eff, 4), 'coal_kg_per_h': round(coal, 1), 'grate_kg_per_h': round(grate, 1),
+       'speed_fluctuation': round(Cs, 4), 'boiler_hoop_mpa': round(hoop / 1e6, 1), 'piston_speed_m_s': round(vp, 2)}
+  iss = []
+  if not Mc.check_no_free_work(heat, shaft): iss.append('the shaft would give more than the coal does')
+  if coal > grate: iss.append('needs %.0f kg coal/h; the grate burns %.0f' % (coal, grate))
+  if Cs > ST_['speed_fluct_max']: iss.append('speed swings %.1f%% each turn: flywheel too light' % (Cs * 100))
+  if hoop > ST_['boiler_allow_pa']: iss.append('boiler shell at %.0f MPa (allow %.0f)' % (hoop / 1e6, ST_['boiler_allow_pa'] / 1e6))
+  if vp > ST_['piston_speed_max']: iss.append('piston speed %.1f m/s' % vp)
+  if shaft < spec.get('shaft_min_w', 3000): iss.append('only %.1f kW at the shaft' % (shaft / 1e3))
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

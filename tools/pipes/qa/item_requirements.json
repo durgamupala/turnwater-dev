@@ -651,6 +651,24 @@
      "sword"
     ]
    }
+  },
+  "steam_engine": {
+   "uses": [
+    "stoke",
+    "start",
+    "stop",
+    "oil"
+   ],
+   "features": [
+    "firebox",
+    "flywheel",
+    "gauge"
+   ],
+   "contents_any": {
+    "tool": [
+     "coal"
+    ]
+   }
   }
  },
  "brands": [

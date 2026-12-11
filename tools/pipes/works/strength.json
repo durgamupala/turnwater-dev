@@ -104,5 +104,16 @@
   ],
   "tension_note": "warp tension per thread on warp-weighted looms: tested ~ 10-40 g per thread depending on yarn (Martensson, Nosch and Andersson Strand, Shape of Things: Understanding a Loom Weight, OJA 28, 2009)",
   "weight_clear_m": 0.05
+ },
+ "steam": {
+  "boiler_allow_pa": 40000000.0,
+  "boiler_note": "riveted wrought iron/steel shell: ~200 MPa yield over the old boiler codes factor of ~5 (Board of Trade rules)",
+  "fluct_k": 0.21,
+  "fluct_note": "ESTIMATE: energy fluctuation of a single double-acting cylinder ~ 0.2 of the work per revolution (turning-moment diagrams, e.g. Shigley, Mechanical Engineering Design, ch. 16)",
+  "speed_fluct_max": 0.03,
+  "mech_eff": 0.85,
+  "grate_kg_m2_h": 80.0,
+  "grate_note": "hand-fired grates burn ~ 50-100 kg of coal per m2 per hour",
+  "piston_speed_max": 2.5
  }
 }
