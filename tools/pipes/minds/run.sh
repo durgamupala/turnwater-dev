@@ -7,7 +7,7 @@
 # Field shots, real-photo material bar and colour/paste gates run on the shared pod (queue line `minds-...`).
 set -u
 H=$(cd "$(dirname "$0")" && pwd); Q=$H/../qa; IN=$1; OUT=$2; mkdir -p $OUT/designs
-BL=${BLENDER:-blender}
+BL=${BLENDER:-$([ -x /workspace/blender/blender ] && echo /workspace/blender/blender || echo blender)}
 for s in $H/*.py; do python3 -m py_compile $s || { echo "PY_COMPILE_FAIL $s"; exit 1; }; done
 if [ -f "$IN" ]; then python3 $H/from_engine.py $IN $OUT/designs ${ALL:+--all}; else cp $IN/*.json $OUT/designs/; fi
 pass=0; fail=0
