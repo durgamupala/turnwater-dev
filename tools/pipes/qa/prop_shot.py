@@ -49,6 +49,15 @@ if BP and not STUDIO:
   _gr = (_el < math.radians(-8)) & (_el > math.radians(-40)); _Lg = _rgb[_gr].reshape(-1, 3).mean(0)
   BP_ALBEDO = _np.clip(math.pi * _Lg / _np.maximum(_E, 1e-4), 0.02, 0.6); print('BP_ALBEDO', [round(float(x), 3) for x in BP_ALBEDO])
   BP_RGB_SMALL, BP_E, BP_EL = _rgb, _E, _el
+  _fd = float(os.environ.get('SKY_FILL_SAT', '0.35'))   # dry_hay_field sledge: cast +0.090 at 1.0, +0.035 at 0.45
+  if _fd < 1.0:
+    # the plate's shade is warmed by sunlit ground and haze; our subject's shade saw the raw blue dome (paste_gate
+    # shade cast +0.09..0.13 on open plates). Light the scene with a less saturated dome; the camera still sees the
+    # photo itself (Light Path: camera rays get the original).
+    lp_ = nt.nodes.new('ShaderNodeLightPath'); hs_w = nt.nodes.new('ShaderNodeHueSaturation'); hs_w.inputs['Saturation'].default_value = _fd
+    mx_w = nt.nodes.new('ShaderNodeMix'); mx_w.data_type = 'RGBA'; nt.links.new(env.outputs[0], hs_w.inputs['Color'])
+    nt.links.new(lp_.outputs['Is Camera Ray'], mx_w.inputs[0]); nt.links.new(hs_w.outputs['Color'], mx_w.inputs[6]); nt.links.new(env.outputs[0], mx_w.inputs[7])
+    nt.links.new(mx_w.outputs[2], nt.nodes['Background'].inputs[0])
 d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el), math.sin(el))); sun.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)
 obs = [o for o in set(bpy.data.objects) - before]
@@ -189,6 +198,15 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   oo = nd.new('ShaderNodeOutputMaterial'); Ld.new(mx.outputs[0], oo.inputs['Surface'])
   dp.data.materials.append(md); dp.visible_shadow = False
   print('CONTACT_AO', len(low), 'pts r', round(rr, 3)); CONTACT_PTS = low; CONTACT_H = H_
+if GROUNDED and float(os.environ.get('GROUND_BOUNCE', '1')) > 0 and 'BP_ALBEDO' in globals():
+  # sunlit ground bounce in the photo's own ground colour (build thread 11 Dec: paste_gate 'subject shade bluer than
+  # the scene shade' +0.12 on farm_road/dry_hay_field). The shadow catcher does not bounce light, so the subject's shaded
+  # side saw only the blue dome. An unseen disc (camera rays off) of the backplate ground albedo lights it from below.
+  bpy.ops.mesh.primitive_circle_add(vertices=64, radius=max(6.0, 5 * size), fill_type='NGON', location=(c.x, c.y, g.location.z + 0.0002)); gb_ = bpy.context.object; gb_.name = 'ground_bounce'; gb_['tw_aux'] = 1
+  gb_.visible_camera = False; gb_.visible_shadow = False
+  mb_ = bpy.data.materials.new('ground_bounce'); mb_.use_nodes = True; pb_ = mb_.node_tree.nodes['Principled BSDF']
+  pb_.inputs['Base Color'].default_value = (float(BP_ALBEDO[0]), float(BP_ALBEDO[1]), float(BP_ALBEDO[2]), 1); pb_.inputs['Roughness'].default_value = 1.0; pb_.inputs['Specular IOR Level'].default_value = 0.0
+  gb_.data.materials.append(mb_)
 if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' in globals():
   # owner 11 Dec "objects look placed/pasted": the shadow catcher shows the HDRI dome's ground, projected from infinity,
   # soft and with the wrong perspective, so the subject sat sharp on a blur (build thread paste_gate focus_ratio 1.5-1.7).
