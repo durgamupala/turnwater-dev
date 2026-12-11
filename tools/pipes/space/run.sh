@@ -14,7 +14,7 @@ for f in lroc_color_poles_4k.tif ldem_16.tif; do
 done
 if [ -s $REF/lroc_color_poles_4k.tif ]; then
   $PY -c "import sys;from PIL import Image;Image.MAX_IMAGE_PIXELS=None;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2])" $REF/lroc_color_poles_4k.tif $REF/moon_albedo.png
-  H=$REF/ldem_16.tif; [ -s $H ] || H=none
+  H=none; [ -s $REF/ldem_16.tif ] && $PY -c "import sys,numpy as np;from PIL import Image;Image.MAX_IMAGE_PIXELS=None;np.save(sys.argv[2],np.asarray(Image.open(sys.argv[1]),np.float32)*1000)" $REF/ldem_16.tif $REF/moon_height.npy && H=$REF/moon_height.npy   # km -> m (Blender's python has no PIL)
   $BLR $P/render_body.py -- $REF/moon_albedo.png $H 1737.4 $R/renders/realmoon 1024 > $R/blender_realmoon.log 2>&1 || true
   tail -1 $R/blender_realmoon.log
 fi
