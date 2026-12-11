@@ -140,7 +140,8 @@ for it in json.load(open(R + '/items.json'))['props']:
     x = pg.check(f, 'water' if water else 'ground'); rep.append(x)
     print('PASTE', x['verdict'], f, '; '.join(x.get('issues', [])))
 json.dump(rep, open(R + '/photo/paste.json', 'w'), indent=1)
-PY; grep -h '^PASTE' $R/paste.log | cut -c1-220 || true   # COLOUR_TOP lines: sunlit tops vs sides in the field shot
+PY
+grep -h '^PASTE' $R/paste.log | cut -c1-220 || true
 # verdict per item: best candidate that passes the fit, the fidelity check and the photo bar (and whose control passes).
 # Crafted candidates (c >= 5) are built from the engine geometry itself, so their design check is the fit gate, not CLIP
 # similarity to an image-path concept (kept in the row for the record).

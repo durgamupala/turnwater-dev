@@ -228,3 +228,5 @@ quernlab1@p34: mkdir -p /workspace/results/qlab1 && cp -r /workspace/out/pipes/p
 quernlab2@p34: mkdir -p /workspace/results/qlab2 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/qlab2/ && rm -rf /workspace/results/qlab2/final/shots /workspace/results/qlab2/final/photo /workspace/results/qlab2/final/use && QUERN_LICHEN=9 ONLY=quern bash /workspace/src/tools/pipes/props/run.sh /workspace/results/qlab2 --shots-only
 quernlab3@p34: mkdir -p /workspace/results/qlab3 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/qlab3/ && rm -rf /workspace/results/qlab3/final/shots /workspace/results/qlab3/final/photo /workspace/results/qlab3/final/use && QUERN_LICHEN=9 QUERN_DIP=0.8 ONLY=quern bash /workspace/src/tools/pipes/props/run.sh /workspace/results/qlab3 --shots-only
 vehicles27@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles27 era5_motorcar
+vehicles24j@p33: PHOTO_ONLY=1 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles24
+vehicles25j@p33: PHOTO_ONLY=1 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles25
