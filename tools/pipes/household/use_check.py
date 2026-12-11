@@ -97,10 +97,10 @@ for u in meta.get('uses', []):
     tgt = next((h for h in hinges if h.name.endswith(u.get('target', ''))), None); r = {}
     if not tgt: rep['checks'][key] = {'pass': False, 'why': 'no hinge node ' + u.get('target', '')}; continue
     t = tw(tgt); parts = [o for o in lod0 if under(o, tgt)]; base = tgt.matrix_world.copy(); hits = []
-    ax = Vector(t.get('axis', [0, 0, 1])); a1 = t.get('open_deg', 90) if t.get('joint') != 'slide' else 100
+    ax = Vector(t.get('axis', [0, 0, 1])); a1 = t.get('open_deg', 90) if t.get('joint') not in ('slide', 'lift') else 100
     for a in range(0, int(abs(a1)) + 1, 10):
       ang = math.radians(math.copysign(a, a1)); loc = base.translation.copy()
-      if t.get('joint') == 'slide': tgt.matrix_world = Matrix.Translation(ax * t.get('travel_m', 0.3) * a / max(1, abs(a1))) @ base   # drawers: step along the slide, same 10 steps
+      if t.get('joint') in ('slide', 'lift'): tgt.matrix_world = Matrix.Translation(ax * t.get('travel_m', 0.3) * a / max(1, abs(a1))) @ base   # drawers: step along the slide, same 10 steps
       else: tgt.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(ang, 4, ax) @ Matrix.Translation(-loc) @ base
       bpy.context.view_layer.update()
       if a == 0 and not os.environ.get("CHECK0"): continue
@@ -115,13 +115,14 @@ for u in meta.get('uses', []):
     # opened: look in from the use point
     up = next(o for o in objs if o.name == key).matrix_world.translation; inside = 0; total = 0
     dv, df = tris(parts); DB = BVHTree.FromPolygons(dv, df)
+    fy_ = min(v_[1] for v_ in dv) + 0.03 if dv else 0   # opened drawer: anything hit behind its front panel is inside it
     for dx in np.linspace(-0.2, 0.2, 5):
       for dz in np.linspace(-0.2, 0.2, 5):
         tg = Vector((dx, (lo[1] + hi[1]) / 2, ((lo[2] + hi[2]) / 2 if u.get('look') == 'down' else up.z) + dz)); d = (tg - up).normalized(); total += 1
         if u.get('look_at'): tg = Vector(u['look_at']) + Vector((dx * 0.4, dz * 0.4, 0)); d = (tg - up).normalized()   # small cavities (a toilet bowl): aim at it   # look=down: low chests/boxes are looked into from above
         hs = SB.ray_cast(up, d, 3.0); hd = DB.ray_cast(up, d, 3.0)
         if hs[0] is not None and (hd[0] is None or (hd[0] - up).length > (hs[0] - up).length) and (hs[0] - up).length > abs(up.y - lo[1]) + 0.08: inside += 1
-        elif t.get('joint') == 'slide' and hd[0] is not None and hd[1].z > 0.5 and (hs[0] is None or (hd[0] - up).length < (hs[0] - up).length): inside += 1   # drawer: we see its floor
+        elif t.get('joint') in ('slide', 'lift') and hd[0] is not None and (hd[1].z > 0.5 or hd[0].y > fy_) and (hs[0] is None or (hd[0] - up).length < (hs[0] - up).length): inside += 1   # drawer: we see its floor or what is filed in it (behind its front)
         elif u.get('open_back') and hs[0] is None and (hd[0] is None or hd[0].y > up.y + abs(up.y - lo[1]) + 0.08): inside += 1   # corner shower: the room wall is the back, so a free ray is a view inside   # the ray must get INTO the cavity, not stop at a front face
     tgt.matrix_world = base
     r = {'open_deg': a1, 'collisions': hits[:6], 'inside_visible': round(inside / max(1, total), 2)}

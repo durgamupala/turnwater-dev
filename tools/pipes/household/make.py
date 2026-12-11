@@ -1380,6 +1380,142 @@ elif RECIPE in ('trestle_table', 'bench'):
     use_point('lie', (0, 0, Hb + 0.03), 'rest', note='a narrow bench takes a nap, not a night')
     META.update(era='II', type='bench', mass_kg=14, front=[0, -1], seats=3)
 
+elif RECIPE == 'cupboard':
+  # painted kitchen cupboard 1.00 x 0.45 x 1.90: four shelves behind two doors; stocked with plates, glasses of
+  # water, mugs, a jar of coffee beans and a jar of rice.
+  Wd, Dp, Ht, T = 1.0, 0.45, 1.9, 0.019; parts = []
+  paint = flat_mat('cupboard paint', (0.78, 0.76, 0.70), rough=0.42, spec=0.4, bump=0.25); inner = flat_mat('cupboard inside', (0.84, 0.83, 0.80), rough=0.5, bump=0.25)
+  oak = scan_mat('cupboard oak top', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35)
+  for (sx_, sy_, sz_, c_) in ((T, Dp, Ht - 0.03, (-Wd / 2 + T / 2, 0, (Ht - 0.03) / 2)), (T, Dp, Ht - 0.03, (Wd / 2 - T / 2, 0, (Ht - 0.03) / 2)), (Wd - 2 * T, 0.02, 0.08, (0, -Dp / 2 + 0.04, 0.04))):
+    parts.append(mesh_obj(ID + '_side%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), paint))
+  parts.append(mesh_obj(ID + '_top', bm_box(Wd + 0.02, Dp + 0.02, 0.03, (0, -0.01, Ht - 0.015), bevel=0.003), oak, grain=0))
+  parts.append(mesh_obj(ID + '_back', bm_box(Wd - 0.01, 0.006, Ht - 0.04, (0, Dp / 2 - 0.003, (Ht - 0.03) / 2)), inner))
+  zs = [0.08, 0.52, 0.96, 1.40]
+  for z in zs: parts.append(mesh_obj(ID + '_shelf%d' % len(parts), bm_box(Wd - 2 * T, Dp - 0.03, T, (0, 0.012, z), bevel=0.0015), inner))
+  finish_static(parts)
+  for side in (-1, 1):
+    dw = Wd / 2 - 0.002; h = empty(ID + '_door_%s' % ('l' if side < 0 else 'r'), (side * Wd / 2, -Dp / 2, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 105 * side, 'mass_kg': 6})
+    mesh_obj(h.name + '_slab', bm_box(dw, T, Ht - 0.04, (-side * dw / 2, -T / 2, (Ht - 0.03) / 2), bevel=0.002), paint, parent=h)
+    mesh_obj(h.name + '_panel', bm_box(dw - 0.12, 0.006, Ht - 0.3, (-side * dw / 2, -T - 0.002, (Ht - 0.03) / 2), bevel=0.003), paint, parent=h)
+    kb = mesh_obj(h.name + '_knob', bm_lathe([(0, 0), (0.01, 0), (0.012, 0.022), (0, 0.025)], 16), flat_mat('knob brass metal', (0.75, 0.6, 0.35), rough=0.3, metal=1.0), parent=h)
+    kb.rotation_euler = (math.radians(90), 0, 0); kb.location = (-side * (dw - 0.04), -T - 0.004, 1.0)
+  use_point('open_doors', (0, -Dp / 2 - 0.5, 1.2), 'open', target='door_l', reach=0.6); use_point('open_door_r', (0.2, -Dp / 2 - 0.5, 1.2), 'open', target='door_r', reach=0.6)
+  use_point('store', (0, 0, 1.0), 'store', shelves=len(zs), volume_l=round((Wd - 2 * T) * (Dp - 0.03) * 1.7 * 1000))
+  for k in range(2): c_plate('plate%d' % k, ROOT, (-0.29 + k * 0.28, -0.02, zs[1] + T / 2))
+  for k in range(3): c_glass('glass%d' % k, ROOT, (0.18 + k * 0.09, -0.03, zs[1] + T / 2))
+  for k in range(2): c_cup('mug%d' % k, ROOT, (-0.3 + k * 0.13, 0.0, zs[2] + T / 2), (0, 0, 2.6 + k))
+  c_bean_jar('beans', ROOT, (0.1, 0.02, zs[2] + T / 2))
+  n = content('rice', 'jar of rice', 'ingredient', ['open', 'pour', 'cook'], ROOT, (0.28, 0.02, zs[2] + T / 2), mass_kg=0.8)
+  mesh_obj(n.name + '_jar', bm_lathe([(0, 0), (0.055, 0), (0.057, 0.006), (0.057, 0.17), (0.05, 0.18), (0.05, 0.19)], 40), mat_once('jar', lambda: flat_mat('jar glass', (0.92, 0.95, 0.94), rough=0.04, spec=0.5, transmission=1.0)), parent=n)
+  mesh_obj(n.name + '_grain', bm_lathe([(0, 0.004), (0.052, 0.004), (0.052, 0.12), (0.03, 0.125), (0, 0.126)], 40), mat_once('rice', lambda: flat_mat('rice grains', (0.86, 0.84, 0.78), rough=0.6)), parent=n)
+  ld = empty(n.name + '_lid', (0, 0, 0.178), n, {'use': 'open', 'joint': 'twist', 'axis': [0, 0, 1], 'open_deg': 360, 'detach': True})
+  mesh_obj(ld.name + '_cap', bm_lathe([(0, 0.018), (0.053, 0.018), (0.053, 0.0), (0.054, 0.0)], 40), mat_once('capr', lambda: flat_mat('lid wood', (0.45, 0.32, 0.2), rough=0.5)), parent=ld)
+  META.update(era='V', type='cupboard', mass_kg=48, front=[0, -1])
+
+elif RECIPE == 'filing_cabinet':
+  # four-drawer steel filing cabinet 0.45 x 0.60 x 1.30; full-extension drawers with hanging file folders.
+  Wd, Dp, Ht, T = 0.45, 0.6, 1.3, 0.012; parts = []
+  sp = flat_mat('cabinet steel paint', (0.55, 0.57, 0.58), rough=0.4, spec=0.45, bump=0.25); ch = flat_mat('pull chrome metal', (0.8, 0.8, 0.82), rough=0.15, metal=1.0)
+  for (sx_, sy_, sz_, c_) in ((T, Dp, Ht, (-Wd / 2 + T / 2, 0, Ht / 2)), (T, Dp, Ht, (Wd / 2 - T / 2, 0, Ht / 2)), (Wd, Dp, T, (0, 0, Ht - T / 2)), (Wd - 2 * T, Dp, 0.05, (0, 0, 0.025)), (Wd - 2 * T, T, Ht - 0.05, (0, Dp / 2 - T / 2, 0.05 + (Ht - 0.05) / 2))):
+    parts.append(mesh_obj(ID + '_shell%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.002), sp))
+  finish_static(parts)
+  dh = (Ht - 0.05 - T) / 4; bw, bd, bh = Wd - 2 * T - 0.008, Dp - 0.06, dh - 0.05
+  fol = [mat_once('fol%d' % k, (lambda c=c: lambda: flat_mat('folder card %d' % c[0], c[1], rough=0.6))()) for k, c in enumerate(((0, (0.72, 0.62, 0.38)), (1, (0.35, 0.5, 0.62)), (2, (0.6, 0.35, 0.3))))]
+  for k in range(4):
+    z0 = 0.05 + k * dh; dr = empty(ID + '_drawer%d' % k, (0, -Dp / 2, z0), ROOT, {'use': 'open', 'joint': 'slide', 'axis': [0, -1, 0], 'travel_m': 0.48})
+    mesh_obj(dr.name + '_front', bm_box(Wd - 0.006, 0.02, dh - 0.006, (0, -0.01, dh / 2), bevel=0.003), sp, parent=dr)
+    db = bmesh.new()
+    for (sx_, sy_, sz_, c_) in ((0.006, bd, bh, (-bw / 2 + 0.003, bd / 2 + 0.004, 0.012 + bh / 2)), (0.006, bd, bh, (bw / 2 - 0.003, bd / 2 + 0.004, 0.012 + bh / 2)), (bw, 0.006, bh, (0, bd + 0.001, 0.012 + bh / 2)), (bw, bd, 0.004, (0, bd / 2 + 0.004, 0.014))):
+      bm_merge(db, bm_box(sx_, sy_, sz_, c_))
+    mesh_obj(dr.name + '_box', db, sp, parent=dr)
+    mesh_obj(dr.name + '_pull', bm_box(0.16, 0.025, 0.02, (0, -0.032, dh * 0.62), bevel=0.006, seg=2), ch, parent=dr)
+    n = content('files%d' % k, 'hanging file folders', 'tool', ['open', 'read', 'store', 'write'], dr, (0, 0.06, 0.016))
+    for j in range(7): mesh_obj(n.name + '_f%d' % j, bm_box(bw - 0.03, 0.004, bh - 0.03, (0, j * 0.06, (bh - 0.03) / 2), bevel=0.0015), fol[j % 3], parent=n)
+  for k in (0, 3):
+    zf = 0.05 + k * dh; use_point('open_drawer%d' % k, (0, -Dp / 2 - 0.6, min(zf + 1.0, 1.65)), 'open', target='drawer%d' % k, reach=0.5, look_at=[0, -Dp / 2 - 0.48 + 0.3, zf + 0.02])
+  use_point('place', (0, 0, Ht), 'place', surface=[Wd - 0.02, Dp - 0.02], height=Ht); use_point('store', (0, 0, 0.6), 'store', drawers=4, volume_l=round(4 * bw * bd * bh * 1000))
+  META.update(era='VI', type='filing_cabinet', mass_kg=38, front=[0, -1], interlock='one drawer open at a time')
+
+elif RECIPE == 'meeting_table':
+  # 2.40 x 1.10 boardroom table: oak top with rounded ends on two slab pedestals; water carafe, glasses, notepads.
+  Wd, Dp, Ht = 2.4, 1.1, 0.75; parts = []
+  oak = scan_mat('meeting oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); dk = flat_mat('pedestal dark', (0.08, 0.075, 0.07), rough=0.45, bump=0.25)
+  tp = bm_box(Wd - Dp, Dp, 0.035, (0, 0, Ht - 0.0175), bevel=0.003)
+  for sx in (-1, 1):
+    cap = bm_lathe([(0, 0), (Dp / 2, 0), (Dp / 2, 0.035), (0, 0.035)], 48)
+    bmesh.ops.delete(cap, geom=[v for v in cap.verts if sx * v.co.x < -1e-4], context='VERTS'); bmesh.ops.translate(cap, verts=cap.verts, vec=(sx * (Wd - Dp) / 2, 0, Ht - 0.035)); bm_merge(tp, cap)
+  parts.append(mesh_obj(ID + '_top', tp, oak, grain=0))
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_ped%d' % sx, bm_box(0.06, Dp - 0.4, Ht - 0.05, (sx * 0.7, 0, (Ht - 0.05) / 2 + 0.015), bevel=0.004), dk))
+    parts.append(mesh_obj(ID + '_foot%d' % sx, bm_box(0.12, Dp - 0.3, 0.015, (sx * 0.7, 0, 0.0075), bevel=0.003), dk))
+    parts.append(mesh_obj(ID + '_cleat%d' % sx, bm_box(0.1, Dp - 0.35, 0.035, (sx * 0.7, 0, Ht - 0.0525), bevel=0.003), dk))
+  parts.append(mesh_obj(ID + '_rail', bm_box(1.34, 0.04, 0.12, (0, 0, Ht - 0.13), bevel=0.003), dk))
+  finish_static(parts)
+  use_point('place', (0, 0, Ht), 'place', surface=[Wd - 0.1, Dp - 0.04], height=Ht)
+  for k, (x, sy) in enumerate([(x, sy) for sy in (-1, 1) for x in (-0.75, 0.0, 0.75)]): use_point('meet%d' % k, (x, sy * (Dp / 2 + 0.3), 0), 'meet', facing=[0, -sy], chair_slot=True)
+  n = content('carafe', 'glass carafe of water', 'drink', ['hold', 'open', 'pour', 'drink'], ROOT, (0, 0, Ht), volume_l=1.0, holds='water')
+  gl = mat_once('jar', lambda: flat_mat('jar glass', (0.92, 0.95, 0.94), rough=0.04, spec=0.5, transmission=1.0))
+  mesh_obj(n.name + '_body', bm_lathe([(0, 0.003), (0.06, 0.0), (0.062, 0.004), (0.07, 0.08), (0.06, 0.16), (0.03, 0.2), (0.028, 0.24), (0.033, 0.25)], 48), gl, parent=n)
+  mesh_obj(n.name + '_water', bm_lathe([(0, 0.0035), (0.058, 0.0035), (0.0665, 0.08), (0.062, 0.14), (0, 0.14)], 48), mat_once('water', m_water), parent=n)
+  st = empty(n.name + '_stopper', (0, 0, 0.24), n, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.06})
+  mesh_obj(st.name + '_glass', bm_lathe([(0, -0.025), (0.024, -0.025), (0.027, 0.01), (0.03, 0.012), (0.018, 0.04), (0, 0.045)], 32), gl, parent=st)
+  for k, (x, sy) in enumerate([(x, sy) for sy in (-1, 1) for x in (-0.75, 0.75)]):
+    c_glass('glass%d' % k, ROOT, (x + 0.2, sy * 0.3, Ht))
+    n = content('pad%d' % k, 'notepad and pen', 'tool', ['open', 'write', 'read'], ROOT, (x, sy * 0.33, Ht), (0, 0, rnd.uniform(-0.15, 0.15) + (math.pi if sy > 0 else 0)))
+    mesh_obj(n.name + '_pad', bm_box(0.15, 0.21, 0.008, (0, 0, 0.004), bevel=0.0015), mat_once('padp', lambda: flat_mat('notepad paper', (0.92, 0.92, 0.88), rough=0.7)), parent=n)
+    mesh_obj(n.name + '_pen', bm_taper_leg((0.1, -0.08, 0.005), (0.1, 0.06, 0.005), 0.009, 0.007, round_=True, seg=10), mat_once('pen', lambda: flat_mat('pen plastic', (0.05, 0.05, 0.06), rough=0.3)), parent=n)
+  META.update(era='VI', type='meeting_table', mass_kg=90, front=[0, -1], seats=6)
+
+elif RECIPE == 'straw_bed':
+  # era II box bed 1.40 x 2.00: pegged plank frame on the floor, a linen sack stuffed with straw, wool blanket
+  # and a straw pillow. Head at +y.
+  W_, L_, Hf = 1.4, 2.0, 0.24; parts = []
+  wood = scan_mat('bed planks', os.environ.get('WOOD', 'rough_wood'), '2k', rough_min=0.55, sat=0.7, target=(0.42, 0.32, 0.22))
+  sack = scan_mat('straw sack linen', 'waffle_pique_cotton', '1k', rough_min=0.8, sat=0.5, target=(0.60, 0.54, 0.42))
+  wool = scan_mat('blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.6, target=(0.30, 0.23, 0.17))   # undyed brown wool
+  for (sx_, sy_, sz_, c_, g_) in ((0.05, L_, Hf, (-W_ / 2 + 0.025, 0, Hf / 2), 1), (0.05, L_, Hf, (W_ / 2 - 0.025, 0, Hf / 2), 1), (W_ - 0.1, 0.05, Hf, (0, -L_ / 2 + 0.025, Hf / 2), 0), (W_ - 0.1, 0.05, Hf + 0.1, (0, L_ / 2 - 0.025, (Hf + 0.1) / 2), 0), (W_ - 0.1, L_ - 0.1, 0.025, (0, 0, 0.06), 0)):
+    b = bm_box(sx_, sy_, sz_, c_, bevel=0.005, seg=2)
+    for v in b.verts: v.co += 0.003 * Vector((noise.noise(v.co * 6), noise.noise(v.co * 6 + Vector((5, 0, 0))), 0))
+    parts.append(mesh_obj(ID + '_plank%d' % len(parts), b, wood, grain=g_))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_peg%d%d' % (sx, sy), bm_taper_leg((sx * (W_ / 2 - 0.025), sy * (L_ / 2 - 0.025), Hf + 0.02), (sx * (W_ / 2 - 0.025), sy * (L_ / 2 - 0.025), Hf - 0.08), 0.03, 0.025, round_=True, seg=10), wood, grain=2))
+  st = 0.0725; sh_ = 0.22; m = bm_box(W_ - 0.11, L_ - 0.11, sh_, (0, 0, st + sh_ / 2), bevel=0.07, seg=5)
+  bmesh.ops.subdivide_edges(m, edges=[e for e in m.edges if all(v.co.z > st + sh_ - 0.002 for v in e.verts)], cuts=12, use_grid_fill=True)
+  for v in m.verts:
+    if v.co.z > st + 0.05: v.co.z += 0.02 * (1 - (2 * v.co.x / W_) ** 2) * (1 - (2 * v.co.y / L_) ** 2) + 0.018 * noise.noise(v.co * 3) + 0.006 * noise.noise(v.co * 11)   # straw packs in lumps
+  def top_at(x0, y0, hw, hd):   # lumpy straw gives under weight: press the lumps under a pillow/blanket flat at their median height
+    vs_ = [v for v in m.verts if abs(v.co.x - x0) < hw and abs(v.co.y - y0) < hd and v.co.z > st + sh_ - 0.03]; z_ = sorted(v.co.z for v in vs_)[len(vs_) // 2]
+    for v in vs_: v.co.z = z_ - 0.001   # straw packs level under the weight
+    return z_
+  top = st + sh_
+  pz = top_at(0, L_ / 2 - 0.3, 0.33, 0.23); bz = top_at(0, -L_ / 2 + 0.4, (W_ - 0.3) / 2 + 0.04, 0.27)
+  parts.append(mesh_obj(ID + '_sack', m, sack)); finish_static(parts)
+  n = content('blanket', 'folded wool blanket', 'tool', ['unfold', 'cover', 'sleep'], ROOT, (0, -L_ / 2 + 0.4, bz))
+  mesh_obj(n.name + '_fold', bm_box(W_ - 0.3, 0.45, 0.05, (0, 0, 0.025), bevel=0.018, seg=3), wool, parent=n)
+  c_pillow('pillow', ROOT, (0, L_ / 2 - 0.3, pz), w=0.6, d=0.4)
+  use_point('lie', (0, -0.05, top + 0.02), 'lie', head=[0, L_ / 2 - 0.3], length=round(L_ - 0.12, 2))
+  use_point('sit_edge', (0, -L_ / 2 + 0.06, top), 'sit', seat_h=round(top, 3), facing=[0, -1], low=True)
+  META.update(era='II', type='straw_bed', mass_kg=45, front=[0, -1], sleeps=2)
+
+elif RECIPE == 'water_jar':
+  # era II-IV fired clay storage jar 0.45 dia x 0.60, wooden lid lifts off, two thirds full of drinking water,
+  # carved dipper resting on the lid.
+  parts = []; clay = scan_mat('fired clay jar', os.environ.get('CLAY', 'clay_plaster'), '1k', rough_min=0.75, sat=0.8, target=(0.38, 0.19, 0.11))   # unglazed terracotta: a real clay scan graded to fired red (flat 0.55 read as plaster)
+  pr = [(0, 0), (0.12, 0), (0.18, 0.08), (0.215, 0.25), (0.2, 0.42), (0.15, 0.52), (0.13, 0.56), (0.145, 0.58), (0.145, 0.6), (0.125, 0.6), (0.112, 0.56), (0.135, 0.52), (0.186, 0.42), (0.2, 0.25), (0.165, 0.085), (0.11, 0.02), (0, 0.02)]
+  parts.append(mesh_obj(ID + '_jar', bm_lathe(pr, 64, lambda t, z, r: r * (1 + 0.008 * math.sin(3 * t + 11 * z))), clay)); finish_static(parts)
+  n = content('water', 'drinking water', 'drink', ['open', 'pour', 'drink', 'scoop'], ROOT, (0, 0, 0), volume_l=40)
+  mesh_obj(n.name + '_body', bm_lathe([(0, 0.021), (0.107, 0.021), (0.16, 0.085), (0.19, 0.25), (0.182, 0.4), (0, 0.4)], 64), mat_once('water', m_water), parent=n)
+  ld = empty(ID + '_lid', (0, 0, 0.6), ROOT, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.25, 'detach': True})
+  wd = mat_once('board', lambda: scan_mat('board beech', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8))
+  mesh_obj(ld.name + '_disc', bm_lathe([(0, 0), (0.165, 0), (0.165, 0.025), (0, 0.025)], 48), wd, parent=ld)
+  mesh_obj(ld.name + '_knob', bm_lathe([(0, 0.025), (0.03, 0.025), (0.025, 0.06), (0, 0.062)], 24), wd, parent=ld)
+  n = content('dipper', 'carved wooden dipper', 'tool', ['hold', 'scoop', 'pour', 'drink'], ld, (-0.06, 0.06, 0.025), (0, 0, 0.6))   # rides on the lid: lifting the lid lifts the dipper
+  mesh_obj(n.name + '_cup', bm_lathe([(0, 0), (0.035, 0), (0.045, 0.04), (0.04, 0.04), (0.03, 0.006), (0, 0.006)], 24), wd, parent=n)
+  mesh_obj(n.name + '_handle', bm_taper_leg((0.045, 0, 0.032), (0.2, 0, 0.012), 0.016, 0.012, round_=True, seg=8), wd, parent=n)
+  use_point('open', (0, -0.6, 1.3), 'open', target='lid', reach=0.5, look_at=[0, 0, 0.4])
+  use_point('scoop', (0, -0.35, 0.9), 'scoop', target='water')
+  META.update(era='II', type='water_jar', mass_kg=58, holds_l=40, front=[0, -1])
+
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 

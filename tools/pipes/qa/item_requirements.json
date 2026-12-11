@@ -608,6 +608,47 @@
    "uses": [
     "sit"
    ]
+  },
+  "cupboard": {
+   "uses": [
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "plate",
+     "mug",
+     "cup"
+    ]
+   }
+  },
+  "filing_cabinet": {
+   "uses": [
+    "open",
+    "store"
+   ]
+  },
+  "meeting_table": {
+   "uses": [
+    "place",
+    "meet"
+   ],
+   "contents": {
+    "drink": 1
+   }
+  },
+  "straw_bed": {
+   "uses": [
+    "lie"
+   ]
+  },
+  "water_jar": {
+   "uses": [
+    "open"
+   ],
+   "contents": {
+    "drink": 1
+   }
   }
  },
  "brands": [

@@ -647,6 +647,91 @@
    "use": [
     "sit"
    ]
+  },
+  {
+   "id": "cupboard",
+   "recipe": "cupboard",
+   "name": "painted kitchen cupboard",
+   "era": "V",
+   "photo_query": "kitchen cupboard | painted wooden cupboard | pantry cabinet",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "filing_cabinet",
+   "recipe": "filing_cabinet",
+   "name": "steel filing cabinet",
+   "era": "VI",
+   "photo_query": "metal filing cabinet | office filing cabinet",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "meeting_table",
+   "recipe": "meeting_table",
+   "name": "wooden meeting table",
+   "era": "VI",
+   "photo_query": "conference table | boardroom table | meeting room table",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "straw_bed",
+   "recipe": "straw_bed",
+   "name": "plank box bed with straw mattress",
+   "era": "II",
+   "photo_query": "medieval bed straw mattress | rustic wooden bed | box bed",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
+  },
+  {
+   "id": "water_jar",
+   "recipe": "water_jar",
+   "name": "clay water storage jar",
+   "era": "II",
+   "photo_query": "clay water jar | terracotta storage jar | earthenware water pot",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
   }
  ]
 }
