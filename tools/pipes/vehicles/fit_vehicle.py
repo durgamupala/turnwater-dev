@@ -32,7 +32,7 @@ def turn(M):
 V, lo, hi, ext = ext_now()
 want = sorted(range(3), key=lambda k: -bb[k]); have = sorted(range(3), key=lambda k: -ext[k])
 near_ = have[0] == want[0] and abs(math.log(max(1e-6, ext[2] / max(1e-6, ext[1])) / (bb[2] / bb[1]))) < math.log(1.25)   # width ~ height (motorcar 1.68 x 1.70): the build frame is already right; sorting would lay it on its side
-if have != want and not near_:
+if have != want and not near_ and F['form'] != 'assembly':   # an invention build rests as gravity leaves it (assembly.py _rest): never stand it back up to the engine box
   P = mathutils.Matrix(((0,) * 3,) * 3)
   for w_, h_ in zip(want, have): P[w_][h_] = 1.0
   if P.determinant() < 0: P[want[2]][have[2]] = -1.0   # a proper rotation, not a mirror

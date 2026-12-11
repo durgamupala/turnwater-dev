@@ -278,7 +278,7 @@ def grip(at, ax, objs, reach=0.6):
 # settle: the engine stacks parts by number, so a part can hang in the air (a lump under its bowl, a blade above a
 # beveled tip). Joined parts move as one rigid group (contents with their bowl); groups drop in order of height onto
 # what has already settled or the ground, ending 0.5 mm into it so the contact is real
-def _settle():
+def _groups():   # rigid groups: joined parts (flexible cords ride with their host), contents with their bowl
   ids_ = [q['id'] for q in A['parts']]; grp = {i: {i} for i in ids_}
   flexc = {q['id'] for q in A['parts'] if q['shape'] == 'cord' and q.get('flexible')}
   rigid = [(j['a'], j['b']) for j in A['joints'] if not (j['a'] in flexc or j['b'] in flexc)]
@@ -293,6 +293,9 @@ def _settle():
   groups = []
   for i in ids_:
     if grp[i] not in groups: groups.append(grp[i])
+  return groups
+def _settle():
+  groups = _groups()
   objs = lambda g: [o for i in g for o in built[i]]
   def zr(os_): bpy.context.view_layer.update(); return min((o.matrix_world @ x.co).z for o in os_ for x in o.data.vertices)
   groups.sort(key=lambda g: zr(objs(g))); done = []; moved = {}
@@ -336,6 +339,97 @@ for q in A['parts']:
     pd = max(0.35, L_ * 0.15); n0 = len(parts); cyl(V3((cx_, cy_, gz0 - pd)), V3((cx_, cy_, gz0 + 0.01)), q['r'], amat(q['material']), sides=14)
     for o in parts[n0:]: o['asm_part'] = q['id']
     built[q['id']] = built[q['id']] + parts[n0:]; planted = max(planted, pd); q['planted_m'] = round(pd, 2)
+# come to rest (world_rules 11 Dec: 14 builds 'balanced on an edge' or 'COM outside its footprint'): a thing set down
+# where gravity would not leave it topples over its tipping edge until it rests on a footprint that holds its centre of
+# mass with margin, exactly as it would fall (quasi-static: turn about the edge until the next point touches ground).
+# Both the mass-weighted COM (real) and the uniform-solid COM (what world_rules measures) must sit inside.
+def _xform_spec(T4, ids=None):   # later steps (lashings, motion checks) read the spec's points and axes: they turn with the build
+  for q in A['parts']:
+    if ids is not None and q['id'] not in ids: continue
+    for k_ in ('p0', 'p1', 'c'):
+      if q.get(k_) is not None: q[k_] = list(T4 @ V3(q[k_]))
+    if q.get('pts'): q['pts'] = [list(T4 @ V3(x)) for x in q['pts']]
+    if q.get('axis'): q['axis'] = list((T4.to_3x3() @ V3(q['axis'])).normalized())
+def _rest():
+  import numpy as _np
+  # the heaviest rigid group comes to rest; loose things (not joined to it) are set down again afterwards
+  bpy.context.view_layer.update(); G_ = _groups()
+  def _v(o):
+    me = o.data; me.calc_loop_triangles(); M = o.matrix_world
+    return abs(sum((M @ me.vertices[t.vertices[0]].co).dot((M @ me.vertices[t.vertices[1]].co).cross(M @ me.vertices[t.vertices[2]].co)) for t in me.loop_triangles) / 6)
+  def gm(g): return sum(_v(o) * dens(spec_p.get(i, {}).get('material', 'wood')) for i in g for o in built.get(i, []))
+  main_ = max(G_, key=gm); obs_ = [(pid, o) for pid, os_ in built.items() if pid in main_ for o in os_]
+  jin = [j for j in A['joints'] if j['a'] in main_ and j['b'] in main_]
+  P = []; cw = _np.zeros(3); mw_ = 0.0; cu = _np.zeros(3); vu = 0.0
+  for pid, o in obs_:
+    M = o.matrix_world; me = o.data; me.calc_loop_triangles(); X = _np.array([(M @ x.co)[:] for x in me.vertices], float)
+    if not len(X): continue
+    P.append(X[::max(1, len(X) // 1500)])
+    if not len(me.loop_triangles): continue
+    Tt = _np.array([t.vertices[:] for t in me.loop_triangles]); a_, b_, c_ = X[Tt[:, 0]], X[Tt[:, 1]], X[Tt[:, 2]]
+    v6 = _np.einsum('ij,ij->i', a_, _np.cross(b_, c_)); V_ = v6.sum() / 6
+    if abs(V_) < 1e-9: continue
+    cen = ((a_ + b_ + c_) * v6[:, None]).sum(0) / (4 * v6.sum()); m_ = abs(V_) * dens(spec_p.get(pid, {}).get('material', 'wood')) * (spec_p.get(pid, {}).get('weave_fill') or 1)
+    cw += cen * m_; mw_ += m_; cu += cen * abs(V_); vu += abs(V_)
+  if not P or mw_ <= 0: return 0.0, None
+  P = _np.vstack(P); coms = [cw / mw_, cu / vu]; Rt = _np.eye(3); turned = 0.0
+  def hull2(Q):
+    Q = sorted(set(map(tuple, _np.round(Q, 4))))
+    if len(Q) < 3: return Q
+    cr = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); lo, up = [], []
+    for q in Q:
+      while len(lo) >= 2 and cr(lo[-2], lo[-1], q) <= 0: lo.pop()
+      lo.append(q)
+    for q in reversed(Q):
+      while len(up) >= 2 and cr(up[-2], up[-1], q) <= 0: up.pop()
+      up.append(q)
+    return lo[:-1] + up[:-1]
+  for it_ in range(24):
+    z0 = P[:, 2].min(); H = hull2(P[P[:, 2] < z0 + 0.003][:, :2]); worst = None
+    for c in coms:
+      c2 = c[:2]; h_ = max(c[2] - z0, 1e-4)
+      if len(H) >= 3:
+        for i in range(len(H)):
+          p_, q_ = _np.array(H[i]), _np.array(H[(i + 1) % len(H)]); e_ = q_ - p_; n_ = _np.array([e_[1], -e_[0]]) / (_np.linalg.norm(e_) + 1e-12)
+          d = float((c2 - p_) @ -n_); tip = math.degrees(math.atan2(d, h_))
+          if tip < 6 and (worst is None or tip < worst[0]): worst = (tip, p_, e_ / (_np.linalg.norm(e_) + 1e-12), n_)
+      else:
+        p_ = _np.array(H[0]); e_ = (_np.array(H[1]) - p_) if len(H) == 2 else None
+        if e_ is not None and _np.linalg.norm(e_) > 1e-4:
+          u_ = e_ / _np.linalg.norm(e_); n_ = _np.array([u_[1], -u_[0]])
+          if (c2 - p_) @ n_ < 0: n_ = -n_
+        else:
+          off = c2 - p_; n_ = off / _np.linalg.norm(off) if _np.linalg.norm(off) > 1e-5 else _np.array([1.0, 0.0]); u_ = _np.array([-n_[1], n_[0]])
+        worst = (-90, p_, u_, n_); break
+    if worst is None: break
+    _, p_, u_, n_ = worst   # n_ = horizontal outward normal of the tipping edge (the side the COM falls to)
+    piv = _np.array([p_[0], p_[1], z0]); R_ = P - piv; s_ = R_[:, :2] @ n_; z_ = R_[:, 2]
+    k = (s_ > 1e-4) & (z_ > 0.003); th = float(_np.arctan2(z_[k], s_[k]).min()) if k.any() else math.pi / 2
+    th = max(th, math.radians(0.5)); u3 = _np.array([u_[0], u_[1], 0.0]); w3 = _np.array([n_[0], n_[1], 0.0])
+    if _np.cross(w3, _np.array([0, 0, 1.0])) @ u3 < 0: u3 = -u3   # right-handed turn that brings +z toward the outward side
+    K = _np.array([[0, -u3[2], u3[1]], [u3[2], 0, -u3[0]], [-u3[1], u3[0], 0]]); Rm = _np.eye(3) + math.sin(-th) * K + (1 - math.cos(th)) * K @ K
+    if ((Rm @ _np.array([0, 0, 1.0])) @ w3) < 0: Rm = _np.eye(3) + math.sin(th) * K + (1 - math.cos(th)) * K @ K
+    P = (P - piv) @ Rm.T + piv; coms = [(c - piv) @ Rm.T + piv for c in coms]; turned += math.degrees(th)
+    T4 = Matrix.Translation(V3(piv.tolist())) @ Matrix([list(r) + [0] for r in Rm.tolist()] + [[0, 0, 0, 1]]) @ Matrix.Translation(V3((-piv).tolist()))
+    for _, o in obs_: o.matrix_world = T4 @ o.matrix_world
+    for j in jin: j['at'] = list(T4 @ V3(j['at']))
+    for j in jin:
+      if j.get('axis'): j['axis'] = list((T4.to_3x3() @ V3(j['axis'])).normalized())
+    _xform_spec(T4, main_)
+  if turned:
+    z0 = P[:, 2].min()
+    for _, o in obs_: o.matrix_world = Matrix.Translation((0, 0, -z0)) @ o.matrix_world
+    for j in jin: j['at'] = [j['at'][0], j['at'][1], j['at'][2] - z0]
+    _xform_spec(Matrix.Translation((0, 0, -z0)), main_)
+    # loose things: lifted clear, then set down again by the same settle (onto the build or the ground)
+    oth = [o for pid, os_ in built.items() if pid not in main_ for o in os_]
+    if oth:
+      zt = max((o.matrix_world @ x.co).z for _, o in obs_ for x in o.data.vertices) + 0.05; zl = min((o.matrix_world @ x.co).z for o in oth for x in o.data.vertices)
+      for o in oth: o.matrix_world = Matrix.Translation((0, 0, zt - zl)) @ o.matrix_world
+      _settle()
+  bpy.context.view_layer.update(); return round(turned, 1), [round(float(x), 3) for x in coms[0]]
+rest_turn, rest_com = (0.0, None) if planted else _rest()
+if rest_turn: print('ASM_REST turned %.1f deg to a stable footprint, com %s' % (rest_turn, rest_com))
 if os.environ.get('ASM_DEBUG'):
   for pid_, os_ in built.items():
     bpy.context.view_layer.update(); vs_ = [o.matrix_world @ x.co for o in os_ for x in o.data.vertices]
@@ -374,7 +468,23 @@ for j in A['joints']:
         if not j.get('drum'): at = at + V3((0, 0, min(core['depth'] * 0.3, w_ / 2)))
       else: ax = v(core.get('axis', (0, 1, 0))).normalized(); R_ = core['r'] + cr_ if core['shape'] == 'disc' else core['R'] + core['r'] + cr_
       w_ = max(w_, 2.5 * R_ * 0 + 0.03); n_ = max(n_, 4)
-    for i in range(n_):
+    oth_ = pb if core is pa else pa
+    if core is not None and core['shape'] in ('disc', 'ring') and oth_.get('shape') not in ('rod', 'tube', 'cord', None) and built.get(oth_.get('id')):
+      # a wheel or disc lashed to a flat part (a mat, a plank): the cord is laced through the flat part and round the
+      # rim where they meet, in small loops across the rim; never one band the size of the wheel round the joint point
+      # (forest_flats_davuzo: a 0.4 m band hung 0.38 m below the ground)
+      bpy.context.view_layer.update(); cc_ = v(core['c']); dax = v(core.get('axis', (0, 1, 0))).normalized()
+      rim_r = core['r'] if core['shape'] == 'disc' else core['R'] + core['r']; th_ = core.get('t', 2 * core.get('r', 0.02)) if core['shape'] == 'disc' else 2 * core['r']
+      rd_ = (at - cc_) - dax * (at - cc_).dot(dax); rd_ = rd_.normalized() if rd_.length > 1e-6 else V3((0, 0, -1))
+      tg_ = dax.cross(rd_).normalized(); rp_ = cc_ + rd_ * rim_r
+      ovs_ = [o.matrix_world @ x.co for o in built[oth_['id']] for x in o.data.vertices]; zb_ = min(q_.z for q_ in ovs_); zt_ = max(q_.z for q_ in ovs_)
+      Rl = max(th_ / 2 + 2 * cr_, (zt_ - zb_) / 2 + 0.02, 0.02); ctr = V3((rp_.x, rp_.y, zb_ + cr_ + Rl)) if rd_.z < -0.5 else rp_
+      for i in range(max(3, min(n_, 6))):
+        o = ring(V3((0, 0, 0)), Rl, cr_, cm, seg=24, rseg=5); f_ = (i / max(1, max(3, min(n_, 6)) - 1) - 0.5) * min(w_, 0.08)
+        o.matrix_world = Matrix.Translation(ctr + tg_ * f_) @ V3((0, 1, 0)).rotation_difference(tg_).to_matrix().to_4x4()
+      core = None
+    else:
+     for i in range(n_):
       o = ring(V3((0, 0, 0)), R_, cr_, cm, seg=24, rseg=5); f_ = (i / max(1, n_ - 1) - 0.5) * w_
       o.matrix_world = Matrix.Translation(at + ax * f_) @ V3((0, 1, 0)).rotation_difference(ax).to_matrix().to_4x4()
     # the wraps grip the core; a part they miss (a hide sheet under a pole, a bowl seated on its top) is tied to the
@@ -481,17 +591,21 @@ def vol(o):
   import bmesh as _bm
   b = _bm.new(); b.from_mesh(o.data); b.transform(o.matrix_world); r_ = abs(b.calc_volume(signed=True)); b.free(); return r_
 bom = []
+bpy.context.view_layer.update(); _all = [o.matrix_world @ x.co for o in parts for x in o.data.vertices]; _lo = [min(q[k] for q in _all) for k in range(3)]
+def _rel(os_):   # part bounds relative to the whole build's min corner (fit moves the build, never turns or scales it): crops aim by it
+  vs_ = [o.matrix_world @ x.co for o in os_ for x in o.data.vertices]
+  return [[round(min(q[k] for q in vs_) - _lo[k], 4) for k in range(3)], [round(max(q[k] for q in vs_) - _lo[k], 4) for k in range(3)]] if vs_ else None
 for p in A['parts']:
   vv = sum(vol(o) for o in built[p['id']]); k_ = p.get('weave_fill', 1.0)   # cloth: half fibre, half the gaps of the weave
   if p['shape'] == 'cord' and p.get('true_length_m'):   # the engine draws long cords/wires capped at 2 m: weigh the true length
     dl = sum((v(p['pts'][i + 1]) - v(p['pts'][i])).length for i in range(len(p['pts']) - 1)); k_ *= max(1.0, p['true_length_m'] / max(dl, 1e-6))
   mk = vv * dens(p['material']) * k_
-  bom.append({'id': p['id'], 'name': p.get('name', p['id']), 'shape': p['shape'], 'material': p['material'], 'volume_l': round(vv * 1000, 3), 'mass_kg': round(mk, 3),
+  bom.append({'id': p['id'], 'name': p.get('name', p['id']), 'shape': p['shape'], 'material': p['material'], 'volume_l': round(vv * 1000, 3), 'mass_kg': round(mk, 3), 'bbox_rel': _rel(built[p['id']]),
               **({'engine_mass_kg': p['mass_kg'], 'vs_engine': round(mk / max(p['mass_kg'], 1e-9), 2)} if p.get('mass_kg') else {})})
 for f in fast_rec:
   vv = sum(vol(o) for o in fast_objs[f['joint']]); f['mass_kg'] = round(vv * dens(f['material']), 4)
 for fe in A.get('features', []): feat(fe['name'], fe['kind'], v(fe['at']), **{k_: v_ for k_, v_ in fe.items() if k_ not in ('name', 'kind', 'at')})
 for u in A.get('uses', []): USE.append((u['kind'], *u['at']))
 ASM_REPORT = {'parts': bom, 'fasteners': fast_rec, 'motion': motion_rep, 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX',
-              'completed_wheels': completed, 'planted_m': round(planted, 2), 'settled_m': settled, 'contents': contents_of, 'n_parts': len(bom), 'n_fasteners': sum(f['objects'] > 0 for f in fast_rec), 'mass_kg': round(sum(b['mass_kg'] for b in bom) + sum(f['mass_kg'] for f in fast_rec), 3)}
+              'completed_wheels': completed, 'planted_m': round(planted, 2), 'rest_turn_deg': rest_turn, 'settled_m': settled, 'contents': contents_of, 'n_parts': len(bom), 'n_fasteners': sum(f['objects'] > 0 for f in fast_rec), 'mass_kg': round(sum(b['mass_kg'] for b in bom) + sum(f['mass_kg'] for f in fast_rec), 3)}
 print('ASSEMBLY', ASM_REPORT['verdict'], ASM_REPORT['n_parts'], 'parts', ASM_REPORT['n_fasteners'], 'fasteners', '; '.join(issues[:6]))
