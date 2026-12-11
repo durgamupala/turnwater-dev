@@ -415,6 +415,391 @@
     "switch",
     "wash"
    ]
+  },
+  {
+   "id": "bed_double",
+   "recipe": "bed_double",
+   "name": "double bed with duvet and pillows",
+   "era": "VI",
+   "photo_query": "double bed bedroom | made bed with duvet",
+   "not": [
+    "a cartoon",
+    "a hotel"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 500,
+   "room": "bed",
+   "place": "wall",
+   "use": [
+    "lie",
+    "sit"
+   ]
+  },
+  {
+   "id": "bed_single",
+   "recipe": "bed_single",
+   "name": "single bed",
+   "era": "VI",
+   "photo_query": "single bed bedroom",
+   "not": [
+    "a cartoon",
+    "a hotel"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 500,
+   "room": "bed",
+   "place": "wall",
+   "use": [
+    "lie",
+    "sit"
+   ]
+  },
+  {
+   "id": "bath_tub",
+   "recipe": "bath_tub",
+   "name": "built-in bath",
+   "era": "VI",
+   "photo_query": "bathtub bathroom | built in bath",
+   "not": [
+    "a cartoon",
+    "a hotel"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 500,
+   "room": "bath",
+   "place": "wall",
+   "use": [
+    "wash",
+    "switch"
+   ]
+  },
+  {
+   "id": "shower",
+   "recipe": "shower",
+   "name": "corner shower enclosure",
+   "era": "VI",
+   "photo_query": "shower enclosure | corner shower glass",
+   "not": [
+    "a cartoon",
+    "a hotel"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 500,
+   "room": "bath",
+   "place": "wall",
+   "use": [
+    "wash",
+    "switch",
+    "open"
+   ]
+  },
+  {
+   "id": "counter",
+   "recipe": "counter",
+   "name": "kitchen base cabinet with worktop",
+   "era": "VI",
+   "photo_query": "kitchen base cabinet worktop | kitchen counter",
+   "not": [
+    "a cartoon",
+    "a hotel"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "place",
+    "open"
+   ]
+  },
+  {
+   "id": "side_table",
+   "recipe": "side_table",
+   "name": "oak side table with drawer",
+   "era": "VI",
+   "photo_query": "bedside table | side table drawer",
+   "not": [
+    "a cartoon",
+    "a hotel"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "place",
+    "open"
+   ]
+  },
+  {
+   "id": "desk",
+   "recipe": "desk",
+   "name": "oak desk on steel frame",
+   "era": "VI",
+   "photo_query": "wooden desk home office | writing desk",
+   "not": [
+    "a cartoon",
+    "a hotel"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "place",
+    "work"
+   ]
+  },
+  {
+   "id": "shelves",
+   "recipe": "shelves",
+   "name": "oak bookcase",
+   "era": "VI",
+   "photo_query": "wooden bookcase | bookshelf with books",
+   "not": [
+    "a cartoon",
+    "a hotel"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "place",
+    "store"
+   ]
+  },
+  {
+   "id": "office_chair",
+   "recipe": "office_chair",
+   "name": "swivel office chair",
+   "era": "VI",
+   "photo_query": "office chair swivel | desk chair",
+   "not": [
+    "a cartoon",
+    "a hotel"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "floor",
+   "use": [
+    "sit"
+   ]
+  },
+  {
+   "id": "trestle_table",
+   "recipe": "trestle_table",
+   "name": "wooden trestle table",
+   "era": "II",
+   "photo_query": "trestle table | medieval trestle table | rustic plank trestle table",
+   "not": [
+    "a folding plastic table",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "control": "WoodenTable_01",
+   "density": 650,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "place",
+    "eat"
+   ]
+  },
+  {
+   "id": "bench",
+   "recipe": "bench",
+   "name": "wooden plank bench",
+   "era": "II",
+   "photo_query": "rustic wooden bench | plank bench | farmhouse bench",
+   "not": [
+    "a park bench",
+    "a metal bench",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "sit"
+   ]
+  },
+  {
+   "id": "cupboard",
+   "recipe": "cupboard",
+   "name": "painted kitchen cupboard",
+   "era": "V",
+   "photo_query": "kitchen cupboard | painted wooden cupboard | pantry cabinet",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "filing_cabinet",
+   "recipe": "filing_cabinet",
+   "name": "steel filing cabinet",
+   "era": "VI",
+   "photo_query": "metal filing cabinet | office filing cabinet",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "meeting_table",
+   "recipe": "meeting_table",
+   "name": "wooden meeting table",
+   "era": "VI",
+   "photo_query": "conference table | boardroom table | meeting room table",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "straw_bed",
+   "recipe": "straw_bed",
+   "name": "plank box bed with straw mattress",
+   "era": "II",
+   "photo_query": "medieval bed straw mattress | rustic wooden bed | box bed",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
+  },
+  {
+   "id": "water_jar",
+   "recipe": "water_jar",
+   "name": "clay water storage jar",
+   "era": "II",
+   "photo_query": "clay water jar | terracotta storage jar | earthenware water pot",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
+  },
+  {
+   "id": "fireplace",
+   "recipe": "fireplace",
+   "name": "brick fireplace",
+   "era": "V",
+   "photo_query": "brick fireplace | open fireplace with mantel | hearth fire logs",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 700,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "range_hearth",
+   "recipe": "range_hearth",
+   "name": "cast iron kitchen range in a brick hearth",
+   "era": "IV",
+   "photo_query": "victorian kitchen range | cast iron range cooker | antique kitchen range",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 700,
+   "room": "hut",
+   "place": "floor"
+  },
+  {
+   "id": "shop_counter",
+   "recipe": "shop_counter",
+   "name": "wooden shop counter",
+   "era": "V",
+   "photo_query": "old shop counter | general store counter | wooden shop counter",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 700,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "loom",
+   "recipe": "loom",
+   "name": "warp-weighted loom",
+   "era": "II",
+   "photo_query": "warp weighted loom | ancient loom with loom weights",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 700,
+   "room": "hut",
+   "place": "floor"
   }
  ]
 }

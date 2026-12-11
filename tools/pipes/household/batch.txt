@@ -1,0 +1,3 @@
+# ids run.sh does when no list is given (shared pod pass). hh8: the 18 first items; the 11 room-slot items next pass.
+log_stool carved_bowl hide_bed dining_chair fridge table_lamp dining_table stove tv coffee_machine sink_unit carved_ladle
+sofa wardrobe plank_chest washbasin toilet washing_machine

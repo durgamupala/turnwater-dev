@@ -510,6 +510,171 @@
     "video_out"
    ]
   },
+  "bath_tub": {
+   "uses": [
+    "wash",
+    "switch"
+   ],
+   "contents_any": {
+    "tool": [
+     "towel",
+     "soap"
+    ]
+   }
+  },
+  "shower": {
+   "uses": [
+    "wash",
+    "switch",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "shampoo",
+     "shower gel",
+     "soap"
+    ]
+   }
+  },
+  "counter": {
+   "uses": [
+    "place",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "chopping board",
+     "fruit"
+    ]
+   }
+  },
+  "side_table": {
+   "uses": [
+    "place",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "books",
+     "book"
+    ]
+   }
+  },
+  "desk": {
+   "uses": [
+    "place",
+    "work"
+   ],
+   "contents_any": {
+    "tool": [
+     "notebook",
+     "pen",
+     "books"
+    ]
+   }
+  },
+  "shelves": {
+   "uses": [
+    "place",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "books",
+     "jars"
+    ]
+   }
+  },
+  "office_chair": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "trestle_table": {
+   "uses": [
+    "place",
+    "eat"
+   ],
+   "contents_any": {
+    "tool": [
+     "cup",
+     "bowl",
+     "trencher",
+     "plate"
+    ]
+   }
+  },
+  "bench": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "cupboard": {
+   "uses": [
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "plate",
+     "mug",
+     "cup"
+    ]
+   }
+  },
+  "filing_cabinet": {
+   "uses": [
+    "open",
+    "store"
+   ]
+  },
+  "meeting_table": {
+   "uses": [
+    "place",
+    "meet"
+   ],
+   "contents": {
+    "drink": 1
+   }
+  },
+  "straw_bed": {
+   "uses": [
+    "lie"
+   ]
+  },
+  "water_jar": {
+   "uses": [
+    "open"
+   ],
+   "contents": {
+    "drink": 1
+   }
+  },
+  "fireplace": {
+   "uses": [
+    "switch",
+    "warm"
+   ]
+  },
+  "range_hearth": {
+   "uses": [
+    "switch",
+    "cook",
+    "open",
+    "warm"
+   ]
+  },
+  "shop_counter": {
+   "uses": [
+    "trade",
+    "place"
+   ]
+  },
+  "loom": {
+   "uses": [
+    "weave"
+   ]
+  },
   "spear": {
    "uses": [
     "hold",
