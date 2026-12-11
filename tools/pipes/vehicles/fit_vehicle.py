@@ -247,12 +247,14 @@ elif F['form'] == 'lightjet':
 # working features (owner 11 Dec: each thing its own real features, used its own way): each declared feature must be
 # really there and really work: a sound/control/openable part at its point, a lamp lens facing out, a holder an open
 # cavity that keeps a thing in, a control within reach of whoever works it; every spec-required feature present
+if F.get('forms') == 'highward':   # Highward: mass by material (glass, skins, solid parts) and the form's own engineering checks
+  exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'physics.py')).read())
 UJ_ = os.environ.get('USE_JSON'); FJ = UJ_[:-len('.use.json')] + '.features.json' if UJ_ and UJ_.endswith('.use.json') else None
 feats = json.load(open(FJ)) if FJ and os.path.exists(FJ) else []
 uses_ = json.load(open(UJ_)) if UJ_ and os.path.exists(UJ_) else []
 from mathutils.bvhtree import BVHTree
 bvh = BVHTree.FromPolygons([v.co for v in L0.data.vertices], [p_.vertices[:] for p_ in L0.data.polygons]) if feats else None
-CUES = {'bulb_horn', 'bicycle_bell', 'ship_whistle', 'ship_bell', 'gramophone', 'radio', 'car_horn', 'klaxon', 'siren', 'bell', 'cabin_chime'}
+CUES = {'bulb_horn', 'bicycle_bell', 'ship_whistle', 'ship_bell', 'gramophone', 'radio', 'car_horn', 'klaxon', 'siren', 'bell', 'cabin_chime', 'intercom'}
 def P_(fr): return mathutils.Vector([lo[k] + fr[k] * size[k] for k in range(3)])
 feat_rep = []
 for f in feats:

@@ -24,6 +24,9 @@
   ]
  },
  "types": {
+  "skytram": {"uses": ["board", "sit", "stand", "hold", "look", "open"], "features": ["intercom", "brake", "screen", "light", "lift_cells", "hull_coupling"], "contents": {"tool": 1}, "note": "Highward sky-tram cabin (highward/): boards from either side at the dock, seats + standing with poles, screens, intercom, rope brake"},
+  "footbridge": {"uses": ["walk", "hold", "look", "step"], "features": ["light", "walk_surface"], "note": "Highward footbridge span (highward/): walk, hold the handrail, look down through the glass floor"},
+  "paper_glider": {"uses": ["hold", "throw"], "features": ["keel_grip"], "note": "Ira's paper glider (highward/)"},
   "invention": {"note": "World Clock inventions and devices (minds pipeline, 11 Dec): judged by physics, never by resemblance; any of their own ways of use", "uses_any": ["strike", "blow", "look", "listen", "turn", "switch", "read", "write", "connect", "light", "climb", "hold", "carry", "pour", "store", "wear", "play", "send", "receive"]},
   "_default": {
    "uses_any": [
@@ -514,6 +517,33 @@
    ],
    "features": [],
    "era_note": "engine inventions: uses come from the engine's own function; never judged against known objects (owner 11 Dec 12:55)"
+  },
+  "spacecraft_crewed": {
+   "uses": [
+    "board",
+    "sit",
+    "open",
+    "look_out"
+   ],
+   "features": [
+    "seat_belt",
+    "hatch",
+    "window",
+    "heat_shield",
+    "escape_system",
+    "radio",
+    "light"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   },
+   "era_note": "crewed launcher/capsule built by Veyra's people (space/rocket.py); judged on working physics, build checks and real-looking materials, never on likeness to real spacecraft"
   }
  },
  "brands": [

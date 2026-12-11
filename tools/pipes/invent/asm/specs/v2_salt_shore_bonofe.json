@@ -1,0 +1,107 @@
+{
+ "id": "v2_salt_shore_bonofe",
+ "name": "bonofe",
+ "size": 0.13,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "fired clay pottery surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   0.065,
+   0.065,
+   0.13
+  ],
+  "mass_kg": 1.0,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "clay lump",
+     "material": "clay",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.0325
+     ],
+     "size": [
+      0.065,
+      0.065,
+      0.065
+     ]
+    },
+    {
+     "id": "P2",
+     "name": "lime mortar lump",
+     "material": "lime_mortar",
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.0975
+     ],
+     "size": [
+      0.065,
+      0.065,
+      0.065
+     ]
+    }
+   ],
+   "joints": [],
+   "function": {
+    "kind": "height_m",
+    "height_m": 12.0
+   },
+   "uses": [
+    {
+     "kind": "use",
+     "at": [
+      0.0,
+      0.0,
+      0.10400000000000001
+     ]
+    }
+   ],
+   "bowl_c": "base"
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "a stack stands while its weight stays inside its base and below crushing",
+  "how": "make P1: gathered clay into a lump (approx_size 0.065); make P2: made lime mortar into a lump (approx_size 0.065); join P2 to P1: held inside or set on (contents, not fastened)",
+  "does": "stands 12 m",
+  "numbers": {
+   "h_m": 12.0
+  }
+ },
+ "engine": {
+  "need": "height_m",
+  "gaps_closed": {
+   "danger": 0.018
+  },
+  "people": "Fapi",
+  "place": "salt_shore",
+  "materials": [
+   "clay",
+   "lime_mortar"
+  ],
+  "kind": "invention",
+  "name": "bonofe"
+ }
+}

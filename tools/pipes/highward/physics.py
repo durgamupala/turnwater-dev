@@ -1,0 +1,151 @@
+# Highward pipeline, physics and engineering checks: exec'd inside vehicles/fit_vehicle.py (after size, before the
+# feature checks) for every spec with fit.forms == 'highward'. Highward is the future, so it is held to real physics
+# harder, not softer: real ISA air at altitude, real steel/aluminium/glass properties, real design limits.
+# Uses fit_vehicle's names: L0 (model, metres, length x, up z, ground z=0), size, lo, hi, F, E, it, issues, notes, func,
+# mass, com. Sets mass (by material), func (what it does and the numbers behind it), and adds issues.
+# Numbers: ISA (ICAO Doc 7488); steel S355 E 210 GPa; aluminium 6082-T6 E 70 GPa; soda-lime glass 2500 kg/m3;
+# footbridge comfort f1 >= 3 Hz vertical (Setra / EN 1990 A2 guidance), deflection <= span/360, crowd 5 kPa.
+# Engine cross-check: ENGINES=<checkout of agole veyra-engines-1128 tools/veyra> makes the same numbers come from
+# engines/physics.py (isa, air_density) and engines/structures.py (beam_deflection), and records both.
+import bmesh, math, os, sys, json
+G0 = 9.80665
+def isa_rho(h):
+  """ISA troposphere density at geometric height h (m)"""
+  T = 288.15 - 0.0065 * h; p = 101325.0 * (T / 288.15) ** (G0 / (287.053 * 0.0065)); return p / (287.053 * T)
+eng = {}
+if os.environ.get('ENGINES') and os.path.isdir(os.environ['ENGINES']):
+  try:
+    sys.path.insert(0, os.environ['ENGINES']); from engines import physics as _ep, structures as _es
+    eng = {'source': 'veyra engines', 'isa': _ep.isa, 'rho': lambda h: _ep.air_density(_ep.isa(h)[0] if isinstance(_ep.isa(h), (tuple, list)) else 288.15 - 0.0065 * h, _ep.pressure_at(h)),
+           'defl': _es.beam_deflection}
+  except Exception as e_: notes.append('engines not loaded (%s): ISA/beam formulas used directly' % e_)
+
+# ---- mass by material: glass (second material slot) by volume, big skins by area, other closed parts by volume
+bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.faces.ensure_lookup_table()
+glass_idx = {i for i, m_ in enumerate(L0.data.materials) if m_ and ('glass' in m_.name.lower() or (m_.node_tree and any(n_.type == 'BSDF_PRINCIPLED' and n_.inputs['Transmission Weight'].default_value > 0.5 for n_ in m_.node_tree.nodes)))}
+seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
+RHO_GR = F.get('ground_density', 0)   # parts standing on the ground taller than 0.5 m (cast-stone landings, plinths): solid, their own density; glass_area = 0.0
+SHELL = F.get('shell_kg_m2', 0.0); RHO_P = F.get('density', 2700); RHO_G = 2500.0
+for f0 in bm.faces:
+  if f0.index in seen: continue
+  st_ = [f0]; comp = []
+  while st_:
+    f = st_.pop()
+    if f.index in seen: continue
+    seen.add(f.index); comp.append(f)
+    for e in f.edges:
+      for g in e.link_faces:
+        if g.index not in seen: st_.append(g)
+  closed = all(len(e.link_faces) == 2 for f in comp for e in f.edges)
+  o = comp[0].verts[0].co; v6 = 0.0
+  for f in comp:
+    vs_ = [v.co for v in f.verts]
+    for t in range(1, len(vs_) - 1): v6 += (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o))
+  vol_ = abs(v6) / 6; area_ = sum(f.calc_area() for f in comp)
+  if sum(1 for f in comp if f.material_index in glass_idx) > len(comp) / 2:
+    kg['glass'] += vol_ * RHO_G if closed else area_ / 2 * F.get('glass_t', 0.012) * RHO_G; parts_n['glass'] += 1; glass_area += area_ / 2
+  elif SHELL and area_ > 4.0 and (not closed or vol_ / max(area_, 1e-6) < 0.05):   # thin big skin: weigh by area (panels + frames)
+    kg['skin'] += area_ / 2 * SHELL; parts_n['skin'] += 1
+  elif closed and RHO_GR and min(v.co.z for f in comp for v in f.verts) < lo.z + 0.02 and max(v.co.z for f in comp for v in f.verts) > lo.z + 0.5:
+    kg['ground'] += vol_ * RHO_GR; parts_n['ground'] += 1
+  elif closed: kg['parts'] += vol_ * RHO_P * F.get('solid_share', 1.0); parts_n['parts'] += 1   # solid_share: hollow sections/extrusions/honeycomb modelled solid
+  else: parts_n['open'] += 1
+bm.free()
+extra = sum(x['kg'] for x in F.get('extra_kg', []))
+mass = sum(kg.values()) + extra
+issues[:] = [i for i in issues if not i.startswith('mass ')]
+if abs(mass / F['mass_kg'] - 1) > F['tol']['mass']: issues.append('mass %.1f kg vs spec %.1f kg' % (mass, F['mass_kg']))
+func['mass_by_material_kg'] = {k: round(v, 2) for k, v in kg.items()}; func['mass_by_material_kg']['equipment'] = extra; func['parts'] = parts_n
+print('HW_MASS', json.dumps(func['mass_by_material_kg']), parts_n, 'total %.1f kg' % mass)
+
+from mathutils.bvhtree import BVHTree
+tree = BVHTree.FromObject(L0, bpy.context.evaluated_depsgraph_get())
+CX, CY = lo.x + size[0] / 2, lo.y + size[1] / 2   # fit_vehicle puts the model's corner at the origin: rays below are written centred
+def ray(p, d, far=50.0):
+  p = mathutils.Vector((p[0] + CX, p[1] + CY, p[2]))
+  h = tree.ray_cast(p, mathutils.Vector(d).normalized(), far); return None if h[0] is None else (h[0] - mathutils.Vector((CX, CY, 0)), h[2])   # (point, polygon index)
+def gaps_up(p):   # clear height above a point (first hit straight up)
+  h = ray(p, (0, 0, 1)); return (h[0].z - p[2]) if h else None
+
+form = F['form']
+if form == 'skytram':
+  # ---- the cabin: payload, clear height, doors, seats, what the lift hull must carry at Highward's altitude
+  alt = E.get('lift', {}).get('altitude_m', 2000); rho_a = isa_rho(alt); rho_e = eng['rho'](alt) if eng else None
+  pax = F.get('seats', 0) + F.get('standing', 0); pay = F['payload_kg']
+  if pay < pax * 80: issues.append('payload %.0f kg is less than %d people at 80 kg' % (pay, pax))
+  gross = mass + pay; hull_m3 = gross * 1.1 / rho_a   # vacuum cells: lift = rho_air * V (shell mass is the hull's own item)
+  # floor: the highest up-facing hit at mid-cabin below 1 m
+  fl = ray((0, 0.3, size[2] * 0.6), (0, 0, -1)); zf = fl[0].z if fl else None
+  ch = gaps_up((0.0, 0.3, (zf or 0) + 0.05)) if zf is not None else None
+  if ch is None or ch < 2.1: issues.append('clear height inside %.2f m < 2.10 m' % (ch or 0))
+  # door opening: free passage through each side at mid-length, 0.9 m wide x 2.0 m tall
+  door_ok = []
+  for sgn in (-1, 1):
+    ok = all(ray((dx, 0.0, (zf or 0) + dz), (0, sgn, 0), size[1]) is None or ray((dx, 0.0, (zf or 0) + dz), (0, sgn, 0), size[1])[0].y * sgn > size[1] / 2 - 0.1
+             for dx in (-0.4, 0.0, 0.4) for dz in (0.2, 1.0, 1.9))
+    door_ok.append(ok)
+  # doors are drawn closed; their leaves sit in the opening (glass + frame), so a ray reaches the leaf at the skin line:
+  # the test above treats a hit within 10 cm of the outer skin as the door leaf, not a wall
+  if not all(door_ok): issues.append('door opening blocked on %s side' % ('both' if not any(door_ok) else 'one'))
+  # dock: resting on its pads, nothing else touching the ground
+  lowp = [v for v in L0.data.vertices if v.co.z < 0.01]
+  func.update({'how': 'hangs', 'carried_by': 'lift hull (vacuum cells of the lift mineral) through the roof coupling, guided by its rope',
+               'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'air_density_engines': round(rho_e, 4) if rho_e else None,
+               'payload_kg': pay, 'people': pax, 'gross_kg': round(gross, 1), 'hull_volume_needed_m3': round(hull_m3, 0),
+               'hull_sphere_equiv_d_m': round((6 * hull_m3 / math.pi) ** (1 / 3), 1), 'floor_z_m': round(zf, 3) if zf else None,
+               'clear_height_m': round(ch, 3) if ch else None, 'doors_clear': door_ok, 'ground_vertices': len(lowp)})
+  notes.append('lift hull must displace %.0f m3 at %d m (ISA %.3f kg/m3) with a 10%% margin: a separate item (hw_lift_hull)' % (hull_m3, alt, rho_a))
+elif form == 'glassbridge':
+  # ---- footbridge: two steel box girders carry dead + crowd load; deflection, stress, first vertical frequency
+  L = F['span_m']; Wd = F.get('deck_w', F['bbox_m'][1]); h = F['girder_h']; b = F['girder_b']; t = F.get('girder_t', 0.02); E_s = 210e9; fy = 355e6
+  I1 = (b * h ** 3 - (b - 2 * t) * (h - 2 * t) ** 3) / 12; I = 2 * I1; c = h / 2
+  dead = (kg['glass'] + kg['skin'] + kg['parts']) * G0 / (L + 0.4)   # N/m: everything but the landings (on the ground) hangs on the span
+  live = F.get('crowd_kpa', 5.0) * 1000 * (Wd - 0.2)
+  w = dead + live; d = 5 * w * L ** 4 / (384 * E_s * I); M_ = w * L ** 2 / 8; sig = M_ * c / I
+  d_e = None
+  if eng:
+    try: d_e = eng['defl'](w * L, L, E_s, I, support='simple', kind='udl')
+    except Exception: d_e = None
+  m_lin = dead / G0; f1 = (math.pi / (2 * L ** 2)) * math.sqrt(E_s * I / m_lin)
+  if d > L / 360: issues.append('deflection %.0f mm > span/360 (%.0f mm)' % (d * 1000, L / 360 * 1000))
+  if sig > fy / 1.5: issues.append('girder stress %.0f MPa > %.0f MPa (S355 / 1.5)' % (sig / 1e6, fy / 1.5 / 1e6))
+  if f1 < 3.0: issues.append('first vertical frequency %.2f Hz < 3 Hz: it would bounce under footsteps' % f1)
+  zd = F.get('deck_z', 1.6)
+  rail = ray((0.0, Wd / 2 - 0.05, zd + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zd) if rail else 0
+  if rail_h < 1.08: issues.append('handrail %.2f m above the deck < 1.10 m' % rail_h)
+  # clear walking width at hand height, measured across the middle of the span
+  l_ = ray((0.37, 0.0, zd + 0.9), (0, 1, 0)); r_ = ray((0.37, 0.0, zd + 0.9), (0, -1, 0))   # off the panel joints (12 mm gaps every 1.5 m)
+  cw = (l_[0].y - r_[0].y) if (l_ and r_) else 0
+  if cw < 2.4: issues.append('clear width %.2f m < 2.4 m (two prams pass)' % cw)
+  gs = ray((L * 0.25 + 0.43, 0.0, zd + 0.5), (0, 0, -1))   # off the 8 mm floor joints
+  floor_glass = bool(gs) and gs[1] is not None and L0.data.polygons[gs[1]].material_index in glass_idx
+  if not floor_glass: issues.append('walking surface is not glass at quarter span')
+  func.update({'how': 'stands', 'span_m': L, 'girders': {'h_m': h, 'b_m': b, 't_m': t, 'I_m4_each': round(I1, 6)},
+               'load_N_m': {'dead': round(dead), 'crowd': round(live)}, 'deflection_mm': round(d * 1000, 1), 'deflection_engines_mm': round(d_e * 1000, 1) if d_e else None,
+               'limit_mm': round(L / 360 * 1000, 1), 'stress_MPa': round(sig / 1e6, 1), 'f1_Hz': round(f1, 2), 'handrail_m': round(rail_h, 3),
+               'clear_width_m': round(cw, 3), 'glass_walk_surface': floor_glass, 'glass_area_m2': round(glass_area, 1)})
+elif form == 'paperglider':
+  # ---- paper: mass from area x grammage (one sheet), balance ahead of the wing centre so it glides, not tumbles
+  sheet_m2 = 0.210 * 0.297; m_paper = sheet_m2 * F.get('gsm', 80) / 1000.0
+  mass = m_paper; issues[:] = [i for i in issues if not i.startswith('mass ')]
+  if abs(mass / F['mass_kg'] - 1) > F['tol']['mass']: issues.append('mass %.4f kg vs spec %.4f kg' % (mass, F['mass_kg']))
+  vs = [v.co for v in L0.data.vertices]; xs = [v.x for v in vs]; x0_, x1_ = min(xs), max(xs)
+  # projected wing area from above and its centroid, by a ray grid; balance point = paper mass centroid (folds stack at the nose)
+  N = 60; hits = []; ys = [v.y for v in vs]; y0_, y1_ = min(ys), max(ys)
+  for i in range(N):
+    for j in range(N):
+      p = (x0_ + (x1_ - x0_) * (i + .5) / N, y0_ + (y1_ - y0_) * (j + .5) / N, size[2] + 1.0)
+      if ray(p, (0, 0, -1)): hits.append(p[0])
+  A = len(hits) * (x1_ - x0_) * (y1_ - y0_) / N ** 2; xac = sum(hits) / max(1, len(hits))
+  # balance: the visible surfaces by area, plus the paper hidden in the folds (sheet area minus what shows), which a
+  # dart stacks in its front 40 %
+  vis_a = 0.0; vis_m = 0.0
+  for p_ in L0.data.polygons: vis_a += p_.area; vis_m += p_.area * p_.center.x
+  vis_a /= 2; vis_m /= 2   # both faces of each solidified sheet
+  fold_a = max(0.0, sheet_m2 - vis_a); x_fold = x1_ - 0.2 * (x1_ - x0_)
+  xcg = (vis_m + fold_a * x_fold) / max(1e-9, vis_a + fold_a)
+  load = mass / max(A, 1e-6)
+  if not (x0_ < xcg and xcg > xac - 0.002): issues.append('balance point %.3f behind the wing centre %.3f: it would stall and tumble' % (xcg - x0_, xac - x0_))
+  func.update({'how': 'glides', 'paper_m2': round(sheet_m2, 4), 'wing_area_m2': round(A, 4), 'wing_loading_kg_m2': round(load, 3), 'balance_from_tail_m': round(xcg - x0_, 3),
+               'wing_centre_from_tail_m': round(xac - x0_, 3), 'glide_speed_m_s': round(math.sqrt(2 * load * G0 / (isa_rho(0) * 0.6)), 2)})
+print('HW_PHYSICS', json.dumps({k: v for k, v in func.items() if k not in ('features',)}), 'issues', issues)

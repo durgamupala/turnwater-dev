@@ -10,3 +10,4 @@ claude/project-thread-0pmsp1
 claude/project-thread-8lnc2o
 claude/project-thread-an5ipy
 claude/project-thread-ivk3c9
+claude/project-thread-4pjhwi

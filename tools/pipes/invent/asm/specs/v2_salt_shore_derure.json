@@ -1,0 +1,274 @@
+{
+ "id": "v2_salt_shore_derure",
+ "name": "derure",
+ "size": 6.244,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "dry grass straw texture close up",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   0.124,
+   0.125,
+   6.244
+  ],
+  "mass_kg": 11.96,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "bone pole",
+     "material": "bone",
+     "shape": "rod",
+     "p0": [
+      0,
+      0,
+      0.0
+     ],
+     "p1": [
+      0,
+      0,
+      3.0
+     ],
+     "r": 0.02225
+    },
+    {
+     "id": "P2",
+     "name": "reed fibre",
+     "material": "reed",
+     "shape": "cord",
+     "pts": [
+      [
+       0.06,
+       0.0,
+       3.0
+      ],
+      [
+       0.0328,
+       0.0502,
+       3.0099
+      ],
+      [
+       -0.0241,
+       0.0549,
+       3.0198
+      ],
+      [
+       -0.0592,
+       0.0099,
+       3.0298
+      ],
+      [
+       -0.0406,
+       -0.0441,
+       3.0397
+      ],
+      [
+       0.0147,
+       -0.0582,
+       3.0496
+      ],
+      [
+       0.0567,
+       -0.0195,
+       3.0595
+      ],
+      [
+       0.0473,
+       0.0369,
+       3.0694
+      ],
+      [
+       -0.005,
+       0.0598,
+       3.0794
+      ],
+      [
+       -0.0528,
+       0.0286,
+       3.0893
+      ],
+      [
+       -0.0528,
+       -0.0286,
+       3.0992
+      ],
+      [
+       -0.005,
+       -0.0598,
+       3.1091
+      ],
+      [
+       0.0473,
+       -0.0369,
+       3.119
+      ],
+      [
+       0.0567,
+       0.0195,
+       3.129
+      ],
+      [
+       0.0147,
+       0.0582,
+       3.1389
+      ],
+      [
+       -0.0406,
+       0.0441,
+       3.1488
+      ],
+      [
+       -0.0592,
+       -0.0099,
+       3.1587
+      ],
+      [
+       -0.0241,
+       -0.0549,
+       3.1687
+      ],
+      [
+       0.0328,
+       -0.0502,
+       3.1786
+      ],
+      [
+       0.06,
+       -0.0,
+       3.1885
+      ]
+     ],
+     "r": 0.0025,
+     "flexible": true
+    },
+    {
+     "id": "P3",
+     "name": "reed pole",
+     "material": "reed",
+     "shape": "rod",
+     "p0": [
+      0,
+      0,
+      3.1885
+     ],
+     "p1": [
+      0,
+      0,
+      6.1884999999999994
+     ],
+     "r": 0.03295
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      3.0
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "reed",
+     "wraps": 9,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    },
+    {
+     "id": "J2",
+     "a": "P2",
+     "b": "P3",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      3.1885
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "reed",
+     "wraps": 9,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    }
+   ],
+   "function": {
+    "kind": "height_m",
+    "cord_N": 98.2,
+    "height_m": 8.0
+   },
+   "uses": [
+    {
+     "kind": "hold",
+     "at": [
+      0.0,
+      0.0,
+      4.9952000000000005
+     ]
+    },
+    {
+     "kind": "use",
+     "at": [
+      0.0,
+      0.0,
+      4.9952000000000005
+     ]
+    }
+   ],
+   "bowl_c": "base"
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "fibres twisted together hold far more than loose ones",
+  "how": "make P1: broken to length bone into a rod (length 3.0, diameter 0.0445); make P2: twisted reed into a fibre (length 4.0, diameter 0.005); make P3: broken to length reed into a rod (length 3.0, diameter 0.0659); join P2 to P1: lashing; join P3 to P1: lashing",
+  "does": "holds 98 N, stands 8 m",
+  "numbers": {
+   "sigma_MPa": 40,
+   "efficiency": 0.25,
+   "F_N": 98.1748,
+   "h_m": 8.0
+  }
+ },
+ "engine": {
+  "need": "height_m",
+  "gaps_closed": {
+   "danger": 0.03
+  },
+  "people": "Fapi",
+  "place": "salt_shore",
+  "materials": [
+   "bone",
+   "reed"
+  ],
+  "kind": "invention",
+  "name": "derure"
+ }
+}
