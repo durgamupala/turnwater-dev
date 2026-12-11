@@ -1,0 +1,63 @@
+{
+ "id": "era6_rail_track",
+ "name": "railway track on sleepers",
+ "size": 6.0,
+ "tris": 60000,
+ "prompt": "a short straight stretch of old railway track: two rusty flat-bottom steel rails with bright polished running bands, spiked to steel tie plates on hewn oak sleepers bedded in grey crushed-stone ballast with sloping shoulders, weathered, no signs, no train",
+ "avoid": [
+  "a train",
+  "concrete sleepers",
+  "signs",
+  "a station",
+  "a fence",
+  "text"
+ ],
+ "photo": {
+  "query": "railway track ballast sleepers | railroad track wooden ties",
+  "control_query": "railway track",
+  "control_scan": "wooden_ladder"
+ },
+ "engine": {
+  "need": "transport",
+  "kind": "track",
+  "name": "railway",
+  "materials": {
+   "oak": {
+    "cells": 2,
+    "density": 750
+   },
+   "steel": {
+    "cells": 1,
+    "density": 7850
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "infrastructure",
+  "item_type": "rail_track",
+  "form": "rail_track",
+  "bbox_m": [
+   6.007,
+   4.21,
+   0.6
+  ],
+  "track_l": 6.0,
+  "gauge": 1.435,
+  "sleeper_sp": 0.65,
+  "sleeper_l": 2.6,
+  "ballast_h": 0.3,
+  "ballast_top_w": 3.3,
+  "axle_t": 15.0,
+  "wood": "oak",
+  "density": 750,
+  "mass_kg": 12750.0,
+  "payload_kg": 15000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "contents": []
+ }
+}

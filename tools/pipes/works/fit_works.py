@@ -307,6 +307,20 @@ try:
     za_ = (F['pole_h'] - 0.35) * ks
     m = {'pole_h': max(v.z for v in Vs), 'r_base': F['pole_r_base'] * ks, 'attach_z': za_ + 0.27 * ks, 'phase_gap_m': (F['arm_l'] / 2 - 0.12 - 0.35) * ks,
          'wire_d': F['wire_d'], 'conductors': 3}
+  if form == 'rail_track':
+    # rail section I from a 1 mm grid across the built rail at mid-length; gauge from rays at head height
+    xm_ = size[0] / 2 + F['sleeper_sp'] * ks * 0.5 - 0.02; rails_ = [v for v in Vs if v.z > (F['ballast_h'] + 0.1) * ks]   # the rail prism has vertices only at its ends
+    zh0 = max(v.z for v in rails_ if abs(abs(v.y - size[1] / 2) - (F['gauge'] / 2 + 0.034) * ks) < 0.04) - 0.0035 * ks; zr0 = zh0 - 0.143 * ks   # from the head's top down
+    cells = []; yc_ = size[1] / 2 + (F['gauge'] / 2 + 0.034) * ks
+    for iy in range(-70, 71):
+      for iz in range(0, 150):
+        y_, z_ = yc_ + iy * 0.001, zr0 + iz * 0.001 + 0.0005
+        h1 = bvh.ray_cast(V3((xm_, y_, z_)), V3((1, 0, 0)), 10.0); h2 = bvh.ray_cast(V3((xm_, y_, z_)), V3((-1, 0, 0)), 10.0)
+        if h1[0] is not None and h2[0] is not None and h1[1].dot(V3((1, 0, 0))) > 0 and h2[1].dot(V3((-1, 0, 0))) > 0: cells.append(z_)
+    A_ = len(cells) * 1e-6; zc_ = sum(cells) / max(1, len(cells)); I_ = sum((z - zc_) ** 2 for z in cells) * 1e-6 + A_ * 1e-6 / 12
+    hl = bvh.ray_cast(V3((xm_, size[1] / 2, zh0 - 0.014 * ks)), V3((0, -1, 0)), 3.0); hr = bvh.ray_cast(V3((xm_, size[1] / 2, zh0 - 0.014 * ks)), V3((0, 1, 0)), 3.0)   # gauge is taken 14 mm below the head's top
+    m = {'I_rail': max(I_, 1e-9), 'A_rail_cm2': A_ * 1e4, 'c_head': zh0 - zc_, 'gauge_m': (hl[3] + hr[3]) if hl[0] is not None and hr[0] is not None else 0.0,
+         'sleeper_sp': F['sleeper_sp'] * ks, 'sleeper_l': F['sleeper_l'] * ks, 'sleeper_w': 0.24 * ks}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -316,7 +330,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

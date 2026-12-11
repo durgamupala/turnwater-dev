@@ -622,6 +622,16 @@
     "insulator",
     "crossarm"
    ]
+  },
+  "rail_track": {
+   "uses": [
+    "walk",
+    "roll"
+   ],
+   "features": [
+    "rails",
+    "sleepers"
+   ]
   }
  },
  "brands": [

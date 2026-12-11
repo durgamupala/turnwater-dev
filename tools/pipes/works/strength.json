@@ -85,5 +85,16 @@
   "heat_w_per_m_max": 5.0,
   "heat_note": "ESTIMATE: a bare 6 mm copper conductor in still air runs warm but safe below ~5 W/m",
   "wind_m_s": 25.0
+ },
+ "track": {
+  "modulus_pa": 20000000.0,
+  "modulus_note": "track modulus u (N/m per m of rail): 14-40 MN/m2 for timber sleepers on ballast (Selig and Waters, Track Geotechnology, 1994)",
+  "rail_yield_pa": 480000000.0,
+  "rail_sf": 2.0,
+  "ballast_pressure_max_pa": 600000.0,
+  "ballast_note": "allowable sleeper-ballast pressure ~0.45-0.6 MPa (AREMA guidance)",
+  "dynamic_factor": 1.5,
+  "deflect_max_m": 0.0064,
+  "deflect_note": "rail deflection under a wheel ~ 6 mm upper limit for a sound track (Talbot/AREMA)"
  }
 }

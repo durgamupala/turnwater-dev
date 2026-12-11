@@ -674,7 +674,56 @@ def power_pole():
   print('WORKS_POLE %.1f m pole, arm %.1f m, %d conductors d %.1f mm' % (H, La, len(xs), dw * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era VI railway track (flat-bottom rail on sleepers)
+RAIL_PROFILE = [(-0.065, 0.0), (0.065, 0.0), (0.065, 0.008), (0.012, 0.02), (0.008, 0.03), (0.008, 0.095), (0.016, 0.103), (0.034, 0.108),
+                (0.034, 0.135), (0.028, 0.143), (-0.028, 0.143), (-0.034, 0.135), (-0.034, 0.108), (-0.016, 0.103), (-0.008, 0.095),
+                (-0.008, 0.03), (-0.012, 0.02), (-0.065, 0.008)]   # an original flat-bottom section ~ 46 kg/m: foot 130 mm, height 143 mm, head 68 mm
+
+def rail_track():
+  L = F['track_l']; G = F['gauge']; sp = F['sleeper_sp']; zb = F['ballast_h']
+  bal = _mat('ballast', None, 'river_small_rocks', 1.2, target=(0.16, 0.15, 0.14), contrast=0.9)
+  # ballast bed: a trapezoid prism (crest 3.0 m, 1:1.5 shoulders), stones scattered along its crest and shoulders
+  wtop, wbot = F['ballast_top_w'], F['ballast_top_w'] + 3 * zb
+  bm = bmesh.new(); sec = [(-wbot / 2, 0.0), (wbot / 2, 0.0), (wtop / 2, zb), (-wtop / 2, zb)]
+  ends = [[bm.verts.new((x0, y, z)) for (y, z) in sec] for x0 in (-L / 2, L / 2)]
+  for j in range(4): bm.faces.new((ends[0][j], ends[1][j], ends[1][(j + 1) % 4], ends[0][(j + 1) % 4]))
+  bm.faces.new(ends[0][::-1]); bm.faces.new(ends[1])
+  bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if abs(e.verts[0].co.x - e.verts[1].co.x) > 1], cuts=24)
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('ballast'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('ballast', me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o); jitter(o, 0.01); finish(o, bal)
+  for k in range(60):
+    x = rnd.uniform(-L / 2 + 0.1, L / 2 - 0.1); y = rnd.choice((-1, 1)) * rnd.uniform(G / 2 + 0.25, wtop / 2 + 0.2)
+    stone((x, y, zb - 0.03 - max(0.0, abs(y) - wtop / 2) * 0.66), (rnd.uniform(0.05, 0.09), rnd.uniform(0.04, 0.07), rnd.uniform(0.035, 0.06)), yaw=rnd.uniform(0, 3), mat=rnd.choice(FIELD[:4]))
+  # sleepers: hewn oak, bedded 2/3 into the ballast's crest
+  ns = int(L / sp); hs = 0.15; zs = zb - 0.01   # on the crest: sleepers sunk into the ballast mesh baked black AO patches onto its shoulders
+  for k in range(ns):
+    x = -L / 2 + (k + 0.5) * sp + rnd.uniform(-0.015, 0.015)
+    panel(V3((x, rnd.uniform(-0.02, 0.02), zs + hs / 2)), (0.24, F['sleeper_l'], hs), 'oak', yaw=rnd.uniform(-0.012, 0.012), bevel=0.08)
+  steel = _mat('rail_steel', None, 'rock_boulder_dry', 10.0, metal=1.0, target=(0.11, 0.065, 0.04), contrast=0.4, rough=0.65, smooth=True)   # rusted web and foot
+  head = _mat('rail_head', None, 'rock_boulder_dry', 14.0, metal=1.0, target=(0.42, 0.42, 0.42), contrast=0.15, rough=0.3, smooth=True)    # wheel-polished running band
+  zr = zs + hs + 0.012
+  for sy in (-1, 1):
+    yc = sy * (G / 2 + 0.034)   # gauge is measured between the heads' inner faces
+    bm = bmesh.new(); rows = [[bm.verts.new((x0, yc + y, zr + z)) for (y, z) in RAIL_PROFILE] for x0 in (-L / 2, L / 2)]
+    n_ = len(RAIL_PROFILE)
+    for j in range(n_): bm.faces.new((rows[0][j], rows[1][j], rows[1][(j + 1) % n_], rows[0][(j + 1) % n_]))
+    bm.faces.new(rows[0][::-1]); bm.faces.new(rows[1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('rail'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('rail', me); bpy.context.collection.objects.link(o)
+    me.uv_layers.new(); log_uv(o); finish(o, steel)
+    panel(V3((0, yc, zr + 0.1395)), (L, 0.05, 0.007), head, bevel=0.3)   # the bright running band on the head
+    for k in range(ns):   # tie plates and two spikes per rail seat
+      x = -L / 2 + (k + 0.5) * sp
+      panel(V3((x, yc, zr - 0.006)), (0.18, 0.3, 0.012), steel, bevel=0.2)
+      for dy in (-0.075, 0.075): panel(V3((x + 0.03 * (1 if dy > 0 else -1), yc + dy, zr + 0.018)), (0.018, 0.03, 0.035), steel, bevel=0.2)
+  feat('rails', 'control', V3((0, G / 2 + 0.034, zr + 0.143)), tags=['rails'], does='wheels with flanges run on the heads, held to gauge by the sleepers')
+  feat('sleepers', 'control', V3((-L / 2 + 0.5 * sp, 0.3, zs + hs)), reach_from='walk', tags=['sleepers'], does='spread the wheel loads into the ballast')
+  for k in range(3): USE.append(('walk', -L / 2 + 1.0 + (L - 2.0) * k / 2, 0.0, zs + hs))
+  USE.append(('roll', 0.0, 0.0, zr + 0.143))
+  print('WORKS_TRACK %.1f m, gauge %.3f, %d sleepers at %.2f m' % (L, G, ns, sp))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -682,7 +731,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'quench_water': 0, 'sponge': 100, 'well_water': 0}
+       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

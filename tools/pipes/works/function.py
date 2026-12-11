@@ -291,7 +291,26 @@ def power_pole(m, spec):
   if m['phase_gap_m'] < need_gap: iss.append('phases %.2f m apart; %.0f V needs %.2f m' % (m['phase_gap_m'], V, need_gap))
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole}
+def rail_track(m, spec):
+  """m: I_rail (m4, integrated from the built section), c_head (m: neutral axis to head top), gauge_m, sleeper_sp,
+  sleeper_l, sleeper_w. Rail on an elastic foundation (Hetenyi 1946): beta = (u / 4 E I)^(1/4), M = Q / (4 beta),
+  y = Q beta / (2 u); a rail seat takes ~ Q beta sp / 2 and spreads over the sleeper's outer thirds."""
+  S, P, _ = engines(); g = P.g0; TR = ST['track']; E = P.prop('steel', 'youngs_modulus')
+  Q = spec['axle_t'] * 1000 * g / 2 * TR['dynamic_factor']; u = TR['modulus_pa']
+  beta = (u / (4 * E * m['I_rail'])) ** 0.25; M = Q / (4 * beta); y = Q * beta / (2 * u)
+  sig = S.bending_stress(M, m['c_head'], m['I_rail']); allow = TR['rail_yield_pa'] / TR['rail_sf']
+  seat = Q * beta * m['sleeper_sp'] / 2; p_ = seat / (m['sleeper_w'] * m['sleeper_l'] / 3)
+  f = {'how': 'carries trains', 'engine': 'physics.prop(steel E), structures.bending_stress, beam on elastic foundation',
+       'wheel_load_kn': round(Q / 1e3, 1), 'rail_I_cm4': round(m['I_rail'] * 1e8), 'rail_stress_mpa': round(sig / 1e6), 'allow_mpa': round(allow / 1e6),
+       'deflection_mm': round(y * 1000, 2), 'seat_load_kn': round(seat / 1e3, 1), 'ballast_pressure_kpa': round(p_ / 1e3), 'gauge_m': round(m['gauge_m'], 4)}
+  iss = []
+  if sig > allow: iss.append('rail stressed %.0f MPa under a %.0f t axle (allow %.0f)' % (sig / 1e6, spec['axle_t'], allow / 1e6))
+  if y > TR['deflect_max_m']: iss.append('rail deflects %.1f mm' % (y * 1000))
+  if p_ > TR['ballast_pressure_max_pa']: iss.append('ballast under the sleepers at %.0f kPa' % (p_ / 1e3))
+  if abs(m['gauge_m'] - spec['gauge']) > 0.006: iss.append('gauge %.4f m vs %.4f' % (m['gauge_m'], spec['gauge']))
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)
