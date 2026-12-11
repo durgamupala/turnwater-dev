@@ -15,7 +15,8 @@ for id in $IDS; do for s in $(seq 1 $N); do
   grep HOUSE_DONE $R/${id}_$s.log | cut -c1-200
   $B -b -P $Q/building_gate.py -- $g $R/${id}_$s.gate.json $R/${id}_${s}_map > $R/${id}_${s}_gate.log 2>&1 || true
   grep '^BUILDING_GATE' $R/${id}_${s}_gate.log | sed "s/^/$id $s /" || true
-  env ${BLD_BP:+BACKPLATE=$BLD_BP} GROUND=leafy_grass UPMASK=1 FRONT_TURN=${FRONT_TURN:-25} $B -b -P $Q/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/shots/${id}_${s}_field.png late_afternoon 960 > $R/shots/${id}_${s}_field.log 2>&1 || true
+  bp=${BLD_BP:-$(python3 -c "import json;print(next(b for b in json.load(open('$P/buildings.json'))['buildings'] if b['id']=='$id').get('photo',{}).get('backplate','epping_forest_01'))")}
+  env BACKPLATE=$bp GROUND=leafy_grass UPMASK=1 FRONT_TURN=${FRONT_TURN:-25} $B -b -P $Q/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/shots/${id}_${s}_field.png late_afternoon 960 > $R/shots/${id}_${s}_field.log 2>&1 || true
   ROOMS=${IN_ROOMS:-2} $B -b -P $P/interior_shot.py -- $g $R/shots/${id}_${s}_in 960 > $R/shots/${id}_${s}_in.log 2>&1 || true
   grep '^INTERIOR_SHOT' $R/shots/${id}_${s}_in.log | cut -c1-200 || true
 done; done

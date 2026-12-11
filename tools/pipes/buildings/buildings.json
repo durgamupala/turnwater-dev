@@ -433,7 +433,8 @@
    "room_kit": "era2",
    "photo": {
     "out": "stone cottage thatched roof | thatched stone cottage | old stone croft house",
-    "in": "cottage interior hearth | croft house interior | blackhouse interior"
+    "in": "cottage interior hearth | croft house interior | blackhouse interior",
+    "backplate": "hausdorf_meadow"
    }
   },
   {
@@ -465,7 +466,8 @@
    ],
    "photo": {
     "out": "timber framed house | half-timbered house | medieval timber framed building",
-    "in": "timber framed house interior | medieval house interior | tudor house interior"
+    "in": "timber framed house interior | medieval house interior | tudor house interior",
+    "backplate": "cobblestone_parish_road"
    }
   },
   {
@@ -503,7 +505,8 @@
    ],
    "photo": {
     "out": "brick terraced house | victorian terraced house | brick row house",
-    "in": "victorian house interior | terraced house living room | period house interior"
+    "in": "victorian house interior | terraced house living room | period house interior",
+    "backplate": "german_town_street"
    },
    "ridge": "x"
   },
@@ -544,7 +547,8 @@
    ],
    "photo": {
     "out": "detached house | suburban house | family house rendered walls",
-    "in": "house interior living room | modern kitchen interior | bedroom interior"
+    "in": "house interior living room | modern kitchen interior | bedroom interior",
+    "backplate": "suburban_garden"
    }
   },
   {
@@ -581,7 +585,8 @@
    ],
    "photo": {
     "out": "apartment block | residential apartment building | block of flats",
-    "in": "apartment interior | flat living room | apartment kitchen"
+    "in": "apartment interior | flat living room | apartment kitchen",
+    "backplate": "suburban_parking_area"
    }
   },
   {
@@ -614,7 +619,8 @@
    ],
    "photo": {
     "out": "office tower | glass office building | high-rise office",
-    "in": "open plan office | office interior | modern office"
+    "in": "open plan office | office interior | modern office",
+    "backplate": "konigsallee"
    }
   }
  ]
