@@ -9,7 +9,8 @@
 #              before anyone passes, a 1.75 m person can walk in (qa/usable.py)
 #   contain  : containers hold their liquid/contents when upright (qa/use_props.py container/bag)
 # Runs in Blender:  blender -b -P world_rules.py -- OUT.json FILE.glb KIND [--motion M.glb]
-#   KIND = item | container | figure | building   (figure: solids over all motion frames, rest+stable in rest pose)
+#   KIND = item | container | figure | building | orbital   (figure: solids over all motion frames, rest+stable in rest pose;
+#          orbital: things that live in free fall (stations, satellites): solids only, rest/stable do not apply)
 # Game files that are meshopt-packed are unpacked first with qa/unpack.mjs (UNPACK env = node command prefix).
 import bpy, sys, os, json, math, subprocess, tempfile
 import numpy as np
@@ -57,6 +58,7 @@ for o in sc.objects:
 V = np.array(V, np.float64); T = np.array(T)
 zmin = float(V[:, 2].min()); sink_ok = SINK + (float(extras.get('bedded_m', 0)) if isinstance(extras, dict) else 0)
 iss = []
+if KIND == 'orbital': FLOAT, sink_ok = 1e9, 1e9   # free fall: no ground to rest on
 if zmin > FLOAT: iss.append('floats %.0f mm above the ground' % (zmin * 1000))
 if zmin < -sink_ok: iss.append('sunk %.0f mm into the ground' % (-zmin * 1000))
 rep['rules']['rest'] = {'lowest_m': round(zmin, 4), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
@@ -79,7 +81,8 @@ def hull(P):
     up.append(p)
   return lo[:-1] + up[:-1]
 H = hull(foot); iss = []
-if len(H) >= 3:
+if KIND == 'orbital': rep['rules']['stable'] = {'verdict': 'NOTE', 'issues': [], 'note': 'free fall: no ground, no tipping'}
+elif len(H) >= 3:
   # signed distance of the COM ground point to the footprint (positive = inside); tip angle = atan(margin / height)
   c2 = com[:2]; dmin = 1e9; inside = True
   for i in range(len(H)):
