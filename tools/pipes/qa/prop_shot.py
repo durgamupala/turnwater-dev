@@ -125,7 +125,7 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   # and it reads as floating (build thread 11 Dec, qa_floating_travois_rest). Rasterise distance to the touching vertices
   # into an alpha decal laid just over the catcher; blob radius grows with the local height of the thing above it.
   import numpy as _np
-  P_ = _np.array([tuple(o.matrix_world @ v.co) for o in bpy.data.objects if o.type == 'MESH' for v in o.data.vertices], _np.float32)
+  P_ = _np.array([tuple(o.matrix_world @ v.co) for o in bpy.data.objects if o.type == 'MESH' and o != g and not o.get('tw_aux') for v in o.data.vertices], _np.float32)   # NOT the catcher: its corners are the lowest points (11 Dec: decal spanned the whole ground, framing pulled out, sledge vanished)
   z0 = float(P_[:, 2].min()); H_ = float(P_[:, 2].max() - z0); low = P_[P_[:, 2] < z0 + max(0.02, 0.05 * H_)]
   if len(low) > 4000: low = low[_np.random.default_rng(3).choice(len(low), 4000, replace=False)]
   rr = min(0.3, max(0.03, 0.12 * H_)); m0 = low[:, :2].min(0) - 3 * rr; m1 = low[:, :2].max(0) + 3 * rr; N_ = 192
@@ -134,7 +134,7 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
     q = low[k:k + 256]; d2 = (gx[..., None] - q[:, 0]) ** 2 + (gy[..., None] - q[:, 1]) ** 2
     a_ = _np.maximum(a_, _np.exp(-d2 / (rr * rr)).max(-1))
   im = bpy.data.images.new('contact_ao', N_, N_, alpha=True); px = _np.zeros((N_, N_, 4), _np.float32); px[..., 3] = a_; im.pixels.foreach_set(px.ravel()); im.pack()
-  bpy.ops.mesh.primitive_plane_add(size=1, calc_uvs=True); dp = bpy.context.object; dp.name = 'contact_ao'
+  bpy.ops.mesh.primitive_plane_add(size=1, calc_uvs=True); dp = bpy.context.object; dp.name = 'contact_ao'; dp['tw_aux'] = 1
   dp.scale = (float(m1[0] - m0[0]), float(m1[1] - m0[1]), 1); dp.location = (float(m0[0] + m1[0]) / 2, float(m0[1] + m1[1]) / 2, z0 + 0.0015 + SINK)
   md = bpy.data.materials.new('contact_ao'); md.use_nodes = True; nd = md.node_tree.nodes; Ld = md.node_tree.links; nd.clear()
   ti = nd.new('ShaderNodeTexImage'); ti.image = im; ti.extension = 'EXTEND'; tr = nd.new('ShaderNodeBsdfTransparent'); df = nd.new('ShaderNodeBsdfDiffuse'); df.inputs['Color'].default_value = (0.0, 0.0, 0.0, 1)
@@ -165,7 +165,7 @@ cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
 from bpy_extras.object_utils import world_to_camera_view as w2c
 FILL = float(os.environ.get('FILL', '0.86')); bpy.context.view_layer.update()
 if BUILDING and 'FILL' not in os.environ: FILL = 0.62 if not os.environ.get('BACKPLATE') else 0.85   # real photos of houses fill the frame     # buildings are photographed with their setting around them
-ms = [o for o in bpy.data.objects if o.type == 'MESH' and o != g]
+ms = [o for o in bpy.data.objects if o.type == 'MESH' and o != g and not o.get('tw_aux')]   # helpers (contact decal) never count as the subject
 P3 = [o.matrix_world @ v.co for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 4000)]]
 for it in range(7):
   bpy.context.view_layer.update(); q = [w2c(sc, cam, p_) for p_ in P3]
@@ -184,6 +184,13 @@ for it in range(7):
   # shift the lens so the object's projected centre sits mid-frame
   cam.data.shift_x += (u0 + u1 - 1) * 0.5 * min(1, aspect) ; cam.data.shift_y += (v0 + v1 - 1) * 0.5 * min(1, 1 / aspect)
 print('FRAME', sc.render.resolution_x, sc.render.resolution_y, round(u1 - u0, 2), round(v1 - v0, 2))
+# the subject must be in the picture (build thread 11 Dec: an empty forest frame got only 'less typical' from the photo bar)
+bpy.context.view_layer.update(); q = [w2c(sc, cam, p_) for p_ in P3]; inn = sum(1 for x in q if 0 <= x.x <= 1 and 0 <= x.y <= 1 and x.z > 0) / max(1, len(q))
+ar_ = (min(1, max(x.x for x in q)) - max(0, min(x.x for x in q))) * (min(1, max(x.y for x in q)) - max(0, min(x.y for x in q)))
+if inn < 0.6 or ar_ < 0.03:
+  print('PROP_SHOT_EMPTY in_frame %.2f area %.3f' % (inn, ar_))
+  if os.path.exists(OUT): os.remove(OUT)
+  sys.exit(3)
 cam.data.dof.use_dof = os.environ.get('DOF', '1') == '1'; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = min(22.0, 4.0 * max(1.0, 0.8 / max(size, 0.05)))   # small things are shot stopped down (f/8-f/22), or the subject itself blurs
 # setting: photos of buildings and big outdoor things show them among trees, not on an empty plane (10 Dec photo bar:
 # roundhouses read low-saturation and atypical). FIELD_TREES = folder of our own pipeline trees (scatter *_bl.glb);
