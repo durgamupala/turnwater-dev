@@ -29,6 +29,7 @@ for split in ('dev', 'eval'):
 def lic_ok(l):
   l = (l or '').lower(); return ('publicdomain/zero' in l or '/by/' in l) and 'nc' not in l.split('/')
 def lic_name(l):
+  if l and not l.startswith('http'): return l  # Commons short names
   l = (l or '').lower(); return 'CC0-1.0' if 'zero' in l else ('CC-BY-' + (re.findall(r'/by/([\d.]+)', l) or ['?'])[0])
 
 from transformers import ClapModel, ClapProcessor
@@ -53,13 +54,40 @@ def emb_audio(ys):
 
 REAL_T = ['a real field recording made with a microphone', 'a synthesized computer generated sound effect',
           'an electronic synthesizer tone', 'a retro 8-bit video game sound']
+
+def commons(queries, limit=40):
+  """real recordings from Wikimedia Commons (pod only: the cloud container gets 429). Reference use; shipping needs CC0/PD/CC-BY."""
+  import requests, urllib.parse
+  H = {'User-Agent': 'TurnwaterSoundPipeline/0.1 (asset research)'}; out = {}
+  for q in queries:
+    try:
+      r = requests.get('https://commons.wikimedia.org/w/api.php', params=dict(action='query', format='json', generator='search',
+          gsrsearch=q + ' filetype:audio', gsrnamespace=6, gsrlimit=limit, prop='imageinfo', iiprop='url|size|extmetadata'), headers=H, timeout=60).json()
+    except Exception as e:
+      print('commons search failed', q, e); continue
+    for pg in (r.get('query') or {}).get('pages', {}).values():
+      ii = pg['imageinfo'][0]; em = ii.get('extmetadata', {}); lic = (em.get('LicenseShortName', {}) or {}).get('value', '')
+      l = lic.lower()
+      if not ('cc0' in l or 'public domain' in l or l.startswith('cc by') or l.startswith('cc-by') or l == 'pd'): continue
+      if ii.get('size', 0) > 60e6 or ii['url'].lower().endswith(('.mid', '.midi')): continue
+      import re as _re
+      fid = 'c_' + _re.sub(r'[^A-Za-z0-9]+', '_', pg['title'][5:])[:60]
+      out[fid] = {'title': pg['title'][5:], 'uploader': _re.sub('<[^>]+>', '', (em.get('Artist', {}) or {}).get('value', ''))[:80], 'license': lic,
+                  'url': ii['url'], 'page': ii.get('descriptionurl'), 'tags': [], 'description': _re.sub('<[^>]+>', '', (em.get('ImageDescription', {}) or {}).get('value', ''))[:300]}
+  return out
+def load_commons(v):
+  import requests, tempfile
+  d = '/workspace/commons_cache'; os.makedirs(d, exist_ok=True); f = os.path.join(d, os.path.basename(v['url']))
+  if not os.path.exists(f):
+    r = requests.get(v['url'], headers={'User-Agent': 'TurnwaterSoundPipeline/0.1 (asset research)'}, timeout=120); open(f, 'wb').write(r.content)
+  return librosa.load(f, sr=48000, mono=True, duration=60)[0]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gates
 feats = {c['id']: [] for c in cues}
 store = {'real_text': emb_text(REAL_T)}; meta = {'real_text': REAL_T, 'cues': {}}
 for cue in cues:
   want = set(cue['ref']); kws = [w.lower() for w in cue.get('ref_kw', [])]
   cand = []
-  for key, labs in labels.items():
+  for key, labs in ([] if cue.get('only_commons') else labels.items()):
     if not want & set(labs): continue
     v = info.get(key) or {}
     if not lic_ok(v.get('license')): continue
@@ -67,10 +95,20 @@ for cue in cues:
     text = (v.get('title', '') + ' ' + ' '.join(v.get('tags', [])) + ' ' + v.get('description', '')[:300]).lower()
     cand.append((sum(w in text for w in kws), key, v))
   cand.sort(key=lambda c: -c[0]); cand = cand[:CAND]
+  if cue.get('commons'):
+    for fid, v in commons(cue['commons']).items():
+      if any(w in v['title'].lower() for w in cue.get('not_title', [])): continue
+      cand.append((9, ('commons', fid), v))
   ys, keep = [], []
   for _, (split, fid), v in cand:
     try:
-      y, sr = librosa.load(get('clips/%s/%s.wav' % (split, fid)), sr=48000, mono=True)
+      if split == 'commons':
+        y = load_commons(v)
+        # long Commons recordings: take the loudest 12 s (the event), not the silent lead-in
+        if len(y) > 48000 * 12:
+          e = np.convolve(y ** 2, np.ones(4800), 'valid')[::4800]; k = int(np.argmax(np.convolve(e, np.ones(120), 'valid'))); y = y[k * 4800:k * 4800 + 48000 * 12]
+      else:
+        y, sr = librosa.load(get('clips/%s/%s.wav' % (split, fid)), sr=48000, mono=True)
     except Exception as e:
       print('skip', fid, e); continue
     if len(y) < 4800: continue
@@ -95,7 +133,7 @@ for cue in cues:
     if cue.get('source') == 'real':  # shipping material: keep the full clip losslessly for real_build.py
       os.makedirs(OUT + '/ship/' + cue['id'], exist_ok=True); sf.write('%s/ship/%s/%s.flac' % (OUT, cue['id'], fid), ys[i], 48000)
     rows.append({'fsd_id': fid, 'split': split, 'file': 'refs/%s/%s.ogg' % (cue['id'], fid), 'title': v.get('title'), 'uploader': v.get('uploader'),
-                 'licence': lic_name(v.get('license')), 'licence_url': v.get('license'), 'freesound': 'https://freesound.org/s/%s/' % fid,
+                 'licence': lic_name(v.get('license')), 'licence_url': v.get('license'), 'source': v.get('page') or 'https://freesound.org/s/%s/' % fid,
                  'clap_prompt': round(float(s[i, 0]), 4), 'clap_margin': round(float(on[i]), 4), 'secs': round(len(ys[i]) / 48000, 2)})
   store[cue['id'] + '/audio'] = ea[chosen] if chosen else np.zeros((0, ea.shape[1])); store[cue['id'] + '/text'] = et
   meta['cues'][cue['id']] = {'candidates': len(ys), 'kept': len(rows), 'refs': rows}

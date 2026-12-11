@@ -643,6 +643,12 @@
    "uses": [
     "knap",
     "hold"
+   ],
+   "commons": [
+    "flint knapping",
+    "knapping",
+    "stones knocked together",
+    "stone tool making"
    ]
   },
   {
@@ -700,6 +706,18 @@
    ],
    "uses": [
     "play"
+   ],
+   "commons": [
+    "ship's bell",
+    "ships bell",
+    "ship bell",
+    "ship bell rung",
+    "harbour bell"
+   ],
+   "not_title": [
+    "train",
+    "tinkling",
+    "small"
    ]
   },
   {
@@ -757,6 +775,20 @@
    ],
    "uses": [
     "play"
+   ],
+   "commons": [
+    "steam whistle",
+    "ship whistle",
+    "ship horn",
+    "steamboat whistle",
+    "steamship whistle"
+   ],
+   "not_title": [
+    "car",
+    "engine",
+    "village",
+    "traffic",
+    "boat 2"
    ]
   },
   {
@@ -786,6 +818,17 @@
    ],
    "uses": [
     "play"
+   ],
+   "commons": [
+    "bulb horn",
+    "squeeze horn",
+    "bicycle horn",
+    "clown horn",
+    "rubber bulb horn"
+   ],
+   "not_title": [
+    "alarm",
+    "beep"
    ]
   },
   {
@@ -814,6 +857,10 @@
    ],
    "uses": [
     "play"
+   ],
+   "not_title": [
+    "alarm",
+    "beep"
    ]
   },
   {
@@ -841,6 +888,17 @@
    ],
    "uses": [
     "play"
+   ],
+   "commons": [
+    "klaxon",
+    "ahooga horn",
+    "awooga horn",
+    "klaxon horn"
+   ],
+   "only_commons": true,
+   "not_title": [
+    "alarm",
+    "beep"
    ]
   },
   {
@@ -895,6 +953,18 @@
    ],
    "uses": [
     "play"
+   ],
+   "commons": [
+    "chime",
+    "ding dong chime",
+    "doorbell chime",
+    "two tone chime"
+   ],
+   "not_title": [
+    "wind",
+    "door",
+    "barn",
+    "bells"
    ]
   },
   {
@@ -1045,7 +1115,15 @@
    ],
    "uses": [
     "play"
-   ]
+   ],
+   "commons": [
+    "78 rpm",
+    "gramophone record",
+    "phonograph record",
+    "shellac record waltz",
+    "Edison phonograph"
+   ],
+   "only_commons": true
   },
   {
    "id": "radio",
@@ -1083,7 +1161,14 @@
    "uses": [
     "play",
     "switch"
-   ]
+   ],
+   "commons": [
+    "jazz 78 rpm",
+    "swing band recording 1930s",
+    "dance band 1920s",
+    "old time radio music"
+   ],
+   "only_commons": true
   }
  ]
 }
