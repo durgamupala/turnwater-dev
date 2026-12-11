@@ -1410,7 +1410,8 @@
     },
     "extra_clips": [
      "lie_rest"
-    ]
+    ],
+    "tail_low": true
    },
    "uses": [
     "ride",
@@ -1525,7 +1526,8 @@
     "extra_clips": [
      "lie_rest",
      "ruminate"
-    ]
+    ],
+    "tail_low": true
    },
    "uses": [
     "herd",
@@ -1667,7 +1669,8 @@
      "stalk_walk",
      "feed_tear",
      "howl"
-    ]
+    ],
+    "tail_low": true
    },
    "uses": [
     "hunt",
@@ -2356,7 +2359,8 @@
      "lie_rest",
      "stalk_walk",
      "feed_tear"
-    ]
+    ],
+    "tail_low": true
    },
    "uses": [
     "hunt",

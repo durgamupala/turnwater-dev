@@ -46,12 +46,36 @@ def tf(M): body.data.transform(M); body.data.update()
 P = V(); c = P[:, :2].mean(0); w, U = np.linalg.eigh(np.cov((P[:, :2] - c).T)); ax = U[:, np.argmax(w)]
 tf(Matrix.Translation((-c[0], -c[1], 0))); tf(Matrix.Rotation(math.atan2(ax[0], ax[1]), 4, 'Z'))
 NB = 40
+def body_band(s):
+  # antlers (and wide horns) sweep back over the neck and shoulders, separated from the body by air: a section's
+  # height is taken from its lowest substantial run of occupied heights (deer: chest 'top' at 2.7 m antler tips put
+  # every spine and neck joint half a metre too high, 11 Dec)
+  z = s[:, 2]; nb = 24; h, ed = np.histogram(z, bins=nb, range=(float(z.min()), float(z.max()) + 1e-6)); occ = h > max(2, 0.03 * h.max())
+  runs = []; st = None
+  for k in range(nb + 1):
+    if k < nb and occ[k]:
+      if st is None: st = k
+    elif st is not None: runs.append((st, k)); st = None
+  tot = len(z)
+  for a_, b_ in runs:
+    if h[a_:b_].sum() >= 0.2 * tot: return s[(z >= ed[a_]) & (z <= ed[b_])]
+  return s
+def top_run_c(s):
+  # centre of the HIGHEST run of occupied heights: a goat's short tail sits above the hocks with air between, and a
+  # tail chain through the section mid-height took the hind-leg skin (lying goat: 'tail' skin 12 cm into the ground)
+  z = s[:, 2]; nb = 24; h, ed = np.histogram(z, bins=nb, range=(float(z.min()), float(z.max()) + 1e-6)); occ = h > max(1, 0.02 * h.max())
+  k = nb - 1
+  while k > 0 and not occ[k]: k -= 1
+  b_ = k + 1
+  while k > 0 and occ[k - 1]: k -= 1
+  return float((ed[k] + ed[b_]) / 2)
 def profile(P):
   y0, y1 = P[:, 1].min(), P[:, 1].max(); e = np.linspace(y0, y1, NB + 1); rows = []
   for i in range(NB):
     s = P[(P[:, 1] >= e[i]) & (P[:, 1] <= e[i + 1])]
     if len(s) < 3: rows.append(None); continue
-    rows.append({'y': float((e[i] + e[i + 1]) / 2), 'z0': float(s[:, 2].min()), 'z1': float(s[:, 2].max()), 'x0': float(s[:, 0].min()), 'x1': float(s[:, 0].max()),
+    zt_ = top_run_c(s); s = body_band(s)
+    rows.append({'zt': zt_, 'y': float((e[i] + e[i + 1]) / 2), 'z0': float(s[:, 2].min()), 'z1': float(s[:, 2].max()), 'x0': float(s[:, 0].min()), 'x1': float(s[:, 0].max()),
                  'xc': float(np.median(s[:, 0])), 'zc': float((s[:, 2].min() + s[:, 2].max()) / 2), 'zm': float(np.percentile(s[:, 2], 30))})
   for i in range(NB):   # fill empty bins from neighbours
     if rows[i] is None: rows[i] = dict(next(r for r in (rows[i - 1:i] + rows[i + 1:]) if r)); rows[i]['y'] = float((e[i] + e[i + 1]) / 2)
@@ -82,13 +106,17 @@ H = float(mx[2]); TOT = float(mx[1] - mn[1])
 it = NB
 if B.get('tail', True):
   while it > NB // 2 and sz[it - 1] < 0.35 * sz.max(): it -= 1
+if os.environ.get('QR_DEBUG5'): print('QRD5', [(i, round(R[i]['y'], 2), round(R[i]['z0'], 2), round(R[i]['z1'], 2), round(R[i]['zt'], 2), round(R[i]['x1'] - R[i]['x0'], 2), round(float(sz[i] / sz.max()), 2)) for i in range(NB - 9, NB)])
 yH, yT = R[0]['y'] - (R[1]['y'] - R[0]['y']) / 2, R[it - 1]['y'] + (R[1]['y'] - R[0]['y']) / 2   # snout tip, rump end
 Lb = yT - yH; notes.update({'total_m': round(TOT, 3), 'body_m': round(Lb, 3), 'height_m': round(H, 3), 'tail_bins': NB - it, 'flipped': bool(flip)})
 def at(y):   # interpolated section at y
   ys = np.array([r['y'] for r in R]); i = int(np.clip(np.searchsorted(ys, y), 1, NB - 1)); t = float(np.clip((y - ys[i - 1]) / (ys[i] - ys[i - 1] + 1e-9), 0, 1))
-  return {k: R[i - 1][k] * (1 - t) + R[i][k] * t for k in ('z0', 'z1', 'x0', 'x1', 'xc', 'zc', 'zm')}
+  return {k: R[i - 1][k] * (1 - t) + R[i][k] * t for k in ('z0', 'z1', 'x0', 'x1', 'xc', 'zc', 'zm', 'zt')}
 fr = B.get('fractions', {}); f_head = fr.get('head', 0.2); f_neck = fr.get('neck', 0.12); f_sh = fr.get('shoulder', 0.3); f_hip = fr.get('hip', 0.82)
 yS, yP = yH + f_sh * Lb, yH + f_hip * Lb; yN = yH + f_head * Lb; yC = yH + (f_head + f_neck) * Lb
+# the neck roots over the shoulders (C7/T1 just behind the shoulder joint), not in front of them: a root at 0.3 of the
+# body left a 45 cm neck-and-head on a wolf and no grazer could reach the grass
+yC = max(yC, yS + 0.06 * Lb)
 # ---- feet: ground blobs (verts in the lowest 12% of height) on a grid -> components
 feet = None; low = P[P[:, 2] < 0.12 * H]
 if len(low) > 20:
@@ -138,7 +166,11 @@ if it < NB:
   tb = list(range(it - 1, NB)); nt = int(np.clip(len(tb) // 2, 2, 6)); idx = np.linspace(0, len(tb) - 1, nt + 1).astype(int); prev = 'pelvis'
   for i in range(nt):
     a_, b2 = R[tb[idx[i]]], R[tb[idx[i + 1]]]; n_ = 'tail_%d' % i
-    bone(n_, (a_['xc'], a_['y'], a_['zc']), (b2['xc'], b2['y'] if i < nt - 1 else yT + (TOT - (yT - yH)) * 0.98, b2['zc']), prev, i > 0); prev = n_; tails.append(n_)
+    # the tail root sits at the top of the rump (sacrum, about pelvis height): a root at the section middle ran the
+    # first tail bone through the hams, so heat gave the whole rump to it (boar: rump swayed through the hind leg,
+    # and the lying trunk stopped 20 cm up on its 'tail', 11 Dec)
+    z_a = max(a_['zt'], float(E['pelvis'].head.z)) if i == 0 else a_['zt']
+    bone(n_, (a_['xc'], a_['y'], z_a), (b2['xc'], b2['y'] if i < nt - 1 else yT + (TOT - (yT - yH)) * 0.98, b2['zt']), prev, i > 0); prev = n_; tails.append(n_)
 legs = {}
 for k_, p in feet.items():
   front = k_[0] == 'F'; side = 1 if k_[1] == 'L' else -1; ya = yS if front else yP; s = at(ya)
@@ -150,7 +182,12 @@ for k_, p in feet.items():
   u, l, ft = 'leg_%s_upper' % k_, 'leg_%s_lower' % k_, 'foot_%s' % k_
   bone(u, top, mid, 'spine_%d' % (ns - 1) if front else 'pelvis'); bone(l, mid, ank, u, True); bone(ft, ank, toe, l, True)
   legs[k_] = {'upper': u, 'lower': l, 'foot': ft, 'ank': ank.copy(), 'toe': toe.copy(), 'pole': mid + Vector((0, (0.8 if front else -0.8) * top.z, 0)), 'len': (top - mid).length + (mid - ank).length, 'top': top.copy()}
-for b_ in E: b_.roll = 0
+# every bone's local X is made lateral (Z up for body bones, Z forward for upright leg bones): with roll 0, Blender's
+# frame for bones near -Y flips with tiny direction changes (deer: spine/neck X axes pointed DOWN, so 'pitch' was yaw
+# and grazing could not lower the head, 11 Dec)
+for b_ in E:
+  v_ = (b_.tail - b_.head).normalized()
+  b_.align_roll(Vector((0, -1, 0)) if abs(v_.z) > 0.8 else Vector((0, 0, 1)))
 bpy.ops.object.mode_set(mode='OBJECT')
 notes['bones'] = len(arm.bones)
 # ---- weights: voxel proxy (watertight) -> heat at ~2 m scale -> nearest-face transfer to the real mesh
@@ -198,18 +235,28 @@ for j, n_ in enumerate(gn):
   if n_.startswith(('leg_', 'foot_')):
     side = 1 if n_.split('_')[1][1] == 'L' else -1; wrong = side * BV[:, 0] < -0.15 * hw
     leak += float(W[wrong, j].sum()); W[wrong, j] = 0
+# low skin behind the hips is hock and buttock, not tail: heat gave a boar's hocks to its tail (the leg swayed with
+# the tail into the other leg; lying stopped on the 'tail' 18 cm up, 11 Dec). Species whose tail hair really hangs
+# to the hocks (horse, cattle switch) set body.tail_low.
+PZ0_ = float(arm.bones['pelvis'].head_local.z)
+if tails and not B.get('tail_low'):
+  low_ = BV[:, 2] < 0.6 * PZ0_
+  for n_ in tails: W[low_, gn.index(n_)] = 0
 tot = W.sum(1); empty = tot < 1e-4
-if empty.any():   # unweighted bits: nearest bone by distance to its segment
-  segs = [(gn.index(b_.name), Vector(b_.head_local), Vector(b_.tail_local)) for b_ in arm.bones if b_.use_deform]
+if empty.any():   # unweighted bits: nearest bone by distance to its segment (low rump skin: never a tail bone)
+  segs = [(gn.index(b_.name), Vector(b_.head_local), Vector(b_.tail_local)) for b_ in arm.bones if b_.use_deform and not (b_.name in tails and not B.get('tail_low'))]
   for i in np.where(empty)[0]:
     p_ = Vector(BV[i]); best = min(segs, key=lambda s_: (p_ - (s_[1] + (s_[2] - s_[1]) * max(0, min(1, (p_ - s_[1]).dot(s_[2] - s_[1]) / max(1e-9, (s_[2] - s_[1]).length_squared))))).length); W[i, best[0]] = 1
 notes['coverage_before_fill'] = round(float(1 - empty.mean()), 4); notes['cross_side_leak'] = round(leak / max(1e-6, float(W.sum())), 4)
 if empty.mean() > 0.05: issues.append('%.0f%% of the mesh had no weights after transfer' % (100 * empty.mean()))
 # paws and hooves ride on their foot bone only: shared with the shin, they dipped into the ground whenever the shin
 # tilted (rat walk -5 mm on an 8 cm animal)
-for k_, L in legs.items():
+# each low vertex belongs to its NEAREST ankle only: narrow-stanced goats have all four feet within 0.4 leg of each
+# other, and the last foot processed took the others' hooves (right hooves on foot_HL: trot stretch 2.8, 11 Dec)
+ANK_ = np.array([L['ank'][:2] for L in legs.values()]); NEAR_ = np.argmin(np.linalg.norm(BV[:, None, :2] - ANK_[None], axis=2), axis=1)
+for i_, (k_, L) in enumerate(legs.items()):
   jf = gn.index(L['foot']); a2 = np.array(L['ank'][:]); zt = 1.2 * a2[2] + 0.015 * H
-  near = (BV[:, 2] < 2.2 * zt) & (np.linalg.norm(BV[:, :2] - a2[:2], axis=1) < 0.4 * L['len'])
+  near = (BV[:, 2] < 2.2 * zt) & (np.linalg.norm(BV[:, :2] - a2[:2], axis=1) < 0.4 * L['len']) & (NEAR_ == i_)
   t2 = np.clip((2.2 * zt - BV[near, 2]) / (1.2 * zt), 0, 1)[:, None]   # full foot below zt, blended up to 2.2 zt (a hard edge stretched the ankle skin, p98 2.4)
   oh = np.zeros_like(W[near]); oh[:, jf] = 1; W[near] = W[near] * (1 - t2) + oh * t2
 o4 = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, o4, 0, 1); W /= W.sum(1, keepdims=True)
@@ -253,11 +300,21 @@ GAITS = {   # footfall phase per foot (fraction of the cycle), duty factor, stri
   # predator stalk: slow lateral walk, body low, head level with the back, feet set down softly (low lift, no bob)
   'stalk_walk': {'ph': {'HL': 0.0, 'FL': 0.25, 'HR': 0.5, 'FR': 0.75}, 'duty': 0.78, 'froude': 0.06, 'crouch': 0.18, 'lift': 0.1, 'bob': 0.003, 'flex': 0.0, 'head': 0.35}}
 clips = {}; rest_ank = {k_: L['ank'].copy() for k_, L in legs.items()}
+rest_q = {k_: t_.rotation_quaternion.copy() for k_, t_ in tg.items()}
+POLES = {k_: bpy.data.objects['pole_' + k_] for k_ in tg}
+def hoof_roll(k_, th):
+  # the hoof/paw rolls over its toe at push-off (heel lifts, toe stays on the ground): a foot held flat while the
+  # shin swung 40 deg behind it folded the ankle skin 2.8x (goat trot, 11 Dec); th > 0 lifts the heel about the toe
+  if abs(th) < 1e-4: return
+  t_ = tg[k_]; L = legs[k_]; R = Matrix.Rotation(th, 3, 'X'); a_ = Vector(t_.location); toe = a_ + (L['toe'] - L['ank'])
+  t_.location = toe + R @ (a_ - toe); t_.rotation_quaternion = R.to_quaternion() @ rest_q[k_]
 def key_all(f_):
   for t_ in tg.values(): t_.keyframe_insert('location', frame=f_); t_.keyframe_insert('rotation_quaternion', frame=f_)
+  for p_ in POLES.values(): p_.keyframe_insert('location', frame=f_)
   for pb in PB: pb.keyframe_insert('location', frame=f_); pb.keyframe_insert('rotation_euler', frame=f_)
 def reset():
-  for k_, t_ in tg.items(): t_.location = rest_ank[k_]
+  for k_, t_ in tg.items(): t_.location = rest_ank[k_]; t_.rotation_quaternion = rest_q[k_]
+  for k_, p_ in POLES.items(): p_.location = legs[k_]['pole']
   for pb in PB: pb.location = (0, 0, 0); pb.rotation_euler = (0, 0, 0)
 # bone-local axes depend on each bone's slope (a level-looking pelvis had local Z pointing DOWN: 'crouch' raised the hips
 # and graze lifted the snout to 1.2 m): moves are given in world terms and converted per bone
@@ -297,6 +354,7 @@ for g_, G in GAITS.items():
   st_ = min(G['duty'] * lam, smax_); speed = st_ / (G['duty'] * T)
   act = bpy.data.actions.new(g_); rig.animation_data_create(); rig.animation_data.action = act
   for t_ in tg.values(): t_.animation_data_create(); t_.animation_data.action = bpy.data.actions.new(g_ + '_ik_' + t_.name)
+  for p_ in POLES.values(): p_.animation_data_create(); p_.animation_data.action = bpy.data.actions.new(g_ + '_pl_' + p_.name)
   for f_ in range(nF + 1):
     u = f_ / nF; reset()
     for k_, L in legs.items():
@@ -308,6 +366,10 @@ for g_, G in GAITS.items():
       xs = 0.0
       if ph >= d and g_ in ('gallop', 'trot', 'stalk_walk', 'walk'): xs = (0.45 if k_[0] == 'H' else -0.1) * math.sin(math.pi * q) * min(1.0, st_ / max(1e-6, 0.6 * LEG))
       tg[k_].location = (a0.x * (1 + xs) + math.copysign(0.03 * LEG * max(0.0, xs), a0.x), a0.y + y_, z_)
+      # roll: grows over the back half of stance (foot behind the hip), carried through lift-off, gone by mid-swing
+      RO_ = float(os.environ.get('QR_ROLL', 0.6)); th_end = RO_ * math.atan2(st_ / 2, HH)
+      if ph < d: hoof_roll(k_, RO_ * math.atan2(max(0.0, y_), HH))
+      else: hoof_roll(k_, th_end * max(0.0, 1 - 2 * q))
     PB['root'].location = (0, 0, 0)
     PB['pelvis'].location = wloc('pelvis', (0, 0, -crouch * HH - G['bob'] * LEG * (0.5 + 0.5 * math.cos(4 * math.pi * u))))   # the body only dips
     # back flex is capped so the shoulders move < 8% of a leg (rat gallop: uncapped flex lifted the shoulders 40% of a leg)
@@ -320,6 +382,7 @@ for g_, G in GAITS.items():
 def still_clip(name, secs, fn):
   nF = int(secs * FPS); act = bpy.data.actions.new(name); rig.animation_data.action = act
   for t_ in tg.values(): t_.animation_data.action = bpy.data.actions.new(name + '_ik_' + t_.name)
+  for p_ in POLES.values(): p_.animation_data_create(); p_.animation_data.action = bpy.data.actions.new(name + '_pl_' + p_.name)
   for f_ in range(nF + 1): reset(); fn(f_ / nF); key_all(f_)
   clips[name] = {'frames': nF + 1, 'seconds': secs, 'speed_mps': 0, 'loop': True}
 still_clip('idle', 4.0, lambda u: (PB['spine_0'].rotation_euler.__setitem__(0, 0.015 * math.sin(2 * math.pi * 3 * u)), head_chain(0.05 * math.sin(2 * math.pi * u), 0.35 * math.sin(2 * math.pi * u)), tail_wave(u, 0.12)))
@@ -346,6 +409,11 @@ def solve_pitch(z_goal, pre=lambda: None, pmax=1.8):
     else: hi = m
   reset(); return hi, float(tilt)
 # feeding height: grazers crop at the ground; browsers (goats) take shrubs and low branches (body.feed_m)
+if os.environ.get('QR_DEBUG2'):
+  for pp in (-1.0, -0.5, 0.0, 0.5, 1.0, 1.5):
+    print('QRB', [(b.name, [round(x,2) for x in b.head_local], [round(x,2) for x in b.tail_local], [round(x,2) for x in b.matrix_local.to_3x3().col[0]]) for b in arm.bones if b.name in ('spine_2','neck','head','pelvis')]) if pp == -1.0 else None
+    reset(); head_chain(pp); print('QRD2', pp, round(snout_z(), 3), [(n_, round(float(arm.bones[n_].matrix_local.col[0].x), 2), round(float(arm.bones[n_].matrix_local.col[1].z), 2)) for n_ in ('spine_%d' % (ns - 1), 'neck', 'head')])
+  reset()
 FEED = float(B.get('feed_m', 0.04 * H)); dn, dn_tilt = solve_pitch(FEED); notes['graze_pose'] = {'pitch_rad': round(dn, 3), 'chest_tilt_rad': round(dn_tilt, 3)}
 still_clip('graze', 4.0, lambda u: (fore_lower(dn_tilt), head_chain(dn * (0.9 + 0.1 * math.sin(2 * math.pi * 2 * u)), 0.15 * math.sin(2 * math.pi * u)), tail_wave(u, 0.08)))
 # ---- resting and species behaviours (asked for by the life/behaviour sim: lie_rest, ruminate, feed_tear, howl, stalk_walk)
@@ -360,24 +428,64 @@ def _lying(u, breathe=0.012):
   for k_, t_ in tg.items():
     a0 = rest_ank[k_]; f_ = k_[0] == 'F'
     t_.location = (a0.x * 1.35, a0.y + (0.32 if f_ else -0.32) * LEG, a0.z)
-def body_zmin():
+  tail_lie()
+def tail_lie():
+  # a lying animal's tail rests along the ground behind it: a hanging tail (boar, wolf) kept its standing droop and
+  # hit the ground first, so the trunk stopped 20 cm up (lie gate, 11 Dec); lift the chain to level from its root
+  if not tails: return
+  h0 = arm.bones[tails[0]].head_local; t1 = arm.bones[tails[-1]].tail_local; v_ = t1 - h0
+  ang = math.atan2(-v_.z, max(1e-6, math.hypot(v_.x, v_.y)))
+  if ang > 0: PB[tails[0]].rotation_euler.x += sx(tails[0]) * 0.95 * ang
+DOM_ = np.argmax(W, axis=1); HEADV_ = np.isin(DOM_, [gn.index('head'), gn.index('neck')])
+def skin_z():
   bpy.context.view_layer.update(); ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); m_ = ev.to_mesh()
   co = np.empty(len(m_.vertices) * 3, np.float32); m_.vertices.foreach_get('co', co); ev.to_mesh_clear()
-  co = co.reshape(-1, 3) @ np.array(body.matrix_world.to_3x3()).T + np.array(body.matrix_world.translation); return float(co[:, 2].min())
+  return (co.reshape(-1, 3) @ np.array(body.matrix_world.to_3x3()).T + np.array(body.matrix_world.translation))[:, 2]
+LIE_HP = -0.35
 if 'lie_rest' in XC or 'ruminate' in XC:
   # the drop is solved on the deformed skin: skin under the belly (elbows, folded thighs) went 9 cm into the ground
-  # when the trunk came down by the belly height alone (world_rules solids, 11 Dec)
+  # when the trunk came down by the belly height alone (world_rules solids, 11 Dec). Head and neck are left out: a
+  # lying animal holds its head up (the horse's low-carried head stopped the trunk 70 cm up, 11 Dec); the head pitch
+  # is solved after, so the muzzle clears the ground.
   lo_, hi_ = 0.0, drop
   for _ in range(12):
     drop = (lo_ + hi_) / 2; reset(); _lying(0.25, 0.0)
-    if body_zmin() < -0.004 * H: hi_ = drop
+    if skin_z()[~HEADV_].min() < -0.004 * H: hi_ = drop
     else: lo_ = drop
-  drop = lo_; reset(); notes['lie_drop_m'] = round(drop, 3)
+  drop = min(lo_ + 0.02 * H, belly); reset(); _lying(0.25, 0.0); z_ = skin_z(); hit_ = np.where((z_ < -0.004 * H) & ~HEADV_)[0]
+  # what stops the trunk: chest, belly or rump skin = lying; a leg or foot = the legs are not folded (not lying)
+  notes['lie_contact'] = gn[int(np.bincount(DOM_[hit_]).argmax())] if len(hit_) else 'belly_clear'
+  drop = lo_; notes['lie_drop_m'] = round(drop, 3)
+  # head carriage while lying: the snout clears the ground and the head and neck stay out of the folded forelegs.
+  # No one pitch suits every body (a raised head cleared deer and wolf legs but sank an ox's neck 16 cm into its
+  # forelegs; level cleared the ox, world_rules 11 Dec), so each candidate is scored by leg skin that comes within
+  # 1.5% of height of head/neck skin, across the clip's head sway, and the least is kept.
+  from mathutils.kdtree import KDTree
+  LEGV_ = np.where(np.array([gn[int(j)].startswith(('leg_F', 'foot_F')) for j in DOM_]))[0]; HV_ = np.where(HEADV_)[0]
+  def skin_co():
+    bpy.context.view_layer.update(); ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); m_ = ev.to_mesh()
+    co = np.empty(len(m_.vertices) * 3, np.float32); m_.vertices.foreach_get('co', co); ev.to_mesh_clear(); return co.reshape(-1, 3)
+  def close_n(co):
+    kd = KDTree(len(HV_))
+    for i_, j_ in enumerate(HV_): kd.insert(co[j_], i_)
+    kd.balance(); r_ = 0.015 * H / max(1e-9, body.matrix_world.to_scale()[0])
+    return sum(1 for j_ in LEGV_[::max(1, len(LEGV_) // 3000)] if kd.find(co[j_])[2] < r_)
+  best_ = None; score_ = {}
+  for hp_ in (0.4, 0.25, 0.1, -0.1, -0.35, -0.6, -0.85):
+    n_ = 0; ok_ = True
+    for yw_ in (-0.25, 0.0, 0.25):
+      reset(); _lying(0.25, 0.0); head_chain(hp_, yw_); co_ = skin_co()
+      if yw_ == 0.0 and skin_z()[HEADV_].min() <= 0.01 * H: ok_ = False
+      n_ = max(n_, close_n(co_))
+    score_[round(hp_, 2)] = n_ if ok_ else None
+    if ok_ and (best_ is None or n_ < best_[1]): best_ = (hp_, n_)
+  LIE_HP = best_[0] if best_ else -0.6; notes['lie_head_scores'] = score_
+  notes['lie_head_pitch'] = round(LIE_HP, 2); reset()
 if 'lie_rest' in XC:
-  still_clip('lie_rest', 6.0, lambda u: (lying(u), head_chain(0.1 + 0.04 * math.sin(2 * math.pi * u), 0.25 * math.sin(2 * math.pi * u)), tail_wave(u, 0.04)))
+  still_clip('lie_rest', 6.0, lambda u: (lying(u), head_chain(LIE_HP + 0.04 * math.sin(2 * math.pi * u), 0.25 * math.sin(2 * math.pi * u)), tail_wave(u, 0.04), tail_lie()))
 if 'ruminate' in XC:
   # cud chewing ~1.2 chews/s with a sideways grind; the rig has no jaw bone, so the head carries a small lateral grind
-  still_clip('ruminate', 5.0, lambda u: (lying(u), head_chain(0.05 + 0.015 * math.sin(2 * math.pi * 6 * u), 0.04 * math.sin(2 * math.pi * 6 * u)), tail_wave(u, 0.03)))
+  still_clip('ruminate', 5.0, lambda u: (lying(u), head_chain(LIE_HP + 0.015 * math.sin(2 * math.pi * 6 * u), 0.04 * math.sin(2 * math.pi * 6 * u)), tail_wave(u, 0.03), tail_lie()))
 if 'feed_tear' in XC:
   # carcass feeding: snout down at ground level, braced on planted feet, the body pulls back and the head jerks up
   dt, dt_tilt = solve_pitch(0.06 * H, lambda: PB['root'].location.__setitem__(slice(0, 3), wloc('root', (0, 0, -0.08 * HH))))
@@ -398,6 +506,7 @@ bakes = {}
 for name in list(clips):
   rig.animation_data.action = bpy.data.actions[name]
   for k_, t_ in tg.items(): t_.animation_data.action = bpy.data.actions[name + '_ik_' + t_.name]
+  for p_ in POLES.values(): p_.animation_data.action = bpy.data.actions[name + '_pl_' + p_.name]
   sc.frame_start, sc.frame_end = 0, clips[name]['frames'] - 1
   # gates measured here, while IK targets exist: reach (ankle on its mark), slide in stance, ground, stretch
   rest_e = None; me0 = body.data; ed = np.array([e_.vertices[:] for e_ in me0.edges]); r0 = V()
@@ -413,6 +522,12 @@ for name in list(clips):
     if len(pe) == len(r0):
       el = np.linalg.norm(pe[ed[:, 0]] - pe[ed[:, 1]], axis=1); ratio = el[okE] / rl[okE]; st_max.append(float(np.percentile(ratio, 98))); col_min.append(float(np.percentile(ratio, 1)))
       zmins.append(float(pe[:, 2].min()))
+      if st_max[-1] > 2.4:   # where the skin tears: the bones that own the most over-stretched edges
+        hot = ed[okE][ratio > 2.4][:, 0]; bn_ = np.argmax(W[hot], axis=1); u_, c_ = np.unique(bn_, return_counts=True)
+        if os.environ.get('QR_DEBUG3'):
+          hh_ = ed[okE][ratio > 2.4]; print('QRD3', name, f_, len(hh_), 'restlen', np.percentile(rl[okE][ratio > 2.4], [10, 50, 90]).round(4), 'medianrest', round(float(np.median(rl[okE])), 4))
+          for e2 in hh_[::max(1, len(hh_) // 8)]: print('QRD3e', r0[e2[0]].round(3), r0[e2[1]].round(3), pe[e2[0]].round(3), pe[e2[1]].round(3), [gn[int(j)] + ':%.2f' % W[e2[0], j] for j in np.argsort(-W[e2[0]])[:2]], [gn[int(j)] + ':%.2f' % W[e2[1], j] for j in np.argsort(-W[e2[1]])[:2]])
+        worst.setdefault('stretch', []).append((f_, round(st_max[-1], 2), {gn[int(a)]: int(b) for a, b in sorted(zip(u_, c_), key=lambda x: -x[1])[:3]}))
       if zmins[-1] < -0.04 * H: iv = int(np.argmin(pe[:, 2])); worst.setdefault('sink', []).append((f_, round(zmins[-1], 4), gn[int(np.argmax(W[iv]))], [round(float(x), 3) for x in r0[iv]]))
   clips[name]['gate'] = {'reach_err_max': round(max(errs), 3), 'stretch_p98': round(max(st_max), 2) if st_max else None, 'collapse_p1': round(min(col_min), 2) if col_min else None,
                          'ground_min_m': round(min(zmins), 4) if zmins else None, 'snout_z_m': [round(min(hz), 3), round(max(hz), 3)], 'hip_z_m': [round(min(pz), 3), round(max(pz), 3)], 'worst': {k: v[:3] for k, v in worst.items()}}
@@ -435,9 +550,14 @@ for n_, c_ in clips.items():
   if g['stretch_p98'] and g['stretch_p98'] > 2.4: issues.append('%s: skin stretch p98 %.2f > 2.4' % (n_, g['stretch_p98']))
   if g['collapse_p1'] is not None and g['collapse_p1'] < 0.2: issues.append('%s: skin collapses (p1 %.2f < 0.2)' % (n_, g['collapse_p1']))
   if g['ground_min_m'] is not None and g['ground_min_m'] < -0.04 * H: issues.append('%s: sinks into the ground (%.3f m)' % (n_, g['ground_min_m']))
+# lying = the belly is on the ground: hips come down by most of the standing belly clearance (deep-bodied boars and
+# bears have little clearance, so a fixed share of hip height failed them while the belly already touched, 11 Dec)
+PZ_ = float(arm.bones['pelvis'].head_local.z)
+# (the trunk may also come to rest on its chest or rump before the belly touches: cattle brisket, 11 Dec, so the
+# contact bone decides; a leg or foot touching first means the legs never folded)
+LIE_OK = lambda g: (g['hip_z_m'][1] < min(0.88 * PZ_, PZ_ - 0.8 * belly)) or (notes.get('lie_contact', 'leg').split('_')[0] not in ('leg', 'foot') and g['hip_z_m'][1] < PZ_ - 0.45 * belly)
 BEH = {'graze': lambda g: g['snout_z_m'][0] < FEED + 0.11 * H, 'feed_tear': lambda g: g['snout_z_m'][0] < 0.15 * H,
-       'howl': lambda g: g['snout_z_m'][1] > 1.1 * float(arm.bones['head'].tail_local.z), 'lie_rest': lambda g: g['hip_z_m'][1] < 0.75 * float(arm.bones['pelvis'].head_local.z),
-       'ruminate': lambda g: g['hip_z_m'][1] < 0.75 * float(arm.bones['pelvis'].head_local.z)}
+       'howl': lambda g: g['snout_z_m'][1] > 1.1 * float(arm.bones['head'].tail_local.z), 'lie_rest': lambda g: LIE_OK(g), 'ruminate': lambda g: LIE_OK(g)}
 for n_, f_ in BEH.items():
   if n_ in clips and not f_(clips[n_]['gate']): issues.append('%s: pose does not do the behaviour (snout %s m, hips %s m)' % (n_, clips[n_]['gate']['snout_z_m'], clips[n_]['gate']['hip_z_m']))
 if notes['cross_side_leak'] > 0.1: issues.append('heat gave %.0f%% of the weight to the wrong side (removed, but the proxy is suspect)' % (100 * notes['cross_side_leak']))
