@@ -11,6 +11,7 @@ for v in synth real; do
 done
 python3 $S/pick.py $S/cues.json $O/final $O/synth $O/real
 python3 $S/sheet.py $S/cues.json $O/final $R/refs $O/sheet.jpg || true
-python3 $S/export.py $S/cues.json $O/final $O/export --all
-python3 $S/cue_check.py $O/export/manifest.json || true
+python3 $S/export.py $S/cues.json $O/final $O/final/export --all
+python3 $S/cue_check.py $O/final/export/manifest.json || true
 find $O -name "*.wav" -delete   # oggs in export/ are enough for listening; synth wavs are rebuilt locally from the same seeds
+python3 $S/listen.py $S/cues.json $O/final/export $R/refs $O/listen.html || true
