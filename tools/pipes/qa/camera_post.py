@@ -17,17 +17,15 @@ def apply(rgb, strength=1.0, seed=0):
   out = out * (1 - 0.35 * strength) + bl * 0.35 * strength
   # vignetting: cos^4-like falloff, ~25% at the corners
   out *= (1 - 0.25 * strength * r2)[..., None]
-  # in-camera tone: phone/compact JPEG engines stretch each frame's levels (auto contrast). Our renders sat at luma-std
-  # z -2..-3 against real photos in every field variant (woodlab1/2), real scans included. Black/white points from the
-  # 0.5/99.5 luma percentiles, gain capped so a genuinely flat scene stays flat. LEVELS=0 turns it off.
+  # in-camera tone curve: phone/compact JPEG engines apply a strong S-curve. Every field shot (real scans included)
+  # sat at luma std ~0.14 vs ~0.21 for real photos of the same subjects (contrast z -2..-3, woodlab1/2, props22); a
+  # linear levels stretch could not help (shadows already near 0). Fixed soft S-curve about the frame mean (tanh,
+  # shoulders at 0 and 1), gain TONE (1.7; 1 = off). Same curve for controls and items, so the gates stay fair.
   import os
-  lv = float(os.environ.get('LEVELS', '1.0')) * strength
-  if lv > 0:
-    l_ = out @ np.array([0.2126, 0.7152, 0.0722], np.float32); lo_, hi_, m_ = np.percentile(l_, 0.5), np.percentile(l_, 99.5), float(l_.mean())
-    # stretch about the frame mean (metering already set the mean): gain until the 0.5/99.5 points reach 0.02/0.98
-    g_ = min(float(os.environ.get('LEVELS_GAIN', 1.5)), (m_ - 0.02) / max(m_ - lo_, 1e-3), (0.98 - m_) / max(hi_ - m_, 1e-3)); g_ = max(g_, 1.0)
-    st_ = np.clip(m_ + (out - m_) * g_, 0, 1)
-    out = out * (1 - lv) + st_ * lv
+  g_ = 1 + (float(os.environ.get('TONE', '1.7')) - 1) * strength
+  if g_ > 1.0:
+    m_ = float((out @ np.array([0.2126, 0.7152, 0.0722], np.float32)).mean()); A_ = np.where(out > m_, 1 - m_, m_)
+    out = m_ + A_ * np.tanh((out - m_) / np.maximum(A_, 1e-3) * g_)
   # sensor noise: shot noise ~ sqrt(signal) + read noise, partly chroma
   lum = out.mean(-1, keepdims=True); sig = (0.012 * np.sqrt(np.clip(lum, 0, 1)) + 0.004) * strength
   n = rng.standard_normal((h, w, 1)).astype(np.float32) * sig + rng.standard_normal((h, w, 3)).astype(np.float32) * sig * 0.35
