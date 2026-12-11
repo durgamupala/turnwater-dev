@@ -71,3 +71,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Water
 - Open sea: opaque body colour (path tracing can't carry the sun through glass into a volume); far plane below troughs; apply the Ocean modifier at render resolution; HDRI suns are smeared, so add a sharp 0.53 deg sun lamp for glints; capillary ripple bump layer for close water. A finer 40 m grid made it worse.
 - Shore: depth-mixed body (turquoise opaque past ~1.5 m, glass+volume shallower); lacy swash foam; Poly Haven dense_sand reads as pale beach sand (coast_sand_01 grey-brown). Check mid-line code comments: one swallowed the foam link.
+
+## Contents and the one checklist (household, 11 Dec)
+- Problem: items were usable but empty (fridge with nothing in it). Fix: household/contents.py builders (bottle, carton, eggs, cheese, butter, yoghurt, fruit, pan, kettle, soap, sponge, remote, cups, bean jar, plate, glass, cutlery, berries); each is its own node ID_c_<name> with tw {content, kind, uses} and its own moving parts (cap twist, lid hinge/lift/peel). Root tw lists them in `contents`. Prints from labels.py (generic words, made-up barcode). Gate: qa/use_gate.py (tools/pipes/ITEM_CHECKLIST.md).
+- use_gate bug: it took the first node with a `kind` as the root; content nodes carry kind too. Root = kind and not content. Brand check skips words that are a food's own name (an apple is a fruit).
+- Door contents ride on the hinge node and must stay inside the door's swing envelope (fridge: in-door items end before the shelves' FC line). Door bins must be open trays, not solid boxes, or nothing can stand in them.
+- A thick solid glass shell + liquid inside rendered BLACK at max_bounces 8 (light ran out of transmission hops). Fix: drinking glasses as one thin surface, liquid slightly inside; room_shot max/transmission bounces 12. Liquid surfaces must not poke through the container wall.
+- glTF drops hide_render: a tap's water stream showed in every shot. Shots hide *_stream meshes unless USE_STATE=on.
+- room_shot USE_STATE=open must not swing content lids (they keep their own state); open-state views look from the side away from the hinge (VIEW_AZ negative for right-hinged doors).

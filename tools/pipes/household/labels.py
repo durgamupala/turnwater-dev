@@ -62,7 +62,7 @@ d.text((60, 40), 'NATURAL', fill=(70, 120, 50), font=font(72)); d.text((60, 125)
 finish(im, 'yoghurt_wrap'); im = Image.new('RGB', (512, 512), (205, 208, 212)); d = ImageDraw.Draw(im); d.ellipse([20, 20, 492, 492], fill=(222, 225, 228))
 d.text((110, 200), 'PEEL HERE', fill=(70, 120, 50), font=font(48)); finish(im, 'foil_lid', grain=10)
 # egg box: moulded pulp grey with a printed lid panel
-a = np.random.default_rng(3).normal(0, 1, (512, 1024)); a = np.asarray(Image.fromarray(((a - a.min()) / (a.ptp()) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)), np.float32)
+a = np.random.default_rng(3).normal(0, 1, (512, 1024)); a = np.asarray(Image.fromarray(((a - a.min()) / np.ptp(a) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)), np.float32)
 pulp = np.dstack([168 + 0.12 * (a - 128), 160 + 0.12 * (a - 128), 148 + 0.12 * (a - 128)]); im = Image.fromarray(np.clip(pulp, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
 d.rectangle([300, 140, 724, 370], fill=(235, 225, 200)); d.text((340, 170), '6 FREE RANGE', fill=(120, 70, 30), font=font(44)); d.text((340, 240), 'EGGS  medium', fill=(120, 70, 30), font=font(44, False))
 finish(im, 'egg_box', grain=3)

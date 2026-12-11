@@ -181,6 +181,8 @@ ROOT = empty(ID); USES = []; META = {}
 def use_point(name, loc, use, **kw):
   d = {'use': use}; d.update(kw); USES.append(dict(name='use_' + name, **d)); return empty('use_' + name, loc, ROOT, d)
 
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'contents.py')).read())   # CONTENTS + c_* builders
+
 # ---------------------------------------------------------------- procedural textures that have no scan
 def end_grain(n=1024, rings=38, heart=(0.36, 0.22, 0.12), sap=(0.62, 0.48, 0.32), bark=(0.20, 0.15, 0.11), bark_w=0.05, checks=5, grey=0.25):
   """sawn/chopped end of a log: growth rings (eccentric, wobbly), heartwood/sapwood, radial drying checks, bark rim,
@@ -294,6 +296,7 @@ elif RECIPE == 'carved_bowl':
   # mark inner faces (z inside cavity) as a separate seam? keep one material; the inner is darker from use: vertex-free.
   finish_static([o]); info['parts'] += ['body']
   use_point('hold', (0, 0, Hh * 0.5), 'hold', grip='two_hands'); use_point('pour', (R, 0, Hh), 'pour', holds_l=None)
+  Ri = R - wall; c_berries('berries', ROOT, (0, 0, 0), R=Ri * 0.62, zfun=lambda rr: 0.021 + (Hh - 0.022) * (1 - math.sqrt(max(0.0, 1 - (rr / Ri) ** 2))) ** 0.9)
   META.update(era='I', type='bowl')
 
 elif RECIPE == 'hide_bed':
@@ -401,6 +404,7 @@ elif RECIPE == 'hide_bed':
   finish_static(parts); info['parts'] += ['logs', 'fill', 'hides', 'fleece']
   use_point('lie', (0, 0, zf + 0.04), 'lie', head=[-L / 2 + 0.3, 0], length=round(L, 2))
   use_point('sit_edge', (0, -W / 2, 2 * r_log), 'sit', seat_h=round(2 * r_log + 0.02, 3), facing=[0, -1], low=True)
+  CONTENTS.append(dict(id='fleece', name='sheepskin fleece to lie on and pull over', kind='tool', uses=['lie', 'cover'], node=ID + '_fleece'))
   META.update(era='I', type='bed')
 
 elif RECIPE == 'dining_chair':
@@ -518,11 +522,27 @@ elif RECIPE == 'fridge':
     dps.append(mesh_obj(ID + '_%s_liner' % name, bm_box(gw - 0.1, 0.02, gh - 0.08, (xc, 0.004, zc), bevel=0.012), liner, parent=hinge))
     for k in range(bins):
       zb = z_a + 0.12 + k * (dh - 0.3) / max(1, bins - 1) if bins > 1 else z_a + 0.2   # top bin clears the compartment ceiling
-      bmb = bm_box(gw - 0.17, 0.09, 0.07, (xc - 0.025, 0.06, zb), bevel=0.006)   # narrower than the opening on both sides: the free edge swings outward as the door opens
+      bw_ = gw - 0.17; bx_ = xc - 0.025   # narrower than the opening on both sides: the free edge swings outward as the door opens
+      bmb = bmesh.new()   # open-top tray: floor, inner lip (into the cabinet), two ends; things stand IN it
+      for (sx_, sy_, sz_, c_) in ((bw_, 0.09, 0.005, (bx_, 0.06, zb - 0.0325)), (bw_, 0.005, 0.07, (bx_, 0.1025, zb)), (0.005, 0.09, 0.07, (bx_ - bw_ / 2 + 0.0025, 0.06, zb)), (0.005, 0.09, 0.07, (bx_ + bw_ / 2 - 0.0025, 0.06, zb))):
+        bm_merge(bmb, bm_box(sx_, sy_, sz_, c_, bevel=0.002))
       dps.append(mesh_obj(ID + '_%s_bin%d' % (name, k), bmb, liner, parent=hinge))
+      BINS.append((name, k, hinge, Vector((bx_, 0.058, zb - 0.03)) + Vector((hx - px_, hy - py_, 0)), bw_))
     for o in dps: o.location = Vector((hx - px_, hy - py_, 0))
     return hinge
-  door('door_fridge', zsplit, Ht, 3); door('door_freezer', 0.01 + 0.06, zsplit, 0)
+  BINS = []; door('door_fridge', zsplit, Ht, 3); door('door_freezer', 0.01 + 0.06, zsplit, 0)
+  # stocked (owner 11 Dec): drinks stand in the door bins, food on the shelves, all of it usable
+  b0, b1, b2 = [b for b in BINS if b[0] == 'door_fridge']
+  c_bottle('water', b0[2], b0[3] + Vector((-b0[4] / 2 + 0.05, 0, 0)), 1.0)
+  c_carton('milk', 'milk_carton', 'milk', 'carton of whole milk', b0[2], b0[3] + Vector((0.0, 0, 0)), (0, 0, math.pi), cap_rgb=(0.15, 0.35, 0.7))
+  c_carton('juice', 'juice_carton', 'orange juice', 'carton of orange juice', b0[2], b0[3] + Vector((b0[4] / 2 - 0.05, 0, 0)), (0, 0, math.pi), cap_rgb=(0.95, 0.55, 0.1))
+  c_yoghurt('yoghurt', b1[2], b1[3] + Vector((-0.06, 0, 0))); c_butter('butter', b2[2], b2[3] + Vector((-0.04, 0, 0)), (0, 0, 0))
+  sh = [zc0 + 0.25 + 0.0025, zc0 + 0.50 + 0.0025, zc0 + 0.76 + 0.0025]; yf = y0 + FC + 0.09
+  c_eggs('eggs', ROOT, (-0.12, yf + 0.02, sh[1])); c_cheese('cheese', ROOT, (0.1, yf + 0.03, sh[1]), (0, 0, math.radians(-110)))
+  for k, (kd, x_) in enumerate((('apple', -0.16), ('apple', -0.08), ('orange', 0.0), ('orange', 0.08))):
+    c_fruit('%s%d' % (kd, k), kd, ROOT, (x_ + rnd.uniform(-0.01, 0.01), yf + rnd.uniform(-0.01, 0.03), sh[0]))
+  c_yoghurt('yoghurt2', ROOT, (0.15, yf + 0.04, sh[0]))
+  c_bottle('water2', ROOT, (-0.15, yf + 0.12, sh[2]), 1.0)
   empty(ID + '_light_fridge', (0, y0 + 0.12, zc1 - 0.02), ROOT, {'use': 'light', 'on_by': 'door_fridge', 'lumen': 120, 'kelvin': 4000, 'emitter': ID + '_lamp'})
   use_point('open_fridge', (-Wd / 2 + 0.03, y0 - Dd - 0.35, 1.1), 'open', target='door_fridge', reach=0.6)
   use_point('open_freezer', (-Wd / 2 + 0.03, y0 - Dd - 0.35, 0.5), 'open', target='door_freezer', reach=0.6)
@@ -590,6 +610,10 @@ elif RECIPE == 'dining_table':
   use_point('place', (0, 0, TH), 'place', surface=[TL - 0.06, TWd - 0.06], height=TH)
   for k, (x, y, f) in enumerate(((-0.45, -TWd / 2 - 0.25, [0, 1]), (0.45, -TWd / 2 - 0.25, [0, 1]), (-0.45, TWd / 2 + 0.25, [0, -1]), (0.45, TWd / 2 + 0.25, [0, -1]))):
     use_point('eat%d' % k, (x, y, 0), 'eat', facing=f, chair_slot=True)
+  for k, sx in enumerate((-0.45, 0.45)):   # two places laid on the near side
+    c_plate('plate%d' % k, ROOT, (sx, -TWd / 2 + 0.2, TH)); c_cutlery('cutlery%d' % k, ROOT, (sx, -TWd / 2 + 0.2, TH))
+    c_glass('glass%d' % k, ROOT, (sx + 0.16, -TWd / 2 + 0.36, TH))
+  c_cup('mug', ROOT, (0.0, 0.1, TH), (0, 0, 2.2))
   META.update(era='V', type='table', mass_kg=38)
 
 elif RECIPE == 'stove':
@@ -652,6 +676,8 @@ elif RECIPE == 'stove':
   for sx in (-1, 1): mesh_obj(ID + '_door_post%d' % sx, bm_taper_leg((sx * (Wd / 2 - 0.08), -dd - 0.05, dh - 0.05), (sx * (Wd / 2 - 0.08), -dd, dh - 0.05), 0.014, 0.016, round_=True), steel, parent=dr)
   empty(ID + '_light_oven', (cw / 2 - 0.03, -Dp / 2 + 0.1, oz1 - 0.02), ROOT, {'use': 'light', 'on_by': 'use_knob4', 'lumen': 300, 'kelvin': 2800, 'emitter': ID + '_ovenlamp'})
   use_point('open_oven', (0, -Dp / 2 - 0.55, 0.85), 'open', target='door_oven', reach=0.7)
+  (z0x, z0y, _), (z3x, z3y, _) = zones[0], zones[3]
+  c_pan('pan', ROOT, ((z0x - 0.5) * Wd, (z0y - 0.5) * Dp, Ht), (0, 0, math.radians(90))); c_kettle('kettle', ROOT, ((z3x - 0.5) * Wd, (z3y - 0.5) * Dp, Ht), (0, 0, math.radians(-30)))
   META.update(era='VI', type='stove', mass_kg=48, power_w=9000, front=[0, -1])
 
 elif RECIPE == 'tv':
@@ -673,6 +699,7 @@ elif RECIPE == 'tv':
   use_point('switch', (0.0, -0.005, z0 - 0.005), 'switch', target=ID + '_light_screen', press='button')
   empty(ID + '_light_screen', (0, -0.05, z0 + H_ / 2), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 350, 'kelvin': 6500, 'emitter': ID + '_screen', 'screen': True, 'aspect': '16:9'})
   use_point('watch', (0, -2.4, 1.1), 'watch', facing=[0, 1])
+  c_remote('remote', ROOT, (0.36, -0.2, 0.0), ID + '_light_screen', (0, 0, math.radians(12)))
   META.update(era='VI', type='tv', mass_kg=17, power_w=110, front=[0, -1])
 
 elif RECIPE == 'coffee_machine':
@@ -707,6 +734,7 @@ elif RECIPE == 'coffee_machine':
   use_point('switch', (-W_ / 2 + 0.04, -D_ / 2 - 0.012, 0.29), 'switch', target=ID + '_light_lamp', press='rocker')
   empty(ID + '_light_lamp', (-W_ / 2 + 0.04, -D_ / 2 - 0.01, 0.255), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 2, 'kelvin': 1800, 'emitter': ID + '_lamp'})
   use_point('pour', (0, -D_ / 2 - 0.04, gz - 0.05), 'pour', liquid='coffee', ml=40, cup_on=[0, -D_ / 2 - 0.045, 0.028])
+  c_cup('cup', ROOT, (0, -D_ / 2 - 0.045, 0.0275), (0, 0, math.radians(-60)), espresso=True); c_bean_jar('beans', ROOT, (W_ / 2 + 0.08, -0.04, 0.0))
   META.update(era='VI', type='coffee_machine', mass_kg=11, power_w=1300, front=[0, -1])
 
 elif RECIPE == 'sink_unit':
@@ -768,6 +796,7 @@ elif RECIPE == 'sink_unit':
   use_point('wash', (0, yb, Hc - 0.08), 'wash', basin_l=round(bx * by * bd * 1000 * 0.85))
   use_point('lever', (tx + 0.05, ty, Hc + 0.12), 'switch', target=ID + '_lever', press='lift')
   use_point('open_doors', (0, -Dp / 2 - 0.5, 0.5), 'open', target='door_left', reach=0.6)
+  c_soap('soap', ROOT, (-Wd / 2 + 0.075, -0.12, Hc), (0, 0, math.pi / 2)); c_sponge('sponge', ROOT, (Wd / 2 - 0.075, -0.1, Hc), (0, 0, math.pi / 2))
   META.update(era='VI', type='sink', mass_kg=42, front=[0, -1])
 
 elif RECIPE == 'carved_ladle':
@@ -832,8 +861,8 @@ lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] f
 info['size_m'] = [round(hi[i] - lo[i], 3) for i in range(3)]
 info['tris'] = {lvl: sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in sc.objects if o.type == 'MESH' and o.name.endswith('_LOD%d' % lvl)) for lvl in range(3)}
 meta = META
-ROOT['tw'] = json.dumps(dict(kind='household', id=ID, recipe=RECIPE, size_m=info['size_m'], uses=USES, made_by='household/make.py', sources=sorted(set(info['sources'])), **meta))
-info['meta'] = meta; info['uses'] = USES
+ROOT['tw'] = json.dumps(dict(kind='household', id=ID, recipe=RECIPE, size_m=info['size_m'], uses=USES, contents=CONTENTS, made_by='household/make.py', sources=sorted(set(info['sources'])), **meta))
+info['meta'] = meta; info['uses'] = USES; info['contents'] = [c['id'] for c in CONTENTS]
 for o in sc.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '_bl.glb')))

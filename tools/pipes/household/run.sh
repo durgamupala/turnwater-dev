@@ -25,6 +25,9 @@ while read id rec room place dens uses; do
   $BL -b -P $Q/prop_shot.py -- $R/final/${id}_bl.glb $TEX $SKY $R/final/shots/${id}_studio.png late_afternoon 640 studio > $R/final/shots/${id}_studio.log 2>&1 || true
   UPMASK=1 $BL -b -P $Q/prop_shot.py -- $R/final/${id}_bl.glb $TEX $SKY $R/final/shots/${id}_field.png late_afternoon 640 > $R/final/shots/${id}_field.log 2>&1 || true
   UPMASK=1 ROOM=$room PLACE=$place SAMPLES=256 $BL -b -P $P/room_shot.py -- $R/final/${id}_bl.glb $R/final/shots/${id}_room.png 720 > $R/final/shots/${id}_room.log 2>&1 || true
+  # in-use shot for the owner sheet (not gated): doors open / lights on, contents visible
+  ust=$(python3 -c "import json;u={x.get('use') for x in json.load(open('$R/final/${id}_make.json')).get('uses',[])};print('open' if 'open' in u else ('on' if 'switch' in u else ''))" 2>/dev/null)
+  [ -n "$ust" ] && USE_STATE=$ust VIEW_AZ=$([ "$ust" = open ] && echo -38 || echo 32) ROOM=$room PLACE=$place SAMPLES=256 $BL -b -P $P/room_shot.py -- $R/final/${id}_bl.glb $R/final/shots/${id}_inuse.png 720 > $R/final/shots/${id}_inuse.log 2>&1 || true
   ls $R/final/shots/${id}_*.png 2>/dev/null | tr '\n' ' '; echo
   # usable
   $BL -b -P $P/use_check.py -- $R/final/${id}_bl.glb $R/final/use/${id}_check.json 2>&1 | grep '^USE_CHECK' | cut -c1-300 || echo "USE_CHECK FAIL $id"

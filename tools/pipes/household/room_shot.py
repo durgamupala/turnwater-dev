@@ -24,7 +24,7 @@ try:
   sc.cycles.device = 'GPU'
 except Exception: pass
 sc.cycles.samples = int(os.environ.get('SAMPLES', '160')); sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = RES
-sc.cycles.max_bounces = 8; sc.cycles.diffuse_bounces = 5
+sc.cycles.max_bounces = 12; sc.cycles.diffuse_bounces = 5; sc.cycles.transmission_bounces = 12   # glass + liquid need ~6 transmission hops
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
 def api(p): return json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/' + p, headers=UA), timeout=60).read())
 def get(u, p):
@@ -77,7 +77,7 @@ lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] f
 US = os.environ.get('USE_STATE', '')
 for o in obs:
   t_ = json.loads(o['tw']) if isinstance(o.get('tw'), str) else {}
-  if US == 'open' and t_.get('use') == 'open' and t_.get('joint') == 'hinge':
+  if US == 'open' and t_.get('use') == 'open' and t_.get('joint') == 'hinge' and '_c_' not in o.name:   # contents keep their own state
     o.rotation_mode = 'XYZ'; ax = t_.get('axis', [0, 0, 1]); a_ = math.radians(t_.get('open_deg', 90)) * 0.85
     o.rotation_euler = (ax[0] * a_, ax[1] * a_, ax[2] * a_)
   if US == 'on' and t_.get('use') == 'light':
@@ -90,6 +90,8 @@ for o in obs:
     L_ = bpy.data.objects.new('use_light', bpy.data.lights.new('use_light', 'POINT')); sc.collection.objects.link(L_)
     L_.data.energy = t_.get('lumen', 800) / 683 * 4 * math.pi / 0.15 * 0.08; L_.data.color = (1.0, 0.72, 0.45) if t_.get('kelvin', 2700) < 3500 else (1, 0.95, 0.9)
     L_.data.shadow_soft_size = 0.03; L_.location = o.matrix_world.translation
+for o in obs:   # running water shows only when switched on (glTF drops hide_render)
+  if o.type == 'MESH' and '_stream' in o.name and US != 'on': o.hide_render = True
 bpy.context.view_layer.update()
 front = meta.get('front')   # [x, y] direction the item's front faces (fridge: [0,-1]); camera stands on that side
 if PLACE == 'floor' and front: PLACE = 'wall'

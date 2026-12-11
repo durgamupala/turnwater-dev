@@ -1,35 +1,331 @@
 {
  "note": "What every item type must offer (owner 11 Dec: every thing usable in its own real way, with what belongs in/with it). uses = use-point kinds the glb must carry (root tw 'uses' or nodes with tw 'use'); any = at least one of these; contents = kinds of contained/accompanying items required (root tw 'contents' list, each with its own 'uses'); content_kinds_any lists alternatives. Types not listed fall back to '_default'. Add a type here the first time a pipeline makes one.",
  "verbs": {
-  "drink": ["open", "pour", "drink"],
-  "food": ["eat"],
-  "food_prep_any": ["peel", "cut", "slice", "cook", "crack", "spread", "unwrap", "open"],
-  "tool": ["hold"]
+  "drink": [
+   "open",
+   "pour",
+   "drink"
+  ],
+  "food": [
+   "eat"
+  ],
+  "food_prep_any": [
+   "peel",
+   "cut",
+   "slice",
+   "cook",
+   "crack",
+   "spread",
+   "unwrap",
+   "open"
+  ],
+  "tool": [
+   "hold"
+  ]
  },
  "types": {
-  "_default": {"uses_any": ["sit", "lie", "open", "switch", "hold", "pour", "place", "cook", "wash", "watch", "eat", "drink", "grind", "store", "drive", "ride", "carry", "wear", "play", "read", "write"]},
-  "fridge": {"uses": ["open", "light", "store"], "contents": {"drink": 2, "food": 3}},
-  "freezer": {"uses": ["open", "store"], "contents": {"food": 2}},
-  "stove": {"uses": ["cook", "switch", "open"], "contents_any": {"tool": ["pan", "pot", "kettle"]}},
-  "sink": {"uses": ["wash", "switch", "open"], "contents_any": {"tool": ["soap", "sponge", "brush"]}},
-  "table": {"uses": ["place", "eat"], "contents_any": {"tool": ["plate", "cup", "bowl", "glass"]}},
-  "coffee_machine": {"uses": ["switch", "pour"], "contents_any": {"tool": ["cup", "mug"], "food": ["coffee beans", "ground coffee"]}},
-  "tv": {"uses": ["switch", "watch"], "contents_any": {"tool": ["remote"]}},
-  "lamp": {"uses": ["switch", "light"]},
-  "chair": {"uses": ["sit"]},
-  "stool": {"uses": ["sit"]},
-  "bed": {"uses": ["lie"], "contents_any": {"tool": ["pillow", "blanket", "fleece", "fur"]}},
-  "bowl": {"uses": ["hold", "pour"], "contents_any": {"food": ["porridge", "berries", "nuts", "grain", "stew", "fruit"]}},
-  "ladle": {"uses": ["hold", "pour"]},
-  "drink": {"uses": ["open", "pour", "drink"]},
-  "food": {"uses_any_prep": true, "uses": ["eat"]},
-  "car": {"uses": ["drive", "open", "sit", "switch", "light"], "features": ["music", "cup_holder", "seat_belt", "horn", "wipers", "mirrors"]},
-  "truck": {"uses": ["drive", "open", "sit", "switch", "light"], "features": ["music", "cup_holder", "horn", "mirrors"]},
-  "motorcycle": {"uses": ["ride", "switch", "light"], "features": ["horn", "mirrors", "stand"]},
-  "bicycle": {"uses": ["ride"], "features": ["bell", "brake"]},
-  "boat": {"uses": ["drive", "sit"], "features": ["anchor", "light"]},
-  "aircraft": {"uses": ["drive", "open", "sit", "switch", "light"], "features": ["seat_belt", "radio"]},
-  "building": {"uses": ["open"], "features": ["door"]}
+  "_default": {
+   "uses_any": [
+    "sit",
+    "lie",
+    "open",
+    "switch",
+    "hold",
+    "pour",
+    "place",
+    "cook",
+    "wash",
+    "watch",
+    "eat",
+    "drink",
+    "grind",
+    "store",
+    "drive",
+    "ride",
+    "carry",
+    "wear",
+    "play",
+    "read",
+    "write"
+   ]
+  },
+  "fridge": {
+   "uses": [
+    "open",
+    "light",
+    "store"
+   ],
+   "contents": {
+    "drink": 2,
+    "food": 3
+   }
+  },
+  "freezer": {
+   "uses": [
+    "open",
+    "store"
+   ],
+   "contents": {
+    "food": 2
+   }
+  },
+  "stove": {
+   "uses": [
+    "cook",
+    "switch",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "pan",
+     "pot",
+     "kettle"
+    ]
+   }
+  },
+  "sink": {
+   "uses": [
+    "wash",
+    "switch",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "soap",
+     "sponge",
+     "brush"
+    ]
+   }
+  },
+  "table": {
+   "uses": [
+    "place",
+    "eat"
+   ],
+   "contents_any": {
+    "tool": [
+     "plate",
+     "cup",
+     "bowl",
+     "glass"
+    ]
+   }
+  },
+  "coffee_machine": {
+   "uses": [
+    "switch",
+    "pour"
+   ],
+   "contents_any": {
+    "tool": [
+     "cup",
+     "mug"
+    ],
+    "ingredient": [
+     "coffee beans",
+     "ground coffee"
+    ]
+   }
+  },
+  "tv": {
+   "uses": [
+    "switch",
+    "watch"
+   ],
+   "contents_any": {
+    "tool": [
+     "remote"
+    ]
+   }
+  },
+  "lamp": {
+   "uses": [
+    "switch",
+    "light"
+   ]
+  },
+  "chair": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "stool": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "bed": {
+   "uses": [
+    "lie"
+   ],
+   "contents_any": {
+    "tool": [
+     "pillow",
+     "blanket",
+     "fleece",
+     "fur"
+    ]
+   }
+  },
+  "bowl": {
+   "uses": [
+    "hold",
+    "pour"
+   ],
+   "contents_any": {
+    "food": [
+     "porridge",
+     "berries",
+     "nuts",
+     "grain",
+     "stew",
+     "fruit"
+    ]
+   }
+  },
+  "ladle": {
+   "uses": [
+    "hold",
+    "pour"
+   ]
+  },
+  "drink": {
+   "uses": [
+    "open",
+    "pour",
+    "drink"
+   ]
+  },
+  "food": {
+   "uses_any_prep": true,
+   "uses": [
+    "eat"
+   ]
+  },
+  "car": {
+   "uses": [
+    "drive",
+    "open",
+    "sit",
+    "switch",
+    "light"
+   ],
+   "features": [
+    "music",
+    "cup_holder",
+    "seat_belt",
+    "horn",
+    "wipers",
+    "mirrors"
+   ]
+  },
+  "truck": {
+   "uses": [
+    "drive",
+    "open",
+    "sit",
+    "switch",
+    "light"
+   ],
+   "features": [
+    "music",
+    "cup_holder",
+    "horn",
+    "mirrors"
+   ]
+  },
+  "motorcycle": {
+   "uses": [
+    "ride",
+    "switch",
+    "light"
+   ],
+   "features": [
+    "horn",
+    "mirrors",
+    "stand"
+   ]
+  },
+  "bicycle": {
+   "uses": [
+    "ride"
+   ],
+   "features": [
+    "bell",
+    "brake"
+   ]
+  },
+  "boat": {
+   "uses": [
+    "drive",
+    "sit"
+   ],
+   "features": [
+    "anchor",
+    "light"
+   ]
+  },
+  "aircraft": {
+   "uses": [
+    "drive",
+    "open",
+    "sit",
+    "switch",
+    "light"
+   ],
+   "features": [
+    "seat_belt",
+    "radio"
+   ]
+  },
+  "building": {
+   "uses": [
+    "open"
+   ],
+   "features": [
+    "door"
+   ]
+  }
  },
- "brands": ["coca", "pepsi", "nestle", "samsung", "lg ", "bosch", "whirlpool", "siemens", "miele", "philips", "sony", "panasonic", "ikea", "nespresso", "delonghi", "breville", "smeg", "frigidaire", "hisense", "apple", "google", "toyota", "ford", "bmw", "mercedes", "audi", "tesla", "honda", "yamaha", "nike", "adidas", "heinz", "kellogg", "danone", "tropicana", "evian", "volvic", "red bull", "starbucks"]
+ "brands": [
+  "coca",
+  "pepsi",
+  "nestle",
+  "samsung",
+  "lg ",
+  "bosch",
+  "whirlpool",
+  "siemens",
+  "miele",
+  "philips",
+  "sony",
+  "panasonic",
+  "ikea",
+  "nespresso",
+  "delonghi",
+  "breville",
+  "smeg",
+  "frigidaire",
+  "hisense",
+  "apple",
+  "google",
+  "toyota",
+  "ford",
+  "bmw",
+  "mercedes",
+  "audi",
+  "tesla",
+  "honda",
+  "yamaha",
+  "nike",
+  "adidas",
+  "heinz",
+  "kellogg",
+  "danone",
+  "tropicana",
+  "evian",
+  "volvic",
+  "red bull",
+  "starbucks"
+ ]
 }
