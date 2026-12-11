@@ -76,6 +76,8 @@ while read id c size tris; do
   UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
   $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id $c"
   $BL -b -P $Q/blotch_audit.py -- $d/audit.json $d/fit/${id}_bl.glb > $d/audit.log 2>&1 || echo "AUDIT FAIL $id $c"
+  BLENDER_CMD=${BLENDER_CMD:-$BL} $BL -b -P $Q/world_rules.py -- $d/fit/world.json $d/fit/${id}_bl.glb item > $d/world.log 2>&1 || echo "WORLD FAIL $id $c"   # real-world rules (solids, rest, stable)
+  grep -h WORLD_RULES $d/world.log | tail -1
   echo "OK $id $c $(grep -o '"verdict": "[A-Z]*"' $d/fit/fit.json | tail -1)"
 done < $R/todo.txt
 elif [ "${RESHOOT:-0}" = 1 ]; then   # PHOTO_ONLY=1 RESHOOT=1: same models, new field shots + crops (e.g. another BACKPLATE)
@@ -202,7 +204,7 @@ for it in json.load(open(R + '/items.json'))['props']:
     gates = {'photo': 'PASS' if pr.get('verdict') == 'PASS' or (pr.get('verdict') and not pis) else 'FAIL' if pr.get('verdict') else None,
              'colour': (cr or {}).get('verdict'), 'top': (tp or {}).get('verdict'), 'sheen': (sh or {}).get('verdict') if sh else None,
              'paste': (pg or {}).get('verdict'), 'patches': (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else 'PASS' if all((x.get('blotch_after', 0) < 0.01 and x.get('patches_after', 0) < 0.01) for x in dls) else 'FAIL') if dl is not None else None,
-             'use': fit.get('verdict')}
+             'use': fit.get('verdict'), 'world': (json.load(open(d + '/fit/world.json')).get('verdict') if os.path.exists(d + '/fit/world.json') else None)}
     if inv:
       gates['photo'] = 'PASS' if cro and not cis else 'FAIL'   # materials vs real close-up photos
       asm_ = json.load(open(d + '/fit/assembly.json')) if os.path.exists(d + '/fit/assembly.json') else None

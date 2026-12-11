@@ -92,6 +92,13 @@ if len(H) >= 3:
   rep['rules']['stable'] = {'com': [round(x, 3) for x in com], 'tip_deg': round(tip, 1), 'footprint_pts': len(H), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
 else:
   rep['rules']['stable'] = {'com': [round(x, 3) for x in com], 'issues': ['touches the ground at a point or line only'], 'verdict': 'FAIL' if KIND != 'figure' else 'NOTE'}
+# held aloft (highward thread 11 Dec): a thing that floats by a checked physical cause (tw.held_by: 'buoyancy' =
+# vacuum-cell or gas lift that its pipeline's physics gate proved carries it with margin) is not judged as resting on
+# the ground: rest/stable become NOTE. Anything else that floats still FAILS.
+HB = extras.get('held_by') if isinstance(extras, dict) else None
+if HB in ('buoyancy',) and extras.get('held_by_checked'):
+  for k_ in ('rest', 'stable'):
+    if rep['rules'][k_]['verdict'] == 'FAIL': rep['rules'][k_]['verdict'] = 'NOTE'; rep['rules'][k_]['issues'] = ['held aloft by %s (%s)' % (HB, extras.get('held_by_checked'))] + rep['rules'][k_]['issues']
 # --- buildings and containers reuse their own gates
 if KIND == 'building':
   uj = OUT + '.usable.json'; log = run('usable.py', [G, uj])

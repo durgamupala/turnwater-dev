@@ -318,6 +318,18 @@ def paperglider():
     me.uv_layers.new(); log_uv(o); finish(o, paper)
   USE.append(('hold', 0.02 * s, 0.0, kh * 0.5)); USE.append(('throw', 0.02 * s, 0.0, kh * 0.5))
   feat('keel_grip', 'control', V3((0.02 * s, 0, kh * 0.5)), does='pinch the keel, throw level and it glides')
+  # at rest a dart lies on its tail crease, tipped over onto one wing tip, nose crease down: three contacts (left
+  # on the crease alone it touches the table at a point and rolls over)
+  bpy.context.view_layer.update(); W_ = lambda: [o.matrix_world @ v.co for o in parts for v in o.data.vertices]
+  P_ = W_(); tail = min(P_, key=lambda q: q.z); piv = V3((tail.x, 0, tail.z))
+  th = min(math.atan2(q.z - piv.z, q.y) for q in P_ if q.y > 0.02 * s)   # smallest roll that lands a +y point
+  Mr = Matrix.Translation(piv) @ Matrix.Rotation(-th, 4, 'X') @ Matrix.Translation(-piv)
+  for o in parts: o.matrix_world = Mr @ o.matrix_world
+  feat_xf(Mr); bpy.context.view_layer.update(); P_ = W_()
+  ph = min(math.atan2(q.z - piv.z, q.x - piv.x) for q in P_ if q.x - piv.x > 0.3 * Lp)   # then nose down about the trailing contacts
+  Mq = Matrix.Translation(piv) @ Matrix.Rotation(ph, 4, 'Y') @ Matrix.Translation(-piv)
+  for o in parts: o.matrix_world = Mq @ o.matrix_world
+  feat_xf(Mq)
 
 
 # ------------------------------------------------------------------------------------------------------------ lift hull
@@ -455,7 +467,7 @@ def skyskiff():
   for sy in (1, -1):   # rubbing strake along the sheer: a real edge where deck meets side
     tube([V3((x_, sy * (hw_(x_) + 0.01), zt_(x_) - 0.05)) for x_ in [xb + 0.05 + (Ls - 0.35) * k / 15 for k in range(16)]], 0.028, carbon, taper=0.0, seg=8, wide=1.0, tall=1.6)
   for sy in (1, -1):   # skids on struts
-    tube([V3((xb + 0.6, sy * 0.55, 0.04)), V3((0, sy * 0.6, 0.03)), V3((xn - 0.7, sy * 0.55, 0.04)), V3((xn - 0.4, sy * 0.5, 0.16))], 0.035, steel, taper=0.0, seg=10, wide=1.0, tall=1.0)
+    tube([V3((xb + 0.5 + (xn - 1.3 - xb) * q / 6, sy * 0.57, 0.035)) for q in range(7)] + [V3((xn - 0.55, sy * 0.53, 0.08)), V3((xn - 0.4, sy * 0.5, 0.18))], 0.035, steel, taper=0.0, seg=10, wide=1.0, tall=1.0)   # flat skids: the whole run rests on the pad
     for x_ in (-0.9, 0.9): bar(V3((x_, sy * 0.58, 0.05)), V3((x_, sy * 0.35, zk + 0.05)), 0.03, steel, sides=8)
   for sy in (1, -1):
     lp = V3((xn - 0.25, sy * 0.25, zt_(xn - 0.25) - 0.08)); panel(lp, (0.06, 0.16, 0.06), lens, bevel=0.4)
@@ -672,10 +684,11 @@ def hangglider():
   steel_tube(V3((xn, 0, zk)), V3((xn - c0, 0, zk)), 0.025, alu, sides=10)   # keel
   for t_ in tips: steel_tube(V3((xn, 0, zk)), t_, 0.028, alu, sides=10)
   xc = xn - le * math.cos(half) * 0.48; steel_tube(V3((xc, -b * 0.24, zk + 0.06)), V3((xc, b * 0.24, zk + 0.06)), 0.03, alu, sides=10)   # crossbar
-  kp = V3((xc + 0.2, 0, zk + 1.1)); steel_tube(V3((xc + 0.2, 0, zk)), kp, 0.02, alu, sides=8)
+  xa = xn - 0.55 * c0   # hang point / control-frame apex near the centre of mass
+  kp = V3((xa, 0, zk + 1.1)); steel_tube(V3((xa, 0, zk)), kp, 0.02, alu, sides=8)
   for t_ in tips + [V3((xn, 0, zk)), V3((xn - c0, 0, zk))]: steel_tube(kp, t_, 0.003, dark, sides=4)   # top wires
   # control frame: two downtubes to a base bar, wires to nose and tail
-  bb = [V3((xc + 0.5, sy * 0.7, zk - 1.45)) for sy in (-1, 1)]; ap = V3((xc + 0.2, 0, zk))
+  bb = [V3((xa + 0.3, sy * 0.7, zk - 1.45)) for sy in (-1, 1)]; ap = V3((xa, 0, zk))
   for p_ in bb: steel_tube(ap, p_, 0.02, alu, sides=8)
   steel_tube(bb[0], bb[1], 0.022, alu, sides=8); panel((bb[0] + bb[1]) / 2, (0.08, 0.5, 0.05), dark, bevel=0.3)
   for p_ in bb:
@@ -692,13 +705,20 @@ def hangglider():
     g_.append(row)
   sheet_grid(g_, sail, 0.004, 'sail')
   # prone harness hanging from the hang point
-  hp = V3((xc + 0.15, 0, zk - 0.95)); steel_tube(V3((xc + 0.2, 0, zk)), hp, 0.008, dark, sides=4)
+  hp = V3((xa - 0.05, 0, zk - 0.95)); steel_tube(V3((xa, 0, zk)), hp, 0.008, dark, sides=4)
   g2_ = [[hp - V3((0.1, 0, 0.18)) + V3((-0.85 + 1.7 * u, 0.21 * (0.6 + 0.4 * math.sin(math.pi * u)) * math.cos(a_), 0.13 * (0.6 + 0.4 * math.sin(math.pi * u)) * math.sin(a_))) for a_ in [2 * math.pi * q / 12 for q in range(13)]] for u in [k / 8 for k in range(9)]]
   sheet_grid(g2_, harn, 0.004, 'harness')   # a fabric pod, not a solid block (weighed as equipment)
   feat('harness_belt', 'control', hp - V3((0.1, 0, 0.05)), reach_from='fly', tags=['seat_belt'], does='leg and chest straps; carabiner to the hang loop')
   feat('reserve_chute', 'control', hp - V3((-0.55, 0, 0.2)), reach_from='fly', tags=['handle'], does='throw handle for the reserve parachute')
   USE.append(('fly', hp.x - 0.1, 0.0, hp.z)); USE.append(('carry', xc, 0.0, zk - 0.2)); USE.append(('hold', bb[0].x, 0.0, bb[0].z))
   for p_ in bb: panel(p_ - V3((0, 0, 0.07)), (0.12, 0.12, 0.06), dark, bevel=0.3)   # base bar wheels-off pads: it stands on its base bar and nose
+  # at rest a flex wing sits on its base bar with the nose down on the ground (left level it would tip back onto its
+  # keel): pitch everything about the base-bar pads until the nose touches
+  pv = V3((bb[0].x, 0, bb[0].z - 0.1)); nz = V3((xn, 0, zk)) - pv; ph = math.atan2(nz.z + 0.008, nz.x)   # nose tubes (r 25-28 mm) just touch
+  Mp = mathutils.Matrix.Translation(pv) @ mathutils.Matrix.Rotation(ph, 4, 'Y') @ mathutils.Matrix.Translation(-pv)
+  bpy.context.view_layer.update()
+  for o in parts: o.matrix_world = Mp @ o.matrix_world
+  feat_xf(Mp)
 
 
 {'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza, 'skydock': skydock, 'hangglider': hangglider}[F['form']]()

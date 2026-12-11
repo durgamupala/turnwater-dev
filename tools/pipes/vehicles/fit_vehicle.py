@@ -321,6 +321,8 @@ tw_feats = sorted({f['name'] for f in feat_rep} | {t_ for f in feats for t_ in f
 tw = {'kind': 'invention' if F['form'] == 'assembly' else 'vehicle', 'type': F.get('item_type', E.get('name', F['form'])), 'uses': tw_uses, 'features': tw_feats, 'contents': F.get('contents', []),
       'feature_detail': feat_rep}
 if asm: tw['assembly'] = {'parts': asm['parts'], 'fasteners': [{k_: f_[k_] for k_ in ('joint', 'kind', 'a', 'b', 'grip_m', 'd_m', 'material', 'mass_kg')} for f_ in asm['fasteners']], 'motion': asm['motion'], 'mass_kg': asm['mass_kg'], 'build': asm['verdict']}
+if func.get('how') == 'floats_in_air' and func.get('spare_kg', -1) > 0:   # qa/world_rules.py: a checked physical cause for floating
+  tw['held_by'] = 'buoyancy'; tw['held_by_checked'] = 'lift %s kg, spare %s kg at %s m' % (func.get('lift_kg'), func.get('spare_kg'), func.get('altitude_m'))
 extras['tw'] = tw
 root = bpy.data.objects.new(it['id'], None); bpy.context.scene.collection.objects.link(root)
 for o in lods: o.parent = root
