@@ -52,6 +52,15 @@ def _get(url, tries=6):
       if k == tries - 1: raise
       time.sleep(min(300, 15 * 2 ** k))
 def commons(q, n):
+  # 'a | b | c' = union of several searches (11 Dec: 'open sea surface' alone returned SST maps and frozen Azov ice)
+  if ' | ' in q:
+    out = []; seen = set()
+    for qq in q.split(' | '):
+      for t, u in _commons1(qq.strip(), n):
+        if t not in seen: seen.add(t); out.append((t, u))
+    return out[:2 * n]
+  return _commons1(q, n)
+def _commons1(q, n):
   # fewer than 8 hits: retry with the query shortened from the front ("replica prehistoric wooden wheel" ->
   # "prehistoric wooden wheel" -> "wooden wheel"), so every pipeline gets a reference set
   words = q.split(); best = []
@@ -103,11 +112,12 @@ def temb(texts):
   _load(); tok = open_clip.get_tokenizer('ViT-L-14')
   with torch.no_grad(): t = model.encode_text(tok(texts).to(dev))
   return (t / t.norm(dim=-1, keepdim=True)).cpu().numpy()
-def on_topic(P, query):
+def on_topic(P, query, neg=()):
   """indices of reference photos that actually show the subject (10 Dec, from the invention thread: Commons returned
   pavilions and drawings for 'ancient wooden trough'). Zero-shot: the photo must match 'a photo of <query>' better
   than generic off-topic captions."""
-  T = temb(['a photo of ' + query, 'a drawing, diagram, map or illustration', 'a building or landscape', 'text or a document', 'a group of people'])
+  query = query.split(' | ')[0]   # the first alternative names the subject
+  T = temb(['a photo of ' + query, 'a drawing, diagram, map or illustration', 'a building or landscape', 'text or a document', 'a group of people'] + list(neg))   # neg: item-specific look-alikes (frozen sea for open sea)
   sc_ = 100 * P @ T.T; pr = np.exp(sc_ - sc_.max(1, keepdims=True)); pr /= pr.sum(1, keepdims=True)
   return [i for i in range(len(P)) if pr[i, 0] >= 0.5 or ('building' in query or 'house' in query or 'landscape' in query or 'aerial' in query or 'valley' in query) and pr[i, 0] + pr[i, 2] >= 0.6]
 def dedupe(P):
@@ -139,12 +149,14 @@ if __name__ == '__main__':
    try: ph = commons(s['query'], s.get('n', 24))
    except Exception as e: print('COMMONS_FAIL', s['id'], repr(e)[:80]); ph = []
    ims = []; used = []
+   NT = [w.lower() for w in s.get('not_title', [])]   # title words that mark off-subject hits (ice, temperature, map)
+   ph = [(t, u) for t, u in ph if not any(w in t.lower() for w in NT)]
    for t, u in ph:
      try: ims.append(fetch(u)); used.append(t)
      except Exception: pass
    if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
    P = emb(ims); kk = dedupe(P); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
-   kk = on_topic(P, s['query']); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
+   kk = on_topic(P, s['query'], s.get('not', [])); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
    if len(ims) < 8: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
    c = P.mean(0)
    loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others

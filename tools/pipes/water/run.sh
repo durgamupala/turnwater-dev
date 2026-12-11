@@ -12,8 +12,12 @@ done; done
 python3 - $R $N > $R/photo_items.json <<'PY'
 import json, sys, os
 R, N = sys.argv[1], int(sys.argv[2])
-Q = {'sea': 'open sea surface', 'shore': 'waves on a sandy beach', 'river': 'lowland river'}   # sea = open water seen from a boat, not breaking surf (that is the shore scene)
-print(json.dumps([{'id': '%s_%d' % (k, s), 'query': q, 'n': 30, 'renders': ['%s/shots/%s_%d.png' % (R, k, s)]}
+Q = {'sea': 'open sea surface | ocean waves | sea waves sunlight | open ocean water', 'shore': 'waves on a sandy beach | beach waves | surf on a sandy beach', 'river': 'lowland river | river bank trees | slow river'}
+# 11 Dec: the sea set was mostly SST anomaly maps and frozen Sea of Azov ice; these drop such hits by title and by CLIP
+NOT = {'sea': ['frozen sea ice', 'a map, chart or satellite image', 'a ship or boat', 'a harbour or coastline with buildings'],
+       'shore': ['a map, chart or satellite image', 'a ship or boat', 'a city or buildings'], 'river': ['a map, chart or satellite image', 'a city or buildings', 'a boat']}
+NT = ['ice', 'frozen', 'temperature', 'anomaly', 'map', 'missile', 'nasa', 'satellite', 'chart', 'diagram', 'hyperwall', 'swot', 'port of']   # sea = open water seen from a boat, not breaking surf (that is the shore scene)
+print(json.dumps([{'id': '%s_%d' % (k, s), 'query': q, 'n': 30, 'not': NOT[k], 'not_title': NT, 'renders': ['%s/shots/%s_%d.png' % (R, k, s)]}
                   for k, q in Q.items() for s in range(1, N + 1) if os.path.exists('%s/shots/%s_%d.png' % (R, k, s))]))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
