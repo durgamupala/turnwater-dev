@@ -6,3 +6,4 @@ hh2@p41: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh2
 hh3@p41: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh3 carved_bowl,sink_unit
 hh4@p41: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh4
 hh5@p41: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh5 carved_bowl,log_stool,hide_bed,carved_ladle
+hh6@p42: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh6 fridge,stove,sink_unit,tv,coffee_machine,table_lamp,dining_chair,dining_table
