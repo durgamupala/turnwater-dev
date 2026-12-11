@@ -127,9 +127,10 @@ for u in meta.get('uses', []):
     while lt is not None and hops < 4:
       t_ = tw(lt) or {}
       if t_.get('emitter'): em = next((o for o in lod0 if o.name.startswith(t_['emitter'])), None); break
+      if t_.get('use') == 'water': em = next((o for o in lod0 if under(o, lt)), None); break   # tap: a water stream mesh the game shows when on
       if lt.type == 'MESH': em = lt; break
       nxt = t_.get('target'); lt = next((o for o in objs if o.name == nxt or o.name == nxt + '_LOD0'), None) if nxt else None; hops += 1
-    has_em = bool(em and any(sl.material and sl.material.use_nodes and any(n.type == 'BSDF_PRINCIPLED' and 'Emission Color' in n.inputs for n in sl.material.node_tree.nodes) for sl in em.material_slots))
+    has_em = bool(em and (em.name.split('_LOD')[0].endswith('_stream') or any(sl.material and sl.material.use_nodes and any(n.type == 'BSDF_PRINCIPLED' and 'Emission Color' in n.inputs for n in sl.material.node_tree.nodes) for sl in em.material_slots)))
     pt = next(o for o in objs if o.name == key).matrix_world.translation; nd = AB.find_nearest(pt)
     r = {'light': bool(lt), 'emitter': em.name if em else None, 'emissive_material': has_em, 'press_dist_m': round((nd[0] - pt).length, 3) if nd[0] else None}
     r['pass'] = bool(lt and has_em and nd[0] is not None and (nd[0] - pt).length <= 0.03); rep['checks'][key] = r

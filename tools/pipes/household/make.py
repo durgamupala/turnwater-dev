@@ -142,6 +142,18 @@ def bm_taper_leg(p0, p1, w0, w1, bevel=0.003, round_=False, seg=12):
     bm.faces.new(rows[1]); bm.faces.new(rows[0][::-1])
     if bevel > 0: bmesh.ops.bevel(bm, geom=bm.edges[:] + bm.verts[:], offset=bevel, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
   return bm
+def bm_tube(pts, r, seg=16, caps=True):
+  """one continuous tube swept along a polyline (frames carried along the path): no gaps or beads at the joints"""
+  bm = bmesh.new(); rows = []; prev_n = None
+  for i, p in enumerate(pts):
+    t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+    if prev_n is None: prev_n = t.orthogonal().normalized()
+    n = (prev_n - t * prev_n.dot(t)).normalized(); b = t.cross(n); prev_n = n
+    rows.append([bm.verts.new(p + (n * math.cos(2 * math.pi * k / seg) + b * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)])
+  for j in range(len(rows) - 1):
+    for k in range(seg): bm.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+  if caps: bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+  return bm
 def bm_lathe(prof, seg=64, rfun=None, closed_top=False):
   """surface of revolution through profile [(r, z), ...] (outer surface bottom->top, then inner back down if given).
   rfun(theta, z, r) -> r' lets hand-made things be uneven."""
@@ -696,6 +708,67 @@ elif RECIPE == 'coffee_machine':
   empty(ID + '_light_lamp', (-W_ / 2 + 0.04, -D_ / 2 - 0.01, 0.255), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 2, 'kelvin': 1800, 'emitter': ID + '_lamp'})
   use_point('pour', (0, -D_ / 2 - 0.04, gz - 0.05), 'pour', liquid='coffee', ml=40, cup_on=[0, -D_ / 2 - 0.045, 0.028])
   META.update(era='VI', type='coffee_machine', mass_kg=11, power_w=1300, front=[0, -1])
+
+elif RECIPE == 'sink_unit':
+  # modern kitchen sink unit, original design: 0.80 x 0.60 m base cabinet (0.87 m, plinth 0.1) with two painted
+  # shaker doors, 38 mm oak worktop, inset brushed steel bowl 0.50 x 0.40 x 0.18 m with drain, chrome swan-neck tap
+  # with a side lever (turns the water on: stream node the game shows).
+  Wd, Dp, Hc, T = 0.80, 0.60, 0.87, 0.038; parts = []
+  paint = flat_mat('door paint', (0.25, 0.31, 0.28), rough=0.45, spec=0.4)   # sage satin paint (a plaster scan read as marble)
+  oak = scan_mat('worktop oak oiled', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); carc = flat_mat('carcass board', (0.78, 0.77, 0.74), rough=0.5)
+  steel = brushed_mat('bowl brushed steel metal'); chrome = flat_mat('tap chrome metal', (0.86, 0.86, 0.87), rough=0.06, metal=1.0); blk = flat_mat('plinth', (0.05, 0.05, 0.05), rough=0.6)
+  water = flat_mat('water stream glass', (0.9, 0.95, 1.0), rough=0.02, transmission=1.0)
+  # carcass: sides, back, bottom (open front)
+  for (sx_, sy_, sz_, c_) in ((0.018, Dp - 0.02, Hc - T, (-Wd / 2 + 0.009, 0.01, (Hc - T) / 2)), (0.018, Dp - 0.02, Hc - T, (Wd / 2 - 0.009, 0.01, (Hc - T) / 2)),   # sides stand on the floor (use_check: on the plinth alone it tipped)
+                               (Wd, 0.01, Hc - T - 0.1, (0, Dp / 2 - 0.005, 0.1 + (Hc - T - 0.1) / 2)), (Wd, Dp - 0.02, 0.018, (0, 0.01, 0.109))):
+    parts.append(mesh_obj(ID + '_carc%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.001), carc))
+  parts.append(mesh_obj(ID + '_plinth', bm_box(Wd - 0.01, 0.018, 0.1, (0, -Dp / 2 + 0.06, 0.05), bevel=0.002), blk))
+  # worktop with the bowl cut-out (frame of four boards so the hole is real)
+  bx, by = 0.50, 0.40; yb = -0.01
+  for (x0, x1, y0_, y1_) in ((-Wd / 2, Wd / 2, -Dp / 2 - 0.02, yb - by / 2), (-Wd / 2, Wd / 2, yb + by / 2, Dp / 2), (-Wd / 2, -bx / 2, yb - by / 2, yb + by / 2), (bx / 2, Wd / 2, yb - by / 2, yb + by / 2)):
+    parts.append(mesh_obj(ID + '_top%d' % len(parts), bm_box(x1 - x0, y1_ - y0_, T, ((x0 + x1) / 2, (y0_ + y1_) / 2, Hc - T / 2), bevel=0.0015), oak, grain=0))
+  # bowl: rounded-corner box shell, 0.18 deep, flange on the worktop
+  bd = 0.18; bb = bm_box(bx - 0.004, by - 0.004, bd, (0, yb, Hc - bd / 2 + 0.001), bevel=0.03, seg=5); bb.normal_update()
+  bmesh.ops.delete(bb, geom=[f for f in bb.faces if f.normal.z > 0.99], context='FACES'); bmesh.ops.reverse_faces(bb, faces=bb.faces[:])
+  bmesh.ops.solidify(bb, geom=bb.faces[:], thickness=0.0012); parts.append(mesh_obj(ID + '_bowl', bb, steel))
+  fl = bmesh.new()
+  for (x0, x1, y0_, y1_) in ((-bx / 2 - 0.015, bx / 2 + 0.015, yb - by / 2 - 0.015, yb - by / 2 + 0.002), (-bx / 2 - 0.015, bx / 2 + 0.015, yb + by / 2 - 0.002, yb + by / 2 + 0.015),
+                             (-bx / 2 - 0.015, -bx / 2 + 0.002, yb - by / 2, yb + by / 2), (bx / 2 - 0.002, bx / 2 + 0.015, yb - by / 2, yb + by / 2)):
+    bm_merge(fl, bm_box(x1 - x0, y1_ - y0_, 0.002, ((x0 + x1) / 2, (y0_ + y1_) / 2, Hc + 0.001), bevel=0.0008))
+  parts.append(mesh_obj(ID + '_flange', fl, steel))
+  parts.append(mesh_obj(ID + '_drain', bm_lathe([(0, Hc - bd + 0.003), (0.042, Hc - bd + 0.003), (0.045, Hc - bd + 0.006), (0, Hc - bd + 0.006)], 32), chrome)); parts[-1].location = (0, yb, 0)
+  # tap: base, swan neck (arc), lever on its own node
+  tx, ty = 0.0, yb + by / 2 + 0.06; parts.append(mesh_obj(ID + '_tapbase', bm_lathe([(0, Hc), (0.026, Hc), (0.024, Hc + 0.02), (0.016, Hc + 0.03), (0, Hc + 0.03)], 32), chrome)); parts[-1].location = (tx, ty, 0)
+  neck = bmesh.new(); seg = 14; rows = []; R_, rr = 0.11, 0.011
+  for k in range(25):
+    a = math.pi * k / 24; c_ = Vector((tx, ty - R_ + R_ * math.cos(a), Hc + 0.03 + 0.16 * min(1, k / 3) + R_ * math.sin(a) * (k > 0)))
+    c_ = Vector((tx, ty - R_ + R_ * math.cos(a), Hc + 0.18 + R_ * math.sin(a))) if k > 0 else Vector((tx, ty, Hc + 0.03))
+    rows.append(c_)
+  pts = [Vector((tx, ty, Hc + 0.03)), Vector((tx, ty, Hc + 0.18))] + [Vector((tx, ty - R_ + R_ * math.cos(math.pi * k / 16), Hc + 0.18 + R_ * math.sin(math.pi * k / 16))) for k in range(1, 17)] + [Vector((tx, ty - 2 * R_, Hc + 0.15))]
+  dense = [pts[0] + (pts[1] - pts[0]) * (k / 6) for k in range(6)] + pts[1:]
+  parts.append(mesh_obj(ID + '_neck', bm_tube(dense, rr, seg=20), chrome))
+  finish_static(parts)
+  lv = empty(ID + '_lever', (tx + 0.024, ty, Hc + 0.1), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [0, 70], 'target': ID + '_water'})
+  mesh_obj(ID + '_lever_hub', bm_lathe([(0, 0), (0.012, 0), (0.012, 0.02), (0, 0.02)], 20), chrome, parent=lv)
+  for v in lv.children[0].data.vertices: v.co = Vector((v.co.z, v.co.x, v.co.y))
+  mesh_obj(ID + '_lever_arm', bm_taper_leg((0.02, 0, 0), (0.025, 0.0, 0.09), 0.01, 0.007, round_=True, seg=10), chrome, parent=lv)
+  ws = empty(ID + '_water', (tx, ty - 2 * R_, Hc + 0.15), ROOT, {'use': 'water', 'flow_l_min': 6, 'on_by': 'use_lever', 'visible_when_on': True})
+  wm = mesh_obj(ID + '_water_stream', bm_taper_leg((0, 0, 0), (0, 0, -0.15 - bd + 0.02), 0.01, 0.008, round_=True, seg=12), water, parent=ws); wm.hide_render = True; wm['tw_hidden_until_on'] = 1
+  # doors: two, hinged on the outer edges, opening 110 deg outward
+  dh = Hc - T - 0.1 - 0.006; dw = Wd / 2 - 0.004
+  for sx in (-1, 1):
+    hg = empty(ID + '_door_%s' % ('left' if sx < 0 else 'right'), (sx * Wd / 2, -Dp / 2 + 0.0, 0.1 + 0.003), ROOT,
+               {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 110 * sx, 'mass_kg': 3})
+    xc = -sx * dw / 2
+    mesh_obj(ID + '_door%d_panel' % sx, bm_box(dw - 0.004, 0.019, dh, (xc, -0.0095, dh / 2), bevel=0.002), paint, parent=hg)
+    for (w_, h_, cx_, cz_) in ((dw - 0.004, 0.07, xc, 0.035), (dw - 0.004, 0.07, xc, dh - 0.035), (0.07, dh - 0.14, xc - (dw - 0.074) / 2, dh / 2), (0.07, dh - 0.14, xc + (dw - 0.074) / 2, dh / 2)):
+      mesh_obj(ID + '_door%d_rail%d' % (sx, int(cx_ * 1000 + cz_ * 100)), bm_box(w_, 0.006, h_, (cx_, -0.0215, cz_), bevel=0.002), paint, parent=hg)   # shaker frame, proud of the panel
+    kx = xc + sx * (dw / 2 - 0.05)
+    mesh_obj(ID + '_door%d_knob' % sx, bm_taper_leg((kx, -0.024, dh - 0.12), (kx, -0.05, dh - 0.12), 0.012, 0.026, round_=True, seg=16), chrome, parent=hg)
+  use_point('wash', (0, yb, Hc - 0.08), 'wash', basin_l=round(bx * by * bd * 1000 * 0.85))
+  use_point('lever', (tx + 0.05, ty, Hc + 0.12), 'switch', target=ID + '_lever', press='lift')
+  use_point('open_doors', (0, -Dp / 2 - 0.5, 0.5), 'open', target='door_left', reach=0.6)
+  META.update(era='VI', type='sink', mass_kg=42, front=[0, -1])
 
 else:
   raise SystemExit('unknown recipe ' + RECIPE)

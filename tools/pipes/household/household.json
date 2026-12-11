@@ -236,6 +236,29 @@
     "pour",
     "hold"
    ]
+  },
+  {
+   "id": "sink_unit",
+   "recipe": "sink_unit",
+   "name": "kitchen sink unit",
+   "era": "VI",
+   "photo_query": "kitchen sink cabinet | kitchen sink unit | stainless steel kitchen sink",
+   "not": [
+    "a bathroom basin",
+    "a dirty sink full of dishes"
+   ],
+   "not_title": [
+    "bathroom",
+    "logo"
+   ],
+   "density": 400,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "wash",
+    "switch",
+    "open"
+   ]
   }
  ]
 }
