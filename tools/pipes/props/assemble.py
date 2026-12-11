@@ -325,6 +325,8 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     # tlab1: image-to-3D gave two pale faceted blobs (realness -8.1)
     Lf = rnd.uniform(0.085, 0.11)
     fn = blob('flint', (Lf, Lf * rnd.uniform(0.62, 0.75), Lf * rnd.uniform(0.5, 0.6)), 6, 0.16, flat_bottom=0.1)
+    for v in fn.data.vertices:   # fire3: a smooth pillow; real nodules are knobbly, lobed concretions
+      c_ = v.co / Lf; v.co *= 1 + 0.32 * max(0.0, _nz.noise(c_ * 4.5 + Vector((SEED, 9, 1)))) + 0.08 * _nz.noise(c_ * 11 + Vector((3, SEED, 4)))
     cuts = []
     for k_ in range(rnd.randint(2, 4)):      # broken faces: plane cut, then a shallow conchoidal scoop (sphere) in it
       a_ = rnd.uniform(0, 2 * math.pi); nrm_ = Vector((math.cos(a_), math.sin(a_), rnd.uniform(-0.1, 0.6))).normalized()
@@ -336,7 +338,7 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
         dd = v.co - cen
         if dd.length < Rs: v.co = cen + dd.normalized() * Rs
     fn.data.update()
-    flint_in = soften(pbr('flintcore', 'dark_rock', '1k'), 1.0, (0.8, 0.82, 0.88)); flint_in.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.38
+    flint_in = soften(pbr('flintcore', 'dark_rock', '1k'), 1.0, (0.5, 0.5, 0.54))   # broken flint is near-black glass (fire3: mid-grey read as paint); flint_in.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.38
     cortex = soften(pbr('nodulecrust', 'rock_boulder_dry', '1k'), 0.8, (0.55, 0.5, 0.42))
     fn.data.materials.append(cortex); fn.data.materials.append(flint_in)
     for f in fn.data.polygons:
