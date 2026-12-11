@@ -9,7 +9,10 @@ import bpy, bmesh, sys, os, math, json, random, urllib.request
 from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]; SPEC, BID, OUT, TEX = A[0], A[1], A[2], A[3]; SEED = int(A[4]) if len(A) > 4 else 1
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import plan as PL
-sp = PL.load(SPEC, BID); P = PL.Plan(sp, SEED).solve(); K = sp['kit_def']; rnd = random.Random(SEED)
+sp0 = PL.load(SPEC, BID); sp = PL.vary(sp0, SEED)
+try: P = PL.Plan(sp, SEED).solve()
+except ValueError as e: print('VARY_FALLBACK', e); sp = sp0; P = PL.Plan(sp, SEED).solve()   # a varied footprint that can't hold its stair falls back
+K = sp['kit_def']; rnd = random.Random(SEED)
 TEXRES = os.environ.get('TEXRES', '1k'); UA = {'User-Agent': 'tidewright-pipeline'}
 W, D, N, H, SL, TE, TI = P['W'], P['D'], P['storeys'], P['storey_h'], P['slab'], P['wall_ext'], P['wall_int']
 OX, OY = -W / 2, -D / 2

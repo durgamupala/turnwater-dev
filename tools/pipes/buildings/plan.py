@@ -96,15 +96,18 @@ class Plan:
     got = 0.0
     for o, c, lo, hi in sorted(ext_edges, key=lambda e: (0 if (e[0] == 'x' and abs(e[1] - s.ex['y0']) < 1e-6) else 1 if e[0] == 'x' else 2, -(e[3] - e[2]))):   # street face first, then back, then sides
       L = hi - lo - 0.6
-      n = max(1, int((L + 0.6) // (ww + 0.6))) if r['type'] in HABITABLE else 1
+      fac = {'shutter': 0.75, 'sash': 0.42, 'curtain': 0.85}.get(sp.get('window_kind') or sp.get('kit_def', {}).get('window_kind'), 0.62)   # glass share of the opening, as building_gate measures it
+      n_max = max(1, int((L + 0.35) // (ww + 0.35)))                       # as many as fit with 0.35 m piers
+      n = min(n_max, max(1, int((L + 0.6) // (ww + 0.6)), math.ceil(max(0.0, need - got) / (ww * wh * fac)))) if r['type'] in HABITABLE else 1
       if L < ww: continue
       for k in range(n):
         if got >= need and k > 0: break
-        at = lo + 0.3 + L * (k + 0.5) / n
-        clash = any(op['floor'] == f and op['orient'] == o and abs(op['c'] - c) < 1e-6 and abs(op['at'] - at) < (op['w'] + ww) / 2 + 0.3 for op in s.opens)
+        while n > 1 and (hi - lo - n * ww) / (n + 1) < 0.3: n -= 1   # equal piers, none under 0.3 m
+        gap = (hi - lo - n * ww) / (n + 1); at = lo + gap * (k + 1) + ww * (k + 0.5)
+        clash = any(op['floor'] == f and op['orient'] == o and abs(op['c'] - c) < 1e-6 and abs(op['at'] - at) < (op['w'] + ww) / 2 + 0.25 for op in s.opens)
         if clash: continue
         s.opens.append(dict(kind=sp.get('window_kind') or sp.get('kit_def', {}).get('window_kind', 'casement'), floor=f, orient=o, c=c, at=round(at, 4), w=ww, sill=sill, head=sill + wh, rooms=[r['id'], None]))
-        got += ww * wh * (0.62 if (sp.get('window_kind') or sp.get('kit_def', {}).get('window_kind')) != 'shutter' else 1.0)   # glass is ~62% of the frame opening once frames and bars are counted
+        got += ww * wh * fac   # glass is ~62% of the frame opening once frames and bars are counted
       if got >= need and need > 0: break
     r['glazing_m2'] = round(got, 2)
   def ext_edges(s, r):
@@ -372,6 +375,18 @@ class Plan:
                 wall_int=s.ti, rooms=s.rooms, walls=s.walls, opens=s.opens, stairs=s.stairs, slots=s.slots,
                 unplaced={r['id']: r['unplaced'] for r in s.rooms if r.get('unplaced')})
 
+def vary(sp, seed):
+  """seed 1 = the spec as written; other seeds: footprint +-vary (default 8%), storey count within 'storeys_range',
+  and one of the kit's 'variants' (colour/material swaps), so a street of the same type never repeats"""
+  if seed <= 1: return sp
+  r = random.Random(seed * 7919); sp = json.loads(json.dumps(sp)); v = sp.get('vary', 0.08)
+  sp['W'] = round(sp['W'] * (1 + r.uniform(-v, v)), 1); sp['D'] = round(sp['D'] * (1 + r.uniform(-v * 0.6, v)), 1)
+  if sp.get('storeys_range'):
+    a, b = sp['storeys_range']; n = r.randint(a, b); n = 12 if n == 13 else n   # never 13 (owner rule)
+    if n != sp['storeys']: sp['floors'] = (sp['floors'] + [sp['floors'][-1]] * n)[:n]; sp['storeys'] = n
+  vs = sp.get('kit_def', {}).get('variants')
+  if vs: sp['kit_def'] = dict(sp['kit_def'], **vs[r.randrange(len(vs))]); sp['kit_def']['variant_seed'] = seed
+  return sp
 def load(path, bid):
   d = json.load(open(path)); base = d.get('defaults', {})
   sp = next(b for b in d['buildings'] if b['id'] == bid); out = dict(base); out.update(sp)

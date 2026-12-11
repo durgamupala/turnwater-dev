@@ -21,7 +21,7 @@ for id in $IDS; do for s in $(seq 1 $N); do
   if [ -n "$HH" ]; then   # furnish with household-pipeline items (built on CPU from the household branch, cached per kind)
     mkdir -p $R/items
     for k in $(python3 -c "import json;print(' '.join(sorted({s['kind'] for s in json.load(open('$R/${id}_$s.plan.json'))['slots']})))"); do
-      [ -f $R/items/${k}_bl.glb ] || [ -f $R/items/$k.skip ] || { $B -b -P $HH/tools/pipes/household/make.py -- $k $k $R/items 1 > $R/items/$k.log 2>&1; [ -f $R/items/${k}_bl.glb ] || touch $R/items/$k.skip; }
+      [ -f $R/items/${k}_bl.glb ] || [ -f $R/items/$k.skip ] || { LABELS=$R/items/lbl $B -b -P $HH/tools/pipes/household/make.py -- $k $k $R/items 1 > $R/items/$k.log 2>&1; [ -f $R/items/${k}_bl.glb ] || touch $R/items/$k.skip; }
     done
     $B -b -P $P/furnish.py -- $g $R/items $R/${id}_${s}_furnished.glb > $R/${id}_${s}_furnish.log 2>&1 && gi=$R/${id}_${s}_furnished.glb
     grep '^FURNISH' $R/${id}_${s}_furnish.log | sed "s/^/$id $s /" || true

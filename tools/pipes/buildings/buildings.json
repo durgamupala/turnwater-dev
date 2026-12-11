@@ -40,7 +40,22 @@
      0.84,
      0.6
     ]
-   }
+   },
+   "variants": [
+    {
+     "ext": "stone_wall_04"
+    },
+    {
+     "ext": "stacked_stone_wall"
+    },
+    {
+     "ext": "old_stone_wall"
+    },
+    {
+     "ext": "whitewashed_brick",
+     "int": "white_rough_plaster"
+    }
+   ]
   },
   "timber_frame": {
    "ext": "white_plaster_rough_01",
@@ -86,7 +101,33 @@
     ]
    },
    "course": 0.28,
-   "course_t": 0.03
+   "course_t": 0.03,
+   "variants": [
+    {},
+    {
+     "ext": "white_rough_plaster"
+    },
+    {
+     "ext": "clay_plaster",
+     "tints": {
+      "beam": [
+       0.42,
+       0.38,
+       0.36
+      ],
+      "roof": [
+       0.86,
+       0.8,
+       0.78
+      ],
+      "ext": [
+       1.0,
+       0.92,
+       0.78
+      ]
+     }
+    }
+   ]
   },
   "brick_slate": {
    "ext": "brick_wall_10",
@@ -130,7 +171,28 @@
     ]
    },
    "course": 0.23,
-   "course_t": 0.018
+   "course_t": 0.018,
+   "variants": [
+    {
+     "ext": "brick_wall_10"
+    },
+    {
+     "ext": "brick_wall_08"
+    },
+    {
+     "ext": "brick_wall_12"
+    },
+    {
+     "ext": "painted_brick",
+     "tints": {
+      "roof": [
+       0.55,
+       0.57,
+       0.6
+      ]
+     }
+    }
+   ]
   },
   "render_tile": {
    "ext": "white_stucco",
@@ -183,6 +245,59 @@
     0.74,
     0.72,
     0.68
+   ],
+   "variants": [
+    {
+     "ext": "white_stucco",
+     "tints": {
+      "ext": [
+       0.96,
+       0.95,
+       0.92
+      ],
+      "plinth": [
+       0.78,
+       0.72,
+       0.7
+      ]
+     }
+    },
+    {
+     "ext": "white_stucco_02",
+     "tints": {
+      "ext": [
+       0.93,
+       0.89,
+       0.8
+      ],
+      "plinth": [
+       0.78,
+       0.72,
+       0.7
+      ]
+     }
+    },
+    {
+     "ext": "brick_wall_02",
+     "plinth": "dark_brick_wall",
+     "tints": {}
+    },
+    {
+     "ext": "white_stucco",
+     "roof": "clay_roof_tiles",
+     "tints": {
+      "ext": [
+       0.86,
+       0.88,
+       0.9
+      ],
+      "roof": [
+       0.8,
+       0.72,
+       0.68
+      ]
+     }
+    }
    ]
   },
   "concrete_flat": {
@@ -226,6 +341,20 @@
     0.76,
     0.75,
     0.72
+   ],
+   "variants": [
+    {
+     "ext": "concrete_wall_007"
+    },
+    {
+     "ext": "brick_wall_11"
+    },
+    {
+     "ext": "painted_concrete"
+    },
+    {
+     "ext": "concrete_panels"
+    }
    ]
   },
   "glass_tower": {
@@ -626,7 +755,11 @@
      "bed:1.1",
      "bath:0.75"
     ]
-   }
+   },
+   "storeys_range": [
+    3,
+    8
+   ]
   },
   {
    "id": "e7_office_tower",
@@ -660,7 +793,11 @@
     "out": "office tower | glass office building | high-rise office",
     "in": "open plan office | office interior | modern office",
     "backplate": "konigsallee"
-   }
+   },
+   "storeys_range": [
+    8,
+    24
+   ]
   }
  ]
 }
