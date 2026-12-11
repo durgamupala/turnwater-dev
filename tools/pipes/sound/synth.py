@@ -76,9 +76,12 @@ def limiter(x, ceil_db=-1.2):
   return x * g
 def normalise(x, target, loop=False):
   import pyloudnorm as pyln
+  x = x * (0.3 / (np.max(np.abs(x)) + 1e-12))  # quiet raw material would sit under the meter's -70 LUFS gate
   m = pyln.Meter(SR); xx = x if len(x) >= int(0.4 * SR) else np.pad(x, (0, int(0.4 * SR) - len(x)))
-  for _ in range(4):
-    L = m.integrated_loudness(xx); x = x * 10 ** ((target - L) / 20); x = limiter(x)
+  for _ in range(8):
+    L = m.integrated_loudness(xx)
+    if not np.isfinite(L): return x
+    x = x * 10 ** ((target - L) / 20); x = limiter(x)
     xx = x if len(x) >= int(0.4 * SR) else np.pad(x, (0, int(0.4 * SR) - len(x)))
     if abs(m.integrated_loudness(xx) - target) < 0.2: break
   return x

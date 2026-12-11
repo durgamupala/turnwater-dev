@@ -609,7 +609,7 @@
    "n": 8,
    "source": "synth",
    "era": "I",
-   "lufs": -20,
+   "lufs": -24,
    "prompt": "two stones knocked together, a sharp stone on stone hit",
    "not": [
     "glass breaking",

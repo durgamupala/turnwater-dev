@@ -41,7 +41,8 @@ def events(x, maxlen):
     ev = x[s:e]
     if len(ev) < int(0.05 * SR): continue
     pk = np.max(np.abs(ev)); snr = 20 * np.log10(pk / floor)
-    if pk > 0.99 or snr < 18: continue
+    crest = 20 * np.log10(pk / (np.sqrt(np.mean(ev ** 2)) + 1e-9))
+    if pk > 0.99 or snr < 18 or crest > 24: continue  # clipped, buried in the floor, or a lone click with no body
     tail = np.sqrt(np.mean(ev[-int(0.02 * SR):] ** 2)); decay = 20 * np.log10(tail / pk + 1e-9)
     out.append((snr + min(0, decay + 30), ev))
   return out
@@ -72,7 +73,10 @@ for c in cues:
       if len(pick) >= c.get('n', 1): break
     if len(pick) < max(2, c.get('n', 1) // 2): print(c['id'], 'only', len(pick), 'clean events: stays synth'); continue
     for k, (i, ev) in enumerate(pick):
-      y = normalise(fade(ev - ev.mean(), 1.0, min(60, len(ev) / SR * 300)), c['lufs']); y = fade(y, 0.5, 40)
+      y = fade(hp(np.pad(ev, (0, int(0.05 * SR))), 25), 1.0, min(60, len(ev) / SR * 300))
+      if not np.isfinite(y).all() or np.max(np.abs(y)) < 1e-4: continue
+      y = normalise(y, c['lufs']); y = fade(y - np.mean(y) * np.hanning(len(y)) / np.mean(np.hanning(len(y))), 0.5, 40)
+      if not np.isfinite(y).all(): continue
       sf.write('%s/%s_%d.wav' % (d, c['id'], k + 1), y.astype(np.float32), SR, subtype='PCM_24'); used.add(i)
   json.dump([info.get(i, {'fsd_id': i}) for i in sorted(used)], open(d + '/credits.json', 'w'), indent=1)
   print(c['id'], 'built from', len(used), 'real recordings', flush=True)

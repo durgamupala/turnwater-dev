@@ -130,11 +130,14 @@ def seam(y, sr):
   return bad
 
 def technical(files, cue):
-  bad = []; fe = []
+  bad = []; fe = []; lv = []
   for p in files:
     y, sr = sf.read(p); y = y.mean(1) if y.ndim > 1 else y; n = os.path.basename(p)
     L = lufs(y, sr); tp = true_peak(y)
-    if abs(L - cue['lufs']) > 1.0: bad.append('%s loudness %.1f LUFS, target %d' % (n, L, cue['lufs']))
+    if cue['kind'] == 'loop' and abs(L - cue['lufs']) > 1.0: bad.append('%s loudness %.1f LUFS, target %d' % (n, L, cue['lufs']))
+    if cue['kind'] != 'loop' and not (cue['lufs'] - 6 <= L <= cue['lufs'] + 1):  # one-shots: a sharp hit can't reach a loudness target under the peak ceiling
+      bad.append('%s loudness %.1f LUFS, target %d (-6/+1 for one-shots)' % (n, L, cue['lufs']))
+    lv.append(L)
     if tp > -1.0: bad.append('%s true peak %.1f dBTP > -1' % (n, tp))
     if abs(np.mean(y)) > 0.002: bad.append('%s DC offset %.4f' % (n, np.mean(y)))
     if np.mean(np.abs(y) > 0.999) > 0: bad.append('%s clipped samples' % n)
@@ -146,6 +149,7 @@ def technical(files, cue):
       if abs(y[0]) > 1e-3: bad.append('%s starts mid-wave (%.3f)' % (n, y[0]))
       if 20 * np.log10(np.sqrt(np.mean(y[-480:] ** 2)) + 1e-12) > -60: bad.append('%s tail not decayed to -60 dBFS' % n)
     fe.append(y)
+  if len(lv) > 1 and max(lv) - min(lv) > 3: bad.append('variations differ %.1f dB in loudness' % (max(lv) - min(lv)))
   if cue['kind'] == 'shot' and len(fe) > 1:
     m = min(len(x) for x in fe); cs = [abs(np.corrcoef(fe[i][:m], fe[j][:m])[0, 1]) for i in range(len(fe)) for j in range(i + 1, len(fe))]
     if max(cs) > 0.9: bad.append('variations nearly identical (corr %.2f): repeats will be heard' % max(cs))
