@@ -461,6 +461,25 @@
     "light",
     "helm"
    ]
+  },
+  "aircraft_jet": {
+   "uses": [
+    "drive",
+    "sit",
+    "open",
+    "switch",
+    "light",
+    "board"
+   ],
+   "features": [
+    "seat_belt",
+    "yoke",
+    "throttle",
+    "cup_holder",
+    "music",
+    "light"
+   ],
+   "era_note": "era VII jet: cabin comforts, nav/landing lights, airstair"
   }
  },
  "brands": [

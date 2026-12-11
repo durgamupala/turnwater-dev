@@ -104,7 +104,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -231,6 +231,17 @@ elif F['form'] == 'biplane':
           'rests_on': '%d wheels + %s' % (len(sides), 'tailskid' if aft else 'no tailskid')}
   if len(sides) != 2 or not aft or len(g) != len(fwd) + len(aft): issues.append('not parked on two wheels and the tailskid (%s)' % func['rests_on'])
   if not (15.0 <= load <= 50.0): issues.append('wing loading %.1f kg/m2: early aeroplanes flew at 15-50' % load)
+elif F['form'] == 'lightjet':
+  # parked on a tricycle gear: the nose wheel and both main wheels touch (the airstair foot may too); wing loading of a
+  # light jet at max take-off (~150-350 kg/m2); cabin floor reachable from the stair
+  g = [v for v in V if v.z < lo.z + 0.03]; nose = [v for v in g if v.x > lo.x + 0.75 * size[0]]
+  mains = [v for v in g if lo.x + 0.3 * size[0] < v.x < lo.x + 0.6 * size[0] and abs(v.y - (lo.y + hi.y) / 2) > 1.0]
+  sides = {v.y > (lo.y + hi.y) / 2 for v in mains}
+  area = F['wing_area_m2']; load = (F['mass_kg'] + F['payload_kg']) / area
+  func = {'how': 'flies', 'span_m': round(size[1], 3), 'wing_area_m2': area, 'wing_loading_kg_m2': round(load, 1), 'payload_kg': F['payload_kg'],
+          'rests_on': '%s nose wheel + %d main sides' % ('a' if nose else 'no', len(sides))}
+  if not nose or len(sides) != 2: issues.append('not parked on its nose wheel and both main wheels (%s)' % func['rests_on'])
+  if not (150.0 <= load <= 350.0): issues.append('wing loading %.1f kg/m2: light jets fly at 150-350' % load)
 # working features (owner 11 Dec: each thing its own real features, used its own way): each declared feature must be
 # really there and really work: a sound/control/openable part at its point, a lamp lens facing out, a holder an open
 # cavity that keeps a thing in, a control within reach of whoever works it; every spec-required feature present
@@ -239,7 +250,7 @@ feats = json.load(open(FJ)) if FJ and os.path.exists(FJ) else []
 uses_ = json.load(open(UJ_)) if UJ_ and os.path.exists(UJ_) else []
 from mathutils.bvhtree import BVHTree
 bvh = BVHTree.FromPolygons([v.co for v in L0.data.vertices], [p_.vertices[:] for p_ in L0.data.polygons]) if feats else None
-CUES = {'bulb_horn', 'bicycle_bell', 'ship_whistle', 'ship_bell', 'gramophone', 'radio', 'car_horn', 'klaxon', 'siren', 'bell'}
+CUES = {'bulb_horn', 'bicycle_bell', 'ship_whistle', 'ship_bell', 'gramophone', 'radio', 'car_horn', 'klaxon', 'siren', 'bell', 'cabin_chime'}
 def P_(fr): return mathutils.Vector([lo[k] + fr[k] * size[k] for k in range(3)])
 feat_rep = []
 for f in feats:
@@ -287,7 +298,7 @@ extras = {'vehicle': {'id': it['id'], 'name': it['name'], 'kind': kind},
                       'frame': 'glTF y-up after export; length along x, corner at origin'},
           'function': func, 'use_points': use_pts, 'features': feat_rep, 'fit': fitrep}
 # one item record every pipeline shares (tools/pipes/ITEM_CHECKLIST.md, qa/use_gate.py): kind, type, uses, features, contents
-VERB = {'door': ['open'], 'board': ['board'], 'load': ['carry', 'place'], 'pull': ['pull', 'carry'], 'hitch': ['pull'], 'cargo': ['carry', 'store'], 'steer': ['drive', 'steer'], 'ride': ['ride', 'drive'], 'pilot': ['drive', 'sit'], 'passenger': ['sit'], 'helm': ['drive'], 'row': ['drive', 'row'], 'paddle': ['drive'], 'pole': ['drive']}
+VERB = {'door': ['open'], 'board': ['board'], 'load': ['carry', 'place'], 'pull': ['pull', 'carry'], 'hitch': ['pull'], 'cargo': ['carry', 'store'], 'steer': ['drive', 'steer'], 'ride': ['ride', 'drive'], 'pilot': ['drive', 'sit'], 'copilot': ['sit'], 'sit_aft': ['sit'], 'passenger': ['sit'], 'helm': ['drive'], 'row': ['drive', 'row'], 'paddle': ['drive'], 'pole': ['drive']}
 FVERB = {'openable': ['open'], 'light': ['light', 'switch'], 'holder': ['store', 'place'], 'sound': ['play'], 'control': []}
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
           [{'use': v_, 'pos_m': f['pos_m'], 'from': f['name']} for f in feat_rep for v_ in FVERB.get(f['kind'], [])]

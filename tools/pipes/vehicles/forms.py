@@ -554,13 +554,13 @@ def _mat(name, tint, tex, scale, metal=0.0, target=None, contrast=1.0, rough=Non
   return name
 
 def ring(c, R, r, mat, seg=72, rseg=10, axis='y'):
-  """a torus (rim, tyre) centred at c, its axis along y"""
+  """a torus (rim, tyre, intake lip) centred at c, its axis along y (or x)"""
   bm = bmesh.new(); rows = []
   for i in range(seg):
     a = 2 * math.pi * i / seg; ca, sa = math.cos(a), math.sin(a); row = []
     for j in range(rseg):
       b = 2 * math.pi * j / rseg; rr = R + r * math.cos(b)
-      row.append(bm.verts.new(c + V3((ca * rr, r * math.sin(b), sa * rr))))
+      row.append(bm.verts.new(c + (V3((r * math.sin(b), ca * rr, sa * rr)) if axis == 'x' else V3((ca * rr, r * math.sin(b), sa * rr)))))
     rows.append(row)
   for i in range(seg):
     for j in range(rseg): bm.faces.new((rows[i][j], rows[(i + 1) % seg][j], rows[(i + 1) % seg][(j + 1) % rseg], rows[i][(j + 1) % rseg]))
@@ -1041,4 +1041,160 @@ def hatchback():
   USE.append(('sit', -1.15, 0.0, zfl + 0.42)); USE.append(('door', xa_ - 0.4, -W2, zbelt - 0.3)); USE.append(('load', xb + 0.4, 0, zfl + 0.3))
 
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback}[F['form']]()
+def swept_wing(y0, y1, c0, c1, t, x_le0, sweep, z, mat, dihedral=0.0, st=12, name='wing'):
+  """a tapered, swept wing lofted along y (airfoil per station, capped): jets, fins, tailplanes"""
+  secs = []
+  for k in range(st + 1):
+    f = k / st; y = y0 + (y1 - y0) * f; c = c0 + (c1 - c0) * f
+    xle = x_le0 - abs(y - y0) * math.tan(sweep); dz = abs(y - y0) * math.tan(dihedral)
+    secs.append([(xle - px, y, z + dz + pz) for px, pz in airfoil(c, t, 12)])
+  if y1 < y0: secs = secs[::-1]
+  return _loft(secs, mat, name)
+
+
+def lightjet():
+  """era VII light business jet (original design): round pressurised fuselage with a long nose and an up-swept tail
+  cone, low swept wing with winglets, two turbofans on pylons at the rear, a T-tail, tricycle gear. Interior: two
+  pilot seats with yokes and throttles, four club seats with belts, cup holders in the side ledges, reading lights,
+  cabin audio, a refreshment cabinet. Parked with the cabin door's airstair folded down."""
+  Rf = F.get('fuse_r', 0.8); xn, xt = L_ / 2, -L_ / 2; zc = F.get('fuse_zc', 1.35)
+  paint = _mat('jet_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.62, 0.62, 0.61))), contrast=0.0, rough=0.3, smooth=True)
+  stripe = _mat('stripe_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('stripe', (0.05, 0.08, 0.14))), contrast=0.0, rough=0.3, smooth=True)
+  glass = _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
+  alloy = _mat('alloy', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.05, rough=0.3, smooth=True)
+  dark = _mat('intake_dark', None, 'metal_plate', 3.0, target=(0.02, 0.02, 0.02), contrast=0.2, rough=0.6)
+  rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
+  leather = _mat('seat_leather', None, 'brown_leather', 3.0, target=(0.42, 0.33, 0.22), contrast=0.6)
+  trim = _mat('cabin_trim', None, 'brown_leather', 6.0, target=(0.3, 0.28, 0.25), contrast=0.3, rough=0.6)
+  lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.5), contrast=0.05, rough=0.1, smooth=True)
+  red = _mat('red_lens', None, 'metal_plate', 3.0, target=(0.3, 0.01, 0.01), contrast=0.05, rough=0.1, smooth=True)
+  green = _mat('green_lens', None, 'metal_plate', 3.0, target=(0.01, 0.25, 0.04), contrast=0.05, rough=0.1, smooth=True)
+  x_nb, x_tb = xn - 2.3, -2.6                     # nose ends / tail cone starts
+  def sect(x):
+    """fuselage radius (half width, half height) and centre height at station x"""
+    if x > x_nb: u = (x - x_nb) / (xn - x_nb); r = Rf * max(0.06, (1 - u ** 2.2)) ** 0.55; return r * 0.98, r, zc - 0.22 * u ** 1.5
+    if x < x_tb: u = (x_tb - x) / (x_tb - xt); r = Rf * (1 - 0.78 * u ** 1.15); return r * 0.98, r, zc + (Rf - r) * 0.75
+    return Rf * 0.97, Rf, zc
+  secs = []
+  for i in range(48):
+    u = i / 47; x = xt + 0.02 + (xn - xt - 0.04) * (1 - math.cos(math.pi * u)) / 2; hw, hh, z0 = sect(x)
+    secs.append([(x, hw * math.cos(2 * math.pi * k / 28), z0 + hh * math.sin(2 * math.pi * k / 28)) for k in range(28)])
+  fus = _loft(secs, paint, 'fuselage')
+  md = fus.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.04; md.offset = -1; bpy.context.view_layer.objects.active = fus; bpy.ops.object.modifier_apply(modifier='sh')   # a hollow cabin
+  xd0, xd1, zds = 3.0, 3.65, zc - 0.42                    # cabin door (port side, +y), sill
+  bpy.ops.mesh.primitive_cube_add(size=1, location=((xd0 + xd1) / 2, Rf - 0.05, zds + 0.6)); cb = bpy.context.object; cb.scale = (xd1 - xd0, 0.5, 1.2); bpy.ops.object.transform_apply(scale=True); _cut(fus, cb)
+  zfl = zc - 0.5; panel(V3((0.9, 0, zfl)), (7.4, 1.2, 0.03), trim, bevel=0.2)       # cabin floor
+  for sgn in (-1, 1):   # cheatline stripe along the cabin
+    panel(V3(((x_tb + x_nb) / 2, sgn * (Rf * 0.97 * math.cos(math.asin(0.3 / Rf)) + 0.004), zc - 0.3)), (x_nb - x_tb - 0.6, 0.012, 0.09), stripe, bevel=0.3)
+  # windows: four oval cabin windows a side, cockpit side windows, a two-pane windscreen
+  def side_y(z_, x_=0.0): hw, hh, z0 = sect(x_); return hw * math.sqrt(max(0.0, 1 - ((z_ - z0) / hh) ** 2)) + 0.006
+  for sgn in (-1, 1):
+    for xw in (2.25, 1.3, 0.35, -0.6):
+      if sgn > 0 and xd0 - 0.3 < xw < xd1 + 0.3: continue
+      bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.5, depth=0.014, location=(xw, sgn * side_y(zc + 0.1, xw), zc + 0.1), rotation=(math.pi / 2, 0, 0))
+      w_ = bpy.context.object; w_.scale = (0.34, 0.44, 1.0); bpy.ops.object.transform_apply(scale=True, rotation=True); log_uv(w_); finish(w_, glass)   # oval cabin window
+  def skin_patch(x0, x1, a0, a1, mat, lift=0.008):
+    """a curved sheet lying on the fuselage skin (windscreen, cockpit side glass): follows the nose taper"""
+    bm = bmesh.new(); nx_, na_ = 8, 10; rows = []
+    for i in range(nx_ + 1):
+      x = x0 + (x1 - x0) * i / nx_; hw, hh, z0 = sect(x); row = []
+      for j in range(na_ + 1):
+        a = math.radians(a0 + (a1 - a0) * j / na_); row.append(bm.verts.new(V3((x, (hw + lift) * math.cos(a), z0 + (hh + lift) * math.sin(a)))))
+      rows.append(row)
+    for i in range(nx_):
+      for j in range(na_): bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]))
+    me = bpy.data.meshes.new('glass'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('glass', me); bpy.context.collection.objects.link(o)
+    md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.01; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh')
+    log_uv(o); return finish(o, mat)
+  for a0, a1 in ((40, 86), (94, 140)): skin_patch(x_nb + 0.4, x_nb + 1.05, a0, a1, glass)          # two-pane windscreen, centre post between
+  for a0, a1 in ((14, 36), (144, 166)): skin_patch(x_nb - 0.15, x_nb + 0.32, a0, a1, glass)       # cockpit side windows
+  # wing: low, swept, tapered, dihedral, with winglets
+  span = F.get('span_m', 13.2); c0, c1 = F.get('root_chord_m', 2.4), F.get('tip_chord_m', 0.95); xw0 = F.get('wing_x_m', 1.3); zw = zc - Rf * 0.62; sw = math.radians(F.get('sweep_deg', 10)); dh = math.radians(4.0)
+  tips = {}
+  for sgn in (-1, 1):
+    swept_wing(sgn * 0.5, sgn * span / 2, c0, c1, 0.13, xw0, sw, zw, paint, dihedral=dh)
+    ytp = span / 2; xtp = xw0 - (ytp - 0.5) * math.tan(sw); ztp = zw + (ytp - 0.5) * math.tan(dh); tips[sgn] = (xtp, ztp)
+    o = swept_wing(0.0, 0.9, c1 * 0.95, 0.4, 0.09, 0.0, math.radians(35), 0.0, paint, st=4, name='winglet')
+    o.data.transform(Matrix.Translation(V3((xtp - 0.05, sgn * (ytp - 0.03), ztp + 0.04))) @ Matrix.Diagonal((1, sgn, 1, 1)) @ Matrix.Rotation(math.pi / 2 * 0.88, 4, 'X'))   # canted up and out on both tips
+    if sgn < 0: o.data.flip_normals()
+    o.data.update()
+    # nav lights: red on the port tip (+y), green on the starboard tip, lens facing outboard; landing light in the root
+    lp = V3((xtp - c1 * 0.3, sgn * (ytp + 0.02), ztp + 0.02)); panel(lp, (0.16, 0.02, 0.07), red if sgn > 0 else green, bevel=0.4)
+    feat('nav_light_%s' % ('port' if sgn > 0 else 'starboard'), 'light', lp + V3((0, sgn * 0.01, 0)), dir=V3((0, sgn, 0)), colour=[1.0, 0.05, 0.03] if sgn > 0 else [0.05, 1.0, 0.2], lumens=40, source='led', tags=['light'])
+    lr = V3((xw0 - 1.2 * math.tan(sw) + 0.03, sgn * 1.7, zw + 1.2 * math.tan(dh) + 0.02)); panel(lr, (0.02, 0.22, 0.07), lens, bevel=0.4)
+    feat('landing_light_%s' % ('port' if sgn > 0 else 'starboard'), 'light', lr + V3((0.01, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.97, 0.9], lumens=20000, source='led')
+    fp = V3((xw0 - c0 * 0.45 - 3.0 * math.tan(sw), sgn * 3.5, zw + 3.0 * math.tan(dh) + 0.1)); bar(fp, fp + V3((0, 0, 0.012)), 0.05, alloy, sides=16)
+    feat('fuel_filler_%s' % ('port' if sgn > 0 else 'starboard'), 'openable', fp + V3((0, 0, 0.01)), hinge=[0, 1, 0], does='over-wing fuel cap')
+  # engines: two turbofans on pylons beside the tail cone (intake lip, dark fan face, exhaust)
+  xe0, xe1 = F.get('engine_x_m', -3.1), F.get('engine_x_m', -3.1) - 2.2; ze = zc + 0.42; Re = F.get('engine_r', 0.37)
+  for sgn in (-1, 1):
+    ye = sgn * (sect(xe0 - 1.1)[0] + Re + 0.18)
+    tube([V3((xe0, ye, ze)), V3((xe0 - 0.7, ye, ze)), V3((xe0 - 1.6, ye, ze)), V3((xe1, ye, ze))], Re, paint, taper=0.28, seg=28, wide=1.0, tall=1.0)
+    ring(V3((xe0 + 0.01, ye, ze)), Re * 0.86, Re * 0.12, alloy, seg=48, rseg=10, axis='x')
+    panel(V3((xe0 - 0.08, ye, ze)), (0.02, Re * 1.75, Re * 1.75), dark, bevel=0.48)        # fan face
+    panel(V3((xe1 + 0.02, ye, ze)), (0.04, Re * 1.2, Re * 1.2), dark, bevel=0.48)            # exhaust
+    panel(V3((xe0 - 1.1, (ye + sgn * sect(xe0 - 1.1)[0]) / 2, ze)), (1.3, abs(ye) - sect(xe0 - 1.1)[0], 0.1), paint, bevel=0.3)   # pylon
+  # T-tail: swept fin from the tail cone, tailplane on top
+  hf = F.get('fin_h_m', 2.1); xf0 = xt + 2.6; _, hh_, z0_ = sect(xf0 - 0.6); zf0 = z0_ + hh_ * 0.6
+  o = swept_wing(0.0, hf, 2.3, 1.15, 0.1, 0.0, math.radians(38), 0.0, paint, st=6, name='fin'); o.data.transform(Matrix.Translation(V3((xf0, 0, zf0))) @ Matrix.Rotation(math.pi / 2, 4, 'X')); o.data.update()
+  xs_ = xf0 - hf * math.tan(math.radians(38)) + 0.05
+  for sgn in (-1, 1): swept_wing(sgn * 0.02, sgn * F.get('tail_span_m', 5.0) / 2, 1.2, 0.6, 0.1, xs_, math.radians(25), zf0 + hf - 0.1, paint, dihedral=math.radians(2), st=6, name='tailplane')
+  tp = V3((xt + 0.02, 0, sect(xt + 0.05)[2])); panel(tp, (0.03, 0.08, 0.08), lens, bevel=0.4)
+  feat('tail_light', 'light', tp + V3((-0.015, 0, 0)), dir=V3((-1, 0, 0)), colour=[1.0, 1.0, 1.0], lumens=40, source='led')
+  # landing gear: nose leg and twin main legs from the wing, wheels with tyres
+  Rn, Rm = 0.2, 0.28; xng = xn - 1.4; xmg = xw0 - c0 * 0.62 - 1.9 * math.tan(sw); ymg = 1.9
+  def wheel(c_, R_, w_):
+    ring(c_, R_ - w_ / 2, w_ / 2, rubber, seg=48, rseg=12); bar(c_ + V3((0, -w_ * 0.45, 0)), c_ + V3((0, w_ * 0.45, 0)), R_ * 0.55, alloy, sides=24)
+  wheel(V3((xng, 0, Rn)), Rn, 0.14); bar(V3((xng, 0, Rn)), V3((xng + 0.1, 0, sect(xng)[2] - Rf * 0.8)), 0.045, alloy, sides=12)
+  for sgn in (-1, 1):
+    c_ = V3((xmg, sgn * ymg, Rm)); wheel(c_, Rm, 0.18)
+    bar(c_ + V3((0, -sgn * 0.12, 0)), V3((xmg + 0.15, sgn * (ymg - 0.15), zw + (ymg - 0.5) * math.tan(dh) + 0.02)), 0.055, alloy, sides=12)
+  # cockpit: two seats, yokes, panel, throttle quadrant on the pedestal
+  xps = x_nb - 0.35; panel(V3((x_nb + 0.25, 0, zc + 0.05)), (0.25, 1.1, 0.4), dark, bevel=0.3)   # instrument panel
+  seats = {}
+  for nm_, y_ in (('pilot', -0.3), ('copilot', 0.3)):
+    panel(V3((xps, y_, zfl + 0.38)), (0.45, 0.45, 0.1), leather, bevel=0.4); panel(V3((xps - 0.25, y_, zfl + 0.75)), (0.1, 0.45, 0.65), leather, pitch=-0.2, bevel=0.4)
+    yk = V3((xps + 0.45, y_, zfl + 0.85)); bar(yk + V3((0.25, 0, -0.05)), yk, 0.02, dark, sides=8); panel(yk, (0.03, 0.28, 0.08), dark, bevel=0.4)
+    feat('yoke_%s' % nm_, 'control', yk, reach_from=nm_, tags=['yoke'], does='pitch and roll; trim and radio buttons on the horns')
+    a_ = V3((xps - 0.28, y_ + 0.2, zfl + 1.05)); b_ = V3((xps + 0.05, y_ - 0.15, zfl + 0.45)); bar(a_, b_, 0.012, dark, sides=4)
+    feat('seat_belt_%s' % nm_, 'control', (a_ + b_) / 2, reach_from=nm_, tags=['seat_belt'], does='four-point harness')
+    seats[nm_] = V3((xps, y_, zfl + 0.48))
+  pd = V3((xps + 0.25, 0, zfl + 0.55)); panel(pd, (0.35, 0.16, 0.25), dark, bevel=0.3)
+  for k in range(2): bar(pd + V3((0, -0.03 + 0.06 * k, 0.12)), pd + V3((0.05, -0.03 + 0.06 * k, 0.24)), 0.012, alloy, sides=6)
+  feat('throttle_quadrant', 'control', pd + V3((0.03, 0, 0.2)), reach_from='pilot', tags=['throttle'], does='two engine thrust levers, start and cut-off')
+  feat('cockpit_audio', 'sound', V3((x_nb + 0.13, 0, zc + 0.2)), cue='radio', reach_from='pilot', tags=['music'], does='radio, intercom; cabin music from the panel')
+  # cabin: four club seats facing in pairs, side ledges with cup holders, a fold-out table, reading lights, cabin audio
+  for x_, face, nm_ in ((2.05, -1, 'sit'), (0.75, 1, 'sit_aft')):
+    for y_ in (-0.36, 0.36):
+      panel(V3((x_, y_, zfl + 0.38)), (0.5, 0.5, 0.12), leather, bevel=0.4); panel(V3((x_ - face * 0.27, y_, zfl + 0.75)), (0.12, 0.5, 0.65), leather, pitch=face * 0.15, bevel=0.4)
+      a_ = V3((x_ - face * 0.2, y_ + 0.22, zfl + 0.46)); b_ = V3((x_ - face * 0.2, y_ - 0.22, zfl + 0.46)); bar(a_, b_, 0.01, dark, sides=4)
+      feat('seat_belt_%s_%s' % (nm_, 'port' if y_ > 0 else 'starboard'), 'control', (a_ + b_) / 2, reach_from=nm_, tags=['seat_belt'], does='lap belt')
+    USE.append((nm_, x_, -0.36 if face < 0 else 0.36, zfl + 0.5))   # forward seat starboard, aft seat port: each ledge holder within reach of one
+  for sgn in (-1, 1):   # ledges under the windows, each with a recessed cup holder
+    led = panel(V3((1.4, sgn * 0.66, zfl + 0.6)), (2.0, 0.16, 0.1), trim, bevel=0.3)
+    cp = V3((1.4 + 0.35 * (-sgn), sgn * 0.66, zfl + 0.65))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.046, depth=0.2, location=cp); _cut(led, bpy.context.object)
+    open_vessel(cp, (0.04, 0.04, 0.08), trim, wall=0.004, round_=True)
+    feat('cup_holder_%s' % ('port' if sgn > 0 else 'starboard'), 'holder', cp, r=0.035, depth=0.07, reach_from='sit' if sgn < 0 else 'sit_aft', tags=['cup_holder'], does='holds a cup in the side ledge')
+  tb = V3((1.4, -0.36, zfl + 0.72)); panel(tb, (0.5, 0.36, 0.025), trim, bevel=0.3)
+  feat('table', 'openable', tb, hinge=[1, 0, 0], reach_from='sit', does='folds out of the side ledge between the club seats')
+  for x_ in (2.05, 0.75):
+    rl = V3((x_, -0.32, zc + Rf - 0.12)); panel(rl, (0.08, 0.08, 0.02), lens, bevel=0.4)
+    feat('reading_light_%s' % ('fwd' if x_ > 1 else 'aft'), 'light', rl + V3((0, 0, -0.01)), dir=V3((0, 0, -1)), colour=[1.0, 0.95, 0.85], lumens=120, source='led', reach_from='sit' if x_ > 1 else 'sit_aft', tags=['light', 'reading_light'])
+  sp = V3((1.4, 0.0, zc + Rf - 0.08)); panel(sp, (0.12, 0.12, 0.02), dark, bevel=0.4)
+  feat('cabin_audio', 'sound', sp + V3((0, 0, -0.01)), cue='radio', tags=['music'], does='cabin music and announcements, chosen at each seat')
+  cab = V3((-0.25, 0.4, zfl + 0.5)); panel(cab, (0.45, 0.35, 0.95), trim, bevel=0.2)
+  feat('refreshment_cabinet', 'openable', cab + V3((0.23, 0, 0)), hinge=[0, 0, 1], reach_from='sit_aft', does='cold drinks and snacks')
+  # door: the lower half is an airstair folded down to the ground, rails either side
+  ys = Rf - 0.02; zg = 0.04; ln_ = math.hypot(zds - zg, 1.1); ang = math.atan2(zds - zg, 1.1)
+  st_ = panel(V3((0, 0, 0)), (0.6, ln_, 0.05), paint, bevel=0.2); st_.matrix_world = Matrix.Translation(V3(((xd0 + xd1) / 2, ys + 0.55, (zds + zg) / 2))) @ Matrix.Rotation(-ang, 4, 'X')
+  for k in range(4):
+    f_ = (k + 0.5) / 4; panel(V3(((xd0 + xd1) / 2, ys + 1.1 * f_, zds - (zds - zg) * f_ + 0.05)), (0.55, 0.2, 0.025), dark, bevel=0.3)
+  for xr_ in (xd0 + 0.03, xd1 - 0.03): bar(V3((xr_, ys, zds + 0.75)), V3((xr_, ys + 1.0, zg + 0.85)), 0.008, dark, sides=4)
+  feat('cabin_door', 'openable', V3((xd1 + 0.05, side_y(zds + 0.6, xd1), zds + 0.6)), hinge=[1, 0, 0], does='upper door lifts, lower half folds down as the airstair')
+  feat('baggage_door', 'openable', V3((xn - 1.0, sect(xn - 1.0)[0], sect(xn - 1.0)[2] + 0.1)), hinge=[0, 0, 1], does='nose baggage locker')
+  USE.append(('pilot', seats['pilot'].x, seats['pilot'].y, seats['pilot'].z)); USE.append(('copilot', seats['copilot'].x, seats['copilot'].y, seats['copilot'].z))
+  USE.append(('board', (xd0 + xd1) / 2, ys + 1.15, zg + 0.1)); USE.append(('door', (xd0 + xd1) / 2, ys, zds + 0.5)); USE.append(('cargo', xn - 1.0, 0.6, zc))
+
+
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet}[F['form']]()

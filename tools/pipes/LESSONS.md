@@ -82,3 +82,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Modern car (era7_hatchback): finished surfaces need _mat(rough=, smooth=True): scan normals made car paint look corrugated and glass/alloy speckled. Glossy paint: spec spec_level 0.5 + rough_min 0.05 in craft (baked material named baked_lacquer so the sheen gate allows it). Cup holders must be recessed (boolean the console) or the holder test finds solid plastic. Body skins cut open by booleans: fit weighs skins > 4 m2 by area (shell_kg_m2), not voxels. Mirrors widen the bbox: hull_m carries the body size.
 - Problem: crafted items read as 3D renders (realness z -4.3..-4.8) while a real scan passes in the same shot. Likely cause: scans carry cavity shade/grime in their albedo; crafted parts are clean tiled scans. Fix (testing, vehicles38): craft bakes AO (64 samples, 0.25 m) and multiplies it into the albedo (spec 'ao' strength, default 0.6). Watch top_check: AO darkens sides more than tops.
 - Problem: a paddle and a bailer placed inside the dugout made fit read it as upside down (held 4.5 L, FLIPPED), so every feature point then missed. Objects lying in a hull confuse the water-held test: lay loose gear along a gunwale, coil ropes on decks (a trailing rope also stretched the sledge bbox 2.4 -> 3.1 m).
+
+## Spec bbox must name the real longest axis (jet, 11 Dec)
+- Problem: light jet features all "nothing built at its point", gear "no nose wheel".
+- Cause: spec bbox said span (13.6) > length (13.0) but the model's length was longer; fit_vehicle sorted axes and swapped x/y, so every feature point landed off the model.
+- Fix: spec bbox_m = the built model's real extents (13.7 x 13.4 x 4.0). Gate: if fit prints AXES for a hand-built form, the spec is wrong.
+
+## Glass on a curved skin (jet, 11 Dec)
+- Flat windscreen boxes either sink under a tapering nose or stick out of it. Build glass as a patch that follows the fuselage section function (skin_patch) and lift it 8 mm.
