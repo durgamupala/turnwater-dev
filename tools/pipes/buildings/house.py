@@ -570,6 +570,8 @@ for name, g in GROUPS.items():
   if g.get('local'):
     o = bpy.data.objects.get(name)
     if o: o.parent = g['parent']; o.matrix_parent_inverse = Matrix.Identity(4); o.location = (0, 0, 0)
+if 'thatch' in K['roof'] and os.environ.get('STRAW', '1') == '1':   # loose stalks + ragged eave butts on thatch
+  import straw; bpy.context.view_layer.update(); straw.add(bpy.data.objects['roof'], M['roof'], SEED)
 uses = sorted({u for sl in P['slots'] for u in sl['uses']} | {'open', 'enter', 'close', 'lock'} | ({'climb'} if P['stairs'] else set()) | ({'switch'} if K.get('light') == 'electric' else set()) | {'look_out'})
 contents = [{'id': 'slot_%d' % i, 'kind': 'item', 'name': sl['kind'].replace('_', ' '), 'uses': sl['uses'], 'room': sl['room']} for i, sl in enumerate(P['slots'])]
 root['tw'] = json.dumps({'kind': 'building', 'era': sp.get('era'), 'type': sp.get('type'), 'id': BID, 'enterable': True, 'front_az': -math.pi / 2,

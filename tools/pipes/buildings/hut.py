@@ -203,6 +203,8 @@ for i in range(S):                       # eave edge: the thatch thickness seen 
   f = bm.faces.new((outer[0][(i + 1) % S], outer[0][i], inner[0][i], inner[0][(i + 1) % S]))
   for l, uu in zip(f.loops, ((1, 0), (0, 0), (0, 0.15), (1, 0.15))): l[uv].uv = ((i + uu[0]) / S * 2 * math.pi * RE / 2, uu[1])
 roof = obj('roof', bm, M['thatch'], root); roof.data.materials.append(M['thatch_old'])
+if os.environ.get('STRAW', '1') == '1':   # loose stalks + ragged eave butts (photo bar detail z -2.3, build25)
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import straw; bpy.context.view_layer.update(); straw.add(roof, M['thatch'], SEED)
 
 # ---- door frame: two posts + lintel (barked poles)
 def pole(p0, p1, r, name, material):

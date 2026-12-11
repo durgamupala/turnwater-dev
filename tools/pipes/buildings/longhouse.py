@@ -96,7 +96,9 @@ for s in (-1, 1):
       for l, (a_, b_) in zip(f.loops, ((0, 0), (1, 0), (1, 0.15), (0, 0.15))): l[uv].uv = ((j + a_) / NY * slope / 2, b_)
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)      # the two slabs share the ridge line
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-K.obj('roof', bm, M['thatch'], root)
+roof_o = K.obj('roof', bm, M['thatch'], root)
+if os.environ.get('STRAW', '1') == '1':
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import straw; bpy.context.view_layer.update(); straw.add(roof_o, M['thatch'], SEED)
 # ridge capping: a thick roll of thatch along the ridge
 K.pole(Vector((X0, 0, zR - 0.05)), Vector((X1, 0, zR - 0.05)), 0.16, 'ridge_roll', M['thatch'])
 
