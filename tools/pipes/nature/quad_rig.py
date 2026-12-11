@@ -382,6 +382,9 @@ for g_, G in GAITS.items():
       # ones (deer gallop: hind hoof 5.7 cm into the foreleg), front swings tuck in a little
       xs = 0.0
       if ph >= d and g_ in ('gallop', 'trot', 'stalk_walk', 'walk'): xs = (0.6 if k_[0] == 'H' else -0.1) * math.sin(math.pi * q) * min(1.0, st_ / max(1e-6, 0.6 * LEG))
+      # gallop: hind feet run on a wider track the whole cycle (they land beside and ahead of the fore prints; a swing-only
+      # flare brought the hind hoof back inward at touchdown, through the planted foreleg, deer 3.9 cm, 11 Dec)
+      if g_ == 'gallop' and k_[0] == 'H': xs = max(xs, float(os.environ.get('QR_HW', 0.6)) * min(1.0, st_ / max(1e-6, 0.6 * LEG)))
       tg[k_].location = (a0.x * (1 + xs) + math.copysign(0.03 * LEG * max(0.0, xs), a0.x), a0.y + y_, z_)
       # roll: grows over the back half of stance (foot behind the hip), carried through lift-off, gone by mid-swing
       RO_ = float(os.environ.get('QR_ROLL', 0.6)); th_end = RO_ * math.atan2(st_ / 2, HH)
@@ -447,7 +450,7 @@ def _lying(u, breathe=0.012):
   PB['root'].location = wloc('root', (0, 0, -drop + breathe * H * (0.5 + 0.5 * math.sin(2 * math.pi * 3 * u))))   # breathing lifts, never sinks
   for k_, t_ in tg.items():
     a0 = rest_ank[k_]; f_ = k_[0] == 'F'
-    t_.location = (a0.x * 1.35, a0.y + (0.32 if f_ else -0.32) * LEG, a0.z)
+    t_.location = (a0.x * (1.35 if f_ else 1.6), a0.y + (0.32 if f_ else -0.32) * LEG, a0.z)   # hind feet beside the belly, clear of the tucked fore feet
   tail_lie()
 DOM_ = np.argmax(W, axis=1); HEADV_ = np.isin(DOM_, [gn.index('head'), gn.index('neck')])
 def skin_z():
