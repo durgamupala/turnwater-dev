@@ -218,7 +218,16 @@ for wl in P['walls']:
   def ex_end(v, hi_end):   # end on the exterior line: exterior walls fill the corner, interior walls stop inside the exterior wall
     on_ext = abs(v - (W - TE / 2 if hi_end else TE / 2)) < 1e-6 if o == 'x' else abs(v - (D - TE / 2 if hi_end else TE / 2)) < 1e-6
     return on_ext
-  if o == 'x': a, b = a - ((TE / 2 if ext else -TE / 2) if ex_end(a, False) else TI / 2), b + ((TE / 2 if ext else -TE / 2) if ex_end(b, True) else TI / 2)   # interior walls stop at the exterior wall's inner face (world rules: no solid inside another)
+  def runs_on(v):   # another wall continues in line from this end: they abut, no overrun (coincident faces render black)
+    return any(w2 is not wl and w2['floor'] == f and w2['orient'] == o and abs(w2['c'] - c) < 1e-6 and (abs(w2['a'] - v) < 1e-6 or abs(w2['b'] - v) < 1e-6) for w2 in P['walls'])
+  def through(v):   # a y wall runs on past this end (T-junction on its side): stop at its face, not inside it
+    return next((w2['t'] for w2 in P['walls'] if w2['floor'] == f and w2['orient'] != o and abs(w2['c'] - v) < 1e-6 and w2['a'] + 1e-6 < c < w2['b'] - 1e-6), None)
+  def x_end(v, hi_end):
+    if ex_end(v, hi_end): return (TE / 2 if ext else -TE / 2)
+    if runs_on(v): return 0.0
+    tt = through(v)
+    return -tt / 2 if tt is not None and not ext else TI / 2
+  if o == 'x': a, b = a - x_end(a, False), b + x_end(b, True)   # interior walls stop at the exterior wall's inner face (world rules: no solid inside another)
   else: a, b = a + (TE / 2 if abs(a - TE / 2) < 1e-6 else TI / 2), b - (TE / 2 if abs(b - (D - TE / 2)) < 1e-6 else TI / 2)
   ops = sorted([op for op in P['opens'] if op['floor'] == f and op['orient'] == o and abs(op['c'] - c) < 1e-6 and a < op['at'] < b], key=lambda q: q['at'])
   if ext:
@@ -296,12 +305,12 @@ def frame_bars(group, o, c, t, l, r_, zs, zh, fw, depth, at_off, mat, sill=True)
   """jambs + head (+ sill if zs>0) of a frame sitting at plane offset at_off from the wall centreline"""
   if o == 'x':
     y0_, y1_ = c + at_off - depth / 2, c + at_off + depth / 2
-    box(group, l, y0_, zs, l + fw, y1_, zh, mat); box(group, r_ - fw, y0_, zs, r_, y1_, zh, mat); box(group, l, y0_, zh - fw, r_, y1_, zh, mat)
-    if sill: box(group, l, y0_, zs, r_, y1_, zs + fw, mat)
+    box(group, l, y0_, zs, l + fw, y1_, zh, mat); box(group, r_ - fw, y0_, zs, r_, y1_, zh, mat); box(group, l + fw, y0_, zh - fw, r_ - fw, y1_, zh, mat)   # head/sill BETWEEN the jambs: coincident faces in the corners render black in Cycles (self-shadowing) and z-fight in game
+    if sill: box(group, l + fw, y0_, zs, r_ - fw, y1_, zs + fw, mat)
   else:
     x0_, x1_ = c + at_off - depth / 2, c + at_off + depth / 2
-    box(group, x0_, l, zs, x1_, l + fw, zh, mat); box(group, x0_, r_ - fw, zs, x1_, r_, zh, mat); box(group, x0_, l, zh - fw, x1_, r_, zh, mat)
-    if sill: box(group, x0_, l, zs, x1_, r_, zs + fw, mat)
+    box(group, x0_, l, zs, x1_, l + fw, zh, mat); box(group, x0_, r_ - fw, zs, x1_, r_, zh, mat); box(group, x0_, l + fw, zh - fw, x1_, r_ - fw, zh, mat)
+    if sill: box(group, x0_, l + fw, zs, x1_, r_ - fw, zs + fw, mat)
 LEAFN = [0]
 def leaf(name, o, c, at_plane, hinge_a, across, width, z0_, height, thick, mat, swing, tw, panes=None, glass=False, knob=True):
   """a hinged leaf (door, casement, shutter) on its own node: origin on the hinge line at the wall face it swings
@@ -320,10 +329,10 @@ def leaf(name, o, c, at_plane, hinge_a, across, width, z0_, height, thick, mat, 
   if glass:
     fw = 0.05
     box(gname, 0.004, ya, 0, width, yb, fw, mat, local=True); box(gname, 0.004, ya, height - fw, width, yb, height, mat, local=True)
-    box(gname, 0.004, ya, 0, fw, yb, height, mat, local=True); box(gname, width - fw, ya, 0, width, yb, height, mat, local=True)
+    box(gname, 0.004, ya, fw, fw, yb, height - fw, mat, local=True); box(gname, width - fw, ya, fw, width, yb, height - fw, mat, local=True)
     cols, rows = panes or (1, 1); ym = (ya + yb) / 2
     for i in range(1, cols): x_ = fw + (width - 2 * fw) * i / cols; box(gname, x_ - 0.012, ym - thick / 3, fw, x_ + 0.012, ym + thick / 3, height - fw, mat, local=True)
-    for j in range(1, rows): z_ = fw + (height - 2 * fw) * j / rows; box(gname, fw, ym - thick / 3, z_ - 0.012, width - fw, ym + thick / 3, z_ + 0.012, mat, local=True)
+    for j in range(1, rows): z_ = fw + (height - 2 * fw) * j / rows; box(gname, fw, ym - thick / 3.4, z_ - 0.012, width - fw, ym + thick / 3.4, z_ + 0.012, mat, local=True)   # a hair thinner than the uprights: no coincident faces at the crossings
     box(gname, fw, ym - 0.004, fw, width - fw, ym + 0.004, height - fw, M['glass'], local=True)
   else:
     box(gname, 0.006, ya, 0, width - 0.004, yb, height, mat, local=True)
@@ -469,12 +478,12 @@ for op in P['opens']:
   BB(g, a0, a1, z - 0.2, z - 0.03, 0.0, dep, M['slab_edge'])            # slab, top just under the room floor (step down)
   BB(g, a0, a1, z - 0.03, z - 0.02, 0.0, dep - 0.02, M.get('floor_ext', M['floor_core']))
   # railing: top rail, bottom rail, posts every ~1.2 m, glass infill (front + returns)
-  for p0, p1, d0, d1 in ((a0, a1, dep - 0.05, dep), (a0, a0 + 0.05, 0.02, dep), (a1 - 0.05, a1, 0.02, dep)):
+  for p0, p1, d0, d1 in ((a0, a1, dep - 0.05, dep), (a0, a0 + 0.05, 0.02, dep - 0.05), (a1 - 0.05, a1, 0.02, dep - 0.05)):   # returns butt the front rail (no coincident faces)
     BB(g, p0, p1, z + 1.04, z + 1.1, d0, d1, M['rail']); BB(g, p0, p1, z + 0.08, z + 0.12, d0, d1, M['rail'])
   npst = max(2, int((a1 - a0) / 1.2) + 1)
   for k in range(npst):
     p = a0 + (a1 - a0) * k / (npst - 1); p = min(max(p, a0 + 0.025), a1 - 0.025)
-    BB(g, p - 0.025, p + 0.025, z - 0.03, z + 1.04, dep - 0.05, dep, M['rail'])
+    BB(g, p - 0.02, p + 0.02, z - 0.03, z + 1.04, dep - 0.045, dep - 0.005, M['rail'])   # posts a hair inside the rails' faces
   for dd in (dep - 0.025,): BB(g, a0 + 0.03, a1 - 0.03, z + 0.12, z + 1.04, dd - 0.006, dd + 0.006, M['rglz'])
   for p0, p1 in ((a0, a0 + 0.012), (a1 - 0.012, a1)): BB(g, p0, p1, z + 0.12, z + 1.04, 0.04, dep - 0.05, M['rglz'])
 
@@ -492,7 +501,7 @@ for r in P['rooms']:
   # skirting boards along the room's walls (gaps at doors)
   if sp.get('era') not in ('I', 'II'):
     gaps = [(op['orient'], op['c'], op['at'] - op['w'] / 2, op['at'] + op['w'] / 2) for op in P['opens'] if op['floor'] == f and r['id'] in op['rooms'] and op['sill'] == 0]
-    for o_, c_, a0, a1, fixed in (('x', r['cell'][1], cx0, cx1, cy0), ('x', r['cell'][3], cx0, cx1, cy1 - 0.015), ('y', r['cell'][0], cy0, cy1, cx0), ('y', r['cell'][2], cy0, cy1, cx1 - 0.015)):
+    for o_, c_, a0, a1, fixed in (('x', r['cell'][1], cx0, cx1, cy0), ('x', r['cell'][3], cx0, cx1, cy1 - 0.015), ('y', r['cell'][0], cy0 + 0.015, cy1 - 0.015, cx0), ('y', r['cell'][2], cy0 + 0.015, cy1 - 0.015, cx1 - 0.015)):
       segs = [(a0, a1)]
       for g_ in gaps:
         if g_[0] == o_ and abs(g_[1] - c_) < 1e-6: segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], g_[2])), (max(s_[0], g_[3]), s_[1])) if s2[1] - s2[0] > 0.05]
@@ -504,7 +513,7 @@ if M.get('plinth'):   # plinth skin on the outside face of the ground-floor wall
   for wl in P['walls']:
     if wl['floor'] != 0 or not wl['ext']: continue
     o, c = wl['orient'], wl['c']; face = c - TE / 2 if (c < (D if o == 'x' else W) / 2) else c + TE / 2
-    a0, a1 = (-d_, W + d_) if o == 'x' else (-d_, D + d_)
+    a0, a1 = (-d_, W + d_) if o == 'x' else (0.0, D)   # side skins butt the front/back skins (overlapping corners render black)
     segs = [(a0, a1)]
     for op in P['opens']:
       if op['floor'] == 0 and op['orient'] == o and abs(op['c'] - c) < 1e-6 and op['sill'] == 0:
@@ -575,7 +584,7 @@ ZT = N * H
 if K.get('roof_kind') == 'flat':
   pa = K.get('parapet', 1.0)
   core0_ = P['stairs'][0] if P['stairs'] and P['stairs'][0].get('kind') == 'dogleg' else None
-  box('roof', (core0_['x1'] + TI / 2) if core0_ else TE, TE, ZT - SL, W - TE, D - TE, ZT + 0.05, M['roof'])   # the roof-access core stands on the walls/slab there, not in the roof deck
+  box('roof', (core0_['x1'] + TI / 2) if core0_ else TE, TE, ZT - SL + 0.004, W - TE, D - TE, ZT + 0.05, M['roof'])   # bottom on the ceiling plaster, not in its plane   # the roof-access core stands on the walls/slab there, not in the roof deck
   core_ = P['stairs'][0] if P['stairs'] and P['stairs'][0].get('kind') == 'dogleg' else None
   cx = core_['x1'] + TI / 2 if core_ else 0.0   # the roof-access core rises from the facade line there: no parapet inside it
   for x0_, y0_, x1_, y1_ in ((cx, 0, W, TE), (cx, D - TE, W, D), (0, TE, TE, D - TE), (W - TE, TE, W, D - TE)):
@@ -665,28 +674,29 @@ if M.get('beam'):
     f = wl['floor']; o, c = wl['orient'], wl['c']; a, b = (0, W) if o == 'x' else (0, D)
     side = -1 if (o == 'x' and c < D / 2) or (o == 'y' and c < W / 2) else 1
     face = c + side * TE / 2
-    def beam(p0, p1, z0_, z1_):
+    def beam(p0, p1, z0_, z1_, pro=pro):   # posts stand 5 mm prouder than rails: no coincident faces at the joints (black in Cycles)
       if o == 'x': box('f%d_timbers' % f, p0, min(face, face + side * pro), z0_, p1, max(face, face + side * pro), z1_, M['beam'])
       else: box('f%d_timbers' % f, min(face, face + side * pro), p0, z0_, max(face, face + side * pro), p1, z1_, M['beam'])
+    rail = lambda p0, p1, z0_, z1_: beam(max(p0, a + 0.006), min(p1, b - 0.006), z0_, z1_, pro - 0.005)   # ends inside the corner posts' end faces
     z0 = f * H + (0.45 if f == 0 else 0); z1 = (f + 1) * H - (0.03 if f == N - 1 else 0.0)   # head beam clear of the eave underside (world rules)
     ops = [op for op in P['opens'] if op['floor'] == f and op['orient'] == o and abs(op['c'] - c) < 1e-6]
     segs = [(a, b)]   # the sole plate stops at doorways
     for op in ops:
       if op['sill'] == 0:
-        l_, r2 = op['at'] - op['w'] / 2, op['at'] + op['w'] / 2
+        l_, r2 = op['at'] - op['w'] / 2 - 0.006, op['at'] + op['w'] / 2 + 0.006   # ends buried in the door posts
         segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], l_)), (max(s_[0], r2), s_[1])) if s2[1] - s2[0] > 0.02]
-    for p0, p1 in segs: beam(p0, p1, z0, z0 + bw)
-    beam(a, b, z1 - bw, z1)
+    for p0, p1 in segs: rail(p0, p1, z0, z0 + bw)
+    rail(a, b, z1 - bw, z1)
     posts = [a, b - bw]
     for op in ops: posts += [op['at'] - op['w'] / 2 - bw, op['at'] + op['w'] / 2]
     u = a + 1.1
     while u < b - 1.0:
       if all(abs(u - p) > 0.5 for p in posts) and not any(op['at'] - op['w'] / 2 - 0.2 < u < op['at'] + op['w'] / 2 + 0.2 for op in ops): posts.append(u)
       u += 1.1
-    for p in sorted(posts): beam(p, p + bw, z0, z1)
+    for p in sorted(posts): beam(p, p + bw, z0 + 0.004, z1 - 0.004)   # ends inside the sole/head rails' top and bottom planes
     for op in ops:
-      if op['sill'] > 0: beam(op['at'] - op['w'] / 2 - bw, op['at'] + op['w'] / 2 + bw, f * H + op['sill'] - bw, f * H + op['sill'])
-      beam(op['at'] - op['w'] / 2 - bw, op['at'] + op['w'] / 2 + bw, f * H + op['head'], f * H + op['head'] + bw)
+      if op['sill'] > 0: rail(op['at'] - op['w'] / 2 + 0.004, op['at'] + op['w'] / 2 - 0.004, f * H + op['sill'] - bw - 0.004, f * H + op['sill'] - 0.004)   # rails run between the posts
+      rail(op['at'] - op['w'] / 2 + 0.004, op['at'] + op['w'] / 2 - 0.004, f * H + op['head'], f * H + op['head'] + bw)
 
 # ---------------- room markers, lights and switches, item slots
 REQ = []
@@ -729,7 +739,7 @@ for i, sl in enumerate(P['slots']):
   x0_, y0_, x1_, y1_, h_ = sl['box']; f = ROOMS[sl['room']]['floor']; z = f * H + sl.get('z', 0)
   node('slot_%d_%s' % (i, sl['kind']), ((x0_ + x1_) / 2 + OX, (y0_ + y1_) / 2 + OY, z), math.radians(FACE.get(sl['face'], 0)),
        tw={'use': 'slot', 'holds': sl['kind'], 'room': sl['room'], 'size': [round(x1_ - x0_, 3), round(y1_ - y0_, 3), h_], 'face': sl['face'],
-           'uses': sl['uses'], **({'on': sl['on']} if sl.get('on') else {})})
+           'uses': sl['uses'], **({'on': sl['on']} if sl.get('on') else {}), **({'mount': sl['mount']} if sl.get('mount') else {})})
 
 finish_groups()
 # leaf groups were built in node-local coordinates: parent without inverse so they ride the hinge node

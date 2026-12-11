@@ -198,8 +198,15 @@ sl_rep = []
 for o, t in slots:
   w_, d_, h_ = t['size']; c = o.matrix_world.translation; f = next((r['floor'] for r in rooms if r['room'] == t['room']), 0)
   pts_in = [Vector((c.x + dx * (w_ / 2 - 0.05), c.y + dy * (d_ / 2 - 0.05), c.z + dz * h_)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (0.15, 0.5, 0.85)]
+  if h_ < 0.1:   # flat (rugs): the floor under it is the point, so test the air 6 cm above
+    pts_in = [Vector((c.x + dx * (w_ / 2 - 0.05), c.y + dy * (d_ / 2 - 0.05), c.z + 0.06)) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+  if t.get('mount') == 'wall':   # hung on a wall: the wall must be right behind it, and the air in front of it free
+    nf = {'+x': (1, 0), '-x': (-1, 0), '+y': (0, 1), '-y': (0, -1)}[t['face']]
+    fr = [Vector((c.x + nf[0] * (d_ / 2 + 0.06) + (abs(nf[1]) * dx * (w_ / 2 - 0.05)), c.y + nf[1] * (d_ / 2 + 0.06) + (abs(nf[0]) * dx * (w_ / 2 - 0.05)), c.z + dz * h_)) for dx in (-1, 0, 1) for dz in (0.15, 0.5, 0.85)]
+    back = sum(1 for dx in (-1, 1) for dz in (0.2, 0.8) if B_open.ray_cast(Vector((c.x + abs(nf[1]) * dx * w_ * 0.4, c.y + abs(nf[0]) * dx * w_ * 0.4, c.z + dz * h_)), Vector((-nf[0], -nf[1], 0)), d_ / 2 + 0.03)[0] is not None)
+    pts_in = fr + ([] if back == 4 else [None] * (4 - back))
   if t.get('on'): pts_in = [p for p in pts_in]
-  inside_hit = sum(1 for p in pts_in if B_open.find_nearest(p, 0.03)[0] is not None)
+  inside_hit = sum(1 for p in pts_in if p is None or B_open.find_nearest(p, 0.03)[0] is not None)
   face = t.get('face', 'all'); off = {'+x': (1, 0), '-x': (-1, 0), '+y': (0, 1), '-y': (0, -1)}.get(face)
   sides = [off] if off else [(1, 0), (-1, 0), (0, 1), (0, -1)]
   stand = False

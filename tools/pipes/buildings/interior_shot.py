@@ -61,17 +61,33 @@ for r in rooms[:N]:
       c = o.matrix_world @ p.center
       if z < c.z < z + 3.5 and x0 - 0.6 < c.x < x1 + 0.6 and y0 - 0.6 < c.y < y1 + 0.6: gs.append(c)
   wc = Vector((sum(g.x for g in gs) / len(gs), sum(g.y for g in gs) / len(gs), z + 1.4)) if gs else Vector((cx, y0, z + 1.4))
-  corners = [Vector((x0 + 0.35, y0 + 0.35, 0)), Vector((x1 - 0.35, y0 + 0.35, 0)), Vector((x0 + 0.35, y1 - 0.35, 0)), Vector((x1 - 0.35, y1 - 0.35, 0))]
-  sl_ = [(o.matrix_world.translation, tw(o)['size']) for o in sc.objects if tw(o) and tw(o).get('use') == 'slot' and tw(o).get('room') == r['room']]
+  sl_ = [(o.matrix_world.translation, tw(o)['size']) for o in sc.objects if tw(o) and tw(o).get('use') == 'slot' and tw(o).get('room') == r['room'] and not tw(o).get('on')]
   def clear_(p): return all(abs(p.x - c.x) > s_[0] / 2 + 0.45 or abs(p.y - c.y) > s_[1] / 2 + 0.45 for c, s_ in sl_)   # never stand inside furniture
-  corners.sort(key=lambda p: -(p - Vector((wc.x, wc.y, 0))).length)
-  far = next((p for p in corners if clear_(p)), None)
-  if far is None:   # all corners taken: the free spot nearest a corner along the walls
-    cand = [Vector((x0 + 0.35 + i * 0.2, yy, 0)) for i in range(int((x1 - x0) / 0.2)) for yy in (y0 + 0.35, y1 - 0.35)] + [Vector((xx, y0 + 0.35 + j * 0.2, 0)) for j in range(int((y1 - y0) / 0.2)) for xx in (x0 + 0.35, x1 - 0.35)]
-    cand = [p for p in cand if clear_(p)] or corners
-    far = max(cand, key=lambda p: (p - Vector((wc.x, wc.y, 0))).length)
+  leaves = [o for o in sc.objects if tw(o) and tw(o).get('use') == 'door' and z - 0.2 < o.matrix_world.translation.z < z + 2.5]
+  def leaf_pts(o): return [o.matrix_world @ Vector(c) for c in o.bound_box] if o.type == 'MESH' else [o.matrix_world @ Vector(c) for ch in o.children_recursive if ch.type == 'MESH' for c in ch.bound_box] or [o.matrix_world.translation]
+  LP = [leaf_pts(o) for o in leaves]
+  hfov = 2 * math.atan(18.0 / cam.data.lens) * 0.92
+  # stand where a photographer would: back to a wall, furniture AND the window in frame, no open door leaf in the
+  # foreground (a leaf a metre from the lens fills a third of the frame), as far back as the room allows
+  cand = [Vector((x0 + 0.35 + i * 0.25, yy, 0)) for i in range(int((x1 - x0 - 0.7) / 0.25) + 1) for yy in (y0 + 0.35, y1 - 0.35)] + [Vector((xx, y0 + 0.35 + j * 0.25, 0)) for j in range(int((y1 - y0 - 0.7) / 0.25) + 1) for xx in (x0 + 0.35, x1 - 0.35)]
+  cand = [p for p in cand if clear_(p)] or [Vector((cx, cy, 0))]
+  def score(p):
+    look = Vector((cx * 0.55 + wc.x * 0.45, cy * 0.55 + wc.y * 0.45, 0)); f = (look - p); f.z = 0
+    if f.length < 0.5: return -99, look
+    f.normalize(); sc_ = 0.0
+    def inview(q, near=0.9):
+      d = Vector((q.x - p.x, q.y - p.y, 0)); L = d.length
+      return L > near and math.acos(max(-1, min(1, d.dot(f) / L))) < hfov / 2, L
+    for c, s_ in sl_:
+      v, L = inview(c); sc_ += (1.0 + 0.15 * min(s_[0] * s_[1], 4)) if v else 0
+    if gs: sc_ += 1.5 * sum(1 for g in gs if inview(g)[0]) / len(gs)
+    for P in LP:   # open leaf in the foreground
+      if any(inview(q, 0.0)[0] and (Vector((q.x - p.x, q.y - p.y, 0))).length < 1.6 for q in P): sc_ -= 3.0
+    return sc_ + 0.25 * (p - look).length, look
+  best = max(cand, key=lambda p: score(p)[0]); far = best
   cam.location = (far.x, far.y, z + float(os.environ.get('CAM_H', '1.45')))
-  look = Vector((cx * 0.55 + wc.x * 0.45, cy * 0.55 + wc.y * 0.45, z + 1.15))
+  look = score(best)[1]; look.z = z + 1.15
+  if os.environ.get('CAM_XYZ'): cam.location = tuple(map(float, os.environ['CAM_XYZ'].split(','))); look = Vector(tuple(map(float, os.environ['LOOK_XYZ'].split(','))))   # close-up checks
   cam.rotation_euler = (look - cam.location).to_track_quat('-Z', 'Y').to_euler()
   # sun: into the windows (azimuth from the window toward the room centre), elevation SUN_ELEV
   wdir = Vector((cx - wc.x, cy - wc.y, 0)).normalized() if gs else Vector((0, 1, 0)); el = math.radians(float(os.environ.get('SUN_ELEV', '32')))

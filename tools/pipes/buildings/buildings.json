@@ -624,12 +624,14 @@
     "bench",
     "log_stool*2",
     "water_jar",
-    "plank_chest"
+    "plank_chest",
+    "hide_rug"
    ],
    "sleep": [
     "straw_bed",
     "plank_chest",
-    "loom"
+    "loom",
+    "hide_rug"
    ],
    "byre": [
     "water_jar"
@@ -660,11 +662,14 @@
    "living": [
     "fireplace",
     "bench",
-    "plank_chest"
+    "plank_chest",
+    "low_table",
+    "hide_rug"
    ],
    "bed": [
     "straw_bed",
-    "plank_chest"
+    "plank_chest",
+    "hide_rug"
    ],
    "forge_room": [
     "forge",
@@ -689,17 +694,25 @@
    "living": [
     "fireplace",
     "sofa",
+    "armchair",
+    "coffee_table",
+    "rug",
     "side_table",
-    "shelves"
+    "shelves",
+    "floor_lamp",
+    "wall_mirror",
+    "wall_picture"
    ],
    "bed": [
     "bed_double",
-    "wardrobe"
+    "wardrobe",
+    "wall_picture"
    ],
    "bath": [
     "bath_tub",
     "washbasin",
-    "toilet"
+    "toilet",
+    "wall_mirror"
    ],
    "wc": [
     "toilet",
@@ -714,30 +727,41 @@
     "counter",
     "coffee_machine",
     "dining_table",
-    "dining_chair*4"
+    "dining_chair*4",
+    "wall_picture"
    ],
    "living": [
     "sofa",
+    "tv_unit?",
     "tv",
+    "coffee_table",
+    "rug",
+    "armchair",
     "side_table",
     "table_lamp",
-    "shelves"
+    "shelves",
+    "floor_lamp",
+    "wall_picture"
    ],
    "bed": [
     "bed_double",
     "wardrobe",
     "side_table",
-    "table_lamp"
+    "table_lamp",
+    "rug",
+    "wall_picture"
    ],
    "bath": [
     "bath_tub",
     "washbasin",
     "toilet",
-    "washing_machine"
+    "washing_machine",
+    "wall_mirror"
    ],
    "wc": [
     "toilet",
-    "washbasin"
+    "washbasin",
+    "wall_mirror"
    ],
    "study": [
     "desk",
@@ -748,27 +772,33 @@
   "flat": {
    "living": [
     "sofa",
+    "tv_unit?",
     "tv",
-    "side_table",
-    "table_lamp",
+    "dining_table",
+    "dining_chair*2",
     "stove",
     "sink_unit",
     "fridge",
     "counter",
     "coffee_machine",
-    "dining_table",
-    "dining_chair*2"
+    "side_table",
+    "table_lamp",
+    "coffee_table?",
+    "rug?",
+    "wall_picture"
    ],
    "bed": [
-    "bed_double",
+    "bed_double/bed_single",
     "wardrobe",
-    "side_table"
+    "side_table",
+    "wall_picture"
    ],
    "bath": [
     "washbasin",
     "toilet",
     "shower",
-    "washing_machine"
+    "washing_machine",
+    "wall_mirror"
    ],
    "office": [
     "desk*2",

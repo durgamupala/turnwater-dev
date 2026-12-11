@@ -17,18 +17,25 @@ import json, math, random, sys
 ITEM = {   # nominal footprint (along wall, depth, height) + how it is placed; furnish.py swaps in the real glbs
   'hearth': (1.2, 0.9, 0.3, 'centre'), 'fireplace': (1.32, 0.78, 1.36, 'wall'), 'range_hearth': (1.42, 0.66, 1.09, 'wall'),
   'stove': (0.62, 0.74, 1.15, 'wall'), 'sink_unit': (1.0, 0.68, 1.2, 'wall'), 'fridge': (0.72, 0.66, 1.88, 'wall'),
-  'counter': (1.2, 0.6, 0.9, 'wall'), 'coffee_machine': (0.42, 0.54, 0.4, 'on:counter'), 'dining_table': (1.62, 0.92, 0.88, 'centre'),
-  'dining_chair': (0.45, 0.5, 0.9, 'around:dining_table|around:trestle_table'), 'sofa': (2.2, 0.98, 0.9, 'wall'), 'tv': (1.3, 0.48, 1.2, 'wall'),
-  'table_lamp': (0.35, 0.35, 0.5, 'on:side_table'), 'side_table': (0.5, 0.45, 0.55, 'wall'), 'bed_double': (1.6, 2.1, 0.5, 'wall_head'),
+  'counter': (1.2, 0.6, 0.9, 'wall'), 'coffee_machine': (0.52, 0.42, 0.4, 'on:counter'), 'dining_table': (1.62, 0.92, 0.88, 'centre'),
+  'dining_chair': (0.45, 0.5, 0.9, 'around:dining_table|around:trestle_table'), 'sofa': (2.2, 0.98, 0.9, 'wall'), 'tv': (1.3, 0.48, 1.2, 'on:tv_unit|wall'),
+  'table_lamp': (0.35, 0.35, 0.5, 'on:side_table'), 'side_table': (0.5, 0.45, 0.55, 'wall'), 'bed_double': (1.69, 2.12, 1.05, 'wall_head'),
   'bed_single': (1.0, 2.1, 0.5, 'wall_head'), 'wardrobe': (1.2, 0.68, 2.05, 'wall'), 'washbasin': (0.6, 0.5, 1.0, 'wall'),
-  'toilet': (0.46, 0.7, 0.95, 'wall'), 'bath_tub': (0.75, 1.7, 0.6, 'wall_head'), 'shower': (0.9, 0.9, 2.0, 'corner'),
-  'washing_machine': (0.62, 0.66, 1.08, 'wall'), 'desk': (1.4, 0.7, 0.75, 'wall'), 'office_chair': (0.6, 0.6, 1.0, 'front:desk|around:meeting_table'),
+  'toilet': (0.46, 0.7, 0.95, 'wall'), 'bath_tub': (0.75, 1.7, 0.78, 'wall_head'), 'shower': (0.9, 0.9, 2.0, 'corner'),
+  'washing_machine': (0.62, 0.66, 1.08, 'wall'), 'desk': (1.4, 0.7, 1.01, 'wall'), 'office_chair': (0.6, 0.6, 1.0, 'front:desk|around:meeting_table'),
   'shelves': (1.0, 0.35, 1.9, 'wall'), 'shop_counter': (2.02, 0.65, 1.0, 'wall_off:1.2'), 'workbench': (2.0, 0.75, 0.9, 'wall'),
   'forge': (1.2, 1.0, 0.9, 'wall'), 'anvil': (0.6, 0.35, 0.75, 'front:forge'), 'plank_chest': (1.0, 0.5, 0.55, 'wall'),
   'log_stool': (0.4, 0.4, 0.45, 'near:hearth|front:workbench|front:loom|around:trestle_table'), 'trestle_table': (1.8, 0.8, 0.75, 'centre|wall'), 'bench': (1.6, 0.35, 0.45, 'wall'),
   'straw_bed': (1.4, 2.0, 0.39, 'wall_head'), 'loom': (1.42, 1.33, 1.71, 'wall'), 'water_jar': (0.45, 0.45, 0.7, 'wall'),
   'cupboard': (1.04, 0.52, 1.92, 'wall'), 'filing_cabinet': (0.47, 0.67, 1.32, 'wall'), 'meeting_table': (2.4, 1.1, 0.75, 'centre'),
+  'armchair': (0.92, 0.95, 0.87, 'wall'), 'floor_lamp': (0.55, 0.44, 1.58, 'wall'),
+  'tv_unit': (1.6, 0.46, 1.7, 'wall'), 'coffee_table': (1.1, 0.6, 0.55, 'front:sofa|front:bench|centre'), 'low_table': (1.0, 0.5, 0.43, 'near:hearth|centre'),
+  'rug': (2.15, 1.4, 0.02, 'under:coffee_table|under:dining_table|under:bed_double'), 'hide_rug': (1.68, 1.01, 0.012, 'under:low_table|near:hearth|under:straw_bed'),
+  # wall-hung (household convention: back plane on the wall, hook origin): 'hang' = centred over one of the listed items if it can be, else any free wall
+  'wall_picture': (0.84, 0.035, 0.7, 'hang:sofa,bed_double,bed_single,fireplace,side_table,dining_table,desk'), 'wall_mirror': (0.6, 0.03, 0.96, 'hang:washbasin,fireplace,chest_of_drawers'),
 }
+TOP = {'tv_unit': 0.5}   # hosts whose footprint height includes what stands on them (the TV): their real top
+FLAT = {'rug', 'hide_rug'}   # lie on the floor: other furniture may stand on them
 USE = {'hearth': ['cook', 'warm', 'sit'], 'fireplace': ['warm'], 'range_hearth': ['cook', 'warm'], 'stove': ['cook', 'switch', 'open'],
        'sink_unit': ['wash', 'switch', 'open'], 'fridge': ['open', 'light'], 'counter': ['place', 'prepare'], 'coffee_machine': ['switch', 'pour'],
        'dining_table': ['place', 'eat'], 'dining_chair': ['sit'], 'sofa': ['sit', 'lie'], 'tv': ['switch', 'watch'], 'table_lamp': ['switch', 'light'],
@@ -37,7 +44,8 @@ USE = {'hearth': ['cook', 'warm', 'sit'], 'fireplace': ['warm'], 'range_hearth':
        'washing_machine': ['open', 'switch', 'wash'], 'desk': ['place', 'work'], 'office_chair': ['sit'], 'shelves': ['place', 'store'],
        'shop_counter': ['trade', 'place'], 'workbench': ['work', 'place'], 'forge': ['heat', 'work'], 'anvil': ['work'], 'plank_chest': ['open', 'store', 'sit'],
        'log_stool': ['sit'], 'trestle_table': ['place', 'eat'], 'bench': ['sit'], 'straw_bed': ['lie', 'sleep'], 'loom': ['weave'],
-       'water_jar': ['pour', 'hold'], 'cupboard': ['open', 'store'], 'filing_cabinet': ['open', 'store'], 'meeting_table': ['place', 'meet']}
+       'water_jar': ['pour', 'hold'], 'cupboard': ['open', 'store'], 'filing_cabinet': ['open', 'store'], 'meeting_table': ['place', 'meet'], 'armchair': ['sit'], 'floor_lamp': ['switch', 'light'], 'tv_unit': ['place', 'open', 'store'],
+       'coffee_table': ['place'], 'low_table': ['place', 'eat'], 'rug': ['walk', 'sit'], 'hide_rug': ['walk', 'sit', 'lie'], 'wall_picture': ['look'], 'wall_mirror': ['look']}
 HABITABLE = {'classroom', 'living', 'kitchen', 'bed', 'hall_room', 'shop', 'workshop', 'office', 'dining', 'main', 'study', 'forge_room'}
 
 def lines_to_cells(xs, ys):
@@ -293,12 +301,12 @@ class Plan:
       for attempt in range(40):   # several packings; keep the first that fits everything (else the fullest)
         placed, miss = [], []
         for kind in want:
-          n = 1
+          n = 1; opt = kind.endswith('?'); kind = kind.rstrip('?')   # 'kind?' = only if the room has space (small open-plan flats)
           if '*' in kind: kind, n = kind.split('*'); n = int(n)
           for _ in range(n):
             sl = s._place(r, kind, blocked, placed)
             if sl: placed.append(sl)
-            else: miss.append(kind)
+            elif not opt: miss.append(kind)
         if best is None or len(miss) < len(best[1]): best = (placed, miss)
         if not miss: break
       s.slots += best[0]
@@ -312,9 +320,10 @@ class Plan:
   def _ov(a, b, pad=0.0):
     return a[0] < b[2] + pad and b[0] < a[2] + pad and a[1] < b[3] + pad and b[1] < a[3] + pad
   def _place(s, r, kind, blocked, placed):
-    for mode in ITEM[kind][3].split('|'):
-      sl = s._place1(r, kind, blocked, placed, mode)
-      if sl: return sl
+    for k_ in kind.split('/'):   # 'bed_double/bed_single': the first that fits (small flats)
+      for mode in ITEM[k_][3].split('|'):
+        sl = s._place1(r, k_, blocked, placed, mode)
+        if sl: return sl
     return None
   def _place1(s, r, kind, blocked, placed, mode):
     w, d, h, _ = ITEM[kind]; x0, y0, x1, y1 = r['clear']; rid = r['id']
@@ -324,6 +333,7 @@ class Plan:
         if s._ov(box, b) and h > b[4]: return False
       for p in placed:
         if skip is not None and p is skip: continue
+        if p['kind'] in FLAT or kind in FLAT: continue
         if p['kind'] in ('dining_chair', 'office_chair', 'log_stool', 'anvil') and kind in ('dining_chair', 'office_chair', 'log_stool', 'anvil'):
           if s._ov(box, p['box'], 0.05): return False
         elif s._ov(box, p['box'], 0.02): return False
@@ -334,7 +344,23 @@ class Plan:
       host = next((p for p in placed if p['kind'] == mode[3:]), None)
       if not host: return None
       b = host['box']; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
-      return mk((cx - w / 2, cy - d / 2, cx + w / 2, cy + d / 2), host['face'], z=b[4], on=host['kind'])
+      ww, dd = (d, w) if host['face'] in ('+x', '-x') else (w, d)   # turn with the host (a TV on a unit along a y wall)
+      return mk((cx - ww / 2, cy - dd / 2, cx + ww / 2, cy + dd / 2), host['face'], z=TOP.get(host['kind'], b[4]), on=host['kind'])
+    if mode.startswith('under:'):   # centred under the host, long sides together; clear of door swings, inside the room
+      host = next((p for p in placed if p['kind'] == mode[6:]), None)
+      if not host: return None
+      b = host['box']; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+      ww, dd = (w, d) if (b[2] - b[0]) >= (b[3] - b[1]) else (d, w)
+      offs = sorted(((i * 0.1, j * 0.1) for i in range(-8, 9) for j in range(-8, 9)), key=lambda o: math.hypot(*o))   # never scaled: slide it
+      for ox, oy in offs:
+        bx = (cx + ox - ww / 2, cy + oy - dd / 2, cx + ox + ww / 2, cy + oy + dd / 2)
+        if not s._ov(bx, b): continue   # must still be under the host
+        if bx[0] < x0 or bx[1] < y0 or bx[2] > x1 or bx[3] > y1: continue
+        if any(s._ov(bx, z_) and z_[4] == 0 for z_ in blocked): continue
+        return mk(bx, 'all', by=host['kind'])
+      return None
+    if mode.startswith('hang'):
+      return s._hang(r, kind, mode, blocked, placed, mk, w, d, h)
     if mode.startswith(('around:', 'front:', 'near:')):
       hosts = sorted([p for p in placed if p['kind'] == mode.split(':')[1]], key=lambda p: sum(1 for q in placed if q.get('by_id') == id(p)))
       for host in hosts:
@@ -375,6 +401,45 @@ class Plan:
         if ok(box, front) and ok(front): return mk(box, face)
     return None
 
+  def _hang(s, r, kind, mode, blocked, placed, mk, w, d, h):
+    # a wall item: back on a wall face, centre at eye level (1.5 m), lifted clear of anything standing below it; never over a
+    # door/window (or a door's swing) and never where the top would come within 0.25 m of the ceiling
+    x0, y0, x1, y1 = r['clear']; ztop = s.H - s.slab - 0.25; prefer = mode.split(':')[1].split(',') if ':' in mode else []
+    def top_below(bx):
+      t_ = 0.0
+      for p in placed:
+        if p['kind'] in FLAT: continue
+        pb = p['box']
+        if s._ov(bx, (pb[0], pb[1], pb[2], pb[3]), 0.0): t_ = max(t_, pb[4] + p.get('z', 0))
+      return t_
+    def try_at(face_wall, a):
+      along_x = face_wall in ('-y', '+y'); c = {'-y': y0, '+y': y1, '-x': x0, '+x': x1}[face_wall]
+      if along_x:
+        if a - w / 2 < x0 + 0.1 or a + w / 2 > x1 - 0.1: return None
+        ya = c if face_wall == '-y' else c - d; box = (a - w / 2, ya, a + w / 2, ya + d); reach = (box[0], min(ya, c - 0.6), box[2], max(ya + d, c + 0.6))
+      else:
+        if a - w / 2 < y0 + 0.1 or a + w / 2 > y1 - 0.1: return None
+        xa = c if face_wall == '-x' else c - d; box = (xa, a - w / 2, xa + d, a + w / 2); reach = (min(xa, c - 0.6), box[1], max(xa + d, c + 0.6), box[3])
+      if any(s._ov(box, z_, 0.12) for z_ in blocked): return None
+      zb = max(1.5 - h / 2, top_below(reach) + 0.15)
+      if zb + h > ztop: return None
+      return mk(box, {'-y': '+y', '+y': '-y', '-x': '+x', '+x': '-x'}[face_wall], z=round(zb, 3), mount='wall')
+    def wall_of(p):   # wall a placed item backs onto (its face is the side people use: the wall is opposite)
+      return {'+y': '-y', '-y': '+y', '+x': '-x', '-x': '+x'}.get(p['face'])
+    for k_ in prefer:
+      for p in [p for p in placed if p['kind'] == k_]:
+        wf = wall_of(p)
+        if not wf: continue
+        b = p['box']; a = (b[0] + b[2]) / 2 if wf in ('-y', '+y') else (b[1] + b[3]) / 2
+        sl = try_at(wf, a)
+        if sl: return sl
+    walls = ['-y', '+y', '-x', '+x']; s.rnd.shuffle(walls)
+    for wf in walls:
+      a0, a1 = (x0, x1) if wf in ('-y', '+y') else (y0, y1); mid = (a0 + a1) / 2
+      for k in sorted(range(int((a1 - a0) / 0.1) + 1), key=lambda k: abs(a0 + k * 0.1 - mid)):
+        sl = try_at(wf, a0 + k * 0.1)
+        if sl: return sl
+    return None
   def _near(s, r, kind, mode, host, placed, ok, mk, w, d):
     b = host['box']; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2; hw_, hd_ = (b[2] - b[0]) / 2, (b[3] - b[1]) / 2
     cand = []
@@ -393,7 +458,7 @@ class Plan:
         for g in (0.45, 0.7, 1.0):
           cand.append(((cx + off[0] * (hw_ + g), cy + off[1] * (hd_ + g)), {'+x': '-x', '-x': '+x', '+y': '-y', '-y': '+y'}[hf]))
     for (px, py), face in cand:
-      bx = (px - d / 2, py - d / 2, px + d / 2, py + d / 2) if face in ('+x', '-x') else (px - w / 2, py - d / 2, px + w / 2, py + d / 2)
+      bx = (px - d / 2, py - w / 2, px + d / 2, py + w / 2) if face in ('+x', '-x') else (px - w / 2, py - d / 2, px + w / 2, py + d / 2)
       if ok(bx, skip=host if mode.startswith('around:') else None): return mk(bx, face, by=host['kind'])
     return None
   def solve(s):
