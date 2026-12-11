@@ -48,6 +48,14 @@ def leaf_faces(o):
   li = {i for i, m in enumerate(o.data.materials) if is_leaf(m)}
   return [p for p in o.data.polygons if p.material_index in li], li
 lf0, li0 = leaf_faces(L0)
+# cut-out gate: a leaf material whose image alpha is (nearly) all opaque renders every card as a full rectangle
+# (Poly Haven glTF downloads drop the alpha map, 11 Dec; phfetch.py merges it back)
+for i in li0:
+  m = L0.data.materials[i]; im = next((n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.outputs['Alpha'].links), None)
+  if im is None: continue
+  px = np.array(im.pixels[:], np.float32)[3::4]
+  if len(px) and (px > 0.95).mean() > 0.9: issues.append('leaf material %s has no cut-out (%.0f%% opaque)' % (m.name, 100 * (px > 0.95).mean()))
+  notes.setdefault('leaf_opaque_share', {})[m.name] = round(float((px > 0.95).mean()), 3) if len(px) else None
 notes['leaf_faces_lod0'] = len(lf0); notes['height_m'] = round(H, 3); notes['scale_applied'] = round(k, 3)
 
 # ---- trunk: section near the ground from bark (non-leaf) verts
@@ -127,7 +135,8 @@ if F:
   stalk_mat = bpy.data.materials.new('fruit_stalk'); stalk_mat.diffuse_color = (0.09, 0.06, 0.03, 1)
   for n, p in enumerate(picked):
     o = fr.copy(); o.data = fr.data if n else fr.data; sc.collection.objects.link(o)
-    o.name = '%s_fruit_%02d_LOD0' % (ID, n)   # *_LOD0: shot and game keep it with the near LOD; o.location = Vector(p); o.rotation_euler = (rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), rng.uniform(0, 6.28))
+    o.name = '%s_fruit_%02d_LOD0' % (ID, n)   # *_LOD0: shot and game keep it with the near LOD
+    o.location = Vector(p); o.rotation_euler = (rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), rng.uniform(0, 6.28))
     s = rng.uniform(0.85, 1.1); o.scale = (s, s, s); o.parent = root
     o['tw'] = json.dumps({'use': 'pick', 'content': F['id'], 'kind': 'food', 'kg': F['kg'], 'reach': 'ground' if p[2] < 2.1 else 'climb'})
   bpy.data.objects.remove(fr, do_unlink=True)
@@ -136,7 +145,10 @@ if F:
   if len(picked) < F['count'] * 0.6: issues.append('only %d of %d fruit found a hanging place' % (len(picked), F['count']))
   if not reach: issues.append('no fruit reachable from the ground (<= 2.1 m): lower the crown band or add shake')
   # fruit attached: every fruit's top within 6 cm of foliage
-  far = [n for n, p in enumerate(picked) if (lambda r: r[3] is None or r[3] > 0.06 + F['diam_m'])(bvh.find_nearest(Vector(p)))]
+  # judged on the fruit OBJECTS as built (11 Dec: a trailing comment swallowed the placement line and every fruit sat
+  # at the origin while the planned positions passed)
+  fobs = [o for o in sc.objects if '_fruit_' in o.name]
+  far = [o.name for o in fobs if (lambda r: r[3] is None or r[3] > 0.06 + F['diam_m'])(bvh.find_nearest(o.location))]
   if far: issues.append('%d fruit float away from the foliage' % len(far))
   for p in (reach[:4] or picked[:2]): use('pick', p, content=F['id'])
   contents.append({'id': F['id'], 'kind': 'food', 'name': F['name'], 'uses': F['uses'], 'count': len(picked), 'kg_each': F['kg'], 'ripe_days': F.get('ripe_days')})
