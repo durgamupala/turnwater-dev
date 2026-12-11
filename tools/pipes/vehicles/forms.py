@@ -351,6 +351,27 @@ def _steam_works(sec, nx):
   for k in range(4):
     a = 2 * math.pi * k / 4 + 0.3
     panel(V3((0, 0, 0.42)), (0.05, 0.32, 0.6), bronze, bevel=0.3).matrix_world = Matrix.Translation(hub) @ Matrix.Rotation(a, 4, 'X') @ Matrix.Rotation(0.5, 4, 'Z')   # pitched blade
+  # small fittings a real ship is covered in (vehicles31: photo detail z -2.1, a bare hull and deckhouse read as a model)
+  glass_ = _mat('port_glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
+  for sgn in (-1, 1):
+    for k in range(int(L_ * 0.6 / 1.5)):   # a row of brass-rimmed side scuttles along the hull under the sheer
+      x_ = -L_ * 0.3 + k * 1.5; pts, top = sec(x_ / (L_ / 2)); yh = abs(pts[0][0]) * 0.985
+      ring(V3((x_, sgn * yh, top - 0.75)), 0.13, 0.03, bronze, seg=18, rseg=6).matrix_world = Matrix.Translation(V3((x_, sgn * yh, top - 0.75))) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ Matrix.Translation(-V3((x_, sgn * yh, top - 0.75)))
+      bar(V3((x_, sgn * (yh - 0.02), top - 0.75)), V3((x_, sgn * (yh + 0.015), top - 0.75)), 0.11, glass_, sides=16)
+    for k in range(int(hl / 0.9) + 1):   # boat-deck rail: stanchions and two rails round the house top
+      x_ = xh - hl / 2 - 0.1 + k * 0.9; bar(V3((x_, sgn * (hwid / 2 + 0.15), zd + hh + 0.1)), V3((x_, sgn * (hwid / 2 + 0.15), zd + hh + 1.0)), 0.016, steel, sides=6)
+    for zr_ in (0.55, 1.0): bar(V3((xh - hl / 2 - 0.1, sgn * (hwid / 2 + 0.15), zd + hh + zr_)), V3((xh + hl / 2 - 2.5, sgn * (hwid / 2 + 0.15), zd + hh + zr_)), 0.014, steel, sides=6)
+    for dx in (-1.6, 1.6):   # radial davits over each boat
+      c_ = V3((xh - 1.0 + dx, sgn * (hwid / 2 - 0.1), zd + hh + 0.1))
+      tube([c_, c_ + V3((0, 0, 1.3)), c_ + V3((0, -sgn * 0.25, 1.9)), c_ + V3((0, -sgn * 0.6, 1.75))], 0.06, steel, taper=0.3, seg=10, wide=1.0, tall=1.0)
+    for xb_ in (L_ * 0.38, L_ * 0.05, -L_ * 0.38):   # bollard pairs on the deck edge
+      pts, top = sec(xb_ / (L_ / 2)); yb_ = sgn * (abs(pts[0][0]) - 0.5)
+      for dx in (-0.2, 0.2): bar(V3((xb_ + dx, yb_, top - 0.05)), V3((xb_ + dx, yb_, top + 0.35)), 0.09, black, sides=14)
+  wl_ = V3((L_ / 2 - 2.6, 0, sec(0.82)[1] - 0.02))   # anchor windlass on the foredeck
+  bar(wl_ + V3((0, -0.9, 0.45)), wl_ + V3((0, 0.9, 0.45)), 0.22, black, sides=18)
+  for sgn in (-1, 1): panel(wl_ + V3((0, sgn * 0.7, 0.25)), (0.5, 0.08, 0.5), black, bevel=0.2); bar(wl_ + V3((0, sgn * 1.0, 0.45)), wl_ + V3((0, sgn * 1.15, 0.45)), 0.3, black, sides=18)
+  for k in range(7): bar(V3((xh + hl / 2 + 0.25, 1.3, zd + 0.05 + k * 0.33)), V3((xh + hl / 2 + 0.25, 1.75, zd + 0.05 + k * 0.33)), 0.02, w, sides=6)   # ladder to the boat deck
+  for sgn in (-1, 1): bar(V3((xh + hl / 2 + 0.25, sgn * 0.225 + 1.525, zd)), V3((xh + hl / 2 + 0.25, sgn * 0.225 + 1.525, zd + hh + 0.15)), 0.025, w, sides=6)
   # working features: whistle, bell, navigation lights, wheel + engine telegraph, anchor, hatches, boats, derrick
   wp = f0 + (f1 - f0) * 0.75 + V3((fr * 1.25 + 0.06, 0, 0)); bar(wp, wp + V3((0, 0, 0.45)), 0.05, bronze, sides=12); bar(wp + V3((-0.2, 0, -0.05)), wp, 0.015, bronze, sides=6)
   feat('ship_whistle', 'sound', wp + V3((0, 0, 0.2)), cue='ship_whistle', does='pulled by a lanyard from the wheelhouse')
