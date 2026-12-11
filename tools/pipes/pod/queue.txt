@@ -267,6 +267,7 @@ humctl1@p37: rm -rf /workspace/humsrc; git -C /workspace/src fetch -q origin cla
 humans1@p37: rm -rf /workspace/humsrc1; git -C /workspace/src fetch -q origin claude/project-thread-gg932d && git -C /workspace/src worktree add -f --detach /workspace/humsrc1 FETCH_HEAD && SRC=/workspace/humsrc1 bash /workspace/humsrc1/tools/pipes/humans/run.sh /workspace/results/humans1 --tex 2048
 water35@p37: SEA_BP=lake_pier SEA_YAW=200 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water35 1 1280
 water36@p37: SEA_BP=lake_pier SEA_YAW=200 SEA_NOISE=0.9 SEA_NOISE_SCALE=2.5 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water36 1 1280
+firelab2@p37: mkdir -p /workspace/results/fire2 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/fire2/ && rm -rf /workspace/results/fire2/final/shots /workspace/results/fire2/final/photo /workspace/results/fire2/final/use && METER=0.5 ONLY=fire_stones bash /workspace/src/tools/pipes/props/run.sh /workspace/results/fire2 --shots-only
 waterctl2@p37: SEA='lake_pier simons_town_rocks' RIV=none YAWS='200 230' PITCHES=8 bash /workspace/src/tools/pipes/water/hdri_lab.sh /workspace/results/waterctl2
 water33@p37: SEA_BP=lake_pier SEA_YAW=200 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water33 2 1280
 water34@p37: SEA_BP=simons_town_rocks SEA_YAW=230 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water34 2 1280

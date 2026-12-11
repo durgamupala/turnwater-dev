@@ -227,7 +227,7 @@ if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' i
     dd_ = float(_np.abs(m0_ / m0_.sum() - _bc).sum())
     if _best is None or dd_ < _best[0]: _best = (dd_, nm_, m0_)
   _bpn = os.path.basename(BP).lower()
-  _byname = 'forest_floor' if 'epping' in _bpn else 'forest_leaves_02' if any(w in _bpn for w in ('forest', 'grove', 'wood')) else 'sparse_grass' if any(w in _bpn for w in ('meadow', 'field', 'grass')) else 'coast_sand_01' if any(w in _bpn for w in ('beach', 'coast', 'sand')) else None
+  _byname = 'forest_floor' if 'epping' in _bpn else 'forest_leaves_02' if any(w in _bpn for w in ('forest', 'grove', 'wood')) else 'sparse_grass' if any(w in _bpn for w in ('meadow', 'field', 'grass')) else 'coast_sand_01' if any(w in _bpn for w in ('beach', 'coast', 'sand')) else 'coast_land_rocks_01' if any(w in _bpn for w in ('wreck', 'rocks', 'cliff', 'rock')) else os.environ.get('GROUND_PATCH_SCAN') or None
   GP = os.environ.get('GROUND_PATCH_TEX', _byname or (_best[1] if _best else 'forest_ground_04')); _tm = _best[2] if _best and _best[1] == GP else None
   cache_ = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), 'ground'); os.makedirs(cache_, exist_ok=True); maps_ = {}; tile_ = 3.0
   try:
