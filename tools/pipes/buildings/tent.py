@@ -28,8 +28,9 @@ for lay, off in (('o', 0.0), ('i', -0.02)):
   for j, z in enumerate(zs):
     for i in range(S):
       a = 2 * math.pi * i / S; ph = (a * NP / (2 * math.pi)) % 1.0
-      sag = 0.09 * 0.5 * (1 - math.cos(2 * math.pi * ph)) * (1 - z / H) ** 0.6   # hide sags between poles (smooth over them: a kink shaded as dark slits)
-      sag += 0.07 * noise.noise(Vector((a * 1.7, z * 1.3, SEED + 9))) * (1 - z / H)   # slack, lumpy hides
+      sag = 0.15 * 0.5 * (1 - math.cos(2 * math.pi * ph))   # bld4: real skin tents read slack and lumpy (rank 0.19 vs a taut cone)
+      sag = sag * (1 - z / H) ** 0.6   # hide sags between poles (smooth over them: a kink shaded as dark slits)
+      sag += (0.12 * noise.noise(Vector((a * 1.7, z * 1.3, SEED + 9))) + 0.04 * noise.noise(Vector((a * 6, z * 4, SEED + 3)))) * (1 - z / H)   # slack, lumpy hides
       r = rad(z) - sag + off + noise.noise(Vector((a * 3, z, SEED))) * 0.01
       if j == 0: z_ = z + noise.noise(Vector((a * 7, SEED, 0))) * 0.02
       else: z_ = z
