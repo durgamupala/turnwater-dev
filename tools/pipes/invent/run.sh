@@ -232,6 +232,8 @@ for it in json.load(open(R + '/items.json'))['props']:
              'paste': (pg or {}).get('verdict'), 'patches': (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else 'PASS' if all((x.get('blotch_after', 0) < 0.01 and x.get('patches_after', 0) < 0.01) for x in dls) else 'FAIL') if dl is not None else None,
              'use': fit.get('verdict'),
              'world': (json.load(open(d + '/fit/world.json')).get('verdict') if os.path.exists(d + '/fit/world.json') else None)}
+    mj_ = '%s/props/%s/raw_%d.motion.json' % (R, it['id'], c)   # 60 fps motion check of the moving parts (vehicles/motion_check.py, in craft)
+    if os.path.exists(mj_): mo_ = json.load(open(mj_)); gates['motion'] = mo_['verdict']; issues += ['motion: ' + i for i in mo_.get('issues', [])]
     if gates['world'] not in (None, 'PASS'): issues += ['world %s: %s' % (k_, '; '.join(r_.get('issues', [])) or r_['verdict']) for k_, r_ in json.load(open(d + '/fit/world.json')).get('rules', {}).items() if r_.get('verdict') != 'PASS']
     if inv:
       gates['photo'] = 'PASS' if cro and not cis else 'FAIL'   # materials vs real close-up photos

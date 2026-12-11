@@ -347,3 +347,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Shared penetrate.py: upper forelegs (leg_f*_upper = shoulder_l/r) are NEAR the head/neck region, torso and their own leg, like a human upper arm.
 - Rule for every animated pipeline: judge clips at a rate the engine will sample (or denser), never only at the keys.
 - Result: goat, deer, horse, ox, wolf, boar pass world_rules in every clip.
+
+## Vehicles never moved, so nothing checked their motion (11 Dec, 60 fps motion check)
+- Problem: every vehicle shipped as one baked static mesh; wheels never turned, steered or rode the suspension in any check. The first 60 fps run found the hatchback tyres hitting the arches (3.5 cm gap) and the rear bench on bump, the bicycle's spokes cutting the fork blades as the wheel turned, and the motor car's front tyres hitting its chassis rails at 34 deg lock.
+- Fix: forms declare moving groups (mover(name, n0, steer, suspended)) while the parts are still apart; vehicles/motion_check.py (in craft, before the bake) rolls each wheel at 30 km/h for 1 s, sweeps steered wheels lock to lock (fit.steer_deg), rides +/- fit.bump_m, all at 60 fps, and fails any part pair that touches only in motion. Arches now R + 0.09, rear bench between the wheel tubs, fork blades clear of the spoke cone, motor car lock 28 deg (period).
+- Gate: gates['motion'] in invent/run.sh verdict (raw_N.motion.json). Open: doors/bonnets are drawn shut lines, not separate hinged panels; they need movers too before the game can open them.

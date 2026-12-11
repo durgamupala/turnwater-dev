@@ -49,6 +49,10 @@ def anchor_stone(c, r, rope_to):
   for k in range(3): ring(c + V3((r * 1.9, 0, 0.012 + k * 0.022)), 0.12, 0.011, 'hide', seg=24, rseg=5).matrix_world = Matrix.Translation(c + V3((r * 1.9, 0, 0.012 + k * 0.022))) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Translation(-(c + V3((r * 1.9, 0, 0.012 + k * 0.022))))   # rope coil
 
 
+MOVERS = []   # moving groups for the 60 fps motion check (vehicles/motion_check.py), declared by the forms
+def mover(name, n0, kind='wheel', steer=False, suspended=True):
+  """the parts made since len(parts) == n0 move together: a wheel rolls (and steers, rides the suspension)"""
+  MOVERS.append({'name': name, 'objs': list(parts[n0:]), 'kind': kind, 'steer_axis': [0, 0, 1] if steer else None, 'suspended': suspended})
 def feat(name, kind, pos, **kw):
   """declare a working feature at a point of the built thing: kind sound (cue), light (dir, colour), holder (r, depth: an
   open cavity that holds things), control (reach_from: the use point whose occupant works it), openable (hinge), seat"""
@@ -250,7 +254,7 @@ def cart():
   R = F.get('wheel_r', 0.45); t = F.get('wheel_t', 0.08); track = F.get('track_m', 1.3); bedL = F.get('bed_l', 1.6); bedW = F.get('bed_w', 1.0)
   wood = F.get('wood', 'oak'); x0 = -L_ / 2; xa = x0 + bedL * 0.45            # axle a little behind the bed's middle
   zb = R + 0.12                                                               # bed underside: axle + bolsters
-  for sgn in (-1, 1): plank_wheel(V3((xa, sgn * track / 2, R)), R, t, wood)
+  for sgn in (-1, 1): n0_ = len(parts); plank_wheel(V3((xa, sgn * track / 2, R)), R, t, wood); mover('wheel_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
   bar(V3((xa, -track / 2 - t * 2.2, R)), V3((xa, track / 2 + t * 2.2, R)), 0.05, wood, sides=10)   # axle
   for sgn in (-1, 1):   # bolster blocks on the axle under each beam
     bar(V3((xa - 0.06, sgn * bedW * 0.32, R + 0.04)), V3((xa + 0.06, sgn * bedW * 0.32, R + 0.04)), 0.06, wood, sides=8)
@@ -611,7 +615,7 @@ def spoked_wheel(c, R, mat_rim, mat_tyre, mat_spoke, n=32):
   tyre_r = F.get('tyre_r', 0.019)
   ring(c, R - tyre_r, tyre_r, mat_tyre)                     # tyre: the wheel's outer radius is R
   ring(c, R - 2 * tyre_r - 0.006, 0.009, mat_rim, rseg=8)   # rim
-  hub = bar(c + V3((0, -0.05, 0)), c + V3((0, 0.05, 0)), 0.022, mat_rim, sides=12)
+  hub = bar(c + V3((0, -0.062, 0)), c + V3((0, 0.062, 0)), 0.022, mat_rim, sides=12)   # axle to the dropouts
   rr = R - 2 * tyre_r - 0.012
   for k in range(n):   # tangent-laced spokes from alternating hub flanges
     a = 2 * math.pi * k / n; side = 1 if k % 2 else -1; off = (0.35 if k % 4 < 2 else -0.35)
@@ -629,8 +633,8 @@ def bicycle():
   for sgn in (-1, 1):
     bar(bb_ + V3((0, sgn * 0.03, 0)), ra + V3((0, sgn * 0.06, 0)), 0.009, frame, sides=10)        # chainstays
     bar(st + V3((0, sgn * 0.02, -0.03)), ra + V3((0, sgn * 0.06, 0)), 0.008, frame, sides=10)     # seatstays
-    bar(hb + V3((0, sgn * 0.03, 0)), fa + V3((0.03, sgn * 0.055, 0)), 0.01, frame, sides=10)      # fork blades
-  spoked_wheel(ra, R, steel, rubber, steel); spoked_wheel(fa, R, steel, rubber, steel)
+    bar(hb + V3((0, sgn * 0.066, 0)), fa + V3((0.03, sgn * 0.062, 0)), 0.01, frame, sides=10)      # fork blades, clear of the spoke cone (motion check: the old blades cut the spokes as the wheel turned)
+  n0_ = len(parts); spoked_wheel(ra, R, steel, rubber, steel); mover('wheel_rear', n0_, suspended=False); n0_ = len(parts); spoked_wheel(fa, R, steel, rubber, steel); mover('wheel_front', n0_, suspended=False)
   # seat post and saddle, stem and handlebar with grips
   sp = st + (st - bb_).normalized() * F.get('seatpost_m', 0.16); bar(st, sp, 0.012, steel, sides=10)
   sad = [sp + V3((0.13, 0, 0.03)), sp + V3((0.0, 0, 0.05)), sp + V3((-0.1, 0, 0.05))]
@@ -703,7 +707,7 @@ def motorcar():
   wood = _mat('varnished_wood', None, 'rough_wood', 1.0, target=tuple(F.get('varnish', (0.1, 0.055, 0.028))), contrast=0.6, rough=0.4)   # dark varnished ash/mahogany, not raw pale oak (v32 dash read as a crate)
   xr = -wb / 2 + 0.15; xf = wb / 2 + 0.15                       # rear / front axle (engine forward)
   for xa in (xr, xf):
-    for sgn in (-1, 1): wood_wheel(V3((xa, sgn * tr / 2, R)), R, paint, rubber, black)   # spokes painted with the body (vehicles27: bare pale wood read as a toy)
+    for sgn in (-1, 1): n0_ = len(parts); wood_wheel(V3((xa, sgn * tr / 2, R)), R, paint, rubber, black); mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))   # spokes painted with the body (vehicles27: bare pale wood read as a toy)
     bar(V3((xa, -tr / 2, R)), V3((xa, tr / 2, R)), 0.03, black, sides=10)                       # axle beam
   zc = R + 0.16; cw = F.get('chassis_w', 0.8)
   for sgn in (-1, 1):
@@ -929,7 +933,7 @@ def biplane():
   bar(V3((xt + 0.45, 0, zt + 0.05)), V3((xt + 0.2, 0, 0.12)), 0.025, 'oak' if 'oak' in M else 'pine', sides=8)   # tailskid (ground set by the parked pitch)
   # undercarriage: V struts, axle, spoked wheels
   for sgn in (-1, 1):
-    wc = V3((xg, sgn * 0.85, R)); spoked_wheel(wc, R, steel, rubber, steel, n=24)
+    wc = V3((xg, sgn * 0.85, R)); n0_ = len(parts); spoked_wheel(wc, R, steel, rubber, steel, n=24); mover('wheel_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
     for dx in (0.45, -0.25): bar(wc + V3((0, -sgn * 0.08, 0)), V3((xg + dx, sgn * 0.35, zf + 0.05)), 0.024, 'pine', sides=8)
   bar(V3((xg, -0.95, R)), V3((xg, 0.95, R)), 0.025, steel, sides=8)
   # cockpits: dark openings with leather coamings, two seats in tandem
@@ -1008,8 +1012,8 @@ def hatchback():
     secs.append(ring_)
   body = _loft(secs, paint, 'body')
   md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.03; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')   # hollow: the cabin is inside
-  for xa in (xr, xf):   # wheel arches
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=R + 0.035, depth=W_ + 0.4, location=(xa, 0, R), rotation=(math.pi / 2, 0, 0)); _cut(body, bpy.context.object)
+  for xa in (xr, xf):   # wheel arches: room for the tyre on full bump and full lock (motion check, 60 fps)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=R + float(F.get('arch_gap', 0.09)), depth=W_ + 0.4, location=(xa, 0, R + 0.01), rotation=(math.pi / 2, 0, 0)); _cut(body, bpy.context.object)
   def side_y(x, z, lift=0.006):
     t_, b_ = ztop(x), zbot(x); h2 = (t_ - b_) / 2; tt = max(-1.0, min(1.0, (z - (t_ + b_) / 2) / h2)); sn = abs(tt) ** (1 / PZ); cs = math.sqrt(max(0.0, 1 - sn * sn))
     return hwid(x) * cs ** PY * tumble(x, z) + lift
@@ -1050,7 +1054,7 @@ def hatchback():
     sx = xd - 0.95; panel(V3((sx, y_, zfl + 0.3)), (0.5, 0.5, 0.12), cloth, bevel=0.4); panel(V3((sx - 0.28, y_, zfl + 0.65)), (0.12, 0.48, 0.62), cloth, pitch=-0.2, bevel=0.4)
     panel(V3((sx - 0.32, y_, zfl + 1.02)), (0.1, 0.25, 0.18), cloth, bevel=0.45)                          # head rest
     seats[nm_] = V3((sx, y_, zfl + 0.42))
-  panel(V3((-1.15, 0, zfl + 0.3)), (0.5, W_ - 0.3, 0.12), cloth, bevel=0.4); panel(V3((-1.42, 0, zfl + 0.62)), (0.12, W_ - 0.3, 0.55), cloth, pitch=-0.15, bevel=0.4)   # rear bench
+  bw_ = min(W_ - 0.3, tr - 0.46); panel(V3((-1.15, 0, zfl + 0.3)), (0.5, bw_, 0.12), cloth, bevel=0.4); panel(V3((-1.42, 0, zfl + 0.62)), (0.12, bw_, 0.55), cloth, pitch=-0.15, bevel=0.4)   # rear bench, between the wheel tubs (motion check: the rear tyres rose into it on bump)
   con = panel(V3((xd - 0.75, 0, zfl + 0.2)), (0.7, 0.2, 0.22), plastic, bevel=0.3)                           # centre console
   for k_, dx in enumerate((-0.12, 0.08)):   # cup holders recessed into the console top (a holder sitting inside solid plastic holds nothing)
     cp = V3((xd - 0.6 + dx, 0, zfl + 0.31))
@@ -1090,11 +1094,12 @@ def hatchback():
   # wheels: tyre, five-spoke alloy
   for xa in (xr, xf):
     for sgn in (-1, 1):
-      c_ = V3((xa, sgn * (tr / 2), R)); ring(c_, R - 0.095, 0.095, rubber, seg=64, rseg=14)
+      n0_ = len(parts); c_ = V3((xa, sgn * (tr / 2), R)); ring(c_, R - 0.095, 0.095, rubber, seg=64, rseg=14)
       bar(c_ + V3((0, -sgn * 0.08, 0)), c_ + V3((0, sgn * 0.035, 0)), 0.2, trim, sides=28)   # dark brake/hub well behind the spokes (a solid alloy disc read as a hubcap)
       ring(c_ + V3((0, sgn * 0.05, 0)), 0.2, 0.014, alloy, seg=48, rseg=6)   # alloy rim lip
       for k in range(5):
         a = 2 * math.pi * k / 5; d_ = V3((math.cos(a), 0, math.sin(a))); bar(c_ + V3((0, sgn * 0.065, 0)) + d_ * 0.04, c_ + V3((0, sgn * 0.06, 0)) + d_ * 0.19, 0.022, alloy, sides=6)
+      mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))
   # doors, boot, bonnet, fuel flap: hinged openings
   for sgn in (-1, 1):
     for x_h, nm_ in ((xa_ + 0.1, 'front'), (-0.47, 'rear')):
@@ -1210,9 +1215,9 @@ def lightjet():
   Rn, Rm = 0.2, 0.28; xng = xn - 1.4; xmg = xw0 - c0 * 0.62 - 1.9 * math.tan(sw); ymg = 1.9
   def wheel(c_, R_, w_):
     ring(c_, R_ - w_ / 2, w_ / 2, rubber, seg=48, rseg=12); bar(c_ + V3((0, -w_ * 0.45, 0)), c_ + V3((0, w_ * 0.45, 0)), R_ * 0.55, alloy, sides=24)
-  wheel(V3((xng, 0, Rn)), Rn, 0.14); bar(V3((xng, 0, Rn)), V3((xng + 0.1, 0, sect(xng)[2] - Rf * 0.8)), 0.045, alloy, sides=12)
+  n0_ = len(parts); wheel(V3((xng, 0, Rn)), Rn, 0.14); mover('nose_wheel', n0_, steer=True, suspended=False); bar(V3((xng, 0, Rn)), V3((xng + 0.1, 0, sect(xng)[2] - Rf * 0.8)), 0.045, alloy, sides=12)
   for sgn in (-1, 1):
-    c_ = V3((xmg, sgn * ymg, Rm)); wheel(c_, Rm, 0.18)
+    c_ = V3((xmg, sgn * ymg, Rm)); n0_ = len(parts); wheel(c_, Rm, 0.18); mover('main_wheel_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
     bar(c_ + V3((0, -sgn * 0.12, 0)), V3((xmg + 0.15, sgn * (ymg - 0.15), zw + (ymg - 0.5) * math.tan(dh) + 0.02)), 0.055, alloy, sides=12)
   # cockpit: two seats, yokes, panel, throttle quadrant on the pedestal
   xps = x_nb - 0.35; panel(V3((x_nb + 0.25, 0, zc + 0.05)), (0.25, 1.1, 0.4), dark, bevel=0.3)   # instrument panel
