@@ -1,0 +1,141 @@
+{
+ "id": "v2_dry_plain_mevube",
+ "name": "mevube",
+ "size": 1.247,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "old bone surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   1.247,
+   0.8,
+   0.8
+  ],
+  "mass_kg": 79.4,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "bone axle",
+     "material": "bone",
+     "shape": "rod",
+     "p0": [
+      -0.6,
+      0,
+      0.4
+     ],
+     "p1": [
+      0.6,
+      0,
+      0.4
+     ],
+     "r": 0.02365
+    },
+    {
+     "id": "P2",
+     "name": "pyrite ring",
+     "material": "pyrite",
+     "shape": "ring",
+     "c": [
+      0.5,
+      0,
+      0.4
+     ],
+     "R": 0.385,
+     "r": 0.015,
+     "axis": [
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "axle",
+     "at": [
+      0.5,
+      0,
+      0.4
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.0473,
+     "material": "bone",
+     "moves": {
+      "range_deg": [
+       0,
+       360
+      ]
+     }
+    }
+   ],
+   "function": {
+    "kind": "toil_x",
+    "toil_x": 12.5
+   },
+   "uses": [
+    {
+     "kind": "cut",
+     "at": [
+      0.0,
+      0.0,
+      0.6400000000000001
+     ]
+    },
+    {
+     "kind": "pull",
+     "at": [
+      0.0,
+      0.0,
+      0.6400000000000001
+     ]
+    }
+   ],
+   "bowl_c": "base"
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "a wheel turns sliding into rolling at the hub",
+  "how": "make P1: cut bone into a rod (length 1.2, diameter 0.0473); make P2: pecked round and bored pyrite into a ring (radius 0.4, thickness 0.03, bore 0.052); join P2 to P1: lashing",
+  "does": "cuts toil 12x",
+  "numbers": {}
+ },
+ "engine": {
+  "need": "toil_x",
+  "gaps_closed": {
+   "loads": 0.301
+  },
+  "people": "Huto",
+  "place": "dry_plain",
+  "materials": [
+   "bone",
+   "pyrite"
+  ],
+  "kind": "invention",
+  "name": "mevube"
+ }
+}

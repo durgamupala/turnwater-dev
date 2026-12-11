@@ -1,0 +1,91 @@
+{
+ "id": "dry_plain-vipizu",
+ "era": "I",
+ "place": "dry_plain",
+ "name": "vipizu",
+ "for": "record_years",
+ "mount": "ground",
+ "gaps_closed": {
+  "memory": 0.06
+ },
+ "parts": [
+  {
+   "id": "P1",
+   "material": "hide",
+   "shape": {
+    "kind": "box",
+    "x": 2.0,
+    "y": 1.0,
+    "z": 0.02
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.01
+   ],
+   "role": "sheet",
+   "engine_mass_kg": 40.0
+  },
+  {
+   "id": "P2",
+   "material": "ochre",
+   "shape": {
+    "kind": "box",
+    "x": 2.0,
+    "y": 1.0,
+    "z": 0.0005
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.02025
+   ],
+   "role": "coating",
+   "engine_mass_kg": 1.0
+  }
+ ],
+ "joints": [
+  {
+   "id": "J1",
+   "kind": "glue",
+   "a": "P1",
+   "b": "P2",
+   "at": [
+    0.0,
+    0.0,
+    0.02
+   ],
+   "fastener": {
+    "material": "beeswax",
+    "count": 1
+   },
+   "detail": {
+    "kind": "painted on, bound into the surface",
+    "binder": "beeswax",
+    "stuff": "beeswax"
+   },
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "on top"
+  }
+ ],
+ "nets": [],
+ "moves": [],
+ "logic": null,
+ "claims": {},
+ "uses": [
+  {
+   "use": "write"
+  },
+  {
+   "use": "read"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[dry_plain].works[vipizu].theory",
+ "engine_mass_kg": 41.0,
+ "source": "world.json"
+}

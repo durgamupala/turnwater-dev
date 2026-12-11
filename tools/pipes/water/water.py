@@ -98,7 +98,7 @@ def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None, de
   """water: smooth dielectric surface (IOR 1.333) over an absorbing/scattering volume. absorb = per-metre absorption
   RGB (pure water absorbs red first: deep water goes blue); scatter = suspended particles (coastal water greens)"""
   m = bpy.data.materials.new('water'); m.use_nodes = True; t = m.node_tree; t.nodes.remove(t.nodes['Principled BSDF']); out = t.nodes['Material Output']
-  gl = t.nodes.new('ShaderNodeBsdfPrincipled'); gl.inputs['Base Color'].default_value = (1, 1, 1, 1); gl.inputs['Roughness'].default_value = 0.03
+  gl = t.nodes.new('ShaderNodeBsdfPrincipled'); gl.inputs['Base Color'].default_value = (1, 1, 1, 1); gl.inputs['Roughness'].default_value = float(os.environ.get('SEA_ROUGH', 0.1 if SEA_BP else 0.03))
   gl.inputs['IOR'].default_value = 1.333; gl.inputs['Transmission Weight'].default_value = 1.0
   if body is not None:
     # deep water: path tracing can't carry sunlight in through the surface and back out (refractive caustics), so the
@@ -125,7 +125,7 @@ def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None, de
     rp = t.nodes.new('ShaderNodeTexNoise'); rp.inputs['Scale'].default_value = 2.5; rp.inputs['Detail'].default_value = 12; rp.inputs['Roughness'].default_value = 0.62
     mpr = t.nodes.new('ShaderNodeMapping'); mpr.inputs['Scale'].default_value = (1.0, 2.2, 1.0); t.links.new(tc.outputs['Object'], mpr.inputs['Vector']); t.links.new(mpr.outputs[0], rp.inputs['Vector'])
     rp_out = rp.outputs['Fac']
-  bp = t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = float(os.environ.get('RIPPLE', '1.0' if CHOP else '0.35')); bp.inputs['Distance'].default_value = float(os.environ.get('CHOP_H', 0.25)) if CHOP else 0.05
+  bp = t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = float(os.environ.get('RIPPLE', '0.05' if SEA_BP else '1.0' if CHOP else '0.35')); bp.inputs['Distance'].default_value = float(os.environ.get('CHOP_H', 0.25)) if CHOP else 0.05
   t.links.new(rp_out, bp.inputs['Height'])
   if CHOP2:   # capillary/short gravity ripples (5-50 cm): what real close sea photos are made of (owner 11 Dec: our sea was flat, no ripples or glints)
     r2 = t.nodes.new('ShaderNodeTexImage'); r2.image = bpy.data.images.load(CHOP2); r2.image.colorspace_settings.name = 'Non-Color'; r2.interpolation = 'Cubic'
@@ -136,7 +136,7 @@ def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None, de
     t.links.new(tc.outputs['Object'], m3.inputs['Vector']); t.links.new(m3.outputs[0], r3.inputs['Vector'])
     hs = t.nodes.new('ShaderNodeMix'); hs.data_type = 'RGBA'; hs.inputs[0].default_value = 0.5; t.links.new(r2.outputs['Color'], hs.inputs[6]); t.links.new(r3.outputs['Color'], hs.inputs[7])
     gn = t.nodes.new('ShaderNodeTexNoise'); gn.inputs['Scale'].default_value = 0.08; gn.inputs['Detail'].default_value = 3; t.links.new(tc.outputs['Object'], gn.inputs['Vector'])
-    gm = t.nodes.new('ShaderNodeMapRange'); gm.inputs['From Min'].default_value = 0.35; gm.inputs['From Max'].default_value = 0.65; gm.inputs['To Min'].default_value = 0.25; gm.inputs['To Max'].default_value = float(os.environ.get('RIPPLE2', 1.0)); t.links.new(gn.outputs['Fac'], gm.inputs['Value'])
+    gm = t.nodes.new('ShaderNodeMapRange'); gm.inputs['From Min'].default_value = 0.35; gm.inputs['From Max'].default_value = 0.65; gm.inputs['To Min'].default_value = 0.25; gm.inputs['To Max'].default_value = float(os.environ.get('RIPPLE2', 0.1 if SEA_BP else 1.0)); t.links.new(gn.outputs['Fac'], gm.inputs['Value'])
     b2 = t.nodes.new('ShaderNodeBump'); t.links.new(gm.outputs[0], b2.inputs['Strength']); b2.inputs['Distance'].default_value = float(os.environ.get('CHOP2_H', 0.1))
     t.links.new(hs.outputs[2], b2.inputs['Height']); t.links.new(bp.outputs['Normal'], b2.inputs['Normal']); bp = b2
   t.links.new(bp.outputs['Normal'], gl.inputs['Normal'])
@@ -190,7 +190,7 @@ if SCENE == 'sea':
   WIND = float(os.environ.get('WIND', 3.5 if SEA_BP else rnd.uniform(7, 12))); params['wind_ms'] = WIND   # backplate seas are calm photos: a 7-12 m/s near field read as a different sea
   _b = (0.003, 0.013, 0.024); _l = 0.2126 * _b[0] + 0.7152 * _b[1] + 0.0722 * _b[2]; _k = float(os.environ.get('SEA_DESAT', 0.6 if SEA_BP or SEED % 2 == 0 or float(os.environ.get('SEA_PITCH', 0)) >= 30 else 0.0))
   SEA_BODY = tuple(c * (1 - _k) + _l * _k for c in _b)   # looking down, the body colour fills the frame: real sea photos sit at saturation ~0.22 (water10 down-views z +2.2..2.6)
-  o, md = ocean('sea', int(os.environ.get('SEA_SIZE', 150)), 12, WIND, float(os.environ.get('SEA_SCALE', 0.2 if SEA_BP else 1.0)), float(os.environ.get('SEA_CHOP', 0.8)), 0.4, 12, align=float(os.environ.get('SEA_ALIGN', 0.1)))   # render res >= 12 renders black here (CPU), 11 works
+  o, md = ocean('sea', int(os.environ.get('SEA_SIZE', 150)), 12, WIND, float(os.environ.get('SEA_SCALE', 0.06 if SEA_BP else 1.0)), float(os.environ.get('SEA_CHOP', 0.8)), 0.4, 12, align=float(os.environ.get('SEA_ALIGN', 0.1)))   # render res >= 12 renders black here (CPU), 11 works
   o.location = (-120, -120, 0)    # ocean tiles repeat toward +x/+y from the object origin
   o.data.materials.append(water_mat((0.45, 0.07, 0.025), (0.35, 0.75, 0.95), scat_density=0.3, body=SEA_BODY))   # clear ocean water absorption per metre (red goes first)
   far = bpy.data.objects.new('far', bpy.data.meshes.new('far')); sc.collection.objects.link(far)
@@ -219,6 +219,19 @@ if SCENE == 'sea':
     t_.links.new(cd_.outputs['View Distance'], mr_.inputs['Value']); tr_ = t_.nodes.new('ShaderNodeBsdfTransparent'); mx_ = t_.nodes.new('ShaderNodeMixShader')
     t_.links.new(mr_.outputs['Result'], mx_.inputs[0]); t_.links.new(srf_, mx_.inputs[1]); t_.links.new(tr_.outputs[0], mx_.inputs[2]); t_.links.new(mx_.outputs[0], out_.inputs['Surface'])
     if out_.inputs['Volume'].links: t_.links.remove(out_.inputs['Volume'].links[0])   # no absorbing slab under a see-through far field
+    # wavelets: the FFT chop tiles (16 m / 0.6 m) read as a regular scallop grid at grazing angles (water33 -6.7 vs real
+    # lake -1.0); calm water in photos is a dense irregular field of ~0.2-0.5 m wavelets stretched across the wind
+    NR_ = float(os.environ.get('SEA_NOISE', 0.6))
+    if NR_ > 0:
+      for bs_ in [n for n in t_.nodes if n.type == 'BSDF_PRINCIPLED']:
+        tc_ = t_.nodes.new('ShaderNodeTexCoord'); mp_ = t_.nodes.new('ShaderNodeMapping'); mp_.inputs['Scale'].default_value = (1.0, float(os.environ.get('SEA_NOISE_STRETCH', 2.5)), 1.0)
+        mp_.inputs['Rotation'].default_value = (0, 0, yw + 0.4)
+        nz_ = t_.nodes.new('ShaderNodeTexNoise'); nz_.inputs['Scale'].default_value = float(os.environ.get('SEA_NOISE_SCALE', 2.0)); nz_.inputs['Detail'].default_value = 8; nz_.inputs['Roughness'].default_value = 0.6; nz_.inputs['Distortion'].default_value = 0.4
+        t_.links.new(tc_.outputs['Object'], mp_.inputs['Vector']); t_.links.new(mp_.outputs[0], nz_.inputs['Vector'])
+        bn_ = t_.nodes.new('ShaderNodeBump'); bn_.inputs['Strength'].default_value = NR_; bn_.inputs['Distance'].default_value = 0.05
+        t_.links.new(nz_.outputs['Fac'], bn_.inputs['Height'])
+        if bs_.inputs['Normal'].links: t_.links.new(bs_.inputs['Normal'].links[0].from_socket, bn_.inputs['Normal'])
+        t_.links.new(bn_.outputs['Normal'], bs_.inputs['Normal'])
     params['backplate'] = SEA_BP
   photo_query = 'ocean waves'
 elif SCENE == 'shore':

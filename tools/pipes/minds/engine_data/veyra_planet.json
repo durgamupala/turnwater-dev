@@ -1,0 +1,15 @@
+{
+ "veyra": {
+  "radius_km": 6340.0,
+  "mean_density": 5480,
+  "solar_constant": 1361.0,
+  "ocean_volume_ratio": 1.0,
+  "co2_ppm": 280,
+  "eccentricity": 0.0,
+  "plates": 12,
+  "continental_share": 0.36,
+  "hotspots": 3,
+  "note": "Veyra's proposals: radius and density a shade under Earth's, the same sun (clock.json's sun_lux_top matches Earth's), Earth's ocean per unit area, the pre-industrial air. Its tilt, day and year come from clock.json."
+ },
+ "source": "agole veyra-engines-1128 tools/veyra/data/earth.json planet.veyra; g = G M / R^2 as earth_base.planet_constants"
+}

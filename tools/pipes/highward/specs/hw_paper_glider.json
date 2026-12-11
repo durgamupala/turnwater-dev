@@ -1,0 +1,63 @@
+{
+ "id": "hw_paper_glider",
+ "name": "Ira's paper glider",
+ "size": 0.26,
+ "tris": 4000,
+ "prompt": "a folded paper dart glider made from one sheet of pale blue-grey paper, lying on a concrete step, photographed close up in daylight",
+ "avoid": [
+  "logo",
+  "brand",
+  "text",
+  "cartoon",
+  "toy",
+  "science fiction neon"
+ ],
+ "photo": {
+  "query": "paper airplane",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "backplate": "rooftop_day",
+  "cam_elev": 35,
+  "material_query": "folded paper"
+ },
+ "fit": {
+  "form": "paperglider",
+  "forms": "highward",
+  "item_type": "paper_glider",
+  "bbox_m": [
+   0.26,
+   0.15,
+   0.05
+  ],
+  "paper": [
+   0.36,
+   0.42,
+   0.48
+  ],
+  "dihedral_deg": 12,
+  "shape_bar": "real",
+  "density": 800,
+  "gsm": 80,
+  "mass_kg": 0.005,
+  "tol": {
+   "size": 0.1,
+   "mass": 0.4
+  },
+  "ao": 0.3,
+  "features_required": [
+   "keel_grip"
+  ],
+  "contents": []
+ },
+ "engine": {
+  "need": "toy",
+  "kind": "glider",
+  "name": "paper glider",
+  "materials": {
+   "paper": {
+    "cells": 1,
+    "density": 800
+   }
+  }
+ }
+}

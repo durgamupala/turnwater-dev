@@ -1,0 +1,4 @@
+{"id": "era7_crew_launcher", "name": "two-stage crew launcher with capsule", "propellant": "kerosene_lox",
+ "payload_kg": 9000, "dv_split": [3600, 5900], "dry_fraction": [0.075, 0.095], "exit_kPa": [85, 8], "thrust_weight": [1.4, 0.9],
+ "engine_kN": [950, 1000], "diameter_m": 4.2, "gravity": 9.81, "chamber_MPa": 12.0,
+ "capsule": {"base_r": 1.9, "height": 3.1, "tower_m": 3.2}, "fins": true}
