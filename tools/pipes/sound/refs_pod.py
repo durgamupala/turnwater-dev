@@ -80,7 +80,8 @@ for cue in cues:
   d = OUT + '/refs/' + cue['id']; os.makedirs(d, exist_ok=True); rows = []
   for i in chosen:
     split, fid, v = keep[i]
-    sf.write('%s/%s.ogg' % (d, fid), ys[i][:48000 * 8], 48000, format='OGG', subtype='VORBIS')  # listening copy
+    with sf.SoundFile('%s/%s.ogg' % (d, fid), 'w', 48000, 1, format='OGG', subtype='VORBIS') as fo:  # listening copy, written in blocks (one-call Vorbis writes segfault)
+      for b in range(0, min(len(ys[i]), 48000 * 8), 4096): fo.write(ys[i][b:min(b + 4096, 48000 * 8)])
     feats[cue['id']].append(gates.features(ys[i], 48000, cue))
     rows.append({'fsd_id': fid, 'split': split, 'file': 'refs/%s/%s.ogg' % (cue['id'], fid), 'title': v.get('title'), 'uploader': v.get('uploader'),
                  'licence': lic_name(v.get('license')), 'licence_url': v.get('license'), 'freesound': 'https://freesound.org/s/%s/' % fid,
