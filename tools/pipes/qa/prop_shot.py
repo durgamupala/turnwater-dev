@@ -82,8 +82,24 @@ if WL and not STUDIO:   # boats are photographed afloat: the ground becomes open
   g.location.z = lo.z + float(WL); g.is_shadow_catcher = False
   mw = bpy.data.materials.new('water'); mw.use_nodes = True; nw = mw.node_tree.nodes; Lw = mw.node_tree.links; bw = nw['Principled BSDF']
   bw.inputs['Base Color'].default_value = (0.012, 0.016, 0.01, 1); bw.inputs['Roughness'].default_value = 0.07; bw.inputs['IOR'].default_value = 1.333
-  nz = nw.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6.0 / max(0.5, size) * 4; nz.inputs['Detail'].default_value = 6
-  bm_ = nw.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = 0.3; Lw.new(nz.outputs['Fac'], bm_.inputs['Height']); Lw.new(bm_.outputs['Normal'], bw.inputs['Normal'])
+  # ripples in METRES (object coords; the old Generated-coord noise was ~375 m across on a 15 m ship's 600 m sheet, so the
+  # water read as a flat saturated mirror of the sky; build thread vehicles28): wind chop ~0.5-1.5 m + capillaries ~5 cm,
+  # stretched across the wind; the hull's dark reflection comes for free once the surface is broken up
+  tcw = nw.new('ShaderNodeTexCoord'); mpw = nw.new('ShaderNodeMapping'); mpw.inputs['Scale'].default_value = (1.0, 2.2, 1.0); Lw.new(tcw.outputs['Object'], mpw.inputs[0])
+  nz = nw.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = float(os.environ.get('RIPPLE_SCALE', '1.2')); nz.inputs['Detail'].default_value = 8; nz.inputs['Roughness'].default_value = 0.62; Lw.new(mpw.outputs[0], nz.inputs['Vector'])
+  nz2 = nw.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 18.0; nz2.inputs['Detail'].default_value = 4; Lw.new(mpw.outputs[0], nz2.inputs['Vector'])
+  bm_ = nw.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = float(os.environ.get('RIPPLE', '0.35')); bm_.inputs['Distance'].default_value = 0.05; Lw.new(nz.outputs['Fac'], bm_.inputs['Height'])
+  bm2_ = nw.new('ShaderNodeBump'); bm2_.inputs['Strength'].default_value = 0.15; bm2_.inputs['Distance'].default_value = 0.01; Lw.new(nz2.outputs['Fac'], bm2_.inputs['Height']); Lw.new(bm_.outputs['Normal'], bm2_.inputs['Normal'])
+  Lw.new(bm2_.outputs['Normal'], bw.inputs['Normal'])
+  if 'BP_RGB_SMALL' in globals():
+    # body colour from the photographed place's own water/ground near the horizon in the view direction (green-grey
+    # harbour water vs our saturated blue); scattered light only, the mirror part is Fresnel on top
+    _azv = (phi + math.radians(float(os.environ.get('SUN_OFF_DEG', '35'))) + math.pi) % (2 * math.pi); _w = BP_RGB_SMALL.shape[1]
+    _cols = (_np.arange(_w) + 0.5) / _w * 2 * math.pi; _cm = _np.abs((_cols - _azv + math.pi) % (2 * math.pi) - math.pi) < math.radians(45)
+    _rm = (BP_EL < math.radians(-3)) & (BP_EL > math.radians(-30)); _Lw = _np.median(BP_RGB_SMALL[_rm][:, _cm].reshape(-1, 3), 0)
+    _aw = _np.clip(math.pi * _Lw / _np.maximum(BP_E, 1e-4) * 0.35, 0.004, 0.12)   # most of what is seen on water is reflection: the body is darker
+    bw.inputs['Base Color'].default_value = (float(_aw[0]), float(_aw[1]), float(_aw[2]), 1); bw.inputs['Roughness'].default_value = 0.1
+    print('WATER_BODY', [round(float(x), 3) for x in _aw])
   g.data.materials[0] = mw
   # no water inside the hull: cut the boat's waterline outline (2D convex hull of the hull points at the waterline) out of
   # the water sheet (vehicles4: the dugout's floor sat below the waterline and the boat read as flooded and black inside)
