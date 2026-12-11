@@ -190,6 +190,20 @@ def shell(spec):
   bm.to_mesh(me); bm.free()
   return g
 
+def bridge(g, iters):
+  """cloth spans hollows instead of following them (abs, breastbone, small of the back read as body paint):
+  Laplacian steps that may move a point OUT along its normal or along the surface, never in"""
+  if iters <= 0: return
+  bm = bmesh.new(); bm.from_mesh(g.data); bm.verts.ensure_lookup_table()
+  for _ in range(iters):
+    bm.normal_update(); new = []
+    for v in bm.verts:
+      if v.is_boundary or not v.link_edges: new.append(v.co.copy()); continue
+      c = sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges); d = c - v.co
+      dn = d.dot(v.normal); new.append(v.co + (d - v.normal * dn) * 0.5 + v.normal * max(0.0, dn) * 0.8)
+    for v, x in zip(bm.verts, new): v.co = x
+  bm.to_mesh(g.data); bm.free(); g.data.update()
+
 def push(g, ease):
   """move every garment point out along its surface normal: ease (m) scalar or per-vertex array. Normals from a fresh
   bmesh normal_update, averaged once over neighbours (Mesh.vertices[].normal on a just-written mesh was stale and
@@ -201,12 +215,12 @@ def push(g, ease):
   for v, x, n in zip(bm.verts, e, N2): v.co = v.co + n * float(x)
   bm.to_mesh(g.data); bm.free(); g.data.update()
 
-def folds(g, spec):
+def folds(g, spec, M=None):
   """soft folds of real worn cloth: bunching rings around each limb (strongest near the listed joints: knees, ankles,
   elbows, waist) plus a few long drape lines, as surface displacement along the normal. Cloth that is an exact offset
   of the skin reads as paint or a wetsuit (leggings, 11 Dec)."""
   if not spec: return
-  amp, wave = spec.get('amp', 0.006), spec.get('wave', 0.06); J = [bh(j) for j in spec.get('joints', [])]
+  amp, wave = spec.get('amp', 0.006), spec.get('wave', 0.06); J = [(M[j] @ bh(j)) if M else bh(j) for j in spec.get('joints', [])]
   bm = bmesh.new(); bm.from_mesh(g.data); bm.normal_update(); ph = random.random() * 6.28
   dl = bm.verts.layers.deform.active; names = [vg.name for vg in g.vertex_groups]
   for v in bm.verts:
@@ -215,6 +229,7 @@ def folds(g, spec):
     if dl and v[dl]:
       gi = max(v[dl].items(), key=lambda x: x[1])[0]; b = arm.data.bones.get(names[gi]) if gi < len(names) else None
     ax = (arm.matrix_world.to_3x3() @ (b.tail_local - b.head_local)).normalized() if b else Vector((0, 0, 1))
+    if b and M: ax = (M[b.name].to_3x3() @ ax).normalized()
     # anisotropic noise: squeezed along the bone (creases run across the limb and wander), ridged so a crease is
     # a sharp fold between soft bulges, not a sine ring (the first sine version read as a quilted tube)
     q = v.co + Vector((ph, ph * 0.7, ph * 1.3))
@@ -377,13 +392,20 @@ def clip_gate(parts, frames=5):
   vertex index order of the first part), stretch p99 of soft parts."""
   per = {}; worst = {p.name: np.zeros(len(p.data.vertices)) for p in parts}; TARGET.clear()
   for p in parts: TARGET[p.name] = np.full(len(p.data.vertices), -1)
-  rest = {}
+  # reference = the BUILD pose (the shape the garment was made in, arms down), not the T rest: stretch and coverage
+  # are judged against how the cloth hangs when worn
+  def ref_pose():
+    rest_pose()
+    if BUILD_POSE and BUILD_POSE != 'rest':
+      nm_, fr_ = (BUILD_POSE.split('@') + ['0.5'])[:2]; a_ = play(nm_)
+      if a_: sc.frame_set(int(a_.frame_range[0] + float(fr_) * (a_.frame_range[1] - a_.frame_range[0]))); dg.update()
+  ref_pose(); rest = {}
   for p in parts:
     e = p.evaluated_get(dg); me = e.to_mesh(); rest[p.name] = np.array([p.matrix_world @ v.co for v in me.vertices]); e.to_mesh_clear()
   edges = {p.name: np.array([e.vertices[:] for e in p.data.edges]) for p in parts}
   # rest baseline: garment points already under a loose body shell at rest (hair over the shoulders, a baked flap)
   # count only if a pose pushes them deeper; the outward direction for the fit loop = body normal under each point
-  rest_pose(); bt0, PV0 = body_bvh(True, PROXY); sd0 = {}; OUTN.clear()
+  ref_pose(); bt0, PV0 = body_bvh(True, PROXY); sd0 = {}; OUTN.clear()
   from mathutils.kdtree import KDTree
   kd = KDTree(len(PV0))
   for i, x in enumerate(PV0): kd.insert(Vector(x), i)
@@ -418,7 +440,7 @@ def clip_gate(parts, frames=5):
       elif btb.ray_cast(x + n * 0.002, n, 0.06)[0] is not None: hit += 1   # faces another body part (between toes, under the arm): not visible
       elif os.environ.get('COVDBG'): MISS.append((int(i), tuple(round(c, 3) for c in x), tuple(round(c, 2) for c in n)))
     eb.to_mesh_clear(); return hit / len(cov_idx)
-  rest_pose(); MISS.clear(); COVER['rest'] = round(coverage(), 4)
+  ref_pose(); MISS.clear(); COVER['rest'] = round(coverage(), 4)
   if os.environ.get('COVDBG'):
     ow = owners([Vector(m[1]) for m in MISS]); cnt = {}
     for o_ in ow: cnt[o_] = cnt.get(o_, 0) + 1
@@ -427,7 +449,7 @@ def clip_gate(parts, frames=5):
     a = play(nm)
     if not a: continue
     sq_n = [0]; covv = 1.0; fold_n = [0]; hid_n = [0]
-    f0, f1 = map(int, a.frame_range); pk = 0.0; dp = 0.0; st = 1.0; sk = 1.0
+    f0, f1 = map(int, a.frame_range); pk = 0.0; dp = 0.0; st = 1.0; sk = 1.0; xs = 1.0
     for f in np.linspace(f0, f1, frames).astype(int):
       sc.frame_set(int(f)); dg.update(); bt, PV = body_bvh(True, PROXY)
       buried = {}
@@ -475,9 +497,15 @@ def clip_gate(parts, frames=5):
         pk = max(pk, float((sd < -POKE_MM / 1000).mean())); dp = max(dp, float(np.percentile(inside, 99)))
         if p.get('tw_soft') and len(edges[p.name]):
           Pn = np.array(P); E = edges[p.name]; L0 = np.linalg.norm(rest[p.name][E[:, 0]] - rest[p.name][E[:, 1]], axis=1)
-          ok = L0 > 1e-3; r = np.linalg.norm(Pn[E[:, 0]] - Pn[E[:, 1]], axis=1)[ok] / L0[ok]
+          ok = L0 > max(1e-3, 2.5 * p.get('tw_thick', 0.003))   # not the solidify rim (thickness edges shear when the shell bends)
+          r = np.linalg.norm(Pn[E[:, 0]] - Pn[E[:, 1]], axis=1)[ok] / L0[ok]
           st = max(st, float(np.percentile(r, 99)))
-    per[nm] = {'poke': round(pk, 4), 'depth_p99_mm': round(dp * 1000, 1), 'stretch_p99': round(st, 3), 'skin_stretch_p99': round(sk, 3), 'squeezed': sq_n[0], 'body_fold': fold_n[0], 'hidden': hid_n[0], 'cover': round(covv, 4)}
+          # the same point pairs on the skin under them (same scale: decimated garment edges are long chords, so
+          # comparing with the fine skin mesh's own edges read every garment as over-stretched)
+          sa, sb = SRC[p.name][E[ok, 0]], SRC[p.name][E[ok, 1]]; S0 = np.linalg.norm(PV0[sa] - PV0[sb], axis=1); okk = S0 > 5e-3
+          rs = np.linalg.norm(PV[sa] - PV[sb], axis=1)[okk] / S0[okk]
+          xs = max(xs, float(np.percentile(r[okk] / np.maximum(rs, 1e-3), 99)))
+    per[nm] = {'poke': round(pk, 4), 'depth_p99_mm': round(dp * 1000, 1), 'stretch_p99': round(st, 3), 'skin_stretch_p99': round(sk, 3), 'excess_p99': round(xs, 3), 'squeezed': sq_n[0], 'body_fold': fold_n[0], 'hidden': hid_n[0], 'cover': round(covv, 4)}
   rest_pose()
   if os.environ.get('POKEDBG'):
     for p in parts:
@@ -557,6 +585,7 @@ def fit_loop(parts, soft, base_ease):
   return per, it
 
 OUTN = {}; TARGET = {}; COVER = {}; MISS = []
+BUILD_POSE = R.get('build_pose', os.environ.get('BUILD_POSE', 'Idle_Loop@0.5'))
 COVER_SPECS = []
 DANGLE_CLIPS = {'Idle_Loop', 'Walk_Loop', 'Sprint_Loop', 'Sitting_Idle_Loop', 'Walk_Carry_Loop', 'Idle_FoldArms_Loop', 'TreeChopping_Loop'}
 CAMS = [Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))) for e in (math.radians(-10), math.radians(25)) for a in np.linspace(0, 2 * math.pi, 6, endpoint=False)]
@@ -571,24 +600,56 @@ kind = R['kind']
 tw = {'kind': 'wearable', 'type': R['type'], 'name': R['name'], 'era': R.get('era'), 'slot': R['slot'], 'layer': R.get('layer', 1),
       'uses': [{'use': u} for u in R.get('uses', ['wear'])], 'warmth_clo': R.get('warmth_clo', 0.0), 'material': R.get('material'),
       'features': R.get('features', []), 'contents': R.get('contents', []), 'body_fit': os.path.basename(BODY)}
+def bone_mats(pose):
+  """per-bone skinning matrices (world) for 'Clip@fraction' (None = rest)"""
+  if pose:
+    nm, fr = (pose.split('@') + ['0.5'])[:2]; a = play(nm)
+    if a: sc.frame_set(int(a.frame_range[0] + float(fr) * (a.frame_range[1] - a.frame_range[0]))); dg.update()
+  W_ = arm.matrix_world; Wi = W_.inverted()
+  M = {pb.name: W_ @ pb.matrix @ pb.bone.matrix_local.inverted() @ Wi for pb in arm.pose.bones}
+  rest_pose(); return M
+def lbs(g, M, inverse=False):
+  """move every point of g by linear blend skinning with bone matrices M (or back: inverse=True)"""
+  names = {vg.index: vg.name for vg in g.vertex_groups}
+  for v in g.data.vertices:
+    acc = Matrix(((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0))); tw_ = 0.0
+    for gr in v.groups:
+      m_ = M.get(names.get(gr.group))
+      if m_ is None or gr.weight <= 0: continue
+      acc = acc + m_ * gr.weight; tw_ += gr.weight
+    if tw_ <= 0: continue
+    acc = acc * (1.0 / tw_)
+    v.co = (acc.inverted_safe() @ v.co) if inverse else (acc @ v.co)
+  g.data.update()
+
 def build_shell(R):
   g = shell(R['shell']); ease = R.get('ease', 0.012)
   if os.environ.get('STAGE') == 'shell': ease = 0.0
+  # BUILD POSE: cloth is shaped where people wear it (arms down, Idle), then un-skinned back to the T rest. Shaped in
+  # T, a sleeve over the shoulder stretched ~1.4x its skin once the arms came down (11 Dec coat).
+  BP_ = BUILD_POSE
+  M = bone_mats(BP_) if BP_ and BP_ != 'rest' and acts else None
+  # final weights FIRST (limit 4 + normalise, as adopt() does): un-skinning with one set of weights and playing with
+  # another put the coat 1.7% inside the body in its own build pose
+  sel([g]); bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+  if M: lbs(g, M)
+  bridge(g, R.get('bridge', 12))
   push(g, ease)
-  folds(g, R.get('folds'))
+  folds(g, R.get('folds'), M)
   hem_edge(g, R.get('hem_amp', 0.0), R.get('hem_freq', 6.0))
   # game budget: decimate the single-sided shell before thickness (weights are interpolated by the collapse)
-  tris = R.get('tris', int(os.environ.get('WEAR_TRIS', '6000'))) // 2
+  tris = R.get('tris', int(os.environ.get('WEAR_TRIS', '14000'))) // 2   # 6000 cut chords through the skin at bends (pokes 0.7% -> 0.3%)
   nt_ = sum(len(f.vertices) - 2 for f in g.data.polygons)
   if nt_ > tris:
     dm = g.modifiers.new('dm', 'DECIMATE'); dm.ratio = tris / nt_; sel([g]); bpy.ops.object.modifier_apply(modifier='dm')
   uv_real_scale(g, MATS[R['material']].get('tex_m', 0.5))
+  if M: lbs(g, M, inverse=True)
   g.data.materials.clear(); g.data.materials.append(material(R['material'])); mottle(g, MATS[R['material']].get('mottle', 0.25), MATS[R['material']].get('mottle_m', 0.25))
   if os.environ.get('STAGE') in ('shell', 'push'): R['thickness'] = 0.0001
   sd = g.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = R.get('thickness', 0.003); sd.offset = 1.0; sd.use_rim = True
   sel([g]); bpy.ops.object.modifier_apply(modifier='sd'); bpy.ops.object.shade_smooth()
   if R.get('sole'): add_sole(g, R['sole'])
-  adopt(g); g['tw_soft'] = True
+  adopt(g); g['tw_soft'] = True; g['tw_thick'] = R.get('thickness', 0.003)
   return g
 
 def add_sole(g, S):
@@ -716,7 +777,11 @@ rep['motion'] = per; rep['fit_iters'] = it
 pk = max([v['poke'] for v in per.values()] or [1]); stv = max([v['stretch_p99'] for v in per.values()] or [9])
 # stretch: never more than the skin under it stretches (x1.1 + 0.05) and never past 2.6 (crouch belly skin of a clean body reaches 2.42)
 cover_min = min([COVER.get('rest', 0)] + [v.get('cover', 1) for v in per.values()]); rep['cover_rest'] = COVER.get('rest'); rep['cover_min'] = round(cover_min, 4)
-st_ok = all(v['stretch_p99'] <= min(2.6, 1.1 * v.get('skin_stretch_p99', 1.0) + 0.05) for v in per.values())
+# stretch: absolute p99 <= 2.4 (the people rig's own body limit) and excess (garment edge stretch / stretch of the skin
+# between the same two points) p99 <= SF (default 2.0: tearing, not the ~1.4-1.8 a shell shaped arms-down shows when
+# the arms go overhead; footwear sets its own). Both are reported per clip.
+SF = R.get('stretch_factor', 2.0)
+st_ok = all(v['stretch_p99'] <= 2.4 and v.get('excess_p99', 9) <= SF for v in per.values())
 G = {'clips': len(per) >= 8, 'poke': pk <= GATE_POKE, 'stretch': bool(per) and st_ok, 'cover': (not COVER_SPECS) or (COVER.get('rest', 0) >= float(os.environ.get('GATE_COVER', '0.98')) and cover_min >= float(os.environ.get('GATE_COVER_MOVE', '0.95')))}   # moving, real sleeves and hems ride up a little
 rep['gates'] = G; rep['verdict'] = 'PASS' if all(G.values()) else 'FIX'
 print('WEAR', IID, rep['verdict'], json.dumps(G), 'poke', pk, 'stretch', stv, flush=True)

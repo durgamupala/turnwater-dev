@@ -101,7 +101,7 @@
    "layer": 3,
    "kind": "shell",
    "material": "buckskin",
-   "ease": 0.014,
+   "ease": 0.01,
    "thickness": 0.003,
    "hem_amp": 0.025,
    "hem_freq": 5.0,
@@ -200,7 +200,7 @@
    "layer": 2,
    "kind": "shell",
    "material": "buckskin",
-   "ease": 0.012,
+   "ease": 0.009,
    "thickness": 0.003,
    "hem_amp": 0.02,
    "hem_freq": 5.0,
@@ -238,7 +238,7 @@
        0,
        1
       ],
-      "offset": 0.06
+      "offset": 0.0
      },
      {
       "at": [
