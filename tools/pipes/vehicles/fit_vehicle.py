@@ -104,13 +104,14 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
   import bmesh
   bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
   bm.faces.ensure_lookup_table(); seen = set(); pv = 0.0; nclosed = nopen = 0; vopen = 0.0
+  SHELL = F.get('shell_kg_m2', 0.0); SHELL_MIN = F.get('shell_min_m3', 0.03); shell_kg = 0.0; nshell = 0
   for f0 in bm.faces:
     if f0.index in seen: continue
     st_ = [f0]; comp = []
@@ -126,11 +127,16 @@ if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'm
     for f in comp:   # signed volume by fan tetrahedra from a point on the part itself
       vs_ = [v.co for v in f.verts]
       for t in range(1, len(vs_) - 1): v6 += (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o))
-    if closed: pv += abs(v6) / 6; nclosed += 1
+    if closed and SHELL and abs(v6) / 6 > SHELL_MIN:   # a covered frame (doped-linen wing, tail): mass by skin area, not solid volume
+      shell_kg += sum(f.calc_area() for f in comp) * SHELL; nclosed += 1; nshell += 1
+    elif closed: pv += abs(v6) / 6; nclosed += 1
     else: nopen += 1; vopen += abs(v6) / 6
   bm.free(); print('PARTS closed %d open %d (open parts %.4f m3 not counted)' % (nclosed, nopen, vopen))
-  if nclosed and vopen < 0.2 * pv: vol = pv   # else keep the voxel count
-mass = vol * rho
+  if nclosed and vopen < 0.2 * max(pv, 1e-6) + (0.05 if nshell else 0): vol = pv   # else keep the voxel count
+  else: shell_kg = 0.0
+  if nshell: print('SHELL parts %d %.1f kg by skin area' % (nshell, shell_kg))
+else: shell_kg = 0.0
+mass = vol * rho + shell_kg
 mom = mathutils.Vector()
 for i in range(n[0]):
   for j in range(n[1]):
@@ -208,6 +214,14 @@ elif F['form'] == 'motorcar':
   if len(quads) != 4: issues.append('%d of 4 corners touch the ground' % len(quads))
   low = [v for v in V if v.z < lo.z + 0.2 and min(abs(v.x - x_) for x_ in gx[::max(1, len(gx) // 40)]) > 0.5 and abs(v.y - cy_) < 0.4] if g else []
   if low: issues.append('ground clearance under %.2f m mid-chassis' % (min(v.z for v in low) - lo.z))
+elif F['form'] == 'glider':
+  # parked: skid and one wingtip on the ground; wing loading with a pilot like real primary gliders (~8-16 kg/m2)
+  g = [v for v in V if v.z < lo.z + 0.02]; ys = sorted(v.y for v in g)
+  area = F.get('span_m', 10.0) * F.get('chord_m', 1.6) * 0.92; load = (F['mass_kg'] + F['payload_kg']) / area
+  func = {'how': 'flies', 'span_m': round(size[1], 3), 'wing_area_m2': round(area, 2), 'wing_loading_kg_m2': round(load, 1), 'payload_kg': F['payload_kg'],
+          'rest_contacts_y_spread_m': round(ys[-1] - ys[0], 3) if ys else None}
+  if not ys or ys[-1] - ys[0] < size[1] * 0.3: issues.append('not resting on its skid and a wingtip (ground contacts span %.2f m across)' % ((ys[-1] - ys[0]) if ys else 0))
+  if not (6.0 <= load <= 18.0): issues.append('wing loading %.1f kg/m2 with pilot: a primary glider flies at 6-18' % load)
 fitrep = {'form': F['form'], 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_spec': bb, 'volume_m3': round(vol, 4),
           'mass_kg': round(mass, 2), 'mass_spec': F['mass_kg'], 'com_m': [round(c, 3) for c in com], 'function': func,
           'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}

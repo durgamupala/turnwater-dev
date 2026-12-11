@@ -14,6 +14,8 @@
 #             two long beams that run on forward as the A-frame draught pole, a yoke bar at the pole tip, low side boards
 #   motorcar - era V-VI two-seat motor car (original): ladder chassis on leaf springs, artillery wheels, bonnet and
 #             radiator, wooden dash, lacquered body tub with leather bench, raked steering column, mudguards, lamps
+#   glider  - era V primary glider (original): high fabric wing on struts over a wooden keel girder and skid, open seat,
+#             girder boom to the tail, wire bracing; parked on its skid and one wingtip
 # Frame while building: x along the length (front at +x), z up, ground at z = 0.
 import bpy, bmesh, math, mathutils
 from mathutils import Vector as V3
@@ -532,4 +534,82 @@ def motorcar():
   USE.append(('door', (xs + xd) / 2, -bw / 2, zf + 0.2)); USE.append(('crank', xrad + 0.1, 0, zc + 0.12)); USE.append(('bonnet', xd + Lb / 2, 0.3, zt))
 
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar}[F['form']]()
+def airfoil(chord, t, n=14):
+  """closed cambered section (x back from the leading edge, z up), upper surface then lower, Clark-Y-like flat bottom"""
+  up, lo_ = [], []
+  for i in range(n + 1):
+    u = (1 - math.cos(math.pi * i / n)) / 2; th = 5 * t * (0.2969 * math.sqrt(u) - 0.126 * u - 0.3516 * u * u + 0.2843 * u ** 3 - 0.1036 * u ** 4)
+    cam = 0.035 * (1 - (2 * u - 0.8) ** 2) if u < 0.9 else 0.0
+    up.append((u * chord, (cam + th) * chord)); lo_.append((u * chord, max(cam - th, -0.004) * chord))
+  return up + lo_[::-1][1:-1]
+
+
+def wing_panel(y0, y1, chord, t, x_le, z, mat, dihedral=0.0, twist=0.0, tipround=0.25):
+  """a fabric wing lofted along y between stations, ends capped; tips rounded in plan"""
+  st = 16; bm = bmesh.new(); rows = []
+  for k in range(st + 1):
+    f = k / st; y = y0 + (y1 - y0) * f; ff = max(0.0, (f - (1 - tipround)) / tipround) if tipround > 0 else 0.0
+    c = chord * math.sqrt(max(0.05, 1 - ff * ff)) if tipround > 0 else chord
+    dz = abs(y) * math.tan(dihedral)
+    rows.append([bm.verts.new(V3((x_le - (chord - c) * 0.3 - px, y, z + dz + pz * c / chord))) for px, pz in airfoil(c, t)])
+  m = len(rows[0])
+  for k in range(st):
+    for i in range(m): bm.faces.new((rows[k][i], rows[k][(i + 1) % m], rows[k + 1][(i + 1) % m], rows[k + 1][i]))
+  bm.faces.new(rows[0]); bm.faces.new(rows[-1][::-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('wing'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('wing', me); bpy.context.scene.collection.objects.link(o)
+  log_uv(o); return finish(o, mat)
+
+
+def glider():
+  """era V primary glider (original design): a high fabric wing on struts over an open wooden keel girder, the pilot's
+  bare seat on the keel with a stick, a long skid, an open girder boom to the tail (stabiliser, rudder), wire bracing.
+  Parked as found on a field: resting on its skid with one wingtip down"""
+  span = F.get('span_m', 10.0); ch = F.get('chord_m', 1.6); Lg = L_; zw = F.get('wing_z', 1.75)
+  fab = _mat('doped_fabric', None, 'rough_linen', 1.0, target=tuple(F.get('fabric', (0.52, 0.44, 0.32))), contrast=0.6)
+  pine = 'pine' if 'pine' in M else F.get('wood', 'oak'); steel = _mat('steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.38, 0.35), contrast=0.3)
+  leather = _mat('seat_leather', (0.85, 0.6, 0.42), 'brown_leather', 3.0)
+  xle = Lg * 0.28                                     # wing leading edge (x forward)
+  for sgn in (-1, 1): wing_panel(sgn * 0.015, sgn * span / 2, ch, 0.12, xle, zw, fab, dihedral=math.radians(1.5))   # roots apart: shared root caps make the wing an open shell (no volume)
+  for k in range(-6, 7):   # rib tapes over the fabric: the rib stations show through the dope
+    y = k * span / 14; zr = zw + abs(y) * math.tan(math.radians(1.5))
+    if abs(y) > span / 2 - 0.5: continue
+    tube([V3((xle - px, y, zr + pz + 0.006)) for px, pz in airfoil(ch, 0.12, 10)[:11]], 0.006, fab, taper=0.0, seg=5, wide=2.2, tall=0.5)
+  # keel girder: skid along the ground, a post up to the wing, boom back to the tail
+  xs0, xs1 = Lg * 0.42, -Lg * 0.18
+  tube([V3((xs0 + 0.25, 0, 0.32)), V3((xs0, 0, 0.1)), V3((xs0 - 0.5, 0, 0.045)), V3(((xs0 + xs1) / 2, 0, 0.04)), V3((xs1, 0, 0.06))], 0.045, 'oak' if 'oak' in M else pine, taper=0.0, seg=8, wide=1.4, tall=0.9)   # ash skid
+  pst = V3((xle - ch * 0.3, 0, zw - 0.02))
+  for a_, b_ in ((V3((xs0 - 0.1, 0, 0.12)), pst), (V3((xs1 + 0.2, 0, 0.12)), pst + V3((-0.5, 0, 0))), (V3((xs0 - 0.1, 0, 0.12)), V3((xs1 + 0.2, 0, 0.12)))):
+    bar(a_, b_, 0.03, pine, sides=8)
+  xt = -Lg / 2 + 0.25                                 # tail post
+  for zb, za in ((zw - 0.02, 0.45), (0.12, 0.45)):    # two-member boom (girder) to the tail
+    bar(V3((pst.x - 0.5 if zb > 1 else xs1 + 0.2, 0, zb)), V3((xt, 0, za + (0.15 if zb > 1 else 0))), 0.026, pine, sides=8)
+  for f in (0.25, 0.5, 0.75):   # girder verticals
+    p0 = V3((xs1 + 0.2 + (xt - xs1 - 0.2) * f, 0, 0.12 + (0.45 - 0.12) * f)); p1 = V3(((pst.x - 0.5) + (xt - pst.x + 0.5) * f, 0, (zw - 0.02) + (0.6 - zw + 0.02) * f))
+    bar(p0, p1, 0.018, pine, sides=6)
+  # tail: flat stabiliser and rudder, fabric on a wooden frame
+  for sgn in (-1, 1): wing_panel(sgn * 0.03, sgn * 1.4, 0.75, 0.05, xt + 0.6, 0.55, fab, tipround=0.4)
+  o = wing_panel(0.04, 1.0, 0.7, 0.05, xt + 0.55, 0.0, fab, tipround=0.5)
+  o.data.transform(Matrix.Translation(V3((0, 0, 0.6))) @ Matrix.Rotation(math.pi / 2, 4, 'X')); o.data.update()   # fin + rudder stand up
+  # seat, stick, struts and wires
+  seat = V3((xle - ch * 0.15, 0, 0.42)); panel(seat, (0.36, 0.32, 0.03), pine, bevel=0.2); panel(seat + V3((-0.17, 0, 0.18)), (0.03, 0.3, 0.34), leather, bevel=0.3)
+  bar(seat + V3((0.32, 0, -0.25)), seat + V3((0.3, 0, 0.45)), 0.013, steel, sides=6)          # control stick
+  bar(seat + V3((0.7, -0.2, -0.3)), seat + V3((0.7, 0.2, -0.3)), 0.02, pine, sides=6)         # rudder bar
+  for sgn in (-1, 1):
+    for xo in (0.15, 0.75):   # V struts from the keel to mid-span spars
+      bar(V3((xle - xo * ch * 0.6 - 0.1, 0, 0.3)), V3((xle - xo * ch, sgn * span * 0.22, zw + span * 0.22 * math.tan(math.radians(1.5)) - 0.05)), 0.022, pine, sides=8)
+    for yf in (0.12, 0.3, 0.4):   # bracing wires to the wing, above and below
+      bar(V3((xle - ch * 0.4, 0, 0.15)), V3((xle - ch * 0.4, sgn * span * yf, zw)), 0.0025, steel, sides=4)
+      bar(pst + V3((0, 0, 0.35)), V3((xle - ch * 0.4, sgn * span * yf, zw + 0.06)), 0.0025, steel, sides=4)
+  bar(pst, pst + V3((0, 0, 0.38)), 0.02, pine, sides=6)                                         # king post
+  for xx in (xt + 0.3, xt + 0.6): bar(V3((xx, 0, 0.6 + 0.35)), V3((xx, -1.2, 0.56)), 0.0025, steel, sides=4); bar(V3((xx, 0, 0.95)), V3((xx, 1.2, 0.56)), 0.0025, steel, sides=4)
+  # parked: rolled onto one wingtip (a glider on the ground rests on its skid and a tip)
+  zt_ = zw + span / 2 * math.tan(math.radians(1.5)); roll = math.atan2(zt_ - 0.01, span / 2) * F.get('roll_frac', 1.0)
+  Rr = Matrix.Rotation(roll, 4, 'X')
+  for o in parts: o.matrix_world = Rr @ o.matrix_world
+  bpy.context.view_layer.update()
+  zmin = min((o.matrix_world @ v.co).z for o in parts for v in o.data.vertices)
+  for o in parts: o.matrix_world = Matrix.Translation(V3((0, 0, -zmin))) @ o.matrix_world
+  USE.append(('sit', seat.x, 0, seat.z + 0.05)); USE.append(('lift_tip', xle - ch / 2, -span / 2, 0.1)); USE.append(('launch_hook', xs0 + 0.25, 0, 0.32))
+
+
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider}[F['form']]()
