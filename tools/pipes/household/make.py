@@ -1331,6 +1331,55 @@ elif RECIPE == 'office_chair':
   use_point('sit', (0, -0.12, 0.48), 'sit', seat_h=0.48, facing=[0, -1], back=True)
   META.update(era='VI', type='office_chair', mass_kg=14)
 
+elif RECIPE in ('trestle_table', 'bench'):
+  # era II-III hall furniture of hewn/split planks. trestle_table 1.8 x 0.8 x 0.75: three loose planks on two A-trestles,
+  # a through-stretcher with wedges (knocks down flat); laid for a meal. bench 1.6 x 0.35 x 0.45: split-plank seat on
+  # four splayed round staked legs whose tenons show through the top.
+  wood = scan_mat('hall planks', os.environ.get('WOOD', 'rough_wood'), '2k', rough_min=0.55, sat=0.7, target=(0.44, 0.34, 0.24)); parts = []
+  def hewn(b, amt=0.0025):
+    for v in b.verts: v.co += amt * Vector((noise.noise(v.co * 7), noise.noise(v.co * 7 + Vector((5, 0, 0))), 0))   # hand-worked, not machine-true; tops stay level
+    return b
+  if RECIPE == 'trestle_table':
+    Lt, Wt, Ht, Tt = 1.8, 0.8, 0.75, 0.045; pw = (Wt - 0.006) / 3
+    for k in range(3): parts.append(mesh_obj(ID + '_plank%d' % k, hewn(bm_box(Lt - 0.01 * k, pw, Tt, (0.005 * k, -Wt / 2 + pw / 2 + k * (pw + 0.003), Ht - Tt / 2), bevel=0.005, seg=2)), wood, grain=0))
+    for sx in (-1, 1):
+      x = sx * 0.62; zb = Ht - Tt
+      parts.append(mesh_obj(ID + '_bearer%d' % sx, hewn(bm_box(0.07, Wt - 0.08, 0.06, (x, 0, zb - 0.03), bevel=0.006, seg=2)), wood, grain=1))
+      for sy in (-1, 1): parts.append(mesh_obj(ID + '_leg%d%d' % (sx, sy), bm_taper_leg((x, sy * 0.14, zb - 0.06), (x, sy * 0.33, 0), 0.06, 0.055, bevel=0.006), wood, grain=2))
+      parts.append(mesh_obj(ID + '_brace%d' % sx, hewn(bm_box(0.05, 0.52, 0.07, (x, 0, 0.3), bevel=0.005, seg=2)), wood, grain=1))
+      parts.append(mesh_obj(ID + '_wedge%d' % sx, bm_box(0.018, 0.05, 0.11, (sx * 0.69, 0, 0.3), bevel=0.003), wood, grain=2))
+    parts.append(mesh_obj(ID + '_stretcher', hewn(bm_box(1.46, 0.05, 0.08, (0, 0, 0.3), bevel=0.006, seg=2)), wood, grain=0))
+    finish_static(parts)
+    use_point('place', (0, 0, Ht), 'place', surface=[Lt - 0.04, Wt - 0.04], height=Ht)
+    for sy in (-1, 1): use_point('eat_%s' % ('front' if sy < 0 else 'back'), (0, sy * (Wt / 2 + 0.3), 0), 'eat', facing=[0, -sy], seats=3, chair_slot=True)
+    turned = mat_once('board', lambda: scan_mat('board beech', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8))
+    n = content('loaf', 'round loaf of bread', 'food', ['cut', 'tear', 'eat'], ROOT, (-0.3, -0.12, Ht), (0, 0, 0.4))
+    mesh_obj(n.name + '_crust', bm_lathe([(0, 0), (0.07, 0), (0.085, 0.015), (0.08, 0.045), (0.055, 0.07), (0.02, 0.08), (0, 0.081)], 40, lambda t, z, r: r * (1 + 0.35 * abs(math.cos(t)) ** 1.5) * (1 + 0.03 * math.sin(5 * t + 9 * z))),
+             mat_once('crust', lambda: flat_mat('bread crust', (0.52, 0.31, 0.14), rough=0.75)), parent=n)
+    n = content('jug', 'clay jug of water', 'drink', ['hold', 'open', 'pour', 'drink'], ROOT, (0.15, 0.1, Ht), (0, 0, 2.2), volume_l=1.2, holds='water')
+    clay = mat_once('jugclay', lambda: flat_mat('fired clay jug', (0.5, 0.3, 0.2), rough=0.8))
+    mesh_obj(n.name + '_body', bm_lathe([(0, 0), (0.055, 0), (0.072, 0.04), (0.076, 0.1), (0.058, 0.17), (0.042, 0.2), (0.048, 0.225), (0.042, 0.225), (0.037, 0.2), (0.052, 0.17), (0.07, 0.1), (0.066, 0.04), (0.05, 0.008), (0, 0.008)], 40), clay, parent=n)
+    mesh_obj(n.name + '_handle', bm_tube([Vector((0.05, 0, 0.19)), Vector((0.1, 0, 0.18)), Vector((0.1, 0, 0.1)), Vector((0.072, 0, 0.07))], 0.009, 12), clay, parent=n)
+    mesh_obj(n.name + '_water', bm_lathe([(0, 0.128), (0.064, 0.128), (0.064, 0.13), (0, 0.13)], 40), mat_once('water', lambda: flat_mat('water still glass', (0.9, 0.95, 1.0), rough=0.02, transmission=1.0)), parent=n)
+    sp = empty(n.name + '_stopper', (0, 0, 0.2), n, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.06})   # whittled wooden bung keeps dust and flies out
+    mesh_obj(sp.name + '_bung', bm_lathe([(0, -0.012), (0.034, -0.012), (0.04, 0.025), (0.046, 0.03), (0.046, 0.04), (0.03, 0.046), (0, 0.047)], 24), turned, parent=sp)
+    for k, (x, y) in enumerate(((0.4, -0.2), (-0.55, 0.22), (0.5, 0.25))):
+      n = content('cup%d' % k, 'turned wooden cup', 'tool', ['hold', 'fill', 'drink'], ROOT, (x, y, Ht), (0, 0, k * 1.3))
+      mesh_obj(n.name + '_cup', bm_lathe([(0, 0), (0.033, 0), (0.035, 0.006), (0.04, 0.095), (0.035, 0.095), (0.03, 0.012), (0, 0.012)], 32), turned, parent=n)
+    n = content('trencher', 'wooden trencher board', 'tool', ['hold', 'place', 'eat'], ROOT, (-0.35, 0.2, Ht), (0, 0, -0.2))
+    mesh_obj(n.name + '_board', hewn(bm_box(0.3, 0.22, 0.02, (0, 0, 0.01), bevel=0.005, seg=2), 0.002), turned, parent=n)
+    META.update(era='II', type='trestle_table', mass_kg=55, front=[0, -1], knock_down=True)
+  else:
+    Lb, Wb, Hb, Tb = 1.6, 0.3, 0.45, 0.055
+    parts.append(mesh_obj(ID + '_seat', hewn(bm_box(Lb, Wb, Tb, (0, 0, Hb - Tb / 2), bevel=0.008, seg=2)), wood, grain=0))
+    for sx in (-1, 1):
+      for sy in (-1, 1):
+        parts.append(mesh_obj(ID + '_leg%d%d' % (sx, sy), bm_taper_leg((sx * 0.62, sy * 0.07, Hb - 0.003), (sx * 0.7, sy * 0.155, 0), 0.045, 0.04, round_=True, seg=12), wood, grain=2))
+    finish_static(parts)
+    for k, x in enumerate((-0.5, 0.0, 0.5)): use_point('sit%d' % k, (x, -0.05, Hb), 'sit', seat_h=Hb, facing=[0, -1])
+    use_point('lie', (0, 0, Hb + 0.03), 'rest', note='a narrow bench takes a nap, not a night')
+    META.update(era='II', type='bench', mass_kg=14, front=[0, -1], seats=3)
+
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 

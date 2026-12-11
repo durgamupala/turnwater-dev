@@ -589,6 +589,25 @@
    "uses": [
     "sit"
    ]
+  },
+  "trestle_table": {
+   "uses": [
+    "place",
+    "eat"
+   ],
+   "contents_any": {
+    "tool": [
+     "cup",
+     "bowl",
+     "trencher",
+     "plate"
+    ]
+   }
+  },
+  "bench": {
+   "uses": [
+    "sit"
+   ]
   }
  },
  "brands": [

@@ -604,6 +604,49 @@
    "use": [
     "sit"
    ]
+  },
+  {
+   "id": "trestle_table",
+   "recipe": "trestle_table",
+   "name": "wooden trestle table",
+   "era": "II",
+   "photo_query": "trestle table | medieval trestle table | rustic plank trestle table",
+   "not": [
+    "a folding plastic table",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "control": "WoodenTable_01",
+   "density": 650,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "place",
+    "eat"
+   ]
+  },
+  {
+   "id": "bench",
+   "recipe": "bench",
+   "name": "wooden plank bench",
+   "era": "II",
+   "photo_query": "rustic wooden bench | plank bench | farmhouse bench",
+   "not": [
+    "a park bench",
+    "a metal bench",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "sit"
+   ]
   }
  ]
 }
