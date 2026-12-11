@@ -1,0 +1,69 @@
+{
+ "id": "era2_dry_stone_wall",
+ "name": "dry-stone field wall with a step stile",
+ "size": 4.0,
+ "tris": 90000,
+ "prompt": "an old dry-stone field wall: grey-brown field stones laid in rough courses without mortar, both faces leaning in slightly, a row of stones set on edge along the top, lichen and moss low down, long stones sticking out of both faces as steps of a stile where a path crosses",
+ "avoid": [
+  "mortar",
+  "cement",
+  "cut blocks",
+  "bricks",
+  "paint",
+  "a garden ornament"
+ ],
+ "photo": {
+  "query": "dry stone wall stile | drystone wall field",
+  "control_query": "stone fire pit ring",
+  "control_scan": "stone_fire_pit"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "infrastructure",
+  "item_type": "field_wall",
+  "form": "dry_stone_wall",
+  "bbox_m": [
+   4.11,
+   1.34,
+   1.4
+  ],
+  "wall_l": 4.0,
+  "height_m": 1.35,
+  "base_w": 0.75,
+  "top_w": 0.38,
+  "course_h": 0.17,
+  "coping_h": 0.3,
+  "stile_x": 2.0,
+  "stile_proj": 0.3,
+  "stile_courses": [
+   1,
+   3,
+   5
+  ],
+  "through_courses": [
+   2,
+   4
+  ],
+  "wood": "pine",
+  "density": 2400,
+  "mass_kg": 6500.0,
+  "payload_kg": 0.0,
+  "design_wind_ms": 30.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  }
+ },
+ "engine": {
+  "need": "enclosure",
+  "kind": "wall",
+  "name": "dry-stone wall",
+  "materials": {
+   "granite": {
+    "cells": 4,
+    "density": 2700
+   }
+  }
+ }
+}

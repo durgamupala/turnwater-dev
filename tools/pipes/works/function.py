@@ -359,7 +359,43 @@ def steam_engine(m, spec):
   if shaft < spec.get('shaft_min_w', 3000): iss.append('only %.1f kW at the shaft' % (shaft / 1e3))
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine}
+def dry_stone_wall(m, spec):
+  """m: height_m, base_w, top_w, mass_per_m_kg, treads [{z, proj}], tread_b, tread_h, coping_top_m. The wall stands by
+  its own weight: overturning by wind on its face plus a line load leaning at the top against its weight's moment
+  about the toe; sliding against base friction; bearing on the soil; each stile tread a stone cantilever under a
+  person stepping (dynamic x1.5)."""
+  S, P, _ = engines(); g = P.g0; Wd = ST['walls']; H = m['height_m']; b0 = m['base_w']
+  W = m['mass_per_m_kg'] * g; v = spec.get('design_wind_ms', 30.0); q = 0.5 * P.air_density(288.15) * v ** 2
+  Fw = q * 1.2 * H; Fl = Wd['lean_n_per_m']; Mo = Fw * H / 2 + Fl * H; Mr = W * b0 / 2
+  slide = (Fw + Fl) / max(W * Wd['mu_stone_on_soil'], 1e-9); bearing = W / max(b0, 1e-6)
+  person = ST['people'].get('adult_kg', 80) * g * 1.5
+  tr = m['treads']; Mt = max((S.beam_moment(person, max(t['proj'], 1e-3), 'cantilever', 'end') for t in tr), default=0.0)
+  It = m['tread_b'] * m['tread_h'] ** 3 / 12; sig_t = S.bending_stress(Mt, m['tread_h'] / 2, It) if tr else 0.0
+  allow_t = ST['materials']['granite']['mor_pa'] / ST['safety_factor']['stone_compression']
+  zs = [0.0] + sorted(t['z'] for t in tr); rises = [round(b - a, 3) for a, b in zip(zs, zs[1:])]; over = m['coping_top_m'] - (zs[-1] if tr else 0.0)
+  batter = (b0 - m['top_w']) / 2 / max(H, 1e-6)
+  f = {'how': 'stands', 'engine': 'physics.g0/air_density, structures.beam_moment/bending_stress (stile treads)',
+       'height_m': round(H, 2), 'base_w_m': round(b0, 2), 'top_w_m': round(m['top_w'], 2), 'batter_per_face': '1:%.1f' % (1 / max(batter, 1e-6)),
+       'kg_per_m': round(m['mass_per_m_kg']), 'overturn_sf': round(Mr / max(Mo, 1e-9), 2), 'slide_use': round(slide, 2), 'bearing_kpa': round(bearing / 1000, 1),
+       'design_wind_ms': v, 'lean_n_per_m': Fl, 'tread_stress_mpa': round(sig_t / 1e6, 2), 'tread_allow_mpa': round(allow_t / 1e6, 2),
+       'stile_rises_m': rises, 'step_over_m': round(over, 2), 'tread_proj_m': [round(t['proj'], 2) for t in tr]}
+  iss = []
+  if Mr / max(Mo, 1e-9) < Wd['overturn_sf']: iss.append('overturns: safety %.2f against wind %d m/s + %d N/m lean (need %.1f)' % (Mr / Mo, v, Fl, Wd['overturn_sf']))
+  if slide > 1 / 1.5: iss.append('slides on its base (uses %.0f%% of friction, limit 67%%)' % (slide * 100))
+  if bearing > Wd['soil_bearing_pa']: iss.append('presses %.0f kPa on the soil (allowable %.0f)' % (bearing / 1000, Wd['soil_bearing_pa'] / 1000))
+  if not 0.08 <= batter <= 0.25: iss.append('batter 1:%.1f per face (dry walls lean in 1:4 to 1:12)' % (1 / max(batter, 1e-6)))
+  if not 1.0 <= H <= 1.7: iss.append('wall %.2f m high (a stock wall is 1.0-1.7 m)' % H)
+  if not tr: iss.append('no stile treads found: nobody can cross')
+  if sig_t > allow_t: iss.append('a stile tread cracks under a person: %.1f MPa (allow %.1f)' % (sig_t / 1e6, allow_t / 1e6))
+  for r in rises:
+    if r > Wd['step_rise_max_m']: iss.append('a %.2f m stile rise (max %.2f)' % (r, Wd['step_rise_max_m']))
+  if over > Wd['step_over_max_m']: iss.append('a %.2f m step from the top tread over the coping (max %.2f)' % (over, Wd['step_over_max_m']))
+  for t in tr:
+    if t['proj'] < Wd['tread_min_m']: iss.append('a tread sticks out only %.2f m (a foot needs %.2f)' % (t['proj'], Wd['tread_min_m']))
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

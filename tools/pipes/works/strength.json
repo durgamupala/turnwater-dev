@@ -18,7 +18,8 @@
   },
   "granite": {
    "compressive_pa": 130000000.0,
-   "note": "uniaxial compressive strength, typical 100-250 MPa (Goodman, Introduction to Rock Mechanics, 2nd ed., table 3.1)"
+   "note": "uniaxial compressive strength, typical 100-250 MPa (Goodman, Introduction to Rock Mechanics, 2nd ed., table 3.1); flexural (modulus of rupture) of granite 10-25 MPa, lower bound used for field stone with flaws (Winkler, Stone in Architecture, 3rd ed., table 6)",
+   "mor_pa": 10000000.0
   },
   "hemp_rope": {
    "break_n_per_mm2": 50.0,
@@ -115,5 +116,18 @@
   "grate_kg_m2_h": 80.0,
   "grate_note": "hand-fired grates burn ~ 50-100 kg of coal per m2 per hour",
   "piston_speed_max": 2.5
+ },
+ "walls": {
+  "lean_n_per_m": 500.0,
+  "lean_note": "horizontal line load on barriers, EN 1991-1-1 table 6.12, categories A-B 0.2-1.0 kN/m: 0.5 kN/m for livestock and people leaning on a field wall",
+  "soil_bearing_pa": 100000.0,
+  "soil_note": "presumed allowable bearing, firm clay / medium dense sand ~75-150 kPa (BS 8004 table 1 era values)",
+  "mu_stone_on_soil": 0.5,
+  "mu_note": "stone footing on firm soil, tan(phi) ~0.45-0.6 (Terzaghi, Soil Mechanics in Engineering Practice)",
+  "overturn_sf": 1.5,
+  "step_rise_max_m": 0.4,
+  "step_over_max_m": 0.45,
+  "tread_min_m": 0.2,
+  "stile_note": "stone step stiles: treads 0.25-0.35 m out, rises 0.3-0.4 m (field survey practice; ESTIMATE from published stile guides)"
  }
 }

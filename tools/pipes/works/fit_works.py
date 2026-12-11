@@ -331,6 +331,35 @@ try:
   if form == 'steam_engine':
     fm = next(x for x in side['movers'] if x['name'] == 'flywheel'); _, If = mesh_kg_I(movers['flywheel'][0], fm['axis'], fm)
     m = {'cyl_r': F['cyl_r'] * ks, 'stroke': F['stroke'] * ks, 'rpm': F['rpm'], 'I_fly': If, 'boiler_r': F['boiler_r'] * ks, 'shell_t': F['shell_t']}
+  if form == 'dry_stone_wall':
+    yc = size[1] / 2; Hm = max(v.z for v in Vs); st_ = [f for f in feat_rep if f['name'].startswith('stile_step')]
+    xs_ = st_[0]['pos_m'][0] if st_ else size[0] / 2
+    def width(z):
+      ws = []
+      for i in range(12):
+        x = 0.25 + (size[0] - 0.5) * i / 11
+        if abs(x - xs_) < 0.5: continue
+        h1 = bvh.ray_cast(V3((x, -1.0, z)), V3((0, 1, 0)), size[1] + 2); h2 = bvh.ray_cast(V3((x, size[1] + 1.0, z)), V3((0, -1, 0)), size[1] + 2)
+        if h1[0] is not None and h2[0] is not None: ws.append(h2[0].y - h1[0].y)
+      ws.sort(); return ws[len(ws) // 2] if ws else 0.0
+    Hb_ = (F['height_m'] - F['coping_h']) * ks; nc_ = int(round(Hb_ / ks / F['course_h'])); gr_ = [1.0 - F.get('grade', 0.25) * k / max(1, nc_ - 1) for k in range(nc_)]   # graded courses as forms builds them
+    treads = []
+    for f in st_:
+      x, y, zt = f['pos_m']; h = bvh.ray_cast(V3((x, y, zt + 0.12)), V3((0, 0, -1)), 0.4)
+      if h[0] is None: continue
+      zr = h[0].z; sy = 1 if y > yc else -1; zq = zr - 0.04
+      ht = bvh.ray_cast(V3((x, yc + sy * (size[1] / 2 + 1.0), zq)), V3((0, -sy, 0)), size[1] + 2)
+      hf = [bvh.ray_cast(V3((x + dx, yc + sy * (size[1] / 2 + 1.0), zq)), V3((0, -sy, 0)), size[1] + 2) for dx in (-0.6, 0.6)]
+      fy = [abs(q[0].y - yc) for q in hf if q[0] is not None]
+      if ht[0] is not None and fy: treads.append({'z': zr, 'proj': abs(ht[0].y - yc) - max(fy), 'side': sy})
+    grp = []   # one tread per course (a canted stone reads a few cm apart on its two sides): its shorter side
+    for t in sorted(treads, key=lambda t: t['z']):
+      if grp and t['z'] - grp[-1][0]['z'] < 0.12: grp[-1].append(t)
+      else: grp.append([t])
+    tr_one = [min(g_, key=lambda t: t['proj']) for g_ in grp]
+    cop = max((v.z for v in Vs if abs(v.x - xs_) < 0.3), default=Hm)
+    m = {'height_m': Hm, 'base_w': width(0.12), 'top_w': width(Hb_ - 0.08), 'mass_per_m_kg': mass / max(size[0], 1e-6), 'treads': tr_one,
+         'tread_b': 0.4 * ks, 'tread_h': min(Hb_ * gr_[k] / sum(gr_) for k in F['stile_courses']) - 0.012, 'coping_top_m': cop}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -340,7 +369,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

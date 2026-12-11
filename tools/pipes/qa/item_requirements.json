@@ -1006,6 +1006,16 @@
      "coal"
     ]
    }
+  },
+  "field_wall": {
+   "uses": [
+    "climb",
+    "cross"
+   ],
+   "features": [
+    "stile"
+   ],
+   "note": "works: dry-stone wall stands by its weight; a stile lets people cross"
   }
  },
  "brands": [

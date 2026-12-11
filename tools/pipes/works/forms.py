@@ -44,14 +44,14 @@ FIELD = [_mat('field_a', None, 'rock_boulder_dry', 0.9, target=(0.25, 0.23, 0.20
 MOSS = _mat('field_moss', None, 'mossy_rock', 1.0, target=(0.16, 0.165, 0.125), contrast=0.8)
 # hazel rods for wattle: smooth grey-brown bark (bark scan greyed to the rods' own colour, fine scale)
 _mat('hazel', None, 'bark_brown_02', 6.0, target=(0.16, 0.12, 0.085), contrast=0.8); _mat('hazel_b', None, 'bark_brown_02', 6.0, target=(0.12, 0.10, 0.075), contrast=0.8)
-def stone(c, size, yaw=0.0, mat=None):
+def stone(c, size, yaw=0.0, mat=None, round_=0.08):
   """one rough field stone (craft.block, faceted, canted) with its centre at c (x, y) sitting on z = c.z"""
   # built in bmesh with no operators: craft.block's edit-mode ops sometimes hit another active object (11 Dec: bridge
   # crib stones came out unsubdivided and turned about the WORLD origin, 1.8 m off the bridge)
   mat = mat or (MOSS if c[2] < 0.05 and rnd.random() < 0.45 else rnd.choice(FIELD))
   lx, ly, lz = size; m_ = min(size); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
   for v in bm.verts: v.co = V3((v.co.x * lx, v.co.y * ly, v.co.z * lz))
-  bmesh.ops.bevel(bm, geom=bm.edges[:], offset=m_ * 0.08, segments=1, affect='EDGES')
+  bmesh.ops.bevel(bm, geom=bm.edges[:], offset=m_ * round_, segments=1, affect='EDGES')
   bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
   ph = V3((rnd.uniform(0, 50), rnd.uniform(0, 50), rnd.uniform(0, 50)))
   for v in bm.verts:   # faceted field stone: cellular dents and ridges, a little uneven bulge, no pillow
@@ -879,7 +879,55 @@ def steam_engine():
   print('WORKS_STEAM cyl r %.2f stroke %.2f flywheel R %.2f boiler %.2f x %.2f' % (rc, Ls, Rf, Rb, Hb))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era II dry-stone field wall
+def dry_stone_wall():
+  """a field wall laid without mortar (original layout): two battered faces of field stones laid in courses, long sides
+  into the wall, joints broken over the course below, the biggest stones at the foot and smaller up the wall; small
+  pinning stones wedged in the face joints; hearting packed between the faces; through-stones tying both faces; a
+  coping of stones set on edge. A step stile: long through-stones projecting both sides at every other course."""
+  L, H, b0, bt = F['wall_l'], F['height_m'], F['base_w'], F['top_w']; Hcap = F['coping_h']
+  Hb = H - Hcap; nc = int(round(Hb / F['course_h'])); xs_ = F['stile_x']; ps = F['stile_proj']
+  gr = [1.0 - F.get('grade', 0.25) * k / max(1, nc - 1) for k in range(nc)]; hcs = [Hb * g_ / sum(gr) for g_ in gr]   # graded courses
+  beds = [sum(hcs[:k]) for k in range(nc)]
+  wz = lambda z: b0 - (b0 - bt) * z / H   # battered: each face leans in ~1:8
+  steps = F['stile_courses']; gap = 0.03
+  heart = _mat('hearting', None, 'rock_boulder_dry', 0.6, target=(0.2, 0.19, 0.17))
+  for k in range(nc):
+    hc = hcs[k]; zb = beds[k]; zm = zb + hc / 2; w = wz(zm); hk = hc - 0.012; lmin, lmax = 0.22 + 0.12 * hc / 0.2, 0.36 + 0.24 * hc / 0.2
+    if k in steps:   # the stile's through-stone: one long stone across both faces, sticking out ps each side as a tread
+      stone((xs_, 0.0, zb), (0.42, w + 2 * ps, hk), yaw=rnd.uniform(-0.02, 0.02))
+    for sy in (-1, 1):
+      x = -rnd.uniform(0.0, 0.2) if k % 2 else -0.05   # break the joints: odd courses start offset
+      while x < L - 0.08:
+        ln = min(rnd.uniform(lmin, lmax), L - x); x0, x1 = max(x, 0.0), min(x + ln, L)
+        if k in steps and x1 > xs_ - 0.21 - gap and x0 < xs_ + 0.21 + gap:   # leave the through-stone its slot
+          if x0 < xs_ - 0.21 - gap - 0.12: x1 = xs_ - 0.21 - gap
+          else: x = xs_ + 0.21 + gap; continue
+        if x1 - x0 > 0.1:
+          d = min(0.42, w / 2 - 0.02) * rnd.uniform(0.8, 1.0); hs = hk * rnd.uniform(0.78, 1.0)   # stones vary: not every one fills its course
+          stone(((x0 + x1) / 2, sy * (w / 2 - d / 2), zb), (x1 - x0 - gap, d - 0.01, hs), yaw=rnd.uniform(-0.04, 0.04), round_=rnd.uniform(0.06, 0.11))
+          if hs < hk - 0.03 and x1 - x0 > 0.22:   # a flat pinning stone on a short stone, under the next course
+            stone(((x0 + x1) / 2 + rnd.uniform(-0.05, 0.05), sy * (w / 2 - 0.09), zb + hs + 0.004), (min(0.2, x1 - x0 - 0.08), 0.15, hk - hs - 0.01), round_=0.08)
+        x = x1 + gap
+    if k in F['through_courses'] and k not in steps:   # through-stones tie the faces (every ~0.9 m), flush with both faces
+      for xt in [0.45 + q * 0.9 for q in range(int((L - 0.6) / 0.9) + 1)]:
+        if abs(xt - xs_) > 0.6: stone((xt, 0.0, zb + hk + 0.004), (0.22, w - 0.02, 0.06), yaw=0.0)
+    wi = w - 2 * min(0.42, w / 2 - 0.02) * 0.8 - 0.06   # hearting behind the shallowest face stones
+    if wi > 0.06: panel(V3((L / 2, 0, zb + hc / 2)), (L - 0.12, wi, hc - 0.03), heart, bevel=0.1)
+  # coping: stones on edge across the top, leaning a little, tight together, uneven heights
+  x = 0.04
+  while x < L - 0.06:
+    t = rnd.uniform(0.1, 0.17)
+    stone((x + t / 2, 0.0, Hb + 0.004), (t - 0.012, bt + rnd.uniform(0.02, 0.08), Hcap * rnd.uniform(0.8, 1.0)), yaw=rnd.uniform(-0.08, 0.08), round_=0.08)
+    x += t + 0.006
+  for k in steps:   # each tread is a stile step; the climb points stand off either side
+    zt = beds[k] + hcs[k] - 0.012
+    for sy in (-1, 1): feat('stile_step_%d_%s' % (k, 'a' if sy < 0 else 'b'), 'control', V3((xs_, sy * (wz(beds[k] + hcs[k] / 2) / 2 + ps * 0.6), zt)), reach_from='stile' if sy < 0 else 'stile_far', tags=['stile'], does='a stone tread to step up and over the wall')
+  USE.append(('stile', xs_, -(b0 / 2 + ps + 0.25), 0.0)); USE.append(('stile_far', xs_, b0 / 2 + ps + 0.25, 0.0))
+  print('WORKS_WALL %d courses %s m, base %.2f top %.2f, stile treads at courses %s' % (nc, [round(h_, 2) for h_ in hcs], b0, bt, steps))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -887,7 +935,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0}
+       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []
