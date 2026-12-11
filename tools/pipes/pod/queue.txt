@@ -200,3 +200,4 @@ water25@p30: SEA_PITCH=45 CHOP2_H=0.16 RIPPLE=1.4 SCENES=sea bash /workspace/src
 vehicles14@p31: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles14 era2_cart era1_travois era1_dugout_oak era1_raft_pine
 props28@p30: mkdir -p /workspace/results/era1v23 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v23/ && rm -rf /workspace/results/era1v23/final/shots /workspace/results/era1v23/final/photo /workspace/results/era1v23/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v23 --shots-only
 water26@p30: SEA_PITCH=45 METER=0.32 SEA_DESAT=0.8 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water26 4 1280
+vehicles15@p31: PHOTO_ONLY=1 RESHOOT=1 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles14
