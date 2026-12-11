@@ -519,4 +519,62 @@ def mooringmast():
   USE.append(('climb', lx, ly0 + 0.5, 0.6)); USE.append(('stand', 0.6, 0.6, zp + 0.04)); USE.append(('look', -0.6, -0.6, zp + 0.04))
 
 
-{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast}[F['form']]()
+# ---------------------------------------------------------------------------------------------------------- sky plaza
+def skyplaza():
+  """Highward pocket plaza (original design): a small public deck held up only by a keel of lift-mineral vacuum cells
+  hanging under it. Real physics makes the keel long: vacuum lift is about 1 kg per cubic metre at Highward's height, so a
+  24 m deck needs a keel some 150 m deep (physics.py checks lift against the deck, fittings and a crowd). Paved deck
+  with a fascia, glass balustrade and stainless handrail round the rim, a dock gate for the sky-tram, benches, planters,
+  lamp posts and a wayfinding screen."""
+  R = F['deck_r']; D = F['keel_d']; Td = F.get('deck_t', 0.6); zd = D + Td   # deck top: the keel tip stands on the ground
+  skin = _mat('hw_cellskin', None, 'smooth_concrete_floor', 0.05, target=tuple(F.get('skin', (0.26, 0.25, 0.235))), contrast=0.12, rough=0.5, smooth=True)
+  frame = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
+  pave = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.3, 0.29, 0.27), contrast=0.8, rough=0.55)
+  fascia = _mat('hw_caststone', None, 'smooth_concrete_floor', 1.0, target=(0.3, 0.29, 0.27), contrast=0.9, rough=0.7)
+  wood = _mat('hw_bench_wood', None, 'rough_wood', 1.0, target=(0.12, 0.08, 0.05), contrast=0.8, rough=0.6)
+  soil = _mat('hw_soil', None, 'brown_mud_02', 1.0, target=(0.07, 0.055, 0.04), contrast=0.8, rough=0.9)
+  screen = _mat('hw_screen', None, 'rubber_tiles', 6.0, target=(0.01, 0.012, 0.014), contrast=0.0, rough=0.08, smooth=True)
+  lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
+  gl = glass_mat(); N = 24
+  # keel: a paraboloid of cells, r(z) = R_k sqrt(z / D), seam ribs and ring joints outside, a rounded tip
+  Rk = R * F.get('keel_r_share', 0.96); prof = [(0.0, 0.0)] + [(Rk * math.sqrt(z_ / D), z_) for z_ in [D * (k / 40) ** 2 for k in range(1, 41)]] + [(0.0, D)]
+  revolve(V3((0, 0, 0)), prof, skin, n=48, name='keel')
+  for k in range(12):
+    a_ = 2 * math.pi * k / 12; pts = [V3((Rk * math.sqrt(z_ / D) * math.cos(a_), Rk * math.sqrt(z_ / D) * math.sin(a_), z_)) * 1.0 for z_ in [D * (q / 30) ** 2 for q in range(1, 31)]]
+    tube([p_ + V3((math.cos(a_), math.sin(a_), 0)) * 0.03 for p_ in pts], 0.06, frame, taper=0.0, seg=6, wide=1.0, tall=1.0)
+  # deck: slab with cast-stone fascia, paving on top, dock gate on +x
+  rim = [V3((R * math.cos(2 * math.pi * k / N), R * math.sin(2 * math.pi * k / N), 0)) for k in range(N)]
+  revolve(V3((0, 0, D)), [(0.0, 0.0), (R * 0.97, 0.0), (R, 0.08), (R, Td - 0.05), (0.0, Td - 0.05)], fascia, n=N, name='deck')
+  revolve(V3((0, 0, zd - 0.05)), [(0.0, 0.0), (R - 0.15, 0.0), (R - 0.15, 0.05), (0.0, 0.05)], pave, n=N, name='paving')
+  gate_a = 0.0; gw = F.get('gate_w', 1.8)
+  for k in range(N):   # balustrade: glass panes between rim posts, a stainless handrail with a light line; gap at the dock gate
+    p0, p1 = rim[k] * ((R - 0.12) / R), rim[(k + 1) % N] * ((R - 0.12) / R); mid = (p0 + p1) / 2
+    if abs(math.atan2(mid.y, mid.x) - gate_a) < (gw / 2 + 0.6) / R: continue
+    sheet_grid([[p0 + V3((0, 0, zd + 0.06)), p0 + V3((0, 0, zd + 1.04))], [p1 + V3((0, 0, zd + 0.06)), p1 + V3((0, 0, zd + 1.04))]], gl, 0.02, 'balustrade')
+    bar(p0 + V3((0, 0, zd + 1.1)), p1 + V3((0, 0, zd + 1.1)), 0.028, frame, sides=16)
+    steel_tube(p0 + V3((0, 0, zd)), p0 + V3((0, 0, zd + 1.1)), 0.03, frame, sides=10)
+  for sy in (-1, 1):   # dock gate: two posts with a sliding gate leaf stowed open, a dock-edge light strip
+    gp = V3((R - 0.12, sy * gw / 2, zd)); steel_tube(gp, gp + V3((0, 0, 1.15)), 0.045, frame, sides=12)
+  panel(V3((R - 0.5, 0, zd - 0.02)), (0.5, gw, 0.03), lens, bevel=0.2)
+  feat('dock_gate', 'openable', V3((R - 0.12, 0, zd + 0.6)), hinge='slide', does='gate to the sky-tram dock: opens when a cabin is coupled')
+  USE.append(('board', R - 0.6, 0.0, zd))
+  # benches and planters on a ring, lamp posts between them, a wayfinding screen by the gate
+  for k in range(4):
+    a_ = math.pi / 4 + k * math.pi / 2; c_ = V3((R * 0.55 * math.cos(a_), R * 0.55 * math.sin(a_), zd)); t_ = V3((-math.sin(a_), math.cos(a_), 0))
+    panel(c_ + V3((0, 0, 0.45)), (2.2, 2.2, 0.9), fascia, yaw=a_, bevel=0.03); panel(c_ + V3((0, 0, 0.86)), (2.0, 2.0, 0.06), soil, yaw=a_, bevel=0.05)   # planter
+    for sg in (-1, 1):   # a bench each side of the planter, slatted hardwood on steel
+      b_ = c_ + t_ * sg * 2.0
+      for q in range(4): panel(b_ + V3((0, 0, 0.44)) + V3((math.cos(a_), math.sin(a_), 0)) * (-0.2 + 0.133 * q), (0.11, 1.8, 0.04), wood, yaw=a_, bevel=0.2)   # four slats
+      for e_ in (-0.75, 0.75): panel(b_ + V3((0, 0, 0.21)) + t_ * e_, (0.45, 0.06, 0.42), frame, yaw=a_, bevel=0.2)
+      USE.append(('sit', b_.x, b_.y, zd + 0.46))
+    a2_ = a_ + math.pi / 4; lp = V3((R * 0.8 * math.cos(a2_), R * 0.8 * math.sin(a2_), zd)); ri_ = V3((-math.cos(a2_), -math.sin(a2_), 0))   # head on a short arm over the deck
+    steel_tube(lp, lp + V3((0, 0, 3.6)), 0.055, frame, sides=12); steel_tube(lp + V3((0, 0, 3.55)), lp + ri_ * 0.6 + V3((0, 0, 3.62)), 0.03, frame, sides=8)
+    hp_ = lp + ri_ * 0.75; panel(hp_ + V3((0, 0, 3.62)), (0.5, 0.2, 0.08), frame, yaw=a2_, bevel=0.2); panel(hp_ + V3((0, 0, 3.565)), (0.42, 0.14, 0.03), lens, yaw=a2_, bevel=0.3)
+    feat('lamp_%d' % k, 'light', hp_ + V3((0, 0, 3.53)), dir=V3((0, 0, -1)), colour=[1.0, 0.92, 0.8], lumens=3000, source='led', tags=['light', 'lamp'])
+  ws = V3((R - 1.6, -gw / 2 - 1.2, zd)); steel_tube(ws, ws + V3((0, 0, 1.2)), 0.05, frame, sides=12)
+  panel(ws + V3((0, 0, 1.55)), (0.08, 0.9, 0.7), frame, bevel=0.1); panel(ws + V3((-0.05, 0, 1.55)), (0.03, 0.82, 0.62), screen, bevel=0.1)
+  feat('wayfinding', 'light', ws + V3((-0.08, 0, 1.55)), dir=V3((-1, 0, 0)), colour=[0.9, 0.95, 1.0], lumens=200, source='screen', tags=['screen'], does='next cabin, routes, the time')
+  USE.append(('walk', 0.0, 0.0, zd)); USE.append(('look', -R + 0.8, 0.0, zd)); USE.append(('hold', -R + 0.4, 0.0, zd + 1.0))
+
+
+{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza}[F['form']]()
