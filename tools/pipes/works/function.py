@@ -265,7 +265,33 @@ def timber_jetty(m, spec):
   if m['cover'] < 0.85 or m['max_gap'] > 0.03: iss.append('deck cover %.2f, gap %.3f m (need 0.85+ and <= 0.03 for heels and hooves)' % (m['cover'], m['max_gap']))
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty}
+def power_pole(m, spec):
+  """m: pole_h, r_base, attach_z, phase_gap_m, wire_d, conductors. The line: spec span, tension, voltage, power,
+  length. The circuits engine gives the wire's resistance, heat and the line loss; the structures engine the pole's
+  bending at the ground under wind on it and its wires; sag is the parabola w S^2 / 8 T."""
+  S, P, _ = engines(); import importlib; Ci = importlib.import_module('engines.circuits'); g = P.g0; EL = ST['electric']
+  A = math.pi * m['wire_d'] ** 2 / 4; w = P.prop('copper', 'density') * A * g; Sp = spec['span_m']; T = spec['wire_tension_n']
+  sag = w * Sp ** 2 / (8 * T); low = m['attach_z'] - sag
+  rho_air = P.air_density(288.15); q = 0.5 * rho_air * EL['wind_m_s'] ** 2
+  F_wires = m['conductors'] * q * 1.2 * m['wire_d'] * Sp; F_pole = q * 1.0 * (m['r_base'] * 2 * 0.85) * m['pole_h']
+  M = F_wires * m['attach_z'] + F_pole * m['pole_h'] / 2; sig = M * m['r_base'] / (math.pi * m['r_base'] ** 4 / 4)
+  allow = ST['materials']['pine']['mor_pa'] / ST['safety_factor']['natural_round_timber']
+  V = spec['volts']; Pw = spec['power_w']; I = Pw / V
+  wr = Ci.wire('copper', 2 * spec['line_m'], m['wire_d'], I); ll = Ci.line_loss(Pw, V, wr['R_ohm'])
+  need_gap = 0.1 + EL['phase_gap_m_per_kv'] * V / 1000
+  f = {'how': 'carries power', 'engine': 'circuits.wire/line_loss, structures (bending), physics.prop(copper), air_density',
+       'span_m': Sp, 'sag_m': round(sag, 2), 'lowest_wire_m': round(low, 2), 'wind_moment_knm': round(M / 1e3, 1), 'pole_stress_mpa': round(sig / 1e6, 2), 'allow_mpa': round(allow / 1e6, 1),
+       'volts': V, 'current_a': round(I, 1), 'line_r_ohm': round(wr['R_ohm'], 2), 'loss_share': round(ll['loss_share'], 3), 'heat_w_per_m': round(wr['heat_W_per_m'], 2),
+       'phase_gap_m': round(m['phase_gap_m'], 2), 'phase_gap_need_m': round(need_gap, 2)}
+  iss = []
+  if low < EL['clearance_road_m']: iss.append('wires sag to %.1f m at mid-span (road clearance %.1f)' % (low, EL['clearance_road_m']))
+  if sig > allow: iss.append('pole stressed %.1f MPa in a %d m/s wind (allow %.1f)' % (sig / 1e6, EL['wind_m_s'], allow / 1e6))
+  if ll['loss_share'] > EL['loss_share_max']: iss.append('line loses %.0f%% of the power' % (ll['loss_share'] * 100))
+  if wr['heat_W_per_m'] > EL['heat_w_per_m_max']: iss.append('conductors heat %.1f W/m' % wr['heat_W_per_m'])
+  if m['phase_gap_m'] < need_gap: iss.append('phases %.2f m apart; %.0f V needs %.2f m' % (m['phase_gap_m'], V, need_gap))
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

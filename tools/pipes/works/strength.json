@@ -75,5 +75,15 @@
   "crowd_note": "crowd on footbridges and piers 5 kN/m2, concentrated 2 kN (EN 1991-1-1 category C3/C5 ranges; EN 1991-2 footbridges 5 kN/m2)",
   "bollard_pull_n": 10000.0,
   "bollard_note": "ESTIMATE: a small wooden boat moored in a fresh breeze pulls a few kN; 10 kN covers a laden cargo boat"
+ },
+ "electric": {
+  "clearance_road_m": 5.5,
+  "clear_note": "conductors over a road 5.5-6 m in most national codes (e.g. NESC table 232-1 ~ 5.6 m for low-voltage lines)",
+  "phase_gap_m_per_kv": 0.01,
+  "phase_note": "ESTIMATE: ~0.1 m + 1 cm per kV between bare conductors on short spans (rule of thumb from distribution practice)",
+  "loss_share_max": 0.06,
+  "heat_w_per_m_max": 5.0,
+  "heat_note": "ESTIMATE: a bare 6 mm copper conductor in still air runs warm but safe below ~5 W/m",
+  "wind_m_s": 25.0
  }
 }

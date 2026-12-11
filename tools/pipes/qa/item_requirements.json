@@ -612,6 +612,16 @@
      "rope"
     ]
    }
+  },
+  "power_pole": {
+   "uses": [
+    "climb",
+    "inspect"
+   ],
+   "features": [
+    "insulator",
+    "crossarm"
+   ]
   }
  },
  "brands": [

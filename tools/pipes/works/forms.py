@@ -634,7 +634,47 @@ def timber_jetty():
   print('WORKS_JETTY %.1f x %.1f m deck %.2f m over the water, %d bents, %d planks' % (L, Wd, zd - zw, nb, npk))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era VI wooden power line pole
+def power_pole():
+  H = F['pole_h']; r0, r1 = F['pole_r_base'], F['pole_r_top']; za = H - 0.35; La = F['arm_l']
+  pole = _mat('pole_wood', None, 'bark_brown_02', 6.0, target=(0.075, 0.055, 0.04), contrast=0.5, rough=0.8)   # creosoted, weathered
+  tube([V3((0, 0, -0.05 + k * (H + 0.05) / 10)) for k in range(11)], r0, pole, taper=1 - r1 / r0, seg=16, wide=1.0, tall=1.0)
+  disc(V3((0, 0, H + 0.01)), r1 * 1.05, 0.02, pole, seg=16)   # roof cut, capped
+  panel(V3((0, 0, za)), (La, 0.09, 0.11), 'pine', bevel=0.1)   # crossarm
+  for sx in (-1, 1): bar(V3((sx * 0.05, -0.07, za - 0.62)), V3((sx * 0.55, -0.07, za - 0.06)), 0.018, 'oak', sides=6)   # flat braces
+  glaze = _mat('porcelain', None, 'rock_boulder_dry', 8.0, target=(0.16, 0.07, 0.035), contrast=0.15, rough=0.18, smooth=True)
+  xs = [-La / 2 + 0.12, -0.35, La / 2 - 0.12]; zi = za + 0.055
+  for x in xs:   # wooden pin, a skirted porcelain insulator on it, the conductor tied in its top groove
+    bar(V3((x, 0, zi)), V3((x, 0, zi + 0.1)), 0.016, 'oak', sides=8)
+    bm = bmesh.new(); prof = [(0.016, 0.0), (0.06, 0.005), (0.055, 0.05), (0.042, 0.06), (0.042, 0.1), (0.034, 0.11), (0.034, 0.125), (0.04, 0.13), (0.0, 0.14)]
+    rows = []
+    for i in range(20):
+      a = 2 * math.pi * i / 20; rows.append([bm.verts.new((x + math.cos(a) * rr, math.sin(a) * rr, zi + 0.05 + h)) for rr, h in prof])
+    for i in range(20):
+      for j in range(len(prof) - 1): bm.faces.new((rows[i][j], rows[(i + 1) % 20][j], rows[(i + 1) % 20][j + 1], rows[i][j + 1]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('insulator'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('insulator', me); bpy.context.collection.objects.link(o)
+    me.uv_layers.new(); log_uv(o); finish(o, glaze)
+  cu = _mat('copper_wire', None, 'rock_boulder_dry', 12.0, metal=1.0, target=(0.11, 0.08, 0.06), contrast=0.2, rough=0.45, smooth=True)   # dark weathered copper
+  dw = F['wire_d']; Ls = F['stub_l']; sagk = F['stub_sag']
+  for x in xs:   # the conductors run on along the line (y) both ways, sagging towards the next poles
+    zt = zi + 0.05 + 0.12
+    pts = [V3((x, -Ls + 2 * Ls * k / 16, zt - sagk * (((-Ls + 2 * Ls * k / 16) / Ls) ** 2 * 0 + abs((-Ls + 2 * Ls * k / 16) / Ls) ** 1.6))) for k in range(17)]
+    tube(pts, dw / 2 * 1.6, cu, taper=0.0, seg=6, wide=1.0, tall=1.0)
+  # pole steps (wooden pegs) from 2.4 m up, a ground wire down the pole, a stone at the foot
+  for k in range(int((za - 2.4) / 0.4)):
+    z_ = 2.4 + k * 0.4; a = math.pi / 2 if k % 2 else -math.pi / 2; rr = r0 + (r1 - r0) * z_ / H
+    bar(V3((math.cos(a) * rr * 0.7, math.sin(a) * rr * 0.7, z_)), V3((math.cos(a) * (rr + 0.17), math.sin(a) * (rr + 0.17), z_ + 0.03)), 0.014, 'oak', sides=6)
+  tube([V3((r0 * 0.98 * math.cos(2.4), r0 * 0.98 * math.sin(2.4), 0.02 + za * k / 8)) for k in range(9)], 0.003, cu, taper=0.0, seg=5, wide=1.0, tall=1.0)
+  for k in range(5): stone((math.cos(k * 1.3) * (r0 + 0.12), math.sin(k * 1.3) * (r0 + 0.12), 0.0), (0.18, 0.14, 0.09), yaw=k * 0.7)
+  feat('crossarm', 'control', V3((0, 0, za + 0.06)), tags=['crossarm'], does='carries the three conductors on insulators')
+  feat('insulator', 'control', V3((xs[0], 0, zi + 0.18)), reach_from='climb_top', tags=['insulator'], does='porcelain keeps the line\'s current out of the wet pole')
+  feat('step', 'control', V3((0, -(r0 + 0.1), 2.4)), reach_from='climb', tags=['step'], does='pegs a lineman climbs by')
+  USE.append(('climb', 0.0, -0.6, 0.0)); USE.append(('climb_top', -0.3, -0.3, za - 1.2))
+  print('WORKS_POLE %.1f m pole, arm %.1f m, %d conductors d %.1f mm' % (H, La, len(xs), dw * 1000))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -642,7 +682,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'quench_water': 0, 'sponge': 100, 'well_water': 0}
+       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'quench_water': 0, 'sponge': 100, 'well_water': 0}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []
