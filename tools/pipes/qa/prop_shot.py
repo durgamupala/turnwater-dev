@@ -327,6 +327,9 @@ if inn < 0.6 or ar_ < 0.03:
   print('PROP_SHOT_EMPTY in_frame %.2f area %.3f' % (inn, ar_))
   if os.path.exists(OUT): os.remove(OUT)
   sys.exit(3)
+# near clip scales with the subject: at the default 0.1 m a 15 cm rat's camera (~0.3 m away, looking down) clipped
+# the ground under the lens, so the backplate showed as a band below a floating ground 'slab' (nature control, 11 Dec)
+cam.data.clip_start = min(0.1, 0.02 * max((c - cam.location).length, 0.05))
 cam.data.dof.use_dof = os.environ.get('DOF', '1') == '1'; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = min(22.0, 4.0 * max(1.0, 0.8 / max(size, 0.05)))   # small things are shot stopped down (f/8-f/22), or the subject itself blurs
 # setting: photos of buildings and big outdoor things show them among trees, not on an empty plane (10 Dec photo bar:
 # roundhouses read low-saturation and atypical). FIELD_TREES = folder of our own pipeline trees (scatter *_bl.glb);

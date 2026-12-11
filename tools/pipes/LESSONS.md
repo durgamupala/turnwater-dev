@@ -316,3 +316,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: coincident.py judges LOD0 only (as world_rules' rest/stable already did); set small parts 5 mm proud or under, never flush.
 
 - Paste gate contact on raised bodies (11 Dec, vehicles): a car body ~15 cm off the ground casts a real sun shadow under it, read as "contact shadow too black 92%"; a ladder's raised rungs read as "no contact". Fix: if the whole-footprint contact fails, retry on touching columns only (base within PASTE_TOUCH 6% of height of the local lowest base, window PASTE_TOUCH_WIN 0.6). Passing shots are never re-judged; on 279 old field shots only the wooden_ladder control changed (FIX -> PASS). JSON shows contact_full + touch_cols when used.
+## Small subjects: camera near-clip cut the ground and the subject (nature, 11 Dec)
+- Problem: the street_rat real-scan control (15 cm) failed the photo bar: a black blob for a head and a floating ground 'slab' with the backplate showing as a band below it.
+- Cause: prop_shot's camera kept Blender's default clip_start 0.1 m; for a 15 cm subject the camera sits ~0.3 m away, so the near ground and the nearest part of the subject were clipped away. Also the rat reference set held a rat SKULL photo.
+- Fix: qa/prop_shot.py clip_start = min(0.1, 0.02 x camera distance). Animal refs: not_title skull/bone/specimen/taxiderm + 'not' captions. Gate idea: any shot whose subject mask touches an empty (background) band at the frame bottom is broken framing.
+- Applies to every pipeline that photographs things smaller than ~0.5 m (props, seeds, tools, jewellery).
