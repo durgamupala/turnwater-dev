@@ -31,7 +31,7 @@ print(json.dumps([{'id': 'roundhouse_%d' % s, 'query': 'iron age roundhouse', 'n
   'renders': ['%s/shots/hut_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/hut_%d_field.png' % (R, s))]
   + [{'id': 'longhouse_%d' % s, 'query': 'reconstructed neolithic longhouse', 'n': 30, **X,
   'renders': ['%s/shots/long_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/long_%d_field.png' % (R, s))]
-  + [{'id': 'hide_tent_%d' % s, 'query': 'skin tent', 'n': 30, **X,
+  + [{'id': 'hide_tent_%d' % s, 'query': 'skin tent | hide tent | lavvu | reindeer skin tent', 'n': 30, **X,
   'renders': ['%s/shots/tent_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/tent_%d_field.png' % (R, s))]))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
