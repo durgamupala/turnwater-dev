@@ -731,10 +731,12 @@ def motorcar():
   panel(V3((xrad + 0.03, 0, (zc + zt) / 2 + 0.02)), (0.05, 0.5, zt - zc - 0.1), black, bevel=0.1)    # radiator core
   bar(V3((xrad, 0, zt + 0.02)), V3((xrad, 0, zt + 0.09)), 0.035, brass, sides=12)                  # filler cap
   xd = xf - 0.55; Lb = xrad - xd - 0.06
-  for sgn in (-1, 1):   # bonnet: two side sheets and two top sheets meeting at a hinge
-    panel(V3((xd + Lb / 2 + 0.02, sgn * 0.29, zc + 0.31)), (Lb, 0.02, 0.5), paint, bevel=0.2)
-    panel(V3((xd + Lb / 2 + 0.02, sgn * 0.15, zt - 0.03)), (Lb, 0.32, 0.02), paint, yaw=0.0, pitch=0.0, bevel=0.2)
+  for sgn in (-1, 1):   # bonnet: fixed louvred side sheets; the two top sheets meet at the centre hinge and each lifts on it
+    panel(V3((xd + Lb / 2 + 0.02, sgn * 0.29, zc + 0.345)), (Lb, 0.02, 0.57), paint, bevel=0.2)
     for k in range(4): panel(V3((xd + 0.12 + k * 0.08, sgn * 0.302, zc + 0.36)), (0.035, 0.01, 0.22), black, bevel=0.2)   # louvres
+    n0_ = len(parts); panel(V3((xd + Lb / 2 + 0.02, sgn * 0.16, zt - 0.03)), (Lb, 0.31, 0.02), paint, yaw=0.0, pitch=0.0, bevel=0.2)
+    # (motion check 11 Dec: a whole half, side sheet included, swept 0.67 m and struck the lamps and front wings)
+    mover('bonnet_%s' % ('left' if sgn > 0 else 'right'), n0_, kind='door', pivot=(xd + Lb / 2 + 0.02, 0, zt - 0.02), axis=(1, 0, 0), open_deg=sgn * 85)   # 85 deg: both halves up together stay clear of each other
   bar(V3((xd + 0.02, 0, zt - 0.02)), V3((xrad - 0.04, 0, zt - 0.02)), 0.012, brass, sides=8)          # bonnet hinge
   # dash and body tub
   bw = F.get('body_w', 1.12); zf = zc + 0.07; xb0 = xr - 0.2; xs = xb0 + 0.78   # seat box ends at xs; footwell to the dash
@@ -791,7 +793,7 @@ def motorcar():
   feat('gramophone', 'sound', gp + V3((0, 0, 0.08)), cue='gramophone', reach_from='sit', tags=['music'], does='lid opens, wind the crank, a record plays (the era before car radios)')
   tb = V3((xm_ + 0.1, -(tr / 2 + 0.02), zrb + 0.13)); panel(tb, (0.5, 0.2, 0.24), black, bevel=0.1); panel(tb + V3((0, 0, 0.13)), (0.52, 0.22, 0.02), black, bevel=0.2)
   feat('toolbox', 'openable', tb + V3((0, 0, 0.14)), hinge=[1, 0, 0], does='tools and a tyre pump inside')
-  feat('bonnet', 'openable', V3((xd + Lb / 2, 0, zt)), hinge=[1, 0, 0], does='opens on its centre hinge to the engine')
+  feat('bonnet', 'openable', V3((xd + Lb / 2, 0, zt)), hinge=[1, 0, 0], node='bonnet_left', does='each top half lifts 85 deg on the centre hinge to the engine')
   feat('fuel_cap', 'openable', V3((xrad, 0, zt + 0.09)), hinge=[0, 1, 0], does='radiator water filler')
   USE.append(('drive', xb0 + 0.4, -0.25, zf + 0.36)); USE.append(('sit', xb0 + 0.4, 0.25, zf + 0.36))
   USE.append(('door', (xs + xd) / 2, -bw / 2, zf + 0.2)); USE.append(('crank', xrad + 0.1, 0, zc + 0.12)); USE.append(('bonnet', xd + Lb / 2, 0.3, zt))
