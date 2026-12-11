@@ -209,7 +209,7 @@ elif RECIPE == 'woven_basket':
   me = bpy.data.meshes.new('basket'); bmw.to_mesh(me); o = bpy.data.objects.new('basket', me); sc.collection.objects.link(o); me.materials.append(rod)
   for f in me.polygons: f.use_smooth = True
   parts.append(o)
-elif RECIPE in ('hand_axe', 'quern'):
+elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
   from mathutils import noise as _nz
   def blob(name, size, sub=6, rough=0.04, flat_bottom=0.0, taper=0.0):
     """dense rounded stone body (icosphere scaled to size, low-frequency lumps), UV by smart project"""
@@ -304,6 +304,45 @@ elif RECIPE in ('hand_axe', 'quern'):
       rub.data.materials.append(stone); uv_scale(rub, 1.4); rub.rotation_euler = Euler((0, 0, math.pi / 2 + rnd.uniform(-0.3, 0.3)))
       rub.location = Vector((rnd.uniform(-0.03, 0.05), 0, 0)); drop(rub, zc - 0.006); parts.append(rub)
     info['sources'] += [os.environ.get('QUERN_STONE', 'rock_04'), 'mossy_rock']
+  elif RECIPE == 'fire_stones':
+    # strike-a-light pair: a flint nodule (chalky cream cortex over most of it, 2-4 conchoidal break faces showing the
+    # dark grey-black flint inside) and a smaller weathered pyrite nodule (brassy brown, knobbly cubic crust).
+    # tlab1: image-to-3D gave two pale faceted blobs (realness -8.1)
+    Lf = rnd.uniform(0.085, 0.11)
+    fn = blob('flint', (Lf, Lf * rnd.uniform(0.62, 0.75), Lf * rnd.uniform(0.5, 0.6)), 6, 0.16, flat_bottom=0.1)
+    cuts = []
+    for k_ in range(rnd.randint(2, 4)):      # broken faces: plane cut, then a shallow conchoidal scoop (sphere) in it
+      a_ = rnd.uniform(0, 2 * math.pi); nrm_ = Vector((math.cos(a_), math.sin(a_), rnd.uniform(-0.1, 0.6))).normalized()
+      ext = max(v.co.dot(nrm_) for v in fn.data.vertices); d_ = ext * rnd.uniform(0.6, 0.78); cuts.append((nrm_, d_))
+      Rs = Lf * rnd.uniform(0.5, 0.9); cen = nrm_ * (d_ + Rs * 0.93)
+      for v in fn.data.vertices:
+        e_ = v.co.dot(nrm_) - d_
+        if e_ > 0: v.co -= nrm_ * e_
+        dd = v.co - cen
+        if dd.length < Rs: v.co = cen + dd.normalized() * Rs
+    fn.data.update()
+    flint_in = soften(pbr('flintcore', 'dark_rock', '1k'), 1.0, (0.8, 0.82, 0.88)); flint_in.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.38
+    cortex = soften(pbr('flintcortex', 'rock_boulder_dry', '1k'), 0.8, (0.55, 0.5, 0.42))
+    fn.data.materials.append(cortex); fn.data.materials.append(flint_in)
+    for f in fn.data.polygons:
+      if any(f.center.dot(n_) > d_ - 0.0015 for n_, d_ in cuts): f.material_index = 1
+    for v in fn.data.vertices:             # pitted cortex (fine), break faces stay glassy-smooth
+      if not any(v.co.dot(n_) > d_ - 0.002 for n_, d_ in cuts): v.co += v.normal * _nz.noise(v.co * 260 + Vector((SEED, 2, 3))) * 0.0012
+    bpy.context.view_layer.objects.active = fn; bpy.ops.object.select_all(action='DESELECT'); fn.select_set(True)
+    try: bpy.ops.object.shade_smooth_by_angle(angle=math.radians(25))   # crisp break edges
+    except Exception as e: print('SMOOTH_ANGLE_SKIP', repr(e)[:60])
+    uv_scale(fn, 0.3); fn.rotation_euler = Euler((0, 0, rnd.uniform(0, 3.14))); fn.location.x = -Lf * 0.35; drop(fn, -0.002); parts.append(fn)
+    Lp = rnd.uniform(0.045, 0.06)
+    py = blob('pyrite', (Lp, Lp * 0.85, Lp * 0.72), 5, 0.1, flat_bottom=0.15)
+    for v in py.data.vertices:              # knobbly crust of small cubic crystals: quantised bumps
+      q = _nz.noise(v.co * 180 + Vector((SEED, 5, 1))); v.co += v.normal * (round(q * 3) / 3) * 0.0028
+    pym = grade(soften(pbr('pyrite', 'rusty_metal_02', '1k'), 0.9, (0.42, 0.37, 0.27)), 0.6); b_ = pym.node_tree.nodes['Principled BSDF']
+    b_.inputs['Roughness'].default_value = 0.55
+    if 'Metallic' in b_.inputs and not b_.inputs['Metallic'].links: b_.inputs['Metallic'].default_value = 0.0   # weathered nodules are dull brown-brass, not mirror gold
+    py.data.materials.append(pym); uv_scale(py, 0.25)
+    py.location = Vector((Lf * 0.2 + Lp * 0.5, rnd.uniform(-0.01, 0.015), 0)); drop(py, -0.002); parts.append(py)
+    info['note'] = 'flint nodule with break faces + pyrite nodule, procedural; colour from rock/metal scans'
+    info['sources'] += ['rock_boulder_dry', 'dark_rock', 'rusty_metal_02']
 elif RECIPE == 'sledge':
   # drag sledge: two long poles (bark scans) curving up at the front, 4-6 split crossbars, rawhide lashings at every joint
   bark = weathered(pbr('bark', 'bark_brown_01'), 0.2, 0.8); grain = weathered(pbr('grain', 'rough_wood'), 0.4, 0.8)

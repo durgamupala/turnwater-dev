@@ -376,7 +376,7 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
   NE = int(os.environ.get('FIELD_EDGE', '0')) if FOOT_R > 0 else 0
   # contact cover: small clumps hugging the footprint of non-round things (runners, rims, bases sit IN the litter)
   CP_ = globals().get('CONTACT_PTS'); CH_ = globals().get('CONTACT_H', dims.z)
-  NC = int(os.environ.get('FIELD_CONTACT', str(int(min(70, max(16, 25 * (dims.x + dims.y)))) if GROUNDED and CP_ is not None and FOOT_R == 0 else 0)))   # default on under BACKPLATE: clumps at the touching points (11 Dec: the giant pale cover in vehicles11/12 was the dry_branches pile asset, now never in the default set)
+  NC = int(os.environ.get('FIELD_CONTACT', str(int(min(70, max(16, 25 * (dims.x + dims.y)))) if GROUNDED and CP_ is not None and FOOT_R == 0 and dims.z >= 0.12 else 0)))   # objects under 12 cm: clumps shrink to dark specks that read as insects (fire stones 11 Dec)   # default on under BACKPLATE: clumps at the touching points (11 Dec: the giant pale cover in vehicles11/12 was the dry_branches pile asset, now never in the default set)
   # FIELD_DRY: share of clumps that are summer-dry (straw-tan), as uncut grass round real houses is in the reference
   # photos. Base colour x Object Info colour, so each linked copy can carry its own tint (white = unchanged).
   DRY = float(os.environ.get('FIELD_DRY', '0'))

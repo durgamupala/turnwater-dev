@@ -244,7 +244,7 @@
     "a lighter",
     "a single rock"
    ],
-   "photo_query": "flint strike-a-light",
+   "photo_query": "flint nodule | pyrite nodule | flint nodule on the ground | flint and pyrite fire starting",
    "use": "grip",
    "density": 2600,
    "control": "coast_rocks_03",
@@ -252,6 +252,21 @@
    "uses": [
     "hold",
     "cook"
+   ],
+   "gen": "assemble:fire_stones",
+   "shot": "field",
+   "field_elev": 28,
+   "photo_not": [
+    "an object on a plain white background",
+    "a museum label or scale bar",
+    "a lighter or matches"
+   ],
+   "photo_not_title": [
+    "cm",
+    "scale",
+    "museum",
+    "PAS ",
+    "finds"
    ]
   },
   {

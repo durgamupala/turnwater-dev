@@ -120,6 +120,8 @@ for p in cfg['props']:
   if not os.path.exists('%s/final/%s_bl.glb' % (R, p['id'])): continue
   rs = [f for f in ('%s/final/shots/%s_studio.png' % (R, p['id']), '%s/final/shots/%s_field.png' % (R, p['id'])) if os.path.exists(f)]
   it = {'id': p['id'], 'query': p.get('photo_query', p['name']), 'n': 30, 'renders': rs}
+  for k_ in ('not', 'not_title'):
+    if p.get('photo_' + k_): it[k_] = p['photo_' + k_]   # per-item reference filters (museum shots on white, junk titles)
   ctl = '%s/final/shots/control_%s_%s.png' % (R, p.get('control', '-'), p.get('shot', 'studio'))
   if p.get('control') and os.path.exists(ctl): it['renders'] = [ctl] + rs; it['control'] = ctl
   out.append(it)
