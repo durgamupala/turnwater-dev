@@ -1090,7 +1090,7 @@ def hatchback():
   feat('light_switch', 'control', V3((xd - 0.2, -0.62, zbelt - 0.02)), reach_from='drive', tags=['switch'], does='lamps on / dipped / main beam')
   # bumpers and grille
   panel(V3((xn - 0.04, 0, 0.42)), (0.1, W_ - 0.1, 0.18), trim, bevel=0.4); panel(V3((xb + 0.04, 0, 0.42)), (0.1, W_ - 0.1, 0.18), trim, bevel=0.4)
-  panel(V3((xn - 0.03, 0, 0.62)), (0.04, 0.6, 0.1), trim, bevel=0.3)
+  panel(V3((xn - 0.015, 0, 0.62)), (0.05, 0.6, 0.1), trim, bevel=0.3)   # grille stands 1 cm proud of the nose (world_rules surfaces: its face was flush with the body, z-fight)
   # wheels: tyre, five-spoke alloy
   for xa in (xr, xf):
     for sgn in (-1, 1):
