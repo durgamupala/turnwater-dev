@@ -376,6 +376,40 @@ def grow_brows(ctx, ch, head, rng):
     return strands
 
 
+def grow_lashes(ctx, head, rng, R):
+    """Eyelashes along the upper and lower lid margins, found where the lid skin meets the eyeball."""
+    strands = []
+    for ec in ctx["eye_centres"]:
+        side = np.sign(ec[0])
+        for upper, n, ln0 in ((True, 110, 0.0095), (False, 55, 0.0055)):
+            for _ in range(n):
+                u = rng.uniform(-0.82, 0.82)
+                x = ec[0] + side * u * R
+                root = None
+                zs = np.linspace(ec[2] + R, ec[2] - 0.1 * R, 60) if upper else np.linspace(ec[2] - R, ec[2] + 0.1 * R, 60)
+                for z in zs:
+                    hit = head.bvh.ray_cast(Vector((x, ec[1] - 0.05, z)), Vector((0, 1, 0)))
+                    dz2 = R * R - (x - ec[0]) ** 2 - (z - ec[2]) ** 2
+                    ye = ec[1] - math.sqrt(dz2) if dz2 > 0 else None
+                    if hit[0] is None or (ye is not None and hit[0].y > ye - 0.0004):
+                        break
+                    root = np.array(hit[0])
+                if root is None:
+                    continue
+                edge = 1 - abs(u) / 0.82
+                ln = ln0 * (0.55 + 0.45 * edge) * rng.uniform(0.85, 1.1)
+                up = 1.0 if upper else -1.0
+                d0 = np.array([side * u * 0.25, -1.0, 0.25 * up])
+                d0 /= np.linalg.norm(d0)
+                tip_dir = np.array([side * u * 0.35, -0.55, 1.0 * up])
+                tip_dir /= np.linalg.norm(tip_dir)
+                p1 = root + d0 * ln * 0.45
+                p2 = p1 + (d0 + tip_dir) / 2 * ln * 0.35
+                p3 = p2 + tip_dir * ln * 0.3
+                strands.append(np.array([root, p1, p2, p3]))
+    return strands
+
+
 def scalp_tint(ctx, head, ch):
     """Colour attribute on the body: hair colour under the hair cap, so the scalp reads as covered."""
     body = bpy.data.objects["body"]
@@ -383,7 +417,7 @@ def scalp_tint(ctx, head, ch):
     P = ctx["posed"]
     from scipy.spatial import cKDTree
     d, _ = cKDTree(head.roots).query(P)
-    m = np.clip(1 - (d - 0.003) / 0.003, 0, 1).astype(np.float32)
+    m = np.clip(1 - (d - 0.004) / 0.004, 0, 1).astype(np.float32)
     attr = body.data.attributes.new("scalp", "FLOAT", "POINT")
     attr.data.foreach_set("value", m)
     mat = body.data.materials[0]
@@ -396,10 +430,10 @@ def scalp_tint(ctx, head, ch):
     mix = nt.nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
     hc = ch["hair"]["color"]
-    mix.inputs[7].default_value = (hc[0] * 0.8, hc[1] * 0.8, hc[2] * 0.8, 1)
+    mix.inputs[7].default_value = (hc[0] * 0.7, hc[1] * 0.7, hc[2] * 0.7, 1)
     fac = nt.nodes.new("ShaderNodeMath")
     fac.operation = "MULTIPLY"
-    fac.inputs[1].default_value = 0.85
+    fac.inputs[1].default_value = 0.97
     nt.links.new(at.outputs["Fac"], fac.inputs[0])
     nt.links.new(fac.outputs[0], mix.inputs["Factor"])
     nt.links.new(src, mix.inputs[6])
@@ -415,12 +449,14 @@ def grow(ctx, ch):
         strands = grow_braid(ctx, ch, head, rng)
     else:
         strands = grow_loose(ctx, ch, head, rng)
-    make_curves("hair", strands, h.get("radius", 0.00026), shading.hair_material("hair_" + ch["id"], h["color"], grey))
+    make_curves("hair", strands, h.get("radius", 0.0003), shading.hair_material("hair_" + ch["id"], h["color"], grey))
     scalp_tint(ctx, head, ch)
     if "beard" in ch:
         b = ch["beard"]
         make_curves("beard", grow_beard(ctx, ch, head, rng), 0.0001,
                     shading.hair_material("beard_" + ch["id"], b["color"], b.get("grey", 0.0), 0.35))
     br = ch.get("brows", {})
+    make_curves("lashes", grow_lashes(ctx, head, rng, ctx.get("eye_radius", 0.012)), 0.00006,
+                shading.hair_material("lashes_" + ch["id"], [0.012, 0.009, 0.007], 0.0, 0.3), tip_ratio=0.3)
     make_curves("brows", grow_brows(ctx, ch, head, rng), 0.00009,
                 shading.hair_material("brows_" + ch["id"], br.get("color", h["color"]), 0.0, 0.35), tip_ratio=0.5)

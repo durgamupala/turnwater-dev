@@ -10,6 +10,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 import shading
+import drape as clothsim
 
 ARM = ("upperarm", "lowerarm", "wrist", "finger", "metacarpal")
 FOOT = ("foot", "toe")
@@ -174,6 +175,14 @@ def shell(body, vmask, spec, name, material):
             avg = np.array([Q[bnb[i]].mean(axis=0) if bnb[i] else Q[i] for i in bidx])
             Q[bidx] = Q[bidx] + 0.6 * (avg - Q[bidx])
         Q = body.push_out(Q, off)
+    if spec.get("loose"):
+        # start loose: bridge every hollow, like leather would, before the cloth solver lets it hang
+        hold = Q[bidx].copy() if len(bidx) else None
+        for _ in range(spec["loose"]):
+            Q = laplace(Q, nb, lam=0.6, it=3)
+            if hold is not None:
+                Q[bidx] = hold  # hems and necklines stay where they were cut
+            Q = body.push_out(Q, off)
     if "drape" in spec:
         Q = spec["drape"](Q)
         for _ in range(3):
@@ -198,6 +207,18 @@ def shell(body, vmask, spec, name, material):
         Q = spec["flare"](Q)
     Q = body.push_out(Q, off * 0.9)
 
+    if spec.get("sim"):
+        sim = spec["sim"]
+        sme = bpy.data.meshes.new(name + "_sim")
+        sme.from_pydata([tuple(v) for v in Q], [], [tuple(f) for f in lf])
+        sme.update()
+        sob = bpy.data.objects.new(name + "_sim", sme)
+        bpy.context.scene.collection.objects.link(sob)
+        pw = sim["pin"](Q)
+        Q = clothsim.settle(sob, bpy.data.objects["body"], pw, frames=sim.get("frames", 36),
+                            material=sim.get("material", clothsim.LEATHER), shrink=sim.get("shrink", 0.0))
+        bpy.data.objects.remove(sob)
+        Q = body.push_out(Q, off * 0.5)
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in Q], [], [tuple(f) for f in lf])
     me.update()
@@ -271,7 +292,11 @@ def dress(ctx, ch):
             "bunch_fn": lambda Q: 1.4 * near(Q[:, 2], L["knee"], 0.06) + 2.5 * near(Q[:, 2], L["ankle"] + 0.07, 0.06),
             "ease_fn": lambda Q: 0.009 * np.clip((L["knee"] - Q[:, 2]) / (L["knee"] - L["ankle"]), 0, 1) + 0.004 * near(Q[:, 2], L["knee"], 0.08),
             "seed": 3, "hem_jitter": 0.003,
+            "loose": 40, "fold_amp": 0.0015, "lump_amp": 0.0015,
+            "sim": {"pin": lambda Q: (Q[:, 2] > Q[:, 2].max() - 0.02).astype(float), "material": clothsim.SOFT_HIDE, "shrink": -0.06},
         }, "leggings", hide)
+        if made["leggings"]:
+            clothsim.ensure_collider(made["leggings"][0])
 
     def upper(sleeve, hem_drop, name, seed, extra_off=0.0):
         torso = (head < 0.15) & (foot < 0.1) & (z > L["hip"] - hem_drop) & (z < L["neck"] + 0.01)
@@ -340,9 +365,18 @@ def dress(ctx, ch):
                 Q[ft, 1] = ny
             return Q
 
+        shz = sh0[2]
+        shx = abs(sh0[0])
+
+        def pins(Q):
+            # held up at the shoulders and the neckline; the rest hangs
+            top = (Q[:, 2] > shz - 0.01) & (np.abs(Q[:, 0]) < shx + 0.02)
+            return top.astype(float)
+
         return shell(body, m, {
+            "loose": 40, "sim": {"pin": pins, "material": clothsim.LEATHER, "frames": 40, "shrink": -0.04},
             "drape": drape, "thick": 0.0038,
-            "offset": 0.009 + extra_off, "bridge": 12, "fold_amp": 0.004, "fold_freq": 26.0, "lump_amp": 0.004,
+            "offset": 0.009 + extra_off, "bridge": 12, "fold_amp": 0.0015, "fold_freq": 26.0, "lump_amp": 0.0015,
             "bunch_fn": lambda Q: 1.6 * near(Q[:, 2], L["hip"] - hem_drop + 0.05, 0.05),
             "ease_fn": lambda Q: 0.012 * np.clip((L["waist"] - Q[:, 2]) / 0.12, 0, 1) + extra_off * 0.3,
             "seed": seed, "hem_jitter": 0.005,
@@ -366,7 +400,7 @@ def dress(ctx, ch):
 
         made["shoes"] = shell(body, m, {
             "offset": 0.009, "bridge": 40, "fold_amp": 0.003, "fold_freq": 60.0, "lump_amp": 0.005,
-            "seed": 13, "hem_jitter": 0.004, "thick": 0.004, "flare": sole,
+            "seed": 13, "hem_jitter": 0.004, "thick": 0.004, "flare": sole, "loose": 30,
             "ease_fn": lambda Q: 0.006 * np.clip((L["ankle"] - Q[:, 2]) / L["ankle"], 0, 1),
         }, "shoes", hide_dark)
         for k, zz in enumerate((L["ankle"] + 0.035, L["ankle"] + 0.008)):

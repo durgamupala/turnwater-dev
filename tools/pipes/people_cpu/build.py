@@ -25,6 +25,7 @@ import body as mhbody  # noqa: E402
 import clothes  # noqa: E402
 import hair as hairmod  # noqa: E402
 import shading  # noqa: E402
+import scene  # noqa: E402
 
 
 def reset():
@@ -118,9 +119,11 @@ def bend(rig_ob, bone, axis, deg):
 def pose_natural(rig_ob, pose):
     """Relaxed standing: arms down by the sides, soft elbows, curled fingers."""
     for side, sx in (("L", 1), ("R", -1)):
-        aim_bone_chain(rig_ob, f"upperarm01.{side}", f"upperarm02.{side}", (sx * pose.get("arm_out", 0.16), 0.02, -1.0))
+        aim_bone_chain(rig_ob, f"upperarm01.{side}", f"upperarm02.{side}", (sx * pose.get("arm_out", 0.085), 0.02, -1.0))
         # elbow bends forward (towards -y) around the side axis
-        bend(rig_ob, f"lowerarm01.{side}", (sx * 1, 0, 0), -pose.get("elbow", 12) * sx)
+        el = math.radians(pose.get("elbow", 14))
+        aim_bone_chain(rig_ob, f"lowerarm01.{side}", f"lowerarm02.{side}",
+                       (sx * pose.get("forearm_out", 0.02), -math.sin(el), -math.cos(el)))
         # palms turn in towards the thighs
         pb = rig_ob.pose.bones[f"lowerarm01.{side}"]
         axis = (pb.tail - pb.head).normalized()
@@ -225,8 +228,12 @@ def setup_scene(out_res, samples):
         sky.sky_type = "NISHITA"
     except Exception:
         pass
-    sky.sun_elevation = math.radians(28)
-    sky.sun_rotation = math.radians(215)
+    sky.sun_elevation = math.radians(24)
+    try:
+        sky.sun_size = math.radians(2.5)  # a little haze softens the shadow edges
+    except Exception:
+        pass
+    sky.sun_rotation = math.radians(200)
     try:
         sky.air_density = 1.0
         sky.dust_density = 2.5
@@ -288,6 +295,12 @@ def main():
     ap.add_argument("--nohair", action="store_true")
     ap.add_argument("--noclothes", action="store_true")
     ap.add_argument("--blend", action="store_true")
+    ap.add_argument("--plain", action="store_true", help="flat ground, no grass or hills")
+    ap.add_argument("--raw", action="store_true", help="no photographic finish")
+    ap.add_argument("--anim", default="", help="comma list of game actions to film, one shot each (walk,run,...)")
+    ap.add_argument("--fps", type=int, default=24)
+    ap.add_argument("--max-frames", type=int, default=0, help="limit frames per shot (tests)")
+    ap.add_argument("--every", type=int, default=1, help="render every n-th frame (tests)")
     args = ap.parse_args()
     cast = json.load(open(os.path.join(HERE, "characters.json")))["cast"]
     ch = next(c for c in cast if c["id"] == args.char)
@@ -309,9 +322,16 @@ def main():
     pose_natural(rig_ob, ch.get("pose", {}))
     bpy.ops.object.mode_set(mode="OBJECT")
     posed = evaluated_coords(body_ob)
+    if args.anim:  # the relaxed standing pose becomes the rig's rest, so clothes made on it bind cleanly
+        bpy.context.view_layer.objects.active = rig_ob
+        bpy.ops.object.mode_set(mode="POSE")
+        bpy.ops.pose.armature_apply(selected=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
 
     # eyes fitted in MakeHuman space on the rest body, then carried with the head (head is not posed)
     mh_v = mhbody.apply_targets(args.mh, mhbody.apply_macros(args.mh, base["verts"], ch["body"])[0], ch["body"].get("targets"))
+    if ch["body"].get("face_seed") is not None:  # the eyes must sit in the same face as the skin
+        mh_v = mhbody.apply_targets(args.mh, mh_v, mhbody.face_variation(args.mh, ch["body"]["face_seed"], ch["body"].get("face_amount", 1.0)))
     eye_mh = fit_mhclo(os.path.join(args.eyes, "high-poly", "high-poly.mhclo"), mh_v)
     eye_v = mhbody.to_blender(eye_mh)
     body_v_idx = mhbody.group_vertices(base, "body")
@@ -324,7 +344,8 @@ def main():
     body_ob.modifiers.clear()
     body_ob.data.vertices.foreach_set("co", posed.ravel())
     body_ob.data.update()
-    bpy.data.objects.remove(rig_ob)
+    if not args.anim:
+        bpy.data.objects.remove(rig_ob)
     for poly in body_ob.data.polygons:
         poly.use_smooth = True
 
@@ -350,6 +371,7 @@ def main():
         "char": ch,
         "eye_centres": np.array([eye_v[eye_v[:, 0] > 0].mean(axis=0), eye_v[eye_v[:, 0] < 0].mean(axis=0)]),
         "lips_mask": os.path.join(args.mh, "textures", "mpfb_lips.jpg"),
+        "eye_radius": float(0.5 * (eye_v[eye_v[:, 0] > 0][:, 2].max() - eye_v[eye_v[:, 0] > 0][:, 2].min())),
     }
     # posed joint estimate: nearest-weighted average shift is overkill; clothes use posed vertex groups instead
     body_ob.data.materials.append(shading.skin_material(ch, args.mh))
@@ -357,6 +379,7 @@ def main():
     sub.levels = 1
     sub.render_levels = 2
 
+    before = set(bpy.data.objects.keys())
     shading.eyeballs(eye_v, tuple(ch.get("iris", [0.05, 0.022, 0.009])))
 
     if not args.noclothes:
@@ -364,8 +387,14 @@ def main():
     if not args.nohair:
         hairmod.grow(ctx, ch)
 
+    worn = [bpy.data.objects[n] for n in set(bpy.data.objects.keys()) - before]
     sc = setup_scene((args.res, int(args.res * 1.5)), args.samples)
-    add_ground()
+    if args.anim:
+        return film(args, ch, sc, rig_ob, body_ob, posed, wmat, bone_names, worn, body_v_idx)
+    if args.plain:
+        add_ground()
+    else:
+        scene.build()
     add_fill_light()
     top = posed[body_v_idx, 2].max()
     head_c = posed[body_v_idx][posed[body_v_idx, 2] > top - 0.24].mean(axis=0)
@@ -380,6 +409,10 @@ def main():
             sc.render.resolution_x, sc.render.resolution_y = args.res, args.res
             hc = Vector(head_c) + Vector((0, 0, 0.02))
             cam = add_camera("cam_face", hc + Vector((0.42, -0.95, 0.04)), hc, 105)
+        elif shot == "medium":
+            sc.render.resolution_x, sc.render.resolution_y = args.res, int(args.res * 1.25)
+            aim = Vector((0, 0, top * 0.78))
+            cam = add_camera("cam_med", aim + Vector((0.75, -2.3, 0.05)), aim, 70)
         elif shot == "back":
             sc.render.resolution_x, sc.render.resolution_y = args.res, int(args.res * 1.5)
             cam = add_camera("cam_back", (-1.8, 4.3, top * 0.55 + 0.1), (0, 0, top * 0.5), 62)
@@ -388,7 +421,60 @@ def main():
         sc.camera = cam
         sc.render.filepath = os.path.join(args.out, f"{ch['id']}_{shot}.png")
         bpy.ops.render.render(write_still=True)
+        if not args.raw:
+            scene.finish(sc.render.filepath, seed=hash(shot) % 1000)
         print("wrote", sc.render.filepath, flush=True)
+
+
+def film(args, ch, sc, rig_ob, body_ob, posed, wmat, bone_names, worn, body_v_idx):
+    """One shot per action: the person plays the game's recorded motion clip, a camera follows."""
+    import animate
+    import glbanim
+    import retarget
+    animate.bind(rig_ob, body_ob, posed, wmat, bone_names, worn)
+    lib = glbanim.Library(animate.MOTION)
+    src_rest, _ = lib.rest()
+    rt = retarget.Retarget(rig_ob, retarget.points_from_glb(lib, src_rest))
+    top = posed[body_v_idx, 2].max()
+    actions = args.anim.split(",")
+    moving = [a for a in actions if a in animate.MOVING]
+    scene.build(path=(-7.0, 7.0) if moving else None)
+    add_fill_light()
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    sc.render.resolution_x, sc.render.resolution_y = args.res, int(args.res * 9 / 16) if args.res > 0 else 360
+    sc.render.fps = args.fps
+    shots = []
+    for act in actions:
+        clip = animate.ACTIONS[act]
+        animate.clear(rig_ob)
+        cam.animation_data_clear()
+        mv = act in animate.MOVING
+        loops = 2 if mv or "Loop" in clip else 1
+        end, path = animate.play(rig_ob, lib, rt, clip, loops=loops, moving=mv)
+        animate.follow_camera(cam, path, 1, top, offset=(2.6, -4.2, 0.0) if mv else (1.9, -3.6, 0.0),
+                              lens=45 if mv else 50)
+        last = end if not args.max_frames else min(end, args.max_frames)
+        if args.blend:
+            bpy.ops.wm.save_as_mainfile(filepath=os.path.join(args.out, f"{ch['id']}_{act}.blend"))
+            continue
+        d = os.path.join(args.out, f"{ch['id']}_{act}")
+        os.makedirs(d, exist_ok=True)
+        n = 0
+        for f in range(1, last + 1, args.every):
+            sc.frame_set(f)
+            n += 1
+            sc.render.filepath = os.path.join(d, f"{n:04d}.png")
+            bpy.ops.render.render(write_still=True)
+            if not args.raw:
+                scene.finish(sc.render.filepath, seed=f, strength=1.0)
+            print("frame", act, f, "/", last, flush=True)
+        mp4 = os.path.join(args.out, f"{ch['id']}_{act}.mp4")
+        animate.encode(d, mp4, fps=args.fps // args.every)
+        shots.append(mp4)
+        print("wrote", mp4, flush=True)
+    return shots
 
 
 if __name__ == "__main__":

@@ -15,6 +15,9 @@ build and render a test picture on 4 CPU cores.
 | Clothes (hide top, shirt, fur-trimmed jacket, leggings, wrapped shoes, belts, sash, pouch, bone-bead necklace) | modelled here from the body surface | this repo |
 | Hair, braid, beard, brows | grown here as curves | this repo |
 | Skin, hide, fibre, bone materials | procedural, made here | this repo |
+| Movement for every game action (walk, run, crouch, chop, throw, sit, ...) | the game's own `play/models/people/motion.glb`: Quaternius Universal Animation Library 1 + 2, motion capture | CC0 |
+| Extra recorded motion (optional, `bvh.py`) | CMU Graphics Lab Motion Capture Database, BVH conversion by Bruce Hahne | free for research and commercial use |
+| Outdoor ground, dry grass, stones, hills, sky | made here, procedural | this repo |
 
 No add-on code from the downloads is run: `body.py` reads the MakeHuman data
 files directly. No scanned or third-party clothing or textures are used.
@@ -29,7 +32,18 @@ python3 build.py --char ama --mh dl/mpfb2/src/mpfb/data --eyes <makehuman>/data/
     --out out --samples 64 --res 1000 --shots face,full,back
 ```
 
-Options: `--nohair`, `--noclothes`, `--blend` (saves the scene), `--shots none`.
+Options: `--nohair`, `--noclothes`, `--blend` (saves the scene), `--shots none`,
+`--plain` (flat ground, no grass), `--raw` (no camera finish).
+
+Film actions, one shot per action, each saved as PNG frames and an MP4 (needs ffmpeg):
+
+```
+python3 build.py --char walker ... --out out --samples 24 --res 960 --anim walk,run,crouch,pick,chop,throw
+```
+
+Action names are the game's own (`idle walk jog run brace crouch cheer yes talk carry work fix sit power
+cast arms no lantern hit fall getup push chop pick throw roll jump slide`). `--every 4 --max-frames 40`
+render a quick preview.
 
 ## Files
 
@@ -39,6 +53,13 @@ Options: `--nohair`, `--noclothes`, `--blend` (saves the scene), `--shots none`.
 - `clothes.py`: garments as shells grown from body regions (offset, bridging over hollows, front drape, folds, hem wear, thickness).
 - `hair.py`: scalp roots, combed-back loose hair, three-strand braid, beard, brows.
 - `shading.py`: materials.
+- `drape.py`: Blender cloth simulation that settles each garment on the body (pinned at shoulders or waist).
+- `scene.py`: outdoor ground, grass, stones, hills, and the camera finish (lens blur, fringing, vignette, grain).
+- `glbanim.py`: reads the game's compressed motion file (EXT_meshopt_compression) without extra tools.
+- `retarget.py`: moves the MakeHuman rig with recorded motion by matching limb directions, so skeletons with
+  different proportions share one motion.
+- `animate.py`: binds clothes, hair and eyes to the rig, plays a clip, camera follow, MP4 encode.
+- `bvh.py`: reads BVH motion files (CMU) as joint positions.
 
 ## How close to real it gets on CPU
 
@@ -48,8 +69,13 @@ strands, clothes that hang off the body with folds and worn hems.
 Still short of photo-real:
 - Skin is procedural, so no scanned pores, freckles or face detail. A licensed
   face scan or texture set would close most of that.
-- Clothes are shaped from the body, not simulated, so they do not swing or
-  crumple under gravity the way leather does, and there are no seams or stitches yet.
-  A cloth simulation pass (Blender cloth works on CPU, slowly) is the next step.
-- Faces are MakeHuman sliders, so they read as generic.
+- Clothes are settled once with cloth simulation, then follow the skin when the person moves; they do
+  not swing on their own yet, and there are no seams or stitches.
+- Faces get their own shape and asymmetry from MakeHuman face targets, but still read as rendered.
 - Hair is good at a distance; close up the parting is thin.
+
+## Credits
+
+The game motion clips are Quaternius' Universal Animation Library (CC0). Where CMU clips are used:
+"The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with
+funding from NSF EIA-0196217."

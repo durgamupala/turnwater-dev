@@ -13,7 +13,8 @@
     "asian": 0.1,
     "caucasian": 0.15,
     "height_m": 1.64,
-    "proportions": 0.6
+    "proportions": 0.6,
+    "face_seed": 31
    },
    "skin": {
     "tone": [
@@ -65,7 +66,7 @@
      0.13,
      0.07
     ],
-    "mottle": 0.4
+    "mottle": 0.45
    },
    "iris": [
     0.045,
@@ -85,7 +86,8 @@
     "asian": 0.35,
     "caucasian": 0.35,
     "height_m": 1.76,
-    "proportions": 0.65
+    "proportions": 0.65,
+    "face_seed": 57
    },
    "skin": {
     "tone": [
@@ -109,7 +111,7 @@
      0.011
     ],
     "length": 0.27,
-    "count": 14400
+    "count": 20160
    },
    "beard": {
     "length": 0.012,
@@ -137,11 +139,16 @@
    ],
    "hide": {
     "color": [
-     0.15,
-     0.095,
-     0.052
+     0.085,
+     0.056,
+     0.034
     ],
-    "mottle": 0.3
+    "top_color": [
+     0.2,
+     0.15,
+     0.095
+    ],
+    "mottle": 0.45
    },
    "iris": [
     0.05,
@@ -161,7 +168,8 @@
     "asian": 0.2,
     "caucasian": 0.6,
     "height_m": 1.68,
-    "proportions": 0.45
+    "proportions": 0.45,
+    "face_seed": 83
    },
    "skin": {
     "tone": [
@@ -186,7 +194,7 @@
      0.28
     ],
     "length": 0.16,
-    "count": 11200,
+    "count": 15679,
     "grey": 0.75
    },
    "beard": {
@@ -215,11 +223,16 @@
    ],
    "hide": {
     "color": [
-     0.105,
-     0.068,
-     0.037
+     0.12,
+     0.085,
+     0.05
     ],
-    "mottle": 0.4
+    "top_color": [
+     0.075,
+     0.05,
+     0.03
+    ],
+    "mottle": 0.5
    },
    "iris": [
     0.04,

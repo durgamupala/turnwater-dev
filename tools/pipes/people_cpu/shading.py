@@ -110,7 +110,7 @@ def skin_material(ch, mh_data):
     flush = _math(nt, "MULTIPLY", face, None, vb=redness * 2.2)
     flush = _math(nt, "ADD", flush, _math(nt, "MULTIPLY", ears, None, vb=0.5))
     col = _mix_rgb(nt, _math(nt, "MINIMUM", flush, None, vb=0.6), col, red)
-    lip_col = tuple(np.clip(np.array(tone) * np.array([0.92, 0.55, 0.52]), 0, 1))
+    lip_col = tuple(np.clip(np.array(tone) * np.array([0.78, 0.5, 0.5]), 0, 1))
     col = _mix_rgb(nt, _math(nt, "MULTIPLY", lips, None, vb=0.85), col, lip_col)
     lid_col = tuple(np.clip(np.array(tone) * np.array([0.78, 0.68, 0.68]), 0, 1))
     col = _mix_rgb(nt, _math(nt, "MULTIPLY", lids, None, vb=0.5), col, lid_col)
@@ -130,9 +130,12 @@ def skin_material(ch, mh_data):
     _set(bsdf, "Subsurface Weight", 1.0)
     _set(bsdf, "Subsurface Radius", tuple(s.get("sss_radius", [1.0, 0.35, 0.2])))
     _set(bsdf, "Subsurface Scale", 0.0035)
-    _set(bsdf, "Specular IOR Level", 0.5)
+    _set(bsdf, "Specular IOR Level", 0.45)
+    _set(bsdf, "Coat Weight", 0.12)
+    _set(bsdf, "Coat Roughness", 0.38)
+    _set(bsdf, "Coat IOR", 1.45)
     _set(bsdf, "IOR", 1.4)
-    rough = _math(nt, "SUBTRACT", None, _math(nt, "MULTIPLY", lips, None, vb=0.15), va=0.48)
+    rough = _math(nt, "SUBTRACT", None, _math(nt, "MULTIPLY", lips, None, vb=0.06), va=0.5)
     rough = _math(nt, "SUBTRACT", rough, _math(nt, "MULTIPLY", nail_mask, None, vb=0.25))
     rough = _math(nt, "ADD", rough, _math(nt, "MULTIPLY", fine.outputs["Fac"], None, vb=0.12))
     nt.links.new(rough, bsdf.inputs["Roughness"])
@@ -143,7 +146,7 @@ def skin_material(ch, mh_data):
     nt.links.new(obj, pores.inputs["Vector"])
     lines = _noise(nt, 420.0, 8, 0.7, obj)
     b1 = nt.nodes.new("ShaderNodeBump")
-    b1.inputs["Strength"].default_value = 0.12
+    b1.inputs["Strength"].default_value = 0.2
     b1.inputs["Distance"].default_value = 0.0004
     nt.links.new(pores.outputs["Distance"], b1.inputs["Height"])
     b2 = nt.nodes.new("ShaderNodeBump")
@@ -189,7 +192,10 @@ def eyeballs(eye_v, iris_color=(0.06, 0.025, 0.01)):
     fib = nt.nodes.new("ShaderNodeTexNoise")
     fib.inputs["Scale"].default_value = 40.0
     nt.links.new(tc.outputs["Object"], fib.inputs["Vector"])
-    sclera = _mix_rgb(nt, fib.outputs["Fac"], (0.78, 0.7, 0.64), (0.72, 0.58, 0.52))
+    sclera = _mix_rgb(nt, fib.outputs["Fac"], (0.6, 0.53, 0.47), (0.58, 0.42, 0.37))
+    # the white darkens towards the corners, where the lids shade it and vessels show
+    edge = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", r, None, vb=0.55), None, vb=1.6)
+    sclera = _mix_rgb(nt, _math(nt, "MINIMUM", _math(nt, "MAXIMUM", edge, None, vb=0.0), None, vb=0.6), sclera, (0.42, 0.26, 0.22))
     ir = _mix_rgb(nt, fib.outputs["Fac"], tuple(iris_color), tuple(min(1, c * 2.4) for c in iris_color))
     col = _mix_rgb(nt, iris, sclera, ir)
     col = _mix_rgb(nt, ring, col, (0.01, 0.006, 0.004))
@@ -212,7 +218,7 @@ def eyeballs(eye_v, iris_color=(0.06, 0.025, 0.01)):
         bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=tuple(c), segments=64, ring_count=32)
         ob = bpy.context.active_object
         ob.name = "eyeball"
-        ob.scale = (R * 0.985, R * 0.985, R * 0.985)
+        ob.scale = (R * 0.975, R * 0.975, R * 0.975)
         bpy.ops.object.shade_smooth()
         ob.data.materials.append(mat)
         # cornea bulge: a sphere cap in front of the iris
@@ -222,7 +228,7 @@ def eyeballs(eye_v, iris_color=(0.06, 0.025, 0.01)):
         for v in co.data.vertices:
             yy = v.co.y
             if yy < -0.6:
-                v.co.y = yy - 0.18 * ((-yy - 0.6) / 0.4) ** 1.5
+                v.co.y = yy - 0.1 * ((-yy - 0.6) / 0.4) ** 1.5
         co.scale = (R, R, R)
         bpy.ops.object.shade_smooth()
         co.data.materials.append(cm)
@@ -353,8 +359,27 @@ def hide_material(name, color, mottle=0.3, suede=0.5, scale=1.0):
     ao.inputs["Distance"].default_value = 0.04
     ao.samples = 8
     col = _mix_rgb(nt, 0.55, col, ao.outputs["Color"], "MULTIPLY")
+    # stains from smoke, sweat and handling
+    stain = _noise(nt, 7.0 * scale, 4, 0.5, obj)
+    sm = nt.nodes.new("ShaderNodeMapRange")
+    nt.links.new(stain.outputs["Fac"], sm.inputs["Value"])
+    sm.inputs["From Min"].default_value = 0.56
+    sm.inputs["From Max"].default_value = 0.66
+    sm.inputs["To Max"].default_value = 0.45
+    col = _mix_rgb(nt, sm.outputs[0], col, tuple(c * 0.55 for c in color))
+    # worn, lighter and smoother on raised folds and edges
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    pm = nt.nodes.new("ShaderNodeMapRange")
+    nt.links.new(geo.outputs["Pointiness"], pm.inputs["Value"])
+    pm.inputs["From Min"].default_value = 0.52
+    pm.inputs["From Max"].default_value = 0.62
+    pm.inputs["To Max"].default_value = 0.5
+    col = _mix_rgb(nt, pm.outputs[0], col, tuple(min(1, c * 1.6) for c in color))
     nt.links.new(col, bsdf.inputs["Base Color"])
-    _set(bsdf, "Roughness", 0.78)
+    rr = _math(nt, "SUBTRACT", None, _math(nt, "MULTIPLY", pm.outputs[0], None, vb=0.3), va=0.8)
+    nt.links.new(rr, bsdf.inputs["Roughness"])
+    if False:
+        _set(bsdf, "Roughness", 0.78)
     _set(bsdf, "Sheen Weight", suede * 0.35)
     _set(bsdf, "Sheen Roughness", 0.6)
     _set(bsdf, "Sheen Tint", (*[min(1, c * 2.2) for c in color], 1.0))
@@ -368,8 +393,8 @@ def hide_material(name, color, mottle=0.3, suede=0.5, scale=1.0):
     b1.inputs["Distance"].default_value = 0.0008
     nt.links.new(grain.outputs["Distance"], b1.inputs["Height"])
     b2 = nt.nodes.new("ShaderNodeBump")
-    b2.inputs["Strength"].default_value = 0.35
-    b2.inputs["Distance"].default_value = 0.002
+    b2.inputs["Strength"].default_value = 0.6
+    b2.inputs["Distance"].default_value = 0.003
     nt.links.new(wr.outputs["Fac"], b2.inputs["Height"])
     nt.links.new(b1.outputs["Normal"], b2.inputs["Normal"])
     nt.links.new(b2.outputs["Normal"], bsdf.inputs["Normal"])

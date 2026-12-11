@@ -157,10 +157,35 @@ def to_blender(v):
     return np.stack([v[:, 0], -v[:, 2], v[:, 1]], axis=1) * 0.1
 
 
+FACE_PARTS = ("nose", "mouth", "chin", "cheek", "eyebrows", "forehead", "head", "ears", "neck")
+
+
+def face_variation(data_dir, seed, amount=1.0):
+    """A face of its own: small random amounts of MakeHuman's face targets, plus left/right asymmetry.
+    Real faces are never the average face and never symmetric."""
+    import random
+    rng = random.Random(seed)
+    out = {}
+    for part in FACE_PARTS:
+        d = os.path.join(data_dir, "targets", part)
+        if not os.path.isdir(d):
+            continue
+        for fn in sorted(os.listdir(d)):
+            if fn.endswith(".target.gz") and rng.random() < 0.3:
+                out[part + "/" + fn[:-10]] = rng.uniform(0.05, 0.38) * amount
+    d = os.path.join(data_dir, "targets", "asym")
+    for fn in sorted(os.listdir(d)):
+        if fn.endswith(".target.gz") and rng.random() < 0.35:
+            out["asym/" + fn[:-10]] = rng.uniform(0.1, 0.5) * amount
+    return out
+
+
 def build_body(data_dir, spec):
     base = load_base(data_dir)
     v, used = apply_macros(data_dir, base["verts"], spec)
     v = apply_targets(data_dir, v, spec.get("targets"))
+    if spec.get("face_seed") is not None:
+        v = apply_targets(data_dir, v, face_variation(data_dir, spec["face_seed"], spec.get("face_amount", 1.0)))
     vb = to_blender(v)
     body_v = group_vertices(base, "body")
     zmin = vb[body_v, 2].min()
