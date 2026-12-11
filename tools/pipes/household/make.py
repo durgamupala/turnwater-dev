@@ -867,18 +867,19 @@ elif RECIPE == 'carved_ladle':
   META['rest_tilt_deg'] = round(math.degrees(a_), 1); META['stable_margin_m'] = 0.005   # a spoon on a table rests on a line of two contacts
   META.update(era='I', type='ladle', mass_kg=0.09)
 
-elif RECIPE == 'sofa':
+elif RECIPE in ('sofa', 'armchair'):
+  # armchair = the same build with one seat (0.92 m wide)
   # modern three-seat sofa, original design: 2.10 x 0.95 m, seat 0.44 m, arms 0.60, back 0.82. Upholstered frame,
   # loose seat + back cushions (soft sag where people sit, piped seams), tapered oak feet. Woven wool-mix scan.
-  W_, D_, SH, AH, BH = 2.10, 0.95, 0.44, 0.60, 0.82; aw = 0.17; parts = []
+  NS = 3 if RECIPE == 'sofa' else 1; W_, D_, SH, AH, BH = (2.10 if NS == 3 else 0.92), 0.95, 0.44, 0.60, 0.82; aw = 0.17; parts = []
   fab = scan_mat('sofa woven fabric', os.environ.get('FABRIC', 'poly_wool_herringbone'), '2k', rough_min=0.75, sat=0.6, target=(0.42, 0.44, 0.44))
   oak = scan_mat('feet oak oiled', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35)
   base_z = 0.14; parts.append(mesh_obj(ID + '_base', bm_box(W_ - 2 * aw + 0.04, D_ - 0.01, 0.24, (0, 0.005, base_z + 0.12), bevel=0.02, seg=3), fab))   # between the arms: coplanar overlap rendered as black patches
   for sx in (-1, 1): parts.append(mesh_obj(ID + '_arm%d' % sx, bm_box(aw, D_, AH - base_z, (sx * (W_ / 2 - aw / 2), 0, base_z + (AH - base_z) / 2), bevel=0.05, seg=5), fab))
   parts.append(mesh_obj(ID + '_backframe', bm_box(W_ - 2 * aw + 0.02, 0.16, BH - base_z - 0.1, (0, D_ / 2 - 0.08, base_z + (BH - base_z - 0.1) / 2), bevel=0.04, seg=4), fab))
-  cw = (W_ - 2 * aw) / 3; seat_d = D_ - 0.16 - 0.17; cz0 = base_z + 0.24
-  for k in range(3):   # seat cushions: thick, soft, a shallow dip where people sit
-    x = -cw + k * cw; b = bm_box(cw - 0.008, seat_d, SH - cz0, (x, -D_ / 2 + seat_d / 2 + 0.005, cz0 + (SH - cz0) / 2), bevel=0.035, seg=5)
+  cw = (W_ - 2 * aw) / NS; seat_d = D_ - 0.16 - 0.17; cz0 = base_z + 0.24
+  for k in range(NS):   # seat cushions: thick, soft, a shallow dip where people sit
+    x = -cw * (NS - 1) / 2 + k * cw; b = bm_box(cw - 0.008, seat_d, SH - cz0, (x, -D_ / 2 + seat_d / 2 + 0.005, cz0 + (SH - cz0) / 2), bevel=0.035, seg=5)
     for v in b.verts:
       if v.co.z > SH - 0.03:
         u = (v.co.x - x) / (cw / 2); w_ = (v.co.y + D_ / 2 - seat_d / 2) / (seat_d / 2); v.co.z -= 0.012 * max(0, 1 - u * u) * max(0, 1 - w_ * w_) + 0.002 * noise.noise(v.co * 30)
@@ -889,23 +890,24 @@ elif RECIPE == 'sofa':
   for sx in (-1, 1):
     for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_taper_leg((sx * (W_ / 2 - 0.07), sy * (D_ / 2 - 0.07), base_z), (sx * (W_ / 2 - 0.06), sy * (D_ / 2 - 0.06), 0), 0.045, 0.03, bevel=0.003), oak, grain=2))
   finish_static(parts); info['parts'] += ['base', 'arms', 'cushions', 'feet']
-  for k in range(3): use_point('sit%d' % k, (-cw + k * cw, -D_ / 2 + seat_d * 0.45, SH), 'sit', seat_h=SH, facing=[0, -1], back=True)
-  use_point('lie', (0, -D_ / 2 + seat_d / 2, SH), 'lie', head=[-W_ / 2 + aw + 0.2, 0], length=round(W_ - 2 * aw, 2))
+  for k in range(NS): use_point('sit%d' % k, (-cw * (NS - 1) / 2 + k * cw, -D_ / 2 + seat_d * 0.45, SH), 'sit', seat_h=SH, facing=[0, -1], back=True)
+  if NS > 1: use_point('lie', (0, -D_ / 2 + seat_d / 2, SH), 'lie', head=[-W_ / 2 + aw + 0.2, 0], length=round(W_ - 2 * aw, 2))
   lin = scan_mat('cushion linen', 'rough_linen', '1k', rough_min=0.8, sat=0.7, target=(0.62, 0.52, 0.38))
-  for k, x in enumerate((-cw - 0.1, cw + 0.12)):   # scatter cushions leaning in the corners
+  for k, x in enumerate((-cw - 0.1, cw + 0.12) if NS == 3 else (0.1,)):   # scatter cushions leaning in the corners
     n = content('cushion%d' % k, 'scatter cushion', 'tool', ['hold', 'rest'], ROOT, (x, D_ / 2 - 0.32, SH + 0.156), (math.radians(-20), 0, math.radians(8 * (1 if k else -1))))
     c = bm_box(0.45, 0.14, 0.45, (0, 0, 0), bevel=0.06, seg=5)
     for v in c.verts: v.co.y *= 1 - 0.55 * (abs(v.co.x) / 0.225) ** 2 * (abs(v.co.z) / 0.225) ** 2   # pinched corners
     mesh_obj(n.name + '_pad', c, lin, parent=n)
   kn = scan_mat('throw knit', 'knitted_fleece', '1k', rough_min=0.8, sat=0.7, target=(0.70, 0.66, 0.58))
-  n = content('throw', 'knitted throw blanket', 'tool', ['cover', 'hold'], ROOT, (W_ / 2 - aw / 2, 0.05, AH), hangs=True)
-  t = bmesh.new(); rows = []
-  for j, (xx, zz) in enumerate([(-0.105, -0.15), (-0.1, -0.06), (-0.085, -0.012), (-0.05, 0.0), (0.0, 0.0), (0.05, 0.0), (0.085, -0.012), (0.1, -0.12), (0.105, -0.3)]):   # draped across the arm: short fall to the seat side, long fall outside
-    rows.append([t.verts.new((xx + 0.003 * math.sin(i * 1.3 + j), -0.25 + 0.5 * i / 8, zz + 0.0005 + 0.003 * math.sin(i * 1.7 + j) * (abs(zz) > 0.01))) for i in range(9)])
-  for j in range(len(rows) - 1):
-    for i in range(8): t.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
-  bmesh.ops.solidify(t, geom=t.faces[:], thickness=0.012); bmesh.ops.recalc_face_normals(t, faces=t.faces[:]); mesh_obj(n.name + '_cloth', t, kn, parent=n)
-  META.update(era='VI', type='sofa', mass_kg=55, front=[0, -1])
+  if NS == 3:   # the throw drape fits the sofa arm only
+    n = content('throw', 'knitted throw blanket', 'tool', ['cover', 'hold'], ROOT, (W_ / 2 - aw / 2, 0.05, AH), hangs=True)
+    t = bmesh.new(); rows = []
+    for j, (xx, zz) in enumerate([(-0.105, -0.15), (-0.1, -0.06), (-0.085, -0.012), (-0.05, 0.0), (0.0, 0.0), (0.05, 0.0), (0.085, -0.012), (0.1, -0.12), (0.105, -0.3)]):   # draped across the arm: short fall to the seat side, long fall outside
+      rows.append([t.verts.new((xx + 0.003 * math.sin(i * 1.3 + j), -0.25 + 0.5 * i / 8, zz + 0.0005 + 0.003 * math.sin(i * 1.7 + j) * (abs(zz) > 0.01))) for i in range(9)])
+    for j in range(len(rows) - 1):
+      for i in range(8): t.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+    bmesh.ops.solidify(t, geom=t.faces[:], thickness=0.012); bmesh.ops.recalc_face_normals(t, faces=t.faces[:]); mesh_obj(n.name + '_cloth', t, kn, parent=n)
+  META.update(era='VI', type=RECIPE, mass_kg=55 if NS == 3 else 28, front=[0, -1])
 
 elif RECIPE == 'wardrobe':
   # two-door oak wardrobe, original design: 1.00 x 0.60 x 2.00 m, plinth, hanging rail under a top shelf, bottom
@@ -1708,6 +1710,95 @@ elif RECIPE == 'loom':
   n = content('sword', 'wooden weaving sword', 'tool', ['hold', 'beat', 'weave'], ROOT, (0.35, -0.65, 0), (0, 0, 0.3))
   mesh_obj(n.name + '_blade', bm_box(0.6, 0.05, 0.012, (0, 0, 0.006), bevel=0.004), sm, parent=n)
   META.update(era='II', type='loom', mass_kg=30, front=[0, -1], warp_threads=48, loom_weights=24)
+
+elif RECIPE == 'chest_of_drawers':
+  # oak chest of three drawers 0.90 x 0.46 x 0.86: drawers slide on runners, folded clothes inside; key bowl on top.
+  Wd, Dp, Ht, T = 0.9, 0.46, 0.86, 0.02; parts = []
+  oak = scan_mat('chest oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); carc = flat_mat('drawer box birch', (0.78, 0.68, 0.52), rough=0.5, bump=0.25)
+  for (sx_, sy_, sz_, c_, g_) in ((T, Dp, Ht - 0.03, (-Wd / 2 + T / 2, 0, (Ht - 0.03) / 2), 2), (T, Dp, Ht - 0.03, (Wd / 2 - T / 2, 0, (Ht - 0.03) / 2), 2), (Wd + 0.02, Dp + 0.015, 0.03, (0, -0.0075, Ht - 0.015), 0),
+                                 (Wd - 2 * T, Dp, 0.02, (0, 0, 0.07), 0), (Wd - 2 * T, 0.008, Ht - 0.1, (0, Dp / 2 - 0.004, 0.05 + (Ht - 0.1) / 2), 0), (Wd - 2 * T, 0.02, 0.06, (0, -Dp / 2 + 0.03, 0.03), 0)):
+    parts.append(mesh_obj(ID + '_panel%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), oak, grain=g_))
+  finish_static(parts)
+  dh = (Ht - 0.03 - 0.08) / 3; bw, bd = Wd - 2 * T - 0.006, Dp - 0.04
+  kn = scan_mat('folded knit', 'knitted_fleece', '1k', rough_min=0.8, sat=0.8, target=(0.30, 0.34, 0.45)); tee = scan_mat('folded cotton', 'cotton_jersey', '1k', rough_min=0.8, sat=0.6, target=(0.85, 0.85, 0.82))
+  for k in range(3):
+    z0 = 0.08 + k * dh; dr = empty(ID + '_drawer%d' % k, (0, -Dp / 2, z0), ROOT, {'use': 'open', 'joint': 'slide', 'axis': [0, -1, 0], 'travel_m': 0.36})
+    mesh_obj(dr.name + '_front', bm_box(Wd - 2 * T - 0.004, 0.02, dh - 0.006, (0, -0.01, dh / 2), bevel=0.003), oak, parent=dr, grain=0)
+    bh = dh - 0.05; db = bmesh.new()
+    for (sx_, sy_, sz_, c_) in ((0.01, bd, bh, (-bw / 2 + 0.005, bd / 2 + 0.002, 0.012 + bh / 2)), (0.01, bd, bh, (bw / 2 - 0.005, bd / 2 + 0.002, 0.012 + bh / 2)), (bw, 0.01, bh, (0, bd - 0.003, 0.012 + bh / 2)), (bw, bd, 0.006, (0, bd / 2 + 0.002, 0.015))):
+      bm_merge(db, bm_box(sx_, sy_, sz_, c_))
+    mesh_obj(dr.name + '_box', db, carc, parent=dr)
+    for sx in (-1, 1):
+      kb = mesh_obj(dr.name + '_knob%d' % sx, bm_lathe([(0, 0), (0.01, 0), (0.014, 0.02), (0, 0.024)], 16), mat_once('knobwood', lambda: flat_mat('knob dark wood', (0.18, 0.11, 0.06), rough=0.45)), parent=dr)
+      kb.rotation_euler = (math.radians(90), 0, 0); kb.location = (sx * bw / 4, -0.02, dh / 2)
+    n = content('clothes%d' % k, ['folded jumpers', 'folded t-shirts', 'folded jumpers'][k], 'tool', ['hold', 'wear'], dr, (0, bd / 2, 0.018))
+    for j in range(2):
+      for q in range(2): mesh_obj(n.name + '_f%d%d' % (j, q), bm_box(0.3, 0.24, 0.045, (-0.17 + j * 0.34, 0, 0.0225 + q * 0.047), bevel=0.015, seg=3), tee if k == 1 else kn, parent=n)
+  use_point('open_drawer0', (0, -Dp / 2 - 0.7, 1.4), 'open', target='drawer0', reach=0.5, look_at=[0, -Dp / 2 - 0.36 + 0.2, 0.1])
+  use_point('open_drawer2', (0, -Dp / 2 - 0.6, 1.6), 'open', target='drawer2', reach=0.5, look_at=[0, -Dp / 2 - 0.36 + 0.2, 0.08 + 2 * dh + 0.02])
+  use_point('store', (0, 0, 0.4), 'store', drawers=3); use_point('place', (0, 0, Ht), 'place', surface=[Wd - 0.04, Dp - 0.04], height=Ht)
+  n = content('keybowl', 'bowl with house keys', 'tool', ['hold', 'place', 'lock'], ROOT, (0.25, -0.05, Ht))
+  mesh_obj(n.name + '_bowl', bm_lathe([(0, 0), (0.05, 0), (0.09, 0.04), (0.086, 0.042), (0.048, 0.006), (0, 0.006)], 40), mat_once('ceramic', m_ceramic), parent=n)
+  mesh_obj(n.name + '_keys', bm_box(0.06, 0.025, 0.004, (0.0, 0.0, 0.008), bevel=0.001), mat_once('keymetal', lambda: flat_mat('key brass metal', (0.7, 0.58, 0.35), rough=0.35, metal=1.0)), parent=n)
+  c_books('books', ROOT, (-0.25, 0.0, Ht), 0.25)
+  META.update(era='VI', type='chest_of_drawers', mass_kg=40, front=[0, -1])
+
+elif RECIPE == 'coat_stand':
+  # bentwood-style coat stand (era V): turned pole on four splayed feet, eight hooks; a wool coat, a scarf and a hat
+  # hang on it, an umbrella leans in the ring.
+  parts = []; wd = scan_mat('stand beech', 'fine_grained_wood', '1k', rough_min=0.45, sat=0.8, target=(0.30, 0.18, 0.10))
+  parts.append(mesh_obj(ID + '_pole', bm_taper_leg((0, 0, 0.1), (0, 0, 1.82), 0.045, 0.04, round_=True, seg=16), wd, grain=2))
+  parts.append(mesh_obj(ID + '_knob', bm_lathe([(0, 1.8), (0.03, 1.8), (0.035, 1.84), (0, 1.86)], 20), wd))
+  for k in range(4):
+    a_ = math.pi / 4 + k * math.pi / 2; parts.append(mesh_obj(ID + '_foot%d' % k, bm_tube([Vector((0, 0, 0.32)), Vector((0.12 * math.cos(a_), 0.12 * math.sin(a_), 0.1)), Vector((0.26 * math.cos(a_), 0.26 * math.sin(a_), 0.012))], 0.015, 10), wd))
+  hooks = []
+  for k in range(8):
+    a_ = k * math.pi / 4; z_ = 1.72 if k % 2 == 0 else 1.6
+    parts.append(mesh_obj(ID + '_hook%d' % k, bm_tube([Vector((0.02 * math.cos(a_), 0.02 * math.sin(a_), z_ - 0.05)), Vector((0.12 * math.cos(a_), 0.12 * math.sin(a_), z_ + 0.02)), Vector((0.15 * math.cos(a_), 0.15 * math.sin(a_), z_ + 0.07))], 0.009, 8), wd))
+    hooks.append((0.12 * math.cos(a_), 0.12 * math.sin(a_), z_ + 0.02 - 0.012))
+  parts.append(mesh_obj(ID + '_ring', bm_tube([Vector((0.11 * math.cos(t_), 0.11 * math.sin(t_), 0.5)) for t_ in np.linspace(0, 2 * math.pi, 25)], 0.008, 8, caps=False), wd))
+  finish_static(parts)
+  cm = scan_mat('coat wool', 'caban', '1k', rough_min=0.8, sat=0.7, target=(0.22, 0.20, 0.19))
+  for k, (hx, hy, hz) in enumerate([hooks[1], hooks[5]]):
+    L_ = 1.0 if k == 0 else 0.7; n = content('coat%d' % k, ['wool coat', 'rain jacket'][k], 'tool', ['hold', 'wear'], ROOT, (hx, hy, hz), (0, 0, math.atan2(hy, hx)), hangs=True)
+    g = bmesh.new(); rows = []; NZ = 10
+    for j in range(NZ + 1):   # hangs from its loop: narrow at the collar, full and slightly away from the pole below
+      t_ = j / NZ; z = -0.01 - L_ * t_; hw = 0.05 + 0.2 * min(1, t_ * 5); th = 0.02 + 0.05 * min(1, t_ * 3)
+      rows.append([g.verts.new((th * math.cos(b_) + 0.04 * t_ + 0.004 * math.sin(j + b_ * 3), hw * math.sin(b_), z)) for b_ in [2 * math.pi * i / 16 for i in range(16)]])
+    for j in range(NZ):
+      for i in range(16): g.faces.new((rows[j][i], rows[j][(i + 1) % 16], rows[j + 1][(i + 1) % 16], rows[j + 1][i]))
+    g.faces.new(rows[-1][::-1]); g.faces.new(rows[0])
+    mesh_obj(n.name + '_cloth', g, cm if k == 0 else mat_once('rainc', lambda: flat_mat('rain jacket nylon', (0.12, 0.25, 0.22), rough=0.4)), parent=n)
+  hx, hy, hz = hooks[3]; n = content('hat', 'felt hat', 'tool', ['hold', 'wear'], ROOT, (hx, hy, hz), hangs=True)
+  mesh_obj(n.name + '_felt', bm_lathe([(0, -0.07), (0.15, -0.075), (0.15, -0.07), (0.075, -0.065), (0.07, 0.03), (0, 0.035)], 32), mat_once('felt', lambda: flat_mat('hat felt', (0.25, 0.2, 0.15), rough=0.85)), parent=n).location = (0, 0, -0.025)
+  n = content('umbrella', 'folded umbrella', 'tool', ['hold', 'open', 'shelter'], ROOT, (0.11, 0.0, 0.0))
+  mesh_obj(n.name + '_canopy', bm_lathe([(0, 0.05), (0.03, 0.15), (0.03, 0.7), (0.008, 0.85), (0, 0.88)], 16), mat_once('umb', lambda: flat_mat('umbrella canopy', (0.08, 0.08, 0.1), rough=0.5)), parent=n)
+  mesh_obj(n.name + '_shaft', bm_taper_leg((0, 0, 0.0), (0, 0, 0.05), 0.012, 0.012, round_=True, seg=8), mat_once('umbt', lambda: flat_mat('tip metal', (0.6, 0.6, 0.6), rough=0.3, metal=1.0)), parent=n)
+  for k in range(4): use_point('hang%d' % k, hooks[2 * k], 'hang', reach=0.4)
+  META.update(era='V', type='coat_stand', mass_kg=7, front=[0, -1])
+
+elif RECIPE == 'cradle':
+  # era II rocking cradle of split planks on curved rockers, wool blanket and a sheepskin inside.
+  parts = []; wood = scan_mat('cradle planks', os.environ.get('WOOD', 'rough_wood'), '2k', rough_min=0.55, sat=0.7, target=(0.44, 0.34, 0.24))
+  Lc, Wc, Hc = 0.95, 0.5, 0.45; zb = 0.12
+  for sx in (-1, 1):
+    pts = [Vector(((t_ - 0.5) * 0.66, sx * 0.33, 0.025 + 0.09 * (2 * (t_ - 0.5)) ** 2)) for t_ in np.linspace(0, 1, 13)]   # rockers across the ends: it rocks side to side
+    rb = bm_tube(pts, 0.025, 10); parts.append(mesh_obj(ID + '_rocker%d' % sx, rb, wood, grain=1))
+  for (sx_, sy_, sz_, c_, g_) in ((0.03, Lc, Hc - zb, (-Wc / 2 + 0.015, 0, zb + (Hc - zb) / 2), 1), (0.03, Lc, Hc - zb, (Wc / 2 - 0.015, 0, zb + (Hc - zb) / 2), 1), (Wc, 0.03, Hc - zb + 0.12, (0, Lc / 2 - 0.015, zb + (Hc - zb + 0.12) / 2), 0), (Wc, 0.03, Hc - zb, (0, -Lc / 2 + 0.015, zb + (Hc - zb) / 2), 0), (Wc - 0.06, Lc - 0.06, 0.025, (0, 0, zb + 0.0125), 0)):
+    b = bm_box(sx_, sy_, sz_, c_, bevel=0.005, seg=2)
+    for v in b.verts: v.co += 0.0025 * Vector((noise.noise(v.co * 7), noise.noise(v.co * 7 + Vector((5, 0, 0))), 0))
+    parts.append(mesh_obj(ID + '_plank%d' % len(parts), b, wood, grain=g_))
+  for sy in (-1, 1):
+    for sx in (-1, 1): parts.append(mesh_obj(ID + '_post%d%d' % (sy, sx), bm_box(0.05, 0.04, zb - 0.04, (sx * 0.15, sy * 0.33, 0.04 + (zb - 0.04) / 2), bevel=0.004), wood, grain=2))
+  finish_static(parts)
+  fl = zb + 0.025
+  n = content('sheepskin', 'sheepskin lining', 'tool', ['rest', 'warm'], ROOT, (0, 0, fl))
+  mesh_obj(n.name + '_fleece', bm_box(Wc - 0.08, Lc - 0.08, 0.04, (0, 0, 0.02), bevel=0.015, seg=3), mat_once('fleece', lambda: scan_mat('fleece wool', 'curly_teddy_natural', '1k', rough_min=0.9, sat=0.7, target=(0.82, 0.76, 0.64))), parent=n)
+  n = content('blanket', 'small wool blanket', 'tool', ['cover', 'hold'], ROOT, (0, -0.15, fl + 0.04))
+  mesh_obj(n.name + '_fold', bm_box(Wc - 0.12, 0.35, 0.03, (0, 0, 0.015), bevel=0.012, seg=3), mat_once('bwool', lambda: scan_mat('baby blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.6, target=(0.55, 0.42, 0.30))), parent=n)
+  use_point('lie', (0, 0.05, fl + 0.06), 'lay_baby', length=round(Lc - 0.1, 2))
+  use_point('rock', (0, -Lc / 2 - 0.35, 0.4), 'rock', target=ID, axis=[0, 1, 0], range_deg=[-8, 8])
+  META.update(era='II', type='cradle', mass_kg=12, front=[0, -1], rocks=True)
 
 else:
   raise SystemExit('unknown recipe ' + RECIPE)

@@ -800,6 +800,74 @@
    "density": 700,
    "room": "hut",
    "place": "floor"
+  },
+  {
+   "id": "armchair",
+   "recipe": "armchair",
+   "name": "upholstered armchair",
+   "era": "VI",
+   "photo_query": "fabric armchair | living room armchair",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "chest_of_drawers",
+   "recipe": "chest_of_drawers",
+   "name": "oak chest of drawers",
+   "era": "VI",
+   "photo_query": "wooden chest of drawers | oak dresser",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "coat_stand",
+   "recipe": "coat_stand",
+   "name": "wooden coat stand with coats",
+   "era": "V",
+   "photo_query": "wooden coat stand | coat rack with coats",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "floor"
+  },
+  {
+   "id": "cradle",
+   "recipe": "cradle",
+   "name": "wooden rocking cradle",
+   "era": "II",
+   "photo_query": "wooden rocking cradle | antique baby cradle",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
   }
  ]
 }

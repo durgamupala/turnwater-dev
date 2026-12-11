@@ -674,6 +674,28 @@
    "uses": [
     "weave"
    ]
+  },
+  "armchair": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "chest_of_drawers": {
+   "uses": [
+    "open",
+    "store"
+   ]
+  },
+  "coat_stand": {
+   "uses": [
+    "hang"
+   ]
+  },
+  "cradle": {
+   "uses": [
+    "lay_baby",
+    "rock"
+   ]
   }
  },
  "brands": [
