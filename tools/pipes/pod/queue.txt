@@ -187,3 +187,4 @@ props24@p30: mkdir -p /workspace/results/era1v19 && cp -r /workspace/out/pipes/p
 water22@p30: SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water22 4 1280
 vehicles9@p29: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles9
 invent36@p28: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent36
+vehicles10@p29: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles10 era1_sledge era2_cart

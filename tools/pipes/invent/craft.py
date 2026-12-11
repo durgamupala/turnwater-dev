@@ -41,12 +41,12 @@ def wood_mat(name, tint, bleach, tex='rough_wood', scale=3):
   ti = n.new('ShaderNodeMix'); ti.data_type = 'RGBA'; ti.blend_type = 'MULTIPLY'; ti.inputs['Factor'].default_value = 1.0
   L.new(td.outputs[0], ti.inputs[6]); ti.inputs[7].default_value = (*tint, 1)
   # sun bleach: where the noise says the surface is most weathered and on upward faces. Toward a dry warm brown, not
-  # silver-grey: (0.40, 0.35, 0.29) was paler than the oak itself and read as white wood (owner 11 Dec, sledge)
+  # silver-grey: (0.40, 0.35, 0.29) was paler than the oak itself and read as white wood (owner 11 Dec, sledge); 0.17 still lit deck tops pale
   geo = n.new('ShaderNodeNewGeometry'); up = n.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], up.inputs[0])
   nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6; nz.inputs['Detail'].default_value = 6; L.new(geo.outputs['Position'], nz.inputs['Vector'])
   bl = n.new('ShaderNodeMath'); bl.operation = 'MULTIPLY_ADD'; L.new(up.outputs['Z'], bl.inputs[0]); bl.inputs[1].default_value = 0.25; L.new(nz.outputs['Fac'], bl.inputs[2])
   blc = n.new('ShaderNodeMapRange'); L.new(bl.outputs[0], blc.inputs[0]); blc.inputs[1].default_value = 0.45; blc.inputs[2].default_value = 0.85; blc.inputs[4].default_value = bleach
-  grey = n.new('ShaderNodeMix'); grey.data_type = 'RGBA'; L.new(blc.outputs[0], grey.inputs['Factor']); L.new(ti.outputs[2], grey.inputs[6]); grey.inputs[7].default_value = (0.17, 0.125, 0.08, 1)
+  grey = n.new('ShaderNodeMix'); grey.data_type = 'RGBA'; L.new(blc.outputs[0], grey.inputs['Factor']); L.new(ti.outputs[2], grey.inputs[6]); grey.inputs[7].default_value = (0.12, 0.09, 0.06, 1)
   # dirt: darker and browner toward the ground, patchy
   sep = n.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'], sep.inputs[0])
   dz = n.new('ShaderNodeMapRange'); L.new(sep.outputs['Z'], dz.inputs[0]); dz.inputs[1].default_value = 0.0; dz.inputs[2].default_value = (F['diameter_m'] if 'diameter_m' in F else F['bbox_m'][2]) * 0.45; dz.inputs[3].default_value = 0.65; dz.inputs[4].default_value = 0.0
