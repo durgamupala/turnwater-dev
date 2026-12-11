@@ -94,7 +94,7 @@ def top_check(r, control=None):
   res['issues'] = iss; res['verdict'] = 'FIX' if iss else 'PASS'; return res
 
 import re, struct
-GLOSSY = re.compile(os.environ.get('GLOSSY_OK', r'wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair'), re.I)
+GLOSSY = re.compile(os.environ.get('GLOSSY_OK', r'flint|chert|obsidian|wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair'), re.I)
 SPEC_MAX = float(os.environ.get('SHEEN_SPEC_MAX', '0.4'))   # KHR specularFactor (glTF default 1.0 = Blender IOR level 0.5)
 def sheen_check(glb):
   """dry weathered wood, stone, hide, cloth, earth and plaster have almost no mirror sheen; at the glTF default the sky
