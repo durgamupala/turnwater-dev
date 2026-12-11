@@ -8,3 +8,4 @@ claude/project-thread-3m375p
 claude/project-thread-g4lufs
 claude/project-thread-0pmsp1
 claude/project-thread-8lnc2o
+claude/project-thread-an5ipy
