@@ -236,3 +236,5 @@ vehicles30@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/resul
 vehicles31@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles31 era6_steamer
 vehicles32@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles32 era5_motorcar
 vehicles33@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles33 era6_biplane
+vehicles34@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles34 era3_sailship
+vehicles35@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles35 era2_plankboat era1_sledge
