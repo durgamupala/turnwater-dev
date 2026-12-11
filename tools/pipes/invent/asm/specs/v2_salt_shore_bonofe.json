@@ -71,7 +71,11 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "clay": 1800,
+    "lime_mortar": 1800
+   }
   },
   "tol": {
    "size": 0.15,

@@ -102,7 +102,11 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "copper": 8960,
+    "pine": 500
+   }
   },
   "tol": {
    "size": 0.15,

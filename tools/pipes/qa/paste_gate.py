@@ -11,7 +11,7 @@
 # FAIL lists which of these read as pasted. Thresholds env-tunable (PASTE_*). First calibration 11 Dec: the sledge the
 # owner called pasted and the real-scan ladder control in the same forest shot BOTH fail (focus x1.5-1.9, base 14%
 # broken): the shot, not the asset, has to change. Any surface: ground, floor, table, sand, snow, water (base = the
-# waterline), feet.
+# waterline), feet, and spans over a drop ('span': judged where the landings meet the rock).
 #   python3 paste_gate.py FIELD.png [...]        (needs FIELD.png.up.png)   -> PASTE PASS/FIX lines, JSON with --json OUT
 import sys, os, json
 import numpy as np
@@ -28,6 +28,9 @@ def check(r, surface=None):
   obj = (m[..., 0] > 0.5) | (m[..., 1] > 0.5); H, W = obj.shape
   if obj.sum() < 300: return {'render': r, 'verdict': 'NO_OBJECT'}
   L = lum(a); cols = np.where(obj.any(0))[0]
+  if surface == 'span':   # bridges/skywalks over a drop (prop_shot GAP): only the ends rest on anything; judge contact,
+    # focus and base edge where the landings meet the rock (outer PASTE_SPAN_END of the subject's width each side)
+    e_ = max(3, int((cols.max() - cols.min()) * E('PASTE_SPAN_END', '0.14'))); cols = cols[(cols < cols.min() + e_) | (cols > cols.max() - e_)]
   # base line: lowest subject pixel per column
   base = np.full(W, -1);
   for x in cols: base[x] = np.where(obj[:, x])[0].max()
@@ -50,6 +53,7 @@ def check(r, surface=None):
   er = np.asarray(Image.fromarray(obj.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(5)), np.float32) > 0   # subject interior
   ring = (np.asarray(Image.fromarray(obj.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(int(max(9, hgt * 0.25)) | 1)), np.float32) > 0) & ~obj
   ring[: int(ys.min() + hgt * 0.6)] = False   # ground beside the lower part only
+  if surface == 'span': kc_ = np.zeros(W, bool); kc_[cols] = True; ring &= kc_[None, :]; er = er & kc_[None, :]
   if er.sum() > 100 and ring.sum() > 100:
     f = float(lap[er].mean()) / max(float(lap[ring].mean()), 1e-4); res['focus_ratio'] = round(f, 2)
     if surface != 'water' and f > E('PASTE_FOCUS_MAX', '1.4'): iss.append(   # calm water is smooth: a sharp hull over it is normal

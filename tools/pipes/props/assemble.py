@@ -260,6 +260,16 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     fl = soften(pbr('flint', 'rock_boulder_dry', '1k'), 0.6, (0.6, 0.5, 0.38)); fl.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.4   # patinated flint: cream-tan, waxy
     cortex = soften(pbr('cortex', 'rock_boulder_dry', '1k'), 0.6, (0.82, 0.76, 0.64))   # weathered cortex: buff, not white (a white cap read as a white patch)
     me.materials.append(fl); me.materials.append(cortex)
+    # flint banding + patina (axe1: studio realness -7.25, one flat tan read as cast resin): nodule flint shows soft
+    # concentric bands (grey-brown core to honey rim) and darker patina in scar hollows; 4 extra graded flint levels
+    BANDS = [(0.56, 0.48, 0.38), (0.64, 0.54, 0.41), (0.52, 0.46, 0.38), (0.67, 0.56, 0.42)]   # subtle: strong bands read as tiger stripes
+    for b_ in BANDS:
+      m_ = soften(pbr('flintb', 'rock_boulder_dry', '1k'), 0.6, b_); m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.4; me.materials.append(m_)
+    bo = Vector((rnd.uniform(-0.3, 0.3) * L, rnd.uniform(-0.2, 0.2) * Wd, 0))
+    for f in me.polygons:
+      c = f.center; rr = ((c - bo) * Vector((1 / L, 1 / Wd, 1 / Th))).length
+      bv = math.sin(rr * 9 + _nz.noise(c * 30 + Vector((SEED, 7, 7))) * 2.5)   # wavy concentric bands
+      f.material_index = (2 + (0 if bv > 0.55 else 1 if bv > 0.0 else 2 if bv > -0.6 else 3)) if rnd.random() > 0.08 else 0
     for f in me.polygons:
       c = f.center
       if c.x < -L * 0.38 and _nz.noise(c * 60 + Vector((SEED, 1, 2))) > 0.1: f.material_index = 1   # chalky cortex left on the butt
@@ -284,7 +294,7 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
         if e_ > 0: v.co -= nrm_ * e_ * rnd.uniform(0.97, 1.0)
     import bmesh as _bmq
     _b = _bmq.new(); _b.from_mesh(slab.data)
-    for _ in range(int(os.environ.get('QUERN_ROUND', 6))): _bmq.ops.smooth_vert(_b, verts=_b.verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)   # weathered, rounded arrises (qlab4: knife-sharp splits read as cut)
+    for _ in range(int(os.environ.get('QUERN_ROUND', 4))): _bmq.ops.smooth_vert(_b, verts=_b.verts, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)   # weathered, rounded arrises (qlab4: knife-sharp splits read as cut)
     _b.to_mesh(slab.data); _b.free()
     top = max(v.co.z for v in slab.data.vertices)
     for v in slab.data.vertices:            # worn saddle: deepest in the middle, along the long axis
@@ -295,7 +305,7 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     # sides and rim, never on the worn grinding surface; detail is gated now (photo_ref centre_detail)
     for v in slab.data.vertices:
       v.co += v.normal * (_nz.noise(v.co * 90 + Vector((SEED, 3, 1))) * 0.0025 + _nz.noise(v.co * 25 + Vector((1, SEED, 5))) * 0.004)
-    stone = grade(pbr('quernstone', os.environ.get('QUERN_STONE', 'rock_04'), '2k'), 0.5, (0.84, 0.81, 0.78))   # qlab6: realness matched the boulder control (-3.39 vs -3.42) but centre luma z +1.6: a touch darker; lich = grade(pbr('quernlichen', 'mossy_rock', '2k'), 0.3, (0.95, 0.97, 0.9))   # props24: rock_04 read yellow, lichen painted-green; real querns are grey-pink granite with pale crusts
+    stone = grade(pbr('quernstone', os.environ.get('QUERN_STONE', 'rock_04'), '2k'), 0.5, (0.7, 0.67, 0.64))   # qlab7 (0.84) still centre luma z +2.1, contrast +2.8; qlab6: realness matched the boulder control (-3.39 vs -3.42) but centre luma z +1.6: a touch darker; lich = grade(pbr('quernlichen', 'mossy_rock', '2k'), 0.3, (0.95, 0.97, 0.9))   # props24: rock_04 read yellow, lichen painted-green; real querns are grey-pink granite with pale crusts
     slab.data.materials.append(stone); slab.data.materials.append(lich)
     for f in slab.data.polygons:
       c_ = f.center; u = c_.x / (Lq / 2); w = c_.y / (Wq / 2); worn = c_.z > 0 and (1 - u * u * 0.8 - (w / 0.85) ** 2) > 0.05

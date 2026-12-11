@@ -100,7 +100,12 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "pine": 500,
+    "bone": 1900,
+    "flint": 2600
+   }
   },
   "tol": {
    "size": 0.15,

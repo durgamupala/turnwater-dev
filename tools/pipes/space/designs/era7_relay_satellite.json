@@ -1,0 +1,1 @@
+{"id": "era7_relay_satellite", "name": "fixed-spot relay satellite", "channels": 24, "mbit_per_channel": 40, "freq_GHz": 12.0, "cover_deg": 1.2, "ground_dish_m": 0.6, "ebn0_dB": 9.0, "tsys_K": 150, "margin_dB": 6, "day_s": 86400, "bus_m": [1.8, 1.8, 2.4], "wing_width_m": 2.2, "mass_kg": 2500}

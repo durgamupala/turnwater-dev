@@ -576,6 +576,10 @@ else:
 # transmission + IOR in the glb) and are joined back after the bake as a second material slot.
 CLEAR = [o for o in parts if o.data.materials and o.data.materials[0].get('tw_clear')]
 parts[:] = [o for o in parts if o not in CLEAR]
+# kept parts (every material flagged tw_keep: real scanned plants with alpha leaf cards from assets/scatter_bl) keep their
+# own scan materials and UVs: an atlas bake loses the alpha cut-out, so leaves would bake as opaque cards
+KEEP = [o for o in parts if o.data.materials and all(m_ is not None and m_.get('tw_keep') for m_ in o.data.materials)]
+parts[:] = [o for o in parts if o not in KEEP]
 # one mesh, one UV atlas, baked: albedo (diffuse colour), tangent normal, roughness
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts: o.select_set(True)
@@ -709,6 +713,19 @@ if CLEAR:
   gl = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
   bpy.ops.object.select_all(action='DESELECT'); gl.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob
   bpy.ops.object.join(); ob = bpy.context.object; ob.name = 'raw'; print('CRAFT_CLEAR', len(CLEAR), 'glass parts')
+if KEEP:
+  bpy.ops.object.select_all(action='DESELECT')
+  for o in KEEP:
+    ls_ = list(o.data.uv_layers)
+    for l in ls_[1:]: o.data.uv_layers.remove(l)
+    if ls_: o.data.uv_layers[0].name = 'bake'
+    else: o.data.uv_layers.new(name='bake')
+    o.select_set(True)
+  bpy.context.view_layer.objects.active = KEEP[0]
+  if len(KEEP) > 1: bpy.ops.object.join()
+  kp = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+  bpy.ops.object.select_all(action='DESELECT'); kp.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+  bpy.ops.object.join(); ob = bpy.context.object; ob.name = 'raw'; print('CRAFT_KEEP', len(KEEP), 'scanned plant parts')
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)
 if FEAT:
   vs_ = [ob.matrix_world @ v.co for v in ob.data.vertices]; lo_ = [min(v[k] for v in vs_) for k in range(3)]; hi_ = [max(v[k] for v in vs_) for k in range(3)]

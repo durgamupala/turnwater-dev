@@ -24,7 +24,7 @@ for g in gpus:
          'dockerArgs': 'bash -c "curl -sL %s -o /boot.sh && bash /boot.sh"' % boot,
          'env': [{'key': 'GH1', 'value': '{{ RUNPOD_SECRET_veyra_github }}'}, {'key': 'GH2', 'value': '{{ RUNPOD_SECRET_veyra_epic_github }}'},
                  {'key': 'SRC_BRANCH', 'value': BR}, {'key': 'OUT_BRANCH', 'value': BR}, {'key': 'POD', 'value': name},
-                 {'key': 'KILL', 'value': '14400'}, {'key': 'HF_HUB_ENABLE_HF_TRANSFER', 'value': '1'}]}
+                 {'key': 'KILL', 'value': os.environ.get('KILL', '14400')}, {'key': 'HF_HUB_ENABLE_HF_TRANSFER', 'value': '1'}]}
   r = gql('mutation($i:PodFindAndDeployOnDemandInput){podFindAndDeployOnDemand(input:$i){id costPerHr machine{gpuDisplayName}}}', {'i': inp})
   if r.get('data') and r['data'].get('podFindAndDeployOnDemand'):
     print(json.dumps(r['data']['podFindAndDeployOnDemand'])); break

@@ -104,7 +104,11 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "fired_clay": 2000,
+    "bone": 1900
+   }
   },
   "tol": {
    "size": 0.15,

@@ -24,6 +24,10 @@
   ]
  },
  "types": {
+  "sky_plaza": {"uses": ["walk", "sit", "look", "hold", "board"], "features": ["light", "screen"], "note": "Highward pocket plaza (highward/): a public deck on a vacuum-cell keel; walk, sit, lean on the rail, board the sky-tram at the dock gate"},
+  "mooring_mast": {"uses": ["climb", "couple", "operate", "stand"], "features": ["light", "cabin_coupling", "winch"], "note": "Highward mooring mast (highward/): climb the caged ladder, couple the hull nose to the cup, work the winch"},
+  "skiff": {"uses": ["sit", "drive", "board"], "features": ["seat_belt", "stick", "light", "horn", "screen"], "contents": {"tool": 1}, "note": "Highward sky-skiff (highward/): two-seat ducted-fan flier"},
+  "lift_hull": {"uses": ["couple", "inspect"], "features": ["light", "cabin_coupling"], "note": "Highward lift hull (highward/): carries a sky-tram cabin by vacuum-cell buoyancy"},
   "skytram": {"uses": ["board", "sit", "stand", "hold", "look", "open"], "features": ["intercom", "brake", "screen", "light", "lift_cells", "hull_coupling"], "contents": {"tool": 1}, "note": "Highward sky-tram cabin (highward/): boards from either side at the dock, seats + standing with poles, screens, intercom, rope brake"},
   "footbridge": {"uses": ["walk", "hold", "look", "step"], "features": ["light", "walk_surface"], "note": "Highward footbridge span (highward/): walk, hold the handrail, look down through the glass floor"},
   "paper_glider": {"uses": ["hold", "throw"], "features": ["keel_grip"], "note": "Ira's paper glider (highward/)"},
@@ -485,6 +489,72 @@
    ],
    "era_note": "era VII jet: cabin comforts, nav/landing lights, airstair"
   },
+  "garment_upper": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "garment_upper_outer": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "garment_lower": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "footwear": {
+   "uses": [
+    "wear",
+    "walk"
+   ]
+  },
+  "headwear": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "jewellery": {
+   "uses": [
+    "wear",
+    "take_off"
+   ]
+  },
+  "belt_pouch": {
+   "uses": [
+    "wear",
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "flint",
+     "awl",
+     "drill",
+     "knife",
+     "needle",
+     "scraper"
+    ]
+   }
+  },
+  "bag": {
+   "uses": [
+    "wear",
+    "open",
+    "store",
+    "carry"
+   ],
+   "contents_any": {
+    "tool": [
+     "knife",
+     "flint",
+     "needle",
+     "bottle",
+     "notebook"
+    ]
+   }
+  },
   "invention": {
    "uses_any": [
     "turn",
@@ -518,6 +588,9 @@
    "features": [],
    "era_note": "engine inventions: uses come from the engine's own function; never judged against known objects (owner 11 Dec 12:55)"
   },
+  "spacecraft_lander": {"uses": ["board", "open", "look_out", "climb"], "features": ["hatch", "window", "light", "radio", "landing_legs", "ladder", "air_supply"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}},
+  "satellite": {"uses": ["send", "receive", "turn"], "features": ["radio", "solar_power", "antenna"]},
+  "vehicle_rover": {"uses": ["sit", "drive", "steer"], "features": ["seat_belt", "radio", "light"], "contents_any": {"drink": ["water"]}},
   "space_station": {"uses": ["board", "sleep", "eat", "drink", "look_out", "dock", "open"], "features": ["hatch", "window", "light", "radio", "air_supply", "galley", "toilet"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}},
   "spacecraft_crewed": {
    "uses": [

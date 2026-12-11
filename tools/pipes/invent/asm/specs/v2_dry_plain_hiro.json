@@ -124,7 +124,12 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "granite": 2700,
+    "ochre": 3000,
+    "beeswax": 960
+   }
   },
   "tol": {
    "size": 0.15,

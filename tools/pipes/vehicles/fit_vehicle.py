@@ -38,6 +38,7 @@ if have != want and not near_:
   if P.determinant() < 0: P[want[2]][have[2]] = -1.0   # a proper rotation, not a mirror
   turn(P.to_4x4()); V, lo, hi, ext = ext_now(); print('AXES', have, '->', want)
 s = sum(bb[k] / ext[k] for k in range(3)) / 3   # uniform scale to the spec's size (hand-made, so a mean)
+if F['form'] == 'assembly': s = 1.0   # an invention build is already in metres, part by part: never rescale it to the engine's first-placement box
 turn(mathutils.Matrix.Translation((bb[0] / 2, bb[1] / 2, 0)) @ mathutils.Matrix.Scale(s, 4) @ mathutils.Matrix.Translation(-mathutils.Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))))
 V, lo, hi, ext = ext_now(); size = list(ext)
 
@@ -146,7 +147,12 @@ for i in range(n[0]):
       if sol[i][j][k]: mom += mathutils.Vector(((i + .5) * step, (j + .5) * step, (k + .5) * step))
 com = mom / max(1, solid)
 T = F['tol']; issues = []; notes = []; func = {}
+_ASMF = F['form'] == 'assembly'
+_AJ0 = (os.environ.get('USE_JSON') or '')[:-len('.use.json')] + '.assembly.json'
+if _ASMF and os.path.exists(_AJ0):   # mass = the build's own bill of materials (each part's volume x its material density), not one density
+  mass = json.load(open(_AJ0))['mass_kg']; notes.append('mass from the build BOM (per-material densities)')
 for k, n_ in enumerate('xyz'):
+  if _ASMF and abs(size[k] / bb[k] - 1) > T['size']: notes.append('size %s %.3f vs engine first placement %.3f m (re-placed by the build check)' % (n_, size[k], bb[k])); continue
   if abs(size[k] / bb[k] - 1) > T['size']: issues.append('size %s %.3f vs spec %.3f m' % (n_, size[k], bb[k]))
 if abs(mass / F['mass_kg'] - 1) > T['mass']: issues.append('mass %.1f kg vs spec %.1f kg' % (mass, F['mass_kg']))
 if kind == 'boat':

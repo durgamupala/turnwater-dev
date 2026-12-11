@@ -224,7 +224,12 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "limestone": 2700,
+    "animal_fat": 900,
+    "bast_fibre": 1450
+   }
   },
   "tol": {
    "size": 0.15,
