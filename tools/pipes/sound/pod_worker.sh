@@ -1,0 +1,22 @@
+#!/bin/bash
+# Sound worker on the shared pod. Started once from the pod queue (in the background, so it never blocks other threads'
+# jobs). Every minute it pulls this branch and runs new lines of tools/pipes/sound/pod_jobs.txt ("name: cmd", run once,
+# cwd = this branch checkout, $R = /workspace/results/sound). Results are pushed by the pod's normal 5-minute report.
+# Ends after 40 idle minutes. Reference downloads + CLAP weights stay cached on the pod disk between jobs.
+B=claude/project-thread-3m375p; S=/workspace/sndsrc; export R=/workspace/results/sound; mkdir -p $R; touch $R/.done
+[ -d $S/.git ] || git clone -q --depth 1 -b $B https://github.com/durgamupala/turnwater-dev $S
+python3 -c "import soundfile, librosa, pyloudnorm, transformers" 2>/dev/null || pip install -q soundfile librosa pyloudnorm transformers huggingface_hub scipy >> $R/pip.log 2>&1
+idle=0
+while [ $idle -lt 40 ]; do
+  ( cd $S && git fetch -q --depth 1 origin $B && git reset -q --hard FETCH_HEAD )
+  ran=0
+  while IFS= read -r line; do
+    n=${line%%:*}; c=${line#*: }
+    [ -z "$n" ] || [ "${n:0:1}" = "#" ] && continue
+    grep -qx "$n" $R/.done && continue
+    echo "$n" >> $R/.done; echo "== $n $(date -u +%T)" >> $R/worker.log
+    ( cd $S && bash -c "$c" ) < /dev/null > $R/job-$n.log 2>&1; echo "== $n rc=$? $(date -u +%T)" >> $R/worker.log; ran=1
+  done < $S/tools/pipes/sound/pod_jobs.txt
+  [ $ran = 1 ] && idle=0 || idle=$((idle+1)); sleep 60
+done
+echo "worker idle, exit $(date -u +%T)" >> $R/worker.log
