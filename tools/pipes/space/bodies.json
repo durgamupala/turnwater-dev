@@ -186,6 +186,29 @@
    },
    "note": "Veyra's red sister world, next one out from the sun: thin cold air, dust plains, a volcanic rise with great shield volcanoes, a rift canyon, ice caps. Invented, not a copy of any real planet.",
    "view_yaw_deg": 100
+  },
+  "warm_giant_fire_moon": {
+   "kind": "volcanic",
+   "radius_km": 1820,
+   "density_kg_m3": 3530,
+   "orbit_km": 420000,
+   "age_gyr": 0.001,
+   "albedo": 0.6,
+   "maria": 0.0,
+   "tint": [
+    1.0,
+    0.9,
+    0.5
+   ],
+   "seed": 5039,
+   "basins": 0,
+   "young_rayed": 0,
+   "crater_density": 0.0,
+   "paterae_per_Mkm2": 10,
+   "plume_share": 0.06,
+   "mountains": 14,
+   "mountain_km": 10,
+   "note": "Innermost big moon of the warm giant: squeezed by tides every orbit, it is the most volcanic place in the system; eruptions repaint it faster than impacts can mark it."
   }
  }
 }

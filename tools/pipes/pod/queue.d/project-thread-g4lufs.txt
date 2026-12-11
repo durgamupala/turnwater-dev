@@ -9,3 +9,4 @@ space7@p39: python3 -m pip install -q scipy >/dev/null 2>&1; PY=python3 bash $SR
 space8@p39: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space8 era7_moon_lander
 space9@p39: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space9 era7_relay_satellite
 space10@p39: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space10 era7_moon_rover
+space11@p39: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space11 4096 "warm_giant_fire_moon"
