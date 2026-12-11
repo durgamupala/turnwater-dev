@@ -7,11 +7,11 @@
    "type": "tree_fruit",
    "kind": "tree",
    "src": {
-    "scan": "tree_small_02",
-    "path": "cards",
-    "tris": 12000
+    "path": "grow",
+    "tris": 16000,
+    "leaf_prompt": "a single short twig of a wild crab apple tree with six to eight fresh green oval serrated leaves, flat lay seen from directly above, isolated on a pure white background, botanical specimen photograph, soft even light, sharp focus, true colours"
    },
-   "height_m": 4.6,
+   "height_m": 5.0,
    "wood_density": 750,
    "trunk_taper": 0.42,
    "fruit": {
@@ -19,7 +19,7 @@
     "name": "wild apple",
     "id": "wild_apple",
     "diam_m": 0.062,
-    "count": 36,
+    "count": 110,
     "tris": 240,
     "kg": 0.09,
     "uses": [
@@ -128,6 +128,30 @@
     "backplate": "dry_orchard_meadow",
     "cam_elev": 8,
     "control_query": "apple tree with apples | wild apple tree fruit | malus sylvestris tree"
+   },
+   "grow": {
+    "crown_base_m": 1.4,
+    "crown_rx_m": 2.6,
+    "ry_scale": 0.9,
+    "flat_top": 0.97,
+    "hollow": 0.4,
+    "points": 2200,
+    "seg_m": 0.14,
+    "influence_m": 1.2,
+    "kill_m": 0.25,
+    "tropism": 0.1,
+    "gravity": 0.25,
+    "pipe_exp": 2.4,
+    "tip_r_m": 0.004,
+    "trunk_d_m": 0.26,
+    "trunk_wander": 0.06,
+    "bark": "bark_brown_02",
+    "bark_tile_m": 0.9,
+    "leaf_r_m": 0.014,
+    "sprig_m": 0.32,
+    "sprigs_per_node": 1.6,
+    "atlas_cells": 2,
+    "min_branch_r_m": 0.006
    }
   },
   {

@@ -34,12 +34,16 @@ if grep -q '"props": \[{' <(tr -d '\n ' < $R/gen.json) && [ "${NOGEN:-0}" != 1 ]
 fi
 while read cls id scan; do
   [ -z "$id" ] && continue; mkdir -p $R/items/$id
-  if [ "$scan" != image ]; then python3 $P/phfetch.py $scan $PH/$scan 1k > $R/items/$id/fetch.log 2>&1 || { echo "FETCH FAIL $id"; continue; }; fi
+  if [ "$scan" != image ] && [ "$scan" != None ]; then python3 $P/phfetch.py $scan $PH/$scan 1k > $R/items/$id/fetch.log 2>&1 || { echo "FETCH FAIL $id"; continue; }; fi
   if [ $cls = plant ]; then
     d=$R/items/$id/c0; mkdir -p $d; src=$PH/$scan/$scan.gltf; obj=$(J $id "['src'].get('object')")
+    F_=$(J $id "['fruit']['scan']"); [ -n "$F_" ] && python3 $P/phfetch.py $F_ $PH/$F_ 1k > /dev/null 2>&1
     if [ -n "$obj" ]; then $BL -b -P $P/pick.py -- $src $d/pick.glb $obj > $d/pick.log 2>&1; src=$d/pick.glb; fi
     tris=$(J $id "['src']['tris']"); split=$(J $id "['src'].get('split', 0)")
-    if [ "$(J $id "['src']['path']")" = cards ]; then $BL -b -P $(dirname $P)/scatter/cards.py -- $src $d/base.glb $tris $id > $d/base.log 2>&1 || echo "CARDS FAIL $id"
+    if [ "$(J $id "['src']['path']")" = grow ]; then   # grown form + photographed leaf sprigs (leafgen.py on the GPU)
+      [ -s $d/leaf/${id}_atlas.png ] || { python3 $P/leafgen.py $P/species.json $id $d/leaf $W/ComfyUI > $d/leaf.log 2>&1 || echo "LEAFGEN FAIL $id"; grep -h "^LEAFGEN" $d/leaf.log || true; }
+      $BL -b -P $P/grow.py -- $P/species.json $id $d/leaf/${id}_atlas.png $TEX $d/base.glb > $d/base.log 2>&1 || echo "GROW FAIL $id"; grep -h "^GROW" $d/base.log | cut -c1-300 || true
+    elif [ "$(J $id "['src']['path']")" = cards ]; then $BL -b -P $(dirname $P)/scatter/cards.py -- $src $d/base.glb $tris $id > $d/base.log 2>&1 || echo "CARDS FAIL $id"
     else $BL -b -P $(dirname $P)/scatter/prep.py -- $src $d/base.glb $tris $id $split > $d/base.log 2>&1 || echo "PREP FAIL $id"; fi
     $BL -b -P $P/plant.py -- $P/species.json $id $d/base.glb $PH $d/fit > $d/build.log 2>&1 || true
     grep -h "^PLANT" $d/build.log || { echo "PLANT FAIL $id"; tail -3 $d/build.log; }
