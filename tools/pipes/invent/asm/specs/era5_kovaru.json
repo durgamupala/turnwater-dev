@@ -1,0 +1,863 @@
+{
+ "id": "era5_kovaru",
+ "name": "kovaru (hand lifter)",
+ "size": 1.3,
+ "tris": 40000,
+ "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "material_query": "weathered oak wood grain close up",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "invention": true
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   1.32,
+   1.2,
+   1.04
+  ],
+  "density": 700,
+  "mass_kg": 60.0,
+  "payload_kg": 150.0,
+  "tol": {
+   "size": 0.1,
+   "mass": 0.5
+  },
+  "assembly": {
+   "parts": [
+    {
+     "id": "sill_l",
+     "name": "left sill",
+     "shape": "plank",
+     "material": "oak",
+     "c": [
+      0,
+      -0.45,
+      0.05
+     ],
+     "size": [
+      1.3,
+      0.1,
+      0.1
+     ]
+    },
+    {
+     "id": "post_l",
+     "name": "left post",
+     "shape": "plank",
+     "material": "oak",
+     "c": [
+      0,
+      -0.35,
+      0.5
+     ],
+     "size": [
+      0.1,
+      0.1,
+      1.0
+     ]
+    },
+    {
+     "id": "brace_l-1",
+     "name": "left rear brace",
+     "shape": "rod",
+     "material": "oak",
+     "p0": [
+      -0.58,
+      -0.43,
+      0.12
+     ],
+     "p1": [
+      -0.05,
+      -0.43,
+      0.72
+     ],
+     "r": 0.03
+    },
+    {
+     "id": "brace_l1",
+     "name": "left front brace",
+     "shape": "rod",
+     "material": "oak",
+     "p0": [
+      0.58,
+      -0.43,
+      0.12
+     ],
+     "p1": [
+      0.05,
+      -0.43,
+      0.72
+     ],
+     "r": 0.03
+    },
+    {
+     "id": "sill_r",
+     "name": "right sill",
+     "shape": "plank",
+     "material": "oak",
+     "c": [
+      0,
+      0.45,
+      0.05
+     ],
+     "size": [
+      1.3,
+      0.1,
+      0.1
+     ]
+    },
+    {
+     "id": "post_r",
+     "name": "right post",
+     "shape": "plank",
+     "material": "oak",
+     "c": [
+      0,
+      0.35,
+      0.5
+     ],
+     "size": [
+      0.1,
+      0.1,
+      1.0
+     ]
+    },
+    {
+     "id": "brace_r-1",
+     "name": "right rear brace",
+     "shape": "rod",
+     "material": "oak",
+     "p0": [
+      -0.58,
+      0.43,
+      0.12
+     ],
+     "p1": [
+      -0.05,
+      0.43,
+      0.72
+     ],
+     "r": 0.03
+    },
+    {
+     "id": "brace_r1",
+     "name": "right front brace",
+     "shape": "rod",
+     "material": "oak",
+     "p0": [
+      0.58,
+      0.43,
+      0.12
+     ],
+     "p1": [
+      0.05,
+      0.43,
+      0.72
+     ],
+     "r": 0.03
+    },
+    {
+     "id": "beam_-1",
+     "name": "rear cross beam",
+     "shape": "plank",
+     "material": "oak",
+     "c": [
+      -0.5,
+      0,
+      0.15
+     ],
+     "size": [
+      0.1,
+      1.02,
+      0.1
+     ]
+    },
+    {
+     "id": "beam_1",
+     "name": "front cross beam",
+     "shape": "plank",
+     "material": "oak",
+     "c": [
+      0.5,
+      0,
+      0.15
+     ],
+     "size": [
+      0.1,
+      1.02,
+      0.1
+     ]
+    },
+    {
+     "id": "shaft",
+     "name": "iron shaft",
+     "shape": "rod",
+     "material": "iron",
+     "p0": [
+      0,
+      -0.47,
+      0.85
+     ],
+     "p1": [
+      0,
+      0.55,
+      0.85
+     ],
+     "r": 0.02
+    },
+    {
+     "id": "drum",
+     "name": "drum",
+     "shape": "rod",
+     "material": "oak",
+     "p0": [
+      0,
+      -0.24,
+      0.85
+     ],
+     "p1": [
+      0,
+      0.24,
+      0.85
+     ],
+     "r": 0.12,
+     "sides": 28
+    },
+    {
+     "id": "flange_l",
+     "name": "left flange",
+     "shape": "disc",
+     "material": "oak",
+     "c": [
+      0,
+      -0.255,
+      0.85
+     ],
+     "r": 0.19,
+     "t": 0.03,
+     "axis": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "id": "flange_r",
+     "name": "right flange",
+     "shape": "disc",
+     "material": "oak",
+     "c": [
+      0,
+      0.255,
+      0.85
+     ],
+     "r": 0.19,
+     "t": 0.03,
+     "axis": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "id": "crank",
+     "name": "crank arm",
+     "shape": "plank",
+     "material": "iron",
+     "c": [
+      0,
+      0.51,
+      0.7
+     ],
+     "size": [
+      0.06,
+      0.02,
+      0.38
+     ]
+    },
+    {
+     "id": "handle",
+     "name": "handle",
+     "shape": "rod",
+     "material": "oak",
+     "p0": [
+      0,
+      0.52,
+      0.55
+     ],
+     "p1": [
+      0,
+      0.71,
+      0.55
+     ],
+     "r": 0.02
+    },
+    {
+     "id": "rope",
+     "name": "rope",
+     "shape": "cord",
+     "material": "cord",
+     "pts": [
+      [
+       0,
+       0,
+       0.975
+      ],
+      [
+       0.3,
+       0,
+       0.97
+      ],
+      [
+       0.62,
+       0,
+       0.93
+      ],
+      [
+       0.66,
+       0,
+       0.6
+      ],
+      [
+       0.66,
+       0,
+       0.32
+      ]
+     ],
+     "r": 0.012,
+     "flexible": true
+    },
+    {
+     "id": "hook",
+     "name": "hook",
+     "shape": "ring",
+     "material": "iron",
+     "c": [
+      0.66,
+      0,
+      0.27
+     ],
+     "R": 0.045,
+     "r": 0.012,
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "flexible": true
+    }
+   ],
+   "joints": [
+    {
+     "id": "jb_l-1_sill",
+     "a": "sill_l",
+     "b": "brace_l-1",
+     "kind": "peg",
+     "at": [
+      -0.52,
+      -0.43,
+      0.13
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.018,
+     "material": "oak"
+    },
+    {
+     "id": "jb_l-1_post",
+     "a": "post_l",
+     "b": "brace_l-1",
+     "kind": "bolt",
+     "at": [
+      -0.03,
+      -0.42,
+      0.7
+     ],
+     "axis": [
+      0,
+      -1,
+      0
+     ],
+     "d": 0.012,
+     "material": "iron"
+    },
+    {
+     "id": "jb_l1_sill",
+     "a": "sill_l",
+     "b": "brace_l1",
+     "kind": "peg",
+     "at": [
+      0.52,
+      -0.43,
+      0.13
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.018,
+     "material": "oak"
+    },
+    {
+     "id": "jb_l1_post",
+     "a": "post_l",
+     "b": "brace_l1",
+     "kind": "bolt",
+     "at": [
+      0.03,
+      -0.42,
+      0.7
+     ],
+     "axis": [
+      0,
+      -1,
+      0
+     ],
+     "d": 0.012,
+     "material": "iron"
+    },
+    {
+     "id": "jp_l",
+     "a": "sill_l",
+     "b": "post_l",
+     "kind": "bolt",
+     "at": [
+      0,
+      -0.4,
+      0.05
+     ],
+     "axis": [
+      0,
+      -1,
+      0
+     ],
+     "d": 0.016,
+     "material": "iron"
+    },
+    {
+     "id": "bear_l",
+     "a": "post_l",
+     "b": "shaft",
+     "kind": "bearing",
+     "at": [
+      0,
+      -0.35,
+      0.85
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.04,
+     "len": 0.1,
+     "wall": 0.012,
+     "material": "bronze",
+     "moves": {
+      "range_deg": [
+       0,
+       360
+      ]
+     }
+    },
+    {
+     "id": "jb_r-1_sill",
+     "a": "sill_r",
+     "b": "brace_r-1",
+     "kind": "peg",
+     "at": [
+      -0.52,
+      0.43,
+      0.13
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.018,
+     "material": "oak"
+    },
+    {
+     "id": "jb_r-1_post",
+     "a": "post_r",
+     "b": "brace_r-1",
+     "kind": "bolt",
+     "at": [
+      -0.03,
+      0.42,
+      0.7
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.012,
+     "material": "iron"
+    },
+    {
+     "id": "jb_r1_sill",
+     "a": "sill_r",
+     "b": "brace_r1",
+     "kind": "peg",
+     "at": [
+      0.52,
+      0.43,
+      0.13
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.018,
+     "material": "oak"
+    },
+    {
+     "id": "jb_r1_post",
+     "a": "post_r",
+     "b": "brace_r1",
+     "kind": "bolt",
+     "at": [
+      0.03,
+      0.42,
+      0.7
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.012,
+     "material": "iron"
+    },
+    {
+     "id": "jp_r",
+     "a": "sill_r",
+     "b": "post_r",
+     "kind": "bolt",
+     "at": [
+      0,
+      0.4,
+      0.05
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.016,
+     "material": "iron"
+    },
+    {
+     "id": "bear_r",
+     "a": "post_r",
+     "b": "shaft",
+     "kind": "bearing",
+     "at": [
+      0,
+      0.35,
+      0.85
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.04,
+     "len": 0.1,
+     "wall": 0.012,
+     "material": "bronze",
+     "moves": {
+      "range_deg": [
+       0,
+       360
+      ]
+     }
+    },
+    {
+     "id": "jx_-1l",
+     "a": "sill_l",
+     "b": "beam_-1",
+     "kind": "bolt",
+     "at": [
+      -0.5,
+      -0.45,
+      0.1
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.016,
+     "material": "iron"
+    },
+    {
+     "id": "jx_-1r",
+     "a": "sill_r",
+     "b": "beam_-1",
+     "kind": "bolt",
+     "at": [
+      -0.5,
+      0.45,
+      0.1
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.016,
+     "material": "iron"
+    },
+    {
+     "id": "jx_1l",
+     "a": "sill_l",
+     "b": "beam_1",
+     "kind": "bolt",
+     "at": [
+      0.5,
+      -0.45,
+      0.1
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.016,
+     "material": "iron"
+    },
+    {
+     "id": "jx_1r",
+     "a": "sill_r",
+     "b": "beam_1",
+     "kind": "bolt",
+     "at": [
+      0.5,
+      0.45,
+      0.1
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.016,
+     "material": "iron"
+    },
+    {
+     "id": "key_drum",
+     "a": "shaft",
+     "b": "drum",
+     "kind": "peg",
+     "at": [
+      0,
+      0,
+      0.85
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.016,
+     "material": "oak"
+    },
+    {
+     "id": "jf_l",
+     "a": "drum",
+     "b": "flange_l",
+     "kind": "peg",
+     "at": [
+      0,
+      -0.24,
+      0.94
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.014,
+     "material": "oak"
+    },
+    {
+     "id": "jf_r",
+     "a": "drum",
+     "b": "flange_r",
+     "kind": "peg",
+     "at": [
+      0,
+      0.24,
+      0.94
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.014,
+     "material": "oak"
+    },
+    {
+     "id": "key_crank",
+     "a": "shaft",
+     "b": "crank",
+     "kind": "pin",
+     "at": [
+      0,
+      0.51,
+      0.85
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.01,
+     "material": "iron"
+    },
+    {
+     "id": "j_handle",
+     "a": "crank",
+     "b": "handle",
+     "kind": "rivet",
+     "at": [
+      0,
+      0.51,
+      0.55
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.01,
+     "material": "iron"
+    },
+    {
+     "id": "j_rope",
+     "a": "drum",
+     "b": "rope",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      0.975
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "wrap_r": 0.016,
+     "wraps": 4,
+     "width": 0.04,
+     "cord_r": 0.004,
+     "material": "cord"
+    },
+    {
+     "id": "j_hook",
+     "a": "rope",
+     "b": "hook",
+     "kind": "lashing",
+     "at": [
+      0.66,
+      0,
+      0.31
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "wrap_r": 0.015,
+     "wraps": 4,
+     "width": 0.04,
+     "cord_r": 0.004,
+     "material": "cord"
+    }
+   ],
+   "uses": [
+    {
+     "kind": "turn",
+     "at": [
+      0,
+      0.71,
+      0.55
+     ]
+    },
+    {
+     "kind": "hitch",
+     "at": [
+      0.66,
+      0,
+      0.27
+     ]
+    }
+   ],
+   "features": [
+    {
+     "name": "crank",
+     "kind": "control",
+     "at": [
+      0,
+      0.65,
+      0.55
+     ],
+     "reach_from": "turn",
+     "does": "turns the drum; one turn winds 0.75 m of rope"
+    },
+    {
+     "name": "hook",
+     "kind": "control",
+     "at": [
+      0.66,
+      0,
+      0.27
+     ],
+     "does": "takes the load"
+    }
+   ]
+  },
+  "contents": [],
+  "features_required": [
+   "crank",
+   "hook"
+  ]
+ },
+ "theory": {
+  "principle": "a small turning force at a long arm winds rope on a thin drum: the load rises slowly with a large force",
+  "arm_m": 0.3,
+  "drum_r_m": 0.12,
+  "load_kg": 150,
+  "notes": "example assembly for the pipeline; real ones come from the World Clock"
+ },
+ "engine": {
+  "need": "lift",
+  "kind": "invention",
+  "name": "kovaru",
+  "materials": {
+   "oak": {
+    "cells": 6,
+    "density": 750
+   },
+   "iron": {
+    "cells": 1,
+    "density": 7870
+   }
+  }
+ }
+}

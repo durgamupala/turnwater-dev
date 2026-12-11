@@ -476,7 +476,7 @@ def tower():
   else: build(d)
 
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
-if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet'):   # vehicles: built from the same hand-made parts and scans (vehicles/forms.py)
+if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
 elif F['form'] == 'tower':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; tower()
@@ -680,6 +680,7 @@ if USE:
   vs_ = [ob.matrix_world @ v.co for v in ob.data.vertices]; lo_ = [min(v[k] for v in vs_) for k in range(3)]; hi_ = [max(v[k] for v in vs_) for k in range(3)]
   json.dump([{'kind': u[0], 'frac': [round((u[1 + k] - lo_[k]) / max(1e-6, hi_[k] - lo_[k]), 4) for k in range(3)]} for u in USE],
             open(OUT[:-4] + '.use.json', 'w'), indent=1)
+if 'ASM_REPORT' in globals(): json.dump(ASM_REPORT, open(OUT[:-4] + '.assembly.json', 'w'), indent=1)   # invention parts, fasteners, build checks
 print('CRAFT_DONE', len(ob.data.polygons), 'faces', 'use points', len(USE))
 if len(a) > 5:
   w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.6, 0.62, 0.66, 1)

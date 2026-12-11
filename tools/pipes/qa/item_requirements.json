@@ -480,6 +480,39 @@
     "light"
    ],
    "era_note": "era VII jet: cabin comforts, nav/landing lights, airstair"
+  },
+  "invention": {
+   "uses_any": [
+    "turn",
+    "use",
+    "pull",
+    "push",
+    "lift",
+    "carry",
+    "sit",
+    "hold",
+    "open",
+    "play",
+    "light",
+    "drive",
+    "store",
+    "place",
+    "wear",
+    "strike",
+    "pour",
+    "blow",
+    "cut",
+    "grind",
+    "press",
+    "read",
+    "write",
+    "throw",
+    "dig",
+    "heat",
+    "cook"
+   ],
+   "features": [],
+   "era_note": "engine inventions: uses come from the engine's own function; never judged against known objects (owner 11 Dec 12:55)"
   }
  },
  "brands": [

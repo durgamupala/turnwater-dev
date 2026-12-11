@@ -111,3 +111,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 
 ## Cars: one body loft, glass on the skin (hatchback, 11 Dec)
 - A roof slab on bar pillars with flat glass boxes read as a toy. Loft the whole body (bonnet, raked screen, roof, hatch) as one section function with tumblehome above the beltline, hollow it (solidify), cut arches, and lay glass as sheets evaluated on the same surface function (+6-8 mm). Solid alloy discs read as hubcaps: dark hub well, spokes and rim lip in alloy.
+
+## Inventions: full assemblies, never compared with known objects (owner 11 Dec 12:55)
+- invent/assembly.py builds fit.assembly specs (parts by shape + material, joints with real fasteners: bolt+washer+nut, pin+cotter, axle, peg, rivet, lashing, hinge, bearing, weld, glue) and checks BEFORE the bake joins everything: each part touches the build, each fastener reaches both parts and has something to pass through, all parts are one structure, moving joints sweep their range clear (flexible parts like ropes excluded). ASM_DEBUG=1 names the colliding parts.
+- run.sh: inventions get no whole-object photo check; photo gate = material crops vs close-up material photos; build gate from the assembly record; theory.py writes the theory page (principle, numbers, BOM, fasteners, assembly order from the ground up).
+- First test (kovaru hand lifter) caught real faults: brace bolts outside the post, crank arm hitting the braces as it turned.

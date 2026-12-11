@@ -277,3 +277,4 @@ hh8@p37: rm -rf /workspace/hhsrc; git -C /workspace/src fetch -q origin claude/p
 vehicles46@p37: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles46 era3_sailship
 # From the NEXT shared pod (p38+): other threads queue on their OWN branch in tools/pipes/pod/queue.d/<branch last part>.txt
 # (e.g. queue.d/project-thread-flb540.txt), lines "name@pN: cmd" using $SRC for their checkout; branch listed in pod/branches.txt.
+asm1@p37: bash /workspace/src/tools/pipes/invent/asm/run.sh /workspace/results/asm1
