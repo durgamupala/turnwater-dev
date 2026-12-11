@@ -527,6 +527,17 @@
     "gate",
     "latch"
    ]
+  },
+  "kiln": {
+   "uses": [
+    "stoke",
+    "fire",
+    "load"
+   ],
+   "features": [
+    "firewood",
+    "flue"
+   ]
   }
  },
  "brands": [

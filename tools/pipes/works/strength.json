@@ -23,6 +23,11 @@
    "break_n_per_mm2": 50.0,
    "density": 1000,
    "note": "laid hemp rope ~ 50 N/mm2 of gross section (Himmelfarb, The Technology of Cordage Fibers and Rope, 1957); rope density ~1000 kg/m3 laid"
+  },
+  "fired_clay": {
+   "k_w_mk": 0.72,
+   "emissivity": 0.9,
+   "note": "common brick, thermal conductivity 0.72 W/(m K) at 300 K (Incropera, Fundamentals of Heat and Mass Transfer, 7th ed., table A.3); daubed clay walls are close"
   }
  },
  "friction": {
@@ -43,5 +48,16 @@
   "throwing_drag_nm": 2.4,
   "throwing_note": "ESTIMATE (no published measurement found): hands centring clay ~30 N tangential at ~8 cm radius",
   "adult_kg": 80.0
+ },
+ "kiln": {
+  "flue_share": 0.6,
+  "flue_note": "ESTIMATE: an updraught wood kiln loses most of its heat up the flue (no published figure checked); wall losses taken as the other 40%",
+  "stoker_kg_per_h": 25.0,
+  "stoker_note": "ESTIMATE: one person splitting and feeding wood keeps up ~20-30 kg/h over a firing",
+  "firing_c": [
+   800,
+   1000
+  ],
+  "firing_note": "earthenware is fired at ~800-1000 C (Rhodes, Clay and Glazes for the Potter)"
  }
 }

@@ -41,7 +41,7 @@ def box_r(lo, hi): return {'box': [V3(lo), V3(hi)]}
 # as pale cut blocks on the first well, 11 Dec)
 FIELD = [_mat('field_a', None, 'rock_boulder_dry', 0.9, target=(0.25, 0.23, 0.20)), _mat('field_b', None, 'rock_face_03', 1.2, target=(0.21, 0.20, 0.18)),
          _mat('field_c', None, 'rock_boulder_dry', 0.9, target=(0.27, 0.24, 0.19)), _mat('field_d', None, 'rock_face_03', 1.2, target=(0.18, 0.17, 0.15))]
-MOSS = _mat('field_moss', None, 'mossy_rock', 1.0, target=(0.15, 0.17, 0.11))
+MOSS = _mat('field_moss', None, 'mossy_rock', 1.0, target=(0.16, 0.165, 0.125), contrast=0.8)
 # hazel rods for wattle: smooth grey-brown bark (bark scan greyed to the rods' own colour, fine scale)
 _mat('hazel', None, 'bark_brown_02', 6.0, target=(0.16, 0.12, 0.085), contrast=0.8); _mat('hazel_b', None, 'bark_brown_02', 6.0, target=(0.12, 0.10, 0.075), contrast=0.8)
 def stone(c, size, yaw=0.0, mat=None):
@@ -268,7 +268,55 @@ def wattle_fence():
   print('WORKS_FENCE panel %.2f m, gate %.2f m clear, height %.2f' % (Lp, g1 - g0, H))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era II updraught pottery kiln
+def updraught_kiln():
+  ro, t = F['r_out'], F['wall_t']; zb = F['base_h']; zw = F['wall_top']; zt = F['crown_z']; rf = F['flue_r']
+  # stone footing ring the clay chamber stands on
+  n_ = max(10, int(2 * math.pi * ro / 0.3))
+  for q in range(n_):
+    a = 2 * math.pi * (q + rnd.uniform(-0.1, 0.1)) / n_
+    stone((math.cos(a) * (ro - 0.06), math.sin(a) * (ro - 0.06), 0.0), (2 * math.pi * ro / n_ * 0.95, 0.26, zb * rnd.uniform(0.95, 1.05)), yaw=a + math.pi / 2)
+  # the chamber: a lathe of the wall section (outer face up, crown in to the flue, inner face down), daubed clay
+  prof_o = [(ro, zb - 0.02), (ro * 1.01, (zb + zw) / 2), (ro * 0.97, zw)] + [(rf + (ro * 0.97 - rf) * math.cos(u * math.pi / 2), zw + (zt - zw) * math.sin(u * math.pi / 2)) for u in (0.25, 0.5, 0.75, 1.0)]
+  prof_i = [(rf + (ro - t - rf) * math.cos(u * math.pi / 2) * 0.98, zw + (zt - t * 0.8 - zw) * math.sin(u * math.pi / 2)) for u in (1.0, 0.75, 0.5, 0.25)] + [(ro - t, zw), (ro - t, zb - 0.02)]
+  prof_i[0] = (rf, zt - t * 0.8)
+  prof = prof_o + prof_i; seg = 48; bm = bmesh.new(); rings = []
+  for k in range(seg):
+    a = 2 * math.pi * k / seg; rings.append([bm.verts.new((math.cos(a) * r_, math.sin(a) * r_, z_)) for r_, z_ in prof])
+  npf = len(prof)
+  for k in range(seg):
+    for j in range(npf):
+      bm.faces.new((rings[k][j], rings[(k + 1) % seg][j], rings[(k + 1) % seg][(j + 1) % npf], rings[k][(j + 1) % npf]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  ph = rnd.random() * 9
+  for v in bm.verts:   # hand-daubed: lumpy, a slight lean
+    v.co += v.co.normalized() * (mathutils.noise.noise(v.co * 3.0 + V3((ph, 0, 0))) * 0.018) + V3((v.co.z * 0.015, 0, 0))
+  me = bpy.data.meshes.new('kiln'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('kiln', me); bpy.context.collection.objects.link(o)
+  daub = _mat('kiln_clay', None, 'brown_mud_02', 5.0, target=(0.22, 0.15, 0.105), contrast=0.6)
+  # stoke hole: an arched mouth low on the front (x+), cut through the wall
+  bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=F['stoke_w'] / 2, depth=0.6, location=(ro - t / 2, 0, zb + F['stoke_h'] - F['stoke_w'] / 2), rotation=(0, math.pi / 2, 0)); c1 = bpy.context.object
+  _cut(o, c1)
+  bpy.ops.mesh.primitive_cube_add(size=1, location=(ro - t / 2, 0, zb + (F['stoke_h'] - F['stoke_w'] / 2) / 2 - 0.01)); c2 = bpy.context.object; c2.scale = (0.6, F['stoke_w'], F['stoke_h'] - F['stoke_w'] / 2 + 0.02); bpy.ops.object.transform_apply(scale=True)
+  _cut(o, c2)
+  o.data.uv_layers.new(); log_uv(o); finish(o, daub)
+  # the floor inside (the ware stands on a clay grate over the fire; only its edge shows through the stoke hole)
+  disc((0, 0, zb + 0.32), ro - t - 0.005, 0.05, daub, seg=40)
+  # soot round the mouth and the flue: dark clay patches built as thin shells would z-fight; the stoke hole lintel is a stone
+  stone((ro - 0.04, 0, zb + F['stoke_h'] - 0.01), (0.14, F['stoke_w'] + 0.16, 0.09), yaw=0.0)   # lintel set into the wall face
+  # firewood: split oak stacked beside the mouth, and a few sherds on the crown round the flue (they close the top when firing)
+  for k in range(8):
+    zz = 0.06 + (k // 4) * 0.11; yy = ro * 0.95 + 0.15 + (k % 4) * 0.13
+    bar(V3((ro * 0.35, yy, zz)), V3((ro * 0.35 + 0.75, yy + rnd.uniform(-0.04, 0.04), zz + rnd.uniform(-0.02, 0.02))), 0.05, 'oak_log', sides=7)
+  for k in range(4):
+    a = 2 * math.pi * k / 4 + 0.4; panel(V3((math.cos(a) * (rf + 0.1), math.sin(a) * (rf + 0.1), zt - 0.015 - 0.02)), (0.16, 0.11, 0.015), daub, yaw=a, pitch=0.25)
+  feat('stoke_hole', 'control', V3((ro - 0.05, 0, zb + 0.01)), reach_from='stoke', does='fuel goes in here; the draught pulls the flame up through the ware')
+  feat('flue', 'control', V3((0, 0, zt)), reach_from='load', does='the hot gas leaves here; sherds over it slow the fire')
+  feat('firewood', 'control', V3((ro * 0.35 + 0.4, ro * 0.95 + 0.3, 0.12)), reach_from='stoke', tags=['firewood'], does='split oak for the firing')
+  USE.append(('stoke', ro + 0.45, 0.3, 0.0)); USE.append(('load', 0.0, -ro - 0.15, 0.0))
+  print('WORKS_KILN r %.2f wall %.2f crown %.2f flue %.2f' % (ro, t, zt, rf))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -276,7 +324,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'sponge': 100, 'well_water': 0}
+       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'sponge': 100, 'well_water': 0}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

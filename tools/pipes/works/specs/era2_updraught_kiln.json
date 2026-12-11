@@ -1,0 +1,87 @@
+{
+ "id": "era2_updraught_kiln",
+ "name": "updraught pottery kiln",
+ "size": 2.0,
+ "tris": 40000,
+ "prompt": "an ancient updraught pottery kiln: a round chamber of daubed clay about chest high on a ring of field stones, a domed crown with a smoke hole at the top, an arched stoke hole low at the front blackened by soot, split oak firewood stacked beside it, broken pot sherds on the crown, no metal, no bricks, weathered and cracked",
+ "avoid": [
+  "metal",
+  "bricks",
+  "a chimney stack",
+  "a modern electric kiln",
+  "a bread oven door"
+ ],
+ "photo": {
+  "query": "pottery kiln reconstruction | updraught kiln clay",
+  "control_query": "stone fire pit ring",
+  "control_scan": "stone_fire_pit"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "kiln",
+  "form": "updraught_kiln",
+  "bbox_m": [
+   1.66,
+   1.85,
+   1.45
+  ],
+  "r_out": 0.65,
+  "wall_t": 0.16,
+  "base_h": 0.25,
+  "wall_top": 1.05,
+  "crown_z": 1.48,
+  "flue_r": 0.13,
+  "stoke_w": 0.32,
+  "stoke_h": 0.42,
+  "firing_c": 950,
+  "wood": "oak",
+  "density": 1800,
+  "mass_kg": 1600.0,
+  "payload_kg": 40.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  },
+  "contents": [
+   {
+    "id": "kiln_firewood",
+    "name": "split oak firewood",
+    "kind": "tool",
+    "uses": [
+     "carry",
+     "burn"
+    ]
+   },
+   {
+    "id": "kiln_sherds",
+    "name": "pot sherds",
+    "kind": "tool",
+    "uses": [
+     "place",
+     "cover"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "firing",
+  "kind": "kiln",
+  "name": "updraught kiln",
+  "materials": {
+   "clay": {
+    "cells": 3,
+    "density": 1800
+   },
+   "granite": {
+    "cells": 1,
+    "density": 2700
+   },
+   "oak": {
+    "cells": 1,
+    "density": 750
+   }
+  }
+ }
+}

@@ -123,7 +123,32 @@ def wattle_fence(m, spec):
   if m['gate_kg'] > 40: iss.append('gate weighs %.0f kg: too heavy to swing on rawhide hinges' % m['gate_kg'])
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence}
+def updraught_kiln(m, spec):
+  """m: wall_area_m2 (outer), wall_t_m, chamber_m3, stoke_w_m, flue_r_m. Steady firing at the target temperature:
+  heat through the clay wall (Fourier) equals what the outer face sheds by natural convection + radiation (engine
+  laws); with the flue's share on top, how much wood per hour (engine heat of combustion of oak) a stoker must feed."""
+  S, P, _ = engines(); Ta = 288.15; Ti = P.K(spec.get('firing_c', 950)); k = ST['materials']['fired_clay']['k_w_mk']; A = m['wall_area_m2']; t = m['wall_t_m']
+  def net(To):   # conduction in minus loss out (W)
+    return P.conduction(k, A, Ti - To, t) - A * P.h_natural(To, Ta, 1.0) * (To - Ta) - P.radiation(To, Ta, A, ST['materials']['fired_clay']['emissivity'])
+  lo, hi = Ta + 0.1, Ti
+  for _ in range(60):
+    mid = (lo + hi) / 2
+    if net(mid) > 0: lo = mid
+    else: hi = mid
+  To = (lo + hi) / 2; q_wall = P.conduction(k, A, Ti - To, t); q_all = q_wall / (1 - ST['kiln']['flue_share'])
+  hc = P.prop('oak', 'heat_of_combustion'); wood = q_all / hc * 3600
+  f = {'how': 'fires', 'engine': 'physics.conduction/h_natural/radiation, physics.prop(oak heat_of_combustion)', 'firing_c': spec.get('firing_c', 950),
+       'outer_wall_c': round(P.C(To)), 'wall_loss_kw': round(q_wall / 1000, 1), 'total_kw': round(q_all / 1000, 1), 'wood_kg_per_h': round(wood, 1),
+       'chamber_l': round(m['chamber_m3'] * 1000), 'stoke_w_m': round(m['stoke_w_m'], 2), 'flue_r_m': round(m['flue_r_m'], 2)}
+  iss = []
+  if wood > ST['kiln']['stoker_kg_per_h']: iss.append('needs %.0f kg of wood an hour at %d C: more than a stoker keeps up (%d)' % (wood, spec.get('firing_c', 950), ST['kiln']['stoker_kg_per_h']))
+  if P.C(To) > 300: iss.append('outer wall %d C: too thin, it would crack and burn the stoker' % P.C(To))
+  if m['chamber_m3'] < 0.15: iss.append('chamber %.0f L: holds too few pots to be worth a firing' % (m['chamber_m3'] * 1000))
+  if not 0.2 <= m['stoke_w_m'] <= 0.5: iss.append('stoke hole %.2f m wide (split logs need 0.2-0.5)' % m['stoke_w_m'])
+  if m['flue_r_m'] < 0.06: iss.append('flue r %.2f m: it would not draw' % m['flue_r_m'])
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

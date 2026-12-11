@@ -253,6 +253,18 @@ try:
     gb = [v for v in movers['gate'][0].data.vertices]; gx = [ (movers['gate'][0].matrix_world @ v.co).x for v in gb]
     m = {'height_m': Hm, 'panel_l_m': piv.x, 'stakes': len(range(int(F['panel_l'] / F['stake_sp']) + 1)), 'stake_r': F['stake_r'] * ks, 'stake_sp': F['stake_sp'] * ks,
          'solidity': hits / tot, 'gate_clear_m': (max(gx) - min(gx)) - 0.06, 'gate_kg': mesh_kg_I(movers['gate'][0], gm['axis'], gm)[0]}
+  if form == 'updraught_kiln':
+    # chamber volume and wall area from the model: horizontal rays from the axis find the inner and outer faces at each height
+    c0 = V3((size[0] / 2 - F['r_out'] * ks * 0.0, size[1] / 2, 0)); ax_x = c0.x
+    zs = [F['base_h'] * ks + 0.4 + (F['crown_z'] - F['base_h'] - 0.5) * ks * i / 9 for i in range(10)]; vol = 0.0; area = 0.0; prev = None
+    for z in zs:
+      hs = [bvh.ray_cast(V3((ax_x - 0.0, c0.y, z)), V3((math.cos(a_), math.sin(a_), 0)), 3.0) for a_ in [math.pi / 2 + k * math.pi / 6 for k in range(7)]]
+      ri = sorted(h[3] for h in hs if h[0] is not None); ri = ri[len(ri) // 2] if ri else 0.0
+      if prev: vol += math.pi * ((ri + prev[1]) / 2) ** 2 * (z - prev[0])
+      prev = (z, ri)
+    ro_ = F['r_out'] * ks; hw = (F['wall_top'] - F['base_h']) * ks; dome = 2 * math.pi * ro_ * (F['crown_z'] - F['wall_top']) * ks
+    m = {'wall_area_m2': 2 * math.pi * ro_ * hw + dome, 'wall_t_m': F['wall_t'] * ks, 'chamber_m3': vol + math.pi * prev[1] ** 2 * 0.3 if prev else 0.0,
+         'stoke_w_m': F['stoke_w'] * ks, 'flue_r_m': F['flue_r'] * ks}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -262,7 +274,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
