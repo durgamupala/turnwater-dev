@@ -1324,6 +1324,135 @@
     "cam_elev": 12,
     "control_query": "brown rat | rattus norvegicus"
    }
+  },
+  {
+   "id": "brown_trout",
+   "name": "brown trout",
+   "type": "animal_fish",
+   "kind": "animal",
+   "plan": "fish",
+   "src": {
+    "gen": "image",
+    "prompt": "a wild brown trout with olive-brown back, golden flanks with black and red spots ringed pale, small adipose fin",
+    "avoid": [
+     "a cartoon fish",
+     "a cooked fish",
+     "a fish fillet"
+    ]
+   },
+   "scale_to_total_m": 0.38,
+   "mass_kg": 0.6,
+   "cruise_bl_s": 2.0,
+   "uses": [
+    "catch",
+    "spear",
+    "net",
+    "gut",
+    "cook"
+   ],
+   "behaviour": {
+    "habitat": "cold clear rivers and streams",
+    "diet": "insects, small fish",
+    "holds": "faces upstream behind stones",
+    "flees": "darts to cover at shadows"
+   },
+   "yields": [
+    {
+     "id": "trout_meat",
+     "kind": "food",
+     "name": "trout",
+     "uses": [
+      "eat",
+      "cook",
+      "smoke",
+      "dry",
+      "cut"
+     ],
+     "from": "catch"
+    }
+   ],
+   "photo": {
+    "query": "brown trout salmo trutta | brown trout fish",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "fillet",
+     "cooked",
+     "logo",
+     "fly",
+     "lure"
+    ],
+    "control_scan": "street_rat",
+    "control_query": "brown rat | rattus norvegicus",
+    "backplate": "none",
+    "cam_elev": 10,
+    "shot": "studio"
+   }
+  },
+  {
+   "id": "common_carp",
+   "name": "wild carp",
+   "type": "animal_fish",
+   "kind": "animal",
+   "plan": "fish",
+   "src": {
+    "gen": "image",
+    "prompt": "a wild common carp with a deep golden-bronze body, large regular scales, barbels at the mouth, long dorsal fin",
+    "avoid": [
+     "a koi",
+     "a cartoon fish",
+     "a cooked fish"
+    ]
+   },
+   "scale_to_total_m": 0.55,
+   "mass_kg": 2.5,
+   "cruise_bl_s": 1.2,
+   "uses": [
+    "catch",
+    "net",
+    "trap",
+    "gut",
+    "cook",
+    "farm"
+   ],
+   "behaviour": {
+    "habitat": "warm slow rivers, lakes, ponds",
+    "diet": "roots, seeds, small animals from the mud",
+    "group": "shoals",
+    "tame": "kept in ponds"
+   },
+   "yields": [
+    {
+     "id": "carp_meat",
+     "kind": "food",
+     "name": "carp",
+     "uses": [
+      "eat",
+      "cook",
+      "smoke",
+      "dry",
+      "cut"
+     ],
+     "from": "catch"
+    }
+   ],
+   "photo": {
+    "query": "common carp cyprinus carpio | wild carp fish",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "koi",
+     "cooked",
+     "logo"
+    ],
+    "control_scan": "street_rat",
+    "control_query": "brown rat | rattus norvegicus",
+    "backplate": "none",
+    "cam_elev": 10,
+    "shot": "studio"
+   }
   }
  ],
  "later": [
@@ -1332,5 +1461,6 @@
    "why": "Poly Haven nettle_plant is a 1 m row of 22 cm cut sprigs; real nettle photos show 1-1.5 m stands. Needs a stand assembled from sprigs (or another scan) before it can face the photo bar."
   }
  ],
- "animal_style": "full body photograph of one whole adult animal standing still on all four legs on flat ground, three-quarter side view from slightly in front, all four legs straight, apart and fully visible down to the hooves or paws, tail hanging free, head level looking forward, the whole animal centred in frame with space around it, plain light grey studio background, soft even daylight, sharp focus, photorealistic wildlife photograph, natural fur and skin detail, nothing else in the picture, no people, no harness, no text"
+ "animal_style": "full body photograph of one whole adult animal standing still on all four legs on flat ground, three-quarter side view from slightly in front, all four legs straight, apart and fully visible down to the hooves or paws, tail hanging free, head level looking forward, the whole animal centred in frame with space around it, plain light grey studio background, soft even daylight, sharp focus, photorealistic wildlife photograph, natural fur and skin detail, nothing else in the picture, no people, no harness, no text",
+ "fish_style": "side view photograph of one whole fish lying flat, the entire body from snout to tail fin in frame, fins spread, isolated on a plain light grey background, soft even light, sharp focus, photorealistic natural history specimen photograph, true colours, nothing else in the picture, no text"
 }

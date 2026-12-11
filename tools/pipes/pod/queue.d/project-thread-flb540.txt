@@ -1,3 +1,4 @@
 nature1@p38: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1 sorrel dandelion brown_rat wild_goat red_deer wild_horse aurochs_ox grey_wolf wild_boar
 nature2@p38: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2 wild_apple_tree
 nature3@p38: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature3 emmer_wheat flax
+nature4@p38: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature4 brown_trout common_carp

@@ -691,6 +691,22 @@
     "wind_sway",
     "growth_stages"
    ]
+  },
+  "animal_fish": {
+   "uses_any": [
+    "catch",
+    "net",
+    "spear",
+    "trap"
+   ],
+   "contents": {
+    "food": 1
+   },
+   "features": [
+    "clips:swim",
+    "clips:burst",
+    "clips:idle"
+   ]
   }
  },
  "brands": [
