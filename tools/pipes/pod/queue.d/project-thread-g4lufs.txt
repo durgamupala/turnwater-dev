@@ -1,0 +1,2 @@
+# Space and planets pipeline (thread "Build space and planets pipeline"). Lines "name@pN: cmd"; $SRC = this branch checkout.
+space1@p38: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space1 4096
