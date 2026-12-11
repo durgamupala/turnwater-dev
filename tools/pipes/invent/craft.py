@@ -603,12 +603,25 @@ def bake(kind, data):
     bpy.ops.object.bake(type='DIFFUSE', margin=8)
   elif kind == 'normal':
     bpy.ops.object.bake(type='NORMAL', normal_space='TANGENT', margin=8)
+  elif kind == 'ao':   # contact darkening where parts meet and in crevices, as dirt and shade gather on real things
+    if sc.world is None: sc.world = bpy.data.worlds.new('w_ao')
+    sc.world.light_settings.distance = float(F.get('ao_dist', os.environ.get('CRAFT_AO_DIST', '0.25'))); s0_ = sc.cycles.samples; sc.cycles.samples = 64
+    bpy.ops.object.bake(type='AO', margin=8); sc.cycles.samples = s0_
   else:
     bpy.ops.object.bake(type='ROUGHNESS', margin=8)
   for m in M.values():
     for nd in list(m.node_tree.nodes):
       if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
 bake('albedo', False); bake('normal', True); bake('rough', True)
+AO_K = float(F.get('ao', os.environ.get('CRAFT_AO', '0.6')))
+if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) while a real scan in the same shot passes; scans carry
+  # their cavity shade and grime in the albedo, our tiled scans on clean parts did not. Bake AO and multiply it in (mildly).
+  import numpy as _np
+  bake('ao', True); _a = out_imgs.pop('ao'); _pa = _np.empty(len(_a.pixels), dtype=_np.float32); _a.pixels.foreach_get(_pa); _pa = _pa.reshape(-1, 4)[:, :1]
+  _c = out_imgs['albedo']; _pc = _np.empty(len(_c.pixels), dtype=_np.float32); _c.pixels.foreach_get(_pc); _pc = _pc.reshape(-1, 4)
+  _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4) * (1 - AO_K * (1 - _np.clip(_pa, 0, 1)))
+  _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
+  print('CRAFT_AO', AO_K, 'mean ao %.3f' % float(_pa.mean()))
 METAL = any(m.get('tw_metal', 0) > 0 and m.users > 0 for m in M.values())
 if METAL:   # painted/bare metal parts (wheels, frames): bake a metalness map too (emission = each material's metalness)
   saved = {}
