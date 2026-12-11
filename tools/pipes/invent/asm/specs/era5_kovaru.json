@@ -9,7 +9,48 @@
   "material_query": "weathered oak wood grain close up",
   "control_query": "wooden ladder",
   "control_scan": "wooden_ladder",
-  "invention": true
+  "invention": true,
+  "materials": {
+   "wood": {
+    "query": "weathered wood grain close up",
+    "control_scan": "wooden_ladder",
+    "control_query": "wooden ladder",
+    "parts": [
+     "sill_l",
+     "post_l",
+     "brace_l-1",
+     "brace_l1",
+     "sill_r",
+     "post_r",
+     "brace_r-1",
+     "brace_r1",
+     "beam_-1",
+     "beam_1",
+     "drum",
+     "flange_l",
+     "flange_r",
+     "handle"
+    ]
+   },
+   "metal": {
+    "query": "old metal surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "shaft",
+     "crank",
+     "hook"
+    ]
+   },
+   "fibre": {
+    "query": "dry grass straw texture close up",
+    "control_scan": "wooden_ladder",
+    "control_query": "wooden ladder",
+    "parts": [
+     "rope"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",
@@ -21,7 +62,7 @@
    1.04
   ],
   "density": 700,
-  "mass_kg": 60.0,
+  "mass_kg": 100.2,
   "payload_kg": 150.0,
   "tol": {
    "size": 0.1,

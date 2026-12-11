@@ -663,10 +663,10 @@ def bicycle():
   feat('pedals', 'control', bb_ + V3((math.cos(0.6) * 0.17, 0.15, math.sin(0.6) * 0.17)), reach_from='ride', does='chain drive to the rear wheel')
   # parked as photographed: leaning a few degrees onto a side stand on the non-drive side. Bolt upright on two tyres it
   # would fall over, and reads as placed (owner 11 Dec: things look pasted)
-  lean = math.radians(F.get('lean_deg', 8)); Rx = Matrix.Rotation(-lean, 4, 'X')
+  lean = math.radians(F.get('lean_deg', 10)); Rx = Matrix.Rotation(lean, 4, 'X')   # top leans to -y, onto the stand (vehicles48: it leaned away from it, world_rules: would topple)
   for o in parts: o.matrix_world = Rx @ o.matrix_world
   feat_xf(Rx)
-  piv = Rx @ (bb_ + V3((-0.1, -0.045, 0.0))); foot = V3((piv.x - 0.12, piv.y - 0.09, 0.012))
+  piv = Rx @ (bb_ + V3((-0.1, -0.045, 0.0))); foot = V3((piv.x + 0.02, piv.y - 0.15, 0.012))   # out to the side and under the crank, so the centre of mass sits well inside wheels + foot
   bar(piv, foot, 0.009, steel, sides=8); bar(foot + V3((0.03, 0, 0)), foot + V3((-0.03, -0.01, 0)), 0.012, steel, sides=8)
   sp = Rx @ sp; stem = Rx @ stem
   USE.append(('ride', sp.x, sp.y, sp.z + 0.06)); USE.append(('push', stem.x, stem.y, stem.z)); USE.append(('stand_up', piv.x, piv.y, piv.z))

@@ -269,6 +269,16 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   Fix: physics_gate allows overlap only for joinery that cuts (pin/bolt/rivet/peg/hinge/press/thread/wedge/mortar/fused); tied/glued/soldered/resting parts may sink at most 3 mm. build.py boolean-drills every fastener's bore and every socket (smaller part cut out of the larger) and pushes liquids aside. Rod ends are rounded like the gate's capsule (flat ends floated 16 mm).
 - CPU runs of world_rules without a Blender install: minds/bpy_blender.sh gives the `blender -b -P script --` command line on a pip bpy python (BLENDER_CMD=that script, BPY_PYTHON=the python).
 
+## Things set down where gravity would not leave them (11 Dec, inventions)
+- Problem: 14 of 97 engine builds failed world_rules stable (balanced on an edge, COM outside the footprint): a pole on its tip, a wheel on an axle end.
+- Fix: invent/assembly.py `_rest()` topples the heaviest rigid group quasi-statically about its tipping edge until both the mass-weighted COM and the uniform COM sit inside the footprint with >= 6 deg margin; loose parts are lifted and settled again. fit_vehicle no longer stands an assembly back up to the engine box (axis remap skipped). Result 97/97 world PASS on CPU.
+- Gate: qa/world_rules.py stable (unchanged). Any pipeline that re-orients a model after the build must re-run world_rules.
+
+## Material crops judged against the wrong material + black crops on small parts (11 Dec, asm3)
+- Problem: one material query per item ('fired clay pottery') was used for every crop, and crops landed on the oak block; all ranked 0 and even the control failed against off-topic photos. Small parts (a 6.5 cm clay block) came out half black.
+- Cause: crops aimed at random surface points; the crop camera kept Blender's 0.1 m clip_start, so a camera 5 cm from a small part cut into it and showed unlit insides.
+- Fix: spec photo.materials (asm/matkind.py: class -> query + control scan), assembly BOM bbox_rel, asm/crop_targets.py -> crops.py CROP_TARGETS aims crops at each class's biggest part (from above the ground, never its standing face), photo_ref judges each class against its own query and control; clip_start = 5% of the camera distance.
+- Gate: invent/run.sh material crop verdict collects crops_<id>__<class> entries. Any close-up renderer: set clip_start from the camera distance.
 ## Span shots: rock must be under the landing in the picture, not just in plan (highward, 11 Dec)
 - Problem: the glass bridge's lens-side landing sat in front of the valley plate (looked pasted, paste focus x3, base 16% broken).
 - Cause: GAP seated the cliff by the rock under the landing's footprint, but the scan's face was turned toward the lens, so the rock at landing level ended behind the landing; the cliff foot far below counted as "in front". 2k cliff textures scaled ~2x read soft.

@@ -9,7 +9,41 @@
   "invention": true,
   "material_query": "rough stone surface close up",
   "control_query": "boulder rock",
-  "control_scan": "boulder_01"
+  "control_scan": "boulder_01",
+  "materials": {
+   "stone": {
+    "query": "rough stone surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P1"
+    ]
+   },
+   "fat": {
+    "query": "beeswax surface close up",
+    "control_scan": "wooden_bowl_01",
+    "control_query": "wooden bowl",
+    "parts": [
+     "P2"
+    ]
+   },
+   "fibre": {
+    "query": "dry grass straw texture close up",
+    "control_scan": "wooden_ladder",
+    "control_query": "wooden ladder",
+    "parts": [
+     "P3"
+    ]
+   },
+   "clay": {
+    "query": "fired clay pottery surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P4"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",

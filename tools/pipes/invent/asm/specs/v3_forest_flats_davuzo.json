@@ -1,0 +1,173 @@
+{
+ "id": "v3_forest_flats_davuzo",
+ "name": "davuzo",
+ "size": 2.0,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "dry grass straw texture close up",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "materials": {
+   "fibre": {
+    "query": "dry grass straw texture close up",
+    "control_scan": "wooden_ladder",
+    "control_query": "wooden ladder",
+    "parts": [
+     "P1"
+    ]
+   },
+   "wood": {
+    "query": "weathered wood grain close up",
+    "control_scan": "wooden_ladder",
+    "control_query": "wooden ladder",
+    "parts": [
+     "P2"
+    ]
+   }
+  }
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   2.0,
+   1.0,
+   0.8
+  ],
+  "mass_kg": 26.52,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "grass sheet",
+     "material": "grass",
+     "form": "slab",
+     "mass_kg": 4.0,
+     "shape": "plank",
+     "c": [
+      0,
+      0,
+      0.01
+     ],
+     "size": [
+      2.0,
+      1.0,
+      0.02
+     ]
+    },
+    {
+     "id": "P2",
+     "name": "oak ring",
+     "material": "oak",
+     "form": "ring",
+     "mass_kg": 22.524,
+     "shape": "disc",
+     "c": [
+      0.0,
+      0,
+      0.4
+     ],
+     "r": 0.4,
+     "t": 0.06,
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "bore": 0.052
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      0.02
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "bast_fibre",
+     "wraps": 4,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    }
+   ],
+   "function": {
+    "kind": "float_kg",
+    "clo": 2.49,
+    "float_kg": 44.0
+   },
+   "bowl_c": "base",
+   "densities": {
+    "grass": 100,
+    "oak": 750
+   },
+   "uses": [
+    {
+     "kind": "drive",
+     "at": [
+      0.0,
+      0.0,
+      0.6400000000000001
+     ]
+    },
+    {
+     "kind": "wear",
+     "at": [
+      0.0,
+      0.0,
+      0.6400000000000001
+     ]
+    }
+   ]
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "stuff lighter than water rides on it and carries weight",
+  "how": "make P1: pressed or bundled grass into a slab (length 2.0, width 1.0, thickness 0.02); make P2: cut across a log and bored oak into a ring (radius 0.4, thickness 0.06, bore 0.052, solid True); join P2 to P1: lashing",
+  "does": "warms the body (2.5 clo), floats 44 kg",
+  "numbers": {
+   "thickness_m": 0.03,
+   "k": 0.07,
+   "coverage": 0.9,
+   "clo": 2.4885,
+   "rho_mean": 360.0,
+   "V_m3": 0.15,
+   "kg": 96.0
+  }
+ },
+ "engine": {
+  "need": "float_kg",
+  "gaps_closed": {
+   "crossing": 0.064
+  },
+  "people": "Bisa",
+  "place": "forest_flats",
+  "materials": [
+   "grass",
+   "oak"
+  ],
+  "kind": "invention",
+  "name": "davuzo"
+ }
+}
