@@ -18,7 +18,8 @@
   "control_query": "old steamship",
   "control_scan": "wooden_ladder",
   "backplate": "bell_park_pier",
-  "side_on": 30
+  "side_on": 30,
+  "cam_elev": 15
  },
  "fit": {
   "form": "plankboat",

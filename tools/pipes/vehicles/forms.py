@@ -41,6 +41,14 @@ def open_vessel(c_top, size, mat, wall=0.008, round_=False):
   me.uv_layers.new(); log_uv(o); return finish(o, mat)
 
 
+def anchor_stone(c, r, rope_to):
+  """a holed killick stone with its rope led to a ring/cleat: the anchor of plank boats before iron"""
+  st_ = _mat('anchor_stone', None, 'rock_boulder_dry', 2.0, target=(0.16, 0.15, 0.13), contrast=0.8)
+  tube([c + V3((-r, 0, r * 0.7)), c + V3((0, 0, r * 0.75)), c + V3((r, 0, r * 0.7))], r * 0.8, st_, taper=0.0, seg=12, wide=1.0, tall=0.85)
+  tube([c + V3((0, 0, r * 1.4)), c + (rope_to - c) * 0.5 + V3((0, 0, 0.05)), rope_to], 0.012, 'hide', taper=0.0, seg=5)
+  for k in range(3): ring(c + V3((r * 1.9, 0, 0.012 + k * 0.022)), 0.12, 0.011, 'hide', seg=24, rseg=5).matrix_world = Matrix.Translation(c + V3((r * 1.9, 0, 0.012 + k * 0.022))) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Translation(-(c + V3((r * 1.9, 0, 0.012 + k * 0.022))))   # rope coil
+
+
 def feat(name, kind, pos, **kw):
   """declare a working feature at a point of the built thing: kind sound (cue), light (dir, colour), holder (r, depth: an
   open cavity that holds things), control (reach_from: the use point whose occupant works it), openable (hinge), seat"""
@@ -432,6 +440,12 @@ def plankboat():
     blade.rotation_euler = (tip - oar0).to_track_quat('Y', 'Z').to_euler(); blade.location.z += 0.01; bpy.context.view_layer.update()
     blade.data.transform(blade.matrix_world); blade.matrix_world = mathutils.Matrix(); log_uv(blade); finish(blade, 'pine')   # UVs must be the 'src' layer or the part bakes black
     USE.append(('row', 0.1 * L_ / 2, side * 0.3, top))
+  if not RIG:   # rowing boat: oars, thwarts, anchor stone, bailer, painter
+    for side in (-1, 1): feat('oar_%s' % ('left' if side > 0 else 'right'), 'control', V3((0.1 * L_ / 2, side * 0.26, sec(0.05)[1] - 0.12)), reach_from='row', tags=['oar'], does='rowed from the middle thwart against the tholes')
+    ap = V3((L_ * 0.33, 0.0, min(z for y, z in sec(0.66)[0]) + 0.06)); anchor_stone(ap, 0.1, V3((L_ * 0.47, 0, sec(0.94)[1])))
+    feat('anchor', 'control', ap + V3((0, 0, 0.08)), tags=['anchor'], does='killick stone on a rope from the stem')
+    bw_ = V3((-L_ * 0.2, 0.0, min(z for y, z in sec(-0.4)[0]) + 0.16)); open_vessel(bw_, (0.1, 0.08, 0.09), 'oak', wall=0.01)
+    feat('bailer', 'holder', bw_, r=0.06, depth=0.08, does='scoops water out of the bilge')
   USE.append(('board', 0.0, W_ / 2, H_ * 0.7))
 
 def _ship_rig(sec, nx):
@@ -483,6 +497,14 @@ def _ship_rig(sec, nx):
   so0 = V3((-0.4 * L_, hw + 0.08, top + 0.5)); so1 = V3((-0.5 * L_, hw + 0.25, zk + 0.05))   # blade tip level with the keel: never below the boat
   bar(so0, so1, 0.06, 'oak', sides=10)
   USE.append(('steer', so0.x, so0.y, top)); USE.append(('sail', head.x, 0, yz)); USE.append(('cargo', 0.0, 0.0, zk + 0.2))
+  # working features: steering oar, halyard, sheets, anchor stone, cargo well, bailer
+  feat('steering_oar', 'control', so0, reach_from='steer', tags=['helm'], does='tiller turns the blade; one hand steers the ship')
+  bar(base + V3((0.15, 0.0, 0.9)), base + V3((0.15, 0.0, 1.15)), 0.03, 'oak', sides=6)   # cleat on the mast
+  feat('halyard', 'control', base + V3((0.15, 0, 1.0)), does='hauls the yard and sail up the mast, made fast on the cleat')
+  ap = V3((L_ * 0.36, 0.0, sec(0.72)[1] + 0.02)); anchor_stone(ap, 0.16, V3((L_ * 0.46, 0, sec(0.9)[1] + 0.05)))
+  feat('anchor', 'control', ap + V3((0, 0, 0.12)), tags=['anchor'], does='a holed stone on a rope, let go over the bow')
+  bw_ = V3((-L_ * 0.12, 0.5, zk + 0.35)); open_vessel(bw_, (0.12, 0.09, 0.1), 'oak', wall=0.012)
+  feat('bailer', 'holder', bw_, r=0.07, depth=0.09, does='scoops bilge water over the side')
 
 
 from mathutils import Matrix
