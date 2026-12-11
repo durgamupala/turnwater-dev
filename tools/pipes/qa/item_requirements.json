@@ -1251,6 +1251,64 @@
     "open",
     "bake"
    ]
+  },
+  "coffee_table": {
+   "uses": [
+    "place"
+   ],
+   "contents_any": {
+    "tool": [
+     "books",
+     "magazine",
+     "mug"
+    ]
+   }
+  },
+  "tv_unit": {
+   "uses": [
+    "place",
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "books"
+    ]
+   }
+  },
+  "rug": {
+   "uses": [
+    "walk",
+    "sit"
+   ]
+  },
+  "hide_rug": {
+   "uses": [
+    "walk",
+    "sit"
+   ]
+  },
+  "wall_picture": {
+   "uses": [
+    "look"
+   ]
+  },
+  "wall_mirror": {
+   "uses": [
+    "look"
+   ]
+  },
+  "low_table": {
+   "uses": [
+    "place",
+    "eat"
+   ],
+   "contents_any": {
+    "tool": [
+     "bowl",
+     "cup"
+    ]
+   }
   }
  },
  "brands": [

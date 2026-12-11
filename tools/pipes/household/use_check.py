@@ -66,7 +66,11 @@ if len(idx):
     up_h.append(p)
   H = lo_h[:-1] + up_h[:-1]
   margin = min(((b[0] - a[0]) * (com[1] - a[1]) - (b[1] - a[1]) * (com[0] - a[0])) / max(1e-9, math.hypot(b[0] - a[0], b[1] - a[1])) for a, b in zip(H, H[1:] + H[:1])) if len(H) >= 3 else -1
-  rep['checks']['stable'] = {'com': [round(float(x), 3) for x in com], 'margin_m': round(float(margin), 3), 'pass': bool(margin >= meta.get('stable_margin_m', 0.015))}   # utensils lying on two contacts (bowl + handle end) declare a smaller margin
+  rep['checks']['stable'] = {'com': [round(float(x), 3) for x in com], 'margin_m': round(float(margin), 3), 'pass': bool(margin >= meta.get('stable_margin_m', 0.015))}
+  if meta.get('mount') == 'wall':   # hung on a wall (pictures, mirrors): flat against the wall plane, nothing behind it, hangs below its hook
+    wy = float(meta.get('wall_plane_y', 0.0)); back = V[V[:, 1] > hi[1] - 0.004]
+    rep['checks']['stable'] = {'mount': 'wall', 'behind_wall_m': round(float(hi[1] - wy), 4), 'back_span_m': [round(float(np.ptp(back[:, 0])), 3), round(float(np.ptp(back[:, 2])), 3)],
+                               'pass': bool(hi[1] - wy <= 0.001 and hi[1] - wy >= -0.01 and np.ptp(back[:, 0]) > 0.6 * (hi[0] - lo[0]) and np.ptp(back[:, 2]) > 0.6 * (hi[2] - lo[2]) and hi[2] <= 0.0)}   # utensils lying on two contacts (bowl + handle end) declare a smaller margin
 def level_area(zc, tol, pt=None, need_dims=None):
   """level top area near height zc: cells whose top surface (ray down) lies within tol of zc with normal z > cos 8 deg"""
   s = 0.02; xs = np.arange(lo[0], hi[0], s); ys = np.arange(lo[1], hi[1], s); ok = np.zeros((len(xs), len(ys)), bool)
@@ -88,7 +92,7 @@ for u in meta.get('uses', []):
       p0 = Vector((u_ for u_ in (0, 0, 0))); pt = next(o for o in objs if o.name == key).matrix_world.translation
       start = pt + Vector((f[0], f[1], 0)) * 0.45; start.z = 0.45
       h = AB.ray_cast(start, (pt - start).normalized() * Vector((1, 1, 0)), 0.3); clear = h[0] is None
-    r['legs_clear'] = clear; r['pass'] = bool(r['area_m2'] >= 0.07 and (0.15 if u.get('low') else 0.28) <= sh <= (0.85 if u.get('high') else 0.6) and clear)   # high: bar/counter stools with a foot rest   # low: floor-level seating (era I beds, benches)
+    r['legs_clear'] = clear; r['pass'] = bool(r['area_m2'] >= 0.07 and (0.0 if u.get('floor') else 0.15 if u.get('low') else 0.28) <= sh <= (0.85 if u.get('high') else 0.6) and clear)   # high: bar/counter stools with a foot rest   # low: floor-level seating (era I beds, benches)
     rep['checks'][key] = r
   elif kind == 'lie':
     pt = next(o for o in objs if o.name == key).matrix_world.translation; r = level_area(pt.z - 0.04, 0.06, need_dims=True)
