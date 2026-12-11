@@ -597,8 +597,8 @@ def skyplaza():
       USE.append(('sit', b_.x, b_.y, zd + 0.46))
     a2_ = a_ + math.pi / 4; lp = V3((R * 0.8 * math.cos(a2_), R * 0.8 * math.sin(a2_), zd)); ri_ = V3((-math.cos(a2_), -math.sin(a2_), 0))   # head on a short arm over the deck
     steel_tube(lp, lp + V3((0, 0, 3.6)), 0.055, frame, sides=12); steel_tube(lp + V3((0, 0, 3.55)), lp + ri_ * 0.6 + V3((0, 0, 3.62)), 0.03, frame, sides=8)
-    hp_ = lp + ri_ * 0.75; panel(hp_ + V3((0, 0, 3.62)), (0.5, 0.2, 0.08), frame, yaw=a2_, bevel=0.2); panel(hp_ + V3((0, 0, 3.565)), (0.42, 0.14, 0.03), lens, yaw=a2_, bevel=0.3)
-    feat('lamp_%d' % k, 'light', hp_ + V3((0, 0, 3.53)), dir=V3((0, 0, -1)), colour=[1.0, 0.92, 0.8], lumens=3000, source='led', tags=['light', 'lamp'])
+    hp_ = lp + ri_ * 0.75; panel(hp_ + V3((0, 0, 3.62)), (0.5, 0.2, 0.08), frame, yaw=a2_, bevel=0.2); panel(hp_ + V3((0, 0, 3.56)), (0.42, 0.14, 0.04), lens, yaw=a2_, bevel=0.2)
+    feat('lamp_%d' % k, 'light', hp_ + V3((0, 0, 3.5)), dir=V3((0, 0, -1)), colour=[1.0, 0.92, 0.8], lumens=3000, source='led', tags=['light', 'lamp'])
   ws = V3((R - 1.6, -gw / 2 - 1.2, zd)); steel_tube(ws, ws + V3((0, 0, 1.2)), 0.05, frame, sides=12)
   panel(ws + V3((0, 0, 1.55)), (0.08, 0.9, 0.7), frame, bevel=0.1); panel(ws + V3((-0.05, 0, 1.55)), (0.03, 0.82, 0.62), screen, bevel=0.1)
   feat('wayfinding', 'light', ws + V3((-0.08, 0, 1.55)), dir=V3((-1, 0, 0)), colour=[0.9, 0.95, 1.0], lumens=200, source='screen', tags=['screen'], does='next cabin, routes, the time')

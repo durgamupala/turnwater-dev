@@ -1,7 +1,7 @@
 {
  "id": "hw_sky_plaza",
  "name": "Highward pocket plaza",
- "size": 204.6,
+ "size": 384.6,
  "tris": 60000,
  "prompt": "original design small public plaza deck held aloft by a long tapering keel of pale ceramic cells: terrazzo paving, glass balustrade with stainless handrail, hardwood benches, concrete planters, slim lamp posts, photographed in daylight",
  "avoid": [
@@ -27,12 +27,12 @@
   "bbox_m": [
    24.0,
    24.0,
-   204.6
+   384.6
   ],
   "deck_r": 12.0,
-  "keel_d": 200.0,
+  "keel_d": 380.0,
   "deck_t": 0.6,
-  "keel_r_share": 0.96,
+  "keel_r_share": 0.72,
   "gate_w": 1.8,
   "skin": [
    0.26,
