@@ -56,7 +56,7 @@ def c_bottle(nm, parent, loc, litres=1.0):
   lb = bm_lathe([(R + 0.0006, 0.095 * s), (R + 0.0006, 0.165 * s)], 64); cyl_uv(lb, 0.095 * s, 0.165 * s)
   mesh_obj(n.name + '_label', lb, mat_once('water_label', lambda: label_mat('water label print', 'water_label')), parent=n, uv=False)
   cap = empty(n.name + '_cap', (0, 0, H - 0.012), n, {'use': 'open', 'joint': 'twist', 'axis': [0, 0, 1], 'open_deg': 720, 'detach': True, 'thread_mm': 3})
-  mesh_obj(cap.name + '_shell', bm_lathe([(0, 0), (0.0155, 0), (0.0158, 0.003), (0.0158, 0.016), (0.0148, 0.0185), (0, 0.0185)], 40, rfun=lambda t, z, r: r * (1 + 0.025 * (math.cos(t * 40) > 0)) if 0.003 < z < 0.016 else r), mat_once('capb', lambda: m_cap((0.08, 0.25, 0.62))), parent=cap)
+  mesh_obj(cap.name + '_shell', bm_lathe([(0, 0.016), (0.0147, 0.016), (0.0147, 0.0), (0.0155, 0), (0.0158, 0.003), (0.0158, 0.016), (0.0148, 0.0185), (0, 0.0185)], 40, rfun=lambda t, z, r: r * (1 + 0.025 * (math.cos(t * 40) > 0)) if 0.003 < z < 0.016 else r), mat_once('capb', lambda: m_cap((0.08, 0.25, 0.62))), parent=cap)
   c_use(n, 'pour', (0, 0, H)); c_use(n, 'drink', (0, 0, H)); c_use(n, 'hold', (0, 0, 0.13 * s), grip='one_hand'); return n
 
 def c_carton(nm, label, liquid, name, parent, loc, rot=(0, 0, 0), cap_rgb=(0.9, 0.9, 0.9)):
@@ -222,10 +222,10 @@ def c_cup(nm, parent, loc, rot=(0, 0, 0), espresso=False, liquid=None):
 def c_bean_jar(nm, parent, loc, rot=(0, 0, 0)):
   n = content(nm, 'jar of coffee beans', 'ingredient', ['open', 'grind', 'brew'], parent, loc, rot, mass_kg=0.25)
   glass = mat_once('jar', lambda: flat_mat('jar glass', (0.92, 0.95, 0.94), rough=0.04, spec=0.5, transmission=1.0))
-  mesh_obj(n.name + '_jar', bm_lathe([(0, 0), (0.045, 0), (0.047, 0.006), (0.047, 0.12), (0.04, 0.13), (0.04, 0.14)], 40), glass, parent=n)
+  mesh_obj(n.name + '_jar', bm_lathe([(0, 0), (0.045, 0), (0.047, 0.006), (0.047, 0.12), (0.04, 0.13), (0.04, 0.14), (0.037, 0.14), (0.037, 0.13), (0.044, 0.12), (0.044, 0.008), (0, 0.008)], 40), glass, parent=n)   # glass wall 3 mm: the beans sit INSIDE a hollow jar (world_rules)
   bean = mat_once('bean', lambda: flat_mat('roasted coffee bean', (0.16, 0.08, 0.04), rough=0.4, spec=0.45)); bb = bmesh.new()
   for k in range(220):   # beans fill the jar to ~70 %
-    a_ = rnd.uniform(0, 6.28); rr = 0.04 * math.sqrt(rnd.random()); z = 0.008 + rnd.random() * 0.085
+    a_ = rnd.uniform(0, 6.28); rr = 0.036 * math.sqrt(rnd.random()); z = 0.015 + rnd.random() * 0.08
     e = egg_bm(0.011, 0.008, 8, 5)
     M_ = Euler((rnd.uniform(0, 3), rnd.uniform(0, 3), 0)).to_matrix()
     for v in e.verts: v.co = M_ @ (v.co - Vector((0, 0, 0.0055)))

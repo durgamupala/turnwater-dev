@@ -290,3 +290,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - penetrate.py: a skinned character = ONE body (modular outfit pieces overlap at seams by design) tested region against region by dominant bone (hand/forearm/upperarm/thigh/calf/head/torso; joint neighbours skipped); separate objects against each other; eyes/teeth (in sockets) and hair skipped. Inside test = 6-ray parity majority, depth > 1 cm, share > 0.3%. Checked both ways before trusting it: a hand moved into the thigh FAILS (38% at 38 mm); quern/pot/fire stones/roundhouse PASS.
 - Blender 4.4+ slotted actions: assigning an action without action_slot plays NOTHING (every frame = rest pose, every motion gate passes silently). Set ad.action_slot = ad.action_suitable_slots[0]. First run on the game cast found: ama Idle_FoldArms_Loop puts hands and forearms 3-4 cm through the other arm and the torso; LayToIdle sinks the body into the ground.
 - Rigged glbs carry a stray Icosphere helper (2 m, centred at origin): figure checks skip meshes < 200 verts or every figure 'sinks 1 m'.
+- (household, 11 Dec) bmesh.ops.solidify on NEW bmesh faces gave ZERO thickness (face normals are zero until
+  bm.normal_update()): two coincident layers, invisible in renders but world_rules/penetrate read the sheet as open
+  and everything under it as "inside". Always bm.normal_update() before solidify. Also for world_rules solids:
+  containers must be HOLLOW with a real wall (lathe outer up + inner down), or contents count as inside them; a cabinet
+  shell and its liner must be ONE mesh reaching the front frame; resting logs/cushions must clear (radii sum), not cross.
