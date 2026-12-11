@@ -52,7 +52,7 @@ def profile(P):
     s = P[(P[:, 1] >= e[i]) & (P[:, 1] <= e[i + 1])]
     if len(s) < 3: rows.append(None); continue
     rows.append({'y': float((e[i] + e[i + 1]) / 2), 'z0': float(s[:, 2].min()), 'z1': float(s[:, 2].max()), 'x0': float(s[:, 0].min()), 'x1': float(s[:, 0].max()),
-                 'xc': float(np.median(s[:, 0])), 'zc': float((s[:, 2].min() + s[:, 2].max()) / 2)})
+                 'xc': float(np.median(s[:, 0])), 'zc': float((s[:, 2].min() + s[:, 2].max()) / 2), 'zm': float(np.median(s[:, 2]))})
   for i in range(NB):   # fill empty bins from neighbours
     if rows[i] is None: rows[i] = dict(next(r for r in (rows[i - 1:i] + rows[i + 1:]) if r)); rows[i]['y'] = float((e[i] + e[i + 1]) / 2)
   return rows
@@ -86,7 +86,7 @@ yH, yT = R[0]['y'] - (R[1]['y'] - R[0]['y']) / 2, R[it - 1]['y'] + (R[1]['y'] - 
 Lb = yT - yH; notes.update({'total_m': round(TOT, 3), 'body_m': round(Lb, 3), 'height_m': round(H, 3), 'tail_bins': NB - it, 'flipped': bool(flip)})
 def at(y):   # interpolated section at y
   ys = np.array([r['y'] for r in R]); i = int(np.clip(np.searchsorted(ys, y), 1, NB - 1)); t = float(np.clip((y - ys[i - 1]) / (ys[i] - ys[i - 1] + 1e-9), 0, 1))
-  return {k: R[i - 1][k] * (1 - t) + R[i][k] * t for k in ('z0', 'z1', 'x0', 'x1', 'xc', 'zc')}
+  return {k: R[i - 1][k] * (1 - t) + R[i][k] * t for k in ('z0', 'z1', 'x0', 'x1', 'xc', 'zc', 'zm')}
 fr = B.get('fractions', {}); f_head = fr.get('head', 0.2); f_neck = fr.get('neck', 0.12); f_sh = fr.get('shoulder', 0.3); f_hip = fr.get('hip', 0.82)
 yS, yP = yH + f_sh * Lb, yH + f_hip * Lb; yN = yH + f_head * Lb; yC = yH + (f_head + f_neck) * Lb
 # ---- feet: ground blobs (verts in the lowest 12% of height) on a grid -> components
@@ -129,7 +129,10 @@ bone('root', (0, (yS + yP) / 2, 0), (0, (yS + yP) / 2 - 0.25 * Lb, 0), deform=Fa
 bone('pelvis', spine_pt(yP), spine_pt(yP - 0.12 * Lb), 'root')
 ns = 3; ys_ = np.linspace(yP - 0.12 * Lb, yC, ns + 1); prev = 'pelvis'
 for i in range(ns): bone('spine_%d' % i, spine_pt(ys_[i]), spine_pt(ys_[i + 1]), prev, True); prev = 'spine_%d' % i
-bone('neck', spine_pt(yC), spine_pt(yN, 0.1), prev, True); bone('head', spine_pt(yN, 0.1), (at(yH + 0.02 * Lb)['xc'], yH, at(yH + 0.02 * Lb)['zc']), 'neck', True)
+# head and snout follow the median height of their sections: antlers and horns above the head put the mid-range
+# (and the 'snout') at antler height (deer snout 2.1 m, grazing 'failed' 1 m above the grass)
+def head_pt(y): s = at(y); return (s['xc'], y, s['zm'])
+bone('neck', spine_pt(yC), head_pt(yN), prev, True); bone('head', head_pt(yN), (at(yH + 0.02 * Lb)['xc'], yH, at(yH + 0.02 * Lb)['zm']), 'neck', True)
 tails = []
 if it < NB:
   tb = list(range(it - 1, NB)); nt = int(np.clip(len(tb) // 2, 2, 6)); idx = np.linspace(0, len(tb) - 1, nt + 1).astype(int); prev = 'pelvis'
@@ -265,7 +268,11 @@ def head_chain(pitch, yaw=0.0):   # spread a head pitch (+ = snout down) / yaw o
   sh = (('spine_%d' % (ns - 1), 0.08), ('neck', 0.52), ('head', 0.4)) if pitch <= 0 else (('spine_%d' % (ns - 1), 0.14), ('neck', 0.64), ('head', 0.22))
   for n_, s_ in sh: PB[n_].rotation_euler = (sx(n_) * pitch * s_, 0, yaw * s_)   # the chest carries the front legs: keep it nearly still
 def tail_wave(t, amp, freq=1.0):
-  for i, n_ in enumerate(tails): PB[n_].rotation_euler = (amp * 0.3 * (0.5 + 0.5 * math.sin(2 * math.pi * (freq * t - 0.12 * i))), 0, amp * math.sin(2 * math.pi * (freq * t - 0.15 * i)))   # tails lift and sway, never dig into the ground
+  # tails lift (world-up, per-bone sign) and sway less than they lift: a hanging boar tail swung through the hind
+  # thigh 4 cm deep (world_rules solids, p39 11 Dec)
+  for i, n_ in enumerate(tails):
+    droop = max(0.0, -float(arm.bones[n_].matrix_local.col[1].z))   # 1 = hangs straight down between the thighs
+    PB[n_].rotation_euler = (sx(n_) * amp * (0.45 + 0.4 * droop) * (0.6 + 0.4 * math.sin(2 * math.pi * (freq * t - 0.12 * i))), 0, 0.55 * (1 - 0.8 * droop) * amp * math.sin(2 * math.pi * (freq * t - 0.15 * i)))
 foot_err = {}; slide = {}
 for g_, G in GAITS.items():
   G = dict(G, **(B.get('gait_over', {}).get(g_, {})))   # species overrides (hare gallop: duty 0.18, a long flight phase)
@@ -296,7 +303,11 @@ for g_, G in GAITS.items():
       ph = (u - G['ph'][k_]) % 1.0; d = G['duty']; a0 = rest_ank[k_]
       if ph < d: y_ = -st_ / 2 + st_ * ph / d; z_ = a0.z                     # stance: foot planted, body moves over it (in place: foot slides back at body speed)
       else: q = (ph - d) / (1 - d); y_ = st_ / 2 - st_ * q; z_ = a0.z + G['lift'] * LEG * math.sin(math.pi * q)
-      tg[k_].location = (a0.x, a0.y + y_, z_)
+      # in long strides a swinging hind foot passes the planted front foot: real hind legs swing outside the front
+      # ones (deer gallop: hind hoof 5.7 cm into the foreleg), front swings tuck in a little
+      xs = 0.0
+      if ph >= d and g_ in ('gallop', 'trot', 'stalk_walk', 'walk'): xs = (0.45 if k_[0] == 'H' else -0.1) * math.sin(math.pi * q) * min(1.0, st_ / max(1e-6, 0.6 * LEG))
+      tg[k_].location = (a0.x * (1 + xs) + math.copysign(0.03 * LEG * max(0.0, xs), a0.x), a0.y + y_, z_)
     PB['root'].location = (0, 0, 0)
     PB['pelvis'].location = wloc('pelvis', (0, 0, -crouch * HH - G['bob'] * LEG * (0.5 + 0.5 * math.cos(4 * math.pi * u))))   # the body only dips
     # back flex is capped so the shoulders move < 8% of a leg (rat gallop: uncapped flex lifted the shoulders 40% of a leg)
