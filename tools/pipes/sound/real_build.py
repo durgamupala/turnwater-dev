@@ -23,7 +23,7 @@ def chain(clips, n, rng, xf=int(SR * 1.5)):
     if not order: order = list(rng.permutation(len(clips)))
     x = clips[order.pop()]
     if len(out) == 0: out = x.copy(); continue
-    k = min(xf, len(x) // 3, len(out) // 3); a, b = out[-k:], x[:k]; t = np.linspace(0, 1, k)
+    k = min(xf, len(x) // 3, len(out)); a, b = out[-k:], x[:k]; t = np.linspace(0, 1, k)
     rho = np.dot(a, b) / (np.sqrt(np.dot(a, a) * np.dot(b, b)) + 1e-12); g = 1 / np.sqrt(np.maximum((1 - t) ** 2 + t ** 2 + 2 * rho * t * (1 - t), 0.25))
     out = np.concatenate([out[:-k], (a * (1 - t) + b * t) * g, x[k:]])
   return out
@@ -77,7 +77,11 @@ for c in cues:
   for f in glob.glob(d + '/*.wav'): os.remove(f)
   used = set(); rng = np.random.default_rng(1209)
   if c['kind'] == 'loop':
-    ids = [k for k, x in clips.items() if len(x) > 3 * SR]
+    ids = [k for k, x in clips.items() if len(x) > 9 * SR]  # every hand-over gets the full 3 s crossfade
+    import scipy.signal as _ss
+    lowb = {k: 10 * np.log10(np.mean(_ss.sosfilt(_ss.butter(2, 400 / (SR / 2), output='sos'), clips[k]) ** 2) / (np.mean(clips[k] ** 2) + 1e-12) + 1e-12) for k in ids}
+    if len(ids) >= 3:  # same kind of background only: a clip with no low rumble next to one full of it reads as a cut (birds, round8)
+      m = np.median(list(lowb.values())); ids = [k for k in ids if abs(lowb[k] - m) < 6] or ids
     if len(ids) < 2: print(c['id'], 'no long clips'); continue
     for k in range(c.get('n', 1)):
       n = int(SR * c['dur']); xf = int(SR * 2); y = chain(eq_match([steady(clips[i]) for i in ids]), n + xf, np.random.default_rng(1209 + k), xf=int(SR * 3))
