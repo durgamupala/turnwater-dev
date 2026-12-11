@@ -169,6 +169,13 @@
    "code": [
     "agole tools/turnwater/life"
    ]
+  },
+  "sound": {
+   "thread": "Build sound pipeline",
+   "branch": "claude/project-thread-3m375p",
+   "code": [
+    "tools/pipes/sound"
+   ]
   }
  },
  "categories": [
@@ -1150,7 +1157,7 @@
     ]
    },
    "passing": [],
-   "note": "minds/ (11 Dec): World Clock inventions (open_invention v2 works[].build) -> from_engine.py layout -> physics_gate.py (complete build + working physics: contact, fasteners fit, joint shear, topple, circuits with electrode-potential cells, electromagnet pull, lenses, gears, logic truth tables, sound/sight reach; every claim recomputed) -> build.py glb with real bolts/pins/lashings and graded scans -> sheen/patches/use_gate. 40-day run (after engine + layout fixes, 11 Dec 14:30 UTC): all 17 minds works pass physics, build, sheen and patches; hand devices era I tally store .. era VI sky-cable end mast (span: line sag pull, guys, anchors, mast buckling). Pod field shots and material photo bar still pending, so nothing is 'passing' yet. Thinking machines proper appear once a people has metals.",
+   "note": "minds/ (11 Dec): World Clock inventions (open_invention v2 works[].build) -> from_engine.py layout -> physics_gate.py (complete build + working physics: contact, fasteners fit, joint shear, topple, circuits with electrode-potential cells, electromagnet pull, lenses, gears, logic truth tables, sound/sight reach; every claim recomputed) -> build.py glb with real bolts/pins/lashings and graded scans -> sheen/patches/use_gate. 40-day run (after engine + layout fixes, 11 Dec 14:30 UTC): all 17 minds works pass physics, build, sheen and patches; hand devices era I tally store .. era VI sky-cable end mast (span: line sag pull, guys, anchors, mast buckling). Pod field shots and material photo bar still pending, so nothing is 'passing' yet. Thinking machines proper appear once a people has metals. Era VII spark radio station (11 Dec): dipole frequency, Paschen gap, induction-coil charge, hammer rate, tuned crystal receiver, Friis reach; physics/sheen/patches/world PASS on CPU, pod gates pending.",
    "gates_extra": [
     "minds/physics_gate.py (never judged by resemblance)"
    ]
@@ -1282,9 +1289,9 @@
    "id": "audio",
    "group": "Sound",
    "name": "Sound: ambience, foley, voices",
-   "owner": "NEW",
+   "owner": "sound",
    "also": [],
-   "status": "no_pipeline",
+   "status": "in_progress",
    "priority": 1,
    "items": {
     "P": [
@@ -1307,8 +1314,15 @@
      "city bed, jets, devices"
     ]
    },
-   "passing": [],
-   "note": "ITEM_CHECKLIST wants working music in cars etc.; every use verb needs a sound. No pipeline or real-recording bar yet.",
+   "passing": [
+    "amb_wind_ridge",
+    "amb_river_stream",
+    "amb_birds_dawn",
+    "fs_gravel",
+    "ship_whistle",
+    "kettle_boil"
+   ],
+   "note": "Sound pipeline: real CC0/CC-BY recordings route + own synthesis + original music; gates vs held-out real recordings (loudness, seams, spectrum, CLAP) plus sheet eye check. Passing = round12 gates + eye check, 11 Dec. ITEM_CHECKLIST wants working music in cars etc.; every use verb needs a sound.",
    "gates_extra": []
   },
   {

@@ -1,0 +1,165 @@
+{
+ "id": "v3_reed_mere_botafi",
+ "name": "botafi",
+ "size": 1.247,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "fired clay pottery surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01",
+  "materials": {
+   "clay": {
+    "query": "fired clay pottery surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P1"
+    ]
+   },
+   "bone": {
+    "query": "old bone surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P2"
+    ]
+   }
+  }
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   1.247,
+   0.8,
+   0.8
+  ],
+  "mass_kg": 34.04,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "fired clay ring",
+     "material": "fired_clay",
+     "form": "ring",
+     "mass_kg": 30.032,
+     "shape": "disc",
+     "c": [
+      0.5,
+      0,
+      0.4
+     ],
+     "r": 0.4,
+     "t": 0.03,
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "bore": 0.052
+    },
+    {
+     "id": "P2",
+     "name": "bone axle",
+     "material": "bone",
+     "form": "rod",
+     "mass_kg": 4.005,
+     "shape": "rod",
+     "p0": [
+      -0.6,
+      0,
+      0.4
+     ],
+     "p1": [
+      0.6,
+      0,
+      0.4
+     ],
+     "r": 0.02365
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      0.8
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "bast_fibre",
+     "wraps": 4,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    }
+   ],
+   "function": {
+    "kind": "toil_x",
+    "toil_x": 12.5
+   },
+   "bowl_c": "base",
+   "densities": {
+    "fired_clay": 2000,
+    "bone": 1900
+   },
+   "uses": [
+    {
+     "kind": "cut",
+     "at": [
+      0.0,
+      0.0,
+      0.6400000000000001
+     ]
+    },
+    {
+     "kind": "pull",
+     "at": [
+      0.0,
+      0.0,
+      0.6400000000000001
+     ]
+    }
+   ]
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "a wheel turns sliding into rolling at the hub",
+  "how": "make P1: thrown and fired fired clay into a ring (radius 0.4, thickness 0.03, bore 0.052, solid True); make P2: broken to length bone into a rod (length 1.2, diameter 0.0473); join P2 to P1: lashing",
+  "does": "cuts toil 12x",
+  "numbers": {}
+ },
+ "engine": {
+  "need": "toil_x",
+  "gaps_closed": {
+   "loads": 0.129
+  },
+  "people": "Hunu",
+  "place": "reed_mere",
+  "materials": [
+   "bone",
+   "fired_clay"
+  ],
+  "kind": "invention",
+  "name": "botafi"
+ }
+}

@@ -108,7 +108,7 @@ def spec(D):
   out = {'id': D['id'], 'name': D['name'], 'size': round(max(ext, tl + 2 * (wl + 0.6)), 2), 'tris': 200000, 'engine': {},
          'prompt': '(invention: built from its own parts; no concept photo, no real-world look-alike)', 'avoid': [],
          'photo': {'material_query': 'white painted aluminium panel close up', 'control_query': 'industrial metal tank', 'control_scan': 'wooden_ladder', 'invention': True},
-         'fit': {'form': 'assembly', 'item_type': 'space_station', 'shape_bar': 'novel', 'bbox_m': [round(ext, 2), round(tl + 2 * (wl + 0.6), 2), round(zt + 1.2 + rl, 2)],
+         'fit': {'form': 'assembly', 'item_type': 'space_station', 'world_kind': 'orbital', 'shape_bar': 'novel', 'bbox_m': [round(ext, 2), round(tl + 2 * (wl + 0.6), 2), round(zt + 1.2 + rl, 2)],
                  'density': 2700, 'mass_kg': D.get('mass_kg', 60000), 'payload_kg': crew * 100, 'tol': {'size': 0.2, 'mass': 0.8},
                  'uses': ['board', 'sleep', 'eat', 'drink', 'look_out', 'dock', 'open'], 'features': ['hatch', 'window', 'light', 'radio', 'air_supply', 'galley', 'toilet'],
                  'contents': [{'id': 'water_store', 'kind': 'drink', 'name': 'drinking water bags', 'uses': ['open', 'pour', 'drink']},

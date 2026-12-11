@@ -451,7 +451,7 @@ if os.environ.get('GAP') and not STUDIO:
   if 'GP_MIX' in globals(): del GP_MIX
   if os.environ.get('GAP_CLIFF', 'namaqualand_cliff_02') != 'none':
     cn_ = os.environ.get('GAP_CLIFF', 'namaqualand_cliff_02'); cd_ = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), 'models', cn_)
-    fj_ = json.loads(_u3.urlopen(_u3.Request('https://api.polyhaven.com/files/' + cn_, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read())['gltf']['2k']['gltf']
+    fj_ = json.loads(_u3.urlopen(_u3.Request('https://api.polyhaven.com/files/' + cn_, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read())['gltf']; fj_ = (fj_.get(os.environ.get('GAP_RES', '4k')) or fj_['2k'])['gltf']   # scans are scaled up 3-5x: 2k read soft next to a crisp subject (paste focus x3)
     for rel_, url_ in [(os.path.basename(fj_['url']), fj_['url'])] + [(k, v['url']) for k, v in fj_['include'].items()]:
       p_ = os.path.join(cd_, rel_); os.makedirs(os.path.dirname(p_), exist_ok=True)
       if not os.path.exists(p_): open(p_, 'wb').write(_u3.urlopen(_u3.Request(url_, headers={'User-Agent': 'tidewright-pipeline'}), timeout=300).read())
@@ -489,13 +489,56 @@ if os.environ.get('GAP') and not STUDIO:
       vs_ = _np.array([tuple(v.co) for v in cl_.data.vertices], _np.float32); ta2_ = vs_[:, 0] * A_.x + vs_[:, 1] * A_.y
       face_ = float(ta2_.min()) if sgn_ > 0 else float(ta2_.max()); dd_ = float(ta2_.max() - ta2_.min())
       tw_ = ta2_ + (edge_ + sgn_ * 0.3 - face_); tb2_ = vs_[:, 0] * B_.x + vs_[:, 1] * B_.y; ld0_, ld1_ = sorted((edge_, t1_ if sgn_ > 0 else t0_))
-      fp_ = (tw_ > ld0_) & (tw_ < ld1_) & (_np.abs(tb2_) < wb_ / 2)   # rock under the landing's footprint carries it
+      cb_ = 1.0 if (cv_.x * B_.x + cv_.y * B_.y) >= 0 else -1.0; inl_ = (tw_ > ld0_) & (tw_ < ld1_); sh_ = 0.0
+      if inl_.sum() > 50:   # the rock must reach out in front of the landing (lens side), or the landing floats over the plate's valley
+        fz_ = inl_ & (_np.abs(tb2_) < wb_ / 2); zt_ = float(_np.percentile(vs_[fz_ if fz_.sum() > 50 else inl_, 2], 95)); nt_ = inl_ & (vs_[:, 2] > zt_ - 1.0)   # rock at the landing's level, not the cliff foot far below
+        ex_ = float((cb_ * tb2_[nt_ if nt_.sum() > 20 else inl_]).max()); sh_ = max(0.0, wb_ / 2 + float(os.environ.get('GAP_FRONT', '3')) - ex_) * cb_; tb2_ = tb2_ + sh_
+      print('GAP_FRONT', sgn_, 'inl', int(inl_.sum()), 'shift', round(sh_, 2), 'wb', round(wb_, 2)); fp_ = inl_ & (_np.abs(tb2_) < wb_ / 2)   # rock under the landing's footprint carries it
       top_ = float(_np.percentile(vs_[fp_, 2], float(os.environ.get('GAP_SEAT_PCT', '95')))) if fp_.sum() > 50 else float(vs_[:, 2].max())
       top_ += float(os.environ.get('GAP_SEAT', '0.3'))   # the landing is set into the rock, not perched on its highest bump
-      cl_.location = o2_ + A_ * (edge_ + sgn_ * 0.3 - face_) + mathutils.Vector((0, 0, zg0_ + SINK - top_))
+      cl_.location = o2_ + A_ * (edge_ + sgn_ * 0.3 - face_) + B_ * sh_ + mathutils.Vector((0, 0, zg0_ + SINK - top_))
       bpy.ops.mesh.primitive_plane_add(size=1); gr_ = bpy.context.object; gr_.name = 'gap_ground'; gr_['tw_aux'] = 1; gr_.scale = (back_, across_ * 0.9, 1)
       gr_.rotation_euler.z = math.atan2(A_.y, A_.x); gr_.location = o2_ + A_ * (edge_ + sgn_ * (0.3 + dd_ * 0.55 + back_ / 2)) + mathutils.Vector((0, 0, zg0_ + SINK - 0.2)); gr_.data.materials.append(mr_)
       print('GAP_CLIFF', sgn_, 'scale', round(sc0_, 2), 'depth', round(dd_, 1), 'height', round(ht_ * sc0_, 1), 'at', [round(x, 1) for x in cl_.location])
+      # rubble (11 Dec): a landing cast into rock sits among loose stones and chippings, not on a clean line (paste base
+      # edge 16% broken). Real scanned stones (GAP_RUBBLE_SET, default namaqualand_stones_01 = same geology as the cliff)
+      # dropped onto the rock along the lens-side and gap-side foot of each landing; GAP_RUBBLE=0 turns it off.
+      NR_ = int(os.environ.get('GAP_RUBBLE', '14'))
+      if NR_ > 0:
+        if 'RUB_' not in globals():
+          rn_ = os.environ.get('GAP_RUBBLE_SET', 'namaqualand_stones_01'); rd_ = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), 'models', rn_)
+          rj_ = json.loads(_u3.urlopen(_u3.Request('https://api.polyhaven.com/files/' + rn_, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read())['gltf']['2k']['gltf']
+          for rel_, url_ in [(os.path.basename(rj_['url']), rj_['url'])] + [(k, v['url']) for k, v in rj_['include'].items()]:
+            p_ = os.path.join(rd_, rel_); os.makedirs(os.path.dirname(p_), exist_ok=True)
+            if not os.path.exists(p_): open(p_, 'wb').write(_u3.urlopen(_u3.Request(url_, headers={'User-Agent': 'tidewright-pipeline'}), timeout=300).read())
+          b0_ = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(rd_, os.path.basename(rj_['url'])))
+          new_ = set(bpy.data.objects) - b0_; RUB_ = []
+          for o in new_:
+            if o.type != 'MESH': continue
+            mw_ = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw_
+            bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+            bpy.ops.object.transform_apply(location=False, rotation=True, scale=True); bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
+            o.hide_render = True; o['tw_aux'] = 1; RUB_.append(o)
+          for o in new_:
+            if o.type != 'MESH': bpy.data.objects.remove(o)
+          RUB_ = [o for o in RUB_ if o.data.polygons] or None
+        if RUB_:
+          import random as _rnd; bpy.context.view_layer.update(); rng_ = _rnd.Random(77 + sgn_); cb2_ = 1.0 if (cv_.x * B_.x + cv_.y * B_.y) >= 0 else -1.0
+          la_, lb_ = sorted((edge_, t1_ if sgn_ > 0 else t0_)); dg_ = bpy.context.evaluated_depsgraph_get(); hid_ = [o for o in bpy.data.objects if o.name in subj_ and not o.hide_render]
+          for o in hid_: o.hide_set(True)
+          for k_ in range(NR_):
+            if k_ < NR_ * 0.7: ta3_ = rng_.uniform(la_, lb_); tb3_ = cb2_ * (wb_ / 2 + rng_.uniform(-0.05, 0.35))   # lens-side foot
+            else: ta3_ = edge_ - sgn_ * rng_.uniform(-0.05, 0.3); tb3_ = rng_.uniform(-wb_ / 2, wb_ / 2)          # gap-side foot
+            xy3_ = o2_ + A_ * ta3_ + B_ * tb3_
+            mi_ = cl_.matrix_world.inverted(); o3_ = mi_ @ mathutils.Vector((xy3_.x, xy3_.y, zg0_ + 3.0)); d3v_ = (mi_.to_3x3() @ mathutils.Vector((0, 0, -1))).normalized()
+            hit_, loc_, nor_, _i = cl_.ray_cast(o3_, d3v_)   # the cliff only (the bounce plane and the gap ground sit in the way)
+            if not hit_: continue
+            loc_ = cl_.matrix_world @ loc_
+            if loc_.z < zg0_ - 2.5: continue
+            src_ = rng_.choice(RUB_); st_ = src_.copy(); st_.hide_render = False; bpy.context.collection.objects.link(st_)
+            d3_ = max(src_.dimensions); sz_ = rng_.uniform(0.25, 0.7) * (1.0 if k_ % 4 else 1.5); st_.scale = (sz_ / max(d3_, 1e-3),) * 3
+            st_.rotation_euler = (rng_.uniform(-0.3, 0.3), rng_.uniform(-0.3, 0.3), rng_.uniform(0, 6.28)); st_.location = loc_ + mathutils.Vector((0, 0, sz_ * 0.15))
+          for o in hid_: o.hide_set(False)
   print('GAP', round(g0_, 2), round(g1_, 2), 'axis', [round(A_.x, 2), round(A_.y, 2)])
 # Camera metering (10 Dec: field controls - real scans through this shot - read dark and flat vs real outdoor photos,
 # luma z -1.4..-2.9, contrast z -1.8..-3.3, because a fixed exposure from measured irradiance is not how a photo is
