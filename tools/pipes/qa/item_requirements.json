@@ -1334,6 +1334,31 @@
      "cutlery"
     ]
    }
+  },
+  "laundry_hamper": {
+   "uses": [
+    "open",
+    "store",
+    "carry"
+   ],
+   "contents_any": {
+    "tool": [
+     "clothes",
+     "laundry"
+    ]
+   }
+  },
+  "spinning_wheel": {
+   "uses": [
+    "spin",
+    "press"
+   ],
+   "contents_any": {
+    "tool": [
+     "wool",
+     "yarn"
+    ]
+   }
   }
  },
  "brands": [

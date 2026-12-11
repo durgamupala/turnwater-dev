@@ -2162,6 +2162,97 @@ elif RECIPE in ('microwave', 'dishwasher'):
     n = content('tablets', 'box of dishwasher tablets', 'tool', ['open', 'hold', 'wash'], ROOT, (Wd / 2 - 0.1, 0.05, Ht + 0.02))
     mesh_obj(n.name + '_box', bm_box(0.12, 0.08, 0.1, (0, 0, 0.05), bevel=0.002), mat_once('tabbox', lambda: flat_mat('tablet box card', (0.2, 0.5, 0.35), rough=0.5)), parent=n)
     META.update(era='VI', type='dishwasher', mass_kg=45, power_w=1900, front=[0, -1])
+elif RECIPE == 'laundry_hamper':
+  # era V-VI woven laundry hamper 0.50 x 0.36 x 0.60: willow-weave walls with a real wall thickness (hollow), bound
+  # rim, hinged lid, worn clothes heaped inside.
+  parts = []; wk = label_mat('hamper wicker weave', 'wicker_weave', rough=0.7, spec=0.3); wk['tile'] = 0.15   # ~1 cm strands, as real willow work
+  rimm = scan_mat('rim cane binding', 'fine_grained_wood', '1k', rough_min=0.55, sat=0.8, target=(0.50, 0.38, 0.22))
+  Wd, Dp, Ht, t_ = 0.50, 0.36, 0.60, 0.012
+  def tbox(w, d, h, z0):
+    b = bm_box(w, d, h, (0, 0, z0 + h / 2), bevel=0.01, seg=2)
+    for v in b.verts: f_ = 1 - 0.06 * (1 - (v.co.z - z0) / h); v.co.x *= f_; v.co.y *= f_   # tapers a little toward the base
+    b.normal_update(); bmesh.ops.delete(b, geom=[f for f in b.faces if f.normal.z > 0.9 and f.calc_center_median().z > z0 + h - 0.005], context='FACES'); return b
+  sh = tbox(Wd, Dp, Ht - 0.01, 0.01); inn = tbox(Wd - 2 * t_, Dp - 2 * t_, Ht - 0.01 - t_, 0.01 + t_); bmesh.ops.reverse_faces(inn, faces=inn.faces[:]); bm_merge(sh, inn)
+  parts.append(mesh_obj(ID + '_body', sh, wk))
+  rb_ = bmesh.new()   # bound rim: four cane strips over the wall top
+  for (sx_, sy_, c_) in ((Wd + 0.008, t_ + 0.012, (0, -(Dp / 2 - t_ / 2), Ht - 0.01)), (Wd + 0.008, t_ + 0.012, (0, Dp / 2 - t_ / 2, Ht - 0.01)), (t_ + 0.012, Dp - t_, (-(Wd / 2 - t_ / 2), 0, Ht - 0.01)), (t_ + 0.012, Dp - t_, (Wd / 2 - t_ / 2, 0, Ht - 0.01))):
+    bm_merge(rb_, bm_box(sx_, sy_, 0.02, c_, bevel=0.006, seg=2))
+  parts.append(mesh_obj(ID + '_rim', rb_, rimm))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_box(0.04, 0.04, 0.012, (sx * (Wd / 2 - 0.05), sy * (Dp / 2 - 0.05), 0.006), bevel=0.004), rimm))
+  finish_static(parts)
+  ld = empty(ID + '_lid', (0, Dp / 2 + 0.008, Ht), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'open_deg': -100, 'mass_kg': 0.6})   # pin just behind the rim so the lid clears it
+  mesh_obj(ld.name + '_top', bm_box(Wd + 0.01, Dp + 0.01, 0.025, (0, -(Dp + 0.01) / 2, 0.0125), bevel=0.01, seg=3), wk, parent=ld)
+  kn_ = mesh_obj(ld.name + '_knob', bm_lathe([(0, 0), (0.015, 0), (0.018, 0.015), (0, 0.022)], 16), rimm, parent=ld); kn_.location = (0, -Dp + 0.04, 0.025)
+  use_point('open', (0, -Dp / 2 - 0.45, 1.0), 'open', target='lid', reach=0.5, look_at=[0, 0, 0.3])
+  use_point('store', (0, 0, 0.3), 'store', volume_l=round((Wd - 2 * t_) * (Dp - 2 * t_) * (Ht - 0.03) * 1000 * 0.94), holds='laundry')
+  use_point('carry', (0, 0, Ht), 'carry', grip='two_hands', mass_full_kg=7)
+  n = content('laundry', 'worn clothes to wash', 'tool', ['hold', 'wash', 'wear'], ROOT, (0, 0, 0.01 + t_))
+  for k in range(4):   # crumpled garments: subdivided slabs pushed around by noise, heaped
+    w_, d_ = rnd.uniform(0.25, 0.36), rnd.uniform(0.18, 0.26); z_ = k * 0.04
+    g_ = bm_box(w_, d_, 0.035, (rnd.uniform(-0.05, 0.05), rnd.uniform(-0.03, 0.03), z_ + 0.0175), bevel=0.012, seg=2)
+    bmesh.ops.subdivide_edges(g_, edges=g_.edges[:], cuts=3, use_grid_fill=True)
+    for v in g_.verts:
+      v.co += Vector((0, 0, 0.012 * noise.noise(v.co * 9 + Vector((k, 0, 0)))))
+      v.co.z = max(v.co.z, 0.0006 + (0 if k == 0 else 0.0)); v.co.x = max(-(Wd / 2 - t_ - 0.03), min(Wd / 2 - t_ - 0.03, v.co.x)); v.co.y = max(-(Dp / 2 - t_ - 0.03), min(Dp / 2 - t_ - 0.03, v.co.y))
+    if k == 0:
+      for v in g_.verts: v.co.z = max(v.co.z, 0.0)
+    mesh_obj(n.name + '_g%d' % k, g_, scan_mat('laundry %d' % k, ('cotton_jersey', 'denim_fabric', 'terry_cloth', 'stretch_poplin')[k], '1k', rough_min=0.8, sat=0.7, target=((0.75, 0.2, 0.18), (0.2, 0.28, 0.45), (0.85, 0.85, 0.82), (0.3, 0.5, 0.35))[k]), parent=n)
+  META.update(era='VI', type='laundry_hamper', mass_kg=2.5, front=[0, -1])
+
+elif RECIPE == 'spinning_wheel':
+  # era III treadle spinning wheel (slant-free "Saxony" type, original proportions): slotted bench on three splayed
+  # legs, spoked drive wheel on a crank axle, treadle + footman, flyer and bobbin between the maidens, drive band,
+  # distaff dressed with wool, yarn on the bobbin. The spinner sits on a stool at the treadle.
+  parts = []; wood = scan_mat('wheel wood', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8, target=(0.42, 0.29, 0.17))
+  iron = flat_mat('crank iron', (0.08, 0.075, 0.07), rough=0.6, metal=0.0)
+  wool = scan_mat('wool roving', 'curly_teddy_natural', '1k', rough_min=0.85, sat=0.5, target=(0.82, 0.78, 0.68)); yarnm = scan_mat('spun yarn', 'wool_boucle', '1k', rough_min=0.85, sat=0.5, target=(0.75, 0.70, 0.60))
+  zb = 0.40; WX = 0.2; WZ = 0.66; RW = 0.27
+  for sy in (-1, 1): parts.append(mesh_obj(ID + '_rail%d' % sy, bm_box(0.92, 0.04, 0.04, (0, sy * 0.06, zb + 0.02), bevel=0.006), wood, grain=0))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_end%d' % sx, bm_box(0.04, 0.08, 0.04, (sx * 0.44, 0, zb + 0.02), bevel=0.006), wood, grain=1))
+  for (a, b) in (((0.4, -0.06, zb), (0.47, -0.17, 0)), ((0.4, 0.06, zb), (0.47, 0.17, 0)), ((-0.44, 0, zb), (-0.56, 0, 0))):
+    parts.append(mesh_obj(ID + '_leg%d' % len(parts), bm_taper_leg(a, b, 0.036, 0.028, round_=True, seg=14), wood, grain=2))
+  for sy in (-1, 1): parts.append(mesh_obj(ID + '_upright%d' % sy, bm_taper_leg((WX, sy * 0.06, zb + 0.04), (WX, sy * 0.06, WZ + 0.03), 0.032, 0.028, round_=True, seg=14), wood, grain=2))
+  for sx_, nm_ in ((-0.45, 'maidenA'), (-0.27, 'maidenB')): parts.append(mesh_obj(ID + '_' + nm_, bm_taper_leg((sx_, 0.0, zb + 0.075), (sx_, 0.0, 0.66), 0.03, 0.024, round_=True, seg=14), wood, grain=2))
+  parts.append(mesh_obj(ID + '_mother', bm_box(0.26, 0.05, 0.035, (-0.36, 0, zb + 0.0575), bevel=0.006), wood, grain=0))
+  dst = bm_taper_leg((-0.36, 0.11, zb + 0.06), (-0.36, 0.11, 1.05), 0.02, 0.014, round_=True, seg=10); parts.append(mesh_obj(ID + '_distaff', dst, wood, grain=2))
+  parts.append(mesh_obj(ID + '_distaff_arm', bm_box(0.05, 0.08, 0.02, (-0.36, 0.095, zb + 0.05), bevel=0.004), wood))
+  finish_static(parts)
+  wh = empty(ID + '_wheel', (WX, 0, WZ), ROOT, {'use': 'spin', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 360], 'driven_by': 'treadle', 'ratio_flyer': 8})
+  rim2 = bmesh.new(); rows = []
+  for k in range(73):
+    a = 2 * math.pi * k / 72; rows.append([rim2.verts.new((r_ * math.cos(a), y_, r_ * math.sin(a))) for (r_, y_) in ((RW - 0.03, -0.014), (RW, -0.012), (RW + 0.004, 0.0), (RW, 0.012), (RW - 0.03, 0.014))])
+  for k in range(72):
+    for i in range(5): rim2.faces.new((rows[k][i], rows[k][(i + 1) % 5], rows[k + 1][(i + 1) % 5], rows[k + 1][i]))
+  mesh_obj(ID + '_wheel_rim', rim2, wood, parent=wh, grain=None)
+  mesh_obj(ID + '_wheel_hub', bm_taper_leg((0, -0.04, 0), (0, 0.04, 0), 0.07, 0.07, round_=True, seg=20), wood, parent=wh)
+  for k in range(10):
+    a = 2 * math.pi * k / 10; mesh_obj(ID + '_wheel_spoke%d' % k, bm_taper_leg((0.03 * math.cos(a), 0, 0.03 * math.sin(a)), ((RW - 0.028) * math.cos(a), 0, (RW - 0.028) * math.sin(a)), 0.02, 0.014, round_=True, seg=10), wood, parent=wh)
+  mesh_obj(ID + '_wheel_axle', bm_taper_leg((0, -0.095, 0), (0, 0.12, 0), 0.012, 0.012, round_=True, seg=10), iron, parent=wh)
+  mesh_obj(ID + '_wheel_crank', bm_box(0.012, 0.012, 0.06, (0, 0.11, -0.03), bevel=0.003), iron, parent=wh)
+  tr = empty(ID + '_treadle', (-0.3, 0.1, 0.045), ROOT, {'use': 'press', 'joint': 'hinge', 'axis': [0, 1, 0], 'closed_deg': 0, 'open_deg': 12, 'drives': 'wheel', 'press': 'foot'})
+  mesh_obj(ID + '_treadle_board', bm_box(0.42, 0.13, 0.022, (0.21, 0, 0), bevel=0.005), wood, parent=tr, grain=0)
+  mesh_obj(ID + '_treadle_pin', bm_taper_leg((0, -0.07, 0), (0, 0.07, 0), 0.02, 0.02, round_=True, seg=10), iron, parent=tr)
+  for sy in (0.03, 0.17): parts.append(mesh_obj(ID + '_treadle_block%d' % int(sy * 100), bm_box(0.04, 0.03, 0.035, (-0.3, sy, 0.0175), bevel=0.004), wood)); parts[-1].parent = ROOT
+  fm = empty(ID + '_footman', (0.12, 0.1, 0.06), ROOT, {'joint': 'follow', 'between': ['treadle', 'wheel_crank']})
+  mesh_obj(ID + '_footman_rod', bm_taper_leg((0, 0, 0), (WX - 0.12, 0.012, WZ - 0.06 - 0.06), 0.016, 0.014, round_=True, seg=10), wood, parent=fm)
+  fl = empty(ID + '_flyer', (-0.335, 0, 0.61), ROOT, {'use': 'spin', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [0, 360], 'driven_by': 'wheel'})
+  mesh_obj(ID + '_flyer_shaft', bm_taper_leg((-0.12, 0, 0), (0.13, 0, 0), 0.01, 0.01, round_=True, seg=10), iron, parent=fl)
+  mesh_obj(ID + '_flyer_whorl', bm_taper_leg((0.09, 0, 0), (0.115, 0, 0), 0.07, 0.07, round_=True, seg=20), wood, parent=fl)   # whorl outside the maiden
+  for sy in (-1, 1): mesh_obj(ID + '_flyer_arm%d' % sy, bm_tube([Vector((-0.06, 0, 0)), Vector((-0.06, sy * 0.05, 0)), Vector((0.02, sy * 0.05, 0))], 0.006, 8), wood, parent=fl)
+  n = content('yarn', 'spun wool yarn on the bobbin', 'tool', ['hold', 'knit', 'weave'], fl, (0, 0, 0), threaded=True)
+  mesh_obj(n.name + '_bobbin', bm_taper_leg((-0.045, 0, 0), (0.03, 0, 0), 0.03, 0.03, round_=True, seg=16), wood, parent=n)
+  mesh_obj(n.name + '_wound', bm_taper_leg((-0.04, 0, 0), (0.025, 0, 0), 0.062, 0.062, round_=True, seg=24), yarnm, parent=n)
+  nw = content('wool', 'combed wool on the distaff', 'tool', ['spin', 'hold'], ROOT, (-0.36, 0.11, 0.78), threaded=True)
+  wb = bm_lathe([(0.012, 0.0), (0.06, 0.04), (0.075, 0.12), (0.06, 0.2), (0.03, 0.25), (0.012, 0.26)], 32, lambda t, z, r: r * (1 + 0.15 * noise.noise(Vector((math.cos(t) * 3, math.sin(t) * 3, z * 12)))))
+  mesh_obj(nw.name + '_roving', wb, wool, parent=nw)
+  # drive band: a loop of cord from the wheel's groove round the whorl
+  bd = bmesh.new(); pts = [Vector((WX + RW * math.cos(a), 0, WZ + RW * math.sin(a))) for a in np.linspace(math.radians(110), math.radians(250), 12)]
+  pts = pts + [Vector((-0.2325 - 0.034 * math.cos(a), 0, 0.61 - 0.034 * math.sin(a) * -1)) for a in np.linspace(math.radians(-70), math.radians(70), 6)] + [pts[0]]
+  parts2 = mesh_obj(ID + '_band', bm_tube(pts, 0.0018, 6, caps=False), flat_mat('drive band cotton cord', (0.85, 0.82, 0.74), rough=0.8)); parts2.parent = ROOT
+  use_point('spin', (-0.05, -0.45, 0), 'spin', facing=[0, 1], chair_slot=True, seat_h=0.45, target='wheel')
+  use_point('treadle', (-0.05, 0.1, 0.06), 'press', target='treadle', press='foot')
+  META.update(era='III', type='spinning_wheel', mass_kg=7, front=[0, -1], makes='woollen yarn from combed fleece')
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 

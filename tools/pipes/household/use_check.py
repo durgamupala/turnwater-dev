@@ -172,6 +172,9 @@ for c in cn:
   if tw(c).get('hangs'):   # hung or draped things: their top must touch what holds them (hook on the rail, throw on the arm)
     top = P[P[:, 2] > P[:, 2].max() - 0.01]; ds = [(OB.find_nearest(Vector(q))[0] - Vector(q)).length if OB.find_nearest(Vector(q))[0] else 1.0 for q in top[:: max(1, len(top) // 24)]]
     r = {'hang_gap_m': round(float(min(ds)), 4), 'pass': bool(min(ds) <= 0.012)}
+  if tw(c).get('threaded'):   # threaded on a stick/shaft (wool on a distaff, yarn on a flyer bobbin): it must touch its holder somewhere
+    ds = [(OB.find_nearest(Vector(q))[0] - Vector(q)).length if OB.find_nearest(Vector(q))[0] else 1.0 for q in P[:: max(1, len(P) // 400)]]
+    r = {'hold_gap_m': round(float(min(ds)), 4), 'pass': bool(min(ds) <= 0.012)}
   rep['checks']['content_' + tw(c)['id']] = r
 rep['verdict'] = 'PASS' if all(c.get('pass', True) for c in rep['checks'].values()) else 'FIX'
 json.dump(rep, open(OUT, 'w'), indent=1); print('USE_CHECK', rep['verdict'], json.dumps(rep['checks'])[:600])

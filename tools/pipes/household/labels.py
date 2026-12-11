@@ -126,3 +126,19 @@ def rug():
   img = img * (0.92 + 0.08 * np.clip(fbm(H, W, 43, 3, 3), -1, 1))[..., None]   # gentle wear / soiling
   Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7)).save(os.path.join(OUT, 'rug_weave.png')); print('LABEL rug_weave')
 painting(); rug()
+def wicker():
+  # over-under basket weave of round willow/rattan strands, 1024 px = one tile; strands shaded round, gaps dark
+  N = 1024; S = 64; img = np.zeros((N, N, 3), np.float32); y, x = np.mgrid[0:N, 0:N].astype(np.float32)
+  base = np.array((176, 140, 92), np.float32); g = np.random.default_rng(9)
+  u = (x % S) / S; v = (y % S) / S; cu = (x // S).astype(int); cv = (y // S).astype(int)
+  horiz = ((cu + cv) % 2 == 0)                                   # which strand is on top in this cell
+  prof_h = np.sin(np.pi * v) ** 0.6; prof_v = np.sin(np.pi * u) ** 0.6
+  along_h = 0.85 + 0.15 * np.sin(np.pi * u); along_v = 0.85 + 0.15 * np.sin(np.pi * v)   # strand dips where it goes under
+  sh = np.where(horiz, prof_h * along_h, prof_v * along_v)
+  gap = np.where(horiz, v < 0.06, u < 0.06) | np.where(horiz, v > 0.94, u > 0.94)
+  tone = 1 + 0.12 * np.asarray(Image.fromarray(g.normal(0, 1, (N // S, N // S)).astype(np.float32)).resize((N, N), Image.NEAREST))
+  grain = g.normal(0, 1, (N, N)).astype(np.float32); grain = (grain + np.roll(grain, 1, 1) + np.roll(grain, -1, 1) + np.roll(grain, 2, 1)) / 2   # streaks along the strand
+  img = base[None, None, :] * (0.35 + 0.65 * sh)[..., None] * tone[..., None] + 8 * grain[..., None]
+  img[gap] *= 0.35
+  Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)).save(os.path.join(OUT, 'wicker_weave.png')); print('LABEL wicker_weave')
+wicker()

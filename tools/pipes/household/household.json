@@ -1091,6 +1091,40 @@
    "density": 650,
    "room": "modern",
    "place": "wall"
+  },
+  {
+   "id": "laundry_hamper",
+   "recipe": "laundry_hamper",
+   "name": "woven laundry hamper",
+   "era": "VI",
+   "photo_query": "wicker laundry hamper with lid | woven laundry basket",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "wall"
+  },
+  {
+   "id": "spinning_wheel",
+   "recipe": "spinning_wheel",
+   "name": "treadle spinning wheel",
+   "era": "III",
+   "photo_query": "antique treadle spinning wheel | saxony spinning wheel",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor"
   }
  ]
 }
