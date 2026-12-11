@@ -129,5 +129,25 @@
   "step_over_max_m": 0.45,
   "tread_min_m": 0.2,
   "stile_note": "stone step stiles: treads 0.25-0.35 m out, rises 0.3-0.4 m (field survey practice; ESTIMATE from published stile guides)"
+ },
+ "roads": {
+  "crr_iron_on_setts": 0.015,
+  "crr_iron_on_earth": 0.08,
+  "crr_note": "rolling resistance of iron-tyred carts: ~1/60-1/80 on good setts, 1/10-1/15 on soft earth roads (ESTIMATE from 19th-century traction tests: Morin 1839, Dupuit 1837)",
+  "horse_pull_n": 670.0,
+  "horse_note": "a horse sustains ~1 hp at ~1.1 m/s, ~670 N pull (Watt 33,000 ft lbf/min)",
+  "cart_kg": 2000.0,
+  "tyre_contact_m": [
+   0.06,
+   0.05
+  ],
+  "impact": 1.5,
+  "crossfall_min": 0.02,
+  "crossfall_max": 0.05,
+  "kerb_up_min": 0.075,
+  "kerb_up_max": 0.15,
+  "gap_max_m": 0.02,
+  "step_max_m": 0.012,
+  "surface_note": "joints and lips a heel, hoof or wheelchair wheel catches on: 20 mm gap, 12 mm lip (ESTIMATE from footway trip-hazard practice, 10-25 mm)"
  }
 }

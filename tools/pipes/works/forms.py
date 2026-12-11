@@ -927,7 +927,61 @@ def dry_stone_wall():
   print('WORKS_WALL %d courses %s m, base %.2f top %.2f, stile treads at courses %s' % (nc, [round(h_, 2) for h_ in hcs], b0, bt, steps))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era V sett-paved street
+def sett_road():
+  """a street section paved in granite setts (original layout): a crowned carriageway of setts in courses across the
+  road, joints broken course to course, on a bedded sub-base; sett channels each side falling to the kerb; granite
+  kerbs with an upstand; flagstone footways falling gently to the road."""
+  L, Wc, wf = F['road_l'], F['carriage_w'], F['footway_w']; cf = F['crossfall']; ff = F['footway_fall']
+  sl, sw, sd = F['sett_l'], F['sett_w'], F['sett_d']; jt = F['joint']; zb = F['base_t']; up = F['kerb_up']; kw = F['kerb_w']
+  base = _mat('ballast', None, 'rock_boulder_dry', 1.5, target=(0.16, 0.15, 0.13), contrast=0.6)
+  sett_m = [_mat('sett_a', None, 'rock_boulder_dry', 0.5, target=(0.22, 0.21, 0.2), contrast=0.5, rough=0.7),
+            _mat('sett_b', None, 'rock_face_03', 0.6, target=(0.19, 0.185, 0.18), contrast=0.5, rough=0.7),
+            _mat('sett_c', None, 'rock_boulder_dry', 0.5, target=(0.25, 0.235, 0.21), contrast=0.5, rough=0.7)]
+  kerb_m = _mat('kerb', None, 'rock_face_03', 0.8, target=(0.24, 0.23, 0.22), contrast=0.4, rough=0.65)
+  flag_m = _mat('flag', None, 'rock_boulder_dry', 0.7, target=(0.26, 0.245, 0.22), contrast=0.4, rough=0.75)
+  Wh = Wc / 2; zc = zb + sd   # crown top
+  ztop = lambda y: zc - cf * abs(y) * (0.6 + 0.4 * abs(y) / Wh)   # crowned: flatter at the middle, steepest at the channel
+  # sub-base under everything (one bedded layer of broken stone; sand bedding in its density)
+  Wt = Wc + 2 * (kw + wf)
+  panel(V3((L / 2, 0, zb / 2)), (L, Wt, zb), base, bevel=0.02)
+  # setts: courses across the road (each course sw along x), stretcher bond, each sett set to the crown curve
+  nx = int(L / (sw + jt)); x = jt / 2
+  for i in range(nx):
+    y = -Wh + jt / 2 + (sl / 2 if i % 2 else 0.0)
+    pieces = []
+    if i % 2: pieces.append((-Wh + jt / 2, -Wh + sl / 2))
+    while y < Wh - jt / 2 - 0.05:
+      y1 = min(y + sl * rnd.uniform(0.85, 1.1), Wh - jt / 2); pieces.append((y, y1)); y = y1 + jt
+    for (y0, y1) in pieces:
+      if y1 - y0 < 0.05: continue
+      yc = (y0 + y1) / 2; zt = ztop(yc) - rnd.uniform(0.0, 0.004); h = zt - zb
+      o = panel(V3((x + sw / 2, yc, zb + h / 2)), (sw - jt * rnd.uniform(0.7, 1.0), y1 - y0 - 0.002, h), rnd.choice(sett_m), bevel=0.12)
+      jitter(o, 0.0015)
+    x += sw + jt
+  # kerbs: long dressed granite with an upstand above the channel; flags behind them
+  zg = ztop(Wh - 0.05)   # channel level at the kerb face
+  for sy in (-1, 1):
+    xk = 0.0
+    while xk < L - 0.05:
+      lk = min(rnd.uniform(0.9, 1.2), L - xk)
+      panel(V3((xk + lk / 2, sy * (Wh + kw / 2), zb + (zg + up - zb) / 2)), (lk - 0.006, kw - 0.004, zg + up - zb), kerb_m, bevel=0.06)
+      xk += lk
+    zf0 = zg + up   # footway flags meet the kerb top and rise away from the road
+    fx = 0.0
+    while fx < L - 0.05:
+      lf = min(F['flag_l'], L - fx); n_ = max(1, int(round(wf / F['flag_w'])))
+      for j in range(n_):
+        yy0 = Wh + kw + 0.004 + j * wf / n_; yy1 = yy0 + wf / n_ - 0.006; zt_ = zf0 + ff * ((yy0 + yy1) / 2 - Wh - kw)
+        panel(V3((fx + lf / 2, sy * (yy0 + yy1) / 2, zb + (zt_ - zb) / 2)), (lf - 0.006, yy1 - yy0, zt_ - zb), flag_m, bevel=0.05)
+      fx += lf
+  feat('channel', 'control', V3((L / 2, -(Wh - 0.08), zg)), reach_from='walk', tags=['drain', 'gutter'], does='rain runs off the crown into the sett channel by the kerb')
+  feat('kerb', 'control', V3((L / 2, -(Wh + kw / 2), zg + up)), reach_from='walk', tags=['kerb'], does='keeps wheels off the footway; a step up for walkers')
+  USE.append(('walk', L / 2, -(Wh + kw + 0.3), zf0)); USE.append(('cart', L / 2, 0.0, zc))
+  print('WORKS_ROAD carriageway %.1f m, crossfall 1:%.0f, kerb up %.2f, %d sett courses' % (Wc, 1 / cf, up, nx))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -935,7 +989,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700}
+       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

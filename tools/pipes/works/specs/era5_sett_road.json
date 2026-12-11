@@ -1,0 +1,64 @@
+{
+ "id": "era5_sett_road",
+ "name": "granite sett street with kerbs and flagstone footways",
+ "size": 4.0,
+ "tris": 200000,
+ "prompt": "an old town street paved with grey granite setts in neat courses across the road, slightly crowned, sett gutters along long granite kerbs, worn flagstone pavements either side, no markings, no cars",
+ "avoid": [
+  "asphalt",
+  "road markings",
+  "cars",
+  "modern drains",
+  "bricks"
+ ],
+ "photo": {
+  "query": "granite setts street | cobbled street kerb pavement",
+  "control_query": "stone fire pit ring",
+  "control_scan": "stone_fire_pit"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "infrastructure",
+  "item_type": "road",
+  "form": "sett_road",
+  "bbox_m": [
+   4.0,
+   7.6,
+   0.33
+  ],
+  "road_l": 4.0,
+  "carriage_w": 5.0,
+  "footway_w": 1.0,
+  "crossfall": 0.03,
+  "footway_fall": 0.025,
+  "sett_l": 0.22,
+  "sett_w": 0.1,
+  "sett_d": 0.12,
+  "joint": 0.008,
+  "base_t": 0.15,
+  "kerb_up": 0.11,
+  "kerb_w": 0.3,
+  "flag_l": 0.9,
+  "flag_w": 0.5,
+  "wood": "pine",
+  "density": 2400,
+  "mass_kg": 18000.0,
+  "payload_kg": 2000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  }
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "road",
+  "name": "sett street",
+  "materials": {
+   "granite": {
+    "cells": 4,
+    "density": 2700
+   }
+  }
+ }
+}

@@ -360,6 +360,30 @@ try:
     cop = max((v.z for v in Vs if abs(v.x - xs_) < 0.3), default=Hm)
     m = {'height_m': Hm, 'base_w': width(0.12), 'top_w': width(Hb_ - 0.08), 'mass_per_m_kg': mass / max(size[0], 1e-6), 'treads': tr_one,
          'tread_b': 0.4 * ks, 'tread_h': min(Hb_ * gr_[k] / sum(gr_) for k in F['stile_courses']) - 0.012, 'coping_top_m': cop}
+  if form == 'sett_road':
+    yc = size[1] / 2; Wh = F['carriage_w'] / 2 * ks; kw = F['kerb_w'] * ks; wf = F['footway_w'] * ks
+    def top(x, y):
+      h = bvh.ray_cast(V3((x, y, size[2] + 0.5)), V3((0, 0, -1)), size[2] + 1.0); return h[0].z if h[0] is not None else None
+    def top_max(y):   # highest of a few points along the road (a ray may fall in a joint)
+      zs = [top(size[0] * (0.3 + 0.4 * i / 9), y) for i in range(10)]; zs = [z for z in zs if z is not None]; return max(zs) if zs else 0.0
+    crown = max(top_max(yc + dy) for dy in (-0.15, -0.05, 0.05, 0.15)); chan = (top_max(yc - (Wh - 0.08)) + top_max(yc + (Wh - 0.08))) / 2
+    kt = (top_max(yc - Wh - kw / 2) + top_max(yc + Wh + kw / 2)) / 2
+    fn_ = top_max(yc - Wh - kw - 0.08); ff_ = top_max(yc - Wh - kw - wf + 0.08)
+    gaps = []; steps_ = []
+    for yl in (yc - 0.6, yc + 0.35, yc - 1.4):   # 1 mm steps along wheel tracks
+      def foot(x):   # a heel/hoof/tyre is ~3 cm wide: the surface under it is the highest of three rays across it
+        zz = [top(x, yl + dy) for dy in (0.0, 0.015, 0.03)]; zz = [z for z in zz if z is not None]; return max(zz) if zz else None
+      zs = [foot(size[0] * 0.1 + i * 0.001) for i in range(int(size[0] * 0.8 / 0.001))]
+      ref = max(z for z in zs if z is not None); run = best = 0; prev = None
+      for z in zs:
+        low = z is None or z < ref - 0.02 - 0.01; run = run + 1 if low else 0; best = max(best, run)
+        if not low:
+          if prev is not None and run == 0: steps_.append(abs(z - prev))
+          prev = z
+      gaps.append(best * 0.001)
+    # a lip is a step between neighbouring sett tops: count jumps over 3 mm only where the ray stayed on top faces
+    m = {'crown_z': crown, 'channel_z': chan, 'half_w': Wh - 0.08, 'kerb_top': kt, 'footway_near': fn_, 'footway_far': ff_, 'footway_w': wf - 0.16,
+         'max_gap_m': max(gaps), 'max_step_m': sorted(steps_)[int(len(steps_) * 0.995)] if steps_ else 0.0, 'sett_d': F['sett_d'] * ks, 'base_t': F['base_t'] * ks}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -369,7 +393,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'cart': ['drive', 'ride', 'roll'], 'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

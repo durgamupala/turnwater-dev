@@ -1016,6 +1016,18 @@
     "stile"
    ],
    "note": "works: dry-stone wall stands by its weight; a stile lets people cross"
+  },
+  "road": {
+   "uses": [
+    "walk",
+    "drive",
+    "roll"
+   ],
+   "features": [
+    "kerb",
+    "drain"
+   ],
+   "note": "works: carts roll on it, people walk the footways, rain drains to the channels"
   }
  },
  "brands": [

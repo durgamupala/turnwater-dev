@@ -395,7 +395,35 @@ def dry_stone_wall(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall}
+def sett_road(m, spec):
+  """m: crown_z, channel_z, half_w, kerb_top, footway_near, footway_far, footway_w, max_gap_m, max_step_m, sett_d, base_t.
+  Drains: the crown sheds water to the channels and the footways fall to the kerb. Carries: an iron-tyred cart's wheel
+  (impact x1.5) on one sett against the stone's crushing strength, spread at 45 deg through sett + base onto the soil.
+  Rolls: the pull a horse needs on these setts against an earth road (rolling resistance x weight, physics.g0)."""
+  S, P, _ = engines(); g = P.g0; R = ST['roads']; W = ST['walls']
+  cf = (m['crown_z'] - m['channel_z']) / max(m['half_w'], 1e-6); upst = m['kerb_top'] - m['channel_z']; ffall = (m['footway_far'] - m['footway_near']) / max(m['footway_w'], 1e-6)
+  Pw = R['cart_kg'] / 2 * g * R['impact']; a_, b_ = R['tyre_contact_m']; p_sett = Pw / (a_ * b_)
+  d = m['sett_d'] + m['base_t']; p_soil = Pw / ((a_ + 2 * d) * (b_ + 2 * d))
+  allow_c = ST['materials']['granite']['compressive_pa'] / ST['safety_factor']['stone_compression']
+  pull_setts = R['crr_iron_on_setts'] * R['cart_kg'] * g; pull_earth = R['crr_iron_on_earth'] * R['cart_kg'] * g
+  f = {'how': 'carries', 'engine': 'physics.g0; stone/soil strengths and rolling resistance from strength.json',
+       'crossfall': '1:%.0f' % (1 / max(cf, 1e-6)), 'kerb_upstand_m': round(upst, 3), 'footway_fall': '1:%.0f' % (1 / max(ffall, 1e-6)) if ffall > 0 else 'flat/backfall',
+       'max_joint_gap_m': round(m['max_gap_m'], 3), 'max_lip_m': round(m['max_step_m'], 3), 'wheel_on_sett_mpa': round(p_sett / 1e6, 1), 'sett_allow_mpa': round(allow_c / 1e6, 1),
+       'soil_kpa': round(p_soil / 1000, 1), 'soil_allow_kpa': round(W['soil_bearing_pa'] / 1000), 'cart_kg': R['cart_kg'],
+       'pull_on_setts_n': round(pull_setts), 'pull_on_earth_n': round(pull_earth), 'horses_on_setts': round(pull_setts / R['horse_pull_n'], 2), 'horses_on_earth': round(pull_earth / R['horse_pull_n'], 2)}
+  iss = []
+  if not R['crossfall_min'] <= cf <= R['crossfall_max']: iss.append('crossfall 1:%.0f (a sett road sheds water at 1:20 to 1:50)' % (1 / max(cf, 1e-6)))
+  if not R['kerb_up_min'] <= upst <= R['kerb_up_max']: iss.append('kerb upstand %.3f m (keeps wheels out at 0.075-0.15 m)' % upst)
+  if ffall <= 0.005: iss.append('footway does not fall to the kerb (water stands on it)')
+  if m['max_gap_m'] > R['gap_max_m']: iss.append('a %.3f m gap in the setts: a heel or hoof catches (max %.3f)' % (m['max_gap_m'], R['gap_max_m']))
+  if m['max_step_m'] > R['step_max_m']: iss.append('a %.3f m lip between setts (max %.3f)' % (m['max_step_m'], R['step_max_m']))
+  if p_sett > allow_c: iss.append('a cart wheel crushes a sett: %.1f MPa (allow %.1f)' % (p_sett / 1e6, allow_c / 1e6))
+  if p_soil > W['soil_bearing_pa']: iss.append('a wheel presses %.0f kPa on the soil under the base (allow %.0f)' % (p_soil / 1000, W['soil_bearing_pa'] / 1000))
+  if pull_setts > R['horse_pull_n']: iss.append('one horse cannot pull a %d kg cart on it (%.0f N)' % (R['cart_kg'], pull_setts))
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)
