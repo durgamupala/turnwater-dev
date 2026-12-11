@@ -178,6 +178,22 @@ elif form == 'mooringmast':
                'leg': {'d_m': d_, 't_m': t_, 'axial_kN': round(N_ / 1000, 1), 'stress_MPa': round(sig / 1e6, 1), 'buckling_margin': round(bf, 1)},
                'head_sway_mm': round(sway * 1000, 1), 'sway_limit_mm': round(zp / 200 * 1000, 1), 'overturning_safety': round(ot, 2),
                'platform_rail_m': round(rail_h, 3), 'rung_gaps_m': rung})
+elif form == 'skyplaza':
+  # ---- pocket plaza: the keel's vacuum cells must carry the deck, its fittings and a crowd. Keel = paraboloid
+  # r(z) = Rk sqrt(z/D): volume pi Rk^2 D / 2 (scaled to the built size).
+  alt = F.get('altitude_m', 2000); rho_a = isa_rho(alt); sc_ = size[2] / F['bbox_m'][2]
+  Rk = F['deck_r'] * F.get('keel_r_share', 0.96) * sc_; D = F['keel_d'] * sc_; V_ = math.pi * Rk * Rk * D / 2
+  cell_share = F.get('cell_share', 0.92); lift = rho_a * V_ * cell_share; crowd = F.get('crowd_people', 60) * 80.0
+  margin = lift - mass - crowd
+  if margin < 0.05 * (mass + crowd): issues.append('lift %.0f kg carries plaza %.0f + crowd %.0f kg with %.0f kg spare (< 5%%)' % (lift, mass, crowd, margin))
+  zd = (F['keel_d'] + F.get('deck_t', 0.6)) * sc_; Rr = F['deck_r'] * sc_
+  rail = ray((-(Rr - 0.12), 0.0, zd + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zd) if rail else 0
+  if rail_h < 1.08: issues.append('rim handrail %.2f m above the deck < 1.10 m' % rail_h)
+  g1 = ray((Rr - 0.3, 0.0, zd + 0.9), (0, 1, 0)); g2 = ray((Rr - 0.3, 0.0, zd + 0.9), (0, -1, 0)); gw_ = (g1[0].y - g2[0].y) if (g1 and g2) else 99
+  if gw_ < 1.2: issues.append('dock gate clear width %.2f m < 1.2 m' % gw_)
+  func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'keel_volume_m3': round(V_), 'cell_share': cell_share,
+               'lift_kg': round(lift), 'plaza_kg': round(mass), 'crowd_kg': crowd, 'spare_kg': round(margin), 'rim_rail_m': round(rail_h, 3), 'gate_clear_m': round(min(gw_, 99), 2),
+               'lift_mineral': 'Veyra lift mineral vacuum cells (real_basis needs_research)'})
 elif form == 'paperglider':
   # ---- paper: mass from area x grammage (one sheet), balance ahead of the wing centre so it glides, not tumbles
   sheet_m2 = 0.210 * 0.297; m_paper = sheet_m2 * F.get('gsm', 80) / 1000.0
