@@ -425,14 +425,18 @@ elif RECIPE == 'water_skin':
   # goatskin water bag (era1v29 image-to-3D: a round orange-blue blob): bulging hide body lying on its side, two
   # tied-off leg stumps, a neck gathered and bound with cord, seams; brown_leather scan graded to old oiled hide
   from mathutils import noise as _nz
-  L_ = rnd.uniform(0.42, 0.5); W_ = L_ * 0.62; H_ = L_ * 0.42
-  bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=40, radius=0.5)
+  L_ = rnd.uniform(0.42, 0.5); W_ = L_ * 0.66; H_ = L_ * 0.34   # pot2: a round smooth hippo; real skins are pear-shaped, slumped, creased
+  bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=128, v_segments=80, radius=0.5)
   for v in bm.verts:
     c = v.co.copy(); x = c.x
     sag = 1 + 0.12 * max(0.0, -c.z * 2) ** 2 - 0.1 * max(0.0, c.z * 2)       # full of water: spreads where it lies, slumps on top                       # full of water: flattens where it lies
     neck = 1 - 0.55 * max(0.0, (x - 0.32) / 0.18) ** 1.5           # gathers to the neck at +x
     c.y *= sag * neck; c.z *= neck
     c *= 1 + 0.07 * _nz.noise(c * 4 + Vector((SEED, 0, 0))) + 0.03 * _nz.noise(c * 14 + Vector((0, SEED, 0))) + 0.012 * _nz.noise(c * 45 + Vector((SEED, SEED, 0))) + 0.03 * max(0.0, x - 0.15) * math.sin(math.atan2(c.z, c.y) * 9 + _nz.noise(c * 6) * 3)   # creases; radial folds where the neck gathers   # creases and stretch
+    c.y *= 1 + 0.35 * max(0.0, -x - 0.05)                           # pear: the full end spreads wide, the neck end narrows
+    rid = 1 - abs(_nz.noise(Vector((c.x * 3.5, c.y * 9, c.z * 9)) + Vector((SEED, 5, 5))))   # ridged noise = soft folds across the bag
+    rid2 = 1 - abs(_nz.noise(Vector((c.x * 8, c.y * 20, c.z * 20)) + Vector((5, SEED, 5))))
+    c *= 1 + 0.035 * rid ** 3 + 0.012 * rid2 ** 4 * (1 if c.z > -0.2 else 0.3)
     v.co = Vector((c.x * L_, c.y * W_, c.z * H_))
     if v.co.z < -H_ * 0.4: v.co.z = -H_ * 0.4 + (v.co.z + H_ * 0.4) * 0.2
   me = bpy.data.meshes.new('skin'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('skin', me); sc.collection.objects.link(o)
