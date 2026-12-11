@@ -9,6 +9,7 @@
 #   era6_light_relay  two-lens light path: lensmaker focal lengths, image lands on the receiving plate
 #   era1_tally_store  counting stones in a sealed pot and a knotted thong: capacity, cord strength, resting contents
 #   era4_heliograph   sun-flash mirror on a tripod: beam intensity from the sun's size, daylight seeing limit, horizon
+#   era5_relay_memory two bits kept in relay set/reset latches: stepped through a write/hold/erase sequence
 #   era6_line_station earth-return wire line station: 4 cells in series, key, sounder, 5 km reach (engine MNA solver)
 #   era6_sky_cable    end mast of a strung line: sag and pull of the wires, guy ropes, mast buckling (span physics)
 #   python3 make_fixtures.py   (writes *.json next to this file)
@@ -86,6 +87,34 @@ def relay(P, J, MV, tag, cx, cy):
   P.append(part('arm' + tag, 'iron', 'box', (cx + 0.022, cy, 0.075), x=0.062, y=0.012, z=0.008))   # bottom 0.071: 1 mm gap
   J.append(joint('hinge_arm' + tag, 'hinge', 'arm' + tag, 'post' + tag, (cx + 0.049, cy, 0.075), axis=[0, 1, 0], material='iron', d_m=0.003, l_m=0.034))
   MV.append({'part': 'arm' + tag, 'kind': 'rotate', 'axis': [0, 1, 0], 'range': [-4, 0]})
+  # the switched contact: a copper spring under the armature, 0.5 mm below it (the 4 deg pull-in closes it)
+  P.append(part('spring' + tag, 'copper', 'box', (cx + 0.03, cy, 0.04525), x=0.004, y=0.024, z=0.0505))   # 0.02..0.0705
+  J.append(joint('seat_spring' + tag, 'press', 'spring' + tag, 'board', (cx + 0.03, cy, 0.02)))
+
+
+def logic_wires(P, J, els, inputs, xs, cy=0.0, front=-0.05):
+  """Wire a relay network as its logic says: every input of every element is a copper wire from the source's contact
+  spring (or an input terminal on the board's front edge) to the element's coil, soldered at both ends. Each wire
+  runs at its own height and lane so no two wires touch."""
+  ids = [e['id'] for e in els]; n = 0; used_src, used_dst = {}, {}
+  for k, i in enumerate(inputs):
+    tx = xs[0] - 0.02 + 0.03 * k
+    P.append(part('term_' + i, 'copper', 'cylinder', (tx, front, 0.035), r=0.003, h=0.03))   # 0.02..0.05
+    J.append(joint('seat_term_' + i, 'press', 'term_' + i, 'board', (tx, front, 0.02)))
+  for e in els:
+    e['coil'] = 'coil_' + e['id']; e['contact'] = 'spring_' + e['id']
+    for i in e['inputs']:
+      if i in ids: sx, sz = xs[ids.index(i)] + 0.03, 0.0705
+      else: sx, sz = xs[0] - 0.02 + 0.03 * inputs.index(i), 0.05
+      ks = used_src.setdefault(i, 0); used_src[i] += 1; kd = used_dst.setdefault(e['id'], 0); used_dst[e['id']] += 1
+      sy = cy + (-1 if ks % 2 == 0 else 1) * (0.009 + 0.0035 * (ks // 2)) if i in ids else front
+      dx = xs[ids.index(e['id'])]; side = -1 if kd == 0 else 1          # first input enters the coil from the front, the second from the back
+      z = 0.13 + 0.006 * n; lane = cy + 0.035 + 0.0045 * n
+      pts = [[sx, sy, sz + 0.0008], [sx, sy, z], [sx, lane, z], [dx, lane, z], [dx, cy + side * 0.03, z], [dx, cy + side * 0.03, 0.045], [dx, cy + side * 0.0161, 0.045]]
+      wid = 'w_%s_%s' % (i, e['id']); P.append(part(wid, 'copper', 'rod_path', (0, 0, 0), r=0.0008, points=[[round(c, 6) for c in p] for p in pts]))
+      J.append(joint('sol_a_' + wid, 'solder', wid, 'spring_' + i if i in ids else 'term_' + i, (sx, sy, sz), material='tin'))
+      J.append(joint('sol_b_' + wid, 'solder', wid, 'coil_' + e['id'], (dx, cy + side * 0.0153, 0.045), material='tin'))
+      n += 1
 
 
 def wire_relay():
@@ -129,6 +158,7 @@ def relay_adder():
     dict(id='sum', gate='nand', inputs=['n2', 'n3'], part='arm_sum'),
     dict(id='carry', gate='not', inputs=['n1'], part='arm_carry')],
     truth={'sum': [0, 1, 1, 0], 'carry': [0, 0, 0, 1]})
+  logic_wires(P, J, logic['elements'], logic['inputs'], [0.03 + 0.105 * i for i in range(len(names))])
   return dict(id='era5_relay_adder', era='V', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV, logic=logic,
               uses=[{'use': 'switch', 'part': 'arm_n1'}], claims={})
 
@@ -313,6 +343,24 @@ def heliograph():
               claims={})
 
 
+def relay_memory():
+  """Two bits of memory: each bit is a pair of relays wired as cross-coupled NOR gates (a set/reset latch), so a
+  short pulse on set or reset is kept after the pulse ends. The first store that holds what it was told."""
+  P, J, MV = [], [], []
+  P.append(part('board', 'oak', 'box', (0.19, 0.0, 0.01), x=0.46, y=0.12, z=0.02))
+  names = ['q0', 'nq0', 'q1', 'nq1']
+  for i, n in enumerate(names): relay(P, J, MV, '_' + n, 0.03 + 0.105 * i, 0)
+  els = [dict(id='q0', gate='nor', inputs=['r0', 'nq0'], part='arm_q0'), dict(id='nq0', gate='nor', inputs=['s0', 'q0'], part='arm_nq0'),
+         dict(id='q1', gate='nor', inputs=['r1', 'nq1'], part='arm_q1'), dict(id='nq1', gate='nor', inputs=['s1', 'q1'], part='arm_nq1')]
+  def st(s0=0, r0=0, s1=0, r1=0, **out): return {'in': dict(s0=s0, r0=r0, s1=s1, r1=r1), 'out': out}
+  seq = [st(q0=0, q1=0), st(s0=1, q0=1, q1=0), st(q0=1, q1=0), st(s1=1, q0=1, q1=1), st(q0=1, q1=1),
+         st(r0=1, q0=0, q1=1), st(q0=0, q1=1), st(r1=1, q0=0, q1=0), st(q0=0, q1=0)]
+  logic = dict(inputs=['s0', 'r0', 's1', 'r1'], outputs=['q0', 'q1'], elements=els, init={'q0': 0, 'nq0': 1, 'q1': 0, 'nq1': 1}, sequence=seq)
+  logic_wires(P, J, els, logic['inputs'], [0.03 + 0.105 * i for i in range(len(names))])
+  return dict(id='era5_relay_memory', era='V', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV, logic=logic,
+              uses=[{'use': 'switch', 'part': 'arm_q0'}, {'use': 'write'}, {'use': 'read'}], claims={})
+
+
 if __name__ == '__main__':
-  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph):
+  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory):
     d = fn(); json.dump(d, open(os.path.join(HERE, d['id'] + '.json'), 'w'), indent=1); print('wrote', d['id'], len(d['parts']), 'parts')
