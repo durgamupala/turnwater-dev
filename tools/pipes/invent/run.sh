@@ -41,16 +41,18 @@ for it in json.load(open(R + '/items.json'))['props']:
 PY
 while read id c size tris; do
   d=$R/props/$id/c$c; mkdir -p $d/fit
-  POSE=; grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet)"' $R/props/$id/item.json && POSE=1   # vehicles are built standing as used
+  POSE=; grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet|assembly)"' $R/props/$id/item.json && POSE=1   # vehicles are built standing as used
   # crafted candidates (c5+) carry real scan albedo: no colour match to their own pale preview render (that bleached
   # the sledge grey-white, owner 11 Dec); lod.py colour-matches only image-to-3D output to its concept photo
   KEEP_POSE=$POSE $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && texres $R/props/$id/item.json || echo 1024) $([ $c -ge 5 ] && echo - || echo $R/props/$id/concept_$c.png) > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   FIT=$P/fit_body.py; if grep -qE '"form": "(wheelset|roller)"' $R/props/$id/item.json; then FIT=$P/fit.py; fi
-  if grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet)"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi
+  if grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet|assembly)"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi
   USE_JSON=$R/props/$id/raw_$c.use.json $BL -b -P $FIT -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
   # Blender exits 0 on a Python error: a missing output means the script died
   [ -s $d/fit/${id}_bl.glb ] || { echo "FIT FAIL $id $c (no output)"; grep -m1 -A3 -E "Error|Traceback" $d/fit.log || true; continue; }
+  # inventions: a theory page from the engine's spec + what the build and the fit measured
+  if [ -s $R/props/$id/raw_$c.assembly.json ]; then cp $R/props/$id/raw_$c.assembly.json $d/fit/assembly.json; python3 $P/theory.py $R/props/$id/item.json $d/fit/assembly.json $d/fit/fit.json $d/theory.md || echo "THEORY FAIL $id $c"; fi
   # material sanity before anything is shot or packed: metallic 0, roughness floor; crafted albedo is scan colour with no
   # baked light, so only image-to-3D candidates get their albedo delit
   # metal parts (crafted bicycle steel: craft.py bakes a metal map) keep their metalness; everything else is forced to 0
@@ -117,7 +119,8 @@ R = sys.argv[1]; out = []; seen = set()
 for it in json.load(open(R + '/items.json'))['props']:
   # big outdoor structures are photographed where they stand: judge their field shot (and the control's) against photos
   k = os.environ.get('SHOT', 'field')   # field = real photographed backplate; realness judged relative to the control's field shot
-  out.append({'id': it['id'], 'query': it['photo']['query'], 'n': 24, 'renders': sorted(glob.glob('%s/props/%s/c*/%s.png' % (R, it['id'], k)))})
+  # inventions are never compared with known objects (owner 11 Dec 12:55): only their materials go against real photos
+  if not (it['fit'].get('form') == 'assembly' or it['photo'].get('invention')): out.append({'id': it['id'], 'query': it['photo']['query'], 'n': 24, 'renders': sorted(glob.glob('%s/props/%s/c*/%s.png' % (R, it['id'], k)))})
   if it['fit'].get('shape_bar') == 'novel':   # every surface must read as real: crops vs close-up photos of the material
     cs0 = it['photo']['control_scan']
     out.append({'id': 'crops_' + it['id'], 'query': it['photo']['material_query'], 'n': 24,
@@ -131,7 +134,7 @@ PY
 for t in 1 2 3 4; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; echo "PHOTO_REF try $t failed: $(tail -1 $R/photo_ref.log)"; sleep $((t * 180)); done
 grep -h "^PHOTO_REF" $R/photo_ref.log || true
 # object colour vs the real objects (owner 11 Dec: the sledge passed the photo bar with grey-white wood): studio shots
-python3 -c "import json,sys,glob; R=sys.argv[1]; print(json.dumps([{'id': it['id'], 'query': it['photo']['query'], 'renders': sorted(glob.glob('%s/props/%s/c*/shot.png' % (R, it['id']))), 'tops': sorted(glob.glob('%s/props/%s/c*/field.png' % (R, it['id']))), 'glbs': sorted(glob.glob('%s/props/%s/c*/fit/%s_bl.glb' % (R, it['id'], it['id']))), 'top_control': '%s/ctl/%s_field.png' % (R, it['photo']['control_scan'])} for it in json.load(open(R + '/items.json'))['props']]))" $R > $R/colour_items.json
+python3 -c "import json,sys,glob; R=sys.argv[1]; print(json.dumps([{'id': it['id'], 'query': it['photo'].get('query') or it['photo']['material_query'], 'renders': sorted(glob.glob('%s/props/%s/c*/shot.png' % (R, it['id']))), 'tops': sorted(glob.glob('%s/props/%s/c*/field.png' % (R, it['id']))), 'glbs': sorted(glob.glob('%s/props/%s/c*/fit/%s_bl.glb' % (R, it['id'], it['id']))), 'top_control': '%s/ctl/%s_field.png' % (R, it['photo']['control_scan'])} for it in json.load(open(R + '/items.json'))['props']]))" $R > $R/colour_items.json
 python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
 grep -h "^COLOUR" $R/colour.log || true
 # looks-pasted gate (owner 11 Dec): every candidate's field shot vs its own backplate
@@ -162,6 +165,8 @@ for it in json.load(open(R + '/items.json'))['props']:
     fit = json.load(open(d + '/fit/fit.json'))['fit'] if os.path.exists(d + '/fit/fit.json') else {'verdict': 'MISSING', 'issues': ['no fit']}
     pr = next((x for x in ph.get(it['id'], {}).get('renders', []) if x['render'] == d + '/' + k + '.png'), {'verdict': 'MISSING', 'issues': ['no photo check']})
     novel = it['fit'].get('shape_bar') == 'novel'
+    inv = it['fit'].get('form') == 'assembly' or it['photo'].get('invention')
+    if inv: pr = {'verdict': 'PASS', 'issues': [], 'p_photo': None}   # no object likeness for inventions: the material crops carry the photo gate
     pis = [i for i in pr.get('issues', []) if not (novel and 'less typical' in i)]
     # realness is judged against the real-subject control through the same renderer (photo_ref's own rule): even a
     # real scanned ladder reads -4.05 here, so an asset within 0.5 of it is as photo-like as this renderer allows
@@ -195,6 +200,11 @@ for it in json.load(open(R + '/items.json'))['props']:
              'colour': (cr or {}).get('verdict'), 'top': (tp or {}).get('verdict'), 'sheen': (sh or {}).get('verdict') if sh else None,
              'paste': (pg or {}).get('verdict'), 'patches': (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else 'PASS' if all((x.get('blotch_after', 0) < 0.01 and x.get('patches_after', 0) < 0.01) for x in dls) else 'FAIL') if dl is not None else None,
              'use': fit.get('verdict')}
+    if inv:
+      gates['photo'] = 'PASS' if cro and not cis else 'FAIL'   # materials vs real close-up photos
+      asm_ = json.load(open(d + '/fit/assembly.json')) if os.path.exists(d + '/fit/assembly.json') else None
+      gates['build'] = (asm_ or {}).get('verdict') or 'FAIL'
+      if not os.path.exists(d + '/theory.md'): issues.append('theory page missing')
     ug = None
     try:
       sys.path.insert(0, os.environ.get('SRC_QA', '')); import use_gate
@@ -208,7 +218,7 @@ for it in json.load(open(R + '/items.json'))['props']:
   out[it['id']] = {'best': rows[0] if rows else None, 'all': rows, 'control': ctl.get('verdict')}
   if rows:
     b = rows[0]['cand']; d = '%s/props/%s/c%d' % (R, it['id'], b)
-    for f in ('fit/%s.glb' % it['id'], 'fit/%s_bl.glb' % it['id'], 'fit/fit.json', 'shot.png', 'field.png'):
+    for f in ('fit/%s.glb' % it['id'], 'fit/%s_bl.glb' % it['id'], 'fit/fit.json', 'shot.png', 'field.png', 'theory.md', 'fit/assembly.json'):
       if os.path.exists(d + '/' + f): shutil.copy(d + '/' + f, R + '/final/' + os.path.basename(f))
 for k, v in out.items():   # white-patch audit of the chosen candidate (albedo blotch, gloss, metal shares)
   if v['best']:

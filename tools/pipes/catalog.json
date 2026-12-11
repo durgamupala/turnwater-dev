@@ -1,0 +1,1301 @@
+{
+ "version": 1,
+ "updated": "2026-12-11",
+ "how_to_use": "Every pipeline reads this before new work. When an item passes qa/use_gate.py (ITEM_CHECKLIST.md) add it to its category's 'passing' list and update 'status'. Add new items under the right era. Owner key -> OWNERS. Run tools/pipes/catalog.py to validate and list gaps.",
+ "gates_all": [
+  "ITEM_CHECKLIST.md (qa/use_gate.py last)",
+  "qa/photo_ref.py real-photo bar with a real control passing first",
+  "qa/colour_gate.py (colour, top_check, sheen)",
+  "qa/paste_gate.py",
+  "qa/patches.py",
+  "pipeline use check",
+  "no brand names, no number 13",
+  "LESSONS.md read first"
+ ],
+ "priority_legend": {
+  "1": "first release: real planet + Fall of Highward + era I ch1-4",
+  "2": "era I complete (ch5-11, settlement, home, raids)",
+  "3": "eras II-VIII",
+  "4": "beyond era VIII"
+ },
+ "status_legend": {
+  "passing": "at least one item passes every gate (use_gate PASS) and the owner has not rejected it",
+  "in_progress": "pipeline code exists and produces output; items still failing a gate or awaiting owner",
+  "started": "a pipeline thread owns it (started 11 Dec) but no gated output yet",
+  "no_pipeline": "nothing makes this yet"
+ },
+ "eras": [
+  {
+   "id": "P",
+   "name": "Prologue: Highward",
+   "what": "peak era sky-city, falls and un-invents"
+  },
+  {
+   "id": "I",
+   "name": "The First Spark",
+   "what": "stone-age band in a river valley"
+  },
+  {
+   "id": "II",
+   "name": "The Long Road",
+   "what": "first farms, villages, market town"
+  },
+  {
+   "id": "III",
+   "name": "Bronze Tide",
+   "what": "coastal cities, metal, sail"
+  },
+  {
+   "id": "IV",
+   "name": "Gearwork",
+   "what": "kingdoms, printing, clocks, early steam"
+  },
+  {
+   "id": "V",
+   "name": "Bright Wire",
+   "what": "electricity, motor cars, radio"
+  },
+  {
+   "id": "VI",
+   "name": "Jetfall",
+   "what": "megacities, jets, rockets"
+  },
+  {
+   "id": "VII",
+   "name": "Signal",
+   "what": "wired planet, orbital launches"
+  },
+  {
+   "id": "VIII",
+   "name": "Highward Returns",
+   "what": "the sky-city built from the player's history"
+  },
+  {
+   "id": "B",
+   "name": "Beyond (Open Sky)",
+   "what": "moons, sister planets, universe, other dimensions"
+  }
+ ],
+ "owners": {
+  "assets": {
+   "thread": "Build realistic asset pipelines",
+   "branch": "claude/project-thread-hukg42",
+   "code": [
+    "tools/pipes/planet",
+    "tools/pipes/terrain",
+    "tools/pipes/scatter",
+    "tools/pipes/materials",
+    "tools/pipes/sky",
+    "tools/pipes/water",
+    "tools/pipes/props",
+    "tools/pipes/qa",
+    "tools/pipes/pod"
+   ]
+  },
+  "build": {
+   "thread": "Build more asset pipelines (game paused)",
+   "branch": "claude/project-thread-hukg42",
+   "code": [
+    "tools/pipes/vehicles",
+    "tools/pipes/invent",
+    "tools/pipes/people/rig.py"
+   ]
+  },
+  "household": {
+   "thread": "Build household items pipeline",
+   "branch": "claude/project-thread-j3sr4e",
+   "code": [
+    "tools/pipes/household"
+   ]
+  },
+  "buildings": {
+   "thread": "Build enterable buildings pipeline",
+   "branch": "(new, 11 Dec)",
+   "code": [
+    "tools/pipes/buildings"
+   ]
+  },
+  "animals_plants": {
+   "thread": "Build animals and plants pipeline",
+   "branch": "(new, 11 Dec)",
+   "code": []
+  },
+  "clothing": {
+   "thread": "Build clothing and wearables pipeline",
+   "branch": "(new, 11 Dec)",
+   "code": []
+  },
+  "electronics_tools": {
+   "thread": "Build electronics and tools pipeline",
+   "branch": "(new, 11 Dec)",
+   "code": []
+  },
+  "people": {
+   "thread": "Build realistic people pipeline",
+   "branch": "(new, 11 Dec)",
+   "code": [
+    "tools/pipes/people"
+   ]
+  },
+  "NEW": {
+   "thread": "needs a new pipeline thread",
+   "branch": "",
+   "code": []
+  },
+  "minds": {
+   "thread": "Build thinking machines and dimensions pipeline",
+   "branch": "claude/project-thread-ivk3c9",
+   "code": [
+    "tools/pipes/minds"
+   ]
+  },
+  "space": {
+   "thread": "Build space and planets pipeline",
+   "branch": "claude/project-thread-g4lufs",
+   "code": [
+    "tools/pipes/space"
+   ]
+  }
+ },
+ "categories": [
+  {
+   "id": "planet_globe",
+   "group": "World",
+   "name": "Planet globe from orbit",
+   "owner": "assets",
+   "also": [],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "P": [
+     "Highward glow from orbit",
+     "sky-city lights at altitude"
+    ],
+    "I": [
+     "whole sphere: continents, oceans, ice caps",
+     "cloud layer",
+     "terminator / dusk band",
+     "no night lights yet (stone age)"
+    ],
+    "IV": [
+     "first faint city lights"
+    ],
+    "VI": [
+     "planet-wide night glow",
+     "contrails, shipping lanes"
+    ],
+    "VII": [
+     "orbital debris, satellites seen from orbit"
+    ]
+   },
+   "passing": [],
+   "note": "planet/ (veyra_height seed 1209, Blue Marble-matched surface, Cycles vs Earth, export to public/tex/planet). Night lights must follow World Clock settlements per era.",
+   "gates_extra": []
+  },
+  {
+   "id": "terrain",
+   "group": "World",
+   "name": "Terrain and landforms",
+   "owner": "assets",
+   "also": [],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "I": [
+     "river valley",
+     "ridges and cliffs",
+     "boulder fields",
+     "floodplain",
+     "caves and rock shelters",
+     "salt shore",
+     "reed mere",
+     "frost steppe"
+    ],
+    "III": [
+     "sea cliffs and coves",
+     "volcanic islands"
+    ],
+    "VI": [
+     "cut terrain: quarries, road cuttings, levelled city ground"
+    ],
+    "B": [
+     "moon regolith and craters",
+     "sister-planet landforms with other gravity"
+    ]
+   },
+   "passing": [],
+   "note": "terrain/ (Copernicus GLO-30, priority flood). Caves, volcanoes, glaciers and cut/engineered terrain have no recipe yet.",
+   "gates_extra": []
+  },
+  {
+   "id": "ground_biomes",
+   "group": "World",
+   "name": "Ground surfaces and biomes",
+   "owner": "assets",
+   "also": [],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "I": [
+     "grass meadow",
+     "forest floor (leaves, needles)",
+     "river gravel and mud",
+     "sand beach",
+     "rock and scree",
+     "snow and frost",
+     "salt crust",
+     "reed marsh"
+    ],
+    "II": [
+     "ploughed fields",
+     "dirt tracks, trampled paths"
+    ],
+    "IV": [
+     "cobbles",
+     "packed gravel roads"
+    ],
+    "V": [
+     "tarmac",
+     "concrete"
+    ],
+    "VI": [
+     "painted road, pavement, kerbs, wet streets"
+    ]
+   },
+   "passing": [],
+   "note": "scatter/ (splat, scatter rules, biomes.json era1_camp), materials/; tiling + visible-cover gates. Only era1_camp biome defined.",
+   "gates_extra": []
+  },
+  {
+   "id": "water",
+   "group": "World",
+   "name": "Water: sea, shore, rivers, lakes",
+   "owner": "assets",
+   "also": [],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "I": [
+     "open sea (calm to storm)",
+     "shore swash and foam",
+     "river (calm, rapids)",
+     "lake",
+     "waterfall",
+     "rain puddles",
+     "ice and frozen lakes",
+     "underwater view"
+    ],
+    "III": [
+     "harbour water around hulls",
+     "ship wakes"
+    ],
+    "VI": [
+     "city canals",
+     "fountains"
+    ],
+    "B": [
+     "oceans on other worlds (other colour, gravity)"
+    ]
+   },
+   "passing": [],
+   "note": "water/ (Blender Ocean FFT; SEA_BP = our near-field water over a real water-facing photo backplate, lake_pier / simons_town_rocks). Owner rejected calm-sea sheet 11 Dec; old 'sea' backplate views were mostly sand. Nothing passes yet; water33/34 on p37.",
+   "gates_extra": []
+  },
+  {
+   "id": "sky_weather",
+   "group": "World",
+   "name": "Sky, light and weather",
+   "owner": "assets",
+   "also": [],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "P": [
+     "clouds below the city (Highward at altitude)"
+    ],
+    "I": [
+     "day cycle dawn-noon-dusk-night",
+     "starfield + Veyra's moons",
+     "overcast, mist",
+     "storm front",
+     "lightning (chapter 4 The Spark)",
+     "rain",
+     "snow",
+     "wind in grass and trees"
+    ],
+    "VII": [
+     "aurora at high latitude",
+     "smog/haze near industry"
+    ]
+   },
+   "passing": [],
+   "note": "sky/ (Poly Haven puresky day cycle, era night skies, sun yaw). Volumetric storms, lightning, falling rain/snow and moving clouds have no pipeline; weather is driven by engines, visuals are assets.",
+   "gates_extra": []
+  },
+  {
+   "id": "plants",
+   "group": "Living",
+   "name": "Plants, trees and crops",
+   "owner": "animals_plants",
+   "also": [
+    "assets"
+   ],
+   "status": "started",
+   "priority": 1,
+   "items": {
+    "I": [
+     "broadleaf and conifer trees",
+     "shrubs",
+     "wild grasses",
+     "reeds",
+     "berries, wild grain",
+     "kelp and seaweed",
+     "fallen logs, branches"
+    ],
+    "II": [
+     "wheat-like and root crops (Veyra's own)",
+     "orchards",
+     "hedges"
+    ],
+    "VI": [
+     "street trees, lawns, potted plants"
+    ],
+    "B": [
+     "flora of other worlds"
+    ]
+   },
+   "passing": [],
+   "note": "Tree billboard cards exist in assets' scatter/cards.py; new thread takes over full plants.",
+   "gates_extra": []
+  },
+  {
+   "id": "animals",
+   "group": "Living",
+   "name": "Animals",
+   "owner": "animals_plants",
+   "also": [],
+   "status": "started",
+   "priority": 1,
+   "items": {
+    "I": [
+     "herd grazers",
+     "predators (chapter 1 needs a real predator)",
+     "birds",
+     "river fish",
+     "insects (bees, flies)",
+     "small mammals"
+    ],
+    "II": [
+     "pack animals",
+     "livestock",
+     "dogs",
+     "messenger birds"
+    ],
+    "V": [
+     "pets in homes"
+    ],
+    "B": [
+     "life on other worlds"
+    ]
+   },
+   "passing": [],
+   "note": "Must be rigged + animated, usable (ride, pack, milk, herd). Procedural beasts looked bad before (Stampede dropped).",
+   "gates_extra": []
+  },
+  {
+   "id": "people",
+   "group": "Living",
+   "name": "People bodies, faces and hair",
+   "owner": "people",
+   "also": [
+    "build"
+   ],
+   "status": "started",
+   "priority": 1,
+   "items": {
+    "P": [
+     "Highward citizens, crowds"
+    ],
+    "I": [
+     "Ama",
+     "band members all ages (no fighters under 18)",
+     "the Unturner",
+     "hair: loose, braided, matted"
+    ],
+    "VI": [
+     "city crowds, workers, pilots"
+    ],
+    "B": [
+     "Veyrans in suits; beings from other dimensions"
+    ]
+   },
+   "passing": [],
+   "note": "Stylised-attractive at launch, realistic later as reveal. people/ (Z-Image -> TRELLIS.2 -> rig.py 65-joint skeleton); ama c1 passes every rig gate; photo bar contrast z ~-1.9.",
+   "gates_extra": []
+  },
+  {
+   "id": "motion",
+   "group": "Living",
+   "name": "Motion and animation",
+   "owner": "people",
+   "also": [
+    "build"
+   ],
+   "status": "started",
+   "priority": 1,
+   "items": {
+    "P": [
+     "fall, catch, freeze-pose holds"
+    ],
+    "I": [
+     "walk, run, climb, swim",
+     "carry, throw, knap stone",
+     "sit, lie, eat, drink",
+     "make fire",
+     "child and elder gaits"
+    ],
+    "II": [
+     "ride, plough, pull cart"
+    ],
+    "V": [
+     "drive, cycle"
+    ],
+    "VI": [
+     "pilot, type, use phone"
+    ]
+   },
+   "passing": [],
+   "note": "Quaternius CC0 motion.glb only; every household/vehicle use verb needs a matching motion.",
+   "gates_extra": []
+  },
+  {
+   "id": "clothing",
+   "group": "Living",
+   "name": "Clothing and wearables",
+   "owner": "clothing",
+   "also": [],
+   "status": "started",
+   "priority": 1,
+   "items": {
+    "P": [
+     "Highward fashion, Walker outfit"
+    ],
+    "I": [
+     "hide tunic + leggings",
+     "fur mantle",
+     "bare feet / hide wraps",
+     "bead and shell jewellery",
+     "carry straps, belts"
+    ],
+    "II": [
+     "woven cloth, wool",
+     "sandals"
+    ],
+    "III": [
+     "bronze armour-like gear (no gore)",
+     "sailor wear"
+    ],
+    "IV": [
+     "tailored coats, hats"
+    ],
+    "V": [
+     "work clothes, helmets, goggles"
+    ],
+    "VI": [
+     "modern wear, uniforms, pilot suits",
+     "glasses, watches, bags"
+    ],
+    "VII": [
+     "smart wear"
+    ],
+    "B": [
+     "pressure suits, space suits"
+    ]
+   },
+   "passing": [],
+   "note": "Long robes fail poke+stretch on one skeleton (LESSONS): garments must be built for the rig.",
+   "gates_extra": []
+  },
+  {
+   "id": "buildings",
+   "group": "Built world",
+   "name": "Enterable buildings and interiors",
+   "owner": "buildings",
+   "also": [
+    "assets",
+    "household"
+   ],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "P": [
+     "Highward towers and terraces"
+    ],
+    "I": [
+     "roundhouse",
+     "longhouse",
+     "hide tent",
+     "rock shelter camp"
+    ],
+    "II": [
+     "farmhouse",
+     "granary",
+     "market stalls",
+     "shrine"
+    ],
+    "III": [
+     "stone houses",
+     "harbour warehouse",
+     "lighthouse",
+     "temple"
+    ],
+    "IV": [
+     "town houses",
+     "printing house",
+     "clock tower",
+     "castle keep"
+    ],
+    "V": [
+     "factory",
+     "station",
+     "shop, garage"
+    ],
+    "VI": [
+     "apartment block",
+     "skyscraper",
+     "airport terminal",
+     "hospital, school, office"
+    ],
+    "VII": [
+     "launch site, control room"
+    ]
+   },
+   "passing": [],
+   "note": "buildings/ (hut, longhouse, tent from parts, usable.py walk-in + door gates). Roundhouse stuck -10.5..-11 realness. Every building enterable with rooms that host household items.",
+   "gates_extra": []
+  },
+  {
+   "id": "infrastructure",
+   "group": "Built world",
+   "name": "Infrastructure and settlement works",
+   "owner": "NEW",
+   "also": [],
+   "status": "no_pipeline",
+   "priority": 2,
+   "items": {
+    "I": [
+     "fire pit areas",
+     "drying racks",
+     "stepping stones, log bridge"
+    ],
+    "II": [
+     "fences, palisade",
+     "wells",
+     "field walls",
+     "footbridges",
+     "docks"
+    ],
+    "III": [
+     "stone bridges",
+     "harbour walls, piers",
+     "aqueducts"
+    ],
+    "IV": [
+     "city walls, gates",
+     "cobbled streets",
+     "canals and locks",
+     "steam rail track"
+    ],
+    "V": [
+     "roads, street lamps",
+     "power poles and lines",
+     "rail stations"
+    ],
+    "VI": [
+     "motorways, interchanges",
+     "airport runways",
+     "container port, cranes",
+     "pipelines"
+    ],
+    "VII": [
+     "launch rails, antennas, cables"
+    ]
+   },
+   "passing": [],
+   "note": "Modular, tileable, snaps to terrain; drivable/walkable surfaces; nobody owns it yet.",
+   "gates_extra": []
+  },
+  {
+   "id": "ruins_wonders",
+   "group": "Built world",
+   "name": "Ruins, monuments and wonders",
+   "owner": "buildings",
+   "also": [],
+   "status": "no_pipeline",
+   "priority": 2,
+   "items": {
+    "P": [
+     "un-built Highward: towers reverting to scaffold, then stone"
+    ],
+    "I": [
+     "standing stones",
+     "Highward ghost ruin in the sky (visible every era)"
+    ],
+    "III": [
+     "ruins of era I-II villages",
+     "world wonder per continent"
+    ],
+    "VI": [
+     "abandoned factories"
+    ]
+   },
+   "passing": [],
+   "note": "Aged/decayed variants of any building + one-off wonders. Proposed for buildings thread.",
+   "gates_extra": []
+  },
+  {
+   "id": "highward",
+   "group": "Built world",
+   "name": "Highward sky-city and future tech",
+   "owner": "NEW",
+   "also": [],
+   "status": "no_pipeline",
+   "priority": 1,
+   "items": {
+    "P": [
+     "floating city platforms",
+     "towers on lift roots",
+     "sky-trams, light rail through clouds",
+     "sky-skiffs",
+     "plazas, bridges between towers",
+     "Highward homes (enterable)",
+     "lift-mineral engines"
+    ],
+    "VIII": [
+     "Highward rebuilt from the player's inventions"
+    ]
+   },
+   "passing": [],
+   "note": "FIRST RELEASE needs the playable Fall of Highward. Nothing real-photo exists for it: needs its own bar (real architecture/engineering references + engine physics), and an un-invent sequence (newest to oldest material).",
+   "gates_extra": []
+  },
+  {
+   "id": "household",
+   "group": "Things",
+   "name": "Household items",
+   "owner": "household",
+   "also": [
+    "assets"
+   ],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "I": [
+     "log stool",
+     "carved bowl",
+     "carved ladle",
+     "hide bed",
+     "clay pot",
+     "woven basket",
+     "quern",
+     "stone hearth"
+    ],
+    "II": [
+     "plank chest",
+     "loom",
+     "table, bench"
+    ],
+    "V": [
+     "dining chair, dining table",
+     "stove"
+    ],
+    "VI": [
+     "fridge freezer (stocked)",
+     "electric cooker",
+     "TV",
+     "espresso machine",
+     "kitchen sink",
+     "sofa",
+     "wardrobe",
+     "washbasin",
+     "toilet",
+     "washing machine",
+     "table lamp"
+    ]
+   },
+   "passing": [
+    "tv: photo bar PASS in room shot (hh run, not yet full use_gate)"
+   ],
+   "note": "household/ make.py from parts + Poly Haven scans; room_shot; use_check; use_gate. 18 items in household.json; clay pot, basket, quern, hearth stay in assets props.json. Owner rejected the quern sheet 11 Dec.",
+   "gates_extra": []
+  },
+  {
+   "id": "food_drink",
+   "group": "Things",
+   "name": "Food and drink",
+   "owner": "household",
+   "also": [],
+   "status": "in_progress",
+   "priority": 2,
+   "items": {
+    "I": [
+     "raw and roast meat",
+     "fish",
+     "berries, roots, nuts",
+     "honey",
+     "water in skins and bowls"
+    ],
+    "II": [
+     "bread, porridge",
+     "milk, cheese",
+     "fruit, vegetables"
+    ],
+    "IV": [
+     "market produce, preserved food"
+    ],
+    "VI": [
+     "packaged food and drinks (original labels)",
+     "cooked dishes",
+     "coffee"
+    ],
+    "B": [
+     "food grown off-world"
+    ]
+   },
+   "passing": [],
+   "note": "household contents.py + labels.py make fridge contents; raw/cooking/cooked states, eat and drink states are not covered.",
+   "gates_extra": []
+  },
+  {
+   "id": "small_props",
+   "group": "Things",
+   "name": "Small props and trade goods",
+   "owner": "assets",
+   "also": [],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "I": [
+     "firewood piles",
+     "hides drying",
+     "flint cores, flakes",
+     "shell and bead strings",
+     "tally sticks"
+    ],
+    "II": [
+     "sacks, jars, barrels",
+     "trade tokens"
+    ],
+    "III": [
+     "coins",
+     "nets, ropes, oars"
+    ],
+    "IV": [
+     "books, scrolls, maps, signs"
+    ],
+    "VI": [
+     "boxes, bins, bottles, cups"
+    ]
+   },
+   "passing": [],
+   "note": "props/ (assemble.py builds from real scans: hearth ring, firewood, basket, quern, hand axe, fire stones, coil pot, water skin, drying rack; image-to-3D only where it reads real). Era I set: nothing passes every gate yet (11 Dec); verdict + use_gate per item in final/verdict/.",
+   "gates_extra": []
+  },
+  {
+   "id": "tools",
+   "group": "Things",
+   "name": "Tools and hand gear",
+   "owner": "electronics_tools",
+   "also": [
+    "assets"
+   ],
+   "status": "started",
+   "priority": 1,
+   "items": {
+    "I": [
+     "hand axe",
+     "spear (hunting)",
+     "digging stick",
+     "scraper, awl",
+     "fire drill",
+     "throwing stick"
+    ],
+    "II": [
+     "sickle, hoe, plough",
+     "bow (hunting)"
+    ],
+    "III": [
+     "bronze knives, hammers, tongs"
+    ],
+    "IV": [
+     "saws, chisels, planes",
+     "printing tools"
+    ],
+    "V": [
+     "spanners, power drills"
+    ],
+    "VI": [
+     "power tools, medical kit",
+     "fire extinguisher"
+    ]
+   },
+   "passing": [],
+   "note": "Age 16+, no gore; weapons shown only as hunting/defence tools. hand_axe already an assets recipe.",
+   "gates_extra": []
+  },
+  {
+   "id": "electronics",
+   "group": "Things",
+   "name": "Electronics and devices",
+   "owner": "electronics_tools",
+   "also": [
+    "household"
+   ],
+   "status": "started",
+   "priority": 2,
+   "items": {
+    "P": [
+     "Highward interfaces"
+    ],
+    "IV": [
+     "mechanical reckoners, clockwork"
+    ],
+    "V": [
+     "radio",
+     "telephone",
+     "light bulbs, switches"
+    ],
+    "VI": [
+     "phone",
+     "laptop, computer",
+     "screens",
+     "game console (original)",
+     "cameras"
+    ],
+    "VII": [
+     "smart devices",
+     "satellite dishes"
+    ]
+   },
+   "passing": [],
+   "note": "Usable: power on/off, screens show content, sound plays (ITEM_CHECKLIST). No brands.",
+   "gates_extra": []
+  },
+  {
+   "id": "industry",
+   "group": "Things",
+   "name": "Workshop, farm and industrial machines",
+   "owner": "NEW",
+   "also": [],
+   "status": "no_pipeline",
+   "priority": 2,
+   "items": {
+    "I": [
+     "drying racks, smoking racks"
+    ],
+    "II": [
+     "kiln",
+     "potter's wheel",
+     "loom",
+     "mill (water/animal)"
+    ],
+    "III": [
+     "forge, bellows, anvil",
+     "smelter"
+    ],
+    "IV": [
+     "steam engine",
+     "printing press",
+     "windmill, watermill"
+    ],
+    "V": [
+     "generator, factory lines",
+     "oil derrick"
+    ],
+    "VI": [
+     "tower cranes",
+     "power station",
+     "robots on lines"
+    ],
+    "VII": [
+     "launch tower",
+     "reactors (their own physics)"
+    ]
+   },
+   "passing": [],
+   "note": "Moving, working machines that make things; needs engine physics (output, fuel, heat). Nobody owns it.",
+   "gates_extra": []
+  },
+  {
+   "id": "vehicles_land",
+   "group": "Vehicles",
+   "name": "Land vehicles",
+   "owner": "build",
+   "also": [],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "I": [
+     "travois",
+     "sledge"
+    ],
+    "II": [
+     "cart",
+     "pack saddle"
+    ],
+    "IV": [
+     "coach",
+     "steam locomotive"
+    ],
+    "V": [
+     "bicycle",
+     "motor car",
+     "motorcycle",
+     "truck"
+    ],
+    "VI": [
+     "hatchback",
+     "bus",
+     "train",
+     "construction vehicles"
+    ],
+    "VII": [
+     "their own ground vehicles"
+    ]
+   },
+   "passing": [
+    "era1_sledge: gate PASS (vehicles13) but owner said deck top still white; fix queued"
+   ],
+   "note": "vehicles/ specs + forms.py + fit_vehicle; features gate (music, cup holders...).",
+   "gates_extra": []
+  },
+  {
+   "id": "vehicles_water",
+   "group": "Vehicles",
+   "name": "Water vehicles",
+   "owner": "build",
+   "also": [],
+   "status": "in_progress",
+   "priority": 2,
+   "items": {
+    "I": [
+     "log raft (pine)",
+     "dugout"
+    ],
+    "II": [
+     "plank boat"
+    ],
+    "III": [
+     "sailing ship"
+    ],
+    "IV": [
+     "steamer"
+    ],
+    "VI": [
+     "cruise ship",
+     "cargo ship",
+     "speedboat"
+    ],
+    "VII": [
+     "submersible"
+    ]
+   },
+   "passing": [],
+   "note": "plank boat passed photo/colour/top (vehicles24); WATERLINE shot.",
+   "gates_extra": []
+  },
+  {
+   "id": "vehicles_air",
+   "group": "Vehicles",
+   "name": "Air vehicles",
+   "owner": "build",
+   "also": [],
+   "status": "in_progress",
+   "priority": 2,
+   "items": {
+    "P": [
+     "sky-skiffs"
+    ],
+    "I": [
+     "(glider glimpse in chapter 4 Echo)"
+    ],
+    "IV": [
+     "balloon"
+    ],
+    "V": [
+     "glider",
+     "propeller plane"
+    ],
+    "VI": [
+     "biplane",
+     "light jet",
+     "airliner",
+     "helicopter"
+    ],
+    "VII": [
+     "suborbital hopper"
+    ]
+   },
+   "passing": [],
+   "note": "Era I chapter 4 needs a flyable future glider for the round-planet glimpse (priority 1).",
+   "gates_extra": []
+  },
+  {
+   "id": "vehicles_space",
+   "group": "Vehicles",
+   "name": "Space vehicles and stations",
+   "owner": "space",
+   "also": [],
+   "status": "in_progress",
+   "priority": 3,
+   "items": {
+    "VII": [
+     "their own rockets / launch-rail craft",
+     "capsules",
+     "satellites"
+    ],
+    "VIII": [
+     "orbital stations"
+    ],
+    "B": [
+     "moon landers",
+     "interplanetary ships",
+     "dimension-door craft"
+    ]
+   },
+   "passing": [],
+   "note": "space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft.",
+   "gates_extra": []
+  },
+  {
+   "id": "inventions_open",
+   "group": "Vehicles",
+   "name": "Open inventions from the World Clock",
+   "owner": "build",
+   "also": [
+    "assets"
+   ],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "I": [
+     "rollers / wheel pair",
+     "carved vessels (tub, basin)",
+     "towers (log, stone, salt)",
+     "whatever open_invention.py discovers: stuff + earlier things in a shape"
+    ],
+    "II": [
+     "their own tools and devices"
+    ],
+    "V": [
+     "their own machines"
+    ],
+    "VI": [
+     "the flight nobody flew (their own jet)"
+    ],
+    "B": [
+     "anything with no Earth match"
+    ]
+   },
+   "passing": [
+    "forest_flats_roller_diri wheel pair: all gates PASS (invent5)"
+   ],
+   "note": "invent/ (brief, craft.py forms: wheelset, carved vessel, tower). open_invention.py (agole clock) outputs any stuff+shape; craft.py only knows 3 forms, so most open inventions have no 3D path yet.",
+   "gates_extra": []
+  },
+  {
+   "id": "minds_networks",
+   "group": "Vehicles",
+   "name": "Thinking machines and networks",
+   "owner": "minds",
+   "also": [
+    "build"
+   ],
+   "status": "in_progress",
+   "priority": 3,
+   "items": {
+    "I": [
+     "counting stones, tally knots",
+     "drum and fire signals"
+    ],
+    "II": [
+     "messenger-bird lofts"
+    ],
+    "IV": [
+     "mechanical reckoners"
+    ],
+    "V": [
+     "wires, relays"
+    ],
+    "VI": [
+     "their own minds on light / crystal / living tissue",
+     "sky-cables, rock-sound carriers"
+    ],
+    "VII": [
+     "planet-field networks"
+    ]
+   },
+   "passing": [],
+   "note": "minds/ (11 Dec): World Clock inventions (open_invention v2 works[].build) -> from_engine.py layout -> physics_gate.py (complete build + working physics: contact, fasteners fit, joint shear, topple, circuits with electrode-potential cells, electromagnet pull, lenses, gears, logic truth tables, sound/sight reach; every claim recomputed) -> build.py glb with real bolts/pins/lashings and graded scans -> sheen/patches/use_gate. 40-day run: 9 of 19 signal/sound/light/wire works pass physics; pod field shots and material photo bar not run yet. Thinking machines proper appear once a people has metals.",
+   "gates_extra": [
+    "minds/physics_gate.py (never judged by resemblance)"
+   ]
+  },
+  {
+   "id": "materials",
+   "group": "Materials and effects",
+   "name": "Materials library",
+   "owner": "assets",
+   "also": [],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "I": [
+     "wood (oak, pine, bark)",
+     "stone (granite, flint, river)",
+     "hide, fur, leather",
+     "clay, ash",
+     "reed, rope"
+    ],
+    "III": [
+     "bronze, copper"
+    ],
+    "IV": [
+     "iron, glass, brick"
+    ],
+    "V": [
+     "steel, rubber, paint"
+    ],
+    "VI": [
+     "plastics, concrete, glass curtain walls, fabrics"
+    ],
+    "B": [
+     "minerals no Earth has"
+    ]
+   },
+   "passing": [],
+   "note": "materials/ (Poly Haven 2k -> webp, roles_era1.json). Low specular, delight, patch gates. Engine-derived materials (alloys the people invent) need recolour/aging rules.",
+   "gates_extra": []
+  },
+  {
+   "id": "effects",
+   "group": "Materials and effects",
+   "name": "Effects: fire, smoke, dust, time powers",
+   "owner": "NEW",
+   "also": [],
+   "status": "no_pipeline",
+   "priority": 1,
+   "items": {
+    "P": [
+     "Freeze / Rewind / Echo looks",
+     "Unmaking dissolve (things un-invent)",
+     "time-storm edge (Rift Run)"
+    ],
+    "I": [
+     "campfire flames, embers",
+     "smoke",
+     "dust, footprints",
+     "water splash, ripples",
+     "sparks (flint)",
+     "lightning strike frozen"
+    ],
+    "IV": [
+     "steam"
+    ],
+    "V": [
+     "exhaust, headlights"
+    ],
+    "VI": [
+     "jet wash, explosions (no gore)",
+     "rain on glass"
+    ],
+    "B": [
+     "dimension doors"
+    ]
+   },
+   "passing": [],
+   "note": "Era I chapter 4 (The Spark) and the prologue depend on fire, lightning and time-power effects. Nobody owns them.",
+   "gates_extra": []
+  },
+  {
+   "id": "space_objects",
+   "group": "Space and beyond",
+   "name": "Moons, planets, stars",
+   "owner": "space",
+   "also": [
+    "assets"
+   ],
+   "status": "in_progress",
+   "priority": 2,
+   "items": {
+    "I": [
+     "Veyra's moons in the night sky",
+     "starfield, galaxy band"
+    ],
+    "VII": [
+     "star system map",
+     "moons up close"
+    ],
+    "B": [
+     "sister planets",
+     "asteroids, rings",
+     "nebulae, the wider galaxy"
+    ]
+   },
+   "passing": [],
+   "note": "space/ (thread Build space and planets pipeline): body_maps.py moons from impact physics + gates.py, render_body.py lunar-Lambert with the real Moon (NASA LRO/LOLA) as control, stars.py star counts + galaxy photographed like night-sky photos, giants.py gas/ice giants + rings. Photo bar runs on the shared pod (space1, space2).",
+   "gates_extra": []
+  },
+  {
+   "id": "dimensions",
+   "group": "Space and beyond",
+   "name": "Other dimensions",
+   "owner": "minds",
+   "also": [],
+   "status": "started",
+   "priority": 4,
+   "items": {
+    "B": [
+     "realities with their own rules",
+     "the Unturner's home"
+    ]
+   },
+   "passing": [],
+   "note": "minds/DIMENSIONS.md + dimensions.py: each dimension = Veyra physics with constants changed (g, sun K, air, light speed, space dims, time rate, arrow); walk/jump/fall, tallest pole, waves, rain, sky/sun/sunset colour, lamp reach, Doppler, reverse processes all computed. 6 dimensions incl. the Unturner's home. Plan + rules only; no renders yet.",
+   "gates_extra": []
+  },
+  {
+   "id": "audio",
+   "group": "Sound",
+   "name": "Sound: ambience, foley, voices",
+   "owner": "NEW",
+   "also": [],
+   "status": "no_pipeline",
+   "priority": 1,
+   "items": {
+    "P": [
+     "Highward hum, time-power sounds"
+    ],
+    "I": [
+     "river, wind, birds, insects",
+     "fire crackle",
+     "footsteps per ground",
+     "stone knapping",
+     "band voices (invented language)"
+    ],
+    "II": [
+     "animals, carts, markets"
+    ],
+    "V": [
+     "engines, radio music (original)"
+    ],
+    "VI": [
+     "city bed, jets, devices"
+    ]
+   },
+   "passing": [],
+   "note": "ITEM_CHECKLIST wants working music in cars etc.; every use verb needs a sound. No pipeline or real-recording bar yet.",
+   "gates_extra": []
+  }
+ ]
+}

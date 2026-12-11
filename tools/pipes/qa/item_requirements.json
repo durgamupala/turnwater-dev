@@ -24,6 +24,39 @@
   ]
  },
  "types": {
+  "invention": {
+   "uses_any": [
+    "turn",
+    "use",
+    "pull",
+    "push",
+    "lift",
+    "carry",
+    "sit",
+    "hold",
+    "open",
+    "play",
+    "light",
+    "drive",
+    "store",
+    "place",
+    "wear",
+    "strike",
+    "pour",
+    "blow",
+    "cut",
+    "grind",
+    "press",
+    "read",
+    "write",
+    "throw",
+    "dig",
+    "heat",
+    "cook"
+   ],
+   "features": [],
+   "era_note": "engine inventions: uses come from the engine's own function; never judged against known objects (owner 11 Dec 12:55)"
+  },
   "_default": {
    "uses_any": [
     "sit",
@@ -481,6 +514,33 @@
    ],
    "era_note": "era VII jet: cabin comforts, nav/landing lights, airstair"
   },
+  "spacecraft_crewed": {
+   "uses": [
+    "board",
+    "sit",
+    "open",
+    "look_out"
+   ],
+   "features": [
+    "seat_belt",
+    "hatch",
+    "window",
+    "heat_shield",
+    "escape_system",
+    "radio",
+    "light"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   },
+   "era_note": "crewed launcher/capsule built by Veyra's people (space/rocket.py); judged on working physics, build checks and real-looking materials, never on likeness to real spacecraft"
+  },
   "herb_food": {
    "uses": [
     "pick"
@@ -601,6 +661,35 @@
     "clips:trot",
     "clips:gallop",
     "clips:graze"
+   ]
+  },
+  "crop_grain": {
+   "uses": [
+    "reap",
+    "sow",
+    "thresh"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "crop_fibre": {
+   "uses": [
+    "pull",
+    "sow"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
    ]
   }
  },

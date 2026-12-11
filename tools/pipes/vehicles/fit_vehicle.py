@@ -288,6 +288,11 @@ have_ = {f['name'] for f in feats}
 for need in F.get('features_required', []):
   if need not in have_: issues.append('missing feature %s' % need)
 func['features'] = feat_rep
+AJ = UJ_[:-len('.use.json')] + '.assembly.json' if UJ_ and UJ_.endswith('.use.json') else None
+asm = json.load(open(AJ)) if AJ and os.path.exists(AJ) else None
+if F['form'] == 'assembly':   # inventions: the build itself is a gate (every part joined, every fastener through its parts, moving parts clear)
+  if asm is None: issues.append('assembly record missing (craft did not build parts and joints)')
+  else: issues += ['build: ' + i for i in asm['issues']]
 fitrep = {'form': F['form'], 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_spec': bb, 'volume_m3': round(vol, 4),
           'mass_kg': round(mass, 2), 'mass_spec': F['mass_kg'], 'com_m': [round(c, 3) for c in com], 'function': func,
           'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}
@@ -305,8 +310,9 @@ FVERB = {'openable': ['open'], 'light': ['light', 'switch'], 'holder': ['store',
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
           [{'use': v_, 'pos_m': f['pos_m'], 'from': f['name']} for f in feat_rep for v_ in FVERB.get(f['kind'], [])]
 tw_feats = sorted({f['name'] for f in feat_rep} | {t_ for f in feats for t_ in f.get('tags', [])} | {f['kind'] for f in feat_rep if f['kind'] == 'light'})
-tw = {'kind': 'vehicle', 'type': F.get('item_type', E.get('name', F['form'])), 'uses': tw_uses, 'features': tw_feats, 'contents': F.get('contents', []),
+tw = {'kind': 'invention' if F['form'] == 'assembly' else 'vehicle', 'type': F.get('item_type', E.get('name', F['form'])), 'uses': tw_uses, 'features': tw_feats, 'contents': F.get('contents', []),
       'feature_detail': feat_rep}
+if asm: tw['assembly'] = {'parts': asm['parts'], 'fasteners': [{k_: f_[k_] for k_ in ('joint', 'kind', 'a', 'b', 'grip_m', 'd_m', 'material', 'mass_kg')} for f_ in asm['fasteners']], 'motion': asm['motion'], 'mass_kg': asm['mass_kg'], 'build': asm['verdict']}
 extras['tw'] = tw
 root = bpy.data.objects.new(it['id'], None); bpy.context.scene.collection.objects.link(root)
 for o in lods: o.parent = root

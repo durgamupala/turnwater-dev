@@ -1,0 +1,252 @@
+# Airless rocky body maps (moons, asteroids, airless sister planets) from impact physics, not from painted noise.
+#   python3 body_maps.py BODY OUT_DIR [W]        (BODY from bodies.json; W = map width, height W/2; default 4096)
+# Writes OUT_DIR/BODY_{height.npy (metres), height16.png, albedo.png (sRGB, normal albedo), normal.png, mask.png
+# (R = mare, G = fresh ejecta/rays)} + BODY_stats.json (what the gates read).
+# The history, oldest first:
+#   1. a pre-impact crust with gentle long-wavelength relief and composition patches (highland albedo spread)
+#   2. giant basins (peak rings, deep floors) on any side
+#   3. the saturated old crater population: N(>D) ~ D^-2 (Neukum slope), shapes from physics.crater_shape
+#      (simple bowls below the transition diameter, flat floors + central peaks + terraces above it)
+#   4. mare flooding: dark basalt fills the low floors of basins on the side that faces Veyra (tidally locked bodies
+#      flood on the near side, where the crust is thinner), up to the body's maria share
+#   5. younger craters on top of everything (fewer: maria count about a third of the highland density)
+#   6. the youngest few keep bright ejecta and long rays (space weathering has not darkened them yet)
+# Each crater is stamped in its own lat/lon window on the sphere (true angular distance), so poles are right.
+import sys, os, json, math
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import physics as PH
+
+def fbm(shape, beta, rng, lo=1.0):
+  """power-law noise (spectral slope beta), unit std, tileable in x (equirect wrap)."""
+  H, W = shape; fy = np.fft.fftfreq(H)[:, None]; fx = np.fft.rfftfreq(W)[None, :]
+  f = np.sqrt(fx ** 2 + fy ** 2); f[0, 0] = 1
+  amp = f ** (-beta / 2); amp[0, 0] = 0; amp[f < lo / max(H, W)] = 0
+  ph = rng.standard_normal((H, W // 2 + 1)) + 1j * rng.standard_normal((H, W // 2 + 1))
+  n = np.fft.irfft2(amp * ph, s=(H, W)); return (n - n.mean()) / (n.std() + 1e-9)
+
+def sph_noise(lat, lon, rng, beta=3.6, kmin=1.0, kmax=24.0, n=600):
+  """isotropic noise on the sphere (sum of random plane waves in 3D), seamless at the poles and the date line;
+  spectral slope beta like fbm. Unit std."""
+  x = np.cos(lat)[:, None] * np.cos(lon)[None, :]; y = np.cos(lat)[:, None] * np.sin(lon)[None, :]; z = np.sin(lat)[:, None] * np.ones_like(lon)[None, :]
+  out = np.zeros(x.shape, np.float32)
+  k = kmin * (kmax / kmin) ** rng.random(n)                       # log-uniform wavenumbers
+  amp = k ** (-(beta - 1) / 2)                                      # 2D-surface spectrum slope
+  dv = rng.standard_normal((n, 3)); dv /= np.linalg.norm(dv, axis=1, keepdims=True)
+  ph = rng.uniform(0, 2 * math.pi, n)
+  for i in range(n):
+    out += (amp[i] * np.cos(k[i] * (dv[i, 0] * x + dv[i, 1] * y + dv[i, 2] * z) + ph[i])).astype(np.float32)
+  return (out - out.mean()) / (out.std() + 1e-9)
+
+def sph_grid(H, W):
+  lat = (0.5 - (np.arange(H) + 0.5) / H) * math.pi; lon = ((np.arange(W) + 0.5) / W) * 2 * math.pi - math.pi
+  return lat, lon
+
+class Body:
+  def __init__(s, name, W):
+    s.p = PH.moon_params(name); s.name = name; s.W = W; s.H = W // 2
+    s.R = s.p['radius_km']; s.rng = np.random.default_rng(s.p['seed'])
+    s.lat, s.lon = sph_grid(s.H, s.W); s.px_km = 2 * math.pi * s.R / W
+    s.h = np.zeros((s.H, s.W), np.float32)            # km
+    s.alb = np.zeros((s.H, s.W), np.float32)          # relative albedo offset (log units)
+    s.mare = np.zeros((s.H, s.W), np.float32); s.fresh = np.zeros((s.H, s.W), np.float32)
+    s.craters = []
+
+  def window(s, lat0, lon0, ang):
+    """rows/cols (with wrap) covering an angular radius ang around (lat0, lon0) and the distance there (radians)."""
+    H, W = s.H, s.W
+    r0 = max(0, int((0.5 - (lat0 + ang) / math.pi) * H) - 1); r1 = min(H, int((0.5 - (lat0 - ang) / math.pi) * H) + 2)
+    clat = min(abs(lat0) + ang, math.pi / 2 - 1e-3)
+    dlon = ang / max(math.cos(clat), 1e-3)
+    if dlon >= math.pi or r0 == 0 or r1 == H: cols = np.arange(W)
+    else:
+      c0 = int(((lon0 - dlon + math.pi) / (2 * math.pi)) * W) - 1; c1 = int(((lon0 + dlon + math.pi) / (2 * math.pi)) * W) + 2
+      cols = np.arange(c0, c1) % W
+    rows = np.arange(r0, r1)
+    la = s.lat[rows][:, None]; lo = s.lon[cols][None, :]
+    d = 2 * np.arcsin(np.sqrt(np.clip(np.sin((la - lat0) / 2) ** 2 + np.cos(la) * math.cos(lat0) * np.sin((lo - lon0) / 2) ** 2, 0, 1)))
+    # bearing (for rays / asymmetry)
+    az = np.arctan2(np.sin(lo - lon0) * np.cos(la), math.cos(lat0) * np.sin(la) - math.sin(lat0) * np.cos(la) * np.cos(lo - lon0))
+    return np.ix_(rows, cols), d, az
+
+  def random_point(s):
+    z = s.rng.uniform(-1, 1); return math.asin(z), s.rng.uniform(-math.pi, math.pi)
+
+  def crater(s, D, lat0=None, lon0=None, fresh=0.0, rays=False):
+    if lat0 is None: lat0, lon0 = s.random_point()
+    Rk = D / 2; ang = Rk / s.R; d, hr, kind = PH.crater_shape(D, s.p['transition_km'])
+    reach = 5.0 if not rays else 14.0
+    ix, dist, az = s.window(lat0, lon0, min(ang * reach, math.pi))
+    r = dist / ang
+    old = s.h[ix]
+    # base level = the surface the impact hit (mean of the old ground around the rim)
+    ring = (r > 0.9) & (r < 1.3); base = float(old[ring].mean()) if ring.any() else float(old.mean())
+    if kind == 'simple':
+      prof = np.where(r < 1, hr - d + d * r ** 2, hr * np.maximum(r, 1) ** -3.0)
+    else:
+      rf = min(0.25 + 0.15 * math.log10(D / s.p['transition_km'] + 1), 0.6)   # flat floor widens with size
+      t = np.clip((r - rf) / (1 - rf), 0, 1)
+      wall = hr - d + d * (t ** 1.6)
+      nterr = 3 + int(min(4, D / (5 * s.p['transition_km'])))                    # slumped terraces
+      wall = wall - 0.06 * d * np.sin(t * nterr * math.pi) ** 2 * (t > 0) * (t < 1)
+      prof = np.where(r < 1, wall, hr * np.maximum(r, 1) ** -3.0)
+      if D < 12 * s.p['transition_km']:   # central peak
+        ph_ = 0.35 * d * (1 + 0.3 * s.rng.standard_normal())
+        prof = prof + ph_ * np.exp(-(r / 0.13) ** 2) * (1 + 0.4 * np.sin(az * 3 + s.rng.uniform(0, 6)))
+      else:                                 # peak ring basin
+        prof = prof + 0.18 * d * np.exp(-((r - 0.5) / 0.05) ** 2)
+    # irregular rim (no perfect circles): azimuthal wobble on the outer flank
+    wob = 1 + 0.08 * np.sin(az * 5 + s.rng.uniform(0, 6)) + 0.05 * np.sin(az * 9 + s.rng.uniform(0, 6))
+    prof = np.where(r >= 1, prof * wob, prof)
+    inherit = np.clip((r - 0.8) / 0.5, 0, 1)   # inside: the old ground is erased; outside: ejecta mantles it
+    s.h[ix] = np.where(r < 1.3, old * inherit + (base + prof) * (1 - inherit), old + prof)
+    if fresh > 0:
+      bright = fresh * np.clip(np.where(r < 1, 0.8, np.maximum(r, 1) ** -2.2), 0, 1)
+      if rays:
+        nr = 9 + int(s.rng.integers(0, 8)); k = np.zeros_like(az)
+        for _ in range(nr * 3):
+          a0 = s.rng.uniform(-math.pi, math.pi); w = s.rng.uniform(0.015, 0.06); L = s.rng.uniform(4, 13)
+          dd = np.angle(np.exp(1j * (az - a0)))
+          k = np.maximum(k, np.exp(-(dd / w) ** 2) * np.clip(1 - (r - 1) / L, 0, 1) * (r > 1))
+        bright = np.maximum(bright, fresh * 0.9 * k * np.clip(r, 1, None) ** -0.5)
+      s.fresh[ix] = np.maximum(s.fresh[ix], bright)
+    s.craters.append((D, lat0, lon0, kind))
+
+  def population(s, density_scale, Dmin, Dmax, slope=2.0, where=None):
+    """impact a crater population N(>D) = k D^-slope per km^2 (lunar highland saturation k ~ 0.1 at slope 2)."""
+    area = 4 * math.pi * s.R ** 2
+    n = int(density_scale * 0.1 * area * (Dmin ** -slope - Dmax ** -slope))
+    u = s.rng.random(n); D = (Dmin ** -slope - u * (Dmin ** -slope - Dmax ** -slope)) ** (-1 / slope)
+    D = np.sort(D)[::-1]   # big first so small ones land on top
+    for Di in D:
+      lat0, lon0 = s.random_point()
+      if where is not None and not where(lat0, lon0): continue
+      s.crater(float(Di), lat0, lon0)
+    return n
+
+def build(name, W=4096):
+  b = Body(name, W); p = b.p; rng = b.rng; H = b.H
+  # 1. crust: long-wavelength relief (a few km) and composition patches
+  sub = lambda f: np.asarray(__import__('PIL.Image', fromlist=['Image']).fromarray(f).resize((W, H), 2), np.float32)
+  la4, lo4 = sph_grid(H // 4, W // 4)    # smooth fields: computed at 1/4 size on the sphere, then upsampled
+  b.h += sub(sph_noise(la4, lo4, rng, 3.6, 1, 40) * 0.0012 * b.R)
+  comp = sub(sph_noise(la4, lo4, rng, 3.0, 2, 80))
+  if p.get('shape_lumps_km'): b.h += sub(sph_noise(la4, lo4, rng, 4.4, 1, 6, 200) * p['shape_lumps_km'])
+  Dmin = max(3 * b.px_km, 0.5)
+  # 2. basins
+  basins = []
+  for i in range(p['basins']):
+    for _try in range(200):   # basins do not pile on one spot: centres at least 0.7 x the sum of radii apart
+      D = float(b.R * rng.uniform(0.3, 0.75))
+      if i < max(1, int(p['basins'] * 0.6)) and p.get('tidally_locked'):   # near-side basins (lon ~ 0 faces Veyra)
+        lat0 = rng.uniform(-0.9, 0.9); lon0 = rng.uniform(-1.3, 1.3)
+      else: lat0, lon0 = b.random_point()
+      ok = all(math.acos(max(-1, min(1, math.sin(lat0) * math.sin(la) + math.cos(lat0) * math.cos(la) * math.cos(lon0 - lo)))) * b.R
+               > 0.62 * (D + Dq) / 2 for Dq, la, lo in basins)
+      if ok: break
+    b.crater(D, lat0, lon0); basins.append((D, lat0, lon0))
+  # 3. old saturated population
+  n_old = b.population(1.0, Dmin, b.R * 0.3)
+  # 4. mare flooding of near-side basin floors, up to the maria share of the near side
+  near = (np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]) > 0
+  target = p['maria']
+  if target > 0:
+    inb = np.zeros((H, W), np.float32)
+    for D, la, lo in basins:
+      ix, dist, _ = b.window(la, lo, min(D / 2 / b.R * 1.6, math.pi))
+      inb[ix] = np.maximum(inb[ix], np.clip(1.5 - dist / (D / 2 / b.R), 0, 1))
+    # basins flood first, then the lowlands joined to them: rank near-side ground by height minus a basin bonus
+    relief = float(np.percentile(b.h, 95) - np.percentile(b.h, 5))
+    # tidally locked: the crust is thinner on the side facing Veyra, so lava reaches the surface more easily there
+    # (a smooth penalty with distance from the sub-Veyra point, never a hard hemisphere line)
+    cosv = np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]
+    score = b.h - 0.6 * inb * relief + (0.6 * relief * (1 - cosv) if p.get('tidally_locked') else 0)
+    # lava stays inside basins and spills only a little past their rims (round seas, not one continental flood)
+    pool = inb > 0.05
+    hn = np.where(pool, score, np.inf); w = np.cos(b.lat)[:, None] * np.ones((1, W))
+    from scipy import ndimage
+    order = np.argsort(hn, axis=None); cw = np.cumsum(w.ravel()[order]); tot = (w * near).sum()
+    lo_w, hi_w = 0.0, 1.0; want = target; dark_draw = rng.random(1 << 22); best = None
+    for it in range(14):   # bisection on the flood level: merging lowlands can jump the share, so keep the closest
+      k = min(int(np.searchsorted(cw, want * tot)), int(pool.sum()) - 1); level = hn.ravel()[order[k]]
+      m = (hn <= level)
+      # lava erupts through basin floors and spreads through the lowlands joined to them: keep only flooded regions
+      # that touch a basin (isolated low crater floors stay highland grey, with an occasional dark floor)
+      lab, nl = ndimage.label(m, structure=np.ones((3, 3)))
+      keep = np.unique(lab[(inb > 0.5) & m]); keep = keep[keep > 0]
+      size = ndimage.sum(np.ones_like(lab), lab, index=np.arange(1, nl + 1))
+      dark_floor = np.arange(1, nl + 1)[(size > 40) & (dark_draw[:nl] < 0.25)]
+      m = np.isin(lab, np.concatenate([keep, dark_floor]))
+      share = float((w * m * near).sum() / tot)
+      if best is None or abs(share - target) < abs(best[0] - target): best = (share, m)
+      if abs(share - target) < 0.01: break
+      if share > target: hi_w = want
+      else: lo_w = want
+      want = (lo_w + hi_w) / 2
+    m = best[1]
+    # shores: highland ejecta thrown over the lava edge mixes the two over ~10-25 km, ragged, never a clean line
+    mf = ndimage.gaussian_filter(m.astype(np.float32), max(1.0, 9.0 / b.px_km), mode=('nearest', 'wrap'))
+    edge_n = fbm((H, W), 2.2, rng).astype(np.float32)
+    b.mare = np.clip((mf - 0.5 + 0.18 * edge_n) / 0.5 + 0.5, 0, 1) ** 1.3
+    lvl = float(np.percentile(b.h[hn <= level], 70))   # lava pools level: the basalt surface sits near the fill height
+    flat = lvl + 0.04 * fbm((H, W), 3.2, rng).astype(np.float32)           # basalt surface: smooth + wrinkle ridges
+    ridges = np.abs(fbm((H, W), 2.6, rng)).astype(np.float32); ridges = np.clip(0.25 - ridges, 0, None) * 0.6
+    # the lava surface laps against the old ground: where the old ground is higher it stays (shores follow relief)
+    b.h = np.where(m, np.minimum(b.h, flat + ridges) * 0.3 + (flat + ridges) * 0.7, b.h)
+    b.h = b.h * (1 - b.mare) + np.minimum(b.h, flat + ridges + 0.3) * b.mare
+  # 5. younger population on top (a third of the density: maria show it, highlands are already saturated)
+  n_young = b.population(0.3, Dmin, b.R * 0.12)
+  # 6. youngest: fresh bright ejecta + rays
+  for i in range(p['young_rayed']):
+    D = float(np.clip(rng.lognormal(math.log(b.R * 0.02), 0.5), Dmin * 3, b.R * 0.06))
+    b.crater(D, fresh=float(rng.uniform(0.6, 1.0)), rays=True)
+  for i in range(p['young_rayed'] * 30):   # small fresh craters (bright halos, no long rays)
+    b.crater(float(Dmin * rng.uniform(1.2, 4)), fresh=float(rng.uniform(0.2, 0.6)))
+  # albedo (normal albedo): highlands vary by composition; mare basalt about half; fresh material brighter
+  # slopes expose fresher, brighter material (crater walls and rims read brighter than level ground)
+  gy, gx = np.gradient(b.h, math.pi * b.R / H, 2 * math.pi * b.R / W)
+  slope = np.hypot(gy, gx / np.maximum(np.cos(b.lat), 0.05)[:, None])
+  hi = np.exp(0.10 * comp) * (1 + 0.35 * np.clip(slope / 0.25, 0, 1)); # mare basalt: separate lava flows of different iron/titanium content, sharp-edged patches of a few tens of km
+  flows = fbm((H, W), 3.4, rng).astype(np.float32); flows = np.round(flows * 1.5) / 1.5
+  ma = 0.5 * np.exp(0.10 * flows + 0.05 * fbm((H, W), 2.4, rng).astype(np.float32))
+  a = hi * (1 - b.mare) + ma * b.mare
+  a = a * (1 + 0.9 * b.fresh)
+  a = a * np.exp(0.05 * fbm((H, W), 1.6, rng).astype(np.float32))    # regolith grain
+  wgt = (np.cos(b.lat)[:, None] * near)
+  a = a * (p['albedo'] / ((a * wgt).sum() / wgt.sum()))              # near-side mean = the clock's albedo
+  tint = np.array(p['tint'], np.float32); tint = tint / tint.mean()
+  rgb = a[..., None] * tint[None, None, :]
+  # mare basalt is slightly bluer than highlands (titanium), fresh ejecta slightly bluer (immature)
+  rgb = rgb * (1 + b.mare[..., None] * np.array([-0.04, 0.0, 0.05]) + b.fresh[..., None] * np.array([-0.02, 0, 0.03]))
+  return b, np.clip(rgb, 0, 1), {'n_old': n_old, 'n_young': n_young, 'Dmin_km': Dmin}
+
+def normal_map(h_km, R_km):
+  H, W = h_km.shape; lat = (0.5 - (np.arange(H) + 0.5) / H) * math.pi
+  dy = (np.roll(h_km, -1, 0) - np.roll(h_km, 1, 0)) / (2 * math.pi * R_km / H) * -1
+  dy[0] = dy[-1] = 0
+  dx = (np.roll(h_km, -1, 1) - np.roll(h_km, 1, 1)) / (2 * 2 * math.pi * R_km * np.maximum(np.cos(lat), 0.02)[:, None] / W)
+  n = np.stack([-dx, -dy, np.ones_like(dx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
+  return (n * 0.5 + 0.5)
+
+def srgb(x): return np.where(x <= 0.0031308, 12.92 * x, 1.055 * np.power(np.clip(x, 0, None), 1 / 2.4) - 0.055)
+
+if __name__ == '__main__':
+  name, OUT = sys.argv[1], sys.argv[2]; W = int(sys.argv[3]) if len(sys.argv) > 3 else 4096
+  os.makedirs(OUT, exist_ok=True)
+  b, rgb, info = build(name, W)
+  hm = b.h * 1000.0
+  np.save(os.path.join(OUT, name + '_height.npy'), hm.astype(np.float32))
+  lo, hi_ = float(hm.min()), float(hm.max())
+  Image.fromarray(((hm - lo) / (hi_ - lo) * 65535).astype(np.uint16)).save(os.path.join(OUT, name + '_height16.png'))
+  Image.fromarray((srgb(rgb) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, name + '_albedo.png'))
+  Image.fromarray((normal_map(b.h, b.R) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, name + '_normal.png'))
+  Image.fromarray((np.stack([b.mare, b.fresh, np.zeros_like(b.mare)], -1) * 255).astype(np.uint8)).save(os.path.join(OUT, name + '_mask.png'))
+  near = (np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]) > 0; w = np.cos(b.lat)[:, None] * np.ones((1, W))
+  stats = dict(body=name, radius_km=b.R, g=b.p['g'], transition_km=b.p['transition_km'], height_min_m=lo, height_max_m=hi_,
+               near_albedo=float((rgb.mean(-1) * w * near).sum() / (w * near).sum()),
+               maria_near=float((b.mare * w * near).sum() / (w * near).sum()), maria_far=float((b.mare * w * ~near).sum() / (w * ~near).sum()),
+               craters=[[round(c[0], 3), round(c[1], 4), round(c[2], 4), c[3]] for c in b.craters], **info)
+  json.dump(stats, open(os.path.join(OUT, name + '_stats.json'), 'w'))
+  print('BODY', name, 'R %.0f km, %d craters, albedo %.3f, maria near %.2f far %.2f, relief %.1f..%.1f km' % (
+        b.R, len(b.craters), stats['near_albedo'], stats['maria_near'], stats['maria_far'], lo / 1000, hi_ / 1000))

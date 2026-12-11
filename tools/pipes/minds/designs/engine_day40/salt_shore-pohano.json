@@ -1,0 +1,128 @@
+{
+ "id": "salt_shore-pohano",
+ "era": "I",
+ "place": "salt_shore",
+ "name": "pohano",
+ "for": "record_years",
+ "mount": "ground",
+ "gaps_closed": {
+  "memory": 0.288,
+  "foresee": 0.09
+ },
+ "parts": [
+  {
+   "id": "P1",
+   "material": "obsidian",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.0295
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.0295
+   ],
+   "role": "lump",
+   "engine_mass_kg": 0.5
+  },
+  {
+   "id": "P2",
+   "material": "clay",
+   "shape": {
+    "kind": "box",
+    "x": 0.12,
+    "y": 0.04,
+    "z": 0.008
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.063
+   ],
+   "role": "blade",
+   "engine_mass_kg": 0.069
+  },
+  {
+   "id": "P3",
+   "material": "ochre",
+   "shape": {
+    "kind": "box",
+    "x": 0.3,
+    "y": 0.3,
+    "z": 0.0005
+   },
+   "at": [
+    0.1795,
+    0.0,
+    0.0295
+   ],
+   "role": "film",
+   "engine_mass_kg": 0.045
+  }
+ ],
+ "joints": [
+  {
+   "id": "J1",
+   "kind": "press",
+   "a": "P1",
+   "b": "P2",
+   "at": [
+    0.0,
+    0.0,
+    0.059
+   ],
+   "fastener": {
+    "count": 1
+   },
+   "load_N": 200,
+   "detail": {
+    "kind": "luted with wet clay and fired"
+   },
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "on top"
+  },
+  {
+   "id": "J2",
+   "kind": "glue",
+   "a": "P1",
+   "b": "P3",
+   "at": [
+    0.0295,
+    0.0,
+    0.0295
+   ],
+   "fastener": {
+    "count": 1
+   },
+   "detail": {
+    "kind": "painted on, bound into the surface"
+   },
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "layout": "against its side"
+  }
+ ],
+ "nets": [],
+ "moves": [],
+ "logic": null,
+ "claims": {},
+ "uses": [
+  {
+   "use": "write"
+  },
+  {
+   "use": "read"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[salt_shore].works[pohano].theory",
+ "engine_mass_kg": 0.61,
+ "source": "world.json"
+}
