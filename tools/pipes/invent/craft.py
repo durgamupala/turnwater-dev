@@ -93,7 +93,7 @@ def hide_mat():
   L.new(ti.outputs[2], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.85
   return m
 
-M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.74, 0.52, 0.32), 0.3), 'hide': hide_mat(), 'wax': wax_mat(),
+M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (0.8, 0.52, 0.29), 0.3), 'hide': hide_mat(), 'wax': wax_mat(),
      'pine_log': wood_mat('pine_log', (1.0, 0.92, 0.82), 0.25, 'bark_brown_01', 1.2), 'oak_log': wood_mat('oak_log', (0.8, 0.72, 0.62), 0.2, 'bark_brown_01', 1.2),
      'granite': wood_mat('granite', (0.8, 0.75, 0.66), 0.05, 'rock_boulder_dry', 0.9), 'granite_b': wood_mat('granite_b', (0.66, 0.64, 0.6), 0.05, 'rock_boulder_dry', 0.9), 'granite_c': wood_mat('granite_c', (0.74, 0.66, 0.54), 0.05, 'rock_boulder_dry', 0.9), 'granite_core': wood_mat('granite_core', (0.36, 0.34, 0.31), 0.05, 'rock_boulder_dry', 0.9), 'rock_salt': salt_mat()}
 parts = []

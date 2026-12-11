@@ -210,3 +210,4 @@ props31@p32: mkdir -p /workspace/results/era1v26 && cp -r /workspace/out/pipes/p
 vehicles18@p31: PHOTO_ONLY=1 RESHOOT=1 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles17
 vehicles19@p31: PHOTO_ONLY=1 RESHOOT=1 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles14
 vehicles20@p31: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles20 era1_sledge era2_cart era1_travois
+vehicles21@p31: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles21 era1_sledge
