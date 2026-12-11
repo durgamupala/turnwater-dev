@@ -1,8 +1,9 @@
 # branches whose tools/pipes/pod/queue.d/<last path part>.txt lines the shared pod also runs (jobs get SRC=<that branch checkout>)
+# order = run order after queue.txt: short-job branches first, long batches (buildings) later
+claude/project-thread-5p68ll
 claude/project-thread-j3sr4e
 claude/project-thread-u3aduz
 claude/project-thread-flb540
-claude/project-thread-5p68ll
 claude/project-thread-gg932d
 claude/project-thread-3m375p
 claude/project-thread-g4lufs
