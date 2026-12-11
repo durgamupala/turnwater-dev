@@ -19,7 +19,7 @@ for m in ('dead_tree_trunk_02', 'wooden_ladder', 'boulder_01'):
   except Exception as e: print('CONTROL_FAIL', m, repr(e)[:200])
 PY
 declare -A QRY=([dead_tree_trunk_02]='fallen tree trunk' [wooden_ladder]='wooden ladder' [boulder_01]='boulder in a field')
-VARS="base|X=1 highcon|FIELD_LOOK=AgX_-_High_Contrast elev30|CAM_ELEV=30 fill95|FILL=0.95 sun80|SUN_OFF_DEG=80 forest|BACKPLATE=forest_grove meter36|METER=0.36"
+VARS=${VARS:-"base|X=1 highcon|FIELD_LOOK=AgX_-_High_Contrast elev30|CAM_ELEV=30 fill95|FILL=0.95 sun80|SUN_OFF_DEG=80 forest|BACKPLATE=forest_grove meter36|METER=0.36"}
 items='['
 for id in dead_tree_trunk_02 wooden_ladder boulder_01; do
   g=$O/controls/$id/$id.gltf; [ -f $g ] || continue; rs=''

@@ -6,7 +6,7 @@ B=$W/blender/blender; [ -x $B ] || B=blender
 $B -b -P $P/hut.py -- $O/hut.glb $O/tex 2 6.5 > $O/hut.log 2>&1
 $B -b -P $P/longhouse.py -- $O/long.glb $O/tex 1 15 6.2 > $O/long.log 2>&1
 BASE="FIELD_GRASS=grass_medium_01,grass_medium_02;FIELD_EDGE=3500;FIELD_GRASS_N=1500;FIELD_DRY=0.6;FRONT_TURN=3;GROUND=leafy_grass"
-VARS="base|$BASE nodof|$BASE;DOF=0 turn40|$BASE;DOF=0;FRONT_TURN=40 side|$BASE;DOF=0;SUN_OFF_DEG=90 far|$BASE;DOF=0;FILL=0.6 bare|FIELD_GRASS=none;DOF=0;FRONT_TURN=3 hills|$BASE;DOF=0;BACKPLATE=rolling_hills shut|$BASE;DOF=0;OPEN_DOORS=0"
+VARS=${VARS:-"base|$BASE nodof|$BASE;DOF=0 turn40|$BASE;DOF=0;FRONT_TURN=40 side|$BASE;DOF=0;SUN_OFF_DEG=90 far|$BASE;DOF=0;FILL=0.6 bare|FIELD_GRASS=none;DOF=0;FRONT_TURN=3 hills|$BASE;DOF=0;BACKPLATE=rolling_hills shut|$BASE;DOF=0;OPEN_DOORS=0"}
 rs=''
 for v in $VARS; do n=${v%%|*}; e=${v#*|}
   env $(echo $e | tr ';' ' ') HDRI_CACHE=$W/hdri $B -b -P $Q/prop_shot.py -- $O/hut.glb $W/src/public/tex/pbr $W/src/public/sky $O/hut_$n.png late_afternoon 720 > $O/hut_$n.log 2>&1
