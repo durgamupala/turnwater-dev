@@ -330,3 +330,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Boar graze: a 0.15 rad head sweep put a short-necked snout into the foreleg -> 0.08.
 - Shared penetrate.py: quadruped inner thighs (leg_h*_upper = haunch_l/r) are NEAR each other, the torso, their own leg and the tail, like human thighs at the crotch; shins/hooves still judged.
 - Result: goat, deer, ox, horse, boar pass world_rules (solids, rest, stable) in every clip.
+
+## Clip keys too sparse: limbs pass through things BETWEEN keys (nature, 11 Dec)
+- Problem: rig gates passed at every baked frame, yet world_rules found a wolf paw 4.5 cm in the ground: it imports the glb at 24 fps, so it samples between the 30 fps keys, as a game engine does when it interpolates. A 0.5 s gallop had only 16 keys, and touchdown changes a lot in one key.
+- Fix: quad_rig bakes at 60 fps (QR_FPS). The glb barely grew (the mesh dominates). Denser keys also exposed in-between contacts: goat beard vs knee (heads now ride 0.08 rad up at walk/trot), horse tail hair vs hocks (tail_low species: 0.4x sideways sway, dock lifted at the walk).
+- Shared penetrate.py: upper forelegs (leg_f*_upper = shoulder_l/r) are NEAR the head/neck region, torso and their own leg, like a human upper arm.
+- Rule for every animated pipeline: judge clips at a rate the engine will sample (or denser), never only at the keys.
+- Result: goat, deer, horse, ox, wolf, boar pass world_rules in every clip.

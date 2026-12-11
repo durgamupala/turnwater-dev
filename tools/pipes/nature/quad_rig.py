@@ -22,7 +22,7 @@ import numpy as np
 from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]; SPEC, ID, MESH, OUT = A[:4]
 S = next(a for a in json.load(open(SPEC))['animals'] if a['id'] == ID); B = S.get('body', {})
-os.makedirs(OUT, exist_ok=True); FPS = 30; issues = []; notes = {}
+os.makedirs(OUT, exist_ok=True); FPS = int(os.environ.get('QR_FPS', 60)); issues = []; notes = {}
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = FPS
 (bpy.ops.import_scene.gltf if MESH.endswith(('.gltf', '.glb')) else bpy.ops.wm.obj_import)(filepath=MESH)
 ms = [o for o in sc.objects if o.type == 'MESH']
@@ -339,7 +339,7 @@ def tail_wave(t, amp, freq=1.0):
   # thigh 4 cm deep (world_rules solids, p39 11 Dec)
   for i, n_ in enumerate(tails):
     droop = max(0.0, -float(arm.bones[n_].matrix_local.col[1].z))   # 1 = hangs straight down between the thighs
-    PB[n_].rotation_euler = (sx(n_) * amp * (0.45 + 0.4 * droop) * (0.6 + 0.4 * math.sin(2 * math.pi * (freq * t - 0.12 * i))), 0, 0.55 * (1 - 0.8 * droop) * amp * math.sin(2 * math.pi * (freq * t - 0.15 * i)))
+    PB[n_].rotation_euler = (sx(n_) * amp * (0.45 + 0.4 * droop) * (0.6 + 0.4 * math.sin(2 * math.pi * (freq * t - 0.12 * i))), 0, (0.4 if B.get('tail_low') else 1.0) * 0.55 * (1 - 0.8 * droop) * amp * math.sin(2 * math.pi * (freq * t - 0.15 * i)))   # long hair hanging from a level dock swept the hocks (horse walk 4 cm)
 foot_err = {}; slide = {}
 def tail_lie(k=0.95):
   # a lying animal's tail rests along the ground behind it: a hanging tail (boar, wolf) kept its standing droop and
@@ -384,7 +384,7 @@ for g_, G in GAITS.items():
       if ph >= d and g_ in ('gallop', 'trot', 'stalk_walk', 'walk'): xs = (0.6 if k_[0] == 'H' else -0.1) * math.sin(math.pi * q) * min(1.0, st_ / max(1e-6, 0.6 * LEG))
       # gallop: hind feet run on a wider track the whole cycle (they land beside and ahead of the fore prints; a swing-only
       # flare brought the hind hoof back inward at touchdown, through the planted foreleg, deer 3.9 cm, 11 Dec)
-      if g_ == 'gallop' and k_[0] == 'H': xs = max(xs, float(os.environ.get('QR_HW', 0.6)) * min(1.0, st_ / max(1e-6, 0.6 * LEG)))
+      if g_ == 'gallop' and k_[0] == 'H': xs = max(xs, float(os.environ.get('QR_HW', 0.75)) * min(1.0, st_ / max(1e-6, 0.6 * LEG)))
       # trot: the swinging hind shin brushed the other thigh (boar 2.4 cm); hind feet keep some extra track width
       if g_ == 'trot' and k_[0] == 'H': xs = max(xs, 0.3)
       tg[k_].location = (a0.x * (1 + xs) + math.copysign(0.03 * LEG * max(0.0, xs), a0.x), a0.y + y_, z_)
@@ -398,10 +398,11 @@ for g_, G in GAITS.items():
     FX = min(G['flex'], 0.08 * LEG / (0.5 * Lb))
     PB['pelvis'].rotation_euler = (FX * math.sin(2 * math.pi * u), 0, 0.04 * math.sin(2 * math.pi * u))
     for i in range(ns): PB['spine_%d' % i].rotation_euler = (-FX * 0.6 * math.sin(2 * math.pi * u + 0.6 * i), 0.02 * math.sin(2 * math.pi * u), 0)
-    head_chain(G.get('head', 0.0) + 0.06 * math.cos(4 * math.pi * u)); tail_wave(u, (0.18 + G['flex']) * (0.3 if 'head' in G else 1))
+    head_chain(G.get('head', -0.08 if g_ in ('walk', 'trot') else 0.0) + 0.06 * math.cos(4 * math.pi * u));   # heads ride a little up on the move: a goat's beard met the lifting knee at rest height tail_wave(u, (0.18 + G['flex']) * (0.3 if 'head' in G else 1))
     # running animals carry a hanging tail up and out (wolf gallop: the tail swept the ground 4 cm deep and swung
     # into the hind leg at the trot, world_rules 11 Dec)
     if g_ in ('trot', 'gallop'): tail_lie(0.35 if g_ == 'trot' else 0.7)
+    elif g_ == 'walk' and B.get('tail_low'): tail_lie(0.25)   # a walking horse holds the dock off its hocks
     key_all(f_)
   clips[g_] = {'frames': nF + 1, 'seconds': round(nF / FPS, 3), 'speed_mps': round(speed, 3), 'speed_real_mps': round(v_real, 3), 'froude': round(Fr, 2), 'stride_m': round(speed * T, 4), 'stride_real_m': round(lam, 4), 'stance_sweep_m': round(st_, 4), 'duty': round(G['duty'], 3), 'loop': True, 'root_motion': 'in place; move the animal at speed_mps'}
 def still_clip(name, secs, fn):
