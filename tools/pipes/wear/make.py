@@ -438,16 +438,17 @@ def clip_gate(parts, frames=5):
       v = bme.vertices[int(i)]; x = BW @ v.co; n = (BW.to_3x3() @ v.normal).normalized()
       if gt.ray_cast(x + n * 0.001, n, 0.06)[0] is not None: hit += 1
       elif btb.ray_cast(x + n * 0.002, n, 0.06)[0] is not None: hit += 1   # faces another body part (between toes, under the arm): not visible
+      elif gt.ray_cast(x + n * 0.008, -n, 0.02)[0] is not None: hit += 1   # cloth squeezed flat to the skin (or just under it in a pinch) still covers it
       elif os.environ.get('COVDBG'): MISS.append((int(i), tuple(round(c, 3) for c in x), tuple(round(c, 2) for c in n)))
     eb.to_mesh_clear(); return hit / len(cov_idx)
   # LEG COLLISION (the game's rule, people/rig.py collide + tw.collide): garment points in the band below the hip are
   # pushed out of the posed thigh/calf capsules, as the game's vertex shader does. Without it a belt or hem at the hip
   # crease read as poking when the flexed thigh rose into it (crouch, throw), though in game the thigh shoves it aside.
-  LEG = ('thigh_l', 'thigh_r', 'calf_l', 'calf_r')
+  LEG = ('thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r')
   def segs_now(): return [(np.array(arm.matrix_world @ arm.pose.bones[n].head), np.array(arm.matrix_world @ arm.pose.bones[n].tail)) for n in LEG]
   def seg_t(p, a_, b_):
     ab = b_ - a_; t_ = np.clip(((p - a_) @ ab) / (ab @ ab), 0, 1); return t_, np.linalg.norm(p - (a_ + t_[:, None] * ab), axis=1)
-  ref_pose(); S0 = segs_now(); NB = 8; LR = np.zeros((4, NB))
+  ref_pose(); S0 = segs_now(); NB = 8; LR = np.zeros((len(LEG), NB))
   gi = {g.name: g.index for g in PROXY.vertex_groups}
   for si_, n in enumerate(LEG):
     w_ = np.zeros(len(PV0))
@@ -463,16 +464,20 @@ def clip_gate(parts, frames=5):
   CF = {p.name: np.clip((hipz + 0.15 * kk - rest[p.name][:, 2]) / (0.13 * kk), 0, 1) for p in parts}
   LEGC['R'] = LR; LEGC['hipz'] = hipz; LEGC['kk'] = kk
   def leg_push(nm_, P_):
-    if os.environ.get('LEG_COLLIDE', '1' if R.get('leg_collide') else '0') != '1': return P_
-    cf = CF[nm_]; idx = np.nonzero(cf > 0)[0]
-    if not len(idx): return P_
-    p = P_[idx]; best = np.full(len(p), np.inf); tgt = p.copy()
+    # legs: items with "leg_collide" (hems, skirts; faded out over the hip like the game). arms: "arm_collide"
+    # (capes and mantles the swinging arm would shove aside; narrower at the shoulder socket). Exported as tw.collide.
+    on_l = os.environ.get('LEG_COLLIDE', '1' if R.get('leg_collide') else '0') == '1'; on_a = bool(R.get('arm_collide'))
+    if not (on_l or on_a): return P_
+    p = P_; best = np.full(len(p), np.inf); tgt = p.copy(); fade = np.ones(len(p))
     for si_, (a_, b_) in enumerate(segs_now()):
+      if (si_ < 4 and not on_l) or (si_ >= 4 and not on_a): continue
       t_, d_ = seg_t(p, a_, b_); r_ = LR[si_][np.minimum((t_ * NB).astype(int), NB - 1)]
-      if si_ < 2: r_ = r_ * (0.8 + 0.2 * np.clip(t_ / 0.3, 0, 1))   # narrower at the hip socket (rig.py CHIP/CHMIN)
+      if si_ in (0, 1, 4, 5): r_ = r_ * (0.8 + 0.2 * np.clip(t_ / 0.3, 0, 1))   # narrower at the hip/shoulder socket (rig.py CHIP/CHMIN)
       q = a_ + t_[:, None] * (b_ - a_); de = d_ / r_; inn = (de < 1) & (de < best); best = np.minimum(best, de)
       tgt[inn] = q[inn] + (p[inn] - q[inn]) / (d_[inn][:, None] + 1e-9) * r_[inn][:, None]
-    P_ = P_.copy(); P_[idx] = p + (tgt - p) * cf[idx][:, None]; return P_
+      if si_ < 4: fade[inn] = CF[nm_][inn]
+      else: fade[inn] = 1.0
+    return p + (tgt - p) * fade[:, None]
   ref_pose(); MISS.clear(); COVER['rest'] = round(coverage(), 4)
   if os.environ.get('COVDBG'):
     ow = owners([Vector(m[1]) for m in MISS]); cnt = {}
@@ -487,7 +492,11 @@ def clip_gate(parts, frames=5):
       sc.frame_set(int(f)); dg.update(); bt, PV = body_bvh(True, PROXY)
       buried = {}
       MISS.clear(); covv = min(covv, coverage())
-      if os.environ.get('COVDBG') and MISS: print('COVDBG', nm, int(f), len(MISS), [(m[1], m[2]) for m in MISS[:8]])
+      if os.environ.get('COVDBG') and MISS:
+        cb = {}
+        for m in MISS:
+          tb_ = top_bone(body, m[0]); cb[tb_] = cb.get(tb_, 0) + 1
+        print('COVDBG', nm, int(f), len(MISS), sorted(cb.items(), key=lambda x: -x[1])[:6])
       # the skin's own stretch under the garment in this frame: cloth that follows skin stretches as much as it does
       if PEu.any(): sk = max(sk, float(np.percentile(np.linalg.norm(PV[PE[PEu, 0]] - PV[PE[PEu, 1]], axis=1) / PL0[PEu], 99)))
       for p in parts:
@@ -647,6 +656,69 @@ PUSH_MAX = float(os.environ.get('PUSH_MAX', '0.006'))   # a deep poke is a weigh
 DIRS = [Vector(d) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1), (0.577, 0.577, 0.577), (-0.577, -0.577, 0.577))]
 GATE_POKE = float(os.environ.get('GATE_POKE', '0.005'))   # <= 0.5% of points ever inside the body by > 3 mm
 
+
+# ---- fur: shell texturing (as games draw fur): N copies of the outer surface stepped out along the normal, each an
+# alpha-MASK layer of one strand map cut at a rising threshold, so strands taper and vary in length. A smooth scan
+# on a dome read as a helmet, not a fur cap (outfit sheet, 11 Dec). Strand map + colours are made here (no scan of
+# fur exists on Poly Haven); colour per strand around the material's target albedo, tips lighter.
+def fur_texture(name, F, alb):
+  from PIL import Image
+  p = '%s/fur_%s_%d.png' % (TEX, name, F.get('seed', 7))
+  if os.path.exists(p): return p
+  rng = np.random.default_rng(F.get('seed', 7)); N = 1024; A = np.zeros((N, N), np.float32); C = np.zeros((N, N, 3), np.float32)
+  base = np.array(alb, np.float32); ns = int(F.get('strands', 9000))
+  yy, xx = np.mgrid[-8:9, -8:9]
+  for _ in range(ns):
+    cx, cy = rng.integers(0, N, 2); r = rng.uniform(3.0, 7.0); ln = rng.uniform(0.45, 1.0)
+    tint = base * rng.uniform(0.6, 1.35) * (1 + rng.normal(0, 0.06, 3))
+    d = np.sqrt(xx ** 2 + yy ** 2) / r; a = np.clip(1 - d, 0, 1) * ln
+    ys, xs = (yy + cy) % N, (xx + cx) % N
+    m = a > A[ys, xs]; A[ys[m], xs[m]] = a[m]; C[ys[m], xs[m]] = tint
+  C[A <= 0] = base * 0.5     # skin between strands (only the first shell shows it)
+  rgb = np.clip(lin2srgb(np.clip(C, 0, 1)), 0, 1)
+  Image.fromarray(np.dstack([(rgb * 255).astype(np.uint8), (np.clip(A, 0, 1) * 255).astype(np.uint8)]), 'RGBA').save(p)
+  return p
+def fur_mat(name, tex_p, cutoff, k):
+  mat = bpy.data.materials.new('fur_%s_%d' % (name, k)); mat.use_nodes = True; nt = mat.node_tree; b = nt.nodes['Principled BSDF']
+  t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.get(os.path.basename(tex_p)) or bpy.data.images.load(tex_p)
+  nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+  lt = nt.nodes.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; lt.inputs[1].default_value = cutoff
+  sb = nt.nodes.new('ShaderNodeMath'); sb.operation = 'SUBTRACT'; sb.inputs[0].default_value = 1.0
+  nt.links.new(t.outputs['Alpha'], lt.inputs[0]); nt.links.new(lt.outputs[0], sb.inputs[1]); nt.links.new(sb.outputs[0], b.inputs['Alpha'])
+  b.inputs['Roughness'].default_value = 0.8; b.inputs['Metallic'].default_value = 0.0
+  try: b.inputs['Specular IOR Level'].default_value = 0.1
+  except KeyError: pass
+  try: mat.surface_render_method = 'DITHERED'
+  except Exception: pass
+  return mat
+def add_fur(g, R):
+  m = MATS[R['material']]; F = m.get('fur')
+  if not F: return []
+  ln = F.get('len_mm', 14) / 1000; n = int(F.get('shells', 8)); um = F.get('tex_m', 0.04)
+  tp = fur_texture(R['material'], F, F.get('albedo', m.get('albedo', [0.3, 0.2, 0.12])))
+  rest_pose(); btr, _ = body_bvh(True, PROXY); out = []
+  for k in range(n):
+    c = g.copy(); c.data = g.data.copy(); sc.collection.objects.link(c); c.name = g.name + '_fur%d' % k
+    for mo_ in list(c.modifiers):
+      if mo_.type != 'ARMATURE': c.modifiers.remove(mo_)
+    bm = bmesh.new(); bm.from_mesh(c.data); bm.normal_update(); W = c.matrix_world; Wi = W.inverted()
+    drop = []
+    for f in bm.faces:
+      cw = W @ f.calc_center_median(); loc, nn, fi, d = btr.find_nearest(cw)
+      if loc is None or (W.to_3x3() @ f.normal).normalized().dot((cw - loc).normalized()) < 0.3: drop.append(f)
+    bmesh.ops.delete(bm, geom=drop, context='FACES'); bm.normal_update()
+    off = ln * (k + 1) / n
+    for v in bm.verts: v.co = v.co + v.normal * off
+    uvl = bm.loops.layers.uv.active
+    if uvl:
+      sc_ = m.get('tex_m', 0.5) / um; sh = 0.004 * k     # strands lean a little down-grain
+      for f in bm.faces:
+        for l in f.loops: l[uvl].uv = (l[uvl].uv.x * sc_, l[uvl].uv.y * sc_ - sh)
+    bm.to_mesh(c.data); bm.free()
+    c.data.materials.clear(); c.data.materials.append(fur_mat(R['material'], tp, (k + 1) / (n + 1), k))
+    c['tw_fur'] = True; out.append(c)
+  return out
+FURS = []
 # ---- build by kind
 parts, soft = [], []
 kind = R['kind']
@@ -687,6 +759,14 @@ def build_shell(R):
   M = bone_mats(BP_) if BP_ and BP_ != 'rest' and acts else None
   # final weights FIRST (limit 4 + normalise, as adopt() does): un-skinning with one set of weights and playing with
   # another put the coat 1.7% inside the body in its own build pose
+  if R.get('weight_bones'):
+    # stiff bands (a leather belt) ride only these bones: thigh weights from the skin under a belt dragged it into the
+    # belly when the thigh flexed (Ama crouch, 11 Dec)
+    keep = set(R['weight_bones']); first = g.vertex_groups.get(R['weight_bones'][0]) or g.vertex_groups.new(name=R['weight_bones'][0])
+    drop = [vg for vg in g.vertex_groups if vg.name not in keep]; di = {vg.index for vg in drop}
+    for v in g.data.vertices:
+      if sum(x.weight for x in v.groups if x.group not in di) <= 1e-4: first.add([v.index], 1.0, 'REPLACE')
+    for vg in drop: g.vertex_groups.remove(vg)
   sel([g]); bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
   if M: lbs(g, M)
   bridge(g, R.get('bridge', 12))
@@ -706,6 +786,7 @@ def build_shell(R):
   sel([g]); bpy.ops.object.modifier_apply(modifier='sd'); bpy.ops.object.shade_smooth()
   if R.get('sole'): add_sole(g, R['sole'])
   adopt(g); g['tw_soft'] = True; g['tw_thick'] = R.get('thickness', 0.003)
+  FURS.extend(add_fur(g, R))
   return g
 
 def add_sole(g, S):
@@ -753,7 +834,7 @@ def build_pouch(P):
   """drawstring hide pouch hanging from the belt: sack body (subdivided box, bulged, sagging bottom), gathered neck,
   thong loop over the belt. Rides the pelvis bone."""
   w, d_, h = P.get('size', [0.14, 0.05, 0.13])
-  zb = bh('pelvis').z + P.get('belt_dz', 0.07)
+  zb = bh(P.get('belt_bone', 'pelvis')).z + P.get('belt_dz', 0.07)
   at, n = surface_point(zb, P.get('yaw', 35), out=R.get('belt_out', 0.012) + LAYER_GAP * (max(1, R.get('layer', 1)) - 1))
   bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
   bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=6, use_grid_fill=True)
@@ -877,12 +958,18 @@ for p in parts:
   t_ = dict(tw, part=p.name)
   if p.get('tw_dangle'): t_['dangle'] = {'spring': True, 'rest_clips': sorted(DANGLE_CLIPS)}
   p['tw'] = json.dumps(t_)
+for fo in FURS: fo['tw'] = json.dumps(dict(tw, part=fo.name, fur=True))
+if R.get('leg_collide') or R.get('arm_collide'):
+  tw['collide'] = {'bones': (['thigh_l', 'thigh_r', 'calf_l', 'calf_r'] if R.get('leg_collide') else []) + (['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r'] if R.get('arm_collide') else []),
+                   'radius_m': {n: [round(float(x), 4) for x in LEGC['R'][i]] for i, n in enumerate(('thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r'))} if 'R' in LEGC else {},
+                   'rule': 'push cloth points out of the posed bone capsules to radius_m[bin of t along the bone] (8 bins), x0.8 at the socket end; legs fade out from hip+0.02 to hip+0.15 m x H/1.75 (people/rig.py collide)'}
+for p in parts: p['tw'] = json.dumps(dict(json.loads(p['tw']), collide=tw.get('collide')) if 'collide' in tw else json.loads(p['tw']))
 arm['tw'] = json.dumps(tw)
 # idle-posed static copy (body + garment) for the photo bar field shot (qa/prop_shot.py photographs static meshes)
 a_ = play('Idle_Loop')
 if a_:
   sc.frame_set(int(sum(a_.frame_range) / 2)); dg.update(); st_ = []
-  for o in parts + [body]:
+  for o in parts + FURS + [body]:
     e = o.evaluated_get(dg); me = bpy.data.meshes.new_from_object(e, preserve_all_data_layers=True, depsgraph=dg)
     c = bpy.data.objects.new(o.name + '_idle', me); sc.collection.objects.link(c); c.matrix_world = o.matrix_world.copy(); st_.append(c)
   for o in st_:
@@ -892,9 +979,9 @@ if a_:
 rest_pose(); arm.animation_data.action = None
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 bpy.data.objects.remove(ENV, do_unlink=True)
-sel(parts + [arm], parts[0])
+sel(parts + FURS + [arm], parts[0])
 bpy.ops.export_scene.gltf(filepath='%s/%s_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=True, export_yup=True)
-sel(parts + [arm, body], parts[0])
+sel(parts + FURS + [arm, body], parts[0])
 bpy.ops.export_scene.gltf(filepath='%s/%s_worn_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=True, export_yup=True)
 json.dump(rep, open('%s/%s_wear.json' % (OUT, IID), 'w'), indent=1)
 print('WEAR_DONE', IID, flush=True)

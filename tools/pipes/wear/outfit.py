@@ -15,6 +15,7 @@ ob = imp(BODY); arm = next(o for o in ob if o.type == 'ARMATURE'); body = max((o
 for o in ob:
   if o not in (arm, body): bpy.data.objects.remove(o, do_unlink=True)
 garments = []
+furs = []
 for it in ITEMS:
   new = imp(it); a2 = next((o for o in new if o.type == 'ARMATURE'), None)
   for o in new:
@@ -25,9 +26,10 @@ for it in ITEMS:
     for m in o.modifiers:
       if m.type == 'ARMATURE': m.object = arm
     if not any(m.type == 'ARMATURE' for m in o.modifiers): m = o.modifiers.new('arm', 'ARMATURE'); m.object = arm
+    if tw.get('fur'): furs.append(o); continue   # fur shells (alpha strands) bend under an outer layer: shown, not layer-gated
     garments.append((o, int(tw.get('layer', 1)), tw.get('id') or o.name))
   for o in new:
-    if o.type != 'MESH' or not any(o is g for g, l, i in garments): bpy.data.objects.remove(o, do_unlink=True)
+    if o.type != 'MESH' or not (any(o is g for g, l, i in garments) or o in furs): bpy.data.objects.remove(o, do_unlink=True)
 mo = imp(MOTION); acts = {a.name: a for a in bpy.data.actions}
 for o in mo: bpy.data.objects.remove(o, do_unlink=True)
 arm.animation_data_create()

@@ -1,4 +1,5 @@
-Dev base-layer bodies (until the humans pipeline ships <id>_base_bl.glb): MakeHuman CC0 base mesh + macro targets
-(humans/param/mh_body.py on branch claude/project-thread-gg932d; walker: gender 1, 25 y, muscle 0.6, weight 0.45, 1.76 m;
-ama: gender 0, 30 y, muscle 0.5, weight 0.45, 1.64 m) -> to_glb.py -> people/rig.py (SKIRT_BONES=0 GARMENT_BLEND=0.3),
-rig gates PASS. No skin texture yet.
+Base-layer bodies from the humans pipeline (turnwater-dev claude/project-thread-gg932d tools/pipes/humans/bodies,
+commit dea1464, 11 Dec): MakeHuman CC0 base mesh + macro targets, rigged on the shared skeleton with
+humans/param/fix_weights.py (thigh weight faded out above the hip joint; before it, Ama's crouching thigh rose
+through the belly to waist height and poked through any belt). walker 1.76 m, ama 1.64 m, elder. No skin texture yet.
+Refresh: git show origin/claude/project-thread-gg932d:tools/pipes/humans/bodies/<id>_base_bl.glb > <id>_base_bl.glb

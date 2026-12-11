@@ -105,6 +105,31 @@
    "normal": 1.2,
    "sheen": 0.15,
    "mottle": 0.3
+  },
+  "brown_fur": {
+   "scan": "brown_leather",
+   "albedo": [
+    0.16,
+    0.095,
+    0.055
+   ],
+   "contrast": 1.2,
+   "colour_var": 0.4,
+   "tex_m": 0.4,
+   "rough_min": 0.62,
+   "spec": 0.15,
+   "fur": {
+    "len_mm": 24,
+    "shells": 10,
+    "albedo": [
+     0.24,
+     0.15,
+     0.085
+    ],
+    "strands": 9000,
+    "tex_m": 0.04,
+    "seed": 7
+   }
   }
  },
  "items": [
@@ -117,7 +142,7 @@
    "layer": 2,
    "kind": "shell",
    "material": "buckskin",
-   "ease": 0.01,
+   "ease": 0.014,
    "thickness": 0.003,
    "hem_amp": 0.025,
    "hem_freq": 5.0,
@@ -389,7 +414,8 @@
      "thigh_l",
      "thigh_r"
     ]
-   }
+   },
+   "cover_margin": 0.04
   },
   {
    "id": "hide_shoes",
@@ -488,10 +514,10 @@
    "slot": "head",
    "layer": 1,
    "kind": "shell",
-   "material": "sheepskin",
+   "material": "brown_fur",
    "ease": 0.02,
    "thickness": 0.012,
-   "hem_amp": 0.01,
+   "hem_amp": 0.003,
    "hem_freq": 8.0,
    "weight_smooth": 0,
    "warmth_clo": 0.1,
@@ -511,11 +537,11 @@
      {
       "at": [
        "Head",
-       0.45
+       0.22
       ],
       "dir": [
        0,
-       0.35,
+       0.55,
        1
       ]
      }
@@ -652,7 +678,7 @@
    "type": "jewellery",
    "era": 1,
    "slot": "neck",
-   "layer": 2,
+   "layer": 3,
    "kind": "set",
    "material": "smoked_hide",
    "uses": [
