@@ -61,11 +61,16 @@ while read cls id scan; do
     grep -h "^PLANT" $d/build.log || { echo "PLANT FAIL $id"; tail -3 $d/build.log; }
   else
     if [ "$scan" = image ]; then cands=$(ls $R/gen/$id/raw_*.glb 2>/dev/null || true); else cands=$PH/$scan/$scan.gltf; fi
+    # STATIC_FROM=<old results dir>: re-rig the rest-pose meshes an earlier pod already generated and delit (no GPU
+    # generation; image-to-3D raw glbs are never pushed, the static rest meshes are)
+    if [ -n "${STATIC_FROM:-}" ] && ls $STATIC_FROM/items/$id/c*/fit/${id}_static_bl.glb > /dev/null 2>&1; then
+      mkdir -p $R/static/$id; for f in $STATIC_FROM/items/$id/c*/fit/${id}_static_bl.glb; do c=$(basename $(dirname $(dirname $f))); cp $f $R/static/$id/raw_$c.glb; done
+      cands=$(ls $R/static/$id/raw_*.glb); scan=static; fi
     k=0; for raw in $cands; do d=$R/items/$id/c$k; mkdir -p $d/fit; k=$((k + 1)); src=$raw
       if [ "$scan" = image ]; then   # image-to-3D albedo carries the concept photo's light (people lesson: G 0.8 keeps contrast)
         DELIGHT_G=0.8 ROUGH_MIN=0.85 $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
       # scans: white-patch repair before rigging (delight can't round-trip a skinned, animated glb)
-      if [ "$scan" != image ]; then ROUGH_MIN=0.85 DELIGHT_MODE=patch $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
+      if [ "$scan" != image ] && [ "$scan" != static ]; then ROUGH_MIN=0.85 DELIGHT_MODE=patch $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
       RIG=quad_rig.py; PLAN=$(J $id "['plan']"); [ "$PLAN" = fish ] && RIG=fish_rig.py; [ "$PLAN" = bird ] && RIG=bird_rig.py
       $BL -b -P $P/$RIG -- $P/species.json $id $src $d/fit > $d/build.log 2>&1 || true
       grep -h -E "^(ANIMAL|FISH|BIRD)" $d/build.log | cut -c1-300 || { echo "RIG FAIL $id $k"; grep -m3 -E "Error|line [0-9]+" $d/build.log; }
