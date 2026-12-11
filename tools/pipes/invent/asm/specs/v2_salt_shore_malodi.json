@@ -259,7 +259,13 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "ochre": 3000,
+    "shell": 2700,
+    "animal_fat": 900,
+    "grass": 100
+   }
   },
   "tol": {
    "size": 0.15,
