@@ -16,6 +16,11 @@ from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
 A = sys.argv[sys.argv.index('--') + 1:]; BODY, MOT, OUT = A[:3]; ONLY = A[3:]
 STEP = int(os.environ.get('STEP', '2')); SUB = int(os.environ.get('SUB', '3')); TOL = float(os.environ.get('TOL', '0.015')); FIX = os.environ.get('FIX'); MAXDEG = float(os.environ.get('MAXDEG', '12')); LIMBS = os.environ.get('LIMBS', '1') == '1'
+# SWIVEL=1: an upper arm inside a thigh/the trunk is fixed by turning the arm about the shoulder->wrist line (the elbow
+# swings out, the hand keeps its place and orientation, so grips and hand contacts survive); cap SWMAX degrees. Safe on
+# every body (no re-posing), unlike LIMBS nudges. SUBF=2: test 2 samples per STEP (STEP=1 SUBF=2 = 60 fps; the animals
+# thread found faults hiding between keyframes)
+SWIVEL = os.environ.get('SWIVEL', '0') == '1'; SWMAX = math.radians(float(os.environ.get('SWMAX', '40'))); SUBF = int(os.environ.get('SUBF', '1'))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=BODY); arm = [o for o in sc.objects if o.type == 'ARMATURE'][0]
 body = max([o for o in sc.objects if o.type == 'MESH'], key=lambda o: len(o.data.vertices))
@@ -84,11 +89,46 @@ def fix_clip(ac, near=None):
   K0 = int(os.environ.get('SMOOTH', '3')) + STEP
   todo = fr if near is None else sorted({g for b_ in near for g in range(b_ - K0, b_ + K0 + 1) if f0 <= g <= f1})
   for f in todo:
+    sublift = -1.0
+    if SUBF > 1:   # fast moves (slides, falls) dip below the floor BETWEEN frames: deepest half-frame around f
+      for dt in (-0.5, 0.5):
+        if f0 <= f + dt <= f1:
+          sc.frame_set(int(math.floor(f + dt)), subframe=float((f + dt) - math.floor(f + dt))); sublift = max(sublift, float(-posed()[:, 2].min()) - 0.002)
     sc.frame_set(f); tb = set(); spent = {}
     for it in range(12):
-      PUSH = {}; depths(posed()); bad = {k: v for k, v in PUSH.items() if v[2] > TOL * 0.5} if LIMBS else {}
+      PUSH = {}; depths(posed()); bad = {k: v for k, v in PUSH.items() if v[2] > TOL * 0.5 and (LIMBS or (SWIVEL and (k[0].startswith('upper') or k[1].startswith(('thigh', 'shin', 'upper')))))}
       if not bad: break
       for (a, b), (n, c, d) in bad.items():
+        if SWIVEL and b.startswith(('thigh', 'shin')) and (it % 2 == 1 or not a.startswith('upper')) and 'thigh_' + b[-1] in arm.pose.bones:
+          # leg swivel about hip->ankle: the knee moves away from the arm (along -n), the foot stays planted
+          sd = b[-1]; th, cf, ft = arm.pose.bones['thigh_' + sd], arm.pose.bones['calf_' + sd], arm.pose.bones['foot_' + sd]
+          W_ = arm.matrix_world; hp = np.array((W_ @ th.matrix).translation); an = np.array((W_ @ ft.matrix).translation)
+          kn = np.array((W_ @ cf.matrix).translation); ax = an - hp; ax /= max(np.linalg.norm(ax), 1e-6)
+          r = (kn - hp) - ax * (kn - hp).dot(ax); R_ = np.linalg.norm(r); key = 'legsw_' + sd
+          if R_ < 0.02:   # straight leg: swing the thigh sideways about the hip instead (capped like a nudge)
+            R_ = 0.25; tg = None
+          else: tg = np.cross(ax, r) / R_
+          if tg is not None:
+            tn = -tg.dot(n); sgn = 1.0 if tn >= 0 else -1.0
+            ang = min((d + 0.006) / R_ / max(abs(tn), 0.3), SWMAX - spent.get(key, 0.0))
+            if ang > 0.002:
+              Fm = (W_ @ ft.matrix).copy(); rot_world(th.name, Matrix.Rotation(sgn * ang, 3, Vector(ax)))
+              ft.matrix = W_.inverted() @ Fm; bpy.context.view_layer.update()
+              tb |= {th.name, ft.name}; spent[key] = spent.get(key, 0.0) + ang; continue
+        if SWIVEL and (a.startswith('upper') or b.startswith('upper')):
+          # arm a pushed out along n, or (folded arms) arm b's elbow moved away along -n
+          sg_n = 1.0 if a.startswith('upper') else -1.0; sd = a[-1] if a.startswith('upper') else b[-1]; ua, la, hd = arm.pose.bones['upperarm_' + sd], arm.pose.bones['lowerarm_' + sd], arm.pose.bones['hand_' + sd]
+          W_ = arm.matrix_world; sh = np.array((W_ @ ua.matrix).translation); wr = np.array((W_ @ hd.matrix).translation)
+          el = np.array((W_ @ la.matrix).translation); ax = wr - sh; ax /= max(np.linalg.norm(ax), 1e-6)
+          r = (el - sh) - ax * (el - sh).dot(ax); R_ = np.linalg.norm(r); key = 'swivel_' + sd
+          if R_ < 0.02: continue
+          tg = np.cross(ax, r) / R_; tn = sg_n * tg.dot(n); sgn = 1.0 if tn >= 0 else -1.0
+          ang = min((d + 0.006) / R_ / max(abs(tn), 0.3), SWMAX - spent.get(key, 0.0))
+          if ang <= 0.002: continue
+          Hm = (W_ @ hd.matrix).copy(); rot_world(ua.name, Matrix.Rotation(sgn * ang, 3, Vector(ax)))
+          hd.matrix = W_.inverted() @ Hm; bpy.context.view_layer.update()
+          tb |= {ua.name, hd.name}; spent[key] = spent.get(key, 0.0) + ang; continue
+        if not LIMBS: continue
         bn = LIMB(a)
         if a.startswith('fore') and it % 2 == 0: bn = 'lowerarm_' + a[-1]
         h = np.array((arm.matrix_world @ arm.pose.bones[bn].matrix).translation); r = c - h; L = np.linalg.norm(r)
@@ -101,6 +141,7 @@ def fix_clip(ac, near=None):
         rot_world(bn, Matrix.Rotation(ang, 3, Vector(ax / np.linalg.norm(ax)))); tb.add(bn); spent[bn] = spent.get(bn, 0.0) + ang
     PUSH = None
     lift = float(-posed()[:, 2].min()) - 0.002
+    lift = max(lift, sublift)
     if lift > TOL * 0.5:
       pb = arm.pose.bones['pelvis']; M = arm.matrix_world @ pb.matrix; M.translation.z += lift
       pb.matrix = arm.matrix_world.inverted() @ M; bpy.context.view_layer.update(); tb.add('pelvis')
@@ -133,12 +174,15 @@ def fix_clip(ac, near=None):
           M = arm.matrix_world @ pb.matrix; M.translation.z += LF[i]; pb.matrix = arm.matrix_world.inverted() @ M; bpy.context.view_layer.update()
         pb.keyframe_insert('location', frame=f, group=bn)
   return len(SOL)
+def TIMES(f0, f1): return [f0 + k * STEP / SUBF for k in range(int((f1 - f0) * SUBF / STEP) + 1)]
+def settime(t):
+  sc.frame_set(int(math.floor(t)), subframe=float(t - math.floor(t))); return int(round(t))
 rep = {}
 for ac in list(bpy.data.actions):
   if ONLY and not ac.name.startswith(tuple(ONLY)): continue
   use(arm, ac); f0, f1 = map(int, ac.frame_range); worst = 0.0; wpair = None; badf = []
-  for f in range(f0, f1 + 1, STEP):
-    sc.frame_set(f); p_ = posed(); D = depths(p_); g_ = float(-p_[:, 2].min())
+  for t in TIMES(f0, f1):
+    f = settime(t); p_ = posed(); D = depths(p_); g_ = float(-p_[:, 2].min())
     if g_ > 0.004: D[('body', 'ground')] = g_
     if D:
       k = max(D, key=D.get)
@@ -147,15 +191,15 @@ for ac in list(bpy.data.actions):
   rounds = 0
   while FIX and badf and rounds < int(os.environ.get('ROUNDS', '3')):
     rounds += 1; nfix = fix_clip(ac, badf); n0 = len(badf); worst = 0.0; wpair = None; badf = []
-    for f in range(f0, f1 + 1, STEP):
-      sc.frame_set(f); p_ = posed(); D = depths(p_); g_ = float(-p_[:, 2].min())
+    for t in TIMES(f0, f1):
+      f = settime(t); p_ = posed(); D = depths(p_); g_ = float(-p_[:, 2].min())
       if g_ > 0.004: D[('body', 'ground')] = g_
       if D:
         k = max(D, key=D.get)
         if D[k] > worst: worst, wpair = D[k], '%s in %s' % k
         if D[k] > TOL: badf.append(f)
     print('SELFHIT_FIXED', ac.name, 'round', rounds, nfix, 'frames turned; bad frames', n0, '->', len(badf))
-  rep[ac.name] = {'worst_depth_m': round(worst, 4), 'pair': wpair, 'bad_frames': len(badf), 'frames_tested': len(range(f0, f1 + 1, STEP)),
+  rep[ac.name] = {'worst_depth_m': round(worst, 4), 'pair': wpair, 'bad_frames': len(badf), 'frames_tested': len(TIMES(f0, f1)), 'fps_tested': round(30 * SUBF / STEP, 1),
                   'verdict': 'PASS' if worst <= TOL else 'FIX'}
   print('SELFHIT', ac.name, json.dumps(rep[ac.name]))
 json.dump(rep, open(OUT, 'w'), indent=1)
