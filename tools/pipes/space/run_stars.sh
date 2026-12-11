@@ -1,0 +1,17 @@
+#!/bin/bash
+# Space pipeline, night-sky stage:  bash run_stars.sh RESULTS [W]
+#   invented star population + galaxy (stars.py) -> photo views -> real-photo bar against real night-sky photos.
+set -e; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; W=${2:-8192}; PY=${PY:-python3}; mkdir -p $R
+$PY $P/stars.py $R $W
+$PY - $R > $R/photo_items.json <<'PY'
+import json, sys; R = sys.argv[1]
+print(json.dumps([
+  {'id': 'sky_core', 'query': 'Milky Way galactic center long exposure | Milky Way core astrophotography', 'n': 30, 'renders': [R + '/stars_core.png'],
+   'not': ['a landscape with trees or mountains at night', 'a city at night']},
+  {'id': 'sky_band', 'query': 'Milky Way astrophotography wide field | Milky Way band night sky', 'n': 30, 'renders': [R + '/stars_band.png', R + '/stars_anticentre.png'],
+   'not': ['a landscape with trees or mountains at night', 'a city at night']},
+  {'id': 'sky_field', 'query': 'star field long exposure | starry sky constellation photograph', 'n': 30, 'renders': [R + '/stars_field.png'],
+   'not': ['a landscape with trees or mountains at night', 'star trails']}]))
+PY
+$PY $Q/photo_ref.py $R/photo_items.json $R/photo || true
+echo SPACE_STARS_DONE
