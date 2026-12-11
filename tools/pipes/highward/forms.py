@@ -70,6 +70,7 @@ def skytram():
   W2 = W_ / 2; zpad = 0.22; zs = zpad + 0.06; zr = zs + F.get('cabin_h', 3.0); xb, xn = -L_ / 2 + 0.05, L_ / 2 - 0.05
   zfl = zs + 0.32   # floor surface: belly cells + structure under it
   paint = _mat('hw_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.035, 0.06, 0.095))), contrast=0.15, rough=0.3, smooth=True)
+  silver = _mat('hw_silver_paint', None, 'metal_plate_02', 2.0, target=tuple(F.get('paint_upper', (0.4, 0.41, 0.42))), contrast=0.12, rough=0.3, smooth=True)   # metallic-look paint, dielectric
   roofp = _mat('hw_roof', None, 'metal_plate_02', 2.0, metal=1.0, target=(0.42, 0.42, 0.43), contrast=0.25, rough=0.35)
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.55, 0.55, 0.56), contrast=0.1, rough=0.25, smooth=True)
   dark = _mat('hw_trim', None, 'rubber_tiles', 4.0, target=(0.03, 0.03, 0.032), contrast=0.3, rough=0.6)
@@ -116,13 +117,14 @@ def skytram():
   for i in range(len(xs) - 1):
     for k in range(na):
       q = (G[i][k], G[i + 1][k], G[i + 1][(k + 1) % na], G[i][(k + 1) % na]); h = hole(sum((v.co for v in q), V3()) / 4)
-      if h is None: bm.faces.new(q)
+      if h is None:
+        f_ = bm.faces.new(q); f_.material_index = 1 if sum(v.co.z for v in q) / 4 > zw0 - 0.06 else 0   # two-tone livery: silver window band + roof sides above the belt line
       elif h == 'win': glazing.append([v.co.copy() for v in q])
   for row, sgn in ((G[0], -1), (G[-1], 1)): bm.faces.new(row if sgn > 0 else row[::-1])
   bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new('cabin'); bm.to_mesh(me); bm.free(); body = bpy.data.objects.new('cabin', me); bpy.context.collection.objects.link(body)
   md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.045; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')
-  me.uv_layers.new(); log_uv(body); finish(body, paint)
+  me.uv_layers.new(); log_uv(body); finish(body, paint); body.data.materials.append(M[silver])
   # glazing: exactly the openings' own skin quads, set 3 cm in from the paint (the rubber gasket line), solidified
   gb = bmesh.new(); vmap = {}
   def gv(co):
