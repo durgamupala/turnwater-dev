@@ -190,3 +190,5 @@ invent36@p28: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /work
 vehicles10@p29: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles10 era1_sledge era2_cart
 people13@p31: bash /workspace/src/tools/pipes/people/run.sh /workspace/results/people13 --cands 4
 props25@p30: mkdir -p /workspace/results/era1v20 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v20/ && rm -rf /workspace/results/era1v20/final/shots /workspace/results/era1v20/final/photo /workspace/results/era1v20/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v20 --shots-only
+water23@p30: SEA_PITCH=45 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water23 4 1280
+water24@p30: SEA_PITCH=60 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water24 4 1280
