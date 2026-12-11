@@ -2,3 +2,4 @@
 # SRC = this branch's checkout as cwd. One batched line per pass; results under agole hukg42 pipes/<pod>/results/hwN.
 hw1@p38: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw1 hw_skytram_cabin hw_glass_bridge hw_paper_glider
 hw2@p38: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw2 hw_lift_hull hw_sky_skiff
+hw3@p38: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw3 hw_mooring_mast

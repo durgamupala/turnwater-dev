@@ -24,6 +24,7 @@
   ]
  },
  "types": {
+  "mooring_mast": {"uses": ["climb", "couple", "operate", "stand"], "features": ["light", "cabin_coupling", "winch"], "note": "Highward mooring mast (highward/): climb the caged ladder, couple the hull nose to the cup, work the winch"},
   "skiff": {"uses": ["sit", "drive", "board"], "features": ["seat_belt", "stick", "light", "horn", "screen"], "contents": {"tool": 1}, "note": "Highward sky-skiff (highward/): two-seat ducted-fan flier"},
   "lift_hull": {"uses": ["couple", "inspect"], "features": ["light", "cabin_coupling"], "note": "Highward lift hull (highward/): carries a sky-tram cabin by vacuum-cell buoyancy"},
   "skytram": {"uses": ["board", "sit", "stand", "hold", "look", "open"], "features": ["intercom", "brake", "screen", "light", "lift_cells", "hull_coupling"], "contents": {"tool": 1}, "note": "Highward sky-tram cabin (highward/): boards from either side at the dock, seats + standing with poles, screens, intercom, rope brake"},
