@@ -107,7 +107,8 @@ for cue in cues:
         y = load_commons(v)
         # long Commons recordings: take the loudest 12 s (the event), not the silent lead-in
         if len(y) > 48000 * 12:
-          e = np.convolve(y ** 2, np.ones(4800), 'valid')[::4800]; k = int(np.argmax(np.convolve(e, np.ones(120), 'valid'))); y = y[k * 4800:k * 4800 + 48000 * 12]
+          m = len(y) // 4800; e = (y[:m * 4800] ** 2).reshape(m, 4800).sum(1)  # 0.1 s energies (no O(n*w) convolve)
+          k = int(np.argmax(np.convolve(e, np.ones(120), 'valid'))); y = y[k * 4800:k * 4800 + 48000 * 12]
       else:
         y, sr = librosa.load(get('clips/%s/%s.wav' % (split, fid)), sr=48000, mono=True)
     except Exception as e:

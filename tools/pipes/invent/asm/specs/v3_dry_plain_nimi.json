@@ -1,0 +1,272 @@
+{
+ "id": "v3_dry_plain_nimi",
+ "name": "nimi",
+ "size": 1.403,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "old bone surface close up",
+  "control_query": "boulder rock",
+  "control_scan": "boulder_01",
+  "materials": {
+   "bone": {
+    "query": "old bone surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P1"
+    ]
+   },
+   "fibre": {
+    "query": "dry grass straw texture close up",
+    "control_scan": "wooden_ladder",
+    "control_query": "wooden ladder",
+    "parts": [
+     "P2"
+    ]
+   }
+  }
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   0.124,
+   0.125,
+   1.403
+  ],
+  "mass_kg": 1.05,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "bone spring",
+     "material": "bone",
+     "form": "rod",
+     "mass_kg": 1.045,
+     "shape": "rod",
+     "p0": [
+      0,
+      0,
+      0.0
+     ],
+     "p1": [
+      0,
+      0,
+      1.2
+     ],
+     "r": 0.0121
+    },
+    {
+     "id": "P2",
+     "name": "grass fibre",
+     "material": "grass",
+     "form": "fibre",
+     "mass_kg": 0.008,
+     "true_length_m": 4.0,
+     "shape": "cord",
+     "pts": [
+      [
+       0.06,
+       0.0,
+       1.2
+      ],
+      [
+       0.0328,
+       0.0502,
+       1.2099
+      ],
+      [
+       -0.0241,
+       0.0549,
+       1.2198
+      ],
+      [
+       -0.0592,
+       0.0099,
+       1.2298
+      ],
+      [
+       -0.0406,
+       -0.0441,
+       1.2397
+      ],
+      [
+       0.0147,
+       -0.0582,
+       1.2496
+      ],
+      [
+       0.0567,
+       -0.0195,
+       1.2595
+      ],
+      [
+       0.0473,
+       0.0369,
+       1.2694
+      ],
+      [
+       -0.005,
+       0.0598,
+       1.2794
+      ],
+      [
+       -0.0528,
+       0.0286,
+       1.2893
+      ],
+      [
+       -0.0528,
+       -0.0286,
+       1.2992
+      ],
+      [
+       -0.005,
+       -0.0598,
+       1.3091
+      ],
+      [
+       0.0473,
+       -0.0369,
+       1.319
+      ],
+      [
+       0.0567,
+       0.0195,
+       1.329
+      ],
+      [
+       0.0147,
+       0.0582,
+       1.3389
+      ],
+      [
+       -0.0406,
+       0.0441,
+       1.3488
+      ],
+      [
+       -0.0592,
+       -0.0099,
+       1.3587
+      ],
+      [
+       -0.0241,
+       -0.0549,
+       1.3687
+      ],
+      [
+       0.0328,
+       -0.0502,
+       1.3786
+      ],
+      [
+       0.06,
+       -0.0,
+       1.3885
+      ]
+     ],
+     "r": 0.0025,
+     "flexible": true
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "lashing",
+     "at": [
+      0,
+      0,
+      1.2
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005,
+     "material": "grass",
+     "wraps": 4,
+     "wrap_r": 0.03,
+     "cord_r": 0.0025
+    }
+   ],
+   "function": {
+    "kind": "snare",
+    "cord_N": 24.5,
+    "snare": 1.0,
+    "keep_days": 90
+   },
+   "bowl_c": "base",
+   "densities": {
+    "bone": 1900,
+    "grass": 100
+   },
+   "uses": [
+    {
+     "kind": "hold",
+     "at": [
+      0.0,
+      0.0,
+      1.1224
+     ]
+    },
+    {
+     "kind": "store",
+     "at": [
+      0.0,
+      0.0,
+      1.1224
+     ]
+    },
+    {
+     "kind": "use",
+     "at": [
+      0.0,
+      0.0,
+      1.1224
+     ]
+    }
+   ]
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "fibres twisted together hold far more than loose ones",
+  "how": "make P1: cut bone into a rod (length 1.2, diameter 0.0242); make P2: twisted grass into a fibre (length 4.0, diameter 0.005); join P2 to P1: lashing",
+  "does": "holds 24 N, snares game, keeps food 90 days",
+  "numbers": {
+   "sigma_MPa": 10,
+   "efficiency": 0.25,
+   "F_N": 24.5437,
+   "U_J": 76.4538
+  }
+ },
+ "engine": {
+  "need": "snare",
+  "gaps_closed": {
+   "food": 0.193
+  },
+  "people": "Huto",
+  "place": "dry_plain",
+  "materials": [
+   "bone",
+   "grass"
+  ],
+  "kind": "invention",
+  "name": "nimi"
+ }
+}

@@ -15,6 +15,7 @@
  "fit": {
   "form": "assembly",
   "item_type": "space_station",
+  "world_kind": "orbital",
   "shape_bar": "novel",
   "bbox_m": [
    22.4,
