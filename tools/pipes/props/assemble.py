@@ -285,7 +285,7 @@ elif RECIPE in ('hand_axe', 'quern'):
     top = max(v.co.z for v in slab.data.vertices)
     for v in slab.data.vertices:            # worn saddle: deepest in the middle, along the long axis
       u = v.co.x / (Lq / 2); w = v.co.y / (Wq / 2)
-      if v.co.z > 0: v.co.z -= Hq * 0.38 * max(0.0, 1 - u * u * 0.8 - (w / 0.85) ** 2) ** 0.8 * (v.co.z / top)
+      if v.co.z > 0: v.co.z -= Hq * float(os.environ.get('QUERN_DIP', 0.55)) * max(0.0, 1 - u * u * 0.8 - (w / 0.85) ** 2) ** 0.8 * (v.co.z / top)   # era1v23: the 0.38 dip hardly showed from above; real saddles are a clear dish
     # owner 11 Dec: the rock_boulder_dry quern read pale, smooth and blobby beside speckled, lichened real querns.
     # rock_04 = speckled granite-like scan; pitted surface (fine displacement); lichen (mossy_rock scan) on the weathered
     # sides and rim, never on the worn grinding surface; detail is gated now (photo_ref centre_detail)
