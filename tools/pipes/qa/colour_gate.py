@@ -86,7 +86,10 @@ def top_check(r, control=None):
     ct, cd = c_; csr = ct[1] / max(cd[1], 1e-4); res['control_sat_ratio'] = round(csr, 2); M = float(os.environ.get('TOP_MARGIN', '0.1'))
     if sr < float(os.environ.get('TOP_SAT_FLOOR', '0.2')): iss.append('top surfaces read grey-white whatever the light (sat ratio %.2f < %.2f)' % (sr, float(os.environ.get('TOP_SAT_FLOOR', '0.2'))))
     if sr < csr - M: iss.append('top surfaces lose more colour than a real scan in the same light (sat ratio %.2f vs control %.2f)' % (sr, csr))
-    if t[0] / max(d[0], 1e-4) > (ct[0] / max(cd[0], 1e-4)) * float(os.environ.get('TOP_LUMA_X', '1.5')): iss.append('top surfaces brighter vs sides than a real scan (x%.2f vs x%.2f)' % (t[0] / max(d[0], 1e-4), ct[0] / max(cd[0], 1e-4)))
+    # top/side luma depends on the shape as much as the surface (a dugout's long sides face away from a low sun; an open
+    # ladder's do not): only a fault if the tops are ALSO brighter than the real scan's tops in the same light
+    # (11 Dec, era I set: dugout tops 0.40 vs ladder tops 0.75, yet x2.5 vs x1.1 on the ratio)
+    if t[0] / max(d[0], 1e-4) > (ct[0] / max(cd[0], 1e-4)) * float(os.environ.get('TOP_LUMA_X', '1.5')) and t[0] > ct[0] * float(os.environ.get('TOP_ABS_X', '1.0')): iss.append('top surfaces brighter vs sides than a real scan (x%.2f vs x%.2f)' % (t[0] / max(d[0], 1e-4), ct[0] / max(cd[0], 1e-4)))
   else:
     if sr < 0.45: iss.append('top surfaces lose their colour in sunlight (saturation %.2f vs sides %.2f)' % (t[1], d[1]))
     if wr is not None and wr < 0.45: iss.append('top surfaces go grey/white (warmth %.2f vs sides %.2f)' % (t[2], d[2]))

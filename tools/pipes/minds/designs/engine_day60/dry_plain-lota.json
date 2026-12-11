@@ -1,8 +1,8 @@
 {
- "id": "reed_mere-lolige",
+ "id": "dry_plain-lota",
  "era": "I",
- "place": "reed_mere",
- "name": "lolige",
+ "place": "dry_plain",
+ "name": "lota",
  "for": "sound_dB",
  "mount": "ground",
  "gaps_closed": {
@@ -11,35 +11,35 @@
  "parts": [
   {
    "id": "P1_floor",
-   "material": "bone",
+   "material": "rock_salt",
    "shape": {
     "kind": "cylinder",
-    "r": 0.0475,
-    "h": 0.003
+    "r": 0.1855,
+    "h": 0.03
    },
    "at": [
     0.0,
     0.0,
-    0.0035
+    0.015
    ],
    "role": "floor"
   },
   {
    "id": "P1",
-   "material": "bone",
+   "material": "rock_salt",
    "shape": {
     "kind": "tube",
-    "r_in": 0.047,
-    "r_out": 0.05,
-    "h": 0.071
+    "r_in": 0.185,
+    "r_out": 0.215,
+    "h": 0.30800000000000005
    },
    "at": [
     0.0,
     0.0,
-    0.0375
+    0.154
    ],
-   "role": "vessel",
-   "engine_mass_kg": 0.201
+   "role": "body",
+   "engine_mass_kg": 35.125
   },
   {
    "id": "P2",
@@ -53,7 +53,7 @@
    "at": [
     0.0,
     0.0,
-    0.001
+    0.309
    ],
    "role": "head",
    "engine_mass_kg": 0.5
@@ -66,9 +66,9 @@
    "a": "P1",
    "b": "P2",
    "at": [
-    -0.04931,
-    -0.00807,
-    0.0016
+    0.2,
+    0.0,
+    0.308
    ],
    "fastener": {
     "material": "bast_fibre",
@@ -88,7 +88,7 @@
     0,
     1
    ],
-   "layout": "on top"
+   "layout": "over the rim"
   },
   {
    "id": "P1_floor_J",
@@ -96,9 +96,9 @@
    "a": "P1",
    "b": "P1_floor",
    "at": [
-    0.047,
+    0.185,
     0.0,
-    0.0035
+    0.015
    ],
    "layout": "made in one piece"
   }
@@ -115,22 +115,14 @@
  ],
  "moves": [],
  "logic": null,
- "claims": {
-  "holds_L": 0.5
- },
+ "claims": {},
  "uses": [
   {
    "use": "strike"
-  },
-  {
-   "use": "pour"
-  },
-  {
-   "use": "store"
   }
  ],
  "type": "invention",
- "theory": "open.places[reed_mere].works[lolige].theory",
- "engine_mass_kg": 0.7,
+ "theory": "open.places[dry_plain].works[lota].theory",
+ "engine_mass_kg": 35.63,
  "source": "world.json"
 }

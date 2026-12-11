@@ -207,6 +207,38 @@ def build(name, W=4096):
       cap = np.clip((lim - colat) / 0.03 + 0.5, 0, 1) * (1 - 0.6 * trough)
       b.cap = np.maximum(b.cap, cap.astype(np.float32))
       b.h = b.h + 2.5 * np.clip((lim - colat) / 0.12, 0, 1) * (sgn > 0 or 0.8)
+  # 3c. tidally heated volcanic moon (kind volcanic): eruptions bury every impact crater, so the surface shows calderas
+  # (paterae: steep-walled pits 20-200 km across, black fresh lava floors), long dark lava flows, and plume fallout
+  # rings (red short-chain sulphur, white SO2 frost) around the big vents; tall isolated block mountains pushed up by
+  # crust sinking under the lava load. Paterae density ~10 per million km^2 (Io: ~400 over 42 million km^2)
+  b.pat = np.zeros((H, W), np.float32); b.ring = np.zeros((H, W), np.float32); b.frost = np.zeros((H, W), np.float32); b.flow = np.zeros((H, W), np.float32)
+  if p.get('kind') == 'volcanic':
+    X = np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]; Y = np.cos(b.lat)[:, None] * np.sin(b.lon)[None, :]; Z = np.sin(b.lat)[:, None] * np.ones((1, W))
+    area = 4 * math.pi * b.R ** 2; n_p = int(p.get('paterae_per_Mkm2', 10) * area / 1e6); b.n_pat = n_p
+    edge = sub(sph_noise(la4, lo4, rng, 2.2, 8, 200))
+    for k in range(n_p):
+      v = rng.standard_normal(3); v /= np.linalg.norm(v); Dk = float(np.clip(rng.lognormal(math.log(45), 0.6), 15, 220)); rk = Dk / 2 / b.R
+      ix, dist, _ = b.window(math.asin(v[2]), math.atan2(v[1], v[0]), rk * 4 + 0.02)
+      shape = dist / rk * (1 + 0.25 * edge[ix])                                  # irregular, scalloped outlines
+      fl = np.clip((1.0 - shape) / 0.06, 0, 1)
+      b.h[ix] = b.h[ix] - float(rng.uniform(0.5, 2.0)) * fl                          # flat floor, steep wall
+      b.pat[ix] = np.maximum(b.pat[ix], fl * float(rng.uniform(0.5, 1.0)))
+      if rng.random() < 0.3:   # an active vent: a lava flow running downhill-ish from the rim, and plume fallout
+        ang = rng.uniform(0, 2 * math.pi); Lf = rk * rng.uniform(2, 6)
+        ca, sa = math.cos(ang), math.sin(ang)
+        along = (dist * np.cos(_ - ang) if isinstance(_, np.ndarray) else dist); acr = dist * np.sin(_ - ang) if isinstance(_, np.ndarray) else 0 * dist
+        flow = np.clip(1 - np.abs(acr) / (rk * 0.35 * (1 + 0.6 * edge[ix])), 0, 1) * (along > 0) * np.clip(1 - along / Lf, 0, 1)
+        b.flow[ix] = np.maximum(b.flow[ix], flow)
+      if rng.random() < p.get('plume_share', 0.06):   # big plume: a fallout ring 300-700 km out, red or white
+        Rr = rng.uniform(300, 700) / b.R; ix2, d2, _2 = b.window(math.asin(v[2]), math.atan2(v[1], v[0]), Rr * 1.4)
+        ringv = 0.6 * np.exp(-((d2 - Rr * (1 + 0.2 * edge[ix2])) / (Rr * 0.3)) ** 2) + 0.25 * np.clip(1 - d2 / Rr, 0, 1)   # diffuse fallout
+        if rng.random() < 0.5: b.ring[ix2] = np.maximum(b.ring[ix2], ringv)
+        else: b.frost[ix2] = np.maximum(b.frost[ix2], ringv * 0.8)
+    for k in range(int(p.get('mountains', 12))):   # block mountains: tilted crust slabs, steep scarps, several km tall
+      v = rng.standard_normal(3); v /= np.linalg.norm(v); Lm = rng.uniform(80, 250) / b.R
+      ix, dist, az = b.window(math.asin(v[2]), math.atan2(v[1], v[0]), Lm * 1.5)
+      tilt = 1 + 0.6 * np.cos(az - rng.uniform(0, 6)) if isinstance(az, np.ndarray) else 1
+      b.h[ix] = b.h[ix] + float(rng.uniform(3, 0.9 * p.get('mountain_km', 10))) * np.clip((1 - dist / Lm * (1 + 0.2 * edge[ix])) / 0.15, 0, 1) * 0.5 * tilt
   # 4. mare flooding of near-side basin floors, up to the maria share of the near side
   near = (np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]) > 0
   target = p['maria']
@@ -309,10 +341,25 @@ def build(name, W=4096):
     rgb = rgb * (p['albedo'] / ((rgb.mean(-1) * wgt).sum() / wgt.sum()))
     capc = np.array(p.get('cap_rgb', [0.62, 0.6, 0.58]), np.float32)
     rgb = rgb * (1 - b.cap[..., None]) + capc[None, None, :] * b.cap[..., None] * np.exp(0.06 * fbm((H, W), 2.0, rng).astype(np.float32))[..., None]
+  if p.get('kind') == 'volcanic':   # sulphur plains: yellow to orange by sulphur chain length; reddish-brown poles
+    g4 = sph_grid(H // 4, W // 4); var = sub(sph_noise(g4[0], g4[1], rng, 2.6, 3, 160)) + 0.6 * sub(sph_noise(g4[0], g4[1], rng, 2.0, 20, 300))
+    brn = np.clip(sub(sph_noise(g4[0], g4[1], rng, 2.4, 6, 200)) - 0.6, 0, 1)[..., None] * 0.6   # brown and greenish silicate-rich patches
+    yel = np.array([0.80, 0.72, 0.36]); ora = np.array([0.78, 0.55, 0.30]); wht = np.array([0.86, 0.86, 0.80]); red = np.array([0.62, 0.32, 0.20])
+    pol = np.clip((np.abs(np.degrees(b.lat)) - 40) / 30, 0, 1)[:, None, None]
+    base = yel * np.clip(0.5 + 0.5 * var, 0, 1)[..., None] + ora * np.clip(0.5 - 0.5 * var, 0, 1)[..., None]
+    base = base * (1 - 0.35 * pol) + np.array([0.5, 0.36, 0.26]) * 0.35 * pol
+    base = base * (1 - brn) + np.array([0.52, 0.48, 0.30]) * brn
+    w_ = np.clip(var - 0.9, 0, 1)[..., None]; base = base * (1 - w_) + wht * w_
+    base = base * (1 - b.ring[..., None]) + red * b.ring[..., None]
+    base = base * (1 - b.frost[..., None]) + wht * b.frost[..., None]
+    lava = np.clip(np.maximum(b.pat, b.flow), 0, 1)[..., None]
+    base = base * (1 - lava) + np.array([0.06, 0.055, 0.05]) * lava
+    base = base * np.exp(0.05 * fbm((H, W), 1.8, rng).astype(np.float32))[..., None]
+    rgb = base * (p['albedo'] / ((base.mean(-1) * wgt).sum() / wgt.sum()))
   if p.get('lineae'):
     rgb = rgb * (1 + lin[..., None] * (np.array(p.get('lineae_tint', [0.85, 0.55, 0.35])) - 1))
     rgb = rgb * (p['albedo'] / ((rgb.mean(-1) * wgt).sum() / wgt.sum()))   # keep the body's albedo after staining
-  return b, np.clip(rgb, 0, 1), {'n_old': n_old, 'n_young': n_young, 'Dmin_km': Dmin, 'volcanoes_km': getattr(b, 'vol', []), 'cap_share': float((b.cap * np.cos(b.lat)[:, None]).sum() / (np.cos(b.lat)[:, None] * np.ones((1, W))).sum())}
+  return b, np.clip(rgb, 0, 1), {'n_old': n_old, 'n_young': n_young, 'Dmin_km': Dmin, 'volcanoes_km': getattr(b, 'vol', []), 'paterae': getattr(b, 'n_pat', 0), 'cap_share': float((b.cap * np.cos(b.lat)[:, None]).sum() / (np.cos(b.lat)[:, None] * np.ones((1, W))).sum())}
 
 def normal_map(h_km, R_km):
   H, W = h_km.shape; lat = (0.5 - (np.arange(H) + 0.5) / H) * math.pi

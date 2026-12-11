@@ -491,6 +491,72 @@
    ],
    "era_note": "era VII jet: cabin comforts, nav/landing lights, airstair"
   },
+  "garment_upper": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "garment_upper_outer": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "garment_lower": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "footwear": {
+   "uses": [
+    "wear",
+    "walk"
+   ]
+  },
+  "headwear": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "jewellery": {
+   "uses": [
+    "wear",
+    "take_off"
+   ]
+  },
+  "belt_pouch": {
+   "uses": [
+    "wear",
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "flint",
+     "awl",
+     "drill",
+     "knife",
+     "needle",
+     "scraper"
+    ]
+   }
+  },
+  "bag": {
+   "uses": [
+    "wear",
+    "open",
+    "store",
+    "carry"
+   ],
+   "contents_any": {
+    "tool": [
+     "knife",
+     "flint",
+     "needle",
+     "bottle",
+     "notebook"
+    ]
+   }
+  },
   "invention": {
    "uses_any": [
     "turn",
@@ -524,6 +590,9 @@
    "features": [],
    "era_note": "engine inventions: uses come from the engine's own function; never judged against known objects (owner 11 Dec 12:55)"
   },
+  "spacecraft_lander": {"uses": ["board", "open", "look_out", "climb"], "features": ["hatch", "window", "light", "radio", "landing_legs", "ladder", "air_supply"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}},
+  "satellite": {"uses": ["send", "receive", "turn"], "features": ["radio", "solar_power", "antenna"]},
+  "vehicle_rover": {"uses": ["sit", "drive", "steer"], "features": ["seat_belt", "radio", "light"], "contents_any": {"drink": ["water"]}},
   "space_station": {"uses": ["board", "sleep", "eat", "drink", "look_out", "dock", "open"], "features": ["hatch", "window", "light", "radio", "air_supply", "galley", "toilet"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}},
   "spacecraft_crewed": {
    "uses": [

@@ -1,9 +1,9 @@
 {
- "id": "dry_plain-rosonu",
+ "id": "rocky_hill-zemele",
  "era": "I",
- "place": "dry_plain",
- "name": "rosonu",
- "for": "tube",
+ "place": "rocky_hill",
+ "name": "zemele",
+ "for": "holds_L",
  "mount": "ground",
  "gaps_closed": {
   "reach": 0.075
@@ -31,12 +31,12 @@
     "kind": "tube",
     "r_in": 0.047,
     "r_out": 0.05,
-    "h": 0.071
+    "h": 0.074
    },
    "at": [
     0.0,
     0.0,
-    0.0355
+    0.037
    ],
    "role": "vessel",
    "engine_mass_kg": 0.201
@@ -82,7 +82,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[dry_plain].works[rosonu].theory",
+ "theory": "open.places[rocky_hill].works[zemele].theory",
  "engine_mass_kg": 0.2,
  "source": "world.json"
 }

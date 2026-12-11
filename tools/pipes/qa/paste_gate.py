@@ -70,15 +70,22 @@ def check(r, surface=None):
       g = gs / max(gb, 1e-4); res['grain_ratio'] = round(g, 2)
       if g < E('PASTE_GRAIN_MIN', '0.45'): iss.append('subject cleaner than the photo around it (grain x%.2f)' % g)
   # balance: colour cast of shaded subject pixels vs shaded ground pixels (chromaticity of the darkest third)
-  def cast(mask):
+  def cast(mask, lit=False):
     px = a[mask]; l = lum(px)
     if len(px) < 100: return None
-    sh = px[l < np.percentile(l, 33)]; s = sh.sum(1, keepdims=True) + 1e-4; return (sh / s).mean(0)
-  cs, cb = cast(er), cast(ring | (bg & (np.arange(H)[:, None] > ys.max() - hgt * 0.2)))
+    sel = px[l > np.percentile(l, 67)] if lit else px[l < np.percentile(l, 33)]; s = sel.sum(1, keepdims=True) + 1e-4; return (sel / s).mean(0)
+  gm = ring | (bg & (np.arange(H)[:, None] > ys.max() - hgt * 0.2))
+  cs, cb = cast(er), cast(gm); ls_, lb = cast(er, True), cast(gm, True)
   if cs is not None and cb is not None:
     d = float(np.abs((cs - cb)[[0, 2]]).max()); res['shade_cast_diff'] = round(d, 3)
-    # wood/hide are warmer than soil by nature: only a cast on the blue side (cold CG shade) or a very large gap counts
-    if (cs[2] - cb[2]) > E('PASTE_BLUE_MAX', '0.03'): iss.append('subject shade is bluer than the scene shade (cast %+.3f): lit by a different light' % (cs[2] - cb[2]))
+    # 11 Dec (people thread): the raw test failed the REAL scanned person in blue/grey clothes (+0.057): albedo, not light.
+    # Judge the LIGHT: how much bluer shade is than the lit side, on the subject vs on the ground (albedo cancels).
+    # Controls 11 Dec: real scans reach +0.138 (grey coast rock), people scans +0.044: limit 0.15. The raw test stays only when the subject has no usable lit side (lit and shade nearly the same brightness).
+    if ls_ is not None and lb is not None and float(lum(a[er]).std()) > 0.03:
+      shift_s = cs[2] / max(ls_[2], 1e-4); shift_b = cb[2] / max(lb[2], 1e-4); r_ = shift_s / max(shift_b, 1e-4) - 1
+      res['shade_light_shift'] = round(float(r_), 3)
+      if r_ > E('PASTE_SHIFT_MAX', '0.15'): iss.append('subject shade turns bluer than the scene shade does (light shift %+.3f): lit by a different light' % r_)
+    elif (cs[2] - cb[2]) > E('PASTE_BLUE_MAX', '0.03'): iss.append('subject shade is bluer than the scene shade (cast %+.3f): lit by a different light' % (cs[2] - cb[2]))
   # ground match: the near ground (bottom fifth of the frame, where any added ground patch is) vs the photo's own ground
   # further back (band at 20-30% of frame height, beyond any patch). 11 Dec: an in-focus ground patch graded pale grey
   # sat as a visible disc in brown forest litter (saturation 0.105 vs 0.147, the rest of the gate passed).

@@ -1,8 +1,8 @@
 {
- "id": "salt_shore-lutuso",
+ "id": "salt_shore-rohi",
  "era": "I",
  "place": "salt_shore",
- "name": "lutuso",
+ "name": "rohi",
  "for": "record_years",
  "mount": "ground",
  "gaps_closed": {
@@ -10,53 +10,82 @@
  },
  "parts": [
   {
-   "id": "P1",
-   "material": "obsidian",
+   "id": "P1_floor",
+   "material": "shell",
    "shape": {
-    "kind": "sphere",
-    "r": 0.0295
+    "kind": "cylinder",
+    "r": 0.0475,
+    "h": 0.03
    },
    "at": [
     0.0,
     0.0,
-    0.0295
+    0.015
    ],
-   "role": "lump",
-   "engine_mass_kg": 0.5
+   "role": "floor"
+  },
+  {
+   "id": "P1",
+   "material": "shell",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.047,
+    "r_out": 0.077,
+    "h": 0.10099999999999999
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.0505
+   ],
+   "role": "vessel",
+   "engine_mass_kg": 2.852
   },
   {
    "id": "P2",
-   "material": "clay",
+   "material": "reed",
    "shape": {
-    "kind": "box",
-    "x": 0.12,
-    "y": 0.04,
-    "z": 0.008
+    "kind": "rod_path",
+    "points": [
+     [
+      -2.0,
+      0,
+      0
+     ],
+     [
+      2.0,
+      0,
+      0
+     ]
+    ],
+    "r": 0.0025
    },
    "at": [
     0.0,
     0.0,
-    0.063
+    0.1035
    ],
-   "role": "blade",
-   "engine_mass_kg": 0.069
+   "role": "fibre",
+   "engine_mass_kg": 0.024,
+   "twisted": true,
+   "efficiency": 0.25
   },
   {
    "id": "P3",
    "material": "ochre",
    "shape": {
-    "kind": "box",
-    "x": 0.059,
-    "y": 0.059,
-    "z": 0.0005
+    "kind": "tube",
+    "r_in": 0.077,
+    "r_out": 0.0775,
+    "h": 0.10099999999999999
    },
    "at": [
-    0.03796,
     0.0,
-    0.00025
+    0.0,
+    0.0505
    ],
    "role": "coating",
-   "engine_mass_kg": 0.0017
+   "engine_mass_kg": 0.0033
   },
   {
    "id": "P4",
@@ -66,7 +95,7 @@
     "r": 0.065
    },
    "at": [
-    -0.08845,
+    0.142,
     0.0,
     0.065
    ],
@@ -77,23 +106,26 @@
  "joints": [
   {
    "id": "J1",
-   "kind": "press",
+   "kind": "lash",
    "a": "P1",
    "b": "P2",
    "at": [
-    -0.00028,
-    0.0,
-    0.059
+    -0.07672,
+    -0.00135,
+    0.10122
    ],
    "fastener": {
-    "material": "clay",
-    "count": 1
+    "material": "reed",
+    "d_m": 0.005,
+    "wraps": 9
    },
    "load_N": 200,
    "detail": {
-    "kind": "luted with wet clay and fired",
-    "stuff": "clay",
-    "bead_mm": 10
+    "kind": "lashing",
+    "cord_mm": 5,
+    "turns": 9,
+    "frapping_turns": 2,
+    "stuff": "reed"
    },
    "axis": [
     0,
@@ -108,9 +140,9 @@
    "a": "P1",
    "b": "P3",
    "at": [
-    0.00839,
-    -0.00024,
-    0.0007
+    0.07725,
+    0.0,
+    0.0505
    ],
    "fastener": {
     "material": "animal_fat",
@@ -126,7 +158,7 @@
     0,
     0
    ],
-   "layout": "against its side"
+   "layout": "painted round it"
   },
   {
    "id": "J3",
@@ -134,26 +166,40 @@
    "a": "P1",
    "b": "P4",
    "at": [
-    -0.02815,
-    -0.00043,
-    0.03942
+    0.0774,
+    -0.00049,
+    0.05536
    ],
    "fastener": {},
    "detail": {
     "kind": "held inside or set on (contents, not fastened)"
    },
    "axis": [
-    -1,
+    1,
     0,
     0
    ],
    "layout": "against its side"
+  },
+  {
+   "id": "P1_floor_J",
+   "kind": "fused",
+   "a": "P1",
+   "b": "P1_floor",
+   "at": [
+    0.047,
+    0.0,
+    0.015
+   ],
+   "layout": "made in one piece"
   }
  ],
  "nets": [],
  "moves": [],
  "logic": null,
  "claims": {
+  "holds_L": 0.5,
+  "cord_N": 98.2,
   "fire_C": 800
  },
  "uses": [
@@ -162,10 +208,16 @@
   },
   {
    "use": "read"
+  },
+  {
+   "use": "pour"
+  },
+  {
+   "use": "store"
   }
  ],
  "type": "invention",
- "theory": "open.places[salt_shore].works[lutuso].theory",
- "engine_mass_kg": 2.57,
+ "theory": "open.places[salt_shore].works[rohi].theory",
+ "engine_mass_kg": 4.88,
  "source": "world.json"
 }

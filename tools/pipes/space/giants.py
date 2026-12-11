@@ -142,11 +142,22 @@ def build(name, W=4096):
   rings = None
   if p.get('rings'):
     rr = p['rings']; n = 2048; r = np.linspace(rr['inner'], rr['outer'], n)
-    tau = np.exp(0.9 * fbm((1, n), 2.4, rng)[0]) * rr['tau']
-    tau *= np.clip((r - rr['inner']) / 0.08, 0, 1) * np.clip((rr['outer'] - r) / 0.03, 0, 1)
+    if rr.get('zones'):
+      # ring zones (r0, r1, tau, particle brightness): a faint inner ring of dark, dust-coated particles drifting
+      # inwards, the dense main ring of clean ice (most of the mass, tau 1-2.5), resonance gaps, an outer ring with a
+      # sharp edge held by a moon's resonance. Dense rings break into fine radial striations (viscous overstability)
+      tau = np.zeros(n); bright = np.ones(n) * 0.6
+      for r0, r1, t0, b0 in rr['zones']:
+        w_ = np.clip((r - r0) / 0.01, 0, 1) * np.clip((r1 - r) / 0.01, 0, 1)
+        tau = np.maximum(tau, t0 * w_); bright = np.where(w_ > 0.5, b0, bright)
+      tau = tau * np.exp(0.35 * fbm((1, n), 1.6, rng)[0]) * (1 + 0.25 * np.tanh(tau) * fbm((1, n), 0.8, rng)[0])
+      bright = bright * np.exp(0.08 * fbm((1, n), 1.8, rng)[0])
+    else:
+      tau = np.exp(0.9 * fbm((1, n), 2.4, rng)[0]) * rr['tau']; bright = np.ones(n)
+    tau *= np.clip((r - rr['inner']) / 0.08, 0, 1) * np.clip((rr['outer'] - r) / 0.003, 0, 1)
     for g_ in rr['gaps']: tau *= 1 - 0.97 * np.exp(-((r - g_[0]) / g_[1]) ** 2)
-    ring_ripples = 1 + 0.35 * np.sin(r * 900 + fbm((1, n), 1.0, rng)[0] * 6)
-    rings = {'r': r.round(5).tolist(), 'tau': (tau * ring_ripples).round(4).tolist(), 'colour': rr['colour']}
+    ring_ripples = 1 + 0.2 * np.sin(r * 900 + fbm((1, n), 1.0, rng)[0] * 6)
+    rings = {'r': r.round(5).tolist(), 'tau': np.clip(tau * ring_ripples, 0, None).round(4).tolist(), 'bright': bright.round(3).tolist(), 'colour': rr['colour']}
   return p, np.clip(rgb, 0, 1), rings
 
 if __name__ == '__main__':

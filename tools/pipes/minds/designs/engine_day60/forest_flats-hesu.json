@@ -1,8 +1,8 @@
 {
- "id": "forest_flats-rira",
+ "id": "forest_flats-hesu",
  "era": "I",
  "place": "forest_flats",
- "name": "rira",
+ "name": "hesu",
  "for": "sound_dB",
  "mount": "ground",
  "gaps_closed": {
@@ -10,39 +10,7 @@
  },
  "parts": [
   {
-   "id": "P1_floor",
-   "material": "hide",
-   "shape": {
-    "kind": "cylinder",
-    "r": 0.1295,
-    "h": 0.003
-   },
-   "at": [
-    0.0,
-    0.0,
-    0.0015
-   ],
-   "role": "floor"
-  },
-  {
    "id": "P1",
-   "material": "hide",
-   "shape": {
-    "kind": "tube",
-    "r_in": 0.129,
-    "r_out": 0.132,
-    "h": 0.193
-   },
-   "at": [
-    0.0,
-    0.0,
-    0.0965
-   ],
-   "role": "vessel",
-   "engine_mass_kg": 0.778
-  },
-  {
-   "id": "P2",
    "material": "hide",
    "shape": {
     "kind": "box",
@@ -53,10 +21,42 @@
    "at": [
     0.0,
     0.0,
-    0.194
+    0.001
    ],
    "role": "head",
    "engine_mass_kg": 0.5
+  },
+  {
+   "id": "P2_floor",
+   "material": "bark",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.1195,
+    "h": 0.004
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.004
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P2",
+   "material": "bark",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.119,
+    "r_out": 0.123,
+    "h": 0.183
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.0935
+   ],
+   "role": "vessel",
+   "engine_mass_kg": 0.402
   }
  ],
  "joints": [
@@ -66,9 +66,9 @@
    "a": "P1",
    "b": "P2",
    "at": [
-    0.1305,
+    0.121,
     0.0,
-    0.193
+    0.002
    ],
    "fastener": {
     "material": "bast_fibre",
@@ -88,17 +88,17 @@
     0,
     1
    ],
-   "layout": "over the rim"
+   "layout": "on top"
   },
   {
-   "id": "P1_floor_J",
+   "id": "P2_floor_J",
    "kind": "fused",
-   "a": "P1",
-   "b": "P1_floor",
+   "a": "P2",
+   "b": "P2_floor",
    "at": [
-    0.129,
+    0.119,
     0.0,
-    0.0015
+    0.004
    ],
    "layout": "made in one piece"
   }
@@ -107,8 +107,8 @@
   {
    "kind": "sound",
    "path": [
-    "P2",
-    "P1"
+    "P1",
+    "P2"
    ],
    "id": "sound"
   }
@@ -116,7 +116,7 @@
  "moves": [],
  "logic": null,
  "claims": {
-  "holds_L": 10
+  "holds_L": 8
  },
  "uses": [
   {
@@ -130,7 +130,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[forest_flats].works[rira].theory",
- "engine_mass_kg": 1.28,
+ "theory": "open.places[forest_flats].works[hesu].theory",
+ "engine_mass_kg": 0.9,
  "source": "world.json"
 }
