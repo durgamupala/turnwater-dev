@@ -27,7 +27,20 @@ import bmesh
 bm = bmesh.new()
 for o in lod0:
   m = o.evaluated_get(dg).to_mesh(); m.transform(o.matrix_world); bm.from_mesh(m); o.evaluated_get(dg).to_mesh_clear()
-tree = BVHTree.FromBMesh(bm); vs = [v.co.copy() for v in bm.verts]; bm.free()
+bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.faces.ensure_lookup_table()
+tree = BVHTree.FromBMesh(bm); vs = [v.co.copy() for v in bm.verts]
+# material-ID map (craft raw_N.matid.png, same UV as the baked textures): which material a hit point is
+MID = None; _uvl = bm.loops.layers.uv.active
+if os.environ.get('CROP_MATID') and os.path.exists(os.environ['CROP_MATID']) and _uvl is not None:
+  _im = bpy.data.images.load(os.environ['CROP_MATID']); _im.colorspace_settings.name = 'Non-Color'; _W, _H = _im.size; _px = list(_im.pixels)
+  def MID(fi, q):
+    f = bm.faces[fi]; a_, b_, c_ = [l_.vert.co for l_ in f.loops]; w = mathutils.geometry.barycentric_transform  # noqa
+    uvs = [l_[_uvl].uv for l_ in f.loops]; v0, v1, v2 = b_ - a_, c_ - a_, q - a_
+    d00, d01, d11, d20, d21 = v0.dot(v0), v0.dot(v1), v1.dot(v1), v2.dot(v0), v2.dot(v1); den = d00 * d11 - d01 * d01 or 1e-12
+    bb = (d11 * d20 - d01 * d21) / den; cc = (d00 * d21 - d01 * d20) / den; aa = 1 - bb - cc
+    u = aa * uvs[0].x + bb * uvs[1].x + cc * uvs[2].x; v = aa * uvs[0].y + bb * uvs[1].y + cc * uvs[2].y
+    x = min(_W - 1, max(0, int(u % 1.0 * _W))); y = min(_H - 1, max(0, int(v % 1.0 * _H))); i = (y * _W + x) * 4
+    return _px[i:i + 3]
 lo = mathutils.Vector([min(v[k] for v in vs) for k in range(3)]); hi = mathutils.Vector([max(v[k] for v in vs) for k in range(3)])
 c = (lo + hi) / 2; size = max(hi - lo)
 # studio: neutral grey world, soft sun from over the camera's shoulder, AgX, exposure from the light (as prop_shot studio)
@@ -44,19 +57,27 @@ sc.render.resolution_x = sc.render.resolution_y = RES
 # aim N crops at each material's own part, written OUT_<tag>_<k>.png, so each is judged against photos of THAT material
 TG = json.load(open(os.environ['CROP_TARGETS'])) if os.environ.get('CROP_TARGETS') else [None]
 for tg in TG:
-  if tg: tlo = lo + mathutils.Vector(tg['lo']) - mathutils.Vector((0.01,) * 3); thi = lo + mathutils.Vector(tg['hi']) + mathutils.Vector((0.01,) * 3); tc = (tlo + thi) / 2; tsz = max(thi - tlo)
-  inbox = (lambda q: all(tlo[k] <= q[k] <= thi[k] for k in range(3))) if tg else (lambda q: True)
+  BX = (tg.get('boxes') or [tg]) if tg else [None]
+  def setbox(b_):
+    global tlo, thi, tc, tsz, tfr, tsm
+    tlo = lo + mathutils.Vector(b_['lo']) - mathutils.Vector((0.01,) * 3); thi = lo + mathutils.Vector(b_['hi']) + mathutils.Vector((0.01,) * 3); tc = (tlo + thi) / 2; tsz = max(thi - tlo); tfr = b_.get('frame'); tsm = [lo + mathutils.Vector(q) for q in (b_.get('samples') or [])]
+  if tg: setbox(BX[0])
+  inbox_ = (lambda q: all(tlo[k] <= q[k] <= thi[k] for k in range(3))) if tg else (lambda q: True)
+  ids_ = (tg or {}).get('ids') if MID else None
+  def is_mat(fi, q): return ids_ is None or any(sum(abs(a - b) for a, b in zip(MID(fi, q), col)) < 0.1 for col in ids_)
   rnd = random.Random(7); done = 0; tries = 0
   while done < N and tries < 400:
     tries += 1
+    if tg and len(BX) > 1: setbox(BX[min(len(BX) - 1, (tries - 1) // 60)])   # 60 tries a part, biggest first
     az = rnd.uniform(0, 2 * math.pi); el = rnd.uniform(math.radians(-10 if not tg else 5), math.radians(45))   # a part's crop is seen from above the ground, as a person sees it
     d = mathutils.Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)))
     if tg:
-      start = tc + d * max(tsz, 0.2) * 3; aim = tc + mathutils.Vector([rnd.uniform(-.3, .3) * (thi[k] - tlo[k]) for k in range(3)])
+      if tsm: aim = rnd.choice(tsm); start = aim + d * max(tsz, 0.2) * 3   # aim at the part's own surface points
+      else: start = tc + d * max(tsz, 0.2) * 3; aim = tc + mathutils.Vector([rnd.uniform(-.3, .3) * (thi[k] - tlo[k]) for k in range(3)])
       hit, nrm, idx, dist = tree.ray_cast(start, (aim - start).normalized())
-      if hit is None or not inbox(hit) or nrm.dot(-(aim - start).normalized()) < 0.4 or nrm.z < -0.3: continue   # never the face it stands on
+      if hit is None or not inbox_(hit) or not is_mat(idx, hit) or nrm.dot(-(aim - start).normalized()) < 0.4 or nrm.z < -0.3: continue   # never the face it stands on
       # the frame shows the part only: a hand's width on a rod, up to the usual close-up on a big part
-      ext_ = sorted(thi - tlo); frame = max(0.03, min(min(size * 0.4, 1.0) if size < 4 else min(size * 0.22, 3.2), ext_[1] * 0.6))
+      ext_ = sorted(thi - tlo); frame = max(0.03, min(tfr or 9, min(min(size * 0.4, 1.0) if size < 4 else min(size * 0.22, 3.2), ext_[1] * 0.6)))
     else:
       start = c + d * size * 2 + mathutils.Vector((rnd.uniform(-.25, .25), rnd.uniform(-.25, .25), rnd.uniform(-.35, .35))) * size
       hit, nrm, idx, dist = tree.ray_cast(start, (c - start).normalized())
@@ -79,7 +100,7 @@ for tg in TG:
     for u_, v_ in ((-1, -1), (1, -1), (-1, 1), (1, 1), (0, -1), (0, 1), (-1, 0), (1, 0)):
       r_ = (fw * back + rx * u_ * frame * 0.46 + ry * v_ * frame * 0.46).normalized()
       h3 = tree.ray_cast(cam.location, r_)
-      if h3[0] is None or (h3[0] - cam.location).length > back * 2.5 or not inbox(h3[0]): miss += 1
+      if h3[0] is None or (h3[0] - cam.location).length > back * 2.5 or not inbox_(h3[0]) or not is_mat(h3[2], h3[0]): miss += 1
     if miss > 1 and tries < 360: continue
     sc.render.filepath = ('%s_%s_%d.png' % (OUT, tg['tag'], done)) if tg else ('%s_%d.png' % (OUT, done)); bpy.ops.render.render(write_still=True); done += 1
   print('CROPS_DONE', tg['tag'] if tg else '', done)
