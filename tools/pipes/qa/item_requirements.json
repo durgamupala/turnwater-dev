@@ -649,6 +649,31 @@
    "contents": {
     "drink": 1
    }
+  },
+  "fireplace": {
+   "uses": [
+    "switch",
+    "warm"
+   ]
+  },
+  "range_hearth": {
+   "uses": [
+    "switch",
+    "cook",
+    "open",
+    "warm"
+   ]
+  },
+  "shop_counter": {
+   "uses": [
+    "trade",
+    "place"
+   ]
+  },
+  "loom": {
+   "uses": [
+    "weave"
+   ]
   }
  },
  "brands": [
