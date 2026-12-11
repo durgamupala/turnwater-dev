@@ -40,12 +40,25 @@ def events(x, maxlen, minlen=0.06):
   20 ms before the next one starts and fades out, so no slice carries the attack of the next step."""
   on = librosa.onset.onset_detect(y=x, sr=SR, units='samples', backtrack=True, delta=0.12, wait=max(1, int(minlen * SR / 512)))
   floor = np.percentile(np.abs(x), 30) + 1e-6; out = []
+  hf = int(0.005 * SR); xf = x[:len(x) // hf * hf].reshape(-1, hf); bg = np.percentile(np.sqrt(np.mean(xf ** 2, 1)), 10) + 1e-9  # the recording's own quiet floor
   for i, s in enumerate(on):
     s = max(0, s - int(0.004 * SR)); nxt = on[i + 1] - int(0.02 * SR) if i + 1 < len(on) else len(x)
     e = min(len(x), s + int(maxlen * SR), nxt); ev = x[s:e]
     if len(ev) > int(0.03 * SR):  # start at the main hit (game triggers it when the foot lands): 15 ms before the first -12 dB point
       env = np.sqrt(np.convolve(ev ** 2, np.ones(96) / 96, 'same')); k = int(np.argmax(env > env.max() * 0.25))
       s2 = max(0, k - int(0.015 * SR)); ev = ev[s2:]
+    if len(ev) < int(minlen * SR): continue
+    # end where the hit has really died away (35 dB under its peak), not where the window or the next onset forces it:
+    # round10 sheet showed steps sliced off at -10..-20 dB and faded in 30 ms, which sounds chopped
+    h = int(0.005 * SR); fr = np.array([np.sqrt(np.mean(ev[j:j + h] ** 2)) for j in range(0, len(ev) - h + 1, h)]) + 1e-9
+    db = 20 * np.log10(fr / fr.max()); p = int(np.argmax(db))
+    quiet = min(-20, max(-35, 20 * np.log10(bg / fr.max()) + 4))  # died away = 35 dB down, or back to the recording's floor (gravel walks never fall silent)
+    below = np.nonzero(db[p:] < quiet)[0]  # (and at least 60 ms of ring after the peak, or it is a click / a floor too loud to cut from)
+    if not len(below) or below[0] < 12: continue  # still sounding when the window or the next step forces an end: it would be chopped
+    ev = ev[:min(len(ev), (p + below[0]) * h + int(0.02 * SR))]; db = db[:p + below[0] + 1]
+    T = min(0.15 * SR, len(ev) - p * h - h)  # what is left of the floor dies away exponentially (dB falls in a straight line, like a real
+    if T > 0.03 * SR: ev = ev.copy(); ev[-int(T):] *= 10 ** (-50 / 20 * np.arange(int(T)) / T)  # decay); a raised-cosine fade drops the last 40 dB in ~20 ms
+    if (db[p + int(0.2 / 0.005):] > -3).any(): continue  # a second hit as loud as the first: two steps, not one
     if len(ev) < int(minlen * SR): continue
     pk = np.max(np.abs(ev)); snr = 20 * np.log10(pk / floor)
     crest = 20 * np.log10(pk / (np.sqrt(np.mean(ev ** 2)) + 1e-9))
