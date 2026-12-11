@@ -260,6 +260,16 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     fl = soften(pbr('flint', 'rock_boulder_dry', '1k'), 0.6, (0.6, 0.5, 0.38)); fl.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.4   # patinated flint: cream-tan, waxy
     cortex = soften(pbr('cortex', 'rock_boulder_dry', '1k'), 0.6, (0.82, 0.76, 0.64))   # weathered cortex: buff, not white (a white cap read as a white patch)
     me.materials.append(fl); me.materials.append(cortex)
+    # flint banding + patina (axe1: studio realness -7.25, one flat tan read as cast resin): nodule flint shows soft
+    # concentric bands (grey-brown core to honey rim) and darker patina in scar hollows; 4 extra graded flint levels
+    BANDS = [(0.56, 0.48, 0.38), (0.64, 0.54, 0.41), (0.52, 0.46, 0.38), (0.67, 0.56, 0.42)]   # subtle: strong bands read as tiger stripes
+    for b_ in BANDS:
+      m_ = soften(pbr('flintb', 'rock_boulder_dry', '1k'), 0.6, b_); m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.4; me.materials.append(m_)
+    bo = Vector((rnd.uniform(-0.3, 0.3) * L, rnd.uniform(-0.2, 0.2) * Wd, 0))
+    for f in me.polygons:
+      c = f.center; rr = ((c - bo) * Vector((1 / L, 1 / Wd, 1 / Th))).length
+      bv = math.sin(rr * 9 + _nz.noise(c * 30 + Vector((SEED, 7, 7))) * 2.5)   # wavy concentric bands
+      f.material_index = (2 + (0 if bv > 0.55 else 1 if bv > 0.0 else 2 if bv > -0.6 else 3)) if rnd.random() > 0.08 else 0
     for f in me.polygons:
       c = f.center
       if c.x < -L * 0.38 and _nz.noise(c * 60 + Vector((SEED, 1, 2))) > 0.1: f.material_index = 1   # chalky cortex left on the butt
