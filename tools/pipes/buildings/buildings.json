@@ -84,7 +84,9 @@
      0.97,
      0.9
     ]
-   }
+   },
+   "course": 0.28,
+   "course_t": 0.03
   },
   "brick_slate": {
    "ext": "brick_wall_10",
@@ -126,7 +128,9 @@
      0.57,
      0.6
     ]
-   }
+   },
+   "course": 0.23,
+   "course_t": 0.018
   },
   "render_tile": {
    "ext": "white_stucco",
@@ -172,7 +176,9 @@
      0.95,
      0.92
     ]
-   }
+   },
+   "course": 0.3,
+   "course_t": 0.03
   },
   "concrete_flat": {
    "ext": "concrete_wall_007",
@@ -371,18 +377,29 @@
    ]
   },
   "flat": {
-   "flat": [
+   "living": [
     "sofa",
     "tv",
+    "side_table",
+    "table_lamp",
     "stove",
     "sink_unit",
     "fridge",
     "counter",
     "coffee_machine",
     "dining_table",
-    "dining_chair*2",
+    "dining_chair*2"
+   ],
+   "bed": [
     "bed_double",
-    "wardrobe"
+    "wardrobe",
+    "side_table"
+   ],
+   "bath": [
+    "washbasin",
+    "toilet",
+    "shower",
+    "washing_machine"
    ],
    "office": [
     "desk*2",
@@ -587,6 +604,13 @@
     "out": "apartment block | residential apartment building | block of flats",
     "in": "apartment interior | flat living room | apartment kitchen",
     "backplate": "suburban_parking_area"
+   },
+   "units": {
+    "flat": [
+     "living:1.7",
+     "bed:1.1",
+     "bath:0.75"
+    ]
    }
   },
   {

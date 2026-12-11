@@ -210,9 +210,26 @@ class Plan:
         for i in range(tot - 1): xs.append(round(xs[-1] + span / tot, 3))
         xs.append(s.ex['x1'])
         for i, u in enumerate(grp):
-          r = s.add_room(f, 'f%d_%s%d_%s' % (f, sd, i, u), u, (xs[i], ya, xs[i + 1], yb))
-          o, c, lo, hi = s.shared(r, corr); s.door(f, o, c, lo, hi, r['id'], corr['id'], into=r['id'], where='mid', margin=0.3)
-          s.windows(r, s.ext_edges(r))
+          sub = sp.get('units', {}).get(u)
+          if not sub:
+            r = s.add_room(f, 'f%d_%s%d_%s' % (f, sd, i, u), u, (xs[i], ya, xs[i + 1], yb))
+            o, c, lo, hi = s.shared(r, corr); s.door(f, o, c, lo, hi, r['id'], corr['id'], into=r['id'], where='mid', margin=0.3)
+            s.windows(r, s.ext_edges(r)); continue
+          # a dwelling: its own rooms side by side, each reaching the outside wall (daylight), front door from the corridor
+          # into the first (living) room, doors between neighbours; mirrored on alternate units so bathrooms pair up
+          ws = [float(p.split(':')[1]) if ':' in p else 1.0 for p in sub]; nm = [p.split(':')[0] for p in sub]
+          if i % 2: ws, nm = ws[::-1], nm[::-1]
+          bx = [xs[i]]; tot = sum(ws)
+          for w_ in ws[:-1]: bx.append(round(bx[-1] + (xs[i + 1] - xs[i]) * w_ / tot, 3))
+          bx.append(xs[i + 1]); R_ = []
+          for k, n in enumerate(nm):
+            R_.append(s.add_room(f, 'f%d_%s%d_%s_%d' % (f, sd, i, n, k), n, (bx[k], ya, bx[k + 1], yb), unit='f%d_%s%d' % (f, sd, i)))
+          liv = next(r for r in R_ if r['type'] == nm[0 if not i % 2 else -1]) if False else next(r for r in R_ if r['type'] == 'living')
+          o, c, lo, hi = s.shared(liv, corr); s.door(f, o, c, lo, hi, liv['id'], corr['id'], into=liv['id'], where='mid', margin=0.3, kind='flat_door', w=0.95)
+          for a, b in zip(R_, R_[1:]):
+            o, c, lo, hi = s.shared(a, b); inner = b if a is liv else a if b is liv else b
+            s.door(f, o, c, lo, hi, a['id'], b['id'], into=inner['id'], where='lo' if (a is liv) == (sd == 'S') else 'hi', w=0.85, margin=0.25)
+          for r in R_: s.windows(r, s.ext_edges(r))
       s.windows(core, [e for e in s.ext_edges(core) if e[0] == 'y'])
       if f == 0:
         s.door(0, 'x', s.ex['y0'], s.ex['x0'], kx, None, core['id'], into=core['id'], where='mid', w=sp.get('front_door_w', 1.2), kind='front_door', margin=0.2)
@@ -233,7 +250,7 @@ class Plan:
       for op in s.opens:
         if op['floor'] != f or r['id'] not in op['rooms']: continue
         lo, hi = op['at'] - op['w'] / 2 - 0.1, op['at'] + op['w'] / 2 + 0.1
-        if op['kind'] in ('door', 'front_door', 'back_door'):
+        if op['kind'] in ('door', 'front_door', 'back_door', 'flat_door'):
           dep = op['w'] + 0.2 if op.get('into') == r['id'] or op['kind'] != 'door' else 0.9
           blocked.append(s._zone(op, lo, hi, dep, r, h=0))   # nothing stands in a door's swing
         else:

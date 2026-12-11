@@ -280,12 +280,12 @@ for op in P['opens']:
   f = op['floor']; o, c, w = op['orient'], op['c'], op['w']; z0 = f * H; l, r_ = op['at'] - w / 2, op['at'] + w / 2
   t = TE if any(abs(c - v) < 1e-6 for v in ((TE / 2, D - TE / 2) if o == 'x' else (TE / 2, W - TE / 2))) else TI
   kind = op['kind']; room = op['rooms'][0] if op['rooms'][0] else op['rooms'][1]
-  if kind in ('door', 'front_door', 'back_door'):
+  if kind in ('door', 'front_door', 'back_door', 'flat_door'):
     into = op['into']; s_in = ext_side(op, into)
     fw = 0.045; frame_bars('f%d_joinery' % f, o, c, t, l, r_, z0, z0 + op['head'], fw, t - 0.002, 0.0, M['joinery'], sill=False)
     plane = c + s_in * (t / 2 - 0.004); hinge_lo = op.get('hinge', 'lo') == 'lo'
     ha = (l + fw) if hinge_lo else (r_ - fw); across = 1 if hinge_lo else -1
-    ext_door = kind != 'door'
+    ext_door = kind not in ('door',)
     nd = leaf('door_%s_f%d_%d' % (kind, f, len(DOORS)), o, c, plane, ha, across, w - 2 * fw - 0.01, z0 + 0.008, op['head'] - fw - 0.012, 0.05 if ext_door else 0.04,
               M['door'], (s_in, 90), {'use': 'door', 'opens': 'inward' if ext_door else 'into ' + into, 'mass_kg': 35 if ext_door else 18, 'rooms': op['rooms'], 'lock': ext_door})
     DOORS.append(nd)
@@ -445,7 +445,20 @@ else:
     a = [RP(-ov, v_e, ze), RP(L_ + ov, v_e, ze), RP(L_ + ov, v_r, zr), RP(-ov, v_r, zr)]
     b = [(x, y, z + nz) for x, y, z in a]
     if side == 1: a, b = a[::-1], b[::-1]
-    solid('roof', a, b, M['roof'])
+    solid('roof', a, b, M['roof'])   # the deck
+    # courses: each row of slates/tiles sits proud at its lower edge, so the roof shows real shadow lines and a
+    # stepped verge like photographed roofs (a flat textured slab read as a painted plane). course = exposed length.
+    cr = K.get('course')
+    if cr:
+      ct = K.get('course_t', 0.025); Ls = math.hypot(v_r - v_e, zr - ze); nrow = max(2, int(Ls / cr))
+      for i in range(nrow):
+        t0, t1 = i / nrow, min(1.0, (i + 1) / nrow + 0.02)
+        va, vb = v_e + (v_r - v_e) * t0, v_e + (v_r - v_e) * t1; za, zb = ze + (zr - ze) * t0 + nz, ze + (zr - ze) * t1 + nz
+        jit = 0.004 * _nz.noise(Vector((i * 0.7, side, SEED)))
+        lo_ = [RP(-ov, va, za + 0.002), RP(L_ + ov, va, za + 0.002), RP(L_ + ov, vb, zb + 0.002), RP(-ov, vb, zb + 0.002)]
+        hi_ = [RP(-ov, va, za + ct + jit), RP(L_ + ov, va, za + ct + jit), RP(L_ + ov, vb, zb + 0.006), RP(-ov, vb, zb + 0.006)]
+        if side == 1: lo_, hi_ = lo_[::-1], hi_[::-1]
+        solid('roof_courses', lo_, hi_, M['roof'])
   # ridge cap and fascia boards
   box('roof', *(( -ov, span / 2 - 0.12, zr + rt / math.cos(pitch) - 0.05, L_ + ov, span / 2 + 0.12, zr + rt / math.cos(pitch) + 0.08) if along_x else
                (span / 2 - 0.12, -ov, zr + rt / math.cos(pitch) - 0.05, span / 2 + 0.12, L_ + ov, zr + rt / math.cos(pitch) + 0.08)), M['roof'])
