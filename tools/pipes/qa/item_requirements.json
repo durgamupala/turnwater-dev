@@ -509,6 +509,42 @@
     "controller",
     "video_out"
    ]
+  },
+  "spear": {
+   "uses": [
+    "hold",
+    "thrust",
+    "throw"
+   ]
+  },
+  "digging_stick": {
+   "uses": [
+    "hold",
+    "dig"
+   ]
+  },
+  "fire_drill": {
+   "uses": [
+    "hold",
+    "spin",
+    "light"
+   ],
+   "contents_any": {
+    "tool": [
+     "tinder"
+    ]
+   }
+  },
+  "scraper": {
+   "uses": [
+    "hold",
+    "scrape"
+   ],
+   "contents_any": {
+    "tool": [
+     "awl"
+    ]
+   }
   }
  },
  "brands": [

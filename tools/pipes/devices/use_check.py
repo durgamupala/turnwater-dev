@@ -133,6 +133,22 @@ for u in meta.get('uses', []):
       h = AB.ray_cast(P, (c - P).normalized(), (c - P).length + 0.05); r['line_of_sight'] = bool(h[0] is not None and (h[0] - c).length < 0.08)
     if kind in ('touch', 'call'): r['surface_mm'] = round(surf_dist(P) * 1000, 2); r['near'] = r['surface_mm'] <= 3
     r['pass'] = bool(r['present'] and r.get('line_of_sight', True) and r.get('near', True))
+  elif kind in ('thrust', 'dig', 'pierce') and u.get('tip'):
+    # a point: 5 mm back from the tip the cross-section is narrower than max_mm both ways
+    t = Vector(u['tip']); d = Vector(u.get('dir', [1, 0, 0])).normalized(); q = t - d * 0.005; a1 = d.orthogonal().normalized(); a2 = d.cross(a1); w = []
+    for a in (a1, a2):
+      hp = AB.ray_cast(q + a * 0.05, -a, 0.1); hm = AB.ray_cast(q - a * 0.05, a, 0.1); w.append((hp[0] - hm[0]).length if hp[0] is not None and hm[0] is not None else 0.0)
+    r = {'tip_surface_mm': round(surf_dist(t) * 1000, 2), 'width_5mm_back_mm': [round(x * 1000, 1) for x in w]}
+    r['pass'] = bool(r['tip_surface_mm'] <= 3 and max(w) <= u.get('max_mm', 8) / 1000 and min(w) > 0)
+  elif kind == 'throw':
+    com = Vector(rep['checks'].get('stable', {}).get('com', [0, 0, 0])); tp, bt = Vector(u['tip']), Vector(u['butt']); f = (com - tp).dot((bt - tp).normalized()) / (bt - tp).length
+    lo_, hi_ = u.get('balance', [0.35, 0.6]); r = {'balance_from_tip': round(f, 2), 'pass': bool(lo_ <= f <= hi_)}
+  elif kind == 'spin':
+    nd = node_named(u.get('target')); r = {'spindle': bool(nd and mesh_named(nd.name)), 'bow': bool(node_named(u.get('bow')))}; r['pass'] = bool(r['spindle'] and r['bow'])
+  elif kind == 'light':
+    r = {'ember_surface_mm': round(surf_dist(P) * 1000, 2), 'tinder': any(c.get('id') == u.get('tinder') for c in cont)}; r['pass'] = bool(r['ember_surface_mm'] <= 3 and r['tinder'])
+  elif kind == 'scrape':
+    r = {'edge_surface_mm': round(surf_dist(P) * 1000, 2)}; r['pass'] = r['edge_surface_mm'] <= 3
   else:
     r = {'pass': True, 'note': 'no geometry rule for ' + kind}
   rep['checks'][key] = r

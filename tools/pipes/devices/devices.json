@@ -1,13 +1,372 @@
 {
  "note": "Tools and electronics, every era. recipe = devices/make.py recipe (recipes_*.py). control = a REAL scanned object of the same kind (Poly Haven CC0) shot the same way; it must pass first. room/place = indoor room_shot; shot = extra room_shot env (small flat things from above: FILL, MIN_DIST, ELEV). use = what qa checks.",
  "items": [
-  {"id": "claw_hammer", "recipe": "claw_hammer", "name": "claw hammer", "era": "VI", "photo_query": "claw hammer | carpenter's hammer | hammer and nails", "not": ["a sledgehammer", "a gavel", "a drawing of a hammer"], "not_title": ["logo", "icon", "sledge"], "control": "cross_pein_hammer", "density": 2500, "room": "modern", "place": "table", "shot": {"FILL": "0.8", "MIN_DIST": "0.2", "ELEV": "50"}, "use": ["hold", "strike", "pull"]},
-  {"id": "iron_hatchet", "recipe": "iron_hatchet", "name": "hand-forged iron hatchet", "era": "III", "photo_query": "hand forged hatchet | hatchet with wooden handle | small axe", "not": ["a chainsaw", "a drawing of an axe"], "not_title": ["logo", "icon"], "control": "hatchet", "density": 2500, "room": "hut", "place": "floor", "shot": {"FILL": "0.8", "MIN_DIST": "0.25", "ELEV": "50"}, "use": ["hold", "chop", "split"]},
-  {"id": "hand_saw", "recipe": "hand_saw", "name": "carpenter's hand saw", "era": "V", "photo_query": "hand saw | carpenter's handsaw | wood saw with wooden handle", "not": ["a chainsaw", "a circular saw", "a bow saw"], "not_title": ["logo", "chainsaw"], "control": "handsaw_wood", "density": 3000, "room": "modern", "place": "table", "shot": {"FILL": "0.85", "MIN_DIST": "0.25", "ELEV": "50"}, "use": ["hold", "cut"]},
-  {"id": "mantel_clock", "recipe": "mantel_clock", "name": "wooden mantel clock", "era": "IV", "photo_query": "mantel clock | antique mantel clock | wooden mantel clock", "not": ["a wall clock", "a wristwatch", "a grandfather clock"], "not_title": ["logo", "drawing"], "control": "mantel_clock_01", "density": 600, "room": "modern", "place": "table", "shot": {"FILL": "0.7"}, "use": ["read", "wind", "open", "set"]},
-  {"id": "valve_radio", "recipe": "valve_radio", "name": "1940s valve table radio", "era": "V", "photo_query": "vintage tube radio | antique wooden radio | valve radio receiver", "not": ["a modern radio", "a walkie talkie", "a radio station"], "not_title": ["logo", "schematic", "advert"], "control": "vintage_radio_transceiver", "density": 400, "room": "modern", "place": "table", "shot": {"FILL": "0.7"}, "use": ["switch", "tune", "volume", "listen"]},
-  {"id": "smartphone", "recipe": "smartphone", "name": "smartphone with charger and case", "era": "VI", "photo_query": "smartphone on table | mobile phone on desk | smartphone lying on a table", "not": ["a person holding a phone", "a screenshot", "a phone shop"], "not_title": ["screenshot", "logo", "iphone", "galaxy", "pixel"], "control": "cassette_player", "density": 2000, "room": "modern", "place": "table", "shot": {"FILL": "0.8", "MIN_DIST": "0.2", "ELEV": "55"}, "use": ["switch", "touch", "watch", "call", "photo", "charge"]},
-  {"id": "laptop", "recipe": "laptop", "name": "laptop computer", "era": "VI", "photo_query": "open laptop on desk | laptop computer on table | notebook computer", "not": ["a person typing", "a screenshot", "a desktop computer"], "not_title": ["screenshot", "logo", "macbook", "thinkpad"], "control": "classic_laptop", "density": 1200, "room": "modern", "place": "table", "shot": {"FILL": "0.75", "ELEV": "28"}, "use": ["open", "switch", "type", "touch", "watch", "charge"]},
-  {"id": "game_console", "recipe": "game_console", "name": "home video game console with controller", "era": "VI", "photo_query": "video game console with controller | game console | home video game console", "not": ["a person playing", "a screenshot of a game", "an arcade machine"], "not_title": ["screenshot", "logo", "playstation", "xbox", "nintendo"], "control": "gaming_console", "density": 900, "room": "modern", "place": "table", "shot": {"FILL": "0.75", "ELEV": "40"}, "use": ["switch", "play", "watch", "charge"]}
+  {
+   "id": "hunting_spear",
+   "recipe": "hunting_spear",
+   "name": "flint-tipped hunting spear",
+   "era": "I",
+   "photo_query": "flint spear head hafted | stone age spear replica | hafted flint spear point",
+   "not": [
+    "a metal spear",
+    "a drawing",
+    "a person holding a spear"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "painting"
+   ],
+   "control": "wooden_axe",
+   "density": 700,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.85",
+    "MIN_DIST": "0.4",
+    "ELEV": "45"
+   },
+   "use": [
+    "hold",
+    "thrust",
+    "throw"
+   ]
+  },
+  {
+   "id": "digging_stick",
+   "recipe": "digging_stick",
+   "name": "fire-hardened digging stick",
+   "era": "I",
+   "photo_query": "digging stick | wooden digging stick | sharpened wooden stick",
+   "not": [
+    "a garden fork",
+    "a shovel"
+   ],
+   "not_title": [
+    "logo",
+    "drawing"
+   ],
+   "control": "wooden_axe",
+   "density": 750,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.85",
+    "MIN_DIST": "0.3",
+    "ELEV": "45"
+   },
+   "use": [
+    "hold",
+    "dig"
+   ]
+  },
+  {
+   "id": "bow_drill",
+   "recipe": "bow_drill",
+   "name": "bow drill fire kit",
+   "era": "I",
+   "photo_query": "bow drill fire kit | bow drill fire starting set | friction fire bow drill",
+   "not": [
+    "a power drill",
+    "a lighter"
+   ],
+   "not_title": [
+    "logo",
+    "diagram"
+   ],
+   "control": "wooden_axe",
+   "density": 500,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.25",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "spin",
+    "light"
+   ]
+  },
+  {
+   "id": "hide_scraper",
+   "recipe": "hide_scraper",
+   "name": "hafted flint hide scraper with bone awl",
+   "era": "I",
+   "photo_query": "hafted flint scraper | flint end scraper with handle | stone age hide scraper",
+   "not": [
+    "a paint scraper",
+    "a metal knife"
+   ],
+   "not_title": [
+    "logo",
+    "drawing"
+   ],
+   "control": "wooden_axe",
+   "density": 900,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.2",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "scrape"
+   ]
+  },
+  {
+   "id": "claw_hammer",
+   "recipe": "claw_hammer",
+   "name": "claw hammer",
+   "era": "VI",
+   "photo_query": "claw hammer | carpenter's hammer | hammer and nails",
+   "not": [
+    "a sledgehammer",
+    "a gavel",
+    "a drawing of a hammer"
+   ],
+   "not_title": [
+    "logo",
+    "icon",
+    "sledge"
+   ],
+   "control": "cross_pein_hammer",
+   "density": 2500,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.2",
+    "ELEV": "50"
+   },
+   "use": [
+    "hold",
+    "strike",
+    "pull"
+   ]
+  },
+  {
+   "id": "iron_hatchet",
+   "recipe": "iron_hatchet",
+   "name": "hand-forged iron hatchet",
+   "era": "III",
+   "photo_query": "hand forged hatchet | hatchet with wooden handle | small axe",
+   "not": [
+    "a chainsaw",
+    "a drawing of an axe"
+   ],
+   "not_title": [
+    "logo",
+    "icon"
+   ],
+   "control": "hatchet",
+   "density": 2500,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.25",
+    "ELEV": "50"
+   },
+   "use": [
+    "hold",
+    "chop",
+    "split"
+   ]
+  },
+  {
+   "id": "hand_saw",
+   "recipe": "hand_saw",
+   "name": "carpenter's hand saw",
+   "era": "V",
+   "photo_query": "hand saw | carpenter's handsaw | wood saw with wooden handle",
+   "not": [
+    "a chainsaw",
+    "a circular saw",
+    "a bow saw"
+   ],
+   "not_title": [
+    "logo",
+    "chainsaw"
+   ],
+   "control": "handsaw_wood",
+   "density": 3000,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.85",
+    "MIN_DIST": "0.25",
+    "ELEV": "50"
+   },
+   "use": [
+    "hold",
+    "cut"
+   ]
+  },
+  {
+   "id": "mantel_clock",
+   "recipe": "mantel_clock",
+   "name": "wooden mantel clock",
+   "era": "IV",
+   "photo_query": "mantel clock | antique mantel clock | wooden mantel clock",
+   "not": [
+    "a wall clock",
+    "a wristwatch",
+    "a grandfather clock"
+   ],
+   "not_title": [
+    "logo",
+    "drawing"
+   ],
+   "control": "mantel_clock_01",
+   "density": 600,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.7"
+   },
+   "use": [
+    "read",
+    "wind",
+    "open",
+    "set"
+   ]
+  },
+  {
+   "id": "valve_radio",
+   "recipe": "valve_radio",
+   "name": "1940s valve table radio",
+   "era": "V",
+   "photo_query": "vintage tube radio | antique wooden radio | valve radio receiver",
+   "not": [
+    "a modern radio",
+    "a walkie talkie",
+    "a radio station"
+   ],
+   "not_title": [
+    "logo",
+    "schematic",
+    "advert"
+   ],
+   "control": "vintage_radio_transceiver",
+   "density": 400,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.7"
+   },
+   "use": [
+    "switch",
+    "tune",
+    "volume",
+    "listen"
+   ]
+  },
+  {
+   "id": "smartphone",
+   "recipe": "smartphone",
+   "name": "smartphone with charger and case",
+   "era": "VI",
+   "photo_query": "smartphone on table | mobile phone on desk | smartphone lying on a table",
+   "not": [
+    "a person holding a phone",
+    "a screenshot",
+    "a phone shop"
+   ],
+   "not_title": [
+    "screenshot",
+    "logo",
+    "iphone",
+    "galaxy",
+    "pixel"
+   ],
+   "control": "cassette_player",
+   "density": 2000,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.2",
+    "ELEV": "55"
+   },
+   "use": [
+    "switch",
+    "touch",
+    "watch",
+    "call",
+    "photo",
+    "charge"
+   ]
+  },
+  {
+   "id": "laptop",
+   "recipe": "laptop",
+   "name": "laptop computer",
+   "era": "VI",
+   "photo_query": "open laptop on desk | laptop computer on table | notebook computer",
+   "not": [
+    "a person typing",
+    "a screenshot",
+    "a desktop computer"
+   ],
+   "not_title": [
+    "screenshot",
+    "logo",
+    "macbook",
+    "thinkpad"
+   ],
+   "control": "classic_laptop",
+   "density": 1200,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.75",
+    "ELEV": "28"
+   },
+   "use": [
+    "open",
+    "switch",
+    "type",
+    "touch",
+    "watch",
+    "charge"
+   ]
+  },
+  {
+   "id": "game_console",
+   "recipe": "game_console",
+   "name": "home video game console with controller",
+   "era": "VI",
+   "photo_query": "video game console with controller | game console | home video game console",
+   "not": [
+    "a person playing",
+    "a screenshot of a game",
+    "an arcade machine"
+   ],
+   "not_title": [
+    "screenshot",
+    "logo",
+    "playstation",
+    "xbox",
+    "nintendo"
+   ],
+   "control": "gaming_console",
+   "density": 900,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.75",
+    "ELEV": "40"
+   },
+   "use": [
+    "switch",
+    "play",
+    "watch",
+    "charge"
+   ]
+  }
  ]
 }
