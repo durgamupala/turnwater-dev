@@ -520,4 +520,9 @@ def relay_memory():
 
 if __name__ == '__main__':
   for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory, spark_station):
-    d = fn(); json.dump(d, open(os.path.join(HERE, d['id'] + '.json'), 'w'), indent=1); print('wrote', d['id'], len(d['parts']), 'parts')
+    d = fn()
+    for p in d['parts']:   # hook-up wire is thread-covered (bare only where soldered): touching wires do not connect
+      sh = p['shape']
+      if p['material'] == 'copper' and sh['kind'] == 'rod_path' and sh['r'] <= 0.001 and not p.get('line') and p['id'] != 'whisker':
+        p['covered'] = {'material': 'bast_fibre', 't_m': 0.0003}
+    json.dump(d, open(os.path.join(HERE, d['id'] + '.json'), 'w'), indent=1); print('wrote', d['id'], len(d['parts']), 'parts')

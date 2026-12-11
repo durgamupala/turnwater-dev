@@ -243,8 +243,11 @@ for j in D.get('joints', []):
   if j['kind'] == 'hinge': hinge_at.setdefault(j['a'], np.asarray(j['at'], float))
 moving = {mv['part']: mv for mv in D.get('moves', [])}
 for p in D['parts']:
-  P = S.Part(p); parts[p['id']] = P; m = material(p['material'], p.get('finish'))
-  bm, me = make_shape(P.kind, P.d, p['id'])
+  P = S.Part(p); parts[p['id']] = P; m = material(p['material'], p.get('finish')); dd = P.d
+  cov = p.get('covered')
+  if cov and P.kind == 'rod_path':   # a wire wound over with thread (cotton-covered hook-up wire): the thread is what shows
+    m = material(cov['material']); dd = dict(P.d, r=P.d['r'] + cov.get('t_m', 0.0003))
+  bm, me = make_shape(P.kind, dd, p['id'])
   box_uv(bm, m['tile_m']); bm.to_mesh(me); bm.free()
   for poly in me.polygons: poly.use_smooth = P.kind not in ('box', 'plate', 'sheet', 'gear')
   ob = bpy.data.objects.new(p['id'], me); bpy.context.collection.objects.link(ob); me.materials.append(m)

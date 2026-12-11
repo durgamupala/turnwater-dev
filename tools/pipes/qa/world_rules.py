@@ -67,6 +67,11 @@ for o in sc.objects:
   if o.get('tw'): extras.update(json.loads(o['tw']) if isinstance(o['tw'], str) else dict(o['tw']))
   if o.type != 'MESH' or not lod0(o) or len(o.data.vertices) < 8: continue
   if KIND == 'figure' and len(o.data.vertices) < 200: continue   # rigged glbs carry a stray Icosphere helper
+  def cutout_(m):   # alpha-cut cards/shells (fur shells, leaf cards) have no volume: kept out of the centre of mass
+    if m is None: return False
+    # the glTF importer marks EVERY material HASHED (skin too): only an alpha texture actually wired in counts
+    return bool(m.use_nodes and any(n.type == 'TEX_IMAGE' and n.outputs['Alpha'].links for n in m.node_tree.nodes))
+  if o.material_slots and all(cutout_(ms.material) for ms in o.material_slots): continue   # a worn fur cap's 10 fur shells moved a figure's COM 5 deg
   e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(V)
   V += [(M @ v.co)[:] for v in me.vertices]; me.calc_loop_triangles(); T += [[b + i for i in t.vertices] for t in me.loop_triangles]; e.to_mesh_clear()
 V = np.array(V, np.float64); T = np.array(T)
