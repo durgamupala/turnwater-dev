@@ -1,0 +1,96 @@
+# "Pasted" gate, shared by every pipeline (owner 11 Dec: objects "look placed or pasted"). Judges a field shot against
+# its own backplate, using prop_shot's UPMASK render (OUT.up.png: subject pixels red/green, rest black):
+#   contact   : the ground in a thin band just under the subject's base must be darker than the ground a little further
+#               out (contact shadow / occlusion). Real things on soil or litter always darken it where they touch.
+#   focus     : the subject must not be much sharper than the ground right beside its base (same distance from the
+#               lens, so same focus). A crisp object over a soft photo reads as a cut-out.
+#   grain     : fine noise on the subject's flat areas vs on the backplate's (a clean CG surface over a grainy photo).
+#   balance   : white balance: the subject's shaded side must carry the same colour cast as the ground in shade.
+#   edge      : the base silhouette must not be a clean straight line against the ground (grass/litter/soil should break
+#               it): share of base-edge columns where ground pixels reach above the lowest subject pixel.
+# FAIL lists which of these read as pasted. Thresholds env-tunable (PASTE_*). First calibration 11 Dec: the sledge the
+# owner called pasted and the real-scan ladder control in the same forest shot BOTH fail (focus x1.5-1.9, base 14%
+# broken): the shot, not the asset, has to change. Any surface: ground, floor, table, sand, snow, water (base = the
+# waterline), feet.
+#   python3 paste_gate.py FIELD.png [...]        (needs FIELD.png.up.png)   -> PASTE PASS/FIX lines, JSON with --json OUT
+import sys, os, json
+import numpy as np
+from PIL import Image, ImageFilter
+E = lambda k, d: float(os.environ.get(k, d))
+
+def lum(a): return a @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+
+def check(r):
+  m_ = r + '.up.png'
+  if not (os.path.exists(r) and os.path.exists(m_)): return {'render': r, 'verdict': 'NO_MASK'}
+  a = np.asarray(Image.open(r).convert('RGB'), np.float32) / 255; m = np.asarray(Image.open(m_).convert('RGB'), np.float32) / 255
+  obj = (m[..., 0] > 0.5) | (m[..., 1] > 0.5); H, W = obj.shape
+  if obj.sum() < 300: return {'render': r, 'verdict': 'NO_OBJECT'}
+  L = lum(a); cols = np.where(obj.any(0))[0]
+  # base line: lowest subject pixel per column
+  base = np.full(W, -1);
+  for x in cols: base[x] = np.where(obj[:, x])[0].max()
+  ys, xs = np.where(obj); hgt = ys.max() - ys.min() + 1
+  b1 = max(2, int(hgt * E('PASTE_NEAR', '0.04'))); b2 = max(b1 + 3, int(hgt * E('PASTE_FAR', '0.16')))
+  near, far = [], []
+  for x in cols:
+    y = base[x]
+    for yy in range(y + 1, min(H, y + 1 + b1)):
+      if not obj[yy, x]: near.append(L[yy, x])
+    for yy in range(y + 1 + b1 * 2, min(H, y + 1 + b2)):
+      if not obj[yy, x]: far.append(L[yy, x])
+  res = {'render': r}; iss = []
+  if len(near) > 50 and len(far) > 50:
+    c = 1 - float(np.median(near)) / max(float(np.median(far)), 1e-4); res['contact_darkening'] = round(c, 3)
+    if c < E('PASTE_CONTACT_MIN', '0.08'): iss.append('no contact shadow under the base (ground %.0f%% darker, need >= %.0f%%)' % (c * 100, E('PASTE_CONTACT_MIN', '0.08') * 100))
+  # focus: Laplacian energy inside the subject vs in the ground band beside/below the base (same depth)
+  lap = np.abs(np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.FIND_EDGES), np.float32)) / 255
+  er = np.asarray(Image.fromarray(obj.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(5)), np.float32) > 0   # subject interior
+  ring = (np.asarray(Image.fromarray(obj.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(int(max(9, hgt * 0.25)) | 1)), np.float32) > 0) & ~obj
+  ring[: int(ys.min() + hgt * 0.6)] = False   # ground beside the lower part only
+  if er.sum() > 100 and ring.sum() > 100:
+    f = float(lap[er].mean()) / max(float(lap[ring].mean()), 1e-4); res['focus_ratio'] = round(f, 2)
+    if f > E('PASTE_FOCUS_MAX', '1.4'): iss.append('subject far sharper than the ground beside it (x%.1f): reads as a cut-out' % f)
+  # grain: residual noise (image minus 3x3 median) in the flattest subject vs backplate areas
+  med = np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)), np.float32) / 255
+  res_ = np.abs(L - med)
+  bg = ~(np.asarray(Image.fromarray(obj.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(15)), np.float32) > 0)
+  if er.sum() > 100:
+    def flat_noise(mask):
+      v = res_[mask & (lap < np.percentile(lap[mask], 40))]; return float(np.median(v)) if len(v) > 50 else None
+    gs, gb = flat_noise(er), flat_noise(bg)
+    if gs is not None and gb:
+      g = gs / max(gb, 1e-4); res['grain_ratio'] = round(g, 2)
+      if g < E('PASTE_GRAIN_MIN', '0.45'): iss.append('subject cleaner than the photo around it (grain x%.2f)' % g)
+  # balance: colour cast of shaded subject pixels vs shaded ground pixels (chromaticity of the darkest third)
+  def cast(mask):
+    px = a[mask]; l = lum(px)
+    if len(px) < 100: return None
+    sh = px[l < np.percentile(l, 33)]; s = sh.sum(1, keepdims=True) + 1e-4; return (sh / s).mean(0)
+  cs, cb = cast(er), cast(ring | (bg & (np.arange(H)[:, None] > ys.max() - hgt * 0.2)))
+  if cs is not None and cb is not None:
+    d = float(np.abs((cs - cb)[[0, 2]]).max()); res['shade_cast_diff'] = round(d, 3)
+    # wood/hide are warmer than soil by nature: only a cast on the blue side (cold CG shade) or a very large gap counts
+    if (cs[2] - cb[2]) > E('PASTE_BLUE_MAX', '0.03'): iss.append('subject shade is bluer than the scene shade (cast %+.3f): lit by a different light' % (cs[2] - cb[2]))
+  # edge: base silhouette broken by ground cover?
+  brk = 0; n = 0
+  for x in cols[::2]:
+    y = base[x]
+    if y <= 0 or y >= H - 2: continue
+    n += 1
+    win = obj[max(0, y - 6):y + 1, max(0, x - 2):x + 3]
+    if (~win).sum() > 2 and obj[y - 3:y, x].any(): brk += 1   # ground showing inside the base contour = cover overlaps it
+  if n > 10:
+    e = brk / n; res['base_broken'] = round(e, 2)
+    if e < E('PASTE_EDGE_MIN', '0.3'): iss.append('base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))
+  res['issues'] = iss; res['verdict'] = 'FIX' if iss else 'PASS'
+  return res
+
+if __name__ == '__main__':
+  args = sys.argv[1:]; out = None
+  if '--json' in args: i = args.index('--json'); out = args[i + 1]; args = args[:i] + args[i + 2:]
+  rep = []
+  for r in args:
+    x = check(r); rep.append(x)
+    print('PASTE', x['verdict'], r, '; '.join(x.get('issues', [])), {k: v for k, v in x.items() if k not in ('render', 'issues', 'verdict')})
+  if out: json.dump(rep, open(out, 'w'), indent=1)
