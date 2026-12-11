@@ -358,7 +358,7 @@
    ]
   },
   "glass_tower": {
-   "ext": "concrete_panels",
+   "ext": "concrete_wall_007",
    "ext_in": "painted_plaster_wall",
    "int": "painted_plaster_wall",
    "floor": "large_grey_tiles",
@@ -393,7 +393,9 @@
     0.75,
     0.75,
     0.74
-   ]
+   ],
+   "skin": "curtain",
+   "ext_ground": "granite_tile"
   }
  },
  "room_kits": {
@@ -759,7 +761,8 @@
    "storeys_range": [
     3,
     8
-   ]
+   ],
+   "balconies": true
   },
   {
    "id": "e7_office_tower",
@@ -776,8 +779,8 @@
    "room_kit": "flat",
    "window": [
     2.4,
-    2.8,
-    0.2
+    2.1,
+    0.75
    ],
    "corridor_w": 2.0,
    "core_w": 4.0,
@@ -797,7 +800,8 @@
    "storeys_range": [
     8,
     24
-   ]
+   ],
+   "ribbon": true
   }
  ]
 }

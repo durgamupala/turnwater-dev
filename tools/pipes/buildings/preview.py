@@ -1,7 +1,7 @@
 # Quick CPU look at a building glb (for the builder only, not a photo bar): three-quarter outside view and a cutaway
 # plan per storey (everything above that storey hidden, ortho from above), doors opened.
 #   python preview.py -- IN.glb OUTPREFIX [RES]
-import bpy, sys, math, json
+import bpy, sys, math, json, os
 from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]; IN, OUTP = A[0], A[1]; RES = int(A[2]) if len(A) > 2 else 640
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN); sc = bpy.context.scene
@@ -38,7 +38,7 @@ def floor_of(o):
     if n.startswith('roof'): return 999
     p = p.parent
   return None
-for f in range(R['storeys']):
+for f in range(min(R['storeys'], int(os.environ.get('NPLANS', '99')))):
   for o in ms:
     fo = floor_of(o); hide = fo is not None and (fo > f or ('ceiling' in o.name and fo == f) or ('slab' in o.name and fo == f + 1))
     if fo is None:   # door leaves etc: by height

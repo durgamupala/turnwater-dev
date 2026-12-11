@@ -94,6 +94,17 @@ class Plan:
     if small: ww, wh, sill = min(ww, 0.6), min(wh, 0.7), max(sill, 1.4)
     need = sp.get('daylight', 0.1) * r['area'] if r['type'] in HABITABLE else 0.0      # daylight: glazed area >= 1/10 of floor (building-code rule of thumb)
     got = 0.0
+    if sp.get('ribbon') and not small:   # curtain-wall towers: one ribbon opening per outside edge (the skin carries mullions);
+      for o, c, lo, hi in ext_edges:                       # storey 0 = glazed lobby/shop front, split around doors
+        segs = [(lo + 0.3, hi - 0.3)]
+        for op in s.opens:
+          if op['floor'] == f and op['orient'] == o and abs(op['c'] - c) < 1e-6:
+            l_, r2 = op['at'] - op['w'] / 2 - 0.3, op['at'] + op['w'] / 2 + 0.3
+            segs = [x for s_ in segs for x in ((s_[0], min(s_[1], l_)), (max(s_[0], r2), s_[1])) if x[1] - x[0] > 1.0]
+        for a_, b_ in segs:
+          if f == 0: s.opens.append(dict(kind='shop_window', floor=f, orient=o, c=c, at=round((a_ + b_) / 2, 4), w=round(b_ - a_, 3), sill=0.3, head=round(s.H - 0.45, 3), rooms=[r['id'], None])); got += (b_ - a_) * (s.H - 0.75) * 0.85
+          else: s.opens.append(dict(kind=sp.get('window_kind') or sp.get('kit_def', {}).get('window_kind', 'curtain'), floor=f, orient=o, c=c, at=round((a_ + b_) / 2, 4), w=round(b_ - a_, 3), sill=sill, head=sill + wh, rooms=[r['id'], None])); got += (b_ - a_) * wh * 0.85
+      r['glazing_m2'] = round(got, 2); return
     for o, c, lo, hi in sorted(ext_edges, key=lambda e: (0 if (e[0] == 'x' and abs(e[1] - s.ex['y0']) < 1e-6) else 1 if e[0] == 'x' else 2, -(e[3] - e[2]))):   # street face first, then back, then sides
       L = hi - lo - 0.6
       fac = {'shutter': 0.75, 'sash': 0.42, 'curtain': 0.85}.get(sp.get('window_kind') or sp.get('kit_def', {}).get('window_kind'), 0.62)   # glass share of the opening, as building_gate measures it
@@ -232,6 +243,11 @@ class Plan:
           for a, b in zip(R_, R_[1:]):
             o, c, lo, hi = s.shared(a, b); inner = b if a is liv else a if b is liv else b
             s.door(f, o, c, lo, hi, a['id'], b['id'], into=inner['id'], where='lo' if (a is liv) == (sd == 'S') else 'hi', w=0.85, margin=0.25)
+          if sp.get('balconies') and f >= 1:   # living room opens onto a balcony through a glazed door (swings in)
+            e_ = [e for e in s.ext_edges(liv) if e[0] == 'x']
+            if e_:
+              o, c, lo, hi = max(e_, key=lambda e: e[3] - e[2])
+              s.door(f, o, c, lo, hi, liv['id'], None, into=liv['id'], where='hi' if (i % 2) else 'lo', w=0.9, h=2.15, kind='balcony_door', margin=0.45)
           for r in R_: s.windows(r, s.ext_edges(r))
       s.windows(core, [e for e in s.ext_edges(core) if e[0] == 'y'])
       if f == 0:
@@ -253,7 +269,7 @@ class Plan:
       for op in s.opens:
         if op['floor'] != f or r['id'] not in op['rooms']: continue
         lo, hi = op['at'] - op['w'] / 2 - 0.1, op['at'] + op['w'] / 2 + 0.1
-        if op['kind'] in ('door', 'front_door', 'back_door', 'flat_door'):
+        if op['kind'] in ('door', 'front_door', 'back_door', 'flat_door', 'balcony_door'):
           dep = op['w'] + 0.2 if op.get('into') == r['id'] or op['kind'] != 'door' else 0.9
           blocked.append(s._zone(op, lo, hi, dep, r, h=0))   # nothing stands in a door's swing
         else:

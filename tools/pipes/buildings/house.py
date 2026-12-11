@@ -70,6 +70,7 @@ M = {'ext': tsc('ext', K['ext']), 'ext_in': flat('wall_paint_matte', tuple(WP), 
      'glass': flat('window_glass', (0.9, 0.93, 0.92), rough=0.02, transmission=1.0, spec=0.5),
      'metal': flat('fittings_metal', (0.55, 0.53, 0.5), rough=0.35, metal=1.0), 'switch': flat('switch_plate', (0.86, 0.85, 0.82), rough=0.4),
      'lamp': flat('lamp_shade_linen', (0.85, 0.8, 0.7), rough=0.8)}
+if K.get('ext_ground'): M['ext_g'] = scan(K['ext_ground'], name='ext_ground_' + K['ext_ground'])
 if K.get('plinth'): M['plinth'] = scan(K['plinth'], tint=TN.get('plinth'), name='plinth_' + K['plinth'])
 if K.get('half_timber'): M['beam'] = scan(K['half_timber'], tint=TN.get('beam'), name='half_timber_beam')
 if K.get('chimney'): M['chimney'] = scan(K['chimney'], name='chimney_stack')
@@ -221,9 +222,9 @@ for wl in P['walls']:
   ops = sorted([op for op in P['opens'] if op['floor'] == f and op['orient'] == o and abs(op['c'] - c) < 1e-6 and a < op['at'] < b], key=lambda q: q['at'])
   if ext:
     inside = (1 if c < D / 2 else -1) if o == 'x' else (1 if c < W / 2 else -1)
-    def mf(n, f_, inside=inside, o=o):
+    def mf(n, f_, inside=inside, o=o, f=f):
       nn = n.y if o == 'x' else n.x
-      return M['ext_in'] if nn * inside > 0.5 else M['ext']
+      return M['ext_in'] if nn * inside > 0.5 else (M['ext_g'] if f == 0 and 'ext_g' in M else M['ext'])
   else: mf = lambda n, f_: M['int']
   grp = 'f%d_walls_%s' % (f, 'ext' if ext else 'int')
   def piece(p0, p1, zz0, zz1):
@@ -284,20 +285,22 @@ for op in P['opens']:
   f = op['floor']; o, c, w = op['orient'], op['c'], op['w']; z0 = f * H; l, r_ = op['at'] - w / 2, op['at'] + w / 2
   t = TE if any(abs(c - v) < 1e-6 for v in ((TE / 2, D - TE / 2) if o == 'x' else (TE / 2, W - TE / 2))) else TI
   kind = op['kind']; room = op['rooms'][0] if op['rooms'][0] else op['rooms'][1]
-  if kind in ('door', 'front_door', 'back_door', 'flat_door'):
+  if kind in ('door', 'front_door', 'back_door', 'flat_door', 'balcony_door'):
     into = op['into']; s_in = ext_side(op, into)
     fw = 0.045; frame_bars('f%d_joinery' % f, o, c, t, l, r_, z0, z0 + op['head'], fw, t - 0.002, 0.0, M['joinery'], sill=False)
     plane = c + s_in * (t / 2 - 0.004); hinge_lo = op.get('hinge', 'lo') == 'lo'
     ha = (l + fw) if hinge_lo else (r_ - fw); across = 1 if hinge_lo else -1
     ext_door = kind not in ('door',)
     nd = leaf('door_%s_f%d_%d' % (kind, f, len(DOORS)), o, c, plane, ha, across, w - 2 * fw - 0.01, z0 + 0.008, op['head'] - fw - 0.012, 0.05 if ext_door else 0.04,
-              M['door'], (s_in, 90), {'use': 'door', 'opens': 'inward' if ext_door else 'into ' + into, 'mass_kg': 35 if ext_door else 18, 'rooms': op['rooms'], 'lock': ext_door})
+              M['door'], (s_in, 90), {'use': 'door', 'opens': 'inward' if ext_door else 'into ' + into, 'mass_kg': 35 if ext_door else 18, 'rooms': op['rooms'], 'lock': ext_door},
+              **({'panes': (1, 2), 'glass': True} if kind == 'balcony_door' else {}))
     DOORS.append(nd)
     if ext_door and f == 0 and kind == 'front_door':   # door step
       so = -s_in
       if o == 'x': box('f0_joinery', l - 0.15, min(c + so * t / 2, c + so * (t / 2 + 0.35)), -0.2, r_ + 0.15, max(c + so * t / 2, c + so * (t / 2 + 0.35)), 0.0, M.get('plinth', M['ext']))
   else:
     s_in = ext_side(op, room); out = -s_in; zs, zh = z0 + op['sill'], z0 + op['head']
+    if K.get('skin') and f >= 1: continue   # curtain-wall skin: the outer skin carries the glazing, the wall only has the opening
     SILLS.append(('x' if o == 'x' else 'y', l + (OX if o == 'x' else OY), r_ + (OX if o == 'x' else OY), zs, c + out * TE / 2 + (OY if o == 'x' else OX)))
     glass = K.get('glass', True); off = out * (t / 2 - 0.09) if kind != 'shutter' else 0.0
     if kind == 'shutter':   # unglazed opening, plank shutter inside, opens inward
@@ -339,6 +342,71 @@ for op in P['opens']:
       leaf('casement_f%d_%d_%d' % (f, len(DOORS), k_), o, c, plane, ha, across, lw - 0.004, zs + fw + 0.004, ih - 0.008, 0.05, M['joinery'], (out, 85),
            {'use': 'open', 'what': 'casement window', 'opens': 'outward', 'room': room}, panes=(max(1, panes[0] // nleaf), panes[1]), glass=glass, knob=True)
     DOORS.append(None)
+
+# ---------------- curtain-wall skin (towers): unitised modules hung off the slab edges from floor 1 up
+# vision glass in front of the ribbon openings, opaque back-painted spandrel glass over slab + sill zone, aluminium mullions/transoms
+if K.get('skin') == 'curtain' and N > 1:
+  MOD = K.get('skin_module', 1.5); SO = 0.12; MD = 0.16; mw = 0.06
+  M['vision'] = flat('window_glass_vision', tuple(K.get('vision_rgb', (0.55, 0.62, 0.64))), rough=0.02, transmission=1.0, spec=0.6)
+  M['spandrel'] = flat('spandrel_glass_backpainted', tuple(K.get('spandrel_rgb', (0.16, 0.19, 0.21))), rough=0.06, spec=0.6)
+  M['mullion'] = flat('mullion_aluminium_steel', tuple(K.get('mullion_rgb', (0.33, 0.34, 0.35))), rough=0.35, metal=1.0)
+  ws_, wh_, sl_ = sp.get('window', [1.0, 1.3, 0.9])
+  ztop = N * H + K.get('parapet', 1.0)
+  for o, line, L, s_ in (('x', -SO, W, -1), ('x', D + SO, W, 1), ('y', -SO, D, -1), ('y', W + SO, D, 1)):
+    n = max(1, int(round((L + 2 * SO) / MOD))); a0 = -SO; step = (L + 2 * SO) / n
+    def B(grp, p0, p1, z0_, z1_, d0, d1, mat):
+      q0, q1 = sorted((line + s_ * d0, line + s_ * d1))
+      if o == 'x': box(grp, p0, q0, z0_, p1, q1, z1_, mat)
+      else: box(grp, q0, p0, z0_, q1, p1, z1_, mat)
+    # zone edges: vision = sill..head of each floor, spandrel = the rest, up to the parapet top
+    bands = []; z = H
+    for f in range(1, N):
+      zs_, zh_ = f * H + sl_, f * H + min(sl_ + wh_, H - SL - 0.05)
+      bands += [(z, zs_, 'spandrel'), (zs_, zh_, 'vision')]; z = zh_
+    bands.append((z, ztop, 'spandrel'))
+    for z0_, z1_, kind_ in bands:
+      for k in range(n):
+        p0, p1 = a0 + k * step + mw / 2, a0 + (k + 1) * step - mw / 2
+        B('skin_%s' % kind_, p0, p1, z0_ + 0.012, z1_ - 0.012, -0.004, 0.004, M[kind_])
+      B('skin_frame', a0, a0 + L + 2 * SO, z0_ - 0.012, z0_ + 0.012, -0.01, 0.07, M['mullion'])   # transom
+    B('skin_frame', a0, a0 + L + 2 * SO, ztop - 0.02, ztop + 0.04, -0.03, 0.1, M['mullion'])      # coping
+    for k in range(n + 1):
+      p = a0 + k * step; B('skin_frame', p - mw / 2, p + mw / 2, H - 0.02, ztop, -SO + 0.02, MD, M['mullion'])
+  # slab-edge closers behind the skin (no see-through gap at each floor) + roof deck over the gap
+  for f in range(1, N + 1):
+    z = f * H
+    for x0_, y0_, x1_, y1_ in ((-SO, -SO, W + SO, 0), (-SO, D, W + SO, D + SO), (-SO, 0, 0, D), (W, 0, W + SO, D)):
+      box('skin_frame', x0_, y0_, z - SL, x1_, y1_, z, M['spandrel'])
+  # entrance: storey 0 stays a recessed stone base; canopy over the front door
+  dr = next((op for op in P['opens'] if op['kind'] == 'front_door'), None)
+  if dr and dr['orient'] == 'x':
+    cw = dr['w'] + 3.0; zc = min(H - 0.3, dr['head'] + 0.9)
+    box('f0_canopy', dr['at'] - cw / 2, -2.4, zc, dr['at'] + cw / 2, 0.0, zc + 0.22, M['mullion'])
+
+# ---------------- balconies: cantilevered slab outside each balcony door, steel railing with glass infill, drip edge
+for op in P['opens']:
+  if op['kind'] != 'balcony_door': continue
+  f = op['floor']; z = f * H; o, c = op['orient'], op['c']; out_ = -1 if c < (D / 2 if o == 'x' else W / 2) else 1
+  face = c + out_ * TE / 2; dep = K.get('balcony_depth', 1.4); bw = K.get('balcony_w', 2.6)
+  a0, a1 = max(0.2, op['at'] - bw / 2), min((W if o == 'x' else D) - 0.2, op['at'] + bw / 2)
+  M.setdefault('rglz', flat('railing_glazing', (0.88, 0.92, 0.91), rough=0.03, transmission=1.0, spec=0.5))   # not 'glass': it lights no room
+  M.setdefault('rail', flat('railing_steel_painted', tuple(K.get('rail_rgb', (0.16, 0.17, 0.18))), rough=0.45, metal=0.8))
+  def BB(grp, p0, p1, z0_, z1_, d0, d1, mat):
+    q0, q1 = sorted((face + out_ * d0, face + out_ * d1))
+    if o == 'x': box(grp, p0, q0, z0_, p1, q1, z1_, mat)
+    else: box(grp, q0, p0, z0_, q1, p1, z1_, mat)
+  g = 'f%d_balcony' % f
+  BB(g, a0, a1, z - 0.2, z - 0.03, 0.0, dep, M['slab_edge'])            # slab, top just under the room floor (step down)
+  BB(g, a0, a1, z - 0.03, z - 0.02, 0.0, dep - 0.02, M.get('floor_ext', M['floor_core']))
+  # railing: top rail, bottom rail, posts every ~1.2 m, glass infill (front + returns)
+  for p0, p1, d0, d1 in ((a0, a1, dep - 0.05, dep), (a0, a0 + 0.05, 0.02, dep), (a1 - 0.05, a1, 0.02, dep)):
+    BB(g, p0, p1, z + 1.04, z + 1.1, d0, d1, M['rail']); BB(g, p0, p1, z + 0.08, z + 0.12, d0, d1, M['rail'])
+  npst = max(2, int((a1 - a0) / 1.2) + 1)
+  for k in range(npst):
+    p = a0 + (a1 - a0) * k / (npst - 1); p = min(max(p, a0 + 0.025), a1 - 0.025)
+    BB(g, p - 0.025, p + 0.025, z - 0.03, z + 1.04, dep - 0.05, dep, M['rail'])
+  for dd in (dep - 0.025,): BB(g, a0 + 0.03, a1 - 0.03, z + 0.12, z + 1.04, dd - 0.006, dd + 0.006, M['rglz'])
+  for p0, p1 in ((a0, a0 + 0.012), (a1 - 0.012, a1)): BB(g, p0, p1, z + 0.12, z + 1.04, 0.04, dep - 0.05, M['rglz'])
 
 # ---------------- floors, ceilings, slabs, plinth
 for f in range(N + 1):
@@ -432,8 +500,12 @@ for k, st in enumerate(P['stairs']):
 ZT = N * H
 if K.get('roof_kind') == 'flat':
   pa = K.get('parapet', 1.0); box('roof', TE, TE, ZT - SL, W - TE, D - TE, ZT + 0.05, M['roof'])
-  for x0_, y0_, x1_, y1_ in ((0, 0, W, TE), (0, D - TE, W, D), (0, TE, TE, D - TE), (W - TE, TE, W, D - TE)): box('roof_parapet', x0_, y0_, ZT, x1_, y1_, ZT + pa, M['ext'])
-  box('roof_parapet', -0.03, -0.03, ZT + pa, W + 0.03, TE + 0.03, ZT + pa + 0.06, M['metal']); box('roof_parapet', -0.03, D - TE - 0.03, ZT + pa, W + 0.03, D + 0.03, ZT + pa + 0.06, M['metal'])
+  core_ = P['stairs'][0] if P['stairs'] and P['stairs'][0].get('kind') == 'dogleg' else None
+  cx = core_['x1'] + TI / 2 if core_ else 0.0   # the roof-access core rises from the facade line there: no parapet inside it
+  for x0_, y0_, x1_, y1_ in ((cx, 0, W, TE), (cx, D - TE, W, D), (0, TE, TE, D - TE), (W - TE, TE, W, D - TE)):
+    if core_ and x1_ <= TE + 1e-6: continue
+    box('roof_parapet', x0_, y0_, ZT, x1_, y1_, ZT + pa, M['ext'])
+  box('roof_parapet', cx - 0.03 if cx else -0.03, -0.03, ZT + pa, W + 0.03, TE + 0.03, ZT + pa + 0.06, M['metal']); box('roof_parapet', cx - 0.03 if cx else -0.03, D - TE - 0.03, ZT + pa, W + 0.03, D + 0.03, ZT + pa + 0.06, M['metal'])
   # stair core rises above the roof as a small house with its own roof (roof access)
   if P['stairs'] and P['stairs'][0].get('kind') == 'dogleg':
     st = P['stairs'][0]; box('roof_core', 0, 0, ZT, st['x1'] + TI / 2, D, ZT + 2.8, M['ext']); box('roof_core', -0.05, -0.05, ZT + 2.8, st['x1'] + TI / 2 + 0.05, D + 0.05, ZT + 3.0, M['metal'])
