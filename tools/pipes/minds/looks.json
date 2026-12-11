@@ -509,5 +509,29 @@
    "rough": 0.04,
    "ior": 1.5
   }
+ },
+ "photo_query": {
+  "oak": "weathered oak wood surface close up | old oak plank texture",
+  "pine": "pine wood plank surface close up | old pine board",
+  "bronze": "bronze casting surface close up | patinated bronze",
+  "copper": "copper wire coil close up | copper sheet surface",
+  "iron": "wrought iron surface close up | forged iron bar",
+  "tin": "tin solder joint close up",
+  "granite": "granite block surface close up",
+  "fired_clay": "terracotta pot surface close up | unglazed earthenware",
+  "hide": "rawhide drum head close up | rawhide leather",
+  "leather": "leather surface close up",
+  "bone": "bone flute close up | carved bone",
+  "obsidian": "obsidian surface close up | polished obsidian",
+  "glass": "glass lens close up",
+  "rock_salt": "rock salt block close up | halite crystal block",
+  "charcoal": "charcoal lumps close up",
+  "cord": "twisted plant fibre rope close up",
+  "bast_fibre": "plant fibre cordage close up",
+  "reed": "dry reed stems close up",
+  "beeswax": "raw beeswax block",
+  "resin": "pine resin close up",
+  "ochre": "red ochre pigment close up",
+  "shell": "sea shell surface close up"
  }
 }
