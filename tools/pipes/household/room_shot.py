@@ -221,7 +221,7 @@ try: os.remove(tmp_)
 except OSError: pass
 sc.render.resolution_percentage = 100; sc.cycles.samples = smp
 sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)
-json.dump({'surface': 'hard', 'room': ROOM, 'place': PLACE}, open(OUT + '.meta.json', 'w'))   # paste_gate: floors/tables are hard surfaces, a clean base line is right there
+json.dump({'surface': 'hard', 'room': ROOM, 'place': PLACE, 'size_m': [round(dims.x, 3), round(dims.y, 3), round(dims.z, 3)]}, open(OUT + '.meta.json', 'w'))   # paste_gate: floors/tables are hard surfaces, a clean base line is right there
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa'))
 if float(os.environ.get('CAMERA_POST', '1')) > 0:
   import camera_post
