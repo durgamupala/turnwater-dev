@@ -352,8 +352,8 @@ if MVJ:   # each panel's node origin sits on its hinge: the game turns the node 
     for o in PANELS:
       if o.name.split('_mv_', 1)[1].rsplit('_LOD', 1)[0] == d_['node'][3:]:
         o.data.transform(mathutils.Matrix.Translation(-pv)); o.location = pv
-        o['tw_hinge'] = json.dumps({'panel': d_['name'], 'axis_blender': [round(x, 4) for x in ax], 'axis_gltf': [round(ax.x, 4), round(ax.z, 4), round(-ax.y, 4)], 'open_deg': d_['open_deg']})
-    tw['movers'].append({'name': d_['name'], 'kind': 'door', 'pivot_m': [round(x, 4) for x in pv], 'axis': [round(x, 4) for x in ax], 'open_deg': d_['open_deg']})
+        o['tw_hinge'] = json.dumps({'panel': d_['name'], 'axis_blender': [round(x, 4) for x in ax], 'axis_gltf': [round(ax.x, 4), round(ax.z, 4), round(-ax.y, 4)], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut')})
+    tw['movers'].append({'name': d_['name'], 'kind': 'door', 'pivot_m': [round(x, 4) for x in pv], 'axis': [round(x, 4) for x in ax], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut')})
   extras['tw'] = tw
 for o in lods: o.parent = root
 for k, v in extras.items(): root[k] = json.dumps(v)

@@ -583,6 +583,9 @@ _dmap = {id(o): k + 1 for k, m_ in enumerate(DOORS) for o in m_['objs']}
 for o in parts:
   if o.type == 'MESH':
     at_ = o.data.attributes.new('tw_mv', 'INT', 'FACE'); at_.data.foreach_set('value', [_dmap.get(id(o), 0)] * len(o.data.polygons))
+if os.environ.get('CRAFT_DUMP'):   # every part's box + material before the join (debugging overlaps the gates report on the joined mesh)
+  json.dump([{'name': o.name, 'mat': o.data.materials[0].name if o.data.materials else None, 'lo': [round(min((o.matrix_world @ v.co)[k] for v in o.data.vertices), 3) for k in range(3)],
+              'hi': [round(max((o.matrix_world @ v.co)[k] for v in o.data.vertices), 3) for k in range(3)]} for o in parts if o.type == 'MESH' and len(o.data.vertices)], open(os.environ['CRAFT_DUMP'], 'w'))
 CLEAR = [o for o in parts if o.data.materials and o.data.materials[0].get('tw_clear')]
 parts[:] = [o for o in parts if o not in CLEAR]
 # kept parts (every material flagged tw_keep: real scanned plants with alpha leaf cards from assets/scatter_bl) keep their
@@ -785,7 +788,7 @@ if DOORS:   # split every opening panel back out of the baked mesh: own node, sa
   for o in bpy.context.scene.objects:
     if o.type == 'MESH' and o.data.attributes.get('tw_mv') is not None: o.data.attributes.remove(o.data.attributes['tw_mv'])
   json.dump([{'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'door', 'pivot': [round(float(x), 5) for x in m_['pivot']], 'axis': [round(float(x), 5) for x in m_['axis']],
-              'open_deg': m_['open_deg']} for m_ in DOORS], open(OUT[:-4] + '.movers.json', 'w'), indent=1)
+              'open_deg': m_['open_deg'], 'rest': m_.get('rest', 'shut')} for m_ in DOORS], open(OUT[:-4] + '.movers.json', 'w'), indent=1)
   print('CRAFT_DOORS', len(DOORS), ' '.join(m_['name'] for m_ in DOORS))
 elif ob.data.attributes.get('tw_mv') is not None: ob.data.attributes.remove(ob.data.attributes['tw_mv'])
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)
