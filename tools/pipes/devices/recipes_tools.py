@@ -313,3 +313,32 @@ def hand_plane():
     mesh_obj(n.name + '_curl%d' % k, sb, mat_once('shaving', lambda: flat_mat('beech shaving', (0.62, 0.45, 0.28), rough=0.6, spec=0.3)), parent=n, smooth=True, uv=False)
   KIND = 'tool'; era_meta(era='IV', type='plane', mass_kg=1.3, front=[0, -1], rest='sole')
 R_['hand_plane'] = hand_plane
+
+def screwdriver():
+  # 6 mm flat-blade screwdriver (era V/VI): two-tone moulded handle with flats so it does not roll, chrome-vanadium
+  # shaft, hardened flat tip 6.0 x 1.0 mm; lies on the handle's belly with the tip touching; three wood screws with it.
+  global KIND; parts = []; zc = 0.016
+  hp = plastic('screwdriver handle', (0.42, 0.06, 0.03), 0.45); hb = plastic('handle band', (0.03, 0.03, 0.03), 0.6)
+  st = _metal('screwdriver shaft', (0.62, 0.62, 0.63), 0.3)
+  def hr(x): return 0.012 + 0.004 * min(1.0, x / 0.03) - 0.001 * max(0.0, (x - 0.03) / 0.05) - 0.006 * max(0.0, (x - 0.08) / 0.02)
+  rows = [sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), hr(x), hr(x), 2.8, 24) for x in [0.1 * j / 30 for j in range(31)]]
+  parts.append(mesh_obj(ID + '_handle', bm_loft(rows), hp))
+  parts.append(mesh_obj(ID + '_band', bm_loft([sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), hr(x) + 0.0004, hr(x) + 0.0004, 2.8, 24) for x in (0.045, 0.05, 0.055, 0.06)]), hb))
+  srows = []
+  for j in range(25):
+    x = 0.095 + 0.105 * j / 24; s = max(0.0, (x - 0.185) / 0.015)
+    srows.append(sec_ring((x, 0, zc), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.003, 0.003 - 0.00255 * s ** 0.6, 2.0 + 6.0 * s, 20))
+  parts.append(mesh_obj(ID + '_shaft', bm_loft(srows), st))
+  parts = [weld(parts)]   # shaft moulded into the handle
+  finish_static(parts); info['parts'] += ['handle', 'shaft', 'tip']
+  tool_point('hold', (0.05, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
+  # lie it down: turn about the handle's front belly until the tip touches (use data given in the laid-down frame)
+  ang = math.atan2(zc - 0.0005, 0.2 - 0.03); R3 = Matrix.Rotation(ang, 3, 'Y'); tp = Vector((0.03, 0, 0)) + R3 @ Vector((0.2 - 0.03, 0, zc))
+  tool_point('drive', (0.2, 0, zc), 'drive', size_mm=6.0, tip=list(tp), dir=list(R3 @ Vector((1, 0, 0))), width_axis=[0, 1, 0], thick_axis=list(R3 @ Vector((0, 0, 1))))
+  place_all(Matrix.Translation((0.03, 0, 0)) @ Matrix.Rotation(ang, 4, 'Y') @ Matrix.Translation((-0.03, 0, 0)))
+  for k in range(3):
+    n = content('screw%d' % k, 'wood screw 4 x 30 mm, slotted', 'part', ['drive', 'fix'], ROOT, (0.06 + k * 0.025, -0.05 - 0.008 * k, 0.0), (0, 0, 0.4 * k))
+    sb = bm_tube([Vector((0.003, 0, 0.004)), Vector((0.03, 0, 0.004))], 0.002, 12); mesh_obj(n.name + '_shank', sb, _metal('zinc screw', (0.55, 0.56, 0.58), 0.4), parent=n)
+    hd = bm_tube([Vector((0.0, 0, 0.004)), Vector((0.0035, 0, 0.004))], 0.004, 16); mesh_obj(n.name + '_head', hd, _metal('zinc screw', (0.55, 0.56, 0.58), 0.4), parent=n)
+  KIND = 'tool'; era_meta(era='V', type='screwdriver', stable_margin_m=0.005, mass_kg=0.09, front=[0, -1], rest='side')
+R_['screwdriver'] = screwdriver

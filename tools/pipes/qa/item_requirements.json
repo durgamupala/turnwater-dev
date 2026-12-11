@@ -1409,6 +1409,18 @@
     ]
    },
    "era_note": "crewed launcher/capsule built by Veyra's people (space/rocket.py); judged on working physics, build checks and real-looking materials, never on likeness to real spacecraft"
+  },
+  "screwdriver": {
+   "uses": [
+    "hold",
+    "drive"
+   ],
+   "contents_any": {
+    "part": [
+     "screw",
+     "wood screw"
+    ]
+   }
   }
  },
  "brands": [

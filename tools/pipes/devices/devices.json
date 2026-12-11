@@ -769,6 +769,36 @@
     "read",
     "open"
    ]
+  },
+  {
+   "id": "screwdriver",
+   "recipe": "screwdriver",
+   "name": "flat screwdriver",
+   "era": "V",
+   "photo_query": "flat head screwdriver | slotted screwdriver | screwdriver on workbench",
+   "not": [
+    "a set of bits",
+    "a drawing",
+    "a power drill"
+   ],
+   "not_title": [
+    "logo",
+    "icon",
+    "set"
+   ],
+   "control": "flathead_screwdriver",
+   "density": 1500,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.2",
+    "ELEV": "50"
+   },
+   "use": [
+    "hold",
+    "drive"
+   ]
   }
  ]
 }

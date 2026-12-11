@@ -15,6 +15,7 @@
 #   press   - every key node sits on the surface (<= 1 mm)
 #   charge/power/video_out - a port on the surface, and a cable/charger in contents that fits it
 #   type    - keyboard mesh present with >= 60 keys; touch/watch/read - target present; watch with facing: line of sight
+#   drive   - flat screwdriver tip width = size_mm, 0.6-1.6 mm thick
 #   fit     - spanner jaw/ring opening matches size_mm across the flats
 #   wind    - arbor on the dial face and the key is in contents
 #   python use_check.py -- ITEM_bl.glb OUT.json
@@ -113,6 +114,13 @@ for u in meta.get('uses', []):
       r = {'across_mm_min_max': [round(min(ws) * 1000, 2), round(max(ws) * 1000, 2)], 'pass': bool(min(ws) >= 0.95 * S and max(ws) <= 1.12 * S)}
     else:
       w = gap(ac); r = {'jaw_mm': round(w * 1000, 2), 'size_mm': S * 1000, 'pass': bool(abs(w - S) <= 0.0005)}
+  elif kind == 'drive' and u.get('tip'):
+    # flat screwdriver tip: 2 mm back from the tip the blade is size_mm wide (+-0.6) and 0.6-1.6 mm thick (fits a slot)
+    t = Vector(u['tip']); d = Vector(u.get('dir', [1, 0, 0])).normalized(); q = t - d * 0.002; w = []
+    for a in (Vector(u.get('width_axis', [0, 1, 0])).normalized(), Vector(u.get('thick_axis', [0, 0, 1])).normalized()):
+      hp = AB.ray_cast(q + a * 0.05, -a, 0.1); hm = AB.ray_cast(q - a * 0.05, a, 0.1); w.append((hp[0] - hm[0]).length if hp[0] is not None and hm[0] is not None else 0.0)
+    r = {'tip_w_t_mm': [round(x * 1000, 2) for x in w], 'size_mm': u.get('size_mm')}
+    r['pass'] = bool(abs(w[0] * 1000 - u.get('size_mm', 6)) <= 0.6 and 0.0006 <= w[1] <= 0.0016)
   elif kind == 'split':
     r = {'wedge_deg': u.get('wedge_deg'), 'pass': bool(10 <= (u.get('wedge_deg') or 0) <= 40)}
   elif kind == 'switch':
