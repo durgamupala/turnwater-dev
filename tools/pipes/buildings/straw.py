@@ -6,7 +6,7 @@
 #   import straw; straw.add(roof_obj, material, seed, density=180, eave_density=900)
 import bpy, bmesh, math, random
 from mathutils import Vector
-def add(roof, mat, seed=1, density=180.0, eave_density=900.0, length=(0.18, 0.42), width=(0.008, 0.016), eave_band=0.35, name='roof_straw', max_cards=60000):
+def add(roof, mat, seed=1, density=180.0, eave_density=900.0, length=(0.18, 0.42), width=(0.008, 0.016), eave_band=0.35, name='roof_straw', max_cards=60000, eave_len=1.4):
   rnd = random.Random(seed); me = roof.data; Mw = roof.matrix_world
   faces = [(Mw @ p.center, (Mw.to_3x3() @ p.normal).normalized(), p.area, [Mw @ me.vertices[i].co for i in p.vertices]) for p in me.polygons]
   ups = [f for f in faces if f[1].z > 0.25]
@@ -35,7 +35,7 @@ def add(roof, mat, seed=1, density=180.0, eave_density=900.0, length=(0.18, 0.42
     for _ in range(k):
       if n_cards >= max_cards: break
       p = tri_point(vs); dv = (down + Vector((rnd.uniform(-0.35, 0.35), rnd.uniform(-0.35, 0.35), 0))).normalized()
-      L = rnd.uniform(*length) * (1.4 if low else 1.0)
+      L = rnd.uniform(*length) * (eave_len if low else 1.0)
       card(p - dv * L * 0.5 if not low else p, dv, n, L, rnd.uniform(*width))
   if not n_cards: bm.free(); return None
   m2 = bpy.data.meshes.new(name); bm.to_mesh(m2); bm.free(); m2.materials.append(mat)

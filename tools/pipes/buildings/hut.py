@@ -11,7 +11,7 @@ from mathutils import Vector, Matrix, noise
 A = sys.argv[sys.argv.index('--') + 1:]
 OUT, TEX = A[0], A[1]; SEED = int(A[2]) if len(A) > 2 else 1; DIAM = float(A[3]) if len(A) > 3 else 6.4
 rnd = random.Random(SEED); os.makedirs(TEX, exist_ok=True)
-R = DIAM / 2; T = 0.2; HW = 1.5 + rnd.uniform(-0.05, 0.1); PITCH = math.radians(rnd.uniform(43, 48)); OVER = float(os.environ.get('HUT_OVER', 0.8))
+R = DIAM / 2; T = 0.2; HW = 1.7 + rnd.uniform(-0.05, 0.1); PITCH = math.radians(rnd.uniform(40, 44)); OVER = float(os.environ.get('HUT_OVER', 0.8))
 DW, DH = float(os.environ.get('DOOR_W', 1.0)), 1.8                       # doorway clear width / height (an adult walks in upright)
 DOOR_AZ = -math.pi / 2                  # doorway faces -Y (towards the camera / camp centre by convention)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -207,7 +207,7 @@ for i in range(S):                       # eave edge: the thatch thickness seen 
   for l, uu in zip(f.loops, ((1, 0), (0, 0), (0, 0.15), (1, 0.15))): l[uv].uv = ((i + uu[0]) / S * 2 * math.pi * RE / 2, uu[1])
 roof = obj('roof', bm, M['thatch'], root); roof.data.materials.append(M['thatch_old'])
 if os.environ.get('STRAW', '1') == '1':   # loose stalks + ragged eave butts (photo bar detail z -2.3, build25)
-  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import straw; bpy.context.view_layer.update(); straw.add(roof, M['thatch'], SEED)
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import straw; bpy.context.view_layer.update(); straw.add(roof, M['thatch'], SEED, eave_len=1.0)
 
 # ---- door frame: two posts + lintel (barked poles)
 def pole(p0, p1, r, name, material):
