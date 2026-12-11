@@ -64,6 +64,11 @@ def slab(name, lo, hi, mat, uvaxes=None):
 
 # ---- the item
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G); obs = list(set(bpy.data.objects) - before)
+# clear glass (watch crystal, compass/clock glass, windows) must not cast a solid shadow: without caustics Cycles blocks
+# the light through it and everything under the glass went black (devices 11 Dec: compass card read as a hole)
+for o_ in obs:
+  if o_.type == 'MESH' and any(sl.material and sl.material.use_nodes and any(n_.type == 'BSDF_PRINCIPLED' and n_.inputs['Transmission Weight'].default_value > 0.5 for n_ in sl.material.node_tree.nodes) for sl in o_.material_slots):
+    o_.visible_shadow = False
 for o in list(obs):
   if o.type == 'MESH' and '_LOD' in o.name and not o.name.endswith('_LOD0'): bpy.data.objects.remove(o); obs.remove(o)
 ITEM_KINDS = ('household', 'device', 'tool')   # devices/ (electronics + tools) shares this shot

@@ -706,6 +706,69 @@
     "aim",
     "charge"
    ]
+  },
+  {
+   "id": "pocket_watch",
+   "recipe": "pocket_watch",
+   "name": "pocket watch",
+   "era": "IV",
+   "photo_query": "antique pocket watch | open face pocket watch | pocket watch with chain",
+   "not": [
+    "a wrist watch",
+    "a wall clock",
+    "a drawing"
+   ],
+   "not_title": [
+    "logo",
+    "icon",
+    "tattoo"
+   ],
+   "control": "vintage_pocket_watch",
+   "density": 4000,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.15",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "read",
+    "set"
+   ]
+  },
+  {
+   "id": "pocket_compass",
+   "recipe": "pocket_compass",
+   "name": "brass pocket compass",
+   "era": "IV",
+   "photo_query": "brass pocket compass | antique compass | hinged lid compass",
+   "not": [
+    "a drawing compass",
+    "a compass rose map",
+    "a smartphone"
+   ],
+   "not_title": [
+    "logo",
+    "icon",
+    "tattoo",
+    "app"
+   ],
+   "control": "seadogs_compass",
+   "density": 3000,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.15",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "read",
+    "open"
+   ]
   }
  ]
 }

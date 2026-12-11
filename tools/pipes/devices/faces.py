@@ -157,5 +157,39 @@ def extinguisher_label(w=2560, h=1024):
   d.text((x0 + 50, 910), 'Harrowvale Safety Works   Lot 4-271', font=font(30), fill=(90, 90, 90))
   save(im, 'extinguisher_label', grain=2.5)
 
+def watch_dial(n=1024):
+  # pocket-watch dial: warm white enamel, black Arabic hours, red five-minute figures, minute track, small seconds at 6
+  im = Image.new('RGB', (n, n), (240, 236, 224)); d = ImageDraw.Draw(im); c = n / 2
+  for k in range(60):
+    t = math.radians(k * 6); r0, r1 = c * 0.93, c * (0.87 if k % 5 == 0 else 0.90)
+    d.line([(c + r0 * math.sin(t), c - r0 * math.cos(t)), (c + r1 * math.sin(t), c - r1 * math.cos(t))], fill=(20, 20, 20), width=5 if k % 5 == 0 else 2)
+  d.ellipse([c - c * 0.93, c - c * 0.93, c + c * 0.93, c + c * 0.93], outline=(20, 20, 20), width=3)
+  for h in range(1, 13):
+    if h == 6: continue
+    t = math.radians(h * 30); rr = c * 0.72; ctext(d, (c + rr * math.sin(t), c - rr * math.cos(t)), str(h), font(110, serif=True), (18, 18, 18))
+    rr = c * 0.985; ctext(d, (c + rr * math.sin(t), c - rr * math.cos(t)), '%02d' % (h * 5 % 60), font(30), (150, 25, 20))
+  sc = (c, c + c * 0.45); d.ellipse([sc[0] - c * 0.2, sc[1] - c * 0.2, sc[0] + c * 0.2, sc[1] + c * 0.2], outline=(20, 20, 20), width=3)
+  for k in range(12):
+    t = math.radians(k * 30); d.line([(sc[0] + c * 0.2 * math.sin(t), sc[1] - c * 0.2 * math.cos(t)), (sc[0] + c * 0.17 * math.sin(t), sc[1] - c * 0.17 * math.cos(t))], fill=(20, 20, 20), width=3)
+  ctext(d, (c, c * 0.62), 'ARVEN & SONS', font(34, serif=True), (40, 40, 40))
+  save(im, 'watch_dial', grain=2)
+
+def compass_card(n=1024):
+  # floating compass card: 32 points, degrees every 5, original rose (no maker), N marked by a plain fleur shape
+  im = Image.new('RGB', (n, n), (232, 226, 206)); d = ImageDraw.Draw(im); c = n / 2
+  for k in range(72):
+    t = math.radians(k * 5); r0, r1 = c * 0.97, c * (0.88 if k % 2 == 0 else 0.92)
+    d.line([(c + r0 * math.sin(t), c - r0 * math.cos(t)), (c + r1 * math.sin(t), c - r1 * math.cos(t))], fill=(25, 25, 25), width=3)
+  for k in range(0, 360, 30):
+    t = math.radians(k); rr = c * 0.80; ctext(d, (c + rr * math.sin(t), c - rr * math.cos(t)), str(k), font(34), (25, 25, 25))
+  for k in range(32):
+    t = math.radians(k * 11.25); L = c * (0.66 if k % 8 == 0 else 0.5 if k % 4 == 0 else 0.4 if k % 2 == 0 else 0.3); w = c * (0.07 if k % 8 == 0 else 0.05 if k % 4 == 0 else 0.035)
+    tip = (c + L * math.sin(t), c - L * math.cos(t)); l_ = (c + w * math.sin(t - 1.5708), c - w * math.cos(t - 1.5708)); r_ = (c + w * math.sin(t + 1.5708), c - w * math.cos(t + 1.5708))
+    col = (150, 25, 20) if k == 0 else (25, 25, 25) if k % 2 == 0 else (90, 90, 80)
+    d.polygon([l_, tip, (c, c)], fill=col); d.polygon([r_, tip, (c, c)], fill=(232, 226, 206) if k else (200, 60, 50), outline=col)
+  for k, t_ in enumerate(('N', 'E', 'S', 'W')):
+    t = math.radians(k * 90); rr = c * 0.72; ctext(d, (c + rr * math.sin(t), c - rr * math.cos(t)), t_, font(70, bold=True, serif=True), (150, 25, 20) if k == 0 else (25, 25, 25))
+  save(im, 'compass_card', grain=2)
+
 if __name__ == '__main__':
-  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label()
+  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card()

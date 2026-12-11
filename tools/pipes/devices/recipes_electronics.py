@@ -466,3 +466,80 @@ def flashlight():
   mesh_obj(n.name + '_cord', bm_tube(smooth_path(lp), 0.0015, 10), plastic('lanyard', (0.12, 0.12, 0.13), 0.8), parent=n)
   KIND = 'device'; era_meta(era='VI', type='flashlight', mass_kg=0.16, stable_margin_m=0.005, battery_wh=11, features=['light', 'modes', 'usb_c'], front=[0, -1], rest='side')
 R_['flashlight'] = flashlight
+
+def _flat_hand(n_, Lh, wd, z, mat, tail=0.006):
+  o_ = [(-0.0006, -tail), (0.0006, -tail), (0.0006, Lh * 0.6), (wd, Lh * 0.72), (0.0003, Lh), (-0.0003, Lh), (-wd, Lh * 0.72), (-0.0006, Lh * 0.6)]
+  mesh_obj(n_.name + '_hand', bm_extrude_outline(o_, z, z + 0.0004), mat, parent=n_)
+
+def pocket_watch():
+  # open-face pocket watch (era IV/V): 50 mm gilt-brass case, enamel dial with small seconds, blued spade hands under
+  # a domed crystal, pendant + crown (wind and set) and bow; lies face up with its albert chain and T-bar beside it.
+  global KIND; parts = []; R = 0.025; zt = 0.0105
+  gilt = flat_mat('gilt brass case metal', (0.80, 0.62, 0.32), rough=0.22, metal=1.0); blued = flat_mat('blued steel hands metal', (0.04, 0.05, 0.12), rough=0.25, metal=1.0)
+  glass = flat_mat('watch crystal', (0.95, 0.96, 0.96), rough=0.02, spec=0.5, transmission=1.0)
+  parts.append(mesh_obj(ID + '_case', bm_lathe([(0.0, 0.0), (0.018, 0.0), (0.0235, 0.0018), (R, 0.0055), (R - 0.0006, 0.0095), (R - 0.0022, zt + 0.0012), (R - 0.0032, zt + 0.0012), (R - 0.0032, zt), (0.0, zt)], 64), gilt))
+  dl = mesh_obj(ID + '_dial', bm_lathe([(0.0, zt), (R - 0.0031, zt), (R - 0.0031, zt + 0.0003), (0.0, zt + 0.0003)], 64), face_mat('watch enamel dial', 'watch_dial', rough=0.2, spec=0.45), uv=False)
+  map_uv(dl, -(R - 0.0031), R - 0.0031, -(R - 0.0031), R - 0.0031); parts.append(dl)
+  parts.append(mesh_obj(ID + '_crystal', bm_lathe([(0.0, zt + 0.0042), (0.012, zt + 0.0036), (R - 0.0031, zt + 0.0016), (R - 0.0031, zt + 0.0024), (0.012, zt + 0.0044), (0.0, zt + 0.005)], 64), glass))
+  # pendant on +y (12 o'clock)
+  parts.append(mesh_obj(ID + '_pendant', bm_tube([Vector((0, R - 0.001, 0.0058)), Vector((0, R + 0.0055, 0.0058))], 0.0026, 20), gilt))
+  for nm, Lh, wd, deg, dz in (('hour', 0.0125, 0.0016, -305, 0.0004), ('minute', 0.0185, 0.0012, -60, 0.0010)):
+    n_ = rot_node(nm, (0, 0, zt + 0.0003), 'read' if nm == 'hour' else 'set', [0, 0, 1], drive='clock_' + nm, deg_per_unit=30 if nm == 'hour' else 6)
+    _flat_hand(n_, Lh, wd, dz, blued); n_.rotation_euler = (0, 0, math.radians(deg))
+  sn = rot_node('seconds', (0, -0.45 * (R - 0.0031), zt + 0.0003), 'read', [0, 0, 1], drive='clock_second', deg_per_unit=6); _flat_hand(sn, 0.0045, 0.0003, 0.0004, blued, tail=0.0012)
+  cr = rot_node('crown', (0, R + 0.0058, 0.0058), 'set', [0, 1, 0], range_deg=[0, 360], winds=True)
+  crb = bm_lathe([(0.0, 0.0), (0.0034, 0.0), (0.0036, 0.0015), (0.0034, 0.0042), (0.0, 0.0042)], 24)
+  for v in crb.verts: v.co = Vector((v.co.x, v.co.z, v.co.y))
+  bmesh.ops.recalc_face_normals(crb, faces=crb.faces[:]); mesh_obj(cr.name + '_knurl', crb, gilt, parent=cr)
+  # bow: wire loop through the pendant, lying down onto the table
+  bp = [Vector((-0.0045, R + 0.0035, 0.0058)), Vector((-0.010, R + 0.010, 0.0035)), Vector((-0.008, R + 0.019, 0.0014)), Vector((0.0, R + 0.022, 0.0012)), Vector((0.008, R + 0.019, 0.0014)), Vector((0.010, R + 0.010, 0.0035)), Vector((0.0045, R + 0.0035, 0.0058))]
+  parts.append(mesh_obj(ID + '_bow', bm_tube(smooth_path(bp), 0.0012, 10), gilt))
+  finish_static(parts); info['parts'] += ['case', 'dial', 'crystal', 'hands', 'pendant', 'crown', 'bow']
+  use_point('hold', (0, 0, 0.006), 'hold', grip_axis=[0, 0, 1], grip='palm', grip_across=[1, 0, 0], grip_max_mm=75)
+  use_point('read', (0, -0.05, 0.35), 'read', target=ID + '_dial', facing=[0, 0, -1])
+  use_point('wind', (0, R + 0.009, 0.0058), 'set', target='crown', how='turn the crown to wind; pull it out to set the hands')
+  # albert chain: oval links along a lazy curve to a T-bar
+  n = content('chain', 'albert watch chain with T-bar', 'part', ['wear', 'attach', 'carry'], ROOT, (0, 0, 0))
+  cp = smooth_path([Vector((0.0, R + 0.022, 0.0011)), Vector((0.02, 0.07, 0.0011)), Vector((0.06, 0.075, 0.0011)), Vector((0.09, 0.05, 0.0011))], 8)
+  L = sum((cp[i + 1] - cp[i]).length for i in range(len(cp) - 1)); nl = int(L / 0.0045); k = 0; acc = 0.0
+  for i in range(len(cp) - 1):
+    seg = cp[i + 1] - cp[i]; sl = seg.length
+    while acc <= sl and k < nl:
+      p = cp[i] + seg * (acc / sl); d = seg.normalized(); side = Vector((-d.y, d.x, 0)); up = Vector((0, 0, 1))
+      ring_ = [p + d * 0.0026 * math.cos(2 * math.pi * j / 10) + (side if k % 2 else up) * 0.0017 * math.sin(2 * math.pi * j / 10) for j in range(11)]
+      if k % 2 == 0: ring_ = [q + up * 0.0006 for q in ring_]
+      mesh_obj(n.name + '_link%d' % k, bm_tube(ring_, 0.00055, 6), gilt, parent=n); k += 1; acc += 0.0045
+    acc -= sl
+  e = cp[-1]; mesh_obj(n.name + '_tbar', bm_tube([e + Vector((-0.012, 0.008, 0.0)), e + Vector((0.012, -0.008, 0.0))], 0.0013, 12), gilt, parent=n)
+  KIND = 'device'; era_meta(era='IV', type='watch', mass_kg=0.11, power='mainspring (36 h)', features=['dial', 'small_seconds', 'crown'], sounds=['tick'], front=[0, -1], rest='face_up')
+R_['pocket_watch'] = pocket_watch
+
+def pocket_compass():
+  # brass pocket compass (era IV/V): 56 mm bowl, printed card on a jewelled pivot (turns freely to north) under glass,
+  # hinged brass lid standing open, ring for a cord; with its leather pouch. Lies flat.
+  global KIND; parts = []; R = 0.028; H = 0.016
+  brass = flat_mat('compass brass metal', (0.70, 0.54, 0.27), rough=0.28, metal=1.0); glass = flat_mat('compass glass', (0.95, 0.96, 0.96), rough=0.02, spec=0.5, transmission=1.0)
+  parts.append(mesh_obj(ID + '_bowl', bm_lathe([(0.0, 0.0), (R - 0.003, 0.0), (R, 0.003), (R, H), (R - 0.0016, H + 0.0008), (R - 0.0022, H + 0.0008), (R - 0.0022, 0.003), (0.0, 0.003)], 64), brass))
+  parts.append(mesh_obj(ID + '_glass', bm_lathe([(0.0, H - 0.0012), (R - 0.0021, H - 0.0012), (R - 0.0021, H - 0.0002), (0.0, H - 0.0002)], 64), glass))
+  parts.append(mesh_obj(ID + '_pivot', bm_lathe([(0.0, 0.003), (0.0012, 0.003), (0.0004, H - 0.0051), (0.0, H - 0.0049)], 12), brass))
+  cd = rot_node('card', (0, 0, H - 0.0045), 'read', [0, 0, 1], range_deg=[0, 360], points_to='north', damping=0.6)
+  cb = bm_lathe([(0.0, -0.0004), (R - 0.004, -0.0004), (R - 0.004, 0.0), (0.0, 0.0)], 64); co = mesh_obj(cd.name + '_print', cb, face_mat('compass card', 'compass_card', rough=0.5, spec=0.35), parent=cd, uv=False)
+  map_uv(co, -(R - 0.004), R - 0.004, -(R - 0.004), R - 0.004)
+  parts.append(mesh_obj(ID + '_knuckle', bm_tube([Vector((-0.006, R + 0.0035, H + 0.0011)), Vector((0.006, R + 0.0035, H + 0.0011))], 0.0016, 12), brass))
+  parts.append(mesh_obj(ID + '_strap', bm_box(0.010, 0.006, 0.0028, (0, R + 0.0012, H - 0.0006), bevel=0.0008), brass))
+  lid = node('lid', (0, R + 0.0035, H + 0.0011), {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed': 0, 'open_deg': -100})
+  lb = bm_lathe([(0.0, -0.0002), (R + 0.0008, -0.0002), (R + 0.0008, 0.0008), (R - 0.001, 0.0022), (0.0, 0.0024)], 64)
+  bmesh.ops.translate(lb, verts=lb.verts, vec=(0, -(R + 0.0035) - 0.0005, 0.0))
+  mesh_obj(lid.name + '_cover', lb, brass, parent=lid); lid.rotation_euler = (math.radians(-100), 0, 0)
+  # cord ring at the front
+  rg = [Vector((0.0045 * math.cos(2 * math.pi * j / 16), -R - 0.004 + 0.0045 * math.sin(2 * math.pi * j / 16), 0.0012)) for j in range(17)]
+  parts.append(mesh_obj(ID + '_ring', bm_tube(rg, 0.0011, 8), brass))
+  finish_static(parts); info['parts'] += ['bowl', 'glass', 'card', 'pivot', 'lid', 'ring']
+  use_point('hold', (0, 0.006, 0.0015), 'hold', grip_axis=[0, 0, 1], grip='palm', grip_across=[1, 0, 0], grip_max_mm=75)
+  use_point('read', (0, -0.05, 0.35), 'read', target='card', facing=[0, 0, -1])
+  use_point('open', (0, -R, H + 0.03), 'open', target='lid')
+  n = content('pouch', 'leather compass pouch', 'tool', ['carry', 'wear', 'store'], ROOT, (0.075, -0.01, 0.0))
+  pb = rrect_slab(0.074, 0.07, 0.014, 0.02, 0.006, (0, 0, 0))
+  mesh_obj(n.name + '_leather', pb, mat_once('pouchm', lambda: scan_mat('pouch leather', 'brown_leather', '1k', rough_min=0.5, spec=0.3)), parent=n)
+  KIND = 'device'; era_meta(era='IV', type='compass', mass_kg=0.09, features=['card', 'lid', 'needle'], front=[0, -1], rest='flat')
+R_['pocket_compass'] = pocket_compass

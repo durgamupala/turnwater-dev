@@ -687,6 +687,31 @@
    "features": [
     "light"
    ]
+  },
+  "watch": {
+   "uses": [
+    "hold",
+    "read",
+    "set"
+   ],
+   "contents_any": {
+    "part": [
+     "chain",
+     "watch chain"
+    ]
+   }
+  },
+  "compass": {
+   "uses": [
+    "hold",
+    "read",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "pouch"
+    ]
+   }
   }
  },
  "brands": [
