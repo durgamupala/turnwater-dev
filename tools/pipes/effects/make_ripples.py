@@ -33,18 +33,38 @@ def height(t):
       H += spec * np.cos(W * tt) * np.exp(-2 * nu * K ** 2 * tt)
   return np.real(np.fft.ifft2(H * N * N))
 VIEW = float(R.get('view_deg', 20))
+ENV = None
+if R.get('env_hdri'):
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import backplate
+  ENV = backplate._equirect(R['env_hdri']) ** 2.2   # tonemapped sRGB photo -> linear
 sky_top = np.array(R.get('sky_top', [0.45, 0.55, 0.7])); sky_hor = np.array(R.get('sky_hor', [0.8, 0.82, 0.85])); bed = np.array(R.get('bed', [0.05, 0.06, 0.05]))
 for i in range(n_fr):
   h = height(i / fps); gy, gx = np.gradient(h, dx); nz = 1 / np.sqrt(1 + gx * gx + gy * gy)
   nrm = np.stack([-gx * nz, -gy * nz, nz], -1)
   Image.fromarray((np.clip(nrm * 0.5 + 0.5, 0, 1) * 255).astype(np.uint8)).save('%s/flip/%04d.png' % (OUT, i))
   # shot: camera looks down at 35 deg; reflection of the sky by the tilted normal, Schlick Fresnel, bed beneath
-  v = np.array([0, -math.cos(math.radians(VIEW)), -math.sin(math.radians(VIEW))]); d = v[None, None] - 2 * (nrm @ v)[..., None] * nrm
+  # perspective camera (fov), pitched down VIEW deg: far rows reflect the bank/horizon, near rows the sky above,
+  # which is what every real pond shot shows; an ortho view mirrored one sky point everywhere (flat grey)
+  Hh, Ww = nrm.shape[:2]; fv = math.tan(math.radians(R.get('fov_deg', 50)) / 2); pa = math.radians(VIEW)
+  sx = (np.arange(Ww) / (Ww - 1) * 2 - 1)[None, :] * fv; sy = (np.arange(Hh) / (Hh - 1) * 2 - 1)[:, None] * fv * Hh / Ww
+  # camera forward f = (0, cos, -sin) [looking +y, down]; screen up u = (0, sin, cos); row 0 = far (top of frame)
+  vx = np.broadcast_to(sx, (Hh, Ww)); vy = math.cos(pa) + 0 * vx - sy * -math.sin(pa) * 0 + (-sy) * math.sin(pa)
+  vz = -math.sin(pa) + (-sy) * math.cos(pa) + 0 * vx
+  v = np.stack([vx, -np.abs(vy) * 0 + vy, vz], -1); v = v / np.linalg.norm(v, axis=-1, keepdims=True)
+  v = v * np.array([1, -1, 1])   # rays travel away from the camera (the old convention: v points along -y)
+  d = v - 2 * (nrm * v).sum(-1, keepdims=True) * nrm
   # what the surface mirrors: bright sky above a dark far bank (tree line). Ripples show in real footage mostly as
   # the bank's edge wobbling in the reflection, so the environment needs that edge, not a smooth gradient
-  up = np.clip(d[..., 2], 0, 1)[..., None]; sky = sky_hor * (1 - up) + sky_top * up
-  bank = np.clip((R.get('bank_elev', 0.22) - d[..., 2]) / 0.02, 0, 1)[..., None]; sky = sky * (1 - bank) + np.array(R.get('bank', [0.04, 0.05, 0.03])) * bank
-  ct = np.clip(-(nrm @ v), 0, 1)[..., None]; F = 0.02 + 0.98 * (1 - ct) ** 5
+  if ENV is not None:
+    # a REAL environment (Poly Haven lakeside photo, CC0): the reflected ray looks it up, as the game's water shader
+    # samples its sky probe. The synthetic gradient + bank read as a render (CLIP realness z -3.7)
+    lon = np.arctan2(d[..., 0], d[..., 1]) + math.radians(R.get('env_yaw', 0)); lat = np.arcsin(np.clip(d[..., 2], -1, 1))
+    eh, ew = ENV.shape[:2]; u = ((lon / (2 * math.pi) + 0.5) % 1) * (ew - 1); vv = np.clip((0.5 - lat / math.pi) * (eh - 1), 0, eh - 1)
+    sky = ENV[vv.astype(int), u.astype(int)]
+  else:
+    up = np.clip(d[..., 2], 0, 1)[..., None]; sky = sky_hor * (1 - up) + sky_top * up
+    bank = np.clip((R.get('bank_elev', 0.22) - d[..., 2]) / 0.02, 0, 1)[..., None]; sky = sky * (1 - bank) + np.array(R.get('bank', [0.04, 0.05, 0.03])) * bank
+  ct = np.clip(-(nrm * v).sum(-1), 0, 1)[..., None]; F = 0.02 + 0.98 * (1 - ct) ** 5
   col = sky * F + bed * (1 - F)
   # foreshorten to the 35-degree view (rows squeezed) like footage of a pond surface
   im = Image.fromarray((np.clip(col ** (1 / 2.2), 0, 1) * 255).astype(np.uint8)).resize((N, int(N * math.sin(math.radians(VIEW)))), Image.LANCZOS)

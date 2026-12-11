@@ -1223,6 +1223,12 @@
     "subject": "circular ripples spreading on still water",
     "rank_min": 0.2,
     "realz_min": -2.5
+   },
+   "render": {
+    "env_hdri": "lakeside",
+    "env_yaw": 180,
+    "view_deg": 14,
+    "fov_deg": 26
    }
   },
   {
@@ -1267,6 +1273,12 @@
     "subject": "raindrops falling on a pond surface",
     "rank_min": 0.2,
     "realz_min": -2.5
+   },
+   "render": {
+    "env_hdri": "lakeside",
+    "env_yaw": 180,
+    "view_deg": 14,
+    "fov_deg": 26
    }
   },
   {
