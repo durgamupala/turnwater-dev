@@ -314,3 +314,114 @@ def game_console():
   globals()['KIND'] = 'device'
   era_meta(era='VI', type='console', mass_kg=3.9, power_w=200, features=['controller', 'light', 'usb', 'video_out'], front=[0, -1])
 R_['game_console'] = game_console
+
+# ---------------------------------------------------------------- era V: desk telephone
+def desk_telephone():
+  # 1950s-style desk set, original shape: 230 x 200 x 120 mm phenolic body with a sloped face, rotary finger wheel
+  # (ten holes, number ring, finger stop, centre card), handset lying in a two-fork cradle (hook switch under it),
+  # coiled handset cord, line cord to a wall plug. Rings (bell inside).
+  blk = flat_mat('phenolic body', (0.018, 0.018, 0.02), rough=0.22, spec=0.5); chrome = flat_mat('finger stop chrome metal', (0.8, 0.8, 0.8), rough=0.15, metal=1.0)
+  W_, D_, parts = 0.22, 0.20, []
+  # body: side profile (y, z) extruded across x: low front, sloped dial face, raised cradle block at the back
+  prof = [(-D_ / 2, 0.0), (D_ / 2, 0.0), (D_ / 2, 0.085), (D_ / 2 - 0.03, 0.098), (0.02, 0.098), (-0.02, 0.075), (-D_ / 2 + 0.01, 0.042), (-D_ / 2, 0.035)]
+  bm = bm_extrude_outline(prof, -W_ / 2, W_ / 2)
+  for v in bm.verts: v.co = Vector((v.co.z, v.co.x, v.co.y))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+  bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.010, segments=4, profile=0.5, affect='EDGES', clamp_overlap=True)
+  parts.append(mesh_obj(ID + '_body', bm, blk, smooth=False))   # triangulated flat sides smooth-shaded read as lumps
+  for sx in (-1, 1):   # cradle forks
+    f = bm_box(0.016, 0.03, 0.03, (sx * 0.085, 0.055, 0.112), bevel=0.006, seg=3); parts.append(mesh_obj(ID + '_fork%d' % (sx + 1), f, blk))
+  # dial on the sloped face: plane through (y -0.06, z 0.055) tilted back ~ 31 deg
+  ang = math.atan2(0.075 - 0.042, 0.11 - 0.0); dc = Vector((0, -0.05, 0.0605)); nrm = Vector((0, -math.sin(ang), math.cos(ang)))
+  q = nrm.to_track_quat('Z', 'Y')
+  def on_face(b, lift=0.0):
+    for v in b.verts: v.co = q @ v.co + dc + nrm * lift
+    return b
+  ring = on_face(bm_lathe([(0, 0), (0.046, 0), (0.046, 0.003), (0, 0.003)], 64), 0.001)
+  rn = mesh_obj(ID + '_numbers', ring, face_mat('number ring', 'dial_numbers', rough=0.3), uv=False); parts.append(rn)
+  uvr = rn.data.uv_layers.new()
+  for l in rn.data.loops:   # UV from the dial plane
+    co = q.inverted() @ (rn.data.vertices[l.vertex_index].co - dc); uvr.data[l.index].uv = (co.x / 0.092 + 0.5, co.y / 0.092 + 0.5)
+  wh = node('dial', tuple(dc + nrm * 0.0045), {'use': 'dial', 'joint': 'rotate', 'axis': list(nrm), 'range_deg': [0, 300], 'returns': True})
+  wb = bm_lathe([(0.0, 0), (0.047, 0), (0.047, 0.0022), (0.0, 0.0022)], 64)
+  for k in range(10):   # the finger holes: dark discs on the clear wheel's front, over the printed digits
+    a = math.radians(60 - k * 30); hb = bm_lathe([(0, 0.0023), (0.0072, 0.0023), (0.0072, 0.0026), (0, 0.0026)], 20); bmesh.ops.translate(hb, verts=hb.verts, vec=(0.0322 * math.cos(a), 0.0322 * math.sin(a), 0)); bm_merge(wb, hb)
+  for v in wb.verts: v.co = q @ v.co
+  mesh_obj(wh.name + '_wheel', wb, mat_once('wheel', lambda: flat_mat('finger wheel glass', (0.9, 0.92, 0.92), rough=0.05, spec=0.5, transmission=1.0)), parent=wh)
+  cc = on_face(bm_lathe([(0, 0), (0.0165, 0), (0.0165, 0.0035), (0, 0.0035)], 40), 0.0045); co_ = mesh_obj(ID + '_card', cc, face_mat('dial card', 'phone_dial_card', rough=0.4), uv=False); parts.append(co_)
+  uvc = co_.data.uv_layers.new()
+  for l in co_.data.loops:
+    p_ = q.inverted() @ (co_.data.vertices[l.vertex_index].co - dc); uvc.data[l.index].uv = (p_.x / 0.033 + 0.5, p_.y / 0.033 + 0.5)
+  st = on_face(bm_box(0.004, 0.014, 0.004, (0.036 * math.cos(math.radians(-60)), 0.036 * math.sin(math.radians(-60)), 0.0)), 0.007); parts.append(mesh_obj(ID + '_fingerstop', st, chrome))
+  # handset lying across the forks: receiver (ear cup) left, transmitter right, curved grip between
+  hs = node('handset', (0, 0.055, 0.130), {'use': 'lift', 'joint': 'detach', 'hook': ID + '_fork0'})
+  rows = []
+  for j in range(25):
+    t = j / 24; x = -0.105 + 0.21 * t; z = 0.012 * math.sin(math.pi * t) - 0.004
+    rows.append(sec_ring((x, 0, z), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.016 if 0.15 < t < 0.85 else 0.019, 0.011, 2.5, 18))
+  mesh_obj(hs.name + '_grip', bm_loft(rows), blk, parent=hs)
+  for k, sx in enumerate((-1, 1)):
+    cup = bm_lathe([(0, 0), (0.024, 0), (0.027, 0.012), (0.026, 0.022), (0.02, 0.025), (0, 0.022)], 40)
+    for v in cup.verts: v.co = Vector((v.co.x + sx * 0.098, v.co.y, -v.co.z + 0.004))
+    mesh_obj(hs.name + ('_earcup' if sx < 0 else '_mouthcup'), cup, blk, parent=hs)
+  finish_static(parts); info['parts'] += ['body', 'cradle', 'dial', 'handset']
+  # coiled cord: handset end (under the transmitter) to the body's left side
+  # handset cord: from under the transmitter down to the body's side (lies in loose loops)
+  c_cable('coil', 'coiled handset cord', [Vector((0.10, 0.06, 0.12)), Vector((0.13, 0.06, 0.05)), Vector((0.14, 0.03, 0.0035)), Vector((0.15, -0.04, 0.0035)), Vector((0.112, -0.05, 0.03))], 0.0035, blk, ['handset_jack'], plugged_into=['handset', 'body'])
+  wc = mat_once('wcord', lambda: flat_mat('cloth line cord', (0.06, 0.05, 0.04), rough=0.75, spec=0.2))
+  c_cable('line', 'line cord with wall plug', [(0.0, D_ / 2, 0.02), (0.0, D_ / 2 + 0.04, 0.003), (-0.08, D_ / 2 + 0.08, 0.003), (-0.16, D_ / 2 + 0.05, 0.003)], 0.003, wc, ['phone_line'], ends=[(1, 0.022, 0.03, 0.014, blk)], plugged_into=['use_line'])
+  use_point('lift', (0, 0.055, 0.15), 'lift', target='handset', hook_switch=True)
+  use_point('dial', tuple(dc + nrm * 0.006), 'dial', target=ID + '_dial', digits=10)
+  use_point('listen', (-0.098, 0.055, 0.11), 'listen', source=ID + '_handset_earcup', facing=None)
+  use_point('call', (0.098, 0.055, 0.11), 'call', earpiece=ID + '_handset_earcup', mic=ID + '_handset_mouthcup')
+  use_point('line', (0.0, D_ / 2 + 0.001, 0.02), 'power', port='phone_line')
+  globals()['KIND'] = 'device'
+  era_meta(era='V', type='telephone', mass_kg=2.4, features=['bell', 'dial', 'hook_switch'], sounds=['ring', 'dial_tone', 'dial_click'], front=[0, -1])
+R_['desk_telephone'] = desk_telephone
+
+# ---------------------------------------------------------------- era VI: interchangeable-lens camera
+def camera():
+  # mirrorless camera, original design: 130 x 78 x 48 mm body with a deep right grip, viewfinder hump, two top dials,
+  # shutter button, 24-70 class zoom lens (ribbed zoom + focus rings), tilting rear screen showing live view; comes
+  # with lens cap, neck strap, battery charger.
+  blk = flat_mat('camera body textured rubber', (0.022, 0.022, 0.024), rough=0.6, spec=0.35); mg = alu('camera top', (0.06, 0.06, 0.065), 0.4)
+  W_, H_, D_ = 0.130, 0.078, 0.042; parts = []
+  parts.append(mesh_obj(ID + '_body', rrect_slab(W_, D_, H_, 0.006, 0.004, (0, 0, 0)), blk))
+  grip = rrect_slab(0.032, 0.026, H_ - 0.006, 0.010, 0.008, (W_ / 2 - 0.018, -D_ / 2 - 0.006, 0)); parts.append(mesh_obj(ID + '_grip', grip, blk))
+  hump = rrect_slab(0.046, 0.036, 0.013, 0.008, 0.005, (-0.005, 0.002, H_ - 0.004)); parts.append(mesh_obj(ID + '_hump', hump, mg))
+  for k, x in enumerate((-0.045, 0.034)):
+    dl = node('dial%d' % k, (x, 0.004, H_), {'use': 'turn', 'joint': 'rotate', 'axis': [0, 0, 1], 'range_deg': [0, 330], 'steps': 12})
+    mesh_obj(dl.name + '_knob', bm_lathe([(0, 0), (0.011, 0), (0.0112, 0.007), (0.010, 0.0085), (0, 0.0085)], 40, rfun=lambda t, z, r: r * (1 - 0.04 * abs(math.sin(t * 20)))), mg, parent=dl)
+  sh = node('shutter', (W_ / 2 - 0.018, -0.010, H_ + 0.0005), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, -1], 'travel_m': 0.0008, 'half_press': 'focus'})
+  mesh_obj(sh.name + '_cap', bm_lathe([(0, 0), (0.0055, 0), (0.0055, 0.003), (0, 0.0035)], 24), chrome_m := mat_once('chr', lambda: flat_mat('chrome trim metal', (0.7, 0.7, 0.72), rough=0.18, metal=1.0)), parent=sh)
+  # lens out of the front (-y), centred on the mount
+  lz = 0.040; lx = -0.012
+  lens = bm_lathe([(0.0, 0.0), (0.030, 0.0), (0.032, 0.006), (0.033, 0.060), (0.035, 0.064), (0.036, 0.082), (0.034, 0.086), (0.0, 0.086)], 64, rfun=lambda t, z, r: r * (1 - (0.012 * abs(math.sin(t * 60)) if 0.012 < z < 0.05 else 0)))
+  lo = mesh_obj(ID + '_lens', to_front(lens, (lx, -D_ / 2, lz)), blk); parts.append(lo)
+  glass_ = to_front(bm_lathe([(0, 0.0855), (0.028, 0.0855), (0.028, 0.0858), (0, 0.0862)], 48), (lx, -D_ / 2, lz)); parts.append(mesh_obj(ID + '_frontglass', glass_, mat_once('lensglass', lambda: flat_mat('coated lens glass', (0.01, 0.012, 0.02), rough=0.02, spec=0.5))))
+  zr = node('zoom', (lx, -D_ / 2 - 0.03, lz), {'use': 'zoom', 'joint': 'rotate', 'axis': [0, -1, 0], 'range_deg': [0, 75], 'focal_mm': [24, 70]})
+  # rear screen (+y face), lit live view
+  sb = bm_loft([rrect_ring(0, 0, 0.075, 0.050, 0.002, 0, 6), rrect_ring(0, 0, 0.075, 0.050, 0.002, 0.0004, 6)])
+  for v in sb.verts: v.co = Vector((v.co.x - 0.012, D_ / 2 + 0.0005 + v.co.z, v.co.y + 0.036))
+  so = mesh_obj(ID + '_screen', sb, screen_mat('camera screen', 'camera_view'), uv=False); map_uv(so, 0.0255, -0.0495, 0.011, 0.061, (0, 2)); parts.append(so)
+  parts.append(mesh_obj(ID + '_eyecup', bm_box(0.022, 0.012, 0.016, (-0.005, D_ / 2 + 0.008, H_ + 0.004), bevel=0.004), blk))
+  for k, sx in enumerate((-1, 1)): parts.append(mesh_obj(ID + '_lug%d' % k, bm_box(0.004, 0.010, 0.008, (sx * (W_ / 2 + 0.002), 0, H_ - 0.012), bevel=0.0015), chrome_m))
+  parts.append(mesh_obj(ID + '_port', bm_box(0.0012, 0.009, 0.0032, (-W_ / 2 - 0.0002, 0.006, 0.030), bevel=0.0012), plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  finish_static(parts); info['parts'] += ['body', 'grip', 'dials', 'shutter', 'lens', 'screen']
+  empty(ID + '_light_screen', (-0.012, D_ / 2 + 0.01, 0.036), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 1, 'kelvin': 6500, 'emitter': ID + '_screen', 'screen': True, 'aspect': '3:2', 'emit_strength': 1.2})
+  use_point('switch', (0.034, 0.004, H_ + 0.009), 'switch', target=ID + '_light_screen', press='power collar')
+  use_point('shoot', (W_ / 2 - 0.018, -0.010, H_ + 0.0045), 'shoot', target=ID + '_shutter', lens=ID + '_lens')
+  use_point('photo', (lx, -D_ / 2 - 0.0865, lz), 'photo', lenses=1)
+  use_point('zoom', (lx, -D_ / 2 - 0.035, lz + 0.035), 'zoom', target=ID + '_zoom')
+  use_point('watch', (-0.012, 0.35, 0.05), 'watch', target=ID + '_screen', facing=[0, -1])
+  use_point('charge', (-W_ / 2 - 0.0002, 0.006, 0.030), 'charge', port='usb_c', battery_wh=16)
+  n = content('lens_cap', 'lens cap', 'tool', ['fit', 'remove'], ROOT, (0.105, -0.05, 0.0), fits_item=ID + '_lens')
+  mesh_obj(n.name + '_cap', bm_lathe([(0, 0), (0.0355, 0), (0.0365, 0.006), (0.0355, 0.009), (0, 0.0085)], 48), blk, parent=n)
+  sm = mat_once('strap', lambda: flat_mat('woven nylon strap', (0.04, 0.04, 0.045), rough=0.85, spec=0.2))
+  c_cable('strap', 'neck strap', [(-W_ / 2 - 0.004, 0, H_ - 0.012), (-W_ / 2 - 0.03, 0.02, 0.004), (-0.11, 0.09, 0.004), (0.0, 0.13, 0.004), (0.11, 0.09, 0.004), (W_ / 2 + 0.03, 0.02, 0.004), (W_ / 2 + 0.004, 0, H_ - 0.012)], 0.004, sm, ['strap_lug'], plugged_into=[ID + '_lug0', ID + '_lug1'])
+  wht = plastic('ccharger', (0.03, 0.03, 0.032), 0.5)
+  n = content('charger', 'USB-C charger', 'tool', ['plug_in', 'charge'], ROOT, (-0.13, -0.07, 0.0), (0, 0, 0.4), fits=['mains_euro'], port='usb_c', watts=18)
+  mesh_obj(n.name + '_body', rrect_slab(0.030, 0.034, 0.026, 0.004, 0.003, (0, 0, 0)), wht, parent=n)
+  globals()['KIND'] = 'device'
+  era_meta(era='VI', type='camera', mass_kg=0.85, features=['lens', 'viewfinder', 'screen', 'shutter'], sounds=['shutter'], front=[0, -1])
+R_['camera'] = camera

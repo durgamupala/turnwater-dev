@@ -545,6 +545,73 @@
      "awl"
     ]
    }
+  },
+  "throwing_stick": {
+   "uses": [
+    "hold",
+    "throw"
+   ]
+  },
+  "bow": {
+   "uses": [
+    "hold",
+    "draw",
+    "shoot"
+   ],
+   "contents_any": {
+    "tool": [
+     "arrow"
+    ]
+   }
+  },
+  "sickle": {
+   "uses": [
+    "hold",
+    "cut",
+    "reap"
+   ]
+  },
+  "telephone": {
+   "uses": [
+    "lift",
+    "dial",
+    "listen",
+    "call",
+    "power"
+   ],
+   "contents_any": {
+    "part": [
+     "cord"
+    ]
+   },
+   "features": [
+    "bell",
+    "dial"
+   ]
+  },
+  "camera": {
+   "uses": [
+    "switch",
+    "shoot",
+    "photo",
+    "zoom",
+    "watch",
+    "charge"
+   ],
+   "contents_any": {
+    "tool": [
+     "lens cap",
+     "charger"
+    ],
+    "part": [
+     "strap"
+    ]
+   },
+   "features": [
+    "lens",
+    "screen",
+    "shutter"
+   ]
   }
  },
  "brands": [

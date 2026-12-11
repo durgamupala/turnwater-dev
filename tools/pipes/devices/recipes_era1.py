@@ -157,3 +157,75 @@ def hide_scraper():
   c_use(n, 'pierce', (0.11, 0, 0.0062), tip=[0.11, 0, 0.0062])
   KIND = 'tool'; era_meta(era='I', type='scraper', mass_kg=0.15, front=[0, -1], rest='ground')
 R_['hide_scraper'] = hide_scraper
+
+def throwing_stick():
+  # hunting throwing stick: a naturally bent hardwood limb shaved flat, 620 mm along the bend, 45 x 14 mm lens section,
+  # bend about 130 deg; thrown spinning at small game. Lies flat.
+  global KIND; parts = []; R = 0.70; a0, a1 = math.radians(-25), math.radians(25); rows = []
+  for j in range(41):
+    t = j / 40; a = a0 + (a1 - a0) * t; c = Vector((R * math.sin(a), R * (1 - math.cos(a)), 0.0072)); tan = Vector((math.cos(a), math.sin(a), 0)); nrm = Vector((-math.sin(a), math.cos(a), 0))
+    w = 0.0225 * (1 - 0.35 * abs(2 * t - 1) ** 2); th = 0.0072 * (1 - 0.3 * abs(2 * t - 1) ** 2)
+    if t < 0.03 or t > 0.97: w *= 0.6; th *= 0.7
+    rows.append(sec_ring(c, nrm, Vector((0, 0, 1)), w, th, 2.0, 20))
+  parts.append(mesh_obj(ID + '_stick', bm_loft(rows), _e1_wood(), grain=0))
+  finish_static(parts); info['parts'] += ['stick']
+  e0 = Vector((R * math.sin(a0), R * (1 - math.cos(a0)), 0.0072)); e1 = Vector((R * math.sin(a1), R * (1 - math.cos(a1)), 0.0072))
+  ah = a0 + (a1 - a0) * 0.1; tool_point('hold', (R * math.sin(ah), R * (1 - math.cos(ah)), 0.0072), 'hold', grip_axis=[math.cos(ah), math.sin(ah), 0], grip='throw')   # on the arc, 10 % in from one end
+  tool_point('throw', (0, 0.01, 0.0072), 'throw', tip=list(e1), butt=list(e0), balance=[0.35, 0.65], spin=True)
+  KIND = 'tool'; era_meta(era='I', type='throwing_stick', stable_margin_m=0.005, mass_kg=0.35, front=[0, -1], rest='ground')
+R_['throwing_stick'] = throwing_stick
+
+def hunting_bow():
+  # self bow (era II): 1.55 m ash stave, D section, 32 mm at the grip tapering to 12 mm nocks, sinew string, unstrung
+  # wrap at the grip; three reed arrows with small flint heads and split-feather fletching lie beside it.
+  global KIND; parts = []; L = 1.55; rows = []
+  for j in range(61):
+    t = j / 60; x = -L / 2 + L * t; s = abs(2 * t - 1); y = 0.07 * (1 - (2 * t - 1) ** 2)   # braced curve
+    w = 0.016 * (1 - 0.62 * s ** 1.3) if s > 0.08 else 0.016; th = 0.0105 * (1 - 0.45 * s) if s > 0.08 else 0.0135
+    rows.append(sec_ring((x, y, w), Vector((0, 1, 0)), Vector((0, 0, 1)), th, w, 2.4, 18))
+  parts.append(mesh_obj(ID + '_stave', bm_loft(rows), _e1_wood(), grain=0))
+  parts.append(lashing('grip', -0.05, 0.05, 0.0175, 0.016, 14, mat_once('gripwrap', lambda: flat_mat('rawhide grip wrap', (0.30, 0.21, 0.13), rough=0.7, spec=0.3)), cy=0.07))
+  sw = 0.0015; tipz = 0.016 * 0.38
+  parts.append(mesh_obj(ID + '_string', bm_tube([Vector((-L / 2 + 0.03, 0.002, tipz)), Vector((L / 2 - 0.03, 0.002, tipz))], sw, 6), _e1_sinew()))
+  finish_static(parts); info['parts'] += ['stave', 'grip wrap', 'string']
+  use_point('hold', (0, 0.07, 0.016), 'hold', grip_axis=[1, 0, 0], grip='bow hand')
+  use_point('draw', (0, 0.002, tipz), 'draw', target=ID + '_string', draw_m=0.65, draw_weight_kg=20)
+  use_point('shoot', (0, 0.07, 0.03), 'shoot', arrows='arrow')
+  for k in range(3):
+    y0 = -0.06 - k * 0.03; n = content('arrow%d' % k, 'reed arrow with flint head', 'tool', ['nock', 'shoot', 'retrieve'], ROOT, (-0.36 + k * 0.03, y0, 0.0), (0, 0, 0.03 * (k - 1)))
+    ra = 0.0042
+    mesh_obj(n.name + '_shaft', bm_tube([Vector((0, 0, ra)), Vector((0.76, 0, ra))], ra, 10), mat_once('reed', lambda: flat_mat('reed shaft', (0.30, 0.25, 0.14), rough=0.55, spec=0.35)), parent=n)
+    knapped('arrowhead%d' % k, 0.028, 0.014, 0.004, _e1_flint(), at=(0.755, 0, ra), base=0.1, scars=8, parent=n)
+    for v_ in range(3):   # fletching: three split-feather vanes
+      a = 2 * math.pi * v_ / 3 + 0.5; nrm = Vector((0, math.cos(a), math.sin(a)))
+      vb = bm_extrude_outline([(0.03, 0.0), (0.14, 0.0), (0.13, 0.011), (0.05, 0.009)], -0.0003, 0.0003)
+      for vv in vb.verts: p_ = vv.co.copy(); vv.co = Vector((p_.x, 0, ra)) + nrm * (ra + p_.y) + Vector((0, -nrm.z, nrm.y)) * p_.z
+      bmesh.ops.recalc_face_normals(vb, faces=vb.faces[:])
+      mesh_obj(n.name + '_vane%d' % v_, vb, mat_once('feather', lambda: flat_mat('split feather', (0.12, 0.10, 0.08), rough=0.7, spec=0.3)), parent=n)
+  KIND = 'tool'; era_meta(era='II', type='bow', stable_margin_m=0.005, mass_kg=0.6, front=[0, -1], rest='ground', note='hunting tool, no gore')
+R_['hunting_bow'] = hunting_bow
+
+def flint_sickle():
+  # harvest sickle (era II, first farmers): curved ash haft 420 mm with a groove along its inner edge holding four
+  # retouched flint blade segments set in birch tar; the cutting edge faces the inside of the curve (+y).
+  global KIND; parts = []; r = 0.013; rows = []
+  def c_(t): a = math.radians(-10 + 55 * t ** 1.4); return Vector((0.30 * math.sin(a) + 0.12 * t, 0.16 * (1 - math.cos(a)), r))
+  for j in range(41):
+    t = j / 40; c = c_(t); d = (c_(min(1, t + 0.02)) - c_(max(0, t - 0.02))).normalized(); n = Vector((-d.y, d.x, 0))
+    rr = r * (1.0 if t < 0.4 else 1 - 0.35 * (t - 0.4) / 0.6); rows.append(sec_ring(c, n, Vector((0, 0, 1)), rr, rr * 0.9, 2.0, 18))
+  parts.append(mesh_obj(ID + '_haft', bm_loft(rows), _e1_wood(), grain=0))
+  edges = []
+  for k in range(4):
+    t = 0.48 + k * 0.12; c = c_(t); d = (c_(t + 0.02) - c_(t - 0.02)).normalized(); n = Vector((-d.y, d.x, 0))
+    o = knapped('blade%d' % k, 0.036, 0.022, 0.0055, _e1_flint(), at=(0, 0, 0), base=0.35, scars=6, tip_cut=0.3)
+    M = Matrix.Translation(c + n * (r * 0.55) - d * 0.018) @ Matrix.Rotation(math.atan2(d.y, d.x), 4, 'Z')
+    o.data.transform(M); parts.append(o); edges.append(c + n * (r * 0.55 + 0.010))
+    tr = [sec_ring(c + d * s_ + n * r * 0.5, n, Vector((0, 0, 1)), 0.0042, 0.0050, 2.0, 12) for s_ in np.linspace(-0.019, 0.019, 6)]   # birch tar bedding the segment
+    parts.append(mesh_obj(ID + '_tar%d' % k, bm_loft(tr), _e1_pitch()))
+  finish_static(parts); info['parts'] += ['haft', 'blades', 'tar']
+  tool_point('hold', tuple(c_(0.15)), 'hold', grip_axis=list((c_(0.2) - c_(0.1)).normalized()), grip='power')
+  mid = edges[1]; dm = (edges[2] - edges[1]).normalized()
+  tool_point('cut', tuple(mid), 'cut', edge=[list(edges[1] - dm * 0.006), list(edges[2] + dm * 0.006)], blade_normal=[0, 0, 1], cut_dir=list(Vector((-dm.y, dm.x, 0))))
+  tool_point('reap', tuple(mid), 'reap', crop='grain stalks')
+  KIND = 'tool'; era_meta(era='II', type='sickle', stable_margin_m=0.005, mass_kg=0.3, front=[0, -1], rest='ground')
+R_['flint_sickle'] = flint_sickle

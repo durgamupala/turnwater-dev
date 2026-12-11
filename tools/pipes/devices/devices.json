@@ -367,6 +367,161 @@
     "watch",
     "charge"
    ]
+  },
+  {
+   "id": "throwing_stick",
+   "recipe": "throwing_stick",
+   "name": "hunting throwing stick",
+   "era": "I",
+   "photo_query": "hunting throwing stick | rabbit stick wooden | aboriginal hunting stick non returning",
+   "not": [
+    "a boomerang toy",
+    "a drawing",
+    "a baseball bat"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "toy"
+   ],
+   "control": "wooden_axe",
+   "density": 800,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.85",
+    "MIN_DIST": "0.25",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "throw"
+   ]
+  },
+  {
+   "id": "hunting_bow",
+   "recipe": "hunting_bow",
+   "name": "self bow with arrows",
+   "era": "II",
+   "photo_query": "wooden self bow and arrows | primitive longbow with arrows | traditional wooden bow arrows",
+   "not": [
+    "a compound bow",
+    "an archer",
+    "a crossbow"
+   ],
+   "not_title": [
+    "compound",
+    "logo",
+    "drawing"
+   ],
+   "control": "wooden_axe",
+   "density": 700,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.85",
+    "MIN_DIST": "0.4",
+    "ELEV": "45"
+   },
+   "use": [
+    "hold",
+    "draw",
+    "shoot"
+   ]
+  },
+  {
+   "id": "flint_sickle",
+   "recipe": "flint_sickle",
+   "name": "flint-bladed harvest sickle",
+   "era": "II",
+   "photo_query": "neolithic flint sickle | flint sickle reconstruction | stone age sickle",
+   "not": [
+    "a metal sickle",
+    "a hammer and sickle symbol"
+   ],
+   "not_title": [
+    "logo",
+    "flag",
+    "symbol"
+   ],
+   "control": "wooden_axe",
+   "density": 800,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.25",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "cut",
+    "reap"
+   ]
+  },
+  {
+   "id": "desk_telephone",
+   "recipe": "desk_telephone",
+   "name": "rotary desk telephone",
+   "era": "V",
+   "photo_query": "black rotary telephone | vintage rotary dial phone | old desk telephone",
+   "not": [
+    "a mobile phone",
+    "a payphone",
+    "a person on the phone"
+   ],
+   "not_title": [
+    "logo",
+    "advert"
+   ],
+   "control": "vintage_telephone_wall_clock",
+   "density": 900,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.72"
+   },
+   "use": [
+    "lift",
+    "dial",
+    "listen",
+    "call"
+   ]
+  },
+  {
+   "id": "camera",
+   "recipe": "camera",
+   "name": "interchangeable-lens camera",
+   "era": "VI",
+   "photo_query": "mirrorless camera with lens on table | digital camera with zoom lens | camera body and lens",
+   "not": [
+    "a person holding a camera",
+    "a photo taken by a camera",
+    "a security camera"
+   ],
+   "not_title": [
+    "sample",
+    "logo",
+    "canon",
+    "nikon",
+    "sony",
+    "fujifilm"
+   ],
+   "control": "Camera_01",
+   "density": 900,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.75",
+    "MIN_DIST": "0.25",
+    "ELEV": "35"
+   },
+   "use": [
+    "switch",
+    "shoot",
+    "photo",
+    "zoom"
+   ]
   }
  ]
 }

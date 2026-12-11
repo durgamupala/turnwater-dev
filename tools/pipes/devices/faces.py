@@ -116,5 +116,32 @@ def keycaps(w=2048, h=768):
     for k, ch in enumerate(s): ctext(d, ((k + 1.0 + r * 0.5) * kw + kw * 0.3, (r + 1.5) * kh), ch, font(48), (225, 225, 228))
   save(im, 'keycaps', grain=1.0, blur=0.3)
 
+def camera_view(w=960, h=640):
+  # rear screen of a camera: live view of a coast at dusk with plain framing marks and exposure figures (no brand UI)
+  yy = np.linspace(0, 1, h)[:, None, None]; a = (np.array([60, 90, 140], np.float32) * (1 - yy) + np.array([235, 170, 120], np.float32) * yy) * np.ones((1, w, 1))
+  im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
+  d.polygon([(0, h * 0.62), (w * 0.25, h * 0.5), (w * 0.4, h * 0.58), (w * 0.7, h * 0.45), (w, h * 0.55), (w, h), (0, h)], fill=(52, 60, 58))
+  d.rectangle([0, h * 0.78, w, h], fill=(40, 60, 80))
+  for x, y in ((w * 0.38, h * 0.38), (w * 0.62, h * 0.38), (w * 0.38, h * 0.62), (w * 0.62, h * 0.62)):
+    sx = 1 if x < w / 2 else -1; sy = 1 if y < h / 2 else -1; d.line([(x, y), (x + sx * 30, y)], fill=(255, 255, 255), width=3); d.line([(x, y), (x, y + sy * 30)], fill=(255, 255, 255), width=3)
+  d.rectangle([0, h - 54, w, h], fill=(0, 0, 0)); f = font(30)
+  for k, t in enumerate(('1/250', 'F5.6', 'ISO 200', '+0.3', '[ 742 ]')): d.text((24 + k * 180, h - 44), t, font=f, fill=(240, 240, 240))
+  save(im, 'camera_view', grain=2, blur=0.3)
+
+def phone_dial_card(n=512):
+  # centre card of a rotary dial: a made-up exchange name and number, typed on cream card
+  im = Image.new('RGB', (n, n), (226, 218, 196)); d = ImageDraw.Draw(im)
+  ctext(d, (n / 2, n * 0.40), 'OSSEN 4-2071', font(54, serif=True), (40, 30, 25)); ctext(d, (n / 2, n * 0.60), 'EXCHANGE', font(34), (90, 30, 25))
+  save(im, 'phone_dial_card', grain=3)
+
+def dial_numbers(n=1024):
+  # finger-wheel ring: digits printed around under the holes (1 at top right, clockwise to 0), like every rotary set
+  im = Image.new('RGB', (n, n), (18, 18, 20)); d = ImageDraw.Draw(im); c = n / 2
+  for k in range(10):
+    rr = c * 0.70
+    x = c + rr * math.cos(math.radians(60 - k * 30)); y = c - rr * math.sin(math.radians(60 - k * 30))
+    d.ellipse([x - 58, y - 58, x + 58, y + 58], fill=(236, 232, 220)); ctext(d, (x, y), str((k + 1) % 10), font(70, bold=True), (25, 25, 25))
+  save(im, 'dial_numbers', grain=2)
+
 if __name__ == '__main__':
-  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps()
+  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers()
