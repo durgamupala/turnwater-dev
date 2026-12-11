@@ -140,6 +140,52 @@
    "young_rayed": 0,
    "shape_lumps_km": 2.6,
    "note": "carbon-rich rubble pile between the planets: dark, lumpy, cratered"
+  },
+  "ember_sister": {
+   "kind": "rocky_dusty",
+   "radius_km": 3600,
+   "density_kg_m3": 3900,
+   "orbit_km": 0,
+   "age_gyr": 4.4,
+   "albedo": 0.2,
+   "maria": 0.0,
+   "tint": [
+    1.0,
+    0.6,
+    0.38
+   ],
+   "dark_tint": [
+    1.0,
+    0.7,
+    0.52
+   ],
+   "cap_rgb": [
+    0.66,
+    0.64,
+    0.62
+   ],
+   "seed": 4211,
+   "basins": 4,
+   "young_rayed": 2,
+   "crater_density": 0.5,
+   "eroded": true,
+   "dichotomy_km": 4.0,
+   "rise_km": 6.0,
+   "volcanoes": 5,
+   "rift_km": 6.0,
+   "rift_branches": 3,
+   "cap_lat": 79.0,
+   "atmosphere": {
+    "scale_height_km": 11.0,
+    "dust_tau": 0.22,
+    "haze_rgb": [
+     0.95,
+     0.62,
+     0.4
+    ]
+   },
+   "note": "Veyra's red sister world, next one out from the sun: thin cold air, dust plains, a volcanic rise with great shield volcanoes, a rift canyon, ice caps. Invented, not a copy of any real planet.",
+   "view_yaw_deg": 100
   }
  }
 }
