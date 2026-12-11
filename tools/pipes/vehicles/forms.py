@@ -81,6 +81,7 @@ def travois():
     bar(t, tip, pr * rnd.uniform(0.92, 1.05), 'pine_log', sides=10)
   lash(apex, V3((0, 0, 1)), pr * 1.4)
   USE.append(('pull', apex.x, 0.0, apex.z))
+  feat('shoulder_harness', 'control', apex, does='the crossing rests on a shoulder or a dog harness; lift and walk')
   # platform: two cross bars and sticks lashed across them, in the back third where the poles are widest
   def at(f, s):   # point on pole s at fraction f from tail to apex
     return tail[s].lerp(apex, f)
@@ -148,6 +149,10 @@ def dugout():
   jitter(o, 0.01); log_uv(o); finish(o, 'hull')
   for f in (-0.18, 0.2):   # where people sit and paddle
     USE.append(('sit', f * L_, 0.0, wall + 0.05))
+  # paddle laid across the gunwales (anything lying inside the cavity spoils fit's water-held test and the boat reads upside down)
+  yg = W_ / 2 - wall * 0.6; pd0 = V3((-0.25 * L_, yg, section(-0.5)[1] + 0.02)); pd1 = V3((0.05 * L_, yg, section(0.1)[1] + 0.02)); bar(pd0, pd1, 0.018, 'oak', sides=8)   # resting along one gunwale
+  panel(pd1 + V3((0.25, 0, 0.0)), (0.45, 0.018, 0.13), 'oak', bevel=0.3)
+  feat('paddle', 'control', (pd0 + pd1) / 2, reach_from='sit', does='a leaf-bladed paddle, resting along the gunwale')
   USE.append(('paddle', 0.2 * L_, 0.0, H_)); USE.append(('board', 0.0, W_ / 2, H_ * 0.8))
 
 
@@ -164,6 +169,7 @@ def raft():
     for k in range(n):
       if rnd.random() < 0.8: lash(V3((x, -W_ / 2 + d * (k + 0.5), top)), V3((0, 1, 0)), pr * 0.9)
   USE.append(('stand', 0.0, 0.0, top)); USE.append(('pole', L_ * 0.4, 0.0, top)); USE.append(('board', 0.0, W_ / 2, top))
+  feat('cross_lashing', 'control', V3((L_ * 0.33, 0.0, top)), does='every log lashed to the cross poles; retied as it loosens')
 
 def tube(pts, r0, mat, taper=0.15, seg=10, wide=1.15, tall=0.85):
   """a closed hand-worked rod along a polyline (curved runners): rings of seg points, capped both ends"""
@@ -196,6 +202,10 @@ def sledge():
   bar(tips[0] + V3((-0.02, -rr, 0)), tips[1] + V3((-0.02, rr, 0)), rr * 0.6, 'oak', sides=8)   # bow bar
   lash(tips[0], V3((0, 1, 0)), rr * 0.9); lash(tips[1], V3((0, 1, 0)), rr * 0.9)
   USE.append(('pull', tips[0].x, 0.0, tips[0].z))
+  bm_ = (tips[0] + tips[1]) / 2; re_ = V3((L_ / 2 - 0.45, 0.0, deck + 0.03)); tube([bm_, bm_ + V3((-0.1, 0, 0.02)), re_ + V3((0.12, 0, 0.0)), re_], 0.012, 'hide', taper=0.0, seg=6)   # rawhide pull rope, coiled on the deck
+  for k in range(3): ring(re_ + V3((0, 0, k * 0.022)), 0.11, 0.011, 'hide', seg=24, rseg=5).matrix_world = Matrix.Translation(re_ + V3((0, 0, k * 0.022))) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Translation(-(re_ + V3((0, 0, k * 0.022))))
+  feat('pull_rope', 'control', re_, does='uncoiled and hauled by hand or a shoulder loop')
+  feat('load_lashing', 'control', V3((0.0, 0.0, deck)), does='rawhide thongs tie the load to the deck')
   nb = F.get('bars', 4); cr = rr * 0.6; zc = deck - 0.03 - cr; xb = [xs0 + 0.18 + (L_ * 0.72 - 0.18) * k / (nb - 1) for k in range(nb)]
   for x in xb:
     for sgn in (-1, 1):   # short upright on the runner
@@ -262,6 +272,8 @@ def cart():
     o.data.transform(o.matrix_world); o.matrix_world = mathutils.Matrix()
     for v in o.data.vertices: v.co.y = sgn * (bedW / 2) + (v.co.y - sgn * bedW / 2) * 0.3
   USE.append(('load', x0 + bedL / 2, 0.0, zb + 0.14)); USE.append(('sit', x0 + bedL - 0.15, 0.0, zb + 0.14)); USE.append(('hitch', tip.x, 0.0, tip.z))
+  feat('yoke', 'control', tip + V3((0, 0, 0.06)), does='the yoke rests on the oxen necks, tied by rawhide')
+  feat('axle', 'control', V3((xa, track / 2 + t * 2.0, R)), does='wheels turn on the fixed axle; greased with fat')
 
 
 
