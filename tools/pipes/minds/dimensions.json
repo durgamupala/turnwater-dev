@@ -1,0 +1,18 @@
+{
+ "about": "Other dimensions (catalog 'dimensions', era B Beyond, endgame). A dimension is Veyra's own physics with a few constants changed, nothing else: every look and every rule in it is COMPUTED from those constants by dimensions.py (how people walk and jump, how tall things can stand, how waves move, the sun's and sky's colour, how far a lamp or a shout reaches, how light bends and shifts at speed, which way time's arrow points). No hand-made 'magic' look: if a colour or a motion cannot be derived from the constants, it is not in the dimension. How Veyra's people reach them is the invention engine's job (their own universe/dimension science); this file only fixes what each place is like once reached.",
+ "home": {"g": 9.713, "sun_K": 5772, "air_bar": 1.0, "c_m_s": 299792458.0, "space_dims": 3, "time_rate": 1.0, "arrow": 1},
+ "dimensions": [
+  {"id": "heavy_deep", "why": "a reality where mass pulls harder: what Veyra's builders would face on a far denser world",
+   "g": 34.0, "air_bar": 3.2, "sun_K": 5772},
+  {"id": "drift_reach", "why": "weak pull and a cool red sun: things grow tall and slow, light is amber",
+   "g": 1.9, "air_bar": 0.35, "sun_K": 3300},
+  {"id": "slow_light", "why": "light crawls at a sprinter's pace: colours shift and the world bends when you move",
+   "c_m_s": 14.0},
+  {"id": "four_fold", "why": "one more direction of space: light, sound and pull thin out faster with distance",
+   "space_dims": 4},
+  {"id": "quick_time", "why": "time runs eleven times faster than at home: fires race, plants grow while you watch",
+   "time_rate": 11.0},
+  {"id": "unturners_home", "why": "time's arrow points the other way: smoke gathers into wood, rust turns back to iron, made things come apart into their stuff (the Unturner's power is home here)",
+   "arrow": -1, "sun_K": 9500, "air_bar": 0.6}
+ ]
+}

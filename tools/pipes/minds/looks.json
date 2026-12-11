@@ -1,0 +1,513 @@
+{
+ "about": "How each stuff looks: which photo-scanned surface (Poly Haven, CC0) carries its grain, the mean LINEAR albedo the scan is graded to (real measured values where we have them; metals use the engines' f0_rgb), contrast kept from the scan, roughness, metalness, and the tile size in metres. Scans are made grey first, then scaled to the target, so a scan's own colour never leaks (LESSONS: per-channel gains turned metal noise purple). Dry stuff exports with low specular (qa/low_spec.py). Glass and liquids are clear (transmission).",
+ "scan_dirs": [
+  "tex2k",
+  "../../../assets/pbr_2k",
+  "../invent/tex2k"
+ ],
+ "looks": {
+  "oak": {
+   "scan": "rough_wood",
+   "albedo": [
+    0.16,
+    0.1,
+    0.055
+   ],
+   "contrast": 1.0,
+   "rough": 0.72,
+   "tile_m": 0.8
+  },
+  "pine": {
+   "scan": "rough_wood",
+   "albedo": [
+    0.26,
+    0.17,
+    0.09
+   ],
+   "contrast": 1.0,
+   "rough": 0.72,
+   "tile_m": 0.8
+  },
+  "bark": {
+   "scan": "bark_brown_01",
+   "albedo": null,
+   "rough": 0.85,
+   "tile_m": 1.0
+  },
+  "granite": {
+   "scan": "rock_boulder_dry",
+   "albedo": [
+    0.2,
+    0.19,
+    0.17
+   ],
+   "contrast": 1.0,
+   "rough": 0.8,
+   "tile_m": 1.5
+  },
+  "limestone": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.36,
+    0.33,
+    0.28
+   ],
+   "contrast": 1.0,
+   "rough": 0.85,
+   "tile_m": 1.5
+  },
+  "fired_clay": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.3,
+    0.13,
+    0.065
+   ],
+   "contrast": 0.7,
+   "rough": 0.85,
+   "tile_m": 0.6
+  },
+  "stoneware": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.22,
+    0.17,
+    0.13
+   ],
+   "contrast": 0.5,
+   "rough": 0.6,
+   "tile_m": 0.6
+  },
+  "charcoal": {
+   "scan": "rock_boulder_dry",
+   "albedo": [
+    0.025,
+    0.024,
+    0.023
+   ],
+   "contrast": 1.2,
+   "rough": 0.9,
+   "tile_m": 0.4
+  },
+  "ochre": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.3,
+    0.09,
+    0.035
+   ],
+   "contrast": 0.6,
+   "rough": 0.9,
+   "tile_m": 0.2
+  },
+  "copper": {
+   "scan": "rusty_metal_02",
+   "albedo": "f0",
+   "dim": 0.85,
+   "contrast": 0.25,
+   "rough": 0.38,
+   "metal": 1.0,
+   "tile_m": 0.3
+  },
+  "bronze": {
+   "scan": "rusty_metal_02",
+   "albedo": "f0",
+   "dim": 0.75,
+   "contrast": 0.25,
+   "rough": 0.42,
+   "metal": 1.0,
+   "tile_m": 0.3
+  },
+  "iron": {
+   "scan": "rusty_metal_02",
+   "albedo": "f0",
+   "dim": 0.55,
+   "contrast": 0.45,
+   "rough": 0.55,
+   "metal": 1.0,
+   "tile_m": 0.3
+  },
+  "steel": {
+   "scan": "rusty_metal_02",
+   "albedo": "f0",
+   "dim": 0.8,
+   "contrast": 0.2,
+   "rough": 0.35,
+   "metal": 1.0,
+   "tile_m": 0.3
+  },
+  "tin": {
+   "scan": "rusty_metal_02",
+   "albedo": "f0",
+   "dim": 0.8,
+   "contrast": 0.15,
+   "rough": 0.45,
+   "metal": 1.0,
+   "tile_m": 0.1
+  },
+  "cord": {
+   "scan": "hessian_230",
+   "albedo": [
+    0.3,
+    0.23,
+    0.13
+   ],
+   "contrast": 1.0,
+   "rough": 0.9,
+   "tile_m": 0.1
+  },
+  "bast_fibre": {
+   "scan": "hessian_230",
+   "albedo": [
+    0.3,
+    0.23,
+    0.13
+   ],
+   "contrast": 1.0,
+   "rough": 0.9,
+   "tile_m": 0.1
+  },
+  "leather": {
+   "scan": "brown_leather",
+   "albedo": null,
+   "rough": 0.6,
+   "tile_m": 0.4
+  },
+  "hide": {
+   "scan": "brown_leather",
+   "albedo": [
+    0.2,
+    0.13,
+    0.08
+   ],
+   "contrast": 1.0,
+   "rough": 0.7,
+   "tile_m": 0.4
+  },
+  "glass": {
+   "clear": true,
+   "albedo": [
+    0.92,
+    0.96,
+    0.94
+   ],
+   "rough": 0.02,
+   "ior": 1.52,
+   "name": "glass"
+  },
+  "brine": {
+   "clear": true,
+   "albedo": [
+    0.8,
+    0.9,
+    0.88
+   ],
+   "rough": 0.05,
+   "ior": 1.34,
+   "name": "water_brine"
+  },
+  "seawater": {
+   "clear": true,
+   "albedo": [
+    0.7,
+    0.88,
+    0.86
+   ],
+   "rough": 0.05,
+   "ior": 1.34,
+   "name": "water_sea"
+  },
+  "beeswax": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.5,
+    0.3,
+    0.07
+   ],
+   "contrast": 0.15,
+   "rough": 0.45,
+   "tile_m": 0.2,
+   "name": "wax"
+  },
+  "resin": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.32,
+    0.12,
+    0.02
+   ],
+   "contrast": 0.1,
+   "rough": 0.2,
+   "tile_m": 0.2,
+   "name": "varnish_resin"
+  },
+  "bone": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.36,
+    0.31,
+    0.22
+   ],
+   "contrast": 0.35,
+   "rough": 0.6,
+   "tile_m": 0.3
+  },
+  "rock_salt": {
+   "scan": "rock_boulder_dry",
+   "albedo": [
+    0.36,
+    0.32,
+    0.29
+   ],
+   "contrast": 0.4,
+   "rough": 0.55,
+   "tile_m": 0.5
+  },
+  "salt": {
+   "scan": "rock_boulder_dry",
+   "albedo": [
+    0.5,
+    0.49,
+    0.46
+   ],
+   "contrast": 0.2,
+   "rough": 0.6,
+   "tile_m": 0.2
+  },
+  "obsidian": {
+   "clear": true,
+   "albedo": [
+    0.06,
+    0.06,
+    0.07
+   ],
+   "rough": 0.04,
+   "ior": 1.49,
+   "name": "glass_obsidian"
+  },
+  "flint": {
+   "scan": "rock_boulder_dry",
+   "albedo": [
+    0.1,
+    0.09,
+    0.08
+   ],
+   "contrast": 0.5,
+   "rough": 0.35,
+   "tile_m": 0.2,
+   "name": "flint"
+  },
+  "grass": {
+   "scan": "hessian_230",
+   "albedo": [
+    0.3,
+    0.27,
+    0.12
+   ],
+   "contrast": 1.0,
+   "rough": 0.8,
+   "tile_m": 0.3
+  },
+  "reed": {
+   "scan": "rough_wood",
+   "albedo": [
+    0.4,
+    0.33,
+    0.17
+   ],
+   "contrast": 0.6,
+   "rough": 0.6,
+   "tile_m": 0.4
+  },
+  "honey": {
+   "clear": true,
+   "albedo": [
+    0.6,
+    0.3,
+    0.03
+   ],
+   "rough": 0.1,
+   "ior": 1.49,
+   "name": "wet_honey"
+  },
+  "animal_fat": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.6,
+    0.55,
+    0.42
+   ],
+   "contrast": 0.1,
+   "rough": 0.5,
+   "tile_m": 0.2,
+   "name": "wax_fat"
+  },
+  "tallow": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.62,
+    0.57,
+    0.44
+   ],
+   "contrast": 0.1,
+   "rough": 0.5,
+   "tile_m": 0.2,
+   "name": "wax_tallow"
+  },
+  "sand": {
+   "scan": "rock_boulder_dry",
+   "albedo": [
+    0.42,
+    0.36,
+    0.26
+   ],
+   "contrast": 0.6,
+   "rough": 0.9,
+   "tile_m": 0.3
+  },
+  "shell": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.58,
+    0.54,
+    0.48
+   ],
+   "contrast": 0.35,
+   "rough": 0.5,
+   "tile_m": 0.2
+  },
+  "pyrite": {
+   "scan": "rusty_metal_02",
+   "albedo": [
+    0.55,
+    0.47,
+    0.27
+   ],
+   "contrast": 0.3,
+   "rough": 0.3,
+   "metal": 1.0,
+   "tile_m": 0.1
+  },
+  "lodestone": {
+   "scan": "rock_boulder_dry",
+   "albedo": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "contrast": 0.6,
+   "rough": 0.5,
+   "tile_m": 0.3
+  },
+  "malachite": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.03,
+    0.22,
+    0.1
+   ],
+   "contrast": 0.8,
+   "rough": 0.4,
+   "tile_m": 0.15
+  },
+  "cassiterite": {
+   "scan": "rock_boulder_dry",
+   "albedo": [
+    0.06,
+    0.04,
+    0.03
+   ],
+   "contrast": 0.6,
+   "rough": 0.45,
+   "tile_m": 0.2
+  },
+  "hematite": {
+   "scan": "rock_boulder_dry",
+   "albedo": [
+    0.12,
+    0.05,
+    0.04
+   ],
+   "contrast": 0.6,
+   "rough": 0.5,
+   "tile_m": 0.2
+  },
+  "quicklime": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.7,
+    0.69,
+    0.65
+   ],
+   "contrast": 0.25,
+   "rough": 0.9,
+   "tile_m": 0.3
+  },
+  "lime_mortar": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.55,
+    0.52,
+    0.47
+   ],
+   "contrast": 0.5,
+   "rough": 0.9,
+   "tile_m": 0.5
+  },
+  "soap": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.55,
+    0.48,
+    0.32
+   ],
+   "contrast": 0.1,
+   "rough": 0.45,
+   "tile_m": 0.1,
+   "name": "wax_soap"
+  },
+  "lye": {
+   "clear": true,
+   "albedo": [
+    0.85,
+    0.85,
+    0.8
+   ],
+   "rough": 0.05,
+   "ior": 1.36,
+   "name": "wet_lye"
+  },
+  "plant_ash": {
+   "scan": "rock_boulder_dry",
+   "albedo": [
+    0.22,
+    0.21,
+    0.2
+   ],
+   "contrast": 0.5,
+   "rough": 0.95,
+   "tile_m": 0.2
+  },
+  "clay": {
+   "scan": "rock_face_03",
+   "albedo": [
+    0.25,
+    0.17,
+    0.11
+   ],
+   "contrast": 0.6,
+   "rough": 0.85,
+   "tile_m": 0.5
+  },
+  "glass_black": {
+   "clear": true,
+   "albedo": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "rough": 0.04,
+   "ior": 1.5
+  }
+ }
+}

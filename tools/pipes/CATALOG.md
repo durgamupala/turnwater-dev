@@ -55,8 +55,8 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 | 2 | Air vehicles (`vehicles_air`) | Build more asset pipelines (game paused) | in_progress | - |
 | 2 | Moons, planets, stars (`space_objects`) | needs a new pipeline thread (with Build realistic asset pipelines) | no_pipeline | - |
 | 3 | Space vehicles and stations (`vehicles_space`) | needs a new pipeline thread | no_pipeline | - |
-| 3 | Thinking machines and networks (`minds_networks`) | needs a new pipeline thread | no_pipeline | - |
-| 4 | Other dimensions (`dimensions`) | needs a new pipeline thread | no_pipeline | - |
+| 3 | Thinking machines and networks (`minds_networks`) | Build thinking machines and dimensions pipeline (with Build more asset pipelines (game paused)) | in_progress | - |
+| 4 | Other dimensions (`dimensions`) | Build thinking machines and dimensions pipeline | started | - |
 
 ## Gaps: categories with no pipeline
 
@@ -68,8 +68,6 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 - **Workshop, farm and industrial machines** (P2, needs a new thread): Moving, working machines that make things; needs engine physics (output, fuel, heat). Nobody owns it.
 - **Moons, planets, stars** (P2, needs a new thread): Moons and stars in the sky are needed from era I (sky_weather); full bodies from era VII. Could grow out of planet/ pipeline.
 - **Space vehicles and stations** (P3, needs a new thread): Physics from engines (gravity, propulsion they discovered). Could extend build thread vehicles/ later.
-- **Thinking machines and networks** (P3, needs a new thread): Design: AI and networks follow Veyra's own path. open_invention has cell/wire/lens/compass hooks; mind_invention.py not written. Needs a design-to-3D path with no real photo to copy.
-- **Other dimensions** (P4, needs a new thread): Endgame. Rules come from the engines; no real-photo bar. Plan only for now.
 
 ## Owners
 
@@ -81,6 +79,7 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 - `clothing`: Build clothing and wearables pipeline, branch `(new, 11 Dec)`
 - `electronics_tools`: Build electronics and tools pipeline, branch `(new, 11 Dec)`
 - `people`: Build realistic people pipeline, branch `(new, 11 Dec)`, code `tools/pipes/people`
+- `minds`: Build thinking machines and dimensions pipeline, branch `claude/project-thread-ivk3c9`, code `tools/pipes/minds`
 
 ## World
 
@@ -455,7 +454,7 @@ invent/ (brief, craft.py forms: wheelset, carved vessel, tower). open_invention.
 
 ### Thinking machines and networks (`minds_networks`)
 
-Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P3.
+Owner: Build thinking machines and dimensions pipeline (with Build more asset pipelines (game paused)). Status: **in_progress**. Priority P3.
 
 | Era | Items |
 |---|---|
@@ -466,7 +465,7 @@ Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P3.
 | VI Jetfall | their own minds on light / crystal / living tissue, sky-cables, rock-sound carriers |
 | VII Signal | planet-field networks |
 
-Design: AI and networks follow Veyra's own path. open_invention has cell/wire/lens/compass hooks; mind_invention.py not written. Needs a design-to-3D path with no real photo to copy.
+minds/ (11 Dec): World Clock inventions (open_invention v2 works[].build) -> from_engine.py layout -> physics_gate.py (complete build + working physics: contact, fasteners fit, joint shear, topple, circuits with electrode-potential cells, electromagnet pull, lenses, gears, logic truth tables, sound/sight reach; every claim recomputed) -> build.py glb with real bolts/pins/lashings and graded scans -> sheen/patches/use_gate. 40-day run: 9 of 19 signal/sound/light/wire works pass physics; pod field shots and material photo bar not run yet. Thinking machines proper appear once a people has metals.
 
 
 ## Materials and effects
@@ -518,13 +517,13 @@ Moons and stars in the sky are needed from era I (sky_weather); full bodies from
 
 ### Other dimensions (`dimensions`)
 
-Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P4.
+Owner: Build thinking machines and dimensions pipeline. Status: **started**. Priority P4.
 
 | Era | Items |
 |---|---|
 | B Beyond (Open Sky) | realities with their own rules, the Unturner's home |
 
-Endgame. Rules come from the engines; no real-photo bar. Plan only for now.
+minds/DIMENSIONS.md + dimensions.py: each dimension = Veyra physics with constants changed (g, sun K, air, light speed, space dims, time rate, arrow); walk/jump/fall, tallest pole, waves, rain, sky/sun/sunset colour, lamp reach, Doppler, reverse processes all computed. 6 dimensions incl. the Unturner's home. Plan + rules only; no renders yet.
 
 
 ## Sound
