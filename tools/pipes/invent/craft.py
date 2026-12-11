@@ -636,6 +636,40 @@ if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) wh
   _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4) * (1 - AO_K * (1 - _np.clip(_pa, 0, 1)))
   _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
   print('CRAFT_AO', AO_K, 'mean ao %.3f' % float(_pa.mean()))
+GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship') else '0')))
+if GRIME > 0:   # used machines carry road dust and grime low down and in blotches; clean CG reads as a render (realness z -6..-10)
+  import numpy as _np
+  saved = {}; bb_ = [ob.matrix_world @ __import__('mathutils').Vector(c) for c in ob.bound_box]; z0_ = min(c.z for c in bb_); hg_ = float(F.get('grime_h', 0.45))
+  for m in M.values():
+    nt_ = m.node_tree; out_ = next(nd for nd in nt_.nodes if nd.type == 'OUTPUT_MATERIAL'); saved[m.name] = [l.from_socket for l in out_.inputs['Surface'].links]
+    geo = nt_.nodes.new('ShaderNodeNewGeometry'); geo.name = 'BAKE_GEO'; sep = nt_.nodes.new('ShaderNodeSeparateXYZ'); sep.name = 'BAKE_SEP'; nt_.links.new(geo.outputs['Position'], sep.inputs[0])
+    mr = nt_.nodes.new('ShaderNodeMapRange'); mr.name = 'BAKE_MR'; mr.inputs['From Min'].default_value = z0_; mr.inputs['From Max'].default_value = z0_ + hg_; mr.inputs['To Min'].default_value = 1.0; mr.inputs['To Max'].default_value = 0.0
+    nt_.links.new(sep.outputs['Z'], mr.inputs['Value'])
+    nz = nt_.nodes.new('ShaderNodeTexNoise'); nz.name = 'BAKE_NZ'; nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 6; nt_.links.new(geo.outputs['Position'], nz.inputs['Vector'])
+    cm = nt_.nodes.new('ShaderNodeCombineXYZ'); cm.name = 'BAKE_CM'; nt_.links.new(mr.outputs[0], cm.inputs[0]); nt_.links.new(nz.outputs['Fac'], cm.inputs[1]); nt_.links.new(geo.outputs['Pointiness'], cm.inputs[2])
+    em = nt_.nodes.new('ShaderNodeEmission'); em.name = 'BAKE_EM'; nt_.links.new(cm.outputs[0], em.inputs[0]); nt_.links.new(em.outputs[0], out_.inputs['Surface'])
+  im = bpy.data.images.new('bake_grime', RES, RES, float_buffer=False); im.colorspace_settings.name = 'Non-Color'
+  for m in M.values():
+    t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; t.name = 'BAKE'
+    uvn = m.node_tree.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'bake'; m.node_tree.links.new(uvn.outputs[0], t.inputs[0]); m.node_tree.nodes.active = t
+  bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.bake(type='EMIT', margin=8)
+  for m in M.values():
+    out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL')
+    for nd in list(m.node_tree.nodes):
+      if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
+    for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
+  _g = _np.empty(len(im.pixels), dtype=_np.float32); im.pixels.foreach_get(_g); _g = _g.reshape(-1, 4)
+  low, nzv, cav = _np.clip(_g[:, 0], 0, 1), _np.clip(_g[:, 1], 0, 1), _np.clip(_g[:, 2], 0, 1)
+  blot = _np.clip((nzv - 0.45) * 4, 0, 1)
+  amt = GRIME * _np.clip(0.75 * low ** 1.5 * (0.5 + 0.5 * blot) + 0.25 * blot * 0.4 + 0.5 * _np.clip((0.5 - cav) * 4, 0, 1), 0, 0.85)   # low down, blotchy, and in crevices
+  _c = out_imgs['albedo']; _pc = _np.empty(len(_c.pixels), dtype=_np.float32); _c.pixels.foreach_get(_pc); _pc = _pc.reshape(-1, 4)
+  _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4)
+  dust = _np.array(F.get('grime_colour', (0.16, 0.13, 0.095)), _np.float32)   # dry road dust over dark paint lightens, over pale paint darkens
+  _lin = _lin * (1 - amt[:, None]) + dust[None, :] * amt[:, None]
+  _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
+  _r = out_imgs['rough']; _pr = _np.empty(len(_r.pixels), dtype=_np.float32); _r.pixels.foreach_get(_pr); _pr = _pr.reshape(-1, 4)
+  _pr[:, :3] = _pr[:, :3] * (1 - amt[:, None]) + 0.85 * amt[:, None]; _r.pixels.foreach_set(_pr.ravel()); _r.update()   # dust is matt
+  bpy.data.images.remove(im); print('CRAFT_GRIME', GRIME, 'mean %.3f' % float(amt.mean()))
 METAL = any(m.get('tw_metal', 0) > 0 and m.users > 0 for m in M.values())
 if METAL:   # painted/bare metal parts (wheels, frames): bake a metalness map too (emission = each material's metalness)
   saved = {}

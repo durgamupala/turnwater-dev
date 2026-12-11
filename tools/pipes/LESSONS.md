@@ -239,3 +239,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: on MakeHuman bodies rig.py put the hand mesh 20-27 cm off the wrist bone and gave the whole hand to thumb_03, yet stretch/poke/collapse passed.
 - Cause: shoulder taken from the Quaternius reference height and arm bends undone only in the side plane; the motion gates measure stretch against the bind mesh, so a bad bind is invisible to them.
 - Gate: rig.py 'hand_bind' — centroid of the hand+finger verts within 0.06 m x k of the hand bone line, and no single joint owning > 85% of them. people_man (MakeHuman) 0.275 m / 97% thumb_03 -> FIX; ama (image-to-3D) 0.041 m / 13% -> PASS.
+
+## Clean CG reads as a render (11 Dec, build thread)
+- Problem: crafted vehicles score realness z -6..-10 against a real-scan control at -2.1 on the same backplate.
+- Cause (partly): every surface is showroom-clean; real used machines carry road dust low down, blotches and crevice grime.
+- Fix: craft.py GRIME pass (vehicles default 0.7, spec 'grime', 'grime_h', 'grime_colour'): one EMIT bake of world height band + object-space noise + pointiness, mixed into the baked albedo as dry dust (linear), roughness raised where dusty. Needs the pod photo bar to confirm the realness gain.
