@@ -3,13 +3,14 @@
 # arm L/R, thigh L/R, shin+foot L/R, trunk (pelvis, spine, clavicles, neck, head). Pairs that meet at a joint
 # (upper arm/trunk, thigh/trunk, upper arm/forearm...) are not tested. Depth of a vertex = distance to the nearest
 # surface point of the other part when it lies behind that surface (normal side), searched within 6 cm.
+# Ground: no skin point below the floor by more than TOL (lying, sliding); FIX lifts the pelvis (smoothed).
 # Gate per clip: worst depth (p99.5 over the part's vertices, so a single noisy vertex cannot fail it) <= TOL (1.5 cm):
 # skin that touches (sitting hands on thighs) compresses a little in life; deeper is the limb passing through.
 #   blender -b -P self_hit.py -- BODY_bl.glb MOTION.glb OUT.json [CLIP_PREFIX ...]     env STEP (2), TOL (0.015)
 #   FIX=OUT_MOTION.glb: also repair the failing frames (see fix_frame) and write the clips back with the repair keyed.
 import bpy, sys, os, json, math
 import numpy as np
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
 A = sys.argv[sys.argv.index('--') + 1:]; BODY, MOT, OUT = A[:3]; ONLY = A[3:]
 STEP = int(os.environ.get('STEP', '2')); TOL = float(os.environ.get('TOL', '0.015')); FIX = os.environ.get('FIX')
@@ -74,64 +75,79 @@ def rot_world(bn, R):
   M = Matrix.Translation(h) @ R.to_4x4() @ Matrix.Translation(-h); pb.matrix = arm.matrix_world.inverted() @ M @ arm.matrix_world @ pb.matrix
   bpy.context.view_layer.update()
 def fix_clip(ac):
-  # per frame: turn the offending limb at its root (shoulder / hip) along the surface normal it is pushed out by,
-  # until it is out (<= TOL/2); then smooth the turns over time (no pops) and key them into the clip
+  # per frame: turn the offending limb out along the surface normal it is pushed by (forearm/hand: elbow and shoulder
+  # alternately, shin/thigh: hip), until <= TOL/2; lift the pelvis if skin is under the floor. The solved local
+  # rotations are then smoothed over time (quaternion average, +-SMOOTH frames) so nothing pops, and keyed.
   global PUSH
-  f0, f1 = map(int, ac.frame_range); corr = {}
-  for f in range(f0, f1 + 1):
-    sc.frame_set(f); tot = {}
+  f0, f1 = map(int, ac.frame_range); fr = list(range(f0, f1 + 1)); SOL = {}; touched = set()
+  for f in fr:
+    sc.frame_set(f); tb = set()
     for it in range(12):
-      PUSH = {}; D = depths(posed()); bad = {k: v for k, v in PUSH.items() if v[2] > TOL * 0.5}
+      PUSH = {}; depths(posed()); bad = {k: v for k, v in PUSH.items() if v[2] > TOL * 0.5}
       if not bad: break
       for (a, b), (n, c, d) in bad.items():
-        bn = LIMB(a); h = np.array((arm.matrix_world @ arm.pose.bones[bn].matrix).translation)
-        r = c - h; L = np.linalg.norm(r)
-        if L < 0.05: continue
-        ax = np.cross(r, n); 
-        if np.linalg.norm(ax) < 1e-6: continue
-        ang = min(0.35, (d + 0.006) / L); rv = ax / np.linalg.norm(ax) * ang
-        rot_world(bn, Matrix.Rotation(ang, 3, Vector(ax / np.linalg.norm(ax))))
-        tot[bn] = tot.get(bn, np.zeros(3)) + rv
+        bn = LIMB(a)
+        if a.startswith('fore') and it % 2 == 0: bn = 'lowerarm_' + a[-1]
+        h = np.array((arm.matrix_world @ arm.pose.bones[bn].matrix).translation); r = c - h; L = np.linalg.norm(r)
+        ax = np.cross(r, n)
+        if L < 0.05 or np.linalg.norm(ax) < 1e-6: continue
+        rot_world(bn, Matrix.Rotation(min(0.35, (d + 0.006) / L), 3, Vector(ax / np.linalg.norm(ax)))); tb.add(bn)
     PUSH = None
-    if tot: corr[f] = tot
-  if not corr: return 0
-  bones = sorted({b for t in corr.values() for b in t}); fr = list(range(f0, f1 + 1))
-  for bn in bones:
-    V = np.array([corr.get(f, {}).get(bn, np.zeros(3)) for f in fr]); mag = np.linalg.norm(V, axis=1)
-    k = 6; env = np.array([mag[max(0, i - k):i + k + 1].max() for i in range(len(fr))])   # hold the turn around contact
-    dirs = np.array([V[max(0, i - k):i + k + 1][np.argmax(mag[max(0, i - k):i + k + 1])] for i in range(len(fr))])
-    dn = np.linalg.norm(dirs, axis=1, keepdims=True); dirs = np.where(dn > 0, dirs / np.maximum(dn, 1e-9), 0)
-    g = np.exp(-0.5 * (np.arange(-k, k + 1) / 3.0) ** 2); g /= g.sum()
-    env = np.convolve(np.pad(env, k, mode='edge'), g, 'valid')
-    corr_s = dirs * env[:, None]
-    for f, rv in zip(fr, corr_s):
-      corr.setdefault(f, {})['_s_' + bn] = rv
+    lift = float(-posed()[:, 2].min()) - 0.002
+    if lift > TOL * 0.5:
+      pb = arm.pose.bones['pelvis']; M = arm.matrix_world @ pb.matrix; M.translation.z += lift
+      pb.matrix = arm.matrix_world.inverted() @ M; bpy.context.view_layer.update(); tb.add('pelvis')
+    else: lift = 0.0
+    if os.environ.get('DBG'): print('DBG', ac.name, f, it, sorted(tb))
+    if tb:
+      touched |= tb; SOL[f] = {bn: (arm.pose.bones[bn].rotation_quaternion.copy(), arm.pose.bones[bn].location.copy()) for bn in tb}; SOL[f]['_lift'] = max(lift, 0.0)
+  if not SOL: return 0
+  # original values where a frame needed no turn
+  ORIG = {}
   for f in fr:
-    sc.frame_set(f)
-    for bn in bones:
-      rv = corr[f].get('_s_' + bn, np.zeros(3)); a_ = np.linalg.norm(rv)
-      if a_ > 1e-5: rot_world(bn, Matrix.Rotation(a_, 3, Vector(rv / a_)))
-      pb = arm.pose.bones[bn]; pb.keyframe_insert('rotation_quaternion', frame=f, group=bn)
-  return len(corr)
+    sc.frame_set(f); ORIG[f] = {bn: (arm.pose.bones[bn].rotation_quaternion.copy(), arm.pose.bones[bn].location.copy()) for bn in touched}
+  K = int(os.environ.get('SMOOTH', '3')); g = np.exp(-0.5 * (np.arange(-K, K + 1) / max(K / 2, 1)) ** 2)
+  LF = np.array([SOL.get(f, {}).get('_lift', 0.0) for f in fr]); LF = np.array([LF[max(0, i - K):i + K + 1].max() for i in range(len(fr))])
+  LF = np.convolve(np.pad(LF, K, mode='edge'), g / g.sum(), 'valid'); LF = np.maximum(LF, [SOL.get(f, {}).get('_lift', 0.0) for f in fr])
+  for bn in touched:
+    Qs = []; Ls = []
+    for f in fr:
+      q, l = SOL.get(f, {}).get(bn, ORIG[f][bn]); Qs.append(np.array(q[:])); Ls.append(np.array(l[:]))
+    Qs = np.array(Qs); Ls = np.array(Ls)
+    for i in range(1, len(Qs)):
+      if Qs[i] @ Qs[i - 1] < 0: Qs[i] = -Qs[i]
+    pb = arm.pose.bones[bn]; pb.rotation_mode = 'QUATERNION'
+    for i, f in enumerate(fr):
+      j = np.arange(i - K, i + K + 1).clip(0, len(fr) - 1); q = (Qs[j] * g[:, None]).sum(0); q /= np.linalg.norm(q)
+      pb.rotation_quaternion = Quaternion(q); pb.keyframe_insert('rotation_quaternion', frame=f, group=bn)
+      if bn == 'pelvis':   # lift is in WORLD z (pelvis local axes are not up): original location, then raise
+        pb.location = ORIG[f][bn][1]; bpy.context.view_layer.update()
+        if LF[i] > 0:
+          M = arm.matrix_world @ pb.matrix; M.translation.z += LF[i]; pb.matrix = arm.matrix_world.inverted() @ M; bpy.context.view_layer.update()
+        pb.keyframe_insert('location', frame=f, group=bn)
+  return len(SOL)
 rep = {}
 for ac in list(bpy.data.actions):
   if ONLY and not ac.name.startswith(tuple(ONLY)): continue
   use(arm, ac); f0, f1 = map(int, ac.frame_range); worst = 0.0; wpair = None; badf = []
   for f in range(f0, f1 + 1, STEP):
-    sc.frame_set(f); D = depths(posed())
+    sc.frame_set(f); p_ = posed(); D = depths(p_); g_ = float(-p_[:, 2].min())
+    if g_ > 0.004: D[('body', 'ground')] = g_
     if D:
       k = max(D, key=D.get)
       if D[k] > worst: worst, wpair = D[k], '%s in %s' % k
       if D[k] > TOL: badf.append(f)
-  if FIX and badf:
-    nfix = fix_clip(ac); worst = 0.0; wpair = None; badf2 = []
+  rounds = 0
+  while FIX and badf and rounds < int(os.environ.get('ROUNDS', '3')):
+    rounds += 1; nfix = fix_clip(ac); n0 = len(badf); worst = 0.0; wpair = None; badf = []
     for f in range(f0, f1 + 1, STEP):
-      sc.frame_set(f); D = depths(posed())
+      sc.frame_set(f); p_ = posed(); D = depths(p_); g_ = float(-p_[:, 2].min())
+      if g_ > 0.004: D[('body', 'ground')] = g_
       if D:
         k = max(D, key=D.get)
         if D[k] > worst: worst, wpair = D[k], '%s in %s' % k
-        if D[k] > TOL: badf2.append(f)
-    print('SELFHIT_FIXED', ac.name, nfix, 'frames turned; bad frames', len(badf), '->', len(badf2)); badf = badf2
+        if D[k] > TOL: badf.append(f)
+    print('SELFHIT_FIXED', ac.name, 'round', rounds, nfix, 'frames turned; bad frames', n0, '->', len(badf))
   rep[ac.name] = {'worst_depth_m': round(worst, 4), 'pair': wpair, 'bad_frames': len(badf), 'frames_tested': len(range(f0, f1 + 1, STEP)),
                   'verdict': 'PASS' if worst <= TOL else 'FIX'}
   print('SELFHIT', ac.name, json.dumps(rep[ac.name]))
