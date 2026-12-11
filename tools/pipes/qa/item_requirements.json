@@ -589,6 +589,7 @@
   },
   "spacecraft_lander": {"uses": ["board", "open", "look_out", "climb"], "features": ["hatch", "window", "light", "radio", "landing_legs", "ladder", "air_supply"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}},
   "satellite": {"uses": ["send", "receive", "turn"], "features": ["radio", "solar_power", "antenna"]},
+  "vehicle_rover": {"uses": ["sit", "drive", "steer"], "features": ["seat_belt", "radio", "light"], "contents_any": {"drink": ["water"]}},
   "space_station": {"uses": ["board", "sleep", "eat", "drink", "look_out", "dock", "open"], "features": ["hatch", "window", "light", "radio", "air_supply", "galley", "toilet"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}},
   "spacecraft_crewed": {
    "uses": [
