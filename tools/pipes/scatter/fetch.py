@@ -10,6 +10,24 @@ def get(u, p):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'tidewright-pipeline'}), timeout=300).read())
 ONLY = sys.argv[5].split(',') if len(sys.argv) > 5 else None
+def fix_alpha(i, f, d, gl):
+  from PIL import Image
+  j = json.load(open(gl)); n = 0
+  for k, v in f.items():
+    if not k.lower().endswith('alpha') or '1k' not in v: continue
+    pre = k[:-5].lower()                                   # '' (Alpha) or 'leaves_' (leaves_alpha)
+    rel = 'textures/%s_%sdiff_1k.jpg' % (i, pre); dp = os.path.join(d, rel)
+    if not os.path.exists(dp): continue
+    ap = os.path.join(d, 'textures', '%s_%salpha_1k.png' % (i, pre)); get(v['1k']['png']['url'], ap)
+    im = Image.open(dp).convert('RGB'); a = Image.open(ap).convert('L').resize(im.size); im.putalpha(a)
+    im.save(dp[:-4] + '.png'); n += 1
+    for k_, img in enumerate(j.get('images', [])):
+      if img.get('uri') == rel:
+        img['uri'] = rel[:-4] + '.png'; img.pop('mimeType', None)
+        for m in j.get('materials', []):
+          t = m.get('pbrMetallicRoughness', {}).get('baseColorTexture')
+          if t and j['textures'][t['index']]['source'] == k_: m['alphaMode'] = 'MASK'; m['alphaCutoff'] = 0.5
+  json.dump(j, open(gl, 'w')); print('ALPHA_MERGED', i, n, flush=True)
 for a in L['assets']:
   if ONLY and a['id'] not in ONLY: continue
   if a.get('skip') and not ONLY: print('SKIP', a['id'], a['skip']); continue
@@ -17,6 +35,10 @@ for a in L['assets']:
   g = f['gltf']['1k']['gltf']; d = os.path.join(C, i); src = os.path.join(d, os.path.basename(g['url']))
   get(g['url'], src)
   for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
+  # Poly Haven glTFs point baseColor at the diffuse JPG and never reference the separate alpha map, so leaf cards,
+  # blades and petals imported fully opaque (rectangles; found by the animals/plants thread 11 Dec). Merge each
+  # '<prefix>alpha' map into its '<prefix>diff' texture as an RGBA PNG and point the glTF at it (MASK 0.5).
+  fix_alpha(i, f, d, src)
   raw = os.path.join(OUT, i + '_raw.glb')
   HERE = os.path.dirname(os.path.abspath(__file__))
   if a.get('kind') == 'tree' and not a.get('no_cards'):   # trees: billboard cloud (cards.py), not card thinning

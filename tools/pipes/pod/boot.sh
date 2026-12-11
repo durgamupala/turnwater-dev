@@ -43,7 +43,7 @@ while true; do
   cp $W/src/tools/pipes/pod/queue.txt $W/queue.all
   for b in $(grep -v '^#' $W/src/tools/pipes/pod/branches.txt 2>/dev/null); do
     sl=${b##*/}; d=$W/br/$sl; mkdir -p $W/br
-    if [ -d $d/.git ]; then ( cd $d && git fetch -q --depth 1 origin $b && git reset -q --hard FETCH_HEAD ); else git clone -q --depth 1 -b $b https://github.com/durgamupala/turnwater-dev $d; fi
+    if [ -d $d/.git ]; then ( cd $d && git fetch -q --depth 1 origin $b && git reset -q --hard FETCH_HEAD ); else git clone -q --depth 1 -b $b https://github.com/durgamupala/turnwater-dev $d || rm -rf $d; fi   # missing branch: skip it this pass
     [ -f $d/tools/pipes/pod/queue.d/$sl.txt ] && sed "s#^\([^:#][^:]*\): #$sl.\1: cd $d \&\& export SRC=$d \&\& #" $d/tools/pipes/pod/queue.d/$sl.txt >> $W/queue.all
   done
   ran=0
@@ -56,8 +56,9 @@ while true; do
     ( cd $W && bash -c "$cmd" ) < /dev/null > $W/job-$name.log 2>&1; rc=$?
     echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
     ran=1; idle=0
+    break   # re-read every queue after each job: lines added meanwhile (any branch) run next, not after the whole old pass (11 Dec: p38 sat 40+ min on one branch's batch while new lines waited)
   done < $W/queue.all
   [ $ran = 0 ] && idle=$((idle+1))
   if grep -qx stop $W/src/tools/pipes/pod/queue.txt || [ $idle -gt ${IDLE:-15} ]; then report stopping; runpodctl remove pod $RUNPOD_POD_ID; sleep 600; fi
-  sleep 60
+  [ $ran = 1 ] || sleep 60
 done

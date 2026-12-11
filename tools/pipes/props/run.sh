@@ -3,7 +3,7 @@
 #   bash run.sh RESULTS_DIR [--only id,id] [--cands N] [--model pixal3d|trellis2]
 # For every prop: concept photo -> 3D (generate.py) -> real size + LOD0/1/2 + renders (lod.py, Blender)
 # -> webp textures + meshopt (gltf-transform) -> CLIP quality check (qa/score.py) -> best candidate to final/.
-set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); R=$1; shift
+BP0=$BACKPLATE; set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); R=$1; shift
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"
 mkdir -p $R/props $R/final
 # --shots-only: final/*_bl.glb already there (e.g. copied from a finished pod's results): photo bar + use checks only
@@ -55,8 +55,10 @@ fi
 # natural things made of many natural pieces: built from real scans (props/assemble.py), replacing image-to-3D output
 # (10 Dec: image-to-3D firewood/hearth read as 3D renders beside real photos). props.json "gen": "assemble:RECIPE"
 python3 -c "import json;[print(p['id'],p['gen'].split(':')[1],p.get('tris',12000)) for p in json.load(open('$P/props.json'))['props'] if p.get('gen','').startswith('assemble:') and (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id rec tris; do
+  rm -f $R/final/${id}_bl.glb $R/final/${id}.glb   # a failed build must not leave the OLD model to be judged (qlab7/8 11 Dec: a crash shipped era1v5's quern twice)
   for s in 1 2 3; do
-    TRIS=$((tris * 2)) $W/blender/blender -b -P $P/assemble.py -- $rec ${id} $R/assembled/s$s $s /workspace/scan_cache 2>&1 | grep '^ASSEMBLE' | cut -c1-200 || echo "ASSEMBLE FAIL $id $s"
+    mkdir -p $R/assembled; TRIS=$((tris * 2)) $W/blender/blender -b -P $P/assemble.py -- $rec ${id} $R/assembled/s$s $s /workspace/scan_cache > $R/assembled/${id}_s$s.log 2>&1
+    grep '^ASSEMBLE' $R/assembled/${id}_s$s.log | cut -c1-200; grep -q '^ASSEMBLE_DONE' $R/assembled/${id}_s$s.log || { echo "ASSEMBLE FAIL $id $s"; grep -A4 Traceback $R/assembled/${id}_s$s.log | tail -n 5; }
   done
   [ -f $R/assembled/s1/${id}_bl.glb ] || continue
   cp $R/assembled/s1/${id}_bl.glb $R/final/${id}_bl.glb
@@ -85,8 +87,11 @@ mkdir -p $R/final/shots
 for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb); want $id || continue
   $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_studio.png late_afternoon 640 studio > /dev/null 2>&1
   ev=$(python3 -c "import json;print(next((str(p.get('field_elev','')) for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'),''))")   # props.json field_elev: things photographed from above (querns, hearths)
-  if [ -n "$ev" ]; then UPMASK=1 CAM_ELEV=$ev $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1
-  else UPMASK=1 $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1; fi
+  bp=$(python3 -c "import json;print(next((p.get('backplate','') for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'),''))")   # props.json backplate: where the thing is really found (flint on a stony shore, not orange leaf litter)
+  bp=${bp:-$BP0}; if [ -n "$bp" ]; then export BACKPLATE=$bp; else unset BACKPLATE; fi
+  se=$(python3 -c "import json;print(next((p.get('shot_env','') for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'),''))")   # e.g. GROUND_PATCH=0 where the backplate ground reads better than a graded scan
+  if [ -n "$ev" ]; then env $se UPMASK=1 CAM_ELEV=$ev $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1
+  else env $se UPMASK=1 $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1; fi
 done
 # controls: a REAL scanned object of the same kind (Poly Haven CC0) through the same shot. If the control fails the
 # image-stat checks, the shot/renderer is off, not the asset (10 Dec: every prop read low-contrast vs museum photos)
@@ -109,7 +114,10 @@ PY
 for d in $R/controls/*/; do m=$(basename $d); [ -f $d/$m.gltf ] || continue
   $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $d/$m.gltf $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/control_${m}_studio.png late_afternoon 640 studio > /dev/null 2>&1 || true
   # big outdoor subjects (logs, boulders, fire rings) are photographed where they lie: their control is the field shot
-  UPMASK=1 $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $d/$m.gltf $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
+  bp=$(python3 -c "import json;print(next((p.get('backplate','') for p in json.load(open('$P/props.json'))['props'] if p.get('control')=='$m'),''))")   # the control is shot where its item is
+  bp=${bp:-$BP0}; if [ -n "$bp" ]; then export BACKPLATE=$bp; else unset BACKPLATE; fi
+  se=$(python3 -c "import json;print(next((p.get('shot_env','') for p in json.load(open('$P/props.json'))['props'] if p.get('control')=='$m'),''))")
+  env $se UPMASK=1 $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $d/$m.gltf $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
 done
 python3 - "$P/props.json" "$R" > $R/final/photo_items.json <<'EOF'
 import json, sys, os
@@ -140,8 +148,14 @@ grep -h '^COLOUR' $R/final/colour.log | cut -c1-200 || true
 mkdir -p $R/final/use
 python3 -c "import json;[print(p['id'],p.get('use_check',p.get('use','none')),p.get('density',1000)) for p in json.load(open('$P/props.json'))['props'] if (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id use dens; do
   [ -f $R/final/${id}_bl.glb ] || continue
-  case $use in container|bag|grip|sit|carry) ;; *) continue;; esac
   $W/blender/blender -b -P $(dirname $P)/qa/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb $use $dens $R/final/use/${id}.json 2>&1 | grep '^USE' || echo "USE FAIL $id"
+done
+# real-world rules (qa/world_rules.py, owner 11 Dec): solids never inside solids, rests on the ground, stable, holds water
+mkdir -p $R/final/world
+python3 -c "import json;[print(p['id'],p.get('use_check',p.get('use','none'))) for p in json.load(open('$P/props.json'))['props'] if (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id use; do
+  [ -f $R/final/${id}_bl.glb ] || continue
+  case $use in container|bag) k=container;; *) k=item;; esac
+  BLENDER_CMD=$W/blender/blender $W/blender/blender -b -P $(dirname $P)/qa/world_rules.py -- $R/final/world/${id}.json $R/final/${id}_bl.glb $k 2>&1 | grep '^WORLD_RULES' || echo "WORLD_RULES ERROR $id"
 done
 # ONE checklist (tools/pipes/ITEM_CHECKLIST.md): own uses + contents into the glb root tw, then every shared gate's
 # result per item into final/verdict/<id>.json and qa/use_gate.py as the last word (only USE_GATE PASS is shown)
@@ -171,6 +185,7 @@ for p in cfg['props']:
   dl = J('%s/final/delight/%s.json' % (R, i)); ims = dl.get('images', []) if isinstance(dl, dict) else (dl or [])
   v['patches'] = (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else ('PASS' if ims and all(x.get('patches_after', 1) <= 0.005 for x in ims) else None))
   u = J('%s/final/use/%s.json' % (R, i)); v['use'] = (u.get('verdict') if isinstance(u, dict) else None)
+  w_ = J('%s/final/world/%s.json' % (R, i)); v['world'] = (w_.get('verdict') if isinstance(w_, dict) else None)
   json.dump(v, open('%s/final/verdict/%s.json' % (R, i), 'w'), indent=1)
   subprocess.run(['python3', Q + '/use_gate.py', '%s/final/%s.glb' % (R, i), '--type', p.get('type', '_default'), '--verdict', '%s/final/verdict/%s.json' % (R, i), '--json', '%s/final/verdict/%s.use_gate.json' % (R, i)])
 EOF

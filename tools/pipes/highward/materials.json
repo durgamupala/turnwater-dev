@@ -1,0 +1,10 @@
+{"about": "Poly Haven (CC0 1.0) 2k scans for Highward parts, fetched with materials/fetch.py (white-patch gate). Real materials only: Highward is future, but built from things that exist.",
+ "materials": [
+  {"id": "blue_metal_plate", "size": 2048, "use": "painted aluminium body panels (greyed and re-tinted by forms _mat target)"},
+  {"id": "metal_plate_02", "size": 2048, "use": "brushed stainless / anodised aluminium trim, rails, frames"},
+  {"id": "smooth_concrete_floor", "size": 2048, "use": "polished cast stone decks, platform keels"},
+  {"id": "terrazzo_tiles", "size": 2048, "use": "station and cabin floors"},
+  {"id": "concrete_panels", "size": 2048, "use": "precast facade/keel panels"},
+  {"id": "anti_slip_concrete", "size": 2048, "use": "walkway edges, bridge landings"},
+  {"id": "rubber_tiles", "size": 2048, "use": "cabin floor, seals"}
+ ]}

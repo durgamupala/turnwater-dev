@@ -32,6 +32,12 @@ The owner set this list on 11 Dec. An item ships only when every line holds. The
 - [ ] Not pasted (qa/paste_gate.py): it has contact shadow, the same focus as the ground beside it, grain, and a broken base edge.
 - [ ] No white patches in its textures (qa/patches.py).
 - [ ] The geometry use check passes (the pipeline's use check).
+- [ ] Real-world rules (qa/world_rules.py, verdict key `world`, missing = FAIL): no solid passes through another in any
+      pose or motion frame (qa/penetrate.py: hands in thighs, limbs through body, items in furniture or ground), it rests
+      on its support (no floating, not sunk), it stays standing under gravity, walls stop a walker and doors open before
+      anyone passes (buildings), liquids stay in containers.
+- [ ] No visible defects (qa/defects.py, being calibrated 11 Dec): hands, faces, hair, shoes, garment type, pose,
+      white patches, floating, pasted, interpenetration, judged by a vision model against real photos.
 
 ## 4. Shown to the owner
 - [ ] Only items whose use_gate result is PASS are shown. Ours is shown large, beside real photos, with an honest note.

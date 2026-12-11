@@ -1,0 +1,55 @@
+{
+ "images": [
+  {
+   "image": "island_tree_03_diff_1k",
+   "material": "island_tree_03",
+   "median_l": 0.1679,
+   "blotch_before": 0.0053,
+   "blotch_after": 0.0052,
+   "patches_before": 0.0,
+   "patches_after": 0.0,
+   "glare_texels": 0.0002
+  },
+  {
+   "image": "island_tree_03_branches_diff_1k",
+   "material": "island_tree_03_branches",
+   "median_l": 0.1313,
+   "blotch_before": 0.0017,
+   "blotch_after": 0.0017,
+   "patches_before": 0.0,
+   "patches_after": 0.0,
+   "glare_texels": 0.0
+  },
+  {
+   "image": "atlas",
+   "material": "island_tree_03_cards",
+   "median_l": 0.1101,
+   "blotch_before": 0.0,
+   "blotch_after": 0.0,
+   "patches_before": 0.0,
+   "patches_after": 0.0,
+   "glare_texels": 0.0
+  }
+ ],
+ "materials": [
+  {
+   "material": "island_tree_03",
+   "metallic": 0.0,
+   "gloss_before": 0.0,
+   "rough_floor": 0.45
+  },
+  {
+   "material": "island_tree_03_branches",
+   "metallic": 0.0,
+   "gloss_before": 0.0,
+   "rough_floor": 0.45
+  },
+  {
+   "material": "island_tree_03_cards",
+   "metallic": 0.0
+  }
+ ],
+ "blotch_max_after": 0.0052,
+ "patches_max_after": 0.0,
+ "verdict": "PASS"
+}

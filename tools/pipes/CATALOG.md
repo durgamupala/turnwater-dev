@@ -31,13 +31,14 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 | 1 | Ground surfaces and biomes (`ground_biomes`) | Build realistic asset pipelines | in_progress | - |
 | 1 | Water: sea, shore, rivers, lakes (`water`) | Build realistic asset pipelines | in_progress | - |
 | 1 | Sky, light and weather (`sky_weather`) | Build realistic asset pipelines | in_progress | - |
+| 1 | Life and behaviour, people and animals (`life_behaviour`) | Build life and behaviour pipeline | in_progress | - |
 | 1 | Plants, trees and crops (`plants`) | Build animals and plants pipeline (with Build realistic asset pipelines) | started | - |
 | 1 | Animals (`animals`) | Build animals and plants pipeline | started | - |
 | 1 | People bodies, faces and hair (`people`) | Build realistic people pipeline (with Build more asset pipelines (game paused)) | started | - |
 | 1 | Motion and animation (`motion`) | Build realistic people pipeline (with Build more asset pipelines (game paused)) | started | - |
 | 1 | Clothing and wearables (`clothing`) | Build clothing and wearables pipeline | started | - |
 | 1 | Enterable buildings and interiors (`buildings`) | Build enterable buildings pipeline (with Build realistic asset pipelines, Build household items pipeline) | in_progress | - |
-| 1 | Highward sky-city and future tech (`highward`) | needs a new pipeline thread | no_pipeline | - |
+| 1 | Highward sky-city and future tech (`highward`) | Build Highward sky-city pipeline | started | sky-tram cabin, glass bridge, paper glider: fit + physics + use_gate PASS locally (11 Dec); photo gates on pod hw1 |
 | 1 | Household items (`household`) | Build household items pipeline (with Build realistic asset pipelines) | in_progress | tv: photo bar PASS in room shot (hh run, not yet full use_gate) |
 | 1 | Small props and trade goods (`small_props`) | Build realistic asset pipelines | in_progress | - |
 | 1 | Tools and hand gear (`tools`) | Build electronics and tools pipeline (with Build realistic asset pipelines) | started | - |
@@ -53,21 +54,19 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 | 2 | Workshop, farm and industrial machines (`industry`) | Build infrastructure and machines pipeline | started | - |
 | 2 | Water vehicles (`vehicles_water`) | Build more asset pipelines (game paused) | in_progress | - |
 | 2 | Air vehicles (`vehicles_air`) | Build more asset pipelines (game paused) | in_progress | - |
-| 2 | Moons, planets, stars (`space_objects`) | needs a new pipeline thread (with Build realistic asset pipelines) | no_pipeline | - |
-| 3 | Space vehicles and stations (`vehicles_space`) | needs a new pipeline thread | no_pipeline | - |
-| 3 | Thinking machines and networks (`minds_networks`) | needs a new pipeline thread | no_pipeline | - |
-| 4 | Other dimensions (`dimensions`) | needs a new pipeline thread | no_pipeline | - |
+| 2 | Moons, planets, stars (`space_objects`) | Build space and planets pipeline | in_progress | - |
+| 3 | Space vehicles and stations (`vehicles_space`) | Build space and planets pipeline | in_progress | - |
+| 3 | Thinking machines and networks (`minds_networks`) | Build thinking machines and dimensions pipeline (with Build more asset pipelines (game paused)) | in_progress | - |
+| 4 | Other dimensions (`dimensions`) | Build thinking machines and dimensions pipeline | started | - |
 
 ## Gaps: categories with no pipeline
 
-- **Highward sky-city and future tech** (P1, needs a new thread): FIRST RELEASE needs the playable Fall of Highward. Nothing real-photo exists for it: needs its own bar (real architecture/engineering references + engine physics), and an un-invent sequence (newest to oldest material).
+- **Highward sky-city and future tech** (P1, started 11 Dec: thread Build Highward sky-city pipeline, tools/pipes/highward, see highward/README.md): FIRST RELEASE needs the playable Fall of Highward. Nothing real-photo exists for it: needs its own bar (real architecture/engineering references + engine physics), and an un-invent sequence (newest to oldest material).
 - **Effects: fire, smoke, dust, time powers** (P1, needs a new thread): Era I chapter 4 (The Spark) and the prologue depend on fire, lightning and time-power effects. Nobody owns them.
 - **Sound: ambience, foley, voices** (P1, needs a new thread): ITEM_CHECKLIST wants working music in cars etc.; every use verb needs a sound. No pipeline or real-recording bar yet.
 - **Ruins, monuments and wonders** (P2, proposed for Build enterable buildings pipeline): Aged/decayed variants of any building + one-off wonders. Proposed for buildings thread.
-- **Moons, planets, stars** (P2, needs a new thread): Moons and stars in the sky are needed from era I (sky_weather); full bodies from era VII. Could grow out of planet/ pipeline.
-- **Space vehicles and stations** (P3, needs a new thread): Physics from engines (gravity, propulsion they discovered). Could extend build thread vehicles/ later.
-- **Thinking machines and networks** (P3, needs a new thread): Design: AI and networks follow Veyra's own path. open_invention has cell/wire/lens/compass hooks; mind_invention.py not written. Needs a design-to-3D path with no real photo to copy.
-- **Other dimensions** (P4, needs a new thread): Endgame. Rules come from the engines; no real-photo bar. Plan only for now.
+- **Moons, planets, stars** (P2, owned by Build space and planets pipeline since 11 Dec): Moons and stars in the sky are needed from era I (sky_weather); full bodies from era VII. Code: space/ (body_maps, gates, render_body with the real Moon as control, stars, giants).
+- **Space vehicles and stations** (P3, owned by Build space and planets pipeline since 11 Dec): Physics from engines (gravity, propulsion they discovered). Code: space/rocket.py designs craft from propulsion physics as invention assemblies (invent/assembly.py).
 
 ## Owners
 
@@ -75,11 +74,13 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 - `build`: Build more asset pipelines (game paused), branch `claude/project-thread-hukg42`, code `tools/pipes/vehicles`, `tools/pipes/invent`, `tools/pipes/people/rig.py`
 - `works`: Build infrastructure and machines pipeline, branch `claude/project-thread-an5ipy`, code `tools/pipes/works`
 - `household`: Build household items pipeline, branch `claude/project-thread-j3sr4e`, code `tools/pipes/household`
+- `highward`: Build Highward sky-city pipeline, branch `claude/project-thread-4pjhwi`, code `tools/pipes/highward`
 - `buildings`: Build enterable buildings pipeline, branch `(new, 11 Dec)`, code `tools/pipes/buildings`
 - `animals_plants`: Build animals and plants pipeline, branch `(new, 11 Dec)`
 - `clothing`: Build clothing and wearables pipeline, branch `(new, 11 Dec)`
 - `electronics_tools`: Build electronics and tools pipeline, branch `(new, 11 Dec)`
 - `people`: Build realistic people pipeline, branch `(new, 11 Dec)`, code `tools/pipes/people`
+- `minds`: Build thinking machines and dimensions pipeline, branch `claude/project-thread-ivk3c9`, code `tools/pipes/minds`
 
 ## World
 
@@ -151,6 +152,19 @@ sky/ (Poly Haven puresky day cycle, era night skies, sun yaw). Volumetric storms
 
 
 ## Living
+
+### Life and behaviour (people and animals) (`life_behaviour`)
+
+Owner: Build life and behaviour pipeline (with people, animals). Status: **in_progress**. Priority P1.
+
+| Era | Items |
+|---|---|
+| I | camp daily routines from needs, body clock, light and food; moods, quarrels, friendships, grief; families, births, ageing, deaths over centuries; skills by practice (camp tinkering drives the open invention engine, discoveries credited to people); crowd walking (collision-free speed model); herds (grazing, watch, flight, fission-fusion, seasonal moves) and wolf packs |
+| II | villages, markets, trade, work roles |
+| IV | towns, crowds, shifts and clocks |
+| VII | cities, people traffic, screens and networks in daily life |
+
+agole claude/project-thread-vm8lds tools/turnwater/life (run.sh -> verdict.json). Checked against field data: forager sleep and time use, Gurven & Kaplan mortality, natural fertility, Weidmann crowds, Koster skill ages, red deer/horse/wolf ethology. Clips from people (cmu_motion.json) and nature (species.json extra_clips). Extra gates: life/checks.py behaviour verdict, life/anim.py clip coverage.
 
 ### Plants, trees and crops (`plants`)
 
@@ -426,7 +440,7 @@ Era I chapter 4 needs a flyable future glider for the round-planet glimpse (prio
 
 ### Space vehicles and stations (`vehicles_space`)
 
-Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P3.
+Owner: Build space and planets pipeline. Status: **in_progress**. Priority P3.
 
 | Era | Items |
 |---|---|
@@ -434,7 +448,7 @@ Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P3.
 | VIII Highward Returns | orbital stations |
 | B Beyond (Open Sky) | moon landers, interplanetary ships, dimension-door craft |
 
-Physics from engines (gravity, propulsion they discovered). Could extend build thread vehicles/ later.
+Physics from engines (gravity, propulsion they discovered). Code: space/rocket.py designs craft from propulsion physics as invention assemblies (invent/assembly.py).
 
 ### Open inventions from the World Clock (`inventions_open`)
 
@@ -454,7 +468,7 @@ invent/ (brief, craft.py forms: wheelset, carved vessel, tower). open_invention.
 
 ### Thinking machines and networks (`minds_networks`)
 
-Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P3.
+Owner: Build thinking machines and dimensions pipeline (with Build more asset pipelines (game paused)). Status: **in_progress**. Priority P3.
 
 | Era | Items |
 |---|---|
@@ -465,7 +479,7 @@ Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P3.
 | VI Jetfall | their own minds on light / crystal / living tissue, sky-cables, rock-sound carriers |
 | VII Signal | planet-field networks |
 
-Design: AI and networks follow Veyra's own path. open_invention has cell/wire/lens/compass hooks; mind_invention.py not written. Needs a design-to-3D path with no real photo to copy.
+minds/ (11 Dec): World Clock inventions (open_invention v2 works[].build) -> from_engine.py layout -> physics_gate.py (complete build + working physics: contact, fasteners fit, joint shear, topple, circuits with electrode-potential cells, electromagnet pull, lenses, gears, logic truth tables, sound/sight reach; every claim recomputed) -> build.py glb with real bolts/pins/lashings and graded scans -> sheen/patches/use_gate. 40-day run: 9 of 19 signal/sound/light/wire works pass physics; pod field shots and material photo bar not run yet. Thinking machines proper appear once a people has metals.
 
 
 ## Materials and effects
@@ -505,7 +519,7 @@ Era I chapter 4 (The Spark) and the prologue depend on fire, lightning and time-
 
 ### Moons, planets, stars (`space_objects`)
 
-Owner: needs a new pipeline thread (with Build realistic asset pipelines). Status: **no_pipeline**. Priority P2.
+Owner: Build space and planets pipeline. Status: **in_progress**. Priority P2.
 
 | Era | Items |
 |---|---|
@@ -513,17 +527,17 @@ Owner: needs a new pipeline thread (with Build realistic asset pipelines). Statu
 | VII Signal | star system map, moons up close |
 | B Beyond (Open Sky) | sister planets, asteroids, rings, nebulae, the wider galaxy |
 
-Moons and stars in the sky are needed from era I (sky_weather); full bodies from era VII. Could grow out of planet/ pipeline.
+Moons and stars in the sky are needed from era I (sky_weather); full bodies from era VII. Code: space/ (body_maps, gates, render_body with the real Moon as control, stars, giants).
 
 ### Other dimensions (`dimensions`)
 
-Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P4.
+Owner: Build thinking machines and dimensions pipeline. Status: **started**. Priority P4.
 
 | Era | Items |
 |---|---|
 | B Beyond (Open Sky) | realities with their own rules, the Unturner's home |
 
-Endgame. Rules come from the engines; no real-photo bar. Plan only for now.
+minds/DIMENSIONS.md + dimensions.py: each dimension = Veyra physics with constants changed (g, sun K, air, light speed, space dims, time rate, arrow); walk/jump/fall, tallest pole, waves, rain, sky/sun/sunset colour, lamp reach, Doppler, reverse processes all computed. 6 dimensions incl. the Unturner's home. Plan + rules only; no renders yet.
 
 
 ## Sound

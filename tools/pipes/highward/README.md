@@ -1,0 +1,56 @@
+# Highward sky-city and future tech (catalog `highward`, P1)
+
+Owner thread: **Build Highward sky-city pipeline** (branch `claude/project-thread-4pjhwi`, code `tools/pipes/highward`).
+Prologue "The Unmaking of Highward": a sky-city 2 km above the clouds that un-invents itself, newest things first.
+
+## The rule: future, but real
+Highward is Veyra's peak era, so nothing in it has a real photo. It still has to read as a photograph, so every item is
+built from materials and engineering that exist and is judged three ways:
+1. **Real-photo bar on its nearest real cousin** (spec `photo.query`): sky-tram cabin vs aerial-tram/cable-car cabins,
+   glass bridge vs glass skywalks, paper glider vs paper aeroplanes. Same shot, same real-scan control, same gates as
+   every other pipeline (photo, colour, top, sheen, paste, patches, use_gate).
+2. **Real physics** (`physics.py`, run inside `vehicles/fit_vehicle.py`): ISA air at altitude, real steel/aluminium/glass,
+   design limits (deflection <= span/360, first vertical frequency >= 3 Hz, handrail >= 1.10 m, clear width >= 2.4 m,
+   headroom >= 2.10 m, payload >= people x 80 kg, balance ahead of the wing centre). With `ENGINES=<veyra-engines-1128
+   tools/veyra>` the same numbers also come from the 68 engines (physics.isa/air_density, structures.beam_deflection).
+3. **The one invented thing is named and bounded**: Highward lifts on vacuum cells of a Veyra *lift mineral* (strong and
+   stiff enough to hold vacuum; real_basis = needs_research). Lift = air density x cell volume, nothing else, so every
+   lifted thing must show enough cell volume for its mass (`hull_volume_needed_m3` in fit.json: the sky-tram's hull must
+   displace ~10,700 m3 at 2,000 m).
+
+## Items (specs/)
+| id | what | status |
+|---|---|---|
+| hw_skytram_cabin | 9.6 m gondola, wrap-round tinted glazing, sliding doors both sides, benches, poles, screens, intercom, rope brake, lift-cell belly, roof carriage + hull coupling | fit + physics + use_gate PASS locally; pod gates hw1 |
+| hw_glass_bridge | 24 m span, two 1.1 m steel box girders, laminated glass floor + balustrades, lit stainless handrail, cast-stone landings | fit + physics PASS (45 mm, 3.6 Hz) after the gate failed the 0.9 m girders; pod gates hw1 |
+| hw_paper_glider | Ira's paper glider, one 80 gsm A4 sheet | fit + physics PASS; pod gates hw1 |
+
+Next (catalog order): lift hull for the sky-tram, district island (lift-cell keel + deck), tower with un-invent states
+(glass curtain wall -> steel frame -> timber -> stone), plazas, sky-skiff, Highward flat (enterable, with household's
+un-invent chains: wall screen -> radio -> drum, fridge -> icebox -> clay jar, lights -> oil lamp -> dark).
+
+## Run
+    bash tools/pipes/highward/run.sh RESULTS_DIR [id ...]        # on a pipeline pod (queue: pod/queue.d/project-thread-4pjhwi.txt)
+Local CPU check of build + fit (bpy 4.5 venv): `python invent/craft.py -- ITEM.json public/tex/pbr raw.glb 1 1024`, then
+props/lod.py (KEEP_POSE=1) and vehicles/fit_vehicle.py with USE_JSON=raw.use.json.
+
+## Shared changes this pipeline made (used by everyone)
+- `invent/craft.py`: materials flagged `tw_clear` (real glass) stay out of the bake and ship as real glass (KHR
+  transmission, IOR 1.52) in a second material slot; a material-ID map `raw_N.matid.png` is baked beside every
+  multi-material craft.
+- `qa/delight.py`: `MATID=` judges white patches per material region (stainless next to dark paint is not a patch);
+  real clear glass is never roughness-floored.
+- `vehicles/fit_vehicle.py`: runs `highward/physics.py` for `fit.forms == "highward"`; sound cue `intercom`.
+- `qa/item_requirements.json`: types skytram, footbridge, paper_glider.
+
+Scans (Poly Haven, CC0 1.0, white-patch gate PASS): blue_metal_plate, metal_plate_02, smooth_concrete_floor,
+terrazzo_tiles, concrete_panels, anti_slip_concrete, rubber_tiles (`materials.json`, `tex2k/`).
+
+## Added 11 Dec afternoon
+| item | real cousin (photo bar) | physics gate |
+|---|---|---|
+| hw_lift_hull | rigid airship | vacuum-cell lift at 2,000 m ISA vs hull + carried load (17,871 m3, spare 1,756 kg) |
+| hw_sky_skiff | eVTOL / ducted-fan aircraft | momentum-theory hover power, disk loading <= 1500 N/m2, hover >= 20 min (25.6) |
+| hw_mooring_mast | airship mooring mast | hull broadside gust pull (142 kN at 25 m/s), leg stress/buckling, head sway <= H/200 (30 mm), rail, rungs every 0.3 m |
+
+Shots: bridges and other spans set `photo.gap` (prop_shot GAP): the span is photographed between real scanned cliffs.

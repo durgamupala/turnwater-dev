@@ -1,0 +1,59 @@
+#!/bin/bash
+# minds: the shared gates that need a GPU pod and Commons photos, on run.sh output. Inventions are never compared
+# with known objects (owner 11 Dec): only their MATERIALS go against real photos (close-up crops of each surface vs
+# real close-ups of that stuff), plus object colour vs that stuff, tops, and not-pasted in a real photographed place.
+#   bash tools/pipes/minds/pod_gates.sh RUN_DIR          (RUN_DIR = run.sh OUT; items with a built <id>.glb)
+# Writes <id>/shot.png (studio), field.png (+ .up.png), crop_*.png, and updates <id>/verdict.json with
+# photo (material crops), colour, top, paste, then use_gate (the item checklist).
+set -u
+H=$(cd "$(dirname "$0")" && pwd); Q=$H/../qa; P=$H/../invent; R=$1; BL=${BLENDER:-$([ -x /workspace/blender/blender ] && echo /workspace/blender/blender || echo blender)}
+SRC=${SRC:-$(cd $H/../../.. && pwd)}
+for s in $H/*.py; do python3 -m py_compile $s || exit 1; done
+for d in $R/*/; do
+  id=$(basename $d); g=$d/$id.glb; [ -f $g ] || continue
+  $BL -b -P $Q/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id"
+  UPMASK=1 $BL -b -P $Q/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
+  $BL -b -P $P/crops.py -- $g $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"
+  echo "SHOTS $id $(ls $d/*.png 2>/dev/null | wc -l) images"
+done
+# real close-up photos of each item's main stuff (the part with the most surface)
+python3 - $R $H > $R/photo_items.json <<'PY'
+import json, sys, os, glob
+R, H = sys.argv[1:3]; sys.path.insert(0, H); import shapes as S
+Q = json.load(open(os.path.join(H, 'looks.json'))).get('photo_query', {})
+out = []
+for d in sorted(glob.glob(R + '/*/design.json')):
+  D = json.load(open(d)); i = D['id']; area = {}
+  for p in D['parts']:
+    he = S.half_extent_local(p['shape']['kind'], {k: v for k, v in p['shape'].items() if k != 'kind'}); a = 8 * (he[0] * he[1] + he[1] * he[2] + he[0] * he[2])
+    area[p['material']] = area.get(p['material'], 0) + a
+  m = max(area, key=area.get); q = Q.get(m, '%s surface close up' % m.replace('_', ' '))
+  crops = sorted(glob.glob('%s/%s/crop_*.png' % (R, i)))
+  if crops: out.append({'id': 'crops_' + i, 'query': q, 'n': 24, 'renders': crops, 'stuff': m})
+print(json.dumps(out))
+PY
+for t in 1 2 3; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; sleep $((t * 120)); done
+grep -h "^PHOTO_REF" $R/photo_ref.log || true
+python3 -c "
+import json,sys,glob; R=sys.argv[1]; it=json.load(open(R+'/photo_items.json'))
+print(json.dumps([{'id': x['id'][6:], 'query': x['query'], 'renders': glob.glob('%s/%s/shot.png' % (R, x['id'][6:])), 'tops': glob.glob('%s/%s/field.png' % (R, x['id'][6:])), 'glbs': glob.glob('%s/%s/*.glb' % (R, x['id'][6:]))} for x in it]))" $R > $R/colour_items.json
+python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
+python3 - $R $Q <<'PY'
+import json, sys, os, glob
+R, Q = sys.argv[1:3]; sys.path.insert(0, Q); import paste_gate as pg, use_gate as ug
+ph = json.load(open(R + '/photo/photo_ref.json')) if os.path.exists(R + '/photo/photo_ref.json') else {}
+col = json.load(open(R + '/photo/colour.json')) if os.path.exists(R + '/photo/colour.json') else {}
+for vf in sorted(glob.glob(R + '/*/verdict.json')):
+  d = os.path.dirname(vf); i = os.path.basename(d); v = json.load(open(vf))
+  cr = ph.get('crops_' + i, {}); rs = cr.get('renders', [])
+  v['photo'] = 'PASS' if rs and all(x.get('verdict') == 'PASS' for x in rs) else ('NO_REFS' if cr.get('verdict') == 'NO_REFS' else 'FAIL' if rs else None)
+  c = col.get(i, {}); rr = c.get('renders') or []; tp = c.get('tops') or []
+  v['colour'] = c.get('verdict') if c.get('verdict') == 'NO_REFS' else ('PASS' if rr and all(x['verdict'] == 'PASS' for x in rr) else 'FAIL' if rr else None)
+  v['top'] = 'PASS' if tp and all(x.get('verdict') == 'PASS' for x in tp) else 'FAIL' if tp else None
+  f = d + '/field.png'
+  if os.path.exists(f + '.up.png'): v['paste'] = pg.check(f).get('verdict')
+  g = glob.glob(d + '/*.glb')
+  if g: r = ug.check(g[0], 'invention', v); v['use_gate'] = r['verdict']; v['use_gate_fails'] = r['fails']
+  json.dump(v, open(vf, 'w'), indent=1)
+  print('POD_VERDICT', i, json.dumps({k: v.get(k) for k in ('physics', 'photo', 'colour', 'top', 'sheen', 'paste', 'patches', 'use_gate')}))
+PY

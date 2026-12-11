@@ -191,7 +191,7 @@
      ]
     }
    ],
-   "use_check": "container"
+   "use_check": "grind"
   },
   {
    "id": "firewood",
@@ -218,7 +218,7 @@
    "size": 0.5,
    "tris": 2500,
    "prompt": "a primitive leather water skin bag sewn from goat hide, bulging with water, tied neck with a cord and a carrying thong",
-   "photo_query": "leather water bag | goatskin water bag | waterskin | leather water skin",
+   "photo_query": "goatskin water bag | guerba goatskin | mashak water bag | animal skin water bag | bota bag",
    "use": "bag",
    "density": 950,
    "type": "water_skin",
@@ -242,7 +242,27 @@
    ],
    "gen": "assemble:water_skin",
    "shot": "field",
-   "field_elev": 22
+   "field_elev": 22,
+   "photo_not": [
+    "a plant",
+    "a tree watering bag",
+    "a gas mask bag",
+    "a plastic bag"
+   ],
+   "photo_not_title": [
+    "Echinodorus",
+    "Sword-Plant",
+    "Gas Mask",
+    "Watering",
+    "Tree",
+    "Hot Water",
+    "Saigon",
+    "execution",
+    "hoses",
+    "flight bag",
+    "hand bag",
+    "Bagpipe"
+   ]
   },
   {
    "id": "fire_stones",
@@ -272,12 +292,18 @@
     "a lighter or matches"
    ],
    "photo_not_title": [
-    "cm",
-    "scale",
-    "museum",
+    "Graphite",
     "PAS ",
-    "finds"
-   ]
+    "Ridge",
+    "Vanport",
+    "cm",
+    "finds",
+    "museum",
+    "quarr",
+    "scale"
+   ],
+   "backplate": "blue_grotto",
+   "shot_env": "GROUND_PATCH=0"
   },
   {
    "id": "drying_rack",
