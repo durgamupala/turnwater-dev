@@ -17,7 +17,8 @@
   "control_query": "wooden ladder",
   "control_scan": "wooden_ladder",
   "backplate": "bell_park_pier",
-  "side_on": 35
+  "side_on": 35,
+  "cam_elev": 15
  },
  "fit": {
   "form": "plankboat",
@@ -56,6 +57,35 @@
    15.0,
    4.6,
    2.0
+  ],
+  "item_type": "ship_sail",
+  "features_required": [
+   "steering_oar",
+   "halyard",
+   "anchor",
+   "bailer"
+  ],
+  "contents": [
+   {
+    "id": "cargo_bales",
+    "kind": "tool",
+    "name": "bales of wool and jars of oil",
+    "uses": [
+     "hold",
+     "carry",
+     "open"
+    ]
+   },
+   {
+    "id": "water_jar",
+    "kind": "drink",
+    "name": "water jar",
+    "uses": [
+     "open",
+     "pour",
+     "drink"
+    ]
+   }
   ]
  },
  "engine": {

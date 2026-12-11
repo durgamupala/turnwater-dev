@@ -30,14 +30,42 @@
   "lap_m": 0.012,
   "wood": "oak",
   "density": 700,
-  "mass_kg": 280.0,
+  "mass_kg": 220.0,
   "payload_kg": 400.0,
   "freeboard_m": 0.2,
   "shape_bar": "real",
   "tol": {
    "size": 0.1,
    "mass": 0.3
-  }
+  },
+  "item_type": "boat_rowing",
+  "features_required": [
+   "oar_left",
+   "oar_right",
+   "anchor",
+   "bailer"
+  ],
+  "contents": [
+   {
+    "id": "water_skin",
+    "kind": "drink",
+    "name": "water skin",
+    "uses": [
+     "open",
+     "pour",
+     "drink"
+    ]
+   },
+   {
+    "id": "fishing_line",
+    "kind": "tool",
+    "name": "fishing line and hooks",
+    "uses": [
+     "hold",
+     "fish"
+    ]
+   }
+  ]
  },
  "engine": {
   "need": "vehicle",
