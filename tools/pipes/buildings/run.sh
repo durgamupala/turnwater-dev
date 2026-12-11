@@ -9,7 +9,7 @@ for s in $(seq 1 $N); do
   python3 $Q/low_spec.py $R/hut_$s.glb
   $B -b -P $Q/usable.py -- $R/hut_$s.glb $R/hut_$s.usable.json $R/hut_${s}_map.png > $R/hut_${s}_usable.log 2>&1 || true
   grep '^USABLE' $R/hut_${s}_usable.log || true
-  FIELD_GRASS=grass_medium_01,grass_medium_02 FIELD_EDGE=3500 FIELD_GRASS_N=${HUT_GRASS_N:-1500} FIELD_DRY=${HUT_DRY:-0.6} FRONT_TURN=${HUT_TURN:-3} BACKPLATE=${HUT_BP:-epping_forest_01} GROUND=leafy_grass UPMASK=1 $B -b -P $Q/prop_shot.py -- $R/hut_$s.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/hut_${s}_field.png late_afternoon 720 > $R/shots/hut_${s}_field.log 2>&1 || true
+  env ${HUT_FIELD:-FIELD_GRASS=grass_medium_01,grass_medium_02 FIELD_EDGE=3500 FIELD_GRASS_N=${HUT_GRASS_N:-1500} FIELD_DRY=${HUT_DRY:-0.6}} FRONT_TURN=${HUT_TURN:-3} BACKPLATE=${HUT_BP:-epping_forest_01} GROUND=leafy_grass UPMASK=1 $B -b -P $Q/prop_shot.py -- $R/hut_$s.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/hut_${s}_field.png late_afternoon 720 > $R/shots/hut_${s}_field.log 2>&1 || true
 done
 # longhouses (door in the east gable; seeds vary length/width) and hide tents (door flap on a slanted pole)
 for s in $(seq 1 $N); do
@@ -19,7 +19,7 @@ for s in $(seq 1 $N); do
     python3 $Q/low_spec.py $R/${k}_$s.glb
     $B -b -P $Q/usable.py -- $R/${k}_$s.glb $R/${k}_$s.usable.json $R/${k}_${s}_map.png > $R/${k}_${s}_usable.log 2>&1 || true
     grep '^USABLE' $R/${k}_${s}_usable.log || true
-    GROUND=leafy_grass UPMASK=1 $B -b -P $Q/prop_shot.py -- $R/${k}_$s.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/${k}_${s}_field.png late_afternoon 720 > $R/shots/${k}_${s}_field.log 2>&1 || true
+    env ${BLD_BP:+BACKPLATE=$BLD_BP} GROUND=leafy_grass UPMASK=1 $B -b -P $Q/prop_shot.py -- $R/${k}_$s.glb $W/src/public/tex/pbr $W/src/public/sky $R/shots/${k}_${s}_field.png late_afternoon 720 > $R/shots/${k}_${s}_field.log 2>&1 || true
   done
 done
 python3 - $R $N > $R/photo_items.json <<'PY'
