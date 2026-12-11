@@ -48,22 +48,24 @@ class Gas:
     raise ValueError(kind)
 
   # ---------- helpers ----------
-  def sample(s, f, p):
+  def sample(s, f, p, pad='border'):
     # f: (C, Z, Y, X) or (Z, Y, X); p: (3, Z, Y, X) cell coords -> trilinear sample, clamped at the border
     one = f.dim() == 3
     if one: f = f[None]
     n = torch.stack([p[0] / (s.nx - 1), p[1] / (s.nx - 1), p[2] / (s.nz - 1)], -1) * 2 - 1
-    r = Fn.grid_sample(f[None], n[None], mode='bilinear', padding_mode='border', align_corners=True)[0]
+    r = Fn.grid_sample(f[None], n[None], mode='bilinear', padding_mode=pad, align_corners=True)[0]
     return r[0] if one else r
 
-  def advect(s, f, dt):
+  def advect(s, f, dt, pad='border'):
+    # scalars use pad='zeros' (passed as values relative to ambient): air drawn in through the open sides and top is
+    # clean ambient air. With 'border' padding every inflow copied the edge cell's smoke back in and filled the domain.
     one = f.dim() == 3; F = f[None] if one else f
     back = s.pos - s.u * (dt / s.dx)
-    a = s.sample(F, back)
+    a = s.sample(F, back, pad)
     if s.P.get('maccormack', True):
-      b = s.sample(a, s.pos + s.u * (dt / s.dx)); c = a + 0.5 * (F - b)
+      b = s.sample(a, s.pos + s.u * (dt / s.dx), pad); c = a + 0.5 * (F - b)
       # clamp to the min/max around the back-traced point (keeps MacCormack from overshooting)
-      hi = s.sample(Fn.max_pool3d(F[None], 3, 1, 1)[0], back); lo = -s.sample(Fn.max_pool3d(-F[None], 3, 1, 1)[0], back)
+      hi = s.sample(Fn.max_pool3d(F[None], 3, 1, 1)[0], back, pad); lo = -s.sample(Fn.max_pool3d(-F[None], 3, 1, 1)[0], back, pad)
       a = torch.maximum(torch.minimum(c, hi), lo)
     return a[0] if one else a
 
@@ -98,13 +100,24 @@ class Gas:
   def step(s, dt):
     P = s.P; g = 9.81
     # source: fuel and heat injected in pockets that drift (real logs emit from moving glowing gaps)
+    on = s.t < P.get('emit_until', 1e9)
     off = s.t * P.get('pocket_speed', 0.35) / s.dx
-    sh = int(off) % s.nx; nz = torch.roll(s.noise, shifts=(int(off * 0.7) % s.nz, sh), dims=(0, 2))
+    sh = int(off) % s.nx; nz = torch.roll(s.noise, shifts=(int(off * 0.7) % s.nz, int(off * 0.6) % s.nx, sh), dims=(0, 1, 2))
     pocket = (nz - 0.35).clamp(min=0) / 0.65
-    rate = s.src * pocket * P.get('fuel_rate', 6.0) * dt
-    s.fuel = s.fuel + rate
-    s.T = torch.where(s.src > 0, torch.maximum(s.T, s.Ta + s.src * P.get('src_dT', 700.0) * (0.5 + pocket)), s.T)
-    if P.get('src_up', 0): s.u[2] = s.u[2] + s.src * P['src_up'] * dt * 10
+    if on:
+      s.fuel = s.fuel + s.src * pocket * P.get('fuel_rate', 6.0) * dt
+      if P.get('src_dT', 700.0) > 0: s.T = torch.where(s.src > 0, torch.maximum(s.T, s.Ta + s.src * P.get('src_dT', 700.0) * (0.5 + pocket)), s.T)
+      # direct smoke / dust / steam injection (no combustion): smouldering, kicked-up dust, vapour
+      if P.get('smoke_rate'): s.smoke = s.smoke + s.src * (0.4 + pocket) * P['smoke_rate'] * dt
+      if P.get('src_up', 0): s.u[2] = s.u[2] + s.src * P['src_up'] * dt * 10
+      # a stamp / impact: air squeezed out sideways along the ground (a pure radial burst is all divergence and the
+      # pressure solve would delete it; a ground-hugging outflow keeps its curl and rolls up into the real dust ring)
+      if P.get('src_burst', 0):
+        c = P.get('src_at', [0, 0, 0.05]); X = s.pos[0] * s.dx - (c[0] + s.cx * s.dx); Y = s.pos[1] * s.dx - (c[1] + s.cx * s.dx); Z = s.pos[2] * s.dx
+        r = torch.sqrt(X * X + Y * Y) + 1e-3; band = ((Z < P.get('burst_h', 0.06)) & (r < P.get('burst_r', 0.35))).float()
+        k = band * P['src_burst'] * dt / max(P.get('emit_until', 1), 1e-3)
+        s.u[0] = s.u[0] + k * X / r; s.u[1] = s.u[1] + k * Y / r
+        if P.get('burst_dust'): s.smoke = s.smoke + band * (r < P.get('burst_r', 0.35) * 0.7).float() * P['burst_dust'] * dt / max(P.get('emit_until', 1), 1e-3)
     # combustion
     hot = (s.T > P.get('T_ignite', 600.0)).float()
     burn = torch.minimum(s.fuel, s.fuel * P.get('k_burn', 8.0) * dt * hot)
@@ -122,7 +135,7 @@ class Gas:
     s.project(int(P.get('jacobi', 40)))
     # advection
     s.u = s.advect(s.u, dt)
-    s.T = s.advect(s.T, dt); s.fuel = s.advect(s.fuel, dt); s.smoke = s.advect(s.smoke, dt)
+    s.T = s.advect(s.T - s.Ta, dt, 'zeros') + s.Ta; s.fuel = s.advect(s.fuel, dt, 'zeros'); s.smoke = s.advect(s.smoke, dt, 'zeros')
     # cooling and dissipation
     Tr = 1000.0
     s.T = s.T - dt * (P.get('c_rad', 0.9) * Tr * ((s.T / Tr) ** 4 - (s.Ta / Tr) ** 4) + P.get('c_mix', 1.2) * (s.T - s.Ta))

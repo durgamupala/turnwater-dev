@@ -29,7 +29,7 @@ EV = ev + (float(np.log2(R.get('meter_target', 2.5) / max(float(np.percentile(Ys
 print('EXPOSURE ev %.2f' % EV, flush=True)
 # ambient (sky/scene) light scattered by the smoke, in display-linear units the camera should see; added as its own
 # term so it does not depend on the fire's absolute brightness
-amb = np.array(R.get('ambient_display', [0.004, 0.004, 0.005]), np.float32) * R.get('albedo', 0.35)
+amb = np.array(R.get('ambient_display', [0.004, 0.004, 0.005]), np.float32) * R.get('albedo', 0.35) * np.array(R.get('tint', [1, 1, 1]), np.float32)
 # soft window: the sim domain is finite, so smoke leaving the top/sides fades out over the last cells (in game the plume
 # continues as the separate rising-smoke effect); without it the card shows a hard square edge (atlas edge_leak gate)
 H0, W0 = FR[0][1].shape
@@ -49,6 +49,6 @@ for i, (rgb, al) in enumerate(FR):
   sh = disp + al[..., None] * amb + (1 - al)[..., None] * bg
   Image.fromarray((np.clip(sh, 0, 1) * 255).astype(np.uint8)).resize(size, Image.LANCZOS).save('%s/shot/%04d.png' % (OUT, i))
 meta = {'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': n, 'grid': list(g.shape), 'dx_m': g.dx, 'domain_m': P['domain_m'],
-        'pivot': 'bottom_centre', 'ground_cut': E.get('ground_cut', E['kind'] in ('fire', 'torch', 'smoke', 'steam', 'dust')), 'size_m': [P['domain_m'][0], P['domain_m'][2]], 'device': dev, 'secs': round(time.time() - t0, 1),
+        'loop': E.get('loop', True), 'fill_min': E.get('atlas', {}).get('fill_min', 0.12), 'pivot': 'bottom_centre', 'ground_cut': E.get('ground_cut', E['kind'] in ('fire', 'torch', 'smoke', 'steam', 'dust')), 'size_m': [P['domain_m'][0], P['domain_m'][2]], 'device': dev, 'secs': round(time.time() - t0, 1),
         'blend': R.get('blend', 'premultiplied_emissive'), 'smoke_albedo': R.get('albedo', 0.35), 'light': 'emissive rgb + ambient*smoke_albedo*alpha', 'sim': P, 'render': R, 'stats': stats[-1], 'ev': EV}
 json.dump(meta, open(OUT + '/fx_meta.json', 'w'), indent=1); print('BAKE_DONE', ID, meta['secs'], 's', flush=True)

@@ -101,6 +101,9 @@
     "subject": "a campfire burning at night",
     "rank_min": 0.2,
     "realz_min": -2.5
+   },
+   "atlas": {
+    "fill_min": 0.08
    }
   },
   {
@@ -319,6 +322,226 @@
    },
    "judge": {
     "subject": "a lightning bolt striking the ground at night",
+    "rank_min": 0.2,
+    "realz_min": -2.5
+   }
+  },
+  {
+   "id": "campfire_smoke",
+   "kind": "smoke",
+   "maker": "gas",
+   "era": "I",
+   "catalog": "smoke",
+   "sim": {
+    "domain_m": [
+     1.6,
+     1.6,
+     3.2
+    ],
+    "nx": 72,
+    "fps": 25,
+    "frames": 76,
+    "warm_s": 10.0,
+    "source": "disc",
+    "bed_r": 0.25,
+    "fuel_rate": 0,
+    "smoke_rate": 0.8,
+    "src_dT": 120,
+    "T_ignite": 1000000000.0,
+    "buoy": 1.0,
+    "vort": 1.0,
+    "jacobi": 40,
+    "c_rad": 0.0,
+    "c_mix": 0.6,
+    "drag": 3,
+    "smoke_life": 4.0,
+    "substeps": 2,
+    "pocket_speed": 0.3,
+    "wind": 0.3,
+    "wind_couple": 0.4,
+    "src_up": 0
+   },
+   "quick": {
+    "nx": 36,
+    "frames": 40,
+    "warm_s": 5.0
+   },
+   "render": {
+    "k_abs": 10,
+    "albedo": 0.6,
+    "tint": [
+     1,
+     1,
+     1
+    ],
+    "sun_rgb": [
+     1.6,
+     1.53,
+     1.44
+    ],
+    "sun_dir": [
+     0.6,
+     -0.3,
+     0.75
+    ],
+    "phase_g": 0.35,
+    "fire_scatter": 0,
+    "meter_target": 0.9,
+    "meter_pct": 99.5,
+    "ambient_display": [
+     0.45,
+     0.5,
+     0.58
+    ],
+    "backplate_rgb": [
+     0.55,
+     0.62,
+     0.72
+    ],
+    "cell": 256,
+    "fade_top": 0.2,
+    "fade_side": 0.12,
+    "auto_ev": false,
+    "ev": 0.0
+   },
+   "real": {
+    "query": "smoke rising | campfire smoke | smoke plume | chimney smoke | bonfire smoke",
+    "title_any": [
+     "smoke",
+     "rauch",
+     "fum\u00e9e",
+     "fumee",
+     "plume"
+    ],
+    "not_title": [
+     "grenade",
+     "bomb",
+     "explosion",
+     "signal",
+     "machine",
+     "detector",
+     "test",
+     "fire truck"
+    ],
+    "clips": 8,
+    "secs": 4,
+    "fps": 25
+   },
+   "judge": {
+    "subject": "grey smoke rising into the sky",
+    "rank_min": 0.2,
+    "realz_min": -2.5
+   }
+  },
+  {
+   "id": "dust_puff",
+   "kind": "dust",
+   "maker": "gas",
+   "era": "I",
+   "catalog": "dust",
+   "sim": {
+    "domain_m": [
+     1.6,
+     1.6,
+     1.2
+    ],
+    "nx": 80,
+    "fps": 25,
+    "frames": 40,
+    "warm_s": 0.0,
+    "source": "point",
+    "src_at": [
+     0,
+     0,
+     0.03
+    ],
+    "src_r": 0.12,
+    "fuel_rate": 0,
+    "smoke_rate": 0,
+    "src_dT": 0,
+    "T_ignite": 1000000000.0,
+    "emit_until": 0.1,
+    "src_burst": 3.0,
+    "burst_up": 0.5,
+    "buoy": 0.0,
+    "soot_weight": 0.01,
+    "vort": 3.0,
+    "jacobi": 40,
+    "c_rad": 0,
+    "c_mix": 0,
+    "drag": 1.5,
+    "smoke_life": 3.0,
+    "substeps": 2,
+    "burst_h": 0.06,
+    "burst_r": 0.3,
+    "burst_dust": 30
+   },
+   "quick": {
+    "nx": 40,
+    "frames": 30
+   },
+   "loop": false,
+   "render": {
+    "k_abs": 12,
+    "albedo": 0.55,
+    "tint": [
+     0.78,
+     0.66,
+     0.5
+    ],
+    "sun_rgb": [
+     1.6,
+     1.53,
+     1.44
+    ],
+    "sun_dir": [
+     0.5,
+     -0.4,
+     0.75
+    ],
+    "phase_g": 0.5,
+    "fire_scatter": 0,
+    "meter_target": 0.85,
+    "meter_pct": 99.5,
+    "ambient_display": [
+     0.4,
+     0.42,
+     0.45
+    ],
+    "backplate_rgb": [
+     0.42,
+     0.38,
+     0.32
+    ],
+    "cell": 256,
+    "fade_top": 0.1,
+    "fade_side": 0.1,
+    "auto_ev": false,
+    "ev": 0.0
+   },
+   "real": {
+    "query": "dust cloud ground | dust kicked up | dust impact slow motion | dusty footstep | dust rising horse",
+    "title_any": [
+     "dust",
+     "staub",
+     "poussi\u00e8re",
+     "dusty"
+    ],
+    "not_title": [
+     "storm",
+     "devil",
+     "mars",
+     "space",
+     "cosmic",
+     "haboob",
+     "nebula"
+    ],
+    "clips": 8,
+    "secs": 2,
+    "fps": 25
+   },
+   "judge": {
+    "subject": "a puff of dust kicked up from dry ground",
     "rank_min": 0.2,
     "realz_min": -2.5
    }

@@ -47,8 +47,17 @@ class Cam:
     sig = g.smoke * ka                                                     # (Z,Y,X)
     # single scattering of ambient (sky) light, attenuated by smoke above (shadow from the sky dome straight up)
     amb = torch.tensor(P.get('ambient_rgb', [0.02, 0.022, 0.026]), device=s.dev)
+    alb = torch.tensor(P.get('tint', [1.0, 1.0, 1.0]), device=s.dev) * P.get('albedo', 0.35)   # dust is soil-coloured, smoke grey
     up = torch.flip(torch.cumsum(torch.flip(sig, [0]), 0), [0]) * dx
-    S = (sig * torch.exp(-up))[..., None] * amb * P.get('albedo', 0.35)
+    S = (sig * torch.exp(-up))[..., None] * amb * alb
+    # sun: single scattering with self-shadow, light from direction (x, z) mix of up- and side-marched optical depth
+    if P.get('sun_rgb'):
+      ld = P.get('sun_dir', [0.6, 0.0, 0.8]); n_ = math.hypot(ld[0], ld[2]); lx, lz = abs(ld[0]) / n_, ld[2] / n_
+      side = torch.cumsum(sig, 2) * dx if ld[0] < 0 else torch.flip(torch.cumsum(torch.flip(sig, [2]), 2), [2]) * dx
+      tau_l = up * lz + side * lx
+      g_ = P.get('phase_g', 0.4); ct = -ld[1] / math.sqrt(sum(x * x for x in ld))   # camera looks along +y
+      ph = (1 - g_ * g_) / (4 * math.pi * (1 + g_ * g_ - 2 * g_ * ct) ** 1.5) * 4 * math.pi
+      S = S + (sig * torch.exp(-tau_l))[..., None] * torch.tensor(P['sun_rgb'], device=s.dev) * alb * ph
     # fire light scattering in the smoke (fire = sum of emission, at the flame centroid)
     if P.get('fire_scatter', 1.0) > 0:
       w = (E.sum(-1)); tot = float(w.sum()) + 1e-9
