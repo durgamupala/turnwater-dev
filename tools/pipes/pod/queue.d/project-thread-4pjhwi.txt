@@ -5,3 +5,4 @@ hw2@p40: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw2 hw_lift_hu
 hw3@p40: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw3 hw_mooring_mast
 hw4@p40: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw4 hw_sky_plaza
 hw5@p40: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw5 hw_sky_dock
+hw6@p40: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw6 hw_escape_glider

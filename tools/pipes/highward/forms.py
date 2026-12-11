@@ -657,4 +657,48 @@ def skydock():
   USE.append(('walk', 0.0, 0.3, zp)); USE.append(('wait', 0.5, 0.6, zp)); USE.append(('look', 0.0, ys - 0.0 + 0.5, zp))
 
 
-{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza, 'skydock': skydock}[F['form']]()
+# ----------------------------------------------------------------------------------------------------- escape glider
+def hangglider():
+  """Highward escape glider (original design; real type: a flex-wing hang glider): aluminium keel, leading edges and
+  crossbar, kingpost with top wires, a triangular control frame, a billowed sail and a prone harness. Highward keeps
+  them in racks at plaza edges for the fall. Stall speed, wing loading and glide ratio are checked in physics.py."""
+  b = F['span_m']; c0 = F['root_chord_m']; nose = math.radians(F.get('nose_deg', 125)); zk = F.get('keel_z', 1.75)
+  alu = _mat('hw_alu', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.35, smooth=True)
+  sail = _mat('hw_sail', None, 'rough_linen', 2.0, target=tuple(F.get('sail', (0.5, 0.42, 0.08))), contrast=0.25, rough=0.7)
+  dark = _mat('hw_trim', None, 'rubber_tiles', 4.0, target=(0.03, 0.03, 0.032), contrast=0.3, rough=0.6)
+  harn = _mat('hw_harness', None, 'rough_linen', 3.0, target=(0.05, 0.06, 0.07), contrast=0.5, rough=0.8)
+  xn = c0 * 0.5; half = nose / 2; le = b / 2 / math.sin(half)   # nose forward (+x); leading edges swept back
+  tips = [V3((xn - le * math.cos(half), sy * b / 2, zk + 0.25)) for sy in (-1, 1)]
+  steel_tube(V3((xn, 0, zk)), V3((xn - c0, 0, zk)), 0.025, alu, sides=10)   # keel
+  for t_ in tips: steel_tube(V3((xn, 0, zk)), t_, 0.028, alu, sides=10)
+  xc = xn - le * math.cos(half) * 0.48; steel_tube(V3((xc, -b * 0.24, zk + 0.06)), V3((xc, b * 0.24, zk + 0.06)), 0.03, alu, sides=10)   # crossbar
+  kp = V3((xc + 0.2, 0, zk + 1.1)); steel_tube(V3((xc + 0.2, 0, zk)), kp, 0.02, alu, sides=8)
+  for t_ in tips + [V3((xn, 0, zk)), V3((xn - c0, 0, zk))]: steel_tube(kp, t_, 0.003, dark, sides=4)   # top wires
+  # control frame: two downtubes to a base bar, wires to nose and tail
+  bb = [V3((xc + 0.5, sy * 0.7, zk - 1.45)) for sy in (-1, 1)]; ap = V3((xc + 0.2, 0, zk))
+  for p_ in bb: steel_tube(ap, p_, 0.02, alu, sides=8)
+  steel_tube(bb[0], bb[1], 0.022, alu, sides=8); panel((bb[0] + bb[1]) / 2, (0.08, 0.5, 0.05), dark, bevel=0.3)
+  for p_ in bb:
+    for t_ in tips + [V3((xn, 0, zk)), V3((xn - c0, 0, zk))]: steel_tube(p_, t_, 0.002, dark, sides=4)
+  feat('control_bar', 'control', (bb[0] + bb[1]) / 2, reach_from='fly', tags=['control', 'stick'], does='push out to slow and climb, pull in to speed up, shift to turn')
+  # sail: from the leading edges back to a trailing edge with billow, a little sag between battens
+  g_ = []
+  for i in range(13):
+    u = i / 12; y_ = -b / 2 + b * u; ay = abs(y_) / (b / 2)
+    xl = xn - (le * math.cos(half)) * ay; xt = xn - c0 - (0.2 * c0) * ay ** 1.5; zl = zk + 0.25 * ay + 0.02
+    row = []
+    for j in range(6):
+      v = j / 5; row.append(V3((xl + (xt - xl) * v, y_, zl + 0.12 * math.sin(math.pi * v) * (1 - ay) - 0.05 * v)))
+    g_.append(row)
+  sheet_grid(g_, sail, 0.004, 'sail')
+  # prone harness hanging from the hang point
+  hp = V3((xc + 0.15, 0, zk - 0.95)); steel_tube(V3((xc + 0.2, 0, zk)), hp, 0.008, dark, sides=4)
+  g2_ = [[hp - V3((0.1, 0, 0.18)) + V3((-0.85 + 1.7 * u, 0.21 * (0.6 + 0.4 * math.sin(math.pi * u)) * math.cos(a_), 0.13 * (0.6 + 0.4 * math.sin(math.pi * u)) * math.sin(a_))) for a_ in [2 * math.pi * q / 12 for q in range(13)]] for u in [k / 8 for k in range(9)]]
+  sheet_grid(g2_, harn, 0.004, 'harness')   # a fabric pod, not a solid block (weighed as equipment)
+  feat('harness_belt', 'control', hp - V3((0.1, 0, 0.05)), reach_from='fly', tags=['seat_belt'], does='leg and chest straps; carabiner to the hang loop')
+  feat('reserve_chute', 'control', hp - V3((-0.55, 0, 0.2)), reach_from='fly', tags=['handle'], does='throw handle for the reserve parachute')
+  USE.append(('fly', hp.x - 0.1, 0.0, hp.z)); USE.append(('carry', xc, 0.0, zk - 0.2)); USE.append(('hold', bb[0].x, 0.0, bb[0].z))
+  for p_ in bb: panel(p_ - V3((0, 0, 0.07)), (0.12, 0.12, 0.06), dark, bevel=0.3)   # base bar wheels-off pads: it stands on its base bar and nose
+
+
+{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza, 'skydock': skydock, 'hangglider': hangglider}[F['form']]()

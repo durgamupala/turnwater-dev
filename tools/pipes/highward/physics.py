@@ -208,6 +208,16 @@ elif form == 'skydock':
   if gap_ > 0.1: issues.append('platform-to-cabin gap %.2f m > 0.10 m' % gap_)
   if step_ > 0.05: issues.append('step to the cabin floor %.2f m > 0.05 m (level boarding)' % step_)
   func.update({'how': 'stands', 'door_clear_m': ws_, 'canopy_headroom_m': round(head, 2), 'edge_gap_m': gap_, 'boarding_step_m': step_})
+elif form == 'hangglider':
+  # ---- flex wing: wing loading, stall speed at Highward's height, glide ratio from span and drag
+  b = F['span_m']; S = F['sail_m2']; pilot = F.get('pilot_kg', 80.0); alt = F.get('altitude_m', 2000); rho = isa_rho(alt)
+  W = (mass + pilot) * G0; ws = W / S; CLmax = F.get('cl_max', 1.3); vs = math.sqrt(2 * W / (rho * S * CLmax))
+  AR = b * b / S; e = F.get('oswald', 0.75); CD0 = F.get('cd0', 0.035); LD = 0.5 * math.sqrt(math.pi * AR * e / CD0)
+  if vs > 11.0: issues.append('stall speed %.1f m/s at %d m > 11 m/s: no safe foot launch or landing' % (vs, alt))
+  if LD < 8.0: issues.append('glide ratio %.1f < 8' % LD)
+  if mass > 35: issues.append('glider %.1f kg > 35 kg: one person cannot carry it to the edge' % mass)
+  func.update({'how': 'glides', 'altitude_m': alt, 'air_density_kg_m3': round(rho, 4), 'span_m': b, 'sail_m2': S, 'aspect_ratio': round(AR, 2),
+               'wing_loading_N_m2': round(ws, 1), 'stall_ms': round(vs, 2), 'glide_ratio': round(LD, 1), 'glider_kg': round(mass, 1), 'pilot_kg': pilot})
 elif form == 'paperglider':
   # ---- paper: mass from area x grammage (one sheet), balance ahead of the wing centre so it glides, not tumbles
   sheet_m2 = 0.210 * 0.297; m_paper = sheet_m2 * F.get('gsm', 80) / 1000.0
