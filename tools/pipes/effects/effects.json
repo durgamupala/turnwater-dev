@@ -1044,6 +1044,92 @@
     "rank_min": 0.2,
     "realz_min": -2.5
    }
+  },
+  {
+   "id": "stone_ripples",
+   "kind": "splash",
+   "maker": "ripples",
+   "era": "I",
+   "catalog": "ripples",
+   "sim": {
+    "n": 256,
+    "patch_m": 0.8,
+    "fps": 25,
+    "frames": 40,
+    "mode": "stone",
+    "dent_m": 0.025,
+    "dent_h": 0.006
+   },
+   "loop": false,
+   "real": {
+    "query": "ripples on water | stone thrown into pond ripples | water ripples circles | concentric ripples",
+    "title_any": [
+     "ripple",
+     "welle",
+     "ondes",
+     "rings",
+     "pond",
+     "circles"
+    ],
+    "not_title": [
+     "animation",
+     "simulation",
+     "diagram",
+     "tank"
+    ],
+    "clips": 8,
+    "secs": 2,
+    "fps": 25
+   },
+   "judge": {
+    "subject": "circular ripples spreading on still water",
+    "rank_min": 0.2,
+    "realz_min": -2.5
+   }
+  },
+  {
+   "id": "rain_on_pond",
+   "kind": "rain",
+   "maker": "ripples",
+   "era": "I",
+   "catalog": "rain ripples on water",
+   "sim": {
+    "n": 256,
+    "patch_m": 0.6,
+    "fps": 25,
+    "frames": 32,
+    "mode": "rain",
+    "rate_m2_s": 350,
+    "dent_m": 0.005,
+    "dent_h": 0.0025,
+    "visc_boost": 6
+   },
+   "real": {
+    "query": "rain on pond | raindrops on water surface | rain falling on lake | rain puddle",
+    "title_any": [
+     "rain",
+     "regen",
+     "pluie",
+     "drops",
+     "drop",
+     "puddle"
+    ],
+    "not_title": [
+     "radar",
+     "map",
+     "window",
+     "glass",
+     "car"
+    ],
+    "clips": 8,
+    "secs": 2,
+    "fps": 25
+   },
+   "judge": {
+    "subject": "raindrops falling on a pond surface",
+    "rank_min": 0.2,
+    "realz_min": -2.5
+   }
   }
  ],
  "look_footage": [

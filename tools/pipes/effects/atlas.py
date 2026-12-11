@@ -38,6 +38,7 @@ if U.any() and not meta.get('tile_x'):
   meta['size_m'] = [sm[0] * (x1 - x0) / W, sm[1] * (y1 - y0) / H]; F = [f[y0:y1, x0:x1] for f in F]; H, W = F[0].shape[:2]
 steps = [float(np.abs(F[i + 1] - F[i]).mean()) for i in range(n - 1)]
 ALIVE = ALIVE_MIN.get(meta['kind'], 0.05)
+REF = (lambda f: np.abs(f - np.array([0.5, 0.5, 1.0, 1.0], np.float32)).mean()) if meta.get('blend') == 'normal_map' else (lambda f: np.abs(f).mean())   # normal maps: change vs the flat surface
 seam = float(np.abs(F[0] - F[-1]).mean()); med = float(np.median(steps))
 border = max(2, H // 64)
 if meta.get('tile_x'):
@@ -67,7 +68,7 @@ G = {'edge_leak': {'value': round(edge, 4), 'max': 0.03, 'pass': bool(edge <= 0.
      'loop_seam': {'value': round(seam / max(float(np.percentile(steps, 95)), 1e-6), 2), 'max': 1.2, 'pass': not (loop or meta.get('loop_exact')) or seam <= 1.2 * float(np.percentile(steps, 95))},
      'fill': {'value': round(fill, 3), 'min': 0.12, 'pass': fill >= meta.get('fill_min', 0.12) or meta['kind'] in SPARSE},
      'budget': {'px': list(im.size), 'mb': round(mb, 2), 'pass': max(im.size) <= MAXPX and mb <= MAXMB},
-     'alive': {'value': round(med / max(float(np.mean([np.abs(f).mean() for f in F])), 1e-6), 3), 'min': ALIVE, 'pass': med / max(float(np.mean([np.abs(f).mean() for f in F])), 1e-6) >= ALIVE}}
+     'alive': {'value': round(med / max(float(np.mean([REF(f) for f in F])), 1e-6), 3), 'min': ALIVE, 'pass': med / max(float(np.mean([REF(f) for f in F])), 1e-6) >= ALIVE}}
 G['pass'] = all(v['pass'] for v in G.values() if isinstance(v, dict))
 json.dump(G, open(os.path.join(D, 'atlas_gates.json'), 'w'), indent=1)
 print('ATLAS', ID, 'frames', n, 'px', im.size, '%.2f MB' % mb, 'PASS' if G['pass'] else 'FAIL', json.dumps({k: v for k, v in G.items() if k != 'pass'}))

@@ -4,3 +4,4 @@ fx2@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx2 flint_spark
 fx3@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx3 campfire_smoke dust_puff steam_vent
 fx4@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx4 rain_heavy
 fx5@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx5 snow_fall stone_splash explosion_small
+fx6@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx6 stone_ripples rain_on_pond
