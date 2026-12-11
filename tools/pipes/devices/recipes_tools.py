@@ -342,3 +342,45 @@ def screwdriver():
     hd = bm_tube([Vector((0.0, 0, 0.004)), Vector((0.0035, 0, 0.004))], 0.004, 16); mesh_obj(n.name + '_head', hd, _metal('zinc screw', (0.55, 0.56, 0.58), 0.4), parent=n)
   KIND = 'tool'; era_meta(era='V', type='screwdriver', stable_margin_m=0.005, mass_kg=0.09, front=[0, -1], rest='side')
 R_['screwdriver'] = screwdriver
+
+def pliers():
+  # combination pliers (era V/VI), 180 mm: two forged halves lapped at a riveted pivot (each half thinned to half
+  # thickness inside the joint, so nothing passes through anything), serrated flat jaws, dipped grips; lies flat.
+  # The lower half is fixed; the upper half turns on the rivet (squeeze closes, open spreads the jaws 25 deg).
+  global KIND; t = 0.010; z0 = 0.002; rp = 0.011; g = 0.00005
+  steel = _metal('pliers steel', (0.50, 0.50, 0.52), 0.38); grip = plastic('pliers grip', (0.55, 0.08, 0.04), 0.55)
+  hw = 0.005   # half width of a handle bar
+  def jaw_w(x): return 0.009 - 0.005 * max(0.0, x - rp) / (0.05 - rp)
+  def yc(x): return 0.0057 + 0.17 * max(0.0, -x - rp)
+  def arc(a0, a1, n=8): return [(rp * math.cos(a0 + (a1 - a0) * k / n), rp * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
+  def cx(y): return math.sqrt(max(rp * rp - y * y, 0.0))
+  def half(s, za, zb, zd0, zd1, nm, parent, hole=False):
+    # s = +1: jaw on +y, handle on -y; outlines stop ON the pivot circle (inside it each half is a half-thickness lap)
+    y0 = 0.0003; xs = [rp + (0.05 - rp) * k / 12 for k in range(13)]
+    jaw = [(cx(y0), y0)] + [(x, y0) for x in xs] + [(0.05, jaw_w(0.05))] + [(x, jaw_w(x)) for x in xs[::-1][1:]] + [(cx(0.009), 0.009)] + arc(math.asin(0.009 / rp), math.asin(y0 / rp))[1:-1]
+    hx = [-rp - (0.13 - rp) * k / 16 for k in range(17)]
+    yl, yh = yc(-rp) - hw, yc(-rp) + hw
+    hdl = [(-cx(yl), -yl)] + [(x, -(yc(x) - hw)) for x in hx] + [(x, -(yc(x) + hw)) for x in hx[::-1]] + [(-cx(yh), -yh)] + [(rp * math.cos(a), rp * math.sin(a)) for a in [math.pi + math.asin(yh / rp) - (math.asin(yh / rp) - math.asin(yl / rp)) * k / 8 for k in range(1, 8)]]
+    if s < 0: jaw = [(x, -y) for x, y in jaw][::-1]; hdl = [(x, -y) for x, y in hdl][::-1]
+    ps = [mesh_obj(nm + '_jaw', bm_extrude_outline(jaw, za, zb), steel, parent=parent), mesh_obj(nm + '_handle', bm_extrude_outline(hdl, za, zb), steel, parent=parent)]
+    disc = [((rp - 0.0002) * math.cos(2 * math.pi * k / 40), (rp - 0.0002) * math.sin(2 * math.pi * k / 40)) for k in range(40)]   # running clearance: the other half turns round it
+    holes = [[(0.0032 * math.cos(2 * math.pi * k / 16), 0.0032 * math.sin(2 * math.pi * k / 16)) for k in range(16)][::-1]] if hole else []
+    ps.append(mesh_obj(nm + '_lap', bm_extrude_outline(disc, zd0, zd1, holes=holes), steel, parent=parent))
+    gx = [x for x in hx if x <= -0.045]
+    go = [(x, -(yc(x) - hw - 0.0013)) for x in gx] + [(x, -(yc(x) + hw + 0.0013)) for x in gx[::-1]]
+    if s < 0: go = [(x, -y) for x, y in go][::-1]
+    ps.append(mesh_obj(nm + '_grip', bm_extrude_outline(go, za - 0.0016 if za > 0.001 else za, zb + 0.0016), grip, parent=parent))
+    return weld(ps)
+  a_ = half(1, z0, z0 + t, z0, z0 + t / 2 - g, ID + '_lower', ROOT)
+  rv = bm_lathe([(0, z0), (0.003, z0), (0.003, z0 + t), (0.0058, z0 + t + 0.0002), (0.0058, z0 + t + 0.0012), (0, z0 + t + 0.0014)], 24)
+  a_ = weld([a_, mesh_obj(ID + '_rivet', rv, steel)])
+  finish_static([a_]); info['parts'] += ['lower half', 'rivet', 'upper half', 'grips']
+  up = node('upper', (0, 0, 0), {'use': 'squeeze', 'joint': 'rotate', 'axis': [0, 0, 1], 'range_deg': [-25, 0], 'closed': 0})
+  half(-1, z0, z0 + t, z0 + t / 2 + g, z0 + t, ID + '_upperhalf', up, hole=True)
+  hx_ = -0.062; tool_point('hold', (hx_, 0, z0 + t / 2), 'hold', grip_axis=[1, 0, 0], grip='pair', grip_across=[0, 1, 0])   # the hand closes round BOTH handles: span across them
+  tool_point('grip', (0.03, 0, z0 + t / 2), 'squeeze', target='upper', jaw_mm=0)
+  n = content('wire', 'coil end of 2 mm steel wire', 'part', ['bend', 'cut', 'hold'], ROOT, (0, -0.06, 0))
+  wp = [Vector((-0.06 + 0.012 * k, 0.012 * math.sin(k * 0.9), 0.001)) for k in range(11)]
+  mesh_obj(n.name + '_wire', bm_tube(smooth_path(wp), 0.001, 8), _metal('wire', (0.55, 0.55, 0.56), 0.4), parent=n)
+  KIND = 'tool'; era_meta(era='V', type='pliers', stable_margin_m=0.005, mass_kg=0.3, front=[0, -1], rest='flat')
+R_['pliers'] = pliers

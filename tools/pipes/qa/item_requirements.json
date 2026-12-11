@@ -1421,6 +1421,17 @@
      "wood screw"
     ]
    }
+  },
+  "pliers": {
+   "uses": [
+    "hold",
+    "squeeze"
+   ],
+   "contents_any": {
+    "part": [
+     "wire"
+    ]
+   }
   }
  },
  "brands": [

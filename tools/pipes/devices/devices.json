@@ -799,6 +799,36 @@
     "hold",
     "drive"
    ]
+  },
+  {
+   "id": "pliers",
+   "recipe": "pliers",
+   "name": "combination pliers",
+   "era": "V",
+   "photo_query": "combination pliers | lineman pliers | pliers on workbench",
+   "not": [
+    "needle nose pliers drawing",
+    "a set of tools",
+    "a wrench"
+   ],
+   "not_title": [
+    "logo",
+    "icon",
+    "set"
+   ],
+   "control": "pliers",
+   "density": 7800,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.2",
+    "ELEV": "50"
+   },
+   "use": [
+    "hold",
+    "squeeze"
+   ]
   }
  ]
 }

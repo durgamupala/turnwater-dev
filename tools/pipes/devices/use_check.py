@@ -64,7 +64,7 @@ for u in meta.get('uses', []):
       dia.append((hp[0] - hm[0]).length if hp[0] is not None and hm[0] is not None else 0.0)
     gmin = u.get('grip_min_mm', 15) / 1000
     gmax = u.get('grip_max_mm', 50) / 1000   # palm grips (coffin plane): hand span up to 75 mm
-    r = {'grip_mm': [round(d * 1000, 1) for d in dia], 'pass': bool(0.015 <= dia[0] <= gmax and (u.get('grip') == 'palm' or gmin <= dia[1] <= gmax))}   # palm: the hand rests on top, only the span across counts
+    r = {'grip_mm': [round(d * 1000, 1) for d in dia], 'pass': bool(0.015 <= dia[0] <= gmax and (u.get('grip') in ('palm', 'pair') or gmin <= dia[1] <= gmax))}   # palm: the hand rests on top, only the span across counts
   elif kind == 'strike':
     n = Vector(u.get('normal', [0, 0, 1])).normalized(); h = AB.find_nearest(P); fd = u.get('face_d', 0.025) * 0.35
     flat = []
