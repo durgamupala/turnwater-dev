@@ -93,6 +93,9 @@ def thin_run(a):
 rf, rb = thin_run(sz), thin_run(sz[::-1]); third = NB // 3
 tf_, tb_ = max(r['z1'] for r in R[:third]), max(r['z1'] for r in R[-third:]); face = S.get('facing', 'auto')
 if face != 'auto': flip = face == '+y'
+# a clearly higher end is the head (raised head and neck): a horse's head and neck are thinner than 35% of its
+# barrel, so the 'thin run' was the neck and the hanging tail hair read as body (horse grazed with its rump, 11 Dec)
+elif abs(tf_ - tb_) > 0.15 * max(tf_, tb_): flip = tb_ > tf_
 elif abs(rf - rb) >= 3: flip = rf > rb          # tail at -Y: turn round
 else: flip = tb_ > tf_                          # higher end at +Y: turn round
 notes['facing'] = {'thin_run_front': rf, 'thin_run_back': rb, 'top_front': round(tf_, 3), 'top_back': round(tb_, 3)}
@@ -300,6 +303,13 @@ GAITS = {   # footfall phase per foot (fraction of the cycle), duty factor, stri
   # predator stalk: slow lateral walk, body low, head level with the back, feet set down softly (low lift, no bob)
   'stalk_walk': {'ph': {'HL': 0.0, 'FL': 0.25, 'HR': 0.5, 'FR': 0.75}, 'duty': 0.78, 'froude': 0.06, 'crouch': 0.18, 'lift': 0.1, 'bob': 0.003, 'flex': 0.0, 'head': 0.35}}
 clips = {}; rest_ank = {k_: L['ank'].copy() for k_, L in legs.items()}
+# every hoof stands ON the ground: image-to-3D meshes lift a foot or two a few cm (horse front hooves 3-5 cm up:
+# idle footprint was the hind pair only, so world_rules said it would topple, 11 Dec); the planted target is lowered
+# by the foot skin's own height above the ground
+DOMF_ = np.argmax(W, axis=1); notes['foot_lift_m'] = {}
+for k_, L in legs.items():
+  fz_ = BV[DOMF_ == gn.index(L['foot']), 2]
+  if len(fz_) and 0.002 * H < float(fz_.min()) < 0.1 * H: rest_ank[k_] = rest_ank[k_] - Vector((0, 0, float(fz_.min()))); notes['foot_lift_m'][k_] = round(float(fz_.min()), 3)
 rest_q = {k_: t_.rotation_quaternion.copy() for k_, t_ in tg.items()}
 POLES = {k_: bpy.data.objects['pole_' + k_] for k_ in tg}
 def hoof_roll(k_, th):
@@ -331,6 +341,13 @@ def tail_wave(t, amp, freq=1.0):
     droop = max(0.0, -float(arm.bones[n_].matrix_local.col[1].z))   # 1 = hangs straight down between the thighs
     PB[n_].rotation_euler = (sx(n_) * amp * (0.45 + 0.4 * droop) * (0.6 + 0.4 * math.sin(2 * math.pi * (freq * t - 0.12 * i))), 0, 0.55 * (1 - 0.8 * droop) * amp * math.sin(2 * math.pi * (freq * t - 0.15 * i)))
 foot_err = {}; slide = {}
+def tail_lie(k=0.95):
+  # a lying animal's tail rests along the ground behind it: a hanging tail (boar, wolf) kept its standing droop and
+  # hit the ground first, so the trunk stopped 20 cm up (lie gate, 11 Dec); lift the chain to level from its root
+  if not tails: return
+  h0 = arm.bones[tails[0]].head_local; t1 = arm.bones[tails[-1]].tail_local; v_ = t1 - h0
+  ang = math.atan2(-v_.z, max(1e-6, math.hypot(v_.x, v_.y)))
+  if ang > 0: PB[tails[0]].rotation_euler.x += sx(tails[0]) * k * ang
 for g_, G in GAITS.items():
   G = dict(G, **(B.get('gait_over', {}).get(g_, {})))   # species overrides (hare gallop: duty 0.18, a long flight phase)
   if g_ not in B.get('gaits', ['walk', 'trot', 'gallop']) + B.get('extra_clips', []): continue
@@ -364,7 +381,7 @@ for g_, G in GAITS.items():
       # in long strides a swinging hind foot passes the planted front foot: real hind legs swing outside the front
       # ones (deer gallop: hind hoof 5.7 cm into the foreleg), front swings tuck in a little
       xs = 0.0
-      if ph >= d and g_ in ('gallop', 'trot', 'stalk_walk', 'walk'): xs = (0.45 if k_[0] == 'H' else -0.1) * math.sin(math.pi * q) * min(1.0, st_ / max(1e-6, 0.6 * LEG))
+      if ph >= d and g_ in ('gallop', 'trot', 'stalk_walk', 'walk'): xs = (0.6 if k_[0] == 'H' else -0.1) * math.sin(math.pi * q) * min(1.0, st_ / max(1e-6, 0.6 * LEG))
       tg[k_].location = (a0.x * (1 + xs) + math.copysign(0.03 * LEG * max(0.0, xs), a0.x), a0.y + y_, z_)
       # roll: grows over the back half of stance (foot behind the hip), carried through lift-off, gone by mid-swing
       RO_ = float(os.environ.get('QR_ROLL', 0.6)); th_end = RO_ * math.atan2(st_ / 2, HH)
@@ -377,6 +394,9 @@ for g_, G in GAITS.items():
     PB['pelvis'].rotation_euler = (FX * math.sin(2 * math.pi * u), 0, 0.04 * math.sin(2 * math.pi * u))
     for i in range(ns): PB['spine_%d' % i].rotation_euler = (-FX * 0.6 * math.sin(2 * math.pi * u + 0.6 * i), 0.02 * math.sin(2 * math.pi * u), 0)
     head_chain(G.get('head', 0.0) + 0.06 * math.cos(4 * math.pi * u)); tail_wave(u, (0.18 + G['flex']) * (0.3 if 'head' in G else 1))
+    # running animals carry a hanging tail up and out (wolf gallop: the tail swept the ground 4 cm deep and swung
+    # into the hind leg at the trot, world_rules 11 Dec)
+    if g_ in ('trot', 'gallop'): tail_lie(0.35 if g_ == 'trot' else 0.7)
     key_all(f_)
   clips[g_] = {'frames': nF + 1, 'seconds': round(nF / FPS, 3), 'speed_mps': round(speed, 3), 'speed_real_mps': round(v_real, 3), 'froude': round(Fr, 2), 'stride_m': round(speed * T, 4), 'stride_real_m': round(lam, 4), 'stance_sweep_m': round(st_, 4), 'duty': round(G['duty'], 3), 'loop': True, 'root_motion': 'in place; move the animal at speed_mps'}
 def still_clip(name, secs, fn):
@@ -429,13 +449,6 @@ def _lying(u, breathe=0.012):
     a0 = rest_ank[k_]; f_ = k_[0] == 'F'
     t_.location = (a0.x * 1.35, a0.y + (0.32 if f_ else -0.32) * LEG, a0.z)
   tail_lie()
-def tail_lie():
-  # a lying animal's tail rests along the ground behind it: a hanging tail (boar, wolf) kept its standing droop and
-  # hit the ground first, so the trunk stopped 20 cm up (lie gate, 11 Dec); lift the chain to level from its root
-  if not tails: return
-  h0 = arm.bones[tails[0]].head_local; t1 = arm.bones[tails[-1]].tail_local; v_ = t1 - h0
-  ang = math.atan2(-v_.z, max(1e-6, math.hypot(v_.x, v_.y)))
-  if ang > 0: PB[tails[0]].rotation_euler.x += sx(tails[0]) * 0.95 * ang
 DOM_ = np.argmax(W, axis=1); HEADV_ = np.isin(DOM_, [gn.index('head'), gn.index('neck')])
 def skin_z():
   bpy.context.view_layer.update(); ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); m_ = ev.to_mesh()
