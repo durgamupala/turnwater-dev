@@ -149,7 +149,7 @@
  "items": [
   {
    "id": "hide_mantle",
-   "name": "buckskin shoulder mantle",
+   "name": "buckskin shoulder cape",
    "type": "garment_upper_outer",
    "era": 1,
    "slot": "shoulders",
@@ -175,9 +175,7 @@
      "spine_02",
      "spine_03",
      "clavicle_l",
-     "clavicle_r",
-     "upperarm_l",
-     "upperarm_r"
+     "clavicle_r"
     ],
     "cuts": [
      {
@@ -202,38 +200,6 @@
        -1
       ],
       "offset": 0.0
-     },
-     {
-      "at": [
-       "upperarm_l",
-       0.4
-      ],
-      "dir": [
-       [
-        "upperarm_l",
-        1
-       ],
-       [
-        "upperarm_l",
-        0
-       ]
-      ]
-     },
-     {
-      "at": [
-       "upperarm_r",
-       0.4
-      ],
-      "dir": [
-       [
-        "upperarm_r",
-        1
-       ],
-       [
-        "upperarm_r",
-        0
-       ]
-      ]
      }
     ]
    },
@@ -1144,8 +1110,8 @@
        },
        {
         "at": [
-         "spine_02",
-         0.35
+         "spine_03",
+         0.75
         ],
         "dir": [
          0,
@@ -1198,8 +1164,8 @@
        },
        {
         "at": [
-         "spine_02",
-         0.35
+         "spine_03",
+         0.75
         ],
         "dir": [
          0,
