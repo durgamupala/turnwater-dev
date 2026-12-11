@@ -81,6 +81,22 @@ def _(d):
 def _(d): pt(d, 'fire_dish')['at'][2] += 0.3; pt(d, 'charcoal_bed')['at'][2] += 0.3
 @case('lashing made of iron rod', 'era1_fire_relay', 'FAIL', None)
 def _(d): jn(d, 'lash3')['fastener']['material'] = 'granite'
+@case('good sky-cable mast passes', 'era6_sky_cable', 'PASS')
+def _(d): pass
+@case('guy of thin cord snaps', 'era6_sky_cable', 'FAIL', 'guy guy_a')
+def _(d): pt(d, 'guy_a')['shape']['r'] = 0.002
+@case('anchor stone too light, dragged', 'era6_sky_cable', 'FAIL', 'sideways pull')
+def _(d): pt(d, 'anchor_b')['shape'].update(x=0.3, y=0.3)
+@case('no guys on an end mast', 'era6_sky_cable', 'FAIL', 'needs guys')
+def _(d): d['nets'][0]['guys'] = []
+@case('line strung too tight breaks', 'era6_sky_cable', 'FAIL', 'line')
+def _(d): d['nets'][0]['sag_m'] = 0.1
+@case('slender mast buckles', 'era6_sky_cable', 'FAIL', 'buckles')
+def _(d): pt(d, 'mast')['shape']['r'] = 0.015
+@case('good tally store passes', 'era1_tally_store', 'PASS')
+def _(d): pass
+@case('stone floating over the others', 'era1_tally_store', 'FAIL', 'do not touch')
+def _(d): pt(d, 'stone4')['at'][2] += 0.02
 bad = 0
 for name, base, fn, expect, needle in CASES:
   d = copy.deepcopy(load(base)); fn(d); r = G.check(d)

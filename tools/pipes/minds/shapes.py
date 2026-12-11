@@ -148,6 +148,12 @@ class Part:
     self.at = np.asarray(spec.get('at', (0, 0, 0)), float); self.R = euler(spec.get('rot'))
     he = half_extent_local(self.kind, self.d); corners = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]) * he
     w = corners @ self.R.T + self.at; self.lo, self.hi = w.min(0), w.max(0)
+    if self.kind == 'rod_path':   # its points are where it runs: bound those, not a box mirrored about its origin
+      w = path_points(self.kind, self.d) @ self.R.T + self.at; self.lo, self.hi = w.min(0) - self.d['r'], w.max(0) + self.d['r']
+    self.mid = (self.lo + self.hi) / 2; self.centroid = self.at
+    if self.kind == 'rod_path':   # mass centre of a rod: its segments' midpoints weighted by their lengths
+      w = path_points(self.kind, self.d) @ self.R.T + self.at; seg = np.linalg.norm(np.diff(w, axis=0), axis=1)
+      self.centroid = ((w[1:] + w[:-1]) / 2 * seg[:, None]).sum(0) / max(seg.sum(), 1e-12)
 
   def sdf(self, p):
     p = np.atleast_2d(p); return sdf_local(self.kind, self.d, (p - self.at) @ self.R)

@@ -16,14 +16,15 @@ converts them) or a designer writes it directly (`designs/`). Units: metres, kil
               #       wedge | mortar | fused | rests_in (bonds/contacts)
               fastener: { material, d_m, l_m, count?, wraps?, through?: [part ids it is drilled through] },
               load_N? } ],
-  nets: [ { id, kind: electric | light | sound | mechanical | sight, path: [part ids in order],
+  nets: [ { id, kind: electric | light | sound | mechanical | sight | span, path: [part ids in order],
             cells?: [{anode, cathode, electrolyte}], drives?: {coil, core, armature},
-            return?: wire | earth, detect_A?, image_on?, source_at_infinity?, observer_h_m?, stands_on_m? } ],
+            return?: wire | earth, detect_A?, image_on?, source_at_infinity?, observer_h_m?, stands_on_m?,
+            span: {mast, wires: [...], span_m, sag_m, guys: [...], toward: +x | -x} (a line strung to the next mast) } ],
   logic?: { inputs: [...], outputs: [...], elements: [{id, gate, inputs, part}], truth: {output: [rows in binary order]} },
   moves: [ { part, kind: rotate | slide, axis, range } ],
   uses: [ { use, part? | at? } ],
   claims: { "<net id>.emf_V", "<net id>.current_A", "<net id>.reach_km", "<net id>.ratio", "<lens id>.focal_m",
-            "<net id>.image_m", "<net id>.pull_N", mass_kg, holds_L, float_kg, cord_N ... },
+            "<net id>.image_m", "<net id>.pull_N", "<net id>.tension_N", mass_kg, fire_C, holds_L, float_kg, cord_N ... },
   theory: path to the theory page }
 ```
 

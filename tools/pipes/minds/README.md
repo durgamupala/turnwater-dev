@@ -24,8 +24,9 @@ Owner rules this pipeline is built on (11 Dec):
     verdict.json
 
     tools/pipes/minds/run.sh WORLD.json|designs OUT      (BLENDER=blender or a python with bpy; PREVIEW=1)
-    python3 tools/pipes/minds/tests.py                  (28 broken builds the gate must fail; all must pass)
+    python3 tools/pipes/minds/tests.py                  (36 cases: broken builds the gate must fail, good ones it must pass)
     python3 tools/pipes/minds/dimensions.py --png sw.png (rules and looks of each other dimension)
+    BPY_PYTHON tools/pipes/minds/dim_render.py OUT       (each dimension's light rendered at noon and sunset, colours gated)
 
 ## What the physics gate checks (physics_gate.py)
 
@@ -44,7 +45,8 @@ Owner rules this pipeline is built on (11 Dec):
 | gears | parallel axes, centre distance within a quarter tooth, equal tooth size, every gear on an axle; ratio |
 | logic | each logical element is a physical part that can switch; the network's truth table is computed with the engines' own gate table (information.py) and compared with the claim |
 | signals | fire/light: horizon reach on Veyra's radius; struck skin or blown pipe: sound power and audible reach |
-| capacities | vessel volume, float (Archimedes), cord breaking force (the engine's own law) |
+| lines (span) | a strung line's parabolic sag pull H = w S^2 / 8f vs its strength x2; each guy's cord vs its share; dead-man anchors vs sliding (mu 0.5); mast vs Euler buckling x2 |
+| capacities | vessel volume, float (Archimedes), cord breaking force (the engine's own law), hottest fire by fuel and enclosure (Rehder 2000, the engine's table) |
 | claims | every claim recomputed within 10%; a claim nothing computes is a FAIL ("unbacked") |
 
 ## Files
@@ -52,10 +54,13 @@ Owner rules this pipeline is built on (11 Dec):
 - `DESIGN.md` build-design format (shared with the invention engine, which emits it at `works[].build`).
 - `shapes.py` SDFs, volumes, contact; `materials.py` one material table from the engines; `engine_data/` vendored engine data (SOURCE.txt).
 - `from_engine.py` engine build -> design; `physics_gate.py`; `tests.py`; `build.py`; `looks.json` stuff -> scan + real albedo; `tex2k/` extra scans.
-- `designs/make_fixtures.py` five test devices across eras (beacon, gear reckoner, electromagnet relay, relay adder, two-lens light relay).
+- `designs/make_fixtures.py` seven test devices across eras (beacon, tally store, gear reckoner, electromagnet relay, relay adder, two-lens light relay, sky-cable end mast). `designs/engine_day40/` the World Clock's own 40-day inventions, converted.
+- `dim_render.py` dimension light test (Cycles CPU): sky and an 18% grey card must keep the computed sky / sun+sky+bounce chromaticity within 0.03.
 - `dimensions.json`, `dimensions.py`, `DIMENSIONS.md` other dimensions.
 
 ## Status (11 Dec)
+
+- 11 Dec 14:30 UTC: after the invention thread's fixes and layout fixes here (films lie flat under the rest, side and top parts settle until they touch, nets of cord become hanks, fat/oil bind thin paint coats, fire heat backed by the engine's fire table), all 17 day-40 World Clock minds inventions pass physics. New devices: era I tally store, era VI sky-cable end mast. Dimension light test passes for the 4 distinct dimension lights (noon + sunset).
 
 - Physics gate: 28/28 broken-build cases caught; 5 hand designs pass; 40-day World Clock run: 9 of 19 signal/sound/light/wire inventions pass physics and build (the rest failed on real engine-side issues, sent to the invention thread and fixed there in agole PR #23/#24).
 - CPU shared gates: sheen PASS, patches PASS on every built item. Not yet run: field shot, real-photo material bar, colour, top, paste (pod). So NOTHING here is owner-ready yet.

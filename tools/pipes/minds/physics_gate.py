@@ -19,6 +19,9 @@ BONDED = ('glue', 'solder', 'weld', 'press', 'thread', 'wedge', 'mortar', 'fused
 CONDUCTING_JOINTS = ('solder', 'weld', 'bolt', 'rivet', 'press', 'thread', 'fused', 'pin')
 
 
+PAINT_BINDERS = ('fat', 'tallow', 'oil', 'honey', 'egg', 'blood', 'milk')   # bind pigment into a thin coat, not a load joint
+
+
 class Gate:
   def __init__(self, design):
     self.D = design; self.checks = []; self.parts = {}; self.mat = {}; self.claimed = dict(design.get('claims', {}))
@@ -43,7 +46,7 @@ class Gate:
   def mass(self):
     tot = 0.0; mom = np.zeros(3); per = {}
     for pid, P in self.parts.items():
-      m = self.mat[pid]; kg = (m['density'] or 0) * P.volume(); per[pid] = kg; tot += kg; mom += kg * P.at
+      m = self.mat[pid]; kg = (m['density'] or 0) * P.volume(); per[pid] = kg; tot += kg; mom += kg * P.centroid
     for j in self.D.get('joints', []):
       f = j.get('fastener')
       if f and f.get('material') and f.get('d_m'):
@@ -125,7 +128,12 @@ class Gate:
           ok_all &= self.add('bond', False, '%s: a weld joins one metal to itself (%s, %s)' % (jid, ma['name'], mb['name'])); continue
         if kind == 'glue':
           fm = M.get(f.get('material', ''))
-          if not fm['binds']: ok_all &= self.add('bond', False, '%s: glue %s does not bind (needs a binding stuff: resin, wax...)' % (jid, f.get('material'))); continue
+          paint = any(self.parts[x].spec.get('role') in ('coating', 'film', 'pigment')
+                      and min(S.half_extent_local(self.parts[x].kind, self.parts[x].d)) < 0.0015 for x in (a, b))
+          oily = any(w in (fm['name'] or '') for w in PAINT_BINDERS)
+          if not fm['binds'] and not (paint and oily):
+            ok_all &= self.add('bond', False, '%s: glue %s does not bind (needs a binding stuff: resin, wax...)' % (jid, f.get('material'))); continue
+          if not fm['binds']: self.add('bond', True, '%s: %s binds a paint layer (pigment in fat/oil, thin coat only)' % (jid, fm['name']))
         self.add('bond', True, '%s: %s %s-%s' % (jid, kind, a, b))
       else:
         ok_all &= self.add('joint', False, '%s: unknown joint kind %s' % (jid, kind))
@@ -146,7 +154,7 @@ class Gate:
     edges = set(jpairs)
     for (a, b), (g, pt) in self.touch.items():
       if a in loose or b in loose or frozenset((a, b)) in jpairs or pt is None: continue
-      upper = a if self.parts[a].at[2] > self.parts[b].at[2] else b
+      upper = a if self.parts[a].mid[2] > self.parts[b].mid[2] else b
       P = self.parts[upper]
       if pt[2] <= P.lo[2] + 0.35 * (P.hi[2] - P.lo[2]): edges.add(frozenset((a, b)))
     adj = {p: set() for p in pids}
@@ -197,15 +205,16 @@ class Gate:
     # what stands ON each ground part must have its own centre of mass over where it touches that part
     for gp in self.ground:
       above, stack = set(), [gp]
+      cords = {p for p, P in self.parts.items() if P.kind == 'rod_path' and self.mat[p]['kind'] in ('fibre', 'plant', 'animal')}   # pull only, never prop
       while stack:
         q = stack.pop()
         for (x, y), _ in self.touch.items():
-          if x == q and y not in above and y not in self.ground and self.parts[y].at[2] > self.parts[x].at[2]: above.add(y); stack.append(y)
+          if x == q and y not in above and y not in self.ground and y not in cords and self.parts[y].mid[2] > self.parts[x].mid[2]: above.add(y); stack.append(y)
         for j in self.D.get('joints', []):
           for x, y in ((j['a'], j['b']), (j['b'], j['a'])):
-            if x == q and y in self.parts and y not in above and y not in self.ground and self.parts[y].at[2] > self.parts[x].at[2]: above.add(y); stack.append(y)
+            if x == q and y in self.parts and y not in above and y not in self.ground and y not in cords and self.parts[y].mid[2] > self.parts[x].mid[2]: above.add(y); stack.append(y)
       if not above: continue
-      kg = sum(self.part_kg[p] for p in above); c = sum(self.part_kg[p] * self.parts[p].at for p in above) / max(kg, 1e-12)
+      kg = sum(self.part_kg[p] for p in above); c = sum(self.part_kg[p] * self.parts[p].centroid for p in above) / max(kg, 1e-12)
       G = self.parts[gp]; cp = []
       for p in above:
         if (gp, p) not in self.touch: continue
@@ -370,6 +379,53 @@ class Gate:
     self.computed[nid + '.reach_km'] = reach / 1000
     return self.add('signal', True, '%s: seen from %.1f km (top %.1f m on Veyra, R %.0f km)' % (nid, reach / 1000, h, R / 1000))
 
+  def span(self, net):
+    """A line strung from this mast to the next one (a sky-cable): parabolic sag H = w S^2 / (8 f) on Veyra's g, the
+    line's own strength (x2), each guy's cord strength (x2, the engine's cord formula) against its share of the pull,
+    and the mast against Euler buckling (pinned ends, x2) under the guys' downward pull plus its own weight."""
+    nid = net.get('id', 'span'); ok = True; g = M.G_VEYRA
+    wires = [w for w in net['wires'] if w in self.parts]; mast = net['mast']; S_ = net['span_m']; f = net['sag_m']
+    if not wires or mast not in self.parts: return self.add('span', False, '%s: names parts that are not built' % nid)
+    H = 0.0
+    for w in wires:
+      P = self.parts[w]; m = self.mat[w]; _, A = S.length_and_area(P.kind, P.d)
+      wl = m['density'] * A * g; h = wl * S_ ** 2 / (8 * f); T = math.hypot(h, wl * S_ / 2); H += h
+      seen, stack = {w}, [w]
+      while stack:   # held through whatever it is tied to (an insulator on a crossarm on the mast)
+        q = stack.pop()
+        for r_ in self.parts:
+          if r_ not in seen and self._linked(q, r_): seen.add(r_); stack.append(r_)
+      if mast not in seen:
+        ok &= self.add('span', False, '%s: line %s is not held by the mast' % (nid, w))
+      ok &= self.add('span', (m['strength'] or 0) * A >= 2 * T,
+                     '%s: %s line %.1f mm, %.0f m span, %.2f m sag: %.0f N pull, holds %.0f N' % (nid, m['name'], 2000 * math.sqrt(A / math.pi), S_, f, T, (m['strength'] or 0) * A))
+    self.computed[nid + '.tension_N'] = H
+    M0 = self.parts[mast]; top = M0.hi[2]; axis = np.array([1.0, 0, 0]) * (1 if net.get('toward', '+x') == '+x' else -1)
+    share = 0.0; guys = []
+    for gid in net.get('guys', []):
+      P = self.parts[gid]; pts = np.asarray(P.d['points'], float) @ P.R.T + P.at
+      hi_end, lo_end = (pts[0], pts[-1]) if pts[0][2] > pts[-1][2] else (pts[-1], pts[0])
+      u = (lo_end - hi_end) / np.linalg.norm(lo_end - hi_end); back = -float(u @ axis)
+      if back <= 0: ok &= self.add('span', False, '%s: guy %s does not pull against the line' % (nid, gid)); continue
+      guys.append((gid, u, back)); share += back
+    if not guys: return self.add('span', False, '%s: a mast at the end of a line needs guys pulling back' % nid)
+    down = 0.0
+    for gid, u, back in guys:
+      T = H / share; P = self.parts[gid]; m = self.mat[gid]; tw = P.spec.get('twisted')
+      eff = P.spec.get('efficiency') or (0.08 if not tw else 0.45 if tw == 'spun' else 0.25)
+      cap = (m['strength'] or 0) * (eff if m['kind'] in ('fibre', 'plant', 'animal') else 1.0) * (0.5 if m['kind'] in ('fibre', 'plant', 'animal') else 1.0) * math.pi * P.d['r'] ** 2
+      down += T * -u[2]
+      ok &= self.add('span', cap >= 2 * T, '%s: guy %s (%s) takes %.0f N, holds %.0f N' % (nid, gid, m['name'], T, cap))
+      foot = [q for q in self.ground if q != mast and self._linked(gid, q)]
+      if not foot: ok &= self.add('span', False, '%s: guy %s is not tied to anything on the ground' % (nid, gid)); continue
+      pull = T * math.hypot(u[0], u[1]); hold = 0.5 * self.part_kg[foot[0]] * g   # stone on soil, mu 0.5
+      ok &= self.add('span', hold >= 2 * pull, '%s: anchor %s (%.0f kg) holds %.0f N of sideways pull against %.0f N' % (nid, foot[0], self.part_kg[foot[0]], hold, pull))
+    m = self.mat[mast]; L = top - M0.lo[2]; r = M0.d.get('r', 0.05); I = math.pi * r ** 4 / 4
+    Pcr = math.pi ** 2 * (m['E'] or 0) * I / L ** 2; load = down + self.part_kg[mast] * g
+    self.computed[nid + '.mast_load_N'] = load
+    ok &= self.add('span', Pcr >= 2 * load, '%s: mast %s %.1f m pressed with %.0f N, buckles at %.0f N' % (nid, m['name'], L, load, Pcr))
+    return ok
+
   def sound(self, net):
     """A struck skin over an open body: sound power from the strike (setting: a 0.3 kg beater at 4 m/s, 2% of its
     energy radiated over 0.2 s, Rossing 2000 for drums), spread over the ground as a half sphere with air absorption
@@ -405,12 +461,23 @@ class Gate:
       self.computed['holds_L'] = math.pi * P.d['r_in'] ** 2 * (P.d['h'] - 2 * fl.d['h'] / 2) * 1000
       env = math.pi * P.d['r_out'] ** 2 * P.d['h']                       # sealed hull envelope down to its rim
       self.computed['float_kg'] = max(0.0, env * 1000 - self.total_kg)
-    cords = [p for p, P in self.parts.items() if P.kind == 'rod_path' and self.mat[p]['kind'] in ('fibre', 'plant', 'animal')]
+    fuels = [p for p, P in self.parts.items() if P.spec.get('role') == 'fuel']
+    if not fuels and 'fire_C' in self.claimed: fuels = [p for p in self.parts if self.mat[p].get('fuel_MJ') and self.mat[p]['kind'] != 'metal']
+    if fuels:   # hottest working fire this build makes: fuel kind x enclosure x forced air (open_invention fire_setups, Rehder 2000)
+      f0 = fuels[0]; nm = self.mat[f0]['name'] or ''; kd = self.mat[f0]['kind']
+      fk = ('charcoal' if 'charcoal' in nm else 'dung' if 'dung' in nm else 'fat' if any(w in nm for w in ('fat', 'tallow', 'wax', 'oil')) or kd == 'animal'
+            else 'wood')
+      encl = any(self.parts[v].kind == 'tube' and self._linked(v, f0) and self.parts[v].spec.get('role') != 'pipe' for v in self.parts if v != f0)
+      forced = any(P.spec.get('role') in ('bellows', 'blower', 'tuyere') for P in self.parts.values())
+      FS = M.FIRE_SETUPS; key = fk + ('|enclosed' if encl else '|open') + ('|forced' if forced and encl else '')
+      t = FS.get(key) or FS.get(fk + '|open')
+      if t: self.computed['fire_C'] = t
+    cords = [p for p, P in self.parts.items() if P.kind in ('rod_path', 'coil') and self.mat[p]['kind'] in ('fibre', 'plant', 'animal')]
     if cords:   # breaking force of a cord: fibre strength x packing 0.5 x spinning efficiency (0.45 spun, 0.25 other twisted,
       # 0.08 an untwisted bundle; Hearle 1969), the engine's own formula; the part says whether it is twisted
       c = cords[0]; P = self.parts[c]; tw = P.spec.get('twisted')
       eff = P.spec.get('efficiency') or (0.08 if not tw else 0.45 if tw == 'spun' else 0.25)
-      self.computed['cord_N'] = (self.mat[c]['strength'] or 0) * eff * 0.5 * math.pi * P.d['r'] ** 2
+      self.computed['cord_N'] = (self.mat[c]['strength'] or 0) * eff * 0.5 * math.pi * P.d.get('r', P.d.get('r_wire', 0)) ** 2
 
   # ---------------------------------------------------------------- 5. claims
   def claims(self):
@@ -428,7 +495,8 @@ class Gate:
     if not self.parts: return self.result()
     self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands()
     for net in self.D.get('nets', []):
-      fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound}.get(net['kind'])
+      fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
+            'span': self.span}.get(net['kind'])
       if fn is None: self.add('net', False, 'net kind %s has no physics here yet' % net['kind'])
       else: fn(net)
     self.logic(); self.capacities(); self.claims()
