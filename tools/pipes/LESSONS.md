@@ -258,3 +258,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - penetrate.py: a skinned character = ONE body (modular outfit pieces overlap at seams by design) tested region against region by dominant bone (hand/forearm/upperarm/thigh/calf/head/torso; joint neighbours skipped); separate objects against each other; eyes/teeth (in sockets) and hair skipped. Inside test = 6-ray parity majority, depth > 1 cm, share > 0.3%. Checked both ways before trusting it: a hand moved into the thigh FAILS (38% at 38 mm); quern/pot/fire stones/roundhouse PASS.
 - Blender 4.4+ slotted actions: assigning an action without action_slot plays NOTHING (every frame = rest pose, every motion gate passes silently). Set ad.action_slot = ad.action_suitable_slots[0]. First run on the game cast found: ama Idle_FoldArms_Loop puts hands and forearms 3-4 cm through the other arm and the torso; LayToIdle sinks the body into the ground.
 - Rigged glbs carry a stray Icosphere helper (2 m, centred at origin): figure checks skip meshes < 200 verts or every figure 'sinks 1 m'.
+
+## Scan-to-body bakes (people thread, 11 Dec, humans3)
+- Undoing a pose on offsets with the BLENDED skin matrix (solve(M, off)) blows up where bones disagree (wrist: a 6 cm spike). Use the nearest true rotation (SVD polar) so offset length is kept. Gate: mh_rig DISP replaces any offset > 1.5 cm from its neighbours' mean and reports spikes_fixed.
+- glTF splits vertices at UV seams; per-copy offsets open cracks that render as dark lines. Weld: copies share the mean offset (seam_crack_mm).
+- Underclothes/regions painted per TRIANGLE label give saw-tooth edges. Cut them in 3D per texel (triangle-id raster + barycentric rest position).
+- Pick source scans from the dataset's pose metadata first: a held cup/phone or a hat ruins the face bake (humans/scan/pick.py).
+- Faces: shape offsets from a scan melt noses and lids; keep the clean parametric face shape and only bake colour, after a similarity 'face lock'. A rigid lock still leaves mouth/nose texture misplaced when proportions differ: needs landmark warp.
+- Inspect bakes with close-ups (hands, face) at a posed frame, not only full-body shots: 2 of these 4 defects were invisible at full-body size.

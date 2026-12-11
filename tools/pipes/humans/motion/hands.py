@@ -5,7 +5,8 @@
 # slightly in), GRIP (around a handle or tool), FIST (punch). The pose is picked from the clip name.
 # Then the hand gate (also in param/mh_rig.py): middle finger curl 25..280 deg summed over 3 joints (straight = stiff),
 # index-to-pinky splay <= 25 deg (claw/fan), checked on the posed skeleton at 5 frames per clip.
-#   blender -b -P hands.py -- IN_MOTION.glb OUT_MOTION.glb
+#   blender -b -P hands.py -- IN_MOTION.glb OUT_MOTION.glb     FORCE=1: also replace finger keys a clip already has
+#   (the game's Quaternius clips: their thumb keys assume Quaternius thumbs and stick out as spikes on MakeHuman hands)
 import bpy, sys, os, json, math
 import numpy as np
 from mathutils import Matrix, Vector, Quaternion
@@ -22,7 +23,8 @@ POSES = {
   'relaxed': {'index': (26, 20, 8), 'middle': (32, 24, 10), 'ring': (36, 28, 12), 'pinky': (40, 30, 12), 'thumb': (22, 12, 14), 'spread': 0.6},
   'grip':    {'index': (58, 68, 30), 'middle': (62, 72, 32), 'ring': (65, 75, 34), 'pinky': (68, 78, 36), 'thumb': (45, 25, 30), 'spread': 0.35},
   'fist':    {'index': (88, 100, 65), 'middle': (90, 102, 68), 'ring': (90, 102, 68), 'pinky': (90, 100, 65), 'thumb': (60, 35, 40), 'spread': 0.25}}
-GRIP = ('Carry', 'Pickup', 'Climb', 'Sweep', 'Drink', 'Stir', 'Work', 'Hold', 'Eat', 'Sitting_Work', 'Sitting_Hold', 'Sitting_Eat', 'Crouch_Stir', 'Sitting_Ground_Work')
+GRIP = ('Carry', 'Pickup', 'Climb', 'Sweep', 'Drink', 'Stir', 'Work', 'Hold', 'Eat', 'Sitting_Work', 'Sitting_Hold', 'Sitting_Eat', 'Crouch_Stir', 'Sitting_Ground_Work',
+        'Walk_Carry', 'PickUp', 'Farm', 'Fixing', 'Consume', 'Idle_Lantern', 'TreeChopping', 'OverhandThrow', 'ClimbUp')   # game clip names too
 FIST = ('Punch',)
 def kind(nm):
   base = nm.split('_cmu')[0].split('_proc')[0]
@@ -68,7 +70,7 @@ rep = {}
 for ac in list(bpy.data.actions):
   fcs = fcurves_of(ac)
   # our own clips (_cmu retargets, _proc) carry identity finger keys from the retarget: always pose those
-  if not ('_cmu' in ac.name or '_proc' in ac.name) and any('index_0' in fc.data_path or 'thumb_0' in fc.data_path for fc in fcs):
+  if not os.environ.get('FORCE') and not ('_cmu' in ac.name or '_proc' in ac.name) and any('index_0' in fc.data_path or 'thumb_0' in fc.data_path for fc in fcs):
     rep[ac.name] = 'kept'; continue
   k = kind(ac.name); arm.animation_data.action = ac
   if hasattr(ac, 'slots') and len(ac.slots): arm.animation_data.action_slot = ac.slots[0]

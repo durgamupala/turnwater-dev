@@ -54,6 +54,22 @@ if DISP:   # approach D: same topology, displaced shape -> joints follow the ver
   Pd = np.array([v.co[:] for v in dm.data.vertices])
   if len(Pd) != len(P): raise SystemExit('DISPLACED mesh vertex count differs: %d vs %d' % (len(Pd), len(P)))
   dlt = Pd - P
+  # glTF splits vertices at UV seams; the fit offset them along their own (split) normals, which opens cracks that
+  # render as dark lines down the legs (humans2 D). Every copy of a position takes the copies' mean offset.
+  key = np.round(P / 1e-5).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
+  cnt = np.bincount(inv); avg = np.stack([np.bincount(inv, dlt[:, c]) / cnt for c in range(3)], 1)
+  rep['seam_crack_mm'] = round(float(np.abs(dlt - avg[inv]).max() * 1000), 2); dlt = avg[inv]
+  # spikes: an offset far from its neighbours' mean (old fit_scan undid blended rotations with solve() and threw a
+  # wrist vertex 6 cm out) takes the neighbours' mean; welded copies share neighbours through the position key
+  ed = np.array([e.vertices[:] for e in body.data.edges]); ea, eb = inv[ed[:, 0]], inv[ed[:, 1]]; nu = len(cnt)
+  du = avg.copy(); SPK = float(os.environ.get('SPIKE_M', '0.015')); rep['spikes_fixed'] = 0
+  for _ in range(3):
+    nb = np.zeros((nu, 3)); nc = np.zeros(nu)
+    for a, b in ((ea, eb), (eb, ea)): np.add.at(nb, a, du[b]); np.add.at(nc, a, 1)
+    nb /= np.maximum(nc, 1)[:, None]; bad = (np.linalg.norm(du - nb, axis=1) > SPK) & (nc > 0)
+    if not bad.any(): break
+    rep['spikes_fixed'] += int(bad.sum()); du[bad] = nb[bad]
+  dlt = du[inv]; Pd = P + dlt
   for j, bn in enumerate(BN):
     w = W[:, j]
     if w.sum() > 1e-3:

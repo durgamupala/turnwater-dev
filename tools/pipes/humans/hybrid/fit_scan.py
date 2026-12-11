@@ -62,18 +62,27 @@ def rotate_bone(n, R, piv):
   pb = arm.pose.bones[n]
   M = Matrix.Translation(Vector(piv)) @ Matrix(R.tolist()).to_4x4() @ Matrix.Translation(Vector(-piv))
   pb.matrix = M @ pb.matrix; bpy.context.view_layer.update()
-# ---- start: arms down like a relaxed standing scan (A-pose -> ~10 deg from the body), unless the scan's arms are out
-h = sv[:, 2].max(); band = sv[(sv[:, 2] > 0.55 * h) & (sv[:, 2] < 0.62 * h)]
-span = band[:, 0].max() - band[:, 0].min() if len(band) else 0
-rep['scan_hip_band_width'] = float(span)
-if span < 0.32 * h * 1.3:
-  for n, s in (('upperarm_l', 1), ('upperarm_r', -1)):
-    if n not in arm.pose.bones: continue
-    pb = arm.pose.bones[n]; head = np.array(pb.head); tail = np.array(pb.tail); d = (tail - head) / np.linalg.norm(tail - head)
-    target = np.array([0.18 * np.sign(d[0]), 0, -1.0]); target /= np.linalg.norm(target)
-    ax = np.cross(d, target); ang = math.asin(min(1, np.linalg.norm(ax)))
-    if np.dot(d, target) < 0: ang = math.pi - ang
-    if np.linalg.norm(ax) > 1e-6: rotate_bone(n, np.array(Matrix.Rotation(ang, 3, Vector(ax / np.linalg.norm(ax)))), head)
+# ---- start: the arm angle (from the body: down by 80, 45 or 0 deg) whose arm vertices lie closest to the scan, per
+# side (humans3: neutral 'Finger Spread' A/T-pose scans; the old rule always lowered the arms to 10 deg from the body)
+def arm_to(n, deg):
+  pb = arm.pose.bones[n]; pb.matrix_basis = Matrix.Identity(4); bpy.context.view_layer.update()
+  head = np.array(arm.matrix_world @ pb.head); tail = np.array(arm.matrix_world @ pb.tail); d = (tail - head) / np.linalg.norm(tail - head)
+  a = math.radians(deg); target = np.array([math.cos(a) * np.sign(d[0]), 0, -math.sin(a)])
+  ax = np.cross(d, target); ang = math.asin(min(1, np.linalg.norm(ax)))
+  if np.dot(d, target) < 0: ang = math.pi - ang
+  if np.linalg.norm(ax) > 1e-6: rotate_bone(n, np.array(Matrix.Rotation(ang, 3, Vector(ax / np.linalg.norm(ax)))), head)
+P, N = posed(); t = sv.mean(0) - P.mean(0); t[2] = sv[:, 2].min() - P[:, 2].min()
+arm.location = Vector(t) + arm.location; bpy.context.view_layer.update()
+rep['start_arm_deg'] = {}
+for n in ('upperarm_l', 'upperarm_r'):
+  if n not in arm.pose.bones: continue
+  best = None
+  for deg in (80, 60, 45, 25, 0):
+    arm_to(n, deg); P, _ = posed(); m = chain[n] if n in chain else np.isin(dom, desc(bones[n]))
+    e = float(np.median([skd.find(p)[2] for p in P[m][::5]]))
+    if best is None or e < best[1]: best = (deg, e)
+  arm_to(n, best[0]); rep['start_arm_deg'][n] = best[0]
+h = sv[:, 2].max()
 # root: centre and height match
 P, N = posed(); t = sv.mean(0) - P.mean(0); t[2] = sv[:, 2].min() - P[:, 2].min()
 arm.location = Vector(t) + arm.location; bpy.context.view_layer.update()
@@ -111,6 +120,30 @@ P, N = posed()
 d_all = np.array([(Vector(skd.find(p)[0]) - Vector(p)).length for p in P])
 rep['iters'] = hist; rep['median_m'] = float(np.median(d_all)); rep['p90_m'] = float(np.percentile(d_all, 90))
 rep['per_bone_median_m'] = {n: float(np.median(d_all[own[n]])) for n in FIT if own[n].any()}
+# ---- face lock: bones only rotate, so a neck longer/shorter than the scan's leaves the face 2-4 cm off and the bake
+# puts eyes and mouth in the wrong place. A similarity fit (rotation, shift <= 4 cm, scale 0.92-1.08) of the head
+# vertices onto the scan moves the head for the BAKE only (rest shape keeps the clean MakeHuman face), blended into
+# the neck by the head's skin weight.
+face_v = np.zeros(nv, bool); wh = np.zeros(nv)
+if 'Head' in names:
+  wh = W[:, names.index('Head')] / np.maximum(W.sum(1), 1e-9); hv = np.nonzero(wh > 0.5)[0]
+  zr = P[hv, 2].min() + 0.62 * np.ptp(P[hv, 2]); hv = hv[P[hv, 2] < zr]   # face, ears, jaw: the scalp meets hair volume
+  face_v[hv] = True
+  Hs = P[hv].copy(); Rt, tt, st = np.eye(3), np.zeros(3), 1.0
+  for it in range(12):
+    Q = (st * (Rt @ P[hv].T)).T + tt; nn = np.array([skd.find(q)[1] for q in Q]); Y = sv[nn]
+    Nq = (Rt @ N[hv].T).T; ok = (np.linalg.norm(Y - Q, axis=1) < max(0.015, 0.05 * (1 - it / 8))) & ((Nq * sn[nn]).sum(1) > 0.5)
+    if ok.sum() < 50: break
+    X0 = P[hv][ok]; mx, my = X0.mean(0), Y[ok].mean(0); Xc, Yc = X0 - mx, Y[ok] - my
+    U_, S_, Vt_ = np.linalg.svd(Xc.T @ Yc); d_ = np.sign(np.linalg.det(Vt_.T @ U_.T)); D_ = np.diag([1, 1, d_])
+    Rt = Vt_.T @ D_ @ U_.T; st = float(np.clip((S_ * np.diag(D_)).sum() / (Xc ** 2).sum(), 0.92, 1.08)); tt = my - st * Rt @ mx
+  piv = P[hv].mean(0); shift = (st * (Rt @ piv) + tt) - piv
+  if np.linalg.norm(shift) > 0.04: tt -= shift * (1 - 0.04 / np.linalg.norm(shift))
+  Pm = (st * (Rt @ P.T)).T + tt; P = P + (Pm - P) * wh[:, None] ** 0.5
+  N = N + ((Rt @ N.T).T - N) * wh[:, None] ** 0.5
+  ang = math.degrees(math.acos(max(-1, min(1, (np.trace(Rt) - 1) / 2))))
+  rep['face_lock'] = {'shift_mm': round(float(np.linalg.norm(shift)) * 1000, 1), 'scale': round(st, 3), 'deg': round(ang, 1), 'pairs': int(ok.sum())}
+  print('FACE_LOCK', rep['face_lock'], flush=True)
 # ---- shape: nearest point on the scan SURFACE along the body, capped + smoothed; hands/feet stay parametric
 bvh = BVHTree.FromObject(scan, dg)
 # hair: the scalp may move further out (HAIR_MAX) so the scan's hair volume comes with it; scalp = head vertices above
@@ -128,12 +161,16 @@ for i, p in enumerate(P):
 mag = np.linalg.norm(off, axis=1) + 1e-9; over = mag > cap; off[over] *= (cap[over] / mag[over])[:, None]
 keep = np.ones(nv)
 for k in NOOFF: keep[np.char.find(dom.astype(str), k) >= 0] = 0
+# the face keeps the clean MakeHuman shape (scan faces are the noisiest part and any offset that lands a few mm off
+# melts the nose and lids: humans2/3 walker); the face lock already lines the scan's colour up with it
+keep[face_v] = 0
 adj = [[] for _ in range(nv)]
 for e in body.data.edges: a, b = e.vertices; adj[a].append(b); adj[b].append(a)
 for _ in range(4):   # soften the parametric/scan border and the scan's noise
   keep = np.array([0.5 * keep[i] + 0.5 * np.mean(keep[adj[i]]) if adj[i] else keep[i] for i in range(nv)])
   off = np.array([0.5 * off[i] + 0.5 * off[adj[i]].mean(0) if adj[i] else off[i] for i in range(nv)])
-off *= keep[:, None]; rep['offset_p95_m'] = float(np.percentile(np.linalg.norm(off, axis=1), 95))
+off *= keep[:, None]
+rep['offset_p95_m'] = float(np.percentile(np.linalg.norm(off, axis=1), 95))
 # ---- bake the scan colour into the body's UVs on the posed + shrinkwrapped shape
 Pw = P + off
 bake = bpy.data.meshes.new('bake'); bm = body.data.copy(); bm.vertices.foreach_set('co', Pw.ravel()); bm.update()
@@ -167,13 +204,18 @@ for poly in body.data.polygons:
     tri.append([uv[li[0]].uv[:], uv[li[k]].uv[:], uv[li[k + 1]].uv[:]])
     lab.append([dom[body.data.loops[j].vertex_index] for j in (li[0], li[k], li[k + 1])])
 np.savez_compressed(os.path.join(OUT, 'uvparts.npz'), tri=np.array(tri, dtype=np.float32), lab=np.array(lab))
+# offsets were measured on the locked (moved) head: turn them back into the head's own frame for the rest shape
+if 'face_lock' in rep: back = (Rt.T @ off.T).T / st; off = off + (back - off) * wh[:, None] ** 0.5
 # ---- back to rest: the offset is turned by the inverse of each vertex's blended bone transform
 Ms = {}
 for pb in arm.pose.bones: Ms[pb.name] = np.array(pb.matrix @ pb.bone.matrix_local.inverted())[:3, :3]
 Wn = W / np.maximum(W.sum(1, keepdims=True), 1e-9); rest_off = np.zeros_like(off)
 for i in range(nv):
   M = sum(Wn[i, j] * Ms[names[j]] for j in np.nonzero(Wn[i])[0] if names[j] in Ms)
-  rest_off[i] = np.linalg.solve(M, off[i]) if isinstance(M, np.ndarray) and abs(np.linalg.det(M)) > 1e-6 else off[i]
+  if isinstance(M, np.ndarray):   # blended rotations shrink where bones disagree: use the nearest true rotation (polar)
+    U_, _, Vt_ = np.linalg.svd(M); M = U_ @ Vt_
+    rest_off[i] = M.T @ off[i]   # a rotation keeps length, so the cap holds (old solve() of the blend made 6 cm wrist spikes)
+  else: rest_off[i] = off[i]
 R0 = np.array([v.co[:] for v in body.data.vertices]); body.data.vertices.foreach_set('co', (R0 + rest_off).ravel()); body.data.update()
 # rest export: mesh only (rig.py re-fits skeleton + weights), skin material with the baked albedo
 for pb in arm.pose.bones: pb.matrix_basis = Matrix.Identity(4)

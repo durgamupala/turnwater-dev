@@ -1,16 +1,19 @@
 # Base-layer skin from a scan bake (approach D): keep the person's real skin, face and hair; replace their modern
 # clothes with their OWN skin (patches cut from their bare skin, tone matched per body part), then fitted plain
 # underclothes over the hips. The clothing pipeline dresses the body on top.
-#   python3 skin_fill.py ALBEDO.png UVPARTS.npz OUT.png [--under-rgb 74,58,44] [--json OUT.json]
+#   python3 skin_fill.py ALBEDO.png UVPARTS.npz OUT.png [--under-rgb 74,58,44] [--json OUT.json] [--mesh REST.glb]
+# --mesh: the rest body (same UVs); the underclothes are then cut in 3D (waist line + leg openings) instead of
+# following the pelvis triangles (humans2: a saw-tooth edge)
 import sys, json, argparse
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 ap = argparse.ArgumentParser(); ap.add_argument('albedo'); ap.add_argument('parts'); ap.add_argument('out')
 ap.add_argument('--under-rgb', default='74,58,44'); ap.add_argument('--json'); ap.add_argument('--seed', type=int, default=7)
+ap.add_argument('--mesh')
 a = ap.parse_args(); rng = np.random.default_rng(a.seed)
 im = np.asarray(Image.open(a.albedo).convert('RGB')).astype(np.float32) / 255; S = im.shape[0]
 z = np.load(a.parts, allow_pickle=True); tri, lab = z['tri'], z['lab']
-GROUP = {'head': ['Head', 'neck_01'], 'torso': ['spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r'],
+GROUP = {'head': ['Head'], 'neck': ['neck_01'], 'torso': ['spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r'],
          'hips': ['pelvis', 'root'], 'upperarm': ['upperarm_l', 'upperarm_r'], 'forearm': ['lowerarm_l', 'lowerarm_r'],
          'hand': ['hand_'], 'thigh': ['thigh_l', 'thigh_r'], 'calf': ['calf_l', 'calf_r'], 'foot': ['foot_', 'ball_']}
 FINGER = ('index', 'middle', 'ring', 'pinky', 'thumb')
@@ -49,6 +52,9 @@ k = 24; ys, xs = np.nonzero(donor[k:-k, k:-k]); ys += k; xs += k
 good = [(y, x) for y, x in zip(ys[::97], xs[::97]) if donor[y - k // 2:y + k // 2, x - k // 2:x + k // 2].mean() > 0.97]
 rep['donor_patches'] = len(good)
 fillp = onbody & ~skin & ~(baked & np.isin(P, [GN.index('head')]))   # baked head keeps hair/brows/eyes; unbaked texels anywhere get skin
+# parts a scanned (clothed) person almost never shows bare: any 'skin' baked there is another limb lying on them
+# (humans2: the elder's hand and cup on his chest and thigh, shirt collar on the neck) -> their own synthetic skin
+fillp |= onbody & np.isin(P, [GN.index(g) for g in ('torso', 'hips', 'thigh', 'upperarm')])
 # feet: a base-layer body is barefoot; when the scanned feet are mostly not skin (shoes), the whole foot gets skin
 fo = onbody & (P == GN.index('foot'))
 if fo.any() and (skin & fo).sum() < 0.6 * fo.sum(): fillp |= fo; rep['shoes_removed'] = True
@@ -84,19 +90,52 @@ if good and fillp.any():
 # fitted underclothes over the hips (plain woven fibre, darker than skin, with weave noise)
 ur = np.array([int(x) for x in a.under_rgb.split(',')]) / 255.0
 hips = covered & (P == GN.index('hips'))
+if a.mesh:
+  import struct
+  b = open(a.mesh, 'rb').read(); nj = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + nj]); bb = b[20 + nj + 8:]
+  pr = j['meshes'][0]['primitives'][0]
+  def acc(i, n):
+    ac = j['accessors'][i]; bv = j['bufferViews'][ac['bufferView']]
+    dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16}[ac['componentType']]
+    return np.frombuffer(bb, dt, ac['count'] * n, bv.get('byteOffset', 0) + ac.get('byteOffset', 0)).reshape(ac['count'], n) if n > 1 else np.frombuffer(bb, dt, ac['count'], bv.get('byteOffset', 0) + ac.get('byteOffset', 0))
+  V = acc(pr['attributes']['POSITION'], 3).astype(np.float64); T = acc(pr['attributes']['TEXCOORD_0'], 2).astype(np.float64)
+  F = acc(pr['indices'], 1).reshape(-1, 3)
+  # per-texel rest position: triangle id raster + barycentric weights (glTF UV v points down, as the texture rows)
+  tid = Image.new('I', (S, S), 0); dt_ = ImageDraw.Draw(tid)
+  for k, f in enumerate(F): dt_.polygon([(T[i, 0] * S, T[i, 1] * S) for i in f], fill=k + 1)
+  tid = np.asarray(tid).astype(np.int64) - 1; ys, xs = np.nonzero(tid >= 0); f = F[tid[ys, xs]]
+  q = np.stack([(xs + 0.5) / S, (ys + 0.5) / S], 1); A_, B_, C_ = T[f[:, 0]], T[f[:, 1]], T[f[:, 2]]
+  v0, v1, v2 = B_ - A_, C_ - A_, q - A_; den = v0[:, 0] * v1[:, 1] - v1[:, 0] * v0[:, 1]; den[np.abs(den) < 1e-12] = 1e-12
+  l1 = (v2[:, 0] * v1[:, 1] - v1[:, 0] * v2[:, 1]) / den; l2 = (v0[:, 0] * v2[:, 1] - v2[:, 0] * v0[:, 1]) / den
+  l1, l2 = l1.clip(0, 1), l2.clip(0, 1); l0 = (1 - l1 - l2).clip(0, 1)
+  X3 = np.full((S, S, 3), np.nan); X3[ys, xs] = l0[:, None] * V[f[:, 0]] + l1[:, None] * V[f[:, 1]] + l2[:, None] * V[f[:, 2]]
+  # glTF: +Y up, +X the body's left, -Z its back. Briefs: waist line level, leg openings rise from the crotch to the
+  # hip side, the back sits a little lower than the front
+  H = V[:, 1].max() - V[:, 1].min(); y0 = V[:, 1].min()
+  pv = (P == GN.index('hips')) & ~np.isnan(X3[..., 0]); cr = np.percentile(X3[pv][:, 1], 1)   # crotch height
+  hw = np.percentile(np.abs(X3[pv][:, 0]), 98)   # hip half width
+  top = cr + 0.085 * H; side = top - 0.035 * H
+  ax = np.abs(np.nan_to_num(X3[..., 0])); yy = np.nan_to_num(X3[..., 1], nan=-9); back = np.nan_to_num(X3[..., 2]) < np.median(X3[pv][:, 2])
+  leg = cr + 0.012 * H + (side - cr - 0.012 * H) * (ax / hw).clip(0, 1) ** 1.3 - np.where(back, 0.012 * H, 0)
+  trunkish = np.isin(P, [GN.index(g) for g in ('hips', 'thigh', 'torso')])
+  hips = covered & trunkish & (yy < top) & (yy > leg) & (ax < 1.15 * hw)
+  rep['under_cut'] = '3d'; rep['under_top_m'] = round(float(top - y0), 3); rep['crotch_m'] = round(float(cr - y0), 3)
 n = rng.normal(0, 0.035, im.shape[:2]); n = np.asarray(Image.fromarray(((n + 0.5) * 255).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))).astype(np.float32) / 255 - 0.5
 out[hips] = (ur[None] * (1 + 1.6 * n[hips][:, None])).clip(0, 1)
 rep['hips_share'] = float(hips.sum() / max(1, covered.sum()))
 # bleed the body colours past the UV island edges (the bake margin kept old clothing colours there; mip levels and
 # seams would show them as coloured outlines)
-mk = onbody.astype(np.float32)[..., None]; cur = out * mk
-for _ in range(10):
+# (humans2: the 3 texels at every island edge came out ~10% lighter than the skin inside, a pale outline at seams;
+# so the bleed starts 3 texels INSIDE the edge and overwrites the edge ring too)
+inner = np.asarray(Image.fromarray((onbody * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(7))) > 0
+mk = inner.astype(np.float32)[..., None]; cur = out * mk
+for _ in range(14):
   pad = np.pad(cur, ((1, 1), (1, 1), (0, 0))); pm = np.pad(mk, ((1, 1), (1, 1), (0, 0)))
   acc = sum(pad[1 + dy:1 + dy + S, 1 + dx:1 + dx + S] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
   cnt = sum(pm[1 + dy:1 + dy + S, 1 + dx:1 + dx + S] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
   grow = (mk[..., 0] == 0) & (cnt[..., 0] > 0)
   cur[grow] = acc[grow] / cnt[grow]; mk[grow] = 1
-out = np.where(onbody[..., None], out, cur)
+out = np.where(inner[..., None], out, cur)
 Image.fromarray((out.clip(0, 1) * 255).astype(np.uint8)).save(a.out)
 Image.fromarray(np.where(P == 255, 255, P * 20).astype(np.uint8)).save(a.out.replace('.png', '_parts.png'))   # 20 per part, 255 = not on the body
 if a.json: json.dump(rep, open(a.json, 'w'), indent=1)

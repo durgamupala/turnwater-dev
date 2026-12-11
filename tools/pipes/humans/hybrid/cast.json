@@ -1,9 +1,9 @@
 {
- "_note": "Same three test characters as people/people.json. Identity (face, skin) from a real CC-BY scan (HSRD-100, Digital Reality Lab); body topology, rig and proportions from the CC0 MakeHuman base. Scans picked with arms down so the pose fit starts close.",
+ "_note": "Same three test characters as people/people.json. Identity (face, skin) from a real CC-BY scan (HSRD-100, Digital Reality Lab); body topology, rig and proportions from the CC0 MakeHuman base. Scans picked with arms down so the pose fit starts close. Scans chosen by scan/pick.py from HSRD pose metadata (11 Dec, humans3): nothing in the hands or on the head (the old elder scan Body-053 held a coffee cup over one eye), neutral pose, most bare skin.",
  "cast": [
   {
    "id": "walker",
-   "scan": "HSR0042-Body-018",
+   "scan": "HSR0042-Body-043",
    "gender": 1,
    "age": 24,
    "height": 1.79,
@@ -17,7 +17,7 @@
   },
   {
    "id": "ama",
-   "scan": "HSR0102-Body-052",
+   "scan": "HSR0102-Body-034",
    "gender": 0,
    "age": 22,
    "height": 1.66,
@@ -31,7 +31,7 @@
   },
   {
    "id": "elder",
-   "scan": "HSR0023-Body-053",
+   "scan": "HSR0023-Body-077",
    "gender": 1,
    "age": 62,
    "height": 1.67,

@@ -6,6 +6,15 @@
    "bad_frames": 0,
    "frames_tested": 7,
    "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.5,
+   "verdict": "PASS"
   }
  },
  "Consume": {
@@ -14,6 +23,15 @@
    "pair": "body in ground",
    "bad_frames": 0,
    "frames_tested": 13,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.5,
    "verdict": "PASS"
   }
  },
@@ -24,6 +42,15 @@
    "bad_frames": 10,
    "frames_tested": 25,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Crouch_Idle_Loop": {
@@ -33,6 +60,15 @@
    "bad_frames": 21,
    "frames_tested": 36,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Dance_Loop": {
@@ -41,6 +77,15 @@
    "pair": null,
    "bad_frames": 0,
    "frames_tested": 13,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  },
@@ -51,6 +96,15 @@
    "bad_frames": 5,
    "frames_tested": 30,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Farm_Harvest": {
@@ -60,6 +114,15 @@
    "bad_frames": 1,
    "frames_tested": 25,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.5,
+   "verdict": "PASS"
   }
  },
  "Farm_PlantSeed": {
@@ -69,6 +132,15 @@
    "bad_frames": 3,
    "frames_tested": 27,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.5,
+   "verdict": "PASS"
   }
  },
  "Fixing_Kneeling": {
@@ -78,6 +150,15 @@
    "bad_frames": 47,
    "frames_tested": 63,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.5,
+   "verdict": "PASS"
   }
  },
  "Hit_Chest": {
@@ -86,6 +167,15 @@
    "pair": "body in ground",
    "bad_frames": 0,
    "frames_tested": 5,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  },
@@ -96,6 +186,15 @@
    "bad_frames": 1,
    "frames_tested": 9,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Idle_FoldArms_Loop": {
@@ -105,6 +204,15 @@
    "bad_frames": 5,
    "frames_tested": 25,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Idle_Lantern_Loop": {
@@ -113,6 +221,15 @@
    "pair": "body in ground",
    "bad_frames": 0,
    "frames_tested": 25,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.5,
    "verdict": "PASS"
   }
  },
@@ -123,6 +240,15 @@
    "bad_frames": 0,
    "frames_tested": 31,
    "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Idle_No_Loop": {
@@ -131,6 +257,15 @@
    "pair": "body in ground",
    "bad_frames": 0,
    "frames_tested": 25,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  },
@@ -141,6 +276,15 @@
    "bad_frames": 0,
    "frames_tested": 36,
    "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Interact": {
@@ -149,6 +293,15 @@
    "pair": null,
    "bad_frames": 0,
    "frames_tested": 25,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  },
@@ -159,6 +312,15 @@
    "bad_frames": 0,
    "frames_tested": 12,
    "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Jump_Land": {
@@ -168,6 +330,15 @@
    "bad_frames": 3,
    "frames_tested": 16,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Jump_Loop": {
@@ -176,6 +347,15 @@
    "pair": "body in ground",
    "bad_frames": 0,
    "frames_tested": 31,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  },
@@ -186,6 +366,15 @@
    "bad_frames": 1,
    "frames_tested": 17,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "LayToIdle": {
@@ -195,6 +384,15 @@
    "bad_frames": 1,
    "frames_tested": 15,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "NinjaJump_Idle_Loop": {
@@ -203,6 +401,15 @@
    "pair": null,
    "bad_frames": 0,
    "frames_tested": 20,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  },
@@ -213,6 +420,15 @@
    "bad_frames": 3,
    "frames_tested": 13,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "NinjaJump_Start": {
@@ -221,6 +437,15 @@
    "pair": null,
    "bad_frames": 0,
    "frames_tested": 10,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  },
@@ -231,6 +456,15 @@
    "bad_frames": 1,
    "frames_tested": 13,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.5,
+   "verdict": "PASS"
   }
  },
  "PickUp_Table": {
@@ -239,6 +473,15 @@
    "pair": "fore_l in thigh_l",
    "bad_frames": 0,
    "frames_tested": 11,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.5,
    "verdict": "PASS"
   }
  },
@@ -249,6 +492,15 @@
    "bad_frames": 0,
    "frames_tested": 33,
    "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Roll": {
@@ -258,6 +510,15 @@
    "bad_frames": 3,
    "frames_tested": 19,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Sitting_Idle_Loop": {
@@ -267,6 +528,15 @@
    "bad_frames": 21,
    "frames_tested": 21,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Sitting_Talking_Loop": {
@@ -275,6 +545,15 @@
    "pair": null,
    "bad_frames": 0,
    "frames_tested": 36,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  },
@@ -285,6 +564,15 @@
    "bad_frames": 1,
    "frames_tested": 5,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Slide_Loop": {
@@ -293,6 +581,15 @@
    "pair": "body in ground",
    "bad_frames": 0,
    "frames_tested": 20,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  },
@@ -303,6 +600,15 @@
    "bad_frames": 1,
    "frames_tested": 9,
    "verdict": "FIX"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Spell_Simple_Enter": {
@@ -311,6 +617,15 @@
    "pair": null,
    "bad_frames": 0,
    "frames_tested": 7,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  },
@@ -321,6 +636,15 @@
    "bad_frames": 0,
    "frames_tested": 6,
    "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Spell_Simple_Idle_Loop": {
@@ -329,6 +653,15 @@
    "pair": null,
    "bad_frames": 0,
    "frames_tested": 26,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  },
@@ -339,6 +672,15 @@
    "bad_frames": 0,
    "frames_tested": 7,
    "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Sprint_Loop": {
@@ -347,6 +689,15 @@
    "pair": null,
    "bad_frames": 0,
    "frames_tested": 8,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  },
@@ -357,6 +708,15 @@
    "bad_frames": 0,
    "frames_tested": 10,
    "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.5,
+   "verdict": "PASS"
   }
  },
  "Walk_Carry_Loop": {
@@ -365,6 +725,15 @@
    "pair": "body in ground",
    "bad_frames": 0,
    "frames_tested": 20,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "grip",
+   "curl_deg": [
+    166,
+    166
+   ],
+   "splay_deg": 10.5,
    "verdict": "PASS"
   }
  },
@@ -375,6 +744,15 @@
    "bad_frames": 0,
    "frames_tested": 17,
    "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
+   "verdict": "PASS"
   }
  },
  "Yes": {
@@ -383,6 +761,15 @@
    "pair": "body in ground",
    "bad_frames": 0,
    "frames_tested": 25,
+   "verdict": "PASS"
+  },
+  "hands": {
+   "pose": "relaxed",
+   "curl_deg": [
+    66,
+    66
+   ],
+   "splay_deg": 14.1,
    "verdict": "PASS"
   }
  }
