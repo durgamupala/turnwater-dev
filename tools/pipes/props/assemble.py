@@ -295,7 +295,7 @@ elif RECIPE in ('hand_axe', 'quern'):
     slab.data.materials.append(stone); slab.data.materials.append(lich)
     for f in slab.data.polygons:
       c_ = f.center; u = c_.x / (Lq / 2); w = c_.y / (Wq / 2); worn = c_.z > 0 and (1 - u * u * 0.8 - (w / 0.85) ** 2) > 0.05
-      if not worn and _nz.noise(c_ * 9 + Vector((SEED, 7, 2))) + 0.5 * _nz.noise(c_ * 30 + Vector((2, SEED, 9))) > 0.7: f.material_index = 1
+      if not worn and _nz.noise(c_ * 9 + Vector((SEED, 7, 2))) + 0.5 * _nz.noise(c_ * 30 + Vector((2, SEED, 9))) > float(os.environ.get('QUERN_LICHEN', 0.7)): f.material_index = 1   # 9 = no lichen (lab)
     uv_scale(slab, 2.2); drop(slab, -0.015)   # granite grain at real size, not a smeared wash
     parts.append(slab); bpy.context.view_layer.update()
     zc = max((v.co.z + slab.location.z for v in slab.data.vertices if abs(v.co.x) < 0.03 and abs(v.co.y) < 0.03 and v.co.z > 0), default=Hq * 0.7)

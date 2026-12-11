@@ -8,6 +8,8 @@ GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"
 mkdir -p $R/props $R/final
 # --shots-only: final/*_bl.glb already there (e.g. copied from a finished pod's results): photo bar + use checks only
 if [ "$1" = "--shots-only" ]; then SHOTSONLY=1; fi
+# ONLY=quern,hand_axe: lab runs on a few items (others and their controls skipped)
+want() { [ -z "$ONLY" ] || echo ",$ONLY," | grep -q ",$1,"; }
 if [ -z "$SHOTSONLY" ]; then
 if [ "$1" = "--lod-only" ]; then shift; LODONLY=1; else python3 $P/generate.py $P/props.json $W/ComfyUI $R/props "$@"; fi
 python3 - "$P/props.json" "$R" > $R/items.txt <<'EOF'
@@ -52,7 +54,7 @@ EOF
 fi
 # natural things made of many natural pieces: built from real scans (props/assemble.py), replacing image-to-3D output
 # (10 Dec: image-to-3D firewood/hearth read as 3D renders beside real photos). props.json "gen": "assemble:RECIPE"
-python3 -c "import json;[print(p['id'],p['gen'].split(':')[1],p.get('tris',12000)) for p in json.load(open('$P/props.json'))['props'] if p.get('gen','').startswith('assemble:')]" | while read id rec tris; do
+python3 -c "import json;[print(p['id'],p['gen'].split(':')[1],p.get('tris',12000)) for p in json.load(open('$P/props.json'))['props'] if p.get('gen','').startswith('assemble:') and (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id rec tris; do
   for s in 1 2 3; do
     TRIS=$((tris * 2)) $W/blender/blender -b -P $P/assemble.py -- $rec ${id} $R/assembled/s$s $s /workspace/scan_cache 2>&1 | grep '^ASSEMBLE' | cut -c1-200 || echo "ASSEMBLE FAIL $id $s"
   done
@@ -70,7 +72,7 @@ python3 -c "import json;[print(p['id']) for p in json.load(open('$P/props.json')
 done
 # baked light out of every generated albedo (white glare patches, owner 10 Dec) + blotch gate (qa/delight.py)
 mkdir -p $R/final/delight
-for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb); case $id in *_use) continue;; esac
+for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb); case $id in *_use) continue;; esac; want $id || continue
   $W/blender/blender -b -P $(dirname $P)/qa/delight.py -- $g $R/final/${id}_d_bl.glb $R/final/delight/$id.json 2>&1 | grep '^DELIGHT' | cut -c1-200 || { echo "DELIGHT FAIL $id"; continue; }
   [ -f $R/final/${id}_d_bl.glb ] && mv $R/final/${id}_d_bl.glb $g
   $GT webp $g $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
@@ -80,7 +82,7 @@ python3 $(dirname $P)/qa/low_spec.py $R/final/*.glb | cut -c1-120
 # photo bar on the finalists: studio shot (how real objects are photographed for reference) + in-situ shot,
 # both scored against real photos of the thing; result lands in final/photo/photo_ref.json
 mkdir -p $R/final/shots
-for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb)
+for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb); want $id || continue
   $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_studio.png late_afternoon 640 studio > /dev/null 2>&1
   ev=$(python3 -c "import json;print(next((str(p.get('field_elev','')) for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'),''))")   # props.json field_elev: things photographed from above (querns, hearths)
   if [ -n "$ev" ]; then UPMASK=1 CAM_ELEV=$ev $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1
@@ -92,7 +94,7 @@ mkdir -p $R/controls
 python3 - "$P/props.json" "$R/controls" <<'PY'
 import json, sys, os, urllib.request
 cfg = json.load(open(sys.argv[1])); D = sys.argv[2]; UA = {'User-Agent': 'tidewright-pipeline'}
-for m in sorted({p['control'] for p in cfg['props'] if p.get('control')}):
+for m in sorted({p['control'] for p in cfg['props'] if p.get('control') and (not os.environ.get('ONLY') or p['id'] in os.environ['ONLY'].split(','))}):
   try:
     f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + m, headers=UA), timeout=60).read())
     g = f['gltf']['1k']['gltf']; d = os.path.join(D, m); os.makedirs(d, exist_ok=True)
@@ -114,6 +116,7 @@ import json, sys, os
 cfg = json.load(open(sys.argv[1])); R = sys.argv[2]
 out = []
 for p in cfg['props']:
+  if os.environ.get('ONLY') and p['id'] not in os.environ['ONLY'].split(','): continue
   if not os.path.exists('%s/final/%s_bl.glb' % (R, p['id'])): continue
   rs = [f for f in ('%s/final/shots/%s_studio.png' % (R, p['id']), '%s/final/shots/%s_field.png' % (R, p['id'])) if os.path.exists(f)]
   it = {'id': p['id'], 'query': p.get('photo_query', p['name']), 'n': 30, 'renders': rs}
