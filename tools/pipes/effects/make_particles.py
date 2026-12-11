@@ -92,6 +92,7 @@ def splat(img, p0, p1, rad):
   L = np.maximum(np.hypot(x1 - x0, y1 - y0), 1.0); ns = np.ceil(L).astype(int)
   for i in range(len(x0)):
     tt = np.linspace(0, 1, ns[i] + 1); xs = (x0[i] + (x1[i] - x0[i]) * tt).astype(int); ys = (y0[i] + (y1[i] - y0[i]) * tt).astype(int)
+    if P.get('tile_x'): xs = xs % Wp                   # a streak leaving one side enters the other (seamless sheet)
     k = (xs >= 0) & (xs < Wp) & (ys >= 0) & (ys < Hp)
     np.add.at(img, (ys[k], xs[k]), rad[i] / (ns[i] + 1))
 
@@ -142,7 +143,7 @@ nz = Y[Y > 0]; EV = float(np.log2(R.get('meter_target', 3.0) / max(np.percentile
 bg = np.array(R.get('backplate_rgb', [0.02, 0.018, 0.016]), np.float32)
 for i, fr in enumerate(frames):
   # lens + atmosphere: a little bloom around hot specks (real lenses flare around points this bright)
-  fr = fr + gaussian_filter(fr, (R.get('bloom_px', 2.0), R.get('bloom_px', 2.0), 0)) * R.get('bloom', 0.6)
+  fr = fr + gaussian_filter(fr, (R.get('bloom_px', 2.0), R.get('bloom_px', 2.0), 0), mode=('reflect', 'wrap', 'reflect') if P.get('tile_x') else 'reflect') * R.get('bloom', 0.6)   # tiling sheets: glare wraps too
   disp = expose(fr, EV, 1.0, R.get('crosstalk', 0.0)).astype(np.float32); al = np.clip(disp.max(-1) * R.get('alpha_gain', 1.2), 0, 1)   # water drops: mostly see-through
   Image.fromarray((np.dstack([disp, al]) * 255).astype(np.uint8), 'RGBA').save('%s/flip/%04d.png' % (OUT, i))
   Image.fromarray((np.clip(disp + (1 - al)[..., None] * bg, 0, 1) * 255).astype(np.uint8)).save('%s/shot/%04d.png' % (OUT, i))

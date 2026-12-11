@@ -12,7 +12,7 @@ import sys, os, json, glob, io, numpy as np
 from PIL import Image
 D = os.path.abspath(sys.argv[1]); a = sys.argv[2:]
 def opt(k, d): return type(d)(a[a.index(k) + 1]) if k in a else d
-SPARSE = {'sparks', 'embers', 'rain', 'lightning', 'debris'}   # thin specks: low cell fill is their nature
+SPARSE = {'sparks', 'embers', 'rain', 'snow', 'splash', 'lightning', 'debris'}   # thin specks: low cell fill is their nature
 ALIVE_MIN = {'smoke': 0.02, 'steam': 0.02, 'dust': 0.02}   # slow drifting media change little per frame (footage 'change' stat judges the rate)
 COLS = opt('--cols', 8); LOOP = opt('--loop', 12); MAXPX = opt('--max', 4096); MAXMB = opt('--mb', 3.0)
 meta = json.load(open(os.path.join(D, 'fx_meta.json'))); ID = meta['id']

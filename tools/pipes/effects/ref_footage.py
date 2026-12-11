@@ -55,6 +55,15 @@ def frames(vid, out, tag, start, secs, fps):
                   '-q:v', '3', os.path.join(out, tag + '_%03d.jpg')], check=False)
   return sorted(glob.glob(os.path.join(out, tag + '_*.jpg')))
 
+def event_time(vid, dur):
+  # one-shot effects (explosion, splash): the judged window must start at the event, not at 30% of the video (that
+  # was mostly aftermath, area CV ~0 vs ours 1.7). Biggest frame-to-frame luma jump at 5 fps over the first 2 min
+  r = subprocess.run(['ffmpeg', '-v', 'error', '-t', str(min(dur, 120)), '-i', vid, '-vf', 'fps=5,scale=64:36,format=gray', '-f', 'rawvideo', '-'], capture_output=True)
+  a = np.frombuffer(r.stdout, np.uint8)
+  if a.size < 64 * 36 * 3: return None
+  a = a[:a.size // (64 * 36) * 64 * 36].reshape(-1, 36, 64).astype(np.float32); d = np.abs(np.diff(a, axis=0)).mean((1, 2))
+  return float(np.argmax(d) + 1) / 5.0
+
 _CLIP = {}
 def on_topic(paths, subject):
   # Commons titles lie ('steel' found pedal-steel guitars, 'Lightning' found a jet fighter): CLIP zero-shot on 3 frames,
@@ -101,6 +110,9 @@ def main():
       tag = 'c%02d' % len(clips)
       dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout.strip() or 0)
       st = max(0.0, min(dur * 0.3, dur - R.get('secs', 4) - 0.1))
+      if R.get('window') == 'event':
+        te = event_time(f, dur)
+        if te is not None: st = max(0.0, min(te - 0.3, dur - R.get('secs', 4) - 0.1))
       fr = frames(f, os.path.join(d, 'frames'), tag, st, R.get('secs', 4), R.get('fps', 25))
       if len(fr) < 8: continue
       keep, ps = on_topic(fr, subj)

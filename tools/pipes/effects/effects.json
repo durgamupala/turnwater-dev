@@ -1066,7 +1066,8 @@
     ],
     "clips": 8,
     "secs": 1.5,
-    "fps": 25
+    "fps": 25,
+    "window": "event"
    },
    "judge": {
     "subject": "a stone splashing into water",
@@ -1167,7 +1168,8 @@
     ],
     "clips": 8,
     "secs": 2,
-    "fps": 25
+    "fps": 25,
+    "window": "event"
    },
    "judge": {
     "subject": "a small fuel explosion fireball",
