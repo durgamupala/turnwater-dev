@@ -1285,6 +1285,13 @@
      0.22,
      0.17,
      0.12
+    ],
+    "ground_scan": "brown_mud_02",
+    "wet_sheen": 0.35,
+    "sun_dir": [
+     -0.6,
+     -0.3,
+     0.6
     ]
    },
    "real": null,
@@ -1345,7 +1352,9 @@
      0.85,
      0.87,
      0.9
-    ]
+    ],
+    "ground_scan": "snow_02",
+    "sky": 0.35
    },
    "real": null,
    "photo": {

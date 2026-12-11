@@ -27,10 +27,10 @@ from PIL import ImageDraw
 SS = 4; im = Image.new('L', (W * SS, H * SS), 0); dr = ImageDraw.Draw(im)
 def P2(x, y): return ((x / px + W * 0.5) * SS, (y / px + H * 0.5) * SS)
 sole_pts = [(-0.118, 0.0), (-0.113, -0.022), (-0.098, -0.032), (-0.075, -0.034), (-0.04, -0.033), (-0.005, -0.036), (0.03, -0.041),
-            (0.055, -0.038), (0.062, -0.02), (0.064, 0.0), (0.062, 0.02), (0.054, 0.036), (0.035, 0.044), (0.018, 0.043),
+            (0.052, -0.040), (0.064, -0.022), (0.071, 0.0), (0.073, 0.02), (0.065, 0.036), (0.035, 0.044), (0.018, 0.043),
             (0.0, 0.03), (-0.02, 0.012), (-0.045, 0.008), (-0.07, 0.018), (-0.095, 0.03), (-0.112, 0.022)]   # y>0 medial side, arch cut in
 dr.polygon([P2(x, y) for x, y in sole_pts], fill=255)
-for (cx, cy, rx, ry) in ((0.088, 0.032, 0.017, 0.013), (0.087, 0.008, 0.009, 0.008), (0.082, -0.008, 0.0085, 0.0075), (0.076, -0.022, 0.008, 0.007), (0.067, -0.033, 0.007, 0.006)):
+for (cx, cy, rx, ry) in ((0.099, 0.028, 0.018, 0.0135), (0.094, 0.006, 0.0095, 0.0085), (0.087, -0.010, 0.009, 0.008), (0.078, -0.023, 0.0085, 0.0075), (0.068, -0.034, 0.0075, 0.0065)):   # toes arc back from the big toe
   x0, y0 = P2(cx - rx, cy - ry); x1, y1 = P2(cx + rx, cy + ry); dr.ellipse([x0, y0, x1, y1], fill=255)
 shape = np.asarray(im.resize((W, H), Image.LANCZOS), np.float32) / 255
 shape = gaussian_filter(shape, 2.4)   # smooth the polygon corners and soften the walls
@@ -64,10 +64,34 @@ hm = (h - h.min()) / max(h.max() - h.min(), 1e-9)
 Image.fromarray((hm * 65535).astype(np.uint16)).save(os.path.join(OUT, 'game', ID + '_height.png'))
 Image.fromarray(((nrm * 0.5 + 0.5) * 255).astype(np.uint8)).save(os.path.join(OUT, 'game', ID + '_normal.png'))
 Image.fromarray((np.clip(alb / 1.1, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, 'game', ID + '_albedo_mul.png'))
-# shot: low sun raking across the print on the ground colour (how footprints show in photos)
+# shot: low sun raking across the print, on a real scanned ground (Poly Haven CC0, the material the game's terrain uses):
+# a flat ground colour read as a 3D render to CLIP (realness z -8 for mud). Scan albedo x our albedo multiplier, scan
+# normal + our height normal, wet sheen where mud was squeezed (water comes to the surface)
 L = np.array(R.get('sun_dir', [-0.6, -0.3, 0.5])); L = L / np.linalg.norm(L); g = np.array(R.get('ground_rgb', [0.32, 0.26, 0.2]))
-sh = np.clip(nrm @ L, 0, 1)[..., None] * 0.9 + 0.25
-img = np.clip(g * alb[..., None] * sh, 0, 1) ** (1 / 2.2)
+GA = np.ones((H, W, 3), np.float32) * g; n_all = nrm
+if R.get('ground_scan'):
+  import urllib.request
+  def _get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'tw-pipes/1.0'}), timeout=120).read()
+  cd = os.path.expanduser('~/.cache/tw_scans'); os.makedirs(cd, exist_ok=True); sid = R['ground_scan']; tile_m = R.get('scan_m', 2.0)
+  def _map(key):
+    p = os.path.join(cd, '%s_%s_2k.jpg' % (sid, key))
+    if not os.path.exists(p):
+      info = json.loads(_get('https://api.polyhaven.com/files/' + sid)); open(p, 'wb').write(_get(info[key]['2k']['jpg']['url']))
+    im = Image.open(p).convert('RGB'); n = im.size[0]; cw = int(n * Lm / tile_m); ch = cw // 2
+    return np.asarray(im.crop((n // 3, n // 3, n // 3 + cw, n // 3 + ch)).resize((W, H), Image.BICUBIC), np.float32) / 255
+  GA = _map('Diffuse') ** 2.2 * R.get('scan_gain', 1.0)
+  sn = _map('nor_gl') * 2 - 1; sn[..., 1] *= -1                                  # GL normal (y up) -> our image rows (y down)
+  # the sole flattens the ground it presses: scan relief fades with compression, floor albedo is the smoothed scan
+  flat = np.clip(gaussian_filter(comp, 1.5) * 1.6, 0, 1)[..., None]
+  GA_s = np.stack([gaussian_filter(GA[..., c], 6) for c in range(3)], -1)
+  n_all = nrm + np.stack([sn[..., 0], sn[..., 1], np.zeros_like(sn[..., 0])], -1) * R.get('scan_normal', 1.0) * (1 - 0.85 * flat)
+  n_all /= np.linalg.norm(n_all, axis=-1, keepdims=True); GA = GA * (1 - flat) + GA_s * flat
+sh = np.clip(n_all @ L, 0, 1)[..., None] * 0.9 + R.get('sky', 0.25)
+lin = GA * alb[..., None] * sh
+if soil == 'mud' and R.get('wet_sheen', 0):
+  V = np.array([0, 0, 1.0]); Hh = (L + V) / np.linalg.norm(L + V)
+  wet = gaussian_filter(comp, 2.0) * R['wet_sheen']; lin = lin + wet[..., None] * np.clip(n_all @ Hh, 0, 1)[..., None] ** 25 * 0.6
+img = np.clip(lin, 0, 1) ** (1 / 2.2)
 Image.fromarray((img * 255).astype(np.uint8)).save(os.path.join(OUT, 'shot', '0000.png'))
 Image.fromarray((np.dstack([img, np.ones((H, W))]) * 255).astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'flip', '0000.png'))
 meta = {'id': ID, 'kind': 'decal', 'soil': soil, 'fps': 1, 'frames': 1, 'size_m': [Lm, Lm / 2], 'pivot': 'centre', 'blend': 'decal', 'loop': False,
