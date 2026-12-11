@@ -1,0 +1,442 @@
+{
+ "note": "Wearables catalogue (clothes, footwear, jewellery, bags) for every era. kind shell = garment cut from the body envelope (shell.bones = owner bones kept, shell.cuts = half-space planes on the skeleton, keep the side the dir points to); kind rigid = beads/pouches/bags riding one bone. materials = Poly Haven scans regraded to the real material's colour (albedo = mean linear RGB). uses/contents/features feed qa/use_gate.py. All designs original, no brands.",
+ "materials": {
+  "buckskin": {
+   "scan": "scuba_suede",
+   "albedo": [
+    0.25,
+    0.15,
+    0.085
+   ],
+   "contrast": 1.6,
+   "colour_var": 0.0,
+   "tex_m": 0.29,
+   "rough_min": 0.7,
+   "spec": 0.12,
+   "normal": 1.2,
+   "sheen": 0.15
+  },
+  "smoked_hide": {
+   "scan": "brown_leather",
+   "albedo": [
+    0.16,
+    0.095,
+    0.055
+   ],
+   "contrast": 1.2,
+   "colour_var": 0.4,
+   "tex_m": 0.4,
+   "rough_min": 0.62,
+   "spec": 0.15
+  },
+  "sheepskin": {
+   "scan": "curly_teddy_natural",
+   "albedo": [
+    0.42,
+    0.36,
+    0.28
+   ],
+   "contrast": 1.3,
+   "colour_var": 0.2,
+   "tex_m": 0.34,
+   "rough_min": 0.85,
+   "spec": 0.08,
+   "normal": 1.5,
+   "sheen": 0.4
+  }
+ },
+ "items": [
+  {
+   "id": "hide_mantle",
+   "name": "buckskin shoulder mantle",
+   "type": "garment_upper_outer",
+   "era": 1,
+   "slot": "shoulders",
+   "layer": 3,
+   "kind": "shell",
+   "material": "buckskin",
+   "ease": 0.014,
+   "thickness": 0.003,
+   "hem_amp": 0.025,
+   "hem_freq": 5.0,
+   "weight_smooth": 2,
+   "warmth_clo": 0.35,
+   "uses": [
+    "wear",
+    "tie",
+    "wrap"
+   ],
+   "features": [
+    "front_tie"
+   ],
+   "shell": {
+    "bones": [
+     "spine_02",
+     "spine_03",
+     "clavicle_l",
+     "clavicle_r",
+     "upperarm_l",
+     "upperarm_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "spine_02",
+       0.6
+      ],
+      "dir": [
+       0,
+       0,
+       1
+      ]
+     },
+     {
+      "at": [
+       "neck_01",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ],
+      "offset": 0.0
+     },
+     {
+      "at": [
+       "upperarm_l",
+       0.4
+      ],
+      "dir": [
+       [
+        "upperarm_l",
+        1
+       ],
+       [
+        "upperarm_l",
+        0
+       ]
+      ]
+     },
+     {
+      "at": [
+       "upperarm_r",
+       0.4
+      ],
+      "dir": [
+       [
+        "upperarm_r",
+        1
+       ],
+       [
+        "upperarm_r",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   "photo_query": "buckskin cape | deerskin poncho reenactment",
+   "focus_z": 0.72,
+   "cam_dist": 1.6,
+   "folds": {
+    "amp": 0.006,
+    "wave": 0.08,
+    "joints": []
+   }
+  },
+  {
+   "id": "hide_coat",
+   "name": "stitched hide coat",
+   "type": "garment_upper",
+   "era": 1,
+   "slot": "torso",
+   "layer": 2,
+   "kind": "shell",
+   "material": "buckskin",
+   "ease": 0.012,
+   "thickness": 0.003,
+   "hem_amp": 0.02,
+   "hem_freq": 5.0,
+   "weight_smooth": 2,
+   "warmth_clo": 0.6,
+   "uses": [
+    "wear",
+    "tie"
+   ],
+   "features": [
+    "side_lacing",
+    "sinew_seams"
+   ],
+   "shell": {
+    "bones": [
+     "pelvis",
+     "spine_01",
+     "spine_02",
+     "spine_03",
+     "clavicle_l",
+     "clavicle_r",
+     "upperarm_l",
+     "upperarm_r",
+     "thigh_l",
+     "thigh_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "pelvis",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       1
+      ],
+      "offset": 0.06
+     },
+     {
+      "at": [
+       "neck_01",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ]
+     },
+     {
+      "at": [
+       "upperarm_l",
+       0.55
+      ],
+      "dir": [
+       [
+        "upperarm_l",
+        1
+       ],
+       [
+        "upperarm_l",
+        0
+       ]
+      ]
+     },
+     {
+      "at": [
+       "upperarm_r",
+       0.55
+      ],
+      "dir": [
+       [
+        "upperarm_r",
+        1
+       ],
+       [
+        "upperarm_r",
+        0
+       ]
+      ]
+     }
+    ]
+   },
+   "photo_query": "buckskin shirt reenactment | prehistoric leather tunic",
+   "focus_z": 0.68,
+   "cam_dist": 1.9,
+   "folds": {
+    "amp": 0.007,
+    "wave": 0.06,
+    "joints": [
+     "spine_01",
+     "upperarm_l",
+     "upperarm_r"
+    ]
+   }
+  },
+  {
+   "id": "hide_leggings",
+   "name": "hide leggings",
+   "type": "garment_lower",
+   "era": 1,
+   "slot": "legs",
+   "layer": 2,
+   "kind": "shell",
+   "material": "smoked_hide",
+   "ease": 0.008,
+   "thickness": 0.003,
+   "hem_amp": 0.012,
+   "hem_freq": 7.0,
+   "weight_smooth": 2,
+   "warmth_clo": 0.35,
+   "uses": [
+    "wear",
+    "tie"
+   ],
+   "features": [
+    "sinew_ties",
+    "belt_loops"
+   ],
+   "pieces": 2,
+   "shell": {
+    "bones": [
+     "pelvis",
+     "thigh_l",
+     "thigh_r",
+     "calf_l",
+     "calf_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "spine_01",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ]
+     },
+     {
+      "at": [
+       "foot_l",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       1
+      ],
+      "offset": -0.04
+     }
+    ]
+   },
+   "photo_query": "leather leggings reenactment | buckskin leggings",
+   "focus_z": 0.3,
+   "cam_dist": 2.0,
+   "folds": {
+    "amp": 0.008,
+    "wave": 0.05,
+    "joints": [
+     "calf_l",
+     "calf_r",
+     "foot_l",
+     "foot_r",
+     "thigh_l",
+     "thigh_r"
+    ]
+   }
+  },
+  {
+   "id": "hide_shoes",
+   "name": "hide shoes with grass lining",
+   "type": "footwear",
+   "era": 1,
+   "slot": "feet",
+   "layer": 2,
+   "kind": "shell",
+   "material": "smoked_hide",
+   "ease": 0.007,
+   "thickness": 0.005,
+   "hem_amp": 0.008,
+   "hem_freq": 9.0,
+   "weight_smooth": 1,
+   "warmth_clo": 0.1,
+   "uses": [
+    "wear",
+    "tie",
+    "walk"
+   ],
+   "features": [
+    "thick_sole",
+    "laces",
+    "grass_lining"
+   ],
+   "pieces": 2,
+   "contents": [
+    {
+     "id": "dry_grass_lining",
+     "name": "dry grass lining",
+     "kind": "insulation",
+     "uses": [
+      "stuff",
+      "replace"
+     ]
+    }
+   ],
+   "shell": {
+    "bones": [
+     "foot_l",
+     "foot_r",
+     "ball_l",
+     "ball_r",
+     "calf_l",
+     "calf_r",
+     "ball_leaf_l",
+     "ball_leaf_r"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "foot_l",
+       0.0
+      ],
+      "dir": [
+       0,
+       0,
+       -1
+      ],
+      "offset": 0.09
+     }
+    ]
+   },
+   "photo_query": "prehistoric leather shoes reconstruction | moccasins",
+   "focus_z": 0.04,
+   "cam_dist": 0.9
+  },
+  {
+   "id": "fur_cap",
+   "name": "fur cap with chin strap",
+   "type": "headwear",
+   "era": 1,
+   "slot": "head",
+   "layer": 2,
+   "kind": "shell",
+   "material": "sheepskin",
+   "ease": 0.02,
+   "thickness": 0.012,
+   "hem_amp": 0.01,
+   "hem_freq": 8.0,
+   "weight_smooth": 0,
+   "warmth_clo": 0.1,
+   "uses": [
+    "wear",
+    "tie"
+   ],
+   "features": [
+    "chin_strap"
+   ],
+   "shell": {
+    "bones": [
+     "Head",
+     "neck_01"
+    ],
+    "cuts": [
+     {
+      "at": [
+       "Head",
+       0.45
+      ],
+      "dir": [
+       0,
+       0.35,
+       1
+      ]
+     }
+    ]
+   },
+   "photo_query": "fur hat bearskin cap",
+   "focus_z": 0.92,
+   "cam_dist": 0.9
+  }
+ ]
+}
