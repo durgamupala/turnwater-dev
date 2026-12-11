@@ -83,6 +83,12 @@ def bind(rig_ob, body_ob, posed, wmat, bone_names, objects):
     arm = hand | np.array([n.startswith(("upperarm", "lowerarm")) for n in dom])
     trees = {"upper": (cKDTree(posed[~hand]), np.where(~hand)[0]),
              "other": (cKDTree(posed[~arm]), np.where(~arm)[0])}
+    objects = list(objects)
+    for ob in [o for o in objects if o.type == "CURVES" and o.name.startswith("fur")]:
+        # fur on collar, cuffs and hem must ride with the neck, the forearms and the hips,
+        # not with the chest: split the strands by the bone under their roots
+        objects.remove(ob)
+        objects += _split_by_bone(ob, trees["upper"], wmat, bone_names)
     for ob in objects:
         if ob.type == "MESH":
             co = np.array([ob.matrix_world @ v.co for v in ob.data.vertices])
@@ -132,6 +138,8 @@ def bind(rig_ob, body_ob, posed, wmat, bone_names, objects):
             bone = bone_names[int(np.argmax(wmat[vi]))]
             if ob.name.startswith(("hair", "braid", "brow", "beard", "loose", "lash")):
                 bone = "head"
+            if "bone" in ob.keys():
+                bone = ob["bone"]
             b = rig_ob.data.bones[bone]
             mw = ob.matrix_world.copy()
             ob.parent = rig_ob
@@ -141,6 +149,36 @@ def bind(rig_ob, body_ob, posed, wmat, bone_names, objects):
             ob.matrix_basis = mw
     n = hide_covered(body_ob, objects)
     print("skin hidden under clothes:", n, "vertices", flush=True)
+
+
+def _split_by_bone(ob, tree_keep, wmat, bone_names):
+    """One curves object per bone, each holding the strands whose roots sit over that bone."""
+    import hair as hairmod
+    hc = ob.data
+    pts = np.empty(len(hc.points) * 3, dtype=np.float32)
+    hc.attributes["position"].data.foreach_get("vector", pts)
+    pts = pts.reshape(-1, 3)
+    M = np.array(ob.matrix_world)
+    pts = pts @ M[:3, :3].T + M[:3, 3]
+    sizes = [c.points_length for c in hc.curves]
+    starts = np.cumsum([0] + sizes[:-1])
+    rad = np.empty(len(hc.points), dtype=np.float32)
+    hc.attributes["radius"].data.foreach_get("value", rad)
+    tree, keep = tree_keep
+    groups = {}
+    for st, n in zip(starts, sizes):
+        _, i = tree.query(pts[st])
+        bone = bone_names[int(np.argmax(wmat[keep[i]]))]
+        groups.setdefault(bone, []).append(pts[st:st + n])
+    mat = hc.materials[0] if len(hc.materials) else None
+    out = []
+    for bone, strands in groups.items():
+        o = hairmod.make_curves(f"{ob.name}_{bone}", strands, float(rad[0]), mat)
+        if o is not None:
+            o["bone"] = bone
+            out.append(o)
+    bpy.data.objects.remove(ob)
+    return out
 
 
 def _smooth_weights(ob, W, iters):
