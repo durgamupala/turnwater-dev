@@ -1,0 +1,489 @@
+# Enterable building from a plan (plan.py) -> glb. Every era: walls with real openings, floors and ceilings per room,
+# stairs (straight or dog-leg) with stairwell, balustrades and handrails, doors and casements/sashes/shutters on hinge
+# nodes (tw extras), glass, roofs (gable or flat with parapet), plinth, chimney, half-timbering, light fittings and
+# switches, item slots per room (household pipeline items go there; furnish.py), room markers.
+#   blender -b -P house.py -- buildings.json ID OUT.glb TEXDIR [SEED]      (or: python house.py -- ... with the bpy module)
+# Scan materials: Poly Haven CC0, mapped in world metres by each scan's real dimensions (info API), so a brick is a brick.
+# Coordinates: origin at the footprint centre, front (main door) faces -Y; root tw front_az = -90 deg.
+import bpy, bmesh, sys, os, math, json, random, urllib.request
+from mathutils import Vector, Matrix
+A = sys.argv[sys.argv.index('--') + 1:]; SPEC, BID, OUT, TEX = A[0], A[1], A[2], A[3]; SEED = int(A[4]) if len(A) > 4 else 1
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import plan as PL
+sp = PL.load(SPEC, BID); P = PL.Plan(sp, SEED).solve(); K = sp['kit_def']; rnd = random.Random(SEED)
+TEXRES = os.environ.get('TEXRES', '1k'); UA = {'User-Agent': 'tidewright-pipeline'}
+W, D, N, H, SL, TE, TI = P['W'], P['D'], P['storeys'], P['storey_h'], P['slab'], P['wall_ext'], P['wall_int']
+OX, OY = -W / 2, -D / 2
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+os.makedirs(TEX, exist_ok=True)
+
+# ---------------- materials
+def api(p): return json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/' + p, headers=UA), timeout=60).read())
+MATS = {}
+def scan(asset, tint=None, name=None, rough_min=0.45):
+  key = name or asset
+  if key in MATS: return MATS[key]
+  m = bpy.data.materials.new(key); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+  try:
+    f = api('files/' + asset); dims = (api('info/' + asset).get('dimensions') or [2000, 2000])
+    tile = max(0.25, float(dims[0]) / 1000.0)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, 1, 1)
+    nt.links.new(tc.outputs['UV'], mp.inputs['Vector'])
+    for k, sock in (('Diffuse', 'Base Color'), ('Rough', 'Roughness'), ('nor_gl', 'Normal')):
+      if k not in f: continue
+      r_ = TEXRES if TEXRES in f[k] else sorted(f[k])[0]; p = os.path.join(TEX, '%s_%s_%s.jpg' % (asset, k, r_))
+      if not os.path.exists(p): open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(f[k][r_]['jpg']['url'], headers=UA), timeout=300).read())
+      t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(p); nt.links.new(mp.outputs['Vector'], t.inputs['Vector'])
+      if k != 'Diffuse': t.image.colorspace_settings.name = 'Non-Color'
+      if k == 'nor_gl':
+        nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
+      elif k == 'Rough':
+        mx = nt.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; mx.inputs[1].default_value = rough_min
+        nt.links.new(t.outputs['Color'], mx.inputs[0]); nt.links.new(mx.outputs[0], bs.inputs['Roughness'])
+      else:
+        out = t.outputs['Color']
+        if tint:
+          mu = nt.nodes.new('ShaderNodeMix'); mu.data_type = 'RGBA'; mu.blend_type = 'MULTIPLY'; mu.inputs['Factor'].default_value = 1.0
+          nt.links.new(out, mu.inputs['A']); mu.inputs['B'].default_value = (*tint, 1); out = mu.outputs['Result']
+        nt.links.new(out, bs.inputs['Base Color'])
+  except Exception as e:
+    print('SCAN_FAIL', asset, repr(e)[:120]); tile = 1.0; bs.inputs['Base Color'].default_value = (0.5, 0.48, 0.45, 1)
+  m['tile'] = tile; m['src'] = asset; MATS[key] = m; return m
+def flat(name, rgb, rough=0.5, metal=0.0, transmission=0.0, spec=0.5):
+  if name in MATS: return MATS[name]
+  m = bpy.data.materials.new(name); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
+  bs.inputs['Base Color'].default_value = (*rgb, 1); bs.inputs['Roughness'].default_value = rough; bs.inputs['Metallic'].default_value = metal
+  bs.inputs['Transmission Weight'].default_value = transmission; bs.inputs['IOR'].default_value = 1.5
+  try: bs.inputs['Specular IOR Level'].default_value = spec
+  except Exception: pass
+  m['tile'] = 1.0; MATS[name] = m; return m
+paint = K.get('frame_paint')
+M = {'ext': scan(K['ext']), 'ext_in': scan(K['ext_in']), 'int': scan(K['int']), 'floor': scan(K['floor']), 'floor_wet': scan(K['floor_wet']),
+     'floor_core': scan(K.get('floor_core', K['floor'])), 'ceiling': scan(K['ceiling']),
+     'roof': scan(K['roof']), 'joinery': scan(K['joinery'], tint=paint, name='joinery_painted' if paint else None),
+     'door': scan(K['door_panel'], name='door_panel'), 'slab_edge': scan(K['ext']),
+     'glass': flat('window_glass', (0.9, 0.93, 0.92), rough=0.02, transmission=1.0, spec=0.5),
+     'metal': flat('fittings_metal', (0.55, 0.53, 0.5), rough=0.35, metal=1.0), 'switch': flat('switch_plate', (0.86, 0.85, 0.82), rough=0.4),
+     'lamp': flat('lamp_shade_linen', (0.85, 0.8, 0.7), rough=0.8)}
+if K.get('plinth'): M['plinth'] = scan(K['plinth'])
+if K.get('half_timber'): M['beam'] = scan(K['half_timber'], name='half_timber_beam')
+if K.get('chimney'): M['chimney'] = scan(K['chimney'], name='chimney_stack')
+FLOOR_OF = {'bath': 'floor_wet', 'wc': 'floor_wet', 'kitchen': 'floor_wet' if sp.get('era') in ('V', 'VI', 'VII') else 'floor', 'stair_core': 'floor_core',
+            'corridor': 'floor_core', 'shop': 'floor_core' if sp.get('era') in ('VI', 'VII') else 'floor'}
+
+# ---------------- mesh accumulators: one object per (group), many materials, world-metre box UVs
+GROUPS = {}
+root = bpy.data.objects.new('building', None); sc.collection.objects.link(root)
+def G(name):
+  if name not in GROUPS: GROUPS[name] = {'bm': bmesh.new(), 'mats': []}
+  g = GROUPS[name]
+  if not g['bm'].loops.layers.uv: g['bm'].loops.layers.uv.new('UVMap')
+  return g
+def mi(g, m):
+  if m not in g['mats']: g['mats'].append(m)
+  return g['mats'].index(m)
+def quad_uv(f, uv, tile, n):
+  for l in f.loops:
+    co = l.vert.co
+    if abs(n.z) > 0.7: u, v = co.x, co.y
+    elif abs(n.x) > abs(n.y): u, v = co.y, co.z
+    else: u, v = co.x, co.z
+    l[uv].uv = (u / tile, v / tile)
+def box(group, x0, y0, z0, x1, y1, z1, mat, mat_fn=None, local=False):
+  """axis-aligned box in PLAN coords (x0..x1 etc.); mat_fn(normal) -> material picks per face (outside vs inside)"""
+  if x1 - x0 < 1e-4 or y1 - y0 < 1e-4 or z1 - z0 < 1e-4: return
+  g = G(group); bm = g['bm']; uv = bm.loops.layers.uv['UVMap']; o = (0, 0) if local else (OX, OY)
+  v = [bm.verts.new((x + o[0], y + o[1], z)) for x, y, z in ((x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1))]
+  for idx, n in (((0, 3, 2, 1), Vector((0, 0, -1))), ((4, 5, 6, 7), Vector((0, 0, 1))), ((0, 1, 5, 4), Vector((0, -1, 0))), ((1, 2, 6, 5), Vector((1, 0, 0))),
+                 ((2, 3, 7, 6), Vector((0, 1, 0))), ((3, 0, 4, 7), Vector((-1, 0, 0)))):
+    f = bm.faces.new([v[i] for i in idx]); m = mat_fn(n, f) if mat_fn else mat; f.material_index = mi(g, m); quad_uv(f, uv, m.get('tile', 1.0), n)
+def poly(group, pts, mat, close=True):
+  g = G(group); bm = g['bm']; uv = bm.loops.layers.uv['UVMap']
+  vs = [bm.verts.new((x + OX, y + OY, z)) for x, y, z in pts]; f = bm.faces.new(vs); f.normal_update()
+  f.material_index = mi(g, mat); quad_uv(f, uv, mat.get('tile', 1.0), f.normal); return f
+def prism(group, base, z0, z1, mat):
+  """vertical prism over a convex polygon (plan coords)"""
+  n = len(base)
+  poly(group, [(x, y, z0) for x, y in base[::-1]], mat); poly(group, [(x, y, z1) for x, y in base], mat)
+  for i in range(n):
+    (ax, ay), (bx, by) = base[i], base[(i + 1) % n]; poly(group, [(ax, ay, z0), (bx, by, z0), (bx, by, z1), (ax, ay, z1)], mat)
+def solid(group, pts_a, pts_b, mat):
+  """solid between two matching polygons (each list of (x,y,z) plan coords, same winding)"""
+  poly(group, pts_a[::-1], mat); poly(group, pts_b, mat); n = len(pts_a)
+  for i in range(n): poly(group, [pts_a[i], pts_a[(i + 1) % n], pts_b[(i + 1) % n], pts_b[i]], mat)
+def node(name, loc, rot_z=0.0, parent=None, tw=None):
+  e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.parent = parent or root
+  e.location = loc; e.rotation_euler = (0, 0, rot_z)
+  if tw is not None: e['tw'] = json.dumps(tw)
+  return e
+def finish_groups():
+  for name, g in GROUPS.items():
+    bm = g['bm']
+    if not bm.faces: bm.free(); continue
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    for m in g['mats']: me.materials.append(m)
+    o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); o.parent = g.get('parent') or root
+    if 'parent' in g: o.matrix_parent_inverse = g['parent'].matrix_world.inverted()
+def rect_minus(r, holes):
+  out = [r]
+  for h in holes:
+    nxt = []
+    for (a0, b0, a1, b1) in out:
+      if h[0] >= a1 or h[2] <= a0 or h[1] >= b1 or h[3] <= b0: nxt.append((a0, b0, a1, b1)); continue
+      if h[1] > b0: nxt.append((a0, b0, a1, h[1]))
+      if h[3] < b1: nxt.append((a0, h[3], a1, b1))
+      y0_, y1_ = max(b0, h[1]), min(b1, h[3])
+      if h[0] > a0: nxt.append((a0, y0_, h[0], y1_))
+      if h[2] < a1: nxt.append((h[2], y0_, a1, y1_))
+    out = nxt
+  return [o for o in out if o[2] - o[0] > 1e-3 and o[3] - o[1] > 1e-3]
+ROOMS = {r['id']: r for r in P['rooms']}
+def rc(rid):
+  r = ROOMS[rid]; c = r['cell']; return ((c[0] + c[2]) / 2, (c[1] + c[3]) / 2)
+
+# ---------------- stairwell holes per floor (in the slab of floor f, from the flight below)
+HOLES = {f: [] for f in range(N + 1)}
+for st in P['stairs']:
+  f = st['floor'] + 1
+  if st.get('kind') == 'dogleg': HOLES[f].append((st['x0'], st['y0'], st['x1'], st['y1'] + st['land']))
+  else: HOLES[f].append((st['x0'], st['y0'] + 0.8, st['x1'], st['y1']))
+
+# ---------------- walls with openings
+def ext_side(op_or_wall, rid):
+  """+1 if the room's centre lies at larger coordinate than the wall line"""
+  cx, cy = rc(rid); c = op_or_wall['c']; return 1 if ((cy if op_or_wall['orient'] == 'x' else cx) > c) else -1
+for wl in P['walls']:
+  f = wl['floor']; o, c, a, b, t, ext = wl['orient'], wl['c'], wl['a'], wl['b'], wl['t'], wl['ext']
+  z0 = f * H; ztop = (f + 1) * H if ext else (f + 1) * H - SL
+  if ext and f == 0 and M.get('plinth'): pass
+  # end treatment: x walls run over the junctions, y walls stop at faces
+  def ex_end(v, hi_end):   # end on the exterior line: exterior walls fill the corner, interior walls stop inside the exterior wall
+    on_ext = abs(v - (W - TE / 2 if hi_end else TE / 2)) < 1e-6 if o == 'x' else abs(v - (D - TE / 2 if hi_end else TE / 2)) < 1e-6
+    return on_ext
+  if o == 'x': a, b = a - ((TE / 2 if ext else 0.0) if ex_end(a, False) else TI / 2), b + ((TE / 2 if ext else 0.0) if ex_end(b, True) else TI / 2)
+  else: a, b = a + (TE / 2 if abs(a - TE / 2) < 1e-6 else TI / 2), b - (TE / 2 if abs(b - (D - TE / 2)) < 1e-6 else TI / 2)
+  ops = sorted([op for op in P['opens'] if op['floor'] == f and op['orient'] == o and abs(op['c'] - c) < 1e-6 and a < op['at'] < b], key=lambda q: q['at'])
+  if ext:
+    inside = (1 if c < D / 2 else -1) if o == 'x' else (1 if c < W / 2 else -1)
+    def mf(n, f_, inside=inside, o=o):
+      nn = n.y if o == 'x' else n.x
+      return M['ext_in'] if nn * inside > 0.5 else M['ext']
+  else: mf = lambda n, f_: M['int']
+  grp = 'f%d_walls_%s' % (f, 'ext' if ext else 'int')
+  def piece(p0, p1, zz0, zz1):
+    if o == 'x': box(grp, p0, c - t / 2, zz0, p1, c + t / 2, zz1, None, mf)
+    else: box(grp, c - t / 2, p0, zz0, c + t / 2, p1, zz1, None, mf)
+  cur = a
+  for op in ops:
+    l, r_ = op['at'] - op['w'] / 2, op['at'] + op['w'] / 2
+    piece(cur, l, z0, ztop)
+    if op['sill'] > 0: piece(l, r_, z0, z0 + op['sill'])
+    if z0 + op['head'] < ztop: piece(l, r_, z0 + op['head'], ztop)
+    cur = r_
+  piece(cur, b, z0, ztop)
+  wl['ops'] = ops
+
+# ---------------- openings: door leaves on hinge nodes, frames, windows with glass and opening casements/sashes/shutters
+DOORS = []
+def frame_bars(group, o, c, t, l, r_, zs, zh, fw, depth, at_off, mat, sill=True):
+  """jambs + head (+ sill if zs>0) of a frame sitting at plane offset at_off from the wall centreline"""
+  if o == 'x':
+    y0_, y1_ = c + at_off - depth / 2, c + at_off + depth / 2
+    box(group, l, y0_, zs, l + fw, y1_, zh, mat); box(group, r_ - fw, y0_, zs, r_, y1_, zh, mat); box(group, l, y0_, zh - fw, r_, y1_, zh, mat)
+    if sill: box(group, l, y0_, zs, r_, y1_, zs + fw, mat)
+  else:
+    x0_, x1_ = c + at_off - depth / 2, c + at_off + depth / 2
+    box(group, x0_, l, zs, x1_, l + fw, zh, mat); box(group, x0_, r_ - fw, zs, x1_, r_, zh, mat); box(group, x0_, l, zh - fw, x1_, r_, zh, mat)
+    if sill: box(group, x0_, l, zs, x1_, r_, zs + fw, mat)
+def leaf(name, o, c, at_plane, hinge_a, across, width, z0_, height, thick, mat, swing, tw, panes=None, glass=False, knob=True):
+  """a hinged leaf (door, casement, shutter) on its own node: origin on the hinge line at the wall face it swings
+  from, local +X across the opening; the leaf body lies on the wall side of the hinge line so it swings clear of the
+  jamb. swing = (world sign along the wall normal it opens toward, degrees); (0, 0) = no swing (sash)"""
+  hx, hy = (hinge_a, at_plane) if o == 'x' else (at_plane, hinge_a)
+  ang = 0.0 if o == 'x' else math.pi / 2
+  if across < 0: ang += math.pi
+  ss, deg = swing; sl = (ss * across if o == 'x' else ss * -across) or 1
+  ya, yb = (-thick, 0.0) if sl > 0 else (0.0, thick)
+  t_ = dict(tw, hinge_axis=[0, 0, 1], closed_deg=0, width=round(width, 3), height=round(height, 3))
+  if deg: t_['open_deg'] = sl * deg
+  nd = node(name, (hx + OX, hy + OY, z0_), ang, tw=t_)
+  gname = name + '_leaf'; GROUPS[gname] = {'bm': bmesh.new(), 'mats': [], 'parent': nd, 'local': True}; GROUPS[gname]['bm'].loops.layers.uv.new('UVMap')
+  if glass:
+    fw = 0.05
+    box(gname, 0.004, ya, 0, width, yb, fw, mat, local=True); box(gname, 0.004, ya, height - fw, width, yb, height, mat, local=True)
+    box(gname, 0.004, ya, 0, fw, yb, height, mat, local=True); box(gname, width - fw, ya, 0, width, yb, height, mat, local=True)
+    cols, rows = panes or (1, 1); ym = (ya + yb) / 2
+    for i in range(1, cols): x_ = fw + (width - 2 * fw) * i / cols; box(gname, x_ - 0.012, ym - thick / 3, fw, x_ + 0.012, ym + thick / 3, height - fw, mat, local=True)
+    for j in range(1, rows): z_ = fw + (height - 2 * fw) * j / rows; box(gname, fw, ym - thick / 3, z_ - 0.012, width - fw, ym + thick / 3, z_ + 0.012, mat, local=True)
+    box(gname, fw, ym - 0.004, fw, width - fw, ym + 0.004, height - fw, M['glass'], local=True)
+  else:
+    box(gname, 0.006, ya, 0, width - 0.004, yb, height, mat, local=True)
+  if knob:
+    zk = height * 0.47 if not glass else height * 0.5
+    for y_ in (ya - 0.04, yb + 0.015): box(gname, width - 0.11, y_, zk, width - 0.06, y_ + 0.025, zk + 0.03, M['metal'], local=True)
+  return nd
+for op in P['opens']:
+  f = op['floor']; o, c, w = op['orient'], op['c'], op['w']; z0 = f * H; l, r_ = op['at'] - w / 2, op['at'] + w / 2
+  t = TE if any(abs(c - v) < 1e-6 for v in ((TE / 2, D - TE / 2) if o == 'x' else (TE / 2, W - TE / 2))) else TI
+  kind = op['kind']; room = op['rooms'][0] if op['rooms'][0] else op['rooms'][1]
+  if kind in ('door', 'front_door', 'back_door'):
+    into = op['into']; s_in = ext_side(op, into)
+    fw = 0.045; frame_bars('f%d_joinery' % f, o, c, t, l, r_, z0, z0 + op['head'], fw, t - 0.002, 0.0, M['joinery'], sill=False)
+    plane = c + s_in * (t / 2 - 0.004); hinge_lo = op.get('hinge', 'lo') == 'lo'
+    ha = (l + fw) if hinge_lo else (r_ - fw); across = 1 if hinge_lo else -1
+    ext_door = kind != 'door'
+    nd = leaf('door_%s_f%d_%d' % (kind, f, len(DOORS)), o, c, plane, ha, across, w - 2 * fw - 0.01, z0 + 0.008, op['head'] - fw - 0.012, 0.05 if ext_door else 0.04,
+              M['door'], (s_in, 90), {'use': 'door', 'opens': 'inward' if ext_door else 'into ' + into, 'mass_kg': 35 if ext_door else 18, 'rooms': op['rooms'], 'lock': ext_door})
+    DOORS.append(nd)
+    if ext_door and f == 0 and kind == 'front_door':   # door step
+      so = -s_in
+      if o == 'x': box('f0_joinery', l - 0.15, min(c + so * t / 2, c + so * (t / 2 + 0.35)), -0.2, r_ + 0.15, max(c + so * t / 2, c + so * (t / 2 + 0.35)), 0.0, M.get('plinth', M['ext']))
+  else:
+    s_in = ext_side(op, room); out = -s_in; zs, zh = z0 + op['sill'], z0 + op['head']
+    glass = K.get('glass', True); off = out * (t / 2 - 0.09) if kind != 'shutter' else 0.0
+    if kind == 'shutter':   # unglazed opening, plank shutter inside, opens inward
+      frame_bars('f%d_joinery' % f, o, c, t, l, r_, zs, zh, 0.05, t, 0.0, M['joinery'])
+      plane = c + s_in * (t / 2 - 0.004)
+      leaf('shutter_f%d_%d' % (f, len(DOORS)), o, c, plane, l + 0.05, 1, w - 0.1, zs + 0.05, zh - zs - 0.1, 0.035, M['joinery'], (s_in, 100),
+           {'use': 'open', 'what': 'window shutter', 'room': room}, knob=False)
+      continue
+    fw = 0.07 if kind != 'curtain' else 0.05
+    frame_bars('f%d_windows' % f, o, c, t, l, r_, zs, zh, fw, 0.1, off, M['joinery'])
+    # sills: stone/timber outside, board inside
+    if op['sill'] > 0.05:
+      for side_, dep, mat_ in ((out, 0.07, M.get('plinth', M['joinery'])), (s_in, 0.04, M['joinery'])):
+        a_ = c + side_ * t / 2
+        if o == 'x': box('f%d_joinery' % f, l - 0.04, min(a_, a_ + side_ * dep), zs - 0.04, r_ + 0.04, max(a_, a_ + side_ * dep), zs, mat_)
+        else: box('f%d_joinery' % f, min(a_, a_ + side_ * dep), l - 0.04, zs - 0.04, max(a_, a_ + side_ * dep), r_ + 0.04, zs, mat_)
+    panes = K.get('panes', [1, 1]); ih, iw = zh - zs - 2 * fw, w - 2 * fw
+    if kind in ('shop_window', 'curtain'):   # fixed glazing with mullions
+      nm = max(1, int(round(iw / (1.5 if kind == 'shop_window' else 1.2))))
+      for i in range(1, nm):
+        x_ = l + fw + iw * i / nm
+        if o == 'x': box('f%d_windows' % f, x_ - 0.03, c + off - 0.05, zs, x_ + 0.03, c + off + 0.05, zh, M['joinery'])
+        else: box('f%d_windows' % f, c + off - 0.05, x_ - 0.03, zs, c + off + 0.05, x_ + 0.03, zh, M['joinery'])
+      if o == 'x': box('f%d_glass' % f, l + fw, c + off - 0.005, zs + fw, r_ - fw, c + off + 0.005, zh - fw, M['glass'])
+      else: box('f%d_glass' % f, c + off - 0.005, l + fw, zs + fw, c + off + 0.005, r_ - fw, zh - fw, M['glass'])
+      continue
+    if kind == 'sash':   # two sashes; the lower one slides up (tw slide)
+      hh = ih / 2
+      for k_, (zz, plane_off) in enumerate(((zs + fw, 0.025), (zs + fw + hh, -0.025))):
+        p_ = c + off + out * plane_off
+        nd = leaf('sash_f%d_%d_%d' % (f, len(DOORS), k_), o, c, p_, l + fw, 1, iw, zz + 0.003, hh - 0.006, 0.045, M['joinery'], (0, 0),
+                  {'use': 'open' if k_ == 0 else 'fixed', 'what': 'sash window', 'slide_axis': [0, 0, 1], 'travel_m': round(hh * 0.9, 3), 'room': room},
+                  panes=(panes[0], max(1, panes[1] // 2)), glass=True, knob=False)
+      continue
+    # casement: one leaf up to 1.0 m, else two meeting in the middle; open outward
+    nleaf = 1 if iw <= 1.0 else 2; lw = iw / nleaf; plane = c + off + out * 0.05
+    for k_ in range(nleaf):
+      hinge_lo = k_ == 0; ha = (l + fw) if hinge_lo else (r_ - fw); across = 1 if hinge_lo else -1
+      leaf('casement_f%d_%d_%d' % (f, len(DOORS), k_), o, c, plane, ha, across, lw - 0.004, zs + fw + 0.004, ih - 0.008, 0.05, M['joinery'], (out, 85),
+           {'use': 'open', 'what': 'casement window', 'opens': 'outward', 'room': room}, panes=(max(1, panes[0] // nleaf), panes[1]), glass=glass, knob=True)
+    DOORS.append(None)
+
+# ---------------- floors, ceilings, slabs, plinth
+for f in range(N + 1):
+  z = f * H; holes = HOLES.get(f, [])
+  if f == 0: box('f0_slab', TE / 2, TE / 2, -0.25, W - TE / 2, D - TE / 2, -0.005, M['slab_edge'])
+  elif f < N or K.get('roof_kind') != 'none':
+    for rr in rect_minus((TE, TE, W - TE, D - TE), holes): box('f%d_slab' % f, rr[0], rr[1], z - SL + 0.01, rr[2], rr[3], z - 0.005, M['ceiling'])
+for r in P['rooms']:
+  f = r['floor']; z = f * H; cx0, cy0, cx1, cy1 = r['clear']; mat = M[FLOOR_OF.get(r['type'], 'floor')]
+  for rr in rect_minus((cx0, cy0, cx1, cy1), HOLES.get(f, [])): box('f%d_floor' % f, rr[0], rr[1], z - 0.005, rr[2], rr[3], z + 0.004, mat)
+  zc = (f + 1) * H - SL
+  for rr in rect_minus((cx0, cy0, cx1, cy1), HOLES.get(f + 1, []) if f + 1 < N or True else []): box('f%d_ceiling' % f, rr[0], rr[1], zc, rr[2], rr[3], zc + 0.004, M['ceiling'])
+  # skirting boards along the room's walls (gaps at doors)
+  if sp.get('era') not in ('I', 'II'):
+    gaps = [(op['orient'], op['c'], op['at'] - op['w'] / 2, op['at'] + op['w'] / 2) for op in P['opens'] if op['floor'] == f and r['id'] in op['rooms'] and op['sill'] == 0]
+    for o_, c_, a0, a1, fixed in (('x', r['cell'][1], cx0, cx1, cy0), ('x', r['cell'][3], cx0, cx1, cy1 - 0.015), ('y', r['cell'][0], cy0, cy1, cx0), ('y', r['cell'][2], cy0, cy1, cx1 - 0.015)):
+      segs = [(a0, a1)]
+      for g_ in gaps:
+        if g_[0] == o_ and abs(g_[1] - c_) < 1e-6: segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], g_[2])), (max(s_[0], g_[3]), s_[1])) if s2[1] - s2[0] > 0.05]
+      for s0, s1 in segs:
+        if o_ == 'x': box('f%d_joinery' % f, s0, fixed, z, s1, fixed + 0.015, z + 0.1, M['joinery'])
+        else: box('f%d_joinery' % f, fixed, s0, z, fixed + 0.015, s1, z + 0.1, M['joinery'])
+if M.get('plinth'):   # plinth skin on the outside face of the ground-floor walls, broken at door openings
+  ph = 0.45; d_ = 0.03
+  for wl in P['walls']:
+    if wl['floor'] != 0 or not wl['ext']: continue
+    o, c = wl['orient'], wl['c']; face = c - TE / 2 if (c < (D if o == 'x' else W) / 2) else c + TE / 2
+    a0, a1 = (-d_, W + d_) if o == 'x' else (-d_, D + d_)
+    segs = [(a0, a1)]
+    for op in P['opens']:
+      if op['floor'] == 0 and op['orient'] == o and abs(op['c'] - c) < 1e-6 and op['sill'] == 0:
+        l_, r2 = op['at'] - op['w'] / 2, op['at'] + op['w'] / 2
+        segs = [s2 for s_ in segs for s2 in ((s_[0], min(s_[1], l_)), (max(s_[0], r2), s_[1])) if s2[1] - s2[0] > 0.02]
+    for p0, p1 in segs:
+      if o == 'x': box('f0_plinth', p0, face - d_, -0.25, p1, face + d_, ph, M['plinth'])
+      else: box('f0_plinth', face - d_, p0, -0.25, face + d_, p1, ph, M['plinth'])
+
+# ---------------- stairs, balustrades, handrails
+def spindles(group, pts, z0, height, step=0.12, mat=None):
+  mat = mat or M['joinery']
+  for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+    L = math.hypot(bx - ax, by - ay); n = max(1, int(L / step))
+    for i in range(n + 1):
+      x_, y_ = ax + (bx - ax) * i / n, ay + (by - ay) * i / n; box(group, x_ - 0.02, y_ - 0.02, z0, x_ + 0.02, y_ + 0.02, z0 + height, mat)
+    box(group, min(ax, bx) - 0.035, min(ay, by) - 0.035, z0 + height, max(ax, bx) + 0.035, max(ay, by) + 0.035, z0 + height + 0.05, mat)
+STAIRS = []
+for k, st in enumerate(P['stairs']):
+  g = 'f%d_stairs' % st['floor']; z0 = st['z0']; rise, going = st['rise'], st['going']; R_ = st['risers']; mt = M['joinery'] if sp.get('era') in ('II', 'III', 'IV', 'V') else M['floor_core']
+  if st.get('kind') == 'dogleg':
+    half = R_ // 2; x0, x1, mid, y0, y1, land = st['x0'], st['x1'], st['mid'], st['y0'], st['y1'], st['land']
+    for i in range(half):   # flight 1 up +y on the east half
+      box(g, mid + 0.05, y0 + i * going, z0 + i * rise - 0.18 if i else z0, x1, y0 + (i + 1) * going, z0 + (i + 1) * rise, mt)
+    zl = z0 + half * rise; box(g, x0, y1, zl - 0.2, x1, y1 + land, zl, mt)
+    for i in range(R_ - half):   # flight 2 up -y on the west half
+      box(g, x0, y1 - (i + 1) * going, zl + i * rise - 0.18, mid - 0.05, y1 - i * going, zl + (i + 1) * rise, mt)
+    box(g, mid - 0.05, y0, z0, mid + 0.05, y1, zl + 1.0, M['int'])   # spine wall between flights
+    spindles(g, [(x1, y0 - 0.0), (x1, y0 - 0.0)], z0, 0.0)            # placeholder keeps group alive
+    # upper landing guard: east half of the hole's near edge (above flight 1 foot)
+    spindles('f%d_stairs' % (st['floor'] + 1), [(mid, y0), (x1, y0)], st['z1'], 1.0)
+    st['flights'] = [dict(x0=mid, x1=x1, y0=y0, y1=y1, dir='+y', z0=z0, z1=zl, n=half), dict(x0=x0, x1=mid, y0=y0, y1=y1, dir='-y', z0=zl, z1=st['z1'], n=R_ - half)]
+  else:
+    x0, x1, y0, y1 = st['x0'], st['x1'], st['y0'], st['y1']
+    for i in range(R_):
+      box(g, x0, y0 + i * going - 0.03, max(z0, z0 + i * rise - 0.2), x1, y0 + (i + 1) * going, z0 + (i + 1) * rise, mt)
+    # closed string / spandrel panel on the open (x0) side, with a cupboard opening under the top steps
+    for i in range(R_ - 7):
+      box(g, x0 - 0.03, y0 + i * going, z0, x0, y0 + (i + 1) * going, z0 + (i + 1) * rise - 0.15, M['int'])
+    # handrail on the open side, newel posts at foot and head
+    ya, yb, za, zb = y0, y1, z0 + rise + 0.9, st['z1'] + 0.9
+    n_ = 24
+    for i in range(n_):
+      t0, t1 = i / n_, (i + 1) / n_
+      box(g, x0 - 0.06, ya + (yb - ya) * t0, za + (zb - za) * t0 - 0.03, x0 - 0.01, ya + (yb - ya) * t1, za + (zb - za) * t1 + 0.02, M['joinery'])
+    for i in range(0, R_, 1):
+      yy = y0 + (i + 0.5) * going; box(g, x0 - 0.05, yy - 0.015, z0 + (i + 1) * rise, x0 - 0.02, yy + 0.015, za + (zb - za) * ((i + 0.5) / R_), M['joinery'])
+    box(g, x0 - 0.1, y0 - 0.05, z0, x0, y0 + 0.05, za + 0.15, M['joinery'])
+    # cupboard door under the head of the flight (hinged node)
+    cy0 = y0 + (R_ - 7) * going
+    leaf('door_understair_f%d' % st['floor'], 'y', x0, x0 - 0.03, cy0 + 0.05, 1, min(0.7, y1 - cy0 - 0.25), z0 + 0.01, min(1.75, z0 + (R_ - 7) * rise - 0.2 - z0), 0.025,
+         M['joinery'], (-1, 95), {'use': 'door', 'what': 'under-stair cupboard', 'opens': 'into hall', 'mass_kg': 6})
+    # landing balustrade on the upper floor around the stairwell (passage side + foot end)
+    hy0 = y0 + 0.8; zu = st['z1']
+    spindles('f%d_stairs' % (st['floor'] + 1), [(x0 - 0.04, y1), (x0 - 0.04, hy0), (x1, hy0)], zu, 0.95)
+    st['flights'] = [dict(x0=x0, x1=x1, y0=y0, y1=y1, dir='+y', z0=z0, z1=st['z1'], n=R_)]
+  STAIRS.append(node('stair_%d' % k, (OX, OY, 0), tw={'use': 'climb', 'bottom': [st['bottom'][0] + OX, st['bottom'][1] + OY, st['bottom'][2]],
+                                                    'top': [st['top'][0] + OX, st['top'][1] + OY, st['top'][2]], 'rise': rise, 'going': going, 'risers': R_,
+                                                    'flights': [{k2: (v + (OX if k2 in ('x0', 'x1') else OY if k2 in ('y0', 'y1') else 0)) if isinstance(v, float) and k2[0] in 'xy' else v for k2, v in fl.items()} for fl in st['flights']],
+                                                    'floors': [st['floor'], st['floor'] + 1]}))
+
+# ---------------- roof
+ZT = N * H
+if K.get('roof_kind') == 'flat':
+  pa = K.get('parapet', 1.0); box('roof', TE, TE, ZT - SL, W - TE, D - TE, ZT + 0.05, M['roof'])
+  for x0_, y0_, x1_, y1_ in ((0, 0, W, TE), (0, D - TE, W, D), (0, TE, TE, D - TE), (W - TE, TE, W, D - TE)): box('roof_parapet', x0_, y0_, ZT, x1_, y1_, ZT + pa, M['ext'])
+  box('roof_parapet', -0.03, -0.03, ZT + pa, W + 0.03, TE + 0.03, ZT + pa + 0.06, M['metal']); box('roof_parapet', -0.03, D - TE - 0.03, ZT + pa, W + 0.03, D + 0.03, ZT + pa + 0.06, M['metal'])
+  # stair core rises above the roof as a small house with its own roof (roof access)
+  if P['stairs'] and P['stairs'][0].get('kind') == 'dogleg':
+    st = P['stairs'][0]; box('roof_core', 0, 0, ZT, st['x1'] + TI / 2, D, ZT + 2.8, M['ext']); box('roof_core', -0.05, -0.05, ZT + 2.8, st['x1'] + TI / 2 + 0.05, D + 0.05, ZT + 3.0, M['metal'])
+else:
+  pitch = math.radians(K.get('pitch', 40)); ev = K.get('eave', 0.4); rt = K.get('roof_t', 0.22); along_x = W >= D * 0.9
+  span = D if along_x else W; L_ = W if along_x else D; rise_ = span / 2 * math.tan(pitch); zr = ZT + rise_
+  ov = ev; dz = ov * math.tan(pitch)
+  def RP(u, v, z):   # u along ridge, v across (0..span)
+    return (u, v, z) if along_x else (v, u, z)
+  for side in (0, 1):
+    v_e = -ov if side == 0 else span + ov; v_r = span / 2
+    ze = ZT - dz; nz = rt / math.cos(pitch)
+    a = [RP(-ov, v_e, ze), RP(L_ + ov, v_e, ze), RP(L_ + ov, v_r, zr), RP(-ov, v_r, zr)]
+    b = [(x, y, z + nz) for x, y, z in a]
+    if side == 1: a, b = a[::-1], b[::-1]
+    solid('roof', a, b, M['roof'])
+  # ridge cap and fascia boards
+  box('roof', *(( -ov, span / 2 - 0.12, zr + rt / math.cos(pitch) - 0.05, L_ + ov, span / 2 + 0.12, zr + rt / math.cos(pitch) + 0.08) if along_x else
+               (span / 2 - 0.12, -ov, zr + rt / math.cos(pitch) - 0.05, span / 2 + 0.12, L_ + ov, zr + rt / math.cos(pitch) + 0.08)), M['roof'])
+  # gable walls (triangles over the end walls), outside material out, plaster in
+  for e_ in (0, 1):
+    u0 = 0 if e_ == 0 else L_ - TE
+    tri_a = [RP(u0, 0, ZT), RP(u0, span, ZT), RP(u0, span / 2, zr)]
+    tri_b = [RP(u0 + TE, 0, ZT), RP(u0 + TE, span, ZT), RP(u0 + TE, span / 2, zr)]
+    if (e_ == 0) == along_x: tri_a, tri_b = tri_b, tri_a
+    solid('roof_gables', tri_a if along_x else tri_b, tri_b if along_x else tri_a, M['ext'])
+  # attic floor boards visible from nowhere; ceiling slab already closes the top storey
+  if K.get('chimney'):
+    u_c = L_ * 0.82; cw = 0.55 if sp.get('era') != 'II' else 0.8
+    x0_, y0_ = RP(u_c - cw / 2, span / 2 - 0.35, 0)[:2]; x1_, y1_ = RP(u_c + cw / 2, span / 2 + 0.35, 0)[:2]
+    box('roof_chimney', min(x0_, x1_), min(y0_, y1_), ZT, max(x0_, x1_), max(y0_, y1_), zr + 0.9, M['chimney'])
+    for dx in (-0.12, 0.12):
+      cxp, cyp = RP(u_c + dx, span / 2, 0)[:2]; box('roof_chimney', cxp - 0.07, cyp - 0.07, zr + 0.9, cxp + 0.07, cyp + 0.07, zr + 1.15, M['chimney'])
+
+# ---------------- half-timbering (exposed frame on the outside face of timber-frame houses)
+if M.get('beam'):
+  bw = 0.16; pro = 0.025
+  for wl in P['walls']:
+    if not wl['ext']: continue
+    f = wl['floor']; o, c = wl['orient'], wl['c']; a, b = (0, W) if o == 'x' else (0, D)
+    side = -1 if (o == 'x' and c < D / 2) or (o == 'y' and c < W / 2) else 1
+    face = c + side * TE / 2
+    def beam(p0, p1, z0_, z1_):
+      if o == 'x': box('f%d_timbers' % f, p0, min(face, face + side * pro), z0_, p1, max(face, face + side * pro), z1_, M['beam'])
+      else: box('f%d_timbers' % f, min(face, face + side * pro), p0, z0_, max(face, face + side * pro), p1, z1_, M['beam'])
+    z0 = f * H + (0.45 if f == 0 else 0); z1 = (f + 1) * H
+    beam(a, b, z0, z0 + bw); beam(a, b, z1 - bw, z1)
+    ops = [op for op in P['opens'] if op['floor'] == f and op['orient'] == o and abs(op['c'] - c) < 1e-6]
+    posts = [a, b - bw]
+    for op in ops: posts += [op['at'] - op['w'] / 2 - bw, op['at'] + op['w'] / 2]
+    u = a + 1.1
+    while u < b - 1.0:
+      if all(abs(u - p) > 0.5 for p in posts) and not any(op['at'] - op['w'] / 2 - 0.2 < u < op['at'] + op['w'] / 2 + 0.2 for op in ops): posts.append(u)
+      u += 1.1
+    for p in sorted(posts): beam(p, p + bw, z0, z1)
+    for op in ops:
+      if op['sill'] > 0: beam(op['at'] - op['w'] / 2 - bw, op['at'] + op['w'] / 2 + bw, f * H + op['sill'] - bw, f * H + op['sill'])
+      beam(op['at'] - op['w'] / 2 - bw, op['at'] + op['w'] / 2 + bw, f * H + op['head'], f * H + op['head'] + bw)
+
+# ---------------- room markers, lights and switches, item slots
+REQ = []
+for r in P['rooms']:
+  f = r['floor']; z = f * H; cx0, cy0, cx1, cy1 = r['clear']
+  node('room_%s' % r['id'], ((cx0 + cx1) / 2 + OX, (cy0 + cy1) / 2 + OY, z), tw={'use': 'room', 'room': r['id'], 'type': r['type'], 'floor': f,
+       'clear': [cx0 + OX, cy0 + OY, cx1 + OX, cy1 + OY], 'z': z, 'area_m2': r['area'], 'glazing_m2': r.get('glazing_m2', 0), 'habitable': r['type'] in PL.HABITABLE})
+  lt = K.get('light', 'none')
+  if lt == 'electric':
+    zc = (f + 1) * H - SL; mx, my = (cx0 + cx1) / 2, (cy0 + cy1) / 2
+    box('f%d_lights' % f, mx - 0.01, my - 0.01, zc - 0.45, mx + 0.01, my + 0.01, zc, M['metal'])
+    box('f%d_lights' % f, mx - 0.16, my - 0.16, zc - 0.62, mx + 0.16, my + 0.16, zc - 0.45, M['lamp'])
+    lamp = node('light_%s' % r['id'], (mx + OX, my + OY, zc - 0.5), tw={'use': 'light', 'kind': 'ceiling pendant', 'room': r['id'], 'watts': 9, 'on': False})
+    dr = next((op for op in P['opens'] if op['floor'] == f and r['id'] in op['rooms'] and op['sill'] == 0), None)
+    if dr:   # switch on the wall beside the door's latch side, inside this room, 1.1 m up
+      s_in = ext_side(dr, r['id']); t_ = TE if dr['kind'] != 'door' else TI; side_off = dr['at'] + (dr['w'] / 2 + 0.15) * (1 if dr.get('hinge', 'lo') == 'lo' else -1)
+      if dr['orient'] == 'x':
+        yy = dr['c'] + s_in * (t_ / 2); box('f%d_lights' % f, side_off - 0.04, min(yy, yy + s_in * 0.012), z + 1.06, side_off + 0.04, max(yy, yy + s_in * 0.012), z + 1.14, M['switch'])
+        sp_ = (side_off + OX, yy + s_in * 0.012 + OY, z + 1.1)
+      else:
+        xx = dr['c'] + s_in * (t_ / 2); box('f%d_lights' % f, min(xx, xx + s_in * 0.012), side_off - 0.04, z + 1.06, max(xx, xx + s_in * 0.012), side_off + 0.04, z + 1.14, M['switch'])
+        sp_ = (xx + s_in * 0.012 + OX, side_off + OY, z + 1.1)
+      node('switch_%s' % r['id'], sp_, tw={'use': 'switch', 'controls': 'light_%s' % r['id'], 'room': r['id']})
+  elif lt in ('candle', 'gas'):
+    node('light_%s' % r['id'], ((cx0 + cx1) / 2 + OX, (cy0 + cy1) / 2 + OY, z + (1.6 if lt == 'gas' else 0.9)),
+         tw={'use': 'light', 'kind': 'gas mantle' if lt == 'gas' else 'candle', 'room': r['id'], 'on': False})
+FACE = {'+x': 0.0, '+y': 90.0, '-x': 180.0, '-y': -90.0, 'all': 0.0}
+for i, sl in enumerate(P['slots']):
+  x0_, y0_, x1_, y1_, h_ = sl['box']; f = ROOMS[sl['room']]['floor']; z = f * H + sl.get('z', 0)
+  node('slot_%d_%s' % (i, sl['kind']), ((x0_ + x1_) / 2 + OX, (y0_ + y1_) / 2 + OY, z), math.radians(FACE.get(sl['face'], 0)),
+       tw={'use': 'slot', 'holds': sl['kind'], 'room': sl['room'], 'size': [round(x1_ - x0_, 3), round(y1_ - y0_, 3), h_], 'face': sl['face'],
+           'uses': sl['uses'], **({'on': sl['on']} if sl.get('on') else {})})
+
+finish_groups()
+# leaf groups were built in node-local coordinates: parent without inverse so they ride the hinge node
+for name, g in GROUPS.items():
+  if g.get('local'):
+    o = bpy.data.objects.get(name)
+    if o: o.parent = g['parent']; o.matrix_parent_inverse = Matrix.Identity(4); o.location = (0, 0, 0)
+uses = sorted({u for sl in P['slots'] for u in sl['uses']} | {'open', 'enter', 'close', 'lock'} | ({'climb'} if P['stairs'] else set()) | ({'switch'} if K.get('light') == 'electric' else set()) | {'look_out'})
+contents = [{'id': 'slot_%d' % i, 'kind': 'item', 'name': sl['kind'].replace('_', ' '), 'uses': sl['uses'], 'room': sl['room']} for i, sl in enumerate(P['slots'])]
+root['tw'] = json.dumps({'kind': 'building', 'era': sp.get('era'), 'type': sp.get('type'), 'id': BID, 'enterable': True, 'front_az': -math.pi / 2,
+                         'storeys': N, 'storey_h': H, 'footprint_m': [W, D], 'headroom_min': sp.get('headroom', 2.1), 'rooms': len(P['rooms']),
+                         'uses': [{'use': u} for u in uses], 'contents': contents, 'materials': sorted({m.get('src', m.name) for m in MATS.values()}),
+                         'unplaced': P['unplaced'], 'sources': 'Poly Haven CC0 scans; original plans from plan.py (no copied buildings)'})
+for o in sc.objects: o.select_set(True)
+os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True)
+json.dump(P, open(OUT.replace('.glb', '.plan.json'), 'w'), indent=1)
+sys.path.insert(0, os.path.join(HERE, '..', 'qa'))
+try:
+  import low_spec; print('LOW_SPEC', low_spec.fix(OUT))
+except Exception as e: print('LOW_SPEC_FAIL', repr(e)[:100])
+print('HOUSE_DONE', OUT, json.dumps({'rooms': len(P['rooms']), 'opens': len(P['opens']), 'stairs': len(P['stairs']), 'slots': len(P['slots']), 'groups': len(GROUPS)}))
