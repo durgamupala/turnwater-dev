@@ -122,6 +122,12 @@ for f in range(total):
         splat(img, S['pp'], S['p'], rad)
     t += dt
   if f >= int(warm * fps): frames.append(img)
+  # FREEZE still (time power): the same particles at the middle of the clip seen with a ~1/100000 s shutter: no
+  # streaks, each drop/spark a crisp point (what high-speed photographs of rain and sparks show)
+  if S is not None and f == int(warm * fps) + int(P.get('freeze_at', 0.5) * n_fr) and len(S['d']):
+    fz = np.zeros((Hp, Wp, 3), np.float32)
+    rad = (np.array(P['lit_rgb'], np.float32)[None] if P.get('lit') else bb(S['T'])) * (S['d'][:, None] ** 2) * P.get('gain', 4e5) * shutter
+    splat(fz, S['p'], S['p'], rad); FROZEN = fz; FROZEN_STATE = {'p': S['p'].round(4).tolist(), 'd': S['d'].round(6).tolist(), 'T': S['T'].round(1).tolist()}
 if FOLD:
   fo = [np.zeros_like(frames[0]) for _ in range(n_fr)]
   for i, fr in enumerate(frames): fo[i % n_fr] += fr
@@ -136,6 +142,12 @@ for i, fr in enumerate(frames):
   disp = expose(fr, EV, 1.0).astype(np.float32); al = np.clip(disp.max(-1) * 1.2, 0, 1)
   Image.fromarray((np.dstack([disp, al]) * 255).astype(np.uint8), 'RGBA').save('%s/flip/%04d.png' % (OUT, i))
   Image.fromarray((np.clip(disp + (1 - al)[..., None] * bg, 0, 1) * 255).astype(np.uint8)).save('%s/shot/%04d.png' % (OUT, i))
+if 'FROZEN' in globals():
+  fz = FROZEN + gaussian_filter(FROZEN, (0.6, 0.6, 0)) * 0.6
+  d_ = expose(fz, EV - 0.5, 1.0).astype(np.float32); al = np.clip(d_.max(-1) * 1.2, 0, 1)
+  os.makedirs(OUT + '/game', exist_ok=True)
+  Image.fromarray((np.dstack([d_, al]) * 255).astype(np.uint8), 'RGBA').save('%s/game/%s_frozen.png' % (OUT, ID))
+  json.dump(FROZEN_STATE, open('%s/game/%s_frozen_state.json' % (OUT, ID), 'w'))
 recipe = {'emit': emit, 'rho': P.get('rho'), 'cp': P.get('cp'), 'T_dead': P.get('T_dead', 850), 'burst_rate': P.get('burst_rate', 0),
           'drag': 'Schiller-Naumann sphere', 'cooling': 'eps*sigma*T^4 + Ranz-Marshall convection', 'colour': 'blackbody(T)', 'plume': P.get('plume')}
 meta = {'tile_x': bool(P.get('tile_x')), 'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': len(frames), 'size_m': ext, 'pivot': 'bottom_centre', 'ground_cut': True,
