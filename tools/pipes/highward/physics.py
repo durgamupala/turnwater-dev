@@ -44,8 +44,8 @@ for f0 in bm.faces:
   vol_ = abs(v6) / 6; area_ = sum(f.calc_area() for f in comp)
   if sum(1 for f in comp if f.material_index in glass_idx) > len(comp) / 2:
     kg['glass'] += vol_ * RHO_G if closed else area_ / 2 * F.get('glass_t', 0.012) * RHO_G; parts_n['glass'] += 1; glass_area += area_ / 2
-  elif SHELL and area_ > 4.0 and (not closed or vol_ / max(area_, 1e-6) < 0.05):   # thin big skin: weigh by area (panels + frames)
-    kg['skin'] += area_ / 2 * SHELL; parts_n['skin'] += 1
+  elif SHELL and area_ > 4.0 and (not closed or vol_ / max(area_, 1e-6) < F.get('skin_ratio', 0.05) or vol_ > F.get('envelope_min_m3', 1e9)):   # envelopes (a lift hull) weigh by skin area too   # thin big skin: weigh by area (panels + frames)
+    kg['skin'] += area_ / (1 if closed and vol_ > F.get('envelope_min_m3', 1e9) else 2) * SHELL; parts_n['skin'] += 1   # a solidified skin counts both faces, a bare envelope one
   elif closed and RHO_GR and min(v.co.z for f in comp for v in f.verts) < lo.z + 0.02 and max(v.co.z for f in comp for v in f.verts) > lo.z + 0.5:
     kg['ground'] += vol_ * RHO_GR; parts_n['ground'] += 1
   elif closed: kg['parts'] += vol_ * RHO_P * F.get('solid_share', 1.0); parts_n['parts'] += 1   # solid_share: hollow sections/extrusions/honeycomb modelled solid
@@ -124,6 +124,32 @@ elif form == 'glassbridge':
                'load_N_m': {'dead': round(dead), 'crowd': round(live)}, 'deflection_mm': round(d * 1000, 1), 'deflection_engines_mm': round(d_e * 1000, 1) if d_e else None,
                'limit_mm': round(L / 360 * 1000, 1), 'stress_MPa': round(sig / 1e6, 1), 'f1_Hz': round(f1, 2), 'handrail_m': round(rail_h, 3),
                'clear_width_m': round(cw, 3), 'glass_walk_surface': floor_glass, 'glass_area_m2': round(glass_area, 1)})
+elif form == 'lifthull':
+  # ---- buoyancy: vacuum cells displace the hull's volume of air; lift must carry the hull itself + the cabin it couples
+  alt = E.get('lift', {}).get('altitude_m', 2000); rho_a = isa_rho(alt); rho_e = eng['rho'](alt) if eng else None
+  HL, HW, HH = F['hull_m']; sc_ = size[0] / F['bbox_m'][0]
+  a_, b_, c_ = HL * sc_ / 2, HW * sc_ / 2, HH * sc_ / 2
+  # volume of the hull shape (forms.lifthull rad(x)): integrate the section area pi b c r(x)^2 along x
+  N_ = 400; V_ = 0.0
+  for i in range(N_):
+    t = -1 + (i + .5) * 2 / N_; r2 = max(0.0, 1 - t * t) * (1 - 0.12 * max(0.0, -t) ** 2) ** 2; V_ += math.pi * b_ * c_ * r2 * (2 * a_ / N_)
+  cell_share = F.get('cell_share', 0.92)   # the rest is frames, walkways, fan ducts inside the envelope
+  lift = rho_a * V_ * cell_share; carried = F.get('carries_kg', 0.0); margin = lift - mass - carried
+  if margin < 0.05 * (mass + carried): issues.append('lift %.0f kg at %d m carries hull %.0f + cabin %.0f kg with %.0f kg spare (< 5%%)' % (lift, alt, mass, carried, margin))
+  func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'air_density_engines': round(rho_e, 4) if rho_e else None,
+               'hull_volume_m3': round(V_), 'cell_share': cell_share, 'lift_kg': round(lift), 'hull_kg': round(mass), 'carries_kg': carried, 'spare_kg': round(margin),
+               'lift_mineral': 'Veyra lift mineral vacuum cells (real_basis needs_research: no known material holds vacuum at this mass)'})
+elif form == 'skyskiff':
+  # ---- ducted-fan hover by momentum theory at Highward's altitude; battery endurance; disk loading
+  alt = F.get('altitude_m', 2000); rho_a = isa_rho(alt); Rf = F['duct_r']; nf = F.get('fans', 4); A = nf * math.pi * Rf ** 2
+  gross = mass + F['payload_kg']; T = gross * G0; FM = F.get('figure_of_merit', 0.75)
+  P_hover = T ** 1.5 / math.sqrt(2 * rho_a * A) / FM / F.get('duct_gain', 1.26)   # a duct recovers ~26 % over an open rotor (thrust share, Pereira 2008)
+  E_kwh = F['battery_kg'] * F.get('wh_per_kg', 450) / 1000 * 0.85
+  t_hover = E_kwh * 1000 / P_hover * 60; DL = T / A
+  if t_hover < 20: issues.append('hover endurance %.0f min < 20 min reserve' % t_hover)
+  if DL > 1500: issues.append('disk loading %.0f N/m2 > 1500 (downwash would strip a deck)' % DL)
+  func.update({'how': 'hovers', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'gross_kg': round(gross, 1), 'fan_area_m2': round(A, 2),
+               'disk_loading_N_m2': round(DL), 'hover_power_kW': round(P_hover / 1000, 1), 'battery_kWh': round(E_kwh, 1), 'hover_min': round(t_hover, 1)})
 elif form == 'paperglider':
   # ---- paper: mass from area x grammage (one sheet), balance ahead of the wing centre so it glides, not tumbles
   sheet_m2 = 0.210 * 0.297; m_paper = sheet_m2 * F.get('gsm', 80) / 1000.0
