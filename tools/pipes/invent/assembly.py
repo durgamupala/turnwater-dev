@@ -28,6 +28,9 @@ MATS = {   # engine material -> scanned look (Poly Haven scans via _mat) + densi
   'iron': (('metal_plate', (0.16, 0.15, 0.14), 0.6, 1.0), 7870), 'steel': (('metal_plate', (0.4, 0.39, 0.37), 0.3, 1.0), 7850),
   'resin': (('brown_leather', (0.25, 0.12, 0.03), 0.3, 0.0), 1100), 'glass': (('metal_plate', (0.05, 0.06, 0.06), 0.0, 0.0), 2500),
 }
+# a spec may add its own materials (space/rocket.py: aluminium-lithium, ablative shield, foil...):
+#   fit.assembly.materials = {name: [scan, [r, g, b] linear target, contrast, metal, density]}
+for _k, _m in (A.get('materials') or {}).items(): MATS[_k] = ((_m[0], tuple(_m[1]), _m[2], _m[3]), _m[4])
 def amat(name):
   m = MATS.get(name, MATS['wood'])[0]
   if isinstance(m, str): return m
@@ -61,6 +64,21 @@ for p in A['parts']:
       bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=p['r'] - p['wall'], depth=(p1 - p0).length + 0.02, location=(p0 + p1) / 2); cu = _new(); cu.rotation_euler = (p1 - p0).to_track_quat('Z', 'Y').to_euler(); _cut(o, cu)
   elif s_ == 'cord': tube([v(q) for q in p['pts']], p['r'], mt, taper=0.0, seg=6)
   elif s_ == 'cone': cone(v(p['p0']), v(p['p1']), p['r'], mt)
+  elif s_ == 'lathe':   # a profile [[r, z], ...] turned round the axis p0 -> p1 (nozzle bells, domes, fairings, bells)
+    prof = p['profile']; segs = p.get('sides', 48); p0 = v(p.get('p0', (0, 0, 0))); ax = v(p.get('axis', (0, 0, 1))).normalized()
+    me = bpy.data.meshes.new(p['id']); vs_ = []; fs_ = []
+    for i, (r_, z_) in enumerate(prof):
+      for k_ in range(segs):
+        a_ = 2 * math.pi * k_ / segs; vs_.append((r_ * math.cos(a_), r_ * math.sin(a_), z_))
+    for i in range(len(prof) - 1):
+      for k_ in range(segs): fs_.append((i * segs + k_, i * segs + (k_ + 1) % segs, (i + 1) * segs + (k_ + 1) % segs, (i + 1) * segs + k_))
+    me.from_pydata(vs_, [], fs_); me.update(); o = bpy.data.objects.new(p['id'], me); bpy.context.collection.objects.link(o)
+    o.matrix_world = Matrix.Translation(p0) @ V3((0, 0, 1)).rotation_difference(ax).to_matrix().to_4x4()
+    bpy.context.view_layer.objects.active = o; o.select_set(True); bpy.ops.object.transform_apply(location=True, rotation=True)
+    if p.get('wall'):
+      md = o.modifiers.new('wall', 'SOLIDIFY'); md.thickness = p['wall']; md.offset = -1; bpy.ops.object.modifier_apply(modifier='wall')
+    for pl in o.data.polygons: pl.use_smooth = True
+    log_uv(o); finish(o, mt)
   elif s_ == 'bowl': open_vessel(v(p['c']), (p['r'], p['r'], p['depth']), mt, wall=p.get('wall', 0.01), round_=True)
   else: raise ValueError('unknown part shape %s' % s_)
   built[p['id']] = parts[n0:]

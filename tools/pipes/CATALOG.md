@@ -53,8 +53,8 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 | 2 | Workshop, farm and industrial machines (`industry`) | needs a new pipeline thread | no_pipeline | - |
 | 2 | Water vehicles (`vehicles_water`) | Build more asset pipelines (game paused) | in_progress | - |
 | 2 | Air vehicles (`vehicles_air`) | Build more asset pipelines (game paused) | in_progress | - |
-| 2 | Moons, planets, stars (`space_objects`) | needs a new pipeline thread (with Build realistic asset pipelines) | no_pipeline | - |
-| 3 | Space vehicles and stations (`vehicles_space`) | needs a new pipeline thread | no_pipeline | - |
+| 2 | Moons, planets, stars (`space_objects`) | Build space and planets pipeline | in_progress | - |
+| 3 | Space vehicles and stations (`vehicles_space`) | Build space and planets pipeline | in_progress | - |
 | 3 | Thinking machines and networks (`minds_networks`) | Build thinking machines and dimensions pipeline (with Build more asset pipelines (game paused)) | in_progress | - |
 | 4 | Other dimensions (`dimensions`) | Build thinking machines and dimensions pipeline | started | - |
 
@@ -66,8 +66,8 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 - **Infrastructure and settlement works** (P2, needs a new thread): Modular, tileable, snaps to terrain; drivable/walkable surfaces; nobody owns it yet.
 - **Ruins, monuments and wonders** (P2, proposed for Build enterable buildings pipeline): Aged/decayed variants of any building + one-off wonders. Proposed for buildings thread.
 - **Workshop, farm and industrial machines** (P2, needs a new thread): Moving, working machines that make things; needs engine physics (output, fuel, heat). Nobody owns it.
-- **Moons, planets, stars** (P2, needs a new thread): Moons and stars in the sky are needed from era I (sky_weather); full bodies from era VII. Could grow out of planet/ pipeline.
-- **Space vehicles and stations** (P3, needs a new thread): Physics from engines (gravity, propulsion they discovered). Could extend build thread vehicles/ later.
+- **Moons, planets, stars** (P2, owned by Build space and planets pipeline since 11 Dec): Moons and stars in the sky are needed from era I (sky_weather); full bodies from era VII. Code: space/ (body_maps, gates, render_body with the real Moon as control, stars, giants).
+- **Space vehicles and stations** (P3, owned by Build space and planets pipeline since 11 Dec): Physics from engines (gravity, propulsion they discovered). Code: space/rocket.py designs craft from propulsion physics as invention assemblies (invent/assembly.py).
 
 ## Owners
 
@@ -426,7 +426,7 @@ Era I chapter 4 needs a flyable future glider for the round-planet glimpse (prio
 
 ### Space vehicles and stations (`vehicles_space`)
 
-Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P3.
+Owner: Build space and planets pipeline. Status: **in_progress**. Priority P3.
 
 | Era | Items |
 |---|---|
@@ -434,7 +434,7 @@ Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P3.
 | VIII Highward Returns | orbital stations |
 | B Beyond (Open Sky) | moon landers, interplanetary ships, dimension-door craft |
 
-Physics from engines (gravity, propulsion they discovered). Could extend build thread vehicles/ later.
+Physics from engines (gravity, propulsion they discovered). Code: space/rocket.py designs craft from propulsion physics as invention assemblies (invent/assembly.py).
 
 ### Open inventions from the World Clock (`inventions_open`)
 
@@ -505,7 +505,7 @@ Era I chapter 4 (The Spark) and the prologue depend on fire, lightning and time-
 
 ### Moons, planets, stars (`space_objects`)
 
-Owner: needs a new pipeline thread (with Build realistic asset pipelines). Status: **no_pipeline**. Priority P2.
+Owner: Build space and planets pipeline. Status: **in_progress**. Priority P2.
 
 | Era | Items |
 |---|---|
@@ -513,7 +513,7 @@ Owner: needs a new pipeline thread (with Build realistic asset pipelines). Statu
 | VII Signal | star system map, moons up close |
 | B Beyond (Open Sky) | sister planets, asteroids, rings, nebulae, the wider galaxy |
 
-Moons and stars in the sky are needed from era I (sky_weather); full bodies from era VII. Could grow out of planet/ pipeline.
+Moons and stars in the sky are needed from era I (sky_weather); full bodies from era VII. Code: space/ (body_maps, gates, render_body with the real Moon as control, stars, giants).
 
 ### Other dimensions (`dimensions`)
 

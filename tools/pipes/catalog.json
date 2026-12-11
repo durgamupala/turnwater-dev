@@ -148,6 +148,13 @@
    "code": [
     "tools/pipes/minds"
    ]
+  },
+  "space": {
+   "thread": "Build space and planets pipeline",
+   "branch": "claude/project-thread-g4lufs",
+   "code": [
+    "tools/pipes/space"
+   ]
   }
  },
  "categories": [
@@ -1037,9 +1044,9 @@
    "id": "vehicles_space",
    "group": "Vehicles",
    "name": "Space vehicles and stations",
-   "owner": "NEW",
+   "owner": "space",
    "also": [],
-   "status": "no_pipeline",
+   "status": "in_progress",
    "priority": 3,
    "items": {
     "VII": [
@@ -1057,7 +1064,7 @@
     ]
    },
    "passing": [],
-   "note": "Physics from engines (gravity, propulsion they discovered). Could extend build thread vehicles/ later.",
+   "note": "space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft.",
    "gates_extra": []
   },
   {
@@ -1214,11 +1221,11 @@
    "id": "space_objects",
    "group": "Space and beyond",
    "name": "Moons, planets, stars",
-   "owner": "NEW",
+   "owner": "space",
    "also": [
     "assets"
    ],
-   "status": "no_pipeline",
+   "status": "in_progress",
    "priority": 2,
    "items": {
     "I": [
@@ -1236,7 +1243,7 @@
     ]
    },
    "passing": [],
-   "note": "Moons and stars in the sky are needed from era I (sky_weather); full bodies from era VII. Could grow out of planet/ pipeline.",
+   "note": "space/ (thread Build space and planets pipeline): body_maps.py moons from impact physics + gates.py, render_body.py lunar-Lambert with the real Moon (NASA LRO/LOLA) as control, stars.py star counts + galaxy photographed like night-sky photos, giants.py gas/ice giants + rings. Photo bar runs on the shared pod (space1, space2).",
    "gates_extra": []
   },
   {
