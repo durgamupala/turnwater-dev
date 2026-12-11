@@ -170,7 +170,8 @@ if os.environ.get('SIDE_ON'):   # build thread 11 Dec: bicycles/cars are photogr
   pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]; lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
 BUILDING = any(isinstance(o.get('tw'), str) and '"building"' in o.get('tw') for o in bpy.data.objects)
 SPEC_MAX = float(os.environ.get('SPEC_MAX', '0.2' if not STUDIO else '9'))
-for m_ in {sl.material for o in bpy.data.objects if o.type == 'MESH' and o != g for sl in o.material_slots if sl.material and sl.material.use_nodes}:
+import re as _re; _GLOSSY = _re.compile(os.environ.get('GLOSSY_OK', r'flint|chert|obsidian|wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair'), _re.I)   # same list as qa/low_spec.py
+for m_ in {sl.material for o in bpy.data.objects if o.type == 'MESH' and o != g for sl in o.material_slots if sl.material and sl.material.use_nodes and not _GLOSSY.search(sl.material.name)}:
   # field: rough wood/stone/hide tops mirrored the bright sky at the grazing view and read grey-white, then the meter
   # darkened the rest (build thread 11 Dec: ladder control rung tops luma 0.66 sat 0.06 vs brown sides). Cap dielectric
   # specular on the subject; metals keep theirs.

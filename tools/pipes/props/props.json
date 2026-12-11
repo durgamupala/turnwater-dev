@@ -120,7 +120,7 @@
     "a metal axe head",
     "an axe with a wooden handle"
    ],
-   "photo_query": "acheulean hand axe",
+   "photo_query": "acheulean hand axe | flint hand axe | handaxe biface",
    "use": "grip",
    "density": 2600,
    "gen": "assemble:hand_axe",
@@ -128,6 +128,17 @@
    "uses": [
     "hold",
     "cut"
+   ],
+   "photo_not": [
+    "a cave, excavation or archaeological site",
+    "a person holding a tool",
+    "a drawing or diagram"
+   ],
+   "photo_not_title": [
+    "cave",
+    "excavation",
+    "site",
+    "drawing"
    ]
   },
   {
