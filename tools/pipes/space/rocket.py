@@ -222,6 +222,7 @@ def spec(D):
 
 if __name__ == '__main__':
   D = json.load(open(sys.argv[1])); out, st = spec(D)
+  from finish_specs import finish; out = finish(out)
   json.dump(out, open(sys.argv[2], 'w'), indent=1)
   n = out['fit']['assembly']['theory']['numbers']
   print('ROCKET', D['id'], 'height %.1f m, lift-off %.1f t, T/W %.2f,' % (n['height_m'], n['lift_off_mass_t'], n['lift_off_thrust_weight']),

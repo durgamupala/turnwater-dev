@@ -3,15 +3,129 @@
  "name": "two-stage crew launcher with capsule",
  "size": 50.85,
  "tris": 220000,
- "engine": {},
+ "engine": {
+  "need": "carry people up out of the air and bring them home"
+ },
  "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
  "avoid": [],
  "photo": {
-  "material_query": "painted aluminium panel close up",
-  "control_query": "industrial metal tank",
-  "control_scan": "wooden_ladder",
+  "material_query": "white painted steel",
+  "control_query": "propane tank",
+  "control_scan": "propane_tank",
   "invention": true,
-  "backplate": "derelict_highway_midday"
+  "backplate": "derelict_highway_midday",
+  "materials": {
+   "paint": {
+    "query": "painted metal tank",
+    "queries": [
+     "painted metal tank",
+     "white painted steel",
+     "painted metal surface"
+    ],
+    "control_scan": "propane_tank",
+    "control_query": "propane tank",
+    "parts": [
+     "hull",
+     "hatch",
+     "deck",
+     "panel"
+    ]
+   },
+   "metal": {
+    "query": "galvanized sheet metal",
+    "queries": [
+     "galvanized sheet metal",
+     "brushed aluminium",
+     "stainless steel surface"
+    ],
+    "control_scan": "modular_airduct_rectangular_01",
+    "control_query": "air duct",
+    "parts": [
+     "s1_engine1",
+     "s1_engine1_turbopump",
+     "s1_engine1_mount",
+     "s1_engine1_yoke",
+     "s1_engine1_yoke_b",
+     "s1_engine2",
+     "s1_engine2_turbopump",
+     "s1_engine2_mount",
+     "s1_engine2_yoke",
+     "s1_engine2_yoke_b",
+     "s1_engine3",
+     "s1_engine3_turbopump",
+     "s1_engine3_mount",
+     "s1_engine3_yoke",
+     "s1_engine3_yoke_b",
+     "s1_engine4",
+     "s1_engine4_turbopump",
+     "s1_engine4_mount",
+     "s1_engine4_yoke",
+     "s1_engine4_yoke_b",
+     "s1_engine5",
+     "s1_engine5_turbopump",
+     "s1_engine5_mount",
+     "s1_engine5_yoke",
+     "s1_engine5_yoke_b",
+     "s1_engine6",
+     "s1_engine6_turbopump",
+     "s1_engine6_mount",
+     "s1_engine6_yoke",
+     "s1_engine6_yoke_b",
+     "s1_engine7",
+     "s1_engine7_turbopump",
+     "s1_engine7_mount",
+     "s1_engine7_yoke",
+     "s1_engine7_yoke_b",
+     "s1_engine8",
+     "s1_engine8_turbopump",
+     "s1_engine8_mount",
+     "s1_engine8_yoke",
+     "s1_engine8_yoke_b",
+     "s1_thrust",
+     "s1_skirt",
+     "s1_fuel_tank",
+     "s1_intertank",
+     "s1_ox_tank",
+     "s1_feedline",
+     "fin1",
+     "fin2",
+     "fin3",
+     "fin4",
+     "s2_engine1",
+     "s2_engine1_turbopump",
+     "s2_engine1_mount",
+     "s2_engine1_yoke",
+     "s2_engine1_yoke_b",
+     "s2_thrust",
+     "s2_skirt",
+     "s2_fuel_tank",
+     "s2_intertank",
+     "s2_ox_tank",
+     "s2_feedline",
+     "adapter",
+     "hatch_frame",
+     "seat1_leg",
+     "seat2_leg",
+     "panel_post",
+     "tower",
+     "tower_motor"
+    ]
+   },
+   "cloth": {
+    "query": "upholstery fabric",
+    "queries": [
+     "upholstery fabric",
+     "canvas fabric texture",
+     "woven fabric"
+    ],
+    "control_scan": "Ottoman_01",
+    "control_query": "ottoman",
+    "parts": [
+     "seat1",
+     "seat2"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",
@@ -4407,7 +4521,8 @@
      ],
      "lift_off_thrust_weight": 1.4,
      "payload_kg": 9000
-    }
+    },
+    "does": "Lifts a crew capsule above the air on stacked rocket stages, then brings the crew back through the air under its heat shield."
    }
   }
  }

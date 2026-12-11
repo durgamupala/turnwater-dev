@@ -161,13 +161,23 @@ R = sys.argv[1]; rep = []
 for it in json.load(open(R + '/items.json'))['props']:
   fx = it['fit']; water = fx.get('form') in ('dugout', 'raft', 'plankboat', 'ship') or (it.get('engine') or {}).get('kind') == 'boat'
   for f in sorted(glob.glob('%s/props/%s/c*/field.png' % (R, it['id']))):
-    x = pg.check(f, 'water' if water else 'span' if (it.get('photo') or {}).get('gap') else 'air' if (it.get('photo') or {}).get('hang') else 'ground'); rep.append(x)
+    x = pg.check(f, 'water' if water else 'span' if (it.get('photo') or {}).get('gap') else 'air' if (it.get('photo') or {}).get('hang') or it.get('fit', {}).get('world_kind') == 'orbital' else 'ground'); rep.append(x)
     print('PASTE', x['verdict'], f, '; '.join(x.get('issues', [])))
 json.dump(rep, open(R + '/photo/paste.json', 'w'), indent=1)
 PY
 grep -h '^PASTE' $R/paste.log | cut -c1-220 || true
 # real-world rules (qa/world_rules.py, 11 Dec): nothing passes through anything, it rests on the ground, it stands
 # stable; fit.world_kind picks the rules (item | container | building | orbital = free fall, solids only)
+# the item's own uses/features/contents (fit.item_type, uses, features, contents) into the glb root tw for use_gate
+SRC_QA=$Q python3 - "$R" <<'PY' || true
+import json, sys, os, glob
+R = sys.argv[1]; sys.path.insert(0, os.environ['SRC_QA']); import tw_meta
+for it in json.load(open(R + '/items.json'))['props']:
+  f_ = it.get('fit', {}); meta = {k: f_[k] for k in ('uses', 'features', 'contents') if f_.get(k)}
+  if not meta: continue
+  meta['type'] = f_.get('item_type') or it['id']
+  for g in glob.glob('%s/props/%s/c*/fit/%s_bl.glb' % (R, it['id'], it['id'])): tw_meta.write(g, meta); print('TW_META', it['id'], meta['type'])
+PY
 for g_ in $R/props/*/c*/fit/*_bl.glb; do
   [ -f "$g_" ] || continue; id_=$(basename "$g_" _bl.glb)
   wk=$(python3 -c "import json,sys;its={i['id']:i for i in json.load(open(sys.argv[1]))['props']};print(its.get(sys.argv[2],{}).get('fit',{}).get('world_kind','item'))" $R/items.json $id_)

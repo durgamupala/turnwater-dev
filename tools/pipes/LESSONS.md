@@ -174,6 +174,23 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: craft.py "made no glb" in quick local checks. Cause: piping its output into `head`/`grep | head` kills Blender with SIGPIPE right after the ASSEMBLY line. Fix: write the log to a file, then grep it.
 - Real-world rules for space things: stations and satellites live in free fall, so world_rules.py has KIND 'orbital' (solids only; rest/stable do not apply). Assembly specs set fit.world_kind; invent/run.sh now runs world_rules on every crafted candidate and feeds gates['world'] to use_gate. Local: launcher, lander, rover PASS as item; station, satellite PASS as orbital.
 - Problem: a small rocket 'would topple' (world_rules stable FAIL) while the big one passed. Cause: the aft skirt stopped above the bell, so it stood on its bell exit, and the capsule hatch put the centre of mass outside that small ring. Fix: the first-stage skirt always reaches the pad (rockets stand on their skirt / launch mount ring). Also: when craft.py segfaults before CRAFT_DONE, the glb is the OLD one: check CRAFT_DONE before trusting later gates.
+- First pod run (space1-7, p40): the photo bar caught what the physics gates could not. Great moon: maria were a few
+  round flat blobs with clean rims (flood stopped at the basin rim circle) and highlands one flat bright plate. Fix:
+  warp the sea outline by fractal offsets inside the share search, calibrate the blended share, darker and varied
+  mare flow units, faint ejecta halos on old craters (buried by later lava). Check: luma spread p90/p10 vs the real
+  Moon through the same renderer (2.2 real vs 1.6 ours).
+- Star views: a plain camera curve gives a flat band (contrast z -3). Real wide-field photos are processed: black point
+  just under the sky + asinh stretch on luminance. Nearest-neighbour lookups of low-res fields turn into squares once
+  stretched: sample bilinear.
+- Polar rows: at 4096 a small crater at the pole left the top row varying (poles FAIL). Pull rows whose circle is
+  under ~8 px to their mean. Bright ice (albedo 0.8) clips at 1: rescale after clipping until the mean holds.
+- invent/theory.py read top-level 'theory' only and crashed on lathe parts (p0 + axis, no p1): designers keep theory
+  in fit.assembly.theory. invent/run.sh never wrote uses/features/contents into the glb (use_gate listed every use as
+  missing): it now runs qa/tw_meta.py from fit.{item_type,uses,features,contents}; tw_meta merges features.
+- Orbital craft (fit.world_kind orbital) were pasted into a grass field and failed contact/light checks: paste
+  surface 'air' for them. Material crops need photo.materials per class with a real scan of THAT class
+  (space/finish_specs.py: paint -> propane_tank, bare metal -> galvanised duct, cloth -> ottoman); a wooden ladder
+  control against 'aluminium panel' photos judges nothing.
 
 ## Highward (future tech, 11 Dec)
 - Problem: booleans on a hollowed (solidified) lofted cabin ate the whole body (only one nose cap survived). Fix: build the skin as one open grid with the openings left out (x stations at every opening edge, section angles solved for the band heights), then solidify; glazing = the openings' own quads set 3 cm in. Gate: look at a preview render after every form change.
