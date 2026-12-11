@@ -105,6 +105,14 @@ def _(d): pt(d, 'key_lever')['at'][2] += 0.004
 def _(d): pt(d, 'line')['length_m'] = 60000.0
 @case('earth plate not in the ground', 'era6_line_station', 'FAIL', 'earth return')
 def _(d): pt(d, 'earth_plate')['at'][2] += 0.05
+@case('good heliograph passes', 'era4_heliograph', 'PASS')
+def _(d): pass
+@case('mirror of wood throws no beam', 'era4_heliograph', 'FAIL', 'polished metal')
+def _(d): pt(d, 'mirror')['material'] = 'oak'
+@case('bronze left rough, not polished', 'era4_heliograph', 'FAIL', 'polished metal')
+def _(d): pt(d, 'mirror').pop('finish')
+@case('mirror fixed, cannot aim', 'era4_heliograph', 'FAIL', 'cannot be turned')
+def _(d): d['moves'] = [m for m in d['moves'] if m['part'] != 'mirror']
 bad = 0
 for name, base, fn, expect, needle in CASES:
   d = copy.deepcopy(load(base)); fn(d); r = G.check(d)

@@ -24,6 +24,8 @@
   ]
  },
  "types": {
+  "glider_wing": {"uses": ["fly", "carry", "hold"], "features": ["control", "seat_belt"], "note": "Highward escape glider (highward/): carry it to the edge, clip in, fly with the control bar"},
+  "sky_dock": {"uses": ["board", "sit", "wait", "walk"], "features": ["light", "screen"], "note": "Highward sky-tram dock (highward/): wait, sit, board through the screen doors when the cabin is coupled"},
   "sky_plaza": {"uses": ["walk", "sit", "look", "hold", "board"], "features": ["light", "screen"], "note": "Highward pocket plaza (highward/): a public deck on a vacuum-cell keel; walk, sit, lean on the rail, board the sky-tram at the dock gate"},
   "mooring_mast": {"uses": ["climb", "couple", "operate", "stand"], "features": ["light", "cabin_coupling", "winch"], "note": "Highward mooring mast (highward/): climb the caged ladder, couple the hull nose to the cup, work the winch"},
   "skiff": {"uses": ["sit", "drive", "board"], "features": ["seat_belt", "stick", "light", "horn", "screen"], "contents": {"tool": 1}, "note": "Highward sky-skiff (highward/): two-seat ducted-fan flier"},

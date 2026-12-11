@@ -1,12 +1,12 @@
 {
- "id": "rocky_hill-zemele",
+ "id": "reed_mere-lolige",
  "era": "I",
- "place": "rocky_hill",
- "name": "zemele",
- "for": "holds_L",
+ "place": "reed_mere",
+ "name": "lolige",
+ "for": "sound_dB",
  "mount": "ground",
  "gaps_closed": {
-  "reach": 0.075
+  "reach": 0.216
  },
  "parts": [
   {
@@ -20,7 +20,7 @@
    "at": [
     0.0,
     0.0,
-    0.0015
+    0.0035
    ],
    "role": "floor"
   },
@@ -31,18 +31,65 @@
     "kind": "tube",
     "r_in": 0.047,
     "r_out": 0.05,
-    "h": 0.071
+    "h": 0.074
    },
    "at": [
     0.0,
     0.0,
-    0.0355
+    0.039
    ],
    "role": "vessel",
    "engine_mass_kg": 0.201
+  },
+  {
+   "id": "P2",
+   "material": "hide",
+   "shape": {
+    "kind": "box",
+    "x": 0.5,
+    "y": 0.5,
+    "z": 0.002
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.001
+   ],
+   "role": "head",
+   "engine_mass_kg": 0.5
   }
  ],
  "joints": [
+  {
+   "id": "J1",
+   "kind": "lash",
+   "a": "P1",
+   "b": "P2",
+   "at": [
+    -0.04931,
+    -0.00807,
+    0.0016
+   ],
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.005,
+    "wraps": 4
+   },
+   "load_N": 200,
+   "detail": {
+    "kind": "lashing",
+    "cord_mm": 5,
+    "turns": 4,
+    "frapping_turns": 2,
+    "stuff": "bast_fibre"
+   },
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "on top"
+  },
   {
    "id": "P1_floor_J",
    "kind": "fused",
@@ -51,7 +98,7 @@
    "at": [
     0.047,
     0.0,
-    0.0015
+    0.0035
    ],
    "layout": "made in one piece"
   }
@@ -60,6 +107,7 @@
   {
    "kind": "sound",
    "path": [
+    "P2",
     "P1"
    ],
    "id": "sound"
@@ -72,7 +120,7 @@
  },
  "uses": [
   {
-   "use": "blow"
+   "use": "strike"
   },
   {
    "use": "pour"
@@ -82,7 +130,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[rocky_hill].works[zemele].theory",
- "engine_mass_kg": 0.2,
+ "theory": "open.places[reed_mere].works[lolige].theory",
+ "engine_mass_kg": 0.7,
  "source": "world.json"
 }

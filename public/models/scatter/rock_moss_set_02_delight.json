@@ -1,0 +1,25 @@
+{
+ "images": [
+  {
+   "image": "rock_moss_set_02_diff_1k",
+   "material": "rock_moss_set_02",
+   "median_l": 0.0904,
+   "blotch_before": 0.0339,
+   "blotch_after": 0.0065,
+   "patches_before": 0.0273,
+   "patches_after": 0.0,
+   "glare_texels": 0.0205
+  }
+ ],
+ "materials": [
+  {
+   "material": "rock_moss_set_02",
+   "metallic": 0.0,
+   "gloss_before": 0.2218,
+   "rough_floor": 0.45
+  }
+ ],
+ "blotch_max_after": 0.0065,
+ "patches_max_after": 0.0,
+ "verdict": "PASS"
+}

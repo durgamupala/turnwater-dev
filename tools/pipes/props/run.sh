@@ -55,8 +55,10 @@ fi
 # natural things made of many natural pieces: built from real scans (props/assemble.py), replacing image-to-3D output
 # (10 Dec: image-to-3D firewood/hearth read as 3D renders beside real photos). props.json "gen": "assemble:RECIPE"
 python3 -c "import json;[print(p['id'],p['gen'].split(':')[1],p.get('tris',12000)) for p in json.load(open('$P/props.json'))['props'] if p.get('gen','').startswith('assemble:') and (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id rec tris; do
+  rm -f $R/final/${id}_bl.glb $R/final/${id}.glb   # a failed build must not leave the OLD model to be judged (qlab7/8 11 Dec: a crash shipped era1v5's quern twice)
   for s in 1 2 3; do
-    TRIS=$((tris * 2)) $W/blender/blender -b -P $P/assemble.py -- $rec ${id} $R/assembled/s$s $s /workspace/scan_cache 2>&1 | grep '^ASSEMBLE' | cut -c1-200 || echo "ASSEMBLE FAIL $id $s"
+    mkdir -p $R/assembled; TRIS=$((tris * 2)) $W/blender/blender -b -P $P/assemble.py -- $rec ${id} $R/assembled/s$s $s /workspace/scan_cache > $R/assembled/${id}_s$s.log 2>&1
+    grep '^ASSEMBLE' $R/assembled/${id}_s$s.log | cut -c1-200; grep -q '^ASSEMBLE_DONE' $R/assembled/${id}_s$s.log || { echo "ASSEMBLE FAIL $id $s"; grep -A4 Traceback $R/assembled/${id}_s$s.log | tail -n 5; }
   done
   [ -f $R/assembled/s1/${id}_bl.glb ] || continue
   cp $R/assembled/s1/${id}_bl.glb $R/final/${id}_bl.glb

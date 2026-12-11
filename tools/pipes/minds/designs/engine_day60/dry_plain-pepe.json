@@ -1,47 +1,46 @@
 {
- "id": "dry_plain-vipizu",
+ "id": "dry_plain-pepe",
  "era": "I",
  "place": "dry_plain",
- "name": "vipizu",
+ "name": "pepe",
  "for": "record_years",
  "mount": "ground",
  "gaps_closed": {
-  "memory": 0.06
+  "memory": 0.348,
+  "foresee": 0.09
  },
  "parts": [
   {
    "id": "P1",
-   "material": "hide",
+   "material": "flint",
    "shape": {
-    "kind": "box",
-    "x": 2.0,
-    "y": 1.0,
-    "z": 0.02
+    "kind": "sphere",
+    "r": 0.029
    },
    "at": [
     0.0,
     0.0,
-    0.01
+    0.029
    ],
-   "role": "sheet",
-   "engine_mass_kg": 40.0
+   "role": "lump",
+   "engine_mass_kg": 0.5
   },
   {
    "id": "P2",
    "material": "ochre",
    "shape": {
     "kind": "box",
-    "x": 2.0,
-    "y": 1.0,
+    "x": 0.058,
+    "y": 0.058,
     "z": 0.0005
    },
    "at": [
     0.0,
     0.0,
-    0.02025
+    0.05825
    ],
    "role": "coating",
-   "engine_mass_kg": 1.0
+   "engine_mass_kg": 0.0017
   }
  ],
  "joints": [
@@ -53,7 +52,7 @@
    "at": [
     0.0,
     0.0,
-    0.02
+    0.05829
    ],
    "fastener": {
     "material": "beeswax",
@@ -85,7 +84,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[dry_plain].works[vipizu].theory",
- "engine_mass_kg": 41.0,
+ "theory": "open.places[dry_plain].works[pepe].theory",
+ "engine_mass_kg": 0.5,
  "source": "world.json"
 }

@@ -191,7 +191,7 @@
      ]
     }
    ],
-   "use_check": "container"
+   "use_check": "grind"
   },
   {
    "id": "firewood",
@@ -292,11 +292,15 @@
     "a lighter or matches"
    ],
    "photo_not_title": [
-    "cm",
-    "scale",
-    "museum",
+    "Graphite",
     "PAS ",
-    "finds"
+    "Ridge",
+    "Vanport",
+    "cm",
+    "finds",
+    "museum",
+    "quarr",
+    "scale"
    ],
    "backplate": "blue_grotto",
    "shot_env": "GROUND_PATCH=0"

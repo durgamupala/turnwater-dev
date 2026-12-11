@@ -1,8 +1,8 @@
 {
- "id": "salt_shore-berime",
+ "id": "salt_shore-voku",
  "era": "I",
  "place": "salt_shore",
- "name": "berime",
+ "name": "voku",
  "for": "magnify",
  "mount": "ground",
  "gaps_closed": {},
@@ -52,7 +52,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[salt_shore].works[berime].theory",
+ "theory": "open.places[salt_shore].works[voku].theory",
  "engine_mass_kg": 0.02,
  "source": "world.json"
 }
