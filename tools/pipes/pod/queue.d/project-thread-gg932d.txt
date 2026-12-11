@@ -1,0 +1,1 @@
+# people pipeline (thread "Build realistic people pipeline"); run by boot.sh from p38 on with SRC = checkout of this branch

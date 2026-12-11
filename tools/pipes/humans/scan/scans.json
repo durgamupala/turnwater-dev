@@ -1,0 +1,9 @@
+{
+ "_source": "HSRD-100, Digital Reality Lab, huggingface.co/datasets/digitalrealitylab/HSRD-100, CC-BY-4.0 (credit required in the game's credits)",
+ "scans": [
+  {"id": "HSR0042-Body-045", "who": "man 24, swim trunks, relaxed standing", "height": 1.79, "query": "man swimming trunks standing full body | man shirtless standing full length outdoors", "use": "body skin + face (young man)"},
+  {"id": "HSR0102-Body-052", "who": "woman 22, t-shirt and denim shorts, hands behind back", "height": 1.66, "query": "woman t-shirt shorts standing full body outdoors", "use": "face + arm/leg skin (young woman)"},
+  {"id": "HSR0161-Body-002", "who": "man 64, hoodie and sweatpants, arms crossed", "height": 1.72, "query": "older man hoodie standing full body outdoors", "use": "face (elder man)"},
+  {"id": "HSR0112-Body-018", "who": "woman 60, sweater and jeans, hand in pocket", "height": 1.65, "query": "older woman sweater jeans standing full body outdoors", "use": "face (elder woman)"}
+ ]
+}
