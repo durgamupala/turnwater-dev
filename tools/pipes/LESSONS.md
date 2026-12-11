@@ -337,3 +337,4 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Shared penetrate.py: upper forelegs (leg_f*_upper = shoulder_l/r) are NEAR the head/neck region, torso and their own leg, like a human upper arm.
 - Rule for every animated pipeline: judge clips at a rate the engine will sample (or denser), never only at the keys.
 - Result: goat, deer, horse, ox, wolf, boar pass world_rules in every clip.
+- Horse lying (11 Dec): it was the hanging tail HAIR touching the ground, not the forelegs. tail_lie now aims at the hair's lowest 10% (tail_low species), lifting it to 85% of level so it rests on the ground behind; the horse lies with a 0.62 m drop and passes world_rules. All 6 batch-1 animals pass rig gates + world_rules.

@@ -346,8 +346,12 @@ def tail_lie(k=0.95):
   # hit the ground first, so the trunk stopped 20 cm up (lie gate, 11 Dec); lift the chain to level from its root
   if not tails: return
   h0 = arm.bones[tails[0]].head_local; t1 = arm.bones[tails[-1]].tail_local; v_ = t1 - h0
+  if B.get('tail_low'):   # hair hangs well below its bones: aim at the hair's own lowest part, not the bone chain
+    tv_ = np.isin(np.argmax(W, axis=1), [gn.index(n_) for n_ in tails])
+    if tv_.sum() > 20:
+      P_ = BV[tv_]; lo_ = P_[P_[:, 2] <= np.percentile(P_[:, 2], 10)].mean(0); v_ = Vector(lo_) - h0
   ang = math.atan2(-v_.z, max(1e-6, math.hypot(v_.x, v_.y)))
-  if ang > 0: PB[tails[0]].rotation_euler.x += sx(tails[0]) * k * ang
+  if ang > 0: PB[tails[0]].rotation_euler.x += sx(tails[0]) * k * ang * (0.85 if B.get('tail_low') and k > 0.9 else 1.0)   # long hair lifted fully swung through the folded hock (horse 3.5 cm): it rests lower, on the ground
 for g_, G in GAITS.items():
   G = dict(G, **(B.get('gait_over', {}).get(g_, {})))   # species overrides (hare gallop: duty 0.18, a long flight phase)
   if g_ not in B.get('gaits', ['walk', 'trot', 'gallop']) + B.get('extra_clips', []): continue
