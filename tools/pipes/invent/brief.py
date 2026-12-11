@@ -121,6 +121,7 @@ def item(s):
   fit['shape_bar'] = 'novel'
   main = max(s['materials'], key=lambda k: s['materials'][k]['cells'])
   bark = fit.get('form') == 'tower' and main in ('pine', 'oak')
+  if fit.get('form') == 'tower' and main == 'granite': fit['shape_bar'] = 'real'   # a round dry-stone tower IS a broch: judge the whole shot against brochs too
   photo['material_query'] = 'log wall' if bark else MATQ.get(main, 'weathered wood grain close up')
   return {'id': s['id'], 'name': name, 'size': round(size, 3),
           'tris': 12000, 'prompt': text, 'avoid': avoid, 'photo': photo, 'fit': fit,
