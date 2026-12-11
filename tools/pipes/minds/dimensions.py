@@ -50,6 +50,10 @@ def derive(d, home):
   out['sky_rgb'] = [round(float(v), 3) for v in spectrum_rgb(sun * (1 - np.exp(-tau)), wl)]
   out['sunset_sun_rgb'] = [round(float(v), 3) for v in spectrum_rgb(sun * np.exp(-tau * 38), wl)]   # ~38 air masses at the horizon
   out['haze'] = round(float(1 - math.exp(-0.1 * col)), 3)
+  # clean air near the ground dims what is far: Rayleigh extinction 0.0116 /km at 550 nm at 1 bar (Bucholtz 1995), in
+  # proportion to the air's density; the farthest a dark thing still shows against the sky (2% contrast, Koschmieder)
+  out['air_ext_550_per_km'] = round(0.0116 * c['air_bar'], 5)
+  out['see_far_km'] = round(3.912 / out['air_ext_550_per_km'], 0)
   n = c['space_dims']
   out['lamp_reach_vs_home'] = round((1.0 / 1.0) ** 0 if n == 3 else 10 ** ((2 - (n - 1)) / (n - 1)), 3)   # same power, same threshold, r_home = 10 units
   out['field_falloff'] = '1/r^%d' % (n - 1)
@@ -75,6 +79,7 @@ def rules(o, c):
     r.append('waves of 10 m run at %.1f m/s; rain falls at %.0f m/s' % (o['wave_10m_speed_m_s'], o['rain_speed_m_s']))
   if c['sun_K'] != 5772 or c['air_bar'] != 1.0 or c['g'] != 9.713:
     r.append('sky colour %s, sun %s, sunset sun %s, haze %.2f (light pipeline targets)' % (o['sky_rgb'], o['sun_rgb'], o['sunset_sun_rgb'], o['haze']))
+    r.append('clean air dims distant things by %.4f per km: far hills fade out at %.0f km (before any dust or mist)' % (o['air_ext_550_per_km'], o['see_far_km']))
   if c['c_m_s'] < 1e6:
     r.append('light arrives late: things are seen where they were %.2f s per metre ago; running ahead shifts colours by %s and squeezes the view' % (1 / c['c_m_s'], o['running_colour_shift']))
   if c['space_dims'] != 3:
