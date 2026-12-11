@@ -323,6 +323,19 @@ def _settle():
     done += os_
   bpy.context.view_layer.update(); return moved
 settled = _settle()
+# a tall pole standing on the ground on its end is planted: real poles that carry a sail, a shade or a net are set into
+# the ground (a third of a metre or more), never balanced on their tips (world_rules 11 Dec: teto 'tips over at 0.4 deg')
+planted = 0.0
+bpy.context.view_layer.update(); gz0 = min((o.matrix_world @ x.co).z for os_ in built.values() for o in os_ for x in o.data.vertices)
+for q in A['parts']:
+  if q['shape'] not in ('rod', 'tube') or q.get('courses'): continue
+  zs_ = [(o.matrix_world @ x.co).z for o in built[q['id']] for x in o.data.vertices]; L_ = max(zs_) - min(zs_)
+  d_ = (v(q['p1']) - v(q['p0'])).normalized()
+  if abs(d_.z) > 0.95 and L_ >= 1.5 and min(zs_) <= gz0 + 0.003:
+    xs_ = [(o.matrix_world @ x.co) for o in built[q['id']] for x in o.data.vertices]; cx_ = sum(p_.x for p_ in xs_) / len(xs_); cy_ = sum(p_.y for p_ in xs_) / len(xs_)
+    pd = max(0.35, L_ * 0.15); n0 = len(parts); cyl(V3((cx_, cy_, gz0 - pd)), V3((cx_, cy_, gz0 + 0.01)), q['r'], amat(q['material']), sides=14)
+    for o in parts[n0:]: o['asm_part'] = q['id']
+    built[q['id']] = built[q['id']] + parts[n0:]; planted = max(planted, pd); q['planted_m'] = round(pd, 2)
 if os.environ.get('ASM_DEBUG'):
   for pid_, os_ in built.items():
     bpy.context.view_layer.update(); vs_ = [o.matrix_world @ x.co for o in os_ for x in o.data.vertices]
@@ -480,5 +493,5 @@ for f in fast_rec:
 for fe in A.get('features', []): feat(fe['name'], fe['kind'], v(fe['at']), **{k_: v_ for k_, v_ in fe.items() if k_ not in ('name', 'kind', 'at')})
 for u in A.get('uses', []): USE.append((u['kind'], *u['at']))
 ASM_REPORT = {'parts': bom, 'fasteners': fast_rec, 'motion': motion_rep, 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX',
-              'completed_wheels': completed, 'settled_m': settled, 'contents': contents_of, 'n_parts': len(bom), 'n_fasteners': sum(f['objects'] > 0 for f in fast_rec), 'mass_kg': round(sum(b['mass_kg'] for b in bom) + sum(f['mass_kg'] for f in fast_rec), 3)}
+              'completed_wheels': completed, 'planted_m': round(planted, 2), 'settled_m': settled, 'contents': contents_of, 'n_parts': len(bom), 'n_fasteners': sum(f['objects'] > 0 for f in fast_rec), 'mass_kg': round(sum(b['mass_kg'] for b in bom) + sum(f['mass_kg'] for f in fast_rec), 3)}
 print('ASSEMBLY', ASM_REPORT['verdict'], ASM_REPORT['n_parts'], 'parts', ASM_REPORT['n_fasteners'], 'fasteners', '; '.join(issues[:6]))

@@ -286,9 +286,9 @@ def heliograph():
   P, J, MV = [], [], []
   hz = 1.3; P.append(part('head', 'oak', 'box', (0, 0, hz), x=0.12, y=0.12, z=0.06))      # z 1.27..1.33
   for k in range(3):
-    a = math.radians(90 + 120 * k); top = [0.06 * math.cos(a), 0.06 * math.sin(a), hz - 0.03]; foot = [0.55 * math.cos(a), 0.55 * math.sin(a), 0.025]
+    a = math.radians(90 + 120 * k); top = [0.06 * math.cos(a), 0.06 * math.sin(a), hz - 0.03 - 0.025]; foot = [0.55 * math.cos(a), 0.55 * math.sin(a), 0.025]
     P.append(part('leg%d' % k, 'oak', 'rod_path', (0, 0, 0), r=0.025, points=[top, foot]))
-    J.append(joint('lash_leg%d' % k, 'lash', 'leg%d' % k, 'head', top, material='hide', d_m=0.006, wraps=6))
+    J.append(joint('lash_leg%d' % k, 'lash', 'leg%d' % k, 'head', (top[0], top[1], hz - 0.03), material='hide', d_m=0.006, wraps=6))
   P.append(part('yoke_base', 'oak', 'box', (0, 0, hz + 0.045), x=0.08, y=0.08, z=0.03))              # 1.33..1.36, turns on the head
   J.append(joint('pivot_turn', 'hinge', 'yoke_base', 'head', (0, 0, hz + 0.03), axis=[0, 0, 1], material='iron', d_m=0.01, l_m=0.1))
   MV.append({'part': 'yoke_base', 'kind': 'rotate', 'axis': [0, 0, 1], 'range': [-180, 180]})
