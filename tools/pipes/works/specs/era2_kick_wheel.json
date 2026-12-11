@@ -1,0 +1,104 @@
+{
+ "id": "era2_kick_wheel",
+ "name": "potter's kick wheel",
+ "size": 1.3,
+ "tris": 40000,
+ "prompt": "an ancient potter's kick wheel: a heavy round stone flywheel at the floor on an upright oak shaft, a small oak wheelhead at the top with a lump of wet clay on it, an oak frame of four legs and rails holding the shaft in a bearing, a plank seat behind for the potter, a clay water bowl, a sponge and a wooden rib on a shelf, no metal, worn, clay splashed",
+ "avoid": [
+  "metal",
+  "electric motor",
+  "plastic",
+  "a modern pottery studio",
+  "paint"
+ ],
+ "photo": {
+  "query": "potter's kick wheel | kick wheel pottery",
+  "control_query": "spinning wheel",
+  "control_scan": "spinning_wheel_01"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "potters_wheel",
+  "form": "kick_wheel",
+  "bbox_m": [
+   1.33,
+   0.75,
+   0.77
+  ],
+  "fly_r": 0.36,
+  "fly_t": 0.1,
+  "head_r": 0.16,
+  "head_t": 0.04,
+  "head_z": 0.62,
+  "shaft_r": 0.03,
+  "seat_dx": 0.24,
+  "seat_z": 0.48,
+  "wood": "oak",
+  "density": 750,
+  "mass_kg": 150.0,
+  "payload_kg": 3.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "contents": [
+   {
+    "id": "clay_lump",
+    "name": "lump of wet clay",
+    "kind": "tool",
+    "uses": [
+     "throw",
+     "shape"
+    ]
+   },
+   {
+    "id": "water_bowl",
+    "name": "clay water bowl",
+    "kind": "tool",
+    "uses": [
+     "dip",
+     "pour"
+    ]
+   },
+   {
+    "id": "sponge",
+    "name": "sponge",
+    "kind": "tool",
+    "uses": [
+     "wet",
+     "smooth"
+    ]
+   },
+   {
+    "id": "rib",
+    "name": "wooden rib",
+    "kind": "tool",
+    "uses": [
+     "shape",
+     "smooth"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "making",
+  "kind": "machine",
+  "name": "kick wheel",
+  "materials": {
+   "granite": {
+    "cells": 2,
+    "density": 2700
+   },
+   "oak": {
+    "cells": 1,
+    "density": 750
+   },
+   "clay": {
+    "cells": 1,
+    "density": 1800
+   }
+  }
+ }
+}

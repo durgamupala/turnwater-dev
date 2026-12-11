@@ -1,0 +1,47 @@
+{
+ "about": "Strengths the Veyra engines' data/matter.json does not carry yet (it has density and Young's modulus, which the gate takes from the engine). Each value is a typical published one with its source; design values divide by the safety factor. Move these into matter.json when the engines thread adds strength fields, and delete them here.",
+ "safety_factor": {
+  "natural_round_timber": 3.0,
+  "sawn_or_hewn_timber": 2.5,
+  "stone_compression": 5.0,
+  "fibre_rope": 6.0
+ },
+ "materials": {
+  "pine": {
+   "mor_pa": 34000000.0,
+   "note": "modulus of rupture, green: eastern white pine 34 MPa (Wood Handbook FPL-GTR-282, 2021, table 5-3a); logs on a bridge stay wet"
+  },
+  "oak": {
+   "mor_pa": 57000000.0,
+   "note": "modulus of rupture, green: white oak 57 MPa (Wood Handbook 2021, table 5-3a)"
+  },
+  "granite": {
+   "compressive_pa": 130000000.0,
+   "note": "uniaxial compressive strength, typical 100-250 MPa (Goodman, Introduction to Rock Mechanics, 2nd ed., table 3.1)"
+  },
+  "hemp_rope": {
+   "break_n_per_mm2": 50.0,
+   "density": 1000,
+   "note": "laid hemp rope ~ 50 N/mm2 of gross section (Himmelfarb, The Technology of Cordage Fibers and Rope, 1957); rope density ~1000 kg/m3 laid"
+  }
+ },
+ "friction": {
+  "wood_on_wood_dry": {
+   "mu": 0.3,
+   "note": "0.25-0.5 (Rabinowicz, Friction and Wear of Materials, 2nd ed.); journals in a wooden post, dry or tallowed"
+  },
+  "stone_pivot_greased": {
+   "mu": 0.15,
+   "note": "hard stone or wood pivot in a greased stone cup, 0.1-0.2 (Rabinowicz)"
+  }
+ },
+ "people": {
+  "crank_force_sustained_n": 100.0,
+  "crank_note": "sustained hand-crank force for a few minutes ~ 50-100 N at 0.3-0.4 m radius (Kroemer, Ergonomics: How to Design for Ease and Efficiency, ch. 9)",
+  "kick_work_j": 45.0,
+  "kick_note": "ESTIMATE from leg push forces (Kroemer ch. 9): ~150 N on the rim over a ~0.3 m stroke",
+  "throwing_drag_nm": 2.4,
+  "throwing_note": "ESTIMATE (no published measurement found): hands centring clay ~30 N tangential at ~8 cm radius",
+  "adult_kg": 80.0
+ }
+}

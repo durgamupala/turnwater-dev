@@ -1,0 +1,89 @@
+{
+ "id": "era2_well_windlass",
+ "name": "stone well with a windlass",
+ "size": 2.75,
+ "tris": 60000,
+ "prompt": "an ancient village well: a round dry-stone well head of field stones about knee to waist high with flat cap stones, two hewn oak posts carrying a log drum turned by a wooden crank, a fibre rope wound on the drum down to a wooden stave bucket resting on the wall, no metal, weathered, mossy at the foot",
+ "avoid": [
+  "metal",
+  "a roof",
+  "a pump",
+  "bricks",
+  "mortar",
+  "paint",
+  "a wishing well ornament"
+ ],
+ "photo": {
+  "query": "well windlass | old stone well with windlass",
+  "control_query": "stone fire pit ring",
+  "control_scan": "stone_fire_pit"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "infrastructure",
+  "item_type": "well",
+  "form": "well_windlass",
+  "bbox_m": [
+   1.6,
+   2.8,
+   1.6
+  ],
+  "wall_ro": 0.78,
+  "wall_ri": 0.48,
+  "wall_h": 0.72,
+  "courses": 4,
+  "axle_z": 1.25,
+  "drum_r": 0.1,
+  "crank_r": 0.34,
+  "rope_turns": 12,
+  "bucket_r": 0.13,
+  "bucket_h": 0.26,
+  "well_depth_m": 6.0,
+  "wood": "oak",
+  "density": 750,
+  "mass_kg": 2300.0,
+  "payload_kg": 12.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "contents": [
+   {
+    "id": "well_bucket",
+    "name": "stave bucket",
+    "kind": "tool",
+    "uses": [
+     "carry",
+     "fill",
+     "pour"
+    ]
+   },
+   {
+    "id": "well_water",
+    "name": "water",
+    "kind": "drink",
+    "uses": [
+     "open",
+     "pour",
+     "drink"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "water",
+  "kind": "well",
+  "name": "windlass well",
+  "materials": {
+   "granite": {
+    "cells": 3,
+    "density": 2700
+   },
+   "oak": {
+    "cells": 1,
+    "density": 750
+   }
+  }
+ }
+}

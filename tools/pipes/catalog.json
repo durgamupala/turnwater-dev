@@ -141,6 +141,13 @@
    "thread": "needs a new pipeline thread",
    "branch": "",
    "code": []
+  },
+  "works": {
+   "thread": "Build infrastructure and machines pipeline",
+   "branch": "claude/project-thread-an5ipy",
+   "code": [
+    "tools/pipes/works"
+   ]
   }
  },
  "categories": [
@@ -564,9 +571,9 @@
    "id": "infrastructure",
    "group": "Built world",
    "name": "Infrastructure and settlement works",
-   "owner": "NEW",
+   "owner": "works",
    "also": [],
-   "status": "no_pipeline",
+   "status": "started",
    "priority": 2,
    "items": {
     "I": [
@@ -608,8 +615,10 @@
     ]
    },
    "passing": [],
-   "note": "Modular, tileable, snaps to terrain; drivable/walkable surfaces; nobody owns it yet.",
-   "gates_extra": []
+   "note": "works pipeline (tools/pipes/works): hand-made parts + scans via invent/craft.py, Veyra-engine works gate (load, walkable deck, steps), moving parts as nodes. First: era I log bridge, era II well with windlass. Drying racks stay with props (props.json drying_rack).",
+   "gates_extra": [
+    "works: carries its design load on the structures engine (stress, sag), walkable deck and steps"
+   ]
   },
   {
    "id": "ruins_wonders",
@@ -871,9 +880,9 @@
    "id": "industry",
    "group": "Things",
    "name": "Workshop, farm and industrial machines",
-   "owner": "NEW",
+   "owner": "works",
    "also": [],
-   "status": "no_pipeline",
+   "status": "started",
    "priority": 2,
    "items": {
     "I": [
@@ -909,8 +918,10 @@
     ]
    },
    "passing": [],
-   "note": "Moving, working machines that make things; needs engine physics (output, fuel, heat). Nobody owns it.",
-   "gates_extra": []
+   "note": "works pipeline (tools/pipes/works): machines that really move (mover nodes swept for jams) and work on engine physics (flywheel inertia from built parts, crank force, output). First: era II potter's kick wheel; then kiln, loom, mills, forge, steam engine, cranes.",
+   "gates_extra": [
+    "works: moving parts cut as nodes and swept clear; works on engine physics (inertia, friction, human force)"
+   ]
   },
   {
    "id": "vehicles_land",

@@ -46,11 +46,11 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 | 1 | Materials library (`materials`) | Build realistic asset pipelines | in_progress | - |
 | 1 | Effects: fire, smoke, dust, time powers (`effects`) | needs a new pipeline thread | no_pipeline | - |
 | 1 | Sound: ambience, foley, voices (`audio`) | needs a new pipeline thread | no_pipeline | - |
-| 2 | Infrastructure and settlement works (`infrastructure`) | needs a new pipeline thread | no_pipeline | - |
+| 2 | Infrastructure and settlement works (`infrastructure`) | Build infrastructure and machines pipeline | started | - |
 | 2 | Ruins, monuments and wonders (`ruins_wonders`) | Build enterable buildings pipeline | no_pipeline | - |
 | 2 | Food and drink (`food_drink`) | Build household items pipeline | in_progress | - |
 | 2 | Electronics and devices (`electronics`) | Build electronics and tools pipeline (with Build household items pipeline) | started | - |
-| 2 | Workshop, farm and industrial machines (`industry`) | needs a new pipeline thread | no_pipeline | - |
+| 2 | Workshop, farm and industrial machines (`industry`) | Build infrastructure and machines pipeline | started | - |
 | 2 | Water vehicles (`vehicles_water`) | Build more asset pipelines (game paused) | in_progress | - |
 | 2 | Air vehicles (`vehicles_air`) | Build more asset pipelines (game paused) | in_progress | - |
 | 2 | Moons, planets, stars (`space_objects`) | needs a new pipeline thread (with Build realistic asset pipelines) | no_pipeline | - |
@@ -63,9 +63,7 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 - **Highward sky-city and future tech** (P1, needs a new thread): FIRST RELEASE needs the playable Fall of Highward. Nothing real-photo exists for it: needs its own bar (real architecture/engineering references + engine physics), and an un-invent sequence (newest to oldest material).
 - **Effects: fire, smoke, dust, time powers** (P1, needs a new thread): Era I chapter 4 (The Spark) and the prologue depend on fire, lightning and time-power effects. Nobody owns them.
 - **Sound: ambience, foley, voices** (P1, needs a new thread): ITEM_CHECKLIST wants working music in cars etc.; every use verb needs a sound. No pipeline or real-recording bar yet.
-- **Infrastructure and settlement works** (P2, needs a new thread): Modular, tileable, snaps to terrain; drivable/walkable surfaces; nobody owns it yet.
 - **Ruins, monuments and wonders** (P2, proposed for Build enterable buildings pipeline): Aged/decayed variants of any building + one-off wonders. Proposed for buildings thread.
-- **Workshop, farm and industrial machines** (P2, needs a new thread): Moving, working machines that make things; needs engine physics (output, fuel, heat). Nobody owns it.
 - **Moons, planets, stars** (P2, needs a new thread): Moons and stars in the sky are needed from era I (sky_weather); full bodies from era VII. Could grow out of planet/ pipeline.
 - **Space vehicles and stations** (P3, needs a new thread): Physics from engines (gravity, propulsion they discovered). Could extend build thread vehicles/ later.
 - **Thinking machines and networks** (P3, needs a new thread): Design: AI and networks follow Veyra's own path. open_invention has cell/wire/lens/compass hooks; mind_invention.py not written. Needs a design-to-3D path with no real photo to copy.
@@ -75,6 +73,7 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 
 - `assets`: Build realistic asset pipelines, branch `claude/project-thread-hukg42`, code `tools/pipes/planet`, `tools/pipes/terrain`, `tools/pipes/scatter`, `tools/pipes/materials`, `tools/pipes/sky`, `tools/pipes/water`, `tools/pipes/props`, `tools/pipes/qa`, `tools/pipes/pod`
 - `build`: Build more asset pipelines (game paused), branch `claude/project-thread-hukg42`, code `tools/pipes/vehicles`, `tools/pipes/invent`, `tools/pipes/people/rig.py`
+- `works`: Build infrastructure and machines pipeline, branch `claude/project-thread-an5ipy`, code `tools/pipes/works`
 - `household`: Build household items pipeline, branch `claude/project-thread-j3sr4e`, code `tools/pipes/household`
 - `buildings`: Build enterable buildings pipeline, branch `(new, 11 Dec)`, code `tools/pipes/buildings`
 - `animals_plants`: Build animals and plants pipeline, branch `(new, 11 Dec)`
@@ -246,7 +245,7 @@ buildings/ (hut, longhouse, tent from parts, usable.py walk-in + door gates). Ro
 
 ### Infrastructure and settlement works (`infrastructure`)
 
-Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P2.
+Owner: Build infrastructure and machines pipeline (`tools/pipes/works`). Status: **started**. Priority P2.
 
 | Era | Items |
 |---|---|
@@ -258,7 +257,7 @@ Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P2.
 | VI Jetfall | motorways, interchanges, airport runways, container port, cranes, pipelines |
 | VII Signal | launch rails, antennas, cables |
 
-Modular, tileable, snaps to terrain; drivable/walkable surfaces; nobody owns it yet.
+Modular, tileable, snaps to terrain; drivable/walkable surfaces. works pipeline: hand-made parts + scans, Veyra-engine works gate (load, walkable deck, steps). Drying racks stay with props.
 
 ### Ruins, monuments and wonders (`ruins_wonders`)
 
@@ -361,7 +360,7 @@ Usable: power on/off, screens show content, sound plays (ITEM_CHECKLIST). No bra
 
 ### Workshop, farm and industrial machines (`industry`)
 
-Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P2.
+Owner: Build infrastructure and machines pipeline (`tools/pipes/works`). Status: **started**. Priority P2.
 
 | Era | Items |
 |---|---|
@@ -373,7 +372,7 @@ Owner: needs a new pipeline thread. Status: **no_pipeline**. Priority P2.
 | VI Jetfall | tower cranes, power station, robots on lines |
 | VII Signal | launch tower, reactors (their own physics) |
 
-Moving, working machines that make things; needs engine physics (output, fuel, heat). Nobody owns it.
+Moving, working machines that make things on engine physics. works pipeline: mover nodes swept for jams; flywheel inertia from built parts, crank force, output.
 
 
 ## Vehicles

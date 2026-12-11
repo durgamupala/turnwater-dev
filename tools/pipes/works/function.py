@@ -1,0 +1,116 @@
+# Infrastructure and machines: does it WORK, on Veyra's physics. Plain Python (no Blender), so fit_works.py calls it
+# with what it measured on the model, the game server can call it with live loads, and tests run anywhere.
+# The laws come from the Veyra engines (agole branch veyra-engines-1128, tools/veyra/engines): physics.py for every
+# material's density and stiffness (data/matter.json) and g; structures.py for beams (Euler-Bernoulli bending and
+# deflection, Euler buckling). Strengths, friction and human forces the engines do not carry yet are in strength.json
+# with their sources.
+#   VEYRA=/path/to/tools/veyra python3 function.py   (self test on textbook cases)
+import os, sys, json, math
+HERE = os.path.dirname(os.path.abspath(__file__)); ST = json.load(open(os.path.join(HERE, 'strength.json')))
+
+def engines():
+  for p in [os.environ.get('VEYRA', ''), '/workspace/veyra/tools/veyra', '/tmp/veyra/tools/veyra']:
+    if p and os.path.exists(os.path.join(p, 'engines', 'structures.py')):
+      if p not in sys.path: sys.path.insert(0, p)
+      from engines import structures as S, physics as P
+      return S, P, p
+  raise RuntimeError('Veyra engines not found: set VEYRA to a checkout of agole veyra-engines-1128 tools/veyra')
+
+def ellipse_I(b, h):
+  """second moment of an elliptical (log) section b wide, h deep, about its horizontal axis: pi b h^3 / 64"""
+  return math.pi * b * h ** 3 / 64.0
+
+def log_bridge(m, spec):
+  """m: span_m (support centre to centre), clear_span_m, beams [{b, h}] at mid-span, mass_beams_kg + mass_deck_kg (the
+  load the beams carry), deck {width_m, cover, max_gap_m, top_m}, steps [rise_m]. spec: fit dict (payload_kg, wood)"""
+  S, P, _ = engines(); g = P.g0; wood = spec.get('wood', 'pine')
+  E = P.prop(wood, 'youngs_modulus'); mor = ST['materials'][wood]['mor_pa']; sf = ST['safety_factor']['natural_round_timber']
+  if not m['beams']: return {'how': 'bears', 'beams': 0}, ['no beam found under the deck at mid-span']
+  I = sum(ellipse_I(b['b'], b['h']) for b in m['beams']); c = max(b['h'] for b in m['beams']) / 2; L = m['span_m']
+  w = (m['mass_beams_kg'] + m['mass_deck_kg']) * g / max(L, 1e-6) * (L / m.get('beam_len_m', L))   # self weight per metre
+  P_ = spec['payload_kg'] * g   # the design crowd standing together at mid-span (worst case for a beam)
+  M = S.beam_moment(P_, L, 'simple', 'centre') + S.beam_moment(w, L, 'simple', 'uniform')
+  sig = S.bending_stress(M, c, I)
+  d_person = S.beam_deflection(ST['people']['adult_kg'] * g, L, E, I, 'simple', 'centre')
+  d_all = S.beam_deflection(P_, L, E, I, 'simple', 'centre') + S.beam_deflection(w, L, E, I, 'simple', 'uniform')
+  cap = (mor / sf) * I / c   # moment the beams carry at the design stress
+  extra_kg = max(0.0, (cap - S.beam_moment(w, L, 'simple', 'uniform')) / (L / 4) / g)
+  f = {'how': 'bears', 'engine': 'structures.beam_moment/bending_stress/beam_deflection, physics.prop(%s)' % wood,
+       'span_m': round(L, 3), 'clear_span_m': round(m['clear_span_m'], 3), 'beams': len(m['beams']), 'I_m4': float('%.4g' % I),
+       'design_crowd_kg': spec['payload_kg'], 'stress_mpa': round(sig / 1e6, 2), 'allowable_mpa': round(mor / sf / 1e6, 2),
+       'safety_vs_break': round(mor / max(sig, 1), 1), 'sag_one_person_mm': round(d_person * 1000, 2), 'sag_design_mm': round(d_all * 1000, 2),
+       'carries_at_mid_kg': round(extra_kg), 'deck': m['deck'], 'steps_m': m['steps']}
+  iss = []
+  if len(m['beams']) < 2: iss.append('only %d beam under the deck at mid-span' % len(m['beams']))
+  if sig > mor / sf: iss.append('beams overstressed: %.1f MPa with %d kg at mid-span (allowable %.1f)' % (sig / 1e6, spec['payload_kg'], mor / sf / 1e6))
+  if d_all > L / 150: iss.append('sags %.0f mm under the design crowd (limit span/150 = %.0f mm)' % (d_all * 1000, L / 150 * 1000))
+  if m['clear_span_m'] < spec.get('min_clear_m', 2.5): iss.append('clear span %.2f m: it does not bridge anything (need %.1f m)' % (m['clear_span_m'], spec.get('min_clear_m', 2.5)))
+  dk = m['deck']
+  if dk['width_m'] < 0.45: iss.append('deck %.2f m wide: a person needs 0.45 m' % dk['width_m'])
+  if dk['cover'] < 0.78: iss.append('deck covers %.0f%% of the walking strip (need 78%%: round poles leave chinks)' % (dk['cover'] * 100))
+  if dk['max_gap_m'] > 0.06: iss.append('a %.2f m gap in the deck: a foot goes through (max 0.06)' % dk['max_gap_m'])
+  for r in m['steps']:
+    if r > 0.32: iss.append('a %.2f m step onto the deck (max 0.32)' % r)
+  return f, iss
+
+def well_windlass(m, spec):
+  """m: drum_r, crank_r, journal_r, rotor_kg (drum + crank), bucket_l, bucket_kg, rope_turns, wall_top_m, opening_r_m,
+  bucket_r, drum_span_m, drum_d_m"""
+  S, P, _ = engines(); g = P.g0; rho_w = P.prop('water', 'density')
+  water_kg = m['bucket_l'] / 1000 * rho_w; rope_kg = spec['well_depth_m'] * math.pi * 0.011 ** 2 * ST['materials']['hemp_rope']['density']
+  load = (water_kg + m['bucket_kg'] + rope_kg) * g
+  mu = ST['friction']['wood_on_wood_dry']['mu']
+  T_load = load * m['drum_r']; T_fric = mu * (load + m['rotor_kg'] * g) * m['journal_r']
+  Fc = (T_load + T_fric) / m['crank_r']
+  rope_m = m['rope_turns'] * 2 * math.pi * m['drum_r']
+  E = P.prop('oak', 'youngs_modulus'); I = math.pi * m['drum_d_m'] ** 4 / 64; Lb = m['drum_span_m']
+  sig = S.bending_stress(S.beam_moment(load, Lb, 'simple', 'centre'), m['drum_d_m'] / 2, I)
+  rope_break = ST['materials']['hemp_rope']['break_n_per_mm2'] * math.pi * 11 ** 2
+  turns_up = spec['well_depth_m'] / (2 * math.pi * m['drum_r'])
+  f = {'how': 'lifts', 'engine': 'physics.prop(water density, oak E), structures.beam_moment/bending_stress',
+       'water_kg': round(water_kg, 1), 'lift_n': round(load, 1), 'crank_force_n': round(Fc, 1), 'mechanical_advantage': round(m['crank_r'] / m['drum_r'], 2),
+       'crank_turns_to_raise': round(turns_up, 1), 'rope_on_drum_m': round(rope_m, 1), 'well_depth_m': spec['well_depth_m'],
+       'rope_safety': round(rope_break / load, 1), 'drum_stress_mpa': round(sig / 1e6, 2), 'parapet_m': round(m['wall_top_m'], 2), 'opening_r_m': round(m['opening_r_m'], 2)}
+  iss = []
+  if Fc > ST['people']['crank_force_sustained_n']: iss.append('crank needs %.0f N to raise a full bucket (a person keeps up %d N)' % (Fc, ST['people']['crank_force_sustained_n']))
+  if rope_m < spec['well_depth_m']: iss.append('only %.1f m of rope on the drum for a %.1f m well' % (rope_m, spec['well_depth_m']))
+  if rope_break / load < ST['safety_factor']['fibre_rope']: iss.append('rope safety %.1f (need %.0f)' % (rope_break / load, ST['safety_factor']['fibre_rope']))
+  if not 0.6 <= m['wall_top_m'] <= 1.0: iss.append('well head %.2f m high: people lean over it safely at 0.6-1.0 m' % m['wall_top_m'])
+  if m['opening_r_m'] < m['bucket_r'] + 0.12: iss.append('shaft opening %.2f m: the bucket (r %.2f) swings into the wall' % (m['opening_r_m'], m['bucket_r']))
+  if m['bucket_l'] < 6: iss.append('bucket holds %.1f L: too small to be worth the turns' % m['bucket_l'])
+  return f, iss
+
+def kick_wheel(m, spec):
+  """m: I_kgm2 (rotor about its axis, integrated from the built parts), rotor_kg, pivot_r, shaft_r, head_top_m,
+  seat_m, foot_reach_m (seat front to flywheel rim, horizontal)"""
+  S, P, _ = engines(); g = P.g0
+  mu = ST['friction']['stone_pivot_greased']['mu']; W = m['rotor_kg'] * g
+  T_f = mu * W * (2.0 / 3.0) * m['pivot_r'] + ST['friction']['wood_on_wood_dry']['mu'] * 20.0 * m['shaft_r']   # pivot (flat end) + top journal (~20 N side load from the hands)
+  w_work = 120 * 2 * math.pi / 60; E_work = 0.5 * m['I_kgm2'] * w_work ** 2
+  coast = m['I_kgm2'] * w_work / T_f
+  kicks = E_work / max(1e-6, ST['people']['kick_work_j'] - T_f * 2 * math.pi * 0.5)   # each kick fights a half turn of friction
+  T_hands = ST['people']['throwing_drag_nm']; hold = m['I_kgm2'] * (30 * 2 * math.pi / 60) / (T_hands + T_f)
+  f = {'how': 'spins', 'engine': 'physics.g0; rotor inertia integrated from the built parts with engine densities',
+       'I_kgm2': round(m['I_kgm2'], 3), 'rotor_kg': round(m['rotor_kg'], 1), 'friction_nm': round(T_f, 3), 'energy_at_120rpm_j': round(E_work),
+       'coast_from_120rpm_s': round(coast, 1), 'kicks_to_120rpm': round(kicks, 1), 'seconds_hands_on_before_30rpm_lost': round(hold, 1),
+       'head_above_seat_m': round(m['head_top_m'] - m['seat_m'], 3), 'foot_reach_m': round(m['foot_reach_m'], 3)}
+  iss = []
+  if coast < 20: iss.append('coasts only %.0f s from 120 rpm (a kick wheel runs on ~0.5-1 min)' % coast)
+  if not 5 <= kicks <= 40: iss.append('%.0f kicks to reach 120 rpm (a working wheel: 5-40)' % kicks)
+  if hold < 2.5: iss.append('loses 30 rpm in %.1f s under the hands: too light to throw on' % hold)
+  if not 0.05 <= m['head_top_m'] - m['seat_m'] <= 0.3: iss.append('wheelhead %.2f m above the seat (a seated potter works at 0.05-0.3)' % (m['head_top_m'] - m['seat_m']))
+  if not 0.1 <= m['foot_reach_m'] <= 0.5: iss.append('flywheel rim %.2f m from the seat front: the foot cannot kick it (0.1-0.5)' % m['foot_reach_m'])
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel}
+
+if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
+  S, P, p = engines(); print('engines', p)
+  f, i = log_bridge({'span_m': 4.2, 'clear_span_m': 3.6, 'beams': [{'b': 0.28, 'h': 0.28}] * 2, 'mass_beams_kg': 290, 'mass_deck_kg': 90, 'beam_len_m': 5.2,
+                     'deck': {'width_m': 0.9, 'cover': 0.95, 'max_gap_m': 0.03, 'top_m': 0.58}, 'steps': [0.28, 0.3]}, {'payload_kg': 320, 'wood': 'pine'})
+  print('BRIDGE', json.dumps(f), i)
+  f, i = well_windlass({'drum_r': 0.111, 'crank_r': 0.34, 'journal_r': 0.035, 'rotor_kg': 45, 'bucket_l': 11.7, 'bucket_kg': 3.0, 'rope_turns': 12, 'wall_top_m': 0.8,
+                        'opening_r_m': 0.48, 'bucket_r': 0.13, 'drum_span_m': 1.6, 'drum_d_m': 0.2}, {'well_depth_m': 6.0})
+  print('WELL', json.dumps(f), i)
+  f, i = kick_wheel({'I_kgm2': 7.1, 'rotor_kg': 115, 'pivot_r': 0.02, 'shaft_r': 0.03, 'head_top_m': 0.64, 'seat_m': 0.48, 'foot_reach_m': 0.3}, {})
+  print('KICK', json.dumps(f), i)

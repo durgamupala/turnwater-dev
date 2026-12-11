@@ -1,0 +1,63 @@
+{
+ "id": "era1_log_bridge",
+ "name": "log bridge over a ditch",
+ "size": 6.1,
+ "tris": 60000,
+ "prompt": "a stone-age log bridge: two felled pine logs with their bark on laid side by side across a ditch, resting on low dry-stone cribs of field stones at each bank, a deck of split poles laid across the logs, some lashed with rawhide, a step stone at each end, no metal, no sawn planks, weathered and muddy",
+ "avoid": [
+  "metal",
+  "sawn planks",
+  "railings",
+  "nails",
+  "a park footbridge",
+  "paint"
+ ],
+ "photo": {
+  "query": "log bridge | log footbridge",
+  "control_query": "fallen tree trunk",
+  "control_scan": "dead_tree_trunk"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "infrastructure",
+  "item_type": "bridge",
+  "form": "log_bridge",
+  "bbox_m": [
+   6.05,
+   1.12,
+   0.6
+  ],
+  "log_l": 5.2,
+  "log_d": 0.28,
+  "log_gap": 0.42,
+  "crib_h": 0.22,
+  "span_m": 4.2,
+  "step_h": 0.28,
+  "deck_w": 0.95,
+  "wood": "pine",
+  "density": 500,
+  "mass_kg": 1300.0,
+  "payload_kg": 320.0,
+  "min_clear_m": 2.5,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  }
+ },
+ "engine": {
+  "need": "crossing",
+  "kind": "bridge",
+  "name": "log bridge",
+  "materials": {
+   "pine": {
+    "cells": 1,
+    "density": 500
+   },
+   "granite": {
+    "cells": 1,
+    "density": 2700
+   }
+  }
+ }
+}

@@ -1,0 +1,275 @@
+# Infrastructure and machines pipeline, works gate (Blender): measures the built model and asks the Veyra engines
+# whether it works the way the real thing works (works/function.py), then cuts the moving parts out as their own
+# glTF nodes (pivot + axis in tw extras) and sweeps each through its motion to check it moves clear of the rest.
+#   blender -b -P fit_works.py -- MODEL_BL.glb ITEM.json OUT_DIR      (USE_JSON env: craft's RAW.use.json; the
+#   .features.json and .works.json sidecars beside it carry features, movers and part masses)
+# Writes OUT/<id>_bl.glb (root empty with tw/physics/function extras, LOD meshes, mover nodes) and OUT/fit.json.
+import bpy, bmesh, sys, os, json, math, mathutils
+from mathutils import Vector as V3, Matrix
+from mathutils.bvhtree import BVHTree
+a = sys.argv[sys.argv.index('--') + 1:]; SRC, ITEM, OUT = a[0], a[1], a[2]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import function as FN
+it = json.load(open(ITEM)); F = it['fit']; os.makedirs(OUT, exist_ok=True); bb = F['bbox_m']
+UJ = os.environ.get('USE_JSON') or ''; base = UJ[:-len('.use.json')] if UJ.endswith('.use.json') else None
+side = json.load(open(base + '.works.json')) if base and os.path.exists(base + '.works.json') else {'movers': [], 'masses': [], 'extent_m': bb}
+feats = json.load(open(base + '.features.json')) if base and os.path.exists(base + '.features.json') else []
+uses = json.load(open(UJ)) if UJ and os.path.exists(UJ) else []
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=SRC)
+lods = sorted([o for o in bpy.context.scene.objects if o.type == 'MESH'], key=lambda o: o.name)
+for o in lods:
+  mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+bpy.ops.object.select_all(action='DESELECT')
+for o in lods: o.select_set(True)
+bpy.context.view_layer.objects.active = lods[0]; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+for o in list(bpy.context.scene.objects):
+  if o.type != 'MESH': bpy.data.objects.remove(o)
+L0 = next((o for o in lods if o.name.endswith('LOD0')), lods[0])
+def ext_now():
+  V = [v.co.copy() for v in L0.data.vertices]
+  lo = V3([min(v[k] for v in V) for k in range(3)]); hi = V3([max(v[k] for v in V) for k in range(3)]); return V, lo, hi, hi - lo
+V, lo, hi, ext = ext_now()
+s = sum(bb[k] / ext[k] for k in range(3)) / 3   # built at real size: s ~ 1 unless lod.py's longest-side scale drifted
+M_ = Matrix.Scale(s, 4) @ Matrix.Translation(-lo)
+for o in lods: o.data.transform(M_); o.data.update()
+V, lo, hi, ext = ext_now(); size = list(ext)
+ks = sum(size[k] / side['extent_m'][k] for k in range(3)) / 3   # sidecar metres -> model metres
+def P_(fr): return V3([fr[k] * size[k] for k in range(3)])
+issues = []; notes = []
+for k, n_ in enumerate('xyz'):
+  if abs(size[k] / bb[k] - 1) > F['tol']['size']: issues.append('size %s %.3f vs spec %.3f m' % (n_, size[k], bb[k]))
+
+# ---------------------------------------------------------------- mass: every built part's volume x its density
+mass = sum(x['rho'] * x['v_m3'] for x in side['masses']) * ks ** 3
+by_mat = {}
+for x in side['masses']: by_mat[x['mat']] = by_mat.get(x['mat'], 0.0) + x['rho'] * x['v_m3'] * ks ** 3
+if abs(mass / F['mass_kg'] - 1) > F['tol']['mass']: issues.append('mass %.0f kg vs spec %.0f kg' % (mass, F['mass_kg']))
+
+# ---------------------------------------------------------------- movers: regions -> their own nodes
+def in_region(p, mv):
+  for r in mv['regions']:
+    if 'cyl' in r:
+      a0, a1 = P_(r['cyl'][0]), P_(r['cyl'][1]); ax = a1 - a0; L = ax.length; u = ax / max(L, 1e-9); t = (p - a0).dot(u)
+      if -1e-4 <= t <= L + 1e-4 and (p - a0 - u * t).length <= r['r'] * ks: return True
+    else:
+      b0, b1 = P_(r['box'][0]), P_(r['box'][1])
+      if all(min(b0[k], b1[k]) <= p[k] <= max(b0[k], b1[k]) for k in range(3)): return True
+  return False
+def split(o, mv):
+  """move the faces inside the mover's regions into a new object whose origin is the pivot"""
+  bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
+  sel = [f for f in bm.faces if in_region(f.calc_center_median(), mv)]
+  if not sel: bm.free(); return None
+  bm2 = bm.copy(); keep = {f.index for f in sel}
+  bmesh.ops.delete(bm2, geom=[f for f in bm2.faces if f.index not in keep], context='FACES')
+  bmesh.ops.delete(bm, geom=sel, context='FACES')
+  for v in [v for v in bm.verts if not v.link_faces]: bm.verts.remove(v)
+  bm.to_mesh(o.data); bm.free()
+  piv = P_(mv['pivot']); bm2.transform(Matrix.Translation(-piv))
+  me = bpy.data.meshes.new(o.name + '_' + mv['name']); bm2.to_mesh(me); bm2.free()
+  for m in o.data.materials: me.materials.append(m)
+  ob = bpy.data.objects.new(o.name.replace('_LOD', '_%s_LOD' % mv['name']) if '_LOD' in o.name else o.name + '_' + mv['name'], me)
+  bpy.context.scene.collection.objects.link(ob); ob.location = piv; ob.parent = o; return ob
+movers = {}
+for mv in side['movers']:
+  movers[mv['name']] = [split(o, mv) for o in lods]
+  if movers[mv['name']][0] is None: issues.append('mover %s: nothing built in its regions' % mv['name'])
+bpy.context.view_layer.update()   # mover nodes' matrix_world (pivot location) before any BVH is built from them
+
+def bvh_of(obj, M=None):
+  me = obj.data; mw = (M or Matrix()) @ obj.matrix_world
+  return BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [p.vertices[:] for p in me.polygons])
+def mesh_kg_I(obj, axis, mv):
+  """mass and moment of inertia (kg m2) of a mover mesh about its axis through the pivot: divergence-theorem tetra
+  integration per closed part, each part's density from the nearest weighed part in the sidecar"""
+  bm = bmesh.new(); bm.from_mesh(obj.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.faces.ensure_lookup_table()
+  z = V3(axis).normalized(); xh = z.orthogonal().normalized(); yh = z.cross(xh)
+  seen = set(); kg = I = 0.0; piv = P_(mv['pivot'])
+  cents = [(P_(x['frac']), x['rho']) for x in side['masses']]
+  for f0 in bm.faces:
+    if f0.index in seen: continue
+    st = [f0]; comp = []
+    while st:
+      f = st.pop()
+      if f.index in seen: continue
+      seen.add(f.index); comp.append(f)
+      for e in f.edges:
+        for g in e.link_faces:
+          if g.index not in seen: st.append(g)
+    vol = Ixx = 0.0; cen = V3()
+    for f in comp:
+      vs = [V3((v.co.dot(xh), v.co.dot(yh), v.co.dot(z))) for v in f.verts]
+      for t in range(1, len(vs) - 1):
+        a_, b_, c_ = vs[0], vs[t], vs[t + 1]; v6 = a_.dot(b_.cross(c_)); vol += v6 / 6; cen += (a_ + b_ + c_) * v6 / 24
+        for k in (0, 1):   # integral of x^2 + y^2 over the tetra (origin, a, b, c)
+          Ixx += v6 / 60 * (a_[k] ** 2 + b_[k] ** 2 + c_[k] ** 2 + a_[k] * b_[k] + a_[k] * c_[k] + b_[k] * c_[k])
+    if abs(vol) < 1e-9: continue
+    c_w = piv + obj.matrix_world.to_3x3() @ V3((0, 0, 0)) + (xh * (cen.x / vol) + yh * (cen.y / vol) + z * (cen.z / vol))
+    rho = min(cents, key=lambda c: (c[0] - c_w).length)[1] if cents else 700
+    kg += abs(vol) * rho; I += abs(Ixx) * rho
+  bm.free(); return kg, I
+
+# sweep: rotate (10 degree steps through a full turn) or slide along a path; new contacts with the fixed parts = jams
+static_bvh = bvh_of(L0)
+def contacts(obj, M):
+  return {j for _, j in bvh_of(obj, M).overlap(static_bvh)}   # fixed-part faces the moved part touches
+sweep = {}
+for mv in side['movers']:
+  o = movers[mv['name']][0]
+  if o is None: continue
+  piv = P_(mv['pivot']); base_ = contacts(o, Matrix()) or set(); jams = []
+  if mv['motion'] == 'rotate':
+    steps = [Matrix.Translation(piv) @ Matrix.Rotation(math.radians(d), 4, V3(mv['axis'])) @ Matrix.Translation(-piv) for d in range(10, 360, 10)]
+    labels = ['%d deg' % d for d in range(10, 360, 10)]
+  else:   # slide: a path of offsets (lift off the wall, swing over the shaft, lower)
+    path = [V3(p) * ks for p in mv.get('path', [])] or [V3(mv['axis']) * min(mv.get('travel_m', 0.5), 0.6)]
+    pts = [V3()]; steps = []; labels = []
+    for q in path:
+      for k in range(1, 6): pts.append(pts[-1] + q / 5); steps.append(Matrix.Translation(pts[-1])); labels.append('at %s' % [round(x, 2) for x in pts[-1]])
+  bear = mv.get('journal_r', 0.0) * ks * 1.6
+  flex = {j for j, pl in enumerate(L0.data.polygons) if mv.get('flex') and in_region(pl.center, {'regions': mv['flex']})}   # ropes and cords give way
+  for M, lab in zip(steps, labels):
+    c = contacts(o, M) or set()
+    new = c - base_ - flex
+    if bear and new:   # contacts where the journals sit in their posts are the bearings, not jams
+      sb = []
+      for j in new:
+        p = L0.data.polygons[j].center; ax = V3(mv['axis']).normalized(); d = (p - piv) - ax * (p - piv).dot(ax)
+        if d.length > bear: sb.append(j)
+      new = set(sb)
+    if len(new) > 2:
+      cj = sum((L0.data.polygons[j].center for j in new), V3()) / len(new)
+      if os.environ.get('FIT_DEBUG'):
+        mb = bvh_of(o, M); prs = [(i, j) for i, j in mb.overlap(static_bvh) if j in new][:6]; mw_ = M @ o.matrix_world
+        print('JAM', mv['name'], lab, [([round(x, 2) for x in L0.data.polygons[j].center], [round(x, 2) for x in mw_ @ o.data.polygons[i].center]) for i, j in prs])
+      jams.append('%s: %d faces hit near %s' % (lab, len(new), [round(x, 2) for x in cj]))
+  sweep[mv['name']] = {'motion': mv['motion'], 'checked_steps': len(steps), 'jams': jams[:6]}
+  if jams: issues.append('mover %s jams: %s' % (mv['name'], '; '.join(jams[:3])))
+
+# ---------------------------------------------------------------- features (same rules as vehicles/fit_vehicle.py)
+bvh = BVHTree.FromPolygons([v.co for v in L0.data.vertices], [p.vertices[:] for p in L0.data.polygons])
+allb = [bvh] + [bvh_of(m_[0]) for m_ in movers.values() if m_ and m_[0] is not None]
+def nearest_any(p, d): return min((b.find_nearest(p, d)[2] for b in allb if b.find_nearest(p, d)[0] is not None), default=None)
+def ray_any(o_, dv, d):
+  hs = [b.ray_cast(o_, dv, d) for b in allb]; hs = [h for h in hs if h[0] is not None]; return min(hs, key=lambda h: h[3]) if hs else (None, None, None, None)
+feat_rep = []
+for f in feats:
+  p = P_(f['frac']); bad = []
+  if f['kind'] == 'holder':
+    r, d = f.get('r', 0.05) * ks, f.get('depth', 0.1) * ks
+    h = ray_any(p + V3((0, 0, 0.002)), V3((0, 0, -1)), d * 1.4)
+    if h[0] is None or (p.z - h[0].z) < d * 0.5: bad.append('no floor %.2f-%.2f m down' % (d * 0.5, d * 1.4))
+    walls = sum(1 for k in range(8) if ray_any(p - V3((0, 0, d * 0.5)), V3((math.cos(k * math.pi / 4), math.sin(k * math.pi / 4), 0)), r * 1.6)[0] is not None)
+    if walls < 7: bad.append('open sides (%d of 8 walls)' % walls)
+    if nearest_any(p - V3((0, 0, d * 0.5)), r * 0.5) is not None: bad.append('cavity filled')
+  elif nearest_any(p, 0.12) is None: bad.append('nothing built at its point')
+  if f.get('reach_from'):
+    u = next((u for u in uses if u['kind'] == f['reach_from']), None)
+    if u is None: bad.append('no %s point to reach from' % f['reach_from'])
+    else:
+      dd = (V3((P_(u['frac']).x, P_(u['frac']).y, 0)) - V3((p.x, p.y, 0))).length   # standing/sitting reach, measured in plan
+      if dd > 0.85: bad.append('%.2f m from the %s point (reach 0.85)' % (dd, f['reach_from']))
+  feat_rep.append({'name': f['name'], 'kind': f['kind'], 'pos_m': [round(x, 3) for x in p], 'ok': not bad, 'issues': bad, **{k: f[k] for k in ('does', 'r', 'depth', 'reach_from') if k in f}})
+  issues += ['feature %s: %s' % (f['name'], b) for b in bad]
+
+# ---------------------------------------------------------------- does it work? (Veyra engines via function.py)
+Vs = [v.co for v in L0.data.vertices]
+def upoint(kind):
+  u = next((u for u in uses if u['kind'] == kind), None); return P_(u['frac']) if u else None
+form = F['form']; m = {}
+try:
+  if form == 'log_bridge':
+    g = sorted(v.x for v in Vs if v.z < 0.03); cl = [[g[0], g[0]]]
+    for x in g[1:]:
+      if x - cl[-1][1] > 0.3: cl.append([x, x])
+      else: cl[-1][1] = x
+    cx = size[0] / 2
+    left = max([c for c in cl if c[1] < cx], key=lambda c: c[1], default=None); right = min([c for c in cl if c[0] > cx], key=lambda c: c[0], default=None)
+    clear = (right[0] - left[1]) if left and right else 0.0
+    sup_l = sum(v.x for v in Vs if v.z < 0.03 and left and left[1] - 0.6 <= v.x <= left[1]) / max(1, sum(1 for v in Vs if v.z < 0.03 and left and left[1] - 0.6 <= v.x <= left[1]))
+    sup_r = sum(v.x for v in Vs if v.z < 0.03 and right and right[0] <= v.x <= right[0] + 0.6) / max(1, sum(1 for v in Vs if v.z < 0.03 and right and right[0] <= v.x <= right[0] + 0.6))
+    mid = [v for v in Vs if abs(v.x - cx) < 0.12]; top = max(v.z for v in mid)
+    # the beams: the solid section at mid-span below the deck, sampled on a 1 cm y-z grid (inside = nearest surface
+    # faces away), split into connected pieces; each piece's width and depth (a tube's rings are 0.4 m apart, so
+    # vertices in a thin slice miss the logs)
+    st_ = 0.01; ny, nz = int(size[1] / st_) + 1, int((top - 0.075) / st_) + 1; sol = set()
+    for j in range(ny):
+      for k in range(nz):
+        p = V3((cx, (j + .5) * st_, (k + .5) * st_)); h = bvh.find_nearest(p)
+        if h[0] is not None and (h[0] - p).dot(h[1]) > 0: sol.add((j, k))
+    beams = []; seen_ = set()
+    for c0 in sol:
+      if c0 in seen_: continue
+      st2 = [c0]; comp = []
+      while st2:
+        c = st2.pop()
+        if c in seen_ or c not in sol: continue
+        seen_.add(c); comp.append(c); st2 += [(c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)]
+      ys = [c[0] for c in comp]; zs = [c[1] for c in comp]
+      bw, bh = (max(ys) - min(ys) + 1) * st_, (max(zs) - min(zs) + 1) * st_
+      if bw > 0.12 and bh > 0.12 and min(zs) * st_ > 0.05: beams.append({'b': round(bw, 3), 'h': round(bh, 3), 'z_bottom': round(min(zs) * st_, 3)})   # off the ground: a beam, not a crib stone
+    # deck: rays down along the walking strip between the supports
+    hitz = []; gaps = []
+    for yj in (-0.15, 0.0, 0.15):
+      y = size[1] / 2 + yj; run = 0.0; mg = 0.0; x = left[1] if left else 0.0
+      while x < (right[0] if right else size[0]):
+        h = bvh.ray_cast(V3((x, y, size[2] + 1)), V3((0, 0, -1)), size[2] + 2); ok = h[0] is not None and h[0].z > top - 0.06
+        hitz.append(ok); run = 0.0 if ok else run + 0.01; mg = max(mg, run); x += 0.01
+      gaps.append(mg)
+    wdeck = [v.y for v in mid if v.z > top - 0.06]
+    steps = []
+    for end in (lambda v: v.x < 0.4, lambda v: v.x > size[0] - 0.4):
+      st_top = max((v.z for v in Vs if end(v)), default=0.0); steps += [round(st_top, 3), round(top - st_top, 3)]
+    m = {'span_m': sup_r - sup_l, 'clear_span_m': clear, 'beams': beams, 'beam_len_m': F['log_l'] * ks,
+         'mass_beams_kg': by_mat.get('pine_log', 0.0) + by_mat.get('oak_log', 0.0), 'mass_deck_kg': by_mat.get('pine', 0.0) + by_mat.get('hide', 0.0),
+         'deck': {'width_m': round(max(wdeck) - min(wdeck), 3) if wdeck else 0.0, 'cover': round(sum(hitz) / max(1, len(hitz)), 3), 'max_gap_m': round(max(gaps), 3), 'top_m': round(top, 3)},
+         'steps': steps}
+  elif form == 'well_windlass':
+    dm = next(x for x in side['movers'] if x['name'] == 'drum'); bk = next(x for x in side['movers'] if x['name'] == 'bucket')
+    c0 = P_(dm['pivot']); cxy = V3((c0.x, size[1] / 2, 0))
+    rr = lambda v: math.hypot(v.x - cxy.x, v.y - cxy.y)
+    wall_top = max(v.z for v in Vs if F['wall_ri'] * ks * 0.9 < rr(v) < F['wall_ro'] * ks * 1.1 and v.z < F['wall_h'] * ks + 0.2)
+    zo = wall_top * 0.5; hits = [bvh.ray_cast(V3((cxy.x, cxy.y, zo)), V3((math.cos(k * math.pi / 8), math.sin(k * math.pi / 8), 0)), 3.0) for k in range(16)]
+    opening = min((h[3] for h in hits if h[0] is not None), default=0.0)
+    rk, _ = mesh_kg_I(movers['drum'][0], dm['axis'], dm) if movers.get('drum') and movers['drum'][0] else (0.0, 0.0)
+    bkg, _ = mesh_kg_I(movers['bucket'][0], bk['axis'], bk) if movers.get('bucket') and movers['bucket'][0] else (0.0, 0.0)
+    m = {'drum_r': dm['drum_r'] * ks, 'crank_r': dm['crank_r'] * ks, 'journal_r': dm['journal_r'] * ks, 'rotor_kg': rk, 'bucket_l': bk['water_l'] * ks ** 3,
+         'bucket_kg': bkg, 'rope_turns': F.get('rope_turns', 12), 'wall_top_m': wall_top, 'opening_r_m': opening, 'bucket_r': F['bucket_r'] * ks,
+         'drum_span_m': 2 * (F['wall_ro'] + 0.12) * ks, 'drum_d_m': 2 * F['drum_r'] * ks}
+  elif form == 'kick_wheel':
+    wm = next(x for x in side['movers'] if x['name'] == 'wheel'); kg, I = mesh_kg_I(movers['wheel'][0], wm['axis'], wm)
+    hd = next((f for f in feat_rep if f['name'] == 'wheelhead'), None); seat = upoint('sit'); piv = P_(wm['pivot'])
+    m = {'I_kgm2': I, 'rotor_kg': kg, 'pivot_r': F['shaft_r'] * ks * 0.67, 'shaft_r': F['shaft_r'] * ks, 'head_top_m': hd['pos_m'][2] if hd else 0.0,
+         'seat_m': seat.z if seat else 0.0, 'foot_reach_m': (piv.x - F['fly_r'] * ks) - (seat.x + 0.16) if seat else 9.0}
+  func, fiss = FN.FORMS[form](m, F); issues += fiss
+except Exception as e:
+  import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
+func['measured'] = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in m.items()}; func['sweep'] = sweep
+fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_spec': bb, 'mass_kg': round(mass, 1), 'mass_by_material_kg': {k: round(v, 1) for k, v in by_mat.items()},
+          'mass_spec': F['mass_kg'], 'function': func, 'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}
+print('FIT', json.dumps(fitrep)[:3000])
+
+# ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
+VERB = {'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
+use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
+tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
+          [{'use': v_, 'pos_m': f['pos_m'], 'from': f['name']} for f in feat_rep for v_ in FVERB.get(f['kind'], [])]
+gl = lambda v: [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]   # Blender z-up -> glTF y-up
+tw = {'kind': F.get('kind', 'works'), 'type': F.get('item_type', form), 'uses': tw_uses, 'features': sorted({f['name'] for f in feat_rep} | {t for f in feats for t in f.get('tags', [])}),
+      'contents': F.get('contents', []), 'feature_detail': feat_rep,
+      'movers': [{'name': mv['name'], 'motion': mv['motion'], 'axis_gltf': gl(mv['axis']), 'pivot_gltf': gl(P_(mv['pivot'])), 'use': mv['use'],
+                  **{k: mv[k] for k in ('travel_m', 'rpm_work', 'path') if k in mv}} for mv in side['movers']]}
+extras = {'works': {'id': it['id'], 'name': it['name'], 'form': form},
+          'physics': {'mass_kg': round(mass, 1), 'mass_by_material_kg': fitrep['mass_by_material_kg'],
+                      'colliders': [{'shape': 'box', 'centre': [round(x / 2, 4) for x in size], 'size': [round(x, 4) for x in size]}],
+                      'frame': 'glTF y-up after export; length along x, corner at origin'},
+          'function': func, 'use_points': use_pts, 'features': feat_rep, 'fit': fitrep, 'tw': tw}
+root = bpy.data.objects.new(it['id'], None); bpy.context.scene.collection.objects.link(root)
+for o in lods: o.parent = root
+for mv in side['movers']:   # each mover node says how it moves and what a person does with it
+  for o in movers.get(mv['name'], []):
+    if o is not None: o['tw'] = json.dumps({'use': mv['use'], 'moving': {'type': mv['motion'], 'axis_gltf': gl(mv['axis'])}, 'mover': mv['name']})
+for k, v in extras.items(): root[k] = json.dumps(v)
+json.dump(extras, open(os.path.join(OUT, 'fit.json'), 'w'), indent=1)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, it['id'] + '_bl.glb'), export_format='GLB', export_extras=True, export_image_format='WEBP')
+print('FIT_DONE', fitrep['verdict'], '; '.join(issues)[:800])

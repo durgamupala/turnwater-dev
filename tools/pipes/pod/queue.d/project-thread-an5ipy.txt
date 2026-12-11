@@ -1,0 +1,2 @@
+# works thread (infrastructure + machines): lines "name@pN: cmd"; boot.sh runs them with cwd/SRC = this branch's checkout
+works1@p38: bash $SRC/tools/pipes/works/run.sh /workspace/results/works1

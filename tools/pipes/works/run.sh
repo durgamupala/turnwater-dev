@@ -1,0 +1,25 @@
+#!/bin/bash
+# Infrastructure and machines pipeline: bridges, wells, roads, docks... and kilns, wheels, mills, cranes, engines
+# (works/specs/*.json, hand-written items with real proportions). Same path and gates as vehicles and inventions:
+# works/forms.py builds them inside invent/craft.py from hand-made parts + scans (baked); lod -> works/fit_works.py
+# (does it WORK, on the Veyra engines: bridge load, crank force, flywheel spin; moving parts cut out as their own
+# nodes and swept for jams) -> delight -> meshopt -> studio + field shots -> white patches -> photo bar vs real photos
+# with a real scanned control -> colour / tops / sheen / pasted -> qa/use_gate.py (ITEM_CHECKLIST.md).
+#   bash run.sh RESULTS_DIR [id ...]
+# Needs the Veyra engines (agole branch veyra-engines-1128, tools/veyra): $VEYRA, else fetched once with the pod's
+# GitHub token into /workspace/veyra (sparse: engines + data only).
+P=$(cd "$(dirname "$0")" && pwd)
+for f in $P/*.py; do python3 -m py_compile $f || exit 1; done
+for f in $P/*.sh $(dirname $P)/invent/run.sh; do [ "$(grep -c "<<'PY'" $f)" = "$(grep -c '^PY$' $f)" ] || { echo "HEREDOC MISMATCH $f"; exit 1; }; done
+if [ -z "$VEYRA" ]; then
+  export VEYRA=/workspace/veyra/tools/veyra
+  if [ ! -f $VEYRA/engines/structures.py ]; then
+    for t in "$GH1" "$GH2"; do
+      [ -n "$t" ] || continue; h=$(printf 'x-access-token:%s' "$t" | base64 -w0)
+      rm -rf /workspace/veyra; git -c http.https://github.com/.extraHeader="Authorization: Basic $h" clone -q --depth 1 --filter=blob:none --sparse -b veyra-engines-1128 https://github.com/durgamupala/agole /workspace/veyra \
+        && git -C /workspace/veyra -c http.https://github.com/.extraHeader="Authorization: Basic $h" sparse-checkout set tools/veyra/engines tools/veyra/data && break
+    done
+  fi
+fi
+python3 -c "import sys; sys.path.insert(0, '$P'); import function; S, Pp, p = function.engines(); print('VEYRA engines', p)" || { echo "WORKS_FAIL no Veyra engines"; exit 1; }
+SPECS=$P/specs IMG=0 CRAFTS=${CRAFTS:-2} exec bash "$(dirname $P)/invent/run.sh" "$@"

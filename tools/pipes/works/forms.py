@@ -1,0 +1,248 @@
+# Infrastructure and machines pipeline, forms (run inside invent/craft.py, which supplies bar/lash/jitter/grain_uv/
+# finish/block/parts/USE/FEAT/M/F/rnd/img and bakes the result). The vehicles' part helpers (tube, ring, panel,
+# open_vessel, _mat, feat, log_uv) are loaded from vehicles/forms.py without its form dispatch, so both pipelines use
+# the same hand-made parts and scans.
+#
+# Every form builds the thing the way people of its era built it, to real proportions, AND declares how it works:
+#   MOVERS  - parts that move in use (a windlass drum and crank turn, a bucket goes down the shaft, a flywheel spins).
+#             Each is a list of regions (cylinders/boxes) in the build frame; works/fit_works.py cuts those faces out as
+#             their own glTF nodes with a pivot and axis, and sweeps them to check they move clear of the rest.
+#   MASSES  - every part's closed volume and its material's density, so the gate can weigh the whole thing and the
+#             rotating parts (flywheel inertia) from what was really built.
+#   USE / FEAT - where people use it and its working features (as in vehicles).
+# The sidecar RAW.works.json holds movers + masses in box fractions (the same frame trick as features.json).
+#
+# Forms:
+#   log_bridge   - era I: two felled logs laid over a ditch on dry-stone cribs, a deck of poles across them (some
+#                  lashed), a step stone at each end
+#   well_windlass - era II: a dry-stone well head round a dark shaft, two hewn posts carrying a log drum with a wooden
+#                  crank, a fibre rope wound on the drum down to a stave bucket resting on the wall
+#   kick_wheel   - era II: a potter's kick wheel: a heavy stone flywheel at the floor on a vertical oak shaft with a
+#                  wheelhead on top, held in an oak frame by a bearing block, a plank seat for the potter, clay and tools
+# Frame while building: x along the length, z up, ground at z = 0.
+import bpy, bmesh, math, mathutils, json, os
+from mathutils import Vector as V3, Matrix
+_VEHF = VEH   # craft.py's path to vehicles/forms.py
+_src = open(_VEHF).read()
+exec(compile(_src[:_src.rindex("\n{'travois'")], _VEHF, 'exec'))   # helpers only, not the vehicles' dispatch
+
+MOVERS = []   # dicts: name, motion (rotate|slide), axis, pivot, regions [{'cyl': [p0, p1], 'r': r} | {'box': [lo, hi]}], use, reach_from
+MASSES = []   # (part object, density) filled by _weigh()
+DENS = {k: v.get('density', 700) for k, v in (E.get('materials') or {}).items()}
+
+def mover(name, motion, axis, pivot, regions, use, reach_from=None, **kw):
+  MOVERS.append(dict(name=name, motion=motion, axis=list(V3(axis).normalized()), pivot=V3(pivot), regions=regions, use=use, reach_from=reach_from, **kw))
+
+def cyl_r(p0, p1, r): return {'cyl': [V3(p0), V3(p1)], 'r': r}
+def box_r(lo, hi): return {'box': [V3(lo), V3(hi)]}
+
+# field stone as real dry-stone walls show it: grey-brown, each stone a little different, the lowest course greened by
+# moss; mean linear albedo 0.2-0.27 (pale stone > 0.45 blows out in field shots, LESSONS; craft's granite tint read
+# as pale cut blocks on the first well, 11 Dec)
+FIELD = [_mat('field_a', None, 'rock_boulder_dry', 0.9, target=(0.25, 0.23, 0.20)), _mat('field_b', None, 'rock_face_03', 1.2, target=(0.21, 0.20, 0.18)),
+         _mat('field_c', None, 'rock_boulder_dry', 0.9, target=(0.27, 0.24, 0.19)), _mat('field_d', None, 'rock_face_03', 1.2, target=(0.18, 0.17, 0.15))]
+MOSS = _mat('field_moss', None, 'mossy_rock', 1.0, target=(0.15, 0.17, 0.11))
+def stone(c, size, yaw=0.0, mat=None):
+  """one rough field stone (craft.block, faceted, canted) with its centre at c (x, y) sitting on z = c.z"""
+  # built in bmesh with no operators: craft.block's edit-mode ops sometimes hit another active object (11 Dec: bridge
+  # crib stones came out unsubdivided and turned about the WORLD origin, 1.8 m off the bridge)
+  mat = mat or (MOSS if c[2] < 0.05 and rnd.random() < 0.45 else rnd.choice(FIELD))
+  lx, ly, lz = size; m_ = min(size); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+  for v in bm.verts: v.co = V3((v.co.x * lx, v.co.y * ly, v.co.z * lz))
+  bmesh.ops.bevel(bm, geom=bm.edges[:], offset=m_ * 0.08, segments=1, affect='EDGES')
+  bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+  ph = V3((rnd.uniform(0, 50), rnd.uniform(0, 50), rnd.uniform(0, 50)))
+  for v in bm.verts:   # faceted field stone: cellular dents and ridges, a little uneven bulge, no pillow
+    n_ = v.co.normalized(); cell = mathutils.noise.cell(v.co / (m_ * 0.9) + ph) - 0.5
+    v.co += n_ * (cell * m_ * 0.12 + mathutils.noise.noise(v.co * 4 / m_ + ph) * m_ * 0.04)
+  R_ = Matrix.Rotation(yaw + rnd.uniform(-.04, .04), 4, 'Z') @ Matrix.Rotation(rnd.uniform(-.035, .035), 4, 'X') @ Matrix.Rotation(rnd.uniform(-.035, .035), 4, 'Y')
+  bm.transform(Matrix.Translation(V3((c[0], c[1], c[2] + lz / 2))) @ R_)
+  me = bpy.data.meshes.new('stone'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('stone', me); bpy.context.collection.objects.link(o)
+  uvl = me.uv_layers.new(name='src'); ou, ov = rnd.random(), rnd.random()
+  for p in me.polygons:
+    ax = max(range(3), key=lambda k: abs(p.normal[k]))
+    for li in p.loop_indices:
+      co = me.vertices[me.loops[li].vertex_index].co
+      uvl.data[li].uv = (ou + (co.y if ax == 0 else co.x), ov + (co.y if ax == 2 else co.z))
+  return finish(o, mat)
+
+def disc(c, R, t, mat, seg=48, axis='z', hole=0.0):
+  """a turned or dressed disc (flywheel, wheelhead) centred at c, axis along z (or y), optionally with a shaft hole"""
+  bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=R, radius2=R, depth=t)
+  if axis == 'y':
+    for v in bm.verts: v.co = V3((v.co.x, v.co.z, v.co.y))
+  for v in bm.verts: v.co += V3(c)
+  me = bpy.data.meshes.new('disc'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('disc', me); bpy.context.collection.objects.link(o)
+  md = o.modifiers.new('bv', 'BEVEL'); md.width = min(t, R) * 0.12; md.segments = 2
+  bpy.context.view_layer.objects.active = o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.modifier_apply(modifier='bv')
+  me.uv_layers.new(); log_uv(o); jitter(o, min(t, R) * 0.04); return finish(o, mat)
+
+
+# ------------------------------------------------------------------------------------------------ era I log bridge
+def log_bridge():
+  L = F['log_l']; d = F['log_d']; gap = F['log_gap']; crib_h = F['crib_h']; span = F['span_m']
+  xa = span / 2   # abutment centres at +-xa
+  # dry-stone cribs: two courses of field stones under each pair of log ends
+  for sx in (-1, 1):
+    x0 = sx * xa
+    for k, (zc, h) in enumerate(((0.0, crib_h * 0.55), (crib_h * 0.55, crib_h * 0.45))):
+      n_ = 3 if k == 0 else 2; w_ = 1.05 if k == 0 else 0.85
+      for q in range(n_):
+        y = -w_ / 2 + (q + 0.5) * w_ / n_
+        stone((x0 + rnd.uniform(-0.04, 0.04), y + rnd.uniform(-0.03, 0.03), zc), (rnd.uniform(0.42, 0.55), w_ / n_ * rnd.uniform(0.92, 1.02), h * rnd.uniform(0.96, 1.04)), yaw=rnd.uniform(-0.15, 0.15))
+    for q in range(2):   # chinking stones at the crib's foot
+      stone((x0 + sx * rnd.uniform(0.3, 0.38), rnd.uniform(-0.45, 0.45), 0.0), (rnd.uniform(0.16, 0.24), rnd.uniform(0.14, 0.22), rnd.uniform(0.08, 0.13)), yaw=rnd.uniform(0, 3))
+    # the step stone up onto the deck beyond the log ends
+    stone((sx * (L / 2 + 0.22), rnd.uniform(-0.05, 0.05), 0.0), (0.42, 0.62, F['step_h']), yaw=rnd.uniform(-0.1, 0.1))
+    USE.append(('step', sx * (L / 2 + 0.22), 0.0, F['step_h']))
+  zlog = crib_h + d / 2
+  for sy in (-1, 1):   # butt and top alternate so the deck stays level on average; bark on, worn off along the top
+    flip = 1 if sy < 0 else -1
+    pts = [V3((flip * (-L / 2 + L * i / 11), sy * gap / 2 + rnd.uniform(-0.01, 0.01), zlog + 0.012 * math.sin(i * 0.9 + sy))) for i in range(12)]
+    tube(pts, d / 2 * 1.06, 'pine_log', taper=0.12, seg=14, wide=1.0, tall=0.97)
+  # deck: split poles across the logs (debarked), uneven, every ~0.11 m, about one in three lashed
+  zdeck = crib_h + d - 0.01; x = -L / 2 + 0.12; n_deck = 0
+  while x < L / 2 - 0.1:
+    r_ = rnd.uniform(0.032, 0.042); w2 = F['deck_w'] / 2 * rnd.uniform(0.92, 1.06); xx = x + rnd.uniform(-0.01, 0.01)
+    bar(V3((xx, -w2, zdeck + r_)), V3((xx + rnd.uniform(-0.03, 0.03), w2, zdeck + r_)), r_, 'pine', sides=9)
+    if rnd.random() < 0.33: lash(V3((xx, rnd.choice((-1, 1)) * gap / 2, zdeck + r_ * 0.6)), V3((0, 1, 0)), r_ * 0.9)
+    x += 2 * r_ + rnd.uniform(0.006, 0.018); n_deck += 1   # poles laid close: a foot or hoof must not find a gap
+  for k in range(5):
+    USE.append(('walk', -L / 2 + 0.3 + (L - 0.6) * k / 4, 0.0, zdeck + 0.08))
+  print('WORKS_BRIDGE deck poles', n_deck, 'deck top %.3f' % (zdeck + 0.08))
+
+
+# ------------------------------------------------------------------------------------------------ era II well with a windlass
+def well_windlass():
+  Ro, Ri, Hw = F['wall_ro'], F['wall_ri'], F['wall_h']; zax = F['axle_z']; rd = F['drum_r']; Rc = F['crank_r']
+  # dry-stone well head: courses of field stones round the shaft, each course offset by half a stone
+  nc = F.get('courses', 4); hc = Hw / nc
+  for k in range(nc):
+    circ = 2 * math.pi * (Ro + Ri) / 2; n_ = max(8, int(circ / 0.34)); off = (k % 2) * 0.5
+    for q in range(n_):
+      a = 2 * math.pi * (q + off + rnd.uniform(-0.08, 0.08)) / n_; rr = (Ro + Ri) / 2
+      stone((math.cos(a) * rr, math.sin(a) * rr, k * hc), (circ / n_ * rnd.uniform(0.78, 0.97), (Ro - Ri) * rnd.uniform(0.85, 1.02), hc * rnd.uniform(0.86, 1.08)), yaw=a + math.pi / 2 + rnd.uniform(-0.06, 0.06))
+  # cap stones (flat slabs) on top
+  n_ = max(8, int(2 * math.pi * (Ro + Ri) / 2 / 0.42))
+  for q in range(n_):
+    a = 2 * math.pi * (q + rnd.uniform(-0.05, 0.05)) / n_; rr = (Ro + Ri) / 2
+    stone((math.cos(a) * rr, math.sin(a) * rr, Hw), (2 * math.pi * rr / n_ * rnd.uniform(0.86, 0.97), (Ro - Ri) * rnd.uniform(1.0, 1.12), rnd.uniform(0.065, 0.085)), yaw=a + math.pi / 2 + rnd.uniform(-0.05, 0.05), mat=rnd.choice(FIELD[:3]))
+  Htop = Hw + 0.075
+  # the dark water far down: only its last glint shows, so a dark disc at the foot of the shaft
+  wm = _mat('well_water', None, 'brown_mud_02', 3.0, target=(0.012, 0.014, 0.012), rough=0.15, smooth=True)
+  disc((0, 0, 0.02), Ri * 0.98, 0.02, wm)
+  # two hewn oak posts outside the wall on the x axis, a cross piece on top (stops the drum lifting, carries a rope guide)
+  yp = Ro + 0.12
+  for sy in (-1, 1):
+    panel(V3((0, sy * yp, (zax + 0.22) / 2)), (0.15, 0.15, zax + 0.22), 'oak', bevel=0.08)
+    # pegged brace from the post's foot outwards
+    bar(V3((0.0, sy * (yp + 0.45), 0.02)), V3((0.0, sy * (yp + 0.05), zax * 0.55)), 0.04, 'oak', sides=8)
+  panel(V3((0, 0, zax + 0.28)), (0.12, 2 * yp + 0.15, 0.1), 'oak', bevel=0.12)   # ends flush with the posts: the crank swings past (sweep caught a 0.25 overhang)
+  # drum: a log turned on the posts (axle along y), rope wound on it, a crank of two pegged oak pieces outside one post
+  yd = yp - 0.075 - 0.03   # 3 cm clear of the posts' inner faces
+  tube([V3((0, -yd + k * 2 * yd / 7, zax)) for k in range(8)], rd, 'oak_log', taper=0.0, seg=18, wide=1.0, tall=1.0)   # a drum is worked true: a bar's hand wobble (r x 0.3) rubbed the posts
+  for sy in (-1, 1):   # iron-free journals: the drum's ends cut down to axles through the posts (the post's part does not move)
+    bar(V3((0, sy * (yd - 0.01), zax)), V3((0, sy * (yp + 0.11), zax)), 0.035, 'oak', sides=10)
+  rope = _mat('rope', None, 'hessian_230', 8.0, target=(0.20, 0.15, 0.09), contrast=0.7)
+  nt = F.get('rope_turns', 12); rr_ = 0.011
+  for q in range(nt):   # the turns wound on, side by side
+    y = -0.25 + q * 2.2 * rr_; ring(V3((0, y, zax)), rd + rr_ * 0.8, rr_, rope, seg=36, rseg=6, axis='y')
+  # crank: arm out radially, handle parallel to the axle, outside the +y post
+  yc = yp + 0.075 + 0.06   # 3 cm air between the crank arm and the post's outer face (wobble rubbed it, 11 Dec)
+  tube([V3((0, yc, zax + 0.03)), V3((0, yc, zax - Rc * 0.5)), V3((0, yc, zax - Rc))], 0.03, 'oak', taper=0.0, seg=8)
+  tube([V3((0, yc - 0.02, zax - Rc)), V3((0, yc + 0.14, zax - Rc)), V3((0, yc + 0.28, zax - Rc))], 0.022, 'oak', taper=0.0, seg=8)
+  # the journals turn with the drum inside the posts' holes (bearing contacts are allowed within 1.6 x journal r)
+  mover('drum', 'rotate', (0, 1, 0), (0, 0, zax), [cyl_r((0, -yd - 0.02, zax), (0, yd + 0.02, zax), rd + 0.04), cyl_r((0, -yp - 0.12, zax), (0, yp + 0.12, zax), 0.05),
+                                                     cyl_r((0, yc - 0.04, zax), (0, yc + 0.34, zax), Rc + 0.05)],
+        'turn', reach_from='crank', drum_r=rd + rr_, crank_r=Rc, journal_r=0.035,
+        flex=[box_r((0.0, -0.1, Hw), (Ri + (Ro - Ri) * 0.5 + 0.02, 0.05, zax - rd + 0.04))])   # the rope leaving the drum winds on
+  USE.append(('crank', 0.0, yc + 0.55, 0.0)); USE.append(('draw', Ro + 0.45, 0.0, 0.0))
+  feat('crank_handle', 'control', V3((0, yc + 0.15, zax - Rc)), reach_from='crank', does='turn to wind the bucket up or let it down')
+  # the rope drops from the drum to a stave bucket resting on the cap stones
+  bx = Ri + (Ro - Ri) * 0.5; bz = Htop; br, bh = F['bucket_r'], F['bucket_h']
+  tube([V3((0.03, -0.06, zax - rd + 0.01)), V3((bx * 0.55, -0.03, zax - rd - 0.04)), V3((bx, 0, bz + bh + 0.16))], rr_, rope, taper=0.0, seg=6)
+  # bucket: staves (open vessel) with two hoops and a bail of bent wood
+  open_vessel(V3((bx, 0, bz + bh)), (br, br, bh), 'oak', wall=0.016, round_=True)
+  for z_ in (bz + bh * 0.2, bz + bh * 0.8): ring(V3((bx, 0, z_)), br + 0.018, 0.008, 'oak_log', seg=36, rseg=5, axis='x').matrix_world = Matrix.Translation(V3((bx, 0, z_))) @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Translation(-V3((bx, 0, z_)))
+  tube([V3((bx, -br - 0.01, bz + bh * 0.85)), V3((bx, -br * 0.6, bz + bh + 0.12)), V3((bx, 0, bz + bh + 0.16)), V3((bx, br * 0.6, bz + bh + 0.12)), V3((bx, br + 0.01, bz + bh * 0.85))], 0.009, 'oak', taper=0.0, seg=6)
+  feat('bucket', 'holder', V3((bx, 0, bz + bh)), r=br * 0.85, depth=bh * 0.9, reach_from='draw', tags=['bucket'], does='holds about %d L of water' % round(math.pi * br * br * bh * 1000 * 0.85))
+  # the bucket and its hanging rope move together: lifted off the cap stones, swung over the shaft, let down (rope pays out)
+  # (the hanging rope is 'flex': it pays out and gives way, so the sweep does not count touching it as a jam)
+  mover('bucket', 'slide', (0, 0, -1), (bx, 0, bz), [cyl_r((bx, 0, bz - 0.01), (bx, 0, bz + bh + 0.2), br + 0.04)],
+        'lower', reach_from='draw', flex=[box_r((0.0, -0.1, bz + bh + 0.05), (bx + 0.02, 0.05, zax - rd + 0.04))], path=[[0, 0, 0.06], [-bx, 0, 0], [0, 0, -(bz - 0.12)]], travel_m=F['well_depth_m'], water_l=round(math.pi * br * br * bh * 1000 * 0.85, 1))
+  print('WORKS_WELL wall top %.2f drum r %.3f crank %.2f bucket %.1f L' % (Htop, rd + rr_, Rc, math.pi * br * br * bh * 1000 * 0.85))
+
+
+# ------------------------------------------------------------------------------------------------ era II potter's kick wheel
+def kick_wheel():
+  Rf, tf = F['fly_r'], F['fly_t']; Rh, th = F['head_r'], F['head_t']; zh = F['head_z']; rs = F['shaft_r']
+  zf = 0.06   # flywheel underside clears the floor; the shaft stands on a stone pivot block
+  stone((0, 0, 0.0), (0.18, 0.18, 0.04))   # the pivot stone: the shaft's foot turns in a greased cup in it
+  disc((0, 0, zf + tf / 2), Rf, tf, 'granite_b', seg=56)
+  bar(V3((0, 0, 0.042)), V3((0, 0, zh - th / 2)), rs, 'oak', sides=12)
+  disc((0, 0, zh), Rh, th, 'oak', seg=48)
+  clay = _mat('clay', None, 'brown_mud_02', 6.0, target=(0.15, 0.095, 0.065), rough=0.5)
+  # wet clay centred on the head: a slumped cone, wider at the foot, a thumb hollow opened in the top
+  bm_ = bmesh.new(); bmesh.ops.create_cone(bm_, cap_ends=True, segments=32, radius1=0.095, radius2=0.055, depth=0.1)
+  for v in bm_.verts:
+    v.co.z += 0.05; rr = math.hypot(v.co.x, v.co.y)
+    if v.co.z > 0.09 and rr < 0.03: v.co.z -= 0.02
+  bmesh.ops.subdivide_edges(bm_, edges=bm_.edges[:], cuts=2, use_grid_fill=True)
+  for v in bm_.verts: v.co += V3((0, 0, zh + th / 2 - 0.002))
+  me_ = bpy.data.meshes.new('clay'); bm_.to_mesh(me_); bm_.free(); o = bpy.data.objects.new('clay', me_); bpy.context.collection.objects.link(o)
+  me_.uv_layers.new(); log_uv(o); jitter(o, 0.006); finish(o, clay)
+  mover('wheel', 'rotate', (0, 0, 1), (0, 0, 0), [cyl_r((0, 0, zf - 0.004), (0, 0, zf + tf + 0.01), Rf + 0.03), cyl_r((0, 0, zf), (0, 0, zh), rs + 0.012),
+                                                   cyl_r((0, 0, zh - th / 2 - 0.01), (0, 0, zh + th / 2 + 0.13), Rh + 0.02)],
+        'kick', reach_from='potter', rpm_work=[60, 150], journal_r=rs)
+  feat('wheelhead', 'control', V3((0, 0, zh + th / 2)), reach_from='potter', does='the clay turns on it under the potter\'s hands')
+  # frame: four oak legs outside the flywheel, rails, a cross bar carrying the bearing block round the shaft
+  ax, ay = Rf + 0.08, Rf * 0.75; zt = zh - th / 2 - 0.09
+  # joints: rails are tenoned into the legs, so their ends and tops stop short of the legs' faces (coplanar faces of
+  # touching parts bake black under the AO pass: kick1 had black squares on every leg)
+  for sx in (-1, 1):
+    for sy in (-1, 1): panel(V3((sx * ax, sy * ay, (zt + 0.012) / 2)), (0.07, 0.07, zt + 0.012), 'oak', bevel=0.1)
+    panel(V3((sx * ax, 0, zt - 0.035)), (0.055, 2 * ay + 0.04, 0.06), 'oak', bevel=0.1)
+    panel(V3((sx * ax, 0, zf + tf + 0.12)), (0.045, 2 * ay + 0.04, 0.05), 'oak', bevel=0.1)
+  for sy in (-1, 1): panel(V3((0, sy * ay, zt - 0.045)), (2 * ax + 0.04, 0.055, 0.06), 'oak', bevel=0.1)
+  # bearing: two boards with the shaft between them (2 cm clear), across the frame on the x rails
+  for sy in (-1, 1): panel(V3((0, sy * (rs + 0.02 + 0.04), zt - 0.01)), (2 * ax - 0.03, 0.08, 0.05), 'oak', bevel=0.1)   # sits on the x rails
+  # shelf board beside the head with the potter's things (a water bowl, a sponge, a wooden rib, a cutting cord)
+  panel(V3((-0.14, ay + 0.02, zt + 0.01)), (0.36, 0.16, 0.03), 'oak', bevel=0.1)   # out past the wheelhead's sweep, within the potter's reach
+  bowl_c = V3((-0.08, ay + 0.03, zt + 0.025 + 0.06))
+  open_vessel(bowl_c, (0.075, 0.075, 0.06), clay, wall=0.008, round_=True)
+  panel(V3((-0.22, ay + 0.06, zt + 0.032)), (0.11, 0.04, 0.008), 'oak', bevel=0.4)   # rib
+  bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.03, location=(-0.27, ay - 0.01, zt + 0.04)); o = bpy.context.object
+  o.scale = (1.2, 0.9, 0.6); bpy.ops.object.transform_apply(scale=True); o.data.uv_layers.new(); log_uv(o); jitter(o, 0.006); finish(o, _mat('sponge', None, 'brown_mud_02', 10.0, target=(0.32, 0.24, 0.13)))
+  feat('water_bowl', 'holder', bowl_c, r=0.06, depth=0.05, reach_from='potter', tags=['water_bowl'], does='water to wet the clay')
+  # seat: a plank bench behind the flywheel at the potter's sitting height
+  xs = -(ax + F['seat_dx']); zs = F['seat_z']
+  panel(V3((xs, 0, zs - 0.02)), (0.32, 0.6, 0.045), 'oak', bevel=0.12)
+  for sy in (-1, 1): panel(V3((xs, sy * 0.24, (zs - 0.04) / 2)), (0.22, 0.05, zs - 0.04), 'oak', bevel=0.1)
+  USE.append(('potter', xs, 0.0, zs)); USE.append(('sit', xs, 0.0, zs))
+  print('WORKS_KICK flywheel R %.2f t %.2f head z %.2f seat z %.2f' % (Rf, tf, zh, zs))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel}[F['form']]()
+
+# weigh every part (closed volume x its material's density) and write the sidecar the gate reads
+def _vol(o):
+  bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
+RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
+       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
+       **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
+       'rope': DENS.get('rope', 1000), 'clay': DENS.get('clay', 1800), 'sponge': 100, 'well_water': 0}
+vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
+def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
+masses = []
+for o in parts:
+  mn = o.data.materials[0].name if o.data.materials else 'oak'; v, c = _vol(o); masses.append({'mat': mn, 'rho': RHO.get(mn, 700), 'v_m3': round(v, 6), 'frac': _fr(c)})
+mv = []
+for m in MOVERS:
+  regs = []
+  for r_ in m['regions']:
+    if 'cyl' in r_: regs.append({'cyl': [_fr(r_['cyl'][0]), _fr(r_['cyl'][1])], 'r': r_['r']})
+    else: regs.append({'box': [_fr(r_['box'][0]), _fr(r_['box'][1])]})
+  d_ = {k: v for k, v in m.items() if k not in ('regions', 'pivot', 'flex')}; d_['pivot'] = _fr(m['pivot']); d_['regions'] = regs
+  d_['flex'] = [{'box': [_fr(r_['box'][0]), _fr(r_['box'][1])]} if 'box' in r_ else {'cyl': [_fr(r_['cyl'][0]), _fr(r_['cyl'][1])], 'r': r_['r']} for r_ in m.get('flex', [])]; mv.append(d_)
+json.dump({'extent_m': [round(x, 5) for x in ext_], 'movers': mv, 'masses': masses}, open(OUT[:-4] + '.works.json', 'w'), indent=1)
+print('WORKS_SIDECAR movers', len(mv), 'parts', len(masses), 'mass %.1f kg' % sum(x['rho'] * x['v_m3'] for x in masses))

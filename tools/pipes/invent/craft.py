@@ -478,6 +478,8 @@ def tower():
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
 if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet'):   # vehicles: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
+elif F.get('pipeline') == 'works':   # infrastructure + machines (works/forms.py): same parts and scans, plus moving parts and masses
+  D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'works', 'forms.py')).read())
 elif F['form'] == 'tower':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; tower()
 elif F['form'] == 'carved':
