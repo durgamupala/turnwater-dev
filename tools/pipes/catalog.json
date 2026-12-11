@@ -155,6 +155,13 @@
    "code": [
     "tools/pipes/space"
    ]
+  },
+  "highward": {
+   "thread": "Build Highward sky-city pipeline",
+   "branch": "claude/project-thread-4pjhwi",
+   "code": [
+    "tools/pipes/highward"
+   ]
   }
  },
  "categories": [
@@ -657,9 +664,9 @@
    "id": "highward",
    "group": "Built world",
    "name": "Highward sky-city and future tech",
-   "owner": "NEW",
+   "owner": "highward",
    "also": [],
-   "status": "no_pipeline",
+   "status": "started",
    "priority": 1,
    "items": {
     "P": [
@@ -676,7 +683,7 @@
     ]
    },
    "passing": [],
-   "note": "FIRST RELEASE needs the playable Fall of Highward. Nothing real-photo exists for it: needs its own bar (real architecture/engineering references + engine physics), and an un-invent sequence (newest to oldest material).",
+   "note": "FIRST RELEASE needs the playable Fall of Highward. Nothing real-photo exists for it: needs its own bar (real architecture/engineering references + engine physics), and an un-invent sequence (newest to oldest material). 11 Dec: pipeline started (thread Build Highward sky-city pipeline, tools/pipes/highward): sky-tram cabin, glass bridge, paper glider pass fit+physics+use_gate locally; pod gates pending.",
    "gates_extra": []
   },
   {
