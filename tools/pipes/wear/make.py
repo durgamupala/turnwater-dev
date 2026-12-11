@@ -497,14 +497,15 @@ def clip_gate(parts, frames=5):
         pk = max(pk, float((sd < -POKE_MM / 1000).mean())); dp = max(dp, float(np.percentile(inside, 99)))
         if p.get('tw_soft') and len(edges[p.name]):
           Pn = np.array(P); E = edges[p.name]; L0 = np.linalg.norm(rest[p.name][E[:, 0]] - rest[p.name][E[:, 1]], axis=1)
-          ok = L0 > max(1e-3, 2.5 * p.get('tw_thick', 0.003))   # not the solidify rim (thickness edges shear when the shell bends)
+          ok = L0 > max(1e-3, min(0.008, 1.5 * p.get('tw_thick', 0.003)))   # not the solidify rim (thickness edges shear when the shell bends)
+          if not ok.any(): continue
           r = np.linalg.norm(Pn[E[:, 0]] - Pn[E[:, 1]], axis=1)[ok] / L0[ok]
           st = max(st, float(np.percentile(r, 99)))
           # the same point pairs on the skin under them (same scale: decimated garment edges are long chords, so
           # comparing with the fine skin mesh's own edges read every garment as over-stretched)
           sa, sb = SRC[p.name][E[ok, 0]], SRC[p.name][E[ok, 1]]; S0 = np.linalg.norm(PV0[sa] - PV0[sb], axis=1); okk = S0 > 5e-3
           rs = np.linalg.norm(PV[sa] - PV[sb], axis=1)[okk] / S0[okk]
-          xs = max(xs, float(np.percentile(r[okk] / np.maximum(rs, 1e-3), 99)))
+          if okk.any(): xs = max(xs, float(np.percentile(r[okk] / np.maximum(rs, 1e-3), 99)))
     per[nm] = {'poke': round(pk, 4), 'depth_p99_mm': round(dp * 1000, 1), 'stretch_p99': round(st, 3), 'skin_stretch_p99': round(sk, 3), 'excess_p99': round(xs, 3), 'squeezed': sq_n[0], 'body_fold': fold_n[0], 'hidden': hid_n[0], 'cover': round(covv, 4)}
   rest_pose()
   if os.environ.get('POKEDBG'):
@@ -587,7 +588,7 @@ def fit_loop(parts, soft, base_ease):
 OUTN = {}; TARGET = {}; COVER = {}; MISS = []
 BUILD_POSE = R.get('build_pose', os.environ.get('BUILD_POSE', 'Idle_Loop@0.5'))
 COVER_SPECS = []
-DANGLE_CLIPS = {'Idle_Loop', 'Walk_Loop', 'Sprint_Loop', 'Sitting_Idle_Loop', 'Walk_Carry_Loop', 'Idle_FoldArms_Loop', 'TreeChopping_Loop'}
+DANGLE_CLIPS = {'Idle_Loop', 'Walk_Loop', 'Sprint_Loop', 'Walk_Carry_Loop', 'Idle_FoldArms_Loop', 'TreeChopping_Loop'}   # sitting pushes a hip pouch aside too
 CAMS = [Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))) for e in (math.radians(-10), math.radians(25)) for a in np.linspace(0, 2 * math.pi, 6, endpoint=False)]
 BLEND = os.environ.get('BLEND', '0') == '1'   # weight blending toward the part a point went into tore the shell (stretch 7, 11 Dec): off
 PUSH_MAX = float(os.environ.get('PUSH_MAX', '0.006'))   # a deep poke is a weighting problem, not an ease one: never balloon the cloth
@@ -781,7 +782,7 @@ cover_min = min([COVER.get('rest', 0)] + [v.get('cover', 1) for v in per.values(
 # between the same two points) p99 <= SF (default 2.0: tearing, not the ~1.4-1.8 a shell shaped arms-down shows when
 # the arms go overhead; footwear sets its own). Both are reported per clip.
 SF = R.get('stretch_factor', 2.0)
-st_ok = all(v['stretch_p99'] <= 2.4 and v.get('excess_p99', 9) <= SF for v in per.values())
+st_ok = all(v['stretch_p99'] <= max(2.4, 1.05 * v.get('skin_stretch_p99', 0)) and v.get('excess_p99', 9) <= SF for v in per.values())   # arms overhead stretch the SKIN 2.9x from the arms-down build pose
 G = {'clips': len(per) >= 8, 'poke': pk <= GATE_POKE, 'stretch': bool(per) and st_ok, 'cover': (not COVER_SPECS) or (COVER.get('rest', 0) >= float(os.environ.get('GATE_COVER', '0.98')) and cover_min >= float(os.environ.get('GATE_COVER_MOVE', '0.95')))}   # moving, real sleeves and hems ride up a little
 rep['gates'] = G; rep['verdict'] = 'PASS' if all(G.values()) else 'FIX'
 print('WEAR', IID, rep['verdict'], json.dumps(G), 'poke', pk, 'stretch', stv, flush=True)
