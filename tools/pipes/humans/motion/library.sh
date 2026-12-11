@@ -21,3 +21,6 @@ FILES=$(for a in $ARGS; do echo ${a%%:*}; l=${a#*@}; [ "$l" != "$a" ] && echo ${
 ( cd $C && git checkout -q HEAD -- $FILES )
 SPECS=$(for a in $ARGS; do b=$C/$a; echo ${b/@/@$C/}; done)
 $BL -b -P $H/retarget.py -- $(dirname $H)/../people/assets/skeleton.glb $O/cmu_motion.glb $SPECS 2>&1 | grep -E '^RETARGET|Error' | cut -c1-260
+# clips no mocap has (sleep on the side, hug): key poses on the same skeleton, added to the library
+$BL -b -P $H/procedural.py -- $(dirname $H)/../people/assets/skeleton.glb $O/cmu_motion.glb $O/cmu_motion_p.glb 2>&1 | grep -E '^PROC|Error' | cut -c1-200
+mv $O/cmu_motion_p.glb $O/cmu_motion.glb; mv $O/cmu_motion_p.json $O/cmu_motion.json

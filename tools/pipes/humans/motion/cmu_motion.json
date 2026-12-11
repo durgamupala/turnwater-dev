@@ -502,5 +502,22 @@
   "ground_shift_m": 1.059,
   "pelvis_h_median": 0.49,
   "verdict": "PASS"
+ },
+ "Lie_Sleep_Loop_proc": {
+  "frames": 120,
+  "src": "procedural",
+  "lowest_joint_m": 0.083,
+  "pelvis_h_median": 0.29,
+  "foot_slide_mps": 0,
+  "penetration_m": 0,
+  "verdict": "PASS"
+ },
+ "Hug_proc": {
+  "frames": 90,
+  "src": "procedural",
+  "foot_slide_mps": 0,
+  "penetration_m": 0,
+  "pelvis_h_median": 1.0,
+  "verdict": "PASS"
  }
 }

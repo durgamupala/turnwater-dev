@@ -13,6 +13,7 @@ ap.add_argument('--height-m', type=float, default=0); ap.add_argument('--height'
 ap.add_argument('--proportions', type=float, default=0.5)
 ap.add_argument('--african', type=float, default=1/3); ap.add_argument('--asian', type=float, default=1/3); ap.add_argument('--caucasian', type=float, default=1/3)
 ap.add_argument('--keep', default='eyes')
+ap.add_argument('--apose', action='store_true', help='keep MakeHuman A-pose (default: T-pose with its own game_engine weights)')
 a = ap.parse_args()
 D = a.data; T = D + '/targets/macrodetails/'
 
@@ -88,7 +89,49 @@ if a.height_m > 0:   # search the height slider so the body stands at the asked 
     if body_h(X) < a.height_m: lo = hs
     else: hi = hs
   X = build(hs); X *= a.height_m / body_h(X)
-P = X[vi] / 10.0; P[:, 1] -= P[:, 1].min()
+# ---- T-pose with MakeHuman's own artist weights (game_engine rig, same joint names as the game skeleton). The MH
+# A-pose hangs the forearms FORWARD (hand joint ~1.6 dm in front of the shoulder); rig.py only measures/bends the arm
+# in the side plane, so its A->T bake left the hand mesh ~0.2 m in front of the wrist bone and heat weights then put
+# the whole hand on thumb_03. Posing to T here (shortest arc per arm bone, linear blend skinning) removes both.
+R_ = json.load(open(D + '/rigs/standard/rig.game_engine.json')); WJ = json.load(open(D + '/rigs/standard/weights.game_engine.json'))['weights']
+BN = sorted(WJ); Wm = np.zeros((len(V), len(BN)), np.float32)
+for j, bn in enumerate(BN):
+  for i, w in WJ[bn]: Wm[i, j] = w
+GV = {}
+for g, f in F:
+  if g and g.startswith('joint-'): GV.setdefault(g, set()).update(i for i, _ in f)
+def J(X, cube): return X[sorted(GV[cube])].mean(0)
+def rmat(u, v):   # shortest-arc rotation taking direction u to v
+  u = u / np.linalg.norm(u); v = v / np.linalg.norm(v); c = float(u @ v); ax = np.cross(u, v); s_ = np.linalg.norm(ax)
+  if s_ < 1e-8: return np.eye(3)
+  ax /= s_; K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+  return np.eye(3) + s_ * K + (1 - c) * K @ K
+tpose = {}
+if not a.apose:
+  G = {bn: (np.eye(3), np.zeros(3)) for bn in BN}   # world-space affine per bone: p -> R p + t
+  for sd, sx in (('l', 1), ('r', -1)):
+    R, t = np.eye(3), np.zeros(3); tgt = np.array([sx, 0.0, 0.0])
+    for bn in ('upperarm', 'lowerarm', 'hand'):
+      b = R_[bn + '_' + sd]; h = R @ J(X, b['head']['cube_name']) + t; tl = R @ J(X, b['tail']['cube_name']) + t
+      Q = rmat(tl - h, tgt); R, t = Q @ R, Q @ (t - h) + h
+      kids = [bn + '_' + sd] if bn != 'hand' else [k for k in BN if k.endswith('_' + sd) and (k.startswith(('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')))]
+      for k in kids: G[k] = (R.copy(), t.copy())
+    tpose[sd] = [round(float(x), 3) for x in (J(X, R_['hand_' + sd]['head']['cube_name']))]
+  ws = Wm.sum(1, keepdims=True); Wn = np.where(ws > 0, Wm / np.maximum(ws, 1e-9), 0); rest = 1 - Wn.sum(1)
+  Y = X * rest[:, None]
+  for j, bn in enumerate(BN):
+    if not Wn[:, j].any(): continue
+    Rb, tb = G[bn]; Y += Wn[:, j:j + 1] * (X @ Rb.T + tb)
+  X = Y
+def JT(bn):
+  t = R_[bn]['tail']
+  return J(X, t['cube_name']) if 'cube_name' in t else X[t['vertex_indices']].mean(0)
+JN = {bn: [round(float(c), 4) for c in (J(X, R_[bn]['head']['cube_name']) / 10.0)] for bn in BN if 'cube_name' in R_[bn]['head']}
+JNT = {bn: [round(float(c), 4) for c in (JT(bn) / 10.0)] for bn in BN}
+P = X[vi] / 10.0; y0 = P[:, 1].min(); P[:, 1] -= y0
+for k in JN: JN[k][1] = round(JN[k][1] - y0, 4)
+for k in JNT: JNT[k][1] = round(JNT[k][1] - y0, 4)
+np.savez_compressed(os.path.splitext(a.out)[0] + '_mhw.npz', bones=np.array(BN), w=Wm[vi].astype(np.float16), pos=P.astype(np.float32))
 with open(a.out, 'w') as o:
   o.write('# MakeHuman CC0 base mesh + macro targets (tools/pipes/humans/param/mh_body.py)\n')
   for p in P: o.write('v %.5f %.5f %.5f\n' % tuple(p))
@@ -98,6 +141,6 @@ with open(a.out, 'w') as o:
     if g not in keep: continue
     if g != cur: o.write('g %s\nusemtl %s\n' % (g, 'eye' if 'eye' in g else 'skin')); cur = g
     o.write('f ' + ' '.join('%d/%d' % (remap[i] + 1, t + 1) for i, t in f) + '\n')
-json.dump({'args': vars(a), 'age_slider': age, 'height_slider': hs, 'height_m': float(P[:, 1].max()), 'verts': len(P), 'faces': len(fb)},
+json.dump({'args': vars(a), 'age_slider': age, 'height_slider': hs, 'height_m': float(P[:, 1].max()), 'verts': len(P), 'faces': len(fb), 'pose': 'A' if a.apose else 'T', 'mh_joints_objspace_m': JN, 'mh_tails_objspace_m': JNT},
           open(os.path.splitext(a.out)[0] + '.json', 'w'), indent=1)
 print('MH_BODY', a.out, 'h=%.3f' % P[:, 1].max(), 'age_slider=%.3f' % age, 'height_slider=%.3f' % hs, len(P), 'verts', len(fb), 'faces')
