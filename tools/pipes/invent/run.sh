@@ -66,7 +66,7 @@ while read id c size tris; do
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null || { echo "PACK FAIL $id $c"; continue; }
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
   # boats are photographed afloat at their empty draft (fit_vehicle's function.draft_empty_m)
-  WL=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(f.get('draft_empty_m') or '') if f.get('how')=='floats' else print('')" $d/fit/fit.json 2>/dev/null || true)
+  WL=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(f.get('draft_empty_m') or '') if f.get('how')=='floats' else print(f.get('waterline_m') or '')" $d/fit/fit.json 2>/dev/null || true)
     WC=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(1 if (f.get('held_l') or 0) > 10 else 0)" $d/fit/fit.json 2>/dev/null || echo 1); export WATER_CUT=$WC
   fg=$d/fit/${id}_bl.glb   # a travois is photographed at rest, crossing down (held up with nobody pulling it, it floats)
   if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $fg $d/fit/${id}_rest_bl.glb > $d/rest.log 2>&1 && fg=$d/fit/${id}_rest_bl.glb; fi
@@ -77,7 +77,7 @@ while read id c size tris; do
 done < $R/todo.txt
 elif [ "${RESHOOT:-0}" = 1 ]; then   # PHOTO_ONLY=1 RESHOOT=1: same models, new field shots + crops (e.g. another BACKPLATE)
   for d in $R/props/*/c*; do id=$(basename $(dirname $d)); [ -f $d/fit/${id}_bl.glb ] || continue
-    WL=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(f.get('draft_empty_m') or '') if f.get('how')=='floats' else print('')" $d/fit/fit.json 2>/dev/null || true)
+    WL=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(f.get('draft_empty_m') or '') if f.get('how')=='floats' else print(f.get('waterline_m') or '')" $d/fit/fit.json 2>/dev/null || true)
     WC=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(1 if (f.get('held_l') or 0) > 10 else 0)" $d/fit/fit.json 2>/dev/null || echo 1); export WATER_CUT=$WC
     fg=$d/fit/${id}_bl.glb; export SIDE_ON=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('side_on',''))" $R/props/$id/item.json 2>/dev/null || true)
     BPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('backplate',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$BPX" ]; then export BACKPLATE=$BPX; else unset BACKPLATE; fi

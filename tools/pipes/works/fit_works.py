@@ -289,6 +289,20 @@ try:
     m = {'wheel_r': wm['wheel_r'] * ks, 'wheel_w': wm['wheel_w'] * ks, 'bucket_depth': wm['bucket_depth'] * ks, 'buckets': wm['buckets'], 'axle_r': F['axle_r'] * ks,
          'gear_r': wm['gear_r'] * ks, 'cogs': wm['cogs'], 'lantern_r': sm['lantern_r'] * ks, 'staves': sm['staves'], 'stone_r': sm['stone_r'] * ks,
          'head_m': (2 * F['wheel_r'] + 0.1 + 0.07) * ks, 'engage_m': (yg_ + 0.13 * ks) - (yl_ - sm['lantern_r'] * ks - 0.018 * ks), 'rotor_kg': rk}
+  if form == 'timber_jetty':
+    zd_ = (F['water_depth'] + F['deck_above_water']) * ks; yq = size[1] / 2;   # midway between the middle stringers
+    hits = []; tops = []
+    for i in range(1200):   # deck cover along a line off the centre: 5 mm steps over the middle of the deck
+      x = size[0] * 0.2 + size[0] * 0.5 * i / 1199; h = ray_any(V3((x, yq, zd_ + 0.5)), V3((0, 0, -1)), 0.7)
+      ok_ = h[0] is not None and h[0].z > zd_ - 0.03; hits.append(ok_)
+      if ok_: tops.append(h[0].z)
+    run = best = 0
+    for ok_ in hits: run = 0 if ok_ else run + 1; best = max(best, run)
+    m = {'deck_l': F['deck_l'] * ks, 'deck_w': F['deck_w'] * ks, 'bent_sp': F['bent_sp'] * ks, 'pile_r': F['pile_r'] * ks,
+         'pile_free_m': (F['water_depth'] + F['deck_above_water'] - 0.5) * ks, 'stringers': F['stringers'], 'stringer_b': 0.12 * ks, 'stringer_h': 0.2 * ks,
+         'plank_w': F['plank_w'] * ks, 'plank_t': 0.05 * ks, 'headstock_span': (F['deck_w'] - 0.24) * ks, 'bollard_r': F['bollard_r'] * ks,
+         'bollard_h': F['bollard_h'] * ks, 'deck_above_water': (max(tops) if tops else 0.0) - F['water_depth'] * ks,
+         'cover': round(sum(hits) / len(hits), 3), 'max_gap': round(best * size[0] * 0.5 / 1199, 3), 'waterline_m': F['water_depth'] * ks + 0.02}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -298,7 +312,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'grind': ['grind', 'pour', 'fill'], 'climb': ['climb'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

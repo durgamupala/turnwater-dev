@@ -594,7 +594,47 @@ def water_mill():
   print('WORKS_MILL wheel R %.2f W %.2f axle z %.2f face wheel R %.2f cogs %d lantern r %.3f staves %d floor %.2f' % (R, W, zax, Rg, ncog, rl, nst, zf))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era IV timber jetty on piles
+def timber_jetty():
+  L, Wd = F['deck_l'], F['deck_w']; zw = F['water_depth']; zd = zw + F['deck_above_water']; sp = F['bent_sp']; rp = F['pile_r']
+  nb = int(round(L / sp)) + 1; xs = [-L / 2 + k * sp for k in range(nb)]; yp = Wd / 2 - 0.12
+  pile = 'oak_log'; hs = 0.24; zc = zd - 0.06 - 0.2 - hs / 2   # headstock under the stringers under the planks
+  for k, x in enumerate(xs):
+    for sy in (-1, 1):   # piles driven into the bed (model ground = bed), slightly raked, weathered dark below the tide line
+      tube([V3((x + rnd.uniform(-0.02, 0.02), sy * yp, -0.02)), V3((x, sy * (yp - 0.01), zw)), V3((x, sy * (yp - 0.02), zc + hs / 2))], rp, pile, taper=0.06, seg=12)
+    panel(V3((x, 0, zc)), (0.24, Wd + 0.2, hs), 'oak', bevel=0.08)   # headstock
+    if k % 2 == 0:   # cross bracing on every other bent, above the low water
+      zb0, zb1 = zw - 0.2, zc - hs / 2 - 0.05
+      bar(V3((x + 0.16, -yp, zb0)), V3((x + 0.16, yp, zb1)), 0.05, 'oak', sides=8)
+      bar(V3((x - 0.16, yp, zb0)), V3((x - 0.16, -yp, zb1)), 0.05, 'oak', sides=8)
+  ns = F['stringers']; ys = [-(Wd / 2 - 0.2) + j * (Wd - 0.4) / (ns - 1) for j in range(ns)]
+  for y in ys: panel(V3((0, y, zd - 0.06 - 0.1)), (L + 0.3, 0.12, 0.2), 'oak', bevel=0.08)
+  pw, gap = F['plank_w'], F['plank_gap']; npk = int((L + 0.3) / (pw + gap))
+  for k in range(npk):
+    x = -(L + 0.3) / 2 + (k + 0.5) * (pw + gap)
+    panel(V3((x, rnd.uniform(-0.03, 0.03), zd - 0.03)), (pw, Wd + rnd.uniform(-0.04, 0.04), 0.05), 'oak', yaw=rnd.uniform(-0.006, 0.006), bevel=0.12)
+  # kerb logs along both edges, bollards at the head, a ladder down to the water, a coil of rope
+  for sy in (-1, 1): panel(V3((0, sy * (Wd / 2 - 0.08), zd + 0.07)), (L + 0.2, 0.14, 0.14), 'oak', bevel=0.15)
+  xb = L / 2 - 0.5
+  for sy in (-1, 1):
+    tube([V3((xb, sy * (Wd / 2 - 0.35), zd - 0.25)), V3((xb, sy * (Wd / 2 - 0.35), zd + 0.35)), V3((xb, sy * (Wd / 2 - 0.35), zd + F['bollard_h']))], F['bollard_r'], 'oak_log', taper=0.0, seg=14, wide=1.0, tall=1.0)
+  xl = L / 2 + 0.1
+  for dy in (-0.22, 0.22): bar(V3((xl, dy, zw - 0.9)), V3((xl, dy, zd + 0.6)), 0.04, 'oak', sides=8)
+  for k in range(int((zd - zw + 0.8) / 0.3)): bar(V3((xl, -0.24, zw - 0.6 + k * 0.3)), V3((xl, 0.24, zw - 0.6 + k * 0.3)), 0.022, 'oak', sides=6)
+  rope = _mat('rope', None, 'hessian_230', 8.0, target=(0.20, 0.15, 0.09), contrast=0.7)
+  for q in range(5):
+    r_ = ring(V3((0, 0, 0)), 0.2 - q * 0.015, 0.012, rope, seg=36, rseg=6, axis='y')
+    r_.matrix_world = Matrix.Translation(V3((xb - 0.6, Wd / 2 - 0.55, zd + 0.012 + q * 0.022))) @ Matrix.Rotation(math.pi / 2, 4, 'X')
+  # no water sheet here: the photo shot puts open water at the function's waterline_m (prop_shot WATERLINE)
+  feat('bollard', 'control', V3((xb, Wd / 2 - 0.35, zd + F['bollard_h'])), reach_from='moor', tags=['bollard'], does='mooring lines are made fast round it')
+  feat('ladder', 'control', V3((xl, 0.22, zd + 0.5)), reach_from='climb', tags=['ladder'], does='climb down to a boat or the water')
+  feat('rope_coil', 'control', V3((xb - 0.6, Wd / 2 - 0.55 + 0.19, zd + 0.06)), reach_from='moor', tags=['rope'], does='a mooring line')
+  for k in range(4): USE.append(('walk', -L / 2 + 0.5 + (L - 1.0) * k / 3, 0.0, zd))
+  USE.append(('moor', xb - 0.3, 0.25, zd)); USE.append(('climb', xl - 0.4, 0.0, zd))
+  print('WORKS_JETTY %.1f x %.1f m deck %.2f m over the water, %d bents, %d planks' % (L, Wd, zd - zw, nb, npk))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -602,7 +642,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'quench_water': 0, 'sponge': 100, 'well_water': 0}
+       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'quench_water': 0, 'sponge': 100, 'well_water': 0}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

@@ -595,6 +595,23 @@
      "meal"
     ]
    }
+  },
+  "dock": {
+   "uses": [
+    "walk",
+    "moor",
+    "climb",
+    "board"
+   ],
+   "features": [
+    "bollard",
+    "ladder"
+   ],
+   "contents_any": {
+    "tool": [
+     "rope"
+    ]
+   }
   }
  },
  "brands": [

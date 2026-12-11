@@ -236,7 +236,36 @@ def water_mill(m, spec):
   if tau > tau_ok: iss.append('axle shear %.2f MPa over %.2f' % (tau / 1e6, tau_ok / 1e6))
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill}
+def timber_jetty(m, spec):
+  """m: deck_l, deck_w, bent_sp, pile_r, pile_free_m, stringers, stringer_b/h, plank_w/t, headstock_span, bollard_r,
+  bollard_h (above the deck), deck_above_water, cover, max_gap. Crowd and point loads from the design codes;
+  each member checked with the structures engine on oak's E from the matter data."""
+  S, P, _ = engines(); g = P.g0; LD = ST['loads']; rho = P.prop('oak', 'density'); E = P.prop('oak', 'youngs_modulus')
+  mor = ST['materials']['oak']['mor_pa'] / ST['safety_factor']['sawn_or_hewn_timber']
+  bt = (m['deck_w'] - 0.4) / (m['stringers'] - 1); dead = (m['plank_t'] * rho + 0.14 * 0.14 * rho * 2 / m['deck_w']) * g
+  w = (LD['crowd_pa'] + dead) * bt + m['stringer_b'] * m['stringer_h'] * rho * g
+  Is = S.rect_I(m['stringer_b'], m['stringer_h']); sig_s = S.bending_stress(S.beam_moment(w, m['bent_sp'], 'simple', 'uniform'), m['stringer_h'] / 2, Is)
+  sag = S.beam_deflection(w, m['bent_sp'], E, Is, 'simple', 'uniform')
+  Ip = S.rect_I(m['plank_w'], m['plank_t']); sig_p = S.bending_stress(S.beam_moment(LD['foot_point_n'], bt, 'simple', 'centre'), m['plank_t'] / 2, Ip)
+  bent = (LD['crowd_pa'] + dead) * m['deck_w'] * m['bent_sp'] + m['stringers'] * m['stringer_b'] * m['stringer_h'] * m['bent_sp'] * rho * g
+  Ih = S.rect_I(0.24, 0.24); sig_h = S.bending_stress(S.beam_moment(bent / m['headstock_span'], m['headstock_span'], 'simple', 'uniform'), 0.12, Ih)
+  N = bent / 2; Ipile = math.pi * m['pile_r'] ** 4 / 4; Pcr = S.euler_buckling(E, Ipile, m['pile_free_m'], 2.0)
+  Ib = math.pi * m['bollard_r'] ** 4 / 4; sig_b = S.bending_stress(LD['bollard_pull_n'] * m['bollard_h'], m['bollard_r'], Ib)
+  clear = m['deck_above_water'] - spec.get('tide_m', 0.8)
+  f = {'how': 'carries', 'engine': 'structures.beam_moment/beam_deflection/bending_stress/rect_I/euler_buckling, physics.prop(oak)',
+       'crowd_kpa': LD['crowd_pa'] / 1000, 'stringer_stress_mpa': round(sig_s / 1e6, 2), 'stringer_sag_mm': round(sag * 1000, 1), 'plank_stress_mpa': round(sig_p / 1e6, 2),
+       'headstock_stress_mpa': round(sig_h / 1e6, 2), 'allow_mpa': round(mor / 1e6, 1), 'pile_load_kn': round(N / 1e3, 1), 'pile_buckling_safety': round(Pcr / N, 1),
+       'bollard_stress_mpa': round(sig_b / 1e6, 2), 'deck_clear_high_water_m': round(clear, 2), 'cover': m['cover'], 'max_gap_m': m['max_gap'], 'waterline_m': round(m['waterline_m'], 3)}
+  iss = []
+  for nm, sg in (('stringers', sig_s), ('planks', sig_p), ('headstocks', sig_h), ('bollards', sig_b)):
+    if sg > mor: iss.append('%s stressed %.1f MPa over %.1f' % (nm, sg / 1e6, mor / 1e6))
+  if sag > m['bent_sp'] / 300: iss.append('stringers sag %.0f mm (limit span/300)' % (sag * 1000))
+  if Pcr < 3 * N: iss.append('piles buckle at %.0f kN under %.0f kN (need x3)' % (Pcr / 1e3, N / 1e3))
+  if clear < 0.4: iss.append('deck only %.2f m over high water' % clear)
+  if m['cover'] < 0.85 or m['max_gap'] > 0.03: iss.append('deck cover %.2f, gap %.3f m (need 0.85+ and <= 0.03 for heels and hooves)' % (m['cover'], m['max_gap']))
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)
