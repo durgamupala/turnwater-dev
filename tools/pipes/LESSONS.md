@@ -268,3 +268,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: the physics gate allowed any joined parts to overlap, so bolts, axles and pressed cores sat INSIDE solid meshes (no hole) and tripod legs sank 25 mm into the head they are tied to; world_rules solids caught the legs (meshes over 200 verts) but would miss small bolts by luck of vertex count.
   Fix: physics_gate allows overlap only for joinery that cuts (pin/bolt/rivet/peg/hinge/press/thread/wedge/mortar/fused); tied/glued/soldered/resting parts may sink at most 3 mm. build.py boolean-drills every fastener's bore and every socket (smaller part cut out of the larger) and pushes liquids aside. Rod ends are rounded like the gate's capsule (flat ends floated 16 mm).
 - CPU runs of world_rules without a Blender install: minds/bpy_blender.sh gives the `blender -b -P script --` command line on a pip bpy python (BLENDER_CMD=that script, BPY_PYTHON=the python).
+
+## Span shots: rock must be under the landing in the picture, not just in plan (highward, 11 Dec)
+- Problem: the glass bridge's lens-side landing sat in front of the valley plate (looked pasted, paste focus x3, base 16% broken).
+- Cause: GAP seated the cliff by the rock under the landing's footprint, but the scan's face was turned toward the lens, so the rock at landing level ended behind the landing; the cliff foot far below counted as "in front". 2k cliff textures scaled ~2x read soft.
+- Fix: prop_shot GAP shifts each cliff along the cross axis until rock AT LANDING LEVEL reaches GAP_FRONT (3 m) past the lens-side edge; cliff scans load at GAP_RES (4k); GAP_RUBBLE scanned stones (namaqualand_stones_01) dropped on the cliff at the landing feet (ray-cast on the cliff only: the bounce plane sits in the way).
+- Still open: paste_gate 'span' focus/base-edge read the dark under-bridge shadow; a real-scan span control is needed before changing that gate.
