@@ -135,6 +135,10 @@ for j in A['joints']:
   oth = [jj for jj in A['joints'] if jj is not j and jj['kind'] == 'lashing' and cd['id'] in (jj['a'], jj['b'])]
   if oth and X['shape'] not in ('rod', 'tube'):
     X2 = spec_p[oth[0]['b'] if oth[0]['a'] == cd['id'] else oth[0]['a']]
+    if X2['shape'] not in ('rod', 'tube'): continue   # a rope run from one part to a load (drum -> hook): keep its drawn path, it is not a binding
+  elif oth:
+    X2 = spec_p[oth[0]['b'] if oth[0]['a'] == cd['id'] else oth[0]['a']]
+    if X2['shape'] not in ('rod', 'tube', 'cord') and len(cd.get('pts', [])) >= 3: continue   # same, wound end on a rod (kovaru rope on its drum)
     if X2['shape'] in ('rod', 'tube'): j['self'] = True; X, j = X2, oth[0]   # this joint is bound by the same cord, wound on the rod
   if X['shape'] == 'disc':   # a binding round a wheel's rim (a cord tyre): turns laid across the rim's width
     ax_ = v(X.get('axis', (0, 1, 0))).normalized(); u_ = ax_.orthogonal().normalized(); w_ = ax_.cross(u_); c_ = v(X['c']); rr = X['r'] + cd['r'] * 0.2; tn = 4; n_ = 48 * tn + 1
@@ -145,6 +149,12 @@ for j in A['joints']:
   if X['shape'] in ('rod', 'tube'): z0, z1 = lo3[2] + X['r'] + cd['r'], hi3[2] - X['r'] - cd['r']   # a pole is bound right at its end, where the other part sits
   zm = min(max(j['at'][2], z0), z1); hz = min((z1 - z0) / 2, 0.1); z0, z1 = max(z0, zm - hz), min(z1, zm + hz)
   tn = max(3, min(8, int((z1 - z0) / max(cd["r"] * 4, 0.004)))); n_ = 24 * tn + 1   # 24 points a turn: fewer cut chords into the part
+  if X['shape'] in ('rod', 'tube') and abs((v(X['p1']) - v(X['p0'])).normalized().z) < 0.9:   # a lying or slanted pole: turns round ITS axis, at the joint
+    a0, a1 = v(X['p0']), v(X['p1']); L_ = (a1 - a0).length; ax_ = (a1 - a0) / L_; u_ = ax_.orthogonal().normalized(); w_ = ax_.cross(u_)
+    tj = min(max((v(j['at']) - a0).dot(ax_), X['r'] + cd['r']), L_ - X['r'] - cd['r']); hw = min(0.1, L_ / 2); t0, t1 = max(0.0, tj - hw), min(L_, tj + hw)
+    tn = max(3, min(8, int((t1 - t0) / max(cd['r'] * 4, 0.004)))); n_ = 24 * tn + 1; rr = X['r'] + cd['r'] * 0.2
+    cd['pts'] = [list(a0 + ax_ * (t0 + (t1 - t0) * i / (n_ - 1)) + (u_ * math.cos(2 * math.pi * tn * i / (n_ - 1)) + w_ * math.sin(2 * math.pi * tn * i / (n_ - 1))) * rr) for i in range(n_)]
+    j['self'] = True; j['at'] = list(a0 + ax_ * tj); cd['wound'] = True; cd['wound_on'] = X['id']; continue
   if X['shape'] in ('bowl', 'rod', 'tube'):   # round: just outside the faceted outer face (a bowl's wall grows outward)
     rr = (hi3[0] - lo3[0]) / 2 + (X.get('wall', 0.01) if X['shape'] == 'bowl' and A.get('bowl_c') != 'base' else 0.0) + cd['r'] * 0.2   # pressed onto the facets: in contact all round
     cd['pts'] = [[cx + rr * math.cos(2 * math.pi * tn * i / (n_ - 1)), cy + rr * math.sin(2 * math.pi * tn * i / (n_ - 1)), z0 + (z1 - z0) * i / (n_ - 1)] for i in range(n_)]
@@ -238,6 +248,9 @@ for j in A['joints']:
   if pr_ and pr_['shape'] == 'ring': pr_, pa_ = pa_, pr_
   if pr_ and pr_['shape'] == 'disc': pr_, pa_ = pa_, pr_
   if pr_ and pa_ and pr_['shape'] == 'rod' and pa_['shape'] == 'disc':   # a solid wheel already has its bore: only seat the fixing on it
+    a0_, a1_ = v(pr_['p0']), v(pr_['p1']); cc_ = v(pa_['c']); rx_ = v(pa_.get('axis', (0, 1, 0))).normalized()
+    through = ((a0_ - cc_).dot(rx_)) * ((a1_ - cc_).dot(rx_)) < 0 and pr_['r'] < 0.5 * pa_['r']
+    if not through: continue   # a disc set against a thick rod's end (a drum's flange), not a wheel on an axle: the joint stays as drawn
     c_ = v(pa_['c']); rax = v(pa_.get('axis', (0, 1, 0))).normalized(); w2 = rax.cross(rax.orthogonal().normalized())
     if j['kind'] == 'peg': j['at'] = list(c_ + w2 * (pr_['r'] + 0.01)); j['axis'] = list(w2)   # through the wheel's hub and the axle
     elif j['kind'] == 'lashing' and not j.get('self'): j['at'] = list(c_ + rax * (pa_['t'] / 2 + 0.012)); j['width'] = 0.02
@@ -350,7 +363,7 @@ def _xform_spec(T4, ids=None):   # later steps (lashings, motion checks) read th
       if q.get(k_) is not None: q[k_] = list(T4 @ V3(q[k_]))
     if q.get('pts'): q['pts'] = [list(T4 @ V3(x)) for x in q['pts']]
     if q.get('axis'): q['axis'] = list((T4.to_3x3() @ V3(q['axis'])).normalized())
-def _rest():
+def _rest(whole=False):
   import numpy as _np
   # the heaviest rigid group comes to rest; loose things (not joined to it) are set down again afterwards
   bpy.context.view_layer.update(); G_ = _groups()
@@ -358,21 +371,25 @@ def _rest():
     me = o.data; me.calc_loop_triangles(); M = o.matrix_world
     return abs(sum((M @ me.vertices[t.vertices[0]].co).dot((M @ me.vertices[t.vertices[1]].co).cross(M @ me.vertices[t.vertices[2]].co)) for t in me.loop_triangles) / 6)
   def gm(g): return sum(_v(o) * dens(spec_p.get(i, {}).get('material', 'wood')) for i in g for o in built.get(i, []))
-  main_ = max(G_, key=gm); obs_ = [(pid, o) for pid, os_ in built.items() if pid in main_ for o in os_]
+  main_ = set().union(*G_) if whole else max(G_, key=gm); obs_ = [(pid, o) for pid, os_ in built.items() if pid in main_ for o in os_]
   jin = [j for j in A['joints'] if j['a'] in main_ and j['b'] in main_]
-  P = []; cw = _np.zeros(3); mw_ = 0.0; cu = _np.zeros(3); vu = 0.0
+  P = []; cw = _np.zeros(3); mw_ = 0.0; TR = []
   for pid, o in obs_:
     M = o.matrix_world; me = o.data; me.calc_loop_triangles(); X = _np.array([(M @ x.co)[:] for x in me.vertices], float)
     if not len(X): continue
-    P.append(X[::max(1, len(X) // 1500)])
+    P.append(X)
     if not len(me.loop_triangles): continue
     Tt = _np.array([t.vertices[:] for t in me.loop_triangles]); a_, b_, c_ = X[Tt[:, 0]], X[Tt[:, 1]], X[Tt[:, 2]]
     v6 = _np.einsum('ij,ij->i', a_, _np.cross(b_, c_)); V_ = v6.sum() / 6
     if abs(V_) < 1e-9: continue
     cen = ((a_ + b_ + c_) * v6[:, None]).sum(0) / (4 * v6.sum()); m_ = abs(V_) * dens(spec_p.get(pid, {}).get('material', 'wood')) * (spec_p.get(pid, {}).get('weave_fill') or 1)
-    cw += cen * m_; mw_ += m_; cu += cen * abs(V_); vu += abs(V_)
+    cw += cen * m_; mw_ += m_; TR.append((a_, b_, c_))
   if not P or mw_ <= 0: return 0.0, None
-  P = _np.vstack(P); coms = [cw / mw_, cu / vu]; Rt = _np.eye(3); turned = 0.0
+  # the uniform COM exactly as qa/world_rules.py measures it (signed-volume centroid, area centroid for open shells)
+  a_ = _np.vstack([t[0] for t in TR]); b_ = _np.vstack([t[1] for t in TR]); c_ = _np.vstack([t[2] for t in TR]); v6 = _np.einsum('ij,ij->i', a_, _np.cross(b_, c_))
+  if abs(v6.sum()) > 1e-9 and abs(v6.sum()) / (_np.abs(v6).sum() + 1e-12) > 0.5: cu_ = ((a_ + b_ + c_) * v6[:, None]).sum(0) / (4 * v6.sum())
+  else: ar = _np.linalg.norm(_np.cross(b_ - a_, c_ - a_), axis=1); cu_ = ((a_ + b_ + c_) / 3 * ar[:, None]).sum(0) / ar.sum()
+  P = _np.vstack(P); coms = [cw / mw_, cu_]; Rt = _np.eye(3); turned = 0.0
   def hull2(Q):
     Q = sorted(set(map(tuple, _np.round(Q, 4))))
     if len(Q) < 3: return Q
@@ -385,7 +402,7 @@ def _rest():
       up.append(q)
     return lo[:-1] + up[:-1]
   for it_ in range(24):
-    z0 = P[:, 2].min(); H = hull2(P[P[:, 2] < z0 + 0.003][:, :2]); worst = None
+    z0 = P[:, 2].min(); H = hull2(P[P[:, 2] < z0 + 0.01][:, :2]); worst = None
     for c in coms:
       c2 = c[:2]; h_ = max(c[2] - z0, 1e-4)
       if len(H) >= 3:
@@ -429,6 +446,8 @@ def _rest():
       _settle()
   bpy.context.view_layer.update(); return round(turned, 1), [round(float(x), 3) for x in coms[0]]
 rest_turn, rest_com = (0.0, None) if planted else _rest()
+if not planted and len(_groups()) > 1:   # loose things piled on it: the whole pile must also stand (they tip together)
+  t2_, c2_ = _rest(whole=True); rest_turn = round(rest_turn + t2_, 1); rest_com = c2_ or rest_com
 if rest_turn: print('ASM_REST turned %.1f deg to a stable footprint, com %s' % (rest_turn, rest_com))
 if os.environ.get('ASM_DEBUG'):
   for pid_, os_ in built.items():
@@ -543,6 +562,7 @@ for f in fast_rec:
     if not touch(built[f['a']], built[f['b']]): issues.append('joint %s: %s' % (f['joint'], 'the binding cord does not grip its part' if f['kind'] == 'lashing' else 'glued faces do not meet'))
     continue
   for side in ('a', 'b'):
+    if os.environ.get('ASM_DEBUG') and not touch(fast_objs[f['joint']], built[f[side]]): print('ASM_FAST', f['joint'], [[round(min((o.matrix_world @ x.co)[k] for o in fast_objs[f['joint']] for x in o.data.vertices), 3) for k in range(3)], [round(max((o.matrix_world @ x.co)[k] for o in fast_objs[f['joint']] for x in o.data.vertices), 3) for k in range(3)]])
     if not touch(fast_objs[f['joint']], built[f[side]]): issues.append('joint %s: %s does not reach part %s' % (f['joint'], f['kind'], f[side]))
   if f['kind'] in ('bolt', 'pin', 'axle', 'rivet', 'peg') and f['grip_m'] < 0.002: issues.append('joint %s: nothing for the %s to pass through (grip %.1f mm)' % (f['joint'], f['kind'], f['grip_m'] * 1000))
 ids = [p['id'] for p in A['parts']]; adj = {i: set() for i in ids}
