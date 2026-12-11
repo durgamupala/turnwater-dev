@@ -102,7 +102,28 @@ def kick_wheel(m, spec):
   if not 0.1 <= m['foot_reach_m'] <= 0.5: iss.append('flywheel rim %.2f m from the seat front: the foot cannot kick it (0.1-0.5)' % m['foot_reach_m'])
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel}
+def wattle_fence(m, spec):
+  """m: height_m, stake_r, stake_sp, solidity (woven share of the panel), gate_clear_m, gate_kg. Wind on the woven
+  panel bends each stake at the ground (cantilever, uniform load); the gate must let a person with a load through."""
+  S, P, _ = engines(); rho_a = P.air_density(288.15); v = spec.get('design_wind_ms', 25.0)
+  q = 0.5 * rho_a * v ** 2; w = q * 1.2 * m['solidity'] * m['stake_sp']   # N per metre of stake height (Cd 1.2 for a porous panel)
+  I = math.pi * (2 * m['stake_r']) ** 4 / 64; c = m['stake_r']
+  M = S.beam_moment(w, m['height_m'], 'cantilever', 'uniform'); sig = S.bending_stress(M, c, I)
+  mor = ST['materials']['pine']['mor_pa']; sf = ST['safety_factor']['natural_round_timber']
+  E = P.prop('pine', 'youngs_modulus'); d = S.beam_deflection(w, m['height_m'], E, I, 'cantilever', 'uniform')
+  f = {'how': 'stands', 'engine': 'physics.air_density + prop(pine E), structures.beam_moment/bending_stress/beam_deflection (cantilever stakes)',
+       'design_wind_ms': v, 'solidity': round(m['solidity'], 2), 'stake_stress_mpa': round(sig / 1e6, 2), 'allowable_mpa': round(mor / sf / 1e6, 2),
+       'top_sway_mm': round(d * 1000, 1), 'height_m': round(m['height_m'], 2), 'gate_clear_m': round(m['gate_clear_m'], 2), 'gate_kg': round(m['gate_kg'], 1),
+       'note': 'hazel is not in the engines yet: pine strength and stiffness used (green pine is weaker, so conservative)'}
+  iss = []
+  if sig > mor / sf: iss.append('stakes overstressed in a %d m/s wind: %.1f MPa (allowable %.1f)' % (v, sig / 1e6, mor / sf / 1e6))
+  if m['solidity'] < 0.6: iss.append('panel only %.0f%% woven: it does not keep animals in' % (m['solidity'] * 100))
+  if not 0.9 <= m['height_m'] <= 1.6: iss.append('fence %.2f m high (a stock fence is 0.9-1.6 m)' % m['height_m'])
+  if m['gate_clear_m'] < 0.85: iss.append('gate opening %.2f m: a person with a load needs 0.85 m' % m['gate_clear_m'])
+  if m['gate_kg'] > 40: iss.append('gate weighs %.0f kg: too heavy to swing on rawhide hinges' % m['gate_kg'])
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

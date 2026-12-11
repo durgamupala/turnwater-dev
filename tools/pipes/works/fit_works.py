@@ -118,8 +118,10 @@ for mv in side['movers']:
   if o is None: continue
   piv = P_(mv['pivot']); base_ = contacts(o, Matrix()) or set(); jams = []
   if mv['motion'] == 'rotate':
-    steps = [Matrix.Translation(piv) @ Matrix.Rotation(math.radians(d), 4, V3(mv['axis'])) @ Matrix.Translation(-piv) for d in range(10, 360, 10)]
-    labels = ['%d deg' % d for d in range(10, 360, 10)]
+    r0_, r1_ = mv.get('range_deg', [0, 360])   # gates and doors swing through their range only
+    degs = [d for d in range(int(r0_), int(r1_) + 1, 10) if d % 360] if 'range_deg' in mv else list(range(10, 360, 10))
+    steps = [Matrix.Translation(piv) @ Matrix.Rotation(math.radians(d), 4, V3(mv['axis'])) @ Matrix.Translation(-piv) for d in degs]
+    labels = ['%d deg' % d for d in degs]
   else:   # slide: a path of offsets (lift off the wall, swing over the shaft, lower)
     path = [V3(p) * ks for p in mv.get('path', [])] or [V3(mv['axis']) * min(mv.get('travel_m', 0.5), 0.6)]
     pts = [V3()]; steps = []; labels = []
@@ -240,6 +242,17 @@ try:
     hd = next((f for f in feat_rep if f['name'] == 'wheelhead'), None); seat = upoint('sit'); piv = P_(wm['pivot'])
     m = {'I_kgm2': I, 'rotor_kg': kg, 'pivot_r': F['shaft_r'] * ks * 0.67, 'shaft_r': F['shaft_r'] * ks, 'head_top_m': hd['pos_m'][2] if hd else 0.0,
          'seat_m': seat.z if seat else 0.0, 'foot_reach_m': (piv.x - F['fly_r'] * ks) - (seat.x + 0.16) if seat else 9.0}
+  if form == 'wattle_fence':
+    gm = next(x for x in side['movers'] if x['name'] == 'gate'); piv = P_(gm['pivot'])
+    panel = [v for v in Vs if v.x < piv.x - 0.15]; Hm = max(v.z for v in panel)
+    hits = tot = 0   # solidity: horizontal rays through the woven panel
+    for i in range(40):
+      for k in range(30):
+        x = 0.05 + (piv.x - 0.3) * i / 39; z = 0.1 + (Hm - 0.2) * k / 29; tot += 1
+        if bvh.ray_cast(V3((x, -1.0, z)), V3((0, 1, 0)), 2.0)[0] is not None: hits += 1
+    gb = [v for v in movers['gate'][0].data.vertices]; gx = [ (movers['gate'][0].matrix_world @ v.co).x for v in gb]
+    m = {'height_m': Hm, 'panel_l_m': piv.x, 'stakes': len(range(int(F['panel_l'] / F['stake_sp']) + 1)), 'stake_r': F['stake_r'] * ks, 'stake_sp': F['stake_sp'] * ks,
+         'solidity': hits / tot, 'gate_clear_m': (max(gx) - min(gx)) - 0.06, 'gate_kg': mesh_kg_I(movers['gate'][0], gm['axis'], gm)[0]}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -249,7 +262,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

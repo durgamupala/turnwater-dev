@@ -42,6 +42,8 @@ def box_r(lo, hi): return {'box': [V3(lo), V3(hi)]}
 FIELD = [_mat('field_a', None, 'rock_boulder_dry', 0.9, target=(0.25, 0.23, 0.20)), _mat('field_b', None, 'rock_face_03', 1.2, target=(0.21, 0.20, 0.18)),
          _mat('field_c', None, 'rock_boulder_dry', 0.9, target=(0.27, 0.24, 0.19)), _mat('field_d', None, 'rock_face_03', 1.2, target=(0.18, 0.17, 0.15))]
 MOSS = _mat('field_moss', None, 'mossy_rock', 1.0, target=(0.15, 0.17, 0.11))
+# hazel rods for wattle: smooth grey-brown bark (bark scan greyed to the rods' own colour, fine scale)
+_mat('hazel', None, 'bark_brown_02', 6.0, target=(0.16, 0.12, 0.085), contrast=0.8); _mat('hazel_b', None, 'bark_brown_02', 6.0, target=(0.12, 0.10, 0.075), contrast=0.8)
 def stone(c, size, yaw=0.0, mat=None):
   """one rough field stone (craft.block, faceted, canted) with its centre at c (x, y) sitting on z = c.z"""
   # built in bmesh with no operators: craft.block's edit-mode ops sometimes hit another active object (11 Dec: bridge
@@ -222,7 +224,51 @@ def kick_wheel():
   print('WORKS_KICK flywheel R %.2f t %.2f head z %.2f seat z %.2f' % (Rf, tf, zh, zs))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era II wattle fence with a hurdle gate
+def wattle_fence():
+  Lp = F['panel_l']; H = F['height_m']; sp = F['stake_sp']; rs_ = F['stake_r']; rw = F['withy_r']; gw = F['gate_w']; rp = F['post_r']
+  xs = [k * sp for k in range(int(Lp / sp) + 1)]
+  for x in xs: tube([V3((x + rnd.uniform(-0.01, 0.01), rnd.uniform(-0.01, 0.01), 0.0)), V3((x, 0, H * 0.5)), V3((x + rnd.uniform(-0.02, 0.02), rnd.uniform(-0.015, 0.015), H + rnd.uniform(0.02, 0.08)))], rs_, 'pine_log', taper=0.2, seg=8)
+  def weave(x0, x1, stakes, z, k, mat, r_):
+    """one withy row woven in and out of the stakes (alternating side per stake and per row)"""
+    pts = []
+    for i, x in enumerate(stakes):
+      side = 1 if (i + k) % 2 == 0 else -1
+      pts.append(V3((x, side * (rs_ + r_) * 0.95, z + rnd.uniform(-0.004, 0.004))))
+      if i < len(stakes) - 1: pts.append(V3(((x + stakes[i + 1]) / 2, 0, z)))
+    pts[0] = V3((x0, pts[0].y, z)); pts[-1] = V3((x1, pts[-1].y, z))
+    tube(pts, r_ * rnd.uniform(0.9, 1.15), mat, taper=0.1, seg=6)
+  z = 0.08; k = 0
+  while z < H - 0.04:
+    weave(-0.04, Lp + 0.03, xs, z, k, rnd.choice(('hazel', 'hazel', 'hazel_b')), rw); z += 1.75 * rw * rnd.uniform(0.95, 1.08); k += 1   # rods beaten down tight on each other
+  # gate posts: stout, set deeper, a little taller
+  xh, xl = Lp + 0.12, Lp + 0.12 + 2 * rp + gw + 0.04
+  for x in (xh, xl): tube([V3((x, 0, 0)), V3((x, 0, (H + 0.15) / 2)), V3((x, 0, H + 0.15))], rp, 'oak_log', taper=0.12, seg=10)
+  bar(V3((Lp - 0.02, 0, H * 0.35)), V3((xh, 0, H * 0.35)), 0.025, 'pine', sides=7)   # the panel tied back to the hinge post
+  lash(V3((xh - rp * 0.6, 0, H * 0.35)), V3((1, 0, 0)), 0.03)
+  # hurdle gate: two uprights, top and bottom rails, woven body, a diagonal brace (hinge side low to latch side high)
+  g0, g1 = xh + rp + 0.02, xl - rp - 0.02; gz0, gz1 = 0.06, H - 0.02
+  for x in (g0 + 0.03, g1 - 0.03): tube([V3((x, 0, gz0)), V3((x, 0, (gz0 + gz1) / 2)), V3((x, 0, gz1))], 0.03, 'oak', taper=0.0, seg=8)
+  for zz in (gz0 + 0.05, gz1 - 0.04): tube([V3((g0, 0.035, zz)), V3(((g0 + g1) / 2, 0.035, zz)), V3((g1, 0.035, zz))], 0.025, 'oak', taper=0.0, seg=8)
+  tube([V3((g0 + 0.05, -0.035, gz0 + 0.08)), V3(((g0 + g1) / 2, -0.035, (gz0 + gz1) / 2)), V3((g1 - 0.05, -0.035, gz1 - 0.08))], 0.022, 'oak', taper=0.0, seg=8)
+  gst = [g0 + 0.03 + q * (g1 - g0 - 0.06) / 4 for q in range(5)]
+  for q in gst[1:-1]: tube([V3((q, 0, gz0 + 0.05)), V3((q, 0, gz1 - 0.04))], 0.014, 'hazel', taper=0.0, seg=6)
+  z = gz0 + 0.1; k = 0
+  while z < gz1 - 0.1:
+    weave(g0 + 0.01, g1 - 0.01, gst, z, k, rnd.choice(('hazel', 'hazel_b')), rw * 0.9); z += 1.75 * rw * 0.9 * rnd.uniform(0.95, 1.08); k += 1
+  # rawhide loop hinges round the hinge post and the gate upright; a rope loop latch dropped over the latch post
+  for zz in (gz0 + 0.12, gz1 - 0.1): lash(V3((xh + rp * 0.4, 0, zz)), V3((0, 0, 1)), rp * 1.05)
+  rope = _mat('rope', None, 'hessian_230', 8.0, target=(0.20, 0.15, 0.09), contrast=0.7)
+  ring(V3((xl, 0, H - 0.05)), rp + 0.015, 0.01, rope, seg=28, rseg=5, axis='y').matrix_world = Matrix.Translation(V3((xl, 0, H - 0.05))) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Translation(-V3((xl, 0, H - 0.05)))
+  feat('latch', 'control', V3((xl, 0, H - 0.05)), reach_from='gate', tags=['latch'], does='a rope loop lifted off the latch post to open the gate')
+  feat('gate', 'openable', V3(((g0 + g1) / 2, 0, H / 2)), hinge=[0, 0, 1], reach_from='gate', tags=['gate'], does='swings on rawhide hinges to let people and animals through')
+  mover('gate', 'rotate', (0, 0, 1), (xh, 0, 0), [box_r((g0 - 0.015, -0.07, 0.03), (g1 + 0.015, 0.07, gz1 + 0.04))], 'open', reach_from='gate', range_deg=[-100, 100], journal_r=rp * 1.2,
+        flex=[box_r((xl - rp - 0.03, -0.05, H - 0.09), (xl + rp + 0.03, 0.05, H - 0.01))])
+  USE.append(('gate', (g0 + g1) / 2 + 0.15, -0.55, 0.0)); USE.append(('gate_far', (g0 + g1) / 2, 0.6, 0.0))
+  print('WORKS_FENCE panel %.2f m, gate %.2f m clear, height %.2f' % (Lp, g1 - g0, H))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -230,7 +276,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'clay': DENS.get('clay', 1800), 'sponge': 100, 'well_water': 0}
+       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'sponge': 100, 'well_water': 0}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

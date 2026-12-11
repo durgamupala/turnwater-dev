@@ -1,0 +1,63 @@
+{
+ "id": "era2_wattle_fence",
+ "name": "wattle fence with a hurdle gate",
+ "size": 4.0,
+ "tris": 80000,
+ "prompt": "an ancient wattle fence: hazel rods woven in and out of upright stakes driven into the ground, about waist to chest high, joined to a stout oak gate post, a woven hurdle gate hung on rawhide loops with a rope loop latch over the far post, no metal, weathered grey-brown rods, uneven hand work",
+ "avoid": [
+  "metal",
+  "nails",
+  "wire",
+  "paint",
+  "a garden decoration",
+  "sawn boards"
+ ],
+ "photo": {
+  "query": "wattle fence | woven hazel hurdle fence",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "infrastructure",
+  "item_type": "fence",
+  "form": "wattle_fence",
+  "bbox_m": [
+   3.9,
+   0.2,
+   1.25
+  ],
+  "panel_l": 2.7,
+  "height_m": 1.15,
+  "stake_sp": 0.45,
+  "stake_r": 0.03,
+  "withy_r": 0.011,
+  "gate_w": 0.95,
+  "post_r": 0.07,
+  "wood": "pine",
+  "density": 650,
+  "mass_kg": 70.0,
+  "payload_kg": 0.0,
+  "design_wind_ms": 25.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  }
+ },
+ "engine": {
+  "need": "enclosure",
+  "kind": "fence",
+  "name": "wattle fence",
+  "materials": {
+   "pine": {
+    "cells": 2,
+    "density": 500
+   },
+   "oak": {
+    "cells": 1,
+    "density": 750
+   }
+  }
+ }
+}
