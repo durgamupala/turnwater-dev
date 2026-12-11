@@ -67,7 +67,8 @@
    "density": 2600,
    "control": "boulder_01",
    "shot": "field",
-   "gen": "assemble:quern"
+   "gen": "assemble:quern",
+   "field_elev": 35
   },
   {
    "id": "firewood",

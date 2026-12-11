@@ -80,7 +80,9 @@ done
 mkdir -p $R/final/shots
 for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb)
   $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_studio.png late_afternoon 640 studio > /dev/null 2>&1
-  $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1
+  ev=$(python3 -c "import json;print(next((str(p.get('field_elev','')) for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'),''))")   # props.json field_elev: things photographed from above (querns, hearths)
+  if [ -n "$ev" ]; then CAM_ELEV=$ev $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1
+  else $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1; fi
 done
 # controls: a REAL scanned object of the same kind (Poly Haven CC0) through the same shot. If the control fails the
 # image-stat checks, the shot/renderer is off, not the asset (10 Dec: every prop read low-contrast vs museum photos)
