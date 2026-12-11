@@ -576,6 +576,25 @@
      "rope sling"
     ]
    }
+  },
+  "mill": {
+   "uses": [
+    "grind",
+    "pour",
+    "climb",
+    "open"
+   ],
+   "features": [
+    "hopper",
+    "wheel",
+    "sluice"
+   ],
+   "contents_any": {
+    "tool": [
+     "grain",
+     "meal"
+    ]
+   }
   }
  },
  "brands": [

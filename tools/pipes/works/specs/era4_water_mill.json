@@ -1,0 +1,94 @@
+{
+ "id": "era4_water_mill",
+ "name": "overshot water mill works",
+ "size": 5.67,
+ "tris": 110000,
+ "prompt": "the working parts of a medieval overshot water mill in the open: a wooden water wheel about two and a half metres across with buckets between two shrouds, a plank flume on trestles bringing the stream over its top, the wheel's oak axle on stone piers turning a cogged face wheel that drives a lantern pinion and an upright shaft, a timber stone floor on oak posts carrying a pair of granite millstones under a wooden hopper of grain, a ladder, a sack of meal, no iron, weathered oak",
+ "avoid": [
+  "steel",
+  "a modern turbine",
+  "paint",
+  "a house",
+  "a windmill",
+  "a waterfall"
+ ],
+ "photo": {
+  "query": "overshot water wheel | mill water wheel wooden",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "engine": {
+  "need": "meal",
+  "kind": "mill",
+  "name": "overshot water mill",
+  "materials": {
+   "oak": {
+    "cells": 4,
+    "density": 750
+   },
+   "granite": {
+    "cells": 1,
+    "density": 2700
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "mill",
+  "form": "water_mill",
+  "bbox_m": [
+   5.67,
+   2.94,
+   3.65
+  ],
+  "wheel_r": 1.2,
+  "wheel_w": 0.7,
+  "wheel_clear": 0.3,
+  "axle_r": 0.15,
+  "bucket_depth": 0.28,
+  "buckets": 32,
+  "bucket_lean": 25,
+  "gear_y": 0.93,
+  "gear_r": 0.75,
+  "cogs": 36,
+  "lantern_r": 0.172,
+  "staves": 9,
+  "floor_z": 2.5,
+  "stone_r": 0.5,
+  "stone_t": 0.16,
+  "hopper_r": 0.25,
+  "flume_l": 3.4,
+  "flow_m3_s": 0.06,
+  "meal_min_kg_h": 15,
+  "wood": "oak",
+  "density": 750,
+  "mass_kg": 3150.0,
+  "payload_kg": 40.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "contents": [
+   {
+    "id": "mill_grain",
+    "name": "grain in the hopper",
+    "kind": "tool",
+    "uses": [
+     "pour",
+     "grind"
+    ]
+   },
+   {
+    "id": "mill_meal",
+    "name": "sack of meal",
+    "kind": "tool",
+    "uses": [
+     "fill",
+     "carry"
+    ]
+   }
+  ]
+ }
+}

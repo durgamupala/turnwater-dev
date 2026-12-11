@@ -202,7 +202,36 @@ def treadwheel_crane(m, spec):
   if not 0.02 <= v_rope <= 0.3: iss.append('the load rises at %.3f m/s' % v_rope)
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane}
+def water_mill(m, spec):
+  """m: wheel_r, wheel_w, bucket_depth, buckets, axle_r, gear_r, cogs, lantern_r, staves, stone_r, head_m, engage_m,
+  rotor_kg. The machines engine gives the water's power for an overshot wheel and the gear train; the stones'
+  output is the shaft power over the energy that grinding takes; the first law is checked."""
+  S, P, _ = engines(); import importlib; Mc = importlib.import_module('engines.machines'); g = P.g0
+  Q = spec['flow_m3_s']; H = m['head_m']; wp = Mc.water_power(Q, H, 'overshot', g=g)
+  rpm_w = ST['milling']['rim_speed_m_s'] / (2 * math.pi * m['wheel_r']) * 60
+  gt = Mc.gear_train([(m['cogs'], m['staves'])]); rpm_s = rpm_w * gt['speed_ratio']; P_st = wp['shaft_W'] * gt['efficiency']
+  bk_v = m['bucket_depth'] * m['wheel_w'] * 2 * math.pi * (m['wheel_r'] - m['bucket_depth'] / 2) / m['buckets'] * 0.7   # leaning boards hold ~70% of the cell
+  fill = Q / (m['buckets'] * rpm_w / 60) / bk_v
+  meal = P_st / ST['milling']['grind_wh_per_kg']   # kg/h
+  T = wp['shaft_W'] / (rpm_w * 2 * math.pi / 60); tau = 16 * T / (math.pi * (2 * m['axle_r']) ** 3); tau_ok = ST['materials']['oak']['shear_pa'] / ST['safety_factor']['sawn_or_hewn_timber']
+  p_cog = 2 * math.pi * m['gear_r'] / m['cogs']; p_st = 2 * math.pi * m['lantern_r'] / m['staves']
+  water_in = 1000 * g * Q * H; edge = 2 * math.pi * m['stone_r'] * rpm_s / 60
+  f = {'how': 'grinds', 'engine': 'machines.water_power(overshot), machines.gear_train, machines.check_no_free_work, physics.g0',
+       'flow_m3_s': Q, 'head_m': round(H, 2), 'water_power_w': round(water_in), 'wheel_shaft_w': round(wp['shaft_W']), 'wheel_rpm': round(rpm_w, 1),
+       'gear_ratio': round(gt['speed_ratio'], 2), 'stone_rpm': round(rpm_s, 1), 'stone_edge_m_s': round(edge, 2), 'power_at_stones_w': round(P_st),
+       'meal_kg_per_h': round(meal, 1), 'bucket_fill': round(fill, 2), 'axle_torque_nm': round(T), 'axle_shear_mpa': round(tau / 1e6, 2),
+       'cog_pitch_m': round(p_cog, 3), 'stave_pitch_m': round(p_st, 3), 'engage_m': round(m['engage_m'], 3)}
+  iss = []
+  if not Mc.check_no_free_work(water_in, P_st): iss.append('the stones would get more power than the water gives')
+  if fill > ST['milling']['bucket_fill_max']: iss.append('buckets %.0f%% full: they spill before the bottom' % (fill * 100))
+  if meal < spec.get('meal_min_kg_h', 15): iss.append('only %.0f kg of meal an hour' % meal)
+  if not 25 <= rpm_s <= 150: iss.append('stones turn at %.0f rpm (25-150 grinds)' % rpm_s)
+  if abs(p_cog / p_st - 1) > 0.1: iss.append('cog pitch %.3f m vs stave pitch %.3f m: the gears do not mesh' % (p_cog, p_st))
+  if not 0.02 <= m['engage_m'] <= 0.07: iss.append('cogs reach %.3f m past the staves (0.02-0.07 meshes)' % m['engage_m'])
+  if tau > tau_ok: iss.append('axle shear %.2f MPa over %.2f' % (tau / 1e6, tau_ok / 1e6))
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

@@ -13,7 +13,8 @@
   },
   "oak": {
    "mor_pa": 57000000.0,
-   "note": "modulus of rupture, green: white oak 57 MPa (Wood Handbook 2021, table 5-3a)"
+   "note": "modulus of rupture, green: white oak 57 MPa (Wood Handbook 2021, table 5-3a); shear parallel to grain, green: white oak 8.6 MPa (same table)",
+   "shear_pa": 8600000.0
   },
   "granite": {
    "compressive_pa": 130000000.0,
@@ -59,5 +60,13 @@
    1000
   ],
   "firing_note": "earthenware is fired at ~800-1000 C (Rhodes, Clay and Glazes for the Potter)"
+ },
+ "milling": {
+  "grind_wh_per_kg": 40.0,
+  "note": "ESTIMATE: stone-milling wheat takes ~30-50 kWh per tonne of meal at the stones (modern stone mills; no ancient measurement found)",
+  "bucket_fill_max": 0.6,
+  "fill_note": "overshot buckets run best a third to half full; above ~60% they spill before the bottom (Reynolds, Stronger than a Hundred Men, 1983)",
+  "rim_speed_m_s": 1.5,
+  "rim_note": "overshot wheels turn with a rim speed of ~1-2 m/s (Reynolds 1983)"
  }
 }
