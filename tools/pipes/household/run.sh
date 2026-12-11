@@ -96,24 +96,36 @@ for g in sorted(glob.glob(sys.argv[1] + '/*_bl.glb')):
   print('PATCHES', os.path.basename(g), round(worst, 4), 'PASS' if worst <= patches.PATCH_MAX else 'FIX')
 json.dump(out, open(sys.argv[1] + '/photo/patches.json', 'w'), indent=1, default=float)
 EOF
-# one verdict per item: every gate in one place
+# one verdict per item, judged in its HOME shot (room/hut): keys are the shared gate names use_gate.py reads
 python3 - "$R" <<'EOF'
-import json, os, sys, glob
+import json, os, sys
 R = sys.argv[1]; F = R + '/final'
 def jl(p):
   try: return json.load(open(p))
   except Exception: return {}
+def v_(ok): return 'PASS' if ok else 'FAIL'
 ph = jl(F + '/photo/photo_ref.json'); co = jl(F + '/photo/colour.json'); pa = jl(F + '/photo/paste.json'); pt = jl(F + '/photo/patches.json')
-out = {}
 for line in open(R + '/items.txt'):
+  if not line.strip(): continue
   i = line.split()[0]; v = {'id': i}
   v['use'] = jl(F + '/use/%s_check.json' % i).get('verdict', 'MISSING')
-  pr = ph.get(i, {}); v['photo'] = pr.get('verdict') if isinstance(pr, dict) else None
-  v['photo_detail'] = pr
-  v['colour'] = co.get(i) if isinstance(co, dict) else None
-  v['paste'] = {k: x for k, x in (pa.items() if isinstance(pa, dict) else []) if os.path.basename(k).startswith(i + '_')}
-  out[i] = v
-json.dump(out, open(F + '/verdict.json', 'w'), indent=1, default=str)
-print('VERDICT', json.dumps({k: (v['use'], v['photo']) for k, v in out.items()}))
+  pr = ph.get(i, {}) if isinstance(ph, dict) else {}
+  room = [x for x in pr.get('renders', []) if isinstance(x, dict) and str(x.get('render', '')).endswith('_room.png') and '/control_' not in str(x.get('render', ''))]
+  v['photo'] = v_(room and all(x.get('verdict') == 'PASS' for x in room)); v['photo_detail'] = room or pr.get('verdict', 'MISSING')
+  c = co.get(i, {}) if isinstance(co, dict) else {}
+  rr = c.get('renders', []); v['colour'] = v_(rr and all(x.get('verdict') == 'PASS' for x in rr))
+  tp = [x for x in c.get('tops', []) if str(x.get('render', '')).endswith('_room.png')]
+  v['top'] = v_(tp and all(x.get('verdict') in ('PASS', 'NO_TOPS') for x in tp))
+  sh = c.get('sheen', []); v['sheen'] = v_(sh and all(x.get('verdict') == 'PASS' for x in sh))
+  pp = [x for x in (pa if isinstance(pa, list) else []) if os.path.basename(x.get('render', '')) == i + '_room.png']
+  v['paste'] = v_(pp and all(x.get('verdict') == 'PASS' for x in pp)); v['paste_detail'] = pp
+  ptx = pt.get(i + '_bl.glb', {}); v['patches'] = v_(ptx and all(0 <= float(m.get('patches', -1)) <= 0.005 for m in ptx.values()))
+  json.dump(v, open(F + '/%s_verdict.json' % i, 'w'), indent=1, default=str)
+  print('VERDICT', i, {k: x for k, x in v.items() if k in ('use', 'photo', 'colour', 'top', 'sheen', 'paste', 'patches')})
 EOF
+# the one checklist (tools/pipes/ITEM_CHECKLIST.md): uses + contents + features + no brands + every gate above
+while read id rest; do
+  [ -n "$id" ] || continue
+  python3 $Q/use_gate.py $R/final/${id}_bl.glb --verdict $R/final/${id}_verdict.json --json $R/final/${id}_use_gate.json | cut -c1-500 || true
+done < $R/items.txt
 echo HOUSEHOLD_DONE
