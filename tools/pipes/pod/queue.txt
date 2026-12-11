@@ -222,3 +222,4 @@ vehicles23@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/resul
 water28@p34: SEA_PITCH=45 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water28 4 1280
 water29@p34: SEA_PITCH=70 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water29 4 1280
 vehicles24@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles24 era2_plankboat era1_sledge
+vehicles25@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles25 era3_sailship

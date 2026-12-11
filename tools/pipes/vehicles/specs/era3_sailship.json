@@ -1,0 +1,65 @@
+{
+ "id": "era3_sailship",
+ "name": "single-masted plank cargo ship",
+ "size": 15.0,
+ "tris": 60000,
+ "prompt": "an ancient single-masted wooden cargo sailing ship 15 m long: clinker-built overlapping oak planks, high pointed stem and stern posts, half decks fore and aft with an open cargo well amidships, one pine mast with a yard and a square sail of dyed ochre wool, rope shrouds and stays, a steering oar on the right quarter, old and weathered",
+ "avoid": [
+  "a modern sailboat",
+  "dragon head",
+  "shields",
+  "paint",
+  "metal fittings",
+  "a viking longship"
+ ],
+ "photo": {
+  "query": "replica cargo ship sail",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "fit": {
+  "form": "plankboat",
+  "bbox_m": [
+   15.0,
+   9.5,
+   12.5
+  ],
+  "plank_m": 0.03,
+  "strakes": 10,
+  "sheer_m": 0.6,
+  "lap_m": 0.018,
+  "wood": "oak",
+  "density": 700,
+  "mass_kg": 5000.0,
+  "payload_kg": 12000.0,
+  "freeboard_m": 0.4,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.3
+  },
+  "rig": {
+   "mast_m": 11.0,
+   "yard_m": 9.5,
+   "sail_m": 7.5,
+   "mast_r": 0.16,
+   "belly": 1.0
+  },
+  "hull_m": [
+   15.0,
+   4.6,
+   2.0
+  ]
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "boat",
+  "name": "sailing ship",
+  "materials": {
+   "oak": {
+    "cells": 1,
+    "density": 700
+   }
+  }
+ }
+}

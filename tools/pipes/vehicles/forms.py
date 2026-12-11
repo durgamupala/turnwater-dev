@@ -13,7 +13,7 @@
 # Frame while building: x along the length (front at +x), z up, ground at z = 0.
 import bpy, bmesh, math, mathutils
 from mathutils import Vector as V3
-bb = F['bbox_m']; L_, W_, H_ = bb
+bb = F.get('hull_m') or F['bbox_m']; L_, W_, H_ = bb   # hull_m: hull only, when masts/rig make the overall bbox bigger
 
 
 def log_uv(o):
@@ -264,8 +264,10 @@ def plankboat():
     t = -0.8 + 1.6 * (q + 0.5) / nf; pts, top = sec(t); x = t * L_ / 2
     rib = [V3((x, y * 0.97, z + t_pl + 0.02)) for y, z in pts[::max(1, na // 14)]]
     tube(rib, 0.022, w, taper=0.0, seg=6, wide=1.0, tall=1.4)
+  RIG = F.get('rig')
+  if RIG: _ship_rig(sec, nx)
   # thwarts (seats) across, a gunwale rail each side, tholes, oars
-  for f in (-0.28, 0.05, 0.33):
+  for f in ((-0.28, 0.05, 0.33) if not RIG else (0.0,)):
     pts, top = sec(f * 2 / 1.0 if abs(f) < 0.5 else f); z = top - 0.22; hw = max(abs(y) for y, z_ in pts) * 0.93
     bar(V3((f * L_, -hw, z)), V3((f * L_, hw, z)), 0.03, 'pine', sides=6)
     USE.append(('sit', f * L_, 0.0, z + 0.03))
@@ -274,6 +276,7 @@ def plankboat():
     for i in range(2, nx - 1, 2):
       t = -1 + 2 * i / nx; pts, top = sec(t); rail.append(V3((t * L_ / 2, side * abs(pts[0][0]) * 0.99, top)))
     tube(rail, 0.028, w, taper=0.0, seg=6, wide=1.0, tall=0.8)
+    if RIG: continue   # a sailing ship carries sweeps, not a rowing pair
     pts, top = sec(0.1)
     for dx in (-0.09, 0.09):
       bar(V3((0.1 * L_ / 2 + dx, side * abs(pts[0][0]), top)), V3((0.1 * L_ / 2 + dx, side * abs(pts[0][0]), top + 0.14)), 0.018, w, sides=6)
@@ -285,8 +288,58 @@ def plankboat():
     bmb = bmesh.new(); bmesh.ops.create_cube(bmb, size=1.0); bmb.to_mesh(blade.data); bmb.free()
     blade.scale = (0.14, 0.62, 0.016); blade.location = tip - (tip - oar0).normalized() * 0.3
     blade.rotation_euler = (tip - oar0).to_track_quat('Y', 'Z').to_euler(); blade.location.z += 0.01; bpy.context.view_layer.update()
-    blade.data.transform(blade.matrix_world); blade.matrix_world = mathutils.Matrix(); blade.data.uv_layers.new(); finish(blade, 'pine')
+    blade.data.transform(blade.matrix_world); blade.matrix_world = mathutils.Matrix(); log_uv(blade); finish(blade, 'pine')   # UVs must be the 'src' layer or the part bakes black
     USE.append(('row', 0.1 * L_ / 2, side * 0.3, top))
   USE.append(('board', 0.0, W_ / 2, H_ * 0.7))
+
+def _ship_rig(sec, nx):
+  """era III sailing ship on the plank hull: half decks fore and aft (open cargo well amidships), a stepped pine mast with
+  a yard and a square sail of dyed wool (rough_linen scan, ochre), shrouds and stays to the gunwales, a steering oar on
+  the right (steer-board) quarter"""
+  R_ = F['rig']; mh = R_.get('mast_m', 9.0); yard = R_.get('yard_m', 7.5); sail_h = R_.get('sail_m', 6.0)
+  if 'sail' not in M: M['sail'] = wood_mat('sail', tuple(R_.get('sail_tint', (0.78, 0.5, 0.3))), 0.0, 'rough_linen', 1.2)
+  # decks: planks across the hull at the fore and aft thirds, just under the sheer
+  for a, b in ((-0.95, -0.45), (0.45, 0.95)):
+    k = 0; x = a
+    while x < b:
+      t = x; pts, top = sec(t); hw = max(abs(y) for y, z in pts) * 0.96; z = top - 0.12
+      bar(V3((t * L_ / 2, -hw, z)), V3((t * L_ / 2, hw, z)), 0.11, 'oak', sides=4); x += 0.24 / (L_ / 2); k += 1
+  # mast stepped on the keel amidships, slight rake aft
+  pts, top = sec(0.0); zk = min(z for y, z in pts)
+  base = V3((0.02 * L_, 0, zk + 0.05)); head = V3((-0.01 * L_, 0, zk + mh))
+  bar(base, head, R_.get('mast_r', 0.12), 'pine_log', sides=12)
+  # yard across near the masthead, sail hanging from it, bellied forward by the wind
+  yz = zk + mh - 0.5
+  bar(V3((head.x + 0.12, -yard / 2, yz)), V3((head.x + 0.12, yard / 2, yz)), 0.07, 'pine', sides=8)
+  nu, nv = 24, 20; bm = bmesh.new(); vs = []
+  for j in range(nv + 1):
+    row = []
+    for i in range(nu + 1):
+      u = i / nu - 0.5; v = j / nv; w_ = yard * (0.96 - 0.05 * v)   # the foot a little narrower
+      belly = 0.9 * (1 - (2 * u) ** 2) * math.sin(math.pi * min(1.0, v * 1.1)) * R_.get('belly', 1.0)
+      row.append(bm.verts.new((head.x + 0.2 + belly, u * w_, yz - v * sail_h)))
+    vs.append(row)
+  for j in range(nv):
+    for i in range(nu): bm.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
+  uvl = bm.loops.layers.uv.new()
+  for f_ in bm.faces:
+    for l in f_.loops: l[uvl].uv = (l.vert.co.y / 1.2, l.vert.co.z / 1.2)
+  me = bpy.data.meshes.new('sail'); bm.to_mesh(me); bm.free(); me.uv_layers[0].name = 'src'; so = bpy.data.objects.new('sail', me); bpy.context.collection.objects.link(so)
+  bpy.context.view_layer.objects.active = so; md = so.modifiers.new('th', 'SOLIDIFY'); md.thickness = 0.006; bpy.ops.object.modifier_apply(modifier='th')
+  finish(so, 'sail')
+  # shrouds to each gunwale abreast the mast, forestay to the stem, backstay to the stern
+  for side in (-1, 1):
+    for dx in (-0.6, 0.0):
+      pts, top = sec(dx / (L_ / 2)); hw = max(abs(y) for y, z in pts)
+      bar(V3((dx, side * hw, top)), head + V3((0, side * 0.08, -0.3)), 0.012, 'hide', sides=5)
+  bar(V3((L_ / 2 * 0.95, 0, sec(0.95)[1])), head + V3((0.05, 0, -0.2)), 0.012, 'hide', sides=5)
+  bar(V3((-L_ / 2 * 0.95, 0, sec(-0.95)[1])), head + V3((-0.05, 0, -0.25)), 0.012, 'hide', sides=5)
+  # sheets from the sail's lower corners down to the deck
+  for side in (-1, 1): bar(V3((head.x + 0.2, side * yard * 0.45, yz - sail_h)), V3((-L_ * 0.3, side * 0.5, sec(-0.6)[1])), 0.01, 'hide', sides=5)
+  # steering oar on the right (starboard) quarter, blade down in the water
+  pts, top = sec(-0.8); hw = max(abs(y) for y, z in pts)
+  so0 = V3((-0.4 * L_, hw + 0.08, top + 0.5)); so1 = V3((-0.5 * L_, hw + 0.25, zk + 0.05))   # blade tip level with the keel: never below the boat
+  bar(so0, so1, 0.06, 'oak', sides=10)
+  USE.append(('steer', so0.x, so0.y, top)); USE.append(('sail', head.x, 0, yz)); USE.append(('cargo', 0.0, 0.0, zk + 0.2))
 
 {'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat}[F['form']]()

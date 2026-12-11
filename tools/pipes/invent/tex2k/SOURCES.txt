@@ -1,3 +1,4 @@
 # 2k scans used only by craft.py (Poly Haven, CC0 1.0), fetched with tools/pipes/materials/fetch.py (white-patch gate PASS)
 rock_boulder_dry: dry-stone granite faces (grey, lichen-mottled field stone)
 broken_wall: stacked rubble stone wall (scanned, 3 m tile) with its displacement map: dry-stone tower faces built as true geometry (craft.py stone_build wallscan)
+rough_linen, hessian_230: Poly Haven (CC0 1.0), polyhaven.com/a/rough_linen, polyhaven.com/a/hessian_230 (sail cloth, 11 Dec)

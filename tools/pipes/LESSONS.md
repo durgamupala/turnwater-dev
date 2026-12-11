@@ -64,3 +64,4 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - (build, 11 Dec) Oars rowing-out make the bbox 6 m wide: photograph and size a boat with oars shipped inboard.
 - (build, 11 Dec) Real scans' tops lose colour under forest skylight too (boulder sat 0.12 vs sides 0.47): judge tops RELATIVE to a real-scan control in the same shot (top_control), with an absolute floor (sat ratio >= 0.2) so grey-white tops still fail.
 - (build, 11 Dec) Boats on calm water: a sharp hull over smooth water and a clean waterline are normal; paste_gate surface='water' skips focus and base-edge rules.
+- (build, 11 Dec) A part whose UV layer isn't named 'src' (craft.py) gets no atlas space and bakes black (sail, oar blades): always name it 'src' or use log_uv.
