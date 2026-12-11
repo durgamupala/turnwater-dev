@@ -13,6 +13,12 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Image-to-3D albedo carries baked light (pale streaks); delight with care: full shading compression (G 0.55) flattened people (contrast z -2). People use G 0.8.
 - Shader-only tricks (noise breakup) are lost in glTF export: bake or use vertex colour.
 - UV overlap in a baked atlas shows as black specks: shift inner-shell UVs.
+- White patches on pots/wood (owner 10 Dec). Causes: image-to-3D albedo glare 7-20% texels; roughness < 0.3; metallic 1.0 on stone. Fix: qa/delight.py (metal 0, ROUGH_MIN 0.45, glare recolour); some Poly Haven scans have real pale blotches that repeat when tiled (bark_brown_02, lichen_rock). Gate: qa/patches.py <= 0.5% clumped blotch.
+- Low sheen must live in the glb: qa/low_spec.py (KHR specular 0.3 on dry non-metal materials) runs right after every export (assemble, lod, hut, longhouse, tent, scatter prep/cards). Gate: colour_gate --sheen.
+- Quern read pale, smooth and blobby (owner 11 Dec). Fix: granite scan graded warmer, lichen only off the worn face, split faces + pitting; gate now scores centre_luma/centre_saturation/detail/centre_detail vs real (photo_ref stats).
+- Upward faces of a REAL scan control (boulder) also fail top_check in forest_grove: tops take blue skylight. Judge top_check against the control before changing the asset.
+- Image-to-3D props read as renders (blobby, faceted) whatever the shot: build natural things from real scans (props/assemble.py recipes: stone_ring, branch_pile, woven_basket, quern, hand_axe).
+- Clay pot came out mouth-down from image-to-3D: props/hollow.py finds the open end by rays and flips/cuts. Gate: qa/use_props.py (holds water, grip, carry).
 
 ## Placement and the shot
 - Objects looked pasted (owner 11 Dec, on every surface). Causes: in-focus object over DOF-blurred dome ground; no contact shadow; base sitting as a clean line; camera too low vs the HDRI's eye height. Fixes (qa/prop_shot.py): CAM_ELEV 20, in-focus ground patch, contact clumps at touching points, SINK 1 cm, soft contact AO. Gate: qa/paste_gate.py (contact, focus vs ground beside the base, grain, shade cast, base broken).
@@ -22,6 +28,13 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - An empty frame passed the photo stats once (decal framed as subject). prop_shot now fails empty frames (PROP_SHOT_EMPTY); helpers are tagged tw_aux.
 - Things built as used can float in a still photo (travois crossing held up, nobody pulling): photograph them at rest (vehicles/rest_pose.py).
 - Boats: opaque water + hull outline cut from the water, camera looking into the hull; cut only when the hull holds water.
+- Backplate choice moves realness more than the model: meadow_2 itself reads as a render; forest_grove lifts real-scan controls to -1..-1.7; epping_forest_01 best for buildings (roundhouse -10.8 -> -7.0).
+- Backlit field shots (camera az = sun+150) read flat: keep the sun over the photographer's shoulder in the field; studio keeps its rim key.
+- Real photos have more contrast than our renders (luma std 0.21 vs 0.14): camera_post S-curve (TONE 1.7) + grain; meter the frame to mean luma 0.44.
+- Ground patch (prop_shot GROUND_PATCH): pick the scan by backplate (forest -> forest_leaves_02, epping -> forest_floor, meadow -> sparse_grass), 4k for things < 1.2 m, then a closed loop of small preview renders matches the patch to the photographed ground just outside it (rays skip samples hidden by the subject). Grading by HDRI-implied albedo alone gave pale or grey discs.
+- Contact clumps must sit at the OUTERMOST touching points (a flat base touches everywhere underneath) and must not form a continuous line (reads as a hedge). The 1 m 'no clump in the lens' rule silently dropped every clump for small things.
+- Contact AO decal: never read the shadow catcher as a touching point (its corners are the lowest vertices): the decal then spans the ground and the framing zooms out to nothing.
+- Small flat things (axes, blades) are photographed from above (55 deg); ground-lying things ~20-35 deg; buildings from eye height 1.65 m with a 35 mm lens and the door open.
 
 ## Shape and physics
 - Image-to-3D fills gaps and flattens lattices (waist 0.85 vs 0.30): build open structures from parts (invent/craft.py).
@@ -33,7 +46,17 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Reference photos
 - Commons query decides the bar: 'ox cart'/'bullock cart' give painted spoked modern carts; 'travois' gives sepia snow plates. Check what the refs show before blaming the asset.
 - Near/far ground colour ratios vary 0.3-2.7 across real photos: not usable as a gate.
+- Read photo_titles in photo_ref.json BEFORE tuning to stats. 'open sea surface' gave SST anomaly maps and frozen Sea of Azov ice; 'iron age roundhouse' was 9/29 interiors. photo_ref now takes 'a | b' query unions, per-item CLIP negatives ('not') and title negatives ('not_title'); buildings drop interiors/models.
+- Commons repeats one museum shot 3-4 times: dedupe at cosine 0.95; keep only on-topic photos (CLIP vs drawing/map/building/text/people captions).
+- Realness z (CLIP photo vs render prompts) rewards an EMPTY backplate frame (+1..+2.5): never trust realness without the subject-in-frame check.
 
 ## Pods
 - Pods die at 4 h; their disk goes with them (results needed later must be pushed or rebuilt). Never reuse a pod name or a job name (.jobs-done).
 - Check queue.txt and live pods before naming a pod; merge queue.txt, never rebase.
+- A pod refreshes its src only once per queue pass: jobs queued in the same pass run the OLD code. Queue a fix-dependent job after the running pass ends, and check the job log for the new code's markers.
+- RunPod pod name reuse picked up another thread's old queue lines (p27). Kill duplicates at once.
+- Keep the local results clone sparse (git sparse-checkout per pod); a full clone hit 53 GB.
+
+## Water
+- Open sea: opaque body colour (path tracing can't carry the sun through glass into a volume); far plane below troughs; apply the Ocean modifier at render resolution; HDRI suns are smeared, so add a sharp 0.53 deg sun lamp for glints; capillary ripple bump layer for close water. A finer 40 m grid made it worse.
+- Shore: depth-mixed body (turquoise opaque past ~1.5 m, glass+volume shallower); lacy swash foam; Poly Haven dense_sand reads as pale beach sand (coast_sand_01 grey-brown). Check mid-line code comments: one swallowed the foam link.

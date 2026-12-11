@@ -13,7 +13,7 @@ try:
   sc.cycles.device = 'GPU'
 except Exception: pass
 sc.cycles.samples = 64; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = RES
-sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+VIEW = os.environ.get('VIEW', 'AgX'); sc.view_settings.view_transform = VIEW; sc.view_settings.look = 'AgX - Medium High Contrast' if VIEW == 'AgX' else 'None'   # VIEW lab: AgX bleaches bright tops (top_check)
 sky = json.load(open(os.path.join(SKY, 'sky.json')))['times'][T]; YAW = math.radians(sky.get('yaw_deg', 0))
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(os.path.join(SKY, 'env_%s.hdr' % T))
@@ -48,6 +48,7 @@ if BP and not STUDIO:
   _E = (_rgb[_up] * (_np.sin(_el[_up]) * _np.cos(_el[_up]) * (math.pi / _h) * (2 * math.pi / _rgb.shape[1]))[:, None, None]).sum((0, 1))
   _gr = (_el < math.radians(-8)) & (_el > math.radians(-40)); _Lg = _rgb[_gr].reshape(-1, 3).mean(0)
   BP_ALBEDO = _np.clip(math.pi * _Lg / _np.maximum(_E, 1e-4), 0.02, 0.6); print('BP_ALBEDO', [round(float(x), 3) for x in BP_ALBEDO])
+  BP_RGB_SMALL, BP_E, BP_EL = _rgb, _E, _el
 d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el), math.sin(el))); sun.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)
 obs = [o for o in set(bpy.data.objects) - before]
@@ -175,7 +176,7 @@ if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' i
     dd_ = float(_np.abs(m0_ / m0_.sum() - _bc).sum())
     if _best is None or dd_ < _best[0]: _best = (dd_, nm_, m0_)
   _bpn = os.path.basename(BP).lower()
-  _byname = 'forest_ground_04' if any(w in _bpn for w in ('forest', 'grove', 'wood', 'epping')) else 'sparse_grass' if any(w in _bpn for w in ('meadow', 'field', 'grass')) else 'coast_sand_01' if any(w in _bpn for w in ('beach', 'coast', 'sand')) else None
+  _byname = 'forest_floor' if 'epping' in _bpn else 'forest_leaves_02' if any(w in _bpn for w in ('forest', 'grove', 'wood')) else 'sparse_grass' if any(w in _bpn for w in ('meadow', 'field', 'grass')) else 'coast_sand_01' if any(w in _bpn for w in ('beach', 'coast', 'sand')) else None
   GP = os.environ.get('GROUND_PATCH_TEX', _byname or (_best[1] if _best else 'forest_ground_04')); _tm = _best[2] if _best and _best[1] == GP else None
   cache_ = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), 'ground'); os.makedirs(cache_, exist_ok=True); maps_ = {}; tile_ = 3.0
   try:
@@ -189,7 +190,7 @@ if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' i
     if dm_: tile_ = min(4.0, max(1.0, float(dm_[0]) / 1000.0))   # coast_sand_01 claims 15 m
   except Exception as e:
     print('GROUND_PATCH_FETCH_FAIL', GP, repr(e)[:60]); maps_ = {k_: os.path.join(TEX, '%s_%s.webp' % (GP, k_)) for k_ in ('d', 'n', 'arm')}
-  _fp = max(dims.x, dims.y) / 2; Rp = float(os.environ.get('GROUND_PATCH_R', '0')) or max(0.5, 2.2 * _fp + 0.4)
+  _fp = max(dims.x, dims.y) / 2; Rp = float(os.environ.get('GROUND_PATCH_R', '0')) or max(0.4, 1.6 * _fp + 0.3)
   bpy.ops.mesh.primitive_circle_add(vertices=96, radius=Rp, fill_type='TRIFAN', location=(c.x, c.y, g.location.z + 0.0004)); gp = bpy.context.object; gp.name = 'ground_patch'; gp['tw_aux'] = 1
   gp.rotation_euler.z = random.Random(5).uniform(0, 6.28) if 'random' in globals() else 1.1
   mg = bpy.data.materials.new('ground_patch'); mg.use_nodes = True; ntg = mg.node_tree; Lg_ = ntg.links; bg_ = ntg.nodes['Principled BSDF']; out_ = ntg.nodes['Material Output']
@@ -200,15 +201,24 @@ if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' i
     if k_ == 'd':
       if _tm is None or os.path.exists(maps_['d']) and maps_['d'].endswith('.jpg'): _tm = (_np.array(t_.image.pixels[:], _np.float32).reshape(-1, 4)[::13, :3] ** 2.2).mean(0)
       # hue-preserving grade: mostly a brightness match, 35% of the per-channel colour match
-      lum_ = float(BP_ALBEDO.mean() / max(1e-4, _tm.mean())); ch_ = BP_ALBEDO / _np.maximum(_tm, 1e-4)
-      k_rgb = _np.clip(0.65 * lum_ + 0.35 * ch_, 0.3, 3.0)
+      # target = the photographed ground seen BEHIND the subject (camera view azimuth, 8-40 deg down), median per channel,
+      # as albedo (build thread 11 Dec: grading to the all-round mean made a pale grey disc on brown-green litter)
+      _w = BP_RGB_SMALL.shape[1]; _phv = (az + math.pi) % (2 * math.pi); _cols = (_np.arange(_w) + 0.5) / _w * 2 * math.pi
+      _cm = _np.abs((_cols - _phv + math.pi) % (2 * math.pi) - math.pi) < math.radians(45); _rm = (BP_EL < math.radians(-8)) & (BP_EL > math.radians(-40))
+      _Lv = _np.median(BP_RGB_SMALL[_rm][:, _cm].reshape(-1, 3), 0); _alb = _np.clip(math.pi * _Lv / _np.maximum(BP_E, 1e-4), 0.02, 0.6)
+      k_rgb = _np.clip(_alb / _np.maximum(_tm, 1e-4), 0.3, 3.0)
       mu_ = ntg.nodes.new('ShaderNodeMix'); mu_.data_type = 'RGBA'; mu_.blend_type = 'MULTIPLY'; mu_.inputs[0].default_value = 1.0
-      Lg_.new(t_.outputs[0], mu_.inputs[6]); mu_.inputs[7].default_value = (float(k_rgb[0]), float(k_rgb[1]), float(k_rgb[2]), 1); Lg_.new(mu_.outputs[2], bg_.inputs['Base Color'])
+      Lg_.new(t_.outputs[0], mu_.inputs[6]); mu_.inputs[7].default_value = (float(k_rgb[0]), float(k_rgb[1]), float(k_rgb[2]), 1)
+      # and its colourfulness: per-pixel saturation of the scan vs the photographed ground behind (paste_gate ground_sat_ratio 1.8)
+      _sp = _np.array(t_.image.pixels[:], _np.float32).reshape(-1, 4)[::13, :3]; _ss = float(_np.median((_sp.max(1) - _sp.min(1)) / _np.maximum(_sp.max(1), 1e-3)))
+      _bv = BP_RGB_SMALL[_rm][:, _cm].reshape(-1, 3) ** (1 / 2.2); _sb = float(_np.median((_bv.max(1) - _bv.min(1)) / _np.maximum(_bv.max(1), 1e-3)))
+      hs_ = ntg.nodes.new('ShaderNodeHueSaturation'); hs_.inputs['Saturation'].default_value = 1.0; GP_MIX = mu_; GP_HS = hs_   # set by the closed loop after metering
+      Lg_.new(mu_.outputs[2], hs_.inputs['Color']); Lg_.new(hs_.outputs['Color'], bg_.inputs['Base Color']); print('GROUND_PATCH_SAT', round(_ss, 3), '->', round(_sb, 3))
     elif k_ == 'arm': sp_ = ntg.nodes.new('ShaderNodeSeparateColor'); Lg_.new(t_.outputs[0], sp_.inputs[0]); Lg_.new(sp_.outputs[1], bg_.inputs['Roughness'])
     else: nm2_ = ntg.nodes.new('ShaderNodeNormalMap'); Lg_.new(t_.outputs[0], nm2_.inputs['Color']); Lg_.new(nm2_.outputs[0], bg_.inputs['Normal'])
   bg_.inputs['Specular IOR Level'].default_value = 0.2
   ln_ = ntg.nodes.new('ShaderNodeVectorMath'); ln_.operation = 'LENGTH'; Lg_.new(tc_.outputs['Object'], ln_.inputs[0])
-  mr_ = ntg.nodes.new('ShaderNodeMapRange'); mr_.interpolation_type = 'SMOOTHSTEP'; mr_.inputs['From Min'].default_value = _fp + 0.3 * (Rp - _fp); mr_.inputs['From Max'].default_value = Rp
+  mr_ = ntg.nodes.new('ShaderNodeMapRange'); mr_.interpolation_type = 'SMOOTHSTEP'; mr_.inputs['From Min'].default_value = _fp + 0.1 * (Rp - _fp); mr_.inputs['From Max'].default_value = Rp
   mr_.inputs['To Min'].default_value = 1.3; mr_.inputs['To Max'].default_value = 0.0; Lg_.new(ln_.outputs['Value'], mr_.inputs['Value'])
   nz_ = ntg.nodes.new('ShaderNodeTexNoise'); nz_.inputs['Scale'].default_value = 2.5 / max(0.2, _fp); Lg_.new(tc_.outputs['Object'], nz_.inputs['Vector'])
   ad_ = ntg.nodes.new('ShaderNodeMath'); ad_.operation = 'MULTIPLY_ADD'; Lg_.new(nz_.outputs['Fac'], ad_.inputs[0]); ad_.inputs[1].default_value = 0.8; Lg_.new(mr_.outputs['Result'], ad_.inputs[2])
@@ -372,7 +382,7 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
 # overshot contrast by z +1.6 once front-lit, props12). Only the controls tell whether this is right: they must pass first.
 METER = float(os.environ.get('METER', '0' if STUDIO else '0.44'))
 if METER > 0:
-  if not STUDIO: sc.view_settings.look = os.environ.get('FIELD_LOOK', 'AgX - Medium High Contrast').replace('_', ' ')
+  if not STUDIO and VIEW == 'AgX': sc.view_settings.look = os.environ.get('FIELD_LOOK', 'AgX - Medium High Contrast').replace('_', ' ')
   import numpy as _np
   rx, ry, smp = sc.render.resolution_x, sc.render.resolution_y, sc.cycles.samples
   sc.render.resolution_percentage = 25; sc.cycles.samples = 16; tmp_ = OUT + '.meter.png'
@@ -384,6 +394,42 @@ if METER > 0:
     if abs(step) < 0.08: break
     sc.view_settings.exposure += step
   print('METER', round(lum, 3), 'exposure', round(sc.view_settings.exposure, 2))
+  sc.render.resolution_percentage = 100; sc.cycles.samples = smp
+  try: os.remove(tmp_)
+  except OSError: pass
+if 'GP_MIX' in globals() and os.environ.get('GROUND_PATCH_LOOP', '1') == '1':
+  # closed loop (build thread 11 Dec: the patch read as a pale/dark disc): small preview renders, the patch's inner ground
+  # vs the photographed ground in a ring just outside it, both as seen through this camera; per-channel gain on the
+  # patch colour and a saturation match until they agree. Sample points are ground positions projected to the frame.
+  import numpy as _np
+  rx, ry, smp = sc.render.resolution_x, sc.render.resolution_y, sc.cycles.samples
+  sc.render.resolution_percentage = 25; sc.cycles.samples = 16; tmp_ = OUT + '.gp.png'; rr_ = random.Random(3) if 'random' in globals() else None
+  import random as _rnd; rr_ = _rnd.Random(3); zg_ = gp.location.z
+  def _samples(r0, r1, n):
+    out = []
+    for _ in range(n):
+      a_ = rr_.uniform(0, 2 * math.pi); r_ = math.sqrt(rr_.uniform(r0 * r0, r1 * r1)); q = w2c(sc, cam, mathutils.Vector((c.x + r_ * math.cos(a_), c.y + r_ * math.sin(a_), zg_)))
+      if not (0.02 < q.x < 0.98 and 0.02 < q.y < 0.98 and q.z > 0): continue
+      p3_ = mathutils.Vector((c.x + r_ * math.cos(a_), c.y + r_ * math.sin(a_), zg_ + 0.003)); dv_ = p3_ - cam.location
+      hit_ = sc.ray_cast(bpy.context.view_layer.depsgraph, cam.location, dv_.normalized(), distance=dv_.length - 0.01)
+      if hit_[0] and not hit_[4].get('tw_aux'): continue      # the subject (or cover) hides this bit of ground
+      out.append((q.x, q.y))
+    return out
+  _in = _samples(_fp * 1.05, _fp + 0.5 * (Rp - _fp), 900); _out = _samples(Rp * 1.15, Rp * 1.8, 900)
+  for it_ in range(4):
+    sc.render.filepath = tmp_; bpy.ops.render.render(write_still=True)
+    im_ = bpy.data.images.load(tmp_); W2, H2 = im_.size; px_ = _np.array(im_.pixels[:], _np.float32).reshape(H2, W2, 4)[..., :3]; bpy.data.images.remove(im_)
+    sub_ = None
+    if 'UPM' in globals(): pass
+    def _rd(pts): return _np.array([px_[min(H2 - 1, int(y * H2)), min(W2 - 1, int(x * W2))] for x, y in pts]) if pts else _np.zeros((0, 3))
+    A_, B_ = _rd(_in), _rd(_out)
+    if len(A_) < 40 or len(B_) < 40: print('GROUND_PATCH_LOOP skip', len(A_), len(B_)); break
+    ma_, mb_ = _np.median(A_, 0), _np.median(B_, 0)
+    sa_ = float(_np.median((A_.max(1) - A_.min(1)) / _np.maximum(A_.max(1), 1e-3))); sb_ = float(_np.median((B_.max(1) - B_.min(1)) / _np.maximum(B_.max(1), 1e-3)))
+    g_ = _np.clip((mb_ / _np.maximum(ma_, 1e-3)) ** 1.3, 0.5, 2.0)   # display -> roughly linear, damped
+    col_ = _np.array(GP_MIX.inputs[7].default_value[:3]) * g_; GP_MIX.inputs[7].default_value = (float(col_[0]), float(col_[1]), float(col_[2]), 1)
+    print('GROUND_PATCH_LOOP', it_, 'patch', [round(float(x), 3) for x in ma_], 'photo', [round(float(x), 3) for x in mb_], 'sat', round(sa_, 3), round(sb_, 3))
+    if float(_np.abs(ma_ / _np.maximum(mb_, 1e-3) - 1).max()) < 0.05: break
   sc.render.resolution_percentage = 100; sc.cycles.samples = smp
   try: os.remove(tmp_)
   except OSError: pass
