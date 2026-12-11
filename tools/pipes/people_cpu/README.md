@@ -81,9 +81,16 @@ pipeline itself, so judge those on the CPU previews before paying for a GPU.
 Short clips are looped or held so every shot lasts about 2.5 seconds; walking clips cross a
 22 m path through the grass.
 
-Known limits of the films (Dec 11 previews): no props yet (axe, basket, lantern, things to
-throw), so hands work empty; motion is the game's own capture library, a little stylised in
-idle and cheer; faces and hair still read as made by computer at close range.
+Held things (props.py): chop swings a stone axe (the game's `hand_axe.glb` head lashed to a wooden
+haft), carry holds the game's `reed_basket.glb` at the belly, throw lets a stone go at the fastest
+point of the arm and it flies on its own arc to the ground, lantern hangs a wood and horn lantern
+with a small flame from the fist. Each is keyed into the grip frame by frame from the posed finger
+bones. The game models are read from `public/models/gen`, or from the folder in `PROPS_DIR`; without
+them a plain stand-in is made. `--noprops` films empty hands.
+
+Known limits of the films (Dec 11 previews): the axe chops at air (no tree or log); motion is the
+game's own capture library, a little stylised in idle and cheer; faces and hair still read as made
+by computer at close range.
 
 ## How close to real it gets on CPU
 

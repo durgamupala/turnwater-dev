@@ -60,12 +60,33 @@ def hide_covered(body_ob, objects, near=0.035, hem=0.06):
         covered |= ok
     if not covered.any():
         return 0
-    vg = body_ob.vertex_groups.new(name="under_clothes")
-    vg.add(np.where(covered)[0].tolist(), 1.0, "REPLACE")
-    m = body_ob.modifiers.new("hide_under_clothes", "MASK")
-    m.vertex_group = vg.name
-    m.invert_vertex_group = True
-    body_ob.modifiers.move(len(body_ob.modifiers) - 1, 0)
+    # hide it in the shader, not by deleting it: the clothes' shrinkwrap needs the whole body to push against,
+    # and a body with holes pulls the cloth into the holes (torn-looking trousers and shirts)
+    at = me.attributes.get("under_clothes") or me.attributes.new("under_clothes", "FLOAT", "POINT")
+    at.data.foreach_set("value", covered.astype(np.float32))
+    for slot in body_ob.material_slots:
+        mat = slot.material
+        if mat is None or not mat.use_nodes or mat.get("hides_covered"):
+            continue
+        nt = mat.node_tree
+        out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None)
+        if out is None or not out.inputs["Surface"].is_linked:
+            continue
+        src = out.inputs["Surface"].links[0].from_socket
+        attr = nt.nodes.new("ShaderNodeAttribute")
+        attr.attribute_type = "GEOMETRY"
+        attr.attribute_name = "under_clothes"
+        cut = nt.nodes.new("ShaderNodeMath")
+        cut.operation = "GREATER_THAN"
+        cut.inputs[1].default_value = 0.5
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+        nt.links.new(attr.outputs["Fac"], cut.inputs[0])
+        nt.links.new(cut.outputs["Value"], mix.inputs["Fac"])
+        nt.links.new(src, mix.inputs[1])
+        nt.links.new(clear.outputs["BSDF"], mix.inputs[2])
+        nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+        mat["hides_covered"] = True
     return int(covered.sum())
 
 

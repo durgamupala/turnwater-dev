@@ -66,6 +66,132 @@ def decode_vertex_buffer(src, count, size):
     return out.tobytes()
 
 
+def _vbyte(src, pos):
+    v = 0
+    shift = 0
+    for k in range(5):
+        b = src[pos]
+        pos += 1
+        if k == 4:
+            v |= b << shift
+            break
+        v |= (b & 127) << shift
+        shift += 7
+        if b < 128:
+            break
+    return v, pos
+
+
+def decode_index_buffer(src, count):
+    """meshoptimizer index codec (TRIANGLES mode, versions 0 and 1) to a flat list of indices."""
+    src = bytes(src)
+    version = src[0] & 15
+    assert src[0] >> 4 == 0xE, "not an index buffer"
+    fecmax = 13 if version >= 1 else 15
+    ef = [[0xFFFFFFFF, 0xFFFFFFFF] for _ in range(16)]
+    vf = [0xFFFFFFFF] * 16
+    eo = vo = 0
+    nxt = last = 0
+    code = 1
+    data = 1 + count // 3
+    aux = len(src) - 16
+    out = []
+
+    def pv(v, cond=1):
+        nonlocal vo
+        vf[vo] = v
+        vo = (vo + cond) & 15
+
+    def pe(a, b):
+        nonlocal eo
+        ef[eo][0], ef[eo][1] = a, b
+        eo = (eo + 1) & 15
+
+    def idx(last):
+        nonlocal data
+        v, data = _vbyte(src, data)
+        d = (v >> 1) ^ -(v & 1)
+        return (last + d) & 0xFFFFFFFF
+
+    for _ in range(count // 3):
+        ct = src[code]
+        code += 1
+        if ct < 0xF0:
+            fe = ct >> 4
+            a, b = ef[(eo - 1 - fe) & 15]
+            fec = ct & 15
+            if fec < fecmax:
+                cf = vf[(vo - 1 - fec) & 15]
+                c = nxt if fec == 0 else cf
+                f0 = 1 if fec == 0 else 0
+                nxt += f0
+                out += (a, b, c)
+                pv(c, f0)
+                pe(c, b)
+                pe(a, c)
+            else:
+                if fec != 15:
+                    c = last = (last + (fec - (fec ^ 3))) & 0xFFFFFFFF
+                else:
+                    c = last = idx(last)
+                out += (a, b, c)
+                pv(c)
+                pe(c, b)
+                pe(a, c)
+        elif ct < 0xFE:
+            ca = src[aux + (ct & 15)]
+            feb, fec = ca >> 4, ca & 15
+            a = nxt
+            nxt += 1
+            b = nxt if feb == 0 else vf[(vo - feb) & 15]
+            nxt += 1 if feb == 0 else 0
+            c = nxt if fec == 0 else vf[(vo - fec) & 15]
+            nxt += 1 if fec == 0 else 0
+            out += (a, b, c)
+            pv(a)
+            pv(b, 1 if feb == 0 else 0)
+            pv(c, 1 if fec == 0 else 0)
+            pe(b, a)
+            pe(c, b)
+            pe(a, c)
+        else:
+            ca = src[data]
+            data += 1
+            fea = 0 if ct == 0xFE else 15
+            feb, fec = ca >> 4, ca & 15
+            if ca == 0:
+                nxt = 0
+            if fea == 0:
+                a = nxt
+                nxt += 1
+            else:
+                a = 0
+            if feb == 0:
+                b = nxt
+                nxt += 1
+            else:
+                b = vf[(vo - feb) & 15]
+            if fec == 0:
+                c = nxt
+                nxt += 1
+            else:
+                c = vf[(vo - fec) & 15]
+            if fea == 15:
+                a = last = idx(last)
+            if feb == 15:
+                b = last = idx(last)
+            if fec == 15:
+                c = last = idx(last)
+            out += (a, b, c)
+            pv(a)
+            pv(b, 1 if feb in (0, 15) else 0)
+            pv(c, 1 if fec in (0, 15) else 0)
+            pe(b, a)
+            pe(c, b)
+            pe(a, c)
+    return np.array(out, dtype=np.uint32)
+
+
 def _filter_quat(raw, count):
     q = np.frombuffer(raw, np.int16).reshape(count, 4).astype(np.int32)
     sf = (q[:, 3] | 3).astype(np.float64)
@@ -108,15 +234,22 @@ class GLB:
             o = bv.get("byteOffset", 0)
             data = self.bin[o:o + bv["byteLength"]]
         else:
-            assert ext.get("mode", "ATTRIBUTES") == "ATTRIBUTES", ext
             o = ext.get("byteOffset", 0)
             src = self.bin[o:o + ext["byteLength"]]
+            if ext.get("mode") == "TRIANGLES":
+                ix = decode_index_buffer(src, ext["count"])
+                data = ix.astype({2: np.uint16, 4: np.uint32}[ext["byteStride"]]).tobytes()
+                self._views[i] = data
+                return data
+            assert ext.get("mode", "ATTRIBUTES") == "ATTRIBUTES", ext
             data = decode_vertex_buffer(src, ext["count"], ext["byteStride"])
             f = ext.get("filter", "NONE")
             if f == "QUATERNION":
                 data = _filter_quat(data, ext["count"])
             elif f == "EXPONENTIAL":
                 data = _filter_exp(data)
+            elif f == "OCTAHEDRAL":
+                pass  # normals: callers recompute them
             elif f != "NONE":
                 raise ValueError(f)
         self._views[i] = data

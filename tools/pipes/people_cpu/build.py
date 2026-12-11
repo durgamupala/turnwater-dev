@@ -324,6 +324,7 @@ def main():
     ap.add_argument("--fps", type=int, default=24)
     ap.add_argument("--max-frames", type=int, default=0, help="limit frames per shot (tests)")
     ap.add_argument("--every", type=int, default=1, help="render every n-th frame (tests)")
+    ap.add_argument("--noprops", action="store_true", help="film without things held in the hands")
     ap.add_argument("--gpu", action="store_true", help="render on an NVIDIA GPU (OptiX, else CUDA)")
     ap.add_argument("--detail", type=float, default=1.0, help="hair and grass density multiplier")
     args = ap.parse_args()
@@ -461,6 +462,7 @@ def film(args, ch, sc, rig_ob, body_ob, posed, wmat, bone_names, worn, body_v_id
     """One shot per action: the person plays the game's recorded motion clip, a camera follows."""
     import animate
     import glbanim
+    import props
     import retarget
     animate.bind(rig_ob, body_ob, posed, wmat, bone_names, worn)
     lib = glbanim.Library(animate.MOTION)
@@ -469,7 +471,7 @@ def film(args, ch, sc, rig_ob, body_ob, posed, wmat, bone_names, worn, body_v_id
     top = posed[body_v_idx, 2].max()
     actions = args.anim.split(",")
     moving = [a for a in actions if a in animate.MOVING]
-    scene.build(path=(-11.0, 11.0) if moving else None)
+    tinfo = scene.build(path=(-11.0, 11.0) if moving else None)
     add_fill_light()
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)
@@ -483,6 +485,7 @@ def film(args, ch, sc, rig_ob, body_ob, posed, wmat, bone_names, worn, body_v_id
         sc.cycles.transparent_max_bounces = 8
     sc.render.fps = args.fps
     shots = []
+    held = {}
     for act in actions:
         clip = animate.ACTIONS[act]
         animate.clear(rig_ob)
@@ -502,6 +505,16 @@ def film(args, ch, sc, rig_ob, body_ob, posed, wmat, bone_names, worn, body_v_id
             seat_ob.hide_render = False
         elif seat_ob is not None:
             seat_ob.hide_render = True
+        # things held in the hands: axe, basket, stone, lantern
+        want = props.HELD.get(act) if not args.noprops else None
+        for kind, ob in held.items():
+            props.show(ob, kind == want)
+        if want:
+            if want not in held:
+                held[want] = props.make(want)
+            props.show(held[want], True)
+            side = props.place(want, held[want], sc, rig_ob, 1, end, tinfo, scene.height_at)
+            print("holding", want, "in", side, flush=True)
         animate.follow_camera(cam, path, 1, top, offset=(2.6, -4.2, 0.0) if mv else (1.9, -3.6, 0.0),
                               lens=45 if mv else 40)
         last = end if not args.max_frames else min(end, args.max_frames)
