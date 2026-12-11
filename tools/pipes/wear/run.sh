@@ -13,13 +13,28 @@ while [ $# -gt 0 ]; do case $1 in --only) ONLY=$2; shift 2;; --photo) PHOTO=1; s
 BL=${BLENDER:-"$W/blender/blender -b -P"}
 mkdir -p $R
 IDS=$(python3 -c "import json,sys; print(' '.join(i['id'] for i in json.load(open('$P/wear.json'))['items'] if not '$ONLY' or i['id'] in '$ONLY'.split(',')))")
+# real-world rules (qa/world_rules.py, shared by every pipeline): the worn glb (body + garment, all clips) is compared
+# with the BARE body run once per body, so a garment is blamed only for hits it adds; the body's own hits (hands
+# through thighs in a clip) still fail 'world' honestly and are reported to the people pipeline
+export PEN_ALL=1
+# motion: the people pipeline's game clips repaired for the MakeHuman bodies (humans/motion/game_motion_fit.glb, gg932d
+# 9321acd: hands on the wrists, floor sinking fixed; 17 clips keep 2-5 cm limb contact, flagged FIX in its .json)
+MOTION=${MOTION:-$P/bodies/game_motion_fit.glb}
+case "$BL" in *bpy_run*) export BLENDER_CMD=${BLENDER_CMD:-$P/bpy_blender.sh};; *) export BLENDER_CMD=${BLENDER_CMD:-${BL%% *}};; esac
+[ -n "$VERDICT_ONLY" ] && IDS=""   # VERDICT_ONLY=1: recompute verdicts from the files already in RESULTS_DIR
 for b in ${BODIES:?set BODIES=\"name=path.glb ...\"}; do bn=${b%%=*}; bg=${b#*=}
+  mkdir -p $R/$bn; [ -f $R/$bn/_body_world.json ] || $BL $Q/world_rules.py -- $R/$bn/_body_world.json $bg figure --motion $MOTION > $R/$bn/_body_world.log 2>&1 || true
+  # the same with NO share floor: every frame/region pair where any bare-body sample is deep, with its depth. A garment
+  # adds samples to the region it covers, so a bare-body contact just under the 0.3% share floor crossed it once
+  # socks were on (a dying body's heel 3 cm in the ground 'added' by socks): compare depths, not hit lists
+  [ -f $R/$bn/_body_world0.json ] || PEN_SHARE=0 $BL $Q/world_rules.py -- $R/$bn/_body_world0.json $bg figure --motion $MOTION > $R/$bn/_body_world0.log 2>&1 || true
   for id in $IDS; do o=$R/$bn/$id; mkdir -p $o
-    $BL $P/make.py -- $bg $P/wear.json $id $o $P/../people/assets/motion.glb > $o/make.log 2>&1 || true   # bpy as a module can segfault at exit after writing everything
+    $BL $P/make.py -- $bg $P/wear.json $id $o $MOTION > $o/make.log 2>&1 || true   # bpy as a module can segfault at exit after writing everything
     grep -q '^WEAR_DONE' $o/make.log || echo "MAKE FAIL $bn $id"
     grep -E '^WEAR ' $o/make.log | cut -c1-240 || true
     [ -f $o/${id}_bl.glb ] || continue
     python3 $Q/low_spec.py $o/${id}_bl.glb > /dev/null || true
+    $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $MOTION > $o/world.log 2>&1 || true
     if [ $PHOTO = 1 ] && [ -f $o/${id}_idle_posed.glb ]; then
       UPMASK=1 CAM_ELEV=${WEAR_ELEV:-6} $BL $Q/prop_shot.py -- $o/${id}_idle_posed.glb $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
     fi
@@ -58,10 +73,34 @@ for it in cat['items']:
       c = col.get(key, {}); v[k] = c.get(k, {}).get('verdict') if isinstance(c.get(k), dict) else c.get(k)
     pk = [x for x in (pas if isinstance(pas, list) else pas.values() if isinstance(pas, dict) else []) if isinstance(x, dict) and key.rsplit('_', 1)[0] in str(x.get('file', ''))]
     if pk: v['paste'] = pk[0].get('verdict')
+    # world: garment-added hits = hits of the worn figure not present on the bare body (same clip + region pair)
+    wb = load(os.path.join(R, bn, '_body_world.json')); wi = load(o + '/world.json')
+    pb = load(os.path.join(R, bn, '_body_world.json.penetrate.json')); pi = load(o + '/world.json.penetrate.json')
+    key_ = lambda h: (h['frame'].split('@')[0], h['kind'], h['a'], h['b'])
+    p0 = load(os.path.join(R, bn, '_body_world0.json.penetrate.json'))
+    if p0.get('hits_all'):   # depth per frame + pair on the bare body (no share floor)
+      kf = lambda h: (h['frame'], h['kind'], h['a'], h['b']); bd = {}
+      for h in p0['hits_all']: bd[kf(h)] = max(bd.get(kf(h), 0.0), h['depth_m'])
+      added = [dict(h, depth_m=round(h['depth_m'] - bd.get(kf(h), 0.0), 3)) for h in pi.get('hits_all', []) if h['kind'] == 'pair' or h['depth_m'] > bd.get(kf(h), 0.0) + 0.002]
+    else:
+      base = {key_(h) for h in pb.get('hits_all', pb.get('hits', []))}; added = [h for h in pi.get('hits_all', pi.get('hits', [])) if key_(h) not in base or h['kind'] == 'pair']
+    # cloth squeezes: a limb pressed on a clothed limb (or on the ground) sinks into the cloth stack, which the shared
+    # gate counts as solid. Added self/ground hits no deeper than the gate tolerance + cloth stack on both sides
+    # (ease + layer gaps + shell thickness, x2) are soft contact; rigid parts ('pair') and anything deeper fail.
+    fur_ = (cat['materials'].get(it.get('material'), {}).get('fur') or {}).get('len_mm', 0) / 1000.0   # fur pile flattens too
+    stack = it.get('ease', 0.012) + float(os.environ.get('LAYER_GAP', '0.007')) * (max(1, it.get('layer', 1)) - 1) + it.get('thick', 0.005) + fur_
+    soft_tol = min(0.04 + fur_, pi.get('depth_tol_m', 0.01) + 2 * stack)
+    extra = [h for h in added if h['kind'] == 'pair' or h['depth_m'] > soft_tol]
+    v['world_soft_contacts'] = len(added) - len(extra); v['world_soft_tol_m'] = round(soft_tol, 4)
+    rb_ = wb.get('rules', {}); ri_ = wi.get('rules', {})
+    same = not any(ri_.get(k, {}).get('verdict') == 'FAIL' and rb_.get(k, {}).get('verdict') != 'FAIL' for k in ('rest', 'stable'))   # the garment made it worse
+    gv = 'PASS' if wi and not extra and same else ('ERROR' if not wi else 'FAIL')
+    v['world'] = 'PASS' if gv == 'PASS' and wb.get('verdict') == 'PASS' else 'FAIL'
+    v['world_garment'] = gv; v['world_body'] = wb.get('verdict'); v['world_extra_hits'] = extra[:5]
     v['patches'] = 'PASS'   # scans pass qa/patches.py at fetch time (materials pipeline); garment textures are those scans
     json.dump(v, open(o + '/verdict.json', 'w'), indent=1)
     r = subprocess.run(['python3', Q + '/use_gate.py', o + '/%s_bl.glb' % it['id'], '--verdict', o + '/verdict.json', '--json', o + '/use_gate.json'], capture_output=True, text=True)
-    print(r.stdout.strip()[:300]); summary[key] = {'clip_gate': w.get('verdict'), 'gates': w.get('gates'), 'cover_min': w.get('cover_min'), 'use_gate': load(o + '/use_gate.json').get('verdict')}
+    print(r.stdout.strip()[:300]); summary[key] = {'clip_gate': w.get('verdict'), 'gates': w.get('gates'), 'cover_min': w.get('cover_min'), 'use_gate': load(o + '/use_gate.json').get('verdict'), 'world_garment': v.get('world_garment'), 'world_body': v.get('world_body')}
 json.dump(summary, open(R + '/summary.json', 'w'), indent=1)
 PY
 echo WEAR_RUN_DONE

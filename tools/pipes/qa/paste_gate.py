@@ -36,19 +36,34 @@ def check(r, surface=None):
   base = np.full(W, -1);
   for x in cols: base[x] = np.where(obj[:, x])[0].max()
   ys, xs = np.where(obj); hgt = ys.max() - ys.min() + 1
+  # touching columns only: a raised body (car between its tyres, a pot's overhanging belly, a table top) casts a real sun
+  # shadow on the ground under it, not contact occlusion; judge contact where the base is near the local lowest point
+  # (within PASTE_TOUCH of the deepest base inside +-PASTE_TOUCH_WIN of the subject height)
+  if len(cols) > 10:
+    w_ = max(3, int(hgt * E('PASTE_TOUCH_WIN', '0.6'))); t_ = max(2, int(hgt * E('PASTE_TOUCH', '0.06')))
+    bc = base[cols]; keep = np.array([bc[i] >= bc[max(0, i - w_):i + w_ + 1].max() - t_ for i in range(len(cols))])
+    if keep.sum() >= max(10, 0.1 * len(cols)): touch = cols[keep]
+    else: touch = cols
+  else: touch = cols
   b1 = max(2, int(hgt * E('PASTE_NEAR', '0.04'))); b2 = max(b1 + 3, int(hgt * E('PASTE_FAR', '0.16')))
-  near, far = [], []
-  for x in cols:
-    y = base[x]
-    for yy in range(y + 1, min(H, y + 1 + b1)):
-      if not obj[yy, x]: near.append(L[yy, x])
-    for yy in range(y + 1 + b1 * 2, min(H, y + 1 + b2)):
-      if not obj[yy, x]: far.append(L[yy, x])
+  def contact(cs_):
+    near, far = [], []
+    for x in cs_:
+      y = base[x]
+      for yy in range(y + 1, min(H, y + 1 + b1)):
+        if not obj[yy, x]: near.append(L[yy, x])
+      for yy in range(y + 1 + b1 * 2, min(H, y + 1 + b2)):
+        if not obj[yy, x]: far.append(L[yy, x])
+    if len(near) > 50 and len(far) > 50: return 1 - float(np.median(near)) / max(float(np.median(far)), 1e-4)
   res = {'render': r}; iss = []
-  if len(near) > 50 and len(far) > 50:
-    c = 1 - float(np.median(near)) / max(float(np.median(far)), 1e-4); res['contact_darkening'] = round(c, 3)
-    if c > E('PASTE_CONTACT_MAX', '0.85'): iss.append('contact shadow too black (ground %.0f%% darker under the base): a painted-on blot, not occlusion' % (c * 100))
-    if c < E('PASTE_CONTACT_MIN', '0.08'): iss.append('no contact shadow under the base (ground %.0f%% darker, need >= %.0f%%)' % (c * 100, E('PASTE_CONTACT_MIN', '0.08') * 100))
+  c = contact(cols); lo_, hi_ = E('PASTE_CONTACT_MIN', '0.08'), E('PASTE_CONTACT_MAX', '0.85')
+  if c is not None and not (lo_ <= c <= hi_) and len(touch) < len(cols):
+    c2 = contact(touch)   # only if the whole footprint fails: retry on the touching columns (raised body shadow)
+    if c2 is not None: res['contact_full'] = round(c, 3); res['touch_cols'] = round(len(touch) / len(cols), 2); c = c2
+  if c is not None:
+    res['contact_darkening'] = round(c, 3)
+    if c > hi_: iss.append('contact shadow too black (ground %.0f%% darker under the base): a painted-on blot, not occlusion' % (c * 100))
+    if c < lo_: iss.append('no contact shadow under the base (ground %.0f%% darker, need >= %.0f%%)' % (c * 100, lo_ * 100))
   # focus: Laplacian energy inside the subject vs in the ground band beside/below the base (same depth)
   lap = np.abs(np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.FIND_EDGES), np.float32)) / 255
   er = np.asarray(Image.fromarray(obj.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(5)), np.float32) > 0   # subject interior

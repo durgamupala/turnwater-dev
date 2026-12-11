@@ -124,7 +124,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "ball_b",
@@ -202,7 +206,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "board",
@@ -462,7 +470,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "pot_floor1",
@@ -571,7 +583,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "pot_floor2",
@@ -680,7 +696,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "pot_floor3",
@@ -789,7 +809,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "pot_floor4",
@@ -898,7 +922,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "pot_floor5",
@@ -1022,7 +1050,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "wire_ps",
@@ -1067,7 +1099,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "wire_ret",
@@ -1112,7 +1148,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "former",
@@ -1242,7 +1282,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "stub_ta",
@@ -1277,7 +1321,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "lead_tb",
@@ -1322,7 +1370,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "wire_pb",
@@ -1357,7 +1409,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "cup",
@@ -1485,7 +1541,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "phone_floor",
@@ -1594,7 +1654,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "wire_ph2",
@@ -1634,7 +1698,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   }
  ],
  "joints": [

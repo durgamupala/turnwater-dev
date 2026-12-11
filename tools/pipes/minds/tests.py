@@ -139,6 +139,8 @@ def _(d):
   d['parts'] = [p for p in d['parts'] if p['id'] != 'lead_tb']; d['joints'] = [j for j in d['joints'] if 'tb_' not in j['id'] and 'ph2_lead' not in j['id'] and 'pb_lead' not in j['id']]
 @case('hammer spring fixed: no break, no spark', 'era7_spark_station', 'FAIL', 'cannot move')
 def _(d): d['moves'] = [m for m in d['moves'] if m['part'] != 'spring']
+@case('covered lead only laid against the feed, not soldered', 'era7_spark_station', 'FAIL', 'not wired')
+def _(d): d['joints'] = [j for j in d['joints'] if j['id'] != 'solder_tb_feed']
 bad = 0
 for name, base, fn, expect, needle in CASES:
   d = copy.deepcopy(load(base)); fn(d); r = G.check(d)

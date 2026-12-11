@@ -475,7 +475,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_b_n1",
@@ -525,7 +529,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_a_n2",
@@ -575,7 +583,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_n1_n2",
@@ -625,7 +637,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_b_n3",
@@ -675,7 +691,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_n1_n3",
@@ -725,7 +745,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_n2_sum",
@@ -775,7 +799,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_n3_sum",
@@ -825,7 +853,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_n1_carry",
@@ -875,7 +907,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   }
  ],
  "joints": [

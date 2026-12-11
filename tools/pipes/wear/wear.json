@@ -119,7 +119,7 @@
    "rough_min": 0.62,
    "spec": 0.15,
    "fur": {
-    "len_mm": 24,
+    "len_mm": 18,
     "shells": 10,
     "albedo": [
      0.24,
@@ -242,13 +242,13 @@
    "era": 1,
    "slot": "shoulders",
    "layer": 3,
-   "kind": "shell",
+   "kind": "cape",
    "material": "buckskin",
    "ease": 0.012,
    "thickness": 0.003,
    "hem_amp": 0.025,
    "hem_freq": 5.0,
-   "weight_smooth": 2,
+   "weight_smooth": 3,
    "warmth_clo": 0.35,
    "uses": [
     "wear",
@@ -312,6 +312,18 @@
        0
       ],
       "offset": 0.0
+     },
+     {
+      "at": [
+       "spine_03",
+       0.0
+      ],
+      "dir": [
+       0,
+       1,
+       0
+      ],
+      "offset": 0.0
      }
     ]
    },
@@ -323,7 +335,19 @@
     "wave": 0.08,
     "joints": []
    },
-   "bridge": 30
+   "bridge": 30,
+   "cape": {
+    "radius": 0.5,
+    "span_deg": 250,
+    "neck_r": 0.075,
+    "cone_deg": 22,
+    "bend": 4.0,
+    "mass": 0.6,
+    "frames": 60,
+    "pin_rows": 2
+   },
+   "cover_margin": 0.04,
+   "cover_reach": 0.15
   },
   {
    "id": "hide_coat",
@@ -518,9 +542,9 @@
    "slot": "feet",
    "layer": 2,
    "kind": "shell",
-   "material": "smoked_hide",
-   "ease": 0.007,
-   "thickness": 0.005,
+   "material": "smoked_buckskin",
+   "ease": 0.008,
+   "thickness": 0.003,
    "hem_amp": 0.008,
    "hem_freq": 9.0,
    "weight_smooth": 1,
@@ -572,6 +596,7 @@
       "offset": 0.09
      }
     ],
+    "hull_split": true,
     "hull": [
      [
       "foot_l",
@@ -583,7 +608,9 @@
       "ball_r",
       "calf_r"
      ]
-    ]
+    ],
+    "last": "skin",
+    "voxel": 0.004
    },
    "photo_query": "prehistoric leather shoes reconstruction | moccasins",
    "focus_z": 0.04,
@@ -597,7 +624,27 @@
     ],
     "rough": 0.85,
     "name": "rawhide"
-   }
+   },
+   "tie": {
+    "drop": 0.025,
+    "r": 0.0022,
+    "turns": 2,
+    "end": 0.07,
+    "col": [
+     0.13,
+     0.085,
+     0.05
+    ]
+   },
+   "pucker": {
+    "w": 0.62,
+    "back": 0.36,
+    "len": 0.28,
+    "pitch": 0.012,
+    "amp": 0.003,
+    "welt": 0.002
+   },
+   "tris": 24000
   },
   {
    "id": "fur_cap",
@@ -630,11 +677,11 @@
      {
       "at": [
        "Head",
-       0.22
+       0.42
       ],
       "dir": [
        0,
-       0.3,
+       0.35,
        1
       ]
      }
@@ -1085,6 +1132,7 @@
       "offset": 0.03
      }
     ],
+    "hull_split": true,
     "hull": [
      [
       "foot_l",
@@ -1471,14 +1519,14 @@
        0,
        1
       ],
-      "offset": -0.07
+      "offset": -0.055
      }
     ]
    },
    "photo_query": "khaki shorts worn | chino shorts legs",
    "focus_z": 0.3,
    "cam_dist": 2.0,
-   "cover_margin": 0.02
+   "cover_margin": 0.04
   },
   {
    "id": "fleece_sweatshirt",
@@ -1750,6 +1798,7 @@
       "offset": 0.13
      }
     ],
+    "hull_split": true,
     "hull": [
      [
       "foot_l",

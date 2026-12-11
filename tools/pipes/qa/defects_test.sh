@@ -5,6 +5,9 @@
 export QD=$(dirname $(readlink -f $0)) O=$1; mkdir -p $O/refs_person $O/refs_quern
 pip install -q -U "transformers>=4.51" accelerate 2>&1 | tail -1
 export HF_HOME=/workspace/hf
+pip uninstall -y -q kernels 2>/dev/null   # transformers pulls hub kernels at load: extra HF API calls that hit the 429 limit
+# fetch the model once, then run offline (anonymous HF API limit is 500 calls / 5 min, shared by every job on the pod)
+python3 -c "from huggingface_hub import snapshot_download as s; s('Qwen/Qwen2.5-VL-7B-Instruct')" 2>&1 | tail -1 && export HF_HUB_OFFLINE=1
 python3 - <<'PY'
 import sys, os, shutil, time
 sys.path.insert(0, os.environ['QD']); import photo_ref as pr
@@ -16,8 +19,11 @@ for d, q in (('refs_person', 'woman in leather clothing outdoors | prehistoric r
     try: shutil.copy(pr.fetch(u), os.path.join(os.environ['O'], d, '%02d.jpg' % i))
     except Exception as e: print('FETCH_FAIL', t[:40], repr(e)[:60])
 PY
-ls $O/refs_person | wc -l; ls $O/refs_quern | wc -l
-python3 $QD/defects.py $O/ama_sheet.json garment "a woman wearing a prehistoric leather outfit (outfit sheet, several poses)" $QD/testdata/ama_era1f_outfit.jpg --refs $O/refs_person
-python3 $QD/defects.py $O/real_people.json person "a person outdoors" $O/refs_person/0[0-3].jpg --refs $O/refs_person/0[4-7].jpg
-python3 $QD/defects.py $O/quern.json item "a prehistoric saddle quern (grinding stone)" $QD/testdata/quern_cpu.png --refs $O/refs_quern
-python3 $QD/defects.py $O/real_quern.json item "a prehistoric saddle quern (grinding stone)" $O/refs_quern/0[0-2].jpg --refs $O/refs_quern/0[3-7].jpg
+shopt -s nullglob
+echo REFS person $(ls $O/refs_person | wc -l) quern $(ls $O/refs_quern | wc -l)
+P=($O/refs_person/*.jpg); Q=($O/refs_quern/*.jpg)
+python3 $QD/defects.py $O/ama_sheet.json garment "a woman wearing a prehistoric leather outfit (outfit sheet, several poses)" $QD/testdata/ama_era1f_outfit.jpg --refs ${P[@]:0:6}
+[ ${#P[@]} -ge 6 ] && python3 $QD/defects.py $O/real_people.json person "a person outdoors" ${P[@]:0:3} --refs ${P[@]:3}
+python3 $QD/defects.py $O/quern.json item "a prehistoric saddle quern (grinding stone)" $QD/testdata/quern_cpu.png --refs ${Q[@]:0:6}
+[ ${#Q[@]} -ge 5 ] && python3 $QD/defects.py $O/real_quern.json item "a prehistoric saddle quern (grinding stone)" ${Q[@]:0:2} --refs ${Q[@]:2}
+true
