@@ -33,7 +33,7 @@ def get(u, p):
 def files(asset): return json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
 
 # ---- sky: a real photographed sky lights the water and is what the water reflects
-SKY = os.environ.get('SKY', 'meadow_2' if SCENE == 'river' else 'kloofendal_48d_partly_cloudy_puresky')
+SKY = os.environ.get('SKY', 'meadow_2' if SCENE == 'river' else 'qwantani_late_afternoon_puresky' if SCENE == 'sea' else 'kloofendal_48d_partly_cloudy_puresky')   # sea: water17 late-afternoon sun gave the first pass
 hdr = get(files(SKY)['hdri']['2k']['hdr']['url'], os.path.join(CACHE, SKY + '_2k.hdr'))
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hdr); nt.links.new(env.outputs[0], nt.nodes['Background'].inputs[0])

@@ -172,3 +172,6 @@ hutlab4@p19: VARS='meadow|FIELD_GRASS=grass_medium_01,grass_medium_02;FIELD_EDGE
 invent32@p29: IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent32 rocky_hill_tower_sisu
 vehicles6@p29: BACKPLATE=forest_grove bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles6
 invent33@p27: PHOTO_ONLY=1 IMG=0 CRAFTS=2 bash /workspace/src/tools/pipes/invent/run.sh /workspace/results/invent31
+props22@p19: mkdir -p /workspace/results/era1v17 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v17/ && rm -rf /workspace/results/era1v17/final/shots /workspace/results/era1v17/final/photo /workspace/results/era1v17/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v17 --shots-only
+build20@p27: bash /workspace/src/tools/pipes/buildings/run.sh /workspace/results/build20 3
+water21@p27: bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water21 4 1280

@@ -25,7 +25,7 @@ phi = math.radians(sky['sun_azimuth_deg']) + YAW; el = math.radians(max(4, sky['
 # BACKPLATE=<Poly Haven HDRI id or .hdr path>: a real photographed place lights the shot AND is seen behind it (the sky-only
 # probe gives an empty synthetic horizon). Its own sun (unclipped HDR) does the direct light: the lamp is switched off and
 # the sun direction is read from the brightest texel so the camera keeps the sun over its shoulder.
-BP = os.environ.get('BACKPLATE', 'meadow_2')   # default since lab3 (10 Dec): real place + camera beat the synthetic field on every control
+BP = os.environ.get('BACKPLATE', 'forest_grove')   # woodlab1/2 (11 Dec): forest_grove lifts every real-scan control's realness (trunk -5.5 -> -1.7, ladder -6.4 -> -1.0, boulder -4.8 -> -1.5) over meadow_2
 if BP == 'none': BP = ''
 os.environ['BACKPLATE'] = BP
 if BP and not STUDIO:
