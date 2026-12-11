@@ -159,14 +159,14 @@ def campfire(rng, n):
 
 # ---------- footsteps ----------
 SURF = {  # thump (amp, f), grains (count, lo, hi, spread_s, amp), tail noise (lo, hi, dur, amp), modes [(f, dec, amp)]
- 'grass':  dict(th=(0.35, 70), gr=(40, 1500, 6000, 0.12, 0.12), tn=(2000, 9000, 0.16, 0.30), modes=[]),
- 'dirt':   dict(th=(0.9, 85), gr=(25, 500, 3000, 0.06, 0.18), tn=(300, 2500, 0.06, 0.20), modes=[]),
- 'gravel': dict(th=(0.45, 90), gr=(140, 1500, 8000, 0.14, 0.35), tn=(1500, 7000, 0.12, 0.15), modes=[]),
- 'stone':  dict(th=(0.55, 110), gr=(10, 2500, 9000, 0.02, 0.25), tn=(2500, 8000, 0.07, 0.10), modes=[(1800, 0.02, 0.15), (2900, 0.015, 0.1)], click=0.9),
+ 'grass':  dict(th=(0.35, 70), gr=(50, 600, 5000, 0.12, 0.15), tn=(500, 6000, 0.16, 0.35), modes=[]),
+ 'dirt':   dict(th=(0.9, 85), gr=(45, 400, 5000, 0.07, 0.25), tn=(300, 4000, 0.08, 0.30), modes=[], kn=(200, 3000)),
+ 'gravel': dict(th=(0.45, 90), gr=(160, 600, 6000, 0.14, 0.35), tn=(600, 5000, 0.12, 0.25), modes=[]),
+ 'stone':  dict(th=(0.55, 110), gr=(10, 1500, 6000, 0.02, 0.2), tn=(800, 5000, 0.07, 0.15), modes=[(900, 0.02, 0.2), (1800, 0.02, 0.15), (2900, 0.015, 0.1)], click=0.4, kn=(250, 2500)),
  'sand':   dict(th=(0.25, 65), gr=(120, 400, 3200, 0.16, 0.10), tn=(500, 4000, 0.17, 0.25), modes=[]),
- 'leaves': dict(th=(0.3, 75), gr=(120, 2000, 11000, 0.18, 0.30), tn=(2500, 10000, 0.2, 0.25), modes=[]),
- 'snow':   dict(th=(0.35, 70), gr=(90, 800, 4500, 0.17, 0.25), tn=(700, 3500, 0.17, 0.25), modes=[], squeak=(1200, 2200)),
- 'wood':   dict(th=(0.9, 95), gr=(6, 1500, 6000, 0.02, 0.1), tn=(800, 4000, 0.05, 0.10), modes=[(140, 0.12, 0.5), (230, 0.10, 0.35), (410, 0.08, 0.2), (690, 0.05, 0.1)], click=0.5),
+ 'leaves': dict(th=(0.3, 75), gr=(120, 800, 8000, 0.18, 0.30), tn=(700, 7000, 0.2, 0.25), modes=[]),
+ 'snow':   dict(th=(0.35, 70), gr=(110, 400, 4500, 0.17, 0.3), tn=(300, 3000, 0.17, 0.3), modes=[], squeak=(1200, 2200)),
+ 'wood':   dict(th=(0.9, 95), gr=(6, 1500, 6000, 0.02, 0.1), tn=(800, 4000, 0.05, 0.15), modes=[(140, 0.12, 0.3), (230, 0.10, 0.35), (410, 0.08, 0.3), (690, 0.05, 0.25), (1150, 0.04, 0.15)], click=0.5, kn=(250, 3000)),
 }
 def footstep(rng, surface):
   P = SURF[surface]; n = int(SR * 0.6); y = np.zeros(n); start = int(SR * 0.005)
@@ -174,8 +174,9 @@ def footstep(rng, surface):
   for at0, w in phases:
     at = start + at0; a, f = P['th']; f *= rng.uniform(0.85, 1.15)
     L = int(SR * 0.09); t = np.arange(L) / SR
-    th = np.sin(TAU * f * t * (1 - 0.25 * t / 0.09)) * np.exp(-t / 0.018) * (1 - np.exp(-t / 0.0015))
-    add(y, w * a * th + w * a * 0.4 * burst(rng, L, 120, 600, 0.02), at)
+    th = np.sin(TAU * 1.4 * f * t * (1 - 0.25 * t / 0.09)) * np.exp(-t / 0.014) * (1 - np.exp(-t / 0.0015))
+    knock = burst(rng, L, P.get('kn', (180, 2000))[0], P.get('kn', (180, 2000))[1], 0.012)  # the mid 'knock' carries a real step (200 Hz-2 kHz)
+    add(y, w * a * (0.3 * th + 1.3 * knock), at)
     if 'click' in P: add(y, w * P['click'] * burst(rng, int(SR * 0.003), 2000, 12000, 0.0012), at)
     for fm, dec, am in P['modes']: add(y, w * am * mode(int(SR * dec * 1.3), fm * rng.uniform(0.92, 1.08), dec, ph=rng.uniform(0, TAU)), at)
     c, lo, hi, spread, ga = P['gr']; cnt = rng.poisson(c * w)
@@ -217,11 +218,12 @@ def church_like(rng, f0, dur):
   D = [dur * 1.0, dur * 0.7, dur * 0.55, dur * 0.4, dur * 0.35, dur * 0.22, dur * 0.2, dur * 0.16, dur * 0.1]
   return bell_partials(rng, f0, R, A, D, strike=0.25, dur=dur * 1.05)
 def bicycle_bell(rng):
-  f0 = rng.uniform(2100, 2600); R = [1.0, 1.52, 2.27, 2.91, 3.6]; A = [1.0, 0.45, 0.5, 0.2, 0.12]; D = [1.3, 0.8, 0.6, 0.35, 0.25]
+  f0 = rng.uniform(1900, 2500); R = [1.0, 1.52, 2.27, 2.91, 3.6, 4.4]; A = [0.6, 0.55, 0.6, 0.35, 0.25, 0.15]; D = [0.9, 0.7, 0.5, 0.35, 0.25, 0.18]
   n = int(SR * 1.8); y = np.zeros(n); t = 0.0
   for ring in range(rng.integers(2, 4)):  # thumb lever spins the striker: two quick hits per ring
     for k in range(2):
       add(y, (0.9 - 0.25 * k) * bell_partials(rng, f0, R, A, D, strike=0.6, dur=1.4), int(SR * (t + k * rng.uniform(0.018, 0.028))))
+    add(y, 0.25 * burst(rng, int(SR * 0.01), 300, 3000, 0.004), int(SR * max(t - 0.01, 0)))  # thumb lever and spring
     t += rng.uniform(0.11, 0.16)
   return conv(y, outdoor_ir(rng, 0.2, wet=0.06))
 def ship_bell(rng): return conv(church_like(rng, rng.uniform(560, 680), 4.5), outdoor_ir(rng, 0.6, wet=0.08))

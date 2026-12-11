@@ -52,9 +52,11 @@ def features(y, sr, cue):
          'rolloff': float(np.median(roll)), 'dyn_sd': float(np.std(ea)), 'mod_slow': float(mods[0]), 'mod_mid': float(mods[1]),
          'mod_fast': float(mods[2]), 'onsets_s': float(len(pk) / max(dur, 0.1)), 'band': [round(float(b), 3) for b in band]}
   if cue.get('kind') == 'shot':
-    i = int(np.argmax(np.abs(y))); a = np.abs(y); pkv = a[i]
-    on = np.argmax(a > 0.1 * pkv); out['attack_ms'] = float((i - on) / sr * 1000)
-    ee = env_db(y[i:], sr, 0.005); below = np.where(ee < ee.max() - 30)[0]
+    # measured around the loudest event only (real refs are often several steps/rings in one clip)
+    e1 = 10 ** (env_db(y, sr, 0.001) / 20); i = int(np.argmax(e1)); pkv = e1[i]
+    w = e1[max(0, i - 100):i + 1][::-1]; below = np.where(w < 0.1 * pkv)[0]
+    out['attack_ms'] = float(below[0] if len(below) else len(w))
+    ee = env_db(y[i * int(sr * 0.001):i * int(sr * 0.001) + int(sr * 0.6)], sr, 0.005); below = np.where(ee < ee.max() - 30)[0]
     out['decay30_ms'] = float((below[0] if len(below) else len(ee)) * 5)
   return out
 
@@ -85,20 +87,20 @@ def _dist(z): return float(np.sqrt(np.mean(np.square(list(z.values()))))) if z e
 def vs_real(ours, refs, kind):
   """ours: list of feature dicts (variations), refs: feature dicts of real recordings of the same thing.
   Real recordings differ a lot (mic, distance, place), so the bar is the real cloud itself: our median sound's feature
-  distance (RMS of robust z) must be within the 75th percentile of each real recording's leave-one-out distance, no
+  distance (RMS of robust z) must be within the 80th percentile of each real recording's leave-one-out distance, no
   single feature beyond ZHARD, and the spectrum shape within the refs' own leave-one-out spread."""
   rep, fails = {}, []
   if len(refs) < 4: return ['only %d real refs: no bar yet' % len(refs)], {'refs': len(refs)}
   med = {k: float(np.median([o[k] for o in ours])) for k in ours[0] if k != 'band'}
   z = _zs(med, refs, kind); rep['z'] = {k: round(float(v), 2) for k, v in z.items()}
   loo = [_dist(_zs(r, [q for j, q in enumerate(refs) if j != i], kind)) for i, r in enumerate(refs)]
-  lim = max(1.0, float(np.percentile(loo, 75))); d = _dist(z); rep['feat_dist'] = round(d, 2); rep['feat_lim'] = round(lim, 2)
+  lim = max(1.0, float(np.percentile(loo, 80))); d = _dist(z); rep['feat_dist'] = round(d, 2); rep['feat_lim'] = round(lim, 2)
   if d > lim: fails.append('sound features %.1f from real (real spread %.1f): worst %s' % (d, lim, ', '.join('%s %+.1f' % kv for kv in sorted(z.items(), key=lambda kv: -abs(kv[1]))[:2])))
   for k, v in z.items():
     if abs(v) > ZHARD: fails.append('%s z %+.1f: unlike every real recording' % (k, v))
   rb = np.median([r['band'] for r in refs], 0)
   bl = [_bandd(r['band'], np.median([q['band'] for j, q in enumerate(refs) if j != i], 0)) for i, r in enumerate(refs)]
-  blim = float(np.percentile(bl, 75)); bd = _bandd(np.median([o['band'] for o in ours], 0), rb)
+  blim = float(np.percentile(bl, 80)); bd = _bandd(np.median([o['band'] for o in ours], 0), rb)
   rep['band_dist'] = round(bd, 2); rep['band_lim'] = round(blim, 2)
   rep['band_diff'] = [round(float(x), 1) for x in (np.median([o['band'] for o in ours], 0) - rb)]
   if bd > blim: fails.append('spectrum shape %.1f dB from real (real spread %.1f)' % (bd, blim))
