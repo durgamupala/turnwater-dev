@@ -53,7 +53,7 @@ done < $R/items.txt
 # grey-room rig render (people9: every candidate luma z -3.3 on the rig render)
 SRC=$(cd $P/../../.. && pwd)
 for g in $R/people/*/c*/idle_posed.glb; do [ -f "$g" ] || continue
-  CAM_ELEV=${PEOPLE_ELEV:-6} $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $(dirname $g)/field.png late_afternoon 640 > $(dirname $g)/field.log 2>&1 || echo "FIELD FAIL $g"
+  UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $SRC/public/tex/pbr $SRC/public/sky $(dirname $g)/field.png late_afternoon 640 > $(dirname $g)/field.log 2>&1 || echo "FIELD FAIL $g"
 done
 python3 - "$P/people.json" "$R" > $R/photo_items.json <<'PY'
 import json, sys, os
@@ -66,7 +66,10 @@ for p in cfg['props']:
 print(json.dumps(out))
 PY
 python3 $(dirname $P)/qa/photo_ref.py $R/photo_items.json $R/photo || true
-python3 $(dirname $P)/invent/colour_gate.py $R/photo_items.json $R/photo/colour.json > $R/colour.log 2>&1; grep -h '^COLOUR' $R/colour.log || true   # clothing/skin colour vs real (pale-hide check)
+# shared colour gates (qa/colour_gate.py): sunlit tops (head, shoulders) vs sides in the field shot + sheen of the
+# exported materials; object colour vs the real photos is unreliable on a busy field shot, so renders are not passed
+python3 -c "import json,sys; S=json.load(open(sys.argv[1])); [s.update(tops=s['renders'], glbs=[s['renders'][0].replace('field.png','idle_posed.glb')], renders=[]) for s in S]; print(json.dumps(S))" $R/photo_items.json > $R/colour_items.json
+python3 $(dirname $P)/qa/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1; grep -hE '^(COLOUR|SHEEN)' $R/colour.log || true
 python3 - "$P/people.json" "$R" <<'PY'
 import json, sys, os, shutil
 cfg = json.load(open(sys.argv[1])); R = sys.argv[2]

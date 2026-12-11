@@ -122,8 +122,8 @@ PY
 for t in 1 2 3 4; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; echo "PHOTO_REF try $t failed: $(tail -1 $R/photo_ref.log)"; sleep $((t * 180)); done
 grep -h "^PHOTO_REF" $R/photo_ref.log || true
 # object colour vs the real objects (owner 11 Dec: the sledge passed the photo bar with grey-white wood): studio shots
-python3 -c "import json,sys,glob; R=sys.argv[1]; print(json.dumps([{'id': it['id'], 'query': it['photo']['query'], 'renders': sorted(glob.glob('%s/props/%s/c*/shot.png' % (R, it['id']))), 'tops': sorted(glob.glob('%s/props/%s/c*/field.png' % (R, it['id'])))} for it in json.load(open(R + '/items.json'))['props']]))" $R > $R/colour_items.json
-python3 $P/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
+python3 -c "import json,sys,glob; R=sys.argv[1]; print(json.dumps([{'id': it['id'], 'query': it['photo']['query'], 'renders': sorted(glob.glob('%s/props/%s/c*/shot.png' % (R, it['id']))), 'tops': sorted(glob.glob('%s/props/%s/c*/field.png' % (R, it['id']))), 'glbs': sorted(glob.glob('%s/props/%s/c*/fit/%s_bl.glb' % (R, it['id'], it['id'])))} for it in json.load(open(R + '/items.json'))['props']]))" $R > $R/colour_items.json
+python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
 grep -h "^COLOUR" $R/colour.log || true   # COLOUR_TOP lines: sunlit tops vs sides in the field shot
 # verdict per item: best candidate that passes the fit, the fidelity check and the photo bar (and whose control passes).
 # Crafted candidates (c >= 5) are built from the engine geometry itself, so their design check is the fit gate, not CLIP
@@ -152,6 +152,8 @@ for it in json.load(open(R + '/items.json'))['props']:
     tp = next((x for x in col.get(it['id'], {}).get('tops', []) if x['render'] == d + '/field.png'), None)
     issues += ['colour (top surfaces): ' + i for i in (tp or {}).get('issues', [])]
     if tp is None: issues.append('colour: top surfaces not checked (no UPMASK render)')
+    sh = next((x for x in col.get(it['id'], {}).get('sheen', []) if x['glb'] == '%s/fit/%s_bl.glb' % (d, it['id'])), None)
+    issues += ['sheen: ' + i for i in (sh or {}).get('issues', [])]
     if cr is None or cr.get('verdict') == 'NO_OBJECT': issues.append('colour: not checked (%s)' % (col.get(it['id'], {}).get('verdict') or 'no studio shot'))
     if ctl.get('verdict') != 'PASS': issues.append('control (%s) fails the photo bar: renderer to fix first' % it['photo']['control_scan'])
     rows.append({'cand': c, 'path': 'craft' if c >= 5 else 'image-to-3D', 'shape_bar': it['fit'].get('shape_bar'), 'material_crops': cro if novel else [], 'fit': fit.get('verdict'), 'fidelity': q.get('fidelity'), 'realism': q.get('realism'), 'photo_rank': pr.get('clip_rank'), 'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'})
