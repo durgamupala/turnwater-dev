@@ -130,6 +130,20 @@
     "tex_m": 0.04,
     "seed": 7
    }
+  },
+  "pack_canvas": {
+   "scan": "hessian_380",
+   "albedo": [
+    0.085,
+    0.095,
+    0.06
+   ],
+   "contrast": 0.9,
+   "colour_var": 0.2,
+   "tex_m": 0.2,
+   "rough_min": 0.8,
+   "spec": 0.12,
+   "mottle": 0.12
   }
  },
  "items": [
@@ -139,10 +153,10 @@
    "type": "garment_upper_outer",
    "era": 1,
    "slot": "shoulders",
-   "layer": 2,
+   "layer": 3,
    "kind": "shell",
    "material": "buckskin",
-   "ease": 0.014,
+   "ease": 0.012,
    "thickness": 0.003,
    "hem_amp": 0.025,
    "hem_freq": 5.0,
@@ -339,7 +353,8 @@
      "upperarm_r"
     ]
    },
-   "bridge": 40
+   "bridge": 40,
+   "drape": 0.4
   },
   {
    "id": "hide_leggings",
@@ -549,7 +564,8 @@
    },
    "photo_query": "fur hat bearskin cap",
    "focus_z": 0.92,
-   "cam_dist": 0.9
+   "cam_dist": 0.9,
+   "cover_margin": 0.03
   },
   {
    "id": "belt_pouch",
@@ -678,7 +694,7 @@
    "type": "jewellery",
    "era": 1,
    "slot": "neck",
-   "layer": 3,
+   "layer": 2,
    "kind": "set",
    "material": "smoked_hide",
    "uses": [
@@ -696,7 +712,8 @@
      "droop": 0.07,
      "pendant": true,
      "dz": -0.03,
-     "bone": "spine_03"
+     "bone": "spine_03",
+     "out": 0.014
     }
    ],
    "photo_query": "bone bead necklace | prehistoric necklace bone beads",
@@ -808,7 +825,8 @@
    "photo_query": "plain t-shirt worn | navy t-shirt man",
    "focus_z": 0.68,
    "cam_dist": 1.9,
-   "bridge": 30
+   "bridge": 30,
+   "drape": 0.7
   },
   {
    "id": "denim_jeans",
@@ -1005,6 +1023,198 @@
    "photo_query": "white leather sneakers worn | white trainers on feet",
    "focus_z": 0.04,
    "cam_dist": 0.9
+  },
+  {
+   "id": "backpack",
+   "name": "canvas day pack",
+   "type": "bag",
+   "era": 7,
+   "slot": "back",
+   "layer": 3,
+   "kind": "set",
+   "material": "pack_canvas",
+   "uses": [
+    "wear",
+    "carry",
+    "open",
+    "store",
+    "take_out"
+   ],
+   "features": [
+    "zip_main",
+    "front_pocket",
+    "grab_loop",
+    "padded_straps"
+   ],
+   "warmth_clo": 0.0,
+   "contents": [
+    {
+     "id": "water_bottle",
+     "name": "steel water bottle, full",
+     "kind": "drink",
+     "uses": [
+      "hold",
+      "open",
+      "drink",
+      "refill"
+     ]
+    },
+    {
+     "id": "notebook",
+     "name": "lined notebook and pencil",
+     "kind": "tool",
+     "uses": [
+      "hold",
+      "open",
+      "write",
+      "read"
+     ]
+    },
+    {
+     "id": "apple",
+     "name": "apple",
+     "kind": "food",
+     "uses": [
+      "hold",
+      "eat"
+     ]
+    },
+    {
+     "id": "rain_shell",
+     "name": "folded rain jacket",
+     "kind": "garment",
+     "uses": [
+      "hold",
+      "unfold",
+      "wear"
+     ]
+    }
+   ],
+   "parts": [
+    {
+     "kind": "pack",
+     "material": "pack_canvas",
+     "size": [
+      0.28,
+      0.17,
+      0.43
+     ],
+     "bone": "spine_03",
+     "dz": -0.1
+    },
+    {
+     "kind": "shell",
+     "name": "strap_l",
+     "ease": 0.01,
+     "thickness": 0.007,
+     "hem_amp": 0.0,
+     "tris": 1600,
+     "bridge": 20,
+     "shell": {
+      "bones": [
+       "spine_02",
+       "spine_03",
+       "clavicle_l",
+       "neck_01"
+      ],
+      "cuts": [
+       {
+        "at": [
+         "clavicle_l",
+         0.55
+        ],
+        "dir": [
+         1,
+         0,
+         0
+        ],
+        "offset": 0.02
+       },
+       {
+        "at": [
+         "clavicle_l",
+         0.55
+        ],
+        "dir": [
+         -1,
+         0,
+         0
+        ],
+        "offset": 0.02
+       },
+       {
+        "at": [
+         "spine_02",
+         0.35
+        ],
+        "dir": [
+         0,
+         0,
+         1
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "kind": "shell",
+     "name": "strap_r",
+     "ease": 0.01,
+     "thickness": 0.007,
+     "hem_amp": 0.0,
+     "tris": 1600,
+     "bridge": 20,
+     "shell": {
+      "bones": [
+       "spine_02",
+       "spine_03",
+       "clavicle_r",
+       "neck_01"
+      ],
+      "cuts": [
+       {
+        "at": [
+         "clavicle_r",
+         0.55
+        ],
+        "dir": [
+         1,
+         0,
+         0
+        ],
+        "offset": 0.02
+       },
+       {
+        "at": [
+         "clavicle_r",
+         0.55
+        ],
+        "dir": [
+         -1,
+         0,
+         0
+        ],
+        "offset": 0.02
+       },
+       {
+        "at": [
+         "spine_02",
+         0.35
+        ],
+        "dir": [
+         0,
+         0,
+         1
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "photo_query": "backpack worn hiking day pack | rucksack on back",
+   "focus_z": 0.7,
+   "cam_dist": 1.6,
+   "cover_margin": 0.02
   }
  ]
 }
