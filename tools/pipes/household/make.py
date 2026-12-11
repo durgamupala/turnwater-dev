@@ -547,7 +547,7 @@ elif RECIPE == 'fridge':
     gw, gh = dw - 0.02, dh - 0.02; zc = z_a + gap / 2 + dh / 2; xc = -dw / 2 - 0.002
     for (sx_, sz_, cx__, cz__) in ((gw, 0.018, xc, zc - gh / 2 + 0.009), (gw, 0.018, xc, zc + gh / 2 - 0.009), (0.018, gh, xc - gw / 2 + 0.009, zc), (0.018, gh, xc + gw / 2 - 0.009, zc)):
       dps.append(mesh_obj(ID + '_%s_gasket%d' % (name, len(dps)), bm_box(sx_, 0.007, sz_, (cx__, -0.0025, cz__), bevel=0.0025), rubber, parent=hinge))
-    dps.append(mesh_obj(ID + '_%s_liner' % name, bm_box(gw - 0.1, 0.02, gh - 0.08, (xc, 0.004, zc), bevel=0.012), liner, parent=hinge))
+    dps.append(mesh_obj(ID + '_%s_liner' % name, bm_box(gw - 0.1, 0.02, gh - 0.12, (xc, 0.004, zc), bevel=0.012), liner, parent=hinge))   # 2 cm clear of the cavity's bevelled front edge (fine-step sweep 11 Dec)
     for k in range(bins):
       zb = z_a + 0.12 + k * (dh - 0.3) / max(1, bins - 1) if bins > 1 else z_a + 0.2   # top bin clears the compartment ceiling
       bw_ = gw - 0.17; bx_ = xc - 0.025   # narrower than the opening on both sides: the free edge swings outward as the door opens
@@ -2151,7 +2151,7 @@ elif RECIPE in ('microwave', 'dishwasher'):
     mesh_obj(ID + '_door_handle', bm_box(0.3, 0.012, 0.03, (0, -0.041, dh - 0.07), bevel=0.005, seg=3), dark, parent=door)
     mesh_obj(ID + '_door_display', bm_box(0.08, 0.002, 0.016, (0.18, -0.0355, dh - 0.03)), lamp, parent=door)
     empty(ID + '_light_display', (0.18, y0 - 0.04, Ht - 0.03), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 2, 'kelvin': 6500, 'emitter': ID + '_door_display'})
-    sw = empty(ID + '_button', (0.25, y0 - 0.039, Ht - 0.03), ROOT, {'use': 'switch', 'joint': 'press', 'target': ID + '_light_display', 'programs': ['eco 50', 'auto', 'intensive 70', 'quick 35', 'rinse']})
+    sw = empty(ID + '_button', (0.25, -0.039, dh - 0.03), door, {'use': 'switch', 'joint': 'press', 'target': ID + '_light_display', 'programs': ['eco 50', 'auto', 'intensive 70', 'quick 35', 'rinse']})
     mesh_obj(ID + '_button_cap', bm_box(0.014, 0.004, 0.014, (0, 0, 0), bevel=0.003), dark, parent=sw)
     use_point('switch', (0.25, y0 - 0.06, Ht - 0.03), 'switch', target=ID + '_button', press='push')
     use_point('open_door', (0, y0 - 0.6, 1.0), 'open', target='door', reach=0.6, look_at=[0.0, 0.0, cz0 + 0.12])

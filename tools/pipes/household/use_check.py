@@ -4,7 +4,7 @@
 #   sit     - a level (< 8 deg) seat area >= 0.07 m2 (a 0.30 m round stool) within 3 cm of seat_h, 0.30-0.55 m above the floor, reachable from
 #             its facing side (no part in the way of the legs: ray from 0.45 m in front at knee height)
 #   lie     - a level area >= 1.6 x 0.6 m (in the long direction) within 6 cm of the lie point height, <= 0.7 m high
-#   open    - every hinge node turns to its open angle in 10 deg steps without its parts passing through the static
+#   open    - every hinge node turns to its open angle in fine steps (<= 2 deg, <= 1 cm at the far edge; every in-between pose) without its parts passing through the static
 #             parts (surface intersection, BVH overlap), and once open the inside is visible: rays from the open-use
 #             point hit liner/shelf geometry, not the door
 #   switch  - the target light node exists, its emitter mesh exists and its material has an emission input (the game
@@ -102,9 +102,15 @@ for u in meta.get('uses', []):
     if not tgt: rep['checks'][key] = {'pass': False, 'why': 'no hinge node ' + u.get('target', '')}; continue
     t = tw(tgt); parts = [o for o in lod0 if under(o, tgt)]; base = tgt.matrix_world.copy(); hits = []
     ax = Vector(t.get('axis', [0, 0, 1])); a1 = t.get('open_deg', 90) if t.get('joint') not in ('slide', 'lift') else 100
-    for a in range(0, int(abs(a1)) + 1, 10):
+    # every in-between pose, not just keyframes (11 Dec, animals thread: clips checked at 60 fps): steps of <= 2 deg and
+    # <= 1 cm of travel at the farthest point of the moving part (a door swept in 10 deg steps could pass through a jamb)
+    pv_ = np.array([v[:] for v in tris(parts)[0]]) if parts else np.zeros((1, 3)); loc0 = np.array(base.translation[:]); axn = np.array(ax[:]) / max(1e-9, np.linalg.norm(ax[:]))
+    rr_ = float(np.max(np.linalg.norm(np.cross(pv_ - loc0, axn), axis=1))) if t.get('joint') not in ('slide', 'lift') else 0.0
+    trav = t.get('travel_m', 0.3) if t.get('joint') in ('slide', 'lift') else rr_ * math.radians(abs(a1))
+    nst = int(min(240, max(math.ceil(abs(a1) / 2.0) if t.get('joint') not in ('slide', 'lift') else 10, math.ceil(trav / 0.01))))
+    for a in [abs(a1) * i / nst for i in range(nst + 1)]:
       ang = math.radians(math.copysign(a, a1)); loc = base.translation.copy()
-      if t.get('joint') in ('slide', 'lift'): tgt.matrix_world = Matrix.Translation(ax * t.get('travel_m', 0.3) * a / max(1, abs(a1))) @ base   # drawers: step along the slide, same 10 steps
+      if t.get('joint') in ('slide', 'lift'): tgt.matrix_world = Matrix.Translation(ax * t.get('travel_m', 0.3) * a / max(1, abs(a1))) @ base   # drawers: step along the slide
       else: tgt.matrix_world = Matrix.Translation(loc) @ Matrix.Rotation(ang, 4, ax) @ Matrix.Translation(-loc) @ base
       bpy.context.view_layer.update()
       if a == 0 and not os.environ.get("CHECK0"): continue

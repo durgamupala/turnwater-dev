@@ -316,3 +316,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: crops aimed at random surface points; the crop camera kept Blender's 0.1 m clip_start, so a camera 5 cm from a small part cut into it and showed unlit insides.
 - Fix: spec photo.materials (asm/matkind.py: class -> query + control scan), assembly BOM bbox_rel, asm/crop_targets.py -> crops.py CROP_TARGETS aims crops at each class's biggest part (from above the ground, never its standing face), photo_ref judges each class against its own query and control; clip_start = 5% of the camera distance.
 - Gate: invent/run.sh material crop verdict collects crops_<id>__<class> entries. Any close-up renderer: set clip_start from the camera distance.
+- (household, 11 Dec) Moving parts must be checked at EVERY in-between pose, like animation clips at 60 fps: use_check
+  now sweeps hinges/slides in steps of <= 2 deg and <= 1 cm at the far edge (was 10 deg). It found two misses the
+  coarse sweep skipped: the fridge door's inner panel grazing the cavity's bevelled front edge in the first degrees, and
+  a dishwasher button fixed to the cabinet where the door swings (controls on a moving door must ride ON the door).
