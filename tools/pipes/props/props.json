@@ -50,7 +50,7 @@
     "a smooth wheel-thrown modern flower pot",
     "a pot with fine horizontal wheel-thrown lines"
    ],
-   "photo_query": "neolithic pottery vessel",
+   "photo_query": "neolithic pottery vessel | prehistoric pot | coil built pot | hand built earthenware pot",
    "use": "container",
    "density": 1900,
    "control": "planter_pot_clay",
@@ -71,6 +71,18 @@
       "cook"
      ]
     }
+   ],
+   "gen": "assemble:coil_pot",
+   "shot": "field",
+   "field_elev": 22,
+   "photo_not": [
+    "a drawing or diagram",
+    "a broken sherd or fragment"
+   ],
+   "photo_not_title": [
+    "sherd",
+    "drawing",
+    "fragment"
    ]
   },
   {
@@ -179,7 +191,7 @@
      ]
     }
    ],
-   "use_check": "container"
+   "use_check": "grind"
   },
   {
    "id": "firewood",
@@ -206,7 +218,7 @@
    "size": 0.5,
    "tris": 2500,
    "prompt": "a primitive leather water skin bag sewn from goat hide, bulging with water, tied neck with a cord and a carrying thong",
-   "photo_query": "leather water bag",
+   "photo_query": "goatskin water bag | guerba goatskin | mashak water bag | animal skin water bag | bota bag",
    "use": "bag",
    "density": 950,
    "type": "water_skin",
@@ -227,6 +239,29 @@
       "drink"
      ]
     }
+   ],
+   "gen": "assemble:water_skin",
+   "shot": "field",
+   "field_elev": 22,
+   "photo_not": [
+    "a plant",
+    "a tree watering bag",
+    "a gas mask bag",
+    "a plastic bag"
+   ],
+   "photo_not_title": [
+    "Echinodorus",
+    "Sword-Plant",
+    "Gas Mask",
+    "Watering",
+    "Tree",
+    "Hot Water",
+    "Saigon",
+    "execution",
+    "hoses",
+    "flight bag",
+    "hand bag",
+    "Bagpipe"
    ]
   },
   {
@@ -257,12 +292,18 @@
     "a lighter or matches"
    ],
    "photo_not_title": [
-    "cm",
-    "scale",
-    "museum",
+    "Graphite",
     "PAS ",
-    "finds"
-   ]
+    "Ridge",
+    "Vanport",
+    "cm",
+    "finds",
+    "museum",
+    "quarr",
+    "scale"
+   ],
+   "backplate": "blue_grotto",
+   "shot_env": "GROUND_PATCH=0"
   },
   {
    "id": "drying_rack",

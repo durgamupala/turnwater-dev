@@ -1,0 +1,2 @@
+{"id": "era7_moon_lander", "name": "great-moon lander", "moon": "great_moon", "propellant": "methane_lox", "crew": 2,
+ "chamber_MPa": 5.0, "exit_kPa": 4.0, "dry_fraction": [0.16, 0.12], "twr": 1.9, "cabin_dry_kg": 2400, "descent_height_m": 2.0, "cabin_r_m": 1.3}
