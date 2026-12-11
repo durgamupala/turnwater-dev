@@ -599,9 +599,7 @@
       "bones": [
        "pelvis",
        "spine_01",
-       "spine_02",
-       "thigh_l",
-       "thigh_r"
+       "spine_02"
       ],
       "cuts": [
        {
@@ -614,7 +612,7 @@
          0,
          1
         ],
-        "offset": -0.045
+        "offset": -0.1
        },
        {
         "at": [
@@ -626,7 +624,7 @@
          0,
          -1
         ],
-        "offset": 0.085
+        "offset": 0.14
        }
       ]
      }
@@ -639,8 +637,8 @@
       0.05,
       0.12
      ],
-     "yaw": 95,
-     "belt_dz": 0.065
+     "yaw": 125,
+     "belt_dz": 0.12000000000000001
     }
    ],
    "belt_out": 0.02,
@@ -902,7 +900,8 @@
    },
    "photo_query": "blue jeans worn | denim jeans legs",
    "focus_z": 0.3,
-   "cam_dist": 2.0
+   "cam_dist": 2.0,
+   "cover_margin": 0.04
   },
   {
    "id": "trainers",
