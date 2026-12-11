@@ -117,11 +117,61 @@ def node(name, loc, rot_z=0.0, parent=None, tw=None):
   e.location = loc; e.rotation_euler = (0, 0, rot_z)
   if tw is not None: e['tw'] = json.dumps(tw)
   return e
+# ---- weathering in vertex colour (glTF COLOR_0 multiplies base colour in three.js and in Blender's importer, so the
+# game shows the same grime as the pipeline renders): splash-back dirt at the wall foot, rain streaks under window
+# sills, damp under the eaves, large-scale mottling, lichen/soot on roofs. Exterior groups are cut into a ~0.3 m grid
+# first so the colour has vertices to live on. WEATHER=0 turns it off.
+from mathutils import noise as _nz
+WEATHER = float(os.environ.get('WEATHER', '1'))
+SILLS = []
+def weather_rgb(p, n, name):
+  x, y, z = p.x, p.y, p.z; k = 1.0; tint = [1.0, 1.0, 1.0]
+  mott = _nz.noise(Vector((x * 0.45, y * 0.45, z * 0.45 + SEED)))
+  fine = _nz.noise(Vector((x * 2.3, y * 2.3, z * 2.3 + SEED * 3)))
+  if 'roof' in name and 'gutter' not in name:
+    k *= 0.86 + 0.1 * mott + 0.05 * fine
+    li = max(0.0, _nz.noise(Vector((x * 0.9, y * 0.9, z + SEED * 7))) - 0.25) * 1.4   # lichen/moss patches
+    tint = [1.0 - 0.12 * li, 1.0 - 0.02 * li, 1.0 - 0.18 * li]
+  else:
+    k *= 0.93 + 0.06 * mott + 0.03 * fine
+    if z < 0.9: k *= 1.0 - 0.22 * math.exp(-max(0.0, z) / 0.35) * (0.8 + 0.4 * max(0, fine))   # rain splash at the foot
+    zt = N * H
+    if abs(n.z) < 0.5 and zt - 0.7 < z < zt + 0.05: k *= 0.9 + 0.1 * (zt - z) / 0.7            # damp under the eaves
+    for (ax, a0, a1, zs, c_) in SILLS:                                                          # streaks under sills
+      u = x if ax == 'x' else y; w_ = y if ax == 'x' else x
+      if a0 - 0.05 < u < a1 + 0.05 and z < zs and abs(w_ - c_) < 0.08:
+        st = 0.5 + 0.5 * _nz.noise(Vector((u * 9.0, SEED, 0.0)))
+        k *= 1.0 - 0.16 * st * math.exp(-(zs - z) / 0.9)
+  return (k * tint[0], k * tint[1], k * tint[2], 1.0)
+WEATHER_GROUPS = ('walls_ext', 'plinth', 'roof', 'gables', 'timbers', 'chimney', 'parapet', 'core', 'lintels')
 def finish_groups():
   for name, g in GROUPS.items():
     bm = g['bm']
     if not bm.faces: bm.free(); continue
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    wx = WEATHER > 0 and any(k in name for k in WEATHER_GROUPS) and not g.get('local')
+    if wx:
+      step = 0.5 if 'roof' in name else 0.3
+      vs = [v.co for v in bm.verts]
+      for ax in range(3):
+        lo_, hi_ = min(v[ax] for v in vs), max(v[ax] for v in vs); t_ = lo_ + step
+        while t_ < hi_:
+          no = Vector((0, 0, 0)); no[ax] = 1.0; co = Vector((0, 0, 0)); co[ax] = t_
+          bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=co, plane_no=no)
+          t_ += step
+      uv = bm.loops.layers.uv['UVMap']
+      for f in bm.faces:
+        n_ = f.normal; m_ = g['mats'][f.material_index]; tile = m_.get('tile', 1.0)
+        for l in f.loops:
+          co = l.vert.co
+          if abs(n_.z) > 0.7: u_, v_ = co.x, co.y
+          elif abs(n_.x) > abs(n_.y): u_, v_ = co.y, co.z
+          else: u_, v_ = co.x, co.z
+          if 'roof' not in name or abs(n_.z) > 0.99 or abs(n_.z) < 0.05: l[uv].uv = (u_ / tile, v_ / tile)
+    col = bm.loops.layers.color.new('Col') if True else None
+    for f in bm.faces:
+      for l in f.loops:
+        l[col] = weather_rgb(l.vert.co - Vector((0, 0, 0)), f.normal, name) if wx else (1.0, 1.0, 1.0, 1.0)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     for m in g['mats']: me.materials.append(m)
     o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); o.parent = g.get('parent') or root
@@ -244,6 +294,7 @@ for op in P['opens']:
       if o == 'x': box('f0_joinery', l - 0.15, min(c + so * t / 2, c + so * (t / 2 + 0.35)), -0.2, r_ + 0.15, max(c + so * t / 2, c + so * (t / 2 + 0.35)), 0.0, M.get('plinth', M['ext']))
   else:
     s_in = ext_side(op, room); out = -s_in; zs, zh = z0 + op['sill'], z0 + op['head']
+    SILLS.append(('x' if o == 'x' else 'y', l + (OX if o == 'x' else OY), r_ + (OX if o == 'x' else OY), zs, c + out * TE / 2 + (OY if o == 'x' else OX)))
     glass = K.get('glass', True); off = out * (t / 2 - 0.09) if kind != 'shutter' else 0.0
     if kind == 'shutter':   # unglazed opening, plank shutter inside, opens inward
       frame_bars('f%d_joinery' % f, o, c, t, l, r_, zs, zh, 0.05, t, 0.0, M['joinery'])
@@ -514,7 +565,7 @@ root['tw'] = json.dumps({'kind': 'building', 'era': sp.get('era'), 'type': sp.ge
                          'unplaced': P['unplaced'], 'sources': 'Poly Haven CC0 scans; original plans from plan.py (no copied buildings)'})
 for o in sc.objects: o.select_set(True)
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE')
 json.dump(P, open(OUT.replace('.glb', '.plan.json'), 'w'), indent=1)
 sys.path.insert(0, os.path.join(HERE, '..', 'qa'))
 try:

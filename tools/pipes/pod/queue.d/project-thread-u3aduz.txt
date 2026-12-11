@@ -1,0 +1,2 @@
+# enterable buildings (thread "Build enterable buildings pipeline"); jobs run with cwd = $SRC = checkout of claude/project-thread-u3aduz
+bld3@p38: bash $SRC/tools/pipes/buildings/run_houses.sh /workspace/results/bld3 "e2_stone_cottage e3_timber_shophouse e4_brick_terrace e5_family_house e6_apartment_block" 1
