@@ -98,17 +98,6 @@
    "note": "image-to-3D gives a sealed shell; the enterable version comes from tools/pipes/buildings"
   },
   {
-   "id": "sledge",
-   "name": "wooden sledge",
-   "size": 2.4,
-   "tris": 6000,
-   "prompt": "a primitive wooden drag sledge: two long curved runners with crossbars lashed on with rawhide cords, rough hand-hewn timber",
-   "photo_query": "wooden sledge",
-   "use": "drag",
-   "density": 650,
-   "gen": "assemble:sledge"
-  },
-  {
    "id": "water_skin",
    "name": "leather water skin",
    "size": 0.5,
@@ -159,5 +148,8 @@
    "density": 600,
    "anchored": true
   }
- ]
+ ],
+ "moved": {
+  "sledge": "vehicles pipeline: tools/pipes/vehicles/specs/era1_sledge.json (passed every gate, vehicles7 11 Dec)"
+ }
 }
