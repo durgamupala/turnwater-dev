@@ -11,6 +11,7 @@
 #   era4_heliograph   sun-flash mirror on a tripod: beam intensity from the sun's size, daylight seeing limit, horizon
 #   era5_relay_memory two bits kept in relay set/reset latches: stepped through a write/hold/erase sequence
 #   era6_line_station earth-return wire line station: 4 cells in series, key, sounder, 5 km reach (engine MNA solver)
+#   era7_spark_station spark radio: dipole frequency, Paschen gap, induction-coil charge, tuned receiver, Friis reach
 #   era6_sky_cable    end mast of a strung line: sag and pull of the wires, guy ropes, mast buckling (span physics)
 #   python3 make_fixtures.py   (writes *.json next to this file)
 import json, math, os
@@ -310,6 +311,162 @@ def line_station():
               claims={'line.emf_V': round(emf, 3)})
 
 
+def spark_station():
+  """A spark radio station: a 1.5 m copper dipole on an oak crossarm atop a pine mast, its two arms ending in copper
+  balls 3 mm apart; an induction coil (iron core, 390-turn primary, 24000-turn secondary) fed by six iron|brine|copper
+  cells through a hammer interrupter, its secondary wired to the balls; across the same feed a 4-turn coil and a plate
+  condenser tuned to the dipole, with a pyrite crystal, copper whisker and an iron-diaphragm earphone in series."""
+  import sys; sys.path.insert(0, os.path.dirname(HERE)); import materials as M
+  P, J, MV = [], [], []
+  w = 0.0008; ws = []        # hook-up wire radius
+  def wire(wid, pts, r=w):
+    P.append(part(wid, 'copper', 'rod_path', (0, 0, 0), r=r, points=[[round(v, 6) for v in q] for q in pts])); ws.append(wid)
+  # mast, crossarm, dipole
+  P.append(part('footing', 'granite', 'box', (0, 0, 0.1), x=0.5, y=0.5, z=0.2))
+  P.append(part('mast', 'pine', 'cylinder', (0, 0, 1.3), r=0.05, h=2.2))                        # z 0.2..2.4
+  J.append(joint('pin_mast', 'pin', 'mast', 'footing', (0, 0, 0.2), axis=[0, 0, 1], material='iron', d_m=0.02, l_m=0.35, through=['footing']))
+  P.append(part('crossarm', 'oak', 'box', (0.075, 0, 2.3), x=0.05, y=1.6, z=0.06))             # x 0.05..0.1, z 2.27..2.33
+  J.append(joint('bolt_crossarm', 'bolt', 'crossarm', 'mast', (0.05, 0, 2.3), axis=[1, 0, 0], material='iron', d_m=0.01, l_m=0.16))
+  half = 0.75; ztop = 2.33
+  for s, t in ((1, 'a'), (-1, 'b')):
+    P.append(part('ball_' + t, 'copper', 'sphere', (0.075, s * 0.0115, ztop + 0.01), r=0.01))   # 3 mm apart
+    J.append(joint('glue_ball_' + t, 'glue', 'ball_' + t, 'crossarm', (0.075, s * 0.0115, ztop), material='resin'))
+    P.append(part('arm_' + t, 'copper', 'rod_path', (0, 0, 0), r=0.003, points=[[0.075, s * 0.012, ztop + 0.003], [0.075, s * half, ztop + 0.003]]))
+    J.append(joint('solder_arm_' + t, 'solder', 'arm_' + t, 'ball_' + t, (0.075, s * 0.014, ztop + 0.003), material='tin'))
+    for k, y in enumerate((0.35, 0.7)):
+      J.append(joint('lash_arm_%s%d' % (t, k), 'lash', 'arm_' + t, 'crossarm', (0.075, s * y, ztop + 0.003), material='cord', d_m=0.002, wraps=4))
+    # feeder from the ball down the mast to the induction coil's secondary
+    wire('feed_' + t, [(0.075, s * 0.018, ztop + 0.015), (0.12, s * 0.018, ztop + 0.015), (0.12, s * 0.018, 0.3), (0.45, s * 0.017, 0.3), (0.45, s * 0.017, 0.155)])
+    J.append(joint('solder_feed_ball_' + t, 'solder', 'feed_' + t, 'ball_' + t, (0.075, s * 0.018, ztop + 0.015), material='tin'))
+    J.append(joint('solder_feed_sec_' + t, 'solder', 'feed_' + t, 'secondary', (0.45, s * 0.017, 0.155), material='tin'))
+  # board, induction coil, hammer interrupter
+  P.append(part('board', 'oak', 'box', (0.55, 0, 0.01), x=0.6, y=0.3, z=0.02))                  # x 0.25..0.85
+  cx = 0.45
+  P.append(part('ic_core', 'iron', 'cylinder', (cx, 0, 0.09), r=0.01, h=0.16))                  # z 0.01..0.17, set 10 mm into the board
+  J.append(joint('press_ic_core', 'press', 'ic_core', 'board', (cx, 0, 0.015)))
+  P.append(part('primary', 'copper', 'coil', (cx, 0, 0.095), r_coil=0.0105, r_wire=0.0005, pitch=0.001, turns=130, layers=3))
+  J.append(joint('glue_primary', 'glue', 'primary', 'ic_core', (cx + 0.01, 0, 0.095), material='resin'))
+  P.append(part('secondary', 'copper', 'coil', (cx, 0, 0.095), r_coil=0.0131, r_wire=0.0001, pitch=0.0002, turns=600, layers=40))
+  J.append(joint('glue_secondary', 'glue', 'secondary', 'primary', (cx + 0.013, 0, 0.095), material='resin'))
+  P.append(part('post_i', 'oak', 'box', (cx + 0.07, 0, 0.105), x=0.015, y=0.02, z=0.17))       # x .5125..5275, z .02..19
+  J.append(joint('bolt_post_i', 'bolt', 'post_i', 'board', (cx + 0.07, 0, 0.02), axis=[0, 0, 1], material='iron', d_m=0.004, l_m=0.2))
+  P.append(part('spring', 'iron', 'box', (cx + 0.031, 0, 0.1725), x=0.078, y=0.012, z=0.001))   # z .172..173, 2 mm over the core; its end in a slot in the post
+  J.append(joint('screw_spring', 'thread', 'spring', 'post_i', (cx + 0.066, 0, 0.1725), axis=[0, 0, 1], material='iron', d_m=0.003, l_m=0.012))
+  MV.append({'part': 'spring', 'kind': 'rotate', 'axis': [0, 1, 0], 'range': [-1, 0]})
+  P.append(part('hammer', 'iron', 'cylinder', (cx, 0, 0.17125), r=0.008, h=0.0015))           # .1705..172: 0.5 mm over the core
+  J.append(joint('rivet_hammer', 'rivet', 'hammer', 'spring', (cx, 0, 0.172), axis=[0, 0, 1], material='iron', d_m=0.0015, l_m=0.004))
+  P.append(part('post_c', 'oak', 'box', (cx + 0.035, 0.028, 0.1025), x=0.012, y=0.012, z=0.165))  # y .022..034, z .02..185
+  J.append(joint('bolt_post_c', 'bolt', 'post_c', 'board', (cx + 0.035, 0.028, 0.02), axis=[0, 0, 1], material='iron', d_m=0.004, l_m=0.19))
+  P.append(part('contact_arm', 'copper', 'box', (cx + 0.035, 0.013, 0.179), x=0.006, y=0.026, z=0.006))  # y 0..026, z .176..182
+  J.append(joint('screw_contact_arm', 'thread', 'contact_arm', 'post_c', (cx + 0.035, 0.028, 0.179), axis=[0, 1, 0], material='iron', d_m=0.002, l_m=0.02))
+  P.append(part('contact', 'copper', 'cylinder', (cx + 0.035, 0, 0.1745), r=0.0015, h=0.003))  # .173..176: rests on the spring
+  J.append(joint('thread_contact', 'thread', 'contact', 'contact_arm', (cx + 0.035, 0, 0.176), axis=[0, 0, 1], material='copper', d_m=0.003, l_m=0.006))
+  # six cells on the ground beside the board
+  xs = [0.3 + 0.15 * k for k in range(6)]; y = -0.36; top = 0.148 + w; path = []
+  for k, x in enumerate(xs):
+    t = str(k)
+    P.append(part('pot_floor' + t, 'fired_clay', 'cylinder', (x, y, 0.004), r=0.06, h=0.008))
+    P.append(part('pot_wall' + t, 'fired_clay', 'tube', (x, y, 0.068), r_out=0.06, r_in=0.052, h=0.12))
+    J.append(joint('pot_seal' + t, 'glue', 'pot_wall' + t, 'pot_floor' + t, (x, y + 0.056, 0.008), material='resin'))
+    P.append(part('brine' + t, 'brine', 'cylinder', (x, y, 0.053), r=0.0515, h=0.09)); P[-1]['loose'] = True
+    P.append(part('iron' + t, 'iron', 'box', (x - 0.02, y, 0.078), x=0.004, y=0.08, z=0.14))
+    P.append(part('copper' + t, 'copper', 'box', (x + 0.02, y, 0.078), x=0.004, y=0.08, z=0.14))
+    path += ['iron' + t, 'brine' + t, 'copper' + t]
+    if k < len(xs) - 1:
+      xn = xs[k + 1] - 0.02
+      wire('link' + t, [(x + 0.02, y, top), (x + 0.02, y, 0.19), (xn, y, 0.19), (xn, y, top)])
+      J.append(joint('solder_a' + t, 'solder', 'link' + t, 'copper' + t, (x + 0.02, y, 0.1485), material='tin'))
+      J.append(joint('solder_b' + t, 'solder', 'link' + t, 'iron' + str(k + 1), (xn, y, 0.1485), material='tin'))
+      path.append('link' + t)
+  xl = xs[-1] + 0.02
+  wire('wire_p', [(cx, -0.0115, 0.031), (cx, -0.2, 0.031), (xl + 0.03, -0.2, 0.031), (xl + 0.03, -0.2, 0.21), (xl, -0.2, 0.21), (xl, y, 0.21), (xl, y, top)])
+  J.append(joint('solder_p_cell', 'solder', 'wire_p', 'copper5', (xl, y, 0.1485), material='tin'))
+  J.append(joint('solder_p_coil', 'solder', 'wire_p', 'primary', (cx, -0.0115, 0.031), material='tin'))
+  wire('wire_ps', [(cx, 0.0115, 0.031), (cx, 0.06, 0.031), (cx + 0.055, 0.06, 0.031), (cx + 0.055, 0.06, 0.18), (cx + 0.055, 0, 0.18), (cx + 0.055, 0, 0.1733)])
+  J.append(joint('solder_ps_coil', 'solder', 'wire_ps', 'primary', (cx, 0.0115, 0.031), material='tin'))
+  J.append(joint('solder_ps_spring', 'solder', 'wire_ps', 'spring', (cx + 0.055, 0, 0.173), material='tin'))
+  x0 = xs[0] - 0.02
+  wire('wire_ret', [(cx + 0.035, 0.02, 0.1823), (cx + 0.035, 0.02, 0.23), (cx + 0.035, 0.05, 0.23), (x0, 0.05, 0.23), (x0, y, 0.23), (x0, y, top)])
+  J.append(joint('solder_ret_arm', 'solder', 'wire_ret', 'contact_arm', (cx + 0.035, 0.02, 0.182), material='tin'))
+  J.append(joint('solder_ret_cell', 'solder', 'wire_ret', 'iron0', (x0, y, 0.1485), material='tin'))
+  path += ['wire_p', 'primary', 'wire_ps', 'spring', 'contact', 'contact_arm', 'wire_ret']
+  # the tuned receiver: 4-turn coil on an oak former, plate condenser spaced to tune it to the dipole
+  c = 299792458.0; L_dip = 2 * (half + 0.003); f = 0.95 * c / (2 * L_dip)
+  tx, ty = 0.66, 0.08; rcl, turns, pitch = 0.01, 4, 0.005
+  P.append(part('former', 'oak', 'cylinder', (tx - 0.01, ty, 0.035), r=0.009, h=0.03))         # z .02..05
+  J.append(joint('glue_former', 'glue', 'former', 'board', (tx - 0.01, ty, 0.02), material='resin'))
+  P.append(part('tank_coil', 'copper', 'coil', (tx - 0.01, ty, 0.035), r_coil=rcl, r_wire=0.001, pitch=pitch, turns=turns))   # .024..046
+  J.append(joint('glue_tank', 'glue', 'tank_coil', 'former', (tx - 0.01 + 0.0095, ty, 0.035), material='resin'))
+  Lt = 4e-7 * math.pi * turns ** 2 * math.pi * rcl ** 2 / (pitch * turns + 0.9 * rcl)
+  Ct = 1 / ((2 * math.pi * f) ** 2 * Lt); A = 0.04 * 0.04; d = 8.8541878128e-12 * A / Ct
+  xa = 0.72; xb = xa + 0.001 + d
+  P.append(part('plate_a', 'copper', 'box', (xa, ty, 0.04), x=0.001, y=0.04, z=0.04))
+  P.append(part('plate_b', 'copper', 'box', (xb, ty, 0.04), x=0.001, y=0.04, z=0.04))
+  P.append(part('block_a', 'oak', 'box', (xa - 0.0055, ty, 0.04), x=0.01, y=0.04, z=0.04))
+  P.append(part('block_b', 'oak', 'box', (xb + 0.0055, ty, 0.04), x=0.01, y=0.04, z=0.04))
+  for t in 'ab':
+    J.append(joint('glue_plate_' + t, 'glue', 'plate_' + t, 'block_' + t, ((xa if t == 'a' else xb), ty, 0.04), material='resin'))
+    J.append(joint('glue_block_' + t, 'glue', 'block_' + t, 'board', ((xa - 0.0055 if t == 'a' else xb + 0.0055), ty, 0.02), material='resin'))
+  ht = 0.035 + pitch * turns / 2      # coil ends: the helix starts and ends at angle 0 (on +x of its axis)
+  wire('lead_ta', [(xa, 0.065, 0.0595), (xa, 0.065, 0.075), (0.45, 0.065, 0.075), (0.45, 0.065, 0.2), (0.45, 0.0176, 0.2)])
+  J.append(joint('solder_ta_plate', 'solder', 'lead_ta', 'plate_a', (xa, 0.065, 0.0595), material='tin'))
+  J.append(joint('solder_ta_feed', 'solder', 'lead_ta', 'feed_a', (0.45, 0.0176, 0.2), material='tin'))
+  wire('stub_ta', [(tx, ty, ht), (tx, ty, 0.06), (tx, 0.065, 0.06), (tx, 0.065, 0.0745)])
+  J.append(joint('solder_stub_coil', 'solder', 'stub_ta', 'tank_coil', (tx, ty, ht), material='tin'))
+  J.append(joint('solder_stub_lead', 'solder', 'stub_ta', 'lead_ta', (tx, 0.065, 0.0745), material='tin'))
+  hb = 0.035 - pitch * turns / 2
+  wire('lead_tb', [(tx, ty, hb), (0.69, ty, hb), (0.69, -0.08, hb), (0.69, -0.08, 0.25), (0.45, -0.08, 0.25), (0.45, -0.0176, 0.25)])
+  J.append(joint('solder_tb_coil', 'solder', 'lead_tb', 'tank_coil', (tx, ty, hb), material='tin'))
+  J.append(joint('solder_tb_feed', 'solder', 'lead_tb', 'feed_b', (0.45, -0.0176, 0.25), material='tin'))
+  wire('wire_pb', [(xb, 0.095, 0.0595), (xb, 0.095, 0.09), (xb, -0.08, 0.09), (0.6908, -0.08, 0.09)])
+  J.append(joint('solder_pb_plate', 'solder', 'wire_pb', 'plate_b', (xb, 0.095, 0.0595), material='tin'))
+  J.append(joint('solder_pb_lead', 'solder', 'wire_pb', 'lead_tb', (0.6908, -0.08, 0.09), material='tin'))
+  # detector: pyrite set in a copper cup, a copper whisker on a post; earphone: lodestone core, coil, iron diaphragm
+  ux, uy = 0.79, -0.06
+  P.append(part('cup', 'copper', 'cylinder', (ux, uy, 0.024), r=0.01, h=0.008))                 # .02..028
+  J.append(joint('pin_cup', 'pin', 'cup', 'board', (ux, uy, 0.02), axis=[0, 0, 1], material='copper', d_m=0.003, l_m=0.03))
+  P.append(part('crystal', 'pyrite', 'box', (ux, uy, 0.031), x=0.008, y=0.008, z=0.008))       # .027..035, pressed 1 mm into the cup's soft metal
+  J.append(joint('press_crystal', 'press', 'crystal', 'cup', (ux, uy, 0.0275)))
+  P.append(part('whisker_post', 'copper', 'cylinder', (ux + 0.04, uy, 0.0325), r=0.003, h=0.025))  # .02..045
+  J.append(joint('press_whisker_post', 'press', 'whisker_post', 'board', (ux + 0.04, uy, 0.022)))
+  P.append(part('whisker', 'copper', 'rod_path', (0, 0, 0), r=0.0002, points=[[ux + 0.04, uy, 0.0445], [ux + 0.04, uy, 0.05], [ux, uy, 0.05], [ux, uy, 0.0351]]))
+  J.append(joint('solder_whisker', 'solder', 'whisker', 'whisker_post', (ux + 0.04, uy, 0.0445), material='tin'))
+  MV.append({'part': 'whisker', 'kind': 'rotate', 'axis': [0, 0, 1], 'range': [-10, 10]})
+  wire('wire_cup', [(ux, uy - 0.0095, 0.024), (ux, -0.11, 0.024), (0.76, -0.11, 0.024), (0.76, -0.11, 0.11), (0.76, 0.0595, 0.11), (xa, 0.0595, 0.11), (xa, 0.0595, 0.0595)])
+  J.append(joint('solder_cup', 'solder', 'wire_cup', 'cup', (ux, uy - 0.0095, 0.024), material='tin'))
+  J.append(joint('solder_cup_plate', 'solder', 'wire_cup', 'plate_a', (xa, 0.0595, 0.0595), material='tin'))
+  px, py = 0.815, 0.08
+  P.append(part('phone_floor', 'oak', 'cylinder', (px, py, 0.022), r=0.03, h=0.004))           # .02..024
+  J.append(joint('glue_phone_floor', 'glue', 'phone_floor', 'board', (px, py, 0.02), material='resin'))
+  P.append(part('phone_case', 'oak', 'tube', (px, py, 0.034), r_out=0.03, r_in=0.026, h=0.02))  # .024..044
+  J.append(joint('glue_phone_case', 'glue', 'phone_case', 'phone_floor', (px, py + 0.028, 0.024), material='resin'))
+  P.append(part('phone_core', 'lodestone', 'cylinder', (px, py, 0.03375), r=0.006, h=0.0195))  # .024..0435
+  J.append(joint('glue_phone_core', 'glue', 'phone_core', 'phone_floor', (px, py, 0.024), material='resin'))
+  P.append(part('phone_coil', 'copper', 'coil', (px, py, 0.0315), r_coil=0.0065, r_wire=0.0001, pitch=0.0002, turns=60, layers=20))
+  J.append(joint('glue_phone_coil', 'glue', 'phone_coil', 'phone_core', (px + 0.0062, py, 0.0315), material='resin'))
+  P.append(part('diaphragm', 'iron', 'cylinder', (px, py, 0.04415), r=0.028, h=0.0003))        # rests on the rim, 0.5 mm over the core
+  J.append(joint('glue_diaphragm', 'glue', 'diaphragm', 'phone_case', (px, py + 0.027, 0.044), material='resin'))
+  # earphone leads leave through holes drilled in the case wall
+  wire('wire_ph1', [(px, py - 0.008, 0.03), (px, py - 0.04, 0.03), (ux + 0.04, py - 0.04, 0.03), (ux + 0.04, uy + 0.0028, 0.03)], r=0.0005)
+  J.append(joint('solder_ph1_coil', 'solder', 'wire_ph1', 'phone_coil', (px, py - 0.008, 0.03), material='tin'))
+  J.append(joint('hole_ph1', 'press', 'wire_ph1', 'phone_case', (px, py - 0.028, 0.03)))
+  J.append(joint('solder_ph1_post', 'solder', 'wire_ph1', 'whisker_post', (ux + 0.04, uy + 0.0028, 0.03), material='tin'))
+  wire('wire_ph2', [(px + 0.008, py, 0.036), (px + 0.045, py, 0.036), (px + 0.045, -0.12, 0.036), (0.69, -0.12, 0.036), (0.69, -0.0808, 0.036)], r=0.0005)
+  J.append(joint('solder_ph2_coil', 'solder', 'wire_ph2', 'phone_coil', (px + 0.008, py, 0.036), material='tin'))
+  J.append(joint('hole_ph2', 'press', 'wire_ph2', 'phone_case', (px + 0.028, py, 0.036)))
+  J.append(joint('solder_ph2_lead', 'solder', 'wire_ph2', 'lead_tb', (0.69, -0.0808, 0.036), material='tin'))
+  cells = [{'anode': 'iron%d' % k, 'cathode': 'copper%d' % k, 'electrolyte': 'brine%d' % k} for k in range(len(xs))]
+  radio = dict(id='radio', kind='radio', supply='feed', arms=['arm_a', 'arm_b'], gap=['ball_a', 'ball_b'], primary='primary',
+               secondary='secondary', core='ic_core', hammer_spring='spring', hammer=['hammer'],
+               tank={'coil': 'tank_coil', 'plates': ['plate_a', 'plate_b']},
+               detector={'crystal': 'crystal', 'whisker': 'whisker', 'wires': [['cup', 'plate_a']]},
+               phone={'coil': 'phone_coil', 'diaphragm': 'diaphragm', 'wires': [['phone_coil', 'whisker_post'], ['phone_coil', 'tank_coil']]})
+  return dict(id='era7_spark_station', era='VII', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV,
+              nets=[dict(id='feed', kind='electric', path=path, cells=cells), radio],
+              uses=[{'use': 'switch', 'part': 'spring'}, {'use': 'listen', 'part': 'diaphragm'}, {'use': 'tune', 'part': 'whisker'}],
+              claims={'radio.f_MHz': round(f / 1e6, 3)})
+
+
 def heliograph():
   """Sun-flash signal: a polished bronze mirror on two pivots (a turning yoke on a tripod head and a tilting axle in
   the yoke), the tripod of three oak legs lashed to the head block, set on a 6 m stone signal platform."""
@@ -362,5 +519,5 @@ def relay_memory():
 
 
 if __name__ == '__main__':
-  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory):
+  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory, spark_station):
     d = fn(); json.dump(d, open(os.path.join(HERE, d['id'] + '.json'), 'w'), indent=1); print('wrote', d['id'], len(d['parts']), 'parts')
