@@ -136,10 +136,10 @@ for j in A['joints']:
   if oth and X['shape'] not in ('rod', 'tube'):
     X2 = spec_p[oth[0]['b'] if oth[0]['a'] == cd['id'] else oth[0]['a']]
     if X2['shape'] not in ('rod', 'tube'): continue   # a rope run from one part to a load (drum -> hook): keep its drawn path, it is not a binding
+    j['self'] = True; X, j = X2, oth[0]   # this joint is bound by the same cord, wound on the rod
   elif oth:
     X2 = spec_p[oth[0]['b'] if oth[0]['a'] == cd['id'] else oth[0]['a']]
     if X2['shape'] not in ('rod', 'tube', 'cord') and len(cd.get('pts', [])) >= 3: continue   # same, wound end on a rod (kovaru rope on its drum)
-    if X2['shape'] in ('rod', 'tube'): j['self'] = True; X, j = X2, oth[0]   # this joint is bound by the same cord, wound on the rod
   if X['shape'] == 'disc':   # a binding round a wheel's rim (a cord tyre): turns laid across the rim's width
     ax_ = v(X.get('axis', (0, 1, 0))).normalized(); u_ = ax_.orthogonal().normalized(); w_ = ax_.cross(u_); c_ = v(X['c']); rr = X['r'] + cd['r'] * 0.2; tn = 4; n_ = 48 * tn + 1
     cd['pts'] = [list(c_ + ax_ * (X['t'] * 0.8 * (i / (n_ - 1) - 0.5)) + (u_ * math.cos(2 * math.pi * tn * i / (n_ - 1)) + w_ * math.sin(2 * math.pi * tn * i / (n_ - 1))) * rr) for i in range(n_)]
@@ -291,7 +291,7 @@ def grip(at, ax, objs, reach=0.6):
 # settle: the engine stacks parts by number, so a part can hang in the air (a lump under its bowl, a blade above a
 # beveled tip). Joined parts move as one rigid group (contents with their bowl); groups drop in order of height onto
 # what has already settled or the ground, ending 0.5 mm into it so the contact is real
-def _groups():   # rigid groups: joined parts (flexible cords ride with their host), contents with their bowl
+def _groups(bind=False):   # rigid groups: joined parts (flexible cords ride with their host), contents with their bowl
   ids_ = [q['id'] for q in A['parts']]; grp = {i: {i} for i in ids_}
   flexc = {q['id'] for q in A['parts'] if q['shape'] == 'cord' and q.get('flexible')}
   rigid = [(j['a'], j['b']) for j in A['joints'] if not (j['a'] in flexc or j['b'] in flexc)]
@@ -299,6 +299,8 @@ def _groups():   # rigid groups: joined parts (flexible cords ride with their ho
     jj = next((j for j in A['joints'] if cid in (j['a'], j['b'])), None)
     if spec_p[cid].get('wound_on'): rigid.append((cid, spec_p[cid]['wound_on']))
     elif jj: rigid.append((cid, jj['b'] if jj['a'] == cid else jj['a']))
+    tied = [j['b'] if j['a'] == cid else j['a'] for j in A['joints'] if j['kind'] == 'lashing' and cid in (j['a'], j['b'])]
+    if bind: rigid += [(tied[0], t_) for t_ in tied[1:] if t_ not in flexc and tied[0] not in flexc]   # a cord lashing two parts binds them together (a pole lashed onto a mat)
   for a_, b_ in rigid + list(contents_of.items()):
     if grp[a_] is not grp[b_]:
       m_ = grp[a_] | grp[b_]
@@ -366,7 +368,7 @@ def _xform_spec(T4, ids=None):   # later steps (lashings, motion checks) read th
 def _rest(whole=False):
   import numpy as _np
   # the heaviest rigid group comes to rest; loose things (not joined to it) are set down again afterwards
-  bpy.context.view_layer.update(); G_ = _groups()
+  bpy.context.view_layer.update(); G_ = _groups(bind=True)   # after settling, a lashing holds what it binds
   def _v(o):
     me = o.data; me.calc_loop_triangles(); M = o.matrix_world
     return abs(sum((M @ me.vertices[t.vertices[0]].co).dot((M @ me.vertices[t.vertices[1]].co).cross(M @ me.vertices[t.vertices[2]].co)) for t in me.loop_triangles) / 6)
@@ -418,6 +420,7 @@ def _rest(whole=False):
         else:
           off = c2 - p_; n_ = off / _np.linalg.norm(off) if _np.linalg.norm(off) > 1e-5 else _np.array([1.0, 0.0]); u_ = _np.array([-n_[1], n_[0]])
         worst = (-90, p_, u_, n_); break
+    if os.environ.get('ASM_DEBUG'): print('ASM_REST_IT', it_, len(H), worst and round(worst[0], 1), [list(_np.round(c, 3)) for c in coms], round(float(z0), 4))
     if worst is None: break
     _, p_, u_, n_ = worst   # n_ = horizontal outward normal of the tipping edge (the side the COM falls to)
     piv = _np.array([p_[0], p_[1], z0]); R_ = P - piv; s_ = R_[:, :2] @ n_; z_ = R_[:, 2]
@@ -446,7 +449,7 @@ def _rest(whole=False):
       _settle()
   bpy.context.view_layer.update(); return round(turned, 1), [round(float(x), 3) for x in coms[0]]
 rest_turn, rest_com = (0.0, None) if planted else _rest()
-if not planted and len(_groups()) > 1:   # loose things piled on it: the whole pile must also stand (they tip together)
+if not planted and len(_groups(bind=True)) > 1:   # loose things piled on it: the whole pile must also stand (they tip together)
   t2_, c2_ = _rest(whole=True); rest_turn = round(rest_turn + t2_, 1); rest_com = c2_ or rest_com
 if rest_turn: print('ASM_REST turned %.1f deg to a stable footprint, com %s' % (rest_turn, rest_com))
 if os.environ.get('ASM_DEBUG'):
