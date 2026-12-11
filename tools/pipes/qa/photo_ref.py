@@ -91,8 +91,14 @@ def stats(im):
   mx, mn = a.max(-1), a.min(-1); sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
   rg = a[..., 0] - a[..., 1]; yb = 0.5 * (a[..., 0] + a[..., 1]) - a[..., 2]
   colourful = np.hypot(rg.std(), yb.std()) + 0.3 * np.hypot(rg.mean(), yb.mean())
-  return np.array([l.mean(), l.std(), sat.mean(), colourful])
-NAMES = ['luma', 'contrast', 'saturation', 'colourfulness']
+  # owner 11 Dec 02:57: a pale, smooth, blobby quern and a flat, glint-less sea 'passed' on whole-frame stats. The
+  # subject sits mid-frame in ours and in the photos, so the centre crop's brightness/saturation is the subject's;
+  # detail = mean |Laplacian| of luma (speckle, lichen, ripples, glints), whole frame and centre.
+  c_ = slice(64, 192); lc, sc_ = l[c_, c_], sat[c_, c_]
+  def det(x): return float(np.abs(4 * x[1:-1, 1:-1] - x[:-2, 1:-1] - x[2:, 1:-1] - x[1:-1, :-2] - x[1:-1, 2:]).mean())
+  return np.array([l.mean(), l.std(), sat.mean(), colourful, lc.mean(), sc_.mean(), det(l), det(lc)])
+NAMES = ['luma', 'contrast', 'saturation', 'colourfulness', 'centre_luma', 'centre_saturation', 'detail', 'centre_detail']
+GATED_GREY = [0, 1, 4, 6, 7]
 def temb(texts):
   _load(); tok = open_clip.get_tokenizer('ViT-L-14')
   with torch.no_grad(): t = model.encode_text(tok(texts).to(dev))
@@ -157,7 +163,7 @@ if __name__ == '__main__':
      # stricter bar (owner 10 Dec 11:40: a longhouse that "looks nothing like" the photos passed at rank 0.19):
      # at least as typical as 30% of the real photos, image stats within 1.5 sd
      ZMAX = float(os.environ.get('PHOTO_ZMAX', '1.5')); RMIN = float(os.environ.get('PHOTO_RMIN', '0.3'))
-     iss = ['%s off real photos (z %+.1f)' % (NAMES[k], z[k]) for k in (range(2) if GREY else range(4)) if abs(z[k]) > ZMAX]
+     iss = ['%s off real photos (z %+.1f)' % (NAMES[k], z[k]) for k in (GATED_GREY if GREY else range(len(NAMES))) if abs(z[k]) > ZMAX]
      if rank < RMIN: iss.insert(0, 'less typical than %d%% of real photos' % round((1 - rank) * 100))
      # photo vs render (10 Dec: blobby image-to-3D firewood and faceted hearth stones passed on image stats and mean-photo
      # similarity). realness = CLIP similarity to 'a photograph of X' minus the mean similarity to four render
@@ -168,7 +174,7 @@ if __name__ == '__main__':
      realness = float(e @ T_[0] - (e @ T_[1:].T).mean()); p_photo = (realness - rm) / rsd      # z vs real photos
      PZ = float(os.environ.get('PHOTO_REALZ', '-4.0'))   # lab3 10 Dec: REAL scans through our best shot reach -3..-6; the renderer gap is tracked, the asset must match a real scan
      if p_photo < PZ: iss.append('reads as a 3D render, not a photo (realness z %+.1f)' % p_photo)
-     res.append({'render': r, 'p_photo': round(p_photo, 2), 'realness_z': round(p_photo, 2), 'clip_sim': round(sim, 3), 'clip_rank': round(rank, 3), 'stat_z': {NAMES[k]: round(float(z[k]), 2) for k in range(4)},
+     res.append({'render': r, 'p_photo': round(p_photo, 2), 'realness_z': round(p_photo, 2), 'clip_sim': round(sim, 3), 'clip_rank': round(rank, 3), 'stat_z': {NAMES[k]: round(float(z[k]), 2) for k in range(len(NAMES))},
                  'issues': iss, 'verdict': 'PASS' if not iss else 'FIX'})
      order = np.argsort(-(P @ e)); W = 300; sheet = Image.new('RGB', (W * 9, W + 40), (20, 20, 20)); d = ImageDraw.Draw(sheet)
      for k, img in enumerate([im] + [ims[i] for i in order[:5]] + [ims[i] for i in order[-3:]]):
@@ -208,7 +214,7 @@ if __name__ == '__main__':
          x['issues'].append('further from real photos than the real-subject control (%.3f vs %.3f)' % (x['clip_sim'], c0['clip_sim']))
        x['verdict'] = 'PASS' if not x['issues'] else 'FIX'
    report[s['id']] = {'query': s['query'], 'photos': len(ims), 'photo_titles': used, 'renders': res,
-                      'grey_refs': GREY, 'ref_stats': {NAMES[k]: [round(float(mu[k]), 4), round(float(sd[k]), 4)] for k in range(4)},   # mean, sd: lets shots be tuned off-pod
+                      'grey_refs': GREY, 'ref_stats': {NAMES[k]: [round(float(mu[k]), 4), round(float(sd[k]), 4)] for k in range(len(NAMES))},   # mean, sd: lets shots be tuned off-pod
                       'verdict': 'PASS' if res and all(x['verdict'] == 'PASS' for x in res) else 'FIX'}
    print('PHOTO_REF', s['id'], report[s['id']]['verdict'], [(x['clip_rank'], x['issues']) for x in res], flush=True)
  json.dump(report, open(os.path.join(OUT, 'photo_ref.json'), 'w'), indent=1)
