@@ -49,19 +49,34 @@ def inside(bt, x):
     if hit[0] is None: break
     n += 1; o = hit[0] + d * 1e-4
   return n % 2 == 1
+DANGLE_CLIPS = {'Idle_Loop', 'Walk_Loop', 'Sprint_Loop', 'Walk_Carry_Loop', 'Idle_FoldArms_Loop', 'TreeChopping_Loop'}   # as make.py
+CALM_CLIPS = {'Idle_Loop', 'Walk_Loop', 'Sitting_Idle_Loop', 'Idle_FoldArms_Loop', 'Walk_Carry_Loop'}
 res = {}
 for nm in os.environ.get('CLIPS', 'Idle_Loop,Walk_Loop,Sprint_Loop,Sitting_Idle_Loop,Crouch_Idle_Loop,OverhandThrow').split(','):
   a = play(nm)
   if not a: continue
-  for f in np.linspace(a.frame_range[0], a.frame_range[1], 3).astype(int):
-    sc.frame_set(int(f)); dg.update(); M = {o.name: mesh_of(o) for o, l, i in garments}
+  CF = float(os.environ.get('CLIP_FPS', 0))   # 60: every in-between pose at 60 per second
+  FR = np.arange(a.frame_range[0], a.frame_range[1] + 1e-6, sc.render.fps / sc.render.fps_base / CF) if CF else np.linspace(a.frame_range[0], a.frame_range[1], 3).astype(int)
+  for f in FR:
+    sc.frame_set(int(f), subframe=float(f - int(f))); dg.update(); M = {o.name: mesh_of(o) for o, l, i in garments}
     for oo, lo, io in garments:
+      # a pouch on a cord swings aside on its spring in game (tw_dangle): judged only in the clips where it hangs
+      if oo.get('tw_dangle') and nm not in DANGLE_CLIPS: continue
+      if oo.get('tw_cloth') and nm not in CALM_CLIPS: continue   # a cape is simulated over the clothes in game; its skinned fallback only where it hangs
       for oi, li, ii in garments:
         if li >= lo or oi is oo: continue
         bt = BVHTree.FromPolygons(*M[oi.name]); vs = M[oo.name][0][::4]
-        sh = sum(1 for x in vs if inside(bt, x)) / max(1, len(vs)); k = '%s>%s' % (oo.name, oi.name); res[k] = max(res.get(k, 0), sh)
-for k, v in sorted(res.items(), key=lambda x: -x[1]): print('LAYER', k, round(v, 4))
-json.dump(res, open(OUT + '_layers.json', 'w'), indent=1)
+        # inside the inner garment's SOLID: a closed shell only tw_thick thick, so a point farther than that (+3 mm)
+        # from its surface is not in it, whatever the ray parity says (folds and rims made parity call belt points
+        # 1.5 cm off the coat 'inside' it)
+        tmax = float(oi.get('tw_thick', 0.004)) + 0.003
+        sh = sum(1 for x in vs if bt.find_nearest(x)[3] <= tmax and inside(bt, x)) / max(1, len(vs)); k = '%s>%s' % (oo.name, oi.name)
+        if sh > res.get(k, (0, ''))[0]: res[k] = (sh, '%s@%.2f' % (nm, f))
+LAYER_MAX = float(os.environ.get('LAYER_MAX', 0.01))   # <= 1% of an outer layer's points inside an inner one in any pose
+for k, (v, at) in sorted(res.items(), key=lambda x: -x[1][0]): print('LAYER', k, round(v, 4), at, 'FAIL' if v > LAYER_MAX else 'ok')
+bad = {k: v for k, v in res.items() if v[0] > LAYER_MAX}
+json.dump({'pairs': {k: {'share': round(v[0], 4), 'worst': v[1]} for k, v in res.items()}, 'layer_max': LAYER_MAX, 'verdict': 'FAIL' if bad else 'PASS'}, open(OUT + '_layers.json', 'w'), indent=1)
+print('OUTFIT_LAYERS', 'FAIL' if bad else 'PASS', len(bad), flush=True)
 # sheet
 sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SHEET_SPP', '24')); sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = 520, 760

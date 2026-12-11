@@ -245,6 +245,11 @@ def drape(g, slope, col=0.012):
       if P[i, 1] > env: P[i, 1] = env; moved += 1
       m = min(m, P[i, 1] + slope * P[i, 2])
   P[:, 1] = P0[:, 1] + (P[:, 1] - P0[:, 1]) * wfr
+  ci = R.get('cinch')   # belted: the cloth is pulled back in to the body at the belt line, then hangs again below it
+  if ci:
+    zc_ = bh(ci.get('bone', 'pelvis')).z + ci.get('dz', 0.12); band = ci.get('band', 0.03); fade = ci.get('fade', 0.06)
+    dz_ = np.abs(P0[:, 2] - zc_); wc = np.clip(1 - (dz_ - band) / fade, 0, 1)
+    P[:, 1] = P[:, 1] + (P0[:, 1] - P[:, 1]) * wc
   for v, x in zip(bm.verts, P): v.co = Wi @ Vector(x)
   bm.to_mesh(g.data); bm.free(); g.data.update(); print('DRAPE', g.name, moved, flush=True)
   bridge(g, 8)   # smooth the column steps (outward/tangential only)
@@ -515,10 +520,13 @@ def clip_gate(parts, frames=5):
         for i in range(4): v1[(path, i)] = -v1.get((path, i), 1.0 if i == 0 else 0.0)
     return {k: (1 - w) * v0.get(k, v1.get(k, 1.0 if k[0].endswith('rotation_quaternion') and k[1] == 0 else 0.0)) + w * v1.get(k, v0.get(k, 0.0)) for k in set(v0) | set(v1)}
   PRE_SETTLE, PRE_BLEND = int(os.environ.get('CLOTH_SETTLE', 20)), int(os.environ.get('CLOTH_BLEND', 12))
+  CFPS = float(os.environ.get('CLIP_FPS', 0))   # e.g. 60: every in-between pose at 60 per second (sub-frames), not 5 per clip
   def _frames(f0, f1):
     S_ = sorted(set(int(x) for x in np.linspace(f0, f1, frames)))
+    if CFPS:
+      st_ = sc.render.fps / sc.render.fps_base / CFPS; S_ = list(np.arange(f0, f1 + 1e-6, st_)) if not CLOTHP else list(range(f0, f1 + 1))   # cloth steps whole frames (12 substeps each)
     if not CLOTHP:
-      for f in S_: sc.frame_set(int(f)); yield f
+      for f in S_: sc.frame_set(int(f), subframe=float(f - int(f))); yield f
       return
     # cloth: every clip starts from the settled Idle drape and blends into the clip's first pose, as the game does
     # (a cape started in a clip's first pose took that skinned, already stretched shape as its rest: 'stretch 4.7')
@@ -1182,7 +1190,7 @@ def build_cape(R):
     for j in range(na): bm.faces.new((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]))
   me = bpy.data.meshes.new(IID); bm.to_mesh(me); bm.free(); g = bpy.data.objects.new(IID, me); sc.collection.objects.link(g)
   pin = g.vertex_groups.new(name='pin'); npin = C.get('pin_rows', 2); pin.add([grid_i for grid_i in range((npin + 1) * (na + 1))], 1.0, 'REPLACE')
-  cm = col.modifiers.new('col', 'COLLISION'); col.collision.thickness_outer = R.get('ease', 0.012) * 0.6 + LAYER_GAP * (max(1, R.get('layer', 1)) - 1); col.collision.cloth_friction = 8
+  cm = col.modifiers.new('col', 'COLLISION'); col.collision.thickness_outer = R.get('ease', 0.012) * 1.0 + LAYER_GAP * (max(1, R.get('layer', 1)) - 1); col.collision.cloth_friction = 8
   cl = g.modifiers.new('cloth', 'CLOTH'); st = cl.settings; st.quality = 6; st.mass = C.get('mass', 0.6); st.air_damping = 2.0
   st.tension_stiffness = st.compression_stiffness = 60; st.shear_stiffness = 20; st.bending_stiffness = C.get('bend', 4.0)   # leather: stiff, heavy folds
   st.vertex_group_mass = 'pin'; cs = cl.collision_settings; cs.distance_min = 0.004; cs.use_self_collision = False; cs.collision_quality = 4
