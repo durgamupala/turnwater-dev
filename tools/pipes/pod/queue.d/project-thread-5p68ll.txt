@@ -6,9 +6,9 @@ fx4@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx4 rain_heavy
 fx5@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx5 snow_fall stone_splash explosion_small
 fx6@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx6 stone_ripples rain_on_pond
 fx7@p40: bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx7
-fx8@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx8 campfire
-fx9@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx9 flint_sparks campfire_embers lightning_strike
-fx10@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx10 campfire_smoke dust_puff steam_vent rain_heavy snow_fall stone_splash explosion_small
-fx11@p40: bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx11
-fx12@p40: python3 $SRC/tools/pipes/effects/ref_footage.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx12/real looks_motion && python3 $SRC/tools/pipes/effects/judge_looks.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx12/real /workspace/results/fx12/looks
-fx13@p40: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx13 stone_ripples rain_on_pond
+fx8: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx8 campfire
+fx9: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx9 flint_sparks campfire_embers lightning_strike
+fx10: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx10 campfire_smoke dust_puff steam_vent rain_heavy snow_fall stone_splash explosion_small
+fx11: bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx11
+fx12: python3 $SRC/tools/pipes/effects/ref_footage.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx12/real looks_motion && python3 $SRC/tools/pipes/effects/judge_looks.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx12/real /workspace/results/fx12/looks
+fx13: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx13 stone_ripples rain_on_pond
