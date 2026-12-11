@@ -556,7 +556,7 @@
       ],
       "dir": [
        0,
-       0.55,
+       0.3,
        1
       ]
      }
@@ -694,7 +694,7 @@
    "type": "jewellery",
    "era": 1,
    "slot": "neck",
-   "layer": 2,
+   "layer": 3,
    "kind": "set",
    "material": "smoked_hide",
    "uses": [

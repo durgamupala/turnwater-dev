@@ -400,6 +400,19 @@ def rigid(o, bone):
 # The proxy is one watertight, outward-facing surface that moves like the skin: poke = garment point inside the proxy.
 PROXY = bpy.data.objects.new('proxy', ENV.data.copy()); sc.collection.objects.link(PROXY); PROXY.data.materials.clear()
 skin(PROXY, R.get('weight_smooth', 0)); PROXY.hide_render = True
+# GATE surface: base-layer bodies are watertight once their glTF UV-seam splits are merged; gate against that skin
+# itself. The voxel envelope (kept for cutting shells and for image-to-3D bodies with loose shells) fills creases and
+# carried thigh weights onto the lower belly: it read a belt 3x deeper in the thigh than the real skin (Ama, 11 Dec).
+GATE = PROXY
+if os.environ.get('GATE_SRC', 'auto') != 'envelope':
+  _me = body.data.copy(); _bm = bmesh.new(); _bm.from_mesh(_me); bmesh.ops.remove_doubles(_bm, verts=_bm.verts, dist=1e-4)
+  if not any(not e.is_manifold for e in _bm.edges):
+    _bm.to_mesh(_me); _bm.free(); GATE = bpy.data.objects.new('gate_skin', _me); sc.collection.objects.link(GATE)
+    GATE.matrix_world = body.matrix_world.copy(); _me.materials.clear(); GATE.hide_render = True
+    for vg in body.vertex_groups: GATE.vertex_groups.new(name=vg.name)   # same order: the mesh's deform weights index them
+    GATE.parent = arm; GATE.matrix_parent_inverse = arm.matrix_world.inverted(); _m = GATE.modifiers.new('arm', 'ARMATURE'); _m.object = arm
+    print('GATE body skin (seam-merged, watertight)', len(_me.vertices), flush=True)
+  else: _bm.free(); print('GATE voxel envelope (body not watertight)', flush=True)
 # ---- clip gate
 mo = imp(MOTION) if MOTION else []
 acts = {a.name: a for a in bpy.data.actions}
@@ -432,12 +445,12 @@ def clip_gate(parts, frames=5):
   edges = {p.name: np.array([e.vertices[:] for e in p.data.edges]) for p in parts}
   # rest baseline: garment points already under a loose body shell at rest (hair over the shoulders, a baked flap)
   # count only if a pose pushes them deeper; the outward direction for the fit loop = body normal under each point
-  ref_pose(); bt0, PV0 = body_bvh(True, PROXY); sd0 = {}; OUTN.clear()
+  ref_pose(); bt0, PV0 = body_bvh(True, GATE); sd0 = {}; OUTN.clear()
   from mathutils.kdtree import KDTree
   kd = KDTree(len(PV0))
   for i, x in enumerate(PV0): kd.insert(Vector(x), i)
   kd.balance(); SRC = {p.name: np.array([kd.find(Vector(x))[1] for x in rest[p.name]]) for p in parts}
-  pme = PROXY.data; PE = np.array([e.vertices[:] for e in pme.edges]); PL0 = np.linalg.norm(PV0[PE[:, 0]] - PV0[PE[:, 1]], axis=1)
+  pme = GATE.data; PE = np.array([e.vertices[:] for e in pme.edges]); PL0 = np.linalg.norm(PV0[PE[:, 0]] - PV0[PE[:, 1]], axis=1)
   under = np.zeros(len(PV0), bool)
   for p in parts: under[SRC[p.name]] = True
   PEu = under[PE[:, 0]] & under[PE[:, 1]] & (PL0 > 1e-3)
@@ -476,11 +489,11 @@ def clip_gate(parts, frames=5):
   def seg_t(p, a_, b_):
     ab = b_ - a_; t_ = np.clip(((p - a_) @ ab) / (ab @ ab), 0, 1); return t_, np.linalg.norm(p - (a_ + t_[:, None] * ab), axis=1)
   ref_pose(); S0 = segs_now(); NB = 8; LR = np.zeros((len(LEG), NB))
-  gi = {g.name: g.index for g in PROXY.vertex_groups}
+  gi = {g.name: g.index for g in GATE.vertex_groups}
   for si_, n in enumerate(LEG):
     w_ = np.zeros(len(PV0))
     if n in gi:
-      for v in PROXY.data.vertices:
+      for v in GATE.data.vertices:
         for g in v.groups:
           if g.group == gi[n]: w_[v.index] = g.weight
     t_, d_ = seg_t(PV0, *S0[si_]); m_ = (w_ > 0.5) & (d_ < 0.2)
@@ -516,7 +529,7 @@ def clip_gate(parts, frames=5):
     sq_n = [0]; covv = 1.0; fold_n = [0]; hid_n = [0]
     f0, f1 = map(int, a.frame_range); pk = 0.0; dp = 0.0; st = 1.0; sk = 1.0; xs = 1.0
     for f in np.linspace(f0, f1, frames).astype(int):
-      sc.frame_set(int(f)); dg.update(); bt, PV = body_bvh(True, PROXY)
+      sc.frame_set(int(f)); dg.update(); bt, PV = body_bvh(True, GATE)
       buried = {}
       MISS.clear(); covv = min(covv, coverage())
       if os.environ.get('COVDBG') and MISS:
@@ -558,7 +571,7 @@ def clip_gate(parts, frames=5):
           # pressed flat between the two and covered by the flesh around it; counted with the squeezed points.
           fi_ = int(fis[i])
           if fi_ >= 0 and -sd[i] <= 0.015 and (x - Vector(PV[sv])).length <= 0.045:
-            if chain(top_bone(PROXY, PROXY.data.polygons[fi_].vertices[0])) != chain(top_bone(PROXY, sv)): sd[i] = 0.0; sq_n[0] += 1; EXC[i] = True; continue
+            if chain(top_bone(GATE, GATE.data.polygons[fi_].vertices[0])) != chain(top_bone(GATE, sv)): sd[i] = 0.0; sq_n[0] += 1; EXC[i] = True; continue
           # body overlap: the nearest face says inside, but rays cross the proxy an EVEN number of times (3 of 3 dirs):
           # the point sits where two body parts already overlap (a squatting thigh sunk into the belly), a fold the
           # body rig made, or a crease where the nearest-face sign flips. Counted as body_fold and reported.
@@ -603,7 +616,7 @@ def clip_gate(parts, frames=5):
         for o in ow: cnt[o] = cnt.get(o, 0) + 1
         tc = {}
         for i in bad:
-          fi = int(TARGET[p.name][i]); tb = top_bone(PROXY, PROXY.data.polygons[fi].vertices[0]) if fi >= 0 else None
+          fi = int(TARGET[p.name][i]); tb = top_bone(GATE, GATE.data.polygons[fi].vertices[0]) if fi >= 0 else None
           kk = chain(top_bone(p, int(i))) + '>' + str(tb); tc[kk] = tc.get(kk, 0) + 1
         print('POKETGT', sorted(tc.items(), key=lambda x: -x[1])[:10])
         print('POKEDBG', p.name, len(bad), 'of', len(rest[p.name]), sorted(cnt.items(), key=lambda x: -x[1])[:8], 'z/H', np.round(np.percentile((P0[:, 2] - Z0) / H, [10, 50, 90]), 3), 'x', np.round(np.percentile(P0[:, 0], [10, 50, 90]), 3), 'y', np.round(np.percentile(P0[:, 1], [10, 50, 90]), 3))
@@ -646,8 +659,8 @@ def fit_loop(parts, soft, base_ease):
       push_ = np.zeros(len(me.vertices)); blend = {}
       for i in bad:
         fi = int(TARGET[p.name][i]); tb = None
-        if fi >= 0: tb = top_bone(PROXY, PROXY.data.polygons[fi].vertices[0])
-        if BLEND and chain(tb) != chain(top_bone(p, int(i))) and fi >= 0: blend[int(i)] = PROXY.data.polygons[fi].vertices[0]
+        if fi >= 0: tb = top_bone(GATE, GATE.data.polygons[fi].vertices[0])
+        if BLEND and chain(tb) != chain(top_bone(p, int(i))) and fi >= 0: blend[int(i)] = GATE.data.polygons[fi].vertices[0]
         else: push_[i] = min(w[i] + 0.002, PUSH_MAX)
       for _ in range(2): push_ = np.maximum(push_, np.array([0.8 * max([push_[j] for j in n] or [0]) for n in adj]))
       # blend: the point and its ring take 50% of the weights of the part it went into
@@ -658,8 +671,8 @@ def fit_loop(parts, soft, base_ease):
       for i, tv in ring.items():
         f = 0.5 if i in blend else 0.25
         own = {p.vertex_groups[g.group].name: g.weight * (1 - f) for g in me.vertices[i].groups}
-        for g in PROXY.data.vertices[tv].groups:
-          nm_ = PROXY.vertex_groups[g.group].name; own[nm_] = own.get(nm_, 0) + g.weight * f
+        for g in GATE.data.vertices[tv].groups:
+          nm_ = GATE.vertex_groups[g.group].name; own[nm_] = own.get(nm_, 0) + g.weight * f
         top = sorted(own.items(), key=lambda x: -x[1])[:4]; tot = sum(x[1] for x in top) or 1
         for g in list(me.vertices[i].groups): p.vertex_groups[g.group].remove([i])
         for nm_, wt in top:
