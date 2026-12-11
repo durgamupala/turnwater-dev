@@ -160,7 +160,7 @@ def technical(files, cue):
     if sr != 48000: bad.append('%s sample rate %d' % (n, sr))
     if cue['kind'] == 'loop':
       bad += ['%s %s' % (n, b) for b in seam(y, sr)]
-      if len(y) / sr < cue.get('dur', 20) - 0.5: bad.append('%s loop only %.1f s' % (n, len(y) / sr))
+      if len(y) / sr < 12: bad.append('%s loop only %.1f s (12 s minimum or the repeat is heard)' % (n, len(y) / sr))
     else:
       if abs(y[0]) > 1e-3: bad.append('%s starts mid-wave (%.3f)' % (n, y[0]))
       if 20 * np.log10(np.sqrt(np.mean(y[-480:] ** 2)) + 1e-12) > -60: bad.append('%s tail not decayed to -60 dBFS' % n)

@@ -83,6 +83,14 @@ for c in cues:
     if len(ids) >= 3:  # same kind of background only: a clip with no low rumble next to one full of it reads as a cut (birds, round8)
       m = np.median(list(lowb.values())); ids = [k for k in ids if abs(lowb[k] - m) < 6] or ids
     if len(ids) < 2: print(c['id'], 'no long clips'); continue
+    if os.environ.get('LOOP_MODE') == 'single':  # one whole recording looped on itself: keeps one place's character intact
+      best = sorted(ids, key=lambda i: -(info.get(i, {}).get('clap_prompt') or 0) - 0.002 * len(clips[i]) / SR)[:c.get('n', 1)]
+      for k, i in enumerate(best):
+        x = steady(clips[i]); xf = int(SR * 2); n = min(int(SR * c['dur']), len(x) - xf)
+        y = loopify(x[:n + xf], n, xf); y = normalise(y - y.mean(), c['lufs'], loop=True)
+        sf.write('%s/%s_%d.wav' % (d, c['id'], k + 1), y.astype(np.float32), SR, subtype='PCM_24'); used.add(i)
+      json.dump([info.get(i, {'fsd_id': i}) for i in sorted(used)], open(d + '/credits.json', 'w'), indent=1)
+      print(c['id'], 'single-recording loop from', best, flush=True); continue
     for k in range(c.get('n', 1)):
       n = int(SR * c['dur']); xf = int(SR * 2); y = chain(eq_match([steady(clips[i]) for i in ids]), n + xf, np.random.default_rng(1209 + k), xf=int(SR * 3))
       y = loopify(y[:n + xf], n, xf); y = normalise(y - y.mean(), c['lufs'], loop=True)

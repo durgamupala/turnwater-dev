@@ -5,11 +5,12 @@
 set -x; S=tools/pipes/sound; O=$R/$1; mkdir -p $O
 python3 $S/synth.py $S/cues.json $O/synth
 python3 $S/real_build.py $S/cues.json $R/refs $O/real
-for v in synth real; do
+LOOP_MODE=single python3 $S/real_build.py $S/cues.json $R/refs $O/real1 $(python3 -c "import json;print(' '.join(c['id'] for c in json.load(open('$S/cues.json'))['cues'] if c['kind']=='loop'))")
+for v in synth real real1; do
   python3 $S/gates.py $S/cues.json $O/$v $R/refs/ref_feats.json
   python3 $S/clap_score.py $S/cues.json $O/$v $R/refs
 done
-python3 $S/pick.py $S/cues.json $O/final $O/synth $O/real
+python3 $S/pick.py $S/cues.json $O/final $O/synth $O/real $O/real1
 python3 $S/sheet.py $S/cues.json $O/final $R/refs $O/sheet.jpg || true
 python3 $S/export.py $S/cues.json $O/final $O/final/export --all
 python3 $S/cue_check.py $O/final/export/manifest.json || true
