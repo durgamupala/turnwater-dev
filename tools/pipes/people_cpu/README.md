@@ -81,6 +81,10 @@ pipeline itself, so judge those on the CPU previews before paying for a GPU.
 Short clips are looped or held so every shot lasts about 2.5 seconds; walking clips cross a
 22 m path through the grass.
 
+Known limits of the films (Dec 11 previews): no props yet (axe, basket, lantern, things to
+throw), so hands work empty; motion is the game's own capture library, a little stylised in
+idle and cheer; faces and hair still read as made by computer at close range.
+
 ## How close to real it gets on CPU
 
 Good: body proportions, natural pose, skin with subsurface light, hair and braid
