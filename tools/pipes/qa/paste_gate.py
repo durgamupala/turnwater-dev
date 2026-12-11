@@ -22,6 +22,7 @@ def lum(a): return a @ np.array([0.2126, 0.7152, 0.0722], np.float32)
 
 def check(r):
   m_ = r + '.up.png'
+  mj = r + '.meta.json'; HARD = os.path.exists(mj) and json.load(open(mj)).get('surface') == 'hard'   # room_shot: floor/table
   if not (os.path.exists(r) and os.path.exists(m_)): return {'render': r, 'verdict': 'NO_MASK'}
   a = np.asarray(Image.open(r).convert('RGB'), np.float32) / 255; m = np.asarray(Image.open(m_).convert('RGB'), np.float32) / 255
   obj = (m[..., 0] > 0.5) | (m[..., 1] > 0.5); H, W = obj.shape
@@ -40,6 +41,15 @@ def check(r):
     for yy in range(y + 1 + b1 * 2, min(H, y + 1 + b2)):
       if not obj[yy, x]: far.append(L[yy, x])
   res = {'render': r}; iss = []
+  # reference ground for interiors: beside the base at the same image rows (same surface, same depth). Below the base a
+  # small thing on a table often reaches the table edge or the dark floor (radio -76%, telephone -24%). Brighter side wins
+  # (the other side may hold the item's own cast shadow).
+  ymn, ymx = int(base[cols].min()), int(base[cols].max())
+  sides = []
+  for x0, x1 in ((cols.min() - b2, cols.min() - b1), (cols.max() + b1, cols.max() + b2)):
+    x0, x1 = max(0, int(x0)), min(W, int(x1)); band = L[max(0, ymx - b1):min(H, ymx + b1 + 1), x0:x1][~obj[max(0, ymx - b1):min(H, ymx + b1 + 1), x0:x1]] if x1 > x0 else np.zeros(0)
+    if band.size > 30: sides.append(float(np.median(band)))
+  if HARD and sides: far = [max(sides)] * 60; res['contact_ref'] = 'side'
   if len(near) > 50 and len(far) > 50:
     c = 1 - float(np.median(near)) / max(float(np.median(far)), 1e-4); res['contact_darkening'] = round(c, 3)
     if c > E('PASTE_CONTACT_MAX', '0.85'): iss.append('contact shadow too black (ground %.0f%% darker under the base): a painted-on blot, not occlusion' % (c * 100))
@@ -84,8 +94,8 @@ def check(r):
     if ss is not None and sb is not None:
       bd = float(ss[2] - sb[2]); ob = float(cs[2] - cb[2]); res['shade_blue_shift_diff'] = round(bd, 3); res['shade_blue'] = round(ob, 3)
       # calibrated on 12 real-scan room controls (hh1/hh2: chair, table, stove, stump, bowl): raw shade blue alone failed
-      # 5 of 6 (+0.05..+0.13), the shift alone failed 2; flag only when BOTH say the subject's light is colder.
-      if ob > E('PASTE_BLUE_MAX', '0.03') and bd > E('PASTE_SHIFT_MAX', '0.1'): iss.append('subject shade is bluer than the scene shade (cast %+.3f) and turns bluer from lit to shade (shift %+.3f): lit by a different light' % (ob, bd))
+      # 5 of 6 (+0.05..+0.13), the shift alone failed 2 (devices hammer control: cast +0.073, shift +0.130 -> shift limit 0.15); flag only when BOTH say the light is colder.
+      if ob > E('PASTE_BLUE_MAX', '0.03') and bd > E('PASTE_SHIFT_MAX', '0.15'): iss.append('subject shade is bluer than the scene shade (cast %+.3f) and turns bluer from lit to shade (shift %+.3f): lit by a different light' % (ob, bd))
   # ground match: the near ground (bottom fifth of the frame, where any added ground patch is) vs the photo's own ground
   # further back (band at 20-30% of frame height, beyond any patch). 11 Dec: an in-focus ground patch graded pale grey
   # sat as a visible disc in brown forest litter (saturation 0.105 vs 0.147, the rest of the gate passed).
@@ -111,7 +121,7 @@ def check(r):
     if (~win).sum() > 2 and obj[y - 3:y, x].any(): brk += 1   # ground showing inside the base contour = cover overlaps it
   if n > 10:
     e = brk / n; res['base_broken'] = round(e, 2)
-    if e < E('PASTE_EDGE_MIN', '0.2'): iss.append('base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))
+    if e < E('PASTE_EDGE_MIN', '0.2') and not HARD: iss.append('base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))   # a clean contact line is right on a table or polished floor
   res['issues'] = iss; res['verdict'] = 'FIX' if iss else 'PASS'
   return res
 
