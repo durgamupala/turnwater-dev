@@ -61,6 +61,8 @@ for k, inp, data in (('d', 'Base Color', False), ('arm', None, True), ('n', None
   elif k == 'arm': s_ = n.new('ShaderNodeSeparateColor'); L.new(t.outputs[0], s_.inputs[0]); L.new(s_.outputs[1], b.inputs['Roughness'])
   else: nm = n.new('ShaderNodeNormalMap'); L.new(t.outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
 g.data.materials.append(m)
+SINK = float(os.environ.get('SINK', '0.012' if os.environ.get('BACKPLATE') and not STUDIO else '0'))   # real things settle a centimetre into soil/litter; a base resting exactly on the plane reads as floating
+if SINK: g.location.z += SINK
 if os.environ.get('BACKPLATE') and not STUDIO:   # the photographed place shows through; the ground only catches shadows
   g.is_shadow_catcher = True
 WL = os.environ.get('WATERLINE')
@@ -178,7 +180,9 @@ if FT != 'none' and not STUDIO and os.path.isdir(FT) and not os.environ.get('BAC
     for o in roots: o.location = o.location + pos; o.rotation_mode = 'XYZ'; o.rotation_euler.z += rng.uniform(0, 6.28); o.scale = o.scale * sc_
 # ground cover: real outdoor photos show things in grass and litter, not on a bare plain (field controls read grey and
 # flat). Our own scanned scatter (assets/scatter_bl) as linked duplicates around the subject, never on its footprint.
-FG = os.environ.get('FIELD_GRASS', 'none' if os.environ.get('BACKPLATE') else 'grass_medium_01,grass_bermuda_01,grass_medium_02,celandine_01,dandelion_01')
+# under a backplate the litter was only in the HDRI dome, so things looked pasted on, floating (build thread 11 Dec,
+# sledge): local forest-floor cover (moss, twigs, a little grass/fern) around and right against the footprint
+FG = os.environ.get('FIELD_GRASS', 'moss_01,dry_branches_medium_01,grass_medium_01,moss_01' if os.environ.get('BACKPLATE') else 'grass_medium_01,grass_bermuda_01,grass_medium_02,celandine_01,dandelion_01')
 if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
   import random
   rng2 = random.Random(11); srcs = []
@@ -204,6 +208,8 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
     if o.name.startswith('door') and o.type == 'EMPTY' and isinstance(tw_, str) and '"door"' in tw_: DOOR_P = o.matrix_world.translation.copy()
   if DOOR_P is not None and FOOT_R > 0: DOOR_D = mathutils.Vector((DOOR_P.x - c.x, DOOR_P.y - c.y, 0)).normalized()
   NE = int(os.environ.get('FIELD_EDGE', '0')) if FOOT_R > 0 else 0
+  # contact cover: small clumps hugging the footprint of non-round things (runners, rims, bases sit IN the litter)
+  NC = int(os.environ.get('FIELD_CONTACT', '60' if os.environ.get('BACKPLATE') and FOOT_R == 0 else '0'))
   # FIELD_DRY: share of clumps that are summer-dry (straw-tan), as uncut grass round real houses is in the reference
   # photos. Base colour x Object Info colour, so each linked copy can carry its own tint (white = unchanged).
   DRY = float(os.environ.get('FIELD_DRY', '0'))
@@ -216,24 +222,31 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
         if inp_.links: nt_.links.new(inp_.links[0].from_socket, mx_.inputs[6])
         else: mx_.inputs[6].default_value = inp_.default_value
         nt_.links.new(oi_.outputs['Color'], mx_.inputs[7]); nt_.links.new(mx_.outputs[2], inp_)
-  for k_ in range(NG + NE):
+  for k_ in range(NG + NE + NC):
     if not srcs: break
     r_ = R_ * math.sqrt(rng2.random()); a_ = rng2.uniform(0, 6.283)
-    if k_ >= NG: r_ = FOOT_R + abs(rng2.gauss(0, 0.25))
+    if NG <= k_ < NG + NE: r_ = FOOT_R + abs(rng2.gauss(0, 0.25))
     x_, y_ = c.x + r_ * math.cos(a_), c.y + r_ * math.sin(a_)
+    if k_ >= NG + NE:   # on the footprint's bounding rectangle edge, a few cm in or out
+      e_ = rng2.random() * 2 * ((hi.x - lo.x) + (hi.y - lo.y)); w_, h_ = hi.x - lo.x, hi.y - lo.y; j_ = rng2.gauss(0, 0.04)
+      if e_ < w_: x_, y_ = lo.x + e_, lo.y - j_
+      elif e_ < w_ + h_: x_, y_ = hi.x + j_, lo.y + e_ - w_
+      elif e_ < 2 * w_ + h_: x_, y_ = hi.x - (e_ - w_ - h_), hi.y + j_
+      else: x_, y_ = lo.x - j_, hi.y - (e_ - 2 * w_ - h_)
     if FOOT_R > 0:                     # round building: grass grows right up to the wall under the eaves
       if (x_ - c.x) ** 2 + (y_ - c.y) ** 2 < FOOT_R ** 2: continue
       if DOOR_P is not None:             # the trodden path out of the doorway stays bare
         dv_ = mathutils.Vector((x_ - c.x, y_ - c.y, 0)); along_ = dv_.dot(DOOR_D)
         if along_ > 0 and abs(dv_.dot(mathutils.Vector((-DOOR_D.y, DOOR_D.x, 0)))) < 0.95 + 0.15 * (along_ - FOOT_R): continue
-    elif lo.x - pad < x_ < hi.x + pad and lo.y - pad < y_ < hi.y + pad: continue
+    elif k_ < NG + NE and lo.x - pad < x_ < hi.x + pad and lo.y - pad < y_ < hi.y + pad: continue
     q_ = w2c(sc, cam, mathutils.Vector((x_, y_, lo.z)))          # nothing in front of the subject in the photo
-    if size < 1.5 and q_.z < (c - cam.location).length and u0 - 0.06 < q_.x < u1 + 0.06 and q_.y < v1: continue   # small things only: grass hides them
-    grp = rng2.choice(srcs if rng2.random() < 0.85 else srcs[-2:]); s_ = rng2.uniform(0.7, 1.4) * (rng2.uniform(0.9, 1.3) if k_ >= NG else 1.0); rz = rng2.uniform(0, 6.283)
+    if (mathutils.Vector((x_, y_, cam.location.z)) - cam.location).length < max(1.0, 0.45 * (c - cam.location).length): continue   # never a clump in the lens
+    if k_ < NG + NE and size < 1.5 and q_.z < (c - cam.location).length and u0 - 0.06 < q_.x < u1 + 0.06 and q_.y < v1: continue   # small things only: grass hides them
+    grp = rng2.choice(srcs if rng2.random() < 0.85 else srcs[-2:]); s_ = rng2.uniform(0.7, 1.4) * (rng2.uniform(0.9, 1.3) if NG <= k_ < NG + NE else rng2.uniform(0.35, 0.6) if k_ >= NG + NE else 1.0); rz = rng2.uniform(0, 6.283)
     tint_ = (1, 1, 1, 1)
     if DRY > 0 and rng2.random() < DRY: t_ = rng2.uniform(0, 1); tint_ = (1.35 + 0.3 * t_, 1.05 + 0.2 * t_, 0.42 + 0.2 * t_, 1)   # green -> straw
     for o in grp:
-      d_ = o.copy(); sc.collection.objects.link(d_); d_.location = (x_, y_, lo.z); d_.rotation_euler.z += rz; d_.scale = o.scale * s_
+      d_ = o.copy(); sc.collection.objects.link(d_); d_.location = (x_, y_, lo.z + SINK); d_.rotation_euler.z += rz; d_.scale = o.scale * s_
       if DRY > 0: d_.color = tint_
 # Camera metering (10 Dec: field controls - real scans through this shot - read dark and flat vs real outdoor photos,
 # luma z -1.4..-2.9, contrast z -1.8..-3.3, because a fixed exposure from measured irradiance is not how a photo is
