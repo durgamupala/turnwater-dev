@@ -217,3 +217,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: spec `photo.gap: "f0:f1"` -> run.sh exports GAP; prop_shot hides the catcher, drops the patch/decal/cover, and puts a real scanned cliff (Poly Haven `GAP_CLIFF`, default namaqualand_cliff_02) under each landing, face turned partly to the lens (an open scan shell is invisible from behind), its rock under the landing footprint at the landing's base. Displaced boxes with a rock texture read as orange clay blocks: use a real scan.
 - Gotchas: glTF imports come in QUATERNION rotation mode (setting rotation_euler does nothing); Poly Haven scans hang under a scaled root (parent_clear keep-transform before measuring); prop_shot's SIDE_ON turns the subject after `dims`/`lo` were measured, so measure the subject again (own principal axis) before placing anything relative to it.
 - Gate: paste_gate surface `span` judges contact/focus/base edge only at the landings (outer 14% of the width each side); run.sh passes it when photo.gap is set.
+
+### Scanned plants baked into a craft atlas lose their alpha (highward, 11 Dec)
+- Problem: planters needed real plants; craft.py bakes every part into one opaque atlas, so alpha leaf cards would bake as solid cards.
+- Fix: craft.py KEEP: parts whose materials all carry `tw_keep` stay out of the bake with their own scan materials + UVs (renamed 'bake') and are joined back after it (like tw_clear glass). highward/forms.py `plant(glb, pos, height)` imports LOD0 of an assets/scatter_bl scan and flags it.
+- Gotcha: a second import of the same glb names objects `..._LOD0.001`: match LOD0 with a regex, not endswith.

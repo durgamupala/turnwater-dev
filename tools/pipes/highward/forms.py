@@ -56,6 +56,32 @@ def duct_profile(R, chord=0.36, t=0.3, lip=0.06, steps=14):
   return outer + inner
 
 
+def plant(glb, pos, height, yaw=0.0):
+  """a real scanned plant from our own scatter set (assets/scatter_bl: Poly Haven scans, alpha leaf cards fixed): LOD0
+  only, scaled to height, its scan materials kept out of the atlas bake (tw_keep)"""
+  import os as _os
+  f_ = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)) if '__file__' in globals() else '', glb)
+  for root_ in (_os.environ.get('SCATTER_BL', ''), '/workspace/src/assets/scatter_bl', _os.path.join(_os.getcwd(), 'assets', 'scatter_bl'), '/home/user/turnwater-dev/assets/scatter_bl'):
+    if root_ and _os.path.exists(_os.path.join(root_, glb)): f_ = _os.path.join(root_, glb); break
+  if not _os.path.exists(f_): print('PLANT_MISSING', glb); return []
+  b0 = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=f_); new_ = [o for o in set(bpy.data.objects) - b0]
+  import re as _re
+  ms_ = [o for o in new_ if o.type == 'MESH' and ('_LOD' not in o.name or _re.search(r'_LOD0(\.\d+)?$', o.name))]   # second imports get .001 names
+  for o in new_:
+    if o not in ms_: bpy.data.objects.remove(o)
+  bpy.ops.object.select_all(action='DESELECT')
+  for o in ms_: o.select_set(True)
+  bpy.context.view_layer.objects.active = ms_[0]; bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+  if len(ms_) > 1: bpy.ops.object.join()
+  o = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+  zs_ = [v.co.z for v in o.data.vertices]; k_ = height / max(1e-3, max(zs_) - min(zs_)); o.rotation_mode = 'XYZ'
+  o.scale = (k_, k_, k_); o.rotation_euler = (0, 0, yaw); o.location = V3(pos) - V3((0, 0, min(zs_) * k_)); bpy.context.view_layer.update()
+  bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+  for m_ in o.data.materials:
+    if m_ is not None: m_['tw_keep'] = 1
+  parts.append(o); return [o]
+
+
 def hex_prism(c, r, h, mat):
   bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=r, depth=h, location=c); o = bpy.context.object
   md = o.modifiers.new('bv', 'BEVEL'); md.width = r * 0.08; md.segments = 2; bpy.ops.object.modifier_apply(modifier='bv')
@@ -562,6 +588,8 @@ def skyplaza():
   for k in range(4):
     a_ = math.pi / 4 + k * math.pi / 2; c_ = V3((R * 0.55 * math.cos(a_), R * 0.55 * math.sin(a_), zd)); t_ = V3((-math.sin(a_), math.cos(a_), 0))
     panel(c_ + V3((0, 0, 0.45)), (2.2, 2.2, 0.9), fascia, yaw=a_, bevel=0.03); panel(c_ + V3((0, 0, 0.86)), (2.0, 2.0, 0.06), soil, yaw=a_, bevel=0.05)   # planter
+    for q_, (sh_, hh_) in enumerate((('shrub_0%d_bl.glb' % (1 + k % 4), 1.9), ('shrub_0%d_bl.glb' % (1 + (k + 2) % 4), 1.4), ('fern_02_bl.glb', 0.7))):   # planted: real scanned shrubs
+      plant(sh_, c_ + V3((0.45 * math.cos(a_ + 2.1 * q_), 0.45 * math.sin(a_ + 2.1 * q_), 0.88)), hh_, yaw=a_ * 3 + q_)
     for sg in (-1, 1):   # a bench each side of the planter, slatted hardwood on steel
       b_ = c_ + t_ * sg * 2.0
       for q in range(4): panel(b_ + V3((0, 0, 0.44)) + V3((math.cos(a_), math.sin(a_), 0)) * (-0.2 + 0.133 * q), (0.11, 1.8, 0.04), wood, yaw=a_, bevel=0.2)   # four slats
