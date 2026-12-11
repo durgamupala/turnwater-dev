@@ -31,6 +31,12 @@ bpy.context.view_layer.objects.active = ms[0]
 bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 if len(ms) > 1: bpy.ops.object.join()
 body = bpy.context.view_layer.objects.active; body.name = ID + '_mesh'
+if (S.get('src') or {}).get('gen') == 'image' and S.get('soften', True):
+  # image-to-3D sculpts fur as hard paper-like clumps that catch the sun on every fold (boar, p39 11 Dec): weld the UV
+  # seam splits, then a volume-preserving Laplacian pass; the texture keeps the hair detail
+  w_ = body.modifiers.new('w', 'WELD'); w_.merge_threshold = 0.002; bpy.ops.object.modifier_apply(modifier='w')
+  m_ = body.modifiers.new('s', 'LAPLACIANSMOOTH'); m_.lambda_factor = 0.8; m_.iterations = 4; m_.use_volume_preserve = True
+  bpy.ops.object.modifier_apply(modifier='s')
 for o in list(sc.objects):
   if o != body: bpy.data.objects.remove(o, do_unlink=True)
 def V(o=None):
