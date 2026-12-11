@@ -56,23 +56,39 @@ def obj_stats(im, strict=True):
   l = fg @ np.array([0.2126, 0.7152, 0.0722]); mx, mn = fg.max(-1), fg.min(-1); s = (mx - mn) / np.maximum(mx, 1e-4)
   return np.array([np.median(l), np.median(s), np.median(fg[:, 0] - fg[:, 2])])
 
-def top_check(r):
-  """sunlit tops vs the object's own sides in the field shot (owner 11 Dec: sledge deck top 'still white' while the
-  sides were brown). Needs prop_shot's UPMASK render (r + '.up.png'). Tops may be brighter (more sky) but must keep the
-  material's colour: saturation >= 0.45 x the sides', warmth (R-B) >= 0.45 x the sides', luma <= 2.6 x the sides'."""
+def _tops(r):
   m_ = r + '.up.png'
   if not (os.path.exists(r) and os.path.exists(m_)): return None
   f = np.asarray(Image.open(r).convert('RGB'), np.float32) / 255; m = np.asarray(Image.open(m_).convert('RGB'), np.float32) / 255
   up = m[..., 0] > 0.5; sd = (m[..., 1] > 0.5) & ~up
-  if up.sum() < 200 or sd.sum() < 200: return {'render': r, 'verdict': 'NO_TOPS', 'top_px': int(up.sum())}
+  if up.sum() < 200 or sd.sum() < 200: return 'few'
   def st(px):
     l = px @ np.array([0.2126, 0.7152, 0.0722]); s_ = (px.max(1) - px.min(1)) / np.maximum(px.max(1), 1e-4)
     return float(np.median(l)), float(np.median(s_)), float(np.median(px[:, 0] - px[:, 2]))
-  t, d = st(f[up]), st(f[sd]); iss = []
-  if t[1] < 0.45 * d[1]: iss.append('top surfaces lose their colour in sunlight (saturation %.2f vs sides %.2f)' % (t[1], d[1]))
-  if d[2] > 0.03 and t[2] < 0.45 * d[2]: iss.append('top surfaces go grey/white (warmth %.2f vs sides %.2f)' % (t[2], d[2]))
-  if t[0] > 2.6 * d[0]: iss.append('top surfaces far brighter than sides (luma %.2f vs %.2f)' % (t[0], d[0]))
-  return {'render': r, 'top': [round(x, 3) for x in t], 'sides': [round(x, 3) for x in d], 'issues': iss, 'verdict': 'FIX' if iss else 'PASS'}
+  return st(f[up]), st(f[sd])
+
+def top_check(r, control=None):
+  """sunlit tops vs the object's own sides in the field shot (owner 11 Dec: sledge deck top 'still white' while the
+  sides were brown). Needs prop_shot's UPMASK render (r + '.up.png').
+  With a control (a REAL scan's field shot, same light, also UPMASK): skylight really does cool and desaturate tops
+  (forest_grove: boulder_01 tops sat 0.12 vs sides 0.47, dead_tree_trunk 0.22 vs 0.49), so the item's top/side ratios
+  must be no worse than the control's minus a margin. Without one: absolute ratios (sat and warmth >= 0.45 x sides)."""
+  t_ = _tops(r)
+  if t_ is None: return None
+  if t_ == 'few': return {'render': r, 'verdict': 'NO_TOPS'}
+  t, d = t_; iss = []; sr = t[1] / max(d[1], 1e-4); wr = t[2] / d[2] if d[2] > 0.03 else None
+  res = {'render': r, 'top': [round(x, 3) for x in t], 'sides': [round(x, 3) for x in d], 'sat_ratio': round(sr, 2)}
+  c_ = _tops(control) if control else None
+  if c_ not in (None, 'few'):
+    ct, cd = c_; csr = ct[1] / max(cd[1], 1e-4); res['control_sat_ratio'] = round(csr, 2); M = float(os.environ.get('TOP_MARGIN', '0.1'))
+    if sr < float(os.environ.get('TOP_SAT_FLOOR', '0.2')): iss.append('top surfaces read grey-white whatever the light (sat ratio %.2f < %.2f)' % (sr, float(os.environ.get('TOP_SAT_FLOOR', '0.2'))))
+    if sr < csr - M: iss.append('top surfaces lose more colour than a real scan in the same light (sat ratio %.2f vs control %.2f)' % (sr, csr))
+    if t[0] / max(d[0], 1e-4) > (ct[0] / max(cd[0], 1e-4)) * float(os.environ.get('TOP_LUMA_X', '1.5')): iss.append('top surfaces brighter vs sides than a real scan (x%.2f vs x%.2f)' % (t[0] / max(d[0], 1e-4), ct[0] / max(cd[0], 1e-4)))
+  else:
+    if sr < 0.45: iss.append('top surfaces lose their colour in sunlight (saturation %.2f vs sides %.2f)' % (t[1], d[1]))
+    if wr is not None and wr < 0.45: iss.append('top surfaces go grey/white (warmth %.2f vs sides %.2f)' % (t[2], d[2]))
+    if t[0] > 2.6 * d[0]: iss.append('top surfaces far brighter than sides (luma %.2f vs %.2f)' % (t[0], d[0]))
+  res['issues'] = iss; res['verdict'] = 'FIX' if iss else 'PASS'; return res
 
 import re, struct
 GLOSSY = re.compile(os.environ.get('GLOSSY_OK', r'wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair'), re.I)
@@ -116,7 +132,7 @@ if __name__ == '__main__':
       if v is not None: st.append(v)
     mode = 'object'
     if len(st) < 4 and len(cst) >= 8: st = cst; mode = 'centre'   # field photos only (towers, boats afloat): centre of frame
-    if len(st) < 4: rep[s['id']] = {'verdict': 'NO_REFS', 'usable_photos': len(st), 'sheen': [sheen_check(g_) for g_ in s.get('glbs', []) if os.path.exists(g_)], 'tops': [x for x in (top_check(r) for r in s.get('tops', [])) if x]}; print('COLOUR NO_REFS', s['id'], len(st)); continue
+    if len(st) < 4: rep[s['id']] = {'verdict': 'NO_REFS', 'usable_photos': len(st), 'sheen': [sheen_check(g_) for g_ in s.get('glbs', []) if os.path.exists(g_)], 'tops': [x for x in (top_check(r, s.get('top_control')) for r in s.get('tops', [])) if x]}; print('COLOUR NO_REFS', s['id'], len(st)); continue
     st = np.array(st); hi_l = float(np.percentile(st[:, 0], 85)) + 0.06; lo_s = float(np.percentile(st[:, 1], 15)) - 0.04; lo_w = float(np.percentile(st[:, 2], 15)) - 0.04
     res = []
     for r in s['renders']:
@@ -129,7 +145,7 @@ if __name__ == '__main__':
       if v[2] < lo_w: iss.append('object colder than the real ones (warmth %.2f < %.2f)' % (v[2], lo_w))
       res.append({'render': r, 'luma': round(float(v[0]), 3), 'saturation': round(float(v[1]), 3), 'warmth': round(float(v[2]), 3), 'issues': iss, 'verdict': 'FIX' if iss else 'PASS'})
       print('COLOUR', 'FIX' if iss else 'PASS', s['id'], os.path.basename(os.path.dirname(r)), '; '.join(iss))
-    tops = [x for x in (top_check(r) for r in s.get('tops', [])) if x]
+    tops = [x for x in (top_check(r, s.get('top_control')) for r in s.get('tops', [])) if x]
     sheens = [sheen_check(g_) for g_ in s.get('glbs', []) if os.path.exists(g_)]
     for x in sheens: print('SHEEN', x['verdict'], s['id'], x['glb'], '; '.join(x['issues']))
     for x in tops: print('COLOUR_TOP', x['verdict'], s['id'], os.path.basename(os.path.dirname(x['render'])), '; '.join(x.get('issues', [])))

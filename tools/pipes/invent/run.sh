@@ -86,7 +86,7 @@ PY
 while read cs; do
   python3 $P/polyhaven.py $cs $R/ctl/$cs && $BL -b -P $P/ctl.py -- $R/ctl/$cs/$cs.gltf $R/ctl/${cs}_bl.glb > $R/ctl/$cs.log 2>&1 \
     && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_shot.png late_afternoon 640 studio >> $R/ctl/$cs.log 2>&1 \
-    && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_field.png late_afternoon 640 >> $R/ctl/$cs.log 2>&1 \
+    && UPMASK=1 $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_field.png late_afternoon 640 >> $R/ctl/$cs.log 2>&1 \
     && $BL -b -P $P/crops.py -- $R/ctl/${cs}_bl.glb $R/ctl/${cs}_crop 3 512 >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
 done < $R/controls.txt
 # CLIP fidelity to the concept (the props check), then the photo bar
@@ -122,11 +122,21 @@ PY
 for t in 1 2 3 4; do python3 $Q/photo_ref.py $R/photo_items.json $R/photo > $R/photo_ref.log 2>&1 && break; echo "PHOTO_REF try $t failed: $(tail -1 $R/photo_ref.log)"; sleep $((t * 180)); done
 grep -h "^PHOTO_REF" $R/photo_ref.log || true
 # object colour vs the real objects (owner 11 Dec: the sledge passed the photo bar with grey-white wood): studio shots
-python3 -c "import json,sys,glob; R=sys.argv[1]; print(json.dumps([{'id': it['id'], 'query': it['photo']['query'], 'renders': sorted(glob.glob('%s/props/%s/c*/shot.png' % (R, it['id']))), 'tops': sorted(glob.glob('%s/props/%s/c*/field.png' % (R, it['id']))), 'glbs': sorted(glob.glob('%s/props/%s/c*/fit/%s_bl.glb' % (R, it['id'], it['id'])))} for it in json.load(open(R + '/items.json'))['props']]))" $R > $R/colour_items.json
+python3 -c "import json,sys,glob; R=sys.argv[1]; print(json.dumps([{'id': it['id'], 'query': it['photo']['query'], 'renders': sorted(glob.glob('%s/props/%s/c*/shot.png' % (R, it['id']))), 'tops': sorted(glob.glob('%s/props/%s/c*/field.png' % (R, it['id']))), 'glbs': sorted(glob.glob('%s/props/%s/c*/fit/%s_bl.glb' % (R, it['id'], it['id']))), 'top_control': '%s/ctl/%s_field.png' % (R, it['photo']['control_scan'])} for it in json.load(open(R + '/items.json'))['props']]))" $R > $R/colour_items.json
 python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
 grep -h "^COLOUR" $R/colour.log || true
 # looks-pasted gate (owner 11 Dec): every candidate's field shot vs its own backplate
-python3 $Q/paste_gate.py $R/props/*/c*/field.png --json $R/photo/paste.json > $R/paste.log 2>&1 || true; grep -h '^PASTE' $R/paste.log | cut -c1-220 || true   # COLOUR_TOP lines: sunlit tops vs sides in the field shot
+SRC_QA=$Q python3 - "$R" > $R/paste.log 2>&1 <<'PY' || true
+import json, sys, os, glob
+sys.path.insert(0, os.path.join(os.environ.get('SRC_QA', '/workspace/src/tools/pipes/qa'))); import paste_gate as pg
+R = sys.argv[1]; rep = []
+for it in json.load(open(R + '/items.json'))['props']:
+  fx = it['fit']; water = fx.get('form') in ('dugout', 'raft', 'plankboat', 'ship') or (it.get('engine') or {}).get('kind') == 'boat'
+  for f in sorted(glob.glob('%s/props/%s/c*/field.png' % (R, it['id']))):
+    x = pg.check(f, 'water' if water else 'ground'); rep.append(x)
+    print('PASTE', x['verdict'], f, '; '.join(x.get('issues', [])))
+json.dump(rep, open(R + '/photo/paste.json', 'w'), indent=1)
+PY; grep -h '^PASTE' $R/paste.log | cut -c1-220 || true   # COLOUR_TOP lines: sunlit tops vs sides in the field shot
 # verdict per item: best candidate that passes the fit, the fidelity check and the photo bar (and whose control passes).
 # Crafted candidates (c >= 5) are built from the engine geometry itself, so their design check is the fit gate, not CLIP
 # similarity to an image-path concept (kept in the row for the record).

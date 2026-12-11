@@ -20,7 +20,8 @@ E = lambda k, d: float(os.environ.get(k, d))
 
 def lum(a): return a @ np.array([0.2126, 0.7152, 0.0722], np.float32)
 
-def check(r):
+def check(r, surface=None):
+  surface = surface or os.environ.get('PASTE_SURFACE', 'ground')   # 'water': afloat, judged at the waterline
   m_ = r + '.up.png'
   if not (os.path.exists(r) and os.path.exists(m_)): return {'render': r, 'verdict': 'NO_MASK'}
   a = np.asarray(Image.open(r).convert('RGB'), np.float32) / 255; m = np.asarray(Image.open(m_).convert('RGB'), np.float32) / 255
@@ -51,7 +52,8 @@ def check(r):
   ring[: int(ys.min() + hgt * 0.6)] = False   # ground beside the lower part only
   if er.sum() > 100 and ring.sum() > 100:
     f = float(lap[er].mean()) / max(float(lap[ring].mean()), 1e-4); res['focus_ratio'] = round(f, 2)
-    if f > E('PASTE_FOCUS_MAX', '1.4'): iss.append('subject far sharper than the ground beside it (x%.1f): reads as a cut-out' % f)
+    if surface != 'water' and f > E('PASTE_FOCUS_MAX', '1.4'): iss.append(   # calm water is smooth: a sharp hull over it is normal
+      'subject far sharper than the ground beside it (x%.1f): reads as a cut-out' % f)
   # grain: residual noise (image minus 3x3 median) in the flattest subject vs backplate areas
   med = np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)), np.float32) / 255
   res_ = np.abs(L - med)
@@ -98,7 +100,8 @@ def check(r):
     if (~win).sum() > 2 and obj[y - 3:y, x].any(): brk += 1   # ground showing inside the base contour = cover overlaps it
   if n > 10:
     e = brk / n; res['base_broken'] = round(e, 2)
-    if e < E('PASTE_EDGE_MIN', '0.2'): iss.append('base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))
+    if surface != 'water' and e < E('PASTE_EDGE_MIN', '0.2'): iss.append(   # a waterline is a clean line on calm water
+      'base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))
   res['issues'] = iss; res['verdict'] = 'FIX' if iss else 'PASS'
   return res
 

@@ -62,3 +62,5 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Shore: depth-mixed body (turquoise opaque past ~1.5 m, glass+volume shallower); lacy swash foam; Poly Haven dense_sand reads as pale beach sand (coast_sand_01 grey-brown). Check mid-line code comments: one swallowed the foam link.
 - (build, 11 Dec) Thin-plank hulls (2 cm) leak through the voxel inside test at size/220 steps: the clinker boat read 1.7 L held and was flipped upside down. Fix: ray-cast columns for thin-shell hulls (fit_vehicle ray_columns). Also never weld end loops of a lofted shell before solidify (non-manifold, mass not counted).
 - (build, 11 Dec) Oars rowing-out make the bbox 6 m wide: photograph and size a boat with oars shipped inboard.
+- (build, 11 Dec) Real scans' tops lose colour under forest skylight too (boulder sat 0.12 vs sides 0.47): judge tops RELATIVE to a real-scan control in the same shot (top_control), with an absolute floor (sat ratio >= 0.2) so grey-white tops still fail.
+- (build, 11 Dec) Boats on calm water: a sharp hull over smooth water and a clean waterline are normal; paste_gate surface='water' skips focus and base-edge rules.
