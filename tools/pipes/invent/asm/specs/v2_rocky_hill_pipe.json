@@ -150,7 +150,12 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "grass": 100,
+    "obsidian": 2400,
+    "resin": 1070
+   }
   },
   "tol": {
    "size": 0.15,

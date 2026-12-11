@@ -20,9 +20,15 @@ CTL = {'wood': 'wooden_ladder', 'fibre': 'wooden_ladder', 'hide': 'wooden_ladder
 USES = [('litres', 'store'), ('holds', 'hold'), ('cuts', 'cut'), ('pierces', 'cut'), ('warms the body', 'wear'), ('light', 'light'), ('boils', 'heat'), ('fires to', 'heat'),
         ('shelters', 'use'), ('floats', 'drive'), ('travel', 'drive'), ('heard', 'play'), ('blows', 'blow'), ('marks', 'read'), ('swings', 'use'), ('stands', 'use'),
         ('snares', 'use'), ('nets', 'use'), ('sews', 'use'), ('keeps food', 'store'), ('dresses wounds', 'use'), ('carries current', 'use'), ('toil', 'pull')]
+# the engine's material densities, so the build's bill of materials weighs what the engine weighed (pass the clock's
+# open_invention.json as a 4th argument; without it assembly.py uses its own table)
+DENS = {}
+if len(sys.argv) > 4:
+  _j = json.load(open(sys.argv[4])); DENS = {k: v.get('density') for k, v in dict(_j['materials'], **_j['made']).items()}
 os.makedirs(out, exist_ok=True); n = 0
 for a in A[:mx]:
   F = a['fit']; AS = F['assembly']; bb = F['bbox_m']; AS['bowl_c'] = 'base'   # the engine's bowl c is its base
+  if DENS: AS['densities'] = {p['material']: DENS[p['material']] for p in AS['parts'] if DENS.get(p['material'])}
   vol = collections.Counter()
   for p in AS['parts']: vol[KIND.get(p['material'], 'stone')] += 1
   main = vol.most_common(1)[0][0]

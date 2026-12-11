@@ -235,7 +235,11 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "bone": 1900,
+    "reed": 300
+   }
   },
   "tol": {
    "size": 0.15,

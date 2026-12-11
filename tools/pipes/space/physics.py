@@ -24,12 +24,25 @@ def crater_shape(D, Dt):
   De = D * s
   if De < 18.0: return 0.196 * De ** 1.010 / s, 0.036 * De ** 1.014 / s, 'simple'
   return 1.044 * De ** 0.301 / s, 0.236 * De ** 0.399 / s, 'complex'
+ENGINE = {   # the engines' own numbers (agole veyra-engines-1128 engines/tide.bodies via engines/orbits.bodies, 11 Dec):
+             # one world, so the moons' sizes, masses and orbits are the tide and orbits engines' values
+  'great moon': {'diameter_km': 4272.35, 'a_km': 394819.0, 'density': 3340, 'sidereal_days': 28.542},
+  'small moon': {'diameter_km': 523.83, 'a_km': 142920.0, 'density': 2000, 'sidereal_days': 6.288}}
+def _engine_moons():
+  p = os.environ.get('VEYRA_ENGINES')   # path to agole tools/veyra: read live values when available
+  if not p: return ENGINE
+  try:
+    import sys; sys.path.insert(0, p); from engines import orbits as O
+    _, B = O.bodies(); return {k: {'diameter_km': b['diameter_km'], 'a_km': b['a'] / 1000, 'density': b['density'], 'sidereal_days': b['sidereal_days']} for k, b in B.items() if 'diameter_km' in b}
+  except Exception: return ENGINE
 def moon_params(name):
-  b = bodies(); v = b['veyra']; s = b['bodies'][name]
-  clock = {'great moon': {'diameter_deg': 0.62, 'period_days': 31.0}, 'small moon': {'diameter_deg': 0.21, 'period_days': 6.4}}[s['clock_moon']]
-  a = orbit_radius_km(clock['period_days'], v['mass_kg']); R = body_radius_km(clock['diameter_deg'], a)
-  g = gravity(R, s['density_kg_m3'])
-  return dict(s, name=name, orbit_km=a, radius_km=R, g=g, transition_km=transition_km(g), **clock)
+  b = bodies(); s = b['bodies'][name]
+  if s.get('clock_moon'):
+    e = _engine_moons()[s['clock_moon']]; R = e['diameter_km'] / 2; a = e['a_km']; rho = e['density']; per = e['sidereal_days']
+  else:   # bodies of other worlds (giants' moons, asteroids): their own radius / density / orbit in bodies.json
+    R = s['radius_km']; a = s.get('orbit_km', 0.0); rho = s['density_kg_m3']; per = s.get('period_days', 0.0)
+  g = gravity(R, rho)
+  return dict(s, name=name, orbit_km=a, radius_km=R, g=g, density_kg_m3=rho, period_days=per, transition_km=transition_km(g))
 def rocket_dv(isp, m0, m1): return isp * G0 * math.log(m0 / m1)
 if __name__ == '__main__':
   for n in bodies()['bodies']:

@@ -8,6 +8,7 @@
 #   era5_relay_adder  five relays computing a sum and carry: logic truth table on physical switching parts
 #   era6_light_relay  two-lens light path: lensmaker focal lengths, image lands on the receiving plate
 #   era1_tally_store  counting stones in a sealed pot and a knotted thong: capacity, cord strength, resting contents
+#   era6_line_station earth-return wire line station: 4 cells in series, key, sounder, 5 km reach (engine MNA solver)
 #   era6_sky_cable    end mast of a strung line: sag and pull of the wires, guy ropes, mast buckling (span physics)
 #   python3 make_fixtures.py   (writes *.json next to this file)
 import json, math, os
@@ -220,6 +221,64 @@ def sky_cable():
               claims={'line.tension_N': round(H, 1)})
 
 
+def line_station():
+  """One station of an earth-return wire line: four iron|brine|copper cells in series, a copper tapping key, a relay
+  sounder, an earth plate set in the ground and the lead to a 5 km line. The far station is the same build; the
+  gate checks the current still pulls the far sounder's armature after 5 km of line and the ground return."""
+  P, J, MV = [], [], []
+  P.append(part('board', 'oak', 'box', (0.15, 0, 0.01), x=0.5, y=0.2, z=0.02))
+  relay(P, J, MV, '', 0.25, 0)
+  top = 0.148 + 0.0008; path = []
+  xs = [-0.2, -0.05, 0.10, 0.25]; y = 0.25
+  for k, x in enumerate(xs):
+    t = str(k)
+    P.append(part('pot_floor' + t, 'fired_clay', 'cylinder', (x, y, 0.004), r=0.06, h=0.008))
+    P.append(part('pot_wall' + t, 'fired_clay', 'tube', (x, y, 0.068), r_out=0.06, r_in=0.052, h=0.12))
+    J.append(joint('pot_seal' + t, 'glue', 'pot_wall' + t, 'pot_floor' + t, (x, y + 0.056, 0.008), material='resin'))
+    P.append(part('brine' + t, 'brine', 'cylinder', (x, y, 0.053), r=0.0515, h=0.09)); P[-1]['loose'] = True
+    P.append(part('iron' + t, 'iron', 'box', (x - 0.02, y, 0.078), x=0.004, y=0.04, z=0.14))
+    P.append(part('copper' + t, 'copper', 'box', (x + 0.02, y, 0.078), x=0.004, y=0.04, z=0.14))
+    path += ['iron' + t, 'brine' + t, 'copper' + t]
+    if k < len(xs) - 1:
+      xn = xs[k + 1] - 0.02
+      P.append(part('link' + t, 'copper', 'rod_path', (0, 0, 0), r=0.0008, points=[[x + 0.02, y, top], [x + 0.02, y, 0.19], [xn, y, 0.19], [xn, y, top]]))
+      J.append(joint('solder_a' + t, 'solder', 'link' + t, 'copper' + t, (x + 0.02, y, 0.1485), material='tin'))
+      J.append(joint('solder_b' + t, 'solder', 'link' + t, 'iron' + str(k + 1), (xn, y, 0.1485), material='tin'))
+      path.append('link' + t)
+  # the key: a copper lever hinged on an oak cheek beside it, its tip resting on a copper anvil (pressed = line closed)
+  P.append(part('key_block', 'oak', 'box', (-0.045, -0.066, 0.0425), x=0.03, y=0.02, z=0.045))     # z 0.02..0.065, y -0.076..-0.056
+  J.append(joint('bolt_key_block', 'bolt', 'key_block', 'board', (-0.045, -0.066, 0.02), axis=[0, 0, 1], material='iron', d_m=0.004, l_m=0.08))
+  P.append(part('key_anvil', 'copper', 'box', (0.04, -0.05, 0.0325), x=0.02, y=0.02, z=0.025))     # z 0.02..0.045
+  J.append(joint('pin_anvil', 'pin', 'key_anvil', 'board', (0.04, -0.05, 0.02), axis=[0, 0, 1], material='copper', d_m=0.003, l_m=0.05))
+  P.append(part('key_lever', 'copper', 'box', (0.0, -0.05, 0.051), x=0.11, y=0.012, z=0.012))      # z 0.045..0.057: rests on the anvil
+  J.append(joint('hinge_key', 'hinge', 'key_lever', 'key_block', (-0.045, -0.056, 0.051), axis=[0, 1, 0], material='iron', d_m=0.003, l_m=0.04))
+  MV.append({'part': 'key_lever', 'kind': 'rotate', 'axis': [0, 1, 0], 'range': [0, 3]})
+  cx = xs[-1] + 0.02
+  P.append(part('wire_key', 'copper', 'rod_path', (0, 0, 0), r=0.0008, points=[[cx, y, top], [cx, y, 0.21], [-0.03, y, 0.21], [-0.03, -0.05, 0.08], [-0.03, -0.05, 0.0578]]))
+  J.append(joint('solder_key_cell', 'solder', 'wire_key', 'copper3', (cx, y, 0.1485), material='tin'))
+  J.append(joint('solder_key_lever', 'solder', 'wire_key', 'key_lever', (-0.03, -0.05, 0.057), material='tin'))
+  ce = 0.25 + 0.0161
+  P.append(part('wire_coil', 'copper', 'rod_path', (0, 0, 0), r=0.0008, points=[[0.04, -0.06, 0.0408], [0.04, -0.06, 0.06], [0.25 - 0.0161, -0.06, 0.06], [0.25 - 0.0161, 0.0, 0.045]]))
+  J.append(joint('solder_anvil', 'solder', 'wire_coil', 'key_anvil', (0.04, -0.06, 0.04), material='tin'))
+  J.append(joint('solder_coil_in', 'solder', 'wire_coil', 'coil', (0.25 - 0.0161, 0, 0.045), material='tin'))
+  P.append(part('line', 'copper', 'rod_path', (0, 0, 0), r=0.002, points=[[ce, 0.0, 0.045], [0.38, 0.0, 0.045], [0.38, 0.0, 0.021], [0.46, 0.0, 0.021]]))   # leaves the board edge for the mast
+  P[-1].update(line=True, length_m=5000.0)
+  J.append(joint('solder_line', 'solder', 'line', 'coil', (ce, 0, 0.045), material='tin'))
+  P.append(part('earth_plate', 'copper', 'box', (-0.35, 0.25, 0.0015), x=0.2, y=0.2, z=0.003)); P[-1]['earth'] = True
+  P.append(part('wire_earth', 'copper', 'rod_path', (0, 0, 0), r=0.0008, points=[[-0.35, 0.25, 0.003], [-0.35, 0.25, 0.2], [-0.22, 0.25, 0.2], [-0.22, 0.25, top]]))
+  J.append(joint('solder_earth_plate', 'solder', 'wire_earth', 'earth_plate', (-0.35, 0.25, 0.003), material='tin'))
+  J.append(joint('solder_earth_cell', 'solder', 'wire_earth', 'iron0', (-0.22, 0.25, 0.1485), material='tin'))
+  path += ['wire_key', 'key_lever', 'key_anvil', 'wire_coil', 'coil', 'line', 'earth_plate', 'wire_earth']
+  cells = [{'anode': 'iron%d' % k, 'cathode': 'copper%d' % k, 'electrolyte': 'brine%d' % k} for k in range(len(xs))]
+  import sys; sys.path.insert(0, os.path.dirname(HERE)); import materials as M
+  emf = len(xs) * (M.get('copper')['potential_V'] - M.get('iron')['potential_V'])   # the engines' electrode potentials
+  return dict(id='era6_line_station', era='VI', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV,
+              nets=[dict(id='line', kind='electric', path=path, cells=cells, **{'return': 'earth'},
+                         drives={'coil': 'coil', 'core': 'core', 'armature': 'arm'})],
+              uses=[{'use': 'switch', 'part': 'key_lever'}, {'use': 'connect', 'part': 'line'}],
+              claims={'line.emf_V': round(emf, 3)})
+
+
 if __name__ == '__main__':
-  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable):
+  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station):
     d = fn(); json.dump(d, open(os.path.join(HERE, d['id'] + '.json'), 'w'), indent=1); print('wrote', d['id'], len(d['parts']), 'parts')

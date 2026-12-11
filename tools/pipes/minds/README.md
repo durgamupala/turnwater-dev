@@ -24,7 +24,7 @@ Owner rules this pipeline is built on (11 Dec):
     verdict.json
 
     tools/pipes/minds/run.sh WORLD.json|designs OUT      (BLENDER=blender or a python with bpy; PREVIEW=1)
-    python3 tools/pipes/minds/tests.py                  (36 cases: broken builds the gate must fail, good ones it must pass)
+    python3 tools/pipes/minds/tests.py                  (40 cases: broken builds the gate must fail, good ones it must pass)
     python3 tools/pipes/minds/dimensions.py --png sw.png (rules and looks of each other dimension)
     BPY_PYTHON tools/pipes/minds/dim_render.py OUT       (each dimension's light rendered at noon and sunset, colours gated)
 
@@ -39,8 +39,8 @@ Owner rules this pipeline is built on (11 Dec):
 | one assembly | everything held by a joint or resting (touch below its centre); no floating parts |
 | joints hold | load = what falls if that joint goes, x2, on Veyra's gravity (9.71 m/s2); shear of the fastener stuff |
 | stands | centre of mass inside the footprint; what stands on each ground part has its centre over that contact (topple test) |
-| circuits | closed loop, every conductor conducts (conductivity), every link touches or is soldered/bolted; cell EMF from electrode potentials, electrolyte resistance, current |
-| magnets | electromagnet pull mu0 (N I)^2 A / 2 g^2 across the measured gap vs the armature's weight; iron core |
+| circuits | closed loop, every conductor conducts (conductivity), every link touches or is soldered/bolted; cell EMF from electrode potentials, electrolyte resistance; current solved by the engines' circuits engine (MNA, agole PR 25, vendored in engine_data/engines); earth return needs a conducting plate in the ground |
+| magnets | the circuits engine's electromagnet: B = mu0 N I / (l_iron / mu_r + gap), saturating at 1.6 T, pull B^2 A / 2 mu0 across the measured gap vs the armature's weight; iron core |
 | lenses | lensmaker focal length from the glass's refractive index and the radii; image lands on the receiving part |
 | gears | parallel axes, centre distance within a quarter tooth, equal tooth size, every gear on an axle; ratio |
 | logic | each logical element is a physical part that can switch; the network's truth table is computed with the engines' own gate table (information.py) and compared with the claim |
@@ -54,11 +54,13 @@ Owner rules this pipeline is built on (11 Dec):
 - `DESIGN.md` build-design format (shared with the invention engine, which emits it at `works[].build`).
 - `shapes.py` SDFs, volumes, contact; `materials.py` one material table from the engines; `engine_data/` vendored engine data (SOURCE.txt).
 - `from_engine.py` engine build -> design; `physics_gate.py`; `tests.py`; `build.py`; `looks.json` stuff -> scan + real albedo; `tex2k/` extra scans.
-- `designs/make_fixtures.py` seven test devices across eras (beacon, tally store, gear reckoner, electromagnet relay, relay adder, two-lens light relay, sky-cable end mast). `designs/engine_day40/` the World Clock's own 40-day inventions, converted.
-- `dim_render.py` dimension light test (Cycles CPU): sky and an 18% grey card must keep the computed sky / sun+sky+bounce chromaticity within 0.03.
+- `designs/make_fixtures.py` eight test devices across eras (beacon, tally store, gear reckoner, electromagnet relay, relay adder, two-lens light relay, earth-return wire line station, sky-cable end mast). `designs/engine_day40/` the World Clock's own 40-day inventions, converted.
+- `dim_render.py` dimension light test (Cycles CPU): sky and an 18% grey card must keep the computed sky / sun+sky+bounce chromaticity within 0.03; far cards at 5/20/50 km must dim by the dimension's clean-air extinction (transmittance within 0.03).
 - `dimensions.json`, `dimensions.py`, `DIMENSIONS.md` other dimensions.
 
 ## Status (11 Dec)
+
+- 11 Dec 15:30 UTC: circuits engine wired into the gate; era VI wire line station (4 cells, key, sounder, earth return) passes, reaches 36 km; dimension air test (far cards dim by computed extinction) passes for all 4 distinct airs.
 
 - 11 Dec 14:30 UTC: after the invention thread's fixes and layout fixes here (films lie flat under the rest, side and top parts settle until they touch, nets of cord become hanks, fat/oil bind thin paint coats, fire heat backed by the engine's fire table), all 17 day-40 World Clock minds inventions pass physics. New devices: era I tally store, era VI sky-cable end mast. Dimension light test passes for the 4 distinct dimension lights (noon + sunset).
 

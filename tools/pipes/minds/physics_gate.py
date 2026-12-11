@@ -10,7 +10,8 @@ import json, math, os, sys, itertools
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, 'engine_data'))
 import shapes as S, materials as M
-import information as INFO   # the engines' own gate table (Boole), vendored
+import information as INFO
+from engines import circuits as EC   # the engines' circuits engine (agole PR 25), vendored   # the engines' own gate table (Boole), vendored
 
 TOL = 0.0015         # m: parts closer than this touch
 CLAIM_TOL = 0.10     # claims must agree with the computed value within 10%
@@ -205,7 +206,7 @@ class Gate:
     # what stands ON each ground part must have its own centre of mass over where it touches that part
     for gp in self.ground:
       above, stack = set(), [gp]
-      cords = {p for p, P in self.parts.items() if P.kind == 'rod_path' and self.mat[p]['kind'] in ('fibre', 'plant', 'animal')}   # pull only, never prop
+      cords = {p for p, P in self.parts.items() if P.kind == 'rod_path' and (self.mat[p]['kind'] in ('fibre', 'plant', 'animal') or P.d['r'] <= 0.003)}   # cords and thin wire leads pull, never prop
       while stack:
         q = stack.pop()
         for (x, y), _ in self.touch.items():
@@ -248,6 +249,8 @@ class Gate:
       self.computed[nid + '.R_ohm'] = Rw
       return self.add('circuit', ok, '%s: conductor only (no cell in it yet), %.3f ohm end to end' % (nid, Rw))
     for x, y in zip(path, path[1:] + ([path[0]] if net.get('closed', True) else [])):
+      if net.get('return') == 'earth' and self.parts[x].spec.get('line') and self.parts[y].spec.get('earth'):
+        continue   # the line runs off to the far station; the ground carries the current back to this earth plate
       if not self._linked(x, y, True): ok &= self.add('circuit', False, '%s: open circuit between %s and %s (not touching, no conducting joint)' % (nid, x, y))
     R = 0.0; Rint = 0.0; emf = 0.0
     for p in path:
@@ -270,19 +273,27 @@ class Gate:
       ext = np.sort(PA.hi - PA.lo); area = ext[1] * ext[2] * 0.5      # wetted face: about half the electrode's big face
       Rint += gap_m / (el['sigma'] * area)
       self.add('cell', e > 0, '%s: %s|%s|%s cell %.2f V (engine electrode potentials), %.2f ohm inside' % (nid, an['name'], el['name'], ca['name'], e, gap_m / (el['sigma'] * area)))
-    if net.get('return') == 'earth': R += net.get('earth_ohm', 25.0)
+    if net.get('return') == 'earth':
+      R += net.get('earth_ohm', 25.0)
+      ep = [p for p in path if self.parts[p].spec.get('earth')]
+      if not ep or not any(self.parts[p].lo[2] <= TOL + 1e-6 and (self.mat[p]['sigma'] or 0) > 1e2 for p in ep):
+        ok &= self.add('circuit', False, '%s: an earth return needs a conducting plate set in the ground' % nid)
     Rload = sum(self.parts[p].spec.get('ohm', 0) for p in path)
-    I = emf / max(R + Rint + Rload, 1e-9) if emf else 0.0
+    I = 0.0
+    if emf:   # solved by the engines' own circuit solver (circuits.Circuit, modified nodal analysis)
+      ck = EC.Circuit().source('cells', 'p', 'gnd', emf, max(Rint, 1e-9)).resistor('wires', 'p', 'q', max(R, 1e-9)).resistor('load', 'q', 'gnd', max(Rload, 1e-9))
+      I = float(ck.solve()['I']['wires'])
     self.computed.update({nid + '.emf_V': emf, nid + '.R_ohm': R + Rint + Rload, nid + '.current_A': I})
     dr = net.get('drives')
     if dr:   # an electromagnet pulling its armature across the air gap: F = mu0 (N I)^2 A / (2 g^2) (gap-dominated circuit)
       C, K, Aa = self.parts[dr['coil']], self.parts[dr['core']], self.parts[dr['armature']]
       g0, err, _ = S.gap(K, Aa); gap_m = max(1e-4, g0 + err); N = S.coil_turns(C.d); area = math.pi * K.d.get('r', 0.005) ** 2
-      F = 4e-7 * math.pi * (N * I) ** 2 * area / (2 * gap_m ** 2); need = self.part_kg[dr['armature']] * M.G_VEYRA * dr.get('lever', 1.0)
+      iron_len = float(np.max(K.hi - K.lo) + np.max(Aa.hi - Aa.lo))   # core + armature: the iron part of the loop
+      F = EC.electromagnet(N, I, iron_len, gap_m, area)['pull_N']; need = self.part_kg[dr['armature']] * M.G_VEYRA * dr.get('lever', 1.0)
       self.computed[nid + '.pull_N'] = F
       if self.mat[dr['core']]['name'] not in ('iron', 'steel', 'lodestone'): ok &= self.add('magnet', False, '%s: core %s is not iron' % (nid, self.mat[dr['core']]['name']))
       ok &= self.add('magnet', F >= need, '%s: %d turns x %.3f A pull %.2f N across %.1f mm; the armature needs %.2f N' % (nid, N, I, F, gap_m * 1000, need))
-      net.setdefault('detect_A', gap_m / N * math.sqrt(2 * need / (4e-7 * math.pi * area)))
+      net.setdefault('detect_A', (iron_len / 2000.0 + gap_m) / N * math.sqrt(2 * need * 4e-7 * math.pi / area) / (4e-7 * math.pi))
     if net.get('detect_A'):       # how far the line could run before the far end stops hearing it
       line = [p for p in path if self.parts[p].spec.get('line')]
       if line:

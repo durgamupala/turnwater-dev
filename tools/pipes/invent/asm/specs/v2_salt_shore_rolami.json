@@ -127,7 +127,12 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "clay": 1800,
+    "obsidian": 2400,
+    "bone": 1900
+   }
   },
   "tol": {
    "size": 0.15,

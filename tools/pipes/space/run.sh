@@ -22,7 +22,9 @@ for b in $BODIES; do
   $PY $P/body_maps.py $b $R/maps $W
   $PY $P/gates.py $R/maps $b --json $R/maps/${b}_gates.json
   RK=$($PY -c "import json,sys;print(json.load(open(sys.argv[1]))['radius_km'])" $R/maps/${b}_stats.json)
-  $BLR $P/render_body.py -- $R/maps/${b}_albedo.png $R/maps/${b}_height.npy $RK $R/renders/$b 1024 > $R/blender_$b.log 2>&1; tail -1 $R/blender_$b.log
+  # worlds with air: matte dust law, a dusty air shell, and the globe turned to its most telling face (bodies.json)
+  ENV=$($PY -c "import json,sys;b=json.load(open(sys.argv[1]))['bodies'][sys.argv[2]];a=b.get('atmosphere');print(('LAW=lambert ATMO=%s,%s,%s,%s,%s ' % (a['scale_height_km'],a['dust_tau'],*a['haze_rgb']) if a else '') + 'YAW_DEG=%s' % b.get('view_yaw_deg',0))" $P/bodies.json $b)
+  env $ENV $BLR $P/render_body.py -- $R/maps/${b}_albedo.png $R/maps/${b}_height.npy $RK $R/renders/$b 1024 > $R/blender_$b.log 2>&1; tail -1 $R/blender_$b.log
 done
 # real-photo bar: our moons beside real photographs of the Moon (and of small cratered bodies for the small moon);
 # the real Moon through the same renderer is the control and must pass first
@@ -36,6 +38,16 @@ for v, q in (('full', 'full moon photograph | full moon telescope'), ('half', 'f
              'control': 'realmoon_%s.png' % v, 'not': ['a moon over a landscape or city', 'the moon low in a coloured sky']})
 it.append({'id': 'smallbody_full', 'query': 'Vesta Dawn spacecraft | Mimas Cassini | Ceres Dawn | Phobos', 'n': 30,
            'renders': ex([rr('small_moon_full'), rr('small_moon_half')])})
+# ice moons and the dark moon against spacecraft photos of real icy moons; the asteroid against asteroid flybys
+it.append({'id': 'icymoon_full', 'query': 'Europa Galileo spacecraft | Enceladus Cassini | Ariel Voyager', 'n': 30,
+           'renders': ex([rr('warm_giant_ice_moon_full'), rr('ringed_giant_ice_moon_full')])})
+it.append({'id': 'darkmoon_full', 'query': 'Ganymede Juno | Ganymede Galileo spacecraft | Callisto Galileo', 'n': 30,
+           'renders': ex([rr('warm_giant_dark_moon_full'), rr('warm_giant_dark_moon_half')])})
+it.append({'id': 'asteroid', 'query': 'asteroid spacecraft image Eros | Bennu OSIRIS-REx | Ryugu Hayabusa2 | Itokawa', 'n': 30,
+           'renders': ex([rr('asteroid_rubble_full'), rr('asteroid_rubble_half')])})
+it.append({'id': 'redplanet_full', 'query': 'Mars Hubble Space Telescope | Mars globe Viking orbiter mosaic | Mars Rosetta OSIRIS | Mars Emirates Hope probe', 'n': 30,
+           'renders': ex([rr('ember_sister_full'), rr('ember_sister_gibbous')]), 'not': ['an artist impression', 'a map or diagram']})
+it = [x for x in it if x['renders']]
 print(json.dumps(it))
 PY
 $PY $Q/photo_ref.py $R/photo_items.json $R/photo || true

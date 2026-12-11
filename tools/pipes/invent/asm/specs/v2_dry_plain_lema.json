@@ -55,7 +55,10 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "rock_salt": 2170
+   }
   },
   "tol": {
    "size": 0.15,

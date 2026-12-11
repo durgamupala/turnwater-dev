@@ -267,7 +267,13 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "granite": 2700,
+    "animal_fat": 900,
+    "grass": 100,
+    "ochre": 3000
+   }
   },
   "tol": {
    "size": 0.15,

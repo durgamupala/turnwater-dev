@@ -52,7 +52,7 @@ def amat(name):
   if isinstance(m, str): return m
   if 'asm_' + name not in M: _mat('asm_' + name, None, m[0], 3.0, metal=m[3], target=m[1], contrast=m[2], rough=0.45 if m[3] else None)
   return 'asm_' + name
-def dens(name): return MATS.get(name, MATS['wood'])[1]
+def dens(name): return (A.get('densities') or {}).get(name) or MATS.get(name, MATS['wood'])[1]   # the engine's own densities win (from_world.py)
 def v(x): return V3(tuple(x))
 def _new(): bpy.context.view_layer.update(); return bpy.context.object
 def cyl(p0, p1, r, mat, sides=16):
@@ -80,7 +80,8 @@ for q in A['parts']:
       inner = b_['r'] - b_.get('wall', 0.01)
       if max(q['size'][0], q['size'][1]) * 0.71 < inner and q['size'][2] < b_['depth']:
         # the floor's inner face is at the base c (the wall grows outward)
-        q['c'] = [b_['c'][0], b_['c'][1], b_['c'][2] + q['size'][2] / 2 - 0.0005]; contents_of[q['id']] = b_['id']; break
+        fl_ = b_.get('wall', 0.01) if A.get('bowl_c') == 'base' else 0.0
+        q['c'] = [b_['c'][0], b_['c'][1], b_['c'][2] + fl_ + q['size'][2] / 2 - 0.0005]; contents_of[q['id']] = b_['id']; break
 # a loose fibre named in no joint is a binding: it is wound round the part listed before it
 for i_, q in enumerate(A['parts']):
   if q['shape'] == 'cord' and q.get('flexible') and q['id'] not in jointed:
@@ -94,6 +95,17 @@ def box_of(q):
   if s_ == 'bowl': c = q['c']; return [c[0] - q['r'], c[1] - q['r'], c[2]], [c[0] + q['r'], c[1] + q['r'], c[2] + q['depth']]
   if s_ in ('rod', 'tube'): a, b = q['p0'], q['p1']; return [min(a[k], b[k]) - q['r'] for k in range(3)], [max(a[k], b[k]) + q['r'] for k in range(3)]
   return None
+# a hide/skin 'head' lashed to a vessel is a drum head: stretched over the mouth with an overhang, the lashing round the
+# vessel just under the rim (soha: the engine laid the head on the ground under a granite vessel)
+for j in A['joints']:
+  if j['kind'] != 'lashing': continue
+  pa, pb = spec_p[j['a']], spec_p[j['b']]
+  hd, bw = (pa, pb) if pa['shape'] == 'sheet' and 'head' in pa.get('name', '') and pb['shape'] == 'bowl' else (pb, pa) if pb['shape'] == 'sheet' and 'head' in pb.get('name', '') and pa['shape'] == 'bowl' else (None, None)
+  if hd is None: continue
+  bz = bw['c'][2] + (0.0 if A.get('bowl_c') == 'base' else -bw['depth']); top = bz + bw['depth']; ov = 2 * bw['r'] + 0.06
+  hd['size'] = [min(hd['size'][0], ov) if hd['size'][0] >= 2 * bw['r'] else ov, min(hd['size'][1], ov) if hd['size'][1] >= 2 * bw['r'] else ov, hd['size'][2]]
+  hd['c'] = [bw['c'][0], bw['c'][1], top + hd['size'][2] / 2 - 0.0003]; hd['bevel'] = 0.05; jointed.add(hd['id'])
+  j['at'] = [bw['c'][0], bw['c'][1], top - 0.025]; j['width'] = 0.03; j['drum'] = True
 # a cord lashed to two rods is a splice: the second rod is brought down beside the first (overlap 0.3 m) and the cord
 # wound round both (a sheer lashing), instead of a cord spanning a gap between two pole ends
 for cd in [q for q in A['parts'] if q['shape'] == 'cord' and q.get('flexible')]:
@@ -120,7 +132,7 @@ for j in A['joints']:
   zm = min(max(j['at'][2], z0), z1); hz = min((z1 - z0) / 2, 0.1); z0, z1 = max(z0, zm - hz), min(z1, zm + hz)
   tn = max(3, min(8, int((z1 - z0) / max(cd["r"] * 4, 0.004)))); n_ = 24 * tn + 1   # 24 points a turn: fewer cut chords into the part
   if X['shape'] in ('bowl', 'rod', 'tube'):   # round: just outside the faceted outer face (a bowl's wall grows outward)
-    rr = (hi3[0] - lo3[0]) / 2 + (X.get('wall', 0.01) if X['shape'] == 'bowl' else 0.0) + cd['r'] * 0.2   # pressed onto the facets: in contact all round
+    rr = (hi3[0] - lo3[0]) / 2 + (X.get('wall', 0.01) if X['shape'] == 'bowl' and A.get('bowl_c') != 'base' else 0.0) + cd['r'] * 0.2   # pressed onto the facets: in contact all round
     cd['pts'] = [[cx + rr * math.cos(2 * math.pi * tn * i / (n_ - 1)), cy + rr * math.sin(2 * math.pi * tn * i / (n_ - 1)), z0 + (z1 - z0) * i / (n_ - 1)] for i in range(n_)]
   else:   # square: tight round the four edges, straight along each face (a cord pulled round a box)
     hx, hy = (hi3[0] - lo3[0]) / 2 + cd['r'] * 0.6, (hi3[1] - lo3[1]) / 2 + cd['r'] * 0.6; cn = [(hx, hy), (-hx, hy), (-hx, -hy), (hx, -hy)]; m_ = 4 * tn + 1
@@ -154,6 +166,12 @@ built = {}; part_rec = []
 for p in A['parts']:
   s_ = p['shape']; mt = amat(p['material']); n0 = len(parts)
   if s_ == 'rod': cyl(v(p['p0']), v(p['p1']), p['r'], mt, sides=p.get('sides', 14))
+  elif s_ == 'sheet' and 'mesh' in p.get('name', ''):   # a net is cords with open meshes, not a solid sheet (lale: 20 m net, 0.57 kg)
+    c0 = v(p['c']); sx, sy, t_ = p['size']; rr = max(t_ / 2, 0.0008); dn = dens(p['material'])
+    sp = 2 * sx * sy * math.pi * rr * rr * dn / F['mass_kg'] if len(A['parts']) == 1 else 0.1; sp = min(max(sp, 0.03), 0.3)
+    nx, ny = max(2, int(sx / sp) + 1), max(2, int(sy / sp) + 1)
+    for i in range(nx): x_ = -sx / 2 + sx * i / (nx - 1); cyl(c0 + V3((x_, -sy / 2, 0)), c0 + V3((x_, sy / 2, 0)), rr, mt, sides=6)
+    for i in range(ny): y_ = -sy / 2 + sy * i / (ny - 1); cyl(c0 + V3((-sx / 2, y_, rr * 0.8)), c0 + V3((sx / 2, y_, rr * 0.8)), rr, mt, sides=6)   # crossing over: knotted where they meet
   elif s_ in ('plank', 'block', 'plate', 'sheet'): panel(v(p['c']), tuple(p['size']), mt, yaw=math.radians(p.get('yaw', 0)), pitch=math.radians(p.get('pitch', 0)), bevel=p.get('bevel', 0.15))
   elif s_ == 'disc':
     ax = v(p.get('axis', (0, 1, 0))).normalized(); c = v(p['c']); cyl(c - ax * p['t'] / 2, c + ax * p['t'] / 2, p['r'], mt, sides=p.get('sides', 32))
@@ -187,7 +205,9 @@ for p in A['parts']:
       md = o.modifiers.new('wall', 'SOLIDIFY'); md.thickness = p['wall']; md.offset = -1; bpy.ops.object.modifier_apply(modifier='wall')
     for pl in o.data.polygons: pl.use_smooth = True
     log_uv(o); finish(o, mt)
-  elif s_ == 'bowl': open_vessel(v(p['c']) + V3((0, 0, p['depth'])), (p['r'], p['r'], p['depth']), mt, wall=p.get('wall', 0.01), round_=True)   # c = base
+  elif s_ == 'bowl' and A.get('bowl_c') == 'base':   # engine bowls: r and depth are OUTSIDE sizes (r = inner + wall), so the wall grows inward
+    w_ = p.get('wall', 0.01); open_vessel(v(p['c']) + V3((0, 0, p['depth'])), (p['r'] - w_, p['r'] - w_, p['depth'] - w_), mt, wall=w_, round_=True)
+  elif s_ == 'bowl': open_vessel(v(p['c']) + V3((0, 0, p['depth'])), (p['r'], p['r'], p['depth']), mt, wall=p.get('wall', 0.01), round_=True)   # c = base (converted above)
   else: raise ValueError('unknown part shape %s' % s_)
   built[p['id']] = parts[n0:]
 # a bare ring set on an axle (engine v2 gives rim + axle only) cannot carry load to the axle: complete it as a wheel
@@ -298,7 +318,9 @@ for j in A['joints']:
     if core is not None:
       if core['shape'] in ('rod', 'tube'): ax = (v(core['p1']) - v(core['p0'])).normalized(); R_ = core['r'] + cr_
       elif core['shape'] == 'cord': ax = (v(core['pts'][-1]) - v(core['pts'][0])).normalized(); R_ = core['r'] + cr_
-      elif core['shape'] == 'bowl': ax = V3((0, 0, 1)); R_ = core['r'] + cr_; at = at + V3((0, 0, min(core['depth'] * 0.3, w_ / 2)))
+      elif core['shape'] == 'bowl':
+        ax = V3((0, 0, 1)); R_ = core['r'] + (0.0 if A.get('bowl_c') == 'base' else core.get('wall', 0.01)) + cr_
+        if not j.get('drum'): at = at + V3((0, 0, min(core['depth'] * 0.3, w_ / 2)))
       else: ax = v(core.get('axis', (0, 1, 0))).normalized(); R_ = core['r'] + cr_ if core['shape'] == 'disc' else core['R'] + core['r'] + cr_
       w_ = max(w_, 2.5 * R_ * 0 + 0.03); n_ = max(n_, 4)
     for i in range(n_):

@@ -1,0 +1,113 @@
+{
+ "id": "hw_sky_skiff",
+ "name": "Highward sky-skiff",
+ "size": 5.14,
+ "tris": 60000,
+ "prompt": "original design two-seat open personal air vehicle like a small boat hull with four ducted electric fans on outrigger beams, deep red painted composite, low windscreen, landing skids, parked on a rooftop pad, no logo, daylight",
+ "avoid": [
+  "logo",
+  "brand",
+  "text",
+  "cartoon",
+  "toy",
+  "drone"
+ ],
+ "photo": {
+  "query": "electric vtol aircraft | personal air vehicle prototype | ducted fan aircraft",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "backplate": "rooftop_day",
+  "side_on": 30,
+  "cam_elev": 16
+ },
+ "fit": {
+  "form": "skyskiff",
+  "forms": "highward",
+  "item_type": "skiff",
+  "hull_m": [
+   4.4,
+   1.5,
+   0.9
+  ],
+  "bbox_m": [
+   4.91,
+   5.14,
+   1.62
+  ],
+  "skid_h": 0.32,
+  "duct_r": 0.75,
+  "fans": 4,
+  "paint": [
+   0.06,
+   0.018,
+   0.012
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.2,
+  "shape_bar": "real",
+  "density": 1600,
+  "solid_share": 0.2,
+  "shell_kg_m2": 6.0,
+  "battery_kg": 150,
+  "wh_per_kg": 450,
+  "extra_kg": [
+   {
+    "what": "battery",
+    "kg": 150
+   },
+   {
+    "what": "four motors + controllers",
+    "kg": 60
+   }
+  ],
+  "mass_kg": 500.0,
+  "payload_kg": 180.0,
+  "altitude_m": 2000,
+  "tol": {
+   "size": 0.12,
+   "mass": 0.4
+  },
+  "features_required": [
+   "seat_belt_pilot",
+   "seat_belt_passenger",
+   "stick",
+   "flight_display",
+   "fan_fwd_port",
+   "fan_aft_starboard",
+   "landing_light_port",
+   "chime",
+   "locker"
+  ],
+  "contents": [
+   {
+    "id": "flight_helmet",
+    "kind": "tool",
+    "name": "flight helmet",
+    "uses": [
+     "wear",
+     "hold"
+    ]
+   },
+   {
+    "id": "tow_line",
+    "kind": "tool",
+    "name": "tow line",
+    "uses": [
+     "hold",
+     "tie"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "skiff",
+  "name": "sky-skiff",
+  "materials": {
+   "composite": {
+    "cells": 1,
+    "density": 1600
+   }
+  }
+ }
+}

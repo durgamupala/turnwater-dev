@@ -168,7 +168,12 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "hide": 1000,
+    "pine": 500,
+    "stoneware": 2300
+   }
   },
   "tol": {
    "size": 0.15,
