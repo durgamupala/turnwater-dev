@@ -480,6 +480,53 @@
     "light"
    ],
    "era_note": "era VII jet: cabin comforts, nav/landing lights, airstair"
+  },
+  "bridge": {
+   "uses": [
+    "walk",
+    "cross"
+   ],
+   "note": "works: carries people across; deck walkable, steps <= 0.32 m"
+  },
+  "well": {
+   "uses": [
+    "turn",
+    "lower",
+    "draw",
+    "pour"
+   ],
+   "features": [
+    "bucket"
+   ],
+   "contents_any": {
+    "tool": [
+     "bucket"
+    ]
+   }
+  },
+  "potters_wheel": {
+   "uses": [
+    "kick",
+    "throw",
+    "sit"
+   ],
+   "contents_any": {
+    "tool": [
+     "clay",
+     "water bowl",
+     "rib",
+     "sponge"
+    ]
+   }
+  },
+  "fence": {
+   "uses": [
+    "open"
+   ],
+   "features": [
+    "gate",
+    "latch"
+   ]
   }
  },
  "brands": [
