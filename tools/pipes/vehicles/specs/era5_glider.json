@@ -52,6 +52,11 @@
    "control_stick",
    "rudder_bar",
    "launch_hook"
+  ],
+  "fabric": [
+   0.42,
+   0.33,
+   0.17
   ]
  },
  "engine": {

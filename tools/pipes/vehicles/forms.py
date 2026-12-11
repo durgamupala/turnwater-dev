@@ -768,7 +768,10 @@ def glider():
   for k in range(-6, 7):   # rib tapes over the fabric: the rib stations show through the dope
     y = k * span / 14; zr = zw + abs(y) * math.tan(math.radians(1.5))
     if abs(y) > span / 2 - 0.5: continue
-    tube([V3((xle - px, y, zr + pz + 0.006)) for px, pz in airfoil(ch, 0.12, 10)[:11]], 0.006, fab, taper=0.0, seg=5, wide=2.2, tall=0.5)
+    tube([V3((xle - px, y, zr + pz + 0.006)) for px, pz in airfoil(ch, 0.12, 10)[:11]], 0.007, 'oak', taper=0.0, seg=5, wide=2.6, tall=0.5)   # varnished rib cap strips (vehicles29: plain fabric wing read as grey board)
+  for sgn in (-1, 1):   # varnished leading and trailing edge spars along the span
+    for fx, rr in ((0.01, 0.035), (0.97, 0.012)):
+      tube([V3((xle - ch * fx, sgn * (0.02 + q_ * (span / 2 - 0.6) / 6), zw + (0.02 + q_ * (span / 2 - 0.6) / 6) * math.tan(math.radians(1.5)) + (0.02 if fx < 0.5 else 0.0))) for q_ in range(7)], rr, 'oak', taper=0.0, seg=8)
   # keel girder: skid along the ground, a post up to the wing, boom back to the tail
   xs0, xs1 = Lg * 0.42, -Lg * 0.18
   tube([V3((xs0 + 0.25, 0, 0.32)), V3((xs0, 0, 0.1)), V3((xs0 - 0.5, 0, 0.045)), V3(((xs0 + xs1) / 2, 0, 0.04)), V3((xs1, 0, 0.06))], 0.045, 'oak' if 'oak' in M else pine, taper=0.0, seg=8, wide=1.4, tall=0.9)   # ash skid
