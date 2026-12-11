@@ -7,7 +7,7 @@
 #   parts:  [{id, shape, material, ...shape args}]
 #     rod    p0 p1 r            plank/block/plate  c size [x,y,z] yaw pitch      disc  c r t axis
 #     ring   c R r axis         tube  p0 p1 r wall      cord  pts r      cone  p0 p1 r      sheet  c size yaw pitch
-#     bowl   c (centre of its base) r depth wall
+#     bowl   c r depth wall  (c = centre of the open top, or of the base with assembly.bowl_c = 'base')
 #   joints: [{id, a, b, kind, at, axis, d, material, moves?: {range_deg: [lo, hi]}}]
 #     kind: bolt (head + shank + washer + hex nut), pin (head + shank + cotter), axle (pin through, free to turn),
 #           peg (wooden dowel, ends proud), rivet (domed both ends), lashing (wraps of cord round the joint),
@@ -67,6 +67,11 @@ def hexnut(c, axis, d, h, mat):   # six-sided head or nut, a flat across of abou
 # first-placement fixes (the engine stacks parts on z; the build check may re-place them, engine thread 11 Dec):
 #  - loose contents (a lump named in no joint) go onto the floor of a bowl they fit in
 #  - a cord lashed to a part is itself the lashing: it is wound as a tight helix round that part
+# bowl 'c': the engine (World Clock v2, from_world.py sets bowl_c 'base') gives the centre of the base; older specs
+# (space/rocket.py) give the centre of the open top. Everything below works on the base.
+if A.get('bowl_c', 'top') == 'top':
+  for q in A['parts']:
+    if q['shape'] == 'bowl': q['c'] = [q['c'][0], q['c'][1], q['c'][2] - q['depth']]
 spec_p = {q['id']: q for q in A['parts']}; jointed = {x for j in A['joints'] for x in (j['a'], j['b'])}; contents_of = {}
 bowls = [q for q in A['parts'] if q['shape'] == 'bowl']
 for q in A['parts']:
@@ -74,7 +79,8 @@ for q in A['parts']:
     for b_ in bowls:
       inner = b_['r'] - b_.get('wall', 0.01)
       if max(q['size'][0], q['size'][1]) * 0.71 < inner and q['size'][2] < b_['depth']:
-        q['c'] = [b_['c'][0], b_['c'][1], b_['c'][2] + q['size'][2] / 2 - 0.0005]   # the floor's inner face is at c (the wall grows outward); contents_of[q['id']] = b_['id']; break
+        # the floor's inner face is at the base c (the wall grows outward)
+        q['c'] = [b_['c'][0], b_['c'][1], b_['c'][2] + q['size'][2] / 2 - 0.0005]; contents_of[q['id']] = b_['id']; break
 # a loose fibre named in no joint is a binding: it is wound round the part listed before it
 for i_, q in enumerate(A['parts']):
   if q['shape'] == 'cord' and q.get('flexible') and q['id'] not in jointed:
@@ -166,7 +172,6 @@ for p in A['parts']:
       bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=p['r'] - p['wall'], depth=(p1 - p0).length + 0.02, location=(p0 + p1) / 2); cu = _new(); cu.rotation_euler = (p1 - p0).to_track_quat('Z', 'Y').to_euler(); _cut(o, cu)
   elif s_ == 'cord': tube([v(q) for q in p['pts']], p['r'], mt, taper=0.0, seg=6)
   elif s_ == 'cone': cone(v(p['p0']), v(p['p1']), p['r'], mt)
-<<<<<<< Updated upstream
   elif s_ == 'lathe':   # a profile [[r, z], ...] turned round the axis p0 -> p1 (nozzle bells, domes, fairings, bells)
     prof = p['profile']; segs = p.get('sides', 48); p0 = v(p.get('p0', (0, 0, 0))); ax = v(p.get('axis', (0, 0, 1))).normalized()
     me = bpy.data.meshes.new(p['id']); vs_ = []; fs_ = []
@@ -182,10 +187,7 @@ for p in A['parts']:
       md = o.modifiers.new('wall', 'SOLIDIFY'); md.thickness = p['wall']; md.offset = -1; bpy.ops.object.modifier_apply(modifier='wall')
     for pl in o.data.polygons: pl.use_smooth = True
     log_uv(o); finish(o, mt)
-  elif s_ == 'bowl': open_vessel(v(p['c']), (p['r'], p['r'], p['depth']), mt, wall=p.get('wall', 0.01), round_=True)
-=======
   elif s_ == 'bowl': open_vessel(v(p['c']) + V3((0, 0, p['depth'])), (p['r'], p['r'], p['depth']), mt, wall=p.get('wall', 0.01), round_=True)   # c = base
->>>>>>> Stashed changes
   else: raise ValueError('unknown part shape %s' % s_)
   built[p['id']] = parts[n0:]
 # a bare ring set on an axle (engine v2 gives rim + axle only) cannot carry load to the axle: complete it as a wheel

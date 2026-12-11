@@ -22,7 +22,7 @@ USES = [('litres', 'store'), ('holds', 'hold'), ('cuts', 'cut'), ('pierces', 'cu
         ('snares', 'use'), ('nets', 'use'), ('sews', 'use'), ('keeps food', 'store'), ('dresses wounds', 'use'), ('carries current', 'use'), ('toil', 'pull')]
 os.makedirs(out, exist_ok=True); n = 0
 for a in A[:mx]:
-  F = a['fit']; AS = F['assembly']; bb = F['bbox_m']
+  F = a['fit']; AS = F['assembly']; bb = F['bbox_m']; AS['bowl_c'] = 'base'   # the engine's bowl c is its base
   vol = collections.Counter()
   for p in AS['parts']: vol[KIND.get(p['material'], 'stone')] += 1
   main = vol.most_common(1)[0][0]
