@@ -1351,7 +1351,14 @@
    "photo_query": "backpack worn hiking day pack | rucksack on back",
    "focus_z": 0.7,
    "cam_dist": 1.6,
-   "cover_margin": 0.02
+   "cover_margin": 0.02,
+   "off_for": [
+    "LayToIdle",
+    "Death01",
+    "Roll",
+    "Hit_Knockback",
+    "Slide_"
+   ]
   },
   {
    "id": "knit_beanie",
