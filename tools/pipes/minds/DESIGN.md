@@ -1,0 +1,30 @@
+# Build-design format (minds pipeline, shared with the open invention engine)
+
+The invention engine writes this at world.json `open.places[].works[].build` (engine dimension names; `from_engine.py`
+converts them) or a designer writes it directly (`designs/`). Units: metres, kilograms, newtons. z up, ground at z = 0.
+
+```
+{ id, era, place, name, for, gaps_closed: {need: 0..1}, type: "invention", mount: "ground" | "wall" | "hang",
+  parts: [ { id, material,                       # stuff id from the engines (open_invention.json / matter.json)
+             shape: { kind, ...dims },           # see shapes.py: box x y z | cylinder r h | tube r_out r_in h | sphere r |
+                                                 # cone r1 r2 h | lens r t R1 R2 | gear r h teeth | rod_path points r |
+                                                 # coil r_coil r_wire pitch turns layers
+             at: [x, y, z], rot: [deg x, y, z],  # centre and XYZ Euler turn
+             role?, loose?, line?, length_m?, ohm?, switch?, twisted?, efficiency? } ],
+  joints: [ { id, kind, a, b, at: [x,y,z], axis?: [x,y,z],
+              # kind: pin | bolt | rivet | peg | hinge | lash (need fastener) ; glue | solder | weld | press | thread |
+              #       wedge | mortar | fused | rests_in (bonds/contacts)
+              fastener: { material, d_m, l_m, count?, wraps?, through?: [part ids it is drilled through] },
+              load_N? } ],
+  nets: [ { id, kind: electric | light | sound | mechanical | sight, path: [part ids in order],
+            cells?: [{anode, cathode, electrolyte}], drives?: {coil, core, armature},
+            return?: wire | earth, detect_A?, image_on?, source_at_infinity?, observer_h_m?, stands_on_m? } ],
+  logic?: { inputs: [...], outputs: [...], elements: [{id, gate, inputs, part}], truth: {output: [rows in binary order]} },
+  moves: [ { part, kind: rotate | slide, axis, range } ],
+  uses: [ { use, part? | at? } ],
+  claims: { "<net id>.emf_V", "<net id>.current_A", "<net id>.reach_km", "<net id>.ratio", "<lens id>.focal_m",
+            "<net id>.image_m", "<net id>.pull_N", mass_kg, holds_L, float_kg, cord_N ... },
+  theory: path to the theory page }
+```
+
+Every claim is recomputed by `physics_gate.py`; a claim it cannot compute fails as "unbacked".
