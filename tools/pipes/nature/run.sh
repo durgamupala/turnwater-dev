@@ -43,6 +43,12 @@ while read cls id scan; do
     if [ "$(J $id "['src']['path']")" = grow ]; then   # grown form + photographed leaf sprigs (leafgen.py on the GPU)
       [ -s $d/leaf/${id}_atlas.png ] || { python3 $P/leafgen.py $P/species.json $id $d/leaf $W/ComfyUI > $d/leaf.log 2>&1 || echo "LEAFGEN FAIL $id"; grep -h "^LEAFGEN" $d/leaf.log || true; }
       $BL -b -P $P/grow.py -- $P/species.json $id $d/leaf/${id}_atlas.png $TEX $d/base.glb > $d/base.log 2>&1 || echo "GROW FAIL $id"; grep -h "^GROW" $d/base.log | cut -c1-300 || true
+    elif [ "$(J $id "['src']['path']")" = crop ]; then   # field patch from photographed stalks, real sowing density
+      [ -s $d/leaf/${id}_atlas.png ] || { python3 $P/leafgen.py $P/species.json $id $d/leaf $W/ComfyUI > $d/leaf.log 2>&1 || echo "LEAFGEN FAIL $id"; grep -h "^LEAFGEN" $d/leaf.log || true; }
+      $BL -b -P $P/crop.py -- $P/species.json $id $d/leaf/${id}_atlas.png $d/base.glb > $d/base.log 2>&1 || echo "CROP FAIL $id"; grep -h "^CROP" $d/base.log | cut -c1-300 || true
+      # the photo is of a field, not of one tile: a 7 m patch with a thinned margin, built the same way, for shots only
+      PATCH=7 FEATHER=1.5 $BL -b -P $P/crop.py -- $P/species.json $id $d/leaf/${id}_atlas.png $d/base_shot.glb > $d/base_shot.log 2>&1 \
+        && $BL -b -P $P/plant.py -- $P/species.json $id $d/base_shot.glb $PH $d/shotfit > $d/shotfit.log 2>&1 || echo "CROP SHOT FAIL $id"
     elif [ "$(J $id "['src']['path']")" = cards ]; then $BL -b -P $(dirname $P)/scatter/cards.py -- $src $d/base.glb $tris $id > $d/base.log 2>&1 || echo "CARDS FAIL $id"
     else $BL -b -P $(dirname $P)/scatter/prep.py -- $src $d/base.glb $tris $id $split > $d/base.log 2>&1 || echo "PREP FAIL $id"; fi
     $BL -b -P $P/plant.py -- $P/species.json $id $d/base.glb $PH $d/fit > $d/build.log 2>&1 || true
@@ -61,6 +67,8 @@ while read cls id scan; do
   for d in $R/items/$id/c*; do g=$d/fit/${id}_bl.glb; [ -s $g ] || continue
     if [ $cls = animal ]; then g=$d/fit/${id}_static_bl.glb; cp $d/delight_raw.json $d/fit/delight.json 2>/dev/null || true   # shots + texture gates on the rest-pose mesh
     else DELIGHT_MODE=patch $BL -b -P $Q/delight.py -- $g $g $d/fit/delight.json > $d/delight.log 2>&1 || echo "DELIGHT FAIL $id"; fi
+    if [ -s $d/shotfit/${id}_bl.glb ]; then   # crops: photographed as a field (same atlas, same patch repair)
+      DELIGHT_MODE=patch $BL -b -P $Q/delight.py -- $d/shotfit/${id}_bl.glb $d/shotfit/${id}_bl.glb $d/shotfit/delight.json > /dev/null 2>&1; g=$d/shotfit/${id}_bl.glb; fi
     $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null 2>&1 || echo "PACK FAIL $id"
     export BACKPLATE=$(J $id "['photo']['backplate']") CAM_ELEV=$(J $id "['photo']['cam_elev']")
     $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id"

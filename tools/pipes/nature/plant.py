@@ -188,7 +188,7 @@ for o in (L0, L1):
 tw = {'kind': S['kind'], 'type': S['type'], 'name': S['name'], 'species': ID, 'uses': uses, 'contents': contents + yields,
       'yields': [y['id'] for y in yields], 'stages': [{'stage': s, 'day': d, 'scale': sc_} for s, d, sc_ in S.get('stages', [])],
       'seasons': S.get('seasons'), 'hazard': S.get('hazard'), 'physics': phys, 'wind': {'attr': '_SWAY', 'x': 'height share', 'y': 'flex', 'z': 'phase'},
-      'features': ['wind_sway', 'growth_stages'] + (['fruit'] if F else []), 'height_m': round(H, 3), 'source': ('Poly Haven CC0 scans: ' + S['src']['scan'] if S['src'].get('scan') else 'grown (space colonisation) with scanned bark ' + S['grow']['bark'] + ' and photographed leaf sprigs') + ((', fruit scan ' + F['scan']) if F else '')}
+      'features': ['wind_sway', 'growth_stages'] + (['fruit'] if F else []), 'height_m': round(H, 3), 'source': ('Poly Haven CC0 scans: ' + S['src']['scan'] if S['src'].get('scan') else ('grown (space colonisation) with scanned bark ' + S['grow']['bark'] + ' and photographed leaf sprigs' if S.get('grow') else 'field patch of photographed stalks sown at real density')) + ((', fruit scan ' + F['scan']) if F else '')}
 root['tw'] = json.dumps(tw)
 for o in sc.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True, export_attributes=True, export_apply=True)

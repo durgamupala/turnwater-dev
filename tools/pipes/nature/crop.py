@@ -1,0 +1,51 @@
+# Nature pipeline, crops and tall grasses (Blender, CPU): a planted patch of a grain or fibre crop from photographed
+# stalk sprites (leafgen.py atlas, one whole stalk per cell, stem end at the cell bottom), the way field crops are made
+# for games: each tiller is a pair of crossed cut-out cards, bent a little along its height and leaning with the wind,
+# tillers grouped into plants, plants sown in rows at the crop's real density.
+#   blender -b -P crop.py -- SPECIES.json ID ATLAS.png OUT.glb [seed]
+#   -> OUT.glb with ID_v0_LOD0 (full patch) and ID_v0_LOD1 (every third tiller, single cards); leaf material alpha-linked
+# Real numbers per crop in species.json 'crop': height, tillers per plant, plants per m2, row spacing, patch size.
+import bpy, bmesh, sys, os, json, math
+import numpy as np
+from mathutils import Vector, Matrix
+A = sys.argv[sys.argv.index('--') + 1:]; SPEC, ID, ATLAS, OUT = A[:4]; SEED = int(A[4]) if len(A) > 4 else 3
+S = next(p for p in json.load(open(SPEC))['plants'] if p['id'] == ID); C = S['crop']; rng = np.random.default_rng(SEED)
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+# PATCH=m: a larger patch for photographs only (a field reads as a field, a 1.6 m tile reads as a block); its edge is
+# thinned out over FEATHER m the way a field margin is
+W_, L_ = [float(os.environ['PATCH'])] * 2 if os.environ.get('PATCH') else C.get('patch_m', [1.6, 1.6]); FEATHER = float(os.environ.get('FEATHER', '0')); rows = np.arange(-L_ / 2 + C['row_m'] / 2, L_ / 2, C['row_m'])
+per_row = max(1, int(round(C['plants_m2'] * C['row_m'] * W_))); cells = C.get('atlas_cells', 2)
+def card(bm, uvl, base, h, w, yaw, lean, bend, cell):
+  # one cut-out card, 3 segments high, bending more toward the tip (stalks are stiff at the foot)
+  cu, cv = (cell % cells) / cells, (cell // cells) / cells; side = Vector((math.cos(yaw), math.sin(yaw), 0)); lv = Vector((-math.sin(yaw), math.cos(yaw), 0))
+  prev = None
+  for k in range(4):
+    t = k / 3; off = lv * (lean * t + bend * t * t) * h
+    c = base + Vector((0, 0, h * t)) + off; vs = (bm.verts.new(c - side * w / 2), bm.verts.new(c + side * w / 2))
+    if prev:
+      f = bm.faces.new((prev[0], prev[1], vs[1], vs[0]))
+      for lo, (uu, vv) in zip(f.loops, ((0, (k - 1) / 3), (1, (k - 1) / 3), (1, t), (0, t))): lo[uvl].uv = (cu + uu / cells, cv + vv / cells)
+    prev = vs
+def patch(thin):
+  bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); n = 0; wind = rng.normal(0, 0.03)
+  for y in rows:
+    for x in np.linspace(-W_ / 2, W_ / 2, per_row) + rng.normal(0, C['row_m'] * 0.12, per_row):
+      p = Vector((float(x), float(y + rng.normal(0, C['row_m'] * 0.1)), 0))
+      if FEATHER and rng.random() > min(1.0, min(W_ / 2 - abs(p.x), L_ / 2 - abs(p.y)) / FEATHER): continue
+      for t_ in range(int(rng.integers(C['tillers'][0], C['tillers'][1] + 1))):
+        n += 1
+        if thin and n % 3: continue
+        h = float(C['height_m'] * rng.uniform(0.85, 1.08)); w = float(h * C.get('card_aspect', 0.28)); yaw = float(rng.uniform(0, math.pi)); cell = int(rng.integers(cells * cells))
+        lean = float(wind + rng.normal(0, 0.05)); bend = float(rng.normal(0.04, 0.03)); b0 = p + Vector((float(rng.normal(0, 0.015)), float(rng.normal(0, 0.015)), 0))
+        card(bm, uvl, b0, h, w, yaw, lean, bend, cell)
+        if not thin: card(bm, uvl, b0, h, w, yaw + math.pi / 2, lean, bend, cell)
+  o = bpy.data.objects.new(ID + ('_v0_LOD1' if thin else '_v0_LOD0'), bpy.data.meshes.new('crop')); bm.to_mesh(o.data); bm.free(); sc.collection.objects.link(o); return o, n
+m = bpy.data.materials.new(ID + '_stalks'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(ATLAS); nt.links.new(t.outputs['Color'], b.inputs['Base Color']); nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
+b.inputs['Roughness'].default_value = 0.7
+l0, n0 = patch(False); l1, _ = patch(True)
+for o in (l0, l1): o.data.materials.append(m)
+for o in sc.objects: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_format='GLB')
+tris = lambda o: sum(len(p.vertices) - 2 for p in o.data.polygons)
+print('CROP', json.dumps({'id': ID, 'tillers': n0, 'plants': len(rows) * per_row, 'rows': len(rows), 'lod_tris': [tris(l0), tris(l1)], 'patch_m': [W_, L_]}))

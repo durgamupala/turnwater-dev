@@ -286,6 +286,236 @@
     "cam_elev": 35,
     "control_query": "dandelion plant flower | taraxacum officinale plant"
    }
+  },
+  {
+   "id": "emmer_wheat",
+   "name": "emmer wheat",
+   "type": "crop_grain",
+   "kind": "crop",
+   "src": {
+    "path": "crop",
+    "tris": 40000,
+    "leaf_prompt": "one whole ripe emmer wheat stalk with its bearded golden ear, long awns and two dry leaves, from the cut base to the tip of the awns, laid flat on a pure white background, seen from directly above, botanical specimen photograph, soft even light, sharp focus, true colours"
+   },
+   "height_m": 1.1,
+   "crop": {
+    "height_m": 1.1,
+    "tillers": [
+     2,
+     3
+    ],
+    "plants_m2": 160,
+    "row_m": 0.18,
+    "patch_m": [
+     1.6,
+     1.6
+    ],
+    "card_aspect": 0.22,
+    "atlas_cells": 2
+   },
+   "uses": [
+    "reap",
+    "gather",
+    "sow",
+    "thresh",
+    "winnow",
+    "grind"
+   ],
+   "contents": [
+    {
+     "id": "emmer_grain",
+     "kind": "food",
+     "name": "emmer grain",
+     "uses": [
+      "grind",
+      "cook",
+      "sow",
+      "store",
+      "roast",
+      "eat"
+     ]
+    },
+    {
+     "id": "straw",
+     "kind": "material",
+     "name": "straw",
+     "uses": [
+      "carry",
+      "thatch",
+      "bed",
+      "feed",
+      "burn",
+      "weave"
+     ]
+    }
+   ],
+   "yields": [
+    {
+     "id": "chaff",
+     "kind": "material",
+     "name": "chaff",
+     "uses": [
+      "feed",
+      "temper_clay",
+      "burn"
+     ],
+     "from": "winnow"
+    }
+   ],
+   "stages": [
+    [
+     "sown",
+     0,
+     0.0
+    ],
+    [
+     "sprout",
+     12,
+     0.08
+    ],
+    [
+     "tillering",
+     45,
+     0.3
+    ],
+    [
+     "green_ear",
+     110,
+     1.0
+    ],
+    [
+     "ripe",
+     150,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "autumn": "sown",
+    "winter": "green tillers",
+    "spring": "stems and ears",
+    "summer": "ripe gold, harvest"
+   },
+   "photo": {
+    "query": "emmer wheat field | ripe wheat field close | einkorn wheat plants",
+    "not_title": [
+     "map",
+     "drawing",
+     "bread",
+     "flour",
+     "harvester",
+     "combine",
+     "logo",
+     "sign"
+    ],
+    "control_scan": "grass_medium_01",
+    "control_query": "tall grass meadow close up",
+    "backplate": "dry_hay_field",
+    "cam_elev": 22
+   }
+  },
+  {
+   "id": "flax",
+   "name": "flax",
+   "type": "crop_fibre",
+   "kind": "crop",
+   "src": {
+    "path": "crop",
+    "tris": 40000,
+    "leaf_prompt": "one whole flax plant stem with narrow leaves, a few small sky-blue five-petal flowers and green seed bolls at the top, from the root end to the tip, laid flat on a pure white background, seen from directly above, botanical specimen photograph, soft even light, sharp focus, true colours"
+   },
+   "height_m": 0.8,
+   "crop": {
+    "height_m": 0.8,
+    "tillers": [
+     1,
+     1
+    ],
+    "plants_m2": 380,
+    "row_m": 0.12,
+    "patch_m": [
+     1.4,
+     1.4
+    ],
+    "card_aspect": 0.2,
+    "atlas_cells": 2
+   },
+   "uses": [
+    "pull",
+    "gather",
+    "sow",
+    "ret",
+    "scutch",
+    "spin"
+   ],
+   "contents": [
+    {
+     "id": "linseed",
+     "kind": "food",
+     "name": "flax seed",
+     "uses": [
+      "eat",
+      "roast",
+      "grind",
+      "press",
+      "sow"
+     ]
+    },
+    {
+     "id": "flax_fibre",
+     "kind": "material",
+     "name": "flax fibre",
+     "uses": [
+      "spin",
+      "twist",
+      "weave",
+      "sew",
+      "tie"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "sown",
+     0,
+     0.0
+    ],
+    [
+     "sprout",
+     8,
+     0.08
+    ],
+    [
+     "stem",
+     40,
+     0.6
+    ],
+    [
+     "flower",
+     60,
+     1.0
+    ],
+    [
+     "seed",
+     95,
+     1.0
+    ]
+   ],
+   "photo": {
+    "query": "flax field flowering | linum usitatissimum plants",
+    "not_title": [
+     "map",
+     "drawing",
+     "linen",
+     "cloth",
+     "oil",
+     "bottle",
+     "logo"
+    ],
+    "control_scan": "grass_medium_01",
+    "control_query": "tall grass meadow close up",
+    "backplate": "dry_hay_field",
+    "cam_elev": 22
+   }
   }
  ],
  "animals": [
