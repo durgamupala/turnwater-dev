@@ -233,3 +233,4 @@ vehicles25j@p33: PHOTO_ONLY=1 bash /workspace/src/tools/pipes/vehicles/run.sh /w
 vehicles28@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles28 era3_sailship
 vehicles29@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles29 era5_glider
 vehicles30@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles30 era5_bicycle
+vehicles31@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles31 era6_steamer

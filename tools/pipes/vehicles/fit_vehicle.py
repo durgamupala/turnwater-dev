@@ -91,7 +91,7 @@ def columns(step, n, sol):
 step, n, sol = grid(); bot, top, lev = columns(step, n, sol)
 kind = E.get('kind', F['form'])
 held = sum(max(0, lev[i][j] - top[i][j]) for i in range(n[0]) for j in range(n[1]) if bot[i][j] is not None)
-if kind == 'boat' and F['form'] in ('dugout', 'plankboat') and held * step ** 3 < 0.01:   # holds nothing: it is upside down
+if kind == 'boat' and F['form'] in ('dugout', 'plankboat') and not F.get('steam') and held * step ** 3 < 0.01:   # holds nothing: it is upside down
   turn(mathutils.Matrix.Translation((0, bb[1], bb[2])) @ mathutils.Matrix.Rotation(math.pi, 4, 'X')); V, lo, hi, ext = ext_now()
   step, n, sol = grid(); bot, top, lev = columns(step, n, sol); print('FLIPPED_OPEN_SIDE_UP')
 if F['form'] == 'travois':   # the crossing (where the poles come together) is the high end

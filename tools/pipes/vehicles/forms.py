@@ -12,6 +12,7 @@
 #             chain drive, leather saddle; built standing on both wheels
 #   cart    - two solid wheels of three planks each (held by two battens, a raised nave), a fixed axle, a plank bed on
 #             two long beams that run on forward as the A-frame draught pole, a yoke bar at the pole tip, low side boards
+#   plankboat + fit.steam - era VI coastal steamer: carvel iron hull (fine/bilge fuller), deck, deckhouse, funnel, masts, boats, screw
 #   motorcar - era V-VI two-seat motor car (original): ladder chassis on leaf springs, artillery wheels, bonnet and
 #             radiator, wooden dash, lacquered body tub with leather bench, raked steering column, mudguards, lamps
 #   glider  - era V primary glider (original): high fabric wing on struts over a wooden keel girder and skid, open seat,
@@ -225,14 +226,90 @@ def cart():
 
 
 
+def _boot(m, zw, col):
+  """paint below the waterline a second colour: mix by world height into the material's base colour (bakes into one map)"""
+  nt = m.node_tree; b = nt.nodes['Principled BSDF']; lk = b.inputs['Base Color'].links[0]; src = lk.from_socket; nt.links.remove(lk)
+  geo = nt.nodes.new('ShaderNodeNewGeometry'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(geo.outputs['Position'], sp.inputs[0])
+  lt = nt.nodes.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; nt.links.new(sp.outputs['Z'], lt.inputs[0]); lt.inputs[1].default_value = zw
+  mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; nt.links.new(lt.outputs[0], mx.inputs['Factor']); nt.links.new(src, mx.inputs[6])
+  mu = nt.nodes.new('ShaderNodeMix'); mu.data_type = 'RGBA'; mu.blend_type = 'MULTIPLY'; mu.inputs['Factor'].default_value = 1.0; nt.links.new(src, mu.inputs[6])
+  mu.inputs[7].default_value = (col[0] / 0.03, col[1] / 0.03, col[2] / 0.03, 1); nt.links.new(mu.outputs[2], mx.inputs[7])
+  nt.links.new(mx.outputs[2], b.inputs['Base Color'])
+
+
+def _steam_works(sec, nx):
+  """era VI coastal steamer above the hull: planked deck, a deckhouse with a wheelhouse, one raked funnel, two pole masts
+  with shrouds, cowl vents, two ship's boats in chocks, rudder and screw"""
+  S_ = F['steam']; nxs = 40; w = F.get('wood', 'oak')
+  paint = _mat('house_paint', None, 'rusty_painted_metal', 1.0, target=tuple(S_.get('house_paint', (0.5, 0.46, 0.38))), contrast=0.3)
+  buff = _mat('funnel_buff', None, 'rusty_painted_metal', 1.0, target=tuple(S_.get('funnel_paint', (0.42, 0.3, 0.12))), contrast=0.3)
+  black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5)
+  bronze = _mat('bronze', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.28, 0.14), contrast=0.4)
+  # deck: a slab following the sheer, inside the rails
+  bm = bmesh.new(); rows = []
+  for i in range(nxs + 1):
+    t = -0.985 + 1.97 * i / nxs; pts, top = sec(t); hw = max(0.02, abs(pts[0][0]) * 0.97); x = t * L_ / 2
+    rows.append([bm.verts.new(V3((x, y_, top + dz))) for y_, dz in ((-hw, -0.02), (hw, -0.02), (hw, -0.16), (-hw, -0.16))])
+  for i in range(nxs):
+    for j in range(4): bm.faces.new((rows[i][j], rows[i][(j + 1) % 4], rows[i + 1][(j + 1) % 4], rows[i + 1][j]))
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('deck'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('deck', me); bpy.context.collection.objects.link(o); log_uv(o); finish(o, 'pine')
+  zd = sec(0.0)[1] - 0.02
+  # bulwark (solid plating above the deck edge) along the waist, rails above it come from plankboat()
+  # deckhouse aft of midships, wheelhouse on its fore end
+  hl, hwid, hh = S_.get('house_l', 8.0), S_.get('house_w', 4.2), S_.get('house_h', 2.3); xh = S_.get('house_x', -2.0)
+  panel(V3((xh, 0, zd + hh / 2)), (hl, hwid, hh), paint, bevel=0.03)
+  panel(V3((xh, 0, zd + hh + 0.05)), (hl + 0.4, hwid + 0.4, 0.1), w, bevel=0.2)                      # boat deck overhang
+  for sgn in (-1, 1):
+    for k in range(int(hl / 1.1)):   # ports and doors
+      x_ = xh - hl / 2 + 0.6 + k * 1.1
+      if k % 3 == 1: panel(V3((x_, sgn * (hwid / 2 + 0.01), zd + 0.95)), (0.75, 0.03, 1.8), w, bevel=0.1)
+      else: ring(V3((x_, sgn * (hwid / 2 + 0.01), zd + 1.4)), 0.17, 0.035, bronze, seg=20, rseg=6)
+  xw = xh + hl / 2 - 1.3; zw_ = zd + hh + 0.1
+  panel(V3((xw, 0, zw_ + 1.1)), (2.2, 3.0, 2.2), w, bevel=0.05)                                       # wheelhouse (varnished teak)
+  for k in range(5): panel(V3((xw + 1.11, (k - 2) * 0.55, zw_ + 1.45)), (0.03, 0.42, 0.7), black, bevel=0.1)   # windows
+  panel(V3((xw, 0, zw_ + 2.25)), (2.6, 3.4, 0.08), paint, bevel=0.2)
+  # funnel: raked, buff with a black top band
+  fr = S_.get('funnel_r', 0.7); fh = S_.get('funnel_h', 5.5); rk = math.radians(S_.get('rake_deg', 8)); fx = xh - 0.6
+  f0 = V3((fx, 0, zd + hh)); f1 = f0 + V3((-math.sin(rk), 0, math.cos(rk))) * fh; fb = f0 + (f1 - f0) * 0.82
+  tube([f0, f0 + (fb - f0) * 0.5, fb], fr, buff, taper=0.0, seg=24, wide=1.25, tall=1.0); tube([fb, f1], fr * 1.01, black, taper=0.0, seg=24, wide=1.25, tall=1.0)
+  for sgn in (-1, 1): bar(f0 + (f1 - f0) * 0.7, V3((fx + sgn * 0.0 - 1.5, sgn * hwid / 2, zd + hh + 0.1)), 0.008, black, sides=4)   # funnel guys
+  for xv, sgn in ((fx + 1.4, 1), (fx + 1.4, -1)):   # cowl vents
+    bar(V3((xv, sgn * 1.2, zd + hh)), V3((xv, sgn * 1.2, zd + hh + 1.4)), 0.16, paint, sides=14)
+    ring(V3((xv + 0.12, sgn * 1.2, zd + hh + 1.55)), 0.2, 0.09, paint, seg=20, rseg=8)
+  # two pole masts with shrouds to the rails
+  for xm, hm in ((L_ * 0.3, S_.get('mast_h', 10.0)), (-L_ * 0.33, S_.get('mast_h', 10.0) * 0.85)):
+    m0 = V3((xm, 0, zd)); m1 = m0 + V3((-0.25, 0, hm)); tube([m0, m0 + (m1 - m0) * 0.5, m1], 0.16, 'pine', taper=0.5, seg=12, wide=1.0, tall=1.0)
+    bar(m0 + (m1 - m0) * 0.45 + V3((0, 0, 0)), m0 + (m1 - m0) * 0.45 + V3((-3.0, 0, -2.0)), 0.07, 'pine', sides=8)   # cargo derrick
+    pts, top = sec(xm / (L_ / 2)); hwm = abs(pts[0][0])
+    for sgn in (-1, 1):
+      for dx in (-0.6, 0.6): bar(m1 + (m0 - m1) * 0.1, V3((xm + dx, sgn * hwm, top + 0.05)), 0.012, 'hide', sides=4)
+  bar(V3((L_ * 0.3 - 0.25, 0, zd + S_.get('mast_h', 10.0) * 0.95)), V3((-L_ * 0.33 - 0.2, 0, zd + S_.get('mast_h', 10.0) * 0.8)), 0.01, 'hide', sides=4)   # triatic stay
+  # ship's boats in chocks on the boat deck
+  for sgn in (-1, 1):
+    c_ = V3((xh - 1.0, sgn * (hwid / 2 - 0.45), zd + hh + 0.55)); bl = 4.2
+    tube([c_ + V3((-bl / 2, 0, 0.15)), c_ + V3((-bl / 4, 0, 0)), c_ + V3((bl / 4, 0, 0)), c_ + V3((bl / 2, 0, 0.18))], 0.42, paint, taper=0.0, seg=14, wide=1.0, tall=0.6)
+    for dx in (-1.2, 1.2): panel(c_ + V3((dx, 0, -0.38)), (0.15, 0.9, 0.25), w, bevel=0.2)
+  # hatches fore and aft
+  for xq in (L_ * 0.18, -L_ * 0.25): panel(V3((xq, 0, zd + 0.35)), (2.6, 2.4, 0.7), w, bevel=0.06)
+  # rudder and screw at the stern
+  xs_ = -L_ / 2 + 0.6; zk_ = min(z for y, z in sec(-0.96)[0])
+  panel(V3((xs_ - 0.55, 0, zk_ + 0.9)), (1.0, 0.12, 1.8), black, bevel=0.15)
+  hub = V3((xs_ + 0.45, 0, 1.0)); bar(hub + V3((-0.25, 0, 0)), hub + V3((0.25, 0, 0)), 0.16, bronze, sides=12)
+  for k in range(4):
+    a = 2 * math.pi * k / 4 + 0.3
+    panel(V3((0, 0, 0.42)), (0.05, 0.32, 0.6), bronze, bevel=0.3).matrix_world = Matrix.Translation(hub) @ Matrix.Rotation(a, 4, 'X') @ Matrix.Rotation(0.5, 4, 'Z')   # pitched blade
+  USE.append(('helm', xw, 0, zw_ + 0.2)); USE.append(('board', 0.0, W_ / 2, zd)); USE.append(('hold', L_ * 0.18, 0, zd + 0.7))
+
+
 def plankboat():
   """a lapstrake hull: one lofted shell whose surface steps out at every strake land (each plank overlaps the one
   below), solidified to plank thickness; keel, stem/stern posts, frames, thwarts, tholes, oars as separate parts"""
   t_pl = F.get('plank_m', 0.022); ns_ = F.get('strakes', 7); sheer = F.get('sheer_m', 0.28); nx, na = 64, 7 * ns_ * 2
   keel_h = 0.08
   def sec(t):
-    taper = max(0.0, 1 - abs(t) ** 1.8)
-    hw = max(0.01, W_ / 2 * taper ** 0.8)            # fine entry and run: clinker boats come to sharp ends
+    taper = max(0.0, 1 - abs(t) ** F.get('fine', 1.8))
+    hw = max(0.01, W_ / 2 * taper ** 0.8)            # fine entry and run: clinker boats come to sharp ends (steamers: fine 3.5, full body)
     depth = (H_ - sheer - keel_h) * (0.75 + 0.25 * taper)
     zk = keel_h + (1 - taper) * (H_ - sheer - keel_h) * 0.55          # the keel line sweeps up into stem and stern
     top = H_ - sheer + sheer * abs(t) ** 2.2
@@ -242,7 +319,7 @@ def plankboat():
       band = (abs(a - math.pi / 2) / (math.pi / 2)) * ns_                 # strake index from keel (0) to sheer (ns_)
       lap = F.get('lap_m', 0.012) * (1 - (band % 1))                     # each strake's lower edge stands proud
       r = 1 + lap / max(hw, 0.05)
-      y = -math.cos(a) * hw * r; z = zk + depth * (1 - math.sin(a) ** 0.85) - lap * 0.4
+      y = -math.cos(a) * hw * r; z = zk + depth * (1 - math.sin(a) ** F.get('bilge', 0.85)) - lap * 0.4   # bilge < 0.85: flatter floor, harder turn
       pts.append((y, min(z, top)))
     return pts, top
   bm = bmesh.new(); rows = []
@@ -255,8 +332,12 @@ def plankboat():
   me = bpy.data.meshes.new('shell'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('shell', me); bpy.context.collection.objects.link(o)
   bpy.context.view_layer.objects.active = o; o.select_set(True)
   md = o.modifiers.new('th', 'SOLIDIFY'); md.thickness = t_pl; md.offset = -1; md.use_even_offset = True; bpy.ops.object.modifier_apply(modifier='th')
+  STEAM = F.get('steam')
+  if 'hull' not in M and F.get('hull_mat') == 'iron':   # riveted iron plate, black topsides over a red-brown bottom
+    _mat('hull', None, 'rusty_painted_metal', 1.2, target=tuple(F.get('hull_paint', (0.03, 0.03, 0.03))), contrast=0.5); _boot(M['hull'], F.get('boot_z', 1.6), tuple(F.get('boot_paint', (0.16, 0.045, 0.03))))
   if 'hull' not in M: M['hull'] = wood_mat('hull', F.get('hull_tint', (0.36, 0.27, 0.19)), 0.15)
-  jitter(o, 0.004); log_uv(o); finish(o, 'hull')
+  if not STEAM: jitter(o, 0.004)
+  log_uv(o); finish(o, 'hull')
   w = F.get('wood', 'oak')
   # keel along the bottom, stem and stern posts following the rising ends
   kp = []
@@ -265,15 +346,16 @@ def plankboat():
   ends = [V3((s_ * L_ / 2 * 1.01, 0, H_ + 0.05)) for s_ in (-1, 1)]
   tube([ends[0]] + kp[2:-2] + [ends[1]], 0.045, w, taper=0.0, seg=8, wide=0.6, tall=1.4)
   # frames (ribs) inside, following the section, every ~0.45 m in the middle 80 %
-  nf = max(5, int(L_ * 0.8 / 0.45))
+  nf = max(5, int(L_ * 0.8 / 0.45)) if not F.get('steam') else 0   # a decked steamer's frames are hidden under the deck
   for q in range(nf):
     t = -0.8 + 1.6 * (q + 0.5) / nf; pts, top = sec(t); x = t * L_ / 2
     rib = [V3((x, y * 0.97, z + t_pl + 0.02)) for y, z in pts[::max(1, na // 14)]]
     tube(rib, 0.022, w, taper=0.0, seg=6, wide=1.0, tall=1.4)
   RIG = F.get('rig')
   if RIG: _ship_rig(sec, nx)
+  if STEAM: _steam_works(sec, nx); RIG = RIG or STEAM
   # thwarts (seats) across, a gunwale rail each side, tholes, oars
-  for f in ((-0.28, 0.05, 0.33) if not RIG else (0.0,)):
+  for f in ((-0.28, 0.05, 0.33) if not RIG else () if STEAM else (0.0,)):
     pts, top = sec(f * 2 / 1.0 if abs(f) < 0.5 else f); z = top - 0.22; hw = max(abs(y) for y, z_ in pts) * 0.93
     bar(V3((f * L_, -hw, z)), V3((f * L_, hw, z)), 0.03, 'pine', sides=6)
     USE.append(('sit', f * L_, 0.0, z + 0.03))
