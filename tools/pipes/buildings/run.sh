@@ -39,6 +39,7 @@ python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
 python3 -c "import json,os;print(json.dumps([dict(id=i['id'],query=i['query'],n=30,renders=i['renders'],tops=i['renders'],glbs=['$R/%s.glb' % os.path.basename(i['renders'][0]).replace('_field.png','')]) for i in json.load(open('$R/photo_items.json'))]))" > $R/colour_items.json
 python3 $Q/colour_gate.py $R/colour_items.json $R/photo/colour.json > $R/colour.log 2>&1 || echo "COLOUR_GATE FAIL $(tail -1 $R/colour.log)"
 grep -h '^COLOUR' $R/colour.log || true
+python3 $Q/paste_gate.py $R/shots/*_field.png --json $R/photo/paste.json | cut -c1-260 || true
 # white-patch / gloss / metal audit on every building's materials (qa/blotch_audit.py); final needs usable + audit
 for s in $(seq 1 $N); do for k in hut long tent; do [ -f $R/${k}_$s.glb ] || continue
   $B -b -P $Q/blotch_audit.py -- $R/${k}_$s.audit.json $R/${k}_$s.glb 2>&1 | grep -E '^AUDIT|FAIL' | cut -c1-240 | sed "s/^/${k}_$s /" || true

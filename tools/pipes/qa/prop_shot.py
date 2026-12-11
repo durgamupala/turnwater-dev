@@ -41,6 +41,13 @@ if BP and not STUDIO:
   vy, ux = _np.unravel_index(int(px_.argmax()), px_.shape)
   phi = (ux / W_) * 2 * math.pi; el = max(math.radians(4), (vy / H_ - 0.5) * math.pi)
   sc.view_settings.exposure = 0.0; print('BACKPLATE', os.path.basename(BP), 'sun az', round(math.degrees(phi)), 'el', round(math.degrees(el)))
+  # ground albedo the photographed place implies (for the in-focus ground patch, GROUND_PATCH): albedo = pi L_ground / E,
+  # L_ground = mean radiance 8-40 deg below the horizon, E = horizontal irradiance from the upper hemisphere (sun included)
+  _rgb = _np.array(env.image.pixels[:], _np.float32).reshape(H_, W_, 4)[::4, ::4, :3]; _h = _rgb.shape[0]
+  _el = ((_np.arange(_h) + 0.5) / _h - 0.5) * math.pi; _up = _el > 0
+  _E = (_rgb[_up] * (_np.sin(_el[_up]) * _np.cos(_el[_up]) * (math.pi / _h) * (2 * math.pi / _rgb.shape[1]))[:, None, None]).sum((0, 1))
+  _gr = (_el < math.radians(-8)) & (_el > math.radians(-40)); _Lg = _rgb[_gr].reshape(-1, 3).mean(0)
+  BP_ALBEDO = _np.clip(math.pi * _Lg / _np.maximum(_E, 1e-4), 0.02, 0.6); print('BP_ALBEDO', [round(float(x), 3) for x in BP_ALBEDO])
 d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el), math.sin(el))); sun.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)
 obs = [o for o in set(bpy.data.objects) - before]
@@ -61,7 +68,8 @@ for k, inp, data in (('d', 'Base Color', False), ('arm', None, True), ('n', None
   elif k == 'arm': s_ = n.new('ShaderNodeSeparateColor'); L.new(t.outputs[0], s_.inputs[0]); L.new(s_.outputs[1], b.inputs['Roughness'])
   else: nm = n.new('ShaderNodeNormalMap'); L.new(t.outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
 g.data.materials.append(m)
-SINK = float(os.environ.get('SINK', '0'))   # real things settle a centimetre into soil/litter; a base resting exactly on the plane reads as floating
+GROUNDED = bool(os.environ.get('BACKPLATE')) and not STUDIO and not os.environ.get('WATERLINE')   # owner 11 Dec: things looked placed/pasted onto the photo
+SINK = float(os.environ.get('SINK', '0.01' if GROUNDED else '0'))   # real things settle a centimetre into soil/litter; a base resting exactly on the plane reads as floating
 if SINK: g.location.z += SINK
 if os.environ.get('BACKPLATE') and not STUDIO:   # the photographed place shows through; the ground only catches shadows
   g.is_shadow_catcher = True
@@ -128,7 +136,7 @@ for m_ in {sl.material for o in bpy.data.objects if o.type == 'MESH' and o != g 
     if nd_.type == 'BSDF_PRINCIPLED' and not nd_.inputs['Metallic'].is_linked and nd_.inputs['Metallic'].default_value < 0.5:
       si_ = nd_.inputs['Specular IOR Level']
       if not si_.is_linked: si_.default_value = min(si_.default_value, SPEC_MAX)
-CAO = float(os.environ.get('CONTACT_AO', '0.55'))
+CAO = float(os.environ.get('CONTACT_AO', '0.3'))   # paste_gate 11 Dec: 0.55 read as a painted-on blot (contact 0.77)
 if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get('WATERLINE'):
   # contact darkening: a shadow catcher only gets the sun shadow, so where a thing touches the soil there is no occlusion
   # and it reads as floating (build thread 11 Dec, qa_floating_travois_rest). Rasterise distance to the touching vertices
@@ -151,7 +159,64 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   mx = nd.new('ShaderNodeMixShader'); Ld.new(mu.outputs[0], mx.inputs[0]); Ld.new(tr.outputs[0], mx.inputs[1]); Ld.new(df.outputs[0], mx.inputs[2])
   oo = nd.new('ShaderNodeOutputMaterial'); Ld.new(mx.outputs[0], oo.inputs['Surface'])
   dp.data.materials.append(md); dp.visible_shadow = False
-  print('CONTACT_AO', len(low), 'pts r', round(rr, 3))
+  print('CONTACT_AO', len(low), 'pts r', round(rr, 3)); CONTACT_PTS = low; CONTACT_H = H_
+if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' in globals():
+  # owner 11 Dec "objects look placed/pasted": the shadow catcher shows the HDRI dome's ground, projected from infinity,
+  # soft and with the wrong perspective, so the subject sat sharp on a blur (build thread paste_gate focus_ratio 1.5-1.7).
+  # A real ground patch under and around it: the Poly Haven ground scan whose colour is closest to the backplate's own
+  # ground (2k, real size from the API), graded to its albedo, in focus at the subject, fading out into the photo.
+  import urllib.request as _u2
+  _cand = os.environ.get('GROUND_PATCH_SET', 'forest_ground_04,sparse_grass,brown_mud_02,leafy_grass').split(',')   # by backplate name first, else nearest colour
+  _bc = BP_ALBEDO / BP_ALBEDO.sum(); _best = None
+  for nm_ in _cand:
+    f_ = os.path.join(TEX, nm_ + '_d.webp')
+    if not os.path.exists(f_): continue
+    im0 = bpy.data.images.load(f_); m0_ = (_np.array(im0.pixels[:], _np.float32).reshape(-1, 4)[::11, :3] ** 2.2).mean(0); bpy.data.images.remove(im0)
+    dd_ = float(_np.abs(m0_ / m0_.sum() - _bc).sum())
+    if _best is None or dd_ < _best[0]: _best = (dd_, nm_, m0_)
+  _bpn = os.path.basename(BP).lower()
+  _byname = 'forest_ground_04' if any(w in _bpn for w in ('forest', 'grove', 'wood', 'epping')) else 'sparse_grass' if any(w in _bpn for w in ('meadow', 'field', 'grass')) else 'coast_sand_01' if any(w in _bpn for w in ('beach', 'coast', 'sand')) else None
+  GP = os.environ.get('GROUND_PATCH_TEX', _byname or (_best[1] if _best else 'forest_ground_04')); _tm = _best[2] if _best and _best[1] == GP else None
+  cache_ = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), 'ground'); os.makedirs(cache_, exist_ok=True); maps_ = {}; tile_ = 3.0
+  try:
+    fj_ = json.loads(_u2.urlopen(_u2.Request('https://api.polyhaven.com/files/' + GP, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read())
+    res_ = '4k' if max(dims.x, dims.y) < 1.2 else '2k'   # close-ups: the ground beside a small thing must be as sharp as it (paste_gate focus)
+    for k_, key_ in (('d', 'Diffuse'), ('n', 'nor_gl'), ('arm', 'arm')):
+      pth_ = os.path.join(cache_, '%s_%s_%s.jpg' % (GP, k_, res_))
+      if not os.path.exists(pth_): open(pth_, 'wb').write(_u2.urlopen(_u2.Request(fj_[key_][res_]['jpg']['url'], headers={'User-Agent': 'tidewright-pipeline'}), timeout=300).read())
+      maps_[k_] = pth_
+    dm_ = json.loads(_u2.urlopen(_u2.Request('https://api.polyhaven.com/info/' + GP, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read()).get('dimensions')
+    if dm_: tile_ = min(4.0, max(1.0, float(dm_[0]) / 1000.0))   # coast_sand_01 claims 15 m
+  except Exception as e:
+    print('GROUND_PATCH_FETCH_FAIL', GP, repr(e)[:60]); maps_ = {k_: os.path.join(TEX, '%s_%s.webp' % (GP, k_)) for k_ in ('d', 'n', 'arm')}
+  _fp = max(dims.x, dims.y) / 2; Rp = float(os.environ.get('GROUND_PATCH_R', '0')) or max(0.5, 2.2 * _fp + 0.4)
+  bpy.ops.mesh.primitive_circle_add(vertices=96, radius=Rp, fill_type='TRIFAN', location=(c.x, c.y, g.location.z + 0.0004)); gp = bpy.context.object; gp.name = 'ground_patch'; gp['tw_aux'] = 1
+  gp.rotation_euler.z = random.Random(5).uniform(0, 6.28) if 'random' in globals() else 1.1
+  mg = bpy.data.materials.new('ground_patch'); mg.use_nodes = True; ntg = mg.node_tree; Lg_ = ntg.links; bg_ = ntg.nodes['Principled BSDF']; out_ = ntg.nodes['Material Output']
+  tc_ = ntg.nodes.new('ShaderNodeTexCoord'); mp_ = ntg.nodes.new('ShaderNodeMapping'); mp_.inputs['Scale'].default_value = (1 / tile_, 1 / tile_, 1); Lg_.new(tc_.outputs['Object'], mp_.inputs[0])
+  for k_ in ('d', 'arm', 'n'):
+    t_ = ntg.nodes.new('ShaderNodeTexImage'); t_.image = bpy.data.images.load(maps_[k_]); Lg_.new(mp_.outputs[0], t_.inputs[0])
+    if k_ != 'd': t_.image.colorspace_settings.name = 'Non-Color'
+    if k_ == 'd':
+      if _tm is None or os.path.exists(maps_['d']) and maps_['d'].endswith('.jpg'): _tm = (_np.array(t_.image.pixels[:], _np.float32).reshape(-1, 4)[::13, :3] ** 2.2).mean(0)
+      # hue-preserving grade: mostly a brightness match, 35% of the per-channel colour match
+      lum_ = float(BP_ALBEDO.mean() / max(1e-4, _tm.mean())); ch_ = BP_ALBEDO / _np.maximum(_tm, 1e-4)
+      k_rgb = _np.clip(0.65 * lum_ + 0.35 * ch_, 0.3, 3.0)
+      mu_ = ntg.nodes.new('ShaderNodeMix'); mu_.data_type = 'RGBA'; mu_.blend_type = 'MULTIPLY'; mu_.inputs[0].default_value = 1.0
+      Lg_.new(t_.outputs[0], mu_.inputs[6]); mu_.inputs[7].default_value = (float(k_rgb[0]), float(k_rgb[1]), float(k_rgb[2]), 1); Lg_.new(mu_.outputs[2], bg_.inputs['Base Color'])
+    elif k_ == 'arm': sp_ = ntg.nodes.new('ShaderNodeSeparateColor'); Lg_.new(t_.outputs[0], sp_.inputs[0]); Lg_.new(sp_.outputs[1], bg_.inputs['Roughness'])
+    else: nm2_ = ntg.nodes.new('ShaderNodeNormalMap'); Lg_.new(t_.outputs[0], nm2_.inputs['Color']); Lg_.new(nm2_.outputs[0], bg_.inputs['Normal'])
+  bg_.inputs['Specular IOR Level'].default_value = 0.2
+  ln_ = ntg.nodes.new('ShaderNodeVectorMath'); ln_.operation = 'LENGTH'; Lg_.new(tc_.outputs['Object'], ln_.inputs[0])
+  mr_ = ntg.nodes.new('ShaderNodeMapRange'); mr_.interpolation_type = 'SMOOTHSTEP'; mr_.inputs['From Min'].default_value = _fp + 0.3 * (Rp - _fp); mr_.inputs['From Max'].default_value = Rp
+  mr_.inputs['To Min'].default_value = 1.3; mr_.inputs['To Max'].default_value = 0.0; Lg_.new(ln_.outputs['Value'], mr_.inputs['Value'])
+  nz_ = ntg.nodes.new('ShaderNodeTexNoise'); nz_.inputs['Scale'].default_value = 2.5 / max(0.2, _fp); Lg_.new(tc_.outputs['Object'], nz_.inputs['Vector'])
+  ad_ = ntg.nodes.new('ShaderNodeMath'); ad_.operation = 'MULTIPLY_ADD'; Lg_.new(nz_.outputs['Fac'], ad_.inputs[0]); ad_.inputs[1].default_value = 0.8; Lg_.new(mr_.outputs['Result'], ad_.inputs[2])
+  cl_ = ntg.nodes.new('ShaderNodeMath'); cl_.operation = 'SUBTRACT'; cl_.use_clamp = True; Lg_.new(ad_.outputs[0], cl_.inputs[0]); cl_.inputs[1].default_value = 0.4   # ragged edge, not a ring
+  tr_ = ntg.nodes.new('ShaderNodeBsdfTransparent'); mxs_ = ntg.nodes.new('ShaderNodeMixShader')
+  Lg_.new(cl_.outputs[0], mxs_.inputs[0]); Lg_.new(tr_.outputs[0], mxs_.inputs[1]); Lg_.new(bg_.outputs[0], mxs_.inputs[2]); Lg_.new(mxs_.outputs[0], out_.inputs['Surface'])
+  gp.data.materials.append(mg)
+  print('GROUND_PATCH', GP, 'r', round(Rp, 2), 'tile', round(tile_, 2), 'grade', [round(float(x), 2) for x in k_rgb])
 ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else ('20' if os.environ.get('BACKPLATE') else '12')))   # backplate: the HDRI was shot from ~1.6 m, so a crouched 12 deg view puts its horizon too high and the thing floats (build thread, travois 11 Dec)
 if 'CAM_ELEV' not in os.environ and os.environ.get('WATERLINE') and not STUDIO: ELEV = 32.0   # boats afloat are photographed from the bank, looking down into the hull (vehicles4: low shots read as renders)
 if 'CAM_ELEV' not in os.environ and size < 0.5 and dims.z < 0.4 * max(dims.x, dims.y): ELEV = 55.0   # small flat things (tools, blades) are photographed from above   # field: a person crouches to photograph a thing outdoors
@@ -223,7 +288,7 @@ if FT != 'none' and not STUDIO and os.path.isdir(FT) and not os.environ.get('BAC
 # under a backplate the litter was only in the HDRI dome, so things looked pasted on, floating (build thread 11 Dec,
 # sledge): FIELD_GRASS=moss_01,grass_medium_01 FIELD_CONTACT=60 SINK=0.012 add local cover. OPT-IN: on the pods the
 # scatter came out giant (dry_branches metres long, knee-high grass; vehicles11/12) - verify scale before defaulting
-FG = os.environ.get('FIELD_GRASS', 'none' if os.environ.get('BACKPLATE') else 'grass_medium_01,grass_bermuda_01,grass_medium_02,celandine_01,dandelion_01')
+FG = os.environ.get('FIELD_GRASS', os.environ.get('FIELD_CONTACT_SET', 'moss_01,grass_bermuda_01,grass_medium_01') if GROUNDED else 'none' if os.environ.get('BACKPLATE') else 'grass_medium_01,grass_bermuda_01,grass_medium_02,celandine_01,dandelion_01')
 if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
   import random
   rng2 = random.Random(11); srcs = []
@@ -239,7 +304,7 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
     for o in mesh_: o.location.z = -1000                     # the original stays out of sight
   pad = 0.15; R_ = size * 1.6 + 3 if not os.environ.get('BACKPLATE') else size * 1.1 + 1.2
   fwd2 = (c - cam.location); fwd2.z = 0; fwd2.normalize()
-  NG = int(os.environ.get('FIELD_GRASS_N', '0')) or (int(min(9000, max(1200, math.pi * R_ * R_ * 14))) if not os.environ.get('BACKPLATE') else int(min(3000, max(150, math.pi * R_ * R_ * 5))))   # density per m2, not per shot
+  NG = int(os.environ.get('FIELD_GRASS_N', '0')) or (int(min(9000, max(1200, math.pi * R_ * R_ * 14))) if not os.environ.get('BACKPLATE') else 0 if 'FIELD_GRASS' not in os.environ else int(min(3000, max(150, math.pi * R_ * R_ * 5))))   # backplate: the photo already has its ground; only contact cover by default   # density per m2, not per shot
   # buildings: the wall foot is where uncut grass and weeds stand tallest (real roundhouse photos); FIELD_EDGE clumps
   # in a band just outside the wall, bigger, on top of the open-ground density
   FOOT_R, DOOR_P, DOOR_D = 0.0, None, None
@@ -250,7 +315,8 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
   if DOOR_P is not None and FOOT_R > 0: DOOR_D = mathutils.Vector((DOOR_P.x - c.x, DOOR_P.y - c.y, 0)).normalized()
   NE = int(os.environ.get('FIELD_EDGE', '0')) if FOOT_R > 0 else 0
   # contact cover: small clumps hugging the footprint of non-round things (runners, rims, bases sit IN the litter)
-  NC = int(os.environ.get('FIELD_CONTACT', '0'))   # opt-in (60 tried 11 Dec; pod renders of the cover were broken, vehicles11/12)
+  CP_ = globals().get('CONTACT_PTS'); CH_ = globals().get('CONTACT_H', dims.z)
+  NC = int(os.environ.get('FIELD_CONTACT', str(int(min(70, max(16, 25 * (dims.x + dims.y)))) if GROUNDED and CP_ is not None and FOOT_R == 0 else 0)))   # default on under BACKPLATE: clumps at the touching points (11 Dec: the giant pale cover in vehicles11/12 was the dry_branches pile asset, now never in the default set)
   # FIELD_DRY: share of clumps that are summer-dry (straw-tan), as uncut grass round real houses is in the reference
   # photos. Base colour x Object Info colour, so each linked copy can carry its own tint (white = unchanged).
   DRY = float(os.environ.get('FIELD_DRY', '0'))
@@ -263,12 +329,21 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
         if inp_.links: nt_.links.new(inp_.links[0].from_socket, mx_.inputs[6])
         else: mx_.inputs[6].default_value = inp_.default_value
         nt_.links.new(oi_.outputs['Color'], mx_.inputs[7]); nt_.links.new(mx_.outputs[2], inp_)
+  print('COVER', 'grass', NG, 'edge', NE, 'contact', NC, 'sources', len(srcs))
   for k_ in range(NG + NE + NC):
     if not srcs: break
     r_ = R_ * math.sqrt(rng2.random()); a_ = rng2.uniform(0, 6.283)
     if NG <= k_ < NG + NE: r_ = FOOT_R + abs(rng2.gauss(0, 0.25))
     x_, y_ = c.x + r_ * math.cos(a_), c.y + r_ * math.sin(a_)
-    if k_ >= NG + NE:   # on the footprint's bounding rectangle edge, a few cm in or out
+    if k_ >= NG + NE and CP_ is not None and len(CP_):   # at a real touching point, pushed a few cm outward from the subject's centre
+      # flat bases touch everywhere underneath: go to the outermost touching point in that direction (the visible rim)
+      if '_ang' not in globals():
+        _ang = _np.arctan2(CP_[:, 1] - c.y, CP_[:, 0] - c.x); _rad = _np.hypot(CP_[:, 0] - c.x, CP_[:, 1] - c.y)
+      p_ = CP_[rng2.randrange(len(CP_))]; an_ = math.atan2(float(p_[1]) - c.y, float(p_[0]) - c.x)
+      sec_ = _np.abs((_ang - an_ + math.pi) % (2 * math.pi) - math.pi) < 0.12; rmax_ = float(_rad[sec_].max()) if sec_.any() else float(_rad.max())
+      d0_ = abs(rng2.gauss(0, 0.02 + 0.03 * min(1.0, size)))
+      x_, y_ = c.x + math.cos(an_) * (rmax_ + d0_), c.y + math.sin(an_) * (rmax_ + d0_)
+    elif k_ >= NG + NE:   # on the footprint's bounding rectangle edge, a few cm in or out
       e_ = rng2.random() * 2 * ((hi.x - lo.x) + (hi.y - lo.y)); w_, h_ = hi.x - lo.x, hi.y - lo.y; j_ = rng2.gauss(0, 0.04)
       if e_ < w_: x_, y_ = lo.x + e_, lo.y - j_
       elif e_ < w_ + h_: x_, y_ = hi.x + j_, lo.y + e_ - w_
@@ -281,14 +356,15 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
         if along_ > 0 and abs(dv_.dot(mathutils.Vector((-DOOR_D.y, DOOR_D.x, 0)))) < 0.95 + 0.15 * (along_ - FOOT_R): continue
     elif k_ < NG + NE and lo.x - pad < x_ < hi.x + pad and lo.y - pad < y_ < hi.y + pad: continue
     q_ = w2c(sc, cam, mathutils.Vector((x_, y_, lo.z)))          # nothing in front of the subject in the photo
-    if (mathutils.Vector((x_, y_, cam.location.z)) - cam.location).length < max(1.0, 0.45 * (c - cam.location).length): continue   # never a clump in the lens
+    if k_ < NG + NE and (mathutils.Vector((x_, y_, cam.location.z)) - cam.location).length < max(1.0, 0.45 * (c - cam.location).length): continue   # never a clump in the lens (contact clumps sit at the subject, so they are exempt: the 1 m floor dropped all of them for small things)
     if k_ < NG + NE and size < 1.5 and q_.z < (c - cam.location).length and u0 - 0.06 < q_.x < u1 + 0.06 and q_.y < v1: continue   # small things only: grass hides them
-    grp = rng2.choice(srcs if rng2.random() < 0.85 else srcs[-2:]); s_ = rng2.uniform(0.7, 1.4) * (rng2.uniform(0.9, 1.3) if NG <= k_ < NG + NE else rng2.uniform(0.35, 0.6) if k_ >= NG + NE else 1.0); rz = rng2.uniform(0, 6.283)
+    grp = rng2.choice(srcs if rng2.random() < 0.85 else srcs[-2:]); s_ = rng2.uniform(0.7, 1.4) * (rng2.uniform(0.9, 1.3) if NG <= k_ < NG + NE else rng2.uniform(0.25, 0.45) * min(1.0, max(0.15, CH_ / 0.4)) if k_ >= NG + NE else 1.0); rz = rng2.uniform(0, 6.283)
     tint_ = (1, 1, 1, 1)
     if DRY > 0 and rng2.random() < DRY: t_ = rng2.uniform(0, 1); tint_ = (1.35 + 0.3 * t_, 1.05 + 0.2 * t_, 0.42 + 0.2 * t_, 1)   # green -> straw
     for o in grp:
       d_ = o.copy(); sc.collection.objects.link(d_); d_.location = (x_, y_, lo.z + SINK); d_.rotation_euler.z += rz; d_.scale = o.scale * s_
       if DRY > 0: d_.color = tint_
+      if os.environ.get('COVER_DEBUG') and k_ % 10 == 0: bpy.context.view_layer.update(); _bb = [d_.matrix_world @ mathutils.Vector(v) for v in d_.bound_box]; print('COVER_OBJ', d_.name, [round(min(p[i] for p in _bb), 3) for i in range(3)], [round(max(p[i] for p in _bb), 3) for i in range(3)], 'subj', [round(x, 2) for x in lo], [round(x, 2) for x in hi])
 # Camera metering (10 Dec: field controls - real scans through this shot - read dark and flat vs real outdoor photos,
 # luma z -1.4..-2.9, contrast z -1.8..-3.3, because a fixed exposure from measured irradiance is not how a photo is
 # taken). A camera meters the frame: exposure is set so the frame's mean output luma reaches METER (0.44, the median
