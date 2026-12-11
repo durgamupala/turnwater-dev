@@ -127,6 +127,10 @@ if WL and not STUDIO:   # boats are photographed afloat: the ground becomes open
     vs_ = [(x, y, wl_ - 1.0) for x, y in hull_] + [(x, y, wl_ + 1.0) for x, y in hull_]
     fs_ = [tuple(range(n_ - 1, -1, -1)), tuple(range(n_, 2 * n_))] + [(k, (k + 1) % n_, n_ + (k + 1) % n_, n_ + k) for k in range(n_)]
     cm_ = bpy.data.meshes.new('cut'); cm_.from_pydata(vs_, [], fs_); cm_.update(); co_ = bpy.data.objects.new('cut', cm_); sc.collection.objects.link(co_)
+    # cut a fine grid, not the single 600 m quad: the exact boolean left one huge n-gon around the hole whose
+    # triangulation dropped wedges, rendered as black triangles beside the hull (build thread vehicles38 plank boat)
+    import bmesh as _bm
+    _b = _bm.new(); _b.from_mesh(g.data); _bm.ops.subdivide_edges(_b, edges=_b.edges[:], cuts=96, use_grid_fill=True); _b.to_mesh(g.data); _b.free()
     bo_ = g.modifiers.new('cut', 'BOOLEAN'); bo_.operation = 'DIFFERENCE'; bo_.object = co_; bo_.solver = 'EXACT'
     bpy.context.view_layer.objects.active = g; bpy.ops.object.modifier_apply(modifier='cut'); bpy.data.objects.remove(co_)
 if STUDIO:   # neutral seamless backdrop, as museum/reference photos are shot: mid-grey matte, soft light
