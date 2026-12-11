@@ -94,11 +94,13 @@ for cue in cues:
     if not lic_ok(v.get('license')): continue
     if any(w in (v.get('title') or '').lower() for w in cue.get('not_title', [])): continue  # read what the recording is (LESSONS)
     text = (v.get('title', '') + ' ' + ' '.join(v.get('tags', [])) + ' ' + v.get('description', '')[:300]).lower()
+    if cue.get('need_title') and not any(w in (v.get('title', '') + ' ' + ' '.join(v.get('tags', []))).lower() for w in cue['need_title']): continue  # title/tags must name the thing (generic 'footsteps' gave wood and carpet for stone)
     cand.append((sum(w in text for w in kws), key, v))
   cand.sort(key=lambda c: -c[0]); cand = cand[:CAND]
   if cue.get('commons'):
     for fid, v in commons(cue['commons']).items():
       if any(w in v['title'].lower() for w in cue.get('not_title', [])): continue
+      if cue.get('need_title') and not any(w in v['title'].lower() for w in cue['need_title']): continue
       cand.append((9, ('commons', fid), v))
   ys, full, keep = [], [], []
   for _, (split, fid), v in cand:
