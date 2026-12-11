@@ -637,7 +637,11 @@
      "neck": 0.12,
      "shoulder": 0.32,
      "hip": 0.84
-    }
+    },
+    "extra_clips": [
+     "lie_rest",
+     "ruminate"
+    ]
    },
    "uses": [
     "herd",
@@ -772,7 +776,11 @@
      "neck": 0.14,
      "shoulder": 0.33,
      "hip": 0.85
-    }
+    },
+    "extra_clips": [
+     "lie_rest",
+     "ruminate"
+    ]
    },
    "uses": [
     "track",
@@ -891,7 +899,10 @@
      "neck": 0.15,
      "shoulder": 0.33,
      "hip": 0.84
-    }
+    },
+    "extra_clips": [
+     "lie_rest"
+    ]
    },
    "uses": [
     "ride",
@@ -1002,7 +1013,11 @@
      "neck": 0.1,
      "shoulder": 0.3,
      "hip": 0.86
-    }
+    },
+    "extra_clips": [
+     "lie_rest",
+     "ruminate"
+    ]
    },
    "uses": [
     "herd",
@@ -1138,7 +1153,13 @@
      "neck": 0.1,
      "shoulder": 0.3,
      "hip": 0.84
-    }
+    },
+    "extra_clips": [
+     "lie_rest",
+     "stalk_walk",
+     "feed_tear",
+     "howl"
+    ]
    },
    "uses": [
     "hunt",
@@ -1233,7 +1254,10 @@
      "neck": 0.06,
      "shoulder": 0.32,
      "hip": 0.86
-    }
+    },
+    "extra_clips": [
+     "lie_rest"
+    ]
    },
    "uses": [
     "hunt",

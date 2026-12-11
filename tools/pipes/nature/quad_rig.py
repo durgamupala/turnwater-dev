@@ -217,7 +217,9 @@ SMAX = 2 * math.sqrt(max(1e-9, (0.97 * LEG) ** 2 - HH ** 2)); notes['leg_m'] = r
 GAITS = {   # footfall phase per foot (fraction of the cycle), duty factor, stride x leg length, cycle seconds scale, body motion
   'walk':   {'ph': {'HL': 0.0, 'FL': 0.25, 'HR': 0.5, 'FR': 0.75}, 'duty': 0.68, 'froude': 0.25, 'lift': 0.18, 'bob': 0.012, 'flex': 0.0},
   'trot':   {'ph': {'HL': 0.0, 'FR': 0.0, 'HR': 0.5, 'FL': 0.5}, 'duty': 0.45, 'froude': 1.0, 'crouch': 0.05, 'lift': 0.26, 'bob': 0.02, 'flex': 0.0},
-  'gallop': {'ph': {'HL': 0.0, 'HR': 0.1, 'FR': 0.45, 'FL': 0.55}, 'duty': 0.3, 'froude': 3.0, 'crouch': 0.15, 'lift': 0.32, 'bob': 0.04, 'flex': 0.12}}
+  'gallop': {'ph': {'HL': 0.0, 'HR': 0.1, 'FR': 0.45, 'FL': 0.55}, 'duty': 0.3, 'froude': 3.0, 'crouch': 0.15, 'lift': 0.32, 'bob': 0.04, 'flex': 0.12},
+  # predator stalk: slow lateral walk, body low, head level with the back, feet set down softly (low lift, no bob)
+  'stalk_walk': {'ph': {'HL': 0.0, 'FL': 0.25, 'HR': 0.5, 'FR': 0.75}, 'duty': 0.78, 'froude': 0.06, 'crouch': 0.18, 'lift': 0.1, 'bob': 0.003, 'flex': 0.0, 'head': 0.35}}
 clips = {}; rest_ank = {k_: L['ank'].copy() for k_, L in legs.items()}
 def key_all(f_):
   for t_ in tg.values(): t_.keyframe_insert('location', frame=f_); t_.keyframe_insert('rotation_quaternion', frame=f_)
@@ -225,20 +227,28 @@ def key_all(f_):
 def reset():
   for k_, t_ in tg.items(): t_.location = rest_ank[k_]
   for pb in PB: pb.location = (0, 0, 0); pb.rotation_euler = (0, 0, 0)
-def head_chain(pitch, yaw=0.0):   # spread a head pitch/yaw over spine_2, neck, head
-  for n_, s_ in (('spine_%d' % (ns - 1), 0.08), ('neck', 0.52), ('head', 0.4)): PB[n_].rotation_euler = (pitch * s_, 0, yaw * s_)   # the chest carries the front legs: keep it nearly still
+# bone-local axes depend on each bone's slope (a level-looking pelvis had local Z pointing DOWN: 'crouch' raised the hips
+# and graze lifted the snout to 1.2 m): moves are given in world terms and converted per bone
+def wloc(n_, v): return arm.bones[n_].matrix_local.to_3x3().inverted() @ Vector(v)
+def sx(n_): return 1.0 if arm.bones[n_].matrix_local.col[0].x >= 0 else -1.0
+def head_chain(pitch, yaw=0.0):   # spread a head pitch (+ = snout down) / yaw over spine_2, neck, head
+  for n_, s_ in (('spine_%d' % (ns - 1), 0.08), ('neck', 0.52), ('head', 0.4)): PB[n_].rotation_euler = (sx(n_) * pitch * s_, 0, yaw * s_)   # the chest carries the front legs: keep it nearly still
 def tail_wave(t, amp, freq=1.0):
   for i, n_ in enumerate(tails): PB[n_].rotation_euler = (amp * 0.3 * (0.5 + 0.5 * math.sin(2 * math.pi * (freq * t - 0.12 * i))), 0, amp * math.sin(2 * math.pi * (freq * t - 0.15 * i)))   # tails lift and sway, never dig into the ground
 foot_err = {}; slide = {}
 for g_, G in GAITS.items():
-  if g_ not in B.get('gaits', ['walk', 'trot', 'gallop']): continue
+  if g_ not in B.get('gaits', ['walk', 'trot', 'gallop']) + B.get('extra_clips', []): continue
   # real speed and stride by dynamic similarity (Alexander 1984: animals of any size move alike at equal Froude number
   # Fr = v^2 / (g h); relative stride lambda/h = 2.3 Fr^0.3; walk Fr ~0.25, trot ~1, gallop ~3): the cycle keeps the
   # real stride FREQUENCY; the stride is what the legs can reach (a gallop runs crouched, hips 15% lower), so a
   # shortfall shows as a slower speed and the speed gate catches it
-  Fr = G['froude']; v_real = math.sqrt(Fr * 9.81 * HH); lam = 2.3 * Fr ** 0.3 * HH; T = lam / v_real
+  # a species with a measured speed for this gait sets its own Froude number (deer gallop 12 m/s = Fr ~16, not 3)
+  sp_ = (S.get('speeds_mps') or {}).get(g_); Fr = float(np.clip(sp_ ** 2 / (9.81 * HH), 0.05, 40)) if sp_ else G['froude']
+  v_real = math.sqrt(Fr * 9.81 * HH); lam = 2.3 * Fr ** 0.3 * HH; T = lam / v_real
   crouch = G.get('crouch', 0.0); hh_ = HH * (1 - crouch); smax_ = 2 * math.sqrt(max(1e-9, (0.97 * LEG) ** 2 - hh_ ** 2))
-  st_ = min(lam, smax_); nF = max(8, int(round(T * FPS))); T = nF / FPS; speed = st_ / T
+  # a planted foot sweeps only the ground the body covers while it is down: duty x stride (the whole stride as the sweep
+  # made stance feet move 1/duty times faster than the body, so feet skated when the game moved the animal at speed_mps)
+  nF = max(8, int(round(T * FPS))); T = nF / FPS; st_ = min(G['duty'] * lam, smax_); speed = st_ / (G['duty'] * T)
   act = bpy.data.actions.new(g_); rig.animation_data_create(); rig.animation_data.action = act
   for t_ in tg.values(): t_.animation_data_create(); t_.animation_data.action = bpy.data.actions.new(g_ + '_ik_' + t_.name)
   for f_ in range(nF + 1):
@@ -249,14 +259,14 @@ for g_, G in GAITS.items():
       else: q = (ph - d) / (1 - d); y_ = st_ / 2 - st_ * q; z_ = a0.z + G['lift'] * LEG * math.sin(math.pi * q)
       tg[k_].location = (a0.x, a0.y + y_, z_)
     PB['root'].location = (0, 0, 0)
-    PB['pelvis'].location = (0, 0, -crouch * HH - G['bob'] * LEG * (0.5 + 0.5 * math.cos(4 * math.pi * u)))   # bone-local Z = up for a level bone (roll 0): the body only dips
+    PB['pelvis'].location = wloc('pelvis', (0, 0, -crouch * HH - G['bob'] * LEG * (0.5 + 0.5 * math.cos(4 * math.pi * u))))   # the body only dips
     # back flex is capped so the shoulders move < 8% of a leg (rat gallop: uncapped flex lifted the shoulders 40% of a leg)
     FX = min(G['flex'], 0.08 * LEG / (0.5 * Lb))
     PB['pelvis'].rotation_euler = (FX * math.sin(2 * math.pi * u), 0, 0.04 * math.sin(2 * math.pi * u))
     for i in range(ns): PB['spine_%d' % i].rotation_euler = (-FX * 0.6 * math.sin(2 * math.pi * u + 0.6 * i), 0.02 * math.sin(2 * math.pi * u), 0)
-    head_chain(0.06 * math.cos(4 * math.pi * u)); tail_wave(u, 0.18 + G['flex'])
+    head_chain(G.get('head', 0.0) + 0.06 * math.cos(4 * math.pi * u)); tail_wave(u, (0.18 + G['flex']) * (0.3 if 'head' in G else 1))
     key_all(f_)
-  clips[g_] = {'frames': nF + 1, 'seconds': round(nF / FPS, 3), 'speed_mps': round(speed, 3), 'speed_real_mps': round(v_real, 3), 'stride_m': round(st_, 4), 'stride_real_m': round(lam, 4), 'loop': True, 'root_motion': 'in place; move the animal at speed_mps'}
+  clips[g_] = {'frames': nF + 1, 'seconds': round(nF / FPS, 3), 'speed_mps': round(speed, 3), 'speed_real_mps': round(v_real, 3), 'froude': round(Fr, 2), 'stride_m': round(speed * T, 4), 'stride_real_m': round(lam, 4), 'stance_sweep_m': round(st_, 4), 'loop': True, 'root_motion': 'in place; move the animal at speed_mps'}
 def still_clip(name, secs, fn):
   nF = int(secs * FPS); act = bpy.data.actions.new(name); rig.animation_data.action = act
   for t_ in tg.values(): t_.animation_data.action = bpy.data.actions.new(name + '_ik_' + t_.name)
@@ -264,9 +274,52 @@ def still_clip(name, secs, fn):
   clips[name] = {'frames': nF + 1, 'seconds': secs, 'speed_mps': 0, 'loop': True}
 still_clip('idle', 4.0, lambda u: (PB['spine_0'].rotation_euler.__setitem__(0, 0.015 * math.sin(2 * math.pi * 3 * u)), head_chain(0.05 * math.sin(2 * math.pi * u), 0.35 * math.sin(2 * math.pi * u)), tail_wave(u, 0.12)))
 # graze / forage: the snout goes to the ground; the pitch is solved from the head bone's height
-hp = Vector(arm.bones['head'].tail_local); pv_ = Vector(arm.bones['spine_%d' % (ns - 1)].head_local)
-dn = -math.asin(min(1.0, max(0.0, (hp.z - 0.02 * H) / max(1e-6, (hp - pv_).length)))) * 1.1
-still_clip('graze', 4.0, lambda u: (head_chain(dn * (0.85 + 0.15 * math.sin(2 * math.pi * 2 * u)), 0.15 * math.sin(2 * math.pi * u)), tail_wave(u, 0.08)))
+def snout_z():
+  bpy.context.view_layer.update(); return float((rig.matrix_world @ PB['head'].tail).z)
+def solve_pitch(z_goal, pre=lambda: None, pmax=1.25):
+  # head-chain pitch that puts the snout tip at z_goal (bisection on the real pose); when the neck alone cannot reach
+  # (wolves, short-necked scans) the chest comes down too: forelegs bend and the trunk tips nose-down, as real animals do
+  for tilt in np.arange(0.0, 0.42, 0.06):
+    def pre2(): pre(); PB['pelvis'].rotation_euler = (sx('pelvis') * tilt, 0, 0)
+    reset(); pre2(); head_chain(pmax)
+    if snout_z() <= z_goal: break
+  lo, hi = 0.0, pmax
+  for _ in range(18):
+    m = (lo + hi) / 2; reset(); pre2(); head_chain(m)
+    if snout_z() > z_goal: lo = m
+    else: hi = m
+  reset(); return hi, float(tilt)
+dn, dn_tilt = solve_pitch(0.04 * H); notes['graze_pose'] = {'pitch_rad': round(dn, 3), 'chest_tilt_rad': round(dn_tilt, 3)}
+still_clip('graze', 4.0, lambda u: (PB['pelvis'].rotation_euler.__setitem__(0, sx('pelvis') * dn_tilt), head_chain(dn * (0.9 + 0.1 * math.sin(2 * math.pi * 2 * u)), 0.15 * math.sin(2 * math.pi * u)), tail_wave(u, 0.08)))
+# ---- resting and species behaviours (asked for by the life/behaviour sim: lie_rest, ruminate, feed_tear, howl, stalk_walk)
+XC = B.get('extra_clips', [])
+belly = float(at((yS + yP) / 2)['z0']); drop = max(0.0, belly - 0.02 * H)   # lying: the belly comes down to the ground
+def lying(u, breathe=0.012):
+  # sternal recumbency: legs folded under the trunk (front feet tucked back under the chest, hind feet forward beside
+  # the belly, both a little out to the side so the shins do not cut through the body)
+  PB['root'].location = wloc('root', (0, 0, -drop + breathe * H * math.sin(2 * math.pi * 3 * u)))
+  for k_, t_ in tg.items():
+    a0 = rest_ank[k_]; f_ = k_[0] == 'F'
+    t_.location = (a0.x * 1.35, a0.y + (0.32 if f_ else -0.32) * LEG, a0.z)
+if 'lie_rest' in XC:
+  still_clip('lie_rest', 6.0, lambda u: (lying(u), head_chain(0.1 + 0.04 * math.sin(2 * math.pi * u), 0.25 * math.sin(2 * math.pi * u)), tail_wave(u, 0.04)))
+if 'ruminate' in XC:
+  # cud chewing ~1.2 chews/s with a sideways grind; the rig has no jaw bone, so the head carries a small lateral grind
+  still_clip('ruminate', 5.0, lambda u: (lying(u), head_chain(0.05 + 0.015 * math.sin(2 * math.pi * 6 * u), 0.04 * math.sin(2 * math.pi * 6 * u)), tail_wave(u, 0.03)))
+if 'feed_tear' in XC:
+  # carcass feeding: snout down at ground level, braced on planted feet, the body pulls back and the head jerks up
+  dt, dt_tilt = solve_pitch(0.06 * H, lambda: PB['root'].location.__setitem__(slice(0, 3), wloc('root', (0, 0, -0.08 * HH))))
+  def tear(u):
+    w = max(0.0, math.sin(2 * math.pi * 2 * u)) ** 2
+    PB['root'].location = wloc('root', (0, 0.06 * LEG * w, -0.08 * HH))   # head at -Y: pulling back is +Y
+    PB['pelvis'].rotation_euler = (sx('pelvis') * dt_tilt, 0, 0); head_chain(dt * (1.0 - 0.25 * w), 0.12 * math.sin(2 * math.pi * 4 * u)); tail_wave(u, 0.05)
+  still_clip('feed_tear', 4.0, tear)
+if 'howl' in XC:
+  # howl: muzzle raised ~45-60 deg, held for a few seconds, chest rising with the breath
+  def howl(u):
+    e = min(1.0, u / 0.15, (1 - u) / 0.15); PB['spine_0'].rotation_euler = (0.02 * math.sin(2 * math.pi * 2 * u), 0, 0)
+    head_chain(-0.95 * e, 0.03 * math.sin(2 * math.pi * 3 * u)); tail_wave(u, 0.02)
+  still_clip('howl', 5.0, howl)
 still_clip('alert', 2.0, lambda u: (head_chain(-0.25, 0.2 * math.sin(2 * math.pi * u)), tail_wave(u, 0.03)))
 # ---- bake every clip to bones (visual keying through IK), then drop IK
 bakes = {}
@@ -277,19 +330,20 @@ for name in list(clips):
   # gates measured here, while IK targets exist: reach (ankle on its mark), slide in stance, ground, stretch
   rest_e = None; me0 = body.data; ed = np.array([e_.vertices[:] for e_ in me0.edges]); r0 = V()
   rl = np.linalg.norm(r0[ed[:, 0]] - r0[ed[:, 1]], axis=1); okE = rl > 1e-3 * TOT
-  worst = {}; errs = []; st_max = []; col_min = []; zmins = []; prev_ank = {}
+  worst = {}; errs = []; st_max = []; col_min = []; zmins = []; prev_ank = {}; hz = []; pz = []
   for f_ in range(0, clips[name]['frames'], max(1, clips[name]['frames'] // 12)):
     sc.frame_set(f_); dg = bpy.context.evaluated_depsgraph_get()
     for k_, L in legs.items():
       a_ = rig.matrix_world @ rig.pose.bones[L['lower']].tail; errs.append((a_ - tg[k_].matrix_world.translation).length / LEG)
       if errs[-1] > 0.06: worst.setdefault('reach', []).append((f_, k_, round(errs[-1], 2), [round(x, 3) for x in tg[k_].matrix_world.translation]))
+    hz.append(float((rig.matrix_world @ rig.pose.bones['head'].tail).z)); pz.append(float((rig.matrix_world @ rig.pose.bones['pelvis'].head).z))
     ev = body.evaluated_get(dg); m_ = ev.to_mesh(); pe = np.array([v_.co[:] for v_ in m_.vertices]); ev.to_mesh_clear()
     if len(pe) == len(r0):
       el = np.linalg.norm(pe[ed[:, 0]] - pe[ed[:, 1]], axis=1); ratio = el[okE] / rl[okE]; st_max.append(float(np.percentile(ratio, 98))); col_min.append(float(np.percentile(ratio, 1)))
       zmins.append(float(pe[:, 2].min()))
       if zmins[-1] < -0.04 * H: iv = int(np.argmin(pe[:, 2])); worst.setdefault('sink', []).append((f_, round(zmins[-1], 4), gn[int(np.argmax(W[iv]))], [round(float(x), 3) for x in r0[iv]]))
   clips[name]['gate'] = {'reach_err_max': round(max(errs), 3), 'stretch_p98': round(max(st_max), 2) if st_max else None, 'collapse_p1': round(min(col_min), 2) if col_min else None,
-                         'ground_min_m': round(min(zmins), 4) if zmins else None, 'worst': {k: v[:3] for k, v in worst.items()}}
+                         'ground_min_m': round(min(zmins), 4) if zmins else None, 'snout_z_m': [round(min(hz), 3), round(max(hz), 3)], 'hip_z_m': [round(min(pz), 3), round(max(pz), 3)], 'worst': {k: v[:3] for k, v in worst.items()}}
   rig.select_set(True); bpy.context.view_layer.objects.active = rig
   bpy.ops.nla.bake(frame_start=0, frame_end=clips[name]['frames'] - 1, only_selected=False, visual_keying=True, clear_constraints=False, use_current_action=True, bake_types={'POSE'})
   bakes[name] = rig.animation_data.action
@@ -308,6 +362,11 @@ for n_, c_ in clips.items():
   if g['stretch_p98'] and g['stretch_p98'] > 2.4: issues.append('%s: skin stretch p98 %.2f > 2.4' % (n_, g['stretch_p98']))
   if g['collapse_p1'] is not None and g['collapse_p1'] < 0.2: issues.append('%s: skin collapses (p1 %.2f < 0.2)' % (n_, g['collapse_p1']))
   if g['ground_min_m'] is not None and g['ground_min_m'] < -0.04 * H: issues.append('%s: sinks into the ground (%.3f m)' % (n_, g['ground_min_m']))
+BEH = {'graze': lambda g: g['snout_z_m'][0] < 0.15 * H, 'feed_tear': lambda g: g['snout_z_m'][0] < 0.15 * H,
+       'howl': lambda g: g['snout_z_m'][1] > 1.1 * float(arm.bones['head'].tail_local.z), 'lie_rest': lambda g: g['hip_z_m'][1] < 0.75 * float(arm.bones['pelvis'].head_local.z),
+       'ruminate': lambda g: g['hip_z_m'][1] < 0.75 * float(arm.bones['pelvis'].head_local.z)}
+for n_, f_ in BEH.items():
+  if n_ in clips and not f_(clips[n_]['gate']): issues.append('%s: pose does not do the behaviour (snout %s m, hips %s m)' % (n_, clips[n_]['gate']['snout_z_m'], clips[n_]['gate']['hip_z_m']))
 if notes['cross_side_leak'] > 0.1: issues.append('heat gave %.0f%% of the weight to the wrong side (removed, but the proxy is suspect)' % (100 * notes['cross_side_leak']))
 # ---- NLA: one strip per clip so the glTF exporter writes every action as its own animation
 for n_, a_ in bakes.items():

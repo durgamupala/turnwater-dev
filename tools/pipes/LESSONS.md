@@ -165,3 +165,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: commons thumbnails (thumb.wikimedia.org) are not reachable from the dev container even when the Commons API is: photo_ref only runs on the pod.
 - Assemblies: a moving joint's MOVING side is part b (assembly.py walks from b). Put the frame part as a, or the whole craft "swings" into the part you meant to move.
 - Engine clusters: check the swept radius of every bell round its gimbal (exit radius + (bell + chamber) sin 6 deg) before placing; fewer, bigger engines or a flared skirt when the cluster does not fit. The build check (assembly motion sweep) finds every clash.
+
+### Rig moves in bone-local axes went the wrong way (nature thread, 11 Dec)
+- Problem: quad_rig 'graze' lifted the snout to 1.2 m instead of the ground; gallop 'crouch' raised the hips. Nothing caught it because no gate measured what a pose is FOR.
+- Cause: pose-bone location/rotation are in each bone's own rest frame; a nearly level pelvis had local Z pointing down and the neck's local X flips with its slope.
+- Fix: give moves in world terms and convert per bone (matrix_local inverse; sign of local X), and SOLVE poses on the evaluated rig (bisection on the snout height) instead of hand-picked angles.
+- Gate: every behaviour clip states its goal and is measured (snout height for graze/feed, muzzle up for howl, hips down for lying). Also: a planted foot sweeps duty x stride, not the whole stride, or feet skate at speed_mps.
