@@ -12,6 +12,7 @@ import sys, os, json, glob, io, numpy as np
 from PIL import Image
 D = os.path.abspath(sys.argv[1]); a = sys.argv[2:]
 def opt(k, d): return type(d)(a[a.index(k) + 1]) if k in a else d
+SPARSE = {'sparks', 'embers', 'rain', 'lightning', 'debris'}   # thin specks: low cell fill is their nature
 COLS = opt('--cols', 8); LOOP = opt('--loop', 12); MAXPX = opt('--max', 4096); MAXMB = opt('--mb', 3.0)
 meta = json.load(open(os.path.join(D, 'fx_meta.json'))); ID = meta['id']
 F = [np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255 for f in sorted(glob.glob(os.path.join(D, 'flip', '*.png')))]
@@ -43,10 +44,11 @@ fx = {'id': ID, 'kind': meta['kind'], 'atlas': ID + '_atlas.webp', 'cols': COLS,
       'loop': bool(loop), 'premultiplied': True, 'light': meta.get('light'), 'smoke_albedo': meta.get('smoke_albedo'), 'source': 'tools/pipes/effects (own solver, real-light render)'}
 json.dump(fx, open(os.path.join(D, 'game', ID + '.fx.json'), 'w'), indent=1)
 G = {'edge_leak': {'value': round(edge, 4), 'max': 0.03, 'pass': edge <= 0.03},
-     'loop_seam': {'value': round(seam / max(med, 1e-6), 2), 'max': 1.6, 'pass': (not loop) or seam <= 1.6 * med},
-     'fill': {'value': round(fill, 3), 'min': 0.12, 'pass': fill >= 0.12},
+     # the jump back to frame 0 must look like an ordinary frame step: no bigger than the 95th-percentile step x 1.2
+     'loop_seam': {'value': round(seam / max(float(np.percentile(steps, 95)), 1e-6), 2), 'max': 1.2, 'pass': not (loop or meta.get('loop_exact')) or seam <= 1.2 * float(np.percentile(steps, 95))},
+     'fill': {'value': round(fill, 3), 'min': 0.12, 'pass': fill >= 0.12 or meta['kind'] in SPARSE},
      'budget': {'px': list(im.size), 'mb': round(mb, 2), 'pass': max(im.size) <= MAXPX and mb <= MAXMB},
-     'alive': {'value': round(med, 4), 'min': 0.002, 'pass': med >= 0.002}}
+     'alive': {'value': round(med / max(float(np.mean([np.abs(f).mean() for f in F])), 1e-6), 3), 'min': 0.05, 'pass': med / max(float(np.mean([np.abs(f).mean() for f in F])), 1e-6) >= 0.05}}
 G['pass'] = all(v['pass'] for v in G.values() if isinstance(v, dict))
 json.dump(G, open(os.path.join(D, 'atlas_gates.json'), 'w'), indent=1)
 print('ATLAS', ID, 'frames', n, 'px', im.size, '%.2f MB' % mb, 'PASS' if G['pass'] else 'FAIL', json.dumps({k: v for k, v in G.items() if k != 'pass'}))

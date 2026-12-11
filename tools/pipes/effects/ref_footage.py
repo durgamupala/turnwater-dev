@@ -57,7 +57,7 @@ def frames(vid, out, tag, start, secs, fps):
 def main():
   spec = json.load(open(sys.argv[1])); OUT = sys.argv[2]; only = set(sys.argv[3:])
   sys.path.insert(0, HERE); import measure
-  for e in spec['effects']:
+  for e in spec['effects'] + spec.get('look_footage', []):
     if only and e['id'] not in only: continue
     R = e.get('real') or {}
     if not R.get('query'): continue

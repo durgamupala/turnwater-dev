@@ -1,0 +1,123 @@
+# Time-power looks (Freeze, Rewind, Echo, Unmaking). Each look is built ONLY from things real cameras and real light
+# do, so it reads as something that happened in front of a lens, not a CGI filter:
+#   Freeze   = schlieren photography + a 1/100000 s shutter: the air itself becomes visible. Heat above a fire, breath,
+#              wind and the wake of anything moving show as frozen glassy ripples (refractive-index gradients through a
+#              knife edge), airborne specks turn into sharp sunlit points, colour cools slightly (no warm motion).
+#   Rewind   = a Harris shutter run backwards: red, green and blue are exposed at three different moments, so anything
+#              still stays neutral and anything moving splits into red/green/blue ghosts that lead it the way it came;
+#              plus a reverse long-exposure trail (light streaks ahead of motion, fading into the past).
+#   Echo     = chronophotography (one plate, a strobe every interval): ghosts of other moments stacked by lighten
+#              blend, each older one dimmer and warmer (tungsten-to-candle colour temperature drop), roots of light
+#              drawn as light-painting strokes between them.
+#   Unmaking = a front that moves through an object: behind it the material loses its structure and falls as fine
+#              dust (real settling, Stokes drag), the front edge glows like an incandescent filament (blackbody, cool
+#              white ~3200 K), nothing explodes and nothing is blue sci-fi glow.
+# Reference implementation in numpy (frames HxWx3 float 0..1, sRGB). The engine port takes the parameters from
+# looks.json; judge_looks.py checks every look on REAL footage frames.
+import numpy as np, json, os
+
+
+def lin(a): return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+def srgb(a): a = np.clip(a, 0, 1); return np.where(a <= 0.0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - 0.055)
+def blur(a, r):
+  if r <= 0: return a
+  from scipy.ndimage import gaussian_filter
+  return gaussian_filter(a, (r, r, 0) if a.ndim == 3 else r)
+def luma(a): return a[..., 0] * 0.2126 + a[..., 1] * 0.7152 + a[..., 2] * 0.0722
+
+def motion_energy(F, t, span=3):
+  # where things move or air churns: temporal variance around frame t (works on any footage, no flow solver)
+  lo, hi = max(0, t - span), min(len(F), t + span + 1); L = np.stack([luma(f) for f in F[lo:hi]]); return L.std(0)
+
+def kelvin_rgb(T):
+  # linear sRGB of a blackbody (normalised) via the same CIE path as vrender (import lazily to avoid torch here)
+  lam = np.arange(380, 781, 5.0)
+  def g(x, mu, s1, s2): s = np.where(x < mu, s1, s2); return np.exp(-0.5 * ((x - mu) / s) ** 2)
+  x = 1.056 * g(lam, 599.8, 37.9, 31.0) + 0.362 * g(lam, 442.0, 16.0, 26.7) - 0.065 * g(lam, 501.1, 20.4, 26.2)
+  y = 0.821 * g(lam, 568.8, 46.9, 40.5) + 0.286 * g(lam, 530.9, 16.3, 31.1)
+  z = 1.217 * g(lam, 437.0, 11.8, 36.0) + 0.681 * g(lam, 459.0, 26.0, 13.8)
+  L = lam * 1e-9; B = 1 / L ** 5 / (np.exp(1.4388e-2 / (L * T)) - 1); XYZ = np.array([(B * x).sum(), (B * y).sum(), (B * z).sum()])
+  rgb = np.array([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]]) @ XYZ; rgb = np.maximum(rgb, 0); return rgb / rgb.max()
+
+# ---------------- Freeze ----------------
+def freeze(F, t, P, seed=1):
+  rng = np.random.default_rng(seed); f = lin(F[t]); H, W, _ = f.shape
+  # 1. refractive field: smooth noise, strong where the air was moving (heat, wind, wakes) + a weak everywhere-field
+  me = motion_energy(F, t); me = blur(me / (me.max() + 1e-6), P.get('heat_blur', 3)) ** 0.7
+  n = blur(rng.standard_normal((H, W)), P.get('cell_px', 6) * H / 540) + 0.5 * blur(rng.standard_normal((H, W)), P.get('cell_px', 6) * 0.35 * H / 540)
+  n = n / (n.std() + 1e-6); field = n * (P.get('air', 0.15) + me * P.get('heat', 1.0))
+  # 2. schlieren: brightness follows the refractive gradient along the knife-edge direction (real schlieren optics)
+  a = np.radians(P.get('knife_deg', 35)); gy, gx = np.gradient(field); sch = (gx * np.cos(a) + gy * np.sin(a))
+  sch = sch / (np.abs(sch).max() + 1e-6)
+  # 3. the same field bends the light behind it (frozen shimmer): displace the image by the gradient
+  k = P.get('bend_px', 2.0) * H / 540; yy, xx = np.mgrid[0:H, 0:W]
+  sy = np.clip((yy + gy / (np.abs(gy).max() + 1e-6) * k).round().astype(int), 0, H - 1); sx = np.clip((xx + gx / (np.abs(gx).max() + 1e-6) * k).round().astype(int), 0, W - 1)
+  out = f[sy, sx]
+  # 4. cool the world a little (stopped motion = no warm blur; a high-speed flash is daylight ~5600 K) and hold the
+  # brightest specks as crisp points with a short 4-point diffraction star (aperture blades of a real lens)
+  wb = kelvin_rgb(P.get('flash_K', 6200)) / kelvin_rgb(P.get('scene_K', 5000)); out = out * (1 + (wb / wb.mean() - 1) * P.get('cool', 0.6))
+  out = out * (1 + sch[..., None] * P.get('schlieren', 0.35))
+  Y = luma(out); thr = np.percentile(Y, 99.7)
+  if P.get('stars', 0.5) > 0:
+    pk = np.clip(Y - thr, 0, None); st = np.zeros_like(pk); L_ = int(P.get('star_px', 9) * H / 540)
+    for d in range(1, L_):
+      w = (1 - d / L_) ** 2
+      st[d:] += pk[:-d] * w; st[:-d] += pk[d:] * w; st[:, d:] += pk[:, :-d] * w; st[:, :-d] += pk[:, d:] * w
+    out = out + st[..., None] * P.get('stars', 0.5)
+  # desaturate slightly: colour drains from the frozen world, but light sources keep theirs
+  g = luma(out)[..., None]; keep = np.clip((g - 0.6) * 3, 0, 1); out = g + (out - g) * (1 - P.get('drain', 0.25) * (1 - keep))
+  return srgb(out)
+
+# ---------------- Rewind ----------------
+def rewind(F, t, P):
+  d = int(P.get('gap', 3)); T = len(F); idx = lambda k: min(T - 1, max(0, k))
+  # time runs backwards, so the "later" exposures are earlier frames: R = now, G = d earlier, B = 2d earlier
+  r = lin(F[idx(t)])[..., 0]; g = lin(F[idx(t - d)])[..., 1]; b = lin(F[idx(t - 2 * d)])[..., 2]
+  out = np.stack([r, g, b], -1)
+  # reverse long-exposure trail: the frames we are about to rewind INTO (earlier ones) leave light ahead of motion
+  acc = np.zeros_like(out); wsum = 0
+  for k in range(1, int(P.get('trail', 8)) + 1):
+    w = np.exp(-k / P.get('trail_decay', 3.0)); acc += lin(F[idx(t - k)]) * w; wsum += w
+  trail = acc / wsum; out = np.maximum(out, out * (1 - P.get('trail_mix', 0.35)) + trail * P.get('trail_mix', 0.35))
+  # rewinding costs light: slight exposure drop toward the frame edges (the moment is being pulled in)
+  H, W = out.shape[:2]; yy, xx = np.mgrid[0:H, 0:W]; r2 = ((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2
+  out = out * (1 - P.get('pull', 0.25) * np.clip(r2, 0, 1.5)[..., None])
+  return srgb(out)
+
+# ---------------- Echo ----------------
+def echo(F, t, P):
+  T = len(F); n = int(P.get('ghosts', 4)); every = int(P.get('every', 6)); base = lin(F[t]); out = base.copy()
+  for k in range(1, n + 1):
+    s = t + k * every * P.get('dir', 1)
+    if s < 0 or s >= T: break
+    gK = P.get('K0', 4500) - k * P.get('K_step', 600)     # each further moment is lit by a cooler, older light
+    tint = kelvin_rgb(max(1800, gK)); tint = tint / luma(tint[None, None])[0, 0]
+    gh = lin(F[s]) * tint * (P.get('ghost_gain', 0.75) ** k)
+    # lighten blend = what a strobe on one plate records: a ghost shows only where it is brighter than now
+    diff = np.clip(luma(gh) - luma(base), 0, None)[..., None]; m = np.clip(diff * P.get('ghost_edge', 6), 0, 1)
+    out = out * (1 - m) + np.maximum(out, gh) * m
+  return srgb(out)
+
+# ---------------- Unmaking ----------------
+def unmaking(rgb, alpha, prog, P, seed=3):
+  # rgb HxWx3 sRGB of an object, alpha its mask (render or cut-out), prog 0..1 of the front through it
+  rng = np.random.default_rng(seed); H, W = alpha.shape; f = lin(rgb)
+  yy, xx = np.mgrid[0:H, 0:W] / max(H, W)
+  # the front sweeps from the newest part of the thing (top by default) with a ragged, grain-following edge
+  n = blur(rng.standard_normal((H, W)), 3) * P.get('ragged', 0.06) + blur(rng.standard_normal((H, W)), 0.8) * 0.015
+  front = (1 - yy) + n                                    # higher = unmade earlier
+  level = 1.0 - prog * (1 + P.get('ragged', 0.06) * 4)
+  gone = (front > level).astype(np.float32) * (alpha > 0.5)
+  edge = np.clip(1 - np.abs(front - level) / P.get('edge_w', 0.012), 0, 1) * (alpha > 0.5)
+  out = f * (1 - gone)[..., None]
+  # incandescent filament line (blackbody) at the front
+  out = out + edge[..., None] * kelvin_rgb(P.get('edge_K', 3200)) * P.get('edge_gain', 3.0)
+  # dust: material behind the front leaves as specks that fall (settling) and fade
+  dust = np.zeros((H, W), np.float32); ys, xs = np.nonzero(gone * (rng.random((H, W)) < P.get('dust_rate', 0.02)))
+  for y, x in zip(ys, xs):
+    age = rng.random(); fall = int(age * P.get('fall_px', 40) * H / 540); y2 = min(H - 1, y + fall); x2 = min(W - 1, max(0, x + int(rng.normal(0, 2))))
+    dust[y2, x2] = max(dust[y2, x2], (1 - age))
+  dust = blur(dust, 0.6); dcol = f.mean((0, 1)) * 0.8 + 0.05
+  out = out + dust[..., None] * dcol
+  a = np.clip(alpha * (1 - gone) + edge + dust, 0, 1)
+  return srgb(out), a
