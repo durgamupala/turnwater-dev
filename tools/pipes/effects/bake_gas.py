@@ -16,9 +16,12 @@ os.makedirs(OUT + '/flip', exist_ok=True); os.makedirs(OUT + '/shot', exist_ok=T
 g = Gas(P, dev, P.get('seed', 1209)); cam = Cam(R, dev); fps = int(P.get('fps', 25)); n = int(P.get('frames', 64))
 ev = float(R.get('ev', 0.0)); cell = int(R.get('cell', 256)); t0 = time.time(); stats = []
 bg = np.array(R.get('backplate_rgb', [0.02, 0.018, 0.016]), np.float32)
-FR = []
+FR = []; PH = []
 def frame(i, s):
   rgb, al = cam.render_ortho(s); FR.append((rgb, al))
+  # physics record: heat release (burn rate x heat x air rho cp x cell volume) and luminous flame height per frame
+  fl = s.flame * (s.T > 900); prof = fl.sum((1, 2)); zs = torch.nonzero(prof > prof.max() * 0.05)
+  PH.append({'Q_kW': float(s.flame.sum()) * P.get('heat', 900.0) * 1.2 * 1005 * s.dx ** 3 / 1000, 'L_m': (float(zs.max()) + 1) * s.dx if len(zs) and float(prof.max()) > 0 else 0.0})
   stats.append({'umax': float(s.u.abs().max()), 'Tmax': float(s.T.max()), 'smoke': float(s.smoke.sum()), 'alpha_max': float(al.max())})
   if i % 10 == 0: print('frame', i, 'umax %.2f Tmax %.0f t %.1fs' % (stats[-1]['umax'], stats[-1]['Tmax'], time.time() - t0), flush=True)
 cam.P['ambient_rgb'] = [0.0, 0.0, 0.0]
@@ -51,4 +54,13 @@ for i, (rgb, al) in enumerate(FR):
 meta = {'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': n, 'grid': list(g.shape), 'dx_m': g.dx, 'domain_m': P['domain_m'],
         'loop': E.get('loop', True), 'fill_min': E.get('atlas', {}).get('fill_min', 0.12), 'pivot': 'bottom_centre', 'ground_cut': E.get('ground_cut', E['kind'] in ('fire', 'torch', 'smoke', 'steam', 'dust')), 'size_m': [P['domain_m'][0], P['domain_m'][2]], 'device': dev, 'secs': round(time.time() - t0, 1),
         'blend': R.get('blend', 'premultiplied_emissive'), 'smoke_albedo': R.get('albedo', 0.35), 'light': 'emissive rgb + ambient*smoke_albedo*alpha', 'sim': P, 'render': R, 'stats': stats[-1], 'ev': EV}
+if E['kind'] in ('fire', 'torch') and PH:
+  # fire-science check (independent of footage): mean flame height vs Heskestad L = 0.235 Q^0.4 - 1.02 D, and the
+  # puffing frequency of the flame vs the pool-fire law f = 1.5 / sqrt(D) (Cetegen & Ahmed); D = burning base width
+  Q = float(np.mean([p['Q_kW'] for p in PH])); L = float(np.mean([p['L_m'] for p in PH])); D = P.get('ring', 0.5) if P.get('source') == 'logs' else 2 * P.get('bed_r', 0.25)
+  Lh = max(0.05, 0.235 * Q ** 0.4 - 1.02 * D); sys.path.insert(0, HERE); import measure
+  hz = measure.dominant_hz([p['L_m'] for p in PH], fps, lo=0.5)[0]; fh = 1.5 / D ** 0.5
+  meta['physics'] = {'Q_kW': round(Q, 1), 'flame_h_m': round(L, 3), 'heskestad_m': round(Lh, 3), 'h_ratio': round(L / Lh, 2), 'puff_hz': round(hz, 2), 'puff_law_hz': round(fh, 2),
+                     'pass': bool(0.6 <= L / Lh <= 1.6 and 0.5 * fh <= hz <= 2.0 * fh)}
+  print('PHYSICS', json.dumps(meta['physics']), flush=True)
 json.dump(meta, open(OUT + '/fx_meta.json', 'w'), indent=1); print('BAKE_DONE', ID, meta['secs'], 's', flush=True)

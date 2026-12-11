@@ -127,3 +127,15 @@ def unmaking(rgb, alpha, prog, P, seed=3):
   out = out + dust[..., None] * dcol
   a = np.clip(alpha * (1 - gone) + edge + dust, 0, 1)
   return srgb(out), a
+
+def unmaking_stages(stages, prog, P, seed=3):
+  # the prologue's Unmaking: a thing falls back through what it was made from (glass skin -> steel frame -> timber ->
+  # stacked stone). stages = [(rgb, alpha) newest first, all the same framing]; prog 0..1 runs through every stage
+  # transition in turn. Each transition is one Unmaking front: the newer stage dissolves to dust behind a filament line,
+  # revealing the older stage beneath it (which was always there, so the shape stays readable mid-change).
+  k = len(stages) - 1; x = min(prog * k, k - 1e-6); i = int(x); p = x - i
+  new_rgb, new_a = stages[i]; old_rgb, old_a = stages[i + 1]
+  top, ta = unmaking(new_rgb, new_a, p, P, seed + i)
+  out = top * ta[..., None] + old_rgb * old_a[..., None] * (1 - ta[..., None])
+  a = np.clip(ta + old_a * (1 - ta), 0, 1)
+  return np.where(a[..., None] > 1e-4, out / np.maximum(a[..., None], 1e-4), 0), a

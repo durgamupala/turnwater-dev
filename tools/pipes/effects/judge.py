@@ -53,6 +53,10 @@ G = json.load(open(os.path.join(FD, 'atlas_gates.json'))) if os.path.exists(os.p
 V['atlas'] = G
 for k, v in G.items():
   if isinstance(v, dict) and not v.get('pass', True): issues.append('game: %s %s' % (k, v))
+Ph = json.load(open(os.path.join(FD, 'fx_meta.json'))).get('physics')
+if Ph:
+  V['physics'] = Ph
+  if not Ph['pass']: issues.append('fire physics off: height %.2f m vs Heskestad %.2f, puffing %.1f Hz vs law %.1f' % (Ph['flame_h_m'], Ph['heskestad_m'], Ph['puff_hz'], Ph['puff_law_hz']))
 V['ours'] = {k: v for k, v in ours.items() if not isinstance(v, list)}; V['issues'] = issues; V['verdict'] = 'PASS' if not issues else 'FIX'
 json.dump(V, open(os.path.join(FD, 'verdict.json'), 'w'), indent=1)
 # sheet: ours on top, three real clips below, 6 frames each, same height
