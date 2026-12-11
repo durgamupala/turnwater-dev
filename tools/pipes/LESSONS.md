@@ -140,3 +140,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Image-to-3D people with baked clothes can't be dressed (lumpy envelope, hair and flaps over the shoulders). Dress base-layer bodies (humans pipeline; MakeHuman bodies rig on CPU with people/rig.py SKIRT_BONES=0 GARMENT_BLEND=0.3).
 - Hanging things (pouch) collide with the thigh in deep crouches whatever the weights: mark them tw.dangle (the game hangs them on a spring) and gate them on resting clips only.
 - Placing things on the body by rays from far outside hits T-pose arms first (necklace beads ran along the arms): cast from the body axis outward.
+
+## Space (space thread, 11 Dec)
+- Problem: a moon rendered with Lambert shading reads as a grey ball (dark limb). Cause: airless regolith follows the Lommel-Seeliger / lunar-Lambert law (full moon is flat-bright to the limb). Fix: space/render_body.py multiplies albedo by 2/(cos i0 + cos e0) on the smooth sphere normal, keeping Cycles' shadows on the true relief. Gate: real Moon (NASA LRO/LOLA) through the same renderer is the photo-bar control.
+- Problem: lava seas came out as one continent-sized blob, then as perfect circles. Cause: flooding by height alone joins all lowlands; flooding only inside basin discs traces the disc. Fix: flood basin floors plus a soft basin bonus, keep only regions touching a basin, bisect the level to the clock's maria share. Gate: space/gates.py maria share; look at the full-disk render, not the map.
+- Problem: equirect noise pinches into a star at the poles (giants) and spikes the small moon's silhouette. Fix: low-frequency fields from 3D plane-wave noise on the sphere (body_maps.sph_noise); polar rows averaged over true ground distance (giants). Gate: gates.py poles + seam.
+- Problem: commons thumbnails (thumb.wikimedia.org) are not reachable from the dev container even when the Commons API is: photo_ref only runs on the pod.
+- Assemblies: a moving joint's MOVING side is part b (assembly.py walks from b). Put the frame part as a, or the whole craft "swings" into the part you meant to move.
+- Engine clusters: check the swept radius of every bell round its gimbal (exit radius + (bell + chamber) sin 6 deg) before placing; fewer, bigger engines or a flared skirt when the cluster does not fit. The build check (assembly motion sweep) finds every clash.
