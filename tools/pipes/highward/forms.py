@@ -605,4 +605,56 @@ def skyplaza():
   USE.append(('walk', 0.0, 0.0, zd)); USE.append(('look', -R + 0.8, 0.0, zd)); USE.append(('hold', -R + 0.4, 0.0, zd + 1.0))
 
 
-{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza}[F['form']]()
+# ------------------------------------------------------------------------------------------------------ sky-tram dock
+def skydock():
+  """Highward sky-tram dock platform (original design; real types: cable-car station platforms and metro platform
+  screen doors). A cast-stone platform with a tactile edge strip, a glass screen-door line along the dock edge whose
+  sliding leaves line up with the cabin's doors, a steel header with door lights, a glass canopy on steel columns,
+  a bench and a departures screen. Door widths, canopy headroom and the edge gap are checked in physics.py."""
+  Lp, Wp, zp = F['plat_l'], F['plat_w'], F['plat_z']; ye = -Wp / 2   # dock edge on -y
+  stone = _mat('hw_caststone', None, 'smooth_concrete_floor', 1.0, target=(0.28, 0.27, 0.25), contrast=0.9, rough=0.7)
+  pave = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.3, 0.29, 0.27), contrast=0.8, rough=0.55)
+  tact = _mat('hw_tactile', None, 'anti_slip_concrete', 1.0, target=(0.45, 0.33, 0.05), contrast=0.7, rough=0.7)
+  steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
+  paint = _mat('hw_dock_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.05, 0.05, 0.055))), contrast=0.15, rough=0.4, smooth=True)
+  wood = _mat('hw_bench_wood', None, 'rough_wood', 1.0, target=(0.12, 0.08, 0.05), contrast=0.8, rough=0.6)
+  screen = _mat('hw_screen', None, 'rubber_tiles', 6.0, target=(0.01, 0.012, 0.014), contrast=0.0, rough=0.08, smooth=True)
+  lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
+  gl = glass_mat()
+  panel(V3((0, 0, zp / 2 - 0.03)), (Lp, Wp, zp - 0.06), stone, bevel=0.02); panel(V3((0, 0, zp - 0.03)), (Lp, Wp, 0.06), pave, bevel=0.05)
+  panel(V3((0, ye + 0.75, zp + 0.003)), (Lp - 0.2, 0.6, 0.012), tact, bevel=0.2)   # tactile warning strip behind the screen line
+  # screen-door line 0.35 m in from the edge: fixed glass panes, two door pairs at the cabin's door positions
+  ys = ye + 0.35; hdr = zp + 2.2; doors = F.get('doors_x', [-2.6, 2.6]); dw = F.get('door_w', 1.7)
+  xs = [-Lp / 2 + 0.1] + [e for d in doors for e in (d - dw / 2 - 0.08, d + dw / 2 + 0.08)] + [Lp / 2 - 0.1]
+  for i in range(0, len(xs), 2):
+    x0, x1 = xs[i], xs[i + 1]; n_ = max(1, int((x1 - x0) / 1.4 + 0.5))
+    for k in range(n_):
+      a_, b_ = x0 + (x1 - x0) * k / n_ + 0.01, x0 + (x1 - x0) * (k + 1) / n_ - 0.01
+      sheet_grid([[V3((a_, ys, zp + 0.05)), V3((a_, ys, hdr - 0.02))], [V3((b_, ys, zp + 0.05)), V3((b_, ys, hdr - 0.02))]], gl, 0.02, 'screen_pane')
+  for d in doors:   # door leaves stowed open behind the fixed panes, posts either side, a light over each door
+    for sg in (-1, 1):
+      panel(V3((d + sg * (dw / 2 + 0.04), ys, (zp + hdr) / 2)), (0.08, 0.12, hdr - zp), steel, bevel=0.15)
+      sheet_grid([[V3((d + sg * (dw / 2 + 0.12), ys + 0.06, zp + 0.06)), V3((d + sg * (dw / 2 + 0.12), ys + 0.06, hdr - 0.05))], [V3((d + sg * (dw + 0.1), ys + 0.06, zp + 0.06)), V3((d + sg * (dw + 0.1), ys + 0.06, hdr - 0.05))]], gl, 0.02, 'door_leaf')
+    panel(V3((d, ys + 0.07, hdr + 0.1)), (0.6, 0.02, 0.06), lens, bevel=0.3)
+    feat('door_light_%d' % doors.index(d), 'light', V3((d, ys + 0.09, hdr + 0.1)), dir=V3((0, 1, -0.3)), colour=[0.4, 1.0, 0.5], lumens=120, source='led', tags=['light'], does='green when the cabin is coupled and the doors may open')
+    feat('screen_door_%d' % doors.index(d), 'openable', V3((d + dw / 2 + 0.6, ys + 0.06, zp + 1.0)), hinge='slide', does='slides open with the cabin door')
+    USE.append(('board', d, ys - 0.2, zp))
+  panel(V3((0, ys, hdr + 0.14)), (Lp - 0.2, 0.16, 0.28), paint, bevel=0.1)   # header
+  # canopy: steel columns at the back, cantilevered glass roof over the platform
+  zc = zp + F.get('canopy_h', 3.1); yb = Wp / 2 - 0.4
+  for k in range(4):
+    x_ = -Lp / 2 + 1.0 + (Lp - 2.0) * k / 3; steel_tube(V3((x_, yb, zp)), V3((x_, yb, zc)), 0.09, paint, sides=16)
+    steel_tube(V3((x_, yb, zc)), V3((x_, ye + 0.2, zc + 0.15)), 0.06, paint, sides=12)
+  sheet_grid([[V3((-Lp / 2 + 0.2, yb + 0.2, zc + 0.08)), V3((-Lp / 2 + 0.2, ye + 0.15, zc + 0.23))], [V3((Lp / 2 - 0.2, yb + 0.2, zc + 0.08)), V3((Lp / 2 - 0.2, ye + 0.15, zc + 0.23))]], gl, 0.024, 'canopy_glass')
+  # bench and a departures screen at the back
+  b_ = V3((-1.2, yb - 0.35, zp))
+  for q in range(4): panel(b_ + V3((0, -0.2 + 0.133 * q, 0.44)), (2.0, 0.11, 0.04), wood, bevel=0.2)
+  for e_ in (-0.8, 0.8): panel(b_ + V3((e_, 0, 0.21)), (0.06, 0.45, 0.42), steel, bevel=0.2)
+  USE.append(('sit', b_.x, b_.y, zp + 0.46))
+  ds = V3((2.0, yb - 0.1, zp)); steel_tube(ds, ds + V3((0, 0, 1.3)), 0.05, paint, sides=12)
+  panel(ds + V3((0, 0, 1.65)), (1.0, 0.08, 0.7), paint, bevel=0.1); panel(ds + V3((0, -0.05, 1.65)), (0.92, 0.03, 0.62), screen, bevel=0.1)
+  feat('departures', 'light', ds + V3((0, -0.08, 1.65)), dir=V3((0, -1, 0)), colour=[0.9, 0.95, 1.0], lumens=200, source='screen', tags=['screen'], does='next cabins, times, platform')
+  USE.append(('walk', 0.0, 0.3, zp)); USE.append(('wait', 0.5, 0.6, zp)); USE.append(('look', 0.0, ys - 0.0 + 0.5, zp))
+
+
+{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza, 'skydock': skydock}[F['form']]()
