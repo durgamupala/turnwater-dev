@@ -236,7 +236,7 @@ gn = [g_.name for g_ in body.vertex_groups]; hw = max(1e-4, float(np.abs(BV[:, 0
 leak = 0.0
 for j, n_ in enumerate(gn):
   if n_.startswith(('leg_', 'foot_')):
-    side = 1 if n_.split('_')[1][1] == 'L' else -1; wrong = side * BV[:, 0] < -0.15 * hw
+    side = 1 if n_.split('_')[1][1] == 'L' else -1; wrong = side * BV[:, 0] < -float(os.environ.get('QR_XS', 0.04)) * hw   # 0.15 let a boar's left-hind weights reach across the midline into the right thigh (trot 2.4 cm, 11 Dec)
     leak += float(W[wrong, j].sum()); W[wrong, j] = 0
 # low skin behind the hips is hock and buttock, not tail: heat gave a boar's hocks to its tail (the leg swayed with
 # the tail into the other leg; lying stopped on the 'tail' 18 cm up, 11 Dec). Species whose tail hair really hangs
@@ -385,6 +385,8 @@ for g_, G in GAITS.items():
       # gallop: hind feet run on a wider track the whole cycle (they land beside and ahead of the fore prints; a swing-only
       # flare brought the hind hoof back inward at touchdown, through the planted foreleg, deer 3.9 cm, 11 Dec)
       if g_ == 'gallop' and k_[0] == 'H': xs = max(xs, float(os.environ.get('QR_HW', 0.6)) * min(1.0, st_ / max(1e-6, 0.6 * LEG)))
+      # trot: the swinging hind shin brushed the other thigh (boar 2.4 cm); hind feet keep some extra track width
+      if g_ == 'trot' and k_[0] == 'H': xs = max(xs, 0.3)
       tg[k_].location = (a0.x * (1 + xs) + math.copysign(0.03 * LEG * max(0.0, xs), a0.x), a0.y + y_, z_)
       # roll: grows over the back half of stance (foot behind the hip), carried through lift-off, gone by mid-swing
       RO_ = float(os.environ.get('QR_ROLL', 0.6)); th_end = RO_ * math.atan2(st_ / 2, HH)
@@ -438,7 +440,7 @@ if os.environ.get('QR_DEBUG2'):
     reset(); head_chain(pp); print('QRD2', pp, round(snout_z(), 3), [(n_, round(float(arm.bones[n_].matrix_local.col[0].x), 2), round(float(arm.bones[n_].matrix_local.col[1].z), 2)) for n_ in ('spine_%d' % (ns - 1), 'neck', 'head')])
   reset()
 FEED = float(B.get('feed_m', 0.04 * H)); dn, dn_tilt = solve_pitch(FEED); notes['graze_pose'] = {'pitch_rad': round(dn, 3), 'chest_tilt_rad': round(dn_tilt, 3)}
-still_clip('graze', 4.0, lambda u: (fore_lower(dn_tilt), head_chain(dn * (0.9 + 0.1 * math.sin(2 * math.pi * 2 * u)), 0.15 * math.sin(2 * math.pi * u)), tail_wave(u, 0.08)))
+still_clip('graze', 4.0, lambda u: (fore_lower(dn_tilt), head_chain(dn * (0.9 + 0.1 * math.sin(2 * math.pi * 2 * u)), 0.08 * math.sin(2 * math.pi * u)), tail_wave(u, 0.08)))   # a 0.15 rad sweep put a short-necked boar's snout into its foreleg
 # ---- resting and species behaviours (asked for by the life/behaviour sim: lie_rest, ruminate, feed_tear, howl, stalk_walk)
 XC = B.get('extra_clips', [])
 belly = float(at((yS + yP) / 2)['z0']); drop = max(0.0, belly - 0.02 * H)   # lying: the belly comes down to the ground

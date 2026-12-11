@@ -323,3 +323,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: prop_shot's camera kept Blender's default clip_start 0.1 m; for a 15 cm subject the camera sits ~0.3 m away, so the near ground and the nearest part of the subject were clipped away. Also the rat reference set held a rat SKULL photo.
 - Fix: qa/prop_shot.py clip_start = min(0.1, 0.02 x camera distance). Animal refs: not_title skull/bone/specimen/taxiderm + 'not' captions. Gate idea: any shot whose subject mask touches an empty (background) band at the frame bottom is broken framing.
 - Applies to every pipeline that photographs things smaller than ~0.5 m (props, seeds, tools, jewellery).
+
+## Quadruped legs passing through each other (nature, 11 Dec)
+- Deer gallop: hind feet flared out only mid-swing, so at touchdown the hind hoof came back inward through the planted foreleg. Fix: gallop hind feet run a wider track (x1.6) the whole cycle; trot hind x1.3; lying hind feet beside the belly (x1.6).
+- Boar trot: the cross-side weight cleanup allowed leg weights 15% of half-width past the midline, so left-hind skin rode across into the right thigh. Fix: 4%.
+- Boar graze: a 0.15 rad head sweep put a short-necked snout into the foreleg -> 0.08.
+- Shared penetrate.py: quadruped inner thighs (leg_h*_upper = haunch_l/r) are NEAR each other, the torso, their own leg and the tail, like human thighs at the crotch; shins/hooves still judged.
+- Result: goat, deer, ox, horse, boar pass world_rules (solids, rest, stable) in every clip.
