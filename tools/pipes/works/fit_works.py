@@ -132,12 +132,14 @@ for mv in side['movers']:
   for M, lab in zip(steps, labels):
     c = contacts(o, M) or set()
     new = c - base_ - flex
-    if bear and new:   # contacts where the journals sit in their posts are the bearings, not jams
-      sb = []
-      for j in new:
-        p = L0.data.polygons[j].center; ax = V3(mv['axis']).normalized(); d = (p - piv) - ax * (p - piv).dot(ax)
-        if d.length > bear: sb.append(j)
-      new = set(sb)
+    if bear and new:   # contacts where the journals sit in their posts are the bearings, not jams: the fixed face
+      # lies near the axis, or every moving face touching it does (a tall post's long faces have centres far from
+      # the axle that runs through them, 11 Dec crane)
+      ax = V3(mv['axis']).normalized(); dax = lambda p: ((p - piv) - ax * (p - piv).dot(ax)).length
+      mb_ = bvh_of(o, M); mw_ = M @ o.matrix_world; near = {}
+      for i, j in mb_.overlap(static_bvh):
+        if j in new: near.setdefault(j, []).append(dax(mw_ @ o.data.polygons[i].center) <= bear)
+      new = {j for j in new if dax(L0.data.polygons[j].center) > bear and not all(near.get(j, [False]))}
     if len(new) > 2:
       cj = sum((L0.data.polygons[j].center for j in new), V3()) / len(new)
       if os.environ.get('FIT_DEBUG'):
@@ -269,6 +271,17 @@ try:
     bm_ = next(x for x in side['movers'] if x['name'] == 'bellows')
     top_ = max((v.z for v in Vs if abs(v.x - size[0] * 0.0 - P_(bm_['pivot']).x) < F['hearth_l'] * ks / 2 and P_(bm_['pivot']).y + 0.25 < v.y < P_(bm_['pivot']).y + 0.2 + F['hearth_w'] * ks), default=0.0)
     m = {'board_l': bm_['board_l'] * ks, 'board_w': bm_['board_w'] * ks, 'open_deg': bm_['open_deg'], 'hearth_top_m': F['hearth_h'] * ks + 0.06}
+  if form == 'treadwheel_crane':
+    wm = next(x for x in side['movers'] if x['name'] == 'wheel'); lm = next(x for x in side['movers'] if x['name'] == 'load')
+    rk, _ = mesh_kg_I(movers['wheel'][0], wm['axis'], wm); lkg, _ = mesh_kg_I(movers['load'][0], lm['axis'], lm)
+    lp = P_(lm['pivot']); lhalf = F['load_l'] * ks / 2 + 0.15
+    front = max((v.x for v in Vs if v.z < 0.15 and v.x < lp.x - lhalf), default=0.0)
+    own = [x for x in side['masses'] if abs(P_(x['frac']).x - lp.x) > lhalf or P_(x['frac']).z > F['load_h'] * ks + 0.7]
+    ck = sum(x['rho'] * x['v_m3'] for x in own) * ks ** 3; cx = sum(x['rho'] * x['v_m3'] * P_(x['frac']).x for x in own) * ks ** 3 / max(ck, 1e-6)
+    hk = next((f for f in feat_rep if f['name'] == 'hook'), None)
+    m = {'wheel_r': wm['wheel_r'] * ks, 'drum_r': wm['drum_r'] * ks, 'journal_r': wm['journal_r'] * ks, 'axle_r': F['axle_r'] * ks, 'rotor_kg': rk,
+         'load_kg': lkg, 'crane_kg': ck, 'com_x': cx, 'front_x': front, 'hook_x': hk['pos_m'][0] if hk else lp.x, 'mast_b': F['mast_b'] * ks,
+         'mast_h': F['mast_h'] * ks, 'jib_b': F['jib_b'] * ks, 'jib_arm': (F['jib_reach'] - 1.5 + 0.14) * ks, 'drum_len': 0.44 * ks, 'rope_d': F['rope_d'] * ks}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -278,7 +291,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

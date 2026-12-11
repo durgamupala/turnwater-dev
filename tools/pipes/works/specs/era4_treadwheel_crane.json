@@ -1,0 +1,92 @@
+{
+ "id": "era4_treadwheel_crane",
+ "name": "treadwheel crane",
+ "size": 8.0,
+ "tris": 90000,
+ "prompt": "a medieval timber treadwheel crane on a building site: a great oak walking wheel about four and a half metres across with tread boards round the inside, turning an axle that winds a hemp rope; a raking A-frame each side of the wheel, an oak mast and jib with wooden sheaves, the rope running down to a forked wooden hook lifting a dressed stone block in a rope sling, no iron, weathered oak",
+ "avoid": [
+  "steel",
+  "a modern crane",
+  "paint",
+  "a roof",
+  "a house",
+  "a windmill"
+ ],
+ "photo": {
+  "query": "treadwheel crane | medieval treadwheel crane",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "engine": {
+  "need": "lifting",
+  "kind": "crane",
+  "name": "treadwheel crane",
+  "materials": {
+   "oak": {
+    "cells": 4,
+    "density": 750
+   },
+   "granite": {
+    "cells": 1,
+    "density": 2700
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "crane",
+  "form": "treadwheel_crane",
+  "bbox_m": [
+   8.0,
+   2.6,
+   6.47
+  ],
+  "wheel_r": 2.2,
+  "wheel_w": 1.0,
+  "wheel_clear": 0.45,
+  "axle_r": 0.12,
+  "drum_r": 0.16,
+  "rope_d": 0.03,
+  "rope_turns": 5,
+  "treads": 72,
+  "mast_h": 5.9,
+  "mast_b": 0.3,
+  "jib_b": 0.28,
+  "jib_reach": 2.0,
+  "load_l": 0.7,
+  "load_w": 0.5,
+  "load_h": 0.45,
+  "lift_m": 3.0,
+  "walkers": 2,
+  "wood": "oak",
+  "density": 750,
+  "mass_kg": 3350.0,
+  "payload_kg": 400.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "contents": [
+   {
+    "id": "crane_load",
+    "name": "dressed stone block",
+    "kind": "tool",
+    "uses": [
+     "rig",
+     "lift"
+    ]
+   },
+   {
+    "id": "crane_sling",
+    "name": "rope sling",
+    "kind": "tool",
+    "uses": [
+     "rig",
+     "carry"
+    ]
+   }
+  ]
+ }
+}

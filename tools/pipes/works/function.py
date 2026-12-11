@@ -167,7 +167,42 @@ def forge_bellows(m, spec):
   if P.C(burn['flame_K']) < 1000: iss.append('charcoal flame %d C cannot bring bronze to working heat' % P.C(burn['flame_K']))
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows}
+def treadwheel_crane(m, spec):
+  """m: wheel_r, drum_r, journal_r, axle_r, rotor_kg (wheel + axle + drum, integrated from the built parts), load_kg,
+  crane_kg, com_x, front_x (base edge the crane would tip over), hook_x, mast_b, mast_h, jib_b, jib_arm (tip beyond the
+  strut), drum_len, rope_d. Walkers stand ~25 deg up the wheel's rising side (the torque is their weight at R sin 25);
+  the axle's friction takes back torque on the journals; the engines give oak's E, g, and the beam/strut formulas."""
+  S, P, _ = engines(); g = P.g0; mu = ST['friction']['wood_on_wood_dry']['mu']; man = ST['people']['adult_kg']
+  n = spec.get('walkers', 2); th = math.radians(25.0)
+  T_walk = n * man * g * m['wheel_r'] * math.sin(th)
+  T_fric0 = mu * (m['rotor_kg'] + n * man) * g * m['journal_r']
+  cap_kg = (T_walk - T_fric0) / (g * (m['drum_r'] + mu * m['journal_r']))
+  L = m['load_kg'] * g
+  rope_break = ST['materials']['hemp_rope']['break_n_per_mm2'] * math.pi * (m['rope_d'] * 1000 / 2) ** 2
+  E = P.prop('oak', 'youngs_modulus'); mor = ST['materials']['oak']['mor_pa'] / ST['safety_factor']['sawn_or_hewn_timber']
+  Ij = S.rect_I(m['jib_b'], m['jib_b']); sig_j = S.bending_stress(S.beam_moment(L, m['jib_arm'], 'cantilever', 'end'), m['jib_b'] / 2, Ij)
+  Im = S.rect_I(m['mast_b'], m['mast_b']); N_mast = 2 * L; P_cr = S.euler_buckling(E, Im, m['mast_h'], 1.0)
+  M_r = (m['crane_kg'] + n * man) * g * (m['front_x'] - m['com_x']); M_o = L * (m['hook_x'] - m['front_x'])
+  v_rope = 0.6 * m['drum_r'] / m['wheel_r']   # walking 0.6 m/s on the treads
+  turns = spec['lift_m'] / (2 * math.pi * m['drum_r']); wind_len = turns * m['rope_d'] * 1.1
+  head = m['wheel_r'] - 0.08 - m['axle_r']
+  f = {'how': 'lifts', 'engine': 'physics.prop(oak E), g0, structures.beam_moment/bending_stress/rect_I/euler_buckling',
+       'walkers': n, 'walk_torque_nm': round(T_walk), 'capacity_kg': round(cap_kg), 'load_kg': round(m['load_kg']),
+       'rope_safety': round(rope_break / max(L, 1), 1), 'jib_stress_mpa': round(sig_j / 1e6, 2), 'jib_allow_mpa': round(mor / 1e6, 2),
+       'mast_buckling_safety': round(P_cr / max(N_mast, 1), 1), 'tip_safety': round(M_r / max(M_o, 1), 2),
+       'lift_speed_m_s': round(v_rope, 3), 'lift_time_s': round(spec['lift_m'] / v_rope), 'drum_turns': round(turns, 1), 'headroom_m': round(head, 2)}
+  iss = []
+  if cap_kg < m['load_kg']: iss.append('%d walkers raise only %.0f kg; the block is %.0f kg' % (n, cap_kg, m['load_kg']))
+  if rope_break / L < ST['safety_factor']['fibre_rope']: iss.append('rope safety %.1f (need %.0f)' % (rope_break / L, ST['safety_factor']['fibre_rope']))
+  if sig_j > mor: iss.append('jib stress %.1f MPa over %.1f allowed' % (sig_j / 1e6, mor / 1e6))
+  if P_cr < 3 * N_mast: iss.append('mast buckles at %.0f kN under %.0f kN (need x3)' % (P_cr / 1e3, N_mast / 1e3))
+  if M_r < 1.5 * M_o: iss.append('tips over: restoring %.0f kN m vs %.0f kN m from the load (need x1.5)' % (M_r / 1e3, M_o / 1e3))
+  if wind_len > m['drum_len']: iss.append('the drum is %.2f m long; %.1f turns of rope need %.2f m' % (m['drum_len'], turns, wind_len))
+  if head < 1.85: iss.append('only %.2f m from the bottom tread to the axle: walkers hit their heads' % head)
+  if not 0.02 <= v_rope <= 0.3: iss.append('the load rises at %.3f m/s' % v_rope)
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

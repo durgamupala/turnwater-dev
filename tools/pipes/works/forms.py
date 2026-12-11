@@ -378,7 +378,88 @@ def forge_bellows():
   print('WORKS_FORGE hearth %.2f x %.2f x %.2f, bellows %.2f x %.2f open %d deg' % (hx, hy, hh, L_, W_, F['open_deg']))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era IV treadwheel crane
+def treadwheel_crane():
+  R, W = F['wheel_r'], F['wheel_w']; zax = R + F.get('wheel_clear', 0.45); ra = F['axle_r']; rd = F['drum_r']
+  yA = W / 2 + 0.2   # A-frame plane: clear of the rims (rim tube r 0.06) and spokes
+  yr0, yr1 = yA + 0.18, yA + 0.62; yr = (yr0 + yr1) / 2   # the rope drum on the axle outside the +y A-frame; the jib works in its plane
+  yo = yr1 + 0.14   # outer bearing post
+  xm = R + 0.7; zm = F['mast_h']; xt = xm + F['jib_reach']; xb = -R - 0.4
+  # footing: field-stone pads under oak sills (sills along x under each A-frame, cross sills tie them), mast pad
+  zs = 0.1; hs = 0.24
+  for sy in (-1, 1):
+    for x_ in (xb + 0.2, -1.25, 1.25, xm):
+      stone((x_, sy * yA, 0.0), (0.42, 0.36, zs + 0.02), yaw=rnd.uniform(-0.1, 0.1))
+    panel(V3(((xb + xm + 0.3) / 2, sy * yA, zs + hs / 2)), (xm + 0.3 - xb, 0.22, hs), 'oak', bevel=0.08)
+  for x_ in (xb + 0.2, xm):
+    panel(V3((x_, (yo + 0.2 - yA - 0.11) / 2, zs + hs + hs / 2)), (0.22, yo + 0.2 + yA + 0.11, hs), 'oak', bevel=0.08)
+  ztop = zs + 2 * hs
+  stone((0, yo, 0.0), (0.4, 0.34, ztop), yaw=0.05)
+  # A-frames: two raking legs meeting at a bearing block that carries the axle's journals; a collar tie halfway up
+  for sy in (-1, 1):
+    y = sy * yA
+    for sx in (-1, 1):
+      bar(V3((sx * 1.25, y, zs + hs)), V3((sx * 0.16, y, zax + 0.12)), 0.085, 'oak', sides=8)
+    zt_ = zs + hs + (zax - zs - hs) * 0.45; xt_ = 1.25 - (1.25 - 0.16) * 0.45
+    bar(V3((-xt_ - 0.05, y, zt_)), V3((xt_ + 0.05, y, zt_)), 0.06, 'oak', sides=8)
+    panel(V3((0, y, zax)), (0.46, 0.2, 0.34), 'oak', bevel=0.1)
+  panel(V3((0, yo, (ztop + zax + 0.17) / 2)), (0.22, 0.2, zax + 0.17 - ztop), 'oak', bevel=0.08)   # outer post (holds the axle's far end)
+  # the axle: a turned oak shaft through both A-frames and the outer post; many rings so each face lies in one region
+  ys = [-yA - 0.22 + k * 0.05 for k in range(int((yo + 0.16 + yA + 0.22) / 0.05) + 1)]
+  tube([V3((0, y, zax)) for y in ys], ra, 'oak', taper=0.0, seg=16, wide=1.0, tall=1.0)
+  tube([V3((0, yr0 + k * (yr1 - yr0) / 8, zax)) for k in range(9)], rd, 'oak_log', taper=0.0, seg=20, wide=1.0, tall=1.0)
+  rope = _mat('rope', None, 'hessian_230', 8.0, target=(0.20, 0.15, 0.09), contrast=0.7); rr_ = F['rope_d'] / 2
+  for q in range(int(F.get('rope_turns', 10))): ring(V3((0, yr0 + 0.06 + q * 2.2 * rr_, zax)), rd + rr_ * 0.8, rr_, rope, seg=40, rseg=6, axis='y')
+  # the wheel: two rims, radial spokes from hubs on the axle, tread boards round the inside
+  for sy in (-1, 1):
+    y = sy * W / 2
+    ring(V3((0, y, zax)), R, 0.06, 'oak', seg=120, rseg=8, axis='y')
+    disc(V3((0, y, zax)), 0.24, 0.12, 'oak', seg=24, axis='y')
+    for k in range(8):
+      a = k * math.pi / 4 + (0.0 if sy > 0 else math.pi / 8)
+      bar(V3((math.cos(a) * 0.2, y, zax + math.sin(a) * 0.2)), V3((math.cos(a) * (R - 0.04), y, zax + math.sin(a) * (R - 0.04))), 0.045, 'oak', sides=8)
+  nb = F.get('treads', 72)
+  for k in range(nb):
+    a = 2 * math.pi * k / nb; rb = R - 0.06 - 0.02
+    panel(V3((math.cos(a) * rb, 0, zax + math.sin(a) * rb)), (0.11, W + 0.1, 0.035), 'oak', pitch=math.pi / 2 - a, bevel=0.15)
+  mover('wheel', 'rotate', (0, 1, 0), (0, 0, zax),
+        [cyl_r((0, -W / 2 - 0.1, zax), (0, W / 2 + 0.1, zax), R + 0.09), cyl_r((0, -yA - 0.24, zax), (0, -yA - 0.105, zax), ra + 0.03),
+         cyl_r((0, -yA + 0.105, zax), (0, yA - 0.105, zax), ra + 0.03), cyl_r((0, yA + 0.105, zax), (0, yo - 0.105, zax), rd + 0.06),
+         cyl_r((0, yo + 0.105, zax), (0, yo + 0.2, zax), ra + 0.03)],
+        'tread', reach_from='tread', journal_r=ra, wheel_r=R, drum_r=rd + rr_, rpm_work=[1, 6],
+        flex=[box_r((0.0, yr0 - 0.02, zax), (xm - 0.1, yr1 + 0.02, zm + 0.3))])   # the rope paying off the drum
+  # mast, jib and strut in the drum's plane; back stay to the pad by the wheel
+  bm_, bj = F['mast_b'], F['jib_b']
+  panel(V3((xm, yr, (zs + 2 * hs + zm) / 2)), (bm_, bm_, zm - zs - 2 * hs), 'oak', bevel=0.06)
+  panel(V3(((xm - 0.45 + xt + 0.25) / 2, yr, zm + bj / 2)), (xt + 0.25 - xm + 0.45, bj, bj), 'oak', bevel=0.06)
+  bar(V3((xm + bm_ / 2, yr, zm - 1.7)), V3((xm + 1.5, yr, zm - 0.02)), 0.08, 'oak', sides=8)   # strut under the jib
+  bar(V3((xm - bm_ / 2, yr, zm - 0.5)), V3((0.55, yr, ztop - 0.05)), 0.075, 'oak', sides=8)   # back stay
+  stone((0.45, yr, 0.0), (0.42, 0.36, ztop - 0.04), yaw=0.1)
+  # sheaves: one at the mast head, one at the jib tip (discs on pins), the rope over them and down to the hook
+  for x_ in (xm - 0.05, xt):
+    disc(V3((x_, yr, zm + bj + 0.14)), 0.14, 0.07, 'oak', seg=24, axis='y')
+  zh = F['load_h'] + 0.55
+  tube([V3((0.0, yr, zax + rd + rr_)), V3((xm * 0.5, yr, (zax + zm) / 2 + 0.8)), V3((xm - 0.19, yr, zm + bj + 0.14))], rr_, rope, taper=0.0, seg=6)
+  tube([V3((xm - 0.05, yr, zm + bj + 0.28)), V3((xt, yr, zm + bj + 0.28))], rr_, rope, taper=0.0, seg=6)
+  tube([V3((xt + 0.14, yr, zm + bj + 0.14)), V3((xt + 0.14, yr, (zm + zh) / 2)), V3((xt + 0.14, yr, zh + 0.12))], rr_, rope, taper=0.0, seg=6)
+  # the load: a dressed stone block in a rope sling, the hook a forked oak crook
+  lx, ly, lh = F['load_l'], F['load_w'], F['load_h']; xl = xt + 0.14
+  stone((xl, yr, 0.0), (lx, ly, lh), yaw=0.03, mat=FIELD[1])
+  for sx in (-1, 1):
+    tube([V3((xl + sx * lx * 0.3, yr - ly / 2 - 0.02, 0.06)), V3((xl + sx * lx * 0.3, yr - ly / 2 - 0.03, lh)), V3((xl + sx * 0.05, yr, zh - 0.02))], rr_, rope, taper=0.0, seg=6)
+    tube([V3((xl + sx * lx * 0.3, yr + ly / 2 + 0.02, 0.06)), V3((xl + sx * lx * 0.3, yr + ly / 2 + 0.03, lh)), V3((xl + sx * 0.05, yr, zh - 0.02))], rr_, rope, taper=0.0, seg=6)
+  tube([V3((xl, yr, zh + 0.14)), V3((xl, yr, zh - 0.04)), V3((xl + 0.07, yr, zh - 0.1)), V3((xl + 0.12, yr, zh - 0.02))], 0.025, 'oak', taper=0.1, seg=8)
+  mover('load', 'slide', (0, 0, 1), (xl, yr, 0.0), [box_r((xl - lx / 2 - 0.1, yr - ly / 2 - 0.1, -0.01), (xl + lx / 2 + 0.1, yr + ly / 2 + 0.1, zh + 0.16))],
+        'lift', reach_from='rig', path=[[0, 0, F['lift_m']]], travel_m=F['lift_m'], load_kg=round(lx * ly * lh * 2700 * 0.9),
+        flex=[box_r((xl - 0.05, yr - 0.05, zh + 0.16), (xl + 0.05, yr + 0.05, zm + bj + 0.3))])
+  feat('treads', 'control', V3((0, 0, zax - R + 0.05)), reach_from='tread', does='walk the treads and the wheel turns, winding the rope on the axle')
+  feat('hook', 'control', V3((xl, yr, zh)), reach_from='rig', tags=['hook'], does='the sling goes on the crook; the load rises when the wheel is walked')
+  feat('jib', 'control', V3((xt, yr, zm)), tags=['jib'], does='carries the rope out over the load')
+  USE.append(('tread', 0.0, 0.0, zax - R + 0.05)); USE.append(('rig', xl - lx / 2 - 0.25, yr - 0.35, 0.0))
+  print('WORKS_CRANE wheel R %.2f W %.2f axle z %.2f drum r %.3f mast %.2f jib tip x %.2f' % (R, W, zax, rd + rr_, zm, xt))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):

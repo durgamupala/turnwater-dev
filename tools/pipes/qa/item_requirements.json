@@ -557,6 +557,25 @@
      "charcoal"
     ]
    }
+  },
+  "crane": {
+   "uses": [
+    "walk",
+    "turn",
+    "lift",
+    "lower",
+    "rig"
+   ],
+   "features": [
+    "hook",
+    "jib"
+   ],
+   "contents_any": {
+    "tool": [
+     "dressed stone block",
+     "rope sling"
+    ]
+   }
   }
  },
  "brands": [
