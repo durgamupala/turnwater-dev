@@ -1028,6 +1028,19 @@
     "drain"
    ],
    "note": "works: carts roll on it, people walk the footways, rain drains to the channels"
+  },
+  "windmill": {
+   "uses": [
+    "grind",
+    "turn",
+    "climb"
+   ],
+   "features": [
+    "sails",
+    "millstones",
+    "tail_pole"
+   ],
+   "note": "works: wind turns the sails, the stones grind; the body turns to the wind"
   }
  },
  "brands": [

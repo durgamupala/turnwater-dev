@@ -981,7 +981,147 @@ def sett_road():
   print('WORKS_ROAD carriageway %.1f m, crossfall 1:%.0f, kerb up %.2f, %d sett courses' % (Wc, 1 / cf, up, nx))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era IV post windmill
+def post_mill():
+  """a post windmill (original layout): a weatherboarded body (buck) balanced on one oak main post, the post held up by
+  two crossed crosstrees on four stone piers and four quarter bars. The body turns on the post top (crowntree) to face
+  the wind, pushed round by a tail pole; a ladder at the back. Four common sails (lattice frames with cloth) on a
+  windshaft tilted up 8 deg; inside, a brake wheel with face cogs drives a lantern stone nut on the stones' spindle."""
+  Rs_ = F['sail_r']; zh = F['hub_z']; tilt = math.radians(F['shaft_tilt_deg']); xh = F['hub_x']; xw = F['brake_x']; Rg = F['brake_r']
+  ncog, nst, rl = F['cogs'], F['staves'], F['lantern_r']; Bx, By = F['body_l'] / 2, F['body_w'] / 2; zf = F['floor_z']; ze = F['eaves_z']; zr = F['ridge_z']
+  rp = F['post_r']; zpt = F['post_top_z']; rpier = F['pier_r']; rsh = F['shaft_r']
+  cloth = _mat('sailcloth', None, 'hessian_230', 3.0, target=(0.3, 0.25, 0.18), contrast=0.5, rough=0.9)   # weathered tan canvas (pale cloth blew out as white patches)
+  M_sh = Matrix.Translation(V3((xh, 0, zh))) @ Matrix.Rotation(-tilt, 4, 'Y')   # windshaft frame: +x along the shaft, hub at 0
+  def built(fn):
+    """build parts in the windshaft frame and move them onto the tilted shaft"""
+    before = set(bpy.data.objects); fn(); bpy.context.view_layer.update(); new = [o for o in bpy.data.objects if o not in before]
+    for o in new: o.matrix_world = M_sh @ o.matrix_world
+    return new
+  xl_tail = (-0.9 - xh) / math.cos(tilt); xl_w = (xw - xh) / math.cos(tilt); xl_front = (Bx - xh) / math.cos(tilt)
+  def shaft_parts():
+    tube([V3((xl_tail, 0, 0)), V3(((xl_tail + 0.3) / 2, 0, 0)), V3((0.3, 0, 0))], rsh, 'oak', taper=0.0, seg=14, wide=1.0, tall=1.0)
+    disc(V3((0, 0, 0)), 0.34, 0.5, 'oak', seg=24, axis='y').matrix_world = Matrix.Translation(V3((0.12, 0, 0))) @ Matrix.Rotation(math.pi / 2, 4, 'Z')   # the poll end (canister) that holds the stocks
+    disc(V3((0, 0, 0)), Rg, 0.08, 'oak', seg=64, axis='y').matrix_world = Matrix.Translation(V3((xl_w, 0, 0))) @ Matrix.Rotation(math.pi / 2, 4, 'Z')   # brake wheel
+    for k in range(ncog):   # face cogs out of the wheel's back face near the rim, half a pitch off the bottom
+      a = 2 * math.pi * (k + 0.5) / ncog
+      panel(V3((0, 0, 0)), (0.09, 0.045, 0.07), 'oak', bevel=0.2).matrix_world = Matrix.Translation(V3((xl_w - 0.085, math.cos(a) * (Rg - 0.06), math.sin(a) * (Rg - 0.06)))) @ Matrix.Rotation(a - math.pi / 2, 4, 'X')
+    for k in range(4):   # four sails: a stock through the poll end, a lattice of sail bars and hemlaths, the cloth spread on it
+      a = math.pi / 4 + k * math.pi / 2; u = V3((0, math.cos(a), math.sin(a))); v = V3((0, -math.sin(a), math.cos(a)))
+      bar(V3((0.12, 0, 0)) + u * 0.25, V3((0.12, 0, 0)) + u * Rs_, 0.07, 'oak', sides=8)   # the whip
+      r0 = 1.1; wl, wt = 0.42, 0.95   # leading and trailing widths
+      for s_ in (-wl, wt):   # hemlath (trailing edge) and leading board along the sail
+        bar(V3((0.2, 0, 0)) + u * r0 + v * s_, V3((0.2, 0, 0)) + u * (Rs_ - 0.05) + v * s_, 0.025, 'pine', sides=6)
+      nb_ = int((Rs_ - r0) / 0.45)
+      for j in range(nb_ + 1):   # sail bars across through the whip
+        r_ = r0 + j * (Rs_ - 0.05 - r0) / nb_; bar(V3((0.2, 0, 0)) + u * r_ - v * wl, V3((0.2, 0, 0)) + u * r_ + v * wt, 0.02, 'pine', sides=6)
+      # cloth over the trailing lattice (spread for work), a thin sheet just in front of the bars
+      ccen = V3((0.245, 0, 0)) + u * ((r0 + Rs_ - 0.05) / 2) + v * (wt / 2 + 0.03)
+      panel(V3((0, 0, 0)), (0.008, wt - 0.08, Rs_ - 0.05 - r0 - 0.06), cloth, bevel=0.1).matrix_world = Matrix.Translation(ccen) @ Matrix.Rotation(a - math.pi / 2, 4, 'X')
+  built(shaft_parts)
+  # trestle: piers, crosstrees (lower along x, upper along y), quarter bars, main post
+  for (px, py, h_) in ((rpier, 0, 0.6), (-rpier, 0, 0.6), (0, rpier, 0.9), (0, -rpier, 0.9)):
+    stone((px, py, 0.0), (0.6, 0.6, h_), yaw=rnd.uniform(-0.1, 0.1))
+  Lct = 2 * rpier + 0.25
+  panel(V3((0, 0, 0.6 + 0.15)), (Lct, 0.3, 0.3), 'oak', bevel=0.1)
+  panel(V3((0, 0, 0.9 + 0.15)), (0.3, Lct, 0.3), 'oak', bevel=0.1)
+  tube([V3((0, 0, 1.2)), V3((0, 0, (1.2 + zpt) / 2)), V3((0, 0, zpt))], rp, 'oak_log', taper=0.08, seg=16, wide=1.0, tall=1.0)
+  for (dx, dy, zc_) in ((1, 0, 0.9), (-1, 0, 0.9), (0, 1, 1.2), (0, -1, 1.2)):
+    bar(V3((dx * (rpier - 0.35), dy * (rpier - 0.35), zc_ - 0.02)), V3((dx * (rp - 0.02), dy * (rp - 0.02), F['quarter_top_z'])), 0.1, 'oak', sides=8)
+  # the body: sills, floor round the post, crowntree on the post top, corner posts, weatherboards, roof, breast beam
+  zs = zf - 0.2
+  for sy in (-1, 1): panel(V3((0, sy * (By - 0.1), zs + 0.1)), (2 * Bx, 0.2, 0.2), 'oak', bevel=0.08)
+  c_ = rp + 0.06; h_ = c_ + 0.02   # spout floor in four boards round a square hole the post rises through
+  for (x0_, x1_, y0_, y1_) in ((-Bx, -h_, -By, By), (h_, Bx, -By, By), (-h_, h_, -By, -h_), (-h_, h_, h_, By)):
+    panel(V3(((x0_ + x1_) / 2, (y0_ + y1_) / 2, zf - 0.03)), (x1_ - x0_ - 0.004, y1_ - y0_ - 0.004, 0.06), 'pine', bevel=0.05)
+  panel(V3((0, 0, zpt + 0.175)), (0.4, 2 * By - 0.04, 0.35), 'oak', bevel=0.08)   # crowntree resting on the post top
+  for sx in (-1, 1):
+    for sy in (-1, 1): bar(V3((sx * (Bx - 0.06), sy * (By - 0.06), zs)), V3((sx * (Bx - 0.06), sy * (By - 0.06), ze)), 0.07, 'oak', sides=8)
+  zsf = F['stone_floor_z']
+  sf = panel(V3((0, 0, zsf - 0.03)), (2 * Bx - 0.1, 2 * By - 0.1, 0.06), 'pine', bevel=0.05)
+  nb = int((ze - zs) / 0.22)
+  for i in range(nb):   # weatherboards, each lapping the one below
+    z0 = zs + i * (ze - zs) / nb; zc = z0 + (ze - zs) / nb / 2 + 0.01; hb = (ze - zs) / nb + 0.03
+    for sy in (-1, 1): panel(V3((0, sy * (By + 0.012 + (i % 2) * 0.004), zc)), (2 * Bx + 0.03, 0.022, hb), 'pine', bevel=0.1)
+    if zc + hb / 2 < F['breast_z'] - 0.16: panel(V3((Bx + 0.012, 0, zc)), (0.022, 2 * By + 0.03, hb), 'pine', bevel=0.1)
+    yd0, yd1 = F['door_y'] - 0.35, F['door_y'] + 0.35   # the back door at the ladder's head
+    if zc - hb / 2 > zf + 1.85:
+      panel(V3((-Bx - 0.012, 0, zc)), (0.022, 2 * By + 0.03, hb), 'pine', bevel=0.1)
+    else:
+      for (ya, yb) in ((-By - 0.015, yd0), (yd1, By + 0.015)):
+        panel(V3((-Bx - 0.012, (ya + yb) / 2, zc)), (0.022, yb - ya, hb), 'pine', bevel=0.1)
+  panel(V3((-Bx - 0.005, F['door_y'], zf + 0.93)), (0.035, 0.66, 1.84), 'oak', bevel=0.1)   # the back door, shut
+  bb_ = panel(V3((Bx - 0.05, 0, F['breast_z'])), (0.3, 2 * By + 0.03, 0.32), 'oak', bevel=0.08)   # breast beam carries the neck bearing
+  pn = M_sh @ V3((xl_front - 0.05, 0, 0)); pb = M_sh @ V3((xl_front + 0.35, 0, 0)); p0_ = M_sh @ V3((xl_front - 0.45, 0, 0))
+  bore(bb_, p0_, pb, rsh + 0.025)   # wider than the sails' shaft region (a bore inside it gets carried round)
+  for z_ in (F['breast_z'] + 0.16, ):   # boards above the breast beam up to the eaves
+    hb = ze - z_; panel(V3((Bx + 0.012, 0, z_ + hb / 2)), (0.022, 2 * By + 0.03, hb), 'pine', bevel=0.1) if hb > 0.04 else None
+  panel(V3((-0.9, 0, zh - (xh + 0.9) * math.tan(tilt) - rsh - 0.09)), (0.26, 0.7, 0.14), 'oak', bevel=0.1)   # tail bearing block under the shaft's tail
+  rise = zr - ze; slope = math.atan2(rise, By)
+  for sy in (-1, 1):   # the roof: boarded, curved look from two pitches, overhanging the gables
+    panel(V3((0, 0, 0)), (2 * Bx + 0.3, math.hypot(By, rise) + 0.12, 0.04), 'pine', bevel=0.1).matrix_world = Matrix.Translation(V3((0, sy * By / 2, ze + rise / 2 + 0.03))) @ Matrix.Rotation(-sy * slope, 4, 'X')
+  for sx in (-1, 1):   # gable triangles
+    bm = bmesh.new(); vs = [bm.verts.new(V3((sx * Bx + dx, y_, z_))) for dx in (-0.011, 0.011) for (y_, z_) in ((-By, ze), (By, ze), (0, zr))]
+    bm.faces.new(vs[0:3][::-1]); bm.faces.new(vs[3:6])
+    for i in range(3): bm.faces.new((vs[i], vs[(i + 1) % 3], vs[3 + (i + 1) % 3], vs[3 + i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('gable'); bm.to_mesh(me); bm.free()
+    go = bpy.data.objects.new('gable', me); bpy.context.collection.objects.link(go); me.uv_layers.new(); log_uv(go); finish(go, 'pine')
+  # stones: bed stone on the stone floor, the runner on it, a vat round them; lantern stone nut on the spindle up to the cogs
+  Cb = M_sh @ V3((xl_w - 0.085, 0, -(Rg - 0.06)))   # the bottom cog's centre (bottom of the brake wheel)
+  xn = Cb.x - 0.015 - rl; zl0, zl1 = Cb.z - 0.18, Cb.z + 0.14; Rst = F['stone_r']; ts = 0.16; zb0 = zsf
+  for (z0, mt) in ((zb0, 'granite_b'), (zb0 + ts + 0.008, 'granite_c')):
+    jitter(annulus((xn, 0, z0 + ts / 2), 0.07, Rst, ts, mt, seg=48, axis='z'), 0.003)
+  annulus((xn, 0, zb0 + 0.25), Rst + 0.06, Rst + 0.09, 0.5, 'pine', seg=48, axis='z')   # the vat (tun)
+  ztop_r = zb0 + 2 * ts + 0.008
+  tube([V3((xn, 0, zb0 + 0.005)), V3((xn, 0, (zb0 + zl1) / 2)), V3((xn, 0, zl1 + 0.06))], 0.035, 'oak', taper=0.0, seg=10, wide=1.0, tall=1.0)
+  for z_ in (zl0, zl1): disc(V3((xn, 0, z_)), rl + 0.02, 0.05, 'oak', seg=24)
+  for k in range(nst):
+    a = 2 * math.pi * k / nst; bar(V3((xn + math.cos(a) * rl, math.sin(a) * rl, zl0)), V3((xn + math.cos(a) * rl, math.sin(a) * rl, zl1)), 0.018, 'oak', sides=8)
+  # hopper beside the brake wheel feeding the runner's eye; a meal bin on the spout floor; a brake lever
+  hx, hy = xn - 0.25, -0.55
+  open_vessel(V3((hx, hy, ztop_r + 0.75)), (0.22, 0.22, 0.35), 'pine', wall=0.02)
+  for (dx, dy) in ((-0.2, -0.2), (0.2, -0.2), (-0.2, 0.2), (0.2, 0.2)): bar(V3((hx + dx, hy + dy, zsf)), V3((hx + dx, hy + dy, ztop_r + 0.4)), 0.02, 'pine', sides=6)
+  grain = _mat('grain', None, 'brown_mud_02', 10.0, target=(0.33, 0.25, 0.13), contrast=0.5)
+  disc(V3((hx, hy, ztop_r + 0.75 - 0.12)), 0.2, 0.02, grain, seg=24)
+  open_vessel(V3((xn - 0.2, 0.6, zf + 0.55)), (0.25, 0.25, 0.5), 'pine', wall=0.02)   # meal bin under the spout
+  bar(V3((Bx - 0.4, -By + 0.15, zsf + 1.0)), V3((-0.3, -By + 0.15, zsf + 1.2)), 0.03, 'oak', sides=8)   # brake lever along the side wall
+  # ladder from the back door down past the trestle to the ground (its foot hoisted a little to turn the mill)
+  yd = F['door_y']; xa, za = -Bx - 0.05, zf; xb, zb = -Bx - 0.05 - F['ladder_run'], F['ladder_foot_z']
+  for sy in (-1, 1): bar(V3((xa, yd + sy * 0.33, za)), V3((xb, yd + sy * 0.33, zb)), 0.045, 'oak', sides=8)
+  nst_ = int(math.hypot(xa - xb, za - zb) / 0.3)
+  for j in range(1, nst_):
+    t_ = j / nst_; panel(V3((xa + (xb - xa) * t_, yd, za + (zb - za) * t_)), (0.22, 0.6, 0.04), 'oak', bevel=0.1)
+  # tail pole: from the body's back sill down and out, a bar across its end to push on
+  xt1, zt1 = -Bx - F['tail_run'], F['tail_end_z']
+  bar(V3((-Bx + 0.05, 0, zs - 0.05)), V3((xt1, 0, zt1)), 0.11, 'oak', sides=10)
+  bar(V3((xt1 + 0.1, -0.45, zt1 + 0.05)), V3((xt1 + 0.1, 0.45, zt1 + 0.05)), 0.04, 'oak', sides=8)
+  # movers. Stones first (thin stave regions take the staves before the sails' cog region), then the sails, then the body
+  st_regs = [cyl_r((xn + math.cos(2 * math.pi * k / nst) * rl, math.sin(2 * math.pi * k / nst) * rl, zl0 - 0.01), (xn + math.cos(2 * math.pi * k / nst) * rl, math.sin(2 * math.pi * k / nst) * rl, zl1 + 0.01), 0.03) for k in range(nst)]
+  st_regs += [cyl_r((xn, 0, z_ - 0.03), (xn, 0, z_ + 0.03), rl + 0.04) for z_ in (zl0, zl1)]
+  mover('stones', 'rotate', (0, 0, 1), (xn, 0, 0), st_regs + [cyl_r((xn, 0, zb0 + ts + 0.004), (xn, 0, ztop_r + 0.02), Rst + 0.02), cyl_r((xn, 0, zb0 - 0.04), (xn, 0, zl1 + 0.1), 0.045)],
+        'grind', reach_from='grind', journal_r=0.035, lantern_r=rl, staves=nst, stone_r=Rst, stone_t=ts)
+  ax = V3((math.cos(tilt), 0, math.sin(tilt))); P0 = M_sh @ V3((xl_tail - 0.05, 0, 0)); Pw0 = M_sh @ V3((xl_w - 0.15, 0, 0)); Pw1 = M_sh @ V3((xl_w + 0.06, 0, 0))
+  Pf0 = M_sh @ V3((xl_front + 0.06, 0, 0)); Pf1 = M_sh @ V3((0.5, 0, 0))
+  mover('sails', 'rotate', tuple(ax), (xh, 0, zh), [cyl_r(P0, Pf1, rsh + 0.015), cyl_r(Pw0, Pw1, Rg + 0.03), cyl_r(Pf0, Pf1, Rs_ + 0.1)],
+        'work', reach_from='tail', journal_r=rsh, sail_r=Rs_, cogs=ncog, brake_r=Rg)
+  zt_ = zpt - 0.01
+  body = [box_r((-Bx - 0.35, -By - 0.35, zt_), (Bx + 0.35, By + 0.35, zr + 0.3))]   # roof eaves overhang 0.15
+  for (lo_, hi_) in (((-Bx - 0.1, -By - 0.1), (-c_, By + 0.1)), ((c_, -By - 0.1), (Bx + 0.1, By + 0.1)), ((-c_, -By - 0.1), (c_, -c_)), ((-c_, c_), (c_, By + 0.1))):
+    body.append(box_r((lo_[0], lo_[1], zs - 0.1), (hi_[0], hi_[1], zt_)))
+  rr = F['tail_run'] + 0.5
+  body += [box_r((-Bx - rr, -0.7, 0.0), (-rpier - 0.45, yd + 0.5, zs + 0.1)), box_r((-rpier - 0.45, -0.7, 1.6), (-Bx + 0.1, yd + 0.5, zs + 0.1))]   # above the -x quarter bar (z <= 1.55 here)
+  mover('body', 'rotate', (0, 0, 1), (0, 0, 0), body, 'turn', reach_from='tail', journal_r=rp)
+  feat('tail_pole', 'control', V3((xt1 + 0.1, 0.3, zt1 + 0.05)), reach_from='tail', tags=['tail_pole'], does='push the tail pole round to turn the body and sails into the wind')
+  u_ = V3((0, math.cos(math.radians(225)), math.sin(math.radians(225))))
+  feat('sails', 'control', M_sh @ (V3((0.2, 0, 0)) + u_ * 3.0), tags=['sails'], does='four common sails: cloth spread for a light wind, reefed or stripped in a gale')
+  feat('stones', 'control', V3((xn, 0, ztop_r)), reach_from='grind', tags=['millstones'], does='the runner grinds grain fed from the hopper into meal')
+  feat('hopper', 'control', V3((hx, hy, ztop_r + 0.6)), reach_from='grind', tags=['hopper'], does='holds grain that trickles into the runner\'s eye')
+  feat('brake', 'control', V3((xn - 0.4, -By + 0.18, zsf + 1.1)), reach_from='grind', tags=['brake'], does='the brake lever closes the band on the brake wheel to stop the sails')
+  feat('door', 'openable', V3((-Bx, yd, zf + 0.9)), hinge=[0, 0, 1], reach_from='ladder', tags=['door'], does='the back door at the ladder\'s head')
+  USE.append(('tail', xt1 - 0.4, 0.0, 0.0)); USE.append(('grind', xn - 0.65, -0.35, zsf)); USE.append(('ladder', -Bx - 0.45, yd, zf - 0.35))   # on the ladder's head, at the door
+  print('WORKS_POSTMILL sails R %.1f hub z %.1f, body %.1f x %.1f, brake %d cogs, nut %d staves' % (Rs_, zh, 2 * Bx, 2 * By, ncog, nst))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -989,7 +1129,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400}
+       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

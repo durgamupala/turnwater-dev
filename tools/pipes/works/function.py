@@ -423,7 +423,43 @@ def sett_road(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road}
+def post_mill(m, spec):
+  """m: sail_r, hub_z, clear_m, cogs, staves, brake_r, lantern_r, mass_total_kg, mass_turning_kg, pier_r, body_area_m2,
+  body_z, sail_frames_m2, post_r, tail_arm_m, quarter_top_z, post_top_z. The machines engine gives the wind's power on
+  the sails and the gear train; the stones' meal is power over grinding energy. In a gale with the cloth off the mill
+  must not overturn on its piers; the tail pole must turn the body against crowntree friction; the post must carry it."""
+  S, P, _ = engines(); import importlib; Mc = importlib.import_module('engines.machines'); g = P.g0; Wn = ST['wind']
+  R = m['sail_r']; v = spec.get('work_wind_ms', Wn['work_wind_ms']); wp = Mc.wind_power(v, R, 'sail_windmill')
+  rpm = Wn['tsr_common_sails'] * v / (2 * math.pi * R) * 60; gt = Mc.gear_train([(m['cogs'], m['staves'])]); rpm_s = rpm * gt['speed_ratio']
+  P_st = wp['shaft_W'] * gt['efficiency']; meal = P_st / ST['milling']['grind_wh_per_kg']; tip = rpm * 2 * math.pi * R / 60
+  rho = P.air_density(288.15); q = 0.5 * rho * Wn['storm_ms'] ** 2
+  Fb = q * Wn['cd_body'] * m['body_area_m2']; Fs = q * Wn['cd_frame'] * m['sail_frames_m2'] * Wn['frame_solidity']
+  Mo = Fb * m['body_z'] + Fs * m['hub_z']; edge = m['pier_r'] / math.sqrt(2); Mr = m['mass_total_kg'] * g * edge
+  Tf = ST['friction']['wood_on_wood_dry']['mu'] * m['mass_turning_kg'] * g * (2 / 3) * m['post_r']; Ft = Tf / max(m['tail_arm_m'], 1e-6)
+  people = math.ceil(Ft / Wn['push_sustained_n'])
+  Mp = Fb * (m['body_z'] - m['quarter_top_z']) + Fs * (m['hub_z'] - m['quarter_top_z']); sig_p = S.bending_stress(Mp, m['post_r'], math.pi * m['post_r'] ** 4 / 4)
+  allow_p = ST['materials']['oak']['mor_pa'] / ST['safety_factor']['natural_round_timber']
+  p_cog = 2 * math.pi * (m['brake_r'] - 0.06) / m['cogs']; p_st = 2 * math.pi * m['lantern_r'] / m['staves']
+  f = {'how': 'grinds', 'engine': 'machines.wind_power(sail_windmill)/gear_train/check_no_free_work, physics.air_density/g0, structures.bending_stress',
+       'work_wind_ms': v, 'wind_in_w': round(wp['in_wind_W']), 'sails_shaft_w': round(wp['shaft_W']), 'sails_rpm': round(rpm, 1), 'tip_speed_m_s': round(tip, 1),
+       'gear_ratio': round(gt['speed_ratio'], 2), 'stone_rpm': round(rpm_s), 'power_at_stones_w': round(P_st), 'meal_kg_per_h': round(meal, 1),
+       'gale_ms': Wn['storm_ms'], 'overturn_sf': round(Mr / max(Mo, 1e-9), 2), 'mass_kg': round(m['mass_total_kg']), 'turning_kg': round(m['mass_turning_kg']),
+       'tail_push_n': round(Ft), 'people_to_turn': people, 'post_stress_mpa': round(sig_p / 1e6, 2), 'post_allow_mpa': round(allow_p / 1e6, 2),
+       'sail_clearance_m': round(m['clear_m'], 2), 'cog_pitch_m': round(p_cog, 3), 'stave_pitch_m': round(p_st, 3)}
+  iss = []
+  if not Mc.check_no_free_work(wp['in_wind_W'], P_st): iss.append('the stones would get more power than the wind gives')
+  if not 60 <= rpm_s <= 160: iss.append('stones turn at %.0f rpm (60-160 grinds)' % rpm_s)
+  if meal < spec.get('meal_min_kg_h', 15): iss.append('only %.0f kg of meal an hour' % meal)
+  if tip > Wn['tip_speed_max_m_s']: iss.append('sail tips at %.0f m/s' % tip)
+  if Mr / max(Mo, 1e-9) < 1.5: iss.append('overturns in a %d m/s gale: safety %.2f (need 1.5)' % (Wn['storm_ms'], Mr / Mo))
+  if people > 3: iss.append('turning needs %d people on the tail pole (%.0f N)' % (people, Ft))
+  if sig_p > allow_p: iss.append('main post overstressed in a gale: %.1f MPa (allow %.1f)' % (sig_p / 1e6, allow_p / 1e6))
+  if m['clear_m'] < Wn['clear_min_m']: iss.append('sail tips pass %.2f m over the ground (need %.1f)' % (m['clear_m'], Wn['clear_min_m']))
+  if abs(p_cog / p_st - 1) > 0.1: iss.append('cog pitch %.3f m vs stave pitch %.3f m: the gears do not mesh' % (p_cog, p_st))
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

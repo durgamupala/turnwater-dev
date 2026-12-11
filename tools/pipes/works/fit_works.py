@@ -384,6 +384,20 @@ try:
     # a lip is a step between neighbouring sett tops: count jumps over 3 mm only where the ray stayed on top faces
     m = {'crown_z': crown, 'channel_z': chan, 'half_w': Wh - 0.08, 'kerb_top': kt, 'footway_near': fn_, 'footway_far': ff_, 'footway_w': wf - 0.16,
          'max_gap_m': max(gaps), 'max_step_m': sorted(steps_)[int(len(steps_) * 0.995)] if steps_ else 0.0, 'sett_d': F['sett_d'] * ks, 'base_t': F['base_t'] * ks}
+  if form == 'post_mill':
+    sm_ = next(x for x in side['movers'] if x['name'] == 'sails'); st_ = next(x for x in side['movers'] if x['name'] == 'stones'); bm_ = next(x for x in side['movers'] if x['name'] == 'body')
+    ax_ = V3(sm_['axis']).normalized(); pv = P_(sm_['pivot']); so = movers['sails'][0]
+    R_ = max((((so.matrix_world @ v.co) - pv) - ax_ * ((so.matrix_world @ v.co) - pv).dot(ax_)).length for v in so.data.vertices)
+    def low_(p):   # lowest z this point reaches turning round the shaft: its circle's centre minus r x the axis' horizontal share
+      d_ = p - pv; c_ = pv + ax_ * d_.dot(ax_); return c_.z - (p - c_).length * math.sqrt(max(0.0, 1 - ax_.z ** 2))
+    zlow = min(low_(so.matrix_world @ v.co) for v in so.data.vertices)
+    kg_s = mesh_kg_I(so, sm_['axis'], sm_)[0]; kg_st = mesh_kg_I(movers['stones'][0], st_['axis'], st_)[0]; kg_b = mesh_kg_I(movers['body'][0], bm_['axis'], bm_)[0]
+    tl = next((f for f in feat_rep if f['name'] == 'tail_pole'), None); ctr = P_(bm_['pivot'])
+    Bl, zs_, zr_ = F['body_l'] * ks, (F['floor_z'] - 0.2) * ks, F['ridge_z'] * ks
+    m = {'sail_r': R_, 'hub_z': pv.z, 'clear_m': zlow, 'cogs': sm_['cogs'], 'staves': st_['staves'], 'brake_r': sm_['brake_r'] * ks, 'lantern_r': st_['lantern_r'] * ks,
+         'mass_total_kg': mass, 'mass_turning_kg': kg_s + kg_st + kg_b, 'pier_r': F['pier_r'] * ks, 'body_area_m2': Bl * (zr_ - zs_) * 0.9, 'body_z': (zs_ + zr_) / 2,
+         'sail_frames_m2': 4 * (R_ - 1.1 * ks) * (0.42 + 0.95) * ks, 'post_r': F['post_r'] * ks, 'quarter_top_z': F['quarter_top_z'] * ks, 'post_top_z': F['post_top_z'] * ks,
+         'tail_arm_m': (V3((tl['pos_m'][0], tl['pos_m'][1], 0)) - V3((ctr.x, ctr.y, 0))).length if tl else 0.0}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -393,7 +407,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'cart': ['drive', 'ride', 'roll'], 'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'tail': ['turn', 'push'], 'ladder': ['climb', 'enter'], 'cart': ['drive', 'ride', 'roll'], 'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

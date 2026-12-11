@@ -1,0 +1,83 @@
+{
+ "id": "era4_post_mill",
+ "name": "post windmill with common sails",
+ "size": 11.5,
+ "tris": 250000,
+ "prompt": "an old post windmill: a tall weatherboarded wooden body standing on a single great oak post over a trestle of crossed beams on brick piers, four lattice sails with canvas spread, a long tail pole and a ladder at the back, open countryside",
+ "avoid": [
+  "tower mill",
+  "brick tower",
+  "metal blades",
+  "modern wind turbine",
+  "paint",
+  "a toy"
+ ],
+ "photo": {
+  "query": "post mill windmill | wooden post mill sails",
+  "control_query": "old wooden pier",
+  "control_scan": "modular_wooden_pier"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "industry",
+  "item_type": "windmill",
+  "form": "post_mill",
+  "bbox_m": [
+   8.91,
+   9.09,
+   11.53
+  ],
+  "sail_r": 5.5,
+  "hub_z": 7.0,
+  "shaft_tilt_deg": 8.0,
+  "hub_x": 2.0,
+  "brake_x": 0.6,
+  "brake_r": 0.8,
+  "cogs": 40,
+  "staves": 9,
+  "lantern_r": 0.16,
+  "body_l": 3.2,
+  "body_w": 2.4,
+  "floor_z": 3.0,
+  "eaves_z": 7.0,
+  "ridge_z": 7.9,
+  "post_r": 0.25,
+  "post_top_z": 4.25,
+  "pier_r": 2.7,
+  "shaft_r": 0.1,
+  "quarter_top_z": 2.3,
+  "stone_floor_z": 5.3,
+  "breast_z": 6.94,
+  "door_y": 0.7,
+  "stone_r": 0.5,
+  "ladder_run": 3.2,
+  "ladder_foot_z": 0.35,
+  "tail_run": 4.2,
+  "tail_end_z": 0.75,
+  "work_wind_ms": 7.0,
+  "wood": "oak",
+  "density": 750,
+  "mass_kg": 12000.0,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  }
+ },
+ "engine": {
+  "need": "grinding",
+  "kind": "windmill",
+  "name": "post mill",
+  "materials": {
+   "oak": {
+    "cells": 4,
+    "density": 750
+   },
+   "granite": {
+    "cells": 1,
+    "density": 2700
+   }
+  }
+ }
+}
