@@ -295,7 +295,7 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     # sides and rim, never on the worn grinding surface; detail is gated now (photo_ref centre_detail)
     for v in slab.data.vertices:
       v.co += v.normal * (_nz.noise(v.co * 90 + Vector((SEED, 3, 1))) * 0.0025 + _nz.noise(v.co * 25 + Vector((1, SEED, 5))) * 0.004)
-    stone = grade(pbr('quernstone', os.environ.get('QUERN_STONE', 'rock_04'), '2k'), 0.5, (0.96, 0.93, 0.9)); lich = grade(pbr('quernlichen', 'mossy_rock', '2k'), 0.3, (0.95, 0.97, 0.9))   # props24: rock_04 read yellow, lichen painted-green; real querns are grey-pink granite with pale crusts
+    stone = grade(pbr('quernstone', os.environ.get('QUERN_STONE', 'rock_04'), '2k'), 0.5, (0.84, 0.81, 0.78))   # qlab6: realness matched the boulder control (-3.39 vs -3.42) but centre luma z +1.6: a touch darker; lich = grade(pbr('quernlichen', 'mossy_rock', '2k'), 0.3, (0.95, 0.97, 0.9))   # props24: rock_04 read yellow, lichen painted-green; real querns are grey-pink granite with pale crusts
     slab.data.materials.append(stone); slab.data.materials.append(lich)
     for f in slab.data.polygons:
       c_ = f.center; u = c_.x / (Lq / 2); w = c_.y / (Wq / 2); worn = c_.z > 0 and (1 - u * u * 0.8 - (w / 0.85) ** 2) > 0.05
@@ -326,7 +326,7 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
         if dd.length < Rs: v.co = cen + dd.normalized() * Rs
     fn.data.update()
     flint_in = soften(pbr('flintcore', 'dark_rock', '1k'), 1.0, (0.8, 0.82, 0.88)); flint_in.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.38
-    cortex = soften(pbr('flintcortex', 'rock_boulder_dry', '1k'), 0.8, (0.55, 0.5, 0.42))
+    cortex = soften(pbr('nodulecrust', 'rock_boulder_dry', '1k'), 0.8, (0.55, 0.5, 0.42))
     fn.data.materials.append(cortex); fn.data.materials.append(flint_in)
     for f in fn.data.polygons:
       if any(f.center.dot(n_) > d_ - 0.0015 for n_, d_ in cuts): f.material_index = 1
@@ -395,16 +395,16 @@ elif RECIPE == 'coil_pot':
     for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.35, l.vert.co.y / 0.35)
   bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.normal_update()
   clay = grade(pbr('pot_clay', os.environ.get('POT_CLAY', 'clay_plaster'), '2k'), 0.45, (0.66, 0.53, 0.42))   # coarse brown earthenware
-  soot = grade(pbr('pot_soot', os.environ.get('POT_CLAY', 'clay_plaster'), '2k'), 0.35, (0.36, 0.31, 0.27))  # fire clouding
-  smoke = grade(pbr('pot_smoke', os.environ.get('POT_CLAY', 'clay_plaster'), '2k'), 0.4, (0.5, 0.42, 0.35))  # its soft edge
-  for m_ in (clay, soot, smoke): m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.85
+  c0_, c1_ = (0.66, 0.53, 0.42), (0.36, 0.31, 0.27)   # clay -> fire-cloud soot, 6 steps (3 hard bands read as painted blocks, pot1)
+  NSOOT = 6; pmats = [clay] + [grade(pbr('pot_cloud%d' % i, os.environ.get('POT_CLAY', 'clay_plaster'), '2k'), 0.45 - 0.1 * i / NSOOT, tuple(a + (b - a) * i / NSOOT for a, b in zip(c0_, c1_))) for i in range(1, NSOOT + 1)]
+  for m_ in pmats: m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.85
   for f in bm.faces:
     c_ = f.calc_center_median(); t = c_.z / Hp; rr = c_.xy.length
     if rr > prof(min(1, max(0, t))) - T * 0.5 and True:
-      sv = _nz.noise(c_ * 9 + Vector((SEED, 4, 4))) + 0.35 * _nz.noise(c_ * 40 + Vector((4, SEED, 1))) + 0.9 * (0.45 - t)
-      f.material_index = 1 if sv > 0.4 else 2 if sv > 0.2 else 0
+      sv = _nz.noise(c_ * 6 + Vector((SEED, 4, 4))) + 0.15 * _nz.noise(c_ * 40 + Vector((4, SEED, 1))) + 0.9 * (0.45 - t)
+      f.material_index = max(0, min(NSOOT, int((sv - 0.05) / 0.5 * NSOOT + rnd.random() * 0.9)))   # dithered soft edge
   me = bpy.data.meshes.new('pot'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('pot', me); sc.collection.objects.link(o)
-  me.materials.append(clay); me.materials.append(soot); me.materials.append(smoke)
+  for m_ in pmats: me.materials.append(m_)
   for f in me.polygons: f.use_smooth = True
   parts.append(o); info['note'] = 'coil pot lathe + coil/finger relief, inner wall, fire clouding; colour from clay scan'
   info['sources'] += [os.environ.get('POT_CLAY', 'clay_plaster')]
@@ -416,18 +416,18 @@ elif RECIPE == 'water_skin':
   bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=40, radius=0.5)
   for v in bm.verts:
     c = v.co.copy(); x = c.x
-    sag = 1 - 0.18 * max(0.0, -c.z * 2) ** 2                       # full of water: flattens where it lies
+    sag = 1 + 0.12 * max(0.0, -c.z * 2) ** 2 - 0.1 * max(0.0, c.z * 2)       # full of water: spreads where it lies, slumps on top                       # full of water: flattens where it lies
     neck = 1 - 0.55 * max(0.0, (x - 0.32) / 0.18) ** 1.5           # gathers to the neck at +x
     c.y *= sag * neck; c.z *= neck
-    c *= 1 + 0.07 * _nz.noise(c * 4 + Vector((SEED, 0, 0))) + 0.018 * _nz.noise(c * 22 + Vector((0, SEED, 0))) + 0.03 * max(0.0, x - 0.15) * math.sin(math.atan2(c.z, c.y) * 9 + _nz.noise(c * 6) * 3)   # creases; radial folds where the neck gathers   # creases and stretch
+    c *= 1 + 0.07 * _nz.noise(c * 4 + Vector((SEED, 0, 0))) + 0.03 * _nz.noise(c * 14 + Vector((0, SEED, 0))) + 0.012 * _nz.noise(c * 45 + Vector((SEED, SEED, 0))) + 0.03 * max(0.0, x - 0.15) * math.sin(math.atan2(c.z, c.y) * 9 + _nz.noise(c * 6) * 3)   # creases; radial folds where the neck gathers   # creases and stretch
     v.co = Vector((c.x * L_, c.y * W_, c.z * H_))
     if v.co.z < -H_ * 0.4: v.co.z = -H_ * 0.4 + (v.co.z + H_ * 0.4) * 0.2
   me = bpy.data.meshes.new('skin'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('skin', me); sc.collection.objects.link(o)
   bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
   bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01); bpy.ops.object.mode_set(mode='OBJECT')
   for f in me.polygons: f.use_smooth = True
-  hide = grade(pbr('skin_hide', os.environ.get('SKIN_HIDE', 'brown_leather'), '2k'), 0.85, (0.5, 0.36, 0.25))
-  hide.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.6
+  hide = grade(pbr('skin_hide', os.environ.get('SKIN_HIDE', 'brown_leather'), '2k'), 1.0, (0.4, 0.28, 0.19))   # old oiled goat hide is dark brown (pot1: ours read as smooth tan plastic)
+  hide.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.55
   cordm = grade(pbr('skin_cord', 'rough_wood', '1k'), 0.5, (0.5, 0.42, 0.33))
   me.materials.append(hide)
   for l in me.uv_layers.active.data: l.uv = (l.uv[0] * 1.6, l.uv[1] * 1.6)

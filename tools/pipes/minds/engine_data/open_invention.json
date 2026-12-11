@@ -1,0 +1,1062 @@
+{
+ "about": "Data for the open invention engine (11 December 2026). The laws and the stuff of Veyra are written down here; what Veyra's people make from them is not. No list of inventions lives here: only materials with their measured properties, what heat does to them, how hot a fire can get, and the places people live. Numbers marked 'setting' are game settings, not measurements, and say so.",
+ "checked": "2026-12-11",
+ "sources": {
+  "FPL2010": "Forest Products Laboratory, Wood Handbook (2010), tables 4-3 and 5-1 (strength along the grain, conductivity)",
+  "Whittaker1994": "J. C. Whittaker, Flintknapping: Making and Understanding Stone Tools (1994): conchoidal fracture, edge radius",
+  "Mohs": "Mohs hardness values as listed by the Mineralogical Society of America / mindat.org",
+  "Rice2015": "P. M. Rice, Pottery Analysis: A Sourcebook, 2nd ed. (2015): clay loses its plasticity for good from about 550-600 C; earthenware 600-1000 C stays porous (10-25%); vitrifies from about 1100 C",
+  "Rehder2000": "J. E. Rehder, The Mastery and Uses of Fire in Antiquity (2000): open wood fires 600-850 C, pit and kiln firing 850-1000 C, charcoal with blowpipes or bellows 1100-1300 C",
+  "Boynton1980": "R. S. Boynton, Chemistry and Technology of Lime and Limestone (1980): CaCO3 -> CaO + CO2 at 1 atm above about 825-900 C",
+  "Tylecote1992": "R. F. Tylecote, A History of Metallurgy, 2nd ed. (1992): oxide and carbonate copper ores reduce with charcoal from about 700-800 C; tin from cassiterite about 1000 C; bloomery iron 1100-1300 C",
+  "Henderson2013": "J. Henderson, Ancient Glass (2013): sand with a plant-ash flux melts to glass at about 1000-1100 C",
+  "Baley2002": "C. Baley, Composites A 33 (2002): flax fibre tensile strength 600-2000 MPa",
+  "Hearle1969": "Hearle, Grosberg and Backer, Structural Mechanics of Fibers, Yarns and Fabrics (1969): a twisted staple yarn keeps about 0.3-0.6 of its fibres' strength; untwisted fibres slip apart",
+  "Currey2002": "J. Currey, Bones (2002): cortical bone tensile strength about 130-150 MPa",
+  "Scholander1950": "Scholander et al., Biol. Bull. 99 (1950): fur insulation rises with thickness; still air k about 0.025 W/m K, fur about 0.04",
+  "ISO9920": "ISO 9920 (2007): 1 clo = 0.155 m2 K/W; still-air boundary layer about 0.7 clo",
+  "Carmody2011": "Carmody, Weintraub and Wrangham, PNAS 108 (2011): cooking raises the energy gained from meat and tubers",
+  "Molan1992": "P. C. Molan, Bee World 73 (1992): honey's water activity about 0.6 stops microbes; used on wounds",
+  "WHO2017": "WHO, Guidelines for drinking-water quality (2017): boiling kills water-borne pathogens; safe storage",
+  "Wolf2018": "Wolf et al., Trop. Med. Int. Health (2018), as engines/disease.py: household treatment and safe storage relative risk 0.39",
+  "Bard1985": "Bard, Parsons and Jordan, Standard Potentials in Aqueous Solution (1985)",
+  "Hecht2017": "E. Hecht, Optics, 5th ed. (2017): thin lens, lensmaker's equation",
+  "Kinsler2000": "Kinsler et al., Fundamentals of Acoustics (2000): spherical spreading 6 dB per doubling",
+  "CIBSE2015": "CIBSE Guide A (2015), table 3.38: thatch k about 0.07 W/m K",
+  "Saponification": "fat + potassium hydroxide (lye from wood ash leached in water) -> soap; any organic chemistry text",
+  "Ostrander": "malachite Cu2CO3(OH)2 57% copper by mass; cassiterite SnO2 79% tin; hematite Fe2O3 70% iron (stoichiometry)"
+ },
+ "materials": {
+  "pine": {
+   "kind": "wood",
+   "density": 500,
+   "mohs": 2.0,
+   "fracture": "fibrous",
+   "tensile_MPa": 80,
+   "k": 0.12,
+   "watertight": true,
+   "heatproof": false,
+   "fuel_MJ": 15.5,
+   "ignites_C": 300,
+   "source": [
+    "FPL2010",
+    "matter.json pine"
+   ]
+  },
+  "oak": {
+   "kind": "wood",
+   "density": 750,
+   "mohs": 3.0,
+   "fracture": "fibrous",
+   "tensile_MPa": 100,
+   "k": 0.17,
+   "watertight": true,
+   "heatproof": false,
+   "fuel_MJ": 15.5,
+   "ignites_C": 300,
+   "tannin": true,
+   "source": [
+    "FPL2010",
+    "matter.json oak"
+   ]
+  },
+  "reed": {
+   "kind": "plant",
+   "density": 300,
+   "mohs": 1.5,
+   "fracture": "fibrous",
+   "tensile_MPa": 40,
+   "k": 0.06,
+   "watertight": false,
+   "heatproof": false,
+   "fuel_MJ": 15.0,
+   "hollow": true,
+   "note": "density is the stem with its air; setting from field values 250-350",
+   "source": [
+    "FPL2010"
+   ]
+  },
+  "grass": {
+   "kind": "plant",
+   "density": 100,
+   "mohs": 1.0,
+   "fracture": "fibrous",
+   "tensile_MPa": 10,
+   "k": 0.07,
+   "watertight": false,
+   "heatproof": false,
+   "fuel_MJ": 14.0,
+   "source": [
+    "CIBSE2015"
+   ]
+  },
+  "bast_fibre": {
+   "kind": "fibre",
+   "density": 1450,
+   "mohs": 1.0,
+   "fracture": "fibrous",
+   "tensile_MPa": 700,
+   "k": 0.05,
+   "watertight": false,
+   "heatproof": false,
+   "fuel_MJ": 15.0,
+   "spinnable": true,
+   "source": [
+    "Baley2002"
+   ]
+  },
+  "hide": {
+   "kind": "animal",
+   "density": 1000,
+   "mohs": 1.0,
+   "fracture": "ductile",
+   "tensile_MPa": 20,
+   "k": 0.04,
+   "watertight": true,
+   "heatproof": false,
+   "stretches": true,
+   "rots_days": 10,
+   "note": "k is fur on the hide (2 cm); bare leather 0.16",
+   "source": [
+    "Scholander1950"
+   ]
+  },
+  "bone": {
+   "kind": "animal",
+   "density": 1900,
+   "mohs": 3.5,
+   "fracture": "granular",
+   "tensile_MPa": 130,
+   "k": 0.5,
+   "watertight": true,
+   "heatproof": false,
+   "hollow": true,
+   "source": [
+    "Currey2002"
+   ]
+  },
+  "animal_fat": {
+   "kind": "animal",
+   "density": 900,
+   "mohs": 0.5,
+   "fracture": "plastic",
+   "k": 0.17,
+   "watertight": true,
+   "heatproof": false,
+   "fuel_MJ": 39.0,
+   "melts_C": 45,
+   "source": [
+    "matter.json olive_oil for the burning; tallow 38-40 MJ/kg"
+   ]
+  },
+  "beeswax": {
+   "kind": "animal",
+   "density": 960,
+   "mohs": 0.5,
+   "fracture": "plastic",
+   "k": 0.25,
+   "watertight": true,
+   "heatproof": false,
+   "fuel_MJ": 42.0,
+   "melts_C": 63,
+   "seals": true,
+   "source": [
+    "matter.json paraffin_wax as the burning model"
+   ]
+  },
+  "honey": {
+   "kind": "animal",
+   "density": 1420,
+   "mohs": 0.0,
+   "fracture": "plastic",
+   "watertight": false,
+   "heatproof": false,
+   "water_activity": 0.6,
+   "food_kcal_100g": 304,
+   "source": [
+    "Molan1992"
+   ]
+  },
+  "resin": {
+   "kind": "plant",
+   "density": 1070,
+   "mohs": 1.5,
+   "fracture": "plastic",
+   "k": 0.2,
+   "watertight": true,
+   "heatproof": false,
+   "fuel_MJ": 36.0,
+   "melts_C": 90,
+   "seals": true,
+   "binds": true,
+   "source": [
+    "setting: pine resin 33-40 MJ/kg"
+   ]
+  },
+  "bark": {
+   "kind": "plant",
+   "density": 450,
+   "mohs": 1.5,
+   "fracture": "fibrous",
+   "tensile_MPa": 8,
+   "k": 0.09,
+   "watertight": true,
+   "heatproof": false,
+   "fuel_MJ": 17.0,
+   "tannin": true,
+   "sheet": true,
+   "source": [
+    "FPL2010"
+   ]
+  },
+  "flint": {
+   "kind": "stone",
+   "density": 2600,
+   "mohs": 7.0,
+   "fracture": "conchoidal",
+   "k": 3.0,
+   "watertight": true,
+   "heatproof": true,
+   "sparks_with": "pyrite",
+   "source": [
+    "Whittaker1994",
+    "Mohs"
+   ]
+  },
+  "obsidian": {
+   "kind": "stone",
+   "density": 2400,
+   "mohs": 5.5,
+   "fracture": "conchoidal",
+   "k": 1.3,
+   "watertight": true,
+   "heatproof": true,
+   "transparent": 0.3,
+   "source": [
+    "Whittaker1994",
+    "Mohs"
+   ]
+  },
+  "granite": {
+   "kind": "stone",
+   "density": 2700,
+   "mohs": 6.0,
+   "fracture": "granular",
+   "k": 2.8,
+   "watertight": true,
+   "heatproof": true,
+   "source": [
+    "matter.json granite",
+    "Mohs"
+   ]
+  },
+  "limestone": {
+   "kind": "stone",
+   "density": 2700,
+   "mohs": 3.0,
+   "fracture": "granular",
+   "k": 1.3,
+   "watertight": true,
+   "heatproof": true,
+   "source": [
+    "Boynton1980"
+   ]
+  },
+  "shell": {
+   "kind": "stone",
+   "density": 2700,
+   "mohs": 3.0,
+   "fracture": "granular",
+   "k": 1.3,
+   "watertight": true,
+   "heatproof": true,
+   "lime": true,
+   "source": [
+    "Boynton1980"
+   ]
+  },
+  "clay": {
+   "kind": "earth",
+   "density": 1800,
+   "mohs": 1.0,
+   "fracture": "plastic",
+   "k": 1.0,
+   "watertight": false,
+   "heatproof": false,
+   "mouldable": true,
+   "source": [
+    "Rice2015"
+   ]
+  },
+  "sand": {
+   "kind": "earth",
+   "density": 1600,
+   "mohs": 7.0,
+   "fracture": "granular",
+   "k": 0.3,
+   "watertight": false,
+   "heatproof": true,
+   "melts_C": 1710,
+   "source": [
+    "matter.json quartz_sand"
+   ]
+  },
+  "rock_salt": {
+   "kind": "stone",
+   "density": 2170,
+   "mohs": 2.5,
+   "fracture": "granular",
+   "watertight": false,
+   "heatproof": true,
+   "soluble_g_100g": 36,
+   "preserves": true,
+   "source": [
+    "matter.json salt"
+   ]
+  },
+  "seawater": {
+   "kind": "water",
+   "density": 1025,
+   "salt_share": 0.035,
+   "source": [
+    "matter.json seawater"
+   ]
+  },
+  "ochre": {
+   "kind": "earth",
+   "density": 3000,
+   "mohs": 5.0,
+   "fracture": "granular",
+   "pigment": true,
+   "lasting_years": 30000,
+   "source": [
+    "setting: iron-oxide paint on rock survives tens of thousands of years"
+   ]
+  },
+  "pyrite": {
+   "kind": "stone",
+   "density": 5000,
+   "mohs": 6.5,
+   "fracture": "granular",
+   "sparks_with": "flint",
+   "source": [
+    "Mohs"
+   ]
+  },
+  "malachite": {
+   "kind": "ore",
+   "density": 3900,
+   "mohs": 3.75,
+   "fracture": "granular",
+   "metal": "copper",
+   "metal_share": 0.57,
+   "reduces_C": 750,
+   "pigment": true,
+   "source": [
+    "Tylecote1992",
+    "Ostrander"
+   ]
+  },
+  "cassiterite": {
+   "kind": "ore",
+   "density": 6900,
+   "mohs": 6.5,
+   "fracture": "granular",
+   "metal": "tin",
+   "metal_share": 0.79,
+   "reduces_C": 1000,
+   "source": [
+    "Tylecote1992",
+    "Ostrander"
+   ]
+  },
+  "hematite": {
+   "kind": "ore",
+   "density": 5260,
+   "mohs": 5.5,
+   "fracture": "granular",
+   "metal": "iron",
+   "metal_share": 0.7,
+   "reduces_C": 1150,
+   "pigment": true,
+   "source": [
+    "Tylecote1992",
+    "Ostrander"
+   ]
+  },
+  "lodestone": {
+   "kind": "stone",
+   "density": 5100,
+   "mohs": 6.0,
+   "fracture": "granular",
+   "magnetic": true,
+   "source": [
+    "setting: naturally magnetised magnetite"
+   ]
+  }
+ },
+ "made": {
+  "charcoal": {
+   "kind": "fuel",
+   "density": 300,
+   "mohs": 1.0,
+   "fracture": "granular",
+   "k": 0.08,
+   "fuel_MJ": 29.6,
+   "reducing": true,
+   "source": [
+    "matter.json fuels charcoal"
+   ]
+  },
+  "fired_clay": {
+   "kind": "ceramic",
+   "density": 2000,
+   "mohs": 4.5,
+   "fracture": "granular",
+   "tensile_MPa": 10,
+   "k": 1.0,
+   "watertight": "seeps",
+   "heatproof": true,
+   "porosity": 0.15,
+   "source": [
+    "Rice2015"
+   ]
+  },
+  "stoneware": {
+   "kind": "ceramic",
+   "density": 2300,
+   "mohs": 6.0,
+   "fracture": "conchoidal",
+   "tensile_MPa": 30,
+   "k": 1.5,
+   "watertight": true,
+   "heatproof": true,
+   "porosity": 0.02,
+   "source": [
+    "Rice2015"
+   ]
+  },
+  "quicklime": {
+   "kind": "lime",
+   "density": 3340,
+   "mohs": 3.0,
+   "fracture": "granular",
+   "sets_with_water": true,
+   "source": [
+    "Boynton1980"
+   ]
+  },
+  "lime_mortar": {
+   "kind": "lime",
+   "density": 1800,
+   "mohs": 3.0,
+   "fracture": "granular",
+   "binds_stone": true,
+   "k": 0.9,
+   "watertight": true,
+   "heatproof": true,
+   "source": [
+    "Boynton1980"
+   ]
+  },
+  "copper": {
+   "kind": "metal",
+   "density": 8960,
+   "mohs": 3.0,
+   "fracture": "ductile",
+   "tensile_MPa": 210,
+   "k": 400,
+   "watertight": true,
+   "heatproof": true,
+   "melts_C": 1085,
+   "potential_V": 0.34,
+   "conducts": true,
+   "source": [
+    "matter.json copper",
+    "Bard1985"
+   ]
+  },
+  "tin": {
+   "kind": "metal",
+   "density": 7300,
+   "mohs": 1.5,
+   "fracture": "ductile",
+   "tensile_MPa": 20,
+   "k": 67,
+   "watertight": true,
+   "heatproof": false,
+   "melts_C": 232,
+   "potential_V": -0.14,
+   "conducts": true,
+   "source": [
+    "Bard1985"
+   ]
+  },
+  "bronze": {
+   "kind": "metal",
+   "density": 8800,
+   "mohs": 4.0,
+   "fracture": "ductile",
+   "tensile_MPa": 400,
+   "k": 60,
+   "watertight": true,
+   "heatproof": true,
+   "melts_C": 950,
+   "conducts": true,
+   "source": [
+    "Tylecote1992"
+   ]
+  },
+  "iron": {
+   "kind": "metal",
+   "density": 7870,
+   "mohs": 4.5,
+   "fracture": "ductile",
+   "tensile_MPa": 350,
+   "k": 80,
+   "watertight": true,
+   "heatproof": true,
+   "melts_C": 1538,
+   "potential_V": -0.44,
+   "conducts": true,
+   "magnetisable": true,
+   "source": [
+    "matter.json iron",
+    "Bard1985"
+   ]
+  },
+  "glass": {
+   "kind": "glass",
+   "density": 2500,
+   "mohs": 5.5,
+   "fracture": "conchoidal",
+   "k": 1.0,
+   "watertight": true,
+   "heatproof": true,
+   "transparent": 0.9,
+   "refractive_index": 1.52,
+   "source": [
+    "Henderson2013",
+    "matter.json soda_lime_glass"
+   ]
+  },
+  "salt": {
+   "kind": "salt",
+   "density": 2170,
+   "preserves": true,
+   "soluble_g_100g": 36,
+   "source": [
+    "matter.json salt"
+   ]
+  },
+  "tallow": {
+   "kind": "fuel",
+   "density": 900,
+   "fuel_MJ": 39.0,
+   "melts_C": 45,
+   "watertight": true,
+   "source": [
+    "matter.json"
+   ]
+  },
+  "lye": {
+   "kind": "salt",
+   "density": 1100,
+   "alkaline": true,
+   "source": [
+    "Saponification"
+   ]
+  },
+  "soap": {
+   "kind": "salt",
+   "density": 1050,
+   "cleans": true,
+   "source": [
+    "Saponification"
+   ]
+  },
+  "leather": {
+   "kind": "animal",
+   "density": 900,
+   "tensile_MPa": 25,
+   "k": 0.16,
+   "watertight": true,
+   "stretches": true,
+   "rots_days": 3650,
+   "source": [
+    "setting: bark-tanned leather lasts years"
+   ]
+  },
+  "cord": {
+   "kind": "fibre",
+   "density": 1300,
+   "tensile_MPa": 280,
+   "k": 0.05,
+   "source": [
+    "Hearle1969",
+    "Baley2002"
+   ]
+  }
+ },
+ "heat_changes": [
+  {
+   "from": "wood",
+   "needs": "enclosed",
+   "min_C": 400,
+   "to": "charcoal",
+   "plain": "wood smothered in its own fire becomes a light black fuel that burns hotter",
+   "source": "matter.json fuels; Antal and Gronli 2003"
+  },
+  {
+   "from": "clay",
+   "min_C": 600,
+   "to": "fired_clay",
+   "plain": "wet earth shaped and fired becomes stone that holds its shape",
+   "source": "Rice2015"
+  },
+  {
+   "from": "clay",
+   "min_C": 1100,
+   "to": "stoneware",
+   "plain": "fired hotter still, the earth-stone glasses through and stops sweating water",
+   "source": "Rice2015"
+  },
+  {
+   "from": "limestone",
+   "min_C": 850,
+   "to": "quicklime",
+   "plain": "pale stone burned becomes a powder that hisses and grows hot with water",
+   "source": "Boynton1980"
+  },
+  {
+   "from": "shell",
+   "min_C": 850,
+   "to": "quicklime",
+   "plain": "burned shells give the same hissing powder",
+   "source": "Boynton1980"
+  },
+  {
+   "from": "malachite",
+   "with": "charcoal",
+   "min_C": 750,
+   "to": "copper",
+   "plain": "green stone in a charcoal fire bleeds a red metal that bends instead of breaking",
+   "source": "Tylecote1992"
+  },
+  {
+   "from": "cassiterite",
+   "with": "charcoal",
+   "min_C": 1000,
+   "to": "tin",
+   "plain": "heavy black stone in a very hot charcoal fire gives a soft bright metal",
+   "source": "Tylecote1992"
+  },
+  {
+   "from": "hematite",
+   "with": "charcoal",
+   "min_C": 1150,
+   "to": "iron",
+   "plain": "red stone in the hottest charcoal fire gives a spongy metal that hardens under the hammer",
+   "source": "Tylecote1992"
+  },
+  {
+   "from": "copper",
+   "with": "tin",
+   "min_C": 1085,
+   "to": "bronze",
+   "plain": "two metals melted together make one harder than either",
+   "source": "Tylecote1992"
+  },
+  {
+   "from": "sand",
+   "with": "plant_ash",
+   "min_C": 1050,
+   "to": "glass",
+   "plain": "sand with ash melts into stone you can see through",
+   "source": "Henderson2013"
+  },
+  {
+   "from": "animal_fat",
+   "min_C": 60,
+   "to": "tallow",
+   "plain": "fat melted and poured off keeps and burns clean",
+   "source": "matter.json"
+  },
+  {
+   "from": "seawater",
+   "min_C": 100,
+   "to": "salt",
+   "plain": "sea water boiled away leaves salt",
+   "source": "matter.json seawater"
+  },
+  {
+   "from": "plant_ash",
+   "with": "water",
+   "min_C": 20,
+   "to": "lye",
+   "plain": "water run through ash comes out slippery and bites the skin",
+   "source": "Saponification"
+  },
+  {
+   "from": "lye",
+   "with": "animal_fat",
+   "min_C": 70,
+   "to": "soap",
+   "plain": "the slippery water boiled with fat becomes a cake that lifts dirt",
+   "source": "Saponification"
+  },
+  {
+   "from": "quicklime",
+   "with": "sand",
+   "min_C": 0,
+   "to": "lime_mortar",
+   "plain": "the hissing powder mixed with sand and water sets hard between stones",
+   "source": "Boynton1980"
+  }
+ ],
+ "fire_setups": {
+  "about": "Highest working temperature (C) of a fire by how it is built, from Rehder2000's measured ranges (the top of each range). The people get each by making it: walls around a fire are an enclosure they build; forced air needs a tube or a bag and a tube.",
+  "wood|open": 800,
+  "wood|enclosed": 1000,
+  "wood|enclosed|forced": 1050,
+  "charcoal|open": 900,
+  "charcoal|enclosed": 1100,
+  "charcoal|enclosed|forced": 1300,
+  "fat|open": 800,
+  "dung|open": 700
+ },
+ "fire_start": {
+  "about": "Fire from rubbing: a spinning stick on a board puts power P into a contact of radius a; the surface rises by about P / (pi a k) (Carslaw and Jaeger's disc source on a solid, both sides sharing the heat), held back by the water in the wood (it must be boiled off first). A strike of flint on pyrite throws hot iron-sulphide sparks into dry tinder.",
+  "hand_drill_W": 15,
+  "bow_drill_W": 45,
+  "contact_radius_m": 0.006,
+  "wet_season_moisture": 0.3,
+  "dry_season_moisture": 0.1,
+  "lightning_fires_per_year": {
+   "dry": 0.5,
+   "wet": 0.1
+  }
+ },
+ "body": {
+  "skin_C": 33.0,
+  "area_m2": 1.8,
+  "sleep_W": 84,
+  "air_layer_clo": 0.7,
+  "clo_m2K_W": 0.155,
+  "water_L_day": 3.0,
+  "source": [
+   "ISO9920",
+   "WHO2017"
+  ]
+ },
+ "need_weights": {
+  "food": 3.0,
+  "cold": 3.0,
+  "water": 2.5,
+  "sickness": 2.5,
+  "wounds": 1.5,
+  "danger": 1.5,
+  "dark": 1.0,
+  "loads": 1.0,
+  "reach": 1.0,
+  "crossing": 1.0,
+  "memory": 1.0,
+  "curiosity": 0.5,
+  "about": "setting: how much each gap in a people's life weighs against the others; life and death first",
+  "travel": 1.0,
+  "foresee": 1.0
+ },
+ "places": [
+  {
+   "id": "dry_plain",
+   "name": "The Dry Plain",
+   "xy_km": [
+    0,
+    0
+   ],
+   "coldest_C": 6,
+   "warmest_C": 34,
+   "dry_months": 7,
+   "night_h_winter": 12.5,
+   "wind_ms": 6,
+   "water_km": 9,
+   "river_m": 0,
+   "flat": true,
+   "heavy_loads": 0.7,
+   "predators": 0.6,
+   "people_per_km2": 4,
+   "foods": {
+    "grain_meal": 0.5,
+    "root_tuber": 0.4,
+    "game_meat": 0.7,
+    "pulse_seed": 0.3,
+    "sweet_fruit": 0.1
+   },
+   "pathogens": [
+    "greyfever",
+    "marsh_flux"
+   ],
+   "materials": {
+    "pine": 0.2,
+    "oak": 0.3,
+    "grass": 0.9,
+    "bast_fibre": 0.3,
+    "hide": 0.7,
+    "bone": 0.7,
+    "animal_fat": 0.6,
+    "beeswax": 0.3,
+    "honey": 0.3,
+    "rock_salt": 0.6,
+    "granite": 0.4,
+    "flint": 0.5,
+    "clay": 0.3,
+    "hematite": 0.2,
+    "ochre": 0.5,
+    "pyrite": 0.2
+   },
+   "lat": 22,
+   "height_km": 0.3,
+   "sea_near": "inland",
+   "rain_mm": 350
+  },
+  {
+   "id": "rocky_hill",
+   "name": "Kessel Rise",
+   "xy_km": [
+    140,
+    60
+   ],
+   "coldest_C": -6,
+   "warmest_C": 21,
+   "dry_months": 2,
+   "night_h_winter": 14.5,
+   "wind_ms": 9,
+   "water_km": 1,
+   "river_m": 0,
+   "flat": false,
+   "heavy_loads": 0.3,
+   "predators": 0.5,
+   "people_per_km2": 2,
+   "foods": {
+    "game_meat": 0.6,
+    "herd_milk": 0.3,
+    "leaf_greens": 0.2,
+    "bird_egg": 0.2
+   },
+   "pathogens": [
+    "greyfever"
+   ],
+   "materials": {
+    "granite": 1.0,
+    "pine": 0.4,
+    "grass": 0.5,
+    "hide": 0.7,
+    "bone": 0.6,
+    "animal_fat": 0.6,
+    "malachite": 0.4,
+    "cassiterite": 0.2,
+    "lodestone": 0.2,
+    "limestone": 0.3,
+    "obsidian": 0.3,
+    "resin": 0.4,
+    "ochre": 0.2
+   },
+   "lat": 40,
+   "height_km": 0.9,
+   "sea_near": "inland",
+   "rain_mm": 700
+  },
+  {
+   "id": "forest_flats",
+   "name": "The Low Woods",
+   "xy_km": [
+    80,
+    -70
+   ],
+   "coldest_C": 1,
+   "warmest_C": 26,
+   "dry_months": 3,
+   "night_h_winter": 13.5,
+   "wind_ms": 3,
+   "water_km": 2,
+   "river_m": 40,
+   "flat": true,
+   "heavy_loads": 0.6,
+   "predators": 0.7,
+   "people_per_km2": 6,
+   "foods": {
+    "game_meat": 0.6,
+    "sweet_fruit": 0.5,
+    "root_tuber": 0.5,
+    "leaf_greens": 0.5,
+    "river_fish": 0.4,
+    "bird_egg": 0.3
+   },
+   "pathogens": [
+    "greyfever",
+    "marsh_flux",
+    "shiver_fever"
+   ],
+   "materials": {
+    "pine": 0.8,
+    "oak": 0.9,
+    "bark": 0.9,
+    "resin": 0.7,
+    "bast_fibre": 0.6,
+    "grass": 0.3,
+    "hide": 0.6,
+    "bone": 0.5,
+    "animal_fat": 0.5,
+    "beeswax": 0.4,
+    "honey": 0.5,
+    "clay": 0.5,
+    "flint": 0.2,
+    "granite": 0.2
+   },
+   "lat": 33,
+   "height_km": 0.1,
+   "sea_near": "mixed",
+   "rain_mm": 1100
+  },
+  {
+   "id": "salt_shore",
+   "name": "The Salt Strand",
+   "xy_km": [
+    -90,
+    50
+   ],
+   "coldest_C": 9,
+   "warmest_C": 28,
+   "dry_months": 4,
+   "night_h_winter": 12.0,
+   "wind_ms": 8,
+   "water_km": 6,
+   "river_m": 0,
+   "sea": true,
+   "flat": true,
+   "heavy_loads": 0.4,
+   "predators": 0.3,
+   "people_per_km2": 8,
+   "foods": {
+    "river_fish": 0.8,
+    "bird_egg": 0.4,
+    "leaf_greens": 0.3,
+    "root_tuber": 0.2
+   },
+   "pathogens": [
+    "greyfever",
+    "marsh_flux"
+   ],
+   "materials": {
+    "shell": 1.0,
+    "sand": 0.9,
+    "seawater": 1.0,
+    "reed": 0.4,
+    "grass": 0.6,
+    "bone": 0.5,
+    "animal_fat": 0.4,
+    "clay": 0.4,
+    "pine": 0.2,
+    "obsidian": 0.1,
+    "ochre": 0.3
+   },
+   "lat": 28,
+   "height_km": 0.0,
+   "sea_near": "coast",
+   "rain_mm": 600
+  },
+  {
+   "id": "reed_mere",
+   "name": "The Reedmere",
+   "xy_km": [
+    30,
+    120
+   ],
+   "coldest_C": 3,
+   "warmest_C": 30,
+   "dry_months": 1,
+   "night_h_winter": 13.0,
+   "wind_ms": 4,
+   "water_km": 0.2,
+   "river_m": 300,
+   "flat": true,
+   "heavy_loads": 0.3,
+   "predators": 0.4,
+   "people_per_km2": 10,
+   "foods": {
+    "river_fish": 0.7,
+    "bird_egg": 0.6,
+    "root_tuber": 0.4,
+    "leaf_greens": 0.4,
+    "pulse_seed": 0.2
+   },
+   "pathogens": [
+    "marsh_flux",
+    "shiver_fever",
+    "greyfever"
+   ],
+   "materials": {
+    "reed": 1.0,
+    "clay": 1.0,
+    "grass": 0.6,
+    "bast_fibre": 0.5,
+    "bone": 0.4,
+    "hide": 0.3,
+    "animal_fat": 0.3,
+    "beeswax": 0.3,
+    "honey": 0.2,
+    "oak": 0.2,
+    "limestone": 0.2,
+    "sand": 0.3
+   },
+   "lat": 30,
+   "height_km": 0.0,
+   "sea_near": "mixed",
+   "rain_mm": 1300
+  },
+  {
+   "id": "frost_steppe",
+   "name": "Whitecrown Steppe",
+   "xy_km": [
+    210,
+    150
+   ],
+   "coldest_C": -22,
+   "warmest_C": 14,
+   "dry_months": 0,
+   "night_h_winter": 17.0,
+   "wind_ms": 11,
+   "water_km": 1,
+   "river_m": 20,
+   "flat": true,
+   "heavy_loads": 0.5,
+   "predators": 0.8,
+   "people_per_km2": 1,
+   "foods": {
+    "game_meat": 0.9,
+    "herd_milk": 0.5,
+    "river_fish": 0.2
+   },
+   "pathogens": [
+    "greyfever"
+   ],
+   "materials": {
+    "hide": 1.0,
+    "bone": 0.9,
+    "animal_fat": 0.9,
+    "grass": 0.6,
+    "granite": 0.4,
+    "flint": 0.4,
+    "pine": 0.2,
+    "pyrite": 0.3,
+    "hematite": 0.3,
+    "ochre": 0.2
+   },
+   "lat": 54,
+   "height_km": 0.3,
+   "sea_near": "inland",
+   "rain_mm": 400
+  }
+ ],
+ "places_note": "Each place gives latitude, height, nearness to the sea and rainfall; coldest and warmest month, the winter night and plant growth are worked out by the engines (open_invention.climate). coldest_C, warmest_C and night_h_winter left here are the old settings, kept only to compare. Rainfall and dry months stay settings until a water-cycle grid exists."
+}

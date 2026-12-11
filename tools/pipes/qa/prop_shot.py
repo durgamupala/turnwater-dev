@@ -13,6 +13,7 @@ try:
   sc.cycles.device = 'GPU'
 except Exception: pass
 sc.cycles.samples = 64; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = RES
+sc.cycles.transparent_max_bounces = 64   # dense alpha cut-outs (grass clumps, crowns, wheat) went black past the default 8 layers (animals/plants thread 11 Dec)
 VIEW = os.environ.get('VIEW', 'AgX'); sc.view_settings.view_transform = VIEW; sc.view_settings.look = 'AgX - Medium High Contrast' if VIEW == 'AgX' else 'None'   # VIEW lab: AgX bleaches bright tops (top_check)
 sky = json.load(open(os.path.join(SKY, 'sky.json')))['times'][T]; YAW = math.radians(sky.get('yaw_deg', 0))
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; nt = w.node_tree
@@ -227,7 +228,7 @@ if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' i
     dd_ = float(_np.abs(m0_ / m0_.sum() - _bc).sum())
     if _best is None or dd_ < _best[0]: _best = (dd_, nm_, m0_)
   _bpn = os.path.basename(BP).lower()
-  _byname = 'forest_floor' if 'epping' in _bpn else 'forest_leaves_02' if any(w in _bpn for w in ('forest', 'grove', 'wood')) else 'sparse_grass' if any(w in _bpn for w in ('meadow', 'field', 'grass')) else 'coast_sand_01' if any(w in _bpn for w in ('beach', 'coast', 'sand')) else None
+  _byname = 'forest_floor' if 'epping' in _bpn else 'forest_leaves_02' if any(w in _bpn for w in ('forest', 'grove', 'wood')) else 'sparse_grass' if any(w in _bpn for w in ('meadow', 'field', 'grass')) else 'coast_sand_01' if any(w in _bpn for w in ('beach', 'coast', 'sand')) else 'coast_land_rocks_01' if any(w in _bpn for w in ('wreck', 'rocks', 'cliff', 'rock')) else os.environ.get('GROUND_PATCH_SCAN') or None
   GP = os.environ.get('GROUND_PATCH_TEX', _byname or (_best[1] if _best else 'forest_ground_04')); _tm = _best[2] if _best and _best[1] == GP else None
   cache_ = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), 'ground'); os.makedirs(cache_, exist_ok=True); maps_ = {}; tile_ = 3.0
   try:

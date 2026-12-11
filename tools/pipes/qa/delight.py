@@ -38,6 +38,8 @@ for m in bpy.data.materials:
   bs = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
   if not bs: continue
   mr = {'material': m.name}
+  if m.name.lower().startswith('hw_glass') or bs.inputs['Transmission Weight'].default_value > 0.5:   # real clear glass (Highward): smooth and clear by nature, never floored
+    mr['clear_glass'] = True; rep['materials'].append(mr); continue
   if not METAL_OK:
     for l in list(bs.inputs['Metallic'].links): m.node_tree.links.remove(l)
     bs.inputs['Metallic'].default_value = 0.0; mr['metallic'] = 0.0
@@ -66,22 +68,36 @@ for m in bpy.data.materials:
   lin = srgb2lin(rgb)
   l = lin @ np.array([0.2126, 0.7152, 0.0722]); mx, mn = lin.max(-1), lin.min(-1); sat = (mx - mn) / np.maximum(mx, 1e-4)
   used = (l > 0.003)                                              # atlas gutters are near-black
-  med_l = float(np.median(l[used])); med_s = float(np.median(sat[used]))
-  b0, _, _ = blotch(lin, med_l, med_s)
-  hue = np.median(lin[used & (sat > 0.5 * med_s)] / np.maximum(l[used & (sat > 0.5 * med_s)], 1e-4)[:, None], axis=0)   # typical colour per unit luminance
-  # 1) highlights: pale + bright -> object's hue, brightness capped at 1.3 x median, blended by how strongly it reads as glare
-  glare = np.clip((l / med_l - 1.2) / 0.6, 0, 1) * np.clip((0.7 * med_s - sat) / (0.5 * med_s + 1e-4), 0, 1)
-  lc = np.minimum(l, 1.3 * med_l)
-  if MODE == 'patch':
-    bm = ((l > 1.5 * med_l) & (sat < 0.5 * med_s) & used).astype(np.float64)
-    glare = np.maximum(glare, bm) * np.clip((patches.density(bm) - 0.15) / 0.2, 0, 1)   # only where blotches clump
-    glare = patches.box(glare, 2)
-  lin = lin * (1 - glare[..., None]) + (hue[None, None, :] * lc[..., None]) * glare[..., None]
-  # 2) shading: compress luminance around the median, keep each texel's chroma
-  if MODE != 'patch':
-    l2 = lin @ np.array([0.2126, 0.7152, 0.0722]); lt = med_l * np.power(np.maximum(l2, 1e-5) / med_l, G)
-    lin = np.where(used[..., None], lin * (lt / np.maximum(l2, 1e-5))[..., None], lin)
-  b1, _, _ = blotch(lin, med_l, med_s); _, p0 = patches.measure(srgb2lin(rgb), used); _, p1 = patches.measure(lin, used)
+  # MATID=<png> (crafted multi-material atlases, highward/vehicles): a material-ID map baked by craft.py. Pale is judged
+  # against the texel's OWN material (stainless roof vs dark blue paint is two materials, not a white patch), so the
+  # whole pass runs once per material region. Without it the atlas is one region, as before.
+  regions = [used]
+  if os.environ.get('MATID') and os.path.exists(os.environ['MATID']):
+    _mi = bpy.data.images.load(os.environ['MATID']); _mi.scale(w, h)
+    _q = (np.array(_mi.pixels[:], np.float32).reshape(h, w, 4)[..., :3] * 7 + 0.5).astype(np.int32)
+    _id = _q[..., 0] * 64 + _q[..., 1] * 8 + _q[..., 2]
+    regions = [used & (_id == k) for k in np.unique(_id[used])]; regions = [r_ for r_ in regions if r_.sum() > 64]
+  lin_in = lin.copy(); b0 = b1 = p0 = p1 = 0.0; med_l = float(np.median(l[used])); med_s = float(np.median(sat[used])); gl_all = np.zeros(l.shape)
+  for ru in regions:
+    rl = float(np.median(l[ru])); rs = float(np.median(sat[ru])); u2 = ru & (sat > 0.5 * rs)
+    hue = np.median(lin_in[u2] / np.maximum(l[u2], 1e-4)[:, None], axis=0) if u2.any() else np.median(lin_in[ru] / np.maximum(l[ru], 1e-4)[:, None], axis=0)   # typical colour per unit luminance
+    rb = lambda x_: float((((x_ @ np.array([0.2126, 0.7152, 0.0722])) > 1.5 * rl) & (((x_.max(-1) - x_.min(-1)) / np.maximum(x_.max(-1), 1e-4)) < 0.5 * rs) & ru).sum() / max(1, ru.sum()))   # blotch share within the region
+    b0 = max(b0, rb(lin_in))
+    # 1) highlights: pale + bright -> the region's hue, brightness capped at 1.3 x median, blended by how strongly it reads as glare
+    glare = np.clip((l / rl - 1.2) / 0.6, 0, 1) * np.clip((0.7 * rs - sat) / (0.5 * rs + 1e-4), 0, 1)
+    lc = np.minimum(l, 1.3 * rl)
+    if MODE == 'patch':
+      bm = ((l > 1.5 * rl) & (sat < 0.5 * rs) & ru).astype(np.float64)
+      glare = np.maximum(glare, bm) * np.clip((patches.density(bm) - 0.15) / 0.2, 0, 1)   # only where blotches clump
+      glare = patches.box(glare, 2)
+    glare = glare * ru; gl_all = np.maximum(gl_all, glare)
+    lin = lin * (1 - glare[..., None]) + (hue[None, None, :] * lc[..., None]) * glare[..., None]
+    # 2) shading: compress luminance around the median, keep each texel's chroma
+    if MODE != 'patch':
+      l2 = lin @ np.array([0.2126, 0.7152, 0.0722]); lt = rl * np.power(np.maximum(l2, 1e-5) / rl, G)
+      lin = np.where(ru[..., None], lin * (lt / np.maximum(l2, 1e-5))[..., None], lin)
+    b1 = max(b1, rb(lin)); p0 = max(p0, patches.measure(srgb2lin(rgb), ru)[1]); p1 = max(p1, patches.measure(lin, ru)[1])
+  glare = gl_all
   px[..., :3] = np.clip(lin2srgb(np.clip(lin, 0, 1)), 0, 1); im.pixels[:] = px.ravel()
   im.pack()
   rep['images'].append({'image': im.name, 'material': m.name, 'median_l': round(med_l, 4), 'blotch_before': round(b0, 4), 'blotch_after': round(b1, 4), 'patches_before': round(p0, 4), 'patches_after': round(p1, 4), 'glare_texels': round(float((glare > 0.5).mean()), 4)})

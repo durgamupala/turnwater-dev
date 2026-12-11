@@ -1,0 +1,12 @@
+{
+ "about": "Bodies of Veyra's sky and beyond. Moon angular sizes, albedo, tint, period and maria share come from the engines' clock (agole veyra-engines-1128 tools/veyra/data/clock.json, the same numbers the sky engine draws); sizes and distances follow from them by Kepler's third law around an Earth-mass Veyra (space/physics.py). Everything here is invented: no real body is copied.",
+ "veyra": {"mass_kg": 5.972e24, "radius_km": 6371.0},
+ "bodies": {
+  "great_moon": {"kind": "rocky_airless", "clock_moon": "great moon", "density_kg_m3": 3340, "age_gyr": 4.4,
+                 "albedo": 0.12, "maria": 0.35, "tint": [1.0, 0.96, 0.9], "seed": 2111, "tidally_locked": true,
+                 "basins": 12, "young_rayed": 16, "note": "Veyra's big grey moon: old cratered highlands, dark basalt seas on the side facing Veyra, a few young rayed craters."},
+  "small_moon": {"kind": "rocky_airless", "clock_moon": "small moon", "density_kg_m3": 2600, "age_gyr": 4.1,
+                 "albedo": 0.28, "maria": 0.1, "tint": [1.0, 0.82, 0.62], "seed": 3407, "tidally_locked": true,
+                 "basins": 2, "young_rayed": 3, "shape_lumps_km": 9.0, "note": "Small fast moon: iron-oxide dust gives the warm tint; low gravity keeps every crater a deep bowl and leaves it slightly lumpy."}
+ }
+}

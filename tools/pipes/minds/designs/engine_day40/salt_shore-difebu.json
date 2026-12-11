@@ -1,0 +1,88 @@
+{
+ "id": "salt_shore-difebu",
+ "era": "I",
+ "place": "salt_shore",
+ "name": "difebu",
+ "for": "sound_dB",
+ "mount": "ground",
+ "gaps_closed": {
+  "reach": 0.075
+ },
+ "parts": [
+  {
+   "id": "P1_floor",
+   "material": "bone",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0475,
+    "h": 0.003
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.0015
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1",
+   "material": "bone",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.047,
+    "r_out": 0.05,
+    "h": 0.071
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.0355
+   ],
+   "role": "vessel",
+   "engine_mass_kg": 0.201
+  }
+ ],
+ "joints": [
+  {
+   "id": "P1_floor_J",
+   "kind": "fused",
+   "a": "P1",
+   "b": "P1_floor",
+   "at": [
+    0.047,
+    0.0,
+    0.0015
+   ],
+   "layout": "made in one piece"
+  }
+ ],
+ "nets": [
+  {
+   "kind": "sound",
+   "path": [
+    "P1"
+   ],
+   "id": "sound"
+  }
+ ],
+ "moves": [],
+ "logic": null,
+ "claims": {
+  "holds_L": 0.5
+ },
+ "uses": [
+  {
+   "use": "blow"
+  },
+  {
+   "use": "pour"
+  },
+  {
+   "use": "store"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[salt_shore].works[difebu].theory",
+ "engine_mass_kg": 0.2,
+ "source": "world.json"
+}

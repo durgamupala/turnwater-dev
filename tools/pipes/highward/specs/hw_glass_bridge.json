@@ -1,0 +1,80 @@
+{
+ "id": "hw_glass_bridge",
+ "name": "Highward glass-floored footbridge span",
+ "size": 28.0,
+ "tris": 60000,
+ "prompt": "original design pedestrian glass bridge: laminated glass floor and glass balustrades on two dark bronze painted steel box girders, stainless handrail, cast stone landings, photographed in daylight",
+ "avoid": [
+  "logo",
+  "brand",
+  "text",
+  "cartoon",
+  "toy",
+  "science fiction neon"
+ ],
+ "photo": {
+  "query": "glass skywalk | glass floor bridge | glass footbridge",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "backplate": "harties_cliff_view",
+  "side_on": 25,
+  "cam_elev": 16,
+  "material_query": "painted steel beam"
+ },
+ "fit": {
+  "form": "glassbridge",
+  "forms": "highward",
+  "item_type": "footbridge",
+  "bbox_m": [
+   27.4,
+   4.0,
+   2.75
+  ],
+  "span_m": 24.0,
+  "landing_m": 2.0,
+  "deck_z": 1.6,
+  "girder_h": 1.1,
+  "girder_b": 0.35,
+  "girder_t": 0.02,
+  "paint": [
+   0.06,
+   0.045,
+   0.03
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.25,
+  "shape_bar": "real",
+  "density": 7850,
+  "crowd_kpa": 5.0,
+  "glass_t": 0.066,
+  "tol": {
+   "size": 0.08,
+   "mass": 0.35
+  },
+  "features_required": [
+   "handrail_light_north",
+   "handrail_light_south",
+   "glass_floor"
+  ],
+  "contents": [],
+  "mass_kg": 92000.0,
+  "solid_share": 0.16,
+  "ground_density": 2300,
+  "deck_w": 3.4
+ },
+ "engine": {
+  "need": "structure",
+  "kind": "footbridge",
+  "name": "glass bridge",
+  "materials": {
+   "steel": {
+    "cells": 1,
+    "density": 7850
+   },
+   "glass": {
+    "cells": 1,
+    "density": 2500
+   }
+  }
+ }
+}

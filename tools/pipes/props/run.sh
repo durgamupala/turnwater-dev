@@ -3,7 +3,7 @@
 #   bash run.sh RESULTS_DIR [--only id,id] [--cands N] [--model pixal3d|trellis2]
 # For every prop: concept photo -> 3D (generate.py) -> real size + LOD0/1/2 + renders (lod.py, Blender)
 # -> webp textures + meshopt (gltf-transform) -> CLIP quality check (qa/score.py) -> best candidate to final/.
-set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); R=$1; shift
+BP0=$BACKPLATE; set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); R=$1; shift
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"
 mkdir -p $R/props $R/final
 # --shots-only: final/*_bl.glb already there (e.g. copied from a finished pod's results): photo bar + use checks only
@@ -85,8 +85,11 @@ mkdir -p $R/final/shots
 for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb); want $id || continue
   $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_studio.png late_afternoon 640 studio > /dev/null 2>&1
   ev=$(python3 -c "import json;print(next((str(p.get('field_elev','')) for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'),''))")   # props.json field_elev: things photographed from above (querns, hearths)
-  if [ -n "$ev" ]; then UPMASK=1 CAM_ELEV=$ev $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1
-  else UPMASK=1 $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1; fi
+  bp=$(python3 -c "import json;print(next((p.get('backplate','') for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'),''))")   # props.json backplate: where the thing is really found (flint on a stony shore, not orange leaf litter)
+  bp=${bp:-$BP0}; if [ -n "$bp" ]; then export BACKPLATE=$bp; else unset BACKPLATE; fi
+  se=$(python3 -c "import json;print(next((p.get('shot_env','') for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'),''))")   # e.g. GROUND_PATCH=0 where the backplate ground reads better than a graded scan
+  if [ -n "$ev" ]; then env $se UPMASK=1 CAM_ELEV=$ev $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1
+  else env $se UPMASK=1 $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/${id}_field.png late_afternoon 640 > /dev/null 2>&1; fi
 done
 # controls: a REAL scanned object of the same kind (Poly Haven CC0) through the same shot. If the control fails the
 # image-stat checks, the shot/renderer is off, not the asset (10 Dec: every prop read low-contrast vs museum photos)
@@ -109,7 +112,10 @@ PY
 for d in $R/controls/*/; do m=$(basename $d); [ -f $d/$m.gltf ] || continue
   $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $d/$m.gltf $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/control_${m}_studio.png late_afternoon 640 studio > /dev/null 2>&1 || true
   # big outdoor subjects (logs, boulders, fire rings) are photographed where they lie: their control is the field shot
-  UPMASK=1 $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $d/$m.gltf $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
+  bp=$(python3 -c "import json;print(next((p.get('backplate','') for p in json.load(open('$P/props.json'))['props'] if p.get('control')=='$m'),''))")   # the control is shot where its item is
+  bp=${bp:-$BP0}; if [ -n "$bp" ]; then export BACKPLATE=$bp; else unset BACKPLATE; fi
+  se=$(python3 -c "import json;print(next((p.get('shot_env','') for p in json.load(open('$P/props.json'))['props'] if p.get('control')=='$m'),''))")
+  env $se UPMASK=1 $W/blender/blender -b -P $(dirname $P)/qa/prop_shot.py -- $d/$m.gltf $W/src/public/tex/pbr $W/src/public/sky $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
 done
 python3 - "$P/props.json" "$R" > $R/final/photo_items.json <<'EOF'
 import json, sys, os
