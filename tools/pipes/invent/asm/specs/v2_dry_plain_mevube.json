@@ -107,7 +107,11 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "bone": 1900,
+    "pyrite": 5000
+   }
   },
   "tol": {
    "size": 0.15,

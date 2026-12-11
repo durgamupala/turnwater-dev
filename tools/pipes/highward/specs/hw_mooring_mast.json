@@ -1,0 +1,102 @@
+{
+ "id": "hw_mooring_mast",
+ "name": "Highward mooring mast",
+ "size": 30.34,
+ "tris": 60000,
+ "prompt": "original design lattice steel airship mooring mast: four galvanised tube legs tapering to a small railed head platform with a red painted mooring cup on a turntable, caged ladder inside, concrete foot pads, windsock, photographed in daylight on open ground",
+ "avoid": [
+  "logo",
+  "brand",
+  "text",
+  "cartoon",
+  "toy",
+  "radio antenna"
+ ],
+ "photo": {
+  "query": "airship mooring mast | mooring mast | lattice steel tower",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "backplate": "dry_hay_field",
+  "cam_elev": 14,
+  "material_query": "galvanized steel"
+ },
+ "fit": {
+  "form": "mooringmast",
+  "forms": "highward",
+  "item_type": "mooring_mast",
+  "bbox_m": [
+   7.3,
+   7.3,
+   30.34
+  ],
+  "mast_h": 30.0,
+  "base_w": 6.0,
+  "top_w": 2.2,
+  "leg_d": 0.27,
+  "leg_t": 0.012,
+  "panels": 8,
+  "paint": [
+   0.5,
+   0.08,
+   0.03
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.3,
+  "shape_bar": "real",
+  "density": 7850,
+  "solid_share": 0.17,
+  "ground_density": 2400,
+  "altitude_m": 0,
+  "gust_ms": 25.0,
+  "hull_side_m2": 1150,
+  "hull_cd": 0.3,
+  "line_pull_kN": 10.0,
+  "anchored": true,
+  "mass_kg": 26000.0,
+  "tol": {
+   "size": 0.08,
+   "mass": 0.35
+  },
+  "features_required": [
+   "mooring_head",
+   "winch",
+   "obstruction_light",
+   "windsock"
+  ],
+  "contents": [
+   {
+    "id": "nose_line",
+    "kind": "tool",
+    "name": "nose line coil",
+    "uses": [
+     "hold",
+     "tie"
+    ]
+   },
+   {
+    "id": "signal_lamp",
+    "kind": "tool",
+    "name": "hand signal lamp",
+    "uses": [
+     "hold",
+     "switch"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "structure",
+  "kind": "mast",
+  "name": "mooring mast",
+  "materials": {
+   "steel": {
+    "cells": 1,
+    "density": 7850
+   },
+   "concrete": {
+    "cells": 1,
+    "density": 2400
+   }
+  }
+ }
+}

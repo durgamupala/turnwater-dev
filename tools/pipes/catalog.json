@@ -162,6 +162,13 @@
    "code": [
     "tools/pipes/highward"
    ]
+  },
+  "life": {
+   "thread": "Build life and behaviour pipeline",
+   "branch": "agole claude/project-thread-vm8lds",
+   "code": [
+    "agole tools/turnwater/life"
+   ]
   }
  },
  "categories": [
@@ -1303,6 +1310,43 @@
    "passing": [],
    "note": "ITEM_CHECKLIST wants working music in cars etc.; every use verb needs a sound. No pipeline or real-recording bar yet.",
    "gates_extra": []
+  },
+  {
+   "id": "life_behaviour",
+   "group": "World",
+   "name": "Life and behaviour (people and animals)",
+   "owner": "life",
+   "also": [
+    "people",
+    "animals_plants"
+   ],
+   "status": "in_progress",
+   "priority": 1,
+   "items": {
+    "I": [
+     "camp daily routines from needs, body clock, light and food",
+     "moods, quarrels, friendships, grief",
+     "families, births, ageing, deaths over centuries",
+     "skills by practice; camp tinkering drives the open invention engine, discoveries credited to people",
+     "crowd walking (collision-free speed model)",
+     "herds (grazing, watch, flight, fission-fusion, seasonal moves) and wolf packs"
+    ],
+    "II": [
+     "villages, markets, trade, work roles"
+    ],
+    "IV": [
+     "towns, crowds, shifts and clocks"
+    ],
+    "VII": [
+     "cities, people traffic, screens and networks in daily life"
+    ]
+   },
+   "passing": [],
+   "note": "agole claude/project-thread-vm8lds tools/turnwater/life (run.sh -> verdict.json). Checked against field data: forager sleep and time use, Gurven & Kaplan mortality, natural fertility, Weidmann crowds, Koster skill ages, red deer/horse/wolf ethology. Clips from people (cmu_motion.json) and nature (species.json extra_clips).",
+   "gates_extra": [
+    "life/checks.py behaviour verdict",
+    "life/anim.py clip coverage"
+   ]
   }
  ]
 }

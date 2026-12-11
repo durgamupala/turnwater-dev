@@ -3,7 +3,8 @@
 # sun), at noon and at sunset, and gate that the renderer keeps those colours: sky pixels must have the sky's
 # chromaticity, the card must have the chromaticity physics predicts for sun + sky + ground bounce on it. It catches a
 # light/tonemap/colour-management path that shifts a dimension's colours (the same check the game's renderer must
-# pass), not whether a dimension looks "nice". Linear EXR is measured; a sRGB sheet is written for people.
+# pass), not whether a dimension looks "nice". Then the air: far cards must dim by the dimension's computed clean-air
+# extinction (haze_test). Linear EXR is measured; a sRGB sheet is written for people.
 #   /tmp/bpyenv/bin/python dim_render.py OUT_DIR [--size 320] [--samples 24]
 #   blender -b -P dim_render.py -- OUT_DIR
 import json, math, os, sys
@@ -98,6 +99,104 @@ for x in dims:
   for tag, sun_rgb, elev, scale in (('noon', x['sun_rgb'], 55.0, 1.0), ('sunset', x['sunset_sun_rgb'], 6.0, 0.35)):
     r, img = run_one(x['id'], tag, sun_rgb, x['sky_rgb'], elev, scale); res.append(r); tiles.append((x['id'] + ' ' + tag, img))
     print('DIM_RENDER %-15s %-6s %s sky err %.3f card err %.3f lum x%.2f' % (x['id'], tag, 'PASS' if r['ok'] else 'FAIL', r['sky_chroma_err'], r['card_chroma_err'], r['card_lum_ratio']))
+def haze_test(x):
+  """Clean-air dimming: a black and a glowing card side by side at 5, 20 and 50 km, inside air whose extinction is the
+  dimension's computed Rayleigh value. Light scattered into the view is the same for both, so glow minus black is the
+  transmittance, which must be exp(-beta d) within 0.03."""
+  bpy.ops.wm.read_factory_settings(use_empty=True)
+  sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = max(SPP, 32)
+  sc.cycles.use_denoising = False; sc.render.resolution_x = SIZE; sc.render.resolution_y = int(SIZE * 0.5)
+  sc.view_settings.view_transform = 'Standard'; sc.cycles.volume_bounces = 1
+  beta = x['air_ext_550_per_km'] / 1000.0
+  w = bpy.data.worlds.new('air'); sc.world = w; w.use_nodes = True; nt = w.node_tree
+  nt.nodes['Background'].inputs[0].default_value = (*np.asarray(x['sky_rgb']) / max(lum(np.asarray(x['sky_rgb'])), 1e-9), 1)
+  nt.nodes['Background'].inputs[1].default_value = 0.2
+  vs = nt.nodes.new('ShaderNodeVolumeScatter'); vs.inputs['Density'].default_value = beta; vs.inputs['Color'].default_value = (1, 1, 1, 1)
+  nt.links.new(vs.outputs[0], nt.nodes['World Output'].inputs['Volume'])
+  ld = bpy.data.lights.new('sun', 'SUN'); ld.energy = 3.0; lo = bpy.data.objects.new('sun', ld); sc.collection.objects.link(lo)
+  lo.rotation_euler = (math.radians(35), 0, math.radians(30))
+  def card(name, at, size, glow):
+    bpy.ops.mesh.primitive_plane_add(size=size, location=at, rotation=(math.radians(90), 0, 0)); o = bpy.context.object
+    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; t.nodes.remove(t.nodes['Principled BSDF'])
+    if glow:
+      e = t.nodes.new('ShaderNodeEmission'); e.inputs[1].default_value = 1.0; t.links.new(e.outputs[0], t.nodes['Material Output'].inputs[0])
+    else:
+      h = t.nodes.new('ShaderNodeBsdfDiffuse'); h.inputs[0].default_value = (0, 0, 0, 1)
+      t.links.new(h.outputs[0], t.nodes['Material Output'].inputs[0])
+    o.data.materials.append(m); return o
+  dists = [5000.0, 20000.0, 50000.0]; ang = math.radians(4.0); objs = {}
+  for i, d in enumerate(dists):
+    yaw = math.radians(-14 + 14 * i); size = 2 * d * math.tan(ang / 2)
+    for k, glow in enumerate((False, True)):
+      off = (k - 0.5) * 1.05 * size
+      cx, cy = d * math.sin(yaw) + off * math.cos(yaw), d * math.cos(yaw) - off * math.sin(yaw)
+      o = card('c%d%d' % (i, k), (cx, cy, 0), size, glow); o.rotation_euler[2] = -yaw; objs[(i, k)] = o
+  cd = bpy.data.cameras.new('cam'); cd.lens = 35; cd.clip_end = 2e5; cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam)
+  sc.camera = cam; cam.rotation_euler = (math.radians(90), 0, 0)
+  px = render(os.path.join(OUT, '%s_haze.exr' % x['id'])); H, W, _ = px.shape
+  out = []
+  for i, d in enumerate(dists):
+    def at_pt(k):   # project the card centre into the image
+      from bpy_extras.object_utils import world_to_camera_view
+      v = world_to_camera_view(sc, cam, objs[(i, k)].location); return int((1 - v.y) * H), int(v.x * W)
+    vals = []
+    for k in (0, 1):
+      r, c = at_pt(k); vals.append(px[max(r - 1, 0): r + 2, max(c - 1, 0): c + 2, 1].mean())
+    T = float(vals[1] - vals[0]); want = math.exp(-beta * d)
+    out.append(dict(km=d / 1000, transmit=round(T, 3), expected=round(want, 3), ok=abs(T - want) <= TOL))
+  ok = all(o['ok'] for o in out)
+  print('DIM_HAZE %-15s %s %s' % (x['id'], 'PASS' if ok else 'FAIL', ' '.join('%gkm %.3f/%.3f' % (o['km'], o['transmit'], o['expected']) for o in out)))
+  return dict(dim=x['id'], shot='haze', ok=ok, cards=out)
+
+
+def falloff_test(x):
+  """Lamp falloff: in a dimension with n space dimensions a field thins as 1/r^(n-1). A point lamp lights matte cards
+  facing it at 1, 2 and 4 m; the renderer gets the extra powers of r from the light's own node tree (Light Falloff
+  driven by the shading point's distance, Light Path ray length), and the exponent read back from the cards must be
+  n-1 within 0.1. Home (n = 3) checks the plain inverse square."""
+  n = int(x['field_falloff'].split('^')[1]) + 1
+  bpy.ops.wm.read_factory_settings(use_empty=True)
+  sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = max(SPP, 32)
+  sc.cycles.use_denoising = False; sc.render.resolution_x = SIZE; sc.render.resolution_y = int(SIZE * 0.5)
+  sc.view_settings.view_transform = 'Standard'; sc.cycles.max_bounces = 0
+  w = bpy.data.worlds.new('dark'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0.0
+  ld = bpy.data.lights.new('lamp', 'POINT'); ld.shadow_soft_size = 0.0; ld.energy = 100.0; ld.use_nodes = True
+  nt = ld.node_tree; em = nt.nodes['Emission']; fo = nt.nodes.new('ShaderNodeLightFalloff'); fo.inputs['Strength'].default_value = 1.0
+  extra = n - 3
+  if extra:   # strength / r^extra on top of the inverse square
+    lp = nt.nodes.new('ShaderNodeLightPath'); pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = -extra
+    nt.links.new(lp.outputs['Ray Length'], pw.inputs[0]); nt.links.new(pw.outputs[0], fo.inputs['Strength'])
+  nt.links.new(fo.outputs['Quadratic'], em.inputs['Strength'])
+  lo = bpy.data.objects.new('lamp', ld); sc.collection.objects.link(lo); lo.location = (0, 0, 1.0)
+  objs = []
+  for i, d in enumerate((1.0, 2.0, 4.0)):
+    a = math.radians(-30 + 30 * i)
+    bpy.ops.mesh.primitive_plane_add(size=0.08 * d, location=(d * math.sin(a), d * math.cos(a), 1.0), rotation=(math.radians(90), 0, -a))
+    o = bpy.context.object; m = bpy.data.materials.new('c%d' % i); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (0.5, 0.5, 0.5, 1); b.inputs['Roughness'].default_value = 1.0; b.inputs['Specular IOR Level'].default_value = 0.0
+    o.data.materials.append(m); objs.append((d, o))
+  cd = bpy.data.cameras.new('cam'); cd.lens = 18; cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam); sc.camera = cam
+  cam.location = (0, -0.3, 1.0); cam.rotation_euler = (math.radians(90), 0, 0)
+  px = render(os.path.join(OUT, '%s_falloff.exr' % x['id'])); H, W, _ = px.shape
+  from bpy_extras.object_utils import world_to_camera_view
+  vals = []
+  for d, o in objs:
+    v = world_to_camera_view(sc, cam, o.location); r, c = int((1 - v.y) * H), int(v.x * W)
+    vals.append((d, float(px[max(r - 1, 0): r + 2, max(c - 1, 0): c + 2, 1].mean())))
+  ds = np.log([v[0] for v in vals]); ls = np.log([max(v[1], 1e-12) for v in vals]); k = -float(np.polyfit(ds, ls, 1)[0])
+  ok = abs(k - (n - 1)) <= 0.1
+  print('DIM_FALLOFF %-15s %s measured 1/r^%.2f, rule 1/r^%d' % (x['id'], 'PASS' if ok else 'FAIL', k, n - 1))
+  return dict(dim=x['id'], shot='falloff', ok=ok, exponent=round(k, 3), rule=n - 1)
+
+
+hz = set()
+for x in dims:
+  if x['air_ext_550_per_km'] in hz: continue
+  hz.add(x['air_ext_550_per_km']); res.append(haze_test(x))
+fs = set()
+for x in dims:
+  if x['field_falloff'] in fs: continue
+  fs.add(x['field_falloff']); res.append(falloff_test(x))
 verdict = 'PASS' if all(r['ok'] for r in res) else 'FAIL'
 json.dump(dict(verdict=verdict, tol=TOL, results=res), open(os.path.join(OUT, 'dim_render.json'), 'w'), indent=1)
 try:

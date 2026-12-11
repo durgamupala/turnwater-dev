@@ -176,7 +176,11 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "soap": 1050,
+    "grass": 100
+   }
   },
   "tol": {
    "size": 0.15,

@@ -223,7 +223,12 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "hide": 1000,
+    "honey": 1420,
+    "bark": 450
+   }
   },
   "tol": {
    "size": 0.15,

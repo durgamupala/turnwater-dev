@@ -1,0 +1,223 @@
+{
+ "id": "salt_shore-rohi",
+ "era": "I",
+ "place": "salt_shore",
+ "name": "rohi",
+ "for": "record_years",
+ "mount": "ground",
+ "gaps_closed": {
+  "memory": 0.052
+ },
+ "parts": [
+  {
+   "id": "P1_floor",
+   "material": "shell",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0475,
+    "h": 0.03
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.015
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1",
+   "material": "shell",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.047,
+    "r_out": 0.077,
+    "h": 0.10099999999999999
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.0505
+   ],
+   "role": "vessel",
+   "engine_mass_kg": 2.852
+  },
+  {
+   "id": "P2",
+   "material": "reed",
+   "shape": {
+    "kind": "rod_path",
+    "points": [
+     [
+      -2.0,
+      0,
+      0
+     ],
+     [
+      2.0,
+      0,
+      0
+     ]
+    ],
+    "r": 0.0025
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.1035
+   ],
+   "role": "fibre",
+   "engine_mass_kg": 0.024,
+   "twisted": true,
+   "efficiency": 0.25
+  },
+  {
+   "id": "P3",
+   "material": "ochre",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.077,
+    "r_out": 0.0775,
+    "h": 0.10099999999999999
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.0505
+   ],
+   "role": "coating",
+   "engine_mass_kg": 0.0033
+  },
+  {
+   "id": "P4",
+   "material": "animal_fat",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.065
+   },
+   "at": [
+    0.142,
+    0.0,
+    0.065
+   ],
+   "role": "fuel",
+   "engine_mass_kg": 2.0
+  }
+ ],
+ "joints": [
+  {
+   "id": "J1",
+   "kind": "lash",
+   "a": "P1",
+   "b": "P2",
+   "at": [
+    -0.07672,
+    -0.00135,
+    0.10122
+   ],
+   "fastener": {
+    "material": "reed",
+    "d_m": 0.005,
+    "wraps": 9
+   },
+   "load_N": 200,
+   "detail": {
+    "kind": "lashing",
+    "cord_mm": 5,
+    "turns": 9,
+    "frapping_turns": 2,
+    "stuff": "reed"
+   },
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "on top"
+  },
+  {
+   "id": "J2",
+   "kind": "glue",
+   "a": "P1",
+   "b": "P3",
+   "at": [
+    0.07725,
+    0.0,
+    0.0505
+   ],
+   "fastener": {
+    "material": "animal_fat",
+    "count": 1
+   },
+   "detail": {
+    "kind": "painted on, bound into the surface",
+    "binder": "animal_fat",
+    "stuff": "animal_fat"
+   },
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "layout": "painted round it"
+  },
+  {
+   "id": "J3",
+   "kind": "rests_in",
+   "a": "P1",
+   "b": "P4",
+   "at": [
+    0.0774,
+    -0.00049,
+    0.05536
+   ],
+   "fastener": {},
+   "detail": {
+    "kind": "held inside or set on (contents, not fastened)"
+   },
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "layout": "against its side"
+  },
+  {
+   "id": "P1_floor_J",
+   "kind": "fused",
+   "a": "P1",
+   "b": "P1_floor",
+   "at": [
+    0.047,
+    0.0,
+    0.015
+   ],
+   "layout": "made in one piece"
+  }
+ ],
+ "nets": [],
+ "moves": [],
+ "logic": null,
+ "claims": {
+  "holds_L": 0.5,
+  "cord_N": 98.2,
+  "fire_C": 800
+ },
+ "uses": [
+  {
+   "use": "write"
+  },
+  {
+   "use": "read"
+  },
+  {
+   "use": "pour"
+  },
+  {
+   "use": "store"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[salt_shore].works[rohi].theory",
+ "engine_mass_kg": 4.88,
+ "source": "world.json"
+}

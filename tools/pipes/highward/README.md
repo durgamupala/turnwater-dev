@@ -45,3 +45,12 @@ props/lod.py (KEEP_POSE=1) and vehicles/fit_vehicle.py with USE_JSON=raw.use.jso
 
 Scans (Poly Haven, CC0 1.0, white-patch gate PASS): blue_metal_plate, metal_plate_02, smooth_concrete_floor,
 terrazzo_tiles, concrete_panels, anti_slip_concrete, rubber_tiles (`materials.json`, `tex2k/`).
+
+## Added 11 Dec afternoon
+| item | real cousin (photo bar) | physics gate |
+|---|---|---|
+| hw_lift_hull | rigid airship | vacuum-cell lift at 2,000 m ISA vs hull + carried load (17,871 m3, spare 1,756 kg) |
+| hw_sky_skiff | eVTOL / ducted-fan aircraft | momentum-theory hover power, disk loading <= 1500 N/m2, hover >= 20 min (25.6) |
+| hw_mooring_mast | airship mooring mast | hull broadside gust pull (142 kN at 25 m/s), leg stress/buckling, head sway <= H/200 (30 mm), rail, rungs every 0.3 m |
+
+Shots: bridges and other spans set `photo.gap` (prop_shot GAP): the span is photographed between real scanned cliffs.

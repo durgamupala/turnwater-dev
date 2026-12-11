@@ -74,7 +74,11 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "clay": 1800,
+    "oak": 750
+   }
   },
   "tol": {
    "size": 0.15,

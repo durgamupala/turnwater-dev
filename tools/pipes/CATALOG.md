@@ -31,6 +31,7 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 | 1 | Ground surfaces and biomes (`ground_biomes`) | Build realistic asset pipelines | in_progress | - |
 | 1 | Water: sea, shore, rivers, lakes (`water`) | Build realistic asset pipelines | in_progress | - |
 | 1 | Sky, light and weather (`sky_weather`) | Build realistic asset pipelines | in_progress | - |
+| 1 | Life and behaviour, people and animals (`life_behaviour`) | Build life and behaviour pipeline | in_progress | - |
 | 1 | Plants, trees and crops (`plants`) | Build animals and plants pipeline (with Build realistic asset pipelines) | started | - |
 | 1 | Animals (`animals`) | Build animals and plants pipeline | started | - |
 | 1 | People bodies, faces and hair (`people`) | Build realistic people pipeline (with Build more asset pipelines (game paused)) | started | - |
@@ -152,6 +153,19 @@ sky/ (Poly Haven puresky day cycle, era night skies, sun yaw). Volumetric storms
 
 
 ## Living
+
+### Life and behaviour (people and animals) (`life_behaviour`)
+
+Owner: Build life and behaviour pipeline (with people, animals). Status: **in_progress**. Priority P1.
+
+| Era | Items |
+|---|---|
+| I | camp daily routines from needs, body clock, light and food; moods, quarrels, friendships, grief; families, births, ageing, deaths over centuries; skills by practice (camp tinkering drives the open invention engine, discoveries credited to people); crowd walking (collision-free speed model); herds (grazing, watch, flight, fission-fusion, seasonal moves) and wolf packs |
+| II | villages, markets, trade, work roles |
+| IV | towns, crowds, shifts and clocks |
+| VII | cities, people traffic, screens and networks in daily life |
+
+agole claude/project-thread-vm8lds tools/turnwater/life (run.sh -> verdict.json). Checked against field data: forager sleep and time use, Gurven & Kaplan mortality, natural fertility, Weidmann crowds, Koster skill ages, red deer/horse/wolf ethology. Clips from people (cmu_motion.json) and nature (species.json extra_clips). Extra gates: life/checks.py behaviour verdict, life/anim.py clip coverage.
 
 ### Plants, trees and crops (`plants`)
 

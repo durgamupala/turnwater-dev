@@ -55,8 +55,10 @@ fi
 # natural things made of many natural pieces: built from real scans (props/assemble.py), replacing image-to-3D output
 # (10 Dec: image-to-3D firewood/hearth read as 3D renders beside real photos). props.json "gen": "assemble:RECIPE"
 python3 -c "import json;[print(p['id'],p['gen'].split(':')[1],p.get('tris',12000)) for p in json.load(open('$P/props.json'))['props'] if p.get('gen','').startswith('assemble:') and (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id rec tris; do
+  rm -f $R/final/${id}_bl.glb $R/final/${id}.glb   # a failed build must not leave the OLD model to be judged (qlab7/8 11 Dec: a crash shipped era1v5's quern twice)
   for s in 1 2 3; do
-    TRIS=$((tris * 2)) $W/blender/blender -b -P $P/assemble.py -- $rec ${id} $R/assembled/s$s $s /workspace/scan_cache 2>&1 | grep '^ASSEMBLE' | cut -c1-200 || echo "ASSEMBLE FAIL $id $s"
+    mkdir -p $R/assembled; TRIS=$((tris * 2)) $W/blender/blender -b -P $P/assemble.py -- $rec ${id} $R/assembled/s$s $s /workspace/scan_cache > $R/assembled/${id}_s$s.log 2>&1
+    grep '^ASSEMBLE' $R/assembled/${id}_s$s.log | cut -c1-200; grep -q '^ASSEMBLE_DONE' $R/assembled/${id}_s$s.log || { echo "ASSEMBLE FAIL $id $s"; grep -A4 Traceback $R/assembled/${id}_s$s.log | tail -n 5; }
   done
   [ -f $R/assembled/s1/${id}_bl.glb ] || continue
   cp $R/assembled/s1/${id}_bl.glb $R/final/${id}_bl.glb
@@ -146,8 +148,14 @@ grep -h '^COLOUR' $R/final/colour.log | cut -c1-200 || true
 mkdir -p $R/final/use
 python3 -c "import json;[print(p['id'],p.get('use_check',p.get('use','none')),p.get('density',1000)) for p in json.load(open('$P/props.json'))['props'] if (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id use dens; do
   [ -f $R/final/${id}_bl.glb ] || continue
-  case $use in container|bag|grip|sit|carry) ;; *) continue;; esac
   $W/blender/blender -b -P $(dirname $P)/qa/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb $use $dens $R/final/use/${id}.json 2>&1 | grep '^USE' || echo "USE FAIL $id"
+done
+# real-world rules (qa/world_rules.py, owner 11 Dec): solids never inside solids, rests on the ground, stable, holds water
+mkdir -p $R/final/world
+python3 -c "import json;[print(p['id'],p.get('use_check',p.get('use','none'))) for p in json.load(open('$P/props.json'))['props'] if (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id use; do
+  [ -f $R/final/${id}_bl.glb ] || continue
+  case $use in container|bag) k=container;; *) k=item;; esac
+  BLENDER_CMD=$W/blender/blender $W/blender/blender -b -P $(dirname $P)/qa/world_rules.py -- $R/final/world/${id}.json $R/final/${id}_bl.glb $k 2>&1 | grep '^WORLD_RULES' || echo "WORLD_RULES ERROR $id"
 done
 # ONE checklist (tools/pipes/ITEM_CHECKLIST.md): own uses + contents into the glb root tw, then every shared gate's
 # result per item into final/verdict/<id>.json and qa/use_gate.py as the last word (only USE_GATE PASS is shown)
@@ -177,6 +185,7 @@ for p in cfg['props']:
   dl = J('%s/final/delight/%s.json' % (R, i)); ims = dl.get('images', []) if isinstance(dl, dict) else (dl or [])
   v['patches'] = (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else ('PASS' if ims and all(x.get('patches_after', 1) <= 0.005 for x in ims) else None))
   u = J('%s/final/use/%s.json' % (R, i)); v['use'] = (u.get('verdict') if isinstance(u, dict) else None)
+  w_ = J('%s/final/world/%s.json' % (R, i)); v['world'] = (w_.get('verdict') if isinstance(w_, dict) else None)
   json.dump(v, open('%s/final/verdict/%s.json' % (R, i), 'w'), indent=1)
   subprocess.run(['python3', Q + '/use_gate.py', '%s/final/%s.glb' % (R, i), '--type', p.get('type', '_default'), '--verdict', '%s/final/verdict/%s.json' % (R, i), '--json', '%s/final/verdict/%s.use_gate.json' % (R, i)])
 EOF

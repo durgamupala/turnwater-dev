@@ -1,0 +1,25 @@
+{
+ "images": [
+  {
+   "image": "dead_tree_trunk_diff_1k",
+   "material": "dead_tree_trunk",
+   "median_l": 0.0296,
+   "blotch_before": 0.0001,
+   "blotch_after": 0.0001,
+   "patches_before": 0.0,
+   "patches_after": 0.0,
+   "glare_texels": 0.0
+  }
+ ],
+ "materials": [
+  {
+   "material": "dead_tree_trunk",
+   "metallic": 0.0,
+   "gloss_before": 0.0,
+   "rough_floor": 0.45
+  }
+ ],
+ "blotch_max_after": 0.0001,
+ "patches_max_after": 0.0,
+ "verdict": "PASS"
+}
