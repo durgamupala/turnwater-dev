@@ -1046,6 +1046,70 @@ elif RECIPE == 'toilet':
   mesh_obj(n.name + '_roll', bm_lathe([(0.022, 0.0), (0.055, 0.0), (0.056, 0.05), (0.055, 0.1), (0.022, 0.1), (0.022, 0.0)], 40, lambda t, z, r: r + (0.0004 * math.sin(t * 60) if r > 0.05 else 0)), pr, parent=n)
   META.update(era='VI', type='toilet', mass_kg=30, front=[0, -1])
 
+elif RECIPE == 'washing_machine':
+  # front-loading washing machine, original design: 0.60 x 0.58 x 0.85 m enamel cabinet, round door (chrome ring,
+  # glass bowl) hinged on the left, detergent drawer top-left, program dial + buttons, drum visible through the glass.
+  Wd, Dp, Ht = 0.60, 0.58, 0.85; parts = []
+  enamel = flat_mat('body enamel', (0.82, 0.82, 0.80), rough=0.3, spec=0.5); panel = flat_mat('control panel plastic', (0.86, 0.86, 0.85), rough=0.35)
+  steel = brushed_mat('drum brushed steel metal'); chrome = flat_mat('door ring chrome metal', (0.8, 0.8, 0.82), rough=0.12, metal=1.0)
+  glass = flat_mat('door bowl glass', (0.85, 0.9, 0.9), rough=0.05, transmission=1.0); dark = flat_mat('gasket rubber', (0.05, 0.05, 0.055), rough=0.6)
+  lamp = flat_mat('display emissive', (0.05, 0.08, 0.06), rough=0.3, emit=((0.3, 1.0, 0.5), 0.0))
+  y0 = -Dp / 2
+  sh = bm_box(Wd, Dp, Ht - 0.02, (0, 0, 0.01 + (Ht - 0.02) / 2), bevel=0.012, seg=3)
+  bmesh.ops.delete(sh, geom=[f for f in sh.faces if f.normal.y < -0.99], context='FACES')   # front opened: drum shows through the porthole
+  parts.append(mesh_obj(ID + '_shell', sh, enamel))
+  fr = bmesh.new(); cz = 0.42; R0 = 0.17
+  for k in range(48):   # front panel with a round hole: ring of quads from the hole out to a square
+    a0, a1 = 2 * math.pi * k / 48, 2 * math.pi * (k + 1) / 48
+    def sq(a): c, s = math.cos(a), math.sin(a); m = max(abs(c), abs(s)); return (c / m * 0.29, s / m * 0.29)
+    p = [fr.verts.new((R0 * math.cos(a0), y0, cz + R0 * math.sin(a0))), fr.verts.new((R0 * math.cos(a1), y0, cz + R0 * math.sin(a1)))]
+    q1, q0 = sq(a1), sq(a0); p += [fr.verts.new((q1[0], y0, cz + q1[1])), fr.verts.new((q0[0], y0, cz + q0[1]))]
+    fr.faces.new(p[::-1])
+  bm_merge(fr, bm_box(Wd - 0.004, 0.004, cz - 0.29 - 0.01, (0, y0, 0.01 + (cz - 0.29 - 0.01) / 2)))
+  bm_merge(fr, bm_box(Wd - 0.004, 0.004, Ht - 0.13 - (cz + 0.29), (0, y0, (cz + 0.29 + Ht - 0.13) / 2)))
+  bmesh.ops.remove_doubles(fr, verts=fr.verts[:], dist=1e-5); parts.append(mesh_obj(ID + '_front', fr, enamel))
+  parts.append(mesh_obj(ID + '_panel', bm_box(Wd - 0.004, 0.02, 0.11, (0, y0 - 0.006, Ht - 0.075), bevel=0.006), panel))
+  drum = bm_lathe([(R0 + 0.01, 0.0), (0.2, 0.06), (0.21, 0.4), (0.0, 0.42)], 48)
+  for v in drum.verts: v.co = Vector((v.co.x, v.co.z, v.co.y))
+  bmesh.ops.reverse_faces(drum, faces=drum.faces[:]); bmesh.ops.translate(drum, verts=drum.verts, vec=(0, y0 + 0.005, cz))
+  parts.append(mesh_obj(ID + '_drum', drum, steel))
+  gk = bm_lathe([(R0 + 0.005, 0.0), (R0 - 0.01, 0.02), (R0 + 0.01, 0.045)], 48)
+  for v in gk.verts: v.co = Vector((v.co.x, v.co.z + y0, v.co.y + cz))
+  parts.append(mesh_obj(ID + '_gasket', gk, dark))
+  parts.append(mesh_obj(ID + '_display', bm_box(0.09, 0.004, 0.03, (0.08, y0 - 0.017, Ht - 0.07)), lamp))
+  finish_static(parts)
+  dial = empty(ID + '_dial', (-0.05, y0 - 0.016, Ht - 0.075), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 330], 'target': ID + '_light_display', 'programs': ['cotton 40', 'cotton 60', 'synthetics', 'wool', 'quick 30', 'rinse', 'spin']})
+  dm = bm_lathe([(0, 0), (0.03, 0), (0.03, 0.022), (0.026, 0.028), (0, 0.028)], 32)
+  for v in dm.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))
+  mesh_obj(ID + '_dial_knob', dm, chrome, parent=dial)
+  empty(ID + '_light_display', (0.08, y0 - 0.02, Ht - 0.07), ROOT, {'use': 'light', 'on_by': 'use_dial', 'lumen': 2, 'kelvin': 6500, 'emitter': ID + '_display'})
+  dr = empty(ID + '_drawer', (-Wd / 2 + 0.11, y0 - 0.016, Ht - 0.075), ROOT, {'use': 'open', 'joint': 'slide', 'axis': [0, -1, 0], 'travel_m': 0.3, 'holds': 'detergent'})
+  mesh_obj(ID + '_drawer_front', bm_box(0.18, 0.012, 0.08, (0, 0, 0), bevel=0.004), panel, parent=dr)
+  hx = -R0 - 0.06
+  door = empty(ID + '_door', (hx, y0 - 0.005, cz), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': -100, 'mass_kg': 3})
+  ring = bm_lathe([(R0 + 0.04, 0.0), (R0 + 0.045, 0.02), (R0 + 0.02, 0.04), (R0 - 0.01, 0.035), (R0 - 0.012, 0.01)], 48)
+  for v in ring.verts: v.co = Vector((v.co.x - hx, -v.co.z, v.co.y))
+  mesh_obj(ID + '_door_ring', ring, chrome, parent=door)
+  bowl = bm_lathe([(R0 - 0.01, 0.03), (R0 - 0.03, 0.0), (0.09, -0.06), (0.0, -0.07)], 40)
+  for v in bowl.verts: v.co = Vector((v.co.x - hx, -v.co.z, v.co.y))
+  mesh_obj(ID + '_door_glass', bowl, glass, parent=door)
+  door.rotation_euler = (0, 0, 0)
+  use_point('switch', (-0.05, y0 - 0.06, Ht - 0.075), 'switch', target=ID + '_dial', press='turn')
+  use_point('open_door', (0, y0 - 0.55, 0.6), 'open', target='door', reach=0.6, look_at=[0, y0 + 0.2, cz])
+  use_point('load', (0, y0 + 0.1, cz), 'store', volume_l=55, holds='laundry 8 kg')
+  use_point('wash', (0, y0 - 0.4, 0.6), 'wash', program_by='use_switch')
+  lbl = label_mat('detergent box print', 'detergent_box') if os.path.exists(_label_file('detergent_box')) else flat_mat('detergent box', (0.2, 0.45, 0.7), rough=0.5)
+  n = content('detergent', 'box of washing powder', 'tool', ['open', 'pour', 'wash'], ROOT, (Wd / 2 - 0.12, 0.0, Ht - 0.01))
+  b = bm_box(0.16, 0.08, 0.2, (0, 0, 0.1), bevel=0.002); planar_uv(b, 0.16, 0.2, 0.5, 0.0)
+  uvl = b.loops.layers.uv.verify()
+  for f in b.faces:
+    for l in f.loops: l[uvl].uv = ((l.vert.co.x + 0.08) / 0.16 if abs(f.normal.y) > 0.5 else (l.vert.co.y + 0.04) / 0.16, l.vert.co.z / 0.2)
+  mesh_obj(n.name + '_box', b, lbl, parent=n, uv=False)
+  bk = scan_mat('laundry basket wicker', os.environ.get('WICKER', 'rough_linen'), '1k', rough_min=0.8, sat=0.6, target=(0.72, 0.66, 0.56))
+  n = content('laundry', 'folded laundry on top', 'tool', ['hold', 'wash', 'wear'], ROOT, (-0.08, 0.02, Ht - 0.01))
+  for k in range(3): mesh_obj(n.name + '_t%d' % k, bm_box(0.28, 0.22, 0.035, (rnd.uniform(-0.01, 0.01), 0, 0.0175 + k * 0.036), bevel=0.012, seg=3), scan_mat('laundry %d' % k, ('cotton_jersey', 'terry_cloth', 'denim_fabric')[k], '1k', rough_min=0.8, sat=0.7, target=((0.85, 0.85, 0.83), (0.55, 0.62, 0.68), (0.28, 0.35, 0.48))[k]), parent=n)
+  META.update(era='VI', type='washing_machine', mass_kg=68, power_w=2100, front=[0, -1])
+
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 

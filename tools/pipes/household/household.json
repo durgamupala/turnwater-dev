@@ -393,6 +393,28 @@
     "switch",
     "open"
    ]
+  },
+  {
+   "id": "washing_machine",
+   "recipe": "washing_machine",
+   "name": "front-loading washing machine",
+   "era": "VI",
+   "photo_query": "front loading washing machine | washing machine laundry room",
+   "not": [
+    "a laundromat",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 400,
+   "room": "bath",
+   "place": "wall",
+   "use": [
+    "open",
+    "switch",
+    "wash"
+   ]
   }
  ]
 }

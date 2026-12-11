@@ -352,6 +352,19 @@
      "roll"
     ]
    }
+  },
+  "washing_machine": {
+   "uses": [
+    "open",
+    "switch",
+    "wash"
+   ],
+   "contents_any": {
+    "tool": [
+     "washing powder",
+     "detergent"
+    ]
+   }
   }
  },
  "brands": [

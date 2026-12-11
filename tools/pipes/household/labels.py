@@ -66,3 +66,10 @@ a = np.random.default_rng(3).normal(0, 1, (512, 1024)); a = np.asarray(Image.fro
 pulp = np.dstack([168 + 0.12 * (a - 128), 160 + 0.12 * (a - 128), 148 + 0.12 * (a - 128)]); im = Image.fromarray(np.clip(pulp, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
 d.rectangle([300, 140, 724, 370], fill=(235, 225, 200)); d.text((340, 170), '6 FREE RANGE', fill=(120, 70, 30), font=font(44)); d.text((340, 240), 'EGGS  medium', fill=(120, 70, 30), font=font(44, False))
 finish(im, 'egg_box', grain=3)
+
+# washing powder box: two fronts (front/back) printed, generic words
+im = Image.new('RGB', (1024, 1280), (245, 245, 240)); d = ImageDraw.Draw(im); d.rectangle([0, 700, 1024, 1280], fill=(30, 110, 180))
+for k in range(9): d.ellipse([80 + k * 95, 560 + (k % 3) * 40, 150 + k * 95, 630 + (k % 3) * 40], fill=(120, 190, 235))
+d.text((70, 120), 'WASHING', fill=(30, 110, 180), font=font(120)); d.text((70, 260), 'POWDER', fill=(30, 110, 180), font=font(120))
+d.text((70, 760), 'bio  ·  40 washes', fill=(255, 255, 255), font=font(64, False)); d.text((70, 1080), '2.6 kg', fill=(255, 255, 255), font=font(80))
+finish(im, 'detergent_box')
