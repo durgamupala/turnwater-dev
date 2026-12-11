@@ -381,6 +381,40 @@ class Gate:
       if e.get('part') not in self.parts: ok &= self.add('logic', False, 'element %s has no physical part (%s)' % (e['id'], e.get('part')))
       elif not any(mv.get('part') == e['part'] for mv in self.D.get('moves', [])) and not self.parts[e['part']].spec.get('switch'):
         ok &= self.add('logic', False, 'element %s: part %s cannot switch (no move, not a switch)' % (e['id'], e['part']))
+    # every logic connection is a real conductor: source's switched contact (or an input terminal) to the element's coil,
+    # through wires and terminals only (never through another relay)
+    ids = {e['id']: e for e in els}; terms = L.get('terminals', {})
+    def wired(src, dst):
+      seen, stack = {src}, [src]
+      while stack:
+        q = stack.pop()
+        for r in self.parts:
+          if r in seen or (self.mat[r]['sigma'] or 0) < 1e2 or not self._linked(q, r, True): continue
+          if r == dst: return True
+          if self.parts[r].kind == 'rod_path' or r.startswith('term'): seen.add(r); stack.append(r)
+      return False
+    for e in els:
+      if 'coil' not in e: ok &= self.add('wiring', False, 'element %s: no coil named (its inputs cannot be wired)' % e['id']); continue
+      for i in e['inputs']:
+        src = ids[i].get('contact') if i in ids else terms.get(i, 'term_' + i)
+        if src not in self.parts or e['coil'] not in self.parts or not wired(src, e['coil']):
+          ok &= self.add('wiring', False, 'element %s: input %s is not wired to its coil (%s -> %s)' % (e['id'], i, src, e['coil']))
+    if L.get('sequence'):   # memory: the elements feed back; step the inputs and let the switches settle each time
+      env = {e['id']: int(L.get('init', {}).get(e['id'], 0)) for e in els}
+      for k, step in enumerate(L['sequence']):
+        env.update(step['in'])
+        for _ in range(20):   # one relay moves at a time (no two armatures pull in at the same instant)
+          changed = False
+          for e in els:
+            v = INFO.gate(e['gate'], *[env[i] for i in e['inputs']])
+            if v != env[e['id']]: env[e['id']] = v; changed = True
+          if not changed: break
+        else:
+          return self.add('logic', False, 'step %d: the switches never settle (it oscillates)' % k)
+        for o, v in step['out'].items():
+          ok &= self.add('logic', env[o] == v, 'step %d %s: holds %d, claims %d' % (k, o, env[o], v))
+      self.computed['logic.steps'] = len(L['sequence'])
+      return ok
     rows = []
     for bits in itertools.product((0, 1), repeat=len(inputs)):
       env = dict(zip(inputs, bits)); pending = list(els); guard = 0

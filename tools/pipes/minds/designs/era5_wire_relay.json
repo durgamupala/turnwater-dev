@@ -81,6 +81,21 @@
    ]
   },
   {
+   "id": "spring",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.024,
+    "z": 0.0505
+   },
+   "at": [
+    0.18,
+    0,
+    0.04525
+   ]
+  },
+  {
    "id": "pot_floor",
    "material": "fired_clay",
    "shape": {
@@ -302,6 +317,17 @@
     "d_m": 0.003,
     "l_m": 0.034
    }
+  },
+  {
+   "id": "seat_spring",
+   "kind": "press",
+   "a": "spring",
+   "b": "board",
+   "at": [
+    0.18,
+    0,
+    0.02
+   ]
   },
   {
    "id": "pot_seal",
