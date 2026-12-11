@@ -1,0 +1,25 @@
+{
+ "_source": "CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH conversion github.com/una-dinosauria/cmu-mocap. May be used in commercial products; the raw data must not be resold. Names: <game slot>_cmu<clip>; *_Loop clips are made in-place.",
+ "clips": {
+  "Walk_Loop": ["02_01", "05_01", "07_01"],
+  "Jog_Loop": ["02_03", "16_35"],
+  "Sprint_Loop": ["09_01", "09_02"],
+  "Sitting_Idle_Loop": ["13_04"],
+  "SitDown": ["13_01"],
+  "Pickup": ["26_09", "69_70"],
+  "Carry_Loop": ["70_03"],
+  "Climb": ["13_33"],
+  "Jump": ["02_04", "13_10"],
+  "Sweep": ["13_23"],
+  "Drink": ["13_09"],
+  "Wave": ["13_26"],
+  "Dance": ["05_02"],
+  "Punch": ["02_05"],
+  "Kick": ["10_01"],
+  "Crouch": ["13_29"],
+  "Push": ["80_19"],
+  "Stretch": ["42_01"],
+  "Swim_Loop": ["79_02"],
+  "Wash": ["02_10", "13_20"]
+ }
+}
