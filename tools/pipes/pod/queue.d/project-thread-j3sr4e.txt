@@ -2,3 +2,4 @@
 hh8b@p40: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh8b
 hh9@p40: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh9 bed_double,bed_single,bath_tub,shower,counter,side_table,desk,shelves,office_chair,trestle_table,bench
 hh10@p40: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh10 cupboard,filing_cabinet,meeting_table,straw_bed,water_jar,fireplace,range_hearth,shop_counter,loom
+hh11@p40: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh11 armchair,chest_of_drawers,coat_stand,cradle
