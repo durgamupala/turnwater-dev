@@ -352,3 +352,19 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: every vehicle shipped as one baked static mesh; wheels never turned, steered or rode the suspension in any check. The first 60 fps run found the hatchback tyres hitting the arches (3.5 cm gap) and the rear bench on bump, the bicycle's spokes cutting the fork blades as the wheel turned, and the motor car's front tyres hitting its chassis rails at 34 deg lock.
 - Fix: forms declare moving groups (mover(name, n0, steer, suspended)) while the parts are still apart; vehicles/motion_check.py (in craft, before the bake) rolls each wheel at 30 km/h for 1 s, sweeps steered wheels lock to lock (fit.steer_deg), rides +/- fit.bump_m, all at 60 fps, and fails any part pair that touches only in motion. Arches now R + 0.09, rear bench between the wheel tubs, fork blades clear of the spoke cone, motor car lock 28 deg (period).
 - Gate: gates['motion'] in invent/run.sh verdict (raw_N.motion.json). Open: doors/bonnets are drawn shut lines, not separate hinged panels; they need movers too before the game can open them.
+
+## Opening panels (doors, tailgate, bonnet) as real hinged nodes (11 Dec, vehicles)
+- Problem: doors were drawn shut lines on one baked mesh; nothing could open, and people must get into every vehicle.
+- Fix: forms cut each panel out of the hollow body (EXACT boolean intersect / difference with the outline offset
+  +-2 mm = 4 mm shut gap), mover(kind='door', pivot, axis, open_deg); craft.py tags faces (tw_mv) before the join,
+  bakes one atlas, then separates each panel into node mv_<name>; lod.py keeps panels as ID_mv_<name>_LOD<i> (every
+  LOD0 reader sees the whole vehicle); fit_vehicle.py measures a joined copy, moves the node origin onto the hinge and
+  writes tw_hinge {axis_gltf, open_deg} per node + tw.movers on the root. vehicles/open_shot.py renders them open.
+- Gotchas: a prism cut leaves the shut faces square, and a tumblehome frame's top corner moves BACK as the door swings
+  out (rear doors grazed the C pillar at 3 deg): slant the trailing shut face inboard of the skin by
+  1.6 x |dy|/|dx| (radius from the hinge). Hinge just outboard of the skin at the leading edge. A panel across the
+  car needs the gap on both side faces. use_self on the boolean lost a door outright: only for panels that need it.
+  BVHTree.FromPolygons fans n-gons, and a concave boolean cap fanned across empty space reads as an overlap: ear-clip
+  first. Opening the boot/bonnet exposed bare tyres: inner wheel tubs sized for full lock + bump.
+- Gate: motion_check swings every panel shut->open->shut at 60 fps against body, wheels, everything; a panel that
+  touches the body when shut fails ("no gap").

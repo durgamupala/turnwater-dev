@@ -5,6 +5,9 @@
 #          wheel rides the suspension through +/- BUMP_M, all sampled at 60 fps (no key-only checks: LESSONS 60 fps)
 # At every frame each mover is tested against every other part: a pair that was not touching in the rest pose and
 # overlaps now (tyre into a wheel arch, spokes into a fork, a crank arm into a chain stay) is a motion fault.
+#   door: (doors, tailgates, bonnets, hatches) swings about its hinge (pivot, axis) from shut to open_deg and back
+#          over the same second; it must clear the body, wheels and every other part at every frame, and must not
+#          touch the body when shut (the shut gap must be real, or the panel is welded on)
 # Writes OUT[:-4] + '.motion.json' and prints MOTION <verdict>.
 import json as _mj, math as _mm
 from mathutils.bvhtree import BVHTree as _MB
@@ -13,8 +16,15 @@ FPS = 60; KMH = float(os.environ.get('DRIVE_KMH', '30')); STEER = float(F.get('s
 def _bvh(objs):
   V = []; P = []
   for o in objs:
-    b = len(V); mw = o.matrix_world; V += [mw @ v.co for v in o.data.vertices]; P += [[b + i for i in p.vertices] for p in o.data.polygons]
-  return _MB.FromPolygons(V, P) if P else None
+    # triangulated by ear clipping: BVHTree.FromPolygons fans an n-gon, and a concave boolean cap (a panel's cut face)
+    # fanned across empty space reads as an overlap that isn't there
+    bm_ = bmesh.new(); bm_.from_mesh(o.data); bm_.transform(o.matrix_world); bmesh.ops.triangulate(bm_, faces=bm_.faces[:], quad_method='BEAUTY', ngon_method='EAR_CLIP')
+    b = len(V); V += [v.co.copy() for v in bm_.verts]; P += [[b + v.index for v in f.verts] for f in bm_.faces]; bm_.free()
+  if not P: return None
+  t = _MB.FromPolygons(V, P); _VP[id(t)] = (V, P); return t
+_VP = {}
+def _at(t, ov):   # where the first overlapping face of t is (for the report)
+  V, P = _VP[id(t)]; p = P[ov[0][0]]; c = sum((V[i] for i in p), _MV()) / len(p); return [round(c.x, 3), round(c.y, 3), round(c.z, 3)]
 def _mrun():
   bpy.context.view_layer.update()
   mov_objs = {id(o) for m in MOVERS for o in m['objs']}
@@ -23,6 +33,7 @@ def _mrun():
   sb = {o.name: _bvh([o]) for o in stat}
   import numpy as _mn
   for m in MOVERS:   # centre and axle from the posed geometry (forms lean/pitch the whole build after making the wheels)
+    if m['kind'] == 'door': continue   # doors carry their own hinge (pivot, axis) from the form
     X = _mn.array([(o.matrix_world @ v.co)[:] for o in m['objs'] for v in o.data.vertices]); m['centre'] = list((X.min(0) + X.max(0)) / 2)
     w_, V_ = _mn.linalg.eigh(_mn.cov((X - X.mean(0)).T)); m['axis'] = list(V_[:, 0]); m['R'] = float(max(X.max(0) - X.min(0)) / 2)
   base = {m['name']: [mw.copy() for mw in (o.matrix_world for o in m['objs'])] for m in MOVERS}
@@ -32,10 +43,23 @@ def _mrun():
     for m2 in MOVERS:
       if m2 is not m and t_.overlap(_bvh(m2['objs'])): rest_touch[m['name']].add('mover:' + m2['name'])
   faults = []; frames = FPS   # one second of driving
+  for m in MOVERS:   # a shut panel touching what it was cut from has no gap: it could never open
+    if m['kind'] == 'door':
+      for n in sorted(rest_touch[m['name']]):
+        if not n.startswith('mover:') and n == 'body':
+          t0_ = _bvh(m['objs']); ov0 = t0_.overlap(sb[n]); faults.append({'frame': 0, 'mover': m['name'], 'hits': n + ' (shut: no gap)', 'at': _at(t0_, ov0) if ov0 else None})
+          if os.environ.get('MOTION_DEBUG'):
+            for a_, b_ in ov0[:4]:
+              Va, Pa = _VP[id(t0_)]; Vb, Pb = _VP[id(sb[n])]
+              print('MOTION_DEBUG', m['name'], [tuple(round(x, 3) for x in Va[i]) for i in Pa[a_]], '|', [tuple(round(x, 3) for x in Vb[i]) for i in Pb[b_]])
   for f in range(frames + 1):
     u = f / frames; poses = {}
     for m in MOVERS:
-      c = _MV(m['centre']); ax = _MV(m['axis']).normalized(); M_ = _MX.Identity(4)
+      M_ = _MX.Identity(4)
+      if m['kind'] == 'wheel': c = _MV(m['centre']); ax = _MV(m['axis']).normalized()
+      if m['kind'] == 'door':
+        p_ = _MV(m['pivot']); ang = _mm.radians(m['open_deg']) * _mm.sin(_mm.pi * u)   # shut -> open -> shut
+        M_ = _MX.Translation(p_) @ _MX.Rotation(ang, 4, _MV(m['axis']).normalized()) @ _MX.Translation(-p_)
       if m['kind'] == 'wheel':
         ang = (KMH / 3.6) / max(m.get('R', 0.3), 0.05) * u   # rolled angle after u seconds
         M_ = _MX.Translation(c) @ _MX.Rotation(ang, 4, ax) @ _MX.Translation(-c)
@@ -52,7 +76,7 @@ def _mrun():
       for n, b in sb.items():
         if b is None or n in rest_touch[m['name']]: continue
         ov = t_.overlap(b)
-        if ov: faults.append({'frame': f, 'mover': m['name'], 'hits': n, 'faces': len(ov)})
+        if ov: faults.append({'frame': f, 'mover': m['name'], 'hits': n, 'faces': len(ov), 'at': _at(t_, ov)})
       for m2 in MOVERS:
         if m2 is m or 'mover:' + m2['name'] in rest_touch[m['name']]: continue
         if t_.overlap(mb[m2['name']]): faults.append({'frame': f, 'mover': m['name'], 'hits': 'mover:' + m2['name']})
@@ -65,8 +89,9 @@ def _mrun():
     o = bpy.data.objects.get(n)
     if o is None: return None
     X = [o.matrix_world @ v.co for v in o.data.vertices]; return [[round(min(q[k] for q in X), 3) for k in range(3)], [round(max(q[k] for q in X), 3) for k in range(3)], o.active_material.name if o.active_material else None]
-  rep = {'fps': FPS, 'frames': frames + 1, 'drive_kmh': KMH, 'steer_deg': STEER, 'bump_m': BUMP, 'movers': [m['name'] for m in MOVERS],
-         'faults': [{'mover': a, 'hits': b, 'hit_part': _bb(b), 'frames': fr[:6], 'n_frames': len(fr)} for (a, b), fr in sorted(worst.items(), key=lambda kv: -len(kv[1]))][:20]}
+  doors = [{'name': m['name'], 'pivot': [round(x, 4) for x in m['pivot']], 'axis': [round(x, 4) for x in m['axis']], 'open_deg': m['open_deg']} for m in MOVERS if m['kind'] == 'door']
+  rep = {'doors': doors, 'fps': FPS, 'frames': frames + 1, 'drive_kmh': KMH, 'steer_deg': STEER, 'bump_m': BUMP, 'movers': [m['name'] for m in MOVERS],
+         'faults': [{'mover': a, 'hits': b, 'hit_part': _bb(b), 'frames': fr[:6], 'n_frames': len(fr), 'at': next((x.get('at') for x in faults if x['mover'] == a and x['hits'] == b), None)} for (a, b), fr in sorted(worst.items(), key=lambda kv: -len(kv[1]))][:20]}
   rep['issues'] = ['%s hits %s in %d of %d frames (first at frame %d)' % (x['mover'], x['hits'], x['n_frames'], frames + 1, x['frames'][0]) for x in rep['faults']]
   rep['verdict'] = 'FAIL' if rep['faults'] else 'PASS'
   _mj.dump(rep, open(OUT[:-4] + '.motion.json', 'w'), indent=1); print('MOTION', rep['verdict'], len(MOVERS), 'movers', '; '.join(rep['issues'][:4]))
