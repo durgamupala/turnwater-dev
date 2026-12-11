@@ -312,3 +312,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: coincident.py judges LOD0 only (as world_rules' rest/stable already did); set small parts 5 mm proud or under, never flush.
 
 - Paste gate contact on raised bodies (11 Dec, vehicles): a car body ~15 cm off the ground casts a real sun shadow under it, read as "contact shadow too black 92%"; a ladder's raised rungs read as "no contact". Fix: if the whole-footprint contact fails, retry on touching columns only (base within PASTE_TOUCH 6% of height of the local lowest base, window PASTE_TOUCH_WIN 0.6). Passing shots are never re-judged; on 279 old field shots only the wooden_ladder control changed (FIX -> PASS). JSON shows contact_full + touch_cols when used.
+
+## rusty_metal_02 is white paint with rust spots (minds, 11 Dec)
+- Problem: using that Poly Haven scan's raw colour for rusted iron gave white plates with orange flecks. The patches gate passed it because the plates were small in frame.
+- Fix: rust = iron oxide-hydroxide, so use the ochre look (graded albedo 0.30/0.09/0.035 on rock_face_03 detail), non-metal, rough 0.9. minds/build.py now gives cell anodes (iron/steel) the 'corroded' finish automatically: anodes dissolve.
+- Gate: always look at a close-up crop of small parts; frame-level gates miss them.
+- Also: tube/ring rims are now eased (2 mm max), like box and cylinder edges were.
