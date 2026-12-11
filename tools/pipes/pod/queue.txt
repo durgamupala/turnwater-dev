@@ -195,3 +195,4 @@ water24@p30: SEA_PITCH=60 SCENES=sea bash /workspace/src/tools/pipes/water/run.s
 props26@p30: mkdir -p /workspace/results/era1v21 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/era1v21/ && rm -rf /workspace/results/era1v21/final/shots /workspace/results/era1v21/final/photo /workspace/results/era1v21/final/use && bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1v21 --shots-only
 vehicles11@p29: PHOTO_ONLY=1 RESHOOT=1 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles9
 vehicles12@p29: PHOTO_ONLY=1 RESHOOT=1 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles10
+vehicles13@p29: FIELD_GRASS=none FIELD_CONTACT=0 SINK=0 PHOTO_ONLY=1 RESHOOT=1 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles10
