@@ -164,3 +164,13 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Engineering gate earns its keep: 0.9 m girders on a 24 m glass-floor span looked fine but deflect 70 mm (> span/360) and bounce at 2.9 Hz (< 3 Hz); 1.1 m girders: 45 mm, 3.6 Hz. Future things must pass real limits, not look plausible.
 - A bridge photographed standing on flat ground reads as a trough, not a bridge (field shot): spans need a gap/chasm shot (open).
 - Tints lost in glTF (buildings, 11 Dec): a MULTIPLY tint node exports as baseColorFactor only when every channel <= 1; brightening tints (thatch 1.4/1.75) were DROPPED, so roundhouse + longhouse thatch shipped as the raw grey scan in every photo-bar run. Fix: buildings/tintbake.py bakes the tint into a packed copy of the sRGB image (kit.tint + hut.tint use it). Check: list the glb's image names / factors after export, never trust the Blender viewport. (props/assemble.py soften/grade already write tints into the pixels, so props are safe.)
+
+## Layout and bounds of engine-made inventions (minds, 11 Dec 14:30 UTC)
+- Problem: a 1 x 1 m film stood beside a 23 mm stone (toppled); contents set "against the side" of a sphere floated 3-22 mm off it.
+  Cause: one placement rule for every size and shape. Fix: from_engine.py lays a wide thin sheet flat under the rest, then slides
+  each top/side part along its axis until the SDF gap closes (double, then halve). Gate: physics_gate contact + topple.
+- Problem: a hand-drawn cord (rod_path with absolute points, at = origin) counted as touching the ground and propping the mast above it.
+  Cause: rod bounds mirrored about the origin and centre of mass taken at `at`. Fix: shapes.Part bounds rod_paths by their real
+  points; mass centre = length-weighted segment midpoints; cords never prop what stands on them. Check any shape whose points are absolute.
+- A dimension's colours can be lost in the light path, not the maths: minds/dim_render.py renders each dimension's sun and sky
+  and gates sky and 18% grey card chromaticity (0.03). The game renderer must pass the same test.
