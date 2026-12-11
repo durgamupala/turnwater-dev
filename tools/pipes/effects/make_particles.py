@@ -33,6 +33,7 @@ def spawn(k, t):
   sp = np.exp(rng.normal(math.log(S['speed']), S.get('speed_sigma', 0.4), n))
   dia = np.exp(rng.normal(math.log(S['dia_m']), S.get('dia_sigma', 0.5), n))
   pos = np.array(S.get('at', [0, 0, 0.1]), float) + rng.normal(0, S.get('spread_m', 0.01), (n, 3))
+  if S.get('box'): b = np.array(S['box'], float); pos = b[0] + rng.random((n, 3)) * (b[1] - b[0])     # area emitter (rain from above)
   T0 = rng.normal(S['T0'], S.get('T0_sigma', 80), n)
   return {'p': pos, 'pp': pos.copy(), 'v': dirs * sp[:, None], 'd': dia, 'T': T0, 'age': np.zeros(n), 'born': np.full(n, t), 'burst': np.zeros(n, bool)}
 
@@ -70,7 +71,10 @@ def step(S, t):
       new = {'p': S['p'][idx].copy(), 'pp': S['p'][idx].copy(), 'v': S['v'][idx] * 0.4 + rng.normal(0, 1.2, (len(idx), 3)), 'd': S['d'][idx] * 0.4, 'T': S['T'][idx] + 100,
              'age': S['age'][idx].copy(), 'born': S['born'][idx].copy(), 'burst': np.ones(len(idx), bool)}
       for k in S: S[k] = np.concatenate([S[k], new[k]])
-  alive = (S['T'] > P.get('T_dead', 850)) & (np.abs(S['p'][:, :2]).max(1) < 5)
+  alive = ((S['T'] > P.get('T_dead', 850)) | bool(P.get('lit'))) & (np.abs(S['p'][:, :2]).max(1) < 5)
+  if P.get('tile_x'):                     # sheet effects (rain) wrap sideways so the card tiles across the sky
+    w = P['view_m'][0]; S['p'][:, 0] = (S['p'][:, 0] + w / 2) % w - w / 2
+  if P.get('lit'): alive &= ~hit          # water drops end at the ground (the splash is its own effect)
   for k in S: S[k] = S[k][alive]
 
 # camera: ortho front view for the flipbook, same view for the shot over a backplate
@@ -78,6 +82,7 @@ ext = P.get('view_m', [1.0, 1.0]); base_z = P.get('view_z0', 0.0); res = int(R.g
 def splat(img, p0, p1, rad):
   # draw the exposure path p0->p1 (x,z in metres) as a line of radiance; brightness divided over the path length
   x0 = (p0[:, 0] / ext[0] + 0.5) * Wp; y0 = (1 - (p0[:, 2] - base_z) / ext[1]) * Hp; x1 = (p1[:, 0] / ext[0] + 0.5) * Wp; y1 = (1 - (p1[:, 2] - base_z) / ext[1]) * Hp
+  x0 = np.where(np.abs(x1 - x0) > Wp / 2, x1, x0); y0 = np.where(x0 == x1, np.where(np.abs(x1 - x0) > 0, y1, y0), y0)   # wrapped: no streak across the card
   L = np.maximum(np.hypot(x1 - x0, y1 - y0), 1.0); ns = np.ceil(L).astype(int)
   for i in range(len(x0)):
     tt = np.linspace(0, 1, ns[i] + 1); xs = (x0[i] + (x1[i] - x0[i]) * tt).astype(int); ys = (y0[i] + (y1[i] - y0[i]) * tt).astype(int)
@@ -104,7 +109,9 @@ for f in range(total):
       step(S, t)
       if s < sub * shutter and f >= int(warm * fps):
         # radiance of a sphere seen from afar ~ projected area x blackbody radiance (pixel-integrated)
-        rad = bb(S['T']) * (S['d'][:, None] ** 2) * P.get('gain', 4e5) / sub
+        # lit drops: a falling drop is a tiny lens showing a bright, wide patch of sky, so it reads as a pale streak whose
+        # brightness follows its cross-section, not its temperature
+        rad = (np.array(P['lit_rgb'], np.float32)[None] if P.get('lit') else bb(S['T'])) * (S['d'][:, None] ** 2) * P.get('gain', 4e5) / sub
         splat(img, S['pp'], S['p'], rad)
     t += dt
   if f >= int(warm * fps): frames.append(img)
@@ -124,6 +131,6 @@ for i, fr in enumerate(frames):
   Image.fromarray((np.clip(disp + (1 - al)[..., None] * bg, 0, 1) * 255).astype(np.uint8)).save('%s/shot/%04d.png' % (OUT, i))
 recipe = {'emit': emit, 'rho': P.get('rho'), 'cp': P.get('cp'), 'T_dead': P.get('T_dead', 850), 'burst_rate': P.get('burst_rate', 0),
           'drag': 'Schiller-Naumann sphere', 'cooling': 'eps*sigma*T^4 + Ranz-Marshall convection', 'colour': 'blackbody(T)', 'plume': P.get('plume')}
-meta = {'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': len(frames), 'size_m': ext, 'pivot': 'bottom_centre', 'ground_cut': True,
+meta = {'tile_x': bool(P.get('tile_x')), 'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': len(frames), 'size_m': ext, 'pivot': 'bottom_centre', 'ground_cut': True,
         'blend': 'additive', 'loop': False, 'loop_exact': FOLD, 'ev': EV, 'particles': recipe, 'sim': P, 'render': R}
 json.dump(meta, open(OUT + '/fx_meta.json', 'w'), indent=1); print('PARTICLES_DONE', ID, len(frames), 'frames ev %.1f' % EV, flush=True)

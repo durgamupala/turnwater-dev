@@ -13,6 +13,7 @@ from PIL import Image
 D = os.path.abspath(sys.argv[1]); a = sys.argv[2:]
 def opt(k, d): return type(d)(a[a.index(k) + 1]) if k in a else d
 SPARSE = {'sparks', 'embers', 'rain', 'lightning', 'debris'}   # thin specks: low cell fill is their nature
+ALIVE_MIN = {'smoke': 0.02, 'steam': 0.02, 'dust': 0.02}   # slow drifting media change little per frame (footage 'change' stat judges the rate)
 COLS = opt('--cols', 8); LOOP = opt('--loop', 12); MAXPX = opt('--max', 4096); MAXMB = opt('--mb', 3.0)
 meta = json.load(open(os.path.join(D, 'fx_meta.json'))); ID = meta['id']
 F = [np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255 for f in sorted(glob.glob(os.path.join(D, 'flip', '*.png')))]
@@ -28,7 +29,7 @@ if loop:
 # auto-crop every frame to the union of where the effect ever shows (+4% margin): a small flame in a tall sim domain
 # wasted 95% of the texture (fill gate). The bottom stays put for ground-rooted effects so the pivot is still the ground.
 U = np.max([f[..., 3] for f in F], 0) > 0.02
-if U.any():
+if U.any() and not meta.get('tile_x'):
   ys, xs = np.nonzero(U); m = max(2, int(0.04 * max(H, W)))
   y0, y1 = max(0, ys.min() - m), (H if meta.get('ground_cut') else min(H, ys.max() + m + 1)); cxm = W / 2
   half = max(cxm - max(0, xs.min() - m), min(W, xs.max() + m + 1) - cxm)        # keep it centred on the pivot
@@ -36,9 +37,17 @@ if U.any():
   sm = meta.get('size_m') or [1, 1]
   meta['size_m'] = [sm[0] * (x1 - x0) / W, sm[1] * (y1 - y0) / H]; F = [f[y0:y1, x0:x1] for f in F]; H, W = F[0].shape[:2]
 steps = [float(np.abs(F[i + 1] - F[i]).mean()) for i in range(n - 1)]
+ALIVE = ALIVE_MIN.get(meta['kind'], 0.05)
 seam = float(np.abs(F[0] - F[-1]).mean()); med = float(np.median(steps))
 border = max(2, H // 64)
-edge = max(float(max(f[:border, :, 3].max(), f[-border:, :, 3].max() if not meta.get('ground_cut') else 0, f[:, :border, 3].max(), f[:, -border:, 3].max())) for f in F)
+if meta.get('tile_x'):
+  # a tiling sheet (rain): left and right edges must continue into each other instead of staying empty
+  # judged against neighbouring interior columns: across the seam the sheet must change no more than across any column
+  def jump(f, i, j): return float(np.abs(f[:, i, 3] - f[:, j, 3]).mean())
+  seam_d = np.mean([jump(f, -1, 0) for f in F]); inner = np.mean([jump(f, k, k + 1) for f in F for k in range(0, W - 1, max(1, W // 16))])
+  edge = float(0.03 * seam_d / max(inner, 1e-6) / 1.5)   # 0.03 (the gate) when the seam jump is 1.5x a normal column step
+else:
+  edge = max(float(max(f[:border, :, 3].max(), f[-border:, :, 3].max() if not meta.get('ground_cut') else 0, f[:, :border, 3].max(), f[:, -border:, 3].max())) for f in F)
 # the bottom edge is allowed to touch for ground-rooted effects (fire, splash) when meta says ground_cut
 cov = [f[..., 3] > 0.02 for f in F]
 fill = float(np.mean([m.mean() for m in cov]))
@@ -51,14 +60,14 @@ b = io.BytesIO(); im.save(b, 'WEBP', quality=90, method=6); open(os.path.join(D,
 mb = len(b.getvalue()) / 1e6
 fx = {'id': ID, 'kind': meta['kind'], 'atlas': ID + '_atlas.webp', 'cols': COLS, 'rows': rows, 'frames': n, 'fps': meta['fps'],
       'cell_px': [W, H], 'size_m': [round(v, 3) for v in meta.get('size_m') or []], 'pivot': meta.get('pivot', 'bottom_centre'), 'blend': meta.get('blend'),
-      'loop': bool(loop), 'premultiplied': True, 'light': meta.get('light'), 'smoke_albedo': meta.get('smoke_albedo'), 'source': 'tools/pipes/effects (own solver, real-light render)'}
+      'loop': bool(loop), 'tile_x': bool(meta.get('tile_x')), 'premultiplied': True, 'light': meta.get('light'), 'smoke_albedo': meta.get('smoke_albedo'), 'source': 'tools/pipes/effects (own solver, real-light render)'}
 json.dump(fx, open(os.path.join(D, 'game', ID + '.fx.json'), 'w'), indent=1)
-G = {'edge_leak': {'value': round(edge, 4), 'max': 0.03, 'pass': edge <= 0.03},
+G = {'edge_leak': {'value': round(edge, 4), 'max': 0.03, 'pass': bool(edge <= 0.03)},
      # the jump back to frame 0 must look like an ordinary frame step: no bigger than the 95th-percentile step x 1.2
      'loop_seam': {'value': round(seam / max(float(np.percentile(steps, 95)), 1e-6), 2), 'max': 1.2, 'pass': not (loop or meta.get('loop_exact')) or seam <= 1.2 * float(np.percentile(steps, 95))},
      'fill': {'value': round(fill, 3), 'min': 0.12, 'pass': fill >= meta.get('fill_min', 0.12) or meta['kind'] in SPARSE},
      'budget': {'px': list(im.size), 'mb': round(mb, 2), 'pass': max(im.size) <= MAXPX and mb <= MAXMB},
-     'alive': {'value': round(med / max(float(np.mean([np.abs(f).mean() for f in F])), 1e-6), 3), 'min': 0.05, 'pass': med / max(float(np.mean([np.abs(f).mean() for f in F])), 1e-6) >= 0.05}}
+     'alive': {'value': round(med / max(float(np.mean([np.abs(f).mean() for f in F])), 1e-6), 3), 'min': ALIVE, 'pass': med / max(float(np.mean([np.abs(f).mean() for f in F])), 1e-6) >= ALIVE}}
 G['pass'] = all(v['pass'] for v in G.values() if isinstance(v, dict))
 json.dump(G, open(os.path.join(D, 'atlas_gates.json'), 'w'), indent=1)
 print('ATLAS', ID, 'frames', n, 'px', im.size, '%.2f MB' % mb, 'PASS' if G['pass'] else 'FAIL', json.dumps({k: v for k, v in G.items() if k != 'pass'}))

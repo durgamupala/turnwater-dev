@@ -647,6 +647,97 @@
     "rank_min": 0.2,
     "realz_min": -2.5
    }
+  },
+  {
+   "id": "rain_heavy",
+   "kind": "rain",
+   "maker": "particles",
+   "era": "I",
+   "catalog": "rain (freezable rain wall)",
+   "sim": {
+    "fps": 25,
+    "frames": 32,
+    "substeps": 8,
+    "shutter": 0.5,
+    "rho": 1000,
+    "cp": 4186,
+    "eps": 0,
+    "lit": true,
+    "lit_rgb": [
+     0.8,
+     0.85,
+     0.95
+    ],
+    "life_s": 3.0,
+    "emit": {
+     "rate": 1400,
+     "box": [
+      [
+       -0.9,
+       -0.3,
+       2.6
+      ],
+      [
+       0.9,
+       0.3,
+       2.8
+      ]
+     ],
+     "dir": [
+      0.1,
+      0,
+      -1
+     ],
+     "cone_deg": 3,
+     "speed": 6.0,
+     "speed_sigma": 0.15,
+     "dia_m": 0.002,
+     "dia_sigma": 0.35,
+     "T0": 290,
+     "T0_sigma": 0
+    },
+    "wind": 0.8,
+    "view_m": [
+     1.8,
+     2.6
+    ],
+    "view_z0": 0.0,
+    "gain": 40000.0,
+    "tile_x": true
+   },
+   "render": {
+    "cell": 256,
+    "meter_target": 0.6,
+    "meter_pct": 99.9,
+    "bloom": 0.0
+   },
+   "real": {
+    "query": "heavy rain falling | rain falling slow motion | rain storm street | downpour",
+    "title_any": [
+     "rain",
+     "regen",
+     "pluie",
+     "lluvia",
+     "downpour",
+     "storm"
+    ],
+    "not_title": [
+     "radar",
+     "map",
+     "forecast",
+     "rainbow",
+     "forest",
+     "bird"
+    ],
+    "clips": 8,
+    "secs": 3,
+    "fps": 25
+   },
+   "judge": {
+    "subject": "heavy rain falling",
+    "rank_min": 0.2,
+    "realz_min": -2.5
+   }
   }
  ],
  "look_footage": [
