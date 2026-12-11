@@ -23,11 +23,13 @@ done
 python3 - $R $N > $R/photo_items.json <<'PY'
 import json, sys, os
 R, N = sys.argv[1], int(sys.argv[2])
-print(json.dumps([{'id': 'roundhouse_%d' % s, 'query': 'iron age roundhouse', 'n': 30,
+# our shots are outside views: 9 of 29 roundhouse refs were interiors (11 Dec), which dragged the centroid to dark rooms
+X = {'not': ['the dark inside of a hut or house', 'a scale model', 'a standing stone'], 'not_title': ['interior', 'inside', 'sleeping area', 'modell', 'model ', '.png']}
+print(json.dumps([{'id': 'roundhouse_%d' % s, 'query': 'iron age roundhouse', 'n': 30, **X,
   'renders': ['%s/shots/hut_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/hut_%d_field.png' % (R, s))]
-  + [{'id': 'longhouse_%d' % s, 'query': 'reconstructed neolithic longhouse', 'n': 30,
+  + [{'id': 'longhouse_%d' % s, 'query': 'reconstructed neolithic longhouse', 'n': 30, **X,
   'renders': ['%s/shots/long_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/long_%d_field.png' % (R, s))]
-  + [{'id': 'hide_tent_%d' % s, 'query': 'skin tent', 'n': 30,
+  + [{'id': 'hide_tent_%d' % s, 'query': 'skin tent', 'n': 30, **X,
   'renders': ['%s/shots/tent_%d_field.png' % (R, s)]} for s in range(1, N + 1) if os.path.exists('%s/shots/tent_%d_field.png' % (R, s))]))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
