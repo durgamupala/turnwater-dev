@@ -99,3 +99,12 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 
 ## A trailing comment swallowed modifier_apply again (sail ship, 11 Dec)
 - Inserting a comment mid-line ("thickness = 0.02   # ..." before "; bpy.ops.object.modifier_apply") left the sail an open sheet: fit fell back to voxels (170 t). fit_vehicle FIT_DEBUG=1 now prints each open part's bounds: use it when PARTS reports open parts.
+
+## 11 Dec midday (asset thread)
+- Backplate "controls" must show the subject: 3 of 5 "sea" HDRIs we used looked at sand at the yaws tested; a real photo of anything reads real, so control realness says nothing about the subject. Look at the control views (contact sheet) before trusting them. Water-facing Poly Haven HDRIs: lake_pier (yaw 180-225), simons_town_rocks.
+- A transparent-fade near field over a backplate must be one surface: solidify walls on ocean tiles stacked transparent hits and rendered a black band under the horizon.
+- Blender ocean wave_scale is not physical: 1.0 at 3.5 m/s still made 0.85 m spikes; calm photos need ~0.2.
+- Knife-sharp planar splits make stones read as cut boxes (quern qlab4 -4.6 / -7.6): smooth the body (bmesh smooth_vert x6) after splitting.
+- Pale albedo (linear > 0.45) on stone blows out in field shots after metering on a dark forest floor: real flint cortex/quern ~0.25-0.35.
+- Tiny objects (< 12 cm): contact grass clumps shrink to dark specks that read as insects; skip them.
+- Shared pod etiquette: one pod for all threads, IDLE auto-remove (boot.sh), A6000 first in launch.py.
