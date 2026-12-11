@@ -54,6 +54,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Read photo_titles in photo_ref.json BEFORE tuning to stats. 'open sea surface' gave SST anomaly maps and frozen Sea of Azov ice; 'iron age roundhouse' was 9/29 interiors. photo_ref now takes 'a | b' query unions, per-item CLIP negatives ('not') and title negatives ('not_title'); buildings drop interiors/models.
 - Commons repeats one museum shot 3-4 times: dedupe at cosine 0.95; keep only on-topic photos (CLIP vs drawing/map/building/text/people captions).
 - Realness z (CLIP photo vs render prompts) rewards an EMPTY backplate frame (+1..+2.5): never trust realness without the subject-in-frame check.
+- Commons 'wooden dining chair' returned 38 shots of ONE museum Windsor chair (DPLA, many angles; dedupe keeps them): every render incl. the real-scan control ranked 0.00. 'carved wooden bowl' gave ritual/divination bowls, benches, pipes. Use 'a | b | c' unions of plain names (dining chair | wooden chair | kitchen chair) and not_title DPLA/ritual/etc. (household hh1)
+- Real photos of home appliances are bright, tight and front-on (fridge fills the frame, white kitchen): a dim room with the item small read luma z -1.6 and 'less typical'. Household room_shot meters modern rooms to 0.48 and fills 0.72 for tall things against a wall.
 
 ## Pods
 - Pods die at 4 h; their disk goes with them (results needed later must be pushed or rebuilt). Never reuse a pod name or a job name (.jobs-done).
