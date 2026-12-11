@@ -46,6 +46,21 @@ while true; do
     if [ -d $d/.git ]; then ( cd $d && git fetch -q --depth 1 origin $b && git reset -q --hard FETCH_HEAD ); else git clone -q --depth 1 -b $b https://github.com/durgamupala/turnwater-dev $d || rm -rf $d; fi   # missing branch: skip it this pass
     [ -f $d/tools/pipes/pod/queue.d/$sl.txt ] && sed "s#^\([^:#][^:]*\): #$sl.\1: cd $d \&\& export SRC=$d \&\& #" $d/tools/pipes/pod/queue.d/$sl.txt >> $W/queue.all
   done
+  # fair share (11 Dec: main-queue lines kept jumping ahead of every branch queue): drop done lines, then interleave
+  # the main queue and each branch queue round-robin, so every thread's next job is near the front
+  python3 - $W/queue.all $W/.jobs-done $POD <<'PY' || true
+import sys, collections
+qa, dn, pod = sys.argv[1:4]; done = set(open(dn).read().split()); src = collections.OrderedDict()
+for l in open(qa).read().split('\n'):
+  n = l.split(':', 1)[0]
+  if not l.strip() or l.startswith('#') or ': ' not in l or n in done or ('@' in n and n.rsplit('@', 1)[1] != pod): continue
+  k = n.split('.', 1)[0] if n.startswith('project-thread-') else 'main'; src.setdefault(k, []).append(l)
+out = []
+while any(src.values()):
+  for k in list(src):
+    if src[k]: out.append(src[k].pop(0))
+open(qa, 'w').write('\n'.join(out) + '\n')
+PY
   ran=0
   while IFS= read -r line; do
     name=${line%%:*}; cmd=${line#*: }
