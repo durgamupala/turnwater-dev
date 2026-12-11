@@ -65,3 +65,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - (build, 11 Dec) Real scans' tops lose colour under forest skylight too (boulder sat 0.12 vs sides 0.47): judge tops RELATIVE to a real-scan control in the same shot (top_control), with an absolute floor (sat ratio >= 0.2) so grey-white tops still fail.
 - (build, 11 Dec) Boats on calm water: a sharp hull over smooth water and a clean waterline are normal; paste_gate surface='water' skips focus and base-edge rules.
 - (build, 11 Dec) A part whose UV layer isn't named 'src' (craft.py) gets no atlas space and bakes black (sail, oar blades): always name it 'src' or use log_uv.
+
+## 11 Dec (build thread, bicycle)
+- Problem: craft roughness floor (0.65) never applied. Cause: its statements sat on a line after a `#` comment (swallowed). Fix: restored; Gate: run.sh py_compiles, but swallowed code still compiles: read diffs of one-line `;` chains.
+- Problem: metal parts would bake black or lose metalness. Cause: a Metallic node bakes a black diffuse; delight.py forces metallic 0. Fix: craft bakes tw_metal as EMIT into its own map; run.sh passes METAL_OK=1 only for forms with real metal.
+- Problem: scanned metal/paint scans (metal_plate, green_metal_rust) average 0.03-0.07 linear: a plain tint painted the frame black; per-channel gains (x40 blue) turned scan noise purple. Fix: forms._mat(target=mean linear albedo, contrast=) greys the scan, scales it to the target, optionally flattens its pattern.
+- Problem: a bicycle bolt upright on two tyres is physically impossible and reads as placed. Fix: lean 8 deg onto a side stand; fit gate allows 2-3 contacts. Shot: prop_shot SIDE_ON=deg (spec photo.side_on) turns profile subjects (bikes, cars) to the lens as real photos show them.

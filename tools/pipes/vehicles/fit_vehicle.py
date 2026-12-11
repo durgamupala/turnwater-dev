@@ -103,7 +103,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -187,6 +187,17 @@ elif F['form'] == 'cart':
   if not g or max(gxs) - min(gxs) > 0.35: issues.append('something besides the wheels touches the ground (ground contact spans %.2f m along the cart)' % (func['ground_x_spread_m'] or -1))
   if not func['wheels_down']: issues.append('not both wheels on the ground')
   if not (0.85 <= hitch.z - lo.z <= 1.35): issues.append('yoke at %.2f m: an ox neck is 0.85-1.35 m' % (hitch.z - lo.z))
+elif F['form'] == 'bicycle':
+  # parked: two tyres plus at most a side-stand foot touch, saddle at a rider's height
+  g = [v for v in V if v.z < lo.z + 0.01]; gxs = sorted(v.x for v in g)
+  clusters = 0; prev = None
+  for x in gxs:
+    if prev is None or x - prev > 0.2: clusters += 1
+    prev = x
+  sad = max(V, key=lambda v: v.z if lo.x + 0.2 * size[0] < v.x < lo.x + 0.55 * size[0] else -1)
+  func = {'how': 'ridden', 'ground_contacts': clusters, 'saddle_m': round(sad.z - lo.z, 3), 'payload_kg': F['payload_kg']}
+  if clusters not in (2, 3) or (gxs and gxs[-1] - gxs[0] < 0.6 * size[0]): issues.append('%d ground contacts spanning %.2f m: two tyres (and a stand foot) must touch' % (clusters, (gxs[-1] - gxs[0]) if gxs else 0))
+  if not (0.78 <= sad.z - lo.z <= 1.05): issues.append('saddle at %.2f m: an adult rides at 0.78-1.05 m' % (sad.z - lo.z))
 fitrep = {'form': F['form'], 'scale': round(s, 3), 'size_m': [round(x, 3) for x in size], 'bbox_spec': bb, 'volume_m3': round(vol, 4),
           'mass_kg': round(mass, 2), 'mass_spec': F['mass_kg'], 'com_m': [round(c, 3) for c in com], 'function': func,
           'issues': issues, 'notes': notes, 'verdict': 'PASS' if not issues else 'FIX'}

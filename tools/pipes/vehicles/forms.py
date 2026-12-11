@@ -8,6 +8,8 @@
 #             split slats along the crossbars, a bow bar joining the runner tips (pull rope ties there)
 #   plankboat - era II-III clinker (lapstrake) rowing boat: overlapping strakes on a keel, stem and stern posts rising to
 #             points, sawn frames inside, thwarts, wooden tholes and two oars; tarred dark near the waterline
+#   bicycle - era V safety bicycle (original): diamond frame of painted steel tube, wire-spoked wheels with rubber tyres,
+#             chain drive, leather saddle; built standing on both wheels
 #   cart    - two solid wheels of three planks each (held by two battens, a raised nave), a fixed axle, a plank bed on
 #             two long beams that run on forward as the A-frame draught pole, a yoke bar at the pole tip, low side boards
 # Frame while building: x along the length (front at +x), z up, ground at z = 0.
@@ -342,4 +344,100 @@ def _ship_rig(sec, nx):
   bar(so0, so1, 0.06, 'oak', sides=10)
   USE.append(('steer', so0.x, so0.y, top)); USE.append(('sail', head.x, 0, yz)); USE.append(('cargo', 0.0, 0.0, zk + 0.2))
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat}[F['form']]()
+
+from mathutils import Matrix
+
+def _mat(name, tint, tex, scale, metal=0.0, target=None, contrast=1.0):
+  """scanned-material helper for non-wood parts (metal, rubber, leather). Metalness is carried as a material property
+  (tw_metal) and baked separately: a metallic node would bake a black diffuse colour. target = the part's real mean linear
+  albedo: the tint is solved from the scan's own mean (green_metal_rust averages 0.05, so a plain tint painted the frame black)"""
+  if target is not None:
+    import numpy as _np
+    im = img(tex + '_d.webp', False); px = _np.empty(im.size[0] * im.size[1] * 4, _np.float32); im.pixels.foreach_get(px)
+    mean = (_np.clip(px.reshape(-1, 4)[:, :3], 0, 1) ** 2.2).mean(0)
+    lum = float(mean @ _np.array([0.2126, 0.7152, 0.0722]))
+    tint = tuple(t / max(1e-3, lum) for t in target)   # scan made grey first: per-channel gains (x40 blue on metal_plate) turned its noise purple
+  if name not in M:
+    M[name] = wood_mat(name, tint, 0.0, tex, scale); M[name]['tw_metal'] = metal
+    if target is not None:
+      nt = M[name].node_tree; td = [n_ for n_ in nt.nodes if n_.type == 'TEX_IMAGE' and n_.image and n_.image.name.endswith('_d.webp')][0]
+      bw = nt.nodes.new('ShaderNodeRGBToBW')
+      for l_ in [l_ for l_ in nt.links if l_.from_node == td and l_.from_socket == td.outputs[0]]:
+        to_ = l_.to_socket; nt.links.remove(l_); nt.links.new(bw.outputs[0], to_)
+      nt.links.new(td.outputs[0], bw.inputs[0])
+      if contrast < 1.0:   # steel: metal_plate's tread/scratch pattern read as a printed speckle on thin tubes
+        mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'FLOAT'; mx.inputs['Factor'].default_value = 1.0 - contrast; mx.inputs[3].default_value = lum
+        for l_ in [l_ for l_ in nt.links if l_.from_node == bw]:
+          to_ = l_.to_socket; nt.links.remove(l_); nt.links.new(mx.outputs[0], to_)
+        nt.links.new(bw.outputs[0], mx.inputs[2])
+  return name
+
+def ring(c, R, r, mat, seg=72, rseg=10, axis='y'):
+  """a torus (rim, tyre) centred at c, its axis along y"""
+  bm = bmesh.new(); rows = []
+  for i in range(seg):
+    a = 2 * math.pi * i / seg; ca, sa = math.cos(a), math.sin(a); row = []
+    for j in range(rseg):
+      b = 2 * math.pi * j / rseg; rr = R + r * math.cos(b)
+      row.append(bm.verts.new(c + V3((ca * rr, r * math.sin(b), sa * rr))))
+    rows.append(row)
+  for i in range(seg):
+    for j in range(rseg): bm.faces.new((rows[i][j], rows[(i + 1) % seg][j], rows[(i + 1) % seg][(j + 1) % rseg], rows[i][(j + 1) % rseg]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('ring'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('ring', me); bpy.context.collection.objects.link(o)
+  log_uv(o); return finish(o, mat)
+
+def spoked_wheel(c, R, mat_rim, mat_tyre, mat_spoke, n=32):
+  tyre_r = F.get('tyre_r', 0.019)
+  ring(c, R - tyre_r, tyre_r, mat_tyre)                     # tyre: the wheel's outer radius is R
+  ring(c, R - 2 * tyre_r - 0.006, 0.009, mat_rim, rseg=8)   # rim
+  hub = bar(c + V3((0, -0.05, 0)), c + V3((0, 0.05, 0)), 0.022, mat_rim, sides=12)
+  rr = R - 2 * tyre_r - 0.012
+  for k in range(n):   # tangent-laced spokes from alternating hub flanges
+    a = 2 * math.pi * k / n; side = 1 if k % 2 else -1; off = (0.35 if k % 4 < 2 else -0.35)
+    p0 = c + V3((math.cos(a + off) * 0.02, side * 0.04, math.sin(a + off) * 0.02)); p1 = c + V3((math.cos(a) * rr, 0, math.sin(a) * rr))
+    bar(p0, p1, 0.0011, mat_spoke, sides=4)
+
+def bicycle():
+  R = F.get('wheel_r', 0.35); wb = F.get('wheelbase_m', 1.05); frame = _mat('frame_paint', None, 'green_metal_rust', 2.0, target=tuple(F.get('paint', (0.07, 0.1, 0.06))))
+  steel = _mat('steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.42, 0.4, 0.37), contrast=0.3); rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
+  leather = _mat('saddle_leather', (0.85, 0.6, 0.42), 'brown_leather', 4.0)
+  ra = V3((-wb * 0.42, 0, R)); fa = V3((wb * 0.58, 0, R))                    # rear / front axle
+  bb_ = V3((0.0, 0, R - 0.07)); st = V3((-0.11, 0, R + 0.46)); ht = V3((wb * 0.46, 0, R + 0.52)); hb = V3((wb * 0.5, 0, R + 0.36))
+  tr = 0.0145
+  for a, b in ((bb_, st), (st, ht), (bb_, hb), (hb, ht)): bar(a, b, tr, frame, sides=12)          # seat, top, down, head tubes
+  for sgn in (-1, 1):
+    bar(bb_ + V3((0, sgn * 0.03, 0)), ra + V3((0, sgn * 0.06, 0)), 0.009, frame, sides=10)        # chainstays
+    bar(st + V3((0, sgn * 0.02, -0.03)), ra + V3((0, sgn * 0.06, 0)), 0.008, frame, sides=10)     # seatstays
+    bar(hb + V3((0, sgn * 0.03, 0)), fa + V3((0.03, sgn * 0.055, 0)), 0.01, frame, sides=10)      # fork blades
+  spoked_wheel(ra, R, steel, rubber, steel); spoked_wheel(fa, R, steel, rubber, steel)
+  # seat post and saddle, stem and handlebar with grips
+  sp = st + (st - bb_).normalized() * F.get('seatpost_m', 0.16); bar(st, sp, 0.012, steel, sides=10)
+  sad = [sp + V3((0.13, 0, 0.03)), sp + V3((0.0, 0, 0.05)), sp + V3((-0.1, 0, 0.05))]
+  tube(sad, 0.05, leather, taper=-0.9, seg=12, wide=1.0, tall=0.35)
+  stem = ht + V3((0.02, 0, 0.12)); bar(ht, stem, 0.012, steel, sides=10)
+  hw_ = F.get('bar_w', 0.56) / 2
+  barp = [stem + V3((-0.12, -hw_, 0.02)), stem + V3((-0.02, -hw_ * 0.6, 0)), stem, stem + V3((-0.02, hw_ * 0.6, 0)), stem + V3((-0.12, hw_, 0.02))]
+  tube(barp, 0.011, steel, taper=0.0, seg=10, wide=1.0, tall=1.0)
+  for sgn in (-1, 1): bar(barp[0 if sgn < 0 else -1], barp[0 if sgn < 0 else -1] + V3((-0.11, 0, 0)), 0.016, leather, sides=10)
+  # drive: chainring, cranks, pedals, rear sprocket, chain
+  ring(bb_ + V3((0, 0.06, 0)), 0.09, 0.006, steel, seg=40, rseg=6); ring(ra + V3((0, 0.06, 0)), 0.035, 0.005, steel, seg=24, rseg=6)
+  for sgn, ang in ((1, 0.6), (-1, 0.6 + math.pi)):
+    cp = bb_ + V3((math.cos(ang) * 0.17, sgn * 0.08, math.sin(ang) * 0.17)); bar(bb_ + V3((0, sgn * 0.08, 0)), cp, 0.011, steel, sides=8)
+    bar(cp + V3((0, sgn * 0.02, 0)), cp + V3((0, sgn * 0.11, 0)), 0.018, rubber, sides=6)
+  ch = []
+  for k in range(41):   # chain loop: top run, around the sprocket, bottom run, around the ring
+    u = k / 40
+    if u < 0.5: q = bb_ + (ra - bb_) * (u * 2); rad = 0.09 + (0.035 - 0.09) * (u * 2); ch.append(q + V3((0, 0.06, rad)))
+    else: q = ra + (bb_ - ra) * ((u - 0.5) * 2); rad = 0.035 + (0.09 - 0.035) * ((u - 0.5) * 2); ch.append(q + V3((0, 0.06, -rad)))
+  tube(ch, 0.004, steel, taper=0.0, seg=6, wide=1.2, tall=0.8)
+  # parked as photographed: leaning a few degrees onto a side stand on the non-drive side. Bolt upright on two tyres it
+  # would fall over, and reads as placed (owner 11 Dec: things look pasted)
+  lean = math.radians(F.get('lean_deg', 8)); Rx = Matrix.Rotation(-lean, 4, 'X')
+  for o in parts: o.matrix_world = Rx @ o.matrix_world
+  piv = Rx @ (bb_ + V3((-0.1, -0.045, 0.0))); foot = V3((piv.x - 0.12, piv.y - 0.09, 0.012))
+  bar(piv, foot, 0.009, steel, sides=8); bar(foot + V3((0.03, 0, 0)), foot + V3((-0.03, -0.01, 0)), 0.012, steel, sides=8)
+  sp = Rx @ sp; stem = Rx @ stem
+  USE.append(('ride', sp.x, sp.y, sp.z + 0.06)); USE.append(('push', stem.x, stem.y, stem.z)); USE.append(('stand_up', piv.x, piv.y, piv.z))
+
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle}[F['form']]()

@@ -475,7 +475,7 @@ def tower():
   else: build(d)
 
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
-if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat'):   # vehicles: built from the same hand-made parts and scans (vehicles/forms.py)
+if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle'):   # vehicles: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
 elif F['form'] == 'tower':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; tower()
@@ -608,10 +608,28 @@ def bake(kind, data):
     for nd in list(m.node_tree.nodes):
       if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
 bake('albedo', False); bake('normal', True); bake('rough', True)
+METAL = any(m.get('tw_metal', 0) > 0 and m.users > 0 for m in M.values())
+if METAL:   # painted/bare metal parts (wheels, frames): bake a metalness map too (emission = each material's metalness)
+  saved = {}
+  for m in M.values():
+    out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL'); saved[m.name] = [l.from_socket for l in out_.inputs['Surface'].links]
+    em = m.node_tree.nodes.new('ShaderNodeEmission'); em.name = 'BAKE_EM'; v_ = float(m.get('tw_metal', 0)); em.inputs[0].default_value = (v_, v_, v_, 1)
+    m.node_tree.links.new(em.outputs[0], out_.inputs['Surface'])
+  im = bpy.data.images.new('bake_metal', RES, RES, float_buffer=False); im.colorspace_settings.name = 'Non-Color'; out_imgs['metal'] = im
+  for m in M.values():
+    t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; t.name = 'BAKE'
+    uvn = m.node_tree.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'bake'; m.node_tree.links.new(uvn.outputs[0], t.inputs[0]); m.node_tree.nodes.active = t
+  bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.bake(type='EMIT', margin=8)
+  for m in M.values():
+    out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL')
+    for nd in list(m.node_tree.nodes):
+      if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
+    for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
 # natural wood, hide, stone and wax are never mirror-glossy: floor the baked roughness (white-patch audit, 10 Dec)
 import numpy as _np
 _r = out_imgs['rough']; _px = _np.empty(len(_r.pixels), dtype=_np.float32); _r.pixels.foreach_get(_px)
-_px = _px.reshape(-1, 4); _px[:, :3] = _np.maximum(_px[:, :3], float(os.environ.get("CRAFT_ROUGH_MIN", "0.65")))   # 0.5 still lit slat tops white in sun (11 Dec); _r.pixels.foreach_set(_px.ravel()); _r.update()
+# 0.5 still lit slat tops white in sun (11 Dec). (A comment once swallowed the two statements below: keep them first.)
+_px = _px.reshape(-1, 4); _px[:, :3] = _np.maximum(_px[:, :3], float(os.environ.get("CRAFT_ROUGH_MIN", "0.65"))); _r.pixels.foreach_set(_px.ravel()); _r.update()
 for k, im in out_imgs.items(): im.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_%s.png' % k); im.file_format = 'PNG'; im.save()
 # final single material on the atlas
 fm = bpy.data.materials.new('baked'); fm.use_nodes = True; n = fm.node_tree.nodes; L = fm.node_tree.links; b = n['Principled BSDF']
@@ -620,6 +638,7 @@ def tex(k):
   t = n.new('ShaderNodeTexImage'); t.image = out_imgs[k]; L.new(uvn.outputs[0], t.inputs[0]); return t
 L.new(tex('albedo').outputs[0], b.inputs['Base Color'])
 L.new(tex('rough').outputs[0], b.inputs['Roughness'])
+if METAL: L.new(tex('metal').outputs[0], b.inputs['Metallic'])
 # dry weathered wood, bark, hide and rough stone are porous and dusty: almost no mirror-like sheen. At the default
 # specular level (0.5) the bright sky reflecting off every upward face at a low camera turned the sledge deck grey-white
 # (owner 11 Dec, twice); a real scanned ladder went white on top the same way. Waxed items keep some.

@@ -127,6 +127,18 @@ for o in [x for x in bpy.data.objects if x.get('tw') is not None]:     # live ob
     if '"building"' in tw_: want += math.radians(float(os.environ.get('FRONT_TURN', '15')))   # three-quarter view, as photographed
     o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(want - _j.loads(tw_)['front_az'], 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
     bpy.context.view_layer.update()
+if os.environ.get('SIDE_ON'):   # build thread 11 Dec: bicycles/cars are photographed in profile; turn the subject (not the camera, so light stays) so its -Y side faces the lens, then SIDE_ON degrees toward three-quarter
+  want = math.atan2(math.sin(az), -math.cos(az)) + math.pi / 2 + math.radians(float(os.environ['SIDE_ON']))
+  _roots = set()
+  for o in ms:
+    try: _r = o
+    except ReferenceError: continue
+    while _r.parent is not None: _r = _r.parent
+    _roots.add(_r)
+  for o in _roots:
+    o.matrix_world = mathutils.Matrix.Translation(c) @ mathutils.Matrix.Rotation(want, 4, 'Z') @ mathutils.Matrix.Translation(-c) @ o.matrix_world
+  bpy.context.view_layer.update()
+  pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]; lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
 BUILDING = any(isinstance(o.get('tw'), str) and '"building"' in o.get('tw') for o in bpy.data.objects)
 SPEC_MAX = float(os.environ.get('SPEC_MAX', '0.2' if not STUDIO else '9'))
 for m_ in {sl.material for o in bpy.data.objects if o.type == 'MESH' and o != g for sl in o.material_slots if sl.material and sl.material.use_nodes}:
