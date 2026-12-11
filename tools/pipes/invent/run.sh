@@ -10,7 +10,7 @@ set -eE; trap 'echo "RUN_FAIL line $LINENO: $BASH_COMMAND"' ERR; W=/workspace; P
 # parse every pipeline script up front: a comment that swallows code otherwise only shows as a missing file much later
 for f in $P/*.py $Q/*.py; do python3 -m py_compile $f; done
 # texel density: a building-sized invention spreads one atlas over ~300 m2, so towers bake at 4k (~250 px/m)
-texres() { grep -qE '"form": "tower"' $1 && echo 4096 || echo 2048; }
+texres() { grep -qE '"form": "(tower|dugout|raft|cart|travois)"' $1 && echo 4096 || echo 2048; }   # big things need the texels (a 4.6 m hull at 2k is 440 px/m)
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"; BL=$W/blender/blender; SRC=$W/src
 mkdir -p $R/props $R/final $R/shots
 python3 $P/brief.py ${SPECS:-$P/specs} $R/items.json "$@"   # SPECS=tools/pipes/vehicles/specs for vehicles
