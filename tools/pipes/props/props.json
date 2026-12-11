@@ -201,22 +201,6 @@
    "use_check": "carry"
   },
   {
-   "id": "hide_tent",
-   "name": "hide tent",
-   "size": 4.5,
-   "tris": 12000,
-   "prompt": "a prehistoric conical tent made of stitched brown animal hides stretched over long wooden poles that cross at the top, a flap door, stones weighing the hem",
-   "avoid": [
-    "a modern camping tent",
-    "a canvas tipi with painted patterns"
-   ],
-   "photo_query": "skin tent",
-   "use": "building",
-   "density": 0,
-   "note": "image-to-3D gives a sealed shell; the enterable version comes from tools/pipes/buildings",
-   "type": "building"
-  },
-  {
    "id": "water_skin",
    "name": "leather water skin",
    "size": 0.5,
@@ -281,22 +265,6 @@
    ]
   },
   {
-   "id": "longhouse",
-   "name": "timber longhouse",
-   "size": 14,
-   "tris": 16000,
-   "prompt": "an early timber longhouse with thick reed thatched roof reaching low to the ground, walls of upright split logs and wattle, a single low wooden door, rustic and weathered",
-   "avoid": [
-    "a modern house",
-    "a stone cottage with windows"
-   ],
-   "photo_query": "reconstructed longhouse",
-   "use": "building",
-   "density": 0,
-   "note": "image-to-3D gives a sealed shell; the enterable version comes from tools/pipes/buildings",
-   "type": "building"
-  },
-  {
    "id": "drying_rack",
    "name": "hide drying rack",
    "size": 2.2,
@@ -325,6 +293,8 @@
   }
  ],
  "moved": {
-  "sledge": "vehicles pipeline: tools/pipes/vehicles/specs/era1_sledge.json (passed every gate, vehicles7 11 Dec)"
+  "sledge": "vehicles pipeline: tools/pipes/vehicles/specs/era1_sledge.json (passed every gate, vehicles7 11 Dec)",
+  "hide_tent": "buildings pipeline: tools/pipes/buildings/tent.py (enterable, door flap; image-to-3D tent was a sealed pale shell)",
+  "longhouse": "buildings pipeline: tools/pipes/buildings/longhouse.py (enterable; image-to-3D was a sealed shell)"
  }
 }
