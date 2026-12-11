@@ -113,11 +113,19 @@ rep['iters'] = hist; rep['median_m'] = float(np.median(d_all)); rep['p90_m'] = f
 rep['per_bone_median_m'] = {n: float(np.median(d_all[own[n]])) for n in FIT if own[n].any()}
 # ---- shape: nearest point on the scan SURFACE along the body, capped + smoothed; hands/feet stay parametric
 bvh = BVHTree.FromObject(scan, dg)
+# hair: the scalp may move further out (HAIR_MAX) so the scan's hair volume comes with it; scalp = head vertices above
+# the head bone's midpoint, cap blends from OMAX at the ears to HAIR_MAX at the crown
+HMAX = float(os.environ.get('HAIR_MAX', '0.07')); cap = np.full(nv, OMAX)
+if 'Head' in arm.pose.bones:
+  hb_ = arm.pose.bones['Head']; z0 = (arm.matrix_world @ hb_.head).z; z1 = (arm.matrix_world @ hb_.tail).z
+  zm = z0 + 0.45 * (z1 - z0); hv = (dom == 'Head') & (P[:, 2] > zm)
+  cap[hv] = OMAX + (HMAX - OMAX) * np.clip((P[hv, 2] - zm) / max(1e-3, (z1 - zm)), 0, 1)
+rep['scalp_verts'] = int((cap > OMAX).sum())
 off = np.zeros_like(P)
 for i, p in enumerate(P):
-  loc, nrm, fi, dist = bvh.find_nearest(Vector(p), OMAX * 2)
+  loc, nrm, fi, dist = bvh.find_nearest(Vector(p), cap[i] * 2)
   if loc is not None and Vector(nrm).dot(Vector(N[i])) > 0.3: off[i] = np.array(loc) - p
-mag = np.linalg.norm(off, axis=1); off[mag > OMAX] *= (OMAX / mag[mag > OMAX])[:, None]
+mag = np.linalg.norm(off, axis=1) + 1e-9; over = mag > cap; off[over] *= (cap[over] / mag[over])[:, None]
 keep = np.ones(nv)
 for k in NOOFF: keep[np.char.find(dom.astype(str), k) >= 0] = 0
 adj = [[] for _ in range(nv)]
