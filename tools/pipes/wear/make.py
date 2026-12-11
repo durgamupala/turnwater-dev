@@ -683,7 +683,7 @@ def clip_gate(parts, frames=5):
           # ANOTHER body part (a squatting thigh against the waist, a lowered arm against the side). Real cloth there is
           # pressed flat between the two and covered by the flesh around it; counted with the squeezed points.
           fi_ = int(fis[i])
-          if fi_ >= 0 and -sd[i] <= 0.015 and (x - Vector(PV[sv])).length <= 0.045:
+          if fi_ >= 0 and -sd[i] <= PINCH_D and (x - Vector(PV[sv])).length <= 0.045:
             if chain(top_bone(GATE, GATE.data.polygons[fi_].vertices[0])) != chain(top_bone(GATE, sv)): sd[i] = 0.0; sq_n[0] += 1; EXC[i] = True; continue
           # body overlap: the nearest face says inside, but rays cross the proxy an EVEN number of times (3 of 3 dirs):
           # the point sits where two body parts already overlap (a squatting thigh sunk into the belly), a fold the
@@ -808,6 +808,10 @@ CAMS = [Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e
 BLEND = os.environ.get('BLEND', '0') == '1'   # weight blending toward the part a point went into tore the shell (stretch 7, 11 Dec): off
 PUSH_MAX = float(os.environ.get('PUSH_MAX', '0.006'))   # a deep poke is a weighting problem, not an ease one: never balloon the cloth
 DIRS = [Vector(d) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1), (0.577, 0.577, 0.577), (-0.577, -0.577, 0.577))]
+# pinch depth: cloth pressed between two body parts can be squeezed into the other part by its own distance from the
+# skin (ease + layer gaps) plus 5 mm; a fixed 15 mm failed layer-2 sweatshirts (19 mm off the skin) under a forearm
+# resting on the thigh (Ama Sitting_Idle on the repaired clips, 11 Dec)
+PINCH_D = max(0.015, R.get('ease', 0.012) + float(os.environ.get('LAYER_GAP', '0.007')) * (max(1, R.get('layer', 1)) - 1) + 0.005)
 GATE_POKE = float(os.environ.get('GATE_POKE', '0.005'))   # <= 0.5% of points ever inside the body by > 3 mm
 
 
