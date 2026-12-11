@@ -335,7 +335,8 @@ elif RECIPE == 'hide_bed':
     th = np.arctan2(V, U); rr = np.hypot(U, V * 1.05)
     # outline of a flayed hide: rounded body, four leg lobes at the diagonals, neck and tail stubs, ragged edge
     lim = 0.86 + 0.06 * np.sin(3 * th + ph_[0]) + 0.03 * np.sin(7 * th + ph_[1]) + 0.006 * np.sin(17 * th + ph_[2])
-    for a0 in (0.7, 2.44, -0.7, -2.44): lim += 0.22 * np.exp(-((np.angle(np.exp(1j * (th - a0 - rnd.uniform(-0.1, 0.1))))) / 0.2) ** 2)
+    LOBES = [a0 + rnd.uniform(-0.1, 0.1) for a0 in (0.7, 2.44, -0.7, -2.44)]
+    for a0 in LOBES: lim += 0.22 * np.exp(-((np.angle(np.exp(1j * (th - a0)))) / 0.2) ** 2)
     for a0 in (0.0, math.pi): lim += 0.12 * np.exp(-((np.angle(np.exp(1j * (th - a0)))) / 0.16) ** 2)
     keep = rr < lim
     z = np.maximum(SUP, under) + 0.006
@@ -345,14 +346,29 @@ elif RECIPE == 'hide_bed':
     drop = np.clip((z - base) * 0 + (np.maximum(SUP, under) < 0.03) * 1.0, 0, 1)
     z = z + folds * fo * (0.35 + 0.65 * drop)
     z = np.maximum(z, base)   # folds never dip into the layer below (hide-through-hide patches, 11 Dec)
-    bm = bmesh.new(); vs = {}
-    for i in range(len(GX)):
-      for j in range(len(GY)):
-        if keep[i, j]: vs[i, j] = bm.verts.new((GX[i], GY[j], float(z[i, j])))
-    for i in range(len(GX) - 1):
-      for j in range(len(GY) - 1):
-        q_ = [vs.get(k) for k in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
-        if all(q_): bm.faces.new(q_)
+    # mesh on a polar grid whose outer ring IS the outline (a grid cut by a mask gave staircase edges, owner preview
+    # 11 Dec); heights sampled bilinearly from the relaxed field
+    def lim_f(t):
+      v = 0.86 + 0.06 * math.sin(3 * t + ph_[0]) + 0.03 * math.sin(7 * t + ph_[1]) + 0.006 * math.sin(17 * t + ph_[2])
+      for a0 in LOBES: v += 0.22 * math.exp(-((math.remainder(t - a0, 2 * math.pi)) / 0.2) ** 2)
+      for a0 in (0.0, math.pi): v += 0.12 * math.exp(-((math.remainder(t - a0, 2 * math.pi)) / 0.16) ** 2)
+      return v
+    def zs(x, y):
+      fi = (x - GX[0]) / gs; fj = (y - GY[0]) / gs; i0 = int(min(max(math.floor(fi), 0), len(GX) - 2)); j0 = int(min(max(math.floor(fj), 0), len(GY) - 2))
+      tx, ty = min(max(fi - i0, 0), 1), min(max(fj - j0, 0), 1)
+      return float(z[i0, j0] * (1 - tx) * (1 - ty) + z[i0 + 1, j0] * tx * (1 - ty) + z[i0, j0 + 1] * (1 - tx) * ty + z[i0 + 1, j0 + 1] * tx * ty)
+    NA, NR = 144, 30; bm = bmesh.new(); cen_ = bm.verts.new((cx, cy, zs(cx, cy))); rings = []
+    for k in range(1, NR + 1):
+      rf = k / NR; row = []
+      for m in range(NA):
+        t = 2 * math.pi * m / NA; lm = lim_f(t) * (1 + (0.012 * math.sin(41 * t + ph_[4]) if k == NR else 0))   # slightly ragged cut edge
+        U_, V_ = rf * lm * math.cos(t), rf * lm * math.sin(t) / 1.05
+        x = cx + (U_ * lx / 2) * ca - (V_ * ly / 2) * sa; y = cy + (U_ * lx / 2) * sa + (V_ * ly / 2) * ca
+        row.append(bm.verts.new((x, y, zs(x, y))))
+      rings.append(row)
+    for m in range(NA): bm.faces.new((cen_, rings[0][m], rings[0][(m + 1) % NA]))
+    for k in range(NR - 1):
+      for m in range(NA): bm.faces.new((rings[k][m], rings[k + 1][m], rings[k + 1][(m + 1) % NA], rings[k][(m + 1) % NA]))
     bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=thick)
     return mesh_obj(name, bm, mat), z, keep
   zf = ztop_fill + 0.004

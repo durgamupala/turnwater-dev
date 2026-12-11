@@ -72,6 +72,25 @@ bpy.context.view_layer.update()
 ms = [o for o in obs if o.type == 'MESH']
 pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
 lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
+# USE_STATE=on: lights switched on (emitter glows + a lamp of the node's lumen/kelvin); USE_STATE=open: hinged parts
+# turned to their open angle. Shows an item being used in the same shot.
+US = os.environ.get('USE_STATE', '')
+for o in obs:
+  t_ = json.loads(o['tw']) if isinstance(o.get('tw'), str) else {}
+  if US == 'open' and t_.get('use') == 'open' and t_.get('joint') == 'hinge':
+    o.rotation_mode = 'XYZ'; ax = t_.get('axis', [0, 0, 1]); a_ = math.radians(t_.get('open_deg', 90)) * 0.85
+    o.rotation_euler = (ax[0] * a_, ax[1] * a_, ax[2] * a_)
+  if US == 'on' and t_.get('use') == 'light':
+    em = next((m for m in obs if m.type == 'MESH' and m.name.startswith(t_.get('emitter', '#'))), None)
+    if em:
+      for sl in em.material_slots:
+        if sl.material and sl.material.use_nodes:
+          for n_ in sl.material.node_tree.nodes:
+            if n_.type == 'BSDF_PRINCIPLED': n_.inputs['Emission Strength'].default_value = 25.0; n_.inputs['Emission Color'].default_value = (1.0, 0.78, 0.5, 1)
+    L_ = bpy.data.objects.new('use_light', bpy.data.lights.new('use_light', 'POINT')); sc.collection.objects.link(L_)
+    L_.data.energy = t_.get('lumen', 800) / 683 * 4 * math.pi / 0.15 * 0.08; L_.data.color = (1.0, 0.72, 0.45) if t_.get('kelvin', 2700) < 3500 else (1, 0.95, 0.9)
+    L_.data.shadow_soft_size = 0.03; L_.location = o.matrix_world.translation
+bpy.context.view_layer.update()
 front = meta.get('front')   # [x, y] direction the item's front faces (fridge: [0,-1]); camera stands on that side
 if PLACE == 'floor' and front: PLACE = 'wall'
 
@@ -149,6 +168,7 @@ cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (c - cam.location).le
 
 # ---- meter + render + camera post (same camera model as prop_shot)
 METER = float(os.environ.get('METER', '0.42'))
+if US == 'on': sc.world.node_tree.nodes['Background'].inputs[1].default_value *= 0.08; sun.data.energy *= 0.05; METER = min(METER, 0.3)   # dusk: the lamp is the light
 rx = sc.render.resolution_x; smp = sc.cycles.samples
 sc.render.resolution_percentage = 25; sc.cycles.samples = 24; tmp_ = OUT + '.meter.png'; lum = 0
 for _ in range(4):
