@@ -52,9 +52,20 @@ def profile(P):
   return rows
 def size(r): return (r['z1'] - r['z0']) * (r['x1'] - r['x0'])
 R = profile(V()); sz = np.array([size(r) for r in R]); big = sz.max()
-# facing: the thinner end is the tail (3 end bins each side); head goes to -Y
-f = sz[:3].mean(); b = sz[-3:].mean(); face = S.get('facing', 'auto')
-flip = (f < b) if face == 'auto' else (face == '+y')
+# facing (head goes to -Y): a long thin tail marks the back end; with no long tail (goats, deer, boar: the muzzle is
+# the thin end, 11 Dec p39 goat came out back to front) the end with the higher top (head and neck, withers) is the front
+def thin_run(a):
+  n = 0
+  for v_ in a:
+    if v_ < 0.35 * big: n += 1
+    else: break
+  return n
+rf, rb = thin_run(sz), thin_run(sz[::-1]); third = NB // 3
+tf_, tb_ = max(r['z1'] for r in R[:third]), max(r['z1'] for r in R[-third:]); face = S.get('facing', 'auto')
+if face != 'auto': flip = face == '+y'
+elif abs(rf - rb) >= 3: flip = rf > rb          # tail at -Y: turn round
+else: flip = tb_ > tf_                          # higher end at +Y: turn round
+notes['facing'] = {'thin_run_front': rf, 'thin_run_back': rb, 'top_front': round(tf_, 3), 'top_back': round(tb_, 3)}
 if flip: tf(Matrix.Rotation(math.pi, 4, 'Z')); R = profile(V()); sz = np.array([size(r) for r in R])
 P = V(); mn, mx = P.min(0), P.max(0)
 if S.get('scale_to_total_m'):
@@ -204,13 +215,25 @@ tg = {}
 for k_, L in legs.items():
   t_ = bpy.data.objects.new('ik_' + k_, None); sc.collection.objects.link(t_); t_.location = L['ank']
   p_ = bpy.data.objects.new('pole_' + k_, None); sc.collection.objects.link(p_); p_.location = L['pole']
-  c_ = PB[L['lower']].constraints.new('IK'); c_.target = t_; c_.pole_target = p_; c_.chain_count = 2; c_.pole_angle = -math.pi / 2
+  c_ = PB[L['lower']].constraints.new('IK'); c_.target = t_; c_.pole_target = p_; c_.chain_count = 2
+  # pole angle solved from the rest chain so IK reproduces the rest pose exactly (a fixed -90 deg twisted every leg:
+  # goat idle stretched the hind thighs 1.9x, p39 11 Dec)
+  bu, bl_ = arm.bones[L['upper']], arm.bones[L['lower']]; base = bu.head_local; axis = bu.tail_local - bu.head_local
+  pn = (bl_.tail_local - base).cross(Vector(L['pole']) - base); proj = pn.cross(axis); xa = bu.matrix_local.to_3x3().col[0]
+  ang = xa.angle(proj) if proj.length > 1e-9 else 0.0
+  if axis.dot(xa.cross(proj)) > 0: ang = -ang
+  c_.pole_angle = ang
   # the foot keeps its own world orientation (planted flat): as a plain child of the shin, the toe dug into the ground
   # whenever the shin tilted (rat walk sank 6 mm)
   t_.rotation_mode = 'QUATERNION'; t_.rotation_quaternion = (rig.matrix_world @ arm.bones[L['foot']].matrix_local).to_quaternion()
   cr = PB[L['foot']].constraints.new('COPY_ROTATION'); cr.target = t_; cr.target_space = 'WORLD'; cr.owner_space = 'WORLD'
   tg[k_] = t_
 for pb in PB: pb.rotation_mode = 'XYZ'
+if os.environ.get('QR_DEBUG'):
+  bpy.context.view_layer.update()
+  for pb in PB:
+    q0 = pb.bone.matrix_local.to_quaternion(); q1 = pb.matrix.to_quaternion(); d0 = (pb.matrix.translation - pb.bone.head_local).length
+    print('QRDBG', pb.name, round(math.degrees(q0.rotation_difference(q1).angle), 1), round(d0, 4))
 LEG = float(np.mean([L['len'] for L in legs.values()])); HH = float(np.mean([(L['top'] - L['ank']).z for L in legs.values()]))
 # the longest stride a planted foot can reach: hip height HH, leg reach 0.97 LEG (real gallops add flight + back flex)
 SMAX = 2 * math.sqrt(max(1e-9, (0.97 * LEG) ** 2 - HH ** 2)); notes['leg_m'] = round(LEG, 4); notes['hip_h_m'] = round(HH, 4); notes['stride_max_m'] = round(SMAX, 4)
@@ -232,7 +255,9 @@ def reset():
 def wloc(n_, v): return arm.bones[n_].matrix_local.to_3x3().inverted() @ Vector(v)
 def sx(n_): return 1.0 if arm.bones[n_].matrix_local.col[0].x >= 0 else -1.0
 def head_chain(pitch, yaw=0.0):   # spread a head pitch (+ = snout down) / yaw over spine_2, neck, head
-  for n_, s_ in (('spine_%d' % (ns - 1), 0.08), ('neck', 0.52), ('head', 0.4)): PB[n_].rotation_euler = (sx(n_) * pitch * s_, 0, yaw * s_)   # the chest carries the front legs: keep it nearly still
+  # lowering is led by the neck from its root in the chest (a head that curls under looked like a charging ram)
+  sh = (('spine_%d' % (ns - 1), 0.08), ('neck', 0.52), ('head', 0.4)) if pitch <= 0 else (('spine_%d' % (ns - 1), 0.14), ('neck', 0.64), ('head', 0.22))
+  for n_, s_ in sh: PB[n_].rotation_euler = (sx(n_) * pitch * s_, 0, yaw * s_)   # the chest carries the front legs: keep it nearly still
 def tail_wave(t, amp, freq=1.0):
   for i, n_ in enumerate(tails): PB[n_].rotation_euler = (amp * 0.3 * (0.5 + 0.5 * math.sin(2 * math.pi * (freq * t - 0.12 * i))), 0, amp * math.sin(2 * math.pi * (freq * t - 0.15 * i)))   # tails lift and sway, never dig into the ground
 foot_err = {}; slide = {}
@@ -284,10 +309,10 @@ still_clip('idle', 4.0, lambda u: (PB['spine_0'].rotation_euler.__setitem__(0, 0
 # graze / forage: the snout goes to the ground; the pitch is solved from the head bone's height
 def snout_z():
   bpy.context.view_layer.update(); return float((rig.matrix_world @ PB['head'].tail).z)
-def solve_pitch(z_goal, pre=lambda: None, pmax=1.25):
+def solve_pitch(z_goal, pre=lambda: None, pmax=1.8):
   # head-chain pitch that puts the snout tip at z_goal (bisection on the real pose); when the neck alone cannot reach
   # (wolves, short-necked scans) the chest comes down too: forelegs bend and the trunk tips nose-down, as real animals do
-  for tilt in np.arange(0.0, 0.42, 0.06):
+  for tilt in np.arange(0.0, 0.37, 0.06):
     def pre2(): pre(); PB['pelvis'].rotation_euler = (sx('pelvis') * tilt, 0, 0)
     reset(); pre2(); head_chain(pmax)
     if snout_z() <= z_goal: break
@@ -297,7 +322,8 @@ def solve_pitch(z_goal, pre=lambda: None, pmax=1.25):
     if snout_z() > z_goal: lo = m
     else: hi = m
   reset(); return hi, float(tilt)
-dn, dn_tilt = solve_pitch(0.04 * H); notes['graze_pose'] = {'pitch_rad': round(dn, 3), 'chest_tilt_rad': round(dn_tilt, 3)}
+# feeding height: grazers crop at the ground; browsers (goats) take shrubs and low branches (body.feed_m)
+FEED = float(B.get('feed_m', 0.04 * H)); dn, dn_tilt = solve_pitch(FEED); notes['graze_pose'] = {'pitch_rad': round(dn, 3), 'chest_tilt_rad': round(dn_tilt, 3)}
 still_clip('graze', 4.0, lambda u: (PB['pelvis'].rotation_euler.__setitem__(0, sx('pelvis') * dn_tilt), head_chain(dn * (0.9 + 0.1 * math.sin(2 * math.pi * 2 * u)), 0.15 * math.sin(2 * math.pi * u)), tail_wave(u, 0.08)))
 # ---- resting and species behaviours (asked for by the life/behaviour sim: lie_rest, ruminate, feed_tear, howl, stalk_walk)
 XC = B.get('extra_clips', [])
@@ -382,10 +408,11 @@ for n_, c_ in clips.items():
   if c_.get('speed_mps') and c_['speed_mps'] < 0.6 * c_['speed_real_mps']: issues.append('%s: legs reach only %.0f%% of the real stride (%.2f of %.2f m/s): the mesh hides the legs (crouched/folded scan)' % (n_, 100 * c_['speed_mps'] / c_['speed_real_mps'], c_['speed_mps'], c_['speed_real_mps']))
   if sp and c_.get('speed_mps') and not (0.5 * sp < c_['speed_mps'] < 2 * sp): issues.append('%s: %.2f m/s vs %.2f m/s measured for the real species' % (n_, c_['speed_mps'], sp))
   if g['reach_err_max'] > 0.06: issues.append('%s: a planted foot misses its mark by %.0f%% of leg length (legs too short for the stride?)' % (n_, 100 * g['reach_err_max']))
+  if n_ in ('idle', 'alert') and g['stretch_p98'] and g['stretch_p98'] > 1.25: issues.append('%s: a standing clip stretches the skin %.2fx: the rig does not hold its rest pose (IK twist?)' % (n_, g['stretch_p98']))
   if g['stretch_p98'] and g['stretch_p98'] > 2.4: issues.append('%s: skin stretch p98 %.2f > 2.4' % (n_, g['stretch_p98']))
   if g['collapse_p1'] is not None and g['collapse_p1'] < 0.2: issues.append('%s: skin collapses (p1 %.2f < 0.2)' % (n_, g['collapse_p1']))
   if g['ground_min_m'] is not None and g['ground_min_m'] < -0.04 * H: issues.append('%s: sinks into the ground (%.3f m)' % (n_, g['ground_min_m']))
-BEH = {'graze': lambda g: g['snout_z_m'][0] < 0.15 * H, 'feed_tear': lambda g: g['snout_z_m'][0] < 0.15 * H,
+BEH = {'graze': lambda g: g['snout_z_m'][0] < FEED + 0.11 * H, 'feed_tear': lambda g: g['snout_z_m'][0] < 0.15 * H,
        'howl': lambda g: g['snout_z_m'][1] > 1.1 * float(arm.bones['head'].tail_local.z), 'lie_rest': lambda g: g['hip_z_m'][1] < 0.75 * float(arm.bones['pelvis'].head_local.z),
        'ruminate': lambda g: g['hip_z_m'][1] < 0.75 * float(arm.bones['pelvis'].head_local.z)}
 for n_, f_ in BEH.items():
