@@ -49,9 +49,9 @@
     "r": 0.064
    },
    "at": [
-    0.564,
+    0.25,
     0.0,
-    0.064
+    0.066
    ],
    "role": "fuel",
    "engine_mass_kg": 2.0
@@ -64,9 +64,9 @@
    "a": "P1",
    "b": "P2",
    "at": [
-    0.0,
-    0.0,
-    0.002
+    -0.00569,
+    -0.00063,
+    0.00229
    ],
    "fastener": {
     "material": "beeswax",
@@ -87,26 +87,24 @@
   },
   {
    "id": "J2",
-   "kind": "press",
+   "kind": "rests_in",
    "a": "P1",
    "b": "P3",
    "at": [
-    0.5,
+    0.25,
     0.0,
-    0.064
+    0.002
    ],
-   "fastener": {
-    "count": 1
-   },
+   "fastener": {},
    "detail": {
     "kind": "held inside or set on (contents, not fastened)"
    },
    "axis": [
-    1,
     0,
-    0
+    0,
+    1
    ],
-   "layout": "against its side"
+   "layout": "on top"
   }
  ],
  "nets": [],

@@ -40,7 +40,7 @@
     0.0,
     0.02025
    ],
-   "role": "cloak",
+   "role": "coating",
    "engine_mass_kg": 1.0
   }
  ],
@@ -56,10 +56,13 @@
     0.02
    ],
    "fastener": {
+    "material": "beeswax",
     "count": 1
    },
    "detail": {
-    "kind": "painted on, bound into the surface"
+    "kind": "painted on, bound into the surface",
+    "binder": "beeswax",
+    "stuff": "beeswax"
    },
    "axis": [
     0,

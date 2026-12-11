@@ -1,13 +1,12 @@
 {
- "id": "salt_shore-pohano",
+ "id": "salt_shore-lutuso",
  "era": "I",
  "place": "salt_shore",
- "name": "pohano",
+ "name": "lutuso",
  "for": "record_years",
  "mount": "ground",
  "gaps_closed": {
-  "memory": 0.288,
-  "foresee": 0.09
+  "memory": 0.052
  },
  "parts": [
   {
@@ -47,17 +46,32 @@
    "material": "ochre",
    "shape": {
     "kind": "box",
-    "x": 0.3,
-    "y": 0.3,
+    "x": 0.059,
+    "y": 0.059,
     "z": 0.0005
    },
    "at": [
-    0.1795,
+    0.03796,
     0.0,
-    0.0295
+    0.00025
    ],
-   "role": "film",
-   "engine_mass_kg": 0.045
+   "role": "coating",
+   "engine_mass_kg": 0.0017
+  },
+  {
+   "id": "P4",
+   "material": "animal_fat",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.065
+   },
+   "at": [
+    -0.08845,
+    0.0,
+    0.065
+   ],
+   "role": "fuel",
+   "engine_mass_kg": 2.0
   }
  ],
  "joints": [
@@ -67,16 +81,19 @@
    "a": "P1",
    "b": "P2",
    "at": [
-    0.0,
+    -0.00028,
     0.0,
     0.059
    ],
    "fastener": {
+    "material": "clay",
     "count": 1
    },
    "load_N": 200,
    "detail": {
-    "kind": "luted with wet clay and fired"
+    "kind": "luted with wet clay and fired",
+    "stuff": "clay",
+    "bead_mm": 10
    },
    "axis": [
     0,
@@ -91,18 +108,42 @@
    "a": "P1",
    "b": "P3",
    "at": [
-    0.0295,
-    0.0,
-    0.0295
+    0.00839,
+    -0.00024,
+    0.0007
    ],
    "fastener": {
+    "material": "animal_fat",
     "count": 1
    },
    "detail": {
-    "kind": "painted on, bound into the surface"
+    "kind": "painted on, bound into the surface",
+    "binder": "animal_fat",
+    "stuff": "animal_fat"
    },
    "axis": [
     1,
+    0,
+    0
+   ],
+   "layout": "against its side"
+  },
+  {
+   "id": "J3",
+   "kind": "rests_in",
+   "a": "P1",
+   "b": "P4",
+   "at": [
+    -0.02815,
+    -0.00043,
+    0.03942
+   ],
+   "fastener": {},
+   "detail": {
+    "kind": "held inside or set on (contents, not fastened)"
+   },
+   "axis": [
+    -1,
     0,
     0
    ],
@@ -112,7 +153,9 @@
  "nets": [],
  "moves": [],
  "logic": null,
- "claims": {},
+ "claims": {
+  "fire_C": 800
+ },
  "uses": [
   {
    "use": "write"
@@ -122,7 +165,7 @@
   }
  ],
  "type": "invention",
- "theory": "open.places[salt_shore].works[pohano].theory",
- "engine_mass_kg": 0.61,
+ "theory": "open.places[salt_shore].works[lutuso].theory",
+ "engine_mass_kg": 2.57,
  "source": "world.json"
 }

@@ -16,7 +16,12 @@ computed from those constants (`dimensions.py`), so the world stays as real as h
 | time's arrow | dissipative processes run backward: smoke gathers into wood, rust into iron, made things come apart into their stuff (the Unturner's home) |
 
 First six: heavy_deep, drift_reach, slow_light, four_fold, quick_time, unturners_home (dimensions.json). The swatch
-(`dimensions.py --png`) shows each one's sky, sun and sunset colour.
+(`dimensions.py --png`) shows each one's sky, sun and sunset colour. `dim_render.py` renders a plain test scene (grey
+ground, 18% grey card, white ball, person-height post) under each dimension's sun and sky at noon and at sunset and
+gates that the renderer keeps the computed colours (sky chromaticity; card = sun + half sky + ground bounce, within
+0.03 chromaticity and 0.8-1.25x luminance). It checks the light path, not beauty: the game's renderer must pass the same
+test before a dimension ships. First run (11 Dec): PASS for home, heavy_deep, drift_reach, unturners_home (slow_light,
+four_fold and quick_time share home's light).
 
 ## How it plugs into the other pipelines
 
