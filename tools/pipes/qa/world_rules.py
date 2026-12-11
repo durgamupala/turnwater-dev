@@ -41,7 +41,21 @@ except Exception as e: rep['rules']['solids'] = {'verdict': 'ERROR', 'log': log[
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=G); sc = bpy.context.scene
 for o in sc.objects:
   if o.type == 'ARMATURE' and o.animation_data: o.animation_data.action = None
-sc.frame_set(0); dg = bpy.context.evaluated_depsgraph_get()
+POSE = 'rest'
+if KIND == 'figure':   # nobody stands in the bind (T) pose: judge rest + stable in an idle clip (people thread 11 Dec)
+  if MOTION:
+    b4 = set(sc.objects); bpy.ops.import_scene.gltf(filepath=MOTION)
+    for o in [o for o in sc.objects if o not in b4]: bpy.data.objects.remove(o)
+  idle = sorted([a for a in bpy.data.actions if 'idle' in a.name.lower()], key=lambda a: (a.name.lower() != 'idle_loop', 'loop' not in a.name.lower(), len(a.name)))
+  if idle:
+    for o in sc.objects:
+      if o.type == 'ARMATURE':
+        ad = o.animation_data_create(); ad.action = idle[0]
+        if hasattr(ad, 'action_suitable_slots') and ad.action_slot is None and len(ad.action_suitable_slots): ad.action_slot = ad.action_suitable_slots[0]
+    sc.frame_set(int(idle[0].frame_range[0])); POSE = idle[0].name
+  else: sc.frame_set(0)
+else: sc.frame_set(0)
+dg = bpy.context.evaluated_depsgraph_get(); rep['pose'] = POSE
 def lod0(o):
   while o:
     if '_LOD' in o.name: return o.name.rsplit('_LOD', 1)[1][:1] == '0'
