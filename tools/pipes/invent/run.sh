@@ -57,6 +57,8 @@ while read id c size tris; do
   MO=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('fit',{}).get('form') in ('bicycle', 'motorcar') else 0)" $R/props/$id/item.json 2>/dev/null || echo 0)
   # bicycles/cars are photographed in profile, turned three-quarter (photo.side_on degrees)
   export SIDE_ON=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('side_on',''))" $R/props/$id/item.json 2>/dev/null || true)
+  # ships are photographed where ships are (spec photo.backplate, e.g. bell_park_pier: open water from a jetty); else prop_shot's default
+  BPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('backplate',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$BPX" ]; then export BACKPLATE=$BPX; else unset BACKPLATE; fi
   METAL_OK=$MO DELIGHT_MODE=$([ $c -ge 5 ] && echo patch || echo full) $BL -b -P $Q/delight.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $d/fit/delight.json > $d/delight.log 2>&1 || echo "DELIGHT FAIL $id $c"
   grep -h "DELIGHT" $d/delight.log | tail -1
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null || { echo "PACK FAIL $id $c"; continue; }
@@ -76,6 +78,7 @@ elif [ "${RESHOOT:-0}" = 1 ]; then   # PHOTO_ONLY=1 RESHOOT=1: same models, new 
     WL=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(f.get('draft_empty_m') or '') if f.get('how')=='floats' else print('')" $d/fit/fit.json 2>/dev/null || true)
     WC=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(1 if (f.get('held_l') or 0) > 10 else 0)" $d/fit/fit.json 2>/dev/null || echo 1); export WATER_CUT=$WC
     fg=$d/fit/${id}_bl.glb; export SIDE_ON=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('side_on',''))" $R/props/$id/item.json 2>/dev/null || true)
+    BPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('backplate',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$BPX" ]; then export BACKPLATE=$BPX; else unset BACKPLATE; fi
     if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $fg $d/fit/${id}_rest_bl.glb > $d/rest.log 2>&1 && fg=$d/fit/${id}_rest_bl.glb; fi
     UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
     $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"

@@ -230,3 +230,4 @@ quernlab3@p34: mkdir -p /workspace/results/qlab3 && cp -r /workspace/out/pipes/p
 vehicles27@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles27 era5_motorcar
 vehicles24j@p33: PHOTO_ONLY=1 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles24
 vehicles25j@p33: PHOTO_ONLY=1 bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles25
+vehicles28@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles28 era3_sailship

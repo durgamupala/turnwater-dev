@@ -15,7 +15,8 @@
  "photo": {
   "query": "replica cargo ship sail",
   "control_query": "wooden ladder",
-  "control_scan": "wooden_ladder"
+  "control_scan": "wooden_ladder",
+  "backplate": "bell_park_pier"
  },
  "fit": {
   "form": "plankboat",
@@ -43,7 +44,12 @@
    "yard_m": 9.5,
    "sail_m": 7.5,
    "mast_r": 0.16,
-   "belly": 1.0
+   "belly": 1.0,
+   "sail_tint": [
+    0.6,
+    0.5,
+    0.4
+   ]
   },
   "hull_m": [
    15.0,
