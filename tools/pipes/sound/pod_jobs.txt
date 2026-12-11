@@ -3,3 +3,5 @@ refs1: python3 tools/pipes/sound/refs_pod.py tools/pipes/sound/cues.json $R/refs
 round1: bash tools/pipes/sound/run_pod.sh round1
 refs2: python3 tools/pipes/sound/refs_pod.py tools/pipes/sound/cues.json $R/refs 12 90
 round2: bash tools/pipes/sound/run_pod.sh round2
+refs3: python3 tools/pipes/sound/refs_pod.py tools/pipes/sound/cues.json $R/refs 12 90
+round3: bash tools/pipes/sound/run_pod.sh round3

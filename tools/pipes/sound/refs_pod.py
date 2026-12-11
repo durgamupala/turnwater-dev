@@ -63,6 +63,7 @@ for cue in cues:
     if not want & set(labs): continue
     v = info.get(key) or {}
     if not lic_ok(v.get('license')): continue
+    if any(w in (v.get('title') or '').lower() for w in cue.get('not_title', [])): continue  # read what the recording is (LESSONS)
     text = (v.get('title', '') + ' ' + ' '.join(v.get('tags', [])) + ' ' + v.get('description', '')[:300]).lower()
     cand.append((sum(w in text for w in kws), key, v))
   cand.sort(key=lambda c: -c[0]); cand = cand[:CAND]
@@ -84,6 +85,7 @@ for cue in cues:
     if any(float(ea[i] @ ea[j]) > 0.97 for j in chosen): continue
     chosen.append(i)
     if len(chosen) >= KEEP: break
+  import shutil; shutil.rmtree(OUT + '/refs/' + cue['id'], ignore_errors=True); shutil.rmtree(OUT + '/ship/' + cue['id'], ignore_errors=True)
   d = OUT + '/refs/' + cue['id']; os.makedirs(d, exist_ok=True); rows = []
   for i in chosen:
     split, fid, v = keep[i]
