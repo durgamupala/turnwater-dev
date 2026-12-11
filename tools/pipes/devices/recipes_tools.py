@@ -193,7 +193,7 @@ R_['wood_chisel'] = wood_chisel
 def spanner():
   # 17 mm combination spanner (era V): drop-forged chrome-vanadium, 210 mm, open jaw at 15 deg, 12-point ring with a
   # 15 deg offset; with a 17 mm hex bolt and nut it fits. Lies flat.
-  global KIND; parts = []; t = 0.0065; zc = t / 2 + 0.0035; st = _metal('chrome vanadium', (0.62, 0.62, 0.63), 0.22)
+  global KIND; parts = []; t = 0.0065; zc = t / 2 + 0.0035; st = _metal('chrome vanadium', (0.60, 0.60, 0.61), 0.34)   # satin chrome: 0.22 read as a mirror, sharper than any table (paste focus x2.0)
   Ls = 0.21; S = 0.017
   rows = []
   for j in range(21):

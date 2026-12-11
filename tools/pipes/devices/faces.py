@@ -97,7 +97,7 @@ def laptop_screen(w=1600, h=1000):
   d.rectangle([0, h - 56, w, h], fill=(30, 32, 38))
   for k in range(7): d.rounded_rectangle([w / 2 - 210 + k * 60, h - 48, w / 2 - 170 + k * 60, h - 8], 9, fill=[(80, 150, 230), (90, 190, 120), (240, 180, 60), (230, 90, 80), (160, 110, 220), (200, 200, 205), (70, 200, 200)][k])
   d.text((w - 110, h - 44), '10:42', font=font(28), fill=(240, 240, 240))
-  save(im, 'laptop_screen', grain=1.5, blur=0.3)
+  save(im, 'laptop_screen', grain=1.5, blur=0.8)   # a camera never resolves screen text pixel-sharp at room distance
 
 def tv_game(w=1600, h=900):
   # what a console shows: an original third-person scene (figure on a ridge at dusk) and a plain HUD
