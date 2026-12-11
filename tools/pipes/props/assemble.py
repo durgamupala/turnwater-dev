@@ -347,6 +347,112 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     py.location = Vector((Lf * 0.2 + Lp * 0.5, rnd.uniform(-0.01, 0.015), 0)); drop(py, -0.002); parts.append(py)
     info['note'] = 'flint nodule with break faces + pyrite nodule, procedural; colour from rock/metal scans'
     info['sources'] += ['rock_boulder_dry', 'dark_rock', 'rusty_metal_02']
+elif RECIPE == 'coil_pot':
+  # hand-built coil pot (era1v29: the image-to-3D pot read as a smooth pink flower pot): lathe profile with a round
+  # base, swelling belly, short neck and slightly everted wavy rim; coil ridges and finger dents in the wall; real wall
+  # thickness (inner surface) so it holds water; grit clay scan graded to brown earthenware, fire clouding near the base
+  from mathutils import noise as _nz
+  Hp = rnd.uniform(0.26, 0.32); Rb = Hp * rnd.uniform(0.5, 0.58); Rn = Rb * rnd.uniform(0.72, 0.8); T = 0.009
+  def prof(t):       # radius at height fraction t (0 base .. 1 rim)
+    belly = lambda u: Rb * (1 - 0.06 * ((u - 0.45) / 0.2) ** 2)
+    if t < 0.12: return belly(0.12) * (0.35 + 0.65 * math.sin(t / 0.12 * math.pi / 2))
+    if t < 0.62: return belly(t)
+    if t < 0.9: return Rb + (Rn - Rb) * (0.5 - 0.5 * math.cos((t - 0.62) / 0.28 * math.pi))
+    return Rn * (1 + 0.35 * ((t - 0.9) / 0.1) ** 1.5 * 0.25)
+  NR, NS = 64, 96; LOBES = rnd.choice((3, 4, 5))
+  bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap')
+  def ring(t, inner):
+    z = t * Hp; r0 = prof(t) - (T if inner else 0)
+    out = []
+    for k in range(NS):
+      a = 2 * math.pi * k / NS; c = Vector((math.cos(a), math.sin(a), 0))
+      coil = 0.0011 * math.sin(t * Hp / 0.011 * 2 * math.pi + _nz.noise(c * 3 + Vector((SEED, 0, 0))) * 2)   # ~11 mm coils smoothed over
+      dent = -0.003 * max(0.0, _nz.noise(Vector((a * 4, t * 14, SEED))) - 0.15)                                 # finger pinches
+      lump = 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED)))
+      wav = 0.004 * math.sin(a * LOBES + SEED) * max(0.0, (t - 0.9) / 0.1)                       # wavy rim
+      r = r0 + (0 if inner else coil + dent) + lump
+      out.append(bm.verts.new((c.x * r, c.y * r, z + wav + (0.0 if t > 0 else 0))))
+    return out
+  ts = [i / NR for i in range(NR + 1)]
+  outer = [ring(t, False) for t in ts]; inner = [ring(t, True) for t in ts[1:]]
+  def strip(rows, flip, mi, u0):
+    for i in range(len(rows) - 1):
+      for k in range(NS):
+        q = (rows[i][k], rows[i][(k + 1) % NS], rows[i + 1][(k + 1) % NS], rows[i + 1][k])
+        f = bm.faces.new(q[::-1] if flip else q); f.material_index = mi
+        for l in f.loops:
+          v = l.vert.co; l[uvl].uv = (math.atan2(v.y, v.x) * Rb / 0.35 + u0, v.z / 0.35)
+  strip(outer, False, 0, 0); strip(inner, True, 0, 0.5)
+  rim = bm.faces.new; 
+  for k in range(NS):   # rim top joins outer and inner last rows
+    f = bm.faces.new((outer[-1][k], outer[-1][(k + 1) % NS], inner[-1][(k + 1) % NS], inner[-1][k])[::-1])
+    for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.35, l.vert.co.y / 0.35)
+  c0 = bm.verts.new((0, 0, 0)); c1 = bm.verts.new((0, 0, T * 1.2))   # closed base outside and inside
+  for k in range(NS):
+    f = bm.faces.new((c0, outer[0][(k + 1) % NS], outer[0][k]))
+    for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.35, l.vert.co.y / 0.35)
+    f = bm.faces.new((c1, inner[0][k], inner[0][(k + 1) % NS]))
+    for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.35, l.vert.co.y / 0.35)
+  bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.normal_update()
+  clay = grade(pbr('pot_clay', os.environ.get('POT_CLAY', 'clay_plaster'), '2k'), 0.45, (0.66, 0.53, 0.42))   # coarse brown earthenware
+  soot = grade(pbr('pot_soot', os.environ.get('POT_CLAY', 'clay_plaster'), '2k'), 0.35, (0.36, 0.31, 0.27))  # fire clouding
+  smoke = grade(pbr('pot_smoke', os.environ.get('POT_CLAY', 'clay_plaster'), '2k'), 0.4, (0.5, 0.42, 0.35))  # its soft edge
+  for m_ in (clay, soot, smoke): m_.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.85
+  for f in bm.faces:
+    c_ = f.calc_center_median(); t = c_.z / Hp; rr = c_.xy.length
+    if rr > prof(min(1, max(0, t))) - T * 0.5 and True:
+      sv = _nz.noise(c_ * 9 + Vector((SEED, 4, 4))) + 0.35 * _nz.noise(c_ * 40 + Vector((4, SEED, 1))) + 0.9 * (0.45 - t)
+      f.material_index = 1 if sv > 0.4 else 2 if sv > 0.2 else 0
+  me = bpy.data.meshes.new('pot'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('pot', me); sc.collection.objects.link(o)
+  me.materials.append(clay); me.materials.append(soot); me.materials.append(smoke)
+  for f in me.polygons: f.use_smooth = True
+  parts.append(o); info['note'] = 'coil pot lathe + coil/finger relief, inner wall, fire clouding; colour from clay scan'
+  info['sources'] += [os.environ.get('POT_CLAY', 'clay_plaster')]
+elif RECIPE == 'water_skin':
+  # goatskin water bag (era1v29 image-to-3D: a round orange-blue blob): bulging hide body lying on its side, two
+  # tied-off leg stumps, a neck gathered and bound with cord, seams; brown_leather scan graded to old oiled hide
+  from mathutils import noise as _nz
+  L_ = rnd.uniform(0.42, 0.5); W_ = L_ * 0.62; H_ = L_ * 0.42
+  bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=40, radius=0.5)
+  for v in bm.verts:
+    c = v.co.copy(); x = c.x
+    sag = 1 - 0.18 * max(0.0, -c.z * 2) ** 2                       # full of water: flattens where it lies
+    neck = 1 - 0.55 * max(0.0, (x - 0.32) / 0.18) ** 1.5           # gathers to the neck at +x
+    c.y *= sag * neck; c.z *= neck
+    c *= 1 + 0.07 * _nz.noise(c * 4 + Vector((SEED, 0, 0))) + 0.018 * _nz.noise(c * 22 + Vector((0, SEED, 0))) + 0.03 * max(0.0, x - 0.15) * math.sin(math.atan2(c.z, c.y) * 9 + _nz.noise(c * 6) * 3)   # creases; radial folds where the neck gathers   # creases and stretch
+    v.co = Vector((c.x * L_, c.y * W_, c.z * H_))
+    if v.co.z < -H_ * 0.4: v.co.z = -H_ * 0.4 + (v.co.z + H_ * 0.4) * 0.2
+  me = bpy.data.meshes.new('skin'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('skin', me); sc.collection.objects.link(o)
+  bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+  bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01); bpy.ops.object.mode_set(mode='OBJECT')
+  for f in me.polygons: f.use_smooth = True
+  hide = grade(pbr('skin_hide', os.environ.get('SKIN_HIDE', 'brown_leather'), '2k'), 0.85, (0.5, 0.36, 0.25))
+  hide.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.6
+  cordm = grade(pbr('skin_cord', 'rough_wood', '1k'), 0.5, (0.5, 0.42, 0.33))
+  me.materials.append(hide)
+  for l in me.uv_layers.active.data: l.uv = (l.uv[0] * 1.6, l.uv[1] * 1.6)
+  zmin = min(v.co.z for v in me.vertices); o.location.z = -zmin - 0.004
+  def tube(pts, r, mat, seg=10):
+    bt = bmesh.new()
+    rows = []
+    for i, p in enumerate(pts):
+      t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); a_ = t.orthogonal().normalized(); b_ = t.cross(a_)
+      rows.append([bt.verts.new(p + (a_ * math.cos(2 * math.pi * k / seg) + b_ * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)])
+    for i in range(len(rows) - 1):
+      for k in range(seg): bt.faces.new((rows[i][k], rows[i][(k + 1) % seg], rows[i + 1][(k + 1) % seg], rows[i + 1][k]))
+    bt.faces.new(rows[0][::-1]); bt.faces.new(rows[-1])
+    m2 = bpy.data.meshes.new('t'); bt.to_mesh(m2); bt.free(); ob = bpy.data.objects.new('t', m2); sc.collection.objects.link(ob); m2.materials.append(mat)
+    m2.uv_layers.new(); [setattr(f, 'use_smooth', True) for f in m2.polygons]; return ob
+  zc = o.location.z
+  nx = L_ * 0.5; rn = W_ * 0.12
+  parts.append(o)
+  parts.append(tube([Vector((nx - 0.02 + 0.05 * i / 8, 0, zc + 0.01 * i / 8)) for i in range(9)], rn, hide, 16))          # neck
+  for dz in (0.0, 0.008, 0.016):                                                                                          # cord binding
+    parts.append(tube([Vector((nx + 0.012 + dz, math.cos(a) * rn * 1.05, zc + math.sin(a) * rn * 1.05)) for a in [2 * math.pi * k / 24 for k in range(25)]], 0.0035, cordm, 6))
+  for sy in (-1, 1):                                                                                                      # tied leg stumps
+    parts.append(tube([Vector((-L_ * 0.3 + 0.012 * i, sy * W_ * (0.38 + 0.02 * i), zc + H_ * 0.15 + 0.008 * i)) for i in range(6)], 0.018, hide, 10))
+  parts.append(tube([Vector((nx + 0.02 - 0.08 * i / 10, math.sin(i / 10 * math.pi) * W_ * 0.5, zc + H_ * 0.35 + 0.05 * math.sin(i / 10 * math.pi))) for i in range(11)], 0.004, cordm, 6))   # carrying thong
+  info['note'] = 'goatskin bag body + neck, cord binding, leg stumps, thong; colour from leather scan'; info['sources'] += [os.environ.get('SKIN_HIDE', 'brown_leather'), 'rough_wood']
 elif RECIPE == 'sledge':
   # drag sledge: two long poles (bark scans) curving up at the front, 4-6 split crossbars, rawhide lashings at every joint
   bark = weathered(pbr('bark', 'bark_brown_01'), 0.2, 0.8); grain = weathered(pbr('grain', 'rough_wood'), 0.4, 0.8)

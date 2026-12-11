@@ -50,7 +50,7 @@
     "a smooth wheel-thrown modern flower pot",
     "a pot with fine horizontal wheel-thrown lines"
    ],
-   "photo_query": "neolithic pottery vessel",
+   "photo_query": "neolithic pottery vessel | prehistoric pot | coil built pot | hand built earthenware pot",
    "use": "container",
    "density": 1900,
    "control": "planter_pot_clay",
@@ -71,6 +71,18 @@
       "cook"
      ]
     }
+   ],
+   "gen": "assemble:coil_pot",
+   "shot": "field",
+   "field_elev": 22,
+   "photo_not": [
+    "a drawing or diagram",
+    "a broken sherd or fragment"
+   ],
+   "photo_not_title": [
+    "sherd",
+    "drawing",
+    "fragment"
    ]
   },
   {
@@ -206,7 +218,7 @@
    "size": 0.5,
    "tris": 2500,
    "prompt": "a primitive leather water skin bag sewn from goat hide, bulging with water, tied neck with a cord and a carrying thong",
-   "photo_query": "leather water bag",
+   "photo_query": "leather water bag | goatskin water bag | waterskin | leather water skin",
    "use": "bag",
    "density": 950,
    "type": "water_skin",
@@ -227,7 +239,10 @@
       "drink"
      ]
     }
-   ]
+   ],
+   "gen": "assemble:water_skin",
+   "shot": "field",
+   "field_elev": 22
   },
   {
    "id": "fire_stones",
