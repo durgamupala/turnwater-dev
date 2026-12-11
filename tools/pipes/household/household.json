@@ -1057,6 +1057,40 @@
    "density": 650,
    "room": "hut",
    "place": "floor"
+  },
+  {
+   "id": "microwave",
+   "recipe": "microwave",
+   "name": "countertop microwave oven",
+   "era": "VI",
+   "photo_query": "countertop microwave oven kitchen | microwave oven",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "table"
+  },
+  {
+   "id": "dishwasher",
+   "recipe": "dishwasher",
+   "name": "freestanding dishwasher",
+   "era": "VI",
+   "photo_query": "freestanding dishwasher kitchen | dishwasher open racks",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "wall"
   }
  ]
 }

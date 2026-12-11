@@ -156,6 +156,7 @@ for c in cn:
   for q in base[:: max(1, len(base) // 24)]:
     h = OB.ray_cast(Vector((q[0], q[1], q[2] + 0.003)), Vector((0, 0, -1)), 0.5); gaps.append((q[2] + 0.003 - h[0].z) if h[0] is not None else 0.5)
   gap = float(np.median(gaps)) if gaps else 0.5
+  if tw(c).get('support') == 'wire' and gaps: gap = float(min(gaps))   # on a wire rack (dishwasher, oven shelf): it touches the wires at points, the rays between them fall through
   if abs(zmin - lo[2]) < 0.004: gap = 0.003   # stands on the same floor/counter as the item itself
   # sunk: points of the content's own mesh deep inside a host part (ray up from inside hits host back-faces)
   r = {'rest_gap_m': round(gap - 0.003, 4), 'pass': bool(-0.004 <= gap - 0.003 <= 0.006)}

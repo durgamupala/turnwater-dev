@@ -1309,6 +1309,31 @@
      "cup"
     ]
    }
+  },
+  "microwave": {
+   "uses": [
+    "open",
+    "switch",
+    "heat"
+   ],
+   "contents": {
+    "food": 1
+   }
+  },
+  "dishwasher": {
+   "uses": [
+    "open",
+    "switch",
+    "wash",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "plate",
+     "glass",
+     "cutlery"
+    ]
+   }
   }
  },
  "brands": [

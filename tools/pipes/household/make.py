@@ -2048,6 +2048,120 @@ elif RECIPE == 'low_table':
   mesh_obj(n.name + '_horn', bm_lathe([(0, 0), (0.03, 0), (0.035, 0.09), (0.031, 0.09), (0.027, 0.008), (0, 0.008)], 24), mat_once('horn', lambda: flat_mat('horn', (0.32, 0.24, 0.16), rough=0.35, spec=0.45)), parent=n)
   mesh_obj(n.name + '_water', bm_lathe([(0, 0.0085), (0.0272, 0.0085), (0.03, 0.07), (0, 0.07)], 24), mat_once('water', m_water), parent=n)
   META.update(era='I', type='low_table', mass_kg=22, front=[0, -1])
+elif RECIPE in ('microwave', 'dishwasher'):
+  # era VI kitchen appliances, original designs. One-mesh hollow shells (outer box open at the front + inward liner):
+  # separate shell/liner objects read as a closed solid with everything inside it (world_rules 11 Dec).
+  enamel = flat_mat('body enamel', (0.86, 0.86, 0.85), rough=0.3, spec=0.5, bump=0.25); liner = flat_mat('cavity liner enamel', (0.80, 0.80, 0.78), rough=0.35, spec=0.45, bump=0.25)
+  steel = brushed_mat('front brushed steel metal'); dark = flat_mat('panel black glass', (0.03, 0.03, 0.035), rough=0.15, spec=0.5)
+  lamp = flat_mat('display emissive', (0.05, 0.08, 0.06), rough=0.3, emit=((0.3, 1.0, 0.5), 0.0)); parts = []
+  def shell(Wd, Dp, z0, z1, cx0, cx1, cz0, cz1, back_t=0.03, front_y=None):
+    """outer box (x -Wd/2..Wd/2, y -Dp/2..Dp/2, z z0..z1) open at the front over the cavity, liner inside (x cx0..cx1, z cz0..cz1),
+    front frame closing the rest of the front face; returns one bmesh"""
+    y0 = -Dp / 2; bm = bm_box(Wd, Dp, z1 - z0, (0, 0, (z0 + z1) / 2), bevel=0.008, seg=3); bm.normal_update()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y < -0.99 and f.calc_center_median().y < y0 + 0.001], context='FACES')
+    ln = bm_box(cx1 - cx0, Dp - back_t - 0.001, cz1 - cz0, ((cx0 + cx1) / 2, y0 + 0.001 + (Dp - back_t - 0.001) / 2, (cz0 + cz1) / 2), bevel=0.006, seg=2); ln.normal_update()
+    bmesh.ops.delete(ln, geom=[f for f in ln.faces if f.normal.y < -0.99 and f.calc_center_median().y < y0 + 0.01], context='FACES'); bmesh.ops.reverse_faces(ln, faces=ln.faces[:])
+    bm_merge(bm, ln)
+    for (xa, xb, za, zb) in ((-Wd / 2 + 0.002, Wd / 2 - 0.002, z0 + 0.002, cz0), (-Wd / 2 + 0.002, Wd / 2 - 0.002, cz1, z1 - 0.002), (-Wd / 2 + 0.002, cx0, cz0, cz1), (cx1, Wd / 2 - 0.002, cz0, cz1)):
+      if xb - xa > 0.001 and zb - za > 0.001: bm_merge(bm, bm_box(xb - xa, 0.002, zb - za, ((xa + xb) / 2, y0 + 0.001, (za + zb) / 2)))
+    return bm
+  if RECIPE == 'microwave':
+    # countertop microwave 0.48 x 0.37 x 0.28: left-hinged door with a dark window, control column on the right (dial,
+    # display), glass turntable, lamp; a bowl of soup on the turntable.
+    Wd, Dp, Ht = 0.48, 0.37, 0.28; y0 = -Dp / 2; cx0, cx1, cz0, cz1 = -Wd / 2 + 0.025, Wd / 2 - 0.135, 0.035, Ht - 0.03
+    parts.append(mesh_obj(ID + '_body', shell(Wd, Dp, 0.008, Ht, cx0, cx1, cz0, cz1), enamel, mats=[enamel]))
+    for sx in (-1, 1):
+      for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_lathe([(0, 0), (0.012, 0), (0.012, 0.009), (0, 0.009)], 12), dark)); parts[-1].location = (sx * (Wd / 2 - 0.04), sy * (Dp / 2 - 0.04), 0)
+    parts.append(mesh_obj(ID + '_panel', bm_box(0.125, 0.006, Ht - 0.02, (Wd / 2 - 0.0675, y0 - 0.003, Ht / 2 + 0.004), bevel=0.003), dark))
+    parts.append(mesh_obj(ID + '_display', bm_box(0.07, 0.002, 0.022, (Wd / 2 - 0.0675, y0 - 0.0065, Ht - 0.05)), lamp))
+    parts.append(mesh_obj(ID + '_lamp', bm_box(0.04, 0.03, 0.004, ((cx0 + cx1) / 2 + 0.08, 0.05, cz1 - 0.003)), flat_mat('lamp cover emissive', (0.9, 0.9, 0.85), emit=((1.0, 0.95, 0.8), 0.0))))
+    finish_static(parts)
+    tt = empty(ID + '_turntable', ((cx0 + cx1) / 2, 0.0, cz0), ROOT, {'use': 'turn', 'joint': 'rotate', 'axis': [0, 0, 1], 'range_deg': [0, 360], 'on_by': 'use_switch'})
+    mesh_obj(ID + '_turntable_hub', bm_lathe([(0, 0), (0.03, 0), (0.03, 0.012), (0, 0.012)], 16), dark, parent=tt)
+    mesh_obj(ID + '_turntable_glass', bm_lathe([(0, 0.012), (0.125, 0.012), (0.13, 0.02), (0.126, 0.022), (0.12, 0.017), (0, 0.017)], 48), flat_mat('turntable glass', (0.9, 0.95, 0.93), rough=0.04, transmission=1.0), parent=tt)
+    dial = empty(ID + '_dial', (Wd / 2 - 0.0675, y0 - 0.006, 0.12), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 300], 'target': ID + '_light_cavity', 'programs': ['defrost', 'low', 'medium', 'high', 'grill']})
+    dm = bm_lathe([(0, 0), (0.024, 0), (0.024, 0.02), (0.02, 0.024), (0, 0.024)], 32)
+    for v in dm.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))
+    mesh_obj(ID + '_dial_knob', dm, steel, parent=dial)
+    for k in range(3):
+      b_ = mesh_obj(ID + '_button%d' % k, bm_box(0.03, 0.006, 0.014, (0, 0, 0), bevel=0.003), steel); b_.parent = ROOT; b_.location = (Wd / 2 - 0.0675, y0 - 0.008, 0.19 + k * 0.022)
+    empty(ID + '_light_cavity', ((cx0 + cx1) / 2 + 0.08, 0.05, cz1 - 0.01), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 25, 'kelvin': 3000, 'emitter': ID + '_lamp'})
+    dw = cx1 - (-Wd / 2) + 0.012; door = empty(ID + '_door', (-Wd / 2 + 0.002, y0 - 0.002, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': -100, 'mass_kg': 1.5, 'latch': 'push button'})
+    fr = bmesh.new()
+    for (xa, xb, za, zb) in ((0, dw, 0.012, 0.05), (0, dw, Ht - 0.04, Ht - 0.002), (0, 0.06, 0.05, Ht - 0.04), (dw - 0.04, dw, 0.05, Ht - 0.04)):
+      bm_merge(fr, bm_box(xb - xa, 0.022, zb - za, ((xa + xb) / 2, -0.011, (za + zb) / 2), bevel=0.003))
+    mesh_obj(ID + '_door_frame', fr, enamel, parent=door)
+    mesh_obj(ID + '_door_window', bm_box(dw - 0.1, 0.006, Ht - 0.09, (0.06 + (dw - 0.1) / 2, -0.012, Ht / 2 + 0.005)), flat_mat('door window tinted glass', (0.06, 0.06, 0.065), rough=0.05, spec=0.5, transmission=0.55), parent=door)
+    mesh_obj(ID + '_door_handle', bm_box(0.018, 0.022, Ht - 0.1, (dw - 0.02, -0.033, Ht / 2), bevel=0.006, seg=3), steel, parent=door)
+    use_point('switch', (Wd / 2 - 0.0675, y0 - 0.05, 0.12), 'switch', target=ID + '_dial', press='turn')
+    use_point('open_door', (0, y0 - 0.45, 0.35), 'open', target='door', reach=0.6, look_at=[(cx0 + cx1) / 2, 0.0, 0.1])
+    use_point('heat', ((cx0 + cx1) / 2, y0 - 0.3, 0.3), 'heat', program_by='use_switch', power_w=800)
+    use_point('store', ((cx0 + cx1) / 2, 0.0, 0.12), 'store', volume_l=round((cx1 - cx0) * (Dp - 0.03) * (cz1 - cz0) * 1000))
+    n = content('soup', 'bowl of soup', 'food', ['heat', 'cook', 'stir', 'eat'], tt, (0.0, 0.0, 0.017))
+    mesh_obj(n.name + '_bowl', bm_lathe([(0, 0), (0.035, 0), (0.06, 0.03), (0.07, 0.06), (0.066, 0.06), (0.056, 0.032), (0.032, 0.006), (0, 0.006)], 40), mat_once('ceramic', m_ceramic), parent=n)
+    mesh_obj(n.name + '_soup', bm_lathe([(0, 0.0065), (0.0315, 0.0065), (0.055, 0.03), (0.06, 0.045), (0, 0.045)], 40), mat_once('soup', lambda: flat_mat('tomato soup', (0.55, 0.16, 0.06), rough=0.25, spec=0.45)), parent=n)
+    META.update(era='VI', type='microwave', mass_kg=13, power_w=1150, front=[0, -1])
+  else:
+    # freestanding dishwasher 0.60 x 0.58 x 0.82: one-piece tub, drop-down door hinged at the bottom, two sliding wire
+    # racks (plates upright in tines below, glasses upside down above), cutlery basket, controls on the door top edge.
+    Wd, Dp, Ht = 0.60, 0.58, 0.82; y0 = -Dp / 2; zk = 0.09; cx0, cx1, cz0, cz1 = -Wd / 2 + 0.03, Wd / 2 - 0.03, zk + 0.03, Ht - 0.04
+    parts.append(mesh_obj(ID + '_tub', shell(Wd, Dp, zk, Ht, cx0, cx1, cz0, cz1), liner))
+    parts.append(mesh_obj(ID + '_top', bm_box(Wd, Dp, 0.02, (0, 0, Ht + 0.01), bevel=0.003), enamel))
+    parts.append(mesh_obj(ID + '_kick', bm_box(Wd - 0.02, 0.02, zk - 0.01, (0, y0 + 0.04, zk / 2), bevel=0.002), dark))
+    for sx in (-1, 1):
+      for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_lathe([(0, 0), (0.018, 0), (0.018, 0.006), (0.008, 0.008), (0.008, zk + 0.001), (0, zk + 0.001)], 12), dark)); parts[-1].location = (sx * (Wd / 2 - 0.05), sy * (Dp / 2 - 0.06), 0)
+    wire = flat_mat('rack coated wire', (0.55, 0.57, 0.6), rough=0.35, spec=0.45)
+    for k, zr in enumerate((cz0 + 0.03, cz0 + 0.33)):   # rack rails on the tub walls
+      for sx in (-1, 1): parts.append(mesh_obj(ID + '_rail%d%d' % (k, sx), bm_box(0.012, Dp - 0.08, 0.012, (sx * (cx1 - 0.006), 0.0, zr - 0.012), bevel=0.002), wire))
+    finish_static(parts)
+    rw, rd = cx1 - cx0 - 0.03, Dp - 0.1
+    def rack(k, zr, tines):
+      rk = empty(ID + '_rack%d' % k, (0, 0.0, zr), ROOT, {'use': 'open', 'joint': 'slide', 'axis': [0, -1, 0], 'travel_m': 0.42})
+      b = bmesh.new(); R = 0.0022
+      for i in range(13): x = -rw / 2 + rw * i / 12; bm_merge(b, bm_tube([Vector((x, -rd / 2, 0)), Vector((x, rd / 2, 0))], R, 6))
+      for j in range(11): y = -rd / 2 + rd * j / 10; bm_merge(b, bm_tube([Vector((-rw / 2, y, 0.0)), Vector((rw / 2, y, 0.0))], R, 6))   # woven floor: both wire sets at one height
+      for (a, c) in (((-rw / 2, -rd / 2), (rw / 2, -rd / 2)), ((-rw / 2, rd / 2), (rw / 2, rd / 2)), ((-rw / 2, -rd / 2), (-rw / 2, rd / 2)), ((rw / 2, -rd / 2), (rw / 2, rd / 2))):
+        for zz in (0.0045, 0.09): bm_merge(b, bm_tube([Vector((a[0], a[1], zz)), Vector((c[0], c[1], zz))], 0.003, 6))
+      for (x, y) in ((-rw / 2, -rd / 2), (rw / 2, -rd / 2), (-rw / 2, rd / 2), (rw / 2, rd / 2)): bm_merge(b, bm_tube([Vector((x, y, 0.0045)), Vector((x, y, 0.09))], 0.003, 6))
+      for ty in tines:
+        for i in range(9): x = -rw / 2 + 0.03 + (rw - 0.06) * i / 8; bm_merge(b, bm_tube([Vector((x - 0.012, ty, 0.007)), Vector((x - 0.012, ty, 0.07))], 0.002, 6))
+      mesh_obj(ID + '_rack%d_wire' % k, b, wire, parent=rk); return rk
+    PY = [-rd / 2 + 0.06 + k * 0.06 for k in range(7)]
+    r0 = rack(0, cz0 + 0.03, PY); r1 = rack(1, cz0 + 0.33, [])
+    for k, y in enumerate(PY[:6]):
+      n = content('plate%d' % k, 'clean dinner plate', 'tool', ['hold', 'place', 'eat'], r0, (0.0, y + 0.03, 0.0022 + 0.135), (math.radians(90), 0, 0), support='wire')   # rim bottom on the middle floor wire
+      mesh_obj(n.name + '_plate', bm_lathe([(0, 0.0), (0.08, 0.0), (0.085, 0.006), (0.1, 0.008), (0.135, 0.02), (0.133, 0.022), (0.098, 0.011), (0.08, 0.009), (0, 0.009)], 64), mat_once('ceramic', m_ceramic), parent=n)
+    gl = mat_once('jar', lambda: flat_mat('jar glass', (0.92, 0.95, 0.94), rough=0.04, spec=0.5, transmission=1.0))
+    for k in range(6):
+      n = content('glass%d' % k, 'clean drinking glass', 'tool', ['hold', 'drink', 'pour'], r1, (-0.16 + (k % 3) * 0.16, -0.1 + (k // 3) * 0.16, 0.0022 + 0.11), (math.pi, 0, 0), support='wire')
+      mesh_obj(n.name + '_glass', bm_lathe([(0, 0.004), (0.03, 0.0), (0.032, 0.002), (0.036, 0.11), (0.0335, 0.11), (0.0295, 0.006), (0, 0.007)], 40), gl, parent=n)
+    n = content('cutlery', 'cutlery basket', 'tool', ['hold', 'eat'], r0, (-rw / 2 + 0.08, rd / 2 - 0.09, 0.0022), support='wire')
+    bk = bmesh.new()
+    for x in (-0.06, 0.06):
+      for y in (-0.05, 0.05): bm_merge(bk, bm_tube([Vector((x, y, 0.0)), Vector((x, y, 0.12))], 0.002, 6))
+    for zz in (0.002, 0.06, 0.12): bm_merge(bk, bm_tube([Vector((-0.06, -0.05, zz)), Vector((0.06, -0.05, zz)), Vector((0.06, 0.05, zz)), Vector((-0.06, 0.05, zz)), Vector((-0.06, -0.05, zz))], 0.002, 6))
+    bm_merge(bk, bm_box(0.12, 0.1, 0.003, (0, 0, 0.0035)))
+    mesh_obj(n.name + '_basket', bk, wire, parent=n)
+    cs = mat_once('cutl', lambda: flat_mat('cutlery steel metal', (0.8, 0.8, 0.82), rough=0.2, metal=1.0))
+    for k in range(7): mesh_obj(n.name + '_c%d' % k, bm_taper_leg((-0.045 + k * 0.015, -0.02 + 0.006 * (k % 3), 0.0055), (-0.045 + k * 0.015 + 0.004, -0.02 + 0.006 * (k % 3), 0.2), 0.008, 0.016 if k % 2 else 0.006, bevel=0.001), cs, parent=n)
+    door = empty(ID + '_door', (0, y0 - 0.002, zk), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'open_deg': 90, 'mass_kg': 8})
+    dh = Ht - zk - 0.002
+    mesh_obj(ID + '_door_panel', bm_box(Wd - 0.004, 0.035, dh, (0, -0.0175, dh / 2), bevel=0.006, seg=3), steel, parent=door)
+    mesh_obj(ID + '_door_inner', bm_box(Wd - 0.08, 0.01, dh - 0.08, (0, 0.003, dh / 2), bevel=0.004), liner, parent=door)
+    mesh_obj(ID + '_door_handle', bm_box(0.3, 0.012, 0.03, (0, -0.041, dh - 0.07), bevel=0.005, seg=3), dark, parent=door)
+    mesh_obj(ID + '_door_display', bm_box(0.08, 0.002, 0.016, (0.18, -0.0355, dh - 0.03)), lamp, parent=door)
+    empty(ID + '_light_display', (0.18, y0 - 0.04, Ht - 0.03), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 2, 'kelvin': 6500, 'emitter': ID + '_door_display'})
+    sw = empty(ID + '_button', (0.25, y0 - 0.039, Ht - 0.03), ROOT, {'use': 'switch', 'joint': 'press', 'target': ID + '_light_display', 'programs': ['eco 50', 'auto', 'intensive 70', 'quick 35', 'rinse']})
+    mesh_obj(ID + '_button_cap', bm_box(0.014, 0.004, 0.014, (0, 0, 0), bevel=0.003), dark, parent=sw)
+    use_point('switch', (0.25, y0 - 0.06, Ht - 0.03), 'switch', target=ID + '_button', press='push')
+    use_point('open_door', (0, y0 - 0.6, 1.0), 'open', target='door', reach=0.6, look_at=[0.0, 0.0, cz0 + 0.12])
+    use_point('pull_lower_rack', (0, y0 - 0.6, 0.9), 'open', target='rack0', reach=0.7, look_at=[0.0, -0.3, cz0 + 0.06])
+    use_point('pull_upper_rack', (0, y0 - 0.6, 1.0), 'open', target='rack1', reach=0.7, look_at=[0.0, -0.3, cz0 + 0.36])
+    use_point('wash', (0, y0 - 0.4, 0.6), 'wash', program_by='use_switch', water_l=10)
+    use_point('load', (0, 0.0, 0.4), 'store', volume_l=round((cx1 - cx0) * (Dp - 0.03) * (cz1 - cz0) * 1000), holds='12 place settings')
+    n = content('tablets', 'box of dishwasher tablets', 'tool', ['open', 'hold', 'wash'], ROOT, (Wd / 2 - 0.1, 0.05, Ht + 0.02))
+    mesh_obj(n.name + '_box', bm_box(0.12, 0.08, 0.1, (0, 0, 0.05), bevel=0.002), mat_once('tabbox', lambda: flat_mat('tablet box card', (0.2, 0.5, 0.35), rough=0.5)), parent=n)
+    META.update(era='VI', type='dishwasher', mass_kg=45, power_w=1900, front=[0, -1])
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 
