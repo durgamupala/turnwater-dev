@@ -155,6 +155,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: commons thumbnails (thumb.wikimedia.org) are not reachable from the dev container even when the Commons API is: photo_ref only runs on the pod.
 - Assemblies: a moving joint's MOVING side is part b (assembly.py walks from b). Put the frame part as a, or the whole craft "swings" into the part you meant to move.
 - Engine clusters: check the swept radius of every bell round its gimbal (exit radius + (bell + chamber) sin 6 deg) before placing; fewer, bigger engines or a flared skirt when the cluster does not fit. The build check (assembly motion sweep) finds every clash.
+- Problem: assembly hatch hit the uncut node wall / the berthing bolts on every swing. Fix: hinge the hatch in the module's end neck past the bolt plane, swinging into the module. Axles placed on a rod's end cap read grip 0: put the joint point inside a part. Gate: assembly sweep check.
+- Problem: a giant-planet 'bands vs eddies' share was ruined by a few bright high clouds. Fix: measure on 2-98 percentile clipped luma. Rocky worlds with air need a matte (Lambert) law + a dusty shell, not the airless lunar-Lambert law.
 
 ## Highward (future tech, 11 Dec)
 - Problem: booleans on a hollowed (solidified) lofted cabin ate the whole body (only one nose cap survived). Fix: build the skin as one open grid with the openings left out (x stations at every opening edge, section angles solved for the band heights), then solidify; glazing = the openings' own quads set 3 cm in. Gate: look at a preview render after every form change.

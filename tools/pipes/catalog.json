@@ -1071,7 +1071,7 @@
     ]
    },
    "passing": [],
-   "note": "space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft.",
+   "note": "space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft. Orbital station (station.py: crew volume, solar, radiators, orbit from physics) passes build/motion checks locally (34 parts).",
    "gates_extra": []
   },
   {
@@ -1250,7 +1250,7 @@
     ]
    },
    "passing": [],
-   "note": "space/ (thread Build space and planets pipeline): body_maps.py moons from impact physics + gates.py, render_body.py lunar-Lambert with the real Moon (NASA LRO/LOLA) as control, stars.py star counts + galaxy photographed like night-sky photos, giants.py gas/ice giants + rings. Photo bar runs on the shared pod (space1, space2).",
+   "note": "space/ (thread Build space and planets pipeline): body_maps.py moons from impact physics + gates.py, render_body.py lunar-Lambert with the real Moon (NASA LRO/LOLA) as control, stars.py star counts + galaxy photographed like night-sky photos, giants.py gas/ice giants + rings. Photo bar runs on the shared pod (space1, space2). Added (11 Dec 15:00): ice moons with cracks/chaos, dark moon, rubble asteroid, red sister planet with dusty air (volcano height from gravity, caps, rift); giant_gates.py (Rhines bands, spin, Roche rings). All pass physics gates; photo bar pending on pod.",
    "gates_extra": []
   },
   {
