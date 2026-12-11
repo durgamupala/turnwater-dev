@@ -202,6 +202,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 if float(os.environ.get('CAMERA_POST', '1')) > 0:
   import camera_post
   im_ = bpy.data.images.load(OUT); w_, h_ = im_.size; a_ = np.array(im_.pixels[:], np.float32).reshape(h_, w_, 4)
+  awb = float(os.environ.get('AWB', '0.6'))   # camera auto white balance (partial grey world): hh3 hut shots of the REAL bowl scan were saturation z +3.1 vs photos (warm room cast)
+  if awb > 0:
+    m_ = a_[..., :3].reshape(-1, 3).mean(0); a_[..., :3] *= ((m_.mean() / np.maximum(m_, 1e-4)) ** awb)[None, None, :]; a_[..., :3] = np.clip(a_[..., :3], 0, 1)
   a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ.get('CAMERA_POST', '1')))[::-1]
   im_.pixels[:] = a_.ravel(); im_.filepath_raw = OUT; im_.file_format = 'PNG'; im_.save()
 if os.environ.get('UPMASK') == '1':   # same mask as qa/prop_shot.py: subject up-facing (red) vs other surfaces (green)
