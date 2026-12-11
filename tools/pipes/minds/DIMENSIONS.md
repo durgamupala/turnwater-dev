@@ -1,0 +1,38 @@
+# Other dimensions: plan (catalog `dimensions`, P4, endgame era B "Beyond")
+
+Rule: a dimension is Veyra's own physics with a few constants changed. Every look and every behaviour there is
+computed from those constants (`dimensions.py`), so the world stays as real as home: no hand-made "magic" glow.
+
+## What changes and what follows (dimensions.py computes each)
+
+| Constant | Follows |
+|---|---|
+| gravity g | walking speed (Froude), jump height, fall time, how tall a pole or tower can stand (Greenhill buckling), wave speed, rain speed, air column (sky colour, haze) |
+| sun temperature | sun colour and the sky's colour (Planck spectrum through CIE 1931, Rayleigh scattering), sunset colour |
+| air pressure | haze, sky depth, sunset reddening |
+| light speed | late light (things seen where they were), Doppler colour shift and view squeeze when running |
+| space dimensions | fields fall off as 1/r^(n-1): lamps, voices and pull reach less |
+| time rate | fires, growth and rust run visibly faster or slower |
+| time's arrow | dissipative processes run backward: smoke gathers into wood, rust into iron, made things come apart into their stuff (the Unturner's home) |
+
+First six: heavy_deep, drift_reach, slow_light, four_fold, quick_time, unturners_home (dimensions.json). The swatch
+(`dimensions.py --png`) shows each one's sky, sun and sunset colour.
+
+## How it plugs into the other pipelines
+
+- sky/light: sky_rgb, sun_rgb, sunset_sun_rgb, haze are the light targets (same gates as home skies: horizon glow).
+- buildings/infrastructure: tallest_oak_pole_m caps heights (and scales with stuff via E/rho).
+- people/motion: walk_m_s, run_max_m_s, jump_m, fall times set animation speeds (gait retarget by Froude number).
+- effects: time_rate and arrow (reverse playback of fire, smoke, rust, breakage; the Unmaking dissolve at home is the
+  same rule applied locally by the Unturner).
+- water: wave speed from g.
+- How people get there is the invention engine's job (their own universe and dimension science); dimension doors are
+  built through this pipeline like any other device, judged by the same physics gate.
+
+## Not done yet (honest)
+
+- No renders: when the effects and sky pipelines exist, each dimension gets a field shot under its own computed sky
+  and a gate that the rendered sky/sun colours match these targets.
+- Real-photo bar does not exist for other realities; the bar is internal consistency: every visible difference must
+  trace back to a changed constant (a reviewer script will diff a dimension's render against home and list each
+  difference with its cause).

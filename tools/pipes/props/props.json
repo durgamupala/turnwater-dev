@@ -277,7 +277,9 @@
     "museum",
     "PAS ",
     "finds"
-   ]
+   ],
+   "backplate": "aristea_wreck",
+   "shot_env": "GROUND_PATCH=0"
   },
   {
    "id": "drying_rack",

@@ -1,0 +1,62 @@
+# minds: thinking machines, signals, networks and other dimensions
+
+Catalog categories `minds_networks` and `dimensions` (CATALOG.md). Owner thread: "Build thinking machines and
+dimensions pipeline", branch `claude/project-thread-ivk3c9` (merged into `claude/project-thread-hukg42`).
+
+Owner rules this pipeline is built on (11 Dec):
+- Veyra's people invent their own AI, computing and networks in their own way. Nothing here decides what they invent:
+  the World Clock's open invention engine (agole `tools/turnwater/clock/open_invention.py`) designs every device.
+- An invention is never judged by resemblance to a real-world thing. It passes on two things only: it is a complete
+  build that WORKS under the engines' physics and chemistry, and its materials look real (the shared gates).
+- Pins, nuts and bolts: every part and every fastener is real geometry.
+
+## Flow
+
+    world.json (daily World Clock)            hand designs (designs/*.json)
+            |  from_engine.py: engine dims -> shapes, re-lay parts so every joint touches,
+            v  vessel floors, wire hanks, uses from what its physics does
+    build design (DESIGN.md format)
+            |  physics_gate.py: complete build + working physics, every claim recomputed
+            v
+    build.py (Blender): parts, fasteners, scanned materials (looks.json) -> <id>.glb (+ low_spec)
+            |  run.sh: sheen, patches, use_gate (item checklist)
+            v  pod (next): field shot, material-vs-real-photo bar, colour, top, paste
+    verdict.json
+
+    tools/pipes/minds/run.sh WORLD.json|designs OUT      (BLENDER=blender or a python with bpy; PREVIEW=1)
+    python3 tools/pipes/minds/tests.py                  (28 broken builds the gate must fail; all must pass)
+    python3 tools/pipes/minds/dimensions.py --png sw.png (rules and looks of each other dimension)
+
+## What the physics gate checks (physics_gate.py)
+
+| Check | How |
+|---|---|
+| stuff exists | every material is in the engines' data (matter.json, open_invention.json, engine_data/extra.json with sources) |
+| parts touch | signed distance fields of every shape; joined parts must touch; solid-through-solid only where joined (liquids excepted) |
+| fasteners fit | pins, bolts, rivets, pegs, hinges: long enough for the stuff they pass through (+ nut), grip >= 1.5 d, do not break out of the edge; lashings are cord/thong/soft wire |
+| bonds are real | solder only metal-to-metal and melting well below the parts; welds one metal to itself; glue must bind |
+| one assembly | everything held by a joint or resting (touch below its centre); no floating parts |
+| joints hold | load = what falls if that joint goes, x2, on Veyra's gravity (9.71 m/s2); shear of the fastener stuff |
+| stands | centre of mass inside the footprint; what stands on each ground part has its centre over that contact (topple test) |
+| circuits | closed loop, every conductor conducts (conductivity), every link touches or is soldered/bolted; cell EMF from electrode potentials, electrolyte resistance, current |
+| magnets | electromagnet pull mu0 (N I)^2 A / 2 g^2 across the measured gap vs the armature's weight; iron core |
+| lenses | lensmaker focal length from the glass's refractive index and the radii; image lands on the receiving part |
+| gears | parallel axes, centre distance within a quarter tooth, equal tooth size, every gear on an axle; ratio |
+| logic | each logical element is a physical part that can switch; the network's truth table is computed with the engines' own gate table (information.py) and compared with the claim |
+| signals | fire/light: horizon reach on Veyra's radius; struck skin or blown pipe: sound power and audible reach |
+| capacities | vessel volume, float (Archimedes), cord breaking force (the engine's own law) |
+| claims | every claim recomputed within 10%; a claim nothing computes is a FAIL ("unbacked") |
+
+## Files
+
+- `DESIGN.md` build-design format (shared with the invention engine, which emits it at `works[].build`).
+- `shapes.py` SDFs, volumes, contact; `materials.py` one material table from the engines; `engine_data/` vendored engine data (SOURCE.txt).
+- `from_engine.py` engine build -> design; `physics_gate.py`; `tests.py`; `build.py`; `looks.json` stuff -> scan + real albedo; `tex2k/` extra scans.
+- `designs/make_fixtures.py` five test devices across eras (beacon, gear reckoner, electromagnet relay, relay adder, two-lens light relay).
+- `dimensions.json`, `dimensions.py`, `DIMENSIONS.md` other dimensions.
+
+## Status (11 Dec)
+
+- Physics gate: 28/28 broken-build cases caught; 5 hand designs pass; 40-day World Clock run: 9 of 19 signal/sound/light/wire inventions pass physics and build (the rest failed on real engine-side issues, sent to the invention thread and fixed there in agole PR #23/#24).
+- CPU shared gates: sheen PASS, patches PASS on every built item. Not yet run: field shot, real-photo material bar, colour, top, paste (pod). So NOTHING here is owner-ready yet.
+- Thinking machines proper (cells, relays, the people's own learned machine `open.places[].thinking_machine`) appear once a people has metals; none in the 40-day run yet beyond drawn wire.

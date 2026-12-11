@@ -1262,4 +1262,5 @@ def lightjet():
   USE.append(('board', (xd0 + xd1) / 2, ys + 1.15, zg + 0.1)); USE.append(('door', (xd0 + xd1) / 2, ys, zds + 0.5)); USE.append(('cargo', xn - 1.0, 0.6, zc))
 
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet}[F['form']]()
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet,
+ 'assembly': lambda: exec(open(os.path.join(os.path.dirname(VEH), '..', 'invent', 'assembly.py')).read(), globals())}[F['form']]()

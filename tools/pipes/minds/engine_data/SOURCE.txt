@@ -1,0 +1,3 @@
+matter.json, information.py: agole veyra-engines-1128 0dcbce0
+open_invention.json: agole claude/project-thread-vcvk3p 70d45b7
+Refresh with minds/sync_engines.sh AGOLE_DIR.
