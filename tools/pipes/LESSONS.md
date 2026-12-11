@@ -201,6 +201,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: assembly hatch hit the uncut node wall / the berthing bolts on every swing. Fix: hinge the hatch in the module's end neck past the bolt plane, swinging into the module. Axles placed on a rod's end cap read grip 0: put the joint point inside a part. Gate: assembly sweep check.
 - Problem: a giant-planet 'bands vs eddies' share was ruined by a few bright high clouds. Fix: measure on 2-98 percentile clipped luma. Rocky worlds with air need a matte (Lambert) law + a dusty shell, not the airless lunar-Lambert law.
 - Problem: craft.py "made no glb" in quick local checks. Cause: piping its output into `head`/`grep | head` kills Blender with SIGPIPE right after the ASSEMBLY line. Fix: write the log to a file, then grep it.
+- Real-world rules for space things: stations and satellites live in free fall, so world_rules.py has KIND 'orbital' (solids only; rest/stable do not apply). Assembly specs set fit.world_kind; invent/run.sh now runs world_rules on every crafted candidate and feeds gates['world'] to use_gate. Local: launcher, lander, rover PASS as item; station, satellite PASS as orbital.
 
 ## Highward (future tech, 11 Dec)
 - Problem: booleans on a hollowed (solidified) lofted cabin ate the whole body (only one nose cap survived). Fix: build the skin as one open grid with the openings left out (x stations at every opening edge, section angles solved for the band heights), then solidify; glazing = the openings' own quads set 3 cm in. Gate: look at a preview render after every form change.
@@ -295,3 +296,23 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   and everything under it as "inside". Always bm.normal_update() before solidify. Also for world_rules solids:
   containers must be HOLLOW with a real wall (lathe outer up + inner down), or contents count as inside them; a cabinet
   shell and its liner must be ONE mesh reaching the front frame; resting logs/cushions must clear (radii sum), not cross.
+
+### Real-world rules on crafted vehicles/structures (highward, 11 Dec)
+- Found: a dart lying on its keel, a flex wing level on its base bar, skids curving up to one low point, and an airship whose ventral fin reached below its leg pads all touch the ground at a point or line: they would topple or roll. Fix in the form: pose things as they really rest (dart on tail crease + wing tip + nose crease; hang glider nose-down on base bar; flat skid runs; legs long enough to clear the lowest fin). Contacts must land within world_rules' 1 cm band after lod/fit regrounding: aim 1 cm into the support, not 1-3 cm above it.
+- Things that float by a checked cause (vacuum-cell lift) carry tw.held_by='buoyancy' + held_by_checked (fit_vehicle sets it when physics says how=floats_in_air with spare lift); world_rules turns rest/stable into NOTE for them only.
+- invent/run.sh now runs qa/world_rules.py per candidate (fit/world.json) and passes gates['world'] to use_gate.
+## Inventions under the real-world rules (minds, 11 Dec 18:30 UTC)
+- Problem: the physics gate allowed any joined parts to overlap, so bolts, axles and pressed cores sat INSIDE solid meshes (no hole) and tripod legs sank 25 mm into the head they are tied to; world_rules solids caught the legs (meshes over 200 verts) but would miss small bolts by luck of vertex count.
+  Fix: physics_gate allows overlap only for joinery that cuts (pin/bolt/rivet/peg/hinge/press/thread/wedge/mortar/fused); tied/glued/soldered/resting parts may sink at most 3 mm. build.py boolean-drills every fastener's bore and every socket (smaller part cut out of the larger) and pushes liquids aside. Rod ends are rounded like the gate's capsule (flat ends floated 16 mm).
+- CPU runs of world_rules without a Blender install: minds/bpy_blender.sh gives the `blender -b -P script --` command line on a pip bpy python (BLENDER_CMD=that script, BPY_PYTHON=the python).
+
+## Things set down where gravity would not leave them (11 Dec, inventions)
+- Problem: 14 of 97 engine builds failed world_rules stable (balanced on an edge, COM outside the footprint): a pole on its tip, a wheel on an axle end.
+- Fix: invent/assembly.py `_rest()` topples the heaviest rigid group quasi-statically about its tipping edge until both the mass-weighted COM and the uniform COM sit inside the footprint with >= 6 deg margin; loose parts are lifted and settled again. fit_vehicle no longer stands an assembly back up to the engine box (axis remap skipped). Result 97/97 world PASS on CPU.
+- Gate: qa/world_rules.py stable (unchanged). Any pipeline that re-orients a model after the build must re-run world_rules.
+
+## Material crops judged against the wrong material + black crops on small parts (11 Dec, asm3)
+- Problem: one material query per item ('fired clay pottery') was used for every crop, and crops landed on the oak block; all ranked 0 and even the control failed against off-topic photos. Small parts (a 6.5 cm clay block) came out half black.
+- Cause: crops aimed at random surface points; the crop camera kept Blender's 0.1 m clip_start, so a camera 5 cm from a small part cut into it and showed unlit insides.
+- Fix: spec photo.materials (asm/matkind.py: class -> query + control scan), assembly BOM bbox_rel, asm/crop_targets.py -> crops.py CROP_TARGETS aims crops at each class's biggest part (from above the ground, never its standing face), photo_ref judges each class against its own query and control; clip_start = 5% of the camera distance.
+- Gate: invent/run.sh material crop verdict collects crops_<id>__<class> entries. Any close-up renderer: set clip_start from the camera distance.

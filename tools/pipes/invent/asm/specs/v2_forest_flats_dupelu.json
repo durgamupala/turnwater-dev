@@ -9,7 +9,33 @@
   "invention": true,
   "material_query": "raw leather hide texture",
   "control_query": "wooden ladder",
-  "control_scan": "wooden_ladder"
+  "control_scan": "wooden_ladder",
+  "materials": {
+   "hide": {
+    "query": "raw leather hide texture",
+    "control_scan": "wooden_ladder",
+    "control_query": "wooden ladder",
+    "parts": [
+     "P1"
+    ]
+   },
+   "fat": {
+    "query": "beeswax surface close up",
+    "control_scan": "wooden_bowl_01",
+    "control_query": "wooden bowl",
+    "parts": [
+     "P2"
+    ]
+   },
+   "wood": {
+    "query": "weathered wood grain close up",
+    "control_scan": "wooden_ladder",
+    "control_query": "wooden ladder",
+    "parts": [
+     "P3"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",
