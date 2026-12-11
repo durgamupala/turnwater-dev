@@ -175,5 +175,6 @@ for ac, fr in plan:
 worst.sort(key=lambda w: -w['share'] * (w['depth_m'] + 1e-3))
 rep = {'files': files, 'motion': MOTION, 'frames': frames_done, 'actions': [a.name for a in actions], 'depth_tol_m': DEPTH, 'share_tol': SHARE,
        'hits': worst[:60], 'n_hits': len(worst), 'verdict': 'FAIL' if worst else 'PASS'}
+if os.environ.get('PEN_ALL') == '1': rep['hits_all'] = worst   # every hit (wear compares a worn figure with its bare body)
 json.dump(rep, open(OUT, 'w'), indent=1)
 print('PENETRATE', rep['verdict'], 'frames', frames_done, 'hits', len(worst), '; '.join('%s %s:%s in %s %.1f%% %.0fmm' % (w['frame'], w['kind'], w['a'], w['b'], w['share'] * 100, w['depth_m'] * 1000) for w in worst[:6]))
