@@ -251,3 +251,5 @@ vehicles42@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/resul
 water30@p34: SEA_BP=spiaggia_di_mondello SEA_YAW=0 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water30 2 1280
 water31@p34: SEA_BP=fish_hoek_beach SEA_YAW=180 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water31 2 1280
 water32@p34: SEA_BP=spiaggia_di_mondello SEA_YAW=90 SEA_FADE0=15 SEA_FADE1=40 SCENES=sea bash /workspace/src/tools/pipes/water/run.sh /workspace/results/water32 2 1280
+# 11 Dec 11:30 UTC: owner added $50. ONE SHARED pod p37 for all three pipeline threads (asset, build/vehicles, household).
+# Queue lines as name@p37. Pod removes itself after 15 idle minutes (IDLE env); dies at 4 h. Do not launch other pods without telling the others.

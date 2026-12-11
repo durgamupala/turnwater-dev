@@ -50,6 +50,6 @@ while true; do
     ran=1; idle=0
   done < $W/src/tools/pipes/pod/queue.txt
   [ $ran = 0 ] && idle=$((idle+1))
-  if grep -qx stop $W/src/tools/pipes/pod/queue.txt || [ $idle -gt 45 ]; then report stopping; runpodctl remove pod $RUNPOD_POD_ID; sleep 600; fi
+  if grep -qx stop $W/src/tools/pipes/pod/queue.txt || [ $idle -gt ${IDLE:-15} ]; then report stopping; runpodctl remove pod $RUNPOD_POD_ID; sleep 600; fi
   sleep 60
 done
