@@ -210,3 +210,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: sleep that began after midnight read as -17 h after sunset. Fix: count from the previous evening's sunset; any clock-time statistic near midnight needs this.
 - Problem: averages passed while the day chart showed nonsense. Always look at real individual timelines before trusting a time-use table (the life version of 'look at the sheet').
 - Problem: food returns invented in the life sim disagreed with the invention engine. Fix: tie them to the engine's own food sum (one source of truth per number).
+
+### Spans over a drop are shot standing on a flat patch (highward, 11 Dec)
+- Problem: the glass footbridge was photographed on the default ground patch: it read as a trough lying on the ground.
+- Cause: prop_shot assumes every subject rests on ground under its whole footprint.
+- Fix: spec `photo.gap: "f0:f1"` -> run.sh exports GAP; prop_shot hides the catcher, drops the patch/decal/cover, and puts a real scanned cliff (Poly Haven `GAP_CLIFF`, default namaqualand_cliff_02) under each landing, face turned partly to the lens (an open scan shell is invisible from behind), its rock under the landing footprint at the landing's base. Displaced boxes with a rock texture read as orange clay blocks: use a real scan.
+- Gotchas: glTF imports come in QUATERNION rotation mode (setting rotation_euler does nothing); Poly Haven scans hang under a scaled root (parent_clear keep-transform before measuring); prop_shot's SIDE_ON turns the subject after `dims`/`lo` were measured, so measure the subject again (own principal axis) before placing anything relative to it.
+- Gate: paste_gate surface `span` judges contact/focus/base edge only at the landings (outer 14% of the width each side); run.sh passes it when photo.gap is set.

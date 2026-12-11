@@ -3,7 +3,7 @@
  "name": "Highward glass-floored footbridge span",
  "size": 28.0,
  "tris": 60000,
- "prompt": "original design pedestrian glass bridge: laminated glass floor and glass balustrades on two dark bronze painted steel box girders, stainless handrail, cast stone landings, photographed in daylight",
+ "prompt": "original design pedestrian glass bridge: laminated glass floor and glass balustrades on two light grey painted steel box girders, stainless handrail, cast stone landings, photographed in daylight",
  "avoid": [
   "logo",
   "brand",
@@ -19,7 +19,7 @@
   "backplate": "harties_cliff_view",
   "side_on": 25,
   "cam_elev": 16,
-  "material_query": "painted steel beam"
+  "material_query": "painted steel beam", "gap": "0.07:0.93"
  },
  "fit": {
   "form": "glassbridge",
@@ -37,9 +37,9 @@
   "girder_b": 0.35,
   "girder_t": 0.02,
   "paint": [
-   0.06,
-   0.045,
-   0.03
+   0.42,
+   0.43,
+   0.44
   ],
   "spec_level": 0.5,
   "rough_min": 0.25,
