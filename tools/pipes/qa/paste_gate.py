@@ -63,10 +63,14 @@ def check(r):
   ring = (np.asarray(Image.fromarray(obj.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(int(max(9, hgt * 0.25)) | 1)), np.float32) > 0) & ~obj
   ring[: int(ys.min() + hgt * 0.6)] = False   # ground beside the lower part only
   if er.sum() > 100 and ring.sum() > 100:
-    f = float(lap[er].mean()) / max(float(lap[ring].mean()), 1e-4); res['focus_ratio'] = round(f, 2)
+    f0 = float(lap[er].mean()) / max(float(lap[ring].mean()), 1e-4); res['focus_energy_ratio'] = round(f0, 2)
+    # contrast-normalised: a smooth clay floor or plain oak has little edge ENERGY even when perfectly sharp (11 Dec: 8k vs 2k
+    # floor did not move a ladle's x3.9), so compare strong-edge steepness relative to each region's own contrast range
+    def sharp(mk): v = L[mk]; return float(np.percentile(lap[mk], 95)) / (float(np.percentile(v, 95) - np.percentile(v, 5)) + 0.03)
+    f = sharp(er) / max(sharp(ring), 1e-4); res['focus_ratio'] = round(f, 2)
     # small subjects are all edge (a watch is mostly outline at this size): allow more, growing as the subject shrinks
     fmax = E('PASTE_FOCUS_MAX', '1.4') * min(2.2, max(1.0, (0.3 / max(fh, 1e-3)) ** 0.5)); res['focus_max'] = round(fmax, 2)
-    if f > fmax: iss.append('subject far sharper than the ground beside it (x%.1f): reads as a cut-out' % f)
+    if f > fmax and f0 > fmax: iss.append('subject far sharper than the ground beside it (x%.1f, edge energy x%.1f): reads as a cut-out' % (f, f0))   # both measures must agree: energy alone blamed smooth floors, steepness alone is noisy
   # grain: residual noise (image minus 3x3 median) in the flattest subject vs backplate areas
   med = np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)), np.float32) / 255
   res_ = np.abs(L - med)

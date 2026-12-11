@@ -115,8 +115,11 @@ front = meta.get('front')   # [x, y] direction the item's front faces (fridge: [
 if PLACE == 'floor' and front: PLACE = 'wall'
 
 # ---- the room. Item at the origin, its front toward -y. Back wall behind it, window in the left wall.
+# close-up shots (small things, camera ~0.3 m) need more texels under the subject: 2k oak/soil read soft next to a sharp
+# subject (devices 11 Dec: watch/spanner x1.8-2.4, bow x4.1 on the hut floor). Small subject -> 8k scans for what it sits on.
+SMALL = max(dims.x, dims.y, dims.z) < 0.4; NEAR_RES = os.environ.get('NEAR_RES', '8k' if SMALL else '4k')
 if ROOM == 'hut':
-  floor_m = scan_mat('earth floor', os.environ.get('FLOOR', 'clay_floor_001'), os.environ.get('FLOOR_RES', '4k'), tint=(0.62, 0.58, 0.54), sat=0.55)   # 2k read soft next to sharp props (paste focus x1.6-4.1 on era I tools)
+  floor_m = scan_mat('earth floor', os.environ.get('FLOOR', 'clay_floor_001'), os.environ.get('FLOOR_RES', NEAR_RES if PLACE != 'table' else '4k'), tint=(0.62, 0.58, 0.54), sat=0.55)   # 2k read soft next to sharp props (paste focus x1.6-4.1 on era I tools)
   wall_m = scan_mat('daub wall', os.environ.get('WALL', 'clay_plaster'), tint=(0.8, 0.78, 0.76), sat=0.45)
   H_room = 2.2
 else:
@@ -135,7 +138,7 @@ else:
 z0 = lo.z
 table_top = 0.0
 if PLACE == 'table':   # a plain oak table (0.75 m) under the item
-  tm = scan_mat('table oak', os.environ.get('TABLE', 'oak_veneer_01' if ROOM != 'hut' else 'rough_wood'))
+  tm = scan_mat('table oak', os.environ.get('TABLE', 'oak_veneer_01' if ROOM != 'hut' else 'rough_wood'), NEAR_RES)
   TW, TD, TH = max(1.2, dims.x * 3), max(0.7, dims.y * 2.2), 0.75 if ROOM != 'hut' else 0.5
   slab('table_top', (-TW / 2, -TD / 2 + 0.22, TH - 0.035), (TW / 2, TD / 2 + 0.22, TH), tm)
   for sx in (-1, 1):
