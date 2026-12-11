@@ -41,6 +41,13 @@ W_, H_ = env.image.size; px = np.array(env.image.pixels[:], np.float32).reshape(
 vy, ux = np.unravel_index(int(px.argmax()), px.shape); SUN_AZ = (ux / W_) * 2 * math.pi; SUN_EL = (vy / H_ - 0.5) * math.pi
 print('SKY', SKY, 'sun az', round(math.degrees(SUN_AZ)), 'el', round(math.degrees(SUN_EL)))
 sun_dir = Vector((-math.cos(SUN_AZ), math.sin(SUN_AZ), 0)).normalized() * -1    # world direction TOWARD the sun (horizontal)
+# a sharp sun for the glitter: a 2k HDRI smears the sun disc over several texels, so its reflection on rippled water
+# is a soft haze, never the point glints of real sea photos (owner 11 Dec). Small-disc lamp on the HDRI's sun direction.
+SUN_LAMP = float(os.environ.get('SUN_LAMP', '3.0' if SCENE in ('sea', 'shore') else '0'))
+if SUN_LAMP > 0:
+  sl_ = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sl_); sl_.data.energy = SUN_LAMP; sl_.data.angle = math.radians(0.53)
+  d_ = Vector((math.cos(SUN_AZ) * math.cos(SUN_EL), -math.sin(SUN_AZ) * math.cos(SUN_EL), math.sin(SUN_EL)))
+  sl_.rotation_euler = (-d_).to_track_quat('-Z', 'Y').to_euler()
 
 def scan_mat(name, asset, scale, res='2k', tint=None, wet=None):
   f = files(asset); m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; bs = t.nodes['Principled BSDF']
@@ -118,7 +125,20 @@ def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None, de
     mpr = t.nodes.new('ShaderNodeMapping'); mpr.inputs['Scale'].default_value = (1.0, 2.2, 1.0); t.links.new(tc.outputs['Object'], mpr.inputs['Vector']); t.links.new(mpr.outputs[0], rp.inputs['Vector'])
     rp_out = rp.outputs['Fac']
   bp = t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = float(os.environ.get('RIPPLE', '1.0' if CHOP else '0.35')); bp.inputs['Distance'].default_value = float(os.environ.get('CHOP_H', 0.25)) if CHOP else 0.05
-  t.links.new(rp_out, bp.inputs['Height']); t.links.new(bp.outputs['Normal'], gl.inputs['Normal'])
+  t.links.new(rp_out, bp.inputs['Height'])
+  if CHOP2:   # capillary/short gravity ripples (5-50 cm): what real close sea photos are made of (owner 11 Dec: our sea was flat, no ripples or glints)
+    r2 = t.nodes.new('ShaderNodeTexImage'); r2.image = bpy.data.images.load(CHOP2); r2.image.colorspace_settings.name = 'Non-Color'; r2.interpolation = 'Cubic'
+    m2 = t.nodes.new('ShaderNodeMapping'); m2.inputs['Scale'].default_value = (1 / CHOP2_M, 1 / CHOP2_M, 1.0); t.links.new(tc.outputs['Object'], m2.inputs['Vector']); t.links.new(m2.outputs[0], r2.inputs['Vector'])
+    # a second, rotated sample at a non-integer scale ratio hides the tile; gust patches (cat's paws) modulate strength
+    r3 = t.nodes.new('ShaderNodeTexImage'); r3.image = r2.image; r3.interpolation = 'Cubic'
+    m3 = t.nodes.new('ShaderNodeMapping'); m3.inputs['Scale'].default_value = (1 / (CHOP2_M * 2.37), 1 / (CHOP2_M * 2.37), 1.0); m3.inputs['Rotation'].default_value = (0, 0, 1.1)
+    t.links.new(tc.outputs['Object'], m3.inputs['Vector']); t.links.new(m3.outputs[0], r3.inputs['Vector'])
+    hs = t.nodes.new('ShaderNodeMix'); hs.data_type = 'RGBA'; hs.inputs[0].default_value = 0.5; t.links.new(r2.outputs['Color'], hs.inputs[6]); t.links.new(r3.outputs['Color'], hs.inputs[7])
+    gn = t.nodes.new('ShaderNodeTexNoise'); gn.inputs['Scale'].default_value = 0.08; gn.inputs['Detail'].default_value = 3; t.links.new(tc.outputs['Object'], gn.inputs['Vector'])
+    gm = t.nodes.new('ShaderNodeMapRange'); gm.inputs['From Min'].default_value = 0.35; gm.inputs['From Max'].default_value = 0.65; gm.inputs['To Min'].default_value = 0.25; gm.inputs['To Max'].default_value = float(os.environ.get('RIPPLE2', 1.0)); t.links.new(gn.outputs['Fac'], gm.inputs['Value'])
+    b2 = t.nodes.new('ShaderNodeBump'); t.links.new(gm.outputs[0], b2.inputs['Strength']); b2.inputs['Distance'].default_value = float(os.environ.get('CHOP2_H', 0.1))
+    t.links.new(hs.outputs[2], b2.inputs['Height']); t.links.new(bp.outputs['Normal'], b2.inputs['Normal']); bp = b2
+  t.links.new(bp.outputs['Normal'], gl.inputs['Normal'])
   wsh = gl.outputs[0]
   if depth_body is not None:
     # beach water: past ~1 m depth the colour is the water-leaving light of the body (turquoise over sand, darker
@@ -159,6 +179,7 @@ def ocean(name, size, res, wind, scale, chop, foam_cov, repeat, depth_m=200.0, z
 
 # (water15: a 40 m fine grid + 5 m chop on down-views made them worse, -4.9..-5.4 with low contrast: reverted)
 CHOP_M = float(os.environ.get('CHOP_M', 16.0)); CHOP = chop_map(CHOP_M, float(os.environ.get('WIND', 9)), 512, SEED) if SCENE in ('sea', 'shore') else None
+CHOP2_M = float(os.environ.get('CHOP2_M', 0.6)); CHOP2 = chop_map(CHOP2_M, float(os.environ.get('WIND2', 1.5)), 512, SEED + 100) if SCENE in ('sea', 'shore') and CHOP2_M > 0 else None
 params = {'scene': SCENE, 'seed': SEED, 'sky': SKY, 'sun_az_deg': round(math.degrees(SUN_AZ), 1), 'sun_el_deg': round(math.degrees(SUN_EL), 1)}
 cam_d = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cam_d); sc.collection.objects.link(cam); sc.camera = cam
 look = sun_dir.copy()      # the photographer looks roughly across-light: sun to one side, glitter path in frame edge
@@ -175,7 +196,7 @@ if SCENE == 'sea':
   far.data.from_pydata([(-5000, -5000, -4.0), (5000, -5000, -4.0), (5000, 5000, -4.0), (-5000, 5000, -4.0)], [], [(0, 1, 2, 3)]); far.data.materials.append(o.data.materials[0])
   bed = bpy.data.objects.new('bed', bpy.data.meshes.new('bed')); sc.collection.objects.link(bed)   # deep: dark floor far below
   bed.data.from_pydata([(-5000, -5000, -60), (5000, -5000, -60), (5000, 5000, -60), (-5000, 5000, -60)], [], [(0, 1, 2, 3)])
-  VA = float(os.environ.get('SEA_VIEW', 1.2 if SEED <= 2 else 0.4)); params['view_from_sun_rad'] = VA   # seeds 3+: toward the sun, glitter path in frame (common in real sea photos)
+  VA = float(os.environ.get('SEA_VIEW', 1.2 if SEED <= 2 else 0.1)); params['view_from_sun_rad'] = VA   # seeds 3+: toward the sun, glitter path in frame (common in real sea photos)
   view = (look * math.cos(VA) + side_ * math.sin(VA)).normalized()
   cam.location = Vector((0, 0, 3.2))
   cam_d.lens = 35
