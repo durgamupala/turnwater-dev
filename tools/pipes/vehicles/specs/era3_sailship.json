@@ -23,9 +23,9 @@
  "fit": {
   "form": "plankboat",
   "bbox_m": [
-   15.0,
-   9.5,
-   12.5
+   15.6,
+   9.7,
+   11.6
   ],
   "plank_m": 0.03,
   "strakes": 10,

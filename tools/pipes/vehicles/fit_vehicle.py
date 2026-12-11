@@ -130,7 +130,9 @@ if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'm
     if SHELL and (abs(v6) / 6 > SHELL_MIN or (not closed and sum(f.calc_area() for f in comp) > 4.0)):   # skins weigh by area, closed or cut open (a body shell after its door/arch cuts)   # a covered frame (doped-linen wing, tail): mass by skin area, not solid volume
       shell_kg += sum(f.calc_area() for f in comp) * SHELL; nclosed += 1; nshell += 1
     elif closed: pv += abs(v6) / 6; nclosed += 1
-    else: nopen += 1; vopen += abs(v6) / 6
+    else:
+      nopen += 1; vopen += abs(v6) / 6
+      if os.environ.get('FIT_DEBUG'): cs_ = [v.co for f in comp for v in f.verts]; print('OPEN_PART faces %d bbox %s..%s' % (len(comp), [round(min(c[k] for c in cs_), 2) for k in range(3)], [round(max(c[k] for c in cs_), 2) for k in range(3)]))
   bm.free(); print('PARTS closed %d open %d (open parts %.4f m3 not counted)' % (nclosed, nopen, vopen))
   if nclosed and vopen < 0.2 * max(pv, 1e-6) + (0.05 if nshell else 0): vol = pv   # else keep the voxel count
   else: shell_kg = 0.0

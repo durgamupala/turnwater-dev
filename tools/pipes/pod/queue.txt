@@ -266,3 +266,4 @@ vehicles43@p37: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/resul
 vehicles44@p37: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles44 era7_hatchback era7_lightjet era5_motorcar era5_bicycle
 vehicles45@p37: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles45 era1_dugout_oak era1_raft_pine era1_travois era2_cart era6_steamer
 hh8@p37: rm -rf /workspace/hhsrc; git -C /workspace/src fetch -q origin claude/project-thread-j3sr4e && git -C /workspace/src worktree add -f --detach /workspace/hhsrc FETCH_HEAD && bash /workspace/hhsrc/tools/pipes/household/run.sh /workspace/results/hh8
+vehicles46@p37: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles46 era3_sailship

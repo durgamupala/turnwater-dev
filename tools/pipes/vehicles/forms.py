@@ -514,7 +514,7 @@ def _ship_rig(sec, nx):
   for f_ in bm.faces:
     for l in f_.loops: l[uvl].uv = (l.vert.co.y / 1.2, l.vert.co.z / 1.2)
   me = bpy.data.meshes.new('sail'); bm.to_mesh(me); bm.free(); me.uv_layers[0].name = 'src'; so = bpy.data.objects.new('sail', me); bpy.context.collection.objects.link(so)
-  bpy.context.view_layer.objects.active = so; md = so.modifiers.new('th', 'SOLIDIFY'); md.thickness = 0.006; bpy.ops.object.modifier_apply(modifier='th')
+  bpy.context.view_layer.objects.active = so; md = so.modifiers.new('th', 'SOLIDIFY'); md.thickness = 0.02; bpy.ops.object.modifier_apply(modifier='th')   # 6 mm baked light through from the back face: white specks (vehicles34)
   finish(so, 'sail')
   # shrouds to each gunwale abreast the mast, forestay to the stem, backstay to the stern
   for side in (-1, 1):
@@ -530,6 +530,24 @@ def _ship_rig(sec, nx):
   so0 = V3((-0.4 * L_, hw + 0.08, top + 0.5)); so1 = V3((-0.5 * L_, hw + 0.25, zk + 0.05))   # blade tip level with the keel: never below the boat
   bar(so0, so1, 0.06, 'oak', sides=10)
   USE.append(('steer', so0.x, so0.y, top)); USE.append(('sail', head.x, 0, yz)); USE.append(('cargo', 0.0, 0.0, zk + 0.2))
+  # what makes it read as a real trading ship (vehicles34: typicality rank 0, detail z -2.7): tall curved stem and stern
+  # posts, cargo stowed in the well, oars stowed along the sides, braces from the yard ends, a heavier sail with seams
+  for sgn in (1, -1):
+    pts_, top_ = sec(sgn * 0.98); xe = sgn * L_ / 2 * 0.98
+    tube([V3((xe - sgn * 0.3, 0, top_ - 0.4)), V3((xe + sgn * 0.12, 0, top_ + 0.3)), V3((xe + sgn * 0.18, 0, top_ + 1.0)), V3((xe + sgn * 0.02, 0, top_ + 1.6)), V3((xe - sgn * 0.2, 0, top_ + 1.85))],
+         0.13, 'oak', taper=0.55, seg=10, wide=0.55, tall=1.4)
+  for k, (xc, yc, kind) in enumerate(((-1.6, -0.6, 'barrel'), (-1.6, 0.6, 'barrel'), (0.9, -0.5, 'bale'), (1.0, 0.45, 'bale'), (1.7, 0.0, 'bale'))):
+    pts_, top_ = sec(xc / (L_ / 2)); zf_ = zk + 0.35
+    if kind == 'barrel': bar(V3((xc, yc, zf_)), V3((xc, yc, zf_ + 0.8)), 0.3, 'oak', sides=16); [bar(V3((xc, yc, zf_ + h_)), V3((xc, yc, zf_ + h_ + 0.04)), 0.315, 'black_iron' if 'black_iron' in M else 'hide', sides=16) for h_ in (0.1, 0.66)]
+    else: panel(V3((xc, yc, zf_ + 0.2)), (0.6, 0.45, 0.38), 'hide', bevel=0.35)   # wrapped bales (cargo: kept light, it is payload not hull)
+  for sgn in (-1, 1):
+    for j in range(3):   # oars stowed along the inside of each side, resting on the half decks
+      pts_, top_ = sec(0.0); hw_ = max(abs(y) for y, z in pts_) * 0.8
+      bar(V3((-L_ * 0.3, sgn * (hw_ - j * 0.12), top_ - 0.1)), V3((L_ * 0.3, sgn * (hw_ - j * 0.12), top_ - 0.05)), 0.04, 'pine', sides=8)
+    bar(V3((head.x + 0.12, sgn * yard / 2, yz)), V3((-L_ / 2 * 0.85, sgn * 0.6, sec(-0.85)[1] + 0.1)), 0.012, 'hide', sides=5)   # braces
+  for i in range(1, 6):   # sewn-on reinforcing strips down the sail (cloths) and across (reefing band)
+    yy = (i / 6 - 0.5) * yard * 0.93
+    bar(V3((head.x + 0.2 + 0.9 * (1 - (2 * i / 6 - 1) ** 2) * 0.35 + 0.02, yy, yz - 0.1)), V3((head.x + 0.2 + 0.02, yy * 0.96, yz - sail_h + 0.1)), 0.018, 'hide', sides=4)
   # working features: steering oar, halyard, sheets, anchor stone, cargo well, bailer
   feat('steering_oar', 'control', so0, reach_from='steer', tags=['helm'], does='tiller turns the blade; one hand steers the ship')
   bar(base + V3((0.15, 0.0, 0.9)), base + V3((0.15, 0.0, 1.15)), 0.03, 'oak', sides=6)   # cleat on the mast

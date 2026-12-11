@@ -96,3 +96,6 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: invent/run.sh verdict judges realness against the passing control (fail only if > 0.5 below it), as photo_ref already does for controls.
 - AO baked into crafted albedo (CRAFT_AO 0.6) did not move realness (sledge -4.3/-4.8 -> -4.5/-5.1): the gap is the renderer/shot, not the texture.
 - Gates passing is not enough: v38 plank boat passed every gate but its field shot has a hard black shadow wedge on the water. Always look at the sheet before showing anyone.
+
+## A trailing comment swallowed modifier_apply again (sail ship, 11 Dec)
+- Inserting a comment mid-line ("thickness = 0.02   # ..." before "; bpy.ops.object.modifier_apply") left the sail an open sheet: fit fell back to voxels (170 t). fit_vehicle FIT_DEBUG=1 now prints each open part's bounds: use it when PARTS reports open parts.
