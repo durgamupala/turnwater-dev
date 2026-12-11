@@ -304,3 +304,5 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: qa/coincident.py (world_rules 'surfaces') failed 8 of 9 crafted items with thousands of pairs.
 - Cause: props/lod.py packs _LOD0/_LOD1/_LOD2 on top of each other in one glb; nearly every pair was LOD0 vs LOD1. Real ones left: a part flush with the face of another (bridge end cross-beam top = landing top; dock door lamp lens = header face).
 - Fix: coincident.py judges LOD0 only (as world_rules' rest/stable already did); set small parts 5 mm proud or under, never flush.
+
+- Paste gate contact on raised bodies (11 Dec, vehicles): a car body ~15 cm off the ground casts a real sun shadow under it, read as "contact shadow too black 92%"; a ladder's raised rungs read as "no contact". Fix: if the whole-footprint contact fails, retry on touching columns only (base within PASTE_TOUCH 6% of height of the local lowest base, window PASTE_TOUCH_WIN 0.6). Passing shots are never re-judged; on 279 old field shots only the wooden_ladder control changed (FIX -> PASS). JSON shows contact_full + touch_cols when used.
