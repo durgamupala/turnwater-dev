@@ -480,6 +480,72 @@
     "light"
    ],
    "era_note": "era VII jet: cabin comforts, nav/landing lights, airstair"
+  },
+  "garment_upper": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "garment_upper_outer": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "garment_lower": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "footwear": {
+   "uses": [
+    "wear",
+    "walk"
+   ]
+  },
+  "headwear": {
+   "uses": [
+    "wear"
+   ]
+  },
+  "jewellery": {
+   "uses": [
+    "wear",
+    "take_off"
+   ]
+  },
+  "belt_pouch": {
+   "uses": [
+    "wear",
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "flint",
+     "awl",
+     "drill",
+     "knife",
+     "needle",
+     "scraper"
+    ]
+   }
+  },
+  "bag": {
+   "uses": [
+    "wear",
+    "open",
+    "store",
+    "carry"
+   ],
+   "contents_any": {
+    "tool": [
+     "knife",
+     "flint",
+     "needle",
+     "bottle",
+     "notebook"
+    ]
+   }
   }
  },
  "brands": [
