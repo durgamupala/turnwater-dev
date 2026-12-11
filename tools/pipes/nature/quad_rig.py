@@ -326,11 +326,17 @@ still_clip('idle', 4.0, lambda u: (PB['spine_0'].rotation_euler.__setitem__(0, 0
 # graze / forage: the snout goes to the ground; the pitch is solved from the head bone's height
 def snout_z():
   bpy.context.view_layer.update(); return float((rig.matrix_world @ PB['head'].tail).z)
+def fore_lower(tilt):
+  # grazers lower the chest by spreading the forelegs forward and out (deer, horses at short grass), not by kneeling:
+  # trunk tips nose-down about the hips and the front feet step 0-25% of a leg forward, 0-30% wider
+  PB['pelvis'].rotation_euler = (sx('pelvis') * tilt, 0, 0); k = tilt / 0.42
+  for k_, t_ in tg.items():
+    if k_[0] == 'F': a0 = rest_ank[k_]; t_.location = (a0.x * (1 + 0.3 * k), a0.y - 0.25 * LEG * k, a0.z)
 def solve_pitch(z_goal, pre=lambda: None, pmax=1.8):
   # head-chain pitch that puts the snout tip at z_goal (bisection on the real pose); when the neck alone cannot reach
   # (wolves, short-necked scans) the chest comes down too: forelegs bend and the trunk tips nose-down, as real animals do
-  for tilt in np.arange(0.0, 0.37, 0.06):
-    def pre2(): pre(); PB['pelvis'].rotation_euler = (sx('pelvis') * tilt, 0, 0)
+  for tilt in np.arange(0.0, 0.43, 0.06):
+    def pre2(): pre(); fore_lower(tilt)
     reset(); pre2(); head_chain(pmax)
     if snout_z() <= z_goal: break
   lo, hi = 0.0, pmax
@@ -341,7 +347,7 @@ def solve_pitch(z_goal, pre=lambda: None, pmax=1.8):
   reset(); return hi, float(tilt)
 # feeding height: grazers crop at the ground; browsers (goats) take shrubs and low branches (body.feed_m)
 FEED = float(B.get('feed_m', 0.04 * H)); dn, dn_tilt = solve_pitch(FEED); notes['graze_pose'] = {'pitch_rad': round(dn, 3), 'chest_tilt_rad': round(dn_tilt, 3)}
-still_clip('graze', 4.0, lambda u: (PB['pelvis'].rotation_euler.__setitem__(0, sx('pelvis') * dn_tilt), head_chain(dn * (0.9 + 0.1 * math.sin(2 * math.pi * 2 * u)), 0.15 * math.sin(2 * math.pi * u)), tail_wave(u, 0.08)))
+still_clip('graze', 4.0, lambda u: (fore_lower(dn_tilt), head_chain(dn * (0.9 + 0.1 * math.sin(2 * math.pi * 2 * u)), 0.15 * math.sin(2 * math.pi * u)), tail_wave(u, 0.08)))
 # ---- resting and species behaviours (asked for by the life/behaviour sim: lie_rest, ruminate, feed_tear, howl, stalk_walk)
 XC = B.get('extra_clips', [])
 belly = float(at((yS + yP) / 2)['z0']); drop = max(0.0, belly - 0.02 * H)   # lying: the belly comes down to the ground
@@ -378,7 +384,7 @@ if 'feed_tear' in XC:
   def tear(u):
     w = max(0.0, math.sin(2 * math.pi * 2 * u)) ** 2
     PB['root'].location = wloc('root', (0, 0.06 * LEG * w, -0.08 * HH))   # head at -Y: pulling back is +Y
-    PB['pelvis'].rotation_euler = (sx('pelvis') * dt_tilt, 0, 0); head_chain(dt * (1.0 - 0.25 * w), 0.12 * math.sin(2 * math.pi * 4 * u)); tail_wave(u, 0.05)
+    fore_lower(dt_tilt); head_chain(dt * (1.0 - 0.25 * w), 0.12 * math.sin(2 * math.pi * 4 * u)); tail_wave(u, 0.05)
   still_clip('feed_tear', 4.0, tear)
 if 'howl' in XC:
   # howl: muzzle raised ~45-60 deg, held for a few seconds, chest rising with the breath
