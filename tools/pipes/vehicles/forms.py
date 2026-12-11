@@ -676,13 +676,13 @@ def motorcar():
   under a hinged bonnet behind an upright radiator, wooden dash, a lacquered wooden body tub with a buttoned leather bench,
   raked steering column, mudguards on running boards, two lamps"""
   R = F.get('wheel_r', 0.42); wb = F.get('wheelbase_m', 2.0); tr = F.get('track_m', 1.32)
-  paint = _mat('body_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.16, 0.035, 0.03))), contrast=0.2)
+  paint = _mat('body_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.16, 0.035, 0.03))), contrast=0.0, rough=0.3, smooth=True)   # coach-painted and varnished (vehicles32: scan normal read as corrugated planks)
   steel = _mat('steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.42, 0.4, 0.37), contrast=0.3)
   black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5)
-  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.34, 0.24, 0.1), contrast=0.6)
+  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.26, 0.17, 0.07), contrast=0.6)   # aged brass
   rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
   leather = _mat('seat_leather', (0.85, 0.6, 0.42), 'brown_leather', 3.0)
-  wood = F.get('wood', 'oak')
+  wood = _mat('varnished_wood', None, 'rough_wood', 1.0, target=tuple(F.get('varnish', (0.1, 0.055, 0.028))), contrast=0.6, rough=0.4)   # dark varnished ash/mahogany, not raw pale oak (v32 dash read as a crate)
   xr = -wb / 2 + 0.15; xf = wb / 2 + 0.15                       # rear / front axle (engine forward)
   for xa in (xr, xf):
     for sgn in (-1, 1): wood_wheel(V3((xa, sgn * tr / 2, R)), R, paint, rubber, black)   # spokes painted with the body (vehicles27: bare pale wood read as a toy)

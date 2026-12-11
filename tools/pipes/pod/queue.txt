@@ -241,8 +241,10 @@ vehicles34@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/resul
 vehicles35@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles35 era2_plankboat era1_sledge
 tentlab1@p34: mkdir -p /workspace/results/tlab1 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/tlab1/ && rm -rf /workspace/results/tlab1/final/shots /workspace/results/tlab1/final/photo /workspace/results/tlab1/final/use && METER=0.5 ONLY=hide_tent,fire_stones,quern bash /workspace/src/tools/pipes/props/run.sh /workspace/results/tlab1 --shots-only
 vehicles36@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles36 era5_glider
+roadlab1@p36: IDS=wooden_ladder MODE= VARS='evening|BACKPLATE=evening_road_01 aarf|BACKPLATE=aarfontein_dirt_road camdeboo|BACKPLATE=camdeboo_road autumn|BACKPLATE=autumn_road citrus|BACKPLATE=citrus_orchard_road chapmans|BACKPLATE=chapmans_drive derelict|BACKPLATE=derelict_highway_midday cedar|BACKPLATE=cedar_bridge' bash /workspace/src/tools/pipes/qa/shot_lab.sh /workspace/results/roadlab1
 vehicles37@p36: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles37 era7_hatchback
 vehicles38@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles38 era2_plankboat era1_sledge
 vehicles39@p36: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles39 era1_dugout_oak era1_raft_pine era1_travois era2_cart
 vehicles40@p33: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles40 era7_lightjet
 vehicles41@p36: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles41 era6_steamer
+vehicles42@p35: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles42 era2_plankboat
