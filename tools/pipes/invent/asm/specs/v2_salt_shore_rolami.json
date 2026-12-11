@@ -9,7 +9,33 @@
   "invention": true,
   "material_query": "fired clay pottery surface close up",
   "control_query": "boulder rock",
-  "control_scan": "boulder_01"
+  "control_scan": "boulder_01",
+  "materials": {
+   "clay": {
+    "query": "fired clay pottery surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P1"
+    ]
+   },
+   "stone": {
+    "query": "rough stone surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P2"
+    ]
+   },
+   "bone": {
+    "query": "old bone surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P3"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",
@@ -127,7 +153,12 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "clay": 1800,
+    "obsidian": 2400,
+    "bone": 1900
+   }
   },
   "tol": {
    "size": 0.15,

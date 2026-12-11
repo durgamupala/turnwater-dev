@@ -9,7 +9,17 @@
   "invention": true,
   "material_query": "rough stone surface close up",
   "control_query": "boulder rock",
-  "control_scan": "boulder_01"
+  "control_scan": "boulder_01",
+  "materials": {
+   "stone": {
+    "query": "rough stone surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P1"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",
@@ -55,7 +65,10 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "salt": 2170
+   }
   },
   "tol": {
    "size": 0.15,

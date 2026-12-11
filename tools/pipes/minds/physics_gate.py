@@ -10,12 +10,14 @@ import json, math, os, sys, itertools
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, 'engine_data'))
 import shapes as S, materials as M
-import information as INFO   # the engines' own gate table (Boole), vendored
+import information as INFO
+from engines import circuits as EC   # the engines' circuits engine (agole PR 25), vendored   # the engines' own gate table (Boole), vendored
 
 TOL = 0.0015         # m: parts closer than this touch
 CLAIM_TOL = 0.10     # claims must agree with the computed value within 10%
 FASTENED = ('pin', 'bolt', 'rivet', 'peg', 'lash', 'hinge')
 BONDED = ('glue', 'solder', 'weld', 'press', 'thread', 'wedge', 'mortar', 'fused', 'rests_in')
+SURFACE_JOINTS = {'lash', 'glue', 'solder', 'weld', 'rests_in'}   # nothing cut: parts only meet
 CONDUCTING_JOINTS = ('solder', 'weld', 'bolt', 'rivet', 'press', 'thread', 'fused', 'pin')
 
 
@@ -68,6 +70,11 @@ class Gate:
       wet = 'water' in (self.mat[a]['kind'], self.mat[b]['kind'])   # a liquid fills round what stands in it
       if not wet and g < -max(0.004, 0.15 * min(np.min(A.hi - A.lo), np.min(B.hi - B.lo))) and (a, b) not in joined:
         self.add('interpenetration', False, 'parts %s and %s pass through each other (%.1f mm) with no joint between them' % (a, b, -g * 1000))
+      # joined only at the surface (tied, glued, soldered, set on): they meet, they do not sink into each other. Only
+      # joinery that cuts a hole or socket (pins, bolts, axles, tenons, pressed cores) may put one part inside another
+      kinds = {j['kind'] for j in self.D.get('joints', []) if {j['a'], j['b']} == {a, b}}
+      if not wet and kinds and not (kinds - SURFACE_JOINTS) and g < -(0.003 + err):
+        self.add('interpenetration', False, 'parts %s and %s are %s but sink %.1f mm into each other (nothing is cut for that)' % (a, b, '/'.join(sorted(kinds)), -g * 1000))
 
   def joints(self):
     ok_all = True
@@ -128,8 +135,8 @@ class Gate:
           ok_all &= self.add('bond', False, '%s: a weld joins one metal to itself (%s, %s)' % (jid, ma['name'], mb['name'])); continue
         if kind == 'glue':
           fm = M.get(f.get('material', ''))
-          paint = any(self.parts[x].spec.get('role') in ('coating', 'film', 'pigment')
-                      and min(S.half_extent_local(self.parts[x].kind, self.parts[x].d)) < 0.0015 for x in (a, b))
+          def thin(P): return (P.kind == 'tube' and P.d['r_out'] - P.d['r_in'] < 0.003) or min(S.half_extent_local(P.kind, P.d)) < 0.0015
+          paint = any(self.parts[x].spec.get('role') in ('coating', 'film', 'pigment') and thin(self.parts[x]) for x in (a, b))
           oily = any(w in (fm['name'] or '') for w in PAINT_BINDERS)
           if not fm['binds'] and not (paint and oily):
             ok_all &= self.add('bond', False, '%s: glue %s does not bind (needs a binding stuff: resin, wax...)' % (jid, f.get('material'))); continue
@@ -202,31 +209,42 @@ class Gate:
     hull = S.hull2d(np.asarray(pts)) if pts else []
     if len(hull) < 3: return self.add('stands', False, 'touches the ground at a point or line only: it falls over')
     margin = S.inside_margin(hull, self.com[:2]); size = float(np.ptp(np.asarray(hull), axis=0).min())
-    # what stands ON each ground part must have its own centre of mass over where it touches that part
+    # what stands ON the ground parts must have its own centre of mass over where it touches them. Ground parts that
+    # carry the same load together (the legs of a tripod) share it: their contacts with it count as one footprint.
+    cords = {p for p, P in self.parts.items() if P.kind == 'rod_path' and (self.mat[p]['kind'] in ('fibre', 'plant', 'animal') or P.d['r'] <= 0.003)}   # cords and thin wire leads pull, never prop
+    ab = {}
     for gp in self.ground:
       above, stack = set(), [gp]
-      cords = {p for p, P in self.parts.items() if P.kind == 'rod_path' and self.mat[p]['kind'] in ('fibre', 'plant', 'animal')}   # pull only, never prop
       while stack:
         q = stack.pop()
         for (x, y), _ in self.touch.items():
           if x == q and y not in above and y not in self.ground and y not in cords and self.parts[y].mid[2] > self.parts[x].mid[2]: above.add(y); stack.append(y)
-        for j in self.D.get('joints', []):
-          for x, y in ((j['a'], j['b']), (j['b'], j['a'])):
+        for jt in self.D.get('joints', []):
+          for x, y in ((jt['a'], jt['b']), (jt['b'], jt['a'])):
             if x == q and y in self.parts and y not in above and y not in self.ground and y not in cords and self.parts[y].mid[2] > self.parts[x].mid[2]: above.add(y); stack.append(y)
-      if not above: continue
+      if above: ab[gp] = above
+    groups = []
+    for gp in ab:   # ground parts sharing any load stand together
+      hit = [gr for gr in groups if any(ab[gp] & ab[o] for o in gr)]
+      merged = {gp}.union(*hit) if hit else {gp}
+      groups = [gr for gr in groups if gr not in hit] + [merged]
+    for gr in groups:
+      above = set().union(*(ab[g_] for g_ in gr))
       kg = sum(self.part_kg[p] for p in above); c = sum(self.part_kg[p] * self.parts[p].centroid for p in above) / max(kg, 1e-12)
-      G = self.parts[gp]; cp = []
-      for p in above:
-        if (gp, p) not in self.touch: continue
-        P = self.parts[p]; lo = np.maximum(G.lo, P.lo) - TOL; hi = np.minimum(G.hi, P.hi) + TOL
-        ax = [np.linspace(lo[i], hi[i], 24) for i in range(3)]; g = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)
-        step = float(np.max((hi - lo) / 23)) * 0.87
-        g = g[(G.sdf(g) <= TOL + step) & (P.sdf(g) <= TOL + step)]; cp += g[:, :2].tolist()
-      cp += [j['at'][:2] for j in self.D.get('joints', []) if gp in (j['a'], j['b']) and ({j['a'], j['b']} - {gp}) & above]
+      cp = []
+      for gp in gr:
+        G = self.parts[gp]
+        for p in above:
+          if (gp, p) not in self.touch: continue
+          P = self.parts[p]; lo = np.maximum(G.lo, P.lo) - TOL; hi = np.minimum(G.hi, P.hi) + TOL
+          ax = [np.linspace(lo[i], hi[i], 24) for i in range(3)]; gg = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)
+          step = float(np.max((hi - lo) / 23)) * 0.87
+          gg = gg[(G.sdf(gg) <= TOL + step) & (P.sdf(gg) <= TOL + step)]; cp += gg[:, :2].tolist()
+        cp += [jt['at'][:2] for jt in self.D.get('joints', []) if gp in (jt['a'], jt['b']) and ({jt['a'], jt['b']} - {gp}) & above]
       h2 = S.hull2d(np.asarray(cp)) if len(cp) >= 3 else []
       m2 = S.inside_margin(h2, c[:2]) if len(h2) >= 3 else -1
       if m2 < 0:
-        self.add('stands', False, 'what stands on %s (%.0f kg) has its centre of mass %.0f mm outside where it touches it: it topples' % (gp, kg, -m2 * 1000 if m2 > -1 else 0))
+        self.add('stands', False, 'what stands on %s (%.0f kg) has its centre of mass %.0f mm outside where it touches it: it topples' % ('+'.join(sorted(gr)), kg, -m2 * 1000 if m2 > -1 else 0))
     return self.add('stands', margin > 0.02 * size, 'centre of mass %.0f mm inside its footprint (%.0f mm across)' % (margin * 1000, size * 1000))
 
   # ---------------------------------------------------------------- 4. working physics: nets
@@ -234,6 +252,17 @@ class Gate:
     if (a, b) in self.touch: return True
     for j in self.D.get('joints', []):
       if {j.get('a'), j.get('b')} == {a, b} and (not conducting or j['kind'] in CONDUCTING_JOINTS): return True
+    return False
+
+  def _wired(self, src, dst):
+    """A conductor path from part src to part dst through wires (rod_path) and terminals only."""
+    seen, stack = {src}, [src]
+    while stack:
+      q = stack.pop()
+      for r in self.parts:
+        if r in seen or (self.mat[r]['sigma'] or 0) < 1e2 or not self._linked(q, r, True): continue
+        if r == dst: return True
+        if self.parts[r].kind == 'rod_path' or r.startswith('term'): seen.add(r); stack.append(r)
     return False
 
   def electric(self, net):
@@ -248,6 +277,8 @@ class Gate:
       self.computed[nid + '.R_ohm'] = Rw
       return self.add('circuit', ok, '%s: conductor only (no cell in it yet), %.3f ohm end to end' % (nid, Rw))
     for x, y in zip(path, path[1:] + ([path[0]] if net.get('closed', True) else [])):
+      if net.get('return') == 'earth' and self.parts[x].spec.get('line') and self.parts[y].spec.get('earth'):
+        continue   # the line runs off to the far station; the ground carries the current back to this earth plate
       if not self._linked(x, y, True): ok &= self.add('circuit', False, '%s: open circuit between %s and %s (not touching, no conducting joint)' % (nid, x, y))
     R = 0.0; Rint = 0.0; emf = 0.0
     for p in path:
@@ -270,19 +301,27 @@ class Gate:
       ext = np.sort(PA.hi - PA.lo); area = ext[1] * ext[2] * 0.5      # wetted face: about half the electrode's big face
       Rint += gap_m / (el['sigma'] * area)
       self.add('cell', e > 0, '%s: %s|%s|%s cell %.2f V (engine electrode potentials), %.2f ohm inside' % (nid, an['name'], el['name'], ca['name'], e, gap_m / (el['sigma'] * area)))
-    if net.get('return') == 'earth': R += net.get('earth_ohm', 25.0)
+    if net.get('return') == 'earth':
+      R += net.get('earth_ohm', 25.0)
+      ep = [p for p in path if self.parts[p].spec.get('earth')]
+      if not ep or not any(self.parts[p].lo[2] <= TOL + 1e-6 and (self.mat[p]['sigma'] or 0) > 1e2 for p in ep):
+        ok &= self.add('circuit', False, '%s: an earth return needs a conducting plate set in the ground' % nid)
     Rload = sum(self.parts[p].spec.get('ohm', 0) for p in path)
-    I = emf / max(R + Rint + Rload, 1e-9) if emf else 0.0
+    I = 0.0
+    if emf:   # solved by the engines' own circuit solver (circuits.Circuit, modified nodal analysis)
+      ck = EC.Circuit().source('cells', 'p', 'gnd', emf, max(Rint, 1e-9)).resistor('wires', 'p', 'q', max(R, 1e-9)).resistor('load', 'q', 'gnd', max(Rload, 1e-9))
+      I = float(ck.solve()['I']['wires'])
     self.computed.update({nid + '.emf_V': emf, nid + '.R_ohm': R + Rint + Rload, nid + '.current_A': I})
     dr = net.get('drives')
     if dr:   # an electromagnet pulling its armature across the air gap: F = mu0 (N I)^2 A / (2 g^2) (gap-dominated circuit)
       C, K, Aa = self.parts[dr['coil']], self.parts[dr['core']], self.parts[dr['armature']]
       g0, err, _ = S.gap(K, Aa); gap_m = max(1e-4, g0 + err); N = S.coil_turns(C.d); area = math.pi * K.d.get('r', 0.005) ** 2
-      F = 4e-7 * math.pi * (N * I) ** 2 * area / (2 * gap_m ** 2); need = self.part_kg[dr['armature']] * M.G_VEYRA * dr.get('lever', 1.0)
+      iron_len = float(np.max(K.hi - K.lo) + np.max(Aa.hi - Aa.lo))   # core + armature: the iron part of the loop
+      F = EC.electromagnet(N, I, iron_len, gap_m, area)['pull_N']; need = self.part_kg[dr['armature']] * M.G_VEYRA * dr.get('lever', 1.0)
       self.computed[nid + '.pull_N'] = F
       if self.mat[dr['core']]['name'] not in ('iron', 'steel', 'lodestone'): ok &= self.add('magnet', False, '%s: core %s is not iron' % (nid, self.mat[dr['core']]['name']))
       ok &= self.add('magnet', F >= need, '%s: %d turns x %.3f A pull %.2f N across %.1f mm; the armature needs %.2f N' % (nid, N, I, F, gap_m * 1000, need))
-      net.setdefault('detect_A', gap_m / N * math.sqrt(2 * need / (4e-7 * math.pi * area)))
+      net.setdefault('detect_A', (iron_len / 2000.0 + gap_m) / N * math.sqrt(2 * need * 4e-7 * math.pi / area) / (4e-7 * math.pi))
     if net.get('detect_A'):       # how far the line could run before the far end stops hearing it
       line = [p for p in path if self.parts[p].spec.get('line')]
       if line:
@@ -353,6 +392,31 @@ class Gate:
       if e.get('part') not in self.parts: ok &= self.add('logic', False, 'element %s has no physical part (%s)' % (e['id'], e.get('part')))
       elif not any(mv.get('part') == e['part'] for mv in self.D.get('moves', [])) and not self.parts[e['part']].spec.get('switch'):
         ok &= self.add('logic', False, 'element %s: part %s cannot switch (no move, not a switch)' % (e['id'], e['part']))
+    # every logic connection is a real conductor: source's switched contact (or an input terminal) to the element's coil,
+    # through wires and terminals only (never through another relay)
+    ids = {e['id']: e for e in els}; terms = L.get('terminals', {}); wired = self._wired
+    for e in els:
+      if 'coil' not in e: ok &= self.add('wiring', False, 'element %s: no coil named (its inputs cannot be wired)' % e['id']); continue
+      for i in e['inputs']:
+        src = ids[i].get('contact') if i in ids else terms.get(i, 'term_' + i)
+        if src not in self.parts or e['coil'] not in self.parts or not wired(src, e['coil']):
+          ok &= self.add('wiring', False, 'element %s: input %s is not wired to its coil (%s -> %s)' % (e['id'], i, src, e['coil']))
+    if L.get('sequence'):   # memory: the elements feed back; step the inputs and let the switches settle each time
+      env = {e['id']: int(L.get('init', {}).get(e['id'], 0)) for e in els}
+      for k, step in enumerate(L['sequence']):
+        env.update(step['in'])
+        for _ in range(20):   # one relay moves at a time (no two armatures pull in at the same instant)
+          changed = False
+          for e in els:
+            v = INFO.gate(e['gate'], *[env[i] for i in e['inputs']])
+            if v != env[e['id']]: env[e['id']] = v; changed = True
+          if not changed: break
+        else:
+          return self.add('logic', False, 'step %d: the switches never settle (it oscillates)' % k)
+        for o, v in step['out'].items():
+          ok &= self.add('logic', env[o] == v, 'step %d %s: holds %d, claims %d' % (k, o, env[o], v))
+      self.computed['logic.steps'] = len(L['sequence'])
+      return ok
     rows = []
     for bits in itertools.product((0, 1), repeat=len(inputs)):
       env = dict(zip(inputs, bits)); pending = list(els); guard = 0
@@ -378,6 +442,125 @@ class Gate:
     reach = math.sqrt(2 * R * h) + math.sqrt(2 * R * ho)
     self.computed[nid + '.reach_km'] = reach / 1000
     return self.add('signal', True, '%s: seen from %.1f km (top %.1f m on Veyra, R %.0f km)' % (nid, reach / 1000, h, R / 1000))
+
+  def flash(self, net):
+    """Sunlight thrown by a polished mirror (a heliograph): the beam spreads as wide as the sun looks (0.53 deg, Veyra has
+    Earth's sun), so its intensity is E_sun x area x reflectance / beam solid angle; it is seen while its light at the
+    eye beats a point the eye can find in daylight (Venus at her brightest, 1.75e-4 lux), dimmed by clean air
+    (0.0116 /km), and while both ends are above each other's horizon on Veyra's curve."""
+    nid = net.get('id', 'flash'); mid = net['mirror']; P = self.parts[mid]; m = self.mat[mid]
+    if not m['metal'] or not m['f0_rgb'] or P.spec.get('finish') != 'polished':
+      return self.add('flash', False, '%s: %s is not a polished metal: it throws no beam' % (nid, m['name']))
+    rho = sum(m['f0_rgb']) / 3; r = P.d.get('r', 0.0); A = math.pi * r * r
+    E_sun = 1.0e5; half = math.radians(0.53) / 2; omega = math.pi * half ** 2
+    I = E_sun * A * rho / omega; beta = 0.0116e-3; thr = 1.75e-4
+    d = math.sqrt(I / thr)
+    for _ in range(40): d = math.sqrt(I * math.exp(-beta * d) / thr)   # fixed point with the air's dimming
+    h = float(P.mid[2]) + net.get('stands_on_m', 0.0); ho = net.get('observer_h_m', 1.6); R = M.R_VEYRA
+    hor = math.sqrt(2 * R * h) + math.sqrt(2 * R * ho)
+    if not any(mv['part'] == mid for mv in self.D.get('moves', [])):
+      return self.add('flash', False, '%s: the mirror cannot be turned to follow the sun and aim' % nid)
+    reach = min(d, hor); self.computed[nid + '.reach_km'] = reach / 1000
+    return self.add('flash', True, '%s: %.0f cm %s mirror (reflects %.0f%%), beam %.2g cd, light alone reaches %.0f km, horizon %.1f km: seen at %.1f km'
+                    % (nid, 200 * r, m['name'], 100 * rho, I, d / 1000, hor / 1000, reach / 1000))
+
+  def radio(self, net):
+    """A spark radio station (one end of a radio link), every number from its parts:
+    - the dipole (two metal arms meeting at a spark gap) rings at f = 0.95 c / (2 L) (half wave, thin-wire end effect);
+    - the gap breaks down at Paschen's law for air at the engine's sea-level pressure (A 15, B 365 /cm/Torr, gamma 0.01);
+    - an induction coil charges the dipole: the primary current (from the station's own cell circuit, engine MNA solve)
+      stores W = L1 I^2 / 2 in the iron-cored primary (Wheeler solenoid x the rod core's effective permeability from its
+      demagnetising factor); at the break a share k^2 = 0.5 of it (setting: loosely coupled open-core coil) charges the
+      dipole's capacitance C = pi eps0 L / (ln(L/a) - 1); the spark fires only if that voltage reaches the gap's;
+    - each spark rings out 1/2 C V^2, radiated in the share R_rad / (R_rad + R_gap + R_wire) (73 ohm half-wave dipole,
+      spark arc 10 ohm setting, arms' skin-effect resistance computed); sparks per second = the hammer spring's own
+      frequency (iron cantilever 3EI/l^3 with its hammer);
+    - received power at distance d (Friis, dipole gain 1.64 both ends) must beat what a pyrite-whisker detector and
+      earphone can be heard on: 1 nW (setting: 20x the 50 pW best modern crystal sets hear); and both masts must see over
+      Veyra's curve for a radio ray (4/3 of R, standard refraction).
+    - The receiving side: a coil and plate condenser tuned to the dipole within 5% (Wheeler + parallel plates, engine
+      resonance), across the dipole feed, with a rectifying crystal contact and an earphone in series."""
+    nid = net.get('id', 'radio'); ok = True; c = 299792458.0; eps0 = 8.8541878128e-12; mu0 = 4e-7 * math.pi
+    need = [net['arms'][0], net['arms'][1], net['gap'][0], net['gap'][1], net['primary'], net['secondary'], net['core'], net['hammer_spring'],
+            net['tank']['coil'], net['tank']['plates'][0], net['tank']['plates'][1], net['detector']['crystal'], net['detector']['whisker'],
+            net['phone']['coil'], net['phone']['diaphragm']]
+    miss = [p for p in need if p not in self.parts]
+    if miss: return self.add('radio', False, '%s: names parts that are not built: %s' % (nid, miss))
+    for p in need:
+      if p in (net['core'], net['hammer_spring'], net['phone']['diaphragm'], net['detector']['crystal']): continue
+      if not self.mat[p]['metal']: ok &= self.add('radio', False, '%s: %s (%s) is not a metal conductor' % (nid, p, self.mat[p]['name']))
+    # 1. the dipole
+    arm_ids = list(net['arms']) + list(net['gap'])
+    lo = np.min([self.parts[p].lo for p in arm_ids], 0); hi = np.max([self.parts[p].hi for p in arm_ids], 0); Ld = float(np.max(hi - lo))
+    a_r = self.parts[net['arms'][0]].d.get('r', 0.003)
+    for p, q in ((net['arms'][0], net['gap'][0]), (net['arms'][1], net['gap'][1])):
+      if not self._linked(p, q, True): ok &= self.add('radio', False, '%s: arm %s is not joined to its gap ball %s' % (nid, p, q))
+    f = 0.95 * c / (2 * Ld); lam = c / f
+    # 2. the gap
+    ga, gb = self.parts[net['gap'][0]], self.parts[net['gap'][1]]
+    if ga.kind == gb.kind == 'sphere': g = float(np.linalg.norm(ga.at - gb.at)) - ga.d['r'] - gb.d['r']   # exact for two balls
+    else: g, err, _ = S.gap(ga, gb)
+    if g <= 0: return self.add('radio', False, '%s: the gap balls touch: no spark gap' % nid)
+    pd = 101325.0 * g; Vb = 273.8 * pd / (math.log(11.25 * pd) - math.log(math.log(1 + 1 / 0.01)))
+    # 3. the induction coil
+    I = self.computed.get(net['supply'] + '.current_A')
+    if I is None: return self.add('radio', False, '%s: supply circuit %s not solved (list it before the radio net)' % (nid, net['supply']))
+    if self.mat[net['core']]['name'] not in ('iron', 'steel', 'lodestone'): ok &= self.add('radio', False, '%s: coil core is not iron' % nid)
+    K = self.parts[net['core']]; rc = K.d.get('r', 0.01); lc = float(np.max(K.hi - K.lo)); m_ = lc / (2 * rc)
+    Nd = (math.log(2 * m_) - 1) / m_ ** 2; mu_eff = 1 / (1 / 2000.0 + Nd)
+    Pd = self.parts[net['primary']].d; N1 = S.coil_turns(Pd); l1 = Pd['pitch'] * Pd['turns']
+    L1 = mu0 * mu_eff * N1 ** 2 * math.pi * rc ** 2 / l1
+    N2 = S.coil_turns(self.parts[net['secondary']].d)
+    W = 0.5 * L1 * I * I; Cd = math.pi * eps0 * Ld / (math.log(Ld / a_r) - 1); V2 = math.sqrt(2 * 0.5 * W / Cd)
+    if N2 < 10 * N1: ok &= self.add('radio', False, '%s: secondary %d turns on a %d-turn primary does not step up' % (nid, N2, N1))
+    for b in net['gap']:
+      if not self._wired(net['secondary'], b): ok &= self.add('wiring', False, '%s: secondary not wired to gap ball %s' % (nid, b))
+    sup = next((n for n in self.D.get('nets', []) if n.get('id') == net['supply']), {})
+    for p in (net['primary'], net['hammer_spring']):
+      if p not in sup.get('path', []): ok &= self.add('radio', False, '%s: %s is not in the supply circuit' % (nid, p))
+    if not any(mv.get('part') == net['hammer_spring'] for mv in self.D.get('moves', [])):
+      ok &= self.add('radio', False, '%s: the hammer spring cannot move (no break, no spark)' % nid)
+    fire = V2 >= Vb
+    ok &= self.add('radio', fire, '%s: %.3f A in a %d-turn primary (mu_eff %.0f, %.2f mH) stores %.2f mJ; the %.1f pF dipole charges to %.1f kV, the %.1f mm gap needs %.1f kV'
+                   % (nid, I, N1, mu_eff, L1 * 1e3, W * 1e3, Cd * 1e12, V2 / 1e3, g * 1e3, Vb / 1e3))
+    # 4. the hammer's rate
+    H = self.parts[net['hammer_spring']]; ext = np.sort(H.hi - H.lo); t_, b_, l_ = ext
+    k_s = 3 * (self.mat[net['hammer_spring']]['E'] or 2e11) * b_ * t_ ** 3 / 12 / l_ ** 3
+    m_tip = 0.24 * self.part_kg[net['hammer_spring']] + sum(self.part_kg[p] for p in net.get('hammer', []))
+    rate = math.sqrt(k_s / m_tip) / (2 * math.pi)
+    # 5. power out
+    sig = self.mat[net['arms'][0]]['sigma']; delta = math.sqrt(2 / (2 * math.pi * f * mu0 * sig))
+    Rw = 0.5 * Ld / (sig * 2 * math.pi * a_r * delta)
+    eta = 73.1 / (73.1 + 10.0 + Rw); E = 0.5 * Cd * Vb * Vb; Prad = E * eta * rate if fire else 0.0
+    # 6. the tuned receiver
+    T = self.parts[net['tank']['coil']].d; Lt = mu0 * T['turns'] ** 2 * math.pi * T['r_coil'] ** 2 / (T['pitch'] * T['turns'] + 0.9 * T['r_coil'])
+    pa, pb = (self.parts[x] for x in net['tank']['plates']); sa = np.sort(pa.hi - pa.lo)
+    gp = float(np.max(np.maximum(pa.lo - pb.hi, pb.lo - pa.hi)))   # face to face (flat plates side by side)
+    Ct = eps0 * sa[1] * sa[2] / max(gp, 1e-5); frx = EC.resonance_Hz(Lt, Ct)
+    tuned = abs(frx - f) <= 0.05 * f
+    ok &= self.add('radio', tuned, '%s: receiver %.2f uH with %.1f pF (%.2f mm plates) tunes to %.1f MHz; the dipole rings at %.1f MHz' % (nid, Lt * 1e6, Ct * 1e12, gp * 1e3, frx / 1e6, f / 1e6))
+    tk = net['tank']['coil']
+    for p in list(net['tank']['plates']) + list(net['gap']):
+      if not self._wired(tk, p):
+        ok &= self.add('wiring', False, '%s: receiver coil not wired to %s' % (nid, p))
+    cr, wh = net['detector']['crystal'], net['detector']['whisker']
+    if not self.mat[cr]['rectifies']: ok &= self.add('radio', False, '%s: %s does not rectify: the earphone hears nothing' % (nid, self.mat[cr]['name']))
+    if not self._linked(cr, wh, True): ok &= self.add('radio', False, '%s: the whisker does not touch the crystal' % nid)
+    if not any(mv.get('part') == wh for mv in self.D.get('moves', [])): ok &= self.add('radio', False, '%s: the whisker cannot be moved to find a live spot' % nid)
+    ph = net['phone']['coil']
+    if self.mat[net['phone']['diaphragm']]['name'] not in ('iron', 'steel'): ok &= self.add('radio', False, '%s: earphone diaphragm is not iron' % nid)
+    for s_, d_ in net['detector'].get('wires', []) + net['phone'].get('wires', []):
+      if not self._wired(s_, d_): ok &= self.add('wiring', False, '%s: %s not wired to %s' % (nid, s_, d_))
+    # 7. reach
+    G = 1.64; Pth = 1e-9
+    dfree = lam / (4 * math.pi) * G * math.sqrt(Prad / Pth) if Prad > 0 else 0.0
+    h = float(hi[2]) + net.get('stands_on_m', 0.0); ho = net.get('far_mast_m', h); Re = 4 / 3 * M.R_VEYRA
+    hor = math.sqrt(2 * Re * h) + math.sqrt(2 * Re * ho); reach = min(dfree, hor)
+    self.computed.update({nid + '.f_MHz': f / 1e6, nid + '.gap_kV': Vb / 1e3, nid + '.sparks_per_s': rate,
+                          nid + '.power_mW': Prad * 1e3, nid + '.reach_km': reach / 1000})
+    ok &= self.add('radio', ok and reach > 0, '%s: %.1f m dipole at %.1f MHz, %.2f mJ a spark x %.0f/s (hammer spring) x %.0f%% radiated = %.1f mW; heard %.1f km by itself, horizon %.1f km: link %.1f km'
+                   % (nid, Ld, f / 1e6, E * 1e3, rate, 100 * eta, Prad * 1e3, dfree / 1000, hor / 1000, reach / 1000))
+    return ok
 
   def span(self, net):
     """A line strung from this mast to the next one (a sky-cable): parabolic sag H = w S^2 / (8 f) on Veyra's g, the
@@ -467,7 +650,8 @@ class Gate:
       f0 = fuels[0]; nm = self.mat[f0]['name'] or ''; kd = self.mat[f0]['kind']
       fk = ('charcoal' if 'charcoal' in nm else 'dung' if 'dung' in nm else 'fat' if any(w in nm for w in ('fat', 'tallow', 'wax', 'oil')) or kd == 'animal'
             else 'wood')
-      encl = any(self.parts[v].kind == 'tube' and self._linked(v, f0) and self.parts[v].spec.get('role') != 'pipe' for v in self.parts if v != f0)
+      encl = any(self.parts[v].kind == 'tube' and self.parts[v].spec.get('role') not in ('pipe', 'coating')
+                 and (self._linked(v, f0) or self._linked(v + '_floor', f0)) for v in self.parts if v != f0)
       forced = any(P.spec.get('role') in ('bellows', 'blower', 'tuyere') for P in self.parts.values())
       FS = M.FIRE_SETUPS; key = fk + ('|enclosed' if encl else '|open') + ('|forced' if forced and encl else '')
       t = FS.get(key) or FS.get(fk + '|open')
@@ -496,7 +680,7 @@ class Gate:
     self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands()
     for net in self.D.get('nets', []):
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
-            'span': self.span}.get(net['kind'])
+            'span': self.span, 'flash': self.flash, 'radio': self.radio}.get(net['kind'])
       if fn is None: self.add('net', False, 'net kind %s has no physics here yet' % net['kind'])
       else: fn(net)
     self.logic(); self.capacities(); self.claims()

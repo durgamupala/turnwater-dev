@@ -47,6 +47,8 @@ it.append({'id': 'asteroid', 'query': 'asteroid spacecraft image Eros | Bennu OS
            'renders': ex([rr('asteroid_rubble_full'), rr('asteroid_rubble_half')])})
 it.append({'id': 'redplanet_full', 'query': 'Mars Hubble Space Telescope | Mars globe Viking orbiter mosaic | Mars Rosetta OSIRIS | Mars Emirates Hope probe', 'n': 30,
            'renders': ex([rr('ember_sister_full'), rr('ember_sister_gibbous')]), 'not': ['an artist impression', 'a map or diagram']})
+it.append({'id': 'firemoon_full', 'query': 'Io Galileo spacecraft | Io Juno JunoCam | Io New Horizons', 'n': 30,
+           'renders': ex([rr('warm_giant_fire_moon_full'), rr('warm_giant_fire_moon_half')]), 'not': ['an artist impression', 'an infrared image']})
 it = [x for x in it if x['renders']]
 print(json.dumps(it))
 PY

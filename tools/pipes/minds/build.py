@@ -44,10 +44,13 @@ def graded(scan, target, contrast, tag):
   return out
 
 
-def material(stuff):
-  if stuff in MATS: return MATS[stuff]
+def material(stuff, finish=None):
+  key = stuff + ('|' + finish if finish else '')
+  if key in MATS: return MATS[key]
   L = LOOKS['looks'].get(stuff)
   if L is None: raise SystemExit('BUILD_FAIL no look for stuff %s: add it to looks.json' % stuff)
+  if finish == 'polished':   # ground and rubbed bright (a mirror): smooth, the scan's wear kept faint
+    L = dict(L, rough=0.08, contrast=min(0.15, L.get('contrast', 1.0)), name=L.get('name', stuff) + ' polished')
   m = bpy.data.materials.new(L.get('name', stuff)); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
   b.inputs['Roughness'].default_value = L.get('rough', 0.7); b.inputs['Metallic'].default_value = L.get('metal', 0.0)
   if L.get('clear'):
@@ -59,7 +62,7 @@ def material(stuff):
       import materials as MM
       f0 = MM.get(stuff)['f0_rgb']; tgt = [c * L.get('dim', 1.0) for c in f0]
     if tgt is None: dpath = scan_path(L['scan'], '_d.webp')
-    else: dpath = graded(L['scan'], tgt, L.get('contrast', 1.0), stuff)
+    else: dpath = graded(L['scan'], tgt, L.get('contrast', 1.0), key.replace('|', '_'))
     td = nt.nodes.new('ShaderNodeTexImage'); td.image = bpy.data.images.load(dpath); nt.links.new(td.outputs[0], b.inputs['Base Color'])
     npath = scan_path(L['scan'], '_n.webp')
     if npath and L.get('contrast', 1.0) > 0.2:
@@ -68,7 +71,7 @@ def material(stuff):
       nt.links.new(tn.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], b.inputs['Normal'])
   if not L.get('metal') and not L.get('clear'):
     b.inputs['Specular IOR Level'].default_value = 0.15     # dry stuff: low sheen (LESSONS: tops went white)
-  m['tile_m'] = L.get('tile_m', 1.0); MATS[stuff] = m; return m
+  m['tile_m'] = L.get('tile_m', 1.0); MATS[key] = m; return m
 
 
 def box_uv(bm, tile):
@@ -156,6 +159,9 @@ def make_shape(kind, d, name):
     co = bpy.data.objects.new(name + '_c', cu); bpy.context.collection.objects.link(co)
     dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(co.evaluated_get(dg)); bpy.data.objects.remove(co)
     bm.from_mesh(me)
+    if kind == 'rod_path':   # rounded ends, as the physics gate's capsule: a pole's foot meets the ground where the gate says it does
+      for p in (pts[0], pts[-1]):
+        bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=6, radius=rw, matrix=mathutils.Matrix.Translation(mathutils.Vector([float(v) for v in p])))
   bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])   # lathe/extrude order can leave closed shells inside out (glass then refracts wrong)
   me = bpy.data.meshes.new(name); bm.normal_update(); return bm, me
 
@@ -237,7 +243,7 @@ for j in D.get('joints', []):
   if j['kind'] == 'hinge': hinge_at.setdefault(j['a'], np.asarray(j['at'], float))
 moving = {mv['part']: mv for mv in D.get('moves', [])}
 for p in D['parts']:
-  P = S.Part(p); parts[p['id']] = P; m = material(p['material'])
+  P = S.Part(p); parts[p['id']] = P; m = material(p['material'], p.get('finish'))
   bm, me = make_shape(P.kind, P.d, p['id'])
   box_uv(bm, m['tile_m']); bm.to_mesh(me); bm.free()
   for poly in me.polygons: poly.use_smooth = P.kind not in ('box', 'plate', 'sheet', 'gear')
@@ -250,7 +256,46 @@ for p in D['parts']:
   ob.parent = root; info = {'part': p['id'], 'stuff': p['material']}
   if p['id'] in moving: info['move'] = moving[p['id']]
   ob['tw'] = json.dumps(info); objs[p['id']] = ob
-for j in D.get('joints', []): fastener(j, parts, root)
+fobs = {j['id']: fastener(j, parts, root) for j in D.get('joints', [])}
+
+
+# ------------------------------------------------------------------ real holes and sockets (qa/world_rules: no solid inside another)
+CUT_KINDS = ('pin', 'bolt', 'rivet', 'peg', 'hinge', 'press', 'thread', 'wedge', 'mortar', 'fused')
+def cut(target, cutters):
+  """Boolean-subtract the cutters from a part's mesh, baked in (a drilled hole, a socket, liquid pushed aside)."""
+  if not cutters: return
+  for c in cutters:
+    md = target.modifiers.new('cut_' + c.name, 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.solver = 'EXACT'; md.object = c
+  dg = bpy.context.evaluated_depsgraph_get(); ev = target.evaluated_get(dg); me = bpy.data.meshes.new_from_object(ev)
+  target.modifiers.clear(); old = target.data; target.data = me
+  for m_ in old.materials:
+    if m_.name not in [x.name for x in me.materials if x]: me.materials.append(m_)
+def bore(name, p0, p1, r):
+  o = cyl_between(name, p0, p1, r, seg=16); o.hide_render = True; return o
+tmp = []; cuts = {}
+for j in D.get('joints', []):
+  k = j['kind']; f = j.get('fastener') or {}
+  if k in ('pin', 'bolt', 'rivet', 'peg') or (k == 'hinge' and f.get('d_m')):
+    p0, p1, ax = through_span(j, parts)
+    if np.allclose(p0, p1): continue
+    c = bore(j['id'] + '_bore', p0 - ax * 0.001, p1 + ax * 0.001, f['d_m'] / 2 + 0.0002); tmp.append(c)
+    for q in f.get('through', [j['a'], j['b']]): cuts.setdefault(q, []).append(c)
+  if k in CUT_KINDS and j['a'] in parts and j['b'] in parts:   # a tenon, axle or core set into the other part: cut its socket
+    A, B = parts[j['a']], parts[j['b']]; g, err, _ = S.gap(A, B)
+    if g < -0.002:
+      small, big = (j['a'], j['b']) if A.volume() <= B.volume() else (j['b'], j['a'])
+      if not (k == 'hinge' and f.get('through') and small not in f.get('through', [])):
+        cuts.setdefault(big, []).append(objs[small])
+for p in D['parts']:   # a liquid is pushed aside by whatever stands in it
+  import materials as MM
+  if MM.get(p['material'])['kind'] in ('water', 'liquid') or p.get('loose'):
+    L = parts[p['id']]
+    for q, Q in parts.items():
+      if q != p['id'] and not np.any(np.minimum(L.hi, Q.hi) < np.maximum(L.lo, Q.lo)) and S.gap(L, Q)[0] < -0.001: cuts.setdefault(p['id'], []).append(objs[q])
+bpy.context.view_layer.update()
+for pid, cs in cuts.items(): cut(objs[pid], cs)
+for c in tmp: bpy.data.objects.remove(c)
+print('BUILD_CUTS', {k: len(v) for k, v in cuts.items()})
 root['tw'] = json.dumps({'kind': 'invention', 'type': D.get('type', 'invention'), 'name': D.get('name'), 'design': D['id'], 'era': D.get('era'),
                          'uses': [u if isinstance(u, dict) else {'use': u} for u in D.get('uses', [])], 'moves': D.get('moves', []), 'nets': D.get('nets', []),
                          'physics': (GATE or {}).get('verdict'), 'computed': (GATE or {}).get('computed', {})})

@@ -1,0 +1,88 @@
+{
+ "id": "hw_lift_hull",
+ "name": "Highward sky-tram lift hull",
+ "size": 55.93,
+ "tris": 120000,
+ "prompt": "original design rigid lifting hull of a sky-tram moored on the ground: long ellipsoid of pale grey ceramic skin panels on ring frames, four tail fins, four ducted trim fans on pylons, keel coupling, no logo, daylight",
+ "avoid": [
+  "logo",
+  "brand",
+  "text",
+  "cartoon",
+  "toy",
+  "blimp advertising"
+ ],
+ "photo": {
+  "query": "rigid airship | airship moored on ground",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "backplate": "dry_hay_field",
+  "side_on": 30,
+  "cam_elev": 10,
+  "material_query": "airship envelope"
+ },
+ "fit": {
+  "form": "lifthull",
+  "forms": "highward",
+  "item_type": "lift_hull",
+  "hull_m": [
+   56.0,
+   26.0,
+   24.0
+  ],
+  "bbox_m": [
+   55.93,
+   30.82,
+   31.53
+  ],
+  "ground_clear": 4.2,
+  "skin": [
+   0.26,
+   0.25,
+   0.235
+  ],
+  "paint": [
+   0.012,
+   0.028,
+   0.055
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.3,
+  "shape_bar": "real",
+  "density": 2700,
+  "solid_share": 0.08,
+  "shell_kg_m2": 0.8,
+  "cell_share": 0.92,
+  "carries_kg": 9795.0,
+  "mass_kg": 4500.0,
+  "tol": {
+   "size": 0.1,
+   "mass": 0.4
+  },
+  "features_required": [
+   "cabin_coupling",
+   "nav_light_port",
+   "nav_light_starboard",
+   "trim_fan_fwd_port",
+   "trim_fan_aft_starboard"
+  ],
+  "contents": [],
+  "envelope_min_m3": 500,
+  "skin_ratio": 0.2
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "lift_hull",
+  "name": "lift hull",
+  "lift": {
+   "by": "vacuum_cells",
+   "altitude_m": 2000
+  },
+  "materials": {
+   "lift_mineral": {
+    "cells": 1,
+    "density": 0
+   }
+  }
+ }
+}

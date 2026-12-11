@@ -3,7 +3,7 @@
  "name": "Highward sky-tram cabin",
  "size": 9.6,
  "tris": 90000,
- "prompt": "original design aerial tram gondola cabin parked at a rooftop station dock: rounded deep blue painted aluminium body, wrap-round panoramic glass, double sliding doors, brushed metal roof hanger and carriage with rope sheaves, no logo, photographed on a clear day",
+ "prompt": "original design aerial tram gondola cabin parked at a rooftop station dock: rounded deep red painted aluminium lower body with a silver window band, wrap-round panoramic glass, double sliding doors, brushed metal roof hanger and carriage with rope sheaves, no logo, photographed on a clear day",
  "avoid": [
   "logo",
   "brand",
@@ -30,10 +30,11 @@
    4.4
   ],
   "cabin_h": 3.0,
+  "paint_upper": [0.3, 0.31, 0.32],
   "paint": [
+   0.16,
    0.012,
-   0.028,
-   0.055
+   0.01
   ],
   "spec_level": 0.5,
   "rough_min": 0.2,

@@ -9,7 +9,33 @@
   "invention": true,
   "material_query": "dry grass straw texture close up",
   "control_query": "wooden ladder",
-  "control_scan": "wooden_ladder"
+  "control_scan": "wooden_ladder",
+  "materials": {
+   "fibre": {
+    "query": "dry grass straw texture close up",
+    "control_scan": "wooden_ladder",
+    "control_query": "wooden ladder",
+    "parts": [
+     "P1"
+    ]
+   },
+   "stone": {
+    "query": "rough stone surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P2"
+    ]
+   },
+   "fat": {
+    "query": "beeswax surface close up",
+    "control_scan": "wooden_bowl_01",
+    "control_query": "wooden bowl",
+    "parts": [
+     "P3"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",
@@ -150,7 +176,12 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "grass": 100,
+    "obsidian": 2400,
+    "resin": 1070
+   }
   },
   "tol": {
    "size": 0.15,

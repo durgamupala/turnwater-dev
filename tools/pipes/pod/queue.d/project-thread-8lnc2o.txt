@@ -1,0 +1,2 @@
+# wearables thread (claude/project-thread-8lnc2o): lines "name@pN: cmd", run with SRC = this branch's checkout
+wear1@p38: BODIES="walker=$SRC/tools/pipes/wear/bodies/walker_base_bl.glb ama=$SRC/tools/pipes/wear/bodies/ama_base_bl.glb" SHEET_SPP=32 bash $SRC/tools/pipes/wear/run.sh /workspace/results/wear1 --photo

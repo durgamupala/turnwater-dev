@@ -97,6 +97,48 @@ def _(d): pt(d, 'mast')['shape']['r'] = 0.015
 def _(d): pass
 @case('stone floating over the others', 'era1_tally_store', 'FAIL', 'do not touch')
 def _(d): pt(d, 'stone4')['at'][2] += 0.02
+@case('good line station passes', 'era6_line_station', 'PASS')
+def _(d): pass
+@case('key lifted off the anvil: open circuit', 'era6_line_station', 'FAIL', 'open circuit')
+def _(d): pt(d, 'key_lever')['at'][2] += 0.004
+@case('line too long for the sounder', 'era6_line_station', 'FAIL', 'receiver needs')
+def _(d): pt(d, 'line')['length_m'] = 60000.0
+@case('earth plate not in the ground', 'era6_line_station', 'FAIL', 'earth return')
+def _(d): pt(d, 'earth_plate')['at'][2] += 0.05
+@case('good heliograph passes', 'era4_heliograph', 'PASS')
+def _(d): pass
+@case('mirror of wood throws no beam', 'era4_heliograph', 'FAIL', 'polished metal')
+def _(d): pt(d, 'mirror')['material'] = 'oak'
+@case('bronze left rough, not polished', 'era4_heliograph', 'FAIL', 'polished metal')
+def _(d): pt(d, 'mirror').pop('finish')
+@case('lashed leg sunk into the head block', 'era4_heliograph', 'FAIL', 'sink')
+def _(d): pt(d, 'leg0')['shape']['points'][0][2] += 0.02
+@case('mirror fixed, cannot aim', 'era4_heliograph', 'FAIL', 'cannot be turned')
+def _(d): d['moves'] = [m for m in d['moves'] if m['part'] != 'mirror']
+@case('good relay memory passes', 'era5_relay_memory', 'PASS')
+def _(d): pass
+@case('latch wired as AND forgets the bit', 'era5_relay_memory', 'FAIL', 'claims')
+def _(d): d['logic']['elements'][0]['gate'] = 'and'
+@case('feedback wire left out of the latch', 'era5_relay_memory', 'FAIL', 'not wired')
+def _(d):
+  d['parts'] = [p for p in d['parts'] if p['id'] != 'w_nq0_q0']; d['joints'] = [j for j in d['joints'] if 'w_nq0_q0' not in j['id']]
+@case('ring of inverters never settles', 'era5_relay_memory', 'FAIL', 'never settle')
+def _(d): d['logic']['elements'] = [dict(id='q0', gate='not', inputs=['nq0'], part='arm_q0'), dict(id='nq0', gate='not', inputs=['x'], part='arm_nq0'),
+                                    dict(id='x', gate='not', inputs=['q0'], part='arm_q1')]
+@case('good spark station passes', 'era7_spark_station', 'PASS')
+def _(d): pass
+@case('receiver coil wound with 6 turns: off tune', 'era7_spark_station', 'FAIL', 'tunes to')
+def _(d): pt(d, 'tank_coil')['shape']['turns'] = 6
+@case('flint instead of pyrite: nothing rectifies', 'era7_spark_station', 'FAIL', 'does not rectify')
+def _(d): pt(d, 'crystal')['material'] = 'flint'
+@case('balls 30 mm apart: the coil cannot spark it', 'era7_spark_station', 'FAIL', 'gap needs')
+def _(d):
+  pt(d, 'ball_a')['at'][1] += 0.0135; pt(d, 'ball_b')['at'][1] -= 0.0135
+@case('lead from receiver to the feed left out', 'era7_spark_station', 'FAIL', 'not wired')
+def _(d):
+  d['parts'] = [p for p in d['parts'] if p['id'] != 'lead_tb']; d['joints'] = [j for j in d['joints'] if 'tb_' not in j['id'] and 'ph2_lead' not in j['id'] and 'pb_lead' not in j['id']]
+@case('hammer spring fixed: no break, no spark', 'era7_spark_station', 'FAIL', 'cannot move')
+def _(d): d['moves'] = [m for m in d['moves'] if m['part'] != 'spring']
 bad = 0
 for name, base, fn, expect, needle in CASES:
   d = copy.deepcopy(load(base)); fn(d); r = G.check(d)

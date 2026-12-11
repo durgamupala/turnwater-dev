@@ -427,6 +427,119 @@ if FG != 'none' and not STUDIO and FT != 'none' and os.path.isdir(FT):
       d_ = o.copy(); sc.collection.objects.link(d_); d_.location = (x_, y_, lo.z + SINK); d_.rotation_euler.z += rz; d_.scale = o.scale * s_
       if DRY > 0: d_.color = tint_
       if os.environ.get('COVER_DEBUG') and k_ % 10 == 0: bpy.context.view_layer.update(); _bb = [d_.matrix_world @ mathutils.Vector(v) for v in d_.bound_box]; print('COVER_OBJ', d_.name, [round(min(p[i] for p in _bb), 3) for i in range(3)], [round(max(p[i] for p in _bb), 3) for i in range(3)], 'subj', [round(x, 2) for x in lo], [round(x, 2) for x in hi])
+# GAP (highward thread 11 Dec): things that span a drop (footbridges, skywalks, gantries) were shot standing on a flat
+# patch, so a bridge read as a trough on the ground. GAP=f0:f1 (fractions along the subject's own long horizontal axis,
+# as it stands after SIDE_ON) cuts the ground away between them: catcher hidden, ground patch and cover dropped, and the
+# two edges become real scanned cliffs (Poly Haven GAP_CLIFF, default namaqualand_cliff_02) with their faces to the gap,
+# flat ground in the place's own colour behind. Below the span the photographed place itself shows.
+# Tried first: displaced boxes with a rock texture: read as orange clay blocks. Cutting the catcher left pale bands.
+if os.environ.get('GAP') and not STUDIO:
+  import urllib.request as _u3
+  f0_, f1_ = [float(x) for x in os.environ['GAP'].split(':')]; subj_ = set(o.name for o in ms)
+  Pg_ = _np.array([tuple(o.matrix_world @ v.co) for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 6000)]], _np.float32)
+  xyg_ = Pg_[:, :2] - Pg_[:, :2].mean(0); evg_ = _np.linalg.eigh(xyg_.T @ xyg_)[1][:, -1]
+  A_ = mathutils.Vector((float(evg_[0]), float(evg_[1]), 0)).normalized(); B_ = mathutils.Vector((-A_.y, A_.x, 0)); o2_ = mathutils.Vector((float(Pg_[:, 0].mean()), float(Pg_[:, 1].mean()), 0))
+  ta_ = xyg_ @ evg_; t0_, t1_ = float(ta_.min()), float(ta_.max()); tb_ = xyg_ @ _np.array([B_.x, B_.y]); wb_ = float(tb_.max() - tb_.min()); zg0_ = float(Pg_[:, 2].min())
+  g0_, g1_ = t0_ + f0_ * (t1_ - t0_), t0_ + f1_ * (t1_ - t0_)
+  g.hide_render = True                                                    # a drop: the shadow falls far below, out of sight
+  for o in list(bpy.data.objects):                                       # ground patch, decal, cover in the gap: gone
+    if o.type != 'MESH' or o.name in subj_ or o == g: continue
+    if o.name.startswith('ground_patch') or o.name.startswith('contact_ao'): bpy.data.objects.remove(o); continue
+    if o.get('tw_aux'): continue
+    t_ = (o.matrix_world.translation - o2_).dot(A_)
+    if g0_ - 2 < t_ < g1_ + 2: bpy.data.objects.remove(o)
+  if 'GP_MIX' in globals(): del GP_MIX
+  if os.environ.get('GAP_CLIFF', 'namaqualand_cliff_02') != 'none':
+    cn_ = os.environ.get('GAP_CLIFF', 'namaqualand_cliff_02'); cd_ = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), 'models', cn_)
+    fj_ = json.loads(_u3.urlopen(_u3.Request('https://api.polyhaven.com/files/' + cn_, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read())['gltf']; fj_ = (fj_.get(os.environ.get('GAP_RES', '4k')) or fj_['2k'])['gltf']   # scans are scaled up 3-5x: 2k read soft next to a crisp subject (paste focus x3)
+    for rel_, url_ in [(os.path.basename(fj_['url']), fj_['url'])] + [(k, v['url']) for k, v in fj_['include'].items()]:
+      p_ = os.path.join(cd_, rel_); os.makedirs(os.path.dirname(p_), exist_ok=True)
+      if not os.path.exists(p_): open(p_, 'wb').write(_u3.urlopen(_u3.Request(url_, headers={'User-Agent': 'tidewright-pipeline'}), timeout=300).read())
+    # ground behind each cliff top: the patch scan if one was chosen, graded to the plate's ground albedo
+    rk_ = os.environ.get('GAP_GROUND', GP if 'GP' in globals() else 'rocky_terrain_02'); mr_ = bpy.data.materials.new('gap_ground'); mr_.use_nodes = True; nr_ = mr_.node_tree.nodes; lr_ = mr_.node_tree.links; br_ = nr_['Principled BSDF']
+    tc_ = nr_.new('ShaderNodeTexCoord'); mpr_ = nr_.new('ShaderNodeMapping'); mpr_.inputs['Scale'].default_value = (1 / 2.5, 1 / 2.5, 1); lr_.new(tc_.outputs['Object'], mpr_.inputs[0])
+    for k_, dat_ in (('d', False), ('arm', True), ('n', True)):
+      f_ = os.path.join(TEX, '%s_%s.webp' % (rk_, k_))
+      if not os.path.exists(f_): continue
+      t_ = nr_.new('ShaderNodeTexImage'); t_.image = bpy.data.images.load(f_); lr_.new(mpr_.outputs[0], t_.inputs[0])
+      if dat_: t_.image.colorspace_settings.name = 'Non-Color'
+      if k_ == 'd':
+        m_ = (_np.array(t_.image.pixels[:], _np.float32).reshape(-1, 4)[::17, :3] ** 2.2).mean(0); g3_ = _np.clip(BP_ALBEDO / _np.maximum(m_, 1e-3), 0.5, 2.0) ** 0.5 if 'BP_ALBEDO' in globals() else _np.ones(3)
+        mu_ = nr_.new('ShaderNodeMix'); mu_.data_type = 'RGBA'; mu_.blend_type = 'MULTIPLY'; mu_.inputs[0].default_value = 1.0
+        lr_.new(t_.outputs[0], mu_.inputs[6]); mu_.inputs[7].default_value = (float(g3_[0]), float(g3_[1]), float(g3_[2]), 1); lr_.new(mu_.outputs[2], br_.inputs['Base Color'])
+      elif k_ == 'arm': s2_ = nr_.new('ShaderNodeSeparateColor'); lr_.new(t_.outputs[0], s2_.inputs[0]); lr_.new(s2_.outputs[1], br_.inputs['Roughness'])
+      else: nm2_ = nr_.new('ShaderNodeNormalMap'); lr_.new(t_.outputs[0], nm2_.inputs['Color']); lr_.new(nm2_.outputs[0], br_.inputs['Normal'])
+    br_.inputs['Specular IOR Level'].default_value = 0.2
+    across_ = max(24.0, 4.0 * wb_); back_ = max(40.0, 1.5 * size)
+    for sgn_, edge_ in ((-1, g0_), (1, g1_)):
+      b0_ = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(cd_, os.path.basename(fj_['url'])))
+      cms_ = [o for o in set(bpy.data.objects) - b0_ if o.type == 'MESH']; bpy.ops.object.select_all(action='DESELECT')
+      for o in cms_: o.select_set(True)
+      bpy.context.view_layer.objects.active = cms_[0]; bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')   # Poly Haven scans hang under a scaled root
+      if len(cms_) > 1: bpy.ops.object.join()
+      cl_ = bpy.context.view_layer.objects.active; cl_.name = 'gap_cliff'; cl_['tw_aux'] = 1; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+      vs_ = _np.array([tuple(v.co) for v in cl_.data.vertices], _np.float32); xy_ = vs_[:, :2] - vs_[:, :2].mean(0)
+      ev_ = _np.linalg.eigh(xy_.T @ xy_)[1][:, -1]; Px_ = mathutils.Vector((-float(ev_[1]), float(ev_[0]), 0))   # across the scan's long axis
+      ln_ = float((xy_ @ ev_).max() - (xy_ @ ev_).min()); ht_ = float(vs_[:, 2].max() - vs_[:, 2].min()); sc0_ = max(across_ / max(ln_, 1e-3), 14.0 / max(ht_, 1e-3))
+      sd_ = sum(p_.area * (p_.normal.x * Px_.x + p_.normal.y * Px_.y) for p_ in cl_.data.polygons if abs(p_.normal.z) < 0.5); fn_ = Px_ * (1 if sd_ >= 0 else -1)   # the steep side is its face
+      cv_ = cam.location - o2_; cv_.z = 0; cv_.normalize()   # an open scan shell is invisible from behind: turn each face partly to the lens
+      want_ = (A_ * (-sgn_) * 0.6 + cv_ * 0.8).normalized(); yaw_ = math.atan2(want_.y, want_.x) - math.atan2(fn_.y, fn_.x)
+      cl_.location = (-float(vs_[:, 0].mean()), -float(vs_[:, 1].mean()), 0); bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+      cl_.rotation_mode = 'XYZ'; cl_.rotation_euler = (0, 0, yaw_); cl_.scale = (sc0_, sc0_, sc0_)   # glTF imports come in QUATERNION mode: euler alone did nothing; bpy.context.view_layer.update(); bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+      vs_ = _np.array([tuple(v.co) for v in cl_.data.vertices], _np.float32); ta2_ = vs_[:, 0] * A_.x + vs_[:, 1] * A_.y
+      face_ = float(ta2_.min()) if sgn_ > 0 else float(ta2_.max()); dd_ = float(ta2_.max() - ta2_.min())
+      tw_ = ta2_ + (edge_ + sgn_ * 0.3 - face_); tb2_ = vs_[:, 0] * B_.x + vs_[:, 1] * B_.y; ld0_, ld1_ = sorted((edge_, t1_ if sgn_ > 0 else t0_))
+      cb_ = 1.0 if (cv_.x * B_.x + cv_.y * B_.y) >= 0 else -1.0; inl_ = (tw_ > ld0_) & (tw_ < ld1_); sh_ = 0.0
+      if inl_.sum() > 50:   # the rock must reach out in front of the landing (lens side), or the landing floats over the plate's valley
+        fz_ = inl_ & (_np.abs(tb2_) < wb_ / 2); zt_ = float(_np.percentile(vs_[fz_ if fz_.sum() > 50 else inl_, 2], 95)); nt_ = inl_ & (vs_[:, 2] > zt_ - 1.0)   # rock at the landing's level, not the cliff foot far below
+        ex_ = float((cb_ * tb2_[nt_ if nt_.sum() > 20 else inl_]).max()); sh_ = max(0.0, wb_ / 2 + float(os.environ.get('GAP_FRONT', '3')) - ex_) * cb_; tb2_ = tb2_ + sh_
+      print('GAP_FRONT', sgn_, 'inl', int(inl_.sum()), 'shift', round(sh_, 2), 'wb', round(wb_, 2)); fp_ = inl_ & (_np.abs(tb2_) < wb_ / 2)   # rock under the landing's footprint carries it
+      top_ = float(_np.percentile(vs_[fp_, 2], float(os.environ.get('GAP_SEAT_PCT', '95')))) if fp_.sum() > 50 else float(vs_[:, 2].max())
+      top_ += float(os.environ.get('GAP_SEAT', '0.3'))   # the landing is set into the rock, not perched on its highest bump
+      cl_.location = o2_ + A_ * (edge_ + sgn_ * 0.3 - face_) + B_ * sh_ + mathutils.Vector((0, 0, zg0_ + SINK - top_))
+      bpy.ops.mesh.primitive_plane_add(size=1); gr_ = bpy.context.object; gr_.name = 'gap_ground'; gr_['tw_aux'] = 1; gr_.scale = (back_, across_ * 0.9, 1)
+      gr_.rotation_euler.z = math.atan2(A_.y, A_.x); gr_.location = o2_ + A_ * (edge_ + sgn_ * (0.3 + dd_ * 0.55 + back_ / 2)) + mathutils.Vector((0, 0, zg0_ + SINK - 0.2)); gr_.data.materials.append(mr_)
+      print('GAP_CLIFF', sgn_, 'scale', round(sc0_, 2), 'depth', round(dd_, 1), 'height', round(ht_ * sc0_, 1), 'at', [round(x, 1) for x in cl_.location])
+      # rubble (11 Dec): a landing cast into rock sits among loose stones and chippings, not on a clean line (paste base
+      # edge 16% broken). Real scanned stones (GAP_RUBBLE_SET, default namaqualand_stones_01 = same geology as the cliff)
+      # dropped onto the rock along the lens-side and gap-side foot of each landing; GAP_RUBBLE=0 turns it off.
+      NR_ = int(os.environ.get('GAP_RUBBLE', '14'))
+      if NR_ > 0:
+        if 'RUB_' not in globals():
+          rn_ = os.environ.get('GAP_RUBBLE_SET', 'namaqualand_stones_01'); rd_ = os.path.join(os.environ.get('HDRI_CACHE', '/tmp/hdri'), 'models', rn_)
+          rj_ = json.loads(_u3.urlopen(_u3.Request('https://api.polyhaven.com/files/' + rn_, headers={'User-Agent': 'tidewright-pipeline'}), timeout=60).read())['gltf']['2k']['gltf']
+          for rel_, url_ in [(os.path.basename(rj_['url']), rj_['url'])] + [(k, v['url']) for k, v in rj_['include'].items()]:
+            p_ = os.path.join(rd_, rel_); os.makedirs(os.path.dirname(p_), exist_ok=True)
+            if not os.path.exists(p_): open(p_, 'wb').write(_u3.urlopen(_u3.Request(url_, headers={'User-Agent': 'tidewright-pipeline'}), timeout=300).read())
+          b0_ = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(rd_, os.path.basename(rj_['url'])))
+          new_ = set(bpy.data.objects) - b0_; RUB_ = []
+          for o in new_:
+            if o.type != 'MESH': continue
+            mw_ = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw_
+            bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+            bpy.ops.object.transform_apply(location=False, rotation=True, scale=True); bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
+            o.hide_render = True; o['tw_aux'] = 1; RUB_.append(o)
+          for o in new_:
+            if o.type != 'MESH': bpy.data.objects.remove(o)
+          RUB_ = [o for o in RUB_ if o.data.polygons] or None
+        if RUB_:
+          import random as _rnd; bpy.context.view_layer.update(); rng_ = _rnd.Random(77 + sgn_); cb2_ = 1.0 if (cv_.x * B_.x + cv_.y * B_.y) >= 0 else -1.0
+          la_, lb_ = sorted((edge_, t1_ if sgn_ > 0 else t0_)); dg_ = bpy.context.evaluated_depsgraph_get(); hid_ = [o for o in bpy.data.objects if o.name in subj_ and not o.hide_render]
+          for o in hid_: o.hide_set(True)
+          for k_ in range(NR_):
+            if k_ < NR_ * 0.7: ta3_ = rng_.uniform(la_, lb_); tb3_ = cb2_ * (wb_ / 2 + rng_.uniform(-0.05, 0.35))   # lens-side foot
+            else: ta3_ = edge_ - sgn_ * rng_.uniform(-0.05, 0.3); tb3_ = rng_.uniform(-wb_ / 2, wb_ / 2)          # gap-side foot
+            xy3_ = o2_ + A_ * ta3_ + B_ * tb3_
+            mi_ = cl_.matrix_world.inverted(); o3_ = mi_ @ mathutils.Vector((xy3_.x, xy3_.y, zg0_ + 3.0)); d3v_ = (mi_.to_3x3() @ mathutils.Vector((0, 0, -1))).normalized()
+            hit_, loc_, nor_, _i = cl_.ray_cast(o3_, d3v_)   # the cliff only (the bounce plane and the gap ground sit in the way)
+            if not hit_: continue
+            loc_ = cl_.matrix_world @ loc_
+            if loc_.z < zg0_ - 2.5: continue
+            src_ = rng_.choice(RUB_); st_ = src_.copy(); st_.hide_render = False; bpy.context.collection.objects.link(st_)
+            d3_ = max(src_.dimensions); sz_ = rng_.uniform(0.25, 0.7) * (1.0 if k_ % 4 else 1.5); st_.scale = (sz_ / max(d3_, 1e-3),) * 3
+            st_.rotation_euler = (rng_.uniform(-0.3, 0.3), rng_.uniform(-0.3, 0.3), rng_.uniform(0, 6.28)); st_.location = loc_ + mathutils.Vector((0, 0, sz_ * 0.15))
+          for o in hid_: o.hide_set(False)
+  print('GAP', round(g0_, 2), round(g1_, 2), 'axis', [round(A_.x, 2), round(A_.y, 2)])
 # Camera metering (10 Dec: field controls - real scans through this shot - read dark and flat vs real outdoor photos,
 # luma z -1.4..-2.9, contrast z -1.8..-3.3, because a fixed exposure from measured irradiance is not how a photo is
 # taken). A camera meters the frame: exposure is set so the frame's mean output luma reaches METER (0.44, the median

@@ -9,7 +9,25 @@
   "invention": true,
   "material_query": "old bone surface close up",
   "control_query": "boulder rock",
-  "control_scan": "boulder_01"
+  "control_scan": "boulder_01",
+  "materials": {
+   "bone": {
+    "query": "old bone surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P1"
+    ]
+   },
+   "metal": {
+    "query": "old metal surface close up",
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P2"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",
@@ -107,7 +125,11 @@
      ]
     }
    ],
-   "bowl_c": "base"
+   "bowl_c": "base",
+   "densities": {
+    "bone": 1900,
+    "pyrite": 5000
+   }
   },
   "tol": {
    "size": 0.15,

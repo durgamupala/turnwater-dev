@@ -110,6 +110,11 @@
    "shear_Pa": 2000000.0,
    "electrical_conductivity": 1e-12,
    "source": "halite tensile ~1-3 MPa (Hansen 1984): brittle, weak"
+  },
+  "pyrite": {
+   "electrical_conductivity": 100.0,
+   "rectifies": true,
+   "source": "Shuey 1975, Semiconducting Ore Minerals (Elsevier): natural pyrite is a semiconductor, resistivity about 3e-5 to 1.5e-1 ohm m (1e-2 used); a fine metal point on pyrite rectifies (Pickard 1906, US patent 836,531, the pyrite crystal detector)"
   }
  }
 }

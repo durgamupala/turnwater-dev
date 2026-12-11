@@ -1,0 +1,101 @@
+{
+ "id": "hw_sky_plaza",
+ "name": "Highward pocket plaza",
+ "size": 384.6,
+ "tris": 60000,
+ "prompt": "original design small public plaza deck held aloft by a long tapering keel of pale ceramic cells: terrazzo paving, glass balustrade with stainless handrail, hardwood benches, concrete planters, slim lamp posts, photographed in daylight",
+ "avoid": [
+  "logo",
+  "brand",
+  "text",
+  "cartoon",
+  "toy",
+  "science fiction neon"
+ ],
+ "photo": {
+  "query": "rooftop terrace glass railing | observation deck | public plaza benches planters",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "backplate": "rooftop_day",
+  "cam_elev": 10,
+  "gap": "0:1"
+ },
+ "fit": {
+  "form": "skyplaza",
+  "forms": "highward",
+  "item_type": "sky_plaza",
+  "bbox_m": [
+   24.0,
+   24.0,
+   384.6
+  ],
+  "deck_r": 12.0,
+  "keel_d": 380.0,
+  "deck_t": 0.6,
+  "keel_r_share": 0.72,
+  "gate_w": 1.8,
+  "skin": [
+   0.26,
+   0.25,
+   0.235
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.3,
+  "shape_bar": "real",
+  "density": 1600,
+  "solid_share": 0.035,
+  "shell_kg_m2": 0.8,
+  "skin_ratio": 0.2,
+  "envelope_min_m3": 500,
+  "altitude_m": 2000,
+  "cell_share": 0.92,
+  "crowd_people": 60,
+  "extra_kg": [
+   {
+    "what": "lightweight planting substrate, 4 x 1.5 m3 at 600 kg/m3",
+    "kg": 3600
+   }
+  ],
+  "mass_kg": 36000.0,
+  "tol": {
+   "size": 0.08,
+   "mass": 0.5
+  },
+  "features_required": [
+   "dock_gate",
+   "lamp_0",
+   "wayfinding"
+  ],
+  "contents": [
+   {
+    "id": "life_ring",
+    "kind": "tool",
+    "name": "rescue line reel",
+    "uses": [
+     "hold",
+     "throw"
+    ]
+   },
+   {
+    "id": "litter_bin",
+    "kind": "container",
+    "name": "litter bin",
+    "uses": [
+     "open",
+     "drop"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "structure",
+  "kind": "plaza",
+  "name": "pocket plaza",
+  "materials": {
+   "composite": {
+    "cells": 1,
+    "density": 1600
+   }
+  }
+ }
+}

@@ -1,0 +1,1 @@
+{"id": "era7_moon_rover", "name": "great-moon rover", "moon": "great_moon", "crew": 2, "empty_kg": 210, "cargo_kg": 60, "soil_kPa": 7.0, "wheel_d_m": 0.82, "wheelbase_m": 2.3, "range_km": 60, "rolling_coeff": 0.13}

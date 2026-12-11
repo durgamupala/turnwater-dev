@@ -8,11 +8,12 @@
 #   features  - required features (car: music, cup_holder, ...) in root tw 'features' or as use points
 #   brands    - no real brand names anywhere in the glb (node/material/image names, extras)
 #   gates     - every shared quality gate result present and PASS in VERDICT (pipeline's verdict json for this item):
-#               photo (real-photo bar), colour, top, sheen, paste, patches, use (geometry use check). Missing = FAIL.
+#               photo (real-photo bar), colour, top, sheen, paste, patches, use (geometry use check), world (real-world
+#               rules: qa/world_rules.py). Missing = FAIL.
 # Exit 0 always; prints USE_GATE PASS/FAIL with reasons, writes --json.
 import sys, os, json, struct, re
 HERE = os.path.dirname(os.path.abspath(__file__)); REQ = json.load(open(os.path.join(HERE, 'item_requirements.json')))
-GATES = ['photo', 'colour', 'top', 'sheen', 'paste', 'patches', 'use']
+GATES = ['photo', 'colour', 'top', 'sheen', 'paste', 'patches', 'use', 'world']   # world = qa/world_rules.py (11 Dec: solids, rest, stable, enclose, contain)
 def glb_json(p):
   b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20 + n])
 def tw_of(x):

@@ -27,7 +27,12 @@ def run(D, name):
   Dm = st['Dmin_km']; Ds = np.array([c[0] for c in st['craters']])
   x = np.geomspace(2 * Dm, 10 * Dm, 8); N = np.array([(Ds > v).sum() for v in x])
   slope = float(np.polyfit(np.log(x), np.log(np.maximum(N, 1)), 1)[0])
-  g('sfd', -2.4 <= slope <= -1.6, round(slope, 2), '-1.6..-2.4')
+  volc = p.get('kind') == 'volcanic'
+  if volc:   # resurfaced by eruptions: no impact crater survives; calderas at a tidally heated moon's density instead
+    g('resurfaced', len(st['craters']) == 0, len(st['craters']), '0 impact craters')
+    dens = st.get('paterae', 0) / (4 * math.pi * st['radius_km'] ** 2 / 1e6)
+    g('paterae', 5 <= dens <= 20, round(dens, 1), '5..20 per million km2 (Io ~10)')
+  else: g('sfd', -2.4 <= slope <= -1.6, round(slope, 2), '-1.6..-2.4')
   # measured depths
   R = st['radius_km']; px = 2 * math.pi * R / W; ratios = []
   big = sorted([c for c in st['craters'] if c[0] / px >= 8 and abs(c[1]) < 1.1], key=lambda c: -c[0])
@@ -44,7 +49,7 @@ def run(D, name):
     ratios.append((np.median(win[(rr > 0.85) & (rr < 1.15)]) - win[rr < 0.3].min()) / d_pred)
   med = float(np.median(ratios)) if ratios else 0.0
   lo_, hi_ = (0.25, 1.0) if (p.get('ice') or p.get('eroded')) else (0.45, 1.15)   # wind and dust soften craters on worlds with air   # ice: relaxed craters must come out shallower than fresh rock ones
-  g('depth', lo_ <= med <= hi_ and len(ratios) >= 8, round(med, 2), '%.2f..%.2f of fresh Pike depth (%d craters)' % (lo_, hi_, len(ratios)))
+  if not volc: g('depth', lo_ <= med <= hi_ and len(ratios) >= 8, round(med, 2), '%.2f..%.2f of fresh Pike depth (%d craters)' % (lo_, hi_, len(ratios)))
   nb = np.abs(np.diff(h, axis=1)); step = np.abs(h[:, 0] - h[:, -1])
   g('seam', float(np.percentile(step, 99)) <= 3 * float(np.percentile(nb, 99)) + 1, round(float(np.percentile(step, 99)), 1), '<= 3 x neighbour step')
   relief = float(h.max() - h.min()); pole = max(float(h[0].std()), float(h[-1].std()))
