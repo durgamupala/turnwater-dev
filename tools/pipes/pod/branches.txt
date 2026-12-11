@@ -1,0 +1,4 @@
+# branches whose tools/pipes/pod/queue.d/<last path part>.txt lines the shared pod also runs (jobs get SRC=<that branch checkout>)
+claude/project-thread-j3sr4e
+claude/project-thread-u3aduz
+claude/project-thread-flb540

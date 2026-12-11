@@ -38,6 +38,14 @@ report started
 touch $W/.jobs-done; idle=0
 while true; do
   ( cd $W/src && git fetch -q --depth 1 origin $SRC_BRANCH && git reset -q --hard FETCH_HEAD )
+  # other threads' queues: each branch listed in pod/branches.txt keeps its own lines in tools/pipes/pod/queue.d/<slug>.txt
+  # on its OWN branch; its jobs run with SRC=/workspace/br/<slug> (a fresh checkout of that branch tip) as cwd
+  cp $W/src/tools/pipes/pod/queue.txt $W/queue.all
+  for b in $(grep -v '^#' $W/src/tools/pipes/pod/branches.txt 2>/dev/null); do
+    sl=${b##*/}; d=$W/br/$sl; mkdir -p $W/br
+    if [ -d $d/.git ]; then ( cd $d && git fetch -q --depth 1 origin $b && git reset -q --hard FETCH_HEAD ); else git clone -q --depth 1 -b $b https://github.com/durgamupala/turnwater-dev $d; fi
+    [ -f $d/tools/pipes/pod/queue.d/$sl.txt ] && sed "s#^\([^:#][^:]*\): #$sl.\1: cd $d \&\& export SRC=$d \&\& #" $d/tools/pipes/pod/queue.d/$sl.txt >> $W/queue.all
+  done
   ran=0
   while IFS= read -r line; do
     name=${line%%:*}; cmd=${line#*: }
@@ -48,7 +56,7 @@ while true; do
     ( cd $W && bash -c "$cmd" ) < /dev/null > $W/job-$name.log 2>&1; rc=$?
     echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
     ran=1; idle=0
-  done < $W/src/tools/pipes/pod/queue.txt
+  done < $W/queue.all
   [ $ran = 0 ] && idle=$((idle+1))
   if grep -qx stop $W/src/tools/pipes/pod/queue.txt || [ $idle -gt ${IDLE:-15} ]; then report stopping; runpodctl remove pod $RUNPOD_POD_ID; sleep 600; fi
   sleep 60
