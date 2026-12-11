@@ -2,7 +2,7 @@
 # STEP frames, measure how deep one body part goes INSIDE another. Parts by dominant bone: forearm+hand L/R, upper
 # arm L/R, thigh L/R, shin+foot L/R, trunk (pelvis, spine, clavicles, neck, head). Pairs that meet at a joint
 # (upper arm/trunk, thigh/trunk, upper arm/forearm...) are not tested. Depth of a vertex = distance to the nearest
-# surface point of the other part when it lies behind that surface (normal side), searched within 6 cm.
+# vertex of the other part when it lies behind that vertex's normal, searched within 6 cm.
 # Ground: no skin point below the floor by more than TOL (lying, sliding); FIX lifts the pelvis (smoothed).
 # Gate per clip: worst depth (p99.5 over the part's vertices, so a single noisy vertex cannot fail it) <= TOL (1.5 cm):
 # skin that touches (sitting hands on thighs) compresses a little in life; deeper is the limb passing through.
@@ -13,7 +13,7 @@ import numpy as np
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
 A = sys.argv[sys.argv.index('--') + 1:]; BODY, MOT, OUT = A[:3]; ONLY = A[3:]
-STEP = int(os.environ.get('STEP', '2')); TOL = float(os.environ.get('TOL', '0.015')); FIX = os.environ.get('FIX')
+STEP = int(os.environ.get('STEP', '2')); SUB = int(os.environ.get('SUB', '3')); TOL = float(os.environ.get('TOL', '0.015')); FIX = os.environ.get('FIX')
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=BODY); arm = [o for o in sc.objects if o.type == 'ARMATURE'][0]
 body = max([o for o in sc.objects if o.type == 'MESH'], key=lambda o: len(o.data.vertices))
@@ -43,28 +43,27 @@ ADJ = {frozenset(x) for x in [('upper_l', 'trunk'), ('upper_r', 'trunk'), ('thig
 TEST = [(a, b) for a in PARTS for b in PARTS if a != b and frozenset((a, b)) not in ADJ and (a.startswith(('fore', 'shin', 'upper', 'thigh')))]
 def posed():
   dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); me = ev.to_mesh()
-  p = np.array([v.co[:] for v in me.vertices]); ev.to_mesh_clear(); return p
-PUSH = None
+  n = len(me.vertices); p = np.empty(n * 3); me.vertices.foreach_get('co', p); nr = np.empty(n * 3); me.vertices.foreach_get('normal', nr)
+  ev.to_mesh_clear(); global NRM; NRM = nr.reshape(-1, 3); return p.reshape(-1, 3)
+NRM = None; PUSH = None
 def depths(p):
-  trees = {}
-  for q in PARTS:
-    tq = tris[tpart == q]
-    if len(tq): trees[q] = BVHTree.FromPolygons([Vector(x) for x in p], tq.tolist(), all_triangles=True)
-  out = {}
+  # numpy nearest-VERTEX test (pods run Blender's own python: no scipy): a vertex of part a is inside part b when it
+  # lies behind the normal of b's nearest vertex within 6 cm. Vertex spacing ~1 cm, so depth reads up to ~5 mm high.
+  out = {}; BB = {q: (p[IDX[q]].min(0) - 0.01, p[IDX[q]].max(0) + 0.01) for q in PARTS if len(IDX[q])}
   for a, b in TEST:
-    if b not in trees: continue
-    tb = trees[b]; dd = []; nn = []; pp = []
-    for i in IDX[a][::2]:
-      v = Vector(p[i]); hit = tb.find_nearest(v, 0.06)
-      if hit[0] is None: continue
-      loc, nrm = hit[0], hit[1]
-      if (v - loc).dot(nrm) < 0: dd.append((v - loc).length); nn.append(nrm[:]); pp.append(p[i])
-    if len(dd) >= 3:
-      d = float(np.percentile(dd, 99.5)) if len(dd) > 40 else float(sorted(dd)[-3])
+    if (BB[a][0] > BB[b][1]).any() or (BB[b][0] > BB[a][1]).any(): continue   # boxes apart: no contact possible
+    A = p[IDX[a][::SUB]]; B = p[IDX[b]]; NB = NRM[IDX[b]]
+    m = (A >= BB[b][0]).all(1) & (A <= BB[b][1]).all(1); A = A[m]
+    if len(A) < 3: continue
+    d2 = (A * A).sum(1)[:, None] + (B * B).sum(1)[None] - 2 * A @ B.T; j = d2.argmin(1)
+    dist = np.sqrt(np.maximum(d2[np.arange(len(A)), j], 0)); side = ((A - B[j]) * NB[j]).sum(1)
+    ins = (dist < 0.06) & (side < 0)
+    if ins.sum() >= 3:
+      dd = dist[ins]; d = float(np.percentile(dd, 99.5)) if len(dd) > 40 else float(np.sort(dd)[-3])
       if d > 0.004:
         out[(a, b)] = d
         if PUSH is not None:
-          w = np.array(dd); PUSH[(a, b)] = (np.average(np.array(nn), 0, w), np.average(np.array(pp), 0, w), d)
+          w = dd; PUSH[(a, b)] = (np.average(NB[j][ins], 0, w), np.average(A[ins], 0, w), d)
   return out
 def use(o, a):
   o.animation_data.action = a
@@ -74,13 +73,15 @@ def rot_world(bn, R):
   pb = arm.pose.bones[bn]; h = (arm.matrix_world @ pb.matrix).translation
   M = Matrix.Translation(h) @ R.to_4x4() @ Matrix.Translation(-h); pb.matrix = arm.matrix_world.inverted() @ M @ arm.matrix_world @ pb.matrix
   bpy.context.view_layer.update()
-def fix_clip(ac):
+def fix_clip(ac, near=None):
   # per frame: turn the offending limb out along the surface normal it is pushed by (forearm/hand: elbow and shoulder
   # alternately, shin/thigh: hip), until <= TOL/2; lift the pelvis if skin is under the floor. The solved local
   # rotations are then smoothed over time (quaternion average, +-SMOOTH frames) so nothing pops, and keyed.
   global PUSH
   f0, f1 = map(int, ac.frame_range); fr = list(range(f0, f1 + 1)); SOL = {}; touched = set()
-  for f in fr:
+  K0 = int(os.environ.get('SMOOTH', '3')) + STEP
+  todo = fr if near is None else sorted({g for b_ in near for g in range(b_ - K0, b_ + K0 + 1) if f0 <= g <= f1})
+  for f in todo:
     sc.frame_set(f); tb = set()
     for it in range(12):
       PUSH = {}; depths(posed()); bad = {k: v for k, v in PUSH.items() if v[2] > TOL * 0.5}
@@ -139,7 +140,7 @@ for ac in list(bpy.data.actions):
       if D[k] > TOL: badf.append(f)
   rounds = 0
   while FIX and badf and rounds < int(os.environ.get('ROUNDS', '3')):
-    rounds += 1; nfix = fix_clip(ac); n0 = len(badf); worst = 0.0; wpair = None; badf = []
+    rounds += 1; nfix = fix_clip(ac, badf); n0 = len(badf); worst = 0.0; wpair = None; badf = []
     for f in range(f0, f1 + 1, STEP):
       sc.frame_set(f); p_ = posed(); D = depths(p_); g_ = float(-p_[:, 2].min())
       if g_ > 0.004: D[('body', 'ground')] = g_
