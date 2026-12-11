@@ -110,6 +110,15 @@
   ],
   "Sitting_Talk_Loop": [
    "18_08@13_04#450"
+  ],
+  "Sitting_Ground_Idle_Loop": [
+   "82_05"
+  ],
+  "Sitting_Ground_Work_Loop": [
+   "79_05@82_05#1000"
+  ],
+  "Crouch_Stir_Loop": [
+   "79_13@13_29#4357"
   ]
  }
 }

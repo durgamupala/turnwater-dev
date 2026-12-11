@@ -503,6 +503,42 @@
   "pelvis_h_median": 0.49,
   "verdict": "PASS"
  },
+ "Sitting_Ground_Idle_Loop_cmu82_05": {
+  "locked_frames": 997,
+  "frames": 562,
+  "src": "82_05.bvh",
+  "scale": 0.062,
+  "yaw_deg": 0.0,
+  "foot_slide_mps": 0.007,
+  "penetration_m": -0.031,
+  "ground_shift_m": 0.972,
+  "pelvis_h_median": 0.14,
+  "verdict": "FIX"
+ },
+ "Sitting_Ground_Work_Loop_cmu79_05": {
+  "locked_frames": 490,
+  "frames": 245,
+  "src": "79_05.bvh",
+  "scale": 0.058,
+  "yaw_deg": -0.0,
+  "foot_slide_mps": 0.0,
+  "penetration_m": -0.0,
+  "ground_shift_m": 0.919,
+  "pelvis_h_median": 0.17,
+  "verdict": "PASS"
+ },
+ "Crouch_Stir_Loop_cmu79_13": {
+  "locked_frames": 332,
+  "frames": 166,
+  "src": "79_13.bvh",
+  "scale": 0.058,
+  "yaw_deg": -0.0,
+  "foot_slide_mps": 0.0,
+  "penetration_m": 0,
+  "ground_shift_m": 1.125,
+  "pelvis_h_median": 0.96,
+  "verdict": "PASS"
+ },
  "Lie_Sleep_Loop_proc": {
   "frames": 120,
   "src": "procedural",
