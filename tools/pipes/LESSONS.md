@@ -260,7 +260,22 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Blender 4.4+ slotted actions: assigning an action without action_slot plays NOTHING (every frame = rest pose, every motion gate passes silently). Set ad.action_slot = ad.action_suitable_slots[0]. First run on the game cast found: ama Idle_FoldArms_Loop puts hands and forearms 3-4 cm through the other arm and the torso; LayToIdle sinks the body into the ground.
 - Rigged glbs carry a stray Icosphere helper (2 m, centred at origin): figure checks skip meshes < 200 verts or every figure 'sinks 1 m'.
 
+### Real-world rules on crafted vehicles/structures (highward, 11 Dec)
+- Found: a dart lying on its keel, a flex wing level on its base bar, skids curving up to one low point, and an airship whose ventral fin reached below its leg pads all touch the ground at a point or line: they would topple or roll. Fix in the form: pose things as they really rest (dart on tail crease + wing tip + nose crease; hang glider nose-down on base bar; flat skid runs; legs long enough to clear the lowest fin). Contacts must land within world_rules' 1 cm band after lod/fit regrounding: aim 1 cm into the support, not 1-3 cm above it.
+- Things that float by a checked cause (vacuum-cell lift) carry tw.held_by='buoyancy' + held_by_checked (fit_vehicle sets it when physics says how=floats_in_air with spare lift); world_rules turns rest/stable into NOTE for them only.
+- invent/run.sh now runs qa/world_rules.py per candidate (fit/world.json) and passes gates['world'] to use_gate.
 ## Inventions under the real-world rules (minds, 11 Dec 18:30 UTC)
 - Problem: the physics gate allowed any joined parts to overlap, so bolts, axles and pressed cores sat INSIDE solid meshes (no hole) and tripod legs sank 25 mm into the head they are tied to; world_rules solids caught the legs (meshes over 200 verts) but would miss small bolts by luck of vertex count.
   Fix: physics_gate allows overlap only for joinery that cuts (pin/bolt/rivet/peg/hinge/press/thread/wedge/mortar/fused); tied/glued/soldered/resting parts may sink at most 3 mm. build.py boolean-drills every fastener's bore and every socket (smaller part cut out of the larger) and pushes liquids aside. Rod ends are rounded like the gate's capsule (flat ends floated 16 mm).
 - CPU runs of world_rules without a Blender install: minds/bpy_blender.sh gives the `blender -b -P script --` command line on a pip bpy python (BLENDER_CMD=that script, BPY_PYTHON=the python).
+
+## Things set down where gravity would not leave them (11 Dec, inventions)
+- Problem: 14 of 97 engine builds failed world_rules stable (balanced on an edge, COM outside the footprint): a pole on its tip, a wheel on an axle end.
+- Fix: invent/assembly.py `_rest()` topples the heaviest rigid group quasi-statically about its tipping edge until both the mass-weighted COM and the uniform COM sit inside the footprint with >= 6 deg margin; loose parts are lifted and settled again. fit_vehicle no longer stands an assembly back up to the engine box (axis remap skipped). Result 97/97 world PASS on CPU.
+- Gate: qa/world_rules.py stable (unchanged). Any pipeline that re-orients a model after the build must re-run world_rules.
+
+## Material crops judged against the wrong material + black crops on small parts (11 Dec, asm3)
+- Problem: one material query per item ('fired clay pottery') was used for every crop, and crops landed on the oak block; all ranked 0 and even the control failed against off-topic photos. Small parts (a 6.5 cm clay block) came out half black.
+- Cause: crops aimed at random surface points; the crop camera kept Blender's 0.1 m clip_start, so a camera 5 cm from a small part cut into it and showed unlit insides.
+- Fix: spec photo.materials (asm/matkind.py: class -> query + control scan), assembly BOM bbox_rel, asm/crop_targets.py -> crops.py CROP_TARGETS aims crops at each class's biggest part (from above the ground, never its standing face), photo_ref judges each class against its own query and control; clip_start = 5% of the camera distance.
+- Gate: invent/run.sh material crop verdict collects crops_<id>__<class> entries. Any close-up renderer: set clip_start from the camera distance.
