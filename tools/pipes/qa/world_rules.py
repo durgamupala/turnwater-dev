@@ -9,8 +9,7 @@
 #              before anyone passes, a 1.75 m person can walk in (qa/usable.py)
 #   contain  : containers hold their liquid/contents when upright (qa/use_props.py container/bag)
 # Runs in Blender:  blender -b -P world_rules.py -- OUT.json FILE.glb KIND [--motion M.glb]
-#   KIND = item | container | figure | building | orbital   (figure: solids over all motion frames, rest+stable in rest pose;
-#          orbital: things that live in free fall (stations, satellites): solids only, rest/stable do not apply)
+#   KIND = item | container | figure | building   (figure: solids over all motion frames, rest+stable in rest pose)
 # Game files that are meshopt-packed are unpacked first with qa/unpack.mjs (UNPACK env = node command prefix).
 import bpy, sys, os, json, math, subprocess, tempfile
 import numpy as np
@@ -58,7 +57,6 @@ for o in sc.objects:
 V = np.array(V, np.float64); T = np.array(T)
 zmin = float(V[:, 2].min()); sink_ok = SINK + (float(extras.get('bedded_m', 0)) if isinstance(extras, dict) else 0)
 iss = []
-if KIND == 'orbital': FLOAT, sink_ok = 1e9, 1e9   # free fall: no ground to rest on
 if zmin > FLOAT: iss.append('floats %.0f mm above the ground' % (zmin * 1000))
 if zmin < -sink_ok: iss.append('sunk %.0f mm into the ground' % (-zmin * 1000))
 rep['rules']['rest'] = {'lowest_m': round(zmin, 4), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
@@ -67,7 +65,7 @@ a_, b_, c_ = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; vol6 = np.einsum('ij,ij->i', a_
 if abs(vol6.sum()) > 1e-9 and abs(vol6.sum()) / (np.abs(vol6).sum() + 1e-12) > 0.5: com = ((a_ + b_ + c_) * vol6[:, None]).sum(0) / (4 * vol6.sum())
 else:
   ar = np.linalg.norm(np.cross(b_ - a_, c_ - a_), axis=1); com = ((a_ + b_ + c_) / 3 * ar[:, None]).sum(0) / ar.sum()
-foot = V[V[:, 2] < zmin + 0.01][:, :2]
+foot = V[V[:, 2] < zmin + (0.03 if KIND == 'figure' else 0.01)][:, :2]   # figures: feet/hooves sit 1-2 cm apart in height (nature 11 Dec)
 def hull(P):
   P = sorted(set(map(tuple, np.round(P, 4))))
   if len(P) < 3: return P
@@ -81,8 +79,7 @@ def hull(P):
     up.append(p)
   return lo[:-1] + up[:-1]
 H = hull(foot); iss = []
-if KIND == 'orbital': rep['rules']['stable'] = {'verdict': 'NOTE', 'issues': [], 'note': 'free fall: no ground, no tipping'}
-elif len(H) >= 3:
+if len(H) >= 3:
   # signed distance of the COM ground point to the footprint (positive = inside); tip angle = atan(margin / height)
   c2 = com[:2]; dmin = 1e9; inside = True
   for i in range(len(H)):
@@ -95,6 +92,15 @@ elif len(H) >= 3:
   rep['rules']['stable'] = {'com': [round(x, 3) for x in com], 'tip_deg': round(tip, 1), 'footprint_pts': len(H), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
 else:
   rep['rules']['stable'] = {'com': [round(x, 3) for x in com], 'issues': ['touches the ground at a point or line only'], 'verdict': 'FAIL' if KIND != 'figure' else 'NOTE'}
+# rooted plants (extras tw.rooted): roots, not the footprint, carry the moment (a 16 m oak 'touches the ground at a
+# point' and its crown overhangs the trunk); still fail an absurd lean: COM more than 25% of the height off the base
+if isinstance(extras, dict) and extras.get('rooted'):
+  # distance of the COM outside the base hull (a patch of several plants has a wide base; one trunk a point)
+  hh = max(float(V[:, 2].max() - zmin), 1e-3)
+  if len(H) >= 3: off = max(0.0, -dmin)
+  else: off = float(np.linalg.norm(com[:2] - foot.mean(0))) if len(foot) else 0.0
+  rep['rules']['stable'] = {'rooted': True, 'com': [round(x, 3) for x in com], 'com_outside_base_m': round(off, 3), 'issues': ['leans: centre of mass %.2f m outside the base (> 25%% of the height)' % off] if off > 0.25 * hh else [],
+                            'verdict': 'FAIL' if off > 0.25 * hh else 'PASS'}
 # --- buildings and containers reuse their own gates
 if KIND == 'building':
   uj = OUT + '.usable.json'; log = run('usable.py', [G, uj])

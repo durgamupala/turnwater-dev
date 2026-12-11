@@ -46,10 +46,11 @@ KEYS = [('hand_l', ('hand_l', 'hand.l', 'lefthand', 'l_hand', 'thumb_l', 'index_
         ('upperarm_l', ('upperarm_l', 'upper_arm.l', 'leftarm', 'clavicle_l', 'shoulder_l')), ('upperarm_r', ('upperarm_r', 'upper_arm.r', 'rightarm', 'clavicle_r', 'shoulder_r')),
         ('thigh_l', ('thigh_l', 'thigh.l', 'leftupleg')), ('thigh_r', ('thigh_r', 'thigh.r', 'rightupleg')),
         ('calf_l', ('calf_l', 'shin.l', 'leftleg', 'foot_l', 'ball_l', 'toe')), ('calf_r', ('calf_r', 'shin.r', 'rightleg', 'foot_r', 'ball_r')),
-        ('head', ('head', 'neck')), ('torso', ('spine', 'pelvis', 'hips', 'chest', 'root'))]
+        ('head', ('head', 'neck')), ('torso', ('spine', 'pelvis', 'hips', 'chest', 'root')),
+        ('leg_fl', ('leg_fl_', 'foot_fl')), ('leg_fr', ('leg_fr_', 'foot_fr')), ('leg_hl', ('leg_hl_', 'foot_hl')), ('leg_hr', ('leg_hr_', 'foot_hr')), ('tail', ('tail_',))]
 NEAR = {('hand_l', 'forearm_l'), ('hand_r', 'forearm_r'), ('forearm_l', 'upperarm_l'), ('forearm_r', 'upperarm_r'), ('upperarm_l', 'torso'), ('upperarm_r', 'torso'),
         ('thigh_l', 'torso'), ('thigh_r', 'torso'), ('thigh_l', 'calf_l'), ('thigh_r', 'calf_r'), ('head', 'torso'), ('upperarm_l', 'head'), ('upperarm_r', 'head'),
-        ('thigh_l', 'thigh_r')}   # inner thighs touch at the crotch by design; judged as a pair only below the crotch (see below)
+        ('thigh_l', 'thigh_r'), ('leg_fl', 'torso'), ('leg_fr', 'torso'), ('leg_hl', 'torso'), ('leg_hr', 'torso'), ('tail', 'torso')}   # inner thighs touch at the crotch by design; judged as a pair only below the crotch (see below)
 def region_of(name):
   n = name.lower()
   for r, ks in KEYS:
@@ -94,13 +95,20 @@ for k, os_ in bodies.items():
     n = len(o.data.vertices); R_.append(r if r is not None else np.full(n, -1)); F_ += [[v + off for v in p.vertices] for p in o.data.polygons]; off += n
   REGS[k] = np.concatenate(R_); RF[k] = {ib: [f for f in F_ if all(REGS[k][v] == ib for v in f)] for ib in range(len(KEYS))}
 print('PEN_BODIES', {k: [o.name for o in v] for k, v in bodies.items()}, 'skinned', list(REGS))
+def is_cutout(m):
+  if m is None: return False
+  if getattr(m, 'blend_method', 'OPAQUE') in ('CLIP', 'HASHED', 'BLEND'): return True
+  return bool(m.use_nodes and any(n.type == 'TEX_IMAGE' and n.outputs['Alpha'].links for n in m.node_tree.nodes))
 def frame_bodies():
   dg = bpy.context.evaluated_depsgraph_get(); out = {}
   for k, os_ in bodies.items():
     V = []; F = []
     for o in os_:
       e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(V)
-      V += [M @ v.co for v in me.vertices]; F += [[b + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
+      # alpha cut-out cards (leaves, grass, feathers on cards) are thin sheets, not solids: a fruit hanging among
+      # leaf cards read as 'inside the tree' by ray parity (nature, 11 Dec)
+      cut = {i for i, m in enumerate(o.data.materials) if is_cutout(m)}
+      V += [M @ v.co for v in me.vertices]; F += [[b + i for i in p.vertices] for p in me.polygons if p.material_index not in cut]; e.to_mesh_clear()
     out[k] = (V, F)
   return out
 names = [r for r, _ in KEYS]
