@@ -76,14 +76,14 @@ while read id c size tris; do
   if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $fg $d/fit/${id}_rest_bl.glb > $d/rest.log 2>&1 && fg=$d/fit/${id}_rest_bl.glb; fi
   UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
   # inventions: crops per material class, aimed at that material's part (asm/crop_targets.py), 2 each
-  CT=$(python3 $P/asm/crop_targets.py $R/props/$id/item.json $d/fit/assembly.json $d/crop_targets.json $R/props/$id/raw_$c.matid.json 2>/dev/null || true); export CROP_MATID=$R/props/$id/raw_$c.matid.png
+  CT=$(python3 $P/asm/crop_targets.py $R/blk/$id.json $d/fit/assembly.json $d/crop_targets.json $R/props/$id/raw_$c.matid.json 2>/dev/null || true); export CROP_MATID=$R/props/$id/raw_$c.matid.png
   if [ -n "$CT" ]; then CROP_TARGETS=$d/crop_targets.json $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 2 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id $c"
   else $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id $c"; fi
   $BL -b -P $Q/blotch_audit.py -- $d/audit.json $d/fit/${id}_bl.glb > $d/audit.log 2>&1 || echo "AUDIT FAIL $id $c"
   echo "OK $id $c $(grep -o '"verdict": "[A-Z]*"' $d/fit/fit.json | tail -1)"
 done < $R/todo.txt
 elif [ "${RESHOOT:-0}" = 1 ]; then   # PHOTO_ONLY=1 RESHOOT=1: same models, new field shots + crops (e.g. another BACKPLATE)
-  for d in $R/props/*/c*; do id=$(basename $(dirname $d)); [ -f $d/fit/${id}_bl.glb ] || continue
+  for d in $R/props/*/c*; do id=$(basename $(dirname $d)); [ -f $d/fit/${id}_bl.glb ] || continue; c=${d##*/c}
     WL=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(f.get('draft_empty_m') or '') if f.get('how')=='floats' else print('')" $d/fit/fit.json 2>/dev/null || true)
     WC=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(1 if (f.get('held_l') or 0) > 10 else 0)" $d/fit/fit.json 2>/dev/null || echo 1); export WATER_CUT=$WC
     fg=$d/fit/${id}_bl.glb; export SIDE_ON=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('side_on',''))" $R/props/$id/item.json 2>/dev/null || true)
@@ -93,7 +93,7 @@ elif [ "${RESHOOT:-0}" = 1 ]; then   # PHOTO_ONLY=1 RESHOOT=1: same models, new 
   HGX=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('photo',{}).get('hang') else '')" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HGX" ]; then export HANG=1; else unset HANG; fi; HDX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('hang_drop',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HDX" ]; then export HANG_DROP=$HDX; else unset HANG_DROP; fi   # cabins hanging from a rope (photo.hang)
     if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $fg $d/fit/${id}_rest_bl.glb > $d/rest.log 2>&1 && fg=$d/fit/${id}_rest_bl.glb; fi
     UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
-    CT=$(python3 $P/asm/crop_targets.py $R/props/$id/item.json $d/fit/assembly.json $d/crop_targets.json $R/props/$id/raw_$c.matid.json 2>/dev/null || true); export CROP_MATID=$R/props/$id/raw_$c.matid.png
+    CT=$(python3 $P/asm/crop_targets.py $R/blk/$id.json $d/fit/assembly.json $d/crop_targets.json $R/props/$id/raw_$c.matid.json 2>/dev/null || true); export CROP_MATID=$R/props/$id/raw_$c.matid.png
     if [ -n "$CT" ]; then rm -f $d/crop_*.png; CROP_TARGETS=$d/crop_targets.json $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 2 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"
     else $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"; fi
     echo "RESHOT $id $(basename $d)"
@@ -135,8 +135,9 @@ for it in json.load(open(R + '/items.json'))['props']:
     cs0 = it['photo']['control_scan']; mats = it['photo'].get('materials') or {}
     tagged = {k: sorted(glob.glob('%s/props/%s/c*/crop_%s_*.png' % (R, it['id'], k))) for k in mats}
     for k, e in mats.items():   # each material against close-ups of THAT material (asm3: one query for every crop ranked 0)
-      if tagged[k]: out.append({'id': 'crops_%s__%s' % (it['id'], k), 'query': e['query'], 'n': 24, 'renders': tagged[k] + sorted(glob.glob('%s/ctl/%s_crop_*.png' % (R, e['control_scan']))),
-                                'control': '%s/ctl/%s_crop_0.png' % (R, e['control_scan'])})
+      for qi, q_ in enumerate(e.get('queries') or [e['query']]):   # candidate reference sets: the verdict keeps the first the control passes
+        if tagged[k]: out.append({'id': 'crops_%s__%s__%d' % (it['id'], k, qi), 'query': q_, 'n': 24, 'renders': tagged[k] + sorted(glob.glob('%s/ctl/%s_crop_*.png' % (R, e['control_scan']))),
+                                  'control': '%s/ctl/%s_crop_0.png' % (R, e['control_scan'])})
     plain = [f for f in sorted(glob.glob('%s/props/%s/c*/crop_*.png' % (R, it['id']))) if not any(f in v for v in tagged.values())]
     if plain: out.append({'id': 'crops_' + it['id'], 'query': it['photo']['material_query'], 'n': 24,
                 'renders': plain + sorted(glob.glob('%s/ctl/%s_crop_*.png' % (R, cs0))),
@@ -198,11 +199,18 @@ for it in json.load(open(R + '/items.json'))['props']:
     if c0r is not None and pr.get('p_photo') is not None:
       pis = [i for i in pis if not i.startswith('reads as a 3D render')]
       if pr['p_photo'] < c0r - 0.5: pis.append('reads more like a render than the real-subject control (realness z %+.1f vs %+.1f)' % (pr['p_photo'], c0r))
-    crops = [x for k_, e_ in ph.items() if k_ == 'crops_' + it['id'] or k_.startswith('crops_%s__' % it['id']) for x in e_.get('renders', []) if x['render'].startswith(d + '/crop_')]
+    # per material class: the first candidate reference set whose real-scan control ranks as real (>= 0.3); none -> say so
+    crops = [x for x in ph.get('crops_' + it['id'], {}).get('renders', []) if x['render'].startswith(d + '/crop_')]; refbad = []
+    for k_ in sorted({kk.split('__')[1] for kk in ph if kk.startswith('crops_%s__' % it['id'])}):
+      cands = sorted([kk for kk in ph if kk.startswith('crops_%s__%s' % (it['id'], k_))], key=lambda kk: int(kk.rsplit('__', 1)[1]) if kk.count('__') > 1 else -1)
+      ok_ = next((kk for kk in cands if [x for x in ph[kk].get('renders', []) if '/ctl/' in x['render']] and min(x.get('clip_rank') or 0 for x in ph[kk]['renders'] if '/ctl/' in x['render']) >= 0.3), None)
+      if ok_ is None: refbad.append(k_); continue
+      crops += [x for x in ph[ok_].get('renders', []) if x['render'].startswith(d + '/crop_')]
     cro = [{'render': os.path.basename(x['render']), 'rank': x.get('clip_rank'), 'z': x.get('stat_z')} for x in crops]
     cis = ['material crop %s: rank %.2f' % (x['render'], x['rank'] or 0) for x in cro if (x['rank'] or 0) < 0.3] + \
           ['material crop %s: %s z %.1f' % (x['render'], k_, v_) for x in cro for k_, v_ in (x['z'] or {}).items() if abs(v_) > 1.5]
     if novel and not cro: cis.append('material crops missing')
+    cis += ['material %s: no real-photo set that its real-scan control passes (references not judgeable)' % k_ for k_ in refbad]
     issues = ['fit: ' + i for i in fit.get('issues', [])] + (['fidelity/realism: ' + q['verdict']] if q['verdict'] != 'PASS' and c < 5 else []) + ['photo: ' + i for i in pis] + (cis if novel else [])
     cr = next((x for x in col.get(it['id'], {}).get('renders', []) if x['render'] == d + '/shot.png'), None)
     issues += ['colour: ' + i for i in (cr or {}).get('issues', [])]
