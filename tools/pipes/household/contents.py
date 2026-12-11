@@ -255,3 +255,30 @@ def c_berries(nm, parent, loc, R=0.08, z0=0.0, zfun=None):
     a_ = rnd.uniform(0, 6.28); rr = R * math.sqrt(rnd.random()); z = (zfun(rr) if zfun else z0) + (0.0 if k < 45 else 0.011 * rnd.randint(1, max(1, int(2.5 * (1 - (rr / R) ** 2)))))   # first layer rests on the wall, the rest heap up in the middle
     s = bm_lathe([(0, 0), (0.005, 0.0015), (0.0065, 0.0065), (0.005, 0.011), (0, 0.0125)], 10); bmesh.ops.translate(s, verts=s.verts, vec=(rr * math.cos(a_), rr * math.sin(a_), z)); bm_merge(bb, s)
   mesh_obj(n.name + '_berries', bb, mt, parent=n); return n
+
+# ---- more contents (beds, bath, desk, shelves)
+def c_books(nm, parent, loc, width, rot=(0, 0, 0), lean=0.0):
+  """a row of hardback books (cloth covers, paper block visible at the top edge), varied heights"""
+  n = content(nm, 'row of books', 'tool', ['hold', 'read'], parent, loc, rot, count=0)
+  pal = [(0.35, 0.08, 0.07), (0.08, 0.16, 0.30), (0.12, 0.25, 0.14), (0.55, 0.45, 0.30), (0.20, 0.20, 0.22), (0.60, 0.20, 0.08), (0.80, 0.75, 0.62)]
+  mats = [mat_once('book%d' % i, lambda c=c: flat_mat('book cloth cover %d' % i if False else 'book cloth %.2f' % c[0], c, rough=0.6, spec=0.35)) for i, c in enumerate(pal)]
+  x = -width / 2; k = 0
+  while x < width / 2 - 0.02:
+    t = rnd.uniform(0.018, 0.045); h = rnd.uniform(0.17, 0.26); d = rnd.uniform(0.13, 0.17)
+    if x + t > width / 2: break
+    mesh_obj(n.name + '_b%d' % k, bm_box(t - 0.001, d, h, (x + t / 2, 0, h / 2), bevel=0.0015), mats[rnd.randrange(len(mats))], parent=n); x += t; k += 1
+  d_ = json.loads(n['tw']); d_['count'] = k; n['tw'] = json.dumps(d_); CONTENTS[-1]['count'] = k
+  return n
+def c_pillow(nm, parent, loc, w=0.66, d=0.44, rot=(0, 0, 0)):
+  n = content(nm, 'pillow', 'tool', ['rest', 'hold'], parent, loc, rot)
+  c = bm_box(w, d, 0.15, (0, 0, 0.075), bevel=0.06, seg=5)
+  for v in c.verts:
+    v.co.z = 0.075 + (v.co.z - 0.075) * (1 - 0.6 * (abs(v.co.x) / (w / 2)) ** 3) * (1 - 0.5 * (abs(v.co.y) / (d / 2)) ** 3); v.co.z += 0.004 * noise.noise(v.co * 20)
+  zmin = min(v.co.z for v in c.verts)
+  for v in c.verts: v.co.z -= zmin
+  mesh_obj(n.name + '_pad', c, mat_once('pillowcase', lambda: scan_mat('pillowcase cotton', 'stretch_poplin', '1k', rough_min=0.75, sat=0.3, target=(0.88, 0.88, 0.86))), parent=n); return n
+def c_bottle_wash(nm, name, parent, loc, rgb, rot=(0, 0, 0)):
+  n = content(nm, name, 'tool', ['open', 'pour', 'wash'], parent, loc, rot, volume_l=0.4)
+  mesh_obj(n.name + '_body', bm_lathe([(0, 0), (0.03, 0), (0.032, 0.01), (0.032, 0.15), (0.022, 0.175), (0.012, 0.18), (0, 0.18)], 32, lambda t, z, r: r * (0.65 if abs(math.sin(t)) > 0.7 else 1)), mat_once('wb%.2f' % rgb[0], lambda: flat_mat('bottle plastic %.2f' % rgb[0], rgb, rough=0.3, spec=0.5)), parent=n)
+  cap = empty(n.name + '_cap', (0, 0, 0.18), n, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'open_deg': 120})
+  mesh_obj(cap.name + '_flip', bm_lathe([(0, 0), (0.014, 0), (0.014, 0.02), (0, 0.021)], 24), mat_once('capw', lambda: m_cap((0.92, 0.92, 0.9))), parent=cap); return n

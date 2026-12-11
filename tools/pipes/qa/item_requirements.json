@@ -509,6 +509,86 @@
     "controller",
     "video_out"
    ]
+  },
+  "bath_tub": {
+   "uses": [
+    "wash",
+    "switch"
+   ],
+   "contents_any": {
+    "tool": [
+     "towel",
+     "soap"
+    ]
+   }
+  },
+  "shower": {
+   "uses": [
+    "wash",
+    "switch",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "shampoo",
+     "shower gel",
+     "soap"
+    ]
+   }
+  },
+  "counter": {
+   "uses": [
+    "place",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "chopping board",
+     "fruit"
+    ]
+   }
+  },
+  "side_table": {
+   "uses": [
+    "place",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "books",
+     "book"
+    ]
+   }
+  },
+  "desk": {
+   "uses": [
+    "place",
+    "work"
+   ],
+   "contents_any": {
+    "tool": [
+     "notebook",
+     "pen",
+     "books"
+    ]
+   }
+  },
+  "shelves": {
+   "uses": [
+    "place",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "books",
+     "jars"
+    ]
+   }
+  },
+  "office_chair": {
+   "uses": [
+    "sit"
+   ]
   }
  },
  "brands": [
