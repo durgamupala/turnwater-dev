@@ -17,6 +17,7 @@ TOL = 0.0015         # m: parts closer than this touch
 CLAIM_TOL = 0.10     # claims must agree with the computed value within 10%
 FASTENED = ('pin', 'bolt', 'rivet', 'peg', 'lash', 'hinge')
 BONDED = ('glue', 'solder', 'weld', 'press', 'thread', 'wedge', 'mortar', 'fused', 'rests_in')
+SURFACE_JOINTS = {'lash', 'glue', 'solder', 'weld', 'rests_in'}   # nothing cut: parts only meet
 CONDUCTING_JOINTS = ('solder', 'weld', 'bolt', 'rivet', 'press', 'thread', 'fused', 'pin')
 
 
@@ -69,6 +70,11 @@ class Gate:
       wet = 'water' in (self.mat[a]['kind'], self.mat[b]['kind'])   # a liquid fills round what stands in it
       if not wet and g < -max(0.004, 0.15 * min(np.min(A.hi - A.lo), np.min(B.hi - B.lo))) and (a, b) not in joined:
         self.add('interpenetration', False, 'parts %s and %s pass through each other (%.1f mm) with no joint between them' % (a, b, -g * 1000))
+      # joined only at the surface (tied, glued, soldered, set on): they meet, they do not sink into each other. Only
+      # joinery that cuts a hole or socket (pins, bolts, axles, tenons, pressed cores) may put one part inside another
+      kinds = {j['kind'] for j in self.D.get('joints', []) if {j['a'], j['b']} == {a, b}}
+      if not wet and kinds and not (kinds - SURFACE_JOINTS) and g < -(0.003 + err):
+        self.add('interpenetration', False, 'parts %s and %s are %s but sink %.1f mm into each other (nothing is cut for that)' % (a, b, '/'.join(sorted(kinds)), -g * 1000))
 
   def joints(self):
     ok_all = True
