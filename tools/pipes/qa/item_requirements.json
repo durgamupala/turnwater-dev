@@ -658,6 +658,35 @@
      "wall bracket"
     ]
    }
+  },
+  "plane": {
+   "uses": [
+    "hold",
+    "cut",
+    "set"
+   ],
+   "contents_any": {
+    "part": [
+     "shavings"
+    ]
+   }
+  },
+  "flashlight": {
+   "uses": [
+    "hold",
+    "switch",
+    "aim",
+    "charge"
+   ],
+   "contents_any": {
+    "part": [
+     "cable",
+     "charging cable"
+    ]
+   },
+   "features": [
+    "light"
+   ]
   }
  },
  "brands": [

@@ -644,6 +644,68 @@
     "a gas bottle",
     "a drawing"
    ]
+  },
+  {
+   "id": "hand_plane",
+   "recipe": "hand_plane",
+   "name": "wooden hand plane",
+   "era": "IV",
+   "photo_query": "wooden hand plane | wooden smoothing plane | antique wood plane",
+   "not": [
+    "an aircraft",
+    "a metal bench plane drawing"
+   ],
+   "not_title": [
+    "logo",
+    "icon",
+    "airplane",
+    "aircraft"
+   ],
+   "control": "hand_plane_no4",
+   "density": 750,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.3",
+    "ELEV": "40"
+   },
+   "use": [
+    "hold",
+    "cut",
+    "set"
+   ]
+  },
+  {
+   "id": "flashlight",
+   "recipe": "flashlight",
+   "name": "LED torch",
+   "era": "VI",
+   "photo_query": "LED flashlight | aluminium torch flashlight | tactical flashlight",
+   "not": [
+    "a camera flash",
+    "a drawing"
+   ],
+   "not_title": [
+    "logo",
+    "icon",
+    "beam shot"
+   ],
+   "control": "small_plastic_torch",
+   "density": 1200,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.2",
+    "ELEV": "50"
+   },
+   "use": [
+    "hold",
+    "switch",
+    "aim",
+    "charge"
+   ]
   }
  ]
 }

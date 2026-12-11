@@ -429,3 +429,40 @@ def camera():
   globals()['KIND'] = 'device'
   era_meta(era='VI', type='camera', mass_kg=0.85, features=['lens', 'viewfinder', 'screen', 'shutter'], sounds=['shutter'], front=[0, -1])
 R_['camera'] = camera
+
+def flashlight():
+  # rechargeable LED torch (era VI): black anodised aluminium, 160 mm, 35 mm head with a smooth reflector behind a
+  # clear lens, rubber tail switch, USB-C port under a rubber flap; wrist lanyard and charging cable with it.
+  # Lies on its side along x (head +x), on the head and tail rings.
+  global KIND; parts = []; zc = 0.0175
+  body = alu('torch body', (0.035, 0.035, 0.038), 0.42); rub = plastic('torch rubber', (0.02, 0.02, 0.02), 0.8)
+  prof = [(0.0, 0.0), (0.0165, 0.0), (0.0175, 0.004), (0.0175, 0.022), (0.0138, 0.026), (0.0135, 0.03), (0.0135, 0.112), (0.0142, 0.116), (0.0175, 0.13), (0.0175, 0.157), (0.0168, 0.16), (0.0152, 0.16), (0.0152, 0.1575), (0.0, 0.1575)]
+  def to_x(bm):   # lathe around z -> lathe around x at height zc (proper rotation about y)
+    for v in bm.verts: v.co = Vector((v.co.z, v.co.y, -v.co.x + zc))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+  parts.append(mesh_obj(ID + '_body', to_x(bm_lathe(prof, 48)), body))
+  # grip rings: shallow grooves read as knurl bands
+  for k in range(6):
+    x0 = 0.04 + k * 0.011; parts.append(mesh_obj(ID + '_ring%d' % k, to_x(bm_lathe([(0.0136, x0), (0.0139, x0 + 0.002), (0.0139, x0 + 0.004), (0.0136, x0 + 0.006)], 48)), body))
+  refl = flat_mat('torch reflector metal', (0.85, 0.85, 0.86), rough=0.08, metal=1.0)
+  parts.append(mesh_obj(ID + '_reflector', to_x(bm_lathe([(0.0035, 0.138), (0.015, 0.1568), (0.0001, 0.1568), (0.0001, 0.138)], 48)), refl))
+  lens = flat_mat('torch led lens', (0.92, 0.92, 0.90), rough=0.05, spec=0.5, emit=((1.0, 0.97, 0.92), 0.0))
+  parts.append(mesh_obj(ID + '_lens', to_x(bm_lathe([(0.0, 0.1569), (0.0151, 0.1569), (0.0151, 0.1574), (0.0, 0.1574)], 48)), lens))
+  parts.append(mesh_obj(ID + '_tailbutton', to_x(bm_lathe([(0.0, -0.0025), (0.0065, -0.0025), (0.0072, 0.0004), (0.0, 0.0004)], 32)), rub))
+  # USB-C port under a rubber flap on the head, top side
+  parts.append(mesh_obj(ID + '_flap', bm_box(0.014, 0.008, 0.0012, (0.12, 0, zc + 0.0168), bevel=0.0005), rub))
+  finish_static(parts); info['parts'] += ['body', 'reflector', 'lens', 'tail switch', 'port flap']
+  empty(ID + '_light_beam', (0.165, 0, zc), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 400, 'kelvin': 5700, 'emitter': ID + '_lens', 'emit_strength': 6.0, 'beam_deg': 18, 'dir': [1, 0, 0], 'modes': ['high', 'low', 'strobe']})
+  use_point('hold', (0.07, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
+  use_point('switch', (-0.0026, 0, zc), 'switch', target=ID + '_light_beam', press='tail click: on, half-press cycles modes')
+  use_point('aim', (0.16, 0, zc), 'aim', target=ID + '_lens')
+  use_point('charge', (0.12, 0, zc + 0.0175), 'charge', port='usb_c', battery_wh=11, under='rubber flap')
+  # cable lying beside it, plugged into nothing yet; lanyard loop from the tail
+  wht = plastic('torch cable', (0.05, 0.05, 0.05), 0.55); r_ = 0.0017
+  pts = [(0.17, -0.05, r_), (0.12, -0.08, r_), (0.05, -0.085, r_), (0.0, -0.06, r_), (0.02, -0.04, r_)]
+  c_cable('cable', 'USB-C charging cable 0.5 m', pts, r_, wht, ['usb_c'], ends=[(0, 0.0082, 0.022, 0.0042, wht), (1, 0.0082, 0.022, 0.0042, wht)])
+  n = content('lanyard', 'wrist lanyard', 'part', ['wear', 'hang'], ROOT, (0, 0, 0))
+  lp = [Vector((-0.003, 0.0, 0.0015)), Vector((-0.03, 0.02, 0.0015)), Vector((-0.07, 0.03, 0.0015)), Vector((-0.09, 0.0, 0.0015)), Vector((-0.07, -0.03, 0.0015)), Vector((-0.03, -0.02, 0.0015)), Vector((-0.003, 0.0, 0.0015))]
+  mesh_obj(n.name + '_cord', bm_tube(smooth_path(lp), 0.0015, 10), plastic('lanyard', (0.12, 0.12, 0.13), 0.8), parent=n)
+  KIND = 'device'; era_meta(era='VI', type='flashlight', mass_kg=0.16, stable_margin_m=0.005, battery_wh=11, features=['light', 'modes', 'usb_c'], front=[0, -1], rest='side')
+R_['flashlight'] = flashlight

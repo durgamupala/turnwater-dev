@@ -258,3 +258,52 @@ def fire_extinguisher():
   mesh_obj(n.name + '_hook', bm_box(0.05, 0.05, 0.006, (0, -0.025, 0.155), bevel=0.002), red, parent=n)
   KIND = 'tool'; era_meta(era='VI', type='fire_extinguisher', mass_kg=9.5, front=[0, -1], rest='upright', service='check gauge in green')
 R_['fire_extinguisher'] = fire_extinguisher
+
+def hand_plane():
+  # wooden smoothing plane (era IV): beech body 220 x 64 x 62 mm, steel iron bedded at 45 deg, bevel down (25 deg),
+  # cutting edge 0.2 mm proud of the sole at a fine mouth, held by a beech wedge in the throat between two cheeks;
+  # a closed tote behind the iron for the hand. With wood shavings and a board edge to plane. Sole down, front +x.
+  global KIND; parts = []; W = 0.064; ch = 0.009; H = 0.062; ex = 0.09
+  wood = _wood('plane beech', 'fine_grained_wood', tint=(1.0, 0.86, 0.68), sat=0.7, gain=1.8)
+  steel = _metal('plane iron', (0.50, 0.50, 0.52), 0.3)
+  c45 = math.sqrt(0.5); U = Vector((-c45, 0, c45)); N = Vector((c45, 0, c45)); E = Vector((ex, 0, -0.0002))
+  # rear block: sole to the 45 deg bed (its front face carries the iron), top falling to the heel
+  bed = lambda z: ex - z   # x of the bed face at height z
+  rear = [(0.004, 0.0), (bed(0.0), 0.0), (bed(H - 0.012), H - 0.012), (0.03, H - 0.006), (0.008, H - 0.016), (0.0, 0.03)]
+  parts.append(mesh_obj(ID + '_rear', xz_extrude(rear, -W / 2 + ch, W / 2 - ch), wood))
+  # front block: mouth 1 mm in front of the edge, escapement rising forward
+  front = [(ex + 0.0012, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (ex + 0.03, 0.038), (ex + 0.0012, 0.004)]
+  parts.append(mesh_obj(ID + '_front', xz_extrude(front, -W / 2 + ch, W / 2 - ch), wood))
+  # cheeks: full-length sides, cut down over the throat so shavings clear and the wedge shows
+  cheek = [(0.004, 0.0), (0.216, 0.0), (0.22, 0.03), (0.212, H - 0.006), (0.15, H - 0.004), (0.11, 0.046), (0.05, 0.046), (0.03, H - 0.006), (0.008, H - 0.016), (0.0, 0.03)]
+  for k, (y0, y1) in enumerate(((-W / 2, -W / 2 + ch), (W / 2 - ch, W / 2))): parts.append(mesh_obj(ID + '_cheek%d' % k, xz_extrude(cheek, y0, y1), wood))
+  # coffin plan: the sides swell at the throat and taper to both ends (a straight box read as a block of wood)
+  for o_ in parts:
+    for v in o_.data.vertices:
+      v.co.y *= 1.0 - 0.22 * ((v.co.x - ex) / (0.13 if v.co.x > ex else ex)) ** 2
+  # iron: bevel-down plate, sharp edge at E
+  io = [(0.0, 0.0), (0.115, 0.0), (0.115, 0.0028), (0.006, 0.0028)]
+  ib = bm_extrude_outline(io, -0.022, 0.022)
+  for v in ib.verts: v.co = E + U * v.co.x + N * v.co.y + Vector((0, -v.co.z, 0))
+  bmesh.ops.recalc_face_normals(ib, faces=ib.faces[:]); parts.append(mesh_obj(ID + '_iron', ib, steel))
+  # wedge on the iron's face, in the throat
+  wo = [(0.035, 0.0028), (0.10, 0.0028), (0.10, 0.016), (0.06, 0.008)]
+  wb = bm_extrude_outline(wo, -0.02, 0.02)
+  for v in wb.verts: v.co = E + U * v.co.x + N * v.co.y + Vector((0, -v.co.z, 0))
+  bmesh.ops.recalc_face_normals(wb, faces=wb.faces[:]); parts.append(mesh_obj(ID + '_wedge', wb, wood))
+  finish_static(parts); info['parts'] += ['body', 'cheeks', 'iron', 'wedge']
+  # coffin smoother: no tote; the palm sits over the heel, fingers and thumb wrap the cheeks (hand span, not a fist)
+  tool_point('hold', (0.03, 0, H * 0.55), 'hold', grip_axis=[1, 0, 0], grip='palm', grip_across=[0, 1, 0], grip_max_mm=75)
+  tool_point('cut', (ex, 0, 0.0), 'cut', edge=[list(E + Vector((0, -0.018, 0))), list(E + Vector((0, 0.018, 0)))], blade_normal=list(N), cut_dir=list(-U), blade=ID + '_iron', shaving_mm=0.08)
+  tool_point('adjust', (ex - 0.03, 0, 0.03), 'set', target=ID + '_wedge', how='tap the heel to back the iron, the iron head to advance it')
+  n = content('shavings', 'curled beech shavings', 'part', ['pick_up', 'burn', 'kindle'], ROOT, (0.07, -0.09, 0.0))
+  for k in range(4):
+    sb = bmesh.new(); rows = []
+    for j in range(9):
+      a = 1.15 * math.pi * j / 8; rr = 0.014 * (1 - 0.04 * j); rows.append([Vector((k * 0.026 + rr * math.sin(a), y + 0.012 * (k % 2), rr * (1 - math.cos(a)) + 0.0004)) for y in (-0.012, 0.012)])
+    for j in range(8):
+      vs = [sb.verts.new(p) for p in (rows[j][0], rows[j][1], rows[j + 1][1], rows[j + 1][0])]; sb.faces.new(vs)
+    bmesh.ops.solidify(sb, geom=sb.faces[:], thickness=0.0004)
+    mesh_obj(n.name + '_curl%d' % k, sb, mat_once('shaving', lambda: flat_mat('beech shaving', (0.62, 0.45, 0.28), rough=0.6, spec=0.3)), parent=n, smooth=True, uv=False)
+  KIND = 'tool'; era_meta(era='IV', type='plane', mass_kg=1.3, front=[0, -1], rest='sole')
+R_['hand_plane'] = hand_plane

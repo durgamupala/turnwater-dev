@@ -32,8 +32,8 @@ def node_named(t):
   return next((o for o in objs if o.name == t or o.name == root.name + '_' + t or (o.name.endswith('_' + t) and o.type != 'MESH')), None) if t else None
 def mesh_named(t): return [o for o in lod0 if o.name.startswith(t + '_LOD0') or o.name.split('_LOD0')[0] == t or o.name.startswith(t + '_') and o.name.endswith('_LOD0')]
 def surf_dist(p): h = AB.find_nearest(Vector(p)); return (h[0] - Vector(p)).length if h[0] is not None else 9.0
-def thick_at(p, n):
-  n = Vector(n).normalized(); a = AB.ray_cast(Vector(p) + n * 0.05, -n, 0.1); b = AB.ray_cast(Vector(p) - n * 0.05, n, 0.1)
+def thick_at(p, n, B=None):
+  B = B or AB; n = Vector(n).normalized(); a = B.ray_cast(Vector(p) + n * 0.05, -n, 0.1); b = B.ray_cast(Vector(p) - n * 0.05, n, 0.1)
   return (a[0] - b[0]).length if a[0] is not None and b[0] is not None else 0.0
 def sweep_clear(nd, ax, values, kind):
   parts = [o for o in lod0 if under(o, nd)]; others = [o for o in lod0 if not under(o, nd)]
@@ -62,7 +62,8 @@ for u in meta.get('uses', []):
       hp = AB.ray_cast(P + a * 0.1, -a, 0.2); hm = AB.ray_cast(P - a * 0.1, a, 0.2)
       dia.append((hp[0] - hm[0]).length if hp[0] is not None and hm[0] is not None else 0.0)
     gmin = u.get('grip_min_mm', 15) / 1000
-    r = {'grip_mm': [round(d * 1000, 1) for d in dia], 'pass': bool(0.015 <= dia[0] <= 0.05 and gmin <= dia[1] <= 0.05)}
+    gmax = u.get('grip_max_mm', 50) / 1000   # palm grips (coffin plane): hand span up to 75 mm
+    r = {'grip_mm': [round(d * 1000, 1) for d in dia], 'pass': bool(0.015 <= dia[0] <= gmax and (u.get('grip') == 'palm' or gmin <= dia[1] <= gmax))}   # palm: the hand rests on top, only the span across counts
   elif kind == 'strike':
     n = Vector(u.get('normal', [0, 0, 1])).normalized(); h = AB.find_nearest(P); fd = u.get('face_d', 0.025) * 0.35
     flat = []
@@ -77,6 +78,9 @@ for u in meta.get('uses', []):
     w = ((a[0] - P).length + (b[0] - P).length) if a[0] is not None and b[0] is not None else 0.0
     lo_, hi_ = u.get('slot_mm', [1.5, 8]); r = {'slot_mm': round(w * 1000, 2), 'pass': bool(lo_ / 1000 <= w <= hi_ / 1000 and surf_dist(P) >= lo_ / 2000 * 0.9)}
   elif kind in ('chop', 'cut') and u.get('edge'):
+    # blade: measure on that part alone (a plane iron sits between the wedge and the body)
+    BB = None
+    if u.get('blade') and mesh_named(u['blade']): bv_, bf_ = tris(mesh_named(u['blade'])); BB = BVHTree.FromPolygons(bv_, bf_)
     e0, e1 = Vector(u['edge'][0]), Vector(u['edge'][1]); n = Vector(u.get('blade_normal', [0, 0, 1])); cd = Vector(u.get('cut_dir', [0, -1, 0])).normalized()
     th = []
     for k in range(7):
@@ -84,9 +88,9 @@ for u in meta.get('uses', []):
       # find the real edge along cut_dir (march in from outside)
       hit = None
       for st in np.arange(0.01, -0.03, -0.0005):
-        if thick_at(e + cd * st, n) > 0: hit = st; break
+        if thick_at(e + cd * st, n, BB) > 0: hit = st; break
       if hit is None: th.append(9.0); continue
-      th.append(thick_at(e + cd * (hit - 0.0015), n))
+      th.append(thick_at(e + cd * (hit - 0.0015), n, BB))
     r = {'edge_thick_mm': [round(t * 1000, 2) for t in th], 'pass': bool(np.median(th) <= 0.0016 and min(th) > 0)}
     if kind == 'chop':
       e = (e0 + e1) / 2; w_ = thick_at(e - cd * 0.025, n); r['wedge_25mm_mm'] = round(w_ * 1000, 1); r['pass'] = bool(r['pass'] and w_ >= 0.0035)
