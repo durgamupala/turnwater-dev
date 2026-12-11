@@ -559,6 +559,62 @@
    },
    "ext_upper": "japanese_cedar_planks",
    "canopy": true
+  },
+  "highward": {
+   "ext": "white_stucco",
+   "ext_alt": [
+    "painted_concrete",
+    "concrete_panels"
+   ],
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
+   "floor": "laminate_floor_03",
+   "floor_wet": "floor_tiles_08",
+   "floor_core": "terrazzo_tiles",
+   "ceiling": "white_plaster_02",
+   "roof": "bitumen",
+   "roof_kind": "flat",
+   "parapet": 0.5,
+   "joinery": "white_planks_clean",
+   "door_panel": "white_planks_clean",
+   "glass": true,
+   "panes": [
+    1,
+    1
+   ],
+   "window_kind": "casement",
+   "frame_paint": [
+    0.2,
+    0.21,
+    0.23
+   ],
+   "light": "electric",
+   "balcony": false,
+   "plinth": null,
+   "chimney": null,
+   "ceiling_paint": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "wall_paint": [
+    0.76,
+    0.75,
+    0.72
+   ],
+   "tints": {
+    "ext": [
+     0.9,
+     0.92,
+     0.94
+    ]
+   },
+   "ext_upper": null,
+   "canopy": false,
+   "path": "precast_stone_paving",
+   "path_len": 3.0,
+   "balcony_depth": 1.3,
+   "balcony_w": 2.8
   }
  },
  "room_kits": {
@@ -1253,48 +1309,44 @@
    ]
   },
   {
-   "id": "e4_townhouse",
-   "era": "IV",
-   "type": "town house",
-   "plan": "hall",
-   "W": 6.5,
-   "D": 11.0,
-   "storeys": 3,
+   "id": "e8_highward_flat",
+   "era": "VIII",
+   "type": "Highward sky flat",
+   "plan": "row",
+   "W": 12.5,
+   "D": 7.6,
+   "storeys": 1,
    "storey_h": 3.0,
-   "wall_ext": 0.4,
+   "wall_ext": 0.3,
    "wall_int": 0.12,
-   "hall_side": "right",
-   "hall_w": 2.0,
-   "kit": "brick_slate",
-   "room_kit": "era4",
+   "kit": "highward",
+   "room_kit": "flat",
    "window": [
-    1.2,
-    2.1,
-    0.6
+    1.4,
+    1.6,
+    0.8
    ],
-   "party_walls": true,
-   "ridge": "x",
+   "glazed_back": true,
+   "balcony_rooms": [
+    "living"
+   ],
+   "entry_types": [
+    "living"
+   ],
+   "front_door_w": 1.0,
    "floors": [
     [
-     "L/living:1.0",
-     "L/kitchen:1.0"
-    ],
-    [
-     "L/bed:1.1",
-     "L/bath:0.6",
-     "R/wc:0.3",
-     "R/bed:0.7"
-    ],
-    [
-     "L/bed:1.0",
-     "L/bed:1.0"
+     "living:1.7",
+     "bed:1.0",
+     "bath:0.7"
     ]
    ],
    "photo": {
-    "out": "georgian town house | brick town house | three storey terraced house",
-    "in": "georgian house interior | town house living room | period house bedroom",
-    "backplate": "german_town_street"
-   }
+    "out": "modern apartment glass wall | penthouse exterior glass | modern flat floor to ceiling windows",
+    "in": "penthouse living room floor to ceiling windows | modern apartment living room view | luxury apartment interior",
+    "backplate": "konigsallee"
+   },
+   "note": "Ira's home (opening mission): sky-facing glass wall + balcony on the back (y+) face, front door onto the sky plaza deck (y-)."
   }
  ]
 }

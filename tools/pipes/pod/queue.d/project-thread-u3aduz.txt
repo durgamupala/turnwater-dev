@@ -6,3 +6,4 @@ bld7@p40: bash $SRC/tools/pipes/buildings/run_houses.sh /workspace/results/bld7 
 bld8@p40: bash $SRC/tools/pipes/buildings/run_houses.sh /workspace/results/bld8 "e3_smithy e4_village_shop e4_stone_farmhouse e5_bungalow" 1
 bld9@p40: bash $SRC/tools/pipes/buildings/run_houses.sh /workspace/results/bld9 "e7_modern_house e6_school" 1
 bld10@p40: METER=0.5 bash $SRC/tools/pipes/buildings/run.sh /workspace/results/bld10 2
+bld11@p40: bash $SRC/tools/pipes/buildings/run_houses.sh /workspace/results/bld11 "e8_highward_flat e7_apartment_tower" 1

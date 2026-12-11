@@ -143,10 +143,23 @@ class Plan:
       o, c, lo_, hi_ = s.shared(a, b)
       inner = b if b is not entry else a
       s.door(0, o, c, lo_, hi_, a['id'], b['id'], into=inner['id'], where='hi' if s.rnd.random() < 0.5 else 'lo', w=min(s.dw, 0.85))
+    if sp.get('glazed_back'): s.glazed_back(R)
     for r in R:
       e = [x for x in s.ext_edges(r) if not (x[0] == 'x' and abs(x[1] - s.ex['y0']) < 1e-6 and r is entry and sp.get('shopfront'))]
       if sp.get('shopfront') and r is entry: s.shopfront(r)
       s.windows(r, e)
+  def glazed_back(s, R):
+    """floor-to-ceiling glass on the back (y1) face of every lived-in room (Highward flats face open sky), with a
+    glazed balcony door in the rooms named in balcony_rooms; the glass runs either side of the door"""
+    sp = s.sp; y1 = s.ex['y1']; head = round(s.H - s.slab - 0.12, 3)
+    for r in R:
+      if r['type'] not in HABITABLE: continue
+      x0, _, x1, _ = r['cell']; segs = [(x0 + 0.3, x1 - 0.3)]
+      if r['type'] in sp.get('balcony_rooms', []):
+        d = s.door(r['floor'], 'x', y1, x0, x1, r['id'], None, into=r['id'], where='mid', w=0.95, h=2.2, kind='balcony_door', margin=0.45)
+        if d: segs = [x for s_ in segs for x in ((s_[0], min(s_[1], d['at'] - d['w'] / 2 - 0.25)), (max(s_[0], d['at'] + d['w'] / 2 + 0.25), s_[1])) if x[1] - x[0] > 0.8]
+      for a_, b_ in segs:
+        s.opens.append(dict(kind='curtain', floor=r['floor'], orient='x', c=y1, at=round((a_ + b_) / 2, 4), w=round(b_ - a_, 3), sill=0.05, head=head, rooms=[r['id'], None]))
   def shopfront(s, r):
     x0, _, x1, _ = r['cell']; dr = [o for o in s.opens if o['kind'] == 'front_door' and o['floor'] == r['floor']][0]
     for lo, hi in ((x0 + 0.4, dr['at'] - dr['w'] / 2 - 0.3), (dr['at'] + dr['w'] / 2 + 0.3, x1 - 0.4)):
