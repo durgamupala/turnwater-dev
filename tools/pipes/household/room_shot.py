@@ -87,6 +87,16 @@ for o in obs:
         if sl.material and sl.material.use_nodes:
           for n_ in sl.material.node_tree.nodes:
             if n_.type == 'BSDF_PRINCIPLED': n_.inputs['Emission Strength'].default_value = 25.0; n_.inputs['Emission Color'].default_value = (1.0, 0.78, 0.5, 1)
+    for gm in [m for m in obs if m.type == 'MESH' and any(m.name.startswith(g_) for g_ in t_.get('glow', []))]:   # thin fabric/paper shades: light passes through
+      for sl in gm.material_slots:
+        mt = sl.material
+        if not mt or not mt.use_nodes or mt.get('_glow'): continue
+        nt = mt.node_tree; out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+        tr = nt.nodes.new('ShaderNodeBsdfTranslucent'); mx = nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = float(t_.get('glow_transmit', 0.3))
+        bc = bs.inputs['Base Color']
+        if bc.links: nt.links.new(bc.links[0].from_socket, tr.inputs['Color'])
+        else: tr.inputs['Color'].default_value = bc.default_value
+        nt.links.new(bs.outputs[0], mx.inputs[1]); nt.links.new(tr.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], out.inputs['Surface']); mt['_glow'] = 1
     L_ = bpy.data.objects.new('use_light', bpy.data.lights.new('use_light', 'POINT')); sc.collection.objects.link(L_)
     L_.data.energy = t_.get('lumen', 800) / 683 * 4 * math.pi / 0.15 * 0.08; L_.data.color = (1.0, 0.72, 0.45) if t_.get('kelvin', 2700) < 3500 else (1, 0.95, 0.9)
     L_.data.shadow_soft_size = 0.03; L_.location = o.matrix_world.translation

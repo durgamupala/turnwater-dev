@@ -204,7 +204,7 @@ def use_point(name, loc, use, **kw):
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'contents.py')).read())   # CONTENTS + c_* builders
 
 # ---------------------------------------------------------------- procedural textures that have no scan
-def end_grain(n=1024, rings=38, heart=(0.36, 0.22, 0.12), sap=(0.62, 0.48, 0.32), bark=(0.20, 0.15, 0.11), bark_w=0.05, checks=5, grey=0.25):
+def end_grain(n=1024, rings=38, heart=(0.50, 0.36, 0.24), sap=(0.66, 0.55, 0.40), bark=(0.20, 0.15, 0.11), bark_w=0.05, checks=5, grey=0.42):   # owner preview 11 Dec: a dark sharp heartwood read as a HOLE in the stool top; sat-on tops weather grey-tan
   """sawn/chopped end of a log: growth rings (eccentric, wobbly), heartwood/sapwood, radial drying checks, bark rim,
   weathered grey. Returns rgba, roughness, normal."""
   y, x = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]; cx, cy = rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12)
@@ -214,7 +214,7 @@ def end_grain(n=1024, rings=38, heart=(0.36, 0.22, 0.12), sap=(0.62, 0.48, 0.32)
   g = np.cumsum(np.array([rnd.uniform(0.6, 1.4) for _ in range(rings)])); g = g / g[-1] * (1 - bark_w)
   ph = np.interp(rr, np.concatenate([[0], g]), np.arange(rings + 1))
   late = np.clip((np.mod(ph, 1.0) - 0.72) / 0.28, 0, 1) ** 1.5      # dark latewood at the end of each year
-  hw = np.clip((0.55 - rr) / 0.08, 0, 1)
+  hw = np.clip((0.5 - rr) / 0.3, 0, 1) ** 1.5   # heartwood fades out over many rings, no sharp edge
   base = np.array(sap) * (1 - hw[..., None]) + np.array(heart) * hw[..., None]
   col = base * (1 - 0.32 * late[..., None])
   fine = np.random.default_rng(SEED).normal(0, 1, (n, n)); fine = (fine + np.roll(fine, 1, 0) + np.roll(fine, 1, 1)) / 3
@@ -323,9 +323,9 @@ elif RECIPE == 'hide_bed':
   # era I bed: a low frame of four bark-on logs on the floor, packed with dried bracken/grass, two tanned hides and a
   # fleece on top (excavated/reconstructed neolithic & iron age box beds). Lie point + sit-on-edge point.
   L, W = rnd.uniform(1.95, 2.1), rnd.uniform(0.95, 1.1); r_log = rnd.uniform(0.07, 0.085)
-  bark = scan_mat('bark', 'bark_brown_01', '2k', rough_min=0.6); fill = scan_mat('fill', 'reed_roof_03', '2k', rough_min=0.6, sat=0.8, tint=(0.8, 0.72, 0.6))
-  hide = scan_mat('hide tanned', 'brown_leather', '2k', rough_min=0.6, sat=0.55, mottle=0.18, target=(0.58, 0.46, 0.34))
-  hide2 = scan_mat('hide smoked', 'brown_leather', '2k', rough_min=0.6, sat=0.55, mottle=0.25, target=(0.42, 0.32, 0.22)); fleece = scan_mat('fleece', 'curly_teddy_natural', '2k', rough_min=0.7)
+  bark = scan_mat('bark', 'bark_brown_01', '2k', rough_min=0.6, sat=0.55, tint=(0.80, 0.78, 0.78)); fill = scan_mat('fill', 'reed_roof_03', '2k', rough_min=0.6, sat=0.8, tint=(0.8, 0.72, 0.6))
+  hide = scan_mat('hide tanned', 'brown_leather', '2k', rough_min=0.6, sat=0.55, mottle=0.18, target=(0.47, 0.35, 0.24))
+  hide2 = scan_mat('hide smoked', 'brown_leather', '2k', rough_min=0.6, sat=0.55, mottle=0.25, target=(0.34, 0.25, 0.16)); fleece = scan_mat('fleece', 'curly_teddy_natural', '2k', rough_min=0.7)
   parts = []
   for (x0, y0, x1, y1, r_) in ((-L / 2, -W / 2, L / 2, -W / 2, r_log), (-L / 2, W / 2, L / 2, W / 2, r_log), (-L / 2 + 0.05, -W / 2 - 0.1, -L / 2 + 0.05, W / 2 + 0.1, r_log * 0.9), (L / 2 - 0.05, -W / 2 - 0.1, L / 2 - 0.05, W / 2 + 0.1, r_log * 0.9)):
     zc = r_ * 0.92 if abs(y0 - y1) < 1e-6 else r_ * 0.92 + r_log * 1.2   # cross logs rest on the side logs
@@ -612,7 +612,7 @@ elif RECIPE == 'table_lamp':
   parts.append(mesh_obj(ID + '_seam', sm, linen))
   finish_static(parts); info['parts'] += ['base', 'stem', 'bulb', 'harp', 'shade']
   use_point('switch', (0.09, -0.05, 0.16), 'switch', target=ID + '_light_bulb', states=['off', 'on'], press='button')
-  empty(ID + '_light_bulb', (0, 0, 0.42), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 806, 'kelvin': 2700, 'emitter': ID + '_bulb'})
+  empty(ID + '_light_bulb', (0, 0, 0.42), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 806, 'kelvin': 2700, 'emitter': ID + '_bulb', 'glow': [ID + '_shade', ID + '_band', ID + '_seam'], 'glow_transmit': 0.3})   # linen passes ~30 % of the light: the shade glows when on (owner preview: it stayed dark)
   META.update(era='VI', type='lamp', power_w=8.5)
 
 elif RECIPE == 'dining_table':
