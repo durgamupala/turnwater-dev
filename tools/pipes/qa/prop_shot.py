@@ -490,8 +490,8 @@ if os.environ.get('GAP') and not STUDIO:
       face_ = float(ta2_.min()) if sgn_ > 0 else float(ta2_.max()); dd_ = float(ta2_.max() - ta2_.min())
       tw_ = ta2_ + (edge_ + sgn_ * 0.3 - face_); tb2_ = vs_[:, 0] * B_.x + vs_[:, 1] * B_.y; ld0_, ld1_ = sorted((edge_, t1_ if sgn_ > 0 else t0_))
       fp_ = (tw_ > ld0_) & (tw_ < ld1_) & (_np.abs(tb2_) < wb_ / 2)   # rock under the landing's footprint carries it
-      top_ = float(_np.percentile(vs_[fp_, 2], 80)) if fp_.sum() > 50 else float(vs_[:, 2].max())
-      top_ += float(os.environ.get('GAP_SEAT', '0.12'))   # the landing is set into the rock, not perched on its highest bump
+      top_ = float(_np.percentile(vs_[fp_, 2], float(os.environ.get('GAP_SEAT_PCT', '95')))) if fp_.sum() > 50 else float(vs_[:, 2].max())
+      top_ += float(os.environ.get('GAP_SEAT', '0.3'))   # the landing is set into the rock, not perched on its highest bump
       cl_.location = o2_ + A_ * (edge_ + sgn_ * 0.3 - face_) + mathutils.Vector((0, 0, zg0_ + SINK - top_))
       bpy.ops.mesh.primitive_plane_add(size=1); gr_ = bpy.context.object; gr_.name = 'gap_ground'; gr_['tw_aux'] = 1; gr_.scale = (back_, across_ * 0.9, 1)
       gr_.rotation_euler.z = math.atan2(A_.y, A_.x); gr_.location = o2_ + A_ * (edge_ + sgn_ * (0.3 + dd_ * 0.55 + back_ / 2)) + mathutils.Vector((0, 0, zg0_ + SINK - 0.2)); gr_.data.materials.append(mr_)

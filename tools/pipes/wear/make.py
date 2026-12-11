@@ -611,7 +611,7 @@ def clip_gate(parts, frames=5):
           # comparing with the fine skin mesh's own edges read every garment as over-stretched)
           sa, sb = SRC[p.name][E[ok, 0]], SRC[p.name][E[ok, 1]]; S0 = np.linalg.norm(PV0[sa] - PV0[sb], axis=1); okk = S0 > 5e-3
           rs = np.linalg.norm(PV[sa] - PV[sb], axis=1)[okk] / S0[okk]
-          if okk.any(): xs = max(xs, float(np.percentile(r[okk] / np.maximum(rs, 1e-3), 99)))
+          if okk.any(): xs = max(xs, float(np.percentile(r[okk] / np.maximum(rs, 1.0), 99)))   # skin that COMPRESSES (hunched shoulders) under cloth that keeps its length is not tearing: divide by max(skin, 1)
     per[nm] = {'poke': round(pk, 4), 'depth_p99_mm': round(dp * 1000, 1), 'stretch_p99': round(st, 3), 'skin_stretch_p99': round(sk, 3), 'excess_p99': round(xs, 3), 'squeezed': sq_n[0], 'body_fold': fold_n[0], 'hidden': hid_n[0], 'cover': round(covv, 4)}
   rest_pose()
   if os.environ.get('POKEDBG'):
