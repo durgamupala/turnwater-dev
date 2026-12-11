@@ -52,10 +52,11 @@ KEYS = [('hand_l', ('hand_l', 'hand.l', 'lefthand', 'l_hand', 'thumb_l', 'index_
         ('upperarm_l', ('upperarm_l', 'upper_arm.l', 'leftarm', 'clavicle_l', 'shoulder_l')), ('upperarm_r', ('upperarm_r', 'upper_arm.r', 'rightarm', 'clavicle_r', 'shoulder_r')),
         ('thigh_l', ('thigh_l', 'thigh.l', 'leftupleg')), ('thigh_r', ('thigh_r', 'thigh.r', 'rightupleg')),
         ('calf_l', ('calf_l', 'shin.l', 'leftleg', 'foot_l', 'ball_l', 'toe')), ('calf_r', ('calf_r', 'shin.r', 'rightleg', 'foot_r', 'ball_r')),
-        ('head', ('head', 'neck')), ('torso', ('spine', 'pelvis', 'hips', 'chest', 'root'))]
+        ('head', ('head', 'neck')), ('torso', ('spine', 'pelvis', 'hips', 'chest', 'root')),
+        ('leg_fl', ('leg_fl_', 'foot_fl')), ('leg_fr', ('leg_fr_', 'foot_fr')), ('leg_hl', ('leg_hl_', 'foot_hl')), ('leg_hr', ('leg_hr_', 'foot_hr')), ('tail', ('tail_',))]
 NEAR = {('hand_l', 'forearm_l'), ('hand_r', 'forearm_r'), ('forearm_l', 'upperarm_l'), ('forearm_r', 'upperarm_r'), ('upperarm_l', 'torso'), ('upperarm_r', 'torso'),
         ('thigh_l', 'torso'), ('thigh_r', 'torso'), ('thigh_l', 'calf_l'), ('thigh_r', 'calf_r'), ('head', 'torso'), ('upperarm_l', 'head'), ('upperarm_r', 'head'),
-        ('thigh_l', 'thigh_r')}   # inner thighs touch at the crotch by design; judged as a pair only below the crotch (see below)
+        ('thigh_l', 'thigh_r'), ('leg_fl', 'torso'), ('leg_fr', 'torso'), ('leg_hl', 'torso'), ('leg_hr', 'torso'), ('tail', 'torso')}   # inner thighs touch at the crotch by design; judged as a pair only below the crotch (see below)
 def region_of(name):
   n = name.lower()
   for r, ks in KEYS:
@@ -85,9 +86,17 @@ def inside(bvh, p):
 def top_arm(o):
   a = o.find_armature() if hasattr(o, 'find_armature') else None
   return a.name if a else None
+def sheet(o):
+  """mostly open geometry: > 30% of edges are boundary edges (a closed solid has none)"""
+  import bmesh as _bm
+  b = _bm.new(); b.from_mesh(o.data); _bm.ops.remove_doubles(b, verts=b.verts, dist=1e-5)   # glTF splits verts at UV seams
+  n = len(b.edges); bd = sum(1 for e in b.edges if e.is_boundary); b.free()
+  return n > 0 and bd / n > float(os.environ.get('PEN_SHEET', 0.3))
 bodies = {}
 for o in meshes:
-  if any(w in o.name.lower() for w in INNER) or 'hair' in o.name.lower() or 'straw' in o.name.lower(): continue   # hair and loose thatch stalks are thin cards, not solids
+  if any(w in o.name.lower() for w in INNER) or 'hair' in o.name.lower(): continue
+  if sheet(o): continue   # open sheets (thatch stalk cards, leaf cards, flat decals) enclose nothing: not solids. By geometry,
+                          # not by name (a 'straw' name skip would also have let a straw BED pass through a wall)
   k = top_arm(o) or o.name
   if k == o.name and skip(o): continue
   bodies.setdefault(k, []).append(o)
@@ -100,13 +109,20 @@ for k, os_ in bodies.items():
     n = len(o.data.vertices); R_.append(r if r is not None else np.full(n, -1)); F_ += [[v + off for v in p.vertices] for p in o.data.polygons]; off += n
   REGS[k] = np.concatenate(R_); RF[k] = {ib: [f for f in F_ if all(REGS[k][v] == ib for v in f)] for ib in range(len(KEYS))}
 print('PEN_BODIES', {k: [o.name for o in v] for k, v in bodies.items()}, 'skinned', list(REGS))
+def is_cutout(m):
+  if m is None: return False
+  if getattr(m, 'blend_method', 'OPAQUE') in ('CLIP', 'HASHED', 'BLEND'): return True
+  return bool(m.use_nodes and any(n.type == 'TEX_IMAGE' and n.outputs['Alpha'].links for n in m.node_tree.nodes))
 def frame_bodies():
   dg = bpy.context.evaluated_depsgraph_get(); out = {}
   for k, os_ in bodies.items():
     V = []; F = []
     for o in os_:
       e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(V)
-      V += [M @ v.co for v in me.vertices]; F += [[b + i for i in p.vertices] for p in me.polygons]; e.to_mesh_clear()
+      # alpha cut-out cards (leaves, grass, feathers on cards) are thin sheets, not solids: a fruit hanging among
+      # leaf cards read as 'inside the tree' by ray parity (nature, 11 Dec)
+      cut = {i for i, m in enumerate(o.data.materials) if is_cutout(m)}
+      V += [M @ v.co for v in me.vertices]; F += [[b + i for i in p.vertices] for p in me.polygons if p.material_index not in cut]; e.to_mesh_clear()
     out[k] = (V, F)
   return out
 names = [r for r, _ in KEYS]

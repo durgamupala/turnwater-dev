@@ -41,7 +41,21 @@ except Exception as e: rep['rules']['solids'] = {'verdict': 'ERROR', 'log': log[
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=G); sc = bpy.context.scene
 for o in sc.objects:
   if o.type == 'ARMATURE' and o.animation_data: o.animation_data.action = None
-sc.frame_set(0); dg = bpy.context.evaluated_depsgraph_get()
+POSE = 'rest'
+if KIND == 'figure':   # nobody stands in the bind (T) pose: judge rest + stable in an idle clip (people thread 11 Dec)
+  if MOTION:
+    b4 = set(sc.objects); bpy.ops.import_scene.gltf(filepath=MOTION)
+    for o in [o for o in sc.objects if o not in b4]: bpy.data.objects.remove(o)
+  idle = sorted([a for a in bpy.data.actions if 'idle' in a.name.lower()], key=lambda a: (a.name.lower() != 'idle_loop', 'loop' not in a.name.lower(), len(a.name)))
+  if idle:
+    for o in sc.objects:
+      if o.type == 'ARMATURE':
+        ad = o.animation_data_create(); ad.action = idle[0]
+        if hasattr(ad, 'action_suitable_slots') and ad.action_slot is None and len(ad.action_suitable_slots): ad.action_slot = ad.action_suitable_slots[0]
+    sc.frame_set(int(idle[0].frame_range[0])); POSE = idle[0].name
+  else: sc.frame_set(0)
+else: sc.frame_set(0)
+dg = bpy.context.evaluated_depsgraph_get(); rep['pose'] = POSE
 def lod0(o):
   while o:
     if '_LOD' in o.name: return o.name.rsplit('_LOD', 1)[1][:1] == '0'
@@ -56,6 +70,9 @@ for o in sc.objects:
   V += [(M @ v.co)[:] for v in me.vertices]; me.calc_loop_triangles(); T += [[b + i for i in t.vertices] for t in me.loop_triangles]; e.to_mesh_clear()
 V = np.array(V, np.float64); T = np.array(T)
 zmin = float(V[:, 2].min()); sink_ok = SINK + (float(extras.get('bedded_m', 0)) if isinstance(extras, dict) else 0)
+if sink_ok > SINK and rep['rules'].get('solids', {}).get('verdict') == 'FAIL':   # a declared bedded/planted foot is meant to be in the ground
+  hs_ = [h for h in pr.get('hits', []) if not (h.get('kind') == 'ground' and h.get('depth_m', 1) <= sink_ok + 0.005)]
+  rep['rules']['solids'] = {'verdict': 'FAIL' if hs_ else 'PASS', 'frames': pr['frames'], 'worst': hs_[:5], 'bedded_m': round(sink_ok - SINK, 3)}
 iss = []
 if zmin > FLOAT: iss.append('floats %.0f mm above the ground' % (zmin * 1000))
 if zmin < -sink_ok: iss.append('sunk %.0f mm into the ground' % (-zmin * 1000))
@@ -65,7 +82,7 @@ a_, b_, c_ = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; vol6 = np.einsum('ij,ij->i', a_
 if abs(vol6.sum()) > 1e-9 and abs(vol6.sum()) / (np.abs(vol6).sum() + 1e-12) > 0.5: com = ((a_ + b_ + c_) * vol6[:, None]).sum(0) / (4 * vol6.sum())
 else:
   ar = np.linalg.norm(np.cross(b_ - a_, c_ - a_), axis=1); com = ((a_ + b_ + c_) / 3 * ar[:, None]).sum(0) / ar.sum()
-foot = V[V[:, 2] < max(zmin, 0.0) + 0.01][:, :2]   # bedded parts (below ground) don't make the ground contact a point: everything down to ground level +1 cm bears
+foot = V[V[:, 2] < max(zmin, 0.0) + (0.03 if KIND == 'figure' else 0.01)][:, :2]   # figures: feet/hooves 1-2 cm apart in height (nature); bedded parts below ground don't shrink the contact to a point (buildings)
 def hull(P):
   P = sorted(set(map(tuple, np.round(P, 4))))
   if len(P) < 3: return P
@@ -87,11 +104,28 @@ if len(H) >= 3:
     d = float((c2 - p) @ -n_); dmin = min(dmin, d)
     if d < 0: inside = False
   tip = math.degrees(math.atan2(max(dmin, 0), max(com[2] - zmin, 1e-4)))
-  if not inside: iss.append('centre of mass lies outside its footprint: it would topple')
+  if float(extras.get('planted_m', 0) or 0) >= 0.3: pass   # a post set >= 0.3 m into the ground is held by the ground, not by its footprint
+  elif not inside: iss.append('centre of mass lies outside its footprint: it would topple')
   elif tip < TIP: iss.append('tips over at %.1f deg (< %.0f): balanced on an edge' % (tip, TIP))
   rep['rules']['stable'] = {'com': [round(x, 3) for x in com], 'tip_deg': round(tip, 1), 'footprint_pts': len(H), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
 else:
   rep['rules']['stable'] = {'com': [round(x, 3) for x in com], 'issues': ['touches the ground at a point or line only'], 'verdict': 'FAIL' if KIND != 'figure' else 'NOTE'}
+# held aloft (highward thread 11 Dec): a thing that floats by a checked physical cause (tw.held_by: 'buoyancy' =
+# vacuum-cell or gas lift that its pipeline's physics gate proved carries it with margin) is not judged as resting on
+# the ground: rest/stable become NOTE. Anything else that floats still FAILS.
+HB = extras.get('held_by') if isinstance(extras, dict) else None
+if HB in ('buoyancy',) and extras.get('held_by_checked'):
+  for k_ in ('rest', 'stable'):
+    if rep['rules'][k_]['verdict'] == 'FAIL': rep['rules'][k_]['verdict'] = 'NOTE'; rep['rules'][k_]['issues'] = ['held aloft by %s (%s)' % (HB, extras.get('held_by_checked'))] + rep['rules'][k_]['issues']
+# rooted plants (extras tw.rooted): roots, not the footprint, carry the moment (a 16 m oak 'touches the ground at a
+# point' and its crown overhangs the trunk); still fail an absurd lean: COM more than 25% of the height off the base
+if isinstance(extras, dict) and extras.get('rooted'):
+  # distance of the COM outside the base hull (a patch of several plants has a wide base; one trunk a point)
+  hh = max(float(V[:, 2].max() - zmin), 1e-3)
+  if len(H) >= 3: off = max(0.0, -dmin)
+  else: off = float(np.linalg.norm(com[:2] - foot.mean(0))) if len(foot) else 0.0
+  rep['rules']['stable'] = {'rooted': True, 'com': [round(x, 3) for x in com], 'com_outside_base_m': round(off, 3), 'issues': ['leans: centre of mass %.2f m outside the base (> 25%% of the height)' % off] if off > 0.25 * hh else [],
+                            'verdict': 'FAIL' if off > 0.25 * hh else 'PASS'}
 # --- buildings and containers reuse their own gates
 multi = any(isinstance(json.loads(o['tw']) if isinstance(o.get('tw'), str) else o.get('tw'), dict) and 'storeys' in (json.loads(o['tw']) if isinstance(o['tw'], str) else o['tw']) for o in sc.objects if o.get('tw'))
 if KIND == 'building' and multi:   # plan-built houses (buildings/house.py): building_gate walks every storey with every door open, climbs stairs, swings every leaf

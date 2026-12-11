@@ -19,12 +19,13 @@ Owner rules this pipeline is built on (11 Dec):
             |  physics_gate.py: complete build + working physics, every claim recomputed
             v
     build.py (Blender): parts, fasteners, scanned materials (looks.json) -> <id>.glb (+ low_spec)
-            |  run.sh: sheen, patches, use_gate (item checklist)
+            |  build.py drills real holes and sockets (boolean) where joinery passes through, liquids pushed aside
+            |  run.sh: sheen, patches, world (qa/world_rules.py: solids, rest, stable, contain), use_gate (item checklist)
             v  pod (next): field shot, material-vs-real-photo bar, colour, top, paste
     verdict.json
 
     tools/pipes/minds/run.sh WORLD.json|designs OUT      (BLENDER=blender or a python with bpy; PREVIEW=1)
-    python3 tools/pipes/minds/tests.py                  (44 cases: broken builds the gate must fail, good ones it must pass)
+    python3 tools/pipes/minds/tests.py                  (45 cases: broken builds the gate must fail, good ones it must pass)
     python3 tools/pipes/minds/dimensions.py --png sw.png (rules and looks of each other dimension)
     BPY_PYTHON tools/pipes/minds/dim_render.py OUT       (each dimension's light rendered at noon and sunset, colours gated)
 
@@ -33,7 +34,7 @@ Owner rules this pipeline is built on (11 Dec):
 | Check | How |
 |---|---|
 | stuff exists | every material is in the engines' data (matter.json, open_invention.json, engine_data/extra.json with sources) |
-| parts touch | signed distance fields of every shape; joined parts must touch; solid-through-solid only where joined (liquids excepted) |
+| parts touch | signed distance fields of every shape; joined parts must touch; solid-through-solid only where joinery cuts a hole or socket (pin, bolt, rivet, peg, hinge, press, thread, wedge, mortar, fused); tied/glued/soldered/resting parts may not sink > 3 mm into each other (liquids excepted) |
 | fasteners fit | pins, bolts, rivets, pegs, hinges: long enough for the stuff they pass through (+ nut), grip >= 1.5 d, do not break out of the edge; lashings are cord/thong/soft wire |
 | bonds are real | solder only metal-to-metal and melting well below the parts; welds one metal to itself; glue must bind |
 | one assembly | everything held by a joint or resting (touch below its centre); no floating parts |
