@@ -81,6 +81,14 @@ def soften(src_mat, k=0.4, tint=(1, 1, 1)):
       im = n.image.copy(); im.name = n.image.name + '_soft'; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
       mu = px[:, :3].mean(0); px[:, :3] = np.clip((mu + (px[:, :3] - mu) * k) * np.array(tint, np.float32), 0, 1); im.pixels[:] = px.ravel(); im.pack(); n.image = im
   return m
+def grade(src_mat, sat=1.0, tint=(1, 1, 1)):
+  """copy of a material with its colour texture desaturated about its own luma and tinted (keeps the speckle contrast)"""
+  m = src_mat.copy(); m.name = src_mat.name + '_g'
+  for n in m.node_tree.nodes:
+    if n.type == 'TEX_IMAGE' and n.image and n.image.colorspace_settings.name == 'sRGB':
+      im = n.image.copy(); im.name = n.image.name + '_g'; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
+      l_ = px[:, :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32); px[:, :3] = np.clip((l_[:, None] + (px[:, :3] - l_[:, None]) * sat) * np.array(tint, np.float32), 0, 1); im.pixels[:] = px.ravel(); im.pack(); n.image = im
+  return m
 def stick(L, r0, bark, grain, bend=0.06, seg=10, rings=None):
   """a gathered dead branch: tapered, gently bent tube with bark-scan sides and pale cut/broken ends"""
   rings = rings or max(6, int(L / 0.05)); bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')
@@ -268,9 +276,9 @@ elif RECIPE in ('hand_axe', 'quern'):
     Hq = Hq * 1.6                                    # real saddle querns are thick blocks, not discs
     slab = blob('slab', (Lq, Wq, Hq * 0.95), 6, 0.09, flat_bottom=0.15)
     # dressed by splitting: 5-8 flat break faces around the sides (each a plane; vertices beyond it moved onto it)
-    for k_ in range(rnd.randint(5, 8)):
-      a_ = rnd.uniform(0, 2 * math.pi); nrm_ = Vector((math.cos(a_), math.sin(a_), rnd.uniform(-0.3, 0.08))).normalized()
-      ext = max(v.co.dot(nrm_) for v in slab.data.vertices); d_ = ext * rnd.uniform(0.78, 0.9)
+    for k_ in range(rnd.randint(8, 12)):   # props24 still read blobby: more, deeper break faces
+      a_ = rnd.uniform(0, 2 * math.pi); nrm_ = Vector((math.cos(a_), math.sin(a_), rnd.uniform(-0.3, 0.25))).normalized()
+      ext = max(v.co.dot(nrm_) for v in slab.data.vertices); d_ = ext * rnd.uniform(0.72, 0.86)
       for v in slab.data.vertices:
         e_ = v.co.dot(nrm_) - d_
         if e_ > 0: v.co -= nrm_ * e_ * rnd.uniform(0.97, 1.0)
@@ -283,11 +291,11 @@ elif RECIPE in ('hand_axe', 'quern'):
     # sides and rim, never on the worn grinding surface; detail is gated now (photo_ref centre_detail)
     for v in slab.data.vertices:
       v.co += v.normal * (_nz.noise(v.co * 90 + Vector((SEED, 3, 1))) * 0.0025 + _nz.noise(v.co * 25 + Vector((1, SEED, 5))) * 0.004)
-    stone = pbr('quernstone', os.environ.get('QUERN_STONE', 'rock_04'), '2k'); lich = pbr('quernlichen', 'mossy_rock', '2k')
+    stone = grade(pbr('quernstone', os.environ.get('QUERN_STONE', 'rock_04'), '2k'), 0.45, (1.0, 0.94, 0.93)); lich = grade(pbr('quernlichen', 'mossy_rock', '2k'), 0.3, (0.95, 0.97, 0.9))   # props24: rock_04 read yellow, lichen painted-green; real querns are grey-pink granite with pale crusts
     slab.data.materials.append(stone); slab.data.materials.append(lich)
     for f in slab.data.polygons:
       c_ = f.center; u = c_.x / (Lq / 2); w = c_.y / (Wq / 2); worn = c_.z > 0 and (1 - u * u * 0.8 - (w / 0.85) ** 2) > 0.05
-      if not worn and _nz.noise(c_ * 9 + Vector((SEED, 7, 2))) + 0.5 * _nz.noise(c_ * 30 + Vector((2, SEED, 9))) > 0.25: f.material_index = 1
+      if not worn and _nz.noise(c_ * 9 + Vector((SEED, 7, 2))) + 0.5 * _nz.noise(c_ * 30 + Vector((2, SEED, 9))) > 0.5: f.material_index = 1
     uv_scale(slab, 2.2); drop(slab, -0.015)   # granite grain at real size, not a smeared wash
     parts.append(slab); bpy.context.view_layer.update()
     zc = max((v.co.z + slab.location.z for v in slab.data.vertices if abs(v.co.x) < 0.03 and abs(v.co.y) < 0.03 and v.co.z > 0), default=Hq * 0.7)
