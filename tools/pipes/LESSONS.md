@@ -390,3 +390,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   ceiling curve at the top of the door): taper it toward the far end. A stripe or trim laid across a shut line must be
   cut at the line and the door must carry its own piece. A part whose face ends exactly on another's end cap
   (an exhaust disc on a nacelle) is a coplanar pair: set it 5 mm in.
+
+## Albedo gate on the shipped glb (minds, 12 Dec)
+- tools/pipes/minds/albedo_gate.py reads every non-metal base-colour texture inside a .glb. It FAILs when half or more of the texels are brighter than linear 0.3 (wood, clay, stone, rust, cord: 0.05-0.25). Lime, chalk, salt, snow, glass, sand and wax are allowed by name.
+- Why: the patches gate reads only graded tex/*_d.png files, so a raw scan used straight as colour never reaches it (the white-paint rust). It caught that glb (57%) and passes all current builds.
+- Any pipeline can call `python3 minds/albedo_gate.py item.glb`. minds/run.sh records 'albedo' and makes use_gate FAIL with it.
