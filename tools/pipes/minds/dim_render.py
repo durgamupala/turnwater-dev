@@ -52,7 +52,7 @@ def scene(sun_rgb, sky_rgb, elev_deg, sun_scale):
   card = bpy.context.object; card.data.materials.append(mat('card', A_CARD)); card.name = 'card'
   bpy.ops.mesh.primitive_uv_sphere_add(radius=0.25, location=(1.0, 0.3, 0.25)); bpy.context.object.data.materials.append(mat('ball', A_BALL))
   bpy.ops.mesh.primitive_cylinder_add(radius=0.03, depth=1.75, location=(-1.0, 0.3, 0.875)); bpy.context.object.data.materials.append(mat('post', A_CARD))
-  cd = bpy.data.cameras.new('cam'); cd.lens = 28; cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam); sc.camera = cam
+  cd = bpy.data.cameras.new('cam'); cd.lens = 28; cd.clip_start = 0.05; cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam); sc.camera = cam
   cam.location = (0, -4.2, 0.75); cam.rotation_euler = (math.radians(90), 0, 0)   # card centred, horizon mid-frame
   return sky, sun, L_sky
 
@@ -131,7 +131,7 @@ def haze_test(x):
       off = (k - 0.5) * 1.05 * size
       cx, cy = d * math.sin(yaw) + off * math.cos(yaw), d * math.cos(yaw) - off * math.sin(yaw)
       o = card('c%d%d' % (i, k), (cx, cy, 0), size, glow); o.rotation_euler[2] = -yaw; objs[(i, k)] = o
-  cd = bpy.data.cameras.new('cam'); cd.lens = 35; cd.clip_end = 2e5; cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam)
+  cd = bpy.data.cameras.new('cam'); cd.lens = 35; cd.clip_start = 0.1; cd.clip_end = 2e5; cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam)
   sc.camera = cam; cam.rotation_euler = (math.radians(90), 0, 0)
   px = render(os.path.join(OUT, '%s_haze.exr' % x['id'])); H, W, _ = px.shape
   out = []
@@ -175,7 +175,7 @@ def falloff_test(x):
     o = bpy.context.object; m = bpy.data.materials.new('c%d' % i); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = (0.5, 0.5, 0.5, 1); b.inputs['Roughness'].default_value = 1.0; b.inputs['Specular IOR Level'].default_value = 0.0
     o.data.materials.append(m); objs.append((d, o))
-  cd = bpy.data.cameras.new('cam'); cd.lens = 18; cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam); sc.camera = cam
+  cd = bpy.data.cameras.new('cam'); cd.lens = 18; cd.clip_start = 0.05; cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam); sc.camera = cam
   cam.location = (0, -0.3, 1.0); cam.rotation_euler = (math.radians(90), 0, 0)
   px = render(os.path.join(OUT, '%s_falloff.exr' % x['id'])); H, W, _ = px.shape
   from bpy_extras.object_utils import world_to_camera_view
