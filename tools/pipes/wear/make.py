@@ -997,7 +997,7 @@ def build_shell(R):
   if os.environ.get('STAGE') in ('shell', 'push'): R['thickness'] = 0.0001
   sd = g.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = R.get('thickness', 0.003); sd.offset = 1.0; sd.use_rim = True
   sel([g]); bpy.ops.object.modifier_apply(modifier='sd'); bpy.ops.object.shade_smooth()
-  if R.get('sole'): add_sole(g, R['sole'])
+  if R.get('sole'): (add_outsole if R['sole'].get('mode') == 'outsole' else add_sole)(g, R['sole'])
   if R.get('tie'): FURS.extend(add_tie(g, R['tie']))
   adopt(g); g['tw_soft'] = True; g['tw_thick'] = R.get('thickness', 0.003)
   FURS.extend(add_fur(g, R))
@@ -1042,6 +1042,58 @@ def add_tie(g, T):
     dt.vert_mapping = 'NEAREST'; dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
     sel([o]); bpy.ops.object.modifier_apply(modifier='dt'); bpy.ops.object.shade_smooth(); adopt(o); outs.append(o)
   return outs
+
+def add_outsole(g, S):
+  """footwear OUTSOLE as its own clean part (S.mode == 'outsole'): each foot's footprint (shoe points within 2 cm of
+  the bottom, 2D convex hull, Chaikin-rounded, out by S.welt) extruded from S.rise above the upper's bottom down to
+  S.mm below it (+ S.heel_mm under the heel), toe spring S.spring_mm over the front 15%, edges bevelled. The old
+  path (extruding the upper's down-facing voxel faces) gave a crumpled, torn-looking rim under every shoe (12 Dec)."""
+  W = g.matrix_world; P = np.array([W @ v.co for v in g.data.vertices]); zmin = float(P[:, 2].min())
+  T = S.get('mm', 12) / 1000; Hh = S.get('heel_mm', 0) / 1000; rise = S.get('rise_mm', 6) / 1000; welt = S.get('welt_mm', 2) / 1000
+  spring = S.get('spring_mm', 6) / 1000; bev = S.get('bevel_mm', 2) / 1000
+  low = P[P[:, 2] < zmin + 0.02]; objs = []
+  for side in (-1, 1):
+    Q = low[np.sign(low[:, 0]) == side][:, :2]
+    if len(Q) < 10: continue
+    pts = sorted(set(map(tuple, np.round(Q, 4))))
+    def cr(o, a_, b_): return (a_[0] - o[0]) * (b_[1] - o[1]) - (a_[1] - o[1]) * (b_[0] - o[0])
+    lo_, up_ = [], []
+    for p in pts:
+      while len(lo_) >= 2 and cr(lo_[-2], lo_[-1], p) <= 0: lo_.pop()
+      lo_.append(p)
+    for p in reversed(pts):
+      while len(up_) >= 2 and cr(up_[-2], up_[-1], p) <= 0: up_.pop()
+      up_.append(p)
+    hull = np.array(lo_[:-1] + up_[:-1])
+    for _ in range(3):   # Chaikin: rounded toe and heel
+      nx = np.roll(hull, -1, 0); hull = np.concatenate([0.75 * hull + 0.25 * nx, 0.25 * hull + 0.75 * nx], 1).reshape(-1, 2)
+    c = hull.mean(0); d = hull - c; hull = c + d * (1 + welt / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-4))
+    ymin, ymax = hull[:, 1].min(), hull[:, 1].max(); Lf = ymax - ymin
+    bm = bmesh.new(); vs = [bm.verts.new((x, y, zmin + rise)) for x, y in hull]; top = bm.faces.new(vs)
+    r = bmesh.ops.extrude_face_region(bm, geom=[top]); nv = [e for e in r['geom'] if isinstance(e, bmesh.types.BMVert)]
+    for v in nv:
+      heel = min(1.0, max(0.0, (v.co.y - (ymin + 0.65 * Lf)) / (0.35 * Lf)))   # +Y = back of the foot
+      toe = min(1.0, max(0.0, ((ymin + 0.15 * Lf) - v.co.y) / (0.15 * Lf)))
+      v.co.z = zmin - T - Hh * heel + spring * toe * toe
+    for v in vs:
+      toe = min(1.0, max(0.0, ((ymin + 0.15 * Lf) - v.co.y) / (0.15 * Lf))); v.co.z += spring * toe * toe
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new('outsole'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(g.name + '_sole', me); sc.collection.objects.link(o)
+    if bev > 0:
+      b_ = o.modifiers.new('b', 'BEVEL'); b_.width = bev; b_.segments = 3; b_.limit_method = 'ANGLE'
+    sb = o.modifiers.new('s', 'SUBSURF'); sb.levels = 1; sb.render_levels = 1
+    sel([o]); bpy.ops.object.modifier_apply(modifier='b') if bev > 0 else None; bpy.ops.object.modifier_apply(modifier='s'); bpy.ops.object.shade_smooth()
+    objs.append(o)
+  if not objs: return
+  sel(objs, objs[0]); bpy.ops.object.join(); o = bpy.context.view_layer.objects.active
+  bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.cube_project(cube_size=0.3); bpy.ops.object.mode_set(mode='OBJECT')
+  o.data.materials.append(plain_mat('sole_' + S.get('name', 'rubber'), tuple(S.get('col', (0.05, 0.05, 0.05))), S.get('rough', 0.75), 0.25))
+  for vg in g.vertex_groups: o.vertex_groups.new(name=vg.name)
+  dt = o.modifiers.new('dt', 'DATA_TRANSFER'); dt.object = g; dt.use_vert_data = True; dt.data_types_verts = {'VGROUP_WEIGHTS'}
+  dt.vert_mapping = 'NEAREST'; dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
+  sel([o]); bpy.ops.object.modifier_apply(modifier='dt')
+  # one part with the upper (same weights at the bottom): joined, so every gate and the export treat it as the shoe
+  sel([g, o], g); bpy.ops.object.join()
 
 def add_sole(g, S):
   """footwear sole: the down-facing part of the shoe under the foot pushed down to a flat tread S.mm thick (heel
