@@ -3,3 +3,4 @@ humcov1@p40: python3 $SRC/tools/pipes/humans/scan/covers.py /workspace/results/h
 humans2@p40: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans2 --tex 2048
 humans3@p42: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
 humans3b@p42: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
+humans3c: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
