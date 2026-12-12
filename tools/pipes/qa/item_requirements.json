@@ -34,6 +34,8 @@
   "footbridge": {"uses": ["walk", "hold", "look", "step"], "features": ["light", "walk_surface"], "note": "Highward footbridge span (highward/): walk, hold the handrail, look down through the glass floor"},
   "paper_glider": {"uses": ["hold", "throw"], "features": ["keel_grip"], "note": "Ira's paper glider (highward/)"},
   "invention": {"note": "World Clock inventions and devices (minds pipeline, 11 Dec): judged by physics, never by resemblance; any of their own ways of use", "uses_any": ["strike", "blow", "look", "listen", "turn", "switch", "read", "write", "connect", "light", "climb", "hold", "carry", "pour", "store", "wear", "play", "send", "receive"]},
+  "standing_stone": {"uses": ["touch", "lean", "watch"], "note": "Era I standing stone (buildings/stones.py): touch the worn face, lean on it, watch the land from it; world rule planted checks the socket"},
+  "stone_circle": {"uses": ["enter", "walk", "gather", "watch", "touch", "lean", "sit"], "note": "Era I stone circle (buildings/stones.py): enter by the passage, walk the worn ring, gather at the centre, watch the year-turn sunrise through the portals"},
   "_default": {
    "uses_any": [
     "sit",
