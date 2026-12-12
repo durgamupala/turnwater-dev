@@ -13,7 +13,7 @@
   "cartoon"
  ],
  "photo": {
-  "query": "motorway concrete median barrier guardrail | empty highway asphalt lanes",
+  "query": "motorway concrete median barrier guardrail | empty highway asphalt lanes | oil:Freeway",
   "control_query": "asphalt road",
   "control_scan": "modular_wooden_pier",
   "cam_elev": 8

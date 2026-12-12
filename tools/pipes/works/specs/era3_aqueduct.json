@@ -13,7 +13,7 @@
   "brand"
  ],
  "photo": {
-  "query": "roman aqueduct arches | stone aqueduct bridge",
+  "query": "roman aqueduct arches | stone aqueduct bridge | oil:Aqueduct",
   "control_query": "old stone wall",
   "control_scan": "modular_wooden_pier",
   "cam_elev": 14

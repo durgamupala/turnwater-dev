@@ -12,7 +12,7 @@
   "vehicles"
  ],
  "photo": {
-  "query": "above ground oil pipeline supports | pipeline block valve station",
+  "query": "above ground oil pipeline supports | pipeline block valve station | oil:Pipeline transport",
   "control_query": "steel pipe",
   "control_scan": "modular_electricity_poles",
   "cam_elev": 12

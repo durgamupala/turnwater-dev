@@ -13,7 +13,7 @@
   "text"
  ],
  "photo": {
-  "query": "railway track ballast sleepers | railroad track wooden ties",
+  "query": "railway track ballast sleepers | railroad track wooden ties | oil:Railway",
   "control_query": "railway track",
   "control_scan": "wooden_ladder"
  },

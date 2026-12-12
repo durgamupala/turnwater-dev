@@ -13,7 +13,7 @@
   "a garden ornament"
  ],
  "photo": {
-  "query": "dry stone wall stile | drystone wall field",
+  "query": "dry stone wall stile | drystone wall field | oil:Stone wall",
   "control_query": "stone fire pit ring",
   "control_scan": "stone_fire_pit"
  },

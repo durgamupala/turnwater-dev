@@ -13,7 +13,7 @@
   "a pavilion"
  ],
  "photo": {
-  "query": "wooden jetty piles | old wooden pier harbour",
+  "query": "wooden jetty piles | old wooden pier harbour | oil:Pier",
   "control_query": "wooden pier",
   "control_scan": "modular_wooden_pier"
  },

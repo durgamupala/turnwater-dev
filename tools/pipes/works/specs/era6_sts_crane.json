@@ -13,7 +13,7 @@
   "cartoon"
  ],
  "photo": {
-  "query": "ship to shore container crane | quay crane port",
+  "query": "ship to shore container crane | quay crane port | oil:Crane (machine)",
   "control_query": "port crane",
   "control_scan": "overhead_crane",
   "cam_elev": 10

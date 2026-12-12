@@ -12,7 +12,7 @@
   "vehicles"
  ],
  "photo": {
-  "query": "satellite ground station dish antenna | parabolic antenna tracking station",
+  "query": "satellite ground station dish antenna | parabolic antenna tracking station | oil:Radio telescope",
   "control_query": "radio telescope dish",
   "control_scan": "modular_electricity_poles",
   "cam_elev": 14
@@ -51,7 +51,7 @@
   "surface_rms_mm": 0.5,
   "probe_tx_w": 100,
   "probe_gain_dbi": 42,
-  "probe_dist_m": 1.5e11,
+  "probe_dist_m": 150000000000.0,
   "system_temp_k": 40,
   "ebn0_req_db": 2.5,
   "min_rate_bps": 100000,

@@ -14,7 +14,7 @@
   "cartoon"
  ],
  "photo": {
-  "query": "victorian railway platform canopy | heritage railway station platform",
+  "query": "victorian railway platform canopy | heritage railway station platform | oil:Train station",
   "control_query": "railway platform",
   "control_scan": "modular_wooden_pier",
   "cam_elev": 8

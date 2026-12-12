@@ -13,7 +13,7 @@
   "paint"
  ],
  "photo": {
-  "query": "log bridge | log footbridge",
+  "query": "log bridge | log footbridge | oil:Beam bridge",
   "control_query": "fallen tree trunk",
   "control_scan": "dead_tree_trunk"
  },
@@ -44,7 +44,11 @@
    "size": 0.12,
    "mass": 0.35
   },
-  "weather": ["wood_wet", "grey=0.2", "grime=0.4"]
+  "weather": [
+   "wood_wet",
+   "grey=0.2",
+   "grime=0.4"
+  ]
  },
  "engine": {
   "need": "crossing",

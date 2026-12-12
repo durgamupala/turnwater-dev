@@ -13,7 +13,7 @@
   "cartoon"
  ],
  "photo": {
-  "query": "launch tower launch pad | rocket service structure",
+  "query": "launch tower launch pad | rocket service structure | nasa:launch pad tower",
   "control_query": "lattice tower",
   "control_scan": "modular_electricity_poles",
   "cam_elev": 10

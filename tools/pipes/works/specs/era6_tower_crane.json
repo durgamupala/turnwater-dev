@@ -11,7 +11,7 @@
   "company name"
  ],
  "photo": {
-  "query": "tower crane construction site | lattice tower crane",
+  "query": "tower crane construction site | lattice tower crane | oil:Crane (machine)",
   "control_query": "steel lattice tower",
   "control_scan": "overhead_crane",
   "cam_elev": 8

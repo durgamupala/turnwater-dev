@@ -12,7 +12,7 @@
   "paint"
  ],
  "photo": {
-  "query": "potter's kick wheel | kick wheel pottery",
+  "query": "potter's kick wheel | kick wheel pottery | oil:Potter's wheel",
   "control_query": "spinning wheel",
   "control_scan": "spinning_wheel_01"
  },
@@ -81,7 +81,10 @@
     ]
    }
   ],
-  "weather": ["wood", "grey=0"]
+  "weather": [
+   "wood",
+   "grey=0"
+  ]
  },
  "engine": {
   "need": "making",

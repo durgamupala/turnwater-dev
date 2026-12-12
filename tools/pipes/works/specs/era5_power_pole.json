@@ -13,7 +13,7 @@
   "text"
  ],
  "photo": {
-  "query": "wooden utility pole insulators | old wooden telegraph pole crossarm",
+  "query": "wooden utility pole insulators | old wooden telegraph pole crossarm | oil:Overhead power line",
   "control_query": "wooden power pole",
   "control_scan": "modular_electricity_poles"
  },

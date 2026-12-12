@@ -12,7 +12,7 @@
   "bricks"
  ],
  "photo": {
-  "query": "granite setts street | cobbled street kerb pavement",
+  "query": "granite setts street | cobbled street kerb pavement | oil:Cobblestone",
   "control_query": "stone fire pit ring",
   "control_scan": "stone_fire_pit"
  },

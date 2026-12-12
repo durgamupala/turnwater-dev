@@ -13,7 +13,7 @@
   "paint"
  ],
  "photo": {
-  "query": "reconstruction ancient forge bellows | bronze age smithing hearth",
+  "query": "reconstruction ancient forge bellows | bronze age smithing hearth | oil:Forge",
   "control_query": "stone fire pit ring",
   "control_scan": "stone_fire_pit"
  },

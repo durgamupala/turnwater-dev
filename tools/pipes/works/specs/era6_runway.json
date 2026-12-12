@@ -13,7 +13,7 @@
   "cartoon"
  ],
  "photo": {
-  "query": "runway concrete edge lights | airport runway surface",
+  "query": "runway concrete edge lights | airport runway surface | oil:Runway (aviation)",
   "control_query": "concrete pavement",
   "control_scan": "modular_wooden_pier",
   "cam_elev": 8

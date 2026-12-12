@@ -12,7 +12,7 @@
   "brand"
  ],
  "photo": {
-  "query": "old harbour quay wall stone | stone quay bollard",
+  "query": "old harbour quay wall stone | stone quay bollard | oil:Harbor",
   "control_query": "old stone wall",
   "control_scan": "modular_wooden_pier",
   "cam_elev": 10
