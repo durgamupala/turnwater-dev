@@ -32,6 +32,8 @@ cases = [  # (name, materials, albedo, expected rule or None for clean)
   ('plastic at glTF default is clean', [{'name': 'console plastic', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.5}}], (0.2, 0.2, 0.2), None),
   ('juice is not ice', [{'name': 'juice carton board', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}}], (0.3, 0.2, 0.1), 'spec'),
   ('glass print is glass', [{'name': 'door glass graphite print', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.05}}], (0.2, 0.2, 0.2), None),
+  ('rubber overmould is not hard plastic', [{'name': 'torch rubber plastic', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}, 'extensions': {'KHR_materials_specular': {'specularFactor': 0.8}}}], (0.05, 0.05, 0.05), 'spec'),
+  ('water bottle label is paper', [{'name': 'water label print', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}}], (0.5, 0.5, 0.5), 'spec'),
 ]
 for name, mats, rgb, want in cases:
   v, out = G.audit(glb(mats, rgb)); rules = {o['rule'] for o in out}
