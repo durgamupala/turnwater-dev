@@ -225,6 +225,16 @@ def fastener(j, parts, root):
     span = float((P.hi - P.lo) @ np.abs(ax)) / 2; half = wr / 2 * d * 1.05   # keep the whole binding on the part (never below the ground)
     if span > half: t0 = min(max(t0, -span + half), span - half)
     c0 = P.at + ax * t0
+    if P.kind == 'rod_path':   # a rod laid along points: bind round the segment nearest the joint (12 Dec: wraps sat at the
+      # origin, hidden inside whatever stood there, for every brace, guy and thong given in absolute points)
+      pts = S.path_points(P.kind, P.d) @ P.R.T + P.at; best = None
+      for i_ in range(len(pts) - 1):
+        a_, b_ = pts[i_], pts[i_ + 1]; L_ = float(np.linalg.norm(b_ - a_))
+        if L_ < 1e-9: continue
+        u_ = (b_ - a_) / L_; t_ = min(max(float((at - a_) @ u_), half), max(half, L_ - half))
+        q_ = a_ + u_ * t_; dd_ = float(np.linalg.norm(at - q_))
+        if best is None or dd_ < best[0]: best = (dd_, u_, q_)
+      if best is not None: ax, c0 = best[1], best[2]
     for i in range(wr):
       bm = bmesh.new(); seg = 24; R2 = r
       vs = []

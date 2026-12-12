@@ -79,6 +79,9 @@ json.dump({'pairs': {k: {'share': round(v[0], 4), 'worst': v[1]} for k, v in res
 print('OUTFIT_LAYERS', 'FAIL' if bad else 'PASS', len(bad), flush=True)
 # sheet
 sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SHEET_SPP', '24')); sc.cycles.use_denoising = True
+try:   # GPU for real on pods (hukg42 qa/cycles_gpu.py: logs CYCLES_DEVICE; the sheets ran on CPU before, 12 Dec)
+  sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)
+except ImportError: print('CYCLES_DEVICE CPU (qa/cycles_gpu.py missing)')
 sc.render.resolution_x, sc.render.resolution_y = 520, 760
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.3, 0.3, 0.3, 1)
 s = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); sc.collection.objects.link(s); s.data.energy = 3.5; s.rotation_euler = (math.radians(50), 0, math.radians(-30))

@@ -69,7 +69,7 @@ def _lod_of(o):
   return None
 for o in obs:   # keep the wanted LOD and what hangs under it (modelled contents, plugs, lids: 12 Dec, grain in the pot vanished)
   if HASLOD and o.type == 'MESH' and _lod_of(o) != os.environ.get('LOD', '0'): bpy.data.objects.remove(o)
-ms = [o for o in bpy.data.objects if o.type == 'MESH']
+ms = [o for o in bpy.data.objects if o.type == 'MESH' and not o.get('tw_ground')]   # tw_ground: ground dressing shipped with a building (trodden path): rendered, never framed
 pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
 lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
 size = max(dims)
@@ -313,7 +313,7 @@ cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
 from bpy_extras.object_utils import world_to_camera_view as w2c
 FILL = float(os.environ.get('FILL', '0.86')); bpy.context.view_layer.update()
 if BUILDING and 'FILL' not in os.environ: FILL = 0.62 if not os.environ.get('BACKPLATE') else 0.85   # real photos of houses fill the frame     # buildings are photographed with their setting around them
-ms = [o for o in bpy.data.objects if o.type == 'MESH' and o != g and not o.get('tw_aux')]   # helpers (contact decal) never count as the subject
+ms = [o for o in bpy.data.objects if o.type == 'MESH' and o != g and not o.get('tw_aux') and not o.get('tw_ground')]   # helpers (contact decal) never count as the subject
 P3 = [o.matrix_world @ v.co for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 4000)]]
 for it in range(7):
   bpy.context.view_layer.update(); q = [w2c(sc, cam, p_) for p_ in P3]

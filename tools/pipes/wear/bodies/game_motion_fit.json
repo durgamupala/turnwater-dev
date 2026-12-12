@@ -140,16 +140,16 @@
     "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0143,
-    "pair": "upper_r in thigh_r",
+    "worst_depth_m": 0.0103,
+    "pair": "fore_l in shin_l",
     "bad_frames": 0,
     "frames_tested": 97,
     "fps_tested": 60.0,
     "verdict": "PASS"
    },
    "elder": {
-    "worst_depth_m": 0.0149,
-    "pair": "thigh_r in upper_r",
+    "worst_depth_m": 0.0099,
+    "pair": "fore_r in thigh_r",
     "bad_frames": 0,
     "frames_tested": 97,
     "fps_tested": 60.0,
@@ -527,20 +527,20 @@
     "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0213,
-    "pair": "upper_l in thigh_l",
-    "bad_frames": 8,
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
     "frames_tested": 251,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
    },
    "elder": {
-    "worst_depth_m": 0.0171,
-    "pair": "upper_l in thigh_l",
-    "bad_frames": 10,
+    "worst_depth_m": 0.004,
+    "pair": "body in ground",
+    "bad_frames": 0,
     "frames_tested": 251,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
    }
   },
   "solids": {
@@ -671,8 +671,8 @@
     "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0131,
-    "pair": "upper_l in thigh_l",
+    "worst_depth_m": 0.0,
+    "pair": null,
     "bad_frames": 0,
     "frames_tested": 33,
     "fps_tested": 60.0,
@@ -738,15 +738,15 @@
   },
   "self_hit_60fps": {
    "ama": {
-    "worst_depth_m": 0.0071,
-    "pair": "fore_l in fore_r",
+    "worst_depth_m": 0.0052,
+    "pair": "body in ground",
     "bad_frames": 0,
     "frames_tested": 97,
     "fps_tested": 60.0,
     "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0129,
+    "worst_depth_m": 0.0102,
     "pair": "fore_r in upper_l",
     "bad_frames": 0,
     "frames_tested": 97,
@@ -803,7 +803,8 @@
     "ramp_frames": 6.0,
     "tool": "humans/qa/solids_fix.py"
    }
-  }
+  },
+  "fix_note": "12 Dec: constant upperarm_l twist -5 deg about the bone axis (walker forearm 5.1 cm into right upper arm); 43/43 clean on ama, walker, elder at 60 fps"
  },
  "Idle_Lantern_Loop": {
   "self_hit": {
@@ -1450,8 +1451,8 @@
     "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0134,
-    "pair": "upper_l in thigh_l",
+    "worst_depth_m": 0.0,
+    "pair": null,
     "bad_frames": 0,
     "frames_tested": 49,
     "fps_tested": 60.0,

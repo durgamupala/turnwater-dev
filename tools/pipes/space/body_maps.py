@@ -268,7 +268,9 @@ def build(name, W=4096):
     # the buried, broken pre-mare ground: lobes, bays, islands. Fractal ground under the lava sets the shore.
     score = score + 0.3 * relief * fbm((H, W), 2.3, rng).astype(np.float32)
     # lava stays inside basins and spills only a little past their rims (round seas, not one continental flood)
-    pool = inb > 0.05
+    # owner gap sheet 12 Dec: one continent-sized dark blob; real seas are separate round basins joined by narrow straits,
+    # so the lava stays well inside the basins (rim spill only where the ground outside is lower)
+    pool = inb > 0.35
     hn = np.where(pool, score, np.inf); w = np.cos(b.lat)[:, None] * np.ones((1, W))
     from scipy import ndimage
     order = np.argsort(hn, axis=None); cw = np.cumsum(w.ravel()[order]); tot = (w * near).sum()
@@ -377,7 +379,7 @@ def build(name, W=4096):
     if not big_ and not lo_r <= D <= hi_r: continue
     # big_: air and dust wipe rays fast, so only airless rock keeps great ray systems
     if big_: D = float(b.R * rng.uniform(0.035, 0.05))   # a few great young ray systems dominate every real full-moon photo (space1 p41)
-    ll = (float(rng.uniform(-0.9, 0.9)), float(rng.uniform(-1.1, 1.1))) if big_ and i < 2 and p.get('tidally_locked') else (None, None)   # two of them on the face seen from Veyra
+    ll = (float(rng.uniform(-0.6, 0.6)), float(rng.uniform(-0.7, 0.7))) if big_ and i < 2 and p.get('tidally_locked') else (None, None)   # two of them on the face seen from Veyra
     b.crater(D, *ll, fresh=1.0 if big_ else float(rng.uniform(0.6, 1.0)), rays=True)
   # small fresh craters (bright halos, no long rays): the newest slice of the same impact flux, so their sizes follow
   # the production law N(>D) ~ D^-2 from Dmin up to the young cut-off. They were drawn evenly between 1.2 and 4 x Dmin:
@@ -393,7 +395,10 @@ def build(name, W=4096):
   slope = np.hypot(gy, gx / np.maximum(np.cos(b.lat), 0.05)[:, None])
   hi = np.exp(0.18 * comp) * (1 + 0.35 * np.clip(slope / 0.25, 0, 1)); # mare basalt: separate lava flows of different iron/titanium content, sharp-edged patches of a few tens of km
   flows = fbm((H, W), 2.9, rng).astype(np.float32); flows = np.round(flows * 1.5) / 1.5   # flow units tens to hundreds of km
-  ma = 0.32 * np.exp(0.2 * flows + 0.08 * fbm((H, W), 2.4, rng).astype(np.float32) + 0.1 * fbm((H, W), 1.7, rng).astype(np.float32))   # real maria: 0.05-0.09 by titanium (x1.8)
+  # owner gap sheet 12 Dec: our seas were flat even blobs. Real ones vary 0.05-0.09 by titanium in visible patches,
+  # and their later craters show as bright rims and walls (fresh basalt and highland rock dug up through the lava)
+  ma = 0.32 * np.exp(0.32 * flows + 0.1 * fbm((H, W), 2.4, rng).astype(np.float32) + 0.16 * fbm((H, W), 1.7, rng).astype(np.float32))   # real maria: 0.05-0.09 by titanium (x1.8)
+  ma = ma * (1 + 0.9 * np.clip(slope / 0.2, 0, 1))
   a = hi * (1 - b.mare) + ma * b.mare
   if p.get('grooved'): a = a * (0.5 + 1.0 * b.groove) * (1 + 0.06 * b.gridge * b.groove)   # ridge crests clean, troughs dusty   # clean ice lanes about twice the dusty old crust (real: 0.4 vs 0.2)
   if p.get('lineae'):

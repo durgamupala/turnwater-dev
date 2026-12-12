@@ -5,7 +5,7 @@ P=$(cd "$(dirname "$0")" && pwd); OUT=${1:-/tmp/wear_faults}; BODY=${2:-$P/bodie
 MOTION=${MOTION:-$P/bodies/game_motion_fit.glb}; BL=${BLENDER:-$P/bpy_run.sh}
 # item fault gate-that-must-fail. Sinking <= ~12 mm into skin the item hides (tw.hide_skin) is accepted by design: the
 # body is not drawn there, the cloth shows; deeper sinks leave the skin uncovered (not hidden) and fail poke.
-CASES=${CASES:-"cotton_tee:shrink:20:poke cotton_tee:hole:cover cotton_tee:onebone:poke cotton_tee:scramble:stretch denim_jeans:shrink:25:poke hide_leggings:hole:0.09:cover cotton_tee::none denim_jeans::none"}
+CASES=${CASES:-"cotton_tee:shrink:20:poke cotton_tee:hole:cover cotton_tee:onebone:poke cotton_tee:scramble:stretch denim_jeans:shrink:25:poke hide_mantle:pinsink:10:pins hide_leggings:hole:0.09:cover cotton_tee::none denim_jeans::none"}
 mkdir -p $OUT; n=0
 for c in $CASES; do
   id=${c%%:*}; rest=${c#*:}; gate=${rest##*:}; f=${rest%:*}; o=$OUT/${id}_${f//:/_}; mkdir -p $o

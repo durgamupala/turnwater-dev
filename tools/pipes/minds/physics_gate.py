@@ -394,6 +394,12 @@ class Gate:
           e = P.hi - P.lo; side = abs(u[0]) * e[1] + abs(u[1]) * e[0]
           A = side * e[2] * (1.0 if P.kind in ('box', 'plate', 'sheet') else math.pi / 4); Cd = 1.2
         f = q * Cd * A; F += f; Mo += f * float(P.centroid[2])
+      for n in self.D.get('nets', []):   # a strung line: half of each span's wire leans on this mast, at the wire's height
+        if n['kind'] != 'span': continue
+        for w in n.get('wires', []):
+          if w not in self.parts: continue
+          Wp = self.parts[w]; f = q * 1.2 * 2 * Wp.d['r'] * n['span_m'] / 2 * math.sqrt(max(0.0, 1 - (u[0] if n.get('toward', '+x')[1] == 'x' else u[1]) ** 2))
+          F += f; Mo += f * float(Wp.hi[2])
       d = max(float(np.dot(np.asarray(p), u[:2])) for p in hull) - float(np.dot(self.com[:2], u[:2]))
       r = (W * d) / max(1.5 * Mo, 1e-9); s = 0.5 * W / max(1.5 * F, 1e-9)
       if worst is None or min(r, s) < worst[0]: worst = (min(r, s), k * 45, F, Mo, W * d)

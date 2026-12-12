@@ -1264,7 +1264,8 @@ def hatchback():
   feat('bonnet', 'openable', V3((xn - 0.5, 0, 0.95)), hinge=[0, 1, 0], node='bonnet', does='opens 60 deg to the engine bay')
   feat('fuel_flap', 'openable', V3((xr - 0.1, -(W2 - 0.02), 0.85)), hinge=[0, 0, 1])
   USE.append(('drive', seats['drive'].x, seats['drive'].y, seats['drive'].z)); USE.append(('sit_front', seats['sit_front'].x, seats['sit_front'].y, seats['sit_front'].z))
-  USE.append(('sit', -1.15, 0.0, zfl + 0.28))   # rear bench 3 cm lower than the fronts: the roof falls toward the tailgate; USE.append(('door', xa_ - 0.4, -W2, zbelt - 0.3)); USE.append(('load', xb + 0.4, 0, zfl + 0.3))
+  USE.append(('sit', -1.15, 0.0, zfl + 0.28))   # rear bench 3 cm lower than the fronts: the roof falls toward the tailgate
+  USE.append(('door', xa_ - 0.4, -W2, zbelt - 0.3)); USE.append(('load', xb + 0.4, 0, zfl + 0.3))
 
 
 def swept_wing(y0, y1, c0, c1, t, x_le0, sweep, z, mat, dihedral=0.0, st=12, name='wing'):
