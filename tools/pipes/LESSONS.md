@@ -516,3 +516,13 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Gate: tests.py engine_mass_matches_build (every engine part within 1.5x, vessel wall + its floor counted together) and the three planted faults now hard FAILs.
 - Lesson: when a converter turns one number into a shape, check the shape's mass back against the source's mass; a 'size' field rarely means a diameter.
 - (wear, 12 Dec) PLANTED-FAULT TESTS find blind spots no clean run can: wear/fault_test.sh builds items with a known fault (make.py WEAR_FAULT=shrink|hole|onebone|scramble) and expects the matching gate to FAIL, plus clean controls that must pass. First run: a tee sunk 2 cm into the body PASSED, because the 'skin fold' excuse cast its parity ray from the skin TOWARD the garment point, so every skin point under a sunk garment read as buried (28k points excused). Fix: test from 0.5 mm outside the skin along its own normal with 3 fixed rays (2 of 3 odd = inside another part). The stricter gate then caught a real fault the old one hid: the flat backpack top cut 3-4.6 cm into the shoulder blades (fix: conform_rigid pushes a rigid item's points out of the Idle-posed back). Any pipeline with "excused" points should plant a fault inside each excuse and check it still fails.
+
+## Commons 429 storms (12 Dec, p42: household and Highward refs)
+- Cause 1: thumbnail requests went out in bursts. Retry-After said 1 s, the code waited 1 s four times, and then the 120 s budget gave up.
+- Cause 2: Commons now hands out thumb.wikimedia.org URLs with standard widths and a utm query. Those names missed the pushed refcache, which was filled under upload.wikimedia.org .../640px- names, so every ref was fetched again. A 640 px thumbnail request now gets a 400.
+- Fix in qa/photo_ref.py:
+  - At most one Commons request per COMMONS_GAP_S (1 s).
+  - Exponential backoff, even when Retry-After is short.
+  - The cache is looked up under the new and old URL forms. Fetches use 500 px with no query string.
+  - A REFS_MISSING line is printed whenever a subject ends up with too few photos.
+- Never judge a photo gate with an empty reference set: NO_REFS is not PASS.
