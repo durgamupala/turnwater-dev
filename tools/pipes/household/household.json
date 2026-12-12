@@ -6,7 +6,7 @@
    "recipe": "log_stool",
    "name": "log stool",
    "era": "I",
-   "photo_query": "tree stump seat | log stool | wooden stump stool",
+   "photo_query": "tree stump seat | log stool | wooden stump stool | oil:Tree stump",
    "not": [
     "a drawing",
     "a forest landscape"
@@ -173,7 +173,7 @@
    "recipe": "stove",
    "name": "electric cooker",
    "era": "VI",
-   "photo_query": "electric cooker | kitchen stove oven | freestanding cooker | oi:Oven",
+   "photo_query": "electric cooker | kitchen stove oven | freestanding cooker | oi:Oven | oil:Kitchen stove",
    "not": [
     "a gas hob close-up",
     "an old cast iron stove"
@@ -314,7 +314,7 @@
    "recipe": "carved_ladle",
    "name": "carved wooden ladle",
    "era": "I",
-   "photo_query": "carved wooden spoon | wooden ladle | hand carved spoon",
+   "photo_query": "carved wooden spoon | wooden ladle | hand carved spoon | oil:Ladle",
    "not": [
     "a metal spoon",
     "a set of cutlery"
@@ -534,7 +534,7 @@
    "recipe": "shower",
    "name": "corner shower enclosure",
    "era": "VI",
-   "photo_query": "shower enclosure | corner shower glass",
+   "photo_query": "shower enclosure | corner shower glass | oil:Shower",
    "not": [
     "a cartoon",
     "a hotel"
@@ -643,7 +643,7 @@
    "recipe": "office_chair",
    "name": "swivel office chair",
    "era": "VI",
-   "photo_query": "office chair swivel | desk chair | oi:Chair",
+   "photo_query": "office chair swivel | desk chair | oi:Chair | oil:Office chair",
    "not": [
     "a cartoon",
     "a hotel"
@@ -777,7 +777,7 @@
    "recipe": "water_jar",
    "name": "clay water storage jar",
    "era": "II",
-   "photo_query": "clay water jar | terracotta storage jar | earthenware water pot",
+   "photo_query": "clay water jar | terracotta storage jar | earthenware water pot | oil:Pottery",
    "not": [
     "a cartoon",
     "a toy"
@@ -795,7 +795,7 @@
    "recipe": "fireplace",
    "name": "brick fireplace",
    "era": "V",
-   "photo_query": "brick fireplace | open fireplace with mantel | hearth fire logs | oi:Fireplace",
+   "photo_query": "brick fireplace | open fireplace with mantel | hearth fire logs | oi:Fireplace | oil:Hearth",
    "not": [
     "a cartoon",
     "a toy"
@@ -812,7 +812,7 @@
    "recipe": "range_hearth",
    "name": "cast iron kitchen range in a brick hearth",
    "era": "IV",
-   "photo_query": "victorian kitchen range | cast iron range cooker | antique kitchen range",
+   "photo_query": "victorian kitchen range | cast iron range cooker | antique kitchen range | oil:Kitchen stove",
    "not": [
     "a cartoon",
     "a toy"
@@ -846,7 +846,7 @@
    "recipe": "loom",
    "name": "warp-weighted loom",
    "era": "II",
-   "photo_query": "warp weighted loom | ancient loom with loom weights",
+   "photo_query": "warp weighted loom | ancient loom with loom weights | oil:Loom",
    "not": [
     "a cartoon",
     "a toy"
@@ -916,7 +916,7 @@
    "recipe": "cradle",
    "name": "wooden rocking cradle",
    "era": "II",
-   "photo_query": "wooden rocking cradle | antique baby cradle | oi:Infant bed",
+   "photo_query": "wooden rocking cradle | antique baby cradle | oi:Infant bed | oil:Cradle",
    "not": [
     "a cartoon",
     "a toy"
@@ -933,7 +933,7 @@
    "recipe": "bar_stool",
    "name": "kitchen bar stool",
    "era": "VI",
-   "photo_query": "wooden bar stool | kitchen counter stool | oi:Stool",
+   "photo_query": "wooden bar stool | kitchen counter stool | oi:Stool | oil:Stool",
    "not": [
     "a cartoon",
     "a toy"
@@ -1037,7 +1037,7 @@
    "recipe": "rug",
    "name": "flat-woven wool rug",
    "era": "IV",
-   "photo_query": "flat woven wool kilim rug on floor | handwoven wool rug",
+   "photo_query": "flat woven wool kilim rug on floor | handwoven wool rug | oil:Carpet",
    "not": [
     "a cartoon",
     "a toy"
@@ -1054,7 +1054,7 @@
    "recipe": "hide_rug",
    "name": "hair-on hide rug",
    "era": "I",
-   "photo_query": "hair on hide rug on floor | deer hide rug",
+   "photo_query": "hair on hide rug on floor | deer hide rug | oil:Fur",
    "not": [
     "a cartoon",
     "a toy"
@@ -1143,7 +1143,7 @@
    "recipe": "dishwasher",
    "name": "freestanding dishwasher",
    "era": "VI",
-   "photo_query": "freestanding dishwasher kitchen | dishwasher open racks",
+   "photo_query": "freestanding dishwasher kitchen | dishwasher open racks | oil:Dishwasher",
    "not": [
     "a cartoon",
     "a toy"
@@ -1160,7 +1160,7 @@
    "recipe": "laundry_hamper",
    "name": "woven laundry hamper",
    "era": "VI",
-   "photo_query": "wicker laundry hamper with lid | woven laundry basket",
+   "photo_query": "wicker laundry hamper with lid | woven laundry basket | oil:Hamper",
    "not": [
     "a cartoon",
     "a toy"
@@ -1247,7 +1247,7 @@
    "recipe": "fire_pit",
    "name": "stone-ringed hearth with log bench",
    "era": "I",
-   "photo_query": "stone ring campfire | fire pit stone ring | prehistoric hearth reconstruction",
+   "photo_query": "stone ring campfire | fire pit stone ring | prehistoric hearth reconstruction | oil:Campfire",
    "not": [
     "a metal fire bowl",
     "a barbecue grill",
@@ -1275,7 +1275,7 @@
    "recipe": "fire_ring",
    "name": "stone fire ring with a burning star fire",
    "era": "I",
-   "photo_query": "stone ring campfire | fire pit stone ring | prehistoric hearth reconstruction",
+   "photo_query": "stone ring campfire | fire pit stone ring | prehistoric hearth reconstruction | oil:Campfire",
    "not": [
     "a metal fire bowl",
     "a barbecue grill",
@@ -1352,7 +1352,7 @@
    "recipe": "fish_catch",
    "name": "string of fresh river fish",
    "era": "I",
-   "photo_query": "trout on a stringer | fresh caught trout on grass | string of fish",
+   "photo_query": "trout on a stringer | fresh caught trout on grass | string of fish | oil:Fish",
    "not": [
     "a fish market",
     "a cooked fish dish",
@@ -1401,7 +1401,7 @@
    "recipe": "honeycomb",
    "name": "wild honeycomb on leaves",
    "era": "I",
-   "photo_query": "wild honeycomb piece | raw honeycomb chunk | comb honey on a leaf",
+   "photo_query": "wild honeycomb piece | raw honeycomb chunk | comb honey on a leaf | oil:Honeycomb",
    "not": [
     "a beehive frame",
     "a honey jar",
@@ -1452,7 +1452,7 @@
    "recipe": "bead_string",
    "name": "shell and tooth bead necklace on sinew cord",
    "era": "I",
-   "photo_query": "mesolithic shell bead necklace | perforated deer tooth pendant | periwinkle shell beads string",
+   "photo_query": "mesolithic shell bead necklace | perforated deer tooth pendant | periwinkle shell beads string | oil:Necklace",
    "not": [
     "a modern necklace",
     "plastic beads",
@@ -1501,7 +1501,7 @@
    "recipe": "offering_stone",
    "name": "dressed stone altar with an offering hollow",
    "era": "II",
-   "photo_query": "stone altar | ancient stone altar | prehistoric altar stone",
+   "photo_query": "stone altar | ancient stone altar | prehistoric altar stone | oil:Altar",
    "not": [
     "a church altar",
     "a cartoon"
@@ -1546,7 +1546,7 @@
    "recipe": "pottage_pot",
    "name": "clay cooking pot of barley pottage on a pot stand",
    "era": "II",
-   "photo_query": "ancient clay cooking pot | prehistoric cooking pot reconstruction | clay pot on fire stand",
+   "photo_query": "ancient clay cooking pot | prehistoric cooking pot reconstruction | clay pot on fire stand | oil:Pottery",
    "not": [
     "a metal pot",
     "a cartoon"
@@ -1658,7 +1658,7 @@
    "recipe": "beam_seating",
    "name": "waiting room beam seating",
    "era": "VI",
-   "photo_query": "airport seating row | waiting room chairs | beam seating",
+   "photo_query": "airport seating row | waiting room chairs | beam seating | oil:Waiting room",
    "not": [
     "a cartoon",
     "people sitting"
@@ -1699,7 +1699,7 @@
    "recipe": "kitchen_dresser",
    "name": "pine kitchen dresser with crockery",
    "era": "IV",
-   "photo_query": "antique pine kitchen dresser plates | farmhouse dresser | oi:Cupboard",
+   "photo_query": "antique pine kitchen dresser plates | farmhouse dresser | oi:Cupboard | oil:Sideboard",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1763,7 +1763,7 @@
    "recipe": "candle_stand",
    "name": "wrought iron candle stand",
    "era": "IV",
-   "photo_query": "wrought iron floor candle stand | pricket candlestick | oi:Candle",
+   "photo_query": "wrought iron floor candle stand | pricket candlestick | oi:Candle | oil:Candle holder",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1783,7 +1783,7 @@
    "recipe": "amphora_rack",
    "name": "amphora storage rack",
    "era": "III",
-   "photo_query": "amphorae storeroom | amphora rack",
+   "photo_query": "amphorae storeroom | amphora rack | oil:Jar",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1824,7 +1824,7 @@
    "recipe": "dining_couch",
    "name": "dining couch",
    "era": "III",
-   "photo_query": "ancient dining couch reclining | kline couch museum",
+   "photo_query": "ancient dining couch reclining | kline couch museum | oil:Chaise longue",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1866,7 +1866,7 @@
    "recipe": "longcase_clock",
    "name": "oak longcase clock",
    "era": "V",
-   "photo_query": "longcase clock oak | grandfather clock antique | oi:Clock",
+   "photo_query": "longcase clock oak | grandfather clock antique | oi:Clock | oil:Longcase clock",
    "not": [
     "a cartoon",
     "a drawing"
