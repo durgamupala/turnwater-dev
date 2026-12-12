@@ -540,8 +540,57 @@ def relay_memory():
               uses=[{'use': 'switch', 'part': 'arm_q0'}, {'use': 'write'}, {'use': 'read'}], claims={})
 
 
+def bird_loft():
+  """Era II messenger-bird loft: a pine box on an oak post set in a stone footing, well off the ground. Birds come in
+  through a slot between two front boards, land on a ledge and push through a hinged trap flap that only swings in.
+  Messages travel in a reed capsule tied to the bird's leg; the bird flies home to this loft."""
+  P, J, MV = [], [], []
+  P.append(part('footing', 'granite', 'box', (0, 0, 0.175), x=0.9, y=0.9, z=0.35))                  # 0..0.35
+  P.append(part('post', 'oak', 'cylinder', (0, 0, 1.45), r=0.07, h=2.2))                              # 0.35..2.55
+  J.append(joint('pin_post', 'peg', 'post', 'footing', (0, 0, 0.35), axis=[0, 0, 1], material='oak', d_m=0.04, l_m=0.36, through=['footing']))
+  # oak knee braces from the post to the floor's underside, lashed at both ends
+  for s, tag in ((1, 'e'), (-1, 'w')):
+    P.append(part('brace_' + tag, 'oak', 'rod_path', (0, 0, 0), r=0.025, points=[[s * 0.095, 0, 2.15], [s * 0.33, 0, 2.525]]))
+    J.append(joint('brace_lo_' + tag, 'lash', 'brace_' + tag, 'post', (s * 0.07, 0, 2.15), material='bast_fibre', d_m=0.005, wraps=6))
+  P.append(part('floor', 'pine', 'box', (0, 0, 2.565), x=0.86, y=0.66, z=0.03))                        # 2.55..2.58
+  J.append(joint('peg_floor', 'peg', 'floor', 'post', (0, 0, 2.565), axis=[0, 0, 1], material='oak', d_m=0.018, l_m=0.15, through=['floor']))
+  for s, tag in ((1, 'e'), (-1, 'w')):
+    J.append(joint('brace_hi_' + tag, 'lash', 'brace_' + tag, 'floor', (s * 0.33, 0, 2.55), material='bast_fibre', d_m=0.005, wraps=6))
+  zb = 2.58
+  P.append(part('back', 'pine', 'box', (0, 0.29, zb + 0.23), x=0.84, y=0.02, z=0.46))                # back wall
+  P.append(part('side_e', 'pine', 'box', (0.39, 0, zb + 0.23), x=0.02, y=0.56, z=0.46))
+  P.append(part('side_w', 'pine', 'box', (-0.39, 0, zb + 0.23), x=0.02, y=0.56, z=0.46))
+  P.append(part('front_low', 'pine', 'box', (0, -0.29, zb + 0.09), x=0.84, y=0.02, z=0.18))          # zb..zb+.18
+  P.append(part('front_high', 'pine', 'box', (0, -0.29, zb + 0.39), x=0.84, y=0.02, z=0.14))         # zb+.32..zb+.46 (slot .14 high)
+  for w, x, y in (('back', 0.3, 0.29), ('side_e', 0.39, 0.15), ('side_w', -0.39, 0.15), ('front_low', 0.3, -0.29)):
+    J.append(joint('peg_' + w, 'peg', w, 'floor', (x, y, zb), axis=[0, 0, 1], material='oak', d_m=0.012, l_m=0.08, through=['floor']))
+    J.append(joint('peg2_' + w, 'peg', w, 'floor', (-x if w != 'side_e' and w != 'side_w' else x, -y if w in ('side_e', 'side_w') else y, zb), axis=[0, 0, 1], material='oak', d_m=0.012, l_m=0.08, through=['floor']))
+  for w, x in (('side_e', 0.39), ('side_w', -0.39)):   # the high front board is nailed... pegged into both side walls' edges
+    J.append(joint('peg_fh_' + w, 'peg', 'front_high', w, (x, -0.29, zb + 0.39), axis=[0, 1, 0], material='oak', d_m=0.012, l_m=0.08, through=['front_high']))
+  P.append(part('roof', 'pine', 'box', (0, -0.02, zb + 0.475), x=0.94, y=0.7, z=0.03))               # zb+.46..+.49, eaves over the slot
+  for x, y in ((0.39, 0.25), (-0.39, 0.25), (0.39, -0.2), (-0.39, -0.2)):
+    w = 'side_e' if x > 0 else 'side_w'
+    J.append(joint('peg_roof_%s_%d' % (w, int(y * 100)), 'peg', 'roof', w, (x, y, zb + 0.46), axis=[0, 0, 1], material='oak', d_m=0.012, l_m=0.08, through=['roof']))
+  # landing ledge on the low board's top edge, out in front of the slot
+  P.append(part('ledge', 'pine', 'box', (0, -0.345, zb + 0.19), x=0.7, y=0.13, z=0.02))              # top at zb+.20
+  for x in (-0.25, 0.25):
+    J.append(joint('peg_ledge_%d' % int(x * 100), 'peg', 'ledge', 'front_low', (x, -0.29, zb + 0.18), axis=[0, 0, 1], material='oak', d_m=0.01, l_m=0.06, through=['ledge']))
+  # trap: a flap hung in the slot under the high board on an oak pintle along its top edge; it swings inward only
+  P.append(part('trap', 'pine', 'box', (0, -0.29, zb + 0.265), x=0.74, y=0.02, z=0.12))   # zb+.205..+.325: top 5 mm up in a groove in the high board
+  J.append(joint('hinge_trap', 'hinge', 'trap', 'front_high', (0, -0.29, zb + 0.318), axis=[1, 0, 0], material='oak', d_m=0.006, l_m=0.76, through=['trap']))
+  MV.append({'part': 'trap', 'kind': 'rotate', 'axis': [1, 0, 0], 'about': [0, -0.29, zb + 0.318], 'range': [0, 80]})
+  # message capsule: a reed tube with a hide thong to tie on a leg, kept on the floor
+  P.append(part('capsule', 'reed', 'tube', (0.2, 0.1, zb + 0.025), r_out=0.005, r_in=0.0035, h=0.05))
+  J.append(joint('capsule_rest', 'rests_in', 'capsule', 'floor', (0.2, 0.1, zb)))
+  net = dict(id='messenger', kind='messenger', loft='floor', entrance=['front_low', 'front_high'], ledge='ledge', trap='trap',
+             bird={'mass_kg': 0.4, 'span_m': 0.65, 'fat_frac': 0.1, 'note': "the people's tamed homing bird (nature pipeline)"})
+  return dict(id='era2_bird_loft', era='II', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV, nets=[net],
+              uses=[{'use': 'signal', 'part': 'capsule'}, {'use': 'open', 'part': 'trap'}, {'use': 'look', 'at': [0, -0.8, 1.6]}],
+              claims={'messenger.speed_kmh': 78.0, 'messenger.reach_km': 933.0})
+
+
 if __name__ == '__main__':
-  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory, spark_station):
+  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory, spark_station, bird_loft):
     d = fn()
     for p in d['parts']:   # hook-up wire is thread-covered (bare only where soldered): touching wires do not connect
       sh = p['shape']
