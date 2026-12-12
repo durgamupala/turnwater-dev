@@ -1751,6 +1751,30 @@
     "wind_sway",
     "growth_stages"
    ]
+  },
+  "grass_wild": {
+   "uses": [
+    "cut",
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "deadwood": {
+   "uses": [
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "growth_stages"
+   ]
   }
  },
  "brands": [

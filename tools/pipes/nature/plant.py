@@ -44,9 +44,52 @@ shift = Vector((-(mn[0] + mx[0]) / 2, -(mn[1] + mx[1]) / 2, -mn[2]))
 for o in (L0, L1):
   if o: o.data.transform(Matrix.Translation(shift)); o.data.transform(Matrix.Scale(k, 4)); o.data.update()
 V0 = verts(L0); mn, mx = V0.min(0), V0.max(0); H = float(mx[2])
+issues = []; notes = {}
+DEAD = S['kind'] == 'deadwood'   # fallen log, dry branches: no leaves, no wind; a loose solid that rots over the stages
+WOOD_VOX = None
+if DEAD:
+  # solid occupancy on a 1 cm grid (scan shells are open: fill the inside slice by slice), for mass and centre of mass
+  import scipy.ndimage as ndi
+  def vox(V, step=0.01):
+    lo = V.min(0) - 2 * step; idx = np.floor((V - lo) / step).astype(int); g = np.zeros(idx.max(0) + 3, bool)
+    bm_ = bmesh.new(); bm_.from_mesh(L0.data); bmesh.ops.triangulate(bm_, faces=bm_.faces[:])
+    for f in bm_.faces:   # sample each triangle densely enough to leave no gaps in the shell
+      a, b, c = [np.array(v.co[:]) for v in f.verts]; n = int(max(np.linalg.norm(b - a), np.linalg.norm(c - a), np.linalg.norm(c - b)) / (0.5 * step)) + 1
+      u, w = np.meshgrid(np.linspace(0, 1, n + 1), np.linspace(0, 1, n + 1)); m = (u + w) <= 1
+      P = a + np.outer(u[m], b - a) + np.outer(w[m], c - a); k = np.floor((P - lo) / step).astype(int); g[k[:, 0], k[:, 1], k[:, 2]] = True
+    bm_.free(); g = ndi.binary_closing(g, iterations=1)
+    f3 = ndi.binary_fill_holes(g); ax = int(np.argmax(g.shape))   # 3D fill, then slices across the long axis (open log ends)
+    f2 = np.stack([ndi.binary_fill_holes(np.take(g, i, axis=ax)) for i in range(g.shape[ax])], axis=ax)
+    g = f3 | f2
+    return g, lo, step
+  g_, lo_, st_ = vox(V0); WOOD_VOX = float(g_.sum()) * st_ ** 3
+  C_ = (np.argwhere(g_) + 0.5) * st_ + lo_
+  # lay it the way it rests: turn about its long axis (and tilt a little) to the pose with the lowest centre of mass
+  # whose ground footprint holds that centre (a scan is often captured on a stand or propped, 12 Dec dry branches)
+  ext_ = V0.max(0) - V0.min(0); la = 'X' if ext_[0] >= ext_[1] else 'Y'; oa = 'Y' if la == 'X' else 'X'
+  best = None
+  for a1 in range(0, 360, 10):
+    for a2 in (-12, -6, 0, 6, 12):
+      R = (Matrix.Rotation(math.radians(a1), 3, la) @ Matrix.Rotation(math.radians(a2), 3, oa)); Rn = np.array(R)
+      Vr = V0 @ Rn.T; Cr = C_ @ Rn.T; z0 = Vr[:, 2].min(); com = Cr.mean(0)
+      F = Vr[Vr[:, 2] < z0 + 0.012][:, :2]
+      if len(F) < 3: continue
+      try:
+        from scipy.spatial import ConvexHull, Delaunay
+        inside = Delaunay(F[ConvexHull(F).vertices]).find_simplex(com[:2]) >= 0
+      except Exception: inside = False
+      sc_ = (0 if inside else 1, com[2] - z0)
+      if best is None or sc_ < best[0]: best = (sc_, a1, a2, R)
+  notes['rest_pose'] = {'turn_deg': best[1], 'tilt_deg': best[2], 'com_inside': best[0][0] == 0, 'com_h_m': round(best[0][1], 3)}
+  for o in (L0, L1):
+    if o: o.data.transform(best[3].to_4x4()); o.data.update()
+  V0 = verts(L0); sh = Vector((-(V0[:, 0].min() + V0[:, 0].max()) / 2, -(V0[:, 1].min() + V0[:, 1].max()) / 2, -V0[:, 2].min()))
+  for o in (L0, L1):
+    if o: o.data.transform(Matrix.Translation(sh)); o.data.update()
+  V0 = verts(L0); mn, mx = V0.min(0), V0.max(0); H = float(mx[2])
+  notes['wood_volume_m3'] = round(WOOD_VOX, 4)
 def is_leaf(m):
   b = m and m.use_nodes and m.node_tree.nodes.get('Principled BSDF'); return bool(b and b.inputs['Alpha'].is_linked)
-issues = []; notes = {}
 def leaf_faces(o):
   li = {i for i, m in enumerate(o.data.materials) if is_leaf(m)}
   return [p for p in o.data.polygons if p.material_index in li], li
@@ -83,7 +126,7 @@ def sway(o):
   for p in o.data.polygons:
     if p.material_index not in li: wood[list(p.vertices)] = True
   a.data.foreach_set('vector', pc.sway_values(vs, H, cx, cy, crownR, S['kind'], seen, wood).ravel()); return part
-notes['sway_parts'] = [sway(o) for o in (L0, L1) if o]
+notes['sway_parts'] = [] if DEAD else [sway(o) for o in (L0, L1) if o]
 
 root = bpy.data.objects.new(ID, None); sc.collection.objects.link(root)
 for nm, o in (('LOD0', L0), ('LOD1', L1)):
@@ -160,6 +203,19 @@ if T:
   use('shake', (T['x'], T['y'] + r + 0.4, 0.0), drops=S.get('fruit', {}).get('id'))
   use('gather', (cx + crownR * 0.7, cy, 0.0), radius=round(crownR, 2))
   use('rest_under', (cx - crownR * 0.6, cy + crownR * 0.3, 0.0), shade_r=round(crownR, 2))
+elif DEAD:
+  # solid wood: mass from the closed scan volume (voxel fill of the bounds, hollow scans fall back to 55% of the box)
+  ext = (mx - mn); vol = WOOD_VOX
+  kg = vol * S.get('wood_density', 450); long_ax = int(np.argmax(ext[:2]))
+  r_ = float(np.sort(ext)[:2].mean()) / 2
+  phys = {'collider': {'shape': 'capsule' if ext[:2].max() > 3 * H else 'box', 'axis': 'xy'[long_ax], 'size': [round(float(e), 3) for e in ext], 'r': round(r_, 3)},
+          'wood_kg': round(kg, 1), 'how': 'loose solid: rolls, can be lifted when wood_kg < 40, rots through the stages'}
+  top = V0[V0[:, 2] > 0.85 * H]; tc = top.mean(0) if len(top) else np.array([0, 0, H])
+  for u in S['uses']:
+    if u == 'sit': use('sit', (tc[0], tc[1], H), seat_h=round(H, 2), seats=max(1, int(ext[long_ax] / 0.6)) if H > 0.2 else 0)
+    elif u == 'split': use('split', (tc[0] + 0.5, tc[1], 0.0), tool='axe', strokes=int(max(2, r_ * 160)))
+    elif u == 'roll' and H > 0.15: use('roll', (tc[0], tc[1] - r_ - 0.4, 0.0), push_n=round(kg * 9.81 * 0.15, 0))
+    elif u in ('lift', 'carry', 'drag'): use(u, (tc[0], tc[1] + r_ + 0.35, 0.0), kg=round(kg, 1), hands=1 if kg < 6 else 2)
 else:
   phys = {'collider': {'shape': 'none', 'note': 'soft, walk-through, bends under feet'}, 'kg': round(0.25 * H, 3)}
   for u in S['uses']:
@@ -188,15 +244,16 @@ ftris = F['tris'] * notes.get('fruit', 0) if F else 0
 notes['tris'] = tris; notes['fruit_tris'] = ftris
 issues += pc.budget(tris, S['src']['tris'], ID + '_LOD0', ID + '_LOD1' if L1 else None)
 for o in (L0, L1):
-  if not o: continue
+  if not o or DEAD: continue
   at = o.data.attributes.get('_SWAY'); sv = None
   if at is not None: sv = np.zeros(len(o.data.vertices) * 3, np.float32); at.data.foreach_get('vector', sv)
   issues += pc.sway(verts(o), H, sv, S['kind'], PARTS.get(o.as_pointer(), []), o.name)
 tw = {'kind': S['kind'], 'type': S['type'], 'name': S['name'], 'species': ID, 'uses': uses, 'contents': contents + yields,
       'yields': [y['id'] for y in yields], 'stages': [{'stage': s, 'day': d, 'scale': sc_} for s, d, sc_ in S.get('stages', [])],
-      'seasons': S.get('seasons'), 'hazard': S.get('hazard'), 'physics': phys, 'wind': {'attr': '_SWAY', 'x': 'height share', 'y': 'flex', 'z': 'phase'},
-      'features': ['wind_sway', 'growth_stages'] + (['fruit'] if F else []), 'height_m': round(H, 3), 'source': ('Poly Haven CC0 scans: ' + S['src']['scan'] if S['src'].get('scan') else ('grown (space colonisation) with scanned bark ' + S['grow']['bark'] + ' and photographed leaf sprigs' if S.get('grow') else 'field patch of photographed stalks sown at real density')) + ((', fruit scan ' + F['scan']) if F else '')}
-tw['rooted'] = True   # anchored by roots: world_rules judges lean, not footprint balance
+      'seasons': S.get('seasons'), 'hazard': S.get('hazard'), 'physics': phys, 'wind': None if DEAD else {'attr': '_SWAY', 'x': 'height share', 'y': 'flex', 'z': 'phase'},
+      'features': ([] if DEAD else ['wind_sway']) + ['growth_stages'] + (['fruit'] if F else []), 'height_m': round(H, 3), 'source': ('Poly Haven CC0 scans: ' + S['src']['scan'] if S['src'].get('scan') else ('grown (space colonisation) with scanned bark ' + S['grow']['bark'] + ' and photographed leaf sprigs' if S.get('grow') else 'field patch of photographed stalks sown at real density')) + ((', fruit scan ' + F['scan']) if F else '')}
+tw['rooted'] = not DEAD
+if DEAD: tw['bedded_m'] = S.get('bedded_m', 0.0)   # sinks into leaf litter by this much   # anchored by roots: world_rules judges lean, not footprint balance
 root['tw'] = json.dumps(tw)
 for o in sc.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True, export_attributes=True, export_apply=True)

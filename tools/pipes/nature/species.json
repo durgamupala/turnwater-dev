@@ -1345,6 +1345,294 @@
     "cam_elev": 25,
     "control_query": "lesser celandine ficaria verna flowers | celandine plant in woodland"
    }
+  },
+  {
+   "id": "tussock_grass",
+   "name": "tussock grass",
+   "type": "grass_wild",
+   "kind": "herb",
+   "src": {
+    "scan": "grass_medium_02",
+    "path": "prep",
+    "tris": 3000,
+    "split": 0,
+    "object": "grass_medium_02_e"
+   },
+   "height_m": 0.4,
+   "uses": [
+    "cut",
+    "gather",
+    "graze",
+    "rest_on"
+   ],
+   "contents": [
+    {
+     "id": "hay",
+     "kind": "material",
+     "name": "cut grass, dried to hay",
+     "uses": [
+      "dry",
+      "carry",
+      "feed",
+      "bed",
+      "thatch",
+      "stuff",
+      "kindle"
+     ]
+    },
+    {
+     "id": "grass_twine",
+     "kind": "material",
+     "name": "twisted grass cord",
+     "uses": [
+      "twist",
+      "tie",
+      "weave"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "shoot",
+     8,
+     0.15
+    ],
+    [
+     "leafy",
+     30,
+     0.6
+    ],
+    [
+     "tussock",
+     75,
+     1.0
+    ],
+    [
+     "dry_tussock",
+     200,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "spring": "fresh green shoots",
+    "summer": "full green tussock",
+    "autumn": "straw brown tips",
+    "winter": "pale dead leaves over green base"
+   },
+   "grazed_by": [
+    "wild_horse",
+    "aurochs_ox",
+    "red_deer",
+    "wild_goat",
+    "mouflon_sheep",
+    "brown_hare",
+    "greylag_goose"
+   ],
+   "photo": {
+    "query": "grass tussock in meadow | tufted grass clump | tussock grass",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "lawn mower",
+     "wallpaper",
+     "texture",
+     "aerial"
+    ],
+    "control_scan": "grass_medium_02",
+    "backplate": "dry_hay_field",
+    "cam_elev": 30,
+    "control_query": "grass tussock in meadow | tufted grass clump"
+   },
+   "note": "grass_medium_02_e scan (0.40 m, real scale); animals graze it (grazed_by feeds the life thread's herds)"
+  },
+  {
+   "id": "fallen_log",
+   "name": "fallen log",
+   "type": "deadwood",
+   "kind": "deadwood",
+   "src": {
+    "scan": "dead_tree_trunk",
+    "path": "prep",
+    "tris": 8000,
+    "split": 0
+   },
+   "height_m": 0.29,
+   "wood_density": 480,
+   "uses": [
+    "sit",
+    "split",
+    "roll",
+    "gather",
+    "search"
+   ],
+   "contents": [
+    {
+     "id": "firewood_split",
+     "kind": "material",
+     "name": "split firewood",
+     "uses": [
+      "carry",
+      "stack",
+      "burn",
+      "dry"
+     ]
+    },
+    {
+     "id": "loose_bark",
+     "kind": "material",
+     "name": "loose bark",
+     "uses": [
+      "peel",
+      "kindle",
+      "roof",
+      "carry"
+     ]
+    },
+    {
+     "id": "beetle_grubs",
+     "kind": "food",
+     "name": "beetle grubs under the bark (rotten stage)",
+     "uses": [
+      "dig",
+      "cook",
+      "eat",
+      "bait"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "fresh_fall",
+     0,
+     1.0
+    ],
+    [
+     "seasoned",
+     180,
+     1.0
+    ],
+    [
+     "mossy",
+     700,
+     1.0
+    ],
+    [
+     "rotten",
+     1800,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "wet": "dark, slick bark",
+    "dry": "grey, cracked"
+   },
+   "photo": {
+    "query": "fallen log in forest | dead tree trunk on forest floor | fallen tree trunk",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "sawmill",
+     "lumber",
+     "timber yard",
+     "furniture"
+    ],
+    "control_scan": "dead_tree_trunk",
+    "backplate": "forest_grove",
+    "cam_elev": 25,
+    "control_query": "fallen log in forest | dead tree trunk on forest floor"
+   },
+   "note": "dead_tree_trunk scan, 3.05 m x 0.29 m, real scale; rot stages change the material over time, not the size"
+  },
+  {
+   "id": "dry_branches",
+   "name": "dry fallen branches",
+   "type": "deadwood",
+   "kind": "deadwood",
+   "src": {
+    "scan": "dry_branches_medium_01",
+    "path": "prep",
+    "tris": 3000,
+    "split": 0,
+    "object": "dry_branches_medium_01_a"
+   },
+   "height_m": 0.32,
+   "wood_density": 420,
+   "uses": [
+    "gather",
+    "lift",
+    "carry",
+    "snap",
+    "drag"
+   ],
+   "contents": [
+    {
+     "id": "kindling",
+     "kind": "material",
+     "name": "dry sticks for kindling",
+     "uses": [
+      "snap",
+      "bundle",
+      "burn",
+      "carry"
+     ]
+    },
+    {
+     "id": "stick_pole",
+     "kind": "material",
+     "name": "straight stick",
+     "uses": [
+      "lean",
+      "prop",
+      "build",
+      "carry",
+      "whittle"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "fresh_fall",
+     0,
+     1.0
+    ],
+    [
+     "seasoned",
+     180,
+     1.0
+    ],
+    [
+     "mossy",
+     700,
+     1.0
+    ],
+    [
+     "rotten",
+     1800,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "wet": "damp, burns poorly",
+    "dry": "brittle, burns well"
+   },
+   "photo": {
+    "query": "dry fallen branches on forest floor | dead branch on the ground | deadwood branches",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "tree pruning",
+     "chipper",
+     "wallpaper"
+    ],
+    "control_scan": "dry_branches_medium_01",
+    "backplate": "forest_grove",
+    "cam_elev": 30,
+    "control_query": "dry fallen branches on forest floor | dead branch on the ground"
+   },
+   "note": "dry_branches_medium_01_a scan (1.3 m), real scale"
   }
  ],
  "animals": [
