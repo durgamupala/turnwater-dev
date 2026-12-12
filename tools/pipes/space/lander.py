@@ -40,7 +40,7 @@ def spec(D):
   def Pt(**k): parts.append(k); return k['id']
   def J(**k): joints.append(k)
   Pt(id='descent', name='descent stage (tank bays)', shape='lathe', material='foil_gold', p0=[0, 0, z0], axis=[0, 0, 1], sides=8,
-     profile=[[0.002, 0.0], [Rdes, 0.0], [Rdes, Hd], [0.002, Hd]])
+     profile=[[0.002, 0.0], [Rdes, 0.0], [Rdes, Hd], [0.002, Hd]], wall=0.004)   # a skinned frame round the tanks, not a solid block (p52 space8: 48 t)
   # descent engine under the stage: bell bolted through its mount plate into the stage floor
   Pt(id='descent_engine', name='descent engine bell', shape='lathe', material='nozzle_alloy', p0=[0, 0, zb], axis=[0, 0, 1], profile=prof_b, wall=0.006)
   Pt(id='engine_mount', name='engine mount plate', shape='disc', material='steel', c=[0, 0, z0 - 0.02], r=rt * 2.4, t=0.04, axis=[0, 0, 1])

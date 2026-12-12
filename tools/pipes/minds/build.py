@@ -52,6 +52,11 @@ def material(stuff, finish=None):
   if finish == 'corroded':   # iron eaten by an electrolyte (a cell's anode): a crust of iron oxide-hydroxide, the ochre
     O = LOOKS['looks']['ochre']   # look (goethite's orange-brown); rust is not metal. NOT rusty_metal_02's raw colour: that scan is white paint
     L = dict(L, scan=O['scan'], albedo=O['albedo'], metal=0.0, rough=0.9, contrast=0.4, name=L.get('name', stuff) + ' corroded')
+  if finish == 'tarnished':   # cuprite (Cu2O) skin: reflectance falls most in the blue (darker, redder), the surface less smooth
+    tgt = L.get('albedo'); L = dict(L, rough=max(L.get('rough', 0.4), 0.5), contrast=max(L.get('contrast', 0.2), 0.35), name=L.get('name', stuff) + ' tarnished')
+    if tgt == 'f0':
+      import materials as MM
+      L['albedo'] = [c * L.get('dim', 1.0) * k for c, k in zip(MM.get(stuff)['f0_rgb'], (0.62, 0.48, 0.42))]
   if finish == 'polished':   # ground and rubbed bright (a mirror): smooth, the scan's wear kept faint
     L = dict(L, rough=0.08, contrast=min(0.15, L.get('contrast', 1.0)), name=L.get('name', stuff) + ' polished')
   m = bpy.data.materials.new(L.get('name', stuff)); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
@@ -267,6 +272,10 @@ moving = {mv['part']: mv for mv in D.get('moves', [])}
 anodes = {c['anode'] for n in D.get('nets', []) for c in n.get('cells', [])}   # a cell's anode dissolves: iron ones rust
 for p in D['parts']:
   fin = p.get('finish') or ('corroded' if p['id'] in anodes and p['material'] in ('iron', 'steel') else None)
+  # copper and its alloys in air grow a cuprite skin within weeks: dull reddish brown, not the pink-white of fresh metal
+  # (12 Dec close-up: a ground-station earth plate read near white under the sky). 'bright' keeps fresh metal.
+  if fin is None and p['material'] in ('copper', 'bronze', 'brass'): fin = 'tarnished'
+  if fin == 'bright': fin = None
   P = S.Part(p); parts[p['id']] = P; m = material(p['material'], fin); dd = P.d
   cov = p.get('covered')
   if cov and P.kind == 'rod_path':   # a wire wound over with thread (cotton-covered hook-up wire): the thread is what shows
