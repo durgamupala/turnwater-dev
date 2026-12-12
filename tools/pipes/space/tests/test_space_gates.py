@@ -588,6 +588,38 @@ class CapsuleFaults(unittest.TestCase):
     self.assertFalse(self._g(e)['touchdown'])
 
 
+class DoorGateFaults(unittest.TestCase):
+  """craft_gates.py dimension door gate: the minds physics gate on its winding, car clearance, ramp, flywheel, house"""
+  def _g(self, edit=None):
+    sys.path.insert(0, SPACE); import craft_gates as CG
+    S = json.load(open(os.path.join(SPACE, 'specs', 'eraB_door_gate.json')))
+    if edit: edit(S)
+    return {k: v[0] for k, v in CG.door(S, {'rest_turn_deg': 0.0}).items()}
+  def test_clean(self): self.assertTrue(all(self._g().values()))
+  def test_weak_supply(self):
+    def e(S): S['fit']['door']['minds_design']['nets'][0]['supply']['volts'] *= 0.8   # 20 % less current: under 2 T
+    self.assertFalse(self._g(e)['door_physics'])
+  def test_slow_crossing(self):
+    def e(S): S['fit']['door']['minds_design']['nets'][0]['crossing']['speed_m_s'] = 0.3   # held 13 s: copper cooks
+    self.assertFalse(self._g(e)['door_physics'])
+  def test_wide_car(self):
+    def e(S): S['fit']['door']['car']['car_w_m'] = 2.6
+    self.assertFalse(self._g(e)['clear'])
+  def test_steep_ramp(self):
+    def e(S):
+      for p in S['fit']['assembly']['parts']:
+        if p['id'].startswith('ramp'): p['pitch'] = math.copysign(16.0, p['pitch'])
+    self.assertFalse(self._g(e)['ramp'])
+  def test_overspun_flywheel(self):
+    def e(S): S['fit']['door']['flywheel']['rim_m_s'] = 320.0
+    self.assertFalse(self._g(e)['flywheel'])
+  def test_small_house(self):
+    def e(S):
+      for p in S['fit']['assembly']['parts']:
+        if p['id'] == 'switch_house': p['size'] = [3.0, 3.0, 3.2]
+    self.assertFalse(self._g(e)['house'])
+
+
 class SkyPlanetFaults(unittest.TestCase):
   """system_gates 'sky': the worlds' ephemeris must show real planet motion, not drawn paths"""
   def test_no_retrograde_fails(self):
