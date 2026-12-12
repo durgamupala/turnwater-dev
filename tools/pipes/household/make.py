@@ -2372,7 +2372,7 @@ import re
 try:
   sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import material_words as _MW; is_dielectric = lambda n: _MW.classify(n) == 'dielectric'
 except Exception:
-  _D = re.compile(r'glass|crystal|lens|screen|display|mirror(?! back)|water(?!.*(?:label|print|bottle))|eye|cornea|\btears?\b|\bice\b|glaz|enamel|porcelain|china|lacquer|varnish|polish|gloss|plastic|acrylic|phenolic|bakelite|powder.?coat|boiled sweet|candy', re.I); is_dielectric = lambda n: bool(_D.search(n)) and not re.search(r'rubber|lanyard|silicone|cable jacket', n, re.I)
+  _D = re.compile(r'glass|crystal|lens|screen|display|mirror(?! back)|water(?!.*(?:label|print|bottle))|eye|cornea|\btears?\b|\bice\b|glaz|enamel|porcelain|china|lacquer|varnish|french polish|shellac|gloss|plastic|acrylic|phenolic|bakelite|powder.?coat|boiled sweet|candy', re.I); is_dielectric = lambda n: bool(_D.search(n)) and not re.search(r'rubber|lanyard|silicone|cable jacket', n, re.I)
 for m_ in bpy.data.materials:
   if not m_.use_nodes: continue
   for n_ in m_.node_tree.nodes:
