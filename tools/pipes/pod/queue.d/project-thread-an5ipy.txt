@@ -18,3 +18,4 @@ works4n: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4n 
 works4o: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4o era4_town_gate
 works4p: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4p era6_tower_crane
 works4q: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4q era3_quay_wall
+works4r: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4r era1_log_bridge era2_kick_wheel era2_palisade era3_timber_jetty

@@ -110,7 +110,7 @@
     }
    ]
   },
-  "weather": "wood"
+  "weather": ["wood", "grey=0"]
  },
  "engine": {
   "need": "fire",

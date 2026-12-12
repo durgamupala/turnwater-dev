@@ -634,6 +634,22 @@ extras = {'works': {'id': it['id'], 'name': it['name'], 'form': form},
                       'colliders': [{'shape': 'box', 'centre': [round(x / 2, 4) for x in size], 'size': [round(x, 4) for x in size]}],
                       'frame': 'glTF y-up after export; length along x, corner at origin'},
           'function': func, 'use_points': use_pts, 'features': feat_rep, 'fit': fitrep, 'tw': tw}
+# planted (qa/planted.py, 12 Dec): a post set planted_m into the ground must really reach that deep. Forms build the
+# part above the turf (z 0 = turf; every measurement above uses that); here the butts of whatever stands on the turf
+# are carried down planted_m (vertices within PLANT_EPS of z 0; spec fit.planted_xy = plan boxes in box fractions keeps
+# it to the posts). Movers are their own nodes by now and stay as built. tw bedded_m lets the rest rule take the depth.
+if F.get('planted_m'):
+  PE = float(os.environ.get('PLANT_EPS', 0.05)); n_ = 0
+  def in_pl(p):
+    bx = F.get('planted_xy')
+    return not bx or any(min(b[0][0], b[1][0]) * size[0] - 0.01 <= p.x <= max(b[0][0], b[1][0]) * size[0] + 0.01 and
+                         min(b[0][1], b[1][1]) * size[1] - 0.01 <= p.y <= max(b[0][1], b[1][1]) * size[1] + 0.01 for b in bx)
+  for o in lods:
+    for v in o.data.vertices:
+      if v.co.z <= PE and in_pl(v.co): v.co.z -= F['planted_m']; n_ += 1
+    o.data.update()
+  tw['bedded_m'] = F['planted_m']; extras['tw'] = tw
+  print('PLANTED', F['planted_m'], 'm,', n_, 'butt vertices carried down')
 root = bpy.data.objects.new(it['id'], None); bpy.context.scene.collection.objects.link(root)
 for o in lods: o.parent = root
 for mv in side['movers']:   # each mover node says how it moves and what a person does with it
