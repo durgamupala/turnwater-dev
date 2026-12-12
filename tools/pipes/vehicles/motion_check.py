@@ -97,3 +97,5 @@ def _mrun():
   rep['verdict'] = 'FAIL' if rep['faults'] else 'PASS'
   _mj.dump(rep, open(OUT[:-4] + '.motion.json', 'w'), indent=1); print('MOTION', rep['verdict'], len(MOVERS), 'movers', '; '.join(rep['issues'][:4]))
 if MOVERS: _mrun()
+# opening panels: every frame and in-between, alone / together / with the wheels at full lock and bump, shut gap, ground
+if os.environ.get('DOOR_FRAMES', '1') == '1': exec(open(os.path.join(os.path.dirname(VEH), 'door_frames.py')).read())
