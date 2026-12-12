@@ -147,8 +147,8 @@ def weather_rgb(p, n, name):
     li = max(0.0, _nz.noise(Vector((x * 0.9, y * 0.9, z + SEED * 7))) - 0.25) * 1.4   # lichen/moss patches
     tint = [1.0 - 0.12 * li, 1.0 - 0.02 * li, 1.0 - 0.18 * li]
   else:
-    k *= 0.93 + 0.06 * mott + 0.03 * fine
-    if z < 0.9: k *= 1.0 - 0.22 * math.exp(-max(0.0, z) / 0.35) * (0.8 + 0.4 * max(0, fine))   # rain splash at the foot
+    k *= 0.91 + 0.09 * mott + 0.04 * fine   # owner gap sheet 12 Dec: 'flat walls' (was 0.93/0.06/0.03)
+    if z < 0.9: k *= 1.0 - 0.28 * math.exp(-max(0.0, z) / 0.35) * (0.8 + 0.4 * max(0, fine))   # rain splash at the foot
     zt = N * H
     if abs(n.z) < 0.5 and zt - 0.7 < z < zt + 0.05: k *= 0.9 + 0.1 * (zt - z) / 0.7            # damp under the eaves
     for (ax, a0, a1, zs, c_) in SILLS:                                                          # streaks under sills
@@ -157,7 +157,7 @@ def weather_rgb(p, n, name):
         st = 0.5 + 0.5 * _nz.noise(Vector((u * 9.0, SEED, 0.0)))
         k *= 1.0 - 0.16 * st * math.exp(-(zs - z) / 0.9)
   return (k * tint[0], k * tint[1], k * tint[2], 1.0)
-WEATHER_GROUPS = ('walls_ext', 'plinth', 'roof', 'gables', 'timbers', 'chimney', 'parapet', 'core', 'lintels')
+WEATHER_GROUPS = ('walls_ext', 'plinth', 'site_wall', 'roof', 'gables', 'timbers', 'chimney', 'parapet', 'core', 'lintels')
 def finish_groups():
   for name, g in GROUPS.items():
     bm = g['bm']
@@ -473,6 +473,16 @@ if pm_ and os.environ.get('SITE', '1') == '1':
     if sp.get('era') in ('V', 'VI', 'VII'):   # kerb edging
       for x_ in (dr['at'] - pw / 2 - 0.06, dr['at'] + pw / 2):
         box('site_path', x_, -pl, -0.05, x_ + 0.06, -0.01, 0.06, M.get('plinth', M['slab_edge']))
+    # front garden (owner gap sheet 12 Dec: 'a clean white box ... no garden'): every real photo of a family house shows
+    # its plot - a low boundary wall on the street line with a gap where the path comes through, and side walls back to
+    # the house. Kits opt in with "garden" (eras IV-VI houses); lawn and planting come from the field shot's ground.
+    if K.get('garden') and os.environ.get('GARDEN', '1') == '1':
+      gm_ = M.get('plinth') or M['ext']; cm_ = M.get('slab_edge') or gm_; GX = K.get('garden_side', 1.4); GT = 0.23
+      gh = K.get('garden_wall_h', 0.62); yf = -pl - 0.02; gap0, gap1 = dr['at'] - pw / 2 - 0.15, dr['at'] + pw / 2 + 0.15
+      for x0_, x1_ in ((-GX - GT, gap0), (gap1, W + GX + GT)):
+        box('site_wall', x0_, yf - GT, 0.0, x1_, yf, gh, gm_); box('site_wall', x0_ - 0.03, yf - GT - 0.03, gh, x1_ + 0.03, yf + 0.03, gh + 0.06, cm_)
+      for xs_ in (-GX - GT, W + GX):   # side walls from the street line back to the front corners of the house
+        box('site_wall', xs_, yf, 0.0, xs_ + GT, min(1.2, D * 0.3), gh, gm_); box('site_wall', xs_ - 0.03, yf + 0.03, gh, xs_ + GT + 0.03, min(1.2, D * 0.3) + 0.03, gh + 0.06, cm_)
 # ---------------- balconies: cantilevered slab outside each balcony door, steel railing with glass infill, drip edge
 for op in P['opens']:
   if op['kind'] != 'balcony_door': continue

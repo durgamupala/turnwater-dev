@@ -271,9 +271,9 @@
      0.7
     ],
     "ext": [
-     0.88,
-     0.85,
-     0.78
+     0.8,
+     0.74,
+     0.64
     ],
     "roof": [
      0.62,
@@ -293,14 +293,19 @@
      "ext": "white_stucco",
      "tints": {
       "ext": [
-       0.96,
-       0.95,
-       0.92
+       0.84,
+       0.8,
+       0.72
       ],
       "plinth": [
        0.78,
        0.72,
        0.7
+      ],
+      "roof": [
+       0.62,
+       0.6,
+       0.58
       ]
      }
     },
@@ -308,14 +313,19 @@
      "ext": "white_stucco_02",
      "tints": {
       "ext": [
-       0.93,
-       0.89,
-       0.8
+       0.82,
+       0.76,
+       0.64
       ],
       "plinth": [
        0.78,
        0.72,
        0.7
+      ],
+      "roof": [
+       0.62,
+       0.6,
+       0.58
       ]
      }
     },
@@ -341,7 +351,9 @@
      }
     }
    ],
-   "canopy": false
+   "canopy": false,
+   "garden": true,
+   "note_tints": "owner gap sheet 12 Dec: render read as a clean white box; real render is cream/beige, weathered"
   },
   "concrete_flat": {
    "ext": "concrete_wall_007",
@@ -1267,7 +1279,8 @@
    "photo": {
     "out": "detached house | suburban house | family house rendered walls",
     "in": "house interior living room | modern kitchen interior | bedroom interior",
-    "backplate": "rural_asphalt_road"
+    "backplate": "greenwich_park_03",
+    "env": "GROUND_PATCH_TEX=sparse_grass"
    }
   },
   {
@@ -1503,7 +1516,8 @@
    "photo": {
     "out": "bungalow house | single storey house | suburban bungalow",
     "in": "bungalow interior living room | small house kitchen | bungalow bedroom",
-    "backplate": "rural_asphalt_road"
+    "backplate": "greenwich_park_03",
+    "env": "GROUND_PATCH_TEX=sparse_grass"
    }
   },
   {

@@ -11,7 +11,7 @@ from mathutils import Vector, Matrix, noise
 A = sys.argv[sys.argv.index('--') + 1:]
 OUT, TEX = A[0], A[1]; SEED = int(A[2]) if len(A) > 2 else 1; DIAM = float(A[3]) if len(A) > 3 else 6.4
 rnd = random.Random(SEED); os.makedirs(TEX, exist_ok=True)
-R = DIAM / 2; T = 0.2; HW = 1.7 + rnd.uniform(-0.05, 0.1); PITCH = math.radians(rnd.uniform(40, 44)); OVER = float(os.environ.get('HUT_OVER', 0.8))
+R = DIAM / 2; T = 0.2; HW = float(os.environ.get('HUT_WALL', 1.95)) + rnd.uniform(-0.05, 0.1); PITCH = math.radians(rnd.uniform(40, 44)); OVER = float(os.environ.get('HUT_OVER', 0.65))   # owner gap sheet 12 Dec: walls read too low; reconstructions show ~1.8-2 m of daub under a 0.5-0.7 m eave
 DW, DH = float(os.environ.get('DOOR_W', 1.0)), 1.8                       # doorway clear width / height (an adult walks in upright)
 DOOR_AZ = -math.pi / 2                  # doorway faces -Y (towards the camera / camp centre by convention)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -60,7 +60,7 @@ def tint_node(m, rgb):
   nt.links.new(l[0].from_socket, mix.inputs['A']); mix.inputs['B'].default_value = (*rgb, 1); nt.links.new(mix.outputs['Result'], bs.inputs['Base Color'])
   return m
 # thatch = thatch_roof_angled, daub = rough_plaster_03: the longhouse's scans (realness -4.5 vs -11 with riet_01 + clay_plaster, build16-18)
-M = {'daub': tint(mat('daub', 'rough_plaster_03', breakup=True), tuple(float(v) for v in os.environ.get('HUT_DAUB', '1.1,1.02,0.9').split(','))), 'thatch': tint(mat('thatch', 'thatch_roof_angled', breakup=True), (1.4, 1.3, 1.12)), 'wood': mat('wood', 'rough_wood'),   # thatch weathered grey-brown, as standing reconstructions are
+M = {'daub': tint(mat('daub', 'rough_plaster_03', breakup=True), tuple(float(v) for v in os.environ.get('HUT_DAUB', '1.0,0.87,0.7').split(','))), 'thatch': tint(mat('thatch', 'thatch_roof_angled', breakup=True), (1.4, 1.3, 1.12)), 'wood': mat('wood', 'rough_wood'),   # thatch weathered grey-brown, as standing reconstructions are
      'floor': mat('floor', 'brown_mud_dry'), 'bark': mat('bark', 'bark_brown_01'),
      'thatch_old': tint(mat('thatch_old', 'thatch_roof_angled', breakup=True), (1.05, 0.98, 0.86)),
      'splash': tint(mat('splash', 'rough_plaster_03', breakup=True), (0.62, 0.52, 0.42))}
@@ -125,7 +125,31 @@ for f in bm.faces:
   c = f.calc_center_median(); aa = math.atan2(c.y, c.x)
   if math.hypot(c.x, c.y) > R + T * 0.5 and c.z < 0.3 + 0.12 * noise.noise(Vector((aa * 7, SEED, 4))) + 0.05 * noise.noise(Vector((aa * 31, SEED, 5))):
     f.material_index = 1
+# daub weathering in vertex colour (glTF COLOR_0 multiplies base colour, so the game gets it; shader tricks are lost):
+# owner gap sheet 12 Dec: 'no daub/plaster texture'. Real daub is mottled where each batch of clay dried differently,
+# darker and damp under the eave drip line, rain-streaked down from the top, and grubby at hand/shoulder height by the door
+WC = float(os.environ.get('HUT_WEATHER', '1'))
+if WC > 0:
+  col = bm.loops.layers.color.new('Col')
+  for f in bm.faces:
+    for l in f.loops:
+      co = l.vert.co; a_ = math.atan2(co.y, co.x); z_ = co.z; ar = a_ * R
+      mott = noise.noise(Vector((ar * 0.7, z_ * 0.9, SEED + 31))); batch = noise.noise(Vector((ar * 1.8, z_ * 2.2, SEED + 32)))
+      k = 0.9 + 0.1 * mott + 0.06 * batch
+      st = noise.noise(Vector((ar * 6.0, z_ * 0.35, SEED + 33))) + 0.5 * noise.noise(Vector((ar * 15.0, z_ * 0.8, SEED + 34)))
+      if st > 0.25: k *= 1 - 0.16 * min(1.0, (st - 0.25) / 0.4) * max(0.0, (z_ - 0.3) / max(HW - 0.3, 0.1))   # rain streaks from the top
+      k *= 1 - 0.12 * max(0.0, 1 - (HW - z_) / 0.35)                         # damp band under the eave
+      dd = abs(((a_ - DOOR_AZ + math.pi) % (2 * math.pi)) - math.pi) * R
+      if dd < 1.3 and 0.8 < z_ < 1.7: k *= 1 - 0.1 * (1 - dd / 1.3)       # handled by the door
+      w = max(0.0, 1 - z_ / 0.7) ** 2                                       # warmer, earthier toward the foot
+      l[col] = (k * (1 - 0.06 * w), k * (1 - 0.1 * w), k * (1 - 0.16 * w), 1.0)
 walls = obj('walls', bm, M['daub'], root); walls.data.materials.append(M['splash'])
+if WC > 0:
+  for m_ in (M['daub'], M['splash']):
+    nt = m_.node_tree; bs = nt.nodes['Principled BSDF']; lk = bs.inputs['Base Color'].links
+    if not lk or any(n.type == 'VERTEX_COLOR' for n in nt.nodes): continue
+    ca = nt.nodes.new('ShaderNodeVertexColor'); ca.layer_name = 'Col'; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'
+    mx.inputs['Factor'].default_value = 1.0; nt.links.new(lk[0].from_socket, mx.inputs['A']); nt.links.new(ca.outputs['Color'], mx.inputs['B']); nt.links.new(mx.outputs['Result'], bs.inputs['Base Color'])
 
 # ---- woven wattle where the daub has fallen away (standing reconstructions all show some): hazel stakes with rods
 # woven in and out between them, a little proud of the daub face
@@ -157,7 +181,7 @@ if patches: obj('wattle', bmw, M['bark'], root)
 else: bmw.free()
 
 # ---- roof: thick cone, eaves overhang the wall, inner surface visible from inside
-RE = R + T + OVER; zE = HW - float(os.environ.get('HUT_EAVE_DROP', 0.15));   # build25 refs: eave ~1.4 m, daub wall visible under it (at -0.45 the roof hid the walls and read as a cone on the grass)
+RE = R + T + OVER; zE = HW - float(os.environ.get('HUT_EAVE_DROP', 0.08));   # build25 refs: eave ~1.4 m, daub wall visible under it (at -0.45 the roof hid the walls and read as a cone on the grass)
 #   # broad, low eaves like reconstructed roundhouses (photo bar 10 Dec: ours read small-roofed)
 # no porch (real reconstructions have none): the eave arches up over the doorway instead
 def door_lift(a, t):
@@ -219,7 +243,8 @@ def pole(p0, p1, r, name, material):
   for k in range(seg):
     f = bm.faces.new((rows_[0][k], rows_[0][(k + 1) % seg], rows_[1][(k + 1) % seg], rows_[1][k]))
     for l, (a, b) in zip(f.loops, ((k, 0), (k + 1, 0), (k + 1, L), (k, L))): l[uv].uv = (a / seg * 2 * math.pi * r * 2, b / 2)
-  bm.faces.new(rows_[1]); bm.faces.new(rows_[0][::-1])
+  for cap in (bm.faces.new(rows_[1]), bm.faces.new(rows_[0][::-1])):   # end grain: planar UV at the same scale (unset caps sat at uv 0 = glb_audit uvstretch)
+    for l in cap.loops: lc = q.inverted() @ (l.vert.co - p0); l[uv].uv = (lc.x * 2, lc.y * 2)
   return obj(name, bm, material, root)
 dirv = Vector((math.cos(DOOR_AZ), math.sin(DOOR_AZ), 0)); side = Vector((-dirv.y, dirv.x, 0))
 mid = dirv * (R + T / 2)
@@ -251,18 +276,43 @@ for f in bm.faces:
   for l in f.loops: l[uv].uv = (l.vert.co.x / 2, l.vert.co.y / 2)
 for v in bm.verts: v.co.z = 0.005
 obj('floor', bm, M['floor'], root)
-# trodden earth outside the doorway (every photographed roundhouse has a bare path where people walk in)
-bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); NA = 40; ctr = dirv * (R + T + 1.1)
-cv = bm.verts.new(ctr + Vector((0, 0, 0.006))); rim = []
-for k in range(NA):
-  t_ = 2 * math.pi * k / NA; e = Vector((math.cos(t_), math.sin(t_), 0))
-  rr = 0.8 * (1 + 0.35 * noise.noise(Vector((t_ * 2, SEED, 7))))
-  p = ctr + dirv * e.x * 1.35 * rr + side * e.y * 0.85 * rr; p.z = 0.004
-  rim.append(bm.verts.new(p))
-for k in range(NA):
-  f = bm.faces.new((cv, rim[k], rim[(k + 1) % NA]))
-  for l in f.loops: l[uv].uv = (l.vert.co.x / 2, l.vert.co.y / 2)
-if os.environ.get('HUT_PATH') == '1': obj('path', bm, tint(mat('path', 'brown_mud_dry'), (0.92, 0.88, 0.84)), root)   # off: a flat textured decal read as a rug laid on the grass
+# trodden earth outside the doorway (every photographed roundhouse has a bare path where people walk in). Owner gap
+# sheet 12 Dec: 'no worn path'. The old round decal read as a rug: this is a strip worn down the walking line, widest
+# at the door, with a ragged multi-scale edge (grass creeps in), split into a fan so its colour can fade at the rim
+# (vertex colour: packed, darker earth in the middle, paler crumbly soil at the edge). tw_ground: rendered, not framed.
+bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); pc = bm.loops.layers.color.new('Col')
+PL = float(os.environ.get('HUT_PATH_LEN', 4.2)) + rnd.uniform(-0.4, 0.6); NA = 160; s0 = R + T - 0.05
+bend = rnd.uniform(-0.25, 0.25)
+def axis_pt(t):   # t in 0..1 along the path, gently curving away
+  return dirv * (s0 + PL * t) + side * (bend * t * t * PL * 0.3)
+def half_w(t, sgn, k):
+  e = noise.noise(Vector((t * 5, sgn * 3, SEED + 41))) * 0.16 + noise.noise(Vector((t * 17, sgn * 3, SEED + 42))) * 0.07 + noise.noise(Vector((k * 0.9, SEED, 43))) * 0.04
+  return (0.95 - 0.35 * t) * (1 + e)
+NT = 40; rows_ = []
+for i in range(NT + 1):
+  t = i / NT; ce = axis_pt(t); row = []
+  for jx in range(-3, 4):
+    u_ = jx / 3.0; w_ = half_w(t, 1 if u_ >= 0 else -1, i * 7 + jx) * abs(u_)
+    end = max(0.0, (t - 0.8) / 0.2)           # the far end frays out into the grass
+    w_ *= 1 - 0.7 * end ** 1.5
+    p = ce + side * (w_ if u_ >= 0 else -w_); p.z = 0.004 + 0.002 * (1 - abs(u_))
+    row.append((bm.verts.new(p), abs(u_), t))
+  rows_.append(row)
+for i in range(NT):
+  for jx in range(6):
+    a_, b_, c_, d_ = rows_[i][jx], rows_[i][jx + 1], rows_[i + 1][jx + 1], rows_[i + 1][jx]
+    f = bm.faces.new((a_[0], b_[0], c_[0], d_[0]))
+    for l, q in zip(f.loops, (a_, b_, c_, d_)):
+      l[uv].uv = (l.vert.co.x / 2, l.vert.co.y / 2)
+      m_ = noise.noise(l.vert.co * 1.7 + Vector((SEED, 0, 0)))
+      k = (0.8 + 0.12 * q[1] ** 2 + 0.06 * m_) * (1 + 0.08 * q[2])   # middle packed darker, rim and far end paler/drier
+      l[pc] = (k, k * 0.98, k * 0.95, 1.0)
+if os.environ.get('HUT_PATH', '1') == '1':
+  pm = tint(mat('path', 'brown_mud_dry'), (0.9, 0.84, 0.76)); nt = pm.node_tree; bs = nt.nodes['Principled BSDF']; lk = bs.inputs['Base Color'].links
+  if lk:
+    ca = nt.nodes.new('ShaderNodeVertexColor'); ca.layer_name = 'Col'; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'
+    mx.inputs['Factor'].default_value = 1.0; nt.links.new(lk[0].from_socket, mx.inputs['A']); nt.links.new(ca.outputs['Color'], mx.inputs['B']); nt.links.new(mx.outputs['Result'], bs.inputs['Base Color'])
+  po = obj('path', bm, pm, root); po['tw_ground'] = 1
 else: bm.free()
 def marker(name, p, use, extra=None):
   e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.parent = root; e.location = p
@@ -296,6 +346,6 @@ root['tw'] = json.dumps({'kind': 'building', 'bedded_m': 0.03, 'era': 'I', 'type
                          'interior_floor_z': 0.0, 'materials': ['clay_plaster', 'riet_01', 'rough_wood', 'brown_mud_dry', 'bark_brown_01', 'rock_05'],
                          'sources': 'Poly Haven CC0 scans; proportions from excavated/reconstructed roundhouses'})
 for o in sc.objects: o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_extras=True, export_vertex_color='ACTIVE')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(OUT))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 print('HUT_DONE', OUT, json.dumps({'R': R, 'wall_h': HW, 'ridge': zA}))

@@ -66,7 +66,8 @@ class Kit:
     for k in range(seg):
       f = bm.faces.new((rows_[0][k], rows_[0][(k + 1) % seg], rows_[1][(k + 1) % seg], rows_[1][k]))
       for l, (a, b) in zip(f.loops, ((k, 0), (k + 1, 0), (k + 1, L), (k, L))): l[uv].uv = (a / seg * 2 * math.pi * r * 2, b / 2)
-    bm.faces.new(rows_[1]); bm.faces.new(rows_[0][::-1])
+    for cap in (bm.faces.new(rows_[1]), bm.faces.new(rows_[0][::-1])):   # end grain: planar UV at the same scale (unset caps sat at uv 0 = glb_audit uvstretch)
+      for l in cap.loops: lc = q.inverted() @ (l.vert.co - p0); l[uv].uv = (lc.x * 2, lc.y * 2)
     return self.obj(name, bm, material, self.root)
   def marker(self, name, p, use, extra=None):
     e = bpy.data.objects.new(name, None); self.sc.collection.objects.link(e); e.parent = self.root; e.location = p
