@@ -323,5 +323,42 @@ def console_screens(s=2.0):
     d.text((c1 - px(100), y + px(6)), v, font=font(px(14), bold=True), fill=c)
   save(im, 'console_screens', grain=1.0, blur=0.4)
 
+def _barcode(d, x, y, w, h, seed):
+  r = random.Random(seed); xx = x
+  while xx < x + w - 4:
+    bw = r.choice((2, 2, 3, 4, 6)); d.rectangle([xx, y, xx + bw - 1, y + h], fill=(20, 20, 20)); xx += bw + r.choice((2, 3, 4))
+def _bin_symbol(d, x, y, s):   # crossed-out wheelie bin (electrical waste), drawn
+  d.polygon([(x, y + s * 0.2), (x + s * 0.7, y + s * 0.2), (x + s * 0.62, y + s), (x + s * 0.08, y + s)], outline=(20, 20, 20), width=3)
+  d.line([(x - s * 0.1, y + s * 0.15), (x + s * 0.8, y + s * 0.15)], fill=(20, 20, 20), width=3)
+  d.line([(x - s * 0.1, y), (x + s * 0.8, y + s * 1.1)], fill=(20, 20, 20), width=4); d.line([(x + s * 0.8, y), (x - s * 0.1, y + s * 1.1)], fill=(20, 20, 20), width=4)
+def plates():
+  # rating plates and service labels, original wording (no maker names, no real certification marks, no 13 anywhere)
+  def card(nm, W, H, bg, ink, lines, extra=None, grain=2.0):
+    im = Image.new('RGB', (W, H), bg); d = ImageDraw.Draw(im); y = int(H * 0.06)
+    for txt, sz, bold in lines:
+      d.text((int(W * 0.06), y), txt, font=font(sz, bold=bold), fill=ink); y += int(sz * 1.3)
+    if extra: extra(d, W, H)
+    assert '13' not in ' '.join(t for t, _, _ in lines)
+    save(im, nm, grain=grain, blur=0.5)
+  # valve radio back: printed card label, aged cream, with the warning every set carried
+  card('plate_radio', 640, 400, (196, 178, 140), (40, 30, 22), [('MODEL R-5  FIVE VALVE SUPERHET', 30, True), ('A.C. MAINS 200-250 V  50 c/s  45 W', 26, False),
+       ('WAVEBANDS  LONG  MEDIUM  SHORT', 26, False), ('SERIAL No. 40871', 26, False), ('', 10, False), ('DANGER - HIGH VOLTAGE INSIDE', 30, True),
+       ('Disconnect from the mains before', 24, False), ('removing the back.', 24, False)],
+       lambda d, W, H: d.rectangle([6, 6, W - 7, H - 7], outline=(60, 45, 30), width=4), grain=5.0)
+  # all-in-one computer: white regulatory sticker with barcode and the waste-bin symbol
+  card('plate_desktop', 560, 840, (236, 236, 232), (25, 25, 25), [('All-in-one computer', 30, True), ('Model AIO-24', 28, False), ('100-240 V~ 50/60 Hz 2.5 A', 26, False),
+       ('S/N 7K42-0918-55', 26, False), ('Made from 40% recycled', 22, False), ('aluminium', 22, False)],
+       lambda d, W, H: (_barcode(d, 34, 470, W - 68, 120, 7), _bin_symbol(d, 40, 650, 120), d.text((200, 690), 'Do not dispose of\nwith household waste', font=font(22), fill=(25, 25, 25))))
+  # patient monitor: medical equipment label (applied part symbol drawn as a heart in a box), asset + service dates
+  def pm(d, W, H):
+    d.rectangle([W - 170, 40, W - 50, 160], outline=(20, 20, 20), width=5); d.ellipse([W - 150, 70, W - 112, 108], fill=(20, 20, 20)); d.ellipse([W - 120, 70, W - 82, 108], fill=(20, 20, 20))
+    d.polygon([(W - 150, 95), (W - 82, 95), (W - 116, 140)], fill=(20, 20, 20)); _barcode(d, 36, H - 150, W - 72, 100, 11)
+  card('plate_monitor', 760, 520, (240, 240, 236), (25, 25, 25), [('Patient monitor PM-12', 32, True), ('100-240 V~ 50/60 Hz 1.2 A', 26, False), ('Battery 14.4 V 6.2 Ah Li-ion', 26, False),
+       ('S/N PM12-26-04471', 26, False), ('ASSET WARD 4 / 0072', 26, True), ('Service due 06 / 2027', 26, False)], pm)
+  # launch console: engraved-look asset tag, black on brushed aluminium
+  def lc(d, W, H): d.rectangle([5, 5, W - 6, H - 6], outline=(30, 30, 30), width=3)
+  card('plate_console', 620, 260, (178, 180, 182), (22, 22, 24), [('FIRING ROOM B  -  CONSOLE 3', 30, True), ('ASSET 20-4471   POWER 230 V 650 W', 24, False),
+       ('EARTH BOND CHECKED 11/2026', 24, False), ('DO NOT DISCONNECT DURING COUNT', 24, True)], lc, grain=3.0)
+
 if __name__ == '__main__':
-  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale(); reckoner_register(); bulb_carton(); vitals_screen(); departures_board(); console_screens()
+  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale(); reckoner_register(); bulb_carton(); vitals_screen(); departures_board(); console_screens(); plates()

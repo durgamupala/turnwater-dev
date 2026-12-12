@@ -92,6 +92,15 @@ def mantel_clock():
 R_['mantel_clock'] = mantel_clock
 
 # ---------------------------------------------------------------- era V: tabletop valve radio
+def _el_plate(nm, c, n, up, w, h, face, label='sticker label print paper', rough=0.6):
+  """rating plate / service sticker: a 0.4 mm slab whose back lies on the surface at c (normal n, text upright along up),
+  printed with a faces.py label; returned for the caller's static parts (realism pass 12 Dec: no device carried one)"""
+  n, up = Vector(n).normalized(), Vector(up).normalized(); rt = up.cross(n)
+  bm = rrect_slab(w, h, 0.0004, min(w, h) * 0.06, 0.0, (0, 0, 0))
+  o = mesh_obj(ID + '_' + nm, bm, face_mat(label + ' ' + nm, face, rough=rough, spec=0.3), uv=False)
+  map_uv(o, -w / 2, w / 2, -h / 2, h / 2, (0, 1))
+  for v in o.data.vertices: v.co = Vector(c) + rt * v.co.x + up * v.co.y + n * v.co.z
+  return o
 def valve_radio():
   # 1940s superhet table set: 400 x 200 x 275 mm walnut cabinet with rounded shoulders, cloth speaker grille behind
   # wooden frets, glass tuning scale lit from behind with a moving pointer, three bakelite knobs (on/volume, tuning,
@@ -124,6 +133,11 @@ def valve_radio():
     kn = rot_node('knob_' + use, (x, yF - 0.0005, z0 + 0.075), use, [0, -1, 0], range_deg=[0, 300] if use != 'band' else [0, 90], steps=3 if use == 'band' else None)
     kb = to_front(bm_lathe([(0, 0), (0.017, 0), (0.0175, 0.004), (0.016, 0.017), (0.012, 0.022), (0, 0.023)], 48, rfun=lambda t, z, r: r * (1 - 0.035 * (abs(math.sin(t * 12)) if z > 0.003 else 0))))
     mesh_obj(kn.name + '_cap', kb, bake, parent=kn); knobs.append(kn)
+  for px_, pz_ in ((-0.122, z0 + 0.201), (-0.018, z0 + 0.201), (-0.122, z0 + 0.139), (-0.018, z0 + 0.139)):   # brass pins holding the card off the back
+    pn_ = bm_lathe([(0, 0), (0.0022, 0), (0.0022, 0.0006), (0.0012, 0.0022), (0, 0.0022)], 12)
+    for v in pn_.verts: v.co = Vector((px_ + v.co.x, D_ / 2 - 0.0004 + v.co.z, pz_ + v.co.y))
+    parts.append(mesh_obj(ID + '_pin%d' % len(parts), pn_, mat_once('rpin', lambda: flat_mat('pin brass metal', (0.62, 0.48, 0.25), rough=0.4, metal=1.0))))
+  parts.append(_el_plate('label', (-0.07, D_ / 2 + 0.0012, z0 + 0.17), (0, 1, 0), (0, 0, 1), 0.112, 0.070, 'plate_radio', 'aged card label print', 0.8))   # back, upper left (1.2 mm off, pinned at its corners: flush, its back binned with the cabinet's back faces as coplanar)
   finish_static(parts); info['parts'] += ['cabinet', 'grille', 'scale', 'pointer', 'knobs']
   use_point('switch', (0.035, yF - 0.024, z0 + 0.075), 'switch', target=ID + '_light_dial', press='turn past click', knob=ID + '_knob_volume')
   use_point('volume', (0.035, yF - 0.024, z0 + 0.075), 'volume', target=ID + '_knob_volume')
@@ -862,6 +876,7 @@ def desktop_computer():
   mesh_obj(pk.name + '_cap', bm_lathe([(0, -0.0016), (0.0038, -0.0016), (0.0038, 0.0), (0, 0.0)], 24), plastic('key grey', (0.30, 0.30, 0.31), 0.45), parent=pk)
   # mains socket on the back of the column foot end, low (fixed)
   parts.append(mesh_obj(ID + '_port', bm_box(0.018, 0.0030, 0.010, (0, hy + 0.0118, 0.045), bevel=0.0015), plastic('port', (0.02, 0.02, 0.02), 0.6)))
+  parts.append(_el_plate('sticker', (0, hy + 0.012, 0.15), (0, 1, 0), (0, 0, 1), 0.040, 0.060, 'plate_desktop'))   # back of the column
   finish_static(parts); info['parts'] += ['foot', 'column', 'hinge', 'screen body', 'display', 'power key', 'mains socket']
   empty(ID + '_light_screen', (0, hy - 0.1, hz + 0.05), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 250, 'kelvin': 6500, 'emitter': ID + '_panel_display', 'screen': True, 'aspect': '16:9', 'emit_strength': 1.2})
   use_point('switch', (0.23, hy - back - 0.007, hz + z_lo - 0.0025), 'switch', target=ID + '_light_screen', press=ID + '_key_power')
@@ -944,6 +959,7 @@ def patient_monitor():
   # power key: bottom right of the glass, its own pressing part
   pk = node('key_power', (0.125, yF - 0.0003, mz + 0.03 + 0.035), {'use': 'press', 'joint': 'slide', 'axis': [0, 1, 0], 'travel_m': 0.0005})
   mesh_obj(pk.name + '_cap', bm_loft([sec_ring((0, -0.0016 * t, 0), Y, Z, 0.006, 0.006, 2.0, 24) for t in (0, 1)]), plastic('key white', (0.80, 0.80, 0.78), 0.45), parent=pk)
+  parts.append(_el_plate('label', (0.085, Dm / 2, mz + 0.03 + 0.12), (0, 1, 0), (0, 0, 1), 0.095, 0.065, 'plate_monitor'))   # back of the monitor
   finish_static(parts); info['parts'] += ['caster base', 'pole', 'basket', 'monitor', 'display', 'handle', 'power key']
   empty(ID + '_light_screen', (0, yF - 0.05, mz + 0.17), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 40, 'kelvin': 6500, 'emitter': ID + '_display', 'screen': True, 'aspect': '16:10', 'emit_strength': 1.2})
   use_point('switch', (0.125, yF - 0.0019, mz + 0.03 + 0.035), 'switch', target=ID + '_light_screen', press=ID + '_key_power', by='other hand')   # it stands on its base: the handle is for wheeling/carrying
@@ -1054,6 +1070,7 @@ def launch_console():
   for sx in (-1, 1): bm_merge(gb, bm_box(t_, gd, gh - t_ - 0.001, (sx * (gw - t_) / 2, -gd / 2, -(gh + t_ + 0.001) / 2), bevel=0.0006))   # sides, 1 mm off the panel
   bm_merge(gb, bm_box(gw - 2 * t_, t_, gh - t_ - 0.001, (0, -gd + t_ / 2, -(gh + t_ + 0.001) / 2), bevel=0.0006))   # front
   mesh_obj(gd_.name + '_cover', gb, gm, parent=gd_)
+  parts.append(_el_plate('tag', ((Wd - 0.02) / 2, 0.30, 0.60), (1, 0, 0), (0, 0, 1), 0.095, 0.040, 'plate_console', 'asset tag aluminium print', 0.45))   # right side of the cabinet
   finish_static(parts); info['parts'] += ['cabinet', 'worktop', 'riser', '3 screens', 'key panel', 'go/hold/comms keys', 'power key', 'abort key', 'abort guard']
   empty(ID + '_light_screen', (0, yF - 0.2, zb + 0.2), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 600, 'kelvin': 6500, 'emitter': ID + '_display', 'screen': True, 'aspect': '3 x 16:9', 'emit_strength': 1.2})
   use_point('switch', (0.40, ky - 0.01, kz + 0.0085), 'switch', target=ID + '_light_screen', press=ID + '_key_power')
