@@ -46,7 +46,7 @@ USE = {'hearth': ['cook', 'warm', 'sit'], 'fireplace': ['warm'], 'range_hearth':
        'log_stool': ['sit'], 'trestle_table': ['place', 'eat'], 'bench': ['sit'], 'straw_bed': ['lie', 'sleep'], 'loom': ['weave'],
        'water_jar': ['pour', 'hold'], 'cupboard': ['open', 'store'], 'filing_cabinet': ['open', 'store'], 'meeting_table': ['place', 'meet'], 'armchair': ['sit'], 'floor_lamp': ['switch', 'light'], 'tv_unit': ['place', 'open', 'store'],
        'coffee_table': ['place'], 'low_table': ['place', 'eat'], 'rug': ['walk', 'sit'], 'hide_rug': ['walk', 'sit', 'lie'], 'wall_picture': ['look'], 'wall_mirror': ['look']}
-HABITABLE = {'press_room', 'ward', 'waiting_hall', 'ticket_office', 'works_floor', 'lamp_watch', 'keep_hall', 'classroom', 'living', 'kitchen', 'bed', 'hall_room', 'shop', 'workshop', 'office', 'dining', 'main', 'study', 'forge_room', 'potter_room', 'weave_room', 'trade_room', 'meeting_hall', 'bake_room', 'guard', 'watch'}
+HABITABLE = {'check_in_hall', 'departure_lounge', 'control_room', 'press_room', 'ward', 'waiting_hall', 'ticket_office', 'works_floor', 'lamp_watch', 'keep_hall', 'classroom', 'living', 'kitchen', 'bed', 'hall_room', 'shop', 'workshop', 'office', 'dining', 'main', 'study', 'forge_room', 'potter_room', 'weave_room', 'trade_room', 'meeting_hall', 'bake_room', 'guard', 'watch'}
 
 def lines_to_cells(xs, ys):
   return [(xs[i], ys[j], xs[i + 1], ys[j + 1]) for i in range(len(xs) - 1) for j in range(len(ys) - 1)]

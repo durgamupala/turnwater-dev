@@ -36,7 +36,7 @@ gp = bpy.data.meshes.new('ground'); gp.from_pydata([(-300, -300, -0.3), (300, -3
 go = bpy.data.objects.new('ground', gp); sc.collection.objects.link(go); gm = bpy.data.materials.new('ground_grass'); gm.use_nodes = True
 gm.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.09, 0.12, 0.05, 1); gm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.95; gp.materials.append(gm)
 bpy.context.view_layer.update()
-PRI = os.environ.get('ROOM_TYPES', 'living,kitchen,main,shop,office,workshop,bed,study,shrine,forge_room,granary,store,press_room,ward,waiting_hall,works_floor,keep_hall').split(',')   # rooms people photograph first
+PRI = os.environ.get('ROOM_TYPES', 'living,kitchen,main,shop,office,workshop,bed,study,shrine,forge_room,granary,store,press_room,ward,waiting_hall,works_floor,keep_hall,control_room,departure_lounge,check_in_hall').split(',')   # rooms people photograph first
 rooms = [tw(o) for o in sc.objects if tw(o) and tw(o).get('use') == 'room' and (tw(o).get('habitable') or tw(o).get('type') in PRI)]   # a shrine or granary is photographed too
 seen = set(); rooms.sort(key=lambda r: (PRI.index(r['type']) if r['type'] in PRI else 99, -r.get('glazing_m2', 0) / max(1, r['area_m2'])))
 rooms = [r for r in rooms if not (r['type'] in seen or seen.add(r['type']))] + [r for r in rooms if r['type'] in seen and False]

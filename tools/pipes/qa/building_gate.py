@@ -251,6 +251,7 @@ for r in rooms:
   g /= 2   # both faces of each pane
   shutters = sum(tw(l)['width'] * tw(l)['height'] for l in leaves if tw(l).get('what') == 'window shutter' and tw(l).get('room') == r['room'])
   ratio = (g + shutters) / max(0.1, r['area_m2']); era_min = 0.03 if RT.get('era') in ('I', 'II') else 0.08
+  if RT.get('daylight_min') is not None: era_min = float(RT['daylight_min'])   # hardened/artificially lit buildings (launch blockhouse) state their own floor in the spec
   day.append({'room': r['room'], 'glass_m2': round(g + shutters, 2), 'ratio': round(ratio, 3), 'ok': ratio >= era_min})
 rep['daylight'] = [x for x in day if not x['ok']] or 'ok'; gates['daylight'] = all(x['ok'] for x in day)
 # ---- slots: box free of solids (doors open) and a walker can stand at the use side

@@ -816,7 +816,7 @@ if 'thatch' in K['roof'] and os.environ.get('STRAW', '1') == '1':   # loose stal
 uses = sorted({u for sl in P['slots'] for u in sl['uses']} | {'open', 'enter', 'close', 'lock'} | ({'climb'} if P['stairs'] else set()) | ({'switch'} if K.get('light') == 'electric' else set()) | {'look_out'})
 contents = [{'id': 'slot_%d' % i, 'kind': 'item', 'name': sl['kind'].replace('_', ' '), 'uses': sl['uses'], 'room': sl['room']} for i, sl in enumerate(P['slots'])]
 root['tw'] = json.dumps({'kind': 'building', 'bedded_m': 0.26, 'era': sp.get('era'), 'type': sp.get('type'), 'id': BID, 'enterable': True, 'front_az': -math.pi / 2,   # bedded_m: foundations (slab, plinth) go 0.25 m into the ground
-                         'storeys': N, 'storey_h': H, 'wall_ext_m': TE, 'footprint_m': [W, D], 'headroom_min': sp.get('headroom', 2.1), 'rooms': len(P['rooms']),
+                         'storeys': N, 'storey_h': H, 'wall_ext_m': TE, 'daylight_min': sp.get('daylight_min'), 'site': sp.get('site'), 'footprint_m': [W, D], 'headroom_min': sp.get('headroom', 2.1), 'rooms': len(P['rooms']),
                          'uses': [{'use': u} for u in uses], 'contents': contents, 'materials': sorted({m.get('src', m.name) for m in MATS.values()}),
                          'unplaced': P['unplaced'], 'sources': 'Poly Haven CC0 scans; original plans from plan.py (no copied buildings)'})
 for o in sc.objects: o.select_set(True)
