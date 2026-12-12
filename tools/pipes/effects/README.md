@@ -59,7 +59,10 @@ look settings and their gates).
 - `bake_gas.py EFFECTS.json ID OUT [--quick]`: runs `fluid.Gas` (Boussinesq buoyancy, combustion, radiative and mixing
   cooling, MacCormack advection, vorticity confinement, Jacobi pressure projection, open sides and top, closed ground)
   and renders each frame with `vrender.Cam` (soot as a blackbody through the CIE 1931 curves, absorption, single
-  scattering, camera exposure with a soft shoulder, optional sensor crosstalk and glare). Exposure is metered
+  scattering, camera exposure with a soft shoulder, optional sensor crosstalk and glare). When `render.turb_amp` is
+  above 0 (campfire: 0.06 m), the renderer adds sub-grid turbulence before rendering: a noise displacement with
+  `turb_cell_m` cells that rides up at `turb_rise` m/s and grows with height, and, with `intermittency` above 0, the
+  soot tears into separate tongues (`tongue_m`) higher in the flame. Exposure is metered
   over the clip (`render.meter_target`, default 2.5, at the `render.meter_pct` percentile, default 99.7) unless
   `render.auto_ev` is false; the lit media (smoke, dust, steam) set it false and use `render.ev`. Writes `OUT/flip/NNNN.png` (RGB the effect emits, A coverage), `OUT/shot/NNNN.png`
   (the same over `render.backplate_rgb`) and `OUT/fx_meta.json`. For fire and torch kinds `fx_meta.physics` records
@@ -245,7 +248,7 @@ Known bugs the tests show (KNOWN-BUG cases):
 - `make_footprint.py:51`: the sand relaxation (200 local blur passes where the slope is too steep) stalls, so sand walls
   stay near 69 deg instead of the 34 deg angle of repose.
 - `atlas.py:69`: the fill gate judges against `fx_meta.fill_min` but always writes `"min": 0.12` in `atlas_gates.json`.
-- `effects.json:549`: `dust_puff` `sim.burst_up` is never read by `fluid.py` or `bake_gas.py`.
+- `effects.json:554`: `dust_puff` `sim.burst_up` is never read by `fluid.py` or `bake_gas.py`.
 - `run_decals.sh:12`: only `photo.query` reaches `qa/photo_ref.py`; the footprints' `photo.title_any` and
   `photo.subject` are unused.
 - `timelook.py:45`: `align()` caches by `id(F)`, so a frame list changed in place (or a new list that reuses a freed
