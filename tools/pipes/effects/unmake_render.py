@@ -12,6 +12,7 @@ SPEC, OUT = sys.argv[1], sys.argv[2]; RES = int(sys.argv[3]) if len(sys.argv) > 
 U = json.load(open(SPEC))['looks'].get('unmaking', {}); OBJ = U.get('objects', [])
 os.makedirs(OUT, exist_ok=True); cache = os.path.expanduser('~/.cache/tw_models'); os.makedirs(cache, exist_ok=True)
 import bpy, mathutils
+sys.path.insert(0, os.path.join(HERE, '..', 'qa')); import cycles_gpu as CYG
 import urllib.request
 def hdr_file(hid, res='2k'):
   p = os.path.join(cache, hid + '_' + res + '.hdr')
@@ -24,7 +25,7 @@ for o in OBJ:
   mid, hdri = o['model'], o['hdri']; md = os.path.join(cache, mid)
   if not os.path.exists(os.path.join(md, mid + '.gltf')):
     subprocess.run([sys.executable, os.path.join(HERE, '..', 'invent', 'polyhaven.py'), mid, md], check=True)
-  bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
+  bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; CYG.use_gpu(sc)   # real GPU when a pod has one (qa/cycles_gpu.py logs CYCLES_DEVICE), else CPU
   sc.cycles.samples = int(U.get('samples', 48)); sc.cycles.use_denoising = True; sc.render.film_transparent = True
   sc.render.resolution_x = sc.render.resolution_y = RES; sc.view_settings.view_transform = 'AgX'
   bpy.ops.import_scene.gltf(filepath=os.path.join(md, mid + '.gltf'))
