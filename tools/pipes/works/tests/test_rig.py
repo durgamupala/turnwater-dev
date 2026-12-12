@@ -24,7 +24,7 @@ REPO = os.path.dirname(os.path.dirname(PIPES)); sys.path.insert(0, WORKS)
 import rig_math as RM
 ALL = ['era2_kick_wheel', 'era2_wattle_fence', 'era2_well_windlass', 'era3_forge_bellows', 'era4_post_mill',
        'era4_treadwheel_crane', 'era4_water_mill', 'era5_lift_pump', 'era4_steam_engine',
-       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill']
+       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill', 'era4_canal_lock']
 MACHINES = [m for m in os.environ.get('TEST_MACHINES', ','.join(ALL)).split(',') if m]
 RES = os.environ.get('TEST_RES', '256'); JOBS = int(os.environ.get('TEST_JOBS', '2'))
 OUT = os.environ.get('TEST_OUT') or tempfile.mkdtemp(prefix='works_rig_'); os.makedirs(OUT, exist_ok=True)
@@ -297,7 +297,7 @@ class BrokenOnPurpose(unittest.TestCase):
     rep, _ = rig('era4_steam_engine', 'crank_phase'); self.assertEqual(rep['verdict'], 'FIX')
     self.assertTrue(any(i.startswith(('rod', 'jam')) for i in rep['issues']), rep['issues'])
   def test_overdriven_parts_leave_their_range(self):
-    for mid in ('era5_lift_pump', 'era3_forge_bellows'):
+    for mid in ('era5_lift_pump', 'era3_forge_bellows', 'era4_canal_lock'):   # the lock: leaves driven past open swing into their recess walls
       if mid not in MACHINES: continue
       with self.subTest(machine=mid):
         rep, _ = rig(mid, 'range'); self.assertEqual(rep['verdict'], 'FIX')
@@ -320,6 +320,20 @@ class BrokenOnPurpose(unittest.TestCase):
     if 'era1_hand_drill' not in MACHINES: self.skipTest('hand drill not built')
     rep, _ = rig('era1_hand_drill', 'tip_wander'); self.assertEqual(rep['verdict'], 'FIX')
     self.assertTrue(any(i.startswith('socket') for i in rep['issues']), rep['issues'])
+  # canal lock: the works check on planted faults (plain Python, no Blender); m = the built lock as fit_works measured it
+  LOCK = {'chamber_w': 2.6, 'chamber_l': 12.0, 'rise': 1.8, 'depth': 0.9, 'leaf_l': 1.57, 'top_l': 3.03, 'mitre_deg': 18, 'rail_t': 0.19, 'rail_h': 0.18,
+          'rails': 6, 'rails_top': 3, 'leaf_kg': 820.0, 'top_kg': 873.0, 'heel_r': 0.13, 'beam_arm': 2.45, 'beam_z_above_path': 0.88, 'paddle_a': 0.096,
+          'n_top': 2, 'n_low': 2, 'paddle_kg': 19.8, 'paddle_head_top': 0.438, 'paddle_head_low': 1.8, 'pinion_r': 0.03, 'gear_ratio': 2.0, 'key_r': 0.28, 'freeboard': 0.4}
+  def lock(self, **kw):
+    import function as FN
+    sp = load(os.path.join(WORKS, 'specs', 'era4_canal_lock.json'))['fit']; return FN.canal_lock(dict(self.LOCK, **kw), sp)[1]
+  def test_canal_lock_as_built_passes(self):
+    self.assertEqual(self.lock(), [])
+  def test_canal_lock_planted_faults(self):
+    for kw, says in (({'rail_t': 0.07}, 'rail bent'), ({'beam_arm': 0.5}, 'on its beam'), ({'mitre_deg': 40}, 'mitre'),
+                     ({'paddle_a': 0.01}, 'chamber fills in'), ({'beam_z_above_path': 1.6}, 'balance beam'), ({'freeboard': 0.1}, 'to the coping'),
+                     ({'gear_ratio': 0.2, 'key_r': 0.1}, 'paddle key')):
+      with self.subTest(fault=kw): self.assertTrue(any(says in i for i in self.lock(**kw)), (kw, self.lock(**kw)))
   def test_hand_drill_spindle_too_short_for_two_hands(self):   # the works check, no Blender: a 28 cm stalk
     import function as FN
     sp = load(os.path.join(WORKS, 'specs', 'era1_hand_drill.json'))['fit']; hw = sp['hand_w']

@@ -333,6 +333,120 @@
      }
     }
    ]
+  },
+  "canal_lock": {
+   "clips": [
+    {
+     "name": "open_top",
+     "ease": true,
+     "keys": {
+      "leaf_top": [
+       [
+        0,
+        0
+       ],
+       [
+        12.0,
+        90
+       ]
+      ]
+     }
+    },
+    {
+     "name": "close_top",
+     "reverse_of": "open_top"
+    },
+    {
+     "name": "open_bottom",
+     "ease": true,
+     "keys": {
+      "leaf_low_l": [
+       [
+        0,
+        0
+       ],
+       [
+        12.0,
+        -72
+       ]
+      ],
+      "leaf_low_r": [
+       [
+        0,
+        0
+       ],
+       [
+        12.0,
+        72
+       ]
+      ]
+     }
+    },
+    {
+     "name": "close_bottom",
+     "reverse_of": "open_bottom"
+    },
+    {
+     "name": "raise_top_paddles",
+     "ease": true,
+     "keys": {
+      "leaf_top_paddle1": [
+       [
+        0,
+        0
+       ],
+       [
+        6.0,
+        0.4
+       ]
+      ],
+      "leaf_top_paddle2": [
+       [
+        0,
+        0
+       ],
+       [
+        6.0,
+        0.4
+       ]
+      ]
+     }
+    },
+    {
+     "name": "lower_top_paddles",
+     "reverse_of": "raise_top_paddles"
+    },
+    {
+     "name": "raise_bottom_paddles",
+     "ease": true,
+     "keys": {
+      "leaf_low_l_paddle1": [
+       [
+        0,
+        0
+       ],
+       [
+        6.0,
+        0.4
+       ]
+      ],
+      "leaf_low_r_paddle1": [
+       [
+        0,
+        0
+       ],
+       [
+        6.0,
+        0.4
+       ]
+      ]
+     }
+    },
+    {
+     "name": "lower_bottom_paddles",
+     "reverse_of": "raise_bottom_paddles"
+    }
+   ]
   }
  }
 }

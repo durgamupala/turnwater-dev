@@ -578,7 +578,67 @@ def hand_drill(m, spec):
   if not 40 <= m['notch_deg'] <= 65: iss.append('notch %.0f deg: too narrow to gather dust or too wide to hold the ember (45-60)' % m['notch_deg'])
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill}
+def canal_lock(m, spec):
+  """m: chamber_w, chamber_l, rise, depth, leaf_l (bottom), top_l, mitre_deg, rail_t, rail_h, rails, leaf_kg (each bottom
+  leaf, from the mesh), top_kg, beam_arm (heel to the push end), beam_z_above_path, paddle_a (each), n_top, n_low,
+  paddle_depth_top/low (paddle centre below the upper level), pinion_r, gear_ratio, key_r, freeboard, heel_r.
+  Physics engine (water density, g): hydrostatic load on the shut leaves with the chamber full, the mitre thrust it
+  puts through each leaf, the lowest rail bent between the posts; the push on the beam to swing a leaf once the levels
+  are equal (pintle friction + water drag) and the head at which a keeper can no longer open it; fill and empty times
+  through the paddles (Torricelli, falling head); the effort on the crank key to lift a paddle against its head."""
+  S, P, _ = engines(); g = P.g0; L_ = ST['locks']; rho = P.water_density(P.K(12)); mu_p = ST['friction']['stone_pivot_greased']['mu']
+  E_mor = ST['materials']['oak']['mor_pa'] / ST['safety_factor']['sawn_or_hewn_timber']; comp = L_['oak_compress_pa'] / ST['safety_factor']['sawn_or_hewn_timber']
+  h1 = m['depth'] + m['rise']; h2 = m['depth']; th = math.radians(m['mitre_deg']); Lg = m['leaf_l']
+  F_leaf = rho * g * Lg * (h1 ** 2 - h2 ** 2) / 2   # net water load on one bottom leaf, chamber full, lower pound at its level
+  R_mitre = F_leaf / (2 * math.sin(th))   # each leaf's thrust along itself into the mitre and the heel quoin
+  A_rails = m['rails'] * m['rail_t'] * m['rail_h']; sig_c = R_mitre / A_rails
+  s_r = (h1 - 0.12) / max(1, m['rails'] - 1); q = rho * g * (h1 - h2) * s_r   # the lowest rail: net head over its share of the leaf
+  I_r = S.rect_I(m['rail_h'], m['rail_t']); sig_b = S.bending_stress(S.beam_moment(q, Lg, 'simple', 'uniform'), m['rail_t'] / 2, I_r)
+  ht = m['depth']; F_top = rho * g * m['top_l'] * ht ** 2 / 2   # top leaf with the chamber empty: the upper pound's depth over the sill
+  q_t = rho * g * ht * (ht / max(1, m['rails_top'] - 1)); sig_t = S.bending_stress(S.beam_moment(q_t, m['top_l'], 'simple', 'uniform'), m['rail_t'] / 2, I_r)
+  # swinging a leaf with the levels equal: pintle friction on its weight, plus water pushed aside by the leaf
+  def push(kg, L, sub):
+    W = kg * g; w = math.radians(90 - m['mitre_deg']) / L_['swing_s']   # mean turning rate through the arc
+    T_f = mu_p * W * m['heel_r'] * 0.6   # pintle: the load bears on a cup ~0.6 of the post's radius
+    T_d = 0.5 * rho * L_['plate_cd'] * sub * w ** 2 * L ** 4 / 4   # drag moment of a plate turning about one edge
+    return (T_f + T_d) / m['beam_arm'], T_f, T_d
+  P_low, Tf_l, Td_l = push(m['leaf_kg'], Lg, h2); P_top, Tf_t, Td_t = push(m['top_kg'], m['top_l'], ht)
+  # the head a keeper can still open against: water load on the leaf's lever about the heel
+  spare = L_['push_sustained_n'] * m['beam_arm'] - (Tf_l + Td_l)
+  dh_open = max(0.0, spare / (rho * g * h2 * Lg * Lg / 2))   # dh x submerged depth x leaf x half the leaf as the arm
+  # fill (top paddles) and empty (bottom paddles): falling head through submerged openings
+  A = m['chamber_w'] * m['chamber_l']; k_ = L_['orifice_cd'] * math.sqrt(2 * g)
+  t_fill = 2 * A * math.sqrt(m['rise']) / (k_ * m['n_top'] * m['paddle_a']); t_empty = 2 * A * math.sqrt(m['rise']) / (k_ * m['n_low'] * m['paddle_a'])
+  q_max = k_ * m['n_top'] * m['paddle_a'] * math.sqrt(m['rise'])
+  # lifting a paddle: friction of the board pressed by its head on the guides, plus its weight; through pinion and gear to the key
+  def key(head):
+    F_ = L_['paddle_mu'] * rho * g * head * m['paddle_a'] + m['paddle_kg'] * g
+    return F_ * m['pinion_r'] / (m['gear_ratio'] * m['key_r']), F_
+  K_top, Fp_top = key(m['paddle_head_top']); K_low, Fp_low = key(m['paddle_head_low'])
+  f = {'how': 'lifts boats', 'engine': 'physics.water_density/g0, structures.beam_moment/bending_stress/rect_I',
+       'rise_m': m['rise'], 'chamber_m': [round(m['chamber_w'], 2), round(m['chamber_l'], 2)], 'water_per_lockful_m3': round(A * m['rise'], 1),
+       'leaf_load_kn': round(F_leaf / 1e3, 1), 'mitre_thrust_kn': round(R_mitre / 1e3, 1), 'rail_compression_mpa': round(sig_c / 1e6, 2), 'rail_bending_mpa': round(sig_b / 1e6, 2),
+       'top_leaf_load_kn': round(F_top / 1e3, 1), 'top_rail_bending_mpa': round(sig_t / 1e6, 2), 'allow_bending_mpa': round(E_mor / 1e6, 1), 'allow_compression_mpa': round(comp / 1e6, 1),
+       'push_bottom_n': round(P_low), 'push_top_n': round(P_top), 'push_limit_n': L_['push_sustained_n'], 'opens_against_head_mm': round(dh_open * 1000),
+       'fill_s': round(t_fill), 'empty_s': round(t_empty), 'peak_inflow_m3_s': round(q_max, 2), 'key_force_top_n': round(K_top), 'key_force_bottom_n': round(K_low),
+       'paddle_load_n': [round(Fp_top), round(Fp_low)], 'beam_height_m': round(m['beam_z_above_path'], 2), 'freeboard_m': round(m['freeboard'], 2), 'leaf_kg': round(m['leaf_kg']), 'top_kg': round(m['top_kg'])}
+  iss = []
+  if sig_b > E_mor: iss.append('lowest rail bent %.1f MPa over %.1f' % (sig_b / 1e6, E_mor / 1e6))
+  if sig_t > E_mor: iss.append('top gate rail bent %.1f MPa over %.1f' % (sig_t / 1e6, E_mor / 1e6))
+  if sig_c > comp: iss.append('mitre thrust crushes the rails: %.1f MPa over %.1f' % (sig_c / 1e6, comp / 1e6))
+  if not 10 <= m['mitre_deg'] <= 30: iss.append('mitre %.0f deg: below 10 the thrust soars, over 30 the leaves get long' % m['mitre_deg'])
+  for nm, P_ in (('bottom', P_low), ('top', P_top)):
+    if P_ > L_['push_sustained_n']: iss.append('%s leaf needs %.0f N on its beam (a keeper leans %.0f N)' % (nm, P_, L_['push_sustained_n']))
+  if dh_open > 0.15: iss.append('a keeper could force the gate open against %.0f mm of head: the leaf would slam' % (dh_open * 1000))
+  for nm, t_ in (('fills', t_fill), ('empties', t_empty)):
+    if not L_['fill_s'][0] <= t_ <= L_['fill_s'][1]: iss.append('chamber %s in %.0f s (keep %d-%d s)' % (nm, t_, L_['fill_s'][0], L_['fill_s'][1]))
+  for nm, K in (('top', K_top), ('bottom', K_low)):
+    if K > ST['people']['crank_force_sustained_n']: iss.append('%s paddle key needs %.0f N' % (nm, K))
+  if not 0.75 <= m['beam_z_above_path'] <= 1.25: iss.append('balance beam %.2f m above the towpath (lean height 0.8-1.2 m)' % m['beam_z_above_path'])
+  if m['freeboard'] < 0.25: iss.append('only %.2f m from the upper level to the coping' % m['freeboard'])
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

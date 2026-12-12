@@ -1225,6 +1225,176 @@ def lift_pump():
 
 
 # ------------------------------------------------------------------------------------------------ era I hand machines (duet 12 Dec)
+# ------------------------------------------------------------------------------------------------ era IV canal lock
+def canal_lock():
+  """a narrow-boat canal lock (original layout): an ashlar chamber between two pounds, a single top gate on the upper
+  sill and a mitred pair at the bottom (the mitre points upstream, so the higher water presses the leaves shut), each
+  leaf hung on a round heel post turning in a pintle and an iron collar strapped back to the coping, and swung by a long
+  oak balance beam the lock-keeper leans on. Every leaf carries a paddle (a sliding board over a culvert) wound up by a
+  rack and pinion with a crank key. Open leaves lie in recesses in the walls, so a boat has the chamber's full width.
+  Towpaths both sides. Built with the chamber full: top gate shut, bottom gates shut."""
+  Wc, Lc, rise, dl = F['chamber_w'], F['chamber_l'], F['rise_m'], F['depth_m']; wt, pw = F['wall_t'], F['path_w']
+  Zf = F['floor_t']; Zl = Zf + dl; Zu = Zl + rise; Zs = Zu - dl; Zc = Zu + F['freeboard_m']; ga = F['gate_above_m']
+  m = math.radians(F['mitre_deg']); dr = F['recess_m']; t_r = F['rail_t']; rh = F['heel_r']; bl = F['beam_l']
+  yh = Wc / 2 + dr - 0.22   # heel axes: in the recess, the open leaf (paddles outward) clear of the chamber line
+  Lg = (yh - 0.037) / math.cos(m); Lt = 2 * yh - 0.03   # the mitre posts' downstream corners meet 3-4 mm off the centre line   # bottom leaves meet at the mitre; the top leaf spans into a quoin notch
+  x0, x1 = -F['upper_l'], Lc + F['lower_l']   # model ends: upper approach, lower tail
+  ash = [_mat('ashlar_a', None, 'rock_face', 1.6, target=(0.27, 0.24, 0.20), contrast=0.7), _mat('ashlar_b', None, 'rock_face_03', 1.6, target=(0.24, 0.22, 0.19), contrast=0.7),
+         _mat('ashlar_c', None, 'rock_face', 1.6, target=(0.29, 0.25, 0.20), contrast=0.7)]
+  ashw = _mat('ashlar_wet', None, 'mossy_rock', 1.4, target=(0.13, 0.13, 0.10), contrast=0.7)   # below the upper water line: wet, slimed
+  grass = _mat('towpath', None, 'sparse_grass', 2.5, target=(0.11, 0.12, 0.07))
+  iron = _mat('lock_iron', None, 'green_metal_rust', 2.0, metal=1.0, target=(0.07, 0.06, 0.05), contrast=0.6, rough=0.6)
+  wm = _mat('canal_water', None, 'brown_mud_02', 3.0, target=(0.02, 0.025, 0.02), rough=0.06, smooth=True)
+  xr_b = (Lc - Lg - 0.2, Lc + 0.18); xr_t = (-Lt - 0.2, 0.18); xq = (-1.4, 0.2)   # the top leaf's head swings upstream along its arc: the +y wall is set back until the head is inside the chamber line
+  def inner(x, z, sy):   # the wall's chamber face (y, for side sy) at x, z: set back in the gate recesses
+    if xr_b[0] <= x <= xr_b[1] and z >= Zf - 1e-6: return Wc / 2 + dr
+    if sy < 0 and xr_t[0] <= x <= xr_t[1] and z >= Zs - 1e-6: return Wc / 2 + dr
+    if sy > 0 and xq[0] <= x <= xq[1] and z >= Zs - 1e-6: return Wc / 2 + dr
+    return Wc / 2
+  # floor slab under everything (chamber bed, wall footings, towpaths), the upper bed raised to the sill
+  W_all = Wc + 2 * (wt + pw)
+  panel(V3(((x0 + x1) / 2, 0, Zf / 2)), (x1 - x0, W_all, Zf), ash[1], bevel=0.02)
+  panel(V3(((x0 + 0.3) / 2, 0, (Zf + Zs) / 2)), (0.3 - x0, Wc - 0.006, Zs - Zf), ash[0], bevel=0.01)   # upper bed: the sill's drop is at x 0.3
+  # walls: coursed ashlar from the floor to the coping, blocks broken at the recesses
+  nc = max(2, round((Zc - 0.3 - Zf) / 0.3)); hc = (Zc - 0.3 - Zf) / nc
+  cuts = sorted({xr_b[0], xr_b[1], xr_t[0], xr_t[1], xq[0], xq[1]})
+  for sy in (-1, 1):
+    for k in range(nc + 1):
+      zb = Zf + k * hc; h_ = hc if k < nc else 0.3; cop = k == nc
+      x = x0 + (rnd.uniform(0.0, 0.4) if k % 2 else 0.0)
+      xs_ = [x0] if x == x0 else [x0, x]
+      while xs_[-1] < x1 - 1e-6:
+        L_ = rnd.uniform(0.9, 1.25) if cop else rnd.uniform(0.55, 0.9); nx = min(x1, xs_[-1] + L_)
+        for c_ in cuts:   # a block never straddles a recess edge
+          if xs_[-1] + 0.05 < c_ < nx: nx = c_; break
+        if x1 - nx < 0.2: nx = x1
+        xs_.append(nx)
+      for a_, b_ in zip(xs_[:-1], xs_[1:]):
+        if b_ - a_ < 0.04: continue
+        xm_ = (a_ + b_) / 2; segs = [(zb, h_)]
+        if zb < Zs < zb + h_ and inner(xm_, Zs + 0.01, sy) != inner(xm_, zb + 0.01, sy): segs = [(zb, Zs - zb), (Zs, zb + h_ - Zs)]   # the top gate's recesses start at the sill: split the course there
+        for zb_, hh_ in segs:
+          yi = inner(xm_, zb_ + 0.01, sy) - (0.05 if cop else 0.0); yo = Wc / 2 + wt
+          jx = 0.003; jz = 0.003 if not cop else 0.0
+          mat = ash[rnd.randrange(3)] if (zb_ > Zu + 0.05 or cop) else ashw
+          inset = rnd.uniform(-0.004, 0.004)
+          panel(V3((xm_, sy * ((yi + yo) / 2 + inset / 2), zb_ + hh_ / 2)), (b_ - a_ - 2 * jx, yo - yi - abs(inset), hh_ - 2 * jz), mat, bevel=0.05 if not cop else 0.12)
+  # towpaths: earth banks behind the walls, grassed, a little below the coping
+  for sy in (-1, 1):
+    panel(V3(((x0 + x1) / 2, sy * (Wc / 2 + wt + pw / 2 + 0.002), (Zf + Zc - 0.04) / 2)), (x1 - x0, pw - 0.004, Zc - 0.04 - Zf), grass, bevel=0.01)
+  # ---------------------------------------------------------------- gate leaves (built along +x from the heel axis, then placed)
+  def leaf(name, heel, yaw, s, zb, Lleaf, paddles, beam_len, fx):
+    """s: which local side (+1/-1 y) is upstream (the planked face). Returns the leaf's matrix."""
+    zt = Zc + ga; M_ = Matrix.Translation(V3((heel[0], heel[1], 0))) @ Matrix.Rotation(yaw, 4, 'Z')
+    before = set(bpy.data.objects)
+    bar(V3((0, 0, zb)), V3((0, 0, zt)), rh, 'oak', sides=14)   # heel post: the beam sits on it and on the mitre post
+    panel(V3((Lleaf - 0.11, 0, (zb + zt) / 2)), (0.22, t_r + 0.03, zt - zb), 'oak', bevel=0.06)   # mitre / head post
+    nr = max(3, int((zt - zb) / 0.55)); zr_ = [zb + 0.12 + k * (zt - zb - 0.24) / (nr - 1) for k in range(nr)]
+    for k, z_ in enumerate(zr_):   # rails between the posts (the top one stops short of the collar)
+      a_ = rh + (0.06 if k == nr - 1 else -0.02); panel(V3(((a_ + Lleaf - 0.22) / 2, 0, z_)), (Lleaf - 0.22 - a_, t_r, 0.18), 'oak', bevel=0.06)
+    npk = max(3, int((Lleaf - 0.22 - (rh + 0.01)) / 0.2)); wp = (Lleaf - 0.22 - (rh + 0.01)) / npk
+    for k in range(npk):   # upstream planking, vertical boards
+      xk = rh + 0.01 + (k + 0.5) * wp
+      panel(V3((xk, s * (t_r / 2 + 0.026), (zb + zt - 0.12) / 2)), (wp - 0.006, 0.05, zt - 0.12 - zb), 'oak' if k % 2 else 'oak_log', bevel=0.08)
+    bar(V3((rh + 0.12, -s * (t_r / 2 + 0.035), zb + 0.2)), V3((Lleaf - 0.3, -s * (t_r / 2 + 0.035), zt - 0.35)), 0.055, 'oak', sides=8)   # downstream brace
+    # balance beam on the leaf top, out behind the heel over the towpath
+    panel(V3(((Lleaf - 0.2 - beam_len) / 2, 0, zt + 0.14)), (Lleaf - 0.2 + beam_len, 0.22, 0.28), 'oak', bevel=0.1)   # stops short of the mitre (the pair's beams would cross there)
+    pads = []
+    for j, xp in enumerate(paddles):   # paddles: a board sliding in guides over the culvert, rack rod up to the gear on the leaf top
+      yp = -s * 0.17; zp = zb + 0.25   # out past the beam's side (0.11), so the rack rod rises clear of it
+      panel(V3((xp, yp, zp + 0.2)), (0.42, 0.07, 0.4), 'oak', bevel=0.1)
+      for gx in (-1, 1): panel(V3((xp + gx * 0.235, -s * 0.1475, zp + 0.5)), (0.04, 0.105, 1.0), iron, bevel=0.1)   # guides fixed on the rails
+      bar(V3((xp, yp, zp + 0.4)), V3((xp, yp, zt + 0.42)), 0.018, iron, sides=8)   # rack rod
+      for gx in (-1, 1): panel(V3((xp + gx * 0.036, yp, zt + 0.14)), (0.012, 0.09, 0.34), iron, bevel=0.1)   # gear cheeks either side of the rod, on the top rail
+      bar(V3((xp, yp - s * 0.03, zt + 0.22)), V3((xp, yp - s * 0.13, zt + 0.22)), 0.016, iron, sides=4)   # square spindle for the crank key, in front of the rod
+      pads.append((xp, yp, zp))
+    new = [o for o in bpy.data.objects if o not in before]
+    for o in new: o.matrix_world = M_ @ o.matrix_world
+    # collar: an iron ring round the heel post under the beam, strapped back to the coping (fixed)
+    zc_ = zt - 0.06; ring(V3((heel[0], heel[1], zc_)), rh + 0.015, 0.012, iron, seg=36, rseg=6, axis='x').matrix_world = Matrix.Translation(V3((heel[0], heel[1], zc_))) @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Translation(-V3((heel[0], heel[1], zc_)))
+    wy = 1 if heel[1] > 0 else -1; anc = V3((heel[0], wy * (Wc / 2 + dr + 0.25), Zc + 0.012))
+    bar(V3((heel[0], heel[1] + wy * (rh + 0.027), zc_)), anc + V3((0, 0, 0.02)), 0.016, iron, sides=6)
+    panel(V3((anc.x, anc.y, Zc + 0.006)), (0.16, 0.12, 0.012), iron, bevel=0.2)   # anchor plate leaded into the coping
+    # movers: paddles first (they ride on the leaf), then the leaf with its heel post, planks, beam and gear
+    Rz = M_.to_3x3(); dW = Rz @ V3((1, 0, 0)); zt_ = zt
+    for j, (xp, yp, zp) in enumerate(pads):
+      c_ = M_ @ V3((xp, yp, zp + 0.2))
+      mover('%s_paddle%d' % (name, j + 1), 'slide', (0, 0, 1), c_, [cyl_r(c_ - dW * 0.215, c_ + dW * 0.215, 0.215), cyl_r(M_ @ V3((xp, yp, zp + 0.4)), M_ @ V3((xp, yp, zt_ + 0.45)), 0.022)],
+            'wind', whole=True, parent=name, flex=fx, path=[[0, 0, F['paddle_lift']]], travel_m=F['paddle_lift'], paddle_w=0.42, paddle_h=0.4)
+    regs = [cyl_r(V3((heel[0], heel[1], zb - 0.01)), V3((heel[0], heel[1], zt + 0.03)), rh + 0.01),
+            cyl_r(M_ @ V3((0.22, 0, zb - 0.01)), M_ @ V3((0.22, 0, zt + 0.03)), 0.2)]   # the heel-end planks and paddle guides (the horizontal cylinders start at 0.32; the collar ring stays mostly outside)
+    zz = zb
+    while zz < zt + 0.35:
+      regs.append(cyl_r(M_ @ V3((0.32, 0, zz)), M_ @ V3((Lleaf + 0.02, 0, zz)), 0.24)); zz += 0.3
+    regs.append(cyl_r(M_ @ V3((-0.2, 0, zt + 0.14)), M_ @ V3((-beam_len - 0.02, 0, zt + 0.14)), 0.2))
+    return M_, regs
+  zbl = Zf + 0.012; zbt = Zs + 0.012
+  FX = {'low': [box_r((0.215, -(Wc / 2 + dr) + 0.003, Zu - 0.27), (Lc + 0.18, Wc / 2 + dr - 0.003, Zu + 0.005))],   # the water a leaf and its paddles
+        'top': [box_r((x0 + 0.003, -(Wc / 2 + dr) + 0.003, Zu - 0.27), (-0.13, Wc / 2 + dr - 0.003, Zu + 0.005))]}  # swing through (levels made equal first)
+  _push = lambda nm: 'push_top' if nm == 'leaf_top' else 'push_' + nm[-5:]   # push_low_l / push_low_r
+  _wind = lambda nm, j: 'wind_top%d' % (j + 1) if nm == 'leaf_top' else 'wind_' + nm[-5:]
+  legs = {}
+  for sy, nm in ((1, 'leaf_low_l'), (-1, 'leaf_low_r')):   # bottom pair: from each heel toward the centre, pointing upstream
+    d_ = V3((-math.sin(m), -sy * math.cos(m), 0)); yaw = math.atan2(d_.y, d_.x)
+    s = 1 if -math.sin(yaw) < 0 else -1   # local +y maps to (-sin yaw, cos yaw): the planked face looks upstream (-x)
+    legs[nm] = leaf(nm, (Lc, sy * yh), yaw, s, zbl, Lg, [0.5], bl, FX['low']) + (sy, yaw, s)
+  # top gate: one leaf from the -y heel across to the +y quoin
+  yaw_t = math.pi / 2; s_t = 1 if -math.sin(yaw_t) < 0 else -1
+  legs['leaf_top'] = leaf('leaf_top', (0.0, -yh), yaw_t, s_t, zbt, Lt, [0.5, Lt - 0.5], bl, FX['top']) + (-1, yaw_t, s_t)
+  # leaves turn about their heel posts: bottom pair into the chamber (into their recesses), the top leaf into the upper pound
+  def open_sense(yaw, target):
+    for sg in (1, -1):
+      a_ = yaw + sg * 0.3
+      if math.cos(a_ - target) > math.cos(yaw - target): return sg
+  for nm, (M_, regs, sy, yaw, s) in legs.items():
+    tgt = math.pi   # open = the leaf lying along -x from its heel
+    ang = math.degrees(abs(math.atan2(math.sin(tgt - yaw), math.cos(tgt - yaw)))); sg = open_sense(yaw, tgt)
+    heel = M_.translation
+    fx = FX['top' if nm == 'leaf_top' else 'low']
+    mover(nm, 'rotate', (0, 0, 1), V3((heel.x, heel.y, 0)), regs, 'push', reach_from=_push(nm), whole=True,
+          journal_r=rh, range_deg=sorted([0, sg * round(ang, 1)]), leaf_l=Lg if nm != 'leaf_top' else Lt, beam_l=bl, flex=fx)
+  # bollards on the towpaths at each end, a lock key resting on the coping
+  for x_, sy in ((-2.6, 1), (Lc + 1.4, -1)):
+    bar(V3((x_, sy * (Wc / 2 + wt + 0.45), Zc - 0.06)), V3((x_, sy * (Wc / 2 + wt + 0.45), Zc + 0.55)), 0.11, 'oak_log', sides=12)
+  # water: chamber full to the upper level, the upper pound above the top gate, the lower pound below the bottom pair
+  yw, yw2 = Wc / 2 - 0.004, Wc / 2 + dr - 0.004
+  def wpoly(pts, z):
+    bm_ = bmesh.new(); vs = [bm_.verts.new((p[0], p[1], z)) for p in pts]; f_ = bm_.faces.new(vs)
+    if f_.normal.z < 0: f_.normal_flip()
+    ex = bmesh.ops.extrude_face_region(bm_, geom=[f_]); vv = [e for e in ex['geom'] if isinstance(e, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm_, vec=(0, 0, -0.25), verts=vv); bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces)
+    me_ = bpy.data.meshes.new('water'); bm_.to_mesh(me_); bm_.free(); o = bpy.data.objects.new('water', me_); bpy.context.collection.objects.link(o)
+    me_.uv_layers.new(); log_uv(o); return finish(o, wm)
+  def face_pt(sy, off, ytarget=None, xtarget=None):   # a point on a closed bottom leaf's face line, offset off (+ upstream)
+    h = V3((Lc, sy * yh, 0)); d_ = V3((-math.sin(m), -sy * math.cos(m), 0)); u = V3((-math.cos(m), sy * math.sin(m), 0))
+    b_ = h + u * off
+    if ytarget is not None: t_ = (ytarget - b_.y) / d_.y
+    else: t_ = (xtarget - b_.x) / d_.x
+    return b_ + d_ * t_
+  up_ = [(0.215, -yw), (0.215, yw), (xr_b[0] + 0.003, yw), (xr_b[0] + 0.003, yw2)]
+  up_ += [tuple(face_pt(1, 0.15, ytarget=yw2))[:2], tuple(face_pt(1, 0.15, ytarget=0.0))[:2], tuple(face_pt(-1, 0.15, ytarget=-yw2))[:2]]
+  up_ += [(xr_b[0] + 0.003, -yw2), (xr_b[0] + 0.003, -yw)]
+  wpoly(up_, Zu)
+  wpoly([(x0 + 0.003, -yw), (x0 + 0.003, yw), (xq[0] + 0.003, yw), (xq[0] + 0.003, yw2), (-0.15, yw2), (-0.15, -yw2), (xr_t[0] + 0.003, -yw2), (xr_t[0] + 0.003, -yw)], Zu)
+  pl = face_pt(1, -0.215, xtarget=xr_b[1] - 0.003); pr = face_pt(-1, -0.215, xtarget=xr_b[1] - 0.003)
+  lo_ = [(x1 - 0.003, yw), (xr_b[1] - 0.003, yw), (pl.x, min(pl.y, yw2)), tuple(face_pt(1, -0.215, ytarget=0.0))[:2], (pr.x, max(pr.y, -yw2)), (xr_b[1] - 0.003, -yw), (x1 - 0.003, -yw)]
+  wpoly(lo_, Zl)
+  # features and use points
+  for nm, (M_, regs, sy, yaw, s) in legs.items():
+    be = M_ @ V3((-bl + 0.15, 0, Zc + ga + 0.14))
+    feat('beam_' + nm, 'control', be, reach_from=_push(nm), tags=['balance_beam', 'gate'], does='lean back on the beam and walk it round: the leaf swings open once the water is level both sides')
+  for nm in [n_ for n_ in legs]:
+    for j, mv in enumerate([x for x in MOVERS if x['name'].startswith(nm + '_paddle')]):
+      gp = V3(mv['pivot']) + V3((0, 0, Zc + ga + 0.22 - mv['pivot'].z)); un = _wind(nm, j)   # the keeper stands on the coping beside each gear
+      USE.append((un, gp.x, (1 if gp.y > 0 else -1) * (Wc / 2 + dr + 0.05), Zc))   # on the coping (the recesses set the wall back)
+      feat('gear_%s_%d' % (nm, j + 1), 'control', gp, reach_from=un, tags=['paddle_gear'],
+           does='fit the crank key on the spindle and wind: the paddle lifts and water runs through the culvert')
+  feat('chamber', 'control', V3((Lc / 2, 0, Zu)), tags=['lock_chamber'], does='a boat rises or falls %.1f m between the pounds' % rise)
+  for nm, (M_, regs, sy, yaw, s) in legs.items():   # behind each beam's end, on the towpath
+    pe = M_ @ V3((-bl - 0.3, 0, 0)); USE.append((_push(nm), pe.x, pe.y, Zc - 0.04))
+  print('WORKS_LOCK chamber %.2f x %.1f m rise %.1f m; bottom leaves %.2f m at %.0f deg mitre, top leaf %.2f m; beams %.1f m' % (Wc, Lc, rise, Lg, F['mitre_deg'], Lt, bl))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -1500,7 +1670,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -1508,7 +1678,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
+       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

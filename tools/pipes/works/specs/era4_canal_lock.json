@@ -1,0 +1,78 @@
+{
+ "id": "era4_canal_lock",
+ "name": "canal lock with mitre gates",
+ "size": 22.0,
+ "tris": 160000,
+ "prompt": "an old narrow canal lock: a stone-walled chamber between two water levels, heavy dark oak lock gates with long balance beams over the grassy towpath, iron paddle gear, weathered stone coping, still green-brown water",
+ "avoid": [
+  "paint",
+  "brand",
+  "modern steel",
+  "concrete",
+  "bright colours",
+  "boats"
+ ],
+ "photo": {
+  "query": "canal lock gates balance beam | narrow canal lock chamber",
+  "control_query": "wooden pier on water",
+  "control_scan": "modular_wooden_pier",
+  "side_on": "",
+  "cam_elev": 28
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "infrastructure",
+  "item_type": "canal_lock",
+  "form": "canal_lock",
+  "bbox_m": [
+   19.0,
+   8.8,
+   4.42
+  ],
+  "chamber_w": 2.6,
+  "chamber_l": 12.0,
+  "rise_m": 1.8,
+  "depth_m": 0.9,
+  "freeboard_m": 0.4,
+  "floor_t": 0.2,
+  "wall_t": 0.7,
+  "path_w": 2.4,
+  "upper_l": 4.0,
+  "lower_l": 3.0,
+  "mitre_deg": 18,
+  "recess_m": 0.45,
+  "rail_t": 0.19,
+  "heel_r": 0.13,
+  "beam_l": 2.6,
+  "gate_above_m": 0.7,
+  "paddle_lift": 0.4,
+  "pinion_r": 0.03,
+  "gear_ratio": 2.0,
+  "key_r": 0.28,
+  "wood": "oak",
+  "density": 2300,
+  "mass_kg": 800000.0,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.6
+  },
+  "culvert_a": 0.096
+ },
+ "engine": {
+  "need": "water",
+  "kind": "lock",
+  "name": "canal lock",
+  "materials": {
+   "sandstone": {
+    "cells": 1,
+    "density": 2300
+   },
+   "oak": {
+    "cells": 1,
+    "density": 700
+   }
+  }
+ }
+}

@@ -1053,6 +1053,18 @@
     "trough"
    ],
    "note": "works: the handle lifts water from the well into the trough"
+  },
+  "canal_lock": {
+   "uses": [
+    "push",
+    "wind"
+   ],
+   "features": [
+    "balance_beam",
+    "paddle_gear",
+    "gate"
+   ],
+   "note": "works: balance beams swing the gates once the levels are equal; paddle gear fills and empties the chamber"
   }
  },
  "brands": [

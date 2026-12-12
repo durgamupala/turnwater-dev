@@ -216,5 +216,24 @@
   "socket_rim_to_edge_max_m": 0.005,
   "socket_edge_note": "the socket's rim sits about 1/8 in (3 mm) from the board's edge so the notch reaches almost to its centre; the notch is 1/8-1/6 of the circle, 45-60 deg (Wilderness College, 'Hand Drill Fire')",
   "stalk_note": "ESTIMATE: dry pithy flower stalks (mullein, cattail, elder shoots) are very light; the easiest hand drill spindle woods average specific gravity 0.42, poison hemlock 0.14 (primitiveways.com, 'A Friction Fire Inquiry: Hand Drill')"
+ },
+ "locks": {
+  "push_sustained_n": 250.0,
+  "push_note": "ESTIMATE: leaning the back or hip on a balance beam and walking it round, 200-300 N kept up for a few seconds (Kroemer, Ergonomics ch. 9: horizontal push with body weight 200-400 N)",
+  "oak_compress_pa": 24300000.0,
+  "compress_note": "compression parallel to grain, green white oak 24.3 MPa (Wood Handbook 2021, table 5-3a)",
+  "orifice_cd": 0.6,
+  "cd_note": "discharge coefficient of a sharp-edged submerged opening 0.6-0.62 (standard hydraulics texts)",
+  "plate_cd": 1.2,
+  "plate_note": "ESTIMATE: drag coefficient of a flat leaf swinging in water, 1.1-1.3 for a long plate edge-hinged (Hoerner, Fluid-Dynamic Drag, flat plates)",
+  "paddle_mu": 0.3,
+  "paddle_mu_note": "wet wood on wood/iron guides 0.25-0.4 (Rabinowicz); ESTIMATE for a wet, worn paddle",
+  "swing_s": 12.0,
+  "swing_note": "ESTIMATE: a keeper walks a balance beam through its arc in ~10-15 s",
+  "fill_s": [
+   60,
+   900
+  ],
+  "fill_note": "locks of this size fill or empty in ~2-10 minutes (canal guides); a fill under 1 minute churns a boat against the gates"
  }
 }
