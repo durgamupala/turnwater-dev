@@ -1,15 +1,16 @@
 # Space and planets pipeline (thread "Build space and planets pipeline"). Lines "name: cmd" (untagged: any shared pod, round-robin), $SRC = this branch checkout.
 space1: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space1 4096
 space2: PY=python3 bash $SRC/tools/pipes/space/run_stars.sh /workspace/results/space2 8192
-space3: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space3 era7_crew_launcher
+space3: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space3 era7_crew_launcher; python3 $SRC/tools/pipes/space/craft_gates.py $SRC/tools/pipes/space/specs/era7_crew_launcher.json /workspace/results/space3/final/assembly.json --json /workspace/results/space3/craft_gates.json || true
 space4: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space4 4096 "warm_giant_ice_moon warm_giant_dark_moon ringed_giant_ice_moon asteroid_rubble"
-space5: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space5 era8_orbital_station
+space5: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space5 era8_orbital_station; python3 $SRC/tools/pipes/space/craft_gates.py $SRC/tools/pipes/space/specs/era8_orbital_station.json /workspace/results/space5/final/assembly.json --json /workspace/results/space5/craft_gates.json || true
 space6: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space6 4096 "ember_sister"
 space7: python3 -m pip install -q scipy >/dev/null 2>&1; PY=python3 bash $SRC/tools/pipes/space/run_giants.sh /workspace/results/space7 4096
-space8: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space8 era7_moon_lander
-space9: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space9 era7_relay_satellite
-space10: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space10 era7_moon_rover
+space8: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space8 era7_moon_lander; python3 $SRC/tools/pipes/space/craft_gates.py $SRC/tools/pipes/space/specs/era7_moon_lander.json /workspace/results/space8/final/assembly.json --json /workspace/results/space8/craft_gates.json || true
+space9: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space9 era7_relay_satellite; python3 $SRC/tools/pipes/space/craft_gates.py $SRC/tools/pipes/space/specs/era7_relay_satellite.json /workspace/results/space9/final/assembly.json --json /workspace/results/space9/craft_gates.json || true
+space10: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space10 era7_moon_rover; python3 $SRC/tools/pipes/space/craft_gates.py $SRC/tools/pipes/space/specs/era7_moon_rover.json /workspace/results/space10/final/assembly.json --json /workspace/results/space10/craft_gates.json || true
 space11: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space11 4096 "warm_giant_fire_moon"
-space12: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space12 era6_suborbital_hop
+space12: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space12 era6_suborbital_hop; python3 $SRC/tools/pipes/space/craft_gates.py $SRC/tools/pipes/space/specs/era6_suborbital_hop.json /workspace/results/space12/final/assembly.json --json /workspace/results/space12/craft_gates.json || true
 space1b: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space1b 4096
 space6b: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space6b 4096 "ember_sister"
+space2b: PY=python3 bash $SRC/tools/pipes/space/run_stars.sh /workspace/results/space2b 0

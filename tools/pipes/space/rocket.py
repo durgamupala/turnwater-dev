@@ -80,6 +80,8 @@ def design(D):
       if ok: break
       if n == 1 and s['eps'] > 12: s['eps'] *= 0.85; continue                         # single engine: shorter, narrower bell
       kN *= 1.15
+    if not ok:   # was only recorded (fits=False) and the craft built anyway, bells swinging through the skirt
+      raise ValueError('stage %d: no engine cluster fits a %.2f m body with full gimbal swing (best: %d engines, swept radius %.2f m)' % (s['stage'], D['diameter_m'], n, sw))
     s.update(engines=n, throat_r=rt, layout=lay, ring_r=rr, swept_r=sw, fits=ok, skirt_r=max(R, min(R * 1.12, rr + sw + 0.03)))
   # tanks
   Dm = D['diameter_m']; R = Dm / 2; rho_o, rho_f, OF = pp['rho_ox'], pp['rho_fuel'], pp['OF']

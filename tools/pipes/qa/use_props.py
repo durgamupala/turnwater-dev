@@ -21,7 +21,12 @@ def lod_of(o):
     o = o.parent
   return None
 # LOD0 only (LOD nodes may be empties with the meshes as children; overlaying all LODs breaks the inside test)
-ms = [o for o in sc.objects if o.type == 'MESH' and lod_of(o) in (None, '0')]
+def is_content(o):   # modelled contents (water in a skin, grain in a pot) are not the vessel: never fill the cavity test with them
+  while o:
+    if '"content": true' in str(o.get('tw', '')): return True
+    o = o.parent
+  return False
+ms = [o for o in sc.objects if o.type == 'MESH' and lod_of(o) in (None, '0') and not is_content(o)]
 vs, fs = [], []
 for o in ms:
   e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(vs)

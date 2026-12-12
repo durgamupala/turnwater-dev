@@ -322,21 +322,250 @@ def pour_water(rng):
   d = rng.uniform(2.0, 3.0); n = int(SR * (d + 0.6)); m = int(SR * d); y = np.zeros(n); s = np.linspace(0, 1, m)
   f_res = 280 + 1100 * s ** 1.5  # air column above the water shortens as the cup fills: resonance rises
   stream_n = bp(rng.standard_normal(m), 300, 6000) * 0.25
-  col = np.zeros(m)
-  for k in range(0, m, 1024):  # moving resonance, blockwise
-    fr = f_res[k]; col[k:k + 1024] = bp(stream_n[k:k + 1024 + 0], fr * 0.9, fr * 1.1)[:len(col[k:k + 1024])]
+  # moving resonance = a blend of fixed band-passes run over the WHOLE signal, weights following f_res (log-frequency
+  # interpolation). Filtering per 1024-sample block restarted the filter state at every block edge: a click ~47 times a second.
+  cs = np.geomspace(260, 1450, 9); bands = [bp(stream_n, c * 0.9, c * 1.1) for c in cs]
+  pos = np.interp(np.log(f_res), np.log(cs), np.arange(len(cs))); col = np.zeros(m)
+  for i, band in enumerate(bands): col += np.clip(1 - np.abs(pos - i), 0, 1) * band
   y[:m] = (0.6 * col + 0.4 * stream_n) * np.minimum(1, np.minimum(s * 20, (1 - s) * 15))
   for at in rng.integers(0, m, rng.poisson(120 * d)):
     r = rng.uniform(1e-3, 4e-3); f0 = 3.26 / r; dd = 0.13 * f0 + 0.0072 * f0 ** 1.5; L = int(SR * min(5 / dd, 0.04)); tt = np.arange(L) / SR
     add(y, 0.15 * np.sin(TAU * f0 * (1 + 0.1 * dd * tt) * tt) * np.exp(-dd * tt), at)
   return fade(conv(y, outdoor_ir(rng, 0.25, ground_ms=2, wet=0.15)), 5, 200)
 
+# ---------- era I camp and tools (the Band's own things: household/camp.py, devices/recipes_era1_kit.py) ----------
+# Shared parts: ring() = a bank of two-pole resonators (an object's modes); impulses() = an event train placed sample-
+# exact; stick_slip() = friction as a train of slips whose rate follows pressure and speed (Akay 2002, "Acoustics of
+# friction", JASA 111), heard through the modes of what is rubbed; bubble() = Minnaert resonance (as stream()).
+def ring(x, modes):
+  """x through a bank of resonators: modes = [(f, dec, amp)], dec = 60 dB decay time (s)"""
+  y = np.zeros(len(x))
+  for f, dec, a in modes:
+    if f >= SR / 2 - 200: continue
+    r = np.exp(-6.91 / (dec * SR)); w = TAU * f / SR
+    y += a * (1 - r) * ss.lfilter([1.0], [1.0, -2 * r * np.cos(w), r * r], x)
+  return y
+def impulses(n, times, amps):
+  x = np.zeros(n)
+  for t, a in zip(times, amps):
+    i = int(t * SR)
+    if 0 <= i < n: x[i] += a
+  return x
+def stick_slip(rng, n, rate, amp, jitter=0.25):
+  """slip events: instantaneous rate (Hz, array) and loudness (array) per sample; jitter = randomness of each slip"""
+  ph = np.cumsum(rate * (1 + jitter * rng.standard_normal(n) * 0.2)) / SR; k = np.nonzero(np.diff(np.floor(ph)) > 0)[0]
+  x = np.zeros(n); x[k] = amp[k] * rng.lognormal(0, jitter, len(k)); return x
+def bubble(rng, r, a, chirp=(0.05, 0.3)):
+  f0 = 3.26 / r; d = 0.13 * f0 + 0.0072 * f0 ** 1.5; L = int(SR * min(6.0 / d, 0.12)); t = np.arange(L) / SR
+  f = f0 * (1 + rng.uniform(*chirp) * d * t); return a * np.sin(TAU * np.cumsum(f) / SR) * np.exp(-d * t)
+
+def boil_stones(rng):
+  """a stone from the coals (~450 C) dropped into water in a bark bucket: the splash and gulp of big bubbles, a
+  Leidenfrost crackle while a steam film still wraps the stone, then nucleate boiling that dies as the stone cools"""
+  d = rng.uniform(3.2, 4.2); n = int(SR * d); y = np.zeros(n); t = np.arange(n) / SR; t0 = 0.012
+  add(y, 0.7 * burst(rng, int(SR * 0.06), 300, 6000, 0.03), int(SR * t0))   # entry splash
+  for _ in range(rng.integers(3, 7)): add(y, bubble(rng, rng.uniform(3e-3, 9e-3), rng.uniform(0.25, 0.6)), int(SR * (t0 + rng.uniform(0.005, 0.06))))
+  add(y, 0.5 * ring(impulses(int(SR * 0.3), [0.0], [1.0]), [(rng.uniform(140, 200), 0.05, 1.0), (rng.uniform(380, 520), 0.03, 0.5)]), int(SR * (t0 + rng.uniform(0.09, 0.16))))  # stone on the bucket floor
+  cool = rng.uniform(0.5, 0.8); film = rng.uniform(0.2, 0.35); on = np.clip((t - t0 - 0.02) / 0.04, 0, 1); tc = np.clip(t - t0, 0, None)
+  heat = on * (0.88 * np.exp(-tc / cool) + 0.12 * np.exp(-tc / (3.5 * cool)))   # the stone's skin cools fast, its core slowly
+  crack_rate = 2400 * on * np.exp(-np.clip(t - t0, 0, None) / film)   # film boiling: tiny vapour bursts at the stone
+  for at in np.nonzero(rng.random(n) < crack_rate / SR)[0]:
+    L = int(SR * rng.uniform(0.0004, 0.002)); lo = rng.uniform(1500, 5000)
+    add(y, 0.05 * rng.pareto(3.0) * burst(rng, L, lo, min(lo * 2.5, 10000), L / SR * 0.4), at)
+  bub_rate = 700 * heat   # nucleate boiling: bubbles grow on the stone and collapse in the cooler water
+  for at in np.nonzero(rng.random(n) < bub_rate / SR)[0]:
+    add(y, bubble(rng, rng.uniform(0.6e-3, 3e-3), 0.2 * rng.uniform(0.3, 1.0) * heat[at] ** 0.5), at)
+  y += bp(rng.standard_normal(n), 2500, 9000) * 0.025 * heat ** 2 * (1 + 0.4 * smooth_noise(rng, n, 9))   # steam hiss
+  y += lp(brown(rng, n), 260) * 0.12 * heat * (1 + 0.5 * smooth_noise(rng, n, 5))   # churning water
+  return fade(conv(y, outdoor_ir(rng, 0.2, ground_ms=2, wet=0.08)), 0.3, 250)
+
+def adze_chop(rng):
+  """knee-hafted greenstone adze dressing a green log: contact click, the log's bending modes, fibres tearing, the
+  haft's thud into the hand, sometimes a chip landing"""
+  n = int(SR * 0.8); y = np.zeros(n); at = int(SR * 0.004); v = rng.uniform(0.7, 1.0)
+  add(y, v * 1.0 * burst(rng, int(SR * 0.0025), 1500, 12000, 0.0009), at)
+  fl = rng.uniform(170, 260); logm = [(fl * r, dec, a) for r, dec, a in [(1.0, 0.09, 1.0), (2.33, 0.06, 0.6), (3.9, 0.04, 0.45), (5.7, 0.03, 0.3), (8.1, 0.02, 0.2)]]
+  add(y, v * 3.0 * ring(impulses(int(SR * 0.4), [0.0], [1.0]), [(f * rng.uniform(0.95, 1.05), dec, a) for f, dec, a in logm]), at)
+  add(y, v * 0.9 * lp(burst(rng, int(SR * 0.05), 60, 700, 0.02), 700), at)   # the haft into the hand: dull low thud
+  for _ in range(rng.integers(2, 6)):   # fibres parting under the edge
+    L = int(SR * rng.uniform(0.001, 0.004)); lo = rng.uniform(700, 3000)
+    add(y, v * 0.25 * rng.uniform(0.3, 1) * burst(rng, L, lo, lo * 3, L / SR * 0.5), at + int(SR * rng.uniform(0.002, 0.03)))
+  if rng.random() < 0.6:   # a chip lands on the trodden ground
+    add(y, 0.06 * ring(impulses(int(SR * 0.1), [0.0], [1.0]), [(rng.uniform(1400, 2600), 0.02, 1.0), (rng.uniform(3500, 5500), 0.012, 0.6)]), int(SR * rng.uniform(0.18, 0.4)))
+  return conv(y, outdoor_ir(rng, 0.22, wet=0.07))
+
+def drum_frame(rng, f01=64.2 * 0.85):
+  """single-headed rawhide frame drum, 414 mm head (devices frame_drum: f01 = 64.2 Hz for an ideal membrane; air loads
+  a real head 10-25 % lower, here 15 %). Modes are circular-membrane Bessel zeros; the strike point (r/a) sets which
+  ring; the padded beater's contact time rolls off the top; rawhide pitch falls a little as a loud stroke dies
+  (tension modulation)."""
+  from scipy.special import jn_zeros, jv
+  n = int(SR * 1.4); y = np.zeros(n); at = int(SR * 0.003); v = rng.uniform(0.6, 1.0); rr = rng.uniform(0.25, 0.75)
+  load = {(0, 1): 1.0, (1, 1): 0.94 / 0.85, (2, 1): 0.97 / 0.85, (0, 2): 0.96 / 0.85}   # relative to the loaded (0,1)
+  j01 = jn_zeros(0, 1)[0]; tau = rng.uniform(0.0018, 0.0032); tt = np.arange(n - at) / SR
+  bend = 1 + 0.05 * v * np.exp(-tt / 0.06)
+  for m in range(0, 11):   # every mode under 2.5 kHz: the head's upper modes carry its 'skin'
+    for k, j in enumerate(jn_zeros(m, 5)):
+      f = f01 * j / j01 * load.get((m, k + 1), 0.98 / 0.85)
+      if f > 2500: continue
+      a = abs(jv(m, j * rr)) * (1.0 if m == 0 and k == 0 else 0.8 / (1 + 0.3 * (m + k))) / (1 + (f * tau) ** 2)
+      dec = 0.42 * (f01 / f) ** 0.55 * rng.uniform(0.9, 1.1)
+      ph = TAU * np.cumsum(f * bend) / SR + rng.uniform(0, TAU)
+      add(y, v * a * np.sin(ph) * np.exp(-6.91 * tt / dec) * (1 - np.exp(-tt / 0.0008)), at)
+  add(y, v * 0.25 * lp(burst(rng, int(SR * 0.03), 40, 900, 0.008), 900), at)   # beater thud
+  add(y, v * 0.12 * burst(rng, int(SR * 0.025), 180, 1400, 0.006), at)   # the hide's own slap under the beater
+  add(y, v * 0.05 * ring(impulses(int(SR * 0.2), [0.0], [1.0]), [(rng.uniform(650, 800), 0.03, 1.0), (rng.uniform(1500, 1800), 0.02, 0.6)]), at)  # ash hoop
+  return conv(y, outdoor_ir(rng, 0.3, wet=0.08))
+
+RATTLE_MODES = [(2580, 0.018, 1.0), (960, 0.03, 0.7), (1420, 0.025, 0.6), (1880, 0.02, 0.5), (3300, 0.012, 0.45), (4250, 0.01, 0.3)]
+def rattle_rawhide(rng, modes=RATTLE_MODES, pebbles=12, shell=1.0):
+  """rawhide globe rattle with a dozen river pebbles (devices rawhide_rattle): shakes as particle collisions heard
+  through the dry globe's modes, the lowest cavity mode at ka = 2.08 for the 44 mm inner radius (PhISEM: Cook 1997,
+  'Physically informed sonic modeling', CMJ 21)"""
+  d = rng.uniform(1.1, 1.6); n = int(SR * (d + 0.4)); hits, amps = [], []; t = 0.02; per = rng.uniform(0.16, 0.24)
+  for s in range(rng.integers(3, 7)):   # each reversal of the hand throws the pebbles against the far wall
+    e = rng.uniform(0.6, 1.0) * (0.75 if s % 2 else 1.0); k = rng.poisson(pebbles * 1.3 * e)
+    hits += list(t + np.abs(rng.gamma(1.5, 0.018, k))); amps += list(e * rng.pareto(3.0, k) * 0.5)
+    t += per * rng.uniform(0.85, 1.15)
+    if t > d: break
+  x = impulses(n, hits, amps); fm = [(f * rng.uniform(0.98, 1.02), dec, a) for f, dec, a in modes]
+  y = shell * 2.5 * ring(x, fm)
+  for h, a in zip(hits, amps):   # pebble on pebble: a bright tick
+    if rng.random() < 0.35: add(y, 0.4 * a * burst(rng, int(SR * 0.0015), 3000, 10000, 0.0006), int(h * SR))
+  return fade(conv(y, outdoor_ir(rng, 0.15, wet=0.05)), 0.3, 120)
+
+def beads_clack(rng):
+  """a string of shell and tooth beads lifted, worn or taken off: light collisions, thin shell rings high, teeth duller,
+  over the soft rustle of the hide cord"""
+  d = rng.uniform(0.9, 1.5); n = int(SR * (d + 0.3)); y = np.zeros(n); t = np.arange(n) / SR
+  moves = sorted(rng.uniform(0.02, d - 0.15, rng.integers(2, 5)))
+  for m in moves:
+    k = rng.integers(4, 14); ts = m + np.abs(rng.gamma(1.4, 0.03, k))
+    for h in ts:
+      a = 0.3 * rng.pareto(3.0) * rng.uniform(0.5, 1)
+      if rng.random() < 0.6: md = [(rng.uniform(3200, 4200), 0.008, 1.0), (rng.uniform(5600, 7200), 0.005, 0.7), (rng.uniform(8800, 10500), 0.003, 0.4)]   # shell
+      else: md = [(rng.uniform(2100, 2900), 0.005, 1.0), (rng.uniform(4300, 5200), 0.003, 0.5)]   # tooth
+      add(y, a * 60 * ring(impulses(int(SR * 0.04), [0.0], [1.0]), md), int(h * SR))
+  cord = sum(np.exp(-((t - m - 0.05) / 0.08) ** 2) for m in moves)
+  y += bp(rng.standard_normal(n), 900, 5500) * 0.004 * cord
+  return fade(conv(y, outdoor_ir(rng, 0.12, wet=0.04)), 0.3, 150)
+
+FLUTE_F0, FLUTE_CENTS = 551.7, [0, 231, 471, 702, 933, 1200]   # devices bone_flute: notes from acoustics.design_flute
+def flute_bone(rng, f0=FLUTE_F0, cents=FLUTE_CENTS):
+  """a phrase on the rim-blown bone flute in Veyra's five-step scale: breathy air-jet tone (all harmonics, open at both
+  ends), a chiff and a scoop up to pitch at each new breath, slow vibrato that grows on held notes, and wind noise
+  shaped by the bore's own resonances"""
+  scale = [f0 * 2 ** (c / 1200) for c in cents]; k = rng.integers(1, 4); notes = []; durs = []
+  for i in range(rng.integers(4, 8)):   # a small walking melody: steps mostly, an occasional leap, ends low
+    k = int(np.clip(k + rng.choice([-1, 1, 1, -2, 2, 0], p=[0.3, 0.3, 0.1, 0.1, 0.1, 0.1]), 0, 5)); notes.append(k)
+    durs.append(rng.choice([0.28, 0.42, 0.56, 0.84]))
+  notes[-1] = rng.choice([0, 2]); durs[-1] = rng.uniform(0.9, 1.3)
+  pre = 0.04; tot = pre + sum(durs) + 0.5; n = int(SR * tot); f = np.zeros(n); amp = np.zeros(n); chiff = np.zeros(n); t = pre
+  breath_at = {0} | {i for i in range(1, len(notes)) if rng.random() < 0.3}
+  for i, (k, dd) in enumerate(zip(notes, durs)):
+    s, e = int(t * SR), int((t + dd) * SR); L = e - s; tt = np.arange(L) / SR; fi = scale[k]
+    if i in breath_at: scoop = 1 - 0.025 * np.exp(-tt / 0.05); a0 = np.clip(tt / 0.05, 0, 1); add(chiff, np.exp(-tt[:int(SR * 0.06)] / 0.015), s)
+    else:
+      fp = f[s - 1] if s else fi; g = np.exp(-tt / 0.018); scoop = (fp / fi) * g + (1 - g); a0 = 0.85 + 0.15 * np.clip(tt / 0.03, 0, 1)
+    vib = 1 + (0.006 + 0.004 * rng.random()) * np.clip((tt - 0.18) / 0.3, 0, 1) * np.sin(TAU * rng.uniform(4.4, 5.4) * tt + rng.uniform(0, TAU))
+    rel = np.clip((dd - tt) / (0.05 if i + 1 not in breath_at else 0.03), 0, 1) if i < len(notes) - 1 else np.clip((dd - tt) / 0.25, 0, 1)
+    f[s:e] = fi * scoop * vib; amp[s:e] = a0 * rel * (1 - 0.08 * k / 5) * (1 + 0.05 * np.sin(TAU * 0.7 * tt))
+    t += dd
+  f[f == 0] = scale[0]; amp = ss.sosfiltfilt(ss.butter(2, 60 / (SR / 2), output='sos'), amp)
+  ph = TAU * np.cumsum(f) / SR; tone = np.zeros(n)
+  for h, a in [(1, 1.0), (2, 0.42), (3, 0.2), (4, 0.09), (5, 0.05), (6, 0.025)]: tone += a * np.sin(h * ph + 0.3 * h)
+  air = rng.standard_normal(n); jet = np.zeros(n)
+  for h in (1, 2, 3):   # turbulence the bore resonates: narrow noise riding on each harmonic
+    nb = lp(rng.standard_normal(n), 50 * h) + 1j * lp(rng.standard_normal(n), 50 * h); jet += np.real(nb * np.exp(1j * h * ph)) * (0.9 / h)
+  y = amp * (tone + 0.9 * jet / (np.std(jet) + 1e-9) * 0.35 + 0.05 * bp(air, 700, 6000)) + 0.4 * chiff * bp(air, 1500, 7000)
+  return fade(conv(hp(y, 200), outdoor_ir(rng, 0.35, wet=0.1)), 2, 300)
+
+def spear_throw(rng):
+  """a dart cast with the spear-thrower: the arm's swing, the spur leaving the dart's cupped butt, then the 1.6 m
+  shaft flying off. The shaft sheds an Aeolian tone (Strouhal 0.2 v/d), the fletching flutters, and as it leaves the
+  thrower the pitch falls (Doppler), the level falls with distance and the air takes the highs"""
+  d = 1.9; n = int(SR * d); y = np.zeros(n); t = np.arange(n) / SR; tr = rng.uniform(0.2, 0.28)
+  sw = np.clip(1 - ((t - tr + 0.1) / 0.13) ** 2, 0, None) ** 2   # arm swing swell peaking just before release
+  y += sw * (bp(pink(rng, n), 150, 2200) * 0.5 + bp(rng.standard_normal(n), 1500, 5000) * 0.08)
+  add(y, 0.35 * burst(rng, int(SR * 0.003), 1500, 7000, 0.001) + 0.25 * ring(impulses(int(SR * 0.003), [0.0], [1.0]), [(rng.uniform(850, 1100), 0.015, 1.0)])[:int(SR * 0.003)], int(tr * SR))
+  add(y, 0.25 * ring(impulses(int(SR * 0.08), [0.0], [1.0]), [(rng.uniform(850, 1100), 0.015, 1.0), (rng.uniform(2300, 2800), 0.01, 0.5)]), int(tr * SR))   # antler spur and board
+  v = rng.uniform(22, 30); dia = rng.uniform(0.009, 0.011); fs0 = 0.2 * v / dia; tf = np.clip(t - tr, 0, None)
+  dist = 1.0 + v * tf; dop = 343.0 / (343.0 + v * np.clip(tf / 0.15, 0, 1))
+  fm = fs0 * dop * (1 + 0.02 * np.sin(TAU * rng.uniform(11, 17) * tf))   # the light shaft flexes as it flies
+  z = lp(rng.standard_normal(n), fs0 / 12) + 1j * lp(rng.standard_normal(n), fs0 / 12); z /= np.std(z) + 1e-9
+  aeol = np.real(z * np.exp(1j * TAU * np.cumsum(fm) / SR))
+  flut = bp(rng.standard_normal(n), 700, 3800) * (0.6 + 0.4 * np.sin(TAU * rng.uniform(40, 70) * tf))
+  g = (t > tr) * np.clip(tf / 0.03, 0, 1) / dist
+  dart = g * (0.55 * aeol + 0.35 * flut)
+  # air absorption: the cutoff falls as the dart gets further away (a smooth blend of fixed low-passes, no block edges)
+  fc = np.clip(9000 / (1 + 0.12 * dist), 1200, 9000); cuts = [9000, 5000, 3000, 1800, 1200]
+  pos = np.interp(np.log(fc), np.log(cuts[::-1]), np.arange(len(cuts))[::-1]); out = np.zeros(n)
+  for i, c_ in enumerate(cuts): out += np.clip(1 - np.abs(pos - i), 0, None) * lp(dart, c_, 1)
+  dart = out
+  return fade(conv(y + dart, outdoor_ir(rng, 0.4, wet=0.1)), 0.3, 350)
+
+def tally_notch(rng):
+  """a flint flake sawn across a hazel tally stick to cut a notch: each stroke a run of stick-slips whose rate follows
+  the hand's speed, heard through the stick's bending modes, then the chip flicked off"""
+  d = rng.uniform(1.2, 1.8); n = int(SR * (d + 0.3)); y = np.zeros(n); t = 0.03
+  sm = [(rng.uniform(560, 680), 0.012, 1.0), (rng.uniform(1550, 1800), 0.008, 0.7), (rng.uniform(3000, 3400), 0.006, 0.5), (rng.uniform(5000, 5600), 0.004, 0.3)]   # held in the hand: damped
+  while t < d - 0.2:
+    L = int(SR * rng.uniform(0.11, 0.22)); s = np.sin(np.linspace(0, np.pi, L)); pres = rng.uniform(0.6, 1.0)
+    x = stick_slip(rng, L, 350 + 650 * s * pres, s * pres, 0.4); seg = 2.0 * ring(x, sm) + 0.3 * bp(rng.standard_normal(L), 2500, 9000) * s * pres * 0.6
+    add(y, seg, int(t * SR)); t += L / SR + rng.uniform(0.03, 0.09)
+  add(y, 0.25 * ring(impulses(int(SR * 0.05), [0.0], [1.0]), [(rng.uniform(2500, 3500), 0.008, 1.0)]), int(SR * min(t + 0.05, d)))   # chip flicked off
+  return fade(conv(y, outdoor_ir(rng, 0.12, wet=0.05)), 0.3, 150)
+
+def honey_comb(rng):
+  """wild honeycomb broken by hand: wax cells crushing in a soft crackle, honey strands pulling apart in sticky pops,
+  slow drips onto the leaves it lies on"""
+  d = rng.uniform(1.8, 2.6); n = int(SR * d); y = np.zeros(n); t = np.arange(n) / SR; b0 = rng.uniform(0.05, 0.15); bl = rng.uniform(0.4, 0.8)
+  rate = 320 * np.clip((t - b0) / 0.05, 0, 1) * np.exp(-np.clip(t - b0, 0, None) / (bl / 2.5))
+  wax = np.zeros(n)
+  for at in np.nonzero(rng.random(n) < rate / SR)[0]:
+    L = int(SR * rng.uniform(0.0015, 0.006)); lo = rng.uniform(700, 3000)   # soft wax: no hard ticks
+    add(wax, 0.05 * rng.lognormal(0, 0.5) * burst(rng, L, lo, min(lo * 2.2, 6000), L / SR * 0.5), at)
+  y += lp(wax, 5000, 4)   # a crushed cell has no sharp edge: nothing above the cells' own band
+  for _ in range(rng.integers(3, 8)):   # sticky separation: a small suction pop that rises in pitch
+    L = int(SR * 0.04); tt = np.arange(L) / SR; f = rng.uniform(150, 380) * (1 + 3 * tt / 0.04)
+    add(y, rng.uniform(0.05, 0.12) * np.sin(TAU * np.cumsum(f) / SR) * np.exp(-tt / 0.008) * (1 - np.exp(-tt / 0.002)), int(SR * (b0 + rng.uniform(0.05, bl + 0.2))))
+  for _ in range(rng.integers(2, 5)):   # drips onto a leaf
+    add(y, 0.12 * ring(impulses(int(SR * 0.1), [0.0], [1.0]), [(rng.uniform(380, 700), 0.04, 1.0), (rng.uniform(1100, 1600), 0.02, 0.4)]) + 0.04 * np.pad(lp(burst(rng, int(SR * 0.01), 80, 1500, 0.004), 1500), (0, int(SR * 0.09))), int(SR * rng.uniform(b0 + bl * 0.6, d - 0.25)))
+  y += bp(rng.standard_normal(n), 400, 2500) * 0.01 * np.exp(-((t - b0 - bl / 2) / bl) ** 2)   # hands on the wax
+  return fade(conv(y, outdoor_ir(rng, 0.15, wet=0.05)), 0.3, 200)
+
+def awl_hide(rng):
+  """sewing with the bone awl: the point pressed into smoked hide creaks (stick-slip through the hide's damped
+  modes), pops through, then the sinew drawn after it rasps through the hole"""
+  d = rng.uniform(1.4, 2.0); n = int(SR * d); y = np.zeros(n); t0 = 0.03
+  hm = [(rng.uniform(260, 340), 0.03, 1.0), (rng.uniform(700, 850), 0.02, 0.7), (rng.uniform(1500, 1800), 0.012, 0.4), (rng.uniform(2600, 3100), 0.008, 0.25)]
+  L = int(SR * rng.uniform(0.25, 0.45)); s = np.linspace(0, 1, L); press = s ** 1.5
+  add(y, 3.0 * ring(stick_slip(rng, L, 140 + 260 * press, 0.3 + 0.7 * press, 0.3), hm), int(t0 * SR))
+  tp = t0 + L / SR; add(y, 0.5 * burst(rng, int(SR * 0.008), 400, 3500, 0.003) + 0.3 * np.pad(lp(burst(rng, int(SR * 0.004), 60, 500, 0.002), 500), (0, int(SR * 0.004))), int(tp * SR))   # through
+  ts = tp + rng.uniform(0.15, 0.3); L2 = int(SR * rng.uniform(0.35, 0.6)); s2 = np.sin(np.linspace(0, np.pi, L2))
+  sinew = 1.2 * ring(stick_slip(rng, L2, 600 + 900 * s2, s2, 0.5), [(f * 1.6, dec, a) for f, dec, a in hm]) + bp(rng.standard_normal(L2), 1200, 6000) * 0.03 * s2
+  add(y, sinew, int(ts * SR))
+  return fade(conv(y, outdoor_ir(rng, 0.12, wet=0.04)), 0.3, 150)
+
+def spit_turn(rng):
+  """the green-wood roasting spit turned a quarter in its forked posts: a low wood-on-wood creak (stick-slip through
+  the fork's modes), ending as the spit drops back into its seat with a small knock"""
+  d = rng.uniform(1.0, 1.6); n = int(SR * (d + 0.4)); y = np.zeros(n)
+  fm = [(rng.uniform(230, 290), 0.06, 1.0), (rng.uniform(480, 560), 0.05, 0.8), (rng.uniform(880, 980), 0.035, 0.5), (rng.uniform(1450, 1650), 0.02, 0.3)]
+  L = int(SR * d); s = np.linspace(0, 1, L); sp = np.sin(np.pi * s) ** 0.6 * (1 + 0.3 * smooth_noise(rng, L, 3))
+  add(y, 2.5 * ring(stick_slip(rng, L, 70 + 160 * np.clip(sp, 0, None), np.clip(sp, 0, None), 0.35), fm), int(SR * 0.02))
+  add(y, 0.4 * ring(impulses(int(SR * 0.3), [0.0], [1.0]), [(f, dec * 1.5, a) for f, dec, a in fm]), int(SR * (0.02 + d)))
+  return fade(conv(y, outdoor_ir(rng, 0.2, wet=0.06)), 0.3, 200)
+
 # ---------- driver ----------
 LOOPS = {'amb_wind_meadow': lambda r, n: wind(r, n, 0.35), 'amb_wind_ridge': lambda r, n: wind(r, n, 0.9, whistle=0.5),
          'amb_river_stream': stream, 'amb_rain_light': rain, 'amb_night_crickets': crickets, 'amb_campfire': campfire,
          'fridge_hum': fridge_hum, 'kettle_boil': kettle_boil, 'siren': siren_loop}
 SHOTS = {'knap_flint': knap, 'bicycle_bell': bicycle_bell, 'ship_bell': ship_bell, 'bell': hand_bell, 'ship_whistle': ship_whistle,
-         'bulb_horn': bulb_horn, 'car_horn': car_horn, 'klaxon': klaxon, 'siren': siren, 'cabin_chime': cabin_chime, 'pour_water': pour_water}
+         'bulb_horn': bulb_horn, 'car_horn': car_horn, 'klaxon': klaxon, 'siren': siren, 'cabin_chime': cabin_chime, 'pour_water': pour_water,
+         'boil_stones': boil_stones, 'adze_chop': adze_chop, 'frame_drum': drum_frame, 'rattle': rattle_rawhide,
+         'beads_clack': beads_clack, 'bone_flute': flute_bone, 'spear_throw': spear_throw, 'tally_notch': tally_notch,
+         'honey_comb': honey_comb, 'awl_hide': awl_hide, 'spit_turn': spit_turn}
 
 def make(cue, out, seed=1209):
   d = os.path.join(out, cue['id']); os.makedirs(d, exist_ok=True); files = []

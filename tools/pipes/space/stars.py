@@ -151,7 +151,7 @@ def tone(x):
   x = x * 1.0; y = x / (1 + x * 0.35) * 1.35
   return np.where(y <= 0.0031308, 12.92 * y, 1.055 * np.power(np.clip(y, 0, None), 1 / 2.4) - 0.055).clip(0, 1)
 
-def tone_photo(x, bp=0.012, a=0.005, top=0.6, lift=0.05):
+def tone_photo(x, bp=0.012, a=0.0042, top=0.6, lift=0.05):
   """processed astro photo (space2 11 Dec: the plain camera curve gave a flat band, contrast z -3 vs real wide-field
   photos): black point just under the sky, asinh stretch on luminance (colour kept), as every Milky Way photo is
   processed. Tuned on our own views to real-photo stats: dark sky ~0.17, band std ~0.14, band p95 ~0.5."""
@@ -200,11 +200,15 @@ if __name__ == '__main__':
     g = np.array([math.cos(math.radians(b0)) * math.cos(math.radians(l0)), math.cos(math.radians(b0)) * math.sin(math.radians(l0)), math.sin(math.radians(b0))])
     dv = R @ g; upg = R @ np.array([0, 0, 1.0]); upv = upg - dv * (upg @ dv)
     img = photo(dv, upv / np.linalg.norm(upv), fov, Wp, Hp, gal, st, seed=len(name))
-    Image.fromarray(((tone(img) if name == 'core' else tone_photo(img)) * 255 + 0.5).astype(np.uint8))   # core already passed with the camera curve (space2); the stretch puffs its bulge.save(os.path.join(OUT, 'stars_%s.png' % name))
+    # core already passed with the camera curve (space2); the stretch puffs its bulge
+    Image.fromarray(((tone(img) if name == 'core' else tone_photo(img)) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'stars_%s.png' % name))
     print('STARS view', name, flush=True)
   if W > 0:
     eq = equirect(W, gal, st); write_hdr(os.path.join(OUT, 'veyra_stars_%d.hdr' % W), eq)
     stats['equirect'] = 'veyra_stars_%d.hdr' % W
   # count check (what the gate reads): cumulative counts vs magnitude
   m = st[1]; stats['counts'] = {str(k): int((m < k).sum()) for k in (2, 4, 6.5, 9, 11)}
+  # crowding check: share of stars within 10 deg of the galactic plane, naked-eye vs the faintest (uniform sky: 0.174)
+  bb = np.abs(to_gal(st[0])[0]) < math.radians(10)
+  stats['plane_share'] = {'naked_eye': round(float(bb[m < 6.5].mean()), 4), 'faint': round(float(bb[(m >= 9) & (m < 11)].mean()), 4)}
   json.dump(stats, open(os.path.join(OUT, 'stars_stats.json'), 'w'), indent=1); print('STARS_DONE', stats['counts'])

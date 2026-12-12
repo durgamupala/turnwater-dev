@@ -572,7 +572,7 @@ def _ship_rig(sec, nx):
 
 from mathutils import Matrix
 
-def _mat(name, tint, tex, scale, metal=0.0, target=None, contrast=1.0, rough=None, smooth=False):
+def _mat(name, tint, tex, scale, metal=0.0, target=None, contrast=1.0, rough=None, smooth=False, spec=None):
   """scanned-material helper for non-wood parts (metal, rubber, leather). Metalness is carried as a material property
   (tw_metal) and baked separately: a metallic node would bake a black diffuse colour. target = the part's real mean linear
   albedo: the tint is solved from the scan's own mean (green_metal_rust averages 0.05, so a plain tint painted the frame black)"""
@@ -584,6 +584,7 @@ def _mat(name, tint, tex, scale, metal=0.0, target=None, contrast=1.0, rough=Non
     tint = tuple(t / max(1e-3, lum) for t in target)   # scan made grey first: per-channel gains (x40 blue on metal_plate) turned its noise purple
   if name not in M:
     M[name] = wood_mat(name, tint, 0.0, tex, scale); M[name]['tw_metal'] = metal
+    if spec is not None: M[name]['tw_spec'] = spec   # glTF specularFactor; clear coat / varnish = 1.0 (craft bakes a per-part map)
     if rough is not None:   # finished surfaces (clear coat, glass, chrome): their own roughness, not the scan's
       nt = M[name].node_tree; b_ = nt.nodes['Principled BSDF']
       for l_ in list(b_.inputs['Roughness'].links): nt.links.remove(l_)
@@ -706,7 +707,7 @@ def motorcar():
   under a hinged bonnet behind an upright radiator, wooden dash, a lacquered wooden body tub with a buttoned leather bench,
   raked steering column, mudguards on running boards, two lamps"""
   R = F.get('wheel_r', 0.42); wb = F.get('wheelbase_m', 2.0); tr = F.get('track_m', 1.32)
-  paint = _mat('body_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.16, 0.035, 0.03))), contrast=0.0, rough=0.3, smooth=True)   # coach-painted and varnished (vehicles32: scan normal read as corrugated planks)
+  paint = _mat('body_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.16, 0.035, 0.03))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)   # coach-painted and varnished (vehicles32: scan normal read as corrugated planks)
   steel = _mat('steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.42, 0.4, 0.37), contrast=0.3)
   black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5)
   brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.26, 0.17, 0.07), contrast=0.6)   # aged brass
@@ -1001,7 +1002,7 @@ def hatchback():
   alloy wheels, an interior with seats, belts, steering wheel, dash with radio, centre console with cup holders,
   mirrors, wipers, lamps. Glossy clear-coated paint (spec_level/rough_min in the spec)."""
   R = F.get('wheel_r', 0.31); wb = F.get('wheelbase_m', 2.55); tr = F.get('track_m', 1.5); W2 = W_ / 2
-  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), contrast=0.0, rough=float(F.get('paint_rough', 0.08)), smooth=True)   # clear coat: sharp sky and scene reflections (vehicles48 rough 0.25 read as a matte toy)
+  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), contrast=0.0, rough=float(F.get('paint_rough', 0.08)), smooth=True, spec=1.0)   # clear coat: sharp sky and scene reflections (vehicles48 rough 0.25 read as a matte toy)
   glass = _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
   trim = _mat('black_trim', None, 'brown_leather', 6.0, target=(0.03, 0.03, 0.03), contrast=0.3, rough=0.6)
   rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
@@ -1253,8 +1254,8 @@ def lightjet():
   pilot seats with yokes and throttles, four club seats with belts, cup holders in the side ledges, reading lights,
   cabin audio, a refreshment cabinet. Parked with the cabin door's airstair folded down."""
   Rf = F.get('fuse_r', 0.8); xn, xt = L_ / 2, -L_ / 2; zc = F.get('fuse_zc', 1.35)
-  paint = _mat('jet_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.62, 0.62, 0.61))), contrast=0.0, rough=0.3, smooth=True)
-  stripe = _mat('stripe_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('stripe', (0.05, 0.08, 0.14))), contrast=0.0, rough=0.3, smooth=True)
+  paint = _mat('jet_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.62, 0.62, 0.61))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)
+  stripe = _mat('stripe_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('stripe', (0.05, 0.08, 0.14))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)
   glass = _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
   alloy = _mat('alloy', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.05, rough=0.3, smooth=True)
   dark = _mat('intake_dark', None, 'metal_plate', 3.0, target=(0.02, 0.02, 0.02), contrast=0.2, rough=0.6)

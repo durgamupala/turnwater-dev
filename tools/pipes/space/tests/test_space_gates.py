@@ -1,0 +1,372 @@
+"""Planted-fault tests for the space pipeline's gates: each gate must go red on the fault it is written for, and the
+real pipeline's own output must pass. CPU only, no Blender (numpy, scipy, Pillow), about a minute.
+
+  python3 -m unittest discover -s tools/pipes/space/tests -p 'test_*.py' -v
+
+Clean cases are made by the pipeline itself at a small size (body_maps.py, giants.py at 1024; stars.py with no sky map),
+then each fault is planted in a copy: a map changed, a number in the stats changed, a file removed.
+Gates covered (the seam rule now also compares the median step, so the 3 km date-line cliff on the small moon goes red):
+  gates.py        albedo maria sfd resurfaced paterae depth seam poles relief volcano caps
+  giant_gates.py  bands zonal albedo spin roche seam poles
+  star_gates.py   naked_eye slope flatten plane views
+  rocket.py       stage cannot reach its dv; no engine cluster fits the body (was recorded, never enforced)
+  run*.sh         every python heredoc parses (run.sh's photo list had its closing '})' inside a comment)
+"""
+import ast, glob, json, math, os, re, shutil, subprocess, sys, tempfile, unittest
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+HERE = os.path.dirname(os.path.abspath(__file__)); SPACE = os.path.dirname(HERE); sys.path.insert(0, SPACE)
+import gates as MG  # noqa: E402
+import giant_gates as GG  # noqa: E402
+import star_gates as SG  # noqa: E402
+import rocket  # noqa: E402
+
+W = 1024
+MOONS = ('small_moon', 'warm_giant_fire_moon', 'ember_sister', 'asteroid_rubble')   # pass at 1024; the others need 2048+
+GIANTS = ('giant_warm', 'giant_ringed', 'giant_ice')
+CLEAN = {}
+
+
+def setUpModule():
+  root = tempfile.mkdtemp(prefix='space_gates_'); CLEAN['root'] = root
+  for k in ('moons', 'giants', 'stars'): os.makedirs(os.path.join(root, k))
+  py = [sys.executable, '-I']
+  jobs = [py + [os.path.join(SPACE, 'body_maps.py'), b, os.path.join(root, 'moons'), str(W)] for b in MOONS]
+  jobs += [py + [os.path.join(SPACE, 'giants.py'), b, os.path.join(root, 'giants'), str(W)] for b in GIANTS]
+  jobs += [py + [os.path.join(SPACE, 'stars.py'), os.path.join(root, 'stars'), '0']]
+  procs = [subprocess.Popen(j, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for j in jobs]
+  for j, p in zip(jobs, procs):
+    out = p.communicate()[0]
+    if p.returncode: raise RuntimeError('clean build failed: %s\n%s' % (' '.join(j[2:]), out[-2000:]))
+
+
+def tearDownModule(): shutil.rmtree(CLEAN.get('root', ''), ignore_errors=True)
+
+
+def copy(kind):
+  d = tempfile.mkdtemp(prefix=kind + '_', dir=CLEAN['root']); src = os.path.join(CLEAN['root'], kind)
+  for f in os.listdir(src): shutil.copy(os.path.join(src, f), d)
+  return d
+
+
+def jload(p):
+  with open(p) as f: return json.load(f)
+
+
+def jsave(p, o):
+  with open(p, 'w') as f: json.dump(o, f)
+def lin(a): return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+def srgb(x): x = np.clip(x, 0, 1); return np.where(x <= 0.0031308, 12.92 * x, 1.055 * x ** (1 / 2.4) - 0.055)
+def png_load(p): return np.asarray(Image.open(p).convert('RGB'), np.float32) / 255.0
+def png_save(p, a): Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).save(p)
+
+
+class Gate(unittest.TestCase):
+  def red(self, r, gate):
+    self.assertIn(gate, r['gates'], 'gate %s did not run' % gate)
+    self.assertEqual(r['gates'][gate]['verdict'], 'FAIL', '%s stayed green on its planted fault: %s' % (gate, r['gates'][gate]))
+    self.assertEqual(r['verdict'], 'FAIL')
+
+  def green(self, r):
+    self.assertEqual(r['verdict'], 'PASS', {k: v for k, v in r['gates'].items() if v['verdict'] != 'PASS'})
+
+
+class MoonGates(Gate):
+  """space/gates.py on body_maps.py's own maps"""
+
+  def body(self, name):
+    d = copy('moons'); f = lambda k: os.path.join(d, name + k)   # noqa: E731
+    return d, f
+
+  def stats(self, name, **kw):
+    d, f = self.body(name); st = jload(f('_stats.json')); st.update(kw); jsave(f('_stats.json'), st); return MG.run(d, name)
+
+  def heights(self, name, fn):
+    d, f = self.body(name); h = np.load(f('_height.npy')); np.save(f('_height.npy'), fn(h).astype(np.float32)); return MG.run(d, name)
+
+  def test_clean_bodies_pass(self):
+    for b in MOONS:
+      with self.subTest(body=b): self.green(MG.run(os.path.join(CLEAN['root'], 'moons'), b))
+    r = MG.run(os.path.join(CLEAN['root'], 'moons'), 'warm_giant_fire_moon'); self.assertTrue({'resurfaced', 'paterae'} <= set(r['gates']))
+    r = MG.run(os.path.join(CLEAN['root'], 'moons'), 'ember_sister'); self.assertTrue({'volcano', 'caps'} <= set(r['gates']))
+
+  # albedo: the map the renderer uses, not the number the generator wrote
+  def test_albedo_map_too_bright(self):
+    d, f = self.body('small_moon'); png_save(f('_albedo.png'), srgb(lin(png_load(f('_albedo.png'))) * 1.35))
+    self.red(MG.run(d, 'small_moon'), 'albedo')
+
+  def test_albedo_map_too_dark(self):
+    d, f = self.body('asteroid_rubble'); png_save(f('_albedo.png'), srgb(lin(png_load(f('_albedo.png'))) * 0.6))
+    self.red(MG.run(d, 'asteroid_rubble'), 'albedo')
+
+  def test_albedo_stats_alone_cannot_fake_it(self):   # before the fix only the stats were read; now the map wins
+    self.green(self.stats('small_moon', near_albedo=0.9, maria_near=0.9))
+
+  # maria: the mare mask (red channel) on the near side
+  def test_maria_mask_empty(self):
+    d, f = self.body('small_moon'); m = png_load(f('_mask.png')); m[..., 0] = 0; png_save(f('_mask.png'), m)
+    self.red(MG.run(d, 'small_moon'), 'maria')
+
+  def test_maria_mask_flooded(self):
+    d, f = self.body('small_moon'); m = png_load(f('_mask.png')); m[:, :, 0] = np.maximum(m[:, :, 0], (np.arange(m.shape[1]) % 3 == 0)[None, :]); png_save(f('_mask.png'), m)
+    self.red(MG.run(d, 'small_moon'), 'maria')
+
+  # sfd: crater size-frequency slope
+  def test_sfd_too_shallow(self):   # small craters lost (e.g. a stamping bug): N(>D) flattens
+    d, f = self.body('small_moon'); st = jload(f('_stats.json')); Dm = st['Dmin_km']
+    st['craters'] = [c for c in st['craters'] if c[0] > 6 * Dm or c[0] < 2 * Dm]; jsave(f('_stats.json'), st)
+    self.red(MG.run(d, 'small_moon'), 'sfd')
+
+  def test_sfd_too_steep(self):     # small craters multiplied
+    d, f = self.body('small_moon'); st = jload(f('_stats.json')); Dm = st['Dmin_km']
+    st['craters'] += [c for c in st['craters'] if 2 * Dm < c[0] < 3 * Dm] * 6; jsave(f('_stats.json'), st)
+    self.red(MG.run(d, 'small_moon'), 'sfd')
+
+  # resurfaced / paterae: the volcanic moon
+  def test_resurfaced_has_craters(self):
+    d, f = self.body('warm_giant_fire_moon'); st = jload(f('_stats.json')); st['craters'] = [[40.0, 0.2, 0.3, 'old']]; jsave(f('_stats.json'), st)
+    self.red(MG.run(d, 'warm_giant_fire_moon'), 'resurfaced')
+
+  def test_paterae_none(self): self.red(self.stats('warm_giant_fire_moon', paterae=0), 'paterae')
+
+  def test_paterae_too_many(self):
+    st = jload(os.path.join(CLEAN['root'], 'moons', 'warm_giant_fire_moon_stats.json'))
+    self.red(self.stats('warm_giant_fire_moon', paterae=st['paterae'] * 3), 'paterae')
+
+  # depth: measured rim-to-floor on the height map against Pike's fresh-crater depth
+  def test_depth_craters_smoothed_away(self):
+    def blur(h): return ndimage.gaussian_filter(h, sigma=12, mode=('nearest', 'wrap'))
+    self.red(self.heights('small_moon', blur), 'depth')
+
+  def test_depth_craters_too_deep(self):
+    self.red(self.heights('small_moon', lambda h: h * 2.2), 'depth')
+
+  def test_depth_too_few_measured(self):   # only small craters left in the list: fewer than 8 can be measured
+    d, f = self.body('ember_sister'); st = jload(f('_stats.json')); px = 2 * math.pi * st['radius_km'] / W
+    st['craters'] = [c for c in st['craters'] if c[0] / px < 8]; jsave(f('_stats.json'), st)
+    self.red(MG.run(d, 'ember_sister'), 'depth')
+
+  # seam / poles / relief: the height map itself
+  def test_seam_step_at_date_line(self):   # a cliff along the date line, 4 x the steepest 1 % of the body's own steps
+    def step(h): h = h.copy(); h[:, h.shape[1] // 2:] += 4 * np.percentile(np.abs(np.diff(h, axis=1)), 99); return h
+    for b in ('small_moon', 'ember_sister'):
+      with self.subTest(body=b): self.red(self.heights(b, step), 'seam')
+
+  def test_seam_blind_spot_3km_cliff_small_moon(self):   # was a known gap (fixed 12 Dec: median step too): the p99 rule scales with the
+    # body's steepest crater walls, so a 3 km cliff along the whole date line of the small moon still passes
+    def step(h): h = h.copy(); h[:, h.shape[1] // 2:] += 3000.0; return h
+    self.red(self.heights('small_moon', step), 'seam')
+
+  def test_poles_spread(self):
+    def spread(h): h = h.copy(); h[0] += np.random.default_rng(1).normal(0, 0.1 * (h.max() - h.min()), h.shape[1]); return h
+    self.red(self.heights('small_moon', spread), 'poles')
+
+  def test_relief_big_body_mountain(self):   # 25 km on a 3600 km world: past what gravity holds (1.2 % of radius)
+    def peak(h):
+      H, W_ = h.shape; r, c = np.unravel_index(np.argmax(h), h.shape); yy, xx = np.mgrid[0:H, 0:W_]
+      return h + 25000.0 * np.exp(-((yy - r) ** 2 + ((xx - c + W_ // 2) % W_ - W_ // 2) ** 2) / (2 * 6.0 ** 2))
+    self.red(self.heights('ember_sister', peak), 'relief')
+
+  def test_relief_small_body(self): self.red(self.heights('small_moon', lambda h: h * 1.3), 'relief')
+  def test_relief_rubble_pile(self): self.red(self.heights('asteroid_rubble', lambda h: h * 1.15), 'relief')
+
+  # volcano / caps: the red sister planet
+  def test_volcano_taller_than_gravity_allows(self):
+    st = jload(os.path.join(CLEAN['root'], 'moons', 'ember_sister_stats.json')); v = [list(x) for x in st['volcanoes_km']]; v[0][0] = 30.0
+    self.red(self.stats('ember_sister', volcanoes_km=v), 'volcano')
+
+  def test_caps_missing(self): self.red(self.stats('ember_sister', cap_share=0.0), 'caps')
+  def test_caps_snowball(self): self.red(self.stats('ember_sister', cap_share=0.2), 'caps')
+
+
+class GiantGates(Gate):
+  """space/giant_gates.py on giants.py's own maps"""
+
+  def body(self, name):
+    d = copy('giants'); f = lambda k: os.path.join(d, name + k)   # noqa: E731
+    return d, f
+
+  def albedo(self, name, fn):
+    d, f = self.body(name); png_save(f('_albedo.png'), srgb(fn(lin(png_load(f('_albedo.png')))))); return GG.run(d, name)
+
+  def test_clean_giants_pass(self):
+    for b in GIANTS:
+      with self.subTest(body=b): self.green(GG.run(os.path.join(CLEAN['root'], 'giants'), b))
+    self.assertIn('roche', GG.run(os.path.join(CLEAN['root'], 'giants'), 'giant_ringed')['gates'])
+
+  def test_bands_too_many(self):   # stripes far narrower than the Rhines scale allows
+    def stripes(a):
+      lat = (0.5 - (np.arange(a.shape[0]) + 0.5) / a.shape[0]) * 180
+      zebra = 1 + 0.6 * np.sin(2 * np.pi * lat / 12.0)   # a zone every 12 deg: 10 between +-60 where the Rhines scale gives ~5
+      return np.clip(a.mean() * zebra[:, None, None] + (a - a.mean(1, keepdims=True)) * 0.3, 0, 1)
+    self.red(self.albedo('giant_warm', stripes), 'bands')
+
+  def test_bands_spin_disagrees_with_map(self):   # the map no longer matches the spin it claims: a 16x slower spin wants a quarter of the jets
+    # (the count used to be smoothed at the claimed spacing, so it followed the claim and passed)
+    d, f = self.body('giant_warm'); st = jload(f('_stats.json')); st['rotation_h'] = st['rotation_h'] * 16; jsave(f('_stats.json'), st)
+    self.red(GG.run(d, 'giant_warm'), 'bands')
+    d, f = self.body('giant_ice'); st = jload(f('_stats.json')); st['rotation_h'] = st['rotation_h'] / 16; jsave(f('_stats.json'), st)
+    self.red(GG.run(d, 'giant_ice'), 'bands')   # and the other way: a 16x faster spin wants four times the jets drawn
+
+  def test_zonal_painted_stripes(self):   # pure stripes, no storms or eddies
+    self.red(self.albedo('giant_warm', lambda a: np.repeat(a.mean(1, keepdims=True), a.shape[1], 1)), 'zonal')
+
+  def test_zonal_noise_no_bands(self):
+    def noise(a):
+      rng = np.random.default_rng(3); n = ndimage.gaussian_filter(rng.normal(0, 1, a.shape[:2]), 6, mode='wrap')
+      return np.clip(a.mean() * (1 + 1.5 * n / n.std())[..., None] * np.ones_like(a), 0, 1)
+    self.red(self.albedo('giant_ringed', noise), 'zonal')
+
+  def test_albedo_too_dark(self): self.red(self.albedo('giant_ice', lambda a: a * 0.5), 'albedo')
+  def test_albedo_too_bright(self): self.red(self.albedo('giant_warm', lambda a: np.clip(a * 1.6, 0, 1)), 'albedo')
+
+  def test_spin_too_fast(self):
+    d, f = self.body('giant_warm'); st = jload(f('_stats.json')); st['rotation_h'] = 3.0; jsave(f('_stats.json'), st)
+    self.red(GG.run(d, 'giant_warm'), 'spin')
+
+  def test_spin_report_cannot_hide_it(self):   # a fast spin with a small reported flattening: q is worked out here
+    d, f = self.body('giant_warm'); st = jload(f('_stats.json')); st.update(rotation_h=3.0, flattening=0.01, q=0.01); jsave(f('_stats.json'), st)
+    self.red(GG.run(d, 'giant_warm'), 'spin')
+
+  def rings(self, fn):
+    d, f = self.body('giant_ringed'); r = jload(f('_rings.json')); fn(r); jsave(f('_rings.json'), r); return GG.run(d, 'giant_ringed')
+
+  def test_roche_rings_outside_limit(self):
+    def out(r): r['r'] = [x * 1.4 for x in r['r']]
+    self.red(self.rings(out), 'roche')
+
+  def test_roche_rings_in_the_clouds(self):
+    def inn(r): r['r'] = [0.95] + r['r']; r['tau'] = [0.5] + r['tau']; r['bright'] = [1.0] + r['bright']   # ring matter below the cloud tops
+    self.red(self.rings(inn), 'roche')
+
+  def test_seam_step(self):
+    def step(a): a = a.copy(); a[:, a.shape[1] // 2:] *= 1.5; return np.clip(a, 0, 1)
+    self.red(self.albedo('giant_ice', step), 'seam')
+
+  def test_poles_spread(self):
+    def spread(a): a = a.copy(); a[0] = np.random.default_rng(2).uniform(0, 1, a[0].shape); return a
+    self.red(self.albedo('giant_warm', spread), 'poles')
+
+
+class StarGates(Gate):
+  """space/star_gates.py on stars.py's own output (no gate read stars_stats.json before)"""
+
+  def counts(self, **kw):
+    d = copy('stars'); p = os.path.join(d, 'stars_stats.json'); st = jload(p)
+    for k, v in kw.items():
+      if k == 'plane': st['plane_share'] = v
+      else: st['counts'][k.replace('m', '').replace('_', '.')] = v
+    jsave(p, st); return SG.run(d)
+
+  def clean(self): return jload(os.path.join(CLEAN['root'], 'stars', 'stars_stats.json'))['counts']
+
+  def test_clean_sky_passes(self):
+    self.green(SG.run(os.path.join(CLEAN['root'], 'stars')))
+    for v in SG.VIEWS: self.assertTrue(os.path.exists(os.path.join(CLEAN['root'], 'stars', 'stars_%s.png' % v)), v)   # stars.py's save was in a comment
+
+  def test_naked_eye_too_few(self): self.red(self.counts(m6_5=4000), 'naked_eye')
+  def test_naked_eye_too_many(self): self.red(self.counts(m6_5=20000), 'naked_eye')
+  def test_slope_too_shallow(self): self.red(self.counts(m2=self.clean()['2'] * 6), 'slope')
+  def test_flatten_faint_counts_steepen(self):
+    c = self.clean(); self.red(self.counts(m11=int(c['9'] * 10 ** (0.6 * 2))), 'flatten')
+  def test_plane_faint_stars_uniform(self): self.red(self.counts(plane={'naked_eye': 0.2, 'faint': 0.175}), 'plane')
+
+  def view(self, name, fn):
+    d = copy('stars'); p = os.path.join(d, 'stars_%s.png' % name); fn(p); return SG.run(d)
+
+  def test_views_missing(self): self.red(self.view('band', os.remove), 'views')
+  def test_views_black(self): self.red(self.view('core', lambda p: png_save(p, np.zeros((100, 150, 3)))), 'views')
+  def test_views_blown_out(self): self.red(self.view('field', lambda p: png_save(p, np.ones((100, 150, 3)))), 'views')
+
+
+class CraftGuards(unittest.TestCase):
+  """rocket.py's design guards (the craft's other checks are the shared invention gates)"""
+
+  def design(self, name, **kw):
+    D = jload(os.path.join(SPACE, 'designs', name + '.json')); D.update(kw); return D
+
+  def test_clean_designs_build(self):
+    for n in ('era6_suborbital_hop', 'era7_crew_launcher'):
+      with self.subTest(design=n):
+        _, st = rocket.design(self.design(n)); self.assertTrue(all(s['fits'] for s in st))
+
+  def test_stage_cannot_reach_dv(self):
+    with self.assertRaisesRegex(ValueError, 'cannot reach its dv'): rocket.design(self.design('era6_suborbital_hop', dv_split=[9000]))
+
+  def test_engines_do_not_fit(self):   # used to set fits=False and build the craft anyway
+    with self.assertRaisesRegex(ValueError, 'no engine cluster fits'): rocket.design(self.design('era7_crew_launcher', diameter_m=1.2))
+
+
+def heredocs(path):
+  """python bodies of every <<'PY' heredoc in a shell script"""
+  lines = open(path).read().splitlines(); out = []; i = 0
+  while i < len(lines):
+    m = re.search(r"<<-?\s*'(PY)'", lines[i])
+    if m and not lines[i].lstrip().startswith('#'):
+      j = i + 1
+      while j < len(lines) and lines[j] != m.group(1): j += 1
+      out.append((i + 1, '\n'.join(lines[i + 1:j]))); i = j
+    i += 1
+  return out
+
+
+class ScriptsParse(unittest.TestCase):
+  """the shell stages' embedded python must parse (set -e stops the stage on a syntax error, before the photo bar)"""
+
+  def test_space_heredocs_parse(self):
+    for sh in sorted(glob.glob(os.path.join(SPACE, '*.sh'))):
+      for ln, body in heredocs(sh):
+        with self.subTest(script=os.path.basename(sh), line=ln): ast.parse(body)
+
+  def test_planted_comment_swallows_brace(self):   # the run.sh fault: the closing '})' typed after a comment
+    p = os.path.join(tempfile.mkdtemp(dir=CLEAN['root']), 'x.sh')
+    open(p, 'w').write("python3 - <<'PY'\nit = []\nit.append({'id': 'a',\n  'r': [1, 2]   # note})\nprint(it)\nPY\n")
+    (ln, body), = heredocs(p)
+    with self.assertRaises(SyntaxError): ast.parse(body)
+
+
+if __name__ == '__main__':
+  unittest.main()
+
+
+class CraftGateFaults(unittest.TestCase):
+  """craft_gates.py on synthetic built records (no Blender): a lander on stilts, a narrow rover, a fat station module"""
+  def _asm(self, half_span, cg_h, foot_parts=4):
+    parts = [{'id': 'body', 'mass_kg': 1000.0, 'bbox_rel': [[half_span - 1, half_span - 1, cg_h - 0.5], [half_span + 1, half_span + 1, cg_h + 0.5]]}]
+    for k in range(foot_parts):
+      a = 2 * math.pi * k / foot_parts; x, y = half_span + half_span * math.cos(a), half_span + half_span * math.sin(a)
+      parts.append({'id': 'pad%d' % k, 'mass_kg': 5.0, 'bbox_rel': [[x - 0.1, y - 0.1, 0.0], [x + 0.1, y + 0.1, 0.05]], 'samples_rel': [[x, y, 0.0]]})
+    return {'parts': parts}
+
+  def _run(self, typ, asm, extra=None):
+    import tempfile
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import craft_gates as CG
+    d = tempfile.mkdtemp(); sp = {'id': 't', 'fit': {'item_type': typ, 'assembly': {'parts': [], 'theory': {}}}}
+    if extra: sp['fit'].update(extra)
+    json.dump(sp, open(d + '/s.json', 'w')); json.dump(asm, open(d + '/a.json', 'w'))
+    return CG.run(d + '/s.json', d + '/a.json')
+
+  def test_lander_wide_footprint_passes(self):
+    self.assertEqual(self._run('spacecraft_lander', self._asm(3.0, 2.0))['verdict'], 'PASS')
+
+  def test_lander_on_stilts_fails_tip(self):   # same feet, centre of mass 6 m up: tips on a 27 deg slope
+    self.assertEqual(self._run('spacecraft_lander', self._asm(3.0, 6.0))['gates']['tip']['verdict'], 'FAIL')
+
+  def test_rover_narrow_track_fails_rollover(self):
+    self.assertEqual(self._run('vehicle_rover', self._asm(0.4, 0.9))['gates']['rollover']['verdict'], 'FAIL')
+
+  def test_station_module_wider_than_launcher_fails(self):
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    S = json.load(open(os.path.join(here, 'specs', 'era8_orbital_station.json')))
+    for p in S['fit']['assembly']['parts']:
+      if p['id'].startswith('module') and p['shape'] == 'lathe': p['profile'] = [[x * 1.6, z] for x, z in p['profile']]
+    import tempfile; d = tempfile.mkdtemp(); sp = os.path.join(here, 'specs', '_t_station.json')
+    json.dump(S, open(sp, 'w')); json.dump({'parts': []}, open(d + '/a.json', 'w'))
+    try:
+      sys.path.insert(0, here); import craft_gates as CG
+      self.assertEqual(CG.run(sp, d + '/a.json')['gates']['fits']['verdict'], 'FAIL')
+      self.assertEqual(CG.run(os.path.join(here, 'specs', 'era8_orbital_station.json'), d + '/a.json')['gates']['fits']['verdict'], 'PASS')
+    finally: os.remove(sp)

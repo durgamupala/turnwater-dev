@@ -58,6 +58,7 @@ Owner rules this pipeline is built on (11 Dec):
 - `from_engine.py` engine build -> design; `physics_gate.py`; `tests.py`; `build.py`; `looks.json` stuff -> scan + real albedo; `tex2k/` extra scans.
 - Hook-up wire (copper rod_path r <= 1 mm) is thread-covered (`covered`): brown in the build, insulated in the gate (touching is not a connection).
 - `designs/make_fixtures.py` eleven test devices across eras (beacon, spark radio station, tally store, sun-flash heliograph, gear reckoner, electromagnet relay, wired relay adder, two-bit relay memory, two-lens light relay, earth-return wire line station, sky-cable end mast). `designs/engine_day60/` the World Clock's own inventions after 60 days (agole vcvk3p 606a06e), converted.
+- `dim_tests.py` controls for dimensions.py: Earth values (walk, jump, fall, Airy wave, rain, pure-air range, blackbody colours vs colour-science) and scaling laws (g, air, sun, space dimensions, arrow, slow light); 23 checks.
 - `dim_render.py` dimension light test (Cycles CPU): sky and an 18% grey card must keep the computed sky / sun+sky+bounce chromaticity within 0.03; far cards at 5/20/50 km must dim by the dimension's clean-air extinction (transmittance within 0.03); lamp falloff read back from cards must be 1/r^(n-1) within 0.1 (four_fold's 1/r^3 via the light's node tree).
 - `dimensions.json`, `dimensions.py`, `DIMENSIONS.md` other dimensions.
 

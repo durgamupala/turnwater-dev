@@ -54,3 +54,9 @@ terrazzo_tiles, concrete_panels, anti_slip_concrete, rubber_tiles (`materials.js
 | hw_mooring_mast | airship mooring mast | hull broadside gust pull (142 kN at 25 m/s), leg stress/buckling, head sway <= H/200 (30 mm), rail, rungs every 0.3 m |
 
 Shots: bridges and other spans set `photo.gap` (prop_shot GAP): the span is photographed between real scanned cliffs.
+
+## Planted-fault tests (12 Dec)
+`BL=blender python3 tests/plant_faults.py RUN_ROOT` plants one physical fault per case in the spec (shallow or thin
+girders, too few vacuum cells, an overloaded hull, small battery or fans, thin mast legs, a storm gust, a small plaza
+keel, a small glider sail, an under-rated tram) and re-runs fit_vehicle + physics.py on the built model. The unchanged
+spec is the control and must PASS first. First run: 11/11 caught, 0 controls failing (CPU, 1 m 46 s).

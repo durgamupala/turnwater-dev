@@ -132,7 +132,11 @@ class Body:
 def build(name, W=4096):
   b = Body(name, W); p = b.p; rng = b.rng; H = b.H
   # 1. crust: long-wavelength relief (a few km) and composition patches
-  sub = lambda f: np.asarray(__import__('PIL.Image', fromlist=['Image']).fromarray(f).resize((W, H), 2), np.float32)
+  def sub(f):   # 1/4-size field -> full map; wraps at the date line (a plain resize made each edge its own: 70-100 m seam on
+    # the red sister and the fire moon, duet space-gate-faults 12 Dec)
+    f = np.asarray(f, np.float32); k = W // f.shape[1]; fp = np.concatenate([f[:, -2:], f, f[:, :2]], 1)
+    big = np.asarray(__import__('PIL.Image', fromlist=['Image']).fromarray(fp).resize((fp.shape[1] * k, H), 2), np.float32)
+    return big[:, 2 * k:2 * k + W]
   la4, lo4 = sph_grid(H // 4, W // 4)    # smooth fields: computed at 1/4 size on the sphere, then upsampled
   b.h += sub(sph_noise(la4, lo4, rng, 3.6, 1, 40) * 0.0012 * b.R)
   comp = sub(sph_noise(la4, lo4, rng, 3.0, 2, 80))
@@ -435,7 +439,7 @@ if __name__ == '__main__':
   # 4096: a small crater stamped at the pole left the top row varying, poles FAIL on two moons that pass at 2048)
   circ = 2 * np.pi * b.R * np.cos(b.lat) / b.px_km
   for i in np.where(circ < 8)[0]:
-    k_ = float(1 - circ[i] / 8)
+    k_ = 1.0 if i in (0, len(circ) - 1) else float(1 - circ[i] / 8)   # the edge rows ARE the pole: at 1024 the top row is ~3 px round and k 0.6 left a groove lane's spread in it (dark moon poles FAIL)
     b.h[i] = b.h[i] * (1 - k_) + b.h[i].mean() * k_; rgb[i] = rgb[i] * (1 - k_) + rgb[i].mean(0) * k_
   hm = b.h * 1000.0
   np.save(os.path.join(OUT, name + '_height.npy'), hm.astype(np.float32))
