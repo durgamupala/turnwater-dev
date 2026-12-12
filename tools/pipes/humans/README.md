@@ -25,3 +25,16 @@ MakeHuman's 0.795 H) and baked the arms 9 cm up, could not undo the A-pose forea
 in front of the wrist bone, arms 6-9 cm short), and heat weights put whole hands on thumb_03. B and D now use
 param/mh_rig.py: MakeHuman's own joints and artist weights (its "game_engine" rig has the game's joint names), game
 rest directions/rolls kept so the shared clips stay valid, same stretch/squash gates as rig.py.
+
+## Review of the owner's Duet-chat pipeline (branch people-cpu, tools/pipes/people_cpu, 12 Dec)
+Owner asked (via coordinator, 12 Dec 01:25 UTC) to take what helps. Taken:
+- **Ground contact** (their retarget holds feet/rolls on the floor): our shared clips left bodies hovering up to 7 cm
+  (walker crouch). `qa/ground.py` measures every body's lowest skin point per clip at 60 fps and writes
+  `motion/ground_offsets.json` ({body: {clip: dz}}), a root height offset the game adds per body and clip. Airborne
+  clips get none. One shared clip cannot sit right on all bodies (crouch: walker 72 mm vs elder 9 mm).
+- **Grip socket** (their props.py hand_frame) -> `motion/grip.py` on the game's joint names, for held props/bags.
+Not taken: their retarget onto the MakeHuman default rig (our bodies already carry the game skeleton via mh_rig, so
+the game clips play unchanged); glbanim.py meshopt reader (we read the unoptimised motion.glb; useful if a pipeline
+must read the game's packed files); procedural hair/eyes/clothes (owner review: cap-like hair, see-through clothes).
+For the clothing thread: drape.py (Blender cloth settle, pinned at shoulders/waist, LEATHER/SOFT_HIDE settings) and
+animate.py hide_covered (delete skin fully inside a garment, keep 6 cm near hems) answer see-through/poke-through.
