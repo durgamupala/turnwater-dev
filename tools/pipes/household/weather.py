@@ -149,7 +149,20 @@ def weather_item(sc, root, item_id, recipe, room, px_per_m=1100, samples=None):
   bpy.ops.object.select_all(action='DESELECT')
   for o in targets: o.select_set(True)
   bpy.context.view_layer.objects.active = targets[0]
+  # Cycles bakes into the ACTIVE image node of every material on the selected parts: a skipped material (glass, print,
+  # bead) on a baked part would get its own texture overwritten with black. Give those a throwaway target.
+  dummy = bpy.data.images.new('_wx_dummy', 8, 8); temps = []
+  for o in targets:
+    for m in o.data.materials:
+      if m and m.use_nodes and not any(m is r[0] for r in restore) and m.name not in [t[0].name for t in temps]:
+        nt = m.node_tree; prev = nt.nodes.active; t = nt.nodes.new('ShaderNodeTexImage'); t.image = dummy; nt.nodes.active = t; temps.append((m, t, prev))
   bpy.ops.object.bake(type='EMIT')
+  for m, t, prev in temps:
+    m.node_tree.nodes.remove(t)
+    if prev is not None:
+      try: m.node_tree.nodes.active = prev
+      except Exception: pass
+  bpy.data.images.remove(dummy)
   import numpy as np   # empty texture space = the material's mean colour (a black gutter reads as a failed bake and bleeds into mips)
   for img in imgs.values():
     n = img.size[0] * img.size[1]; px = np.empty(n * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)
