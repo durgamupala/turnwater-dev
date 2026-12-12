@@ -768,6 +768,26 @@
      }
     }
    ]
+  },
+  "animal_mill": {
+   "clips": [
+    {
+     "name": "grind",
+     "loop": true,
+     "keys": {
+      "runner": [
+       [
+        0,
+        0
+       ],
+       [
+        16.2,
+        360
+       ]
+      ]
+     }
+    }
+   ]
   }
  }
 }

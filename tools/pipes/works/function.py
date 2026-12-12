@@ -944,7 +944,33 @@ def hand_press(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct}
+def animal_mill(m, spec):
+  """m: sweep_r, push_r, bar_z, bar_r, socket_out, runner_kg, cone_deg (half angle), grind_r (mean radius of the grinding
+  band), hopper_m3. The animal's sustained draught (share of its weight, engine g) at the sweep's end against the
+  runner's grinding friction (its weight pressed on the cone: N = W / sin(half angle)); the sweep bar as a cantilever
+  (engine bending stress, oak); meal from the power by the energy grinding takes; the hopper's hours."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['animal_mill']
+  Fp = K_['pull_share'] * spec['animal_kg'] * g; v = spec['walk_ms']; Pw = Fp * v; T_av = Fp * m['sweep_r']
+  a = math.radians(m['cone_deg']); W = m['runner_kg'] * g; T_need = K_['mu_grain'] * W / math.sin(a) * m['grind_r']
+  d = 2 * m['bar_r']; I = math.pi * d ** 4 / 64; sig = S.bending_stress(Fp * (m['sweep_r'] - m['socket_out']), d / 2, I)
+  allow = ST['materials']['oak']['mor_pa'] / ST['safety_factor']['sawn_or_hewn_timber']
+  rpm = v / (2 * math.pi * m['sweep_r']) * 60; meal = Pw / ST['milling']['grind_wh_per_kg']; hours = m['hopper_m3'] * K_['grain_rho'] / max(meal, 1e-6)
+  f = {'how': 'grinds', 'engine': 'physics.g0; structures.bending_stress; draught vs grinding friction on the cone', 'pull_n': round(Fp), 'power_w': round(Pw),
+       'torque_avail_nm': round(T_av), 'torque_need_nm': round(T_need), 'runner_rpm': round(rpm, 1), 'meal_kg_per_h': round(meal, 1), 'hopper_hours': round(hours, 1),
+       'bar_stress_mpa': round(sig / 1e6, 1), 'allow_mpa': round(allow / 1e6, 1), 'runner_kg': round(m['runner_kg'])}
+  iss = []
+  if T_need > T_av: iss.append('the runner needs %.0f N m to turn, the animal gives %.0f at the bar' % (T_need, T_av))
+  if sig > allow: iss.append('the sweep bar bends %.0f MPa at its socket (oak allows %.0f): it snaps' % (sig / 1e6, allow / 1e6))
+  if m['sweep_r'] < K_['track_r_min']: iss.append('the animal walks a %.2f m circle: too tight for its legs' % m['sweep_r'])
+  if m['push_r'] < K_['push_r_min']: iss.append('the push bar is %.2f m: no room for a person to lean into it and walk round' % m['push_r'])
+  lo, hi = K_['harness_z']
+  if not lo <= m['bar_z'] <= hi: iss.append('the sweep bar is %.2f m up: no harness reaches it' % m['bar_z'])
+  if meal < spec.get('meal_min_kg_h', K_['meal_min_kg_h']): iss.append('only %.1f kg of meal an hour' % meal)
+  if hours < K_['hopper_hours_min']: iss.append('the hopper runs dry in %.1f h' % hours)
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

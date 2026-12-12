@@ -1935,6 +1935,18 @@
     "water"
    ],
    "note": "works: water runs along the channel on top; people walk under the arches"
+  },
+  "animal_mill": {
+   "uses": [
+    "harness",
+    "push",
+    "fill"
+   ],
+   "features": [
+    "grain",
+    "meal"
+   ],
+   "note": "works: a donkey harnessed to the sweep bar (or a person at the push bar) turns the runner; grain poured in the top comes out as meal in the trough"
   }
  },
  "brands": [

@@ -433,5 +433,23 @@
   "footing_note": "ESTIMATE: pier footings stepped out to ~3x the pier area onto firm ground or rock",
   "solid_share": 0.75,
   "solid_note": "share of a bay face that is solid masonry (arches open)"
+ },
+ "animal_mill": {
+  "pull_share": 0.15,
+  "pull_note": "ESTIMATE: a donkey or mule keeps up a draught of ~1/7 of its body weight for hours at a walk (FAO, Animal traction guidelines; donkeys 0.1-0.2 bw); ~250 W from a 250 kg donkey at 0.75 m/s",
+  "mu_grain": 0.3,
+  "mu_note": "ESTIMATE: stone on a grain-and-meal layer, 0.2-0.4 (dry granular friction; no mill measurement found)",
+  "track_r_min": 1.5,
+  "track_note": "ESTIMATE: mill and gin animals walk circles of ~1.5-2 m radius or more; tighter strains the inside legs (Pompeii bakery mill rooms leave ~1.6-1.8 m)",
+  "harness_z": [
+   0.8,
+   1.3
+  ],
+  "harness_note": "a donkey's breast strap rides ~0.8-1.1 m up; a little higher bar is taken up by the trace",
+  "hopper_hours_min": 1.0,
+  "meal_min_kg_h": 4.0,
+  "grain_rho": 750,
+  "push_r_min": 1.0,
+  "push_note": "ESTIMATE: a person pushing a bar at chest height needs ~1 m from the axis to lean in and walk a circle"
  }
 }

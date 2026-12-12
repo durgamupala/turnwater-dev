@@ -1,0 +1,73 @@
+{
+ "id": "era2_animal_mill",
+ "name": "donkey mill",
+ "size": 3.361,
+ "tris": 60000,
+ "prompt": "an old hourglass-shaped grain mill of dark grey lava stone standing on a round stone plinth in a bakery yard: a fixed cone below, a waisted runner stone above with its top bell as the hopper, two worn wooden sweep bars socketed in the waist for a donkey to turn, coarse meal spilled in the trough round the plinth",
+ "avoid": [
+  "metal frame",
+  "electric motor",
+  "modern",
+  "brand"
+ ],
+ "photo": {
+  "query": "pompeii bakery mill | hourglass mill lava stone",
+  "control_query": "old stone wall",
+  "control_scan": "stone_fire_pit",
+  "cam_elev": 16
+ },
+ "engine": {
+  "need": "food",
+  "kind": "mill",
+  "name": "animal mill",
+  "materials": {
+   "basalt": {
+    "cells": 1,
+    "density": 2600
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "animal_mill",
+  "form": "animal_mill",
+  "bbox_m": [
+   3.361,
+   1.7,
+   1.75
+  ],
+  "plinth_h": 0.4,
+  "plinth_r": 0.85,
+  "trough_r": 0.78,
+  "meta_r": 0.42,
+  "meta_base": 0.55,
+  "meta_top": 1.15,
+  "grind_gap": 0.006,
+  "runner_r": 0.45,
+  "runner_z": 0.62,
+  "waist_z": 1.2,
+  "waist_r": 0.22,
+  "hopper_z": 1.75,
+  "hopper_r": 0.48,
+  "socket_r": 0.16,
+  "socket_out": 0.36,
+  "bar_r": 0.05,
+  "bar_z": 1.22,
+  "sweep_r": 1.95,
+  "push_r": 1.4,
+  "animal_kg": 250,
+  "walk_ms": 0.75,
+  "density": 2600,
+  "mass_kg": 3500.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  },
+  "weather": [
+   "stone",
+   "lichen=0.1"
+  ]
+ }
+}

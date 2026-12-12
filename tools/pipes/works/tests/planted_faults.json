@@ -424,5 +424,47 @@
   "water_d",
   3.0,
   "overflows"
+ ],
+ [
+  "era2_animal_mill",
+  "sweep_r",
+  0.3,
+  "too tight"
+ ],
+ [
+  "era2_animal_mill",
+  "bar_z",
+  0.3,
+  "no harness"
+ ],
+ [
+  "era2_animal_mill",
+  "bar_z",
+  3.0,
+  "no harness"
+ ],
+ [
+  "era2_animal_mill",
+  "bar_r",
+  0.3,
+  "snaps"
+ ],
+ [
+  "era2_animal_mill",
+  "runner_kg",
+  3.0,
+  "needs"
+ ],
+ [
+  "era2_animal_mill",
+  "cone_deg",
+  0.3,
+  "needs"
+ ],
+ [
+  "era2_animal_mill",
+  "push_r",
+  0.3,
+  "push bar"
  ]
 ]

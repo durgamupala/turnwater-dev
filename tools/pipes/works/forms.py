@@ -2049,6 +2049,56 @@ def aqueduct():
   print('WORKS_AQUEDUCT %d arches of %.1f m on %.1f m piers, channel %.2f x %.2f m, top %.1f m' % (n_a, S, t_p, cw, wh, zt + wh))
 
 
+# ------------------------------------------------------------------------------------------------ era II animal mill (hourglass type)
+_mat('lava_stone', None, 'rock_face_03', 1.6, target=(0.075, 0.072, 0.075), contrast=0.75, rough=0.8)   # vesicular grey lava, the stone such mills were cut from
+_mat('grain', None, 'brown_mud_02', 10.0, target=(0.33, 0.25, 0.13), contrast=0.5)
+_mat('meal', None, 'brown_mud_02', 14.0, target=(0.34, 0.30, 0.23), contrast=0.35, rough=0.9)   # coarse wholemeal, not white flour
+
+def ring_lathe(loop, mat, seg=48):
+  """a solid of revolution from a CLOSED (r, z) loop that keeps off the axis (a hollow runner stone): no end caps"""
+  bm = bmesh.new(); rows = [[bm.verts.new((math.cos(2 * math.pi * k / seg) * r_, math.sin(2 * math.pi * k / seg) * r_, z_)) for r_, z_ in loop] for k in range(seg)]
+  n = len(loop)
+  for k in range(seg):
+    for j in range(n): bm.faces.new((rows[k][j], rows[(k + 1) % seg][j], rows[(k + 1) % seg][(j + 1) % n], rows[k][(j + 1) % n]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('ring_lathe'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('ring_lathe', me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o); return finish(o, mat)
+
+def animal_mill():
+  """an animal mill of the hourglass kind (original layout): a masonry plinth with a trough round it and the fixed cone
+  (meta) rising from it in one stone; the runner (catillus) is an hourglass: its lower bell grinds on the cone a few
+  mm off, its upper bell is the hopper; two sweep bars socketed into the waist: a donkey harnessed at one end walks a
+  circle, a person can push the other; meal falls out under the bell into the trough"""
+  zp, rp, rt, zm, rm, zc = F['plinth_h'], F['plinth_r'], F['trough_r'], F['meta_top'], F['meta_r'], F['meta_base']
+  gap = F['grind_gap']; ri0 = F['runner_r']; zr0 = F['runner_z']; zw, rw = F['waist_z'], F['waist_r']; zh, rh = F['hopper_z'], F['hopper_r']
+  rc = lambda z: rm - (z - zc) * (rm - 0.06) / (zm - zc)   # the cone's radius at z
+  lathe([(0.001, 0.0), (rp, 0.0), (rp, zp + 0.07), (rt, zp + 0.07), (rt, zp), (rm, zp), (rm, zc), (0.06, zm), (0.001, zm + 0.01)], 'lava_stone', seg=56)
+  # runner: inner lower bell = cone + gap, throat over the tip, hopper up to the rim, outer down through the waist
+  inner = [(rc(z) + gap, z) for z in [zr0 + (zm - zr0) * k / 6 for k in range(7)]]
+  loop = inner + [(rh - 0.05, zh), (rh, zh), (rw, zw), (ri0, zr0)]
+  run = ring_lathe(loop, 'lava_stone', seg=56)
+  rx0, rx1 = F['socket_r'], F['socket_out']; rb = F['bar_r']; zb = F['bar_z']
+  for sx in (-1, 1): bore(run, (sx * rx1, 0, zb), (sx * rx0, 0, zb), rb + 0.016)
+  ends = []
+  for sx in (-1, 1):
+    L_ = F['sweep_r'] if sx > 0 else F['push_r']
+    bar(V3((sx * (rx0 + 0.008), 0, zb)), V3((sx * L_, 0, zb)), rb, 'oak', sides=10); ends.append(sx * L_)
+  # grain in the hopper (a low heap) and meal lying in the trough round the plinth
+  hz0 = zw + 0.08; rH = lambda z: (rc(zm) + gap) + (z - zm) * (rh - 0.05 - rc(zm) - gap) / (zh - zm)
+  lathe([(0.001, hz0), (rH(hz0) - 0.006, hz0), (rH(hz0 + 0.2) - 0.006, hz0 + 0.2), (0.001, hz0 + 0.24)], 'grain', seg=40)
+  for k in range(11):   # meal drifts, uneven, more on the side the runner throws it
+    a = 2 * math.pi * k / 11 + rnd.uniform(-0.15, 0.15); rr = (rm + rt) / 2 + rnd.uniform(0.0, 0.04)
+    heap((math.cos(a) * rr, math.sin(a) * rr, zp + 0.003), rnd.uniform(0.09, 0.12), rnd.uniform(0.02, 0.04), 'meal', seg=14)
+  rr_ = max(ri0, rh) + 0.03
+  mover('runner', 'rotate', (0, 0, 1), (0, 0, 0), [cyl_r((0, 0, zr0 - 0.02), (0, 0, zh + 0.3), rr_), cyl_r((0, 0, zb - rb - 0.03), (0, 0, zb + rb + 0.03), max(F['sweep_r'], F['push_r']) + 0.05)],
+        'harness', reach_from='harness', rpm_work=[2, 8], whole=True)
+  feat('hopper', 'control', V3((0, 0, hz0 + 0.2)), reach_from='fill', tags=['grain'], does='grain poured into the top bell runs down onto the cone and is ground as the runner turns')
+  feat('trough', 'control', V3((0, (rm + rt) / 2, zp)), reach_from='sweep_meal', tags=['meal'], does='the meal falls out under the runner into the trough round the plinth')
+  USE.append(('harness', F['sweep_r'], 0.0, 0.0)); USE.append(('push', -F['push_r'] + 0.15, 0.35, 0.0))
+  USE.append(('fill', 0.0, 0.8, 0.0)); USE.append(('sweep_meal', 0.0, rp + 0.35, 0.0))
+  print('WORKS_ANIMAL_MILL plinth r %.2f cone to %.2f m, runner %.2f-%.2f m, sweep %.2f m at z %.2f' % (rp, zm, zr0, zh, F['sweep_r'], zb))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -2324,7 +2374,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -2332,7 +2382,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
+       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []
