@@ -5169,7 +5169,7 @@
   },
   {
    "id": "jacaranda",
-   "why": "cards.py on the 3.9 M-triangle jacaranda_tree scan (19 m): 180 cards read as a sparse pale-green sapling floating over the ground, plus 3.8% bark UV smear after decimation (glb_audit). Same cards weakness as the pale scots pine; fix cards density/albedo first, then retry (or grow.py with a jacaranda leaf atlas on the pod)."
+   "why": "cards.py on the 3.9 M-triangle jacaranda_tree scan (19 m): 180 cards read as a sparse pale-green sapling floating over the ground, plus 3.8% bark UV smear after decimation (glb_audit). Same cards weakness as the pale scots pine; fix cards density/albedo first, then retry (or grow.py with a jacaranda leaf atlas on the pod). Tested 300 cards (12 Dec 17:45): same look, so card count is not the cause: leaf albedo bakes too bright and yellow, and the trunk/lower crown is missing from the shot (decimated bark nearly invisible). Fix those in cards.py first."
   }
  ],
  "animal_style": "full body photograph of one whole adult animal standing still on all four legs on flat ground, three-quarter side view from slightly in front, all four legs straight, apart and fully visible down to the hooves or paws, tail hanging free, head level looking forward, the whole animal centred in frame with space around it, plain light grey studio background, soft even daylight, sharp focus, photorealistic wildlife photograph, natural fur and skin detail, nothing else in the picture, no people, no harness, no text",
