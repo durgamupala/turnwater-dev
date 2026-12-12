@@ -98,7 +98,7 @@ Owner: Build realistic asset pipelines. Status: **in_progress**. Priority P1.
 | VI Jetfall | planet-wide night glow, contrails, shipping lanes |
 | VII Signal | orbital debris, satellites seen from orbit |
 
-planet/ (veyra_height seed 1209, Blue Marble-matched surface, Cycles vs Earth, export to public/tex/planet). Night lights must follow World Clock settlements per era.
+Climate + rivers (space thread, 12 Dec): climate.py Koppen map, erode.py river-cut valleys, rivers.py drainage/lakes/inland basins, hydro_gates.py 10 gates all PASS on seed 1209 (CPU); in run.sh after planet_gates. planet/ (veyra_height seed 1209, Blue Marble-matched surface, Cycles vs Earth, export to public/tex/planet). Night lights must follow World Clock settlements per era.
 
 ### Terrain and landforms (`terrain`)
 
