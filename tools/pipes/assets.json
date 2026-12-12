@@ -1233,7 +1233,7 @@
    "era": "IV",
    "source": "origin/claude/project-thread-j3sr4e:tools/pipes/household/household.json",
    "category": "household",
-   "fills": "stove",
+   "fills": "cast-iron range stove",
    "why": "household room=hut, use=None"
   },
   {
@@ -3393,7 +3393,7 @@
    "era": "I",
    "source": "origin/claude/project-thread-5p68ll:tools/pipes/effects/effects.json",
    "category": "effects",
-   "fills": "steam",
+   "fills": "natural ground steam vents (fumaroles, hot springs)",
    "why": "effects kind=steam, catalog='steam (cave vent era I, engines era IV)'"
   },
   {
