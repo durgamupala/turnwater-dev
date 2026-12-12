@@ -6,6 +6,7 @@ python3 $P/veyra_height.py $R/veyra_height_8192.npy 8192 $SEED
 python3 $P/surface.py $R/veyra_height_8192.npy $W/earth $R/maps 8192
 python3 $P/planet_gates.py $R/veyra_height_8192.npy $R/maps $W/earth --json $R/planet_gates.json || true   # land, hypsometry, relief spectrum, coast, ice, clouds, ocean vs Earth
 python3 $P/climate.py $R/veyra_height_8192.npy $R/maps/climate_2048.npz 2048          # Koppen zones, rain, temperature
+python3 $P/landcover.py $R/maps/climate_2048.npz $R/maps --json $R/landcover_gates.json || true   # what grows where (biomes, tree cover) vs Earth land cover
 python3 $P/rivers.py $R/maps/climate_2048.npz $R/maps/rivers_2048.npz                     # drainage, rivers, lakes, inland basins
 python3 $P/hydro_gates.py $R/maps/climate_2048.npz $R/maps/rivers_2048.npz --json $R/hydro_gates.json || true   # deserts, tropics, treeline, rain shadow, water, Koppen shares, basins, lakes, Hack, Horton
 python3 $P/settle.py $R/maps/climate_2048.npz $R/maps/rivers_2048.npz $R/maps                # towns + night lights (patches mask B)
