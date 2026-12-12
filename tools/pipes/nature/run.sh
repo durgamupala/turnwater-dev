@@ -73,7 +73,7 @@ while read cls id scan; do
       if [ "$scan" != image ] && [ "$scan" != static ]; then ROUGH_MIN=0.85 DELIGHT_MODE=patch $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
       RIG=quad_rig.py; PLAN=$(J $id "['plan']"); [ "$PLAN" = fish ] && RIG=fish_rig.py; [ "$PLAN" = bird ] && RIG=bird_rig.py
       $BL -b -P $P/$RIG -- $P/species.json $id $src $d/fit > $d/build.log 2>&1 || true
-      grep -h -E "^(ANIMAL|FISH|BIRD)" $d/build.log | cut -c1-300 || { echo "RIG FAIL $id $k"; grep -m3 -E "Error|line [0-9]+" $d/build.log; }
+      if grep -q -E "^(ANIMAL|FISH|BIRD)" $d/build.log; then grep -h -E "^(ANIMAL|FISH|BIRD)" $d/build.log | cut -c1-300; else echo "RIG FAIL $id $k"; grep -m3 -E "Error|line [0-9]+" $d/build.log || true; fi   # a pipe's status is cut's: the old '|| RIG FAIL' never ran (lint_pipes)
     done
   fi
   for d in $R/items/$id/c*; do g=$d/fit/${id}_bl.glb; [ -s $g ] || continue
