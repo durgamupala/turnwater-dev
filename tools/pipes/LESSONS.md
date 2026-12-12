@@ -191,6 +191,14 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   surface 'air' for them. Material crops need photo.materials per class with a real scan of THAT class
   (space/finish_specs.py: paint -> propane_tank, bare metal -> galvanised duct, cloth -> ottoman); a wooden ladder
   control against 'aluminium panel' photos judges nothing.
+- 12 Dec (planted-fault tests, duet): two of my one-line edits APPENDED a comment in the middle of a line, swallowing
+  the code after it ('.save(...)' in stars.py, '})' in run.sh): star photos were never written and the moon photo list
+  did not parse. My local check read STALE files from an earlier run. When inserting a trailing comment by replace,
+  match the whole line; after a change, delete the old outputs before checking. Run space/tests (54 tests, 30 s).
+- Gates that read the maker's own numbers pass whatever the maker claims: measure on the output (albedo/maria from
+  the maps, giant jets from radius/mass/spin, craft tip/rollover from the built assembly's part masses and bounds).
+- Seams: any field upsampled with a plain resize has its own edge at the date line; pad by wrap before resizing.
+  A p99 step rule scales with crater walls: also compare the median step.
 
 ## Highward (future tech, 11 Dec)
 - Problem: booleans on a hollowed (solidified) lofted cabin ate the whole body (only one nose cap survived). Fix: build the skin as one open grid with the openings left out (x stations at every opening edge, section angles solved for the band heights), then solidify; glazing = the openings' own quads set 3 cm in. Gate: look at a preview render after every form change.
