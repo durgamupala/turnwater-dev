@@ -338,11 +338,18 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
         dd = v.co - cen
         if dd.length < Rs: v.co = cen + dd.normalized() * Rs
     fn.data.update()
-    flint_in = soften(pbr('flintcore', 'dark_rock', '1k'), 1.0, (0.5, 0.5, 0.54))   # broken flint is near-black glass (fire3: mid-grey read as paint); flint_in.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.38
-    cortex = soften(pbr('nodulecrust', 'rock_boulder_dry', '1k'), 0.8, (0.55, 0.5, 0.42))
+    import bmesh as _bm   # fire4: per-face material on the coarse blob gave star-shaped grey patches; cut a clean edge loop
+    bm_ = _bm.new(); bm_.from_mesh(fn.data)   # just inside each break plane so the face/cortex border is one smooth line
+    for n_, d_ in cuts:
+      _bm.ops.bisect_plane(bm_, geom=bm_.verts[:] + bm_.edges[:] + bm_.faces[:], plane_co=n_ * (d_ - 0.0008), plane_no=n_)
+    bm_.to_mesh(fn.data); bm_.free(); fn.data.update()
+    # broken flint is dark grey-black and glassy (fire3: mid-grey read as paint; fire4: grey 0.5 still read as paint)
+    flint_in = soften(pbr('flintcore', 'dark_rock', '1k'), 1.0, (0.2, 0.2, 0.22))
+    flint_in.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.38
+    cortex = soften(pbr('nodulecrust', 'rock_boulder_dry', '1k'), 0.8, (0.5, 0.47, 0.4))   # fire4: cream cortex read near-white
     fn.data.materials.append(cortex); fn.data.materials.append(flint_in)
     for f in fn.data.polygons:
-      if any(f.center.dot(n_) > d_ - 0.0015 for n_, d_ in cuts): f.material_index = 1
+      if any(f.center.dot(n_) > d_ - 0.0008 for n_, d_ in cuts): f.material_index = 1
     for v in fn.data.vertices:             # pitted cortex (fine), break faces stay glassy-smooth
       if not any(v.co.dot(n_) > d_ - 0.002 for n_, d_ in cuts): v.co += v.normal * _nz.noise(v.co * 260 + Vector((SEED, 2, 3))) * 0.0012
     bpy.context.view_layer.objects.active = fn; bpy.ops.object.select_all(action='DESELECT'); fn.select_set(True)

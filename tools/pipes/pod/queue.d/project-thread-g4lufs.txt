@@ -1,12 +1,13 @@
-# Space and planets pipeline (thread "Build space and planets pipeline"). Lines "name@pN: cmd"; $SRC = this branch checkout.
-space1@p39: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space1 4096
-space2@p39: PY=python3 bash $SRC/tools/pipes/space/run_stars.sh /workspace/results/space2 8192
-space3@p39: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space3 era7_crew_launcher
-space4@p39: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space4 4096 "warm_giant_ice_moon warm_giant_dark_moon ringed_giant_ice_moon asteroid_rubble"
-space5@p39: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space5 era8_orbital_station
-space6@p39: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space6 4096 "ember_sister"
-space7@p39: python3 -m pip install -q scipy >/dev/null 2>&1; PY=python3 bash $SRC/tools/pipes/space/run_giants.sh /workspace/results/space7 4096
-space8@p39: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space8 era7_moon_lander
-space9@p39: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space9 era7_relay_satellite
-space10@p39: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space10 era7_moon_rover
-space11@p39: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space11 4096 "warm_giant_fire_moon"
+# Space and planets pipeline (thread "Build space and planets pipeline"). Lines "name: cmd" (untagged: any shared pod, round-robin), $SRC = this branch checkout.
+space1: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space1 4096
+space2: PY=python3 bash $SRC/tools/pipes/space/run_stars.sh /workspace/results/space2 8192
+space3: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space3 era7_crew_launcher
+space4: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space4 4096 "warm_giant_ice_moon warm_giant_dark_moon ringed_giant_ice_moon asteroid_rubble"
+space5: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space5 era8_orbital_station
+space6: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space6 4096 "ember_sister"
+space7: python3 -m pip install -q scipy >/dev/null 2>&1; PY=python3 bash $SRC/tools/pipes/space/run_giants.sh /workspace/results/space7 4096
+space8: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space8 era7_moon_lander
+space9: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space9 era7_relay_satellite
+space10: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space10 era7_moon_rover
+space11: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space11 4096 "warm_giant_fire_moon"
+space12: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space12 era6_suborbital_hop

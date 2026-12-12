@@ -154,7 +154,7 @@ def water_mat(absorb, scatter, foam_extra=None, scat_density=0.06, body=None, de
     dm = t.nodes.new('ShaderNodeMixShader'); t.links.new(cl.outputs[0], dm.inputs[0]); t.links.new(gl.outputs[0], dm.inputs[1]); t.links.new(bd.outputs[0], dm.inputs[2]); wsh = dm.outputs[0]
   mix = t.nodes.new('ShaderNodeMixShader'); t.links.new(ramp.outputs[0], mix.inputs[0]); t.links.new(wsh, mix.inputs[1]); t.links.new(fm.outputs[0], mix.inputs[2])
   t.links.new(mix.outputs[0], out.inputs['Surface'])
-  va = t.nodes.new('ShaderNodeVolumeAbsorption'); va.inputs['Color'].default_value = (*[1 - a for a in absorb], 1)   # node colour = 1 - per-metre absorption; va.inputs['Density'].default_value = 1.0
+  va = t.nodes.new('ShaderNodeVolumeAbsorption'); va.inputs['Color'].default_value = (*[1 - a for a in absorb], 1); va.inputs['Density'].default_value = 1.0   # node colour = 1 - per-metre absorption
   vs = t.nodes.new('ShaderNodeVolumeScatter'); vs.inputs['Color'].default_value = (*scatter, 1); vs.inputs['Density'].default_value = scat_density; vs.inputs['Anisotropy'].default_value = 0.6
   ad = t.nodes.new('ShaderNodeAddShader'); t.links.new(va.outputs[0], ad.inputs[0]); t.links.new(vs.outputs[0], ad.inputs[1]); t.links.new(ad.outputs[0], out.inputs['Volume'])
   return m

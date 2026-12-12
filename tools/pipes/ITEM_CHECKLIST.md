@@ -35,7 +35,8 @@ The owner set this list on 11 Dec. An item ships only when every line holds. The
 - [ ] Real-world rules (qa/world_rules.py, verdict key `world`, missing = FAIL): no solid passes through another in any
       pose or motion frame (qa/penetrate.py: hands in thighs, limbs through body, items in furniture or ground), it rests
       on its support (no floating, not sunk), it stays standing under gravity, walls stop a walker and doors open before
-      anyone passes (buildings), liquids stay in containers.
+      anyone passes (buildings), liquids stay in containers, and it settles into the ground like a real thing (qa/settle.py:
+      bears on enough of its underside within 2 cm of embed, shots and game place it at that depth, never on one vertex).
 - [ ] No visible defects (qa/defects.py, being calibrated 11 Dec): hands, faces, hair, shoes, garment type, pose,
       white patches, floating, pasted, interpenetration, judged by a vision model against real photos.
 

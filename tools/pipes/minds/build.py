@@ -49,6 +49,9 @@ def material(stuff, finish=None):
   if key in MATS: return MATS[key]
   L = LOOKS['looks'].get(stuff)
   if L is None: raise SystemExit('BUILD_FAIL no look for stuff %s: add it to looks.json' % stuff)
+  if finish == 'corroded':   # iron eaten by an electrolyte (a cell's anode): a crust of iron oxide-hydroxide, the ochre
+    O = LOOKS['looks']['ochre']   # look (goethite's orange-brown); rust is not metal. NOT rusty_metal_02's raw colour: that scan is white paint
+    L = dict(L, scan=O['scan'], albedo=O['albedo'], metal=0.0, rough=0.9, contrast=0.4, name=L.get('name', stuff) + ' corroded')
   if finish == 'polished':   # ground and rubbed bright (a mirror): smooth, the scan's wear kept faint
     L = dict(L, rough=0.08, contrast=min(0.15, L.get('contrast', 1.0)), name=L.get('name', stuff) + ' polished')
   m = bpy.data.materials.new(L.get('name', stuff)); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
@@ -116,7 +119,8 @@ def make_shape(kind, d, name):
     lathe(bm, [(0, -h / 2), (r - e, -h / 2), (r, -h / 2 + e), (r, h / 2 - e), (r - e, h / 2), (0, h / 2)], seg_for(r))
   elif kind in ('tube', 'ring'):
     ro, ri, h = d['r_out'], d['r_in'], d['h']
-    lathe(bm, [(ri, -h / 2), (ro, -h / 2), (ro, h / 2), (ri, h / 2)], seg_for(ro))
+    e = min(0.002, 0.25 * (ro - ri), 0.1 * h)   # eased rims: no knife edges (a thrown pot's lip is rounded)
+    lathe(bm, [(ri + e, -h / 2), (ro - e, -h / 2), (ro, -h / 2 + e), (ro, h / 2 - e), (ro - e, h / 2), (ri + e, h / 2), (ri, h / 2 - e), (ri, -h / 2 + e)], seg_for(ro))
   elif kind == 'sphere':
     bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=d['r'])
   elif kind == 'cone':
@@ -159,6 +163,9 @@ def make_shape(kind, d, name):
     co = bpy.data.objects.new(name + '_c', cu); bpy.context.collection.objects.link(co)
     dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(co.evaluated_get(dg)); bpy.data.objects.remove(co)
     bm.from_mesh(me)
+    if kind == 'rod_path':   # rounded ends, as the physics gate's capsule: a pole's foot meets the ground where the gate says it does
+      for p in (pts[0], pts[-1]):
+        bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=6, radius=rw, matrix=mathutils.Matrix.Translation(mathutils.Vector([float(v) for v in p])))
   bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])   # lathe/extrude order can leave closed shells inside out (glass then refracts wrong)
   me = bpy.data.meshes.new(name); bm.normal_update(); return bm, me
 
@@ -239,9 +246,14 @@ hinge_at = {}
 for j in D.get('joints', []):
   if j['kind'] == 'hinge': hinge_at.setdefault(j['a'], np.asarray(j['at'], float))
 moving = {mv['part']: mv for mv in D.get('moves', [])}
+anodes = {c['anode'] for n in D.get('nets', []) for c in n.get('cells', [])}   # a cell's anode dissolves: iron ones rust
 for p in D['parts']:
-  P = S.Part(p); parts[p['id']] = P; m = material(p['material'], p.get('finish'))
-  bm, me = make_shape(P.kind, P.d, p['id'])
+  fin = p.get('finish') or ('corroded' if p['id'] in anodes and p['material'] in ('iron', 'steel') else None)
+  P = S.Part(p); parts[p['id']] = P; m = material(p['material'], fin); dd = P.d
+  cov = p.get('covered')
+  if cov and P.kind == 'rod_path':   # a wire wound over with thread (cotton-covered hook-up wire): the thread is what shows
+    m = material(cov['material']); dd = dict(P.d, r=P.d['r'] + cov.get('t_m', 0.0003))
+  bm, me = make_shape(P.kind, dd, p['id'])
   box_uv(bm, m['tile_m']); bm.to_mesh(me); bm.free()
   for poly in me.polygons: poly.use_smooth = P.kind not in ('box', 'plate', 'sheet', 'gear')
   ob = bpy.data.objects.new(p['id'], me); bpy.context.collection.objects.link(ob); me.materials.append(m)
@@ -253,7 +265,46 @@ for p in D['parts']:
   ob.parent = root; info = {'part': p['id'], 'stuff': p['material']}
   if p['id'] in moving: info['move'] = moving[p['id']]
   ob['tw'] = json.dumps(info); objs[p['id']] = ob
-for j in D.get('joints', []): fastener(j, parts, root)
+fobs = {j['id']: fastener(j, parts, root) for j in D.get('joints', [])}
+
+
+# ------------------------------------------------------------------ real holes and sockets (qa/world_rules: no solid inside another)
+CUT_KINDS = ('pin', 'bolt', 'rivet', 'peg', 'hinge', 'press', 'thread', 'wedge', 'mortar', 'fused')
+def cut(target, cutters):
+  """Boolean-subtract the cutters from a part's mesh, baked in (a drilled hole, a socket, liquid pushed aside)."""
+  if not cutters: return
+  for c in cutters:
+    md = target.modifiers.new('cut_' + c.name, 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.solver = 'EXACT'; md.object = c
+  dg = bpy.context.evaluated_depsgraph_get(); ev = target.evaluated_get(dg); me = bpy.data.meshes.new_from_object(ev)
+  target.modifiers.clear(); old = target.data; target.data = me
+  for m_ in old.materials:
+    if m_.name not in [x.name for x in me.materials if x]: me.materials.append(m_)
+def bore(name, p0, p1, r):
+  o = cyl_between(name, p0, p1, r, seg=16); o.hide_render = True; return o
+tmp = []; cuts = {}
+for j in D.get('joints', []):
+  k = j['kind']; f = j.get('fastener') or {}
+  if k in ('pin', 'bolt', 'rivet', 'peg') or (k == 'hinge' and f.get('d_m')):
+    p0, p1, ax = through_span(j, parts)
+    if np.allclose(p0, p1): continue
+    c = bore(j['id'] + '_bore', p0 - ax * 0.001, p1 + ax * 0.001, f['d_m'] / 2 + 0.0002); tmp.append(c)
+    for q in f.get('through', [j['a'], j['b']]): cuts.setdefault(q, []).append(c)
+  if k in CUT_KINDS and j['a'] in parts and j['b'] in parts:   # a tenon, axle or core set into the other part: cut its socket
+    A, B = parts[j['a']], parts[j['b']]; g, err, _ = S.gap(A, B)
+    if g < -0.002:
+      small, big = (j['a'], j['b']) if A.volume() <= B.volume() else (j['b'], j['a'])
+      if not (k == 'hinge' and f.get('through') and small not in f.get('through', [])):
+        cuts.setdefault(big, []).append(objs[small])
+for p in D['parts']:   # a liquid is pushed aside by whatever stands in it
+  import materials as MM
+  if MM.get(p['material'])['kind'] in ('water', 'liquid') or p.get('loose'):
+    L = parts[p['id']]
+    for q, Q in parts.items():
+      if q != p['id'] and not np.any(np.minimum(L.hi, Q.hi) < np.maximum(L.lo, Q.lo)) and S.gap(L, Q)[0] < -0.001: cuts.setdefault(p['id'], []).append(objs[q])
+bpy.context.view_layer.update()
+for pid, cs in cuts.items(): cut(objs[pid], cs)
+for c in tmp: bpy.data.objects.remove(c)
+print('BUILD_CUTS', {k: len(v) for k, v in cuts.items()})
 root['tw'] = json.dumps({'kind': 'invention', 'type': D.get('type', 'invention'), 'name': D.get('name'), 'design': D['id'], 'era': D.get('era'),
                          'uses': [u if isinstance(u, dict) else {'use': u} for u in D.get('uses', [])], 'moves': D.get('moves', []), 'nets': D.get('nets', []),
                          'physics': (GATE or {}).get('verdict'), 'computed': (GATE or {}).get('computed', {})})

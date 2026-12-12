@@ -3,14 +3,84 @@
  "name": "great-moon rover",
  "size": 3.32,
  "tris": 80000,
- "engine": {},
+ "engine": {
+  "need": "travel further on the moon than a suited walker can"
+ },
  "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
  "avoid": [],
  "photo": {
-  "material_query": "aluminium frame tubes close up",
-  "control_query": "industrial metal tank",
-  "control_scan": "wooden_ladder",
-  "invention": true
+  "material_query": "white painted steel",
+  "control_query": "propane tank",
+  "control_scan": "propane_tank",
+  "invention": true,
+  "materials": {
+   "paint": {
+    "query": "painted metal tank",
+    "queries": [
+     "painted metal tank",
+     "white painted steel",
+     "painted metal surface"
+    ],
+    "control_scan": "propane_tank",
+    "control_query": "propane tank",
+    "parts": [
+     "fender1",
+     "fender2",
+     "fender3",
+     "fender4",
+     "console",
+     "dish"
+    ]
+   },
+   "metal": {
+    "query": "galvanized sheet metal",
+    "queries": [
+     "galvanized sheet metal",
+     "brushed aluminium",
+     "stainless steel surface"
+    ],
+    "control_scan": "modular_airduct_rectangular_01",
+    "control_query": "air duct",
+    "parts": [
+     "chassis",
+     "hub1",
+     "arm1",
+     "fstrut1",
+     "hub2",
+     "arm2",
+     "fstrut2",
+     "hub3",
+     "arm3",
+     "fstrut3",
+     "hub4",
+     "arm4",
+     "fstrut4",
+     "seatpost1",
+     "seatpost2",
+     "console_post",
+     "stick",
+     "mast"
+    ]
+   },
+   "cloth": {
+    "query": "upholstery fabric",
+    "queries": [
+     "upholstery fabric",
+     "canvas fabric texture",
+     "woven fabric"
+    ],
+    "control_scan": "Ottoman_01",
+    "control_query": "ottoman",
+    "parts": [
+     "seat1",
+     "back1",
+     "belt1",
+     "seat2",
+     "back2",
+     "belt2"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",
@@ -1527,7 +1597,8 @@
      "range_km": 60.0,
      "track_m": 1.6,
      "rollover_slope_deg": 46.5
-    }
+    },
+    "does": "Carries two suited people over loose moon dust on wide wire wheels, on battery power."
    }
   }
  }

@@ -57,17 +57,21 @@ class Galaxy:
   def sample(s, b, l):
     """(surface brightness in mag-0 flux per arcsec^2, extinction A_V in mag) at galactic latitude b, longitude l (rad)."""
     H, W = s.n
-    i = np.clip(((b + math.pi / 2) / math.pi * (H - 1)).astype(int), 0, H - 1); j = (((l + math.pi) / (2 * math.pi)) * W).astype(int) % W
+    fi = np.clip((b + math.pi / 2) / math.pi * (H - 1), 0, H - 1.001); fj = ((l + math.pi) / (2 * math.pi)) * W
+    i = fi.astype(int); j = fj.astype(int) % W; ti = (fi - i).astype(np.float32); tj = (fj - np.floor(fj)).astype(np.float32); j1 = (j + 1) % W
+    # bilinear (space2: nearest lookups showed as square blocks once the photo stretch lifted the glow)
+    bl = lambda F: (F[i, j] * (1 - tj) + F[i, j1] * tj) * (1 - ti) + (F[i + 1, j] * (1 - tj) + F[i + 1, j1] * tj) * ti
+    bl1 = lambda F: F[j] * (1 - tj) + F[j1] * tj
     lw = np.cos(l)  # 1 at the centre, -1 at the anticentre
     disk_h = np.radians(5.5 + 2.5 * (1 - lw))                       # thicker-looking towards the anticentre (nearer stars)
     disk = np.exp(-np.abs(b) / disk_h) * (0.35 + 0.65 * ((1 + lw) / 2) ** 1.5)
     bulge = np.exp(-(np.degrees(np.arccos(np.clip(np.cos(b) * np.cos(l), -1, 1))) / 11.0) ** 2) * 1.6
-    mott = np.exp(0.7 * s.clouds[i, j] + 0.25 * s.fine[i, j])         # star clouds
+    mott = np.exp(0.7 * bl(s.clouds) + 0.25 * bl(s.fine))         # star clouds
     mu = 19.9 - 2.5 * np.log10(np.maximum((disk + bulge) * mott, 1e-6))   # mag / arcsec^2 (brightest clouds ~19.5-20)
     sb = 10 ** (-0.4 * mu)
-    bw = b - s.wander[j]
-    lane = np.exp(-(bw / (s.width[j] * (1 + 0.5 * (1 - lw)))) ** 2) * (0.3 + 0.7 * s.lanes[i, j]) * s.breaks[j] * ((1 + lw) / 2) ** 0.5
-    A = 3.0 * lane * (0.6 + 0.6 * s.lanes2[i, j]) + 0.9 * np.exp(-np.abs(b) / np.radians(9)) * s.lanes2[i, j]
+    bw = b - bl1(s.wander)
+    lane = np.exp(-(bw / (bl1(s.width) * (1 + 0.5 * (1 - lw)))) ** 2) * (0.3 + 0.7 * bl(s.lanes)) * bl1(s.breaks) * ((1 + lw) / 2) ** 0.5
+    A = 3.0 * lane * (0.6 + 0.6 * bl(s.lanes2)) + 0.9 * np.exp(-np.abs(b) / np.radians(9)) * bl(s.lanes2)
     return sb, A
 
 def to_gal(v):  # world directions (N,3) -> galactic b, l
@@ -147,6 +151,13 @@ def tone(x):
   x = x * 1.0; y = x / (1 + x * 0.35) * 1.35
   return np.where(y <= 0.0031308, 12.92 * y, 1.055 * np.power(np.clip(y, 0, None), 1 / 2.4) - 0.055).clip(0, 1)
 
+def tone_photo(x, bp=0.012, a=0.005, top=0.6, lift=0.05):
+  """processed astro photo (space2 11 Dec: the plain camera curve gave a flat band, contrast z -3 vs real wide-field
+  photos): black point just under the sky, asinh stretch on luminance (colour kept), as every Milky Way photo is
+  processed. Tuned on our own views to real-photo stats: dark sky ~0.17, band std ~0.14, band p95 ~0.5."""
+  Lm = x.mean(-1, keepdims=True); y = lift + (1 - lift) * np.clip(np.arcsinh(np.clip(Lm - bp, 0, None) / a) / np.arcsinh(top / a), 0, 1)
+  return np.clip(x * y / np.maximum(Lm, 1e-6), 0, 1)
+
 def write_hdr(path, rgb):
   """Radiance .hdr (flat RGBE, no RLE): readable by Blender, three.js RGBELoader and most tools."""
   H, W, _ = rgb.shape; v = rgb.max(-1); e = np.zeros_like(v, dtype=np.int32); mant = np.frexp(v)[0]; e = np.frexp(v)[1]
@@ -189,7 +200,7 @@ if __name__ == '__main__':
     g = np.array([math.cos(math.radians(b0)) * math.cos(math.radians(l0)), math.cos(math.radians(b0)) * math.sin(math.radians(l0)), math.sin(math.radians(b0))])
     dv = R @ g; upg = R @ np.array([0, 0, 1.0]); upv = upg - dv * (upg @ dv)
     img = photo(dv, upv / np.linalg.norm(upv), fov, Wp, Hp, gal, st, seed=len(name))
-    Image.fromarray((tone(img) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'stars_%s.png' % name))
+    Image.fromarray(((tone(img) if name == 'core' else tone_photo(img)) * 255 + 0.5).astype(np.uint8))   # core already passed with the camera curve (space2); the stretch puffs its bulge.save(os.path.join(OUT, 'stars_%s.png' % name))
     print('STARS view', name, flush=True)
   if W > 0:
     eq = equirect(W, gal, st); write_hdr(os.path.join(OUT, 'veyra_stars_%d.hdr' % W), eq)

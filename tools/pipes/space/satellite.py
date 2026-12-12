@@ -82,12 +82,12 @@ def spec(D):
   out = {'id': D['id'], 'name': D['name'], 'size': round(span, 2), 'tris': 60000, 'engine': {},
          'prompt': '(invention: built from its own parts; no concept photo, no real-world look-alike)', 'avoid': [],
          'photo': {'material_query': 'gold insulation foil spacecraft close up', 'control_query': 'industrial metal tank', 'control_scan': 'wooden_ladder', 'invention': True},
-         'fit': {'form': 'assembly', 'item_type': 'satellite', 'shape_bar': 'novel', 'bbox_m': [round(bw + Dd, 2), round(span, 2), round(bh + 1.2 + Dd / 2, 2)],
+         'fit': {'form': 'assembly', 'item_type': 'satellite', 'world_kind': 'orbital', 'shape_bar': 'novel', 'bbox_m': [round(bw + Dd, 2), round(span, 2), round(bh + 1.2 + Dd / 2, 2)],
                  'density': 1200, 'mass_kg': D.get('mass_kg', 2500), 'payload_kg': 0, 'tol': {'size': 0.25, 'mass': 0.9},
                  'uses': ['send', 'receive', 'turn'], 'features': ['radio', 'solar_power', 'antenna'], 'contents': [],
                  'assembly': {'materials': mats, 'parts': parts, 'joints': joints, 'touch_mm': 15.0, 'function': {'kind': 'relay', 'load_kg': 0}, 'theory': theory}}}
   return out
 
 if __name__ == '__main__':
-  D = json.load(open(sys.argv[1])); out = spec(D); json.dump(out, open(sys.argv[2], 'w'), indent=1)
+  D = json.load(open(sys.argv[1])); from finish_specs import finish; out = finish(spec(D)); json.dump(out, open(sys.argv[2], 'w'), indent=1)
   print('SATELLITE', D['id'], json.dumps(out['fit']['assembly']['theory']['numbers']))

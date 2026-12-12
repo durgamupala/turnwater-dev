@@ -19,10 +19,15 @@ for f in $OUT/designs/*.json; do
   if [[ "$BL" == *python* ]]; then RUN="$BL $H/build.py"; else RUN="$BL -b -P $H/build.py --"; fi
   $RUN $d/design.json $d/$id.glb --gate $d/gate.json ${PREVIEW:+--preview $d/preview.png} > $d/build.log 2>&1
   grep -q BUILD_OK $d/build.log || { echo "BUILD_FAIL $id $(grep -m1 -i 'error\|fail' $d/build.log)"; fail=$((fail+1)); continue; }
+  # real-world rules (qa/world_rules.py): nothing inside anything, rests on the ground, stable; vessels also hold water
+  WK=item; grep -q '"holds_L"' $d/design.json && WK=container
+  if [[ "$BL" == *python* ]]; then WB=$H/bpy_blender.sh; else WB=$BL; fi
+  BLENDER_CMD=$WB BPY_PYTHON=$BL $WB -b -P $Q/world_rules.py -- $d/world.json $d/$id.glb $WK > $d/world.log 2>&1
+  grep '^WORLD_RULES' $d/world.log || echo "WORLD_RULES ERROR $id"
   python3 - $d $id $Q <<'PY'
 import sys, os, json, glob
-d, i, q = sys.argv[1:4]; sys.path.insert(0, q)
-import colour_gate as cg, patches as pt, use_gate as ug
+d, i, q = sys.argv[1:4]; sys.path.insert(0, q); sys.path.insert(0, os.path.dirname(q.rstrip('/')) + '/minds')
+import colour_gate as cg, patches as pt, use_gate as ug, albedo_gate as ag
 g = os.path.join(d, i + '.glb')
 sh = cg.sheen_check(g) if hasattr(cg, 'sheen_check') else None
 texs = glob.glob(os.path.join(d, 'tex', '*_d.png')); worst = max([pt.measure_file(t)[1] for t in texs] or [0.0])
@@ -30,9 +35,11 @@ v = {'physics': json.load(open(os.path.join(d, 'gate.json')))['verdict'],
      'sheen': (sh or {}).get('verdict') if isinstance(sh, dict) else ('PASS' if sh in (True, 'PASS') else sh),
      'patches': 'PASS' if worst <= pt.PATCH_MAX else 'FAIL', 'use': json.load(open(os.path.join(d, 'gate.json')))['verdict'],
      'photo': None, 'colour': None, 'top': None, 'paste': None}
-r = ug.check(g, 'invention', v); v['use_gate'] = r['verdict']; v['use_gate_fails'] = r['fails']
+wj = os.path.join(d, 'world.json'); v['world'] = json.load(open(wj)).get('verdict') if os.path.exists(wj) else 'ERROR'
+v['albedo'], v['albedo_detail'] = ag.check(g)   # every texture as shipped (the patches gate sees only graded tex/*_d.png)
+r = ug.check(g, 'invention', v); v['use_gate'] = r['verdict'] if v['albedo'] == 'PASS' else 'FAIL'; v['use_gate_fails'] = r['fails'] + ([] if v['albedo'] == 'PASS' else ['albedo'])
 json.dump(v, open(os.path.join(d, 'verdict.json'), 'w'), indent=1)
-print('VERDICT', i, json.dumps({k: v[k] for k in ('physics', 'sheen', 'patches', 'use_gate')}))
+print('VERDICT', i, json.dumps({k: v[k] for k in ('physics', 'sheen', 'patches', 'albedo', 'world', 'use_gate')}))
 PY
   pass=$((pass+1))
 done
