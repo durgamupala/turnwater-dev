@@ -15,7 +15,7 @@
 import json, math, random, sys
 
 ITEM = {   # nominal footprint (along wall, depth, height) + how it is placed; furnish.py swaps in the real glbs
-  'hearth': (1.38, 1.24, 0.38, 'centre'), 'fireplace': (1.32, 0.78, 1.36, 'wall'), 'range_hearth': (1.42, 0.66, 1.09, 'wall'),
+  'hearth': (1.4, 1.75, 0.4, 'centre'), 'fireplace': (1.32, 0.78, 1.36, 'wall'), 'range_hearth': (1.42, 0.66, 1.09, 'wall'),
   'stove': (0.62, 0.74, 1.15, 'wall'), 'sink_unit': (1.0, 0.68, 1.2, 'wall'), 'fridge': (0.72, 0.66, 1.88, 'wall'),
   'counter': (1.2, 0.6, 0.9, 'wall'), 'coffee_machine': (0.52, 0.42, 0.4, 'on:counter'), 'dining_table': (1.62, 0.92, 0.88, 'centre'),
   'dining_chair': (0.45, 0.5, 0.9, 'around:dining_table|around:trestle_table'), 'sofa': (2.2, 0.98, 0.9, 'wall'), 'tv': (1.3, 0.48, 1.2, 'on:tv_unit|wall'),
@@ -23,7 +23,7 @@ ITEM = {   # nominal footprint (along wall, depth, height) + how it is placed; f
   'bed_single': (1.0, 2.1, 0.5, 'wall_head'), 'wardrobe': (1.2, 0.68, 2.05, 'wall'), 'washbasin': (0.6, 0.5, 1.0, 'wall'),
   'toilet': (0.46, 0.7, 0.95, 'wall'), 'bath_tub': (0.75, 1.7, 0.78, 'wall_head'), 'shower': (0.9, 0.9, 2.0, 'corner'),
   'washing_machine': (0.62, 0.66, 1.08, 'wall'), 'desk': (1.4, 0.7, 1.01, 'wall'), 'office_chair': (0.6, 0.6, 1.0, 'front:desk|front:launch_console|around:meeting_table'),
-  'shelves': (1.0, 0.35, 1.9, 'wall'), 'shop_counter': (2.02, 0.65, 1.0, 'wall_off:1.2'), 'workbench': (1.9, 0.79, 0.97, 'wall'), 'printing_press': (1.73, 1.79, 1.75, 'wall'), 'ink_brayer': (0.45, 0.3, 0.15, 'on:workbench'), 'patient_monitor': (0.6, 0.6, 1.35, 'near:hospital_bed|wall'), 'departures_board': (2.52, 0.06, 0.92, 'hang:shop_counter,beam_seating'), 'desktop_computer': (0.6, 0.5, 0.5, 'on:shop_counter|on:desk'), 'launch_console': (1.8, 0.9, 1.1, 'wall'), 'workbench_hewn': (1.82, 0.52, 0.88, 'wall'), 'hospital_bed': (0.95, 2.24, 0.95, 'wall_head'), 'beam_seating': (1.85, 0.53, 0.85, 'wall'),
+  'shelves': (1.0, 0.35, 1.9, 'wall'), 'shop_counter': (2.02, 0.65, 1.0, 'wall_off:1.2'), 'workbench': (1.9, 0.79, 0.97, 'wall'), 'printing_press': (1.73, 1.79, 1.75, 'wall'), 'ink_brayer': (0.45, 0.37, 0.1, 'on:workbench'), 'patient_monitor': (0.6, 0.6, 1.35, 'near:hospital_bed|wall'), 'departures_board': (2.52, 0.06, 0.92, 'hang:shop_counter,beam_seating'), 'desktop_computer': (0.6, 0.5, 0.5, 'on:shop_counter|on:desk'), 'launch_console': (1.8, 0.9, 1.1, 'wall'), 'workbench_hewn': (1.82, 0.52, 0.88, 'wall'), 'hospital_bed': (0.95, 2.24, 0.95, 'wall_head'), 'beam_seating': (1.85, 0.53, 0.85, 'wall'),
   'forge': (1.86, 2.59, 1.29, 'wall'), 'anvil': (0.6, 0.35, 0.75, 'front:forge'), 'plank_chest': (1.0, 0.5, 0.55, 'wall'), 'cradle': (0.682, 0.952, 0.57, 'near:straw_bed|wall'), 'bread_oven': (1.13, 1.285, 1.08, 'wall'), 'offering_stone': (1.01, 0.61, 0.82, 'wall'), 'grain_bin': (1.06, 0.85, 1.06, 'wall'), 'potters_wheel': (1.34, 0.76, 0.75, 'wall'),
   'log_stool': (0.4, 0.4, 0.45, 'near:hearth|front:workbench|front:workbench_hewn|front:loom|around:trestle_table'), 'trestle_table': (1.8, 0.8, 0.75, 'centre|wall'), 'bench': (1.6, 0.35, 0.45, 'wall'),
   'straw_bed': (1.4, 2.0, 0.39, 'wall_head'), 'loom': (1.42, 1.33, 1.71, 'wall'), 'water_jar': (0.45, 0.45, 0.7, 'wall'),
