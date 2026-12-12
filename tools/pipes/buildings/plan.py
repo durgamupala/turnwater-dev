@@ -343,7 +343,9 @@ class Plan:
       return True
     def mk(box, face, **kw): return dict(room=rid, kind=kind, box=[round(v, 3) for v in box] + [h], face=face, uses=USE.get(kind, []), **kw)
     if mode.startswith('on:'):
-      host = next((p for p in placed if p['kind'] == mode[3:]), None)
+      used_ = [tuple(q['box'][:4]) for q in placed if q['kind'] == kind and q.get('on') == mode[3:]]
+      def _on(p_, bx_): return bx_[0] < (p_['box'][0] + p_['box'][2]) / 2 < bx_[2] and bx_[1] < (p_['box'][1] + p_['box'][3]) / 2 < bx_[3]
+      host = next((p for p in placed if p['kind'] == mode[3:] and not any(_on(p, u_) for u_ in used_)), None)   # one per host: three check-in computers stacked on one counter (12 Dec)
       if not host: return None
       b = host['box']; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
       ww, dd = (d, w) if host['face'] in ('+x', '-x') else (w, d)   # turn with the host (a TV on a unit along a y wall)
