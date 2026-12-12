@@ -157,6 +157,8 @@ EXPECT = {
   'carriage_door_swings_in': 'door_2_left hits', 'carriage_door_proud': 'door_1_right hits nothing to shut against', 'carriage_seat_point_in_bench': 'passenger seat point is inside',
   'tipper_hinge_forward': 'tipper_body hits Cube', 'tipper_body_lifted': 'tipper_body hits nothing to shut against',
   'roller_front_roll_floating': 'wheel_front floats', 'roller_fork_blocked': 'wheel_front hits brake_hose_bracket', 'roller_rear_roll_inboard': 'wheel_rear_left sunk into',
+  'lifeboat_door_swings_in': 'aft_door hits', 'lifeboat_hatch_lifted': 'fore_hatch hits nothing to shut against',
+  'heli_main_rotor_low': 'main_rotor hits', 'heli_tail_rotor_into_fin': 'tail_rotor hits', 'heli_pilot_door_swings_in': 'pilot_door_left hits',
 }
 
 

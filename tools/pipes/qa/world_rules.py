@@ -159,7 +159,7 @@ if KIND in ('item', 'container') and (os.environ.get('WR_STACK_SRC') or (isinsta
 # vacuum-cell or gas lift that its pipeline's physics gate proved carries it with margin) is not judged as resting on
 # the ground: rest/stable become NOTE. Anything else that floats still FAILS.
 HB = extras.get('held_by') if isinstance(extras, dict) else None
-if HB in ('buoyancy',) and extras.get('held_by_checked'):
+if HB in ('buoyancy', 'water') and extras.get('held_by_checked'):   # 'water': a boat whose fit proved it floats upright (vehicles/stability.py); the game floats it at tw.draft_m
   for k_ in [k for k in ('rest', 'stable', 'settle') if k in rep['rules']]:
     if rep['rules'][k_]['verdict'] == 'FAIL': rep['rules'][k_]['verdict'] = 'NOTE'; rep['rules'][k_]['issues'] = ['held aloft by %s (%s)' % (HB, extras.get('held_by_checked'))] + rep['rules'][k_]['issues']
 # rooted plants (extras tw.rooted): roots, not the footprint, carry the moment (a 16 m oak 'touches the ground at a

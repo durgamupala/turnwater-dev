@@ -474,7 +474,7 @@ def tower():
   else: build(d)
 
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
-if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
+if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
   if os.environ.get('CRAFT_PLANT'): exec(open(os.environ['CRAFT_PLANT']).read())   # planted-fault tests (vehicles/tests/plant.py): break the built vehicle on purpose, then the checks below must catch it
   if MOVERS or USE: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # 60 fps motion check while the moving parts are still apart (+ seats, see seats.py)
@@ -580,7 +580,7 @@ else:
 # and steers it about its steering axis, so they can't be welded into the body (CRAFT_WHEEL_NODES=0 keeps them joined)
 _CAR = [{'name': m_['name'] + '_carried', 'kind': 'steer', 'objs': m_['carries'], 'centre': m_.get('centre'), 'steer_axis': m_.get('steer_axis'), 'steer_pivot': m_.get('steer_pivot'),
          'suspended': m_.get('suspended', True), 'bump_dir': m_.get('bump_dir'), 'phase': m_.get('phase')} for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_.get('carries')]   # a wheel's castering fork: steers with it, own node
-DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) + _CAR if m_['kind'] == 'door' or (m_['kind'] in ('wheel', 'steer') and os.environ.get('CRAFT_WHEEL_NODES', '1') != '0' and m_.get('centre'))]
+DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) + _CAR if m_['kind'] in ('door', 'rotor') or (m_['kind'] in ('wheel', 'steer') and os.environ.get('CRAFT_WHEEL_NODES', '1') != '0' and m_.get('centre'))]
 _dmap = {id(o): k + 1 for k, m_ in enumerate(DOORS) for o in m_['objs']}
 _nomat = [o.name for o in parts if o.type == 'MESH' and len(o.data.polygons) and not any(m_ for m_ in o.data.materials)]
 if _nomat:   # 12 Dec: carriage doors cut from the body before it had its material baked black; never ship that
@@ -678,7 +678,7 @@ if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) wh
   _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4) * (1 - AO_K * (1 - _np.clip(_pa, 0, 1)))
   _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
   print('CRAFT_AO', AO_K, 'mean ao %.3f' % float(_pa.mean()))
-GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller') else '0')))
+GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter') else '0')))
 if GRIME > 0:   # used machines carry road dust and grime low down and in blotches; clean CG reads as a render (realness z -6..-10)
   import numpy as _np
   saved = {}; bb_ = [ob.matrix_world @ __import__('mathutils').Vector(c) for c in ob.bound_box]; z0_ = min(c.z for c in bb_); hg_ = float(F.get('grime_h', 0.45))
@@ -877,6 +877,8 @@ if DOORS:   # split every opening panel back out of the baked mesh: own node, sa
     if m_['kind'] == 'door':
       return {'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'door', 'pivot': _r5(m_['pivot']), 'axis': _r5(m_['axis']),
               'open_deg': m_['open_deg'], 'rest': m_.get('rest', 'shut'), 'slide': _r5(m_.get('slide'))}
+    if m_['kind'] == 'rotor':   # node origin on the shaft, axis = the shaft: the game spins it (rpm in the spec)
+      return {'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'rotor', 'pivot': _r5(m_['pivot']), 'axis': _r5(m_['axis']), 'open_deg': None, 'rest': 'shut', 'rpm': m_.get('rpm')}
     # wheel: node origin on its centre, axis = axle; steer part (fork, bars): origin on the steering head, axis = steering axis
     st_ = m_.get('steer_axis'); sp_ = m_.get('steer_pivot') or (m_['centre'] if st_ else None)
     piv_ = m_['centre'] if m_['kind'] == 'wheel' else (sp_ or m_['centre'])

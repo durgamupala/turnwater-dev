@@ -1,0 +1,41 @@
+{
+ "id": "era7_helicopter",
+ "era": "VII",
+ "name": "light utility helicopter",
+ "size": 10.43,
+ "tris": 140000,
+ "prompt": "a modern light utility helicopter, original design, no lettering or emblems: a rounded cabin pod in pale grey with a deep teal stripe, a wide curved windscreen, hinged pilot doors and sliding cabin doors, an engine cowling on the roof under a four-blade main rotor, a tapered tail boom with a stabiliser, a swept fin and a two-blade tail rotor, aluminium skids on arched cross tubes, parked on a helipad",
+ "avoid": ["logo", "lettering", "an emblem", "a military helicopter", "weapons", "a toy", "a cartoon"],
+ "photo": {"query": "light helicopter", "control_query": "helicopter", "control_scan": "wooden_ladder", "backplate": "derelict_highway_midday", "side_on": 25, "env": {"GROUND_PATCH_TEX": "asphalt"}},
+ "fit": {
+  "form": "helicopter",
+  "item_type": "aircraft_helicopter",
+  "bbox_m": [10.43, 7.82, 2.95],
+  "rotor_r": 5.4,
+  "rotor_rpm": 400,
+  "tail_rpm": 2200,
+  "paint": [0.58, 0.58, 0.57],
+  "stripe": [0.03, 0.12, 0.13],
+  "spec_level": 0.5,
+  "rough_min": 0.08,
+  "wood": "oak",
+  "density": 700,
+  "shell_kg_m2": 3.0,
+  "shell_min_m3": 0.15,
+  "mass_kg": 1450.0,
+  "payload_kg": 900.0,
+  "shape_bar": "real",
+  "tol": {"size": 0.1, "mass": 0.35},
+  "extra_kg": [{"name": "turboshaft, main gearbox, fuel system, avionics and wiring (not modelled)", "kg": 420}],
+  "free_swing": ["main_rotor", "tail_rotor"],
+  "seat_kinds": ["pilot", "copilot", "passenger"],
+  "features_required": ["main_rotor", "tail_rotor", "cyclic", "collective", "pedals", "instrument_panel", "radio", "beacon", "nav_light_port", "nav_light_starboard", "tail_light", "landing_light", "pilot_door_left", "pilot_door_right", "cabin_door_left", "cabin_door_right"],
+  "contents": [
+   {"id": "headsets", "kind": "tool", "name": "headsets", "uses": ["hold", "wear"]},
+   {"id": "first_aid", "kind": "tool", "name": "first aid kit", "uses": ["hold", "open"]},
+   {"id": "fire_extinguisher", "kind": "tool", "name": "fire extinguisher", "uses": ["hold", "spray"]}
+  ]
+ },
+ "engine": {"need": "travel", "kind": "aircraft", "name": "helicopter", "materials": {"aluminium": {"cells": 3, "density": 2700}}},
+ "weather": "paint grime=0.12 edge=0.04 var=0.03"
+}
