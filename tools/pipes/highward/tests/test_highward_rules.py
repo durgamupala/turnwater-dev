@@ -170,6 +170,11 @@ FAULTS = [
   ('glider_dream_lift', 'hw_escape_glider', {'fit.cl_max': 2.4}, None, ['cl_max']),
   ('glider_dream_span', 'hw_escape_glider', {'fit.oswald': 1.3}, None, ['oswald']),
   ('glider_dream_drag', 'hw_escape_glider', {'fit.cd0': 0.01}, None, ['cd0']),
+  # lift cell: the lift mineral on one cell, and the cradle that keeps a parked spare down
+  ('cell_heavy_wall', 'hw_lift_cell', {'fit.shell_kg_m2': 0.4}, None, ['would not float']),
+  ('cell_judged_low', 'hw_lift_cell', {'fit.altitude_m': 0}, None, ['below Highward']),
+  ('cell_cradle_too_light', 'hw_lift_cell', {'fit.density': 300}, None, ['drift off']),
+  ('cell_drawn_slimmer', 'hw_lift_cell', {}, [{'op': 'scale', 'box': [[-2, -2, 0.15], [2, 2, 2.3]], 'k': [0.85, 0.85, 1], 'about': [0, 0, 0]}], ['cell envelope drawn']),
   # paper glider
   ('paper_card_stock', 'hw_paper_glider', {'fit.gsm': 200}, None, ['mass']),
   ('paper_tissue', 'hw_paper_glider', {'fit.gsm': 20}, None, ['gsm']),

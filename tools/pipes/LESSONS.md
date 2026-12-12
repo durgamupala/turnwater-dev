@@ -526,3 +526,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   - The cache is looked up under the new and old URL forms. Fetches use 500 px with no query string.
   - A REFS_MISSING line is printed whenever a subject ends up with too few photos.
 - Never judge a photo gate with an empty reference set: NO_REFS is not PASS.
+
+## glb_audit judged the sheen map's bare factor (12 Dec)
+- Problem: a cradle with one painted part failed "specularFactor 1.00 above the natural-sheen cap" although every part
+  on its sheen map is <= 0.5. Cause: glTF multiplies specularFactor by the specularTexture alpha; craft.py writes factor
+  1.0 + a per-part map, and the audit read the factor alone. Fix: qa/glb_audit.py judges factor x the map's p99 alpha
+  (8-bit tolerance 0.52). Gate: the same audit; all 10 Highward builds PASS.

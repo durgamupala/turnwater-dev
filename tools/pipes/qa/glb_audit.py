@@ -130,7 +130,11 @@ def audit(path):
       elif sp.get('specularFactor', 1.0) > 0.4: add('spec', 'FAIL', 'specularFactor %.2f > 0.4' % sp.get('specularFactor', 1.0))
       if rough < 0.3: add('rough', 'FAIL', 'roughness %.2f < 0.3 on a dry material (wet sheen, white patches)' % rough)
     sp_ = ext.get('KHR_materials_specular'); spf = sp_.get('specularFactor', 1.0) if sp_ else 1.0
-    if nonmetal and sp_ and spf > 0.5 and cls != 'dielectric':
+    # a per-part sheen map (invent/craft.py, 12 Dec) carries the factor in its texture ALPHA (glTF: factor x alpha): judge
+    # the glossiest part the map really has (p99), not the bare factor the map multiplies
+    st_ = tex(J, B, sp_.get('specularTexture'), cache) if sp_ else None
+    if st_ is not None and st_.ndim == 3 and st_.shape[-1] == 4: spf = spf * float(np.percentile(st_[..., 3], 99))
+    if nonmetal and sp_ and spf > (0.52 if st_ is not None else 0.5) and cls != 'dielectric':   # 8-bit map: 0.5 bakes as 0.502-0.51
       add('spec', 'FAIL', 'specularFactor %.2f above the natural-sheen cap 0.5: reads as a wet/plastic film' % spf)
     if nonmetal and cls == 'dielectric' and spf < 0.8:
       add('dulled', 'WARN', 'specularFactor %.2f on a dielectric finish: a real one is 1.0 (IOR 1.5), this reads dull' % spf)
