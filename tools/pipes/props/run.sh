@@ -75,7 +75,7 @@ done
 # baked light out of every generated albedo (white glare patches, owner 10 Dec) + blotch gate (qa/delight.py)
 mkdir -p $R/final/delight
 for g in $R/final/*_bl.glb; do [ -f "$g" ] || continue; id=$(basename $g _bl.glb); case $id in *_use) continue;; esac; want $id || continue
-  $W/blender/blender -b -P $(dirname $P)/qa/delight.py -- $g $R/final/${id}_d_bl.glb $R/final/delight/$id.json 2>&1 | grep '^DELIGHT' | cut -c1-200 || { echo "DELIGHT FAIL $id"; continue; }
+  $W/blender/blender -b -P $(dirname $P)/qa/delight.py -- $g $R/final/${id}_d_bl.glb $R/final/delight/$id.json 2>&1 | grep '^DELIGHT' | cut -c1-200; [ "${PIPESTATUS[1]}" = 0 ] || { echo "DELIGHT FAIL $id"; continue; }   # grep's status, not cut's (lint_pipes E4)
   [ -f $R/final/${id}_d_bl.glb ] && mv $R/final/${id}_d_bl.glb $g
   $GT webp $g $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
 done
