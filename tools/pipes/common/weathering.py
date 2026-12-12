@@ -316,7 +316,7 @@ def apply(objs, preset='stone', **over):
       if not bs: continue
       tw_ = bs.inputs.get('Transmission Weight') or bs.inputs.get('Transmission')
       es_ = bs.inputs.get('Emission Strength')
-      lit_ = (es_ is not None and (es_.is_linked or es_.default_value > 0)) or bool(re.search(r'lens|lamp|\bled\b|screen|display|bulb', m.name, re.I))
+      lit_ = (es_ is not None and (es_.is_linked or es_.default_value > 0)) or bool(re.search(r'lens|lamp|\bled\b|screen|display|bulb|filament', m.name, re.I))
       # lamp lenses, screens, glowing dials keep their own colour; an LED lens that is off imports with no emission at all, hence the name words (drill: pale wear texture -> glb_audit albedo FAIL)
       if _dark(bs, im_): lit_ = True   # near-black flat holes (ports, vents): no wear to show, the bake only pushed them under 0.01 (flashlight port: glb_audit dark FAIL)
       if mc.get('tw_clear') or lit_ or (tw_ is not None and not tw_.is_linked and tw_.default_value > 0.5):

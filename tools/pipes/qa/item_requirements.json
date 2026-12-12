@@ -1764,6 +1764,13 @@
      "blank"
     ]
    }
+  },
+  "light_bulb": {
+   "uses": [
+    "hold",
+    "pull_out",
+    "switch"
+   ]
   }
  },
  "brands": [

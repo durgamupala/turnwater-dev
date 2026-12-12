@@ -723,3 +723,65 @@ def pinwheel_reckoner():
   for v in n2.children[-1].data.vertices: v.co = Vector((0.075 + v.co.z, v.co.y, 0.0038 + v.co.x))
   KIND = 'household'; era_meta(era='IV', type='calculator', mass_kg=4.2, features=['setting_levers', 'crank', 'result_register', 'carriage'], sounds=['crank_click', 'bell_on_overflow'], front=[0, -1], rest='flat')
 R_['pinwheel_reckoner'] = pinwheel_reckoner
+
+# ======================================================================== lamp bulb in its carton
+def light_bulb():
+  # era V clear 60 W lamp, bayonet cap (B22): blown glass envelope 60 mm across, 112 mm tall overall; inside, the glass
+  # stem, two lead-in wires and the coiled tungsten filament on its support; brass cap 22 mm with two side pins and two
+  # solder contacts on a black glass base. Stands cap-down in its printed card carton (70 x 70 x 120 mm, open top),
+  # ready to lift out. The filament is the emitter the game lights when it is fitted and switched on.
+  global KIND; parts = []; Z = Vector((0, 0, 1)); Wc = 0.070; Hc = 0.120; t = 0.0008; fl = 0.0015
+  # carton: one hollow cup (outer walls, rim, inner walls, floor) lofted from rounded-square rings
+  rings = [rrect_ring(0, 0, Wc, Wc, 0.002, 0.0, 6), rrect_ring(0, 0, Wc, Wc, 0.002, Hc, 6), rrect_ring(0, 0, Wc - 2 * t, Wc - 2 * t, 0.0015, Hc, 6), rrect_ring(0, 0, Wc - 2 * t, Wc - 2 * t, 0.0015, fl, 6)]
+  cb = bm_loft(rings); co = mesh_obj(ID + '_carton', cb, face_mat('printed lamp carton card', 'bulb_carton', rough=0.75, spec=0.25), smooth=False, uv=False)
+  me = co.data; uvl = me.uv_layers.active or me.uv_layers.new()
+  for p_ in me.polygons:   # each side shows the printed panel; rim/inside get the plain card at the panel's middle
+    n_ = p_.normal; c_ = p_.center
+    inside = abs(n_.z) > 0.5 or (n_.x * c_.x < 0 if abs(n_.x) > abs(n_.y) else n_.y * c_.y < 0)   # faces looking toward the middle = inner walls
+    for li in p_.loop_indices:
+      v_ = me.vertices[me.loops[li].vertex_index].co
+      if inside: uvl.data[li].uv = (0.5, 0.62)
+      elif abs(n_.x) > abs(n_.y): uvl.data[li].uv = ((v_.y * math.copysign(1, n_.x) + Wc / 2) / Wc, v_.z / Hc)
+      else: uvl.data[li].uv = ((-v_.x * math.copysign(1, n_.y) + Wc / 2) / Wc, v_.z / Hc)
+  parts.append(co)
+  # the bulb: a sliding node (lift it out of the carton)
+  b = node('lamp', (0, 0, fl), {'use': 'pull_out', 'joint': 'slide', 'axis': [0, 0, 1], 'range_m': [0, 0.135], 'watts': 60, 'volts': 230, 'cap': 'B22'})
+  brass = flat_mat('lamp cap brass metal', (0.62, 0.48, 0.24), rough=0.35, metal=1.0)
+  glass = flat_mat('clear lamp glass', (0.96, 0.96, 0.95), rough=0.03, spec=0.5, transmission=1.0)
+  # black glass base with two solder contacts
+  mesh_obj(b.name + '_base', bm_lathe([(0, 0.0004), (0.0060, 0.0004), (0.0085, 0.0030), (0.0103, 0.0042), (0, 0.0042)], 24), flat_mat('lamp base black glass', (0.03, 0.03, 0.03), rough=0.25, spec=0.5), parent=b)
+  for sx in (-1, 1):
+    mesh_obj(b.name + '_contact%d' % (sx + 1), _el_dot(sx * 0.0035), flat_mat('solder tin metal', (0.62, 0.62, 0.60), rough=0.4, metal=1.0), parent=b)
+  # brass cap shell (hollow, 0.3 mm) crimped onto the glass neck; two bayonet pins
+  capp = [(0.0103, 0.0040), (0.0110, 0.0046), (0.0110, 0.0270), (0.0104, 0.0285), (0.0101, 0.0285), (0.0107, 0.0270), (0.0107, 0.0046), (0.0100, 0.0042)]
+  mesh_obj(b.name + '_cap', _el_ring(capp, 32), brass, parent=b)
+  for sx in (-1, 1):
+    mesh_obj(b.name + '_pin%d' % (sx + 1), _k1_rod([Vector((sx * 0.0106, 0, 0.0120)), Vector((sx * 0.0134, 0, 0.0120))], [0.0012, 0.0012], 10), brass, parent=b)
+  # glass envelope: a 0.6 mm shell from the neck (inside the cap) up round the bulb
+  outer = [(0.0099, 0.0060), (0.0099, 0.0300), (0.0130, 0.0420), (0.0230, 0.0560), (0.0290, 0.0720), (0.0300, 0.0820), (0.0280, 0.0950), (0.0220, 0.1040), (0.0120, 0.1090), (0.0001, 0.1100)]
+  inner = [(max(0.0001, r - 0.0006), z + (0.0006 if r < 0.0005 else 0.0)) for r, z in outer][::-1]
+  inner[0] = (0.0001, 0.1094)
+  mesh_obj(b.name + '_glass', _el_ring(outer + inner, 40), glass, parent=b)
+  # stem (glass flare), lead-in wires, filament coil between them
+  mesh_obj(b.name + '_stem', bm_lathe([(0, 0.0150), (0.0080, 0.0150), (0.0060, 0.0260), (0.0030, 0.0420), (0.0025, 0.0560), (0, 0.0590)], 20), glass, parent=b)
+  wire = flat_mat('lead-in nickel wire metal', (0.55, 0.53, 0.50), rough=0.35, metal=1.0)
+  for sx in (-1, 1):
+    mesh_obj(b.name + '_lead%d' % (sx + 1), _k1_rod([Vector((sx * 0.0012, 0, 0.0450)), Vector((sx * 0.0040, 0, 0.0600)), Vector((sx * 0.0085, 0, 0.0780))], [0.00035] * 3, 8), wire, parent=b)
+  mesh_obj(b.name + '_support', _k1_rod([Vector((0, 0, 0.0580)), Vector((0, 0, 0.0800))], [0.00025, 0.00025], 6), wire, parent=b)
+  hel = [Vector((-0.0085 + 0.017 * k / 160, 0.0009 * math.cos(k * 0.75), 0.0780 + 0.0009 * math.sin(k * 0.75) + 0.0010 * math.sin(math.pi * k / 160))) for k in range(161)]
+  mesh_obj(b.name + '_filament', _k1_rod(hel, [0.00012] * len(hel), 6), flat_mat('tungsten filament metal', (0.30, 0.29, 0.28), rough=0.4, metal=1.0, emit=((1.0, 0.62, 0.28), 0.0)), parent=b)
+  finish_static(parts); info['parts'] += ['printed carton', 'glass envelope', 'stem', 'lead-in wires', 'filament', 'brass bayonet cap', 'pins', 'contacts']
+  use_point('hold', (Wc / 2 - 0.004, 0, Hc / 2), 'hold', grip_axis=[0, 0, 1], grip='palm', grip_across=[1, 0, 0], grip_max_mm=75)
+  use_point('lift_out', (0, 0, Hc - 0.004), 'pull_out', target='lamp')   # not 'bulb': node lookup by suffix matched the root light_bulb
+  use_point('light', (0, 0, fl + 0.078), 'switch', target=ID + '_light_filament', press='fitted in a lamp holder and switched on')
+  empty(ID + '_light_filament', (0, 0, fl + 0.078), ROOT, {'use': 'light', 'on_by': 'use_light', 'lumen': 700, 'kelvin': 2700, 'emitter': b.name + '_filament', 'emit_strength': 40.0})
+  KIND = 'device'; era_meta(era='V', type='light_bulb', mass_kg=0.07, rest='table', note='first electric light in homes; fits any B22 holder')
+R_['light_bulb'] = light_bulb
+
+def _el_dot(x):
+  bm = bm_lathe([(0, 0), (0.0018, 0.0001), (0.0019, 0.0005), (0, 0.0007)], 12)
+  bmesh.ops.translate(bm, verts=bm.verts, vec=(x, 0, -0.0002)); return bm
+def _el_ring(prof, k):
+  """closed solid of revolution from a closed (r, z) outline (shells: cap, glass envelope)"""
+  rings = [[Vector((r * math.cos(2 * math.pi * i / k), r * math.sin(2 * math.pi * i / k), z)) for i in range(k)] for r, z in prof]
+  return bm_loft(rings, caps=False, cyclic=True)

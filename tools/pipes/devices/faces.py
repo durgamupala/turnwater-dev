@@ -210,5 +210,22 @@ def reckoner_register(w=2048, h=256):
   d.ellipse([w * 0.75 - 9, h * 0.9, w * 0.75 + 9, h * 0.98], fill=(170, 30, 25))
   save(im, 'reckoner_register', grain=3, blur=0.6)
 
+def bulb_carton(w=512, h=896):
+  # one side of an era V lamp carton (70 x 120 mm, printed card): cream board, a drawn clear bulb with its filament,
+  # plain product words and a made-up maker (no brand); a thin coloured band top and bottom
+  im = Image.new('RGB', (w, h), (232, 222, 196)); d = ImageDraw.Draw(im); band = (32, 72, 118)
+  d.rectangle([0, 0, w, 64], fill=band); d.rectangle([0, h - 64, w, h], fill=band)
+  cx, cy = w // 2, 330
+  d.ellipse([cx - 120, cy - 150, cx + 120, cy + 90], outline=(70, 60, 45), width=6); d.rectangle([cx - 46, cy + 70, cx + 46, cy + 170], fill=(176, 140, 70), outline=(70, 60, 45), width=5)
+  for x0 in (cx - 60, cx + 46): d.rectangle([x0, cy + 110, x0 + 14, cy + 126], fill=(150, 120, 60), outline=(70, 60, 45), width=3)   # bayonet pins, no thread
+  d.line([cx - 22, cy + 70, cx - 30, cy - 20], fill=(70, 60, 45), width=4); d.line([cx + 22, cy + 70, cx + 30, cy - 20], fill=(70, 60, 45), width=4)
+  pts = [(cx - 30 + 60 * t / 24, cy - 20 - 14 * math.sin(t * math.pi / 2)) for t in range(25)]; d.line(pts, fill=(200, 120, 30), width=5)
+  ctext(d, (cx, 560), 'ELECTRIC LAMP', font(50, bold=True), band)
+  ctext(d, (cx, 630), '60 W   230 V', font(46, bold=True), (40, 36, 30))
+  ctext(d, (cx, 690), 'clear  \u00b7  bayonet cap', font(34), (60, 54, 44))
+  ctext(d, (cx, 760), 'Corlith Lamp Works', font(30, serif=True), (90, 80, 64))
+  ctext(d, (cx, 32), 'HANDLE WITH CARE', font(28, bold=True), (236, 230, 214)); ctext(d, (cx, h - 32), 'LONG LIFE  1000 h', font(28, bold=True), (236, 230, 214))
+  save(im, 'bulb_carton', grain=4, blur=0.5)
+
 if __name__ == '__main__':
-  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale(); reckoner_register()
+  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale(); reckoner_register(); bulb_carton()

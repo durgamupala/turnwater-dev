@@ -847,6 +847,37 @@
    "weather": "paint grime=0.3 edge=0.15 var=0.06 use=0.5"
   },
   {
+   "id": "light_bulb",
+   "recipe": "light_bulb",
+   "name": "clear 60 W lamp bulb in its carton",
+   "era": "V",
+   "photo_query": "vintage light bulb box | old incandescent bulb in box | clear light bulb carton",
+   "not": [
+    "an LED bulb",
+    "a drawing"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "icon"
+   ],
+   "control": "vintage_telephone_wall_clock",
+   "density": 300,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.7",
+    "MIN_DIST": "0.3",
+    "ELEV": "35"
+   },
+   "use": [
+    "hold",
+    "pull_out",
+    "switch"
+   ],
+   "weather": "paint grime=0.2 edge=0.12 var=0.05 use=0.2"
+  },
+  {
    "id": "camera",
    "recipe": "camera",
    "name": "interchangeable-lens camera",
