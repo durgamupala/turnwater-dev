@@ -52,5 +52,5 @@ if len(A) > 2 and A[2].endswith('.npz'):
         if wj > 1e-4: (b.vertex_groups.get(BN[j]) or b.vertex_groups.new(name=BN[j])).add([v.index], float(wj), 'REPLACE')
       hand_n += 1
 for o in bpy.data.objects: o.select_set(o in (arm, b))
-bpy.ops.export_scene.gltf(filepath=A[1], export_format='GLB', use_selection=True, export_animations=False)
+bpy.ops.export_scene.gltf(filepath=A[1], export_format='GLB', use_selection=True, export_animations=False, export_extras=True)
 print('FIX_WEIGHTS', A[1], 'verts', moved, 'thigh reach above hip %.3f m' % worst, 'hand verts from MakeHuman', hand_n, 'unmatched', hand_far)

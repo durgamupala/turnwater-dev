@@ -93,6 +93,7 @@ newh = {}
 for bn in BN:
   g = gname(bn)
   if g in old and g != 'root': newh[g] = (Vector(JH[bn]), float(np.linalg.norm(JT[bn] - JH[bn])))
+PSC = round(float(newh['pelvis'][0].z / old['pelvis'][0].z), 4) if 'pelvis' in newh and old['pelvis'][0].z > 0.1 else 1.0   # clips carry adult pelvis metres: the game scales pelvis translation by this (child bodies floated 23 cm)
 moved = 0
 for b in eb:   # parents first is not needed: unconnected bones, absolute heads
   h0, t0, r, par = old[b.name]
@@ -187,7 +188,7 @@ if idle:
 arm.animation_data.action = None
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 for pb in arm.pose.bones: pb.matrix_basis = Matrix.Identity(4)
-arm['tw'] = json.dumps({'rig': 'makehuman_game_engine_weights', 'note': 'MakeHuman CC0 joints + artist weights on the game skeleton directions'})
+arm['tw'] = json.dumps({'pelvis_scale': PSC, 'rig': 'makehuman_game_engine_weights', 'note': 'MakeHuman CC0 joints + artist weights on the game skeleton directions'})
 for o in bpy.data.objects: o.select_set(o in (arm, body))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import eyes; eyes.apply(body)   # eye UVs/material on the rigged mesh (B UVs win here)
 bpy.ops.export_scene.gltf(filepath=OUT + '/%s_bl.glb' % ID, use_selection=True, export_format='GLB', export_animations=False,

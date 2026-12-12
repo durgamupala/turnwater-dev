@@ -12,7 +12,7 @@ weights at deform time, while the game (three.js) sets each joint's LOCAL rotati
 weights. So a flipped bone roll, raw weights that don't sum to 1, a centimetre rig under a 0.01 node or a renamed
 foot bone all passed those gates. Their edge percentiles also never see one stray vertex, and no clip poses a fist
 or lifts the arm to 90 degrees. Gates here (thresholds set on the cast, see THRESH):
-  units     node scales 1, rest height 1.2-2.2 m, feet on the ground at rest and in the idle clip
+  units     node scales 1, rest height 0.7-2.3 m (toddlers to tall adults; cm rigs read 70+), feet on the ground at rest and in the idle clip
   bones     every joint of the clips' skeleton present with the same parent (foot IK chain and grip socket named)
   roll      each joint's local rest rotation matches the clips' skeleton (direction and roll)
   weights   raw glb weights: sum 1, none empty, at most 4 influences, valid joints; cross-side leak (as mh_rig)
@@ -29,7 +29,7 @@ import glbio as G
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 THRESH = {
-  'scale_tol': 0.01, 'height_m': (1.2, 2.2), 'ground_rest_m': 0.05, 'ground_idle_m': 0.15,
+  'scale_tol': 0.01, 'height_m': (0.7, 2.3), 'ground_rest_m': 0.05, 'ground_idle_m': 0.15,
   'roll_deg': 10.0,
   'wsum_tol': 0.01, 'leak_share': 0.02,
   'far_w': 0.1, 'far_h': 0.16,           # a weight >= 0.1 on a bone more than 0.16 x height away (cast worst: see README)
@@ -94,6 +94,18 @@ class Body:
                     if self.r.N[c] in self.ji and self.r.N[p_] in self.ji and 'leaf' not in self.r.N[c] and self.r.N[p_] != 'root']
     return min(self._segs, key=lambda s: float(seg_dist(np.asarray(p)[None], s[1], s[2])[0]))[0]
 
+  def pelvis_scale(self):
+    """armature extras tw.pelvis_scale (param/mh_rig.py): the game scales the clips' pelvis translation by it, so a
+    child or a tall body is not lifted or sunk by adult root heights"""
+    if not hasattr(self, '_psc'):
+      self._psc = 1.0
+      for n in self.r.nodes:
+        tw = (n.get('extras') or {}).get('tw')
+        if tw:
+          try: self._psc = float(json.loads(tw).get('pelvis_scale', 1.0)) if isinstance(tw, str) else float(tw.get('pelvis_scale', 1.0))
+          except Exception: pass
+    return self._psc
+
   def pose(self, sample):
     """Clip sample -> node local overrides, the way three.js plays it: rotations set outright, plus the pelvis
     position; the root's tracks are dropped (src/cast.ts)."""
@@ -103,7 +115,7 @@ class Body:
       i = self.ni[name]; n = self.r.nodes[i]; M = G.trs(n)
       if 'rotation' in s:
         S = np.linalg.norm(M[:3, :3], axis=0); M[:3, :3] = G.q2m(s['rotation']) * S
-      if name == 'pelvis' and 'translation' in s: M[:3, 3] = s['translation']
+      if name == 'pelvis' and 'translation' in s: M[:3, 3] = np.asarray(s['translation']) * self.pelvis_scale()
       L[i] = M
     return L
 

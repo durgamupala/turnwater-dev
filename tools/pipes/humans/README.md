@@ -104,3 +104,13 @@ Our 60 fps self-hit check still found Walker's left forearm 51 mm into the right
 upperarm_l twisted -5 deg about its own axis. Result: 43/43 clips clean at 60 fps on ama, walker and elder
 (self_hit, STEP=1 SUBF=2) and penetrate.py PASS on all three. Lesson: when per-frame repair oscillates on a held
 pose, sweep small constant offsets per bone/axis on the worst body, then check every body.
+
+## More body types (12 Dec, CPU)
+B bodies for a 4- and 8-year-old, a 14-year-old, a tall woman, a heavy man and a 75-year-old woman all rig with
+param/mh_rig.py and pass qa/rig_check.py, with one exception: the 4-year-old's fist puts a fingertip 2 mm into the palm.
+Finding: the clips carry adult pelvis heights, so the 8-year-old floated 23 cm in Idle_Loop. mh_rig now writes
+`pelvis_scale` (body pelvis height / skeleton pelvis height) into the armature extras `tw`, fix_weights keeps extras,
+and rig_check scales the pelvis translation by it. **The game must do the same** (src/cast.ts: multiply the pelvis
+position track by tw.pelvis_scale) when it plays shared clips on non-adult bodies. rig_check's height range is now
+0.7-2.3 m (toddlers). Still open for these types: skin tone by ancestry + underclothes on B (only D gets them from the
+scan bake), a self_hit/ground pass that applies pelvis_scale, and a smaller fist curl for small hands.
