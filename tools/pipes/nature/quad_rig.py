@@ -31,7 +31,10 @@ bpy.context.view_layer.objects.active = ms[0]
 bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 if len(ms) > 1: bpy.ops.object.join()
 body = bpy.context.view_layer.objects.active; body.name = ID + '_mesh'
-if (S.get('src') or {}).get('gen') == 'image' and S.get('soften', True):
+# a rest-pose mesh this script already exported (STATIC_FROM re-rigs) carries what was done to it: never twice
+_done = set(str(body.get('tw_done', body.data.get('tw_done', ''))).split(',')) if body.get('tw_done') or body.data.get('tw_done') else set()
+if os.environ.get('QR_STATIC') == '1': _done.add('soften')   # run.sh STATIC_FROM: older rest meshes were softened already (re-rigs smoothed twice: deer legs -7%)
+if (S.get('src') or {}).get('gen') == 'image' and S.get('soften', True) and 'soften' not in _done:
   # image-to-3D sculpts fur as hard paper-like clumps that catch the sun on every fold (boar, p39 11 Dec): weld the UV
   # seam splits, then a volume-preserving Laplacian pass; the texture keeps the hair detail
   w_ = body.modifiers.new('w', 'WELD'); w_.merge_threshold = 0.002; bpy.ops.object.modifier_apply(modifier='w')
@@ -124,6 +127,13 @@ yC = max(yC, yS + 0.06 * Lb)
 # delight.py defers the floor to here because it does not know where the head is)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import gloss_regions
 _GF = float(os.environ['GLOSS_FLOOR']) if os.environ.get('GLOSS_FLOOR') else None
+# coat colour + hair grain (owner gap sheet 12 Dec, red deer: coat too pale and smooth): nature/coat.py
+if B.get('coat') and 'coat' not in _done and os.environ.get('QR_COAT', '1') == '1':
+  try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import coat as _coat; _zw = float(at(yS)['z1']); _keep = lambda c_: ~(((c_[:, 2] > _zw) & (c_[:, 1] < yS)) | (c_[:, 2] < 0.03 * H))   # antlers/horns (above the withers, head end) and hooves keep their own colour
+    _coat.apply_blender(body, B['coat'], notes, _keep)
+    if (notes.get('coat') or {}).get('dE_after', 0) > 6: issues.append('coat colour %.1f dE from the real coat after recolour' % notes['coat']['dE_after'])
+  except Exception as e: issues.append('coat recolour failed: %r' % e)
 try: notes['gloss'] = gloss_regions.apply(body, {'tip_y': yH, 'length': yN - yH, 'xc': float(np.median(P[P[:, 1] < yN][:, 0]))}, 'quad', _GF)
 except Exception as e:
   issues.append('gloss regions failed, whole-texture floor used: %r' % e); gloss_regions.floor_all(body, _GF or gloss_regions.CFG['kinds']['quad']['floor'])
@@ -670,7 +680,8 @@ except Exception as e: notes['poses'] = 'contact sheet failed: %s' % e
 st = body.copy(); st.data = body.data.copy(); sc.collection.objects.link(st); st.parent = None; st.matrix_world = Matrix.Identity(4); st.name = ID + '_LOD0'
 for m_ in list(st.modifiers): st.modifiers.remove(m_)
 st.vertex_groups.clear(); bpy.ops.object.select_all(action='DESELECT'); st.select_set(True)
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_static_bl.glb'), use_selection=True, export_format='GLB')
+st['tw_done'] = ','.join(sorted(_done | {'soften'} | ({'coat'} if 'coat' in notes and 'skipped' not in notes['coat'] else set())))
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_static_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
 bpy.data.objects.remove(st, do_unlink=True)
 bpy.ops.object.select_all(action='DESELECT')
 for o in (root, rig, body): o.select_set(True)

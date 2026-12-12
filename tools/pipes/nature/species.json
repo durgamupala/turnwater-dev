@@ -1367,7 +1367,16 @@
      "trot",
      "gallop"
     ],
-    "stride_m": 0.07
+    "stride_m": 0.07,
+    "coat": {
+     "srgb": [
+      74,
+      62,
+      49
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
    },
    "uses": [
     "trap",
@@ -1479,7 +1488,16 @@
      "lie_rest",
      "ruminate"
     ],
-    "feed_m": 0.45
+    "feed_m": 0.45,
+    "coat": {
+     "srgb": [
+      84,
+      70,
+      55
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
    },
    "uses": [
     "herd",
@@ -1577,7 +1595,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "backplate": "meadow_2",
+    "backplate": "hausdorf_meadow",
     "cam_elev": 12,
     "control_query": "brown rat | rattus norvegicus",
     "not": [
@@ -1626,7 +1644,16 @@
     "extra_clips": [
      "lie_rest",
      "ruminate"
-    ]
+    ],
+    "coat": {
+     "srgb": [
+      83,
+      53,
+      34
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
    },
    "uses": [
     "track",
@@ -1708,7 +1735,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "backplate": "meadow_2",
+    "backplate": "hausdorf_meadow",
     "cam_elev": 12,
     "control_query": "brown rat | rattus norvegicus",
     "not": [
@@ -1757,7 +1784,16 @@
     "extra_clips": [
      "lie_rest"
     ],
-    "tail_low": true
+    "tail_low": true,
+    "coat": {
+     "srgb": [
+      112,
+      87,
+      57
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
    },
    "uses": [
     "ride",
@@ -1831,7 +1867,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "backplate": "meadow_2",
+    "backplate": "hausdorf_meadow",
     "cam_elev": 12,
     "control_query": "brown rat | rattus norvegicus",
     "not": [
@@ -1881,7 +1917,16 @@
      "lie_rest",
      "ruminate"
     ],
-    "tail_low": true
+    "tail_low": true,
+    "coat": {
+     "srgb": [
+      36,
+      28,
+      22
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
    },
    "uses": [
     "herd",
@@ -1980,7 +2025,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "backplate": "meadow_2",
+    "backplate": "hausdorf_meadow",
     "cam_elev": 12,
     "control_query": "brown rat | rattus norvegicus",
     "not": [
@@ -2032,7 +2077,16 @@
      "feed_tear",
      "howl"
     ],
-    "tail_low": true
+    "tail_low": true,
+    "coat": {
+     "srgb": [
+      90,
+      83,
+      71
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
    },
    "uses": [
     "hunt",
@@ -2090,7 +2144,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "backplate": "meadow_2",
+    "backplate": "hausdorf_meadow",
     "cam_elev": 12,
     "control_query": "brown rat | rattus norvegicus",
     "not": [
@@ -2138,7 +2192,16 @@
     },
     "extra_clips": [
      "lie_rest"
-    ]
+    ],
+    "coat": {
+     "srgb": [
+      50,
+      43,
+      36
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
    },
    "uses": [
     "hunt",
@@ -2229,7 +2292,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "backplate": "meadow_2",
+    "backplate": "hausdorf_meadow",
     "cam_elev": 12,
     "control_query": "brown rat | rattus norvegicus",
     "not": [
@@ -2582,7 +2645,7 @@
     ],
     "control_scan": "street_rat",
     "control_query": "brown rat | rattus norvegicus",
-    "backplate": "meadow_2",
+    "backplate": "hausdorf_meadow",
     "cam_elev": 10,
     "not": [
      "an animal skull or skeleton",
@@ -2630,7 +2693,16 @@
     "extra_clips": [
      "lie_rest",
      "ruminate"
-    ]
+    ],
+    "coat": {
+     "srgb": [
+      88,
+      57,
+      36
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
    },
    "uses": [
     "herd",
@@ -2727,7 +2799,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "backplate": "meadow_2",
+    "backplate": "hausdorf_meadow",
     "cam_elev": 12,
     "control_query": "brown rat | rattus norvegicus",
     "not": [
@@ -2778,7 +2850,16 @@
      "stalk_walk",
      "feed_tear"
     ],
-    "tail_low": true
+    "tail_low": true,
+    "coat": {
+     "srgb": [
+      119,
+      63,
+      31
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
    },
    "uses": [
     "hunt",
@@ -2836,7 +2917,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "backplate": "meadow_2",
+    "backplate": "hausdorf_meadow",
     "cam_elev": 12,
     "control_query": "brown rat | rattus norvegicus",
     "not": [
@@ -2889,6 +2970,15 @@
       "lift": 0.36,
       "flex": 0.2
      }
+    },
+    "coat": {
+     "srgb": [
+      98,
+      74,
+      50
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
     }
    },
    "uses": [
@@ -2949,7 +3039,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "backplate": "meadow_2",
+    "backplate": "hausdorf_meadow",
     "cam_elev": 12,
     "control_query": "brown rat | rattus norvegicus",
     "not": [
@@ -2998,7 +3088,16 @@
     "extra_clips": [
      "lie_rest",
      "feed_tear"
-    ]
+    ],
+    "coat": {
+     "srgb": [
+      56,
+      39,
+      27
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
    },
    "uses": [
     "hunt",
@@ -3078,7 +3177,7 @@
      "taxiderm"
     ],
     "control_scan": "street_rat",
-    "backplate": "meadow_2",
+    "backplate": "hausdorf_meadow",
     "cam_elev": 12,
     "control_query": "brown rat | rattus norvegicus",
     "not": [
@@ -3276,7 +3375,7 @@
     ],
     "control_scan": "street_rat",
     "control_query": "brown rat | rattus norvegicus",
-    "backplate": "meadow_2",
+    "backplate": "hausdorf_meadow",
     "cam_elev": 10,
     "not": [
      "an animal skull or skeleton",

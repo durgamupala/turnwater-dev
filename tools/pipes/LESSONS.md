@@ -650,3 +650,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Turntable (fifth-wheel) steering: both front wheels steer about ONE vertical axis through the centre pin (mover steer=(0,0,1), steer_pivot), and the axle, bolster, lower ring and pole ride along as carries= on one wheel. Upper and lower rings coaxial with a 4 mm gap never touch while turning. Every fixed part below the front wheel tops must sit outside the swept circle (pin to the wheel's far rim, ~1 m).
 - Rear wheels go behind the doors: a front-hinged door's trailing edge sweeps outward at the first degrees, into a wheel beside it.
 - A holder feature (open_vessel) must not be sunk into another solid (whip socket in the box read "no floor"). A rail on a roof is not a holder: the roof fills the cavity and there are no walls.
+
+## Animals: pale smooth coat, hard shadow, thin legs (owner gap sheet 12 Dec, red deer)
+- Coat: image-to-3D textures come out pale yellow-grey and smeared. nature/coat.py moves only the coat texels (UV-rasterised from the mesh; antlers/horns above the withers at the head end, and hooves, keep theirs) to the species' real coat colour in Lab (species.json body.coat.srgb = field-guide colour x0.7 as albedo; x1.0 rendered bright orange), keeps markings at l_keep 0.85, and adds hair-stroke grain to albedo L and the normal map. A whole-texture colour shift turned pale patches pink.
+- Shadow: field shots light from the backplate HDRI only; a sunny HDRI (meadow_2) gives hard black shadows real animal photos rarely have. Animals use hausdorf_meadow (Poly Haven, overcast).
+- Legs: STATIC_FROM re-rigs ran the Laplacian soften a second time (deer legs -7%). Static exports now carry tw_done; run.sh sets QR_STATIC=1.
