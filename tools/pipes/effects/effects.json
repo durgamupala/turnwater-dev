@@ -23,7 +23,7 @@
     "fuel_rate": 8,
     "src_dT": 700,
     "T_ignite": 600,
-    "k_burn": 16.0,
+    "k_burn": 5.0,
     "heat": 900,
     "soot": 0.25,
     "buoy": 1.0,
@@ -1221,14 +1221,21 @@
    },
    "loop": false,
    "real": {
-    "query": "ripples on water | stone thrown into pond ripples | water ripples circles | concentric ripples",
+    "query": "ripples on water | stone thrown into pond ripples | water ripples circles | concentric ripples | pebble dropped into water | drop falling into water | water drop ripples | stone in lake",
     "title_any": [
      "ripple",
      "welle",
      "ondes",
      "rings",
      "pond",
-     "circles"
+     "circles",
+     "drop",
+     "tropfen",
+     "pebble",
+     "stone",
+     "wasser",
+     "water",
+     "lake"
     ],
     "not_title": [
      "animation",
