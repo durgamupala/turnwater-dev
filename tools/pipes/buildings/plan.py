@@ -296,7 +296,7 @@ class Plan:
           dep = op['w'] + 0.2 if op.get('into') == r['id'] or op['kind'] != 'door' else 0.9
           blocked.append(s._zone(op, lo, hi, dep, r, h=0))   # nothing stands in a door's swing
         else:
-          blocked.append(s._zone(op, lo, hi, 0.25, r, h=op['sill']))   # under a window: only things lower than the sill
+          blocked.append(s._zone(op, lo, hi, op['w'] + 0.15 if op['kind'] == 'shutter' else 0.25, r, h=op['sill']))   # under a window: only things lower than the sill; an inward shutter sweeps a leaf-wide quarter circle (potter's house 12 Dec: shelves in its swing)
       for st in s.stairs:
         if st['floor'] == f or st['floor'] == f - 1: blocked.append((st['x0'] - 0.1, st['y0'] - 0.9, st['x1'] + 0.1, st['y1'] + 0.9, 0))
       best = None

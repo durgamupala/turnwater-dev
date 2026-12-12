@@ -849,13 +849,13 @@
     "log_stool*2",
     "water_jar",
     "plank_chest",
-    "hide_rug",
+    "hide_rug?",
     "bread_oven?"
    ],
    "sleep": [
     "straw_bed",
     "plank_chest",
-    "loom",
+    "loom?",
     "hide_rug",
     "cradle?"
    ],
