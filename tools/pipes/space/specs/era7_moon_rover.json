@@ -42,17 +42,12 @@
     "control_scan": "modular_airduct_rectangular_01",
     "control_query": "air duct",
     "parts": [
-     "chassis",
-     "hub1",
      "arm1",
      "fstrut1",
-     "hub2",
      "arm2",
      "fstrut2",
-     "hub3",
      "arm3",
      "fstrut3",
-     "hub4",
      "arm4",
      "fstrut4",
      "seatpost1",
@@ -144,16 +139,38 @@
      1.0,
      2700
     ],
-    "steel": [
+    "honeycomb": [
      "metal_plate",
      [
-      0.4,
-      0.39,
-      0.37
+      0.55,
+      0.55,
+      0.56
+     ],
+     0.35,
+     1.0,
+     250
+    ],
+    "hub": [
+     "metal_plate",
+     [
+      0.42,
+      0.41,
+      0.39
      ],
      0.3,
      1.0,
-     7850
+     1300
+    ],
+    "battery": [
+     "metal_plate",
+     [
+      0.62,
+      0.45,
+      0.16
+     ],
+     0.25,
+     1.0,
+     1000
     ],
     "wire_mesh": [
      "metal_plate",
@@ -236,9 +253,9 @@
    "parts": [
     {
      "id": "chassis",
-     "name": "chassis floor",
+     "name": "chassis floor (aluminium honeycomb)",
      "shape": "plank",
-     "material": "alloy",
+     "material": "honeycomb",
      "c": [
       0,
       0,
@@ -254,7 +271,7 @@
      "id": "hub1",
      "name": "hub motor 1",
      "shape": "rod",
-     "material": "steel",
+     "material": "hub",
      "p0": [
       1.15,
       0.38748952871689735,
@@ -302,7 +319,7 @@
      "sides": 40,
      "profile": [
       [
-       0.092,
+       0.022,
        0.0
       ],
       [
@@ -322,7 +339,7 @@
        0.2050209425662056
       ],
       [
-       0.092,
+       0.022,
        0.2050209425662056
       ]
      ],
@@ -365,7 +382,7 @@
      "id": "hub2",
      "name": "hub motor 2",
      "shape": "rod",
-     "material": "steel",
+     "material": "hub",
      "p0": [
       1.15,
       -0.38748952871689735,
@@ -413,7 +430,7 @@
      "sides": 40,
      "profile": [
       [
-       0.092,
+       0.022,
        0.0
       ],
       [
@@ -433,7 +450,7 @@
        0.2050209425662056
       ],
       [
-       0.092,
+       0.022,
        0.2050209425662056
       ]
      ],
@@ -476,7 +493,7 @@
      "id": "hub3",
      "name": "hub motor 3",
      "shape": "rod",
-     "material": "steel",
+     "material": "hub",
      "p0": [
       -1.15,
       0.38748952871689735,
@@ -524,7 +541,7 @@
      "sides": 40,
      "profile": [
       [
-       0.092,
+       0.022,
        0.0
       ],
       [
@@ -544,7 +561,7 @@
        0.2050209425662056
       ],
       [
-       0.092,
+       0.022,
        0.2050209425662056
       ]
      ],
@@ -587,7 +604,7 @@
      "id": "hub4",
      "name": "hub motor 4",
      "shape": "rod",
-     "material": "steel",
+     "material": "hub",
      "p0": [
       -1.15,
       -0.38748952871689735,
@@ -635,7 +652,7 @@
      "sides": 40,
      "profile": [
       [
-       0.092,
+       0.022,
        0.0
       ],
       [
@@ -655,7 +672,7 @@
        0.2050209425662056
       ],
       [
-       0.092,
+       0.022,
        0.2050209425662056
       ]
      ],
@@ -878,7 +895,7 @@
      "id": "battery",
      "name": "battery pack 3187 Wh",
      "shape": "plank",
-     "material": "foil_gold",
+     "material": "battery",
      "c": [
       1.0499999999999998,
       0,
@@ -991,7 +1008,7 @@
       1,
       0
      ],
-     "d": 0.18,
+     "d": 0.045,
      "material": "steel",
      "moves": {
       "range_deg": [
@@ -1087,7 +1104,7 @@
       1,
       0
      ],
-     "d": 0.18,
+     "d": 0.045,
      "material": "steel",
      "moves": {
       "range_deg": [
@@ -1183,7 +1200,7 @@
       1,
       0
      ],
-     "d": 0.18,
+     "d": 0.045,
      "material": "steel",
      "moves": {
       "range_deg": [
@@ -1279,7 +1296,7 @@
       1,
       0
      ],
-     "d": 0.18,
+     "d": 0.045,
      "material": "steel",
      "moves": {
       "range_deg": [
