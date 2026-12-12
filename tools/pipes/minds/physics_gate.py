@@ -23,6 +23,27 @@ CONDUCTING_JOINTS = ('solder', 'weld', 'bolt', 'rivet', 'press', 'thread', 'fuse
 
 PAINT_BINDERS = ('fat', 'tallow', 'oil', 'honey', 'egg', 'blood', 'milk')   # bind pigment into a thin coat, not a load joint
 
+# Numbers a design may set for itself, held to real limits (planted-fault review, 12 Dec): a design must never be able
+# to talk its way past the physics by declaring a friendlier number than its parts give.
+MAX_CORD_EFF = 0.6   # twisted yarn keeps at most ~half its fibres' strength (Hearle 1969: spun 0.45); more is not cord
+MIN_EARTH_OHM = 5.0  # one plate set in the ground: 5-100 ohm (lower needs a field of plates, which is then built)
+LEVER_RANGE = (0.25, 4.0)   # armature lever ratio a relay can have; outside it the build must show the lever
+MIN_TEETH = 6        # fewer teeth cannot keep one pair in mesh (clock pinions start at 6)
+SHAPE_DIMS = {'box': ('x', 'y', 'z'), 'cylinder': ('r', 'h'), 'tube': ('r_out', 'h'), 'sphere': ('r',), 'cone': ('h',),
+              'lens': ('r', 't'), 'gear': ('r', 'h', 'teeth'), 'rod_path': ('r',), 'coil': ('r_coil', 'r_wire', 'pitch', 'turns'),
+              'ring': ('r_out', 'h')}
+FORCED_AIR = ('bellows', 'blower')
+SUN_C = 70   # a dark surface in full sun reaches about 70 C (ASHRAE sol-air temperature): a binder that softens below it creeps off outdoors
+
+
+def cord_eff(P, pid, add):
+  """A cord's spinning efficiency: the part's own number if it gives one (held to real limits), else the engine's."""
+  tw = P.spec.get('twisted'); e = P.spec.get('efficiency')
+  if e is not None and not (0 < e <= MAX_CORD_EFF):
+    add('stuff', False, '%s: cord efficiency %.2f is outside real limits (0-%.1f: twisting keeps at most about half the fibres\' strength)' % (pid, e, MAX_CORD_EFF))
+    e = min(max(e, 0.0), MAX_CORD_EFF)
+  return e or (0.08 if not tw else 0.45 if tw == 'spun' else 0.25)
+
 
 class Gate:
   def __init__(self, design):
@@ -38,6 +59,14 @@ class Gate:
     for p in self.D.get('parts', []):
       if p['id'] in ids: self.add('parts', False, 'two parts are called %s' % p['id']); continue
       ids.add(p['id'])
+      sh = p.get('shape', {}); bad = [k for k in SHAPE_DIMS.get(sh.get('kind'), ()) if not (isinstance(sh.get(k), (int, float)) and sh[k] > 0)]
+      if sh.get('kind') in ('tube', 'ring') and not bad and not (0 <= sh.get('r_in', 0) < sh['r_out']): bad.append('r_in')
+      if sh.get('kind') == 'cone' and not bad and not (min(sh.get('r1', 0), sh.get('r2', 0)) >= 0 and max(sh.get('r1', 0), sh.get('r2', 0)) > 0): bad.append('r1/r2')
+      if sh.get('kind') == 'gear' and not bad and (sh['teeth'] != int(sh['teeth']) or sh['teeth'] < MIN_TEETH):
+        self.add('gears', False, 'part %s: a gear has a whole number of teeth, at least %d (has %s)' % (p['id'], MIN_TEETH, sh['teeth']))
+      if 'length_m' in p and not (isinstance(p['length_m'], (int, float)) and p['length_m'] > 0): bad.append('length_m')
+      if bad:
+        self.add('parts', False, 'part %s: size %s must be a positive number (%s)' % (p['id'], '/'.join(bad), {k: sh.get(k, p.get(k)) for k in bad})); continue
       try: self.parts[p['id']] = S.Part(p)
       except Exception as e: self.add('parts', False, 'part %s has no buildable shape (%s)' % (p['id'], e)); continue
       m = M.get(p['material']); self.mat[p['id']] = m
@@ -136,6 +165,8 @@ class Gate:
             ok_all &= self.add('bond', False, '%s: solder joins metals only (%s, %s)' % (jid, ma['name'], mb['name'])); continue
           if not fm['melts_C'] or fm['melts_C'] >= 0.8 * min(ma['melts_C'] or 9999, mb['melts_C'] or 9999):
             ok_all &= self.add('bond', False, '%s: solder %s does not melt well below the parts' % (jid, fm['name'])); continue
+        if kind == 'fused' and ma['name'] != mb['name']:   # melted into one piece (a vessel and its floor): one stuff
+          ok_all &= self.add('bond', False, '%s: fused means made in one piece of one stuff (%s, %s): use a joint that holds unlike stuff' % (jid, ma['name'], mb['name'])); continue
         if kind == 'weld' and not (ma['metal'] and mb['metal'] and ma['name'] == mb['name']):
           ok_all &= self.add('bond', False, '%s: a weld joins one metal to itself (%s, %s)' % (jid, ma['name'], mb['name'])); continue
         if kind == 'glue':
@@ -152,6 +183,17 @@ class Gate:
     return ok_all
 
   # ---------------------------------------------------------------- 3. one assembly, resting parts, load on joints
+  def _contact_area(self, a, b):
+    """Area where two parts meet: grid points within one step of both surfaces form a slab ~2 steps thick over it."""
+    A, B = self.parts[a], self.parts[b]; s = 0.001
+    lo = np.maximum(A.lo, B.lo) - 2 * s; hi = np.minimum(A.hi, B.hi) + 2 * s
+    if np.any(hi <= lo): return 0.0
+    ext = hi - lo; s = max(s, float((np.prod(ext) / 400000) ** (1 / 3)))
+    ax = [np.arange(lo[i], hi[i] + s / 2, s) for i in range(3)]
+    g = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)
+    n = int(np.count_nonzero((np.abs(A.sdf(g)) <= s) & (np.abs(B.sdf(g)) <= s)))
+    return n * s ** 3 / (2 * s)
+
   def cords(self):
     """A cord, rope or fibre is limp: it cannot stand out straight in the air. A straight cord must be carried along
     its length (lying on something, or tied at both ends and pulled taut): no end may reach more than 10 cm past the
@@ -172,9 +214,23 @@ class Gate:
 
   def assembly(self):
     loose = {p['id'] for p in self.D.get('parts', []) if p.get('loose')}
+    # a loose part (water in a jar, a stone in a pile) is free, not weightless: it still lies on something or the ground
+    held = {p for p in self.parts if p not in loose or self.parts[p].lo[2] <= TOL + 1e-6}
+    grew = True
+    while grew:   # two loose things touching only each other still lie on nothing
+      grew = False
+      for p in loose:
+        if p in self.parts and p not in held and any(a == p and b in held for a, b in self.touch): held.add(p); grew = True
+    adrift = [p for p in loose if p in self.parts and p not in held]
+    if adrift: self.add('assembly', False, 'loose parts lying on nothing: %s' % ', '.join(sorted(adrift)))
     pids = [p for p in self.parts if p not in loose]
     self.ground = [p for p in pids if self.parts[p].lo[2] <= TOL + 1e-6]
     mount = self.D.get('mount', 'ground')
+    if mount in ('hang', 'wall'):   # held from above or from a wall: by a named fixing, which is the 'ground' its load runs to
+      hf = self.D.get('hangs_from') or {}
+      if hf.get('part') not in self.parts:
+        return self.add('support', False, 'mounted (%s) but names nothing it hangs from (hangs_from: a hook, peg or nail part and its fixing)' % mount)
+      self.ground = [hf['part']]
     if mount == 'ground' and not self.ground:
       return self.add('support', False, 'nothing touches the ground (lowest part at %.3f m)' % min(self.parts[p].lo[2] for p in pids))
     jpairs = {}
@@ -210,10 +266,20 @@ class Gate:
         seen2.add(q); stack.extend(a2[q] - seen2)
       falls = sum(self.part_kg[p] for p in pids if p not in seen2)
       for j in js:
-        load = j.get('load_N') or 2 * g * falls / len(js)
+        load = max(j.get('load_N') or 0.0, 2 * g * falls / len(js))   # a declared load may add margin, never lift weight off
         f = j.get('fastener') or {}; k = j['kind']; cap = None
         if k in ('pin', 'bolt', 'rivet', 'peg', 'hinge') and f.get('material'):
           fm = M.get(f['material']); cap = (fm['shear'] or 0) * math.pi * (f['d_m'] / 2) ** 2 * f.get('count', 1)
+        elif k in ('glue', 'solder', 'fused') and falls > 0:   # a bond: the binder's (or the one stuff's) shear over the contact
+          a_, b_ = tuple(pair); fm = M.get(f.get('material') or self.mat[a_]['name']) if k != 'fused' else self.mat[a_]
+          paint = any(self.parts[x].spec.get('role') in ('coating', 'film', 'pigment') for x in (a_, b_)) and any(w in (fm['name'] or '') for w in PAINT_BINDERS)
+          if paint: continue   # a paint coat holds only itself
+          if k != 'fused' and self.D.get('mount', 'ground') != 'inside' and (fm['melts_C'] or 999) < SUN_C:
+            ok &= self.add('joint_load', False, '%s: %s softens at %.0f C and a surface in the sun reaches %d C: it cannot carry %.0f N outdoors'
+                           % (j.get('id', '?'), fm['name'], fm['melts_C'], SUN_C, load)); continue
+          if not fm['shear']:
+            ok &= self.add('joint_load', False, '%s: %s has no known strength: it cannot be trusted with %.0f N' % (j.get('id', '?'), fm['name'], load)); continue
+          cap = fm['shear'] * self._contact_area(a_, b_)
         elif k == 'lash' and f.get('material'):
           fm = M.get(f['material']); cap = 0.5 * (fm['strength'] or 0) * math.pi * (f['d_m'] / 2) ** 2 * 2 * f.get('wraps', 6)   # friction-held wraps: half the cord's strength each leg
         if cap is not None and load > 0:
@@ -222,6 +288,18 @@ class Gate:
 
   def stands(self):
     mount = self.D.get('mount', 'ground')
+    if mount in ('hang', 'wall'):
+      hf = self.D.get('hangs_from') or {}; f = hf.get('fastener') or {}; W = 2 * M.G_VEYRA * self.total_kg
+      if not (f.get('material') and f.get('d_m')): return self.add('stands', False, 'hangs_from %s has no fixing (material, d_m)' % hf.get('part'))
+      fm = M.get(f['material']); n = f.get('count', 1); cap = (fm['shear'] or 0) * math.pi * (f['d_m'] / 2) ** 2 * n
+      ok = self.add('stands', cap >= W, 'hung on %d %s fixing(s) %.0f mm: holds %.0f N, the whole thing pulls %.0f N (x2)' % (n, fm['name'], f['d_m'] * 1000, cap, W))
+      at = np.asarray(hf.get('at', self.parts[hf['part']].mid), float)
+      if mount == 'hang':   # a hung thing swings until its centre of mass is under the point: it must already be
+        ok &= self.add('stands', self.com[2] < at[2] and float(np.linalg.norm(self.com[:2] - at[:2])) <= 0.02,
+                       'hangs with its centre of mass %.0f mm below and %.0f mm beside the hook' % ((at[2] - self.com[2]) * 1000, 1000 * float(np.linalg.norm(self.com[:2] - at[:2]))))
+      elif n < 2:   # on a wall the weight's lever turns it about one fixing: two or more hold it square
+        ok &= self.add('stands', False, 'on a wall with one fixing it swings round it: needs two or more')
+      return ok
     if mount != 'ground': return self.add('stands', True, 'mounted (%s): no standing test' % mount)
     pts = []
     for p in self.ground:
@@ -305,7 +383,10 @@ class Gate:
       if not self._linked(x, y, True): ok &= self.add('circuit', False, '%s: open circuit between %s and %s (not touching, no conducting joint)' % (nid, x, y))
     R = 0.0; Rint = 0.0; emf = 0.0
     for p in path:
-      m = self.mat[p]; P = self.parts[p]; L, A = S.length_and_area(P.kind, P.d); L = P.spec.get('length_m', L)
+      m = self.mat[p]; P = self.parts[p]; L, A = S.length_and_area(P.kind, P.d)
+      if P.spec.get('length_m', L) < L - 1e-6:   # a length may say the wire runs on off the build (a line), never that it is shorter than built
+        ok &= self.add('circuit', False, '%s: %s says %.3f m of wire but %.3f m is built' % (nid, p, P.spec['length_m'], L))
+      L = max(L, P.spec.get('length_m', L))
       if p in cell_parts: continue
       if (m['sigma'] or 0) < 1e2:
         ok &= self.add('circuit', False, '%s: %s (%s) does not conduct' % (nid, p, m['name'])); continue
@@ -325,7 +406,9 @@ class Gate:
       Rint += gap_m / (el['sigma'] * area)
       self.add('cell', e > 0, '%s: %s|%s|%s cell %.2f V (engine electrode potentials), %.2f ohm inside' % (nid, an['name'], el['name'], ca['name'], e, gap_m / (el['sigma'] * area)))
     if net.get('return') == 'earth':
-      R += net.get('earth_ohm', 25.0)
+      eo = net.get('earth_ohm', 25.0)
+      if eo < MIN_EARTH_OHM: ok &= self.add('circuit', False, '%s: earth return %.1f ohm is below what one plate in the ground gives (>= %.0f ohm)' % (nid, eo, MIN_EARTH_OHM))
+      R += max(eo, MIN_EARTH_OHM)
       ep = [p for p in path if self.parts[p].spec.get('earth')]
       if not ep or not any(self.parts[p].lo[2] <= TOL + 1e-6 and (self.mat[p]['sigma'] or 0) > 1e2 for p in ep):
         ok &= self.add('circuit', False, '%s: an earth return needs a conducting plate set in the ground' % nid)
@@ -340,11 +423,15 @@ class Gate:
       C, K, Aa = self.parts[dr['coil']], self.parts[dr['core']], self.parts[dr['armature']]
       g0, err, _ = S.gap(K, Aa); gap_m = max(1e-4, g0 + err); N = S.coil_turns(C.d); area = math.pi * K.d.get('r', 0.005) ** 2
       iron_len = float(np.max(K.hi - K.lo) + np.max(Aa.hi - Aa.lo))   # core + armature: the iron part of the loop
-      F = EC.electromagnet(N, I, iron_len, gap_m, area)['pull_N']; need = self.part_kg[dr['armature']] * M.G_VEYRA * dr.get('lever', 1.0)
+      F = EC.electromagnet(N, I, iron_len, gap_m, area)['pull_N']; lever = dr.get('lever', 1.0)
+      if not LEVER_RANGE[0] <= lever <= LEVER_RANGE[1]:
+        ok &= self.add('magnet', False, '%s: armature lever %.3g is outside what a relay can have (%.2f-%.0f)' % (nid, lever, *LEVER_RANGE)); lever = min(max(lever, LEVER_RANGE[0]), LEVER_RANGE[1])
+      need = self.part_kg[dr['armature']] * M.G_VEYRA * lever
       self.computed[nid + '.pull_N'] = F
       if self.mat[dr['core']]['name'] not in ('iron', 'steel', 'lodestone'): ok &= self.add('magnet', False, '%s: core %s is not iron' % (nid, self.mat[dr['core']]['name']))
       ok &= self.add('magnet', F >= need, '%s: %d turns x %.3f A pull %.2f N across %.1f mm; the armature needs %.2f N' % (nid, N, I, F, gap_m * 1000, need))
-      net.setdefault('detect_A', (iron_len / 2000.0 + gap_m) / N * math.sqrt(2 * need * 4e-7 * math.pi / area) / (4e-7 * math.pi))
+      need_A = (iron_len / 2000.0 + gap_m) / N * math.sqrt(2 * need * 4e-7 * math.pi / area) / (4e-7 * math.pi)
+      net = dict(net, detect_A=max(net.get('detect_A') or 0.0, need_A))   # a declared threshold may be stricter, never looser
     if net.get('detect_A'):       # how far the line could run before the far end stops hearing it
       line = [p for p in path if self.parts[p].spec.get('line')]
       if line:
@@ -458,9 +545,28 @@ class Gate:
     self.computed['logic.rows'] = len(rows)
     return ok
 
+  def _site(self, net, own_top=None):
+    """Heights a signal design states about where it stands: the ground under it (stands_on_m) and the far end's eye
+    (observer_h_m) or mast (far_mast_m). Ground height comes from the place: a flat place gives 0, a hill place at most
+    300 m of local relief (hill country; not yet read from the world map). A watcher is a person (2 m at most); a far
+    mast is a twin of this one (no taller than what is built here)."""
+    nid = net.get('id', net['kind']); ok = True
+    site = self.D.get('site') or {}; pl = next((q for q in M._OI.get('places', []) if q['id'] == site.get('place')), None)
+    hmax = 0.0 if pl is None or pl.get('flat') else 300.0
+    if net.get('stands_on_m', 0.0) > hmax:
+      ok &= self.add('site', False, '%s: stands %.0f m up, but %s gives at most %.0f m of ground (flat place, no place, or over hill relief)'
+                     % (nid, net['stands_on_m'], site.get('place') or 'no site', hmax))
+    if net.get('observer_h_m', 1.6) > 2.0: ok &= self.add('site', False, '%s: the watcher\'s eye at %.1f m is no person standing' % (nid, net['observer_h_m']))
+    if own_top is not None and net.get('far_mast_m', own_top) > own_top + 1e-6:
+      ok &= self.add('site', False, '%s: the far mast %.1f m is taller than this station builds (%.1f m)' % (nid, net['far_mast_m'], own_top))
+    return ok
+
   def sight(self, net):
     """Fire, smoke or light signals seen across the planet's curve: horizon reach sqrt(2 R h) for both ends."""
-    nid = net.get('id', 'sight'); P = self.parts[net['path'][0]]; h = float(P.hi[2]) + net.get('stands_on_m', 0.0)
+    nid = net.get('id', 'sight'); src = net['path'][0]; P = self.parts[src]; h = float(P.hi[2]) + net.get('stands_on_m', 0.0)
+    m = self.mat[src]; self._site(net)
+    if not ((m['fuel_MJ'] and not m['metal']) or P.spec.get('role') in ('fuel', 'flame', 'lamp')):
+      return self.add('signal', False, '%s: %s (%s) neither burns nor shines: a fire or light signal needs fuel or a lamp' % (nid, src, m['name']))
     ho = net.get('observer_h_m', 1.6); R = M.R_VEYRA
     reach = math.sqrt(2 * R * h) + math.sqrt(2 * R * ho)
     self.computed[nid + '.reach_km'] = reach / 1000
@@ -471,10 +577,13 @@ class Gate:
     Earth's sun), so its intensity is E_sun x area x reflectance / beam solid angle; it is seen while its light at the
     eye beats a point the eye can find in daylight (Venus at her brightest, 1.75e-4 lux), dimmed by clean air
     (0.0116 /km), and while both ends are above each other's horizon on Veyra's curve."""
-    nid = net.get('id', 'flash'); mid = net['mirror']; P = self.parts[mid]; m = self.mat[mid]
+    nid = net.get('id', 'flash'); mid = net['mirror']; P = self.parts[mid]; m = self.mat[mid]; self._site(net)
     if not m['metal'] or not m['f0_rgb'] or P.spec.get('finish') != 'polished':
       return self.add('flash', False, '%s: %s is not a polished metal: it throws no beam' % (nid, m['name']))
-    rho = sum(m['f0_rgb']) / 3; r = P.d.get('r', 0.0); A = math.pi * r * r
+    rho = sum(m['f0_rgb']) / 3
+    if P.kind in ('box',): ext = np.sort([P.d['x'], P.d['y'], P.d['z']]); A = float(ext[1] * ext[2]); r = math.sqrt(A / math.pi)
+    else: r = P.d.get('r', 0.0); A = math.pi * r * r
+    if A <= 0: return self.add('flash', False, '%s: mirror %s (%s) has no flat face to throw the sun' % (nid, mid, P.kind))
     E_sun = 1.0e5; half = math.radians(0.53) / 2; omega = math.pi * half ** 2
     I = E_sun * A * rho / omega; beta = 0.0116e-3; thr = 1.75e-4
     d = math.sqrt(I / thr)
@@ -578,6 +687,7 @@ class Gate:
     G = 1.64; Pth = 1e-9
     dfree = lam / (4 * math.pi) * G * math.sqrt(Prad / Pth) if Prad > 0 else 0.0
     h = float(hi[2]) + net.get('stands_on_m', 0.0); ho = net.get('far_mast_m', h); Re = 4 / 3 * M.R_VEYRA
+    self._site(net, own_top=h)
     hor = math.sqrt(2 * Re * h) + math.sqrt(2 * Re * ho); reach = min(dfree, hor)
     self.computed.update({nid + '.f_MHz': f / 1e6, nid + '.gap_kV': Vb / 1e3, nid + '.sparks_per_s': rate,
                           nid + '.power_mW': Prad * 1e3, nid + '.reach_km': reach / 1000})
@@ -617,8 +727,8 @@ class Gate:
     if not guys: return self.add('span', False, '%s: a mast at the end of a line needs guys pulling back' % nid)
     down = 0.0
     for gid, u, back in guys:
-      T = H / share; P = self.parts[gid]; m = self.mat[gid]; tw = P.spec.get('twisted')
-      eff = P.spec.get('efficiency') or (0.08 if not tw else 0.45 if tw == 'spun' else 0.25)
+      T = H / share; P = self.parts[gid]; m = self.mat[gid]
+      eff = cord_eff(P, gid, self.add)
       cap = (m['strength'] or 0) * (eff if m['kind'] in ('fibre', 'plant', 'animal') else 1.0) * (0.5 if m['kind'] in ('fibre', 'plant', 'animal') else 1.0) * math.pi * P.d['r'] ** 2
       down += T * -u[2]
       ok &= self.add('span', cap >= 2 * T, '%s: guy %s (%s) takes %.0f N, holds %.0f N' % (nid, gid, m['name'], T, cap))
@@ -675,15 +785,25 @@ class Gate:
             else 'wood')
       encl = any(self.parts[v].kind == 'tube' and self.parts[v].spec.get('role') not in ('pipe', 'coating')
                  and (self._linked(v, f0) or self._linked(v + '_floor', f0)) for v in self.parts if v != f0)
-      forced = any(P.spec.get('role') in ('bellows', 'blower', 'tuyere') for P in self.parts.values())
+      # forced air: a bellows or blower that can be worked (it moves) and blows into the fire's enclosure, straight or
+      # through a tuyere pipe. A part merely named 'bellows' blows nothing.
+      encl_ids = [v for v in self.parts if v != f0 and self.parts[v].kind == 'tube' and self.parts[v].spec.get('role') not in ('pipe', 'coating')
+                  and (self._linked(v, f0) or self._linked(v + '_floor', f0))]
+      tuyeres = [t for t, P in self.parts.items() if P.spec.get('role') == 'tuyere' and any(self._linked(t, v) for v in encl_ids)]
+      moving = {mv.get('part') for mv in self.D.get('moves', [])}
+      forced = any(P.spec.get('role') in FORCED_AIR and pid in moving and any(self._linked(pid, v) for v in encl_ids + tuyeres)
+                   for pid, P in self.parts.items())
+      named = [pid for pid, P in self.parts.items() if P.spec.get('role') in FORCED_AIR + ('tuyere',)]
+      if named and not forced and encl:
+        self.add('fire', False, 'parts named for forced air (%s) do not blow into the fire (a bellows must move and reach the enclosure or its tuyere)' % ', '.join(named))
       FS = M.FIRE_SETUPS; key = fk + ('|enclosed' if encl else '|open') + ('|forced' if forced and encl else '')
       t = FS.get(key) or FS.get(fk + '|open')
       if t: self.computed['fire_C'] = t
     cords = [p for p, P in self.parts.items() if P.kind in ('rod_path', 'coil') and self.mat[p]['kind'] in ('fibre', 'plant', 'animal')]
     if cords:   # breaking force of a cord: fibre strength x packing 0.5 x spinning efficiency (0.45 spun, 0.25 other twisted,
       # 0.08 an untwisted bundle; Hearle 1969), the engine's own formula; the part says whether it is twisted
-      c = cords[0]; P = self.parts[c]; tw = P.spec.get('twisted')
-      eff = P.spec.get('efficiency') or (0.08 if not tw else 0.45 if tw == 'spun' else 0.25)
+      c = cords[0]; P = self.parts[c]
+      eff = cord_eff(P, c, self.add)
       self.computed['cord_N'] = (self.mat[c]['strength'] or 0) * eff * 0.5 * math.pi * P.d.get('r', P.d.get('r_wire', 0)) ** 2
 
   # ---------------------------------------------------------------- 5. claims
@@ -705,7 +825,9 @@ class Gate:
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
             'span': self.span, 'flash': self.flash, 'radio': self.radio}.get(net['kind'])
       if fn is None: self.add('net', False, 'net kind %s has no physics here yet' % net['kind'])
-      else: fn(net)
+      else:
+        try: fn(net)
+        except KeyError as e: self.add('net', False, '%s: names %s, which is not built or not given' % (net.get('id', net['kind']), e))
     self.logic(); self.capacities(); self.claims()
     return self.result()
 
