@@ -34,7 +34,8 @@ for b in ${BODIES:?set BODIES=\"name=path.glb ...\"}; do bn=${b%%=*}; bg=${b#*=}
     grep -q '^WEAR_DONE' $o/make.log || echo "MAKE FAIL $bn $id"
     grep -E '^WEAR ' $o/make.log | cut -c1-240 || true
     [ -f $o/${id}_bl.glb ] || continue
-    python3 $Q/low_spec.py $o/${id}_bl.glb > /dev/null || true
+    python3 $Q/low_spec.py $o/${id}_bl.glb $o/${id}_worn_bl.glb $o/${id}_idle_posed.glb > /dev/null 2>&1 || true   # the worn + idle-posed copies feed world_rules and the photo shot: same low specular
+    python3 $Q/glb_audit.py $o/${id}_bl.glb --json $o/audit.json | grep -v '^glb_audit:' || true   # shared material audit (qa/glb_audit.py) on the shipped garment
     [ $CA = 1 ] || $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $MOTION > $o/world.log 2>&1 || true   # capes: judged by their cloth simulation over every clip
     if [ $PHOTO = 1 ] && [ -f $o/${id}_idle_posed.glb ]; then
       UPMASK=1 CAM_ELEV=${WEAR_ELEV:-6} $BL $Q/prop_shot.py -- $o/${id}_idle_posed.glb $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
@@ -110,7 +111,7 @@ for it in cat['items']:
     v['patches'] = 'PASS'   # scans pass qa/patches.py at fetch time (materials pipeline); garment textures are those scans
     json.dump(v, open(o + '/verdict.json', 'w'), indent=1)
     r = subprocess.run(['python3', Q + '/use_gate.py', o + '/%s_bl.glb' % it['id'], '--verdict', o + '/verdict.json', '--json', o + '/use_gate.json'], capture_output=True, text=True)
-    print(r.stdout.strip()[:300]); summary[key] = {'clip_gate': w.get('verdict'), 'gates': w.get('gates'), 'cover_min': w.get('cover_min'), 'use_gate': load(o + '/use_gate.json').get('verdict'), 'world_garment': v.get('world_garment'), 'world_body': v.get('world_body')}
+    print(r.stdout.strip()[:300]); summary[key] = {'clip_gate': w.get('verdict'), 'gates': w.get('gates'), 'cover_min': w.get('cover_min'), 'use_gate': load(o + '/use_gate.json').get('verdict'), 'world_garment': v.get('world_garment'), 'world_body': v.get('world_body'), 'glb_audit': next(iter(load(o + '/audit.json').values()), {}).get('verdict')}
 json.dump(summary, open(R + '/summary.json', 'w'), indent=1)
 PY
 echo WEAR_RUN_DONE

@@ -71,6 +71,7 @@ while read id c size tris; do
   # settle/stable 12 Dec); its used pose goes into tw.use_pose (vehicles/rest_pose.py)
   if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb > $d/rest.log 2>&1 || echo "REST FAIL $id $c"; fi
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null || { echo "PACK FAIL $id $c"; continue; }
+  [ -f $d/movers.json ] && python3 $(dirname $P)/vehicles/panel_check.py $d/movers.json $d/fit/$id.glb $d/fit/panels.json || true   # hinged panels kept as nodes
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
   # boats are photographed afloat at their empty draft (fit_vehicle's function.draft_empty_m)
   WL=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(f.get('draft_empty_m') or '') if f.get('how')=='floats' else print('')" $d/fit/fit.json 2>/dev/null || true)
@@ -245,6 +246,8 @@ for it in json.load(open(R + '/items.json'))['props']:
              'world': (json.load(open(d + '/fit/world.json')).get('verdict') if os.path.exists(d + '/fit/world.json') else None)}
     mj_ = '%s/props/%s/raw_%d.motion.json' % (R, it['id'], c)   # 60 fps motion check of the moving parts (vehicles/motion_check.py, in craft)
     if os.path.exists(mj_): mo_ = json.load(open(mj_)); gates['motion'] = mo_['verdict']; issues += ['motion: ' + i for i in mo_.get('issues', [])]
+    pj_ = '%s/props/%s/c%d/fit/panels.json' % (R, it['id'], c)   # opening panels survived packing (vehicles/panel_check.py)
+    if os.path.exists(pj_): pa_ = json.load(open(pj_)); gates['panels'] = pa_['verdict']; issues += ['panels: ' + i for i in pa_.get('issues', [])]
     if gates['world'] not in (None, 'PASS'): issues += ['world %s: %s' % (k_, '; '.join(r_.get('issues', [])) or r_['verdict']) for k_, r_ in json.load(open(d + '/fit/world.json')).get('rules', {}).items() if r_.get('verdict') != 'PASS']
     if inv:
       gates['photo'] = 'PASS' if cro and not cis else 'FAIL'   # materials vs real close-up photos

@@ -15,6 +15,7 @@
   "era8_orbital_station": "white thermal-control paint and white radiators: they must reflect sunlight to stay cool (space)",
   "era7_moon_lander": "white paint + bare aluminium alloy frame (space)",
   "era7_relay_satellite": "white radiators + bare alloy bus (space)",
-  "era7_moon_rover": "bare aluminium alloy wire wheels and chassis (space)"
+  "era7_moon_rover": "bare aluminium alloy wire wheels and chassis (space)",
+  "v2_salt_shore_rolami": "bone shaft fills most of the atlas (build)"
  }
 }

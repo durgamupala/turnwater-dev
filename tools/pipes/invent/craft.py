@@ -484,6 +484,7 @@ if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bi
 elif F.get('forms') == 'highward':   # Highward sky-city (highward/forms.py) reuses the vehicle part helpers, not their dispatch
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; _vs = open(VEH).read(); exec(_vs[:_vs.rfind("\n{'travois'")])
   exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'forms.py')).read())
+  if MOVERS: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # sliding doors etc. at 60 fps, as for vehicles
 elif F['form'] == 'tower':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; tower()
 elif F['form'] == 'carved':
@@ -586,6 +587,14 @@ for o in parts:
 if os.environ.get('CRAFT_DUMP'):   # every part's box + material before the join (debugging overlaps the gates report on the joined mesh)
   json.dump([{'name': o.name, 'mat': o.data.materials[0].name if o.data.materials else None, 'lo': [round(min((o.matrix_world @ v.co)[k] for v in o.data.vertices), 3) for k in range(3)],
               'hi': [round(max((o.matrix_world @ v.co)[k] for v in o.data.vertices), 3) for k in range(3)]} for o in parts if o.type == 'MESH' and len(o.data.vertices)], open(os.environ['CRAFT_DUMP'], 'w'))
+if os.environ.get('CRAFT_GAPS'):   # every part's nearest distance to any other part (finds loose / floating parts)
+  from mathutils.bvhtree import BVHTree as _GB
+  _ms = [o for o in parts if o.type == 'MESH' and len(o.data.polygons)]
+  _bv = [_GB.FromPolygons([o.matrix_world @ v.co for v in o.data.vertices], [p_.vertices[:] for p_ in o.data.polygons]) for o in _ms]
+  for i_, o in enumerate(_ms):
+    V_ = [o.matrix_world @ v.co for v in o.data.vertices][::max(1, len(o.data.vertices) // 300)]
+    g_ = min(min((b_.find_nearest(v_)[1] or 9) for v_ in V_) for j_, b_ in enumerate(_bv) if j_ != i_) if len(_ms) > 1 else 0
+    if g_ > 0.003: print('CRAFT_GAP %s %s %.3f m  z %.2f..%.2f' % (o.name, o.data.materials[0].name if o.data.materials else '', g_, min(v.z for v in V_), max(v.z for v in V_)))
 CLEAR = [o for o in parts if o.data.materials and o.data.materials[0].get('tw_clear')]
 parts[:] = [o for o in parts if o not in CLEAR]
 # kept parts (every material flagged tw_keep: real scanned plants with alpha leaf cards from assets/scatter_bl) keep their
@@ -788,7 +797,7 @@ if DOORS:   # split every opening panel back out of the baked mesh: own node, sa
   for o in bpy.context.scene.objects:
     if o.type == 'MESH' and o.data.attributes.get('tw_mv') is not None: o.data.attributes.remove(o.data.attributes['tw_mv'])
   json.dump([{'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'door', 'pivot': [round(float(x), 5) for x in m_['pivot']], 'axis': [round(float(x), 5) for x in m_['axis']],
-              'open_deg': m_['open_deg'], 'rest': m_.get('rest', 'shut')} for m_ in DOORS], open(OUT[:-4] + '.movers.json', 'w'), indent=1)
+              'open_deg': m_['open_deg'], 'rest': m_.get('rest', 'shut'), 'slide': [round(float(x), 5) for x in m_['slide']] if m_.get('slide') else None} for m_ in DOORS], open(OUT[:-4] + '.movers.json', 'w'), indent=1)
   print('CRAFT_DOORS', len(DOORS), ' '.join(m_['name'] for m_ in DOORS))
 elif ob.data.attributes.get('tw_mv') is not None: ob.data.attributes.remove(ob.data.attributes['tw_mv'])
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)
