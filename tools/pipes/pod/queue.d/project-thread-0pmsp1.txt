@@ -5,3 +5,4 @@ dev2c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2c bow_drill,h
 dev2d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2d hide_scraper,mantel_clock,game_console,desk_telephone,spanner,pocket_watch,tape_measure
 dev2a2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2a2 hunting_spear,claw_hammer,valve_radio,throwing_stick,camera,fire_extinguisher,pocket_compass
 dev2e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2e stone_adze,fish_leister,spear_thrower,sewing_kit,bone_flute,frame_drum,rawhide_rattle
+dev2f: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2f antler_hoe

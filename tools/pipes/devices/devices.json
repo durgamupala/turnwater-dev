@@ -676,6 +676,34 @@
    ]
   },
   {
+   "id": "antler_hoe",
+   "recipe": "antler_hoe",
+   "name": "antler hoe with ash handle",
+   "era": "II",
+   "photo_query": "antler hoe | antler mattock | neolithic antler pick",
+   "not": [
+    "a metal hoe",
+    "a garden hoe"
+   ],
+   "not_title": [
+    "logo",
+    "drawing"
+   ],
+   "control": "wooden_axe",
+   "density": 800,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.4",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "dig"
+   ]
+  },
+  {
    "id": "desk_telephone",
    "recipe": "desk_telephone",
    "name": "rotary desk telephone",

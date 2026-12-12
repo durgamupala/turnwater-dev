@@ -1705,6 +1705,12 @@
      "toothpaste"
     ]
    }
+  },
+  "hoe": {
+   "uses": [
+    "hold",
+    "dig"
+   ]
   }
  },
  "brands": [
