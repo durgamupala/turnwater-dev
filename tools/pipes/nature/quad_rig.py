@@ -33,13 +33,18 @@ if len(ms) > 1: bpy.ops.object.join()
 body = bpy.context.view_layer.objects.active; body.name = ID + '_mesh'
 # a rest-pose mesh this script already exported (STATIC_FROM re-rigs) carries what was done to it: never twice
 _done = set(str(body.get('tw_done', body.data.get('tw_done', ''))).split(',')) if body.get('tw_done') or body.data.get('tw_done') else set()
-if os.environ.get('QR_STATIC') == '1': _done.add('soften')   # run.sh STATIC_FROM: older rest meshes were softened already (re-rigs smoothed twice: deer legs -7%)
+if os.environ.get('QR_STATIC') == '1' and os.environ.get('QR_RESOFTEN', '1') != '1': _done.add('soften')   # (skipping the 2nd pass on p39 rest meshes left them lumpy: 4 of 6 failed solids, ox lay 10 cm into the ground; the shins are protected instead)
 if (S.get('src') or {}).get('gen') == 'image' and S.get('soften', True) and 'soften' not in _done:
   # image-to-3D sculpts fur as hard paper-like clumps that catch the sun on every fold (boar, p39 11 Dec): weld the UV
   # seam splits, then a volume-preserving Laplacian pass; the texture keeps the hair detail
   w_ = body.modifiers.new('w', 'WELD'); w_.merge_threshold = 0.002; bpy.ops.object.modifier_apply(modifier='w')
-  m_ = body.modifiers.new('s', 'LAPLACIANSMOOTH'); m_.lambda_factor = 0.8; m_.iterations = 4; m_.use_volume_preserve = True
-  bpy.ops.object.modifier_apply(modifier='s')
+  # shins and cannons are thin cylinders that Laplacian smoothing shrinks most (deer legs read too thin, owner 12 Dec):
+  # no smoothing below 10% of the height (cannons, pasterns), full above 18% (25% thickened forearms and hocks enough to meet in a goat trot and a boar's graze)
+  _zs = np.array([v_.co.z for v_ in body.data.vertices]); _z0, _hz = float(_zs.min()), float(np.ptp(_zs)) or 1.0
+  _vg = body.vertex_groups.new(name='soften')
+  for _i, _z in enumerate(_zs): _vg.add([_i], float(np.clip(((_z - _z0) / _hz - 0.10) / 0.08, 0, 1)), 'REPLACE')
+  m_ = body.modifiers.new('s', 'LAPLACIANSMOOTH'); m_.lambda_factor = 0.8; m_.iterations = 4; m_.use_volume_preserve = True; m_.vertex_group = 'soften'
+  bpy.ops.object.modifier_apply(modifier='s'); body.vertex_groups.remove(body.vertex_groups['soften'])
 for o in list(sc.objects):
   if o != body: bpy.data.objects.remove(o, do_unlink=True)
 def V(o=None):
@@ -443,7 +448,7 @@ for g_, G in GAITS.items():
       # flare brought the hind hoof back inward at touchdown, through the planted foreleg, deer 3.9 cm, 11 Dec)
       if g_ == 'gallop' and k_[0] == 'H': xs = max(xs, float(os.environ.get('QR_HW', 0.75)) * min(1.0, st_ / max(1e-6, 0.6 * LEG)))
       # trot: the swinging hind shin brushed the other thigh (boar 2.4 cm); hind feet keep some extra track width
-      if g_ == 'trot' and k_[0] == 'H': xs = max(xs, 0.3)
+      if g_ == 'trot' and k_[0] == 'H': xs = max(xs, float(os.environ.get('QR_TW', 0.6)))   # 0.3 and 0.4: goat fore and hind shins met in the trot once the shins kept their girth (12 Dec)
       tg[k_].location = (a0.x * (1 + xs) + math.copysign(0.03 * LEG * max(0.0, xs), a0.x), a0.y + y_, z_)
       # roll: grows over the back half of stance (foot behind the hip), carried through lift-off, gone by mid-swing
       RO_ = float(os.environ.get('QR_ROLL', 0.6)); th_end = RO_ * math.atan2(st_ / 2, HH)
@@ -477,7 +482,7 @@ def fore_lower(tilt):
   # trunk tips nose-down about the hips and the front feet step 0-25% of a leg forward, 0-30% wider
   PB['pelvis'].rotation_euler = (sx('pelvis') * tilt, 0, 0); k = tilt / 0.42
   for k_, t_ in tg.items():
-    if k_[0] == 'F': a0 = rest_ank[k_]; t_.location = (a0.x * (1 + 0.3 * k), a0.y - 0.25 * LEG * k, a0.z)
+    if k_[0] == 'F': a0 = rest_ank[k_]; t_.location = (a0.x * (1 + float(B.get('graze_fore_out', 0.3)) * k), a0.y - 0.25 * LEG * k, a0.z)   # short-necked boars root between wider-set forelegs
 def solve_pitch(z_goal, pre=lambda: None, pmax=1.8):
   # head-chain pitch that puts the snout tip at z_goal (bisection on the real pose); when the neck alone cannot reach
   # (wolves, short-necked scans) the chest comes down too: forelegs bend and the trunk tips nose-down, as real animals do
@@ -498,7 +503,7 @@ if os.environ.get('QR_DEBUG2'):
     reset(); head_chain(pp); print('QRD2', pp, round(snout_z(), 3), [(n_, round(float(arm.bones[n_].matrix_local.col[0].x), 2), round(float(arm.bones[n_].matrix_local.col[1].z), 2)) for n_ in ('spine_%d' % (ns - 1), 'neck', 'head')])
   reset()
 FEED = float(B.get('feed_m', 0.04 * H)); dn, dn_tilt = solve_pitch(FEED); notes['graze_pose'] = {'pitch_rad': round(dn, 3), 'chest_tilt_rad': round(dn_tilt, 3)}
-still_clip('graze', 4.0, lambda u: (fore_lower(dn_tilt), head_chain(dn * (0.9 + 0.1 * math.sin(2 * math.pi * 2 * u)), 0.08 * math.sin(2 * math.pi * u)), tail_wave(u, 0.08)))   # a 0.15 rad sweep put a short-necked boar's snout into its foreleg
+still_clip('graze', 4.0, lambda u: (fore_lower(dn_tilt), head_chain(dn * (0.9 + 0.1 * math.sin(2 * math.pi * 2 * u)), float(B.get('graze_yaw', 0.08)) * math.sin(2 * math.pi * u)), tail_wave(u, 0.08)))   # a 0.15 rad sweep put a short-necked boar's snout into its foreleg
 # ---- resting and species behaviours (asked for by the life/behaviour sim: lie_rest, ruminate, feed_tear, howl, stalk_walk)
 XC = B.get('extra_clips', [])
 belly = float(at((yS + yP) / 2)['z0']); drop = max(0.0, belly - 0.02 * H)   # lying: the belly comes down to the ground

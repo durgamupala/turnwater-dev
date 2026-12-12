@@ -1647,9 +1647,9 @@
     ],
     "coat": {
      "srgb": [
-      83,
-      53,
-      34
+      78,
+      56,
+      42
      ],
      "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
      "l_keep": 0.85
@@ -2201,7 +2201,9 @@
      ],
      "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
      "l_keep": 0.85
-    }
+    },
+    "graze_yaw": 0.03,
+    "graze_fore_out": 0.55
    },
    "uses": [
     "hunt",
