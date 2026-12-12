@@ -1272,9 +1272,10 @@ def nest(c, R, h, mat, n=34):
     tube(pts, rnd.uniform(0.0012, 0.0024), mat, taper=0.4, seg=4, wide=1.8, tall=0.45)
   heap((c[0], c[1], c[2]), R * 0.75, h * 0.25, mat, seg=14)   # matted fibre in the bottom of the bowl
 
-def socket(board, c, r, depth, top, notch_to=None, charred=True, notch_deg=50):
+def socket(board, c, r, depth, top, notch_to=None, charred=True, notch_deg=50, burn=0.0035):
   """a burned drill socket in a hearth board (round, dished), with its V notch out to the board's edge (notch_to: the
-  edge's y) where the hot dust collects; charred: a black ring of burn round the rim"""
+  edge's y) where the hot dust collects; charred: a black ring of burn round the rim (burn: its thickness, and its
+  gap from the rim; a thin hand drill socket takes a finer ring that keeps clear of the spindle)"""
   bore(board, (c[0], c[1], top - depth), (c[0], c[1], top + 0.01), r)
   if notch_to is not None:
     h = math.tan(math.radians(notch_deg / 2)); d_ = notch_to - c[1]; L_ = abs(d_) + 0.004; s_ = 1 if d_ > 0 else -1
@@ -1284,11 +1285,11 @@ def socket(board, c, r, depth, top, notch_to=None, charred=True, notch_deg=50):
     for k in range(n_ + 1):
       a = 2 * math.pi * k / n_
       if notch_to is not None and abs(((a - (math.pi / 2 if notch_to > c[1] else -math.pi / 2)) + math.pi) % (2 * math.pi) - math.pi) < math.radians(notch_deg / 2 + 8): pts.append(None); continue
-      pts.append(V3((c[0] + math.cos(a) * (r + 0.004), c[1] + math.sin(a) * (r + 0.004), top + 0.0006)))
+      pts.append(V3((c[0] + math.cos(a) * (r + burn + 0.0005), c[1] + math.sin(a) * (r + burn + 0.0005), top + 0.0006)))
     run = []
     for p in pts + [None]:
       if p is None:
-        if len(run) > 2: tube(run, 0.0035, 'char', taper=0.0, seg=5, wide=1.4, tall=0.2)
+        if len(run) > 2: tube(run, burn, 'char', taper=0.0, seg=5, wide=1.4, tall=0.2)
         run = []
       else: run.append(p)
 
@@ -1448,7 +1449,58 @@ def fire_plough():
   print('WORKS_PLOUGH groove %.3f x %.3f x %.3f, tip r %.4f, stroke %.2f' % (g1 - g0, gw, gd, tr, S))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough}[F['form']]()
+_mat('stalk', None, 'bark_brown_02', 9.0, target=(0.30, 0.27, 0.19), contrast=0.45)   # a dry, peeled flower stalk: pale straw-grey
+_mat('cedar', None, 'rough_wood', 3.0, target=(0.22, 0.14, 0.095), contrast=0.8)       # a split of soft red cedar-like wood
+_mat('sinew', None, 'brown_leather', 10.0, target=(0.33, 0.25, 0.15), contrast=0.5)  # dried sinew: amber, a little translucent-looking
+
+def hand_drill():
+  """era I hand drill, set up and running (original design): a thin split of soft cedar-like wood lying on the ground,
+  one fresh socket and two older ones burned along it, each with its V notch to the edge; a long compound spindle
+  standing in the fresh socket: a straight, peeled flower stalk (light, so it spins up at once) with a short
+  foreshaft of the hearth's own soft wood seated in its pith and bound with sinew, its foot rubbed round into the
+  socket. Both palms roll the stalk back and forth between them, pressing down, and slide down it as they go; at the
+  bottom they jump back to the top and carry on. The black dust gathers on a curl of bark under the notch, a tinder
+  nest of shredded bark waits beside.
+  Rig (works/rig.py): the spindle is turned by the palms ('palms': no slip, so the rim moves with each palm, both
+  ways; the palms' height runs from 'top' down to 'low' through the clip); 'socket' declared, so the rig checks the
+  foot stays in it"""
+  rs, Ls = F['spindle_r'], F['spindle_l']; bl, bw, bt = F['board_l'], F['board_w'], F['board_t']; xs = F['socket_x']; edge = F['socket_edge_m']
+  sd = F['socket_depth']; z0 = bt - sd; rf = F['fore_r']; Lf = F['fore_l']; hw = F['hand_w']
+  yb = -edge + bw / 2
+  board = panel(V3((0, yb, bt / 2)), (bl, bw, bt), F.get('hearth_mat', 'cedar'), bevel=0.15)
+  rsock = rf + 0.0008
+  socket(board, (xs, 0), rsock, sd, bt, notch_to=-edge, notch_deg=F['notch_deg'], burn=0.0016)
+  for k, dx in enumerate((0.055, 0.11)):   # older sockets further along: one shallow, one burned right through to the ground
+    socket(board, (xs + dx, 0), rsock + 0.0006 * (k + 1), (0.006, bt + 0.002)[k], bt, notch_to=-edge, notch_deg=F['notch_deg'] + 6 * k, burn=0.0016)
+  # ember catch: a curl of dry bark under the notch's mouth, the black dust heaped on it and packed in the notch
+  panel(V3((xs, -edge - 0.026, 0.002)), (0.06, 0.045, 0.004), 'oak_log', yaw=rnd.uniform(-0.12, 0.12), bevel=0.3)
+  heap((xs, -edge - 0.01, 0.004), 0.009, 0.006, 'char_dust'); heap((xs, -edge + 0.0015, 0.0), 0.0035, min(bt - 0.001, 0.007), 'char_dust', seg=12)
+  nest((bl / 2 - 0.045, -edge - 0.07, 0.0), 0.04, 0.032, 'tinder')
+  # the spindle: foreshaft (a little thinner than the stalk, so it is the foot that wears, not the stalk) seated in the
+  # stalk's pith, the joint bound with sinew; the stalk's top end rounded off so it does not cut the palms
+  zt = z0 + Ls; zj = z0 + Lf
+  tube([V3((xs, 0, z0 + 0.0003 + k * (zj + 0.012 - z0) / 6)) for k in range(7)], rf, F.get('fore_mat', 'cedar'), taper=0.0, seg=12, wide=1.0, tall=1.0)
+  tube([V3((xs, 0, zj + k * (zt - zj) / 20)) for k in range(21)], rs, 'stalk', taper=0.06, seg=14, wide=1.0, tall=1.0)
+  for k, zz in enumerate((zj + 0.004, zj - 0.004)):   # two bands of sinew over the joint
+    tube([V3((xs + (rs + 0.0007) * math.cos(a_), (rs + 0.0007) * math.sin(a_), zz + 0.0035 * a_ / (2 * math.pi) * 0.9)) for a_ in [2 * math.pi * q / 16 * 3 for q in range(17)]],
+         0.0007, 'sinew', taper=0.0, seg=5, wide=1.0, tall=1.0)
+  # movers: the spindle (both palms roll it); the palms' run, from the top of the stalk down to a hand's width above
+  # the board (knuckles clear of it), is declared for the rig and for the people who hold it
+  ztop_p = zt - hw / 2 - 0.012; zlow_p = bt + F['bottom_clear_m'] + hw / 2
+  face = V3((xs, F['kneel_y'], 0.0))
+  mover('spindle', 'rotate', (0, 0, 1), (xs, 0, 0), [cyl_r((xs, 0, z0 - 0.0005), (xs, 0, bt + 0.0015), rsock - 0.0002), cyl_r((xs, 0, bt + 0.0015), (xs, 0, zt + 0.002), rs + 0.004)],
+        'drill', reach_from='drill', whole=True, journal_r=rf, rpm_work=F['rpm_work'],
+        tip=V3((xs, 0, z0 + 0.0003)), tip_r=rf, socket={'c': V3((xs, 0, z0)), 'r': rsock, 'notch': V3((xs, -edge, z0))},
+        palms={'top': V3((xs, 0, ztop_p)), 'low': V3((xs, 0, zlow_p)), 'face': face, 'r': rs, 'hand_w': hw})
+  feat('palms', 'control', V3((xs, 0, ztop_p)), reach_from='drill', tags=['spindle', 'palms'], does='flat palms either side of the stalk, rub them back and forth pressing down; when they reach the bottom, jump back to the top')
+  feat('foot_hold', 'control', V3((bl / 2 - 0.03, yb, bt)), reach_from='drill', tags=['hearth_board'], does='the left foot pins the far end of the board')
+  feat('ember', 'control', V3((xs, -edge - 0.01, 0.008)), reach_from='drill', tags=['ember', 'notch'], does='the dust packs the notch and smokes on its own when it is an ember: tip it into the tinder')
+  feat('tinder_nest', 'control', V3((bl / 2 - 0.045, -edge - 0.07, 0.03)), reach_from='drill', tags=['tinder'], does='fold the ember into it and blow')
+  USE.append(('drill', xs, F['kneel_y'], 0.0)); USE.append(('kneel', xs, F['kneel_y'], 0.0))
+  print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -1456,7 +1508,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600}
+       'rope': DENS.get('rope', 1000), 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

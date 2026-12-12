@@ -24,7 +24,7 @@ REPO = os.path.dirname(os.path.dirname(PIPES)); sys.path.insert(0, WORKS)
 import rig_math as RM
 ALL = ['era2_kick_wheel', 'era2_wattle_fence', 'era2_well_windlass', 'era3_forge_bellows', 'era4_post_mill',
        'era4_treadwheel_crane', 'era4_water_mill', 'era5_lift_pump', 'era4_steam_engine',
-       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough']
+       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill']
 MACHINES = [m for m in os.environ.get('TEST_MACHINES', ','.join(ALL)).split(',') if m]
 RES = os.environ.get('TEST_RES', '256'); JOBS = int(os.environ.get('TEST_JOBS', '2'))
 OUT = os.environ.get('TEST_OUT') or tempfile.mkdtemp(prefix='works_rig_'); os.makedirs(OUT, exist_ok=True)
@@ -252,6 +252,40 @@ class Couplings(unittest.TestCase):
       self.assertGreaterEqual(s_, sh['tip_r'] - 1e-3); self.assertLessEqual(s_, np.linalg.norm(b - a) - sh['tip_r'] + 1e-3)
     self.assertGreater(max(ss) - min(ss), 0.9 * sh['travel_m'])   # the whole stroke
 
+  def test_hand_drill_palms_roll_the_spindle_both_ways(self):
+    C = rigged('era1_hand_drill'); sp = C.MV['spindle']; pa = sp['palms']; r = pa['r']; ts = C.times('drill')
+    P = [C.pose('drill', t) for t in ts]; th = unwrap([turned(C, p[C.mnode['spindle']], 'spindle') for p in P])
+    pn = {}
+    for i, n in enumerate(C.j['nodes']):
+      tw = n.get('extras', {}).get('tw'); tw = json.loads(tw) if isinstance(tw, str) else tw
+      if isinstance(tw, dict) and 'palm' in tw: pn[tw['palm']] = i
+    self.assertEqual(set(pn), {'left', 'right'})
+    u = np.array(RM.unit(sp['axis_gltf'])); top, low = np.array(pa['top']), np.array(pa['low'])
+    at = lambda p, k: np.array(apply(p[pn[k]], C.rest[pn[k]][:3, 3]))   # a palm's centre, posed
+    e = at(P[0], 'left') - top; e = e - (e @ u) * u; e /= np.linalg.norm(e); tg = np.cross(u, e)   # the left palm's side, and the rim's way there
+    hs = []
+    for p, a in zip(P, th):
+      L, R = at(p, 'left'), at(p, 'right'); h = float((L - top) @ u); hs.append(h)
+      self.assertAlmostEqual(float((R - top) @ u), h, delta=1e-4)   # both palms at one height
+      sL = float((L - top) @ tg); sR = -float((R - top) @ tg)
+      self.assertAlmostEqual(sL, sR, delta=1e-4)   # they slide opposite ways, as far as each other
+      self.assertAlmostEqual(a * r, sL, delta=0.0015)   # and the rim moves with them: no slip, both ways
+      self.assertAlmostEqual(float((L - top) @ e), r, delta=1e-4); self.assertAlmostEqual(-float((R - top) @ e), r, delta=1e-4)   # on the stalk's surface
+      self.assertLessEqual(h, 1e-4); self.assertGreaterEqual(h, float((low - top) @ u) - 1e-4)   # within the run
+    self.assertGreater(max(th) / (2 * math.pi), 2.0); self.assertLess(min(th), 0.05)   # more than 2 turns a pass, and back again
+    k = min(range(len(hs)), key=lambda i: hs[i]); self.assertGreater(-hs[k], 0.9 * float(np.linalg.norm(top - low)))   # the palms work the whole way down
+    self.assertTrue(all(b_ <= a_ + 1e-4 for a_, b_ in zip(hs[:k], hs[1:k + 1])))   # never back up while they rub
+    self.assertLess(abs(th[-1] - th[0]), 1e-2); self.assertLess(abs(hs[-1] - hs[0]), 1e-3)   # then back to the top, the spindle where it began
+    tip, sk = np.array(sp['tip']), sp['socket']   # the foot stays in its socket, on its floor
+    for p in P:
+      d = np.array(apply(p[C.mnode['spindle']], tip)) - np.array(sk['c']); al = float(d @ u)
+      self.assertLessEqual(float(np.linalg.norm(d - al * u)), sk['r'] - sp['tip_r'] + 1e-3); self.assertLess(abs(al), 0.002)
+  def test_hand_drill_fit_passes(self):
+    if 'era1_hand_drill' not in MACHINES: self.skipTest('hand drill not built')
+    rig('era1_hand_drill'); f = load(os.path.join(OUT, 'era1_hand_drill', 'fit.json'))['fit']
+    self.assertEqual(f['verdict'], 'PASS', f['issues']); fn = f['function']
+    self.assertGreaterEqual(fn['socket_flux_kw_m2'], fn['flux_min_kw_m2']); self.assertGreaterEqual(fn['palm_run_m'], 0.25)
+
 class BrokenOnPurpose(unittest.TestCase):
   """rig.py must catch a real fault, not just pass"""
   def test_gear_turned_the_wrong_way_jams(self):
@@ -281,5 +315,17 @@ class BrokenOnPurpose(unittest.TestCase):
     if 'era1_fire_plough' not in MACHINES: self.skipTest('fire plough not built')
     rep, _ = rig('era1_fire_plough', 'off_groove'); self.assertEqual(rep['verdict'], 'FIX')
     self.assertTrue(any(i.startswith(('track', 'jam')) for i in rep['issues']), rep['issues'])
+
+  def test_hand_drill_foot_skating_out_of_its_socket(self):
+    if 'era1_hand_drill' not in MACHINES: self.skipTest('hand drill not built')
+    rep, _ = rig('era1_hand_drill', 'tip_wander'); self.assertEqual(rep['verdict'], 'FIX')
+    self.assertTrue(any(i.startswith('socket') for i in rep['issues']), rep['issues'])
+  def test_hand_drill_spindle_too_short_for_two_hands(self):   # the works check, no Blender: a 28 cm stalk
+    import function as FN
+    sp = load(os.path.join(WORKS, 'specs', 'era1_hand_drill.json'))['fit']; hw = sp['hand_w']
+    m = {'spindle_r': sp['spindle_r'], 'tip_r': sp['fore_r'], 'spindle_l': 0.28, 'socket_r': sp['fore_r'] + 0.0008, 'socket_edge_m': sp['socket_edge_m'],
+         'run_m': 0.28 - hw - sp['bottom_clear_m'] - (sp['board_t'] - sp['socket_depth']), 'hand_w': hw, 'notch_deg': sp['notch_deg'], 'spindle_kg': 0.01}
+    _, iss = FN.hand_drill(m, sp); self.assertTrue(any('too short for two hands' in i for i in iss), iss)
+    m.update(spindle_l=sp['spindle_l'], run_m=0.46); self.assertEqual(FN.hand_drill(m, sp)[1], [])   # the built length is fine
 
 if __name__ == '__main__': unittest.main()

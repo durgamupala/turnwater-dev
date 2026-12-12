@@ -1,5 +1,5 @@
 {
- "_doc": "works/rig.py clips per form. keys: per driving mover, [[seconds, value], ...] (rotate: degrees about its axis_gltf, slide: metres along its path); followers come from the couplings in tw.movers. loop: the clip's last pose must equal its first (whole turns of every part). ease: smooth start and stop (hand work): true for every driver, or a list of the drivers that ease; constant speed otherwise. A value 'rope:X' turns a drum until X m of rope is paid out (negative: wound in); 'travel:X' until the part on its rope has gone X of its rope travel; 'twist:K' turns a pump drill spindle K x its cords' wound turns; 'stroke:K' slides a part K x its whole path. reverse_of: the same clip run backwards. Speeds are the real machines': a potter kicks a wheel at 80-120 rpm, a windlass crank turns at 30-40 rpm, a treadwheel crane at 2-4 rpm, an overshot wheel at 6-10 rpm, common sails at 10-15 rpm, a mill engine at 50-80 rpm. Hand machines: a bow drill's bow saws the thong's full length (a stroke of 0.3-0.4 s, the spindle at 500-800 rpm); a pump drill's spindle turns 'twist:2' (twice the cord's wound turns: down the stroke the cords unwind, the flywheel carries on and winds them the other way, lifting the bar; ~0.5 s down and up, 300-500 rpm); a fire plough's shaft runs 'stroke:1' (its whole path) up the groove and back, ~3 strokes a second.",
+ "_doc": "works/rig.py clips per form. keys: per driving mover, [[seconds, value], ...] (rotate: degrees about its axis_gltf, slide: metres along its path); followers come from the couplings in tw.movers. loop: the clip's last pose must equal its first (whole turns of every part). ease: smooth start and stop (hand work): true for every driver, or a list of the drivers that ease; constant speed otherwise. A value 'rope:X' turns a drum until X m of rope is paid out (negative: wound in); 'travel:X' until the part on its rope has gone X of its rope travel; 'twist:K' turns a pump drill spindle K x its cords' wound turns; 'stroke:K' slides a part K x its whole path. reverse_of: the same clip run backwards. Speeds are the real machines': a potter kicks a wheel at 80-120 rpm, a windlass crank turns at 30-40 rpm, a treadwheel crane at 2-4 rpm, an overshot wheel at 6-10 rpm, common sails at 10-15 rpm, a mill engine at 50-80 rpm. Hand machines: a bow drill's bow saws the thong's full length (a stroke of 0.3-0.4 s, the spindle at 500-800 rpm); a pump drill's spindle turns 'twist:2' (twice the cord's wound turns: down the stroke the cords unwind, the flywheel carries on and winds them the other way, lifting the bar; ~0.5 s down and up, 300-500 rpm); a fire plough's shaft runs 'stroke:1' (its whole path) up the groove and back, ~3 strokes a second. A hand drill's clip has no keys: 'palms' gives its passes (an even number: each pass the palms rub slide_m one way or back, pass_s seconds), while they run from the top of the stalk to the foot of their run, then reset_s with the spindle still while the hands jump back to the top; ~4-5 passes a second, the spindle at 500-1200 rpm both ways.",
  "forms": {
   "kick_wheel": {
    "clips": [
@@ -313,6 +313,23 @@
         0
        ]
       ]
+     }
+    }
+   ]
+  },
+  "hand_drill": {
+   "clips": [
+    {
+     "name": "drill",
+     "loop": true,
+     "ease": [
+      "palms_s"
+     ],
+     "palms": {
+      "passes": 12,
+      "pass_s": 0.21,
+      "slide_m": 0.1,
+      "reset_s": 0.4
      }
     }
    ]

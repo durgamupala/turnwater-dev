@@ -1,0 +1,112 @@
+{
+ "id": "era1_hand_drill",
+ "name": "hand drill",
+ "size": 0.62,
+ "tris": 24000,
+ "prompt": "a hand drill making fire, set up and working on the ground: a thin soft reddish wood hearth board with a fresh burned socket and a V notch to its edge, two older black sockets beside it, one burned through, a long straight pale peeled flower stalk standing upright in the socket with a short wooden foreshaft bound into its foot with sinew, black smoking dust in the notch on a curl of bark, a tinder nest of shredded bark beside, no metal",
+ "avoid": [
+  "metal",
+  "a bow",
+  "a cord on the spindle",
+  "a modern kit",
+  "paint",
+  "matches"
+ ],
+ "photo": {
+  "query": "hand drill fire | hand drill friction fire",
+  "control_query": "fire pit",
+  "control_scan": "stone_fire_pit"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "fire_drill",
+  "form": "hand_drill",
+  "bbox_m": [
+   0.28,
+   0.17,
+   0.61
+  ],
+  "spindle_r": 0.0055,
+  "spindle_l": 0.6,
+  "fore_r": 0.005,
+  "fore_l": 0.09,
+  "board_l": 0.28,
+  "board_w": 0.06,
+  "board_t": 0.01,
+  "socket_x": -0.07,
+  "socket_edge_m": 0.009,
+  "socket_depth": 0.004,
+  "notch_deg": 50,
+  "hand_w": 0.085,
+  "bottom_clear_m": 0.04,
+  "kneel_y": 0.36,
+  "rpm_work": [
+   450,
+   1500
+  ],
+  "hearth_wood": "cedar",
+  "spindle_wood": "stalk",
+  "fore_wood": "cedar",
+  "press_n": 35.0,
+  "slide_m": 0.1,
+  "pass_s": 0.21,
+  "passes": 12,
+  "reset_s": 0.4,
+  "device": "hand_drill",
+  "wood": "cedar",
+  "density": 380,
+  "mass_kg": 0.1,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "contents": [
+   {
+    "id": "tinder_nest",
+    "name": "tinder nest of shredded bark",
+    "kind": "tool",
+    "uses": [
+     "light",
+     "blow"
+    ]
+   },
+   {
+    "id": "ember",
+    "name": "ember in char dust",
+    "kind": "fire",
+    "uses": [
+     "light"
+    ]
+   }
+  ],
+  "rest": {
+   "held": [
+    "spindle"
+   ],
+   "flat": true,
+   "clear_m": 0.03
+  }
+ },
+ "engine": {
+  "need": "fire",
+  "kind": "machine",
+  "name": "hand drill",
+  "materials": {
+   "cedar": {
+    "cells": 1,
+    "density": 380
+   },
+   "stalk": {
+    "cells": 1,
+    "density": 300
+   },
+   "hide": {
+    "cells": 1,
+    "density": 860
+   }
+  }
+ }
+}
