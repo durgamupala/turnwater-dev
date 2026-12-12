@@ -6,3 +6,4 @@ hh10@pnext: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh10 cupbo
 hh11@pnext: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh11 armchair,chest_of_drawers,coat_stand,cradle
 hh12@pnext: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh12 bar_stool,butter_churn,floor_lamp,bread_oven
 hh14@p42: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh14 toaster,kettle,stove,tv,coffee_machine
+hhlab1@p42: bash $SRC/tools/pipes/household/room_lab.sh /workspace/results/hhlab1

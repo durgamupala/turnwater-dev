@@ -124,7 +124,7 @@ if ROOM == 'hut':
   H_room = 2.2
 else:
   floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'interior_tiles' if ROOM == 'bath' else 'herringbone_parquet'), os.environ.get('FLOOR_RES', '4k'), sat=float(os.environ.get('FLOOR_SAT', '0.7')))   # hh6: chair/table/bowl failed only on image saturation z +1.6..+2.9 (orange floor)   # hh4: subject x1.4-1.7 sharper than the 2k floor beside it
-  wall_m = scan_mat('wall paint', os.environ.get('WALL', 'white_plaster_02'), tint=(0.95, 0.94, 0.92))   # painted_plaster_wall read pink-purple (hh1)
+  wall_m = scan_mat('wall paint', os.environ.get('WALL', 'white_plaster_02'), tint=tuple(float(v) for v in os.environ.get('WALL_TINT', '0.95,0.94,0.92').split(',')))   # painted_plaster_wall read pink-purple (hh1)
   # painted wall: flat emulsion colour over the plaster's relief only (hh2: the plaster scan's stains read as a grungy
   # derelict room beside real home photos, which have clean bright walls)
   _bs = wall_m.node_tree.nodes['Principled BSDF']
@@ -230,6 +230,8 @@ if float(os.environ.get('CAMERA_POST', '1')) > 0:
   awb = float(os.environ.get('AWB', '0.6'))   # camera auto white balance (partial grey world): hh3 hut shots of the REAL bowl scan were saturation z +3.1 vs photos (warm room cast)
   if awb > 0:
     m_ = a_[..., :3].reshape(-1, 3).mean(0); a_[..., :3] *= ((m_.mean() / np.maximum(m_, 1e-4)) ** awb)[None, None, :]; a_[..., :3] = np.clip(a_[..., :3], 0, 1)
+  warm = float(os.environ.get('WARM', '0'))   # camera 'daylight/auto' WB keeps homes a little warm; grey-world alone left walls blue-grey (hh8b)
+  if warm: a_[..., 0] *= 1 + warm; a_[..., 2] *= 1 - warm; a_[..., :3] = np.clip(a_[..., :3], 0, 1)
   a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ.get('CAMERA_POST', '1')))[::-1]
   im_.pixels[:] = a_.ravel(); im_.filepath_raw = OUT; im_.file_format = 'PNG'; im_.save()
 if os.environ.get('UPMASK') == '1':   # same mask as qa/prop_shot.py: subject up-facing (red) vs other surfaces (green)
