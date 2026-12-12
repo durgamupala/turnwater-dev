@@ -230,9 +230,9 @@ pole(pL + Vector((0, 0, DH + 0.1)) + side * 0.12, pR + Vector((0, 0, DH + 0.1)) 
 
 # ---- door: woven hurdle on its own node, origin ON the hinge line (left post), opens inward
 door = bpy.data.objects.new('door', None); sc.collection.objects.link(door); door.parent = root
-hinge = pL - side * 0.09 - dirv * 0.02
+hinge = pL - side * 0.115 - dirv * 0.02   # 0.09 put the leaf 10 mm into door_post_l from 55 deg open (walk_check, 12 Dec): post r 0.08 + leaf half-thickness 0.025 + 10 mm
 door.location = hinge
-bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); W_ = DW - 0.02; H_ = DH - 0.05; t_ = 0.05
+bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); W_ = DW - 0.05; H_ = DH - 0.05; t_ = 0.05   # hinge moved 25 mm across: leaf 30 mm narrower, 15 mm clear of the far post
 bmesh.ops.create_cube(bm, size=1.0)
 for v in bm.verts: v.co = Vector(((v.co.x + 0.5) * W_, v.co.y * t_, (v.co.z + 0.5) * H_ + 0.02))
 for f in bm.faces:
