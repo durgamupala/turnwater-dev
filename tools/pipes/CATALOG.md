@@ -56,7 +56,7 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 | 2 | Workshop, farm and industrial machines (`industry`) | Build infrastructure and machines pipeline | in_progress | - |
 | 2 | Water vehicles (`vehicles_water`) | Build more asset pipelines (game paused) | in_progress | - |
 | 2 | Air vehicles (`vehicles_air`) | Build more asset pipelines (game paused) | in_progress | - |
-| 2 | Moons, planets, stars (`space_objects`) | Build space and planets pipeline (with Build realistic asset pipelines) | in_progress | - |
+| 2 | Moons, planets, stars (`space_objects`) | Build space and planets pipeline (with Build realistic asset pipelines) | in_progress | small_moon: gates + photo bar PASS (p40, p41); giant_ringed: giant gates + photo bar PASS (p40 space7); star sky core view: star gates + photo bar PASS (p42 space2); star system map: system gates PASS (sun from engine sunlight, Veyra year, Hill spacing, habitable zone, giant chemistry, moon Kepler periods, belt Kirkwood gaps); a chart, so no photo bar |
 | 3 | Space vehicles and stations (`vehicles_space`) | Build space and planets pipeline | in_progress | - |
 | 3 | Thinking machines and networks (`minds_networks`) | Build thinking machines and dimensions pipeline (with Build more asset pipelines (game paused)) | in_progress | - |
 | 4 | Other dimensions (`dimensions`) | Build thinking machines and dimensions pipeline | in_progress | - |
@@ -98,7 +98,7 @@ Owner: Build realistic asset pipelines. Status: **in_progress**. Priority P1.
 | VI Jetfall | planet-wide night glow, contrails, shipping lanes |
 | VII Signal | orbital debris, satellites seen from orbit |
 
-planet/ (veyra_height seed 1209, Blue Marble-matched surface, Cycles vs Earth, export to public/tex/planet). Night lights must follow World Clock settlements per era.
+Climate + rivers (space thread, 12 Dec): climate.py Koppen map, erode.py river-cut valleys, rivers.py drainage/lakes/inland basins, hydro_gates.py 10 gates all PASS on seed 1209 (CPU); settle.py towns + night lights (Zipf, rivers, coasts; G = settling time for eras), lights_gates.py 6 gates PASS; in run.sh after planet_gates. planet/ (veyra_height seed 1209, Blue Marble-matched surface, Cycles vs Earth, export to public/tex/planet). Night lights must follow World Clock settlements per era.
 
 ### Terrain and landforms (`terrain`)
 
@@ -240,7 +240,7 @@ Owner: Build clothing and wearables pipeline. Status: **in_progress**. Priority 
 | VII Signal | smart wear |
 | B Beyond (Open Sky) | pressure suits, space suits |
 
-wear/ (branch claude/project-thread-8lnc2o, wear.json): era I hides, fur and bone, era III linen and turnshoes, era VII cotton, denim, fleece and trainers, built on the rig. Long robes fail poke+stretch on one skeleton (LESSONS): garments must be built for the rig.
+wear/ (branch claude/project-thread-8lnc2o, wear.json), 20 items built on the rig, all pass CPU fit/world/use gates on Ama + Walker; photo bar (pod) pending. I: hide mantle (cloth-sim cape), hide coat, leggings, turnshoes, fur cap, belt + pouch, bone necklace. II: linen tunic, wool cloak (cloth sim, all-clip check running). III: leather boots. IV: herringbone wool pullover. V: corduroy work trousers. VI: tee, jeans, chino shorts, fleece sweatshirt, beanie, socks, trainers, backpack. Missing: sandals, hats with brims, helmets/goggles, glasses/watches, uniforms, smart wear, Highward fashion, suits. Garments: body-cut shells + sewn-tube silhouette + folds, scan materials with weathering as vertex colour (LESSONS).
 
 
 ## Built world
@@ -457,7 +457,7 @@ Owner: Build space and planets pipeline. Status: **in_progress**. Priority P3.
 | VIII Highward Returns | orbital stations |
 | B Beyond (Open Sky) | moon landers, interplanetary ships, dimension-door craft, moon rovers |
 
-space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft. Orbital station (station.py: crew volume, solar, radiators, orbit from physics) passes build/motion checks locally (34 parts).
+12 Dec: dimension door gate (doorgate.py) on the owner's door rule (2.0 T, minds/dimensions.json): 3.2 m bore for a sealed car, 32 turns of 60 mm copper bar, 2.10 T at the faces, 79 MW for 7 s from an 82 t flywheel; minds physics gate + craft_gates 'door' (clear bore, ramp, flywheel stress, house) PASS locally, ASSEMBLY PASS 30 parts, pod job space19; the crossing car itself not built yet. space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft. Orbital station (station.py: crew volume, solar, radiators, orbit from physics) passes build/motion checks locally (34 parts). 12 Dec: craft_gates.py measures lander tip, rover rollover (with crew), station fits launcher, relay satellite orbit/beam/power/heat from built parts. 12 Dec: launch-rail sounding rocket (railcraft.py: solid motor sized to a 60 km apogee by flight sim, Barrowman stability, fin flutter, rail exit speed, case hoop stress, all re-flown from the built parts in craft_gates 'sounder'; ASSEMBLY PASS 21 parts), pod job space16. Pads and launch mounts now count in the spec mass (finish_specs ground_kg). Crew return capsule (capsule.py: ballistic entry sim from orbit, Sutton-Graves heating, shield = 1.5 x recession + heat soak, canopies and retros sized for 7.5 then <3 m/s; craft_gates 'capsule' from built parts: 8.3 g, shield 36 mm, touchdown 1.8 m/s; ASSEMBLY PASS 28 parts), job space17. Crossing car (crosscar.py): sealed, iron-free (aluminium, bronze, non-magnetic stainless), compressed-air hub motors, 28 km on 300 bar air, 165 h crew air; craft_gates 'crossing' (no iron in parts or fasteners, fits the gate's built bore, range, crew air, rollover) PASS locally, job space20.
 
 ### Open inventions from the World Clock (`inventions_open`)
 
@@ -490,7 +490,7 @@ Owner: Build thinking machines and dimensions pipeline (with Build more asset pi
 
 Extra gates: minds/physics_gate.py (never judged by resemblance).
 
-minds/ (11 Dec): World Clock inventions (open_invention v2 works[].build) -> from_engine.py layout -> physics_gate.py (complete build + working physics: contact, fasteners fit, joint shear, topple, circuits with electrode-potential cells, electromagnet pull, lenses, gears, logic truth tables, sound/sight reach; every claim recomputed) -> build.py glb with real bolts/pins/lashings and graded scans -> sheen/patches/use_gate. 40-day run (after engine + layout fixes, 11 Dec 14:30 UTC): all 17 minds works pass physics, build, sheen and patches; hand devices era I tally store .. era VI sky-cable end mast (span: line sag pull, guys, anchors, mast buckling). Pod field shots and material photo bar still pending, so nothing is 'passing' yet. Thinking machines proper appear once a people has metals. Era VII spark radio station (11 Dec): dipole frequency, Paschen gap, induction-coil charge, hammer rate, tuned crystal receiver, Friis reach; physics/sheen/patches/world PASS on CPU, pod gates pending.
+minds/ (11 Dec): World Clock inventions (open_invention v2 works[].build) -> from_engine.py layout -> physics_gate.py (complete build + working physics: contact, fasteners fit, joint shear, topple, circuits with electrode-potential cells, electromagnet pull, lenses, gears, logic truth tables, sound/sight reach; every claim recomputed) -> build.py glb with real bolts/pins/lashings and graded scans -> sheen/patches/use_gate. 40-day run (after engine + layout fixes, 11 Dec 14:30 UTC): all 17 minds works pass physics, build, sheen and patches; hand devices era I tally store .. era VI sky-cable end mast (span: line sag pull, guys, anchors, mast buckling). Pod field shots and material photo bar still pending, so nothing is 'passing' yet. Thinking machines proper appear once a people has metals. Era VII spark radio station (11 Dec): dipole frequency, Paschen gap, induction-coil charge, hammer rate, tuned crystal receiver, Friis reach; physics/sheen/patches/world PASS on CPU, pod gates pending. 12 Dec: era II messenger-bird loft (Pennycuick flight power, fat reserve, span/mass limits, entrance gap, landing ledge, drop trap: speed and reach computed); wind check (25 m/s gale drag, overturn and slide) on everything left outdoors or carrying a line; World Clock day 90 (20 engine designs PASS, bundled reed/bone tubes lashed); use-history weathering baked into every part; all 31 builds PASS every CPU gate, pod photo/colour/top/paste gates queued (minds7a/7b). Era VI crystal vote board (a first 'mind on crystal'): pyrite point contacts as one-way switches, wound iron pull-ups, keys, relay output; the gate solves its 2-of-3 truth table as a real circuit; CPU gates PASS.
 
 
 ## Materials and effects
@@ -534,11 +534,13 @@ Owner: Build space and planets pipeline (with Build realistic asset pipelines). 
 
 | Era | Items |
 |---|---|
-| I The First Spark | Veyra's moons in the night sky, starfield, galaxy band |
+| I The First Spark | Veyra's moons in the night sky, starfield, galaxy band, comets (omens in the sky) |
 | VII Signal | star system map, moons up close |
 | B Beyond (Open Sky) | sister planets, asteroids, rings, nebulae, the wider galaxy, giant planets and their moons |
 
-space/ (thread Build space and planets pipeline): body_maps.py moons from impact physics + gates.py, render_body.py lunar-Lambert with the real Moon (NASA LRO/LOLA) as control, stars.py star counts + galaxy photographed like night-sky photos, giants.py gas/ice giants + rings. Photo bar runs on the shared pod (space1, space2). Added (11 Dec 15:00): ice moons with cracks/chaos, dark moon, rubble asteroid, red sister planet with dusty air (volcano height from gravity, caps, rift); giant_gates.py (Rhines bands, spin, Roche rings). All pass physics gates; photo bar pending on pod.
+Gate-passed: small_moon: gates + photo bar PASS (p40, p41); giant_ringed: giant gates + photo bar PASS (p40 space7); star sky core view: star gates + photo bar PASS (p42 space2); star system map: system gates PASS (sun from engine sunlight, Veyra year, Hill spacing, habitable zone, giant chemistry, moon Kepler periods, belt Kirkwood gaps); a chart, so no photo bar.
+
+space/ (thread Build space and planets pipeline): body_maps.py moons from impact physics + gates.py, render_body.py lunar-Lambert with the real Moon (NASA LRO/LOLA) as control, stars.py star counts + galaxy photographed like night-sky photos, giants.py gas/ice giants + rings. Photo bar runs on the shared pod (space1, space2). Added (11 Dec 15:00): ice moons with cracks/chaos, dark moon, rubble asteroid, red sister planet with dusty air (volcano height from gravity, caps, rift); giant_gates.py (Rhines bands, spin, Roche rings). All pass physics gates; photo bar pending on pod. 12 Dec: crater-size gate by likelihood + one-law check (PR 89/102); giants palette + limb darkening (PR 104); emission nebulae nebula.py (Stromgren front, line layers, dust) + nebula_gates.py, photo bar space13. 12 Dec: comets comet.py (Haser coma, aberrated ion tail, Finson-Probstein dust tail) + comet_gates.py, photo bar space15; launchers on a launch mount (upright gate). 12 Dec: system.py derives the whole star system (sun, 5 worlds, belt shaped by the warm giant's resonances) and draws the system map; system_gates.py; giants' moon periods corrected to Kepler.
 
 ### Other dimensions (`dimensions`)
 

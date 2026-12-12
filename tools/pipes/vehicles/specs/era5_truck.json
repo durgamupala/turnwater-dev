@@ -21,8 +21,12 @@
   "query": "vintage lorry parked",
   "control_query": "truck",
   "control_scan": "wooden_ladder",
-  "backplate": "derelict_highway_midday",
-  "side_on": 25
+  "backplate": "urban_street_01",
+  "side_on": 25,
+  "env": {
+   "GROUND_PATCH_TEX": "worn_asphalt",
+   "FIELD_CONTACT": "0"
+  }
  },
  "fit": {
   "form": "truck",
@@ -135,5 +139,6 @@
     "density": 700
    }
   }
- }
+ },
+ "weather": "paint grime=0.5 edge=0.35"
 }

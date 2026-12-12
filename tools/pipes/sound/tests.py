@@ -368,6 +368,25 @@ def _():
   for x in old: x.pop('click')  # refs measured before the click check existed: no click verdict, no crash
   f, r = gates.vs_real([gates.features(k, SR, c)], old, kind); assert not any('click' in x for x in f), (f, r)
 
+@case('ref_cache: a cue one pod finished is restored on the next (refs + build material), never after its entry changed')
+def _():
+  import ref_cache
+  d = tmp('refcache'); pushed = os.path.join(d, 'out'); ref_cache.PUSHED = pushed
+  out1 = os.path.join(pushed, 'pipes', 'p1', 'results', 'sound', 'refs'); ship = os.path.join(d, 'ship')
+  cue = {'id': 'amb_x', 'kind': 'loop', 'ref': ['Wind']}
+  rng = np.random.default_rng(50); y = synth.bp(rng.standard_normal(SR * 3), 200, 5000) * 0.1
+  os.makedirs(os.path.join(ship, 'amb_x')); sf.write(os.path.join(ship, 'amb_x', '123.flac'), y, SR)
+  os.makedirs(os.path.join(out1, 'amb_x')); open(os.path.join(out1, 'amb_x', '9.ogg'), 'wb').write(b'x')
+  st = {'stamp': ref_cache.stamp(cue, 12, 120), 'feats': [{'a': 1}], 'meta': {'refs': [{}], 'build': [{}]}, 'audio': [[0.1, 0.2]], 'text': [[0.3, 0.4]]}
+  ref_cache.save(out1, ship, cue, st)
+  out2 = os.path.join(d, 'R', 'refs'); src = ref_cache.find(cue, out2, 12, 120); assert src and '/p1/' in src, src
+  st2, n = ref_cache.restore(src, out2, os.path.join(d, 'ship2'), cue); assert n == 1 and st2['feats'] == [{'a': 1}]
+  z, _ = sf.read(os.path.join(d, 'ship2', 'amb_x', '123.flac')); assert abs(len(z) - len(y)) < 2048 and np.corrcoef(z[:len(y)], y[:len(z)])[0, 1] > 0.9
+  assert os.path.exists(os.path.join(out2, 'amb_x', '9.ogg'))
+  assert ref_cache.find(dict(cue, ref=['Wind', 'Rustle']), os.path.join(d, 'R3'), 12, 120) is None  # cue entry edited
+  assert ref_cache.find(cue, os.path.join(d, 'R3'), 12, 90) is None  # other candidate count
+  os.remove(os.path.join(out1, 'amb_x', 'build', '123.ogg')); assert ref_cache.find(cue, os.path.join(d, 'R4'), 12, 120) is None  # build not all pushed
+
 # ================================================================ gates.features / judged / vs_real / control
 @case('gates.features: a 1 kHz tone has its centroid at 1 kHz and low flatness; noise is flat')
 def _():
@@ -706,6 +725,76 @@ def _():
   assert all(ns['lic_ok'](l) for l in ok), [l for l in ok if not ns['lic_ok'](l)]
   assert not any(ns['lic_ok'](l) for l in no), [l for l in no if ns['lic_ok'](l)]
   assert ns['lic_name'](ok[0]) == 'CC0-1.0' and ns['lic_name'](ok[1]) == 'CC-BY-3.0' and ns['lic_name']('PD-old') == 'PD-old'
+
+REFS_STUBS = {
+'huggingface_hub.py': """
+import os, json, numpy as np, soundfile as sf
+def hf_hub_download(repo, p, repo_type=None, local_dir=None):
+  f = os.path.join(local_dir, p); os.makedirs(os.path.dirname(f), exist_ok=True)
+  if os.path.exists(f): return f
+  if p.startswith('labels/'): open(f, 'w').write('fname,labels,mids\\n' + ''.join('%d,Wind,x\\n' % i for i in range(1, 7)))
+  elif p.startswith('metadata/'):
+    json.dump({str(i): {'title': 'wind in a field %d' % i, 'license': 'http://creativecommons.org/publicdomain/zero/1.0/', 'tags': ['wind'],
+                        'description': '', 'uploader': 'u'} for i in range(1, 7)}, open(f, 'w'))
+  else:
+    k = int(os.path.basename(f).split('.')[0]); y = np.random.default_rng(k).standard_normal(48000 * 3) * 0.05; sf.write(f, y, 48000)
+  return f
+""",
+'transformers.py': """
+import torch
+class _B(dict):
+  def to(self, d): return self
+class ClapModel:
+  @classmethod
+  def from_pretrained(cls, *a, **k): return cls()
+  def to(self, d): return self
+  def eval(self): return self
+  def get_text_features(self, n=1, **k):  # first text (the prompt) points one way, the 'not' prompts another
+    e = torch.zeros(n, 8); e[0, 0] = 1; e[1:, 1] = 1; return e
+  def get_audio_features(self, n=1, seed=0, **k):
+    g = torch.Generator().manual_seed(seed); e = torch.zeros(n, 8); e[:, 0] = 1; return e + 0.3 * torch.rand(n, 8, generator=g)
+class ClapProcessor:
+  @classmethod
+  def from_pretrained(cls, *a, **k): return cls()
+  def __call__(self, text=None, audio=None, **k):
+    return _B(n=len(text)) if text is not None else _B(n=len(audio), seed=int(abs(float(audio[0][:100].sum())) * 1e4) % 1000)
+""",
+'requests.py': """
+import os
+class _R:
+  def __init__(self, j=None): self.status_code = 200 if j else 429; self.headers = {'content-type': 'application/json' if j else 'text/html'}; self._j = j; self.content = b''
+  def json(self): return self._j
+def get(url, params=None, **k):
+  if os.environ.get('STUB_COMMONS') != '1': raise OSError('no network in tests')
+  if 'api.php' in url:  # a search answer with many files; every download is then refused (429 page)
+    return _R({'query': {'pages': {str(i): {'title': 'File:Wind %d.ogg' % i, 'imageinfo': [{'url': 'https://upload.example/w%d.ogg' % i,
+              'size': 1000, 'descriptionurl': 'x', 'extmetadata': {'LicenseShortName': {'value': 'CC0'}}}]} for i in range(60)}}})
+  return _R()
+"""}
+
+@case('refs_pod dry run on CPU (stub FSD50K + CLAP): skips synth_only cues, warns on unknown classes, saves and reuses each cue')
+def _():
+  try: import torch  # noqa
+  except ImportError: raise Skip('needs torch')
+  d = tmp('refsdry'); st = os.path.join(d, 'stubs'); os.makedirs(st)
+  for k, v in REFS_STUBS.items(): open(os.path.join(st, k), 'w').write(v)
+  c = {'cues': [{'id': 'amb_x', 'kind': 'loop', 'dur': 12, 'prompt': 'wind', 'ref': ['Wind'], 'ref_kw': ['wind']},
+                {'id': 'amb_y', 'kind': 'loop', 'dur': 12, 'prompt': 'wind', 'ref': ['Wind', 'Not_a_class'], 'commons': ['wind']},
+                {'id': 'own_z', 'kind': 'shot', 'n': 1, 'source': 'synth_only', 'prompt': 'a hum'}]}
+  cf = os.path.join(d, 'cues.json'); json.dump(c, open(cf, 'w')); out = os.path.join(d, 'R')
+  kw = dict(PYTHONPATH=st, FSD_CACHE=os.path.join(d, 'fsd'), SHIP=os.path.join(d, 'ship'), REF_PUSHED=os.path.join(d, 'none'), timeout=600)
+  p = run('refs_pod.py', cf, out, 4, 10, **kw)
+  assert "WARNING amb_y ref classes not in FSD50K: ['Not_a_class']" in p.stdout, p.stdout
+  assert 'commons search failed' in p.stdout and 'own_z' not in p.stdout, p.stdout
+  f = json.load(open(os.path.join(out, 'ref_feats.json'))); assert set(f) == {'amb_x', 'amb_y'} and len(f['amb_x']) >= 1, {k: len(v) for k, v in f.items()}
+  assert os.path.exists(os.path.join(out, 'refs', 'amb_x', 'done.json'))
+  p = run('refs_pod.py', cf, out, 4, 10, **kw); assert 'amb_x reused here' in p.stdout, p.stdout
+  assert json.load(open(os.path.join(out, 'ref_feats.json'))) == f
+  # Commons answering every download with a 429 page: the cue stops after 3 failures in a row, not 60 x retries
+  c['cues'] = [dict(c['cues'][1], id='amb_c')]; json.dump(c, open(cf, 'w'))
+  p = run('refs_pod.py', cf, out, 4, 10, STUB_COMMONS='1', COMMONS_WAIT='0', COMMONS_CACHE=os.path.join(d, 'cc'), **kw)
+  assert p.stdout.count('skip c_') == 3 and 'commons budget used amb_c failures in a row 3' in p.stdout, p.stdout[-1500:]
+  assert 'amb_c candidates' in p.stdout, p.stdout[-800:]
 
 @case('refs_pod / clap_score with CLAP (needs torch, transformers and CLAP weights: pod only)')
 def _():

@@ -19,6 +19,8 @@ pad = W // 8; L = np.concatenate([~sea[:, -pad:], ~sea, ~sea[:, :pad]], 1)
 cd = ndimage.distance_transform_edt(L)[:, pad:-pad]
 t = np.clip(cd / (W / 90), 0, 1) * 0.7 + 0.3 * ndimage.gaussian_filter(np.random.default_rng(5).random((H, W)), W / 400)
 t = (t - t.min()) / (t.max() - t.min())
+if os.path.exists(os.path.join(M, 'veyra_lights_4096.png')):   # settle.py: towns + when each was settled (best ground first)
+  lt = np.asarray(ld('veyra_lights_4096.png'), np.float32) / 255; li, t = lt[..., 0], lt[..., 1]
 Image.fromarray((np.stack([li, t * (li > 0.01), np.zeros_like(li)], -1) * 255).astype(np.uint8)).save(os.path.join(OUT, 'lights.webp'), quality=92)
 Image.fromarray((np.stack([sea.astype(np.float32), ice, np.zeros_like(ice)], -1) * 255).astype(np.uint8)).save(os.path.join(OUT, 'mask.webp'), quality=92)
 print('EXPORT_OK', OUT, W, H)

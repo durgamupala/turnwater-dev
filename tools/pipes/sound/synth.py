@@ -558,6 +558,21 @@ def spit_turn(rng):
   return fade(conv(y, outdoor_ir(rng, 0.2, wet=0.06)), 0.3, 200)
 
 # ---------- driver ----------
+def intercom(rng):
+  """an intercom / PA key-up: button click, a short burst of band-limited line hiss (300-3400 Hz, like a speaker line),
+  a soft two-tone attention chime through the same small speaker, and the release click"""
+  n = int(SR * 1.6); y = np.zeros(n)
+  def click(at, a): add(y, a * hp(rng.standard_normal(int(SR * 0.004)), 1500) * np.exp(-np.arange(int(SR * 0.004)) / 40), at)
+  click(int(SR * 0.02), 0.5)
+  h0, h1 = int(SR * 0.05), int(SR * 1.35); hiss = bp(rng.standard_normal(h1 - h0), 300, 3400) * 0.03; y[h0:h1] += hiss * np.minimum(1, np.minimum(np.arange(h1 - h0), np.arange(h1 - h0)[::-1]) / 480)
+  f1 = rng.choice([659.3, 698.5]); f2 = f1 * 0.8
+  for at, f in [(0.18, f1), (0.55, f2)]:
+    m = int(SR * 0.7); t = np.arange(m) / SR; tone = (np.sin(TAU * f * t) + 0.3 * np.sin(TAU * 2 * f * t)) * np.exp(-t / 0.35) * np.minimum(1, t / 0.004)
+    add(y, 0.35 * tone, int(SR * at))
+  click(int(SR * 1.36), 0.4)
+  y = bp(y, 280, 3600)  # the small speaker
+  return fade(conv(y, outdoor_ir(rng, 0.15, ground_ms=1, wet=0.1)), 0.5, 80)
+
 # ---------- Veyra's own (no real recording exists: synth_only, technical gates + sheet; original designs) ----------
 def time_freeze(rng):
   """Freeze: the world's sound is pulled up into a glassy shimmer and stops dead on a struck crystalline chord"""
@@ -597,22 +612,49 @@ def highward_hum(rng, n):
   air = bp(rng.standard_normal(n), 3000, 9000) * 0.03 * (1 + 0.5 * smooth_noise(rng, n, 0.3))
   return 0.3 * y + air
 
+def hospital_monitor(rng, n, loop=None):
+  """a bedside patient monitor: a soft ~1 kHz beep on every heartbeat (about 72 a minute, a whole number of beats per
+  loop so the loop never stutters), small-speaker band, a faint fan under it"""
+  L = loop or n; beats = max(1, round(L / (SR * 60 / rng.uniform(66, 78)))); per = L / beats; f = rng.choice([880.0, 960.0, 1000.0])
+  y = np.zeros(n); m = int(SR * 0.09); t = np.arange(m) / SR
+  tone = (np.sin(TAU * f * t) + 0.15 * np.sin(TAU * 3 * f * t)) * np.minimum(1, t / 0.003) * np.minimum(1, (t[::-1]) / 0.012)
+  k = 0
+  while int(k * per) < n:
+    at = int(k * per); add(y, 0.3 * tone[:n - at] * (1 + 0.03 * rng.standard_normal()), at); k += 1
+  y = bp(y, 400, 5000)
+  fan = lp(rng.standard_normal(n), 900) * 0.004
+  return y + fan
+
+def dimension_door(rng):
+  """Veyra's dimension door opening: air pulled inward (a rising filtered rush), a low pressure thump as the frame
+  locks, then a soft two-note ring from the far side (original design; nothing real to match)"""
+  n = int(SR * 2.4); y = np.zeros(n); t = np.arange(n) / SR; m = int(SR * 0.9)
+  rush = bp(rng.standard_normal(m), 150, 6000) * np.linspace(0, 1, m) ** 2.5
+  sweep = np.sin(TAU * np.cumsum(np.geomspace(60, 420, m)) / SR) * np.linspace(0, 1, m) ** 3
+  y[:m] = 0.3 * rush + 0.15 * sweep
+  k = int(SR * 0.4); thump = np.sin(TAU * 48 * np.arange(k) / SR) * np.exp(-np.arange(k) / (0.09 * SR)); add(y, 0.8 * thump, m)
+  f = rng.uniform(300, 340)
+  for r, a in [(1.0, 1.0), (1.5, 0.6)]: y += 0.18 * a * mode(n, f * r, 0.8, 1.0, rng.uniform(0, TAU), m + int(SR * 0.05))
+  return fade(conv(y, outdoor_ir(rng, 0.8, wet=0.25)), 2, 300)
+
 LOOPS = {'amb_wind_meadow': lambda r, n: wind(r, n, 0.35), 'amb_wind_ridge': lambda r, n: wind(r, n, 0.9, whistle=0.5),
          'amb_river_stream': stream, 'amb_rain_light': rain, 'amb_night_crickets': crickets, 'amb_campfire': campfire,
-         'fridge_hum': fridge_hum, 'kettle_boil': kettle_boil, 'siren': siren_loop, 'highward_hum': highward_hum}
+         'fridge_hum': fridge_hum, 'kettle_boil': kettle_boil, 'siren': siren_loop, 'highward_hum': highward_hum,
+         'hospital_monitor': hospital_monitor}
 SHOTS = {'knap_flint': knap, 'bicycle_bell': bicycle_bell, 'ship_bell': ship_bell, 'bell': hand_bell, 'ship_whistle': ship_whistle,
          'bulb_horn': bulb_horn, 'car_horn': car_horn, 'klaxon': klaxon, 'siren': siren, 'cabin_chime': cabin_chime, 'pour_water': pour_water,
          'boil_stones': boil_stones, 'adze_chop': adze_chop, 'frame_drum': drum_frame, 'rattle': rattle_rawhide,
          'beads_clack': beads_clack, 'bone_flute': flute_bone, 'spear_throw': spear_throw, 'tally_notch': tally_notch,
          'honey_comb': honey_comb, 'awl_hide': awl_hide, 'spit_turn': spit_turn,
-         'time_freeze': time_freeze, 'time_rewind': time_rewind, 'time_echo': time_echo}
+         'intercom': intercom, 'time_freeze': time_freeze, 'time_rewind': time_rewind, 'time_echo': time_echo,
+         'dimension_door': dimension_door}
 
 def make(cue, out, seed=1209):
   d = os.path.join(out, cue['id']); os.makedirs(d, exist_ok=True); files = []
   if cue['id'] in LOOPS:
     for k in range(cue.get('n', 1)):
       rng = np.random.default_rng(seed + k); n = int(SR * cue['dur']); xf = int(SR * 2.0)
-      y = LOOPS[cue['id']](rng, n + xf, **({'loop': n} if cue['id'] == 'siren' else {})); y = mic(rng, y); y = loopify(y, n, xf)
+      y = LOOPS[cue['id']](rng, n + xf, **({'loop': n} if cue['id'] in ('siren', 'hospital_monitor') else {})); y = mic(rng, y); y = loopify(y, n, xf)
       y = normalise(y - y.mean(), cue['lufs'], loop=True); files.append(y)
   elif cue.get('music'):
     import players, compose, tempfile

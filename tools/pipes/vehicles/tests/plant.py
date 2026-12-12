@@ -147,6 +147,22 @@ FAULTS = {   # name: (vehicle, how, args, the check and reason that must report 
   'coach_lock_blocked': ('era4_coach', steer_bracket, ('wheel_front_left',)),   # a bracket in the turntable's sweep
   'coach_door_swings_in': ('era4_coach', door_flip, ('door_left',)),
   'coach_boot_lid_lifted': ('era4_coach', door_proud, ('rear_boot', (0, 0, 0.04))),
+  'smokebox_door_swings_in': ('era4_locomotive', door_flip, ('smokebox_door',)),
+  'fire_door_off_its_frame': ('era4_locomotive', door_proud, ('fire_door', (-0.03, 0, 0))),
+  'cab_gate_swings_in': ('era4_locomotive', door_flip, ('cab_gate_left',)),
+  'pannier_lid_swings_in': ('era2_packsaddle', door_flip, ('pannier_lid_left',)),
+  'pannier_lid_lifted': ('era2_packsaddle', door_proud, ('pannier_lid_right', (0, 0, 0.04))),
+  'van_door_off_its_stop': ('era4_goodsvan', door_proud, ('door_left', (0.04, 0, 0))),
+  'van_door_off_its_rail': ('era4_goodsvan', door_pivot, ('door_right', (0, 0, 0.12))),
+  'van_brake_block_on_tyre': ('era4_goodsvan', wheel_shift, ('wheel_front_left', (-0.01, 0, 0))),
+  'carriage_door_swings_in': ('era4_carriage', door_flip, ('door_2_left',)),
+  'carriage_door_proud': ('era4_carriage', door_proud, ('door_1_right', (0, -0.02, 0))),
+  'carriage_seat_point_in_bench': ('era4_carriage', seat_point, ('passenger', (0, 0, -0.12))),
+  'tipper_hinge_forward': ('era5_tipper', door_pivot, ('tipper_body', (0.4, 0, 0))),
+  'tipper_body_lifted': ('era5_tipper', door_proud, ('tipper_body', (0, 0, 0.04))),
+  'roller_front_roll_floating': ('era5_roller', wheel_shift, ('wheel_front', (0, 0, 0.03))),
+  'roller_fork_blocked': ('era5_roller', steer_bracket, ('wheel_front',)),
+  'roller_rear_roll_inboard': ('era5_roller', wheel_sunk_inboard, ('wheel_rear_left', 0.12)),
 }
 
 _PF = os.environ.get('PLANT_FAULT', 'none')

@@ -20,8 +20,12 @@
   "query": "city bus parked",
   "control_query": "bus",
   "control_scan": "wooden_ladder",
-  "backplate": "derelict_highway_midday",
-  "side_on": 30
+  "backplate": "wide_street_01",
+  "side_on": 30,
+  "env": {
+   "GROUND_PATCH_TEX": "asphalt_02",
+   "FIELD_CONTACT": "0"
+  }
  },
  "fit": {
   "form": "bus",
@@ -166,5 +170,6 @@
     "density": 2500
    }
   }
- }
+ },
+ "weather": "paint grime=0.3 edge=0.1 var=0.06"
 }

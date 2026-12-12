@@ -12,3 +12,9 @@ hw9d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw9d hw_escape_gl
 hw9e: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw9e hw_lift_cell hw_rope_tower
 hw9f: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw9f hw_sky_plaza
 hw9g: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw9g hw_mooring_mast
+hw10a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw10a hw_skytram_cabin hw_glass_bridge
+hw10b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw10b hw_lift_hull hw_sky_skiff
+hw10c: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw10c hw_sky_dock hw_paper_glider
+hw11: bash $SRC/tools/pipes/highward/towers/run.sh /workspace/results/hw11 e8_highward_tower
+hw12: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw12 hw_district_island
+hw10d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw10d hw_skytram_cabin hw_glass_bridge

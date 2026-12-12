@@ -1,0 +1,1587 @@
+{
+ "id": "eraB_door_gate",
+ "name": "(engine names it)",
+ "size": 26.34,
+ "tris": 90000,
+ "engine": {
+  "need": "open a way into another dimension and drive through it"
+ },
+ "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "material_query": "white painted steel",
+  "control_query": "propane tank",
+  "control_scan": "propane_tank",
+  "invention": true,
+  "materials": {
+   "metal": {
+    "query": "galvanized sheet metal",
+    "queries": [
+     "galvanized sheet metal",
+     "brushed aluminium",
+     "stainless steel surface"
+    ],
+    "control_scan": "modular_airduct_rectangular_01",
+    "control_query": "air duct",
+    "parts": [
+     "deck",
+     "ramp_s",
+     "ramp_n",
+     "house_door",
+     "cooler",
+     "lamp_post_0",
+     "lamp_post_1"
+    ]
+   }
+  }
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "dimension_door",
+  "shape_bar": "novel",
+  "bbox_m": [
+   14.44,
+   26.34,
+   4.17
+  ],
+  "density": 3000,
+  "mass_kg": 415109.0,
+  "tol": {
+   "size": 0.25,
+   "mass": 0.9
+  },
+  "uses": [
+   "pass",
+   "open",
+   "close",
+   "drive"
+  ],
+  "features": [
+   "warning_lamp",
+   "switch",
+   "cooling"
+  ],
+  "contents": [
+   {
+    "id": "log_book",
+    "kind": "record",
+    "name": "crossing log and field charts",
+    "uses": [
+     "open",
+     "read",
+     "write"
+    ]
+   }
+  ],
+  "door": {
+   "minds_design": {
+    "id": "door_gate_check",
+    "era": "B",
+    "name": "(engine names it)",
+    "mount": "ground",
+    "parts": [
+     {
+      "id": "winding",
+      "material": "copper",
+      "shape": {
+       "kind": "coil",
+       "r_coil": 1.6309999999999998,
+       "r_wire": 0.03,
+       "pitch": 0.06820000000000001,
+       "turns": 8,
+       "layers": 4
+      },
+      "at": [
+       0,
+       0,
+       2.258
+      ],
+      "rot": [
+       90,
+       0,
+       0
+      ],
+      "covered": {
+       "material": "bast_fibre",
+       "t_m": 0.001
+      }
+     },
+     {
+      "id": "band",
+      "material": "stainless_steel",
+      "shape": {
+       "kind": "tube",
+       "r_out": 1.908,
+       "r_in": 1.8479999999999999,
+       "h": 0.5456000000000001
+      },
+      "at": [
+       0,
+       0,
+       2.258
+      ],
+      "rot": [
+       90,
+       0,
+       0
+      ]
+     },
+     {
+      "id": "cradle_0",
+      "material": "granite",
+      "shape": {
+       "kind": "box",
+       "x": 0.5,
+       "y": 0.7456,
+       "z": 0.7316
+      },
+      "at": [
+       -1.1447999999999998,
+       0,
+       0.3658
+      ]
+     },
+     {
+      "id": "cradle_1",
+      "material": "granite",
+      "shape": {
+       "kind": "box",
+       "x": 0.5,
+       "y": 0.7456,
+       "z": 0.7316
+      },
+      "at": [
+       1.1447999999999998,
+       0,
+       0.3658
+      ]
+     }
+    ],
+    "joints": [
+     {
+      "id": "glue_band",
+      "kind": "glue",
+      "a": "winding",
+      "b": "band",
+      "at": [
+       0,
+       0,
+       0.41000000000000014
+      ],
+      "fastener": {
+       "material": "resin"
+      }
+     },
+     {
+      "id": "seat_0",
+      "kind": "mortar",
+      "a": "band",
+      "b": "cradle_0",
+      "at": [
+       -1.1447999999999998,
+       0,
+       0.7316
+      ],
+      "fastener": {
+       "material": "lime_mortar"
+      }
+     },
+     {
+      "id": "seat_1",
+      "kind": "mortar",
+      "a": "band",
+      "b": "cradle_1",
+      "at": [
+       1.1447999999999998,
+       0,
+       0.7316
+      ],
+      "fastener": {
+       "material": "lime_mortar"
+      }
+     }
+    ],
+    "moves": [],
+    "nets": [
+     {
+      "id": "door",
+      "kind": "door",
+      "coil": "winding",
+      "band": "band",
+      "supply": {
+       "kind": "line",
+       "volts": 450.6,
+       "ohm": 0.0005
+      },
+      "crossing": {
+       "length_m": 3.6,
+       "speed_m_s": 4.0
+      }
+     }
+    ],
+    "uses": [
+     {
+      "use": "pass",
+      "at": [
+       0,
+       -2.0,
+       2.258
+      ]
+     }
+    ],
+    "claims": {}
+   },
+   "flywheel": {
+    "kg": 82522,
+    "r_m": 2.362,
+    "h_m": 0.6,
+    "rim_m_s": 200.0
+   },
+   "ramp_deg": 8.0,
+   "house_w_m": 5.923135720980708,
+   "car": {
+    "car_w_m": 2.0,
+    "car_h_m": 2.1,
+    "car_len_m": 3.6,
+    "speed_m_s": 4.0
+   },
+   "bore_r_m": 1.5999999999999999,
+   "axis_z_m": 2.258,
+   "deck_m": 1.208
+  },
+  "assembly": {
+   "materials": {
+    "winding": [
+     "metal_plate",
+     [
+      0.3,
+      0.16,
+      0.08
+     ],
+     0.4,
+     0.0,
+     6389
+    ],
+    "copper": [
+     "metal_plate",
+     [
+      0.72,
+      0.42,
+      0.28
+     ],
+     0.3,
+     1.0,
+     8960
+    ],
+    "steel": [
+     "metal_plate",
+     [
+      0.4,
+      0.39,
+      0.37
+     ],
+     0.3,
+     1.0,
+     7850
+    ],
+    "stainless": [
+     "metal_plate",
+     [
+      0.46,
+      0.46,
+      0.45
+     ],
+     0.25,
+     1.0,
+     7900
+    ],
+    "steel_deck": [
+     "metal_plate",
+     [
+      0.32,
+      0.32,
+      0.31
+     ],
+     0.5,
+     1.0,
+     7850
+    ],
+    "alloy_deck": [
+     "metal_plate",
+     [
+      0.5,
+      0.5,
+      0.5
+     ],
+     0.5,
+     1.0,
+     2700
+    ],
+    "concrete": [
+     "rock_face",
+     [
+      0.33,
+      0.32,
+      0.3
+     ],
+     0.4,
+     0.0,
+     2400
+    ],
+    "liner": [
+     "metal_plate",
+     [
+      0.4,
+      0.39,
+      0.35
+     ],
+     0.3,
+     0.0,
+     1800
+    ],
+    "insulator": [
+     "rock_face",
+     [
+      0.55,
+      0.32,
+      0.22
+     ],
+     0.3,
+     0.0,
+     2400
+    ],
+    "lamp_amber": [
+     "metal_plate",
+     [
+      0.75,
+      0.45,
+      0.08
+     ],
+     0.2,
+     0.0,
+     2500
+    ],
+    "house": [
+     "rock_face",
+     [
+      0.33,
+      0.32,
+      0.3
+     ],
+     0.4,
+     0.0,
+     450
+    ]
+   },
+   "parts": [
+    {
+     "id": "slab",
+     "name": "foundation slab",
+     "shape": "plate",
+     "material": "concrete",
+     "c": [
+      2.011567860490354,
+      0,
+      0.15
+     ],
+     "size": [
+      14.439135720980708,
+      26.34136015499566,
+      0.3
+     ],
+     "bevel": 0.02
+    },
+    {
+     "id": "deck",
+     "name": "crossing deck (aluminium: no iron near a 2 T field)",
+     "shape": "plate",
+     "material": "alloy_deck",
+     "c": [
+      0,
+      0,
+      1.158
+     ],
+     "size": [
+      2.0,
+      12.5456,
+      0.1
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "deck_pier_s0",
+     "name": "deck pier",
+     "shape": "plate",
+     "material": "concrete",
+     "c": [
+      0,
+      -1.2728000000000002,
+      0.704
+     ],
+     "size": [
+      1.8,
+      0.5,
+      0.8079999999999998
+     ],
+     "bevel": 0.02
+    },
+    {
+     "id": "deck_pier_s1",
+     "name": "deck pier",
+     "shape": "plate",
+     "material": "concrete",
+     "c": [
+      0,
+      -3.4728000000000003,
+      0.704
+     ],
+     "size": [
+      1.8,
+      0.5,
+      0.8079999999999998
+     ],
+     "bevel": 0.02
+    },
+    {
+     "id": "deck_pier_s2",
+     "name": "deck pier",
+     "shape": "plate",
+     "material": "concrete",
+     "c": [
+      0,
+      -5.8728,
+      0.704
+     ],
+     "size": [
+      1.8,
+      0.5,
+      0.8079999999999998
+     ],
+     "bevel": 0.02
+    },
+    {
+     "id": "ramp_s",
+     "name": "approach ramp",
+     "shape": "plate",
+     "material": "alloy_deck",
+     "c": [
+      0,
+      -9.471740038748916,
+      0.7035086213740691
+     ],
+     "size": [
+      6.460755707924861,
+      2.0,
+      0.1
+     ],
+     "pitch": -8.0,
+     "yaw": 90.0,
+     "bevel": 0.05
+    },
+    {
+     "id": "deck_pier_n0",
+     "name": "deck pier",
+     "shape": "plate",
+     "material": "concrete",
+     "c": [
+      0,
+      1.2728000000000002,
+      0.704
+     ],
+     "size": [
+      1.8,
+      0.5,
+      0.8079999999999998
+     ],
+     "bevel": 0.02
+    },
+    {
+     "id": "deck_pier_n1",
+     "name": "deck pier",
+     "shape": "plate",
+     "material": "concrete",
+     "c": [
+      0,
+      3.4728000000000003,
+      0.704
+     ],
+     "size": [
+      1.8,
+      0.5,
+      0.8079999999999998
+     ],
+     "bevel": 0.02
+    },
+    {
+     "id": "deck_pier_n2",
+     "name": "deck pier",
+     "shape": "plate",
+     "material": "concrete",
+     "c": [
+      0,
+      5.8728,
+      0.704
+     ],
+     "size": [
+      1.8,
+      0.5,
+      0.8079999999999998
+     ],
+     "bevel": 0.02
+    },
+    {
+     "id": "ramp_n",
+     "name": "approach ramp",
+     "shape": "plate",
+     "material": "alloy_deck",
+     "c": [
+      0,
+      9.471740038748916,
+      0.7035086213740691
+     ],
+     "size": [
+      6.460755707924861,
+      2.0,
+      0.1
+     ],
+     "pitch": 8.0,
+     "yaw": 90.0,
+     "bevel": 0.05
+    },
+    {
+     "id": "winding",
+     "name": "door winding (32 turns, 60 mm covered copper bar)",
+     "shape": "tube",
+     "material": "winding",
+     "p0": [
+      0,
+      -0.27280000000000004,
+      2.258
+     ],
+     "p1": [
+      0,
+      0.27280000000000004,
+      2.258
+     ],
+     "r": 1.8479999999999999,
+     "wall": 0.248
+    },
+    {
+     "id": "band",
+     "name": "stainless steel band",
+     "shape": "tube",
+     "material": "stainless",
+     "p0": [
+      0,
+      -0.30280000000000007,
+      2.258
+     ],
+     "p1": [
+      0,
+      0.30280000000000007,
+      2.258
+     ],
+     "r": 1.908,
+     "wall": 0.06
+    },
+    {
+     "id": "liner",
+     "name": "bore liner",
+     "shape": "tube",
+     "material": "liner",
+     "p0": [
+      0,
+      -0.29280000000000006,
+      2.258
+     ],
+     "p1": [
+      0,
+      0.29280000000000006,
+      2.258
+     ],
+     "r": 1.5999999999999999,
+     "wall": 0.012
+    },
+    {
+     "id": "cradle_0",
+     "name": "cradle 0",
+     "shape": "block",
+     "material": "concrete",
+     "c": [
+      -1.18296,
+      0,
+      0.5504898734151956
+     ],
+     "size": [
+      0.8,
+      0.9456000000000001,
+      0.5009797468303911
+     ],
+     "bevel": 0.03
+    },
+    {
+     "id": "cradle_1",
+     "name": "cradle 1",
+     "shape": "block",
+     "material": "concrete",
+     "c": [
+      1.18296,
+      0,
+      0.5504898734151956
+     ],
+     "size": [
+      0.8,
+      0.9456000000000001,
+      0.5009797468303911
+     ],
+     "bevel": 0.03
+    },
+    {
+     "id": "switch_house",
+     "name": "switch and flywheel house",
+     "shape": "block",
+     "material": "house",
+     "c": [
+      5.669567860490354,
+      0,
+      1.9000000000000001
+     ],
+     "size": [
+      5.923135720980708,
+      5.923135720980708,
+      3.2
+     ],
+     "bevel": 0.02
+    },
+    {
+     "id": "house_door",
+     "name": "house door",
+     "shape": "plate",
+     "material": "steel",
+     "c": [
+      8.661135720980708,
+      0.0,
+      1.35
+     ],
+     "size": [
+      0.05,
+      1.0,
+      2.0
+     ],
+     "bevel": 0.05
+    },
+    {
+     "id": "lug_0",
+     "name": "winding lug 0",
+     "shape": "block",
+     "material": "copper",
+     "c": [
+      1.7239999999999998,
+      -0.33280000000000004,
+      2.258
+     ],
+     "size": [
+      0.22,
+      0.12,
+      0.22
+     ]
+    },
+    {
+     "id": "busbar_0",
+     "name": "bus bar 0",
+     "shape": "rod",
+     "material": "copper",
+     "p0": [
+      1.6439999999999997,
+      -0.39280000000000004,
+      2.258
+     ],
+     "p1": [
+      2.708,
+      -0.39280000000000004,
+      2.258
+     ],
+     "r": 0.05
+    },
+    {
+     "id": "bus_post_0",
+     "name": "bus bar post 0",
+     "shape": "rod",
+     "material": "insulator",
+     "p0": [
+      2.5159999999999996,
+      -0.39280000000000004,
+      0.3
+     ],
+     "p1": [
+      2.5159999999999996,
+      -0.39280000000000004,
+      2.208
+     ],
+     "r": 0.08
+    },
+    {
+     "id": "lug_1",
+     "name": "winding lug 1",
+     "shape": "block",
+     "material": "copper",
+     "c": [
+      1.7239999999999998,
+      0.33280000000000004,
+      2.258
+     ],
+     "size": [
+      0.22,
+      0.12,
+      0.22
+     ]
+    },
+    {
+     "id": "busbar_1",
+     "name": "bus bar 1",
+     "shape": "rod",
+     "material": "copper",
+     "p0": [
+      1.6439999999999997,
+      0.39280000000000004,
+      2.258
+     ],
+     "p1": [
+      2.708,
+      0.39280000000000004,
+      2.258
+     ],
+     "r": 0.05
+    },
+    {
+     "id": "bus_post_1",
+     "name": "bus bar post 1",
+     "shape": "rod",
+     "material": "insulator",
+     "p0": [
+      2.5159999999999996,
+      0.39280000000000004,
+      0.3
+     ],
+     "p1": [
+      2.5159999999999996,
+      0.39280000000000004,
+      2.208
+     ],
+     "r": 0.08
+    },
+    {
+     "id": "coolant_0",
+     "name": "coolant pipe 0",
+     "shape": "rod",
+     "material": "stainless",
+     "p0": [
+      -1.888,
+      -0.10912000000000002,
+      2.558
+     ],
+     "p1": [
+      -3.508,
+      -0.10912000000000002,
+      2.558
+     ],
+     "r": 0.05
+    },
+    {
+     "id": "coolant_1",
+     "name": "coolant pipe 1",
+     "shape": "rod",
+     "material": "stainless",
+     "p0": [
+      -1.888,
+      0.10912,
+      2.558
+     ],
+     "p1": [
+      -3.508,
+      0.10912,
+      2.558
+     ],
+     "r": 0.05
+    },
+    {
+     "id": "cooler",
+     "name": "water cooler",
+     "shape": "block",
+     "material": "steel_deck",
+     "c": [
+      -4.208,
+      0,
+      1.6
+     ],
+     "size": [
+      1.4,
+      1.7456,
+      2.6
+     ],
+     "bevel": 0.03
+    },
+    {
+     "id": "lamp_post_0",
+     "name": "lamp post 0",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      1.5,
+      -3.6728,
+      0.3
+     ],
+     "p1": [
+      1.5,
+      -3.6728,
+      3.2
+     ],
+     "r": 0.06
+    },
+    {
+     "id": "lamp_0",
+     "name": "warning lamp 0",
+     "shape": "lathe",
+     "material": "lamp_amber",
+     "p0": [
+      1.5,
+      -3.6728,
+      3.2
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "profile": [
+      [
+       0.002,
+       0.0
+      ],
+      [
+       0.14,
+       0.0
+      ],
+      [
+       0.14,
+       0.18
+      ],
+      [
+       0.002,
+       0.24
+      ]
+     ],
+     "wall": 0.01
+    },
+    {
+     "id": "lamp_post_1",
+     "name": "lamp post 1",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      1.5,
+      3.6728,
+      0.3
+     ],
+     "p1": [
+      1.5,
+      3.6728,
+      3.2
+     ],
+     "r": 0.06
+    },
+    {
+     "id": "lamp_1",
+     "name": "warning lamp 1",
+     "shape": "lathe",
+     "material": "lamp_amber",
+     "p0": [
+      1.5,
+      3.6728,
+      3.2
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "profile": [
+      [
+       0.002,
+       0.0
+      ],
+      [
+       0.14,
+       0.0
+      ],
+      [
+       0.14,
+       0.18
+      ],
+      [
+       0.002,
+       0.24
+      ]
+     ],
+     "wall": 0.01
+    }
+   ],
+   "joints": [
+    {
+     "id": "deck_pier_s0_seat",
+     "a": "deck_pier_s0",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      0,
+      -1.2728000000000002,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "deck_pier_s0_bolt",
+     "a": "deck",
+     "b": "deck_pier_s0",
+     "kind": "bolt",
+     "at": [
+      0.3,
+      -1.2728000000000002,
+      1.1079999999999999
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "stainless"
+    },
+    {
+     "id": "deck_pier_s1_seat",
+     "a": "deck_pier_s1",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      0,
+      -3.4728000000000003,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "deck_pier_s1_bolt",
+     "a": "deck",
+     "b": "deck_pier_s1",
+     "kind": "bolt",
+     "at": [
+      0.3,
+      -3.4728000000000003,
+      1.1079999999999999
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "stainless"
+    },
+    {
+     "id": "deck_pier_s2_seat",
+     "a": "deck_pier_s2",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      0,
+      -5.8728,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "deck_pier_s2_bolt",
+     "a": "deck",
+     "b": "deck_pier_s2",
+     "kind": "bolt",
+     "at": [
+      0.3,
+      -5.8728,
+      1.1079999999999999
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "stainless"
+    },
+    {
+     "id": "ramp_s_deck",
+     "a": "ramp_s",
+     "b": "deck",
+     "kind": "glue",
+     "at": [
+      0,
+      -6.2728,
+      1.158
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "ramp_s_foot",
+     "a": "ramp_s",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      0,
+      -12.67068007749783,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "deck_pier_n0_seat",
+     "a": "deck_pier_n0",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      0,
+      1.2728000000000002,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "deck_pier_n0_bolt",
+     "a": "deck",
+     "b": "deck_pier_n0",
+     "kind": "bolt",
+     "at": [
+      0.3,
+      1.2728000000000002,
+      1.1079999999999999
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "stainless"
+    },
+    {
+     "id": "deck_pier_n1_seat",
+     "a": "deck_pier_n1",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      0,
+      3.4728000000000003,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "deck_pier_n1_bolt",
+     "a": "deck",
+     "b": "deck_pier_n1",
+     "kind": "bolt",
+     "at": [
+      0.3,
+      3.4728000000000003,
+      1.1079999999999999
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "stainless"
+    },
+    {
+     "id": "deck_pier_n2_seat",
+     "a": "deck_pier_n2",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      0,
+      5.8728,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "deck_pier_n2_bolt",
+     "a": "deck",
+     "b": "deck_pier_n2",
+     "kind": "bolt",
+     "at": [
+      0.3,
+      5.8728,
+      1.1079999999999999
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "stainless"
+    },
+    {
+     "id": "ramp_n_deck",
+     "a": "ramp_n",
+     "b": "deck",
+     "kind": "glue",
+     "at": [
+      0,
+      6.2728,
+      1.158
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "ramp_n_foot",
+     "a": "ramp_n",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      0,
+      12.67068007749783,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "band_glue",
+     "a": "winding",
+     "b": "band",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      4.106
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "liner_glue",
+     "a": "liner",
+     "b": "winding",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0.6580000000000001
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "cradle_0_seat",
+     "a": "cradle_0",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      -1.18296,
+      0,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "cradle_0_band",
+     "a": "cradle_0",
+     "b": "band",
+     "kind": "glue",
+     "at": [
+      -1.18296,
+      0,
+      0.7609797468303912
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "cradle_1_seat",
+     "a": "cradle_1",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      1.18296,
+      0,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "cradle_1_band",
+     "a": "cradle_1",
+     "b": "band",
+     "kind": "glue",
+     "at": [
+      1.18296,
+      0,
+      0.7609797468303912
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "house_seat",
+     "a": "switch_house",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      5.669567860490354,
+      0,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "house_door_hinge",
+     "a": "switch_house",
+     "b": "house_door",
+     "kind": "hinge",
+     "at": [
+      8.661135720980708,
+      -0.5,
+      1.35
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel",
+     "moves": {
+      "range_deg": [
+       0,
+       100
+      ]
+     }
+    },
+    {
+     "id": "lug_0_braze",
+     "a": "lug_0",
+     "b": "winding",
+     "kind": "glue",
+     "at": [
+      1.7239999999999998,
+      -0.27280000000000004,
+      2.258
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "busbar_0_lug",
+     "a": "busbar_0",
+     "b": "lug_0",
+     "kind": "bolt",
+     "at": [
+      1.7639999999999998,
+      -0.39280000000000004,
+      2.258
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "stainless"
+    },
+    {
+     "id": "busbar_0_entry",
+     "a": "busbar_0",
+     "b": "switch_house",
+     "kind": "glue",
+     "at": [
+      2.708,
+      -0.39280000000000004,
+      2.258
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "bus_post_0_seat",
+     "a": "bus_post_0",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      2.5159999999999996,
+      -0.39280000000000004,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "bus_post_0_clamp",
+     "a": "bus_post_0",
+     "b": "busbar_0",
+     "kind": "glue",
+     "at": [
+      2.5159999999999996,
+      -0.39280000000000004,
+      2.208
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "lug_1_braze",
+     "a": "lug_1",
+     "b": "winding",
+     "kind": "glue",
+     "at": [
+      1.7239999999999998,
+      0.27280000000000004,
+      2.258
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "busbar_1_lug",
+     "a": "busbar_1",
+     "b": "lug_1",
+     "kind": "bolt",
+     "at": [
+      1.7639999999999998,
+      0.39280000000000004,
+      2.258
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "stainless"
+    },
+    {
+     "id": "busbar_1_entry",
+     "a": "busbar_1",
+     "b": "switch_house",
+     "kind": "glue",
+     "at": [
+      2.708,
+      0.39280000000000004,
+      2.258
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "bus_post_1_seat",
+     "a": "bus_post_1",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      2.5159999999999996,
+      0.39280000000000004,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "bus_post_1_clamp",
+     "a": "bus_post_1",
+     "b": "busbar_1",
+     "kind": "glue",
+     "at": [
+      2.5159999999999996,
+      0.39280000000000004,
+      2.208
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "coolant_0_weld",
+     "a": "coolant_0",
+     "b": "band",
+     "kind": "weld",
+     "at": [
+      -1.898,
+      -0.10912000000000002,
+      2.558
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.03,
+     "material": "stainless"
+    },
+    {
+     "id": "coolant_1_weld",
+     "a": "coolant_1",
+     "b": "band",
+     "kind": "weld",
+     "at": [
+      -1.898,
+      0.10912,
+      2.558
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.03,
+     "material": "stainless"
+    },
+    {
+     "id": "cooler_seat",
+     "a": "cooler",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      -4.208,
+      0,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "coolant_0_in",
+     "a": "coolant_0",
+     "b": "cooler",
+     "kind": "weld",
+     "at": [
+      -3.508,
+      -0.10912000000000002,
+      2.558
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.03,
+     "material": "stainless"
+    },
+    {
+     "id": "coolant_1_in",
+     "a": "coolant_1",
+     "b": "cooler",
+     "kind": "weld",
+     "at": [
+      -3.508,
+      0.10912,
+      2.558
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.03,
+     "material": "stainless"
+    },
+    {
+     "id": "lamp_post_0_seat",
+     "a": "lamp_post_0",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      1.5,
+      -3.6728,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "lamp_0_weld",
+     "a": "lamp_0",
+     "b": "lamp_post_0",
+     "kind": "weld",
+     "at": [
+      1.5,
+      -3.6728,
+      3.2
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "lamp_post_1_seat",
+     "a": "lamp_post_1",
+     "b": "slab",
+     "kind": "glue",
+     "at": [
+      1.5,
+      3.6728,
+      0.3
+     ],
+     "material": "stainless"
+    },
+    {
+     "id": "lamp_1_weld",
+     "a": "lamp_1",
+     "b": "lamp_post_1",
+     "kind": "weld",
+     "at": [
+      1.5,
+      3.6728,
+      3.2
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    }
+   ],
+   "touch_mm": 15.0,
+   "function": {
+    "kind": "structure"
+   },
+   "theory": {
+    "principle": "A way to the other dimension opens over a hole while the magnetic field everywhere in it is at least 2.0 tesla (the one rule Veyra's people found by experiment). So the gate is a short, thick coil of covered copper bar round a hole the car fits through: the field is weakest on the axis at the two faces, and the copper must carry enough current there without overheating while the car passes.",
+    "how": "Close the switch: 451 V drives 172.4 kA through 32 turns; the field rises in 6.0 s, holds 1.0 s while the 3.6 m car crosses at 4.0 m/s, then the switch dumps the stored field into a resistor. A 83 t steel flywheel stores the 635 MJ each crossing takes and recharges from the grid.",
+    "numbers": {
+     "rule_T": 2.0,
+     "B_faces_T": 2.096,
+     "bore_m": 3.2,
+     "turns": 32,
+     "bar_mm": 60.0,
+     "turns_per_layer": 8,
+     "layers": 4,
+     "winding_length_m": 0.546,
+     "volts": 450.6,
+     "current_kA": 172.4,
+     "power_MW": 79.4,
+     "rise_s": 5.98,
+     "hold_s": 1.04,
+     "energy_MJ": 634.8,
+     "field_energy_MJ": 80.9,
+     "flywheel_t": 82.5,
+     "flywheel_d_m": 4.72,
+     "flywheel_h_m": 0.6,
+     "gate_mass_t": 13.44,
+     "car_w_m": 2.0,
+     "car_h_m": 2.1,
+     "car_len_m": 3.6,
+     "speed_m_s": 4.0,
+     "deck_m": 1.208
+    },
+    "physics_gate": {
+     "verdict": "PASS",
+     "notes": []
+    },
+    "does": "A short thick coil of copper bar round a hole: switched on, it fills the hole with a field strong enough that a way opens there; a sealed car drives through before the copper gets too hot."
+   }
+  },
+  "mass_craft_kg": 415109
+ },
+ "era": null,
+ "weather": "paint grime=0.3 edge=0.12 var=0.12"
+}

@@ -314,6 +314,50 @@ elif form == 'skyplaza':
   func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'keel_volume_m3': round(V_), 'keel_volume_reckoned_m3': round(V_r), 'cell_share': cell_share,
                'lift_kg': round(lift), 'plaza_kg': round(lift_mass), 'plaza_built_kg': round(mass), 'crowd_kg': crowd, 'spare_kg': round(margin), 'rim_rail_m': round(rail_h, 3), 'gate_clear_m': round(min(gw_, 99), 2),
                'lift_mineral': 'Veyra lift mineral vacuum cells (real_basis needs_research)'})
+elif form == 'districtisland':
+  # ---- district island: the keel's vacuum cells carry the deck, the towers on it (each weighed from its BUILT model by
+  # towers/tower_physics.py: dead + EN 1991 imposed load, towers/<id>.physics.json) and a street crowd. Keel = drum of
+  # radius Rk from Dt to D over a paraboloid tip: V = pi Rk^2 ((D - Dt) + Dt / 2). Measured as drawn by slices (rays
+  # from the axis), 120 slices x 32 bearings. Air: the DECK's height (the tip hangs ~1 km lower in denser air: ignored,
+  # so lift is never flattered).
+  alt = F.get('altitude_m', 2000); rho_a = isa_rho(alt); sc_ = size[2] / F['bbox_m'][2]; sx_ = size[0] / F['bbox_m'][0]   # radial lengths scale with the plan size, heights with the height
+  Rk = F['deck_r'] * F.get('keel_r_share', 0.95) * sx_; D = F['keel_d'] * sc_; Dt = F['tip_d'] * sc_
+  V_ = math.pi * Rk * Rk * ((D - Dt) + Dt / 2)
+  Vk = 0.0; nz_, na_ = 120, 32
+  for i_ in range(nz_):
+    z_ = D * (i_ + .5) / nz_; r_ = []
+    for k_ in range(na_):
+      h_ = ray((0.0, 0.0, z_), (math.cos(2 * math.pi * k_ / na_), math.sin(2 * math.pi * k_ / na_), 0), 4 * Rk + 1)
+      r_.append(math.hypot(h_[0].x, h_[0].y) if h_ else 0.0)
+    Vk += sum(0.5 * r_[k_] * r_[(k_ + 1) % na_] * math.sin(2 * math.pi / na_) for k_ in range(na_)) * D / nz_
+  V_r = V_; V_ = drawn_volume(V_r, 'keel', Vk)
+  tw_dir = os.path.join(_HW, 'towers')
+  towers_kg = 0.0; tw_ = []
+  for t in F.get('towers', []):
+    pj = os.path.join(tw_dir, '%s.physics.json' % t['id'])
+    try: tp = json.load(open(pj))
+    except Exception: issues.append('tower %s: no weighed result (%s): run towers/tower_physics.py on its built model' % (t['id'], pj)); continue
+    if tp.get('verdict') != 'PASS': issues.append('tower %s fails its own physics: %s' % (t['id'], '; '.join(tp.get('issues', []))))
+    kg_ = tp['dead_kg'] + tp['imposed_kg']; towers_kg += kg_; tw_.append({'id': t['id'], 'kg': kg_})
+    fx_, fy_ = tp['size_m'][0], tp['size_m'][1]   # the built tower (balconies included) must sit on the deck, inside the ring street
+    rc_ = math.hypot(abs(t['x']) + fx_ / 2, abs(t['y']) + fy_ / 2)
+    if rc_ > F['deck_r'] * 0.72: issues.append('tower %s reaches %.1f m from the centre: over the ring street (%.1f m)' % (t['id'], rc_, F['deck_r'] * 0.72))
+    if abs(t['w'] - tp['size_m'][0]) > 3.0 or abs(t['d'] - min(tp['size_m'][1], 99)) > 6.0: notes.append('tower %s pad %.0f x %.0f m vs built %.1f x %.1f m' % (t['id'], t['w'], t['d'], fx_, fy_))
+    press_ = kg_ * hw_rules.G0 / (t['w'] * t['d']) / 1000
+    if press_ > F.get('deck_kpa', 60.0): issues.append('tower %s bears %.0f kN/m2 on its pad > deck %.0f' % (t['id'], press_, F.get('deck_kpa', 60.0)))
+  crowd = F.get('crowd_people', 600) * 80.0; cell_share = F.get('cell_share', 0.92)
+  lift = hw_rules.vacuum_lift_kg(rho_a, V_, cell_share); margin = lift - lift_mass - towers_kg - crowd
+  if margin < 0.05 * (lift_mass + towers_kg + crowd): issues.append('lift %.0f t carries island %.0f t + towers %.0f t + crowd %.0f t with %.0f t spare (< 5%%)' % (lift / 1000, lift_mass / 1000, towers_kg / 1000, crowd / 1000, margin / 1000))
+  zd = (F['keel_d'] + F.get('deck_t', 3.0)) * sc_; Rr = F['deck_r'] * sx_
+  NP_ = 96; rr_ = (Rr - 0.12) * math.cos(math.pi / NP_); rail_hs = []
+  for b_ in (math.pi / NP_, math.pi / 2 + math.pi / NP_, math.pi + math.pi / NP_, -math.pi / 2 - math.pi / NP_):
+    h_ = ray((rr_ * math.cos(b_), rr_ * math.sin(b_), zd + 3.0), (0, 0, -1)); dk_ = ray(((rr_ - 1.0) * math.cos(b_), (rr_ - 1.0) * math.sin(b_), zd + 3.0), (0, 0, -1))   # rail over the deck as built beside it
+    rail_hs.append((h_[0].z - (dk_[0].z if dk_ else zd)) if h_ else 0)
+  rail_h = min(rail_hs)
+  if rail_h < 1.08: issues.append('edge handrail %.2f m above the deck < 1.10 m' % rail_h)
+  func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'keel_volume_m3': round(V_), 'keel_volume_reckoned_m3': round(V_r), 'cell_share': cell_share,
+               'lift_kg': round(lift), 'island_kg': round(lift_mass), 'island_built_kg': round(mass), 'towers': tw_, 'towers_kg': round(towers_kg), 'crowd_kg': crowd, 'spare_kg': round(margin),
+               'edge_rail_m': round(rail_h, 3), 'keel_depth_m': round(D, 1), 'lift_mineral': 'Veyra lift mineral vacuum cells (real_basis needs_research)'})
 elif form == 'skydock':
   # ---- dock platform: screen-door clear width, canopy headroom, edge gap to the cabin side, level boarding
   Lp, Wp, zp = F['plat_l'], F['plat_w'], F['plat_z']; ys = -Wp / 2 + 0.35; sc_ = size[0] / F['bbox_m'][0]

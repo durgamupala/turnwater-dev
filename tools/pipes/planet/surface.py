@@ -40,41 +40,50 @@ ecd = coastdist(eland)
 vm = np.load(HV).astype(np.float32)
 if vm.shape != (H, W): vm = np.asarray(Image.fromarray(vm).resize((W, H), Image.BILINEAR), np.float32)
 vland = vm > 0; vcd = coastdist(vland)
-T = 64; O = 32; S = T + 2 * O
-def tilefeat(m, land, cd):
+# climate of each planet from the SAME model (climate.py on its own heights): patches are matched on aridity and
+# winter cold too, so Veyra's rain-shadow deserts get desert patches and its wet coasts forest (not just by latitude)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import climate as CL, biome_gates as BG
+def mclim(hm, w=1024):
+  h = np.asarray(Image.fromarray(hm.astype(np.float32)).resize((w, w // 2), Image.BILINEAR), np.float32); C = CL.climate(h)
+  up = lambda a_: np.asarray(Image.fromarray(a_.astype(np.float32)).resize((W, H), Image.BILINEAR), np.float32)
+  return up(np.log(np.clip(C['aridity'], 0.05, 8.0))), up(C['T_cold']), C
+ear, etc, eC = mclim(np.where(eland, e_m, -100.0)); var_, vtc, vC = mclim(vm)
+print('model climates done', flush=True)
+T = max(16, 64 * W // 8192); O = T // 2; S = T + 2 * O   # tiles ~310 km at any width (8192: 64 px)
+def tilefeat(m, land, cd, ar, tc):
   ny, nx = H // T, W // T
   f = []; pos = []
   for j in range(ny):
     for i in range(nx):
       sl = (slice(j * T, (j + 1) * T), slice(i * T, (i + 1) * T))
       lf = land[sl].mean()
-      f.append([LAT[j * T, 0], m[sl].mean(), m[sl].std(), cd[sl].mean(), lf]); pos.append((j, i))
+      f.append([LAT[j * T, 0], m[sl].mean(), m[sl].std(), cd[sl].mean(), ar[sl].mean(), tc[sl].mean(), lf]); pos.append((j, i))
   return np.array(f, np.float32), pos
-ef, ep = tilefeat(e_m, eland, ecd)
-keep = (ef[:, 4] > 0.985) & (np.array([p[0] for p in ep]) * T >= O) & (np.array([p[0] for p in ep]) * T + T + O <= H)
+ef, ep = tilefeat(e_m, eland, ecd, ear, etc)
+NF = 6; keep = (ef[:, NF] > 0.985) & (np.array([p[0] for p in ep]) * T >= O) & (np.array([p[0] for p in ep]) * T + T + O <= H)
 ef, ep = ef[keep], [p for p, k in zip(ep, keep) if k]
-wts = np.array([1 / 5.0, 1 / 450.0, 1 / 220.0, 1 / 260.0], np.float32)
-tree = cKDTree(ef[:, :4] * wts)
+wts = np.array([1 / 10.0, 1 / 450.0, 1 / 220.0, 1 / 260.0, 1 / 0.15, 1 / 5.0], np.float32)   # lat, height, rugged, coast km, log aridity, cold month (aridity weighs most: smoke test on a synthetic Earth, tropics luma gap 0.60 -> 0.36)
+tree = cKDTree(ef[:, :NF] * wts)
 win1 = np.sin(np.linspace(0, np.pi, S)) ** 2 + 1e-3; win = np.outer(win1, win1).astype(np.float32)
 nx_t = W // T; ep_idx = {p: n for n, p in enumerate(ep)}
 def synth(shift, seed):
   # one coherent synthesis on a tile grid offset by `shift` px; returns mosaic + a confidence map that is 1 at
   # tile centres and ~0 on this grid's seams
   sv = lambda a_: np.roll(a_, (-shift, -shift), (0, 1))
-  vf, vp = tilefeat(sv(vm), sv(vland), sv(vcd))
+  vf, vp = tilefeat(sv(vm), sv(vland), sv(vcd), sv(var_), sv(vtc))
   rng = np.random.default_rng(seed); acc = np.zeros((H, W, 3), np.float32); wsum = np.zeros((H, W), np.float32); src_of = {}; used = 0
   # coherent synthesis: a tile prefers to continue the Earth region its left / upper neighbour was copied from
   for (j, i), f in zip(vp, vf):
-    if f[4] <= 0.001: continue
-    q = f[:4].copy(); q[3] = max(q[3], 20); qw = q * wts
-    d, k = tree.query(qw, k=10)
+    if f[NF] <= 0.001: continue
+    q = f[:NF].copy(); q[3] = max(q[3], 20); qw = q * wts
+    d, k = tree.query(qw, k=min(10, len(ep))); d, k = np.atleast_1d(d), np.atleast_1d(k)
     best = k[0]; bestd = d[0]
-    cands = [ep[k[rng.integers(0, 4)]]]
+    cands = [ep[k[rng.integers(0, min(4, len(k)))]]]
     for nb, (dj_, di_) in (((j, (i - 1) % nx_t), (0, 1)), ((j - 1, i), (1, 0))):
       if nb in src_of:
         sj_, si_ = src_of[nb]; c = (sj_ + dj_, (si_ + di_) % nx_t)
         if c in ep_idx:
-          cd_ = np.linalg.norm(ef[ep_idx[c], :4] * wts - qw)
+          cd_ = np.linalg.norm(ef[ep_idx[c], :NF] * wts - qw)
           if cd_ < bestd * 2.6 + 0.6: cands.insert(0, c)
     pick = cands[0]; src_of[(j, i)] = pick
     sj, si = pick[0] * T - O, pick[1] * T - O
@@ -179,9 +188,10 @@ lights = ndimage.gaussian_filter(lights, 1.2) * 3 + ndimage.gaussian_filter(ligh
 lights = np.clip(lights / np.quantile(lights[lights > 0], 0.995), 0, 1)
 mask = np.stack([vo.astype(np.float32), ice, lights], -1)
 Image.fromarray((mask * 255).astype(np.uint8)).resize((4096, 2048), Image.LANCZOS).save(os.path.join(OUT, 'veyra_mask_4096.webp'), quality=92)
-# clouds: NASA mosaic, shifted 137 degrees and mirrored east-west, plus fine detail noise
+# clouds: NASA mosaic flipped north-south and turned 137 deg (cloudsrc.py: keeps every storm turning the right way;
+# the old east-west mirror spun them backwards), plus fine detail noise
 cl = np.asarray(Image.open(os.path.join(ED, 'clouds.jpg')).convert('L').resize((4096, 2048), Image.BICUBIC), np.float32) / 255
-cl = np.roll(cl[:, ::-1], int(4096 * 137 / 360), 1)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from cloudsrc import cloud_xform; cl = cloud_xform(cl)
 det = ndimage.gaussian_filter(np.random.default_rng(3).random((2048, 4096)).astype(np.float32), 1.0)
 cl = np.clip(cl * (0.85 + 0.3 * (det - det.mean()) / det.std() * 0.2), 0, 1)
 Image.fromarray((cl * 255).astype(np.uint8)).save(os.path.join(OUT, 'veyra_clouds_4096.webp'), quality=88)
@@ -206,7 +216,11 @@ issues = []
 if seam > 1.12: issues.append('tile seams visible (edge/interior gradient %.2f > 1.12)' % seam)
 for k, nm in enumerate(['brightness', 'saturation', 'fine contrast']):
   if abs(rel[k]) > 0.15: issues.append('land %s %+.0f%% vs Earth' % (nm, rel[k] * 100))
-gate = {'seam_ratio': round(seam, 3), 'land_vs_earth': {nm: round(float(rel[k]), 3) for k, nm in enumerate(['brightness', 'saturation', 'fine_contrast'])},
+# biomes: each climate zone's colour vs the same zone on Earth (biome_gates.py), at the model climate's resolution
+dn = lambda img: np.asarray(Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).resize((eC['koppen'].shape[1], eC['koppen'].shape[0]), Image.BOX), np.float32) / 255
+bio = BG.judge(BG.zone_stats(dn(bm), eC['koppen'], CL.lat_of(eC['koppen'].shape[0])), BG.zone_stats(dn(alb), vC['koppen'], CL.lat_of(vC['koppen'].shape[0])))
+issues += bio['issues']
+gate = {'seam_ratio': round(seam, 3), 'biomes': bio['zones'], 'land_vs_earth': {nm: round(float(rel[k]), 3) for k, nm in enumerate(['brightness', 'saturation', 'fine_contrast'])},
         'issues': issues, 'verdict': 'PASS' if not issues else 'FIX'}
 json.dump(gate, open(os.path.join(OUT, 'surface_gate.json'), 'w'), indent=1); print('SURFACE_GATE', json.dumps(gate))
 print('SURFACE_OK')

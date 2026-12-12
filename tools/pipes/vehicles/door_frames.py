@@ -237,8 +237,11 @@ def _drun():
       info[nm]['shut_gap_m'] = round(best[2], 4); info[nm]['cut_from'] = best[0]
       if best[2] < GAP_MIN: faults.append({'panel': nm, 'scenario': 'gap', 'hits': '%s (shut gap %.1f mm)' % (best[0], best[2] * 1000), 'frames': [0], 'n_samples': 1, 'first_frame': 0, 'off_hinge_m': 0, 'at': None})
     # stop: pushed on past shut (1 mm of far-edge travel a step), the panel meets its frame within STOP_M
-    if sl is None and m.get('rest', 'shut') != 'open' and nm not in FREE_SWING and abs(m['open_deg']) > 1e-6:
-      R_ = max(info[nm]['reach_m'], 0.05); per = 0.001 / R_ / abs(_dm.radians(m['open_deg'])); stop = None
+    # (a sliding leaf likewise: pushed on past shut along its track, it must meet its stop or the doorway's edge; on by
+    # default for vehicles, spec fit.slide_stops false to leave it off, Highward sliders opt in with slide_stops true)
+    _sls = sl is not None and (F.get('slide_stops', F.get('forms') != 'highward') if 'F' in globals() else False) and m.get('rest', 'shut') != 'open' and nm not in FREE_SWING
+    if (sl is None and m.get('rest', 'shut') != 'open' and nm not in FREE_SWING and abs(m['open_deg']) > 1e-6) or _sls:
+      R_ = max(info[nm]['reach_m'], 0.05); per = (0.001 / float(_dn.linalg.norm(sl))) if sl is not None else 0.001 / R_ / abs(_dm.radians(m['open_deg'])); stop = None
       for k in range(1, int(round(STOP_M * 1000)) + 1):
         Mk = _dpose(m, -k * per); Vk = _dapply(Mk, V0); tk = _dtree(Vk, P0)
         if any(hits(m, tk, Vk, P0, ST[n], *SV[n], Mk) for n in near(m, 0)): stop = k; break
