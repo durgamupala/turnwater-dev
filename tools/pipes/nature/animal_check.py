@@ -93,7 +93,8 @@ def run(path, sp=None):
   # mostly owns (p95 of their distance x1.5), never less than far_k of the body length
   # the bone that owns a vertex = the NEAREST of its influences (a planted stray weight of 0.5 out-weighed the thigh's
   # 0.48 and became the 'owner' when ownership was the biggest weight: the stray-vertex fault passed, 12 Dec)
-  DI = np.stack([segdist(P0, jp[r.Ji[:, c]], seg_b[r.Ji[:, c]]) for c in range(r.Ji.shape[1])], 1); DI[r.W < 0.05] = np.inf
+  # (only influences of >= 0.3 can own: a hanging belly's nearest bone is the thigh at 0.23, its owner the spine at 0.45)
+  DI = np.stack([segdist(P0, jp[r.Ji[:, c]], seg_b[r.Ji[:, c]]) for c in range(r.Ji.shape[1])], 1); DI[r.W < np.minimum(0.3, r.W.max(1, keepdims=True))] = np.inf
   dom = np.argmin(DI, 1); dJ = r.Ji[np.arange(len(P0)), dom]; dd = DI[np.arange(len(P0)), dom]; reach = np.full(len(jn), LIMITS['far_k'] * TOT)
   for k in np.unique(dJ): reach[k] = max(reach[k], 1.5 * float(np.percentile(dd[dJ == k], 95)))
   st['bone_reach_m'] = {jn[k]: round(float(reach[k]), 3) for k in range(len(jn)) if reach[k] > LIMITS['far_k'] * TOT}
