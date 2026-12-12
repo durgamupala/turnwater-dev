@@ -785,3 +785,42 @@ def _el_ring(prof, k):
   """closed solid of revolution from a closed (r, z) outline (shells: cap, glass envelope)"""
   rings = [[Vector((r * math.cos(2 * math.pi * i / k), r * math.sin(2 * math.pi * i / k), z)) for i in range(k)] for r, z in prof]
   return bm_loft(rings, caps=False, cyclic=True)
+
+# ======================================================================== smart speaker (era VII)
+def smart_speaker():
+  # voice-assistant speaker, original design: a 100 mm round column 140 mm tall wrapped in charcoal knit fabric over
+  # the speaker cone; a matte top cap with an LED light ring that glows when it listens, four press keys (volume up and
+  # down, microphone mute, action); rubber foot ring; USB-C power in at the back low down. Comes with its cable and a
+  # small wall adapter. The game plays music and voice through it (sound source = the fabric sleeve).
+  global KIND; parts = []; R = 0.050; Ht = 0.136
+  knit = scan_mat('speaker knit fabric', 'jersey_melange', '1k', rough_min=0.85, sat=0.3, target=(0.10, 0.10, 0.105), spec=0.2)   # target 0.05 baked to 0.004 mean (glb_audit dark): the scan's dark threads sink below 0.01
+  capm = plastic('speaker top matte', (0.035, 0.036, 0.038), 0.55); rub = plastic('foot rubber', (0.02, 0.02, 0.02), 0.8)
+  body = bm_lathe([(0, 0.004), (R - 0.004, 0.004), (R - 0.0005, 0.0075), (R, 0.012), (R, 0.122), (R - 0.0015, 0.1285), (R - 0.004, 0.1305), (0, 0.1305)], 64)
+  parts.append(mesh_obj(ID + '_fabric', body, knit))
+  parts.append(mesh_obj(ID + '_top', bm_lathe([(0, 0.1300), (R - 0.0045, 0.1300), (R - 0.0042, 0.1340), (R - 0.0060, Ht), (0, Ht)], 64), capm))
+  parts.append(mesh_obj(ID + '_foot', bm_lathe([(0, 0.0), (R - 0.006, 0.0), (R - 0.004, 0.0025), (R - 0.004, 0.0045), (0, 0.0045)], 48), rub))
+  ringm = mat_once('ledring', lambda: flat_mat('led light ring diffuser plastic', (0.82, 0.84, 0.86), rough=0.4, spec=0.4, emit=((0.35, 0.62, 1.0), 0.0)))
+  rg = bm_lathe([(R - 0.0130, Ht - 0.0010), (R - 0.0095, Ht - 0.0010), (R - 0.0095, Ht + 0.0015), (R - 0.0130, Ht + 0.0015)], 64)
+  parts.append(mesh_obj(ID + '_ring', rg, ringm))
+  parts = [weld(parts)]
+  # keys: four round caps on the top, each its own pressing part
+  keym = plastic('key soft touch', (0.06, 0.06, 0.065), 0.5)
+  for k, (nm, x, y) in enumerate((('vol_up', 0.017, 0.0), ('vol_down', -0.017, 0.0), ('mute', 0.0, 0.017), ('action', 0.0, -0.017))):
+    b_ = node('key_' + nm, (x, y, Ht + 0.0004), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, -1], 'travel_m': 0.0004})
+    mesh_obj(b_.name + '_cap', bm_lathe([(0, 0), (0.0052, 0), (0.0052, 0.0011), (0.0040, 0.0019), (0, 0.0019)], 32), keym, parent=b_)
+  # power port at the back, low: a dark socket face set 1.5 mm into a small boss
+  parts.append(mesh_obj(ID + '_port', bm_box(0.0090, 0.0030, 0.0034, (0, R - 0.0003, 0.020), bevel=0.0010), plastic('port', (0.02, 0.02, 0.02), 0.6)))
+  finish_static(parts); info['parts'] += ['knit fabric sleeve', 'top cap', 'LED light ring', 'keys', 'foot ring', 'USB-C port']
+  empty(ID + '_light_ring', (0, 0, Ht + 0.01), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 6, 'kelvin': 7500, 'emitter': ID + '_fabric', 'emit_strength': 2.0, 'emitter_material': 'led light ring diffuser plastic'})
+  use_point('switch', (0.0, -0.017, Ht + 0.0024), 'switch', target=ID + '_light_ring', press=ID + '_key_action')
+  use_point('volume', (0.017, 0.0, Ht + 0.0024), 'volume', keys=[ID + '_key_vol_up', ID + '_key_vol_down'])
+  use_point('listen', (0, -1.0, 0.4), 'listen', source=ID + '_fabric', facing=None)
+  use_point('power', (0, R + 0.0002, 0.020), 'power', port='usb_c', port_dir=[0, 1, 0])
+  cm = plastic('cable sleeve', (0.03, 0.03, 0.032), 0.6)
+  c_cable('cable', 'USB-C power cable 1.5 m', [(0, R + 0.012, 0.020), (0.0, R + 0.04, 0.003), (0.04, R + 0.09, 0.003), (0.12, R + 0.10, 0.003), (0.17, R + 0.05, 0.003), (0.16, R - 0.01, 0.003)], 0.0018, cm, ['usb_c'],
+          ends=((0, 0.0085, 0.022, 0.0045, cm), (1, 0.0085, 0.022, 0.0045, cm)), port='usb_c')
+  n = content('adapter', 'USB-C wall adapter 15 W', 'tool', ['plug_in', 'power'], ROOT, (0.13, -0.09, 0.0), (0, 0, 0.5), fits=['mains_euro'], port='usb_c', watts=15)
+  mesh_obj(n.name + '_body', rrect_slab(0.040, 0.040, 0.028, 0.008, 0.003, (0, 0, 0)), plastic('adapter white', (0.78, 0.78, 0.76), 0.45), parent=n)
+  for sx in (-1, 1): mesh_obj(n.name + '_pin%d' % (sx + 1), _k1_rod([Vector((sx * 0.0095, 0, 0.0280)), Vector((sx * 0.0095, 0, 0.0470))], [0.002, 0.002], 10), flat_mat('pin nickel metal', (0.6, 0.6, 0.6), rough=0.3, metal=1.0), parent=n)
+  KIND = 'device'; era_meta(era='VII', type='smart_speaker', mass_kg=0.8, power_w=15, features=['speaker', 'microphones', 'light_ring', 'voice_assistant'], sounds=['music', 'voice', 'chime'], rest='table')
+R_['smart_speaker'] = smart_speaker

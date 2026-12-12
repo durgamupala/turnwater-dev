@@ -1771,6 +1771,14 @@
     "pull_out",
     "switch"
    ]
+  },
+  "smart_speaker": {
+   "uses": [
+    "listen",
+    "volume",
+    "switch",
+    "power"
+   ]
   }
  },
  "brands": [

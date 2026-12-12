@@ -1380,6 +1380,37 @@
     "pull_out"
    ],
    "weather": "paint grime=0.2 edge=0.12 var=0.05 use=0.2"
+  },
+  {
+   "id": "smart_speaker",
+   "recipe": "smart_speaker",
+   "name": "smart speaker with power cable and adapter",
+   "era": "VII",
+   "photo_query": "smart speaker fabric cylinder | voice assistant speaker on table",
+   "not": [
+    "a logo",
+    "a phone"
+   ],
+   "not_title": [
+    "logo",
+    "icon"
+   ],
+   "control": "vintage_telephone_wall_clock",
+   "density": 500,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.7",
+    "MIN_DIST": "0.35",
+    "ELEV": "30"
+   },
+   "use": [
+    "listen",
+    "volume",
+    "switch",
+    "power"
+   ],
+   "weather": "paint grime=0.2 edge=0.12 var=0.05 use=0.2"
   }
  ]
 }
