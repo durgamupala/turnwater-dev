@@ -153,7 +153,8 @@ G = {'match': rep['match_p99_m'] < 0.002, 'coverage': rep['unweighted'] <= 0.01,
 rep['gates'] = G; rep['verdict'] = 'PASS' if all(G.values()) else 'FIX'
 # ---- contact sheet (rest + test poses) and the idle pose as a static mesh for the photo bar
 if os.environ.get('SHEET', '1') == '1':
-  sc.render.engine = 'CYCLES'; sc.cycles.samples = 16; sc.cycles.device = 'GPU' if os.environ.get('GPU') else 'CPU'
+  sc.render.engine = 'CYCLES'; sc.cycles.samples = 16; sc.cycles.device = 'CPU'
+  if os.environ.get('GPU'): sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)
   sc.render.resolution_x, sc.render.resolution_y = 360, 560; sc.render.film_transparent = True
   cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = 0.01
   cam.data.lens = 85; d = 3.0 * H; cam.location = (d * 0.45, -d * 0.89, 0.55 * H); cam.rotation_euler = (math.radians(86), 0, math.radians(27))

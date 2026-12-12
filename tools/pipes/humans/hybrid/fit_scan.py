@@ -166,7 +166,9 @@ def lm_pass(tag):
   cam.matrix_world = Matrix([[rt[0], up[0], fwd[0], c0[0]], [rt[1], up[1], fwd[1], c0[1]], [rt[2], up[2], fwd[2], c0[2]], [0, 0, 0, 1]])
   if not sc.world: sc.world = bpy.data.worlds.new('w')
   sc.world.color = (0.8, 0.8, 0.8); sc.render.engine = 'CYCLES'; sc.cycles.samples = 16
-  sc.cycles.device = 'GPU' if os.environ.get('GPU') else 'CPU'; sc.render.resolution_x = sc.render.resolution_y = PX
+  sc.cycles.device = 'CPU'
+  if os.environ.get('GPU'): sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)
+  sc.render.resolution_x = sc.render.resolution_y = PX
   li = bpy.data.objects.new('lm_sun', bpy.data.lights.new('lm_sun', 'SUN')); sc.collection.objects.link(li)
   li.data.energy = 3; li.rotation_euler = Vector(-(fwd + 0.4 * up)).to_track_quat('-Z', 'Y').to_euler()
   hide0 = {o.name: o.hide_render for o in bpy.data.objects}; shots = {}
@@ -267,7 +269,8 @@ for s in scan.material_slots:   # scan colour as emission: the bake copies colou
   if b and b.inputs['Base Color'].is_linked: m.node_tree.links.new(b.inputs['Base Color'].links[0].from_socket, em.inputs['Color'])
   elif b: em.inputs['Color'].default_value = b.inputs['Base Color'].default_value
   m.node_tree.links.new(em.outputs[0], out.inputs['Surface'])
-sc.render.engine = 'CYCLES'; sc.cycles.device = 'GPU' if os.environ.get('GPU') else 'CPU'; sc.cycles.samples = 4
+sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 4
+if os.environ.get('GPU'): sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)
 for o in bpy.data.objects: o.select_set(False)
 body.hide_render = True; arm.hide_render = True
 scan.select_set(True); bo_.select_set(True); bpy.context.view_layer.objects.active = bo_
