@@ -980,7 +980,7 @@ def truck():
   steel = _mat('wheel_steel', None, 'metal_plate', 3.0, target=(0.05, 0.05, 0.05), contrast=0.3, rough=0.5)   # black-painted disc wheels
   chrome = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.5, 0.5), contrast=0.1, rough=0.25, smooth=True)
   rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
-  wood = _mat('bed_timber', None, 'rough_wood', 1.0, target=tuple(F.get('timber', (0.13, 0.085, 0.05))), contrast=0.7, rough=0.75)   # weathered oiled hardwood boards
+  wood = _mat('bed_timber', None, 'rough_wood', 2.2, target=tuple(F.get('timber', (0.13, 0.085, 0.05))), contrast=0.45, rough=0.8)   # weathered oiled hardwood boards
   leather = _mat('seat_leather', None, 'brown_leather', 3.0, target=(0.07, 0.04, 0.025), contrast=0.6, rough=0.55)
   glass = clear_glass('cab_glass', (0.6, 0.64, 0.62))
   lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.5), contrast=0.05, rough=0.1, smooth=True)

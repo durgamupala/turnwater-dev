@@ -835,3 +835,5 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Windows on a sloping skin must be tilted to the skin normal, or the lower half sinks in (half-moon windows).
 - Nose realism: a circular nose put the windscreen on the roof. The crown must break steeply at the windscreen (monotone-cubic crown drop), keel low, cabin floor ~1/3 up, pilot eye mid-windscreen; the tip needs a minimum section radius or the loft ends in a flat slit.
 - A planted fan-off-centre passed: blade tips had a 16 cm gap (nacelle solidify grew OUTWARD from its 1.0 R face). Measure the casing's real inner face; tips 2 cm inside it. The pylon then poked into the fan disc: keep pylons behind the fan.
+## Truck FIX on the pod (vehicles54, 12 Dec): dark and toy-like
+- Object luma 0.06 vs real >= 0.10, plus contrast/detail z ~-2: paint (0.03,0.07,0.045) + grime 0.5 crushed it, and the bed's rough_wood at scale 1.0 showed giant cartoon knots. Fix: paint (0.09,0.15,0.10), grime 0.25, timber weathered (0.24,0.19,0.135), wood scan scale 2.2 / contrast 0.45. Local studio luma 0.12. Check obj_stats on a studio shot before queueing.
