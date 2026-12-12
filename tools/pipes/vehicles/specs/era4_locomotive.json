@@ -32,7 +32,7 @@
   "item_type": "locomotive",
   "bbox_m": [
    7.6,
-   2.56,
+   2.9,
    3.82
   ],
   "wheel_r": 0.6,
@@ -44,7 +44,7 @@
    0.035
   ],
   "wood": "oak",
-  "density": 2800,
+  "density": 2400,
   "mass_kg": 30000.0,
   "payload_kg": 3000.0,
   "shape_bar": "real",

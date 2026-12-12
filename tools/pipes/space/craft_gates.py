@@ -54,7 +54,8 @@ def measure(asm, payload_kg=0.0, seats=()):
     lo, hi = p['bbox_rel']
     if lo[2] - z0 > 0.03: continue
     s = [(q[0], q[1]) for q in (p.get('samples_rel') or []) if q[2] - z0 < 0.03]
-    pts += s or [((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)]
+    flat = (hi[2] - lo[2]) < 0.5 * min(hi[0] - lo[0], hi[1] - lo[1])   # a slab or pad stands on its whole base (a wheel only on a line)
+    pts += s + ([(lo[0], lo[1]), (hi[0], lo[1]), (hi[0], hi[1]), (lo[0], hi[1])] if flat else []) or [((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)]
   h = hull(pts); hz = cg[2] - z0
   if len(h) < 3: return {'cg': cg, 'footprint': h, 'tip_deg': 0.0, 'dirs': []}
   ed = edge_dists(h, cg)
@@ -111,16 +112,45 @@ def transfer(S, design_p):
   return out
 
 
+def sounder(S, design_p):
+  # the rail-launched sounding rocket, re-flown from its BUILT fins, grain, case, nose and rail (railcraft.measured)
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import railcraft as RC
+  D = json.load(open(design_p)); m = RC.measured(S, D); out = {}
+  out['apogee'] = (m['apogee_km'] >= 0.95 * D['apogee_km'], round(m['apogee_km'], 1), '>= %.0f km with the propellant the built grain holds (%.1f kg)' % (0.95 * D['apogee_km'], m['mp']))
+  out['stability'] = (D['margin_min'] <= m['margin_liftoff'] <= 3.0 and m['margin_burnout'] >= D['margin_min'], [round(m['margin_liftoff'], 2), round(m['margin_burnout'], 2)],
+                      'Barrowman static margin %.1f..3 calibers at lift-off, >= %.1f at burn-out' % (D['margin_min'], D['margin_min']))
+  out['flutter'] = (m['flutter_ratio'] <= 1 / 1.5, round(m['flutter_ratio'], 2), '<= 0.67 of the fins\' flutter speed all the way up (NACA TN 4197)')
+  out['rail_exit'] = (m['v_exit'] >= m['v_need'], round(m['v_exit'], 1), '>= %.1f m/s off the rail (5 m/s gust, 10 deg)' % m['v_need'])
+  out['case'] = (m['hoop_MPa'] <= m['hoop_allow'], round(m['hoop_MPa'], 1), '<= %.0f MPa hoop stress in the built case wall' % m['hoop_allow'])
+  out['max_q'] = (m['qmax_kPa'] <= 250, round(m['qmax_kPa']), '<= 250 kPa dynamic pressure (fins, nose heating)')
+  return out
+
+
+def capsule(S, design_p):
+  # the return capsule, re-flown from its BUILT shield (radius, thickness), canopy pack and retro motors (capsule.measured)
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import capsule as CP
+  D = json.load(open(design_p)); m = CP.measured(S, D); out = {}
+  out['entry_g'] = (m['gmax'] <= 10.0, round(m['gmax'], 1), '<= 10 g peak, crew lying back in couches (ballistic entry from orbit)')
+  out['shield'] = (m['shield'] >= m['shield_need'] * 0.98, round(m['shield'] * 1000, 1), '>= %.1f mm (1.5 x recession %.1f mm + heat soak)' % (m['shield_need'] * 1000, m['recession'] * 1000))
+  out['chutes'] = (m['v_descent'] <= 8.5, round(m['v_descent'], 2), '<= 8.5 m/s under the canopies the built pack holds')
+  out['touchdown'] = (m['v_touch'] <= 3.0, round(m['v_touch'], 2), '<= 3 m/s after the built retro motors fire')
+  return out
+
+
 def run(spec_p, asm_p):
   S = json.load(open(spec_p)); A = json.load(open(asm_p)); typ = S['fit'].get('item_type'); res = {}
   def g(k, ok, val, want): res[k] = {'verdict': 'PASS' if ok else 'FAIL', 'value': val, 'want': want}
-  if typ in ('spacecraft_lander', 'vehicle_rover', 'spacecraft_crewed'):
+  if typ in ('spacecraft_lander', 'vehicle_rover', 'spacecraft_crewed', 'spacecraft_capsule'):
     seats = [p['id'] for p in S['fit']['assembly']['parts'] if re.fullmatch(r'seat\d*', p['id'])]
     m = measure(A, S['fit'].get('payload_kg', 0.0) if typ == 'vehicle_rover' else 0.0, seats)
     if typ == 'spacecraft_lander': g('tip', m['tip_deg'] >= 27, m['tip_deg'], '>= 27 deg (15 deg slope + 12 deg margin)')
+    elif typ == 'spacecraft_capsule': g('tip', m['tip_deg'] >= 20, m['tip_deg'], '>= 20 deg: stays upright landing on a slope with some drift')
     elif typ == 'vehicle_rover': g('rollover', m['tip_deg'] >= 30, m['tip_deg'], '>= 30 deg static rollover, any direction')
     else: g('stand', m['tip_deg'] >= 4, m['tip_deg'], '>= 4 deg on the pad')
     res['_measured'] = {k: v for k, v in m.items() if k != 'tips'}
+    # the build's own rest settle (assembly.py) tips a craft that cannot stand: then every number above was measured on
+    # it lying down (p46 space3: launcher toppled 92 deg, stand still read 35 deg). It must rest as designed.
+    if 'rest_turn_deg' in A: g('upright', A['rest_turn_deg'] <= 5.0, A['rest_turn_deg'], '<= 5 deg turned by the rest settle (stands as built)')
   if typ == 'space_station':
     lp = os.path.join(os.path.dirname(os.path.abspath(spec_p)), S['fit']['assembly']['theory'].get('launcher', 'era7_crew_launcher') + '.json')
     Dl = json.load(open(lp))['fit']['assembly']['theory']['numbers']['diameter_m']
@@ -130,6 +160,11 @@ def run(spec_p, asm_p):
   if typ == 'satellite':
     g_ = satellite(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json'))
     for k, v in g_.items(): g(k, *v)
+  if typ == 'spacecraft_capsule':
+    for k, v in capsule(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json')).items(): g(k, *v)
+  if typ == 'sounding_rocket':
+    for k, v in sounder(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json')).items(): g(k, *v)
+    if 'rest_turn_deg' in A: g('upright', A['rest_turn_deg'] <= 5.0, A['rest_turn_deg'], '<= 5 deg turned by the rest settle (stands as built)')
   if typ == 'spacecraft_transfer':
     for k, v in transfer(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json')).items(): g(k, *v)
   ok = all(v['verdict'] == 'PASS' for k, v in res.items() if not k.startswith('_'))

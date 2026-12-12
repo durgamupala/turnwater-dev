@@ -106,7 +106,7 @@ PY
     ( cd $W && timeout -k 60 ${JOB_TIMEOUT:-3600} bash -c "$cmd" ) < /dev/null > $W/job-$name.log 2>&1; rc=$?   # 12 Dec: CPU-only building batches held both GPUs 1-2 h; rc=124 = cut at the cap
     [ $rc = 124 ] && echo "JOB_TIMEOUT after ${JOB_TIMEOUT:-3600} s: split the job or run it on CPU (Duet)" >> $W/job-$name.log
     : > $W/.current; echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
-    case "$name" in project-thread-*) echo "${name%%.*}" > $W/.rr-last;; *) echo main > $W/.rr-last;; esac
+    case "$name" in setup) ;; project-thread-*) echo "${name%%.*}" > $W/.rr-last;; *) echo main > $W/.rr-last;; esac
     ran=1; idle=0
     break   # re-read every queue after each job: lines added meanwhile (any branch) run next, not after the whole old pass (11 Dec: p38 sat 40+ min on one branch's batch while new lines waited)
   done < $W/queue.all

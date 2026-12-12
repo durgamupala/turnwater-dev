@@ -179,9 +179,10 @@ lights = ndimage.gaussian_filter(lights, 1.2) * 3 + ndimage.gaussian_filter(ligh
 lights = np.clip(lights / np.quantile(lights[lights > 0], 0.995), 0, 1)
 mask = np.stack([vo.astype(np.float32), ice, lights], -1)
 Image.fromarray((mask * 255).astype(np.uint8)).resize((4096, 2048), Image.LANCZOS).save(os.path.join(OUT, 'veyra_mask_4096.webp'), quality=92)
-# clouds: NASA mosaic, shifted 137 degrees and mirrored east-west, plus fine detail noise
+# clouds: NASA mosaic flipped north-south and turned 137 deg (cloudsrc.py: keeps every storm turning the right way;
+# the old east-west mirror spun them backwards), plus fine detail noise
 cl = np.asarray(Image.open(os.path.join(ED, 'clouds.jpg')).convert('L').resize((4096, 2048), Image.BICUBIC), np.float32) / 255
-cl = np.roll(cl[:, ::-1], int(4096 * 137 / 360), 1)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from cloudsrc import cloud_xform; cl = cloud_xform(cl)
 det = ndimage.gaussian_filter(np.random.default_rng(3).random((2048, 4096)).astype(np.float32), 1.0)
 cl = np.clip(cl * (0.85 + 0.3 * (det - det.mean()) / det.std() * 0.2), 0, 1)
 Image.fromarray((cl * 255).astype(np.uint8)).save(os.path.join(OUT, 'veyra_clouds_4096.webp'), quality=88)

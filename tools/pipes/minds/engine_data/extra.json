@@ -117,7 +117,14 @@
   "pyrite": {
    "electrical_conductivity": 100.0,
    "rectifies": true,
-   "source": "Shuey 1975, Semiconducting Ore Minerals (Elsevier): natural pyrite is a semiconductor, resistivity about 3e-5 to 1.5e-1 ohm m (1e-2 used); a fine metal point on pyrite rectifies (Pickard 1906, US patent 836,531, the pyrite crystal detector)"
+   "source": "Shuey 1975, Semiconducting Ore Minerals (Elsevier): natural pyrite is a semiconductor, resistivity about 3e-5 to 1.5e-1 ohm m (1e-2 used); a fine metal point on pyrite rectifies (Pickard 1906, US patent 836,531, the pyrite crystal detector)",
+   "diode": {
+    "Is_A": 1e-06,
+    "n": 2.0,
+    "leak_ohm": 20000.0,
+    "max_A": 0.02,
+    "source": "settings, no measured pyrite contact curve at hand: Is 1e-6 A and n 2 give about 0.35 V forward at 1 mA (point-contact crystal detectors pass current from about 0.2-0.5 V); reverse leakage 20 kohm (natural crystals pass one way only 10-100 times better than the other); a fine point burns or loses its sensitive spot above about 20 mA"
+   }
   },
   "reed": {
    "grown_max_d_m": 0.04,

@@ -13,10 +13,10 @@ import json, os, re, sys, csv
 import numpy as np, soundfile as sf, librosa
 from huggingface_hub import hf_hub_download
 
-cues = json.load(open(sys.argv[1]))['cues']; OUT = sys.argv[2]
+cues = [c for c in json.load(open(sys.argv[1]))['cues'] if c.get('ref')]; OUT = sys.argv[2]  # synth_only cues have no real recordings (no 'ref')
 KEEP = int(sys.argv[3]) if len(sys.argv) > 3 else 12; CAND = int(sys.argv[4]) if len(sys.argv) > 4 else 90
 SHIP = os.environ.get('SHIP', '/workspace/sndship')  # build material stays on the pod disk (too big to push)
-REPO = 'Fhrozen/FSD50k'; CACHE = '/workspace/fsd50k'
+REPO = 'Fhrozen/FSD50k'; CACHE = os.environ.get('FSD_CACHE', '/workspace/fsd50k')
 os.makedirs(OUT + '/refs', exist_ok=True); os.makedirs(CACHE, exist_ok=True)
 def get(p): return hf_hub_download(REPO, p, repo_type='dataset', local_dir=CACHE)
 
@@ -96,10 +96,20 @@ def load_commons(v):
     return librosa.load(f, sr=48000, mono=True, duration=60)[0]
   except Exception as e:
     raise RuntimeError('decode %s: %s %r' % (os.path.basename(f), type(e).__name__, e))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gates
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gates, ref_cache
+known = {l for labs in labels.values() for l in labs}  # FSD50K vocabulary: a misspelt or missing class silently matched nothing
+for cue in cues:
+  bad = [r for r in cue['ref'] if r not in known]
+  if bad: print('WARNING', cue['id'], 'ref classes not in FSD50K:', bad, flush=True)
 feats = {c['id']: [] for c in cues}
 store = {'real_text': emb_text(REAL_T)}; meta = {'real_text': REAL_T, 'cues': {}}
 for cue in cues:
+  src = ref_cache.find(cue, OUT + '/refs', KEEP, CAND)
+  if src:  # finished on this or an earlier pod for the same cue entry: reuse (pods often stop part way)
+    st, nb = ref_cache.restore(src, OUT + '/refs', SHIP, cue)
+    feats[cue['id']] = st['feats']; meta['cues'][cue['id']] = st['meta']
+    store[cue['id'] + '/audio'] = np.array(st['audio'], dtype=np.float32).reshape(-1, len(st['text'][0])); store[cue['id'] + '/text'] = np.array(st['text'], dtype=np.float32)
+    print(cue['id'], 'reused', src.split('/pipes/')[-1].split('/')[0] if '/pipes/' in src else 'here', 'kept', len(st['meta']['refs']), 'build', nb, flush=True); continue
   want = set(cue['ref']); kws = [w.lower() for w in cue.get('ref_kw', [])]
   cand = []
   for key, labs in ([] if cue.get('only_commons') else labels.items()):
@@ -163,6 +173,8 @@ for cue in cues:
                   'source': v.get('page') or 'https://freesound.org/s/%s/' % fid, 'clap_prompt': round(float(s[i, 0]), 4), 'secs': round(len(full[i]) / 48000, 2)})
   store[cue['id'] + '/audio'] = ea[chosen] if chosen else np.zeros((0, ea.shape[1])); store[cue['id'] + '/text'] = et
   meta['cues'][cue['id']] = {'candidates': len(ys), 'kept': len(rows), 'refs': rows, 'build': brows}
+  ref_cache.save(OUT + '/refs', SHIP, cue, {'stamp': ref_cache.stamp(cue, KEEP, CAND), 'feats': feats[cue['id']], 'meta': meta['cues'][cue['id']],
+                                            'audio': store[cue['id'] + '/audio'].tolist(), 'text': et.tolist()})
   print(cue['id'], 'candidates', len(ys), 'kept', len(rows), flush=True)
   json.dump(meta, open(OUT + '/refs.json', 'w'), indent=1)
 np.savez_compressed(OUT + '/clap_refs.npz', **store)

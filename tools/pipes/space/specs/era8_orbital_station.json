@@ -90,7 +90,7 @@
    34.36
   ],
   "density": 2700,
-  "mass_kg": 75000,
+  "mass_kg": 75000.0,
   "payload_kg": 400,
   "tol": {
    "size": 0.2,
@@ -1867,7 +1867,8 @@
     },
     "does": "Keeps a crew alive in orbit: air, water, food, power from the sun, and a way in for visiting craft."
    }
-  }
+  },
+  "mass_craft_kg": 75000
  },
  "era": null,
  "weather": "paint grime=0.12 edge=0.08 var=0.08"

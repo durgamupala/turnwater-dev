@@ -8,7 +8,7 @@ beyond the build itself.
  - engine.need + theory.does: the need it answers, for the theory page.
 Never a likeness check: the classes judge surfaces, not the craft's shape.
    python3 finish_specs.py specs/*.json     (in place; designers also call finish(out))"""
-import json, sys
+import json, math, sys
 CLS = {'paint': {'mats': ['hull_paint', 'hull_white', 'radiator_white', 'rail_yellow', 'fender_blue', 'panel', 'water_tank'],
                  'queries': ['painted metal tank', 'white painted steel', 'painted metal surface'], 'control_scan': 'propane_tank', 'control_query': 'propane tank'},
        'metal': {'mats': ['steel', 'al_li', 'al_li_frost', 'alloy', 'truss', 'nozzle_alloy', 'tank_foil'],
@@ -20,9 +20,28 @@ NEED = {'spacecraft_crewed': ('carry people up out of the air and bring them hom
         'spacecraft_lander': ('set people down on the great moon and bring them back up', 'Brakes down onto the moon on its own engine, stands on folding legs, and lifts its cabin back to orbit.'),
         'satellite': ('talk across the whole face of Veyra at once', 'Hangs over one spot of the turning planet and passes radio between places that cannot see each other.'),
         'spacecraft_transfer': ('carry a crew across to the red sister world and stop there', 'Leaves orbit round Veyra with one long burn, coasts round the sun for most of a year, and burns again to be caught by the sister world, with a water-walled shelter for solar storms.'),
+        'spacecraft_capsule': ('bring a crew home from orbit alive', 'Burns briefly to drop out of orbit, rides the heat of the air down behind a charring shield, then lands under big canopies with a last kick from small rockets.'),
+        'sounding_rocket': ('carry instruments up through the whole air and bring them back', 'Fired from a steel rail, a solid-fuel rocket climbs above the air in under a minute; the instrument section falls back under a parachute with its readings.'),
         'vehicle_rover': ('travel further on the moon than a suited walker can', 'Carries two suited people over loose moon dust on wide wire wheels, on battery power.')}
+BASE_RHO = {'steel': 7850, 'iron': 7870}   # invent/assembly.py MATS for materials a spec does not list itself
+def ground_kg(parts, mats):
+  """Mass of the parts a craft stands on (launch mount, pad, rail tower: 'ground': True), from their exact shapes."""
+  kg = 0.0
+  for p in parts:
+    if not p.get('ground'): continue
+    rho = mats[p['material']][4] if p['material'] in mats else BASE_RHO[p['material']]   # assembly.py's own defaults
+    if p['shape'] in ('plank', 'plate', 'block'): V = p['size'][0] * p['size'][1] * p['size'][2]
+    elif p['shape'] == 'rod': V = math.pi * p['r'] ** 2 * math.dist(p['p0'], p['p1'])
+    else: raise ValueError('ground part %s: shape %s has no exact volume here' % (p['id'], p['shape']))
+    kg += V * rho
+  return kg
 def finish(out):
   f_ = out['fit']; parts = f_['assembly']['parts']; ph = out.setdefault('photo', {})
+  # the fit check weighs the whole build (its bill of materials), so a craft standing on a concrete mount must say so:
+  # mass_kg = the craft + its ground parts (launcher spec 38.8 t vs a 107 t slab after PR 120 would have failed fit)
+  f_.setdefault('mass_craft_kg', f_['mass_kg']); g_ = ground_kg(parts, f_['assembly']['materials'])
+  f_['mass_kg'] = round(f_['mass_craft_kg'] + g_, 1)
+  if g_: f_['mass_ground_kg'] = round(g_, 1)
   mats = {}
   for k, c in CLS.items():
     ids = [p['id'] for p in parts if p['material'] in c['mats']]
@@ -36,7 +55,9 @@ def finish(out):
   WX = {'spacecraft_crewed': 'paint grime=0.3 edge=0.15 var=0.12 soot=0.55 soot_h=0.18',
         'spacecraft_lander': 'paint grime=0.35 edge=0.12 var=0.12', 'vehicle_rover': 'paint grime=0.4 edge=0.2 var=0.12',
         'space_station': 'paint grime=0.12 edge=0.08 var=0.08', 'satellite': 'paint grime=0.1 edge=0.08 var=0.06',
-        'spacecraft_transfer': 'paint grime=0.12 edge=0.08 var=0.08'}
+        'spacecraft_transfer': 'paint grime=0.12 edge=0.08 var=0.08',
+        'spacecraft_capsule': 'paint grime=0.25 edge=0.12 var=0.12 soot=0.7 soot_h=0.35',
+        'sounding_rocket': 'paint grime=0.3 edge=0.18 var=0.1 soot=0.6 soot_h=0.15'}
   if f_.get('item_type') in WX: out['weather'] = WX[f_['item_type']]
   n, d = NEED.get(f_.get('item_type'), (None, None))
   if n:

@@ -104,6 +104,26 @@
    ]
   },
   {
+   "id": "eye_a",
+   "material": "iron",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.035,
+    "r_in": 0.022,
+    "h": 0.014
+   },
+   "at": [
+    -4.0,
+    -2.5,
+    0.435
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
    "id": "guy_a",
    "material": "cord",
    "shape": {
@@ -118,7 +138,7 @@
      [
       -4.0,
       -2.5,
-      0.4
+      0.4762
      ]
     ]
    },
@@ -185,6 +205,26 @@
    ]
   },
   {
+   "id": "eye_b",
+   "material": "iron",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.035,
+    "r_in": 0.022,
+    "h": 0.014
+   },
+   "at": [
+    -4.0,
+    2.5,
+    0.435
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
    "id": "guy_b",
    "material": "cord",
    "shape": {
@@ -199,7 +239,7 @@
      [
       -4.0,
       2.5,
-      0.4
+      0.4762
      ]
     ]
    },
@@ -274,8 +314,8 @@
   {
    "id": "tie_a",
    "kind": "lash",
-   "a": "line_a",
-   "b": "insulator_a",
+   "a": "insulator_a",
+   "b": "line_a",
    "at": [
     0.12,
     -0.5,
@@ -285,6 +325,30 @@
     "material": "copper",
     "d_m": 0.002,
     "wraps": 6
+   }
+  },
+  {
+   "id": "pin_eye_a",
+   "kind": "pin",
+   "a": "eye_a",
+   "b": "anchor_a",
+   "at": [
+    -4.0,
+    -2.5,
+    0.4
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.022,
+    "l_m": 0.42,
+    "through": [
+     "anchor_a"
+    ]
    }
   },
   {
@@ -306,12 +370,12 @@
   {
    "id": "guy_foot_a",
    "kind": "lash",
-   "a": "guy_a",
-   "b": "anchor_a",
+   "a": "eye_a",
+   "b": "guy_a",
    "at": [
     -4.0,
     -2.5,
-    0.4
+    0.4702
    ],
    "fastener": {
     "material": "cord",
@@ -336,8 +400,8 @@
   {
    "id": "tie_b",
    "kind": "lash",
-   "a": "line_b",
-   "b": "insulator_b",
+   "a": "insulator_b",
+   "b": "line_b",
    "at": [
     0.12,
     0.5,
@@ -347,6 +411,30 @@
     "material": "copper",
     "d_m": 0.002,
     "wraps": 6
+   }
+  },
+  {
+   "id": "pin_eye_b",
+   "kind": "pin",
+   "a": "eye_b",
+   "b": "anchor_b",
+   "at": [
+    -4.0,
+    2.5,
+    0.4
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.022,
+    "l_m": 0.42,
+    "through": [
+     "anchor_b"
+    ]
    }
   },
   {
@@ -368,12 +456,12 @@
   {
    "id": "guy_foot_b",
    "kind": "lash",
-   "a": "guy_b",
-   "b": "anchor_b",
+   "a": "eye_b",
+   "b": "guy_b",
    "at": [
     -4.0,
     2.5,
-    0.4
+    0.4702
    ],
    "fastener": {
     "material": "cord",

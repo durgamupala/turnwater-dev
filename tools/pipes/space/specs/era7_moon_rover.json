@@ -92,7 +92,7 @@
    1.98
   ],
   "density": 1200,
-  "mass_kg": 210,
+  "mass_kg": 210.0,
   "payload_kg": 320,
   "tol": {
    "size": 0.25,
@@ -1600,7 +1600,8 @@
     },
     "does": "Carries two suited people over loose moon dust on wide wire wheels, on battery power."
    }
-  }
+  },
+  "mass_craft_kg": 210
  },
  "era": "B",
  "weather": "paint grime=0.4 edge=0.2 var=0.12"

@@ -1,0 +1,99 @@
+{
+ "id": "era5_roller",
+ "era": "V",
+ "name": "steam road roller",
+ "size": 5.1,
+ "tris": 120000,
+ "prompt": "an original steam road roller from the bright-wire age, no badges, no lettering, no number plates: a dark lined boiler with brass bands, a tall black chimney over a smokebox on a headstock above a wide split front roll in a fork, two wide straked rear rolls with red spokes, a single cylinder on the boiler and a big black flywheel at the side, an open footplate with a coal bunker under a flat canopy on four posts, working on a new road, dusty and oily",
+ "avoid": [
+  "logo",
+  "lettering",
+  "a traction engine with rubber tyres",
+  "a modern diesel roller",
+  "a toy",
+  "a cartoon face"
+ ],
+ "photo": {
+  "query": "steam roller",
+  "control_query": "steam roller",
+  "control_scan": "wooden_ladder",
+  "backplate": "abandoned_parking",
+  "side_on": 25,
+  "env": {
+   "GROUND_PATCH_TEX": "gravel_road",
+   "FIELD_CONTACT": "0"
+  }
+ },
+ "fit": {
+  "form": "roller",
+  "item_type": "road roller",
+  "bbox_m": [
+   5.1,
+   2.1,
+   3.3
+  ],
+  "paint": [
+   0.05,
+   0.03,
+   0.02
+  ],
+  "wood": "oak",
+  "density": 2000,
+  "mass_kg": 10000.0,
+  "payload_kg": 600.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "density_note": "effective: boiler, firebox and tank modelled as filled shells; water, coal and tubes not modelled",
+  "steer_deg": 35,
+  "bump_m": 0.0,
+  "features_required": [
+   "lamp_front",
+   "coal_bunker",
+   "fire_door",
+   "regulator",
+   "reverser",
+   "steering_wheel",
+   "hand_brake",
+   "whistle"
+  ],
+  "contents": [
+   {
+    "id": "coal_shovel",
+    "kind": "tool",
+    "name": "fireman's shovel",
+    "uses": [
+     "hold",
+     "shovel"
+    ]
+   },
+   {
+    "id": "oil_can",
+    "kind": "tool",
+    "name": "long-spout oil can",
+    "uses": [
+     "hold",
+     "pour"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "work",
+  "kind": "wheeled",
+  "name": "road roller",
+  "materials": {
+   "iron": {
+    "cells": 3,
+    "density": 7850
+   },
+   "water": {
+    "cells": 1,
+    "density": 1000
+   }
+  }
+ },
+ "weather": "metal grime=0.6 edge=0.3"
+}

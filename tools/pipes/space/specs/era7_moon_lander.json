@@ -101,7 +101,7 @@
    7.42
   ],
   "density": 2700,
-  "mass_kg": 4041,
+  "mass_kg": 4041.0,
   "payload_kg": 200,
   "tol": {
    "size": 0.25,
@@ -2005,7 +2005,8 @@
     },
     "does": "Brakes down onto the moon on its own engine, stands on folding legs, and lifts its cabin back to orbit."
    }
-  }
+  },
+  "mass_craft_kg": 4041
  },
  "era": "B",
  "weather": "paint grime=0.35 edge=0.12 var=0.12"

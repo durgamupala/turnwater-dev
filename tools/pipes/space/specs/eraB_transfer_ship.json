@@ -103,7 +103,7 @@
    19.21
   ],
   "density": 600,
-  "mass_kg": 52531,
+  "mass_kg": 52531.0,
   "payload_kg": 400,
   "tol": {
    "size": 0.2,
@@ -2498,7 +2498,8 @@
     },
     "does": "Leaves orbit round Veyra with one long burn, coasts round the sun for most of a year, and burns again to be caught by the sister world, with a water-walled shelter for solar storms."
    }
-  }
+  },
+  "mass_craft_kg": 52531
  },
  "weather": "paint grime=0.12 edge=0.08 var=0.08"
 }

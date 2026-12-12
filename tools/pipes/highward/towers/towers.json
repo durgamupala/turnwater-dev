@@ -1,0 +1,69 @@
+{
+ "buildings": [
+  {
+   "id": "e8_highward_tower",
+   "era": "VIII",
+   "type": "Highward sky tower",
+   "plan": "core",
+   "W": 24.0,
+   "D": 18.0,
+   "storeys": 8,
+   "storey_h": 3.2,
+   "wall_ext": 0.3,
+   "wall_int": 0.12,
+   "kit": "highward",
+   "room_kit": "flat",
+   "window": [
+    1.8,
+    1.7,
+    0.6
+   ],
+   "ribbon": true,
+   "balconies": true,
+   "floors": [
+    [
+     "shop",
+     "shop",
+     "shop",
+     "shop"
+    ],
+    [
+     "flat",
+     "flat",
+     "flat",
+     "flat"
+    ]
+   ],
+   "units": {
+    "flat": [
+     "living:1.7",
+     "bed:1.0",
+     "bath:0.7"
+    ]
+   },
+   "photo": {
+    "out": "residential tower | glass apartment tower | modern high rise apartment building",
+    "in": "high rise apartment living room view | modern apartment interior floor to ceiling windows",
+    "backplate": "kloofendal_48d_partly_cloudy"
+   },
+   "note": "Highward homes: a curtain-wall tower of four flats a floor over a shop floor, standing on its own lift keel (towers/keel.py).",
+   "kit_over": {
+    "window_kind": "curtain",
+    "skin": "curtain",
+    "parapet": 1.1,
+    "frame_paint": [
+     0.06,
+     0.06,
+     0.065
+    ],
+    "ext_ground": "granite_tile",
+    "balcony": true,
+    "rail_rgb": [
+     0.55,
+     0.55,
+     0.56
+    ]
+   }
+  }
+ ]
+}
