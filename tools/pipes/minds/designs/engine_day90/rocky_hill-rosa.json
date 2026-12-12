@@ -1,0 +1,134 @@
+{
+ "id": "rocky_hill-rosa",
+ "era": "I",
+ "place": "rocky_hill",
+ "name": "rosa",
+ "for": "record_years",
+ "mount": "ground",
+ "gaps_closed": {
+  "memory": 0.4,
+  "foresee": 0.09
+ },
+ "parts": [
+  {
+   "id": "P1",
+   "material": "lodestone",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.0285
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.0305
+   ],
+   "role": "lump",
+   "engine_mass_kg": 0.5
+  },
+  {
+   "id": "P2",
+   "material": "ochre",
+   "shape": {
+    "kind": "box",
+    "x": 0.046,
+    "y": 0.046,
+    "z": 0.00017328292375551357
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.05909
+   ],
+   "role": "coating",
+   "engine_mass_kg": 0.0011
+  },
+  {
+   "id": "P3",
+   "material": "resin",
+   "shape": {
+    "kind": "box",
+    "x": 1.0,
+    "y": 1.0,
+    "z": 0.002
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.001
+   ],
+   "role": "film",
+   "engine_mass_kg": 2.14
+  }
+ ],
+ "joints": [
+  {
+   "id": "J1",
+   "kind": "glue",
+   "a": "P1",
+   "b": "P2",
+   "at": [
+    -0.00027,
+    -0.00027,
+    0.059
+   ],
+   "fastener": {
+    "material": "resin",
+    "count": 1
+   },
+   "detail": {
+    "kind": "painted on, bound into the surface",
+    "binder": "resin",
+    "stuff": "resin"
+   },
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "on top"
+  },
+  {
+   "id": "J2",
+   "kind": "glue",
+   "a": "P1",
+   "b": "P3",
+   "at": [
+    -0.0056,
+    -0.00062,
+    0.00229
+   ],
+   "fastener": {
+    "material": "resin",
+    "count": 1
+   },
+   "load_N": 200,
+   "detail": {
+    "kind": "glue joint",
+    "glue": "resin",
+    "area_cm2": 6
+   },
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "on top"
+  }
+ ],
+ "nets": [],
+ "moves": [],
+ "logic": null,
+ "claims": {},
+ "uses": [
+  {
+   "use": "write"
+  },
+  {
+   "use": "read"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[rocky_hill].works[rosa].theory",
+ "engine_mass_kg": 2.64,
+ "source": "world.json"
+}
