@@ -1075,7 +1075,7 @@ def particles_solids(name, emit=None, patch=None, **sim):
   sp = spec_file(d, [{'id': 'g', 'kind': 'sparks', 'maker': 'particles', 'sim': P, 'render': {'cell': 64}}])
   p = subprocess.run([sys.executable, script, sp, 'g', os.path.join(d, 'out')], capture_output=True, text=True, env=env(), timeout=120)
   assert p.returncode == 0, p.stderr[-600:]
-  return json.load(open(os.path.join(d, 'out', 'fx_meta.json')))
+  m = json.load(open(os.path.join(d, 'out', 'fx_meta.json'))); m['_out'] = os.path.join(d, 'out'); return m
 
 @case('make_particles ground rule: clean sparks pass, also on a card that shows some ground (view_z0 < 0)')
 def _():
@@ -1089,6 +1089,16 @@ def _():
   w = particles_solids('ground_source', emit={'at': [0, 0, 0], 'spread_m': 0.01, 'dir': [0, 0, 1]})['world']['solids']   # a jet from the surface
   assert w['pass'] and w['below'] == 0, w
 
+@case('make_particles solid chips: opaque, land and stay visible on a flat or downward-tilted card; nothing below ground')
+def _():
+  needs_torch()
+  for kw in ({}, {'view_z0': -0.3, 'view_tilt_deg': 30}):
+    m = particles_solids('solid_chips', emit={'dia_m': 0.02, 'speed': 1.5, 'dir': [0.3, 0, 0.6]}, solid=True, lit=True, lit_rgb=[0.3, 0.3, 0.3], frames=25, **kw)
+    assert m['solid'] and m['blend'] == 'alpha' and m['world']['solids']['pass'], (kw, m['world'])
+    out = os.path.join(m['_out'], 'flip'); last = np.asarray(Image.open(sorted(glob.glob(out + '/*.png'))[-1]), np.float32) / 255
+    assert last[..., :3].max() == 0, 'solid chips carry no light of their own'
+    assert (last[..., 3] > 0.05).sum() >= 3, (kw, 'landed chips vanished (dropped off the card or killed on landing)')
+
 @case('make_particles ground rule: planted faults each fail (negative)')
 def _():
   needs_torch(); buried = {'at': [0, 0, -0.05], 'dir': [0, 0, 1]}
@@ -1097,7 +1107,7 @@ def _():
     'emitter buried, fires with the shutter open': (dict(emit=buried), 'birth'),
     'emitter buried, fires with the shutter closed': (dict(emit=dict(buried, bursts=[0.025])), 'birth'),     # substep 2 of 4: shutter shut
     'emitter buried, fires during warm-up': (dict(emit=dict(buried, bursts=[-0.05]), warm_s=0.1), 'birth'),
-    'projection draws everything 0.4 m low': (dict(view_z0=-0.2, patch=[('(p0[:, 2] - base_z)', '(p0[:, 2] + base_z)'), ('(p1[:, 2] - base_z)', '(p1[:, 2] + base_z)')]), 'image'),
+    'projection draws everything 0.4 m low': (dict(view_z0=-0.2, patch=[('(scr_h(p0) - base_z)', '(scr_h(p0) + base_z)'), ('(scr_h(p1) - base_z)', '(scr_h(p1) + base_z)')]), 'image'),
     'nothing emitted': (dict(emit={'count': 0}), 'empty')}
   passed = []
   for name, (kw, how) in faults.items():

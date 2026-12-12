@@ -156,7 +156,7 @@ JUDGED = {'fire': ['flicker_robust_hz', 'area_cv', 'change', 'rg', 'gb', 'mask_s
           'embers': ['change', 'rg', 'gb'], 'sparks': ['change', 'rg', 'gb', 'rough'],
           'smoke': ['area_cv', 'change', 'flicker_robust_hz'], 'dust': ['area_cv', 'change'], 'steam': ['area_cv', 'change'],
           'lightning': ['rough', 'mask_sat', 'gb'], 'explosion': ['change', 'rg', 'gb', 'area_cv'],
-          'splash': ['change', 'area_cv'], 'rain': ['change', 'area_cv']}
+          'splash': ['change', 'area_cv'], 'debris': ['change', 'area_cv'], 'rain': ['change', 'area_cv']}
 
 def judge(ours, clips, kind, Z=2.0, WIDEN=0.25):
   out = {}; ok = True

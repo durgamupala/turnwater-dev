@@ -51,7 +51,7 @@
      "bonfire",
      "feu",
      "kokko",
-     "bål",
+     "b\u00e5l",
      "brasa",
      "hoguera",
      "lagerfeuer"
@@ -195,7 +195,7 @@
      "fire steel",
      "striker",
      "chispa",
-     "étincelle"
+     "\u00e9tincelle"
     ],
     "not_title": [
      "lighter fluid",
@@ -364,12 +364,12 @@
     "title_any": [
      "lightning",
      "blitz",
-     "éclair",
+     "\u00e9clair",
      "eclair",
      "thunder",
      "storm",
      "orage",
-     "relámpago"
+     "rel\u00e1mpago"
     ],
     "not_title": [
      "tampa",
@@ -490,7 +490,7 @@
     "title_any": [
      "smoke",
      "rauch",
-     "fumée",
+     "fum\u00e9e",
      "fumee",
      "plume"
     ],
@@ -613,7 +613,7 @@
     "title_any": [
      "dust",
      "staub",
-     "poussière",
+     "poussi\u00e8re",
      "dusty"
     ],
     "not_title": [
@@ -1167,8 +1167,8 @@
      "explosive",
      "blast",
      "detonation",
-     "explosión",
-     "explosión"
+     "explosi\u00f3n",
+     "explosi\u00f3n"
     ],
     "not_title": [
      "nuclear",
@@ -1397,6 +1397,108 @@
     "subject": "a bare footprint in snow"
    },
    "status": "testing: real outline (continuous lateral border, arch cut, five toe pads); photo bar on pod"
+  },
+  {
+   "id": "knap_debris",
+   "kind": "debris",
+   "maker": "particles",
+   "era": "I",
+   "catalog": "debris",
+   "note": "flint knapping: a hammerstone strike throws stone flakes and grit (era I tool making); chips tumble, hit the ground, bounce and settle",
+   "sim": {
+    "fps": 25,
+    "frames": 30,
+    "substeps": 12,
+    "shutter": 0.5,
+    "rho": 2600,
+    "cp": 800,
+    "eps": 0,
+    "lit": true,
+    "lit_rgb": [
+     0.3,
+     0.29,
+     0.27
+    ],
+    "life_s": 2.0,
+    "emit": {
+     "bursts": [
+      0.0
+     ],
+     "count": 60,
+     "at": [
+      0,
+      0,
+      0.32
+     ],
+     "dir": [
+      0.3,
+      0,
+      0.6
+     ],
+     "cone_deg": 55,
+     "speed": 1.5,
+     "speed_sigma": 0.3,
+     "dia_m": 0.008,
+     "dia_sigma": 0.6,
+     "T0": 290,
+     "T0_sigma": 0,
+     "spread_m": 0.01
+    },
+    "view_m": [
+     2.2,
+     1.4
+    ],
+    "view_z0": -0.45,
+    "gain": 20000.0,
+    "solid": true,
+    "view_tilt_deg": 30
+   },
+   "loop": false,
+   "render": {
+    "cell": 256,
+    "meter_target": 0.35,
+    "meter_pct": 99.5,
+    "bloom": 0.0,
+    "alpha_gain": 3.0,
+    "backplate_rgb": [
+     0.45,
+     0.42,
+     0.38
+    ]
+   },
+   "real": {
+    "query": "flint knapping | knapping | stone tool making | flintknapping",
+    "title_any": [
+     "knap",
+     "flint",
+     "stone tool",
+     "silex",
+     "feuerstein"
+    ],
+    "not_title": [
+     "drawing",
+     "diagram",
+     "museum"
+    ],
+    "clips": 8,
+    "secs": 1.5,
+    "fps": 25,
+    "window": "event"
+   },
+   "judge": {
+    "subject": "stone chips flying from a flint being knapped",
+    "rank_min": 0.2,
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "rocky_ridge",
+     "pitch": -45,
+     "fov": 35,
+     "height": 0.7,
+     "bottom": 0.95,
+     "albedo": 0.3,
+     "light_gain": 1.0
+    }
+   }
   }
  ],
  "look_footage": [

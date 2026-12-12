@@ -18,3 +18,4 @@ fx16: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx16 steam_vent ra
 fx17: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx17 campfire_smoke dust_puff explosion_small
 fx19: (python3 -c "import scipy, open_clip" 2>/dev/null || pip install -q scipy open_clip_torch) && (command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null)); python3 $SRC/tools/pipes/effects/ref_footage.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx19/real looks_motion && python3 $SRC/tools/pipes/effects/judge_looks.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx19/real /workspace/results/fx19/looks
 fx18: bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx18
+fx20: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx20 knap_debris

@@ -55,6 +55,12 @@ def swirl_hz(Pl, mult=1.0):
   hz = float(Pl.get('swirl_hz', 1.2)) * mult
   return max(1, round(hz * LOOP_T)) / LOOP_T if FOLD else hz   # whole swirl cycles per loop, so the plume repeats with it
 def rad_of(S):
+  if P.get('solid'):
+    # opaque chips (stone flakes, grit): what is splatted is COVERAGE, the chip's projected area in pixels spread over the
+    # open-shutter substeps, so a resting 1-pixel chip covers its pixel fully and a fast one smears into a faint streak
+    pxm = P.get('view_m', [1.0, 1.0])[0] / int(R.get('cell', 256)); n_open = max(1, math.ceil(sub * float(P.get('shutter', 0.5))))
+    c = np.minimum(1.0, math.pi / 4 * (S['d'] / pxm) ** 2) / n_open
+    return np.repeat(c[:, None], 3, 1).astype(np.float32)
   return (np.array(P['lit_rgb'], np.float32)[None] if P.get('lit') else bb(S['T'])) * (S['d'][:, None] ** 2) * P.get('gain', 4e5) / sub
 
 def spawn(k, t, S=None):
@@ -119,28 +125,33 @@ def step(S, t):
   if kill.any(): POPS['kill'].append((S['p'][kill].copy(), rad_of({k: v[kill] for k, v in S.items()}))); LPN['kill'] += int(kill.sum())
   if P.get('tile_x'):                     # sheet effects (rain) wrap sideways so the card tiles across the sky
     w = P['view_m'][0]; S['p'][:, 0] = (S['p'][:, 0] + w / 2) % w - w / 2
-  if P.get('lit'): alive &= ~hit          # water drops end at the ground (the splash is its own effect)
+  if P.get('lit') and not P.get('solid'): alive &= ~hit   # water drops end at the ground (the splash is its own effect); stone chips land and stay
   for k in S: S[k] = S[k][alive]
 
 # camera: ortho front view for the flipbook, same view for the shot over a backplate
 ext = P.get('view_m', [1.0, 1.0]); base_z = P.get('view_z0', 0.0); res = int(R.get('cell', 256)); Wp = res; Hp = int(res * ext[1] / ext[0])
+TILT = math.radians(P.get('view_tilt_deg', 0.0))
+def scr_h(p): return p[:, 2] * math.cos(TILT) - p[:, 1] * math.sin(TILT) if TILT else p[:, 2]
 def in_card(p):
-  inz = (p[:, 2] >= base_z) & (p[:, 2] <= base_z + ext[1])
+  h = scr_h(p); inz = (h >= base_z) & (h <= base_z + ext[1])
   return inz if P.get('tile_x') else inz & (np.abs(p[:, 0]) <= ext[0] / 2)
 def splat(img, p0, p1, rad, watch=True):
   if len(p0) and watch: GW['drawn_min'] = min(GW['drawn_min'], float(p0[:, 2].min()), float(p1[:, 2].min()))   # world rule: nothing drawn below ground
   # draw the exposure path p0->p1 (x,z in metres) as a line of radiance; brightness divided over the path length
-  x0 = (p0[:, 0] / ext[0] + 0.5) * Wp; y0 = (1 - (p0[:, 2] - base_z) / ext[1]) * Hp; x1 = (p1[:, 0] / ext[0] + 0.5) * Wp; y1 = (1 - (p1[:, 2] - base_z) / ext[1]) * Hp
+  # view_tilt_deg: camera looks slightly DOWN (debris that lands): screen height = z cos(t) - y sin(t), so chips settled at
+  # different depths spread over a band of ground instead of all landing on one row (the flat-line look of a pure side view)
+  x0 = (p0[:, 0] / ext[0] + 0.5) * Wp; y0 = (1 - (scr_h(p0) - base_z) / ext[1]) * Hp; x1 = (p1[:, 0] / ext[0] + 0.5) * Wp; y1 = (1 - (scr_h(p1) - base_z) / ext[1]) * Hp
   x0 = np.where(np.abs(x1 - x0) > Wp / 2, x1, x0); y0 = np.where(x0 == x1, np.where(np.abs(x1 - x0) > 0, y1, y0), y0)   # wrapped: no streak across the card
   L = np.maximum(np.hypot(x1 - x0, y1 - y0), 1.0); ns = np.ceil(L).astype(int)
   for i in range(len(x0)):
     tt = np.linspace(0, 1, ns[i] + 1); xs = (x0[i] + (x1[i] - x0[i]) * tt).astype(int); ys = (y0[i] + (y1[i] - y0[i]) * tt).astype(int)
     if P.get('tile_x'): xs = xs % Wp                   # a streak leaving one side enters the other (seamless sheet)
+    if P.get('solid'): ys = np.where(ys == Hp, Hp - 1, ys)   # a chip resting exactly on the card's bottom edge lands in the last row (glowing sparks die there as before)
     k = (xs >= 0) & (xs < Wp) & (ys >= 0) & (ys < Hp)
     np.add.at(img, (ys[k], xs[k]), rad[i] / (ns[i] + 1))
 
 S = None; frames = []; t = 0.0
-ZTOP = base_z + ext[1] * (1 - np.arange(Hp) / Hp); UNDER = ZTOP < -GTOL   # card rows wholly below ground (top edge under it)
+ZTOP = base_z + ext[1] * (1 - np.arange(Hp) / Hp); UNDER = (ZTOP < -GTOL) & (TILT == 0)   # card rows wholly below ground (top edge under it); a tilted view sees the ground plane there, the 3D checks still hold
 def image_watch(img):
   if UNDER.any(): GW['img_px'] += int((img[UNDER].max(-1) > 0).sum())
 emit = P['emit']; warm = float(P.get('warm_s', 0.0)); total = int((n_fr / fps + warm) * fps)
@@ -170,7 +181,7 @@ for f in range(total):
         # radiance of a sphere seen from afar ~ projected area x blackbody radiance (pixel-integrated)
         # lit drops: a falling drop is a tiny lens showing a bright, wide patch of sky, so it reads as a pale streak whose
         # brightness follows its cross-section, not its temperature
-        rad = (np.array(P['lit_rgb'], np.float32)[None] if P.get('lit') else bb(S['T'])) * (S['d'][:, None] ** 2) * P.get('gain', 4e5) / sub
+        rad = rad_of(S)
         splat(img, S['pp'], S['p'], rad)
         if f == F_REC and FOLD:
           old = S['born'] < T_REC - 1e-9    # alive before recording began: in the loop they appear from nowhere
@@ -209,6 +220,9 @@ Y = np.concatenate([(fr @ np.array([0.2126, 0.7152, 0.0722], np.float32)).ravel(
 nz = Y[Y > 0]; EV = float(np.log2(R.get('meter_target', 3.0) / max(np.percentile(nz, R.get('meter_pct', 99.0)), 1e-12))) if nz.size else 0.0
 bg = np.array(R.get('backplate_rgb', [0.02, 0.018, 0.016]), np.float32)
 def display(fr):
+  if P.get('solid'):
+    # no light of their own: RGB 0, A = coverage; the engine lights them as albedo x scene light (smoke_albedo in fx.json)
+    return np.zeros_like(fr), np.clip(fr[..., 0], 0, 1)
   # lens + atmosphere: a little bloom around hot specks (real lenses flare around points this bright)
   fr = fr + gaussian_filter(fr, (R.get('bloom_px', 2.0), R.get('bloom_px', 2.0), 0), mode=('reflect', 'wrap', 'reflect') if P.get('tile_x') else 'reflect') * R.get('bloom', 0.6)   # tiling sheets: glare wraps too
   disp = expose(fr, EV, 1.0, R.get('crosstalk', 0.0)).astype(np.float32); al = np.clip(disp.max(-1) * R.get('alpha_gain', 1.2), 0, 1)   # water drops: mostly see-through
@@ -217,7 +231,8 @@ RGBA = []
 for i, fr in enumerate(frames):
   disp, al = display(fr); RGBA.append(np.dstack([disp, al]))
   Image.fromarray((np.dstack([disp, al]) * 255).astype(np.uint8), 'RGBA').save('%s/flip/%04d.png' % (OUT, i))
-  Image.fromarray((np.clip(disp + (1 - al)[..., None] * bg, 0, 1) * 255).astype(np.uint8)).save('%s/shot/%04d.png' % (OUT, i))
+  lit = np.array(P['lit_rgb'], np.float32) * R.get('shot_light', 0.9) if P.get('solid') else 0.0   # solids: albedo x daylight in the shot
+  Image.fromarray((np.clip(disp + al[..., None] * lit + (1 - al)[..., None] * bg, 0, 1) * 255).astype(np.uint8)).save('%s/shot/%04d.png' % (OUT, i))
 if 'FROZEN' in globals():
   fz = FROZEN + gaussian_filter(FROZEN, (0.6, 0.6, 0)) * 0.6
   d_ = expose(fz, EV - 0.5, 1.0, R.get('crosstalk', 0.0)).astype(np.float32); al = np.clip(d_.max(-1) * 1.2, 0, 1)
@@ -272,6 +287,6 @@ solids = {'min_z_m': round(lo, 4) if GW['n'] else None, 'drawn_min_z_m': round(G
 solids['pass'] = bool(GW['n'] > 0 and GW['below'] == 0 and lo >= -GTOL and GW['img_px'] == 0)
 if not solids['pass']: print('WORLD_SOLIDS_FAIL', ID, json.dumps(solids), flush=True)
 # ground_cut tells atlas.py the card's bottom edge is the ground (so it may touch); true only when the view starts at z=0
-meta = {'world': {'solids': solids}, 'tile_x': bool(P.get('tile_x')), 'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': len(frames), 'size_m': ext, 'pivot': 'bottom_centre', 'ground_cut': abs(base_z) < 1e-9,
-        'blend': 'additive', 'loop': False, 'loop_exact': bool(loop_check and loop_check['pass']), 'loop_check': loop_check, 'ev': EV, 'particles': recipe, 'sim': P, 'render': R}
+meta = {'world': {'solids': solids}, 'solid': bool(P.get('solid')), 'smoke_albedo': float(np.mean(P['lit_rgb'])) if P.get('solid') else None, 'tile_x': bool(P.get('tile_x')), 'id': ID, 'kind': E['kind'], 'fps': fps, 'frames': len(frames), 'size_m': ext, 'pivot': 'bottom_centre', 'ground_cut': abs(base_z) < 1e-9,
+        'blend': 'alpha' if P.get('solid') else 'additive', 'loop': False, 'loop_exact': bool(loop_check and loop_check['pass']), 'loop_check': loop_check, 'ev': EV, 'particles': recipe, 'sim': P, 'render': R}
 json.dump(meta, open(OUT + '/fx_meta.json', 'w'), indent=1); print('PARTICLES_DONE', ID, len(frames), 'frames ev %.1f' % EV, flush=True)
