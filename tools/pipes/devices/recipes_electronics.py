@@ -593,3 +593,73 @@ def tape_measure():
   mesh_obj(n.name + '_wood', rrect_slab(0.175, 0.012, 0.0065, 0.002, 0.0008, (0, 0, 0)), plastic('pencil red', (0.45, 0.06, 0.04), 0.5), parent=n)
   KIND = 'tool'; era_meta(era='VI', type='tape_measure', mass_kg=0.32, features=['blade', 'lock', 'clip'], front=[0, -1], rest='side')
 R_['tape_measure'] = tape_measure
+
+# ---------------------------------------------------------------- era VI: cordless drill-driver with battery, charger, bits
+def cordless_drill():
+  # 18 V class cordless drill-driver: motor housing along +x over a pistol grip, slide-on battery pack it stands on,
+  # 13 mm keyless chuck (turn the sleeve by hand to open/close the jaws), variable-speed trigger that also lights the
+  # LED work light in the foot. Comes with its charger and a case of drill bits. Original two-tone design, no marks.
+  global KIND; parts = []; Z = Vector((0, 0, 1))
+  shell = plastic('drill shell', (0.07, 0.15, 0.19), 0.5); dark = plastic('drill grip overmould', (0.035, 0.035, 0.038), 0.75)
+  # battery pack (slides off toward the front along +x)
+  bt = node('battery', (0, 0, 0), {'use': 'pull_out', 'joint': 'slide', 'axis': [1, 0, 0], 'range_m': [0, 0.07], 'volts': 18, 'wh': 36})
+  mesh_obj(bt.name + '_pack', rrect_slab(0.085, 0.078, 0.052, 0.010, 0.004, (0.005, 0, 0.0)), dark, parent=bt)
+  mesh_obj(bt.name + '_band', rrect_slab(0.0855, 0.0785, 0.010, 0.010, 0.0, (0.005, 0, 0.030)), shell, parent=bt)
+  # foot: the handle's base, sits 0.5 mm above the pack; LED in its front
+  parts.append(mesh_obj(ID + '_foot', rrect_slab(0.092, 0.072, 0.014, 0.012, 0.004, (0.002, 0, 0.0525)), shell))
+  led = flat_mat('drill led lens', (0.92, 0.92, 0.90), rough=0.05, spec=0.5, emit=((1.0, 0.97, 0.92), 0.0))
+  ld = bm_lathe([(0, 0), (0.004, 0), (0.004, 0.003), (0, 0.003)], 20)
+  for v in ld.verts: v.co = Vector((0.046 + v.co.z, v.co.y, 0.0595 + v.co.x))
+  parts.append(mesh_obj(ID + '_led', ld, led))
+  # pistol grip: oval section, leaning back 14 deg, overmoulded
+  rows = []; g0, g1 = Vector((-0.002, 0, 0.064)), Vector((0.022, 0, 0.170))
+  for j in range(21):
+    t = j / 20; c = g0 + (g1 - g0) * t; a_ = 0.019 * (1 + 0.06 * math.sin(math.pi * t)); b_ = 0.0165 * (1 + 0.05 * math.sin(math.pi * t))
+    rows.append(sec_ring(c, Vector((1, 0, 0)), Vector((0, 1, 0)), a_, b_, 2.2, 22))
+  parts.append(mesh_obj(ID + '_grip', bm_loft(rows), dark))
+  # motor housing along x, gearbox nose toward the chuck
+  hr = []
+  for j in range(25):
+    t = j / 24; x = -0.070 + 0.160 * t; r_ = (0.026 - 0.003 * t) * (1 - 0.35 * max(0.0, (0.08 - t) / 0.08)) * (1 + 0.04 * math.exp(-((t - 0.45) / 0.08) ** 2))
+    hr.append(sec_ring(Vector((x, 0, 0.192)), Vector((0, 1, 0)), Z, r_, r_ * 1.12, 2.2, 28))
+  parts.append(mesh_obj(ID + '_housing', bm_loft(hr), shell))
+  for k in range(5):   # cooling slots on the motor end
+    parts.append(mesh_obj(ID + '_vent%d' % k, bm_box(0.022, 0.0016, 0.004, (-0.040, 0, 0.180 + k * 0.006), bevel=0.0006), dark))
+  finish_static(parts); info['parts'] += ['housing', 'grip', 'foot', 'battery', 'chuck', 'trigger', 'work light']
+  # chuck: its own turning part, 2 mm clear of the nose
+  # torque collar: ribbed ring between the gearbox nose and the chuck (fixed here; its 1-20 settings are on the ring)
+  tc = bm_lathe([(0.0, 0.0), (0.0235, 0.0), (0.0245, 0.003), (0.0245, 0.013), (0.021, 0.016), (0.0, 0.016)], 48, rfun=lambda t, z, r: r * (1 - 0.04 * (abs(math.sin(t * 24)) ** 4)) if r > 0.024 else r)
+  for v in tc.verts: v.co = Vector((0.089 + v.co.z, v.co.y, 0.192 + v.co.x))
+  parts.append(mesh_obj(ID + '_collar', tc, dark))
+  ck = node('chuck', (0.107, 0, 0.192), {'use': 'turn', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [0, 720], 'opens_mm': [0, 13]})
+  cb = bm_lathe([(0.0, 0.0), (0.0165, 0.0), (0.018, 0.003), (0.018, 0.036), (0.0165, 0.041), (0.0125, 0.050), (0.0085, 0.054), (0.0, 0.054)], 40, rfun=lambda t, z, r: r * (1 - 0.05 * (abs(math.sin(t * 20)) ** 3)) if 0.006 < z < 0.034 and r > 0.0175 else r)
+  for v in cb.verts: v.co = Vector((v.co.z, v.co.y, v.co.x))   # lathe axis z -> x, local to the chuck node
+  mesh_obj(ck.name + '_sleeve', cb, dark, parent=ck)
+  jw_ = mat_once('chjaw', lambda: flat_mat('chuck jaw steel metal', (0.6, 0.6, 0.62), rough=0.3, metal=1.0))
+  for k in range(3):   # jaw tips just showing at the nose
+    a = 2 * math.pi * k / 3; jb = bm_box(0.008, 0.003, 0.003, (0.0565, 0.0045 * math.cos(a), 0.0045 * math.sin(a)), bevel=0.0007)
+    mesh_obj(ck.name + '_jaw%d' % k, jb, jw_, parent=ck)
+  # trigger: slides 1.8 mm into its 2 mm gap in front of the grip
+  tg = node('trigger', (0.041, 0, 0.150), {'use': 'press', 'joint': 'slide', 'axis': [-1, 0, 0], 'travel_m': 0.0018, 'variable_speed': True})
+  mesh_obj(tg.name + '_finger', rrect_slab(0.011, 0.011, 0.024, 0.004, 0.0015, (0.0, 0, -0.012)), shell, parent=tg)
+  empty(ID + '_light_work', (0.05, 0, 0.0595), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 60, 'kelvin': 5000, 'emitter': ID + '_led', 'emit_strength': 4.0, 'beam_deg': 60, 'dir': [1, 0, 0.3]})
+  use_point('hold', (0.010, 0, 0.115), 'hold', grip_axis=list((g1 - g0).normalized()), grip='power', grip_across=[1, 0, 0])
+  use_point('switch', (0.047, 0, 0.150), 'switch', target=ID + '_light_work', press='trigger: motor and work light')
+  use_point('chuck', (0.130, 0, 0.210), 'turn', target='chuck')
+  use_point('battery', (0.050, 0, 0.026), 'pull_out', target='battery')
+  # charger: a low cradle the pack slides onto, with its mains lead
+  n = content('charger', 'battery charger', 'tool', ['plug_in', 'charge'], ROOT, (0.0, -0.17, 0.0), (0, 0, 0.0), fits=['mains_euro'], port='drill_pack', watts=65)
+  mesh_obj(n.name + '_body', rrect_slab(0.12, 0.10, 0.045, 0.014, 0.005, (0, 0, 0)), dark, parent=n)
+  mesh_obj(n.name + '_rail', rrect_slab(0.08, 0.06, 0.006, 0.006, 0.002, (0, 0, 0.045)), shell, parent=n)
+  ch_ = mat_once('chled', lambda: flat_mat('charger lamp', (0.2, 0.8, 0.3), rough=0.3, emit=((0.2, 0.8, 0.3), 1.5)))
+  mesh_obj(n.name + '_lamp', bm_box(0.008, 0.002, 0.004, (0.03, -0.0505, 0.032), bevel=0.0005), ch_, parent=n)
+  # bit case: hinged box of twist bits and driver bits
+  n2 = content('bits', 'case of drill and driver bits', 'tool', ['open', 'fit'], ROOT, (0.20, -0.06, 0.0), (0, 0, 0.3), fits_item=ID + '_chuck')
+  mesh_obj(n2.name + '_case', rrect_slab(0.13, 0.06, 0.022, 0.008, 0.003, (0, 0, 0)), shell, parent=n2)
+  steel_ = mat_once('bitsteel', lambda: flat_mat('drill bit steel metal', (0.55, 0.55, 0.57), rough=0.3, metal=1.0))
+  for k in range(6):
+    b_ = bm_lathe([(0, 0), (0.0015 + 0.0004 * k, 0), (0.0015 + 0.0004 * k, 0.05 + 0.006 * k), (0, 0.052 + 0.006 * k)], 10)
+    for v in b_.verts: v.co = Vector((v.co.z - 0.05, v.co.y, v.co.x + 0.0245))
+    o_ = mesh_obj(n2.name + '_bit%d' % k, b_, steel_, parent=n2); o_.location = (0, -0.022 + 0.009 * k, 0)
+  KIND = 'tool'; era_meta(era='VI', type='drill', mass_kg=1.6, power_w=400, features=['trigger', 'chuck', 'work_light', 'battery'], sounds=['motor_whine', 'chuck_ratchet'], front=[1, 0], rest='upright')
+R_['cordless_drill'] = cordless_drill

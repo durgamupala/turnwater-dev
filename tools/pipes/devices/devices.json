@@ -717,7 +717,7 @@
     "logo",
     "drawing"
    ],
-   "control": "wooden_axe",
+   "control": "picke_dirty_01",
    "density": 800,
    "room": "hut",
    "place": "floor",
@@ -915,6 +915,36 @@
     "a fire hydrant",
     "a gas bottle",
     "a drawing"
+   ]
+  },
+  {
+   "id": "cordless_drill",
+   "recipe": "cordless_drill",
+   "name": "cordless drill-driver with charger and bits",
+   "era": "VI",
+   "photo_query": "cordless drill | cordless drill driver | battery drill",
+   "not": [
+    "a hammer drill on a stand",
+    "a dentist drill"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "icon"
+   ],
+   "control": "vintage_hand_drill",
+   "density": 900,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "ELEV": "30"
+   },
+   "use": [
+    "hold",
+    "switch",
+    "turn",
+    "pull_out"
    ]
   },
   {

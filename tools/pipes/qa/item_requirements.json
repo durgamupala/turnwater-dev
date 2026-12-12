@@ -1717,6 +1717,13 @@
     "hold",
     "squeeze"
    ]
+  },
+  "drill": {
+   "uses": [
+    "hold",
+    "switch",
+    "turn"
+   ]
   }
  },
  "brands": [
