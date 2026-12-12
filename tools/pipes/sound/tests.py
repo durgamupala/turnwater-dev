@@ -759,7 +759,18 @@ class ClapProcessor:
   def __call__(self, text=None, audio=None, **k):
     return _B(n=len(text)) if text is not None else _B(n=len(audio), seed=int(abs(float(audio[0][:100].sum())) * 1e4) % 1000)
 """,
-'requests.py': "def get(*a, **k): raise OSError('no network in tests')\n"}
+'requests.py': """
+import os
+class _R:
+  def __init__(self, j=None): self.status_code = 200 if j else 429; self.headers = {'content-type': 'application/json' if j else 'text/html'}; self._j = j; self.content = b''
+  def json(self): return self._j
+def get(url, params=None, **k):
+  if os.environ.get('STUB_COMMONS') != '1': raise OSError('no network in tests')
+  if 'api.php' in url:  # a search answer with many files; every download is then refused (429 page)
+    return _R({'query': {'pages': {str(i): {'title': 'File:Wind %d.ogg' % i, 'imageinfo': [{'url': 'https://upload.example/w%d.ogg' % i,
+              'size': 1000, 'descriptionurl': 'x', 'extmetadata': {'LicenseShortName': {'value': 'CC0'}}}]} for i in range(60)}}})
+  return _R()
+"""}
 
 @case('refs_pod dry run on CPU (stub FSD50K + CLAP): skips synth_only cues, warns on unknown classes, saves and reuses each cue')
 def _():
@@ -779,6 +790,11 @@ def _():
   assert os.path.exists(os.path.join(out, 'refs', 'amb_x', 'done.json'))
   p = run('refs_pod.py', cf, out, 4, 10, **kw); assert 'amb_x reused here' in p.stdout, p.stdout
   assert json.load(open(os.path.join(out, 'ref_feats.json'))) == f
+  # Commons answering every download with a 429 page: the cue stops after 3 failures in a row, not 60 x retries
+  c['cues'] = [dict(c['cues'][1], id='amb_c')]; json.dump(c, open(cf, 'w'))
+  p = run('refs_pod.py', cf, out, 4, 10, STUB_COMMONS='1', COMMONS_WAIT='0', COMMONS_CACHE=os.path.join(d, 'cc'), **kw)
+  assert p.stdout.count('skip c_') == 3 and 'commons budget used amb_c failures in a row 3' in p.stdout, p.stdout[-1500:]
+  assert 'amb_c candidates' in p.stdout, p.stdout[-800:]
 
 @case('refs_pod / clap_score with CLAP (needs torch, transformers and CLAP weights: pod only)')
 def _():
