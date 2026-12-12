@@ -15,7 +15,7 @@
 import json, math, random, sys
 
 ITEM = {   # nominal footprint (along wall, depth, height) + how it is placed; furnish.py swaps in the real glbs
-  'hearth': (1.2, 0.9, 0.3, 'centre'), 'fireplace': (1.32, 0.78, 1.36, 'wall'), 'range_hearth': (1.42, 0.66, 1.09, 'wall'),
+  'hearth': (1.38, 1.24, 0.38, 'centre'), 'fireplace': (1.32, 0.78, 1.36, 'wall'), 'range_hearth': (1.42, 0.66, 1.09, 'wall'),
   'stove': (0.62, 0.74, 1.15, 'wall'), 'sink_unit': (1.0, 0.68, 1.2, 'wall'), 'fridge': (0.72, 0.66, 1.88, 'wall'),
   'counter': (1.2, 0.6, 0.9, 'wall'), 'coffee_machine': (0.52, 0.42, 0.4, 'on:counter'), 'dining_table': (1.62, 0.92, 0.88, 'centre'),
   'dining_chair': (0.45, 0.5, 0.9, 'around:dining_table|around:trestle_table'), 'sofa': (2.2, 0.98, 0.9, 'wall'), 'tv': (1.3, 0.48, 1.2, 'on:tv_unit|wall'),
