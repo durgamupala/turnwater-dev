@@ -18,6 +18,15 @@
 #   drive   - flat screwdriver tip width = size_mm, 0.6-1.6 mm thick
 #   fit     - spanner jaw/ring opening matches size_mm across the flats
 #   wind    - arbor on the dial face and the key is in contents
+#   play    - flute: bore, length and every hole measured on the mesh, notes recomputed by devices/acoustics.py within
+#             20 cents of the design, finger holes 14-40 mm apart; drum: flat head, measured radius gives the recorded
+#             f01 (3 %), 40-400 Hz, head thickness as declared
+#   blow    - bore clear end to end, blowing notch open
+#   spear_fish - leister: prongs open 25-70 mm, each barb 3-15 mm from the centre point
+#   hook    - spear-thrower spur tip on the board, a dart in contents whose cup takes the spur (0.5-5 mm to spare, 3 mm deep)
+#   thread  - needle eye goes through and is wider than the thread; unstop - stopper slides out clear
+#   hollow  - adze: edge across the swing (|edge . swing normal| >= 0.9), 0.2-0.7 m from the hands
+#   shake   - every loose stone shut inside the chamber, none touching, fill under a third
 #   python use_check.py -- ITEM_bl.glb OUT.json
 import os, sys, json, math
 HERE = os.path.dirname(os.path.abspath(__file__)); HH = os.path.join(HERE, '..', 'household', 'use_check.py')
@@ -171,6 +180,149 @@ for u in meta.get('uses', []):
     r = {'keys': u.get('keys', 0), 'mesh': bool(mesh_named(u.get('target', '#'))), 'pass': bool(u.get('keys', 0) >= 60 and mesh_named(u.get('target', '#')))}
   elif kind == 'wind':
     r = {'arbor_surface_mm': round(surf_dist(P) * 1000, 2), 'key': any(c.get('id') == u.get('key') for c in cont)}; r['pass'] = bool(r['arbor_surface_mm'] <= 3 and r['key'])
+  elif kind == 'play' and u.get('instrument') == 'flute' and u.get('axis') and u.get('design'):
+    # flute: measure the real bore and holes on the mesh, recompute the notes with the same air-column model
+    # (devices/acoustics.py) and hold them to the design within 20 cents; fingers must reach (top holes 14-40 mm apart)
+    sys.path.insert(0, HERE); import acoustics as _ac
+    D = u['design']; p0, p1 = Vector(u['axis'][0]), Vector(u['axis'][1]); ax_ = (p1 - p0).normalized(); up = Vector(u.get('up', [0, 0, 1])).normalized(); sd = ax_.cross(up)
+    hx = [h['x_m'] for h in D['holes']]
+    def clear_of_holes(x): return all(abs(x - q) > 0.012 for q in hx)
+    rads = []
+    for x in np.linspace(0.04, (p1 - p0).length - 0.03, 14):
+      if not clear_of_holes(x): continue
+      c = p0 + ax_ * x
+      for k in range(8):
+        dv = up * math.cos(k * math.pi / 4) + sd * math.sin(k * math.pi / 4); h = AB.ray_cast(c, dv, 0.05)
+        if h[0] is not None: rads.append((h[0] - c).length)
+    a_m = float(np.median(rads)) if rads else 0.0
+    # length: the pipe's extent along the axis
+    xs_ = [(o.matrix_world @ v.co - p0).dot(ax_) for o in lod0 if not any(under(o, c_) for c_ in objs if (tw(c_) or {}).get('content') is True) for v in o.data.vertices]
+    L_m = max(xs_) - min(xs_)
+    holes_m, hrep, ok = [], [], True
+    for h in D['holes']:
+      dv = up if h.get('side', 'top') == 'top' else -up; c = p0 + ax_ * h['x_m']
+      open_ = AB.ray_cast(c, dv, 0.05)[0] is None
+      # diameter along the axis: furthest offsets whose ray still escapes
+      dm = 0.0
+      for sgn in (1, -1):
+        e = 0.0
+        for st in np.arange(0.0002, 0.006, 0.0001):
+          if AB.ray_cast(c + ax_ * sgn * st, dv, 0.05)[0] is not None: break
+          e = st
+        dm += e
+      wq = c + ax_ * (h['d_m'] / 2 + 0.002); hi_ = AB.ray_cast(wq, dv, 0.05); ho = AB.ray_cast(wq + dv * 0.05, -dv, 0.05)
+      wall = (ho[0] - hi_[0]).length if hi_[0] is not None and ho[0] is not None else 0.0
+      hrep.append({'x_mm': round(h['x_m'] * 1000, 1), 'open': open_, 'd_mm': round(dm * 1000, 2), 'design_d_mm': round(h['d_m'] * 1000, 2), 'wall_mm': round(wall * 1000, 2)})
+      ok = ok and open_ and abs(dm - h['d_m']) <= 0.0006
+      holes_m.append((h['x_m'], (dm if dm > 0 else h['d_m']) / 2, wall if wall > 0 else h['wall_m']))
+    order = list(range(len(holes_m))); f_m = _ac.notes(L_m, a_m, holes_m, order) if a_m > 0 else []
+    off = [round(_ac.cents(f, g), 1) for f, g in zip(f_m, D.get('notes_hz', []))]
+    tops = sorted(h['x_m'] for h in D['holes'] if h.get('side', 'top') == 'top'); gaps = [round((b - a) * 1000, 1) for a, b in zip(tops, tops[1:])]
+    r = {'bore_mm': round(2 * a_m * 1000, 2), 'design_bore_mm': round(2 * D['bore_radius_m'] * 1000, 2), 'length_mm': round(L_m * 1000, 1), 'holes': hrep,
+         'notes_hz_measured': [round(f, 1) for f in f_m], 'cents_off_design': off, 'finger_gaps_mm': gaps}
+    r['pass'] = bool(ok and abs(a_m - D['bore_radius_m']) <= 0.1 * D['bore_radius_m'] and abs(L_m - D['length_m']) <= 0.004 and off and max(abs(c_) for c_ in off) <= 20 and all(14 <= g <= 40 for g in gaps))
+  elif kind == 'blow' and u.get('axis'):
+    # the bore is clear end to end, and the blowing notch is open to the air
+    p0, p1 = Vector(u['axis'][0]), Vector(u['axis'][1]); d_ = (p1 - p0); h = AB.ray_cast(p0 - d_.normalized() * 0.001, d_.normalized(), d_.length + 0.0005)
+    n_ = Vector(u['notch']) if u.get('notch') else None; up = Vector(u.get('up', [0, 0, 1])).normalized()
+    r = {'bore_clear': h[0] is None, 'notch_open': bool(n_ is not None and AB.ray_cast(n_ + up * 0.0003, up, 0.03)[0] is None)}
+    r['pass'] = bool(r['bore_clear'] and r['notch_open'])
+  elif kind == 'play' and u.get('instrument') == 'drum':
+    # drum: the head is flat; its measured radius with the recorded tension and skin mass gives f01 (membrane (0,1)
+    # mode), which must match the recorded pitch (3 %) and sit in a drum's range (40-400 Hz)
+    sys.path.insert(0, HERE); import acoustics as _ac
+    c = Vector(u.get('centre', list(P))); dn = Vector((0, 0, -1)); tops_, rr_ = [], 0.0
+    for k in range(16):
+      t = 2 * math.pi * k / 16; dr = Vector((math.cos(t), math.sin(t), 0)); last = 0.0
+      for rad in np.arange(0.0, 0.40, 0.002):
+        h = AB.ray_cast(c + dr * rad + Vector((0, 0, 0.02)), dn, 0.05)
+        if h[0] is None or abs(h[0].z - c.z) > 0.0015: break
+        last = rad; tops_.append(h[0].z)
+      rr_ += last / 16
+    sig = u.get('head_density_kg_m3', 1150) * u.get('head_thick_m', 0.0013); f = _ac.drum_f01(rr_, u.get('head_tension_n_m', 1800), sig)
+    r = {'head_radius_mm': round(rr_ * 1000, 1), 'flat_spread_mm': round((max(tops_) - min(tops_)) * 1000, 2) if tops_ else None, 'f01_measured_hz': round(f, 1), 'f01_recorded_hz': u.get('f01_hz'),
+         'head_mm': 0.0}
+    q_ = c + Vector((0.6 * rr_, 0, 0.02)); h1 = AB.ray_cast(q_, dn, 0.05)   # skin thickness: top hit to the next surface below
+    if h1[0] is not None:
+      h2 = AB.ray_cast(h1[0] + dn * 1e-5, dn, 0.02); r['head_mm'] = round((h2[0] - h1[0]).length * 1000, 2) if h2[0] is not None else 0.0
+    r['pass'] = bool(tops_ and 40 <= f <= 400 and u.get('f01_hz') and abs(f / u['f01_hz'] - 1) <= 0.03 and r['flat_spread_mm'] <= 1.5 and abs(r['head_mm'] - u.get('head_thick_m', 0.0013) * 1000) <= 0.5)
+  elif kind == 'shake' and u.get('chamber'):
+    # rattle: every loose stone is shut inside the chamber (rays out from it hit the chamber in all directions), none
+    # touches another or the wall, and they fill under a third of the space so they can move and sound
+    cm = mesh_named(u['chamber']) or [o for o in lod0 if o.name.startswith(u['chamber'])]
+    CB = AB; loose = []; inside, gaps_ = True, []
+    for nm in u.get('loose', []):
+      ms_ = mesh_named(nm) or [o for o in lod0 if o.name.startswith(nm)]
+      if not ms_: inside = False; continue
+      pts_ = [o.matrix_world @ v.co for o in ms_ for v in o.data.vertices]; cc = sum(pts_, Vector()) / len(pts_); rr = max((q - cc).length for q in pts_)
+      loose.append((cc, rr, ms_))
+    for cc, rr, ms_ in loose:
+      oth = [o for o in lod0 if o not in ms_]; ov_, of_ = tris(oth); OB = BVHTree.FromPolygons(ov_, of_)
+      dirs = [Vector((math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b))) for a in np.linspace(0, 2 * math.pi, 8, endpoint=False) for b in (-1.2, -0.5, 0, 0.5, 1.2)] + [Vector((0, 0, 1)), Vector((0, 0, -1))]
+      inside = inside and all(OB.ray_cast(cc, d_, 0.2)[0] is not None for d_ in dirs)
+      dv, df = tris(ms_); gaps_.append(min((OB.find_nearest(v)[0] - v).length for v in dv))
+    Ri = u.get('inner_r_min', u.get('inner_r', 0.04)); vol_c = 4 / 3 * math.pi * Ri ** 3; vol_l = sum(4 / 3 * math.pi * (rr * 0.85) ** 3 for _, rr, _ in loose)
+    r = {'loose': len(loose), 'all_inside': inside, 'min_gap_mm': round(min(gaps_) * 1000, 2) if gaps_ else None, 'fill': round(vol_l / vol_c, 3)}
+    r['pass'] = bool(loose and inside and min(gaps_) > 0.0001 and r['fill'] <= 0.33)
+  elif kind == 'hollow' and u.get('edge') and u.get('swing_normal'):
+    # adze: the edge stands ACROSS the swing (parallel to the swing plane's normal), at a working reach from the hands
+    e0, e1 = Vector(u['edge'][0]), Vector(u['edge'][1]); sn = Vector(u['swing_normal']).normalized(); em = (e0 + e1) / 2
+    dt = abs((e1 - e0).normalized().dot(sn)); reach = (em - Vector(u.get('swing_centre', list(P)))).length
+    r = {'edge_dot_swing_normal': round(dt, 3), 'reach_m': round(reach, 3), 'edge_surface_mm': round(surf_dist(em) * 1000, 2)}
+    r['pass'] = bool(dt >= 0.9 and 0.2 <= reach <= 0.7 and r['edge_surface_mm'] <= 3)
+  elif kind == 'spear_fish' and u.get('axis') and u.get('barb_tips'):
+    # leister: the side prongs open round a fish (inner opening open_mm) and each bone barb turns in to leave a gap of
+    # gap_mm to the centre point, so a fish pushed in is held
+    p0, p1 = Vector(u['axis'][0]), Vector(u['axis'][1]); ax_ = (p1 - p0).normalized(); sd = ax_.cross(Vector((0, 0, 1))).normalized()
+    gaps_, opn = [], 0.0
+    for bt in u['barb_tips']:
+      b_ = Vector(bt); foot = p0 + ax_ * (b_ - p0).dot(ax_); d_ = (foot - b_); h = AB.ray_cast(b_ + d_.normalized() * 0.0008, d_.normalized(), d_.length + 0.01)
+      gaps_.append((h[0] - b_).length if h[0] is not None else 0.0)
+    for x in np.linspace(0.0, (p1 - p0).length, 30):
+      c = p0 + ax_ * x; w_ = []
+      for sg in (1, -1):
+        h = AB.ray_cast(c + sd * sg * 0.008, sd * sg, 0.1); w_.append((h[0] - c).length if h[0] is not None else 0.0)
+      if min(w_) > 0: opn = max(opn, sum(w_))
+    g0, g1 = u.get('gap_mm', [3, 15]); o0, o1 = u.get('open_mm', [25, 70])
+    r = {'barb_gap_mm': [round(g * 1000, 1) for g in gaps_], 'prong_opening_mm': round(opn * 1000, 1)}
+    r['pass'] = bool(all(g0 / 1000 <= g <= g1 / 1000 for g in gaps_) and o0 / 1000 <= opn <= o1 / 1000)
+  elif kind == 'hook' and u.get('dart'):
+    # spear-thrower: the spur tip is on the thrower, and a dart in contents has a cup that takes it (cup 0.5-5 mm
+    # wider than the spur 3 mm back from its tip, at least 3 mm deep)
+    dv_ = Vector(u.get('dir', [-1, 0, 0])).normalized(); q = P - dv_ * 0.003; a1 = dv_.orthogonal().normalized(); a2 = dv_.cross(a1); sw = []
+    for a in (a1, a2):
+      hp = AB.ray_cast(q + a * 0.05, -a, 0.1); hm = AB.ray_cast(q - a * 0.05, a, 0.1); sw.append((hp[0] - hm[0]).length if hp[0] is not None and hm[0] is not None else 0.0)
+    dn_ = next((o for o in objs if (tw(o) or {}).get('content') is True and (tw(o) or {}).get('id') == u['dart']), None)
+    nk = next((o for o in objs if dn_ is not None and o.name == dn_.name + '_use_nock'), None); cd_, dp_ = 0.0, 0.0
+    if nk is not None:
+      m_ = nk.matrix_world.translation; dd = (nk.matrix_world.to_3x3() @ Vector((tw(nk) or {}).get('dir', [1, 0, 0]))).normalized()
+      h = AB.ray_cast(m_ - dd * 0.0005, dd, 0.05); dp_ = (h[0] - m_).length if h[0] is not None else 0.0
+      c2 = m_ + dd * min(0.002, dp_ * 0.5); e1_ = dd.orthogonal().normalized(); ws_ = []
+      for e_ in (e1_, dd.cross(e1_)):
+        hp = AB.ray_cast(c2, e_, 0.02); hm = AB.ray_cast(c2, -e_, 0.02); ws_.append((hp[0] - hm[0]).length if hp[0] is not None and hm[0] is not None else 0.0)
+      cd_ = min(ws_)
+    w_ = max(sw)
+    r = {'spur_tip_surface_mm': round(surf_dist(P) * 1000, 2), 'spur_mm': round(w_ * 1000, 2), 'dart': bool(dn_), 'cup_mm': round(cd_ * 1000, 2), 'cup_depth_mm': round(dp_ * 1000, 2)}
+    r['pass'] = bool(r['spur_tip_surface_mm'] <= 2 and w_ > 0 and dn_ is not None and w_ + 0.0005 <= cd_ <= w_ + 0.005 and dp_ >= 0.003)
+  elif kind == 'thread' and u.get('eye') and u.get('needle'):
+    # needle: the eye goes right through, and is wider than the thread (0.1 mm to spare)
+    ms_ = mesh_named(u['needle']) or [o for o in lod0 if o.name.startswith(u['needle'])]
+    if not ms_: r = {'pass': False, 'why': 'no needle mesh ' + u['needle']}
+    else:
+      nv_, nf_ = tris(ms_); NB = BVHTree.FromPolygons(nv_, nf_); e_ = Vector(u['eye']); ea = Vector(u['eye_axis']).normalized()
+      thru = NB.ray_cast(e_ - ea * 0.01, ea, 0.02)[0] is None; cs_ = []
+      for a in (ea.orthogonal().normalized(), ea.cross(ea.orthogonal().normalized())):
+        hp = NB.ray_cast(e_, a, 0.01); hm = NB.ray_cast(e_, -a, 0.01); cs_.append((hp[0] - hm[0]).length if hp[0] is not None and hm[0] is not None else 0.0)
+      td = u.get('thread_d_mm', 0.6) / 1000
+      r = {'eye_through': thru, 'eye_mm': [round(c_ * 1000, 2) for c_ in cs_], 'thread_mm': round(td * 1000, 2)}
+      r['pass'] = bool(thru and min(c_ for c_ in cs_ if c_ > 0) >= td + 0.0001 if any(cs_) else False)
+  elif kind == 'unstop':
+    # stopper: slides out of the case along its axis through its whole travel without passing through anything
+    nd = node_named(u.get('target')); tg = tw(nd) or {} if nd else {}
+    if nd is None or tg.get('joint') != 'slide': r = {'pass': False, 'why': 'no sliding stopper ' + str(u.get('target'))}
+    else:
+      rm = tg.get('range_m', [0, 0.03]); hits = sweep_clear(nd, tg.get('axis', [1, 0, 0]), dense(rm[0], rm[1], kind='slide')[1:], 'slide')
+      r = {'travel_m': rm, 'collisions_m': hits[:6], 'pass': not hits}
   elif kind in ('touch', 'watch', 'listen', 'call', 'photo', 'play', 'volume_keys', 'aim'):
     tg = u.get('target') or u.get('source') or u.get('earpiece'); ms = mesh_named(tg) if tg else []
     r = {'target': tg, 'present': bool(ms) or kind in ('photo', 'play')}
@@ -181,10 +333,13 @@ for u in meta.get('uses', []):
     r['pass'] = bool(r['present'] and r.get('line_of_sight', True) and r.get('near', True))
   elif kind in ('thrust', 'dig', 'pierce') and u.get('tip'):
     # a point: 5 mm back from the tip the cross-section is narrower than max_mm both ways
+    # part: measure on that mesh alone (a needle lying on its hide wrapper)
+    TB = AB
+    if u.get('part') and (mesh_named(u['part']) or [o for o in lod0 if o.name.startswith(u['part'])]): pv_, pf_ = tris(mesh_named(u['part']) or [o for o in lod0 if o.name.startswith(u['part'])]); TB = BVHTree.FromPolygons(pv_, pf_)
     t = Vector(u['tip']); d = Vector(u.get('dir', [1, 0, 0])).normalized(); q = t - d * 0.005; a1 = d.orthogonal().normalized(); a2 = d.cross(a1); w = []
     for a in (a1, a2):
-      hp = AB.ray_cast(q + a * 0.05, -a, 0.1); hm = AB.ray_cast(q - a * 0.05, a, 0.1); w.append((hp[0] - hm[0]).length if hp[0] is not None and hm[0] is not None else 0.0)
-    r = {'tip_surface_mm': round(surf_dist(t) * 1000, 2), 'width_5mm_back_mm': [round(x * 1000, 1) for x in w]}
+      hp = TB.ray_cast(q + a * 0.05, -a, 0.1); hm = TB.ray_cast(q - a * 0.05, a, 0.1); w.append((hp[0] - hm[0]).length if hp[0] is not None and hm[0] is not None else 0.0)
+    th_ = TB.find_nearest(t); r = {'tip_surface_mm': round((th_[0] - t).length * 1000, 2) if th_[0] is not None else 9.0, 'width_5mm_back_mm': [round(x * 1000, 1) for x in w]}
     r['pass'] = bool(r['tip_surface_mm'] <= 3 and max(w) <= u.get('max_mm', 8) / 1000 and min(w) > 0)
   elif kind == 'throw':
     com = Vector(rep['checks'].get('stable', {}).get('com', [0, 0, 0])); tp, bt = Vector(u['tip']), Vector(u['butt']); f = (com - tp).dot((bt - tp).normalized()) / (bt - tp).length
