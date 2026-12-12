@@ -55,8 +55,8 @@ def spec(D):
   prof = [[0.05, 0.0], [Rc * 0.75, 0.05], [Rc, 0.3], [Rc, Lc - 0.3], [Rc * 0.75, Lc - 0.05], [0.05, Lc]]
   Pt(id='cabin', name='sealed cabin', shape='lathe', material='hull_white', p0=[-Lc / 2, 0, zc], axis=[1, 0, 0], sides=48, profile=prof, wall=0.006)
   for k, y in enumerate((0.35, -0.35)):
-    cid = Pt(id='cradle%d' % (k + 1), name='cabin saddle %d' % (k + 1), shape='plank', material='alloy', c=[(k - 0.5) * 1.4, 0, zf + 0.05 + 0.05], size=[0.12, 2 * Rc * 0.7, 0.1])
-    J(id=cid + '_weld', a=cid, b='chassis', kind='weld', at=[(k - 0.5) * 1.4, 0.2, zf + 0.05], axis=[0, 0, 1], d=0.03, material='alloy')
+    cid = Pt(id='cradle%d' % (k + 1), name='cabin saddle %d (glass fibre: no eddies in the gate)' % (k + 1), shape='plank', material='gfrp', c=[(k - 0.5) * 1.4, 0, zf + 0.05 + 0.05], size=[0.12, 2 * Rc * 0.7, 0.1])
+    J(id=cid + '_weld', a=cid, b='chassis', kind='bolt', at=[(k - 0.5) * 1.4, 0.2, zf + 0.05], axis=[0, 0, 1], d=0.016, material='bronze')
     J(id=cid + '_cabin', a=cid, b='cabin', kind='glue', at=[(k - 0.5) * 1.4, 0, zc - Rc])
   Pt(id='window', name='front window', shape='disc', material='glass', c=[Lc / 2 + 0.012, 0, zc + 0.05], r=0.32, t=0.03, axis=[1, 0, 0])
   J(id='window_seal', a='window', b='cabin', kind='glue', at=[Lc / 2 - 0.003, 0, zc + 0.05])
@@ -66,12 +66,12 @@ def spec(D):
   for k, y in enumerate((0.33, -0.33)):
     s_ = Pt(id='seat%d' % (k + 1), name='seat %d' % (k + 1), shape='plank', material='seat_fabric', c=[0.2, y, zc - Rc + 0.45], size=[0.5, 0.48, 0.08])
     Pt(id='back%d' % (k + 1), name='seat back %d' % (k + 1), shape='plank', material='seat_fabric', c=[-0.06, y, zc - Rc + 0.78], size=[0.08, 0.48, 0.6])
-    l_ = Pt(id='seatpost%d' % (k + 1), name='seat post %d' % (k + 1), shape='rod', material='alloy', p0=[0.2, y, zc - Rc + 0.1], p1=[0.2, y, zc - Rc + 0.41], r=0.04)
+    l_ = Pt(id='seatpost%d' % (k + 1), name='seat post %d' % (k + 1), shape='rod', material='gfrp', p0=[0.2, y, zc - Rc + 0.1], p1=[0.2, y, zc - Rc + 0.41], r=0.04)
     J(id='seatpost%d_floor' % (k + 1), a=l_, b='cabin', kind='glue', at=[0.2, y, zc - Rc + 0.1])
     J(id='seat%d_bolt' % (k + 1), a=s_, b=l_, kind='bolt', at=[0.2, y, zc - Rc + 0.43], axis=[0, 0, 1], d=0.01)
     J(id='back%d_glue' % (k + 1), a='back%d' % (k + 1), b=s_, kind='glue', at=[-0.06, y, zc - Rc + 0.49])
   Pt(id='console', name='controls and air gauges', shape='plank', material='console', c=[Lc / 2 - 0.55, 0, zc - 0.15], size=[0.25, 0.7, 0.3])
-  Pt(id='console_post', name='console post', shape='rod', material='alloy', p0=[Lc / 2 - 0.55, 0, zc - Rc + 0.004], p1=[Lc / 2 - 0.55, 0, zc - 0.3], r=0.04)
+  Pt(id='console_post', name='console post', shape='rod', material='gfrp', p0=[Lc / 2 - 0.55, 0, zc - Rc + 0.004], p1=[Lc / 2 - 0.55, 0, zc - 0.3], r=0.04)
   J(id='cpost_floor', a='console_post', b='cabin', kind='glue', at=[Lc / 2 - 0.55, 0, zc - Rc + 0.006])
   J(id='cpost_top', a='console_post', b='console', kind='glue', at=[Lc / 2 - 0.55, 0, zc - 0.3])
   for k, y in enumerate((0.45, -0.45)):
@@ -90,7 +90,7 @@ def spec(D):
     lid = Pt(id='lamp%d' % (k + 1), name='head lamp %d' % (k + 1), shape='lathe', material='lamp_glass', p0=[wb / 2 + 0.25, y, zf + 0.05], axis=[1, 0, 0], profile=[[0.002, 0.0], [0.1, 0.0], [0.1, 0.1], [0.002, 0.14]], wall=0.01)
     J(id=lid + '_bolt', a=lid, b='chassis', kind='glue', at=[wb / 2 + 0.25, y, zf + 0.05])
   mats = {'alloy': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 2700], 'stainless': ['metal_plate', [0.5, 0.5, 0.49], 0.25, 1.0, 7900],
-          'tyre': ['brown_leather', [0.035, 0.035, 0.035], 0.5, 0.0, 1150], 'composite': ['metal_plate', [0.12, 0.12, 0.13], 0.4, 0.0, 1600],
+          'tyre': ['brown_leather', [0.035, 0.035, 0.035], 0.5, 0.0, 1150], 'composite': ['metal_plate', [0.12, 0.12, 0.13], 0.4, 0.0, 1600], 'gfrp': ['metal_plate', [0.30, 0.31, 0.28], 0.45, 0.0, 1850],
           'hull_white': ['metal_plate', [0.30, 0.33, 0.36], 0.35, 0.0, 2700], 'seat_fabric': ['brown_leather', [0.35, 0.34, 0.30], 0.5, 0.0, 300],
           'panel': ['metal_plate', [0.08, 0.08, 0.08], 0.4, 0.0, 2000], 'console': ['metal_plate', [0.08, 0.08, 0.08], 0.4, 0.0, 450],
           'honeycomb': ['metal_plate', [0.55, 0.55, 0.56], 0.35, 1.0, 250], 'lioh_can': ['metal_plate', [0.62, 0.6, 0.55], 0.4, 1.0, 520],
@@ -99,7 +99,7 @@ def spec(D):
             'how': '%d fibre bottles hold %.2f m3 of air at %d bar (%.0f MJ, about a quarter of it reaching the wheels): %.0f km on hard ground after climbing the gate ramp both ways. Oxygen and a lithium hydroxide absorber keep %d people for %.0f hours.' % (D['bottles'], N['Vin'], D['bottle_bar'], N['W'] / 1e6, N['range_km'], D['crew'], N['hours']),
             'numbers': {'gate': D['gate'], 'loaded_kg': N['m'], 'width_m': W_, 'height_m': H_, 'length_m': L_, 'air_m3': round(N['Vin'], 3), 'air_bar': D['bottle_bar'],
                         'air_MJ': round(N['W'] / 1e6, 1), 'shaft_MJ': round(N['shaft'] / 1e6, 1), 'range_km': round(N['range_km'], 1), 'ramp_power_kW': round(N['P_ramp'] / 1000, 1),
-                        'o2_kg': round(N['o2_kg'], 1), 'lioh_kg': D['lioh_kg'], 'crew_hours': round(N['hours'], 1), 'crossing_speed_m_s': car['speed_m_s']}}
+                        'push_N': D['push_N'], 'o2_kg': round(N['o2_kg'], 1), 'lioh_kg': D['lioh_kg'], 'crew_hours': round(N['hours'], 1), 'crossing_speed_m_s': car['speed_m_s']}}
   out = {'id': D['id'], 'name': D['name'], 'size': round(L_, 2), 'tris': 80000, 'engine': {},
          'prompt': '(invention: built from its own parts; no concept photo, no real-world look-alike)', 'avoid': [],
          'photo': {'material_query': 'aluminium vehicle body panel', 'control_query': 'industrial metal tank', 'control_scan': 'propane_tank', 'invention': True},

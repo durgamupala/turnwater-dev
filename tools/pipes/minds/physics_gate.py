@@ -1068,6 +1068,61 @@ class Gate:
       nid, ''.join('?' if g is None else str(g) for g in got), ''.join(map(str, want)), min((r_[1] for r_ in rows if r_[3] == 1), default=0) * 1000, N, emf, len(cells)))
     return ok
 
+  def ground_net(self, net):
+    """Signalling through the ground itself (no wire between stations): cells and a buzzing armature drive a chopped
+    current out along a lead to a far plate and back through the earth into the near plate. The current pair of
+    length s is a dipole in a half-space of soil conductivity sigma; a twin station at r, its own plates the same
+    distance apart, sees V = I s d / (pi sigma r^3) (collinear dipole-dipole, r >> s) and hears it in an earphone
+    across its plates: P = V^2 R_ph / (R_src + R_ph)^2, x0.5 for the buzz's on-off, against the same 1 nW an earphone
+    is heard on in the radio check. Plate resistance to earth: a plate of equal-area radius b on the soil, 1/(4 sigma b).
+    Soil sigma: site.soil_S_m (default 0.01 S/m, moist loam; 5e-4 dry sand .. 0.5 salt marsh)."""
+    nid = net.get('id', 'ground'); ok = True; path = net['path']
+    sig = float((self.D.get('site') or {}).get('soil_S_m', 0.01))
+    if not 5e-4 <= sig <= 0.5: return self.add('ground', False, '%s: soil conductivity %.3g S/m is outside real soils (5e-4 .. 0.5)' % (nid, sig))
+    cells = net['cells']; cellp = {c[k] for c in cells for k in ('anode', 'cathode', 'electrolyte')}
+    for x, y in zip(path, path[1:] + [path[0]]):
+      if self.parts[x].spec.get('line') and self.parts[y].spec.get('earth'): continue   # out to the far plate, back through the soil
+      if not self._linked(x, y, True): ok &= self.add('circuit', False, '%s: open circuit between %s and %s' % (nid, x, y))
+    emf = 0.0; rint = 0.0
+    for c in cells:
+      an, ca, el = self.mat[c['anode']], self.mat[c['cathode']], self.mat[c['electrolyte']]
+      if an['potential_V'] is None or ca['potential_V'] is None or (el['sigma'] or 0) < 0.1:
+        ok &= self.add('cell', False, '%s: a cell is not two electrode stuffs in an electrolyte' % nid); continue
+      emf += ca['potential_V'] - an['potential_V']
+      PA, PC = self.parts[c['anode']], self.parts[c['cathode']]
+      gap = max(0.002, float(np.linalg.norm(PA.at - PC.at)) - 0.5 * (np.min(PA.hi - PA.lo) + np.min(PC.hi - PC.lo)))
+      ext = np.sort(PA.hi - PA.lo); rint += gap / (el['sigma'] * ext[1] * ext[2] * 0.5)
+    Rw = 0.0; s = 0.0
+    for p in path:
+      if p in cellp: continue
+      P = self.parts[p]; L, A = S.length_and_area(P.kind, P.d); L = max(L, P.spec.get('length_m', L))
+      if (self.mat[p]['sigma'] or 0) < 1e2: ok &= self.add('circuit', False, '%s: %s does not conduct' % (nid, p)); continue
+      Rw += L / (self.mat[p]['sigma'] * A)
+      if P.spec.get('line'): s += P.spec.get('length_m', L)
+    ep = [p for p in path if self.parts[p].spec.get('earth')]
+    if not ep or not s: return self.add('ground', False, '%s: needs an earth plate on the soil and a lead out to a far plate' % nid)
+    E = self.parts[ep[0]]
+    if E.lo[2] > TOL + 1e-6: ok &= self.add('ground', False, '%s: earth plate %s is not on the soil' % (nid, ep[0]))
+    ext = np.sort(E.hi - E.lo); b = math.sqrt(ext[1] * ext[2] / math.pi); Rg = 1 / (4 * sig * b)
+    I = emf / max(rint + Rw + 2 * Rg, 1e-9)
+    bz = net['buzzer']
+    if not any(mv.get('part') == bz for mv in self.D.get('moves', [])): ok &= self.add('ground', False, '%s: buzzer %s cannot move: a steady current is not heard' % (nid, bz))
+    ph = net['phone']; pc = ph['coil']; mg = ph.get('magnet')
+    if not mg or mg not in self.parts or self.mat[mg]['name'] not in MAGNETS or not self._linked(mg, pc):
+      ok &= self.add('ground', False, '%s: the earphone has no standing magnet by its coil' % nid)
+    if not self._linked(ph['diaphragm'], ph.get('case', pc)) and not self._linked(ph['diaphragm'], mg or pc):
+      ok &= self.add('ground', False, '%s: the earphone diaphragm is not held' % nid)
+    for w in ph.get('wires', []):
+      if not self._wired(w[0], w[1]) and not self._linked(w[0], w[1], True): ok &= self.add('ground', False, '%s: earphone not wired %s -> %s' % (nid, w[0], w[1]))
+    L_, A_ = S.length_and_area(self.parts[pc].kind, self.parts[pc].d); Rph = L_ / (self.mat[pc]['sigma'] * A_)
+    Rsrc = 2 * Rg + Rw; Pmin = 1e-9
+    V = math.sqrt(Pmin * (Rsrc + Rph) ** 2 / Rph / 0.5)
+    r = (I * s * s / (math.pi * sig * V)) ** (1 / 3)
+    self.computed.update({nid + '.current_A': I, nid + '.reach_km': r / 1000, nid + '.plate_ohm': Rg})
+    ok &= self.add('ground', r >= 1.5 * s, '%s: %.1f V drives %.0f mA out %.0f m of lead and back through %.3g S/m soil (plates %.0f ohm each); a twin station hears it to %.2f km%s' % (
+      nid, emf, I * 1000, s, sig, Rg, r / 1000, '' if r >= 1.5 * s else ' (not past 1.5x its own plates: not a signal)'))
+    return ok
+
   def door(self, net):
     """A dimension door (one stated door rule, chosen by the owner 12 Dec). THE ONE INVENTED RULE, from
     dimensions.json 'door': a door opens over an aperture while the magnetic field energy density everywhere in it is at
@@ -1157,6 +1212,35 @@ class Gate:
       if worst is None or F / max(held, 1e-9) > worst[0]: worst = (F / max(held, 1e-9), pid, F, held, Bm)
       if F > held: ok &= self.add('door', False, '%s: the field (%.2f T there) pulls iron part %s with %.0f N; it is held for %.0f N' % (nid, Bm, pid, F, held))
     if worst: self.computed[nid + '.iron_pull_N'] = worst[2]
+    # eddy currents (real induction). (a) A closed metal ring round the winding (a band) is a shorted turn: while the
+    # field rises, EMF = pi r^2 dB/dt drives I = EMF / R_ring round it; it heats I^2 R over the rise on its own heat
+    # capacity (c ~ 500 J/kgK for steels, 900 aluminium, 385 copper). (b) Metal carried through crosses the face
+    # gradient at speed v: dB/dt = v |dB/dz|; a plate of thickness t heats sigma (dB/dt)^2 t^2 / 12 per m3 while in the
+    # gradient (~ (L + 2a) / v), and that power is a drag F = P / v it must be pushed against.
+    CP = {'copper': 385.0, 'aluminium': 900.0, 'aluminum': 900.0, 'bronze': 380.0, 'brass': 380.0}
+    t_rise = 3 * Lind / (R + Rs); B0 = MU0 * N * I / math.sqrt(Ld ** 2 + 4 * a ** 2)   # centre field
+    for pid, Pp in self.parts.items():
+      mt = self.mat[pid]
+      if pid == c or Pp.kind not in ('tube', 'ring') or (mt['sigma'] or 0) < 1e5: continue
+      ax_ = Pp.R[:, 2] / np.linalg.norm(Pp.R[:, 2])
+      if abs(float(ax_ @ (C.R[:, 2] / np.linalg.norm(C.R[:, 2])))) < 0.9 or np.linalg.norm(np.cross(Pp.at - C.at, C.R[:, 2])) > 0.05: continue   # not round the door
+      rr_ = (Pp.d['r_out'] + Pp.d['r_in']) / 2; wall = (Pp.d['r_out'] - Pp.d['r_in']) * Pp.d['h']
+      Rr = 2 * math.pi * rr_ / (mt['sigma'] * wall); emf = math.pi * a ** 2 * B0 / max(t_rise, 1e-6)
+      Er = emf ** 2 / Rr * t_rise; dTr = Er / (self.part_kg[pid] * CP.get(mt['name'], 500.0))
+      ok &= self.add('door', dTr <= 100, '%s: %s is a shorted turn round the door: %.0f V drives %.0f kA in it while the field rises; it heats %.0f K' % (nid, pid, emf, emf / Rr / 1000, dTr))
+    v = max(cr.get('speed_m_s', 1.0), 1e-3)
+    zs = np.linspace(-(Ld / 2 + 2 * a), Ld / 2 + 2 * a, 201)
+    def Bax(z): return MU0 * N * I / (2 * Ld) * ((z + Ld / 2) / np.sqrt((z + Ld / 2) ** 2 + a ** 2) - (z - Ld / 2) / np.sqrt((z - Ld / 2) ** 2 + a ** 2))
+    G = float(np.max(np.abs(np.gradient(Bax(zs), zs)))); dBdt = v * G; t_in = (Ld + 2 * a) / v; Fd = 0.0
+    for k, mtl in enumerate(cr.get('metal', [])):
+      mm = M.get(mtl['material']); s_ = mm['sigma'] or 0; vol_ = mtl['m3']
+      w_ = 2 * math.pi * v / (Ld + 2 * a); skin = math.sqrt(2 / max(w_ * MU0 * max(s_, 1e-9), 1e-30)); t_ = min(mtl['t_m'], skin)   # thicker than the skin depth: only a skin carries eddies
+      P_ = s_ * dBdt ** 2 * t_ ** 2 / 12 * vol_; dT_ = P_ * t_in / (vol_ * (mm['density'] or 7900) * CP.get(mm['name'], 500.0)); Fd += P_ / v
+      ok &= self.add('door', dT_ <= 100, '%s: %s plate %.0f mm thick (eddies in %.0f mm) crossing at %.1f m/s (%.1f T/s) heats %.1f K' % (nid, mm['name'], mtl['t_m'] * 1000, t_ * 1000, v, dBdt, dT_))
+    if cr.get('metal'):
+      self.computed[nid + '.eddy_drag_N'] = Fd
+      if cr.get('push_N') is not None:
+        ok &= self.add('door', Fd <= cr['push_N'], '%s: eddy drag %.0f N on the crossing thing; it pushes %.0f N' % (nid, Fd, cr['push_N']))
     ik = cr.get('iron_kg', 0.0)
     if ik:
       zf = np.asarray(C.at, float) + C.R[:, 2] * (Ld / 2 + 0.3)   # 30 cm before the face, on the axis
@@ -1233,7 +1317,7 @@ class Gate:
     self.grown(); self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.wind(); self.cords(); self.windings()
     for net in self.D.get('nets', []):
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
-            'span': self.span, 'flash': self.flash, 'radio': self.radio, 'messenger': self.messenger, 'crystal': self.crystal, 'door': self.door}.get(net['kind'])
+            'span': self.span, 'flash': self.flash, 'radio': self.radio, 'messenger': self.messenger, 'crystal': self.crystal, 'door': self.door, 'ground': self.ground_net}.get(net['kind'])
       if fn is None: self.add('net', False, 'net kind %s has no physics here yet' % net['kind'])
       else:
         try: fn(net)

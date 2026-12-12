@@ -41,12 +41,7 @@
      "arm2",
      "arm3",
      "arm4",
-     "cradle1",
-     "cradle2",
-     "hatch",
-     "seatpost1",
-     "seatpost2",
-     "console_post"
+     "hatch"
     ]
    },
    "cloth": {
@@ -143,7 +138,8 @@
     "o2_len_m": 0.9,
     "o2_bar": 200,
     "lioh_kg": 16,
-    "wheel_d_m": 0.7
+    "wheel_d_m": 0.7,
+    "push_N": 6000
    }
   },
   "assembly": {
@@ -191,6 +187,17 @@
      0.4,
      0.0,
      1600
+    ],
+    "gfrp": [
+     "metal_plate",
+     [
+      0.3,
+      0.31,
+      0.28
+     ],
+     0.45,
+     0.0,
+     1850
     ],
     "hull_white": [
      "metal_plate",
@@ -656,9 +663,9 @@
     },
     {
      "id": "cradle1",
-     "name": "cabin saddle 1",
+     "name": "cabin saddle 1 (glass fibre: no eddies in the gate)",
      "shape": "plank",
-     "material": "alloy",
+     "material": "gfrp",
      "c": [
       -0.7,
       0,
@@ -672,9 +679,9 @@
     },
     {
      "id": "cradle2",
-     "name": "cabin saddle 2",
+     "name": "cabin saddle 2 (glass fibre: no eddies in the gate)",
      "shape": "plank",
-     "material": "alloy",
+     "material": "gfrp",
      "c": [
       0.7,
       0,
@@ -758,7 +765,7 @@
      "id": "seatpost1",
      "name": "seat post 1",
      "shape": "rod",
-     "material": "alloy",
+     "material": "gfrp",
      "p0": [
       0.2,
       0.33,
@@ -807,7 +814,7 @@
      "id": "seatpost2",
      "name": "seat post 2",
      "shape": "rod",
-     "material": "alloy",
+     "material": "gfrp",
      "p0": [
       0.2,
       -0.33,
@@ -840,7 +847,7 @@
      "id": "console_post",
      "name": "console post",
      "shape": "rod",
-     "material": "alloy",
+     "material": "gfrp",
      "p0": [
       1.1,
       0,
@@ -1287,7 +1294,7 @@
      "id": "cradle1_weld",
      "a": "cradle1",
      "b": "chassis",
-     "kind": "weld",
+     "kind": "bolt",
      "at": [
       -0.7,
       0.2,
@@ -1298,8 +1305,8 @@
       0,
       1
      ],
-     "d": 0.03,
-     "material": "alloy"
+     "d": 0.016,
+     "material": "bronze"
     },
     {
      "id": "cradle1_cabin",
@@ -1317,7 +1324,7 @@
      "id": "cradle2_weld",
      "a": "cradle2",
      "b": "chassis",
-     "kind": "weld",
+     "kind": "bolt",
      "at": [
       0.7,
       0.2,
@@ -1328,8 +1335,8 @@
       0,
       1
      ],
-     "d": 0.03,
-     "material": "alloy"
+     "d": 0.016,
+     "material": "bronze"
     },
     {
      "id": "cradle2_cabin",
@@ -1616,6 +1623,7 @@
      "shaft_MJ": 8.6,
      "range_km": 28.6,
      "ramp_power_kW": 9.6,
+     "push_N": 6000,
      "o2_kg": 14.6,
      "lioh_kg": 16,
      "crew_hours": 176.1,
