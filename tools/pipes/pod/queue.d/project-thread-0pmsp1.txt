@@ -13,3 +13,4 @@ dev3i: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3i departures_
 dev3j: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3j light_switch,corded_drill,satellite_dish
 
 dev3a2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3a2 hunting_spear,digging_stick,bow_drill,hide_scraper,throwing_stick,stone_adze,fish_leister,spear_throwerdev3b2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b2 frame_drum,bone_flute,hunting_bow
+dev3c2: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3c2 claw_hammer,mantel_clock,laptop,bronze_knife,cordless_drill,flashlight,pliers
