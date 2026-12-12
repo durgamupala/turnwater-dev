@@ -12,6 +12,7 @@ for o in sc.objects:
   h = o.get('tw_hinge')
   if not h: continue
   h = json.loads(h)
+  if h.get('open_deg') is None: continue   # wheels and steered parts (kind wheel/steer) are not opening panels
   if h.get('slide_gltf'):   # sliding leaf (highward PR 62): translate along slide instead of turning
     sg = mathutils.Vector(h['slide_gltf']); o.location += mathutils.Vector((sg.x, -sg.z, sg.y)) * FR; n += 1; continue
   ax = mathutils.Vector(h['axis_gltf'])   # node-local axis in glTF frame; Blender importer converts back

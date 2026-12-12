@@ -1,0 +1,170 @@
+{
+ "id": "era6_bus",
+ "name": "low-floor city bus",
+ "size": 12.25,
+ "tris": 160000,
+ "prompt": "a modern twelve-metre low-floor city bus, original design, no badges, no brand, no number plate text: sea-teal lower body, warm sand-cream upper body, a flush black glazing band all round, raked wraparound windscreen under an amber destination display, two glazed double doors on the kerb side, black bumpers, steel wheels with teal hub caps, dual rear wheels, parked at a stop, lightly dusty",
+ "avoid": [
+  "logo",
+  "badge",
+  "brand",
+  "number plate text",
+  "a coach",
+  "a double-decker",
+  "a school bus",
+  "an articulated bus",
+  "a truck",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "city bus parked",
+  "control_query": "bus",
+  "control_scan": "wooden_ladder",
+  "backplate": "derelict_highway_midday",
+  "side_on": 30
+ },
+ "fit": {
+  "form": "bus",
+  "item_type": "bus",
+  "bbox_m": [
+   12.25,
+   3.23,
+   3.13
+  ],
+  "hull_m": [
+   12.0,
+   2.55,
+   2.95
+  ],
+  "wheel_r": 0.5,
+  "wheelbase_m": 5.95,
+  "front_overhang_m": 2.7,
+  "track_m": 2.14,
+  "floor_under_z": 0.26,
+  "roof_z": 2.95,
+  "rake": 0.09,
+  "paint": [
+   0.5,
+   0.44,
+   0.33
+  ],
+  "paint_low": [
+   0.012,
+   0.07,
+   0.068
+  ],
+  "moquette": [
+   0.09,
+   0.05,
+   0.03
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.05,
+  "wood": "oak",
+  "density": 500,
+  "mass_kg": 11500.0,
+  "payload_kg": 6000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "features_required": [
+   "head_lamp_left",
+   "head_lamp_right",
+   "tail_lamp_left",
+   "tail_lamp_right",
+   "destination_display",
+   "rear_display",
+   "saloon_light_left",
+   "saloon_light_right",
+   "mirror_left",
+   "mirror_right",
+   "wipers",
+   "steering_wheel",
+   "horn",
+   "radio",
+   "intercom",
+   "cabin_chime",
+   "light_switch",
+   "door_controls",
+   "door_front_fore",
+   "door_front_aft",
+   "door_middle_fore",
+   "door_middle_aft",
+   "cab_door",
+   "engine_hatch",
+   "service_flap",
+   "roof_hatch_fore",
+   "roof_hatch_aft",
+   "ticket_validator",
+   "stop_button_1",
+   "stop_button_2",
+   "wheelchair_space"
+  ],
+  "contents": [
+   {
+    "id": "fire_extinguisher",
+    "kind": "tool",
+    "name": "fire extinguisher",
+    "uses": [
+     "hold",
+     "spray"
+    ]
+   },
+   {
+    "id": "first_aid_kit",
+    "kind": "tool",
+    "name": "first aid kit",
+    "uses": [
+     "hold",
+     "open"
+    ]
+   },
+   {
+    "id": "route_board",
+    "kind": "tool",
+    "name": "timetable board",
+    "uses": [
+     "read"
+    ]
+   },
+   {
+    "id": "lost_umbrella",
+    "kind": "tool",
+    "name": "forgotten umbrella",
+    "uses": [
+     "hold",
+     "open"
+    ]
+   }
+  ],
+  "shell_kg_m2": 12.0,
+  "shell_min_m3": 0.3,
+  "extra_kg": [
+   {
+    "what": "ladder chassis, axles, engine and gearbox, fuel, batteries, air tanks, wiring, heating (not modelled)",
+    "kg": 5500
+   }
+  ],
+  "clearance_min": 0.22,
+  "density_note": "seats, floor, poles, glass, steel wheels and tyres modelled solid; body skin by area",
+  "steer_deg": 48,
+  "bump_m": 0.08
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "wheeled",
+  "name": "bus",
+  "materials": {
+   "steel": {
+    "cells": 3,
+    "density": 7850
+   },
+   "glass": {
+    "cells": 1,
+    "density": 2500
+   }
+  }
+ }
+}

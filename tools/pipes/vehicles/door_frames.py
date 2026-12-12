@@ -101,10 +101,21 @@ def _xpts(A, B):
   return A.mean(0, keepdims=True)
 
 
+def _dwpose(w, st, bz):
+  """a wheel's or steered part's pose as motion_check poses it: ride the suspension by bz along bump_dir (default up),
+  then steer by st about the steering axis through steer_pivot (a raked head) or the wheel's centre (a car's kingpin)"""
+  M_ = _DX.Identity(4)
+  if bz and w.get('suspended', True): M_ = _DX.Translation(_DV(w.get('bump_dir') or (0, 0, 1)).normalized() * bz) @ M_
+  if st and w.get('steer_axis'):
+    p_ = _DV(w.get('steer_pivot') or w['centre'])
+    M_ = _DX.Translation(p_) @ _DX.Rotation(st, 4, _DV(w['steer_axis']).normalized()) @ _DX.Translation(-p_) @ M_
+  return M_
+
+
 def _drun():
   bpy.context.view_layer.update()
   doors = [m for m in MOVERS if m['kind'] == 'door']
-  wheels = [m for m in MOVERS if m['kind'] == 'wheel']
+  wheels = [m for m in MOVERS if m['kind'] in ('wheel', 'steer')]   # a motorcycle's fork and bars steer with its wheel
   mov_ids = {id(o) for m in MOVERS for o in m['objs']}
   stat = [o for o in parts if id(o) not in mov_ids and o.type == 'MESH' and len(o.data.polygons)]
   allV = _dn.array([(o.matrix_world @ v.co)[:] for o in parts if o.type == 'MESH' for v in o.data.vertices])
@@ -234,9 +245,7 @@ def _drun():
   for pname, st, bz in poses:
     WP = {}
     for w in wheels:
-      M_ = _DX.Identity(4); c = _DV(w['centre'])
-      if w.get('steer_axis') and st: M_ = _DX.Translation(c) @ _DX.Rotation(_dm.radians(st), 4, _DV(w['steer_axis']).normalized()) @ _DX.Translation(-c)
-      if bz and w.get('suspended', True): M_ = _DX.Translation((0, 0, bz)) @ M_
+      M_ = _dwpose(w, _dm.radians(st), bz)
       WP['wheel:' + w['name']] = (_dapply(M_, WV[w['name']][0]), WV[w['name']][1])
     for m in doors: sweep(m, pname, WP, ground_check=False)
   merged = {}
