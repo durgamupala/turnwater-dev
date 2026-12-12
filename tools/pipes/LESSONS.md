@@ -689,3 +689,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 
 ## Planet: measure the shape against Earth, not just the look (space thread, 12 Dec)
 - The planet passed its seam and land-colour gates while its oceans were 900 m deep (Earth 4.2 km; also broke the engines' ocean volume), 15 % of land stood above 3 km (Earth 5.5 %), land was 38 % by area (pixel quantile, not area), coasts were fBm-smooth (D 1.06 vs Earth 1.2-1.3) and the cloud mosaic was mirrored east-west, so every storm turned backwards. planet/planet_gates.py now checks hypsometry, land share, relief spectrum, coast dimension, tropical ice, cloud bands + storm turn, ocean colour; veyra_height.py remaps heights by rank onto Earth's hypsometric table and uses Hurst ~0.67 continents; cloudsrc.py flips north-south. Rule: any map taken from Earth and moved must keep its physics (a mirror flips rotation).
+
+## Tipper lorry (vehicles, 12 Dec)
+- A part carried by another mover (a tail door hung on a tipping body) can't be its own mover yet: the checks move each node alone, so the body "hits" the parked door and its pins. Build carried panels as part of their carrier (here an open scow end with a low lip) until movers can nest.
+- A feature point must sit on built geometry (a tipping body's point at the open top's centre is "nothing built"): put it on the rail.

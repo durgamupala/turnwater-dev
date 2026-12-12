@@ -155,6 +155,7 @@ EXPECT = {
   'pannier_lid_swings_in': 'pannier_lid_left hits', 'pannier_lid_lifted': 'pannier_lid_right hits nothing to shut against',
   'van_door_off_its_stop': 'door_left hits nothing to shut against', 'van_door_off_its_rail': 'door_right hits track line', 'van_brake_block_on_tyre': 'wheel_front_left sunk into',
   'carriage_door_swings_in': 'door_2_left hits', 'carriage_door_proud': 'door_1_right hits nothing to shut against', 'carriage_seat_point_in_bench': 'passenger seat point is inside',
+  'tipper_hinge_forward': 'tipper_body hits Cube', 'tipper_body_lifted': 'tipper_body hits nothing to shut against',
 }
 
 

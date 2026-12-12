@@ -1,0 +1,145 @@
+{
+ "id": "era5_tipper",
+ "era": "V",
+ "name": "tipper lorry",
+ "size": 6.0,
+ "tris": 90000,
+ "prompt": "an original early light lorry from the bright-wire age, no badges, no brand, no number plate text: bottle-green enamelled steel cab with two doors and a split windscreen, long bonnet with louvred sides behind an upright radiator with bright grille bars, black wings and steps, black pressed-steel disc wheels with dual rears, a worn ochre-painted steel tipper body with ribbed sides on rear hinges and an open scow end, parked, used and lightly dusty",
+ "avoid": [
+  "logo",
+  "badge",
+  "brand",
+  "number plate text",
+  "a modern truck",
+  "a pickup",
+  "a van",
+  "a tanker",
+  "a tipper",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "vintage dump truck",
+  "control_query": "truck",
+  "control_scan": "wooden_ladder",
+  "backplate": "urban_street_01",
+  "side_on": 25,
+  "env": {
+   "GROUND_PATCH_TEX": "worn_asphalt",
+   "FIELD_CONTACT": "0"
+  }
+ },
+ "fit": {
+  "form": "truck",
+  "item_type": "tipper lorry",
+  "bbox_m": [
+   6.0,
+   2.5,
+   2.42
+  ],
+  "wheel_r": 0.46,
+  "wheelbase_m": 3.5,
+  "front_overhang_m": 1.05,
+  "track_m": 1.6,
+  "track_rear_m": 1.42,
+  "paint": [
+   0.03,
+   0.07,
+   0.045
+  ],
+  "timber": [
+   0.13,
+   0.085,
+   0.05
+  ],
+  "wood": "oak",
+  "density": 1127,
+  "mass_kg": 3000.0,
+  "payload_kg": 4000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "density_note": "effective: thin steel cab and bonnet sheets, channel rails, hollow castings and air-filled tyres modelled as solid parts",
+  "extra_kg": [
+   {
+    "what": "engine internals, gearbox, oil, fuel and water (not modelled)",
+    "kg": 450
+   }
+  ],
+  "clearance_min": 0.2,
+  "steer_deg": 30,
+  "bump_m": 0.04,
+  "features_required": [
+   "head_lamp_left",
+   "head_lamp_right",
+   "tail_lamp_left",
+   "tail_lamp_right",
+   "mirror_left",
+   "mirror_right",
+   "steering_wheel",
+   "horn",
+   "gear_lever",
+   "hand_brake",
+   "light_switch",
+   "wipers",
+   "cup_holder",
+   "door_left",
+   "door_right",
+   "bonnet",
+   "toolbox",
+   "fuel_cap",
+   "starting_handle",
+   "tipper_body",
+   "tipping_lever"
+  ],
+  "contents": [
+   {
+    "id": "rope_coil",
+    "kind": "tool",
+    "name": "coil of lashing rope",
+    "uses": [
+     "hold",
+     "tie"
+    ]
+   },
+   {
+    "id": "tarpaulin",
+    "kind": "tool",
+    "name": "folded tarpaulin",
+    "uses": [
+     "hold",
+     "cover"
+    ]
+   },
+   {
+    "id": "crate_apples",
+    "kind": "food",
+    "name": "crate of apples",
+    "uses": [
+     "carry",
+     "eat"
+    ]
+   }
+  ],
+  "bed_w": 2.2,
+  "tipper": true,
+  "side_h": 0.6
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "wheeled",
+  "name": "lorry",
+  "materials": {
+   "steel": {
+    "cells": 3,
+    "density": 7850
+   },
+   "wood": {
+    "cells": 1,
+    "density": 700
+   }
+  }
+ },
+ "weather": "paint grime=0.5 edge=0.35"
+}
