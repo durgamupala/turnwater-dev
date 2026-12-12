@@ -1,0 +1,67 @@
+{
+ "id": "era4_hand_press",
+ "name": "iron hand printing press",
+ "size": 1.79,
+ "tris": 60000,
+ "prompt": "a nineteenth-century iron hand printing press in a print shop: two cast iron cheeks on long feet, a heavy head, a bar with a wooden grip, a steel platen over the bed, the bed run out on its ribs with a forme of inked type in a chase, the tympan raised with parchment, a rounce crank handle at the front, an ink table with a stone slab and a brayer beside it, blacked iron, worn",
+ "avoid": [
+  "brand",
+  "ornate eagle",
+  "decorative crests",
+  "modern offset press",
+  "electric motor"
+ ],
+ "photo": {
+  "query": "iron hand printing press | albion press",
+  "control_query": "old cast iron machine",
+  "control_scan": "old_drill_press",
+  "cam_elev": 14
+ },
+ "engine": {
+  "need": "record",
+  "kind": "press",
+  "name": "printing press",
+  "materials": {
+   "iron": {
+    "cells": 1,
+    "density": 7200
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "printing_press",
+  "form": "hand_press",
+  "bbox_m": [
+   1.73,
+   1.787,
+   1.75
+  ],
+  "cheek_y": 0.33,
+  "head_z": 1.55,
+  "bed_z": 0.86,
+  "bed_l": 0.62,
+  "bed_w": 0.5,
+  "bed_out": 0.6,
+  "crank_r": 0.06,
+  "toggle_a": 0.07,
+  "toggle_l": 0.12,
+  "pull_deg": 70,
+  "type_h": 0.0233,
+  "piston_h": 0.14,
+  "platen_l": 0.5,
+  "platen_w": 0.38,
+  "bar_rest_deg": 45,
+  "bar_l": 0.75,
+  "drum_r": 0.04,
+  "tympan_open_deg": 100,
+  "density": 7200,
+  "mass_kg": 1470.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  }
+ }
+}

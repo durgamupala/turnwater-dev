@@ -771,7 +771,32 @@ def street_lamp(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp}
+def hand_press(m, spec):
+  """m: crank_r, toggle_a, toggle_l, pull_deg, bar_l, forme_m2, head_span, head_b, head_h, bed_kg, drum_r. The toggle: the
+  platen drop for each degree of bar shrinks to nothing as the toggle straightens, so by virtual work the force on the
+  platen near the end of the pull is (pull x bar) / (dz/dphi): checked a few degrees short of straight. The head carries
+  that force between the cheeks as a beam (engine bending stress, cast iron); the rounce winds the bed against the
+  ribs' friction."""
+  S, P, _ = engines(); K_ = ST['press']; Lm = ST['lamps']; g = P.g0
+  r, a, L = m['crank_r'], m['toggle_a'], m['toggle_l']
+  vz = lambda ph: math.sqrt(max(0.0, L * L - ((r * math.cos(ph) - a) ** 2 + (r * math.sin(ph)) ** 2)))
+  ph0 = math.radians(m['pull_deg']); trv = vz(0.0) - vz(ph0); ps = math.radians(K_['stop_deg']); h = 1e-4
+  dz = abs(vz(ps + h) - vz(ps - h)) / (2 * h); Fp = K_['pull_n'] * m['bar_l'] / max(dz, 1e-9)
+  need = m['forme_m2'] * K_['face_share'] * K_['impression_pa']
+  I = S.rect_I(m['head_b'], m['head_h']); sig = S.bending_stress(Fp * m['head_span'] / 4, m['head_h'] / 2, I); allow = Lm['cast_iron_uts_pa'] / Lm['brittle_sf']
+  Fh = K_['mu_bed'] * m['bed_kg'] * g * m['drum_r'] / K_['rounce_arm_m']
+  f = {'how': 'prints a sheet', 'engine': 'virtual work on the toggle; structures.rect_I/bending_stress', 'platen_travel_mm': round(trv * 1000, 1), 'platen_force_kn': round(Fp / 1000, 1),
+       'needed_kn': round(need / 1000, 1), 'head_stress_mpa': round(sig / 1e6, 1), 'allow_mpa': round(allow / 1e6, 1), 'rounce_hand_n': round(Fh, 1)}
+  iss = []
+  if Fp < need: iss.append('the pull gives %.0f kN on the platen, a forme this size needs %.0f' % (Fp / 1000, need / 1000))
+  if sig > allow: iss.append('the head bends %.0f MPa under the impression (cast iron allows %.0f): it would crack' % (sig / 1e6, allow / 1e6))
+  lo, hi = K_['travel_m']
+  if not lo <= trv <= hi: iss.append('platen travels %.0f mm (needs %.0f-%.0f)' % (trv * 1000, lo * 1000, hi * 1000))
+  if Fh > ST['people']['crank_force_sustained_n']: iss.append('the rounce needs %.0f N at its handle' % Fh)
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

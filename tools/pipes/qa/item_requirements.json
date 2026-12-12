@@ -1091,6 +1091,21 @@
     "ladder_bar"
    ],
    "note": "works: the lamplighter lights it with his pole from the pavement or climbs to clean the panes; it lights the street"
+  },
+  "printing_press": {
+   "uses": [
+    "pull",
+    "print",
+    "ink",
+    "load"
+   ],
+   "features": [
+    "bar",
+    "rounce",
+    "tympan",
+    "ink"
+   ],
+   "note": "works: ink the type, lay the sheet on the tympan, fold it down, wind the bed in, pull the bar, wind out, lift the print"
   }
  },
  "brands": [

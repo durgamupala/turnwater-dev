@@ -1695,6 +1695,100 @@ def street_lamp():
   print('WORKS_LAMP post %.2f m, lantern %.2f-%.2f m wide, %d lm' % (hp, lb * 2 * 0.707, lt * 2 * 0.707, F['lumens']))
 
 
+
+# ------------------------------------------------------------------------------------------------ era IV iron hand press
+_mat('press_iron', None, 'green_metal_rust', 2.5, metal=0.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.5)   # cast iron, blacked
+_mat('press_steel', None, 'green_metal_rust', 3.0, metal=1.0, target=(0.3, 0.3, 0.29), contrast=0.4, rough=0.35)   # wrought and polished: platen face, toggle, spindle
+_mat('type_metal', None, 'green_metal_rust', 6.0, metal=1.0, target=(0.12, 0.12, 0.12), contrast=0.8, rough=0.4)   # inked type (lead-tin-antimony)
+_mat('parchment', None, 'hessian_230', 8.0, target=(0.62, 0.58, 0.48), contrast=0.2)   # the tympan's parchment and paper
+_mat('ink_slab', None, 'rock_face_03', 3.0, target=(0.05, 0.05, 0.055), contrast=0.5, rough=0.3)
+
+def hand_press():
+  """an iron hand press (original design): two cast cheeks on long feet, a heavy head across their tops; under it the
+  spindle the bar turns, a crank arm on it and a steel toggle down to the platen's piston, so a pull of the bar
+  straightens the toggle and drives the platen down onto the forme; the bed carrying the forme runs in and out on ribs,
+  wound by the rounce; a tympan (parchment on a frame, the frisket on it) hinged on the bed's outer end. Shown ready
+  to load: bed run out, tympan raised"""
+  cy, cz = F['cheek_y'], F['head_z']; zb = F['bed_z']; bl, bw_ = F['bed_l'], F['bed_w']; xo = F['bed_out']
+  r_c, a_c, L_t = F['crank_r'], F['toggle_a'], F['toggle_l']; phi0 = math.radians(F['pull_deg'])
+  vz = lambda ph: math.sqrt(L_t ** 2 - ((r_c * math.cos(ph) - a_c) ** 2 + (r_c * math.sin(ph)) ** 2)); trv = vz(0.0) - vz(phi0)   # the toggle straightening
+  # feet and cheeks: one cast piece each side (cheek on a foot running fore and aft), the winter across under the bed
+  for sy in (-1, 1):
+    panel(V3((0.25, sy * cy, 0.05)), (1.5, 0.1, 0.1), 'press_iron', bevel=0.12)
+    panel(V3((0, sy * cy, (0.103 + cz) / 2)), (0.16, 0.1, cz - 0.103), 'press_iron', bevel=0.1)
+  panel(V3((0, 0, zb - 0.2)), (0.3, 2 * cy - 0.1 - 0.006, 0.16), 'press_iron', bevel=0.1)   # the winter (the bed's ribs bear on it)
+  panel(V3((0, 0, cz + 0.1)), (0.24, 2 * cy + 0.22, 0.2), 'press_iron', bevel=0.12)   # the head
+  # ribs: two iron rails from behind the press out to the front stay; the stay's leg
+  xr0, xr1 = -0.45, xo + bl / 2 + 0.25
+  for sy in (-1, 1): panel(V3(((xr0 + xr1) / 2, sy * 0.16, zb - 0.083)), (xr1 - xr0, 0.04, 0.06), 'press_steel', bevel=0.1)
+  for xs_ in (xr1 - 0.06, xr0 + 0.04):   # front and back stays under the ribs: a cross rail on two legs
+    panel(V3((xs_, 0, zb - 0.116 - 0.025)), (0.08, 0.5, 0.05), 'press_iron', bevel=0.1)
+    for sy in (-1, 1): panel(V3((xs_, sy * 0.21, (zb - 0.166 - 0.003) / 2)), (0.06, 0.06, zb - 0.166 - 0.003), 'press_iron', bevel=0.1)
+  # spindle under the head, crank arm, toggle, piston and platen (platen hangs at rest trv + 2 mm above the closed tympan)
+  z_type = zb + 0.002 + F['type_h']; zt0 = z_type + 0.012; z_tym = zt0 + 0.01; zpl = z_tym + trv + 0.002   # tympan frame mid, top; platen face at rest
+  zpin = zpl + 0.04 + F['piston_h']; zcr = zpin + vz(phi0)
+  bar(V3((0, 0, zcr - 0.03)), V3((0, 0, cz - 0.003)), 0.035, 'press_steel', sides=16)   # spindle
+  pc = V3((r_c * math.cos(phi0), r_c * math.sin(phi0), zcr)); bar(V3((0, 0, zcr)), pc, 0.02, 'press_steel', sides=10)   # crank arm
+  bar(pc + V3((0, 0, -0.02)), pc + V3((0, 0, 0.02)), 0.022, 'press_steel', sides=12)   # its pin boss
+  pp = V3((a_c, 0, zpin)); bar(pc + (pp - pc).normalized() * 0.025, pp - (pp - pc).normalized() * 0.022, 0.018, 'press_steel', sides=10)   # the toggle
+  bar(pp + V3((0, -0.03, 0)), pp + V3((0, 0.03, 0)), 0.02, 'press_steel', sides=12)   # platen pin
+  panel(V3((a_c * 0.5, 0, zpl + 0.041 + (F['piston_h'] - 0.046) / 2)), (0.16, 0.12, F['piston_h'] - 0.046), 'press_iron', bevel=0.12)   # piston (2 mm under the pin)
+  panel(V3((0, 0, zpl + 0.02)), (F['platen_l'], F['platen_w'], 0.04 - 0.002), 'press_steel', bevel=0.1)
+  # the bar: from the spindle out between the cheeks, a turned wooden grip on its end
+  ab = math.radians(F['bar_rest_deg']); zbar = zcr + 0.06; Lb = F['bar_l']; ub = V3((math.cos(ab), math.sin(ab), 0))
+  bar(V3((0, 0, zbar)), ub * (Lb - 0.16) + V3((0, 0, zbar)), 0.022, 'press_iron', sides=10)
+  bar(ub * (Lb - 0.16) + V3((0, 0, zbar)), ub * Lb + V3((0, 0, zbar)), 0.028, 'oak', sides=12)
+  # bed carriage, run out: plate, the forme (chase and type) on it, tympan hinged at its outer end, raised
+  xb = xo; zbt = zb; panel(V3((xb, 0, zbt - 0.025)), (bl, bw_, 0.05 - 0.003), 'press_iron', bevel=0.1)
+  panel(V3((xb - 0.02, 0, zbt + 0.002 + F['type_h'] / 2)), (0.46, 0.36, F['type_h']), 'type_metal', bevel=0.02)
+  xh = xb + bl / 2 + 0.03; zh = zbt + 0.03; tym = math.radians(F['tympan_open_deg'])
+  Mt = Matrix.Translation(V3((xh, 0, zh))) @ Matrix.Rotation(tym, 4, 'Y') @ Matrix.Translation(V3((-xh, 0, -zh)))
+  before = set(bpy.data.objects)
+  for sy in (-1, 1): panel(V3((xh - 0.29, sy * 0.21, zt0)), (0.56, 0.03, 0.02), 'press_iron', bevel=0.15)   # frame sides
+  for xx in (xh - 0.57, xh - 0.015): panel(V3((xx, 0, zt0)), (0.03, 0.39, 0.02), 'press_iron', bevel=0.15)
+  panel(V3((xh - 0.29, 0, zt0 - 0.0025)), (0.51, 0.39, 0.002), 'parchment', bevel=0.3)   # parchment + a sheet
+  for sy in (-1, 1): bar(V3((xh - 0.015, sy * 0.12, zt0)), V3((xh + 0.012, sy * 0.12, zh)), 0.01, 'press_iron', sides=8)   # hinge straps
+  for o in [o for o in bpy.data.objects if o not in before]: o.matrix_world = Mt @ o.matrix_world
+  # rounce: a crank on the front stay winding the girths on its drum under the ribs
+  zr_ = zb - 0.2; xrn = xr1 - 0.2
+  bar(V3((xrn, -0.24, zr_)), V3((xrn, 0.3, zr_)), 0.02, 'press_steel', sides=10)
+  for sy in (-1, 1):   # its bearings: two iron hangers bolted under the ribs, bored for the shaft
+    zh0, zh1 = zr_ - 0.06, zb - 0.113 - 0.003
+    bore(panel(V3((xrn, sy * 0.16, (zh0 + zh1) / 2)), (0.08, 0.025, zh1 - zh0), 'press_iron', bevel=0.1), (xrn, sy * 0.16 - 0.05, zr_), (xrn, sy * 0.16 + 0.05, zr_), 0.024)
+  disc(V3((xrn, 0.0, zr_)), F['drum_r'], 0.14, 'oak', axis='y')
+  bar(V3((xrn, 0.3, zr_)), V3((xrn + 0.18, 0.3, zr_)), 0.016, 'press_iron', sides=8)
+  bar(V3((xrn + 0.18, 0.3, zr_)), V3((xrn + 0.18, 0.42, zr_)), 0.02, 'oak', sides=10)
+  # an ink table beside: slab, a brayer resting on it; a stack of damp paper on a board
+  for sx in (-1, 1):
+    for sy in (-1, 1): panel(V3((0.95 + sx * 0.22, -1.0 + sy * 0.18, 0.4)), (0.05, 0.05, 0.8 - 0.003), 'oak', bevel=0.1)
+  panel(V3((0.95, -1.0, 0.82)), (0.56, 0.48, 0.04), 'oak', bevel=0.1)
+  panel(V3((0.95, -1.0, 0.843 + 0.015)), (0.4, 0.3, 0.03), 'ink_slab', bevel=0.05)
+  bar(V3((0.95, -1.12, 0.873 + 0.035 + 0.003)), V3((0.95, -0.92, 0.873 + 0.035 + 0.003)), 0.035, 'type_metal', sides=16)
+  bar(V3((0.95, -0.885, 0.911)), V3((0.95, -0.7, 0.93)), 0.012, 'oak', sides=8)
+  # movers: bar drives the spindle (crank arm, pin boss) round; the platen and piston slide, toggle between them;
+  # the rounce winds the bed (bed carries forme and tympan; the tympan turns on its hinges)
+  mover('bar', 'rotate', (0, 0, 1), V3((0, 0, zcr)), [cyl_r(V3((0, 0, zcr - 0.035)), V3((0, 0, cz - 0.005)), 0.04), cyl_r(V3((0, 0, zcr - 0.03)), pc + V3((0, 0, -0.03)), 0.03),
+        cyl_r(pc + V3((0, 0, -0.025)), pc + V3((0, 0, 0.025)), 0.026), cyl_r(V3((0, 0, zbar)), ub * (Lb + 0.01) + V3((0, 0, zbar)), 0.035)], 'pull', reach_from='pull',
+        journal_r=0.035, range_deg=[-F['pull_deg'] - 2, 0])
+  mover('platen', 'slide', (0, 0, -1), V3((a_c, 0, zpin)), [box_r((-F['platen_l'] / 2 - 0.01, -F['platen_w'] / 2 - 0.01, zpl - 0.002), (F['platen_l'] / 2 + 0.01, F['platen_w'] / 2 + 0.01, zpl + 0.039)),
+        box_r((a_c * 0.5 - 0.085, -0.065, zpl + 0.039), (a_c * 0.5 + 0.085, 0.065, zpin + 0.024))], 'pull', reach_from='pull', path=[[0, 0, -trv]], travel_m=trv,
+        flex=[cyl_r(pc, pp, 0.03)], couple={'to': 'bar', 'kind': 'slider_crank', 'pin_at': pc})
+  link('toggle', [cyl_r(pc + (pp - pc).normalized() * 0.02, pp - (pp - pc).normalized() * 0.018, 0.021)], ('bar', pc), ('platen', pp), 'rigid')
+  mover('rounce', 'rotate', (0, 1, 0), V3((xrn, 0, zr_)), [cyl_r(V3((xrn, -0.25, zr_)), V3((xrn, 0.31, zr_)), 0.022), cyl_r(V3((xrn, -0.075, zr_)), V3((xrn, 0.075, zr_)), F['drum_r'] + 0.005), cyl_r(V3((xrn - 0.01, 0.3, zr_)), V3((xrn + 0.19, 0.3, zr_)), 0.026),
+        cyl_r(V3((xrn + 0.18, 0.29, zr_)), V3((xrn + 0.18, 0.43, zr_)), 0.025)], 'run', reach_from='run', journal_r=0.02,
+        rope={'r': F['drum_r'], 'leave_at': V3((xrn, 0, zr_ + F['drum_r'])), 'toward_at': V3((xrn - 1.0, 0, zr_ + F['drum_r']))})
+  mover('tympan', 'rotate', (0, 1, 0), V3((xh, 0, zh)), [box_r((xh - 0.05, -0.24, zh - 0.05), (xh + 0.25, 0.24, zh + 0.62))], 'load', reach_from='run',
+        whole=True, journal_r=0.012, range_deg=[-F['tympan_open_deg'], 0], parent='bed')
+  mover('bed', 'slide', (-1, 0, 0), V3((xb, 0, zbt)), [box_r((xb - bl / 2 - 0.005, -bw_ / 2 - 0.005, zbt - 0.051), (xb + bl / 2 + 0.005, bw_ / 2 + 0.005, zbt + 0.03))], 'run', reach_from='run',
+        path=[[-xo, 0, 0]], travel_m=xo, whole=True, couple={'to': 'rounce', 'kind': 'rope', 'sign': 1})
+  feat('bar', 'control', ub * Lb + V3((0, 0, zbar)), reach_from='pull', tags=['bar'], does='pull the bar: the toggle straightens and the platen presses the sheet onto the inked type')
+  feat('rounce', 'control', V3((xrn + 0.18, 0.43, zr_)), reach_from='run', tags=['rounce'], does='wind the bed in under the platen, and out again')
+  feat('tympan', 'control', Mt @ V3((xh - 0.45, 0.21, zt0)), reach_from='run', tags=['tympan'], does='lay a damp sheet on the tympan, close the frisket and fold it down over the forme')
+  feat('ink_slab', 'control', V3((0.95, -1.0, 0.89)), reach_from='ink', tags=['ink'], does='roll the brayer in the ink and ink the type')
+  USE.append(('pull', ub.x * (Lb - 0.1) + 0.35, ub.y * (Lb - 0.1) + 0.4, 0.0)); USE.append(('run', xr1 + 0.35, 0.3, 0.0)); USE.append(('ink', 0.95, -0.45, 0.0))
+  print('WORKS_PRESS platen %.2f x %.2f m, travel %.0f mm, toggle %.2f m, bar %.2f m' % (F['platen_l'], F['platen_w'], trv * 1000, L_t, Lb))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -1970,7 +2064,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -1978,7 +2072,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
+       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

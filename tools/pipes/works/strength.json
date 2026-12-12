@@ -317,5 +317,23 @@
   "pole_m": 2.4,
   "pole_note": "the lamplighter's pole ~2-2.5 m, reaching ~4.2 m above the pavement with his arm raised (hand ~1.9 m)",
   "hand_m": 1.9
+ },
+ "press": {
+  "impression_pa": 1000000.0,
+  "impression_note": "ESTIMATE: a hand press impression on damp paper wants roughly 0.5-2 MPa over the inked face (several tonnes over a full forme, as iron hand presses are described)",
+  "face_share": 0.3,
+  "face_note": "ESTIMATE: printing surface ~30% of a text forme's area",
+  "pull_n": 300.0,
+  "pull_note": "ESTIMATE: a pressman's two-handed pull on the bar, brief, ~250-400 N",
+  "stop_deg": 4.0,
+  "stop_note": "the toggle stops a few degrees short of straight, where the packing has taken up the last millimetre",
+  "mu_bed": 0.12,
+  "mu_bed_note": "greased iron bed on iron ribs ~0.1-0.15 (Rabinowicz, lubricated metals)",
+  "rounce_arm_m": 0.18,
+  "travel_m": [
+   0.015,
+   0.04
+  ],
+  "travel_note": "the platen must lift clear of the tympan running in (15 mm) but not waste the pull (40 mm)"
  }
 }

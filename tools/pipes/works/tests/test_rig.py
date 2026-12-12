@@ -24,7 +24,7 @@ REPO = os.path.dirname(os.path.dirname(PIPES)); sys.path.insert(0, WORKS)
 import rig_math as RM
 ALL = ['era2_kick_wheel', 'era2_wattle_fence', 'era2_well_windlass', 'era3_forge_bellows', 'era4_post_mill',
        'era4_treadwheel_crane', 'era4_water_mill', 'era5_lift_pump', 'era4_steam_engine',
-       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill', 'era4_canal_lock', 'era4_brick_kiln', 'era5_street_lamp']
+       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill', 'era4_canal_lock', 'era4_brick_kiln', 'era5_street_lamp', 'era4_hand_press']
 MACHINES = [m for m in os.environ.get('TEST_MACHINES', ','.join(ALL)).split(',') if m]
 RES = os.environ.get('TEST_RES', '256'); JOBS = int(os.environ.get('TEST_JOBS', '2'))
 OUT = os.environ.get('TEST_OUT') or tempfile.mkdtemp(prefix='works_rig_'); os.makedirs(OUT, exist_ok=True)
@@ -370,6 +370,18 @@ class BrokenOnPurpose(unittest.TestCase):
     for kw, says in (({'wall_t': 0.0015}, 'snap'), ({'lumens': 5000}, 'lm per watt'), ({'lumens': 40}, 'under the lamp'), ({'spacing': 60.0}, 'dark between'),
                      ({'cock_z': 5.0}, 'pole reaches')):
       with self.subTest(fault=kw): self.assertTrue(any(says in i for i in self.lamp(**kw)), (kw, self.lamp(**kw)))
+  # iron hand press: planted faults (plain Python)
+  PRESS = {'crank_r': 0.06, 'toggle_a': 0.07, 'toggle_l': 0.12, 'pull_deg': 70, 'bar_l': 0.75, 'forme_m2': 0.1656, 'head_span': 0.66, 'head_b': 0.24,
+           'head_h': 0.2, 'bed_kg': 151.76, 'drum_r': 0.04}
+  def press(self, **kw):
+    import function as FN
+    sp = load(os.path.join(WORKS, 'specs', 'era4_hand_press.json'))['fit']; return FN.hand_press(dict(self.PRESS, **kw), sp)[1]
+  def test_hand_press_as_built_passes(self):
+    self.assertEqual(self.press(), [])
+  def test_hand_press_planted_faults(self):
+    for kw, says in (({'forme_m2': 0.5}, 'the pull gives'), ({'bar_l': 0.3}, 'the pull gives'), ({'head_h': 0.06}, 'crack'), ({'pull_deg': 20}, 'platen travels'),
+                     ({'bed_kg': 2000}, 'rounce needs')):
+      with self.subTest(fault=kw): self.assertTrue(any(says in i for i in self.press(**kw)), (kw, self.press(**kw)))
   def test_hand_drill_spindle_too_short_for_two_hands(self):   # the works check, no Blender: a 28 cm stalk
     import function as FN
     sp = load(os.path.join(WORKS, 'specs', 'era1_hand_drill.json'))['fit']; hw = sp['hand_w']

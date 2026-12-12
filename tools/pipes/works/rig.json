@@ -585,6 +585,70 @@
      "reverse_of": "open_door"
     }
    ]
+  },
+  "hand_press": {
+   "clips": [
+    {
+     "name": "close_tympan",
+     "ease": true,
+     "keys": {
+      "tympan": [
+       [
+        0,
+        0
+       ],
+       [
+        1.2,
+        -99
+       ]
+      ]
+     }
+    },
+    {
+     "name": "open_tympan",
+     "reverse_of": "close_tympan"
+    },
+    {
+     "name": "run_in",
+     "ease": true,
+     "keys": {
+      "rounce": [
+       [
+        0,
+        0
+       ],
+       [
+        2.5,
+        "travel:1"
+       ]
+      ]
+     }
+    },
+    {
+     "name": "run_out",
+     "reverse_of": "run_in"
+    },
+    {
+     "name": "pull",
+     "ease": true,
+     "keys": {
+      "bar": [
+       [
+        0,
+        0
+       ],
+       [
+        0.6,
+        -69
+       ],
+       [
+        1.4,
+        0
+       ]
+      ]
+     }
+    }
+   ]
   }
  }
 }
