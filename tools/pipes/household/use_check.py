@@ -67,6 +67,7 @@ if len(idx):
   H = lo_h[:-1] + up_h[:-1]
   margin = min(((b[0] - a[0]) * (com[1] - a[1]) - (b[1] - a[1]) * (com[0] - a[0])) / max(1e-9, math.hypot(b[0] - a[0], b[1] - a[1])) for a, b in zip(H, H[1:] + H[:1])) if len(H) >= 3 else -1
   rep['checks']['stable'] = {'com': [round(float(x), 3) for x in com], 'margin_m': round(float(margin), 3), 'pass': bool(margin >= meta.get('stable_margin_m', 0.015))}
+  if meta.get('rooted') or float(meta.get('planted_m', 0) or 0) >= 0.3: rep['checks']['stable'].update(planted_m=meta.get('planted_m'), why='driven into the ground (as qa/world_rules.py)'); rep['checks']['stable']['pass'] = True
   if meta.get('mount') == 'wall':   # hung on a wall (pictures, mirrors): flat against the wall plane, nothing behind it, hangs below its hook
     wy = float(meta.get('wall_plane_y', 0.0)); back = V[V[:, 1] > hi[1] - 0.004]
     rep['checks']['stable'] = {'mount': 'wall', 'behind_wall_m': round(float(hi[1] - wy), 4), 'back_span_m': [round(float(np.ptp(back[:, 0])), 3), round(float(np.ptp(back[:, 2])), 3)],

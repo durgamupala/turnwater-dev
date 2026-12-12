@@ -333,3 +333,312 @@ def r_fire_pit():
   use_point('sit', (0, -1.1, seat_h), 'sit', seat_h=round(seat_h, 3), low=True, facing=[0, 1], seats=3)
   use_point('feed', (0.5, -0.2, 0.1), 'burn', target=ID + '_c_firewood')
   META.update(era='I', type='hearth', mass_kg=420, front=[0, -1], bedded_m=0.03, area_m=[2.2, 1.9])
+
+# ---------------------------------------------------------------- shared: sticks, forked posts, drapes, meat, fish
+def orient_bm(bm, p0, p1):
+  """a part built along x, centred on the origin, turned to run from p0 to p1"""
+  p0, p1 = Vector(p0), Vector(p1); d = p1 - p0; q = Vector((1, 0, 0)).rotation_difference(d.normalized())
+  bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=q.to_matrix()); bmesh.ops.translate(bm, verts=bm.verts, vec=(p0 + p1) / 2); return bm
+def stick_bm(p0, p1, r, seed, rough=0.04, taper=0.15, tile=0.6):
+  return orient_bm(cp_log((Vector(p1) - Vector(p0)).length, r, seed, rough=rough, taper=taper, tile=tile), p0, p1)
+def fork_post(x, y, hf, r, seed, plant=0.3, arm_deg=24, arm_l=0.2, axis=(1, 0, 0)):
+  """a green-wood post with a Y fork, driven `plant` m into the ground; the fork opens across `axis` (the pole's
+  direction). Returns (bmesh, crotch point, arm angle, arm radius)."""
+  ax = Vector(axis).normalized(); side = ax.cross(Vector((0, 0, 1))).normalized(); a = math.radians(arm_deg); ra = r * 0.72
+  bm = stick_bm((x, y, -plant), (x, y, hf + 0.02), r, seed, rough=0.03, taper=0.12)
+  F = Vector((x, y, hf))
+  for s_, k in ((1, 1), (-1, 2)):
+    d = side * s_ * math.sin(a) + Vector((0, 0, math.cos(a))); bm_merge(bm, stick_bm(F - d * 0.02, F + d * arm_l, ra, seed + k, rough=0.03, taper=0.25))
+  return bm, F, a, ra
+def pole_on_forks(F, a, ra, rs):
+  """centre height of a pole of radius rs resting in a fork (tangent to both arms)"""
+  return F.z + (rs + ra * 0.86 + 0.001) / math.sin(a)
+def drape_bm(rp, la, lb, wfun, t=0.007, seg_w=6, n=40):
+  """a strip hung over a pole along x at the origin (radius rp): side A hangs la down on -y, side B lb on +y.
+  wfun(s) gives the width at arc length s in [0, 1]. Material 0 outside, 1 inside face and edges."""
+  arc = math.pi * (rp + t / 2); L = la + arc + lb; bm = bmesh.new(); rows = []
+  def path(s):   # point and outward normal at arc length s*L
+    d = s * L
+    if d < la: return Vector((0, -(rp + t / 2), -(la - d))), Vector((0, -1, 0))
+    if d < la + arc:
+      th = math.pi * (d - la) / arc; n_ = Vector((0, -math.cos(th), math.sin(th))); return n_ * (rp + t / 2), n_
+    return Vector((0, rp + t / 2, -(d - la - arc))), Vector((0, 1, 0))
+  for i in range(n + 1):
+    s = i / n; p, nn = path(s); w = wfun(s); row = []
+    for j in range(seg_w + 1):
+      x = (j / seg_w - 0.5) * w
+      row.append((bm.verts.new(p + nn * t / 2 + Vector((x, 0, 0))), bm.verts.new(p - nn * t / 2 + Vector((x, 0, 0)))))
+    rows.append(row)
+  for i in range(n):
+    for j in range(seg_w):
+      f = bm.faces.new((rows[i][j][0], rows[i][j + 1][0], rows[i + 1][j + 1][0], rows[i + 1][j][0])); f.material_index = 0
+      f = bm.faces.new((rows[i][j][1], rows[i + 1][j][1], rows[i + 1][j + 1][1], rows[i][j + 1][1])); f.material_index = 1
+    for j in (0, seg_w):
+      a_, b_ = rows[i][j], rows[i + 1][j]; f = bm.faces.new((a_[0], b_[0], b_[1], a_[1]) if j == 0 else (a_[0], a_[1], b_[1], b_[0])); f.material_index = 1
+  for i in (0, n):
+    r_ = rows[i]; vs = [v[0] for v in r_] + [v[1] for v in r_][::-1]; f = bm.faces.new(vs if i == n else vs[::-1]); f.material_index = 1
+  bm.normal_update()
+  uv = bm.loops.layers.uv.new()
+  for f in bm.faces:
+    for l in f.loops: l[uv].uv = (l.vert.co.x / 0.12 + 0.5, (l.vert.co.z + l.vert.co.y) / 0.12)
+  return bm
+def fish_bm(L, seed, depth=0.21, width=0.11):
+  """a fresh river fish, head at +x, lying on its left side (back toward -y). Material 0 skin, 1 fins, 2 eye.
+  UV u runs head to tail, v around the body (0.25 = back, 0.75 = belly)."""
+  g = random.Random(seed); bm = bmesh.new(); NS, NA = 26, 16; rows = []; uv = bm.loops.layers.uv.new()
+  def hd(u):   # half depth / half width along the body (u = 0 nose .. 1 base of the tail)
+    b = (math.sin(math.pi / 2 * min(1, u / 0.36)) ** 0.7 if u < 0.36 else 1 - 0.66 * ((u - 0.36) / 0.52) ** 1.2) if u < 0.88 else 0.34 + 0.25 * (u - 0.88) / 0.12   # deepest a third back, a thick wrist before the tail
+    return L * depth * 0.5 * max(0.04, b), L * width * 0.5 * max(0.04, b * (0.9 if u > 0.2 else 0.7 + 1.0 * u))
+  for i in range(NS + 1):
+    u = i / NS; h, w = hd(u); x = L * 0.5 - u * L * 0.88; row = []
+    for k in range(NA):
+      t = 2 * math.pi * k / NA; zz = h * math.sin(t) * (1.0 if math.sin(t) > 0 else 0.92); yy = w * math.cos(t)
+      row.append(bm.verts.new((x, -zz, yy)))   # body built upright (back +z) then laid on its side: back -> -y, flank -> +z
+    rows.append(row)
+  for i in range(NS):
+    for k in range(NA):
+      f = bm.faces.new((rows[i][k], rows[i][(k + 1) % NA], rows[i + 1][(k + 1) % NA], rows[i + 1][k]))
+      for l, (ii, kk) in zip(f.loops, ((i, k), (i, k + 1), (i + 1, k + 1), (i + 1, k))): l[uv].uv = (ii / NS, 1 - kk / NA)   # image rows run top-down (image_mat flips): v here is the row in the skin array
+  nose = bm.verts.new((L * 0.5 + 0.004, 0, 0))
+  for k in range(NA): bm.faces.new((nose, rows[0][(k + 1) % NA], rows[0][k]))
+  tail_c = bm.verts.new((L * 0.5 - L * 0.88, 0, 0))
+  for k in range(NA): bm.faces.new((rows[-1][k], rows[-1][(k + 1) % NA], tail_c))
+  def fin(pts, th=0.0018):   # a thin fin plate from an outline (x, -z) in the upright frame
+    top = [bm.verts.new((x, -z, th)) for x, z in pts]; bot = [bm.verts.new((x, -z, -th)) for x, z in pts]
+    f = bm.faces.new(top); f.material_index = 1; f = bm.faces.new(bot[::-1]); f.material_index = 1
+    for i in range(len(pts)):
+      f = bm.faces.new((top[i], bot[i], bot[(i + 1) % len(pts)], top[(i + 1) % len(pts)])); f.material_index = 1
+  x0 = L * 0.5 - L * 0.88; ht = hd(1.0)[0]; sp = L * 0.12 * (1 + 0.1 * g.random())
+  fin([(x0 + 0.01, ht * 0.6), (x0 - sp, ht + L * 0.09), (x0 - sp * 0.72, 0.0), (x0 - sp, -ht - L * 0.09), (x0 + 0.01, -ht * 0.6)])   # forked tail
+  xd = L * 0.5 - L * 0.42; hdm = hd(0.42)[0]
+  fin([(xd + L * 0.07, hdm * 0.9), (xd - L * 0.02, hdm + L * 0.075), (xd - L * 0.09, hdm * 0.88)])   # dorsal fin
+  xa = L * 0.5 - L * 0.7; ha = hd(0.7)[0]
+  fin([(xa + L * 0.05, -ha * 0.9), (xa - L * 0.01, -ha - L * 0.05), (xa - L * 0.06, -ha * 0.85)])   # anal fin
+  hx, hz = L * 0.5 - L * 0.09, hd(0.09)[0] * 0.35; wx = hd(0.09)[1] * 0.92
+  e = bm_lathe([(0, 0), (L * 0.018, 0.0), (L * 0.016, 0.003), (0, 0.0045)], 12)
+  for v in e.verts: v.co = Vector((hx + v.co.x, -hz + v.co.y, wx + v.co.z - 0.002))
+  for f in e.faces: f.material_index = 2
+  bm_merge(bm, e); bm.normal_update(); return bm
+def m_fish_skin(seed=0):
+  def mk():
+    n = 512; g = _cg(61 + seed); v = np.mgrid[0:n, 0:n][0] / n   # rows = v around the body
+    back = np.clip(np.cos(2 * math.pi * (v - 0.25)), 0, 1) ** 0.8; belly = np.clip(np.cos(2 * math.pi * (v - 0.75)), 0, 1) ** 1.5
+    spots = np.clip((_wn(n, 70, g) - 0.9) * 3, 0, 1).astype(np.float32) * (1 - belly)
+    col = np.array((0.085, 0.08, 0.05))[None, None] * (1 - back[..., None]) + np.array((0.022, 0.03, 0.018))[None, None] * back[..., None]
+    col = col * (1 - belly[..., None]) + np.array((0.42, 0.38, 0.30))[None, None] * belly[..., None]
+    col = col * (1 - 0.8 * spots[..., None]) * (1 + 0.15 * _fbm(n, g)[..., None])
+    col[:, :, 0] += 0.06 * np.clip(np.cos(2 * math.pi * (v - 0.55)), 0, 1) ** 6   # a faint rosy band along the flank
+    scale = (np.abs(np.sin(math.pi * (np.mgrid[0:n, 0:n][1] / n * 90 + v * 40))) * np.abs(np.sin(math.pi * (np.mgrid[0:n, 0:n][1] / n * 90 - v * 40))))
+    return cp_mat('fresh fish skin wet', col.astype(np.float32), np.full((n, n), 0.34, np.float32), h=scale * 0.3, bump=0.6, spec=0.45, tile=1.0)
+  return mat_once('cp_fishskin%d' % seed, mk)
+def m_fin(): return mat_once('cp_fin', lambda: flat_mat('fish fin', (0.12, 0.10, 0.08), rough=0.45, spec=0.35))
+def m_eye(): return mat_once('cp_eye', lambda: flat_mat('fish eye', (0.02, 0.018, 0.015), rough=0.12, spec=0.5))
+def m_meat(kind):
+  def mk():
+    n = 512; g = _cg({'roast': 71, 'raw': 72, 'jerky': 73, 'smoked_fish': 74}[kind]); f = _fbm(n, g); fat = np.clip((_wn(n, 18, g) - 0.9) * 3, 0, 1)
+    if kind == 'roast':   # crust browned on the fire, darker where it faced the coals, fat rendered and glistening
+      char = np.clip((_wn(n, 9, g) - 0.8) * 2, 0, 1)
+      col = np.array((0.075, 0.028, 0.011))[None, None] * (1 + 0.7 * f[..., None] + 0.25 * g.normal(0, 1, (n, n, 1)).astype(np.float32)) * (1 - 0.75 * char[..., None]) * (1 + 0.25 * fat[..., None])   # rendered fat: a little lighter, mostly glisten (roughness)
+      return cp_mat('roast meat crust', col.astype(np.float32), (0.5 - 0.12 * fat).astype(np.float32), h=f * 0.5 - char * 0.3 + 0.15 * g.normal(0, 1, (n, n)).astype(np.float32), bump=3.0, spec=0.4, tile=0.25)
+    if kind == 'raw':
+      fat = np.clip((np.abs(_wn(n, 10, g)) < 0.025) * 0.8 + (_wn(n, 30, g) > 1.7) * 0.4, 0, 1).astype(np.float32)   # thin marbling seams
+      col = np.array((0.13, 0.022, 0.018))[None, None] * (1 + 0.35 * f[..., None]) * (1 - fat[..., None]) + fat[..., None] * np.array((0.21, 0.13, 0.09))
+      return cp_mat('raw meat', col.astype(np.float32), (0.45 - 0.1 * fat).astype(np.float32), h=f * 0.3, bump=1.0, spec=0.4, tile=0.2)
+    if kind == 'jerky':
+      col = np.array((0.075, 0.025, 0.012))[None, None] * (1 + 0.5 * f[..., None]) + fat[..., None] * np.array((0.08, 0.05, 0.02))
+      return cp_mat('smoked meat strip', col.astype(np.float32), np.full((n, n), 0.6, np.float32), h=f * 0.6, bump=2.0, spec=0.3, tile=0.15)
+    col = np.array((0.36, 0.13, 0.035))[None, None] * (1 + 0.3 * f[..., None])   # smoked fish flesh: amber, with the flake lines
+    flake = np.abs(np.sin(math.pi * (np.mgrid[0:n, 0:n][0] / n * 24 + 0.6 * _wn(n, 6, g))))
+    col = col * (0.8 + 0.2 * flake[..., None])
+    return cp_mat('smoked fish flesh', col.astype(np.float32), np.full((n, n), 0.55, np.float32), h=flake * 0.4, bump=1.0, spec=0.35, tile=0.15)
+  return mat_once('cp_meat_' + kind, mk)
+def m_bone(kind='raw'):
+  c = {'raw': (0.30, 0.20, 0.15), 'roast': (0.16, 0.10, 0.055), 'dry': (0.40, 0.35, 0.27)}[kind]
+  return mat_once('cp_bone' + kind, lambda: cp_mat('%s bone' % kind, np.full((64, 64, 3), c, np.float32), np.full((64, 64), 0.6, np.float32), spec=0.3, tile=0.1))
+def m_leaf(seed=0, col=(0.05, 0.085, 0.025)):
+  def mk():
+    n = 256; g = _cg(81 + seed); u = np.mgrid[0:n, 0:n][1] / n; v = np.mgrid[0:n, 0:n][0] / n
+    vein = (np.abs(u - 0.5) < 0.012) | (np.abs(np.sin(math.pi * (v * 14 + np.abs(u - 0.5) * 6))) < 0.08)
+    c = np.array(col)[None, None] * (1 + 0.3 * _fbm(n, g)[..., None]) * (1 + 0.5 * vein[..., None])
+    return cp_mat('fresh leaf', c.astype(np.float32), np.full((n, n), 0.5, np.float32), h=vein * 0.5, bump=0.8, spec=0.4, tile=0.2)
+  return mat_once('cp_leaf%d' % seed, mk)
+def leaf_bed(cx, cy, R, n, seed, z0=0.0, L=(0.18, 0.26), W=(0.07, 0.1), rot=None, dz=0.0004, cup=0.0015):
+  """broad leaves laid overlapping on the ground, each a few mm above the last (one mesh: they touch, not cross)"""
+  g = random.Random(seed); bm = bmesh.new(); uv = bm.loops.layers.uv.new()
+  for i in range(n):
+    a = g.uniform(0, 6.28) if rot is None else rot + g.uniform(-0.5, 0.5); rr = R * math.sqrt(g.random()); b_ = g.uniform(0, 6.28); Lf = g.uniform(*L); Wf = g.uniform(*W)
+    rows = []
+    for k in range(9):
+      s = k / 8; w = Wf * 0.5 * math.sin(math.pi * min(0.999, s) ** 0.8)
+      rows.append([bm.verts.new((Lf * (s - 0.5), w * (j / 2 - 1), z0 + dz * i + cup * (j / 2 - 1) ** 2)) for j in range(5)])
+    fs = []
+    for k in range(8):
+      for j in range(4):
+        f = bm.faces.new((rows[k][j], rows[k][j + 1], rows[k + 1][j + 1], rows[k + 1][j])); fs.append(f)
+        for l in f.loops: l[uv].uv = (l.vert.co.y / Wf + 0.5, l.vert.co.x / Lf + 0.5)
+    vs = [v for r in rows for v in r]
+    bmesh.ops.rotate(bm, verts=vs, cent=(0, 0, 0), matrix=Matrix.Rotation(a, 3, 'Z')); bmesh.ops.translate(bm, verts=vs, vec=(cx + rr * math.cos(b_), cy + rr * math.sin(b_), 0))
+  bm.normal_update(); return bm
+
+# ---------------------------------------------------------------- roast spit (food I 'raw and roast meat')
+def haunch_bm(L, r, seed):
+  """a haunch of venison along x (knuckle at +x), lumpy and a little flattened, with its knuckle bone out"""
+  ph = [random.Random(seed).uniform(0, 6.28) for _ in range(4)]
+  prof = [(0.0, 0.0), (r * 0.35, 0.0)] + [(r * (0.5 + 0.5 * math.sin(math.pi * min(1, (k / 14) / 0.85) ** 0.7)) * (1 - 0.55 * max(0, k / 14 - 0.7) / 0.3), L * k / 14) for k in range(1, 15)] + [(r * 0.2, L), (0.0, L)]
+  def rf(t, z, rr):
+    u = z / L; bulge = 0.16 * math.exp(-((u - 0.35) / 0.2) ** 2) * max(0, math.cos(t - ph[3]))   # the big thigh muscle on one side
+    return rr * (1 + bulge + 0.09 * math.sin(2 * t + ph[0] + 3 * u) + 0.05 * math.sin(5 * t + ph[1]) + 0.05 * noise.noise(Vector((math.cos(t) * 3, math.sin(t) * 3, u * 6 + ph[2]))))
+  bm = bm_lathe(prof, 40, rf)
+  for v in bm.verts:   # lay along x, flatten the sides a little (muscle, not a sausage)
+    v.co = Vector((v.co.z - L / 2, v.co.y * 0.86, -v.co.x))
+  bm.normal_update(); return bm
+
+@recipe
+def r_roast_spit():
+  # A haunch roasting over the band's fire (catalog food I 'raw and roast meat'): two forked hazel uprights driven
+  # 30 cm into the ground 1.2 m apart (so they stand outside the fire_pit ring, outer radius 0.52 m), a peeled green
+  # spit with a natural crook left on as the turning handle, a venison haunch skewered on it and browned, and a
+  # rack of raw ribs waiting on fresh leaves beside the left upright.
+  parts = []; bark = m_bark(); eg = m_endgrain(); peel = m_peeled('peeled green spit wood', base=(0.17, 0.12, 0.07))
+  X = 0.6; hf = 0.5; forks = []
+  for i, s_ in enumerate((-1, 1)):
+    bm, F, a, ra = fork_post(s_ * X, 0, hf, 0.03, 600 + i, plant=0.3)
+    parts.append(mesh_multi(ID + '_upright%d' % i, bm, [bark, eg], uv=False)); forks.append((F, a, ra))
+  finish_static(parts)
+  rs = 0.019; zs = max(pole_on_forks(F, a, ra, rs) for F, a, ra in forks)
+  spit = content('roast_haunch', 'venison haunch on the spit', 'food', ['eat', 'cut', 'cook', 'turn', 'carry'], ROOT, (0, 0, zs), joint='rotate', axis=[1, 0, 0], range_deg=[0, 360], threaded=True, cooked='roasting')
+  bm = stick_bm((-0.82, 0, 0), (0.78, 0, 0), rs, 610, rough=0.02, taper=0.1, tile=0.4)
+  crook = stick_bm((0.74, 0, 0.004), (0.80, 0, -0.17), rs * 0.8, 611, rough=0.03, taper=0.3, tile=0.4)   # the side branch left on: the handle
+  bm_merge(bm, crook)
+  hm = haunch_bm(0.46, 0.10, 612)
+  for f in hm.faces: f.material_index = 3
+  _cyl_uv(hm, 0.1, 0.25, side=(3,)); place_bm(hm, (-0.03, 0, -0.016), rz=0.04)
+  kn = stick_bm((0.19, 0, -0.016), (0.27, 0, -0.02), 0.017, 613, rough=0.08, taper=-0.35, tile=0.1)   # knuckle bone
+  for f in kn.faces: f.material_index = 4
+  bm_merge(bm, hm); bm_merge(bm, kn)
+  mesh_multi(spit.name + '_spit', bm, [peel, eg, peel, m_meat('roast'), m_bone('roast')], parent=spit, uv=False)
+  c_use(spit, 'turn', (0.80, 0, -0.17), grip='one_hand'); c_use(spit, 'cut', (0, -0.09, 0.0), tool='flint blade'); c_use(spit, 'eat', (0, -0.1, 0.0))
+  # raw ribs on a bed of broad leaves, by the left upright
+  lb = leaf_bed(-0.55, -0.42, 0.13, 16, 620, L=(0.22, 0.3), W=(0.08, 0.12), rot=0.3)
+  leaves = mesh_obj(ID + '_leaves', lb, m_leaf(0), uv=False); finish_static([leaves])
+  bpy.context.view_layer.update()
+  ribs = content('raw_ribs', 'raw venison ribs', 'food', ['cut', 'cook', 'carry', 'eat'], ROOT, (-0.55, -0.42, 0))
+  W, D, T = 0.30, 0.17, 0.034; NX, NY = 30, 18; bm = bmesh.new(); top = []; bot = []
+  for i_ in range(NX + 1):
+    rt = []; rb_ = []
+    for j_ in range(NY + 1):
+      x = (i_ / NX - 0.5) * W; y = (j_ / NY - 0.5) * D; e = min(1, (0.5 - abs(i_ / NX - 0.5)) * 8, (0.5 - abs(j_ / NY - 0.5)) * 6)
+      z = T * (0.25 + 0.75 * math.sin(math.pi / 2 * e)) * (1 - 0.35 * (j_ / NY)) + 0.004 * max(0, math.cos(2 * math.pi * x / (W / 6))) * e + 0.002 * noise.noise(Vector((x * 30, y * 30, 3)))   # thicker at the spine, rib ridges across
+      rt.append(bm.verts.new((x, y, z))); rb_.append(bm.verts.new((x, y, 0)))
+    top.append(rt); bot.append(rb_)
+  for i_ in range(NX):
+    for j_ in range(NY):
+      bm.faces.new((top[i_][j_], top[i_ + 1][j_], top[i_ + 1][j_ + 1], top[i_][j_ + 1])); bm.faces.new((bot[i_][j_], bot[i_][j_ + 1], bot[i_ + 1][j_ + 1], bot[i_ + 1][j_]))
+  for i_ in range(NX):
+    bm.faces.new((top[i_][0], bot[i_][0], bot[i_ + 1][0], top[i_ + 1][0])); bm.faces.new((top[i_ + 1][NY], bot[i_ + 1][NY], bot[i_][NY], top[i_][NY]))
+  for j_ in range(NY):
+    bm.faces.new((top[0][j_ + 1], bot[0][j_ + 1], bot[0][j_], top[0][j_])); bm.faces.new((top[NX][j_], bot[NX][j_], bot[NX][j_ + 1], top[NX][j_ + 1]))
+  uvl = bm.loops.layers.uv.new()
+  for f in bm.faces:
+    for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.2, l.vert.co.y / 0.2 + l.vert.co.z / 0.2)
+  for k in range(6):   # rib ends cut through, standing out of the thin side
+    x = (k / 5 - 0.5) * W * 0.84; rb = stick_bm((x, D * 0.46, 0.008), (x + 0.004, D * 0.5 + 0.035, 0.0075), 0.0065, 630 + k, rough=0.05, taper=0.1, tile=0.08)
+    for f in rb.faces: f.material_index = 1
+    bm_merge(bm, rb)
+  zt = max(ground_ray([leaves], -0.55 + dx, -0.42 + dy) or 0 for dx in (-0.08, 0, 0.08) for dy in (-0.05, 0, 0.05))
+  place_bm(bm, (0, 0, zt - zmin_bm(bm) + 0.0005), rz=0.3)
+  mesh_multi(ribs.name + '_ribs', bm, [m_meat('raw'), m_bone()], parent=ribs, uv=False)
+  c_use(ribs, 'cut', (0, 0, 0.05), tool='flint blade'); c_use(ribs, 'carry', (0, 0, 0.05), grip='two_hands')
+  use_point('cook', (0, 0, zs - 0.1), 'cook', over='coals', needs='fire_pit under the spit')
+  use_point('turn', (0.8, -0.05, zs - 0.17), 'turn', target=spit.name, grip='one_hand')
+  META.update(era='I', type='roast_spit', mass_kg=9, front=[0, -1], bedded_m=0.3, planted_m=0.3, area_m=[1.6, 0.5], over='fire_pit')
+
+# ---------------------------------------------------------------- smoking rack (infrastructure/industry I 'drying racks, smoking racks')
+def m_smoked_skin():
+  def mk():
+    n = 512; g = _cg(91); f = _fbm(n, g); x = np.mgrid[0:n, 0:n][1] / n; y = np.mgrid[0:n, 0:n][0] / n
+    scale = np.abs(np.sin(math.pi * (x * 60 + y * 30))) * np.abs(np.sin(math.pi * (x * 60 - y * 30)))
+    col = np.array((0.09, 0.042, 0.012))[None, None] * (1 + 0.6 * f[..., None]) * (0.85 + 0.3 * scale[..., None])
+    return cp_mat('smoked fish skin', col.astype(np.float32), np.full((n, n), 0.45, np.float32), h=scale * 0.4 + f * 0.3, bump=1.2, spec=0.4, tile=0.12)
+  return mat_once('cp_smskin', mk)
+
+@recipe
+def r_smoking_rack():
+  # The band's smoking rack (catalog infrastructure I 'drying racks' and industry I 'drying racks, smoking racks'):
+  # four forked alder posts driven 35 cm in, two peeled poles 1.75 m long resting in the forks, split river fish
+  # hung by the tail over the front pole (skin out, both halves down), strips of venison over the back pole, and a
+  # smudge of punky wood and green boughs smouldering under it: smoke, not flame (the smoke itself is an effect).
+  parts = []; bark = m_bark(); eg = m_endgrain(); peel = m_peeled('peeled pole wood', base=(0.20, 0.155, 0.095))
+  X, Y, hf, rs = 0.75, 0.24, 1.05, 0.021; poles = {}
+  for iy, y in enumerate((-Y, Y)):
+    zp = 0
+    for ix, x in enumerate((-X, X)):
+      bm, F, a, ra = fork_post(x, y, hf + 0.03 * (ix - iy), 0.034, 700 + 2 * iy + ix, plant=0.35)
+      parts.append(mesh_multi(ID + '_post%d%d' % (iy, ix), bm, [bark, eg], uv=False)); zp = max(zp, pole_on_forks(F, a, ra, rs))
+    bm = stick_bm((-X - 0.13, y, zp), (X + 0.12, y, zp + 0.004), rs, 710 + iy, rough=0.02, taper=0.12, tile=0.4)
+    parts.append(mesh_multi(ID + '_pole%d' % iy, bm, [peel, eg], uv=False)); poles[iy] = zp
+  # smudge: a low heap of punky wood chunks with a few live coals, and a scatter of green boughs on top to make smoke
+  sm = bmesh.new()
+  for i in range(22):
+    a = rnd.uniform(0, 6.28); rr = 0.17 * math.sqrt(rnd.random()); s_ = rnd.uniform(0.8, 1.4)
+    lump = cp_rock(0.05 * s_, 0.03 * s_, 0.022 * s_, 720 + i, lump=0.3, sub=2); place_bm(lump, (rr * math.cos(a), rr * math.sin(a), -0.004), rz=rnd.uniform(0, 6.28)); bm_merge(sm, lump)
+  parts.append(mesh_obj(ID + '_smudge_wood', sm, m_char()))
+  cb = bmesh.new()
+  for i in range(10):
+    a = rnd.uniform(0, 6.28); rr = 0.05 * math.sqrt(rnd.random())
+    lump = cp_rock(0.014, 0.011, 0.009, 740 + i, lump=0.3, sub=2); place_bm(lump, (rr * math.cos(a), rr * math.sin(a), -0.002)); bm_merge(cb, lump)
+  parts.append(mesh_obj(ID + '_smudge_coals', cb, m_coals()))
+  finish_static(parts); bpy.context.view_layer.update()
+  # split fish over the front pole
+  fish = content('smoked_fish', 'split smoked river fish', 'food', ['eat', 'cut', 'carry', 'hang'], ROOT, (0, 0, 0), hangs=True, smoked=True)
+  sk, fl = m_smoked_skin(), m_meat('smoked_fish')
+  for i in range(5):
+    x = -0.56 + i * 0.28 + rnd.uniform(-0.02, 0.02); la = rnd.uniform(0.21, 0.27); lb = la + rnd.uniform(-0.02, 0.02)
+    def wf(s, ww=rnd.uniform(0.075, 0.09)):
+      d = abs(s - 0.5) * 2; return 0.016 + ww * math.sin(math.pi / 2 * min(1, max(0, d - 0.12) / 0.5)) ** 1.4 * (1 - 0.2 * max(0, (d - 0.8) / 0.2))
+    bm = drape_bm(rs, la, lb, wf, t=0.008); place_bm(bm, (x, -Y, poles[0]), rz=rnd.uniform(-0.06, 0.06))
+    mesh_multi(fish.name + '_f%d' % i, bm, [sk, fl], parent=fish, uv=False)
+  c_use(fish, 'hang', (0, -Y, poles[0] + 0.03)); c_use(fish, 'eat', (0, -Y - 0.1, poles[0] - 0.15))
+  strips = content('meat_strips', 'smoked venison strips', 'food', ['eat', 'cut', 'carry', 'hang'], ROOT, (0, 0, 0), hangs=True, smoked=True)
+  jk = m_meat('jerky')
+  for i in range(8):
+    x = -0.6 + i * 0.17 + rnd.uniform(-0.015, 0.015); la = rnd.uniform(0.18, 0.3); lb = rnd.uniform(0.15, 0.3); w_ = rnd.uniform(0.035, 0.05)
+    bm = drape_bm(rs, la, lb, lambda s, w_=w_: w_ * (1 - 0.15 * abs(s - 0.5)), t=0.006); place_bm(bm, (x, Y, poles[1]), rz=rnd.uniform(-0.12, 0.12))
+    mesh_multi(strips.name + '_s%d' % i, bm, [jk, jk], parent=strips, uv=False)
+  c_use(strips, 'hang', (0, Y, poles[1] + 0.03))
+  empty(ID + '_light_smudge', (0, 0, 0.08), ROOT, {'use': 'light', 'on_by': 'use_smoke', 'lumen': 60, 'kelvin': 1700, 'emitter': ID + '_smudge_coals', 'fire': True, 'smoke': True, 'smoke_rate': 'thick', 'heat_w': 600})
+  use_point('smoke', (0, 0, 0.05), 'smoke', target=ID + '_light_smudge', fuel='punky wood and green boughs')
+  use_point('hang', (0, -Y, poles[0] + 0.02), 'hang', bar_m=1.75, load_kg=15)
+  use_point('hang_back', (0, Y, poles[1] + 0.02), 'hang', bar_m=1.75, load_kg=15)
+  META.update(era='I', type='smoking_rack', mass_kg=30, front=[0, -1], bedded_m=0.35, planted_m=0.35, area_m=[1.8, 0.7])
+
+# ---------------------------------------------------------------- fish catch (food I 'fish')
+@recipe
+def r_fish_catch():
+  # A morning's catch from the weir (catalog food I 'fish'): five river fish strung through the gills on a peeled
+  # willow withy whose ends are twisted into a carrying loop, laid on a bed of cut rushes on the bank.
+  rb = leaf_bed(-0.1, 0, 0.2, 80, 800, L=(0.42, 0.58), W=(0.012, 0.02), rot=0.15, dz=0.00008, cup=0.0008)
+  rush = mesh_obj(ID + '_rushes', rb, m_leaf(1, col=(0.07, 0.08, 0.03)), uv=False); finish_static([rush]); bpy.context.view_layer.update()
+  zt = 0.0
+  for dx in (-0.15, 0, 0.15):
+    for dy in (-0.2, 0, 0.2):
+      z_ = ground_ray([rush], dx, dy); zt = max(zt, z_ or 0)
+  catch = content('fish_string', 'string of fresh river fish', 'food', ['eat', 'cut', 'clean', 'cook', 'carry'], ROOT, (0, 0, 0))
+  bm = bmesh.new(); gx = []
+  for i in range(5):
+    L = rnd.uniform(0.29, 0.36); f_ = fish_bm(L, 810 + i); fz = zmin_bm(f_)
+    y = (i - 2) * 0.083; x0 = 0.06 - L * 0.5 * 0.78   # gills (u ~ 0.18 behind the nose) line up across the string
+    place_bm(f_, (x0, y, zt - fz + 0.0008 - 0.0012 * (i % 2)), rz=rnd.uniform(-0.07, 0.07)); gx.append((0.06, y))
+    bm_merge(bm, f_)
+  # the withy: through every gill along y, then up and round into a twisted loop for the hand
+  zc = zt + 0.018; pts = [Vector((0.06 - 0.004 * k, -0.24 + 0.48 * k / 12, zc)) for k in range(13)]
+  for k in range(1, 12):
+    t = math.pi * k / 12; pts.append(Vector((0.06 + 0.13 * math.sin(t), 0.24 * math.cos(t), zc + 0.004 * math.sin(t))))
+  w = bm_tube(pts, 0.0045, seg=8, caps=False); before = set(bm.faces)
+  bm_merge(bm, w)
+  for f in bm.faces:
+    if f not in before: f.material_index = 3
+  mesh_multi(catch.name + '_fish', bm, [m_fish_skin(), m_fin(), m_eye(), m_peeled('peeled willow withy', base=(0.15, 0.12, 0.075))], parent=catch, uv=False)
+  c_use(catch, 'carry', (0.19, 0, zc + 0.01), grip='one_hand'); c_use(catch, 'clean', (-0.05, -0.2, zt + 0.04), tool='flint blade')
+  use_point('carry', (0.19, 0, zc + 0.01), 'carry', target=catch.name, grip='one_hand')
+  META.update(era='I', type='fish_catch', mass_kg=2.0, front=[0, -1], area_m=[0.6, 0.6])

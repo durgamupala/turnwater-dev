@@ -1224,6 +1224,108 @@
    "room": "bath",
    "place": "wall",
    "world_kind": "wall"
+  },
+  {
+   "id": "fire_pit",
+   "recipe": "fire_pit",
+   "name": "stone-ringed hearth with log bench",
+   "era": "I",
+   "photo_query": "stone ring campfire | fire pit stone ring | prehistoric hearth reconstruction",
+   "not": [
+    "a metal fire bowl",
+    "a barbecue grill",
+    "a gas fire pit"
+   ],
+   "not_title": [
+    "DPLA",
+    "patio",
+    "propane"
+   ],
+   "density": 1500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "cook",
+    "place",
+    "light",
+    "warm",
+    "sit"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "roast_spit",
+   "recipe": "roast_spit",
+   "name": "meat roasting on a wooden spit",
+   "era": "I",
+   "photo_query": "meat roasting on wooden spit over fire | spit roast campfire | roasting meat on a stick",
+   "not": [
+    "a metal rotisserie",
+    "a kebab",
+    "a restaurant grill"
+   ],
+   "not_title": [
+    "DPLA",
+    "rotisserie",
+    "kebab"
+   ],
+   "density": 900,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "cook",
+    "turn",
+    "cut"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "smoking_rack",
+   "recipe": "smoking_rack",
+   "name": "wooden fish and meat smoking rack",
+   "era": "I",
+   "photo_query": "fish drying rack wooden poles | smoking fish on poles | drying fish rack traditional",
+   "not": [
+    "a smokehouse building",
+    "a metal smoker",
+    "a supermarket fish counter"
+   ],
+   "not_title": [
+    "DPLA",
+    "smoker grill"
+   ],
+   "density": 600,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "hang",
+    "smoke"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "fish_catch",
+   "recipe": "fish_catch",
+   "name": "string of fresh river fish",
+   "era": "I",
+   "photo_query": "trout on a stringer | fresh caught trout on grass | string of fish",
+   "not": [
+    "a fish market",
+    "a cooked fish dish",
+    "an aquarium"
+   ],
+   "not_title": [
+    "DPLA",
+    "recipe"
+   ],
+   "density": 1000,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "carry",
+    "cut"
+   ],
+   "world_kind": "item"
   }
  ]
 }

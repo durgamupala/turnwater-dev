@@ -1416,6 +1416,41 @@
    "contents": {
     "food": 1
    }
+  },
+  "roast_spit": {
+   "uses": [
+    "cook",
+    "turn"
+   ],
+   "contents_any": {
+    "food": [
+     "meat",
+     "haunch",
+     "ribs"
+    ]
+   }
+  },
+  "smoking_rack": {
+   "uses": [
+    "hang",
+    "smoke"
+   ],
+   "contents_any": {
+    "food": [
+     "fish",
+     "meat"
+    ]
+   }
+  },
+  "fish_catch": {
+   "uses": [
+    "carry"
+   ],
+   "contents_any": {
+    "food": [
+     "fish"
+    ]
+   }
   }
  },
  "brands": [
