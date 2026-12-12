@@ -4,6 +4,7 @@
 # patches -> blotch audit -> use_gate last -> final/ (only seeds that pass world rules and the audit) -> packed copies
 #   bash run_stall.sh RESULTS_DIR [N_SEEDS]
 # Modelled on run_stones.sh; 'use' = the stall's own check (headroom, counter, trader room, awning cover).
+export REF_SOURCE=${REF_SOURCE:-openverse}   # 12 Dec night: Commons 429s pods for hours; Openverse fallback (photo_ref 3a80f0b)
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; N=${2:-3}
 B=$W/blender/blender; mkdir -p $R/final $R/shots $R/verdict; export B BLENDER_CMD=$B
 [ -x "$B" ] || { echo "NO_BLENDER $B - nothing built"; exit 3; }

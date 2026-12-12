@@ -2,6 +2,7 @@
 # Buildings pipeline (era I roundhouse) on the pod: build N seeds -> usability gate (qa/usable.py) -> exterior shot
 # -> photo bar vs real reconstructed roundhouses -> final/ (only seeds that pass usability)
 #   bash run.sh RESULTS_DIR [N_SEEDS]
+export REF_SOURCE=${REF_SOURCE:-openverse}   # 12 Dec night: Commons 429s pods for hours; Openverse fallback (photo_ref 3a80f0b)
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; N=${2:-3}
 B=$W/blender/blender; mkdir -p $R/final $R/shots; export B BLENDER_CMD=$B
 [ -x "$B" ] || { echo "NO_BLENDER $B - nothing built"; exit 3; }
