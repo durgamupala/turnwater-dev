@@ -8,6 +8,8 @@ python3 $P/planet_gates.py $R/veyra_height_8192.npy $R/maps $W/earth --json $R/p
 python3 $P/climate.py $R/veyra_height_8192.npy $R/maps/climate_2048.npz 2048          # Koppen zones, rain, temperature
 python3 $P/rivers.py $R/maps/climate_2048.npz $R/maps/rivers_2048.npz                     # drainage, rivers, lakes, inland basins
 python3 $P/hydro_gates.py $R/maps/climate_2048.npz $R/maps/rivers_2048.npz --json $R/hydro_gates.json || true   # deserts, tropics, treeline, rain shadow, water, Koppen shares, basins, lakes, Hack, Horton
+python3 $P/settle.py $R/maps/climate_2048.npz $R/maps/rivers_2048.npz $R/maps                # towns + night lights (patches mask B)
+python3 $P/lights_gates.py $R/maps/climate_2048.npz $R/maps/rivers_2048.npz $R/maps --json $R/lights_gates.json || true   # Zipf, coast, rivers, lowland, sparse, dark
 $W/blender/blender -b -P $P/render.py -- $R/maps $R/renders/veyra 1400 > $R/blender_veyra.log 2>&1; tail -2 $R/blender_veyra.log
 $W/blender/blender -b -P $P/render.py -- $R/maps $R/renders/earth earth $W/earth 1400 > $R/blender_earth.log 2>&1; tail -2 $R/blender_earth.log
 python3 - $R > $R/qa_items.json <<'PY'

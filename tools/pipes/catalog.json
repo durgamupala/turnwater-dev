@@ -247,7 +247,7 @@
     ]
    },
    "passing": [],
-   "note": "Climate + rivers (space thread, 12 Dec): climate.py Koppen map, erode.py river-cut valleys, rivers.py drainage/lakes/inland basins, hydro_gates.py 10 gates all PASS on seed 1209 (CPU); in run.sh after planet_gates. planet/ (veyra_height seed 1209, Blue Marble-matched surface, Cycles vs Earth, export to public/tex/planet). Night lights must follow World Clock settlements per era.",
+   "note": "Climate + rivers (space thread, 12 Dec): climate.py Koppen map, erode.py river-cut valleys, rivers.py drainage/lakes/inland basins, hydro_gates.py 10 gates all PASS on seed 1209 (CPU); settle.py towns + night lights (Zipf, rivers, coasts; G = settling time for eras), lights_gates.py 6 gates PASS; in run.sh after planet_gates. planet/ (veyra_height seed 1209, Blue Marble-matched surface, Cycles vs Earth, export to public/tex/planet). Night lights must follow World Clock settlements per era.",
    "gates_extra": []
   },
   {
