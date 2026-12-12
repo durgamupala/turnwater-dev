@@ -331,6 +331,19 @@ def _bin_symbol(d, x, y, s):   # crossed-out wheelie bin (electrical waste), dra
   d.polygon([(x, y + s * 0.2), (x + s * 0.7, y + s * 0.2), (x + s * 0.62, y + s), (x + s * 0.08, y + s)], outline=(20, 20, 20), width=3)
   d.line([(x - s * 0.1, y + s * 0.15), (x + s * 0.8, y + s * 0.15)], fill=(20, 20, 20), width=3)
   d.line([(x - s * 0.1, y), (x + s * 0.8, y + s * 1.1)], fill=(20, 20, 20), width=4); d.line([(x + s * 0.8, y), (x - s * 0.1, y + s * 1.1)], fill=(20, 20, 20), width=4)
+def hardboard_back(w=1110, h=720):
+  # valve radio back panel (0.37 x 0.24 m at 3 px/mm): brown hardboard, smooth face with fibre mottle, rows of
+  # ventilation holes over the valves (dark inside, a lighter crushed ring at each edge), stamped arrow 'AERIAL / EARTH'
+  r = random.Random(5); im = Image.new('RGB', (w, h), (92, 62, 38)); d = ImageDraw.Draw(im)
+  for k in range(2600):
+    x, y = r.randrange(w), r.randrange(h); c = r.randint(-12, 12); d.ellipse([x, y, x + r.randint(2, 9), y + r.randint(1, 4)], fill=(92 + c, 62 + c, 38 + c // 2))
+  for row in range(6):
+    for col in range(16):
+      cx, cy = 150 + col * 50 + (25 if row % 2 else 0), 70 + row * 50
+      d.ellipse([cx - 16, cy - 16, cx + 16, cy + 16], fill=(118, 86, 58)); d.ellipse([cx - 13, cy - 13, cx + 13, cy + 13], fill=(12, 9, 7))
+  d.text((70, h - 120), 'A  E', font=font(40, bold=True), fill=(40, 26, 16)); d.text((60, h - 70), 'AERIAL  EARTH', font=font(28), fill=(40, 26, 16))
+  save(im, 'hardboard_back', grain=4.0, blur=0.6)
+
 def plates():
   # rating plates and service labels, original wording (no maker names, no real certification marks, no 13 anywhere)
   def card(nm, W, H, bg, ink, lines, extra=None, grain=2.0):
@@ -361,4 +374,4 @@ def plates():
        ('EARTH BOND CHECKED 11/2026', 24, False), ('DO NOT DISCONNECT DURING COUNT', 24, True)], lc, grain=3.0)
 
 if __name__ == '__main__':
-  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale(); reckoner_register(); bulb_carton(); vitals_screen(); departures_board(); console_screens(); plates()
+  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale(); reckoner_register(); bulb_carton(); vitals_screen(); departures_board(); console_screens(); plates(); hardboard_back()

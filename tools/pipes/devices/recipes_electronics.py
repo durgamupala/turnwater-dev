@@ -133,11 +133,15 @@ def valve_radio():
     kn = rot_node('knob_' + use, (x, yF - 0.0005, z0 + 0.075), use, [0, -1, 0], range_deg=[0, 300] if use != 'band' else [0, 90], steps=3 if use == 'band' else None)
     kb = to_front(bm_lathe([(0, 0), (0.017, 0), (0.0175, 0.004), (0.016, 0.017), (0.012, 0.022), (0, 0.023)], 48, rfun=lambda t, z, r: r * (1 - 0.035 * (abs(math.sin(t * 12)) if z > 0.003 else 0))))
     mesh_obj(kn.name + '_cap', kb, bake, parent=kn); knobs.append(kn)
-  for px_, pz_ in ((-0.122, z0 + 0.201), (-0.018, z0 + 0.201), (-0.122, z0 + 0.139), (-0.018, z0 + 0.139)):   # brass pins holding the card off the back
-    pn_ = bm_lathe([(0, 0), (0.0022, 0), (0.0022, 0.0006), (0.0012, 0.0022), (0, 0.0022)], 12)
-    for v in pn_.verts: v.co = Vector((px_ + v.co.x, D_ / 2 - 0.0004 + v.co.z, pz_ + v.co.y))
-    parts.append(mesh_obj(ID + '_pin%d' % len(parts), pn_, mat_once('rpin', lambda: flat_mat('pin brass metal', (0.62, 0.48, 0.25), rough=0.4, metal=1.0))))
-  parts.append(_el_plate('label', (-0.07, D_ / 2 + 0.0012, z0 + 0.17), (0, 1, 0), (0, 0, 1), 0.112, 0.070, 'plate_radio', 'aged card label print', 0.8))   # back, upper left (1.2 mm off, pinned at its corners: flush, its back binned with the cabinet's back faces as coplanar)
+  # back: hardboard panel with vent holes over the valves, four screws, the label glued on it
+  bp_ = _el_plate('back', (0, D_ / 2 + 0.0012, z0 + 0.1575), (0, 1, 0), (0, 0, 1), 0.37, 0.195, 'hardboard_back', 'hardboard back panel print', 0.75)
+  for v in bp_.data.vertices: v.co.y = D_ / 2 + 0.0012 + (v.co.y - D_ / 2 - 0.0012) * 7.5   # 3 mm board on battens 1.2 mm off the cabinet (flush, its back binned with the two-sided cabinet back as coplanar); stops above the mains inlet
+  parts.append(bp_)
+  for sx_, sz_ in ((-0.172, z0 + 0.068), (0.172, z0 + 0.068), (-0.172, z0 + 0.247), (0.172, z0 + 0.247)):
+    sc2 = bm_lathe([(0, 0), (0.0045, 0), (0.0045, 0.0008), (0.003, 0.0022), (0, 0.0024)], 16)
+    for v in sc2.verts: v.co = Vector((sx_ + v.co.x, D_ / 2 + 0.0038 + v.co.z, sz_ + v.co.y))
+    parts.append(mesh_obj(ID + '_bscrew%d' % len(parts), sc2, mat_once('rpin', lambda: flat_mat('screw brass metal', (0.62, 0.48, 0.25), rough=0.4, metal=1.0))))
+  parts.append(_el_plate('label', (0.085, D_ / 2 + 0.0042, z0 + 0.105), (0, 1, 0), (0, 0, 1), 0.112, 0.070, 'plate_radio', 'aged card label print', 0.8))   # lower right of the board, clear of the holes
   finish_static(parts); info['parts'] += ['cabinet', 'grille', 'scale', 'pointer', 'knobs']
   use_point('switch', (0.035, yF - 0.024, z0 + 0.075), 'switch', target=ID + '_light_dial', press='turn past click', knob=ID + '_knob_volume')
   use_point('volume', (0.035, yF - 0.024, z0 + 0.075), 'volume', target=ID + '_knob_volume')
