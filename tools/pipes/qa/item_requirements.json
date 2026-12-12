@@ -1398,6 +1398,24 @@
      "toothpaste"
     ]
    }
+  },
+  "kettle": {
+   "uses": [
+    "switch",
+    "pour",
+    "fill",
+    "open",
+    "hold"
+   ]
+  },
+  "toaster": {
+   "uses": [
+    "cook",
+    "switch"
+   ],
+   "contents": {
+    "food": 1
+   }
   }
  },
  "brands": [

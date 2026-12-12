@@ -238,6 +238,53 @@
    ]
   },
   {
+   "id": "toaster",
+   "recipe": "toaster",
+   "name": "pop-up toaster",
+   "era": "VI",
+   "photo_query": "pop-up toaster | two slice toaster",
+   "not": [
+    "a toaster oven",
+    "a slice of toast"
+   ],
+   "not_title": [
+    "toast recipe",
+    "logo"
+   ],
+   "density": 300,
+   "room": "modern",
+   "place": "table",
+   "use": [
+    "cook",
+    "switch"
+   ]
+  },
+  {
+   "id": "kettle",
+   "recipe": "kettle",
+   "name": "electric kettle",
+   "era": "VI",
+   "photo_query": "electric kettle | cordless jug kettle",
+   "not": [
+    "a stovetop kettle",
+    "a teapot"
+   ],
+   "not_title": [
+    "tea",
+    "logo"
+   ],
+   "density": 250,
+   "room": "modern",
+   "place": "table",
+   "use": [
+    "switch",
+    "pour",
+    "fill",
+    "open",
+    "hold"
+   ]
+  },
+  {
    "id": "sink_unit",
    "recipe": "sink_unit",
    "name": "kitchen sink unit",
