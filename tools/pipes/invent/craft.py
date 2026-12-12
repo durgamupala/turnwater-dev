@@ -754,7 +754,8 @@ else: L.new(tex('rough').outputs[0], b.inputs['Roughness'])
 # specular level (0.5) the bright sky reflecting off every upward face at a low camera turned the sledge deck grey-white
 # (owner 11 Dec, twice); a real scanned ladder went white on top the same way. Waxed items keep some.
 b.inputs['Specular IOR Level'].default_value = float(F.get('spec_level', os.environ.get('CRAFT_SPEC', '0.3' if 'wax' in M and M['wax'].users > 1 else '0.0')))
-if F.get('spec_level'): fm.name = 'baked_lacquer'   # clear-coated paint and glass are glossy by nature (sheen gate GLOSSY_OK); dry parts stay rough by their own map
+if METAL and float(_pm[:, 0].mean()) >= 0.5: fm.name = 'baked_metal' + ('_lacquer' if F.get('spec_level') else '')   # mostly bare metal (a steel mast): named so glb_audit/low_spec read it as metal (12 Dec: 'metalness 0.81 on a non-metal')
+elif F.get('spec_level'): fm.name = 'baked_lacquer'   # clear-coated paint and glass are glossy by nature (sheen gate GLOSSY_OK); dry parts stay rough by their own map
 nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'bake'; L.new(tex('normal').outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
 ob.data.materials.clear(); ob.data.materials.append(fm)
 ob.data.uv_layers.remove(ob.data.uv_layers['src']); ob.data.uv_layers['bake'].active_render = True
