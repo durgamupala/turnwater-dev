@@ -839,7 +839,11 @@
      "digging stick",
      "scraper, awl",
      "fire drill",
-     "throwing stick"
+     "throwing stick",
+     "stone adze and whetstone",
+     "fish leister",
+     "spear-thrower and darts",
+     "sewing kit (bone needles, sinew)"
     ],
     "II": [
      "sickle, hoe, plough",
@@ -861,7 +865,28 @@
     ]
    },
    "passing": [],
-   "note": "Age 16+, no gore; weapons shown only as hunting/defence tools. hand_axe already an assets recipe.",
+   "note": "Age 16+, no gore; weapons shown only as hunting/defence tools. hand_axe already an assets recipe. Era I adze, leister, spear-thrower and sewing kit: devices/recipes_era1_kit.py (duet/era1-tools-instruments).",
+   "gates_extra": []
+  },
+  {
+   "id": "instruments",
+   "group": "Things",
+   "name": "Musical instruments",
+   "owner": "electronics_tools",
+   "also": [
+    "sound"
+   ],
+   "status": "started",
+   "priority": 2,
+   "items": {
+    "I": [
+     "bone flute (holes placed by physics)",
+     "frame drum and beater",
+     "rawhide rattle"
+    ]
+   },
+   "passing": [],
+   "note": "devices/recipes_era1_kit.py + devices/acoustics.py: flute holes placed by an air-column model to Veyra's own five-step scale, drum pitch from head tension; use_check re-measures the mesh and recomputes the notes. Sound pipeline makes their voices.",
    "gates_extra": []
   },
   {

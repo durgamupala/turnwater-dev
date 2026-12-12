@@ -718,6 +718,75 @@
     "throw"
    ]
   },
+  "adze": {
+   "uses": [
+    "hold",
+    "chop",
+    "hollow"
+   ],
+   "contents_any": {
+    "tool": [
+     "whetstone",
+     "sharpening stone"
+    ]
+   }
+  },
+  "leister": {
+   "uses": [
+    "hold",
+    "thrust",
+    "spear_fish"
+   ]
+  },
+  "spear_thrower": {
+   "uses": [
+    "hold",
+    "hook"
+   ],
+   "contents_any": {
+    "tool": [
+     "dart"
+    ]
+   }
+  },
+  "sewing_kit": {
+   "uses": [
+    "hold",
+    "unstop",
+    "thread",
+    "sew"
+   ],
+   "contents_any": {
+    "tool": [
+     "needle"
+    ]
+   }
+  },
+  "flute": {
+   "uses": [
+    "hold",
+    "blow",
+    "play"
+   ]
+  },
+  "drum": {
+   "uses": [
+    "hold",
+    "strike",
+    "play"
+   ],
+   "contents_any": {
+    "tool": [
+     "beater"
+    ]
+   }
+  },
+  "rattle": {
+   "uses": [
+    "hold",
+    "shake"
+   ]
+  },
   "bow": {
    "uses": [
     "hold",

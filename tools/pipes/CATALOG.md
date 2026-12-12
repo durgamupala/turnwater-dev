@@ -50,6 +50,7 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 | 2 | Infrastructure and settlement works (`infrastructure`) | needs a new pipeline thread | no_pipeline | - |
 | 2 | Ruins, monuments and wonders (`ruins_wonders`) | Build enterable buildings pipeline | no_pipeline | - |
 | 2 | Food and drink (`food_drink`) | Build household items pipeline | in_progress | - |
+| 2 | Musical instruments (`instruments`) | Build electronics and tools pipeline (with Sound) | started | - |
 | 2 | Electronics and devices (`electronics`) | Build electronics and tools pipeline (with Build household items pipeline) | started | - |
 | 2 | Workshop, farm and industrial machines (`industry`) | needs a new pipeline thread | no_pipeline | - |
 | 2 | Water vehicles (`vehicles_water`) | Build more asset pipelines (game paused) | in_progress | - |
@@ -350,14 +351,24 @@ Owner: Build electronics and tools pipeline (with Build realistic asset pipeline
 
 | Era | Items |
 |---|---|
-| I The First Spark | hand axe, spear (hunting), digging stick, scraper, awl, fire drill, throwing stick |
+| I The First Spark | hand axe, spear (hunting), digging stick, scraper, awl, fire drill, throwing stick, stone adze and whetstone, fish leister, spear-thrower and darts, sewing kit (bone needles, sinew) |
 | II The Long Road | sickle, hoe, plough, bow (hunting) |
 | III Bronze Tide | bronze knives, hammers, tongs |
 | IV Gearwork | saws, chisels, planes, printing tools |
 | V Bright Wire | spanners, power drills |
 | VI Jetfall | power tools, medical kit, fire extinguisher |
 
-Age 16+, no gore; weapons shown only as hunting/defence tools. hand_axe already an assets recipe.
+Age 16+, no gore; weapons shown only as hunting/defence tools. hand_axe already an assets recipe. Era I adze, leister, spear-thrower and sewing kit: devices/recipes_era1_kit.py (duet/era1-tools-instruments).
+
+### Musical instruments (`instruments`)
+
+Owner: Build electronics and tools pipeline (with Sound). Status: **started**. Priority P2.
+
+| Era | Items |
+|---|---|
+| I The First Spark | bone flute (holes placed by physics), frame drum and beater, rawhide rattle |
+
+devices/recipes_era1_kit.py + devices/acoustics.py: flute holes placed by an air-column model to Veyra's own five-step scale, drum pitch from head tension; use_check re-measures the mesh and recomputes the notes. Sound pipeline makes their voices.
 
 ### Electronics and devices (`electronics`)
 

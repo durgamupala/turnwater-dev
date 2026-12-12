@@ -34,6 +34,8 @@ def _img_mat(name):
 def scan_mat(name, asset, res='2k', rough_min=0.45, tint=None, sat=None, rough_mul=1.0, spec=0.3, mottle=0.0, gain=1.0, target=None):
   """material from a Poly Haven scanned texture set. m['tile'] = real width of one texture tile in metres (from the API),
   so UVs made in metres / tile show the material at its photographed scale."""
+  if os.environ.get('SCAN_OFFLINE') == '1':   # CPU smoke/preview only (no Poly Haven): stand-in, marked so it never ships
+    return offline_mat(name, asset, spec=spec, tint=tint, target=target)
   f = api('files/' + asset); dims = api('info/' + asset).get('dimensions') or [2000, 2000]
   m, nt, bs = _img_mat(name); m['tile'] = float(dims[0]) / 1000.0; info['sources'].append(asset)
   for key, sock in (('Diffuse', 'Base Color'), ('Rough', 'Roughness'), ('nor_gl', 'Normal')):
@@ -118,6 +120,32 @@ def brushed_mat(name, base=(0.72, 0.72, 0.71), n=1024):
   rgba = np.dstack([np.clip(np.array(base, np.float32)[None, None, :] * (1 + 0.04 * st[..., None]), 0, 1), np.ones((n, n), np.float32)])
   r = np.clip(0.38 + 0.06 * st, 0.25, 0.55).astype(np.float32)
   m = image_mat(name, rgba, r, metal=1.0, spec=0.5); m['tile'] = 0.25; return m
+def offline_mat(name, asset, spec=0.3, tint=None, target=None):
+  """SCAN_OFFLINE=1 stand-in for a Poly Haven scan (machines that can't reach it): a procedural look-alike by kind
+  (wood grain, leather, cloth, stone, bark). Geometry/use/world checks are unaffected; renders are previews only and
+  info['offline'] lists every stand-in so a results reader knows the materials are not the real scans."""
+  info.setdefault('offline', []).append(asset); a = asset.lower(); n = 512; g = np.random.default_rng(SEED + sum(map(ord, asset)))
+  yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
+  def smooth(k, amp):
+    c = g.normal(0, 1, (k, k)).astype(np.float32); y0, x0 = (yy * k).astype(int), (xx * k).astype(int); ty, tx = yy * k - y0, xx * k - x0
+    return amp * ((c[y0 % k, x0 % k] * (1 - tx) + c[y0 % k, (x0 + 1) % k] * tx) * (1 - ty) + (c[(y0 + 1) % k, x0 % k] * (1 - tx) + c[(y0 + 1) % k, (x0 + 1) % k] * tx) * ty)
+  if any(w in a for w in ('wood', 'oak', 'veneer', 'beech', 'walnut', 'pine', 'plank')):
+    base = (0.26, 0.15, 0.08) if 'walnut' in a else ((0.45, 0.30, 0.17) if 'oak' in a else (0.52, 0.38, 0.24))
+    ph = 2 * math.pi * (xx * 38 + smooth(6, 1.2) + smooth(24, 0.15)); late = np.clip(np.sin(ph), 0, 1) ** 3
+    col = np.array(base, np.float32) * (1 - 0.28 * late[..., None]) * (1 + smooth(4, 0.08)[..., None] + 0.03 * g.normal(0, 1, (n, n))[..., None]); rough, h = 0.55, -late
+  elif any(w in a for w in ('leather', 'hide')):
+    col = np.array((0.30, 0.18, 0.10), np.float32) * (1 + smooth(8, 0.12)[..., None] + smooth(64, 0.05)[..., None]); rough, h = 0.6, smooth(96, 1.0)
+  elif 'bark' in a:
+    col = np.array((0.16, 0.12, 0.09), np.float32) * (1 + smooth(5, 0.15)[..., None]); rough = 0.85; h = np.abs(np.sin(2 * math.pi * (xx * 14 + smooth(4, 0.6))))
+  elif any(w in a for w in ('linen', 'cloth', 'wool', 'fabric', 'terry', 'cotton', 'knit', 'teddy', 'boucle', 'pique')):
+    wv = 0.5 + 0.25 * (np.sin(2 * math.pi * xx * 160) + np.sin(2 * math.pi * yy * 160)); col = np.array((0.62, 0.58, 0.52), np.float32) * (0.9 + 0.1 * wv[..., None]) * (1 + smooth(6, 0.05)[..., None]); rough, h = 0.85, wv
+  else:   # stone, plaster, clay and anything unknown
+    col = np.array((0.55, 0.52, 0.48), np.float32) * (1 + smooth(6, 0.08)[..., None] + 0.04 * g.normal(0, 1, (n, n))[..., None]); rough, h = 0.8, smooth(48, 1.0)
+  if tint is not None: col = col * np.array(tint, np.float32)
+  if target is not None: col = col * np.array(target, np.float32) / np.maximum(col.reshape(-1, 3).mean(0), 1e-3)
+  col = np.clip(col, 0, 1); col = np.where(col <= 0.0031308, 12.92 * col, 1.055 * col ** (1 / 2.4) - 0.055)
+  m = image_mat(name, np.dstack([col, np.ones((n, n), np.float32)]).astype(np.float32), np.full((n, n), rough, np.float32), spec=spec, nrm=height_to_normal(h, 1.5).astype(np.float32))
+  m['tile'] = 0.5; info['sources'].append('offline:' + asset); return m
 def height_to_normal(h, strength):
   gy, gx = np.gradient(h); n = np.dstack([-gx * strength, gy * strength, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
   return np.dstack([n * 0.5 + 0.5, np.ones_like(h)])

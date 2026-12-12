@@ -399,6 +399,222 @@
    ]
   },
   {
+   "id": "stone_adze",
+   "recipe": "stone_adze",
+   "name": "knee-hafted greenstone adze with whetstone",
+   "era": "I",
+   "photo_query": "knee hafted stone adze | polished stone adze replica | neolithic adze hafted",
+   "not": [
+    "a metal adze",
+    "a steel axe",
+    "a drawing"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "painting"
+   ],
+   "control": "wooden_axe",
+   "density": 900,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.25",
+    "ELEV": "50"
+   },
+   "use": [
+    "hold",
+    "chop",
+    "hollow"
+   ]
+  },
+  {
+   "id": "fish_leister",
+   "recipe": "fish_leister",
+   "name": "three-pronged fish leister",
+   "era": "I",
+   "photo_query": "fish leister replica | three pronged fish spear bone | leister barbed prongs",
+   "not": [
+    "a metal trident",
+    "a garden fork",
+    "a drawing"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "painting"
+   ],
+   "control": "wooden_axe",
+   "density": 650,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.85",
+    "MIN_DIST": "0.4",
+    "ELEV": "45"
+   },
+   "use": [
+    "hold",
+    "thrust",
+    "spear_fish"
+   ]
+  },
+  {
+   "id": "spear_thrower",
+   "recipe": "spear_thrower",
+   "name": "spear-thrower with two darts",
+   "era": "I",
+   "photo_query": "atlatl replica with darts | spear thrower atlatl wooden | atlatl antler hook",
+   "not": [
+    "a modern carbon atlatl",
+    "a drawing",
+    "a person throwing"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "painting"
+   ],
+   "control": "wooden_axe",
+   "density": 650,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.85",
+    "MIN_DIST": "0.4",
+    "ELEV": "45"
+   },
+   "use": [
+    "hold",
+    "hook"
+   ]
+  },
+  {
+   "id": "sewing_kit",
+   "recipe": "sewing_kit",
+   "name": "sewing kit: bone needles, needle case, sinew thread on a hide wrap",
+   "era": "I",
+   "photo_query": "bone needles sinew thread | bone needle case replica | prehistoric sewing kit bone needle",
+   "not": [
+    "steel needles",
+    "a sewing machine",
+    "a drawing"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "painting"
+   ],
+   "control": "wooden_axe",
+   "density": 800,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.2",
+    "ELEV": "60"
+   },
+   "use": [
+    "hold",
+    "unstop",
+    "thread",
+    "sew"
+   ]
+  },
+  {
+   "id": "bone_flute",
+   "recipe": "bone_flute",
+   "name": "bone flute, tuned to Veyra's five-step scale",
+   "era": "I",
+   "photo_query": "bone flute replica | prehistoric bone flute finger holes | bird bone flute",
+   "not": [
+    "a metal flute",
+    "a plastic recorder",
+    "a drawing"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "painting"
+   ],
+   "control": "wooden_axe",
+   "density": 1100,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.2",
+    "ELEV": "40"
+   },
+   "use": [
+    "hold",
+    "blow",
+    "play"
+   ]
+  },
+  {
+   "id": "frame_drum",
+   "recipe": "frame_drum",
+   "name": "rawhide frame drum with painted head and beater",
+   "era": "I",
+   "photo_query": "rawhide frame drum | hand drum rawhide back lacing | frame drum painted hide",
+   "not": [
+    "a snare drum",
+    "a plastic drum",
+    "a drum kit"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "painting"
+   ],
+   "control": "wooden_axe",
+   "density": 450,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.3",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "strike",
+    "play"
+   ]
+  },
+  {
+   "id": "rawhide_rattle",
+   "recipe": "rawhide_rattle",
+   "name": "rawhide rattle with river pebbles",
+   "era": "I",
+   "photo_query": "rawhide rattle wooden handle | native rawhide rattle | rawhide gourd rattle",
+   "not": [
+    "a plastic maraca",
+    "a baby rattle",
+    "a drawing"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "painting"
+   ],
+   "control": "wooden_axe",
+   "density": 500,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.2",
+    "ELEV": "40"
+   },
+   "use": [
+    "hold",
+    "shake"
+   ]
+  },
+  {
    "id": "hunting_bow",
    "recipe": "hunting_bow",
    "name": "self bow with arrows",
