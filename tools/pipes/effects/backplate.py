@@ -52,8 +52,19 @@ def composite(fl, P, S):
   amb = P.reshape(-1, 3).mean(0) * S.get('light_gain', 1.6)          # scene light reaching the effect ~ plate average
   if S.get('tile'):
     # a tiling sheet sits some metres away: tile_scale = card width as share of the view (2 m sheet, ~6 m view)
-    tw = max(8, int(W * S.get('tile_scale', 0.33))); im = resize_premult(fl, (tw, H))      # sheets tile sideways only (tile_x)
-    im = np.tile(im, (1, int(math.ceil(W / tw)), 1))[:, :W] * S.get('gain', 1.0); y0, x0 = 0, 0
+    # tile_layers [[scale, gain, blur_px], ...]: the same sheet at several depths (near = big, out of focus; far =
+    # fine, faint), each shifted so they do not line up. One scale gave a uniform screen of equal streaks (fx26
+    # rain_heavy: realness z -6.4; real rain clips show depth: a few soft near streaks over a fine far haze)
+    layers = S.get('tile_layers') or [[S.get('tile_scale', 0.33), 1.0, 0]]
+    from scipy.ndimage import gaussian_filter
+    acc = np.zeros((H, W, 4), np.float32)
+    for li, (sc_, g_, bl_) in enumerate(layers):
+      tw = max(8, int(W * sc_)); th = max(8, int(H * sc_ / layers[0][0])) if li else H
+      L_ = resize_premult(fl, (tw, th))      # sheets tile sideways only (tile_x); deeper layers tile down too
+      L_ = np.tile(L_, (int(math.ceil(H / th)), int(math.ceil(W / tw)) + 1, 1)); L_ = np.roll(L_, (li * 37) % tw, 1)[:H, :W] * S.get('gain', 1.0) * g_
+      if bl_: L_ = np.stack([gaussian_filter(L_[..., c], bl_) for c in range(4)], -1)
+      acc[..., :3] += L_[..., :3]; acc[..., 3] = 1 - (1 - acc[..., 3]) * (1 - np.clip(L_[..., 3], 0, 1))
+    im = acc; y0, x0 = 0, 0
   else:
     ch = int(H * S.get('height', 0.55)); cw = max(1, int(fl.shape[1] * ch / fl.shape[0]))
     if cw > W: cw = W; ch = int(fl.shape[0] * W / fl.shape[1])
