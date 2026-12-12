@@ -104,3 +104,13 @@ Shots: bridges and other spans set `photo.gap` (prop_shot GAP): the span is phot
 - Tests: `tools/pipes/highward/tests/test_highward_rules.py` (part 1 no Blender; part 2 runs the fit gate on every
   built item plus planted faults: `tests/build_items.sh DIR`, then `HW_BUILDS=DIR python3 -m unittest discover -s
   tools/pipes/highward/tests -p 'test_*.py' -v`).
+
+## Towers (12 Dec)
+Highward homes are buildings, so `towers/` builds them with the buildings pipeline (branch u3aduz: plan.py, house.py,
+building_gate, furnish.py with household items from branch j3sr4e). `towers.json` holds our specs in its format;
+`merge.py` puts them into its buildings.json; `run.sh` clones both branches on the pod, runs its run_houses.sh, then
+`tower_physics.py` weighs the BUILT model (solid volume of each drawn group x what the spec says it is made of: CLT
+slabs, timber-frame walls, aluminium/glass skin), adds EN 1991 imposed load, and reports the lift-cell volume its
+district island must give at 2,000 m, wind overturning/sliding at a 40 m/s gust, and bearing on the island deck.
+e8_highward_tower: 8 storeys, 24 x 18 m, shop floor + 28 flats; ~900 t dead, needs ~1.75 million m3 of cells.
+Tests: HW_TOWER_GLB=... BPY=/tmp/bpy45/bin/python python3 tests/test_towers.py (5 planted faults).
