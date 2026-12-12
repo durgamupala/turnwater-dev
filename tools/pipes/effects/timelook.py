@@ -28,27 +28,74 @@ def luma(a): return a[..., 0] * 0.2126 + a[..., 1] * 0.7152 + a[..., 2] * 0.0722
 # ---- camera-motion compensation. In the game the powers act on things that MOVE IN THE WORLD; a moving camera must
 # not smear the whole frame (round-1 judge: rewind/echo on walking footage = full-frame RGB split / ghosting,
 # 'world unreadable' + 'stock glitch look'). Each other moment is warped onto frame t with a global zoom + shift
-# found by phase correlation at a few zooms (the engine has exact camera matrices, so it gets this for free).
+# (the engine has exact camera matrices, so it gets this for free).
+# How the zoom + shift is found (round 2, duet/timelook-align-zoom): a synthetic zooming camera with one small thrown
+# ember showed the old estimator (phase correlation on a 2% zoom grid, 4 px shift steps) locking onto the EMBER, not
+# the wall: a sharp-edged mover is a clean translation, a slightly mis-zoomed background is not, so the ember's
+# correlation peak won and the whole wall split into colours in Rewind. Now: (1) candidates = no motion + the best
+# phase-correlation peaks over a 1% zoom grid (0.85..1.18), (2) each candidate is refined by Gauss-Newton on
+# (log zoom, dy, dx) with Tukey weights (IRLS), so pixels that disagree with the majority (the mover) get weight 0,
+# (3) the candidate whose warp leaves the lowest median residual wins (the camera is what MOST of the frame agrees
+# on), (4) it is refined coarse-to-fine to sub-pixel. A mover covering more than about half the frame is truly
+# ambiguous from pixels alone (it IS the majority); tests.py plants one and the Rewind check catches it.
 _AL = {}
-def _shift_zoom(img, z, dy, dx):
+def _shift_zoom(img, z, dy, dx, cval=None):
+  # out(o) = img(c + (o - c - d) / z): zoom by z about the centre, then shift by d
   from scipy.ndimage import affine_transform
   H, W = img.shape[:2]; c = np.array([H / 2, W / 2]); m = np.array([1 / z, 1 / z]); off = c - m * c - np.array([dy, dx]) / z
-  if img.ndim == 2: return affine_transform(img, m, off, order=1, mode='nearest')
-  return np.stack([affine_transform(img[..., k], m, off, order=1, mode='nearest') for k in range(img.shape[2])], -1)
-def _pc(a, b):
+  kw = dict(order=1, mode='nearest') if cval is None else dict(order=1, mode='constant', cval=cval)
+  if img.ndim == 2: return affine_transform(img, m, off, **kw)
+  return np.stack([affine_transform(img[..., k], m, off, **kw) for k in range(img.shape[2])], -1)
+def _pc(a, b, n=1):
+  # phase correlation: the n strongest peaks (score, dy, dx) of the shift that best lays b onto a
   A = np.fft.fft2(a - a.mean()); B = np.fft.fft2(b - b.mean()); R = A * np.conj(B); R /= np.abs(R) + 1e-9
-  r = np.fft.ifft2(R).real; i = np.unravel_index(np.argmax(r), r.shape); H, W = a.shape
-  dy, dx = (i[0] if i[0] < H // 2 else i[0] - H), (i[1] if i[1] < W // 2 else i[1] - W); return float(r.max()), dy, dx
+  r = np.fft.ifft2(R).real; H, W = a.shape; out = []
+  for _ in range(n):
+    i = np.unravel_index(np.argmax(r), r.shape); dy, dx = (i[0] if i[0] < H // 2 else i[0] - H), (i[1] if i[1] < W // 2 else i[1] - W)
+    out.append((float(r[i]), dy, dx)); r[max(0, i[0] - 2):i[0] + 3, max(0, i[1] - 2):i[1] + 3] = -1   # suppress, take the next peak
+  return out[0] if n == 1 else out
+def _down(a, k):
+  if k <= 1: return a
+  from scipy.ndimage import gaussian_filter
+  return gaussian_filter(a, 0.5 * k)[::k, ::k]
+def _resid(a, b, p):
+  # median |a - warped b| over pixels the warp actually covers (robust: a minority of movers does not move it)
+  v = _shift_zoom(np.ones_like(b), *p, cval=0.0) > 0.999
+  if v.mean() < 0.4: return np.inf
+  return float(np.median(np.abs(a - _shift_zoom(b, *p))[v]))
+def _lk(a, b, p, iters=20):
+  # Gauss-Newton on (log z, dy, dx) of out(o) = b(c + (o - c - d)/z) ~ a, Tukey-weighted (IRLS)
+  H, W = a.shape; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); lz, dy, dx = np.log(p[0]), float(p[1]), float(p[2])
+  for _ in range(iters):
+    z = np.exp(lz); wb = _shift_zoom(b, z, dy, dx); v = _shift_zoom(np.ones_like(b), z, dy, dx, cval=0.0) > 0.999
+    if v.mean() < 0.3: break
+    gy, gx = np.gradient(wb); r = (a - wb)[v]
+    J = -np.stack([(gy * (yy - H / 2 - dy) + gx * (xx - W / 2 - dx))[v], gy[v], gx[v]], 1)
+    s = 1.4826 * np.median(np.abs(r)) + 1e-4; u = r / (4.685 * s); w = np.where(np.abs(u) < 1, (1 - u * u) ** 2, 0.0)
+    Jw = J * w[:, None]; A = Jw.T @ J; A += 1e-6 * np.trace(A) * np.eye(3) + 1e-12 * np.eye(3)
+    step = np.linalg.solve(A, Jw.T @ r)
+    lz += step[0]; dy += step[1]; dx += step[2]
+    if abs(step[0]) < 1e-5 and abs(step[1]) < 0.01 and abs(step[2]) < 0.01: break
+  return float(np.exp(lz)), float(dy), float(dx)
+def align_params(a, b):
+  # (z, dy, dx) that warps luma image b onto luma image a's camera
+  H, W = a.shape; top = max(1, int(round(max(H, W) / 480)))       # finest level: about 480 px on the long side
+  k = 4 * top; a4, b4 = _down(a, k), _down(b, k); cand = [(1.0, 0.0, 0.0)]
+  for z in np.exp(np.arange(np.log(0.85), np.log(1.18) + 1e-9, 0.01)):
+    for sc, dy, dx in _pc(a4, _shift_zoom(b4, z, 0, 0), 2): cand.append((sc, z, dy * k, dx * k))
+  best = [cand[0]] + [c[1:] for c in sorted(cand[1:], key=lambda c: -c[0])[:6]]
+  scored = []
+  for p in best:
+    q = _lk(a4, b4, (p[0], p[1] / k, p[2] / k)); scored.append((_resid(a4, b4, q), q))
+  _, q = min(scored, key=lambda s: s[0]); p = (q[0], q[1] * k, q[2] * k)
+  for k in (2 * top, top):
+    ak, bk = _down(a, k), _down(b, k); q = _lk(ak, bk, (p[0], p[1] / k, p[2] / k)); p = (q[0], q[1] * k, q[2] * k)
+  return p
 def align(F, s, t):
   # frame s warped to frame t's camera
   if s == t: return F[s]
   key = (s, t, F[s].shape, float(F[s][::7, ::7].sum()), float(F[t][::7, ::7].sum()))   # content, not list identity
-  if key not in _AL:
-    k = 4; a = luma(F[t])[::k, ::k]; b0 = luma(F[s])[::k, ::k]; best = (-1, 1.0, 0, 0)
-    for z in (0.94, 0.96, 0.98, 1.0, 1.02, 1.04, 1.06):
-      b = _shift_zoom(b0, z, 0, 0); p, dy, dx = _pc(a, b)
-      if p > best[0]: best = (p, z, dy * k, dx * k)
-    _AL[key] = best[1:]
+  if key not in _AL: _AL[key] = align_params(luma(F[t]), luma(F[s]))
   z, dy, dx = _AL[key]; return _shift_zoom(F[s], z, dy, dx)
 
 def motion_energy(F, t, span=3):
