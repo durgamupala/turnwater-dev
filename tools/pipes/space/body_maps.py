@@ -188,7 +188,7 @@ def build(name, W=4096):
     av = np.cross(rv, [0, 0, 1]); av /= np.linalg.norm(av); nv = np.cross(rv, av)
     wig = sub(sph_noise(la4, lo4, rng, 3.0, 4, 120))
     for j in range(1 + int(p.get('rift_branches', 3))):
-      if j == 0: n_ = nv; s0, s1, wk, dk = 0.3, 1.3, 110.0, p.get('rift_km', 6.0)
+      if j == 0: n_ = nv; s0, s1, wk, dk = 0.3, 1.3, 170.0, p.get('rift_km', 6.0)
       else:
         off = rng.uniform(-0.06, 0.06); n_ = nv + off * rv; s0 = rng.uniform(0.4, 1.0); s1 = s0 + rng.uniform(0.12, 0.3); wk = rng.uniform(20, 45); dk = p.get('rift_km', 6.0) * rng.uniform(0.4, 0.8)
       n_ = n_ / np.linalg.norm(n_)
@@ -361,9 +361,10 @@ def build(name, W=4096):
   # 6. youngest: fresh bright ejecta + rays
   for i in range(p['young_rayed']):
     D = float(np.clip(rng.lognormal(math.log(b.R * 0.02), 0.5), Dmin * 3, b.R * 0.06))
-    if i < 3: D = float(b.R * rng.uniform(0.035, 0.05))   # a few great young ray systems dominate every real full-moon photo (space1 p41)
-    ll = (float(rng.uniform(-0.9, 0.9)), float(rng.uniform(-1.1, 1.1))) if i < 2 and p.get('tidally_locked') else (None, None)   # two of them on the face seen from Veyra
-    b.crater(D, *ll, fresh=float(rng.uniform(0.6, 1.0)) if i >= 3 else 1.0, rays=True)
+    big_ = i < 3 and not p.get('atmosphere') and p.get('kind') == 'rocky_airless'   # air and dust wipe rays fast: only airless rock keeps great ray systems
+    if big_: D = float(b.R * rng.uniform(0.035, 0.05))   # a few great young ray systems dominate every real full-moon photo (space1 p41)
+    ll = (float(rng.uniform(-0.9, 0.9)), float(rng.uniform(-1.1, 1.1))) if big_ and i < 2 and p.get('tidally_locked') else (None, None)   # two of them on the face seen from Veyra
+    b.crater(D, *ll, fresh=1.0 if big_ else float(rng.uniform(0.6, 1.0)), rays=True)
   for i in range(p['young_rayed'] * 30):   # small fresh craters (bright halos, no long rays)
     b.crater(float(Dmin * rng.uniform(1.2, 4)), fresh=float(rng.uniform(0.2, 0.6)))
   # albedo (normal albedo): highlands vary by composition; mare basalt about half; fresh material brighter
