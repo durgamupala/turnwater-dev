@@ -20,6 +20,7 @@ NEED = {'spacecraft_crewed': ('carry people up out of the air and bring them hom
         'spacecraft_lander': ('set people down on the great moon and bring them back up', 'Brakes down onto the moon on its own engine, stands on folding legs, and lifts its cabin back to orbit.'),
         'satellite': ('talk across the whole face of Veyra at once', 'Hangs over one spot of the turning planet and passes radio between places that cannot see each other.'),
         'spacecraft_transfer': ('carry a crew across to the red sister world and stop there', 'Leaves orbit round Veyra with one long burn, coasts round the sun for most of a year, and burns again to be caught by the sister world, with a water-walled shelter for solar storms.'),
+        'spacecraft_capsule': ('bring a crew home from orbit alive', 'Burns briefly to drop out of orbit, rides the heat of the air down behind a charring shield, then lands under big canopies with a last kick from small rockets.'),
         'sounding_rocket': ('carry instruments up through the whole air and bring them back', 'Fired from a steel rail, a solid-fuel rocket climbs above the air in under a minute; the instrument section falls back under a parachute with its readings.'),
         'vehicle_rover': ('travel further on the moon than a suited walker can', 'Carries two suited people over loose moon dust on wide wire wheels, on battery power.')}
 BASE_RHO = {'steel': 7850, 'iron': 7870}   # invent/assembly.py MATS for materials a spec does not list itself
@@ -55,6 +56,7 @@ def finish(out):
         'spacecraft_lander': 'paint grime=0.35 edge=0.12 var=0.12', 'vehicle_rover': 'paint grime=0.4 edge=0.2 var=0.12',
         'space_station': 'paint grime=0.12 edge=0.08 var=0.08', 'satellite': 'paint grime=0.1 edge=0.08 var=0.06',
         'spacecraft_transfer': 'paint grime=0.12 edge=0.08 var=0.08',
+        'spacecraft_capsule': 'paint grime=0.25 edge=0.12 var=0.12 soot=0.7 soot_h=0.35',
         'sounding_rocket': 'paint grime=0.3 edge=0.18 var=0.1 soot=0.6 soot_h=0.15'}
   if f_.get('item_type') in WX: out['weather'] = WX[f_['item_type']]
   n, d = NEED.get(f_.get('item_type'), (None, None))

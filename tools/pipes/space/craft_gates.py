@@ -126,13 +126,25 @@ def sounder(S, design_p):
   return out
 
 
+def capsule(S, design_p):
+  # the return capsule, re-flown from its BUILT shield (radius, thickness), canopy pack and retro motors (capsule.measured)
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import capsule as CP
+  D = json.load(open(design_p)); m = CP.measured(S, D); out = {}
+  out['entry_g'] = (m['gmax'] <= 10.0, round(m['gmax'], 1), '<= 10 g peak, crew lying back in couches (ballistic entry from orbit)')
+  out['shield'] = (m['shield'] >= m['shield_need'] * 0.98, round(m['shield'] * 1000, 1), '>= %.1f mm (1.5 x recession %.1f mm + heat soak)' % (m['shield_need'] * 1000, m['recession'] * 1000))
+  out['chutes'] = (m['v_descent'] <= 8.5, round(m['v_descent'], 2), '<= 8.5 m/s under the canopies the built pack holds')
+  out['touchdown'] = (m['v_touch'] <= 3.0, round(m['v_touch'], 2), '<= 3 m/s after the built retro motors fire')
+  return out
+
+
 def run(spec_p, asm_p):
   S = json.load(open(spec_p)); A = json.load(open(asm_p)); typ = S['fit'].get('item_type'); res = {}
   def g(k, ok, val, want): res[k] = {'verdict': 'PASS' if ok else 'FAIL', 'value': val, 'want': want}
-  if typ in ('spacecraft_lander', 'vehicle_rover', 'spacecraft_crewed'):
+  if typ in ('spacecraft_lander', 'vehicle_rover', 'spacecraft_crewed', 'spacecraft_capsule'):
     seats = [p['id'] for p in S['fit']['assembly']['parts'] if re.fullmatch(r'seat\d*', p['id'])]
     m = measure(A, S['fit'].get('payload_kg', 0.0) if typ == 'vehicle_rover' else 0.0, seats)
     if typ == 'spacecraft_lander': g('tip', m['tip_deg'] >= 27, m['tip_deg'], '>= 27 deg (15 deg slope + 12 deg margin)')
+    elif typ == 'spacecraft_capsule': g('tip', m['tip_deg'] >= 20, m['tip_deg'], '>= 20 deg: stays upright landing on a slope with some drift')
     elif typ == 'vehicle_rover': g('rollover', m['tip_deg'] >= 30, m['tip_deg'], '>= 30 deg static rollover, any direction')
     else: g('stand', m['tip_deg'] >= 4, m['tip_deg'], '>= 4 deg on the pad')
     res['_measured'] = {k: v for k, v in m.items() if k != 'tips'}
@@ -148,6 +160,8 @@ def run(spec_p, asm_p):
   if typ == 'satellite':
     g_ = satellite(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json'))
     for k, v in g_.items(): g(k, *v)
+  if typ == 'spacecraft_capsule':
+    for k, v in capsule(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json')).items(): g(k, *v)
   if typ == 'sounding_rocket':
     for k, v in sounder(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json')).items(): g(k, *v)
     if 'rest_turn_deg' in A: g('upright', A['rest_turn_deg'] <= 5.0, A['rest_turn_deg'], '<= 5 deg turned by the rest settle (stands as built)')
