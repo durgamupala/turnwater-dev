@@ -30,6 +30,8 @@ leaf_idx = [i for i, m in enumerate(tree.data.materials) if is_leaf(m)]
 # modelled needles (Poly Haven pine_tree_01 / fir_tree_01 'twig' material: real geometry, no alpha) are foliage too;
 # without this the split selected nothing and the build died (nature, 12 Dec)
 if not leaf_idx: leaf_idx = [i for i, m in enumerate(tree.data.materials) if m and _re.search(r'twig|needle|leaf|leaves|foliage', m.name, _re.I)]
+NEEDLES = not any(is_leaf(m) for m in tree.data.materials)   # foliage is modelled geometry (needles), not alpha cards
+LEAF_MATS = {tree.data.materials[i].name for i in leaf_idx}   # the albedo pass must swap these too, or needles bake black
 
 # ---- split leaves from bark
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
@@ -96,7 +98,7 @@ bark.hide_render = True; leaves.hide_render = True
 # render pure albedo + alpha: each leaf material's Base Color source drives an emission shader (lit renders of
 # scanned leaf shaders came out near-black; the game lights the cards itself)
 for m in leaves.data.materials:
-  if not is_leaf(m): continue
+  if not m or m.name not in LEAF_MATS: continue
   nt = m.node_tree; bs = nt.nodes['Principled BSDF']; out = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]
   em = nt.nodes.new('ShaderNodeEmission'); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx_ = nt.nodes.new('ShaderNodeMixShader')
   bc = bs.inputs['Base Color']
@@ -150,7 +152,11 @@ from PIL import Image
 allq = q0 + q1; g = int(math.ceil(math.sqrt(len(allq)))); T = min(TILE, 4096 // g); S_ = g * T
 atlas = Image.new('RGBA', (S_, S_), (0, 0, 0, 0))
 for i, q in enumerate(allq):
-  im = Image.open(q[5]).convert('RGBA').resize((T, T), Image.LANCZOS)
+  im = Image.open(q[5]).convert('RGBA')
+  if NEEDLES:   # one flat card stands in for a deep needle cluster: thin needles leave ~1% opaque, so the crown reads
+    from PIL import ImageFilter   # see-through and sparse. Thicken the needle silhouette (max filter) to the cluster's depth
+    r_, g_, b_, a_ = im.split(); im = Image.merge('RGBA', (r_, g_, b_, a_.filter(ImageFilter.MaxFilter(int(os.environ.get('NEEDLE_GROW', 5))))))
+  im = im.resize((T, T), Image.LANCZOS)
   # bleed colour into transparent texels so mip-mapping doesn't fringe the cards dark
   a = np.asarray(im).astype(np.float32); al = a[..., 3:4] / 255
   rgb = a[..., :3]; m = al[..., 0] > 0.1
