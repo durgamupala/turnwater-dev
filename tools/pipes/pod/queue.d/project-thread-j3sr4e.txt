@@ -9,3 +9,4 @@ hh11@pnext: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh11 armch
 hh12@pnext: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh12 bar_stool,butter_churn,floor_lamp,bread_oven
 hh14@p42: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh14 toaster,kettle,stove,tv,coffee_machine
 hh15@p42: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh15 fire_pit,fire_ring,roast_spit,smoking_rack,fish_catch,forage_tray,honeycomb,knapping_kit,bead_string,tally_sticks
+hh16@p42: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh16 offering_stone,grain_bin

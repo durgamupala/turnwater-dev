@@ -317,6 +317,7 @@ GRAINS = {   # long/short half-axes mm, colour sRGB, colour jitter, gap colour, 
   'rice':     dict(a=3.1, b=1.05, rgb=(0.93, 0.91, 0.84), jit=0.03, gap=(0.50, 0.48, 0.42), rough=0.5, tile=0.05, name='white rice grains', title='white rice'),
   'lentils':  dict(a=2.3, b=2.1, rgb=(0.86, 0.40, 0.16), jit=0.07, gap=(0.32, 0.12, 0.04), rough=0.6, tile=0.05, name='split red lentils', title='red lentils'),
   'almonds':  dict(a=11.5, b=6.8, rgb=(0.52, 0.30, 0.15), jit=0.10, gap=(0.13, 0.06, 0.03), rough=0.55, tile=0.12, name='whole almonds skin', title='almonds', ridges=True),
+  'barley':   dict(a=4.2, b=1.7, rgb=(0.68, 0.54, 0.31), jit=0.09, gap=(0.30, 0.22, 0.12), rough=0.7, tile=0.06, name='hulled barley grains', title='barley'),
   'oats':     dict(a=4.5, b=3.6, rgb=(0.74, 0.62, 0.44), jit=0.08, gap=(0.30, 0.24, 0.16), rough=0.7, tile=0.06, name='rolled oat flakes', title='rolled oats', flat=True),
 }
 def _grain_images(kind, n=512):

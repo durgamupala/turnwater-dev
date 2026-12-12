@@ -1093,3 +1093,117 @@ def r_tally_sticks():
   use_point('count', (0, -0.05, 0.03), 'count', target=ID + '_hazel_tally', tool='flint blade', notch=True)
   use_point('hold', (0, 0.035, 0.03), 'hold', grip='one_hand')
   META.update(era='I', type='tally_stick', mass_kg=0.15, front=[0, -1], area_m=[0.34, 0.2])
+
+# ---------------------------------------------------------------- era II farm and shrine (buildings thread, 12 Dec)
+def heap_bm(rx, ry, z0, h, seed, seg=40, rings=6, box=False):
+  """a settled heap of loose grain: flat base at z0, crowned top `h` high (pours to ~25 deg), a little uneven;
+  box=True fills a rectangle (a bin): grain levelled by the scoop, barely crowned, up against the walls"""
+  rng_ = random.Random(seed); ph = [rng_.uniform(0, 6.28) for _ in range(3)]; bm = bmesh.new(); rows = []
+  def rim(t):
+    if not box: return rx * math.cos(t), ry * math.sin(t)
+    c, s_ = math.cos(t), math.sin(t); k = 1.0 / max(abs(c) / rx, abs(s_) / ry); return k * c, k * s_
+  base = [bm.verts.new((*rim(2 * math.pi * k / seg), z0)) for k in range(seg)]; rows.append(base)
+  for i in range(1, rings + 1):
+    f = 1 - i / (rings + 1); t_ = [2 * math.pi * k / seg for k in range(seg)]
+    rows.append([bm.verts.new((rim(t)[0] * f, rim(t)[1] * f, z0 + (0.88 * h if box else 0) + (0.12 if box else 1.0) * h * (1 - f ** (2.0 if box else 1.6)) + (0.02 if box else 0.12) * h * math.sin(2 * t + ph[0]) * f + 0.004 * math.sin(7 * t + ph[1]))) for t in t_])
+  top = bm.verts.new((0, 0, z0 + h))
+  for j in range(len(rows) - 1):
+    for k in range(seg): bm.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+  for k in range(seg): bm.faces.new((rows[-1][k], rows[-1][(k + 1) % seg], top))
+  bm.faces.new(list(reversed(base)))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+
+@recipe
+def r_offering_stone():
+  # Era II shrine altar (original): one block of local stone dressed square by pick and maul, 1.0 x 0.6 x 0.7 m, its
+  # faces left with pick marks and the arrises softened by hands; a shallow oval hollow worked into the top (0.42 x
+  # 0.26 m, 5 cm deep) holds the day's offering: a handful of barley and a small clay cup of milk. Set 4 cm into the
+  # trodden floor of the shrine.
+  SX, SY, H, nx, ny = 1.0, 0.6, 0.7, 40, 24; parts = []
+  rng_ = random.Random(SEED + 11)
+  stone = cp_scan('dressed altar stone', 'rock_face_03', rough_min=0.6, sat=0.4, target=(0.43, 0.40, 0.36))
+  hx, hy, hd = 0.21, 0.13, 0.05
+  def top_z(x, y):
+    q = (x / hx) ** 2 + (y / hy) ** 2; dish = hd * (1 - q) ** 1.4 if q < 1 else 0.0
+    ex = max(0, abs(x) - (SX / 2 - 0.03)) + max(0, abs(y) - (SY / 2 - 0.03))
+    return H - dish - 0.6 * ex + 0.0025 * noise.noise(Vector((x * 9, y * 9, 1.3)))
+  bm = bmesh.new(); grid = [[bm.verts.new((-SX / 2 + SX * i / nx, -SY / 2 + SY * j / ny, 0)) for j in range(ny + 1)] for i in range(nx + 1)]
+  for i in range(nx + 1):
+    for j in range(ny + 1): v = grid[i][j]; v.co.z = top_z(v.co.x, v.co.y)
+  for i in range(nx):
+    for j in range(ny): bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+  ring = [grid[i][0] for i in range(nx + 1)] + [grid[nx][j] for j in range(1, ny + 1)] + [grid[i][ny] for i in range(nx - 1, -1, -1)] + [grid[0][j] for j in range(ny - 1, 0, -1)]
+  prev = ring; zs = [0.55, 0.4, 0.25, 0.1, -0.04]
+  for z in zs:   # sides: pick-dressed (small dents), a little out of true, bedded 4 cm below ground
+    cur = []
+    for v in ring:
+      n_ = Vector((v.co.x / (SX / 2) if abs(v.co.x) >= SX / 2 - 1e-6 else 0, v.co.y / (SY / 2) if abs(v.co.y) >= SY / 2 - 1e-6 else 0, 0))
+      d = 0.004 * noise.noise(Vector((v.co.x * 11, v.co.y * 11, z * 11))) + 0.006 * (z / H)
+      cur.append(bm.verts.new((v.co.x + n_.x * d, v.co.y + n_.y * d, z)))
+    for k in range(len(ring)): bm.faces.new((prev[k], prev[(k + 1) % len(ring)], cur[(k + 1) % len(ring)], cur[k]))
+    prev = cur
+  bm.faces.new(list(reversed(prev))); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+  parts.append(mesh_obj(ID + '_block', bm, stone, grain=None)); finish_static(parts)
+  # the offering: barley in the hollow, a clay cup of milk beside it on the top
+  off = content('offering_grain', 'offering of barley', 'ingredient', ['take', 'add', 'eat'], ROOT, (-0.03, 0, H - hd + 0.0))
+  hb = heap_bm(0.085, 0.06, 0.0, 0.028, SEED + 5)
+  for v in hb.verts:   # follow the dish under the heap: the grain lies on the worked stone, no gap, nothing sunk
+    x, y = v.co.x - 0.03, v.co.y; v.co.z += top_z(x, y) - (H - hd) + (0.0 if v.co.z > 0.0005 else 0.0004)
+  mesh_obj(off.name + '_barley', hb, grain_mat('barley'), parent=off)
+  cup = content('offering_milk', 'clay cup of milk', 'drink', ['take', 'open', 'pour', 'drink'], ROOT, (0.34, -0.05, H + 0.0005), litres=0.15)
+  clay = mat_once('clay cup', lambda: cp_scan('fired clay cup', 'clay_floor_001', rough_min=0.7, sat=0.6, target=(0.46, 0.30, 0.20)))
+  mesh_obj(cup.name + '_cup', bm_lathe([(0, 0), (0.03, 0), (0.034, 0.005), (0.042, 0.06), (0.045, 0.075), (0.04, 0.075), (0.037, 0.062), (0.028, 0.008), (0, 0.008)], 36), clay, parent=cup)
+  milk = mat_once('milk', lambda: flat_mat('white milk surface wet', (0.80, 0.79, 0.74), rough=0.25, spec=0.5))
+  mesh_obj(cup.name + '_milk', bm_lathe([(0, 0.008), (0.028, 0.008), (0.0352, 0.05), (0, 0.05)], 36), milk, parent=cup)
+  c_use(cup, 'take', (0, 0, 0.04), grip='one_hand')
+  use_point('place', (0, 0, H - hd + 0.01), 'place', surface=[2 * hx, 2 * hy], height=round(H - hd, 3), holds='offering')
+  use_point('place_top', (0.3, 0, H), 'place', surface=[0.3, 0.45], height=H)
+  use_point('pray', (0, -0.75, 0.0), 'pray', facing=[0, 1], kneel=True, stand_m=0.75)
+  META.update(era='II', type='altar', mass_kg=round(SX * SY * H * 2500), front=[0, -1], bedded_m=0.04, planted_m=0.04, area_m=[SX, SY])
+
+@recipe
+def r_grain_bin():
+  # Era II farm grain bin (original): four squared oak corner posts on stone pads, side boards of riven oak
+  # pegged on the inside of the posts, a slatted floor raised off the ground on the pads (dry, mice kept out), and
+  # a two-board lid hinged on the back with leather straps that opens until it leans back on the posts. 1.0 x 0.8 x 1.0 m; filled with
+  # hulled barley two-thirds up, a carved wooden scoop lying on the grain.
+  L, D, H, T, P = 1.0, 0.8, 1.0, 0.025, 0.07; parts = []
+  oak = m_wood('rough_wood', 'riven oak boards', target=(0.40, 0.31, 0.22)); post_m = m_wood('rough_wood', 'squared oak posts', target=(0.36, 0.28, 0.20))
+  for sx in (-1, 1):
+    for sy in (-1, 1):
+      parts.append(mesh_obj(ID + '_post%d%d' % (sx, sy), bm_box(P, P, H - 0.1, (sx * (L / 2 - P / 2), sy * (D / 2 - P / 2), 0.1 + (H - 0.1) / 2), bevel=0.006), post_m, grain=2))
+      pad = cp_rock(0.065, 0.06, 0.05, 700 + 2 * sx + sy, lump=0.12, flat=0.5); zl = zmin_bm(pad)
+      place_bm(pad, (sx * (L / 2 - P / 2), sy * (D / 2 - P / 2), -zl)); top = max(v.co.z for v in pad.verts)
+      for v in pad.verts:
+        if v.co.z > top - 0.012: v.co.z = 0.1   # the post sits on a flat-dressed top
+      parts.append(mesh_multi(ID + '_pad%d%d' % (sx, sy), pad, [m_stone('grey')]))
+  zb = 0.1 + 0.03; nb = 6; bh = (H - zb) / nb
+  for k in range(nb):   # side boards, each a little uneven, butted edge to edge
+    z = zb + bh * (k + 0.5); j = 0.002 * (k % 2)
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_board_y%d_%d' % (sy, k), bm_box(L - 2 * P, T, bh - 0.003, (0, sy * (D / 2 - P / 2 - T / 2 + j), z), bevel=0.003), oak, grain=0))
+    for sx in (-1, 1): parts.append(mesh_obj(ID + '_board_x%d_%d' % (sx, k), bm_box(T, D - 2 * P, bh - 0.003, (sx * (L / 2 - P / 2 - T / 2 + j), 0, z), bevel=0.003), oak, grain=1))
+  for k in range(6): parts.append(mesh_obj(ID + '_floor%d' % k, bm_box((L - 2 * P - 2 * T) / 6 - 0.006, D - 2 * P - 2 * T, 0.03, (-(L - 2 * P - 2 * T) / 2 + (k + 0.5) * (L - 2 * P - 2 * T) / 6, 0, 0.115), bevel=0.003), oak, grain=1))
+  finish_static(parts)
+  lid = empty(ID + '_lid', (0, D / 2, H), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'open_deg': -86, 'mass_kg': 14, 'stay': 'leans back against the posts', 'hinge': 'leather straps'})
+  for k in range(2): mesh_obj(ID + '_lid_board%d' % k, bm_box(L / 2 + 0.01, D + 0.03, 0.03, ((k - 0.5) * (L / 2 + 0.01), -D / 2 - 0.0, 0.015), bevel=0.004), oak, parent=lid, grain=1)
+  for sx in (-1, 1): mesh_obj(ID + '_lid_batten%d' % sx, bm_box(0.06, D - 2 * P - 2 * T - 0.04, 0.025, (sx * (L / 2 - 0.15), -D / 2, -0.0125), bevel=0.003), oak, parent=lid, grain=1)
+  mesh_obj(ID + '_lid_grip', bm_box(0.14, 0.03, 0.025, (0, -D - 0.0, 0.0425), bevel=0.008), oak, parent=lid, grain=0)
+  # grain: barley to two-thirds, crowned in the middle, against the walls at the sides
+  fill = 0.6; zf = 0.13; ri_x, ri_y = L / 2 - P - T - 0.002, D / 2 - P - T - 0.002
+  g = content('barley', 'hulled barley', 'ingredient', ['scoop', 'store', 'cook', 'sow', 'feed'], ROOT, (0, 0, zf), mass_kg=round((2 * ri_x) * (2 * ri_y) * (H - zf) * fill * 620), fill=fill)
+  gb = heap_bm(ri_x, ri_y, 0.0, (H - zf) * fill, SEED + 9, seg=64, box=True)
+  from mathutils.bvhtree import BVHTree as _BVH
+  sx0, sy0 = 0.12, -0.05; tr_ = _BVH.FromBMesh(gb)
+  hz = [tr_.ray_cast(Vector((sx0 + dx, sy0 + dy, 2.0)), Vector((0, 0, -1)))[0] for dx in (-0.04, 0, 0.04) for dy in (-0.04, 0, 0.04)]
+  zs_ = zf + max(h.z for h in hz if h is not None)   # the scoop lies on the levelled grain (its base on the highest grain under it)   # the scoop lies on the grain where it is (its base on the highest grain under it)
+  mesh_obj(g.name + '_grain', gb, grain_mat('barley'), parent=g)
+  gtop = zf + (H - zf) * fill
+  sc_ = content('scoop', 'carved wooden scoop', 'tool', ['scoop', 'hold', 'pour'], ROOT, (sx0, sy0, zs_ - 0.004))
+  sb = bm_lathe([(0, 0), (0.05, 0.0), (0.075, 0.02), (0.085, 0.05), (0.08, 0.05), (0.07, 0.022), (0.047, 0.006), (0, 0.006)], 36, lambda t, z, r: r * (1.0 if math.cos(t) < 0.7 else 0.9))
+  mesh_obj(sc_.name + '_bowl', sb, m_wood('fine_grained_wood', 'carved scoop wood', target=(0.50, 0.38, 0.26)), parent=sc_, grain=None)
+  mesh_obj(sc_.name + '_handle', bm_taper_leg((0.075, 0, 0.022), (0.21, 0, 0.026), 0.014, 0.011, round_=True, seg=10), m_wood('fine_grained_wood', 'carved scoop wood', target=(0.50, 0.38, 0.26)), parent=sc_)
+  c_use(sc_, 'hold', (0.15, 0, 0.06), grip='one_hand'); c_use(g, 'scoop', (0, 0, (H - zf) * fill), tool=sc_.name)
+  use_point('open_lid', (0, -D / 2 - 0.45, 1.5), 'open', target='lid', reach=0.6, look='down')
+  use_point('store', (0, 0, (zf + H) / 2), 'store', volume_l=round((2 * ri_x) * (2 * ri_y) * (H - zf) * 1000), holds='grain')
+  use_point('scoop', (0, 0, gtop), 'scoop', target=g.name, tool=sc_.name)
+  META.update(era='II', type='grain_bin', mass_kg=55, front=[0, -1], area_m=[L, D])

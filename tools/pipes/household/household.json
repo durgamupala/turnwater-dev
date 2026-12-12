@@ -1478,6 +1478,51 @@
     "hold"
    ],
    "world_kind": "item"
+  },
+  {
+   "id": "offering_stone",
+   "recipe": "offering_stone",
+   "name": "dressed stone altar with an offering hollow",
+   "era": "II",
+   "photo_query": "stone altar | ancient stone altar | prehistoric altar stone",
+   "not": [
+    "a church altar",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 2500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "place",
+    "pray"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "grain_bin",
+   "recipe": "grain_bin",
+   "name": "oak grain bin full of barley",
+   "era": "II",
+   "photo_query": "wooden grain bin | antique grain chest | wooden corn bin",
+   "not": [
+    "a metal silo",
+    "a plastic bin"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 700,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "open",
+    "store",
+    "scoop"
+   ],
+   "world_kind": "item"
   }
  ]
 }
