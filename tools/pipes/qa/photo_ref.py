@@ -40,11 +40,12 @@ def _load():
   if model is None:
     model, _, pre = open_clip.create_model_and_transforms('ViT-L-14-quickgelu', pretrained='openai', device=dev); model.eval()
 
-_last = [0.0]
+_last = [0.0]; _waited = [0.0]
 def _get(url, tries=6):
   # Commons rate-limits bursts (HTTP 429 on p22, 10 Dec): back off and retry, honouring Retry-After
   import time, urllib.error
   for k in range(tries):
+    if _waited[0] >= 1e9: raise urllib.error.URLError('Commons breaker open (rate-limited earlier in this run)')
     gap = float(os.environ.get('COMMONS_GAP_S', '1.0')) - (time.time() - _last[0])   # 12 Dec p42: bursts of thumbnails got 429 with Retry-After 1, four times, then gave up
     if gap > 0: time.sleep(gap)
     _last[0] = time.time()
@@ -53,6 +54,9 @@ def _get(url, tries=6):
       if e.code not in (429, 500, 502, 503, 504) or k == tries - 1: raise
       wait = min(300.0, max(float(e.headers.get('Retry-After') or 0), 5 * 2 ** k))   # exponential even when Retry-After says 1 s
       if _deadline[0] and _time.time() + wait > _deadline[0]: print('COMMONS_GIVE_UP', e.code, flush=True); raise
+      if _waited[0] + wait > float(os.environ.get('COMMONS_MAX_WAIT_S', '240')):   # 12 Dec p44: bld21 slept 300 s per thumbnail for an hour, GPU idle
+        _waited[0] = 1e9; print('COMMONS_BREAKER', e.code, 'Commons is rate-limiting this pod: no more waiting in this run (cached refs only)', flush=True); raise
+      _waited[0] += wait
       print('COMMONS_RETRY', e.code, 'wait', wait, flush=True); time.sleep(wait)
     except urllib.error.URLError:
       if k == tries - 1: raise
