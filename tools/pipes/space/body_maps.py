@@ -364,13 +364,26 @@ def build(name, W=4096):
       lin[m] = np.maximum(lin[m] * (1 - band * fade * 0.6), band * fade * (0.5 + 0.5 * (k / max(1, p['lineae']))))
   # 6. youngest: fresh bright ejecta + rays
   for i in range(p['young_rayed']):
-    D = float(np.clip(rng.lognormal(math.log(b.R * 0.02), 0.5), Dmin * 3, b.R * 0.06))
+    # rays only read on a crater at least 3 map cells wide. Clipping the draw to that floor stacked every small one on
+    # exactly 3 x Dmin at coarse maps (great moon at 1024: 19 of 22 rayed craters all 118 km, a row of twins); draw
+    # again instead, and spread any that still fall short evenly (in log size) between the floor and the cap
+    lo_r, hi_r = Dmin * 3, b.R * 0.06; D = float(rng.lognormal(math.log(b.R * 0.02), 0.5))
+    for _t in range(12):
+      if lo_r <= D <= hi_r or lo_r >= hi_r: break
+      D = float(rng.lognormal(math.log(b.R * 0.02), 0.5))
+    if not lo_r <= D <= hi_r: D = lo_r if lo_r >= hi_r else float(lo_r * (hi_r / lo_r) ** rng.random())
     big_ = i < 3 and not p.get('atmosphere') and p.get('kind') == 'rocky_airless'   # air and dust wipe rays fast: only airless rock keeps great ray systems
     if big_: D = float(b.R * rng.uniform(0.035, 0.05))   # a few great young ray systems dominate every real full-moon photo (space1 p41)
     ll = (float(rng.uniform(-0.9, 0.9)), float(rng.uniform(-1.1, 1.1))) if big_ and i < 2 and p.get('tidally_locked') else (None, None)   # two of them on the face seen from Veyra
     b.crater(D, *ll, fresh=1.0 if big_ else float(rng.uniform(0.6, 1.0)), rays=True)
-  for i in range(p['young_rayed'] * 30):   # small fresh craters (bright halos, no long rays)
-    b.crater(float(Dmin * rng.uniform(1.2, 4)), fresh=float(rng.uniform(0.2, 0.6)))
+  # small fresh craters (bright halos, no long rays): the newest slice of the same impact flux, so their sizes follow
+  # the production law N(>D) ~ D^-2 from Dmin up to the young cut-off. They were drawn evenly between 1.2 and 4 x Dmin:
+  # a pile of mid-size craters with none above 4 x Dmin, a kink in the size curve that outnumbered the real population
+  # on sparsely cratered bodies (ice moon at 1024: ~64 of the ~113 craters the slope gate reads; binned slope -3.2)
+  hi_f = max(b.R * 0.12, 4 * Dmin)
+  for i in range(p['young_rayed'] * 30):
+    D = Dmin * (1 - rng.random() * (1 - (Dmin / hi_f) ** 2)) ** -0.5
+    b.crater(float(D), fresh=float(rng.uniform(0.2, 0.6)))
   # albedo (normal albedo): highlands vary by composition; mare basalt about half; fresh material brighter
   # slopes expose fresher, brighter material (crater walls and rims read brighter than level ground)
   gy, gx = np.gradient(b.h, math.pi * b.R / H, 2 * math.pi * b.R / W)
