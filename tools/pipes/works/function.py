@@ -834,6 +834,39 @@ def palisade(m, spec):
   if m['walk_z'] + K_['chest_m'] > m['height_m']: iss.append('the walkway leaves a defender exposed above the chest')
   return f, iss
 
+def dynamo(m, spec):
+  """m: arm_r, arm_l, gap, pulley_r, shaft_r, rotor_kg. The field: the circuits engine's electromagnet (both coils in
+  series, iron path + the two air gaps); the armature EMF: the drum-winding form of Faraday's law E = p Phi Z n / (60 a)
+  (circuits.generator_emf on one turn gives the same N B A omega, kept as a cross-check); the armature copper's
+  resistance from the engine's copper; the belt: Euler's capstan ratio on the leather; the shaft: torsion."""
+  S, P, _ = engines(); import importlib; C = importlib.import_module('engines.circuits'); Mc = importlib.import_module('engines.machines'); K_ = ST['dynamo']
+  n = spec['rpm']; w = n * 2 * math.pi / 60; p_ = spec['poles']; Z = spec['conductors']; a = spec['paths']
+  ef = C.electromagnet(spec['field_turns'], spec['field_a'], K_['iron_len_m'], 2 * m['gap'], 1.0, mu_r=K_['mu_r']); B = ef['B_T']
+  pole_area = K_['pole_arc'] * math.pi * 2 * m['arm_r'] * m['arm_l'] / p_; Phi = B * pole_area
+  E = p_ * Phi * Z * n / (60 * a)
+  one = C.generator_emf(1, B, 2 * m['arm_r'] * m['arm_l'], n)['peak_V']   # one full-pitch turn's peak EMF (N B A omega)
+  I = spec['rated_a']; Ac = spec['conductor_mm2'] * 1e-6; Lc = Z * (m['arm_l'] + K_['end_turn_m']) / a
+  Ra = C.wire('copper', Lc, math.sqrt(4 * Ac / math.pi), I / a)['R_ohm'] / a
+  V = E - I * Ra - K_['brush_drop_v']; P_out = V * I; P_field = spec['field_a'] * V; P_cu = I ** 2 * Ra
+  P_in = (P_out + P_field + P_cu + K_['brush_drop_v'] * I) / (1 - K_['mech_loss_share']); eta = P_out / P_in
+  J = I / a / Ac; v_p = w * m['arm_r']; v_b = w * m['pulley_r']
+  ef_ = math.exp(K_['belt_mu'] * math.pi); dT = P_in / v_b; T1 = dT * ef_ / (ef_ - 1); T1_allow = K_['belt_allow_n_mm2'] * spec['belt_w_mm'] * spec['belt_t_mm']
+  Tq = P_in / w; tau = 16 * Tq / (math.pi * (2 * m['shaft_r']) ** 3)
+  f = {'how': 'makes electricity', 'engine': 'circuits.electromagnet / generator_emf / wire(copper), machines.check_no_free_work, capstan belt, shaft torsion',
+       'gap_b_t': round(B, 3), 'flux_wb': round(Phi, 4), 'emf_v': round(E, 1), 'one_turn_peak_v': round(one, 2), 'terminal_v': round(V, 1), 'output_kw': round(P_out / 1000, 2),
+       'armature_ohm': round(Ra, 4), 'efficiency': round(eta, 3), 'current_density_a_mm2': round(J / 1e6, 2), 'rim_speed_ms': round(v_p, 1), 'belt_speed_ms': round(v_b, 1),
+       'belt_tension_n': round(T1), 'belt_allow_n': round(T1_allow), 'shaft_tau_mpa': round(tau / 1e6, 1), 'input_kw': round(P_in / 1000, 2)}
+  iss = []
+  if B < K_['min_gap_b']: iss.append('the field gives only %.2f T in the gap: the coils are too weak for the iron and gap' % B)
+  if V < spec['rated_v'] * 0.97: iss.append('it makes %.0f V at %d rpm under load, short of the %d V it is rated for' % (V, n, spec['rated_v']))
+  if J > K_['j_max_a_mm2'] * 1e6: iss.append('armature copper carries %.1f A/mm2: it overheats (keep under %.0f)' % (J / 1e6, K_['j_max_a_mm2']))
+  if v_p > K_['rim_max_ms']: iss.append('armature surface runs %.0f m/s: the bands would burst (%.0f)' % (v_p, K_['rim_max_ms']))
+  if v_b > K_['belt_max_ms']: iss.append('belt runs %.0f m/s: it flaps and slips (keep under %.0f)' % (v_b, K_['belt_max_ms']))
+  if T1 > T1_allow: iss.append('the belt is pulled with %.0f N: the leather allows %.0f' % (T1, T1_allow))
+  if tau > K_['shaft_tau_pa']: iss.append('the shaft twists at %.0f MPa (allowable %.0f)' % (tau / 1e6, K_['shaft_tau_pa'] / 1e6))
+  if not Mc.check_no_free_work(P_in, P_out): iss.append('the numbers make power from nothing')
+  return f, iss
+
 def hand_press(m, spec):
   """m: crank_r, toggle_a, toggle_l, pull_deg, bar_l, forme_m2, head_span, head_b, head_h, bed_kg, drum_r. The toggle: the
   platen drop for each degree of bar shrinks to nothing as the toggle straightens, so by virtual work the force on the
@@ -859,7 +892,7 @@ def hand_press(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade}
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

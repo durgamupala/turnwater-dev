@@ -1,0 +1,84 @@
+{
+ "id": "era5_dynamo",
+ "name": "belt-driven dynamo",
+ "size": 1.34,
+ "tris": 60000,
+ "prompt": "a late nineteenth-century belt-driven direct-current dynamo in an engine house: a round cast iron yoke painted dark green on a cast iron bedplate, two wound field coils in varnished cotton tape inside it, a drum armature on a steel shaft in two pedestal bearings, a copper commutator with carbon brushes on brass spindles, a flat cast iron belt pulley, a small slate terminal board with brass terminals, oily, worn paint",
+ "avoid": [
+  "brand",
+  "name plate",
+  "modern motor",
+  "plastic",
+  "cables everywhere",
+  "decorative eagle"
+ ],
+ "photo": {
+  "query": "antique dynamo generator | victorian dc dynamo",
+  "control_query": "old cast iron machine",
+  "control_scan": "old_drill_press"
+ },
+ "engine": {
+  "need": "electric power",
+  "kind": "generator",
+  "name": "dynamo",
+  "materials": {
+   "iron": {
+    "cells": 2,
+    "density": 7200
+   },
+   "copper": {
+    "cells": 1,
+    "density": 8900
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "dynamo",
+  "form": "dynamo",
+  "bbox_m": [
+   0.8,
+   1.34,
+   0.89
+  ],
+  "weather": "paint",
+  "metal": true,
+  "axis_z": 0.55,
+  "arm_r": 0.14,
+  "arm_l": 0.3,
+  "yoke_ro": 0.34,
+  "yoke_ri": 0.3,
+  "yoke_l": 0.36,
+  "gap_m": 0.006,
+  "shaft_r": 0.025,
+  "ped_y": [
+   -0.47,
+   0.45
+  ],
+  "comm_y": -0.29,
+  "comm_r": 0.07,
+  "pulley_y": 0.575,
+  "pulley_r": 0.12,
+  "pulley_t": 0.12,
+  "rpm": 1100,
+  "poles": 2,
+  "conductors": 96,
+  "paths": 2,
+  "field_turns": 4800,
+  "field_a": 1.5,
+  "rated_v": 110,
+  "rated_a": 60,
+  "conductor_mm2": 8.6,
+  "belt_w_mm": 100,
+  "belt_t_mm": 6,
+  "density": 7200,
+  "mass_kg": 1096.0,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  }
+ }
+}

@@ -1901,6 +1901,20 @@
     "walkway"
    ],
    "note": "works: open/close both leaves, slide the drawbar across, climb to the walkway and look over"
+  },
+  "dynamo": {
+   "uses": [
+    "oil",
+    "inspect",
+    "drive"
+   ],
+   "features": [
+    "terminals",
+    "brushes",
+    "pulley",
+    "oil"
+   ],
+   "note": "works: belt it to an engine, oil the bearings, set the brushes, take the mains off the terminals"
   }
  },
  "brands": [

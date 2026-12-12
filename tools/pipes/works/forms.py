@@ -1935,6 +1935,64 @@ def palisade():
   print('WORKS_PALISADE runs %d logs x2, wall %.2f m, gate %.2f m, bar %.2f m, walkway %.2f m' % (n, H, Wg, bl_, wz))
 
 
+# ------------------------------------------------------------------------------------------------ era V dynamo
+_mat('dyn_iron', None, 'green_metal_rust', 2.5, metal=0.0, target=(0.03, 0.045, 0.035), contrast=0.5, rough=0.4)   # cast frame, painted dark green
+_mat('dyn_bed', None, 'green_metal_rust', 2.5, metal=0.0, target=(0.03, 0.045, 0.035), contrast=0.5, rough=0.4)
+_mat('dyn_steel', None, 'green_metal_rust', 3.0, metal=1.0, target=(0.3, 0.3, 0.29), contrast=0.4, rough=0.35)
+_mat('dyn_lam', None, 'green_metal_rust', 6.0, metal=1.0, target=(0.12, 0.12, 0.12), contrast=0.5, rough=0.5)   # laminated armature core
+_mat('dyn_copper', None, 'green_metal_rust', 6.0, metal=1.0, target=(0.45, 0.22, 0.12), contrast=0.35, rough=0.35)
+_mat('dyn_coil', None, 'hessian_230', 10.0, target=(0.16, 0.1, 0.05), contrast=0.5, rough=0.6)   # field coils: cotton tape over the copper, varnished
+_mat('dyn_brass', None, 'green_metal_rust', 3.0, metal=1.0, target=(0.35, 0.26, 0.12), contrast=0.4, rough=0.35)
+_mat('dyn_carbon', None, 'rock_boulder_dry', 8.0, target=(0.03, 0.03, 0.03), contrast=0.4, rough=0.6)
+_mat('slate', None, 'rock_face_03', 4.0, target=(0.05, 0.055, 0.06), contrast=0.4, rough=0.5)
+
+def dynamo():
+  """a belt-driven direct-current dynamo (original design) on a cast bedplate: a round iron yoke with two field poles
+  cast into it, a wound field coil on each, a drum armature on a steel shaft between them in two pedestal bearings,
+  the copper commutator with a carbon brush either side on insulated spindles, a flat-belt pulley on the other end,
+  and a slate terminal board. The armature, commutator and pulley turn together"""
+  zc, ra, la = F['axis_z'], F['arm_r'], F['arm_l']; Ro, Ri, Ly = F['yoke_ro'], F['yoke_ri'], F['yoke_l']; g = F['gap_m']; rs = F['shaft_r']
+  panel(V3((0, 0.02, 0.04)), (0.8, 1.34, 0.08), 'dyn_bed', bevel=0.06)   # bedplate (a cored box casting: RHO is a hollow casting's)
+  yk = annulus(V3((0, 0, zc)), Ri, Ro, Ly, 'dyn_iron', seg=64)
+  rp = ra + g   # pole face
+  for sz in (-1, 1):
+    z0, z1 = (zc + rp, zc + Ri + 0.025) if sz > 0 else (zc - Ri - 0.025, zc - rp)
+    _cut(yk, prism([(-0.08, -Ly / 2 + 0.02), (0.08, -Ly / 2 + 0.02), (0.08, Ly / 2 - 0.02), (-0.08, Ly / 2 - 0.02)], z0, z1), op='UNION')
+    cz0, cz1 = (zc + rp + 0.025, zc + rp + 0.11) if sz > 0 else (zc - rp - 0.11, zc - rp - 0.025)
+    co = panel(V3((0, 0, (cz0 + cz1) / 2)), (0.25, Ly - 0.04 + 0.09, cz1 - cz0), 'dyn_coil', bevel=0.15)
+    _cut(co, prism([(-0.083, -Ly / 2 + 0.017), (0.083, -Ly / 2 + 0.017), (0.083, Ly / 2 - 0.017), (-0.083, Ly / 2 - 0.017)], cz0 - 0.01, cz1 + 0.01))
+  for yf in (-0.11, 0.11): panel(V3((0, yf, (0.083 + zc - Ro - 0.003) / 2)), (0.4, 0.09, zc - Ro - 0.003 - 0.083), 'dyn_iron', bevel=0.1)   # feet
+  # pedestals (bored for the shaft), wide at the top for the brush spindles on the commutator side
+  yb0, yb1 = F['ped_y']
+  for yb, w_ in ((yb0, 0.3), (yb1, 0.18)):
+    bore(panel(V3((0, yb, (0.083 + zc + 0.075) / 2)), (w_, 0.1, zc + 0.075 - 0.083), 'dyn_iron', bevel=0.08), (0, yb - 0.1, zc), (0, yb + 0.1, zc), rs + 0.003)
+  # the turning parts: shaft, armature core with end windings, commutator, pulley
+  y_s0, y_s1 = yb0 - 0.09, F['pulley_y'] + F['pulley_t'] / 2 + 0.015
+  bar(V3((0, y_s0, zc)), V3((0, y_s1, zc)), rs, 'dyn_steel', sides=16)
+  disc(V3((0, 0, zc)), ra, la, 'dyn_lam', seg=48, axis='y', hole=rs + 0.0015)
+  for sy in (-1, 1): annulus(V3((0, sy * (la / 2 + 0.025), zc)), rs + 0.025, ra - 0.012, 0.04, 'dyn_copper', seg=40)
+  yc = F['comm_y']; rc_ = F['comm_r']; disc(V3((0, yc, zc)), rc_, 0.08, 'dyn_copper', seg=40, axis='y', hole=rs + 0.0015)
+  disc(V3((0, F['pulley_y'], zc)), F['pulley_r'], F['pulley_t'], 'dyn_iron', seg=48, axis='y', hole=rs + 0.0015)
+  # brushes: a carbon block either side of the commutator, each on an insulated spindle from the pedestal
+  for sx in (-1, 1):
+    panel(V3((sx * (rc_ + 0.003 + 0.015), yc, zc)), (0.03, 0.04, 0.03), 'dyn_carbon', bevel=0.1)
+    xsp = sx * (rc_ + 0.033 + 0.003 + 0.012)
+    bar(V3((xsp, yc - 0.03, zc)), V3((xsp, yb0 + 0.05 + 0.003, zc)), 0.012, 'dyn_brass', sides=10)
+  # terminal board on an iron standard
+  panel(V3((0.33, -0.2, (0.083 + 0.4) / 2)), (0.06, 0.06, 0.4 - 0.083), 'dyn_iron', bevel=0.1)
+  panel(V3((0.33, -0.2, 0.403 + 0.08)), (0.03, 0.24, 0.16), 'slate', bevel=0.1)
+  for yt in (-0.27, -0.13): bar(V3((0.348, yt, 0.49)), V3((0.39, yt, 0.49)), 0.012, 'dyn_brass', sides=10)
+  mover('armature', 'rotate', (0, 1, 0), V3((0, 0, zc)), [cyl_r(V3((0, -la / 2 - 0.05, zc)), V3((0, la / 2 + 0.05, zc)), ra + 0.003), cyl_r(V3((0, y_s0 - 0.01, zc)), V3((0, y_s1 + 0.01, zc)), rs + 0.002),
+        cyl_r(V3((0, yc - 0.045, zc)), V3((0, yc + 0.045, zc)), rc_ + 0.002), cyl_r(V3((0, F['pulley_y'] - F['pulley_t'] / 2 - 0.005, zc)), V3((0, F['pulley_y'] + F['pulley_t'] / 2 + 0.005, zc)), F['pulley_r'] + 0.004)],
+        'drive', reach_from='tend', journal_r=rs, range_deg=[0, 360], whole=True)
+  feat('terminals', 'control', V3((0.39, -0.2, 0.49)), reach_from='tend', tags=['terminals'], does='the mains leave here: positive and negative')
+  feat('brushes', 'control', V3((rc_ + 0.02, yc, zc)), reach_from='tend', tags=['brushes'], does='set the brushes on the commutator; trim and change worn carbons')
+  feat('pulley', 'control', V3((0, F['pulley_y'], zc + F['pulley_r'])), reach_from='tend', tags=['pulley'], does='the belt from the engine drives it here')
+  feat('oil_cup', 'control', V3((0, yb1, zc + 0.075)), reach_from='tend', tags=['oil'], does='oil the shaft bearings')
+  USE.append(('tend', 0.6, 0.2, 0.0))
+  print('WORKS_DYNAMO armature %.2f x %.2f m, gap %.0f mm, pulley %.2f m, axis %.2f m' % (2 * ra, la, g * 1000, 2 * F['pulley_r'], zc))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -2210,7 +2268,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -2218,7 +2276,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
+       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

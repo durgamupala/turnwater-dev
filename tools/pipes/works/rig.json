@@ -748,6 +748,26 @@
      "reverse_of": "bar_gate"
     }
    ]
+  },
+  "dynamo": {
+   "clips": [
+    {
+     "name": "run",
+     "loop": true,
+     "keys": {
+      "armature": [
+       [
+        0,
+        0
+       ],
+       [
+        0.5,
+        360
+       ]
+      ]
+     }
+    }
+   ]
   }
  }
 }

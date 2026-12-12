@@ -391,5 +391,21 @@
   "chest_m": 1.2,
   "min_log_d_m": 0.15,
   "min_log_note": "ESTIMATE: poles under ~15 cm are cut through with a bronze or iron axe in a few minutes; palisade logs found in excavations are mostly 15-30 cm"
+ },
+ "dynamo": {
+  "iron_len_m": 1.2,
+  "mu_r": 2000.0,
+  "pole_arc": 0.7,
+  "end_turn_m": 0.25,
+  "brush_drop_v": 2.0,
+  "mech_loss_share": 0.03,
+  "min_gap_b": 0.55,
+  "j_max_a_mm2": 5.0,
+  "rim_max_ms": 30.0,
+  "belt_max_ms": 25.0,
+  "belt_mu": 0.3,
+  "belt_allow_n_mm2": 2.0,
+  "shaft_tau_pa": 40000000.0,
+  "note": "ESTIMATES from period practice: carbon brush drop ~1 V per brush; armature copper 3-5 A/mm2; bound drum armatures held to ~25-30 m/s; leather belts ~2 N/mm2 working, mu 0.3, under 25 m/s; mild steel shafts 40 MPa working torsion"
  }
 }

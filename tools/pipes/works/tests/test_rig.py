@@ -24,7 +24,7 @@ REPO = os.path.dirname(os.path.dirname(PIPES)); sys.path.insert(0, WORKS)
 import rig_math as RM
 ALL = ['era2_kick_wheel', 'era2_wattle_fence', 'era2_well_windlass', 'era3_forge_bellows', 'era4_post_mill',
        'era4_treadwheel_crane', 'era4_water_mill', 'era5_lift_pump', 'era4_steam_engine',
-       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill', 'era4_canal_lock', 'era4_brick_kiln', 'era5_street_lamp', 'era4_hand_press', 'era3_bloomery', 'era2_palisade']
+       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill', 'era4_canal_lock', 'era4_brick_kiln', 'era5_street_lamp', 'era4_hand_press', 'era3_bloomery', 'era2_palisade', 'era5_dynamo']
 MACHINES = [m for m in os.environ.get('TEST_MACHINES', ','.join(ALL)).split(',') if m]
 RES = os.environ.get('TEST_RES', '256'); JOBS = int(os.environ.get('TEST_JOBS', '2'))
 OUT = os.environ.get('TEST_OUT') or tempfile.mkdtemp(prefix='works_rig_'); os.makedirs(OUT, exist_ok=True)
@@ -405,6 +405,17 @@ class BrokenOnPurpose(unittest.TestCase):
                      ({'log_r': 0.012}, 'crowd'), ({'bar_b': 0.08, 'bar_h': 0.1}, 'snaps the drawbar'), ({'gate_w': 1.2}, 'cart'), ({'leaf_kg': 450}, 'too heavy'),
                      ({'walk_z': 0.8}, 'cannot see'), ({'walk_z': 1.6}, 'exposed')):
       with self.subTest(fault=kw): self.assertTrue(any(says in i for i in self.pal(**kw)), (kw, self.pal(**kw)))
+  # belt-driven dynamo: planted faults (plain Python)
+  def dyn(self, sp_kw=None, **kw):
+    import function as FN
+    sp = dict(load(os.path.join(WORKS, 'specs', 'era5_dynamo.json'))['fit'], **(sp_kw or {}))
+    m = dict({'arm_r': 0.14, 'arm_l': 0.3, 'gap': 0.006, 'pulley_r': 0.12, 'shaft_r': 0.025, 'rotor_kg': 150.0}, **kw); return FN.dynamo(m, sp)[1]
+  def test_dynamo_as_built_passes(self):
+    self.assertEqual(self.dyn(), [])
+  def test_dynamo_planted_faults(self):
+    for sk, kw, says in (({'field_a': 0.8}, {}, 'too weak'), ({'rpm': 800}, {}, 'short of'), ({'conductor_mm2': 3.0}, {}, 'overheats'), ({'rpm': 2400}, {'arm_r': 0.2}, 'burst'),
+                         ({}, {'pulley_r': 0.3}, 'flaps'), ({'belt_w_mm': 40}, {}, 'leather allows'), ({}, {'shaft_r': 0.006}, 'twists'), ({}, {'gap': 0.03}, 'too weak')):
+      with self.subTest(fault=(sk, kw)): self.assertTrue(any(says in i for i in self.dyn(sk, **kw)), (sk, kw, self.dyn(sk, **kw)))
   def test_hand_drill_spindle_too_short_for_two_hands(self):   # the works check, no Blender: a 28 cm stalk
     import function as FN
     sp = load(os.path.join(WORKS, 'specs', 'era1_hand_drill.json'))['fit']; hw = sp['hand_w']
