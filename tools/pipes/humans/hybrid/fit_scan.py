@@ -150,6 +150,15 @@ if 'Head' in names:
 # landmark-to-landmark field. Env LM_PY (python with mediapipe) + LM_MODEL (face_landmarker.task); else skipped.
 LM_PY, LM_MODEL = os.environ.get('LM_PY'), os.environ.get('LM_MODEL')
 def lm_pass(tag):
+  """landmarks from the fitted head's view; if a face is missed (humans3d: Ama's fitted head looked down, so the camera
+  saw the top of her head), retry with the camera levelled and pitched up/down"""
+  for mode in (0, 'level', -25, 25, -45):
+    r = _lm_once(tag, mode)
+    if r is not None:
+      if mode != 0: print('FACE_LM_VIEW', tag, mode, flush=True)
+      rep.setdefault('face_lm_view', {})[tag] = mode; return r
+  return None
+def _lm_once(tag, mode):
   """render scan + body face with one camera, landmarks on both, cast to 3D -> (S3, B3) or None"""
   import subprocess
   polys = [list(p.vertices) for p in body.data.polygons]; bvb = BVHTree.FromPolygons([Vector(p) for p in P], polys)
@@ -157,6 +166,9 @@ def lm_pass(tag):
   hb_ = arm.pose.bones['Head']; Rh = np.array((arm.matrix_world @ hb_.matrix).to_3x3().normalized() @ hb_.bone.matrix_local.to_3x3().inverted())
   Rl = Rt if 'face_lock' in rep else np.eye(3)
   fwd = Rl @ Rh @ np.array([0, -1.0, 0]); up = Rl @ Rh @ np.array([0, 0, 1.0])   # the body faces -Y at rest
+  fwd /= np.linalg.norm(fwd); up = up - fwd * up.dot(fwd); up /= np.linalg.norm(up); rt = np.cross(up, fwd)
+  if mode == 'level': fwd = np.array([fwd[0], fwd[1], 0.0]); up = np.array([0, 0, 1.0])
+  elif mode: a_ = math.radians(mode); fwd, up = math.cos(a_) * fwd + math.sin(a_) * up, math.cos(a_) * up - math.sin(a_) * fwd
   fwd /= np.linalg.norm(fwd); up = up - fwd * up.dot(fwd); up /= np.linalg.norm(up); rt = np.cross(up, fwd)
   fc = P[face_v].mean(0); SZ, PX = 0.30, 512
   fo = bpy.data.objects.new('face_tmp', body.data.copy()); fo.data.vertices.foreach_set('co', P.ravel()); fo.data.update()

@@ -21,7 +21,7 @@ fi
 POSE_MODEL=$W/mpm/pose_landmarker_full.task
 [ -f $POSE_MODEL ] || curl -sSLo $POSE_MODEL https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task || echo "POSE model failed"
 # Blender's own Python needs Pillow (hair/cards.py, groom.py, mh_rig.py; humans3c: ModuleNotFoundError PIL on the pod)
-$BL -b --python-expr "import PIL" >/dev/null 2>&1 || { BPY=$(ls -d $(dirname $BL)/*/python/bin/python3* 2>/dev/null | head -1); [ -n "$BPY" ] && { $BPY -m ensurepip -q >/dev/null 2>&1; $BPY -m pip install -q pillow >/dev/null 2>&1; }; $BL -b --python-expr "import PIL" >/dev/null 2>&1 && echo "BLENDER_PIL installed" || echo "BLENDER_PIL missing"; }
+$BL -b --python-exit-code 1 --python-expr "import PIL" >/dev/null 2>&1 || { BPY=$(ls -d $(dirname $BL)/*/python/bin/python3* 2>/dev/null | head -1); [ -n "$BPY" ] && { $BPY -m ensurepip -q >/dev/null 2>&1; $BPY -m pip install -q pillow >/dev/null 2>&1; }; $BL -b --python-exit-code 1 --python-expr "import PIL" >/dev/null 2>&1 && echo "BLENDER_PIL installed" || echo "BLENDER_PIL missing"; }
 export LM_PY=$LMV/bin/python LM_MODEL
 python3 - $H/hybrid/cast.json "$ONLY" > $R/cast.txt <<'PY'
 import json, sys
@@ -98,7 +98,7 @@ PY
 python3 $Q/photo_ref.py $R/photo_items_head.json $R/photo_head || true
 # visual defects (VLM checklist: hands, faces, helmet hair, floating bits...) on the head shots and field shots
 while read id scan g age h af as ca mu we ur; do d=$R/$id
-  fs=$(ls $d/head_B.png $d/head_D.png $d/field_B.png $d/field_D.png 2>/dev/null)
+  fs=$(ls $d/head_B.png $d/head_D.png $d/field_B.png $d/field_D.png 2>/dev/null || true)
   [ -n "$fs" ] && { python3 $Q/defects.py $d/defects.json person "$(python3 -c "import json;print([c for c in json.load(open('$H/hybrid/cast.json'))['cast'] if c['id']=='$id'][0]['hair']['hair_query'])")" $fs 2>&1 | grep -E '^DEFECT|Error' | cut -c1-250 || true; }
 done < $R/cast.txt
 python3 - $H/hybrid/cast.json $R "$ONLY" > $R/photo_items.json <<'PY'
