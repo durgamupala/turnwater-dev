@@ -142,7 +142,8 @@
     "staircase",
     "street",
     "fixture"
-   ]
+   ],
+   "control": "desk_lamp_arm_01"
   },
   {
    "id": "dining_table",
@@ -212,7 +213,8 @@
    "use": [
     "switch",
     "watch"
-   ]
+   ],
+   "control": "Television_01"
   },
   {
    "id": "coffee_machine",
@@ -482,7 +484,8 @@
    "use": [
     "lie",
     "sit"
-   ]
+   ],
+   "control": "old_bed_frame"
   },
   {
    "id": "bed_single",
@@ -588,7 +591,8 @@
    "use": [
     "place",
     "open"
-   ]
+   ],
+   "control": "ClassicNightstand_01"
   },
   {
    "id": "desk",
@@ -609,7 +613,8 @@
    "use": [
     "place",
     "work"
-   ]
+   ],
+   "control": "metal_office_desk"
   },
   {
    "id": "shelves",
@@ -630,7 +635,8 @@
    "use": [
     "place",
     "store"
-   ]
+   ],
+   "control": "Shelf_01"
   },
   {
    "id": "office_chair",
@@ -693,7 +699,8 @@
    "place": "floor",
    "use": [
     "sit"
-   ]
+   ],
+   "control": "painted_wooden_bench"
   },
   {
    "id": "cupboard",
@@ -710,7 +717,8 @@
    ],
    "density": 650,
    "room": "modern",
-   "place": "floor"
+   "place": "floor",
+   "control": "painted_wooden_cabinet"
   },
   {
    "id": "filing_cabinet",
@@ -744,7 +752,8 @@
    ],
    "density": 650,
    "room": "modern",
-   "place": "floor"
+   "place": "floor",
+   "control": "dining_table"
   },
   {
    "id": "straw_bed",
@@ -778,7 +787,8 @@
    ],
    "density": 650,
    "room": "hut",
-   "place": "floor"
+   "place": "floor",
+   "control": "ceramic_pot"
   },
   {
    "id": "fireplace",
@@ -863,7 +873,8 @@
    ],
    "density": 650,
    "room": "modern",
-   "place": "floor"
+   "place": "floor",
+   "control": "ArmChair_01"
   },
   {
    "id": "chest_of_drawers",
@@ -880,7 +891,8 @@
    ],
    "density": 650,
    "room": "modern",
-   "place": "floor"
+   "place": "floor",
+   "control": "drawer_cabinet"
   },
   {
    "id": "coat_stand",
@@ -931,7 +943,8 @@
    ],
    "density": 650,
    "room": "modern",
-   "place": "floor"
+   "place": "floor",
+   "control": "bar_chair_round_01"
   },
   {
    "id": "butter_churn",
@@ -999,7 +1012,8 @@
    ],
    "density": 650,
    "room": "modern",
-   "place": "floor"
+   "place": "floor",
+   "control": "CoffeeTable_01"
   },
   {
    "id": "tv_unit",
@@ -1068,7 +1082,8 @@
    "density": 650,
    "room": "modern",
    "place": "wall",
-   "world_kind": "wall"
+   "world_kind": "wall",
+   "control": "hanging_picture_frame_01"
   },
   {
    "id": "wall_mirror",
@@ -1086,7 +1101,8 @@
    "density": 650,
    "room": "modern",
    "place": "wall",
-   "world_kind": "wall"
+   "world_kind": "wall",
+   "control": "ornate_mirror_01"
   },
   {
    "id": "low_table",
@@ -1188,7 +1204,8 @@
    ],
    "density": 650,
    "room": "hut",
-   "place": "table"
+   "place": "table",
+   "control": "brass_diya_lantern"
   },
   {
    "id": "washstand",
@@ -1569,7 +1586,8 @@
     "eat",
     "place"
    ],
-   "world_kind": "item"
+   "world_kind": "item",
+   "control": "carved_wooden_plate"
   }
  ]
 }

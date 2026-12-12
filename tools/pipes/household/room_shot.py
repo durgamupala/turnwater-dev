@@ -186,7 +186,7 @@ if ROOM == 'hut':   # era I: an ember glow low in the room's middle-left (the he
   fl = bpy.data.objects.new('hearth_glow', bpy.data.lights.new('hearth_glow', 'POINT')); sc.collection.objects.link(fl); fl.data.energy = float(os.environ.get('HEARTH_W', '25')); fl.data.color = (1.0, 0.55, 0.25); fl.data.shadow_soft_size = 0.35; fl.location = (-0.9, -1.4, 0.25)
 
 # ---- camera: a person standing (modern) or crouching (hut), three-quarter from the front
-cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = float(os.environ.get('LENS', '35'))
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = float(os.environ.get('LENS', '50'))
 c = Vector((0, 0, table_top + dims.z / 2)); az = math.radians(float(os.environ.get('VIEW_AZ', '32')))
 size = max(dims.x, dims.z, dims.y * 0.8); fov = 2 * math.atan(18 / cam.data.lens)
 dist = max(float(os.environ.get('MIN_DIST', '0')) or (0.3 if size < 0.4 else 0.6), size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', '0.42' if PLACE == 'table' else '0.72' if PLACE == 'wall' else '0.55')))   # tall things against a wall are photographed filling the frame
@@ -223,7 +223,7 @@ if float(os.environ.get('CAMERA_POST', '1')) > 0:
   awb = float(os.environ.get('AWB', '0.6'))   # camera auto white balance (partial grey world): hh3 hut shots of the REAL bowl scan were saturation z +3.1 vs photos (warm room cast)
   if awb > 0:
     m_ = a_[..., :3].reshape(-1, 3).mean(0); a_[..., :3] *= ((m_.mean() / np.maximum(m_, 1e-4)) ** awb)[None, None, :]; a_[..., :3] = np.clip(a_[..., :3], 0, 1)
-  warm = float(os.environ.get('WARM', '0'))   # camera 'daylight/auto' WB keeps homes a little warm; grey-world alone left walls blue-grey (hh8b)
+  warm = float(os.environ.get('WARM', '0.06'))   # camera 'daylight/auto' WB keeps homes a little warm; grey-world alone left walls blue-grey (hh8b)
   if warm: a_[..., 0] *= 1 + warm; a_[..., 2] *= 1 - warm; a_[..., :3] = np.clip(a_[..., :3], 0, 1)
   a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ.get('CAMERA_POST', '1')))[::-1]
   im_.pixels[:] = a_.ravel(); im_.filepath_raw = OUT; im_.file_format = 'PNG'; im_.save()
