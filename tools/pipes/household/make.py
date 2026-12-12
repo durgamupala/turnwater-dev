@@ -2355,14 +2355,15 @@ def _deoverlap(min_area=0.0004, step=0.002):
       u, v = [k for k in range(3) if k != ax]
       bb = (min(q[u] for q in vs), min(q[v] for q in vs), max(q[u] for q in vs), max(q[v] for q in vs))
       area = (bb[2] - bb[0]) * (bb[3] - bb[1])
-      buckets.setdefault((ax, 1 if n[ax] > 0 else -1, round(c * 1000)), []).append((o, p_.index, bb, area, ax, n[ax]))
+      buckets.setdefault((ax, 1 if n[ax] > 0 else -1, math.floor(c * 1000)), []).append((o, p_.index, bb, area, ax, n[ax], c))
   ext = {o.name: [max((o.matrix_world @ v.co)[k] for v in o.data.vertices) - min((o.matrix_world @ v.co)[k] for v in o.data.vertices) for k in range(3)] for o in obs}   # never push through a thin part (cloth, paper, labels)
   moved = {}
+  pairs = []   # faces under 1 mm apart, also across a mm-bin edge (12 Dec, buildings: cradle planks 0.6 mm apart sat in two
+  # bins at the origin and in one bin at room coordinates, so the item passed here and z-fought in the house)
   for key, L in buckets.items():
-    if len(L) < 2: continue
-    for i in range(len(L)):
-      for j in range(i + 1, len(L)):
-        a, b = L[i], L[j]
+    N = buckets.get((key[0], key[1], key[2] + 1), [])
+    pairs += [(L[i], L[j]) for i in range(len(L)) for j in range(i + 1, len(L))] + [(a, b) for a in L for b in N if abs(a[6] - b[6]) < 0.001]
+  for a, b in pairs:
         if a[0] is b[0] and a[1] == b[1]: continue
         ou = min(a[2][2], b[2][2]) - max(a[2][0], b[2][0]); ov = min(a[2][3], b[2][3]) - max(a[2][1], b[2][1])
         if ou > 1e-3 and ov > 1e-3 and ou * ov > min_area:
@@ -2372,7 +2373,7 @@ def _deoverlap(min_area=0.0004, step=0.002):
   for (on, pi), s_ in moved.items(): per.setdefault(on, []).append(s_)
   for on, L in per.items():
     o = sc.objects[on]; mwi = o.matrix_world.inverted(); r3i = mwi.to_3x3(); done = set()
-    for (_, pi, _bb, _a, ax, nx) in L:
+    for (_, pi, _bb, _a, ax, nx, _c) in L:
       d = [0.0, 0.0, 0.0]; d[ax] = -step * (1 if nx > 0 else -1); dl = r3i @ Vector(d)
       for vi in o.data.polygons[pi].vertices:
         if (vi, ax) in done: continue
