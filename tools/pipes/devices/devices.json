@@ -668,7 +668,7 @@
    "recipe": "rawhide_rattle",
    "name": "rawhide rattle with river pebbles",
    "era": "I",
-   "photo_query": "rawhide rattle wooden handle | native rawhide rattle | rawhide gourd rattle",
+   "photo_query": "rawhide rattle wooden handle | native rawhide rattle | rawhide gourd rattle | oi:Maraca",
    "not": [
     "a plastic maraca",
     "a baby rattle",
@@ -821,7 +821,7 @@
    "recipe": "desk_telephone",
    "name": "rotary desk telephone",
    "era": "V",
-   "photo_query": "black rotary telephone | vintage rotary dial phone | old desk telephone | oi:Corded phone",
+   "photo_query": "black rotary telephone | vintage rotary dial phone | old desk telephone | oi:Corded phone | oi:Telephone",
    "not": [
     "a mobile phone",
     "a payphone",

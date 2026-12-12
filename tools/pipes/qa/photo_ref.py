@@ -79,6 +79,7 @@ def commons(q, n):
 def _commons1(q, n):
   # fewer than 8 hits: retry with the query shortened from the front ("replica prehistoric wooden wheel" ->
   # "prehistoric wooden wheel" -> "wooden wheel"), so every pipeline gets a reference set
+  if q.startswith(('oi:', 'nasa:')): return _commons(q, n)   # source-tagged alternatives are never shortened into a Commons search
   words = q.split(); best = []
   for k in range(0, max(1, len(words) - 1)):
     r = _commons(' '.join(words[k:]), n)
@@ -137,6 +138,14 @@ def _oi_index():
       x0, x1, y0, y1 = map(float, c[4:8]); a = (x1 - x0) * (y1 - y0)
       if not 0.08 <= a <= 0.75: continue   # big in the frame, with some of its room around it (full-frame boxes were close-up interiors)
       idx.setdefault(c[2], []).append((a, split, c[0], (x0, y0, x1, y1)))
+  # validation+test hold 1-4 usable boxes for most hand tools (hammer 1, wrench 4, drill 3, screwdriver 1): add the
+  # train split, pre-filtered by the same rules (whole, not group/depiction/inside, area 0.08-0.75), 40 largest per
+  # class, built once from oidv6-train-annotations-bbox.csv into oi_train_boxes.csv (1.4 MB, devices 12 Dec)
+  extra = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'oi_train_boxes.csv')
+  if os.path.exists(extra):
+    for line in open(extra).read().splitlines()[1:]:
+      c = line.split(',')
+      if len(c) == 7: idx.setdefault(c[0], []).append((float(c[2]), 'train', c[1], (float(c[3]), float(c[5]), float(c[4]), float(c[6]))))
   for v in idx.values(): v.sort(reverse=True)
   _OI['names'] = names; _OI['idx'] = idx; return _OI
 def _cached_text(url, nm):
@@ -151,7 +160,44 @@ def _openimages(cls, n):
   for a, split, iid, b in oi['idx'].get(mid, [])[:2 * n]:
     out.append(('OI %s %s' % (cls, iid), 'https://open-images-dataset.s3.amazonaws.com/%s/%s.jpg#crop=%.4f,%.4f,%.4f,%.4f' % ((split, iid) + b)))
   return out[:2 * n]
+def _nasa(q, n):
+  """NASA Image and Video Library (images-api.nasa.gov, public domain): spacecraft and telescope photographs of
+  real moons, planets, comets, nebulae and spacecraft, which Open Images has no class for (12 Dec: Commons and
+  Openverse refuse the pods). 'nasa:<search words>' alternative in a photo query; the medium-size rendition."""
+  u = 'https://images-api.nasa.gov/search?' + urllib.parse.urlencode({'q': q, 'media_type': 'image', 'page_size': min(100, n * 3)})
+  nm = 'nasa_' + hashlib.sha1(u.encode()).hexdigest() + '.json'; qc = _shared(nm)
+  if qc: d = json.load(open(qc))
+  else: qc = os.path.join(CACHE, nm); d = json.loads(_get_plain(u)); json.dump(d, open(qc, 'w'))
+  _keep(nm, qc)
+  out = []
+  for it in d.get('collection', {}).get('items', []):
+    href = next((l.get('href') for l in it.get('links', []) if l.get('render') == 'image' and l.get('href')), None)
+    meta = (it.get('data') or [{}])[0]
+    if href: out.append(('NASA ' + (meta.get('title') or meta.get('nasa_id', ''))[:80], href.replace('~thumb.', '~medium.').replace(' ', '%20')))
+  return out[:2 * n]
+_OIL = {}
+def _openimages_label(lab, n):
+  """'oil:<label>': WHOLE Open Images photos with a human-verified image-level label (validation + test). Boxes can't
+  give rooms (no 'living room' box class; inside-of boxes are excluded), but image labels have Living room, Kitchen,
+  Bedroom, Bathroom, Classroom, Hospital, Hut, Cottage... (buildings thread 12 Dec, interiors)."""
+  if not _OIL:
+    base = 'https://storage.googleapis.com/openimages/v7/'
+    _OIL['names'] = {}
+    for line in _cached_text(base + 'oidv7-class-descriptions.csv', 'oi_classes_all.csv').splitlines():
+      mid, _, nm = line.partition(','); _OIL['names'][nm.strip().strip('"').lower()] = mid
+    _OIL['idx'] = {}
+    for split, f in (('validation', 'oidv7-val-annotations-human-imagelabels.csv'), ('test', 'oidv7-test-annotations-human-imagelabels.csv')):
+      for line in _cached_text(base + f, 'oil_' + split + '.csv').splitlines()[1:]:
+        c = line.split(',')
+        if len(c) >= 4 and c[3] not in ('0', '0.0'): _OIL['idx'].setdefault(c[2], []).append((split, c[0]))
+  mid = _OIL['names'].get(lab.strip().lower())
+  if not mid: print('OIL_NO_LABEL', lab, flush=True); return []
+  return [('OIL %s %s' % (lab, iid), 'https://open-images-dataset.s3.amazonaws.com/%s/%s.jpg' % (split, iid)) for split, iid in _OIL['idx'].get(mid, [])[:2 * n]]
 def _commons(q, n):
+  if q.startswith('oil:'): return _openimages_label(q[4:], n)
+  if q.startswith('nasa:'):
+    try: return _nasa(q[5:], n)
+    except Exception as e: print('NASA_FAIL', q[:40], type(e).__name__, str(e)[:60], flush=True); return []
   # 'oi:<Open Images class>' alternatives in a photo query: crops of that class from Open Images (S3, no rate limit)
   if q.startswith('oi:'): return _openimages(q[3:], n)
   if os.environ.get('REF_SOURCE') == 'openimages': return []   # Commons/Openverse rate-limit the pods: Open Images alternatives only
