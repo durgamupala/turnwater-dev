@@ -46,6 +46,8 @@ while true; do
     if [ -d $d/.git ]; then ( cd $d && git fetch -q --depth 1 origin $b && git reset -q --hard FETCH_HEAD ); else git clone -q --depth 1 -b $b https://github.com/durgamupala/turnwater-dev $d || rm -rf $d; fi   # missing branch: skip it this pass
     [ -f $d/tools/pipes/pod/queue.d/$sl.txt ] && sed "s#^\([^:#][^:]*\): #$sl.\1: cd $d \&\& export SRC=$d \&\& #" $d/tools/pipes/pod/queue.d/$sl.txt >> $W/queue.all
   done
+  # static lint of every checkout (warn only, logged with the results): swallowed code, unclosed heredocs, '| cut || FAIL'
+  for d in $W/src $W/br/*; do [ -f $d/tools/pipes/qa/lint_pipes.py ] && (cd $d && python3 tools/pipes/qa/lint_pipes.py > $W/job-lint-$(basename $d).log 2>&1) || true; done   # pushed with the job logs
   # fair share (11 Dec: main-queue lines kept jumping ahead of every branch queue): drop done lines, then interleave
   # the main queue and each branch queue round-robin, so every thread's next job is near the front
   # the loop runs ONE job then re-reads, so the queue that starts the list must rotate (22:10: with main always first,

@@ -183,7 +183,7 @@ for g_ in $R/props/*/c*/fit/*_bl.glb; do
   [ -f "$g_" ] || continue; id_=$(basename "$g_" _bl.glb)
   wk=$(python3 -c "import json,sys;its={i['id']:i for i in json.load(open(sys.argv[1]))['props']};print(its.get(sys.argv[2],{}).get('fit',{}).get('world_kind','item'))" $R/items.json $id_)
   BLENDER_CMD=$BL timeout 1800 $BL -b -P $Q/world_rules.py -- $(dirname "$g_")/world.json "$g_" $wk > $(dirname "$g_")/world.log 2>&1 || true
-  grep -h '^WORLD_RULES' $(dirname "$g_")/world.log | cut -c1-220 || echo "WORLD_RULES ERROR $g_"
+  grep -h '^WORLD_RULES' $(dirname "$g_")/world.log | cut -c1-220; [ "${PIPESTATUS[0]}" = 0 ] || echo "WORLD_RULES ERROR $g_"
 done
 # verdict per item: best candidate that passes the fit, the fidelity check and the photo bar (and whose control passes).
 # Crafted candidates (c >= 5) are built from the engine geometry itself, so their design check is the fit gate, not CLIP

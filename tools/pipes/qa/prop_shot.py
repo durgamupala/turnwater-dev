@@ -496,7 +496,7 @@ if os.environ.get('GAP') and not STUDIO:
       cv_ = cam.location - o2_; cv_.z = 0; cv_.normalize()   # an open scan shell is invisible from behind: turn each face partly to the lens
       want_ = (A_ * (-sgn_) * 0.6 + cv_ * 0.8).normalized(); yaw_ = math.atan2(want_.y, want_.x) - math.atan2(fn_.y, fn_.x)
       cl_.location = (-float(vs_[:, 0].mean()), -float(vs_[:, 1].mean()), 0); bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
-      cl_.rotation_mode = 'XYZ'; cl_.rotation_euler = (0, 0, yaw_); cl_.scale = (sc0_, sc0_, sc0_)   # glTF imports come in QUATERNION mode: euler alone did nothing; bpy.context.view_layer.update(); bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+      cl_.rotation_mode = 'XYZ'; cl_.rotation_euler = (0, 0, yaw_); cl_.scale = (sc0_, sc0_, sc0_); bpy.context.view_layer.update(); bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)   # glTF imports come in QUATERNION mode: euler alone did nothing (this apply had been swallowed by the comment: lint_pipes E1)
       vs_ = _np.array([tuple(v.co) for v in cl_.data.vertices], _np.float32); ta2_ = vs_[:, 0] * A_.x + vs_[:, 1] * A_.y
       face_ = float(ta2_.min()) if sgn_ > 0 else float(ta2_.max()); dd_ = float(ta2_.max() - ta2_.min())
       tw_ = ta2_ + (edge_ + sgn_ * 0.3 - face_); tb2_ = vs_[:, 0] * B_.x + vs_[:, 1] * B_.y; ld0_, ld1_ = sorted((edge_, t1_ if sgn_ > 0 else t0_))
