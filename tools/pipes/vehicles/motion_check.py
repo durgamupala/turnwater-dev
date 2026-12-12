@@ -27,7 +27,9 @@ def _at(t, ov):   # where the first overlapping face of t is (for the report)
   V, P = _VP[id(t)]; p = P[ov[0][0]]; c = sum((V[i] for i in p), _MV()) / len(p); return [round(c.x, 3), round(c.y, 3), round(c.z, 3)]
 def _mrun():
   bpy.context.view_layer.update()
-  mov_objs = {id(o) for m in MOVERS for o in m['objs']}
+  # a wheel's carried parts (a castering fork, a stub axle) steer and ride with it but don't roll (mover carries=)
+  def _all(m): return m['objs'] + m.get('carries', [])
+  mov_objs = {id(o) for m in MOVERS for o in _all(m)}
   # rigid surroundings: each non-moving part on its own (an attachment touching at rest is allowed to keep touching)
   stat = [o for o in parts if id(o) not in mov_objs and o.type == 'MESH' and len(o.data.polygons)]
   sb = {o.name: _bvh([o]) for o in stat}
@@ -36,12 +38,12 @@ def _mrun():
     if m['kind'] == 'door': continue   # doors carry their own hinge (pivot, axis) from the form
     X = _mn.array([(o.matrix_world @ v.co)[:] for o in m['objs'] for v in o.data.vertices]); m['centre'] = list((X.min(0) + X.max(0)) / 2)
     w_, V_ = _mn.linalg.eigh(_mn.cov((X - X.mean(0)).T)); m['axis'] = list(V_[:, 0]); m['R'] = float(max(X.max(0) - X.min(0)) / 2)
-  base = {m['name']: [mw.copy() for mw in (o.matrix_world for o in m['objs'])] for m in MOVERS}
+  base = {m['name']: [mw.copy() for mw in (o.matrix_world for o in _all(m))] for m in MOVERS}
   rest_touch = {}
   for m in MOVERS:
-    t_ = _bvh(m['objs']); rest_touch[m['name']] = {n for n, b in sb.items() if b is not None and t_.overlap(b)}
+    t_ = _bvh(_all(m)); rest_touch[m['name']] = {n for n, b in sb.items() if b is not None and t_.overlap(b)}
     for m2 in MOVERS:
-      if m2 is not m and t_.overlap(_bvh(m2['objs'])): rest_touch[m['name']].add('mover:' + m2['name'])
+      if m2 is not m and t_.overlap(_bvh(_all(m2))): rest_touch[m['name']].add('mover:' + m2['name'])
   faults = []; frames = FPS   # one second of driving
   for m in MOVERS:   # a shut panel touching what it was cut from has no gap: it could never open
     if m['kind'] == 'door':
@@ -55,7 +57,7 @@ def _mrun():
   for f in range(frames + 1):
     u = f / frames; poses = {}
     for m in MOVERS:
-      M_ = _MX.Identity(4)
+      M_ = _MX.Identity(4); Mc = _MX.Identity(4)   # Mc: the carried parts' pose (steer and bump, no roll)
       if m['kind'] == 'wheel': c = _MV(m['centre']); ax = _MV(m['axis']).normalized()
       if m['kind'] == 'door':
         p_ = _MV(m['pivot']); ang = _mm.radians(m['open_deg']) * _mm.sin(_mm.pi * u)   # shut -> open -> shut
@@ -66,12 +68,13 @@ def _mrun():
         M_ = _MX.Translation(c) @ _MX.Rotation(ang, 4, ax) @ _MX.Translation(-c)
         if m.get('steer_axis'):
           st = _mm.radians(STEER) * _mm.sin(2 * _mm.pi * u)   # lock to lock and back
-          M_ = _MX.Translation(c) @ _MX.Rotation(st, 4, _MV(m['steer_axis']).normalized()) @ _MX.Translation(-c) @ M_
-        if BUMP and m.get('suspended', True): M_ = _MX.Translation((0, 0, BUMP * _mm.sin(2 * _mm.pi * u * 2 + sum(map(ord, m['name'])) % 7))) @ M_
+          Mc = _MX.Translation(c) @ _MX.Rotation(st, 4, _MV(m['steer_axis']).normalized()) @ _MX.Translation(-c); M_ = Mc @ M_
+        if BUMP and m.get('suspended', True): Mb_ = _MX.Translation((0, 0, BUMP * _mm.sin(2 * _mm.pi * u * 2 + sum(map(ord, m['name'])) % 7))); M_ = Mb_ @ M_; Mc = Mb_ @ Mc
       for o, mw0 in zip(m['objs'], base[m['name']]): o.matrix_world = M_ @ mw0
+      for o, mw0 in zip(m.get('carries', []), base[m['name']][len(m['objs']):]): o.matrix_world = Mc @ mw0
       poses[m['name']] = M_
     bpy.context.view_layer.update()
-    mb = {m['name']: _bvh(m['objs']) for m in MOVERS}
+    mb = {m['name']: _bvh(_all(m)) for m in MOVERS}
     for m in MOVERS:
       t_ = mb[m['name']]
       for n, b in sb.items():
@@ -82,7 +85,7 @@ def _mrun():
         if m2 is m or 'mover:' + m2['name'] in rest_touch[m['name']]: continue
         if t_.overlap(mb[m2['name']]): faults.append({'frame': f, 'mover': m['name'], 'hits': 'mover:' + m2['name']})
   for m in MOVERS:   # back to the rest pose for the bake
-    for o, mw0 in zip(m['objs'], base[m['name']]): o.matrix_world = mw0
+    for o, mw0 in zip(_all(m), base[m['name']]): o.matrix_world = mw0
   bpy.context.view_layer.update()
   worst = {}
   for x in faults: worst.setdefault((x['mover'], x['hits']), []).append(x['frame'])
@@ -96,6 +99,11 @@ def _mrun():
   rep['issues'] = ['%s hits %s in %d of %d frames (first at frame %d)' % (x['mover'], x['hits'], x['n_frames'], frames + 1, x['frames'][0]) for x in rep['faults']]
   rep['verdict'] = 'FAIL' if rep['faults'] else 'PASS'
   _mj.dump(rep, open(OUT[:-4] + '.motion.json', 'w'), indent=1); print('MOTION', rep['verdict'], len(MOVERS), 'movers', '; '.join(rep['issues'][:4]))
+if os.path.exists(OUT[:-4] + '.motion.json'): os.remove(OUT[:-4] + '.motion.json')   # a report left from an earlier run must not be folded into this one
 if MOVERS: _mrun()
 # opening panels: every frame and in-between, alone / together / with the wheels at full lock and bump, shut gap, ground
 if os.environ.get('DOOR_FRAMES', '1') == '1': exec(open(os.path.join(os.path.dirname(VEH), 'door_frames.py')).read())
+# wheels as they sit at rest: on the ground, true, touching only their axle hardware, real steering and bump ranges
+exec(open(os.path.join(os.path.dirname(VEH), 'wheel_fit.py')).read())
+# seats: a seated adult fits at every seat point (wheels or not: boats, gliders, the jet's cabin)
+exec(open(os.path.join(os.path.dirname(VEH), 'seats.py')).read())

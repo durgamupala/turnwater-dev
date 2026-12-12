@@ -723,6 +723,9 @@ def skyplaza():
     sheet_grid([[ga_ + V3((0, 0, zd + 0.11)), ga_ + V3((0, 0, zd + 1.07))], [gb_ + V3((0, 0, zd + 0.11)), gb_ + V3((0, 0, zd + 1.07))]], gl, 0.012, 'gate_glass')
     rot_ = 90.0 if (V3((0, 0, 1)).cross(-gt_ * sy)).dot(n_in) > 0 else -90.0   # the sign that swings the leaf in
     mover('dock_gate_%s' % ('a' if sy > 0 else 'b'), n0_, kind='door', pivot=tuple(ax_ + V3((0, 0, zd))), axis=(0, 0, 1), open_deg=rot_)
+  # gate stop: a steel block on the deck at the meeting stiles, sky side, that both leaves shut against (door frame tests
+  # 12 Dec: pushed past shut, the leaves swung on out over the drop with nothing to meet; a gate at an edge stops at shut)
+  gs_ = gc_ - n_in * 0.04; panel(V3((gs_.x, gs_.y, zd + 0.065)), (0.03, 0.16, 0.13), frame, yaw=math.atan2(gt_.y, gt_.x) - math.pi / 2, bevel=0.3)
   panel(gc_ + n_in * 0.38 + V3((0, 0, zd - 0.02)), (0.5, gw, 0.03), lens, yaw=gate_a, bevel=0.2)
   feat('dock_gate', 'openable', gc_ + gt_ * hh_ + V3((0, 0, zd + 0.6)), hinge=[0, 0, 1], does='gate to the sky-tram dock: swings in when a cabin is coupled, closes itself')
   bo_ = gc_ + n_in * 0.48; USE.append(('board', bo_.x, bo_.y, zd))
