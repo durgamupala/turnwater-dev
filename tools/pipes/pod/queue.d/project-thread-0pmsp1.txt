@@ -1,2 +1,2 @@
 # electronics + tools pipeline (thread "Build electronics and tools pipeline"); run by the shared pod via pod/branches.txt
-dev1@p40: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev1
+dev1@p41: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev1
