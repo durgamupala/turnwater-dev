@@ -508,6 +508,15 @@
    ],
    "rough": 0.04,
    "ior": 1.5
+  },
+  "stainless_steel": {
+   "scan": "rusty_metal_02",
+   "albedo": "f0",
+   "dim": 0.9,
+   "contrast": 0.12,
+   "rough": 0.3,
+   "metal": 1.0,
+   "tile_m": 0.3
   }
  },
  "photo_query": {

@@ -273,6 +273,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: real-recording control below 50% (bar not valid) for ship bell, fridge hum, stone steps. Cause: refs picked by class + CLAP were off-topic (school/train bells, microwave and fridge-door clips, wood/carpet walks under a generic 'footsteps' class). Fix: cue.need_title = the title/tags must name the thing; widen not_title. A bar built from the wrong thing judges nothing: read the ref titles before trusting a control score.
 - Problem: music (78 rpm, radio) never got a real bar. Cause: every Commons download in the refs job failed and was logged as 'skip <id>' with an EMPTY message (audioread's NoBackendError has no text; error pages/429s and over-long file names). Fix: retry with backoff, check the reply is audio, hashed short cache names, log type(e).__name__ + message. Count skips in every job log: 367 silent skips looked like 'no recordings exist'.
 - Planted faults (sound, 12 Dec): no gate caught a mid-file dropout or a lone digital click. Added: loops fail a 5 ms hole > 50 dB under both neighbours (real loops measured <= 35); a click is judged against the cue's OWN real recordings (spike over the louder 10 ms side; real fire/rain crackle reach ~70x, so a fixed number either misses clicks in calm loops or fails every fire). tests.py plants both faults and the real-like look-alikes (cricket pauses, crackle) that must pass. Envelope-ripple and folded-block tests could NOT separate per-block filter artefacts from real sounds: catch those with the sheet + grep, not a gate.
+- Problem (sound, 12 Dec): a 75-min pod round never ran for 16 h: 3-6 h pods spend hours on other branches' long jobs and each new pod had to rebuild references (65 min) from scratch. Fix: cache what a job builds under /workspace/results (pushed every 5 min, small formats: Vorbis not flac, npz not npy) keyed on a hash of its inputs; restore from /workspace/out at start. Ask for a tagged line right after setup when a round is overdue. Save it PER UNIT as it finishes, not at the end of the job: on 12 Dec two pods each stopped half-way through refs (1.5 h, ~25 of 64 cues) and the end-of-job cache saved nothing. refs_pod.py now saves and reuses each cue (stamp = hash of that cue's entry), so the next pod only does what is left and editing one cue re-runs only it.
 
 - Problem: the spear-throw's distance filter drew thin vertical lines every 43 ms on the sheet. Cause: a time-varying low-pass done as lp() per 2048-sample block restarts the filter state at every block edge (a click per block). Fix: blend a few fixed low-passes run over the whole signal, weights from the control curve. Gate: look at the sheet; grep for per-block filter calls (sound/synth.py pour_water had the same per-1024-block filter; fixed 12 Dec with the same band blend). (era I sounds, 12 Dec)
 - Instrument cues take their pitch from the instrument's design (devices/acoustics.py: bone flute notes, frame drum f01), copied into cues.json `tuning`; tests.py checks synth.py and the cue agree and that the flute phrase lands within 30 cents of those notes. One source of truth per number (life lesson).
@@ -645,6 +646,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Bottom-hinged drop sides/tailgates: put the hinge line under the deck edge and outside the straps (here 12 mm out, 30 mm down). On the deck corner, the outer straps swing round into the board ends as the panel drops to hang. Hinge knuckles off the deck edge carry it (within DOOR_HINGE_R of the axis).
 - A door cut from a bevelled shell must stay clear of the bevel band (front edge 11 cm off a 9 cm corner radius); a cut through the curve left a white sliver.
 - Cab seat hip about 0.75 m behind the dash, or dash switches fail reach. Adjacent bearers listed twice (xr+0.62 vs the midpoint) gave coplanar faces.
+## Lashings on angled rods were drawn inside other parts (minds, 12 Dec)
+- Problem: build.py wrapped a lash round part A's local z axis through A's origin. Rods given in absolute points (braces, guys, thongs) have their origin at 0,0, so the wraps were built at the world origin, hidden inside the post or footing. Every gate passed, because the wraps exist; you only see it up close.
+- Fix: for a rod_path, wrap the segment nearest the joint point, along that segment's direction. New minds/closeup.py renders Cycles crops at each joint (walk-up distance) to check small parts by eye.
+- Lesson: whole-object shots can't see fasteners. Look at joints up close after any change to how fasteners are drawn.
 
 ## 12 Dec: era IV coach (vehicles/forms_late.py coach)
 - Turntable (fifth-wheel) steering: both front wheels steer about ONE vertical axis through the centre pin (mover steer=(0,0,1), steer_pivot), and the axle, bolster, lower ring and pole ride along as carries= on one wheel. Upper and lower rings coaxial with a 4 mm gap never touch while turning. Every fixed part below the front wheel tops must sit outside the swept circle (pin to the wheel's far rim, ~1 m).
@@ -674,3 +679,143 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - (12 Dec, karee) The shared-atlas fix made bark MASK, so every gate called the trunk foliage ('no trunk'). phfetch now marks that material extras tw_solid; prep.py, plant.py honour it, and pick.py/prep.py export with export_extras=True (material extras were silently dropped). Modelled herbs/flowers with no cut-out material at all (gazania) count as all foliage.
 - paste_gate 'subject sharper than the ground' fails on dense foliage over a soft HDRI ground (karee x3.2 without patch, x1.5 with) - the same scan as control will show whether the gate is fair for foliage.
 - (12 Dec) plant cut-out gate now fails only when the alpha cuts < 2% of texels (a missing map cuts nothing). Mostly-modelled petals with a sparse real map (heliophila: 6% cut, 94% opaque) failed the old 'over 90% opaque' rule. 57/57 plant fault tests still pass.
+## Spotless white steel in field shots (owner gap sheet, 12 Dec)
+- Problem: the mooring mast read spotless white beside real masts. Cause: bare galvanised metal (metal 1.0, albedo
+  0.42) mirrors a bright sky in the field shot, and nothing broke it up (no bolts, no wear); light concrete feet on a
+  darker ground read pasted. Fix: outdoor structures are painted, weathered steel (scanned rusty_painted_metal, dark
+  grey ~0.075 linear, rough 0.6, metal 0), site-bolted gusset plates at every panel point, darker dirty footings, and a
+  sunlit plate (PLATE_DARK warned on meadow_2). Gate: the owner's OURS/REAL sheet; check the field shot by eye after any
+  material change, the photo bar alone did not say "white".
+## 12 Dec: renders read "too clean" beside real photos (owner gap sheet)
+- Problem: quern, pot, dugout, mast, car and house all looked fresh out of the box: even colour, no grime in crevices, no worn edges, no soot or lichen.
+- Cause: no pipeline gave surfaces a history of use. Scans carry micro detail but no object-level wear. Shader-only tricks are lost in glTF.
+- Fix: tools/pipes/common/weathering.py bakes a wear layer into each LOD0's colour texture (presets stone/clay/wood/wood_wet/metal/paint/plaster/leather; key=value overrides; lichen_up<1 keeps used tops bare). Tiled scan UVs get their own 'wx' layout, and LOD1/2 inherit it by data transfer. props run.sh applies props.json "weather".
+- Gate: none yet. Next: a cleanliness check in photo_ref (colour-variance and crevice-contrast ratio vs the real refs).
+- (household room lab hhlab3x, 12 Dec) Indoor scene knobs barely move realness: best WARM 0.06 + 50 mm lens moved 3 real Poly Haven controls by only +0.2 z (-6.25 -> -6.02); meter, cream walls, fill within 0.1. Real scans themselves sit at -4.2..-8.8 in a room, so the fixed no-control bar (-4) fails real things. Rule for every indoor/interior pipeline (household, devices, buildings): give each item a real-scan control of its kind and judge at control - 0.5; don't tune the room to chase the bar.
+
+### Weathering baked into clothes; thin parts baked "black" (wear thread, 12 Dec)
+- Problem: after common/weathering.py, glb_audit failed a belt and a backpack strap with "69% texels near black, failed bake?".
+- Cause: tiled scans are re-laid out with smart_project. Long thin parts pack into a few strips, so ~70% of the new image is never baked and stays black. Compression and mip-maps would bleed that black into the islands too.
+- Fix: weathering.py fills the bake image with a magenta sentinel and bakes with use_clear False (the default clear wipes it to black); unbaked texels are then dilated from the baked colour, then filled with the mean (the asset thread's _fill_empty landed the same fix at the same time).
+- Wear: make.py weathers every non-fur part before the idle/photo copies (leather preset for hide/leather/suede, a softer 'fabric' set for cloth; item "weather" overrides; WEATHER=0 off). Geometry is unchanged, so the fit gates still hold.
+## Weathering bakes judged as black by the material audit (minds, 12 Dec)
+- Problem: common/weathering.py bakes into its own UV layer ('wx', TEXCOORD_1). glb_audit's uv_masks always used TEXCOORD_0, so the empty atlas space around a thin rod's strip counted as 'near black' (58%, FAIL), although the render was right.
+- Fix: uv_masks reads the UV set the base-colour texture names (texCoord). minds/build.py now weathers every part over 3 cm by its stuff: wood, stone, clay, metal, leather. Sun-greying and lichen go only on things left out, soot only on builds that hold a fire. WEATHER=0 skips it; on CPU it costs about 5 min per 15 parts.
+
+## Weathering bake turned textures white / moving parts black (12 Dec, Highward)
+- Problem: common/weathering.py made the tram and dock colour near-white (glb_audit "100% texels brighter"), and every
+  mover (doors, hatch) a 98%-black image ("failed bake?").
+- Cause: glass (Transmission / tw_clear) faces were baked into the shared colour image over the paint; and a mover uses
+  only a corner of the shared atlas, while Cycles bake clears the rest of the target image to black.
+- Fix: glass bakes into a throwaway image and keeps its own colour; the target starts as a copy of the source atlas and
+  bakes with use_clear=False. Never re-weather an already weathered glb (names gain _wx twice; seed is the old bake).
+- Gate: glb_audit (white/dark rules) on the weathered glb.
+
+## 12 Dec: owner gap sheet, small car "clearly CG" (blobby body, flat paint, black smears, toy wheels, bare dirt)
+- Blobby: one superellipse per loft station makes a pillow. Build a half profile instead: flat floor, sill radius, near-flat side with a slight bulge, a crisp shoulder crease at the belt, a straight tumbled-home greenhouse, a small roof-edge radius, a crowned roof. side_y/top_z must read the same profile (above the roof edge the side IS the edge, or glass widths collapse to 0).
+- A SOLIDIFY skin thicker than the tightest edge radius folds inside itself, and EXACT booleans then treat the inside as solid (doors cut as solid slabs that hit the floor and dash). Keep the skin under the smallest radius (14 mm here).
+- Flat paint: real car paint is a clear coat over a rougher (metallic) base. craft now bakes a coat map when the spec sets fit.clearcoat, giving KHR_materials_clearcoat in the glb (it survives lod.py).
+- Smears: the craft grime's crevice term dusts the door shut lines pale or dark. For modern vehicles use fit.grime about 0.1 plus the shared wear layer (spec "weather", common/weathering.py) at low settings.
+- Toy wheels: round torus tyres and jittered bar() spokes. Use tyre() (square shoulders, real sidewall height), tread grooves, straight machined sbar spokes, and a brake disc.
+- Box lamps and bumpers: lay them on the skin with skin_sheet (housing, then clear lens). Keep sheets on one face; wrapped round a corner they crumple.
+- Setting: the GROUND_PATCH fell back to dirt for unknown plate names. Use spec photo.env {GROUND_PATCH_TEX: asphalt_02 / worn_asphalt / cobblestone_01, FIELD_CONTACT: 0} and a street backplate (suburban_parking_area, urban_street_01, wide_street_01, cobblestone_parish_road).
+- Door tops must sit below the roof-edge radius. Above it they tore, and once below it, pillar seals are needed for the stop rule.
+
+### Clothes read as body paint: silhouette, folds, weave (wear thread, 12 Dec)
+- Problem: after weathering, the clothes still read as CG. A tee traced the bust and navel, jeans hugged the calves, the tee hem wrapped between the legs like a romper, and the denim twill went soft.
+- Causes:
+  - Shells are offsets of the skin.
+  - Fold noise was lost in the 14k-triangle decimation.
+  - weathering.apply re-bakes the tiled scan into one smart-projected image (~1-2 mm texels).
+- Fixes:
+  - make.py convex(): each 2 cm slice of the torso and each leg is pushed OUT toward its 2D convex hull, like sewn panels. The shift is smoothed over the surface, otherwise the slices show as bricks. It fades out over the hips and near the armpits. Without the fades, the hem stood off the lap and tore when sitting (stretch 2.5-2.8, poke 0.9%), and side cloth met the hanging arm (sleeve_pit 0.6%).
+  - Item key straight_leg: below the knee the leg keeps that share of the knee girth (jeans, trousers).
+  - WEAR_TRIS default is now 28k. Shorts stay at 14k: their sitting stretch p99 rose from 2.40 to 2.6 on the finer mesh.
+  - Tee hem raised 4 cm.
+  - weathering.apply_vc (shared): bakes only the weathering multiplier into the colour attribute 'Col' (glTF COLOR_0). The wear material multiplies the scan by 'Col', so sheets and the game show it, and the exporter writes COLOR_0.
+- Tried and dropped: a Blender cloth settle of the shell on the posed body. It gives real drag folds, but on a decimated mesh it crumples like wet paper. Even tuned, it made sitting fail (pokes, stretch). The code is kept as item key "settle" (off).
+## Steam tank locomotive (vehicles, 12 Dec)
+- Problem: smokebox door swept the front lamps; fire door swept the regulator handle; crew controls failed reach. Cause: two standing crew shared one 'footplate' use kind, so every control measured from the first point; lamps sat in the door's sweep above the running plate. Fix: distinct 'driver'/'fireman' use kinds (fit VERB maps them), lamps on the buffer-beam face below any door sweep, regulator between the gauges. Gate: motion/doors + fit reach.
+- Problem: open_vessel bunker half-size, coal heap floating. Cause: open_vessel takes FULL sizes (cube size 1 scaled), not half. Gate: fit holder floor/walls check.
+- Coplanar: frame plates ending flush with buffer-beam faces, a boiler ending exactly where the smokebox starts, a saddle as long as the smokebox: run one part a little INTO the other (frames 3 cm into the beam, boiler 2 cm into the smokebox, saddle 6 mm short each end).
+
+## 12 Dec: "pods hung since 08:00" was a stale pod directory
+- Problem: a thread read agole pipes/p44 and pipes/p45. Their status.txt files stopped at 08:33 and 09:47 on their first job, so it reported the shared pods as hung.
+- Cause: those pods had been terminated (p44 stuck in Commons 429, p45 CPU-bound). Dead pods' dirs stay on the branch. The live pods were p46/p47, which report every 5 min.
+- Fix: agole pipes/LIVE.txt names the live pods; always read that first. A pod is hung only if its OWN status.txt is more than 15 min old while the pod is still listed live (RunPod GraphQL myself.pods). Check with: git show origin/claude/project-thread-hukg42:pipes/<pod>/status.txt | head -2.
+- (space, 12 Dec) Problem: the crew launcher was photographed lying on its side (p46 space3), yet its stand gate passed. Cause: a slender stack free-standing tips under 6 deg, so assembly.py's rest settle laid it down (rest_turn 92 deg); the stand gate then measured the lying record. Fix: launchers stand on a concrete launch mount with hold-down clamps (as real ones do); craft_gates adds 'upright' (rest_turn <= 5 deg) and reads flat slabs/pads by their whole base. Gate: any gate measured on a built record must first check the record rests as designed.
+
+## Pack saddle (vehicles, 12 Dec)
+- A carried thing with no animal is shown as kept: on its camp rack (rail at a back's height). fit 'packsaddle' checks panniers one each side, even, hung clear of the ground.
+- Lid hinged on an outer edge: put the pivot on the box rim's outer corner, keep the lid's strap leaf on the lid edge only and the box leaf >= 1 cm under the rim, open a little past 90 deg (92): a strap leaf hanging below the lid or a 100 deg swing digs the lid edge into the box leaf. Gate: motion/doors.
+- Rope loops beside a lid need >= 1 cm clear of the lid's end (the doors check flags a rope touching a shut lid as 'hits ... (shut)').
+
+## Goods van + sliding-door stops (vehicles, 12 Dec)
+- door_frames' stop rule now covers sliding leaves too (pushed 12 mm on past shut along the track, the leaf must meet its stop): a van door hung 4 cm off its stop passed every check before. On for vehicles; Highward sliders keep it off unless their spec sets fit.slide_stops true.
+- A brake block touching a tyre is invisible to the rolling check (a turning tyre sweeps its own surface); wheel_fit's rest check catches it. Keep blocks >= 4 mm off the tread.
+- Big painted plank bodies read as smeared slabs from the wood scan alone: cut 4 mm vee-grooves at the board pitch (one boxes_cut) on the body and on each door leaf.
+
+## Craft on pads / mounts: the fit mass is the whole build (space, 12 Dec)
+- Problem: adding a 107 t concrete launch mount under the launcher (to stop the rest settle toppling it) left the spec's fit.mass_kg at the rocket's 38.8 t; the fit check weighs the build's whole bill of materials, so it would fail on the pod. Fix: flag pad/mount/tower parts 'ground': true; space/finish_specs.ground_kg adds their exact mass (mass_craft_kg kept, idempotent). Any pipeline that adds a base, stand or pad to an item must add its mass to the spec the same way.
+- Gate design: re-derive the physics from the BUILT parts (fins, grain, case, rail), not from the designer's numbers page: the sounding rocket's grain as first built held 8% less propellant than designed (closures took length), apogee 52 km vs 60; only the built-part gate saw it.
+
+## Compartment carriage (vehicles, 12 Dec)
+- A clear coat (spec 1.0 + coat map) on varnished WOOD ghosted the sky and the open doors across the whole body side and washed it pale: varnished wood = spec 0.5, rough ~0.38, no clear coat (keep the coat for car paint).
+- Hinged doors cut from a wall (cut_panel) need a stop bead 3 mm inside the latch edge or the stop rule fails; matchboard grooves cut on the body must skip the door outlines and be cut on each door separately.
+
+## Flat-bottomed boxes got no contact shadow along their long edges (12 Dec, Highward dock)
+- Problem: paste_gate "no contact shadow under the base" (ground 8% LIGHTER) on the dock platform; raising CONTACT_AO changed nothing.
+- Cause: prop_shot's contact decal puts a blob at every low vertex; a box plinth has only its 4 corners down there.
+- Fix: prop_shot fills every low edge with points every rr/2 before rasterising (dock contact -8% -> +11%, PASS).
+- Gate: paste_gate contact.
+
+## Small indoor things judged on grass read too busy (12 Dec, Highward paper glider)
+- Problem: photo detail z +6 vs real paper-aeroplane photos; swapping the ground scan (wood, sand, mud) got graded green by the meadow plate.
+- Fix: spec photo.room {"room","place"} -> invent/run.sh field_shot uses household/room_shot.py (real room, table) and shoots that item's control scan in the same room.
+
+## Huge crafted items: thin parts welded away, item clipped out of its own shot, joined scans painted over the atlas (12 Dec, Highward district island, 1.1 km tall)
+- props/lod.py welded vertices at SIZE x 1e-4 (10 cm at 1 km): the 28 mm handrail vanished (physics rail 0 m). Crafted parts (no concept) now weld at <= 4 mm.
+- prop_shot camera clip_end stayed at Blender's 100 m: a subject 2.5 km away rendered as empty sky. clip_end now covers the subject.
+- common/weathering.py baked every material of an object into one image with the object's UVs: scanned shrubs joined in (own textures, UVs over all of 0..1) painted leaf colour over the keel. Materials whose colour image is not the object's main atlas (the image under most faces) now keep their own textures. The plaza's planters had the same fault.
+- physics radial checks must scale with the plan size, heights with the height (an island scaled 0.3 % differently in z put the rail probe outside the deck).
+## Planet: measure the shape against Earth, not just the look (space thread, 12 Dec)
+- The planet passed its seam and land-colour gates while its oceans were 900 m deep (Earth 4.2 km; also broke the engines' ocean volume), 15 % of land stood above 3 km (Earth 5.5 %), land was 38 % by area (pixel quantile, not area), coasts were fBm-smooth (D 1.06 vs Earth 1.2-1.3) and the cloud mosaic was mirrored east-west, so every storm turned backwards. planet/planet_gates.py now checks hypsometry, land share, relief spectrum, coast dimension, tropical ice, cloud bands + storm turn, ocean colour; veyra_height.py remaps heights by rank onto Earth's hypsometric table and uses Hurst ~0.67 continents; cloudsrc.py flips north-south. Rule: any map taken from Earth and moved must keep its physics (a mirror flips rotation).
+- Problem (12 Dec, planet rivers): rivers routed on noise relief branched like a comb (Horton ratio 5.8, Hack 0.49), wet noise hollows made 6 % of land lakes, and the first climate was far too dry (land mean 557 mm vs Earth 760; 44 % dry land vs 30 %). Cause: fBm relief has no drainage history; plain D8 routing carves straight 45-degree hatching; rain set by zonal means then dried further inland. Fix: planet/erode.py stream-power steady state at ~40 km cells where rain reaches the sea, Rho8 receivers (no hatching), sediment infill of wet hollows < 150 m (alluvial plains), all BEFORE the hypsometry remap so land/sea shares stay Earth's; climate.py upwind-coast rain x1.3 and 2,500 km moisture e-fold; rivers.py closes a dry basin only if a lake the size of its hollow can evaporate the basin's runoff. Gate: planet/hydro_gates.py (deserts, tropics, treeline, rain shadow, land mean rain, Koppen shares, endorheic 8-30 %, lakes 1-5 %, Hack 0.5-0.65, Horton 3-5.5) + tests/test_hydro_gates.py (14). Rule: a heightmap that will carry rivers must be shaped BY rivers; check the network laws, not only the height statistics.
+
+## Tipper lorry (vehicles, 12 Dec)
+- A part carried by another mover (a tail door hung on a tipping body) can't be its own mover yet: the checks move each node alone, so the body "hits" the parked door and its pins. Build carried panels as part of their carrier (here an open scow end with a low lip) until movers can nest.
+- A feature point must sit on built geometry (a tipping body's point at the open top's centre is "nothing built"): put it on the rail.
+
+## Steam road roller + wheel spin axis (vehicles, 12 Dec)
+- motion_check / wheel_fit took a wheel's axle as its least-spread direction. A drum wider than ~1.4 x its radius (a roller's front roll) has its least spread ACROSS the axle, so the roll was spun about a radius and "hit" the headstock. Fix: keep the least-spread axis unless the rim is clearly not round about it (roundness CV > 0.05 and another axis < half that). A pure "roundest axis" pick broke the motorcar and bus wheels (spokes and hubs): always rerun the full fault suite after touching a shared check.
+- A three-roll machine needs its own fit branch (front roll across the middle, a driving roll each side); strakes proud of the rear rims lift the front roll off the ground: raise the rear centre by the strake height.
+
+## 12 Dec: Pillow RGBA resize on premultiplied data (effects)
+- Problem: smoke, dust and steam cards showed bright specks and a hard ghost box around each card in context shots.
+- Cause: Pillow's resize treats 'RGBA' as STRAIGHT alpha. It premultiplies, filters, then divides by alpha again. Flipbooks whose RGB is already premultiplied (emissive/alpha-weighted) get divided by a tiny alpha, so colour explodes at soft edges.
+- Fix: resize premultiplied arrays per channel as 'L' (effects/backplate.resize_premult, with a planted-fault test on 5p68ll). Straight-alpha renders are fine with RGBA resize: Blender PNGs (scatter/cards.py leaf cards, checked) and Poly Haven alpha maps. Know which kind your array is.
+- Gate: lint_pipes W3 flags an RGBA Pillow resize in any file that handles premultiplied/'RGBa'/associated-alpha data.
+- Problem (sound, 12 Dec): the long-awaited pod refs job crashed in 10 s (KeyError 'ref' on new synth_only cues, plus a check I added that read cue['ref']), and the round jobs after it ran on no references, burning the pod turn. Cause: pod-only scripts (Hugging Face, CLAP) were never run on CPU, only unit-tested piecewise. Fix: tests.py runs refs_pod.py end to end on CPU with stub huggingface_hub/transformers/requests modules on PYTHONPATH (the test fails on the old code). Rule: every pod-only script gets a stubbed CPU dry run in its tests before it is queued.
+- Problem (12 Dec, planet night lights): lights were 9,000 random dots weighted by coast distance and |lat - 32|, an even dust with no regions, and a log-free normalisation clipped every big city core (lit clusters then broke the city-size law: Zipf 0.78). Fix: planet/settle.py places 20,000 towns from carrying capacity (Miami-model plant growth, irrigation beside big rivers, coast/river access, density falling with height), Zipf sizes, 45 % satellites near larger towns, faint corridors; light stored log-compressed with no clipping. Gate: planet/lights_gates.py (Zipf of lit clusters, coast 25-60 %, rivers >= 1.5x, lowland, sparse deserts/tundra, lit land 0.5-10 %) + tests/test_lights_gates.py. Rule: measure power laws on LINEAR quantities; a clipped or log-stored map must be inverted first.
+
+## 12 Dec: per-pod jobs skipped as "done by another pod" (setup, then comfy)
+- Problem: p48/p49 never started ComfyUI, so nature6c failed with "ComfyUI did not start" (no comfy.log).
+- Cause: boot.sh skips untagged lines that any other pod has done. 'setup' had already been made per-pod, but 'comfy' (which starts the server) had not.
+- Fix: boot.sh treats setup and comfy as per-pod and runs comfy right after setup, before any job; neither moves the round-robin. Any new line that sets up the pod itself must be added to that list (or tagged @pod).
+- Problem (12 Dec, orbital station p48): world gate FAIL, 19 coincident face pairs. Cause: shared fastener geometry in invent/assembly.py: (1) every pin/axle shank started flush with its head's outer face (two coplanar caps facing out); (2) hinge pins ended flush with the parts they pass through; (3) hinge leaves were axis-aligned along x whatever the hinge axis, so on a y hinge both leaves overlapped in one plane, and on tilted hatches they only touched the hatch by luck (a 0.8 m leaf). Fix: shank starts inside the head, pin ends stand 0.15 d proud, leaves are oriented on the axis and reach the nearest surface of each part. Also craft texture size 4096 for anything >= 6 m (station 64 m at 2k: crop detail z -2.3). Gate: qa/coincident.py on every crafted spacecraft locally (all 9: 0 pairs). Rule: run coincident.py on a local craft build before queueing.
+
+## Black panels from parts with no material (craft, 12 Dec)
+- Problem: carriage doors baked black (red/black blotches at low bake sizes). Cause: cut_panel copied the body BEFORE finish() gave it its material, so the door parts had no material slot and the bake wrote nothing there. Fix: material on the body before cutting panels from it. Gate: craft.py now stops (CRAFT_NO_MATERIAL FAIL) if any part has no material, and prints CRAFT_ATLAS (packed atlas one tile, no stacked islands).
+- A low-res CPU bake (256 px) shows margin bleed as coloured patches on small islands: judge texture defects at >= 1024 craft / 2048 lod before chasing them.
+## Crossing car + door audit (space, 12 Dec, PR crossing car)
+- Problem: solid 'plank' and 'rod' parts weigh as solid metal (a 10 cm alloy floor plank = 1.1 t, a d 0.2 axle = 205 kg each). Cause: assembly.py masses every part as solid volume x density. Fix: give sandwich floors, bottles and instrument boxes their real MEAN density (honeycomb 250, full fibre bottle 850, console 450) and size fasteners to real shafts. Gate: compare assembly.json mass_kg with the design's mass before trusting any range/tip number.
+- Problem: lathe wheel with a 0.1 m bore + 50 mm axle = "axle does not reach part". Fix: wheel bore just under the axle radius.
+- Problem: item_requirements 'contents' written as a list crashes use_gate (it calls .items()). Fix: {kind: count}.
+- Problem: crafted assemblies bake to one material, so glb_audit 'albedo' (>= 50% texels above linear 0.3) sees concrete 0.42 / white hull 0.70 tints as a raw painted scan. Fix: aged concrete ~0.33, painted hulls mid-tone; check qa/glb_audit.py on the local glb before queueing.
+
+## Planet disks vs telescope photos (space, 12 Dec, p49 space6)
+- Problem: red planet full view rank 0.09 (gibbous 0.64) though colour/luma z were fine. Cause: disk filled 88% of the frame (planet photos ~60%), seen exactly equator-on so the caps were limb slivers, and half the disk one uniform grey lowland. Fix: render_body TILT_DEG (pole towards the camera) + FILL per body (bodies.json view_tilt_deg/view_fill), patchier dust with warmer dark ground. Gate: photo_ref rank on the full view (re-run space6b).
+
+## Land colour must follow the planet's own climate (planet, 12 Dec)
+- Problem: surface.py picked Earth Blue Marble patches by latitude, height, ruggedness and coast distance only, so a rain-shadow desert on Veyra could get rainforest patches. Fix: run climate.py on BOTH planets' heights (same model) and add log aridity + cold-month temperature to the tile match (aridity weighs most). Gate: biome_gates.py, per Koppen zone (A, BW, BS, C, D) luma within 20 % and green excess within 0.02 of the same zone on Earth, deserts brighter and less green than the tropics; surface_gate.json 'biomes'. Smoke-test surface.py on a synthetic Earth at 2048 (tile size now scales with width: 64 px at 8192).
+- Problem (sound, 12 Dec): the refs job sat on ONE cue (knap_flint) for over an hour, and two earlier pods ended inside it. Cause: 4 Commons queries x 40 results, files up to 60 MB, 5 retries with up to 60 s waits, all unbounded. Fix: per cue at most COMMONS_MAX (24) files under 15 MB, a COMMONS_S (360 s) budget, stop after 3 failures in a row, 3 retries up to 20 s; the stubbed CPU dry run plants a Commons that refuses every download. Rule: every network fetch inside a pod job needs a count, size and time budget, and a log line when the budget is used.

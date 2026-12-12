@@ -1,0 +1,121 @@
+{
+ "id": "era4_locomotive",
+ "era": "IV",
+ "name": "four-coupled tank locomotive",
+ "size": 7.6,
+ "tris": 120000,
+ "prompt": "an original small steam tank locomotive from the gearwork age, no badges, no number, no lettering: deep green lined boiler and side tanks, brass dome and safety valves, a tall black chimney, matt black smokebox with a round hinged door, red buffer beams with sprung buffers, four coupled spoked driving wheels, an enclosed cab with round spectacle windows, a coal bunker behind, parked in a yard, used, sooty and lightly dusty",
+ "avoid": [
+  "logo",
+  "badge",
+  "number plate",
+  "lettering",
+  "a tender engine",
+  "a diesel",
+  "a toy train",
+  "a cartoon face",
+  "outside cylinders"
+ ],
+ "photo": {
+  "query": "steam tank locomotive",
+  "control_query": "locomotive",
+  "control_scan": "wooden_ladder",
+  "backplate": "abandoned_parking",
+  "side_on": 25,
+  "env": {
+   "GROUND_PATCH_TEX": "gravel_road",
+   "FIELD_CONTACT": "0"
+  }
+ },
+ "fit": {
+  "form": "locomotive",
+  "item_type": "locomotive",
+  "bbox_m": [
+   7.6,
+   2.9,
+   3.82
+  ],
+  "wheel_r": 0.6,
+  "wheelbase_m": 2.3,
+  "gauge_m": 1.435,
+  "paint": [
+   0.03,
+   0.06,
+   0.035
+  ],
+  "wood": "oak",
+  "density": 2400,
+  "mass_kg": 30000.0,
+  "payload_kg": 3000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "density_note": "effective: boiler, tanks and bunker modelled as solid shells filled; water, coal and the boiler tubes not modelled",
+  "clearance_min": 0.2,
+  "bump_m": 0.0,
+  "features_required": [
+   "smokebox_door",
+   "whistle",
+   "tank_lid_left",
+   "tank_lid_right",
+   "fire_door",
+   "regulator",
+   "pressure_gauge",
+   "reverser",
+   "hand_brake",
+   "whistle_cord",
+   "cab_gate_left",
+   "cab_gate_right",
+   "coal_bunker",
+   "lamp_front",
+   "lamp_back"
+  ],
+  "contents": [
+   {
+    "id": "coal_shovel",
+    "kind": "tool",
+    "name": "fireman's shovel",
+    "uses": [
+     "hold",
+     "shovel"
+    ]
+   },
+   {
+    "id": "oil_can",
+    "kind": "tool",
+    "name": "long-spout oil can",
+    "uses": [
+     "hold",
+     "pour"
+    ]
+   },
+   {
+    "id": "tea_can",
+    "kind": "drink",
+    "name": "enamel tea can",
+    "uses": [
+     "hold",
+     "drink"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "wheeled",
+  "name": "locomotive",
+  "materials": {
+   "iron": {
+    "cells": 3,
+    "density": 7850
+   },
+   "water": {
+    "cells": 1,
+    "density": 1000
+   }
+  }
+ },
+ "weather": "metal"
+}

@@ -1,0 +1,1316 @@
+{
+ "id": "era7_return_capsule",
+ "name": "crew return capsule",
+ "era": "VII",
+ "size": 3.76,
+ "tris": 120000,
+ "engine": {
+  "need": "bring a crew home from orbit alive"
+ },
+ "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "backplate": "derelict_highway_midday",
+  "materials": {
+   "paint": {
+    "query": "painted metal tank",
+    "queries": [
+     "painted metal tank",
+     "white painted steel",
+     "painted metal surface"
+    ],
+    "control_scan": "propane_tank",
+    "control_query": "propane tank",
+    "parts": [
+     "hull",
+     "hatch",
+     "deck",
+     "panel",
+     "chute_can",
+     "chute_lid"
+    ]
+   },
+   "metal": {
+    "query": "galvanized sheet metal",
+    "queries": [
+     "galvanized sheet metal",
+     "brushed aluminium",
+     "stainless steel surface"
+    ],
+    "control_scan": "modular_airduct_rectangular_01",
+    "control_query": "air duct",
+    "parts": [
+     "hatch_frame",
+     "seat1_leg",
+     "seat2_leg",
+     "seat3_leg",
+     "panel_post",
+     "retro1",
+     "retro2",
+     "retro3",
+     "retro4",
+     "leg1",
+     "pad1",
+     "leg2",
+     "pad2",
+     "leg3",
+     "pad3"
+    ]
+   },
+   "cloth": {
+    "query": "upholstery fabric",
+    "queries": [
+     "upholstery fabric",
+     "canvas fabric texture",
+     "woven fabric"
+    ],
+    "control_scan": "Ottoman_01",
+    "control_query": "ottoman",
+    "parts": [
+     "seat1",
+     "seat2",
+     "seat3",
+     "chute_pack"
+    ]
+   }
+  },
+  "control_scan": "propane_tank",
+  "control_query": "propane tank",
+  "material_query": "white painted steel"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "spacecraft_capsule",
+  "shape_bar": "novel",
+  "bbox_m": [
+   4.2,
+   4.2,
+   3.76
+  ],
+  "density": 2700,
+  "mass_kg": 5200.0,
+  "payload_kg": 240.0,
+  "tol": {
+   "size": 0.2,
+   "mass": 0.6
+  },
+  "uses": [
+   "board",
+   "sit",
+   "open",
+   "look_out",
+   "land"
+  ],
+  "features": [
+   "seat_belt",
+   "hatch",
+   "window",
+   "controls",
+   "heat_shield",
+   "parachute",
+   "radio",
+   "light"
+  ],
+  "contents": [
+   {
+    "id": "water_pouch",
+    "kind": "drink",
+    "name": "drinking water pouch",
+    "uses": [
+     "open",
+     "pour",
+     "drink"
+    ]
+   },
+   {
+    "id": "food_pack",
+    "kind": "food",
+    "name": "meal pack",
+    "uses": [
+     "open",
+     "heat",
+     "eat"
+    ]
+   },
+   {
+    "id": "survival_kit",
+    "kind": "supply",
+    "name": "landing survival kit",
+    "uses": [
+     "open"
+    ]
+   }
+  ],
+  "assembly": {
+   "materials": {
+    "ablative": [
+     "brown_mud_02",
+     [
+      0.1,
+      0.07,
+      0.05
+     ],
+     0.7,
+     0.0,
+     1400
+    ],
+    "hull_paint": [
+     "metal_plate",
+     [
+      0.55,
+      0.55,
+      0.54
+     ],
+     0.3,
+     0.0,
+     2700
+    ],
+    "steel": [
+     "metal_plate",
+     [
+      0.4,
+      0.39,
+      0.37
+     ],
+     0.3,
+     1.0,
+     7850
+    ],
+    "al_li": [
+     "metal_plate",
+     [
+      0.62,
+      0.62,
+      0.61
+     ],
+     0.25,
+     0.0,
+     2700
+    ],
+    "window_glass": [
+     "metal_plate",
+     [
+      0.03,
+      0.035,
+      0.04
+     ],
+     0.1,
+     0.0,
+     2500
+    ],
+    "seat_fabric": [
+     "brown_leather",
+     [
+      0.18,
+      0.17,
+      0.15
+     ],
+     0.5,
+     0.0,
+     300
+    ],
+    "fabric": [
+     "brown_leather",
+     [
+      0.75,
+      0.35,
+      0.1
+     ],
+     0.4,
+     0.0,
+     450
+    ],
+    "panel": [
+     "metal_plate",
+     [
+      0.08,
+      0.08,
+      0.08
+     ],
+     0.4,
+     0.0,
+     2000
+    ]
+   },
+   "parts": [
+    {
+     "id": "heatshield",
+     "name": "ablative heat shield",
+     "shape": "lathe",
+     "material": "ablative",
+     "p0": [
+      0,
+      0,
+      0.45
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "profile": [
+      [
+       0.002,
+       0.0
+      ],
+      [
+       0.16,
+       0.003334781349824567
+      ],
+      [
+       0.32,
+       0.013356562207552436
+      ],
+      [
+       0.4800000000000001,
+       0.030118112066989333
+      ],
+      [
+       0.64,
+       0.0537089388162455
+      ],
+      [
+       0.8,
+       0.08425772982223911
+      ],
+      [
+       0.9600000000000002,
+       0.12193598764087987
+      ],
+      [
+       1.12,
+       0.16696310936032122
+      ],
+      [
+       1.28,
+       0.21961328032487648
+      ],
+      [
+       1.44,
+       0.28022472619408134
+      ],
+      [
+       1.6,
+       0.34921212331657125
+      ],
+      [
+       1.6079999999999999,
+       0.3792121233165713
+      ],
+      [
+       1.592,
+       0.40921212331657125
+      ]
+     ],
+     "wall": 0.036,
+     "sides": 64
+    },
+    {
+     "id": "hull",
+     "name": "pressure hull",
+     "shape": "lathe",
+     "material": "hull_paint",
+     "p0": [
+      0,
+      0,
+      0.8592121233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "profile": [
+      [
+       1.6,
+       0.0
+      ],
+      [
+       1.568,
+       0.1
+      ],
+      [
+       0.672,
+       2.208
+      ],
+      [
+       0.48,
+       2.4
+      ],
+      [
+       0.002,
+       2.42
+      ]
+     ],
+     "wall": 0.02,
+     "sides": 64
+    },
+    {
+     "id": "hatch",
+     "name": "crew hatch",
+     "shape": "plate",
+     "material": "hull_paint",
+     "c": [
+      1.1836645424953076,
+      0,
+      1.952903339979167
+     ],
+     "size": [
+      0.05,
+      0.7,
+      0.85
+     ],
+     "pitch": -23.027794153315977
+    },
+    {
+     "id": "hatch_frame",
+     "name": "hatch frame",
+     "shape": "plate",
+     "material": "steel",
+     "c": [
+      1.1029330943226834,
+      0.36,
+      1.9431238995058844
+     ],
+     "size": [
+      0.08,
+      0.06,
+      0.85
+     ],
+     "pitch": -23.027794153315977
+    },
+    {
+     "id": "window1",
+     "name": "window 1",
+     "shape": "disc",
+     "material": "window_glass",
+     "c": [
+      0.616637088524499,
+      0.7770602943504635,
+      2.299212123316571
+     ],
+     "r": 0.12,
+     "t": 0.04,
+     "axis": [
+      0.6216099682706644,
+      0.7833269096274834,
+      0.6
+     ]
+    },
+    {
+     "id": "window2",
+     "name": "window 2",
+     "shape": "disc",
+     "material": "window_glass",
+     "c": [
+      0.616637088524499,
+      -0.7770602943504635,
+      2.299212123316571
+     ],
+     "r": 0.12,
+     "t": 0.04,
+     "axis": [
+      0.6216099682706644,
+      -0.7833269096274834,
+      0.6
+     ]
+    },
+    {
+     "id": "deck",
+     "name": "cabin floor",
+     "shape": "disc",
+     "material": "panel",
+     "c": [
+      0,
+      0,
+      1.1992121233165713
+     ],
+     "r": 1.441988614800759,
+     "t": 0.04,
+     "axis": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "id": "seat1",
+     "name": "couch 1",
+     "shape": "plank",
+     "material": "seat_fabric",
+     "c": [
+      -0.1,
+      -0.55,
+      1.6192121233165713
+     ],
+     "size": [
+      1.2,
+      0.45,
+      0.12
+     ],
+     "pitch": 20
+    },
+    {
+     "id": "seat1_leg",
+     "name": "couch 1 crush strut",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -0.1,
+      -0.55,
+      1.2192121233165714
+     ],
+     "p1": [
+      -0.1,
+      -0.55,
+      1.5992121233165713
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "seat2",
+     "name": "couch 2",
+     "shape": "plank",
+     "material": "seat_fabric",
+     "c": [
+      -0.1,
+      0.0,
+      1.6192121233165713
+     ],
+     "size": [
+      1.2,
+      0.45,
+      0.12
+     ],
+     "pitch": 20
+    },
+    {
+     "id": "seat2_leg",
+     "name": "couch 2 crush strut",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -0.1,
+      0.0,
+      1.2192121233165714
+     ],
+     "p1": [
+      -0.1,
+      0.0,
+      1.5992121233165713
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "seat3",
+     "name": "couch 3",
+     "shape": "plank",
+     "material": "seat_fabric",
+     "c": [
+      -0.1,
+      0.55,
+      1.6192121233165713
+     ],
+     "size": [
+      1.2,
+      0.45,
+      0.12
+     ],
+     "pitch": 20
+    },
+    {
+     "id": "seat3_leg",
+     "name": "couch 3 crush strut",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -0.1,
+      0.55,
+      1.2192121233165714
+     ],
+     "p1": [
+      -0.1,
+      0.55,
+      1.5992121233165713
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "panel",
+     "name": "control panel",
+     "shape": "plate",
+     "material": "panel",
+     "c": [
+      0.45,
+      0,
+      2.1492121233165715
+     ],
+     "size": [
+      0.04,
+      1.0,
+      0.45
+     ],
+     "pitch": -30
+    },
+    {
+     "id": "panel_post",
+     "name": "panel post",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.45,
+      0,
+      1.2192121233165714
+     ],
+     "p1": [
+      0.45,
+      0,
+      2.1192121233165713
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "chute_can",
+     "name": "parachute canister",
+     "shape": "tube",
+     "material": "hull_paint",
+     "p0": [
+      0,
+      0,
+      3.239212123316571
+     ],
+     "p1": [
+      0,
+      0,
+      3.7430775847361613
+     ],
+     "r": 0.43200000000000005,
+     "wall": 0.006
+    },
+    {
+     "id": "chute_pack",
+     "name": "packed parachutes",
+     "shape": "rod",
+     "material": "fabric",
+     "p0": [
+      0,
+      0,
+      3.2692121233165707
+     ],
+     "p1": [
+      0,
+      0,
+      3.7130775847361615
+     ],
+     "r": 0.42000000000000004
+    },
+    {
+     "id": "chute_lid",
+     "name": "canister lid",
+     "shape": "disc",
+     "material": "hull_paint",
+     "c": [
+      0,
+      0,
+      3.753077584736161
+     ],
+     "r": 0.44200000000000006,
+     "t": 0.02,
+     "axis": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "id": "retro1",
+     "name": "retro motor 1",
+     "shape": "tube",
+     "material": "steel",
+     "p0": [
+      0.6788225099390857,
+      0.6788225099390855,
+      0.9292121233165713
+     ],
+     "p1": [
+      0.6788225099390857,
+      0.6788225099390855,
+      1.1792121233165713
+     ],
+     "r": 0.06,
+     "wall": 0.006
+    },
+    {
+     "id": "retro2",
+     "name": "retro motor 2",
+     "shape": "tube",
+     "material": "steel",
+     "p0": [
+      -0.6788225099390855,
+      0.6788225099390857,
+      0.9292121233165713
+     ],
+     "p1": [
+      -0.6788225099390855,
+      0.6788225099390857,
+      1.1792121233165713
+     ],
+     "r": 0.06,
+     "wall": 0.006
+    },
+    {
+     "id": "retro3",
+     "name": "retro motor 3",
+     "shape": "tube",
+     "material": "steel",
+     "p0": [
+      -0.6788225099390858,
+      -0.6788225099390855,
+      0.9292121233165713
+     ],
+     "p1": [
+      -0.6788225099390858,
+      -0.6788225099390855,
+      1.1792121233165713
+     ],
+     "r": 0.06,
+     "wall": 0.006
+    },
+    {
+     "id": "retro4",
+     "name": "retro motor 4",
+     "shape": "tube",
+     "material": "steel",
+     "p0": [
+      0.6788225099390854,
+      -0.6788225099390858,
+      0.9292121233165713
+     ],
+     "p1": [
+      0.6788225099390854,
+      -0.6788225099390858,
+      1.1792121233165713
+     ],
+     "r": 0.06,
+     "wall": 0.006
+    },
+    {
+     "id": "leg1",
+     "name": "landing leg 1",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.9750000000000003,
+      1.6887495373796555,
+      0.08
+     ],
+     "p1": [
+      0.7200000000000002,
+      1.2470765814495917,
+      0.7302247261940817
+     ],
+     "r": 0.035
+    },
+    {
+     "id": "pad1",
+     "name": "foot pad 1",
+     "shape": "disc",
+     "material": "steel",
+     "c": [
+      0.9750000000000003,
+      1.6887495373796555,
+      0.04
+     ],
+     "r": 0.16,
+     "t": 0.08,
+     "axis": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "id": "leg2",
+     "name": "landing leg 2",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      -1.9500000000000002,
+      2.388061258337339e-16,
+      0.08
+     ],
+     "p1": [
+      -1.4400000000000002,
+      1.763491390772189e-16,
+      0.7302247261940817
+     ],
+     "r": 0.035
+    },
+    {
+     "id": "pad2",
+     "name": "foot pad 2",
+     "shape": "disc",
+     "material": "steel",
+     "c": [
+      -1.9500000000000002,
+      2.388061258337339e-16,
+      0.04
+     ],
+     "r": 0.16,
+     "t": 0.08,
+     "axis": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "id": "leg3",
+     "name": "landing leg 3",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.9749999999999988,
+      -1.6887495373796564,
+      0.08
+     ],
+     "p1": [
+      0.7199999999999991,
+      -1.2470765814495923,
+      0.7302247261940817
+     ],
+     "r": 0.035
+    },
+    {
+     "id": "pad3",
+     "name": "foot pad 3",
+     "shape": "disc",
+     "material": "steel",
+     "c": [
+      0.9749999999999988,
+      -1.6887495373796564,
+      0.04
+     ],
+     "r": 0.16,
+     "t": 0.08,
+     "axis": [
+      0,
+      0,
+      1
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "id": "shield_bolts",
+     "a": "heatshield",
+     "b": "hull",
+     "kind": "bolt",
+     "at": [
+      1.4720000000000002,
+      0,
+      0.8792121233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.012
+    },
+    {
+     "id": "hatch_frame_weld",
+     "a": "hatch_frame",
+     "b": "hull",
+     "kind": "weld",
+     "at": [
+      1.1031523859813674,
+      0.33,
+      1.9392121233165713
+     ],
+     "axis": [
+      -0.391177618931307,
+      0,
+      0.9203152016821374
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "hatch_hinge",
+     "a": "hatch_frame",
+     "b": "hatch",
+     "kind": "hinge",
+     "at": [
+      1.1259409743647368,
+      0.365,
+      1.952903339979167
+     ],
+     "axis": [
+      -0.391177618931307,
+      0,
+      0.9203152016821374
+     ],
+     "d": 0.025,
+     "moves": {
+      "range_deg": [
+       0,
+       90
+      ]
+     }
+    },
+    {
+     "id": "window1_seal",
+     "a": "window1",
+     "b": "hull",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "window2_seal",
+     "a": "window2",
+     "b": "hull",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "deck_weld",
+     "a": "deck",
+     "b": "hull",
+     "kind": "weld",
+     "at": [
+      1.445988614800759,
+      0,
+      1.1992121233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "seat1_foot",
+     "a": "seat1_leg",
+     "b": "deck",
+     "kind": "weld",
+     "at": [
+      -0.1,
+      -0.55,
+      1.2292121233165714
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "seat1_top",
+     "a": "seat1",
+     "b": "seat1_leg",
+     "kind": "bolt",
+     "at": [
+      -0.1,
+      -0.55,
+      1.5992121233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.012
+    },
+    {
+     "id": "seat2_foot",
+     "a": "seat2_leg",
+     "b": "deck",
+     "kind": "weld",
+     "at": [
+      -0.1,
+      0.0,
+      1.2292121233165714
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "seat2_top",
+     "a": "seat2",
+     "b": "seat2_leg",
+     "kind": "bolt",
+     "at": [
+      -0.1,
+      0.0,
+      1.5992121233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.012
+    },
+    {
+     "id": "seat3_foot",
+     "a": "seat3_leg",
+     "b": "deck",
+     "kind": "weld",
+     "at": [
+      -0.1,
+      0.55,
+      1.2292121233165714
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "seat3_top",
+     "a": "seat3",
+     "b": "seat3_leg",
+     "kind": "bolt",
+     "at": [
+      -0.1,
+      0.55,
+      1.5992121233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.012
+    },
+    {
+     "id": "panel_mount",
+     "a": "panel",
+     "b": "panel_post",
+     "kind": "bolt",
+     "at": [
+      0.45,
+      0,
+      2.0992121233165713
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.01
+    },
+    {
+     "id": "panel_foot",
+     "a": "panel_post",
+     "b": "deck",
+     "kind": "weld",
+     "at": [
+      0.45,
+      0,
+      1.2292121233165714
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "steel"
+    },
+    {
+     "id": "can_weld",
+     "a": "chute_can",
+     "b": "hull",
+     "kind": "weld",
+     "at": [
+      0.43200000000000005,
+      0,
+      3.249212123316571
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02,
+     "material": "al_li"
+    },
+    {
+     "id": "pack_tie",
+     "a": "chute_pack",
+     "b": "chute_can",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "lid_bolts",
+     "a": "chute_lid",
+     "b": "chute_can",
+     "kind": "bolt",
+     "at": [
+      0.42900000000000005,
+      0,
+      3.748077584736161
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.006
+    },
+    {
+     "id": "retro1_mount",
+     "a": "retro1",
+     "b": "deck",
+     "kind": "bolt",
+     "at": [
+      0.719127596466719,
+      0.7191275964667189,
+      1.1792121233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.008
+    },
+    {
+     "id": "retro2_mount",
+     "a": "retro2",
+     "b": "deck",
+     "kind": "bolt",
+     "at": [
+      -0.7191275964667189,
+      0.719127596466719,
+      1.1792121233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.008
+    },
+    {
+     "id": "retro3_mount",
+     "a": "retro3",
+     "b": "deck",
+     "kind": "bolt",
+     "at": [
+      -0.7191275964667191,
+      -0.7191275964667189,
+      1.1792121233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.008
+    },
+    {
+     "id": "retro4_mount",
+     "a": "retro4",
+     "b": "deck",
+     "kind": "bolt",
+     "at": [
+      0.7191275964667188,
+      -0.7191275964667191,
+      1.1792121233165713
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.008
+    },
+    {
+     "id": "leg1_hinge",
+     "a": "leg1",
+     "b": "heatshield",
+     "kind": "hinge",
+     "at": [
+      0.7200000000000002,
+      1.2470765814495917,
+      0.7302247261940817
+     ],
+     "axis": [
+      -0.8660254037844386,
+      0.5000000000000001,
+      0
+     ],
+     "d": 0.025,
+     "moves": {
+      "range_deg": [
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "id": "leg1_foot",
+     "a": "leg1",
+     "b": "pad1",
+     "kind": "weld",
+     "at": [
+      0.9750000000000003,
+      1.6887495373796555,
+      0.08
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "leg2_hinge",
+     "a": "leg2",
+     "b": "heatshield",
+     "kind": "hinge",
+     "at": [
+      -1.4400000000000002,
+      1.763491390772189e-16,
+      0.7302247261940817
+     ],
+     "axis": [
+      -1.2246467991473532e-16,
+      -1.0,
+      0
+     ],
+     "d": 0.025,
+     "moves": {
+      "range_deg": [
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "id": "leg2_foot",
+     "a": "leg2",
+     "b": "pad2",
+     "kind": "weld",
+     "at": [
+      -1.9500000000000002,
+      2.388061258337339e-16,
+      0.08
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "leg3_hinge",
+     "a": "leg3",
+     "b": "heatshield",
+     "kind": "hinge",
+     "at": [
+      0.7199999999999991,
+      -1.2470765814495923,
+      0.7302247261940817
+     ],
+     "axis": [
+      0.866025403784439,
+      0.49999999999999933,
+      0
+     ],
+     "d": 0.025,
+     "moves": {
+      "range_deg": [
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "id": "leg3_foot",
+     "a": "leg3",
+     "b": "pad3",
+     "kind": "weld",
+     "at": [
+      0.9749999999999988,
+      -1.6887495373796564,
+      0.08
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    }
+   ],
+   "touch_mm": 12.0,
+   "function": {
+    "kind": "capsule",
+    "load_kg": 240.0
+   },
+   "theory": {
+    "principle": "Coming down from orbit the capsule carries the speed of a thrown star; the air takes it away as heat. A broad, blunt shield pushes a cushion of glowing air ahead of it so most of the heat stays in the air, and a resin shield chars and flakes away carrying the rest. Big cloth canopies then slow it to a run, and small rockets under the floor take the last bump out of the landing.",
+    "how": "A short backwards burn of 108 m/s drops the far side of the orbit into the air; the capsule meets it at 7774 m/s, 1.6 deg down, takes up to 8.3 g for a few minutes and 705 kW/m2 on the shield, then opens 3 canopies of 28 m at 7 km and fires its retros just above the ground.",
+    "numbers": {
+     "mass_kg": 5200,
+     "crew": 3,
+     "base_d_m": 3.2,
+     "shield_nose_r_m": 3.84,
+     "orbit_km": 300,
+     "deorbit_dv_m_s": 107.8,
+     "entry_speed_m_s": 7774,
+     "entry_deg": -1.6,
+     "peak_g": 8.3,
+     "peak_heat_kW_m2": 705,
+     "heat_load_MJ_m2": 94.8,
+     "shield_recession_mm": 2.3,
+     "shield_mm": 35.6,
+     "heating_s": 384,
+     "speed_at_chutes_m_s": 151,
+     "chutes": 3,
+     "canopy_d_m": 28.0,
+     "descent_m_s": 7.5,
+     "retro_impulse_kNs": 28.6
+    },
+    "does": "Burns briefly to drop out of orbit, rides the heat of the air down behind a charring shield, then lands under big canopies with a last kick from small rockets."
+   }
+  },
+  "mass_craft_kg": 5200
+ },
+ "weather": "paint grime=0.25 edge=0.12 var=0.12 soot=0.7 soot_h=0.35"
+}

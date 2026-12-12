@@ -77,7 +77,7 @@ def spec(D):
   Pt(id='hatch', name='hatch', shape='disc', material='steel', c=[Rc + 0.03, 0, hz], r=hr, t=0.05, axis=[1, 0, 0])
   J(id='hatch_hinge', a='cabin', b='hatch', kind='hinge', at=[Rc + 0.01, hr - 0.02, hz], axis=[0, 0, 1], d=0.03, material='steel', moves={'range_deg': [0, 100]})
   # porch + ladder down leg 1
-  Pt(id='porch', name='porch', shape='plate', material='alloy', c=[Rdes + 0.3, 0, z1 - 0.02], size=[0.8, 0.9, 0.04])
+  Pt(id='porch', name='porch', shape='plate', material='alloy', c=[Rdes + 0.3, 0, z1 - 0.026], size=[0.8, 0.9, 0.04])   # top 6 mm under the deck top: flush tops overlapping at the deck edge z-fight
   J(id='porch_weld', a='porch', b='descent', kind='weld', at=[Rdes - 0.05, 0, z1 - 0.02], axis=[1, 0, 0], d=0.04, material='steel')
   # ladder: two rails from the porch to the ground beside leg 1, rungs every 0.3 m (low gravity: long reach is fine)
   lx0, lx1 = Rdes + 0.68, Rdes + 0.68 + (z1 - 0.1) * 0.35

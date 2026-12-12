@@ -1,0 +1,159 @@
+{
+ "id": "eraB_door_ring",
+ "era": "B",
+ "name": "(engine names it)",
+ "mount": "ground",
+ "parts": [
+  {
+   "id": "winding",
+   "material": "copper",
+   "shape": {
+    "kind": "coil",
+    "r_coil": 0.91,
+    "r_wire": 0.01,
+    "pitch": 0.022,
+    "turns": 22,
+    "layers": 10
+   },
+   "at": [
+    0,
+    0,
+    1.25
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.001
+   }
+  },
+  {
+   "id": "band",
+   "material": "stainless_steel",
+   "shape": {
+    "kind": "tube",
+    "r_out": 1.16,
+    "r_in": 1.1199999999999999,
+    "h": 0.5
+   },
+   "at": [
+    0,
+    0,
+    1.25
+   ],
+   "rot": [
+    90,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "cradle_2",
+   "material": "granite",
+   "shape": {
+    "kind": "box",
+    "x": 0.3,
+    "y": 0.6,
+    "z": 0.25722610832073156
+   },
+   "at": [
+    0.6,
+    0,
+    0.128613
+   ]
+  },
+  {
+   "id": "cradle_0",
+   "material": "granite",
+   "shape": {
+    "kind": "box",
+    "x": 0.3,
+    "y": 0.6,
+    "z": 0.25722610832073156
+   },
+   "at": [
+    -0.6,
+    0,
+    0.128613
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "id": "glue_band",
+   "kind": "glue",
+   "a": "winding",
+   "b": "band",
+   "at": [
+    0,
+    0,
+    0.13
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "seat_cradle_2",
+   "kind": "mortar",
+   "a": "band",
+   "b": "cradle_2",
+   "at": [
+    0.6,
+    0,
+    0.257226
+   ],
+   "fastener": {
+    "material": "lime_mortar"
+   }
+  },
+  {
+   "id": "seat_cradle_0",
+   "kind": "mortar",
+   "a": "band",
+   "b": "cradle_0",
+   "at": [
+    -0.6,
+    0,
+    0.257226
+   ],
+   "fastener": {
+    "material": "lime_mortar"
+   }
+  }
+ ],
+ "moves": [],
+ "nets": [
+  {
+   "id": "door",
+   "kind": "door",
+   "coil": "winding",
+   "band": "band",
+   "supply": {
+    "kind": "line",
+    "volts": 1150.0,
+    "ohm": 0.002
+   },
+   "crossing": {
+    "length_m": 2.0,
+    "speed_m_s": 1.5
+   }
+  }
+ ],
+ "uses": [
+  {
+   "use": "pass",
+   "at": [
+    0,
+    -1.5,
+    1.0
+   ]
+  }
+ ],
+ "claims": {
+  "door.aperture_m": 1.798
+ }
+}

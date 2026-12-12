@@ -847,6 +847,116 @@
     ]
    }
   },
+  "spacecraft_transfer": {
+   "uses": [
+    "board",
+    "sleep",
+    "eat",
+    "drink",
+    "look_out",
+    "dock",
+    "open",
+    "shelter"
+   ],
+   "features": [
+    "hatch",
+    "window",
+    "light",
+    "radio",
+    "air_supply",
+    "galley",
+    "toilet",
+    "storm_shelter"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   }
+  },
+  "crossing_car": {
+   "uses": [
+    "board",
+    "sit",
+    "drive",
+    "open",
+    "breathe"
+   ],
+   "contents": {
+    "drink": 1,
+    "tool": 1
+   },
+   "features": [
+    "seat_belt",
+    "radio",
+    "light",
+    "sealed_cabin"
+   ],
+   "era_note": "sealed iron-free car that drives through the dimension door gate (space/crosscar.py): compressed-air bronze hub motors, aluminium frame and cabin, its own oxygen and CO2 absorber; judged on physics (craft_gates crossing: no iron, fits the built bore, range, crew air, rollover), build checks and real-looking materials, never on likeness"
+  },
+  "dimension_door": {
+   "uses": [
+    "pass",
+    "open",
+    "close",
+    "drive"
+   ],
+   "contents": {
+    "record": 1
+   },
+   "features": [
+    "warning_lamp",
+    "switch",
+    "cooling"
+   ],
+   "era_note": "ground gate a sealed car drives through into another dimension (space/doorgate.py): sized from the one owner-chosen door rule (2.0 T everywhere in the aperture, minds/dimensions.json) and real physics (minds physics_gate.door: face field, heating, hoop stress, volts per turn); judged on physics, build checks and real-looking materials, never on likeness"
+  },
+  "sounding_rocket": {
+   "uses": [
+    "load",
+    "launch",
+    "recover"
+   ],
+   "features": [
+    "launch_rail",
+    "parachute",
+    "radio",
+    "fins"
+   ],
+   "era_note": "instrument rocket fired from a rail by Veyra's people (space/railcraft.py); judged on flight physics (apogee, Barrowman stability, fin flutter, rail exit speed, case strength), build checks and real-looking materials, never on likeness"
+  },
+  "spacecraft_capsule": {
+   "uses": [
+    "board",
+    "sit",
+    "open",
+    "look_out",
+    "land"
+   ],
+   "features": [
+    "seat_belt",
+    "hatch",
+    "window",
+    "heat_shield",
+    "parachute",
+    "radio",
+    "light"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   },
+   "era_note": "crew return capsule (space/capsule.py); judged on re-entry physics (peak g, shield vs heat load, canopies, retros), build checks and real-looking materials, never on likeness"
+  },
   "space_station": {
    "uses": [
     "board",
@@ -1815,6 +1925,19 @@
     "wind_sway",
     "growth_stages"
    ]
+  },
+  "district_island": {
+   "uses": [
+    "walk",
+    "sit",
+    "look",
+    "hold"
+   ],
+   "features": [
+    "light",
+    "mount"
+   ],
+   "note": "Highward district island (highward/): the deck a block of towers stands on, on a ~1 km keel of vacuum cells; walk the streets, sit, lean on the edge rail; tower pads tie the towers down"
   },
   "herb_brew": {
    "uses": [

@@ -9,14 +9,15 @@ OUT/refs.json (licence, uploader, title, CLAP scores) and OUT/clap_refs.npz (aud
 
 usage: python refs_pod.py cues.json OUT [KEEP=20] [CAND=90]
 """
-import json, os, re, sys, csv
+import json, os, re, sys, csv, time
 import numpy as np, soundfile as sf, librosa
 from huggingface_hub import hf_hub_download
 
-cues = json.load(open(sys.argv[1]))['cues']; OUT = sys.argv[2]
+cues = [c for c in json.load(open(sys.argv[1]))['cues'] if c.get('ref')]; OUT = sys.argv[2]  # synth_only cues have no real recordings (no 'ref')
 KEEP = int(sys.argv[3]) if len(sys.argv) > 3 else 12; CAND = int(sys.argv[4]) if len(sys.argv) > 4 else 90
+COMMONS_MAX = int(os.environ.get('COMMONS_MAX', 24)); COMMONS_S = float(os.environ.get('COMMONS_S', 360))
 SHIP = os.environ.get('SHIP', '/workspace/sndship')  # build material stays on the pod disk (too big to push)
-REPO = 'Fhrozen/FSD50k'; CACHE = '/workspace/fsd50k'
+REPO = 'Fhrozen/FSD50k'; CACHE = os.environ.get('FSD_CACHE', '/workspace/fsd50k')
 os.makedirs(OUT + '/refs', exist_ok=True); os.makedirs(CACHE, exist_ok=True)
 def get(p): return hf_hub_download(REPO, p, repo_type='dataset', local_dir=CACHE)
 
@@ -70,7 +71,7 @@ def commons(queries, limit=40):
       ii = pg['imageinfo'][0]; em = ii.get('extmetadata', {}); lic = (em.get('LicenseShortName', {}) or {}).get('value', '')
       l = lic.lower()
       if not ('cc0' in l or 'public domain' in l or l.startswith('cc by') or l.startswith('cc-by') or l.startswith('pd')): continue  # PD-US, PD-old etc. (78 rpm transfers)
-      if ii.get('size', 0) > 60e6 or ii['url'].lower().endswith(('.mid', '.midi')): continue
+      if ii.get('size', 0) > 15e6 or ii['url'].lower().endswith(('.mid', '.midi')): continue
       import re as _re
       fid = 'c_' + _re.sub(r'[^A-Za-z0-9]+', '_', pg['title'][5:])[:60]
       out[fid] = {'title': pg['title'][5:], 'uploader': _re.sub('<[^>]+>', '', (em.get('Artist', {}) or {}).get('value', ''))[:80], 'license': lic,
@@ -81,25 +82,36 @@ def load_commons(v):
   failed to decode (367 'skip' lines with an empty message, so music got no real bar). Retry with backoff, check the
   answer is audio, keep a short hashed file name (long Cyrillic names hit 'File name too long')."""
   import requests, hashlib, time
-  d = '/workspace/commons_cache'; os.makedirs(d, exist_ok=True)
+  d = os.environ.get('COMMONS_CACHE', '/workspace/commons_cache'); os.makedirs(d, exist_ok=True)
   url = v['url'].split('?')[0]; ext = os.path.splitext(url)[1][:6] or '.bin'
   f = os.path.join(d, hashlib.sha1(url.encode()).hexdigest()[:20] + ext)
   if not os.path.exists(f):
-    for k in range(5):
-      r = requests.get(url, headers={'User-Agent': 'TurnwaterSoundPipeline/0.1 (asset research)'}, timeout=120)
+    W = float(os.environ.get('COMMONS_WAIT', 5))
+    for k in range(3):
+      r = requests.get(url, headers={'User-Agent': 'TurnwaterSoundPipeline/0.1 (asset research)'}, timeout=60)
       if r.status_code == 200 and not r.headers.get('content-type', '').startswith('text/'): break
-      time.sleep(min(60, 5 * 2 ** k))
+      time.sleep(min(20, W * 2 ** k))
     else:
       raise RuntimeError('commons download %s -> HTTP %s %s' % (url[-60:], r.status_code, r.headers.get('content-type', '')))
-    open(f, 'wb').write(r.content); time.sleep(1.0)  # one file a second
+    open(f, 'wb').write(r.content); time.sleep(min(1.0, W))  # one file a second
   try:
     return librosa.load(f, sr=48000, mono=True, duration=60)[0]
   except Exception as e:
     raise RuntimeError('decode %s: %s %r' % (os.path.basename(f), type(e).__name__, e))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gates
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gates, ref_cache
+known = {l for labs in labels.values() for l in labs}  # FSD50K vocabulary: a misspelt or missing class silently matched nothing
+for cue in cues:
+  bad = [r for r in cue['ref'] if r not in known]
+  if bad: print('WARNING', cue['id'], 'ref classes not in FSD50K:', bad, flush=True)
 feats = {c['id']: [] for c in cues}
 store = {'real_text': emb_text(REAL_T)}; meta = {'real_text': REAL_T, 'cues': {}}
 for cue in cues:
+  src = ref_cache.find(cue, OUT + '/refs', KEEP, CAND)
+  if src:  # finished on this or an earlier pod for the same cue entry: reuse (pods often stop part way)
+    st, nb = ref_cache.restore(src, OUT + '/refs', SHIP, cue)
+    feats[cue['id']] = st['feats']; meta['cues'][cue['id']] = st['meta']
+    store[cue['id'] + '/audio'] = np.array(st['audio'], dtype=np.float32).reshape(-1, len(st['text'][0])); store[cue['id'] + '/text'] = np.array(st['text'], dtype=np.float32)
+    print(cue['id'], 'reused', src.split('/pipes/')[-1].split('/')[0] if '/pipes/' in src else 'here', 'kept', len(st['meta']['refs']), 'build', nb, flush=True); continue
   want = set(cue['ref']); kws = [w.lower() for w in cue.get('ref_kw', [])]
   cand = []
   for key, labs in ([] if cue.get('only_commons') else labels.items()):
@@ -116,11 +128,15 @@ for cue in cues:
     for fid, v in commons(cue['commons']).items():
       if any(w in v['title'].lower() for w in cue.get('not_title', [])): continue
       if cue.get('need_title') and not any(w in v['title'].lower() for w in cue['need_title']): continue
-      cand.append((9, ('commons', fid), v))
-  ys, full, keep = [], [], []
+      if sum(c[1][0] == 'commons' for c in cand) < COMMONS_MAX: cand.append((9, ('commons', fid), v))
+  ys, full, keep = [], [], []; t_c, c_fail = None, 0
   for _, (split, fid), v in cand:
     try:
       if split == 'commons':
+        # Commons is slow and rate-limited: knap_flint (4 queries, ~160 files, some 60 MB) held refs7 for 1 h+ and two
+        # earlier pods ended inside it. Per cue: at most COMMONS_MAX files, COMMONS_S seconds, stop after 3 failures in a row.
+        t_c = t_c or time.time()
+        if time.time() - t_c > COMMONS_S or c_fail >= 3: print('commons budget used', cue['id'], 'failures in a row', c_fail, flush=True); break
         y = load_commons(v)
         # long Commons recordings: take the loudest 12 s (the event), not the silent lead-in
         if len(y) > 48000 * 12:
@@ -129,7 +145,8 @@ for cue in cues:
       else:
         y, sr = librosa.load(get('clips/%s/%s.wav' % (split, fid)), sr=48000, mono=True)
     except Exception as e:
-      print('skip', fid, type(e).__name__, e); continue
+      print('skip', fid, type(e).__name__, e); c_fail += split == 'commons'; continue
+    c_fail = 0 if split == 'commons' else c_fail
     if len(y) < 4800: continue
     ys.append(y[:48000 * 12]); full.append(y[:48000 * 30]); keep.append((split, fid, v))
   if not ys: print('NO REFS', cue['id']); continue
@@ -163,6 +180,8 @@ for cue in cues:
                   'source': v.get('page') or 'https://freesound.org/s/%s/' % fid, 'clap_prompt': round(float(s[i, 0]), 4), 'secs': round(len(full[i]) / 48000, 2)})
   store[cue['id'] + '/audio'] = ea[chosen] if chosen else np.zeros((0, ea.shape[1])); store[cue['id'] + '/text'] = et
   meta['cues'][cue['id']] = {'candidates': len(ys), 'kept': len(rows), 'refs': rows, 'build': brows}
+  ref_cache.save(OUT + '/refs', SHIP, cue, {'stamp': ref_cache.stamp(cue, KEEP, CAND), 'feats': feats[cue['id']], 'meta': meta['cues'][cue['id']],
+                                            'audio': store[cue['id'] + '/audio'].tolist(), 'text': et.tolist()})
   print(cue['id'], 'candidates', len(ys), 'kept', len(rows), flush=True)
   json.dump(meta, open(OUT + '/refs.json', 'w'), indent=1)
 np.savez_compressed(OUT + '/clap_refs.npz', **store)

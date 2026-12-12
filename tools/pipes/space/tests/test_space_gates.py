@@ -350,6 +350,39 @@ class ScriptsParse(unittest.TestCase):
     with self.assertRaises(SyntaxError): ast.parse(body)
 
 
+
+class CrossingCarFaults(unittest.TestCase):
+  """craft_gates.py crossing car, on its built record (tests/data): iron, fit, bore, range, crew air, rollover"""
+  def _g(self, edit=None):
+    sys.path.insert(0, SPACE); import craft_gates as CG
+    sp = os.path.join(SPACE, 'specs', 'eraB_crossing_car.json'); S = json.load(open(sp))
+    A = json.load(open(os.path.join(SPACE, 'tests', 'data', 'eraB_crossing_car.assembly.json')))
+    if edit: edit(S, A)
+    return {k: v[0] for k, v in CG.crossing(S, A, sp).items()}
+  def test_clean(self): self.assertTrue(all(self._g().values()))
+  def test_steel_axle(self):
+    def e(S, A): A['fasteners'][0]['material'] = 'steel'
+    self.assertFalse(self._g(e)['no_iron'])
+  def test_untold_fastener_is_iron(self):
+    def e(S, A): A['fasteners'][0].pop('material')   # assembly.py makes an unnamed fastener iron
+    self.assertFalse(self._g(e)['no_iron'])
+  def test_too_tall(self):
+    def e(S, A):
+      for p in A['parts']:
+        if p['id'] == 'cabin': p['bbox_rel'][1][2] += 0.4
+    r = self._g(e); self.assertFalse(r['fits']); self.assertFalse(r['bore'])
+  def test_low_pressure(self):
+    def e(S, A): S['fit']['crossing']['design']['bottle_bar'] = 10
+    self.assertFalse(self._g(e)['range'])
+  def test_no_absorber(self):
+    def e(S, A): A['parts'] = [p for p in A['parts'] if p['id'] != 'lioh']
+    self.assertFalse(self._g(e)['crew_air'])
+  def test_top_heavy(self):
+    def e(S, A):
+      for p in A['parts']:
+        if p['id'] == 'cabin': p['mass_kg'] *= 30; p['bbox_rel'][0][2] += 1.5; p['bbox_rel'][1][2] += 1.5
+    self.assertFalse(self._g(e)['rollover'])
+
 if __name__ == '__main__':
   unittest.main()
 
@@ -437,3 +470,204 @@ class NebulaGateFaults(unittest.TestCase):
   def test_glow_too_big(self): self.assertEqual(self._st(ha_profile=[1.0] * 24)['size']['verdict'], 'FAIL')
   def test_o3_outside(self): self.assertEqual(self._st(o3_profile=[0.0] * 12 + [1.0] * 12)['layers']['verdict'], 'FAIL')
   def test_no_dust(self): self.assertEqual(self._st(tau_median=0.1)['dust']['verdict'], 'FAIL')
+
+
+class TransferShipFaults(unittest.TestCase):
+  """craft_gates.py transfer ship: gates re-derive dv, shelter, power and heat from the built parts"""
+  def _g(self, edit=None):
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    S = json.load(open(os.path.join(here, 'specs', 'eraB_transfer_ship.json')))
+    if edit:
+      for p in S['fit']['assembly']['parts']: edit(p)
+    d = os.path.join(here, 'specs', '_t_ship'); os.makedirs(d, exist_ok=True)
+    sp = os.path.join(here, 'specs', 'eraB_transfer_ship_t.json'); json.dump(S, open(sp, 'w'))
+    dp = os.path.join(here, 'designs', 'eraB_transfer_ship_t.json')
+    import shutil; shutil.copy(os.path.join(here, 'designs', 'eraB_transfer_ship.json'), dp)
+    S['id'] = 'eraB_transfer_ship_t'; json.dump(S, open(sp, 'w'))
+    try:
+      sys.path.insert(0, here); import craft_gates as CG; return CG.run(sp, sp)['gates']
+    finally:
+      os.remove(sp); os.remove(dp); shutil.rmtree(d, ignore_errors=True)
+
+  def test_clean_passes(self): self.assertTrue(all(v['verdict'] == 'PASS' for k, v in self._g().items() if not k.startswith('_')))
+
+  def test_short_fuel_tank_fails_dv(self):   # a tank cut 20 % short: the built shell holds too little
+    def e(p):
+      if p['id'] == 'fuel_tank': L = p['profile'][-1][1]; p['profile'] = [[r, z * 0.8] for r, z in p['profile']]
+    self.assertEqual(self._g(e)['dv']['verdict'], 'FAIL')
+
+  def test_thin_shelter_fails(self):
+    def e(p):
+      if p['id'] == 'shelter': p['wall'] = 0.08
+    self.assertEqual(self._g(e)['shelter']['verdict'], 'FAIL')
+
+  def test_wings_sized_for_home_sunlight_fail_power(self):   # sized at 1.0 instead of 1.46: (1/1.46)^2 = 47 % short
+    def e(p):
+      if p.get('material') == 'solar_cells': p['size'][1] *= 0.47
+    self.assertEqual(self._g(e)['power']['verdict'], 'FAIL')
+
+
+class CraftUprightFault(unittest.TestCase):
+  def test_toppled_build_fails_upright(self):   # p46 space3: the rest settle laid the launcher down, stand still passed
+    import tempfile; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import craft_gates as CG
+    d = tempfile.mkdtemp(); sp = {'id': 't', 'fit': {'item_type': 'spacecraft_lander', 'assembly': {'parts': [], 'theory': {}}}}
+    parts = [{'id': 'body', 'mass_kg': 100.0, 'bbox_rel': [[2, 2, 0.5], [4, 4, 1.5]]}] + [{'id': 'pad%d' % k, 'mass_kg': 5.0, 'bbox_rel': [[x - 0.1, y - 0.1, 0], [x + 0.1, y + 0.1, 0.05]]} for k, (x, y) in enumerate(((0, 0), (6, 0), (6, 6), (0, 6)))]
+    json.dump(sp, open(d + '/s.json', 'w'))
+    for turn, want in ((0.0, 'PASS'), (91.9, 'FAIL')):
+      json.dump({'parts': parts, 'rest_turn_deg': turn}, open(d + '/a.json', 'w'))
+      self.assertEqual(CG.run(d + '/s.json', d + '/a.json')['gates']['upright']['verdict'], want)
+
+
+class CometGateFaults(unittest.TestCase):
+  """comet_gates.py on planted stats: an oversized coma, an ion tail pointing off the solar wind, a straight dust tail"""
+  def _g(self, **k):
+    st = {'Rc_km': 6e4, 'coma_half_km': 7e4, 'aberration_deg': 4.8, 'ion_angle_deg': 4.9, 'dust_angle_deg': 28.0, 'dust_y_near': 4e6, 'dust_y_far': 1.7e7}
+    st.update(k); import tempfile; d = tempfile.mkdtemp(); json.dump(st, open(d + '/c_stats.json', 'w'))
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import comet_gates as CG
+    return CG.run(d, 'c')['gates']
+  def test_clean(self): self.assertTrue(all(v['verdict'] == 'PASS' for v in self._g().values()))
+  def test_coma_too_big(self): self.assertEqual(self._g(coma_half_km=3e5)['coma']['verdict'], 'FAIL')
+  def test_ion_off_wind(self): self.assertEqual(self._g(ion_angle_deg=15.0)['ion']['verdict'], 'FAIL')
+  def test_dust_straight(self): self.assertEqual(self._g(dust_y_far=3e6)['dust']['verdict'], 'FAIL')
+
+
+class SystemGateFaults(unittest.TestCase):
+  """Star system gates (system_gates.py) must fail on broken layouts, not only pass the clean one."""
+  def _r(self, edit=None, bodies_edit=None):
+    import copy, system as SY, system_gates as YG
+    S = copy.deepcopy(SY.load('system.json')); B = copy.deepcopy(SY.load('bodies.json')['bodies'])
+    if edit: edit(S)
+    if bodies_edit: bodies_edit(B)
+    return YG.run(SY.derive(S, B), S)
+  def _p(self, S, pid): return next(p for p in S['planets'] if p['id'] == pid)
+  def test_clean(self): self.assertTrue(all(v['ok'] for v in self._r().values()))
+  def test_giants_crowded(self): self.assertFalse(self._r(lambda S: self._p(S, 'giant_ringed').update(a_au=7.0))['hill']['ok'])
+  def test_giant_too_warm(self): self.assertFalse(self._r(lambda S: self._p(S, 'giant_warm').update(a_au=2.2))['giants_cold']['ok'])
+  def test_moon_period_off(self): self.assertFalse(self._r(bodies_edit=lambda B: B['warm_giant_ice_moon'].update(period_days=3.4))['moons']['ok'])
+  def test_moon_inside_roche(self): self.assertFalse(self._r(bodies_edit=lambda B: B['warm_giant_fire_moon'].update(orbit_km=90000, period_days=0.62))['moons']['ok'])
+  def test_belt_without_gaps(self): self.assertFalse(self._r(lambda S: S['belt'].update(gap_half_width_au=0.0))['belt']['ok'])
+  def test_belt_into_ember(self): self.assertFalse(self._r(lambda S: S['belt'].update(inner_au=1.5))['belt']['ok'])
+
+
+class SounderFaults(unittest.TestCase):
+  """craft_gates.py launch-rail sounding rocket: flight, stability, flutter, rail exit and case are re-flown from the
+  BUILT parts (railcraft.measured), so a cut fin, a short rail or a thin case fails even if the theory page says fine"""
+  def _g(self, edit=None):
+    sys.path.insert(0, SPACE); import craft_gates as CG, railcraft as RC
+    S = json.load(open(os.path.join(SPACE, 'specs', 'era7_rail_sounder.json'))); D = json.load(open(os.path.join(SPACE, 'designs', 'era7_rail_sounder.json')))
+    if edit:
+      for p in S['fit']['assembly']['parts']: edit(p)
+    return self._direct(CG, S, D)
+  def _direct(self, CG, S, D):
+    import tempfile, shutil
+    d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, 'specs')); os.makedirs(os.path.join(d, 'designs'))
+    sp = os.path.join(d, 'specs', 'x.json'); json.dump(S, open(sp, 'w')); json.dump(D, open(os.path.join(d, 'designs', 'x.json'), 'w'))
+    try: return {k: v[0] for k, v in CG.sounder(S, os.path.join(d, 'designs', 'x.json')).items()}
+    finally: shutil.rmtree(d)
+  def _fin(self, k, val):
+    def e(p):
+      if p['id'].startswith('fin'): p['size'][k] = val
+    return e
+  def test_clean(self): self.assertTrue(all(self._g().values()))
+  def test_thin_fins_flutter(self): self.assertFalse(self._g(self._fin(1, 0.0015))['flutter'])
+  def test_stub_fins_unstable(self): self.assertFalse(self._g(self._fin(0, 0.06))['stability'])
+  def test_short_rail(self):
+    def e(p):
+      if p['id'] == 'rail': p['size'][2] = 3.0; p['c'][2] = 1.5
+    self.assertFalse(self._g(e)['rail_exit'])
+  def test_thin_case(self):
+    def e(p):
+      if p['id'] == 'case': p['wall'] = 0.0015
+    self.assertFalse(self._g(e)['case'])
+  def test_short_grain(self):
+    def e(p):
+      if p['id'] == 'grain': p['p1'][2] = p['p0'][2] + (p['p1'][2] - p['p0'][2]) * 0.7
+    self.assertFalse(self._g(e)['apogee'])
+
+
+class GroundMass(unittest.TestCase):
+  """finish_specs: a craft on a launch mount or pad declares the mount's mass, so the fit check (whole build BOM) holds"""
+  def test_launcher_counts_mount(self):
+    S = json.load(open(os.path.join(SPACE, 'specs', 'era7_crew_launcher.json')))['fit']
+    sl = [p for p in S['assembly']['parts'] if p['id'] == 'mount_slab'][0]; x, y, z = sl['size']
+    self.assertGreater(S['mass_kg'], S['mass_craft_kg'] + x * y * z * 2400 * 0.99)
+  def test_idempotent(self):
+    sys.path.insert(0, SPACE); import finish_specs as FS, copy
+    S = json.load(open(os.path.join(SPACE, 'specs', 'era7_rail_sounder.json'))); m = S['fit']['mass_kg']
+    self.assertAlmostEqual(FS.finish(copy.deepcopy(S))['fit']['mass_kg'], m, places=1)
+
+
+class CapsuleFaults(unittest.TestCase):
+  """craft_gates.py return capsule: entry, shield, canopies and retros re-derived from the BUILT parts"""
+  def _g(self, edit=None):
+    sys.path.insert(0, SPACE); import craft_gates as CG
+    S = json.load(open(os.path.join(SPACE, 'specs', 'era7_return_capsule.json'))); dp = os.path.join(SPACE, 'designs', 'era7_return_capsule.json')
+    if edit:
+      for p in S['fit']['assembly']['parts']: edit(p)
+    return {k: v[0] for k, v in CG.capsule(S, dp).items()}
+  def _set(self, pid, **kw):
+    def e(p):
+      if p['id'] == pid: p.update(kw)
+    return e
+  def test_clean(self): self.assertTrue(all(self._g().values()))
+  def test_thin_shield(self): self.assertFalse(self._g(self._set('heatshield', wall=0.012))['shield'])
+  def test_small_pack(self):
+    def e(p):
+      if p['id'] == 'chute_pack': p['r'] *= 0.6
+    self.assertFalse(self._g(e)['chutes'])
+  def test_short_retros(self):
+    def e(p):
+      if p['id'].startswith('retro'): p['p0'] = [p['p0'][0], p['p0'][1], p['p1'][2] - 0.05]
+    self.assertFalse(self._g(e)['touchdown'])
+
+
+class DoorGateFaults(unittest.TestCase):
+  """craft_gates.py dimension door gate: the minds physics gate on its winding, car clearance, ramp, flywheel, house"""
+  def _g(self, edit=None):
+    sys.path.insert(0, SPACE); import craft_gates as CG
+    S = json.load(open(os.path.join(SPACE, 'specs', 'eraB_door_gate.json')))
+    if edit: edit(S)
+    return {k: v[0] for k, v in CG.door(S, {'rest_turn_deg': 0.0}).items()}
+  def test_clean(self): self.assertTrue(all(self._g().values()))
+  def test_weak_supply(self):
+    def e(S): S['fit']['door']['minds_design']['nets'][0]['supply']['volts'] *= 0.8   # 20 % less current: under 2 T
+    self.assertFalse(self._g(e)['door_physics'])
+  def test_slow_crossing(self):
+    def e(S): S['fit']['door']['minds_design']['nets'][0]['crossing']['speed_m_s'] = 0.3   # held 13 s: copper cooks
+    self.assertFalse(self._g(e)['door_physics'])
+  def test_wide_car(self):
+    def e(S): S['fit']['door']['car']['car_w_m'] = 2.6
+    self.assertFalse(self._g(e)['clear'])
+  def test_steep_ramp(self):
+    def e(S):
+      for p in S['fit']['assembly']['parts']:
+        if p['id'].startswith('ramp'): p['pitch'] = math.copysign(16.0, p['pitch'])
+    self.assertFalse(self._g(e)['ramp'])
+  def test_overspun_flywheel(self):
+    def e(S): S['fit']['door']['flywheel']['rim_m_s'] = 320.0
+    self.assertFalse(self._g(e)['flywheel'])
+  def test_iron_pull(self):
+    """built record: the stainless band/pipes are held; an ordinary steel band or iron bolts near the faces are yanked"""
+    sys.path.insert(0, SPACE); import craft_gates as CG
+    S = json.load(open(os.path.join(SPACE, 'specs', 'eraB_door_gate.json'))); A = json.load(open(os.path.join(SPACE, 'tests', 'data', 'eraB_door_gate.assembly.json')))
+    self.assertTrue(CG.door_iron(S, A)[0])
+    for p in S['fit']['assembly']['parts']:
+      if p['id'] == 'band': p['material'] = 'steel'
+    self.assertFalse(CG.door_iron(S, A)[0])
+  def test_small_house(self):
+    def e(S):
+      for p in S['fit']['assembly']['parts']:
+        if p['id'] == 'switch_house': p['size'] = [3.0, 3.0, 3.2]
+    self.assertFalse(self._g(e)['house'])
+
+
+class SkyPlanetFaults(unittest.TestCase):
+  """system_gates 'sky': the worlds' ephemeris must show real planet motion, not drawn paths"""
+  def test_no_retrograde_fails(self):
+    import copy, system as SY, system_gates as YG
+    S = SY.load('system.json'); o = SY.derive(S); e = SY.ephemeris(o, years=12, step=2)
+    self.assertTrue(YG.g_sky(o, S, e)[0])
+    f = copy.deepcopy(e)
+    for rows in f['rows'].values():
+      for i, r in enumerate(rows): r[1] = (i * 0.5) % 360   # steady eastward drift: no loops
+    self.assertFalse(YG.g_sky(o, S, f)[0])

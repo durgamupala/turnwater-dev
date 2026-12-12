@@ -76,7 +76,7 @@ def check(r, surface=None):
       near = [L[yy, x] for x in cs_ for yy in range(base[x] + 1, min(H, base[x] + 1 + b1)) if not obj[yy, x]]
       if len(near) > 50: return 1 - float(np.median(near)) / max(max(sides), 1e-4)
     res['contact_ref'] = 'side'
-  lo_ = E('PASTE_CONTACT_MIN', '0.0' if flat else '0.08'); hi_ = E('PASTE_CONTACT_MAX', '0.95' if flat else '0.85')
+  lo_ = E('PASTE_CONTACT_MIN', '0.0' if flat else '0.08'); hi_ = E('PASTE_CONTACT_MAX', '0.95' if flat else ('0.94' if HARD and sides else '0.85'))   # interiors: real low-clearance scans (sofa_02, modern_wooden_cabinet) read 90-92% in every room variant (hhlab3x 12 Dec)
   # flat things: the occluded strip under a 25 mm shaft really is near black, and the 1-2 px band under a phone is
   # mostly its own anti-aliased edge (devices 11 Dec: spear 89%, phone -21%) -> judge only the black limit loosely
   c = contact(cols)
