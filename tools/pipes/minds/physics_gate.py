@@ -800,7 +800,13 @@ class Gate:
     if vessels:
       v = vessels[0]; P = self.parts[v]; fl = next(q for q in self.parts.values() if q.spec.get('role') == 'floor' and self._linked(v, q.id))
       self.computed['holds_L'] = math.pi * P.d['r_in'] ** 2 * (P.d['h'] - 2 * fl.d['h'] / 2) * 1000
-      env = math.pi * P.d['r_out'] ** 2 * P.d['h']                       # sealed hull envelope down to its rim
+      # a squat vessel floats upright on its sealed envelope down to the rim; a tall narrow tube (h > 2 x its width: grown
+      # reeds bound in a bundle) tips over, lies in the water and floods at its open end, so it floats on its stuff alone
+      def env_of(u):
+        Q = self.parts[u]
+        if Q.d['h'] <= 4 * Q.d['r_out']: return math.pi * Q.d['r_out'] ** 2 * Q.d['h']
+        return sum(self.part_kg[w] / max(self.mat[w]['density'] or 1000, 1) for w in (u, u + '_floor') if w in self.part_kg)
+      env = sum(env_of(u) for u in vessels)
       self.computed['float_kg'] = max(0.0, env * 1000 - self.total_kg)
     fuels = [p for p, P in self.parts.items() if P.spec.get('role') == 'fuel']
     if not fuels and 'fire_C' in self.claimed: fuels = [p for p in self.parts if self.mat[p].get('fuel_MJ') and self.mat[p]['kind'] != 'metal']

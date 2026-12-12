@@ -234,12 +234,16 @@ def _(d): pt(d, 'P1')['at'][2] += 0.02; jn(d, 'J1')['at'][2] += 0.02
 # World Clock inventions the gate now fails, as built (findings for the invention engine, not gate bugs): each must
 # keep failing for its named reason until the engine sends a real-size build
 ENGINE_FINDINGS = {}
-for day in ('engine_day60', 'engine_day90'):   # the same day-1 works stand in both runs
+for day in ('engine_day60',):   # the day-60 snapshot is the engine before grown sizes (agole PR 50); day 90 is re-run after it
   for b in ('dry_plain-hezu', 'forest_flats-fite', 'frost_steppe-tebema', 'reed_mere-lolige', 'rocky_hill-zemele', 'salt_shore-difebu'):
     ENGINE_FINDINGS[day + '/' + b] = 'bone does not grow that thin'
   ENGINE_FINDINGS[day + '/reed_mere-vuga'] = 'reed does not grow that wide'
 for b, why in ENGINE_FINDINGS.items():
   case('invention %s fails as built: %s' % (b, why), b, 'FAIL', why)(lambda d: None)
+@case('bundle of 16 bound 2 m reeds claims it floats upright on its air', 'engine_day90/reed_mere-vuga', 'FAIL', 'float_kg')
+def _(d): d['claims']['float_kg'] = 37.5
+@case('bundle loses a reed: the rest no longer touch', 'engine_day90/reed_mere-vuga', 'FAIL', None)
+def _(d): pt(d, 'P1_2')['at'][0] += 0.05
 @case('fire in a wooden tub', 'engine_day60/dry_plain-pule', 'FAIL', 'burns, melts or cracks its own vessel')
 def _(d): pt(d, 'P1')['material'] = 'oak'; pt(d, 'P1_floor')['material'] = 'oak'
 
