@@ -324,3 +324,4 @@ quernlab10@p41: mkdir -p /workspace/results/qlab10 && cp -r /workspace/out/pipes
 # next slot (nature's turn, right after household) and marks works1 done so it doesn't run twice
 project-thread-flb540.works1x@p41: echo project-thread-an5ipy.works1 >> /workspace/.jobs-done; d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && bash $SRC/tools/pipes/works/run.sh /workspace/results/works1
 pilelab1@p41: ONLY=firewood,hearth_ring METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/pile1
+scipy@p42: pip install -q scipy
