@@ -1469,7 +1469,7 @@
    },
    "real": null,
    "photo": {
-    "query": "footprint in mud | muddy footprint | bare footprint mud",
+    "query": "footprint in mud | muddy footprint | bare footprint mud | oil:Footprint",
     "title_any": [
      "foot",
      "print",
@@ -1500,7 +1500,7 @@
    },
    "real": null,
    "photo": {
-    "query": "footprint in sand | footprints beach sand | bare foot print sand",
+    "query": "footprint in sand | footprints beach sand | bare foot print sand | oil:Footprint",
     "title_any": [
      "foot",
      "print",
@@ -1532,7 +1532,7 @@
    },
    "real": null,
    "photo": {
-    "query": "footprint in snow | footprints snow | foot print snow",
+    "query": "footprint in snow | footprints snow | foot print snow | oil:Footprint",
     "title_any": [
      "foot",
      "print",
@@ -1688,7 +1688,7 @@
    },
    "real": null,
    "photo": {
-    "query": "campfire ashes | fire pit ashes ground | remains of a campfire | burnt campfire site",
+    "query": "campfire ashes | fire pit ashes ground | remains of a campfire | burnt campfire site | oil:Ash | oil:Campfire | oil:Bonfire",
     "title_any": [
      "ash",
      "fire",
