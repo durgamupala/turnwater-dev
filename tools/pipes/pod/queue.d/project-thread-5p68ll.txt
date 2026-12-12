@@ -19,3 +19,4 @@ fx24: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx24 stone_ripples
 fx25: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx25 hand_torch
 fx27: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx27 boiler_steam
 fx15: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx15 flint_sparks campfire_embers lightning_strike
+fx28: bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx28
