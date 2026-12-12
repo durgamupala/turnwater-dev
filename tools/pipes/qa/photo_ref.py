@@ -25,7 +25,7 @@ def _shared(name):
     f = os.path.join(d, name)
     if os.path.exists(f):
       try:
-        if not name.endswith('.json'): Image.open(f).verify()   # query caches are json: verify() called them bad and every pod re-asked Commons
+        if not name.endswith(('.json', '.csv')): Image.open(f).verify()   # query caches are json: verify() called them bad and every pod re-asked Commons
         return f
       except Exception: print('REFCACHE_BAD', f, flush=True)   # an error page cached as .jpg: refetch instead of failing forever
   return None
@@ -115,7 +115,42 @@ def _openverse(q, n):
   for r in d.get('results', []):
     if (r.get('width') or 0) >= 400 and r.get('thumbnail'): out.append(('OV ' + (r.get('title') or r.get('id', '')), r['thumbnail']))
   return out[:n]
+_OI = {}
+def _oi_index():
+  """Open Images V7 boxes (validation + test, human-verified, CC-BY photos on S3): class MID -> [(area, split, image,
+  box)], largest first. 12 Dec: Commons AND Openverse answer 429/401 to every pod, so household items had no refs."""
+  if _OI: return _OI
+  base = 'https://storage.googleapis.com/openimages/'
+  names = {}
+  for line in _cached_text(base + 'v7/oidv7-class-descriptions-boxable.csv', 'oi_classes.csv').splitlines():
+    mid, _, nm = line.partition(','); names[nm.strip().lower()] = mid
+  idx = {}
+  for split, f in (('validation', 'v5/validation-annotations-bbox.csv'), ('test', 'v5/test-annotations-bbox.csv')):
+    for line in _cached_text(base + f, 'oi_' + split + '_bbox.csv').splitlines()[1:]:
+      c = line.split(',')
+      if len(c) < 13 or c[10] != '0' or c[11] != '0' or c[12] != '0': continue   # not group-of, not a depiction (drawing/toy), not seen from inside
+      if c[9] != '0': continue   # not truncated by the frame edge: the whole thing is in the picture, like our shots
+      x0, x1, y0, y1 = map(float, c[4:8]); a = (x1 - x0) * (y1 - y0)
+      if not 0.08 <= a <= 0.75: continue   # big in the frame, with some of its room around it (full-frame boxes were close-up interiors)
+      idx.setdefault(c[2], []).append((a, split, c[0], (x0, y0, x1, y1)))
+  for v in idx.values(): v.sort(reverse=True)
+  _OI['names'] = names; _OI['idx'] = idx; return _OI
+def _cached_text(url, nm):
+  p = _shared(nm)
+  if not p:
+    p = os.path.join(CACHE, nm); tmp = p + '.part%d' % os.getpid(); open(tmp, 'wb').write(_get_plain(url)); os.replace(tmp, p)
+  return open(p, encoding='utf-8').read()
+def _openimages(cls, n):
+  oi = _oi_index(); mid = oi['names'].get(cls.strip().lower())
+  if not mid: print('OI_NO_CLASS', cls, flush=True); return []
+  out = []
+  for a, split, iid, b in oi['idx'].get(mid, [])[:2 * n]:
+    out.append(('OI %s %s' % (cls, iid), 'https://open-images-dataset.s3.amazonaws.com/%s/%s.jpg#crop=%.4f,%.4f,%.4f,%.4f' % ((split, iid) + b)))
+  return out[:2 * n]
 def _commons(q, n):
+  # 'oi:<Open Images class>' alternatives in a photo query: crops of that class from Open Images (S3, no rate limit)
+  if q.startswith('oi:'): return _openimages(q[3:], n)
+  if os.environ.get('REF_SOURCE') == 'openimages': return []   # Commons/Openverse rate-limit the pods: Open Images alternatives only
   # Commons first; when it rate-limits (or REF_SOURCE=openverse), Openverse photographs instead
   if os.environ.get('REF_SOURCE', 'commons') != 'openverse' and _waited[0] < 1e9:   # breaker open: straight to Openverse
     try:
@@ -136,10 +171,14 @@ def fetch(url):
   p = next((q for q in (_shared(n) for n in names) if q), None)
   if not p:
     # standard widths only (a 640 px thumbnail now answers 400 'Use thumbnail sizes listed'); the query string dropped
-    data = _get_plain(url) if 'openverse.org' in url else _get(re.sub(r'/640px-', '/500px-', _url_forms(url)[1]))
+    if 'open-images-dataset' in url: data = _get_plain(url.split('#')[0])
+    else: data = _get_plain(url) if 'openverse.org' in url else _get(re.sub(r'/640px-', '/500px-', _url_forms(url)[1]))
     try: im_ = Image.open(io.BytesIO(data)); im_.load()   # an HTML error page / 429 body saved as .jpg used to stay in the cache and fail silently on every later run (sound refs had 367 silent skips this way)
     except Exception as e: raise RuntimeError('not an image (%d bytes, starts %r): %s' % (len(data), data[:20], type(e).__name__))
     p = os.path.join(CACHE, nm)
+    if '#crop=' in url:   # Open Images box, 15 % margin each side, inside the frame
+      x0, y0, x1, y1 = map(float, url.split('#crop=')[1].split(',')); W_, H_ = im_.size; mx_, my_ = 0.15 * (x1 - x0), 0.15 * (y1 - y0)
+      im_ = im_.crop((int(max(0, x0 - mx_) * W_), int(max(0, y0 - my_) * H_), int(min(1, x1 + mx_) * W_), int(min(1, y1 + my_) * H_)))
     im_ = im_.convert('RGB'); im_.resize((640, max(1, int(640 * im_.size[1] / im_.size[0])))).save(p, quality=85)   # small enough to share via git
   _keep(nm, p)
   return Image.open(p).convert('RGB')

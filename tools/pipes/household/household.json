@@ -24,7 +24,7 @@
    "recipe": "carved_bowl",
    "name": "carved wooden bowl",
    "era": "I",
-   "photo_query": "wooden bowl | hand carved wooden bowl | treen bowl",
+   "photo_query": "wooden bowl | hand carved wooden bowl | treen bowl | oi:Bowl",
    "not": [
     "a lathe-turned glossy salad bowl"
    ],
@@ -76,7 +76,7 @@
    "recipe": "dining_chair",
    "name": "wooden dining chair",
    "era": "V",
-   "photo_query": "dining chair | wooden chair | kitchen chair",
+   "photo_query": "dining chair | wooden chair | kitchen chair | oi:Chair",
    "not": [
     "a sofa",
     "an office chair"
@@ -101,7 +101,7 @@
    "recipe": "fridge",
    "name": "fridge freezer",
    "era": "VI",
-   "photo_query": "refrigerator | fridge freezer",
+   "photo_query": "refrigerator | fridge freezer | oi:Refrigerator",
    "not": [
     "an open refrigerator full of food",
     "a commercial display fridge"
@@ -125,7 +125,7 @@
    "recipe": "table_lamp",
    "name": "table lamp",
    "era": "VI",
-   "photo_query": "table lamp | bedside lamp | lamp with lampshade",
+   "photo_query": "table lamp | bedside lamp | lamp with lampshade | oi:Lamp",
    "not": [
     "a street lamp",
     "a desk lamp with an arm"
@@ -150,7 +150,7 @@
    "recipe": "dining_table",
    "name": "wooden dining table",
    "era": "V",
-   "photo_query": "wooden dining table | oak kitchen table",
+   "photo_query": "wooden dining table | oak kitchen table | oi:Kitchen & dining room table",
    "not": [
     "a table set with food",
     "a restaurant"
@@ -173,7 +173,7 @@
    "recipe": "stove",
    "name": "electric cooker",
    "era": "VI",
-   "photo_query": "electric cooker | kitchen stove oven | freestanding cooker",
+   "photo_query": "electric cooker | kitchen stove oven | freestanding cooker | oi:Oven",
    "not": [
     "a gas hob close-up",
     "an old cast iron stove"
@@ -197,7 +197,7 @@
    "recipe": "tv",
    "name": "flat screen television",
    "era": "VI",
-   "photo_query": "flat screen television | LCD television | LED TV",
+   "photo_query": "flat screen television | LCD television | LED TV | oi:Television",
    "not": [
     "a CRT television",
     "a TV studio"
@@ -221,7 +221,7 @@
    "recipe": "coffee_machine",
    "name": "espresso machine",
    "era": "VI",
-   "photo_query": "espresso machine | home espresso machine",
+   "photo_query": "espresso machine | home espresso machine | oi:Coffeemaker",
    "not": [
     "a cafe counter",
     "a cup of coffee"
@@ -266,7 +266,7 @@
    "recipe": "kettle",
    "name": "electric kettle",
    "era": "VI",
-   "photo_query": "electric kettle | cordless jug kettle",
+   "photo_query": "electric kettle | cordless jug kettle | oi:Kettle",
    "not": [
     "a stovetop kettle",
     "a teapot"
@@ -291,7 +291,7 @@
    "recipe": "sink_unit",
    "name": "kitchen sink unit",
    "era": "VI",
-   "photo_query": "kitchen sink cabinet | kitchen sink unit | stainless steel kitchen sink",
+   "photo_query": "kitchen sink cabinet | kitchen sink unit | stainless steel kitchen sink | oi:Sink",
    "not": [
     "a bathroom basin",
     "a dirty sink full of dishes"
@@ -337,7 +337,7 @@
    "recipe": "sofa",
    "name": "three-seat fabric sofa",
    "era": "VI",
-   "photo_query": "fabric sofa | three seat sofa | couch living room",
+   "photo_query": "fabric sofa | three seat sofa | couch living room | oi:Couch",
    "not": [
     "a sofa bed",
     "a cartoon"
@@ -359,7 +359,7 @@
    "recipe": "wardrobe",
    "name": "two-door oak wardrobe",
    "era": "VI",
-   "photo_query": "wooden wardrobe | oak wardrobe | two door wardrobe",
+   "photo_query": "wooden wardrobe | oak wardrobe | two door wardrobe | oi:Wardrobe",
    "not": [
     "a walk-in closet",
     "a cartoon"
@@ -404,7 +404,7 @@
    "recipe": "washbasin",
    "name": "pedestal bathroom washbasin",
    "era": "VI",
-   "photo_query": "pedestal sink bathroom | bathroom washbasin | pedestal basin",
+   "photo_query": "pedestal sink bathroom | bathroom washbasin | pedestal basin | oi:Sink",
    "not": [
     "a kitchen sink",
     "a cartoon"
@@ -425,7 +425,7 @@
    "recipe": "toilet",
    "name": "close-coupled toilet",
    "era": "VI",
-   "photo_query": "toilet bathroom | flush toilet | close coupled toilet",
+   "photo_query": "toilet bathroom | flush toilet | close coupled toilet | oi:Toilet",
    "not": [
     "a public toilet",
     "a cartoon",
@@ -448,7 +448,7 @@
    "recipe": "washing_machine",
    "name": "front-loading washing machine",
    "era": "VI",
-   "photo_query": "front loading washing machine | washing machine laundry room",
+   "photo_query": "front loading washing machine | washing machine laundry room | oi:Washing machine",
    "not": [
     "a laundromat",
     "a cartoon"
@@ -470,7 +470,7 @@
    "recipe": "bed_double",
    "name": "double bed with duvet and pillows",
    "era": "VI",
-   "photo_query": "double bed bedroom | made bed with duvet",
+   "photo_query": "double bed bedroom | made bed with duvet | oi:Bed",
    "not": [
     "a cartoon",
     "a hotel"
@@ -492,7 +492,7 @@
    "recipe": "bed_single",
    "name": "single bed",
    "era": "VI",
-   "photo_query": "single bed bedroom",
+   "photo_query": "single bed bedroom | oi:Bed",
    "not": [
     "a cartoon",
     "a hotel"
@@ -513,7 +513,7 @@
    "recipe": "bath_tub",
    "name": "built-in bath",
    "era": "VI",
-   "photo_query": "bathtub bathroom | built in bath",
+   "photo_query": "bathtub bathroom | built in bath | oi:Bathtub",
    "not": [
     "a cartoon",
     "a hotel"
@@ -556,7 +556,7 @@
    "recipe": "counter",
    "name": "kitchen base cabinet with worktop",
    "era": "VI",
-   "photo_query": "kitchen base cabinet worktop | kitchen counter",
+   "photo_query": "kitchen base cabinet worktop | kitchen counter | oi:Countertop",
    "not": [
     "a cartoon",
     "a hotel"
@@ -577,7 +577,7 @@
    "recipe": "side_table",
    "name": "oak side table with drawer",
    "era": "VI",
-   "photo_query": "bedside table | side table drawer",
+   "photo_query": "bedside table | side table drawer | oi:Nightstand",
    "not": [
     "a cartoon",
     "a hotel"
@@ -599,7 +599,7 @@
    "recipe": "desk",
    "name": "oak desk on steel frame",
    "era": "VI",
-   "photo_query": "wooden desk home office | writing desk",
+   "photo_query": "wooden desk home office | writing desk | oi:Desk",
    "not": [
     "a cartoon",
     "a hotel"
@@ -621,7 +621,7 @@
    "recipe": "shelves",
    "name": "oak bookcase",
    "era": "VI",
-   "photo_query": "wooden bookcase | bookshelf with books",
+   "photo_query": "wooden bookcase | bookshelf with books | oi:Shelf",
    "not": [
     "a cartoon",
     "a hotel"
@@ -643,7 +643,7 @@
    "recipe": "office_chair",
    "name": "swivel office chair",
    "era": "VI",
-   "photo_query": "office chair swivel | desk chair",
+   "photo_query": "office chair swivel | desk chair | oi:Chair",
    "not": [
     "a cartoon",
     "a hotel"
@@ -663,7 +663,7 @@
    "recipe": "trestle_table",
    "name": "wooden trestle table",
    "era": "II",
-   "photo_query": "trestle table | medieval trestle table | rustic plank trestle table",
+   "photo_query": "trestle table | medieval trestle table | rustic plank trestle table | oi:Table",
    "not": [
     "a folding plastic table",
     "a cartoon"
@@ -707,7 +707,7 @@
    "recipe": "cupboard",
    "name": "painted kitchen cupboard",
    "era": "V",
-   "photo_query": "kitchen cupboard | painted wooden cupboard | pantry cabinet",
+   "photo_query": "kitchen cupboard | painted wooden cupboard | pantry cabinet | oi:Cupboard",
    "not": [
     "a cartoon",
     "a toy"
@@ -725,7 +725,7 @@
    "recipe": "filing_cabinet",
    "name": "steel filing cabinet",
    "era": "VI",
-   "photo_query": "metal filing cabinet | office filing cabinet",
+   "photo_query": "metal filing cabinet | office filing cabinet | oi:Filing cabinet",
    "not": [
     "a cartoon",
     "a toy"
@@ -742,7 +742,7 @@
    "recipe": "meeting_table",
    "name": "wooden meeting table",
    "era": "VI",
-   "photo_query": "conference table | boardroom table | meeting room table",
+   "photo_query": "conference table | boardroom table | meeting room table | oi:Table",
    "not": [
     "a cartoon",
     "a toy"
@@ -795,7 +795,7 @@
    "recipe": "fireplace",
    "name": "brick fireplace",
    "era": "V",
-   "photo_query": "brick fireplace | open fireplace with mantel | hearth fire logs",
+   "photo_query": "brick fireplace | open fireplace with mantel | hearth fire logs | oi:Fireplace",
    "not": [
     "a cartoon",
     "a toy"
@@ -863,7 +863,7 @@
    "recipe": "armchair",
    "name": "upholstered armchair",
    "era": "VI",
-   "photo_query": "fabric armchair | living room armchair",
+   "photo_query": "fabric armchair | living room armchair | oi:Chair",
    "not": [
     "a cartoon",
     "a toy"
@@ -881,7 +881,7 @@
    "recipe": "chest_of_drawers",
    "name": "oak chest of drawers",
    "era": "VI",
-   "photo_query": "wooden chest of drawers | oak dresser",
+   "photo_query": "wooden chest of drawers | oak dresser | oi:Chest of drawers",
    "not": [
     "a cartoon",
     "a toy"
@@ -916,7 +916,7 @@
    "recipe": "cradle",
    "name": "wooden rocking cradle",
    "era": "II",
-   "photo_query": "wooden rocking cradle | antique baby cradle",
+   "photo_query": "wooden rocking cradle | antique baby cradle | oi:Infant bed",
    "not": [
     "a cartoon",
     "a toy"
@@ -933,7 +933,7 @@
    "recipe": "bar_stool",
    "name": "kitchen bar stool",
    "era": "VI",
-   "photo_query": "wooden bar stool | kitchen counter stool",
+   "photo_query": "wooden bar stool | kitchen counter stool | oi:Stool",
    "not": [
     "a cartoon",
     "a toy"
@@ -968,7 +968,7 @@
    "recipe": "floor_lamp",
    "name": "floor lamp with linen shade",
    "era": "VI",
-   "photo_query": "floor lamp linen shade | standing lamp",
+   "photo_query": "floor lamp linen shade | standing lamp | oi:Lamp",
    "not": [
     "a cartoon",
     "a toy"
@@ -1002,7 +1002,7 @@
    "recipe": "coffee_table",
    "name": "oak coffee table",
    "era": "VI",
-   "photo_query": "oak coffee table living room | wooden coffee table",
+   "photo_query": "oak coffee table living room | wooden coffee table | oi:Coffee table",
    "not": [
     "a cartoon",
     "a toy"
@@ -1071,7 +1071,7 @@
    "recipe": "wall_picture",
    "name": "framed oil landscape painting",
    "era": "V",
-   "photo_query": "framed oil landscape painting on wall | oil painting in wooden frame",
+   "photo_query": "framed oil landscape painting on wall | oil painting in wooden frame | oi:Picture frame",
    "not": [
     "a cartoon",
     "a toy"
@@ -1090,7 +1090,7 @@
    "recipe": "wall_mirror",
    "name": "wall mirror in painted frame",
    "era": "VI",
-   "photo_query": "wall mirror white frame | hanging rectangular mirror",
+   "photo_query": "wall mirror white frame | hanging rectangular mirror | oi:Mirror",
    "not": [
     "a cartoon",
     "a toy"
@@ -1126,7 +1126,7 @@
    "recipe": "microwave",
    "name": "countertop microwave oven",
    "era": "VI",
-   "photo_query": "countertop microwave oven kitchen | microwave oven",
+   "photo_query": "countertop microwave oven kitchen | microwave oven | oi:Microwave oven",
    "not": [
     "a cartoon",
     "a toy"
@@ -1229,7 +1229,7 @@
    "recipe": "bathroom_cabinet",
    "name": "bathroom mirror cabinet",
    "era": "VI",
-   "photo_query": "bathroom mirror cabinet open | medicine cabinet mirror door",
+   "photo_query": "bathroom mirror cabinet open | medicine cabinet mirror door | oi:Bathroom cabinet",
    "not": [
     "a cartoon",
     "a toy"
@@ -1636,7 +1636,7 @@
    "recipe": "hospital_bed",
    "name": "hospital ward bed",
    "era": "VI",
-   "photo_query": "hospital bed ward | hospital bed",
+   "photo_query": "hospital bed ward | hospital bed | oi:Bed",
    "not": [
     "a cartoon",
     "a patient",
@@ -1678,7 +1678,7 @@
    "recipe": "four_poster_bed",
    "name": "oak four-poster bed",
    "era": "IV",
-   "photo_query": "four poster bed antique oak | tester bed",
+   "photo_query": "four poster bed antique oak | tester bed | oi:Bed",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1699,7 +1699,7 @@
    "recipe": "kitchen_dresser",
    "name": "pine kitchen dresser with crockery",
    "era": "IV",
-   "photo_query": "antique pine kitchen dresser plates | farmhouse dresser",
+   "photo_query": "antique pine kitchen dresser plates | farmhouse dresser | oi:Cupboard",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1763,7 +1763,7 @@
    "recipe": "candle_stand",
    "name": "wrought iron candle stand",
    "era": "IV",
-   "photo_query": "wrought iron floor candle stand | pricket candlestick",
+   "photo_query": "wrought iron floor candle stand | pricket candlestick | oi:Candle",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1845,7 +1845,7 @@
    "recipe": "writing_bureau",
    "name": "slope-front writing bureau",
    "era": "V",
-   "photo_query": "antique writing bureau slope front | mahogany bureau desk",
+   "photo_query": "antique writing bureau slope front | mahogany bureau desk | oi:Desk",
    "not": [
     "a cartoon",
     "a drawing"
@@ -1866,7 +1866,7 @@
    "recipe": "longcase_clock",
    "name": "oak longcase clock",
    "era": "V",
-   "photo_query": "longcase clock oak | grandfather clock antique",
+   "photo_query": "longcase clock oak | grandfather clock antique | oi:Clock",
    "not": [
     "a cartoon",
     "a drawing"
