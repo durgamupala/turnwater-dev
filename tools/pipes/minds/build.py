@@ -331,6 +331,28 @@ print('BUILD_CUTS', {k: len(v) for k, v in cuts.items()})
 root['tw'] = json.dumps({'kind': 'invention', 'type': D.get('type', 'invention'), 'name': D.get('name'), 'design': D['id'], 'era': D.get('era'),
                          'uses': [u if isinstance(u, dict) else {'use': u} for u in D.get('uses', [])], 'moves': D.get('moves', []), 'nets': D.get('nets', []),
                          'physics': (GATE or {}).get('verdict'), 'computed': (GATE or {}).get('computed', {})})
+# use history baked into each part's colour (owner gap sheet 12 Dec: 'too clean' everywhere): common/weathering.py, the
+# preset by the part's stuff; sun-greying and lichen only on things left out, soot only where the build holds a fire
+if os.environ.get('WEATHER', '1') != '0':
+  sys.path.insert(0, os.path.join(HERE, '..', 'common')); import weathering as WX
+  import materials as MM
+  outdoor = bool((D.get('site') or {}).get('left_out', any(n['kind'] in ('span', 'radio', 'sight', 'messenger') for n in D.get('nets', []))))
+  fire = 'fire_C' in (D.get('claims') or {}) or any(n['kind'] == 'sight' for n in D.get('nets', []))
+  KIND = {'wood': 'wood', 'plant': 'wood', 'stone': 'stone', 'ceramic': 'clay', 'earth': 'clay', 'metal': 'metal'}
+  groups = {}
+  for p in D['parts']:
+    o = objs.get(p['id']); P = parts[p['id']]
+    if o is None or o.type != 'MESH' or float(np.linalg.norm(P.hi - P.lo)) < 0.03: continue   # pegs, beads, small bits stay as they are
+    k = MM.get(p['material'])['kind']; pre = 'leather' if p['material'] in ('hide', 'leather', 'rawhide') else KIND.get(k)
+    if pre is None: continue   # cords, wax, fat, liquids, glass: no wear layer
+    big = float(np.linalg.norm(P.hi - P.lo)) > 0.4
+    groups.setdefault((pre, big), []).append(o)
+  for (pre, big), obs_ in groups.items():
+    over = {'size': 1024 if big else 512}
+    if pre == 'wood' and not outdoor: over['grey'] = 0
+    if pre == 'stone' and not outdoor: over['lichen'] = 0
+    if pre == 'clay' and not fire: over['soot'] = 0
+    r_ = WX.apply(obs_, pre, **over); print('WEATHER', pre, len(obs_), len(r_.get('baked', [])))
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_extras=True, export_apply=True, export_yup=True)
 try:   # low sheen lives in the glb itself (LESSONS: dry tops went white)
   sys.path.insert(0, os.path.join(HERE, '..', 'qa')); import low_spec; low_spec.fix(OUT)
