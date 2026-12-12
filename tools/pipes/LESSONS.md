@@ -537,3 +537,15 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: `build_pose` `Idle_Loop@0.5*0.8` for the sweatshirt, tunic and hide coat (tee 0.6), and `pit_gap_ease` caps underarm ease at half the free gap less thickness over the arms-down poses.
 - Gate: qa/sleeve_pit.py (excuses only what no camera sees, the body's own fold, and cloth between touching skins, whose depth is still held to 10 mm). Walker sweatshirt FAIL (2.6% of underarm cloth visibly in, 22 mm; 32 mm between touching skins) -> PASS (0.1%, 4 mm; 6 mm); tunic FAIL (2.6%, 18 mm; 31 mm) -> PASS (0.2%, 5 mm; 7 mm).
 - Any excuse in a gate should be tested with a fault planted inside it: here both excuses hid the same knot.
+
+## Paste, patches and colour checks shown to fail (Duet job 43, 12 Dec, duet/qa-paste-colour-faults)
+- Planted one realistic fault per copy, with real Poly Haven textures, next to a clean twin. 13 of the faults passed the shared checks before this:
+  - paste_gate grain never ran on any shot: flat areas were picked as `lap < 40th percentile` of PIL FIND_EDGES, which clips negatives to 0, so the selection was empty. Now a float Laplacian of the median image picks them (a grain-free CG stone over a grainy photo: x0.26, clean x0.9).
+  - paste_gate base edge counted every curved bottom as 'broken by litter', so a stone sunk with a straight cut and one with no litter both passed (35%). Now only notches against the smoothed base profile or ground showing through the bottom rows count (fault 4%, clean twins 27-35%).
+  - paste_gate focus: sensor grain swamped the Laplacian, so a sharp stone over a ground blurred 2.6 px read x0.9. Same measures on a grain-free copy (median 3x3 twice) catch it (x1.6 vs clean x0.7).
+  - paste_gate white balance: a midday-sky stone in a golden-hour plate reads shift diff +0.076; the 0.15 limit came from a room chair, so ground shots now use PASTE_SHIFT_D_GROUND 0.05 (rooms keep 0.15).
+  - colour_gate only judged paler/greyer/colder: a base colour in the wrong colour space (linear saved as sRGB) renders darker and more saturated and passed. Now darker than 0.55 x the real ones' 15th percentile, or more saturated than their 85th + 0.12, fails.
+  - glb_audit had no check for a green-flipped normal map, a metal named as metal but marked non-metal, UV faces stretched across a seam (neighbour outliers, plus faces spanning half the texture for a seam never split), or factor-only colours (WARN). tiling.py had no seam check (`tiling.py --seam`).
+  - No check for decals at all: new qa/decal_gap.py (floating > 2 mm, sunk, z-fight, no surface under it), node transforms applied.
+- Gate: `python3 tools/pipes/qa/tests/paste_colour_faults.py` (38 planted faults, 26 clean twins, then every real glb, diffuse and normal map in the repo; `--quick` skips the glbs). CPU, numpy + PIL, no network.
+- Not proven on real shots: the paste_gate and colour_gate changes were calibrated on synthetic field shots built from real textures. Re-run them on the pod's real field shots before relying on them; prop_shot adds no grain, so the now-working grain check may flag clean renders.
