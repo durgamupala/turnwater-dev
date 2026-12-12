@@ -1470,7 +1470,7 @@
    "ease": 0.009,
    "thickness": 0.002,
    "hem_amp": 0.0,
-   "weight_smooth": 2,
+   "weight_smooth": 4,
    "warmth_clo": 0.1,
    "uses": [
     "wear",
