@@ -42,7 +42,7 @@ def _pc(a, b):
 def align(F, s, t):
   # frame s warped to frame t's camera
   if s == t: return F[s]
-  key = (id(F), s, t)
+  key = (s, t, F[s].shape, float(F[s][::7, ::7].sum()), float(F[t][::7, ::7].sum()))   # content, not list identity
   if key not in _AL:
     k = 4; a = luma(F[t])[::k, ::k]; b0 = luma(F[s])[::k, ::k]; best = (-1, 1.0, 0, 0)
     for z in (0.94, 0.96, 0.98, 1.0, 1.02, 1.04, 1.06):

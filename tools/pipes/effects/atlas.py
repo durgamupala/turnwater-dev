@@ -66,7 +66,7 @@ json.dump(fx, open(os.path.join(D, 'game', ID + '.fx.json'), 'w'), indent=1)
 G = {'edge_leak': {'value': round(edge, 4), 'max': 0.03, 'pass': bool(edge <= 0.03)},
      # the jump back to frame 0 must look like an ordinary frame step: no bigger than the 95th-percentile step x 1.2
      'loop_seam': {'value': round(seam / max(float(np.percentile(steps, 95)), 1e-6), 2), 'max': 1.2, 'pass': not (loop or meta.get('loop_exact')) or seam <= 1.2 * float(np.percentile(steps, 95))},
-     'fill': {'value': round(fill, 3), 'min': 0.12, 'pass': fill >= meta.get('fill_min', 0.12) or meta['kind'] in SPARSE},
+     'fill': {'value': round(fill, 3), 'min': meta.get('fill_min', 0.12), 'sparse_kind': meta['kind'] in SPARSE, 'pass': fill >= meta.get('fill_min', 0.12) or meta['kind'] in SPARSE},
      'budget': {'px': list(im.size), 'mb': round(mb, 2), 'pass': max(im.size) <= MAXPX and mb <= MAXMB},
      'alive': {'value': round(med / max(float(np.mean([REF(f) for f in F])), 1e-6), 3), 'min': ALIVE, 'pass': med / max(float(np.mean([REF(f) for f in F])), 1e-6) >= ALIVE}}
 G['pass'] = all(v['pass'] for v in G.values() if isinstance(v, dict))

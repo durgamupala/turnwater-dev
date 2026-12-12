@@ -48,12 +48,17 @@ if soil == 'mud':
 elif soil == 'sand':
   # dry sand: walls can't be steeper than the angle of repose; relax slopes until they are, grains crumble on the rim
   h = dent.copy(); tan = math.tan(math.radians(P.get('repose_deg', 34)))
-  for _ in range(200):
-    gy, gx = np.gradient(h, px); s = np.hypot(gx, gy); m = s > tan
-    if not m.any(): break
-    h = np.where(m, gaussian_filter(h, 1.0), h)
+  # granular slumping: sand can only slide INTO the print, never stand steeper than the angle of repose. The result is
+  # the lowest surface above the pressed shape whose slope is <= tan(repose) everywhere: h(x) = max_y h0(y) - tan|x-y|
+  # (a cone dilation), done by repeated 8-neighbour steps. Local blurring stalled at ~69 deg (tests.py)
   dist = distance_transform_edt(~foot) * px; rim = np.exp(-dist / 0.01) * (~foot) * (-dent.sum()) * 0.3; rim /= max(np.exp(-dist / 0.01)[~foot].sum(), 1)
-  h = h + rim + gaussian_filter(rng.standard_normal((H, W)), 0.7) * 0.0006
+  h = dent + rim; st = [(dy, dx_, tan * px * math.hypot(dy, dx_)) for dy in (-1, 0, 1) for dx_ in (-1, 0, 1) if dy or dx_]
+  for _ in range(int(depth / (tan * px)) + 8):
+    hp = np.pad(h, 1, mode='edge'); new = h.copy()
+    for dy, dx_, c in st: new = np.maximum(new, hp[1 + dy:1 + dy + H, 1 + dx_:1 + dx_ + W] - c)
+    if np.array_equal(new, h): break
+    h = new
+  h = h + gaussian_filter(rng.standard_normal((H, W)), 1.5) * 0.00025     # grain texture, well under the repose slope
 else:  # snow
   h = dent + gaussian_filter(rng.standard_normal((H, W)), 0.8) * 0.0003 * ~foot
 gy, gx = np.gradient(h, px); nz = 1 / np.sqrt(1 + gx * gx + gy * gy); nrm = np.stack([-gx * nz, -gy * nz, nz], -1)

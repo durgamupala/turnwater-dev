@@ -9,7 +9,7 @@ S, R = sys.argv[1], sys.argv[2]
 out = []
 for e in json.load(open(S))['effects']:
   if e.get('maker') == 'footprint':
-    ph = e['photo']; out.append({'id': e['id'], 'query': ph['query'], 'n': 30, 'not': ['a drawing or illustration', 'a shoe or boot print', 'a dinosaur track', 'an animal track'],
+    ph = e['photo']; out.append({'id': e['id'], 'query': ph['query'], 'subject': ph.get('subject'), 'title_any': ph.get('title_any', []), 'n': 30, 'not': ['a drawing or illustration', 'a shoe or boot print', 'a dinosaur track', 'an animal track'],
                                  'not_title': ['dinosaur', 'fossil', 'shoe', 'boot', 'tyre', 'tire', 'paw', 'logo', 'icon'], 'renders': ['%s/%s/shot/0000.png' % (R, e['id'])]})
 print(json.dumps(out))
 PY

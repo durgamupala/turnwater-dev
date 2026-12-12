@@ -76,7 +76,6 @@ def step(S, t):
       new = {'p': S['p'][idx].copy(), 'pp': S['p'][idx].copy(), 'v': S['v'][idx] * 0.4 + rng.normal(0, 1.2, (len(idx), 3)), 'd': S['d'][idx] * 0.4, 'T': S['T'][idx] + 100,
              'age': S['age'][idx].copy(), 'born': S['born'][idx].copy(), 'burst': np.ones(len(idx), bool)}
       for k in S: S[k] = np.concatenate([S[k], new[k]])
-  MINZ[0] = min(MINZ[0], float(S['p'][:, 2].min()) if len(S['p']) else 0.0)
   alive = ((S['T'] > P.get('T_dead', 850)) | bool(P.get('lit'))) & (np.abs(S['p'][:, :2]).max(1) < 5)
   if P.get('tile_x'):                     # sheet effects (rain) wrap sideways so the card tiles across the sky
     w = P['view_m'][0]; S['p'][:, 0] = (S['p'][:, 0] + w / 2) % w - w / 2
@@ -86,6 +85,7 @@ def step(S, t):
 # camera: ortho front view for the flipbook, same view for the shot over a backplate
 ext = P.get('view_m', [1.0, 1.0]); base_z = P.get('view_z0', 0.0); res = int(R.get('cell', 256)); Wp = res; Hp = int(res * ext[1] / ext[0])
 def splat(img, p0, p1, rad):
+  if len(p0): MINZ[0] = min(MINZ[0], float(p0[:, 2].min()), float(p1[:, 2].min()))   # world rule: nothing drawn below ground
   # draw the exposure path p0->p1 (x,z in metres) as a line of radiance; brightness divided over the path length
   x0 = (p0[:, 0] / ext[0] + 0.5) * Wp; y0 = (1 - (p0[:, 2] - base_z) / ext[1]) * Hp; x1 = (p1[:, 0] / ext[0] + 0.5) * Wp; y1 = (1 - (p1[:, 2] - base_z) / ext[1]) * Hp
   x0 = np.where(np.abs(x1 - x0) > Wp / 2, x1, x0); y0 = np.where(x0 == x1, np.where(np.abs(x1 - x0) > 0, y1, y0), y0)   # wrapped: no streak across the card

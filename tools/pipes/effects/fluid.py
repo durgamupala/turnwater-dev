@@ -119,6 +119,7 @@ class Gas:
         r = torch.sqrt(X * X + Y * Y) + 1e-3; band = ((Z < P.get('burst_h', 0.06)) & (r < P.get('burst_r', 0.35))).float()
         k = band * P['src_burst'] * dt / max(P.get('emit_until', 1), 1e-3)
         s.u[0] = s.u[0] + k * X / r; s.u[1] = s.u[1] + k * Y / r
+        if P.get('burst_up'): s.u[2] = s.u[2] + k * P['burst_up']   # stamp also lifts dust: share of the outflow going up
         if P.get('burst_dust'): s.smoke = s.smoke + band * (r < P.get('burst_r', 0.35) * 0.7).float() * P['burst_dust'] * dt / max(P.get('emit_until', 1), 1e-3)
     # combustion
     hot = (s.T > P.get('T_ignite', 600.0)).float()
