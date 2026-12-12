@@ -804,6 +804,36 @@ def bloomery(m, spec):
   if yld < 0.08: iss.append('the ore gives %.0f%% iron: the slag takes it all' % (yld * 100))
   return f, iss
 
+def palisade(m, spec):
+  """m: height_m (to the points), log_r, gap_m, embed_m, gate_w, leaf_kg, bar_b (its depth along the push), bar_h,
+  bar_span (keeper to keeper), walk_z (walkway top). A crowd leaning on the wall bends each log as a cantilever from
+  the trench; a ram's blow on the barred leaves is taken by the drawbar as a beam between its keepers (the ram's
+  kinetic energy into the bar's bending spring: F = sqrt(2 E k), breaking at green oak's MOR, no safety factor for a
+  blow); the walkway must let a defender see over the points yet keep their chest behind the logs."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['palisade']
+  w = K_['crowd_n_per_m'] * (2 * m['log_r'] + m['gap_m']); Mc = w * K_['crowd_z_m']; I_l = math.pi * (2 * m['log_r']) ** 4 / 64
+  sig_l = S.bending_stress(Mc, m['log_r'], I_l); allow_l = ST['materials']['pine']['mor_pa'] / ST['safety_factor']['natural_round_timber']
+  E = P.prop('oak', 'youngs_modulus'); I_b = m['bar_h'] * m['bar_b'] ** 3 / 12; L = m['bar_span']; k = 48 * E * I_b / L ** 3
+  E_ram = 0.5 * spec.get('ram_kg', 150.0) * spec.get('ram_ms', 2.5) ** 2; F_ram = math.sqrt(2 * E_ram * k)
+  sig_b = S.bending_stress(F_ram * L / 4, m['bar_b'] / 2, I_b); mor_b = ST['materials']['oak']['mor_pa']
+  mu = ST['friction']['wood_on_wood_dry']['mu']; F_open = mu * m['leaf_kg'] * g * 0.035 / max(m['gate_w'] / 2, 0.1) + K_['leaf_start_n']
+  f = {'how': 'keeps people out', 'engine': 'structures.bending_stress (cantilever logs, beam bar), physics.prop(oak E), ram energy into the bar spring',
+       'crowd_log_mpa': round(sig_l / 1e6, 2), 'log_allow_mpa': round(allow_l / 1e6, 1), 'ram_j': round(E_ram), 'ram_force_kn': round(F_ram / 1000, 1),
+       'bar_stress_mpa': round(sig_b / 1e6, 1), 'bar_mor_mpa': round(mor_b / 1e6), 'leaf_kg': round(m['leaf_kg']), 'push_to_open_n': round(F_open),
+       'embed_share': round(m['embed_m'] / m['height_m'], 2), 'eye_over_points_m': round(m['walk_z'] + K_['eye_m'] - m['height_m'], 2)}
+  iss = []
+  if m['height_m'] < K_['min_height_m']: iss.append('wall %.2f m: a man climbs over unaided (needs %.1f m)' % (m['height_m'], K_['min_height_m']))
+  if m['gap_m'] > K_['max_gap_m']: iss.append('logs %.0f mm apart: a child or a spear gets through' % (m['gap_m'] * 1000))
+  if 2 * m['log_r'] < K_['min_log_d_m']: iss.append('logs %.0f cm thick: an axe cuts through in minutes (%.0f cm+)' % (200 * m['log_r'], 100 * K_['min_log_d_m']))
+  if m['embed_m'] < K_['embed_share'] * m['height_m']: iss.append('logs set %.2f m deep: under a third of their height, the wall leans over' % m['embed_m'])
+  if sig_l > allow_l: iss.append('a crowd pushing bends each log %.1f MPa (allowable %.1f)' % (sig_l / 1e6, allow_l / 1e6))
+  if sig_b > mor_b: iss.append('a ram blow snaps the drawbar: %.0f MPa (green oak breaks at %.0f)' % (sig_b / 1e6, mor_b / 1e6))
+  if m['gate_w'] < K_['cart_w_m']: iss.append('gateway %.2f m: a cart needs %.1f m' % (m['gate_w'], K_['cart_w_m']))
+  if m['leaf_kg'] > K_['leaf_max_kg']: iss.append('a gate leaf weighs %.0f kg: too heavy to swing by hand' % m['leaf_kg'])
+  if m['walk_z'] + K_['eye_m'] < m['height_m'] + 0.05: iss.append('from the walkway a defender cannot see over the points')
+  if m['walk_z'] + K_['chest_m'] > m['height_m']: iss.append('the walkway leaves a defender exposed above the chest')
+  return f, iss
+
 def hand_press(m, spec):
   """m: crank_r, toggle_a, toggle_l, pull_deg, bar_l, forme_m2, head_span, head_b, head_h, bed_kg, drum_r. The toggle: the
   platen drop for each degree of bar shrinks to nothing as the toggle straightens, so by virtual work the force on the
@@ -829,7 +859,7 @@ def hand_press(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery}
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

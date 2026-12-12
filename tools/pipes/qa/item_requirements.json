@@ -1118,6 +1118,20 @@
     "charge"
    ],
    "note": "works: charge charcoal and ore in layers, pump the two bellows in turn, tap the slag, pull the bloom"
+  },
+  "palisade": {
+   "uses": [
+    "open",
+    "walk",
+    "climb",
+    "bar"
+   ],
+   "features": [
+    "gate",
+    "bar",
+    "walkway"
+   ],
+   "note": "works: open/close both leaves, slide the drawbar across, climb to the walkway and look over"
   }
  },
  "brands": [

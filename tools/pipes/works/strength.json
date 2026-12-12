@@ -374,5 +374,22 @@
    1500.0
   ],
   "air_note": "ESTIMATE: hand bellows on experimental 0.3 m furnaces give a few hundred to ~1000 L/min"
+ },
+ "palisade": {
+  "crowd_n_per_m": 1500.0,
+  "crowd_z_m": 1.2,
+  "crowd_note": "ESTIMATE: barrier design loads for dense crowds are 1.5-3 kN/m at ~1.1-1.2 m (UK Green Guide / EN 1991-1-1 crowd barriers)",
+  "min_height_m": 2.4,
+  "height_note": "ESTIMATE: an adult standing reach is ~2.2-2.3 m; a wall above that needs a ladder or a boost",
+  "max_gap_m": 0.03,
+  "embed_share": 0.3,
+  "embed_note": "rule of thumb for posts set in rammed earth: a third of the length above ground (ESTIMATE, fencing practice)",
+  "cart_w_m": 1.8,
+  "leaf_max_kg": 300.0,
+  "leaf_start_n": 40.0,
+  "eye_m": 1.5,
+  "chest_m": 1.2,
+  "min_log_d_m": 0.15,
+  "min_log_note": "ESTIMATE: poles under ~15 cm are cut through with a bronze or iron axe in a few minutes; palisade logs found in excavations are mostly 15-30 cm"
  }
 }

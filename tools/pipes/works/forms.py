@@ -1868,6 +1868,73 @@ def bloomery():
   print('WORKS_BLOOMERY shaft %.2f m, bore %.2f m, tuyere %.2f m up at %d deg, bellows %.2f x %.2f' % (H, 2 * ri, F['tuyere_z'], F['tuyere_deg'], L_, W_))
 
 
+# ------------------------------------------------------------------------------------------------ era II palisade + gate
+def palisade():
+  """a defended settlement's palisade (original layout): pointed pine logs set side by side in a trench (planted, shown
+  from the ground up), two ribband rails pegged along the inside; a gateway between two stout oak posts under a lintel,
+  closed by two leaves of poles on ledges, each leaf turning on a heel stile whose top pin runs in a hole in the lintel;
+  a drawbar slid out of the wall along cradles across the leaves; a plank fighting walkway on trestles inside each run,
+  reached by a lashed ladder. Shown with the leaves shut and the bar drawn back (ready to bar)"""
+  H, r, gp, n = F['height_m'], F['log_r'], F['gap_m'], F['logs_per_run']; Rp, Wg = F['post_r'], F['gate_w']; p = 2 * r + gp
+  Lr = n * p - gp; xpl = Lr + gp + Rp; xpr = xpl + 2 * Rp + Wg; xr0 = xpr + Rp + gp; Hp = H + 0.1
+  for x0 in (0.0, xr0):   # the two runs of logs, each pointed
+    for i in range(n):
+      rr = r * rnd.uniform(0.92, 1.0); hh = H - rnd.uniform(0.0, 0.12); cx = x0 + r + i * p
+      lathe([(rr, 0.0), (rr * 0.97, hh - 0.26), (0.025, hh)], 'pine_log', seg=12, c=(cx, rnd.uniform(-0.006, 0.006)))
+    for zr in (0.55, 1.6):   # ribbands
+      tube([V3((x0 + 0.05, r + 0.075, zr)), V3((x0 + Lr / 2, r + 0.075, zr)), V3((x0 + Lr - 0.05, r + 0.075, zr))], 0.07, 'pine_log', taper=0.0, seg=10, wide=1.0, tall=1.0)
+  for xp in (xpl, xpr): lathe([(Rp, 0.0), (Rp * 0.96, Hp)], 'oak_log', seg=16, c=(xp, 0.0))
+  li = panel(V3(((xpl + xpr) / 2, 0, Hp + 0.003 + 0.1)), (xpr - xpl + 2 * Rp, 0.26, 0.2), 'oak', bevel=0.08)
+  # leaves: heel stile (its pin up into the lintel), poles, three ledges inside
+  wl = (Wg - 2 * 0.012 - 0.02) / 2; rs = 0.08; leaves = []
+  for side in (-1, 1):
+    xh = xpl + Rp + 0.012 + rs if side < 0 else xpr - Rp - 0.012 - rs; sx = -side   # sx: the way the leaf runs from its heel
+    lathe([(rs, 0.03), (rs, H - 0.05), (0.035, H - 0.05), (0.035, Hp + 0.15)], 'oak_log', seg=14, c=(xh, 0.0))
+    bore(li, (xh, 0, Hp - 0.1), (xh, 0, Hp + 0.4), 0.041)
+    panel(V3((xh, 0, 0.0125)), (0.16, 0.16, 0.025), 'field_a', bevel=0.2)   # pivot stone under the heel
+    x_end = xh - sx * rs + sx * wl; k = 0; xq = xh + sx * (rs + 0.003 + 0.06)
+    while sx * (x_end - xq) >= 0.06:
+      lathe([(0.06, 0.05), (0.058, H - 0.2 - rnd.uniform(0, 0.05))], 'pine_log', seg=10, c=(xq, 0.0)); xq += sx * 0.123; k += 1
+    for zl in (0.45, 1.3, H - 0.65):
+      xs0 = xh + sx * 0.115; panel(V3(((xs0 + x_end) / 2 - sx * 0.003, 0.103, zl)), (abs(x_end - xs0) - 0.006, 0.04, 0.15), 'pine', bevel=0.1)   # ledges start clear of the post's arc
+    leaves.append((side, xh, x_end))
+  # drawbar: drawn back along the left run on two cradles; a third cradle on the right post takes its end when barred
+  zbar, ybar, bh, bb = F['bar_z'], 0.26, F['bar_h'], F['bar_b']; D = xpr - xpl; bl_ = D + 1.07
+  xb1 = xpl + 0.12; xb0 = xb1 - bl_   # drawn: right end just short of the left post's leaf side
+  panel(V3(((xb0 + xb1) / 2, ybar, zbar)), (bl_, bb, bh), 'oak', bevel=0.1)
+  yo_ = ybar + bb / 2   # cradles (shelf + a keeper on the inside edge that takes the bar's inward push)
+  for xc, y_in in ((xpl - 0.3 - D, r + 0.004), (xpl - 0.8, r + 0.004), (xpr, Rp + 0.004)):
+    panel(V3((xc, (y_in + yo_ + 0.003) / 2, zbar - bh / 2 - 0.003 - 0.045)), (0.12, yo_ + 0.003 - y_in, 0.09), 'oak', bevel=0.1)
+    zk0, zk1 = zbar - bh / 2 - 0.093, zbar + bh / 2 - 0.02
+    panel(V3((xc, yo_ + 0.006 + 0.022, (zk0 + zk1) / 2)), (0.12, 0.044, zk1 - zk0), 'oak', bevel=0.1)
+  # fighting walkway inside each run: trestles, cap beams, three planks; a lashed ladder up to the left one
+  wz = F['walk_z']; y0w, y1w = 0.4, 1.06
+  for x0 in (0.0, xr0):
+    for xt in (x0 + 0.35, x0 + Lr / 2, x0 + Lr - 0.35):
+      for yt in (y0w + 0.05, y1w - 0.05): lathe([(0.055, 0.0), (0.05, wz - 0.083)], 'pine_log', seg=10, c=(xt, yt))
+      panel(V3((xt, (y0w + y1w) / 2, wz - 0.0425)), (0.12, y1w - y0w + 0.04, 0.075), 'oak', bevel=0.1)
+    for q in range(3):
+      pw = (y1w - y0w - 0.006) / 3; panel(V3((x0 + Lr / 2, y0w + pw / 2 + q * (pw + 0.003), wz + 0.018)), (Lr - 0.1, pw, 0.04), 'pine', bevel=0.1)
+  xl0, xl1, yb_ = 0.85, 1.25, y1w + 0.4
+  zt_ = wz + 0.01; ytop = y1w + 0.05
+  for xl in (xl0, xl1): _ground(bar(V3((xl, yb_, 0.0)), V3((xl, ytop, zt_)), 0.035, 'pine_log', sides=8))
+  for k in range(1, 5):
+    t = k / 5.0; bar(V3((xl0 + 0.04, yb_ + (ytop - yb_) * t, zt_ * t)), V3((xl1 - 0.04, yb_ + (ytop - yb_) * t, zt_ * t)), 0.018, 'oak', sides=7)
+  # movers
+  for side, xh, x_end in leaves:
+    lo_, hi_ = min(xh - rs - 0.005, x_end), max(xh + rs + 0.005, x_end)
+    mover('gate_' + ('l' if side < 0 else 'r'), 'rotate', (0, 0, 1), (xh, 0, 0), [box_r((lo_ - 0.004, -0.09, 0.028), (hi_ + 0.004, 0.128, H - 0.04)), cyl_r(V3((xh, 0, H - 0.06)), V3((xh, 0, Hp + 0.16)), 0.039)],
+          'open', reach_from='gate_in', range_deg=[0, 92] if side < 0 else [-92, 0], journal_r=0.035, whole=True)
+    feat('gate_' + ('l' if side < 0 else 'r'), 'openable', V3(((xh + x_end) / 2, 0.11, 1.2)), hinge=[0, 0, 1], reach_from='gate_in', tags=['gate'], does='swings in on its heel stile to let carts through')
+  mover('drawbar', 'slide', (1, 0, 0), V3((xb1, ybar, zbar)), [box_r((xb0 - 0.01, ybar - bb / 2 - 0.006, zbar - bh / 2 - 0.002), (xb1 + 0.01, ybar + bb / 2 + 0.004, zbar + bh / 2 + 0.01))], 'bar',
+        reach_from='bar_in', path=[[D, 0, 0]], travel_m=D, whole=True)
+  feat('drawbar', 'control', V3((xb1 - 0.05, ybar, zbar + bh / 2)), reach_from='bar_in', tags=['bar'], does='slide the bar out of the wall across both leaves (and back to open)')
+  feat('walkway', 'control', V3(((xl0 + xl1) / 2, y1w - 0.06, wz + 0.01)), reach_from='climb', tags=['walkway'], does='stand on the walkway to look and shoot over the points')
+  xm = (xpl + xpr) / 2
+  USE.append(('gate_in', xm, 0.6, 0.0)); USE.append(('bar_in', xpl + 0.07, 0.75, 0.0)); USE.append(('gate', xm, -1.2, 0.0)); USE.append(('walk', xm, 0.0, 0.0)); USE.append(('climb', (xl0 + xl1) / 2, yb_ + 0.3, 0.0))
+  print('WORKS_PALISADE runs %d logs x2, wall %.2f m, gate %.2f m, bar %.2f m, walkway %.2f m' % (n, H, Wg, bl_, wz))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -2143,7 +2210,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):

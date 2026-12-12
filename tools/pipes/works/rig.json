@@ -694,6 +694,60 @@
      }
     }
    ]
+  },
+  "palisade": {
+   "clips": [
+    {
+     "name": "open_gates",
+     "ease": true,
+     "keys": {
+      "gate_l": [
+       [
+        0,
+        0
+       ],
+       [
+        4.0,
+        90
+       ]
+      ],
+      "gate_r": [
+       [
+        0,
+        0
+       ],
+       [
+        4.0,
+        -90
+       ]
+      ]
+     }
+    },
+    {
+     "name": "close_gates",
+     "reverse_of": "open_gates"
+    },
+    {
+     "name": "bar_gate",
+     "ease": true,
+     "keys": {
+      "drawbar": [
+       [
+        0,
+        0
+       ],
+       [
+        3.0,
+        2.24
+       ]
+      ]
+     }
+    },
+    {
+     "name": "unbar_gate",
+     "reverse_of": "bar_gate"
+    }
+   ]
   }
  }
 }

@@ -1,0 +1,69 @@
+{
+ "id": "era2_palisade",
+ "name": "log palisade with barred gate",
+ "size": 8.38,
+ "tris": 80000,
+ "prompt": "an ancient settlement palisade: a wall of pointed pine logs set upright side by side in the ground, about two and a half metres high, two log rails pegged along the inside, a gateway between two stout oak posts under a heavy oak lintel, two gate leaves of upright poles on cross ledges, a thick oak drawbar resting in wooden cradles, a plank fighting walkway on trestles behind the wall with a lashed wooden ladder, no metal, weathered grey-brown wood",
+ "avoid": [
+  "metal",
+  "nails",
+  "hinges",
+  "paint",
+  "sawn boards",
+  "a fort from a theme park",
+  "barbed wire"
+ ],
+ "photo": {
+  "query": "reconstructed palisade wooden gate | log palisade wall reconstruction",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder"
+ },
+ "engine": {
+  "need": "defence",
+  "kind": "wall",
+  "name": "palisade",
+  "materials": {
+   "pine": {
+    "cells": 3,
+    "density": 500
+   },
+   "oak": {
+    "cells": 1,
+    "density": 750
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "infrastructure",
+  "item_type": "palisade",
+  "form": "palisade",
+  "bbox_m": [
+   8.379,
+   1.667,
+   2.903
+  ],
+  "height_m": 2.6,
+  "log_r": 0.11,
+  "gap_m": 0.012,
+  "logs_per_run": 12,
+  "post_r": 0.17,
+  "gate_w": 1.9,
+  "bar_z": 1.1,
+  "bar_h": 0.18,
+  "bar_b": 0.14,
+  "walk_z": 1.25,
+  "planted_m": 0.9,
+  "ram_kg": 150.0,
+  "ram_ms": 2.5,
+  "wood": "pine",
+  "density": 500,
+  "mass_kg": 1912.0,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  }
+ }
+}
