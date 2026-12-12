@@ -58,7 +58,9 @@ elif soil == 'sand':
     for dy, dx_, c in st: new = np.maximum(new, hp[1 + dy:1 + dy + H, 1 + dx_:1 + dx_ + W] - c)
     if np.array_equal(new, h): break
     h = new
-  h = h + gaussian_filter(rng.standard_normal((H, W)), 1.5) * 0.00025     # grain texture, well under the repose slope
+  # the 8-neighbour cone leaves flat facets (read as a low-poly render, photo realness z -6): smooth with a positive
+  # unit kernel, which can never raise the slope bound, then grain texture well under the repose slope
+  h = gaussian_filter(h, 4.0) + gaussian_filter(rng.standard_normal((H, W)), 1.5) * 0.00025
 else:  # snow
   h = dent + gaussian_filter(rng.standard_normal((H, W)), 0.8) * 0.0003 * ~foot
 gy, gx = np.gradient(h, px); nz = 1 / np.sqrt(1 + gx * gx + gy * gy); nrm = np.stack([-gx * nz, -gy * nz, nz], -1)

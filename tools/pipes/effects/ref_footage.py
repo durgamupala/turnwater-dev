@@ -45,7 +45,7 @@ def fetch(v):
   f = os.path.join(CACHE, hashlib.sha1(v['url'].encode()).hexdigest()[:16] + '.vid')
   if os.path.exists(f) and os.path.getsize(f) > 10000: return f
   for u in transcoded(v['url']) + ([v['url']] if v['size'] < 60e6 else []):
-    try: open(f, 'wb').write(get(u, tries=3)); time.sleep(1); return f
+    try: open(f, 'wb').write(get(u, tries=5)); time.sleep(2); return f   # two pods share Commons' rate limit
     except Exception as e: print('  skip', u.rsplit('/', 1)[1][:60], e)
   return None
 
