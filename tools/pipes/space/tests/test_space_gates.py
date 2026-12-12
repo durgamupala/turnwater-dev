@@ -483,3 +483,16 @@ class CraftUprightFault(unittest.TestCase):
     for turn, want in ((0.0, 'PASS'), (91.9, 'FAIL')):
       json.dump({'parts': parts, 'rest_turn_deg': turn}, open(d + '/a.json', 'w'))
       self.assertEqual(CG.run(d + '/s.json', d + '/a.json')['gates']['upright']['verdict'], want)
+
+
+class CometGateFaults(unittest.TestCase):
+  """comet_gates.py on planted stats: an oversized coma, an ion tail pointing off the solar wind, a straight dust tail"""
+  def _g(self, **k):
+    st = {'Rc_km': 6e4, 'coma_half_km': 7e4, 'aberration_deg': 4.8, 'ion_angle_deg': 4.9, 'dust_angle_deg': 28.0, 'dust_y_near': 4e6, 'dust_y_far': 1.7e7}
+    st.update(k); import tempfile; d = tempfile.mkdtemp(); json.dump(st, open(d + '/c_stats.json', 'w'))
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import comet_gates as CG
+    return CG.run(d, 'c')['gates']
+  def test_clean(self): self.assertTrue(all(v['verdict'] == 'PASS' for v in self._g().values()))
+  def test_coma_too_big(self): self.assertEqual(self._g(coma_half_km=3e5)['coma']['verdict'], 'FAIL')
+  def test_ion_off_wind(self): self.assertEqual(self._g(ion_angle_deg=15.0)['ion']['verdict'], 'FAIL')
+  def test_dust_straight(self): self.assertEqual(self._g(dust_y_far=3e6)['dust']['verdict'], 'FAIL')
