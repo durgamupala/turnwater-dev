@@ -486,5 +486,17 @@
   "face_note": "face at the smith's knuckle height with arms hanging (~0.7-0.8 m for 1.65-1.85 m adults, anthropometric tables)",
   "tip_sf": 2.0,
   "tip_note": "a side-on blow pushing the anvil and stump over: ESTIMATE peak sideways shove 300 N at the face"
+ },
+ "town_gate": {
+  "cart_w_m": 2.6,
+  "cart_h_m": 3.6,
+  "cart_note": "ESTIMATE: a loaded hay or wool wagon ~2.4 m wide, ~3.5 m high; town gates of the period 2.5-4 m wide",
+  "min_height_m": 6.0,
+  "height_note": "ESTIMATE: escalade ladders were carried to ~6 m; town walls ran 6-12 m",
+  "slender_min": 0.25,
+  "slender_note": "ESTIMATE: free-standing masonry walls thinner than ~1/4 of their height were rare and pushed over by earth or ram (rule of thumb)",
+  "leaf_max_kg": 700.0,
+  "leaf_note": "ESTIMATE: an iron-pintled leaf a person can swing slowly with ~250 N",
+  "footing_spread": 3.0
  }
 }

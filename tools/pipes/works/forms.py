@@ -2239,6 +2239,61 @@ def anvil():
   print('WORKS_ANVIL face at %.2f m, body %.2f m long, stump r %.2f' % (z0 + zf, L1 - L0 + F['horn_l'], Rs))
 
 
+# ------------------------------------------------------------------------------------------------ era IV town gate
+_mat('gate_oak', None, 'rough_wood', 2.2, target=(0.13, 0.095, 0.065), contrast=0.85)   # old oak planks, dark and weathered
+
+def town_gate():
+  """a town wall section with its gateway (original layout): coursed ashlar, a round-arched passage with a voussoir
+  ring, a crenellated parapet on the field side of the wall-walk; two oak leaves of upright planks on ledges with iron
+  straps hang set back in the passage and swing in toward the town; a drawbar lies in a pocket in the left jamb and
+  slides out across both leaves into a socket in the right jamb. Shown shut, bar drawn back"""
+  W, H, t, Wg, zs, d = F['wall_l'], F['wall_h'], F['wall_t'], F['gate_w'], F['spring_z'], F['ring_d']; R = Wg / 2
+  poly = [(-W / 2, 0.0), (-R, 0.0), (-R, zs - 0.003), (-R - d - 0.003, zs - 0.003)]
+  poly += [((R + d + 0.003) * math.cos(math.pi - math.pi * k / 40), zs + (R + d + 0.003) * math.sin(math.pi - math.pi * k / 40)) for k in range(41)]
+  poly += [(R, zs - 0.003), (R, 0.0), (W / 2, 0.0), (W / 2, H), (-W / 2, H)]
+  wall = prism_xz(poly, -t / 2, t / 2, 'bridge_ashlar', uv=brick_uv)
+  nv = F['voussoirs']; dl = 0.003 / R
+  for k in range(nv):
+    a0 = math.pi * k / nv + (dl if k else 0.0); a1 = math.pi * (k + 1) / nv - (dl if k < nv - 1 else 0.0)
+    ins = [(R * math.cos(a), zs + R * math.sin(a)) for a in (a0, (a0 + a1) / 2, a1)]; out = [((R + d) * math.cos(a), zs + (R + d) * math.sin(a)) for a in (a1, (a0 + a1) / 2, a0)]
+    prism_xz(ins + out, -t / 2 + 0.004, t / 2 - 0.004, 'voussoir')
+  # parapet on the field side (-y): a low breastwork with merlons standing on it
+  pt, ph, mh, mw = 0.5, 0.95, 0.75, 0.9
+  prism_xz([(-W / 2 + 0.004, H + 0.003), (W / 2 - 0.004, H + 0.003), (W / 2 - 0.004, H + ph), (-W / 2 + 0.004, H + ph)], -t / 2 + 0.004, -t / 2 + pt, 'bridge_ashlar', uv=brick_uv)
+  nm = int(W / (2 * mw)); x_ = -W / 2 + 0.2
+  for k in range(nm):
+    prism_xz([(x_, H + ph + 0.003), (x_ + mw, H + ph + 0.003), (x_ + mw, H + ph + mh), (x_, H + ph + mh)], -t / 2 + 0.008, -t / 2 + pt - 0.004, 'bridge_ashlar', uv=brick_uv); x_ += 2 * mw
+  # leaves
+  lt, zl = F['leaf_t'], zs - 0.03; ya = t / 2 - F['leaf_set']; lw = R - 0.015 - 0.008; leaves = []
+  for side in (-1, 1):
+    xa = side * (R - 0.015); sx = -side; npk = max(3, int(round(lw / 0.21))); pw = (lw - (npk - 1) * 0.003) / npk
+    for k in range(npk):
+      xc = xa + sx * (pw / 2 + k * (pw + 0.003)); panel(V3((xc, ya - 0.003 - lt / 2, 0.03 + zl / 2)), (pw, lt, zl), 'gate_oak', bevel=0.04)
+    for zq in (0.45, zl / 2, zl - 0.45):
+      xm_ = xa + sx * (lw / 2 + 0.02); panel(V3((xm_, ya + 0.0225, zq)), (lw - 0.08, 0.045, 0.2), 'gate_oak', bevel=0.08)   # ledge
+      panel(V3((xa + sx * (lw / 2 + 0.02), ya - 0.003 - lt - 0.009, zq)), (lw - 0.08, 0.012, 0.07), 'rig_iron', bevel=0.2)   # strap on the field face
+    leaves.append((side, xa))
+  # drawbar in its pocket (left jamb), socket in the right jamb
+  bb, bh, zb = F['bar_b'], F['bar_h'], F['bar_z']; yb = ya + 0.045 + 0.012 + bb / 2; bl = Wg + 0.3; D = Wg + 0.1
+  xb1 = -R + 0.01; xb0 = xb1 - bl
+  _cut(wall, prism([(xb0 - 0.05, yb - bb / 2 - 0.012), (-R + 0.02, yb - bb / 2 - 0.012), (-R + 0.02, yb + bb / 2 + 0.012), (xb0 - 0.05, yb + bb / 2 + 0.012)], zb - bh / 2 - 0.012, zb + bh / 2 + 0.012))
+  _cut(wall, prism([(R - 0.02, yb - bb / 2 - 0.012), (R + 0.17, yb - bb / 2 - 0.012), (R + 0.17, yb + bb / 2 + 0.012), (R - 0.02, yb + bb / 2 + 0.012)], zb - bh / 2 - 0.012, zb + bh / 2 + 0.012))
+  panel(V3(((xb0 + xb1) / 2, yb, zb - 0.006)), (bl, bb, bh), 'oak', bevel=0.08)
+  for side, xa in leaves:
+    lo_, hi_ = sorted((xa, xa - side * (lw + 0.01)))
+    # pintles on the town face of the ledges: every part of the leaf lies on the field side of the hinge line, so it swings clear of the jamb
+    mover('gate_' + ('l' if side < 0 else 'r'), 'rotate', (0, 0, 1), (xa, ya + 0.05, 0), [box_r((lo_ - 0.005, ya - lt - 0.03, 0.02), (hi_ + 0.005, ya + 0.05, zl + 0.04))],
+          'open', reach_from='gate_in', range_deg=[0, 90] if side < 0 else [-90, 0], whole=True)
+    feat('gate_' + ('l' if side < 0 else 'r'), 'openable', V3((xa - side * lw * 0.75, ya + 0.05, 1.2)), hinge=[0, 0, 1], reach_from='gate_in', tags=['gate'], does='pull its ring: it swings in toward the town on its pintles')
+  mover('drawbar', 'slide', (1, 0, 0), V3((xb1, yb, zb)), [box_r((xb0 - 0.01, yb - bb / 2 - 0.006, zb - bh / 2 - 0.008), (xb1 + 0.01, yb + bb / 2 + 0.006, zb + bh / 2 + 0.004))], 'bar',
+        reach_from='bar_in', path=[[D, 0, 0]], travel_m=D, whole=True)
+  feat('drawbar', 'control', V3((xb1 - 0.05, yb, zb + bh / 2)), reach_from='bar_in', tags=['bar'], does='slide the bar out of the jamb across both leaves into the far socket')
+  feat('walkway', 'control', V3((-W / 2 + 0.6, t / 2 - 0.3, H)), reach_from='climb', tags=['walkway'], does='the wall-walk behind the parapet')
+  USE.append(('gate_in', 0.0, ya + 0.55, 0.0)); USE.append(('bar_in', -R + 0.25, yb + 0.5, 0.0)); USE.append(('walk', 0.0, 0.0, 0.0)); USE.append(('gate', 0.0, -t / 2 - 1.0, 0.0))
+  USE.append(('climb', -W / 2 + 0.6, t / 2 + 0.4, 0.0))
+  print('WORKS_TOWN_GATE wall %.1f x %.1f x %.1f m, gateway %.2f m to %.2f m, leaves %.2f m, bar %.2f m' % (W, t, H, Wg, zs + R, zl, bl))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -2514,7 +2569,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -2522,7 +2577,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
+       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

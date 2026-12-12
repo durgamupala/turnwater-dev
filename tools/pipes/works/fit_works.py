@@ -549,6 +549,14 @@ try:
     hf_ = bvh.ray_cast(V3((0.1 * ks, (F['stump_r'] + 0.035) * ks, size[2] + 0.5)), V3((0, 0, -1)), size[2] + 1.0)   # over the heel (model min corner at 0; the stump foot sets min y)
     ir_ = sum(x['rho'] * x['v_m3'] for x in side['masses'] if x['rho'] >= 7000) * ks ** 3; wd_ = sum(x['rho'] * x['v_m3'] for x in side['masses'] if x['rho'] < 7000) * ks ** 3
     m = {'anvil_kg': ir_ - F['hammer_kg'] * 0.95, 'stump_kg': wd_, 'face_z': hf_[0].z if hf_[0] is not None else 0.0, 'stump_r': F['stump_r'] * ks}
+  if form == 'town_gate':
+    # the passage from the model: level rays from its middle find the jambs; a ray up (off the key joint) finds the soffit
+    cx_, cy_ = size[0] / 2, size[1] / 2 - 0.3 * ks
+    hl = bvh.ray_cast(V3((cx_, cy_, 2.0 * ks)), V3((-1, 0, 0)), size[0]); hr = bvh.ray_cast(V3((cx_, cy_, 2.0 * ks)), V3((1, 0, 0)), size[0])
+    hu = bvh.ray_cast(V3((cx_ + 0.11 * ks, cy_, 0.3)), V3((0, 0, 1)), size[2])
+    MVn = {x['name']: x for x in side['movers']}
+    m = {'gate_w': (hl[3] if hl[0] is not None else 0.0) + (hr[3] if hr[0] is not None else 0.0), 'head_m': hu[0].z if hu[0] is not None else 0.0, 'wall_h': F['wall_h'] * ks,
+         'wall_t': F['wall_t'] * ks, 'ring_d': F['ring_d'] * ks, 'leaf_kg': mesh_kg_I(movers['gate_l'][0], MVn['gate_l']['axis'], MVn['gate_l'])[0], 'bar_b': F['bar_b'] * ks, 'bar_h': F['bar_h'] * ks}
   if form == 'hand_drill':
     sm = next(x for x in side['movers'] if x['name'] == 'spindle'); pa = sm['palms']
     m = {'spindle_r': pa['r'] * ks, 'tip_r': sm['tip_r'] * ks, 'spindle_l': F['spindle_l'] * ks, 'socket_r': sm['socket']['r'] * ks, 'socket_edge_m': F['socket_edge_m'] * ks,

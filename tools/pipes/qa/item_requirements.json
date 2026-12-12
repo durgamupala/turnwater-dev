@@ -1969,6 +1969,20 @@
     "hammer"
    ],
    "note": "works: the smith stands at the face and hammers hot iron; horn for bending, hardy hole for cutting tools"
+  },
+  "town_gate": {
+   "uses": [
+    "walk",
+    "gate_in",
+    "bar_in",
+    "climb"
+   ],
+   "features": [
+    "gate",
+    "bar",
+    "walkway"
+   ],
+   "note": "works: carts pass under the arch; the leaves swing in and the drawbar slides across them; defenders walk the wall top behind the parapet"
   }
  },
  "brands": [

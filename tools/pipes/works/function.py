@@ -1021,7 +1021,33 @@ def anvil(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil}
+def town_gate(m, spec):
+  """m: gate_w, head_m (passage headroom), wall_h, wall_t, ring_d, leaf_kg, bar_b, bar_h. The wall stands on its spread
+  footing (ashlar weight, engine g, against firm ground x spread); the arch ring against Heyman's least thickness;
+  a ram's blow on the shut leaves goes into the drawbar spanning the passage between its pocket and socket (ram energy
+  into the bar's bending spring as for the palisade, green oak MOR); a loaded wagon must clear the passage."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['town_gate']; rho = spec.get('density', 2300)
+  sig_f = rho * g * m['wall_h']; soil = ST['walls']['soil_bearing_pa'] * K_['footing_spread']
+  R = m['gate_w'] / 2; Rm = R + m['ring_d'] / 2
+  E = P.prop('oak', 'youngs_modulus'); I_b = m['bar_h'] * m['bar_b'] ** 3 / 12; L = m['gate_w']; k = 48 * E * I_b / L ** 3
+  E_ram = 0.5 * spec.get('ram_kg', 400.0) * spec.get('ram_ms', 3.0) ** 2; F_ram = math.sqrt(2 * E_ram * k); sig_b = S.bending_stress(F_ram * L / 4, m['bar_b'] / 2, I_b)
+  mor = ST['materials']['oak']['mor_pa']
+  f = {'how': 'keeps a town', 'engine': 'physics.g0, prop(oak E); structures.bending_stress; Heyman ring; footing bearing', 'footing_kpa': round(sig_f / 1000), 'ground_allow_kpa': round(soil / 1000),
+       'ring_t_over_r': round(m['ring_d'] / Rm, 3), 'ram_j': round(E_ram), 'ram_force_kn': round(F_ram / 1000, 1), 'bar_stress_mpa': round(sig_b / 1e6, 1), 'bar_mor_mpa': round(mor / 1e6),
+       'leaf_kg': round(m['leaf_kg']), 'passage_w_m': round(m['gate_w'], 2), 'headroom_m': round(m['head_m'], 2)}
+  iss = []
+  if sig_f > soil: iss.append('the wall presses %.0f kPa on its footing: the ground gives (%.0f)' % (sig_f / 1000, soil / 1000))
+  if m['ring_d'] / Rm < ST['aqueduct']['heyman_t_r']: iss.append("arch ring t/R %.3f under Heyman's 0.106: the arch folds" % (m['ring_d'] / Rm))
+  if sig_b > mor: iss.append('a ram blow snaps the drawbar: %.0f MPa (green oak breaks at %.0f)' % (sig_b / 1e6, mor / 1e6))
+  if m['gate_w'] < K_['cart_w_m']: iss.append('passage %.2f m: a wagon needs %.1f m' % (m['gate_w'], K_['cart_w_m']))
+  if m['head_m'] < K_['cart_h_m']: iss.append('%.2f m under the arch: a loaded wagon needs %.1f m' % (m['head_m'], K_['cart_h_m']))
+  if m['wall_h'] < K_['min_height_m']: iss.append('wall %.1f m: ladders top it easily' % m['wall_h'])
+  if m['wall_t'] < K_['slender_min'] * m['wall_h']: iss.append('wall %.2f m thick for %.1f m high: too slender to stand a ram or earth behind it' % (m['wall_t'], m['wall_h']))
+  if m['leaf_kg'] > K_['leaf_max_kg']: iss.append('a leaf weighs %.0f kg: no one swings it' % m['leaf_kg'])
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

@@ -1,0 +1,67 @@
+{
+ "id": "era4_town_gate",
+ "name": "town wall gate",
+ "size": 10.0,
+ "tris": 80000,
+ "prompt": "a section of an old stone town wall with its gateway: coursed weathered sandstone ashlar, a round arch of wedge voussoirs over the passage, crenellated parapet on top, two heavy oak plank gate leaves with iron straps standing shut inside the passage",
+ "avoid": [
+  "concrete",
+  "modern",
+  "brand",
+  "signs",
+  "cars"
+ ],
+ "photo": {
+  "query": "medieval town gate stone arch | old city wall gate",
+  "control_query": "old stone wall",
+  "control_scan": "modular_wooden_pier",
+  "cam_elev": 10
+ },
+ "engine": {
+  "need": "shelter",
+  "kind": "wall",
+  "name": "town gate",
+  "materials": {
+   "sandstone": {
+    "cells": 1,
+    "density": 2300
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "structure",
+  "item_type": "town_gate",
+  "form": "town_gate",
+  "bbox_m": [
+   10.0,
+   2.4,
+   8.7
+  ],
+  "wall_l": 10.0,
+  "wall_h": 7.0,
+  "wall_t": 2.4,
+  "gate_w": 3.0,
+  "spring_z": 3.3,
+  "ring_d": 0.5,
+  "voussoirs": 17,
+  "leaf_t": 0.08,
+  "leaf_set": 0.45,
+  "bar_b": 0.2,
+  "bar_h": 0.25,
+  "bar_z": 1.3,
+  "ram_kg": 400,
+  "ram_ms": 3.0,
+  "density": 2300,
+  "mass_kg": 327000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  },
+  "weather": [
+   "stone",
+   "lichen=0.3"
+  ]
+ }
+}

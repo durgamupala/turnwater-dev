@@ -15,3 +15,4 @@ works4k: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4k 
 works4l: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4l era2_animal_mill
 works4m: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4m era5_oil_derrick
 works4n: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4n era4_anvil
+works4o: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4o era4_town_gate

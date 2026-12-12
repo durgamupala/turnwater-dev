@@ -544,5 +544,53 @@
   "stump_r",
   0.3,
   "tips"
+ ],
+ [
+  "era4_town_gate",
+  "gate_w",
+  0.3,
+  "wagon needs"
+ ],
+ [
+  "era4_town_gate",
+  "head_m",
+  0.3,
+  "loaded wagon"
+ ],
+ [
+  "era4_town_gate",
+  "wall_h",
+  0.3,
+  "ladders"
+ ],
+ [
+  "era4_town_gate",
+  "wall_h",
+  3.0,
+  "ground gives"
+ ],
+ [
+  "era4_town_gate",
+  "wall_t",
+  0.3,
+  "too slender"
+ ],
+ [
+  "era4_town_gate",
+  "ring_d",
+  0.3,
+  "arch folds"
+ ],
+ [
+  "era4_town_gate",
+  "leaf_kg",
+  3.0,
+  "no one swings"
+ ],
+ [
+  "era4_town_gate",
+  "bar_b",
+  0.3,
+  "snaps the drawbar"
  ]
 ]
