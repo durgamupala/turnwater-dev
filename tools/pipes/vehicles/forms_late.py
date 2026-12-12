@@ -2588,3 +2588,144 @@ def propplane():
   for sgn in (-1, 1):   # step on each main leg for climbing in, tie-down rings under the wings
     panel(V3((xmg + 0.12, sgn * 0.78, 0.6)), (0.14, 0.1, 0.015), dark, bevel=0.2)
   USE.append(('board', 0.6, 1.6, 0.0)); USE.append(('door', 0.8, 1.0, 1.0)); USE.append(('cargo', -1.0, 0.0, 1.0))
+
+
+# ------------------------------------------------------------------------------------------------------- submersible
+def submersible():
+  """era VII three-person deep submersible (original design, Turnwater's own): a forged steel pressure sphere for the
+  pilot and two observers with a forward acrylic viewport, inside a free-flooding fairing (open underneath) over
+  buoyancy-foam blocks; a short sail with the entry trunk and its hatch on top; two ducted stern thrusters and two
+  vertical thrusters on outriggers (each propeller spins), a manipulator arm and a sample basket at the bow, lamps,
+  a strobe and an antenna on the sail, landing skids. Working parts: the hatch lifts on its hinge, every thruster
+  propeller spins. The sphere's wall is measured against its rated depth (vehicles/fit_vehicle.py)."""
+  hullp = _mat('fairing_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.6, 0.3, 0.02))), contrast=0.05, rough=0.3, spec=0.5, smooth=True)
+  white = _mat('sail_white', None, 'rusty_painted_metal', 1.5, target=(0.55, 0.55, 0.53), contrast=0.05, rough=0.35, smooth=True)
+  steel = _mat('sphere_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.42, 0.42, 0.41), contrast=0.15, rough=0.35, smooth=True)
+  foam = _mat('syntactic_foam', None, 'rough_linen', 3.0, target=(0.45, 0.42, 0.36), contrast=0.4, rough=0.85)
+  dark = _mat('dark_trim', None, 'brown_leather', 6.0, target=(0.03, 0.03, 0.035), contrast=0.3, rough=0.5)
+  alloy = _mat('frame_alloy', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.5, 0.5), contrast=0.1, rough=0.3, smooth=True)
+  acryl = clear_glass('viewport_acrylic', (0.6, 0.65, 0.65))
+  seatm = _mat('seat_fabric', None, 'rough_linen', 2.0, target=(0.05, 0.06, 0.08), contrast=0.6, rough=0.8)
+  screen = _mat('screen_glass', None, 'metal_plate', 3.0, target=(0.01, 0.015, 0.02), contrast=0.0, rough=0.05, smooth=True)
+  lensw = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.6, 0.6, 0.55), contrast=0.0, rough=0.08, smooth=True)
+  blade = _mat('prop_black', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.1, rough=0.4, smooth=True)
+  def hring(c_, R_, r_, m_, seg=40, rseg=8):   # a ring lying flat (ring() stands in the x-z plane)
+    o_ = ring(c_, R_, r_, m_, seg=seg, rseg=rseg); o_.data.transform(Matrix.Translation(c_) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Translation(-c_)); o_.data.update(); return o_
+  L2, HW, ZC, HH = 3.5, 1.25, 1.65, 1.25
+  SC, RI, TW = V3((1.15, 0, 1.6)), 1.0, F.get('sphere_wall_m', 0.06)          # sphere centre, inner radius, wall
+  # ---- pressure sphere: two concentric shells (outer out, inner in) = one closed steel wall; viewport and trunk holes
+  bm = bmesh.new()
+  for r_, flip_ in ((RI + TW, False), (RI, True)):
+    g_ = bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=32, radius=r_)
+    if flip_: bmesh.ops.reverse_faces(bm, faces=list({f for v in g_['verts'] for f in v.link_faces}))
+  bmesh.ops.translate(bm, verts=bm.verts, vec=SC)
+  me = bpy.data.meshes.new('sphere'); bm.to_mesh(me); bm.free(); sph = bpy.data.objects.new('pressure_sphere', me); bpy.context.collection.objects.link(sph); log_uv(sph); finish(sph, steel)
+  bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.21, depth=1.0, location=tuple(SC + V3((RI + 0.2, 0, -0.1))), rotation=(0, math.pi / 2, 0)); _cut(sph, bpy.context.object)   # viewport bore
+  bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.3, depth=1.0, location=tuple(SC + V3((0, 0, RI + 0.2)))); _cut(sph, bpy.context.object)                     # hatch trunk bore
+  # acrylic viewport: a frustum seated in the bore (5 mm into the steel all round), its outer face proud of the sphere
+  vc = SC + V3((RI + TW / 2, 0, -0.1))
+  bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.17, radius2=0.215, depth=TW + 0.04, location=tuple(vc + V3((0.01, 0, 0))), rotation=(0, math.pi / 2, 0)); vp_ = bpy.context.object; log_uv(vp_); finish(vp_, acryl)
+  feat('viewport', 'control', vc + V3((-(TW / 2 + 0.02), 0, 0)), reach_from='pilot', does='forward acrylic viewport: the pilot lies or kneels at it to see the sea floor')
+  feat('pressure_sphere', 'control', SC - V3((0, 0, RI + TW / 2)), does='forged steel crew sphere', tags=['pressure_hull'], to_centre=[0.0, 0.0, RI + TW / 2])   # on the wall (bottom); the fit measures from the centre
+  # entry trunk: a steel tube from the sphere up through the fairing into the sail, hatch on top
+  ZS0, ZS1 = ZC + HH - 0.05, ZC + HH + 0.55                                           # sail foot / top
+  bm = bmesh.new(); rings_ = []
+  for z_ in (SC.z + RI - 0.06, ZS1 - 0.02):
+    rings_.append([bm.verts.new(V3((SC.x + 0.3 * math.cos(2 * math.pi * k / 32), 0.3 * math.sin(2 * math.pi * k / 32), z_))) for k in range(32)])
+  for k in range(32): bm.faces.new((rings_[0][k], rings_[0][(k + 1) % 32], rings_[1][(k + 1) % 32], rings_[1][k]))
+  me = bpy.data.meshes.new('trunk'); bm.to_mesh(me); bm.free(); tr_ = bpy.data.objects.new('trunk', me); bpy.context.collection.objects.link(tr_)
+  md = tr_.modifiers.new('t', 'SOLIDIFY'); md.thickness = 0.03; md.offset = 1; bpy.context.view_layer.objects.active = tr_; bpy.ops.object.modifier_apply(modifier='t'); log_uv(tr_); finish(tr_, steel)
+  # ---- fairing: free-flooding skin over the top and sides, open underneath (water fills it as she dives)
+  def hw(x):
+    u = abs(x) / L2; return HW * max(0.05, 1 - u ** (3.0 if x > 0 else 2.2)) ** 0.5
+  def hh(x):
+    u = abs(x) / L2; return HH * max(0.05, 1 - u ** (3.0 if x > 0 else 2.2)) ** 0.5
+  secs = []
+  for i in range(41):
+    x = -L2 + 0.02 + (2 * L2 - 0.04) * i / 40; w_, h_ = hw(x), hh(x)
+    secs.append([(x, w_ * math.copysign(abs(math.cos(a)) ** 0.6, math.cos(a)), ZC + h_ * math.copysign(abs(math.sin(a)) ** 0.6, math.sin(a))) for a in [math.radians(-55 + 290 * k / 28) for k in range(29)]])
+  bm = bmesh.new(); rows = [[bm.verts.new(V3(p_)) for p_ in r_] for r_ in secs]
+  for i in range(len(rows) - 1):
+    for k in range(28): bm.faces.new((rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('fairing'); bm.to_mesh(me); bm.free()
+  fair = bpy.data.objects.new('fairing', me); bpy.context.collection.objects.link(fair)
+  md = fair.modifiers.new('t', 'SOLIDIFY'); md.thickness = 0.03; md.offset = -1; bpy.context.view_layer.objects.active = fair; bpy.ops.object.modifier_apply(modifier='t')
+  log_uv(fair); finish(fair, hullp)
+  box_cut(fair, (SC.x + RI - 0.2, -0.32, SC.z - 0.42), (L2 + 0.5, 0.32, SC.z + 0.22))     # window in the nose ahead of the viewport
+  bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.36, depth=1.2, location=(SC.x, 0, ZC + HH)); _cut(fair, bpy.context.object)   # trunk passes up through the top
+  # buoyancy foam: blocks under the top skin, either side of the trunk and aft of the sphere (closed: they float her)
+  for (c_, s_) in (((-1.2, 0, ZC + 0.4), (2.4, 1.5, 0.75)), ((-2.6, 0, ZC + 0.1), (0.6, 0.7, 0.6)), ((1.15, 0.78, ZC + 0.55), (0.7, 0.3, 0.45)), ((1.15, -0.78, ZC + 0.55), (0.7, 0.3, 0.45))):   # all inside the skin (12 Dec: bigger blocks poked through the top)
+    panel(V3(c_), s_, foam, bevel=0.06)
+  # ---- sail: a hollow casing round the trunk with a hatch on top, strobe, antenna
+  sx0, sx1 = SC.x - 0.55, SC.x + 0.55
+  bm = bmesh.new(); rs_ = []
+  for z_ in (ZS0, ZS1):
+    rs_.append([bm.verts.new(V3((SC.x + 0.55 * math.copysign(abs(math.cos(a)) ** 0.5, math.cos(a)), 0.42 * math.copysign(abs(math.sin(a)) ** 0.5, math.sin(a)), z_))) for a in [2 * math.pi * k / 32 for k in range(32)]])
+  for k in range(32): bm.faces.new((rs_[0][k], rs_[0][(k + 1) % 32], rs_[1][(k + 1) % 32], rs_[1][k]))
+  me = bpy.data.meshes.new('sail'); bm.to_mesh(me); bm.free(); sl_ = bpy.data.objects.new('sail', me); bpy.context.collection.objects.link(sl_)
+  md = sl_.modifiers.new('t', 'SOLIDIFY'); md.thickness = 0.03; md.offset = -1; bpy.context.view_layer.objects.active = sl_; bpy.ops.object.modifier_apply(modifier='t'); log_uv(sl_); finish(sl_, white)
+  deck_ = panel(V3((SC.x, 0, ZS1 - 0.02)), (1.06, 0.8, 0.03), white, bevel=0.1)   # top 5 mm under the casing rim (flush was coplanar)
+  bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.33, depth=0.2, location=(SC.x, 0, ZS1)); _cut(deck_, bpy.context.object)
+  hring(V3((SC.x, 0, ZS1 + 0.01)), 0.36, 0.025, steel, seg=40, rseg=8)                  # hatch coaming ring
+  n0_ = len(parts); disc(V3((SC.x, 0, ZS1 + 0.058)), 0.39, 0.04, steel, axis='z', sides=40)   # 3 mm over the coaming
+  panel(V3((SC.x, 0, ZS1 + 0.093)), (0.25, 0.04, 0.03), dark, bevel=0.3)                   # hand wheel bar
+  mover('hatch', n0_, kind='door', pivot=(SC.x - 0.4, 0, ZS1 + 0.039), axis=(0, 1, 0), open_deg=-110)
+  feat('hatch', 'openable', V3((SC.x, 0, ZS1 + 0.08)), hinge=[0, 1, 0], node='hatch', does='entry hatch: dogged shut from inside before she dives')
+  stb = V3((sx1 - 0.12, 0.28, ZS1 + 0.0)); sbar(stb, stb + V3((0, 0, 0.25)), 0.02, alloy, sides=8); disc(stb + V3((0, 0, 0.29)), 0.04, 0.07, lensw, axis='z', sides=16)   # forward on the sail deck, clear of the hatch swing (aft)
+  feat('strobe', 'light', stb + V3((0, 0, 0.3)), dir=V3((0, 0, 1)), colour=[1.0, 1.0, 1.0], lumens=2000, source='xenon', does='flashes on the surface so the ship finds her')
+  sbar(V3((sx1 - 0.14, -0.24, ZS1)), V3((sx1 - 0.14, -0.24, ZS1 + 1.0)), 0.012, dark, sides=6)
+  feat('antenna', 'sound', V3((sx1 - 0.14, -0.24, ZS1 + 0.9)), cue='radio', does='VHF radio and the recovery beacon on the surface')
+  # ---- stern and vertical thrusters (ducts on struts, propellers spin)
+  def thruster(nm_, c_, ax_):
+    if ax_ == 'x': ring(c_, 0.24, 0.035, alloy, seg=40, rseg=8, axis='x')
+    else: hring(c_, 0.24, 0.035, alloy, seg=40, rseg=8)
+    av_ = V3((1, 0, 0)) if ax_ == 'x' else V3((0, 0, 1)); sbar(c_ - av_ * 0.2, c_ - av_ * 0.03, 0.06, dark, sides=16)          # motor pod behind the blades
+    n0_ = len(parts)
+    for k in range(3):
+      a = 2 * math.pi * k / 3 + 0.5
+      if ax_ == 'x': d_ = V3((0, math.cos(a), math.sin(a))); b_ = panel(c_ + V3((0, 0.12, 0)), (0.025, 0.12, 0.06), blade, bevel=0.4); R_ = Matrix.Rotation(a, 4, 'X')
+      else: b_ = panel(c_ + V3((0.12, 0, 0)), (0.12, 0.06, 0.025), blade, bevel=0.4); R_ = Matrix.Rotation(a, 4, 'Z')
+      b_.data.transform(Matrix.Translation(c_) @ R_ @ Matrix.Translation(-c_)); b_.data.update()
+    sbar(c_ - av_ * 0.02, c_ + av_ * 0.06, 0.035, dark, sides=12)                                 # hub; the blades turn inside the duct ring
+    m_ = mover(nm_, n0_, kind='rotor', pivot=tuple(c_), axis=tuple(av_)); m_['rpm'] = F.get('thruster_rpm', 1200)
+    feat(nm_, 'openable', c_ + av_ * 0.12, hinge=list(av_), node=nm_, does='electric thruster')
+  for sgn in (-1, 1):
+    tc = V3((-L2 - 0.1, sgn * 0.62, ZC - 0.05)); thruster('stern_thruster_%s' % ('port' if sgn > 0 else 'starboard'), tc, 'x')
+    sbar(tc + V3((0.2, -sgn * 0.27, 0)), V3((-L2 + 0.55, sgn * 0.3, ZC - 0.05)), 0.03, alloy, sides=8)
+    vc_ = V3((-0.6, sgn * (HW + 0.36), ZC + 0.35)); thruster('lift_thruster_%s' % ('port' if sgn > 0 else 'starboard'), vc_, 'z')
+    sbar(vc_ + V3((0, -sgn * 0.27, 0)), V3((-0.6, sgn * (hw(-0.6) - 0.05), ZC + 0.35)), 0.035, alloy, sides=8)
+  # ---- skids, frame, battery pods and drop weights low (they keep her upright)
+  for sgn in (-1, 1):
+    sk = [V3((-2.6, sgn * 0.85, 0.06)), V3((1.9, sgn * 0.85, 0.06)), V3((2.35, sgn * 0.85, 0.28))]; stube(sk, 0.05, alloy, seg=10, sub=3)
+    for x_ in (-2.2, -0.4, 1.4): sbar(V3((x_, sgn * 0.85, 0.06)), V3((x_, sgn * 0.8, ZC - HH * 0.6)), 0.035, alloy, sides=8)
+    sbar(V3((-1.9, sgn * 0.55, 0.42)), V3((0.1, sgn * 0.55, 0.42)), 0.2, dark, sides=20)        # battery pod (oil-filled)
+    panel(V3((0.55, sgn * 0.55, 0.3)), (0.4, 0.3, 0.2), dark, bevel=0.1)                       # drop weight
+  feat('drop_weights', 'control', V3((0.55, 0.55, 0.42)), does='steel weights released from the sphere to rise in an emergency')
+  # ---- bow: manipulator arm, sample basket, lamps
+  sh = V3((2.35, -0.45, 0.75)); disc(sh, 0.09, 0.12, dark, axis='y', sides=16)
+  el = sh + V3((0.45, 0, 0.12)); wr = el + V3((0.35, 0, -0.25))
+  sbar(sh, el, 0.05, alloy, sides=12); disc(el, 0.06, 0.1, dark, axis='y', sides=16); sbar(el, wr, 0.04, alloy, sides=12)
+  for s_ in (-1, 1): sbar(wr, wr + V3((0.12, s_ * 0.05, -0.06)), 0.015, dark, sides=8)
+  feat('manipulator', 'control', wr, does='hydraulic arm: picks samples off the sea floor')
+  bk_ = V3((2.55, 0.35, 0.5)); open_vessel(bk_ + V3((0, 0, 0.12)), (0.4, 0.4, 0.2), alloy, wall=0.01)
+  feat('sample_basket', 'control', bk_ + V3((0, 0, -0.07)), does='basket for rocks and creatures brought up')
+  for sgn in (-1, 1):
+    lp = V3((hw(2.85) * 0 + 2.9, sgn * 0.5, ZC + 0.3)); sbar(lp + V3((-0.2, 0, 0)), lp, 0.07, dark, sides=16); disc(lp + V3((0.01, 0, 0)), 0.06, 0.02, lensw, axis='x', sides=16)
+    feat('lamp_%s' % ('port' if sgn > 0 else 'starboard'), 'light', lp + V3((0.025, 0, 0)), dir=V3((1, 0, -0.3)).normalized(), colour=[1.0, 0.97, 0.92], lumens=15000, source='led')
+  # ---- inside the sphere: floor, pilot seat at the viewport, two observer seats, controls, life support
+  zf_ = SC.z - 0.62; panel(V3((SC.x, 0, zf_)), (1.2, 1.2, 0.03), dark, bevel=0.1)
+  seats = {}
+  for nm_, sx_, sy_ in (('pilot', SC.x + 0.2, 0.0), ('observer', SC.x - 0.4, 0.38), ('observer2', SC.x - 0.4, -0.38)):
+    panel(V3((sx_, sy_, zf_ + 0.12)), (0.42, 0.4, 0.22), seatm, bevel=0.3); seats[nm_] = V3((sx_, sy_, zf_ + 0.24))
+  USE.append(('pilot', *seats['pilot'])); USE.append(('observer', *seats['observer'])); USE.append(('observer', *seats['observer2']))
+  js = V3((SC.x + 0.5, -0.22, zf_ + 0.35)); sbar(js - V3((0, 0, 0.1)), js, 0.012, dark, sides=8); disc(js, 0.025, 0.04, dark, axis='z', sides=12)
+  feat('joystick', 'control', js, reach_from='pilot', does='thrusters: ahead, turn, up and down')
+  dp = V3((SC.x + 0.5, 0.3, SC.z + 0.05)); panel(dp, (0.03, 0.3, 0.2), screen, bevel=0.2)
+  feat('sonar_display', 'control', dp + V3((-0.02, 0, 0)), reach_from='pilot', does='sonar, depth, heading, life support readings')
+  ut = V3((SC.x - 0.1, 0.0, SC.z + 0.55)); panel(ut, (0.18, 0.12, 0.08), dark, bevel=0.2)
+  feat('underwater_telephone', 'sound', ut + V3((0, 0, -0.045)), cue='intercom', reach_from='pilot', does='acoustic telephone to the ship above')
+  co = V3((SC.x - 0.65, 0.0, SC.z - 0.05)); sbar(co - V3((0, 0, 0.18)), co + V3((0, 0, 0.18)), 0.1, alloy, sides=16)
+  feat('co2_scrubber', 'control', co + V3((0.11, 0, 0)), reach_from='observer', does='fan through soda lime: takes the breathed-out CO2 from the sphere air')
+  for sgn in (-1, 1): sbar(V3((SC.x - 0.3, sgn * 0.62, zf_ + 0.05)), V3((SC.x - 0.3, sgn * 0.62, zf_ + 0.6)), 0.07, alloy, sides=12)
+  feat('oxygen_valve', 'control', V3((SC.x - 0.3, 0.55, zf_ + 0.6)), reach_from='observer', does='oxygen bled into the sphere air')
+  USE.append(('board', SC.x, 0.0, ZS1 + 0.1))

@@ -175,6 +175,8 @@ FAULTS = {   # name: (vehicle, how, args, the check and reason that must report 
   'speedboat_locker_swings_in': ('era7_speedboat', door_flip, ('fore_hatch',)),
   'propplane_door_swings_in': ('era7_propplane', door_flip, ('cabin_door_left',)),
   'propplane_prop_in_cowl': ('era7_propplane', door_proud, ('propeller', (-0.17, 0, 0))),
+  'sub_hatch_swings_in': ('era7_submersible', door_flip, ('hatch',)),
+  'sub_thruster_off_centre': ('era7_submersible', door_proud, ('stern_thruster_port', (0, 0.06, 0))),
 }
 
 _PF = os.environ.get('PLANT_FAULT', 'none')

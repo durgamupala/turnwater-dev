@@ -815,3 +815,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Wheeled vehicles with a wide footprint (wings) pass settle only by com margin >= 3% of the extent inside the wheel triangle: mains well behind the centre of mass.
 - Lift struts must start outside the door's swing (ahead of the front hinge), not on the door side.
 - Long flat stripes on a tapering body stand off the skin: lay short pieces that follow the taper.
+
+## Submersible (12 Dec)
+- Pressure-hull gate (fit, form submersible): rays from the sphere centre measure the steel wall (median; rays stopped by crew gear dropped: keep first hits >= 0.93 x the 90th percentile) vs rated depth: yield p r/2t and knocked-down buckling 0.37 E (t/r)^2, SF 1.5. Feature point on the wall + to_centre offset (a feature at an empty centre fails "nothing built").
+- Free-flooding fairing = open-bottom skin, so only the sphere, foam and pods count as envelope; dive check = reserve buoyancy 2-15 % (ballast to flood).
+- extra_kg 'at' fractions are of the FIT model's bbox (mover nodes excluded), not the craft dump's.
+- A '# comment' added in the middle of a one-line statement swallowed the rest of the line (strobe never built): put comments only at line ends.
+- Thruster blades must turn INSIDE the duct ring, motor pod behind them.

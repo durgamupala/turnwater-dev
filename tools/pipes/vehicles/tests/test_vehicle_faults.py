@@ -162,6 +162,7 @@ EXPECT = {
   'balloon_valve_opens_up': 'valve hits', 'balloon_valve_jammed_in_seat': 'valve hits',
   'speedboat_prop_into_leg': 'propeller hits', 'speedboat_engine_hatch_lifted': 'engine_hatch hits nothing to shut against', 'speedboat_locker_swings_in': 'fore_hatch hits',
   'propplane_door_swings_in': 'cabin_door_left hits', 'propplane_prop_in_cowl': 'propeller hits',
+  'sub_hatch_swings_in': 'hatch hits', 'sub_thruster_off_centre': 'stern_thruster_port hits',
 }
 
 
