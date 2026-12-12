@@ -14,6 +14,10 @@ Rules (each one hit us at least twice):
                        looks fine (props quern qlab7/8). '| grep MARKER || FAIL' is fine (grep fails without it).
   W1 dup-helper        recipes_*.py / forms*.py files that exec into one namespace defining the same top-level
                        function twice (household _wood()).
+  W3 premult-resize    a file that handles premultiplied/alpha-weighted RGBA ('premult', 'associated', 'RGBa')
+                       resizing RGBA with Pillow: Pillow treats RGBA as straight alpha (premultiplies, filters, divides
+                       again), so premultiplied data gets bright specks and ghost boxes (effects 12 Dec). Resize each
+                       channel as 'L' (effects/backplate.resize_premult). Straight-alpha renders (scatter/cards) are fine.
   W2 clip-start        a Blender camera created/used without setting clip_start (rat control, small crops).
   S1-S7, SC, M1-M2     shell scripts (heredoc Python, argv/env that never reach the code, broken continuations,
                        blender args without '--', rm -rf on an empty var, DONE markers without set -e, shellcheck) and
@@ -87,6 +91,13 @@ def clip_check(path, src):
   if 'bpy.data.cameras.new' in src or 'camera_add' in src:
     if 'clip_start' not in src:
       WARN.append(f'{path}: W2 makes a camera but never sets clip_start (small subjects get cut: set min(0.1, 0.02*distance))')
+PREMULT_WORDS = re.compile(r'[Pp]remult|[Aa]ssociated alpha|\bRGBa\b')
+def premult_resize(path, src):
+  if not PREMULT_WORDS.search(src): return
+  for i, l in enumerate(src.split('\n')):
+    code = l.split('#', 1)[0]
+    if '.resize(' in code and ("'RGBA'" in code or '"RGBA"' in code or 'fromarray(' in code) and "'L'" not in code:
+      WARN.append(f'{path}:{i+1}: W3 RGBA Pillow resize in a file with premultiplied data: resize per channel as L (resize_premult) if this array is premultiplied')
 def main(roots):
   files = []
   for r in roots:
@@ -99,7 +110,7 @@ def main(roots):
     src = open(f, errors='replace').read()
     try: py_compile.compile(f, cfile=os.path.join(tempfile.gettempdir(), 'lint_pipes.pyc'), doraise=True)
     except py_compile.PyCompileError as e: ERR.append(f'{f}: E3 does not compile: {str(e).splitlines()[-1][:120]}')
-    py_comment_code(f, src); clip_check(f, src)
+    py_comment_code(f, src); clip_check(f, src); premult_resize(f, src)
   for f in files:
     if f.endswith('.sh'): sh_checks(f, open(f, errors='replace').read())
   dup_helpers(pys)

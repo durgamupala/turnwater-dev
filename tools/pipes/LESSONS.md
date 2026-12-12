@@ -697,3 +697,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Steam road roller + wheel spin axis (vehicles, 12 Dec)
 - motion_check / wheel_fit took a wheel's axle as its least-spread direction. A drum wider than ~1.4 x its radius (a roller's front roll) has its least spread ACROSS the axle, so the roll was spun about a radius and "hit" the headstock. Fix: keep the least-spread axis unless the rim is clearly not round about it (roundness CV > 0.05 and another axis < half that). A pure "roundest axis" pick broke the motorcar and bus wheels (spokes and hubs): always rerun the full fault suite after touching a shared check.
 - A three-roll machine needs its own fit branch (front roll across the middle, a driving roll each side); strakes proud of the rear rims lift the front roll off the ground: raise the rear centre by the strake height.
+
+## 12 Dec: Pillow RGBA resize on premultiplied data (effects)
+- Problem: smoke, dust and steam cards showed bright specks and a hard ghost box around each card in context shots.
+- Cause: Pillow's resize treats 'RGBA' as STRAIGHT alpha. It premultiplies, filters, then divides by alpha again. Flipbooks whose RGB is already premultiplied (emissive/alpha-weighted) get divided by a tiny alpha, so colour explodes at soft edges.
+- Fix: resize premultiplied arrays per channel as 'L' (effects/backplate.resize_premult, with a planted-fault test on 5p68ll). Straight-alpha renders are fine with RGBA resize: Blender PNGs (scatter/cards.py leaf cards, checked) and Poly Haven alpha maps. Know which kind your array is.
+- Gate: lint_pipes W3 flags an RGBA Pillow resize in any file that handles premultiplied/'RGBa'/associated-alpha data.
