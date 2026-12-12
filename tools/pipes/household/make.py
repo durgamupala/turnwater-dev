@@ -2304,6 +2304,7 @@ for m_ in bpy.data.materials:
 # gates judge the full state). Liquid: the surface sinks to the bottom and narrows with the vessel (no poke-through);
 # food: eaten away from one end along its longest side, a 6 % end left (the heel of the loaf, the core).
 LIQ = re.compile(r'liquid|water|milk|soup|crema|juice|\btea\b|coffee|porridge|stew|wine|beer|grain|rice|lentil|almond|oat|barley|honey|cream|butter|\boil\b|flour|meal|sugar|salt|yoghurt|cheese|dough|wool', re.I)
+SPOON = re.compile(r'porridge|soup|stew|yoghurt|honey|butter|pottage|gruel', re.I)   # spooned foods go down in their vessel like a drink
 def _states():
   for c in CONTENTS:
     node = sc.objects.get(c['node']); kind = c.get('kind')
@@ -2315,7 +2316,7 @@ def _states():
     for o in ms:
       V = np.array([v.co[:] for v in o.data.vertices]); lo_, hi_ = V.min(0), V.max(0)
       o.shape_key_add(name='Basis', from_mix=False); sk = o.shape_key_add(name=key, from_mix=False)
-      if kind == 'food':
+      if kind == 'food' and not any(m and SPOON.search(m.name) for m in o.data.materials):
         ax = 0 if hi_[0] - lo_[0] >= hi_[1] - lo_[1] else 1
         for i, v in enumerate(V): q = list(v); q[ax] = lo_[ax] + (v[ax] - lo_[ax]) * 0.06; sk.data[i].co = q
       else:

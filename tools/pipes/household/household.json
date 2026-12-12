@@ -1523,6 +1523,53 @@
     "scoop"
    ],
    "world_kind": "item"
+  },
+  {
+   "id": "pottage_pot",
+   "recipe": "pottage_pot",
+   "name": "clay cooking pot of barley pottage on a pot stand",
+   "era": "II",
+   "photo_query": "ancient clay cooking pot | prehistoric cooking pot reconstruction | clay pot on fire stand",
+   "not": [
+    "a metal pot",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 1800,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "stir",
+    "eat",
+    "cook",
+    "carry"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "bread_board",
+   "recipe": "bread_board",
+   "name": "oak board with a round loaf, slices, cheese and a bronze knife",
+   "era": "II",
+   "photo_query": "rustic bread board loaf | round loaf on wooden board | bread and cheese on board",
+   "not": [
+    "a cartoon",
+    "a supermarket"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 700,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "cut",
+    "eat",
+    "place"
+   ],
+   "world_kind": "item"
   }
  ]
 }

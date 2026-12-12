@@ -1207,3 +1207,90 @@ def r_grain_bin():
   use_point('store', (0, 0, (zf + H) / 2), 'store', volume_l=round((2 * ri_x) * (2 * ri_y) * (H - zf) * 1000), holds='grain')
   use_point('scoop', (0, 0, gtop), 'scoop', target=g.name, tool=sc_.name)
   META.update(era='II', type='grain_bin', mass_kg=55, front=[0, -1], area_m=[L, D])
+
+@recipe
+def r_pottage_pot():
+  # Era II hearth pot (original): a round-bellied coil-built cooking pot, blackened from the fire below the shoulder,
+  # standing in a three-legged clay pot stand over the embers' edge; inside, thick barley pottage two-thirds up with a
+  # carved wooden spoon resting across the rim. Pot 0.30 m across, 0.26 m tall.
+  parts = []
+  clay = cp_scan('fired clay pot', 'clay_floor_001', rough_min=0.65, sat=0.6, target=(0.42, 0.28, 0.19))
+  soot = mat_once('pot soot', lambda: cp_scan('sooted clay pot', 'clay_floor_001', rough_min=0.75, sat=0.08, target=(0.15, 0.14, 0.13)))
+  R, Hp, T, z0 = 0.15, 0.26, 0.009, 0.07   # pot radius, height, wall, stand height under the pot
+  out = [(0.0, 0.0), (0.06, 0.004), (0.12, 0.04), (R, 0.11), (R * 0.93, 0.19), (R * 0.78, 0.235), (R * 0.82, Hp - 0.006), (R * 0.84, Hp)]
+  out = [(out[i][0] + (out[i + 1][0] - out[i][0]) * u / 5, out[i][1] + (out[i + 1][1] - out[i][1]) * u / 5) for i in range(len(out) - 1) for u in range(5)] + [out[-1]]   # fine rows: the soot line can be ragged
+  inn = [(R * 0.84 - T, Hp), (R * 0.80 - T, Hp - 0.008), (R * 0.76 - T, 0.235), (R * 0.93 - T, 0.19), (R - T, 0.11), (0.12 - T, 0.04 + T * 0.5), (0.06, 0.004 + T), (0.0, T)]
+  pb = bm_lathe(out + inn, 96, lambda t, z, r: r * (1 + 0.012 * math.sin(3 * t + 0.7) * min(1, z / 0.1)))   # hand-coiled, a little out of round
+  for f in pb.faces:   # fire-blackened below the shoulder on the outside
+    c = f.calc_center_median()
+    a_ = math.atan2(c.y, c.x)
+    if c.z < 0.12 + 0.045 * math.sin(3 * a_ + 1.1) + 0.03 * noise.noise(c * 14) + 0.012 * noise.noise(c * 45) and math.hypot(c.x, c.y) > R * 0.55: f.material_index = 1
+  place_bm(pb, (0, 0, z0)); parts.append(mesh_multi(ID + '_pot', pb, [clay, soot]))
+  # pot stand: a ring on three stubby legs (fired clay), the pot sits in the ring
+  for k in range(3):
+    a = 2 * math.pi * k / 3 + 0.3; x, y = 0.085 * math.cos(a), 0.085 * math.sin(a)
+    lg = bm_lathe([(0, 0), (0.024, 0), (0.019, z0 + 0.02), (0, z0 + 0.02)], 20); place_bm(lg, (x, y, 0)); parts.append(mesh_multi(ID + '_leg%d' % k, lg, [clay]))
+  finish_static(parts)
+  # pottage: fills to 2/3, surface slightly domed, follows the inner wall
+  zl = Hp * 0.62; rl = (R - T) * 0.95
+  pt = content('pottage', 'barley pottage', 'food', ['stir', 'ladle', 'eat', 'cook'], ROOT, (0, 0, z0), hot=True, servings=6)
+  pot_m = mat_once('pottage', lambda: flat_mat('barley pottage', (0.27, 0.19, 0.10), rough=0.45, spec=0.45))
+  mesh_obj(pt.name + '_pottage', bm_lathe([(0, T + 0.0005), (0.06, 0.004 + T + 0.0005), (0.12 - T - 0.001, 0.04 + T), (rl * 0.99, zl - 0.04), (rl, zl), (rl * 0.5, zl + 0.004), (0, zl + 0.006)], 48), pot_m, parent=pt)
+  sp = content('spoon', 'carved wooden spoon', 'tool', ['stir', 'hold', 'ladle'], ROOT, (0, 0, z0 + Hp))
+  wd = m_wood('fine_grained_wood', 'carved spoon wood', target=(0.48, 0.36, 0.24))
+  bowl = bm_lathe([(0, 0), (0.022, 0.0), (0.03, 0.012), (0.026, 0.012), (0.018, 0.004), (0, 0.004)], 24)
+  place_bm(bowl, (-0.05, 0, zl - Hp + 0.003)); mesh_obj(sp.name + '_bowl', bowl, wd, parent=sp, grain=None)
+  mesh_obj(sp.name + '_handle', bm_taper_leg((-0.04, 0, zl - Hp + 0.012), (0.17, 0, 0.012), 0.012, 0.009, round_=True, seg=10), wd, parent=sp)
+  c_use(sp, 'hold', (0.15, 0, 0.012), grip='one_hand')
+  use_point('stir', (0, 0, z0 + zl), 'stir', target=pt.name, tool=sp.name); use_point('eat', (0, 0, z0 + zl), 'eat', target=pt.name, serve='bowl')
+  use_point('heat', (0, 0, 0.02), 'cook', heat='embers', over='embers under the stand')
+  use_point('carry', (R * 0.8, 0, z0 + Hp - 0.02), 'carry', grip='two_hands', hot_cloth=True)
+  META.update(era='II', type='cook_pot', mass_kg=4.5, front=[0, -1], area_m=[0.32, 0.32])
+
+@recipe
+def r_bread_board():
+  # Era II bread board (original): a split-and-adzed oak board with a round barley loaf (scored cross, floury crust),
+  # a third cut away into three slices, a wedge of hard sheep's cheese, and a bronze knife with a horn grip.
+  parts = []
+  oak = m_wood('rough_wood', 'oak bread board', target=(0.42, 0.33, 0.23))
+  Lb, Wb, Tb = 0.46, 0.30, 0.03
+  bb = bm_box(Lb, Wb, Tb, (0, 0, Tb / 2), bevel=0.006, seg=2)
+  for v in bb.verts: v.co.z += 0.0015 * noise.noise(Vector((v.co.x * 8, v.co.y * 8, 2.0))) * (1 if v.co.z > Tb / 2 else 0)
+  parts.append(mesh_obj(ID + '_board', bb, oak, grain=0)); finish_static(parts)
+  crust = mat_once('crust_bar', lambda: flat_mat('barley bread crust', (0.30, 0.17, 0.07), rough=0.75, spec=0.3))
+  crumb = mat_once('crumb_bar', lambda: flat_mat('barley bread crumb', (0.27, 0.19, 0.10), rough=0.85, spec=0.3))
+  # loaf: domed round, a third cut off flat at x = +0.03 (the cut face is crumb)
+  lf = content('loaf', 'round barley loaf', 'food', ['cut', 'tear', 'eat'], ROOT, (-0.06, 0, Tb))
+  Rl, Hl, xc = 0.095, 0.075, 0.03
+  lb = bm_lathe([(0, 0), (Rl * 0.9, 0), (Rl, 0.012), (Rl * 0.96, 0.04), (Rl * 0.7, 0.065), (0, Hl)], 48)
+  bmesh.ops.bisect_plane(lb, geom=lb.verts[:] + lb.edges[:] + lb.faces[:], plane_co=(xc, 0, 0), plane_no=(1, 0, 0), clear_outer=True)
+  ed = [e for e in lb.edges if e.is_boundary]
+  if ed: bmesh.ops.holes_fill(lb, edges=ed)
+  for f in lb.faces: f.material_index = 1 if f.normal.x > 0.95 else 0
+  lb.normal_update(); mesh_multi(lf.name + '_loaf', lb, [crust, crumb], parent=lf)
+  ST = 0.014
+  for k, (x_, y_, z_) in enumerate(((0.085, -0.05, 0.0), (0.175, -0.05, 0.0), (0.177, -0.049, ST))):   # slices laid flat, the third on the second
+    sl = content('slice%d' % k, 'slice of barley bread', 'food', ['eat', 'spread'], ROOT, (x_, y_, Tb + z_))
+    s_ = bm_lathe([(0, 0), (0.055, 0), (0.058, ST * 0.5), (0.055, ST), (0, ST)], 32, lambda t, z, r: r * (0.72 if abs(math.cos(t)) > 0.5 else 1.0) * (1 - 0.18 * max(0, math.sin(t))))   # a slice of a round loaf: oval, flatter on the top-crust side
+    for f in s_.faces: f.material_index = 1 if abs(f.normal.z) > 0.8 else 0
+    mesh_multi(sl.name + '_slice', s_, [crust, crumb], parent=sl)
+  ch = content('cheese', "wedge of hard sheep's cheese", 'food', ['cut', 'eat'], ROOT, (0.14, 0.09, Tb))
+  rind = mat_once('cheese_rind', lambda: flat_mat('cheese rind', (0.55, 0.42, 0.22), rough=0.7, spec=0.35)); paste = mat_once('cheese_paste', lambda: flat_mat('cheese paste', (0.42, 0.33, 0.15), rough=0.6, spec=0.35))
+  wb = bmesh.new(); a0, a1, Rc, Hc = -0.45, 0.45, 0.085, 0.055
+  pts = [(0, 0)] + [(Rc * math.cos(a0 + (a1 - a0) * i / 8), Rc * math.sin(a0 + (a1 - a0) * i / 8)) for i in range(9)]
+  bot = [wb.verts.new((x, y, 0)) for x, y in pts]; top = [wb.verts.new((x, y, Hc)) for x, y in pts]
+  wb.faces.new(bot[::-1]); wb.faces.new(top)
+  for i in range(len(pts)): wb.faces.new((bot[i], bot[(i + 1) % len(pts)], top[(i + 1) % len(pts)], top[i]))
+  bmesh.ops.recalc_face_normals(wb, faces=wb.faces[:])
+  for f in wb.faces:
+    c = f.calc_center_median(); f.material_index = 0 if (math.hypot(c.x, c.y) > Rc * 0.9 and abs(f.normal.z) < 0.5) else 1
+  bmesh.ops.rotate(wb, verts=wb.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(200), 3, 'Z'))
+  mesh_multi(ch.name + '_wedge', wb, [rind, paste], parent=ch)
+  kn = content('knife', 'bronze knife with a horn grip', 'tool', ['cut', 'hold'], ROOT, (0.02, -0.11, Tb))
+  bronze = mat_once('bronze', lambda: flat_mat('blade bronze metal', (0.55, 0.38, 0.20), rough=0.35, metal=1.0))
+  horn = mat_once('horn_grip', lambda: flat_mat('knife grip horn', (0.18, 0.14, 0.10), rough=0.45, spec=0.4))
+  bl = bm_box(0.12, 0.022, 0.003, (0.06, 0, 0.0015), bevel=0.0008); mesh_obj(kn.name + '_blade', bl, bronze, parent=kn)
+  mesh_obj(kn.name + '_grip', bm_box(0.09, 0.02, 0.016, (-0.045, 0, 0.008), bevel=0.005, seg=3), horn, parent=kn)
+  c_use(kn, 'hold', (-0.045, 0, 0.01), grip='one_hand')
+  use_point('cut', (0.0, 0, Tb + 0.04), 'cut', target=lf.name, tool=kn.name); use_point('place', (0, 0, Tb), 'place', surface=[Lb, Wb], height=Tb)
+  META.update(era='II', type='bread_board', mass_kg=2.6, front=[0, -1], area_m=[Lb, Wb])

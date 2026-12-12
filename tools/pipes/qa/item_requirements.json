@@ -1540,6 +1540,39 @@
      "scoop"
     ]
    }
+  },
+  "cook_pot": {
+   "uses": [
+    "stir",
+    "eat"
+   ],
+   "contents_any": {
+    "food": [
+     "pottage",
+     "porridge",
+     "stew",
+     "soup"
+    ],
+    "tool": [
+     "spoon",
+     "ladle"
+    ]
+   }
+  },
+  "bread_board": {
+   "uses": [
+    "cut",
+    "place"
+   ],
+   "contents_any": {
+    "food": [
+     "loaf",
+     "bread"
+    ],
+    "tool": [
+     "knife"
+    ]
+   }
   }
  },
  "brands": [
