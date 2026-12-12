@@ -353,6 +353,22 @@ def paperglider():
     me = bpy.data.meshes.new('keel'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('keel', me); bpy.context.collection.objects.link(o)
     md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = t; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh')
     me.uv_layers.new(); log_uv(o); finish(o, paper)
+  # the folds: a dart's sheet is mostly folded under its nose (the two corner folds and the wing folds stack there),
+  # which is what puts its balance ahead of the wing. They are DRAWN as stacked triangular layers under each wing root
+  # until the drawn paper is the whole A4 sheet, so physics.py weighs the paper where it is (12 Dec review: the
+  # balance used to assume the hidden paper sat at the nose, so it could not fail)
+  bpy.context.view_layer.update()
+  drawn = sum(sum(pg.area for pg in o.data.polygons) for o in parts if o.type == 'MESH') / 2
+  a_ = 0.62 * Lp; w_ = 0.345 * 0.6 * a_ * 0.85; per_ = a_ * w_ / 2   # triangle under the wing: nose, root at a_, apex at 0.6 a_
+  n_ = max(0, int(round((0.210 * 0.297 * s * s - drawn) / (2 * per_))))
+  for sy in (-1, 1):
+    for k in range(n_):
+      z_ = kh - 0.0015 * s - k * 1.3 * t; y0_ = sy * 0.003 * s
+      pts = [V3((Lp / 2 - 0.004 * s - k * 0.002 * s, y0_, z_)), V3((Lp / 2 - a_, y0_, z_)), V3((Lp / 2 - 0.6 * a_, y0_ + sy * w_ * (1 - 0.04 * k), z_))]
+      bm = bmesh.new(); vs = [bm.verts.new(p) for p in pts]; bm.faces.new(vs if sy > 0 else vs[::-1])
+      me = bpy.data.meshes.new('fold'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('fold', me); bpy.context.collection.objects.link(o)
+      md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = t; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh')
+      me.uv_layers.new(); log_uv(o); finish(o, paper)
   USE.append(('hold', 0.02 * s, 0.0, kh * 0.5)); USE.append(('throw', 0.02 * s, 0.0, kh * 0.5))
   feat('keel_grip', 'control', V3((0.02 * s, 0, kh * 0.5)), does='pinch the keel, throw level and it glides')
   # at rest a dart lies on its tail crease, tipped over onto one wing tip, nose crease down: three contacts (left
@@ -549,6 +565,15 @@ def mooringmast():
   C = [(1, 1), (-1, 1), (-1, -1), (1, -1)]
   for sx, sy in C:   # foot pads, then the legs
     panel(V3((sx * half(0), sy * half(0), 0.3)), (1.3, 1.3, 0.6), conc, bevel=0.04)
+    # holding down: a base plate on 5 mm of grout and the anchor bolts (spec fit.anchor, checked in physics.py) with
+    # nut and washer at each corner; the bored pile they are cast into is below ground and not drawn
+    fx_, fy_ = sx * half(0), sy * half(0); bo_ = 0.22
+    panel(V3((fx_, fy_, 0.6 + 0.018)), (0.62, 0.62, 0.035), galv, bevel=0.1)
+    for qx_, qy_ in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+      bp_ = V3((fx_ + qx_ * bo_, fy_ + qy_ * bo_, 0.0))
+      bar(bp_ + V3((0, 0, 0.636)), bp_ + V3((0, 0, 0.642)), 0.045, galv, sides=16)    # washer
+      bar(bp_ + V3((0, 0, 0.642)), bp_ + V3((0, 0, 0.672)), 0.032, galv, sides=6)     # nut
+      bar(bp_ + V3((0, 0, 0.672)), bp_ + V3((0, 0, 0.70)), F.get('anchor', {}).get('bolt_d_mm', 30) / 2000, galv, sides=10)   # bolt end
     steel_tube(V3((sx * half(0), sy * half(0), 0.55)), V3((sx * half(zp), sy * half(zp), zp)), rl, galv, sides=16)
   nP = int(F.get('panels', 8)); zs = [0.6 + (zp - 0.6) * k / nP for k in range(nP + 1)]
   for k, z in enumerate(zs):   # girts at every panel point, X-bracing on each face between them
@@ -665,7 +690,7 @@ def skyplaza():
   revolve(V3((0, 0, 0)), prof, skin, n=48, name='keel')
   for k in range(12):
     a_ = 2 * math.pi * k / 12; pts = [V3((Rk * math.sqrt(z_ / D) * math.cos(a_), Rk * math.sqrt(z_ / D) * math.sin(a_), z_)) * 1.0 for z_ in [D * (q / 30) ** 2 for q in range(1, 31)]]
-    tube([p_ + V3((math.cos(a_), math.sin(a_), 0)) * 0.03 for p_ in pts], 0.06, frame, taper=0.0, seg=6, wide=1.0, tall=1.0)
+    tube([p_ + V3((math.cos(a_), math.sin(a_), 0)) * 0.042 for p_ in pts], 0.06, frame, taper=0.0, seg=6, wide=1.0, tall=1.0)
   # deck: slab with cast-stone fascia, paving on top, dock gate on +x
   rim = [V3((R * math.cos(2 * math.pi * k / N), R * math.sin(2 * math.pi * k / N), 0)) for k in range(N)]
   revolve(V3((0, 0, D)), [(0.0, 0.0), (R * 0.97, 0.0), (R, 0.08), (R, Td - 0.05), (0.0, Td - 0.05)], fascia, n=N, name='deck')

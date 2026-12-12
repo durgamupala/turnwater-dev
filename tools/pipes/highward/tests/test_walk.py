@@ -55,9 +55,9 @@ class SkyTram(unittest.TestCase):
 class SkyDock(unittest.TestCase):
   I = 'hw_sky_dock'
   def test_pane_left_out_of_the_screen_line(self):
-    self.assertIn('barrier_shut', failed(mutant(self.I, 'hole', 'hole', '0.4', '0.07', '0.3', '0.467', '0.1', '0.65')))
+    self.assertIn('barrier_shut', failed(mutant(self.I, 'hole', 'hole', '0.15', '0.07', '0.3', '0.217', '0.1', '0.65')))
   def test_leaf_missing(self):
-    f = failed(mutant(self.I, 'nodoor', 'nodoor', 'screen_door_1_r')); self.assertIn('barrier_shut', f); self.assertIn('openables_move', f)
+    f = failed(mutant(self.I, 'nodoor', 'nodoor', 'screen_door_0_r')); self.assertIn('barrier_shut', f); self.assertIn('openables_move', f)
   def test_overslide(self):
     rep = mutant(self.I, 'over', 'travel', 'screen_door_0_l', '1.3'); o = next(x for x in rep['openings'] if 'screen_door_0_l' in x['panels'])
     self.assertGreater(o['swing']['clashes'], 0)

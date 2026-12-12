@@ -33,8 +33,24 @@ REAL_LIMITS = {
   'crowd_kpa': (5.0, float('inf'), 'a public footbridge is designed for a 5 kPa crowd (EN 1991-1-1 C5, Setra)'),
 }
 
+# ISO 261 coarse pitch (mm) per bolt diameter; tensile stress area As = pi/4 (d - 0.9382 p)^2 (ISO 898-1)
+BOLT_PITCH = {16: 2.0, 20: 2.5, 24: 3.0, 27: 3.0, 30: 3.5, 36: 4.0, 42: 4.5, 48: 5.0, 56: 5.5, 64: 6.0}
+def bolt_as_mm2(d):
+  p = BOLT_PITCH[int(d)]; return math.pi / 4 * (d - 0.9382 * p) ** 2
+
+# nested 'anchor' block of anchored items (mooring mast feet): bolts and a bored pile
+ANCHOR_LIMITS = {
+  'bolt_fub_MPa': (0.0, 1000.0, 'anchor bolts are grade 4.6-10.9 (fub 400-1000 MPa)'),
+  'pile_qs_kPa': (0.0, 150.0, 'bored-pile shaft friction in uplift stays under ~150 kPa even in dense soil'),
+  'bolts_per_foot': (1, 16, 'a lattice tower foot plate takes 4-12 holding-down bolts'),
+}
+
 def limit_issues(F):
   out = []
+  anc = F.get('anchor') or {}
+  if anc and int(anc.get('bolt_d_mm', 0)) not in BOLT_PITCH: out.append('anchor bolt M%s is not an ISO coarse size' % anc.get('bolt_d_mm'))
+  for k, (a, b, why) in ANCHOR_LIMITS.items():
+    if k in anc and not (a < anc[k] <= b): out.append('anchor %s %s outside real limits (%s-%s): %s' % (k, anc[k], a, b, why))
   for k, (a, b, why) in REAL_LIMITS.items():
     if k in F and not (a < F[k] <= b if a == 0.0 else a <= F[k] <= b):
       out.append('%s %s outside real limits (%s-%s): %s' % (k, F[k], a, b if b != float('inf') else 'up', why))

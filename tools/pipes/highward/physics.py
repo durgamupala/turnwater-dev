@@ -99,13 +99,21 @@ if form == 'skytram':
   # doors are drawn closed; their leaves sit in the opening (glass + frame), so a ray reaches the leaf at the skin line:
   # the test above treats a hit within 10 cm of the outer skin as the door leaf, not a wall
   if not all(door_ok): issues.append('door opening blocked on %s side' % ('both' if not any(door_ok) else 'one'))
+  # widest point a platform edge must clear at boarding height (door leaves ride OUTSIDE the skin): rays in from both
+  # sides over the doorway and 1.5 m either side, 0.1-2.0 m over the floor. cross_check.py turns it into the dock edge gap
+  bw_ = 0.0
+  for dx in (-2.4, -1.6, -0.8, 0.0, 0.8, 1.6, 2.4):
+    for dz in (0.1, 0.6, 1.2, 2.0):
+      for sgn in (-1, 1):
+        h_ = ray((dx, sgn * size[1], (zf or 0) + dz), (0, -sgn, 0), 2 * size[1])
+        if h_: bw_ = max(bw_, abs(h_[0].y))
   # dock: resting on its pads, nothing else touching the ground
   lowp = [v for v in L0.data.vertices if v.co.z < 0.01]
   func.update({'how': 'hangs', 'carried_by': 'lift hull (vacuum cells of the lift mineral) through the roof coupling, guided by its rope',
                'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'air_density_engines': round(rho_e, 4) if rho_e else None,
                'payload_kg': pay, 'people': pax, 'gross_kg': round(gross, 1), 'gross_lift_kg': round(gross_lift, 1), 'hull_volume_needed_m3': round(hull_m3, 0),
                'hull_sphere_equiv_d_m': round((6 * hull_m3 / math.pi) ** (1 / 3), 1), 'floor_z_m': round(zf, 3) if zf else None,
-               'clear_height_m': round(ch, 3) if ch else None, 'doors_clear': door_ok, 'ground_vertices': len(lowp)})
+               'clear_height_m': round(ch, 3) if ch else None, 'board_half_w_m': round(bw_, 3), 'doors_clear': door_ok, 'ground_vertices': len(lowp)})
   notes.append('lift hull must displace %.0f m3 at %d m (ISA %.3f kg/m3) with a 10%% margin: a separate item (hw_lift_hull)' % (hull_m3, alt, rho_a))
 elif form == 'glassbridge':
   # ---- footbridge: two steel box girders carry dead + crowd load; deflection, stress, first vertical frequency
@@ -180,7 +188,18 @@ elif form == 'mooringmast':
   if sig > fy / 1.5: issues.append('leg stress %.0f MPa > %.0f MPa (S355 / 1.5)' % (sig / 1e6, fy / 1.5 / 1e6))
   if bf < 3.0: issues.append('leg buckling margin %.1f < 3 between panel points' % bf)
   if sway > zp / 200: issues.append('head sway %.0f mm > height/200 (%.0f mm)' % (sway * 1000, zp / 200 * 1000))
-  if ot < 1.5 and not F.get('anchored'): issues.append('overturning safety %.2f < 1.5 and the pads are not anchored' % ot)
+  # anchored feet are a computed claim (12 Dec review: 'anchored': true used to skip the check). Uplift on the worst
+  # foot (two far legs share the couple, less a quarter of the dead weight) x 1.5 must sit under both the anchor bolts
+  # (n x 0.9 fub As / 1.25, EN 1993-1-8; As = tensile stress area) and the pile's pull-out (pi d L shaft friction / 2)
+  up_ = max(0.0, M_ / b0 / 2 - W_ / 4); anc = F.get('anchor') or {}
+  if ot < 1.5:
+    if not anc: issues.append('overturning safety %.2f < 1.5 and no anchor (bolts + pile) is specified' % ot)
+    else:
+      As_ = hw_rules.bolt_as_mm2(anc['bolt_d_mm']); Rb = anc['bolts_per_foot'] * 0.9 * anc['bolt_fub_MPa'] * As_ / 1.25 / 1000
+      Rp = math.pi * anc['pile_d_m'] * anc['pile_l_m'] * anc['pile_qs_kPa'] / 2 + anc['pile_d_m'] ** 2 * math.pi / 4 * anc['pile_l_m'] * 24
+      if 1.5 * up_ / 1000 > Rb: issues.append('anchor bolts hold %.0f kN per foot < 1.5 x uplift %.0f kN' % (Rb, up_ / 1000))
+      if 1.5 * up_ / 1000 > Rp: issues.append('pile pull-out %.0f kN per foot < 1.5 x uplift %.0f kN' % (Rp, up_ / 1000))
+      func['anchor'] = {'uplift_kN': round(up_ / 1000, 1), 'bolts_kN': round(Rb), 'pile_kN': round(Rp)}
   rail = ray((b1 / 2 + 0.8, 0.3, zp + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zp) if rail else 0
   if rail_h < 1.05: issues.append('head platform rail %.2f m < 1.10 m' % rail_h)
   rung = []; z = 0.95   # ladder: rungs found every 0.3 m (+-30 mm), hoops overhead from 2.3 m
@@ -239,19 +258,34 @@ elif form == 'skydock':
   if min(ws_) < 1.2: issues.append('screen door clear width %.2f m < 1.2 m' % min(ws_))
   head = gaps_up((0.0, 0.3 * sc_, (zp + 0.05) * sc_)); head = (head + 0.05) if head else 99
   if head < 2.3: issues.append('canopy headroom %.2f m < 2.3 m' % head)
-  gap_ = F.get('cabin_edge_gap_m', 0.08); step_ = abs(F.get('cabin_floor_z', zp) - zp)
-  if gap_ > 0.1: issues.append('platform-to-cabin gap %.2f m > 0.10 m' % gap_)
-  if step_ > 0.05: issues.append('step to the cabin floor %.2f m > 0.05 m (level boarding)' % step_)
-  func.update({'how': 'stands', 'door_clear_m': ws_, 'canopy_headroom_m': round(head, 2), 'edge_gap_m': gap_, 'boarding_step_m': step_})
+  # the edge gap and the step are not typed claims any more (12 Dec review: cabin_edge_gap_m / cabin_floor_z were numbers
+  # in the spec that nothing measured): the platform edge and top are measured here, the cabin's floor and widest point
+  # at boarding height in the sky-tram's fit, and cross_check.py joins them on the cabin's guided line (spec track_y)
+  e_ = ray((0.0, -Wp * sc_, (zp - 0.1) * sc_), (0, 1, 0), 2 * Wp * sc_); t_ = ray((0.0, (-Wp / 2 + 0.15) * sc_, (zp + 1.0) * sc_), (0, 0, -1), 3.0)
+  edge_y = round(e_[0].y / sc_, 3) if e_ else None; top_z = round(t_[0].z / sc_, 3) if t_ else None
+  if edge_y is None or top_z is None: issues.append('platform edge or top not found by the probes')
+  func.update({'how': 'stands', 'door_clear_m': ws_, 'canopy_headroom_m': round(head, 2), 'edge_y_m': edge_y, 'platform_top_z_m': top_z,
+               'track_y_m': F.get('track_y'), 'doors_x_m': F.get('doors_x', [-2.6, 2.6])})
 elif form == 'hangglider':
   # ---- flex wing: wing loading, stall speed at Highward's height, glide ratio from span and drag
-  b = F['span_m']; S = F['sail_m2']; pilot = F.get('pilot_kg', 80.0); alt = F.get('altitude_m', 2000); rho = isa_rho(alt)
+  # span and sail area are MEASURED on the build (12 Dec review: sail_m2 was a typed number the form never drew to):
+  # span = tip to tip, sail = what covers the sky seen from straight above (60 x 60 ray grid); the spec numbers must
+  # agree within 10 %. Air: Highward's height on a hot day (ISA + 15 C), the worst air a launch from the city meets
+  b = size[1]; N_ = 60; nh_ = 0
+  for i_ in range(N_):
+    for j_ in range(N_):
+      if ray(((i_ + .5) / N_ * size[0] - size[0] / 2, (j_ + .5) / N_ * size[1] - size[1] / 2, size[2] + 1.0), (0, 0, -1), size[2] + 2): nh_ += 1
+  S = nh_ * size[0] * size[1] / N_ ** 2
+  for k_, v_ in (('span_m', b), ('sail_m2', S)):
+    if k_ in F and abs(v_ / F[k_] - 1) > 0.10: issues.append('%s built %.2f vs spec %.2f (> 10 %%)' % (k_, v_, F[k_]))
+  pilot = F.get('pilot_kg', 80.0); alt = F.get('altitude_m', 2000); dT = F.get('hot_day_dT', 15.0)
+  T_ = 288.15 - 0.0065 * alt; rho = isa_rho(alt) * T_ / (T_ + dT)
   W = (mass + pilot) * G0; ws = W / S; CLmax = F.get('cl_max', 1.3); vs = math.sqrt(2 * W / (rho * S * CLmax))
   AR = b * b / S; e = F.get('oswald', 0.75); CD0 = F.get('cd0', 0.035); LD = 0.5 * math.sqrt(math.pi * AR * e / CD0)
-  if vs > 11.0: issues.append('stall speed %.1f m/s at %d m > 11 m/s: no safe foot launch or landing' % (vs, alt))
+  if vs > 11.0: issues.append('stall speed %.2f m/s at %d m on a hot day (ISA+%.0f) > 11 m/s: no safe foot launch or landing' % (vs, alt, dT))
   if LD < 8.0: issues.append('glide ratio %.1f < 8' % LD)
   if mass > 35: issues.append('glider %.1f kg > 35 kg: one person cannot carry it to the edge' % mass)
-  func.update({'how': 'glides', 'altitude_m': alt, 'air_density_kg_m3': round(rho, 4), 'span_m': b, 'sail_m2': S, 'aspect_ratio': round(AR, 2),
+  func.update({'how': 'glides', 'altitude_m': alt, 'hot_day_dT': dT, 'air_density_kg_m3': round(rho, 4), 'span_m': round(b, 2), 'sail_m2': round(S, 2), 'aspect_ratio': round(AR, 2),
                'wing_loading_N_m2': round(ws, 1), 'stall_ms': round(vs, 2), 'glide_ratio': round(LD, 1), 'glider_kg': round(mass, 1), 'pilot_kg': pilot})
 elif form == 'paperglider':
   # ---- paper: mass from area x grammage (one sheet), balance ahead of the wing centre so it glides, not tumbles
@@ -266,15 +300,18 @@ elif form == 'paperglider':
       p = (x0_ + (x1_ - x0_) * (i + .5) / N, y0_ + (y1_ - y0_) * (j + .5) / N, size[2] + 1.0)
       if ray((p[0] - CX, p[1] - CY, p[2]), (0, 0, -1)): hits.append(p[0])   # ray() takes centred x/y and this grid is corner-based (was offset twice: 3 % of the wing seen)
   A = len(hits) * (x1_ - x0_) * (y1_ - y0_) / N ** 2; xac = sum(hits) / max(1, len(hits))
-  # balance: the visible surfaces by area, plus the paper hidden in the folds (sheet area minus what shows), which a
-  # dart stacks in its front 40 %
+  # balance from the paper as DRAWN (12 Dec review: the old check put the hidden fold paper at 80 % of the length by
+  # rule, so it could never fail). forms.paperglider draws the nose folds as stacked layers; every layer is one
+  # solidified sheet (two faces), so drawn paper = face area / 2, and it must account for the sheet (+-15 %)
   vis_a = 0.0; vis_m = 0.0
-  for p_ in L0.data.polygons: vis_a += p_.area; vis_m += p_.area * p_.center.x
-  vis_a /= 2; vis_m /= 2   # both faces of each solidified sheet
-  fold_a = max(0.0, sheet_m2 - vis_a); x_fold = x1_ - 0.2 * (x1_ - x0_)
-  xcg = (vis_m + fold_a * x_fold) / max(1e-9, vis_a + fold_a)
+  for p_ in L0.data.polygons:
+    if p_.normal.length < 0.5: continue
+    vis_a += p_.area; vis_m += p_.area * p_.center.x
+  vis_a /= 2; vis_m /= 2
+  if abs(vis_a / sheet_m2 - 1) > 0.15: issues.append('paper drawn %.4f m2 vs the A4 sheet %.4f m2: the folds are not all drawn' % (vis_a, sheet_m2))
+  xcg = vis_m / max(1e-9, vis_a)
   load = mass / max(A, 1e-6)
-  if not (x0_ < xcg and xcg > xac - 0.002): issues.append('balance point %.3f behind the wing centre %.3f: it would stall and tumble' % (xcg - x0_, xac - x0_))
-  func.update({'how': 'glides', 'paper_m2': round(sheet_m2, 4), 'wing_area_m2': round(A, 4), 'wing_loading_kg_m2': round(load, 3), 'balance_from_tail_m': round(xcg - x0_, 3),
+  if not (x0_ < xcg and xcg > xac): issues.append('balance point %.3f behind the wing centre %.3f: it would stall and tumble' % (xcg - x0_, xac - x0_))
+  func.update({'how': 'glides', 'paper_m2': round(sheet_m2, 4), 'wing_area_m2': round(A, 4), 'wing_loading_kg_m2': round(load, 3), 'balance_from_tail_m': round(xcg - x0_, 3), 'paper_drawn_m2': round(vis_a, 4),
                'wing_centre_from_tail_m': round(xac - x0_, 3), 'glide_speed_m_s': round(math.sqrt(2 * load * G0 / (isa_rho(0) * 0.6)), 2)})
 print('HW_PHYSICS', json.dumps({k: v for k, v in func.items() if k not in ('features',)}), 'issues', issues)

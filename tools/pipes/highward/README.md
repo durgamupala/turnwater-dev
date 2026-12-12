@@ -75,17 +75,12 @@ terrazzo_tiles, concrete_panels, anti_slip_concrete, rubber_tiles (`materials.js
 ## Added 11 Dec afternoon
 | item | real cousin (photo bar) | physics gate |
 |---|---|---|
-| hw_lift_hull | rigid airship | vacuum-cell lift at 2,000 m ISA vs hull + carried load (17,871 m3, spare 1,756 kg) |
+| hw_lift_hull | rigid airship | vacuum-cell lift at 2,000 m ISA vs hull + carried load (18,865 m3 drawn, carries the 11 t cabin, spare 1,368 kg) |
 | hw_sky_skiff | eVTOL / ducted-fan aircraft | momentum-theory hover power, disk loading <= 1500 N/m2, hover >= 20 min (25.6) |
 | hw_mooring_mast | airship mooring mast | hull broadside gust pull (142 kN at 25 m/s), leg stress/buckling, head sway <= H/200 (30 mm), rail, rungs every 0.3 m |
 
 Shots: bridges and other spans set `photo.gap` (prop_shot GAP): the span is photographed between real scanned cliffs.
 
-## Planted-fault tests (12 Dec)
-`BL=blender python3 tests/plant_faults.py RUN_ROOT` plants one physical fault per case in the spec (shallow or thin
-girders, too few vacuum cells, an overloaded hull, small battery or fans, thin mast legs, a storm gust, a small plaza
-keel, a small glider sail, an under-rated tram) and re-runs fit_vehicle + physics.py on the built model. The unchanged
-spec is the control and must PASS first. First run: 11/11 caught, 0 controls failing (CPU, 1 m 46 s).
 ## Rule checks and their tests (duet/highward-rule-faults, 12 Dec)
 - `hw_rules.py` (no Blender, run inside physics.py): spec coefficients must sit inside real limits (cell_share <= 0.95,
   figure of merit <= 0.8, duct gain <= 1.41, cells <= 500 Wh/kg, flex-wing CLmax <= 1.5, Oswald <= 1, CD0 >= 0.025,
@@ -94,7 +89,15 @@ spec is the control and must PASS first. First run: 11/11 caught, 0 controls fai
 - Lift mineral in physics.py: lift is judged at the heavier of built and spec mass, and on the envelope actually drawn
   (hull: its closed envelope; plaza keel: axis-ray slices), never on a formula volume the mesh does not have.
 - `cross_check.py RESULTS` (run.sh runs it): the lift hull carries the cabin as built and at the same height; the dock
-  platform is level with the built cabin floor and its screen doors face the cabin doors.
+  platform top (measured) is level with the built cabin floor, the edge gap (measured platform edge vs the cabin's
+  measured widest point at boarding height on the dock's guided line `track_y`) is 0.03-0.10 m, and screen doors and
+  cabin doorways pair up both ways.
+- Review fixes (12 Dec, after job 24): nothing a check judges is a typed claim any more. The escape glider's span and
+  sail are measured on the build (ray grid from above) and its stall is judged on a hot day (ISA+15 C) at 2,000 m;
+  the paper dart draws its nose folds as stacked layers until the drawn paper is the A4 sheet, and its balance is the
+  drawn paper's centroid; the mooring mast's anchorage is computed (uplift x 1.5 vs ISO bolt tensile areas and the
+  pile's pull-out) instead of skipping overturning when `anchored` was set; the dock's edge gap and boarding step are
+  measured, not read from its spec. Older `tests/plant_faults.py` (11 cases) is folded into this suite.
 - Tests: `tools/pipes/highward/tests/test_highward_rules.py` (part 1 no Blender; part 2 runs the fit gate on every
   built item plus planted faults: `tests/build_items.sh DIR`, then `HW_BUILDS=DIR python3 -m unittest discover -s
   tools/pipes/highward/tests -p 'test_*.py' -v`).

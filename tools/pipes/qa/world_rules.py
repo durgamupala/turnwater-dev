@@ -70,7 +70,9 @@ for o in sc.objects:
   def cutout_(m):   # alpha-cut cards/shells (fur shells, leaf cards) have no volume: kept out of the centre of mass
     if m is None: return False
     # the glTF importer marks EVERY material HASHED (skin too): only an alpha texture actually wired in counts
-    return bool(m.use_nodes and any(n.type == 'TEX_IMAGE' and n.outputs['Alpha'].links for n in m.node_tree.nodes))
+    # (12 Dec: and only into the BSDF's Alpha: craft.py's sheen map feeds a texture alpha into Specular IOR Level, which
+    # made every item with a sheen map read as all cut-out cards, leaving no mesh to judge)
+    return bool(m.use_nodes and any(n.type == 'BSDF_PRINCIPLED' and n.inputs['Alpha'].is_linked for n in m.node_tree.nodes))
   if o.material_slots and all(cutout_(ms.material) for ms in o.material_slots): continue   # a worn fur cap's 10 fur shells moved a figure's COM 5 deg
   e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(V)
   V += [(M @ v.co)[:] for v in me.vertices]; me.calc_loop_triangles(); T += [[b + i for i in t.vertices] for t in me.loop_triangles]; e.to_mesh_clear()

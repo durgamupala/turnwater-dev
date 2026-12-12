@@ -7,6 +7,7 @@
 #   {"op": "add_box", "c": [x,y,z], "s": [sx,sy,sz]}             a solid box (first material) joined into LOD0
 #   {"op": "material", "from": "glass", "to": 0}                faces of materials whose name has 'from' -> slot 'to'
 #   {"op": "scale", "box": [...], "k": [kx,ky,kz], "about": [x,y,z]}   scale the vertices inside the box about a point
+#   {"op": "drop_islands", "max_m2": a}                          delete every connected piece whose surface is under a m2
 import bpy, bmesh, sys, json, mathutils
 a = sys.argv[sys.argv.index('--') + 1:]; SRC, OUT, OPS = a[0], a[1], json.loads(a[2])
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=SRC)
@@ -41,6 +42,18 @@ for op in OPS:
       if inside(w, op['box']):
         d = w - ab; v.co = mwi @ (ab + mathutils.Vector((d.x * op['k'][0], d.y * op['k'][1], d.z * op['k'][2]))); n += 1
     print('PLANT scale', n, 'verts')
+  elif op['op'] == 'drop_islands':
+    bm.faces.index_update(); seen = set(); dead = []
+    for f0 in bm.faces:
+      if f0.index in seen: continue
+      isl = []; st = [f0]; seen.add(f0.index)
+      while st:
+        f = st.pop(); isl.append(f)
+        for e in f.edges:
+          for g in e.link_faces:
+            if g.index not in seen: seen.add(g.index); st.append(g)
+      if sum(f.calc_area() for f in isl) * mw.median_scale ** 2 < op['max_m2']: dead += isl
+    bmesh.ops.delete(bm, geom=dead, context='FACES'); print('PLANT drop_islands', len(dead), 'faces')
   bm.to_mesh(L0.data); bm.free(); L0.data.update()
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_extras=True, export_apply=False)
 print('PLANT_DONE', OUT)

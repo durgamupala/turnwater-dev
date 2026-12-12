@@ -76,11 +76,12 @@ class SpecRules(unittest.TestCase):
 
 
 def _cross_fits():
-  """the three items cross_check joins, as their fit.json would read (numbers from a CPU build, 12 Dec)"""
-  t = {'fit': {'bbox_spec': [9.6, 3.0, 6.2]}, 'function': {'gross_kg': 9795.0, 'gross_lift_kg': 9795.0, 'hull_volume_needed_m3': 10703.0, 'floor_z_m': 1.0},
-       'features': [{'name': n, 'pos_m': [4.8 + x, 0, 1]} for n, x in (('door_port_fwd', 2.6), ('door_port_aft', -2.6), ('door_starboard_fwd', 2.6), ('door_starboard_aft', -2.6))]}
-  h = {'function': {'hull_volume_m3': 19425.0, 'cell_share': 0.92, 'lift_kg': 17990, 'hull_kg': 6438}}
-  return {cross_check.TRAM: t, cross_check.HULL: h, cross_check.DOCK: {'function': {}}}
+  """the three items cross_check joins, as their fit.json would read (numbers from a CPU build, 12 Dec review)"""
+  t = {'fit': {'bbox_spec': [9.6, 3.0, 6.2]}, 'function': {'gross_kg': 9592.2, 'gross_lift_kg': 11000.0, 'hull_volume_needed_m3': 12022.0, 'floor_z_m': 0.573, 'board_half_w_m': 1.54},
+       'features': [{'name': n, 'pos_m': [4.8 + x, 0, 1]} for n, x in (('door_port_fwd', 0.44), ('door_port_aft', -0.44), ('door_starboard_fwd', 0.44), ('door_starboard_aft', -0.44))]}
+  h = {'function': {'hull_volume_m3': 18865.0, 'cell_share': 0.92, 'lift_kg': 17468, 'hull_kg': 5100}}
+  d = {'function': {'edge_y_m': -2.0, 'platform_top_z_m': 0.57}}
+  return {cross_check.TRAM: t, cross_check.HULL: h, cross_check.DOCK: d}
 
 
 class CrossRules(unittest.TestCase):
@@ -88,11 +89,11 @@ class CrossRules(unittest.TestCase):
     self.assertEqual(cross_check.check(_cross_fits())[0], [])
 
   def test_hull_sized_for_a_lighter_cabin_fails(self):
-    f = _cross_fits(); f[cross_check.TRAM]['function']['gross_lift_kg'] = 11000.0
+    f = _cross_fits(); f[cross_check.TRAM]['function']['gross_lift_kg'] = 12000.0
     self.assertIn('lift hull carries', ' '.join(cross_check.check(f)[0]))
 
   def test_hull_with_too_few_cells_fails(self):
-    f = _cross_fits(); f[cross_check.HULL]['function']['hull_volume_m3'] = 9000.0
+    f = _cross_fits(); f[cross_check.HULL]['function']['hull_volume_m3'] = 12000.0
     self.assertIn('vacuum cells', ' '.join(cross_check.check(f)[0]))
 
   def test_pair_at_different_heights_fails(self):
@@ -100,11 +101,11 @@ class CrossRules(unittest.TestCase):
     self.assertIn('judged at', ' '.join(cross_check.check(_cross_fits(), sp)[0]))
 
   def test_dock_not_level_with_cabin_fails(self):
-    f = _cross_fits(); f[cross_check.TRAM]['function']['floor_z_m'] = 1.3
+    f = _cross_fits(); f[cross_check.TRAM]['function']['floor_z_m'] = 1.0
     self.assertIn('not level boarding', ' '.join(cross_check.check(f)[0]))
 
   def test_screen_doors_facing_no_cabin_door_fail(self):
-    sp = {cross_check.DOCK: patched(spec(cross_check.DOCK), {'fit.doors_x': [-1.0, 1.0]})}
+    sp = {cross_check.DOCK: patched(spec(cross_check.DOCK), {'fit.doors_x': [-2.6, 2.6]})}
     self.assertIn('faces no cabin door', ' '.join(cross_check.check(_cross_fits(), sp)[0]))
 
 
@@ -145,22 +146,25 @@ FAULTS = [
   ('skiff_dream_rotor', 'hw_sky_skiff', {'fit.figure_of_merit': 0.95}, None, ['figure_of_merit']),
   ('skiff_judged_at_sea_level', 'hw_sky_skiff', {'fit.altitude_m': 0}, None, ['below Highward']),
   # mooring mast: pull, legs, footing, rail, ladder
-  ('mast_storm_gust', 'hw_mooring_mast', {'fit.gust_ms': 60.0}, None, ['head sway']),
+  ('mast_storm_gust', 'hw_mooring_mast', {'fit.gust_ms': 70.0}, None, ['head sway', 'uplift']),
   ('mast_slender_legs', 'hw_mooring_mast', {'fit.leg_d': 0.08, 'fit.leg_t': 0.004}, None, ['buckling']),
-  ('mast_not_anchored', 'hw_mooring_mast', {'fit.anchored': False}, None, ['overturning']),
+  ('mast_not_anchored', 'hw_mooring_mast', {'fit.anchor': None}, None, ['no anchor']),
+  ('mast_weak_bolts', 'hw_mooring_mast', {'fit.anchor.bolt_d_mm': 16, 'fit.anchor.bolts_per_foot': 1}, None, ['anchor bolts hold']),
+  ('mast_short_pile', 'hw_mooring_mast', {'fit.anchor.pile_l_m': 1.0}, None, ['pile pull-out']),
+  ('mast_dream_soil', 'hw_mooring_mast', {'fit.anchor.pile_qs_kPa': 400}, None, ['pile_qs_kPa']),
   ('mast_head_rail_cut_down', 'hw_mooring_mast', {}, [{'op': 'drop_faces', 'box': [[1.4, -4, 28.75], [4, 4, 31]]}], ['head platform rail']),
-  ('mast_ladder_rungs_missing', 'hw_mooring_mast', {}, [{'op': 'drop_faces', 'box': [[-0.5, -0.6, 0.9], [0.5, 0.2, 2.9]]}], ['ladder rungs']),
+  ('mast_ladder_rungs_missing', 'hw_mooring_mast', {}, [{'op': 'drop_faces', 'box': [[-0.5, -1.4, 0.9], [0.5, -0.6, 2.9]]}], ['ladder rungs']),
   # sky dock: platform to cabin, doors, canopy
-  ('dock_wide_gap', 'hw_sky_dock', {'fit.cabin_edge_gap_m': 0.2}, None, ['platform-to-cabin gap']),
-  ('dock_step_up', 'hw_sky_dock', {'fit.cabin_floor_z': 1.3}, None, ['step to the cabin floor']),
-  ('dock_door_blocked', 'hw_sky_dock', {}, [{'op': 'add_box', 'c': [-2.6, -1.65, 1.6], 's': [0.4, 0.3, 1.0]}], ['screen door clear width']),
-  ('dock_low_canopy', 'hw_sky_dock', {}, [{'op': 'add_box', 'c': [0, 0.3, 3.2], 's': [2.0, 1.0, 0.05]}], ['canopy headroom']),
+  ('dock_door_blocked', 'hw_sky_dock', {}, [{'op': 'add_box', 'c': [0.0, -1.65, 1.17], 's': [0.4, 0.3, 1.0]}], ['screen door clear width']),
+  ('dock_low_canopy', 'hw_sky_dock', {}, [{'op': 'add_box', 'c': [0, 0.3, 2.7], 's': [2.0, 1.0, 0.05]}], ['canopy headroom']),
   # sky-tram cabin: payload, height, doors
   ('tram_payload_short', 'hw_skytram_cabin', {'fit.payload_kg': 3000.0}, None, ['payload']),
   ('tram_overcrowded', 'hw_skytram_cabin', {'fit.standing': 80}, None, ['payload']),
   ('tram_judged_low', 'hw_skytram_cabin', {'engine.lift.altitude_m': 0}, None, ['below Highward']),
   # escape glider: stall, glide, carry, coefficients
-  ('glider_small_sail', 'hw_escape_glider', {'fit.sail_m2': 8.0}, None, ['stall speed']),
+  ('glider_sail_misstated', 'hw_escape_glider', {'fit.sail_m2': 14.0}, None, ['sail_m2 built']),
+  ('glider_drawn_narrow', 'hw_escape_glider', {}, [{'op': 'scale', 'box': [[-9, -9, -1], [9, 9, 9]], 'k': [1, 0.6, 1], 'about': [0, 0, 0]}], ['span_m built', 'sail_m2 built', 'glide ratio']),
+  ('glider_heavy_pilot', 'hw_escape_glider', {'fit.pilot_kg': 160.0}, None, ['stall speed']),
   ('glider_draggy', 'hw_escape_glider', {'fit.cd0': 0.1}, None, ['glide ratio']),
   ('glider_heavy', 'hw_escape_glider', {'fit.extra_kg': [{'what': 'prone harness + reserve parachute', 'kg': 27.0}]}, None, ['> 35 kg']),
   ('glider_dream_lift', 'hw_escape_glider', {'fit.cl_max': 2.4}, None, ['cl_max']),
@@ -169,11 +173,14 @@ FAULTS = [
   # paper glider
   ('paper_card_stock', 'hw_paper_glider', {'fit.gsm': 200}, None, ['mass']),
   ('paper_tissue', 'hw_paper_glider', {'fit.gsm': 20}, None, ['gsm']),
+  ('paper_tail_heavy', 'hw_paper_glider', {}, [{'op': 'scale', 'box': [[-1, -1, -1], [1, 1, 1]], 'k': [-1, 1, 1], 'about': [0, 0, 0]}], ['balance point']),
+  ('paper_folds_not_drawn', 'hw_paper_glider', {}, [{'op': 'drop_islands', 'max_m2': 0.006}], ['folds are not all drawn']),
 ]
 
 
 def _fit(id_, sp, glb, out):
-  os.makedirs(out, exist_ok=True); p = os.path.join(out, 'item.json'); json.dump(sp, open(p, 'w'))
+  os.makedirs(out, exist_ok=True); p = os.path.join(out, 'item.json')
+  with open(p, 'w') as f_: json.dump(sp, f_)
   env = dict(os.environ, USE_JSON=os.path.join(BUILDS, id_, 'raw_5.use.json'))
   r = subprocess.run([BL, '-b', '-P', FIT, '--', glb, p, os.path.join(out, 'fit')], env=env, capture_output=True, text=True, timeout=1800)
   fj = os.path.join(out, 'fit', 'fit.json')
@@ -197,31 +204,25 @@ def _have(id_): return BUILDS and os.path.exists(os.path.join(BUILDS, id_, id_ +
 
 # Items that are red as specced (Wavecairn's call how to fix: see the report). Their faults are planted on a BASE copy
 # that passes, so each planted fault is the only thing red.
-KNOWN_RED = {
-  'hw_sky_plaza': 'built 12.2 t against a 36 t spec (most deck parts are open shells and weigh nothing); at 36 t + a '
-                  '60-person crowd the 380 m keel lifts 40.8 t with 25 kg spare, under the 5 % the lift-mineral rule asks',
-}
-BASE = {'hw_sky_plaza': lambda clean: {'fit.mass_kg': clean['function']['plaza_built_kg']}}
+# (12 Dec review: the plaza keel was widened to 0.76 of the deck, so it lifts 36 t + 60 people with > 5 % spare)
+KNOWN_RED = {}
+BASE = {}
 
-# The pair as specced is red too: the hull carries 9,795 kg but the cabin lifts 11,000 kg (its 6,200 kg spec mass, heavier
-# than the 4,898 kg built, + 4,800 kg payload); the dock platform stands at 1.00 m but the built cabin floor is at
-# 0.57 m; the dock's screen doors sit at x -2.6 / +2.6 m but the cabin has one double door each side at mid-length.
-CROSS_RED = 'hull carries less than the cabin lifts; dock platform 0.43 m above the cabin floor; screen doors miss the cabin doors'
-
+# (12 Dec review: the pair used to be red as specced; the hull now carries the cabin's 11,000 kg, the dock platform is
+# built at the cabin floor and its one screen door pair faces the cabin's one double door each side)
 def _cross_base():
-  """specs that match the built cabin: hull carries what it lifts, platform at its floor, one screen door at its door"""
-  t = TMP['clean'][cross_check.TRAM]['function']
-  return {cross_check.HULL: patched(spec(cross_check.HULL), {'fit.carries_kg': t['gross_lift_kg']}),
-          cross_check.DOCK: patched(spec(cross_check.DOCK), {'fit.plat_z': t['floor_z_m'], 'fit.cabin_floor_z': t['floor_z_m'], 'fit.doors_x': [0.0]}),
-          cross_check.TRAM: spec(cross_check.TRAM)}
+  return {i: spec(i) for i in (cross_check.HULL, cross_check.DOCK, cross_check.TRAM)}
 
 # (name, spec patches by id, fit.json patches by id, words)
 CROSS_FAULTS = [
   ('hull_sized_for_a_lighter_cabin', {cross_check.HULL: {'fit.carries_kg': lambda v: v - 1200}}, {}, 'lift hull carries'),
   ('hull_too_few_cells', {}, {cross_check.HULL: {'function.hull_volume_m3': 10000}}, 'vacuum cells'),
   ('hull_at_another_height', {cross_check.HULL: {'engine.lift.altitude_m': 2500}}, {}, 'judged at'),
-  ('platform_above_the_floor', {cross_check.DOCK: {'fit.plat_z': lambda v: v + 0.2}}, {}, 'not level boarding'),
-  ('dock_misstates_the_floor', {cross_check.DOCK: {'fit.cabin_floor_z': lambda v: v + 0.2}}, {}, 'dock spec says'),
+  ('platform_above_the_floor', {}, {cross_check.DOCK: {'function.platform_top_z_m': lambda v: v + 0.2}}, 'not level boarding'),
+  ('cabin_line_off_the_edge', {cross_check.DOCK: {'fit.track_y': lambda v: v - 0.15}}, {}, 'edge gap'),
+  ('cabin_line_into_the_edge', {cross_check.DOCK: {'fit.track_y': lambda v: v + 0.06}}, {}, 'strike the edge'),
+  ('cabin_wider_than_drawn', {}, {cross_check.TRAM: {'function.board_half_w_m': lambda v: v + 0.06}}, 'strike the edge'),
+  ('cabin_door_without_screen_door', {cross_check.DOCK: {'fit.doors_x': [4.0]}}, {}, 'has no screen door'),
   ('screen_door_off_the_cabin_door', {cross_check.DOCK: {'fit.doors_x': [2.6]}}, {}, 'faces no cabin door'),
 ]
 
@@ -241,9 +242,7 @@ class FitGate(unittest.TestCase):
   def test_every_item_is_built(self):
     self.assertEqual(sorted(TMP['clean']), IDS, 'built items missing in HW_BUILDS')
 
-  @unittest.expectedFailure
   def test_cross_rules_on_the_built_items(self):
-    """red as specced (see CROSS_RED); the faults below are planted on a copy that matches the built cabin"""
     self.assertEqual(cross_check.check(TMP['clean'])[0], [])
 
   def test_cross_base_passes(self):

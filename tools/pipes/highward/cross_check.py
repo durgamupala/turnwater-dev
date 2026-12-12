@@ -31,18 +31,30 @@ def check(fits, specs=None):
     if hf['hull_volume_m3'] * hf['cell_share'] < tf['hull_volume_needed_m3']:
       out.append('the sky-tram needs %.0f m3 of vacuum cells, its hull has %.0f m3' % (tf['hull_volume_needed_m3'], hf['hull_volume_m3'] * hf['cell_share']))
   if t and d:
-    tf = t['function']; dF = sp(DOCK)['fit']; zf = tf.get('floor_z_m')
-    nums.update(tram_floor_z_m=zf, dock_platform_z_m=dF['plat_z'], dock_says_cabin_floor_z_m=dF.get('cabin_floor_z'))
-    # level boarding: the dock's platform at the cabin floor the tram actually has (the dock's own check reads the spec)
-    if zf is None or abs(zf - dF['plat_z']) > 0.05: out.append('dock platform at %.2f m, sky-tram floor at %s m: not level boarding (<= 0.05 m)' % (dF['plat_z'], zf))
-    if zf is not None and abs(dF.get('cabin_floor_z', dF['plat_z']) - zf) > 0.05:
-      out.append('dock spec says the cabin floor is at %.2f m, the built sky-tram floor is at %.2f m' % (dF['cabin_floor_z'], zf))
+    tf = t['function']; dF = sp(DOCK)['fit']; zf = tf.get('floor_z_m'); df_ = d.get('function', {})
+    zp = df_.get('platform_top_z_m') or dF['plat_z']
+    nums.update(tram_floor_z_m=zf, dock_platform_z_m=zp)
+    # level boarding: the dock's platform top (measured on the dock) at the floor the tram actually has, the cabin's
+    # underside at the dock's track bed (z 0). Nothing here is a typed claim (12 Dec review: the dock spec used to say
+    # where the cabin floor was and how wide the gap was, and the dock's own check read those numbers back)
+    if zf is None or abs(zf - zp) > 0.05: out.append('dock platform at %.2f m, sky-tram floor at %s m: not level boarding (<= 0.05 m)' % (zp, zf))
+    # edge gap: the cabin rides its guided line (dock spec track_y, the rope/guide-rail line in the dock frame); its widest
+    # point at boarding height (door leaves on their outside track) against the measured platform edge
+    ey, ty, hw_ = df_.get('edge_y_m'), dF.get('track_y'), tf.get('board_half_w_m')
+    if None in (ey, ty, hw_): out.append('edge gap not measurable (dock edge %s, track line %s, cabin half-width %s)' % (ey, ty, hw_))
+    else:
+      gap = abs(ey - ty) - hw_; nums.update(edge_gap_m=round(gap, 3))
+      if gap > 0.10: out.append('platform-to-cabin edge gap %.3f m > 0.10 m' % gap)
+      if gap < 0.03: out.append('platform-to-cabin edge gap %.3f m < 0.03 m: a swinging cabin would strike the edge' % gap)
     # screen doors face the cabin doors: a cabin door leaf inside each screen door's opening (feature positions are
     # in the spec frame, corner at the origin)
     tx = [f['pos_m'][0] - t['fit']['bbox_spec'][0] / 2 for f in t.get('features', []) if f['name'].startswith('door_')]
     nums['tram_door_leaves_x_m'] = sorted(set(round(x, 2) for x in tx)); half = dF.get('door_w', 1.2) / 2
     for dx in dF.get('doors_x', []):
       if not tx or min(abs(dx - x) for x in tx) > half: out.append('dock screen door at x %.2f m faces no cabin door (cabin door leaves at %s)' % (dx, nums['tram_door_leaves_x_m']))
+    # and every cabin doorway has a screen door (leaves pair up round the doorway centre)
+    for cx in sorted(set(round(x, 1) for x in tx)):
+      if not any(abs(cx - dx) <= half for dx in dF.get('doors_x', [])): out.append('cabin door leaf at x %.2f m has no screen door' % cx)
   return out, nums
 
 def best_fit(R, id_):
