@@ -5,3 +5,4 @@ bld3@p38: bash $SRC/tools/pipes/buildings/run_houses.sh /workspace/results/bld3 
 bld4@p38: METER=0.5 bash $SRC/tools/pipes/buildings/run.sh /workspace/results/bld4 2
 # 11 Dec 20:40: bld5/bld7-bld11 (never ran) replaced: furnished interiors, black-square fix, all types
 bld18: METER=0.5 bash $SRC/tools/pipes/buildings/run.sh /workspace/results/bld18 2   # 12 Dec: era I after duet fixes (door hinge, tints) + rock shelter camp; photo bar
+bld19: bash $SRC/tools/pipes/buildings/run_stones.sh /workspace/results/bld19 2   # 12 Dec: duet standing stones (Watcher + Turning Ring), first pod run: photo bar, colour, paste, patches
