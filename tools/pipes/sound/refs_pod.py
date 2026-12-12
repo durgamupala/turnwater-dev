@@ -9,12 +9,13 @@ OUT/refs.json (licence, uploader, title, CLAP scores) and OUT/clap_refs.npz (aud
 
 usage: python refs_pod.py cues.json OUT [KEEP=20] [CAND=90]
 """
-import json, os, re, sys, csv
+import json, os, re, sys, csv, time
 import numpy as np, soundfile as sf, librosa
 from huggingface_hub import hf_hub_download
 
 cues = [c for c in json.load(open(sys.argv[1]))['cues'] if c.get('ref')]; OUT = sys.argv[2]  # synth_only cues have no real recordings (no 'ref')
 KEEP = int(sys.argv[3]) if len(sys.argv) > 3 else 12; CAND = int(sys.argv[4]) if len(sys.argv) > 4 else 90
+COMMONS_MAX = int(os.environ.get('COMMONS_MAX', 24)); COMMONS_S = float(os.environ.get('COMMONS_S', 360))
 SHIP = os.environ.get('SHIP', '/workspace/sndship')  # build material stays on the pod disk (too big to push)
 REPO = 'Fhrozen/FSD50k'; CACHE = os.environ.get('FSD_CACHE', '/workspace/fsd50k')
 os.makedirs(OUT + '/refs', exist_ok=True); os.makedirs(CACHE, exist_ok=True)
@@ -56,6 +57,28 @@ def emb_audio(ys):
 REAL_T = ['a real field recording made with a microphone', 'a synthesized computer generated sound effect',
           'an electronic synthesizer tone', 'a retro 8-bit video game sound']
 
+def openverse(queries, limit=20):
+  """real recordings found through Openverse audio search (Freesound, Jamendo, ccMixter...; CC0 / CC-BY / public domain
+  mark only). 12 Dec: Commons answered 429 to the pods for hours; other pipelines' photo refs moved to Openverse too.
+  Wikimedia-hosted results are left out (same rate limit). Same record shape as commons()."""
+  import requests, re as _re
+  H = {'User-Agent': 'TurnwaterSoundPipeline/0.1 (asset research)'}; out = {}
+  for q in queries:
+    try:
+      r = requests.get('https://api.openverse.org/v1/audio/', params=dict(q=q, license='cc0,by,pdm', page_size=limit, mature='false'), headers=H, timeout=60).json()
+    except Exception as e:
+      print('openverse search failed', q, type(e).__name__, e); continue
+    for x in r.get('results', []):
+      lic = (x.get('license') or '').lower(); src = (x.get('source') or x.get('provider') or '').lower()
+      if lic not in ('cc0', 'by', 'pdm') or 'wikimedia' in src or not x.get('url'): continue
+      if (x.get('duration') or 0) > 600000: continue  # > 10 min: long mixes, slow to fetch
+      name = {'cc0': 'CC0-1.0', 'pdm': 'PDM-1.0'}.get(lic, 'CC-BY-%s' % (x.get('license_version') or '4.0'))
+      fid = 'o_' + _re.sub(r'[^A-Za-z0-9]+', '_', str(x.get('id', '')))[:40]
+      out[fid] = {'title': x.get('title') or '', 'uploader': (x.get('creator') or '')[:80], 'license': name, 'url': x['url'],
+                  'page': x.get('foreign_landing_url'), 'tags': [t.get('name', '') for t in (x.get('tags') or []) if isinstance(t, dict)], 'description': ''}
+  return out
+REF_SOURCE = os.environ.get('REF_SOURCE', 'openverse')  # 'commons' to try Wikimedia Commons search first
+
 def commons(queries, limit=40):
   """real recordings from Wikimedia Commons (pod only: the cloud container gets 429). Reference use; shipping needs CC0/PD/CC-BY."""
   import requests, urllib.parse
@@ -70,7 +93,7 @@ def commons(queries, limit=40):
       ii = pg['imageinfo'][0]; em = ii.get('extmetadata', {}); lic = (em.get('LicenseShortName', {}) or {}).get('value', '')
       l = lic.lower()
       if not ('cc0' in l or 'public domain' in l or l.startswith('cc by') or l.startswith('cc-by') or l.startswith('pd')): continue  # PD-US, PD-old etc. (78 rpm transfers)
-      if ii.get('size', 0) > 60e6 or ii['url'].lower().endswith(('.mid', '.midi')): continue
+      if ii.get('size', 0) > 15e6 or ii['url'].lower().endswith(('.mid', '.midi')): continue
       import re as _re
       fid = 'c_' + _re.sub(r'[^A-Za-z0-9]+', '_', pg['title'][5:])[:60]
       out[fid] = {'title': pg['title'][5:], 'uploader': _re.sub('<[^>]+>', '', (em.get('Artist', {}) or {}).get('value', ''))[:80], 'license': lic,
@@ -81,17 +104,18 @@ def load_commons(v):
   failed to decode (367 'skip' lines with an empty message, so music got no real bar). Retry with backoff, check the
   answer is audio, keep a short hashed file name (long Cyrillic names hit 'File name too long')."""
   import requests, hashlib, time
-  d = '/workspace/commons_cache'; os.makedirs(d, exist_ok=True)
+  d = os.environ.get('COMMONS_CACHE', '/workspace/commons_cache'); os.makedirs(d, exist_ok=True)
   url = v['url'].split('?')[0]; ext = os.path.splitext(url)[1][:6] or '.bin'
   f = os.path.join(d, hashlib.sha1(url.encode()).hexdigest()[:20] + ext)
   if not os.path.exists(f):
-    for k in range(5):
-      r = requests.get(url, headers={'User-Agent': 'TurnwaterSoundPipeline/0.1 (asset research)'}, timeout=120)
+    W = float(os.environ.get('COMMONS_WAIT', 5))
+    for k in range(3):
+      r = requests.get(url, headers={'User-Agent': 'TurnwaterSoundPipeline/0.1 (asset research)'}, timeout=60)
       if r.status_code == 200 and not r.headers.get('content-type', '').startswith('text/'): break
-      time.sleep(min(60, 5 * 2 ** k))
+      time.sleep(min(20, W * 2 ** k))
     else:
       raise RuntimeError('commons download %s -> HTTP %s %s' % (url[-60:], r.status_code, r.headers.get('content-type', '')))
-    open(f, 'wb').write(r.content); time.sleep(1.0)  # one file a second
+    open(f, 'wb').write(r.content); time.sleep(min(1.0, W))  # one file a second
   try:
     return librosa.load(f, sr=48000, mono=True, duration=60)[0]
   except Exception as e:
@@ -123,14 +147,21 @@ for cue in cues:
   cand.sort(key=lambda c: -c[0]); cand = cand[:CAND]
   if not cand and not cue.get('only_commons'): print('WARNING', cue['id'], 'no FSD50K candidates: check ref class names', cue['ref'], flush=True)
   if cue.get('commons'):
-    for fid, v in commons(cue['commons']).items():
+    found = commons(cue['commons']) if REF_SOURCE == 'commons' else {}
+    found = found or openverse(cue['commons'])
+    for fid, v in found.items():
+      tt = (v['title'] + ' ' + ' '.join(v.get('tags', []))).lower()
       if any(w in v['title'].lower() for w in cue.get('not_title', [])): continue
-      if cue.get('need_title') and not any(w in v['title'].lower() for w in cue['need_title']): continue
-      cand.append((9, ('commons', fid), v))
-  ys, full, keep = [], [], []
+      if cue.get('need_title') and not any(w in tt for w in cue['need_title']): continue
+      if sum(c[1][0] == 'commons' for c in cand) < COMMONS_MAX: cand.append((9, ('commons', fid), v))
+  ys, full, keep = [], [], []; t_c, c_fail = None, 0
   for _, (split, fid), v in cand:
     try:
       if split == 'commons':
+        # Commons is slow and rate-limited: knap_flint (4 queries, ~160 files, some 60 MB) held refs7 for 1 h+ and two
+        # earlier pods ended inside it. Per cue: at most COMMONS_MAX files, COMMONS_S seconds, stop after 3 failures in a row.
+        t_c = t_c or time.time()
+        if time.time() - t_c > COMMONS_S or c_fail >= 3: print('commons budget used', cue['id'], 'failures in a row', c_fail, flush=True); break
         y = load_commons(v)
         # long Commons recordings: take the loudest 12 s (the event), not the silent lead-in
         if len(y) > 48000 * 12:
@@ -139,7 +170,8 @@ for cue in cues:
       else:
         y, sr = librosa.load(get('clips/%s/%s.wav' % (split, fid)), sr=48000, mono=True)
     except Exception as e:
-      print('skip', fid, type(e).__name__, e); continue
+      print('skip', fid, type(e).__name__, e); c_fail += split == 'commons'; continue
+    c_fail = 0 if split == 'commons' else c_fail
     if len(y) < 4800: continue
     ys.append(y[:48000 * 12]); full.append(y[:48000 * 30]); keep.append((split, fid, v))
   if not ys: print('NO REFS', cue['id']); continue

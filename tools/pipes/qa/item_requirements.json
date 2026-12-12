@@ -878,6 +878,18 @@
     ]
    }
   },
+  "crossing_car": {
+   "uses": ["board", "sit", "drive", "open", "breathe"],
+   "contents": {"drink": 1, "tool": 1},
+   "features": ["seat_belt", "radio", "light", "sealed_cabin"],
+   "era_note": "sealed iron-free car that drives through the dimension door gate (space/crosscar.py): compressed-air bronze hub motors, aluminium frame and cabin, its own oxygen and CO2 absorber; judged on physics (craft_gates crossing: no iron, fits the built bore, range, crew air, rollover), build checks and real-looking materials, never on likeness"
+  },
+  "dimension_door": {
+   "uses": ["pass", "open", "close", "drive"],
+   "contents": {"record": 1},
+   "features": ["warning_lamp", "switch", "cooling"],
+   "era_note": "ground gate a sealed car drives through into another dimension (space/doorgate.py): sized from the one owner-chosen door rule (2.0 T everywhere in the aperture, minds/dimensions.json) and real physics (minds physics_gate.door: face field, heating, hoop stress, volts per turn); judged on physics, build checks and real-looking materials, never on likeness"
+  },
   "sounding_rocket": {
    "uses": [
     "load",

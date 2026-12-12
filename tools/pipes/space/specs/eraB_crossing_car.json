@@ -1,0 +1,1639 @@
+{
+ "id": "eraB_crossing_car",
+ "name": "door crossing car",
+ "size": 3.6,
+ "tris": 80000,
+ "engine": {
+  "need": "carry people through a dimension door and bring them back"
+ },
+ "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "material_query": "white painted steel",
+  "control_query": "propane tank",
+  "control_scan": "propane_tank",
+  "invention": true,
+  "materials": {
+   "paint": {
+    "query": "painted metal tank",
+    "queries": [
+     "painted metal tank",
+     "white painted steel",
+     "painted metal surface"
+    ],
+    "control_scan": "propane_tank",
+    "control_query": "propane tank",
+    "parts": [
+     "cabin"
+    ]
+   },
+   "metal": {
+    "query": "galvanized sheet metal",
+    "queries": [
+     "galvanized sheet metal",
+     "brushed aluminium",
+     "stainless steel surface"
+    ],
+    "control_scan": "modular_airduct_rectangular_01",
+    "control_query": "air duct",
+    "parts": [
+     "arm1",
+     "arm2",
+     "arm3",
+     "arm4",
+     "hatch"
+    ]
+   },
+   "cloth": {
+    "query": "upholstery fabric",
+    "queries": [
+     "upholstery fabric",
+     "canvas fabric texture",
+     "woven fabric"
+    ],
+    "control_scan": "Ottoman_01",
+    "control_query": "ottoman",
+    "parts": [
+     "seat1",
+     "back1",
+     "seat2",
+     "back2"
+    ]
+   }
+  }
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "crossing_car",
+  "shape_bar": "novel",
+  "bbox_m": [
+   3.6,
+   2.0,
+   2.1
+  ],
+  "density": 600,
+  "mass_kg": 1250.0,
+  "payload_kg": 180,
+  "tol": {
+   "size": 0.25,
+   "mass": 0.9
+  },
+  "uses": [
+   "board",
+   "sit",
+   "drive",
+   "open",
+   "breathe"
+  ],
+  "features": [
+   "seat_belt",
+   "radio",
+   "light",
+   "sealed_cabin"
+  ],
+  "contents": [
+   {
+    "id": "water_store",
+    "kind": "drink",
+    "name": "water bottles",
+    "uses": [
+     "open",
+     "drink"
+    ]
+   },
+   {
+    "id": "sample_box",
+    "kind": "tool",
+    "name": "sealed sample box and tongs",
+    "uses": [
+     "open",
+     "store",
+     "grab"
+    ]
+   }
+  ],
+  "crossing": {
+   "gate": "eraB_door_gate",
+   "ferro": [
+    "hematite",
+    "iron",
+    "lodestone",
+    "pyrite",
+    "steel"
+   ],
+   "design": {
+    "id": "eraB_crossing_car",
+    "name": "door crossing car",
+    "gate": "eraB_door_gate",
+    "empty_kg": 1250,
+    "crew": 2,
+    "cargo_kg": 100,
+    "bottles": 4,
+    "bottle_r_m": 0.12,
+    "bottle_len_m": 1.4,
+    "bottle_bar": 300,
+    "rolling_coeff": 0.02,
+    "o2_bottles": 2,
+    "o2_r_m": 0.1,
+    "o2_len_m": 0.9,
+    "o2_bar": 200,
+    "lioh_kg": 16,
+    "wheel_d_m": 0.7,
+    "push_N": 6000
+   }
+  },
+  "assembly": {
+   "materials": {
+    "alloy": [
+     "metal_plate",
+     [
+      0.55,
+      0.55,
+      0.56
+     ],
+     0.35,
+     1.0,
+     2700
+    ],
+    "stainless": [
+     "metal_plate",
+     [
+      0.5,
+      0.5,
+      0.49
+     ],
+     0.25,
+     1.0,
+     7900
+    ],
+    "tyre": [
+     "brown_leather",
+     [
+      0.035,
+      0.035,
+      0.035
+     ],
+     0.5,
+     0.0,
+     1150
+    ],
+    "composite": [
+     "metal_plate",
+     [
+      0.12,
+      0.12,
+      0.13
+     ],
+     0.4,
+     0.0,
+     1600
+    ],
+    "gfrp": [
+     "metal_plate",
+     [
+      0.3,
+      0.31,
+      0.28
+     ],
+     0.45,
+     0.0,
+     1850
+    ],
+    "hull_white": [
+     "metal_plate",
+     [
+      0.3,
+      0.33,
+      0.36
+     ],
+     0.35,
+     0.0,
+     2700
+    ],
+    "seat_fabric": [
+     "brown_leather",
+     [
+      0.35,
+      0.34,
+      0.3
+     ],
+     0.5,
+     0.0,
+     300
+    ],
+    "panel": [
+     "metal_plate",
+     [
+      0.08,
+      0.08,
+      0.08
+     ],
+     0.4,
+     0.0,
+     2000
+    ],
+    "console": [
+     "metal_plate",
+     [
+      0.08,
+      0.08,
+      0.08
+     ],
+     0.4,
+     0.0,
+     450
+    ],
+    "honeycomb": [
+     "metal_plate",
+     [
+      0.55,
+      0.55,
+      0.56
+     ],
+     0.35,
+     1.0,
+     250
+    ],
+    "lioh_can": [
+     "metal_plate",
+     [
+      0.62,
+      0.6,
+      0.55
+     ],
+     0.4,
+     1.0,
+     520
+    ],
+    "air_bottle": [
+     "metal_plate",
+     [
+      0.12,
+      0.12,
+      0.13
+     ],
+     0.4,
+     0.0,
+     850
+    ],
+    "lamp_glass": [
+     "metal_plate",
+     [
+      0.85,
+      0.83,
+      0.75
+     ],
+     0.1,
+     0.0,
+     2500
+    ]
+   },
+   "parts": [
+    {
+     "id": "chassis",
+     "name": "chassis floor (aluminium honeycomb sandwich)",
+     "shape": "plank",
+     "material": "honeycomb",
+     "c": [
+      0,
+      0,
+      0.47
+     ],
+     "size": [
+      3.2,
+      1.32,
+      0.1
+     ]
+    },
+    {
+     "id": "hub1",
+     "name": "hub air motor 1 (bronze)",
+     "shape": "rod",
+     "material": "bronze",
+     "p0": [
+      1.35,
+      0.51,
+      0.35
+     ],
+     "p1": [
+      1.35,
+      0.88,
+      0.35
+     ],
+     "r": 0.075
+    },
+    {
+     "id": "arm1",
+     "name": "suspension arm 1",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      1.35,
+      0.51,
+      0.37
+     ],
+     "p1": [
+      1.35,
+      0.51,
+      0.43
+     ],
+     "r": 0.045
+    },
+    {
+     "id": "wheel1",
+     "name": "wheel 1",
+     "shape": "lathe",
+     "material": "tyre",
+     "p0": [
+      1.35,
+      0.76,
+      0.35
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "sides": 40,
+     "profile": [
+      [
+       0.022,
+       0.0
+      ],
+      [
+       0.3,
+       0.0
+      ],
+      [
+       0.35,
+       0.05
+      ],
+      [
+       0.35,
+       0.19
+      ],
+      [
+       0.3,
+       0.24
+      ],
+      [
+       0.022,
+       0.24
+      ]
+     ],
+     "wall": 0.03
+    },
+    {
+     "id": "hub2",
+     "name": "hub air motor 2 (bronze)",
+     "shape": "rod",
+     "material": "bronze",
+     "p0": [
+      1.35,
+      -0.51,
+      0.35
+     ],
+     "p1": [
+      1.35,
+      -0.88,
+      0.35
+     ],
+     "r": 0.075
+    },
+    {
+     "id": "arm2",
+     "name": "suspension arm 2",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      1.35,
+      -0.51,
+      0.37
+     ],
+     "p1": [
+      1.35,
+      -0.51,
+      0.43
+     ],
+     "r": 0.045
+    },
+    {
+     "id": "wheel2",
+     "name": "wheel 2",
+     "shape": "lathe",
+     "material": "tyre",
+     "p0": [
+      1.35,
+      -0.76,
+      0.35
+     ],
+     "axis": [
+      0,
+      -1,
+      0
+     ],
+     "sides": 40,
+     "profile": [
+      [
+       0.022,
+       0.0
+      ],
+      [
+       0.3,
+       0.0
+      ],
+      [
+       0.35,
+       0.05
+      ],
+      [
+       0.35,
+       0.19
+      ],
+      [
+       0.3,
+       0.24
+      ],
+      [
+       0.022,
+       0.24
+      ]
+     ],
+     "wall": 0.03
+    },
+    {
+     "id": "hub3",
+     "name": "hub air motor 3 (bronze)",
+     "shape": "rod",
+     "material": "bronze",
+     "p0": [
+      -1.35,
+      0.51,
+      0.35
+     ],
+     "p1": [
+      -1.35,
+      0.88,
+      0.35
+     ],
+     "r": 0.075
+    },
+    {
+     "id": "arm3",
+     "name": "suspension arm 3",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      -1.35,
+      0.51,
+      0.37
+     ],
+     "p1": [
+      -1.35,
+      0.51,
+      0.43
+     ],
+     "r": 0.045
+    },
+    {
+     "id": "wheel3",
+     "name": "wheel 3",
+     "shape": "lathe",
+     "material": "tyre",
+     "p0": [
+      -1.35,
+      0.76,
+      0.35
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "sides": 40,
+     "profile": [
+      [
+       0.022,
+       0.0
+      ],
+      [
+       0.3,
+       0.0
+      ],
+      [
+       0.35,
+       0.05
+      ],
+      [
+       0.35,
+       0.19
+      ],
+      [
+       0.3,
+       0.24
+      ],
+      [
+       0.022,
+       0.24
+      ]
+     ],
+     "wall": 0.03
+    },
+    {
+     "id": "hub4",
+     "name": "hub air motor 4 (bronze)",
+     "shape": "rod",
+     "material": "bronze",
+     "p0": [
+      -1.35,
+      -0.51,
+      0.35
+     ],
+     "p1": [
+      -1.35,
+      -0.88,
+      0.35
+     ],
+     "r": 0.075
+    },
+    {
+     "id": "arm4",
+     "name": "suspension arm 4",
+     "shape": "rod",
+     "material": "alloy",
+     "p0": [
+      -1.35,
+      -0.51,
+      0.37
+     ],
+     "p1": [
+      -1.35,
+      -0.51,
+      0.43
+     ],
+     "r": 0.045
+    },
+    {
+     "id": "wheel4",
+     "name": "wheel 4",
+     "shape": "lathe",
+     "material": "tyre",
+     "p0": [
+      -1.35,
+      -0.76,
+      0.35
+     ],
+     "axis": [
+      0,
+      -1,
+      0
+     ],
+     "sides": 40,
+     "profile": [
+      [
+       0.022,
+       0.0
+      ],
+      [
+       0.3,
+       0.0
+      ],
+      [
+       0.35,
+       0.05
+      ],
+      [
+       0.35,
+       0.19
+      ],
+      [
+       0.3,
+       0.24
+      ],
+      [
+       0.022,
+       0.24
+      ]
+     ],
+     "wall": 0.03
+    },
+    {
+     "id": "cabin",
+     "name": "sealed cabin",
+     "shape": "lathe",
+     "material": "hull_white",
+     "p0": [
+      -1.6500000000000001,
+      0,
+      1.335
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "sides": 48,
+     "profile": [
+      [
+       0.05,
+       0.0
+      ],
+      [
+       0.57375,
+       0.05
+      ],
+      [
+       0.765,
+       0.3
+      ],
+      [
+       0.765,
+       3.0000000000000004
+      ],
+      [
+       0.57375,
+       3.2500000000000004
+      ],
+      [
+       0.05,
+       3.3000000000000003
+      ]
+     ],
+     "wall": 0.006
+    },
+    {
+     "id": "cradle1",
+     "name": "cabin saddle 1 (glass fibre: no eddies in the gate)",
+     "shape": "plank",
+     "material": "gfrp",
+     "c": [
+      -0.7,
+      0,
+      0.5700000000000001
+     ],
+     "size": [
+      0.12,
+      1.071,
+      0.1
+     ]
+    },
+    {
+     "id": "cradle2",
+     "name": "cabin saddle 2 (glass fibre: no eddies in the gate)",
+     "shape": "plank",
+     "material": "gfrp",
+     "c": [
+      0.7,
+      0,
+      0.5700000000000001
+     ],
+     "size": [
+      0.12,
+      1.071,
+      0.1
+     ]
+    },
+    {
+     "id": "window",
+     "name": "front window",
+     "shape": "disc",
+     "material": "glass",
+     "c": [
+      1.6620000000000001,
+      0,
+      1.385
+     ],
+     "r": 0.32,
+     "t": 0.03,
+     "axis": [
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "hatch",
+     "name": "rear hatch",
+     "shape": "disc",
+     "material": "alloy",
+     "c": [
+      -1.6620000000000001,
+      0,
+      1.335
+     ],
+     "r": 0.36,
+     "t": 0.03,
+     "axis": [
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "seat1",
+     "name": "seat 1",
+     "shape": "plank",
+     "material": "seat_fabric",
+     "c": [
+      0.2,
+      0.33,
+      1.02
+     ],
+     "size": [
+      0.5,
+      0.48,
+      0.08
+     ]
+    },
+    {
+     "id": "back1",
+     "name": "seat back 1",
+     "shape": "plank",
+     "material": "seat_fabric",
+     "c": [
+      -0.06,
+      0.33,
+      1.35
+     ],
+     "size": [
+      0.08,
+      0.48,
+      0.6
+     ]
+    },
+    {
+     "id": "seatpost1",
+     "name": "seat post 1",
+     "shape": "rod",
+     "material": "gfrp",
+     "p0": [
+      0.2,
+      0.33,
+      0.6699999999999999
+     ],
+     "p1": [
+      0.2,
+      0.33,
+      0.98
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "seat2",
+     "name": "seat 2",
+     "shape": "plank",
+     "material": "seat_fabric",
+     "c": [
+      0.2,
+      -0.33,
+      1.02
+     ],
+     "size": [
+      0.5,
+      0.48,
+      0.08
+     ]
+    },
+    {
+     "id": "back2",
+     "name": "seat back 2",
+     "shape": "plank",
+     "material": "seat_fabric",
+     "c": [
+      -0.06,
+      -0.33,
+      1.35
+     ],
+     "size": [
+      0.08,
+      0.48,
+      0.6
+     ]
+    },
+    {
+     "id": "seatpost2",
+     "name": "seat post 2",
+     "shape": "rod",
+     "material": "gfrp",
+     "p0": [
+      0.2,
+      -0.33,
+      0.6699999999999999
+     ],
+     "p1": [
+      0.2,
+      -0.33,
+      0.98
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "console",
+     "name": "controls and air gauges",
+     "shape": "plank",
+     "material": "console",
+     "c": [
+      1.1,
+      0,
+      1.185
+     ],
+     "size": [
+      0.25,
+      0.7,
+      0.3
+     ]
+    },
+    {
+     "id": "console_post",
+     "name": "console post",
+     "shape": "rod",
+     "material": "gfrp",
+     "p0": [
+      1.1,
+      0,
+      0.574
+     ],
+     "p1": [
+      1.1,
+      0,
+      1.035
+     ],
+     "r": 0.04
+    },
+    {
+     "id": "o2_1",
+     "name": "oxygen bottle 1",
+     "shape": "rod",
+     "material": "air_bottle",
+     "p0": [
+      -1.1500000000000001,
+      0.45,
+      0.82
+     ],
+     "p1": [
+      -0.2500000000000001,
+      0.45,
+      0.82
+     ],
+     "r": 0.1
+    },
+    {
+     "id": "o2_2",
+     "name": "oxygen bottle 2",
+     "shape": "rod",
+     "material": "air_bottle",
+     "p0": [
+      -1.1500000000000001,
+      -0.45,
+      0.82
+     ],
+     "p1": [
+      -0.2500000000000001,
+      -0.45,
+      0.82
+     ],
+     "r": 0.1
+    },
+    {
+     "id": "lioh",
+     "name": "CO2 absorber (lithium hydroxide 16 kg)",
+     "shape": "plank",
+     "material": "lioh_can",
+     "c": [
+      -0.9500000000000002,
+      0,
+      0.7755308641975308
+     ],
+     "size": [
+      0.3,
+      0.3,
+      0.39506172839506176
+     ]
+    },
+    {
+     "id": "air1",
+     "name": "air bottle 1 (300 bar)",
+     "shape": "rod",
+     "material": "air_bottle",
+     "p0": [
+      -0.7,
+      0.16,
+      0.3
+     ],
+     "p1": [
+      0.7,
+      0.16,
+      0.3
+     ],
+     "r": 0.12
+    },
+    {
+     "id": "air2",
+     "name": "air bottle 2 (300 bar)",
+     "shape": "rod",
+     "material": "air_bottle",
+     "p0": [
+      -0.7,
+      -0.16,
+      0.3
+     ],
+     "p1": [
+      0.7,
+      -0.16,
+      0.3
+     ],
+     "r": 0.12
+    },
+    {
+     "id": "air3",
+     "name": "air bottle 3 (300 bar)",
+     "shape": "rod",
+     "material": "air_bottle",
+     "p0": [
+      -0.7,
+      0.45999999999999996,
+      0.3
+     ],
+     "p1": [
+      0.7,
+      0.45999999999999996,
+      0.3
+     ],
+     "r": 0.12
+    },
+    {
+     "id": "air4",
+     "name": "air bottle 4 (300 bar)",
+     "shape": "rod",
+     "material": "air_bottle",
+     "p0": [
+      -0.7,
+      -0.45999999999999996,
+      0.3
+     ],
+     "p1": [
+      0.7,
+      -0.45999999999999996,
+      0.3
+     ],
+     "r": 0.12
+    },
+    {
+     "id": "lamp1",
+     "name": "head lamp 1",
+     "shape": "lathe",
+     "material": "lamp_glass",
+     "p0": [
+      1.6,
+      0.55,
+      0.52
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "profile": [
+      [
+       0.002,
+       0.0
+      ],
+      [
+       0.1,
+       0.0
+      ],
+      [
+       0.1,
+       0.1
+      ],
+      [
+       0.002,
+       0.14
+      ]
+     ],
+     "wall": 0.01
+    },
+    {
+     "id": "lamp2",
+     "name": "head lamp 2",
+     "shape": "lathe",
+     "material": "lamp_glass",
+     "p0": [
+      1.6,
+      -0.55,
+      0.52
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "profile": [
+      [
+       0.002,
+       0.0
+      ],
+      [
+       0.1,
+       0.0
+      ],
+      [
+       0.1,
+       0.1
+      ],
+      [
+       0.002,
+       0.14
+      ]
+     ],
+     "wall": 0.01
+    }
+   ],
+   "joints": [
+    {
+     "id": "arm1_weld",
+     "a": "arm1",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      1.35,
+      0.51,
+      0.42
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "alloy"
+    },
+    {
+     "id": "hub1_braze",
+     "a": "hub1",
+     "b": "arm1",
+     "kind": "weld",
+     "at": [
+      1.35,
+      0.51,
+      0.41
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "bronze"
+    },
+    {
+     "id": "wheel1_axle",
+     "a": "hub1",
+     "b": "wheel1",
+     "kind": "axle",
+     "at": [
+      1.35,
+      0.8200000000000001,
+      0.35
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.05,
+     "material": "stainless",
+     "moves": {
+      "range_deg": [
+       0,
+       360
+      ]
+     }
+    },
+    {
+     "id": "arm2_weld",
+     "a": "arm2",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      1.35,
+      -0.51,
+      0.42
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "alloy"
+    },
+    {
+     "id": "hub2_braze",
+     "a": "hub2",
+     "b": "arm2",
+     "kind": "weld",
+     "at": [
+      1.35,
+      -0.51,
+      0.41
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "bronze"
+    },
+    {
+     "id": "wheel2_axle",
+     "a": "hub2",
+     "b": "wheel2",
+     "kind": "axle",
+     "at": [
+      1.35,
+      -0.8200000000000001,
+      0.35
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.05,
+     "material": "stainless",
+     "moves": {
+      "range_deg": [
+       0,
+       360
+      ]
+     }
+    },
+    {
+     "id": "arm3_weld",
+     "a": "arm3",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      -1.35,
+      0.51,
+      0.42
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "alloy"
+    },
+    {
+     "id": "hub3_braze",
+     "a": "hub3",
+     "b": "arm3",
+     "kind": "weld",
+     "at": [
+      -1.35,
+      0.51,
+      0.41
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "bronze"
+    },
+    {
+     "id": "wheel3_axle",
+     "a": "hub3",
+     "b": "wheel3",
+     "kind": "axle",
+     "at": [
+      -1.35,
+      0.8200000000000001,
+      0.35
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.05,
+     "material": "stainless",
+     "moves": {
+      "range_deg": [
+       0,
+       360
+      ]
+     }
+    },
+    {
+     "id": "arm4_weld",
+     "a": "arm4",
+     "b": "chassis",
+     "kind": "weld",
+     "at": [
+      -1.35,
+      -0.51,
+      0.42
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "alloy"
+    },
+    {
+     "id": "hub4_braze",
+     "a": "hub4",
+     "b": "arm4",
+     "kind": "weld",
+     "at": [
+      -1.35,
+      -0.51,
+      0.41
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "bronze"
+    },
+    {
+     "id": "wheel4_axle",
+     "a": "hub4",
+     "b": "wheel4",
+     "kind": "axle",
+     "at": [
+      -1.35,
+      -0.8200000000000001,
+      0.35
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "d": 0.05,
+     "material": "stainless",
+     "moves": {
+      "range_deg": [
+       0,
+       360
+      ]
+     }
+    },
+    {
+     "id": "cradle1_weld",
+     "a": "cradle1",
+     "b": "chassis",
+     "kind": "bolt",
+     "at": [
+      -0.7,
+      0.2,
+      0.52
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.016,
+     "material": "bronze"
+    },
+    {
+     "id": "cradle1_cabin",
+     "a": "cradle1",
+     "b": "cabin",
+     "kind": "glue",
+     "at": [
+      -0.7,
+      0,
+      0.57
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "cradle2_weld",
+     "a": "cradle2",
+     "b": "chassis",
+     "kind": "bolt",
+     "at": [
+      0.7,
+      0.2,
+      0.52
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.016,
+     "material": "bronze"
+    },
+    {
+     "id": "cradle2_cabin",
+     "a": "cradle2",
+     "b": "cabin",
+     "kind": "glue",
+     "at": [
+      0.7,
+      0,
+      0.57
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "window_seal",
+     "a": "window",
+     "b": "cabin",
+     "kind": "glue",
+     "at": [
+      1.6470000000000002,
+      0,
+      1.385
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "hatch_hinge",
+     "a": "cabin",
+     "b": "hatch",
+     "kind": "hinge",
+     "at": [
+      -1.6620000000000001,
+      -0.36,
+      1.335
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.025,
+     "material": "bronze",
+     "moves": {
+      "range_deg": [
+       0,
+       100
+      ]
+     }
+    },
+    {
+     "id": "seatpost1_floor",
+     "a": "seatpost1",
+     "b": "cabin",
+     "kind": "glue",
+     "at": [
+      0.2,
+      0.33,
+      0.6699999999999999
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "seat1_bolt",
+     "a": "seat1",
+     "b": "seatpost1",
+     "kind": "bolt",
+     "at": [
+      0.2,
+      0.33,
+      1.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "bronze"
+    },
+    {
+     "id": "back1_glue",
+     "a": "back1",
+     "b": "seat1",
+     "kind": "glue",
+     "at": [
+      -0.06,
+      0.33,
+      1.06
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "seatpost2_floor",
+     "a": "seatpost2",
+     "b": "cabin",
+     "kind": "glue",
+     "at": [
+      0.2,
+      -0.33,
+      0.6699999999999999
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "seat2_bolt",
+     "a": "seat2",
+     "b": "seatpost2",
+     "kind": "bolt",
+     "at": [
+      0.2,
+      -0.33,
+      1.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.01,
+     "material": "bronze"
+    },
+    {
+     "id": "back2_glue",
+     "a": "back2",
+     "b": "seat2",
+     "kind": "glue",
+     "at": [
+      -0.06,
+      -0.33,
+      1.06
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "cpost_floor",
+     "a": "console_post",
+     "b": "cabin",
+     "kind": "glue",
+     "at": [
+      1.1,
+      0,
+      0.576
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "cpost_top",
+     "a": "console_post",
+     "b": "console",
+     "kind": "glue",
+     "at": [
+      1.1,
+      0,
+      1.035
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "o2_1_strap",
+     "a": "o2_1",
+     "b": "cabin",
+     "kind": "glue",
+     "at": [
+      -0.9500000000000002,
+      0.45,
+      0.72
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "o2_2_strap",
+     "a": "o2_2",
+     "b": "cabin",
+     "kind": "glue",
+     "at": [
+      -0.9500000000000002,
+      -0.45,
+      0.72
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "lioh_glue",
+     "a": "lioh",
+     "b": "cabin",
+     "kind": "glue",
+     "at": [
+      -0.9500000000000002,
+      0,
+      0.578
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "air1_strap",
+     "a": "air1",
+     "b": "chassis",
+     "kind": "glue",
+     "at": [
+      0,
+      0.16,
+      0.42
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "air2_strap",
+     "a": "air2",
+     "b": "chassis",
+     "kind": "glue",
+     "at": [
+      0,
+      -0.16,
+      0.42
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "air3_strap",
+     "a": "air3",
+     "b": "chassis",
+     "kind": "glue",
+     "at": [
+      0,
+      0.45999999999999996,
+      0.42
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "air4_strap",
+     "a": "air4",
+     "b": "chassis",
+     "kind": "glue",
+     "at": [
+      0,
+      -0.45999999999999996,
+      0.42
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "lamp1_bolt",
+     "a": "lamp1",
+     "b": "chassis",
+     "kind": "glue",
+     "at": [
+      1.6,
+      0.55,
+      0.52
+     ],
+     "material": "bronze"
+    },
+    {
+     "id": "lamp2_bolt",
+     "a": "lamp2",
+     "b": "chassis",
+     "kind": "glue",
+     "at": [
+      1.6,
+      -0.55,
+      0.52
+     ],
+     "material": "bronze"
+    }
+   ],
+   "touch_mm": 15.0,
+   "function": {
+    "kind": "vehicle",
+    "load_kg": 180
+   },
+   "theory": {
+    "principle": "The gate's field is strong enough to tear iron out of a car, so this car has none: aluminium frame and cabin, bronze and non-magnetic steel fittings, and it runs on compressed air through bronze piston motors in its wheels. The cabin is sealed because nobody knows what air is on the other side.",
+    "how": "4 fibre bottles hold 0.20 m3 of air at 300 bar (35 MJ, about a quarter of it reaching the wheels): 29 km on hard ground after climbing the gate ramp both ways. Oxygen and a lithium hydroxide absorber keep 2 people for 176 hours.",
+    "numbers": {
+     "gate": "eraB_door_gate",
+     "loaded_kg": 1530,
+     "width_m": 2.0,
+     "height_m": 2.1,
+     "length_m": 3.6,
+     "air_m3": 0.202,
+     "air_bar": 300,
+     "air_MJ": 34.5,
+     "shaft_MJ": 8.6,
+     "range_km": 28.6,
+     "ramp_power_kW": 9.6,
+     "push_N": 6000,
+     "o2_kg": 14.6,
+     "lioh_kg": 16,
+     "crew_hours": 176.1,
+     "crossing_speed_m_s": 4.0
+    },
+    "does": "A sealed car with no iron in it, running on compressed air, that drives through an open door into the unknown and keeps its crew breathing on the other side."
+   }
+  },
+  "mass_craft_kg": 1250
+ },
+ "era": null,
+ "weather": "paint grime=0.3 edge=0.15 var=0.1"
+}

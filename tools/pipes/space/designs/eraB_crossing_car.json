@@ -1,0 +1,4 @@
+{"id": "eraB_crossing_car", "name": "door crossing car", "gate": "eraB_door_gate",
+ "empty_kg": 1250, "crew": 2, "cargo_kg": 100,
+ "bottles": 4, "bottle_r_m": 0.12, "bottle_len_m": 1.4, "bottle_bar": 300, "rolling_coeff": 0.02,
+ "o2_bottles": 2, "o2_r_m": 0.1, "o2_len_m": 0.9, "o2_bar": 200, "lioh_kg": 16, "wheel_d_m": 0.7, "push_N": 6000}

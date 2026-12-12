@@ -89,6 +89,11 @@ if os.environ.get('LAW', 'lunar') == 'lambert':   # dusty worlds with air: the d
 else: L.new(mul.outputs[0], dif.inputs['Color'])
 ob.data.materials.append(m)
 ob.rotation_euler[2] = math.radians(float(os.environ.get('YAW_DEG', '0')))   # turn the globe to show another face
+# tip the north pole towards the camera (+X): planets are rarely seen exactly equator-on (Mars from Earth: up to ~25 deg),
+# and a pole cap on the limb reads as a sliver
+if float(os.environ.get('TILT_DEG', '0')):
+  ob.rotation_mode = 'QUATERNION'
+  ob.rotation_quaternion = mathutils.Quaternion((0, 1, 0), math.radians(float(os.environ['TILT_DEG']))) @ mathutils.Quaternion((0, 0, 1), math.radians(float(os.environ.get('YAW_DEG', '0'))))
 # thin air with dust: an exponential shell (scale height H, vertical dust optical depth tau) that scatters forward
 # (dust grains ~1.5 um, g ~ 0.6) and reddens; it lifts the shadows, softens the terminator and shows as a limb haze
 if os.environ.get('ATMO'):
@@ -114,7 +119,7 @@ sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collect
 sun.data.angle = math.radians(0.53); sun.data.energy = 3.0
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.lens = 400.0; cam.data.clip_start = 1.0; cam.data.clip_end = 1000.0
-DIST = 400.0 / 36.0 * 2.0 / 0.88     # disk fills 88% of the frame (sensor 36 mm)
+DIST = 400.0 / 36.0 * 2.0 / float(os.environ.get('FILL', 0.88))     # disk fills 88% of the frame (sensor 36 mm); telescope shots of planets ~0.6
 DIST *= max(1.0, RMAX)
 # phase angle (sun-body-camera) per view; the sun swings round the body's north-south axis
 PHASE = {'full': 8, 'gibbous': 55, 'half': 90, 'crescent': 140, 'terminator': 90}

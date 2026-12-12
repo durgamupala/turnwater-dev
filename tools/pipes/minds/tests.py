@@ -240,7 +240,7 @@ def _(d): pt(d, 'stud_dC')['at'][0] -= 0.01
 @case('vote board with an unbacked claim', 'era6_crystal_vote', 'FAIL', 'unbacked')
 def _(d): d['claims']['vote.thoughts_per_s'] = 50
 def _door(d): return next(n for n in d['nets'] if n['kind'] == 'door')
-@case('door ring (draft rule) passes', 'eraB_door_ring', 'PASS')
+@case('door ring passes', 'eraB_door_ring', 'PASS')
 def _(d): pass
 @case('door fed down a long thin line (0.5 ohm)', 'eraB_door_ring', 'FAIL', 'the door rule needs')
 def _(d): _door(d)['supply']['ohm'] = 0.5
@@ -252,6 +252,18 @@ def _(d): _door(d)['crossing'] = {'length_m': 6.0, 'speed_m_s': 0.3}
 def _(d): pt(d, 'winding')['material'] = 'iron'
 @case('door claims a 3 m opening', 'eraB_door_ring', 'FAIL', 'aperture_m')
 def _(d): d['claims']['door.aperture_m'] = 3.0
+@case('door: an iron cart (200 kg iron) driven through', 'eraB_door_ring', 'FAIL', 'pulled in with')
+def _(d): _door(d)['crossing']['iron_kg'] = 200.0
+@case('door: a bronze cart with no iron goes through', 'eraB_door_ring', 'PASS')
+def _(d): _door(d)['crossing']['iron_kg'] = 0.0
+@case('door: an iron bar left on the ground by the face', 'eraB_door_ring', 'FAIL', 'pulls iron part')
+def _(d): d['parts'].append({'id': 'bar', 'material': 'iron', 'shape': {'kind': 'box', 'x': 0.2, 'y': 0.03, 'z': 0.03}, 'at': [0.0, -0.45, 0.015]})
+@case('door: band of thick plain steel is pulled but holds', 'eraB_door_ring', 'PASS')
+def _(d): pt(d, 'band')['material'] = 'steel'
+@case('door: thin aluminium car skin crosses (tiny eddy drag)', 'eraB_door_ring', 'PASS')
+def _(d): _door(d)['crossing'].update(metal=[{'material': 'aluminium', 't_m': 0.003, 'm3': 0.03}], push_N=500.0)
+@case('door: copper block rammed through at 10 m/s, eddy drag beats the push', 'eraB_door_ring', 'FAIL', 'eddy drag')
+def _(d): _door(d)['crossing'].update(metal=[{'material': 'copper', 't_m': 0.15, 'm3': 0.1}], speed_m_s=10.0, push_N=2000.0)
 # planted faults in the World Clock's own designs (designs/engine_day60): the gate must catch each one
 @case('engine pot claims twice what it holds', 'engine_day60/dry_plain-hezu', 'FAIL', 'claims')
 def _(d): d['claims']['holds_L'] *= 2

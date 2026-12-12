@@ -32,7 +32,7 @@
   },
   {
    "id": "band",
-   "material": "steel",
+   "material": "stainless_steel",
    "shape": {
     "kind": "tube",
     "r_out": 1.16,

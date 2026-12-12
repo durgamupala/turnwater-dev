@@ -1662,6 +1662,7 @@ def carriage():
     for s in (-1, 1):
       for w0, w1 in ((xk - 0.88, xk - 0.46), (xk + 0.46, xk + 0.88)): holes.append(((w0, s * Wb / 2 - 0.1, wz0), (w1, s * Wb / 2 + 0.1, wz1)))
   boxes_cut(body, holes)
+  body.data.materials.append(M[teak])   # before the doors are cut from it: a copy with no material bakes black
   for (lo, hi) in holes: panel(V3(((lo[0] + hi[0]) / 2, math.copysign(Wb / 2 - tw / 2, lo[1] + 0.1), (lo[2] + hi[2]) / 2)), (hi[0] - lo[0] - 0.004, 0.006, hi[2] - lo[2] - 0.004), glass, bevel=0.05)
   doors = []
   for xk in xks:
@@ -1675,7 +1676,7 @@ def carriage():
       if not any(abs(x_ - xk) < dw / 2 + 0.02 for xk in xks): gr.append(((x_ - gw / 2, Wb / 2 - gd if s > 0 else -Wb / 2 - 0.01, zb0 - 0.01), (x_ + gw / 2, Wb / 2 + 0.01 if s > 0 else -Wb / 2 + gd, zw_ - 0.03)))
     for k in range(1, int(Wb / pw_)): y_ = -Wb / 2 + k * pw_; gr.append(((Lb / 2 - gd if s > 0 else -Lb / 2 - 0.01, y_ - gw / 2, zb0 - 0.01), (Lb / 2 + 0.01 if s > 0 else -Lb / 2 + gd, y_ + gw / 2, zs + rise + 0.01)))
   boxes_cut(body, gr)
-  log_uv(body); finish(body, teak)
+  log_uv(body); parts.append(body)
   # roof canvas over the arch
   bm = bmesh.new(); hw = Wb / 2 + 0.06; a1 = math.asin(hw / (Rr + 0.008)); rows = []
   for x_ in (-Lb / 2 - 0.05, Lb / 2 + 0.05):

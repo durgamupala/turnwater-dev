@@ -733,7 +733,7 @@ def door_ring():
   ro = rc + (2 * lay - 1) * (rw + ct)
   P.append(part('winding', 'copper', 'coil', (0, 0, zc), rot=[90, 0, 0], r_coil=rc, r_wire=rw, pitch=pitch, turns=tpl, layers=lay))
   P[-1]['covered'] = {'material': 'bast_fibre', 't_m': ct}
-  P.append(part('band', 'steel', 'tube', (0, 0, zc), rot=[90, 0, 0], r_out=ro + 0.041, r_in=ro + 0.001, h=0.5))
+  P.append(part('band', 'stainless_steel', 'tube', (0, 0, zc), rot=[90, 0, 0], r_out=ro + 0.041, r_in=ro + 0.001, h=0.5))
   J.append(joint('glue_band', 'glue', 'winding', 'band', (0, 0, zc - ro - 0.001), material='resin'))
   for s in (1, -1):
     x = 0.6 * s; zt = zc - math.sqrt((ro + 0.041) ** 2 - x ** 2)

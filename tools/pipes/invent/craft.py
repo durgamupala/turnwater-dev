@@ -582,6 +582,9 @@ _CAR = [{'name': m_['name'] + '_carried', 'kind': 'steer', 'objs': m_['carries']
          'suspended': m_.get('suspended', True), 'bump_dir': m_.get('bump_dir'), 'phase': m_.get('phase')} for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_.get('carries')]   # a wheel's castering fork: steers with it, own node
 DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) + _CAR if m_['kind'] == 'door' or (m_['kind'] in ('wheel', 'steer') and os.environ.get('CRAFT_WHEEL_NODES', '1') != '0' and m_.get('centre'))]
 _dmap = {id(o): k + 1 for k, m_ in enumerate(DOORS) for o in m_['objs']}
+_nomat = [o.name for o in parts if o.type == 'MESH' and len(o.data.polygons) and not any(m_ for m_ in o.data.materials)]
+if _nomat:   # 12 Dec: carriage doors cut from the body before it had its material baked black; never ship that
+  print('CRAFT_NO_MATERIAL FAIL', _nomat[:12]); raise SystemExit('parts with no material bake black: %s' % _nomat[:12])
 for o in parts:
   if o.type == 'MESH':
     at_ = o.data.attributes.new('tw_mv', 'INT', 'FACE'); at_.data.foreach_set('value', [_dmap.get(id(o), 0)] * len(o.data.polygons))
@@ -626,10 +629,18 @@ if any(w_ != 1.0 for w_ in _tw):
     w_ = _tw[p_.material_index] if p_.material_index < len(_tw) else 1.0
     if w_ != 1.0:
       for li in p_.loop_indices: bake_uv.data[li].uv = bake_uv.data[li].uv * w_
+# guard (12 Dec): the packed atlas must be one tile with no stacked islands, or parts bake over each other
+import numpy as _np
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
 try: bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, margin=0.002)
 except TypeError: bpy.ops.uv.pack_islands(rotate=True, margin=0.002)
-bpy.ops.object.mode_set(mode='OBJECT')
+bpy.ops.object.mode_set(mode='OBJECT'); bake_uv = ob.data.uv_layers['bake']; src_uv = ob.data.uv_layers['src']   # edit mode reallocates the layers: old handles crash
+_uv = _np.empty(len(bake_uv.data) * 2, _np.float32); bake_uv.data.foreach_get('uv', _uv); _uv = _uv.reshape(-1, 2)
+_ar = 0.0
+for _p in ob.data.polygons:
+  _q = _uv[_p.loop_start:_p.loop_start + _p.loop_total]; _ar += 0.5 * abs(float(_np.dot(_q[:, 0], _np.roll(_q[:, 1], 1)) - _np.dot(_q[:, 1], _np.roll(_q[:, 0], 1))))
+_out = float(((_uv < -1e-4) | (_uv > 1 + 1e-4)).any(1).mean())
+print('CRAFT_ATLAS area %.3f outside %.4f %s' % (_ar, _out, 'PASS' if _ar <= 1.02 and _out == 0 else 'FAIL (islands stacked or off the image)'))
 for m in M.values():   # the materials read the source UVs, the bake writes the atlas
   for nd in m.node_tree.nodes:
     if nd.type == 'TEX_COORD':

@@ -350,6 +350,48 @@ class ScriptsParse(unittest.TestCase):
     with self.assertRaises(SyntaxError): ast.parse(body)
 
 
+
+class CrossingCarFaults(unittest.TestCase):
+  """craft_gates.py crossing car, on its built record (tests/data): iron, fit, bore, range, crew air, rollover"""
+  def _g(self, edit=None):
+    sys.path.insert(0, SPACE); import craft_gates as CG
+    sp = os.path.join(SPACE, 'specs', 'eraB_crossing_car.json'); S = json.load(open(sp))
+    A = json.load(open(os.path.join(SPACE, 'tests', 'data', 'eraB_crossing_car.assembly.json')))
+    if edit: edit(S, A)
+    return {k: v[0] for k, v in CG.crossing(S, A, sp).items()}
+  def test_clean(self): self.assertTrue(all(self._g().values()))
+  def test_steel_axle(self):
+    def e(S, A): A['fasteners'][0]['material'] = 'steel'
+    self.assertFalse(self._g(e)['no_iron'])
+  def test_untold_fastener_is_iron(self):
+    def e(S, A): A['fasteners'][0].pop('material')   # assembly.py makes an unnamed fastener iron
+    self.assertFalse(self._g(e)['no_iron'])
+  def test_too_tall(self):
+    def e(S, A):
+      for p in A['parts']:
+        if p['id'] == 'cabin': p['bbox_rel'][1][2] += 0.4
+    r = self._g(e); self.assertFalse(r['fits']); self.assertFalse(r['bore'])
+  def test_low_pressure(self):
+    def e(S, A): S['fit']['crossing']['design']['bottle_bar'] = 10
+    self.assertFalse(self._g(e)['range'])
+  def test_no_absorber(self):
+    def e(S, A): A['parts'] = [p for p in A['parts'] if p['id'] != 'lioh']
+    self.assertFalse(self._g(e)['crew_air'])
+  def test_eddy_drag(self):
+    def e(S, A):
+      for p in A['parts']:
+        if p['material'] == 'gfrp': p['material'] = 'alloy'; p['mass_kg'] *= 2700 / 1850   # solid aluminium saddles and posts
+      S['fit']['crossing']['design']['push_N'] = 2000
+    self.assertFalse(self._g(e)['eddy'])
+  def test_traction(self):
+    def e(S, A): S['fit']['crossing']['design']['push_N'] = 20000
+    self.assertFalse(self._g(e)['traction'])
+  def test_top_heavy(self):
+    def e(S, A):
+      for p in A['parts']:
+        if p['id'] == 'cabin': p['mass_kg'] *= 30; p['bbox_rel'][0][2] += 1.5; p['bbox_rel'][1][2] += 1.5
+    self.assertFalse(self._g(e)['rollover'])
+
 if __name__ == '__main__':
   unittest.main()
 
@@ -586,6 +628,46 @@ class CapsuleFaults(unittest.TestCase):
     def e(p):
       if p['id'].startswith('retro'): p['p0'] = [p['p0'][0], p['p0'][1], p['p1'][2] - 0.05]
     self.assertFalse(self._g(e)['touchdown'])
+
+
+class DoorGateFaults(unittest.TestCase):
+  """craft_gates.py dimension door gate: the minds physics gate on its winding, car clearance, ramp, flywheel, house"""
+  def _g(self, edit=None):
+    sys.path.insert(0, SPACE); import craft_gates as CG
+    S = json.load(open(os.path.join(SPACE, 'specs', 'eraB_door_gate.json')))
+    if edit: edit(S)
+    return {k: v[0] for k, v in CG.door(S, {'rest_turn_deg': 0.0}).items()}
+  def test_clean(self): self.assertTrue(all(self._g().values()))
+  def test_weak_supply(self):
+    def e(S): S['fit']['door']['minds_design']['nets'][0]['supply']['volts'] *= 0.8   # 20 % less current: under 2 T
+    self.assertFalse(self._g(e)['door_physics'])
+  def test_slow_crossing(self):
+    def e(S): S['fit']['door']['minds_design']['nets'][0]['crossing']['speed_m_s'] = 0.3   # held 13 s: copper cooks
+    self.assertFalse(self._g(e)['door_physics'])
+  def test_wide_car(self):
+    def e(S): S['fit']['door']['car']['car_w_m'] = 2.6
+    self.assertFalse(self._g(e)['clear'])
+  def test_steep_ramp(self):
+    def e(S):
+      for p in S['fit']['assembly']['parts']:
+        if p['id'].startswith('ramp'): p['pitch'] = math.copysign(16.0, p['pitch'])
+    self.assertFalse(self._g(e)['ramp'])
+  def test_overspun_flywheel(self):
+    def e(S): S['fit']['door']['flywheel']['rim_m_s'] = 320.0
+    self.assertFalse(self._g(e)['flywheel'])
+  def test_iron_pull(self):
+    """built record: the stainless band/pipes are held; an ordinary steel band or iron bolts near the faces are yanked"""
+    sys.path.insert(0, SPACE); import craft_gates as CG
+    S = json.load(open(os.path.join(SPACE, 'specs', 'eraB_door_gate.json'))); A = json.load(open(os.path.join(SPACE, 'tests', 'data', 'eraB_door_gate.assembly.json')))
+    self.assertTrue(CG.door_iron(S, A)[0])
+    for p in S['fit']['assembly']['parts']:
+      if p['id'] == 'band': p['material'] = 'steel'
+    self.assertFalse(CG.door_iron(S, A)[0])
+  def test_small_house(self):
+    def e(S):
+      for p in S['fit']['assembly']['parts']:
+        if p['id'] == 'switch_house': p['size'] = [3.0, 3.0, 3.2]
+    self.assertFalse(self._g(e)['house'])
 
 
 class SkyPlanetFaults(unittest.TestCase):
