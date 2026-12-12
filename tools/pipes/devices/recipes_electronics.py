@@ -959,3 +959,121 @@ def patient_monitor():
   mesh_obj(n.name + '_lead', _k1_rod([Vector((-0.025, 0, 0.006)), Vector((-0.05, 0.03, 0.004)), Vector((-0.02, 0.07, 0.004)), Vector((0.04, 0.07, 0.004))], [0.0025] * 4, 8), plastic('lead grey', (0.45, 0.46, 0.48), 0.5), parent=n)
   KIND = 'device'; era_meta(era='VI', type='patient_monitor', mass_kg=14.0, power_w=60, battery_wh=90, features=['screen', 'alarms', 'ecg', 'spo2', 'nibp', 'temp'], sounds=['beep', 'alarm'], front=[0, -1], rest='floor')
 R_['patient_monitor'] = patient_monitor
+
+# ======================================================================== airport departures board on the wall (era VI)
+def departures_board():
+  # flight information board, original design: one powder-coated steel case 2.52 x 0.92 x 0.09 m hung flat on the wall,
+  # a lit 'Departures' header over two 55-inch landscape screens behind one sheet of black glass; the picture lists the
+  # next flights (time, destination, flight, gate, remarks). Root = top-centre hanging rail on the wall (y = 0), all of
+  # it below. The flight information system switches it on with the terminal; people stand back and read it.
+  global KIND; parts = []
+  case = mat_once('dbcase', lambda: flat_mat('case graphite powder coat paint', (0.10, 0.105, 0.11), rough=0.55, spec=0.4))
+  W, H, D, top = 2.52, 0.92, 0.09, -0.001
+  cs = rrect_slab(W, H, D, 0.012, 0.004, (0, 0, 0)); bmesh.ops.translate(cs, verts=cs.verts, vec=(0, top - H / 2, 0))
+  parts.append(mesh_obj(ID + '_case', _el_stand_up(cs, 0.0), case))
+  yF = -D
+  gl = rrect_slab(W - 0.06, H - 0.06, 0.0003, 0.006, 0.0, (0, top - H / 2, 0)); parts.append(mesh_obj(ID + '_glass', _el_stand_up(gl, yF), dark_glass()))
+  # one display mesh: the header strip and the two screens (black mullion between them is the glass)
+  z0, z1 = top - 0.03, top - H + 0.03          # picture area, 2.46 x 0.86 m
+  db = bmesh.new()
+  for cx, cz, w_, h_ in ((0, z0 - 0.08, 2.46, 0.16), (-0.625, z0 - 0.18 - 0.34 - 0.0, 1.21, 0.68), (0.625, z0 - 0.18 - 0.34, 1.21, 0.68)):
+    bm_merge(db, bm_loft([rrect_ring(cx, cz, w_ - 0.004, h_ - 0.004, 0.002, 0.00032, 6), rrect_ring(cx, cz, w_ - 0.004, h_ - 0.004, 0.002, 0.00034, 6)]))
+  do = mesh_obj(ID + '_display', _el_stand_up(db, yF), screen_mat('board display', 'departures_board'), uv=False)
+  map_uv(do, -1.23, 1.23, z1, z0, (0, 2))
+  # service vents along the bottom edge
+  for k in range(8):
+    parts.append(mesh_obj(ID + '_vent%d' % k, bm_box(0.20, 0.03, 0.0012, (-1.05 + k * 0.3, -D / 2, top - H - 0.0004), bevel=0.0), plastic('vent black', (0.02, 0.02, 0.02), 0.7)))
+  parts = [weld(parts), do]
+  finish_static(parts); info['parts'] += ['case', 'glass', 'header + 2 screens', 'vents']
+  empty(ID + '_light_screen', (0, yF - 0.1, top - H / 2), ROOT, {'use': 'light', 'on_by': 'flight_info_system', 'lumen': 1400, 'kelvin': 6500, 'emitter': ID + '_display', 'screen': True, 'aspect': '2.86:1', 'emit_strength': 1.2})
+  use_point('watch', (0, -3.2, -1.0), 'watch', target=ID + '_display', facing=[0, 1], read=['time', 'destination', 'flight', 'gate', 'remarks'], read_m=12)
+  KIND = 'device'; era_meta(era='VI', type='flight_board', mass_kg=78.0, power_w=420, features=['screen', 'flight_list', 'clock', 'status_colours'], sounds=[], front=[0, -1],
+                            mount='wall', hang_h=2.45, wall_plane_y=0.0, data_from='flight_info_system', hung_on='wall cleat behind the top edge')
+R_['departures_board'] = departures_board
+
+# ======================================================================== launch control operator console (era VII)
+def _el_keyboard(nm, name, at, body, legend_mat):
+  """flat wired keyboard as a content: plate + 87 chiclet keys with printed legends (keycaps face); returns (node, keys mesh name, key count)"""
+  kb = content(nm, name, 'tool', ['type', 'carry'], ROOT, at)
+  kw, kh = 0.0182, 0.0170; KW, KH = 14.5 * kw, 6 * kh; ky1 = KH / 2; ky0 = -KH / 2; kx0 = -KW / 2
+  mesh_obj(kb.name + '_plate', rrect_slab(KW + 0.016, KH + 0.016, 0.006, 0.006, 0.0015, (0, 0, 0)), body, parent=kb)
+  keys = bmesh.new(); nk = [0]
+  def key(u0, u1, row):
+    x0, x1 = kx0 + u0 * kw + 0.0015, kx0 + u1 * kw - 0.0015; yc = ky1 - (row + 0.5) * kh; nk[0] += 1
+    bm_merge(keys, bm_box(x1 - x0, kh - 0.003 - (0.004 if row == 0 else 0), 0.0016, ((x0 + x1) / 2, yc, 0.0060 + 0.0006), bevel=0.0007))
+  for k in range(14): key(0.15 + k * 1.016, 0.15 + (k + 1) * 1.016, 0)
+  for r, n_ in enumerate((12, 12, 11, 10)):
+    first = 1.0 + r * 0.5 + 0.3 - 0.5; key(0.1, first, r + 1)
+    for k in range(n_): key(first + k, first + k + 1, r + 1)
+    key(first + n_, 14.4, r + 1)
+  for u0, u1 in ((0.1, 1.3), (1.3, 2.5), (2.5, 3.7), (3.7, 9.6), (9.6, 10.8), (10.8, 12.0), (12.0, 13.2), (13.2, 14.4)): key(u0, u1, 5)
+  ko = mesh_obj(kb.name + '_keys', keys, legend_mat, uv=False, parent=kb); map_uv(ko, kx0, kx0 + KW, ky0, ky1)
+  return kb, kb.name + '_keys', nk[0]
+def launch_console():
+  # launch control operator console, original design: a 1.8 m steel desk with a closed equipment cabinet under the
+  # back (knee room in front), a riser along the back carrying three 24-inch screens (ascent plan, count + go/no-go
+  # poll, vehicle telemetry), and a key panel: lit GO / HOLD / comms keys, power key, and the ABORT key under a
+  # flip-up red guard. Comes with the keyboard, a trackball, the comms headset and the countdown procedures binder.
+  global KIND; parts = []
+  steel = mat_once('lcsteel', lambda: flat_mat('console grey powder coat paint', (0.30, 0.32, 0.34), rough=0.5, spec=0.4))
+  top_m = mat_once('lctop', lambda: flat_mat('worktop dark laminate plastic', (0.06, 0.065, 0.07), rough=0.45, spec=0.4))
+  body = plastic('peripheral black', (0.04, 0.04, 0.045), 0.5)
+  Wd, zt = 1.8, 0.73
+  parts.append(mesh_obj(ID + '_cabinet', rrect_slab(Wd - 0.02, 0.50, 0.705, 0.008, 0.003, (0, 0.20, 0.0)), steel))     # under the back: y -0.05..0.45
+  parts.append(mesh_obj(ID + '_plinth', bm_box(Wd - 0.06, 0.46, 0.06, (0, 0.20, 0.025), bevel=0.0), body))           # dark kick plinth, inside the cabinet outline
+  parts.append(mesh_obj(ID + '_top', rrect_slab(Wd, 0.90, 0.03, 0.02, 0.006, (0, 0.0, zt - 0.03)), top_m))             # worktop y -0.45..0.45
+  parts.append(mesh_obj(ID + '_riser', bm_box(Wd - 0.01, 0.20, 0.11, (0, 0.35, zt + 0.05), bevel=0.006), steel))      # z 0.725..0.835
+  # three screens on stems on the riser, standing in the plane y = 0.36 (front 0.33)
+  Ws, Hs, zb, yB, Dd = 0.56, 0.33, 0.87, 0.365, 0.03; yF = yB - Dd
+  scr = plastic('screen bezel black', (0.03, 0.03, 0.035), 0.4); db = bmesh.new()
+  for cx in (-0.58, 0.0, 0.58):
+    bd = rrect_slab(Ws, Hs, Dd, 0.008, 0.003, (cx, zb + Hs / 2, 0)); parts.append(mesh_obj(ID + '_scr%d' % len(parts), _el_stand_up(bd, yB), scr))
+    gl = rrect_slab(Ws - 0.002, Hs - 0.002, 0.0003, 0.007, 0.0, (cx, zb + Hs / 2, 0)); parts.append(mesh_obj(ID + '_gl%d' % len(parts), _el_stand_up(gl, yF), dark_glass()))
+    parts.append(mesh_obj(ID + '_stem%d' % len(parts), bm_box(0.06, 0.025, zb - (zt + 0.105) + 0.02, (cx, yB + 0.010, (zb + zt + 0.105) / 2), bevel=0.003), steel))
+    bm_merge(db, bm_loft([rrect_ring(cx, zb + Hs / 2 + 0.004, Ws - 0.02, Hs - 0.03, 0.002, 0.00032, 6), rrect_ring(cx, zb + Hs / 2 + 0.004, Ws - 0.02, Hs - 0.03, 0.002, 0.00034, 6)]))
+  do = mesh_obj(ID + '_display', _el_stand_up(db, yF), screen_mat('console display', 'console_screens'), uv=False)
+  dz0 = zb + Hs / 2 + 0.004 - (Hs - 0.03) / 2; map_uv(do, -0.86, 0.86, dz0, dz0 + Hs - 0.03, (0, 2))
+  # key panel on the worktop in front of the riser: top at 0.755
+  kz = zt + 0.025; ky = 0.17
+  parts.append(mesh_obj(ID + '_keypanel', bm_box(0.92, 0.12, 0.03, (0, ky, zt + 0.01), bevel=0.003), steel))
+  parts = [weld(parts), do]
+  keys = [('go', -0.38, (0.15, 0.75, 0.25)), ('hold', -0.29, (0.95, 0.62, 0.10)), ('comms1', -0.20, (0.20, 0.45, 0.85)), ('comms2', -0.11, (0.20, 0.45, 0.85)), ('ack', -0.02, (0.85, 0.85, 0.82)), ('reset', 0.07, (0.85, 0.85, 0.82))]
+  for nm, x, rgb in keys:
+    k_ = node('key_' + nm, (x, ky - 0.01, kz), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, -1], 'travel_m': 0.003, 'lit': True})
+    mesh_obj(k_.name + '_cap', bm_box(0.045, 0.045, 0.012, (0, 0, 0.006), bevel=0.002), plastic('key ' + nm, rgb, 0.35), parent=k_)
+  kp = node('key_power', (0.40, ky - 0.01, kz), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, -1], 'travel_m': 0.002})
+  mesh_obj(kp.name + '_cap', bm_lathe([(0, 0), (0.012, 0), (0.012, 0.008), (0, 0.008)], 24), plastic('power key black', (0.03, 0.03, 0.03), 0.5), parent=kp)
+  ka = node('key_abort', (0.24, ky - 0.01, kz), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, -1], 'travel_m': 0.004, 'guarded_by': 'guard'})
+  mesh_obj(ka.name + '_cap', bm_lathe([(0, 0), (0.019, 0), (0.019, 0.014), (0.016, 0.018), (0, 0.018)], 32), plastic('abort red', (0.70, 0.06, 0.05), 0.35), parent=ka)
+  # flip-up guard over the abort key: lid, sides and front, hinged on a pin along the lid's back edge; the back stays open
+  # (a back wall hanging under the pin swings forward into the key as it lifts: use_check caught it at 26-60 deg)
+  gw, gd, gh, t_ = 0.07, 0.07, 0.032, 0.003; hy = ky - 0.01 + gd / 2; hz = kz + gh
+  gd_ = node('guard', (0.24, hy, hz), {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed': 0, 'open_deg': -105})
+  gm = plastic('guard red', (0.55, 0.05, 0.04), 0.3); gb = bmesh.new()
+  bm_merge(gb, bm_box(gw, gd, t_, (0, -gd / 2, -t_ / 2), bevel=0.0008))                                 # lid
+  for sx in (-1, 1): bm_merge(gb, bm_box(t_, gd, gh - t_ - 0.001, (sx * (gw - t_) / 2, -gd / 2, -(gh + t_ + 0.001) / 2), bevel=0.0006))   # sides, 1 mm off the panel
+  bm_merge(gb, bm_box(gw - 2 * t_, t_, gh - t_ - 0.001, (0, -gd + t_ / 2, -(gh + t_ + 0.001) / 2), bevel=0.0006))   # front
+  mesh_obj(gd_.name + '_cover', gb, gm, parent=gd_)
+  finish_static(parts); info['parts'] += ['cabinet', 'worktop', 'riser', '3 screens', 'key panel', 'go/hold/comms keys', 'power key', 'abort key', 'abort guard']
+  empty(ID + '_light_screen', (0, yF - 0.2, zb + 0.2), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 600, 'kelvin': 6500, 'emitter': ID + '_display', 'screen': True, 'aspect': '3 x 16:9', 'emit_strength': 1.2})
+  use_point('switch', (0.40, ky - 0.01, kz + 0.0085), 'switch', target=ID + '_light_screen', press=ID + '_key_power')
+  use_point('watch', (0, -0.55, 1.20), 'watch', target=ID + '_display', facing=[0, 1])
+  use_point('open', (0.24, ky - 0.06, kz + 0.03), 'open', target='guard')
+  use_point('abort', (0.24, ky - 0.01, kz + 0.019), 'press', target=ID + '_key_abort', needs_open='guard')
+  # the operator's things on the worktop
+  kb, kn, nk = _el_keyboard('keyboard', 'wired keyboard', (-0.15, -0.22, zt), body, face_mat('keycaps', 'keycaps', rough=0.55, spec=0.3))
+  use_point('type', (-0.15, -0.22, zt + 0.010), 'type', target=kn, keys=nk, layout='qwerty')
+  tb = content('trackball', 'trackball', 'tool', ['point', 'click'], ROOT, (0.22, -0.22, zt))
+  mesh_obj(tb.name + '_base', rrect_slab(0.12, 0.10, 0.03, 0.03, 0.008, (0, 0, 0)), body, parent=tb)
+  mesh_obj(tb.name + '_ball', bm_lathe([(0, 0.012), (0.016, 0.016), (0.022, 0.034), (0.016, 0.052), (0, 0.056)], 24), plastic('ball blue', (0.12, 0.25, 0.55), 0.25), parent=tb)
+  hs = content('headset', 'comms headset with boom microphone', 'comms', ['wear', 'listen', 'talk'], ROOT, (0.62, -0.16, zt))
+  hm = plastic('headset black', (0.035, 0.035, 0.04), 0.5)
+  for sx in (-1, 1): mesh_obj(hs.name + '_cup%d' % (sx + 1), bm_lathe([(0, 0), (0.042, 0), (0.045, 0.012), (0.042, 0.030), (0, 0.030)], 24), hm, parent=hs).location = (sx * 0.075, 0, 0)
+  mesh_obj(hs.name + '_band', _k1_rod([Vector((-0.075, 0.035, 0.016)), Vector((-0.06, 0.09, 0.016)), Vector((0, 0.11, 0.016)), Vector((0.06, 0.09, 0.016)), Vector((0.075, 0.035, 0.016))], [0.009] * 5, 10), hm, parent=hs)
+  mesh_obj(hs.name + '_boom', _k1_rod([Vector((-0.11, 0.0, 0.016)), Vector((-0.17, -0.05, 0.010)), Vector((-0.18, -0.12, 0.010))], [0.003, 0.003, 0.005], 8), hm, parent=hs)
+  use_point('listen', (0.62, -0.5, 0.9), 'listen', source=hs.name + '_cup0', facing=None)
+  bd_ = content('binder', 'countdown procedures binder', 'tool', ['open', 'read'], ROOT, (-0.65, -0.18, zt), (0, 0, 0.12))
+  mesh_obj(bd_.name + '_cover', bm_box(0.25, 0.31, 0.045, (0, 0, 0.0225), bevel=0.003), plastic('binder blue', (0.08, 0.16, 0.38), 0.55), parent=bd_)
+  KIND = 'device'; era_meta(era='VII', type='control_console', mass_kg=165.0, power_w=650, features=['screens', 'count_clock', 'go_no_go_poll', 'abort_key', 'intercom'], sounds=['key_click', 'alarm', 'comms_chatter'],
+                            front=[0, -1], rest='floor', seat='office_chair in front (knee room 0.4 m)')
+R_['launch_console'] = launch_console

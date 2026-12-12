@@ -1799,6 +1799,24 @@
      "clip"
     ]
    }
+  },
+  "flight_board": {
+   "uses": [
+    "watch"
+   ]
+  },
+  "control_console": {
+   "uses": [
+    "watch",
+    "switch",
+    "type",
+    "open"
+   ],
+   "contents_any": {
+    "comms": [
+     "headset"
+    ]
+   }
   }
  },
  "brands": [

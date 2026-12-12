@@ -1473,6 +1473,67 @@
     "hold"
    ],
    "weather": "paint grime=0.2 edge=0.12 var=0.05 use=0.2"
+  },
+  {
+   "id": "departures_board",
+   "recipe": "departures_board",
+   "name": "airport departures board on the wall",
+   "era": "VI",
+   "photo_query": "airport departures board screens | flight information display departures",
+   "not": [
+    "a drawing",
+    "a logo"
+   ],
+   "not_title": [
+    "logo",
+    "icon"
+   ],
+   "control": "vintage_telephone_wall_clock",
+   "density": 600,
+   "room": "modern",
+   "place": "wall",
+   "world_kind": "wall",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "2.0",
+    "ELEV": "8"
+   },
+   "use": [
+    "watch"
+   ],
+   "weather": "paint grime=0.12 edge=0.06 var=0.04 use=0"
+  },
+  {
+   "id": "launch_console",
+   "recipe": "launch_console",
+   "name": "launch control operator console",
+   "era": "VII",
+   "photo_query": "launch control room console screens | mission control operator console",
+   "not": [
+    "a drawing",
+    "a logo"
+   ],
+   "not_title": [
+    "logo",
+    "icon"
+   ],
+   "control": "vintage_telephone_wall_clock",
+   "density": 400,
+   "room": "modern",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "2.0",
+    "ELEV": "20"
+   },
+   "use": [
+    "watch",
+    "switch",
+    "type",
+    "open",
+    "listen"
+   ],
+   "weather": "paint grime=0.15 edge=0.10 var=0.05 use=0.2"
   }
  ]
 }

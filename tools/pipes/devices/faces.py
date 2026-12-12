@@ -251,5 +251,77 @@ def vitals_screen(w=1280, h=800):
   d.text((X1 + 24, h - 140), 'Temp', font=font(26, bold=True), fill=(230, 150, 220)); d.text((X1 + 24, h - 106), '36.8', font=font(70, bold=True), fill=(230, 150, 220))
   save(im, 'vitals_screen', grain=1.0, blur=0.5)
 
+def departures_board(s=1.5):
+  # airport departures board front (one picture across the whole glass, 2.46 x 0.86 m at 1.5 px/mm): lit header
+  # 'Departures' with a plane sign and the clock, two screens of flights (time, destination, flight, gate, remarks).
+  # Places are Veyra's own, flight codes made up, no carrier marks; no 13 anywhere (owner rule)
+  W, H = int(2460 * s), int(860 * s); im = Image.new('RGB', (W, H), (8, 10, 14)); d = ImageDraw.Draw(im)
+  px = lambda mm: int(mm * s)
+  d.rectangle([0, 0, W, px(160)], fill=(16, 34, 78))
+  cy = px(80); x0 = px(60)   # plane sign: fuselage, swept wings, tail, seen from above, nose up-right
+  pl = [(0, -4), (2, -1), (9, 3), (9, 5), (2, 3), (1, 8), (3, 10), (3, 11), (0, 10), (-3, 11), (-3, 10), (-1, 8), (-2, 3), (-9, 5), (-9, 3), (-2, -1)]
+  import math as m_; a = m_.radians(45); k = px(6.5)
+  d.polygon([(x0 + px(40) + k * (x * m_.cos(a) - y * m_.sin(a)), cy + k * (x * m_.sin(a) + y * m_.cos(a)) - px(5)) for x, y in pl], fill=(245, 245, 240))
+  d.text((x0 + px(120), cy - px(52)), 'Departures', font=font(px(92), bold=True), fill=(250, 250, 245))
+  ctext(d, (W - px(170), cy), '14:42', font(px(86), bold=True), (255, 205, 60))
+  rows = [('14:50', 'Harrowmere', 'TW 2140', 'A4', 'Gate closed', (235, 80, 70)), ('14:55', 'Calder Bay', 'VE 318', 'B9', 'Boarding', (90, 220, 110)),
+          ('15:05', 'Oskaro', 'TW 1702', 'A2', 'Boarding', (90, 220, 110)), ('15:10', 'Lune Point', 'KR 45', 'C11', 'Go to gate', (240, 240, 240)),
+          ('15:20', 'Saltreach', 'VE 602', 'B4', 'Delayed 16:05', (255, 190, 50)), ('15:25', 'Tamsk', 'TW 980', 'A7', 'On time', (240, 240, 240)),
+          ('15:35', 'Greyhaven Intl', 'AO 221', 'C3', 'On time', (240, 240, 240)), ('15:40', 'Vell', 'KR 77', 'C8', 'On time', (240, 240, 240)),
+          ('15:50', 'Morrow Fields', 'TW 2266', 'A1', 'On time', (240, 240, 240)),
+          ('16:00', 'Ostrand', 'VE 514', 'B2', 'On time', (240, 240, 240)), ('16:10', 'Port Ilen', 'AO 90', 'C6', 'Cancelled', (235, 80, 70)),
+          ('16:15', 'Harrowmere', 'TW 2146', 'A5', 'On time', (240, 240, 240)), ('16:25', 'Quillan', 'KR 410', 'C10', 'On time', (240, 240, 240)),
+          ('16:35', 'Calder Bay', 'VE 324', 'B7', 'Delayed 17:10', (255, 190, 50)), ('16:45', 'Asterby', 'AO 352', 'C2', 'On time', (240, 240, 240)),
+          ('16:50', 'Oskaro', 'TW 1708', 'A8', 'On time', (240, 240, 240)), ('17:00', 'Nimbrel', 'VE 87', 'B1', 'On time', (240, 240, 240)),
+          ('17:05', 'Lune Point', 'KR 49', 'C5', 'On time', (240, 240, 240))]
+  for k, (sx0, sx1) in enumerate(((0, 1210), (1250, 2460))):
+    X0, X1 = px(sx0), px(sx1); Y0 = px(180); rh = px(68)
+    d.rectangle([X0, Y0, X1, Y0 + px(56)], fill=(30, 44, 70)); cols = [X0 + px(c) for c in (20, 175, 530, 715, 830)]
+    for c, lab in zip(cols, ('Time', 'Destination', 'Flight', 'Gate', 'Remarks')): d.text((c, Y0 + px(10)), lab, font=font(px(34), bold=True), fill=(170, 190, 220))
+    for j, r in enumerate(rows[k * 9:(k + 1) * 9]):
+      y = Y0 + px(62) + j * rh; d.rectangle([X0, y, X1, y + rh - px(4)], fill=(14, 20, 34) if j % 2 else (20, 28, 46))
+      for c, v in zip(cols, r[:4]): d.text((c, y + px(12)), v, font=font(px(40), bold=c == cols[0]), fill=(250, 250, 245))
+      d.text((cols[4], y + px(13)), r[4], font=font(px(38), bold=True), fill=r[5])
+  assert '13' not in ' '.join(' '.join(r[:5]) for r in rows)
+  save(im, 'departures_board', grain=1.0, blur=0.4)
+
+def console_screens(s=2.0):
+  # launch control operator console: three screens drawn as one strip (1.72 x 0.30 m at 2 px/mm, gaps unused):
+  # left = ascent plan (altitude / downrange curves), centre = countdown clock + go/no-go poll, right = vehicle
+  # telemetry (tank pressures, temperatures, battery). Vehicle and pad names are made up; no 13 anywhere
+  W, H = int(1720 * s), int(300 * s); im = Image.new('RGB', (W, H), (6, 9, 14)); d = ImageDraw.Draw(im); px = lambda mm: int(mm * s)
+  pages = [(-0.86 + 0.02, -0.30), (-0.27, 0.27), (0.30, 0.86 - 0.02)]
+  X = [(px((a + 0.86) * 1000), px((b + 0.86) * 1000)) for a, b in pages]
+  white, dim, grn, amb, red, cy = (230, 235, 240), (120, 135, 150), (70, 220, 110), (250, 190, 50), (235, 80, 70), (80, 200, 240)
+  for x0, x1 in X: d.rectangle([x0, 0, x1, px(22)], fill=(22, 32, 52))
+  (a0, a1), (b0, b1), (c0, c1) = X
+  d.text((a0 + px(8), px(3)), 'ASCENT PLAN   V-2 / PAD B', font=font(px(14), bold=True), fill=white)
+  d.text((b0 + px(8), px(3)), 'COUNT', font=font(px(14), bold=True), fill=white); d.text((b1 - px(120), px(3)), 'UTC 09:42:06', font=font(px(14)), fill=dim)
+  d.text((c0 + px(8), px(3)), 'VEHICLE TELEMETRY', font=font(px(14), bold=True), fill=white)
+  # left: axes + nominal (dim) and predicted (cyan) altitude curves, downrange in amber
+  gx0, gx1, gy0, gy1 = a0 + px(40), a1 - px(14), px(40), px(270)
+  d.line([gx0, gy0, gx0, gy1, gx1, gy1], fill=dim, width=2)
+  for k in range(1, 6): y = gy1 - (gy1 - gy0) * k / 6; d.line([gx0, y, gx1, y], fill=(30, 40, 56), width=1); d.text((a0 + px(4), y - px(6)), '%d' % (k * 40), font=font(px(11)), fill=dim)
+  for col, f, w_ in ((dim, lambda t: 1 - (1 - t) ** 2.2, 2), (cy, lambda t: (1 - (1 - t) ** 2.2) * 0.985, 3), (amb, lambda t: t ** 1.8, 2)):
+    d.line([(gx0 + (gx1 - gx0) * i / 200, gy1 - (gy1 - gy0) * 0.92 * f(i / 200)) for i in range(201)], fill=col, width=w_)
+  d.text((gx1 - px(150), gy1 - px(40)), 'alt km  downrange', font=font(px(12)), fill=dim)
+  # centre: countdown + poll
+  ctext(d, ((b0 + b1) // 2, px(68)), 'T- 00:09:42', font(px(52), bold=True), amb)
+  ctext(d, ((b0 + b1) // 2, px(108)), 'HOLD POINT T- 00:04:00', font(px(13)), dim)
+  poll = [('RANGE', 'GO', grn), ('WEATHER', 'GO', grn), ('PROPULSION', 'GO', grn), ('GUIDANCE', 'GO', grn), ('GROUND POWER', 'GO', grn), ('RECOVERY', 'STANDBY', amb), ('FLIGHT SAFETY', 'GO', grn), ('LAUNCH DIRECTOR', '--', dim)]
+  for k, (n, v, c) in enumerate(poll):
+    cx = b0 + px(14) + (k // 4) * (b1 - b0) // 2; y = px(128) + (k % 4) * px(40)
+    d.rectangle([cx, y, cx + (b1 - b0) // 2 - px(24), y + px(32)], outline=(40, 52, 70), width=2); d.text((cx + px(8), y + px(8)), n, font=font(px(13), bold=True), fill=white)
+    d.text((cx + (b1 - b0) // 2 - px(90), y + px(7)), v, font=font(px(15), bold=True), fill=c)
+  # right: bar gauges + numbers
+  rows = [('LOX TANK', 0.82, '3.4 bar', grn), ('FUEL TANK', 0.78, '3.2 bar', grn), ('HELIUM', 0.64, '276 bar', grn), ('ENGINE BAY', 0.41, '18 C', grn),
+          ('LOX TEMP', 0.92, '-182 C', cy), ('BATTERY', 0.88, '29.4 V', grn), ('VENT VALVE', 0.0, 'CLOSED', dim), ('FILL', 0.97, '97 %', amb)]
+  for k, (n, f, v, c) in enumerate(rows):
+    y = px(34) + k * px(32); d.text((c0 + px(10), y + px(6)), n, font=font(px(13), bold=True), fill=white)
+    bx0, bx1 = c0 + px(140), c1 - px(110); d.rectangle([bx0, y + px(6), bx1, y + px(24)], outline=(50, 62, 80), width=2)
+    if f: d.rectangle([bx0 + 3, y + px(6) + 3, bx0 + int((bx1 - bx0) * f) - 3, y + px(24) - 3], fill=c)
+    d.text((c1 - px(100), y + px(6)), v, font=font(px(14), bold=True), fill=c)
+  save(im, 'console_screens', grain=1.0, blur=0.4)
+
 if __name__ == '__main__':
-  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale(); reckoner_register(); bulb_carton(); vitals_screen()
+  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale(); reckoner_register(); bulb_carton(); vitals_screen(); departures_board(); console_screens()

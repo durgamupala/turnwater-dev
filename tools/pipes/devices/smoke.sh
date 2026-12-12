@@ -14,7 +14,7 @@ for r in $(python3 -c "import json;print(' '.join(i['recipe'] for i in json.load
   fi
   a_=$(python3 $P/../qa/glb_audit.py $OUT/${r}_bl.glb 2>&1); grep -E 'FAIL|PASS' <<<"$a_" | head -2 | cut -c1-300 | sed "s/^/$r /"; grep -q '0 not PASS' <<<"$a_" || fail=1
   run $P/use_check.py -- $OUT/${r}_bl.glb $OUT/${r}_use.json 2>&1 | grep '^USE_CHECK' | cut -c1-400 | sed "s/^/$r /"
-  BLENDER_CMD=${BLENDER_CMD:-$([ -n "$BL" ] && echo $P/blwrap.sh || echo blender)} run $P/../qa/world_rules.py -- $OUT/${r}_world.json $OUT/${r}_bl.glb item 2>&1 | grep '^WORLD_RULES' | cut -c1-300 | sed "s/^/$r /"
+  BLENDER_CMD=${BLENDER_CMD:-$([ -n "$BL" ] && echo $P/blwrap.sh || echo blender)} run $P/../qa/world_rules.py -- $OUT/${r}_world.json $OUT/${r}_bl.glb $(python3 -c "import json;print(next((i.get('world_kind','item') for i in json.load(open('$P/devices.json'))['items'] if i['recipe']=='$r'),'item'))") 2>&1 | grep '^WORLD_RULES' | cut -c1-300 | sed "s/^/$r /"
   python3 $P/../qa/use_gate.py $OUT/${r}_bl.glb | cut -c1-300
 done
 # planted faults: each must fail the gate for its own reason, untouched copies must pass (use_faults.py)
