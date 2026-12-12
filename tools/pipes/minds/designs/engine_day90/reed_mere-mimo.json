@@ -1,0 +1,58 @@
+{
+ "id": "reed_mere-mimo",
+ "era": "I",
+ "place": "reed_mere",
+ "name": "mimo",
+ "for": "magnify",
+ "mount": "ground",
+ "gaps_closed": {},
+ "parts": [
+  {
+   "id": "P1",
+   "material": "glass",
+   "shape": {
+    "kind": "lens",
+    "r": 0.02,
+    "t": 0.0093,
+    "R1": 0.05,
+    "R2": 0.05
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.02
+   ],
+   "role": "lens",
+   "engine_mass_kg": 0.016,
+   "rot": [
+    0,
+    90,
+    0
+   ]
+  }
+ ],
+ "joints": [],
+ "nets": [
+  {
+   "kind": "light",
+   "path": [
+    "P1"
+   ],
+   "id": "light"
+  }
+ ],
+ "moves": [],
+ "logic": null,
+ "claims": {
+  "P1.focal_m": 0.0481
+ },
+ "uses": [
+  {
+   "use": "look"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[reed_mere].works[mimo].theory",
+ "engine_mass_kg": 0.02,
+ "source": "world.json"
+}

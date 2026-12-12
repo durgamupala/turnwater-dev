@@ -55,7 +55,7 @@ class SpecRules(unittest.TestCase):
 
   def test_coefficient_outside_real_limits_fails(self):
     bad = {'cell_share': 0.99, 'keel_r_share': 1.2, 'figure_of_merit': 0.95, 'duct_gain': 1.8, 'wh_per_kg': 900,
-           'cl_max': 2.4, 'oswald': 1.3, 'cd0': 0.01, 'gsm': 20, 'crowd_kpa': 2.5}
+           'cl_max': 2.4, 'oswald': 1.3, 'cd0': 0.01, 'gsm': 20, 'crowd_kpa': 2.5, 'rope_k': 1.6, 'sag': 0.4}
     self.assertEqual(set(bad), set(hw_rules.REAL_LIMITS), 'every limit has a planted fault')
     for k, v in bad.items():
       with self.subTest(k):
@@ -170,6 +170,20 @@ FAULTS = [
   ('glider_dream_lift', 'hw_escape_glider', {'fit.cl_max': 2.4}, None, ['cl_max']),
   ('glider_dream_span', 'hw_escape_glider', {'fit.oswald': 1.3}, None, ['oswald']),
   ('glider_dream_drag', 'hw_escape_glider', {'fit.cd0': 0.01}, None, ['cd0']),
+  # rope tower: the ropes that catch a cabin, the column, the anchorage, the ring rail, the ladder
+  ('tower_thin_rope', 'hw_rope_tower', {'fit.rope_d_mm': 20}, None, ['track rope safety']),
+  ('tower_dream_rope', 'hw_rope_tower', {'fit.rope_k': 1.6}, None, ['rope_k']),
+  ('tower_thin_wall', 'hw_rope_tower', {'fit.col_t': 0.008}, None, ['D/t']),
+  ('tower_column_misstated', 'hw_rope_tower', {'fit.col_d0': 2.0}, None, ['column']),
+  ('tower_few_bolts', 'hw_rope_tower', {'fit.anchor.bolts': 2}, None, ['holding-down bolt']),
+  ('tower_storm', 'hw_rope_tower', {'fit.gust_ms': 70.0}, None, ['head sway']),
+  ('tower_ring_rail_cut', 'hw_rope_tower', {}, [{'op': 'drop_faces', 'box': [[-2, -2, 27.3], [2, 2, 28.2]]}], ['ring rail']),
+  ('tower_rungs_missing', 'hw_rope_tower', {}, [{'op': 'drop_faces', 'box': [[-1.3, -0.3, 0.9], [-0.6, 0.3, 3.0]]}], ['ladder rungs']),
+  # lift cell: the lift mineral on one cell, and the cradle that keeps a parked spare down
+  ('cell_heavy_wall', 'hw_lift_cell', {'fit.shell_kg_m2': 0.4}, None, ['would not float']),
+  ('cell_judged_low', 'hw_lift_cell', {'fit.altitude_m': 0}, None, ['below Highward']),
+  ('cell_cradle_too_light', 'hw_lift_cell', {'fit.density': 300}, None, ['drift off']),
+  ('cell_drawn_slimmer', 'hw_lift_cell', {}, [{'op': 'scale', 'box': [[-2, -2, 0.15], [2, 2, 2.3]], 'k': [0.85, 0.85, 1], 'about': [0, 0, 0]}], ['cell envelope drawn']),
   # paper glider
   ('paper_card_stock', 'hw_paper_glider', {'fit.gsm': 200}, None, ['mass']),
   ('paper_tissue', 'hw_paper_glider', {'fit.gsm': 20}, None, ['gsm']),
@@ -211,7 +225,7 @@ BASE = {}
 # (12 Dec review: the pair used to be red as specced; the hull now carries the cabin's 11,000 kg, the dock platform is
 # built at the cabin floor and its one screen door pair faces the cabin's one double door each side)
 def _cross_base():
-  return {i: spec(i) for i in (cross_check.HULL, cross_check.DOCK, cross_check.TRAM)}
+  return {i: spec(i) for i in (cross_check.HULL, cross_check.DOCK, cross_check.TRAM, cross_check.TOWER)}
 
 # (name, spec patches by id, fit.json patches by id, words)
 CROSS_FAULTS = [
@@ -223,6 +237,7 @@ CROSS_FAULTS = [
   ('cabin_line_into_the_edge', {cross_check.DOCK: {'fit.track_y': lambda v: v + 0.06}}, {}, 'strike the edge'),
   ('cabin_wider_than_drawn', {}, {cross_check.TRAM: {'function.board_half_w_m': lambda v: v + 0.06}}, 'strike the edge'),
   ('cabin_door_without_screen_door', {cross_check.DOCK: {'fit.doors_x': [4.0]}}, {}, 'has no screen door'),
+  ('ropes_sized_for_a_lighter_cabin', {cross_check.TOWER: {'fit.catch_kg': lambda v: v - 2000}}, {}, 'catch'),
   ('screen_door_off_the_cabin_door', {cross_check.DOCK: {'fit.doors_x': [2.6]}}, {}, 'faces no cabin door'),
 ]
 

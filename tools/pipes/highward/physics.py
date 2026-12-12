@@ -26,7 +26,7 @@ if os.environ.get('ENGINES') and os.path.isdir(os.environ['ENGINES']):
 bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.faces.ensure_lookup_table()
 glass_idx = {i for i, m_ in enumerate(L0.data.materials) if m_ and ('glass' in m_.name.lower() or (m_.node_tree and any(n_.type == 'BSDF_PRINCIPLED' and n_.inputs['Transmission Weight'].default_value > 0.5 for n_ in m_.node_tree.nodes)))}
 env_v = []   # closed envelopes (lift hull, plaza keel): the volume actually drawn, for the lift-mineral rule
-seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
+comps = []; seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
 RHO_GR = F.get('ground_density', 0)   # parts standing on the ground taller than 0.5 m (cast-stone landings, plinths): solid, their own density
 SHELL = F.get('shell_kg_m2', 0.0); RHO_P = F.get('density', 2700); RHO_G = 2500.0
 for f0 in bm.faces:
@@ -44,7 +44,7 @@ for f0 in bm.faces:
   for f in comp:
     vs_ = [v.co for v in f.verts]
     for t in range(1, len(vs_) - 1): v6 += (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o))
-  vol_ = abs(v6) / 6; area_ = sum(f.calc_area() for f in comp)
+  vol_ = abs(v6) / 6; area_ = sum(f.calc_area() for f in comp); kg0_ = sum(kg.values())
   if sum(1 for f in comp if f.material_index in glass_idx) > len(comp) / 2:
     kg['glass'] += vol_ * RHO_G if closed else area_ / 2 * F.get('glass_t', 0.012) * RHO_G; parts_n['glass'] += 1; glass_area += area_ / 2
   elif SHELL and area_ > 4.0 and (not closed or vol_ / max(area_, 1e-6) < F.get('skin_ratio', 0.05) or vol_ > F.get('envelope_min_m3', 1e9)):   # envelopes (a lift hull) weigh by skin area too   # thin big skin: weigh by area (panels + frames)
@@ -54,6 +54,7 @@ for f0 in bm.faces:
     kg['ground'] += vol_ * RHO_GR; parts_n['ground'] += 1
   elif closed: kg['parts'] += vol_ * RHO_P * F.get('solid_share', 1.0); parts_n['parts'] += 1   # solid_share: hollow sections/extrusions/honeycomb modelled solid
   else: parts_n['open'] += 1
+  comps.append((min(v.co.z for f in comp for v in f.verts), sum(kg.values()) - kg0_))   # (lowest point, kg): which body a part belongs to
 bm.free()
 extra = sum(x['kg'] for x in F.get('extra_kg', []))
 mass = sum(kg.values()) + extra
@@ -210,6 +211,71 @@ elif form == 'mooringmast':
                'leg': {'d_m': d_, 't_m': t_, 'axial_kN': round(N_ / 1000, 1), 'stress_MPa': round(sig / 1e6, 1), 'buckling_margin': round(bf, 1)},
                'head_sway_mm': round(sway * 1000, 1), 'sway_limit_mm': round(zp / 200 * 1000, 1), 'overturning_safety': round(ot, 2),
                'platform_rail_m': round(rail_h, 3), 'rung_gaps_m': rung})
+elif form == 'liftcell':
+  # ---- one vacuum cell in its ground cradle. Lift mineral: lift = ISA air density x the cell volume as DRAWN (the closed
+  # envelope); the cell is every part from the cradle top up (skin by area at the mineral's areal mass + valve, plate),
+  # the cradle every part below. The cell must float (lift >= cell + 5 %); the parked spare must not: cradle + straps
+  # hold its net pull down 1.5 times over. Wall vs air pressure: a vacuum cell carries the full outside pressure
+  # (needs_research: no known material does at this areal mass), recorded with the numbers.
+  alt = F.get('altitude_m', 2000); rho_a = isa_rho(alt); sc_ = size[2] / F['bbox_m'][2]
+  R_, h_ = F['cell_r'] * sc_, F['cell_h'] * sc_; zc_ = F.get('cradle_h', 0.155) * sc_
+  V_r = 3 * math.sqrt(3) / 2 * R_ * R_ * h_ * 0.995   # hexagonal prism, less the softened edges
+  V_ = drawn_volume(V_r, 'cell', max(env_v) if env_v else 0.0)
+  cell_kg = sum(k_ for z_, k_ in comps if z_ >= lo.z + zc_ - 0.01); cradle_kg = sum(k_ for z_, k_ in comps if z_ < lo.z + zc_ - 0.01) + extra
+  lift = hw_rules.vacuum_lift_kg(rho_a, V_, 1.0); net = lift - cell_kg
+  if cell_kg <= 0: issues.append('no cell found above the cradle')
+  if net < 0.05 * cell_kg: issues.append('cell lifts %.2f kg at %d m but weighs %.2f kg: under 5 %% spare, it would not float' % (lift, alt, cell_kg))
+  # parked at ground level the cell pulls harder (denser air): the cradle is judged there
+  pull0 = hw_rules.vacuum_lift_kg(isa_rho(0), V_, 1.0) - cell_kg
+  if cradle_kg < 1.5 * max(pull0, 0): issues.append('cradle %.1f kg holds a %.1f kg net pull at sea level with less than 1.5 x margin: the spare would drift off' % (cradle_kg, pull0))
+  p_out = 101325.0 * (1 - 2.25577e-5 * alt) ** 5.25588
+  func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'cell_volume_m3': round(V_, 3), 'cell_volume_reckoned_m3': round(V_r, 3),
+               'lift_kg': round(lift, 2), 'cell_kg': round(cell_kg, 2), 'net_lift_kg': round(net, 2), 'cradle_kg': round(cradle_kg, 1), 'pull_at_sea_level_kg': round(pull0, 2),
+               'wall_pressure_kPa': round(p_out / 1000, 1), 'lift_mineral': 'Veyra lift mineral vacuum cell (real_basis needs_research: wall holds %.0f kPa at %.2f kg/m2)' % (p_out / 1000, F.get('shell_kg_m2', 0))})
+elif form == 'ropetower':
+  # ---- rope tower. The design case is the Unmaking: a lift hull's cells fail and the track ropes CATCH its cabin at
+  # midspan (cabin mass + payload, spec catch_kg, tied to the built cabin by cross_check.py). Per rope: T = (W L / 4 f) / n
+  # + w L^2 / 8 f, safety vs minimum breaking force >= 3.5 (track ropes, EN 12927 asks >= 3.15). Locked-coil rope
+  # 0.0058 kg/m per mm^2 of d^2. The tower: catch load down the column, wind on ropes + cabin + column, base bending,
+  # Euler buckling of a cantilever (K = 2), sway <= H/200, holding-down bolts and piles at 1.5 x. The column diameter is
+  # MEASURED (rays at mid height) and must match the spec it is judged on; ring rail and ladder rungs are probed.
+  E_s = 210e9; fy = 355e6; H = size[2]; D0, D1, t_ = F['col_d0'], F['col_d1'], F['col_t']; zf = 0.8; zt = F['tower_h'] - 1.0
+  zm = zf + (zt - zf) / 2; h_ = ray((D0 + 3.0, 0.0, zm), (-1, 0, 0), D0 + 6.0); Dm = 2 * h_[0].x if h_ else 0.0
+  if abs(Dm / ((D0 + D1) / 2) - 1) > 0.05: issues.append('column %.2f m across at mid height, spec %.2f m (> 5 %%)' % (Dm, (D0 + D1) / 2))
+  n_ = F.get('ropes', 2); d_ = F['rope_d_mm']; L = F['span_m']; f_ = F['sag'] * L; Wc = F['catch_kg'] * G0
+  w_ = 0.0058 * d_ * d_ * G0; T_ = Wc * L / (4 * f_) / n_ + w_ * L * L / (8 * f_); MBF = F['rope_k'] * d_ * d_ * 1000; SF = MBF / T_
+  if SF < 3.5: issues.append('track rope safety %.2f < 3.5 when it catches a %.0f kg cabin (T %.0f kN, MBF %.0f kN)' % (SF, F['catch_kg'], T_ / 1000, MBF / 1000))
+  th = math.atan(4 * f_ / L); V_ = 2 * n_ * T_ * math.sin(th) + (sum(kg.values()) - kg['ground']) * G0
+  rho = isa_rho(F.get('altitude_m', 0)); v = F.get('gust_ms', 25.0); q_ = 0.5 * rho * v * v
+  P_r = q_ * 1.2 * (d_ / 1000 * L * n_ + F.get('cabin_side_m2', 29.0) / 2); P_c = q_ * 0.7 * (D0 + D1) / 2 * (zt - zf)
+  zs_ = zt + 0.95; M_ = P_r * (zs_ - zf) + P_c * (zt - zf) / 2
+  I0 = math.pi / 64 * (D0 ** 4 - (D0 - 2 * t_) ** 4); A0 = math.pi / 4 * (D0 ** 2 - (D0 - 2 * t_) ** 2)
+  Dmid = (D0 + D1) / 2; Im = math.pi / 64 * (Dmid ** 4 - (Dmid - 2 * t_) ** 4)
+  sig = M_ * D0 / 2 / I0 + V_ / A0; sway = P_r * (zs_ - zf) ** 3 / (3 * E_s * Im); Pcr = math.pi ** 2 * E_s * Im / (2 * (zt - zf)) ** 2
+  if D0 / t_ > 90: issues.append('column D/t %.0f > 90: the tube wall would buckle locally (EN 1993-1-1 class 3 limit for S355)' % (D0 / t_))
+  if sig > fy / 1.5: issues.append('column base stress %.0f MPa > %.0f MPa (S355 / 1.5)' % (sig / 1e6, fy / 1.5 / 1e6))
+  if Pcr < 3 * V_: issues.append('column buckling margin %.1f < 3 under the catch load' % (Pcr / V_))
+  if sway > (zs_ - zf) / 200: issues.append('head sway %.0f mm > height/200 (%.0f mm)' % (sway * 1000, (zs_ - zf) / 200 * 1000))
+  # holding down: bolts on the base-plate circle, piles under the pad corners (the pad's own weight counts)
+  anc = F.get('anchor') or {}; nb = anc.get('bolts', 12); rb = D0 / 2 + 0.15; W_all = sum(kg.values()) * G0
+  Tb = max(0.0, M_ / (nb * rb / 2) - (V_ - 2 * n_ * T_ * math.sin(th)) / nb)
+  Rb = 0.9 * anc.get('bolt_fub_MPa', 0) * (hw_rules.bolt_as_mm2(anc['bolt_d_mm']) if anc.get('bolt_d_mm') in hw_rules.BOLT_PITCH else 0) / 1.25
+  if 1.5 * Tb > Rb: issues.append('holding-down bolt holds %.0f kN < 1.5 x %.0f kN' % (Rb / 1000, Tb / 1000))
+  pw = F['pad_w']; up_ = max(0.0, M_ / (0.8 * pw) / 2 - W_all / 4)
+  Rp = math.pi * anc.get('pile_d_m', 0) * anc.get('pile_l_m', 0) * anc.get('pile_qs_kPa', 0) / 2 * 1000
+  if 1.5 * up_ > Rp: issues.append('pile pull-out %.0f kN < 1.5 x uplift %.0f kN per pile' % (Rp / 1000, up_ / 1000))
+  Ro = D1 / 2 + 1.1; zr = zt - 0.05; a_ = 2 * math.pi * 4.5 / 16
+  rh_ = ray(((Ro - 0.04) * math.cos(a_), (Ro - 0.04) * math.sin(a_), zr + 2.0), (0, 0, -1), 3.0); rail_h = (rh_[0].z - zr) if rh_ else 0
+  if rail_h < 1.08: issues.append('maintenance ring rail %.2f m < 1.10 m' % rail_h)
+  def lxz(z): return -(D0 / 2 + (D1 / 2 - D0 / 2) * (z - zf) / (zt - zf)) - 0.25
+  rung = []
+  for k_ in range(6):
+    z_ = zf + 0.3 * (k_ + 1) + 0.15; hh = ray((lxz(z_), 0.0, z_), (0, 0, -1), 0.3); rung.append(round(z_ - hh[0].z, 3) if hh else None)
+  if any(r_ is None or r_ > 0.33 for r_ in rung): issues.append('ladder rungs not every 0.3 m (%s)' % rung)
+  func.update({'how': 'stands', 'height_m': round(H, 2), 'column_d_mid_m': round(Dm, 3), 'rope': {'n': n_, 'd_mm': d_, 'mbf_kN': round(MBF / 1000), 'catch_T_kN': round(T_ / 1000, 1), 'safety': round(SF, 2)},
+               'catch_kg': F['catch_kg'], 'span_m': L, 'sag_m': round(f_, 1), 'axial_kN': round(V_ / 1000, 1), 'wind_kN': round((P_r + P_c) / 1000, 1), 'base_moment_kNm': round(M_ / 1000),
+               'base_stress_MPa': round(sig / 1e6, 1), 'buckling_margin': round(Pcr / V_, 1), 'head_sway_mm': round(sway * 1000, 1), 'bolt_kN': round(Tb / 1000, 1), 'bolt_capacity_kN': round(Rb / 1000),
+               'pile_uplift_kN': round(up_ / 1000, 1), 'pile_capacity_kN': round(Rp / 1000), 'ring_rail_m': round(rail_h, 3), 'rung_gaps_m': rung})
 elif form == 'skyplaza':
   # ---- pocket plaza: the keel's vacuum cells must carry the deck, its fittings and a crowd. Keel = paraboloid
   # r(z) = Rk sqrt(z/D): volume pi Rk^2 D / 2 (scaled to the built size).

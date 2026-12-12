@@ -1,0 +1,85 @@
+{
+ "id": "hw_rope_tower",
+ "name": "Highward sky-tram rope tower",
+ "size": 28.0,
+ "tris": 60000,
+ "prompt": "original design tubular steel aerial tramway tower: one tapered grey painted steel column on a concrete pad, box crossarm with two rope saddles and track ropes, grated maintenance ring with handrails, caged ladder, daylight on open ground",
+ "avoid": [
+  "logo",
+  "brand",
+  "text",
+  "cartoon",
+  "toy",
+  "electricity pylon"
+ ],
+ "photo": {
+  "query": "aerial tramway tower | cable car tower | aerial tramway support",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "backplate": "dry_hay_field",
+  "side_on": 30,
+  "cam_elev": 12,
+  "material_query": "painted steel"
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "rope_tower",
+  "name": "rope tower"
+ },
+ "fit": {
+  "form": "ropetower",
+  "forms": "highward",
+  "item_type": "rope_tower",
+  "tower_h": 28.0,
+  "col_d0": 1.4,
+  "col_d1": 0.9,
+  "col_t": 0.02,
+  "rope_y": 1.8,
+  "rope_d_mm": 46,
+  "rope_k": 1.05,
+  "ropes": 2,
+  "span_m": 350.0,
+  "sag": 0.08,
+  "catch_kg": 11000.0,
+  "cabin_side_m2": 29.0,
+  "gust_ms": 25.0,
+  "altitude_m": 0,
+  "pad_w": 4.5,
+  "anchor": {
+   "bolts": 12,
+   "bolt_d_mm": 36,
+   "bolt_fub_MPa": 800,
+   "pile_d_m": 0.9,
+   "pile_l_m": 10.0,
+   "pile_qs_kPa": 60
+  },
+  "bbox_m": [
+   12.0,
+   4.8,
+   28.0
+  ],
+  "paint": [
+   0.32,
+   0.33,
+   0.33
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.3,
+  "shape_bar": "real",
+  "density": 7850,
+  "solid_share": 0.08,
+  "ground_density": 2400,
+  "mass_kg": 60000.0,
+  "tol": {
+   "size": 0.08,
+   "mass": 0.6
+  },
+  "features_required": [
+   "saddle_port",
+   "saddle_starboard",
+   "ladder",
+   "obstruction_light"
+  ],
+  "contents": []
+ }
+}

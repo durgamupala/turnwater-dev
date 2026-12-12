@@ -1,0 +1,88 @@
+{
+ "id": "forest_flats-fite",
+ "era": "I",
+ "place": "forest_flats",
+ "name": "fite",
+ "for": "sound_dB",
+ "mount": "ground",
+ "gaps_closed": {
+  "reach": 0.075
+ },
+ "parts": [
+  {
+   "id": "P1_floor",
+   "material": "bone",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.038400000000000004,
+    "h": 0.0163
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.00815
+   ],
+   "role": "floor"
+  },
+  {
+   "id": "P1",
+   "material": "bone",
+   "shape": {
+    "kind": "tube",
+    "r_in": 0.0379,
+    "r_out": 0.0542,
+    "h": 0.1273
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.06365
+   ],
+   "role": "vessel",
+   "engine_mass_kg": 0.989
+  }
+ ],
+ "joints": [
+  {
+   "id": "P1_floor_J",
+   "kind": "fused",
+   "a": "P1",
+   "b": "P1_floor",
+   "at": [
+    0.0379,
+    0.0,
+    0.00815
+   ],
+   "layout": "made in one piece"
+  }
+ ],
+ "nets": [
+  {
+   "kind": "sound",
+   "path": [
+    "P1"
+   ],
+   "id": "sound"
+  }
+ ],
+ "moves": [],
+ "logic": null,
+ "claims": {
+  "holds_L": 0.5
+ },
+ "uses": [
+  {
+   "use": "blow"
+  },
+  {
+   "use": "pour"
+  },
+  {
+   "use": "store"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[forest_flats].works[fite].theory",
+ "engine_mass_kg": 0.99,
+ "source": "world.json"
+}

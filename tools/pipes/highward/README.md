@@ -79,6 +79,9 @@ terrazzo_tiles, concrete_panels, anti_slip_concrete, rubber_tiles (`materials.js
 | hw_sky_skiff | eVTOL / ducted-fan aircraft | momentum-theory hover power, disk loading <= 1500 N/m2, hover >= 20 min (25.6) |
 | hw_mooring_mast | airship mooring mast | hull broadside gust pull (142 kN at 25 m/s), leg stress/buckling, head sway <= H/200 (30 mm), rail, rungs every 0.3 m |
 
+| hw_lift_cell | strapped crate / module on a cradle | one vacuum cell: lift 6.95 kg at 2,000 m vs cell 6.0 kg (16 % spare); cradle 67 kg vs a 2.5 kg pull at sea level (>= 1.5x); wall holds 79.5 kPa (needs_research) |
+| hw_rope_tower | aerial tramway tower | track ropes catch the 11 t cabin at midspan if its hull fails (rope safety 9.5 >= 3.5); column measured, base stress, buckling, sway <= H/200, bolts + piles 1.5x; ring rail, rungs |
+
 Shots: bridges and other spans set `photo.gap` (prop_shot GAP): the span is photographed between real scanned cliffs.
 
 ## Rule checks and their tests (duet/highward-rule-faults, 12 Dec)

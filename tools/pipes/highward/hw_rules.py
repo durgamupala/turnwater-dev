@@ -31,6 +31,8 @@ REAL_LIMITS = {
   'cd0': (0.025, float('inf'), 'a flex wing with a prone pilot, harness and control bar has a zero-lift drag of 0.03-0.05'),
   'gsm': (35.0, 300.0, 'paper is 35-300 g/m2 (heavier is card)'),
   'crowd_kpa': (5.0, float('inf'), 'a public footbridge is designed for a 5 kPa crowd (EN 1991-1-1 C5, Setra)'),
+  'rope_k': (0.0, 1.15, 'full locked-coil track rope breaks at about 1.0-1.1 kN per mm^2 of diameter squared'),
+  'sag': (0.02, 0.2, 'a loaded track-rope span sags 2-20 % of its length'),
 }
 
 # ISO 261 coarse pitch (mm) per bolt diameter; tensile stress area As = pi/4 (d - 0.9382 p)^2 (ISO 898-1)
@@ -57,7 +59,7 @@ def limit_issues(F):
   return out
 
 # where each form reads the height it is judged at (physics.py), and its default
-FLIES = {'lifthull': ('engine', 2000), 'skytram': ('engine', 2000), 'skyplaza': ('fit', 2000), 'skyskiff': ('fit', 2000), 'hangglider': ('fit', 2000)}
+FLIES = {'lifthull': ('engine', 2000), 'skytram': ('engine', 2000), 'skyplaza': ('fit', 2000), 'skyskiff': ('fit', 2000), 'hangglider': ('fit', 2000), 'liftcell': ('fit', 2000)}
 
 def altitude_m(F, E):
   src, dflt = FLIES.get(F.get('form'), (None, None))

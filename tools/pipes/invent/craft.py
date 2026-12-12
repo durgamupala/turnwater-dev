@@ -9,14 +9,10 @@ a = sys.argv[sys.argv.index('--') + 1:]; it = json.load(open(a[0])); TEX = a[1];
 SEED = int(a[3]) if len(a) > 3 else 1; RES = int(a[4]) if len(a) > 4 else 2048
 F = it['fit']; E = it['engine']; rnd = random.Random(SEED)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
-try:
-  pr = bpy.context.preferences.addons['cycles'].preferences
-  for t in ('OPTIX', 'CUDA'):
-    try: pr.compute_device_type = t; pr.get_devices(); break
-    except Exception: pass
-  for dv in pr.devices: dv.use = True
-  sc.cycles.device = 'GPU'
-except Exception: pass
+try:   # real GPU or an honest CPU (12 Dec: the old loop enabled only the CPU when no OPTIX device listed): qa/cycles_gpu.py
+  import os as _o, sys as _s; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), '..', 'qa')); _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+  from cycles_gpu import use_gpu; use_gpu(sc)
+except Exception as _e: print('CYCLES_DEVICE_ERR', repr(_e)[:80])
 sc.cycles.samples = 16
 
 TEX2K = os.path.normpath(os.path.join(TEX, '..', '..', '..', 'assets', 'pbr_2k'))   # 2k scans for baking (not shipped)
@@ -478,9 +474,10 @@ def tower():
   else: build(d)
 
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
-if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
+if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
-  if MOVERS: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # 60 fps motion check while the moving parts are still apart
+  if os.environ.get('CRAFT_PLANT'): exec(open(os.environ['CRAFT_PLANT']).read())   # planted-fault tests (vehicles/tests/plant.py): break the built vehicle on purpose, then the checks below must catch it
+  if MOVERS or USE: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # 60 fps motion check while the moving parts are still apart (+ seats, see seats.py)
 elif F.get('forms') == 'highward':   # Highward sky-city (highward/forms.py) reuses the vehicle part helpers, not their dispatch
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; _vs = open(VEH).read(); exec(_vs[:_vs.rfind("\n{'travois'")])
   exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'forms.py')).read())
@@ -579,7 +576,11 @@ else:
 # opening panels (vehicles/forms.py mover kind 'door': doors, tailgate, bonnet) are baked with everything else into the
 # one atlas, but every face remembers its panel (face attribute tw_mv) and is split back out into its own node after
 # the bake, so the panel can swing in the game (owner via coordinator 11 Dec 22:19)
-DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_['kind'] == 'door']
+# wheels and steered parts (fork, bars) are split out the same way (12 Dec): the game rolls a wheel node about its axle
+# and steers it about its steering axis, so they can't be welded into the body (CRAFT_WHEEL_NODES=0 keeps them joined)
+_CAR = [{'name': m_['name'] + '_carried', 'kind': 'steer', 'objs': m_['carries'], 'centre': m_.get('centre'), 'steer_axis': m_.get('steer_axis'), 'steer_pivot': m_.get('steer_pivot'),
+         'suspended': m_.get('suspended', True), 'bump_dir': m_.get('bump_dir'), 'phase': m_.get('phase')} for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_.get('carries')]   # a wheel's castering fork: steers with it, own node
+DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) + _CAR if m_['kind'] == 'door' or (m_['kind'] in ('wheel', 'steer') and os.environ.get('CRAFT_WHEEL_NODES', '1') != '0' and m_.get('centre'))]
 _dmap = {id(o): k + 1 for k, m_ in enumerate(DOORS) for o in m_['objs']}
 for o in parts:
   if o.type == 'MESH':
@@ -657,7 +658,7 @@ if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) wh
   _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4) * (1 - AO_K * (1 - _np.clip(_pa, 0, 1)))
   _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
   print('CRAFT_AO', AO_K, 'mean ao %.3f' % float(_pa.mean()))
-GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship') else '0')))
+GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach') else '0')))
 if GRIME > 0:   # used machines carry road dust and grime low down and in blotches; clean CG reads as a render (realness z -6..-10)
   import numpy as _np
   saved = {}; bb_ = [ob.matrix_world @ __import__('mathutils').Vector(c) for c in ob.bound_box]; z0_ = min(c.z for c in bb_); hg_ = float(F.get('grime_h', 0.45))
@@ -842,8 +843,19 @@ if DOORS:   # split every opening panel back out of the baked mesh: own node, sa
     ob.data.update(); at_ = ob.data.attributes.get('tw_mv'); vals = [0] * len(ob.data.polygons); at_.data.foreach_get('value', vals)
   for o in bpy.context.scene.objects:
     if o.type == 'MESH' and o.data.attributes.get('tw_mv') is not None: o.data.attributes.remove(o.data.attributes['tw_mv'])
-  json.dump([{'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'door', 'pivot': [round(float(x), 5) for x in m_['pivot']], 'axis': [round(float(x), 5) for x in m_['axis']],
-              'open_deg': m_['open_deg'], 'rest': m_.get('rest', 'shut'), 'slide': [round(float(x), 5) for x in m_['slide']] if m_.get('slide') else None} for m_ in DOORS], open(OUT[:-4] + '.movers.json', 'w'), indent=1)
+  def _r5(v): return [round(float(x), 5) for x in v] if v is not None else None
+  def _mvj(m_):
+    if m_['kind'] == 'door':
+      return {'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'door', 'pivot': _r5(m_['pivot']), 'axis': _r5(m_['axis']),
+              'open_deg': m_['open_deg'], 'rest': m_.get('rest', 'shut'), 'slide': _r5(m_.get('slide'))}
+    # wheel: node origin on its centre, axis = axle; steer part (fork, bars): origin on the steering head, axis = steering axis
+    st_ = m_.get('steer_axis'); sp_ = m_.get('steer_pivot') or (m_['centre'] if st_ else None)
+    piv_ = m_['centre'] if m_['kind'] == 'wheel' else (sp_ or m_['centre'])
+    ax_ = m_['axis'] if m_['kind'] == 'wheel' else (st_ or [0, 0, 1])
+    return {'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': m_['kind'], 'pivot': _r5(piv_), 'axis': _r5(ax_), 'open_deg': None, 'rest': 'shut',
+            'R': round(float(m_.get('R', 0)), 4) if m_['kind'] == 'wheel' else None, 'steer_axis': _r5(st_), 'steer_pivot': _r5(sp_),
+            'suspended': bool(m_.get('suspended', True)), 'bump_dir': _r5(m_.get('bump_dir') or [0, 0, 1]), 'phase': m_.get('phase')}
+  json.dump([_mvj(m_) for m_ in DOORS], open(OUT[:-4] + '.movers.json', 'w'), indent=1)
   print('CRAFT_DOORS', len(DOORS), ' '.join(m_['name'] for m_ in DOORS))
 elif ob.data.attributes.get('tw_mv') is not None: ob.data.attributes.remove(ob.data.attributes['tw_mv'])
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)

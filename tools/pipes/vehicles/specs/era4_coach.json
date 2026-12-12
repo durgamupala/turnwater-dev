@@ -1,0 +1,119 @@
+{
+ "id": "era4_coach",
+ "era": "IV",
+ "name": "closed road coach",
+ "size": 6.3,
+ "tris": 90000,
+ "prompt": "an original closed horse-drawn road coach from the gearwork age, no badges, no crest, no lettering: deep claret varnished panelled cabin with glass in the doors and quarter lights, black ironwork, ochre-painted spoked wooden wheels with iron tyres, large rear wheels, a driver's box seat over the front boot, brass coach lamps, a roof rail, a rear luggage boot, the draught pole resting on the ground, parked on a cobbled yard, used and lightly dusty",
+ "avoid": [
+  "logo",
+  "crest",
+  "lettering",
+  "a stagecoach of the American west",
+  "a royal state coach",
+  "gold leaf",
+  "horses",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "horse drawn carriage coach",
+  "control_query": "carriage",
+  "control_scan": "wooden_ladder",
+  "backplate": "derelict_highway_midday",
+  "side_on": 25
+ },
+ "fit": {
+  "form": "coach",
+  "item_type": "coach",
+  "bbox_m": [
+   6.3,
+   1.78,
+   2.62
+  ],
+  "wheel_r": 0.72,
+  "wheel_r_front": 0.52,
+  "track_m": 1.6,
+  "track_front_m": 1.5,
+  "rear_axle_x": -1.9,
+  "front_axle_x": 1.1,
+  "paint": [
+   0.11,
+   0.02,
+   0.025
+  ],
+  "gear_paint": [
+   0.16,
+   0.1,
+   0.02
+  ],
+  "wood": "oak",
+  "density": 600,
+  "mass_kg": 1100.0,
+  "payload_kg": 700.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "density_note": "effective: thin panelled cabin, hollow boots and ash framing modelled as solid parts",
+  "clearance_min": 0.1,
+  "steer_deg": 24,
+  "bump_m": 0.0,
+  "steer_note": "a fifth-wheel turntable: axle, pole and wheels turn about the centre pin; lock limited by the front wheels reaching the cabin",
+  "features_required": [
+   "door_left",
+   "door_right",
+   "lamp_left",
+   "lamp_right",
+   "reins",
+   "brake_lever",
+   "whip_socket",
+   "rear_boot",
+   "front_boot"
+  ],
+  "contents": [
+   {
+    "id": "travel_trunk",
+    "kind": "tool",
+    "name": "travelling trunk",
+    "uses": [
+     "carry",
+     "open"
+    ]
+   },
+   {
+    "id": "lap_rug",
+    "kind": "tool",
+    "name": "woollen lap rug",
+    "uses": [
+     "hold",
+     "cover"
+    ]
+   },
+   {
+    "id": "hamper",
+    "kind": "food",
+    "name": "picnic hamper",
+    "uses": [
+     "open",
+     "eat"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "wheeled",
+  "name": "coach",
+  "materials": {
+   "wood": {
+    "cells": 3,
+    "density": 650
+   },
+   "iron": {
+    "cells": 1,
+    "density": 7850
+   }
+  }
+ }
+}

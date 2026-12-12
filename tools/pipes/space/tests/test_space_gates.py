@@ -25,7 +25,7 @@ import star_gates as SG  # noqa: E402
 import rocket  # noqa: E402
 
 W = 1024
-MOONS = ('small_moon', 'warm_giant_fire_moon', 'ember_sister', 'asteroid_rubble')   # pass at 1024; the others need 2048+
+MOONS = ('small_moon', 'warm_giant_fire_moon', 'ember_sister', 'asteroid_rubble', 'great_moon', 'warm_giant_ice_moon')   # pass at 1024 (great and ice moon since duet moon-crater-1024)
 GIANTS = ('giant_warm', 'giant_ringed', 'giant_ice')
 CLEAN = {}
 
@@ -124,6 +124,28 @@ class MoonGates(Gate):
     d, f = self.body('small_moon'); st = jload(f('_stats.json')); Dm = st['Dmin_km']
     st['craters'] += [c for c in st['craters'] if 2 * Dm < c[0] < 3 * Dm] * 6; jsave(f('_stats.json'), st)
     self.red(MG.run(d, 'small_moon'), 'sfd')
+
+  # sfd on the two moons that used to fail at 1024 (duet moon-crater-1024): the faults a crater stamper really makes
+  def test_sfd_size_pile(self):   # the old small-fresh-crater draw: 660 craters evenly between 1.2 and 4 x Dmin
+    d, f = self.body('great_moon'); st = jload(f('_stats.json')); Dm = st['Dmin_km']; rng = np.random.default_rng(5)
+    st['craters'] += [[float(x), 0.1, 0.2, 'simple'] for x in Dm * rng.uniform(1.2, 4, 660)]; jsave(f('_stats.json'), st)
+    self.red(MG.run(d, 'great_moon'), 'sfd')
+
+  def test_sfd_ice_moon_band_missing(self):   # a size band lost on a sparsely cratered moon (281 craters)
+    d, f = self.body('warm_giant_ice_moon'); st = jload(f('_stats.json')); Dm = st['Dmin_km']
+    st['craters'] = [c for c in st['craters'] if c[0] > 4 * Dm or c[0] < 1.6 * Dm]; jsave(f('_stats.json'), st)
+    self.red(MG.run(d, 'warm_giant_ice_moon'), 'sfd')
+
+  def test_sfd_ice_moon_too_steep(self):   # small craters doubled
+    d, f = self.body('warm_giant_ice_moon'); st = jload(f('_stats.json')); Dm = st['Dmin_km']
+    st['craters'] += [c for c in st['craters'] if c[0] < 1.5 * Dm]; jsave(f('_stats.json'), st)
+    self.red(MG.run(d, 'warm_giant_ice_moon'), 'sfd')
+
+  def test_sfd_ice_moon_too_shallow(self):   # every second small crater never stamped
+    d, f = self.body('warm_giant_ice_moon'); st = jload(f('_stats.json')); Dm = st['Dmin_km']
+    small = [i for i, c in enumerate(st['craters']) if c[0] < 2 * Dm]
+    drop = set(small[::2]); st['craters'] = [c for i, c in enumerate(st['craters']) if i not in drop]; jsave(f('_stats.json'), st)
+    self.red(MG.run(d, 'warm_giant_ice_moon'), 'sfd')
 
   # resurfaced / paterae: the volcanic moon
   def test_resurfaced_has_craters(self):
@@ -370,3 +392,48 @@ class CraftGateFaults(unittest.TestCase):
       self.assertEqual(CG.run(sp, d + '/a.json')['gates']['fits']['verdict'], 'FAIL')
       self.assertEqual(CG.run(os.path.join(here, 'specs', 'era8_orbital_station.json'), d + '/a.json')['gates']['fits']['verdict'], 'PASS')
     finally: os.remove(sp)
+
+  # relay satellite: gates re-derive the link, power and heat from the BUILT parts, so a part shrunk after design fails
+  def _sat(self, edit=None):
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    S = json.load(open(os.path.join(here, 'specs', 'era7_relay_satellite.json')))
+    if edit:
+      for p in S['fit']['assembly']['parts']: edit(p)
+    sp = os.path.join(here, 'specs', '_t_sat.json'); json.dump(S, open(sp, 'w'))
+    try:
+      sys.path.insert(0, here); import craft_gates as CG; return CG.run(sp, sp)['gates']
+    finally: os.remove(sp)
+
+  def test_satellite_clean_passes(self):
+    self.assertTrue(all(v['verdict'] == 'PASS' for k, v in self._sat().items() if not k.startswith('_')))
+
+  def test_satellite_small_wings_fail_power(self):
+    def e(p):
+      if p.get('material') == 'solar_cells': p['size'][1] *= 0.7
+    self.assertEqual(self._sat(e)['power']['verdict'], 'FAIL')
+
+  def test_satellite_small_radiators_fail_heat(self):   # e.g. a height cap on the panels
+    def e(p):
+      if p.get('material') == 'radiator_white': p['size'][2] *= 0.6
+    self.assertEqual(self._sat(e)['heat']['verdict'], 'FAIL')
+
+  def test_satellite_small_dish_fails_beam_and_power(self):   # half the dish: 4 x less gain, beam twice as wide
+    def e(p):
+      if p['id'] == 'dish': p['profile'] = [[x * 0.5, z] for x, z in p['profile']]
+    g = self._sat(e); self.assertEqual(g['beam']['verdict'], 'FAIL'); self.assertEqual(g['power']['verdict'], 'FAIL')
+
+
+class NebulaGateFaults(unittest.TestCase):
+  """nebula_gates.py on planted stats: a glow far bigger than the cluster can ionise, inverted line layers, no dust"""
+  def _st(self, **k):
+    st = {'stromgren_pc': 10.0, 'bins_rs': [i * 0.1 for i in range(25)], 'tau_median': 3.0,
+          'ha_profile': [1.0 if i < 9 else 0.02 for i in range(24)], 'o3_profile': [1.0 if i < 5 else 0.0 for i in range(24)],
+          's2_profile': [0.0 if i < 7 else (1.0 if i < 11 else 0.0) for i in range(24)]}
+    st.update(k); import tempfile; d = tempfile.mkdtemp(); json.dump(st, open(d + '/n_stats.json', 'w'))
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import nebula_gates as NG
+    return NG.run(d, 'n')['gates']
+
+  def test_clean_passes(self): self.assertTrue(all(v['verdict'] == 'PASS' for v in self._st().values()))
+  def test_glow_too_big(self): self.assertEqual(self._st(ha_profile=[1.0] * 24)['size']['verdict'], 'FAIL')
+  def test_o3_outside(self): self.assertEqual(self._st(o3_profile=[0.0] * 12 + [1.0] * 12)['layers']['verdict'], 'FAIL')
+  def test_no_dust(self): self.assertEqual(self._st(tau_median=0.1)['dust']['verdict'], 'FAIL')

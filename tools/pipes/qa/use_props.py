@@ -68,7 +68,7 @@ if PAR.sum() < 0.3 * solid.sum():
   WALL = float(__import__('os').environ.get('SHELL_WALL', '0.01'))
   rep['thin_shell'] = True; rep['surface_m2'] = round(area, 3); rep['mass_kg'] = round(area * WALL * DENS, 2); rep['solid_l'] = round(area * WALL * 1000, 2)
 gates = {}
-if USE == 'container':
+if USE in ('container', 'store'):   # store: a container that stays put (a daub grain bin, ~50 kg empty), no carry gate
   # water held: pour from above; an empty voxel drains if it can reach the grid's sides or bottom moving only down or
   # sideways. Held = empty voxels that can't drain. (An upside-down pot holds nothing; a solid lump holds nothing.)
   E = ~solid; D = np.zeros_like(solid)
