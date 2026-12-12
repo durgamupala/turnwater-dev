@@ -43,8 +43,8 @@ def main():
     r, w = os.path.join(d, 'r.glb'), os.path.join(d, 'w.glb')
     for cmd in (['resize', src, r, '--width', str(tex), '--height', str(tex)], ['webp', r, w, '--quality', '82'], ['meshopt', w, dst, '--level', 'high']):
       subprocess.run(GT + cmd, check=True, stdout=subprocess.DEVNULL)
-  bad, n, doors = check(src, dst)
-  v = {'verdict': 'PASS' if not bad and doors else 'FAIL', 'nodes_with_extras': n, 'doors_with_leaf': doors, 'problems': bad,
+  bad, n, doors = check(src, dst); had = check(src, src)[2]   # open things (stalls, stones) have no door: only a door that was there must survive
+  v = {'verdict': 'PASS' if not bad and len(doors) >= len(had) else 'FAIL', 'nodes_with_extras': n, 'doors_with_leaf': doors, 'problems': bad,
        'mb_in': round(os.path.getsize(src) / 1e6, 2), 'mb_out': round(os.path.getsize(dst) / 1e6, 2)}
   print('PACK', v['verdict'], json.dumps(v)); sys.exit(0 if v['verdict'] == 'PASS' else 1)
 

@@ -6,7 +6,10 @@
 # albedo_patches = blotch texels that clump into visible patches (qa/patches.py).
 # Gate per material: albedo_patches <= 0.5%, gloss_share <= 5% (unless the item is glazed/wet), metal_share <= 1%.
 #   blender -b -P blotch_audit.py -- OUT.json A.glb [B.glb ...]
-import re, bpy, sys, json, os
+import bpy, sys, json, os, re
+try:
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import material_words as _MW
+except Exception: _MW = None
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import patches
 A = sys.argv[sys.argv.index('--') + 1:]; OUT = A[0]; FILES = A[1:]
@@ -77,9 +80,15 @@ for f in FILES:
         r[key] = round(float((px[um] < thr).mean() if below else (px[um] > thr).mean()), 4)
       elif not sock.links:
         v = sock.default_value; r[key] = 1.0 if (v < thr if below else v > thr) else 0.0
-    # materials that ARE glossy or metal in life (window glass, door handles, gutters) are named so; everything else must be dry
-    _gl = re.search(os.environ.get('AUDIT_GLOSS_OK', r'glass|gutter|lacquer|glaz'), m.name, re.I); _mt = re.search(os.environ.get('AUDIT_METAL_OK', r'fittings_metal|steel|iron|brass'), m.name, re.I)
-    r['ok'] = r.get('albedo_patches', 0) <= patches.PATCH_MAX and (r.get('gloss_share', 0) <= 0.05 or bool(_gl)) and (r.get('metal_share', 0) <= 0.01 or bool(_mt))
+    # what the material IS (qa/material_words.json, the list low_spec/glb_audit/colour_gate use): real metal may be metal,
+    # glass/glaze/lacquer/plastic may be glossy, natural sheen (wax, oil, skin, cream) may be semi-glossy; the gloss and
+    # metal limits are for dry surfaces (wood, stone, hide, cloth) where they mean baked glare (12 Dec: chrome taps, glazed
+    # china and glass failed this audit in every household room)
+    cls = _MW.classify(m.name, 1.0 if r.get('metal_share', 0) > 0.5 else 0.0) if _MW else 'dry'
+    r['class'] = cls
+    gl_max = {'metal': 1.0, 'dielectric': 1.0, 'semi': 0.6}.get(cls, 0.05); mt_max = 1.0 if cls == 'metal' else 0.01
+    designed = bool(re.search(r'print|canvas|painting|weave|pattern|label|yarn', m.name, re.I))   # made images (labels.py designs, prints): pale areas are the design, not baked glare
+    r['ok'] = (designed or r.get('albedo_patches', 0) <= patches.PATCH_MAX) and r.get('gloss_share', 0) <= gl_max and r.get('metal_share', 0) <= mt_max
     res.append(r)
 json.dump(res, open(OUT, 'w'), indent=1)
 bad = [x for x in res if not x.get('ok', True)]
