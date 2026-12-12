@@ -15,8 +15,7 @@ A = sys.argv[sys.argv.index('--') + 1:]; G, OUT = A[0], A[1]; RES = int(A[2]) if
 ROOM = os.environ.get('ROOM', 'modern'); PLACE = os.environ.get('PLACE', 'floor'); UA = {'User-Agent': 'tidewright-pipeline'}
 CACHE = os.environ.get('SCAN_CACHE', '/tmp/scan_cache'); rnd = random.Random(int(os.environ.get('SEED', '3')))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
-# GPU for real (hukg42 0241ac0 qa/cycles_gpu.py): the old loop broke on OPTIX with no OPTIX card and rendered on CPU
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)   # logs CYCLES_DEVICE (12 Dec: the old loop fell back to CPU on the pods)
 sc.cycles.samples = int(os.environ.get('SAMPLES', '160')); sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = RES
 sc.cycles.max_bounces = 12; sc.cycles.diffuse_bounces = 5; sc.cycles.transmission_bounces = 12   # glass + liquid need ~6 transmission hops
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
@@ -118,7 +117,7 @@ if ROOM == 'hut':
   H_room = 2.2
 else:
   floor_m = scan_mat('floor oak', os.environ.get('FLOOR', 'interior_tiles' if ROOM == 'bath' else 'herringbone_parquet'), os.environ.get('FLOOR_RES', '4k'), sat=float(os.environ.get('FLOOR_SAT', '0.7')))   # hh6: chair/table/bowl failed only on image saturation z +1.6..+2.9 (orange floor)   # hh4: subject x1.4-1.7 sharper than the 2k floor beside it
-  wall_m = scan_mat('wall paint', os.environ.get('WALL', 'white_plaster_02'), tint=(0.95, 0.94, 0.92))   # painted_plaster_wall read pink-purple (hh1)
+  wall_m = scan_mat('wall paint', os.environ.get('WALL', 'white_plaster_02'), tint=tuple(float(v) for v in os.environ.get('WALL_TINT', '0.95,0.94,0.92').split(',')))   # painted_plaster_wall read pink-purple (hh1)
   # painted wall: flat emulsion colour over the plaster's relief only (hh2: the plaster scan's stains read as a grungy
   # derelict room beside real home photos, which have clean bright walls)
   _bs = wall_m.node_tree.nodes['Principled BSDF']
@@ -187,7 +186,7 @@ if ROOM == 'hut':   # era I: an ember glow low in the room's middle-left (the he
   fl = bpy.data.objects.new('hearth_glow', bpy.data.lights.new('hearth_glow', 'POINT')); sc.collection.objects.link(fl); fl.data.energy = float(os.environ.get('HEARTH_W', '25')); fl.data.color = (1.0, 0.55, 0.25); fl.data.shadow_soft_size = 0.35; fl.location = (-0.9, -1.4, 0.25)
 
 # ---- camera: a person standing (modern) or crouching (hut), three-quarter from the front
-cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = float(os.environ.get('LENS', '35'))
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = float(os.environ.get('LENS', '50'))
 c = Vector((0, 0, table_top + dims.z / 2)); az = math.radians(float(os.environ.get('VIEW_AZ', '32')))
 size = max(dims.x, dims.z, dims.y * 0.8); fov = 2 * math.atan(18 / cam.data.lens)
 dist = max(float(os.environ.get('MIN_DIST', '0')) or (0.3 if size < 0.4 else 0.6), size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', '0.42' if PLACE == 'table' else '0.72' if PLACE == 'wall' else '0.55')))   # tall things against a wall are photographed filling the frame
@@ -224,6 +223,8 @@ if float(os.environ.get('CAMERA_POST', '1')) > 0:
   awb = float(os.environ.get('AWB', '0.6'))   # camera auto white balance (partial grey world): hh3 hut shots of the REAL bowl scan were saturation z +3.1 vs photos (warm room cast)
   if awb > 0:
     m_ = a_[..., :3].reshape(-1, 3).mean(0); a_[..., :3] *= ((m_.mean() / np.maximum(m_, 1e-4)) ** awb)[None, None, :]; a_[..., :3] = np.clip(a_[..., :3], 0, 1)
+  warm = float(os.environ.get('WARM', '0.06'))   # camera 'daylight/auto' WB keeps homes a little warm; grey-world alone left walls blue-grey (hh8b)
+  if warm: a_[..., 0] *= 1 + warm; a_[..., 2] *= 1 - warm; a_[..., :3] = np.clip(a_[..., :3], 0, 1)
   a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ.get('CAMERA_POST', '1')))[::-1]
   im_.pixels[:] = a_.ravel(); im_.filepath_raw = OUT; im_.file_format = 'PNG'; im_.save()
 if os.environ.get('UPMASK') == '1':   # same mask as qa/prop_shot.py: subject up-facing (red) vs other surfaces (green)
