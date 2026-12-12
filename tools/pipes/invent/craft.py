@@ -480,9 +480,11 @@ def tower():
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
 if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
+  if MOVERS: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # 60 fps motion check while the moving parts are still apart
 elif F.get('forms') == 'highward':   # Highward sky-city (highward/forms.py) reuses the vehicle part helpers, not their dispatch
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; _vs = open(VEH).read(); exec(_vs[:_vs.rfind("\n{'travois'")])
   exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'forms.py')).read())
+  if MOVERS: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # sliding doors etc. at 60 fps, as for vehicles
 elif F['form'] == 'tower':
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; tower()
 elif F['form'] == 'carved':
@@ -574,6 +576,25 @@ else:
 # clear parts (materials flagged tw_clear: real glass) stay out of the bake: a baked atlas can't carry transmission, and
 # opaque dark 'glass' can't show a glass floor or a cabin seen through. They keep one real glass material (KHR
 # transmission + IOR in the glb) and are joined back after the bake as a second material slot.
+# opening panels (vehicles/forms.py mover kind 'door': doors, tailgate, bonnet) are baked with everything else into the
+# one atlas, but every face remembers its panel (face attribute tw_mv) and is split back out into its own node after
+# the bake, so the panel can swing in the game (owner via coordinator 11 Dec 22:19)
+DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_['kind'] == 'door']
+_dmap = {id(o): k + 1 for k, m_ in enumerate(DOORS) for o in m_['objs']}
+for o in parts:
+  if o.type == 'MESH':
+    at_ = o.data.attributes.new('tw_mv', 'INT', 'FACE'); at_.data.foreach_set('value', [_dmap.get(id(o), 0)] * len(o.data.polygons))
+if os.environ.get('CRAFT_DUMP'):   # every part's box + material before the join (debugging overlaps the gates report on the joined mesh)
+  json.dump([{'name': o.name, 'mat': o.data.materials[0].name if o.data.materials else None, 'lo': [round(min((o.matrix_world @ v.co)[k] for v in o.data.vertices), 3) for k in range(3)],
+              'hi': [round(max((o.matrix_world @ v.co)[k] for v in o.data.vertices), 3) for k in range(3)]} for o in parts if o.type == 'MESH' and len(o.data.vertices)], open(os.environ['CRAFT_DUMP'], 'w'))
+if os.environ.get('CRAFT_GAPS'):   # every part's nearest distance to any other part (finds loose / floating parts)
+  from mathutils.bvhtree import BVHTree as _GB
+  _ms = [o for o in parts if o.type == 'MESH' and len(o.data.polygons)]
+  _bv = [_GB.FromPolygons([o.matrix_world @ v.co for v in o.data.vertices], [p_.vertices[:] for p_ in o.data.polygons]) for o in _ms]
+  for i_, o in enumerate(_ms):
+    V_ = [o.matrix_world @ v.co for v in o.data.vertices][::max(1, len(o.data.vertices) // 300)]
+    g_ = min(min((b_.find_nearest(v_)[1] or 9) for v_ in V_) for j_, b_ in enumerate(_bv) if j_ != i_) if len(_ms) > 1 else 0
+    if g_ > 0.003: print('CRAFT_GAP %s %s %.3f m  z %.2f..%.2f' % (o.name, o.data.materials[0].name if o.data.materials else '', g_, min(v.z for v in V_), max(v.z for v in V_)))
 CLEAR = [o for o in parts if o.data.materials and o.data.materials[0].get('tw_clear')]
 parts[:] = [o for o in parts if o not in CLEAR]
 # kept parts (every material flagged tw_keep: real scanned plants with alpha leaf cards from assets/scatter_bl) keep their
@@ -708,6 +729,7 @@ if len(_used) > 1:
       if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
     for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
   im_id.filepath_raw = OUT[:-4] + '.matid.png'; im_id.file_format = 'PNG'; im_id.save(); print('CRAFT_MATID', len(_used), 'materials')
+  import json as _jm; _jm.dump({m.name: [round((k_ // 64 % 8) / 7, 4), round((k_ // 8 % 8) / 7, 4), round((k_ % 8) / 7, 4)] for k_, m in enumerate(_used, 1)}, open(OUT[:-4] + '.matid.json', 'w'))   # which colour is which material (crops aim by it)
 # natural wood, hide, stone and wax are never mirror-glossy: floor the baked roughness (white-patch audit, 10 Dec)
 import numpy as _np
 _r = out_imgs['rough']; _px = _np.empty(len(_r.pixels), dtype=_np.float32); _r.pixels.foreach_get(_px)
@@ -760,16 +782,34 @@ if KEEP:
   kp = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
   bpy.ops.object.select_all(action='DESELECT'); kp.select_set(True); ob.select_set(True); bpy.context.view_layer.objects.active = ob
   bpy.ops.object.join(); ob = bpy.context.object; ob.name = 'raw'; print('CRAFT_KEEP', len(KEEP), 'scanned plant parts')
+if DOORS:   # split every opening panel back out of the baked mesh: own node, same atlas material, hinge in movers.json
+  ob.data.update(); at_ = ob.data.attributes.get('tw_mv'); vals = [0] * len(ob.data.polygons)
+  if at_ is not None: at_.data.foreach_get('value', vals)
+  for k, m_ in enumerate(DOORS):
+    for p_, v_ in zip(ob.data.polygons, vals): p_.select = (v_ == k + 1)
+    if not any(v_ == k + 1 for v_ in vals): print('CRAFT_DOOR_EMPTY', m_['name']); continue
+    bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.object.mode_set(mode='OBJECT')
+    for p_, v_ in zip(ob.data.polygons, vals): p_.select = (v_ == k + 1)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
+    dn_ = [o for o in bpy.context.selected_objects if o != ob][0]; dn_.name = 'mv_' + m_['name']
+    ob.data.update(); at_ = ob.data.attributes.get('tw_mv'); vals = [0] * len(ob.data.polygons); at_.data.foreach_get('value', vals)
+  for o in bpy.context.scene.objects:
+    if o.type == 'MESH' and o.data.attributes.get('tw_mv') is not None: o.data.attributes.remove(o.data.attributes['tw_mv'])
+  json.dump([{'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'door', 'pivot': [round(float(x), 5) for x in m_['pivot']], 'axis': [round(float(x), 5) for x in m_['axis']],
+              'open_deg': m_['open_deg'], 'rest': m_.get('rest', 'shut'), 'slide': [round(float(x), 5) for x in m_['slide']] if m_.get('slide') else None} for m_ in DOORS], open(OUT[:-4] + '.movers.json', 'w'), indent=1)
+  print('CRAFT_DOORS', len(DOORS), ' '.join(m_['name'] for m_ in DOORS))
+elif ob.data.attributes.get('tw_mv') is not None: ob.data.attributes.remove(ob.data.attributes['tw_mv'])
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)
 if FEAT:
-  vs_ = [ob.matrix_world @ v.co for v in ob.data.vertices]; lo_ = [min(v[k] for v in vs_) for k in range(3)]; hi_ = [max(v[k] for v in vs_) for k in range(3)]
+  vs_ = [o_.matrix_world @ v.co for o_ in bpy.context.scene.objects if o_.type == 'MESH' for v in o_.data.vertices]; lo_ = [min(v[k] for v in vs_) for k in range(3)]; hi_ = [max(v[k] for v in vs_) for k in range(3)]
   def _fx(f):
     d = dict(f); d['frac'] = [round((f['pos'][k] - lo_[k]) / max(1e-6, hi_[k] - lo_[k]), 4) for k in range(3)]; del d['pos']
     if 'dir' in d: d['dir'] = [round(float(x), 4) for x in d['dir']]
     return d
   json.dump([_fx(f) for f in FEAT], open(OUT[:-4] + '.features.json', 'w'), indent=1); print('CRAFT_FEATURES', len(FEAT), ' '.join(f['name'] for f in FEAT))
 if USE:
-  vs_ = [ob.matrix_world @ v.co for v in ob.data.vertices]; lo_ = [min(v[k] for v in vs_) for k in range(3)]; hi_ = [max(v[k] for v in vs_) for k in range(3)]
+  vs_ = [o_.matrix_world @ v.co for o_ in bpy.context.scene.objects if o_.type == 'MESH' for v in o_.data.vertices]; lo_ = [min(v[k] for v in vs_) for k in range(3)]; hi_ = [max(v[k] for v in vs_) for k in range(3)]
   json.dump([{'kind': u[0], 'frac': [round((u[1 + k] - lo_[k]) / max(1e-6, hi_[k] - lo_[k]), 4) for k in range(3)]} for u in USE],
             open(OUT[:-4] + '.use.json', 'w'), indent=1)
 if 'ASM_REPORT' in globals(): json.dump(ASM_REPORT, open(OUT[:-4] + '.assembly.json', 'w'), indent=1)   # invention parts, fasteners, build checks

@@ -12,7 +12,12 @@
   "control_scan": "wooden_ladder",
   "materials": {
    "hide": {
-    "query": "raw leather hide texture",
+    "query": "rawhide",
+    "queries": [
+     "rawhide",
+     "leather texture",
+     "tanned hide"
+    ],
     "control_scan": "wooden_ladder",
     "control_query": "wooden ladder",
     "parts": [
@@ -20,7 +25,12 @@
     ]
    },
    "fat": {
-    "query": "beeswax surface close up",
+    "query": "beeswax block",
+    "queries": [
+     "beeswax block",
+     "beeswax candle",
+     "tallow candle"
+    ],
     "control_scan": "wooden_bowl_01",
     "control_query": "wooden bowl",
     "parts": [
@@ -28,7 +38,12 @@
     ]
    },
    "wood": {
-    "query": "weathered wood grain close up",
+    "query": "weathered wood grain",
+    "queries": [
+     "weathered wood grain",
+     "old wooden plank",
+     "wood texture"
+    ],
     "control_scan": "wooden_ladder",
     "control_query": "wooden ladder",
     "parts": [

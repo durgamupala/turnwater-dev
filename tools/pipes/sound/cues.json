@@ -402,7 +402,16 @@
     "snow",
     "stairs",
     "tile",
-    "wood"
+    "wood",
+    "carpet",
+    "trä",
+    "dirt",
+    "forest",
+    "sneak",
+    "indoor",
+    "hallway",
+    "sand",
+    "grass"
    ],
    "kind": "shot",
    "n": 8,
@@ -432,6 +441,17 @@
    "uses": [
     "walk",
     "run"
+   ],
+   "need_title": [
+    "stone",
+    "rock",
+    "concrete",
+    "pavement",
+    "cobble",
+    "asphalt",
+    "street",
+    "sidewalk",
+    "tarmac"
    ]
   },
   {
@@ -482,7 +502,9 @@
     "snow",
     "stairs",
     "van",
-    "wood"
+    "wood",
+    "sand",
+    "sticks"
    ],
    "kind": "shot",
    "n": 8,
@@ -511,6 +533,13 @@
    "uses": [
     "walk",
     "run"
+   ],
+   "need_title": [
+    "leaf",
+    "leaves",
+    "forest",
+    "autumn",
+    "fall"
    ]
   },
   {
@@ -712,12 +741,33 @@
     "ships bell",
     "ship bell",
     "ship bell rung",
-    "harbour bell"
+    "harbour bell",
+    "bronze bell struck",
+    "large bell strike"
    ],
    "not_title": [
     "train",
     "tinkling",
-    "small"
+    "small",
+    "school",
+    "hand",
+    "door",
+    "bike",
+    "bicycle",
+    "shop"
+   ],
+   "need_title": [
+    "ship",
+    "boat",
+    "harbour",
+    "harbor",
+    "brass",
+    "large",
+    "big",
+    "bronze",
+    "gbell",
+    "struck",
+    "strike"
    ]
   },
   {
@@ -744,6 +794,15 @@
    ],
    "uses": [
     "play"
+   ],
+   "not_title": [
+    "bicing",
+    "bike",
+    "bicycle",
+    "door",
+    "shop",
+    "church",
+    "wind"
    ]
   },
   {
@@ -829,6 +888,18 @@
    "not_title": [
     "alarm",
     "beep"
+   ],
+   "need_title": [
+    "bulb",
+    "bike horn",
+    "bicycle horn",
+    "rubber",
+    "squeeze",
+    "clown",
+    "toot",
+    "old horn",
+    "vintage",
+    "antique"
    ]
   },
   {
@@ -899,11 +970,18 @@
    "not_title": [
     "alarm",
     "beep"
+   ],
+   "need_title": [
+    "klaxon",
+    "ahooga",
+    "aooga",
+    "awooga",
+    "ooga"
    ]
   },
   {
    "id": "siren",
-   "kind": "shot",
+   "kind": "loop",
    "n": 2,
    "source": "synth",
    "era": "VI",
@@ -924,7 +1002,8 @@
    ],
    "uses": [
     "play"
-   ]
+   ],
+   "dur": 16
   },
   {
    "id": "cabin_chime",
@@ -941,7 +1020,8 @@
    "ref": [
     "Chime",
     "Doorbell",
-    "Ringtone"
+    "Ringtone",
+    "Bell"
    ],
    "ref_kw": [
     "chime",
@@ -964,7 +1044,18 @@
     "wind",
     "door",
     "barn",
-    "bells"
+    "bells",
+    "pottery",
+    "marimba",
+    "phone",
+    "mobile"
+   ],
+   "need_title": [
+    "chime",
+    "ding",
+    "dong",
+    "pa ",
+    "tone"
    ]
   },
   {
@@ -983,7 +1074,13 @@
    "not_title": [
     "guitar",
     "amp",
-    "car"
+    "car",
+    "microwave",
+    "open",
+    "close",
+    "disposal",
+    "sink",
+    "door"
    ],
    "ref": [
     "Mechanical_fan",
@@ -1004,6 +1101,20 @@
    "uses": [
     "open",
     "store"
+   ],
+   "need_title": [
+    "fridge",
+    "refrigerator",
+    "freezer",
+    "hum",
+    "compressor",
+    "kitchen"
+   ],
+   "commons": [
+    "refrigerator hum",
+    "fridge hum",
+    "freezer hum",
+    "refrigerator compressor"
    ]
   },
   {

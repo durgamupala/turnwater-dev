@@ -154,12 +154,14 @@ if __name__ == '__main__':
    ims = []; used = []
    NT = [w.lower() for w in s.get('not_title', [])]   # title words that mark off-subject hits (ice, temperature, map)
    ph = [(t, u) for t, u in ph if not any(w in t.lower() for w in NT)]
+   TA = [w.lower() for w in s.get('title_any', [])]    # optional: the title must name the subject (effects footprints)
+   if TA: ph = [(t, u) for t, u in ph if any(w in t.lower() for w in TA)]
    for t, u in ph:
      try: ims.append(fetch(u)); used.append(t)
      except Exception: pass
    if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
    P = emb(ims); kk = dedupe(P); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
-   kk = on_topic(P, s['query'], s.get('not', [])); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
+   kk = on_topic(P, s.get('subject') or s['query'], s.get('not', [])); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
    if len(ims) < 8: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
    c = P.mean(0)
    loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others

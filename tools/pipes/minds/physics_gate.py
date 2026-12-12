@@ -49,6 +49,11 @@ class Gate:
     tot = 0.0; mom = np.zeros(3); per = {}
     for pid, P in self.parts.items():
       m = self.mat[pid]; kg = (m['density'] or 0) * P.volume(); per[pid] = kg; tot += kg; mom += kg * P.centroid
+      cov = P.spec.get('covered')
+      if cov:   # the thread wound over a wire: a thin tube of it along the wire's length
+        cm = M.get(cov['material']); L, _ = S.length_and_area(P.kind, P.d); r = P.d['r']; t = cov.get('t_m', 0.0003)
+        if not cm['known']: self.add('stuff', False, '%s: covering %s is not in the engines' % (pid, cov['material']))
+        ck = (cm['density'] or 0) * math.pi * ((r + t) ** 2 - r ** 2) * L; per[pid] += ck; tot += ck; mom += ck * P.centroid
     for j in self.D.get('joints', []):
       f = j.get('fastener')
       if f and f.get('material') and f.get('d_m'):
@@ -249,7 +254,7 @@ class Gate:
 
   # ---------------------------------------------------------------- 4. working physics: nets
   def _linked(self, a, b, conducting=False):
-    if (a, b) in self.touch: return True
+    if (a, b) in self.touch and not (conducting and (self.parts[a].spec.get('covered') or self.parts[b].spec.get('covered'))): return True
     for j in self.D.get('joints', []):
       if {j.get('a'), j.get('b')} == {a, b} and (not conducting or j['kind'] in CONDUCTING_JOINTS): return True
     return False

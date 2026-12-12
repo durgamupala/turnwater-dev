@@ -12,15 +12,25 @@
   "control_scan": "boulder_01",
   "materials": {
    "clay": {
-    "query": "fired clay pottery surface close up",
-    "control_scan": "boulder_01",
-    "control_query": "boulder rock",
+    "query": "terracotta flower pot",
+    "queries": [
+     "terracotta flower pot",
+     "terracotta pot",
+     "clay pot"
+    ],
+    "control_scan": "planter_pot_clay",
+    "control_query": "terracotta pot",
     "parts": [
      "P1"
     ]
    },
    "bone": {
-    "query": "old bone surface close up",
+    "query": "bone tool",
+    "queries": [
+     "bone tool",
+     "animal bone",
+     "antler tool"
+    ],
     "control_scan": "boulder_01",
     "control_query": "boulder rock",
     "parts": [
@@ -28,7 +38,12 @@
     ]
    },
    "fat": {
-    "query": "beeswax surface close up",
+    "query": "beeswax block",
+    "queries": [
+     "beeswax block",
+     "beeswax candle",
+     "tallow candle"
+    ],
     "control_scan": "wooden_bowl_01",
     "control_query": "wooden bowl",
     "parts": [
@@ -36,9 +51,14 @@
     ]
    },
    "fibre": {
-    "query": "dry grass straw texture close up",
-    "control_scan": "wooden_ladder",
-    "control_query": "wooden ladder",
+    "query": "hemp rope",
+    "queries": [
+     "hemp rope",
+     "wicker basket",
+     "straw rope"
+    ],
+    "control_scan": "wicker_basket_01",
+    "control_query": "wicker basket",
     "parts": [
      "P4"
     ]

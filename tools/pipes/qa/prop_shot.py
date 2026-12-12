@@ -81,6 +81,13 @@ for k, inp, data in (('d', 'Base Color', False), ('arm', None, True), ('n', None
 g.data.materials.append(m)
 GROUNDED = bool(os.environ.get('BACKPLATE')) and not STUDIO and not os.environ.get('WATERLINE')   # owner 11 Dec: things looked placed/pasted onto the photo
 SINK = float(os.environ.get('SINK', '0.01' if GROUNDED else '0'))   # real things settle a centimetre into soil/litter; a base resting exactly on the plane reads as floating
+if GROUNDED and 'SINK' not in os.environ and os.environ.get('SETTLE', '1') == '1':   # owner 12 Dec: settle like people do
+  try:   # embed by how far THIS shape settles before it bears on its underside (qa/settle.py), never less than 1 cm
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from settle import settle as _settle; import numpy as _np_s
+    _st = _settle(_np_s.array([tuple(p) for p in pts]))
+    if _st.get('settle_m') is not None: SINK = max(SINK, _st['settle_m'] + 0.003)
+    print('SETTLE', _st.get('settle_m'), _st.get('seated_share', _st.get('seated_share_at_cap')), 'sink', round(SINK, 4))
+  except Exception as e: print('SETTLE_SKIP', repr(e)[:80])
 if SINK: g.location.z += SINK
 if os.environ.get('BACKPLATE') and not STUDIO:   # the photographed place shows through; the ground only catches shadows
   g.is_shadow_catcher = True
@@ -281,6 +288,7 @@ if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' i
   print('GROUND_PATCH', GP, 'r', round(Rp, 2), 'tile', round(tile_, 2), 'grade', [round(float(x), 2) for x in k_rgb])
 ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else ('20' if os.environ.get('BACKPLATE') else '12')))   # backplate: the HDRI was shot from ~1.6 m, so a crouched 12 deg view puts its horizon too high and the thing floats (build thread, travois 11 Dec)
 if 'CAM_ELEV' not in os.environ and os.environ.get('WATERLINE') and not STUDIO: ELEV = 32.0   # boats afloat are photographed from the bank, looking down into the hull (vehicles4: low shots read as renders)
+if 'CAM_ELEV' not in os.environ and os.environ.get('HANG') and not STUDIO: ELEV = float(os.environ.get('HANG_ELEV', '-7'))   # hanging cabins are photographed from below, against sky and hills (real aerial-tram photos)
 if 'CAM_ELEV' not in os.environ and size < 0.5 and dims.z < 0.4 * max(dims.x, dims.y): ELEV = 55.0   # small flat things (tools, blades) are photographed from above   # field: a person crouches to photograph a thing outdoors
 cam.location = c + mathutils.Vector((-math.cos(az), math.sin(az), 0)) * dist * math.cos(math.radians(ELEV)) + mathutils.Vector((0, 0, dist * math.sin(math.radians(ELEV))))
 if BUILDING:   # a person close in with a wide lens, as the reference photos are (house fills the frame, eave looming)
@@ -473,7 +481,7 @@ if os.environ.get('GAP') and not STUDIO:
       elif k_ == 'arm': s2_ = nr_.new('ShaderNodeSeparateColor'); lr_.new(t_.outputs[0], s2_.inputs[0]); lr_.new(s2_.outputs[1], br_.inputs['Roughness'])
       else: nm2_ = nr_.new('ShaderNodeNormalMap'); lr_.new(t_.outputs[0], nm2_.inputs['Color']); lr_.new(nm2_.outputs[0], br_.inputs['Normal'])
     br_.inputs['Specular IOR Level'].default_value = 0.2
-    across_ = max(24.0, 4.0 * wb_); back_ = max(40.0, 1.5 * size)
+    across_ = max(min(24.0, 2.0 * (t1_ - t0_)), 4.0 * wb_); back_ = max(40.0, 1.5 * size)
     for sgn_, edge_ in ((-1, g0_), (1, g1_)):
       b0_ = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(cd_, os.path.basename(fj_['url'])))
       cms_ = [o for o in set(bpy.data.objects) - b0_ if o.type == 'MESH']; bpy.ops.object.select_all(action='DESELECT')
@@ -483,25 +491,27 @@ if os.environ.get('GAP') and not STUDIO:
       cl_ = bpy.context.view_layer.objects.active; cl_.name = 'gap_cliff'; cl_['tw_aux'] = 1; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
       vs_ = _np.array([tuple(v.co) for v in cl_.data.vertices], _np.float32); xy_ = vs_[:, :2] - vs_[:, :2].mean(0)
       ev_ = _np.linalg.eigh(xy_.T @ xy_)[1][:, -1]; Px_ = mathutils.Vector((-float(ev_[1]), float(ev_[0]), 0))   # across the scan's long axis
-      ln_ = float((xy_ @ ev_).max() - (xy_ @ ev_).min()); ht_ = float(vs_[:, 2].max() - vs_[:, 2].min()); sc0_ = max(across_ / max(ln_, 1e-3), 14.0 / max(ht_, 1e-3))
+      ln_ = float((xy_ @ ev_).max() - (xy_ @ ev_).min()); ht_ = float(vs_[:, 2].max() - vs_[:, 2].min()); sc0_ = max(across_ / max(ln_, 1e-3), float(os.environ.get('GAP_CLIFF_H', str(max(4.0, 0.45 * (t1_ - t0_))))) / max(ht_, 1e-3))   # cliff height scales with the span (a 3 m log under a 14 m cliff read as a stick against a wall)
       sd_ = sum(p_.area * (p_.normal.x * Px_.x + p_.normal.y * Px_.y) for p_ in cl_.data.polygons if abs(p_.normal.z) < 0.5); fn_ = Px_ * (1 if sd_ >= 0 else -1)   # the steep side is its face
       cv_ = cam.location - o2_; cv_.z = 0; cv_.normalize()   # an open scan shell is invisible from behind: turn each face partly to the lens
-      want_ = (A_ * (-sgn_) * 0.6 + cv_ * 0.8).normalized(); yaw_ = math.atan2(want_.y, want_.x) - math.atan2(fn_.y, fn_.x)
+      want_ = (A_ * (-sgn_) + cv_ * float(os.environ.get('GAP_FACE_LENS', '0'))).normalized(); yaw_ = math.atan2(want_.y, want_.x) - math.atan2(fn_.y, fn_.x)
       cl_.location = (-float(vs_[:, 0].mean()), -float(vs_[:, 1].mean()), 0); bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
-      cl_.rotation_mode = 'XYZ'; cl_.rotation_euler = (0, 0, yaw_); cl_.scale = (sc0_, sc0_, sc0_)   # glTF imports come in QUATERNION mode: euler alone did nothing; bpy.context.view_layer.update(); bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+      cl_.rotation_mode = 'XYZ'; cl_.rotation_euler = (0, 0, yaw_); cl_.scale = (sc0_, sc0_, sc0_); bpy.context.view_layer.update(); bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)   # glTF imports come in QUATERNION mode: euler alone did nothing (this apply had been swallowed by the comment: lint_pipes E1)
       vs_ = _np.array([tuple(v.co) for v in cl_.data.vertices], _np.float32); ta2_ = vs_[:, 0] * A_.x + vs_[:, 1] * A_.y
-      face_ = float(ta2_.min()) if sgn_ > 0 else float(ta2_.max()); dd_ = float(ta2_.max() - ta2_.min())
+      up_ = vs_[:, 2] > float(_np.percentile(vs_[:, 2], 75))   # the face edge at the TOP (an undercut foot used to set it, so the landing hung past the rock)
+      face_ = float(ta2_[up_].min()) if sgn_ > 0 else float(ta2_[up_].max()); dd_ = float(ta2_.max() - ta2_.min())
       tw_ = ta2_ + (edge_ + sgn_ * 0.3 - face_); tb2_ = vs_[:, 0] * B_.x + vs_[:, 1] * B_.y; ld0_, ld1_ = sorted((edge_, t1_ if sgn_ > 0 else t0_))
       cb_ = 1.0 if (cv_.x * B_.x + cv_.y * B_.y) >= 0 else -1.0; inl_ = (tw_ > ld0_) & (tw_ < ld1_); sh_ = 0.0
       if inl_.sum() > 50:   # the rock must reach out in front of the landing (lens side), or the landing floats over the plate's valley
-        fz_ = inl_ & (_np.abs(tb2_) < wb_ / 2); zt_ = float(_np.percentile(vs_[fz_ if fz_.sum() > 50 else inl_, 2], 95)); nt_ = inl_ & (vs_[:, 2] > zt_ - 1.0)   # rock at the landing's level, not the cliff foot far below
-        ex_ = float((cb_ * tb2_[nt_ if nt_.sum() > 20 else inl_]).max()); sh_ = max(0.0, wb_ / 2 + float(os.environ.get('GAP_FRONT', '3')) - ex_) * cb_; tb2_ = tb2_ + sh_
+        fz_ = inl_ & (_np.abs(tb2_) < wb_ / 2); zt_ = float(_np.percentile(vs_[fz_ if fz_.sum() > 50 else inl_, 2], 95)); nt_ = inl_ & (vs_[:, 2] > zt_ - float(os.environ.get('GAP_FRONT_DZ', '0.4')))   # rock at the landing's level, not the cliff foot far below
+        ex_ = float((cb_ * tb2_[nt_ if nt_.sum() > 20 else inl_]).max()); sh_ = max(0.0, wb_ / 2 + float(os.environ.get('GAP_FRONT', str(min(3.0, max(0.3, 0.1 * (t1_ - t0_)))))) - ex_) * cb_; tb2_ = tb2_ + sh_
       print('GAP_FRONT', sgn_, 'inl', int(inl_.sum()), 'shift', round(sh_, 2), 'wb', round(wb_, 2)); fp_ = inl_ & (_np.abs(tb2_) < wb_ / 2)   # rock under the landing's footprint carries it
       top_ = float(_np.percentile(vs_[fp_, 2], float(os.environ.get('GAP_SEAT_PCT', '95')))) if fp_.sum() > 50 else float(vs_[:, 2].max())
-      top_ += float(os.environ.get('GAP_SEAT', '0.3'))   # the landing is set into the rock, not perched on its highest bump
+      top_ += float(os.environ.get('GAP_SEAT', '0.7'))   # footing 0.7 m into the rock (12 Dec: at 0.3 a crevice under the landing read as a black blot)   # the landing is set into the rock, not perched on its highest bump
       cl_.location = o2_ + A_ * (edge_ + sgn_ * 0.3 - face_) + B_ * sh_ + mathutils.Vector((0, 0, zg0_ + SINK - top_))
-      bpy.ops.mesh.primitive_plane_add(size=1); gr_ = bpy.context.object; gr_.name = 'gap_ground'; gr_['tw_aux'] = 1; gr_.scale = (back_, across_ * 0.9, 1)
-      gr_.rotation_euler.z = math.atan2(A_.y, A_.x); gr_.location = o2_ + A_ * (edge_ + sgn_ * (0.3 + dd_ * 0.55 + back_ / 2)) + mathutils.Vector((0, 0, zg0_ + SINK - 0.2)); gr_.data.materials.append(mr_)
+      if os.environ.get('GAP_BACK_GROUND') == '1':   # flat ground behind each cliff top: off by default since the scans are seated at true scale (12 Dec: it showed as a pale floating sheet)
+        bpy.ops.mesh.primitive_plane_add(size=1); gr_ = bpy.context.object; gr_.name = 'gap_ground'; gr_['tw_aux'] = 1; gr_.scale = (back_, across_ * 0.9, 1)
+        gr_.rotation_euler.z = math.atan2(A_.y, A_.x); gr_.location = o2_ + A_ * (edge_ + sgn_ * (0.3 + dd_ * 0.55 + back_ / 2)) + mathutils.Vector((0, 0, zg0_ + SINK - 0.2)); gr_.data.materials.append(mr_)
       print('GAP_CLIFF', sgn_, 'scale', round(sc0_, 2), 'depth', round(dd_, 1), 'height', round(ht_ * sc0_, 1), 'at', [round(x, 1) for x in cl_.location])
       # rubble (11 Dec): a landing cast into rock sits among loose stones and chippings, not on a clean line (paste base
       # edge 16% broken). Real scanned stones (GAP_RUBBLE_SET, default namaqualand_stones_01 = same geology as the cliff)
@@ -539,10 +549,39 @@ if os.environ.get('GAP') and not STUDIO:
             loc_ = cl_.matrix_world @ loc_
             if loc_.z < zg0_ - 2.5: continue
             src_ = rng_.choice(RUB_); st_ = src_.copy(); st_.hide_render = False; bpy.context.collection.objects.link(st_)
-            d3_ = max(src_.dimensions); sz_ = rng_.uniform(0.25, 0.7) * (1.0 if k_ % 4 else 1.5); st_.scale = (sz_ / max(d3_, 1e-3),) * 3
+            d3_ = max(src_.dimensions); sz_ = rng_.uniform(0.25, 0.7) * (1.0 if k_ % 4 else 1.5) * min(1.0, (t1_ - t0_) / 25.0); st_.scale = (sz_ / max(d3_, 1e-3),) * 3
             st_.rotation_euler = (rng_.uniform(-0.3, 0.3), rng_.uniform(-0.3, 0.3), rng_.uniform(0, 6.28)); st_.location = loc_ + mathutils.Vector((0, 0, sz_ * 0.15))
           for o in hid_: o.hide_set(False)
   print('GAP', round(g0_, 2), round(g1_, 2), 'axis', [round(A_.x, 2), round(A_.y, 2)])
+# HANG (highward 11 Dec): things that hang from a rope (aerial-tram cabins, gondolas, chair carriers) were shot standing on
+# a ground patch, which no real photo of them shows. HANG=1: the ground, its patch, contact shadow and cover go; a
+# galvanised track rope (HANG_ROPE_R, default 26 mm) runs through the top of the grip along the subject's long axis at
+# HANG_SLOPE degrees and out of frame both ways; the camera looks up from below (HANG_ELEV) so the backplate's sky and
+# hills sit behind it.
+if os.environ.get('HANG') and not STUDIO:
+  subj_ = set(o.name for o in ms); g.hide_render = True
+  for o in list(bpy.data.objects):
+    if o.type != 'MESH' or o.name in subj_ or o == g: continue
+    if o.get('tw_aux') and not (o.name.startswith('ground_patch') or o.name.startswith('contact_ao')): continue
+    bpy.data.objects.remove(o)
+  if 'GP_MIX' in globals(): del GP_MIX
+  Ph_ = _np.array([tuple(o.matrix_world @ v.co) for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 8000)]], _np.float32)
+  xyh_ = Ph_[:, :2] - Ph_[:, :2].mean(0); evh_ = _np.linalg.eigh(xyh_.T @ xyh_)[1][:, -1]; Ah_ = mathutils.Vector((float(evh_[0]), float(evh_[1]), 0)).normalized()
+  zt_ = float(Ph_[:, 2].max()); tp_ = Ph_[Ph_[:, 2] > zt_ - 0.06]; ctr_ = mathutils.Vector((float(tp_[:, 0].mean()), float(tp_[:, 1].mean()), zt_))
+  rr_ = float(os.environ.get('HANG_ROPE_R', '0.026')); sl_ = math.radians(float(os.environ.get('HANG_SLOPE', '7')))
+  dirn_ = (Ah_ * math.cos(sl_) + mathutils.Vector((0, 0, math.sin(sl_)))).normalized(); Lr_ = 400.0
+  bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=rr_, depth=Lr_, location=ctr_ + mathutils.Vector((0, 0, -float(os.environ['HANG_DROP']) if os.environ.get('HANG_DROP') else rr_ * 0.6)))   # HANG_DROP: rope centre this far below the top (sheaves riding on the rope)
+  rp_ = bpy.context.object; rp_.name = 'hang_rope'; rp_['tw_aux'] = 1
+  rp_.rotation_mode = 'QUATERNION'; rp_.rotation_quaternion = mathutils.Vector((0, 0, 1)).rotation_difference(dirn_)
+  bpy.ops.object.shade_smooth()
+  mr_ = bpy.data.materials.new('hang_rope'); mr_.use_nodes = True; nr_ = mr_.node_tree.nodes; lr_ = mr_.node_tree.links; br_ = nr_['Principled BSDF']
+  br_.inputs['Base Color'].default_value = (0.32, 0.33, 0.34, 1); br_.inputs['Metallic'].default_value = 1.0; br_.inputs['Roughness'].default_value = 0.42
+  tc_ = nr_.new('ShaderNodeTexCoord'); wv_ = nr_.new('ShaderNodeTexWave'); wv_.wave_type = 'BANDS'; wv_.bands_direction = 'DIAGONAL'; wv_.inputs['Scale'].default_value = 1.0 / max(rr_ * 3.0, 1e-3)   # lay of the strands
+  lr_.new(tc_.outputs['Object'], wv_.inputs['Vector']); bm_ = nr_.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = 0.6; lr_.new(wv_.outputs['Fac'], bm_.inputs['Height']); lr_.new(bm_.outputs['Normal'], br_.inputs['Normal'])
+  gr_ = nr_.new('ShaderNodeTexNoise'); gr_.inputs['Scale'].default_value = 3.0; mx_ = nr_.new('ShaderNodeMix'); mx_.data_type = 'RGBA'; mx_.inputs[6].default_value = (0.32, 0.33, 0.34, 1); mx_.inputs[7].default_value = (0.16, 0.15, 0.13, 1)   # grease and grime
+  lr_.new(tc_.outputs['Object'], gr_.inputs['Vector']); lr_.new(gr_.outputs['Fac'], mx_.inputs[0]); lr_.new(mx_.outputs[2], br_.inputs['Base Color'])
+  rp_.data.materials.append(mr_)
+  print('HANG rope at', [round(x, 2) for x in ctr_], 'axis', [round(Ah_.x, 2), round(Ah_.y, 2)], 'elev', ELEV)
 # Camera metering (10 Dec: field controls - real scans through this shot - read dark and flat vs real outdoor photos,
 # luma z -1.4..-2.9, contrast z -1.8..-3.3, because a fixed exposure from measured irradiance is not how a photo is
 # taken). A camera meters the frame: exposure is set so the frame's mean output luma reaches METER (0.44, the median

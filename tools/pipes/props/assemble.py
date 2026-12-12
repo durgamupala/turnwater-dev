@@ -106,6 +106,63 @@ def stick(L, r0, bark, grain, bend=0.06, seg=10, rings=None):
     for l in f.loops: l[uv].uv = (0.5 + (l.vert.co - cx).y / 0.3 + ph[3], 0.5 + (l.vert.co - cx).z / 0.3)
   me = bpy.data.meshes.new('stick'); bm.to_mesh(me); o = bpy.data.objects.new('stick', me); sc.collection.objects.link(o)
   me.materials.append(bark); me.materials.append(grain); return o
+def physics_settle(movers, statics=(), frames=160):
+  # stacked pieces (owner 12 Dec: wood/rock stacks showed gaps): lay them one by one with rigid-body physics on the
+  # ground and on what is already laid, so each rests on real contacts instead of a height-map guess (qa/stack.py
+  # checks it). Each piece starts 1 cm above the highest skin under it (fine 3 cm grid): all-at-once drops from
+  # overlapping starts made the solver throw sticks upright (12 Dec test).
+  sc_ = bpy.context.scene
+  def rb(o, kind, shape):
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    if kind == 'ACTIVE': bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='MEDIAN')   # Bullet spins a body about its origin: a stick built from its end stood up on it
+    bpy.ops.rigidbody.object_add(); r_ = o.rigid_body; r_.type = kind; r_.collision_shape = shape; r_.friction = 0.95
+    r_.collision_margin = 0.0005; r_.use_margin = True
+    if kind == 'ACTIVE':
+      d_ = o.dimensions; r_.mass = max(0.05, d_.x * d_.y * d_.z * 400); r_.linear_damping = 0.6; r_.angular_damping = 0.8
+  def unrb(o):
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.rigidbody.object_remove()
+  laid = list(statics); moved = 0
+  for o in movers:
+    bpy.context.view_layer.update()
+    P_ = [o.matrix_world @ v.co for v in o.data.vertices]; cells = {(round(p.x / 0.03), round(p.y / 0.03)) for p in P_}
+    top = 0.0
+    for q in laid:
+      for v in q.data.vertices:
+        w = q.matrix_world @ v.co
+        if (round(w.x / 0.03), round(w.y / 0.03)) in cells: top = max(top, w.z)
+    o.location.z += top + 0.01 - min(p.z for p in P_); bpy.context.view_layer.update()
+    if sc_.rigidbody_world is None: bpy.ops.rigidbody.world_add()
+    rw = sc_.rigidbody_world; rw.point_cache.frame_start = 1; rw.point_cache.frame_end = frames
+    for a_, v_ in (('substeps_per_frame', 20), ('solver_iterations', 30)):
+      if hasattr(rw, a_): setattr(rw, a_, v_)
+    bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0)); gp_ = bpy.context.object; rb(gp_, 'PASSIVE', 'BOX')
+    for q in laid: rb(q, 'PASSIVE', 'MESH' if len(q.data.vertices) <= 3000 else 'CONVEX_HULL')   # true shape for sticks and the ash bed; hulls for dense scans (MESH or decimated MESH proxies took 6-10+ min per ring)
+    rb(o, 'ACTIVE', 'CONVEX_HULL')
+    sc_.frame_set(1)
+    for f in range(1, frames + 1): sc_.frame_set(f)
+    m_ = o.matrix_world.copy()
+    for q in laid + [o, gp_]: unrb(q)
+    bpy.data.objects.remove(gp_); bpy.ops.rigidbody.world_remove(); sc_.frame_set(1)
+    o.matrix_world = m_; bpy.context.view_layer.update()
+    # solver margins leave a few mm of air under a resting piece: close it by the smallest vertical gap (rays down to
+    # the ground and to what is laid), so bark meets bark (qa/stack.py STACK_GAP 4 mm)
+    from mathutils.bvhtree import BVHTree as _BVH
+    vs_, fs_ = [], []
+    for q in laid:
+      for pl in q.data.polygons:
+        b_ = len(vs_); vs_ += [q.matrix_world @ q.data.vertices[i].co for i in pl.vertices]; fs_.append(list(range(b_, b_ + len(pl.vertices))))
+    bv_ = _BVH.FromPolygons(vs_, fs_) if fs_ else None; gap_ = 1e9
+    for v in o.data.vertices:
+      w = o.matrix_world @ v.co; g_ = w.z
+      if bv_:
+        h_ = bv_.ray_cast(w, Vector((0, 0, -1)), 0.2)
+        if h_[0] is not None: g_ = min(g_, h_[3])
+      gap_ = min(gap_, g_)
+    if 0.0005 < gap_ < 0.03: o.location.z -= gap_ - 0.0005
+    laid.append(o); moved += 1
+  bpy.ops.object.select_all(action='DESELECT')
+  print('PHYSICS_SETTLE', moved, 'laid one by one on', len(statics), 'statics')
+
 parts = []; info = {'recipe': RECIPE, 'seed': SEED, 'sources': []}
 if RECIPE == 'stone_ring':
   pool = []
@@ -149,8 +206,11 @@ if RECIPE == 'stone_ring':
   bark = weathered(pbr('bark', 'bark_brown_01')); grain = weathered(pbr('grain', 'rough_wood'), 0.5, 0.8); cb = charred(bark, 0.22); cg = charred(grain, 0.15)
   for k in range(rnd.randint(4, 6)):
     a = rnd.uniform(0, 6.28); L = rnd.uniform(0.4, 0.6); o = stick(L, rnd.uniform(0.015, 0.03), cb if rnd.random() < 0.6 else bark, cg)
-    o.rotation_euler = Euler((0, math.radians(rnd.uniform(-14, -6)), a + math.pi)); o.location = Vector((math.cos(a) * (R - 0.08), math.sin(a) * (R - 0.08), 0.04))
+    o.rotation_euler = Euler((0, math.radians(rnd.uniform(-14, -6)), a + math.pi)); o.location = Vector((math.cos(a) * (R - 0.08), math.sin(a) * (R - 0.08), 0.04 + 0.1))
     parts.append(o)
+  # owner 12 Dec (stacks showed gaps): stones and ash bed stay as laid; charcoal and sticks drop onto them with physics
+  stat_ = [o for o in parts if o.name.startswith('ash') or o.location.z < 0.01]; mov_ = [o for o in parts if o not in stat_]
+  physics_settle(mov_, stat_)
 elif RECIPE == 'branch_pile':
   bark = weathered(pbr('bark', 'bark_brown_01')); grain = weathered(pbr('grain', 'rough_wood'), 0.5, 0.8); bark2 = weathered(pbr('bark2', 'pine_bark'), 0.35, 0.8)
   axis = rnd.uniform(0, 3.14); n = rnd.randint(22, 30); hmap = {}
@@ -161,11 +221,12 @@ elif RECIPE == 'branch_pile':
     bpy.context.view_layer.update()
     # rest on what is already there: height map on a 10 cm grid along the stick
     pts = [o.matrix_world @ v.co for v in o.data.vertices]; cells = {(round(p.x / 0.1), round(p.y / 0.1)) for p in pts}
-    zmin = min(p.z for p in pts); rest = max([hmap.get(c_, 0.0) for c_ in cells] + [0.0]) * rnd.uniform(0.85, 1.0)
-    o.location.z += rest - zmin; bpy.context.view_layer.update()
+    zmin = min(p.z for p in pts); rest = max([hmap.get(c_, 0.0) for c_ in cells] + [0.0]) * rnd.uniform(0.85, 1.0) ** 0   # start clear of the others (overlapping starts make physics explode)
+    o.location.z += rest - zmin; bpy.context.view_layer.update()   # physics_settle below lays it for real
     for p in (o.matrix_world @ v.co for v in o.data.vertices):
       c_ = (round(p.x / 0.1), round(p.y / 0.1)); hmap[c_] = max(hmap.get(c_, 0.0), p.z)
     parts.append(o)
+  physics_settle(parts)
 elif RECIPE == 'woven_basket':
   # stake-and-strand wicker (willow rods): stakes follow the profile, weavers pass in front of / behind alternate stakes,
   # each row offset by one stake; coiled base; rolled rim; one bent-rod handle
@@ -338,11 +399,18 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
         dd = v.co - cen
         if dd.length < Rs: v.co = cen + dd.normalized() * Rs
     fn.data.update()
-    flint_in = soften(pbr('flintcore', 'dark_rock', '1k'), 1.0, (0.5, 0.5, 0.54))   # broken flint is near-black glass (fire3: mid-grey read as paint); flint_in.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.38
-    cortex = soften(pbr('nodulecrust', 'rock_boulder_dry', '1k'), 0.8, (0.55, 0.5, 0.42))
+    import bmesh as _bm   # fire4: per-face material on the coarse blob gave star-shaped grey patches; cut a clean edge loop
+    bm_ = _bm.new(); bm_.from_mesh(fn.data)   # just inside each break plane so the face/cortex border is one smooth line
+    for n_, d_ in cuts:
+      _bm.ops.bisect_plane(bm_, geom=bm_.verts[:] + bm_.edges[:] + bm_.faces[:], plane_co=n_ * (d_ - 0.0008), plane_no=n_)
+    bm_.to_mesh(fn.data); bm_.free(); fn.data.update()
+    # broken flint is dark grey-black and glassy (fire3: mid-grey read as paint; fire4: grey 0.5 still read as paint)
+    flint_in = soften(pbr('flintcore', 'dark_rock', '1k'), 1.0, (0.2, 0.2, 0.22))
+    flint_in.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.38
+    cortex = soften(pbr('nodulecrust', 'rock_boulder_dry', '1k'), 0.8, (0.5, 0.47, 0.4))   # fire4: cream cortex read near-white
     fn.data.materials.append(cortex); fn.data.materials.append(flint_in)
     for f in fn.data.polygons:
-      if any(f.center.dot(n_) > d_ - 0.0015 for n_, d_ in cuts): f.material_index = 1
+      if any(f.center.dot(n_) > d_ - 0.0008 for n_, d_ in cuts): f.material_index = 1
     for v in fn.data.vertices:             # pitted cortex (fine), break faces stay glassy-smooth
       if not any(v.co.dot(n_) > d_ - 0.002 for n_, d_ in cuts): v.co += v.normal * _nz.noise(v.co * 260 + Vector((SEED, 2, 3))) * 0.0012
     bpy.context.view_layer.objects.active = fn; bpy.ops.object.select_all(action='DESELECT'); fn.select_set(True)
@@ -355,7 +423,9 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
       q = _nz.noise(v.co * 180 + Vector((SEED, 5, 1))); v.co += v.normal * (round(q * 3) / 3) * 0.0028
     pym = grade(soften(pbr('pyrite', 'rusty_metal_02', '1k'), 0.9, (0.42, 0.37, 0.27)), 0.6); b_ = pym.node_tree.nodes['Principled BSDF']
     b_.inputs['Roughness'].default_value = 0.55
-    if 'Metallic' in b_.inputs and not b_.inputs['Metallic'].links: b_.inputs['Metallic'].default_value = 0.0   # weathered nodules are dull brown-brass, not mirror gold
+    if 'Metallic' in b_.inputs:   # weathered nodules are dull brown-brass, not mirror gold (glb_audit 12 Dec: the rusty_metal scan's
+      for l_ in list(b_.inputs['Metallic'].links): pym.node_tree.links.remove(l_)   # metal map was still wired in: metallic 0.97)
+      b_.inputs['Metallic'].default_value = 0.0
     py.data.materials.append(pym); uv_scale(py, 0.25)
     py.location = Vector((Lf * 0.2 + Lp * 0.5, rnd.uniform(-0.01, 0.015), 0)); drop(py, -0.002); parts.append(py)
     info['note'] = 'flint nodule with break faces + pyrite nodule, procedural; colour from rock/metal scans'

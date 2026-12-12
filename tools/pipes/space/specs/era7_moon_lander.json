@@ -3,14 +3,93 @@
  "name": "great-moon lander",
  "size": 7.42,
  "tris": 120000,
- "engine": {},
+ "engine": {
+  "need": "set people down on the great moon and bring them back up"
+ },
  "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
  "avoid": [],
  "photo": {
-  "material_query": "gold insulation foil spacecraft close up",
-  "control_query": "industrial metal tank",
-  "control_scan": "wooden_ladder",
-  "invention": true
+  "material_query": "white painted steel",
+  "control_query": "propane tank",
+  "control_scan": "propane_tank",
+  "invention": true,
+  "materials": {
+   "paint": {
+    "query": "painted metal tank",
+    "queries": [
+     "painted metal tank",
+     "white painted steel",
+     "painted metal surface"
+    ],
+    "control_scan": "propane_tank",
+    "control_query": "propane tank",
+    "parts": [
+     "cabin",
+     "dish",
+     "panel"
+    ]
+   },
+   "metal": {
+    "query": "galvanized sheet metal",
+    "queries": [
+     "galvanized sheet metal",
+     "brushed aluminium",
+     "stainless steel surface"
+    ],
+    "control_scan": "modular_airduct_rectangular_01",
+    "control_query": "air duct",
+    "parts": [
+     "descent_engine",
+     "engine_mount",
+     "bracket1",
+     "leg1",
+     "pad1",
+     "bracket2",
+     "leg2",
+     "pad2",
+     "bracket3",
+     "leg3",
+     "pad3",
+     "bracket4",
+     "leg4",
+     "pad4",
+     "hatch",
+     "porch",
+     "rail_l",
+     "rail_r",
+     "rung1",
+     "rung2",
+     "rung3",
+     "rung4",
+     "rung5",
+     "rung6",
+     "rung7",
+     "rung8",
+     "rung9",
+     "rung10",
+     "mast",
+     "rcs1",
+     "rcs2",
+     "rcs3",
+     "rcs4",
+     "panel_post"
+    ]
+   },
+   "cloth": {
+    "query": "upholstery fabric",
+    "queries": [
+     "upholstery fabric",
+     "canvas fabric texture",
+     "woven fabric"
+    ],
+    "control_scan": "Ottoman_01",
+    "control_query": "ottoman",
+    "parts": [
+     "station1",
+     "station2"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",
@@ -1923,7 +2002,8 @@
      "foot_span_m": 5.15,
      "tip_slope_deg": 45.2,
      "cabin_m3": 11.0
-    }
+    },
+    "does": "Brakes down onto the moon on its own engine, stands on folding legs, and lifts its cabin back to orbit."
    }
   }
  }
