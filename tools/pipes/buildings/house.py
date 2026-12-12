@@ -489,7 +489,7 @@ for op in P['opens']:
   f = op['floor']; z = f * H; o, c = op['orient'], op['c']; out_ = -1 if c < (D / 2 if o == 'x' else W / 2) else 1
   face = c + out_ * TE / 2; dep = K.get('balcony_depth', 1.4); bw = K.get('balcony_w', 2.6)
   a0, a1 = max(0.2, op['at'] - bw / 2), min((W if o == 'x' else D) - 0.2, op['at'] + bw / 2)
-  M.setdefault('rglz', flat('railing_glazing', (0.88, 0.92, 0.91), rough=0.03, transmission=1.0, spec=0.5))   # not 'glass': it lights no room
+  M.setdefault('rglz', flat('balcony_glazing', (0.88, 0.92, 0.91), rough=0.03, transmission=1.0, spec=0.5))   # not 'glass': it lights no room
   M.setdefault('rail', flat('railing_steel_painted', tuple(K.get('rail_rgb', (0.16, 0.17, 0.18))), rough=0.45, metal=0.8))
   def BB(grp, p0, p1, z0_, z1_, d0, d1, mat):
     q0, q1 = sorted((face + out_ * d0, face + out_ * d1))

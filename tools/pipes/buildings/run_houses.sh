@@ -11,10 +11,15 @@ B=${BLENDER:-$W/blender/blender}; mkdir -p $R/final $R/shots $R/verdict; export 
 [ -x "$B" ] || { echo "NO_BLENDER $B (pod setup not finished?) - nothing built"; exit 3; }   # bld15 on p42 ran before setup installed Blender and reported rc=0 (12 Dec)
 $B -b --python-expr "import sys; sys.path.insert(0, '$Q'); import cycles_gpu; cycles_gpu.use_gpu()" 2>/dev/null | grep '^CYCLES_DEVICE' | tee /dev/stderr | grep -qv 'CYCLES_DEVICE CPU' || [ "${ALLOW_CPU:-0}" = 1 ] || { echo "NO_GPU: Cycles would render on CPU (12 Dec: hours at 0% GPU) - set ALLOW_CPU=1 to force"; exit 5; }
 export TEXRES=${TEXRES:-2k}
+# shared weathering layer (common/weathering.py via weather.py: wear on doors, posts, joinery, chimneys, hearths);
+# WEATHER_LAYER=0 skips it. The gates below judge the weathered glb.
+wx() { [ "${WEATHER_LAYER:-1}" = 1 ] || return 0; rm -f ${1%.glb}_wx.glb; $B -b -P $P/weather.py -- $1 ${1%.glb}_wx.glb > ${1%.glb}_wx.log 2>&1 || true
+  if grep -q '^WEATHER_DONE' ${1%.glb}_wx.log && [ -s ${1%.glb}_wx.glb ]; then mv ${1%.glb}_wx.glb $1; mv ${1%.glb}_wx.glb.weather.json ${1%.glb}.weather.json 2>/dev/null || true; grep '^WEATHER_DONE' ${1%.glb}_wx.log | cut -c1-160; else echo "WEATHER FAIL $1 (unweathered glb kept)"; fi; }
 for id in $IDS; do for s in $(seq 1 $N); do
   g=$R/${id}_$s.glb
   $B -b -P $P/house.py -- $P/buildings.json $id $g $R/tex $s > $R/${id}_$s.log 2>&1 || { echo "HOUSE FAIL $id $s"; tail -3 $R/${id}_$s.log; continue; }
   grep HOUSE_DONE $R/${id}_$s.log | cut -c1-200
+  wx $g
   $B -b -P $Q/building_gate.py -- $g $R/${id}_$s.gate.json $R/${id}_${s}_map > $R/${id}_${s}_gate.log 2>&1 || true
   grep '^BUILDING_GATE' $R/${id}_${s}_gate.log | sed "s/^/$id $s /" || true
   bp=${BLD_BP:-$(python3 -c "import json;print(next(b for b in json.load(open('$P/buildings.json'))['buildings'] if b['id']=='$id').get('photo',{}).get('backplate','epping_forest_01'))")}

@@ -6,8 +6,13 @@ set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1
 B=$W/blender/blender; mkdir -p $R/final $R/shots; export B BLENDER_CMD=$B
 [ -x "$B" ] || { echo "NO_BLENDER $B - nothing built"; exit 3; }
 $B -b --python-expr "import sys; sys.path.insert(0, '$Q'); import cycles_gpu; cycles_gpu.use_gpu()" 2>/dev/null | grep '^CYCLES_DEVICE' | tee /dev/stderr | grep -qv 'CYCLES_DEVICE CPU' || [ "${ALLOW_CPU:-0}" = 1 ] || { echo "NO_GPU: Cycles would render on CPU (12 Dec: hours at 0% GPU) - set ALLOW_CPU=1 to force"; exit 5; }
+# shared weathering layer (common/weathering.py via weather.py: wear on doors, posts, joinery, chimneys, hearths);
+# WEATHER_LAYER=0 skips it. The gates below judge the weathered glb.
+wx() { [ "${WEATHER_LAYER:-1}" = 1 ] || return 0; rm -f ${1%.glb}_wx.glb; $B -b -P $P/weather.py -- $1 ${1%.glb}_wx.glb > ${1%.glb}_wx.log 2>&1 || true
+  if grep -q '^WEATHER_DONE' ${1%.glb}_wx.log && [ -s ${1%.glb}_wx.glb ]; then mv ${1%.glb}_wx.glb $1; mv ${1%.glb}_wx.glb.weather.json ${1%.glb}.weather.json 2>/dev/null || true; grep '^WEATHER_DONE' ${1%.glb}_wx.log | cut -c1-160; else echo "WEATHER FAIL $1 (unweathered glb kept)"; fi; }
 for s in $(seq 1 $N); do
   $B -b -P $P/hut.py -- $R/hut_$s.glb $R/tex $s 6.$((s+3)) > $R/hut_$s.log 2>&1 || { echo "HUT FAIL $s"; continue; }
+  wx $R/hut_$s.glb
   python3 $Q/low_spec.py $R/hut_$s.glb
   $B -b -P $Q/usable.py -- $R/hut_$s.glb $R/hut_$s.usable.json $R/hut_${s}_map.png > $R/hut_${s}_usable.log 2>&1 || true
   grep '^USABLE' $R/hut_${s}_usable.log || true
@@ -20,6 +25,7 @@ for s in $(seq 1 $N); do
     if [ $k = long ]; then $B -b -P $P/longhouse.py -- $R/long_$s.glb $R/tex $s $((12 + 3 * s)) 6.$((s + 1)) > $R/long_$s.log 2>&1 || { echo "LONG FAIL $s"; continue; }
     elif [ $k = rock ]; then $B -b -P $P/rock_shelter.py -- $R/rock_$s.glb $R/tex $s $(python3 -c "print('%.1f' % (7.6 + 0.6 * $s))") > $R/rock_$s.log 2>&1 || { echo "ROCK FAIL $s"; continue; }
     else $B -b -P $P/tent.py -- $R/tent_$s.glb $R/tex $s $(python3 -c "print(2.6 + 0.4 * $s)") > $R/tent_$s.log 2>&1 || { echo "TENT FAIL $s"; continue; }; fi
+    wx $R/${k}_$s.glb
     python3 $Q/low_spec.py $R/${k}_$s.glb
     $B -b -P $Q/usable.py -- $R/${k}_$s.glb $R/${k}_$s.usable.json $R/${k}_${s}_map.png > $R/${k}_${s}_usable.log 2>&1 || true
     grep '^USABLE' $R/${k}_${s}_usable.log || true
