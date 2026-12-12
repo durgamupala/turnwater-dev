@@ -13,6 +13,7 @@
 #   era5_line_station earth-return wire line station: 4 cells in series, key, sounder, 5 km reach (engine MNA solver)
 #   era7_spark_station spark radio: dipole frequency, Paschen gap, induction-coil charge, tuned receiver, Friis reach
 #   era6_sky_cable    end mast of a strung line: sag and pull of the wires, guy ropes, mast buckling (span physics)
+#   era7_ground_station ground-current signalling: dipole through the soil, buzzer, earphone (no wire between stations)
 #   era6_crystal_vote crystal-contact logic: 2-of-3 vote solved as a circuit (pyrite contacts, wound resistors, keys, relay)
 #   python3 make_fixtures.py   (writes *.json next to this file)
 import json, math, os
@@ -745,8 +746,74 @@ def door_ring():
               uses=[{'use': 'pass', 'at': [0, -1.5, 1.0]}], claims={'door.aperture_m': round(2 * (rc - rw - ct), 3)})
 
 
+def ground_station():
+  """A ground-current station: six iron|brine|copper cells, a tapping key and a relay wired to buzz (its armature breaks
+  its own current) drive a chopped current out along a 400 m lead to a far copper plate and back through the soil into a
+  near plate; a lodestone-cored earphone across the plates hears a twin station's buzz. No wire runs between stations."""
+  d = line_station(); P, J, MV = d['parts'], d['joints'], d['moves']
+  import sys; sys.path.insert(0, os.path.dirname(HERE)); import materials as M
+  ids = {p['id'] for p in P}
+  # two more cells on the same row (line_station has four at x -0.2 .. 0.25)
+  y = 0.25; top = 0.148 + 0.0008
+  for k, x in ((4, 0.40), (5, 0.55)):
+    t = str(k)
+    P.append(part('pot_floor' + t, 'fired_clay', 'cylinder', (x, y, 0.004), r=0.06, h=0.008))
+    P.append(part('pot_wall' + t, 'fired_clay', 'tube', (x, y, 0.068), r_out=0.06, r_in=0.052, h=0.12))
+    J.append(joint('pot_seal' + t, 'glue', 'pot_wall' + t, 'pot_floor' + t, (x, y + 0.056, 0.008), material='resin'))
+    P.append(part('brine' + t, 'brine', 'cylinder', (x, y, 0.053), r=0.0515, h=0.09)); P[-1]['loose'] = True
+    P.append(part('iron' + t, 'iron', 'box', (x - 0.02, y, 0.078), x=0.004, y=0.04, z=0.14))
+    P.append(part('copper' + t, 'copper', 'box', (x + 0.02, y, 0.078), x=0.004, y=0.04, z=0.14))
+    xp = x - 0.15 + 0.02; xn = x - 0.02; tp = str(k - 1)
+    P.append(part('link' + tp, 'copper', 'rod_path', (0, 0, 0), r=0.0008, points=[[xp, y, top], [xp, y, 0.19], [xn, y, 0.19], [xn, y, top]]))
+    J.append(joint('solder_a' + tp, 'solder', 'link' + tp, 'copper' + tp, (xp, y, 0.1485), material='tin'))
+    J.append(joint('solder_b' + tp, 'solder', 'link' + tp, 'iron' + t, (xn, y, 0.1485), material='tin'))
+  # the key lead now starts at the last cell
+  wk = next(p for p in P if p['id'] == 'wire_key'); cx = 0.57
+  wk['shape']['points'] = [[cx, y, top], [cx, y, 0.23], [-0.03, y, 0.23], [-0.03, -0.05, 0.08], [-0.03, -0.05, 0.0578]]
+  next(j for j in J if j['id'] == 'solder_key_cell').update(b='copper5', at=[cx, y, 0.1485])
+  # the line becomes a 150 m lead to the far plate; the near plate grows to 0.5 m square, off to the side of the cells
+  ln = next(p for p in P if p['id'] == 'line'); ln.update(length_m=400.0); ln['id'] = 'lead_far'
+  for j in J:
+    if j['id'] == 'solder_line': j['a'] = 'lead_far'
+  ep = next(p for p in P if p['id'] == 'earth_plate'); ep['at'] = [-1.0, 0.25, 0.0015]; ep['shape'].update(x=1.2, y=1.2)
+  we = next(p for p in P if p['id'] == 'wire_earth'); we['shape']['points'] = [[-0.42, 0.25, 0.003], [-0.42, 0.25, 0.2], [-0.22, 0.25, 0.2], [-0.22, 0.25, top]]
+  next(j for j in J if j['id'] == 'solder_earth_plate')['at'] = [-0.42, 0.25, 0.003]
+  # the relay buzzes: its armature is the interrupter (the line station's sounder already moves)
+  # earphone on the board, across the lead and the earth wire
+  px, py = 0.1, 0.05
+  P.append(part('phone_floor', 'oak', 'cylinder', (px, py, 0.022), r=0.03, h=0.004))
+  J.append(joint('glue_phone_floor', 'glue', 'phone_floor', 'board', (px, py, 0.02), material='resin'))
+  P.append(part('phone_case', 'oak', 'tube', (px, py, 0.034), r_out=0.03, r_in=0.026, h=0.02))
+  J.append(joint('glue_phone_case', 'glue', 'phone_case', 'phone_floor', (px, py + 0.028, 0.024), material='resin'))
+  P.append(part('phone_core', 'lodestone', 'cylinder', (px, py, 0.03375), r=0.006, h=0.0195))
+  J.append(joint('glue_phone_core', 'glue', 'phone_core', 'phone_floor', (px, py, 0.024), material='resin'))
+  P.append(part('phone_coil', 'copper', 'coil', (px, py, 0.0315), r_coil=0.0065, r_wire=0.0001, pitch=0.00026, turns=46, layers=36))   # ~4 mm deep winding: matched to the plates
+  P[-1]['covered'] = {'material': 'bast_fibre', 't_m': 0.00003}
+  J.append(joint('glue_phone_coil', 'glue', 'phone_coil', 'phone_core', (px + 0.0062, py, 0.0315), material='resin'))
+  P.append(part('diaphragm', 'iron', 'cylinder', (px, py, 0.04415), r=0.028, h=0.0003))
+  J.append(joint('glue_diaphragm', 'glue', 'diaphragm', 'phone_case', (px, py + 0.027, 0.044), material='resin'))
+  P.append(part('wire_ph1', 'copper', 'rod_path', (0, 0, 0), r=0.0005, points=[[px, py - 0.008, 0.03], [px, py - 0.04, 0.03], [px, py - 0.04, 0.13], [0.34, py - 0.04, 0.13], [0.34, 0.0, 0.13], [0.34, 0.0, 0.0475]]))
+  J.append(joint('solder_ph1_coil', 'solder', 'wire_ph1', 'phone_coil', (px, py - 0.008, 0.03), material='tin'))
+  J.append(joint('hole_ph1', 'press', 'wire_ph1', 'phone_case', (px, py - 0.028, 0.03)))
+  J.append(joint('solder_ph1_lead', 'solder', 'wire_ph1', 'lead_far', (0.34, 0.0, 0.047), material='tin'))
+  P.append(part('wire_ph2', 'copper', 'rod_path', (0, 0, 0), r=0.0005, points=[[px + 0.008, py, 0.036], [px + 0.045, py, 0.036], [px + 0.045, py, 0.15], [-0.3, py, 0.15], [-0.3, 0.25, 0.15], [-0.3, 0.25, 0.1987]]))
+  J.append(joint('solder_ph2_coil', 'solder', 'wire_ph2', 'phone_coil', (px + 0.008, py, 0.036), material='tin'))
+  J.append(joint('hole_ph2', 'press', 'wire_ph2', 'phone_case', (px + 0.028, py, 0.036)))
+  J.append(joint('solder_ph2_earth', 'solder', 'wire_ph2', 'wire_earth', (-0.3, 0.25, 0.1992), material='tin'))
+  path = []
+  for k in range(6):
+    path += ['iron%d' % k, 'brine%d' % k, 'copper%d' % k] + (['link%d' % k] if k < 5 else [])
+  path += ['wire_key', 'key_lever', 'key_anvil', 'wire_coil', 'coil', 'lead_far', 'earth_plate', 'wire_earth']
+  cells = [{'anode': 'iron%d' % k, 'cathode': 'copper%d' % k, 'electrolyte': 'brine%d' % k} for k in range(6)]
+  net = dict(id='ground', kind='ground', path=path, cells=cells, buzzer='arm',
+             phone={'coil': 'phone_coil', 'magnet': 'phone_core', 'diaphragm': 'diaphragm', 'case': 'phone_case',
+                    'wires': [['phone_coil', 'lead_far'], ['phone_coil', 'wire_earth']]})
+  return dict(id='era7_ground_station', era='VII', name='(engine names it)', mount='ground', site={'soil_S_m': 0.01}, parts=P, joints=J, moves=MV,
+              nets=[net], uses=[{'use': 'switch', 'part': 'key_lever'}, {'use': 'listen', 'part': 'diaphragm'}], claims={'ground.reach_km': 0.68})
+
+
 if __name__ == '__main__':
-  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory, spark_station, bird_loft, crystal_vote, door_ring):
+  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory, spark_station, bird_loft, crystal_vote, door_ring, ground_station):
     d = fn()
     for p in d['parts']:   # hook-up wire is thread-covered (bare only where soldered): touching wires do not connect
       sh = p['shape']
