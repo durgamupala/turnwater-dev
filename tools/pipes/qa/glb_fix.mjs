@@ -11,7 +11,7 @@ import { ALL_EXTENSIONS, KHRMaterialsSpecular } from '@gltf-transform/extensions
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const METAL = /metal|iron|steel|bronze|copper|brass|tin\b|alu|chrome|gold|silver|zinc|lead\b|rail|alloy|wire|coin|blade|knife|nail|bolt|rivet|spring/i;
-const GLOSS = /glass|water|lacquer|paint|gloss|varnish|enamel|porcelain|glaze|china|oiled|wax|screen|lens|mirror|plastic|polish|wet|ice|eye|cornea|tooth|teeth|tear|lip|skin|leaf|metal|chrome/i;
+const GLOSS = /display|glass|water|lacquer|paint|gloss|varnish|enamel|porcelain|glaze|china|oiled|wax|screen|lens|mirror|plastic|polish|wet|ice|eye|cornea|tooth|teeth|tear|lip|skin|leaf|metal|chrome/i;
 const GLASSY = /glass|water|lacquer|gloss|glaze|china|enamel|lens|screen|mirror|eye/i;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const doc = await io.read(process.argv[2]);
