@@ -239,6 +239,19 @@ def _(d): d['moves'] = [m for m in d['moves'] if m['part'] != 'key_B']
 def _(d): pt(d, 'stud_dC')['at'][0] -= 0.01
 @case('vote board with an unbacked claim', 'era6_crystal_vote', 'FAIL', 'unbacked')
 def _(d): d['claims']['vote.thoughts_per_s'] = 50
+def _door(d): return next(n for n in d['nets'] if n['kind'] == 'door')
+@case('door ring (draft rule) passes', 'eraB_door_ring', 'PASS')
+def _(d): pass
+@case('door fed down a long thin line (0.5 ohm)', 'eraB_door_ring', 'FAIL', 'the door rule needs')
+def _(d): _door(d)['supply']['ohm'] = 0.5
+@case('door fed at 600 V', 'eraB_door_ring', 'FAIL', 'the door rule needs')
+def _(d): _door(d)['supply']['volts'] = 600.0
+@case('door held for a slow cart: winding cooks', 'eraB_door_ring', 'FAIL', 'winding heats')
+def _(d): _door(d)['crossing'] = {'length_m': 6.0, 'speed_m_s': 0.3}
+@case('door wound of iron', 'eraB_door_ring', 'FAIL', None)
+def _(d): pt(d, 'winding')['material'] = 'iron'
+@case('door claims a 3 m opening', 'eraB_door_ring', 'FAIL', 'aperture_m')
+def _(d): d['claims']['door.aperture_m'] = 3.0
 # planted faults in the World Clock's own designs (designs/engine_day60): the gate must catch each one
 @case('engine pot claims twice what it holds', 'engine_day60/dry_plain-hezu', 'FAIL', 'claims')
 def _(d): d['claims']['holds_L'] *= 2

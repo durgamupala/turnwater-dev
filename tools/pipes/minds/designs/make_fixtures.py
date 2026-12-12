@@ -724,8 +724,29 @@ def crystal_vote():
               claims={'vote.rows': 8, 'vote.emf_V': 4.68})
 
 
+def door_ring():
+  """The smallest door the one stated rule allows people to walk through:
+  a 1.8 m bore wound with 220 turns of 20 mm thread-covered copper bar in a steel band, on two granite cradles, fed at
+  1150 V from the town line. It must reach the rule's 2.0 T at both faces and hold it while a person walks through."""
+  P, J = [], []
+  zc = 1.25; rc, rw, ct, pitch, tpl, lay = 0.91, 0.01, 0.001, 0.022, 22, 10
+  ro = rc + (2 * lay - 1) * (rw + ct)
+  P.append(part('winding', 'copper', 'coil', (0, 0, zc), rot=[90, 0, 0], r_coil=rc, r_wire=rw, pitch=pitch, turns=tpl, layers=lay))
+  P[-1]['covered'] = {'material': 'bast_fibre', 't_m': ct}
+  P.append(part('band', 'steel', 'tube', (0, 0, zc), rot=[90, 0, 0], r_out=ro + 0.041, r_in=ro + 0.001, h=0.5))
+  J.append(joint('glue_band', 'glue', 'winding', 'band', (0, 0, zc - ro - 0.001), material='resin'))
+  for s in (1, -1):
+    x = 0.6 * s; zt = zc - math.sqrt((ro + 0.041) ** 2 - x ** 2)
+    P.append(part('cradle_%d' % (s + 1), 'granite', 'box', (x, 0, zt / 2), x=0.3, y=0.6, z=zt))
+    J.append(joint('seat_cradle_%d' % (s + 1), 'mortar', 'band', 'cradle_%d' % (s + 1), (x, 0, zt), material='lime_mortar'))   # bedded in mortar
+  net = dict(id='door', kind='door', coil='winding', band='band', supply={'kind': 'line', 'volts': 1150.0, 'ohm': 0.002},
+             crossing={'length_m': 2.0, 'speed_m_s': 1.5})
+  return dict(id='eraB_door_ring', era='B', name='(engine names it)', mount='ground', parts=P, joints=J, moves=[], nets=[net],
+              uses=[{'use': 'pass', 'at': [0, -1.5, 1.0]}], claims={'door.aperture_m': round(2 * (rc - rw - ct), 3)})
+
+
 if __name__ == '__main__':
-  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory, spark_station, bird_loft, crystal_vote):
+  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory, spark_station, bird_loft, crystal_vote, door_ring):
     d = fn()
     for p in d['parts']:   # hook-up wire is thread-covered (bare only where soldered): touching wires do not connect
       sh = p['shape']
