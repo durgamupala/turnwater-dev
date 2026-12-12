@@ -172,10 +172,15 @@ def skytram():
   # sliding doors: two glazed leaves per side in stainless frames, shown closed; slide apart along the skin
   for sgn in (-1, 1):
     for s_ in (-1, 1):
-      xc = s_ * (xd1 - xd0) / 4; yy = sgn * (W2 - 0.035)
+      # leaves hang OUTSIDE the skin on a top track and slide along it (exterior sliding doors, as on real cabins):
+      # set inside the opening they slid into the skin (motion_check 12 Dec: hits cabin in 59 of 61 frames)
+      yo_ = max(side_y(xq_ / 10.0, zfl + 0.03 + 2.08 * zq_ / 8.0) for xq_ in range(int((xd0 - 0.9) * 10), int((xd1 + 0.9) * 10) + 1) for zq_ in range(9))
+      xc = s_ * (xd1 - xd0) / 4; yy = sgn * (yo_ + 0.015 + 0.008); n0_ = len(parts)
       panel(V3((xc, yy, zfl + 1.07)), (0.8, 0.03, 2.08), steel, bevel=0.2)
       sheet_grid([[(xc - 0.33, yy + sgn * 0.02, zfl + 0.35), (xc - 0.33, yy + sgn * 0.02, zfl + 1.95)], [(xc + 0.33, yy + sgn * 0.02, zfl + 0.35), (xc + 0.33, yy + sgn * 0.02, zfl + 1.95)]], gl, 0.012, 'door_glass')
       feat('door_%s_%s' % ('port' if sgn > 0 else 'starboard', 'fwd' if s_ > 0 else 'aft'), 'openable', V3((xc, yy, zfl + 1.0)), hinge=[1, 0, 0], slide=[s_ * 0.8, 0, 0], does='slides open along the cabin side at the dock')
+      mover('door_%s_%s' % ('port' if sgn > 0 else 'starboard', 'fwd' if s_ > 0 else 'aft'), n0_, kind='door', pivot=(xc, yy, zfl), axis=(0, 0, 1), open_deg=0, slide=(s_ * 0.8, 0, 0))   # own node in the glb; slides at 60 fps in motion_check
+    bar(V3((xd0 - 0.95, sgn * (yo_ + 0.03), zfl + 2.17)), V3((xd1 + 0.95, sgn * (yo_ + 0.03), zfl + 2.17)), 0.02, steel, sides=10)   # top track the leaves hang from
     USE.append(('board', 0.0, sgn * (W2 + 0.4), zfl))
   # floor, belly cells, dock pads
   panel(V3((0, 0, zfl - 0.03)), (xn - xb - 1.0, W_ - 0.22, 0.06), floor, bevel=0.1)
@@ -183,10 +188,10 @@ def skytram():
   for i in range(ncx):
     for j in range(4):
       x = xb + 1.1 + (i + 0.5) * (xn - xb - 2.2) / ncx; y = (-1.5 + j) * 0.62 + (0.31 if i % 2 else 0) * 0.5
-      if abs(y) < W2 - 0.4: hex_prism(V3((x, y, zs + 0.02)), 0.31, 0.14, cell)
+      if abs(y) < W2 - 0.4: hex_prism(V3((x, y, zs + 0.1)), 0.31, 0.14, cell)   # inside the skin, under the floor (11 Dec: hung below the belly they read as loose lumps from below)
   for sx in (-1, 1):
     for sy in (-1, 1): panel(V3((sx * (L_ / 2 - 2.0), sy * (W2 - 0.55), zpad / 2 + 0.02)), (0.45, 0.35, zpad), dark, bevel=0.2)
-  feat('lift_cells', 'control', V3((0, 0, zs + 0.02)), does='lift-mineral vacuum cells under the floor: trim lift and the failsafe that holds the cabin if the hull loses lift')
+  feat('lift_cells', 'control', V3((0, 0, zs + 0.1)), does='lift-mineral vacuum cells under the floor: trim lift and the failsafe that holds the cabin if the hull loses lift')
   # benches at both ends facing in, grab poles, ceiling rail, light lines, info screens, intercom
   for sx in (-1, 1):
     xb0 = sx * (L_ / 2 - 1.55)
@@ -215,16 +220,19 @@ def skytram():
   feat('announcements', 'sound', spk - V3((0, 0, 0.015)), cue='radio', tags=['music'], does='island names and quiet music between stops')
   # roof: cover panel, hanger (two swept tubes) to the carriage, sheaves, lift-hull coupling
   panel(V3((0, 0, zr - 0.02)), (L_ - 3.4, W_ - 0.9, 0.1), roofp, bevel=0.3)
-  zc = F['bbox_m'][2] - 0.35
+  # carriage: the sheaves roll ON the guide rope (rope under the wheels, between the side plates, as on real aerial
+  # trams); prop_shot HANG runs the rope at photo.hang_drop below the top (11 Dec: the rope used to sit on the coupling)
+  zc = F['bbox_m'][2] - 0.8
   for s_ in (-1, 1):
     tube([V3((s_ * 0.9, 0, zr)), V3((s_ * 0.55, 0, (zr + zc) / 2)), V3((s_ * 0.35, 0, zc - 0.2))], 0.11, roofp, taper=0.25, seg=16, wide=1.0, tall=1.4)
   panel(V3((0, 0, zc - 0.12)), (3.2, 0.42, 0.26), roofp, bevel=0.3)
+  for sy in (-1, 1): panel(V3((0, sy * 0.24, zc + 0.3)), (3.0, 0.04, 0.9), roofp, bevel=0.3)   # side plates carry the axles
   for x_ in (-1.2, -0.4, 0.4, 1.2):
-    ring(V3((x_, 0, zc + 0.08)), 0.22, 0.05, dark, seg=40, rseg=8)
-    bar(V3((x_, -0.2, zc + 0.08)), V3((x_, 0.2, zc + 0.08)), 0.045, steel, sides=12)
-  for sy in (-1, 1): panel(V3((0, sy * 0.24, zc + 0.05)), (3.0, 0.04, 0.42), roofp, bevel=0.3)
-  hex_prism(V3((0, 0, zc + 0.3)), 0.22, 0.12, steel)
-  feat('hull_coupling', 'control', V3((0, 0, zc + 0.36)), does='couples the cabin to its lift hull; the line control can release it at the dock')
+    ring(V3((x_, 0, zc + 0.5)), 0.22, 0.05, dark, seg=40, rseg=8)
+    bar(V3((x_, -0.2, zc + 0.5)), V3((x_, 0.2, zc + 0.5)), 0.045, steel, sides=12)
+  panel(V3((0, 0, zc + 0.73)), (3.0, 0.43, 0.04), roofp, bevel=0.3)   # top cover over the sheaves
+  hex_prism(V3((0, 0, zc + 0.75)), 0.22, 0.1, steel)
+  feat('hull_coupling', 'control', V3((0, 0, zc + 0.8)), does='couples the cabin to its lift hull; the line control can release it at the dock')
   for sx in (-1, 1):   # head and marker lamps at both noses
     for sy in (-1, 1):
       lp = V3((sx * (xn - 0.12), sy * 0.55, zw0 - 0.25)); panel(lp, (0.05, 0.22, 0.08), lens, bevel=0.4)
@@ -266,7 +274,7 @@ def glassbridge():
   nb = int(span / 2.0)
   for i in range(nb + 1):   # cross beams with bolted end plates
     x = x0 + span * i / nb; cam = span / 600 * math.sin(math.pi * i / nb)
-    panel(V3((x, 0, zgt - 0.16 + cam)), (0.16, Wd - 2 * bg + 0.02, 0.3), steel, bevel=0.06)
+    panel(V3((x, 0, zgt - 0.165 + cam)), (0.16, Wd - 2 * bg + 0.02, 0.3), steel, bevel=0.06)   # top 5 mm under the landing top (flush = coplanar, renders black)
     for sy in (-1, 1): panel(V3((x, sy * (W2 - bg - 0.012), zgt - 0.16 + cam)), (0.24, 0.02, 0.36), steel, bevel=0.1)
   for i in range(nb):   # glass floor panels 2 m x deck width, on rubber pads, 8 mm joints
     xa = x0 + span * i / nb + 0.004; xb_ = x0 + span * (i + 1) / nb - 0.004; cam = span / 600 * math.sin(math.pi * (i + 0.5) / nb)
@@ -318,6 +326,18 @@ def paperglider():
     me.uv_layers.new(); log_uv(o); finish(o, paper)
   USE.append(('hold', 0.02 * s, 0.0, kh * 0.5)); USE.append(('throw', 0.02 * s, 0.0, kh * 0.5))
   feat('keel_grip', 'control', V3((0.02 * s, 0, kh * 0.5)), does='pinch the keel, throw level and it glides')
+  # at rest a dart lies on its tail crease, tipped over onto one wing tip, nose crease down: three contacts (left
+  # on the crease alone it touches the table at a point and rolls over)
+  bpy.context.view_layer.update(); W_ = lambda: [o.matrix_world @ v.co for o in parts for v in o.data.vertices]
+  P_ = W_(); tail = min(P_, key=lambda q: q.z); piv = V3((tail.x, 0, tail.z))
+  th = min(math.atan2(q.z - piv.z, q.y) for q in P_ if q.y > 0.02 * s)   # smallest roll that lands a +y point
+  Mr = Matrix.Translation(piv) @ Matrix.Rotation(-th, 4, 'X') @ Matrix.Translation(-piv)
+  for o in parts: o.matrix_world = Mr @ o.matrix_world
+  feat_xf(Mr); bpy.context.view_layer.update(); P_ = W_()
+  ph = min(math.atan2(q.z - piv.z, q.x - piv.x) for q in P_ if q.x - piv.x > 0.3 * Lp)   # then nose down about the trailing contacts
+  Mq = Matrix.Translation(piv) @ Matrix.Rotation(ph, 4, 'Y') @ Matrix.Translation(-piv)
+  for o in parts: o.matrix_world = Mq @ o.matrix_world
+  feat_xf(Mq)
 
 
 # ------------------------------------------------------------------------------------------------------------ lift hull
@@ -455,7 +475,7 @@ def skyskiff():
   for sy in (1, -1):   # rubbing strake along the sheer: a real edge where deck meets side
     tube([V3((x_, sy * (hw_(x_) + 0.01), zt_(x_) - 0.05)) for x_ in [xb + 0.05 + (Ls - 0.35) * k / 15 for k in range(16)]], 0.028, carbon, taper=0.0, seg=8, wide=1.0, tall=1.6)
   for sy in (1, -1):   # skids on struts
-    tube([V3((xb + 0.6, sy * 0.55, 0.04)), V3((0, sy * 0.6, 0.03)), V3((xn - 0.7, sy * 0.55, 0.04)), V3((xn - 0.4, sy * 0.5, 0.16))], 0.035, steel, taper=0.0, seg=10, wide=1.0, tall=1.0)
+    tube([V3((xb + 0.5 + (xn - 1.3 - xb) * q / 6, sy * 0.57, 0.035)) for q in range(7)] + [V3((xn - 0.55, sy * 0.53, 0.08)), V3((xn - 0.4, sy * 0.5, 0.18))], 0.035, steel, taper=0.0, seg=10, wide=1.0, tall=1.0)   # flat skids: the whole run rests on the pad
     for x_ in (-0.9, 0.9): bar(V3((x_, sy * 0.58, 0.05)), V3((x_, sy * 0.35, zk + 0.05)), 0.03, steel, sides=8)
   for sy in (1, -1):
     lp = V3((xn - 0.25, sy * 0.25, zt_(xn - 0.25) - 0.08)); panel(lp, (0.06, 0.16, 0.06), lens, bevel=0.4)
@@ -597,8 +617,8 @@ def skyplaza():
       USE.append(('sit', b_.x, b_.y, zd + 0.46))
     a2_ = a_ + math.pi / 4; lp = V3((R * 0.8 * math.cos(a2_), R * 0.8 * math.sin(a2_), zd)); ri_ = V3((-math.cos(a2_), -math.sin(a2_), 0))   # head on a short arm over the deck
     steel_tube(lp, lp + V3((0, 0, 3.6)), 0.055, frame, sides=12); steel_tube(lp + V3((0, 0, 3.55)), lp + ri_ * 0.6 + V3((0, 0, 3.62)), 0.03, frame, sides=8)
-    hp_ = lp + ri_ * 0.75; panel(hp_ + V3((0, 0, 3.62)), (0.5, 0.2, 0.08), frame, yaw=a2_, bevel=0.2); panel(hp_ + V3((0, 0, 3.565)), (0.42, 0.14, 0.03), lens, yaw=a2_, bevel=0.3)
-    feat('lamp_%d' % k, 'light', hp_ + V3((0, 0, 3.53)), dir=V3((0, 0, -1)), colour=[1.0, 0.92, 0.8], lumens=3000, source='led', tags=['light', 'lamp'])
+    hp_ = lp + ri_ * 0.75; panel(hp_ + V3((0, 0, 3.62)), (0.5, 0.2, 0.08), frame, yaw=a2_, bevel=0.2); panel(hp_ + V3((0, 0, 3.56)), (0.42, 0.14, 0.04), lens, yaw=a2_, bevel=0.2)
+    feat('lamp_%d' % k, 'light', hp_ + V3((0, 0, 3.5)), dir=V3((0, 0, -1)), colour=[1.0, 0.92, 0.8], lumens=3000, source='led', tags=['light', 'lamp'])
   ws = V3((R - 1.6, -gw / 2 - 1.2, zd)); steel_tube(ws, ws + V3((0, 0, 1.2)), 0.05, frame, sides=12)
   panel(ws + V3((0, 0, 1.55)), (0.08, 0.9, 0.7), frame, bevel=0.1); panel(ws + V3((-0.05, 0, 1.55)), (0.03, 0.82, 0.62), screen, bevel=0.1)
   feat('wayfinding', 'light', ws + V3((-0.08, 0, 1.55)), dir=V3((-1, 0, 0)), colour=[0.9, 0.95, 1.0], lumens=200, source='screen', tags=['screen'], does='next cabin, routes, the time')
@@ -634,10 +654,12 @@ def skydock():
   for d in doors:   # door leaves stowed open behind the fixed panes, posts either side, a light over each door
     for sg in (-1, 1):
       panel(V3((d + sg * (dw / 2 + 0.04), ys, (zp + hdr) / 2)), (0.08, 0.12, hdr - zp), steel, bevel=0.15)
-      sheet_grid([[V3((d + sg * (dw / 2 + 0.12), ys + 0.06, zp + 0.06)), V3((d + sg * (dw / 2 + 0.12), ys + 0.06, hdr - 0.05))], [V3((d + sg * (dw + 0.1), ys + 0.06, zp + 0.06)), V3((d + sg * (dw + 0.1), ys + 0.06, hdr - 0.05))]], gl, 0.02, 'door_leaf')
-    panel(V3((d, ys + 0.07, hdr + 0.1)), (0.6, 0.02, 0.06), lens, bevel=0.3)
+      n0_ = len(parts)   # leaf: its own node, stowed open, slides shut over the opening (motion_check at 60 fps)
+      sheet_grid([[V3((d + sg * (dw / 2 + 0.12), ys + 0.09, zp + 0.06)), V3((d + sg * (dw / 2 + 0.12), ys + 0.09, hdr - 0.05))], [V3((d + sg * (dw + 0.1), ys + 0.09, zp + 0.06)), V3((d + sg * (dw + 0.1), ys + 0.09, hdr - 0.05))]], gl, 0.02, 'door_leaf')
+      mover('screen_door_%d_%s' % (doors.index(d), 'r' if sg > 0 else 'l'), n0_, kind='door', pivot=(d, ys + 0.09, zp), axis=(0, 0, 1), open_deg=0, rest='open', slide=(-sg * (dw / 2 + 0.11), 0, 0))
+    panel(V3((d, ys + 0.075, hdr + 0.1)), (0.6, 0.02, 0.06), lens, bevel=0.3)   # 5 mm proud of the header face (flush = coplanar)
     feat('door_light_%d' % doors.index(d), 'light', V3((d, ys + 0.09, hdr + 0.1)), dir=V3((0, 1, -0.3)), colour=[0.4, 1.0, 0.5], lumens=120, source='led', tags=['light'], does='green when the cabin is coupled and the doors may open')
-    feat('screen_door_%d' % doors.index(d), 'openable', V3((d + dw / 2 + 0.6, ys + 0.06, zp + 1.0)), hinge='slide', does='slides open with the cabin door')
+    feat('screen_door_%d' % doors.index(d), 'openable', V3((d + dw / 2 + 0.6, ys + 0.09, zp + 1.0)), hinge='slide', does='slides open with the cabin door')
     USE.append(('board', d, ys - 0.2, zp))
   panel(V3((0, ys, hdr + 0.14)), (Lp - 0.2, 0.16, 0.28), paint, bevel=0.1)   # header
   # canopy: steel columns at the back, cantilevered glass roof over the platform
@@ -672,10 +694,11 @@ def hangglider():
   steel_tube(V3((xn, 0, zk)), V3((xn - c0, 0, zk)), 0.025, alu, sides=10)   # keel
   for t_ in tips: steel_tube(V3((xn, 0, zk)), t_, 0.028, alu, sides=10)
   xc = xn - le * math.cos(half) * 0.48; steel_tube(V3((xc, -b * 0.24, zk + 0.06)), V3((xc, b * 0.24, zk + 0.06)), 0.03, alu, sides=10)   # crossbar
-  kp = V3((xc + 0.2, 0, zk + 1.1)); steel_tube(V3((xc + 0.2, 0, zk)), kp, 0.02, alu, sides=8)
+  xa = xn - 0.55 * c0   # hang point / control-frame apex near the centre of mass
+  kp = V3((xa, 0, zk + 1.1)); steel_tube(V3((xa, 0, zk)), kp, 0.02, alu, sides=8)
   for t_ in tips + [V3((xn, 0, zk)), V3((xn - c0, 0, zk))]: steel_tube(kp, t_, 0.003, dark, sides=4)   # top wires
   # control frame: two downtubes to a base bar, wires to nose and tail
-  bb = [V3((xc + 0.5, sy * 0.7, zk - 1.45)) for sy in (-1, 1)]; ap = V3((xc + 0.2, 0, zk))
+  bb = [V3((xa + 0.3, sy * 0.7, zk - 1.45)) for sy in (-1, 1)]; ap = V3((xa, 0, zk))
   for p_ in bb: steel_tube(ap, p_, 0.02, alu, sides=8)
   steel_tube(bb[0], bb[1], 0.022, alu, sides=8); panel((bb[0] + bb[1]) / 2, (0.08, 0.5, 0.05), dark, bevel=0.3)
   for p_ in bb:
@@ -692,13 +715,20 @@ def hangglider():
     g_.append(row)
   sheet_grid(g_, sail, 0.004, 'sail')
   # prone harness hanging from the hang point
-  hp = V3((xc + 0.15, 0, zk - 0.95)); steel_tube(V3((xc + 0.2, 0, zk)), hp, 0.008, dark, sides=4)
+  hp = V3((xa - 0.05, 0, zk - 0.95)); steel_tube(V3((xa, 0, zk)), hp, 0.008, dark, sides=4)
   g2_ = [[hp - V3((0.1, 0, 0.18)) + V3((-0.85 + 1.7 * u, 0.21 * (0.6 + 0.4 * math.sin(math.pi * u)) * math.cos(a_), 0.13 * (0.6 + 0.4 * math.sin(math.pi * u)) * math.sin(a_))) for a_ in [2 * math.pi * q / 12 for q in range(13)]] for u in [k / 8 for k in range(9)]]
   sheet_grid(g2_, harn, 0.004, 'harness')   # a fabric pod, not a solid block (weighed as equipment)
   feat('harness_belt', 'control', hp - V3((0.1, 0, 0.05)), reach_from='fly', tags=['seat_belt'], does='leg and chest straps; carabiner to the hang loop')
   feat('reserve_chute', 'control', hp - V3((-0.55, 0, 0.2)), reach_from='fly', tags=['handle'], does='throw handle for the reserve parachute')
   USE.append(('fly', hp.x - 0.1, 0.0, hp.z)); USE.append(('carry', xc, 0.0, zk - 0.2)); USE.append(('hold', bb[0].x, 0.0, bb[0].z))
   for p_ in bb: panel(p_ - V3((0, 0, 0.07)), (0.12, 0.12, 0.06), dark, bevel=0.3)   # base bar wheels-off pads: it stands on its base bar and nose
+  # at rest a flex wing sits on its base bar with the nose down on the ground (left level it would tip back onto its
+  # keel): pitch everything about the base-bar pads until the nose touches
+  pv = V3((bb[0].x, 0, bb[0].z - 0.1)); nz = V3((xn, 0, zk)) - pv; ph = math.atan2(nz.z + 0.008, nz.x)   # nose tubes (r 25-28 mm) just touch
+  Mp = mathutils.Matrix.Translation(pv) @ mathutils.Matrix.Rotation(ph, 4, 'Y') @ mathutils.Matrix.Translation(-pv)
+  bpy.context.view_layer.update()
+  for o in parts: o.matrix_world = Mp @ o.matrix_world
+  feat_xf(Mp)
 
 
 {'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza, 'skydock': skydock, 'hangglider': hangglider}[F['form']]()

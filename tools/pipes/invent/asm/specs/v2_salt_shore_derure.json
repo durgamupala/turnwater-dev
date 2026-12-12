@@ -9,7 +9,36 @@
   "invention": true,
   "material_query": "dry grass straw texture close up",
   "control_query": "wooden ladder",
-  "control_scan": "wooden_ladder"
+  "control_scan": "wooden_ladder",
+  "materials": {
+   "bone": {
+    "query": "bone tool",
+    "queries": [
+     "bone tool",
+     "animal bone",
+     "antler tool"
+    ],
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P1"
+    ]
+   },
+   "fibre": {
+    "query": "hemp rope",
+    "queries": [
+     "hemp rope",
+     "wicker basket",
+     "straw rope"
+    ],
+    "control_scan": "wicker_basket_01",
+    "control_query": "wicker basket",
+    "parts": [
+     "P2",
+     "P3"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",

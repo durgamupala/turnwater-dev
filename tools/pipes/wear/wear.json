@@ -119,7 +119,7 @@
    "rough_min": 0.62,
    "spec": 0.15,
    "fur": {
-    "len_mm": 24,
+    "len_mm": 14,
     "shells": 10,
     "albedo": [
      0.24,
@@ -242,13 +242,13 @@
    "era": 1,
    "slot": "shoulders",
    "layer": 3,
-   "kind": "shell",
+   "kind": "cape",
    "material": "buckskin",
    "ease": 0.012,
    "thickness": 0.003,
    "hem_amp": 0.025,
    "hem_freq": 5.0,
-   "weight_smooth": 2,
+   "weight_smooth": 3,
    "warmth_clo": 0.35,
    "uses": [
     "wear",
@@ -312,6 +312,18 @@
        0
       ],
       "offset": 0.0
+     },
+     {
+      "at": [
+       "spine_03",
+       0.0
+      ],
+      "dir": [
+       0,
+       1,
+       0
+      ],
+      "offset": 0.0
      }
     ]
    },
@@ -323,7 +335,19 @@
     "wave": 0.08,
     "joints": []
    },
-   "bridge": 30
+   "bridge": 30,
+   "cape": {
+    "radius": 0.5,
+    "span_deg": 250,
+    "neck_r": 0.075,
+    "cone_deg": 22,
+    "bend": 4.0,
+    "mass": 0.6,
+    "frames": 60,
+    "pin_rows": 2
+   },
+   "cover_margin": 0.04,
+   "cover_reach": 0.15
   },
   {
    "id": "hide_coat",
@@ -432,7 +456,13 @@
     ]
    },
    "bridge": 40,
-   "drape": 0.4
+   "drape": 0.4,
+   "cinch": {
+    "bone": "pelvis",
+    "dz": 0.12,
+    "band": 0.04,
+    "fade": 0.06
+   }
   },
   {
    "id": "hide_leggings",
@@ -489,7 +519,7 @@
        0,
        1
       ],
-      "offset": -0.04
+      "offset": -0.065
      }
     ]
    },
@@ -518,9 +548,9 @@
    "slot": "feet",
    "layer": 2,
    "kind": "shell",
-   "material": "smoked_hide",
-   "ease": 0.007,
-   "thickness": 0.005,
+   "material": "smoked_buckskin",
+   "ease": 0.014,
+   "thickness": 0.003,
    "hem_amp": 0.008,
    "hem_freq": 9.0,
    "weight_smooth": 1,
@@ -572,6 +602,7 @@
       "offset": 0.09
      }
     ],
+    "hull_split": true,
     "hull": [
      [
       "foot_l",
@@ -583,7 +614,9 @@
       "ball_r",
       "calf_r"
      ]
-    ]
+    ],
+    "last": "skin",
+    "voxel": 0.004
    },
    "photo_query": "prehistoric leather shoes reconstruction | moccasins",
    "focus_z": 0.04,
@@ -597,7 +630,27 @@
     ],
     "rough": 0.85,
     "name": "rawhide"
-   }
+   },
+   "tie": {
+    "drop": 0.025,
+    "r": 0.0022,
+    "turns": 2,
+    "end": 0.07,
+    "col": [
+     0.13,
+     0.085,
+     0.05
+    ]
+   },
+   "pucker": {
+    "w": 0.62,
+    "back": 0.36,
+    "len": 0.28,
+    "pitch": 0.012,
+    "amp": 0.003,
+    "welt": 0.002
+   },
+   "tris": 24000
   },
   {
    "id": "fur_cap",
@@ -608,9 +661,9 @@
    "layer": 1,
    "kind": "shell",
    "material": "brown_fur",
-   "ease": 0.02,
-   "thickness": 0.012,
-   "hem_amp": 0.003,
+   "ease": 0.006,
+   "thickness": 0.004,
+   "hem_amp": 0.006,
    "hem_freq": 8.0,
    "weight_smooth": 0,
    "warmth_clo": 0.1,
@@ -630,11 +683,11 @@
      {
       "at": [
        "Head",
-       0.22
+       0.42
       ],
       "dir": [
        0,
-       0.3,
+       0.35,
        1
       ]
      }
@@ -643,7 +696,12 @@
    "photo_query": "fur hat bearskin cap",
    "focus_z": 0.92,
    "cam_dist": 0.9,
-   "cover_margin": 0.03
+   "cover_margin": 0.03,
+   "folds": {
+    "amp": 0.004,
+    "wave": 0.035,
+    "joints": []
+   }
   },
   {
    "id": "belt_pouch",
@@ -710,7 +768,7 @@
     {
      "kind": "shell",
      "name": "belt",
-     "ease": 0.012,
+     "ease": 0.016,
      "thickness": 0.004,
      "hem_amp": 0.0,
      "weight_smooth": 2,
@@ -761,7 +819,7 @@
      "belt_dz": 0.12000000000000001
     }
    ],
-   "belt_out": 0.02,
+   "belt_out": 0.04,
    "photo_query": "leather drawstring pouch | medieval leather belt pouch",
    "focus_z": 0.55,
    "cam_dist": 1.0
@@ -791,7 +849,7 @@
      "pendant": true,
      "dz": -0.03,
      "bone": "spine_03",
-     "out": 0.014
+     "out": 0.03
     }
    ],
    "photo_query": "bone bead necklace | prehistoric necklace bone beads",
@@ -1085,6 +1143,7 @@
       "offset": 0.03
      }
     ],
+    "hull_split": true,
     "hull": [
      [
       "foot_l",
@@ -1133,6 +1192,7 @@
      "uses": [
       "hold",
       "open",
+      "pour",
       "drink",
       "refill"
      ]
@@ -1154,7 +1214,8 @@
      "kind": "food",
      "uses": [
       "hold",
-      "eat"
+      "eat",
+      "cut"
      ]
     },
     {
@@ -1292,7 +1353,14 @@
    "photo_query": "backpack worn hiking day pack | rucksack on back",
    "focus_z": 0.7,
    "cam_dist": 1.6,
-   "cover_margin": 0.02
+   "cover_margin": 0.02,
+   "off_for": [
+    "LayToIdle",
+    "Death01",
+    "Roll",
+    "Hit_Knockback",
+    "Slide_"
+   ]
   },
   {
    "id": "knit_beanie",
@@ -1354,7 +1422,8 @@
    "weight_smooth": 1,
    "warmth_clo": 0.02,
    "uses": [
-    "wear"
+    "wear",
+   "walk"
    ],
    "features": [
     "ribbed_cuff"
@@ -1401,7 +1470,7 @@
    "ease": 0.009,
    "thickness": 0.002,
    "hem_amp": 0.0,
-   "weight_smooth": 2,
+   "weight_smooth": 4,
    "warmth_clo": 0.1,
    "uses": [
     "wear",
@@ -1471,14 +1540,14 @@
        0,
        1
       ],
-      "offset": -0.07
+      "offset": -0.04
      }
     ]
    },
    "photo_query": "khaki shorts worn | chino shorts legs",
    "focus_z": 0.3,
    "cam_dist": 2.0,
-   "cover_margin": 0.02
+   "cover_margin": 0.04
   },
   {
    "id": "fleece_sweatshirt",
@@ -1750,6 +1819,7 @@
       "offset": 0.13
      }
     ],
+    "hull_split": true,
     "hull": [
      [
       "foot_l",

@@ -9,7 +9,35 @@
   "invention": true,
   "material_query": "beeswax surface close up",
   "control_query": "boulder rock",
-  "control_scan": "wooden_bowl_01"
+  "control_scan": "wooden_bowl_01",
+  "materials": {
+   "fat": {
+    "query": "beeswax block",
+    "queries": [
+     "beeswax block",
+     "beeswax candle",
+     "tallow candle"
+    ],
+    "control_scan": "wooden_bowl_01",
+    "control_query": "wooden bowl",
+    "parts": [
+     "P1"
+    ]
+   },
+   "fibre": {
+    "query": "hemp rope",
+    "queries": [
+     "hemp rope",
+     "wicker basket",
+     "straw rope"
+    ],
+    "control_scan": "wicker_basket_01",
+    "control_query": "wicker basket",
+    "parts": [
+     "P2"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",

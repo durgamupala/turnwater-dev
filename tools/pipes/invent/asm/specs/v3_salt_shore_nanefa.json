@@ -1,0 +1,221 @@
+{
+ "id": "v3_salt_shore_nanefa",
+ "name": "nanefa",
+ "size": 1.256,
+ "tris": 40000,
+ "prompt": "(invention from the World Clock: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "invention": true,
+  "material_query": "weathered wood grain close up",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "materials": {
+   "wood": {
+    "query": "weathered wood grain",
+    "queries": [
+     "weathered wood grain",
+     "old wooden plank",
+     "wood texture"
+    ],
+    "control_scan": "wooden_ladder",
+    "control_query": "wooden ladder",
+    "parts": [
+     "P1",
+     "P2"
+    ]
+   },
+   "fibre": {
+    "query": "hemp rope",
+    "queries": [
+     "hemp rope",
+     "wicker basket",
+     "straw rope"
+    ],
+    "control_scan": "wicker_basket_01",
+    "control_query": "wicker basket",
+    "parts": [
+     "P3"
+    ]
+   }
+  }
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "invention",
+  "shape_bar": "novel",
+  "bbox_m": [
+   1.256,
+   0.8,
+   1.071
+  ],
+  "mass_kg": 18.47,
+  "assembly": {
+   "parts": [
+    {
+     "id": "P1",
+     "name": "pine axle",
+     "material": "pine",
+     "form": "rod",
+     "mass_kg": 1.457,
+     "shape": "rod",
+     "p0": [
+      -0.6,
+      0,
+      0.4
+     ],
+     "p1": [
+      0.6,
+      0,
+      0.4
+     ],
+     "r": 0.0278
+    },
+    {
+     "id": "P2",
+     "name": "pine ring",
+     "material": "pine",
+     "form": "ring",
+     "mass_kg": 15.016,
+     "shape": "disc",
+     "c": [
+      0.5,
+      0,
+      0.4
+     ],
+     "r": 0.4,
+     "t": 0.06,
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "bore": 0.052
+    },
+    {
+     "id": "P3",
+     "name": "grass fuel",
+     "material": "grass",
+     "form": "lump",
+     "mass_kg": 2.0,
+     "shape": "block",
+     "c": [
+      0,
+      0,
+      0.9355
+     ],
+     "size": [
+      0.271,
+      0.271,
+      0.271
+     ]
+    }
+   ],
+   "joints": [
+    {
+     "id": "J1",
+     "a": "P1",
+     "b": "P2",
+     "kind": "axle",
+     "at": [
+      0.5,
+      0,
+      0.4
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.0556,
+     "material": "pine",
+     "moves": {
+      "range_deg": [
+       0,
+       360
+      ]
+     }
+    }
+   ],
+   "function": {
+    "kind": "float_kg",
+    "fire_T": 800,
+    "heat_W": 3000.0,
+    "float_kg": 34.0,
+    "toil_x": 12.5
+   },
+   "bowl_c": "base",
+   "densities": {
+    "pine": 500,
+    "grass": 100
+   },
+   "uses": [
+    {
+     "kind": "cut",
+     "at": [
+      0.0,
+      0.0,
+      0.8568
+     ]
+    },
+    {
+     "kind": "drive",
+     "at": [
+      0.0,
+      0.0,
+      0.8568
+     ]
+    },
+    {
+     "kind": "heat",
+     "at": [
+      0.0,
+      0.0,
+      0.8568
+     ]
+    },
+    {
+     "kind": "pull",
+     "at": [
+      0.0,
+      0.0,
+      0.8568
+     ]
+    }
+   ]
+  },
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "payload_kg": 0.0,
+  "density": 700,
+  "contents": [],
+  "features_required": []
+ },
+ "theory": {
+  "principle": "fire can be made and kept; it cooks, warms and lights; stuff lighter than water rides on it and carries weight",
+  "how": "make P1: cut and shaved pine into a rod (length 1.2, diameter 0.0556); make P2: cut across a log and bored pine into a ring (radius 0.4, thickness 0.06, bore 0.052, solid True); make P3: gathered grass into a lump (approx_size 0.271); join P2 to P1: wooden peg through a bored hole; join P3 to P1: held inside or set on (contents, not fastened)",
+  "does": "fires to 800 C, floats 34 kg, cuts toil 12x",
+  "numbers": {
+   "T_C": 800,
+   "rho_mean": 411.1111,
+   "V_m3": 0.27,
+   "kg": 159.0
+  }
+ },
+ "engine": {
+  "need": "float_kg",
+  "gaps_closed": {
+   "loads": 0.015
+  },
+  "people": "Fapi",
+  "place": "salt_shore",
+  "materials": [
+   "grass",
+   "pine"
+  ],
+  "kind": "invention",
+  "name": "nanefa"
+ }
+}

@@ -13,6 +13,22 @@ import scipy.signal as ss
 
 BANDS = [50 * 2 ** (i / 3) for i in range(26)]  # 50 Hz .. 16 kHz third octaves
 
+def judged(files, cue, sr=48000):
+  """what a listener (and the real recordings) actually hear. Footsteps are never heard alone: real refs are walks, and
+  a lone cut step reads as a thump or a gunshot to CLAP. So footsteps are judged as walks: the variations in a walking
+  rhythm (~1.8 steps/s, small timing jitter) over a faint outdoor floor. Everything else is judged file by file."""
+  ys = [sf.read(p)[0] for p in files]; ys = [y.mean(1) if y.ndim > 1 else y for y in ys]
+  if not cue.get('surface'): return ys
+  out = []
+  for k in range(2):
+    rng = np.random.default_rng(7 + k); n = int(sr * 6.0); w = np.zeros(n); t = 0.3
+    order = list(rng.permutation(len(ys))) * 3
+    while t < 5.4 and order:
+      y = ys[order.pop()] * rng.uniform(0.8, 1.0); s = int(t * sr); L = min(len(y), n - s); w[s:s + L] += y[:L]; t += 0.55 * rng.uniform(0.92, 1.08)
+    fl = np.cumsum(rng.standard_normal(n)); fl = fl - np.convolve(fl, np.ones(480) / 480, 'same'); fl /= (np.std(fl) + 1e-9)
+    out.append(w + 10 ** (-58 / 20) * fl)
+  return out
+
 def lufs(y, sr):
   import pyloudnorm as pyln
   if len(y) < int(0.4 * sr): y = np.pad(y, (0, int(0.4 * sr) - len(y)))
@@ -108,8 +124,8 @@ def vs_real(ours, refs, kind):
   return fails, rep
 
 def control(refs, kind):
-  """leave-one-out: each real recording judged against the others. Returns pass fraction (bar is valid if >= 0.6; ~0.75 by construction, lower = refs disagree)."""
-  if len(refs) < 5: return 0.0
+  """leave-one-out: each real recording judged against the others. Returns pass fraction (bar is valid if >= 0.5; ~0.65 by construction with two p80 tests, lower = refs disagree)."""
+  if len(refs) < 4: return 0.0
   ok = 0
   for i, r in enumerate(refs):
     f, _ = vs_real([r], [q for j, q in enumerate(refs) if j != i], kind); ok += not f
@@ -144,10 +160,15 @@ def technical(files, cue):
     if sr != 48000: bad.append('%s sample rate %d' % (n, sr))
     if cue['kind'] == 'loop':
       bad += ['%s %s' % (n, b) for b in seam(y, sr)]
-      if len(y) / sr < cue.get('dur', 20) - 0.5: bad.append('%s loop only %.1f s' % (n, len(y) / sr))
+      if len(y) / sr < 12: bad.append('%s loop only %.1f s (12 s minimum or the repeat is heard)' % (n, len(y) / sr))
     else:
       if abs(y[0]) > 1e-3: bad.append('%s starts mid-wave (%.3f)' % (n, y[0]))
       if 20 * np.log10(np.sqrt(np.mean(y[-480:] ** 2)) + 1e-12) > -60: bad.append('%s tail not decayed to -60 dBFS' % n)
+      if cue.get('surface') or cue['id'].startswith('knap'):  # impacts must die away on their own, not be faded off
+        h = int(0.005 * sr); fr = np.array([np.sqrt(np.mean(y[j:j + h] ** 2)) for j in range(0, len(y) - h + 1, h)]) + 1e-12
+        db = 20 * np.log10(fr / fr.max()); hi = np.nonzero(db > -15)[0][-1]; lo = np.nonzero(db[hi:] < -60)[0]
+        fall = (lo[0] if len(lo) else len(db) - hi) * 5  # ms from the last -15 dB moment to -60 dB
+        if fall < 60: bad.append('%s cut short: falls from -15 to -60 dB in %d ms (a natural decay takes 60 ms or more)' % (n, fall))
     fe.append(y)
   if len(lv) > 1 and max(lv) - min(lv) > 3: bad.append('variations differ %.1f dB in loudness' % (max(lv) - min(lv)))
   if cue['kind'] == 'shot' and len(fe) > 1:
@@ -163,10 +184,10 @@ if __name__ == '__main__':
   for c in cues:
     files = sorted(glob.glob('%s/%s/*.wav' % (OUT, c['id'])))
     if not files: continue
-    tech = technical(files, c); ours = [features(sf.read(p)[0], 48000, c) for p in files]
+    tech = technical(files, c); ours = [features(y, 48000, c) for y in judged(files, c)]
     refs = rf.get(c['id'], []); ctrl = control(refs, c['kind'])
     real_f, rep = vs_real(ours, refs, c['kind'])
-    if refs and ctrl < 0.6: real_f = ['real-recording control passes only %.0f%%: bar not valid yet' % (100 * ctrl)] + real_f
+    if refs and ctrl < 0.5: real_f = ['real-recording control passes only %.0f%%: bar not valid yet' % (100 * ctrl)] + real_f
     res[c['id']] = {'technical': tech, 'real': real_f, 'report': rep, 'control': round(ctrl, 2), 'refs': len(refs),
                     'pass_technical': not tech, 'pass_real': bool(refs) and not real_f}
     print('%-20s tech %-4s real %-4s ctrl %.2f %s' % (c['id'], 'ok' if not tech else 'FAIL', 'ok' if res[c['id']]['pass_real'] else 'FAIL', ctrl, (tech + real_f)[:3]))

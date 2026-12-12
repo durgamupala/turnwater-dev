@@ -9,7 +9,48 @@
   "invention": true,
   "material_query": "rough stone surface close up",
   "control_query": "boulder rock",
-  "control_scan": "boulder_01"
+  "control_scan": "boulder_01",
+  "materials": {
+   "stone": {
+    "query": "stone wall texture",
+    "queries": [
+     "stone wall texture",
+     "rough rock surface",
+     "boulder"
+    ],
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P1"
+    ]
+   },
+   "fat": {
+    "query": "beeswax block",
+    "queries": [
+     "beeswax block",
+     "beeswax candle",
+     "tallow candle"
+    ],
+    "control_scan": "wooden_bowl_01",
+    "control_query": "wooden bowl",
+    "parts": [
+     "P2"
+    ]
+   },
+   "fibre": {
+    "query": "hemp rope",
+    "queries": [
+     "hemp rope",
+     "wicker basket",
+     "straw rope"
+    ],
+    "control_scan": "wicker_basket_01",
+    "control_query": "wicker basket",
+    "parts": [
+     "P3"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",

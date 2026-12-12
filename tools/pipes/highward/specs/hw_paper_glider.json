@@ -16,7 +16,7 @@
   "query": "paper airplane",
   "control_query": "wooden ladder",
   "control_scan": "wooden_ladder",
-  "backplate": "rooftop_day",
+  "backplate": "meadow_2",
   "cam_elev": 35,
   "material_query": "folded paper"
  },
@@ -26,13 +26,13 @@
   "item_type": "paper_glider",
   "bbox_m": [
    0.26,
-   0.15,
-   0.05
+   0.125,
+   0.075
   ],
   "paper": [
-   0.36,
-   0.42,
-   0.48
+   0.62,
+   0.68,
+   0.74
   ],
   "dihedral_deg": 12,
   "shape_bar": "real",

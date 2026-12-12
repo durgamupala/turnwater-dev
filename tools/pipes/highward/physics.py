@@ -24,7 +24,7 @@ if os.environ.get('ENGINES') and os.path.isdir(os.environ['ENGINES']):
 bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.faces.ensure_lookup_table()
 glass_idx = {i for i, m_ in enumerate(L0.data.materials) if m_ and ('glass' in m_.name.lower() or (m_.node_tree and any(n_.type == 'BSDF_PRINCIPLED' and n_.inputs['Transmission Weight'].default_value > 0.5 for n_ in m_.node_tree.nodes)))}
 seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
-RHO_GR = F.get('ground_density', 0)   # parts standing on the ground taller than 0.5 m (cast-stone landings, plinths): solid, their own density; glass_area = 0.0
+RHO_GR = F.get('ground_density', 0)   # parts standing on the ground taller than 0.5 m (cast-stone landings, plinths): solid, their own density
 SHELL = F.get('shell_kg_m2', 0.0); RHO_P = F.get('density', 2700); RHO_G = 2500.0
 for f0 in bm.faces:
   if f0.index in seen: continue
@@ -75,7 +75,7 @@ if form == 'skytram':
   if pay < pax * 80: issues.append('payload %.0f kg is less than %d people at 80 kg' % (pay, pax))
   gross = mass + pay; hull_m3 = gross * 1.1 / rho_a   # vacuum cells: lift = rho_air * V (shell mass is the hull's own item)
   # floor: the highest up-facing hit at mid-cabin below 1 m
-  fl = ray((0, 0.3, size[2] * 0.6), (0, 0, -1)); zf = fl[0].z if fl else None
+  fl = ray((0, 0.3, F.get('cabin_h', size[2] / 1.5) * 0.6), (0, 0, -1)); zf = fl[0].z if fl else None   # from inside the cabin, not the bbox (a tall hanger put the start above the roof)
   ch = gaps_up((0.0, 0.3, (zf or 0) + 0.05)) if zf is not None else None
   if ch is None or ch < 2.1: issues.append('clear height inside %.2f m < 2.10 m' % (ch or 0))
   # door opening: free passage through each side at mid-length, 0.9 m wide x 2.0 m tall

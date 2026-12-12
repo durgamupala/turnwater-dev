@@ -9,7 +9,48 @@
   "invention": true,
   "material_query": "weathered wood grain close up",
   "control_query": "wooden ladder",
-  "control_scan": "wooden_ladder"
+  "control_scan": "wooden_ladder",
+  "materials": {
+   "wood": {
+    "query": "weathered wood grain",
+    "queries": [
+     "weathered wood grain",
+     "old wooden plank",
+     "wood texture"
+    ],
+    "control_scan": "wooden_ladder",
+    "control_query": "wooden ladder",
+    "parts": [
+     "P1"
+    ]
+   },
+   "bone": {
+    "query": "bone tool",
+    "queries": [
+     "bone tool",
+     "animal bone",
+     "antler tool"
+    ],
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P2"
+    ]
+   },
+   "stone": {
+    "query": "stone wall texture",
+    "queries": [
+     "stone wall texture",
+     "rough rock surface",
+     "boulder"
+    ],
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P3"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",

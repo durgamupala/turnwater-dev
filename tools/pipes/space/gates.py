@@ -54,7 +54,7 @@ def run(D, name):
   g('seam', float(np.percentile(step, 99)) <= 3 * float(np.percentile(nb, 99)) + 1, round(float(np.percentile(step, 99)), 1), '<= 3 x neighbour step')
   relief = float(h.max() - h.min()); pole = max(float(h[0].std()), float(h[-1].std()))
   g('poles', pole <= 0.02 * relief, round(pole, 1), '<= 2%% of relief %.0f m' % relief)
-  lim = 0.012 if R > 800 else (0.18 if R > 120 else 0.6)   # rubble-pile asteroids hold any shape
+  lim = 0.012 if R > 800 else (0.18 if R > 120 else 1.2)   # rubble piles hold any shape (Eros 34 x 11 km: relief ~1.3 of its mean radius)
   g('relief', relief / 1000 / R <= lim, round(relief / 1000 / R, 4), '<= %.3f of radius' % lim)
   if st.get('volcanoes_km'):   # the tallest volcano gravity allows: ~78 km / g (Mars 21.9 km at 3.71 m/s2, Earth ~10 km)
     hv = max(v[0] for v in st['volcanoes_km']); gmax = 78.0 / p['g']
