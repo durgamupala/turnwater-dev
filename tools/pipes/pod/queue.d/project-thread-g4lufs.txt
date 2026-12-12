@@ -14,3 +14,4 @@ space12: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS
 space1b: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space1b 4096
 space6b: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space6b 4096 "ember_sister"
 space2b: PY=python3 bash $SRC/tools/pipes/space/run_stars.sh /workspace/results/space2b 0
+space7b: python3 -m pip install -q scipy >/dev/null 2>&1; PY=python3 bash $SRC/tools/pipes/space/run_giants.sh /workspace/results/space7b 4096
