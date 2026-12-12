@@ -6,3 +6,4 @@ humans3b@p42: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --t
 humans3c: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
 humans3d: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
 humans3e: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048
+humans3f: bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048

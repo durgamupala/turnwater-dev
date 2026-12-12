@@ -4,7 +4,7 @@
 # B: MakeHuman CC0 body (T-posed, own artist weights) -> param/mh_rig.py.   C: the real scan itself (control).   D: B posed onto C, real shape + colour
 # baked, own-skin fill + plain underclothes (base layer), re-rigged. Every one gets the same field shot, photo bar,
 # paste gate; verdicts in RESULTS/compare.json + one sheet per character (C | B | D).
-set -e; W=/workspace; H=$(cd "$(dirname "$0")" && pwd); R=$1; shift; S=${SRC:-$(cd $H/../../.. && pwd)}
+set -e; trap 'echo "RUN_FAIL line $LINENO rc=$?"' ERR; W=/workspace; H=$(cd "$(dirname "$0")" && pwd); R=$1; shift; S=${SRC:-$(cd $H/../../.. && pwd)}
 ONLY=""; TEX=2048
 while [ $# -gt 0 ]; do case $1 in --only) ONLY=$2; shift 2;; --tex) TEX=$2; shift 2;; *) shift;; esac; done
 BL=${BLENDER:-$W/blender/blender}; PP=$(dirname $H)/people; Q=$(dirname $H)/qa
@@ -21,7 +21,7 @@ fi
 POSE_MODEL=$W/mpm/pose_landmarker_full.task
 [ -f $POSE_MODEL ] || curl -sSLo $POSE_MODEL https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task || echo "POSE model failed"
 # Blender's own Python needs Pillow (hair/cards.py, groom.py, mh_rig.py; humans3c: ModuleNotFoundError PIL on the pod)
-$BL -b --python-exit-code 1 --python-expr "import PIL" >/dev/null 2>&1 || { BPY=$(ls -d $(dirname $BL)/*/python/bin/python3* 2>/dev/null | head -1); [ -n "$BPY" ] && { $BPY -m ensurepip -q >/dev/null 2>&1; $BPY -m pip install -q pillow >/dev/null 2>&1; }; $BL -b --python-exit-code 1 --python-expr "import PIL" >/dev/null 2>&1 && echo "BLENDER_PIL installed" || echo "BLENDER_PIL missing"; }
+$BL -b --python-exit-code 1 --python-expr "import PIL" >/dev/null 2>&1 || { BPY=$(ls -d $(dirname $BL)/*/python/bin/python3* 2>/dev/null | head -1); [ -n "$BPY" ] && { $BPY -m ensurepip -q >/dev/null 2>&1 || true; $BPY -m pip install -q pillow >/dev/null 2>&1 || echo "BLENDER_PIL pip rc=$?"; }; $BL -b --python-exit-code 1 --python-expr "import PIL" >/dev/null 2>&1 && echo "BLENDER_PIL installed" || echo "BLENDER_PIL missing"; }
 export LM_PY=$LMV/bin/python LM_MODEL
 python3 - $H/hybrid/cast.json "$ONLY" > $R/cast.txt <<'PY'
 import json, sys
