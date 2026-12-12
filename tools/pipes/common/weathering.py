@@ -244,7 +244,8 @@ def apply(objs, preset='stone', **over):
       if render_uv and not p['size']:   # keep the scan's texel density: a tiled handle squeezed into one 1k layout lost its grain (hammer 12 Dec)
         src_tex = _uv_area(o, render_uv) * _map_scale(o) * size * size; new_area = max(0.05, _uv_area(o, 'wx'))
         dim = max(o.dimensions); cap = 4096 if dim > 1.0 else 2048
-        want = math.sqrt(src_tex / new_area); size = int(min(cap, max(size, 2 ** math.ceil(math.log2(max(1.0, want)) - 0.25))))
+        want = math.sqrt(src_tex / new_area); floor = 256 if dim < 0.03 else 512 if dim < 0.1 else 1024   # small parts (knobs, pins) need no 1k image: bake time and texture memory go with texels (37-part reckoner: 10 min CPU at 1k each)
+        size = int(min(cap, max(floor, 2 ** math.ceil(math.log2(max(1.0, want)) - 0.25))))
       report['relayout'].append(o.name)
     uvname = o.data.uv_layers.active.name
     img = bpy.data.images.new(o.name + '_wx', size, size, alpha=False); img.colorspace_settings.name = 'sRGB'
