@@ -13,3 +13,4 @@ space11: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space1
 space12: PY=python3 SPECS_ONLY=1 SPECS=$SRC/tools/pipes/space/specs IMG=0 CRAFTS=1 bash $SRC/tools/pipes/invent/run.sh /workspace/results/space12 era6_suborbital_hop; python3 $SRC/tools/pipes/space/craft_gates.py $SRC/tools/pipes/space/specs/era6_suborbital_hop.json /workspace/results/space12/final/assembly.json --json /workspace/results/space12/craft_gates.json || true
 space1b: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space1b 4096
 space6b: PY=python3 bash $SRC/tools/pipes/space/run.sh /workspace/results/space6b 4096 "ember_sister"
+space2b: PY=python3 bash $SRC/tools/pipes/space/run_stars.sh /workspace/results/space2b 0
