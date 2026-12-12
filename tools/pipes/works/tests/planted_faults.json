@@ -796,5 +796,41 @@
   "place_r",
   3.0,
   "cannot reach the pallet"
+ ],
+ [
+  "era7_launch_tower",
+  "rest_r",
+  0.3,
+  "drifts"
+ ],
+ [
+  "era7_launch_tower",
+  "crew_swung_r",
+  3.0,
+  "stops"
+ ],
+ [
+  "era7_launch_tower",
+  "umb_swung_r",
+  0.3,
+  "swings into the rocket"
+ ],
+ [
+  "era7_launch_tower",
+  "tower_h",
+  3.0,
+  "lifts off its anchors"
+ ],
+ [
+  "era7_launch_tower",
+  "hole_r",
+  0.3,
+  "too small for the engines"
+ ],
+ [
+  "era7_launch_tower",
+  "table_under",
+  0.3,
+  "too close under the table"
  ]
 ]

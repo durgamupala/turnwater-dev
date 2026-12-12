@@ -1293,6 +1293,50 @@
      "reverse_of": "open_gate"
     }
    ]
+  },
+  "launch_tower": {
+   "clips": [
+    {
+     "name": "crew_arm_out",
+     "ease": true,
+     "keys": {
+      "crew_arm": [
+       [
+        0,
+        0
+       ],
+       [
+        60.0,
+        90
+       ]
+      ]
+     }
+    },
+    {
+     "name": "crew_arm_back",
+     "reverse_of": "crew_arm_out"
+    },
+    {
+     "name": "umbilical_out",
+     "ease": true,
+     "keys": {
+      "umbilical_arm": [
+       [
+        0,
+        0
+       ],
+       [
+        6.0,
+        -90
+       ]
+      ]
+     }
+    },
+    {
+     "name": "umbilical_clear",
+     "reverse_of": "umbilical_out"
+    }
+   ]
   }
  }
 }

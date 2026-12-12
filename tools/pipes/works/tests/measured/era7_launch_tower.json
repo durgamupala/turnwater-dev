@@ -1,0 +1,23 @@
+{
+ "rest_r": 5.8211,
+ "crew_swung_r": 2.1774,
+ "umb_swung_r": 2.1581,
+ "crew_l": 5.5945,
+ "umb_l": 5.2912,
+ "crew_kg": 3796.1,
+ "umb_kg": 1388.9,
+ "umb_I": 10398.0,
+ "crew_h": 2.4,
+ "umb_h": 1.2,
+ "solidity": 0.29034,
+ "tower_b": 5.0,
+ "tower_h": 40.0,
+ "tower_kg": 116640.0,
+ "leg_b": 0.5,
+ "leg_t": 0.02,
+ "panel_m": 5.0,
+ "hole_r": 2.2,
+ "deflector_top": 4.2,
+ "table_under": 6.0,
+ "col_a": 1.0
+}

@@ -1258,7 +1258,48 @@ def robot_cell(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell}
+def launch_tower(m, spec):
+  """m: rest clearance of everything above the clamps from the rocket axis; each arm swung out (its closest point to
+  the axis), length, mass and inertia; tower face solidity, size, mass, leg box section and panel length; exhaust hole
+  radius, deflector apex, table underside. The tower and the retracted arms stand off the rocket by its lift-off drift;
+  the swung arms meet its skin; the tower carries the design storm (ASCE 7 lattice drag) without a leg buckling or
+  lifting; the crew arm carries its crew without sagging; the umbilical arm swings clear in time; the table holds the
+  rocket and its clamps hold it down until the engines are at full thrust."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['launch_tower']; E = P.prop('steel', 'youngs_modulus'); R = spec['rocket_d'] / 2
+  e = m['solidity']; Cf = 4.0 * e * e - 5.9 * e + 4.0; q = 0.5 * K_['rho_air'] * (spec['wind_ms'] * K_['gust']) ** 2
+  F = q * Cf * e * m['tower_b'] * m['tower_h']; M = F * m['tower_h'] / 2; W = m['tower_kg'] * g
+  Cl = M / (2 * m['tower_b']) + W / 4; Tl = M / (2 * m['tower_b']) - W / 4
+  b, t = m['leg_b'], m['leg_t']; A = b * b - (b - 2 * t) ** 2; I = (b ** 4 - (b - 2 * t) ** 4) / 12; r = math.sqrt(I / A)
+  scr = min(K_['fy_pa'], math.pi ** 2 * E / (m['panel_m'] / r) ** 2) / K_['buckle_sf']
+  def arm(L, kg, h, P_):
+    Ia = 4 * K_['chord_a'] * (h / 2) ** 2; w = kg * g / L; return (w * L ** 4 / 8 + P_ * L ** 3 / 3) / (E * Ia)
+  dcr = arm(m['crew_l'], m['crew_kg'], m['crew_h'], spec['crew_kg'] * g); dum = arm(m['umb_l'], m['umb_kg'], m['umb_h'], 0.0)
+  ts = spec['umb_swing_s']; th = math.pi / 2; al = th / (ts / 4 * ts * 3 / 4)   # trapezoid: a quarter of the time accelerating
+  Mw = 0.5 * K_['rho_air'] * K_['op_wind_ms'] ** 2 * K_['arm_cf'] * m['umb_l'] * m['umb_h'] * m['umb_l'] / 2; Td = m['umb_I'] * al + Mw
+  Wr = spec['rocket_t'] * g; sc = Wr / (4 * m['col_a']); clamp = (spec['thrust_ratio'] - 1.0) * Wr / 4
+  f = {'how': 'holds a rocket for launch and services it from the tower', 'engine': 'physics.g0, prop(steel E); ASCE 7 lattice drag, AISC leg buckling, arm cantilever, swing drive, table and hold-downs',
+       'rest_gap_m': round(m['rest_r'] - R, 2), 'crew_gap_m': round(m['crew_swung_r'] - R, 2), 'umb_gap_m': round(m['umb_swung_r'] - R, 2), 'solidity': round(e, 3), 'cf': round(Cf, 2),
+       'wind_kn': round(F / 1000), 'leg_c_kn': round(Cl / 1000), 'leg_t_kn': round(Tl / 1000), 'leg_mpa': round(Cl / A / 1e6, 1), 'leg_allow_mpa': round(scr / 1e6, 1),
+       'crew_defl_mm': round(dcr * 1000, 1), 'umb_defl_mm': round(dum * 1000, 1), 'umb_drive_knm': round(Td / 1000, 1), 'column_mpa': round(sc / 1e6, 2), 'clamp_kn': round(clamp / 1000),
+       'hole_d': round(2 * m['hole_r'], 2), 'plume_gap_m': round(m['table_under'] - m['deflector_top'], 2)}
+  iss = []
+  if m['rest_r'] - R < spec['drift_m']: iss.append('the tower or a retracted arm stands %.1f m from the rocket: it drifts %.1f m at lift-off' % (m['rest_r'] - R, spec['drift_m']))
+  lo, hi = spec['hatch_gap']
+  for nm, gap in (('crew', m['crew_swung_r'] - R), ('umbilical', m['umb_swung_r'] - R)):
+    if gap < lo: iss.append('the %s arm swings into the rocket (%.2f m)' % (nm, gap))
+    elif gap > hi: iss.append('the %s arm stops %.2f m short of the rocket' % (nm, gap))
+  if Cl / A > scr: iss.append('a tower leg buckles in the storm: %.0f MPa (allowed %.0f)' % (Cl / A / 1e6, scr / 1e6))
+  if Tl > K_['leg_anchor_kn'] * 1000: iss.append('a tower leg lifts off its anchors in the storm: %.0f kN' % (Tl / 1000))
+  if dcr > m['crew_l'] / K_['defl_ratio']: iss.append('the crew arm sags %.0f mm with its crew' % (dcr * 1000))
+  if Td > K_['umb_drive_knm'] * 1000: iss.append('the umbilical arm cannot swing clear in %.0f s: needs %.0f kN m' % (ts, Td / 1000))
+  if sc > K_['concrete_pa']: iss.append('the table columns crush: %.1f MPa' % (sc / 1e6))
+  if clamp > spec['clamp_kn'] * 1000: iss.append('the hold-down clamps let go before full thrust: %.0f kN each' % (clamp / 1000))
+  if 2 * m['hole_r'] < spec['engines_d'] + K_['hole_margin_m']: iss.append('the exhaust hole (%.1f m) is too small for the engines' % (2 * m['hole_r']))
+  if m['table_under'] - m['deflector_top'] < K_['plume_gap_m']: iss.append('the deflector is too close under the table: %.1f m' % (m['table_under'] - m['deflector_top']))
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

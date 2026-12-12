@@ -2374,6 +2374,18 @@
    ],
    "note": "works: the operator points the dish at a craft and tracks it across the sky, stows it at the zenith for storms"
   },
+  "launch_tower": {
+   "uses": [
+    "board",
+    "swing",
+    "inspect"
+   ],
+   "features": [
+    "arm_controls",
+    "pad_controls"
+   ],
+   "note": "works: the crew walk the access arm into the white room at the hatch; the umbilical arm feeds the rocket and swings clear at lift-off; the table holds it down until full thrust"
+  },
   "robot_cell": {
    "uses": [
     "start",

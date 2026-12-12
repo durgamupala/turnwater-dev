@@ -657,5 +657,32 @@
   "fence_h_note": "ISO 14120: perimeter guards at least 1400 mm high (with distances per ISO 13857)",
   "bottom_gap_max": 0.2,
   "bottom_gap_note": "ISO 13857: a gap under the guard over ~180-200 mm lets a body crawl through"
+ },
+ "launch_tower": {
+  "cf_note": "ASCE 7 open trussed towers, square section: Cf = 4.0 e^2 - 5.9 e + 4.0 on the solid area of one face (e = solidity)",
+  "rho_air": 1.225,
+  "gust": 1.0,
+  "gust_note": "ESTIMATE: the design speed is taken as a 3 s gust, uniform up the tower (conservative low down)",
+  "fy_pa": 345000000.0,
+  "fy_note": "S355 / A572-50 box legs",
+  "buckle_sf": 1.67,
+  "buckle_note": "AISC column factor of safety 1.67 (Euler / yield)",
+  "leg_anchor_kn": 2000.0,
+  "anchor_note": "ESTIMATE: design uplift per leg base (cast-in anchor group, ~8 x M48)",
+  "concrete_pa": 12000000.0,
+  "concrete_note": "ESTIMATE: allowable bearing ~0.3-0.4 f'c for C35 columns",
+  "hole_margin_m": 0.6,
+  "hole_note": "ESTIMATE: the exhaust hole leaves >= 0.3 m round the engine cluster each side",
+  "plume_gap_m": 1.5,
+  "plume_note": "ESTIMATE: the deflector apex sits well below the table so the plume turns before it hits it",
+  "defl_ratio": 360,
+  "defl_note": "walkway cantilever deflection <= L/360 (pedestrian bridges, serviceability)",
+  "chord_a": 0.004,
+  "chord_note": "ESTIMATE: four corner chords ~150x150x8 angles (~0.004 m2 each) in each arm truss",
+  "op_wind_ms": 15.0,
+  "op_wind_note": "ESTIMATE: arms swing in winds up to ~15 m/s (pad operating limit)",
+  "arm_cf": 2.0,
+  "umb_drive_knm": 120.0,
+  "drive_note": "ESTIMATE: hydraulic rotary actuator at the umbilical arm hinge, ~120 kN m"
  }
 }
