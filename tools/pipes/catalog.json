@@ -620,7 +620,7 @@
     ]
    },
    "passing": [],
-   "note": "wear/ (branch claude/project-thread-8lnc2o, wear.json): era I hides, fur and bone, era III linen and turnshoes, era VII cotton, denim, fleece and trainers, built on the rig. Long robes fail poke+stretch on one skeleton (LESSONS): garments must be built for the rig.",
+   "note": "wear/ (branch claude/project-thread-8lnc2o, wear.json), 20 items built on the rig, all pass CPU fit/world/use gates on Ama + Walker; photo bar (pod) pending. I: hide mantle (cloth-sim cape), hide coat, leggings, turnshoes, fur cap, belt + pouch, bone necklace. II: linen tunic, wool cloak (cloth sim, all-clip check running). III: leather boots. IV: herringbone wool pullover. V: corduroy work trousers. VI: tee, jeans, chino shorts, fleece sweatshirt, beanie, socks, trainers, backpack. Missing: sandals, hats with brims, helmets/goggles, glasses/watches, uniforms, smart wear, Highward fashion, suits. Garments: body-cut shells + sewn-tube silhouette + folds, scan materials with weathering as vertex colour (LESSONS).",
    "gates_extra": []
   },
   {

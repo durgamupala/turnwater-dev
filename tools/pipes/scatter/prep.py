@@ -31,7 +31,7 @@ def is_leaf(mat):
   b = mat.node_tree.nodes.get('Principled BSDF')
   # leaf/twig cards = alpha driven by a texture. Not blend_method alone: Poly Haven bark is HASHED too, and calling
   # bark "leaf" left a 4-million-triangle fir untouched (10 Dec)
-  return bool(b and b.inputs['Alpha'].is_linked)
+  return bool(b and b.inputs['Alpha'].is_linked) and not mat.get('tw_solid')   # tw_solid: bark on the leaf atlas (nature/phfetch.py)
 def reduce(o, want, floor=0.004):
   # foliage-aware LOD: edge-collapse destroys alpha leaf cards (trees turn into bare sticks), so leaf cards are
   # thinned as whole cards (random subset, survivors scaled up to keep the crown's coverage); bark is decimated
@@ -97,6 +97,6 @@ for k, ob in enumerate(parts):
 lods = sizes
 bpy.ops.object.select_all(action='DESELECT')
 for o in bpy.context.scene.objects: o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_format='GLB')
+bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_format='GLB', export_extras=True)   # keeps material tw_solid (bark on a leaf atlas)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(OUT))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 print('PREP', NAME, 'variants', len(sizes), 'sizes', sizes[:4])
