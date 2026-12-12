@@ -39,6 +39,11 @@ for id in $IDS; do for s in $(seq 1 $N); do
   fi
   ROOMS=${IN_ROOMS:-2} $B -b -P $P/interior_shot.py -- $gi $R/shots/${id}_${s}_in 960 > $R/shots/${id}_${s}_in.log 2>&1 || true
   grep '^INTERIOR_SHOT' $R/shots/${id}_${s}_in.log | cut -c1-200 || true
+  if [ -n "$HH" ] && [ "$gi" != "$g" ] && [ "${IN_CONTROL:-1}" != 0 ] && [ -f $R/shots/${id}_${s}_in_interiors.json ]; then   # fair bar: the same rooms with real-scan furniture (Poly Haven CC0), same camera
+    $B -b -P $P/control_swap.py -- $gi $R/${id}_${s}_ctrl.glb $HH/tools/pipes/household/household.json $R/ph_models > $R/${id}_${s}_ctrl.log 2>&1 || true
+    grep '^CONTROL_SWAP' $R/${id}_${s}_ctrl.log | sed "s/^/$id $s /" || true
+    [ -f $R/${id}_${s}_ctrl.glb ] && { CAM_FROM=$R/shots/${id}_${s}_in_interiors.json ROOMS=${IN_ROOMS:-2} $B -b -P $P/interior_shot.py -- $R/${id}_${s}_ctrl.glb $R/shots/${id}_${s}_ctrl 960 > $R/shots/${id}_${s}_ctrl.log 2>&1 || true; }
+  fi
 done; done
 python3 - $R $P/buildings.json "$IDS" $N > $R/photo_items.json <<'PY'
 import json, sys, os, glob
@@ -52,7 +57,11 @@ for id in IDS:
     f = '%s/shots/%s_%d_field.png' % (R, id, s)
     if os.path.exists(f): out.append({'id': '%s_%d_out' % (id, s), 'query': ph.get('out', by[id]['type']), 'n': 30, **X_OUT, 'renders': [f]})
     ins = sorted(glob.glob('%s/shots/%s_%d_in_f*.png' % (R, id, s)))
-    if ins: out.append({'id': '%s_%d_in' % (id, s), 'query': ph.get('in', by[id]['type'] + ' interior'), 'n': 30, **X_IN, 'renders': ins})
+    for k, r in enumerate(ins):   # one item per room: each room has its own real-scan control (same room, same camera), listed first
+      c = r.replace('_%d_in_f' % s, '_%d_ctrl_f' % s)
+      it = {'id': '%s_%d_in%d' % (id, s, k), 'query': ph.get('in', by[id]['type'] + ' interior'), 'n': 30, **X_IN, 'renders': [r]}
+      if os.path.exists(c): it.update(renders=[c, r], control=c)
+      out.append(it)
 print(json.dumps(out))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
@@ -73,7 +82,9 @@ pl = open(R + '/patches.log').read() if os.path.exists(R + '/patches.log') else 
 patches = 'PASS' if 'PATCHES' in pl and ' FIX' not in pl else ('FAIL' if 'PATCHES' in pl else None)
 for g in sorted(glob.glob(R + '/*_[0-9].glb')):
   i = os.path.basename(g)[:-4]; v = {}
-  po, pi = (ph.get(i + '_out') or {}).get('renders', []), (ph.get(i + '_in') or {}).get('renders', [])
+  po = (ph.get(i + '_out') or {}).get('renders', [])
+  pi = [r for k, x in ph.items() if k.startswith(i + '_in') for r in x.get('renders', []) if '_ctrl_' not in os.path.basename(r.get('render', ''))]   # rooms judged vs their control; the control's own verdict is not ours
+  v['in_control'] = [{'render': os.path.basename(r.get('render', '')), 'p_photo': r.get('p_photo'), 'clip_sim': r.get('clip_sim')} for k, x in ph.items() if k.startswith(i + '_in') for r in x.get('renders', []) if '_ctrl_' in os.path.basename(r.get('render', ''))]
   v['photo'] = 'PASS' if po and pi and all(r.get('verdict') == 'PASS' for r in po + pi) else ('FAIL' if po or pi else None)
   v['photo_detail'] = {'out': [r.get('verdict') for r in po], 'in': [r.get('verdict') for r in pi]}
   c = co.get(i + '_out') or {}; rs = c.get('renders', []); v['colour'] = 'PASS' if rs and all(r.get('verdict') == 'PASS' for r in rs) else ('FAIL' if rs else None)

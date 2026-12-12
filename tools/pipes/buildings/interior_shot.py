@@ -45,6 +45,8 @@ cam.data.lens = float(os.environ.get('LENS', '20')); cam.data.sensor_width = 36
 # sun from the side the windows face, low enough to come in
 glass = [o for o in sc.objects if o.type == 'MESH' and any(m and 'glass' in m.name for m in o.data.materials)]
 done = []
+CF = {d['room']: d for d in json.load(open(os.environ['CAM_FROM']))} if os.environ.get('CAM_FROM') else None   # same camera as an earlier render (real-scan control room)
+if CF: rooms = [r for r in rooms if r['room'] in CF] + [r for r in rooms if r['room'] not in CF]
 for r in rooms[:N]:
   x0, y0, x1, y1 = r['clear']; z = r['z']; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
   # stand in the corner farthest from the room's main window, look across toward it (window in frame, light toward camera side)
@@ -81,6 +83,7 @@ for r in rooms[:N]:
   cam.location = (far.x, far.y, z + float(os.environ.get('CAM_H', '1.45')))
   look = score(best)[1]; look.z = z + 1.15
   if os.environ.get('CAM_XYZ'): cam.location = tuple(map(float, os.environ['CAM_XYZ'].split(','))); look = Vector(tuple(map(float, os.environ['LOOK_XYZ'].split(','))))   # close-up checks
+  if CF and r['room'] in CF and 'cam' in CF[r['room']]: cam.location = tuple(CF[r['room']]['cam']); look = Vector(CF[r['room']]['look'])
   cam.rotation_euler = (look - cam.location).to_track_quat('-Z', 'Y').to_euler()
   # sun: into the windows (azimuth from the window toward the room centre), elevation SUN_ELEV
   wdir = Vector((cx - wc.x, cy - wc.y, 0)).normalized() if gs else Vector((0, 1, 0)); el = math.radians(float(os.environ.get('SUN_ELEV', '32')))
@@ -106,7 +109,8 @@ for r in rooms[:N]:
     im_ = bpy.data.images.load(out); W_, H_ = im_.size; a_ = np.array(im_.pixels[:], np.float32).reshape(H_, W_, 4)
     a_[..., :3] = camera_post.apply(a_[::-1, :, :3], float(os.environ.get('CAMERA_POST', '1')))[::-1]
     im_.pixels.foreach_set(a_.ravel()); im_.filepath_raw = out; im_.file_format = 'PNG'; im_.save(); bpy.data.images.remove(im_)
-  done.append({'room': r['room'], 'type': r['type'], 'render': out, 'exposure': round(sc.view_settings.exposure, 2)})
+  done.append({'room': r['room'], 'type': r['type'], 'render': out, 'exposure': round(sc.view_settings.exposure, 2),
+               'cam': [round(v, 3) for v in cam.location], 'look': [round(v, 3) for v in look]})
   try: os.remove(tmp)
   except Exception: pass
 json.dump(done, open(OUTP + '_interiors.json', 'w'), indent=1)
