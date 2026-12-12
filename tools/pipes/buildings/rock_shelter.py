@@ -224,6 +224,12 @@ for j in range(ny_ - 1):
         FV[c] = fb.verts.new(p)
     f = fb.faces.new([FV[c] for c in q]); f.material_index = 0 if cy > Y0 + 0.15 * nz(Vector((cx, 0, 0)), 1.3) else 1
     for l in f.loops: l[fuv].uv = (l.vert.co.x / 2, l.vert.co.y / 2)
+def _fold(f):   # a pulled wall-foot vertex can cross its neighbour: the quad bows or folds and overlaps the next one (renders black)
+  v = [l.vert.co for l in f.loops]; n = len(v)
+  if any((v[(k + 1) % n] - v[k]).length > 2.5 * STEP for k in range(n)): return True   # find_nearest jumped to far rock (a 3 m sliver over the floor, rock_3)
+  return any(((v[(k + 1) % n] - v[k]).cross(v[(k + 2) % n] - v[(k + 1) % n])).z <= 1e-7 for k in range(n))
+bmesh.ops.delete(fb, geom=[f for f in fb.faces if _fold(f)], context='FACES')
+bmesh.ops.delete(fb, geom=[v for v in fb.verts if not v.link_faces], context='VERTS')
 floor = K.obj('floor', fb, M['floor'], root); floor.data.materials.append(M['apron'])
 
 # ---------------------------------------------------------------- helpers for loose things

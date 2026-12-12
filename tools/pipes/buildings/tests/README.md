@@ -56,3 +56,12 @@ look preview on CPU (materials not shipped there still get stand-ins).
   shelter's windbreak, under the low edge of the overhang) is crawl space and is not counted as a way in.
 - Mutants are always made from seed 1: with `TEST_SEEDS` that leaves out 1, the parallel builds of seed 1 race. Keep 1
   in the list.
+
+## Rock shelter: the rock stays an open-backed shell (decided 12 Dec, buildings thread)
+
+The cliff is built like a cliff scan: open behind, below 2 m, where the hillside takes over. The tests do not need to
+know about rock. A closed rock mass would make the roofed-floor search count the inside of the rock as floor, and
+teaching every walker an inside-mesh test costs time on every building to fix one type. In the world the shelter must
+be set into a slope (root tw `bedded_m`, back against terrain). World placement must keep the open back
+buried. If a free-standing rock ever ships, close it and tag the rock mesh `tw {"solid": true}` so walkers treat its
+inside as blocked.

@@ -4,3 +4,4 @@ bld16: rm -rf /workspace/hhb; git -C $SRC fetch -q origin claude/project-thread-
 bld3@p38: bash $SRC/tools/pipes/buildings/run_houses.sh /workspace/results/bld3 "e2_stone_cottage e3_timber_shophouse e4_brick_terrace e5_family_house e6_apartment_block" 1
 bld4@p38: METER=0.5 bash $SRC/tools/pipes/buildings/run.sh /workspace/results/bld4 2
 # 11 Dec 20:40: bld5/bld7-bld11 (never ran) replaced: furnished interiors, black-square fix, all types
+bld18: METER=0.5 bash $SRC/tools/pipes/buildings/run.sh /workspace/results/bld18 2   # 12 Dec: era I after duet fixes (door hinge, tints) + rock shelter camp; photo bar
