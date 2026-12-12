@@ -1139,7 +1139,38 @@ def oil_pipeline(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline}
+def dish_antenna(m, spec):
+  """m: dish_d, depth_m, el_kg + el_cg_m (the dish's centre of mass from its elevation axis), total_kg, el_axis_z,
+  footing_half, footing_m2, pedestal_r. Radio: aperture gain with Ruze surface loss, beamwidth, and the data rate a
+  distant probe's downlink gives through it (free-space loss, noise temperature, required Eb/N0). Drives: the elevation
+  motor holds the out-of-balance and the operating wind and slews at the tracking rate. Storm: stowed at the zenith in
+  the survival wind it neither tips over its footing nor cracks its concrete pedestal; the ground bears it."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['dish']; rho_a = 1.225; c0 = 299792458.0
+  D = m['dish_d']; lam = c0 / (spec['freq_ghz'] * 1e9); eps = spec['surface_rms_mm'] / 1000
+  ruze = math.exp(-(4 * math.pi * eps / lam) ** 2); G = spec['aperture_eff'] * ruze * (math.pi * D / lam) ** 2; bw = 70 * lam / D
+  Pr = spec['probe_tx_w'] * 10 ** (spec['probe_gain_dbi'] / 10) * G * (lam / (4 * math.pi * spec['probe_dist_m'])) ** 2
+  rate = Pr / (K_['boltzmann'] * spec['system_temp_k']) / 10 ** (spec['ebn0_req_db'] / 10)
+  A = math.pi * D * D / 4; q = 0.5 * rho_a * spec['op_wind_ms'] ** 2
+  Tu = m['el_kg'] * g * m['el_cg_m']; Tw = K_['cm_wind'] * q * A * D; w = math.radians(spec['slew_deg_s']); kw = (Tu + Tw) * w / K_['drive_eff'] / 1000
+  qs = 0.5 * rho_a * spec['survival_wind_ms'] ** 2; Fs = qs * K_['cd_stow'] * D * (m['depth_m'] + 0.5); hs = m['el_axis_z'] + m['depth_m']
+  Mo = Fs * hs; Mr = m['total_kg'] * g * m['footing_half']; sf = Mr / Mo
+  B = 2 * m['footing_half']; qb = m['total_kg'] * g / m['footing_m2'] + Mo / (B ** 3 / 6)
+  rp = m['pedestal_r']; Mp = Fs * (hs - 0.6); Np = (m['total_kg'] * 0.45) * g; st = Mp / (math.pi * rp ** 3 / 4) - Np / (math.pi * rp * rp)
+  f = {'how': 'listens to craft far away', 'engine': 'physics.g0; aperture gain + Ruze, free-space link budget, drive torque, storm overturning', 'wavelength_mm': round(lam * 1000, 1),
+       'gain_dbi': round(10 * math.log10(G), 1), 'beamwidth_deg': round(bw, 3), 'surface_loss_db': round(-10 * math.log10(ruze), 2), 'downlink_kbps': round(rate / 1000),
+       'out_of_balance_knm': round(Tu / 1000, 1), 'wind_knm': round(Tw / 1000, 1), 'el_drive_kw': round(kw, 2), 'storm_force_kn': round(Fs / 1000), 'storm_tip_sf': round(sf, 2),
+       'footing_kpa': round(qb / 1000), 'pedestal_tension_mpa': round(st / 1e6, 2)}
+  iss = []
+  if eps > K_['ruze_frac'] * lam: iss.append('the surface is too rough for its wavelength: %.1f mm rms (limit %.1f)' % (eps * 1000, K_['ruze_frac'] * lam * 1000))
+  if rate < spec['min_rate_bps']: iss.append('the probe\'s signal is too faint: %.0f kbps (need %.0f)' % (rate / 1000, spec['min_rate_bps'] / 1000))
+  if kw > spec['el_drive_kw']: iss.append('the elevation drive cannot hold the dish: needs %.1f kW (motor %.1f)' % (kw, spec['el_drive_kw']))
+  if sf < K_['survival_sf']: iss.append('a storm tips the antenna over its footing: safety %.2f' % sf)
+  if qb > K_['soil_pa']: iss.append('the footing presses %.0f kPa in a storm: the ground gives' % (qb / 1000))
+  if st > K_['concrete_ft_pa']: iss.append('a storm cracks the pedestal at its foot: %.1f MPa tension' % (st / 1e6))
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

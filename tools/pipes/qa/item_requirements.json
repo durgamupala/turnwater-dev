@@ -2362,6 +2362,17 @@
     "ladder"
    ],
    "note": "works: an operator climbs to the platform, opens the bypass, then turns the block valve open or shut; crews walk the line and inspect the supports"
+  },
+  "dish_antenna": {
+   "uses": [
+    "point",
+    "track",
+    "stow"
+   ],
+   "features": [
+    "controls"
+   ],
+   "note": "works: the operator points the dish at a craft and tracks it across the sky, stows it at the zenith for storms"
   }
  },
  "brands": [

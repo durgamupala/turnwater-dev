@@ -706,5 +706,23 @@
   "pipe_d",
   0.3,
   "too small for its flow"
+ ],
+ [
+  "era7_dish_antenna",
+  "dish_d",
+  0.3,
+  "too faint"
+ ],
+ [
+  "era7_dish_antenna",
+  "pedestal_r",
+  0.3,
+  "cracks the pedestal"
+ ],
+ [
+  "era7_dish_antenna",
+  "footing_half",
+  0.3,
+  "ground gives"
  ]
 ]

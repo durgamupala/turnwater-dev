@@ -2514,6 +2514,65 @@ def oil_pipeline():
   print('WORKS_PIPELINE %.3f m x %.1f mm line at %.2f m, %d supports, valve at %.1f m' % (D, t * 1000, zc, len(F['support_x']), xv))
 
 
+# era VII deep-space dish (original layout): a 12 m prime-focus paraboloid on an azimuth-elevation mount. A concrete
+# pedestal carries the azimuth head; two box arms on the head hold the elevation trunnions; behind the reflector a hub
+# with radial backing ribs and a counterweight that balances the dish about its elevation axis; a quadripod holds the
+# feed horn at the focus; a control cabinet at the pedestal's foot. Built pointing 40 deg above the horizon.
+_mat('dish_panel', None, 'metal_plate', 3.0, metal=0.0, target=(0.42, 0.42, 0.41), contrast=0.25, rough=0.55)   # painted aluminium panels (honeycomb: RHO = its share)
+_mat('dish_steel', None, 'metal_plate', 3.0, metal=0.0, target=(0.34, 0.34, 0.33), contrast=0.3, rough=0.5)
+_mat('dish_dark', None, 'green_metal_rust', 3.0, metal=0.0, target=(0.05, 0.05, 0.05), contrast=0.3, rough=0.45)
+
+def dish_antenna():
+  Dd, fl, zo, ze, el0 = F['dish_d'], F['focal_m'], F['vertex_off'], F['el_axis_z'], math.radians(F['el_rest_deg']); R = Dd / 2
+  zp = lambda r: zo + r * r / (4 * fl)   # reflector surface, in the dish frame (Z along the beam, origin on the elevation axis)
+  ME = Matrix.Translation(V3((0, 0, ze))) @ Matrix.Rotation(math.pi / 2 - el0, 4, 'Y')
+  def built(fn):
+    before = set(bpy.data.objects); fn(); bpy.context.view_layer.update(); new = [o for o in bpy.data.objects if o not in before]
+    for o in new: o.matrix_world = ME @ o.matrix_world
+    return new
+  # static: footing pad (underside subdivided: settle reads vertices), pedestal, cabinet
+  fo = panel(V3((0, 0, 0.3)), (6.0, 6.0, 0.6), 'crane_concrete', bevel=0.01)
+  bm_ = bmesh.new(); bm_.from_mesh(fo.data); bmesh.ops.subdivide_edges(bm_, edges=[e for e in bm_.edges if e.calc_length() > 1.0], cuts=6, use_grid_fill=True); bm_.to_mesh(fo.data); bm_.free()
+  zt = F['pedestal_top']
+  lathe([(0.001, 0.603), (1.5, 0.603), (1.5, 0.9), (1.2, 1.1), (1.2, zt - 0.3), (1.32, zt - 0.1), (1.32, zt), (0.001, zt)], 'crane_concrete', seg=48)
+  panel(V3((1.5, -1.9, 0.6 + 0.003 + 0.8)), (0.6, 0.4, 1.6), 'dish_steel', bevel=0.05)   # control cabinet
+  feat('controls', 'control', V3((1.5, -2.1, 1.4)), reach_from='operate', tags=['controls'], does='point and track: the drives turn the dish to a craft and follow it across the sky')
+  # azimuth head: bearing ring, deck, two box arms up to the elevation bearings
+  zh = zt + 0.003; lathe([(0.001, zh), (1.45, zh), (1.45, zh + 0.45), (0.001, zh + 0.45)], 'dish_steel', seg=48)
+  ya = F['arm_y']; za = zh + 0.453
+  for sy in (-1, 1):
+    slab(V3((0, sy * (ya + 0.1), za)), V3((0, sy * (ya + 0.1), ze + 0.3)), 0.8, 0.2, (0, 1, 0), 'dish_steel')
+    annulus((0, sy * (ya + 0.253), ze), 0.001, 0.32, 0.1, 'dish_dark', seg=24, axis='y')   # bearing cap
+  # the dish (all in its own frame, then turned up to the rest elevation)
+  def dish_parts():
+    r0 = 0.06   # the panels close over the hub (an open centre showed the hub box through the dish)
+    ring_lathe([(r0 + (R - r0) * k / 24, zp(r0 + (R - r0) * k / 24)) for k in range(25)] + [(r0 + (R - r0) * k / 24, zp(r0 + (R - r0) * k / 24) - 0.05) for k in range(24, -1, -1)], 'dish_panel', seg=72)
+    h = F['hub_half']; panel(V3((0, 0, (-1.2 + zo - 0.06) / 2)), (2 * h, 2 * h, zo - 0.06 + 1.2), 'dish_steel', bevel=0.03)   # hub box
+    for k in range(16):   # backing ribs: top edge follows the reflector 3 mm behind it
+      a = (k + 0.5) * math.pi / 8; n = 16; rr = [h + 0.003 + (R - 0.02 - h - 0.003) * i / n for i in range(n + 1)]
+      dep = lambda r_: 0.373 - (r_ - rr[0]) / (rr[-1] - rr[0]) * 0.293   # deep at the hub, 8 cm at the rim (no teeth past the rim)
+      pts = [(r_, zp(r_) - 0.053 - dep(r_)) for r_ in rr] + [(r_, zp(r_) - 0.053) for r_ in rr][::-1]
+      o = prism_xz(pts, -0.04, 0.04, 'dish_steel'); o.matrix_world = Matrix.Rotation(a, 4, 'Z') @ o.matrix_world
+    for sy in (-1, 1): annulus((0, sy * (h + 0.003 + (F['arm_y'] - 0.003 - h - 0.003) / 2), 0), 0.02, 0.18, F['arm_y'] - 0.003 - h - 0.003, 'dish_dark', seg=24, axis='y')   # trunnions
+    panel(V3((0, 0, -1.5)), (1.2, 1.2, 0.594), 'crane_concrete', bevel=0.03)   # counterweight
+    zf = zo + fl   # focus: feed horn (mouth toward the reflector) on a quadripod from the rim
+    lathe([(0.001, zf - 0.5), (0.32, zf - 0.5), (0.18, zf + 0.1), (0.18, zf + 0.4), (0.001, zf + 0.4)], 'dish_steel', seg=24)
+    for k in range(4):
+      a = math.pi / 4 + k * math.pi / 2; u = V3((math.cos(a), math.sin(a), 0))
+      slab(u * (R - 0.25) + V3((0, 0, zp(R - 0.25) + 0.003 + 0.04)), u * 0.3 + V3((0, 0, zf - 0.2)), 0.08, 0.08, (0, 0, 1), 'dish_steel')
+  built(dish_parts)
+  # movers: the elevation (dish) first so it takes its faces; the azimuth head and arms carry it round
+  big = 9.0; zr = ze + 0.333; zl = 2.5; zhd = zh + 0.46   # nothing of the dish comes below zl at rest; the head stays out
+  regs = [box_r((-big, -ya + 0.003, zhd), (big, ya - 0.003, ze + big)), box_r((-big, -ya + 0.003, zl), (-1.6, ya - 0.003, zhd)), box_r((1.6, -ya + 0.003, zl), (big, ya - 0.003, zhd))]
+  for sy in (-1, 1):
+    y0, y1 = sorted((sy * (ya - 0.003), sy * (R + 0.6)))
+    regs += [box_r((-big, y0, zl), (-0.403, y1, ze + big)), box_r((0.403, y0, zl), (big, y1, ze + big)), box_r((-0.403, y0, zr), (0.403, y1, ze + big))]
+  mover('elevation', 'rotate', (0, 1, 0), V3((0, 0, ze)), regs, 'operate', reach_from='operate', range_deg=[-50, 25], journal_r=0.18, parent='azimuth')
+  mover('azimuth', 'rotate', (0, 0, 1), V3((0, 0, zt)), [cyl_r((0, 0, zt + 0.0015), (0, 0, ze + big), big)], 'operate', reach_from='operate', range_deg=[-180, 180], journal_r=1.25)
+  USE.append(('operate', 1.5, -2.6, 0.6)); USE.append(('service', -1.8, -1.8, 0.6))
+  print('WORKS_DISH %.0f m f/D %.2f, elevation axis %.1f m, rest elevation %.0f deg' % (Dd, fl / Dd, ze, F['el_rest_deg']))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -2789,13 +2848,13 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
   bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
-       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'hide': 860,
+       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
        'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_

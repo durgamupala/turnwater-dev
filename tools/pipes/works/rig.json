@@ -962,6 +962,60 @@
      }
     }
    ]
+  },
+  "dish_antenna": {
+   "clips": [
+    {
+     "name": "track",
+     "ease": true,
+     "keys": {
+      "azimuth": [
+       [
+        0,
+        0
+       ],
+       [
+        30.0,
+        60
+       ]
+      ],
+      "elevation": [
+       [
+        0,
+        0
+       ],
+       [
+        15.0,
+        -20
+       ],
+       [
+        30.0,
+        -5
+       ]
+      ]
+     }
+    },
+    {
+     "name": "stow",
+     "ease": true,
+     "keys": {
+      "elevation": [
+       [
+        0,
+        0
+       ],
+       [
+        25.0,
+        -50
+       ]
+      ]
+     }
+    },
+    {
+     "name": "unstow",
+     "reverse_of": "stow"
+    }
+   ]
   }
  }
 }

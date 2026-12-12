@@ -558,5 +558,19 @@
   "gear_note": "ESTIMATE: worm-gear valve operators at high ratio ~30-40% efficient",
   "rim_force_max_n": 400.0,
   "rim_note": "ESTIMATE: a person can sustain ~400 N on a handwheel rim with two hands (EN 12570 caps operating rim force; values vary with wheel size)"
+ },
+ "dish": {
+  "ruze_frac": 0.0625,
+  "ruze_note": "Ruze 1966: surface rms <= lambda/16 keeps the gain loss under ~4 dB; good dishes run lambda/30 or better",
+  "cm_wind": 0.12,
+  "cm_note": "ESTIMATE: wind-tunnel moment coefficients of paraboloids about the elevation axis peak ~0.1-0.15 (based on D, dish area)",
+  "cd_stow": 1.2,
+  "cd_note": "ESTIMATE: dish stowed at zenith seen edge-on: drag ~1.2 on its side profile (diameter x depth)",
+  "drive_eff": 0.6,
+  "survival_sf": 1.5,
+  "soil_pa": 150000.0,
+  "concrete_ft_pa": 1500000.0,
+  "concrete_note": "ESTIMATE: plain concrete flexural tension ~1.5-3 MPa (pedestals are reinforced; this is the uncracked check)",
+  "boltzmann": 1.380649e-23
  }
 }

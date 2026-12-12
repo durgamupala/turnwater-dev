@@ -1,0 +1,73 @@
+{
+ "id": "era7_dish_antenna",
+ "name": "deep-space dish antenna",
+ "size": 14.0,
+ "tris": 90000,
+ "prompt": "a 12 metre white-grey parabolic dish antenna on a concrete pedestal with an azimuth-elevation mount: two steel arms holding the dish's elevation bearings, radial backing ribs and a counterweight behind the reflector, a feed horn on four struts at the focus, a control cabinet at the foot, standing on a concrete pad",
+ "avoid": [
+  "logo",
+  "text",
+  "brand",
+  "people",
+  "vehicles"
+ ],
+ "photo": {
+  "query": "satellite ground station dish antenna | parabolic antenna tracking station",
+  "control_query": "radio telescope dish",
+  "control_scan": "modular_electricity_poles",
+  "cam_elev": 14
+ },
+ "engine": {
+  "need": "signal",
+  "kind": "antenna",
+  "name": "dish antenna",
+  "materials": {
+   "steel": {
+    "cells": 1,
+    "density": 7850
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "structure",
+  "item_type": "dish_antenna",
+  "form": "dish_antenna",
+  "bbox_m": [
+   8.753,
+   12.0,
+   14.187
+  ],
+  "dish_d": 12.0,
+  "focal_m": 4.8,
+  "vertex_off": 0.6,
+  "el_axis_z": 8.0,
+  "el_rest_deg": 40,
+  "pedestal_top": 5.6,
+  "arm_y": 1.8,
+  "hub_half": 0.7,
+  "freq_ghz": 8.4,
+  "aperture_eff": 0.65,
+  "surface_rms_mm": 0.5,
+  "probe_tx_w": 100,
+  "probe_gain_dbi": 42,
+  "probe_dist_m": 1.5e11,
+  "system_temp_k": 40,
+  "ebn0_req_db": 2.5,
+  "min_rate_bps": 100000,
+  "op_wind_ms": 15,
+  "survival_wind_ms": 55,
+  "slew_deg_s": 2.0,
+  "el_drive_kw": 7.5,
+  "mass_kg": 129000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  },
+  "weather": [
+   "paint",
+   "grime=0.25"
+  ]
+ }
+}
