@@ -18,3 +18,4 @@ hh8c: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh8c
 hh9c: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh9c bed_double,bed_single,bath_tub,shower,counter,side_table,desk,shelves,office_chair,trestle_table,bench
 hh18: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh18 workbench,workbench_hewn,hospital_bed,beam_seating
 hh19: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh19 four_poster_bed,kitchen_dresser,brazier
+hh20: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh20 settle,candle_stand,amphora_rack,mortar_pestle

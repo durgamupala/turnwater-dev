@@ -1736,6 +1736,88 @@
     "warm",
     "cook"
    ]
+  },
+  {
+   "id": "settle",
+   "recipe": "settle",
+   "name": "oak settle bench",
+   "era": "IV",
+   "photo_query": "antique oak settle bench | high back settle",
+   "not": [
+    "a cartoon",
+    "a drawing"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 600,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "sit",
+    "open"
+   ]
+  },
+  {
+   "id": "candle_stand",
+   "recipe": "candle_stand",
+   "name": "wrought iron candle stand",
+   "era": "IV",
+   "photo_query": "wrought iron floor candle stand | pricket candlestick",
+   "not": [
+    "a cartoon",
+    "a drawing"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 800,
+   "room": "modern",
+   "place": "floor",
+   "use": [
+    "switch"
+   ]
+  },
+  {
+   "id": "amphora_rack",
+   "recipe": "amphora_rack",
+   "name": "amphora storage rack",
+   "era": "III",
+   "photo_query": "amphorae storeroom | amphora rack",
+   "not": [
+    "a cartoon",
+    "a drawing"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 700,
+   "room": "hut",
+   "place": "wall",
+   "use": [
+    "open",
+    "store"
+   ]
+  },
+  {
+   "id": "mortar_pestle",
+   "recipe": "mortar_pestle",
+   "name": "stone mortar and pestle",
+   "era": "III",
+   "photo_query": "stone mortar pestle grain | basalt mortar",
+   "not": [
+    "a cartoon",
+    "a drawing"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 2600,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "grind"
+   ]
   }
  ]
 }

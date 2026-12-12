@@ -1616,6 +1616,40 @@
      "poker"
     ]
    }
+  },
+  "store_rack": {
+   "uses": [
+    "store",
+    "open"
+   ],
+   "contents_any": {
+    "drink": [
+     "wine",
+     "water",
+     "beer"
+    ],
+    "tool": [
+     "cup",
+     "ladle",
+     "dipper"
+    ]
+   }
+  },
+  "mortar": {
+   "uses": [
+    "grind"
+   ],
+   "contents_any": {
+    "tool": [
+     "pestle"
+    ],
+    "ingredient": [
+     "grain",
+     "barley",
+     "herbs",
+     "salt"
+    ]
+   }
   }
  },
  "brands": [

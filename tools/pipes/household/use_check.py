@@ -184,6 +184,11 @@ for c in cn:
   if tw(c).get('hangs'):   # hung or draped things: their top must touch what holds them (hook on the rail, throw on the arm)
     top = P[P[:, 2] > P[:, 2].max() - 0.01]; ds = [(OB.find_nearest(Vector(q))[0] - Vector(q)).length if OB.find_nearest(Vector(q))[0] else 1.0 for q in top[:: max(1, len(top) // 24)]]
     r = {'hang_gap_m': round(float(min(ds)), 4), 'pass': bool(min(ds) <= 0.012)}
+  if tw(c).get('seated'):   # held by its sides in a ring/slot (amphora toe through a rack shelf): touches its holder below its middle
+    zc_ = float(P[:, 2].mean()); F_ = np.array(cf); rg = np.random.default_rng(0); T_ = P[F_]   # sample the surface, not only verts (lathe rings are far apart)
+    w_ = rg.dirichlet((1, 1, 1), (len(F_), 8)); S_ = np.einsum('fkj,fjd->fkd', w_, T_).reshape(-1, 3); low = S_[S_[:, 2] < zc_]; low = low[:: max(1, len(low) // 3000)]
+    ds = [(OB.find_nearest(Vector(q))[0] - Vector(q)).length if OB.find_nearest(Vector(q))[0] else 1.0 for q in low]
+    r = {'seat_gap_m': round(float(min(ds)) if ds else 1.0, 4), 'pass': bool(ds and min(ds) <= 0.006)}
   if tw(c).get('threaded'):   # threaded on a stick/shaft (wool on a distaff, yarn on a flyer bobbin): it must touch its holder somewhere
     ds = [(OB.find_nearest(Vector(q))[0] - Vector(q)).length if OB.find_nearest(Vector(q))[0] else 1.0 for q in P[:: max(1, len(P) // 400)]]
     r = {'hold_gap_m': round(float(min(ds)), 4), 'pass': bool(min(ds) <= 0.012)}
