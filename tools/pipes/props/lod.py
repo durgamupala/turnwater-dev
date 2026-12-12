@@ -101,7 +101,7 @@ dims = (mx - mn) * s
 for o_ in [ob] + MV:
   bpy.ops.object.select_all(action='DESELECT'); o_.select_set(True); bpy.context.view_layer.objects.active = o_
   bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-  bpy.ops.mesh.remove_doubles(threshold=SIZE * 1e-4)
+  bpy.ops.mesh.remove_doubles(threshold=SIZE * 1e-4 if (a[6] if len(a) > 6 else '-') != '-' else min(SIZE * 1e-4, 0.004))   # crafted (no concept): parts are exact; a 1 km island welded every 10 cm and lost its 28 mm handrail (highward 12 Dec)
   bpy.ops.object.mode_set(mode='OBJECT')
 bpy.context.view_layer.objects.active = ob
 raw_tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)

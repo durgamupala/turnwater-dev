@@ -685,3 +685,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Small indoor things judged on grass read too busy (12 Dec, Highward paper glider)
 - Problem: photo detail z +6 vs real paper-aeroplane photos; swapping the ground scan (wood, sand, mud) got graded green by the meadow plate.
 - Fix: spec photo.room {"room","place"} -> invent/run.sh field_shot uses household/room_shot.py (real room, table) and shoots that item's control scan in the same room.
+
+## Huge crafted items: thin parts welded away, item clipped out of its own shot, joined scans painted over the atlas (12 Dec, Highward district island, 1.1 km tall)
+- props/lod.py welded vertices at SIZE x 1e-4 (10 cm at 1 km): the 28 mm handrail vanished (physics rail 0 m). Crafted parts (no concept) now weld at <= 4 mm.
+- prop_shot camera clip_end stayed at Blender's 100 m: a subject 2.5 km away rendered as empty sky. clip_end now covers the subject.
+- common/weathering.py baked every material of an object into one image with the object's UVs: scanned shrubs joined in (own textures, UVs over all of 0..1) painted leaf colour over the keel. Materials whose colour image is not the object's main atlas (the image under most faces) now keep their own textures. The plaza's planters had the same fault.
+- physics radial checks must scale with the plan size, heights with the height (an island scaled 0.3 % differently in z put the rail probe outside the deck).

@@ -301,8 +301,17 @@ def apply(objs, preset='stone', **over):
     uvname = o.data.uv_layers.active.name
     img = bpy.data.images.new(o.name + '_wx', size, size, alpha=False); img.colorspace_settings.name = 'sRGB'
     SENT = (1.0, 0.0, 1.0, 1.0); img.generated_color = SENT
+    # the object's own colour atlas = the image under most of its faces. Parts that bring their own textures in their own
+    # UVs (scanned shrubs joined in, tiled over the whole 0..1 square) keep them: baked into the shared image they painted
+    # leaf colour over a 1 km keel (highward island 12 Dec), as glass once painted the tram white
+    import collections as _co
+    _cnt = _co.Counter(p_.material_index for p_ in o.data.polygons)
+    def _im(i_):
+      m_ = o.data.materials[i_] if i_ < len(o.data.materials) else None
+      if not m_ or not m_.use_nodes: return None
+      n_ = _base_src(m_)[2]; return n_.image if n_ is not None else None
+    srcim = next((_im(i_) for i_, _ in _cnt.most_common() if _im(i_) is not None), None)
     if not relay:   # start from the source colour: a part that uses only a corner of a shared atlas leaves the rest unbaked
-      srcim = next((im_.image for m in o.data.materials if m and m.use_nodes for _, _, im_ in [_base_src(m)] if im_ is not None), None)
       if srcim is not None and srcim.size[0] > 0:
         cp = srcim.copy()
         if tuple(cp.size) != (size, size): cp.scale(size, size)
@@ -319,7 +328,8 @@ def apply(objs, preset='stone', **over):
       lit_ = (es_ is not None and (es_.is_linked or es_.default_value > 0)) or bool(re.search(r'lens|lamp|\bled\b|screen|display|bulb', m.name, re.I))
       # lamp lenses, screens, glowing dials keep their own colour; an LED lens that is off imports with no emission at all, hence the name words (drill: pale wear texture -> glb_audit albedo FAIL)
       if _dark(bs, im_): lit_ = True   # near-black flat holes (ports, vents): no wear to show, the bake only pushed them under 0.01 (flashlight port: glb_audit dark FAIL)
-      if mc.get('tw_clear') or lit_ or (tw_ is not None and not tw_.is_linked and tw_.default_value > 0.5):
+      own_ = (not relay) and im_ is not None and srcim is not None and im_.image != srcim   # its own texture set (see srcim)
+      if mc.get('tw_clear') or lit_ or own_ or (tw_ is not None and not tw_.is_linked and tw_.default_value > 0.5):
         # glass keeps its own colour: bake it into a throwaway image so it never paints the shared one
         dummy = bpy.data.images.get('_wx_skip') or bpy.data.images.new('_wx_skip', 8, 8)
         t0 = _np(nt, 'ShaderNodeTexImage'); t0.image = dummy; nt.nodes.active = t0
