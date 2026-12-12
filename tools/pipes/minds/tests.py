@@ -258,6 +258,8 @@ def _(d): _door(d)['crossing']['iron_kg'] = 200.0
 def _(d): _door(d)['crossing']['iron_kg'] = 0.0
 @case('door: an iron bar left on the ground by the face', 'eraB_door_ring', 'FAIL', 'pulls iron part')
 def _(d): d['parts'].append({'id': 'bar', 'material': 'iron', 'shape': {'kind': 'box', 'x': 0.2, 'y': 0.03, 'z': 0.03}, 'at': [0.0, -0.45, 0.015]})
+@case('door: band of thick plain steel is pulled but holds', 'eraB_door_ring', 'PASS')
+def _(d): pt(d, 'band')['material'] = 'steel'
 # planted faults in the World Clock's own designs (designs/engine_day60): the gate must catch each one
 @case('engine pot claims twice what it holds', 'engine_day60/dry_plain-hezu', 'FAIL', 'claims')
 def _(d): d['claims']['holds_L'] *= 2

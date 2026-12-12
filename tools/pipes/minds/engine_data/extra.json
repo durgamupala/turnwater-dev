@@ -130,6 +130,23 @@
    "grown_max_d_m": 0.04,
    "grown_max_bore": 0.9,
    "source": "grown size (day-90 audit, 12 Dec): reed stems are 0.5-1.5 cm (Phragmites australis) and at most about 3-4 cm (Arundo donax, the giant reed; Perdue 1958, Economic Botany 12: 368-404); a stem is a tube, bore well under its width"
+  },
+  "stainless_steel": {
+   "kind": "metal",
+   "density": 7900.0,
+   "youngs_modulus": 193000000000.0,
+   "yield_strength": 215000000.0,
+   "shear_Pa": 129000000.0,
+   "electrical_conductivity": 1390000.0,
+   "thermal_conductivity": 16.2,
+   "melts_C": 1400.0,
+   "f0_rgb": [
+    0.55,
+    0.556,
+    0.554
+   ],
+   "magnetic": false,
+   "source": "austenitic (18Cr-8Ni) stainless, annealed: density 7900, E 193 GPa, yield 215 MPa (cold-worked up to ~500), resistivity 7.2e-7 ohm m, k 16.2 W/mK (ASM Handbook vol 1); non-magnetic (austenite, relative permeability ~1.01): a door field does not pull it; f0 from Gulbrandsen-style measured metal reflectance tables"
   }
  }
 }

@@ -1122,14 +1122,32 @@ class Gate:
         a_ = pts; b_ = np.roll(pts, -1, 0); dl = b_ - a_; mid = (a_ + b_) / 2; rv = p - mid; rr = np.linalg.norm(rv, axis=1)[:, None]
         b += MU0 * Iseg / (4 * math.pi) * np.sum(np.cross(dl, rv) / np.maximum(rr, 0.02) ** 3, 0)
       return b
-    def pull(p, vol):
+    def pull_vec(p, vol):
       h = 0.01; Bm = float(np.linalg.norm(Bfield(p))); g = np.array([(np.linalg.norm(Bfield(p + h * e)) - np.linalg.norm(Bfield(p - h * e))) / (2 * h) for e in np.eye(3)])
-      Mz = min(1.7e6, 3 * Bm / MU0); return vol * Mz * float(np.linalg.norm(g)), Bm
+      Mz = min(1.7e6, 3 * Bm / MU0); return vol * Mz * g, Bm   # soft iron moves up the field's strength
+    def pull(p, vol):
+      f_, b_ = pull_vec(p, vol); return float(np.linalg.norm(f_)), b_
     FERRO = ('iron', 'steel', 'magnetite', 'lodestone')
     worst = None
     for pid, Pp in self.parts.items():
       if self.mat[pid]['name'] not in FERRO or pid == c: continue
-      vol = self.part_kg[pid] / max(self.mat[pid]['density'] or 7870, 1); F, Bm = pull(np.asarray(Pp.mid, float), vol)
+      vol = self.part_kg[pid] / max(self.mat[pid]['density'] or 7870, 1)
+      # sample the part's own volume (a ring round the winding has its middle on the axis, where the field gradient is
+      # nil, yet every piece of it is pulled: space thread, 12 Dec): net pull = vector sum; a ring or tube also takes
+      # the radial pulls as hoop tension, sum |F| / 2 pi over its wall section
+      g3 = [np.linspace(Pp.lo[i], Pp.hi[i], 5) for i in range(3)]
+      qs = np.array([[x, y, z] for x in g3[0] for y in g3[1] for z in g3[2]]); qs = qs[Pp.sdf(qs) < 0]
+      if Pp.kind in ('tube', 'ring'):   # a thin wall: sample round it (a bounding-box grid misses it)
+        rr_ = (Pp.d['r_out'] + Pp.d['r_in']) / 2; t_ = np.linspace(0, 2 * math.pi, 25)[:-1]
+        qs = np.array([[rr_ * math.cos(u), rr_ * math.sin(u), z] for u in t_ for z in (-Pp.d['h'] / 3, 0, Pp.d['h'] / 3)]) @ Pp.R.T + Pp.at
+      if not len(qs): qs = np.asarray([Pp.mid], float)
+      dv = vol / len(qs); Fv = np.zeros(3); Fsum = 0.0; Bm = 0.0
+      for q in qs:
+        f_, b_ = pull_vec(q, dv); Fv += f_; Fsum += float(np.linalg.norm(f_)); Bm = max(Bm, b_)
+      F = float(np.linalg.norm(Fv))
+      if Pp.kind in ('tube', 'ring'):
+        wall = (Pp.d['r_out'] - Pp.d['r_in']) * Pp.d['h']; hs = Fsum / (2 * math.pi) / max(wall, 1e-9)
+        ok &= self.add('door', hs <= 0.5 * (self.mat[pid]['strength'] or 0), '%s: the field pulls every piece of iron ring %s (%.0f kN all round): hoop stress %.1f MPa, it holds %.0f (x2)' % (nid, pid, Fsum / 1000, hs / 1e6, (self.mat[pid]['strength'] or 0) / 1e6))
       W = self.part_kg[pid] * M.G_VEYRA; held = 0.5 * W
       for j in self.D.get('joints', []):
         if pid in (j.get('a'), j.get('b')) and j['kind'] in ('bolt', 'pin', 'rivet', 'weld', 'thread', 'mortar'):
