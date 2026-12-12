@@ -1,0 +1,17 @@
+{
+ "id": "hw_district_one",
+ "about": "A Highward district: three district islands with their towers, two small sky plazas, glass footbridges across the gaps, a sky-tram line to the far island, skiffs in the air. Islands are separate floating bodies at the same height; each bridge lands on a deck at both ends on sliding bearings (the cast-stone landings), and the islands hold station on each other through tension struts in the deck trusses, so a bridge never carries the gap's movement.",
+ "deck_z": 2000.0,
+ "islands": [
+  {"key": "A", "item": "hw_district_island", "x": 0, "y": 0, "yaw": 0, "towers": "pads"},
+  {"key": "P1", "item": "hw_sky_plaza", "x": 84, "y": 0, "yaw": 0},
+  {"key": "B", "item": "hw_district_island", "x": 168, "y": 0, "yaw": 90, "towers": "pads"},
+  {"key": "P2", "item": "hw_sky_plaza", "x": 0, "y": -84, "yaw": 0},
+  {"key": "C", "item": "hw_district_island", "x": 0, "y": -168, "yaw": 30, "towers": "pads"},
+  {"key": "D", "item": "hw_district_island", "x": 150, "y": -330, "yaw": 60, "towers": "pads"}
+ ],
+ "bridges": [["A", "P1"], ["P1", "B"], ["A", "P2"], ["P2", "C"]],
+ "trams": [{"from": "B", "to": "D", "cabins": [0.45]}, {"from": "C", "to": "D", "cabins": [0.7]}],
+ "skiffs": [{"x": 90, "y": -150, "dz": 18, "yaw": 40}, {"x": 230, "y": -120, "dz": 35, "yaw": 200}],
+ "tower": "e8_highward_tower"
+}

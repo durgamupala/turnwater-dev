@@ -617,6 +617,15 @@ except Exception: bpy.ops.object.shade_smooth()
 bake_uv = ob.data.uv_layers.new(name='bake'); ob.data.uv_layers.active = bake_uv
 # bake atlas = the grain UVs packed at one texel density (long strips per bar/hoop instead of hundreds of chips)
 for l_s, l_b in zip(src_uv.data, bake_uv.data): l_b.uv = l_s.uv
+# texel weight per material (tw_texel, default 1): huge plain surfaces (highward island keel: ~250,000 m2 of clad panels
+# under a 7,000 m2 street deck) took the whole atlas at one density, leaving ~1 px per metre on the deck (benches,
+# planters baked to mush, 12 Dec); their UVs shrink by the weight before packing, so the atlas goes where detail is
+_tw = [float(m_.get('tw_texel', 1.0)) if m_ is not None else 1.0 for m_ in ob.data.materials]
+if any(w_ != 1.0 for w_ in _tw):
+  for p_ in ob.data.polygons:
+    w_ = _tw[p_.material_index] if p_.material_index < len(_tw) else 1.0
+    if w_ != 1.0:
+      for li in p_.loop_indices: bake_uv.data[li].uv = bake_uv.data[li].uv * w_
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
 try: bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, margin=0.002)
 except TypeError: bpy.ops.uv.pack_islands(rotate=True, margin=0.002)
