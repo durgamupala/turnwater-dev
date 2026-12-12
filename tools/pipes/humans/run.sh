@@ -5,6 +5,7 @@
 # baked, own-skin fill + plain underclothes (base layer), re-rigged. Every one gets the same field shot, photo bar,
 # paste gate; verdicts in RESULTS/compare.json + one sheet per character (C | B | D).
 set -e; trap 'echo "RUN_FAIL line $LINENO rc=$?"' ERR; W=/workspace; H=$(cd "$(dirname "$0")" && pwd); R=$1; shift; S=${SRC:-$(cd $H/../../.. && pwd)}
+export REF_SOURCE=${REF_SOURCE:-openverse}   # 12 Dec: Commons 429s pods for hours; Openverse photographs (titles still go through photo_not)
 ONLY=""; TEX=2048
 while [ $# -gt 0 ]; do case $1 in --only) ONLY=$2; shift 2;; --tex) TEX=$2; shift 2;; *) shift;; esac; done
 BL=${BLENDER:-$W/blender/blender}; PP=$(dirname $H)/people; Q=$(dirname $H)/qa
