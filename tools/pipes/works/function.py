@@ -479,7 +479,72 @@ def lift_pump(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump}
+def _g():
+  """g from the Veyra engines where they are checked out; the standard value otherwise (these checks need nothing else)"""
+  try: return engines()[1].g0, 'physics.g0'
+  except Exception: return 9.80665, 'standard g (Veyra engines not checked out)'
+
+def _rho(spec, wood):
+  return ST['fire']['wood_density'].get(wood) or ST['materials'].get(wood, {}).get('density', 600)
+
+def bow_drill(m, spec):
+  """m: spindle_r, wrap_r (thong centre on the spindle), stroke_m, spindle_l, socket_edge_m, spindle_kg, spindle_I_kgm2.
+  spec: press_n (down force on the bearing stone), stroke_s (one stroke), cord_preload_n (thong tension from the bow)"""
+  _, gsrc = _g(); N = spec['press_n']; mu_s = ST['friction']['wood_socket_charred']['mu']; mu_b = ST['friction']['stone_pivot_greased']['mu']
+  w = (m['stroke_m'] / spec['stroke_s']) / m['wrap_r']   # mean spindle speed, rad/s (no slip: rim speed = bow speed)
+  T_tip = mu_s * N * (2.0 / 3.0) * m['spindle_r']; T_top = mu_b * N * (2.0 / 3.0) * m['spindle_r'] * 0.6   # flat ends: (2/3) r; the top is turned down to a blunt point
+  P_socket = T_tip * w; P_arm = (T_tip + T_top) * w / ST['fire']['thong_bend_efficiency']
+  dT = (T_tip + T_top) / m['wrap_r']; T0 = spec['cord_preload_n']; grip = math.exp(ST['friction']['rawhide_on_wood']['mu'] * 2 * math.pi)
+  turns = m['stroke_m'] / (2 * math.pi * m['wrap_r']); rho_h, rho_s = _rho(spec, spec.get('hearth_wood', 'pine')), _rho(spec, spec.get('spindle_wood', 'pine'))
+  f = {'how': 'makes fire', 'engine': 'friction and the capstan law here; ' + gsrc, 'rpm_mean': round(w * 60 / (2 * math.pi)), 'turns_per_stroke': round(turns, 2),
+       'socket_torque_nm': round(T_tip, 3), 'socket_power_w': round(P_socket, 1), 'arm_power_w': round(P_arm, 1), 'thong_pull_n': round(dT, 1),
+       'thong_ratio': round((T0 + dT) / T0, 2), 'thong_grip_limit': round(grip, 1), 'slenderness': round(m['spindle_l'] / (2 * m['spindle_r']), 1),
+       'hearth_density': rho_h, 'spindle_density': rho_s, 'spindle_kg': round(m['spindle_kg'], 3)}
+  iss = []
+  if (T0 + dT) / T0 > grip: iss.append('the thong slips on the spindle: needs %.1f x its slack pull, one wrap grips %.1f x' % ((T0 + dT) / T0, grip))
+  if P_socket < ST['fire']['socket_power_min_w']: iss.append('only %.1f W in the socket: too slow for an ember (%.0f W)' % (P_socket, ST['fire']['socket_power_min_w']))
+  if P_arm > ST['people']['arm_power_sustained_w']: iss.append('%.0f W from one arm: more than a person keeps up (%.0f W)' % (P_arm, ST['people']['arm_power_sustained_w']))
+  if turns < 2: iss.append('%.1f turns a stroke: the bow is too short for the spindle' % turns)
+  if not 6 <= m['spindle_l'] / (2 * m['spindle_r']) <= 16: iss.append('spindle %.0f diameters long: it wobbles or burns through (6-16)' % (m['spindle_l'] / (2 * m['spindle_r'])))
+  if rho_h > 650: iss.append('hearth of %s (%.0f kg/m3): too hard to char into dust' % (spec.get('hearth_wood'), rho_h))
+  if rho_s > rho_h * 1.4: iss.append('spindle much harder than the hearth: it polishes the socket instead of wearing it to dust')
+  if m['socket_edge_m'] > 2.2 * m['spindle_r']: iss.append('socket %.0f mm from the edge: the notch cannot reach it' % (m['socket_edge_m'] * 1000))
+  return f, iss
+
+def pump_drill(m, spec):
+  """m: I_turning_kgm2 (spindle + flywheel + wound cord, integrated from the built parts), I_flywheel_kgm2, bar_kg,
+  stroke_m, wound_rad (cord turned off per stroke), wrap_r. spec: press_n (hands on the bar), stroke_s (down and back up),
+  coast_drag_nm (point and cords while the flywheel winds the bar back up)"""
+  g, gsrc = _g(); Th = m['wound_rad']
+  w_mean = 2 * Th / spec['stroke_s']; w_pk = 1.5 * w_mean   # eased down-and-up: fastest at the bottom of the stroke
+  KE = 0.5 * m['I_turning_kgm2'] * w_pk ** 2; need = m['bar_kg'] * g * m['stroke_m'] + spec['coast_drag_nm'] * Th
+  push = spec['press_n'] * m['stroke_m']
+  f = {'how': 'bores', 'engine': 'rigid-body energy here; inertia integrated from the built parts; ' + gsrc, 'rpm_mean': round(w_mean * 60 / (2 * math.pi)),
+       'rpm_peak': round(w_pk * 60 / (2 * math.pi)), 'energy_at_bottom_j': round(KE, 2), 'energy_to_rewind_j': round(need, 3), 'push_work_j': round(push, 2),
+       'flywheel_share': round(m['I_flywheel_kgm2'] / max(m['I_turning_kgm2'], 1e-12), 3), 'turns_per_stroke': round(Th / (2 * math.pi), 2)}
+  iss = []
+  if KE < 1.5 * need: iss.append('the flywheel carries %.2f J at the bottom, %.2f J winds the bar back up: it stalls (want 1.5 x)' % (KE, need))
+  if KE > push: iss.append('%.1f J to spin up but a %.0f N push gives %.1f J: too heavy to drive' % (KE, spec['press_n'], push))
+  if not 1.0 <= Th / (2 * math.pi) <= 4.0: iss.append('%.1f turns a stroke (a pump drill unwinds 1-4)' % (Th / (2 * math.pi)))
+  return f, iss
+
+def fire_plough(m, spec):
+  """m: groove_w, groove_d, groove_l, tip_r, stroke_m, shaft_deg, shaft_kg. spec: press_n (down the shaft), stroke_s"""
+  _, gsrc = _g(); mu = ST['friction']['wood_socket_charred']['mu']; v = m['stroke_m'] / spec['stroke_s']
+  N = spec['press_n']   # press_n is the load on the tip: the firemaker leans their weight down the shaft as well as pushing it along
+  P = mu * N * v; arms = P / 0.8; rho_b, rho_s = _rho(spec, spec.get('board_wood', 'pine')), _rho(spec, spec.get('shaft_wood', 'oak'))
+  f = {'how': 'makes fire', 'engine': 'sliding friction here; ' + gsrc, 'speed_mean_ms': round(v, 2), 'groove_power_w': round(P, 1), 'arm_power_w': round(arms, 1),
+       'board_density': rho_b, 'shaft_density': rho_s, 'tip_fit': round(m['tip_r'] * 2 / m['groove_w'], 2)}
+  iss = []
+  if P < ST['fire']['groove_power_min_w']: iss.append('%.0f W in the groove: too little to char the dust (%.0f W)' % (P, ST['fire']['groove_power_min_w']))
+  if arms > ST['people']['two_arm_power_burst_w']: iss.append('%.0f W from both arms: more than a minute of hard work gives (%.0f W)' % (arms, ST['people']['two_arm_power_burst_w']))
+  if not 0.8 <= 2 * m['tip_r'] / m['groove_w'] <= 1.0: iss.append('tip %.0f mm in a %.0f mm groove: it rattles or binds' % (2000 * m['tip_r'], 1000 * m['groove_w']))
+  if m['groove_l'] < m['stroke_m'] + 2 * m['tip_r'] + 0.05: iss.append('groove %.2f m for a %.2f m stroke: no room for the dust heap' % (m['groove_l'], m['stroke_m']))
+  if rho_s < 1.2 * rho_b: iss.append('shaft no harder than the board: the tip wears away, not the groove')
+  if not 20 <= m['shaft_deg'] <= 40: iss.append('shaft at %.0f deg: the stroke skids out of the groove or stabs it (20-40)' % m['shaft_deg'])
+  return f, iss
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

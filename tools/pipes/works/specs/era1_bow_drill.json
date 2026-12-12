@@ -1,0 +1,137 @@
+{
+ "id": "era1_bow_drill",
+ "name": "bow drill",
+ "size": 0.75,
+ "tris": 30000,
+ "prompt": "a bow drill making fire, set up and working on the ground: a soft wood hearth board with a burned socket and a V notch, older black sockets beside it, a straight wooden spindle standing in the socket, a stone bearing block pressed on its top, a curved hazel bow with a rawhide thong wrapped once round the spindle, black smoking dust in the notch on a curl of bark, a tinder nest of shredded bark beside, no metal",
+ "avoid": [
+  "metal",
+  "string of nylon",
+  "a modern kit",
+  "paint",
+  "matches"
+ ],
+ "photo": {
+  "query": "bow drill fire | bow drill friction fire",
+  "control_query": "fire pit",
+  "control_scan": "stone_fire_pit"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "fire_drill",
+  "form": "bow_drill",
+  "bbox_m": [
+   0.73,
+   0.23,
+   0.27
+  ],
+  "spindle_r": 0.0105,
+  "spindle_l": 0.22,
+  "cord_r": 0.0022,
+  "stroke_m": 0.32,
+  "stroke_s": 0.36,
+  "board_l": 0.3,
+  "board_w": 0.075,
+  "board_t": 0.018,
+  "socket_x": -0.08,
+  "socket_edge_m": 0.019,
+  "socket_depth": 0.005,
+  "bearing_socket": 0.007,
+  "cord_z": 0.12,
+  "near_tip_m": 0.12,
+  "bow_depth": 0.05,
+  "bow_r": 0.011,
+  "hearth_wood": "pine",
+  "spindle_wood": "pine",
+  "press_n": 50.0,
+  "cord_preload_n": 15.0,
+  "device": "bow_drill",
+  "wood": "pine",
+  "density": 500,
+  "mass_kg": 1.1,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "contents": [
+   {
+    "id": "tinder_nest",
+    "name": "tinder nest of shredded bark",
+    "kind": "tool",
+    "uses": [
+     "light",
+     "blow"
+    ]
+   },
+   {
+    "id": "ember",
+    "name": "ember in char dust",
+    "kind": "fire",
+    "uses": [
+     "light"
+    ]
+   }
+  ],
+  "rest": {
+   "groups": [
+    {
+     "held": [
+      "bearing"
+     ],
+     "turn": [
+      [
+       1,
+       0,
+       0
+      ],
+      0
+     ],
+     "clear_m": 0.04
+    },
+    {
+     "held": [
+      "spindle",
+      "bow",
+      "thong_near",
+      "thong_far"
+     ],
+     "turn": [
+      [
+       1,
+       0,
+       0
+      ],
+      90
+     ],
+     "clear_m": 0.04
+    }
+   ]
+  }
+ },
+ "engine": {
+  "need": "fire",
+  "kind": "machine",
+  "name": "bow drill",
+  "materials": {
+   "pine": {
+    "cells": 1,
+    "density": 500
+   },
+   "oak": {
+    "cells": 1,
+    "density": 750
+   },
+   "granite": {
+    "cells": 1,
+    "density": 2700
+   },
+   "hide": {
+    "cells": 1,
+    "density": 860
+   }
+  }
+ }
+}

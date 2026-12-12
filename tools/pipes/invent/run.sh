@@ -74,6 +74,9 @@ while read id c size tris; do
   if grep -q '"pipeline": "works"' $R/props/$id/item.json; then   # machines: drive the moving parts together (wheel turns the lantern, drum winds the load), check every step part against frame and part against part, write the clips (works/rig.json) into the glb
     $BL -b -P $(dirname $P)/works/rig.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $d/fit/rig.json > $d/rig.log 2>&1 || echo "RIG FAIL $id $c"
     grep -h "^RIG" $d/rig.log | tail -1
+    # hand-held machines ship set down beside their board (works/rest_pose.py, spec fit.rest); clips still key the working pose
+    python3 $(dirname $P)/works/rest_pose.py $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $R/props/$id/item.json > $d/rest.log 2>&1 || echo "REST FAIL $id $c"
+    grep -h "^REST_POSE" $d/rest.log | tail -3
   fi
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null || { echo "PACK FAIL $id $c"; continue; }
   [ -f $d/movers.json ] && python3 $(dirname $P)/vehicles/panel_check.py $d/movers.json $d/fit/$id.glb $d/fit/panels.json || true   # hinged panels kept as nodes

@@ -40,6 +40,14 @@
   "stone_pivot_greased": {
    "mu": 0.15,
    "note": "hard stone or wood pivot in a greased stone cup, 0.1-0.2 (Rabinowicz)"
+  },
+  "wood_socket_charred": {
+   "mu": 0.45,
+   "note": "ESTIMATE: dry wood on wood 0.25-0.5 (Rabinowicz); a charring friction-fire socket or groove sits at the top of that range"
+  },
+  "rawhide_on_wood": {
+   "mu": 0.4,
+   "note": "ESTIMATE: leather on dry wood 0.3-0.5 (Engineering ToolBox friction tables, leather-wood); a bow drill thong grips by the capstan law T1/T2 <= e^(mu theta)"
   }
  },
  "people": {
@@ -49,7 +57,11 @@
   "kick_note": "ESTIMATE from leg push forces (Kroemer ch. 9): ~150 N on the rim over a ~0.3 m stroke",
   "throwing_drag_nm": 2.4,
   "throwing_note": "ESTIMATE (no published measurement found): hands centring clay ~30 N tangential at ~8 cm radius",
-  "adult_kg": 80.0
+  "adult_kg": 80.0,
+  "arm_power_sustained_w": 60.0,
+  "arm_power_note": "ESTIMATE from sustained arm-cranking work rates ~50-100 W for a few minutes (Kroemer ch. 9, as crank_force_sustained_n x hand speed)",
+  "two_arm_power_burst_w": 150.0,
+  "two_arm_burst_note": "ESTIMATE: a minute of hard two-armed pushing (rowing-like effort, 100-200 W); a fire plough is the hardest of the friction fires"
  },
  "kiln": {
   "flue_share": 0.6,
@@ -173,5 +185,22 @@
   "grip_max_n": 150.0,
   "grip_note": "repeated downward push on a pump handle sustained for minutes ~100-200 N (Kroemer, Ergonomics, ch. 9)",
   "min_lpm": 8.0
+ },
+ "fire": {
+  "socket_power_min_w": 8.0,
+  "socket_note": "ESTIMATE: friction power a bow or hand drill socket needs before its dust holds an ember, from wood char ignition at ~350-400 C with small heat losses; experienced firemakers report embers in 20-60 s at 10-30 W",
+  "groove_power_min_w": 15.0,
+  "groove_note": "ESTIMATE: the plough spreads its heat along a groove, so it needs more than a drill socket",
+  "thong_bend_efficiency": 0.85,
+  "thong_note": "ESTIMATE: losses in a rawhide thong bending round a 2 cm spindle and slipping a little each stroke",
+  "wood_density": {
+   "pine": 500,
+   "cedar": 380,
+   "willow": 420,
+   "oak": 750,
+   "ash": 670,
+   "hazel": 600
+  },
+  "wood_density_note": "dry kg/m3, rounded from specific gravities in the Wood Handbook (FPL-GTR-282, 2021, table 5-3a); pine here is a soft pine"
  }
 }

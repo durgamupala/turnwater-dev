@@ -450,6 +450,22 @@ try:
     rod_x = P_(rm['pivot']).x
     m = {'bore_r': F['bore_r'] * ks, 'stroke_m': rm['travel_m'] * ks, 'lever_long': abs(gr['pos_m'][0] - pv.x) if gr else 0.0, 'lever_short': abs(rod_x - pv.x),
          'spout_z': F['spout_h'] * ks, 'water_depth_m': F['water_depth_m'], 'trough_l': (F['trough_w'] - 0.17) * (F['trough_l'] - 0.17) * (F['trough_h'] - 0.09) * 1000 * ks ** 3}
+  if form == 'bow_drill':
+    sm = next(x for x in side['movers'] if x['name'] == 'spindle'); bw_ = next(x for x in side['movers'] if x['name'] == 'bow')
+    kg_s, I_s = mesh_kg_I(movers['spindle'][0], sm['axis'], sm)
+    m = {'spindle_r': sm['journal_r'] * ks, 'wrap_r': sm['couple']['r'] * ks, 'stroke_m': bw_['travel_m'] * ks, 'spindle_kg': kg_s, 'spindle_I_kgm2': I_s,
+         'spindle_l': F['spindle_l'] * ks, 'socket_edge_m': F['socket_edge_m'] * ks, 'bow_kg': mesh_kg_I(movers['bow'][0], bw_['axis'], bw_)[0]}
+  if form == 'pump_drill':
+    MVn = {x['name']: x for x in side['movers']}; I_ = {}; kg_ = {}
+    for n_ in ('spindle', 'flywheel', 'wound', 'bar'): kg_[n_], I_[n_] = mesh_kg_I(movers[n_][0], MVn[n_]['axis'], MVn[n_])
+    cp_ = MVn['bar']['couple']
+    m = {'I_turning_kgm2': I_['spindle'] + I_['flywheel'] + I_['wound'], 'I_flywheel_kgm2': I_['flywheel'], 'flywheel_kg': kg_['flywheel'], 'bar_kg': kg_['bar'],
+         'turning_kg': kg_['spindle'] + kg_['flywheel'] + kg_['wound'], 'stroke_m': MVn['bar']['travel_m'] * ks, 'wound_rad': cp_['wound_rad'], 'wrap_r': cp_['r'] * ks,
+         'spindle_r': MVn['spindle']['journal_r'] * ks}
+  if form == 'fire_plough':
+    sh_ = next(x for x in side['movers'] if x['name'] == 'shaft')
+    m = {'groove_w': F['groove_w'] * ks, 'groove_d': F['groove_d'] * ks, 'groove_l': (F['groove_x'][1] - F['groove_x'][0]) * ks, 'tip_r': sh_['tip_r'] * ks,
+         'stroke_m': sh_['travel_m'] * ks, 'shaft_deg': F['shaft_deg'], 'shaft_kg': mesh_kg_I(movers['shaft'][0], sh_['axis'], sh_)[0]}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -459,7 +475,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'pump': ['pump', 'draw'], 'fill': ['fill', 'drink', 'wash'], 'tail': ['turn', 'push'], 'ladder': ['climb', 'enter'], 'cart': ['drive', 'ride', 'roll'], 'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'pump': ['pump', 'draw'], 'fill': ['fill', 'drink', 'wash'], 'tail': ['turn', 'push'], 'ladder': ['climb', 'enter'], 'cart': ['drive', 'ride', 'roll'], 'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit'], 'drill': ['drill', 'light'], 'kneel': ['kneel'], 'bore': ['drill', 'bore'], 'plough': ['rub', 'light']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
@@ -479,12 +495,20 @@ def rlen(k, v):   # rig values in model metres (the build is scaled to the spec'
   if k in ('rope', 'couple'): v = gpts(v); return {**v, **({'r': round(v['r'] * ks, 4)} if 'r' in v else {})}
   return gpts(v)
 RIGK = ('travel_m', 'rpm_work', 'path', 'range_deg', 'journal_r', 'couple', 'rope', 'parent', 'cogs', 'staves', 'lantern_r', 'gear_r', 'brake_r',
-        'drum_r', 'wheel_r', 'fly_r', 'stroke', 'crank_r', 'open_deg')
+        'drum_r', 'wheel_r', 'fly_r', 'stroke', 'crank_r', 'open_deg', 'tip', 'tip_r', 'groove', 'momentum', 'flywheel', 'wind')
+def gkey(k, v):   # era I hand machines: groove width and tip/sink radii are lengths too
+  if k == 'groove': v = gpts(v); return {**v, 'w': round(v['w'] * ks, 4)}
+  if k == 'tip_r': return round(v * ks, 4)
+  if k == 'wind': return {**v, 'sink_r': round(v['sink_r'] * ks, 5)}
+  return rlen(k, v)
+# every mover's mass and its moment of inertia about its own axis (the rig's momentum gate: a pump drill's flywheel)
+KGI = {mv['name']: mesh_kg_I(movers[mv['name']][0], mv['axis'], mv) for mv in side['movers'] if movers.get(mv['name']) and movers[mv['name']][0] is not None}
 tw = {'kind': F.get('kind', 'works'), 'type': F.get('item_type', form), 'uses': tw_uses, 'features': sorted({f['name'] for f in feat_rep} | {t for f in feats for t in f.get('tags', [])}),
       'contents': F.get('contents', []), 'feature_detail': feat_rep,
       **({'planted_m': F['planted_m']} if F.get('planted_m') else {}),   # set into the ground (pole butt, driven piles): world_rules stable
       'movers': [{'name': mv['name'], 'motion': mv['motion'], 'axis_gltf': gl(mv['axis']), 'pivot_gltf': gl(P_(mv['pivot'])), 'use': mv['use'],
-                  **{k: rlen(k, mv[k]) for k in RIGK if k in mv},
+                  **{k: gkey(k, mv[k]) for k in RIGK if k in mv},
+                  **({'kg': round(KGI[mv['name']][0], 4), 'I_kgm2': float('%.5g' % KGI[mv['name']][1])} if mv['name'] in KGI else {}),
                   **({'flex_gltf': [greg(r) for r in mv['flex']]} if mv.get('flex') else {})} for mv in side['movers']],
       'links': [{'name': lk['name'], 'kind': lk['kind'], 'a': {'mover': lk['a'][0], 'pos_gltf': gl(P_(lk['a'][1]['frac']))},
                  'b': {'mover': lk['b'][0], **({'pos_gltf': gl(P_(lk['b'][1]['frac']))} if lk['b'][1] else {})},

@@ -585,7 +585,7 @@ else:
 # opening panels (vehicles/forms.py mover kind 'door': doors, tailgate, bonnet) are baked with everything else into the
 # one atlas, but every face remembers its panel (face attribute tw_mv) and is split back out into its own node after
 # the bake, so the panel can swing in the game (owner via coordinator 11 Dec 22:19)
-DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_.get('kind') == 'door']
+DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_.get('kind') == 'door']   # works movers (works/forms.py) carry no kind: fit_works cuts them out later
 _dmap = {id(o): k + 1 for k, m_ in enumerate(DOORS) for o in m_['objs']}
 for o in parts:
   if o.type == 'MESH':

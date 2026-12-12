@@ -457,3 +457,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: offset by >= 2 mm (the check buckets planes to 1 mm): stop posts under the beam they carry, alternate lapped boards 4 mm, make a tread 4 mm proud, tenoned rails 1 cm inside the post faces, skip edging stones where a footing stands. open_vessel's SOLIDIFY grows outward, so lift it by the wall to rest on a surface.
 - Tool: `CRAFT_PARTS_GLB=out.glb` makes invent/craft.py export every part as its own object named by the forms lines that built it (`L947-1226_field_c`), then stop; run qa/coincident.py on that to see which two calls clash.
 - Also: a self-check that greps a file for `<<'PY'` counts its own grep line when it lives in that file (works1 died at once on p41): filter the check's own line out.
+
+## Hand-held machines must ship set down, not held up (works, 12 Dec 06:45)
+- Problem: the bow drill, pump drill and fire plough were built in the working pose (spindle upright, shaft raised to the hands). world_rules judges the whole glb as one rigid body, so it passed stable/settle, but let go, real tools fall over.
+- Fix: works/rest_pose.py (spec fit.rest: groups of held nodes, a tip-over turn or `flat`, slid clear of what stays put) rewrites the held nodes' TRS after the rig step; rig clips key absolute TRS, so playing a clip still holds them in the working pose. A part that never moves but must be set down (bearing stone) becomes a fixed 'rigid' link so it gets its own node.
+- Check: world_rules on the shipped pose, plus a look at the render: separate parts each lying on the ground.
