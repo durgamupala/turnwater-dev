@@ -28,7 +28,7 @@ def minds_design(a_bore, rw, tpl, layers, volts, feeder_ohm, length_m, speed, cz
   return {'id': 'door_gate_check', 'era': 'B', 'name': '(engine names it)', 'mount': 'ground',
           'parts': [{'id': 'winding', 'material': 'copper', 'shape': {'kind': 'coil', 'r_coil': r_coil, 'r_wire': rw, 'pitch': pitch, 'turns': tpl, 'layers': layers},
                      'at': [0, 0, cz], 'rot': [90, 0, 0], 'covered': {'material': 'bast_fibre', 't_m': COVER}},
-                    {'id': 'band', 'material': 'steel', 'shape': {'kind': 'tube', 'r_out': Rb, 'r_in': ro, 'h': Ld}, 'at': [0, 0, cz], 'rot': [90, 0, 0]},
+                    {'id': 'band', 'material': 'stainless_steel', 'shape': {'kind': 'tube', 'r_out': Rb, 'r_in': ro, 'h': Ld}, 'at': [0, 0, cz], 'rot': [90, 0, 0]},
                     {'id': 'cradle_0', 'material': 'granite', 'shape': {'kind': 'box', 'x': 0.5, 'y': Ld + 0.2, 'z': zt}, 'at': [-xc, 0, zt / 2]},
                     {'id': 'cradle_1', 'material': 'granite', 'shape': {'kind': 'box', 'x': 0.5, 'y': Ld + 0.2, 'z': zt}, 'at': [xc, 0, zt / 2]}],
           'joints': [{'id': 'glue_band', 'kind': 'glue', 'a': 'winding', 'b': 'band', 'at': [0, 0, cz - ro], 'fastener': {'material': 'resin'}},
