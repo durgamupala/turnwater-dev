@@ -8,6 +8,7 @@
 import bpy, sys, os, json, math
 from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]; IN, DIR, OUT = A[0], A[1], A[2]
+TURN = {k: float(v) for k, v in (x.split('=') for x in os.environ.get('ITEM_TURN', '').split(',') if '=' in x)}   # kind=deg: items modelled facing another way (works printing press faces +Y)
 ALIAS = dict(x.split('=') for x in os.environ.get('ALIAS', '').split(',') if '=' in x)
 FRONT = float(os.environ.get('FRONT', '-90'))   # item front direction in degrees (atan2 of the local front vector)
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN); sc = bpy.context.scene
@@ -34,6 +35,7 @@ for o, t in sorted(slots, key=lambda s: 1 if s[1].get('on') else 0):
   ang = math.radians(FACE.get(t.get('face', 'all'), -90.0) - FRONT)
   if t.get('face', 'all') == 'all':   # free-standing (tables): long side along the slot's long side
     ang = 0.0 if ((hi.x - lo.x) >= (hi.y - lo.y)) == (t['size'][0] >= t['size'][1]) else math.pi / 2
+  ang += math.radians(TURN.get(kind, 0.0))
   wd = (hi - lo); w_, d_ = (wd.x, wd.y)
   rw, rd = (abs(w_ * math.cos(ang)) + abs(d_ * math.sin(ang)), abs(w_ * math.sin(ang)) + abs(d_ * math.cos(ang)))
   sw, sd, sh = t['size']; fits = rw <= sw + 0.08 and rd <= sd + 0.08 and wd.z <= sh + 0.15

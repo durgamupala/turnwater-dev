@@ -5,7 +5,7 @@
 # building, outside and inside (qa/photo_ref.py) -> colour/top/sheen (colour_gate), paste_gate, patches, blotch audit ->
 # verdict -> use_gate (ITEM_CHECKLIST.md). final/ holds only buildings whose use_gate passes.
 #   bash run_houses.sh RESULTS_DIR "ID ID ..." [SEEDS]
-# env: TEXRES (default 2k), BLD_BP (backplate HDRI for outside shots), IN_ROOMS (interiors per building, default 2), WORKS + WORKS_MAP (works-thread machines as items: kind=id,...)
+# env: TEXRES (default 2k), BLD_BP (backplate HDRI for outside shots), IN_ROOMS (interiors per building, default 2), WORKS + WORKS_MAP (works-thread machines as items: kind=id,...), DEV (devices branch checkout for DEV_KINDS)
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; IDS=${2:-"e2_stone_cottage e3_timber_shophouse e4_brick_terrace e5_family_house e6_apartment_block"}; N=${3:-1}
 B=${BLENDER:-$W/blender/blender}; mkdir -p $R/final $R/shots $R/verdict; export B BLENDER_CMD=$B
 [ -x "$B" ] || { echo "NO_BLENDER $B (pod setup not finished?) - nothing built"; exit 3; }   # bld15 on p42 ran before setup installed Blender and reported rc=0 (12 Dec)
@@ -30,6 +30,7 @@ for id in $IDS; do for s in $(seq 1 $N); do
     mkdir -p $R/items
     for k in $(python3 -c "import json;print(' '.join(sorted({s['kind'] for s in json.load(open('$R/${id}_$s.plan.json'))['slots']})))"); do
       for wm in ${WORKS_MAP//,/ }; do [ "${wm%%=*}" = "$k" ] && [ -f "$WORKS/${wm#*=}_bl.glb" ] && cp "$WORKS/${wm#*=}_bl.glb" $R/items/${k}_bl.glb || true; done   # works-thread machines (forge, kick wheel, press): WORKS dir of unoptimised *_bl.glb, WORKS_MAP kind=id,...
+      case " ${DEV_KINDS:-ink_brayer patient_monitor departures_board desktop_computer launch_console} " in *" $k "*) [ -n "$DEV" ] && [ ! -f $R/items/${k}_bl.glb ] && { $B -b -P $DEV/tools/pipes/devices/make.py -- $k $k $R/items 1 > $R/items/$k.log 2>&1 || true; } ;; esac   # devices-thread items (DEV = devices branch checkout)
       [ -f $R/items/${k}_bl.glb ] || [ -f $R/items/$k.skip ] || { LABELS=$R/items/lbl $B -b -P $HH/tools/pipes/household/make.py -- $k $k $R/items 1 > $R/items/$k.log 2>&1 || true; [ -f $R/items/${k}_bl.glb ] || touch $R/items/$k.skip; }   # set -e: the last command of an || list is NOT exempt; an unknown recipe (under_stair_store) killed bld17
     done
     $B -b -P $P/furnish.py -- $g $R/items $R/${id}_${s}_furnished.glb > $R/${id}_${s}_furnish.log 2>&1 && gi=$R/${id}_${s}_furnished.glb

@@ -881,7 +881,6 @@
    ],
    "forge_room": [
     "forge",
-    "anvil",
     "workbench_hewn",
     "water_jar",
     "log_stool",
@@ -982,7 +981,6 @@
    ],
    "forge_room": [
     "forge",
-    "anvil",
     "workbench",
     "water_jar"
    ],
@@ -1042,10 +1040,11 @@
     "washbasin"
    ],
    "press_room": [
-    "workbench*2",
+    "printing_press",
+    "workbench",
+    "ink_brayer",
     "shelves*2",
-    "plank_chest",
-    "log_stool?"
+    "plank_chest"
    ],
    "office": [
     "desk",
@@ -1204,24 +1203,28 @@
    ],
    "ward": [
     "hospital_bed*4",
+    "patient_monitor*2",
     "side_table*4",
     "washbasin",
     "wall_picture?"
    ],
    "check_in_hall": [
     "shop_counter*3",
+    "desktop_computer*3",
     "beam_seating*3",
+    "departures_board",
     "wall_picture?"
    ],
    "departure_lounge": [
     "beam_seating*5",
     "shop_counter",
+    "departures_board",
     "side_table*2",
     "wall_picture?"
    ],
    "control_room": [
-    "desk*6",
-    "office_chair*6",
+    "launch_console*4",
+    "office_chair*4",
     "filing_cabinet",
     "meeting_table?"
    ],
