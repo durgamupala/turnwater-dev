@@ -10,7 +10,7 @@ set -eE; trap 'echo "RUN_FAIL line $LINENO: $BASH_COMMAND"' ERR; W=/workspace; P
 # parse every pipeline script up front: a comment that swallows code otherwise only shows as a missing file much later
 for f in $P/*.py $Q/*.py; do python3 -m py_compile $f; done
 # texel density: a building-sized invention spreads one atlas over ~300 m2, so towers bake at 4k (~250 px/m)
-texres() { grep -qE '"form": "(tower|dugout|raft|cart|travois|skytram|glassbridge)"' $1 && echo 4096 || echo 2048; }   # big things need the texels (a 4.6 m hull at 2k is 440 px/m)
+texres() { { grep -qE '"form": "(tower|dugout|raft|cart|travois|skytram|glassbridge)"' $1 || python3 -c "import json,sys; sys.exit(0 if float(json.load(open('$1')).get('size') or 0) >= 6 else 1)" 2>/dev/null; } && echo 4096 || echo 2048; }   # also anything >= 6 m (station 64 m at 2k: material crops detail z -2.3)   # big things need the texels (a 4.6 m hull at 2k is 440 px/m)
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"; BL=$W/blender/blender; SRC=$W/src
 # indoor things (spec photo.room {"room": "modern", "place": "table"}) are photographed where they live: household's
 # room_shot.py (real room geometry + scans, table/floor/wall), fetched from the household branch when not merged here;
