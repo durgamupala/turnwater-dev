@@ -49,6 +49,9 @@ if BP and not STUDIO:
   _E = (_rgb[_up] * (_np.sin(_el[_up]) * _np.cos(_el[_up]) * (math.pi / _h) * (2 * math.pi / _rgb.shape[1]))[:, None, None]).sum((0, 1))
   _gr = (_el < math.radians(-8)) & (_el > math.radians(-40)); _Lg = _rgb[_gr].reshape(-1, 3).mean(0)
   BP_ALBEDO = _np.clip(math.pi * _Lg / _np.maximum(_E, 1e-4), 0.02, 0.6); print('BP_ALBEDO', [round(float(x), 3) for x in BP_ALBEDO])
+  _bpm = float(BP_ALBEDO.mean()); _bfl = float(os.environ.get('BP_ALBEDO_MIN', '0.07'))
+  if _bpm < _bfl:   # buildings 12 Dec: very strong-sun plates (suburban_garden 0.04, pretville_street 0.03) imply near-black ground and graded the lawn black; real grass/asphalt ~0.1-0.25
+    print('PLATE_DARK', round(_bpm, 3), '< %.2f: ground albedo lifted to the floor, prefer another plate' % _bfl, flush=True); BP_ALBEDO = BP_ALBEDO * (_bfl / max(_bpm, 1e-4))
   BP_RGB_SMALL, BP_E, BP_EL = _rgb, _E, _el
   _fd = float(os.environ.get('SKY_FILL_SAT', '0.35'))   # dry_hay_field sledge: cast +0.090 at 1.0, +0.035 at 0.45
   if _fd < 1.0:
@@ -63,8 +66,13 @@ d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)
 obs = [o for o in set(bpy.data.objects) - before]
 HASLOD = any(o.type == 'MESH' and '_LOD' in o.name for o in obs)      # buildings are parts without LOD names
-for o in obs:
-  if HASLOD and o.type == 'MESH' and not o.name.endswith('LOD' + os.environ.get('LOD', '0')): bpy.data.objects.remove(o)
+def _lod_of(o):
+  while o:
+    if '_LOD' in o.name: return o.name.rsplit('_LOD', 1)[1][:1]
+    o = o.parent
+  return None
+for o in obs:   # keep the wanted LOD and what hangs under it (modelled contents, plugs, lids: 12 Dec, grain in the pot vanished)
+  if HASLOD and o.type == 'MESH' and _lod_of(o) != os.environ.get('LOD', '0'): bpy.data.objects.remove(o)
 ms = [o for o in bpy.data.objects if o.type == 'MESH']
 pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
 lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo
