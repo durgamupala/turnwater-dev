@@ -20,7 +20,7 @@
     "ring": 0.6,
     "pile_h": 0.38,
     "shell": 0.1,
-    "fuel_rate": 10,
+    "fuel_rate": 6,
     "src_dT": 700,
     "T_ignite": 600,
     "k_burn": 16.0,
@@ -97,7 +97,12 @@
     "crosstalk": 1.0,
     "meter_target": 4.0,
     "bloom": 0.25,
-    "bloom_px": 1.2
+    "bloom_px": 1.2,
+    "turb_amp": 0.06,
+    "turb_cell_m": 0.15,
+    "turb_rise": 1.5,
+    "intermittency": 1.0,
+    "tongue_m": 0.12
    },
    "quick_render": {
     "cell": 160
@@ -110,8 +115,8 @@
      "hdri": "dikhololo_night",
      "pitch": -8,
      "fov": 70,
-     "height": 0.5,
-     "bottom": 0.9,
+     "height": 0.62,
+     "bottom": 0.92,
      "ev": -3,
      "cast_light": 3.0,
      "albedo": 0.3
