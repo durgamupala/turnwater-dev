@@ -1,0 +1,154 @@
+{
+ "Fixing_Kneeling": {
+  "frames": [
+   36.8,
+   37.2,
+   37.6,
+   38.0,
+   44.8,
+   45.2,
+   45.6,
+   46.0,
+   46.4,
+   46.8,
+   102.4,
+   102.8,
+   103.2,
+   103.6,
+   104.0,
+   104.4,
+   104.8,
+   105.2,
+   105.6,
+   106.0,
+   106.4,
+   106.8
+  ],
+  "side": "l",
+  "pairs": [
+   [
+    "forearm_l",
+    "thigh_l"
+   ],
+   [
+    "thigh_l",
+    "forearm_l"
+   ],
+   [
+    "thigh_l",
+    "upperarm_l"
+   ],
+   [
+    "upperarm_l",
+    "thigh_l"
+   ]
+  ]
+ },
+ "Hit_Knockback": {
+  "frames": [
+   0.0
+  ],
+  "side": "l",
+  "pairs": [
+   [
+    "upperarm_l",
+    "thigh_l"
+   ]
+  ]
+ },
+ "Crouch_Fwd_Loop": {
+  "frames": [
+   18.0,
+   18.4,
+   18.8,
+   19.2,
+   19.6,
+   20.0,
+   20.4,
+   20.8,
+   21.2,
+   21.6,
+   22.0,
+   22.4,
+   22.8,
+   23.2,
+   23.6,
+   24.0,
+   24.4,
+   24.8,
+   25.2,
+   25.6,
+   26.0,
+   26.4,
+   26.8
+  ],
+  "side": "r",
+  "pairs": [
+   [
+    "upperarm_r",
+    "thigh_r"
+   ]
+  ]
+ },
+ "Farm_Harvest": {
+  "frames": [
+   22.0,
+   22.4,
+   22.8
+  ],
+  "side": "l",
+  "pairs": [
+   [
+    "upperarm_l",
+    "thigh_l"
+   ]
+  ]
+ },
+ "NinjaJump_Land": {
+  "frames": [
+   0.0,
+   8.8,
+   9.2
+  ],
+  "side": "l",
+  "pairs": [
+   [
+    "forearm_l",
+    "thigh_l"
+   ],
+   [
+    "thigh_l",
+    "forearm_l"
+   ],
+   [
+    "upperarm_l",
+    "thigh_l"
+   ]
+  ]
+ },
+ "Idle_FoldArms_Loop": {
+  "frames": [
+   0.0,
+   0.4,
+   0.8,
+   23.2,
+   23.6,
+   24.0,
+   24.4,
+   24.8,
+   25.2,
+   25.6
+  ],
+  "side": "r",
+  "pairs": [
+   [
+    "forearm_r",
+    "torso"
+   ],
+   [
+    "torso",
+    "forearm_r"
+   ]
+  ]
+ }
+}

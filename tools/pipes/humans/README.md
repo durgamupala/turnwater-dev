@@ -56,3 +56,23 @@ animate.py hide_covered (delete skin fully inside a garment, keep 6 cm near hems
 
 Note (12 Dec, asset register): the game still preloads the old placeholders people_man, people_woman, people_elder
 (never placed). Retire them when pipeline people replace them; game code is parked until step 1 is done.
+
+## Solids check on all 43 game clips (Duet, CPU only, 12 Dec, branch duet/people-motion-solids)
+The solids check (`qa/penetrate.py --ground`, PEN_FPS=60, one body per run) failed 6 of the 43 clips in
+`motion/game_motion_fit.glb` on the MakeHuman cast (Ama passed all 43):
+Walker: Fixing_Kneeling, Hit_Knockback, Crouch_Fwd_Loop, Farm_Harvest, NinjaJump_Land (upper arm or elbow into the
+raised thigh, 16-26 mm); Elder: Fixing_Kneeling, Idle_FoldArms_Loop (right forearm 13 mm into the chest).
+`qa/solids_fix.py` repairs them with the check's own regions and inside test (read from `qa/penetrate.py`): for each
+failing moment it tries the smallest of three natural corrections that clears ALL bodies at once, keyed over the
+moment with 6-frame smoothstep ramps (wrapping round on loops, so loops still close):
+- knee turned out about the hip-ankle line, foot planted (kneel 5 deg, harvest 7 deg, crouch walk 12 deg)
+- elbow turned out about the shoulder-wrist line, hand and grip kept (folded arms 7 deg)
+- shoulder lifted at the clavicle (knockback 12 deg on its first frame, ninja landing 9 deg, crouch walk 3 deg)
+Result: 43/43 PASS on Ama, Walker and Elder at 60 fps (and at the default 10 samples per clip); the other 37 clips are
+unchanged (largest bone change in them 0 deg). `motion/ground_offsets.json` re-measured: unchanged. The older
+`qa/self_hit.py` gate got no worse (STEP=1 SUBF=2: Walker 38 -> 41, Elder 42 -> 43, Ama 40 -> 40; its remaining FIX
+clips pass the solids check). Run with Blender 5.3 (bpy module); not re-run on 4.5.
+    blender -b -P qa/solids_fix.py -- motion/game_motion_fit.glb OUT.glb motion/solids_fix_spec.json bodies/{ama,walker,elder}_base_bl.glb
+Lesson: a channel the import keeps sparse (a clavicle keyed twice for a whole clip) holds its last key, so a repair
+that reads the pose from the clip it is keying adds its turn up frame by frame (a 3 deg shrug became 54 deg). Compute
+every frame's correction on the source clip and key every frame of each touched bone.
