@@ -269,6 +269,31 @@ for i_, (k_, L) in enumerate(legs.items()):
   near = (BV[:, 2] < 2.2 * zt) & (np.linalg.norm(BV[:, :2] - a2[:2], axis=1) < 0.4 * L['len']) & (NEAR_ == i_)
   t2 = np.clip((2.2 * zt - BV[near, 2]) / (1.2 * zt), 0, 1)[:, None]   # full foot below zt, blended up to 2.2 zt (a hard edge stretched the ankle skin, p98 2.4)
   oh = np.zeros_like(W[near]); oh[:, jf] = 1; W[near] = W[near] * (1 - t2) + oh * t2
+# stray blends: heat diffusion through the voxel proxy gave a wolf's ears 31% to the right shoulder and a boar's
+# withers 29% to the head (12 Dec, caught by animal_check 'far' on the exported glb). A vertex keeps only bones
+# within QR_HOP (2) skeleton hops of the bone that owns it most (neck<->head, shoulder<->spine, leg<->leg across the
+# chest all stay)
+_ch = {b_.name: [b_.name] + [p_.name for p_ in b_.parent_recursive] for b_ in arm.bones}
+def _hop(a, b):
+  ca, cb = _ch.get(a, [a]), _ch.get(b, [b]); com = next((x for x in ca if x in cb), None)
+  return 99 if com is None else ca.index(com) + cb.index(com)
+# the stray share is not dropped (zeroing tore a boar's withers between neck and shoulders, gallop p98 3.0) and not
+# given to the common ancestor (still 2.7): it walks along the skeleton from the stray bone toward the owner until it
+# is within QR_HOP of the owner (boar withers: head -> neck; wolf ears: right shoulder -> spine_2), keeping the blend
+HL_ = int(os.environ.get('QR_HOP', 2))
+def _path(a, b):   # bone names from a to b through their common ancestor
+  ca, cb = _ch.get(a, [a]), _ch.get(b, [b]); c_ = next((x for x in ca if x in cb), None)
+  if c_ is None: return [a]
+  return ca[:ca.index(c_) + 1] + list(reversed(cb[:cb.index(c_)]))
+HOP_ = np.array([[_hop(a, b) for b in gn] for a in gn]); dom_ = np.argmax(W, 1)
+TL_ = np.array([n_.startswith('tail') for n_ in gn])   # tail hair lying on the hocks is a real blend (horse lying stopped 8 cm higher on its tail without it)
+stray_ = (HOP_[dom_] > HL_) & ~TL_[None, :] & ~TL_[dom_][:, None]; notes['stray_weight_share'] = round(float(W[stray_].sum() / max(1e-6, W.sum())), 4)
+_to = {}
+for i_, j_ in zip(*np.where(stray_)):
+  k_ = (int(dom_[i_]), int(j_))
+  if k_ not in _to:
+    _to[k_] = next((gn.index(x) for x in _path(gn[j_], gn[k_[0]]) if x in gn and HOP_[k_[0], gn.index(x)] <= HL_), k_[0])
+  W[i_, _to[k_]] += W[i_, j_]; W[i_, j_] = 0
 o4 = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, o4, 0, 1); W /= W.sum(1, keepdims=True)
 for g_ in body.vertex_groups: g_.remove(list(range(len(BV))))
 for j, g_ in enumerate(body.vertex_groups):

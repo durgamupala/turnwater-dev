@@ -460,3 +460,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: Poly Haven pine/fir foliage is real needle geometry ('twig' material, no alpha map). cards.py found no foliage, and once the split used a name fallback the albedo pass still only swapped alpha-linked materials, so every card baked black.
 - Fix: one LEAF_MATS set drives both split and albedo swap; needle crowns (NEEDLES) get a max-filtered alpha (NEEDLE_GROW, default 5 px) since a flat card stands in for a deep cluster (opaque share 0.012 -> 0.066).
 - Gate: look at atlas.png mean colour of opaque texels (black atlas = wrong material swap); plant_checks leaf_opaque_share.
+
+## Check the EXPORTED rig, and plant faults to prove each check can fail (nature, 12 Dec)
+- Problem: quad_rig.py judged its rig inside Blender before export, so nothing checked what ships (weights, bind matrices, clip timing, speed data). Played the game's way (nature/animal_check.py, numpy on the glb), the wolf's ears were 31% skinned to the right shoulder and the boar's withers 29% to the head: heat weights diffused through the voxel proxy. Inline stretch p98 never saw it.
+- Fix: quad_rig moves a weight more than 2 skeleton hops from the vertex's main bone along the skeleton toward that bone (wolf ears -> spine_2, boar withers -> neck); zeroing or giving it to the common ancestor tore the boar's neck. Tail bones exempt (horse tail hair on the hocks is real; without it lying stopped 8 cm higher).
+- Check that could not fail: 'far' took the biggest weight as the vertex's owner, so a planted 0.5 stray beat the real 0.48 and became the owner. Owner = nearest influencing bone.
+- Gate: nature/tests/animal_faults.py plants 16 faults (cm units, 0.01 node, renamed foot, dropped clip, weights sum 0.7, cross-side, stray vertex, 180 deg facing, sink, hock sign flip, spine scale, 24-vs-60 fps keys, 3x speed data, cut loop, rest-pose graze and lie) into a real goat; every one must turn its own check red, real animals must PASS.
+- Open: boar still FIX (gallop p98 2.5): its hump is owned by the shoulder bones; needs a withers/neck placement fix.
