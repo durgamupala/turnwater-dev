@@ -330,3 +330,4 @@ firelab5b: mkdir -p /workspace/results/fire5 && cp -r /workspace/out/pipes/p11/r
 vehicles52: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles52 era6_bus era5_motorcycle era6_cargoship era2_cart
 vehicles53: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles53 era6_biplane
 newitems1: ONLY=offering_stone,grain_bin METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/newitems1
+project-thread-an5ipy.works3: d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && bash $SRC/tools/pipes/works/run.sh /workspace/results/works3
