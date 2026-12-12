@@ -2376,6 +2376,46 @@ def tower_crane():
   print('WORKS_TOWER_CRANE mast %.1f m, jib %.1f m, counter-jib %.1f m with %d blocks, trolley %.1f m of travel, lift %.1f m' % (Hm, Lj, Lc, ncw, trav, lift))
 
 
+# ------------------------------------------------------------------------------------------------ era III harbour quay wall
+_mat('quay_fill', None, 'brown_mud_02', 1.4, target=(0.16, 0.13, 0.10), contrast=0.6)
+_mat('quay_flag', None, 'large_sandstone_blocks_01', 1 / 1.2, target=(0.2, 0.18, 0.15), contrast=0.7)
+_mat('harbour_sea', None, 'brown_mud_02', 3.0, target=(0.02, 0.035, 0.04), rough=0.05, smooth=True)
+
+def quay_wall():
+  """a section of harbour quay (original layout): a battered ashlar wall with a projecting coping holds back the earth
+  fill of the quay, paved with flags; cast-iron bollards on the coping take the ships' lines; an iron ladder runs down
+  the face into the water, which stands at mid tide in front"""
+  H, Bw, Tw, bt, L = F['wall_h'], F['base_w'], F['top_w'], F['batter'], F['length']; fx = lambda z: bt * z; bo = fx(H)
+  xb = lambda z: Bw - (Bw - (bo + Tw)) * z / H
+  prism_xz([(0.0, 0.0), (Bw, 0.0), (bo + Tw, H), (bo - 0.08, H), (bo - 0.08, H - 0.3), (fx(H - 0.3), H - 0.3)], -L / 2, L / 2, 'bridge_ashlar', uv=brick_uv)
+  Xf = F['fill_x']; zt = H - 0.15
+  prism_xz([(xb(0.0) + 0.003, 0.0), (Xf, 0.0), (Xf, zt), (xb(zt) + 0.003, zt)], -L / 2, L / 2, 'quay_fill')
+  x_ = xb(H) + 0.008; fw = 0.9
+  while x_ + 0.3 < Xf:
+    w_ = min(fw, Xf - x_ - 0.004); y_ = -L / 2 + 0.004; k = 0
+    while y_ < L / 2 - 0.2:
+      l_ = min(rnd.uniform(0.6, 1.1), L / 2 - 0.004 - y_); panel(V3((x_ + w_ / 2, y_ + l_ / 2, zt + 0.003 + 0.06)), (w_ - 0.006, l_ - 0.006, 0.12), 'quay_flag', bevel=0.05); y_ += l_; k += 1
+    x_ += fw
+  zw = F['water_z']; prism_xz([(-F['sea_x'], 0.003), (-0.004, 0.003), (fx(zw) - 0.004, zw), (-F['sea_x'], zw)], -L / 2, L / 2, 'harbour_sea')
+  zb = H + 0.003; xbo = bo + 0.38
+  for yb in F['bollard_y']:
+    lathe([(0.001, 0.0), (0.17, 0.0), (0.17, 0.035), (0.115, 0.06), (0.1, 0.36), (0.14, 0.45), (0.15, 0.5), (0.12, 0.55), (0.001, 0.56)], 'lamp_iron', seg=28, c=(xbo, yb)).location.z = zb
+    feat('bollard_%d' % (F['bollard_y'].index(yb) + 1), 'control', V3((xbo, yb, zb + 0.56)), reach_from='moor' if F['bollard_y'].index(yb) == 0 else 'moor_%d' % (F['bollard_y'].index(yb) + 1), tags=['bollard'], does='make a ship\'s line fast round it')
+  # ladder: two rails stood off the battered face on brackets, rungs between
+  yl = F['ladder_y']; z0, z1 = 0.5, H - 0.32; so = 0.16; u = V3((bt, 0, 1)).normalized()
+  for sy in (-1, 1):
+    a_ = V3((fx(z0) - so, yl + sy * 0.22, z0)); b_ = V3((fx(z1) - so, yl + sy * 0.22, z1)); slab(a_, b_, 0.06, 0.02, (0, 1, 0), 'lamp_iron')
+    for zq in (z0 + 0.4, (z0 + z1) / 2, z1 - 0.3): slab(V3((fx(zq) - so + 0.035, yl + sy * 0.22, zq)), V3((fx(zq) - 0.006, yl + sy * 0.22, zq)), 0.05, 0.015, (0, 0, 1), 'lamp_iron')
+  n_ = int((z1 - z0) / 0.3)
+  for k in range(1, n_):
+    zq = z0 + k * (z1 - z0) / n_; bar(V3((fx(zq) - so, yl - 0.2, zq)), V3((fx(zq) - so, yl + 0.2, zq)), 0.014, 'lamp_iron', sides=8)
+  feat('ladder', 'control', V3((fx(z1) - so, yl, z1)), reach_from='climb', tags=['ladder'], does='climb down to a boat at any tide')
+  feat('quay', 'control', V3((xb(H) + 1.5, 0.0, zt + 0.12)), reach_from='walk', tags=['quay'], does='land and load goods along the quay')
+  for i_, yb in enumerate(F['bollard_y']): USE.append(('moor' if i_ == 0 else 'moor_%d' % (i_ + 1), xbo + 0.5, yb + 0.4, 0.0))
+  USE.append(('climb', bo + 0.3, yl, 0.0)); USE.append(('walk', xb(H) + 1.5, 0.6, 0.0))
+  print('WORKS_QUAY wall %.1f m high, base %.2f top %.2f, water at %.1f m, %d bollards' % (H, Bw, Tw, zw, len(F['bollard_y'])))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -2651,7 +2691,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -2659,7 +2699,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
+       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

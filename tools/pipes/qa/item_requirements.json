@@ -1995,6 +1995,19 @@
     "controls"
    ],
    "note": "works: slews the jib round, racks the trolley out along it and hoists the hook; a ground crew slings loads"
+  },
+  "quay_wall": {
+   "uses": [
+    "moor",
+    "climb",
+    "walk"
+   ],
+   "features": [
+    "bollard",
+    "ladder",
+    "quay"
+   ],
+   "note": "works: ships moor to the bollards and unload along the quay; a ladder reaches boats at any tide"
   }
  },
  "brands": [

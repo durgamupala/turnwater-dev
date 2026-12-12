@@ -1075,7 +1075,32 @@ def tower_crane(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane}
+def quay_wall(m, spec):
+  """m: wall_h, base_w, top_w, batter, wall_kn_m (weight per metre run), water_z (mid tide), bollard_d. A gravity retaining
+  wall per metre run (Rankine active pressure from the fill and the quay's surcharge, plus water standing a metre higher
+  in the fill than the tide outside at low water; the wall's own weight, buoyant below the water): sliding, overturning
+  about the toe and toe pressure on the bed; the coping above the highest tide; a ship's line on a cast-iron bollard
+  bending it at its root."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['quay']; Lm = ST['lamps']
+  H, B = m['wall_h'], m['base_w']; phi = math.radians(spec['phi_deg']); Ka = (1 - math.sin(phi)) / (1 + math.sin(phi)); gs = spec['fill_kn_m3'] * 1000; q = spec['surcharge_kpa'] * 1000
+  hw = K_['tidal_lag_m']; gw = 1000 * g
+  Pa = 0.5 * Ka * gs * H * H + Ka * q * H + 0.5 * gw * hw * hw; Mo = 0.5 * Ka * gs * H * H * H / 3 + Ka * q * H * H / 2 + 0.5 * gw * hw * hw * hw / 3
+  W = m['wall_kn_m'] * 1000 + m.get('wedge_kn_m', 0) * 1000; Mr = m['wall_kn_m'] * 1000 * m['wall_xg'] + m.get('wedge_kn_m', 0) * 1000 * m.get('wedge_xg', 0); N = W   # the fill standing on the battered back rides on the wall
+  sl = K_['mu_base'] * N / Pa; ov = Mr / Mo; e = B / 2 - (Mr - Mo) / N; qt = N / B * (1 + 6 * e / B) if e <= B / 6 else 2 * N / (3 * (B / 2 - e))
+  fb = H - spec['high_water_z']
+  Fl = spec['line_pull_kn'] * 1000; d = m['bollard_d']; sig = Fl * 0.35 / (math.pi * d ** 3 / 32); allow = Lm['cast_iron_uts_pa'] / Lm['brittle_sf']
+  f = {'how': 'holds the quay', 'engine': 'physics.g0; Rankine earth pressure, retaining wall sliding/overturning/bearing; bollard root bending', 'earth_push_kn_m': round(Pa / 1000, 1),
+       'wall_kn_m': round(m['wall_kn_m'], 1), 'fill_on_back_kn_m': round(m.get('wedge_kn_m', 0), 1), 'sliding_sf': round(sl, 2), 'overturn_sf': round(ov, 2), 'toe_kpa': round(qt / 1000), 'freeboard_m': round(fb, 2), 'bollard_mpa': round(sig / 1e6, 1), 'allow_mpa': round(allow / 1e6, 1)}
+  iss = []
+  if sl < K_['sliding_sf']: iss.append('the fill pushes the wall out along its bed: sliding safety %.2f' % sl)
+  if ov < K_['overturn_sf']: iss.append('the fill tips the wall over its toe: safety %.2f' % ov)
+  if qt > K_['bearing_pa']: iss.append('the toe presses %.0f kPa on its bed (allows %.0f)' % (qt / 1000, K_['bearing_pa'] / 1000))
+  if fb < K_['freeboard_min_m']: iss.append('the coping is %.2f m above the highest tide: waves wash the quay' % fb)
+  if sig > allow: iss.append('a ship\'s line snaps the bollard at its root: %.0f MPa (cast iron %.0f)' % (sig / 1e6, allow / 1e6))
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

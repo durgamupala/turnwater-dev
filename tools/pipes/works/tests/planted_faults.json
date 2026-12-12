@@ -634,5 +634,41 @@
   "jib_h",
   0.3,
   "jib chords"
+ ],
+ [
+  "era3_quay_wall",
+  "wall_h",
+  0.3,
+  "waves wash"
+ ],
+ [
+  "era3_quay_wall",
+  "wall_h",
+  3.0,
+  "tips the wall"
+ ],
+ [
+  "era3_quay_wall",
+  "wall_kn_m",
+  0.3,
+  "along its bed"
+ ],
+ [
+  "era3_quay_wall",
+  "wall_xg",
+  0.3,
+  "toe presses"
+ ],
+ [
+  "era3_quay_wall",
+  "bollard_d",
+  0.3,
+  "snaps the bollard"
+ ],
+ [
+  "era3_quay_wall",
+  "wedge_kn_m",
+  0.3,
+  "along its bed"
  ]
 ]

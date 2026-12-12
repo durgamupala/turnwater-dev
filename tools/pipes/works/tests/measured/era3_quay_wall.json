@@ -1,0 +1,12 @@
+{
+ "wall_h": 4.5,
+ "base_w": 3.0,
+ "top_w": 1.6,
+ "batter": 0.1,
+ "wall_kn_m": 186.88,
+ "wall_xg": 1.3858,
+ "water_z": 2.6,
+ "bollard_d": 0.2,
+ "wedge_kn_m": 38.475,
+ "wedge_xg": 2.6833
+}

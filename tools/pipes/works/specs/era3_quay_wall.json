@@ -1,0 +1,71 @@
+{
+ "id": "era3_quay_wall",
+ "name": "harbour quay",
+ "size": 10.0,
+ "tris": 60000,
+ "prompt": "an old harbour quay: a battered wall of large weathered sandstone blocks rising from dark green sea water, a projecting stone coping, black cast-iron bollards on the edge, an iron ladder down the face, stone flag paving on the quay top, seaweed at the waterline",
+ "avoid": [
+  "concrete",
+  "modern",
+  "boats",
+  "cars",
+  "brand"
+ ],
+ "photo": {
+  "query": "old harbour quay wall stone | stone quay bollard",
+  "control_query": "old stone wall",
+  "control_scan": "modular_wooden_pier",
+  "cam_elev": 10
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "harbour",
+  "name": "quay wall",
+  "materials": {
+   "sandstone": {
+    "cells": 1,
+    "density": 2300
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "structure",
+  "item_type": "quay_wall",
+  "form": "quay_wall",
+  "bbox_m": [
+   8.0,
+   8.0,
+   5.063
+  ],
+  "wall_h": 4.5,
+  "base_w": 3.0,
+  "top_w": 1.6,
+  "batter": 0.1,
+  "length": 8.0,
+  "fill_x": 5.0,
+  "sea_x": 3.0,
+  "water_z": 2.6,
+  "bollard_y": [
+   -2.5,
+   2.5
+  ],
+  "ladder_y": 0.8,
+  "high_water_z": 3.6,
+  "phi_deg": 30,
+  "fill_kn_m3": 18,
+  "surcharge_kpa": 10,
+  "line_pull_kn": 50,
+  "density": 2300,
+  "mass_kg": 350000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  },
+  "weather": [
+   "stone",
+   "lichen=0.4"
+  ]
+ }
+}

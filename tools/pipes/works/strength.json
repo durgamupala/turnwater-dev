@@ -510,5 +510,18 @@
   "dyn_note": "hoisting dynamic factor ~1.1-1.3 (EN 13001-2 phi2 for slow hoists)",
   "ground_pa": 300000.0,
   "ground_note": "ESTIMATE: allowable bearing for a crane pad on compacted ground ~200-400 kPa"
+ },
+ "quay": {
+  "sliding_sf": 1.5,
+  "overturn_sf": 2.0,
+  "overturn_note": "gravity retaining walls: sliding >= 1.5, overturning >= 2 (classic practice, e.g. Terzaghi & Peck)",
+  "mu_base": 0.55,
+  "mu_note": "masonry on rock or dense gravel bed ~0.5-0.6",
+  "bearing_pa": 400000.0,
+  "bearing_note": "ESTIMATE: quay walls were founded on rock or a rubble bed; ~300-500 kPa allowable",
+  "freeboard_min_m": 0.6,
+  "freeboard_note": "coping above the highest tide enough that waves don't wash the quay",
+  "tidal_lag_m": 1.0,
+  "tidal_note": "ESTIMATE: water held in the fill stands ~1 m above the falling tide outside (seepage lag)"
  }
 }
