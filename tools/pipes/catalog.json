@@ -775,11 +775,11 @@
      "butter churn, spinning wheel"
     ],
     "IV": [
-     "rug, washstand"
+     "rug, washstand",
+     "cast-iron range stove"
     ],
     "V": [
      "dining chair, dining table",
-     "stove",
      "cupboard, coat stand, wall picture",
      "fireplace",
      "shop counter"
@@ -1291,10 +1291,11 @@
      "dust, footprints",
      "water splash, ripples",
      "sparks (flint)",
-     "lightning strike frozen"
+     "lightning strike frozen",
+     "natural ground steam vents (fumaroles, hot springs)"
     ],
     "IV": [
-     "steam"
+     "engine and boiler steam"
     ],
     "V": [
      "exhaust, headlights"
