@@ -131,7 +131,8 @@
     "not": [
      "a bonsai tree in a pot",
      "a potted plant indoors"
-    ]
+    ],
+    "ground_patch": 0
    },
    "grow": {
     "crown_base_m": 1.4,
@@ -644,7 +645,8 @@
     "not": [
      "a bonsai tree in a pot",
      "a potted plant indoors"
-    ]
+    ],
+    "ground_patch": 0
    },
    "grow": {
     "crown_base_m": 3.5,
@@ -1180,7 +1182,8 @@
     "not": [
      "a bonsai tree in a pot",
      "a potted plant indoors"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -1299,7 +1302,8 @@
     "not": [
      "a bonsai tree in a pot",
      "a potted plant indoors"
-    ]
+    ],
+    "ground_patch": 0
    }
   },
   {
@@ -2835,7 +2839,8 @@
     "not": [
      "a bonsai tree in a pot",
      "a potted plant indoors"
-    ]
+    ],
+    "ground_patch": 0
    },
    "note": "jacaranda_tree scan (19.8 m), real scale, cards path",
    "_cls": "plant"
