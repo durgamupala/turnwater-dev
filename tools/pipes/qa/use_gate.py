@@ -17,6 +17,7 @@
 # Exit 0 always; prints USE_GATE PASS/FAIL with reasons, writes --json.
 import sys, os, json, struct, re
 HERE = os.path.dirname(os.path.abspath(__file__)); REQ = json.load(open(os.path.join(HERE, 'item_requirements.json')))
+OPTIONAL_GATES = ['sleeve_pit']   # required only when the pipeline's verdict lists it (qa/sleeve_pit.py: sleeved tops)
 GATES = ['photo', 'colour', 'top', 'sheen', 'paste', 'patches', 'use', 'world']   # world = qa/world_rules.py (11 Dec: solids, rest, stable, enclose, contain)
 def glb_json(p):
   b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20 + n])
@@ -99,6 +100,13 @@ def check(glb, typ=None, verdict=None):
       v = verdict.get(g); ok = (v == 'PASS') if isinstance(v, str) else bool(v and v.get('verdict', v.get('pass')) in ('PASS', True))
       gate[g] = 'PASS' if ok else ('MISSING' if v is None else 'FAIL')
       if not ok: fails.append('gate %s: %s' % (g, gate[g]))
+    # gates a pipeline adds for some items only (wear: sleeve_pit on sleeved tops): when the verdict carries one it
+    # must PASS ('MISSING' written by the pipeline = the check was due but did not run)
+    for g in OPTIONAL_GATES:
+      if g in verdict:
+        v = verdict.get(g); ok = (v == 'PASS') if isinstance(v, str) else bool(v and v.get('verdict', v.get('pass')) in ('PASS', True))
+        gate[g] = 'PASS' if ok else ('MISSING' if v in (None, 'MISSING') else 'FAIL')
+        if not ok: fails.append('gate %s: %s' % (g, gate[g]))
   return {'file': glb, 'type': typ, 'uses': sorted(x for x in have if x), 'contents': [c.get('id') for c in cont], 'unmodelled': [c_ for c_, _ in unmod], 'gates': gate, 'fails': fails, 'verdict': 'PASS' if not fails else 'FAIL'}
 if __name__ == '__main__':
   a = sys.argv[1:]; typ = a[a.index('--type') + 1] if '--type' in a else None

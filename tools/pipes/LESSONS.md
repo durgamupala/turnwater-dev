@@ -528,3 +528,12 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   - The cache is looked up under the new and old URL forms. Fetches use 500 px with no query string.
   - A REFS_MISSING line is printed whenever a subject ends up with too few photos.
 - Never judge a photo gate with an empty reference set: NO_REFS is not PASS.
+## Sleeves into the armpit (12 Dec, Duet job 44)
+- Problem: the Walker's sweatshirt and tunic sleeves went into the armpit in throws, jumps and rolls; smoother weights didn't help, and make.py's clip gate passed them.
+- Cause:
+  - Shells were shaped in the full Idle pose, where the body rig's own armpit skin folds into the chest. bridge/push on that folded skin tied the underarm cloth into a closed ~4 cm tube; taken back to the bind pose it sat in the crease with mixed arm/torso weights and was dragged ~3 cm into the arm and chest in every move. Weights can't remove a knot.
+  - The inner sleeve and the side panel each kept the full ease (19 mm + 3 mm for the sweatshirt), wider than the arm-to-side gap with arms down, so they passed 17-20 mm into each other.
+  - The clip gate excused both: "pinched" into another part up to 24 mm, and "body_fold" over the folded skin.
+- Fix: `build_pose` `Idle_Loop@0.5*0.8` for the sweatshirt, tunic and hide coat (tee 0.6), and `pit_gap_ease` caps underarm ease at half the free gap less thickness over the arms-down poses.
+- Gate: qa/sleeve_pit.py (excuses only what no camera sees, the body's own fold, and cloth between touching skins, whose depth is still held to 10 mm). Walker sweatshirt FAIL (2.6% of underarm cloth visibly in, 22 mm; 32 mm between touching skins) -> PASS (0.1%, 4 mm; 6 mm); tunic FAIL (2.6%, 18 mm; 31 mm) -> PASS (0.2%, 5 mm; 7 mm).
+- Any excuse in a gate should be tested with a fault planted inside it: here both excuses hid the same knot.
