@@ -13,8 +13,8 @@
   "drone"
  ],
  "photo": {
-  "query": "electric vtol aircraft | personal air vehicle prototype | ducted fan aircraft",
-  "control_query": "wooden ladder",
+  "query": "electric vtol aircraft | personal air vehicle prototype | ducted fan aircraft | oi:Helicopter | oi:Aircraft",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "rooftop_day",
   "side_on": 30,

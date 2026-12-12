@@ -14,7 +14,7 @@
  ],
  "photo": {
   "query": "glass skywalk | glass floor bridge | glass footbridge",
-  "control_query": "wooden ladder",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "harties_cliff_view",
   "side_on": 25,
