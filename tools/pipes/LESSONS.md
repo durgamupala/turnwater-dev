@@ -448,3 +448,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Sliding doors are movers too (highward, 12 Dec)
 - Problem: the sky-tram's sliding doors were baked into the cabin mesh (a 'feature' only): the game couldn't open them and nothing checked their travel. Declared as movers, they hit the cabin skin in 59 of 61 frames: leaves set inside the opening slide into the skin.
 - Fix: vehicles/forms.py mover(..., kind='door', slide=(dx,dy,dz)) = sliding leaf; motion_check moves it along slide at 60 fps; craft.py movers.json, props/lod.py and fit_vehicle carry it (tw.movers[].slide_m, node tw_hinge.slide_gltf). Highward forms now run motion_check too. Tram leaves hang outside the skin on a top track (as real cabins): MOTION PASS.
+
+## Wet eyes and noses on single-material image-to-3D animals (nature, 12 Dec)
+- Problem (Duet material review): the fur roughness floor (ROUGH_MIN 0.85) is applied per texture, so corneas and nose leather went matte.
+- Fix (quad_rig wet_regions): faces owned by the head bone, near the head axis (t 0.25-1.15 of the head bone, within 0.45 of its length; excludes manes, forelocks, beards) and near-black/near-grey in albedo (sRGB < 0.09) move to a copy material 'eye_nose_wet' (roughness 0.22, specular 0.5, no sheen). Shared material words treat 'wet'/'eye' as glossy, so low_spec/glb_fix leave it alone. Skipped when > 8% of the head is that dark (black-headed animals). Checked by red-painted close-ups: wolf nose leather, goat nostril, horse eyes.

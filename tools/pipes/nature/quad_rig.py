@@ -584,6 +584,41 @@ BEH = {'graze': lambda g: g['snout_z_m'][0] < FEED + 0.11 * H, 'feed_tear': lamb
 for n_, f_ in BEH.items():
   if n_ in clips and not f_(clips[n_]['gate']): issues.append('%s: pose does not do the behaviour (snout %s m, hips %s m)' % (n_, clips[n_]['gate']['snout_z_m'], clips[n_]['gate']['hip_z_m']))
 if notes['cross_side_leak'] > 0.1: issues.append('heat gave %.0f%% of the weight to the wrong side (removed, but the proxy is suspect)' % (100 * notes['cross_side_leak']))
+# ---- wet eyes and nose: image-to-3D gives one material, so the fur roughness floor (ROUGH_MIN 0.85) made corneas and
+# nose leather matte (Duet material review, 12 Dec). Dark, low-saturation skin on the head goes to its own material
+# named 'eye_nose_wet' (shared material words: 'wet'/'eye' = glossy) with low roughness and full dielectric specular.
+def wet_regions():
+  me_ = body.data
+  if not me_.uv_layers or not me_.materials: return 0
+  m0 = me_.materials[0]; img = None
+  if m0 and m0.use_nodes:
+    for n_ in m0.node_tree.nodes:
+      if n_.type == 'TEX_IMAGE' and n_.image and n_.outputs['Color'].links and any(l.to_socket.name == 'Base Color' for l in n_.outputs['Color'].links): img = n_.image
+  if img is None: return 0
+  w_, h_ = img.size; px = np.array(img.pixels[:], np.float32).reshape(h_, w_, -1)[:, :, :3]
+  uv = np.empty(len(me_.loops) * 2, np.float32); me_.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+  jh = gn.index('head'); hv = np.argmax(W, axis=1) == jh; sel = []
+  hb = arm.bones['head']; a_ = np.array(hb.head_local[:]); ax_ = np.array(hb.tail_local[:]) - a_; ln_ = float(np.linalg.norm(ax_)) + 1e-9; ax_ /= ln_
+  for f_ in me_.polygons:
+    vs = list(f_.vertices)
+    if not hv[vs].all(): continue
+    # eyes and nose lie along the face, close to the head axis: dark forelocks, manes above the poll and beards below
+    # the jaw were picked up too (horse, goat)
+    q_ = BV[vs].mean(0) - a_; t_ = float(q_ @ ax_) / ln_; dd_ = float(np.linalg.norm(q_ - (q_ @ ax_) * ax_)) / ln_
+    if t_ < 0.25 or t_ > 1.15 or dd_ > 0.45: continue
+    c_ = uv[list(f_.loop_indices)].mean(0); x_ = int(np.clip(c_[0], 0, 0.9999) * w_); y_ = int(np.clip(c_[1], 0, 0.9999) * h_)
+    r_, g_, b_ = px[y_, x_]; mx_, mn_ = max(r_, g_, b_), min(r_, g_, b_)
+    if mx_ < 0.09 and (mx_ - mn_) < 0.5 * mx_ + 0.01: sel.append(f_.index)   # near-black, near-grey (sRGB < 0.09): eye, nostril, nose leather
+  if not sel or len(sel) > 0.08 * sum(hv[list(f_.vertices)].all() for f_ in me_.polygons): return 0   # a dark-headed animal (black boar): not regions, skip
+  mw = m0.copy(); mw.name = 'eye_nose_wet'; me_.materials.append(mw); k_ = len(me_.materials) - 1
+  bs = mw.node_tree.nodes.get('Principled BSDF')
+  if bs:
+    for l in list(bs.inputs['Roughness'].links): mw.node_tree.links.remove(l)
+    bs.inputs['Roughness'].default_value = 0.22; bs.inputs['Specular IOR Level'].default_value = 0.5
+    if 'Sheen Weight' in bs.inputs: bs.inputs['Sheen Weight'].default_value = 0.0
+  for i_ in sel: me_.polygons[i_].material_index = k_
+  return len(sel)
+notes['wet_faces'] = wet_regions()
 # ---- NLA: one strip per clip so the glTF exporter writes every action as its own animation
 for n_, a_ in bakes.items():
   tr = rig.animation_data.nla_tracks.new(); tr.name = n_; tr.strips.new(n_, 0, a_); tr.mute = True
