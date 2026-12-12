@@ -2501,5 +2501,16 @@
    "lamp"
   ],
   "note": "works: passengers wait on the bench under the canopy, board and alight across a small step; the gas lamp lights the platform"
+ },
+ "transmission_tower": {
+  "uses": [
+   "climb",
+   "inspect"
+  ],
+  "features": [
+   "anti_climb",
+   "step_bolts"
+  ],
+  "note": "works: carries two high-voltage circuits; a lineman climbs the step bolts above the anti-climbing guard to inspect the strings"
  }
 }

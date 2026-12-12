@@ -3098,6 +3098,100 @@ def station_platform():
   print('WORKS_STATION platform %.3f m above rail, edge %.3f m from the running edge, %.1f m wide' % (zt - zh, ye - G / 2, W))
 
 
+# ------------------------------------------------------------------------------------------------ era VI transmission tower (lattice, double circuit)
+_mat('tower_leg', None, 'metal_plate', 4.0, metal=1.0, target=(0.33, 0.34, 0.33), contrast=0.35, rough=0.55)   # galvanised angle legs built as solid squares: RHO = the angle's share
+_mat('tower_steel', None, 'metal_plate', 5.0, metal=1.0, target=(0.33, 0.34, 0.33), contrast=0.35, rough=0.55)   # galvanised bracing flats (the angle's own area)
+_mat('tower_arm', None, 'metal_plate', 4.0, metal=1.0, target=(0.33, 0.34, 0.33), contrast=0.35, rough=0.55)   # crossarm chords built solid: RHO = their angle's share
+_mat('insulator_glass', None, 'rock_boulder_dry', 8.0, target=(0.09, 0.14, 0.11), contrast=0.1, rough=0.08, smooth=True)   # toughened glass discs, sea-green
+_mat('acsr', None, 'metal_plate', 14.0, metal=1.0, target=(0.42, 0.42, 0.41), contrast=0.25, rough=0.5, smooth=True)   # aluminium conductor, steel core
+_mat('footing_concrete', None, 'concrete_floor_worn_001', 1.0, target=(0.32, 0.31, 0.29), contrast=0.5)
+_mat('danger_plate', None, 'metal_plate', 6.0, target=(0.62, 0.5, 0.03), contrast=0.2, rough=0.4)
+
+def transmission_tower():
+  """an original double-circuit lattice suspension tower of the late industrial era: four battered galvanised angle
+  legs on concrete chimney footings, rising to a straight waist and body; zigzag bracing on every face; three crossarms
+  each side (the middle longest), a string of glass cap-and-pin discs hanging from each tip with a trough clamp holding
+  the conductor; two short earth-wire peaks on top; an anti-climbing guard of spikes and a danger plate low on the
+  legs, step bolts up one leg above it. The conductors run on along the line (y) both ways, sagging towards mid-span"""
+  b0, bw, zw, zt = F['base_b'], F['waist_b'], F['waist_z'], F['body_top']; c = F['leg_c']; z0 = F['footing_h']; lw, lt = 0.08, 0.008
+  def half(z): return (b0 + (bw - b0) * (z - z0) / (zw - z0)) / 2 if z < zw else bw / 2
+  for sx in (-1, 1):
+    for sy in (-1, 1):
+      panel(V3((sx * b0 / 2, sy * b0 / 2, z0 / 2)), (0.9, 0.9, z0), 'footing_concrete', bevel=0.03)   # chimney top above ground
+      leg_prism((sx * b0 / 2, sy * b0 / 2, z0 + 0.003), (sx * bw / 2, sy * bw / 2, zw), c, 'tower_leg')
+      leg_prism((sx * bw / 2, sy * bw / 2, zw + 0.003), (sx * bw / 2, sy * bw / 2, zt), c, 'tower_leg')
+  # bracing: horizontals in a first layer just off each face, zigzag diagonals in a second layer outside it
+  lv = [z0 + 0.4] + [z0 + 0.4 + (zw - z0 - 0.4) * k / F['panels_low'] for k in range(1, F['panels_low'] + 1)] + [zw + (zt - zw) * k / F['panels_high'] for k in range(1, F['panels_high'] + 1)]
+  lv[-1] = zt - 0.12
+  def face_pt(s, ax, z, t, layer):   # a point on face (ax 'x' or 'y', side s), across-face coordinate t in -1..1, offset out by layer
+    h = half(z); off = h + c / 2 + 0.004 + lt / 2 + layer * (lt + 0.004)
+    return V3((s * off, t * (h + c / 2), z)) if ax == 'x' else V3((t * (h + c / 2), s * off, z))
+  def nrm(s, ax, z):
+    tilt = (b0 - bw) / 2 / (zw - z0) if z < zw else 0.0
+    return (s, 0, tilt) if ax == 'x' else (0, s, tilt)
+  for i, z in enumerate(lv):
+    for s in (-1, 1):
+      for ax in ('x', 'y'):
+        dz = 0.0 if ax == 'x' else lw + 0.01
+        slab(face_pt(s, ax, z + dz, -1.0, 0), face_pt(s, ax, z + dz, 1.0, 0), lw, lt, nrm(s, ax, z), 'tower_steel')
+  for i in range(len(lv) - 1):
+    za_, zb_ = lv[i] + 0.1, lv[i + 1] - 0.1; sg = 1 if i % 2 == 0 else -1
+    for s in (-1, 1):
+      for ax in ('x', 'y'):
+        slab(face_pt(s, ax, za_, -0.92 * sg, 1), face_pt(s, ax, zb_, 0.92 * sg, 1), lw * 0.8, lt, nrm(s, ax, (za_ + zb_) / 2), 'tower_steel')
+  panel(V3((0, 0, zt + 0.003 + 0.05)), (bw + c + 0.1, bw + c + 0.1, 0.1), 'tower_steel', bevel=0.05)   # cap plate on the leg tops
+  # crossarms (both sides) with insulator strings and conductors
+  xf = bw / 2 + c / 2 + 2 * (lt + 0.004) + 0.006; Li = F['string_l']; rc = F['cond_d'] / 2; Ls = F['stub_l']
+  w_ = F['cond_kg_m'] * 9.80665; D = w_ * F['span_m'] ** 2 / (8 * F['tension_n'])   # the sag in this span (parabola)
+  def sag(y): u = abs(y) / F['span_m']; return 4 * D * u * (1 - u)
+  pitch = 0.146; nd = max(2, int(round((Li - 0.18) / pitch)))
+  for za, La in zip(F['arm_z'], F['arm_l']):
+    for sx in (-1, 1):
+      xt = sx * (bw / 2 + La)
+      for sy in (-1, 1): slab(V3((sx * xf, sy * 0.55, za)), V3((xt, sy * 0.12, za)), 0.1, 0.1, (0, 0, 1), 'tower_arm')   # bottom chords
+      rise = min(1.5, zt - 0.15 - za)
+      for sy in (-1, 1): slab(V3((sx * xf, sy * 0.08, za + rise)), V3((xt - sx * 0.05, sy * 0.08, za + 0.16)), 0.07, 0.07, (0, 1, 0), 'tower_arm')   # top ties, a pair
+      for k in range(1, 4):   # struts in each side plane, from a bottom chord up to the tie above it (ends 12 mm off both)
+        f_ = k / 4.0; xk = sx * xf + (xt - sx * xf) * f_; zk = za + rise + (0.16 - rise) * f_
+        for sy in (-1, 1):
+          yk = sy * (0.55 + (0.12 - 0.55) * f_)
+          slab(V3((xk + sx * 0.25, yk, za + 0.05 + 0.012)), V3((xk, sy * 0.08, zk - 0.035 - 0.012)), 0.05, lt, (1, 0, 0), 'tower_steel')
+      slab(V3((xt - sx * 0.06, -0.17, za - 0.05 - 0.003 - 0.03)), V3((xt - sx * 0.06, 0.17, za - 0.05 - 0.003 - 0.03)), 0.08, 0.06, (0, 0, 1), 'tower_arm')   # hanger under the tip
+      xs_ = xt - sx * 0.06; ztop_ = za - 0.05 - 0.003 - 0.06 - 0.004
+      lathe([(0.001, ztop_), (0.03, ztop_), (0.03, ztop_ - 0.08), (0.001, ztop_ - 0.08)], 'tower_steel', seg=10, c=(xs_, 0.0))   # ball-eye link
+      zz = ztop_ - 0.084
+      for k in range(nd):   # cap and pin discs: cap on top, glass shed below, 4 mm between units
+        lathe([(0.001, zz), (0.035, zz), (0.045, zz - 0.04), (0.127, zz - 0.08), (0.12, zz - 0.095), (0.04, zz - 0.085), (0.02, zz - pitch + 0.004), (0.001, zz - pitch + 0.004)], 'insulator_glass', seg=16, c=(xs_, 0.0))
+        zz -= pitch
+      zfl = zz - 0.004 - 0.06; zc = zfl + 0.003 + rc   # the clamp hangs under the last disc; the conductor lies 3 mm above its trough floor
+      prism_xz([(xs_ - 0.03, zfl - 0.017), (xs_ + 0.03, zfl - 0.017), (xs_ + 0.03, zz - 0.004), (xs_ + rc + 0.004, zz - 0.004), (xs_ + rc + 0.004, zfl), (xs_ - rc - 0.004, zfl), (xs_ - rc - 0.004, zz - 0.004), (xs_ - 0.03, zz - 0.004)], -0.07, 0.07, 'tower_steel')
+      tube([V3((xs_, -Ls + 2 * Ls * k / 24, zc - sag(-Ls + 2 * Ls * k / 24))) for k in range(25)], rc, 'acsr', taper=0.0, seg=10, wide=1.0, tall=1.0)
+  # earth-wire peaks: short arms rising from the cap to the earth-wire clamps
+  zp, xp = F['peak_z'], F['peak_x']; re_ = F['earth_d'] / 2; zcap = zt + 0.106
+  for sx in (-1, 1):
+    for sy in (-1, 1): slab(V3((sx * 0.25, sy * 0.35, zcap + 0.05)), V3((sx * xp, sy * 0.08, zp - 0.103)), 0.08, 0.08, (0, 0, 1), 'tower_arm')
+    panel(V3((sx * xp, 0.0, zp - 0.003 - 0.03 + 0.003)), (0.14, 0.34, 0.06), 'tower_steel', bevel=0.05)   # clamp seat on the chord ends
+    ze = zp + 0.003 + 0.017 + re_ + 0.003
+    prism_xz([(sx * xp - 0.025, zp + 0.003), (sx * xp + 0.025, zp + 0.003), (sx * xp + 0.025, ze + re_ + 0.01), (sx * xp + re_ + 0.004, ze + re_ + 0.01), (sx * xp + re_ + 0.004, ze - re_ - 0.003), (sx * xp - re_ - 0.004, ze - re_ - 0.003), (sx * xp - re_ - 0.004, ze + re_ + 0.01), (sx * xp - 0.025, ze + re_ + 0.01)], -0.06, 0.06, 'tower_steel')
+    tube([V3((sx * xp, -Ls + 2 * Ls * k / 24, ze - sag(-Ls + 2 * Ls * k / 24) * 0.85)) for k in range(25)], re_, 'acsr', taper=0.0, seg=8, wide=1.0, tall=1.0)
+  # anti-climbing guard: a band of outward spikes on every face at about 3 m, a danger plate, step bolts above on one leg
+  zg = F['guard_z']
+  for s in (-1, 1):
+    for ax in ('x', 'y'):
+      for k in range(9):
+        t_ = -0.85 + 1.7 * k / 8; p = face_pt(s, ax, zg, t_, 2); out = V3((s, 0, 0)) if ax == 'x' else V3((0, s, 0))
+        slab(p, p + out * 0.45 + V3((0, 0, -0.12)), 0.012, 0.012, (0, 0, 1) if ax == 'x' else (0, 0, 1), 'tower_steel')
+  pd = face_pt(-1, 'y', 2.2, 0.0, 1) + V3((0, -0.01, 0)); panel(pd, (0.3, 0.004, 0.22), 'danger_plate', bevel=0.05)
+  bolts = []
+  for k in range(int((zw - zg - 0.6) / 0.38)):
+    z_ = zg + 0.6 + k * 0.38; h = half(z_)
+    if min(abs(z_ - l_) for l_ in lv) < 0.35: continue   # clear of the horizontals and the diagonals' ends
+    a = V3((h + c / 2 + 0.003, -h, z_)); slab(a, a + V3((0.16, 0, 0)), 0.02, 0.02, (0, 0, 1), 'tower_steel'); bolts.append(a + V3((0.08, 0, 0)))
+  feat('anti_climb', 'control', face_pt(-1, 'y', zg, 0.0, 2) + V3((0, -0.2, 0)), reach_from='inspect', tags=['anti-climbing guard', 'danger plate'], does='keeps people off the tower')
+  feat('step_bolts', 'control', bolts[0], reach_from='climb', tags=['step bolts'], does='a lineman climbs the leg on these, above the guard')
+  fa = face_pt(-1, 'y', zg, 0.0, 2); USE.append(('climb', bolts[0].x + 0.45, bolts[0].y - 0.3, 0.0)); USE.append(('inspect', fa.x, fa.y - 0.75, 0.0))
+  print('WORKS_TOWER %.1f m to the earth peaks, base %.1f m, arms %s at %s, strings %.2f m (%d discs), span sag %.2f m' % (zp, b0, F['arm_l'], F['arm_z'], Li, nd, D))
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -3373,13 +3467,13 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway, 'sts_crane': sts_crane, 'station_platform': station_platform}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway, 'sts_crane': sts_crane, 'station_platform': station_platform, 'transmission_tower': transmission_tower}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
   bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
-       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'platform_flag': 2400, 'coping_stone': 2500, 'station_brick': 1900, 'cast_green': 7200, 'canopy_roof': 7850, 'valance_cream': 500, 'bench_wood': 650, 'sts_paint': 700, 'sts_house': 150, 'trolley_paint': 250, 'sts_ballast': 4000, 'sts_dark': 2500, 'spreader_yellow': 400, 'container_red': 260, 'container_blue': 260, 'hoist_rope': 5000, 'road_asphalt': 2350, 'road_base': 2200, 'road_subbase': 2000, 'embank_soil': 1800, 'verge_grass': 1800, 'barrier_concrete': 2400, 'phone_orange': 800, 'runway_concrete': 2400, 'runway_rubber': 2400, 'shoulder_asphalt': 2300, 'runway_paint': 1500, 'light_yellow': 2700, 'edge_lens': 2500, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
+       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'platform_flag': 2400, 'coping_stone': 2500, 'station_brick': 1900, 'cast_green': 7200, 'canopy_roof': 7850, 'valance_cream': 500, 'bench_wood': 650, 'tower_leg': 1270, 'tower_steel': 7850, 'tower_arm': 2400, 'insulator_glass': 2500, 'acsr': 2600, 'footing_concrete': 2400, 'danger_plate': 7850, 'sts_paint': 700, 'sts_house': 150, 'trolley_paint': 250, 'sts_ballast': 4000, 'sts_dark': 2500, 'spreader_yellow': 400, 'container_red': 260, 'container_blue': 260, 'hoist_rope': 5000, 'road_asphalt': 2350, 'road_base': 2200, 'road_subbase': 2000, 'embank_soil': 1800, 'verge_grass': 1800, 'barrier_concrete': 2400, 'phone_orange': 800, 'runway_concrete': 2400, 'runway_rubber': 2400, 'shoulder_asphalt': 2300, 'runway_paint': 1500, 'light_yellow': 2700, 'edge_lens': 2500, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
        'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_

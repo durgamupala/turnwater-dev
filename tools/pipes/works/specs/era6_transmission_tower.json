@@ -1,0 +1,90 @@
+{
+ "id": "era6_transmission_tower",
+ "name": "high-voltage lattice transmission tower",
+ "size": 30.5,
+ "tris": 80000,
+ "prompt": "a galvanised steel lattice electricity transmission tower carrying a double-circuit high-voltage line: four battered angle legs on concrete footings, zigzag bracing, three crossarms each side with strings of sea-green glass disc insulators, conductors running off both ways, two earth-wire peaks, an anti-climbing guard of spikes low on the legs",
+ "avoid": [
+  "logo",
+  "text",
+  "brand",
+  "people",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "electricity pylon lattice tower | high voltage transmission tower | oil:Transmission tower",
+  "control_query": "electricity pylon",
+  "control_scan": "modular_electricity_poles",
+  "cam_elev": 10
+ },
+ "engine": {
+  "need": "power",
+  "kind": "line",
+  "name": "transmission tower",
+  "materials": {
+   "steel": {
+    "cells": 1,
+    "density": 7850
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "structure",
+  "item_type": "transmission_tower",
+  "form": "transmission_tower",
+  "bbox_m": [
+   10.734,
+   20.00437,
+   30.4456
+  ],
+  "base_b": 6.0,
+  "waist_b": 1.8,
+  "waist_z": 19.0,
+  "body_top": 29.0,
+  "leg_c": 0.12,
+  "footing_h": 0.3,
+  "panels_low": 7,
+  "panels_high": 4,
+  "arm_z": [
+   20.0,
+   24.0,
+   28.0
+  ],
+  "arm_l": [
+   4.0,
+   4.4,
+   3.8
+  ],
+  "string_l": 1.6,
+  "cond_d": 0.0281,
+  "cond_kg_m": 1.621,
+  "cond_uts_n": 131900,
+  "span_m": 300.0,
+  "tension_n": 26400,
+  "stub_l": 10.0,
+  "peak_z": 30.4,
+  "peak_x": 3.0,
+  "earth_d": 0.0126,
+  "earth_kg_m": 0.75,
+  "guard_z": 3.0,
+  "volts_kv": 132,
+  "leg_angle": {
+   "A_mm2": 2320,
+   "r_vv_mm": 23.5
+  },
+  "footing": {
+   "B": 1.8,
+   "depth": 2.5
+  },
+  "mass_kg": 11600.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "weather": [
+   "metal"
+  ]
+ }
+}

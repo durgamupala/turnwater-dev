@@ -1420,7 +1420,48 @@ def station_platform(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway, 'sts_crane': sts_crane, 'station_platform': station_platform}
+def transmission_tower(m, spec):
+  """m: crossarm tips (x from the tower axis) and heights, each conductor's height where it hangs, the shortest string
+  (arm to conductor), the body's face beside the strings, the earth wires' position, the base width at 1 m, the
+  tower's area across the line and that area's height, the weighed tower steel, the base legs' panel length.
+  The conductor's sag at everyday tension and when hot; ground clearance at mid-span; the strings' swing in a gale
+  and the air left to the steel; phase-to-phase spacing for the voltage and the sag; the earth wires' shielding
+  angle; legs buckling and footings pulled out under the gale on the wires and the tower (EN 50341 / EC3 style)."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['transmission']; rho = P.air_density(288.15)
+  w = spec['cond_kg_m'] * g; Sp = spec['span_m']; T = spec['tension_n']; D = w * Sp ** 2 / (8 * T)
+  dL = K_['alpha_acsr'] * (K_['t_hot_c'] - K_['t_eds_c']) * Sp; Dh = math.sqrt(D ** 2 + 3 * Sp * dL / 8)
+  zc = [m['z_cond_low'], m['z_cond_mid'], m['z_cond_top']]; xc = [m['tip_x_low'] - 0.06, m['tip_x_mid'] - 0.06, m['tip_x_top'] - 0.06]
+  clear = min(zc) - Dh
+  q = 0.5 * rho * K_['wind_ms'] ** 2; fw = q * K_['cd_cond'] * spec['cond_d']; th = math.atan2(fw, w); Li = m['string_l']
+  still = min(x - m['body_x'] for x in xc) - spec['cond_d'] / 2
+  swung = min(min(x - Li * math.sin(th) for x in xc) - m['body_x'], Li * math.cos(th) - 0.1)
+  pp = min(math.hypot(xc[i + 1] - xc[i], zc[i + 1] - zc[i]) for i in range(2)); need_pp = K_['k_swing'] * math.sqrt(Dh + Li) + K_['dpp_m_per_kv'] * spec['volts_kv']
+  sh = math.degrees(math.atan2(xc[2] - m['earth_x'], m['earth_z'] - zc[2]))
+  Fc = 6 * fw * Sp + 2 * q * K_['cd_cond'] * spec['earth_d'] * Sp; Ft = q * K_['cf_lattice'] * m['wind_area']
+  M = Fc * sum(zc) / 3 + Ft * m['wind_z']; W = m['tower_kg'] * g + (6 * w + 2 * spec['earth_kg_m'] * g) * Sp
+  b = m['base_b1']; Nl = K_['gamma'] * (M / b / 2 + W / 4); Up = K_['gamma'] * (M / b / 2) - W / 4
+  A = spec['leg_angle']['A_mm2'] * 1e-6; r = spec['leg_angle']['r_vv_mm'] * 1e-3; fy = K_['fy_mpa'] * 1e6; E = P.prop('steel', 'youngs_modulus')
+  lam = m['panel_low'] / r / (math.pi * math.sqrt(E / fy)); ph = 0.5 * (1 + 0.34 * (lam - 0.2) + lam ** 2); chi = min(1.0, 1 / (ph + math.sqrt(ph ** 2 - lam ** 2)))
+  Nb = chi * A * fy / K_['gamma_m1']
+  B, h = spec['footing']['B'], spec['footing']['depth']; A2 = (B + 2 * h * math.tan(math.radians(K_['cone_deg']))) ** 2
+  Rup = (h / 3 * (B * B + A2 + math.sqrt(B * B * A2)) - B * B * h) * K_['soil_kn_m3'] * 1e3 + B * B * h * 24e3
+  f = {'how': 'carries two high-voltage circuits across country', 'engine': 'physics.g0, physics.air_density, physics.prop(steel E); parabolic sag + thermal elongation, string swing, EN 50341 clearances, EC3 buckling curve b, soil cone uplift',
+       'sag_m': round(D, 2), 'sag_hot_m': round(Dh, 2), 'ground_clear_m': round(clear, 2), 'eds_share': round(T / spec['cond_uts_n'], 3), 'swing_deg': round(math.degrees(th), 1),
+       'still_air_m': round(still, 2), 'swung_air_m': round(swung, 2), 'phase_m': round(pp, 2), 'phase_need_m': round(need_pp, 2), 'shield_deg': round(sh, 1),
+       'gale_moment_knm': round(M / 1e3), 'leg_kn': round(Nl / 1e3), 'leg_cap_kn': round(Nb / 1e3), 'uplift_kn': round(max(Up, 0) / 1e3), 'footing_cap_kn': round(Rup / 1e3)}
+  iss = []
+  if clear < K_['ground_clear_m']: iss.append('the hot conductors sag to %.1f m above the ground at mid-span (needs %.1f m)' % (clear, K_['ground_clear_m']))
+  if T / spec['cond_uts_n'] > K_['eds_max']: iss.append('the conductors are strung at %.0f%% of their strength: they fatigue in the wind' % (100 * T / spec['cond_uts_n']))
+  if still < K_['still_air_m']: iss.append('a conductor hangs %.2f m from the tower steel: it flashes over' % still)
+  if swung < K_['swung_air_m']: iss.append('in a gale the strings swing %.0f deg and leave %.2f m to the steel: it flashes over' % (math.degrees(th), swung))
+  if pp < need_pp: iss.append('the phases are %.2f m apart: they clash at mid-span (needs %.2f m)' % (pp, need_pp))
+  if sh > K_['shield_max_deg']: iss.append('the earth wires shield the top phases at %.0f deg: lightning strikes the conductors' % sh)
+  if Nl > Nb: iss.append('a base leg buckles in the gale: %.0f kN on a %.0f kN angle' % (Nl / 1e3, Nb / 1e3))
+  if Up > Rup: iss.append('the windward footings pull out of the ground: %.0f kN uplift' % (Up / 1e3))
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway, 'sts_crane': sts_crane, 'station_platform': station_platform, 'transmission_tower': transmission_tower}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

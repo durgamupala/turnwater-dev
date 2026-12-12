@@ -1,0 +1,21 @@
+{
+ "tip_x_low": 4.9,
+ "tip_x_mid": 5.3,
+ "tip_x_top": 4.7,
+ "z_arm_low": 20.0,
+ "z_arm_mid": 24.0,
+ "z_arm_top": 28.0,
+ "z_cond_low": 18.272,
+ "z_cond_mid": 22.272,
+ "z_cond_top": 26.272,
+ "body_x": 0.96001,
+ "string_l": 1.728,
+ "earth_x": 3.0,
+ "earth_z": 30.429,
+ "base_b1": 5.8435,
+ "wind_area": 14.438,
+ "wind_z": 15.585,
+ "tower_kg": 8903.4,
+ "panel_low": 2.6143,
+ "height": 30.446
+}

@@ -1000,5 +1000,41 @@
   "plat_w",
   0.3,
   "wide: crowds"
+ ],
+ [
+  "era6_transmission_tower",
+  "z_cond_low",
+  0.3,
+  "sag to"
+ ],
+ [
+  "era6_transmission_tower",
+  "string_l",
+  0.3,
+  "swing"
+ ],
+ [
+  "era6_transmission_tower",
+  "earth_z",
+  0.3,
+  "shield"
+ ],
+ [
+  "era6_transmission_tower",
+  "base_b1",
+  0.3,
+  "buckles"
+ ],
+ [
+  "era6_transmission_tower",
+  "wind_area",
+  3.0,
+  "buckles"
+ ],
+ [
+  "era6_transmission_tower",
+  "tip_x_top",
+  0.3,
+  "flashes over"
  ]
 ]

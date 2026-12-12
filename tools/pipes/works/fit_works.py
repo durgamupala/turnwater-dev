@@ -735,6 +735,38 @@ try:
          'plat_w': yback_ - yedge_, 'col_edge': ycol_ - yedge_, 'headroom': zval_ - ztop_, 'ramp_grad': (zr1_ - zr2_) / ((xr1_ - xr2_) * ks), 'seat_h': zbench_ - ztop_,
          'gauge_half': gap_, 'zrail': zrail_, 'bay': F['bay_m'] * ks, 'front_l': (F['col_off'] - F['canopy_front']) * ks, 'back_l': (F['plat_w'] - 0.2 - F['col_off']) * ks,
          'bracket_d': 0.2 * ks, 'bracket_t': 0.08 * ks, 'col_r': 0.08 * ks, 'col_h': F['col_h'] * ks}
+  if form == 'transmission_tower':
+    # rays: in from the side onto each crossarm's tip (reach) and onto the body face between arms; down through each
+    # string to its conductor (from just outside the top tie); down onto the earth wires; along x onto a base leg
+    # (base width); and a grid of rays across the line through the tower (its wind area and that area's height)
+    X_ = lambda x: x * ks + size[0] / 2; Y_ = lambda y: y * ks + size[1] / 2; bw_ = F['waist_b']
+    def hits_(o_, d_, n_=40):
+      hh_, o_ = [], V3(o_)
+      for _ in range(n_):
+        h_ = bvh.ray_cast(o_, V3(d_), 80.0)
+        if h_[0] is None: break
+        hh_.append(h_[0]); o_ = h_[0] + V3(d_) * 0.0005
+      return hh_
+    arms_ = []
+    for za_, La_ in zip(F['arm_z'], F['arm_l']):
+      xt_ = hits_((size[0] + 1.0, Y_(0.12), za_ * ks), (-1, 0, 0), 1)[0].x - size[0] / 2
+      xs_ = xt_ - 0.06 * ks; dn_ = [h_.z for h_ in hits_((X_(0) + xs_, Y_(0.0), (za_ - 0.2) * ks), (0, 0, -1)) if h_.z > (za_ - 3.0) * ks]
+      xb_ = hits_((X_(0) + xs_ - 0.25 * ks, Y_(bw_ / 2), (za_ - 1.2) * ks), (-1, 0, 0), 1)[0].x - size[0] / 2   # onto a leg (the body is open between members)
+      arms_.append((za_ * ks, xt_, min(dn_), xb_))
+    ze_ = hits_((X_(F['peak_x']), Y_(0.0), size[2] + 1.0), (0, 0, -1), 1)[0].z - F['earth_d'] / 2 * ks
+    h1_ = (F['base_b'] + (bw_ - F['base_b']) * (1.0 - F['footing_h']) / (F['waist_z'] - F['footing_h'])) / 2   # a leg's centre at 1 m
+    xl_ = hits_((-1.0, Y_(-h1_), 1.0 * ks), (1, 0, 0), 1)[0].x - size[0] / 2
+    st_ = 0.25 * ks; zs_ = []
+    for i_ in range(int(6.4 * ks / st_)):
+      for j_ in range(int(size[2] / st_)):
+        o_ = V3((-1.0, Y_(-3.2) + (i_ + 0.5) * st_, (j_ + 0.5) * st_))
+        if bvh.ray_cast(o_, V3((1, 0, 0)), size[0] + 2.0)[0] is not None: zs_.append(o_.z)
+    rc_ = F['cond_d'] / 2 * ks
+    m = {'tip_x_low': arms_[0][1], 'tip_x_mid': arms_[1][1], 'tip_x_top': arms_[2][1], 'z_arm_low': arms_[0][0], 'z_arm_mid': arms_[1][0], 'z_arm_top': arms_[2][0],
+         'z_cond_low': arms_[0][2] + rc_, 'z_cond_mid': arms_[1][2] + rc_, 'z_cond_top': arms_[2][2] + rc_, 'body_x': min(a_[3] for a_ in arms_),
+         'string_l': min(a_[0] - (a_[2] + rc_) for a_ in arms_), 'earth_x': F['peak_x'] * ks, 'earth_z': ze_, 'base_b1': 2 * abs(xl_) - F['leg_c'] * ks,
+         'wind_area': len(zs_) * st_ * st_, 'wind_z': (sum(zs_) / len(zs_)) if zs_ else 0.0, 'tower_kg': sum(v for k, v in by_mat.items() if k.startswith('tower_')),
+         'panel_low': (F['waist_z'] - F['footing_h'] - 0.4) / F['panels_low'] * ks, 'height': size[2]}
   if form == 'hand_drill':
     sm = next(x for x in side['movers'] if x['name'] == 'spindle'); pa = sm['palms']
     m = {'spindle_r': pa['r'] * ks, 'tip_r': sm['tip_r'] * ks, 'spindle_l': F['spindle_l'] * ks, 'socket_r': sm['socket']['r'] * ks, 'socket_edge_m': F['socket_edge_m'] * ks,
