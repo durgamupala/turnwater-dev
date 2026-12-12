@@ -991,6 +991,19 @@
     "plank_chest*2",
     "water_jar",
     "grain_bin?"
+   ],
+   "keeper": [
+    "straw_bed",
+    "plank_chest",
+    "water_jar",
+    "bench?",
+    "trestle_table?",
+    "hide_rug?"
+   ],
+   "lamp_watch": [
+    "bench",
+    "plank_chest",
+    "shelves?"
    ]
   },
   "era4": {
@@ -1027,6 +1040,33 @@
    "wc": [
     "toilet",
     "washbasin"
+   ],
+   "press_room": [
+    "workbench*2",
+    "shelves*2",
+    "plank_chest",
+    "log_stool?"
+   ],
+   "office": [
+    "desk",
+    "office_chair",
+    "shelves",
+    "filing_cabinet?"
+   ],
+   "store": [
+    "shelves*2",
+    "plank_chest*2"
+   ],
+   "keep_hall": [
+    "fireplace",
+    "trestle_table",
+    "bench*2",
+    "plank_chest",
+    "hide_rug?"
+   ],
+   "clock_room": [
+    "workbench",
+    "shelves"
    ]
   },
   "era5": {
@@ -1077,6 +1117,39 @@
     "desk",
     "office_chair",
     "shelves"
+   ],
+   "workshop": [
+    "workbench*2",
+    "shelves*2",
+    "office_chair?"
+   ],
+   "shop": [
+    "shop_counter",
+    "shelves*2"
+   ],
+   "works_floor": [
+    "workbench*4",
+    "shelves*3",
+    "filing_cabinet?"
+   ],
+   "office": [
+    "desk*2",
+    "office_chair*2",
+    "filing_cabinet",
+    "shelves"
+   ],
+   "store": [
+    "shelves*2"
+   ],
+   "waiting_hall": [
+    "bench*4",
+    "wall_picture?"
+   ],
+   "ticket_office": [
+    "shop_counter",
+    "desk",
+    "office_chair",
+    "filing_cabinet?"
    ]
   },
   "flat": {
@@ -1128,6 +1201,12 @@
     "desk*4",
     "office_chair*4",
     "shelves*2"
+   ],
+   "ward": [
+    "bed_single*4",
+    "side_table*4",
+    "washbasin",
+    "wall_picture?"
    ]
   }
  },
@@ -2345,6 +2424,368 @@
     "out": "thatched barn wattle daub | old barn large door thatched | thatched cart shed",
     "in": "old barn interior stalls | old stable interior | barn interior wooden",
     "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e3_lighthouse",
+   "era": "III",
+   "type": "harbour lighthouse",
+   "plan": "hall",
+   "W": 7.2,
+   "D": 7.6,
+   "storeys": 4,
+   "storey_h": 2.9,
+   "wall_ext": 0.6,
+   "wall_int": 0.18,
+   "door": [
+    0.9,
+    2.0
+   ],
+   "window": [
+    0.8,
+    1.1,
+    1.0
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "stone_slate_e3",
+   "kit_over": {
+    "chimney": null,
+    "pitch": 40
+   },
+   "entry_types": [
+    "store"
+   ],
+   "hall_side": "mid",
+   "floors": [
+    [
+     "store:1.0"
+    ],
+    [
+     "keeper:1.0"
+    ],
+    [
+     "keeper:1.0"
+    ],
+    [
+     "lamp_watch:1.0"
+    ]
+   ],
+   "room_kit": "era3",
+   "window_every_side": [
+    "lamp_watch"
+   ],
+   "why": "Era III coast: a square stone light tower, store at the foot, keeper rooms above, a watch room with a window in every wall where the fire basket is tended.",
+   "photo": {
+    "out": "old stone lighthouse | square stone lighthouse | historic lighthouse tower",
+    "in": "lighthouse interior stairs | old lighthouse room | lighthouse keeper room",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e4_printing_house",
+   "era": "IV",
+   "type": "printing house",
+   "plan": "row",
+   "W": 13.0,
+   "D": 7.6,
+   "storeys": 1,
+   "storey_h": 3.4,
+   "wall_ext": 0.36,
+   "wall_int": 0.15,
+   "door": [
+    1.1,
+    2.2
+   ],
+   "window": [
+    1.2,
+    1.6,
+    0.9
+   ],
+   "kit": "brick_slate",
+   "room_kit": "era4",
+   "entry_types": [
+    "press_room"
+   ],
+   "floors": [
+    [
+     "press_room:1.6",
+     "office:0.8",
+     "store:0.7"
+    ]
+   ],
+   "why": "Era IV town: a brick printing works, presses in a tall bright room, a clerk office and a paper store.",
+   "photo": {
+    "out": "old printing house building | victorian brick workshop | old print works building",
+    "in": "old printing workshop interior | letterpress workshop | old print shop interior",
+    "backplate": "cobblestone_parish_road"
+   }
+  },
+  {
+   "id": "e4_clock_tower",
+   "era": "IV",
+   "type": "town clock tower",
+   "plan": "hall",
+   "W": 7.2,
+   "D": 8.0,
+   "storeys": 3,
+   "storey_h": 3.0,
+   "wall_ext": 0.5,
+   "wall_int": 0.15,
+   "door": [
+    1.0,
+    2.2
+   ],
+   "window": [
+    0.8,
+    1.3,
+    1.0
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "brick_slate",
+   "kit_over": {
+    "chimney": null,
+    "pitch": 45
+   },
+   "entry_types": [
+    "store"
+   ],
+   "hall_side": "mid",
+   "floors": [
+    [
+     "store:1.0"
+    ],
+    [
+     "office:1.0"
+    ],
+    [
+     "clock_room:1.0"
+    ]
+   ],
+   "room_kit": "era4",
+   "window_every_side": [
+    "clock_room",
+    "office"
+   ],
+   "why": "Era IV town square: a brick clock tower, keeper store below, town office, clock works room at the top.",
+   "photo": {
+    "out": "brick clock tower | town clock tower victorian | small clock tower building",
+    "in": "clock tower interior | clock mechanism room | tower stair interior",
+    "backplate": "cobblestone_parish_road"
+   }
+  },
+  {
+   "id": "e4_castle_keep",
+   "era": "IV",
+   "type": "castle keep",
+   "plan": "hall",
+   "W": 12.0,
+   "D": 12.0,
+   "storeys": 3,
+   "storey_h": 3.2,
+   "wall_ext": 0.8,
+   "wall_int": 0.3,
+   "door": [
+    1.2,
+    2.2
+   ],
+   "window": [
+    1.0,
+    1.5,
+    0.9
+   ],
+   "headroom": 1.9,
+   "kit": "stone_slate",
+   "kit_over": {
+    "pitch": 40
+   },
+   "entry_types": [
+    "store"
+   ],
+   "hall_side": "mid",
+   "floors": [
+    [
+     "L/store:1.0",
+     "R/store:1.0"
+    ],
+    [
+     "L/keep_hall:1.0",
+     "R/keep_hall:1.0"
+    ],
+    [
+     "L/bed:1.0",
+     "R/bed:1.0"
+    ]
+   ],
+   "room_kit": "era4",
+   "why": "Era IV hill fort: a square stone keep, stores at the foot, a great hall with its fire above, sleeping rooms at the top.",
+   "photo": {
+    "out": "stone castle keep | medieval keep tower | norman keep",
+    "in": "castle great hall interior | castle keep interior | medieval hall interior",
+    "backplate": "hausdorf_meadow"
+   },
+   "hall_w": 2.4,
+   "window_every_side": [
+    "keep_hall",
+    "bed"
+   ]
+  },
+  {
+   "id": "e5_garage_shop",
+   "era": "V",
+   "type": "garage and shop",
+   "plan": "row",
+   "W": 12.0,
+   "D": 8.0,
+   "storeys": 1,
+   "storey_h": 3.4,
+   "wall_ext": 0.3,
+   "wall_int": 0.12,
+   "door": [
+    1.0,
+    2.1
+   ],
+   "window": [
+    1.6,
+    1.4,
+    0.9
+   ],
+   "kit": "render_tile",
+   "kit_over": {
+    "garden": false
+   },
+   "room_kit": "era5",
+   "entry_types": [
+    "shop",
+    "workshop"
+   ],
+   "floors": [
+    [
+     "workshop:1.5",
+     "shop:1.0",
+     "store:0.5"
+    ]
+   ],
+   "why": "Era V street: a repair garage with a counter shop at the front.",
+   "photo": {
+    "out": "small garage workshop building | village garage building | repair garage exterior",
+    "in": "garage workshop interior | small repair garage interior | workshop interior tools",
+    "backplate": "rural_asphalt_road"
+   }
+  },
+  {
+   "id": "e5_factory",
+   "era": "V",
+   "type": "small factory",
+   "plan": "row",
+   "W": 24.0,
+   "D": 12.0,
+   "storeys": 1,
+   "storey_h": 5.0,
+   "wall_ext": 0.36,
+   "wall_int": 0.15,
+   "door": [
+    1.4,
+    2.4
+   ],
+   "window": [
+    2.0,
+    2.4,
+    1.2
+   ],
+   "kit": "brick_slate",
+   "room_kit": "era5",
+   "entry_types": [
+    "works_floor",
+    "office"
+   ],
+   "floors": [
+    [
+     "works_floor:3.0",
+     "office:0.8",
+     "store:1.0"
+    ]
+   ],
+   "why": "Era V edge of town: a brick works shed with tall windows, an office and a store.",
+   "photo": {
+    "out": "old brick factory building | small factory building | industrial brick building",
+    "in": "old factory interior | factory workshop interior | industrial building interior",
+    "backplate": "suburban_parking_area"
+   }
+  },
+  {
+   "id": "e5_station",
+   "era": "V",
+   "type": "railway station",
+   "plan": "row",
+   "W": 16.0,
+   "D": 7.6,
+   "storeys": 1,
+   "storey_h": 3.8,
+   "wall_ext": 0.36,
+   "wall_int": 0.15,
+   "door": [
+    1.4,
+    2.3
+   ],
+   "window": [
+    1.4,
+    1.8,
+    0.9
+   ],
+   "kit": "brick_slate",
+   "room_kit": "era5",
+   "entry_types": [
+    "waiting_hall",
+    "ticket_office"
+   ],
+   "floors": [
+    [
+     "waiting_hall:1.6",
+     "ticket_office:0.8",
+     "store:0.6"
+    ]
+   ],
+   "why": "Era V rail line: a small brick station, waiting hall, ticket office, parcels store.",
+   "photo": {
+    "out": "small railway station building | country railway station | old station building brick",
+    "in": "railway station waiting room | old station waiting room | ticket office interior",
+    "backplate": "rural_asphalt_road"
+   }
+  },
+  {
+   "id": "e6_hospital",
+   "era": "VI",
+   "type": "hospital",
+   "plan": "core",
+   "W": 30.0,
+   "D": 15.0,
+   "storeys": 3,
+   "storey_h": 3.4,
+   "wall_ext": 0.35,
+   "wall_int": 0.15,
+   "kit": "concrete_flat",
+   "room_kit": "flat",
+   "window": [
+    2.0,
+    1.6,
+    0.9
+   ],
+   "corridor_w": 2.6,
+   "floors": [
+    [
+     "ward",
+     "ward",
+     "office",
+     "ward"
+    ]
+   ],
+   "why": "Era VI town: a three-storey hospital block with wards along a central corridor.",
+   "photo": {
+    "out": "hospital building | small hospital exterior | modern hospital block",
+    "in": "hospital ward interior | hospital room beds | hospital corridor",
+    "backplate": "suburban_parking_area"
    }
   }
  ]

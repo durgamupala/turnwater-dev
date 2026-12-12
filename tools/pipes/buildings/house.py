@@ -580,13 +580,14 @@ for k, st in enumerate(P['stairs']):
     for i in range(R_ - 7 if not stacked_below else 0):
       box(g, x0 - 0.03, y0 + i * going, z0, x0, y0 + (i + 1) * going, z0 + (i + 1) * rise - 0.15, M['int'])
     # handrail on the open side, newel posts at foot and head
-    ya, yb, za, zb = y0, y1, z0 + rise + 0.9, st['z1'] + 0.9
+    sh_ = 0.004 * (st['floor'] % 2)   # stacked flights (3+ storeys): rail/balusters of alternate floors 4 mm apart, no shared face planes (castle keep 12 Dec)
+    ya, yb, za, zb = y0 + sh_, y1 + sh_, z0 + rise + 0.9, st['z1'] + 0.9
     n_ = 24
     for i in range(n_):
       t0, t1 = i / n_, (i + 1) / n_
       box(g, x0 - 0.06, ya + (yb - ya) * t0, za + (zb - za) * t0 - 0.03, x0 - 0.01, ya + (yb - ya) * t1, za + (zb - za) * t1 + 0.02, M['joinery'])
     for i in range(0, R_, 1):
-      yy = y0 + (i + 0.5) * going; box(g, x0 - 0.05, yy - 0.015, z0 + (i + 1) * rise, x0 - 0.02, yy + 0.015, za + (zb - za) * ((i + 0.5) / R_), M['joinery'])
+      yy = y0 + sh_ + (i + 0.5) * going; box(g, x0 - 0.05, yy - 0.015, z0 + (i + 1) * rise, x0 - 0.02, yy + 0.015, za + (zb - za) * ((i + 0.5) / R_), M['joinery'])
     box(g, x0 - 0.1, y0 - 0.05, z0, x0, y0 + 0.05, za + 0.15, M['joinery'])
     # cupboard door under the head of the flight (hinged node)
     cy0 = y0 + (R_ - 7) * going
@@ -594,7 +595,7 @@ for k, st in enumerate(P['stairs']):
          M['joinery'], (-1, 95), {'use': 'door', 'what': 'under-stair cupboard', 'opens': 'into hall', 'mass_kg': 6})
     # landing balustrade on the upper floor around the stairwell (passage side + foot end)
     hy0 = y0 + 0.8; zu = st['z1']
-    if stacked_above: spindles('f%d_stairs' % (st['floor'] + 1), [(x0 - 0.025, y1), (x0 - 0.025, y0 + (R_ - 1) * going * 0.55)], zu, 0.95)   # the next flight rises out of this stairwell: guard only where the drop is
+    if stacked_above: spindles('f%d_stairs' % (st['floor'] + 1), [(x0 - 0.08, y1), (x0 - 0.08, y0 + (R_ - 1) * going * 0.55)], zu, 0.95)   # beside the flight's balusters (x0-0.05..-0.02), never in their line: in line they crossed them and shared faces at any spacing (towers 12 Dec)   # the next flight rises out of this stairwell: guard only where the drop is
     else: spindles('f%d_stairs' % (st['floor'] + 1), [(x0 - 0.025, y1 - 0.04), (x0 - 0.025, hy0), (x1 - 0.04, hy0)], zu, 0.95)   # rail ends clear of the walls
     st['flights'] = [dict(x0=x0, x1=x1, y0=y0, y1=y1, dir='+y', z0=z0, z1=st['z1'], n=R_)]
   STAIRS.append(node('stair_%d' % k, (OX, OY, 0), tw={'use': 'climb', 'bottom': [st['bottom'][0] + OX, st['bottom'][1] + OY, st['bottom'][2]],
@@ -815,7 +816,7 @@ if 'thatch' in K['roof'] and os.environ.get('STRAW', '1') == '1':   # loose stal
 uses = sorted({u for sl in P['slots'] for u in sl['uses']} | {'open', 'enter', 'close', 'lock'} | ({'climb'} if P['stairs'] else set()) | ({'switch'} if K.get('light') == 'electric' else set()) | {'look_out'})
 contents = [{'id': 'slot_%d' % i, 'kind': 'item', 'name': sl['kind'].replace('_', ' '), 'uses': sl['uses'], 'room': sl['room']} for i, sl in enumerate(P['slots'])]
 root['tw'] = json.dumps({'kind': 'building', 'bedded_m': 0.26, 'era': sp.get('era'), 'type': sp.get('type'), 'id': BID, 'enterable': True, 'front_az': -math.pi / 2,   # bedded_m: foundations (slab, plinth) go 0.25 m into the ground
-                         'storeys': N, 'storey_h': H, 'footprint_m': [W, D], 'headroom_min': sp.get('headroom', 2.1), 'rooms': len(P['rooms']),
+                         'storeys': N, 'storey_h': H, 'wall_ext_m': TE, 'footprint_m': [W, D], 'headroom_min': sp.get('headroom', 2.1), 'rooms': len(P['rooms']),
                          'uses': [{'use': u} for u in uses], 'contents': contents, 'materials': sorted({m.get('src', m.name) for m in MATS.values()}),
                          'unplaced': P['unplaced'], 'sources': 'Poly Haven CC0 scans; original plans from plan.py (no copied buildings)'})
 for o in sc.objects: o.select_set(True)

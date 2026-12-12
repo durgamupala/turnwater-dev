@@ -235,6 +235,7 @@ rep['headroom'] = [x for x in head if not x['ok']] or 'ok'; gates['headroom'] = 
 # ---- daylight: glass area on each habitable room's outside walls (rays from the room centre hit glass?) - measured
 # from the glass meshes themselves: glass faces within the room's clear rect band + outside wall
 glass_faces = []
+BAND = 0.6 + max(0.0, float(RT.get('wall_ext_m', 0.0)) - 0.5)   # glass sits mid-wall: an 0.8 m keep wall put it outside a fixed 0.6 m band (12 Dec, 0 m2 counted)
 for o in meshes:
   for mslot, m in enumerate(o.data.materials):
     if m and 'glass' in m.name:
@@ -246,7 +247,7 @@ for r in rooms:
   if not r.get('habitable'): continue
   x0, y0, x1, y1 = r['clear']; z0 = r['z']; g = 0.0
   for c, a in glass_faces:
-    if z0 < c.z < z0 + H and x0 - 0.6 < c.x < x1 + 0.6 and y0 - 0.6 < c.y < y1 + 0.6: g += a
+    if z0 < c.z < z0 + H and x0 - BAND < c.x < x1 + BAND and y0 - BAND < c.y < y1 + BAND: g += a
   g /= 2   # both faces of each pane
   shutters = sum(tw(l)['width'] * tw(l)['height'] for l in leaves if tw(l).get('what') == 'window shutter' and tw(l).get('room') == r['room'])
   ratio = (g + shutters) / max(0.1, r['area_m2']); era_min = 0.03 if RT.get('era') in ('I', 'II') else 0.08
