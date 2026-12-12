@@ -593,3 +593,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Turntable (fifth-wheel) steering: both front wheels steer about ONE vertical axis through the centre pin (mover steer=(0,0,1), steer_pivot), and the axle, bolster, lower ring and pole ride along as carries= on one wheel. Upper and lower rings coaxial with a 4 mm gap never touch while turning. Every fixed part below the front wheel tops must sit outside the swept circle (pin to the wheel's far rim, ~1 m).
 - Rear wheels go behind the doors: a front-hinged door's trailing edge sweeps outward at the first degrees, into a wheel beside it.
 - A holder feature (open_vessel) must not be sunk into another solid (whip socket in the box read "no floor"). A rail on a roof is not a holder: the roof fills the cavity and there are no walls.
+
+## Spotless white steel in field shots (owner gap sheet, 12 Dec)
+- Problem: the mooring mast read spotless white beside real masts. Cause: bare galvanised metal (metal 1.0, albedo
+  0.42) mirrors a bright sky in the field shot, and nothing broke it up (no bolts, no wear); light concrete feet on a
+  darker ground read pasted. Fix: outdoor structures are painted, weathered steel (scanned rusty_painted_metal, dark
+  grey ~0.075 linear, rough 0.6, metal 0), site-bolted gusset plates at every panel point, darker dirty footings, and a
+  sunlit plate (PLATE_DARK warned on meadow_2). Gate: the owner's OURS/REAL sheet; check the field shot by eye after any
+  material change, the photo bar alone did not say "white".
