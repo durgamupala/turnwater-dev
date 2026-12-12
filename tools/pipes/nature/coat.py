@@ -65,7 +65,8 @@ def recolour_mask(rgb, mask, target_srgb, seed=7, grain_c=0.16, l_keep=0.6):
 
 def uv_mask(body, keep_face, size):
   """Rasterise the UV triangles of faces keep_face(face centre)->True into a size x size mask (1 = coat)."""
-  from PIL import Image, ImageDraw
+  try: from PIL import Image, ImageDraw
+  except ImportError: return _uv_mask_np(body, keep_face, size)   # pods' Blender python has no PIL (12 Dec p49: every coat failed)
   me = body.data; uvl = me.uv_layers.active
   if uvl is None: return None
   uv = np.zeros(len(me.loops) * 2, np.float32); uvl.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
@@ -82,6 +83,34 @@ def uv_mask(body, keep_face, size):
   from PIL import ImageFilter
   im = im.filter(ImageFilter.GaussianBlur(1.5))
   return np.asarray(im, np.float32)[::-1] / 255.0   # Blender pixel rows start at the bottom
+
+def _uv_mask_np(body, keep_face, size):
+  # numpy-only twin of uv_mask: barycentric fill of each UV triangle (fan of each face), then a 3x3 box blur twice
+  me = body.data; uvl = me.uv_layers.active
+  if uvl is None: return None
+  uv = np.zeros(len(me.loops) * 2, np.float32); uvl.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+  ctr = np.zeros(len(me.polygons) * 3, np.float32); me.polygons.foreach_get('center', ctr); ctr = ctr.reshape(-1, 3)
+  ls = np.zeros(len(me.polygons), np.int32); me.polygons.foreach_get('loop_start', ls); lt = np.zeros(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', lt)
+  keep = keep_face(ctr); W_, H_ = size; M = np.zeros((H_, W_), np.float32)
+  for val, sel in ((1.0, keep), (0.0, ~keep)):
+    for f in np.where(sel)[0]:
+      p = uv[ls[f]:ls[f] + lt[f]] * np.array([W_, H_]); p[:, 1] = H_ - p[:, 1]   # image rows from the top, like PIL
+      for k in range(1, len(p) - 1):
+        a, b, c = p[0], p[k], p[k + 1]
+        x0, x1 = int(max(0, np.floor(min(a[0], b[0], c[0])))), int(min(W_ - 1, np.ceil(max(a[0], b[0], c[0]))))
+        y0, y1 = int(max(0, np.floor(min(a[1], b[1], c[1])))), int(min(H_ - 1, np.ceil(max(a[1], b[1], c[1]))))
+        if x1 < x0 or y1 < y0: continue
+        X, Y = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(d) < 1e-12: continue
+        l1 = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / d; l2 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / d
+        # half a pixel of slack on each edge (PIL fills the outline too; sub-pixel atlas triangles would vanish)
+        e1 = 0.71 * np.hypot(*(b - c)) / abs(d); e2 = 0.71 * np.hypot(*(c - a)) / abs(d); e3 = 0.71 * np.hypot(*(a - b)) / abs(d)
+        ins = (l1 >= -e1) & (l2 >= -e2) & (1 - l1 - l2 >= -e3)
+        M[y0:y1 + 1, x0:x1 + 1][ins] = val
+  for _ in range(2):
+    P = np.pad(M, 1, mode='edge'); M = sum(P[i:i + H_, j:j + W_] for i in range(3) for j in range(3)) / 9.0
+  return M[::-1]   # Blender pixel rows start at the bottom
 
 def recolour(rgb, target_srgb, seed=7, chroma_k=1.0, grain_c=0.16):
   """rgb: float sRGB HxWx3 in [0,1]. Returns new rgb, height field for the normal map, and stats."""

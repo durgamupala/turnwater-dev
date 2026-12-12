@@ -72,6 +72,8 @@ while read cls id scan; do
         DELIGHT_G=0.8 ROUGH_DEFER=1 $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
       # roughness is NOT floored here: the rig floors it per region (eyes, nose, lips keep their gloss; qa/gloss_regions.py)
       # scans: white-patch repair before rigging (delight can't round-trip a skinned, animated glb)
+      # static re-rig: the mesh was delit by the earlier run; carry its patch report (white-patch gate) over
+      if [ "$scan" = static ]; then cp $STATIC_FROM/items/$id/c$((k - 1))/delight_raw.json $d/delight_raw.json 2>/dev/null || cp $STATIC_FROM/items/$id/c0/delight_raw.json $d/delight_raw.json 2>/dev/null || true; fi
       if [ "$scan" != image ] && [ "$scan" != static ]; then ROUGH_DEFER=1 DELIGHT_MODE=patch $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
       RIG=quad_rig.py; PLAN=$(J $id "['plan']"); [ "$PLAN" = fish ] && RIG=fish_rig.py; [ "$PLAN" = bird ] && RIG=bird_rig.py
       QR_STATIC=$([ "$scan" = static ] && echo 1 || echo 0) $BL -b -P $P/$RIG -- $P/species.json $id $src $d/fit > $d/build.log 2>&1 || true

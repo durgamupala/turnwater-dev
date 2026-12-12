@@ -2963,14 +2963,14 @@
    "yields": [
     {
      "id": "goat_milk",
-     "kind": "food",
+     "kind": "drink",
      "name": "goat milk",
      "uses": [
-      "drink",
-      "pour",
-      "open",
       "cook",
-      "curdle"
+      "curdle",
+      "drink",
+      "open",
+      "pour"
      ],
      "from": "milk"
     },
@@ -3395,14 +3395,14 @@
    "yields": [
     {
      "id": "cow_milk",
-     "kind": "food",
+     "kind": "drink",
      "name": "milk",
      "uses": [
-      "drink",
-      "pour",
-      "open",
       "cook",
-      "curdle"
+      "curdle",
+      "drink",
+      "open",
+      "pour"
      ],
      "from": "milk"
     },
@@ -4177,13 +4177,14 @@
    "yields": [
     {
      "id": "sheep_milk",
-     "kind": "food",
+     "kind": "drink",
      "name": "sheep milk",
      "uses": [
-      "drink",
-      "pour",
       "cook",
-      "curdle"
+      "curdle",
+      "drink",
+      "open",
+      "pour"
      ],
      "from": "milk"
     },
@@ -5048,12 +5049,14 @@
    "yields": [
     {
      "id": "donkey_milk",
-     "kind": "food",
+     "kind": "drink",
      "name": "donkey milk",
      "uses": [
+      "cook",
       "drink",
-      "store",
-      "cook"
+      "open",
+      "pour",
+      "store"
      ],
      "from": "milk"
     },
