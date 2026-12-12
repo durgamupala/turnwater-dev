@@ -11,7 +11,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.environ.get('FX_REFCACHE', '/workspace/fx_refcache' if os.path.isdir('/workspace') else '/tmp/fx_refcache')
 os.makedirs(CACHE, exist_ok=True)
 
-def get(url, tries=6):
+WAITED = [0.0]   # total 429/5xx sleep this run: past FX_COMMONS_MAX_WAIT_S the breaker opens and only cached clips are used
+def get(url, tries=6):   # (12 Dec: a pod slept on Commons 429s for an hour with the GPU idle; same breaker as qa/photo_ref.py)
+  if WAITED[0] >= 1e9: raise urllib.error.URLError('Commons breaker open (rate-limited earlier in this run)')
   for k in range(tries):
     try:
       r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120).read()
@@ -19,7 +21,10 @@ def get(url, tries=6):
       return r
     except urllib.error.HTTPError as e:
       if e.code not in (429, 500, 502, 503, 504) or k == tries - 1: raise
-      w = float((e.headers or {}).get('Retry-After') or 0) or min(120, 10 * 2 ** k); print('COMMONS_RETRY', e.code, w, flush=True); time.sleep(w)
+      w = float((e.headers or {}).get('Retry-After') or 0) or min(120, 10 * 2 ** k); print('COMMONS_RETRY', e.code, w, flush=True)
+      if WAITED[0] + w > float(os.environ.get('FX_COMMONS_MAX_WAIT_S', '600')):
+        WAITED[0] = 1e9; print('COMMONS_BREAKER', e.code, 'no more waiting this run: cached clips only', flush=True); raise
+      WAITED[0] += w; time.sleep(w)
     except urllib.error.URLError:
       if k == tries - 1: raise
       time.sleep(10 * 2 ** k)
@@ -28,7 +33,9 @@ def search(q, n):
   u = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'generator': 'search',
       'gsrsearch': q + ' filetype:video', 'gsrnamespace': 6, 'gsrlimit': 40, 'prop': 'imageinfo', 'iiprop': 'url|size|mime|mediatype'})
   f = os.path.join(CACHE, 'vq_' + hashlib.sha1(u.encode()).hexdigest() + '.json')
-  if not os.path.exists(f): open(f, 'wb').write(get(u)); time.sleep(1)
+  if not os.path.exists(f):
+    try: open(f, 'wb').write(get(u)); time.sleep(1)
+    except Exception as e: print('  search failed', q, e, flush=True); return []   # breaker open / Commons down: cached queries still count
   d = json.load(open(f)); out = []
   for p in sorted(d.get('query', {}).get('pages', {}).values(), key=lambda p: p.get('index', 0)):
     ii = (p.get('imageinfo') or [{}])[0]
