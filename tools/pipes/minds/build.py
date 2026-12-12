@@ -327,5 +327,6 @@ if PREVIEW:   # quick CPU look (not a gate): sky HDRI light, camera framing the 
   sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = 3.0; sun.rotation_euler = (math.radians(50), 0, math.radians(35))
   cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50
   dirv = np.array([0.75, -1.0, 0.65]); dirv /= np.linalg.norm(dirv); cam.location = mathutils.Vector(c + dirv * size * 1.45)
+  cam.data.clip_start = min(0.1, 0.02 * size * 1.45); cam.data.clip_end = max(100.0, size * 20)   # small builds are not cut
   cam.rotation_mode = 'QUATERNION'; cam.rotation_quaternion = (mathutils.Vector(c) - cam.location).to_track_quat('-Z', 'Y')
   sc.render.filepath = PREVIEW; bpy.ops.render.render(write_still=True); print('PREVIEW_OK', PREVIEW)
