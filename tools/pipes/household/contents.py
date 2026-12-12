@@ -378,7 +378,7 @@ def c_store_jar(nm, kind, parent, loc, rot=(0, 0, 0), fill=0.7, r=0.05, h=0.16):
   mesh_obj(lid.name + '_wood', bm_lathe([(0, 0.016), (r - 0.002, 0.016), (r + 0.001, 0.013), (r + 0.001, 0.004), (r - 0.001, 0.0), (r - 0.006, 0.0),
                                           (r - 0.006, -0.0005), (0, -0.0005)], 48), beech, parent=lid)
   mesh_obj(lid.name + '_seal', bm_lathe([(r - 0.0062 - T, -0.009), (r - 0.0058 - T, -0.009), (r - 0.0058 - T, -0.0005), (r - 0.0062 - T, -0.0005)], 48),
-           mat_once('seal', lambda: flat_mat('silicone seal ring', (0.55, 0.56, 0.55), rough=0.6, spec=0.3)), parent=lid)
+           mat_once('seal', lambda: flat_mat('silicone seal ring', (0.26, 0.27, 0.26), rough=0.6, spec=0.3)), parent=lid)
   c_use(n, 'pour', (0, 0, h)); c_use(n, 'hold', (0, 0, h * 0.5), grip='one_hand')
   return n
 

@@ -77,7 +77,11 @@ def level_area(zc, tol, pt=None, need_dims=None):
   s = 0.02; xs = np.arange(lo[0], hi[0], s); ys = np.arange(lo[1], hi[1], s); ok = np.zeros((len(xs), len(ys)), bool)
   for i, x in enumerate(xs):
     for j, y in enumerate(ys):
-      h = AB.ray_cast(Vector((x, y, hi[2] + 0.05)), Vector((0, 0, -1)), 5.0)
+      z0 = hi[2] + 0.05
+      for _ in range(6):   # look through anything overhead (a bed's canopy, a shelf above a worktop) down to the level near zc
+        h = AB.ray_cast(Vector((x, y, z0)), Vector((0, 0, -1)), 5.0)
+        if h[0] is None or h[0].z <= zc + tol: break
+        z0 = h[0].z - 0.002
       if h[0] is not None and abs(h[0].z - zc) < tol and h[1].z > math.cos(math.radians(8)): ok[i, j] = True
   area = float(ok.sum() * s * s); out = {'area_m2': round(area, 3)}
   if need_dims:

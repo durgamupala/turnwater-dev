@@ -1603,6 +1603,19 @@
    "uses": [
     "sit"
    ]
+  },
+  "brazier": {
+   "uses": [
+    "switch",
+    "warm"
+   ],
+   "contents_any": {
+    "tool": [
+     "tongs",
+     "charcoal",
+     "poker"
+    ]
+   }
   }
  },
  "brands": [
