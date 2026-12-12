@@ -9,6 +9,7 @@
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; IDS=${2:-"e2_stone_cottage e3_timber_shophouse e4_brick_terrace e5_family_house e6_apartment_block"}; N=${3:-1}
 B=${BLENDER:-$W/blender/blender}; mkdir -p $R/final $R/shots $R/verdict; export B BLENDER_CMD=$B
 [ -x "$B" ] || { echo "NO_BLENDER $B (pod setup not finished?) - nothing built"; exit 3; }   # bld15 on p42 ran before setup installed Blender and reported rc=0 (12 Dec)
+$B -b --python-expr "import sys; sys.path.insert(0, '$Q'); import cycles_gpu; cycles_gpu.use_gpu()" 2>/dev/null | grep '^CYCLES_DEVICE' | tee /dev/stderr | grep -qv 'CYCLES_DEVICE CPU' || [ "${ALLOW_CPU:-0}" = 1 ] || { echo "NO_GPU: Cycles would render on CPU (12 Dec: hours at 0% GPU) - set ALLOW_CPU=1 to force"; exit 5; }
 export TEXRES=${TEXRES:-2k}
 for id in $IDS; do for s in $(seq 1 $N); do
   g=$R/${id}_$s.glb
