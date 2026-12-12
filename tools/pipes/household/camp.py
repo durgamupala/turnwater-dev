@@ -305,7 +305,7 @@ def r_fire_pit(ring_only=False):
     use_point('cook', (0, 0, 0.22), 'cook', heat='hot', over='coals'); use_point('cook_stone', (sc_.x, sc_.y, slab_top + 0.003), 'cook', heat='warm', over='warming stone')
     use_point('place', (sc_.x, sc_.y, slab_top), 'place', surface=[0.14, 0.1], height=round(slab_top, 3))
     use_point('warm', (0, -0.9, 0.0), 'warm', radius_m=2.2, heat_w=9000, facing=[0, 1])
-    META.update(era='I', type='hearth', mass_kg=180, front=[0, -1], bedded_m=0.03, area_m=[1.2, 1.2]); return
+    META.update(cue='amb_campfire', era='I', type='hearth', mass_kg=180, front=[0, -1], bedded_m=0.03, area_m=[1.2, 1.2]); return
   # bench: a felled log hewn flat on top, 1.1 m from the heart on the -y side, settled 1.5 cm into the soil
   Lb, rb = 1.5, 0.17; bm = cp_log(Lb, rb, 90, rough=0.04); hz = rb * 0.8
   for v in bm.verts:
@@ -354,7 +354,7 @@ def r_fire_pit(ring_only=False):
   use_point('warm', (0, -0.9, 0.0), 'warm', radius_m=2.2, heat_w=9000, facing=[0, 1])
   use_point('sit', (0, -1.1, seat_h), 'sit', seat_h=round(seat_h, 3), low=True, facing=[0, 1], seats=3)
   use_point('feed', (0.5, -0.2, 0.1), 'burn', target=ID + '_c_firewood')
-  META.update(era='I', type='hearth', mass_kg=420, front=[0, -1], bedded_m=0.03, area_m=[2.2, 1.9])
+  META.update(cue='amb_campfire', era='I', type='hearth', mass_kg=420, front=[0, -1], bedded_m=0.03, area_m=[2.2, 1.9])
 
 # ---------------------------------------------------------------- shared: sticks, forked posts, drapes, meat, fish
 def orient_bm(bm, p0, p1):
@@ -573,7 +573,7 @@ def r_roast_spit():
   c_use(ribs, 'cut', (0, 0, 0.05), tool='flint blade'); c_use(ribs, 'carry', (0, 0, 0.05), grip='two_hands')
   use_point('cook', (0, 0, zs - 0.1), 'cook', over='coals', needs='fire_pit under the spit')
   use_point('turn', (0.8, -0.05, zs - 0.17), 'turn', target=spit.name, grip='one_hand')
-  META.update(era='I', type='roast_spit', mass_kg=9, front=[0, -1], bedded_m=0.3, planted_m=0.3, area_m=[1.6, 0.5], over='fire_pit')
+  META.update(cue='roast_sizzle', era='I', type='roast_spit', mass_kg=9, front=[0, -1], bedded_m=0.3, planted_m=0.3, area_m=[1.6, 0.5], over='fire_pit')
 
 # ---------------------------------------------------------------- smoking rack (infrastructure/industry I 'drying racks, smoking racks')
 def m_smoked_skin():
@@ -632,7 +632,7 @@ def r_smoking_rack():
   use_point('smoke', (0, 0, 0.05), 'smoke', target=ID + '_light_smudge', fuel='punky wood and green boughs')
   use_point('hang', (0, -Y, poles[0] + 0.02), 'hang', bar_m=1.75, load_kg=15)
   use_point('hang_back', (0, Y, poles[1] + 0.02), 'hang', bar_m=1.75, load_kg=15)
-  META.update(era='I', type='smoking_rack', mass_kg=30, front=[0, -1], bedded_m=0.35, planted_m=0.35, area_m=[1.8, 0.7])
+  META.update(cue='fire_smolder', era='I', type='smoking_rack', mass_kg=30, front=[0, -1], bedded_m=0.35, planted_m=0.35, area_m=[1.8, 0.7])
 
 # ---------------------------------------------------------------- fish catch (food I 'fish')
 @recipe
@@ -807,7 +807,7 @@ def r_honeycomb():
   mesh_multi(comb.name + '_comb', bm, [m_comb(), mat_once('cp_honey', lambda: flat_mat('honey gloss', (0.21, 0.075, 0.006), rough=0.1, spec=0.5))], parent=comb, uv=False)
   c_use(comb, 'cut', (0, 0, zt + 0.04), tool='flint blade'); c_use(comb, 'eat', (0, -0.08, zt + 0.04))
   use_point('eat', (0, -0.1, zt + 0.04), 'eat', target=comb.name); use_point('carry', (0, 0, zt + 0.05), 'carry', target=comb.name, grip='two_hands', on='leaves')
-  META.update(era='I', type='honeycomb', mass_kg=0.8, front=[0, -1], area_m=[0.36, 0.3])
+  META.update(cue='bees_hive', era='I', type='honeycomb', mass_kg=0.8, front=[0, -1], area_m=[0.36, 0.3])
 
 # ---------------------------------------------------------------- knapping kit (small_props I 'flint cores, flakes')
 def m_flint():
@@ -942,7 +942,7 @@ def r_knapping_kit():
   for p_ in o_.data.polygons: p_.use_smooth = False; c_use(bl, 'hold', (-0.13, -0.13, 0.02), grip='fingers')
   use_point('knap', (-0.07, 0.05, 0.1), 'knap', target=core.name, sit='cross-legged, pad on the thigh')
   use_point('hold', (0.14, 0.1, 0.06), 'hold', target=hs.name)
-  META.update(era='I', type='knapping_kit', mass_kg=2.2, front=[0, -1], area_m=[0.52, 0.42])
+  META.update(cue='knap_flint', era='I', type='knapping_kit', mass_kg=2.2, front=[0, -1], area_m=[0.52, 0.42])
 
 # ---------------------------------------------------------------- bead string (small_props I 'shell and bead strings')
 def m_shell_bead():
