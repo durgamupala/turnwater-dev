@@ -3899,6 +3899,340 @@
    "commons": [
     "blacksmith forge bellows"
    ]
+  },
+  {
+   "id": "keyboard_typing",
+   "kind": "loop",
+   "source": "real",
+   "era": "VI",
+   "lufs": -30,
+   "prompt": "someone typing on a computer keyboard in a quiet office",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Typing",
+    "Computer_keyboard"
+   ],
+   "ref_kw": [
+    "keyboard",
+    "typing",
+    "computer"
+   ],
+   "need_title": [
+    "keyboard",
+    "typing"
+   ],
+   "items": [
+    "devices: desktop computers, launch consoles"
+   ],
+   "uses": [
+    "use"
+   ],
+   "not": [
+    "typewriter",
+    "rain on a window",
+    "clock ticking"
+   ],
+   "dur": 16
+  },
+  {
+   "id": "clock_tick",
+   "kind": "loop",
+   "source": "real",
+   "era": "IV",
+   "lufs": -32,
+   "prompt": "a mechanical clock ticking slowly in a quiet room",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Tick-tock",
+    "Tick",
+    "Clock"
+   ],
+   "ref_kw": [
+    "clock",
+    "tick",
+    "pendulum"
+   ],
+   "need_title": [
+    "clock",
+    "tick",
+    "pendulum"
+   ],
+   "items": [
+    "buildings: clock tower clock room",
+    "household: clocks"
+   ],
+   "uses": [],
+   "not": [
+    "metronome",
+    "dripping water",
+    "typing"
+   ],
+   "dur": 16,
+   "commons": [
+    "pendulum clock ticking"
+   ]
+  },
+  {
+   "id": "foghorn",
+   "kind": "shot",
+   "source": "real",
+   "era": "IV",
+   "lufs": -18,
+   "prompt": "a lighthouse foghorn sounding a long low blast across the sea",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Boat_and_Water_vehicle",
+    "Siren",
+    "Alarm"
+   ],
+   "ref_kw": [
+    "foghorn",
+    "fog",
+    "horn",
+    "lighthouse"
+   ],
+   "need_title": [
+    "foghorn",
+    "fog horn",
+    "fog signal",
+    "diaphone"
+   ],
+   "items": [
+    "buildings: lighthouse",
+    "vehicles_water: ships"
+   ],
+   "uses": [],
+   "not": [
+    "car horn",
+    "ship whistle",
+    "trumpet"
+   ],
+   "n": 2,
+   "commons": [
+    "foghorn",
+    "fog signal diaphone"
+   ]
+  },
+  {
+   "id": "amb_factory",
+   "kind": "loop",
+   "source": "real",
+   "era": "V",
+   "lufs": -24,
+   "prompt": "inside a busy old factory: machines running, metal clanking, belts and motors",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Mechanisms",
+    "Power_tool",
+    "Engine",
+    "Hammer"
+   ],
+   "ref_kw": [
+    "factory",
+    "machine",
+    "workshop",
+    "mill",
+    "industrial"
+   ],
+   "need_title": [
+    "factory",
+    "machine",
+    "industrial",
+    "workshop",
+    "mill"
+   ],
+   "items": [
+    "buildings: factory works floor",
+    "works: machines"
+   ],
+   "uses": [
+    "work"
+   ],
+   "not": [
+    "traffic",
+    "washing machine",
+    "train"
+   ],
+   "dur": 20,
+   "commons": [
+    "factory machinery sound"
+   ]
+  },
+  {
+   "id": "potters_wheel",
+   "kind": "loop",
+   "source": "real",
+   "era": "II",
+   "lufs": -28,
+   "prompt": "a potter's kick wheel spinning while wet clay is shaped by hand",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Mechanisms",
+    "Squeak",
+    "Liquid"
+   ],
+   "ref_kw": [
+    "potter",
+    "wheel",
+    "clay",
+    "pottery",
+    "throwing"
+   ],
+   "need_title": [
+    "potter",
+    "pottery",
+    "clay",
+    "wheel"
+   ],
+   "items": [
+    "works: kick wheel",
+    "buildings: potters house"
+   ],
+   "uses": [
+    "work"
+   ],
+   "not": [
+    "bicycle",
+    "washing machine",
+    "car"
+   ],
+   "dur": 16,
+   "commons": [
+    "potter's wheel"
+   ]
+  },
+  {
+   "id": "plough_soil",
+   "kind": "loop",
+   "source": "real",
+   "era": "II",
+   "lufs": -26,
+   "prompt": "an ox-drawn wooden plough cutting through soil, earth scraping and crumbling",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Crushing",
+    "Walk_and_footsteps",
+    "Livestock_and_farm_animals_and_working_animals"
+   ],
+   "ref_kw": [
+    "plough",
+    "plow",
+    "soil",
+    "field",
+    "dig"
+   ],
+   "need_title": [
+    "plough",
+    "plow",
+    "digging",
+    "soil",
+    "spade",
+    "shovel"
+   ],
+   "items": [
+    "devices: ard plough",
+    "nature: crop fields"
+   ],
+   "uses": [
+    "work"
+   ],
+   "not": [
+    "snow footsteps",
+    "gravel road car",
+    "sandpaper"
+   ],
+   "dur": 16,
+   "commons": [
+    "ploughing field",
+    "digging soil"
+   ]
+  },
+  {
+   "id": "light_switch",
+   "kind": "shot",
+   "source": "real",
+   "era": "V",
+   "lufs": -24,
+   "prompt": "a wall light switch clicked on in a quiet room",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Mechanisms",
+    "Tap",
+    "Knock"
+   ],
+   "ref_kw": [
+    "switch",
+    "light",
+    "click"
+   ],
+   "need_title": [
+    "switch"
+   ],
+   "items": [
+    "devices: light bulbs and lamps",
+    "buildings: rooms"
+   ],
+   "uses": [
+    "switch"
+   ],
+   "not": [
+    "mouse click",
+    "camera shutter",
+    "pen click"
+   ],
+   "n": 4,
+   "commons": [
+    "light switch"
+   ]
   }
  ]
 }
