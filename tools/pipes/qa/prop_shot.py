@@ -4,14 +4,10 @@
 import bpy, sys, os, math, json, mathutils
 a = sys.argv[sys.argv.index('--') + 1:]; G, TEX, SKY, OUT = a[:4]; T = a[4] if len(a) > 4 else 'late_afternoon'; RES = int(a[5]) if len(a) > 5 else 640; STUDIO = len(a) > 6 and a[6] == 'studio'
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
-try:
-  pr = bpy.context.preferences.addons['cycles'].preferences
-  for t in ('OPTIX', 'CUDA'):
-    try: pr.compute_device_type = t; pr.get_devices(); break
-    except Exception: pass
-  for dv in pr.devices: dv.use = True
-  sc.cycles.device = 'GPU'
-except Exception: pass
+try:   # real GPU or an honest CPU (12 Dec: the old loop enabled only the CPU when no OPTIX device listed): qa/cycles_gpu.py
+  import os as _o, sys as _s; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), '..', 'qa')); _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+  from cycles_gpu import use_gpu; use_gpu(sc)
+except Exception as _e: print('CYCLES_DEVICE_ERR', repr(_e)[:80])
 sc.cycles.samples = 64; sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = RES
 sc.cycles.transparent_max_bounces = 64   # dense alpha cut-outs (grass clumps, crowns, wheat) went black past the default 8 layers (animals/plants thread 11 Dec)
 VIEW = os.environ.get('VIEW', 'AgX'); sc.view_settings.view_transform = VIEW; sc.view_settings.look = 'AgX - Medium High Contrast' if VIEW == 'AgX' else 'None'   # VIEW lab: AgX bleaches bright tops (top_check)

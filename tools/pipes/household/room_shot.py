@@ -15,14 +15,8 @@ A = sys.argv[sys.argv.index('--') + 1:]; G, OUT = A[0], A[1]; RES = int(A[2]) if
 ROOM = os.environ.get('ROOM', 'modern'); PLACE = os.environ.get('PLACE', 'floor'); UA = {'User-Agent': 'tidewright-pipeline'}
 CACHE = os.environ.get('SCAN_CACHE', '/tmp/scan_cache'); rnd = random.Random(int(os.environ.get('SEED', '3')))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
-try:
-  pr = bpy.context.preferences.addons['cycles'].preferences
-  for t in ('OPTIX', 'CUDA'):
-    try: pr.compute_device_type = t; pr.get_devices(); break
-    except Exception: pass
-  for dv in pr.devices: dv.use = True
-  sc.cycles.device = 'GPU'
-except Exception: pass
+# GPU for real (hukg42 0241ac0 qa/cycles_gpu.py): the old loop broke on OPTIX with no OPTIX card and rendered on CPU
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)
 sc.cycles.samples = int(os.environ.get('SAMPLES', '160')); sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = RES
 sc.cycles.max_bounces = 12; sc.cycles.diffuse_bounces = 5; sc.cycles.transmission_bounces = 12   # glass + liquid need ~6 transmission hops
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
