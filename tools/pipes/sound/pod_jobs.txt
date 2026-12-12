@@ -18,3 +18,4 @@ refs6: python3 tools/pipes/sound/refs_pod.py tools/pipes/sound/cues.json $R/refs
 round15: bash tools/pipes/sound/run_pod.sh round15
 refs7: python3 tools/pipes/sound/refs_pod.py tools/pipes/sound/cues.json $R/refs 12 120
 round16: bash tools/pipes/sound/run_pod.sh round16
+vocab1: python3 -c "import csv,sys;from huggingface_hub import hf_hub_download as g;s=set();[s.update(r['labels'].split(',')) for sp in ('dev','eval') for r in csv.DictReader(open(g('Fhrozen/FSD50k','labels/%s.csv'%sp,repo_type='dataset',local_dir='/workspace/fsd50k')))];open('$R/fsd50k_classes.txt','w').write('\n'.join(sorted(s))+'\n');print(len(s))"
