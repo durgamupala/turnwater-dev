@@ -63,6 +63,33 @@ def measure(asm, payload_kg=0.0, seats=()):
           'tip_deg': round(min(t for t, _ in tips), 1), 'tips': tips, 'mass_kg': round(M, 1)}
 
 
+SIGMA = 5.670374419e-8; KB = 1.380649e-23; C = 2.998e8; MU_V = 3.904e14   # Veyra GM (engines/orbits, as satellite.py)
+
+
+def satellite(S, design_p):
+  # re-derive what the relay needs from its BUILT parts (dish, wings, radiators), not from its theory page: a wing or
+  # radiator cut by a size cap, or a dish too small for the link, fails here even if the numbers page claims enough
+  D = json.load(open(design_p)) if os.path.exists(design_p) else {}
+  P_ = S['fit']['assembly']['parts']; th = S['fit']['assembly']['theory']['numbers']; out = {}
+  a = th['orbit_radius_km'] * 1000.0; T = 2 * math.pi * math.sqrt(a ** 3 / MU_V); day = D.get('day_s', 86400.0)
+  out['orbit'] = (abs(T - day) <= 0.005 * day, round(T / 3600, 3), 'Kepler period %.2f h = one day (+-0.5%%)' % (day / 3600))
+  dish = [p for p in P_ if p['id'] == 'dish']; Dd = 2 * max(x for x, _ in dish[0]['profile']) if dish else 0.0
+  lam = C / (th['freq_GHz'] * 1e9); h = a - 6.340e6
+  Gt = 0.6 * (math.pi * Dd / lam) ** 2; Gr = 0.6 * (math.pi * D.get('ground_dish_m', 0.6) / lam) ** 2
+  R = th['channels'] * D.get('mbit_per_channel', 40) * 1e6
+  Pt = 10 ** (D.get('ebn0_dB', 9.0) / 10) * KB * D.get('tsys_K', 150) * R * (4 * math.pi * h * 1.03 / lam) ** 2 / max(Gt * Gr, 1e-9) * 10 ** (D.get('margin_dB', 6) / 10)
+  beam = 70 * lam / max(Dd, 1e-6); cover = D.get('cover_deg', 3.0)
+  out['beam'] = (beam <= cover * 1.05, round(beam, 2), '<= %.1f deg: the measured dish must focus the beam onto the service region' % cover)
+  P = Pt / 0.4 * 1.35
+  sol = sum(p['size'][0] * p['size'][1] for p in P_ if p.get('material') == 'solar_cells' and p['shape'] == 'plate')
+  gen = sol * 1361 * D.get('cell_efficiency', 0.24) * 0.8
+  out['power'] = (gen >= P * 0.98, round(gen), '>= %.0f W bus need (link from the measured %.2f m dish: %.0f W radio)' % (P, Dd, Pt))
+  rad = sum(p['size'][1] * p['size'][2] for p in P_ if p.get('material') == 'radiator_white' and p['shape'] == 'plate')
+  need = P * 0.85 / (0.85 * SIGMA * 300.0 ** 4)
+  out['heat'] = (rad >= need * 0.98, round(rad, 2), '>= %.2f m2 radiator to shed %.0f W at 300 K' % (need, P * 0.85))
+  return out
+
+
 def run(spec_p, asm_p):
   S = json.load(open(spec_p)); A = json.load(open(asm_p)); typ = S['fit'].get('item_type'); res = {}
   def g(k, ok, val, want): res[k] = {'verdict': 'PASS' if ok else 'FAIL', 'value': val, 'want': want}
@@ -79,6 +106,9 @@ def run(spec_p, asm_p):
     mods = [p for p in S['fit']['assembly']['parts'] if p['shape'] == 'lathe' and p['id'].startswith('module')]
     wid = max(2 * max(x for x, _ in p['profile']) for p in mods) if mods else 0.0
     g('fits', 0 < wid <= Dl - 0.2, round(wid, 2), '<= %.2f m (launcher %.2f m less fairing wall)' % (Dl - 0.2, Dl))
+  if typ == 'satellite':
+    g_ = satellite(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json'))
+    for k, v in g_.items(): g(k, *v)
   ok = all(v['verdict'] == 'PASS' for k, v in res.items() if not k.startswith('_'))
   return {'item': S['id'], 'type': typ, 'gates': res, 'verdict': 'PASS' if ok else 'FAIL'}
 
