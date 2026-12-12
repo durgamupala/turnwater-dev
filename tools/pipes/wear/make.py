@@ -1070,7 +1070,7 @@ def pit_gap_ease(g, ease, thick):
       for i in who:
         loc, n_, fi, d = bt.find_nearest(Vector(X[i]), 0.2)
         if fi is not None: gap[i] = min(gap[i], d)
-  cap = np.maximum(float(os.environ.get('PIT_MIN', '0.002')), 0.5 * gap - thick)
+  cap = np.maximum(float(os.environ.get('PIT_MIN', '0.002')), float(R.get('pit_frac', 0.5)) * gap - thick)
   e = np.minimum(e, cap); capped = int((cap < ease).sum())
   # soften the edge of the capped patch: a point takes at most its neighbours' mean + 30% of the step
   adj = [[] for _ in g.data.vertices]
