@@ -1,4 +1,4 @@
-# Break a built era I building on purpose, so the tests can prove the walk checks catch real faults.
+# Break a built building (era I builders, or plan-built houses from house.py) on purpose, so the tests can prove the walk checks catch real faults.
 #   python mutate.py -- IN.glb OUT.glb MODE [WIDTH_M]
 #   MODE = hole     cut a WIDTH (default 0.6 m) wide, 2.4 m tall gap through the wall (and the eave over it) where nothing
 #                   inside stands right behind it, as far from the door as that allows
@@ -15,7 +15,9 @@ bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(file
 sc = bpy.context.scene
 def tw(o):
   v = o.get('tw'); return json.loads(v) if isinstance(v, str) else None
-door = next(o for o in sc.objects if tw(o) and tw(o).get('use') == 'door')
+doors_ = [o for o in sc.objects if tw(o) and tw(o).get('use') == 'door']
+# plan-built houses (house.py) have inside doors too: break the door to the outside (its tw rooms list holds null = outside)
+door = next((o for o in doors_ if None in (tw(o).get('rooms') or [0])), doors_[0])
 if MODE == 'nodoor':
   for o in list(door.children_recursive): bpy.data.objects.remove(o)
 elif MODE == 'overswing':

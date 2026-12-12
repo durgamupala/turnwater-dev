@@ -14,7 +14,8 @@
 #   slots      - each item slot box fits (nothing solid inside it) and a walker can stand at its use side
 #   egress     - every room is reachable back to the outside (same graph as reach) and stairs are not the only
 #                way out of the front door storey
-# Walker = capsule r 0.25 m sampled at 0.3/0.9/1.5 m above the floor; grid 0.1 m (GRID env).
+# Walker = capsule r 0.25 m sampled at 0.3/0.9/1.5 m above the floor; grid 0.1 m (GRID env). Enclosure uses a slim walker:
+# r 0.15 m on a 0.03 m grid (ENC_RAD, ENC_GRID), so no gap a 0.3 m body fits through gets past.
 #   python building_gate.py -- IN.glb OUT.json [MAPPREFIX]
 import bpy, sys, json, math, os
 import numpy as np
@@ -156,9 +157,27 @@ def room_mask(r):
   x0, y0, x1, y1 = r['clear']; Mk = np.zeros((len(ys), len(xs)), bool)
   Mk[np.ix_((ys > y0) & (ys < y1), (xs > x0) & (xs < x1))] = True; return Mk
 # ---- enclosure (everything shut), storey 0 only touches outside
+# The shell is walked by a SLIM walker on a fine grid (owner rule: no gap a 0.3 m body fits through, as qa/world_rules.py and
+# buildings/tests/walk_check.py hold era I to): the 0.25 m reach walker on the 0.1 m grid let a 0.35 m wall gap pass (duet
+# planted-fault run, 12 Dec). ENC_RAD (default 0.15 m) and ENC_GRID (default 0.03 m) over the shell + 0.6 m only.
 set_leaves(0.0); B_closed = bvh(meshes)
-F0c, _ = grids(B_closed, None, 0); Rc = flood(F0c, [(0, 0)])
-leak = {r['room']: int((Rc & room_mask(r)).sum()) for r in rooms if r['floor'] == 0}
+ER, EG = float(os.environ.get('ENC_RAD', '0.15')), float(os.environ.get('ENC_GRID', '0.03'))
+exs = np.arange(lo[0] - 0.6, hi[0] + 0.6, EG); eys = np.arange(lo[1] - 0.6, hi[1] + 0.6, EG)
+Fe = np.zeros((len(eys), len(exs)), bool)
+for j, y in enumerate(eys):
+  for i, x in enumerate(exs):
+    Fe[j, i] = all(B_closed.find_nearest(Vector((x, y, h)), ER)[0] is None for h in HS)
+Re = np.zeros_like(Fe); Re[0, 0] = Fe[0, 0]
+if Re.any():
+  while True:
+    N_ = Re.copy(); N_[1:] |= Re[:-1]; N_[:-1] |= Re[1:]; N_[:, 1:] |= Re[:, :-1]; N_[:, :-1] |= Re[:, 1:]; N_ &= Fe
+    if (N_ == Re).all(): break
+    Re = N_
+def emask(r):
+  x0, y0, x1, y1 = r['clear']; Mk = np.zeros(Fe.shape, bool)
+  Mk[np.ix_((eys > y0) & (eys < y1), (exs > x0) & (exs < x1))] = True; return Mk
+leak = {r['room']: int((Re & emask(r)).sum()) for r in rooms if r['floor'] == 0}
+rep['enclosure_walker'] = {'radius_m': ER, 'grid_m': EG}
 rep['enclosure'] = {'leaking_rooms': {k: v for k, v in leak.items() if v > 0}}; gates['enclosure'] = not any(leak.values())
 # ---- doors open (only 'door' leaves), windows shut: walk
 set_leaves(1.0, lambda t: t.get('use') == 'door'); B_open = bvh(meshes)

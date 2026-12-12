@@ -1,12 +1,14 @@
 # Era I buildings walk-through tests (tools/pipes/buildings/tests): walls stop a walker, doors open first.
+# The same discover also runs test_era2.py: every era II plan-built house through building_gate, world_rules and
+# coincident at seeds 1-3, plus planted faults (about 2.5 min more).
 # CPU only, no downloads beyond Blender's Python module.
 name: era I buildings walk-through
 on:
   push:
     branches: ['duet/**', 'claude/**']
-    paths: ['tools/pipes/buildings/**', 'tools/pipes/qa/usable.py', 'tools/pipes/qa/low_spec.py', 'tools/pipes/qa/planted.py', 'tools/pipes/qa/world_rules.py', '.github/workflows/era1-buildings.yml']
+    paths: ['tools/pipes/buildings/**', 'tools/pipes/qa/usable.py', 'tools/pipes/qa/low_spec.py', 'tools/pipes/qa/planted.py', 'tools/pipes/qa/world_rules.py', 'tools/pipes/qa/building_gate.py', 'tools/pipes/qa/coincident.py', '.github/workflows/era1-buildings.yml']
   pull_request:
-    paths: ['tools/pipes/buildings/**', 'tools/pipes/qa/usable.py', 'tools/pipes/qa/low_spec.py', 'tools/pipes/qa/planted.py', 'tools/pipes/qa/world_rules.py', '.github/workflows/era1-buildings.yml']
+    paths: ['tools/pipes/buildings/**', 'tools/pipes/qa/usable.py', 'tools/pipes/qa/low_spec.py', 'tools/pipes/qa/planted.py', 'tools/pipes/qa/world_rules.py', 'tools/pipes/qa/building_gate.py', 'tools/pipes/qa/coincident.py', '.github/workflows/era1-buildings.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,5 +34,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: era1-walk-reports
-          path: ${{ runner.temp }}/era1_walk/*.json
+          path: |
+            ${{ runner.temp }}/era1_walk/*.json
+            ${{ runner.temp }}/era1_walk/era2/*.json
           if-no-files-found: ignore

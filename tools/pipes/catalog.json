@@ -648,7 +648,15 @@
      "farmhouse",
      "granary",
      "market stalls",
-     "shrine"
+     "shrine",
+     "copper smith's workshop",
+     "potter's house",
+     "weaver's house",
+     "trader's storehouse",
+     "village meeting hall",
+     "village bakehouse",
+     "ridge watch tower",
+     "ox stable and cart shed"
     ],
     "III": [
      "stone houses",

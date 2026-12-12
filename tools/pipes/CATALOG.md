@@ -253,7 +253,7 @@ Owner: Build enterable buildings pipeline (with Build realistic asset pipelines,
 |---|---|
 | P Prologue: Highward | Highward towers and terraces |
 | I The First Spark | roundhouse, longhouse, hide tent, rock shelter camp |
-| II The Long Road | farmhouse, granary, market stalls, shrine |
+| II The Long Road | farmhouse, granary, market stalls, shrine, copper smith's workshop, potter's house, weaver's house, trader's storehouse, village meeting hall, village bakehouse, ridge watch tower, ox stable and cart shed |
 | III Bronze Tide | stone houses, harbour warehouse, lighthouse, temple, smithy, timber shophouse |
 | IV Gearwork | town houses, printing house, clock tower, castle keep, village shop, stone farmhouse |
 | V Bright Wire | factory, station, shop, garage, family house, bungalow |
