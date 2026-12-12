@@ -16,9 +16,12 @@
   "query": "aerial tramway cabin | cable car gondola cabin",
   "control_query": "wooden ladder",
   "control_scan": "wooden_ladder",
-  "backplate": "rooftop_day",
+  "backplate": "fouriesburg_mountain_cloudy",
   "side_on": 30,
-  "material_query": "painted aluminium panel"
+  "material_query": "painted aluminium panel",
+  "hang": true,
+  "hang_drop": 0.596,
+  "cam_elev": -18
  },
  "fit": {
   "form": "skytram",
@@ -27,10 +30,14 @@
   "bbox_m": [
    9.6,
    3.0,
-   4.4
+   6.2
   ],
   "cabin_h": 3.0,
-  "paint_upper": [0.3, 0.31, 0.32],
+  "paint_upper": [
+   0.3,
+   0.31,
+   0.32
+  ],
   "paint": [
    0.16,
    0.012,

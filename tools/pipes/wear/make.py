@@ -21,7 +21,7 @@
 #    the same clip gate checks they never sink into the body.
 #  * uses: root tw carries the item's real uses (wear, plus open/store/carry/tie...), slot + layer + warmth (clo),
 #    pocket/bag capacity and the contents that belong with it (qa/use_gate.py, ITEM_CHECKLIST.md).
-import bpy, bmesh, sys, os, json, math, random
+import bpy, time, bmesh, sys, os, json, math, random
 import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
@@ -114,16 +114,34 @@ def cut_ok(x, c):
 def hull_source(spec):
   """footwear LAST: convex hull of each foot (toes merged, arch bridged, as a shoe last is), remeshed, skinned from the
   body. The smoothed body envelope kept every toe and the toes came through the shoe (11 Dec trainers)."""
-  objs = []
-  for grp in spec['hull']:
+  # hull_split: one hull PER BONE (heel+arch, toes, ankle band), unioned by the voxel remesh. A single hull from the
+  # ankle band to the toe tips ran one straight slope over the instep: a blobby wedge, not a shoe (owner, 11 Dec)
+  # last='skin': the real foot itself (body skin cut at the ankle and capped) + hulls of the TOES only (ball bones),
+  # unioned by a fine voxel remesh: heel, arch, instep and ankle keep their real shape, the toes merge into one toe
+  # box. Per-bone hulls of heel and ankle still made a puffy block with a fat collar.
+  objs = []; grps = spec['hull']; SKIN = spec.get('last') == 'skin'
+  if spec.get('hull_split') or SKIN: grps = [[b] for grp in grps for b in grp]
+  if SKIN: grps = [g_ for g_ in grps if g_[0].startswith('ball')]
+  for grp in grps:
     sp = dict(spec, bones=grp); m = body_region(sp, -0.01)
     pts = [BW @ body.data.vertices[i].co for i in np.nonzero(m)[0]]
     if len(pts) < 10: continue
     bm = bmesh.new()
     for q in pts: bm.verts.new(q)
     bmesh.ops.convex_hull(bm, input=bm.verts[:]); me = bpy.data.meshes.new('last'); bm.to_mesh(me); bm.free()
-    o = bpy.data.objects.new('last', me); sc.collection.objects.link(o)
-    r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = 0.006
+    o = bpy.data.objects.new('last', me); sc.collection.objects.link(o); objs.append(o)
+  if SKIN:
+    me = GATE.data.copy(); bm = bmesh.new(); bm.from_mesh(me); bm.transform(GATE.matrix_world)
+    for c in spec.get('cuts', []):
+      n = Vector(c['dir']).normalized(); o_ = bh(*c['at']) - n * c.get('offset', 0.0)
+      bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=o_, plane_no=-n, clear_outer=True)
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+    bm.to_mesh(me); bm.free(); me.materials.clear(); o = bpy.data.objects.new('last_skin', me); sc.collection.objects.link(o); objs.append(o)
+  if spec.get('hull_split') or SKIN:   # union each foot's pieces into one closed last
+    sel(objs); bpy.ops.object.join(); objs = [bpy.context.view_layer.objects.active]
+  for o in list(objs):
+    objs.remove(o)
+    r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = spec.get('voxel', 0.006)
     s_ = o.modifiers.new('s', 'LAPLACIANSMOOTH'); s_.iterations = 1; s_.lambda_factor = 0.3; s_.use_volume_preserve = True   # 4 iterations shrank the last under the little toes
     sel([o]); bpy.ops.object.modifier_apply(modifier='r'); bpy.ops.object.modifier_apply(modifier='s'); objs.append(o)
   sel(objs); bpy.ops.object.join(); o = bpy.context.view_layer.objects.active
@@ -227,6 +245,11 @@ def drape(g, slope, col=0.012):
       if P[i, 1] > env: P[i, 1] = env; moved += 1
       m = min(m, P[i, 1] + slope * P[i, 2])
   P[:, 1] = P0[:, 1] + (P[:, 1] - P0[:, 1]) * wfr
+  ci = R.get('cinch')   # belted: the cloth is pulled back in to the body at the belt line, then hangs again below it
+  if ci:
+    zc_ = bh(ci.get('bone', 'pelvis')).z + ci.get('dz', 0.12); band = ci.get('band', 0.03); fade = ci.get('fade', 0.06)
+    dz_ = np.abs(P0[:, 2] - zc_); wc = np.clip(1 - (dz_ - band) / fade, 0, 1)
+    P[:, 1] = P[:, 1] + (P0[:, 1] - P[:, 1]) * wc
   for v, x in zip(bm.verts, P): v.co = Wi @ Vector(x)
   bm.to_mesh(g.data); bm.free(); g.data.update(); print('DRAPE', g.name, moved, flush=True)
   bridge(g, 8)   # smooth the column steps (outward/tangential only)
@@ -268,6 +291,33 @@ def folds(g, spec, M=None):
     near = max([math.exp(-((v.co - j).length / 0.10) ** 2) for j in J] or [0.0])
     v.co += v.normal * amp * (r * (0.25 + 1.1 * near) + 0.35 * lumpy)
   bm.to_mesh(g.data); bm.free(); g.data.update()
+
+def pucker(g, Pk):
+  """moccasin toe seam: a U-shaped seam on top of the toe box where the vamp is sewn to the gathered upper; small
+  gathers (bumps along the seam) and a raised welt. Per foot (x sign); -Y is the front."""
+  if not Pk: return
+  bm = bmesh.new(); bm.from_mesh(g.data); bm.normal_update(); bm.verts.ensure_lookup_table(); W = g.matrix_world; Wi = W.inverted()
+  P = np.array([W @ v.co for v in bm.verts]); N = np.array([(W.to_3x3() @ v.normal).normalized() for v in bm.verts])
+  moved = 0
+  for sgn in (1, -1):
+    m = P[:, 0] * sgn > 0
+    if m.sum() < 20: continue
+    Q = P[m]; zb = Q[:, 2].min(); ymin, ymax = Q[:, 1].min(), Q[:, 1].max(); Lf = ymax - ymin
+    toe = m & (P[:, 1] < ymin + 0.45 * Lf) & (P[:, 2] > zb + 0.02) & (N[:, 2] > 0.2)
+    if toe.sum() < 10: continue
+    T_ = P[toe]; cx = T_[:, 0].mean(); hw = (T_[:, 0].max() - T_[:, 0].min()) / 2
+    a = hw * Pk.get('w', 0.62); cy = ymin + Pk.get('back', 0.36) * Lf; b = Pk.get('len', 0.28) * Lf   # U opens backwards
+    for i in np.nonzero(toe)[0]:
+      dx = (P[i, 0] - cx) / a; dy = (P[i, 1] - cy) / b
+      if dy > 0.15: continue
+      rr_ = math.hypot(dx, min(dy, 0.0)) if dy < 0 else abs(dx)
+      d = (rr_ - 1.0) * min(a, b)   # ~ metres from the seam line
+      if abs(d) > 0.006: continue
+      t = math.atan2(min(dy, 0.0), dx) * min(a, b) if dy < 0 else (P[i, 1] - cy)   # position along the seam
+      gather = max(0.0, math.sin(t / Pk.get('pitch', 0.007) * 2 * math.pi)) * Pk.get('amp', 0.0016) * (1 if d > 0 else 0.4)   # gathers on the upper side of the seam
+      welt = Pk.get('welt', 0.0012) * math.exp(-(d / 0.0018) ** 2)
+      bm.verts[int(i)].co = Wi @ Vector(P[i] + N[i] * (gather + welt)); moved += 1
+  bm.to_mesh(g.data); bm.free(); g.data.update(); print('PUCKER', g.name, moved, flush=True)
 
 def hem_edge(g, amp, freq):
   """natural cut-hide edge: boundary points wander in and out along the surface"""
@@ -437,6 +487,66 @@ def clip_gate(parts, frames=5):
   """parts: garment objects (skinned/rigid). Returns per-clip poke share, depth p99, worst per-vertex depth (rest
   vertex index order of the first part), stretch p99 of soft parts."""
   per = {}; worst = {p.name: np.zeros(len(p.data.vertices)) for p in parts}; TARGET.clear()
+  # CLOTH parts (capes, cloaks: tw_cloth) are judged as cloth, not as skinned shells: the game simulates them (pinned
+  # where tw_pin says, colliding with the body). Skinned, a cape over the arms tore 4.7x when an arm went up and the
+  # arm went through it (11 Dec). Here each clip is played frame by frame with Blender cloth on the skinned cape
+  # (pins ride the skin) colliding with the moving body, and the gates read the simulated cloth.
+  CLOTHP = [p for p in parts if p.get('tw_cloth')]
+  def add_cloth(p):   # a FRESH cloth modifier per clip: touching settings did not free the cache, and the clip
+    # before (same frame numbers) was played back instead of simulated (the cape stayed where Idle left it)
+    if 'gcloth' in p.modifiers: p.modifiers.remove(p.modifiers['gcloth'])
+    cfg = json.loads(p['tw_cloth']); cl_ = p.modifiers.new('gcloth', 'CLOTH'); st_ = cl_.settings; st_.quality = int(os.environ.get('CLOTH_Q', 12)); st_.mass = cfg.get('mass', 0.6); st_.air_damping = 2.0
+    st_.tension_stiffness = st_.compression_stiffness = 200; st_.shear_stiffness = 60   # leather barely stretches
+    st_.bending_stiffness = cfg.get('bend', 4.0); st_.vertex_group_mass = 'tw_pin'
+    cs_ = cl_.collision_settings; cs_.distance_min = 0.004; cs_.use_self_collision = False; cs_.collision_quality = 4
+    return cl_
+  for p in CLOTHP:
+    if 'gcol' not in GATE.modifiers:
+      GATE.modifiers.new('gcol', 'COLLISION'); GATE.collision.thickness_outer = 0.004; GATE.collision.cloth_friction = 2
+    if 'cloth_ground' not in bpy.data.objects:   # the ground is a solid too: a cape lands on it when the wearer lies down
+      bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0)); gp_ = bpy.context.active_object; gp_.name = 'cloth_ground'; gp_.hide_render = True
+      gp_.modifiers.new('gcol', 'COLLISION'); gp_.collision.thickness_outer = 0.004; gp_.collision.cloth_friction = 5
+  def pose_at(act, t): return {(fc.data_path, fc.array_index): fc.evaluate(t) for fc in act.fcurves if fc.data_path.startswith('pose.bones')}
+  def apply_pose(vals):
+    for pb in arm.pose.bones: pb.location = (0, 0, 0); pb.rotation_quaternion = (1, 0, 0, 0); pb.scale = (1, 1, 1)
+    for (path, i), v in vals.items():
+      try: arm.path_resolve(path)[i] = v
+      except Exception: pass
+    for pb in arm.pose.bones:
+      q = pb.rotation_quaternion
+      if q.magnitude > 1e-6: pb.rotation_quaternion = q.normalized()
+  def blend(v0, v1, w):
+    v1 = dict(v1)
+    for path in {k[0] for k in v1 if k[0].endswith('rotation_quaternion')}:   # q and -q are one rotation: a plain lerp
+      d_ = sum(v0.get((path, i), 1.0 if i == 0 else 0.0) * v1.get((path, i), 1.0 if i == 0 else 0.0) for i in range(4))   # through
+      if d_ < 0:                                                                   # zero spun bones 360 deg and flung the cape
+        for i in range(4): v1[(path, i)] = -v1.get((path, i), 1.0 if i == 0 else 0.0)
+    return {k: (1 - w) * v0.get(k, v1.get(k, 1.0 if k[0].endswith('rotation_quaternion') and k[1] == 0 else 0.0)) + w * v1.get(k, v0.get(k, 0.0)) for k in set(v0) | set(v1)}
+  PRE_SETTLE, PRE_BLEND = int(os.environ.get('CLOTH_SETTLE', 20)), int(os.environ.get('CLOTH_BLEND', 12))
+  CFPS = float(os.environ.get('CLIP_FPS', 0))   # e.g. 60: every in-between pose at 60 per second (sub-frames), not 5 per clip
+  def _frames(f0, f1):
+    S_ = sorted(set(int(x) for x in np.linspace(f0, f1, frames)))
+    if CFPS:
+      st_ = sc.render.fps / sc.render.fps_base / CFPS; S_ = list(np.arange(f0, f1 + 1e-6, st_)) if not CLOTHP else list(range(f0, f1 + 1))   # cloth steps whole frames (12 substeps each)
+    if not CLOTHP:
+      for f in S_: sc.frame_set(int(f), subframe=float(f - int(f))); yield f
+      return
+    # cloth: every clip starts from the settled Idle drape and blends into the clip's first pose, as the game does
+    # (a cape started in a clip's first pose took that skinned, already stretched shape as its rest: 'stretch 4.7')
+    act = arm.animation_data.action; arm.animation_data.action = None
+    nm_i, fr_i = (BUILD_POSE.split('@') + ['0.5'])[:2]; ia = next((x for n_, x in acts.items() if n_.startswith(nm_i)), None)
+    v_idle = pose_at(ia, ia.frame_range[0] + float(fr_i) * (ia.frame_range[1] - ia.frame_range[0])) if ia else {}
+    v_0 = pose_at(act, f0); K = PRE_SETTLE + PRE_BLEND
+    for p in CLOTHP:
+      pc = add_cloth(p).point_cache; pc.frame_start = 1; pc.frame_end = K + (f1 - f0) + 2
+    apply_pose(v_idle); sc.frame_set(0); sc.frame_set(1)
+    for k in range(2, K + 1):
+      apply_pose(v_idle if k <= PRE_SETTLE else blend(v_idle, v_0, (k - PRE_SETTLE) / PRE_BLEND)); sc.frame_set(k)
+    for f in range(f0, f1 + 1):
+      apply_pose(blend(pose_at(act, f), pose_at(act, f), 1.0)); sc.frame_set(K + 1 + f - f0)
+      if f in S_: yield f
+    for p in CLOTHP: p.modifiers.remove(p.modifiers['gcloth'])
+    arm.animation_data.action = act
   for p in parts: TARGET[p.name] = np.full(len(p.data.vertices), -1)
   # reference = the BUILD pose (the shape the garment was made in, arms down), not the T rest: stretch and coverage
   # are judged against how the cloth hangs when worn
@@ -482,11 +592,38 @@ def clip_gate(parts, frames=5):
     hit = 0
     for i in cov_idx:
       v = bme.vertices[int(i)]; x = BW @ v.co; n = (BW.to_3x3() @ v.normal).normalized()
-      if gt.ray_cast(x + n * 0.001, n, 0.06)[0] is not None: hit += 1
+      if gt.ray_cast(x + n * 0.001, n, R.get('cover_reach', 0.06))[0] is not None: hit += 1   # a cape hangs off the back: its own reach
       elif btb.ray_cast(x + n * 0.002, n, 0.06)[0] is not None: hit += 1   # faces another body part (between toes, under the arm): not visible
       elif gt.ray_cast(x + n * 0.008, -n, 0.02)[0] is not None: hit += 1   # cloth squeezed flat to the skin (or just under it in a pinch) still covers it
       elif os.environ.get('COVDBG'): MISS.append((int(i), tuple(round(c, 3) for c in x), tuple(round(c, 2) for c in n)))
     eb.to_mesh_clear(); return hit / len(cov_idx)
+  # HIDDEN SKIN (people thread's hide_covered, 12 Dec; as shipped games do): body skin that stays under this garment in
+  # EVERY gated frame (garment over it along its normal within 5 cm, or skin just poking through cloth <= 8 mm) and
+  # sits more than hide_margin (6 cm) inside every hem is not drawn while the item is worn (exported as tw.hide_skin).
+  # Cloth pressed into hidden skin then shows as cloth: such pokes (<= HIDE_DEPTH deep) are not failures. The mask is
+  # the AND over all frames, so skin a hem uncovers in any clip (shorts riding up) is never hidden.
+  HIDE_ON = os.environ.get('HIDE_SKIN', '1') == '1' and bool(COVER_SPECS)
+  hide_parts = [p for p in parts if p.get('tw_soft') and not p.get('tw_cloth') and not p.get('tw_dangle')]
+  HIDE['cand'] = None; HIDE['rec'] = {}
+  if HIDE_ON and hide_parts:
+    hm = np.zeros(len(body.data.vertices), bool)
+    for spc in COVER_SPECS: hm |= body_region(spc, R.get('hide_margin', 0.06))
+    HIDE['cand'] = hm
+    kdb = KDTree(len(body.data.vertices))
+    for v in body.data.vertices: kdb.insert(BW @ v.co, v.index)
+    kdb.balance(); HIDE['g2b'] = np.array([kdb.find(GATE.matrix_world @ v.co)[1] for v in GATE.data.vertices])
+  HIDE_DEPTH = float(os.environ.get('HIDE_DEPTH', R.get('hide_depth', 0.02)))
+  def hide_track():
+    c = HIDE['cand']
+    if c is None or not c.any(): return
+    vs, fs = [], []
+    for p in hide_parts:
+      e = p.evaluated_get(dg); me = e.to_mesh(); o_ = len(vs); vs += [p.matrix_world @ v.co for v in me.vertices]; fs += [tuple(o_ + i for i in pl.vertices) for pl in me.polygons]; e.to_mesh_clear()
+    gt = BVHTree.FromPolygons(vs, fs); eb = body.evaluated_get(dg); bme = eb.to_mesh(); R3 = BW.to_3x3()
+    for i in np.nonzero(c)[0]:
+      v = bme.vertices[int(i)]; x = BW @ v.co; n = (R3 @ v.normal).normalized()
+      if gt.ray_cast(x + n * 0.001, n, 0.05)[0] is None and gt.ray_cast(x + n * 0.008, -n, 0.02)[0] is None: c[i] = False
+    eb.to_mesh_clear()
   # LEG COLLISION (the game's rule, people/rig.py collide + tw.collide): garment points in the band below the hip are
   # pushed out of the posed thigh/calf capsules, as the game's vertex shader does. Without it a belt or hem at the hip
   # crease read as poking when the flexed thigh rose into it (crouch, throw), though in game the thigh shoves it aside.
@@ -532,12 +669,17 @@ def clip_gate(parts, frames=5):
   for nm in CLIPS:
     a = play(nm)
     if not a: continue
-    sq_n = [0]; covv = 1.0; fold_n = [0]; hid_n = [0]
+    sq_n = [0]; covv = 1.0; fold_n = [0]; hid_n = [0]; gnd = [0.0]
     f0, f1 = map(int, a.frame_range); pk = 0.0; dp = 0.0; st = 1.0; sk = 1.0; xs = 1.0
-    for f in np.linspace(f0, f1, frames).astype(int):
-      sc.frame_set(int(f)); dg.update(); bt, PV = body_bvh(True, GATE)
+    if CLOTHP: print('CLOTH clip', nm, f0, f1, time.strftime('%H:%M:%S'), flush=True)
+    for f in _frames(f0, f1):
+      dg.update(); bt, PV = body_bvh(True, GATE)
       buried = {}
-      MISS.clear(); covv = min(covv, coverage())
+      if not CLOTHP or nm in CALM_CLIPS: hide_track()
+      MISS.clear()
+      # a cape swings off the back in a throw, a roll or a sprint (as a real one does): cloth coverage is judged only
+      # in the clips where it hangs (standing, walking, sitting, arms folded)
+      if not CLOTHP or nm in CALM_CLIPS: covv = min(covv, coverage())
       if os.environ.get('COVDBG') and MISS:
         cb = {}
         for m in MISS:
@@ -550,7 +692,12 @@ def clip_gate(parts, frames=5):
         # them on a spring (tw.dangle), so only the clips where they rest against the body are gated for them
         if p.get('tw_dangle') and nm not in DANGLE_CLIPS: continue
         e = p.evaluated_get(dg); me = e.to_mesh(); P = np.array([p.matrix_world @ v.co for v in me.vertices]); e.to_mesh_clear()
-        if not p.get('tw_rigid'): P = leg_push(p.name, P)
+        if p.get('tw_cloth'): gnd[0] = max(gnd[0], float(-P[:, 2].min()))   # cloth below the ground plane
+        if os.environ.get('CLOTHDBG') and p.get('tw_cloth'):
+          nk = np.array(arm.matrix_world @ arm.pose.bones['neck_01'].head)
+          print('CLOTHDBG', nm, int(f), 'centroid-neck', np.round(P.mean(0) - nk, 3), 'zmin-neck', round(float(P[:, 2].min() - nk[2]), 3), 'spread', np.round(P.std(0), 3), flush=True)
+          np.savez('/tmp/w/clothdbg_%s_%d.npz' % (nm, int(f)), P=P, B=np.array(PV), F=np.array([pl.vertices[:3] for pl in p.data.polygons]))
+        if not p.get('tw_rigid') and not p.get('tw_cloth'): P = leg_push(p.name, P)
         P = [Vector(x) for x in P]
         sd = np.empty(len(P)); fis = np.full(len(P), -1)
         for i, x in enumerate(P):
@@ -576,7 +723,7 @@ def clip_gate(parts, frames=5):
           # ANOTHER body part (a squatting thigh against the waist, a lowered arm against the side). Real cloth there is
           # pressed flat between the two and covered by the flesh around it; counted with the squeezed points.
           fi_ = int(fis[i])
-          if fi_ >= 0 and -sd[i] <= 0.015 and (x - Vector(PV[sv])).length <= 0.045:
+          if fi_ >= 0 and -sd[i] <= PINCH_D and (x - Vector(PV[sv])).length <= 0.045:
             if chain(top_bone(GATE, GATE.data.polygons[fi_].vertices[0])) != chain(top_bone(GATE, sv)): sd[i] = 0.0; sq_n[0] += 1; EXC[i] = True; continue
           # body overlap: the nearest face says inside, but rays cross the proxy an EVEN number of times (3 of 3 dirs):
           # the point sits where two body parts already overlap (a squatting thigh sunk into the belly), a fold the
@@ -597,6 +744,10 @@ def clip_gate(parts, frames=5):
         deeper = inside > worst[p.name]; TARGET[p.name][deeper] = fis[deeper]
         worst[p.name] = np.maximum(worst[p.name], inside)
         pk = max(pk, float((sd < -POKE_MM / 1000).mean())); dp = max(dp, float(np.percentile(inside, 99)))
+        if HIDE['cand'] is not None:
+          bad_ = np.nonzero(sd < -POKE_MM / 1000)[0]; okh = bad_[(fis[bad_] >= 0) & (-sd[bad_] <= HIDE_DEPTH)]
+          bvh_ = HIDE['g2b'][[GATE.data.polygons[int(fis[i])].vertices[0] for i in okh]] if len(okh) else np.zeros(0, int)
+          HIDE['rec'].setdefault(nm, []).append((len(P), len(bad_), bvh_))
         if p.get('tw_soft') and len(edges[p.name]):
           Pn = np.array(P); E = edges[p.name]; L0 = np.linalg.norm(rest[p.name][E[:, 0]] - rest[p.name][E[:, 1]], axis=1)
           ok = L0 > max(1e-3, min(0.008, 1.5 * p.get('tw_thick', 0.003)))   # not the solidify rim (thickness edges shear when the shell bends)
@@ -612,7 +763,14 @@ def clip_gate(parts, frames=5):
           sa, sb = SRC[p.name][E[ok, 0]], SRC[p.name][E[ok, 1]]; S0 = np.linalg.norm(PV0[sa] - PV0[sb], axis=1); okk = S0 > 5e-3
           rs = np.linalg.norm(PV[sa] - PV[sb], axis=1)[okk] / S0[okk]
           if okk.any(): xs = max(xs, float(np.percentile(r[okk] / np.maximum(rs, 1.0), 99)))   # skin that COMPRESSES (hunched shoulders) under cloth that keeps its length is not tearing: divide by max(skin, 1)
-    per[nm] = {'poke': round(pk, 4), 'depth_p99_mm': round(dp * 1000, 1), 'stretch_p99': round(st, 3), 'skin_stretch_p99': round(sk, 3), 'excess_p99': round(xs, 3), 'squeezed': sq_n[0], 'body_fold': fold_n[0], 'hidden': hid_n[0], 'cover': round(covv, 4)}
+    per[nm] = {'poke': round(pk, 4), 'depth_p99_mm': round(dp * 1000, 1), 'stretch_p99': round(st, 3), 'skin_stretch_p99': round(sk, 3), 'excess_p99': round(xs, 3), 'squeezed': sq_n[0], 'body_fold': fold_n[0], 'hidden': hid_n[0], 'cover': round(covv, 4), 'ground_mm': round(gnd[0] * 1000, 1)}
+  if HIDE['cand'] is not None:
+    mk = HIDE['cand']
+    for nm_, recs in HIDE['rec'].items():
+      if nm_ not in per: continue
+      ph = max([(nb - int(mk[bv_].sum())) / max(n_, 1) for n_, nb, bv_ in recs] or [0.0])
+      per[nm_]['poke_raw'] = per[nm_]['poke']; per[nm_]['poke'] = round(min(per[nm_]['poke'], ph), 4)
+    HIDE['mask'] = mk.copy(); print('HIDE_SKIN', IID, int(mk.sum()), 'of', len(mk), 'body verts hidden while worn', flush=True)
   rest_pose()
   if os.environ.get('POKEDBG'):
     for p in parts:
@@ -692,14 +850,19 @@ def fit_loop(parts, soft, base_ease):
       print('FIXED', p.name, 'pushed', int((push_ > 0).sum()), 'blended', len(blend), flush=True)
   return per, it
 
-OUTN = {}; TARGET = {}; LEGC = {}; COVER = {}; MISS = []
+OUTN = {}; TARGET = {}; LEGC = {}; COVER = {}; MISS = []; HIDE = {}
 BUILD_POSE = R.get('build_pose', os.environ.get('BUILD_POSE', 'Idle_Loop@0.5'))
 COVER_SPECS = []
+CALM_CLIPS = {'Idle_Loop', 'Walk_Loop', 'Sitting_Idle_Loop', 'Idle_FoldArms_Loop', 'Walk_Carry_Loop'}
 DANGLE_CLIPS = {'Idle_Loop', 'Walk_Loop', 'Sprint_Loop', 'Walk_Carry_Loop', 'Idle_FoldArms_Loop', 'TreeChopping_Loop'}   # sitting pushes a hip pouch aside too
 CAMS = [Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))) for e in (math.radians(-10), math.radians(25)) for a in np.linspace(0, 2 * math.pi, 6, endpoint=False)]
 BLEND = os.environ.get('BLEND', '0') == '1'   # weight blending toward the part a point went into tore the shell (stretch 7, 11 Dec): off
 PUSH_MAX = float(os.environ.get('PUSH_MAX', '0.006'))   # a deep poke is a weighting problem, not an ease one: never balloon the cloth
 DIRS = [Vector(d) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1), (0.577, 0.577, 0.577), (-0.577, -0.577, 0.577))]
+# pinch depth: cloth pressed between two body parts can be squeezed into the other part by its own distance from the
+# skin (ease + layer gaps) plus 5 mm; a fixed 15 mm failed layer-2 sweatshirts (19 mm off the skin) under a forearm
+# resting on the thigh (Ama Sitting_Idle on the repaired clips, 11 Dec)
+PINCH_D = max(0.015, R.get('ease', 0.012) + float(os.environ.get('LAYER_GAP', '0.007')) * (max(1, R.get('layer', 1)) - 1) + 0.005)
 GATE_POKE = float(os.environ.get('GATE_POKE', '0.005'))   # <= 0.5% of points ever inside the body by > 3 mm
 
 
@@ -771,6 +934,8 @@ kind = R['kind']
 tw = {'kind': 'wearable', 'type': R['type'], 'name': R['name'], 'era': R.get('era'), 'slot': R['slot'], 'layer': R.get('layer', 1),
       'uses': [{'use': u} for u in R.get('uses', ['wear'])], 'warmth_clo': R.get('warmth_clo', 0.0), 'material': R.get('material'),
       'features': R.get('features', []), 'contents': R.get('contents', []), 'body_fit': os.path.basename(BODY)}
+if R.get('off_for'):   # moves the wearer can't do with it on: the game takes it off first (a pack is slipped off to lie down)
+  tw['off_for'] = R['off_for']
 def bone_mats(pose):
   """per-bone skinning matrices (world) for 'Clip@fraction' (None = rest)"""
   if pose:
@@ -820,6 +985,7 @@ def build_shell(R):
   drape(g, R.get('drape', 0))
   folds(g, R.get('folds'), M)
   hem_edge(g, R.get('hem_amp', 0.0), R.get('hem_freq', 6.0))
+  pucker(g, R.get('pucker'))
   # game budget: decimate the single-sided shell before thickness (weights are interpolated by the collapse)
   tris = R.get('tris', int(os.environ.get('WEAR_TRIS', '14000'))) // 2   # 6000 cut chords through the skin at bends (pokes 0.7% -> 0.3%)
   nt_ = sum(len(f.vertices) - 2 for f in g.data.polygons)
@@ -831,17 +997,110 @@ def build_shell(R):
   if os.environ.get('STAGE') in ('shell', 'push'): R['thickness'] = 0.0001
   sd = g.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = R.get('thickness', 0.003); sd.offset = 1.0; sd.use_rim = True
   sel([g]); bpy.ops.object.modifier_apply(modifier='sd'); bpy.ops.object.shade_smooth()
-  if R.get('sole'): add_sole(g, R['sole'])
+  if R.get('sole'): (add_outsole if R['sole'].get('mode') == 'outsole' else add_sole)(g, R['sole'])
+  if R.get('tie'): FURS.extend(add_tie(g, R['tie']))
   adopt(g); g['tw_soft'] = True; g['tw_thick'] = R.get('thickness', 0.003)
   FURS.extend(add_fur(g, R))
   return g
+
+def add_tie(g, T):
+  """a thong tied round a footwear cuff (or any opening): per side (x sign) a ring T.drop m under the top edge, laid
+  on the outside of the shell + T.r, wrapped T.turns times with a small rise, plus two loose ends hanging from a knot
+  at the front-outer side. Same weights as the shell under it, so it rides the cuff."""
+  W = g.matrix_world; P = np.array([W @ v.co for v in g.data.vertices]); outs = []
+  BT_ = BVHTree.FromPolygons([Vector(x) for x in P], [tuple(f.vertices) for f in g.data.polygons])
+  for sgn in (1, -1):
+    Q = P[P[:, 0] * sgn > 0]
+    if len(Q) < 20: continue
+    ztop = Q[:, 2].max(); z = ztop - T.get('drop', 0.02); band = Q[np.abs(Q[:, 2] - z) < 0.006]
+    if len(band) < 8: continue
+    cx, cy = band[:, 0].mean(), band[:, 1].mean(); ang = np.arctan2(band[:, 1] - cy, band[:, 0] - cx); rad = np.hypot(band[:, 0] - cx, band[:, 1] - cy)
+    nb = 36; rr = np.zeros(nb)
+    for k in range(nb):
+      m = np.abs(((ang - (-math.pi + 2 * math.pi * (k + 0.5) / nb)) + math.pi) % (2 * math.pi) - math.pi) < math.pi / nb * 1.5
+      rr[k] = np.percentile(rad[m], 70) if m.any() else np.median(rad)
+    rr = np.convolve(np.r_[rr[-2:], rr, rr[:2]], np.ones(5) / 5, 'valid') + T.get('r', 0.0025) * 0.9   # laid ON the hide, pulled snug
+    cu = bpy.data.curves.new('tie', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = T.get('r', 0.0025); cu.bevel_resolution = 2
+    sp = cu.splines.new('POLY'); turns = T.get('turns', 2); n = nb * turns + 1; sp.points.add(n - 1)
+    a0 = math.atan2(-1.0, 0.6 * sgn)   # knot at the front-outer side (-Y front)
+    for i in range(n):
+      a = a0 + 2 * math.pi * i / nb; k = int(((a + math.pi) % (2 * math.pi)) / (2 * math.pi) * nb) % nb
+      r_ = rr[k]; q_ = Vector((cx + r_ * math.cos(a), cy + r_ * math.sin(a), z + 0.004 * i / n))
+      loc_, nrm_, _, _ = BT_.find_nearest(q_)   # laid ON the hide surface, pulled snug (a circle stood off the cuff)
+      if loc_ is not None: q_ = loc_ + nrm_ * (T.get('r', 0.0025) * 1.05 + 0.0008 * (i // nb))
+      sp.points[i].co = (*q_, 1)
+    kx, ky = cx + rr[int(((a0 + math.pi) / (2 * math.pi)) * nb) % nb] * math.cos(a0), cy + rr[int(((a0 + math.pi) / (2 * math.pi)) * nb) % nb] * math.sin(a0)
+    for j, L in enumerate((T.get('end', 0.07), T.get('end', 0.07) * 0.8)):   # two loose ends hang from the knot
+      s2 = cu.splines.new('POLY'); s2.points.add(5); o_ = 0.004 * (1 if j else -1)
+      for i in range(6):
+        t = i / 5; s2.points[i].co = (kx * (1 + 0.04 * t) + o_ * sgn, ky * (1 + 0.04 * t) - 0.01 * t, z + 0.006 - L * t, 1)
+    o = bpy.data.objects.new('%s_tie_%s' % (IID, 'l' if sgn > 0 else 'r'), cu); sc.collection.objects.link(o)
+    sel([o]); bpy.ops.object.convert(target='MESH'); o = bpy.context.view_layer.objects.active
+    o.data.materials.append(plain_mat('thong', tuple(T.get('col', (0.14, 0.09, 0.05))), 0.7, 0.2))
+    for vg in g.vertex_groups: o.vertex_groups.new(name=vg.name)
+    dt = o.modifiers.new('dt', 'DATA_TRANSFER'); dt.object = g; dt.use_vert_data = True; dt.data_types_verts = {'VGROUP_WEIGHTS'}
+    dt.vert_mapping = 'NEAREST'; dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
+    sel([o]); bpy.ops.object.modifier_apply(modifier='dt'); bpy.ops.object.shade_smooth(); adopt(o); outs.append(o)
+  return outs
+
+def add_outsole(g, S):
+  """footwear OUTSOLE as its own clean part (S.mode == 'outsole'): each foot's footprint (shoe points within 2 cm of
+  the bottom, 2D convex hull, Chaikin-rounded, out by S.welt) extruded from S.rise above the upper's bottom down to
+  S.mm below it (+ S.heel_mm under the heel), toe spring S.spring_mm over the front 15%, edges bevelled. The old
+  path (extruding the upper's down-facing voxel faces) gave a crumpled, torn-looking rim under every shoe (12 Dec)."""
+  W = g.matrix_world; P = np.array([W @ v.co for v in g.data.vertices]); zmin = float(P[:, 2].min())
+  T = S.get('mm', 12) / 1000; Hh = S.get('heel_mm', 0) / 1000; rise = S.get('rise_mm', 6) / 1000; welt = S.get('welt_mm', 2) / 1000
+  spring = S.get('spring_mm', 6) / 1000; bev = S.get('bevel_mm', 2) / 1000
+  low = P[P[:, 2] < zmin + 0.02]; objs = []
+  for side in (-1, 1):
+    Q = low[np.sign(low[:, 0]) == side][:, :2]
+    if len(Q) < 10: continue
+    pts = sorted(set(map(tuple, np.round(Q, 4))))
+    def cr(o, a_, b_): return (a_[0] - o[0]) * (b_[1] - o[1]) - (a_[1] - o[1]) * (b_[0] - o[0])
+    lo_, up_ = [], []
+    for p in pts:
+      while len(lo_) >= 2 and cr(lo_[-2], lo_[-1], p) <= 0: lo_.pop()
+      lo_.append(p)
+    for p in reversed(pts):
+      while len(up_) >= 2 and cr(up_[-2], up_[-1], p) <= 0: up_.pop()
+      up_.append(p)
+    hull = np.array(lo_[:-1] + up_[:-1])
+    for _ in range(3):   # Chaikin: rounded toe and heel
+      nx = np.roll(hull, -1, 0); hull = np.concatenate([0.75 * hull + 0.25 * nx, 0.25 * hull + 0.75 * nx], 1).reshape(-1, 2)
+    c = hull.mean(0); d = hull - c; hull = c + d * (1 + welt / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-4))
+    ymin, ymax = hull[:, 1].min(), hull[:, 1].max(); Lf = ymax - ymin
+    bm = bmesh.new(); vs = [bm.verts.new((x, y, zmin + rise)) for x, y in hull]; top = bm.faces.new(vs)
+    r = bmesh.ops.extrude_face_region(bm, geom=[top]); nv = [e for e in r['geom'] if isinstance(e, bmesh.types.BMVert)]
+    for v in nv:
+      heel = min(1.0, max(0.0, (v.co.y - (ymin + 0.65 * Lf)) / (0.35 * Lf)))   # +Y = back of the foot
+      toe = min(1.0, max(0.0, ((ymin + 0.15 * Lf) - v.co.y) / (0.15 * Lf)))
+      v.co.z = zmin - T - Hh * heel + spring * toe * toe
+    for v in vs:
+      toe = min(1.0, max(0.0, ((ymin + 0.15 * Lf) - v.co.y) / (0.15 * Lf))); v.co.z += spring * toe * toe
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new('outsole'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(g.name + '_sole', me); sc.collection.objects.link(o)
+    if bev > 0:
+      b_ = o.modifiers.new('b', 'BEVEL'); b_.width = bev; b_.segments = 3; b_.limit_method = 'ANGLE'
+    sb = o.modifiers.new('s', 'SUBSURF'); sb.levels = 1; sb.render_levels = 1
+    sel([o]); bpy.ops.object.modifier_apply(modifier='b') if bev > 0 else None; bpy.ops.object.modifier_apply(modifier='s'); bpy.ops.object.shade_smooth()
+    objs.append(o)
+  if not objs: return
+  sel(objs, objs[0]); bpy.ops.object.join(); o = bpy.context.view_layer.objects.active
+  bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.cube_project(cube_size=0.3); bpy.ops.object.mode_set(mode='OBJECT')
+  o.data.materials.append(plain_mat('sole_' + S.get('name', 'rubber'), tuple(S.get('col', (0.05, 0.05, 0.05))), S.get('rough', 0.75), 0.25))
+  for vg in g.vertex_groups: o.vertex_groups.new(name=vg.name)
+  dt = o.modifiers.new('dt', 'DATA_TRANSFER'); dt.object = g; dt.use_vert_data = True; dt.data_types_verts = {'VGROUP_WEIGHTS'}
+  dt.vert_mapping = 'NEAREST'; dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
+  sel([o]); bpy.ops.object.modifier_apply(modifier='dt')
+  # one part with the upper (same weights at the bottom): joined, so every gate and the export treat it as the shoe
+  sel([g, o], g); bpy.ops.object.join()
 
 def add_sole(g, S):
   """footwear sole: the down-facing part of the shoe under the foot pushed down to a flat tread S.mm thick (heel
   S.heel_mm), own material (rubber / rawhide). Weights stay those of the foot it sits under."""
   me = g.data; zmin = min((g.matrix_world @ v.co).z for v in me.vertices)
   bm = bmesh.new(); bm.from_mesh(me); bm.normal_update()
-  bot = [f for f in bm.faces if f.normal.z < -0.5 and f.calc_center_median().z < zmin + 0.03]
+  bot = [f for f in bm.faces if f.normal.z < -0.7 and f.calc_center_median().z < zmin + S.get('band', 0.012)]   # 3 cm took the curved toe/heel in: a 2 cm wall under every shoe
   if not bot: bm.free(); return
   r = bmesh.ops.extrude_face_region(bm, geom=bot); nv = [e for e in r['geom'] if isinstance(e, bmesh.types.BMVert)]
   T = S.get('mm', 12) / 1000; Hh = S.get('heel_mm', 0) / 1000
@@ -851,8 +1110,17 @@ def add_sole(g, S):
     v.co.z = zmin - T - Hh * min(1.0, heel)
   mat = plain_mat('sole_' + S.get('name', 'rubber'), tuple(S.get('col', (0.05, 0.05, 0.05))), S.get('rough', 0.75), 0.25)
   me.materials.append(mat); mi = len(me.materials) - 1
-  for f in r['geom']:
-    if isinstance(f, bmesh.types.BMFace): f.material_index = mi
+  nvset = set(nv); rim = {v: [e.other_vert(v) for e in v.link_edges if e.other_vert(v) in nvset] for v in nv}
+  out_ = set(v for v in nv if len(rim[v]) < len(v.link_edges))   # rim of the tread (joined to the wall)
+  top_ = set(e.other_vert(v) for v in out_ for e in v.link_edges if e.other_vert(v) not in nvset)   # wall top on the upper
+  for _ in range(S.get('edge_smooth', 12)):   # the face selection's edge steps on the voxel grid: a toothed sole rim
+    for L_ in (out_, top_):
+      for v in L_:
+        nb = [e.other_vert(v) for e in v.link_edges if e.other_vert(v) in L_]
+        if len(nb) == 2: v.co.xy = v.co.xy * 0.5 + (nb[0].co.xy + nb[1].co.xy) * 0.25
+  nvs = set(nv)   # the walls bmesh makes round the extruded region kept the upper's UVs: vertical texture streaks
+  for f in bm.faces:
+    if any(v in nvs for v in f.verts): f.material_index = mi
   for f in bot: f.material_index = mi
   bm.to_mesh(me); bm.free()
 
@@ -948,6 +1216,7 @@ def build_pack(P):
   sel([o, pk, lp], o); bpy.ops.object.join(); bpy.ops.object.shade_smooth()
   mottle(o, MATS[P['material']].get('mottle', 0.2), MATS[P['material']].get('mottle_m', 0.2))
   rigid(o, P.get('bone', 'spine_03')); o['tw_pack'] = True
+  o['tw_mass_kg'] = float(P.get('mass_kg', 2.5))   # loaded day pack (bottle, notebook, apple, jacket): the world check weighs it so
   # the pack's bottom rests on the lower back: it follows spine_01 by up to P.low (rigid on spine_03 alone, a roll
   # drove the lower back 1.4% into it)
   vb = o.vertex_groups.new(name=P.get('low_bone', 'spine_01')); vt_ = o.vertex_groups[P.get('bone', 'spine_03')]
@@ -990,8 +1259,85 @@ def build_necklace(P):
     sel([o, pd], o); bpy.ops.object.join()
   sel([o]); bpy.ops.object.shade_smooth(); rigid(o, P.get('bone', 'spine_03')); return o
 
+def build_cape(R):
+  """CAPE: a cut hide laid over the shoulders and let fall. A body-cut shell hugs the chest and back and reads as a
+  vest (owner, 11 Dec). Here a flat sector of hide (open at the front, neck hole) is dropped by Blender cloth
+  simulation onto the Idle-posed body, pinned round the neck, so it hangs, flares and folds by itself. Weights: the
+  body skin under each point, kept to the shoulder girdle and spine (a hanging panel must not follow the thighs);
+  points over the upper arm follow it near the shoulder. The game can re-simulate it from tw.cloth (pin group)."""
+  C = R['cape']; s = H / 1.75
+  nm, fr = (BUILD_POSE.split('@') + ['0.5'])[:2]; a_ = play(nm)
+  if a_: sc.frame_set(int(a_.frame_range[0] + float(fr) * (a_.frame_range[1] - a_.frame_range[0])))
+  dg.update(); M = {pb.name: arm.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted() @ arm.matrix_world.inverted() for pb in arm.pose.bones}
+  e = GATE.evaluated_get(dg); cme = bpy.data.meshes.new_from_object(e, depsgraph=dg); col = bpy.data.objects.new('cape_collider', cme)
+  sc.collection.objects.link(col); col.matrix_world = GATE.matrix_world.copy(); col.hide_render = True
+  rest_pose(); arm.animation_data.action = None
+  PB = np.array([col.matrix_world @ v.co for v in cme.vertices])
+  c = M['neck_01'] @ bh('neck_01', 0.0) + Vector((0, C.get('back', 0.02) * s, C.get('lift', 0.015) * s))
+  r0 = C.get('neck_r', 0.075) * s; r1 = C.get('radius', 0.5) * s; span = math.radians(C.get('span_deg', 250)); step = C.get('step', 0.022) * s
+  nr = max(4, int((r1 - r0) / step)); na = max(12, int(span * r1 / step))
+  bm = bmesh.new(); grid = []
+  slope = math.tan(math.radians(C.get('cone_deg', 22)))
+  for i in range(nr + 1):
+    r = r0 + (r1 - r0) * i / nr; row = []
+    for j in range(na + 1):
+      a = math.pi / 2 - span / 2 + span * j / na   # +Y = back: the sector is centred on the back, open at the front (-Y)
+      row.append(bm.verts.new(c + Vector((r * math.cos(a), r * math.sin(a), -(r - r0) * slope))))
+    grid.append(row)
+  for i in range(nr):
+    for j in range(na): bm.faces.new((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]))
+  me = bpy.data.meshes.new(IID); bm.to_mesh(me); bm.free(); g = bpy.data.objects.new(IID, me); sc.collection.objects.link(g)
+  pin = g.vertex_groups.new(name='pin'); npin = C.get('pin_rows', 2); pin.add([grid_i for grid_i in range((npin + 1) * (na + 1))], 1.0, 'REPLACE')
+  cm = col.modifiers.new('col', 'COLLISION'); col.collision.thickness_outer = R.get('ease', 0.012) * 1.0 + LAYER_GAP * (max(1, R.get('layer', 1)) - 1); col.collision.cloth_friction = 8
+  cl = g.modifiers.new('cloth', 'CLOTH'); st = cl.settings; st.quality = 6; st.mass = C.get('mass', 0.6); st.air_damping = 2.0
+  st.tension_stiffness = st.compression_stiffness = 60; st.shear_stiffness = 20; st.bending_stiffness = C.get('bend', 4.0)   # leather: stiff, heavy folds
+  st.vertex_group_mass = 'pin'; cs = cl.collision_settings; cs.distance_min = 0.004; cs.use_self_collision = False; cs.collision_quality = 4
+  NF = C.get('frames', 60); cl.point_cache.frame_start = 1; cl.point_cache.frame_end = NF
+  for f in range(1, NF + 1): sc.frame_set(f)
+  ev = g.evaluated_get(dg); sim = bpy.data.meshes.new_from_object(ev, depsgraph=dg)
+  g.modifiers.clear(); g.data = sim; sc.frame_set(1); dg.update()
+  print('CAPE sim', len(sim.vertices), 'verts', NF, 'frames', flush=True)
+  # weights from the posed skin under each point, restricted to the shoulder girdle + spine (+ upper arm near it)
+  from mathutils.kdtree import KDTree
+  kd = KDTree(len(PB))
+  for i, p in enumerate(PB): kd.insert(Vector(p), i)
+  kd.balance(); gn = {vg.index: vg.name for vg in GATE.vertex_groups}
+  OK = ('spine_', 'pelvis', 'clavicle_', 'neck_01', 'upperarm_')
+  zc = c.z
+  for v in g.data.vertices:
+    p = v.co; _, bi, d = kd.find(p); w = {}
+    for x in GATE.data.vertices[bi].groups:
+      n_ = gn[x.group]
+      if n_.startswith(OK) and (not n_.startswith('upperarm_') or (d < 0.05 * s and zc - p.z < 0.25 * s)): w[n_] = w.get(n_, 0) + x.weight
+    if not w:   # hanging panel: rides the spine by height
+      t = min(1.0, max(0.0, (zc - p.z) / (0.45 * s))); w = {'spine_03': 1 - t, 'spine_02': t}
+    tot = sum(w.values())
+    for n_, x in w.items():
+      vg = g.vertex_groups.get(n_) or g.vertex_groups.new(name=n_); vg.add([v.index], x / tot, 'REPLACE')
+  if g.vertex_groups.get('pin'): g.vertex_groups['pin'].name = 'tw_pin'   # kept: the cloth gate (and the game) pin these to the skin
+  pinv = [v.index for v in g.data.vertices if any(x.group == g.vertex_groups['tw_pin'].index and x.weight > 0.5 for x in v.groups)]
+  g.vertex_groups.remove(g.vertex_groups['tw_pin'])
+  sel([g]); bpy.ops.object.mode_set(mode='WEIGHT_PAINT'); bpy.ops.object.vertex_group_smooth(group_select_mode='ALL', factor=0.5, repeat=R.get('weight_smooth', 3), expand=0.0); bpy.ops.object.mode_set(mode='OBJECT')
+  bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+  bpy.data.objects.remove(col, do_unlink=True)
+  g.vertex_groups.new(name='tw_pin').add(pinv, 1.0, 'REPLACE')
+  hem_edge(g, R.get('hem_amp', 0.0), R.get('hem_freq', 6.0))
+  uv_real_scale(g, MATS[R['material']].get('tex_m', 0.5))
+  lbs(g, M, inverse=True)   # back to the T rest the skeleton binds in
+  g.data.materials.clear(); g.data.materials.append(material(R['material'])); mottle(g, MATS[R['material']].get('mottle', 0.25), MATS[R['material']].get('mottle_m', 0.25))
+  sd = g.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = R.get('thickness', 0.003); sd.offset = 1.0; sd.use_rim = True
+  sel([g]); bpy.ops.object.modifier_apply(modifier='sd'); bpy.ops.object.shade_smooth()
+  pinv = [v.index for v in g.data.vertices if any(x.group == g.vertex_groups['tw_pin'].index and x.weight > 0.5 for x in v.groups)]
+  g.vertex_groups.remove(g.vertex_groups['tw_pin'])   # out of limit/normalise: mixed into the bone weights it shrank the pinned ring (cloth gate blew up)
+  adopt(g); g['tw_soft'] = True; g['tw_thick'] = R.get('thickness', 0.003)
+  g.vertex_groups.new(name='tw_pin').add(pinv, 1.0, 'REPLACE')
+  g['tw_cloth'] = json.dumps({'pin': 'tw_pin', 'frames_settle': NF, 'pin_r_m': round(r0 + (r1 - r0) * npin / nr, 3), 'bend': st.bending_stiffness, 'mass': st.mass})
+  return g
+
 if kind == 'shell':
   g = build_shell(R); parts.append(g); soft.append(g); COVER_SPECS.append(R['shell'])
+elif kind == 'cape':
+  g = build_cape(R); parts.append(g); soft.append(g); COVER_SPECS.append(R['shell'])
 elif kind == 'set':
   for P in R['parts']:
     if P['kind'] == 'shell':
@@ -1001,7 +1347,12 @@ elif kind == 'set':
     elif P['kind'] == 'pack': parts.append(build_pack(P))
 rep['verts'] = sum(len(p.data.vertices) for p in parts)
 
+if any(p_.get('tw_cloth') for p_ in parts) and os.environ.get('CLOTH_ALL_CLIPS') == '1':
+  # cloth items: every game clip (their world check is this simulation, with the body and the ground as colliders)
+  CLIPS[:] = sorted({n_.split('_Armature')[0] for n_ in acts})
 per, it = fit_loop(parts, soft, None) if acts else ({}, [])
+for p_ in parts:
+  if 'gcloth' in p_.modifiers: p_.modifiers.remove(p_.modifiers['gcloth'])
 rep['motion'] = per; rep['fit_iters'] = it
 pk = max([v['poke'] for v in per.values()] or [1]); stv = max([v['stretch_p99'] for v in per.values()] or [9])
 # stretch: never more than the skin under it stretches (x1.1 + 0.05) and never past 2.6 (crouch belly skin of a clean body reaches 2.42)
@@ -1011,7 +1362,7 @@ cover_min = min([COVER.get('rest', 0)] + [v.get('cover', 1) for v in per.values(
 # the arms go overhead; footwear sets its own). Both are reported per clip.
 SF = R.get('stretch_factor', 2.0)
 st_ok = all(v['stretch_p99'] <= min(3.0, max(2.4, 1.15 * v.get('skin_stretch_p99', 0))) and v.get('excess_p99', 9) <= SF for v in per.values())   # arms overhead stretch the SKIN 2.9x from the arms-down build pose; a shell eased off the skin runs on a larger radius over a bending joint, so it may stretch 10% more than the skin under it (mantle 2.77 vs skin 2.62), never past 3.0
-G = {'clips': len(per) >= 8, 'poke': pk <= GATE_POKE, 'stretch': bool(per) and st_ok, 'cover': (not COVER_SPECS) or (COVER.get('rest', 0) >= float(os.environ.get('GATE_COVER', '0.98')) and cover_min >= float(os.environ.get('GATE_COVER_MOVE', '0.95')))}   # moving, real sleeves and hems ride up a little
+G = {'ground': all(v.get('ground_mm', 0) <= 10 for v in per.values()), 'clips': len(per) >= 8, 'poke': pk <= GATE_POKE, 'stretch': bool(per) and st_ok, 'cover': (not COVER_SPECS) or (COVER.get('rest', 0) >= float(os.environ.get('GATE_COVER', '0.98')) and cover_min >= float(os.environ.get('GATE_COVER_MOVE', '0.95')))}   # moving, real sleeves and hems ride up a little
 rep['gates'] = G; rep['verdict'] = 'PASS' if all(G.values()) else 'FIX'
 print('WEAR', IID, rep['verdict'], json.dumps(G), 'poke', pk, 'stretch', stv, flush=True)
 
@@ -1023,7 +1374,7 @@ def sheet():
   sc.render.resolution_x, sc.render.resolution_y = 480, 640
   w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.25, 0.25, 0.25, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.0
   sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = 3.5; sun.rotation_euler = (math.radians(50), 0, math.radians(-30))
-  cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50
+  cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 50; cam.data.clip_start = 0.05
   ENV.hide_render = True
   shots = []
   for nm, frac, yaw in [('rest', 0, 0), ('rest', 0, 180), ('Walk_Loop', 0.3, 30), ('Sprint_Loop', 0.5, 60), ('Sitting_Idle_Loop', 0.5, 20), ('Crouch_Idle_Loop', 0.5, 20), ('OverhandThrow', 0.45, 0)]:
@@ -1043,12 +1394,40 @@ def sheet():
     for i, im in enumerate(ims): s.paste(im, (i * W_, 0))
     s.save('%s/%s_sheet.jpg' % (OUT, IID), quality=88)
   except Exception as e: print('sheet', e)
-if os.environ.get('SHEET', '1') == '1': sheet()
+def hide_in_render(on):
+  if HIDE.get('mask') is None: return
+  me = body.data
+  if on:
+    at = me.attributes.get('tw_hidden') or me.attributes.new('tw_hidden', 'FLOAT', 'POINT'); at.data.foreach_set('value', HIDE['mask'].astype(np.float32))
+  for slot in body.material_slots:
+    m = slot.material
+    if m is None or not m.use_nodes: continue
+    nt = m.node_tree; out = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output), None)
+    if out is None or not out.inputs['Surface'].is_linked: continue
+    if on:
+      src = out.inputs['Surface'].links[0].from_socket; at_ = nt.nodes.new('ShaderNodeAttribute'); at_.attribute_name = 'tw_hidden'; at_.name = 'twh_a'
+      mx = nt.nodes.new('ShaderNodeMixShader'); mx.name = 'twh_m'; tr = nt.nodes.new('ShaderNodeBsdfTransparent'); tr.name = 'twh_t'
+      nt.links.new(at_.outputs['Fac'], mx.inputs['Fac']); nt.links.new(src, mx.inputs[1]); nt.links.new(tr.outputs['BSDF'], mx.inputs[2]); nt.links.new(mx.outputs['Shader'], out.inputs['Surface'])
+    elif 'twh_m' in nt.nodes:
+      mx = nt.nodes['twh_m']; src = mx.inputs[1].links[0].from_socket if mx.inputs[1].is_linked else None
+      for k in ('twh_a', 'twh_m', 'twh_t'): nt.nodes.remove(nt.nodes[k])
+      if src is not None: nt.links.new(src, out.inputs['Surface'])
+  if not on and me.attributes.get('tw_hidden'): me.attributes.remove(me.attributes['tw_hidden'])
+if os.environ.get('SHEET', '1') == '1':
+  hide_in_render(True); sheet(); hide_in_render(False)
 
+# hidden skin while worn (game: skip these body vertices' triangles, or alpha 0 via a per-vertex mask, for this body)
+if HIDE.get('mask') is not None and HIDE['mask'].any():
+  ix = np.nonzero(HIDE['mask'])[0]; br = np.nonzero(np.diff(ix) > 1)[0]
+  rg = [[int(a_), int(b_)] for a_, b_ in zip(np.r_[ix[0], ix[br + 1]], np.r_[ix[br], ix[-1]])]
+  tw['hide_skin'] = {'body': os.path.basename(BODY), 'body_verts': len(HIDE['mask']), 'ranges': rg,
+                     'rule': 'body vertices (inclusive ranges, body mesh order) that stay under this item in every gated clip frame and >= 6 cm inside its hems: not drawn while worn'}
+  rep['hide_skin_verts'] = int(len(ix))
 # ---- export: the garment + skeleton (game attaches it to the person's skeleton by joint names), and worn = body + garment
 for p in parts:
   t_ = dict(tw, part=p.name)
   if p.get('tw_dangle'): t_['dangle'] = {'spring': True, 'rest_clips': sorted(DANGLE_CLIPS)}
+  if p.get('tw_mass_kg') is not None: t_['mass_kg'] = round(float(p['tw_mass_kg']), 2)   # world check weighs the part at its real mass
   p['tw'] = json.dumps(t_)
 for fo in FURS: fo['tw'] = json.dumps(dict(tw, part=fo.name, fur=True))
 if R.get('leg_collide') or R.get('arm_collide'):
@@ -1066,13 +1445,23 @@ if a_:
     c = bpy.data.objects.new(o.name + '_idle', me); sc.collection.objects.link(c); c.matrix_world = o.matrix_world.copy(); st_.append(c)
   for o in st_:
     for m_ in list(o.modifiers): o.modifiers.remove(m_)
+  # how far worn soles reach below the bare skin when standing (Idle): the worn figure is lifted by this
+  zmin_ = lambda L: min([min((c.matrix_world @ v.co).z for v in c.data.vertices) for c in L if len(c.data.vertices)] or [9])
+  IDLE_DROP = max(0.0, zmin_([st_[-1]]) - zmin_(st_[:len(parts)])) if R.get('sole') else 0.0
   sel(st_); bpy.ops.export_scene.gltf(filepath='%s/%s_idle_posed.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=False)
   for o in st_: bpy.data.objects.remove(o, do_unlink=True)
 rest_pose(); arm.animation_data.action = None
+# footwear lifts the wearer by its sole (or by how far the worn soles reach below the bare skin in Idle, if more):
+# the game raises the person's root by tw.lift_m, and the worn figure is exported standing on its soles
+LIFT = ((R.get('sole') or {}).get('mm', 0) + (R.get('sole') or {}).get('heel_mm', 0)) / 1000.0
+LIFT = round(max(LIFT, globals().get('IDLE_DROP', 0.0)), 4)
+if LIFT: tw['lift_m'] = LIFT; arm['tw'] = json.dumps(tw); rep['lift_m'] = LIFT
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 bpy.data.objects.remove(ENV, do_unlink=True)
 sel(parts + FURS + [arm], parts[0])
 bpy.ops.export_scene.gltf(filepath='%s/%s_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=True, export_yup=True)
+if LIFT:
+  arm.location.z += LIFT; dg.update()
 sel(parts + FURS + [arm, body], parts[0])
 bpy.ops.export_scene.gltf(filepath='%s/%s_worn_bl.glb' % (OUT, IID), export_format='GLB', use_selection=True, export_extras=True, export_animations=False, export_skins=True, export_yup=True)
 json.dump(rep, open('%s/%s_wear.json' % (OUT, IID), 'w'), indent=1)

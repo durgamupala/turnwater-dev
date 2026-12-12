@@ -98,7 +98,9 @@
      "play"
     ]
    }
-  ]
+  ],
+  "steer_deg": 28,
+  "steer_note": "period lock ~28 deg: the front wheels clear the chassis rails and springs (60 fps motion check)"
  },
  "engine": {
   "need": "vehicle",

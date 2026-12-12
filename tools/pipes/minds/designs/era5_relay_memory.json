@@ -427,7 +427,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_nq0_q0",
@@ -477,7 +481,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_s0_nq0",
@@ -527,7 +535,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_q0_nq0",
@@ -577,7 +589,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_r1_q1",
@@ -627,7 +643,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_nq1_q1",
@@ -677,7 +697,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_s1_nq1",
@@ -727,7 +751,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "w_q1_nq1",
@@ -777,7 +805,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   }
  ],
  "joints": [

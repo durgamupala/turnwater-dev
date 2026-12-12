@@ -7,6 +7,10 @@ from collections import defaultdict
 A = sys.argv[sys.argv.index('--') + 1:]; IN, OUT = A[0], A[1]; MINA = float(A[2]) if len(A) > 2 else 4e-4
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=IN)
 planes = defaultdict(list)
+# LOD-packed glbs (props/lod.py: _LOD0/_LOD1/_LOD2 stacked in one file) are judged on LOD0 only: the LODs sit on top of
+# each other by design and are never drawn together (highward 11 Dec: every crafted item 'failed' on LOD0-vs-LOD1 pairs)
+for o in list(bpy.context.scene.objects):
+  if o.type == 'MESH' and '_LOD' in o.name and o.name.rsplit('_LOD', 1)[1][:1] != '0': bpy.data.objects.remove(o)
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 _V, _T = [], []

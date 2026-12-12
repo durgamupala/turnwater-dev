@@ -19,14 +19,27 @@ for o in lods: o.select_set(True)
 bpy.context.view_layer.objects.active = lods[0]; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for o in list(bpy.context.scene.objects):
   if o.type != 'MESH': bpy.data.objects.remove(o)
-L0 = next((o for o in lods if o.name.endswith('LOD0')), lods[0])
+L0 = next((o for o in lods if o.name.endswith('LOD0') and '_mv_' not in o.name), lods[0])
+# opening panels (ID_mv_<panel>_LOD<i>, props/lod.py) are their own nodes; every measure is of the whole vehicle with
+# them shut, so LOD0 is measured as one joined copy (not exported) and the panels' hinges follow every turn()
+PANELS = [o for o in lods if '_mv_' in o.name]
+MVJ = json.load(open(os.path.join(os.path.dirname(SRC), 'movers.json'))) if PANELS and os.path.exists(os.path.join(os.path.dirname(SRC), 'movers.json')) else []
+ACC = mathutils.Matrix.Identity(4)
+if PANELS:
+  _j = [L0] + [o for o in PANELS if o.name.endswith('LOD0')]; _c = []
+  for o in _j: c_ = o.copy(); c_.data = o.data.copy(); bpy.context.scene.collection.objects.link(c_); _c.append(c_)
+  bpy.ops.object.select_all(action='DESELECT')
+  for c_ in _c: c_.select_set(True)
+  bpy.context.view_layer.objects.active = _c[0]; bpy.ops.object.join(); L0 = bpy.context.view_layer.objects.active; L0.name = 'measure_LOD0'
 
 def ext_now():
   V = [v.co.copy() for v in L0.data.vertices]
   lo = mathutils.Vector([min(v[k] for v in V) for k in range(3)]); hi = mathutils.Vector([max(v[k] for v in V) for k in range(3)])
   return V, lo, hi, hi - lo
 def turn(M):
-  for o in lods: o.data.transform(M); o.data.update()
+  global ACC
+  for o in lods + ([L0] if L0 not in lods else []): o.data.transform(M); o.data.update()
+  ACC = M @ ACC
 
 # length to x, up to z: the spec says which extent is which (sorted), so map the model's axes onto them
 V, lo, hi, ext = ext_now()
@@ -331,6 +344,18 @@ if func.get('how') == 'floats_in_air' and func.get('spare_kg', -1) > 0:   # qa/w
   tw['held_by'] = 'buoyancy'; tw['held_by_checked'] = 'lift %s kg, spare %s kg at %s m' % (func.get('lift_kg'), func.get('spare_kg'), func.get('altitude_m'))
 extras['tw'] = tw
 root = bpy.data.objects.new(it['id'], None); bpy.context.scene.collection.objects.link(root)
+if L0 not in lods: bpy.data.objects.remove(L0)
+if MVJ:   # each panel's node origin sits on its hinge: the game turns the node about tw_hinge.axis by up to open_deg
+  tw['movers'] = []
+  for d_ in MVJ:
+    pv = ACC @ mathutils.Vector(d_['pivot']); ax = (ACC.to_3x3() @ mathutils.Vector(d_['axis'])).normalized()
+    sl = (ACC.to_3x3() @ mathutils.Vector(d_['slide'])) if d_.get('slide') else None   # sliding leaf: the game moves the node by slide (m) instead of turning it
+    for o in PANELS:
+      if o.name.split('_mv_', 1)[1].rsplit('_LOD', 1)[0] == d_['node'][3:]:
+        o.data.transform(mathutils.Matrix.Translation(-pv)); o.location = pv
+        o['tw_hinge'] = json.dumps({'panel': d_['name'], 'axis_blender': [round(x, 4) for x in ax], 'axis_gltf': [round(ax.x, 4), round(ax.z, 4), round(-ax.y, 4)], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_gltf': [round(sl.x, 4), round(sl.z, 4), round(-sl.y, 4)] if sl else None})
+    tw['movers'].append({'name': d_['name'], 'kind': 'door', 'pivot_m': [round(x, 4) for x in pv], 'axis': [round(x, 4) for x in ax], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_m': [round(x, 4) for x in sl] if sl else None})
+  extras['tw'] = tw
 for o in lods: o.parent = root
 for k, v in extras.items(): root[k] = json.dumps(v)
 json.dump(extras, open(os.path.join(OUT, 'fit.json'), 'w'), indent=1)
