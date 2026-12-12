@@ -1,7 +1,14 @@
 {
  "note": "What every item type must offer (owner 11 Dec: every thing usable in its own real way, with what belongs in/with it). uses = use-point kinds the glb must carry (root tw 'uses' or nodes with tw 'use'); any = at least one of these; contents = kinds of contained/accompanying items required (root tw 'contents' list, each with its own 'uses'); content_kinds_any lists alternatives. Types not listed fall back to '_default'. Add a type here the first time a pipeline makes one.",
  "contents_modelled_note": "types whose pipelines model every content as its own node with geometry (props/assemble.py CONTENTS): a listed content with no modelled node FAILS use_gate 'modelled'; other types get a WARN until their pipeline models them (Duet job 32, 12 Dec)",
- "contents_modelled": ["pot", "basket", "quern", "water_skin", "offering_stone", "grain_bin"],
+ "contents_modelled": [
+  "pot",
+  "basket",
+  "quern",
+  "water_skin",
+  "offering_stone",
+  "grain_bin"
+ ],
  "verbs": {
   "drink": [
    "open",
@@ -217,10 +224,51 @@
    "features": [],
    "era_note": "engine inventions: uses come from the engine's own function; never judged against known objects (owner 11 Dec 12:55). Signal, wire and optics verbs (connect, switch, signal, look, listen, tune, climb) added 12 Dec (job 48): 10 of 30 minds designs had only these and failed as \"no way to use it at all\""
   },
-  "standing_stone": {"uses": ["touch", "lean", "watch"], "note": "Era I standing stone (buildings/stones.py): touch the worn face, lean on it, watch the land from it; world rule planted checks the socket"},
-  "stone_circle": {"uses": ["enter", "walk", "gather", "watch", "touch", "lean", "sit"], "note": "Era I stone circle (buildings/stones.py): enter by the passage, walk the worn ring, gather at the centre, watch the year-turn sunrise through the portals"},
-  "offering_stone": {"uses": ["place", "touch"], "contents_any": {"food": ["berries", "nuts"]}, "note": "Era I cup-marked offering stone (props assemble:offering_stone): gifts laid in pecked hollows"},
-  "grain_bin": {"uses": ["store", "open"], "contents_any": {"food": ["grain"]}, "note": "Era I wattle-and-daub grain bin (props assemble:grain_bin): lift the woven lid, take grain"},
+  "standing_stone": {
+   "uses": [
+    "touch",
+    "lean",
+    "watch"
+   ],
+   "note": "Era I standing stone (buildings/stones.py): touch the worn face, lean on it, watch the land from it; world rule planted checks the socket"
+  },
+  "stone_circle": {
+   "uses": [
+    "enter",
+    "walk",
+    "gather",
+    "watch",
+    "touch",
+    "lean",
+    "sit"
+   ],
+   "note": "Era I stone circle (buildings/stones.py): enter by the passage, walk the worn ring, gather at the centre, watch the year-turn sunrise through the portals"
+  },
+  "offering_stone": {
+   "uses": [
+    "place",
+    "touch"
+   ],
+   "contents_any": {
+    "food": [
+     "berries",
+     "nuts"
+    ]
+   },
+   "note": "Era I cup-marked offering stone (props assemble:offering_stone): gifts laid in pecked hollows"
+  },
+  "grain_bin": {
+   "uses": [
+    "store",
+    "open"
+   ],
+   "contents_any": {
+    "food": [
+     "grain"
+    ]
+   },
+   "note": "Era I wattle-and-daub grain bin (props assemble:grain_bin): lift the woven lid, take grain"
+  },
   "_default": {
    "uses_any": [
     "sit",
@@ -799,9 +847,79 @@
     ]
    }
   },
-  "spacecraft_transfer": {"uses": ["board", "sleep", "eat", "drink", "look_out", "dock", "open", "shelter"], "features": ["hatch", "window", "light", "radio", "air_supply", "galley", "toilet", "storm_shelter"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}},
-  "sounding_rocket": {"uses": ["load", "launch", "recover"], "features": ["launch_rail", "parachute", "radio", "fins"], "era_note": "instrument rocket fired from a rail by Veyra's people (space/railcraft.py); judged on flight physics (apogee, Barrowman stability, fin flutter, rail exit speed, case strength), build checks and real-looking materials, never on likeness"},
-  "spacecraft_capsule": {"uses": ["board", "sit", "open", "look_out", "land"], "features": ["seat_belt", "hatch", "window", "heat_shield", "parachute", "radio", "light"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}, "era_note": "crew return capsule (space/capsule.py); judged on re-entry physics (peak g, shield vs heat load, canopies, retros), build checks and real-looking materials, never on likeness"},
+  "spacecraft_transfer": {
+   "uses": [
+    "board",
+    "sleep",
+    "eat",
+    "drink",
+    "look_out",
+    "dock",
+    "open",
+    "shelter"
+   ],
+   "features": [
+    "hatch",
+    "window",
+    "light",
+    "radio",
+    "air_supply",
+    "galley",
+    "toilet",
+    "storm_shelter"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   }
+  },
+  "sounding_rocket": {
+   "uses": [
+    "load",
+    "launch",
+    "recover"
+   ],
+   "features": [
+    "launch_rail",
+    "parachute",
+    "radio",
+    "fins"
+   ],
+   "era_note": "instrument rocket fired from a rail by Veyra's people (space/railcraft.py); judged on flight physics (apogee, Barrowman stability, fin flutter, rail exit speed, case strength), build checks and real-looking materials, never on likeness"
+  },
+  "spacecraft_capsule": {
+   "uses": [
+    "board",
+    "sit",
+    "open",
+    "look_out",
+    "land"
+   ],
+   "features": [
+    "seat_belt",
+    "hatch",
+    "window",
+    "heat_shield",
+    "parachute",
+    "radio",
+    "light"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   },
+   "era_note": "crew return capsule (space/capsule.py); judged on re-entry physics (peak g, shield vs heat load, canopies, retros), build checks and real-looking materials, never on likeness"
+  },
   "space_station": {
    "uses": [
     "board",
@@ -1521,6 +1639,254 @@
    "uses": [
     "count",
     "hold"
+   ]
+  },
+  "crop_grain": {
+   "uses": [
+    "reap",
+    "sow",
+    "thresh"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "animal_fish": {
+   "uses_any": [
+    "catch",
+    "net",
+    "spear",
+    "trap"
+   ],
+   "contents": {
+    "food": 1
+   },
+   "features": [
+    "clips:swim",
+    "clips:burst",
+    "clips:idle"
+   ]
+  },
+  "crop_fibre": {
+   "uses": [
+    "pull",
+    "sow"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "animal_wild_small": {
+   "uses_any": [
+    "trap",
+    "hunt",
+    "catch"
+   ],
+   "contents": {
+    "food": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:gallop"
+   ]
+  },
+  "animal_mount": {
+   "uses": [
+    "ride",
+    "lead",
+    "feed"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:graze"
+   ]
+  },
+  "herb_food": {
+   "uses": [
+    "pick"
+   ],
+   "contents": {
+    "food": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "animal_wild": {
+   "uses": [
+    "hunt"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:alert"
+   ]
+  },
+  "animal_farm_bird": {
+   "uses": [
+    "herd",
+    "feed",
+    "catch"
+   ],
+   "contents": {
+    "food": 2
+   },
+   "features": [
+    "clips:walk",
+    "clips:run",
+    "clips:peck",
+    "clips:idle",
+    "clips:flap"
+   ]
+  },
+  "tree_fruit": {
+   "uses": [
+    "pick",
+    "fell",
+    "climb",
+    "gather"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages",
+    "fruit"
+   ]
+  },
+  "herb_food_fibre": {
+   "uses": [
+    "gather"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "animal_farm": {
+   "uses": [
+    "herd",
+    "lead",
+    "feed"
+   ],
+   "contents": {
+    "food": 2,
+    "material": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:graze"
+   ]
+  },
+  "tree": {
+   "uses": [
+    "fell",
+    "climb",
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "grass_wild": {
+   "uses": [
+    "cut",
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "deadwood": {
+   "uses": [
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "growth_stages"
+   ]
+  },
+  "animal_companion": {
+   "uses": [
+    "call",
+    "feed",
+    "pet"
+   ],
+   "contents": {},
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:lie_rest"
+   ]
+  },
+  "shrub": {
+   "uses": [
+    "cut",
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "herb_medicine": {
+   "uses": [
+    "pick"
+   ],
+   "contents": {
+    "medicine": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
    ]
   }
  },

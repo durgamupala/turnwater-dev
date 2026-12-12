@@ -232,8 +232,12 @@ if GROUNDED and float(os.environ.get('GROUND_BOUNCE', '1')) > 0 and 'BP_ALBEDO' 
   # sunlit ground bounce in the photo's own ground colour (build thread 11 Dec: paste_gate 'subject shade bluer than
   # the scene shade' +0.12 on farm_road/dry_hay_field). The shadow catcher does not bounce light, so the subject's shaded
   # side saw only the blue dome. An unseen disc (camera rays off) of the backplate ground albedo lights it from below.
-  bpy.ops.mesh.primitive_circle_add(vertices=64, radius=max(6.0, 5 * size), fill_type='NGON', location=(c.x, c.y, g.location.z + 0.0002)); gb_ = bpy.context.object; gb_.name = 'ground_bounce'; gb_['tw_aux'] = 1
+  bpy.ops.mesh.primitive_circle_add(vertices=64, radius=max(6.0, 5 * size), fill_type='NGON', location=(c.x, c.y, g.location.z - 0.01)); gb_ = bpy.context.object; gb_.name = 'ground_bounce'; gb_['tw_aux'] = 1
   gb_.visible_camera = False; gb_.visible_shadow = False
+  # 12 Dec (nature): laid ABOVE the catcher, the unseen disc still occluded the catcher's sky, so every backplate shot
+  # had a darker ground disc with a hard edge 6 m out (the 'horizon seam' behind animals and plants). Now it lies just
+  # BELOW the catcher, and the catcher lets bounce rays through (it only has to take shadows for the camera).
+  if g.is_shadow_catcher: g.visible_diffuse = False; g.visible_glossy = False
   mb_ = bpy.data.materials.new('ground_bounce'); mb_.use_nodes = True; pb_ = mb_.node_tree.nodes['Principled BSDF']
   pb_.inputs['Base Color'].default_value = (float(BP_ALBEDO[0]), float(BP_ALBEDO[1]), float(BP_ALBEDO[2]), 1); pb_.inputs['Roughness'].default_value = 1.0; pb_.inputs['Specular IOR Level'].default_value = 0.0
   gb_.data.materials.append(mb_)
