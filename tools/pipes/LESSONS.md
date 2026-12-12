@@ -782,3 +782,14 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Helicopter fit: both skids bear >= 1.5 m, main-rotor tips >= 2.0 m off the ground (walk under the disc), disc loading 15-35 kg/m2 (all-up mass / pi R^2).
 - Gotchas: primitive_cone_add turned 90 deg about Y puts radius1 at the -x end (a fat tail boom end); a hinged door's swing sign: hinge on its front edge on the +y side opens out with a NEGATIVE angle about +z; a stop bead behind a door on a rounded section must stay on the flat part (the skin turns in near the roof corner and touches the door).
 - Faults added: lifeboat_door_swings_in, lifeboat_hatch_lifted, heli_main_rotor_low, heli_tail_rotor_into_fin, heli_pilot_door_swings_in (52 in all, each caught for its reason).
+
+## Atlas fill 8-12% on crafted items (12 Dec)
+- Problem: CRAFT_ATLAS showed most of every baked texture empty; long rope/rail strips and Blender's default SCALED pack margin wasted the space (balloon 0.098).
+- Fix: craft `_split_strips` cuts long strips and over-wide islands, PCA-rotates thin diagonal islands; pack_islands margin_method='FRACTION', margin=0.001; material tw_texel shrinks long plain strips (hemp 0.3).
+- Gate: craft prints `CRAFT_ATLAS_FILL x OK|LOW` (LOW < 0.35). Balloon 0.48, carriage 0.65, lifeboat 0.70.
+
+## Gas balloon (12 Dec)
+- Crown opening: delete the sphere's pole vertex, never boolean-cut a closed sphere (leaves an inner tube wall the valve hits).
+- Flat rings need hring (ring() stands in x-z by default).
+- Standing crew: reach measured from use point +0.95/+1.4 m (fit STAND_KINDS_, spec stand_kinds).
+- Lift gate: envelope voxels x (1.205 - gas density) minus measured mass and payload must be > 0.

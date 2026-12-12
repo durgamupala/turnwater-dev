@@ -2167,3 +2167,106 @@ def helicopter():
   for sgn in (-1, 1):   # boarding steps on the rear cross tube
     panel(V3((-0.9, sgn * 0.95, 0.42)), (0.2, 0.22, 0.02), dark, bevel=0.3)
   USE.append(('board', -0.45, 1.25, 0.05)); USE.append(('board', -0.45, -1.25, 0.05))
+
+
+# ----------------------------------------------------------------------------------------------------------- balloon
+def balloon():
+  """era IV gas balloon (original design, Turnwater's own): a spherical envelope of varnished cotton gores filled with
+  coal gas, held in a hemp net whose meshes run down past the equator into leading lines to a wooden load ring; the
+  wicker basket hangs from the ring on eight ropes. A spring valve at the crown (pulled open from the basket by the valve
+  line through the open neck) lets gas out to descend; sand ballast bags hang on the basket rim to climb; a trail rope
+  and a grapnel for landing. Lift is measured from the built envelope (fit), so the gas, not the ground, holds it up."""
+  RS = F.get('envelope_r', 7.5); ZC = F.get('envelope_z', 12.6); ZR = 3.2; ZB = 1.05
+  silk = _mat('envelope_cotton', None, 'rough_linen', 0.5, target=tuple(F.get('envelope', (0.42, 0.3, 0.13))), contrast=0.6, rough=0.45, spec=0.5)   # varnished: a soft sheen
+  hemp = _mat('hemp_cord', None, 'hessian_230', 0.3, target=(0.25, 0.19, 0.11), contrast=0.7, rough=0.8)
+  M[hemp]['tw_texel'] = 0.3   # ~1 km of cord: plain, thin; at full density it took the atlas from the envelope
+  wick = _mat('wicker', None, 'hessian_230', 0.25, target=(0.3, 0.2, 0.09), contrast=0.9, rough=0.75)
+  ash = _mat('ash_wood', None, 'rough_wood', 1.0, target=(0.2, 0.13, 0.07), contrast=0.6, rough=0.6)
+  sack = _mat('sand_sack', None, 'hessian_230', 0.5, target=(0.33, 0.27, 0.17), contrast=0.8, rough=0.85)
+  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.2, 0.08), contrast=0.3, rough=0.3)
+  iron = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.6)
+  # envelope: one closed surface (fabric has no thickness worth a voxel), gores marked by seams; a crown hole for the valve
+  bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=RS, location=(0, 0, ZC)); env = bpy.context.object
+  # the crown opening: the sphere's top fan of faces removed (a boolean cut of a closed sphere leaves a tube wall and a
+  # floor inside it, which the valve flap ran into); the opening's edge is the first ring of vertices
+  bm = bmesh.new(); bm.from_mesh(env.data); top_v = max(bm.verts, key=lambda v: v.co.z); bmesh.ops.delete(bm, geom=[top_v], context='VERTS')
+  bm.to_mesh(env.data); bm.free(); env.data.update()
+  log_uv(env); finish(env, silk)
+  hv = RS * math.cos(math.radians(90 - 180 / 32)) * math.cos(math.pi / 48) - 0.005; zt_ = ZC + RS * math.sin(math.radians(90 - 180 / 32))   # the opening's inscribed radius and height
+  # neck (appendix): an open fabric sleeve under the envelope that the valve line runs through
+  zn = ZC - RS
+  bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.45, depth=1.1, location=(0, 0, zn - 0.3)); nk = bpy.context.object
+  bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.43, depth=1.4, location=(0, 0, zn - 0.3)); _cut(nk, bpy.context.object)
+  log_uv(nk); finish(nk, silk)
+  # valve: a brass seat ring at the crown, the flap (its own panel) hinged on one edge opening down into the envelope,
+  # a cross-bar spider over it that the flap shuts against, springs; the valve line hangs from the flap to the basket
+  def hring(c_, R_, r_, m_, seg=40, rseg=8):   # a ring lying flat (ring() stands in the x-z plane)
+    o_ = ring(c_, R_, r_, m_, seg=seg, rseg=rseg); o_.data.transform(Matrix.Translation(c_) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Translation(-c_)); o_.data.update(); return o_
+  hring(V3((0, 0, zt_ - 0.02)), hv + 0.02, 0.035, brass)
+  hring(V3((0, 0, zt_ - 0.015)), hv + 0.12, 0.012, brass, rseg=6)
+  for k in range(4):   # spider bars over the valve, their feet on the seat ring
+    a = math.pi / 4 + k * math.pi / 2; d_ = V3((math.cos(a), math.sin(a), 0))
+    sbar(V3((0, 0, zt_ + 0.06)), d_ * (hv + 0.02) + V3((0, 0, zt_ - 0.005)), 0.012, brass, sides=8)
+  disc(V3((0, 0, zt_ + 0.06)), 0.05, 0.03, brass, axis='z', sides=12)
+  # the flap sits inside, under the seat ring, lapping it by 5 cm: gas pressure and the springs hold it up against the
+  # ring (3 mm shut gap); the line pulls it down and open
+  zf_ = zt_ - 0.068; rf_ = hv + 0.04
+  n0_ = len(parts); disc(V3((0, 0, zf_)), rf_, 0.02, ash, axis='z', sides=32)
+  sbar(V3((0.0, 0, zf_ - 0.005)), V3((0.0, 0, zt_ - 0.6)), 0.006, hemp, sides=6)                   # valve line's top end on the flap
+  mover('valve', n0_, kind='door', pivot=(-rf_, 0, zf_), axis=(0, 1, 0), open_deg=25)   # a clack valve: opens a hand's breadth, enough to vent
+  sbar(V3((0, 0, zt_ - 0.62)), V3((0, 0, zn - 0.6)), 0.006, hemp, sides=6)                          # the line on down through the gas and the neck
+  feat('valve', 'openable', V3((0, 0, zt_ + 0.01)), hinge=[0, 1, 0], node='valve', does='opened from the basket by the valve line: lets gas out to descend')
+  # net: meridian cords over the upper hemisphere and down to 25 deg below the equator, rings of mesh between them; then
+  # the leading lines run straight from the net's lower edge to the load ring
+  NM = 16; lat_lo = math.radians(-25)
+  def sp(lat, lon, off=0.03): return V3((math.cos(lat) * math.cos(lon), math.cos(lat) * math.sin(lon), math.sin(lat))) * (RS + off) + V3((0, 0, ZC))
+  # a diamond-mesh net: two families of cords spiralling opposite ways, each crossing one mesh width per step of
+  # latitude, from the girdle (25 deg below the equator) up to the crown ring
+  NC = 32; lat_hi = math.radians(80); steps = 11; shift = steps * 2 * math.pi / NC
+  for fam in (1, -1):
+    for k in range(NC):
+      lon0 = 2 * math.pi * k / NC
+      pts = [sp(lat_lo + (lat_hi - lat_lo) * j / 40, lon0 + fam * shift * j / 40, 0.015 if fam > 0 else 0.03) for j in range(41)]
+      stube(pts, 0.009, hemp, seg=5, sub=1)
+  def hring2(z_, R_, r_, seg=96):
+    o_ = ring(V3((0, 0, z_)), R_, r_, hemp, seg=seg, rseg=5); c_ = V3((0, 0, z_)); o_.data.transform(Matrix.Translation(c_) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Translation(-c_)); o_.data.update()
+  hring2(ZC + math.sin(lat_lo) * (RS + 0.04), math.cos(lat_lo) * (RS + 0.04), 0.016)                  # girdle: the net's lower edge, where the leading lines take the load
+  hring2(ZC + math.sin(math.radians(81)) * (RS + 0.04), math.cos(math.radians(81)) * (RS + 0.04), 0.014, seg=48)   # crown ring
+  # load ring (bent ash, bound) and the leading lines to it
+  lr = ring(V3((0, 0, ZR)), 0.5, 0.035, ash, seg=48, rseg=8); c_ = V3((0, 0, ZR)); lr.data.transform(Matrix.Translation(c_) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Translation(-c_)); lr.data.update()
+  for k in range(NM):
+    lon = 2 * math.pi * k / NM; p0 = sp(lat_lo, lon); p1 = V3((0.5 * math.cos(lon), 0.5 * math.sin(lon), ZR + 0.01))
+    sbar(p0, p1, 0.012, hemp, sides=6)
+  # basket: wicker walls and floor, ash rim and runners, rope loops; hung from the ring on eight ropes
+  BX, BY = 1.3, 1.3
+  open_vessel(V3((0, 0, ZB)), (BX, BY, ZB - 0.08), wick, wall=0.03)
+  for sgn in (-1, 1):
+    panel(V3((0, sgn * (BY / 2 - 0.25), 0.035)), (BX + 0.1, 0.09, 0.07), ash, bevel=0.3)           # runners under the floor (tops sunk 2 cm into its weave)
+  for (c_, s_) in (((0, BY / 2 + 0.015, ZB + 0.02), (BX + 0.08, 0.06, 0.05)), ((0, -BY / 2 - 0.015, ZB + 0.02), (BX + 0.08, 0.06, 0.05)),
+                   ((BX / 2 + 0.015, 0, ZB + 0.02), (0.06, BY - 0.04, 0.05)), ((-BX / 2 - 0.015, 0, ZB + 0.02), (0.06, BY - 0.04, 0.05))):
+    panel(V3(c_), s_, ash, bevel=0.3)                                                               # padded rim
+  for sx in (-1, 1):
+    for sy in (-1, 1):
+      for k_, (dx, dy) in enumerate(((0.12, 0.0), (0.0, 0.12))):
+        p_ = V3((sx * (BX / 2 + 0.01 - dx), sy * (BY / 2 + 0.01 - dy), ZB + 0.04))
+        q_ = V3((sx * 0.34, sy * 0.34, ZR - 0.02)); sbar(p_, q_, 0.012, hemp, sides=6)               # suspension ropes
+  # inside: two standing aeronauts' places, barometer and compass on the rim, the trail rope coiled on the floor,
+  # the valve line hanging to hand
+  sbar(V3((0, 0, zn - 0.6)), V3((0.15, 0.0, ZB + 0.55)), 0.006, hemp, sides=6)
+  feat('valve_line', 'control', V3((0.15, 0.0, ZB + 0.6)), reach_from='aeronaut', does='pull: the crown valve opens and the balloon sinks')
+  bar_ = V3((0.0, BY / 2 - 0.02, ZB + 0.12)); panel(bar_, (0.14, 0.05, 0.2), ash, bevel=0.2); disc(bar_ + V3((0, -0.03, 0.02)), 0.05, 0.01, brass, axis='y', sides=16)
+  feat('barometer', 'control', bar_ + V3((0, -0.04, 0.02)), reach_from='aeronaut', does='height from the air pressure')
+  for k in range(5): ring(V3((-BX / 2 - 0.045 - 0.026 * k, 0.3, 0.75)), 0.2, 0.013, hemp, seg=24, rseg=5, axis='x')   # trail rope coiled and hung on the basket's side
+  feat('trail_rope', 'control', V3((-BX / 2 - 0.07, 0.5, 0.75)), reach_from='aeronaut', does='paid out before landing: drags on the ground, slows and steadies the basket')
+  # ballast: sand sacks hung on the rim outside, each on its own short cord
+  for k, (x_, y_, nx, ny) in enumerate(((-0.3, BY / 2, 0, 1), (0.3, BY / 2, 0, 1), (-0.3, -BY / 2, 0, -1), (0.3, -BY / 2, 0, -1), (BX / 2, -0.3, 1, 0), (-BX / 2, 0.3, -1, 0))):
+    top = V3((x_ + nx * 0.03, y_ + ny * 0.03, ZB + 0.02)); c_ = V3((x_ + nx * 0.13, y_ + ny * 0.13, ZB - 0.32))
+    sbar(top, c_ + V3((0, 0, 0.16)), 0.008, hemp, sides=6)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=0.1, location=c_); sb_ = bpy.context.object; sb_.scale = (1.0, 1.0, 1.7); bpy.ops.object.transform_apply(scale=True); log_uv(sb_); finish(sb_, sack)
+  feat('ballast', 'control', V3((-0.3, BY / 2 + 0.03, ZB + 0.02)), reach_from='aeronaut', does='a sack of sand emptied over the side: the balloon rises')
+  # grapnel hung outside on the rim
+  gp = V3((-BX / 2 - 0.06, -0.35, ZB - 0.35)); sbar(gp, gp + V3((0, 0, 0.35)), 0.015, iron, sides=8)
+  for k in range(4):
+    a = k * math.pi / 2; d_ = V3((math.cos(a), math.sin(a), 0)); sbar(gp, gp + d_ * 0.12 + V3((0, 0, 0.1)), 0.012, iron, sides=6)
+  feat('grapnel', 'openable', gp + V3((0, 0, 0.2)), hinge=[0, 0, 1], does='thrown over at landing to bite the ground and hold the basket')
+  USE.append(('aeronaut', -0.25, 0.3, 0.12)); USE.append(('aeronaut', 0.3, -0.3, 0.12)); USE.append(('board', BX / 2 + 0.3, 0.0, 0.0))

@@ -362,3 +362,4 @@ project-thread-3m375p.sndkill1@p48: pkill -f 'tools/pipes/sound/refs_pod.py' ; t
 vehicles62: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles62 era7_lifeboat
 project-thread-3m375p.sndw50@p50: mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
 vehicles63: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles63 era7_helicopter
+vehicles64: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles64 era4_balloon

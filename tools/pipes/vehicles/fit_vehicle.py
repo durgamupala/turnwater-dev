@@ -124,7 +124,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -296,6 +296,20 @@ elif F['form'] in ('motorcar', 'hatchback', 'bus', 'truck', 'coach', 'locomotive
   if F['form'] in ('goodsvan', 'carriage'): func['how'] = 'hauled'   # a rail wagon: drawn by a locomotive
   low = [v for v in V if v.z < lo.z + F.get('clearance_min', 0.2) and min(abs(v.x - x_) for x_ in gx[::max(1, len(gx) // 40)]) > 0.5 and abs(v.y - cy_) < 0.4] if g else []
   if low and min(v.z for v in low) - lo.z < F.get('clearance_min', 0.2) - 0.0: issues.append('ground clearance under %.2f m mid-chassis' % (min(v.z for v in low) - lo.z))
+elif F['form'] == 'balloon':
+  # lighter than air: the gas inside the built envelope (rasterised + flooded like a boat's hull, vehicles/stability.py)
+  # times the density difference with air must carry the balloon, its crew and ballast
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stability as _ST
+  _tris = []
+  for p_ in L0.data.polygons:
+    vs_ = [tuple(L0.data.vertices[i_].co) for i_ in p_.vertices]
+    for t_ in range(1, len(vs_) - 1): _tris.append((vs_[0], vs_[t_], vs_[t_ + 1]))
+  _pts, _w, _env = _ST.envelope_points(_tris, tuple(lo), tuple(hi), F.get('lift_step_m', 0.12))
+  gas_m3 = float(_w.sum()) * F.get('lift_step_m', 0.12) ** 3; rho_air = F.get('air_density', 1.205); rho_gas = F['gas_density']
+  lift = gas_m3 * (rho_air - rho_gas); spare = lift - mass - F['payload_kg']   # the measured mass, not the spec's
+  func = {'how': 'floats_in_air', 'gas': F.get('gas', 'coal gas'), 'envelope_m3': round(gas_m3, 1), 'lift_kg': round(lift, 1), 'spare_kg': round(spare, 1),
+          'payload_kg': F['payload_kg'], 'altitude_m': 0}
+  if spare <= 0: issues.append('the gas lifts %.0f kg: %.0f kg short of the balloon, crew and ballast' % (lift, -spare))
 elif F['form'] == 'helicopter':
   # parked on both skids (each bearing along its length), the main rotor's tips high enough to walk under, disc loading
   # (all-up mass over the rotor disc) in the range light helicopters fly at
@@ -345,6 +359,7 @@ if F.get('forms') == 'highward':   # Highward: mass by material (glass, skins, s
   exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'physics.py')).read())
 UJ_ = os.environ.get('USE_JSON'); FJ = UJ_[:-len('.use.json')] + '.features.json' if UJ_ and UJ_.endswith('.use.json') else None
 feats = json.load(open(FJ)) if FJ and os.path.exists(FJ) else []
+STAND_KINDS_ = set(F.get('stand_kinds', ['aeronaut', 'stand']))
 SEAT_KINDS_ = set(F.get('seat_kinds', ['drive', 'sit', 'sit_front', 'sit_aft', 'pilot', 'copilot', 'passenger', 'ride']))
 uses_ = json.load(open(UJ_)) if UJ_ and os.path.exists(UJ_) else []
 from mathutils.bvhtree import BVHTree
@@ -380,6 +395,7 @@ for f in feats:
       # judging an overhead mirror from the hip failed a real 0.9 m-headroom cabin (12 Dec)
       o_ = P_(u['frac']); dd = (o_ - p).length
       if u['kind'] in SEAT_KINDS_: dd = min(dd, (o_ + mathutils.Vector((0, 0, 0.45)) - p).length)
+      if u['kind'] in STAND_KINDS_: dd = min((o_ + mathutils.Vector((0, 0, h_)) - p).length for h_ in (0.95, 1.4))   # a standing person: point at the feet, hands from the hip to the shoulder
       lim = 0.85 if f['kind'] in ('control', 'sound', 'holder') else 1.2
       if dd > lim: bad.append('%.2f m from the %s point (reach %.2f)' % (dd, f['reach_from'], lim))
   feat_rep.append({'name': f['name'], 'kind': f['kind'], 'pos_m': [round(x, 3) for x in p], 'ok': not bad, 'issues': bad,
@@ -406,7 +422,7 @@ extras = {'vehicle': {'id': it['id'], 'name': it['name'], 'kind': kind},
                       'frame': 'glTF y-up after export; length along x, corner at origin'},
           'function': func, 'use_points': use_pts, 'features': feat_rep, 'fit': fitrep}
 # one item record every pipeline shares (tools/pipes/ITEM_CHECKLIST.md, qa/use_gate.py): kind, type, uses, features, contents
-VERB = {'door': ['open'], 'board': ['board'], 'load': ['carry', 'place'], 'pull': ['pull', 'carry'], 'hitch': ['pull'], 'cargo': ['carry', 'store'], 'steer': ['drive', 'steer'], 'ride': ['ride', 'drive'], 'pilot': ['drive', 'sit'], 'copilot': ['sit'], 'sit_aft': ['sit'], 'passenger': ['sit'], 'helm': ['drive'], 'row': ['drive', 'row'], 'paddle': ['drive'], 'pole': ['drive'], 'driver': ['drive'], 'fireman': ['stoke'], 'lead': ['lead']}
+VERB = {'door': ['open'], 'board': ['board'], 'load': ['carry', 'place'], 'pull': ['pull', 'carry'], 'hitch': ['pull'], 'cargo': ['carry', 'store'], 'steer': ['drive', 'steer'], 'ride': ['ride', 'drive'], 'pilot': ['drive', 'sit'], 'copilot': ['sit'], 'sit_aft': ['sit'], 'passenger': ['sit'], 'helm': ['drive'], 'row': ['drive', 'row'], 'paddle': ['drive'], 'pole': ['drive'], 'driver': ['drive'], 'fireman': ['stoke'], 'lead': ['lead'], 'aeronaut': ['fly', 'stand'], 'drive': ['drive', 'sit']}
 FVERB = {'openable': ['open'], 'light': ['light', 'switch'], 'holder': ['store', 'place'], 'sound': ['play'], 'control': []}
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \
           [{'use': v_, 'pos_m': f['pos_m'], 'from': f['name']} for f in feat_rep for v_ in FVERB.get(f['kind'], [])]
