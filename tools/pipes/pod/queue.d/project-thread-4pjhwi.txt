@@ -4,6 +4,6 @@ hw1: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw1 hw_skytram_cab
 hw2: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw2 hw_lift_hull hw_sky_skiff
 hw3: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw3 hw_mooring_mast
 hw4: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw4 hw_sky_plaza
-hw5: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw5 hw_sky_dock
-hw6: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw6 hw_escape_glider
 hw7: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw7 hw_glass_bridge hw_skytram_cabin hw_sky_dock hw_paper_glider hw_mooring_mast hw_escape_glider
+# hw2/hw3 ran on p42 before its Blender setup (CRAFT FAIL, nothing built): re-run; hw5/hw6 dropped (hw7 covers dock + escape glider)
+hw2b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw2b hw_lift_hull hw_sky_skiff hw_mooring_mast
