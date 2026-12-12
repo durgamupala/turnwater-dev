@@ -13,8 +13,8 @@
   "electricity pylon"
  ],
  "photo": {
-  "query": "aerial tramway tower | cable car tower | aerial tramway support",
-  "control_query": "wooden ladder",
+  "query": "aerial tramway tower | cable car tower | aerial tramway support | oi:Tower",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "dry_hay_field",
   "side_on": 30,
