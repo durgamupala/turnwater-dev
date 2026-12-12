@@ -17,7 +17,7 @@ tgt = Vector((float(hd[:, 0].mean()), float(hd[:, 1].mean()), top - 0.14))
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.render.resolution_x = 512; sc.render.resolution_y = 640
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.62, 0.66, 0.72, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.9
 sun = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); sc.collection.objects.link(sun); sun.rotation_euler = (0.9, 0.15, -0.6); sun.data.energy = 3.0; sun.data.angle = 0.15
-cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 85
+cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 85; cam.data.clip_start = 0.01
 d = Vector((0.45, -1.0, 0.08)).normalized(); cam.location = tgt + d * 1.55; cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
 sc.view_settings.view_transform = 'AgX'; sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)
 print('HEAD_SHOT', OUT)

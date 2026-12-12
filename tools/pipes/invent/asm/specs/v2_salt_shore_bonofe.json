@@ -9,7 +9,35 @@
   "invention": true,
   "material_query": "fired clay pottery surface close up",
   "control_query": "boulder rock",
-  "control_scan": "boulder_01"
+  "control_scan": "boulder_01",
+  "materials": {
+   "clay": {
+    "query": "terracotta flower pot",
+    "queries": [
+     "terracotta flower pot",
+     "terracotta pot",
+     "clay pot"
+    ],
+    "control_scan": "planter_pot_clay",
+    "control_query": "terracotta pot",
+    "parts": [
+     "P1"
+    ]
+   },
+   "stone": {
+    "query": "stone wall texture",
+    "queries": [
+     "stone wall texture",
+     "rough rock surface",
+     "boulder"
+    ],
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P2"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",

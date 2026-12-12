@@ -3,18 +3,60 @@
  "name": "fixed-spot relay satellite",
  "size": 5.93,
  "tris": 60000,
- "engine": {},
+ "engine": {
+  "need": "talk across the whole face of Veyra at once"
+ },
  "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
  "avoid": [],
  "photo": {
-  "material_query": "gold insulation foil spacecraft close up",
-  "control_query": "industrial metal tank",
-  "control_scan": "wooden_ladder",
-  "invention": true
+  "material_query": "white painted steel",
+  "control_query": "propane tank",
+  "control_scan": "propane_tank",
+  "invention": true,
+  "materials": {
+   "paint": {
+    "query": "painted metal tank",
+    "queries": [
+     "painted metal tank",
+     "white painted steel",
+     "painted metal surface"
+    ],
+    "control_scan": "propane_tank",
+    "control_query": "propane tank",
+    "parts": [
+     "radiator1",
+     "radiator2",
+     "dish"
+    ]
+   },
+   "metal": {
+    "query": "galvanized sheet metal",
+    "queries": [
+     "galvanized sheet metal",
+     "brushed aluminium",
+     "stainless steel surface"
+    ],
+    "control_scan": "modular_airduct_rectangular_01",
+    "control_query": "air duct",
+    "parts": [
+     "drive1",
+     "yoke1",
+     "drive2",
+     "yoke2",
+     "boom",
+     "boom_mount",
+     "feed_arm",
+     "feed",
+     "thruster",
+     "thruster_plate"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",
   "item_type": "satellite",
+  "world_kind": "orbital",
   "shape_bar": "novel",
   "bbox_m": [
    3.26,
@@ -880,7 +922,8 @@
      "solar_m2": 4.0,
      "radiator_m2": 2.28,
      "channels": 24
-    }
+    },
+    "does": "Hangs over one spot of the turning planet and passes radio between places that cannot see each other."
    }
   }
  }

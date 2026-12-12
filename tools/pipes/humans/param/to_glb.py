@@ -34,7 +34,7 @@ if PREV:
     pass
   L = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(L); L.data.energy = 3
   L.rotation_euler = (math.radians(50), 0, math.radians(-30))
-  cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
+  cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = 0.01
   cam.data.type = 'ORTHO'; cam.data.ortho_scale = h * 1.15
   # three views side by side: front, side, back (duplicate the body)
   import mathutils

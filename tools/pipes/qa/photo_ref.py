@@ -23,7 +23,9 @@ import glob as _glob, shutil as _sh, time as _time
 def _shared(name):
   for d in [CACHE] + sorted(_glob.glob('/workspace/out/pipes/*/results/refcache')):
     f = os.path.join(d, name)
-    if os.path.exists(f): return f
+    if os.path.exists(f):
+      try: Image.open(f).verify(); return f
+      except Exception: print('REFCACHE_BAD', f, flush=True)   # an error page cached as .jpg: refetch instead of failing forever
   return None
 def _keep(name, src):
   if SHARE_W and not os.path.exists(os.path.join(SHARE_W, name)):
@@ -85,9 +87,11 @@ def _commons(q, n):
 def fetch(url):
   nm = hashlib.sha1(url.encode()).hexdigest() + '.jpg'; p = _shared(nm)
   if not p:
-    p = os.path.join(CACHE, nm); open(p, 'wb').write(_get(url))
-    try: Image.open(p).convert('RGB').resize((640, max(1, int(640 * Image.open(p).size[1] / Image.open(p).size[0])))).save(p, quality=85)   # small enough to share via git
-    except Exception: pass
+    data = _get(url)
+    try: im_ = Image.open(io.BytesIO(data)); im_.load()   # an HTML error page / 429 body saved as .jpg used to stay in the cache and fail silently on every later run (sound refs had 367 silent skips this way)
+    except Exception as e: raise RuntimeError('not an image (%d bytes, starts %r): %s' % (len(data), data[:20], type(e).__name__))
+    p = os.path.join(CACHE, nm)
+    im_ = im_.convert('RGB'); im_.resize((640, max(1, int(640 * im_.size[1] / im_.size[0])))).save(p, quality=85)   # small enough to share via git
   _keep(nm, p)
   return Image.open(p).convert('RGB')
 
@@ -133,9 +137,11 @@ def reference(query, n=24):
   # for every thumbnail and the GPU sat idle; the concept stage can go on without refs)
   _deadline[0] = _time.time() + float(os.environ.get('COMMONS_REF_BUDGET_S', '120'))
   ims = []
+  fails = 0
   for t, u in commons(query, n):
     try: ims.append(fetch(u))
-    except Exception: pass
+    except Exception as e: fails += 1; err = '%s: %s' % (type(e).__name__, str(e)[:80])
+  if fails: print('FETCH_SKIP reference', query[:40], fails, err, flush=True)
   if len(ims) < 6: return None
   P = emb(ims); P = P[dedupe(P)]; P = P[on_topic(P, query)]
   if len(P) < 8: return None
@@ -154,12 +160,18 @@ if __name__ == '__main__':
    ims = []; used = []
    NT = [w.lower() for w in s.get('not_title', [])]   # title words that mark off-subject hits (ice, temperature, map)
    ph = [(t, u) for t, u in ph if not any(w in t.lower() for w in NT)]
+   TA = [w.lower() for w in s.get('title_any', [])]    # optional: the title must name the subject (effects footprints)
+   if TA: ph = [(t, u) for t, u in ph if any(w in t.lower() for w in TA)]
+   NEED = [w.lower() for w in s.get('need_title', [])]   # title must name the thing (sound thread: a bar built from the wrong thing judges nothing)
+   if NEED: ph = [(t, u) for t, u in ph if any(w in t.lower() for w in NEED)]
+   fails = []
    for t, u in ph:
      try: ims.append(fetch(u)); used.append(t)
-     except Exception: pass
-   if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
+     except Exception as e: fails.append('%s: %s' % (type(e).__name__, str(e)[:80]))
+   if fails: print('FETCH_SKIP', s['id'], len(fails), 'of', len(ph), fails[0], flush=True)   # never skip silently: 'no refs' must not hide failed downloads
+   if len(ims) < 6: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims), 'fetch_failed': len(fails), 'first_error': fails[0] if fails else None}; continue
    P = emb(ims); kk = dedupe(P); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
-   kk = on_topic(P, s['query'], s.get('not', [])); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
+   kk = on_topic(P, s.get('subject') or s['query'], s.get('not', [])); P = P[kk]; ims = [ims[i] for i in kk]; used = [used[i] for i in kk]
    if len(ims) < 8: report[s['id']] = {'verdict': 'NO_REFS', 'photos': len(ims)}; continue
    c = P.mean(0)
    loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))])   # each photo vs the others

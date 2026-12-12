@@ -161,7 +161,7 @@ def lm_pass(tag):
   fc = P[face_v].mean(0); SZ, PX = 0.30, 512
   fo = bpy.data.objects.new('face_tmp', body.data.copy()); fo.data.vertices.foreach_set('co', P.ravel()); fo.data.update()
   sc.collection.objects.link(fo)
-  cam = bpy.data.objects.new('lm_cam', bpy.data.cameras.new('lm_cam')); sc.collection.objects.link(cam); sc.camera = cam
+  cam = bpy.data.objects.new('lm_cam', bpy.data.cameras.new('lm_cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = 0.01
   cam.data.type = 'ORTHO'; cam.data.ortho_scale = SZ; c0 = fc + fwd
   cam.matrix_world = Matrix([[rt[0], up[0], fwd[0], c0[0]], [rt[1], up[1], fwd[1], c0[1]], [rt[2], up[2], fwd[2], c0[2]], [0, 0, 0, 1]])
   if not sc.world: sc.world = bpy.data.worlds.new('w')

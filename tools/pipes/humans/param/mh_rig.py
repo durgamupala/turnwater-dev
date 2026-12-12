@@ -155,7 +155,7 @@ rep['gates'] = G; rep['verdict'] = 'PASS' if all(G.values()) else 'FIX'
 if os.environ.get('SHEET', '1') == '1':
   sc.render.engine = 'CYCLES'; sc.cycles.samples = 16; sc.cycles.device = 'GPU' if os.environ.get('GPU') else 'CPU'
   sc.render.resolution_x, sc.render.resolution_y = 360, 560; sc.render.film_transparent = True
-  cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
+  cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = 0.01
   cam.data.lens = 85; d = 3.0 * H; cam.location = (d * 0.45, -d * 0.89, 0.55 * H); cam.rotation_euler = (math.radians(86), 0, math.radians(27))
   sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
   sun.data.energy = 3; sun.rotation_euler = (math.radians(45), 0, math.radians(30))
