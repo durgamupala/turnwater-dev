@@ -24,16 +24,166 @@
   ]
  },
  "types": {
-  "glider_wing": {"uses": ["fly", "carry", "hold"], "features": ["control", "seat_belt"], "note": "Highward escape glider (highward/): carry it to the edge, clip in, fly with the control bar"},
-  "sky_dock": {"uses": ["board", "sit", "wait", "walk"], "features": ["light", "screen"], "note": "Highward sky-tram dock (highward/): wait, sit, board through the screen doors when the cabin is coupled"},
-  "sky_plaza": {"uses": ["walk", "sit", "look", "hold", "board"], "features": ["light", "screen"], "note": "Highward pocket plaza (highward/): a public deck on a vacuum-cell keel; walk, sit, lean on the rail, board the sky-tram at the dock gate"},
-  "mooring_mast": {"uses": ["climb", "couple", "operate", "stand"], "features": ["light", "cabin_coupling", "winch"], "note": "Highward mooring mast (highward/): climb the caged ladder, couple the hull nose to the cup, work the winch"},
-  "skiff": {"uses": ["sit", "drive", "board"], "features": ["seat_belt", "stick", "light", "horn", "screen"], "contents": {"tool": 1}, "note": "Highward sky-skiff (highward/): two-seat ducted-fan flier"},
-  "lift_hull": {"uses": ["couple", "inspect"], "features": ["light", "cabin_coupling"], "note": "Highward lift hull (highward/): carries a sky-tram cabin by vacuum-cell buoyancy"},
-  "skytram": {"uses": ["board", "sit", "stand", "hold", "look", "open"], "features": ["intercom", "brake", "screen", "light", "lift_cells", "hull_coupling"], "contents": {"tool": 1}, "note": "Highward sky-tram cabin (highward/): boards from either side at the dock, seats + standing with poles, screens, intercom, rope brake"},
-  "footbridge": {"uses": ["walk", "hold", "look", "step"], "features": ["light", "walk_surface"], "note": "Highward footbridge span (highward/): walk, hold the handrail, look down through the glass floor"},
-  "paper_glider": {"uses": ["hold", "throw"], "features": ["keel_grip"], "note": "Ira's paper glider (highward/)"},
-  "invention": {"note": "World Clock inventions and devices (minds pipeline, 11 Dec): judged by physics, never by resemblance; any of their own ways of use", "uses_any": ["strike", "blow", "look", "listen", "turn", "switch", "read", "write", "connect", "light", "climb", "hold", "carry", "pour", "store", "wear", "play", "send", "receive"]},
+  "glider_wing": {
+   "uses": [
+    "fly",
+    "carry",
+    "hold"
+   ],
+   "features": [
+    "control",
+    "seat_belt"
+   ],
+   "note": "Highward escape glider (highward/): carry it to the edge, clip in, fly with the control bar"
+  },
+  "sky_dock": {
+   "uses": [
+    "board",
+    "sit",
+    "wait",
+    "walk"
+   ],
+   "features": [
+    "light",
+    "screen"
+   ],
+   "note": "Highward sky-tram dock (highward/): wait, sit, board through the screen doors when the cabin is coupled"
+  },
+  "sky_plaza": {
+   "uses": [
+    "walk",
+    "sit",
+    "look",
+    "hold",
+    "board"
+   ],
+   "features": [
+    "light",
+    "screen"
+   ],
+   "note": "Highward pocket plaza (highward/): a public deck on a vacuum-cell keel; walk, sit, lean on the rail, board the sky-tram at the dock gate"
+  },
+  "mooring_mast": {
+   "uses": [
+    "climb",
+    "couple",
+    "operate",
+    "stand"
+   ],
+   "features": [
+    "light",
+    "cabin_coupling",
+    "winch"
+   ],
+   "note": "Highward mooring mast (highward/): climb the caged ladder, couple the hull nose to the cup, work the winch"
+  },
+  "skiff": {
+   "uses": [
+    "sit",
+    "drive",
+    "board"
+   ],
+   "features": [
+    "seat_belt",
+    "stick",
+    "light",
+    "horn",
+    "screen"
+   ],
+   "contents": {
+    "tool": 1
+   },
+   "note": "Highward sky-skiff (highward/): two-seat ducted-fan flier"
+  },
+  "lift_hull": {
+   "uses": [
+    "couple",
+    "inspect"
+   ],
+   "features": [
+    "light",
+    "cabin_coupling"
+   ],
+   "note": "Highward lift hull (highward/): carries a sky-tram cabin by vacuum-cell buoyancy"
+  },
+  "skytram": {
+   "uses": [
+    "board",
+    "sit",
+    "stand",
+    "hold",
+    "look",
+    "open"
+   ],
+   "features": [
+    "intercom",
+    "brake",
+    "screen",
+    "light",
+    "lift_cells",
+    "hull_coupling"
+   ],
+   "contents": {
+    "tool": 1
+   },
+   "note": "Highward sky-tram cabin (highward/): boards from either side at the dock, seats + standing with poles, screens, intercom, rope brake"
+  },
+  "footbridge": {
+   "uses": [
+    "walk",
+    "hold",
+    "look",
+    "step"
+   ],
+   "features": [
+    "light",
+    "walk_surface"
+   ],
+   "note": "Highward footbridge span (highward/): walk, hold the handrail, look down through the glass floor"
+  },
+  "paper_glider": {
+   "uses": [
+    "hold",
+    "throw"
+   ],
+   "features": [
+    "keel_grip"
+   ],
+   "note": "Ira's paper glider (highward/)"
+  },
+  "invention": {
+   "uses_any": [
+    "turn",
+    "use",
+    "pull",
+    "push",
+    "lift",
+    "carry",
+    "sit",
+    "hold",
+    "open",
+    "play",
+    "light",
+    "drive",
+    "store",
+    "place",
+    "wear",
+    "strike",
+    "pour",
+    "blow",
+    "cut",
+    "grind",
+    "press",
+    "read",
+    "write",
+    "throw",
+    "dig",
+    "heat",
+    "cook"
+   ],
+   "features": [],
+   "era_note": "engine inventions: uses come from the engine's own function; never judged against known objects (owner 11 Dec 12:55)"
+  },
   "_default": {
    "uses_any": [
     "sit",
@@ -557,43 +707,90 @@
     ]
    }
   },
-  "invention": {
-   "uses_any": [
-    "turn",
-    "use",
-    "pull",
-    "push",
-    "lift",
-    "carry",
-    "sit",
-    "hold",
+  "spacecraft_lander": {
+   "uses": [
+    "board",
     "open",
-    "play",
-    "light",
-    "drive",
-    "store",
-    "place",
-    "wear",
-    "strike",
-    "pour",
-    "blow",
-    "cut",
-    "grind",
-    "press",
-    "read",
-    "write",
-    "throw",
-    "dig",
-    "heat",
-    "cook"
+    "look_out",
+    "climb"
    ],
-   "features": [],
-   "era_note": "engine inventions: uses come from the engine's own function; never judged against known objects (owner 11 Dec 12:55)"
+   "features": [
+    "hatch",
+    "window",
+    "light",
+    "radio",
+    "landing_legs",
+    "ladder",
+    "air_supply"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   }
   },
-  "spacecraft_lander": {"uses": ["board", "open", "look_out", "climb"], "features": ["hatch", "window", "light", "radio", "landing_legs", "ladder", "air_supply"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}},
-  "satellite": {"uses": ["send", "receive", "turn"], "features": ["radio", "solar_power", "antenna"]},
-  "vehicle_rover": {"uses": ["sit", "drive", "steer"], "features": ["seat_belt", "radio", "light"], "contents_any": {"drink": ["water"]}},
-  "space_station": {"uses": ["board", "sleep", "eat", "drink", "look_out", "dock", "open"], "features": ["hatch", "window", "light", "radio", "air_supply", "galley", "toilet"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}},
+  "satellite": {
+   "uses": [
+    "send",
+    "receive",
+    "turn"
+   ],
+   "features": [
+    "radio",
+    "solar_power",
+    "antenna"
+   ]
+  },
+  "vehicle_rover": {
+   "uses": [
+    "sit",
+    "drive",
+    "steer"
+   ],
+   "features": [
+    "seat_belt",
+    "radio",
+    "light"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ]
+   }
+  },
+  "space_station": {
+   "uses": [
+    "board",
+    "sleep",
+    "eat",
+    "drink",
+    "look_out",
+    "dock",
+    "open"
+   ],
+   "features": [
+    "hatch",
+    "window",
+    "light",
+    "radio",
+    "air_supply",
+    "galley",
+    "toilet"
+   ],
+   "contents_any": {
+    "drink": [
+     "water"
+    ],
+    "food": [
+     "meal",
+     "food"
+    ]
+   }
+  },
   "spacecraft_crewed": {
    "uses": [
     "board",
@@ -620,6 +817,605 @@
     ]
    },
    "era_note": "crewed launcher/capsule built by Veyra's people (space/rocket.py); judged on working physics, build checks and real-looking materials, never on likeness to real spacecraft"
+  },
+  "sofa": {
+   "uses": [
+    "sit",
+    "lie"
+   ],
+   "contents_any": {
+    "tool": [
+     "cushion",
+     "throw",
+     "blanket"
+    ]
+   }
+  },
+  "wardrobe": {
+   "uses": [
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "shirt",
+     "coat",
+     "jumper",
+     "shoes",
+     "hanger"
+    ]
+   }
+  },
+  "chest": {
+   "uses": [
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "blanket",
+     "cloth",
+     "fleece",
+     "tools"
+    ]
+   }
+  },
+  "washbasin": {
+   "uses": [
+    "wash",
+    "switch"
+   ],
+   "contents_any": {
+    "tool": [
+     "soap",
+     "towel"
+    ]
+   }
+  },
+  "toilet": {
+   "uses": [
+    "sit",
+    "switch",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "toilet paper",
+     "roll"
+    ]
+   }
+  },
+  "washing_machine": {
+   "uses": [
+    "open",
+    "switch",
+    "wash"
+   ],
+   "contents_any": {
+    "tool": [
+     "washing powder",
+     "detergent"
+    ]
+   }
+  },
+  "hammer": {
+   "uses": [
+    "hold",
+    "strike",
+    "pull"
+   ],
+   "contents_any": {
+    "part": [
+     "nail"
+    ]
+   }
+  },
+  "axe": {
+   "uses": [
+    "hold",
+    "chop",
+    "split"
+   ],
+   "contents_any": {
+    "tool": [
+     "whetstone",
+     "sharpening stone"
+    ]
+   }
+  },
+  "saw": {
+   "uses": [
+    "hold",
+    "cut"
+   ],
+   "contents_any": {
+    "tool": [
+     "pencil"
+    ]
+   }
+  },
+  "clock": {
+   "uses": [
+    "read",
+    "wind",
+    "open",
+    "set"
+   ],
+   "contents_any": {
+    "tool": [
+     "key"
+    ]
+   },
+   "features": [
+    "chime"
+   ]
+  },
+  "radio": {
+   "uses": [
+    "switch",
+    "tune",
+    "volume",
+    "listen",
+    "power"
+   ],
+   "contents_any": {
+    "part": [
+     "cord",
+     "plug"
+    ]
+   },
+   "features": [
+    "speaker",
+    "dial_lamp"
+   ]
+  },
+  "phone": {
+   "uses": [
+    "switch",
+    "touch",
+    "watch",
+    "call",
+    "photo",
+    "charge",
+    "volume"
+   ],
+   "contents_any": {
+    "tool": [
+     "charger"
+    ],
+    "part": [
+     "cable"
+    ]
+   },
+   "features": [
+    "screen",
+    "camera",
+    "speaker",
+    "microphone"
+   ]
+  },
+  "laptop": {
+   "uses": [
+    "open",
+    "switch",
+    "type",
+    "touch",
+    "watch",
+    "charge"
+   ],
+   "contents_any": {
+    "tool": [
+     "charger"
+    ],
+    "part": [
+     "cable"
+    ]
+   },
+   "features": [
+    "screen",
+    "keyboard",
+    "touchpad",
+    "camera",
+    "speaker"
+   ]
+  },
+  "console": {
+   "uses": [
+    "switch",
+    "play",
+    "watch",
+    "charge",
+    "video_out",
+    "power"
+   ],
+   "contents_any": {
+    "tool": [
+     "controller"
+    ],
+    "part": [
+     "display cable",
+     "power cord"
+    ]
+   },
+   "features": [
+    "controller",
+    "video_out"
+   ]
+  },
+  "bath_tub": {
+   "uses": [
+    "wash",
+    "switch"
+   ],
+   "contents_any": {
+    "tool": [
+     "towel",
+     "soap"
+    ]
+   }
+  },
+  "shower": {
+   "uses": [
+    "wash",
+    "switch",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "shampoo",
+     "shower gel",
+     "soap"
+    ]
+   }
+  },
+  "counter": {
+   "uses": [
+    "place",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "chopping board",
+     "fruit"
+    ]
+   }
+  },
+  "side_table": {
+   "uses": [
+    "place",
+    "open"
+   ],
+   "contents_any": {
+    "tool": [
+     "books",
+     "book"
+    ]
+   }
+  },
+  "desk": {
+   "uses": [
+    "place",
+    "work"
+   ],
+   "contents_any": {
+    "tool": [
+     "notebook",
+     "pen",
+     "books"
+    ]
+   }
+  },
+  "shelves": {
+   "uses": [
+    "place",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "books",
+     "jars"
+    ]
+   }
+  },
+  "office_chair": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "trestle_table": {
+   "uses": [
+    "place",
+    "eat"
+   ],
+   "contents_any": {
+    "tool": [
+     "cup",
+     "bowl",
+     "trencher",
+     "plate"
+    ]
+   }
+  },
+  "bench": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "cupboard": {
+   "uses": [
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "plate",
+     "mug",
+     "cup"
+    ]
+   }
+  },
+  "filing_cabinet": {
+   "uses": [
+    "open",
+    "store"
+   ]
+  },
+  "meeting_table": {
+   "uses": [
+    "place",
+    "meet"
+   ],
+   "contents": {
+    "drink": 1
+   }
+  },
+  "straw_bed": {
+   "uses": [
+    "lie"
+   ]
+  },
+  "water_jar": {
+   "uses": [
+    "open"
+   ],
+   "contents": {
+    "drink": 1
+   }
+  },
+  "fireplace": {
+   "uses": [
+    "switch",
+    "warm"
+   ]
+  },
+  "range_hearth": {
+   "uses": [
+    "switch",
+    "cook",
+    "open",
+    "warm"
+   ]
+  },
+  "shop_counter": {
+   "uses": [
+    "trade",
+    "place"
+   ]
+  },
+  "loom": {
+   "uses": [
+    "weave"
+   ]
+  },
+  "armchair": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "chest_of_drawers": {
+   "uses": [
+    "open",
+    "store"
+   ]
+  },
+  "coat_stand": {
+   "uses": [
+    "hang"
+   ]
+  },
+  "cradle": {
+   "uses": [
+    "lay_baby",
+    "rock"
+   ]
+  },
+  "bar_stool": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "butter_churn": {
+   "uses": [
+    "churn",
+    "open"
+   ]
+  },
+  "floor_lamp": {
+   "uses": [
+    "switch"
+   ]
+  },
+  "bread_oven": {
+   "uses": [
+    "switch",
+    "open",
+    "bake"
+   ]
+  },
+  "coffee_table": {
+   "uses": [
+    "place"
+   ],
+   "contents_any": {
+    "tool": [
+     "books",
+     "magazine",
+     "mug"
+    ]
+   }
+  },
+  "tv_unit": {
+   "uses": [
+    "place",
+    "open",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "books"
+    ]
+   }
+  },
+  "rug": {
+   "uses": [
+    "walk",
+    "sit"
+   ]
+  },
+  "hide_rug": {
+   "uses": [
+    "walk",
+    "sit"
+   ]
+  },
+  "wall_picture": {
+   "uses": [
+    "look"
+   ]
+  },
+  "wall_mirror": {
+   "uses": [
+    "look"
+   ]
+  },
+  "low_table": {
+   "uses": [
+    "place",
+    "eat"
+   ],
+   "contents_any": {
+    "tool": [
+     "bowl",
+     "cup"
+    ]
+   }
+  },
+  "microwave": {
+   "uses": [
+    "open",
+    "switch",
+    "heat"
+   ],
+   "contents": {
+    "food": 1
+   }
+  },
+  "dishwasher": {
+   "uses": [
+    "open",
+    "switch",
+    "wash",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "plate",
+     "glass",
+     "cutlery"
+    ]
+   }
+  },
+  "laundry_hamper": {
+   "uses": [
+    "open",
+    "store",
+    "carry"
+   ],
+   "contents_any": {
+    "tool": [
+     "clothes",
+     "laundry"
+    ]
+   }
+  },
+  "spinning_wheel": {
+   "uses": [
+    "spin",
+    "press"
+   ],
+   "contents_any": {
+    "tool": [
+     "wool",
+     "yarn"
+    ]
+   }
+  },
+  "oil_lamp": {
+   "uses": [
+    "switch",
+    "carry"
+   ],
+   "contents_any": {
+    "ingredient": [
+     "oil"
+    ]
+   }
+  },
+  "washstand": {
+   "uses": [
+    "wash"
+   ],
+   "contents_any": {
+    "drink": [
+     "ewer",
+     "water"
+    ],
+    "tool": [
+     "soap",
+     "towel"
+    ]
+   }
+  },
+  "bathroom_cabinet": {
+   "uses": [
+    "open",
+    "look",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "toothbrush",
+     "toothpaste"
+    ]
+   }
+  },
+  "kettle": {
+   "uses": [
+    "switch",
+    "pour",
+    "fill",
+    "open",
+    "hold"
+   ]
+  },
+  "toaster": {
+   "uses": [
+    "cook",
+    "switch"
+   ],
+   "contents": {
+    "food": 1
+   }
   }
  },
  "brands": [
@@ -661,6 +1457,45 @@
   "tropicana",
   "volvic",
   "whirlpool",
-  "yamaha"
+  "yamaha",
+  "casio",
+  "nintendo",
+  "playstation",
+  "xbox",
+  "iphone",
+  "ipad",
+  "macbook",
+  "thinkpad",
+  "dell",
+  "lenovo",
+  "asus",
+  "acer",
+  "hp ",
+  "huawei",
+  "xiaomi",
+  "oppo",
+  "vivo",
+  "motorola",
+  "nokia",
+  "blackberry",
+  "qualcomm",
+  "intel",
+  "amd",
+  "nvidia",
+  "stanley",
+  "dewalt",
+  "makita",
+  "black & decker",
+  "fiskars",
+  "gransfors",
+  "husqvarna",
+  "estwing",
+  "rolex",
+  "seiko",
+  "grundig",
+  "telefunken",
+  "marconi",
+  "zenith",
+  "philco"
  ]
 }

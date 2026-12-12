@@ -4,6 +4,10 @@ Read this before starting a new asset type. Add a line whenever you find somethi
 gate that now catches it. One line each, newest at the bottom of its section. Threads: build (invent, vehicles, people),
 realistic assets (props, buildings, materials, water, scatter, qa), household.
 
+## Use and contents (owner rule, 11 Dec, applies to EVERY pipeline)
+- Every item is usable in its OWN real way, worked out per item without being told: a bottle unscrews and pours, a carton opens and pours, fruit peels or is cut, bread is sliced, a pan heats, a drawer slides, a tap turns, a door hinges. Write the verbs and their parts (cap, lid, flap, peel) into the glb's tw extras as use points/moving nodes, and check them (household/use_check.py).
+- Every item comes with what naturally belongs in or with it: a fridge holds drinks and food, a stove has pans and a kettle, a sink has soap and a sponge, a table has plates and cups, era I bowls hold food, a hearth has its tools. Contents are their own usable items (eat, drink, pour), placed in the host's slots (tw contents list), original packaging, never brand names.
+
 ## Colour and surface
 - Crafted wood came out grey-white (sledge, owner 11 Dec). Cause: props/lod.py colour-matched the real scan albedo to the item's own pale preview render. Fix: no concept colour-match for crafted/scan-built items. Gate: qa/colour_gate.py object colour vs real objects (studio shot).
 - Sun-bleach tint (0.40, 0.35, 0.29) was paler than the oak itself. Fix: weathering tints may desaturate but never brighten past the base material. Gate: colour_gate.
@@ -35,6 +39,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Contact clumps must sit at the OUTERMOST touching points (a flat base touches everywhere underneath) and must not form a continuous line (reads as a hedge). The 1 m 'no clump in the lens' rule silently dropped every clump for small things.
 - Contact AO decal: never read the shadow catcher as a touching point (its corners are the lowest vertices): the decal then spans the ground and the framing zooms out to nothing.
 - Small flat things (axes, blades) are photographed from above (55 deg); ground-lying things ~20-35 deg; buildings from eye height 1.65 m with a 35 mm lens and the door open.
+- Indoor items (household): an indoor HDRI backplate + ground patch put a fridge visually on a bed and floors at the wrong scale (the HDRI floor is at infinity). household/room_shot.py builds a real room (scanned floor, plaster/daub walls, skirting, window with portal light, daylight HDRI outside, optional table) so contact, bounce and occlusion are physical; opt-in, prop_shot unchanged. Era I uses ROOM=hut (earth floor, daub desaturated, weak hearth glow): undesaturated clay scans + auto-exposure turned the whole hut orange.
 
 ## Shape and physics
 - Image-to-3D fills gaps and flattens lattices (waist 0.85 vs 0.30): build open structures from parts (invent/craft.py).
@@ -42,6 +47,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Round runners read as steel tube; split boards on edge read as wood.
 - Blender exits 0 on Python errors: check outputs exist and py_compile scripts before a pod run.
 - Removed LOD nodes stay in import lists: guard with ReferenceError (prop_shot UPMASK crash, vehicles20).
+- Sheets laid over a lumpy base (hides on a bracken-filled bed) showed black holes: the base's noise was not in the support heightfield the sheet relaxed over, so lumps poked into the solidified sheet's interior (dark, unlit). Build the support from the SAME noise as the base mesh, + a few mm. Seen first in a flat-colour top-down diag render, not in the beauty shot. (household hide_bed)
+- Hinged doors must be checked swinging, not just closed (household/use_check.py, 10 deg steps, per-part BVH overlap with the static parts): fridge door bins and gasket went through the cabinet side at 10-50 deg. Real fixes: hinge pin on the door's FRONT outer corner, door bins narrower than the opening on both sides, interior fittings start behind the bins' swing, top bin clear of the ceiling.
+- A box liner with reversed normals kept its own front face and sealed the compartment, and the first 'inside visible' test passed because the ray hit that face. Remove faces by normal + position, and require rays to travel INTO the cavity (past the opening plane) to count.
+- Open-ended tubes (a log stool's bark side with no bottom) give no volume to parity voxel tests: close every part's underside so mass, centre of mass and tip-over checks work.
 
 ## Reference photos
 - Commons query decides the bar: 'ox cart'/'bullock cart' give painted spoked modern carts; 'travois' gives sepia snow plates. Check what the refs show before blaming the asset.
@@ -49,6 +58,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Read photo_titles in photo_ref.json BEFORE tuning to stats. 'open sea surface' gave SST anomaly maps and frozen Sea of Azov ice; 'iron age roundhouse' was 9/29 interiors. photo_ref now takes 'a | b' query unions, per-item CLIP negatives ('not') and title negatives ('not_title'); buildings drop interiors/models.
 - Commons repeats one museum shot 3-4 times: dedupe at cosine 0.95; keep only on-topic photos (CLIP vs drawing/map/building/text/people captions).
 - Realness z (CLIP photo vs render prompts) rewards an EMPTY backplate frame (+1..+2.5): never trust realness without the subject-in-frame check.
+- Commons 'wooden dining chair' returned 38 shots of ONE museum Windsor chair (DPLA, many angles; dedupe keeps them): every render incl. the real-scan control ranked 0.00. 'carved wooden bowl' gave ritual/divination bowls, benches, pipes. Use 'a | b | c' unions of plain names (dining chair | wooden chair | kitchen chair) and not_title DPLA/ritual/etc. (household hh1)
+- Real photos of home appliances are bright, tight and front-on (fridge fills the frame, white kitchen): a dim room with the item small read luma z -1.6 and 'less typical'. Household room_shot meters modern rooms to 0.48 and fills 0.72 for tall things against a wall.
 
 ## Pods
 - Pods die at 4 h; their disk goes with them (results needed later must be pushed or rebuilt). Never reuse a pod name or a job name (.jobs-done).
@@ -60,6 +71,27 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Water
 - Open sea: opaque body colour (path tracing can't carry the sun through glass into a volume); far plane below troughs; apply the Ocean modifier at render resolution; HDRI suns are smeared, so add a sharp 0.53 deg sun lamp for glints; capillary ripple bump layer for close water. A finer 40 m grid made it worse.
 - Shore: depth-mixed body (turquoise opaque past ~1.5 m, glass+volume shallower); lacy swash foam; Poly Haven dense_sand reads as pale beach sand (coast_sand_01 grey-brown). Check mid-line code comments: one swallowed the foam link.
+
+## Contents and the one checklist (household, 11 Dec)
+- Problem: items were usable but empty (fridge with nothing in it). Fix: household/contents.py builders (bottle, carton, eggs, cheese, butter, yoghurt, fruit, pan, kettle, soap, sponge, remote, cups, bean jar, plate, glass, cutlery, berries); each is its own node ID_c_<name> with tw {content, kind, uses} and its own moving parts (cap twist, lid hinge/lift/peel). Root tw lists them in `contents`. Prints from labels.py (generic words, made-up barcode). Gate: qa/use_gate.py (tools/pipes/ITEM_CHECKLIST.md).
+- use_gate bug: it took the first node with a `kind` as the root; content nodes carry kind too. Root = kind and not content. Brand check skips words that are a food's own name (an apple is a fruit).
+- Door contents ride on the hinge node and must stay inside the door's swing envelope (fridge: in-door items end before the shelves' FC line). Door bins must be open trays, not solid boxes, or nothing can stand in them.
+- A thick solid glass shell + liquid inside rendered BLACK at max_bounces 8 (light ran out of transmission hops). Fix: drinking glasses as one thin surface, liquid slightly inside; room_shot max/transmission bounces 12. Liquid surfaces must not poke through the container wall.
+- glTF drops hide_render: a tap's water stream showed in every shot. Shots hide *_stream meshes unless USE_STATE=on.
+- room_shot USE_STATE=open must not swing content lids (they keep their own state); open-state views look from the side away from the hinge (VIEW_AZ negative for right-hinged doors).
+- (11 Dec) Hut room shot of the REAL bowl scan (control) was saturation z +3.1 vs real photos: the warm room cast, not the object. room_shot now applies partial camera auto white balance (AWB=0.6, grey world) before camera_post, as a real camera would. The bowl in its hut shot was already realness -0.9 vs control +0.1, the closest any household item has come.
+- (11 Dec, owner previews) Stool top: a dark heartwood disc with a sharp edge read as a HOLE. end_grain now fades heartwood over many rings and weathers the top grey-tan. Bed hides and bark logs read pale/papery in sun: hide targets darker, bark graded like the stool's. Lamp shade stayed dark when on: light nodes carry tw glow [shade meshes] + glow_transmit (linen ~0.3); room_shot USE_STATE=on mixes a translucent BSDF into those materials (the game should do the same).
+- (11 Dec) New: sofa, wardrobe, plank_chest. Gotchas: coplanar overlapping boxes (sofa base under the arms) render as BLACK patches: never let parts share a face plane. Hinge sign: for a door hinged at x=side*W/2 whose slab runs toward the centre, open_deg = +110*side opens outward. use_check: contents with tw hangs=True (garments on a rail, a throw on an arm) must touch their holder at the top (<=12 mm); low containers use look='down' for the inside-visible test. Forged iron straps: metal 0, dark, rough (metal 0.6 read as bright chrome in sun).
+- (11 Dec, hh4) TV passed the photo bar in its room shot: first household pass. Every room shot failed paste: (a) fill light right behind the camera flattened contact shadows (-3% -> 33% with the fill overhead, FILL_Y), (b) the 2k wood_floor_worn read soft beside the subject (focus x1.6-1.8): 4k herringbone_parquet gives x1.1, (c) the "bluer shade" cast went away with (a). Chair room shot paste PASS locally. Household colour gate now judges the home (room) shot, not the studio shot. Ladle lay on its bowl's pole and tipped: baked rest tilt so bowl + handle end touch; lying utensils declare stable_margin_m.
+- (11 Dec) Bathroom: washbasin + toilet (ROOM=bath: tiled floor). Toilet foot must run back to the floor under the cistern (stable margin -0.08 without it). Lids/seats hinged at the back open to about -90 deg (they rest on the cistern). use_check look_at aims the inside-visible test at small cavities.
+
+## paste_gate balance blamed albedo, not light (household + devices, 11 Dec)
+- Problem: neutral grey/white objects (and real Poly Haven scans: hammer, camera, laptop, wooden chair/table/stove/stump in room shots) failed "subject shade is bluer than the scene shade".
+- Cause: the rule compared raw shade chromaticity of the subject with shade on orange oak / soil, so any object less orange than the floor read "bluer".
+- Fix/gate: qa/paste_gate.py now also measures each surface's own lit->shade blue shift (albedo cancels) and flags only when BOTH the raw cast (> PASTE_BLUE_MAX 0.03) and the shift difference (> PASTE_SHIFT_MAX 0.15, after the devices hammer control at +0.13) say the light is colder. All room controls of hh1/hh2 pass the balance part.
+- Also (11 Dec): room_shot writes OUT.png.meta.json {surface: hard}; paste_gate then (a) takes the contact reference beside the base at the same rows (below a small thing on a table is the table edge or floor: radio read -76%), and (b) does not require a broken base line (clean contact is right on tables/polished floors). Hut floor scan now 4k (2k read soft: focus x1.6-4.1 on era I tools).
+- paste_gate size rules (11 Dec, devices shots): subject_frame_h = subject height / frame. Flat things (< 0.12) only fail contact when > 95% black (a shaft's occluded strip is near black; a phone's 1-2 px band is its own edge). Focus limit grows as the subject shrinks: 1.4 x sqrt(0.3 / frame_h), capped at x2.2 (small things are mostly outline).
+- paste_gate focus (11 Dec): 8k vs 2k hut floor did not move a ladle's edge-energy ratio (x3.9): smooth floors have little edge energy even when sharp. Added a contrast-normalised steepness ratio (95th pct Laplacian / region contrast); FIX only when both exceed the size-aware limit. Old soft-floor shots (hh2 controls x2.7-4.4) still fail both; room_shot also uses 8k scans under small subjects (NEAR_RES).
 - (build, 11 Dec) Thin-plank hulls (2 cm) leak through the voxel inside test at size/220 steps: the clinker boat read 1.7 L held and was flipped upside down. Fix: ray-cast columns for thin-shell hulls (fit_vehicle ray_columns). Also never weld end loops of a lofted shell before solidify (non-manifold, mass not counted).
 - (build, 11 Dec) Oars rowing-out make the bbox 6 m wide: photograph and size a boat with oars shipped inboard.
 - (build, 11 Dec) Real scans' tops lose colour under forest skylight too (boulder sat 0.12 vs sides 0.47): judge tops RELATIVE to a real-scan control in the same shot (top_control), with an absolute floor (sat ratio >= 0.2) so grey-white tops still fail.
@@ -287,6 +319,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - penetrate.py: a skinned character = ONE body (modular outfit pieces overlap at seams by design) tested region against region by dominant bone (hand/forearm/upperarm/thigh/calf/head/torso; joint neighbours skipped); separate objects against each other; eyes/teeth (in sockets) and hair skipped. Inside test = 6-ray parity majority, depth > 1 cm, share > 0.3%. Checked both ways before trusting it: a hand moved into the thigh FAILS (38% at 38 mm); quern/pot/fire stones/roundhouse PASS.
 - Blender 4.4+ slotted actions: assigning an action without action_slot plays NOTHING (every frame = rest pose, every motion gate passes silently). Set ad.action_slot = ad.action_suitable_slots[0]. First run on the game cast found: ama Idle_FoldArms_Loop puts hands and forearms 3-4 cm through the other arm and the torso; LayToIdle sinks the body into the ground.
 - Rigged glbs carry a stray Icosphere helper (2 m, centred at origin): figure checks skip meshes < 200 verts or every figure 'sinks 1 m'.
+- (household, 11 Dec) bmesh.ops.solidify on NEW bmesh faces gave ZERO thickness (face normals are zero until
+  bm.normal_update()): two coincident layers, invisible in renders but world_rules/penetrate read the sheet as open
+  and everything under it as "inside". Always bm.normal_update() before solidify. Also for world_rules solids:
+  containers must be HOLLOW with a real wall (lathe outer up + inner down), or contents count as inside them; a cabinet
+  shell and its liner must be ONE mesh reaching the front frame; resting logs/cushions must clear (radii sum), not cross.
 - Worn clothes (wear thread, 11 Dec): penetrate.py only keeps the worst 60 hits, so a garment-vs-bare-body comparison was noise. PEN_ALL=1 adds 'hits_all' (every hit). Wear run.sh runs the BARE body once, then blames a garment only for hits it ADDS (same clip + region pair), pair hits always count, and rest/stable fail only when the garment makes them worse. A limb pressed on a clothed limb or the ground sinks into the cloth stack the gate counts as solid: added self/ground hits no deeper than 1 cm + 2 x (ease + layer gaps + shell + fur pile), capped 4 cm (+fur), are soft contact. Footwear: the worn figure must stand on its soles; lift = max(declared sole+heel, how far worn soles reach below bare skin in Idle) -> tw.lift_m (game raises the root), else every shoe 'sinks' 2-3 cm.
 
 ### Real-world rules on crafted vehicles/structures (highward, 11 Dec)
@@ -308,6 +345,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: crops aimed at random surface points; the crop camera kept Blender's 0.1 m clip_start, so a camera 5 cm from a small part cut into it and showed unlit insides.
 - Fix: spec photo.materials (asm/matkind.py: class -> query + control scan), assembly BOM bbox_rel, asm/crop_targets.py -> crops.py CROP_TARGETS aims crops at each class's biggest part (from above the ground, never its standing face), photo_ref judges each class against its own query and control; clip_start = 5% of the camera distance.
 - Gate: invent/run.sh material crop verdict collects crops_<id>__<class> entries. Any close-up renderer: set clip_start from the camera distance.
+- (household, 11 Dec) Moving parts must be checked at EVERY in-between pose, like animation clips at 60 fps: use_check
+  now sweeps hinges/slides in steps of <= 2 deg and <= 1 cm at the far edge (was 10 deg). It found two misses the
+  coarse sweep skipped: the fridge door's inner panel grazing the cavity's bevelled front edge in the first degrees, and
+  a dishwasher button fixed to the cabinet where the door swings (controls on a moving door must ride ON the door).
 
 ## Thin bare copper wire reads pale (minds, 11 Dec)
 - Problem: hook-up wires (r <= 1 mm) rendered pinkish-white at any distance.
@@ -424,3 +465,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   Use Blender 4.5 for vehicles: 5.3 gave false wheel failures and a material error on this code.
 - (wear, 12 Dec) Shoe soles made by extruding the upper's down-facing voxel faces looked crumpled and torn (stepped voxel rim, smoothing can't fix it). Fix: build the OUTSOLE as its own clean part: footprint = 2D convex hull of the shoe's lowest 2 cm per foot, Chaikin-rounded, offset by a welt; extrude to sole + heel, toe spring, bevel, cube UVs, weights by nearest upper vertex, joined to the upper (wear make.py add_outsole, sole.mode 'outsole'). Use the real-foot 'skin' last for trainers too (the convex hull last was a blob).
 - (shortcuts thread, 12 Dec, from Duet's sound-tests fix) qa/photo_ref.py had the same silent-skip trap as the sound refs: fetch() cached whatever Commons answered (429/HTML pages) as .jpg, every later run then failed on it inside `except Exception: pass`, and NO_REFS looked like "no photos exist". Fix: validate the bytes as an image before caching, ignore bad cached files (REFCACHE_BAD), print FETCH_SKIP counts with the error type, report fetch_failed in NO_REFS, and subjects may set need_title (title must name the thing). Rule for every fetcher: count and log skips.
+- (household, 12 Dec) flat_mat colours are LINEAR albedo: values picked like sRGB swatches (0.55 tan, 0.52 crust) are
+  far too bright (glb_audit albedo). Real cloth book covers, crust, fired clay, birch sit at linear 0.1-0.3; only
+  genuinely white things (cotton, enamel, cream, white paint) go above, and their names say so. Black glass-ceramic is
+  linear ~0.02, not 0.001 (read as a failed bake).

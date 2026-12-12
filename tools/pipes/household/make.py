@@ -1,0 +1,2313 @@
+# Household items, every era, built from parts with REAL scanned materials (Poly Haven CC0 textures, real size from
+# the API) and measured proportions. Not image-to-3D: image-to-3D props read as renders (LESSONS.md). Each item is
+# USABLE: moving parts sit on their own hinge/slide nodes and use points are empties, all with glTF extras 'tw'.
+#   blender -b -P make.py -- RECIPE ID OUT_DIR [SEED] [CACHE]
+# Output: OUT/ID_bl.glb (Blender-readable, uncompressed), OUT/ID_make.json
+# Node layout (game + qa read it):
+#   root empty  ID                     tw {"kind":"household","era":..,"type":..,"uses":[..],"size_m":..}
+#   static mesh ID_<part>_LOD0/1/2     (children of root)
+#   moving node ID_<part>              tw {"use":"open","joint":"hinge"|"slide","axis":[..],"closed":0,"open":..}
+#                                      children ID_<part>_LOD0/1/2 (origin of the node = hinge line / slide start)
+#   use point   use_<name>             tw {"use":"sit"|"lie"|"pour"|"switch"|"open"|"cook"|"wash"|"hold",...}
+#   light       ID_light_*             tw {"use":"light","on_by":"<switch use point>","lumen":..,"kelvin":..}
+# Recipes (see household.json): log_stool, carved_bowl, hide_bed, dining_chair, fridge, table_lamp
+import bpy, bmesh, sys, os, json, math, random, urllib.request
+import numpy as np
+from mathutils import Vector, Matrix, Euler, noise
+A = sys.argv[sys.argv.index('--') + 1:]; RECIPE, ID, OUT = A[0], A[1], A[2]; SEED = int(A[3]) if len(A) > 3 else 1
+CACHE = A[4] if len(A) > 4 else '/tmp/scan_cache'; rnd = random.Random(SEED); os.makedirs(OUT, exist_ok=True)
+UA = {'User-Agent': 'tidewright-pipeline'}
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
+info = {'recipe': RECIPE, 'seed': SEED, 'sources': [], 'parts': []}
+
+def api(path):
+  return json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/' + path, headers=UA), timeout=60).read())
+def get(u, p):
+  if not os.path.exists(p):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300).read())
+  return p
+
+# ---------------------------------------------------------------- materials
+def _img_mat(name):
+  m = bpy.data.materials.new(name); m.use_nodes = True; return m, m.node_tree, m.node_tree.nodes['Principled BSDF']
+def scan_mat(name, asset, res='2k', rough_min=0.45, tint=None, sat=None, rough_mul=1.0, spec=0.3, mottle=0.0, gain=1.0, target=None):
+  """material from a Poly Haven scanned texture set. m['tile'] = real width of one texture tile in metres (from the API),
+  so UVs made in metres / tile show the material at its photographed scale."""
+  if os.environ.get('SCAN_OFFLINE') == '1':   # CPU smoke/preview only (no Poly Haven): stand-in, marked so it never ships
+    return offline_mat(name, asset, spec=spec, tint=tint, target=target)
+  f = api('files/' + asset); dims = api('info/' + asset).get('dimensions') or [2000, 2000]
+  m, nt, bs = _img_mat(name); m['tile'] = float(dims[0]) / 1000.0; info['sources'].append(asset)
+  for key, sock in (('Diffuse', 'Base Color'), ('Rough', 'Roughness'), ('nor_gl', 'Normal')):
+    if key not in f: continue
+    r_ = res if res in f[key] else sorted(f[key])[0]
+    p = get(f[key][r_]['jpg']['url'] if 'jpg' in f[key][r_] else f[key][r_]['png']['url'], os.path.join(CACHE, asset, '%s_%s.jpg' % (key, r_)))
+    t = nt.nodes.new('ShaderNodeTexImage'); im = bpy.data.images.load(p); t.image = im
+    if key == 'Diffuse':
+      if tint is not None or sat is not None or mottle or gain != 1.0 or target is not None:   # graded in pixels (survives glTF export)
+        im = im.copy(); im.name = name + '_d'; W_, H_ = im.size; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
+        l_ = (px[:, :3] @ np.array([0.2126, 0.7152, 0.0722], np.float32))[:, None]
+        if sat is not None: px[:, :3] = l_ + (px[:, :3] - l_) * sat
+        if tint is not None: px[:, :3] *= np.array(tint, np.float32)
+        px[:, :3] *= gain   # gain > 1 only for materials whose scan is a darker finish than the real thing (tanned hide vs dyed leather)
+        if mottle:   # low-frequency blotches (hides, worn surfaces), tileable: random grid upsampled with wrap
+          g_ = np.random.default_rng(SEED + len(name)).uniform(-1, 1, (8, 8)).astype(np.float32)
+          yy, xx = np.mgrid[0:H_, 0:W_].astype(np.float32); fy, fx = yy / H_ * 8, xx / W_ * 8; y0, x0 = fy.astype(int) % 8, fx.astype(int) % 8
+          ty, tx = fy - np.floor(fy), fx - np.floor(fx); ty, tx = ty * ty * (3 - 2 * ty), tx * tx * (3 - 2 * tx)
+          n_ = (g_[y0, x0] * (1 - tx) + g_[y0, (x0 + 1) % 8] * tx) * (1 - ty) + (g_[(y0 + 1) % 8, x0] * (1 - tx) + g_[(y0 + 1) % 8, (x0 + 1) % 8] * tx) * ty
+          px[:, :3] *= (1 + mottle * n_.reshape(-1, 1))
+        if target is not None:   # mean colour of the real thing (display values), texture variation kept
+          px[:, :3] *= np.array(target, np.float32) / np.maximum(px[:, :3].mean(0), 1e-3)
+        px[:, :3] = np.clip(px[:, :3], 0, 1); im.pixels[:] = px.ravel(); im.pack(); t.image = im
+      nt.links.new(t.outputs[0], bs.inputs['Base Color'])
+    elif key == 'Rough':
+      im.colorspace_settings.name = 'Non-Color'
+      im2 = im.copy(); im2.name = name + '_r'; px = np.array(im2.pixels[:], np.float32).reshape(-1, 4)
+      px[:, :3] = np.clip(px[:, :3] * rough_mul, rough_min, 1); im2.pixels[:] = px.ravel(); im2.pack(); t.image = im2
+      t.image.colorspace_settings.name = 'Non-Color'; nt.links.new(t.outputs[0], bs.inputs['Roughness'])
+    else:
+      im.colorspace_settings.name = 'Non-Color'; nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
+  bs.inputs['Specular IOR Level'].default_value = spec
+  return m
+def micro_images(rgb, rough, n=256, seed=0, amp=0.03, ramp=0.12, bump=1.0):
+  """real finishes are never one flat value: low-frequency tone drift, fine speckle, roughness variation (handled
+  areas glossier), and an orange-peel / grain normal. Tileable (wrap). Returns rgba, rough image, normal."""
+  g = np.random.default_rng(seed)
+  def wrapnoise(k):   # tileable smooth noise: random k x k grid, cubic-ish upsample with wrap
+    c = g.normal(0, 1, (k, k)).astype(np.float32); y, x = np.mgrid[0:n, 0:n].astype(np.float32) * k / n; y0, x0 = y.astype(int), x.astype(int)
+    ty, tx = y - y0, x - x0; ty, tx = ty * ty * (3 - 2 * ty), tx * tx * (3 - 2 * tx)
+    return (c[y0 % k, x0 % k] * (1 - tx) + c[y0 % k, (x0 + 1) % k] * tx) * (1 - ty) + (c[(y0 + 1) % k, x0 % k] * (1 - tx) + c[(y0 + 1) % k, (x0 + 1) % k] * tx) * ty
+  lo_, mid, fine = wrapnoise(4), wrapnoise(24), g.normal(0, 1, (n, n)).astype(np.float32)
+  col = np.array(rgb, np.float32)[None, None, :] * (1 + amp * lo_[..., None] + amp * 0.4 * mid[..., None] + amp * 0.25 * fine[..., None])
+  col = np.clip(col, 0, 1); col = np.where(col <= 0.0031308, 12.92 * col, 1.055 * col ** (1 / 2.4) - 0.055)   # flat_mat colours are LINEAR; the image is read as sRGB
+  rgba = np.dstack([col.astype(np.float32), np.ones((n, n), np.float32)])
+  r = np.clip(rough * (1 + ramp * lo_ + ramp * 0.5 * mid), 0.02, 1).astype(np.float32)
+  return rgba, r, height_to_normal(mid * 0.15 + fine * 0.05, bump).astype(np.float32)
+def flat_mat(name, rgb, rough=0.5, metal=0.0, spec=0.5, emit=None, alpha=None, transmission=0.0, micro=None, bump=1.0):
+  # micro (default on for opaque, non-emissive finishes): baked variation, see micro_images (hh3: flat-value
+  # appliances read as renders, realness z -5.8)
+  if micro is None: micro = os.environ.get('MICRO', '1') == '1' and not emit and not transmission and alpha is None
+  if micro:
+    rgba, r_, n_ = micro_images(rgb, rough, seed=SEED + sum(map(ord, name)), amp=0.035 if metal else 0.03, ramp=0.15, bump=bump)
+    m = image_mat(name, rgba, r_, metal=metal, spec=spec, nrm=n_); m['tile'] = 0.3; return m
+  m, nt, bs = _img_mat(name); m['tile'] = 1.0
+  bs.inputs['Base Color'].default_value = (*rgb, 1); bs.inputs['Roughness'].default_value = rough; bs.inputs['Metallic'].default_value = metal
+  bs.inputs['Specular IOR Level'].default_value = spec
+  if emit: bs.inputs['Emission Color'].default_value = (*emit[0], 1); bs.inputs['Emission Strength'].default_value = emit[1]
+  if transmission: bs.inputs['Transmission Weight'].default_value = transmission
+  if alpha is not None: bs.inputs['Alpha'].default_value = alpha; m.blend_method = 'BLEND' if hasattr(m, 'blend_method') else None
+  return m
+def image_mat(name, rgba, rough=0.5, metal=0.0, spec=0.5, nrm=None):
+  """material from numpy images made here (H,W,4 floats): baked so the look survives glTF export"""
+  m, nt, bs = _img_mat(name); m['tile'] = 1.0
+  def img(a, nm_, data):
+    h, w = a.shape[:2]; im = bpy.data.images.new(nm_, w, h, alpha=True); im.pixels.foreach_set(np.ascontiguousarray(a[::-1]).ravel().astype(np.float32)); im.pack()
+    if data: im.colorspace_settings.name = 'Non-Color'
+    t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; return t
+  nt.links.new(img(rgba, name + '_d', False).outputs[0], bs.inputs['Base Color'])
+  if isinstance(rough, np.ndarray):
+    r = np.dstack([rough] * 3 + [np.ones_like(rough)]); nt.links.new(img(r, name + '_r', True).outputs[0], bs.inputs['Roughness'])
+  else: bs.inputs['Roughness'].default_value = rough
+  if nrm is not None:
+    t = img(nrm, name + '_n', True); nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
+  bs.inputs['Metallic'].default_value = metal; bs.inputs['Specular IOR Level'].default_value = spec
+  return m
+def brushed_mat(name, base=(0.72, 0.72, 0.71), n=1024):
+  """brushed stainless: fine streaks along U in colour and roughness (baked, survives export), metallic"""
+  g = np.random.default_rng(SEED + len(name)).normal(0, 1, (n, n)).astype(np.float32)
+  k = 48; c = np.cumsum(np.pad(g, ((0, 0), (k, 0)), mode='wrap'), 1); st = (c[:, k:] - c[:, :-k]) / math.sqrt(k)   # streaks along U
+  st = (st - st.mean()) / (st.std() + 1e-6)
+  rgba = np.dstack([np.clip(np.array(base, np.float32)[None, None, :] * (1 + 0.04 * st[..., None]), 0, 1), np.ones((n, n), np.float32)])
+  r = np.clip(0.38 + 0.06 * st, 0.25, 0.55).astype(np.float32)
+  m = image_mat(name, rgba, r, metal=1.0, spec=0.5); m['tile'] = 0.25; return m
+def offline_mat(name, asset, spec=0.3, tint=None, target=None):
+  """SCAN_OFFLINE=1 stand-in for a Poly Haven scan (machines that can't reach it): a procedural look-alike by kind
+  (wood grain, leather, cloth, stone, bark). Geometry/use/world checks are unaffected; renders are previews only and
+  info['offline'] lists every stand-in so a results reader knows the materials are not the real scans."""
+  info.setdefault('offline', []).append(asset); a = asset.lower(); n = 512; g = np.random.default_rng(SEED + sum(map(ord, asset)))
+  yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
+  def smooth(k, amp):
+    c = g.normal(0, 1, (k, k)).astype(np.float32); y0, x0 = (yy * k).astype(int), (xx * k).astype(int); ty, tx = yy * k - y0, xx * k - x0
+    return amp * ((c[y0 % k, x0 % k] * (1 - tx) + c[y0 % k, (x0 + 1) % k] * tx) * (1 - ty) + (c[(y0 + 1) % k, x0 % k] * (1 - tx) + c[(y0 + 1) % k, (x0 + 1) % k] * tx) * ty)
+  if any(w in a for w in ('wood', 'oak', 'veneer', 'beech', 'walnut', 'pine', 'plank')):
+    base = (0.26, 0.15, 0.08) if 'walnut' in a else ((0.45, 0.30, 0.17) if 'oak' in a else (0.52, 0.38, 0.24))
+    ph = 2 * math.pi * (xx * 38 + smooth(6, 1.2) + smooth(24, 0.15)); late = np.clip(np.sin(ph), 0, 1) ** 3
+    col = np.array(base, np.float32) * (1 - 0.28 * late[..., None]) * (1 + smooth(4, 0.08)[..., None] + 0.03 * g.normal(0, 1, (n, n))[..., None]); rough, h = 0.55, -late
+  elif any(w in a for w in ('leather', 'hide')):
+    col = np.array((0.30, 0.18, 0.10), np.float32) * (1 + smooth(8, 0.12)[..., None] + smooth(64, 0.05)[..., None]); rough, h = 0.6, smooth(96, 1.0)
+  elif 'bark' in a:
+    col = np.array((0.16, 0.12, 0.09), np.float32) * (1 + smooth(5, 0.15)[..., None]); rough = 0.85; h = np.abs(np.sin(2 * math.pi * (xx * 14 + smooth(4, 0.6))))
+  elif any(w in a for w in ('linen', 'cloth', 'wool', 'fabric', 'terry', 'cotton', 'knit', 'teddy', 'boucle', 'pique')):
+    wv = 0.5 + 0.25 * (np.sin(2 * math.pi * xx * 160) + np.sin(2 * math.pi * yy * 160)); col = np.array((0.62, 0.58, 0.52), np.float32) * (0.9 + 0.1 * wv[..., None]) * (1 + smooth(6, 0.05)[..., None]); rough, h = 0.85, wv
+  else:   # stone, plaster, clay and anything unknown
+    col = np.array((0.55, 0.52, 0.48), np.float32) * (1 + smooth(6, 0.08)[..., None] + 0.04 * g.normal(0, 1, (n, n))[..., None]); rough, h = 0.8, smooth(48, 1.0)
+  if tint is not None: col = col * np.array(tint, np.float32)
+  if target is not None: col = col * np.array(target, np.float32) / np.maximum(col.reshape(-1, 3).mean(0), 1e-3)
+  col = np.clip(col, 0, 1); col = np.where(col <= 0.0031308, 12.92 * col, 1.055 * col ** (1 / 2.4) - 0.055)
+  m = image_mat(name, np.dstack([col, np.ones((n, n), np.float32)]).astype(np.float32), np.full((n, n), rough, np.float32), spec=spec, nrm=height_to_normal(h, 1.5).astype(np.float32))
+  m['tile'] = 0.5; info['sources'].append('offline:' + asset); return m
+def height_to_normal(h, strength):
+  gy, gx = np.gradient(h); n = np.dstack([-gx * strength, gy * strength, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
+  return np.dstack([n * 0.5 + 0.5, np.ones_like(h)])
+
+# ---------------------------------------------------------------- geometry
+def uv_project(bm, tile, grain=None, off=None, rot=0.0):
+  """box projection in metres / tile. grain = index of the axis the texture's V follows (wood grain), else dominant-normal box."""
+  uvl = bm.loops.layers.uv.verify(); off = off or (rnd.random(), rnd.random()); c_, s_ = math.cos(rot), math.sin(rot)
+  for f in bm.faces:
+    n = f.normal; a = max(range(3), key=lambda i: abs(n[i]))
+    if grain is None: ax = [i for i in range(3) if i != a]
+    else:
+      others = [i for i in range(3) if i != grain]; ax = [max(others, key=lambda i: 1 - abs(n[i])), grain]
+    for l in f.loops:
+      u, v = l.vert.co[ax[0]] / tile, l.vert.co[ax[1]] / tile
+      l[uvl].uv = (u * c_ - v * s_ + off[0], u * s_ + v * c_ + off[1])
+def mesh_obj(name, bm, mat, parent=None, smooth=True, uv=True, grain=None, mats=None):
+  bm.normal_update()
+  if uv: uv_project(bm, mat.get('tile', 1.0) if mat else 1.0, grain)
+  me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+  for m_ in (mats or [mat]): me.materials.append(m_)
+  for p in me.polygons: p.use_smooth = smooth
+  if parent: o.parent = parent
+  return o
+def bm_box(sx, sy, sz, c=(0, 0, 0), bevel=0.0, seg=2):
+  bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+  for v in bm.verts: v.co = Vector((v.co.x * sx, v.co.y * sy, v.co.z * sz)) + Vector(c)
+  if bevel > 0: bmesh.ops.bevel(bm, geom=bm.edges[:] + bm.verts[:], offset=bevel, segments=seg, profile=0.5, affect='EDGES', clamp_overlap=True)
+  return bm
+def bm_merge(dst, src):
+  me = bpy.data.meshes.new('tmp'); src.to_mesh(me); src.free(); dst.from_mesh(me); bpy.data.meshes.remove(me); return dst
+def bm_taper_leg(p0, p1, w0, w1, bevel=0.003, round_=False, seg=12):
+  """square (or round) leg from p0 (w0 wide) to p1 (w1 wide)"""
+  bm = bmesh.new(); d = Vector(p1) - Vector(p0); L = d.length; q = d.to_track_quat('Z', 'Y')
+  if round_:
+    rows = [[bm.verts.new(Vector(p0) + q @ Vector((math.cos(2 * math.pi * k / seg) * w / 2, math.sin(2 * math.pi * k / seg) * w / 2, z))) for k in range(seg)] for z, w in ((0, w0), (L, w1))]
+    for k in range(seg): bm.faces.new((rows[0][k], rows[0][(k + 1) % seg], rows[1][(k + 1) % seg], rows[1][k]))
+    bm.faces.new(rows[1]); bm.faces.new(rows[0][::-1])
+  else:
+    rows = [[bm.verts.new(Vector(p0) + q @ Vector((sx * w / 2, sy * w / 2, z))) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z, w in ((0, w0), (L, w1))]
+    for k in range(4): bm.faces.new((rows[0][k], rows[0][(k + 1) % 4], rows[1][(k + 1) % 4], rows[1][k]))
+    bm.faces.new(rows[1]); bm.faces.new(rows[0][::-1])
+    if bevel > 0: bmesh.ops.bevel(bm, geom=bm.edges[:] + bm.verts[:], offset=bevel, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
+  return bm
+def bm_tube(pts, r, seg=16, caps=True):
+  """one continuous tube swept along a polyline (frames carried along the path): no gaps or beads at the joints"""
+  bm = bmesh.new(); rows = []; prev_n = None
+  for i, p in enumerate(pts):
+    t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+    if prev_n is None: prev_n = t.orthogonal().normalized()
+    n = (prev_n - t * prev_n.dot(t)).normalized(); b = t.cross(n); prev_n = n
+    rows.append([bm.verts.new(p + (n * math.cos(2 * math.pi * k / seg) + b * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)])
+  for j in range(len(rows) - 1):
+    for k in range(seg): bm.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+  if caps: bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+  return bm
+def bm_lathe(prof, seg=64, rfun=None, closed_top=False):
+  """surface of revolution through profile [(r, z), ...] (outer surface bottom->top, then inner back down if given).
+  rfun(theta, z, r) -> r' lets hand-made things be uneven."""
+  bm = bmesh.new(); rows = []
+  for r, z in prof:
+    row = []
+    for k in range(seg):
+      t = 2 * math.pi * k / seg; rr = rfun(t, z, r) if rfun else r
+      row.append(bm.verts.new((math.cos(t) * rr, math.sin(t) * rr, z)))
+    rows.append(row)
+  for j in range(len(rows) - 1):
+    for k in range(seg):
+      a, b = rows[j], rows[j + 1]
+      if prof[j][0] < 1e-5 and prof[j + 1][0] < 1e-5: continue
+      bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+  bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
+  return bm
+def empty(name, loc=(0, 0, 0), parent=None, tw=None):
+  e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.location = loc
+  if parent: e.parent = parent
+  if tw is not None: e['tw'] = json.dumps(tw)
+  return e
+
+ROOT = empty(ID); USES = []; META = {}
+def use_point(name, loc, use, **kw):
+  d = {'use': use}; d.update(kw); USES.append(dict(name='use_' + name, **d)); return empty('use_' + name, loc, ROOT, d)
+
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'contents.py')).read())   # CONTENTS + c_* builders
+
+# ---------------------------------------------------------------- procedural textures that have no scan
+def end_grain(n=1024, rings=38, heart=(0.50, 0.36, 0.24), sap=(0.66, 0.55, 0.40), bark=(0.20, 0.15, 0.11), bark_w=0.05, checks=5, grey=0.42):   # owner preview 11 Dec: a dark sharp heartwood read as a HOLE in the stool top; sat-on tops weather grey-tan
+  """sawn/chopped end of a log: growth rings (eccentric, wobbly), heartwood/sapwood, radial drying checks, bark rim,
+  weathered grey. Returns rgba, roughness, normal."""
+  y, x = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]; cx, cy = rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12)
+  ang = np.arctan2(y - cy, x - cx); r = np.hypot(x - cx, y - cy)
+  wob = sum(rnd.uniform(0.01, 0.03) * np.sin(k * ang + rnd.uniform(0, 6.28)) for k in (2, 3, 5, 7))
+  rr = r * (1 + wob); edge = np.hypot(x, y) * (1 + 0.02 * np.sin(5 * np.arctan2(y, x) + 1))
+  g = np.cumsum(np.array([rnd.uniform(0.6, 1.4) for _ in range(rings)])); g = g / g[-1] * (1 - bark_w)
+  ph = np.interp(rr, np.concatenate([[0], g]), np.arange(rings + 1))
+  late = np.clip((np.mod(ph, 1.0) - 0.72) / 0.28, 0, 1) ** 1.5      # dark latewood at the end of each year
+  hw = np.clip((0.5 - rr) / 0.3, 0, 1) ** 1.5   # heartwood fades out over many rings, no sharp edge
+  base = np.array(sap) * (1 - hw[..., None]) + np.array(heart) * hw[..., None]
+  col = base * (1 - 0.32 * late[..., None])
+  fine = np.random.default_rng(SEED).normal(0, 1, (n, n)); fine = (fine + np.roll(fine, 1, 0) + np.roll(fine, 1, 1)) / 3
+  col *= (1 + 0.05 * fine[..., None])
+  # radial checks: thin dark wedges from the rim inward
+  ck = np.zeros_like(r)
+  for _ in range(checks):
+    a0 = rnd.uniform(-math.pi, math.pi); depth = rnd.uniform(0.25, 0.7); w = rnd.uniform(0.004, 0.012)
+    da = np.angle(np.exp(1j * (ang - a0))); wedge = np.abs(da) * r < w * (rr - (1 - depth)) / depth
+    ck = np.maximum(ck, (wedge & (rr > 1 - depth)).astype(np.float32))
+  col *= (1 - 0.75 * ck[..., None])
+  # weathering: grey toward the rim (end grain greys fastest at the sapwood)
+  l_ = col @ np.array([0.2126, 0.7152, 0.0722]); gw = grey * np.clip(rr / (1 - bark_w), 0, 1)[..., None]
+  col = col * (1 - gw) + (l_[..., None] * np.array([1.0, 0.97, 0.92]) * 0.9) * gw
+  barkm = edge > (1 - bark_w); col[barkm] = np.array(bark) * (1 + 0.15 * fine[barkm][:, None])
+  h = -0.6 * late - 3.0 * ck + 0.4 * fine * 0.3
+  rough = np.clip(0.75 + 0.1 * late + 0.1 * ck, 0.45, 1).astype(np.float32)
+  rgba = np.dstack([np.clip(col, 0, 1), np.ones_like(r)]).astype(np.float32)
+  return rgba, rough, height_to_normal(h, 2.0).astype(np.float32)
+
+# ---------------------------------------------------------------- recipes
+def finish_static(objs):
+  for o in objs:
+    if o.parent is None: o.parent = ROOT
+  return objs
+
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'modern.py')).read())   # MODERN_RECIPES: the later-era appliance family
+
+if RECIPE in MODERN_RECIPES:
+  MODERN_RECIPES[RECIPE]()
+
+elif RECIPE == 'log_stool':
+  # era I seat: a log section cut with a stone axe (chopped, faceted top, not sawn), bark left on, drying checks.
+  # Proportions: seat height 0.40-0.45 m, 0.32-0.40 m across (people sat on rounds of trunk everywhere wood grew).
+  R = rnd.uniform(0.165, 0.19); H = rnd.uniform(0.40, 0.44); seg = 72; nz = 14
+  bark = scan_mat('bark', os.environ.get('BARK', 'bark_brown_01'), '2k', rough_min=0.6, sat=0.55, tint=(0.94, 0.94, 0.96))   # hh1: bark centre saturation z +4.3 vs real stump seats (grey-brown)
+  eg_rgba, eg_r, eg_n = end_grain(); top = image_mat('end_grain', eg_rgba, eg_r, spec=0.25, nrm=eg_n); top['tile'] = 2 * R * 1.04
+  ov = rnd.uniform(0.93, 1.0); ph = [rnd.uniform(0, 6.28) for _ in range(6)]
+  def rad(t, z):   # oval, lumpy trunk with a little root flare at the base
+    return R * (1 + 0.035 * math.sin(3 * t + ph[0]) + 0.02 * math.sin(5 * t + ph[1]) + 0.06 * max(0, 1 - z / 0.08) ** 2) * (ov if abs(math.sin(t)) > 0.5 else 1)
+  # chopped top: a few planar axe facets, each tilted a little; top z(x,y) = min over facets (cut from above)
+  facets = [(Vector((rnd.uniform(-0.6, 0.6) * R, rnd.uniform(-0.6, 0.6) * R, H)), Vector((rnd.uniform(-0.09, 0.09), rnd.uniform(-0.09, 0.09), 1)).normalized()) for _ in range(5)]
+  def ztop(x, y):
+    zs = [p.z - (n.x * (x - p.x) + n.y * (y - p.y)) / n.z for p, n in facets]; return min(min(zs), H + 0.01)
+  bm = bmesh.new(); rows = []
+  for j in range(nz + 1):
+    row = []
+    for k in range(seg):
+      t = 2 * math.pi * k / seg; z0 = j / nz; rr_ = rad(t, z0 * H); x, y = math.cos(t) * rr_, math.sin(t) * rr_
+      z = z0 * ztop(x, y); row.append(bm.verts.new((x, y, z)))
+    rows.append(row)
+  for j in range(nz):
+    for k in range(seg): bm.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+  bm.faces.new(rows[0][::-1])   # the sawn-off underside: closed, so volume/mass/stability can be measured
+  # bark sides: cylindrical UV in metres (bark furrows run up the trunk)
+  uvl = bm.loops.layers.uv.verify(); tile = bark['tile']; C = 2 * math.pi * R
+  for f in bm.faces:
+    ks = [int(round(math.atan2(l.vert.co.y, l.vert.co.x) / (2 * math.pi) * seg)) % seg for l in f.loops]
+    wrap = max(ks) - min(ks) > seg / 2
+    for l, k in zip(f.loops, ks):
+      kk = k + seg if wrap and k < seg / 2 else k
+      l[uvl].uv = (kk / seg * C / tile, l.vert.co.z / tile)
+  me = bpy.data.meshes.new('stool_bark'); bm.to_mesh(me); bm.free(); side = bpy.data.objects.new(ID + '_bark', me); sc.collection.objects.link(side); me.materials.append(bark)
+  for p in me.polygons: p.use_smooth = True
+  # top: radial grid following the facets
+  bm = bmesh.new(); NR = 24; cen = bm.verts.new((0, 0, ztop(0, 0))); rws = []
+  for j in range(1, NR + 1):
+    row = []
+    for k in range(seg):
+      t = 2 * math.pi * k / seg; rr_ = rad(t, H) * j / NR; x, y = math.cos(t) * rr_, math.sin(t) * rr_; row.append(bm.verts.new((x, y, ztop(x, y))))
+    rws.append(row)
+  for k in range(seg): bm.faces.new((cen, rws[0][k], rws[0][(k + 1) % seg]))
+  for j in range(NR - 1):
+    for k in range(seg): bm.faces.new((rws[j][k], rws[j + 1][k], rws[j + 1][(k + 1) % seg], rws[j][(k + 1) % seg]))
+  uvl = bm.loops.layers.uv.verify(); s_ = top['tile']
+  for f in bm.faces:
+    for l in f.loops: l[uvl].uv = (0.5 + l.vert.co.x / s_, 0.5 + l.vert.co.y / s_)
+  me = bpy.data.meshes.new('stool_top'); bm.to_mesh(me); bm.free(); to = bpy.data.objects.new(ID + '_top', me); sc.collection.objects.link(to); me.materials.append(top)
+  for p in me.polygons: p.use_smooth = False   # axe facets stay crisp
+  finish_static([side, to]); info['parts'] += ['bark', 'top']
+  use_point('sit', (0, 0, H), 'sit', seat_h=round(H, 3), facing=None, radius=0.3)
+  META.update(era='I', type='stool', mass_kg=round(math.pi * R * R * H * 650, 1))
+
+elif RECIPE == 'carved_bowl':
+  # era I/II bowl adzed and scraped from a half log: thick, slightly oval, grain across, gouge facets inside, flat foot.
+  Dm = rnd.uniform(0.24, 0.30); Hh = Dm * rnd.uniform(0.40, 0.45); wall = 0.009; foot = Dm * 0.36; ov = rnd.uniform(0.9, 0.97)   # hh1: held share 0.28 < 0.3 (too shallow for a food bowl), so deeper
+  wood = scan_mat('wood', os.environ.get('WOOD', 'fine_grained_wood'), '2k', rough_min=0.5, sat=0.9, tint=(0.82, 0.78, 0.74))
+  ph = [rnd.uniform(0, 6.28) for _ in range(4)]
+  def rf(t, z, r):
+    return r * (1 + 0.025 * math.sin(2 * t + ph[0]) + 0.012 * math.sin(3 * t + ph[1])) * (ov if True else 1) ** abs(math.sin(t))
+  N = 18; R = Dm / 2
+  outer = [(foot / 2 * 0.98, 0.0)] + [(foot / 2 + (R - foot / 2) * math.sin(math.pi / 2 * (i / N)) ** 0.8, 0.006 + (Hh - 0.006) * (1 - math.cos(math.pi / 2 * i / N)) ** 0.9) for i in range(1, N + 1)]
+  outer = [(0.0, 0.0)] + outer
+  rimz = Hh; inner = [(R - wall * 0.9, rimz - 0.002)] + [((R - wall) * math.sin(math.pi / 2 * (1 - i / N)) ** 0.85, rimz - (Hh - 0.022) * (1 - math.cos(math.pi / 2 * i / N * 0.999)) ** 0.75 - 0.002) for i in range(1, N + 1)] + [(0.0, 0.022)]
+  bm = bm_lathe(outer + inner, 72, rf)
+  # gouge facets inside (scalloped tool marks) + faint ones outside
+  for v in bm.verts:
+    rr = math.hypot(v.co.x, v.co.y); inside = v.co.z > 0.02 and rr < R - wall * 0.5 and v.co.z < rimz - 0.003 and v.normal.z >= -2
+    vor = noise.voronoi(Vector((v.co.x * 38, v.co.y * 38, v.co.z * 38 + SEED)))[0][0]
+    dep = 0.0012 * min(1.0, vor ** 2 * 3)
+    nrm = Vector((-v.co.x, -v.co.y, 0.6)).normalized() if inside else Vector((v.co.x, v.co.y, -0.3)).normalized()
+    v.co += nrm * (dep if inside else dep * 0.4)
+  bm.normal_update(); o = mesh_obj(ID + '_body', bm, wood, grain=0)
+  # mark inner faces (z inside cavity) as a separate seam? keep one material; the inner is darker from use: vertex-free.
+  finish_static([o]); info['parts'] += ['body']
+  use_point('hold', (0, 0, Hh * 0.5), 'hold', grip='two_hands'); use_point('pour', (R, 0, Hh), 'pour', holds_l=None)
+  Ri = R - wall; ir_ = sorted(inner, key=lambda p: p[0]); c_berries('berries', ROOT, (0, 0, 0), R=Ri * 0.62, zfun=lambda rr: float(np.interp(rr, [p[0] for p in ir_], [p[1] for p in ir_])) - 0.001)   # heap rests on the inner wall
+  META.update(era='I', type='bowl')
+
+elif RECIPE == 'hide_bed':
+  # era I bed: a low frame of four bark-on logs on the floor, packed with dried bracken/grass, two tanned hides and a
+  # fleece on top (excavated/reconstructed neolithic & iron age box beds). Lie point + sit-on-edge point.
+  L, W = rnd.uniform(1.95, 2.1), rnd.uniform(0.95, 1.1); r_log = rnd.uniform(0.07, 0.085)
+  bark = scan_mat('bark', 'bark_brown_01', '2k', rough_min=0.6, sat=0.55, tint=(0.80, 0.78, 0.78)); fill = scan_mat('fill', 'reed_roof_03', '2k', rough_min=0.6, sat=0.8, tint=(0.8, 0.72, 0.6))
+  hide = scan_mat('hide tanned', 'brown_leather', '2k', rough_min=0.6, sat=0.55, mottle=0.18, target=(0.47, 0.35, 0.24))
+  hide2 = scan_mat('hide smoked', 'brown_leather', '2k', rough_min=0.6, sat=0.55, mottle=0.25, target=(0.34, 0.25, 0.16)); fleece = scan_mat('fleece', 'curly_teddy_natural', '2k', rough_min=0.7)
+  parts = []
+  for (x0, y0, x1, y1, r_) in ((-L / 2, -W / 2, L / 2, -W / 2, r_log), (-L / 2, W / 2, L / 2, W / 2, r_log), (-L / 2 + 0.05, -W / 2 - 0.1, -L / 2 + 0.05, W / 2 + 0.1, r_log * 0.9), (L / 2 - 0.05, -W / 2 - 0.1, L / 2 - 0.05, W / 2 + 0.1, r_log * 0.9)):
+    zc = r_ * 0.92 if abs(y0 - y1) < 1e-6 else r_log * 0.92 + r_log * 2.0   # cross logs rest ON the side logs (radii sum + wobble; 1.2 r crossed 5 cm into them, world_rules 11 Dec)
+    p0 = Vector((x0, y0, zc)); p1 = Vector((x1, y1, zc)); d = p1 - p0; Lg = d.length + 0.12; q = d.to_track_quat('Z', 'Y'); c0 = p0 - d.normalized() * 0.06
+    bm = bmesh.new(); seg = 14; nl = 16; rows = []; ph_ = rnd.uniform(0, 6)
+    for j in range(nl + 1):
+      zz = Lg * j / nl; row = []
+      for k in range(seg):
+        a = 2 * math.pi * k / seg; rr = r_ * (1 - 0.12 * j / nl) * (1 + 0.04 * math.sin(3 * a + ph_ + j * 0.3))
+        row.append(bm.verts.new(c0 + q @ Vector((math.cos(a) * rr, math.sin(a) * rr, zz + 0.02 * math.sin(j + ph_)))))
+      rows.append(row)
+    for j in range(nl):
+      for k in range(seg): bm.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+    bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+    uvl = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+      for l in f.loops:
+        loc = q.inverted() @ (l.vert.co - c0); a = math.atan2(loc.y, loc.x); l[uvl].uv = ((a + math.pi) * r_ / bark['tile'], loc.z / bark['tile'])
+    me = bpy.data.meshes.new('log'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(ID + '_log%d' % len(parts), me); sc.collection.objects.link(o); me.materials.append(bark)
+    for p in me.polygons: p.use_smooth = True
+    parts.append(o)
+  # bracken/grass filling: lumpy slab inside the frame, a little higher in the middle
+  ztop_fill = 2 * r_log * 0.95 + 0.03
+  bm = bmesh.new(); nx, ny = 40, 22; vs = {}
+  for i in range(nx + 1):
+    for j in range(ny + 1):
+      x = -L / 2 + 0.06 + (L - 0.12) * i / nx; y = -W / 2 + 0.05 + (W - 0.1) * j / ny
+      e = min(i, nx - i, j, ny - j) / 3.0; z = 0.02 + (ztop_fill - 0.02) * min(1, e) + 0.015 * noise.noise(Vector((x * 6, y * 6, SEED)))
+      vs[i, j] = bm.verts.new((x, y, z))
+  for i in range(nx):
+    for j in range(ny): bm.faces.new((vs[i, j], vs[i + 1, j], vs[i + 1, j + 1], vs[i, j + 1]))
+  parts.append(mesh_obj(ID + '_fill', bm, fill))
+  # hides: support heightfield (fill + logs) on a 1.5 cm grid; each hide relaxes over it like heavy cloth
+  # (z = max(support, blur(z) - sag)), so it bridges the logs and droops to the floor beyond them; folds from noise.
+  gs = 0.015; GX = np.arange(-L / 2 - 0.35, L / 2 + 0.35, gs); GY = np.arange(-W / 2 - 0.35, W / 2 + 0.35, gs)
+  XX, YY = np.meshgrid(GX, GY, indexing='ij'); SUP = np.zeros_like(XX)
+  inside = (np.abs(XX) < L / 2 - 0.06) & (np.abs(YY) < W / 2 - 0.05)
+  ex = np.minimum((L / 2 - 0.06 - np.abs(XX)) / (L - 0.12) * nx, (W / 2 - 0.05 - np.abs(YY)) / (W - 0.1) * ny) / 3.0
+  fnz = np.array([[noise.noise(Vector((x * 6, y * 6, SEED))) for y in GY] for x in GX], np.float32)   # same lumps as the fill mesh
+  SUP[inside] = (0.02 + (ztop_fill - 0.02) * np.minimum(1, ex) + 0.015 * fnz + 0.006)[inside]
+  for (yy_, r_) in ((-W / 2, r_log), (W / 2, r_log)):
+    d_ = np.abs(YY - yy_); m_ = (d_ < r_) & (np.abs(XX) < L / 2 + 0.06); SUP[m_] = np.maximum(SUP[m_], (r_ * 0.92 + np.sqrt(np.maximum(0, r_ * r_ - d_ * d_)))[m_])
+  for (xx_, r_) in ((-L / 2 + 0.05, r_log * 0.9), (L / 2 - 0.05, r_log * 0.9)):
+    d_ = np.abs(XX - xx_); m_ = (d_ < r_) & (np.abs(YY) < W / 2 + 0.1); SUP[m_] = np.maximum(SUP[m_], (r_log * 0.92 + r_log * 2.0 + np.sqrt(np.maximum(0, r_ * r_ - d_ * d_)))[m_])
+  def blur(z):
+    return (z + np.roll(z, 1, 0) + np.roll(z, -1, 0) + np.roll(z, 1, 1) + np.roll(z, -1, 1)) / 5
+  def skin(cx, cy, lx, ly, under, mat, name, thick=0.004, sag=0.0012, folds=0.012, ang=0.0):
+    ph_ = [rnd.uniform(0, 6.28) for _ in range(6)]; ca, sa = math.cos(ang), math.sin(ang)
+    U = ((XX - cx) * ca + (YY - cy) * sa) / (lx / 2); V = (-(XX - cx) * sa + (YY - cy) * ca) / (ly / 2)
+    th = np.arctan2(V, U); rr = np.hypot(U, V * 1.05)
+    # outline of a flayed hide: rounded body, four leg lobes at the diagonals, neck and tail stubs, ragged edge
+    lim = 0.86 + 0.06 * np.sin(3 * th + ph_[0]) + 0.03 * np.sin(7 * th + ph_[1]) + 0.006 * np.sin(17 * th + ph_[2])
+    LOBES = [a0 + rnd.uniform(-0.1, 0.1) for a0 in (0.7, 2.44, -0.7, -2.44)]
+    for a0 in LOBES: lim += 0.22 * np.exp(-((np.angle(np.exp(1j * (th - a0)))) / 0.2) ** 2)
+    for a0 in (0.0, math.pi): lim += 0.12 * np.exp(-((np.angle(np.exp(1j * (th - a0)))) / 0.16) ** 2)
+    keep = rr < lim
+    z = np.maximum(SUP, under) + 0.006
+    base = z.copy()
+    for _ in range(140): z = np.maximum(base, blur(z) - sag)
+    fo = np.array([[noise.noise(Vector((x * 7, y * 7, ph_[3]))) for y in GY] for x in GX], np.float32)
+    drop = np.clip((z - base) * 0 + (np.maximum(SUP, under) < 0.03) * 1.0, 0, 1)
+    z = z + folds * fo * (0.35 + 0.65 * drop)
+    z = np.maximum(z, base)   # folds never dip into the layer below (hide-through-hide patches, 11 Dec)
+    # mesh on a polar grid whose outer ring IS the outline (a grid cut by a mask gave staircase edges, owner preview
+    # 11 Dec); heights sampled bilinearly from the relaxed field
+    def lim_f(t):
+      v = 0.86 + 0.06 * math.sin(3 * t + ph_[0]) + 0.03 * math.sin(7 * t + ph_[1]) + 0.006 * math.sin(17 * t + ph_[2])
+      for a0 in LOBES: v += 0.22 * math.exp(-((math.remainder(t - a0, 2 * math.pi)) / 0.2) ** 2)
+      for a0 in (0.0, math.pi): v += 0.12 * math.exp(-((math.remainder(t - a0, 2 * math.pi)) / 0.16) ** 2)
+      return v
+    def zs(x, y):
+      fi = (x - GX[0]) / gs; fj = (y - GY[0]) / gs; i0 = int(min(max(math.floor(fi), 0), len(GX) - 2)); j0 = int(min(max(math.floor(fj), 0), len(GY) - 2))
+      tx, ty = min(max(fi - i0, 0), 1), min(max(fj - j0, 0), 1)
+      return float(z[i0, j0] * (1 - tx) * (1 - ty) + z[i0 + 1, j0] * tx * (1 - ty) + z[i0, j0 + 1] * (1 - tx) * ty + z[i0 + 1, j0 + 1] * tx * ty)
+    NA, NR = 144, 30; bm = bmesh.new(); cen_ = bm.verts.new((cx, cy, zs(cx, cy))); rings = []
+    for k in range(1, NR + 1):
+      rf = k / NR; row = []
+      for m in range(NA):
+        t = 2 * math.pi * m / NA; lm = lim_f(t) * (1 + (0.012 * math.sin(41 * t + ph_[4]) if k == NR else 0))   # slightly ragged cut edge
+        U_, V_ = rf * lm * math.cos(t), rf * lm * math.sin(t) / 1.05
+        x = cx + (U_ * lx / 2) * ca - (V_ * ly / 2) * sa; y = cy + (U_ * lx / 2) * sa + (V_ * ly / 2) * ca
+        row.append(bm.verts.new((x, y, zs(x, y))))
+      rings.append(row)
+    for m in range(NA): bm.faces.new((cen_, rings[0][m], rings[0][(m + 1) % NA]))
+    for k in range(NR - 1):
+      for m in range(NA): bm.faces.new((rings[k][m], rings[k + 1][m], rings[k + 1][(m + 1) % NA], rings[k][(m + 1) % NA]))
+    bm.normal_update(); bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=thick)   # 11 Dec: without normals solidify gave 0 thickness (two coincident layers, world_rules solids FAIL)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, thick))   # grows down along -normal: lift so the slab sits ON the layer below
+    return mesh_obj(name, bm, mat), z, keep
+  zf = ztop_fill + 0.004
+  h1, Z1, K1 = skin(0.05, 0.0, L * 1.08, W * 1.35, 0.0, hide, ID + '_hide1', ang=0.04)
+  parts.append(h1); top1 = np.where(K1, Z1 + 0.004, 0)
+  h2, Z2, K2 = skin(-0.25, 0.06, L * 0.78, W * 1.1, top1, hide2, ID + '_hide2', ang=-0.1)
+  parts.append(h2); top2 = np.maximum(top1, np.where(K2, Z2 + 0.004, 0))
+  h3, Z3, K3 = skin(-0.62, -0.04, 0.7, 0.58, top2, fleece, ID + '_fleece', thick=0.03, sag=0.002, folds=0.006, ang=0.3)
+  parts.append(h3)
+  finish_static(parts); info['parts'] += ['logs', 'fill', 'hides', 'fleece']
+  use_point('lie', (0, 0, zf + 0.04), 'lie', head=[-L / 2 + 0.3, 0], length=round(L, 2))
+  use_point('sit_edge', (0, -W / 2, 2 * r_log), 'sit', seat_h=round(2 * r_log + 0.02, 3), facing=[0, -1], low=True)
+  CONTENTS.append(dict(id='fleece', name='sheepskin fleece to lie on and pull over', kind='tool', uses=['lie', 'cover'], node=ID + '_fleece'))
+  META.update(era='I', type='bed')
+
+elif RECIPE == 'dining_chair':
+  # modern (era V+) solid-wood dining chair, original design: splayed tapered legs, saddle seat, curved top rail,
+  # three back spindles. Seat 0.45 m (EN 1335 / common dining 0.44-0.47), seat 0.44 x 0.42 m, back 0.84 m.
+  oak = scan_mat('oak', os.environ.get('WOOD', 'oak_veneer_01'), '2k', rough_min=0.45, spec=0.35)
+  oak.name = 'oak oiled'
+  SH, SW, SD, BH = 0.45, 0.44, 0.42, 0.84; parts = []
+  T = 0.032   # seat thickness
+  bm = bm_box(SW, SD, T, (0, 0, SH - T / 2), bevel=0.008, seg=3)
+  for v in bm.verts:   # saddle: shallow dish, front edge rolled
+    if v.co.z > SH - 0.01: v.co.z -= 0.008 * (1 - (2 * v.co.x / SW) ** 2) * (1 - (2 * (v.co.y + 0.05) / SD) ** 2 if abs(v.co.y) < SD / 2 else 0)
+  parts.append(mesh_obj(ID + '_seat', bm, oak, grain=1))
+  lx, ly = SW / 2 - 0.035, SD / 2 - 0.035
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_legf%d' % sx, bm_taper_leg((sx * (lx + 0.02), -ly - 0.02, 0), (sx * lx, -ly, SH - T), 0.026, 0.036, round_=True, seg=16), oak, grain=2))
+    # back legs rise to the top rail, raked back
+    pb = [Vector((sx * (lx + 0.015), ly + 0.06, 0)), Vector((sx * lx, ly, SH - T)), Vector((sx * (lx - 0.01), ly + 0.06, BH - 0.03))]
+    parts.append(mesh_obj(ID + '_legb%d' % sx, bm_taper_leg(pb[0], pb[1], 0.028, 0.036, round_=True, seg=16), oak, grain=2))
+    parts.append(mesh_obj(ID + '_post%d' % sx, bm_taper_leg(pb[1] - Vector((0, 0, 0.01)), pb[2], 0.036, 0.03, round_=True, seg=16), oak, grain=2))
+  # stretchers
+  for y_, z_ in ((-ly, 0.16), (ly + 0.02, 0.16)):
+    parts.append(mesh_obj(ID + '_str%d' % len(parts), bm_taper_leg((-lx - 0.01, y_, z_), (lx + 0.01, y_, z_), 0.018, 0.018, round_=True), oak, grain=0))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_sstr%d' % sx, bm_taper_leg((sx * (lx + 0.01), -ly, 0.2), (sx * (lx + 0.005), ly + 0.03, 0.2), 0.018, 0.018, round_=True), oak, grain=1))
+  # curved top rail
+  bm = bmesh.new(); n_ = 20; rows = []
+  for i in range(n_ + 1):
+    t = i / n_ * 2 - 1; x = t * (lx + 0.02); y = ly + 0.06 + 0.035 * (1 - t * t) + 0.012; z0 = BH - 0.085; z1 = BH
+    rows.append([bm.verts.new((x, y + dy, z)) for dy, z in ((-0.011, z0), (0.011, z0), (0.011, z1), (-0.011, z1 - 0.002))])
+  for i in range(n_):
+    for k in range(4): bm.faces.new((rows[i][k], rows[i][(k + 1) % 4], rows[i + 1][(k + 1) % 4], rows[i + 1][k]))
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+  bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.004, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
+  parts.append(mesh_obj(ID + '_rail', bm, oak, grain=0))
+  for k in (-1, 0, 1):
+    x = k * 0.085; yb = ly + 0.06 + 0.035 * (1 - (x / (lx + 0.02)) ** 2) + 0.01
+    parts.append(mesh_obj(ID + '_spindle%d' % k, bm_taper_leg((x, ly + 0.01, SH - 0.005), (x, yb, BH - 0.08), 0.016, 0.014, round_=True, seg=12), oak, grain=2))
+  finish_static(parts); info['parts'] += ['seat', 'legs', 'stretchers', 'rail', 'spindles']
+  use_point('sit', (0, -0.02, SH), 'sit', seat_h=SH, facing=[0, -1], back=True)
+  META.update(era='V', type='chair', mass_kg=5.5)
+
+elif RECIPE == 'fridge':
+  # modern (era VI) upright fridge-freezer, original design: fridge door over a freezer door, recessed full-height
+  # pull edge (no bolted handle, no badge), rounded enamel body, dark gasket line, toe grille, lit white interior
+  # with glass shelves and door bins. 0.60 x 0.66 x 1.85 m (common upright size).
+  Wd, Dp, Ht = 0.60, 0.66, 1.85; gap = 0.004; Dd = 0.06; zsplit = 0.72; body_d = Dp - Dd
+  enamel = flat_mat('body enamel', (0.80, 0.80, 0.78), rough=0.28, spec=0.5)
+  liner = flat_mat('liner glossy plastic', (0.86, 0.87, 0.87), rough=0.22, spec=0.5)
+  rubber = flat_mat('gasket rubber', (0.025, 0.025, 0.027), rough=0.65, spec=0.3)
+  grille = flat_mat('toe grille plastic', (0.04, 0.04, 0.045), rough=0.5, spec=0.4)
+  steel = scan_mat('edge brushed metal', 'metal_plate', '1k', rough_min=0.2, rough_mul=0.7, spec=0.5)
+  steel.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 1.0
+  glass = flat_mat('shelf glass', (0.9, 0.95, 0.93), rough=0.03, spec=0.5, transmission=1.0)
+  lamp = flat_mat('lamp diffuser emissive', (0.95, 0.95, 0.95), rough=0.4, emit=((1.0, 0.97, 0.92), 0.0))
+  parts = []
+  # cabinet: outer shell open at the front, walls 4 cm
+  t_ = 0.04; y0 = -Dp / 2 + Dd   # front face of the cabinet
+  bm = bm_box(Wd, body_d, Ht - 0.02, (0, y0 + body_d / 2, 0.01 + (Ht - 0.02) / 2), bevel=0.012, seg=4)
+  cav = []
+  for z_a, z_b in ((0.06, zsplit - 0.03), (zsplit + 0.03, Ht - 0.05)):
+    cav.append((z_a, z_b))
+  body = mesh_obj(ID + '_cabinet', bm, enamel); parts.append(body)
+  # interiors as boolean-free liner boxes: back + sides + top + bottom panels (inward facing), drawn inside the shell
+  for z_a, z_b in cav:
+    iw, idp, ih = Wd - 2 * t_, body_d - 0.021, z_b - z_a; cx_, cy_ = 0, y0 + 0.001 + idp / 2   # liner reaches the front frame (a 2.4 cm gap there read as solid, world_rules 11 Dec)
+    bm = bm_box(iw, idp, ih, (cx_, cy_, z_a + ih / 2), bevel=0.01, seg=3)
+    bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    bm.normal_update()
+    for f in [f for f in bm.faces if f.calc_center_median().y < y0 + t_ and abs(f.normal.y) > 0.9]: bm.faces.remove(f)   # open front (11 Dec: the liner's own front face sealed the compartment)
+    parts.append(mesh_obj(ID + '_liner%d' % len(parts), bm, liner))
+    # front frame of the cabinet around the opening is the shell front: cut it by drawing the shell front as a frame
+  # rebuild the shell front as a frame (outer shell box front face is solid): replace with a frame ring
+  me = body.data; bm = bmesh.new(); bm.from_mesh(me)
+  front = [f for f in bm.faces if f.normal.y < -0.99 and f.calc_center_median().y < y0 + 0.002]
+  bmesh.ops.delete(bm, geom=front, context='FACES')
+  for z_a, z_b in ((0.01, cav[0][0]), (cav[0][1], cav[1][0]), (cav[1][1], Ht - 0.01)):
+    fb = bm_box(Wd - 0.02, 0.002, z_b - z_a, (0, y0 + 0.001, (z_a + z_b) / 2)); bm_merge(bm, fb)
+  for sx in (-1, 1):
+    fb = bm_box(t_ - 0.01, 0.002, Ht - 0.02, (sx * (Wd / 2 - t_ / 2), y0 + 0.001, Ht / 2)); bm_merge(bm, fb)
+  # liners join the shell: one hollow solid (as separate objects the shell alone read as a closed box and everything
+  # on the shelves counted as INSIDE the cabinet, world_rules solids 11 Dec)
+  for lo in [o for o in parts if o.name.startswith(ID + '_liner')]:
+    bm.faces.ensure_lookup_table(); nf = len(bm.faces); bm.from_mesh(lo.data); bm.faces.ensure_lookup_table()
+    for f in bm.faces[nf:]: f.material_index = 1
+    parts.remove(lo); bpy.data.objects.remove(lo)
+  me.materials.append(liner)
+  bm.to_mesh(me); bm.free()
+  for p in me.polygons: p.use_smooth = True
+  # shelves (glass on a thin rim), crisper drawer, lamp
+  zc0, zc1 = cav[1]
+  FC = 0.125; sd_ = body_d - t_ - FC - 0.01   # fittings start behind the door bins' swing (use_check 11 Dec: bins hit shelf rims)
+  for k, zz in enumerate((zc0 + 0.25, zc0 + 0.50, zc0 + 0.76)):
+    parts.append(mesh_obj(ID + '_shelf%d' % k, bm_box(Wd - 2 * t_ - 0.006, sd_, 0.005, (0, y0 + FC + sd_ / 2, zz), bevel=0.0015), glass))
+    parts.append(mesh_obj(ID + '_shelfrim%d' % k, bm_box(Wd - 2 * t_ - 0.006, 0.012, 0.012, (0, y0 + FC + 0.006, zz), bevel=0.003), liner))
+  parts.append(mesh_obj(ID + '_crisper', bm_box(Wd - 2 * t_ - 0.01, sd_, 0.2, (0, y0 + FC + sd_ / 2, zc0 + 0.11), bevel=0.01), liner))
+  parts.append(mesh_obj(ID + '_lamp', bm_box(0.12, 0.05, 0.012, (0, y0 + FC + 0.05, zc1 - 0.007), bevel=0.004), lamp))
+  for k, zz in enumerate((cav[0][0] + 0.2, cav[0][0] + 0.42)):
+    parts.append(mesh_obj(ID + '_fzshelf%d' % k, bm_box(Wd - 2 * t_ - 0.006, sd_, 0.004, (0, y0 + FC + sd_ / 2, zz), bevel=0.0015), glass))
+  parts.append(mesh_obj(ID + '_grille', bm_box(Wd - 0.06, 0.01, 0.05, (0, y0 - 0.002, 0.035), bevel=0.004), grille))
+  finish_static(parts)
+  # doors: hinge on the right edge (seen from the front), opening to 110 deg. Door = enamel slab with a recessed pull
+  # channel on the left edge (brushed metal strip), gasket ring on its back, liner panel and bins inside.
+  def door(name, z_a, z_b, bins):
+    hx, hy = Wd / 2 - 0.004, y0 - 0.002     # parts below are laid out relative to this point...
+    px_, py_ = Wd / 2, y0 - Dd + 0.004      # ...but the hinge pin sits at the door's FRONT outer corner, as on real fridges:
+    # with the pin on the door-face plane, everything inside the door's thickness swings clear of the cabinet side
+    # (use_check 11 Dec: a pin on the cabinet face drove the bins and gasket through the side wall at 10-50 deg)
+    hinge = empty(ID + '_' + name, (px_, py_, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 110,
+                                                        'mass_kg': 9 if name == 'door_fridge' else 6, 'seal': 'magnetic gasket'})
+    dps = []; dw = Wd - gap; dh = z_b - z_a - gap
+    bm = bm_box(dw, Dd - 0.008, dh, (-dw / 2 - 0.002, -(Dd - 0.008) / 2 - 0.006, z_a + gap / 2 + dh / 2), bevel=0.014, seg=5)
+    dps.append(mesh_obj(ID + '_%s_slab' % name, bm, enamel, parent=hinge))
+    hl = min(0.42, dh * 0.55); hz = (z_a + gap / 2 + dh * 0.12 + hl / 2) if name == 'door_fridge' else (z_b - gap / 2 - dh * 0.12 - hl / 2)
+    hxp = -dw + 0.045; hy_ = -Dd + 0.006 - 0.045
+    dps.append(mesh_obj(ID + '_%s_handle' % name, bm_taper_leg((hxp, hy_, hz - hl / 2), (hxp, hy_, hz + hl / 2), 0.022, 0.022, bevel=0.0, round_=True, seg=20), steel, parent=hinge))
+    for zz_ in (hz - hl / 2 + 0.03, hz + hl / 2 - 0.03):
+      dps.append(mesh_obj(ID + '_%s_standoff%d' % (name, len(dps)), bm_taper_leg((hxp, hy_, zz_), (hxp, -Dd + 0.008, zz_), 0.016, 0.018, round_=True, seg=16), steel, parent=hinge))
+    # gasket: a ring on the back face
+    gw, gh = dw - 0.02, dh - 0.02; zc = z_a + gap / 2 + dh / 2; xc = -dw / 2 - 0.002
+    for (sx_, sz_, cx__, cz__) in ((gw, 0.018, xc, zc - gh / 2 + 0.009), (gw, 0.018, xc, zc + gh / 2 - 0.009), (0.018, gh, xc - gw / 2 + 0.009, zc), (0.018, gh, xc + gw / 2 - 0.009, zc)):
+      dps.append(mesh_obj(ID + '_%s_gasket%d' % (name, len(dps)), bm_box(sx_, 0.007, sz_, (cx__, -0.0025, cz__), bevel=0.0025), rubber, parent=hinge))
+    dps.append(mesh_obj(ID + '_%s_liner' % name, bm_box(gw - 0.1, 0.02, gh - 0.12, (xc, 0.004, zc), bevel=0.012), liner, parent=hinge))   # 2 cm clear of the cavity's bevelled front edge (fine-step sweep 11 Dec)
+    for k in range(bins):
+      zb = z_a + 0.12 + k * (dh - 0.3) / max(1, bins - 1) if bins > 1 else z_a + 0.2   # top bin clears the compartment ceiling
+      bw_ = gw - 0.17; bx_ = xc - 0.025   # narrower than the opening on both sides: the free edge swings outward as the door opens
+      bmb = bmesh.new()   # open-top tray: floor, inner lip (into the cabinet), two ends; things stand IN it
+      for (sx_, sy_, sz_, c_) in ((bw_, 0.09, 0.005, (bx_, 0.06, zb - 0.0325)), (bw_, 0.005, 0.07, (bx_, 0.1025, zb)), (0.005, 0.09, 0.07, (bx_ - bw_ / 2 + 0.0025, 0.06, zb)), (0.005, 0.09, 0.07, (bx_ + bw_ / 2 - 0.0025, 0.06, zb))):
+        bm_merge(bmb, bm_box(sx_, sy_, sz_, c_, bevel=0.002))
+      dps.append(mesh_obj(ID + '_%s_bin%d' % (name, k), bmb, liner, parent=hinge))
+      BINS.append((name, k, hinge, Vector((bx_, 0.058, zb - 0.03)) + Vector((hx - px_, hy - py_, 0)), bw_))
+    for o in dps: o.location = Vector((hx - px_, hy - py_, 0))
+    return hinge
+  BINS = []; door('door_fridge', zsplit, Ht, 3); door('door_freezer', 0.01 + 0.06, zsplit, 0)
+  # stocked (owner 11 Dec): drinks stand in the door bins, food on the shelves, all of it usable
+  b0, b1, b2 = [b for b in BINS if b[0] == 'door_fridge']
+  c_bottle('water', b0[2], b0[3] + Vector((-b0[4] / 2 + 0.05, 0, 0)), 1.0)
+  c_carton('milk', 'milk_carton', 'milk', 'carton of whole milk', b0[2], b0[3] + Vector((0.0, 0, 0)), (0, 0, math.pi), cap_rgb=(0.15, 0.35, 0.7))
+  c_carton('juice', 'juice_carton', 'orange juice', 'carton of orange juice', b0[2], b0[3] + Vector((b0[4] / 2 - 0.05, 0, 0)), (0, 0, math.pi), cap_rgb=(0.95, 0.55, 0.1))
+  c_yoghurt('yoghurt', b1[2], b1[3] + Vector((-0.06, 0, 0))); c_butter('butter', b2[2], b2[3] + Vector((-0.04, 0, 0)), (0, 0, 0))
+  sh = [zc0 + 0.25 + 0.0025, zc0 + 0.50 + 0.0025, zc0 + 0.76 + 0.0025]; yf = y0 + FC + 0.09
+  c_eggs('eggs', ROOT, (-0.12, yf + 0.02, sh[1])); c_cheese('cheese', ROOT, (0.1, yf + 0.03, sh[1]), (0, 0, math.radians(-110)))
+  for k, (kd, x_) in enumerate((('apple', -0.16), ('apple', -0.08), ('orange', 0.0), ('orange', 0.08))):
+    c_fruit('%s%d' % (kd, k), kd, ROOT, (x_ + rnd.uniform(-0.01, 0.01), yf + rnd.uniform(-0.01, 0.03), sh[0]))
+  c_yoghurt('yoghurt2', ROOT, (0.15, yf + 0.04, sh[0]))
+  c_bottle('water2', ROOT, (-0.15, yf + 0.12, sh[2]), 1.0)
+  empty(ID + '_light_fridge', (0, y0 + 0.12, zc1 - 0.02), ROOT, {'use': 'light', 'on_by': 'door_fridge', 'lumen': 120, 'kelvin': 4000, 'emitter': ID + '_lamp'})
+  use_point('open_fridge', (-Wd / 2 + 0.03, y0 - Dd - 0.35, 1.1), 'open', target='door_fridge', reach=0.6)
+  use_point('open_freezer', (-Wd / 2 + 0.03, y0 - Dd - 0.35, 0.5), 'open', target='door_freezer', reach=0.6)
+  use_point('store', (0, y0 + 0.25, zc0 + 0.3), 'store', volume_l=round((Wd - 2 * t_) * (body_d - t_) * (zc1 - zc0) * 1000), temp_c=4)
+  META.update(era='VI', type='fridge', mass_kg=62, power_w=90, front=[0, -1])
+  info['parts'] += ['cabinet', 'liners', 'shelves', 'crisper', 'lamp', 'doors']
+
+elif RECIPE == 'table_lamp':
+  # modern table lamp, original design: hand-thrown glazed stoneware base (gourd profile), brass stem + harp, linen
+  # drum shade, warm LED bulb. Switch: a small push button on the base's shoulder. 0.52 m tall, shade 0.34 m.
+  glaze = flat_mat('stoneware glaze', (0.11, 0.17, 0.15), rough=0.18, spec=0.5)
+  brass = flat_mat('brass metal', (0.78, 0.6, 0.32), rough=0.3, metal=1.0)
+  linen = scan_mat('linen shade', 'rough_linen', '1k', rough_min=0.8, sat=0.0, gain=1.25, tint=(1.0, 0.95, 0.86))
+  linen.node_tree.nodes['Principled BSDF'].inputs['Subsurface Weight'].default_value = 0.0
+  bulb = flat_mat('bulb glass emissive', (0.95, 0.93, 0.88), rough=0.3, emit=((1.0, 0.82, 0.6), 0.0))
+  ph = [rnd.uniform(0, 6.28) for _ in range(3)]
+  def rf(t, z, r): return r * (1 + 0.006 * math.sin(3 * t + ph[0] + z * 20))   # thrown by hand: slightly out of round
+  prof = [(0.0, 0.0), (0.055, 0.0), (0.06, 0.006)]
+  for i in range(1, 25):
+    s = i / 24; z = 0.006 + 0.24 * s; r = 0.06 + 0.055 * math.sin(math.pi * min(1, s * 1.15)) ** 1.3 - 0.035 * s ** 3
+    prof.append((max(0.016, r), z))
+  prof += [(0.012, 0.248), (0.0, 0.25)]
+  parts = [mesh_obj(ID + '_base', bm_lathe(prof, 64, rf), glaze)]
+  parts.append(mesh_obj(ID + '_stem', bm_lathe([(0, 0.248), (0.007, 0.248), (0.007, 0.36), (0.0, 0.36)], 24), brass, uv=True))
+  parts.append(mesh_obj(ID + '_socket', bm_lathe([(0, 0.355), (0.018, 0.355), (0.018, 0.395), (0.0, 0.395)], 24), brass))
+  parts.append(mesh_obj(ID + '_bulb', bm_lathe([(0, 0.39)] + [(0.03 * math.sin(math.pi * k / 12) ** 0.7 * (1 if k > 5 else 0.6 + 0.4 * k / 6), 0.39 + 0.065 * (1 - math.cos(math.pi * k / 12)) / 2) for k in range(1, 12)] + [(0, 0.455)], 24), bulb))
+  # harp: two thin brass rods up to a finial cap
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_harp%d' % sx, bm_taper_leg((sx * 0.02, 0, 0.36), (sx * 0.004, 0, 0.5), 0.004, 0.004, round_=True, seg=8), brass))
+  parts.append(mesh_obj(ID + '_finial', bm_lathe([(0, 0.5), (0.008, 0.5), (0.008, 0.512), (0.0, 0.516)], 16), brass))
+  # drum shade: open cylinder, 2 mm wall, light inside face
+  Rs, zs0, zs1 = 0.17, 0.33, 0.52
+  bm = bm_lathe([(Rs - 0.004, zs0), (Rs, zs0), (Rs * 0.97, zs1), (Rs * 0.97 - 0.004, zs1)], 96)
+  bm2 = bm_lathe([(Rs * 0.97 - 0.004, zs1 - 0.0001), (Rs - 0.004, zs0 + 0.0001)], 96); bm_merge(bm, bm2)
+  uvl = bm.loops.layers.uv.verify()
+  for f in bm.faces:
+    for l in f.loops: l[uvl].uv = ((math.atan2(l.vert.co.y, l.vert.co.x) + math.pi) * Rs / linen['tile'], l.vert.co.z / linen['tile'])
+  parts.append(mesh_obj(ID + '_shade', bm, linen, uv=False))
+  # bound edges: a folded linen band top and bottom, slightly proud (how drum shades are finished), and the back seam
+  for zb, rb in ((zs0 + 0.006, Rs + 0.0015), (zs1 - 0.006, Rs * 0.97 + 0.0015)):
+    bb = bm_lathe([(rb - 0.001, zb - 0.007), (rb + 0.0012, zb - 0.0065), (rb + 0.0012, zb + 0.0065), (rb - 0.001, zb + 0.007)], 96)
+    uvl = bb.loops.layers.uv.verify()
+    for f in bb.faces:
+      for l in f.loops: l[uvl].uv = ((math.atan2(l.vert.co.y, l.vert.co.x) + math.pi) * Rs / linen['tile'] * 1.3, l.vert.co.z / linen['tile'] * 1.3 + 0.37)
+    parts.append(mesh_obj(ID + '_band%d' % len(parts), bb, linen, uv=False))
+  sm = bm_taper_leg((-Rs - 0.0008, 0.0, zs0 + 0.01), (-Rs * 0.97 - 0.0008, 0.0, zs1 - 0.01), 0.006, 0.006, bevel=0.001)
+  parts.append(mesh_obj(ID + '_seam', sm, linen))
+  finish_static(parts); info['parts'] += ['base', 'stem', 'bulb', 'harp', 'shade']
+  use_point('switch', (0.09, -0.05, 0.16), 'switch', target=ID + '_light_bulb', states=['off', 'on'], press='button')
+  empty(ID + '_light_bulb', (0, 0, 0.42), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 806, 'kelvin': 2700, 'emitter': ID + '_bulb', 'glow': [ID + '_shade', ID + '_band', ID + '_seam'], 'glow_transmit': 0.3})   # linen passes ~30 % of the light: the shade glows when on (owner preview: it stayed dark)
+  META.update(era='VI', type='lamp', power_w=8.5)
+
+elif RECIPE == 'dining_table':
+  # modern solid-oak dining table, original design: 1.6 x 0.9 m top 32 mm thick with eased edges, aprons, tapered
+  # square legs set in 60 mm from the corners. Height 0.75 m (dining standard 0.73-0.76).
+  oak = scan_mat('oak oiled', os.environ.get('WOOD', 'oak_veneer_01'), '2k', rough_min=0.45, spec=0.35)
+  TL, TWd, TH, T = 1.6, 0.9, 0.75, 0.032; parts = []
+  parts.append(mesh_obj(ID + '_top', bm_box(TL, TWd, T, (0, 0, TH - T / 2), bevel=0.006, seg=3), oak, grain=0))
+  for sx in (-1, 1):
+    for sy in (-1, 1):
+      parts.append(mesh_obj(ID + '_leg%d%d' % (sx, sy), bm_taper_leg((sx * (TL / 2 - 0.085), sy * (TWd / 2 - 0.085), 0), (sx * (TL / 2 - 0.09), sy * (TWd / 2 - 0.09), TH - T), 0.042, 0.062, bevel=0.003), oak, grain=2))
+  for sy in (-1, 1): parts.append(mesh_obj(ID + '_apron_l%d' % sy, bm_box(TL - 0.24, 0.022, 0.09, (0, sy * (TWd / 2 - 0.09), TH - T - 0.045), bevel=0.002), oak, grain=0))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_apron_s%d' % sx, bm_box(0.022, TWd - 0.24, 0.09, (sx * (TL / 2 - 0.09), 0, TH - T - 0.045), bevel=0.002), oak, grain=1))
+  finish_static(parts); info['parts'] += ['top', 'legs', 'aprons']
+  use_point('place', (0, 0, TH), 'place', surface=[TL - 0.06, TWd - 0.06], height=TH)
+  for k, (x, y, f) in enumerate(((-0.45, -TWd / 2 - 0.25, [0, 1]), (0.45, -TWd / 2 - 0.25, [0, 1]), (-0.45, TWd / 2 + 0.25, [0, -1]), (0.45, TWd / 2 + 0.25, [0, -1]))):
+    use_point('eat%d' % k, (x, y, 0), 'eat', facing=f, chair_slot=True)
+  for k, sx in enumerate((-0.45, 0.45)):   # two places laid on the near side
+    c_plate('plate%d' % k, ROOT, (sx, -TWd / 2 + 0.2, TH)); c_cutlery('cutlery%d' % k, ROOT, (sx, -TWd / 2 + 0.2, TH))
+    c_glass('glass%d' % k, ROOT, (sx + 0.16, -TWd / 2 + 0.36, TH))
+  c_cup('mug', ROOT, (0.0, 0.1, TH), (0, 0, 2.2))
+  META.update(era='V', type='table', mass_kg=38)
+
+elif RECIPE == 'sink_unit':
+  # modern kitchen sink unit, original design: 0.80 x 0.60 m base cabinet (0.87 m, plinth 0.1) with two painted
+  # shaker doors, 38 mm oak worktop, inset brushed steel bowl 0.50 x 0.40 x 0.18 m with drain, chrome swan-neck tap
+  # with a side lever (turns the water on: stream node the game shows).
+  Wd, Dp, Hc, T = 0.80, 0.60, 0.87, 0.038; parts = []
+  paint = flat_mat('door paint', (0.20, 0.26, 0.23), rough=0.45, spec=0.4)   # sage satin paint (a plaster scan read as marble)
+  oak = scan_mat('worktop oak oiled', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); carc = flat_mat('carcass board', (0.78, 0.77, 0.74), rough=0.5)
+  steel = brushed_mat('bowl brushed steel metal'); chrome = flat_mat('tap chrome metal', (0.86, 0.86, 0.87), rough=0.06, metal=1.0); blk = flat_mat('plinth', (0.05, 0.05, 0.05), rough=0.6)
+  water = flat_mat('water stream glass', (0.9, 0.95, 1.0), rough=0.02, transmission=1.0)
+  # carcass: sides, back, bottom (open front)
+  for (sx_, sy_, sz_, c_) in ((0.018, Dp - 0.02, Hc - T, (-Wd / 2 + 0.009, 0.01, (Hc - T) / 2)), (0.018, Dp - 0.02, Hc - T, (Wd / 2 - 0.009, 0.01, (Hc - T) / 2)),   # sides stand on the floor (use_check: on the plinth alone it tipped)
+                               (Wd, 0.01, Hc - T - 0.1, (0, Dp / 2 - 0.005, 0.1 + (Hc - T - 0.1) / 2)), (Wd, Dp - 0.02, 0.018, (0, 0.01, 0.109))):
+    parts.append(mesh_obj(ID + '_carc%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.001), carc))
+  parts.append(mesh_obj(ID + '_plinth', bm_box(Wd - 0.01, 0.018, 0.1, (0, -Dp / 2 + 0.06, 0.05), bevel=0.002), blk))
+  # worktop with the bowl cut-out (frame of four boards so the hole is real)
+  bx, by = 0.50, 0.40; yb = -0.01
+  for (x0, x1, y0_, y1_) in ((-Wd / 2, Wd / 2, -Dp / 2 - 0.02, yb - by / 2), (-Wd / 2, Wd / 2, yb + by / 2, Dp / 2), (-Wd / 2, -bx / 2, yb - by / 2, yb + by / 2), (bx / 2, Wd / 2, yb - by / 2, yb + by / 2)):
+    parts.append(mesh_obj(ID + '_top%d' % len(parts), bm_box(x1 - x0, y1_ - y0_, T, ((x0 + x1) / 2, (y0_ + y1_) / 2, Hc - T / 2), bevel=0.0015), oak, grain=0))
+  # bowl: rounded-corner box shell, 0.18 deep, flange on the worktop
+  bd = 0.18; bb = bm_box(bx - 0.004, by - 0.004, bd, (0, yb, Hc - bd / 2 + 0.001), bevel=0.03, seg=5); bb.normal_update()
+  bmesh.ops.delete(bb, geom=[f for f in bb.faces if f.normal.z > 0.99], context='FACES'); bmesh.ops.reverse_faces(bb, faces=bb.faces[:])
+  bb.normal_update(); bmesh.ops.solidify(bb, geom=bb.faces[:], thickness=0.0012); parts.append(mesh_obj(ID + '_bowl', bb, steel))
+  fl = bmesh.new()
+  for (x0, x1, y0_, y1_) in ((-bx / 2 - 0.015, bx / 2 + 0.015, yb - by / 2 - 0.015, yb - by / 2 + 0.002), (-bx / 2 - 0.015, bx / 2 + 0.015, yb + by / 2 - 0.002, yb + by / 2 + 0.015),
+                             (-bx / 2 - 0.015, -bx / 2 + 0.002, yb - by / 2, yb + by / 2), (bx / 2 - 0.002, bx / 2 + 0.015, yb - by / 2, yb + by / 2)):
+    bm_merge(fl, bm_box(x1 - x0, y1_ - y0_, 0.002, ((x0 + x1) / 2, (y0_ + y1_) / 2, Hc + 0.001), bevel=0.0008))
+  parts.append(mesh_obj(ID + '_flange', fl, steel))
+  parts.append(mesh_obj(ID + '_drain', bm_lathe([(0, Hc - bd + 0.003), (0.042, Hc - bd + 0.003), (0.045, Hc - bd + 0.006), (0, Hc - bd + 0.006)], 32), chrome)); parts[-1].location = (0, yb, 0)
+  # tap: base, swan neck (arc), lever on its own node
+  tx, ty = 0.0, yb + by / 2 + 0.06; parts.append(mesh_obj(ID + '_tapbase', bm_lathe([(0, Hc), (0.026, Hc), (0.024, Hc + 0.02), (0.016, Hc + 0.03), (0, Hc + 0.03)], 32), chrome)); parts[-1].location = (tx, ty, 0)
+  neck = bmesh.new(); seg = 14; rows = []; R_, rr = 0.11, 0.011
+  for k in range(25):
+    a = math.pi * k / 24; c_ = Vector((tx, ty - R_ + R_ * math.cos(a), Hc + 0.03 + 0.16 * min(1, k / 3) + R_ * math.sin(a) * (k > 0)))
+    c_ = Vector((tx, ty - R_ + R_ * math.cos(a), Hc + 0.18 + R_ * math.sin(a))) if k > 0 else Vector((tx, ty, Hc + 0.03))
+    rows.append(c_)
+  pts = [Vector((tx, ty, Hc + 0.03)), Vector((tx, ty, Hc + 0.18))] + [Vector((tx, ty - R_ + R_ * math.cos(math.pi * k / 16), Hc + 0.18 + R_ * math.sin(math.pi * k / 16))) for k in range(1, 17)] + [Vector((tx, ty - 2 * R_, Hc + 0.15))]
+  dense = [pts[0] + (pts[1] - pts[0]) * (k / 6) for k in range(6)] + pts[1:]
+  parts.append(mesh_obj(ID + '_neck', bm_tube(dense, rr, seg=20), chrome))
+  finish_static(parts)
+  lv = empty(ID + '_lever', (tx + 0.024, ty, Hc + 0.1), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [0, 70], 'target': ID + '_water'})
+  mesh_obj(ID + '_lever_hub', bm_lathe([(0, 0), (0.012, 0), (0.012, 0.02), (0, 0.02)], 20), chrome, parent=lv)
+  for v in lv.children[0].data.vertices: v.co = Vector((v.co.z, v.co.x, v.co.y))
+  mesh_obj(ID + '_lever_arm', bm_taper_leg((0.02, 0, 0), (0.025, 0.0, 0.09), 0.01, 0.007, round_=True, seg=10), chrome, parent=lv)
+  ws = empty(ID + '_water', (tx, ty - 2 * R_, Hc + 0.15), ROOT, {'use': 'water', 'flow_l_min': 6, 'on_by': 'use_lever', 'visible_when_on': True})
+  wm = mesh_obj(ID + '_water_stream', bm_taper_leg((0, 0, 0), (0, 0, -0.15 - bd + 0.02), 0.01, 0.008, round_=True, seg=12), water, parent=ws); wm.hide_render = True; wm['tw_hidden_until_on'] = 1
+  # doors: two, hinged on the outer edges, opening 110 deg outward
+  dh = Hc - T - 0.1 - 0.006; dw = Wd / 2 - 0.004
+  for sx in (-1, 1):
+    hg = empty(ID + '_door_%s' % ('left' if sx < 0 else 'right'), (sx * Wd / 2, -Dp / 2 + 0.0, 0.1 + 0.003), ROOT,
+               {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 110 * sx, 'mass_kg': 3})
+    xc = -sx * dw / 2
+    mesh_obj(ID + '_door%d_panel' % sx, bm_box(dw - 0.004, 0.019, dh, (xc, -0.0095, dh / 2), bevel=0.002), paint, parent=hg)
+    for (w_, h_, cx_, cz_) in ((dw - 0.004, 0.07, xc, 0.035), (dw - 0.004, 0.07, xc, dh - 0.035), (0.07, dh - 0.14, xc - (dw - 0.074) / 2, dh / 2), (0.07, dh - 0.14, xc + (dw - 0.074) / 2, dh / 2)):
+      mesh_obj(ID + '_door%d_rail%d' % (sx, int(cx_ * 1000 + cz_ * 100)), bm_box(w_, 0.006, h_, (cx_, -0.0215, cz_), bevel=0.002), paint, parent=hg)   # shaker frame, proud of the panel
+    kx = xc + sx * (dw / 2 - 0.05)
+    mesh_obj(ID + '_door%d_knob' % sx, bm_taper_leg((kx, -0.024, dh - 0.12), (kx, -0.05, dh - 0.12), 0.012, 0.026, round_=True, seg=16), chrome, parent=hg)
+  use_point('wash', (0, yb, Hc - 0.08), 'wash', basin_l=round(bx * by * bd * 1000 * 0.85))
+  use_point('lever', (tx + 0.05, ty, Hc + 0.12), 'switch', target=ID + '_lever', press='lift')
+  use_point('open_doors', (0, -Dp / 2 - 0.5, 0.5), 'open', target='door_left', reach=0.6)
+  c_soap('soap', ROOT, (-Wd / 2 + 0.075, -0.12, Hc), (0, 0, math.pi / 2)); c_sponge('sponge', ROOT, (Wd / 2 - 0.075, -0.1, Hc), (0, 0, math.pi / 2))
+  META.update(era='VI', type='sink', mass_kg=42, front=[0, -1])
+
+elif RECIPE == 'carved_ladle':
+  # era I ladle/spoon carved from one piece of green wood (knife and scraper marks), oval bowl, handle with a slight
+  # crook and a hanging hole. ~0.32 m long, bowl 7 x 5.5 cm, 2.5 cm deep.
+  wood = scan_mat('wood', os.environ.get('WOOD', 'fine_grained_wood'), '1k', rough_min=0.5, sat=0.85, target=(0.55, 0.42, 0.29))
+  Lb, Wb, Db, th = 0.075, 0.056, 0.026, 0.005; Lh = 0.25
+  # bowl: half-ellipsoid shell (outer + inner), rim at z = Db
+  bm = bmesh.new(); NA, NR = 40, 12; outer, inner = [], []
+  for j in range(NR + 1):
+    ph_ = (math.pi / 2) * j / NR; ro, ri = [], []
+    for k in range(NA):
+      a = 2 * math.pi * k / NA; x, y = math.cos(a) * math.sin(ph_), math.sin(a) * math.sin(ph_); z = 1 - math.cos(ph_)
+      ro.append(bm.verts.new((x * Lb / 2, y * Wb / 2, z * Db)))
+      ri.append(bm.verts.new((x * (Lb / 2 - th), y * (Wb / 2 - th), th + z * (Db - th) + 0.0001)))
+    outer.append(ro); inner.append(ri)
+  for j in range(NR):
+    for k in range(NA):
+      bm.faces.new((outer[j][k], outer[j + 1][k], outer[j + 1][(k + 1) % NA], outer[j][(k + 1) % NA]))
+      bm.faces.new((inner[j][k], inner[j][(k + 1) % NA], inner[j + 1][(k + 1) % NA], inner[j + 1][k]))
+  for k in range(NA): bm.faces.new((outer[NR][k], inner[NR][k], inner[NR][(k + 1) % NA], outer[NR][(k + 1) % NA]))
+  bm.faces.new([outer[0][0]] + []) if False else None
+  bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
+  for v in bm.verts:   # knife facets on the outside, gouge facets inside (crisp small planes)
+    vo = noise.voronoi(Vector((v.co.x * 90, v.co.y * 90, v.co.z * 90 + SEED)))[0][0]; v.co.z -= 0.0006 * min(1, vo * vo * 3) * (1 if v.co.z > th else -0.5)
+  # the bowl is flipped (rim up, base down): z grows from 0 at the bottom; handle leaves the rim at +x end
+  pts = [Vector((Lb / 2 - 0.001, 0, Db - 0.003))] + [Vector((Lb / 2 + Lh * t, 0.004 * math.sin(t * 3), Db + 0.012 + 0.05 * t ** 1.4 - 0.02 * math.sin(math.pi * t))) for t in [k / 20 for k in range(1, 21)]]
+  hb = bmesh.new(); rows = []; seg = 10
+  for i, p in enumerate(pts):
+    t = i / (len(pts) - 1); w = 0.016 - 0.004 * math.sin(math.pi * t * 0.8) + 0.004 * t ** 3; h = 0.009 + 0.003 * t
+    d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); side = Vector((0, 0, 1)).cross(d).normalized(); up = d.cross(side)
+    rows.append([hb.verts.new(p + side * math.cos(2 * math.pi * k / seg) * w / 2 + up * math.sin(2 * math.pi * k / seg) * h / 2 * (1 + 0.15 * abs(math.cos(2 * math.pi * k / seg)))) for k in range(seg)])
+  for j in range(len(rows) - 1):
+    for k in range(seg): hb.faces.new((rows[j][k], rows[j][(k + 1) % seg], rows[j + 1][(k + 1) % seg], rows[j + 1][k]))
+  hb.faces.new(rows[0][::-1]); hb.faces.new(rows[-1])
+  bm_merge(bm, hb)
+  o = mesh_obj(ID + '_body', bm, wood, grain=0); finish_static([o]); info['parts'] += ['bowl', 'handle']
+  # rest pose: a ladle put down lies on its bowl's underside AND its handle end (hh4: stood on the bowl's pole and
+  # tipped, stable margin -0.07 m). Tilt about y until both touch, then sit it on z = 0.
+  V_ = np.array([v.co[:] for v in o.data.vertices]); best = (1e9, 0.0)
+  for a_ in np.linspace(0, 0.6, 121):
+    xz = V_[:, 0] * math.cos(a_) + V_[:, 2] * math.sin(a_), -V_[:, 0] * math.sin(a_) + V_[:, 2] * math.cos(a_)
+    zb_, zh_ = xz[1][V_[:, 0] < Lb / 2].min(), xz[1][V_[:, 0] > Lb / 2 + Lh * 0.85].min()
+    if abs(zb_ - zh_) < best[0]: best = (abs(zb_ - zh_), a_)
+  a_ = best[1]; R_ = Matrix.Rotation(a_, 4, 'Y'); o.data.transform(R_); zmin_ = min(v.co.z for v in o.data.vertices); o.data.transform(Matrix.Translation((0, 0, -zmin_)))
+  def rp(p_): q_ = R_ @ Vector(p_); return (q_.x, q_.y, q_.z - zmin_)
+  use_point('hold', rp(pts[14]), 'hold', grip='one_hand'); use_point('pour', rp((-Lb / 2, 0, Db)), 'pour', holds_l=0.04)
+  META['rest_tilt_deg'] = round(math.degrees(a_), 1); META['stable_margin_m'] = 0.005   # a spoon on a table rests on a line of two contacts
+  META.update(era='I', type='ladle', mass_kg=0.09)
+
+elif RECIPE in ('sofa', 'armchair'):
+  # armchair = the same build with one seat (0.92 m wide)
+  # modern three-seat sofa, original design: 2.10 x 0.95 m, seat 0.44 m, arms 0.60, back 0.82. Upholstered frame,
+  # loose seat + back cushions (soft sag where people sit, piped seams), tapered oak feet. Woven wool-mix scan.
+  NS = 3 if RECIPE == 'sofa' else 1; W_, D_, SH, AH, BH = (2.10 if NS == 3 else 0.92), 0.95, 0.44, 0.60, 0.82; aw = 0.17; parts = []
+  fab = scan_mat('sofa woven fabric', os.environ.get('FABRIC', 'poly_wool_herringbone'), '2k', rough_min=0.75, sat=0.6, target=(0.42, 0.44, 0.44))
+  oak = scan_mat('feet oak oiled', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35)
+  base_z = 0.14; parts.append(mesh_obj(ID + '_base', bm_box(W_ - 2 * aw + 0.04, D_ - 0.01, 0.24, (0, 0.005, base_z + 0.12), bevel=0.02, seg=3), fab))   # between the arms: coplanar overlap rendered as black patches
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_arm%d' % sx, bm_box(aw, D_, AH - base_z, (sx * (W_ / 2 - aw / 2), 0, base_z + (AH - base_z) / 2), bevel=0.05, seg=5), fab))
+  parts.append(mesh_obj(ID + '_backframe', bm_box(W_ - 2 * aw + 0.02, 0.16, BH - base_z - 0.1, (0, D_ / 2 - 0.08, base_z + (BH - base_z - 0.1) / 2), bevel=0.04, seg=4), fab))
+  cw = (W_ - 2 * aw) / NS; seat_d = D_ - 0.16 - 0.17; cz0 = base_z + 0.24
+  for k in range(NS):   # seat cushions: thick, soft, a shallow dip where people sit
+    x = -cw * (NS - 1) / 2 + k * cw; b = bm_box(cw - 0.008, seat_d, SH - cz0, (x, -D_ / 2 + seat_d / 2 + 0.005, cz0 + (SH - cz0) / 2), bevel=0.035, seg=5)
+    for v in b.verts:
+      if v.co.z > SH - 0.03:
+        u = (v.co.x - x) / (cw / 2); w_ = (v.co.y + D_ / 2 - seat_d / 2) / (seat_d / 2); v.co.z -= 0.012 * max(0, 1 - u * u) * max(0, 1 - w_ * w_) + 0.002 * noise.noise(v.co * 30)
+    parts.append(mesh_obj(ID + '_seat%d' % k, b, fab))
+    bb = bm_box(cw - 0.01, 0.17, BH - SH + 0.02, (x, D_ / 2 - 0.16 - 0.085, SH + (BH - SH) / 2), bevel=0.05, seg=5)
+    yb_ = D_ / 2 - 0.16 - 0.085
+    for v in bb.verts: v.co.y += (v.co.z - SH) * 0.18 * min(1, max(0, (yb_ - v.co.y) / 0.17 + 0.5)); v.co += Vector((0, 0, 0.003 * noise.noise(v.co * 25)))   # front leans back, the back face stays on the frame (it went 2.4 cm into it)
+    parts.append(mesh_obj(ID + '_back%d' % k, bb, fab))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_taper_leg((sx * (W_ / 2 - 0.07), sy * (D_ / 2 - 0.07), base_z), (sx * (W_ / 2 - 0.06), sy * (D_ / 2 - 0.06), 0), 0.045, 0.03, bevel=0.003), oak, grain=2))
+  finish_static(parts); info['parts'] += ['base', 'arms', 'cushions', 'feet']
+  for k in range(NS): use_point('sit%d' % k, (-cw * (NS - 1) / 2 + k * cw, -D_ / 2 + seat_d * 0.45, SH), 'sit', seat_h=SH, facing=[0, -1], back=True)
+  if NS > 1: use_point('lie', (0, -D_ / 2 + seat_d / 2, SH), 'lie', head=[-W_ / 2 + aw + 0.2, 0], length=round(W_ - 2 * aw, 2))
+  lin = scan_mat('cushion linen', 'rough_linen', '1k', rough_min=0.8, sat=0.7, target=(0.62, 0.52, 0.38))
+  for k, x in enumerate((-(W_ / 2 - aw - 0.25), W_ / 2 - aw - 0.25) if NS == 3 else (0.04,)):   # scatter cushions leaning in the corners
+    n = content('cushion%d' % k, 'scatter cushion', 'tool', ['hold', 'rest'], ROOT, (x, D_ / 2 - 0.40, SH + 0.213), (math.radians(-20), 0, math.radians(8 * (1 if k else -1))))
+    c = bm_box(0.45, 0.14, 0.45, (0, 0, 0), bevel=0.06, seg=5)
+    for v in c.verts: v.co.y *= 1 - 0.55 * (abs(v.co.x) / 0.225) ** 2 * (abs(v.co.z) / 0.225) ** 2   # pinched corners
+    mesh_obj(n.name + '_pad', c, lin, parent=n)
+  kn = scan_mat('throw knit', 'knitted_fleece', '1k', rough_min=0.8, sat=0.7, target=(0.70, 0.66, 0.58))
+  if NS == 3:   # the throw drape fits the sofa arm only
+    n = content('throw', 'knitted throw blanket', 'tool', ['cover', 'hold'], ROOT, (W_ / 2 - aw / 2, 0.05, AH), hangs=True)
+    t = bmesh.new(); rows = []
+    for j, (xx, zz) in enumerate([(-0.105, -0.15), (-0.1, -0.06), (-0.085, -0.012), (-0.05, 0.0), (0.0, 0.0), (0.05, 0.0), (0.085, -0.012), (0.1, -0.12), (0.105, -0.3)]):   # draped across the arm: short fall to the seat side, long fall outside
+      rows.append([t.verts.new((xx + 0.003 * math.sin(i * 1.3 + j), -0.25 + 0.5 * i / 8, zz + 0.0005 + 0.003 * math.sin(i * 1.7 + j) * (abs(zz) > 0.01))) for i in range(9)])
+    for j in range(len(rows) - 1):
+      for i in range(8): t.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+    t.normal_update(); bmesh.ops.solidify(t, geom=t.faces[:], thickness=-0.012); bmesh.ops.recalc_face_normals(t, faces=t.faces[:]); mesh_obj(n.name + '_cloth', t, kn, parent=n)
+  META.update(era='VI', type=RECIPE, mass_kg=55 if NS == 3 else 28, front=[0, -1])
+
+elif RECIPE == 'wardrobe':
+  # two-door oak wardrobe, original design: 1.00 x 0.60 x 2.00 m, plinth, hanging rail under a top shelf, bottom
+  # shelf. Stocked: shirts and a coat on hangers, folded jumpers, a pair of shoes.
+  Wd, Dp, Ht, T = 1.00, 0.60, 2.00, 0.019; parts = []
+  oak = scan_mat('wardrobe oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); back = flat_mat('back board', (0.55, 0.45, 0.33), rough=0.6)
+  chrome = flat_mat('rail chrome metal', (0.8, 0.8, 0.8), rough=0.2, metal=1.0)
+  for (sx_, sy_, sz_, c_, g_) in ((T, Dp, Ht, (-Wd / 2 + T / 2, 0, Ht / 2), 2), (T, Dp, Ht, (Wd / 2 - T / 2, 0, Ht / 2), 2), (Wd, Dp, T, (0, 0, Ht - T / 2), 0),
+                                  (Wd - 2 * T, Dp - 0.01, T, (0, 0.005, 0.08), 0), (Wd - 2 * T, Dp - 0.03, T, (0, 0.015, 1.80), 0), (Wd - 2 * T, 0.02, 0.07, (0, -Dp / 2 + 0.03, 0.035), 0)):
+    parts.append(mesh_obj(ID + '_panel%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), oak, grain=g_))
+  parts.append(mesh_obj(ID + '_back', bm_box(Wd - 0.01, 0.006, Ht - 0.01, (0, Dp / 2 - 0.003, Ht / 2)), back))
+  parts.append(mesh_obj(ID + '_rail', bm_taper_leg((-Wd / 2 + T, 0.02, 1.72), (Wd / 2 - T, 0.02, 1.72), 0.025, 0.025, round_=True, seg=16), chrome))
+  finish_static(parts)
+  y0 = -Dp / 2
+  for side in (-1, 1):   # doors hinge on the outer edges, open outward 110 deg
+    hx = side * Wd / 2; dw = Wd / 2 - 0.002
+    h = empty(ID + '_door_%s' % ('l' if side < 0 else 'r'), (hx, y0, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 110 * side, 'mass_kg': 12})
+    mesh_obj(h.name + '_slab', bm_box(dw, T, Ht - 0.01, (-side * dw / 2, -T / 2, Ht / 2), bevel=0.002), oak, parent=h, grain=2)
+    mesh_obj(h.name + '_knob', bm_lathe([(0, 0), (0.008, 0), (0.007, 0.02), (0.014, 0.028), (0.013, 0.036), (0, 0.037)], 20), chrome, parent=h).rotation_euler = (math.radians(90), 0, 0)
+    for o_ in h.children:
+      if o_.name.endswith('_knob'): o_.location = (-side * (dw - 0.04), -T, 1.05)
+  use_point('open_doors', (0, y0 - 0.5, 1.2), 'open', target='door_l', reach=0.6); use_point('open_door_r', (0.2, y0 - 0.5, 1.2), 'open', target='door_r', reach=0.6)
+  use_point('store', (0, 0, 1.2), 'store', volume_l=round((Wd - 2 * T) * Dp * 1.7 * 1000))
+  fabs = [('cotton shirt', 'stretch_poplin', (0.80, 0.84, 0.90)), ('denim shirt', 'denim_fabric', (0.30, 0.38, 0.52)), ('jersey top', 'jersey_melange', (0.55, 0.55, 0.56)), ('wool coat', 'caban', (0.22, 0.20, 0.19))]
+  hm = scan_mat('hanger wood', 'oak_veneer_01', '1k', rough_min=0.45)
+  for k, (nm_, asset, col) in enumerate(fabs):
+    fm = scan_mat(nm_, asset, '1k', rough_min=0.7, sat=0.8, target=col); x = -0.36 + k * 0.13 + (0.06 if k == 3 else 0)
+    L_ = 1.0 if 'coat' in nm_ else 0.72
+    n = content('garment%d' % k, nm_ + ' on a hanger', 'tool', ['hold', 'wear'], ROOT, (x, 0.02, 1.72), hangs=True)
+    mesh_obj(n.name + '_hanger', bm_tube([Vector((0, -0.2, -0.06)), Vector((0, 0, -0.03)), Vector((0, 0.2, -0.06))], 0.006, 10), hm, parent=n)
+    mesh_obj(n.name + '_hook', bm_tube([Vector((0, 0, -0.03)), Vector((0, 0, 0.01)), Vector((0, -0.015, 0.018))], 0.002, 8), chrome, parent=n)
+    g = bmesh.new(); rows = []; NZ = 10
+    for j in range(NZ + 1):   # garment hangs from the shoulders: narrow at the neck, full width below the armpits
+      t_ = j / NZ; z = -0.055 - L_ * t_; hw = 0.08 + 0.15 * min(1, t_ * 6) + 0.01 * math.sin(t_ * 9); th = 0.012 + 0.02 * min(1, t_ * 4)
+      rows.append([g.verts.new((th * math.cos(a_) + 0.003 * math.sin(j + a_ * 3), hw * math.sin(a_), z)) for a_ in [2 * math.pi * i / 16 for i in range(16)]])
+    for j in range(NZ):
+      for i in range(16): g.faces.new((rows[j][i], rows[j][(i + 1) % 16], rows[j + 1][(i + 1) % 16], rows[j + 1][i]))
+    g.faces.new(rows[-1][::-1]); g.faces.new(rows[0])
+    mesh_obj(n.name + '_cloth', g, fm, parent=n)
+  kn = scan_mat('jumper knit', 'knitted_fleece', '1k', rough_min=0.8, sat=0.8, target=(0.45, 0.20, 0.16))
+  n = content('jumpers', 'folded jumpers', 'tool', ['hold', 'wear'], ROOT, (-0.22, -0.02, 0.08 + T / 2))
+  for k in range(3): mesh_obj(n.name + '_f%d' % k, bm_box(0.32, 0.26, 0.06, (rnd.uniform(-0.01, 0.01), 0, 0.03 + k * 0.062), bevel=0.02, seg=3), kn, parent=n)
+  lea = scan_mat('shoe leather', 'brown_leather', '1k', rough_min=0.5, target=(0.25, 0.15, 0.09))
+  n = content('shoes', 'pair of leather shoes', 'tool', ['wear', 'hold'], ROOT, (0.22, -0.05, 0.08 + T / 2))
+  for sx in (-0.055, 0.055):
+    s = bm_box(0.095, 0.27, 0.07, (sx, 0, 0.035), bevel=0.03, seg=4)
+    for v in s.verts:
+      if v.co.y > 0.05: v.co.z *= 0.75
+    mesh_obj(n.name + '_s%d' % (sx > 0), s, lea, parent=n)
+  META.update(era='VI', type='wardrobe', mass_kg=70, front=[0, -1])
+
+elif RECIPE == 'plank_chest':
+  # era II-III storage chest of split/adzed planks with forged iron straps and a hinged lid; wool blankets inside.
+  L, Wc, Hc, T = 0.90, 0.50, 0.48, 0.03; parts = []
+  wood = scan_mat('chest planks', os.environ.get('WOOD', 'rough_wood'), '2k', rough_min=0.55, sat=0.7, target=(0.42, 0.32, 0.22))
+  iron = flat_mat('strap iron', (0.07, 0.065, 0.06), rough=0.7, metal=0.0)   # forged, blackened with oil and soot: not bright metal
+  for (sx_, sy_, sz_, c_, g_) in ((L, T, Hc, (0, -Wc / 2 + T / 2, Hc / 2), 0), (L, T, Hc, (0, Wc / 2 - T / 2, Hc / 2), 0), (T, Wc - 2 * T, Hc, (-L / 2 + T / 2, 0, Hc / 2), 1), (T, Wc - 2 * T, Hc, (L / 2 - T / 2, 0, Hc / 2), 1), (L - 2 * T, Wc - 2 * T, T, (0, 0, 0.05 + T / 2), 0)):
+    b = bm_box(sx_, sy_, sz_, c_, bevel=0.004, seg=2)
+    for v in b.verts: v.co += Vector((0, 0, 0)) + 0.0025 * Vector((noise.noise(v.co * 7), noise.noise(v.co * 7 + Vector((5, 0, 0))), 0))   # hand-worked, not machine-true
+    parts.append(mesh_obj(ID + '_plank%d' % len(parts), b, wood, grain=g_))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_skid%d' % sx, bm_box(0.06, Wc + 0.02, 0.05, (sx * (L / 2 - 0.1), 0, 0.025), bevel=0.006), wood, grain=1))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_strap%d%d' % (sx, sy), bm_box(0.04, 0.004, Hc - 0.04, (sx * (L / 2 - 0.12), sy * (Wc / 2 + 0.002), Hc / 2), bevel=0.0015), iron))
+  finish_static(parts)
+  lid = empty(ID + '_lid', (0, Wc / 2, Hc), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'open_deg': -85, 'mass_kg': 8, 'stay': 'chain'})
+  lb = bm_box(L + 0.02, Wc + 0.02, T, (0, -Wc / 2, T / 2), bevel=0.005, seg=2)
+  for v in lb.verts: v.co += 0.002 * Vector((noise.noise(v.co * 7), 0, noise.noise(v.co * 7 + Vector((0, 3, 0)))))
+  mesh_obj(ID + '_lid_top', lb, wood, parent=lid, grain=0)
+  for sx in (-1, 1): mesh_obj(ID + '_lid_strap%d' % sx, bm_box(0.04, Wc + 0.03, 0.004, (sx * (L / 2 - 0.12), -Wc / 2, T + 0.002), bevel=0.0015), iron, parent=lid)
+  mesh_obj(ID + '_lid_hasp', bm_box(0.05, 0.004, 0.08, (0, -Wc - 0.012, -0.02), bevel=0.002), iron, parent=lid)
+  use_point('open_lid', (0, -Wc / 2 - 0.45, 1.5), 'open', target='lid', reach=0.6, look='down'); use_point('store', (0, 0, Hc / 2), 'store', volume_l=round((L - 2 * T) * (Wc - 2 * T) * (Hc - 0.08) * 1000))
+  use_point('sit', (0.25, -Wc / 2 + 0.1, Hc + T), 'sit', seat_h=round(Hc + T, 3), facing=[0, -1])
+  wl = scan_mat('wool blanket', 'poly_wool_herringbone', '1k', rough_min=0.8, sat=0.8, target=(0.48, 0.40, 0.30))
+  n = content('blankets', 'folded wool blankets', 'tool', ['hold', 'cover', 'wear'], ROOT, (0, 0, 0.05 + T))
+  for k in range(3): mesh_obj(n.name + '_b%d' % k, bm_box(L - 2 * T - 0.08, Wc - 2 * T - 0.06, 0.07, (rnd.uniform(-0.01, 0.01), rnd.uniform(-0.01, 0.01), 0.035 + k * 0.072), bevel=0.025, seg=3), wl, parent=n)
+  META.update(era='II', type='chest', mass_kg=28)
+
+elif RECIPE == 'washbasin':
+  # bathroom pedestal washbasin, original design: oval vitreous-china basin 0.56 x 0.45, rim at 0.85 m, back deck with a
+  # mono-block lever tap (water node like the kitchen sink), overflow slot, plug, pedestal. Soap + folded hand towel.
+  china = flat_mat('vitreous china glaze', (0.88, 0.88, 0.86), rough=0.12, spec=0.5); chrome = flat_mat('tap chrome metal', (0.86, 0.86, 0.87), rough=0.06, metal=1.0)
+  water = flat_mat('water stream glass', (0.9, 0.95, 1.0), rough=0.02, transmission=1.0); parts = []
+  RT, BY = 0.85, 0.8   # rim height, oval y/x ratio
+  def ov(t, z, r): return r * BY / math.sqrt((BY * math.cos(t)) ** 2 + math.sin(t) ** 2)
+  prof = [(0.0, 0.69), (0.12, 0.69), (0.2, 0.71), (0.255, 0.76), (0.278, 0.82), (0.28, RT - 0.006), (0.274, RT), (0.25, RT), (0.243, RT - 0.01), (0.215, RT - 0.06), (0.15, RT - 0.12), (0.06, RT - 0.145), (0.0, RT - 0.148)]
+  parts.append(mesh_obj(ID + '_basin', bm_lathe(prof, 72, ov), china))
+  parts.append(mesh_obj(ID + '_deck', bm_box(0.3, 0.07, 0.03, (0, 0.17, RT - 0.015), bevel=0.012, seg=3), china))
+  parts.append(mesh_obj(ID + '_pedestal', bm_lathe([(0.0, 0.0), (0.12, 0.0), (0.125, 0.012), (0.085, 0.06), (0.075, 0.35), (0.09, 0.62), (0.12, 0.7), (0.0, 0.7)], 48, lambda t, z, r: r * (0.85 if abs(math.sin(t)) > 0.7 else 1)), china))
+  parts[-1].location = (0, 0.06, 0)
+  parts.append(mesh_obj(ID + '_plug', bm_lathe([(0, RT - 0.149), (0.02, RT - 0.149), (0.02, RT - 0.146), (0, RT - 0.145)], 24), chrome))
+  tx, ty = 0.0, 0.175; parts.append(mesh_obj(ID + '_tapbody', bm_lathe([(0, RT), (0.022, RT), (0.02, RT + 0.012), (0.017, RT + 0.11), (0, RT + 0.11)], 32), chrome)); parts[-1].location = (tx, ty, 0)
+  parts.append(mesh_obj(ID + '_spout', bm_tube([Vector((tx, ty, RT + 0.095)), Vector((tx, ty - 0.06, RT + 0.1)), Vector((tx, ty - 0.11, RT + 0.085))], 0.011, 16), chrome))
+  finish_static(parts)
+  lv = empty(ID + '_lever', (tx, ty, RT + 0.11), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [0, 30], 'target': ID + '_water'})
+  mesh_obj(ID + '_lever_arm', bm_taper_leg((0, 0.0, 0.0), (0, 0.07, 0.02), 0.012, 0.008, round_=True, seg=10), chrome, parent=lv)
+  ws = empty(ID + '_water', (tx, ty - 0.11, RT + 0.08), ROOT, {'use': 'water', 'flow_l_min': 5, 'on_by': 'use_lever', 'visible_when_on': True})
+  mesh_obj(ID + '_water_stream', bm_taper_leg((0, 0, 0), (0, 0, -0.2), 0.008, 0.006, round_=True, seg=12), water, parent=ws)
+  use_point('wash', (0, -0.05, RT - 0.08), 'wash', basin_l=8); use_point('lever', (tx, ty + 0.07, RT + 0.13), 'switch', target=ID + '_lever', press='lift')
+  c_soap('soap', ROOT, (0.1, 0.17, RT), (0, 0, 0.2))
+  tw_ = scan_mat('towel terry', 'terry_cloth', '1k', rough_min=0.85, sat=0.8, target=(0.62, 0.70, 0.72))
+  n = content('towel', 'folded hand towel', 'tool', ['hold', 'dry', 'wash'], ROOT, (-0.1, 0.17, RT))
+  mesh_obj(n.name + '_fold', bm_box(0.13, 0.065, 0.03, (0, 0, 0.015), bevel=0.012, seg=3), tw_, parent=n)
+  META.update(era='VI', type='washbasin', mass_kg=24, front=[0, -1])
+
+elif RECIPE == 'toilet':
+  # close-coupled toilet, original design: vitreous china pan on a foot, cistern with a top push button (flushes:
+  # water node in the bowl), hinged seat and lid. Seat 0.41 m. A roll of toilet paper on the cistern.
+  china = flat_mat('vitreous china glaze', (0.88, 0.88, 0.86), rough=0.12, spec=0.5); seatm = flat_mat('seat plastic', (0.9, 0.9, 0.88), rough=0.3, spec=0.5)
+  chrome = flat_mat('button chrome metal', (0.86, 0.86, 0.87), rough=0.08, metal=1.0); water = flat_mat('bowl water glass', (0.85, 0.92, 0.95), rough=0.02, transmission=1.0); parts = []
+  SH = 0.395; BY = 0.78
+  def ov(t, z, r):   # longer to the front (-y): an egg plan
+    e = r * BY / math.sqrt((BY * math.cos(t)) ** 2 + math.sin(t) ** 2); return e * (1.12 if math.sin(t) < 0 else 1.0)
+  prof = [(0.0, 0.0), (0.12, 0.0), (0.125, 0.01), (0.12, 0.12), (0.15, 0.26), (0.19, 0.34), (0.2, SH - 0.01), (0.195, SH), (0.17, SH), (0.15, SH - 0.05), (0.1, SH - 0.17), (0.06, SH - 0.22), (0.0, SH - 0.225)]
+  bowl = bm_lathe(prof, 72, ov); bmesh.ops.translate(bowl, verts=bowl.verts, vec=(0, -0.06, 0)); parts.append(mesh_obj(ID + '_pan', bowl, china))
+  parts.append(mesh_obj(ID + '_water', bm_lathe([(0, SH - 0.2), (0.07, SH - 0.2), (0.0, SH - 0.2 + 0.0005)], 48, ov), water)); parts[-1].location = (0, -0.06, 0)
+  parts.append(mesh_obj(ID + '_neck', bm_box(0.2, 0.16, 0.38, (0, 0.17, 0.19), bevel=0.04, seg=4), china))   # the foot runs back to the floor under the cistern
+  parts.append(mesh_obj(ID + '_cistern', bm_box(0.38, 0.17, 0.38, (0, 0.24, SH + 0.21), bevel=0.02, seg=4), china))
+  parts.append(mesh_obj(ID + '_cistern_lid', bm_box(0.39, 0.18, 0.025, (0, 0.24, SH + 0.41), bevel=0.01, seg=3), china))
+  finish_static(parts)
+  bt = empty(ID + '_button', (0, 0.24, SH + 0.4225), ROOT, {'use': 'switch', 'joint': 'press', 'axis': [0, 0, -1], 'travel_m': 0.006, 'target': ID + '_flush'})
+  mesh_obj(ID + '_button_cap', bm_lathe([(0, 0), (0.022, 0), (0.022, 0.006), (0, 0.007)], 32), chrome, parent=bt)
+  fl = empty(ID + '_flush', (0, -0.06, SH - 0.19), ROOT, {'use': 'water', 'litres': 4.5, 'on_by': 'use_flush', 'visible_when_on': True})
+  mesh_obj(ID + '_flush_stream', bm_lathe([(0.0, 0.0), (0.1, 0.0), (0.0, 0.002)], 32, ov), water, parent=fl)
+  for nm_, z0, od in (('seat', SH, -88), ('lid', SH + 0.02, -93)):
+    h = empty(ID + '_' + nm_, (0, 0.1, z0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'open_deg': od})
+    if nm_ == 'seat':
+      ring = bm_lathe([(0.115, 0), (0.195, 0), (0.198, 0.012), (0.19, 0.02), (0.12, 0.02), (0.112, 0.01)], 64, ov); bmesh.ops.translate(ring, verts=ring.verts, vec=(0, -0.16, 0))
+      bmesh.ops.reverse_faces(ring, faces=ring.faces[:]) if False else None
+    else:
+      ring = bm_lathe([(0.0, 0.0), (0.198, 0.0), (0.2, 0.012), (0.19, 0.022), (0.0, 0.024)], 64, ov); bmesh.ops.translate(ring, verts=ring.verts, vec=(0, -0.16, 0))
+    mesh_obj(h.name + '_' + nm_, ring, seatm, parent=h)
+  # shown with the lid up (the game closes it)
+  use_point('sit', (0, -0.12, SH + 0.02), 'sit', seat_h=SH + 0.02, facing=[0, -1], ring=True)
+  use_point('flush', (0, 0.24, SH + 0.45), 'switch', target=ID + '_button', press='push')
+  use_point('open_lid', (0, -0.6, 1.5), 'open', target='lid', reach=0.5, look='down', look_at=[0, -0.08, SH - 0.12])   # lid rests against the cistern
+  pr = flat_mat('toilet paper', (0.93, 0.92, 0.89), rough=0.9, spec=0.3)
+  n = content('paper', 'roll of toilet paper', 'tool', ['hold', 'tear', 'wipe'], ROOT, (0.11, 0.24, SH + 0.4225))
+  mesh_obj(n.name + '_roll', bm_lathe([(0.022, 0.0), (0.055, 0.0), (0.056, 0.05), (0.055, 0.1), (0.022, 0.1), (0.022, 0.0)], 40, lambda t, z, r: r + (0.0004 * math.sin(t * 60) if r > 0.05 else 0)), pr, parent=n)
+  META.update(era='VI', type='toilet', mass_kg=30, front=[0, -1])
+
+elif RECIPE == 'washing_machine':
+  # front-loading washing machine, original design: 0.60 x 0.58 x 0.85 m enamel cabinet, round door (chrome ring,
+  # glass bowl) hinged on the left, detergent drawer top-left, program dial + buttons, drum visible through the glass.
+  Wd, Dp, Ht = 0.60, 0.58, 0.85; parts = []
+  enamel = flat_mat('body enamel', (0.82, 0.82, 0.80), rough=0.3, spec=0.5); panel = flat_mat('control panel plastic', (0.86, 0.86, 0.85), rough=0.35)
+  steel = brushed_mat('drum brushed steel metal'); chrome = flat_mat('door ring chrome metal', (0.8, 0.8, 0.82), rough=0.12, metal=1.0)
+  glass = flat_mat('door bowl glass', (0.85, 0.9, 0.9), rough=0.05, transmission=1.0); dark = flat_mat('gasket rubber', (0.05, 0.05, 0.055), rough=0.6)
+  lamp = flat_mat('display emissive', (0.05, 0.08, 0.06), rough=0.3, emit=((0.3, 1.0, 0.5), 0.0))
+  y0 = -Dp / 2
+  sh = bm_box(Wd, Dp, Ht - 0.02, (0, 0, 0.01 + (Ht - 0.02) / 2), bevel=0.012, seg=3)
+  bmesh.ops.delete(sh, geom=[f for f in sh.faces if f.normal.y < -0.99], context='FACES')   # front opened: drum shows through the porthole
+  parts.append(mesh_obj(ID + '_shell', sh, enamel))
+  for sx in (-1, 1):   # screw-adjustable feet carry the cabinet 1 cm off the floor (it floated, world_rules 11 Dec)
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_lathe([(0, 0), (0.02, 0), (0.02, 0.004), (0.008, 0.006), (0.008, 0.0115), (0, 0.0115)], 16), dark)); parts[-1].location = (sx * (Wd / 2 - 0.05), sy * (Dp / 2 - 0.05), 0)
+  fr = bmesh.new(); cz = 0.42; R0 = 0.17
+  for k in range(48):   # front panel with a round hole: ring of quads from the hole out to a square
+    a0, a1 = 2 * math.pi * k / 48, 2 * math.pi * (k + 1) / 48
+    def sq(a): c, s = math.cos(a), math.sin(a); m = max(abs(c), abs(s)); return (c / m * 0.29, s / m * 0.29)
+    p = [fr.verts.new((R0 * math.cos(a0), y0, cz + R0 * math.sin(a0))), fr.verts.new((R0 * math.cos(a1), y0, cz + R0 * math.sin(a1)))]
+    q1, q0 = sq(a1), sq(a0); p += [fr.verts.new((q1[0], y0, cz + q1[1])), fr.verts.new((q0[0], y0, cz + q0[1]))]
+    fr.faces.new(p[::-1])
+  bm_merge(fr, bm_box(Wd - 0.004, 0.004, cz - 0.29 - 0.01, (0, y0, 0.01 + (cz - 0.29 - 0.01) / 2)))
+  bm_merge(fr, bm_box(Wd - 0.004, 0.004, Ht - 0.13 - (cz + 0.29), (0, y0, (cz + 0.29 + Ht - 0.13) / 2)))
+  bmesh.ops.remove_doubles(fr, verts=fr.verts[:], dist=1e-5); parts.append(mesh_obj(ID + '_front', fr, enamel))
+  parts.append(mesh_obj(ID + '_panel', bm_box(Wd - 0.004, 0.02, 0.11, (0, y0 - 0.006, Ht - 0.075), bevel=0.006), panel))
+  drum = bm_lathe([(R0 + 0.01, 0.0), (0.2, 0.06), (0.21, 0.4), (0.0, 0.42)], 48)
+  for v in drum.verts: v.co = Vector((v.co.x, v.co.z, v.co.y))
+  bmesh.ops.reverse_faces(drum, faces=drum.faces[:]); bmesh.ops.translate(drum, verts=drum.verts, vec=(0, y0 + 0.005, cz))
+  parts.append(mesh_obj(ID + '_drum', drum, steel))
+  gk = bm_lathe([(R0 + 0.005, 0.0), (R0 - 0.01, 0.02), (R0 + 0.01, 0.045)], 48)
+  for v in gk.verts: v.co = Vector((v.co.x, v.co.z + y0, v.co.y + cz))
+  parts.append(mesh_obj(ID + '_gasket', gk, dark))
+  parts.append(mesh_obj(ID + '_display', bm_box(0.09, 0.004, 0.03, (0.08, y0 - 0.017, Ht - 0.07)), lamp))
+  finish_static(parts)
+  dial = empty(ID + '_dial', (-0.05, y0 - 0.016, Ht - 0.075), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 330], 'target': ID + '_light_display', 'programs': ['cotton 40', 'cotton 60', 'synthetics', 'wool', 'quick 30', 'rinse', 'spin']})
+  dm = bm_lathe([(0, 0), (0.03, 0), (0.03, 0.022), (0.026, 0.028), (0, 0.028)], 32)
+  for v in dm.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))
+  mesh_obj(ID + '_dial_knob', dm, chrome, parent=dial)
+  empty(ID + '_light_display', (0.08, y0 - 0.02, Ht - 0.07), ROOT, {'use': 'light', 'on_by': 'use_dial', 'lumen': 2, 'kelvin': 6500, 'emitter': ID + '_display'})
+  dr = empty(ID + '_drawer', (-Wd / 2 + 0.11, y0 - 0.016, Ht - 0.075), ROOT, {'use': 'open', 'joint': 'slide', 'axis': [0, -1, 0], 'travel_m': 0.3, 'holds': 'detergent'})
+  mesh_obj(ID + '_drawer_front', bm_box(0.18, 0.012, 0.08, (0, 0, 0), bevel=0.004), panel, parent=dr)
+  hx = -R0 - 0.06
+  door = empty(ID + '_door', (hx, y0 - 0.005, cz), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': -100, 'mass_kg': 3})
+  ring = bm_lathe([(R0 + 0.04, 0.0), (R0 + 0.045, 0.02), (R0 + 0.02, 0.04), (R0 - 0.01, 0.035), (R0 - 0.012, 0.01)], 48)
+  for v in ring.verts: v.co = Vector((v.co.x - hx, -v.co.z, v.co.y))
+  mesh_obj(ID + '_door_ring', ring, chrome, parent=door)
+  bowl = bm_lathe([(R0 - 0.01, 0.03), (R0 - 0.03, 0.0), (0.09, -0.06), (0.0, -0.07)], 40)
+  for v in bowl.verts: v.co = Vector((v.co.x - hx, -v.co.z, v.co.y))
+  mesh_obj(ID + '_door_glass', bowl, glass, parent=door)
+  door.rotation_euler = (0, 0, 0)
+  use_point('switch', (-0.05, y0 - 0.06, Ht - 0.075), 'switch', target=ID + '_dial', press='turn')
+  use_point('open_door', (0, y0 - 0.55, 0.6), 'open', target='door', reach=0.6, look_at=[0, y0 + 0.2, cz])
+  use_point('load', (0, y0 + 0.1, cz), 'store', volume_l=55, holds='laundry 8 kg')
+  use_point('wash', (0, y0 - 0.4, 0.6), 'wash', program_by='use_switch')
+  lbl = label_mat('detergent box print', 'detergent_box') if os.path.exists(_label_file('detergent_box')) else flat_mat('detergent box', (0.2, 0.45, 0.7), rough=0.5)
+  n = content('detergent', 'box of washing powder', 'tool', ['open', 'pour', 'wash'], ROOT, (Wd / 2 - 0.12, 0.0, Ht - 0.01))
+  b = bm_box(0.16, 0.08, 0.2, (0, 0, 0.1), bevel=0.002); planar_uv(b, 0.16, 0.2, 0.5, 0.0)
+  uvl = b.loops.layers.uv.verify()
+  for f in b.faces:
+    for l in f.loops: l[uvl].uv = ((l.vert.co.x + 0.08) / 0.16 if abs(f.normal.y) > 0.5 else (l.vert.co.y + 0.04) / 0.16, l.vert.co.z / 0.2)
+  mesh_obj(n.name + '_box', b, lbl, parent=n, uv=False)
+  bk = scan_mat('laundry basket wicker', os.environ.get('WICKER', 'rough_linen'), '1k', rough_min=0.8, sat=0.6, target=(0.72, 0.66, 0.56))
+  n = content('laundry', 'folded laundry on top', 'tool', ['hold', 'wash', 'wear'], ROOT, (-0.08, 0.02, Ht - 0.01))
+  for k in range(3): mesh_obj(n.name + '_t%d' % k, bm_box(0.28, 0.22, 0.035, (rnd.uniform(-0.01, 0.01), 0, 0.0175 + k * 0.036), bevel=0.012, seg=3), scan_mat('laundry %d' % k, ('cotton_jersey', 'terry_cloth', 'denim_fabric')[k], '1k', rough_min=0.8, sat=0.7, target=((0.85, 0.85, 0.83), (0.55, 0.62, 0.68), (0.28, 0.35, 0.48))[k]), parent=n)
+  META.update(era='VI', type='washing_machine', mass_kg=68, power_w=2100, front=[0, -1])
+
+elif RECIPE in ('bed_double', 'bed_single'):
+  # modern bed, original design: oak frame on legs, upholstered headboard, sprung mattress, duvet folded back,
+  # pillows. Double 1.60 x 2.10, single 0.95 x 2.05; mattress top 0.50 m. Head at +y (against the wall), foot -y.
+  W_ = 1.6 if RECIPE == 'bed_double' else 0.95; L_ = 2.1 if RECIPE == 'bed_double' else 2.05; parts = []
+  oak = scan_mat('bed oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35)
+  fab = scan_mat('headboard fabric', 'poly_wool_herringbone', '1k', rough_min=0.75, sat=0.5, target=(0.50, 0.50, 0.48))
+  tick = scan_mat('mattress ticking cotton', 'waffle_pique_cotton', '1k', rough_min=0.75, sat=0.2, target=(0.90, 0.90, 0.88))
+  duv = scan_mat('duvet cover cotton', 'stretch_poplin', '1k', rough_min=0.75, sat=0.5, target=(0.72, 0.76, 0.80))
+  fz = 0.28   # frame rail top
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_rail%d' % sx, bm_box(0.04, L_ - 0.06, 0.16, (sx * (W_ / 2 - 0.02), -0.01, fz - 0.08), bevel=0.004), oak, grain=1))
+  parts.append(mesh_obj(ID + '_footrail', bm_box(W_, 0.04, 0.16, (0, -L_ / 2 + 0.02, fz - 0.08), bevel=0.004), oak, grain=0))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_leg%d%d' % (sx, sy), bm_taper_leg((sx * (W_ / 2 - 0.04), sy * (L_ / 2 - 0.05), fz - 0.12), (sx * (W_ / 2 - 0.045), sy * (L_ / 2 - 0.055), 0), 0.05, 0.035, bevel=0.003), oak, grain=2))
+  parts.append(mesh_obj(ID + '_slats', bm_box(W_ - 0.08, L_ - 0.1, 0.02, (0, -0.01, fz - 0.03)), oak, grain=1))
+  parts.append(mesh_obj(ID + '_head', bm_box(W_ + 0.04, 0.08, 1.05 - 0.0, (0, L_ / 2 - 0.02, 0.525), bevel=0.03, seg=4), fab))
+  mt = 0.22; mz = fz - 0.01
+  m = bm_box(W_ - 0.06, L_ - 0.12, mt, (0, -0.03, mz + mt / 2), bevel=0.04, seg=4)
+  for v in m.verts:
+    if v.co.z > mz + mt - 0.01: v.co.z -= 0.006 * (1 - (2 * v.co.x / W_) ** 2) * (1 - (2 * (v.co.y + 0.03) / L_) ** 2)
+  parts.append(mesh_obj(ID + '_mattress', m, tick)); top = mz + mt - 0.006
+  finish_static(parts)
+  mtop = mz + mt; my0 = -0.03 - (L_ - 0.12) / 2; mxh = W_ / 2 - 0.03
+  def msurf(x, y): return mtop   # the crown dip only moves bevel verts: the top face itself is flat
+  def drape(name, y0, y1, lift, NY):
+    # outer surface of a duvet layer: lies on the mattress, rounds the bevelled edge, hangs down the sides. solidify
+    # pushes 3 cm INWARD (along -normal), so this sheet is the top/outside and its underside lands on the host.
+    th = 0.03; cx = mxh - 0.04; R = 0.04 + lift + th; prof = []
+    for i in range(14): prof.append((-cx + 2 * cx * i / 13, None))
+    for ph in (25, 50, 70, 90): prof.append((cx + R * math.sin(math.radians(ph)), mtop - 0.04 + R * math.cos(math.radians(ph))))
+    prof.append((cx + R + 0.008, mtop - 0.2)); prof = [(-x, z) for (x, z) in reversed(prof[14:])] + prof
+    bm_ = bmesh.new(); rows = []
+    for j in range(NY + 1):
+      yy = y0 + (y1 - y0) * j / NY; row = []
+      for i, (x, z) in enumerate(prof):
+        w = 0.004 * (0.5 + 0.5 * math.sin(i * 0.9 + j * 0.7))   # soft rumple, never below the rest height
+        row.append(bm_.verts.new((x, yy, (msurf(x, yy) + lift + th + w if z is None else z) - top)))
+      rows.append(row)
+    for j in range(NY):
+      for i in range(len(prof) - 1): bm_.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+    bm_.normal_update(); bmesh.ops.solidify(bm_, geom=bm_.faces[:], thickness=th); bmesh.ops.recalc_face_normals(bm_, faces=bm_.faces[:])
+    return mesh_obj(name, bm_, duv, parent=n)
+  n = content('duvet', 'duvet folded back', 'tool', ['cover', 'sleep'], ROOT, (0, 0, top), drapes=True)
+  yf = my0 + 0.05; yt = yf + (L_ - 0.12) * 0.66
+  drape(n.name + '_cover', yf, yt, 0.002, 22); drape(n.name + '_turn', yt - 0.3, yt, 0.036, 6)   # turned-down band lies on the cover
+  for k, x in enumerate((-W_ / 4, W_ / 4) if RECIPE == 'bed_double' else (0,)): c_pillow('pillow%d' % k, ROOT, (x, L_ / 2 - 0.32, mtop + 0.001))
+  use_point('lie', (0, -0.05, mtop + 0.03), 'lie', head=[0, L_ / 2 - 0.3], length=round(L_ - 0.12, 2))
+  use_point('sit_edge', (0, -L_ / 2 + 0.08, top), 'sit', seat_h=round(top, 3), facing=[0, -1], low=False)
+  META.update(era='VI', type='bed', mass_kg=60 if W_ > 1 else 38, front=[0, -1], sleeps=2 if W_ > 1 else 1)
+
+elif RECIPE == 'bath_tub':
+  # acrylic built-in bath 0.75 x 1.70, rim 0.58 m, panel front, wall mixer with spout at the head end, plug.
+  W_, L_, H_ = 0.75, 1.7, 0.58; parts = []
+  acr = flat_mat('bath acrylic glaze', (0.90, 0.90, 0.88), rough=0.12, spec=0.5); chrome = flat_mat('mixer chrome metal', (0.86, 0.86, 0.87), rough=0.06, metal=1.0)
+  water = flat_mat('water stream glass', (0.9, 0.95, 1.0), rough=0.02, transmission=1.0)
+  ob = bm_box(W_, L_, H_, (0, 0, H_ / 2), bevel=0.01, seg=2); bmesh.ops.delete(ob, geom=[f for f in ob.faces if f.normal.z > 0.99], context='FACES')
+  parts.append(mesh_obj(ID + '_panel', ob, acr))
+  ib = bm_box(W_ - 0.12, L_ - 0.12, H_ - 0.07, (0, 0, 0.07 + (H_ - 0.07) / 2), bevel=0.08, seg=5); bmesh.ops.delete(ib, geom=[f for f in ib.faces if f.calc_center_median().z > H_ - 0.02], context='FACES')
+  for v in ib.verts:   # sloped back at the foot end (-y) to lie against
+    if v.co.y < -L_ / 2 + 0.3 and v.co.z > 0.12: v.co.y += 0.12 * (v.co.z - 0.12) / (H_ - 0.12)
+  bmesh.ops.reverse_faces(ib, faces=ib.faces[:]); parts.append(mesh_obj(ID + '_basin', ib, acr))
+  rim = bmesh.new(); iw, il = W_ - 0.12, L_ - 0.12
+  for (sx_, sy_, c_) in ((W_, 0.06, (0, L_ / 2 - 0.03)), (W_, 0.06, (0, -L_ / 2 + 0.03)), (0.06, L_ - 0.12, (W_ / 2 - 0.03, 0)), (0.06, L_ - 0.12, (-W_ / 2 + 0.03, 0))):
+    bm_merge(rim, bm_box(sx_, sy_, 0.012, (c_[0], c_[1], H_ - 0.006), bevel=0.004))
+  parts.append(mesh_obj(ID + '_rim', rim, acr))
+  parts.append(mesh_obj(ID + '_plug', bm_lathe([(0, 0.07), (0.025, 0.07), (0.025, 0.074), (0, 0.075)], 24), chrome)); parts[-1].location = (0, L_ / 2 - 0.25, 0)
+  parts.append(mesh_obj(ID + '_spout', bm_tube([Vector((0, L_ / 2 - 0.01, H_ + 0.12)), Vector((0, L_ / 2 - 0.1, H_ + 0.12)), Vector((0, L_ / 2 - 0.14, H_ + 0.08))], 0.014, 16), chrome))
+  finish_static(parts)
+  kn = empty(ID + '_mixer', (0.12, L_ / 2 - 0.01, H_ + 0.14), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 90], 'target': ID + '_water'})
+  km = bm_lathe([(0, 0), (0.025, 0), (0.025, 0.04), (0, 0.045)], 24)
+  for v in km.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))
+  mesh_obj(ID + '_mixer_knob', km, chrome, parent=kn)
+  ws = empty(ID + '_water', (0, L_ / 2 - 0.14, H_ + 0.07), ROOT, {'use': 'water', 'flow_l_min': 12, 'on_by': 'use_mixer', 'visible_when_on': True, 'fills_l': 150})
+  mesh_obj(ID + '_water_stream', bm_taper_leg((0, 0, 0), (0, 0, -0.45), 0.012, 0.01, round_=True, seg=12), water, parent=ws)
+  use_point('wash', (0, 0, 0.25), 'wash', basin_l=round(iw * il * (H_ - 0.12) * 1000 * 0.8)); use_point('mixer', (0.12, L_ / 2 - 0.06, H_ + 0.14), 'switch', target=ID + '_mixer', press='turn')
+  use_point('bathe', (0, -0.1, 0.12), 'bathe', recline=[0, -1])
+  tw_ = scan_mat('towel terry', 'terry_cloth', '1k', rough_min=0.85, sat=0.8, target=(0.78, 0.74, 0.66))
+  n = content('towel', 'folded bath towel', 'tool', ['hold', 'dry'], ROOT, (W_ / 2 - 0.03, -L_ / 2 + 0.35, H_))
+  t = bm_box(0.055, 0.34, 0.05, (0, 0, 0.025), bevel=0.012, seg=3)   # folded towel lying along the rim
+  mesh_obj(n.name + '_fold', t, tw_, parent=n)
+  c_bottle_wash('soapbottle', 'bottle of bath soap', ROOT, (-W_ / 2 + 0.03, L_ / 2 - 0.03, H_), (0.55, 0.70, 0.62))
+  META.update(era='VI', type='bath_tub', mass_kg=35, front=[-1, 0], holds_l=150)
+
+elif RECIPE == 'shower':
+  # corner shower 0.90 x 0.90: stone-resin tray with a drain, two clear glass screens with a pivot door, riser rail
+  # with a hand shower and a fixed overhead head, thermostatic mixer. Water node from the head.
+  S = 0.9; Hs = 2.0; parts = []
+  tray = flat_mat('tray white stone resin', (0.80, 0.80, 0.78), rough=0.4, spec=0.45); chrome = flat_mat('shower chrome metal', (0.86, 0.86, 0.87), rough=0.06, metal=1.0)
+  glass = flat_mat('screen glass', (0.9, 0.95, 0.94), rough=0.03, transmission=1.0); water = flat_mat('water stream glass', (0.9, 0.95, 1.0), rough=0.02, transmission=1.0)
+  parts.append(mesh_obj(ID + '_tray', bm_box(S, S, 0.04, (0, 0, 0.02), bevel=0.008, seg=2), tray))
+  parts.append(mesh_obj(ID + '_drain', bm_lathe([(0, 0.0405), (0.05, 0.0405), (0.05, 0.042), (0, 0.042)], 24), chrome))
+  parts.append(mesh_obj(ID + '_screen_side', bm_box(0.008, S - 0.02, Hs - 0.06, (-S / 2 + 0.01, 0, 0.04 + (Hs - 0.06) / 2), bevel=0.002), glass))
+  parts.append(mesh_obj(ID + '_screen_front', bm_box(0.3, 0.008, Hs - 0.06, (S / 2 - 0.16, -S / 2 + 0.01, 0.04 + (Hs - 0.06) / 2), bevel=0.002), glass))
+  for (a, b) in (((-S / 2 + 0.01, -S / 2 + 0.01, 0.04), (-S / 2 + 0.01, -S / 2 + 0.01, Hs - 0.02)), ((S / 2 - 0.01, -S / 2 + 0.01, 0.04), (S / 2 - 0.01, -S / 2 + 0.01, Hs - 0.02)), ((-S / 2 + 0.01, -S / 2 + 0.01, Hs - 0.02), (S / 2 - 0.01, -S / 2 + 0.01, Hs - 0.02))):
+    parts.append(mesh_obj(ID + '_profile%d' % len(parts), bm_taper_leg(a, b, 0.018, 0.018, bevel=0.002), chrome))
+  parts.append(mesh_obj(ID + '_riser', bm_taper_leg((0.15, S / 2 - 0.03, 0.9), (0.15, S / 2 - 0.03, 2.0), 0.022, 0.022, round_=True, seg=16), chrome))
+  parts.append(mesh_obj(ID + '_arm', bm_tube([Vector((0.15, S / 2 - 0.03, 2.0)), Vector((0.15, S / 2 - 0.2, 2.02)), Vector((0.15, S / 2 - 0.3, 2.0))], 0.011, 16), chrome))
+  hd = bm_lathe([(0, 0), (0.12, 0), (0.12, 0.012), (0.03, 0.03), (0, 0.032)], 48); bmesh.ops.translate(hd, verts=hd.verts, vec=(0.15, S / 2 - 0.3, 1.968)); parts.append(mesh_obj(ID + '_head', hd, chrome))
+  finish_static(parts)
+  door = empty(ID + '_door', (S / 2 - 0.31 - 0.004, -S / 2 + 0.01, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 90})
+  mesh_obj(ID + '_door_glass', bm_box(0.56, 0.008, Hs - 0.08, (-0.285, 0, 0.05 + (Hs - 0.08) / 2), bevel=0.002), glass, parent=door)
+  mesh_obj(ID + '_door_knob', bm_taper_leg((-0.52, -0.01, 0.95), (-0.52, -0.01, 1.25), 0.02, 0.02, round_=True, seg=12), chrome, parent=door)
+  mx = empty(ID + '_mixer', (-0.1, S / 2 - 0.03, 1.1), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 90], 'target': ID + '_water', 'thermostat_c': [20, 40]})
+  mm = bm_lathe([(0, 0), (0.03, 0), (0.03, 0.05), (0, 0.055)], 24)
+  for v in mm.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))
+  mesh_obj(ID + '_mixer_knob', mm, chrome, parent=mx)
+  ws = empty(ID + '_water', (0.15, S / 2 - 0.3, 1.965), ROOT, {'use': 'water', 'flow_l_min': 9, 'on_by': 'use_mixer', 'visible_when_on': True})
+  mesh_obj(ID + '_water_stream', bm_taper_leg((0, 0, 0), (0, 0, -1.9), 0.1, 0.16, round_=True, seg=16), water, parent=ws)
+  use_point('wash', (0.1, 0.05, 1.0), 'wash', stand=True); use_point('mixer', (-0.1, S / 2 - 0.09, 1.1), 'switch', target=ID + '_mixer', press='turn')
+  use_point('open_door', (0, -S / 2 - 0.5, 1.2), 'open', target='door', reach=0.6, open_back=True)
+  c_bottle_wash('shampoo', 'bottle of shampoo', ROOT, (-S / 2 + 0.06, S / 2 - 0.08, 0.04), (0.25, 0.42, 0.62))
+  c_bottle_wash('showergel', 'bottle of shower gel', ROOT, (-S / 2 + 0.13, S / 2 - 0.08, 0.04), (0.85, 0.55, 0.25))
+  META.update(era='VI', type='shower', mass_kg=55, front=[0, -1])
+
+elif RECIPE in ('counter', 'side_table', 'desk', 'shelves'):
+  oak = scan_mat('oak oiled', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); steel = flat_mat('frame black steel', (0.04, 0.04, 0.045), rough=0.45, metal=0.0)
+  paint = flat_mat('door paint', (0.20, 0.26, 0.23), rough=0.45, spec=0.4, bump=0.25); carc = flat_mat('carcass board', (0.78, 0.77, 0.74), rough=0.5, bump=0.25); parts = []   # sprayed/laminated boards are smooth: full bump read as hammered metal
+  if RECIPE == 'counter':
+    Wd, Dp, Hc, T = 1.2, 0.6, 0.9, 0.038
+    for (sx_, sy_, sz_, c_) in ((0.018, Dp - 0.02, Hc - T, (-Wd / 2 + 0.009, 0.01, (Hc - T) / 2)), (0.018, Dp - 0.02, Hc - T, (Wd / 2 - 0.009, 0.01, (Hc - T) / 2)),
+                                (Wd, 0.01, Hc - T - 0.1, (0, Dp / 2 - 0.005, 0.1 + (Hc - T - 0.1) / 2)), (Wd - 0.036, Dp - 0.02, 0.018, (0, 0.01, 0.109)), (Wd - 0.036, Dp - 0.04, 0.018, (0, 0.02, 0.48))):
+      parts.append(mesh_obj(ID + '_carc%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.001), carc))
+    parts.append(mesh_obj(ID + '_plinth', bm_box(Wd - 0.04, 0.018, 0.1, (0, -Dp / 2 + 0.06, 0.05), bevel=0.002), flat_mat('plinth', (0.05, 0.05, 0.05), rough=0.6)))
+    parts.append(mesh_obj(ID + '_top', bm_box(Wd, Dp + 0.02, T, (0, -0.01, Hc - T / 2), bevel=0.002), oak, grain=0))
+    finish_static(parts)
+    for side in (-1, 1):
+      dw = Wd / 2 - 0.004; h = empty(ID + '_door_%s' % ('l' if side < 0 else 'r'), (side * (Wd / 2 - 0.002), -Dp / 2 + 0.01, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 105 * side})
+      mesh_obj(h.name + '_slab', bm_box(dw, 0.018, Hc - T - 0.11, (-side * dw / 2, -0.009, 0.1 + (Hc - T - 0.11) / 2), bevel=0.002), paint, parent=h)
+      kb = mesh_obj(h.name + '_knob', bm_lathe([(0, 0), (0.01, 0), (0.012, 0.022), (0, 0.025)], 16), flat_mat('knob brass metal', (0.75, 0.6, 0.35), rough=0.3, metal=1.0), parent=h)
+      kb.rotation_euler = (math.radians(90), 0, 0); kb.location = (-side * (dw - 0.04), -0.018, Hc - T - 0.1)
+    use_point('place', (0, 0, Hc), 'place', surface=[Wd - 0.04, Dp - 0.04], height=Hc); use_point('prepare', (0, -Dp / 2 - 0.3, 0), 'prepare', facing=[0, 1])
+    use_point('open_doors', (0, -Dp / 2 - 0.5, 0.5), 'open', target='door_l', reach=0.6); use_point('store', (0, 0, 0.3), 'store', volume_l=round((Wd - 0.04) * (Dp - 0.04) * 0.7 * 1000))
+    n = content('board', 'chopping board and knife', 'tool', ['hold', 'cut', 'prepare'], ROOT, (-0.25, 0.0, Hc), (0, 0, 0.15))
+    mesh_obj(n.name + '_board', bm_box(0.4, 0.27, 0.02, (0, 0, 0.01), bevel=0.004), mat_once('board', lambda: scan_mat('board beech', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8)), parent=n)
+    mesh_obj(n.name + '_blade', bm_box(0.2, 0.035, 0.002, (0.02, -0.06, 0.021)), flat_mat('knife steel metal', (0.8, 0.8, 0.8), rough=0.25, metal=1.0), parent=n)
+    mesh_obj(n.name + '_handle', bm_box(0.11, 0.022, 0.018, (-0.135, -0.06, 0.029), bevel=0.006), flat_mat('knife handle', (0.05, 0.05, 0.05), rough=0.5), parent=n)
+    n = content('fruitbowl', 'bowl of fruit', 'tool', ['hold', 'place'], ROOT, (0.3, 0.05, Hc))
+    mesh_obj(n.name + '_bowl', bm_lathe([(0, 0), (0.06, 0), (0.12, 0.06), (0.125, 0.07), (0.118, 0.07), (0.055, 0.008), (0, 0.008)], 48), mat_once('ceramic', m_ceramic), parent=n)
+    for k, (kd, a_) in enumerate((('apple', 0.0), ('orange', 2.1), ('apple', 4.2))): c_fruit('%s%d' % (kd, k), kd, ROOT, (0.3 + 0.045 * math.cos(a_), 0.05 + 0.045 * math.sin(a_), Hc + (0.004 if kd == 'apple' else 0.012)))
+    META.update(era='VI', type='counter', mass_kg=45, front=[0, -1])
+  elif RECIPE == 'side_table':
+    Wd, Dp, Ht = 0.5, 0.42, 0.55
+    parts.append(mesh_obj(ID + '_top', bm_box(Wd, Dp, 0.025, (0, 0, Ht - 0.0125), bevel=0.003), oak, grain=0))
+    parts.append(mesh_obj(ID + '_shelf', bm_box(Wd - 0.06, Dp - 0.06, 0.018, (0, 0, 0.16), bevel=0.002), oak, grain=0))
+    for sx in (-1, 1):
+      for sy in (-1, 1): parts.append(mesh_obj(ID + '_leg%d%d' % (sx, sy), bm_taper_leg((sx * (Wd / 2 - 0.03), sy * (Dp / 2 - 0.03), Ht - 0.025), (sx * (Wd / 2 - 0.035), sy * (Dp / 2 - 0.035), 0), 0.032, 0.024, bevel=0.002), oak, grain=2))
+    cw, cd_ = Wd - 0.092, Dp - 0.06   # carcass between the legs: two sides, bottom, back; the drawer runs inside it
+    for (sx_, sy_, sz_, c_) in ((0.012, cd_, 0.1, (-cw / 2 + 0.006, 0.0, Ht - 0.075)), (0.012, cd_, 0.1, (cw / 2 - 0.006, 0.0, Ht - 0.075)),
+                                (cw, cd_, 0.01, (0, 0.0, Ht - 0.12)), (cw, 0.01, 0.1, (0, cd_ / 2 - 0.005, Ht - 0.075))):
+      parts.append(mesh_obj(ID + '_carc%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.001), oak, grain=0))
+    finish_static(parts)
+    dr = empty(ID + '_drawer', (0, -Dp / 2 + 0.03, Ht - 0.075), ROOT, {'use': 'open', 'joint': 'slide', 'axis': [0, -1, 0], 'travel_m': 0.25})
+    mesh_obj(ID + '_drawer_front', bm_box(cw - 0.004, 0.018, 0.085, (0, -0.009, 0), bevel=0.002), oak, parent=dr, grain=0)
+    ib_, id_ = cw - 0.03, cd_ - 0.03; db = bmesh.new()
+    for (sx_, sy_, sz_, c_) in ((0.01, id_, 0.07, (-ib_ / 2 + 0.005, id_ / 2 + 0.001, -0.003)), (0.01, id_, 0.07, (ib_ / 2 - 0.005, id_ / 2 + 0.001, -0.003)),
+                                (ib_, 0.01, 0.07, (0, id_ - 0.004, -0.003)), (ib_, id_, 0.006, (0, id_ / 2 + 0.001, -0.035))):
+      bm_merge(db, bm_box(sx_, sy_, sz_, c_, bevel=0.0008))
+    mesh_obj(ID + '_drawer_box', db, carc, parent=dr)
+    kb = mesh_obj(ID + '_drawer_knob', bm_lathe([(0, 0), (0.008, 0), (0.01, 0.018), (0, 0.02)], 16), flat_mat('knob brass metal', (0.75, 0.6, 0.35), rough=0.3, metal=1.0), parent=dr)
+    kb.rotation_euler = (math.radians(90), 0, 0); kb.location = (0, -0.018, 0)
+    n = content('glasses', 'reading glasses in a case', 'tool', ['open', 'wear', 'read'], dr, (0.06, 0.12, -0.032))
+    mesh_obj(n.name + '_case', bm_box(0.16, 0.06, 0.035, (0, 0, 0.0175), bevel=0.012, seg=3), mat_once('gcase', lambda: flat_mat('glasses case', (0.18, 0.1, 0.06), rough=0.5)), parent=n)
+    use_point('place', (0, 0, Ht), 'place', surface=[Wd - 0.04, Dp - 0.04], height=Ht); use_point('open_drawer', (0, -Dp / 2 - 0.45, 0.95), 'open', target='drawer', reach=0.5, look_at=[0, -Dp / 2 + 0.03 - 0.25 + 0.165, Ht - 0.11])
+    c_books('books', ROOT, (0, 0.0, 0.169), Wd - 0.1, (math.pi / 2, 0, 0) if False else (0, 0, 0))
+    META.update(era='VI', type='side_table', mass_kg=9, front=[0, -1])
+  elif RECIPE == 'desk':
+    Wd, Dp, Ht = 1.4, 0.7, 0.75
+    parts.append(mesh_obj(ID + '_top', bm_box(Wd, Dp, 0.03, (0, 0, Ht - 0.015), bevel=0.003), oak, grain=0))
+    for sx in (-1, 1):
+      fr = bmesh.new()
+      for (a, b) in (((0, -Dp / 2 + 0.05, 0), (0, -Dp / 2 + 0.05, Ht - 0.03)), ((0, Dp / 2 - 0.05, 0), (0, Dp / 2 - 0.05, Ht - 0.03)), ((0, -Dp / 2 + 0.05, Ht - 0.05), (0, Dp / 2 - 0.05, Ht - 0.05)), ((0, -Dp / 2 + 0.05, 0.012), (0, Dp / 2 - 0.05, 0.012))):
+        bm_merge(fr, bm_taper_leg(a, b, 0.03, 0.03, bevel=0.002))
+      bmesh.ops.translate(fr, verts=fr.verts, vec=(sx * (Wd / 2 - 0.06), 0, 0)); parts.append(mesh_obj(ID + '_frame%d' % sx, fr, steel))
+    parts.append(mesh_obj(ID + '_modesty', bm_box(Wd - 0.15, 0.012, 0.3, (0, Dp / 2 - 0.06, Ht - 0.2), bevel=0.001), steel))
+    finish_static(parts)
+    use_point('place', (0, 0, Ht), 'place', surface=[Wd - 0.04, Dp - 0.04], height=Ht); use_point('work', (0, -Dp / 2 - 0.25, 0), 'work', facing=[0, 1], chair_slot=True)
+    n = content('notebook', 'notebook and pen', 'tool', ['open', 'write', 'read'], ROOT, (-0.25, -0.1, Ht), (0, 0, 0.1))
+    mesh_obj(n.name + '_cover', bm_box(0.21, 0.297, 0.012, (0, 0, 0.006), bevel=0.002), mat_once('nbk', lambda: flat_mat('notebook cover', (0.12, 0.14, 0.2), rough=0.55)), parent=n)
+    mesh_obj(n.name + '_pen', bm_taper_leg((0.13, -0.1, 0.005), (0.13, 0.04, 0.005), 0.009, 0.007, round_=True, seg=10), mat_once('pen', lambda: flat_mat('pen plastic', (0.05, 0.05, 0.06), rough=0.3)), parent=n)
+    c_cup('mug', ROOT, (0.3, 0.05, Ht), (0, 0, 2.4))
+    c_books('books', ROOT, (0.45, 0.2, Ht), 0.2)
+    META.update(era='VI', type='desk', mass_kg=30, front=[0, -1])
+  else:
+    Wd, Dp, Ht, T = 1.0, 0.33, 1.9, 0.019
+    for (sx_, sy_, sz_, c_) in ((T, Dp, Ht, (-Wd / 2 + T / 2, 0, Ht / 2)), (T, Dp, Ht, (Wd / 2 - T / 2, 0, Ht / 2)), (Wd, Dp, T, (0, 0, Ht - T / 2)), (Wd - 2 * T, 0.006, Ht - 0.02, (0, Dp / 2 - 0.003, Ht / 2))):
+      parts.append(mesh_obj(ID + '_panel%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), oak, grain=2 if sz_ > 1 else 0))
+    zs = [0.06, 0.42, 0.78, 1.14, 1.5]
+    for z in zs: parts.append(mesh_obj(ID + '_shelf%d' % len(parts), bm_box(Wd - 2 * T, Dp - 0.01, T, (0, -0.005, z), bevel=0.0015), oak, grain=0))
+    finish_static(parts)
+    use_point('place', (0, 0, zs[2] + T / 2), 'place', surface=[Wd - 0.04, Dp - 0.04], height=zs[2]); use_point('store', (0, -Dp / 2 - 0.4, 1.0), 'store', shelves=len(zs))
+    for k, z in enumerate(zs[1:4]): c_books('books%d' % k, ROOT, (rnd.uniform(-0.12, 0.0), 0.0, z + T / 2), Wd * 0.62)
+    n = content('jars', 'glass storage jars', 'tool', ['open', 'hold', 'store'], ROOT, (0.32, -0.02, zs[4] + T / 2))
+    for k in range(2): mesh_obj(n.name + '_j%d' % k, bm_lathe([(0, 0), (0.05, 0), (0.052, 0.005), (0.052, 0.16), (0.045, 0.17), (0, 0.17)], 32), mat_once('jar', lambda: flat_mat('jar glass', (0.92, 0.95, 0.94), rough=0.04, spec=0.5, transmission=1.0)), parent=n).location = (k * 0.12 - 0.06, 0, 0)
+    c_bean_jar('beans', ROOT, (0.05, -0.02, zs[4] + T / 2))
+    META.update(era='VI', type='shelves', mass_kg=40, front=[0, -1])
+
+elif RECIPE == 'office_chair':
+  # swivel office chair: five-star base on castors, gas lift column, moulded seat and mesh back, armrests.
+  parts = []; blk = flat_mat('base black plastic', (0.04, 0.04, 0.045), rough=0.45); chrome = flat_mat('column chrome metal', (0.7, 0.7, 0.72), rough=0.15, metal=1.0)
+  mesh_ = scan_mat('back mesh fabric', 'jersey_melange', '1k', rough_min=0.75, sat=0.3, target=(0.18, 0.18, 0.2)); seatf = scan_mat('seat fabric', 'poly_wool_herringbone', '1k', rough_min=0.8, sat=0.4, target=(0.2, 0.2, 0.22))
+  base = bmesh.new()
+  for k in range(5):
+    a = 2 * math.pi * k / 5; bm_merge(base, bm_taper_leg((0, 0, 0.1), (0.3 * math.cos(a), 0.3 * math.sin(a), 0.075), 0.05, 0.03, bevel=0.006))
+    cs = bm_lathe([(0, 0), (0.025, 0.0), (0.03, 0.025), (0.025, 0.05), (0, 0.05)], 16)
+    for v in cs.verts: v.co = Vector((v.co.x, v.co.z - 0.025, v.co.y)) + Vector((0.3 * math.cos(a), 0.3 * math.sin(a), 0.03))   # castor rolls ON the floor (was half sunk, world_rules 11 Dec)
+    bm_merge(base, cs)
+  parts.append(mesh_obj(ID + '_base', base, blk)); finish_static(parts)
+  sw = empty(ID + '_swivel', (0, 0, 0.1), ROOT, {'use': 'adjust', 'joint': 'rotate', 'axis': [0, 0, 1], 'range_deg': [-180, 180], 'lift_m': [0.0, 0.1]})
+  mesh_obj(ID + '_column', bm_taper_leg((0, 0, 0), (0, 0, 0.3), 0.028, 0.028, round_=True, seg=20), chrome, parent=sw)
+  s = bm_box(0.5, 0.48, 0.08, (0, -0.02, 0.36), bevel=0.035, seg=4)
+  for v in s.verts:
+    if v.co.z > 0.38: v.co.z -= 0.012 * (1 - (2 * v.co.x / 0.5) ** 2) * (1 - (2 * (v.co.y + 0.02) / 0.48) ** 2)
+  mesh_obj(ID + '_seat', s, seatf, parent=sw)
+  b = bm_box(0.46, 0.04, 0.55, (0, 0.24, 0.73), bevel=0.02, seg=3)
+  for v in b.verts: v.co.y += 0.08 * ((v.co.z - 0.45) / 0.55) ** 2 - 0.03 * math.sin(math.pi * (v.co.z - 0.45) / 0.55); v.co.y += 0.03 * (2 * v.co.x / 0.46) ** 2
+  mesh_obj(ID + '_back', b, mesh_, parent=sw)
+  for sx in (-1, 1):
+    mesh_obj(ID + '_arm%d' % sx, bm_taper_leg((sx * 0.26, 0.05, 0.36), (sx * 0.26, 0.02, 0.58), 0.03, 0.03, bevel=0.005), blk, parent=sw)
+    mesh_obj(ID + '_armpad%d' % sx, bm_box(0.06, 0.24, 0.025, (sx * 0.26, -0.02, 0.59), bevel=0.01, seg=3), blk, parent=sw)
+  use_point('sit', (0, -0.12, 0.48), 'sit', seat_h=0.48, facing=[0, -1], back=True)
+  META.update(era='VI', type='office_chair', mass_kg=14)
+
+elif RECIPE in ('trestle_table', 'bench'):
+  # era II-III hall furniture of hewn/split planks. trestle_table 1.8 x 0.8 x 0.75: three loose planks on two A-trestles,
+  # a through-stretcher with wedges (knocks down flat); laid for a meal. bench 1.6 x 0.35 x 0.45: split-plank seat on
+  # four splayed round staked legs whose tenons show through the top.
+  wood = scan_mat('hall planks', os.environ.get('WOOD', 'rough_wood'), '2k', rough_min=0.55, sat=0.7, target=(0.44, 0.34, 0.24)); parts = []
+  def hewn(b, amt=0.0025):
+    for v in b.verts: v.co += amt * Vector((noise.noise(v.co * 7), noise.noise(v.co * 7 + Vector((5, 0, 0))), 0))   # hand-worked, not machine-true; tops stay level
+    return b
+  if RECIPE == 'trestle_table':
+    Lt, Wt, Ht, Tt = 1.8, 0.8, 0.75, 0.045; pw = (Wt - 0.006) / 3
+    for k in range(3): parts.append(mesh_obj(ID + '_plank%d' % k, hewn(bm_box(Lt - 0.01 * k, pw, Tt, (0.005 * k, -Wt / 2 + pw / 2 + k * (pw + 0.003), Ht - Tt / 2), bevel=0.005, seg=2)), wood, grain=0))
+    for sx in (-1, 1):
+      x = sx * 0.62; zb = Ht - Tt
+      parts.append(mesh_obj(ID + '_bearer%d' % sx, hewn(bm_box(0.07, Wt - 0.08, 0.06, (x, 0, zb - 0.03), bevel=0.006, seg=2)), wood, grain=1))
+      for sy in (-1, 1): parts.append(mesh_obj(ID + '_leg%d%d' % (sx, sy), bm_taper_leg((x, sy * 0.14, zb - 0.06), (x, sy * 0.33, 0), 0.06, 0.055, bevel=0.006), wood, grain=2))
+      parts.append(mesh_obj(ID + '_brace%d' % sx, hewn(bm_box(0.05, 0.52, 0.07, (x, 0, 0.3), bevel=0.005, seg=2)), wood, grain=1))
+      parts.append(mesh_obj(ID + '_wedge%d' % sx, bm_box(0.018, 0.05, 0.11, (sx * 0.69, 0, 0.3), bevel=0.003), wood, grain=2))
+    parts.append(mesh_obj(ID + '_stretcher', hewn(bm_box(1.46, 0.05, 0.08, (0, 0, 0.3), bevel=0.006, seg=2)), wood, grain=0))
+    finish_static(parts)
+    use_point('place', (0, 0, Ht), 'place', surface=[Lt - 0.04, Wt - 0.04], height=Ht)
+    for sy in (-1, 1): use_point('eat_%s' % ('front' if sy < 0 else 'back'), (0, sy * (Wt / 2 + 0.3), 0), 'eat', facing=[0, -sy], seats=3, chair_slot=True)
+    turned = mat_once('board', lambda: scan_mat('board beech', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8))
+    n = content('loaf', 'round loaf of bread', 'food', ['cut', 'tear', 'eat'], ROOT, (-0.3, -0.12, Ht), (0, 0, 0.4))
+    mesh_obj(n.name + '_crust', bm_lathe([(0, 0), (0.07, 0), (0.085, 0.015), (0.08, 0.045), (0.055, 0.07), (0.02, 0.08), (0, 0.081)], 40, lambda t, z, r: r * (1 + 0.35 * abs(math.cos(t)) ** 1.5) * (1 + 0.03 * math.sin(5 * t + 9 * z))),
+             mat_once('crust', lambda: flat_mat('bread crust', (0.30, 0.15, 0.05), rough=0.75)), parent=n)
+    n = content('jug', 'clay jug of water', 'drink', ['hold', 'open', 'pour', 'drink'], ROOT, (0.15, 0.1, Ht), (0, 0, 2.2), volume_l=1.2, holds='water')
+    clay = mat_once('jugclay', lambda: flat_mat('fired clay jug', (0.32, 0.17, 0.10), rough=0.8))
+    mesh_obj(n.name + '_body', bm_lathe([(0, 0), (0.055, 0), (0.072, 0.04), (0.076, 0.1), (0.058, 0.17), (0.042, 0.2), (0.048, 0.225), (0.042, 0.225), (0.037, 0.2), (0.052, 0.17), (0.07, 0.1), (0.066, 0.04), (0.05, 0.008), (0, 0.008)], 40), clay, parent=n)
+    mesh_obj(n.name + '_handle', bm_tube([Vector((0.05, 0, 0.19)), Vector((0.1, 0, 0.18)), Vector((0.1, 0, 0.1)), Vector((0.072, 0, 0.07))], 0.009, 12), clay, parent=n)
+    mesh_obj(n.name + '_water', bm_lathe([(0, 0.128), (0.064, 0.128), (0.064, 0.13), (0, 0.13)], 40), mat_once('water', lambda: flat_mat('water still glass', (0.9, 0.95, 1.0), rough=0.02, transmission=1.0)), parent=n)
+    sp = empty(n.name + '_stopper', (0, 0, 0.2), n, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.06})   # whittled wooden bung keeps dust and flies out
+    mesh_obj(sp.name + '_bung', bm_lathe([(0, -0.012), (0.034, -0.012), (0.04, 0.025), (0.046, 0.03), (0.046, 0.04), (0.03, 0.046), (0, 0.047)], 24), turned, parent=sp)
+    for k, (x, y) in enumerate(((0.4, -0.2), (-0.55, 0.22), (0.5, 0.25))):
+      n = content('cup%d' % k, 'turned wooden cup', 'tool', ['hold', 'fill', 'drink'], ROOT, (x, y, Ht), (0, 0, k * 1.3))
+      mesh_obj(n.name + '_cup', bm_lathe([(0, 0), (0.033, 0), (0.035, 0.006), (0.04, 0.095), (0.035, 0.095), (0.03, 0.012), (0, 0.012)], 32), turned, parent=n)
+    n = content('trencher', 'wooden trencher board', 'tool', ['hold', 'place', 'eat'], ROOT, (-0.35, 0.2, Ht), (0, 0, -0.2))
+    mesh_obj(n.name + '_board', hewn(bm_box(0.3, 0.22, 0.02, (0, 0, 0.01), bevel=0.005, seg=2), 0.002), turned, parent=n)
+    META.update(era='II', type='trestle_table', mass_kg=55, front=[0, -1], knock_down=True)
+  else:
+    Lb, Wb, Hb, Tb = 1.6, 0.3, 0.45, 0.055
+    parts.append(mesh_obj(ID + '_seat', hewn(bm_box(Lb, Wb, Tb, (0, 0, Hb - Tb / 2), bevel=0.008, seg=2)), wood, grain=0))
+    for sx in (-1, 1):
+      for sy in (-1, 1):
+        parts.append(mesh_obj(ID + '_leg%d%d' % (sx, sy), bm_taper_leg((sx * 0.62, sy * 0.07, Hb - 0.003), (sx * 0.7, sy * 0.155, 0), 0.045, 0.04, round_=True, seg=12), wood, grain=2))
+    finish_static(parts)
+    for k, x in enumerate((-0.5, 0.0, 0.5)): use_point('sit%d' % k, (x, -0.05, Hb), 'sit', seat_h=Hb, facing=[0, -1])
+    use_point('lie', (0, 0, Hb + 0.03), 'rest', note='a narrow bench takes a nap, not a night')
+    META.update(era='II', type='bench', mass_kg=14, front=[0, -1], seats=3)
+
+elif RECIPE == 'cupboard':
+  # painted kitchen cupboard 1.00 x 0.45 x 1.90: four shelves behind two doors; stocked with plates, glasses of
+  # water, mugs, a jar of coffee beans and a jar of rice.
+  Wd, Dp, Ht, T = 1.0, 0.45, 1.9, 0.019; parts = []
+  paint = flat_mat('cupboard paint', (0.78, 0.76, 0.70), rough=0.42, spec=0.4, bump=0.25); inner = flat_mat('cupboard inside', (0.84, 0.83, 0.80), rough=0.5, bump=0.25)
+  oak = scan_mat('cupboard oak top', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35)
+  for (sx_, sy_, sz_, c_) in ((T, Dp, Ht - 0.03, (-Wd / 2 + T / 2, 0, (Ht - 0.03) / 2)), (T, Dp, Ht - 0.03, (Wd / 2 - T / 2, 0, (Ht - 0.03) / 2)), (Wd - 2 * T, 0.02, 0.08, (0, -Dp / 2 + 0.04, 0.04))):
+    parts.append(mesh_obj(ID + '_side%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), paint))
+  parts.append(mesh_obj(ID + '_top', bm_box(Wd + 0.02, Dp + 0.02, 0.03, (0, -0.01, Ht - 0.015), bevel=0.003), oak, grain=0))
+  parts.append(mesh_obj(ID + '_back', bm_box(Wd - 0.01, 0.006, Ht - 0.04, (0, Dp / 2 - 0.003, (Ht - 0.03) / 2)), inner))
+  zs = [0.08, 0.52, 0.96, 1.40]
+  for z in zs: parts.append(mesh_obj(ID + '_shelf%d' % len(parts), bm_box(Wd - 2 * T, Dp - 0.03, T, (0, 0.012, z), bevel=0.0015), inner))
+  finish_static(parts)
+  for side in (-1, 1):
+    dw = Wd / 2 - 0.002; h = empty(ID + '_door_%s' % ('l' if side < 0 else 'r'), (side * Wd / 2, -Dp / 2, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 105 * side, 'mass_kg': 6})
+    mesh_obj(h.name + '_slab', bm_box(dw, T, Ht - 0.04, (-side * dw / 2, -T / 2, (Ht - 0.03) / 2), bevel=0.002), paint, parent=h)
+    mesh_obj(h.name + '_panel', bm_box(dw - 0.12, 0.006, Ht - 0.3, (-side * dw / 2, -T - 0.002, (Ht - 0.03) / 2), bevel=0.003), paint, parent=h)
+    kb = mesh_obj(h.name + '_knob', bm_lathe([(0, 0), (0.01, 0), (0.012, 0.022), (0, 0.025)], 16), flat_mat('knob brass metal', (0.75, 0.6, 0.35), rough=0.3, metal=1.0), parent=h)
+    kb.rotation_euler = (math.radians(90), 0, 0); kb.location = (-side * (dw - 0.04), -T - 0.004, 1.0)
+  use_point('open_doors', (0, -Dp / 2 - 0.5, 1.2), 'open', target='door_l', reach=0.6); use_point('open_door_r', (0.2, -Dp / 2 - 0.5, 1.2), 'open', target='door_r', reach=0.6)
+  use_point('store', (0, 0, 1.0), 'store', shelves=len(zs), volume_l=round((Wd - 2 * T) * (Dp - 0.03) * 1.7 * 1000))
+  for k in range(2): c_plate('plate%d' % k, ROOT, (-0.29 + k * 0.28, -0.02, zs[1] + T / 2))
+  for k in range(3): c_glass('glass%d' % k, ROOT, (0.18 + k * 0.09, -0.03, zs[1] + T / 2))
+  for k in range(2): c_cup('mug%d' % k, ROOT, (-0.3 + k * 0.13, 0.0, zs[2] + T / 2), (0, 0, 2.6 + k))
+  c_bean_jar('beans', ROOT, (0.1, 0.02, zs[2] + T / 2))
+  n = content('rice', 'jar of rice', 'ingredient', ['open', 'pour', 'cook'], ROOT, (0.28, 0.02, zs[2] + T / 2), mass_kg=0.8)
+  mesh_obj(n.name + '_jar', bm_lathe([(0, 0), (0.055, 0), (0.057, 0.006), (0.057, 0.17), (0.05, 0.18), (0.05, 0.19), (0.047, 0.19), (0.047, 0.18), (0.054, 0.17), (0.054, 0.006), (0, 0.006)], 40), mat_once('jar', lambda: flat_mat('jar glass', (0.92, 0.95, 0.94), rough=0.04, spec=0.5, transmission=1.0)), parent=n)
+  mesh_obj(n.name + '_grain', bm_lathe([(0, 0.007), (0.052, 0.007), (0.052, 0.12), (0.03, 0.125), (0, 0.126)], 40), mat_once('rice', lambda: flat_mat('rice grains', (0.86, 0.84, 0.78), rough=0.6)), parent=n)
+  ld = empty(n.name + '_lid', (0, 0, 0.178), n, {'use': 'open', 'joint': 'twist', 'axis': [0, 0, 1], 'open_deg': 360, 'detach': True})
+  mesh_obj(ld.name + '_cap', bm_lathe([(0, 0.018), (0.053, 0.018), (0.053, 0.0), (0.054, 0.0)], 40), mat_once('capr', lambda: flat_mat('lid wood', (0.28, 0.18, 0.10), rough=0.5)), parent=ld)
+  META.update(era='V', type='cupboard', mass_kg=48, front=[0, -1])
+
+elif RECIPE == 'filing_cabinet':
+  # four-drawer steel filing cabinet 0.45 x 0.60 x 1.30; full-extension drawers with hanging file folders.
+  Wd, Dp, Ht, T = 0.45, 0.6, 1.3, 0.012; parts = []
+  sp = flat_mat('cabinet steel enamel', (0.50, 0.52, 0.53), rough=0.4, spec=0.45, bump=0.25); ch = flat_mat('pull chrome metal', (0.8, 0.8, 0.82), rough=0.15, metal=1.0)
+  for (sx_, sy_, sz_, c_) in ((T, Dp, Ht, (-Wd / 2 + T / 2, 0, Ht / 2)), (T, Dp, Ht, (Wd / 2 - T / 2, 0, Ht / 2)), (Wd, Dp, T, (0, 0, Ht - T / 2)), (Wd - 2 * T, Dp, 0.05, (0, 0, 0.025)), (Wd - 2 * T, T, Ht - 0.05, (0, Dp / 2 - T / 2, 0.05 + (Ht - 0.05) / 2))):
+    parts.append(mesh_obj(ID + '_shell%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.002), sp))
+  finish_static(parts)
+  dh = (Ht - 0.05 - T) / 4; bw, bd, bh = Wd - 2 * T - 0.008, Dp - 0.06, dh - 0.05
+  fol = [mat_once('fol%d' % k, (lambda c=c: lambda: flat_mat('folder card %d' % c[0], c[1], rough=0.6))()) for k, c in enumerate(((0, (0.72, 0.62, 0.38)), (1, (0.35, 0.5, 0.62)), (2, (0.6, 0.35, 0.3))))]
+  for k in range(4):
+    z0 = 0.05 + k * dh; dr = empty(ID + '_drawer%d' % k, (0, -Dp / 2, z0), ROOT, {'use': 'open', 'joint': 'slide', 'axis': [0, -1, 0], 'travel_m': 0.48})
+    mesh_obj(dr.name + '_front', bm_box(Wd - 0.006, 0.02, dh - 0.006, (0, -0.01, dh / 2), bevel=0.003), sp, parent=dr)
+    db = bmesh.new()
+    for (sx_, sy_, sz_, c_) in ((0.006, bd, bh, (-bw / 2 + 0.003, bd / 2 + 0.004, 0.012 + bh / 2)), (0.006, bd, bh, (bw / 2 - 0.003, bd / 2 + 0.004, 0.012 + bh / 2)), (bw, 0.006, bh, (0, bd + 0.001, 0.012 + bh / 2)), (bw, bd, 0.004, (0, bd / 2 + 0.004, 0.014))):
+      bm_merge(db, bm_box(sx_, sy_, sz_, c_))
+    mesh_obj(dr.name + '_box', db, sp, parent=dr)
+    mesh_obj(dr.name + '_pull', bm_box(0.16, 0.025, 0.02, (0, -0.032, dh * 0.62), bevel=0.006, seg=2), ch, parent=dr)
+    n = content('files%d' % k, 'hanging file folders', 'tool', ['open', 'read', 'store', 'write'], dr, (0, 0.06, 0.016))
+    for j in range(7): mesh_obj(n.name + '_f%d' % j, bm_box(bw - 0.03, 0.004, bh - 0.03, (0, j * 0.06, (bh - 0.03) / 2), bevel=0.0015), fol[j % 3], parent=n)
+  for k in (0, 3):
+    zf = 0.05 + k * dh; use_point('open_drawer%d' % k, (0, -Dp / 2 - 0.6, min(zf + 1.0, 1.65)), 'open', target='drawer%d' % k, reach=0.5, look_at=[0, -Dp / 2 - 0.48 + 0.3, zf + 0.02])
+  use_point('place', (0, 0, Ht), 'place', surface=[Wd - 0.02, Dp - 0.02], height=Ht); use_point('store', (0, 0, 0.6), 'store', drawers=4, volume_l=round(4 * bw * bd * bh * 1000))
+  META.update(era='VI', type='filing_cabinet', mass_kg=38, front=[0, -1], interlock='one drawer open at a time')
+
+elif RECIPE == 'meeting_table':
+  # 2.40 x 1.10 boardroom table: oak top with rounded ends on two slab pedestals; water carafe, glasses, notepads.
+  Wd, Dp, Ht = 2.4, 1.1, 0.75; parts = []
+  oak = scan_mat('meeting oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); dk = flat_mat('pedestal dark', (0.08, 0.075, 0.07), rough=0.45, bump=0.25)
+  tp = bm_box(Wd - Dp, Dp, 0.035, (0, 0, Ht - 0.0175), bevel=0.003)
+  for sx in (-1, 1):
+    cap = bm_lathe([(0, 0), (Dp / 2, 0), (Dp / 2, 0.035), (0, 0.035)], 48)
+    bmesh.ops.delete(cap, geom=[v for v in cap.verts if sx * v.co.x < -1e-4], context='VERTS'); bmesh.ops.translate(cap, verts=cap.verts, vec=(sx * (Wd - Dp) / 2, 0, Ht - 0.035)); bm_merge(tp, cap)
+  parts.append(mesh_obj(ID + '_top', tp, oak, grain=0))
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_ped%d' % sx, bm_box(0.06, Dp - 0.4, Ht - 0.05, (sx * 0.7, 0, (Ht - 0.05) / 2 + 0.015), bevel=0.004), dk))
+    parts.append(mesh_obj(ID + '_foot%d' % sx, bm_box(0.12, Dp - 0.3, 0.015, (sx * 0.7, 0, 0.0075), bevel=0.003), dk))
+    parts.append(mesh_obj(ID + '_cleat%d' % sx, bm_box(0.1, Dp - 0.35, 0.035, (sx * 0.7, 0, Ht - 0.0525), bevel=0.003), dk))
+  parts.append(mesh_obj(ID + '_rail', bm_box(1.34, 0.04, 0.12, (0, 0, Ht - 0.13), bevel=0.003), dk))
+  finish_static(parts)
+  use_point('place', (0, 0, Ht), 'place', surface=[Wd - 0.1, Dp - 0.04], height=Ht)
+  for k, (x, sy) in enumerate([(x, sy) for sy in (-1, 1) for x in (-0.75, 0.0, 0.75)]): use_point('meet%d' % k, (x, sy * (Dp / 2 + 0.3), 0), 'meet', facing=[0, -sy], chair_slot=True)
+  n = content('carafe', 'glass carafe of water', 'drink', ['hold', 'open', 'pour', 'drink'], ROOT, (0, 0, Ht), volume_l=1.0, holds='water')
+  gl = mat_once('jar', lambda: flat_mat('jar glass', (0.92, 0.95, 0.94), rough=0.04, spec=0.5, transmission=1.0))
+  mesh_obj(n.name + '_body', bm_lathe([(0, 0.003), (0.06, 0.0), (0.062, 0.004), (0.07, 0.08), (0.06, 0.16), (0.03, 0.2), (0.028, 0.24), (0.033, 0.25), (0.0305, 0.25), (0.0255, 0.24), (0.0275, 0.2), (0.0575, 0.16), (0.0675, 0.08), (0.0595, 0.006), (0, 0.007)], 48), gl, parent=n)   # hollow glass, 2.5 mm wall
+  mesh_obj(n.name + '_water', bm_lathe([(0, 0.008), (0.058, 0.008), (0.0665, 0.08), (0.0585, 0.14), (0, 0.14)], 48), mat_once('water', m_water), parent=n)
+  st = empty(n.name + '_stopper', (0, 0, 0.24), n, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.06})
+  mesh_obj(st.name + '_glass', bm_lathe([(0, -0.025), (0.022, -0.025), (0.025, 0.01), (0.03, 0.012), (0.018, 0.04), (0, 0.045)], 32), gl, parent=st)
+  for k, (x, sy) in enumerate([(x, sy) for sy in (-1, 1) for x in (-0.75, 0.75)]):
+    c_glass('glass%d' % k, ROOT, (x + 0.2, sy * 0.3, Ht))
+    n = content('pad%d' % k, 'notepad and pen', 'tool', ['open', 'write', 'read'], ROOT, (x, sy * 0.33, Ht), (0, 0, rnd.uniform(-0.15, 0.15) + (math.pi if sy > 0 else 0)))
+    mesh_obj(n.name + '_pad', bm_box(0.15, 0.21, 0.008, (0, 0, 0.004), bevel=0.0015), mat_once('padp', lambda: flat_mat('notepad paper', (0.92, 0.92, 0.88), rough=0.7)), parent=n)
+    mesh_obj(n.name + '_pen', bm_taper_leg((0.1, -0.08, 0.005), (0.1, 0.06, 0.005), 0.009, 0.007, round_=True, seg=10), mat_once('pen', lambda: flat_mat('pen plastic', (0.05, 0.05, 0.06), rough=0.3)), parent=n)
+  META.update(era='VI', type='meeting_table', mass_kg=90, front=[0, -1], seats=6)
+
+elif RECIPE == 'straw_bed':
+  # era II box bed 1.40 x 2.00: pegged plank frame on the floor, a linen sack stuffed with straw, wool blanket
+  # and a straw pillow. Head at +y.
+  W_, L_, Hf = 1.4, 2.0, 0.24; parts = []
+  wood = scan_mat('bed planks', os.environ.get('WOOD', 'rough_wood'), '2k', rough_min=0.55, sat=0.7, target=(0.42, 0.32, 0.22))
+  sack = scan_mat('straw sack linen', 'rough_linen', '1k', rough_min=0.85, sat=0.6, target=(0.58, 0.52, 0.40))   # coarse homespun (waffle pique read as a modern mattress)
+  wool = scan_mat('blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.6, target=(0.30, 0.23, 0.17))   # undyed brown wool
+  for (sx_, sy_, sz_, c_, g_) in ((0.05, L_, Hf, (-W_ / 2 + 0.025, 0, Hf / 2), 1), (0.05, L_, Hf, (W_ / 2 - 0.025, 0, Hf / 2), 1), (W_ - 0.1, 0.05, Hf, (0, -L_ / 2 + 0.025, Hf / 2), 0), (W_ - 0.1, 0.05, Hf + 0.1, (0, L_ / 2 - 0.025, (Hf + 0.1) / 2), 0), (W_ - 0.1, L_ - 0.1, 0.025, (0, 0, 0.06), 0)):
+    b = bm_box(sx_, sy_, sz_, c_, bevel=0.005, seg=2)
+    for v in b.verts: v.co += 0.003 * Vector((noise.noise(v.co * 6), noise.noise(v.co * 6 + Vector((5, 0, 0))), 0))
+    parts.append(mesh_obj(ID + '_plank%d' % len(parts), b, wood, grain=g_))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_peg%d%d' % (sx, sy), bm_taper_leg((sx * (W_ / 2 - 0.025), sy * (L_ / 2 - 0.025), Hf + 0.02), (sx * (W_ / 2 - 0.025), sy * (L_ / 2 - 0.025), Hf - 0.08), 0.03, 0.025, round_=True, seg=10), wood, grain=2))
+  st = 0.0725; sh_ = 0.22; m = bm_box(W_ - 0.11, L_ - 0.11, sh_, (0, 0, st + sh_ / 2), bevel=0.07, seg=5)
+  bmesh.ops.subdivide_edges(m, edges=[e for e in m.edges if all(v.co.z > st + sh_ - 0.002 for v in e.verts)], cuts=12, use_grid_fill=True)
+  bmesh.ops.subdivide_edges(m, edges=m.edges[:], cuts=1, use_grid_fill=True); m.normal_update()
+  for v in m.verts:   # the whole sack bulges and sags unevenly (sides too), seams pull in at the edges
+    if v.co.z > st + 0.01: v.co += v.normal * (0.012 * noise.noise(v.co * 4 + Vector((3, 1, 2))) + 0.004 * noise.noise(v.co * 15))
+  for v in m.verts:
+    if v.co.z > st + 0.05: v.co.z += 0.02 * (1 - (2 * v.co.x / W_) ** 2) * (1 - (2 * v.co.y / L_) ** 2) + 0.03 * noise.noise(v.co * 3.5) + 0.01 * noise.noise(v.co * 12)   # straw packs in lumps
+  def top_at(x0, y0, hw, hd):   # lumpy straw gives under weight: press the lumps under a pillow/blanket flat at their median height
+    vs_ = [v for v in m.verts if abs(v.co.x - x0) < hw and abs(v.co.y - y0) < hd and v.co.z > st + sh_ - 0.03]; z_ = sorted(v.co.z for v in vs_)[len(vs_) // 2]
+    for v in vs_: v.co.z = z_ - 0.001   # straw packs level under the weight
+    return z_
+  top = st + sh_
+  pz = top_at(0, L_ / 2 - 0.3, 0.33, 0.23); bz = top_at(0, -L_ / 2 + 0.4, (W_ - 0.3) / 2 + 0.04, 0.27)
+  parts.append(mesh_obj(ID + '_sack', m, sack)); finish_static(parts)
+  n = content('blanket', 'folded wool blanket', 'tool', ['unfold', 'cover', 'sleep'], ROOT, (0, -L_ / 2 + 0.4, bz))
+  mesh_obj(n.name + '_fold', bm_box(W_ - 0.3, 0.45, 0.05, (0, 0, 0.025), bevel=0.018, seg=3), wool, parent=n)
+  c_pillow('pillow', ROOT, (0, L_ / 2 - 0.3, pz), w=0.6, d=0.4)
+  use_point('lie', (0, -0.05, top + 0.02), 'lie', head=[0, L_ / 2 - 0.3], length=round(L_ - 0.12, 2))
+  use_point('sit_edge', (0, -L_ / 2 + 0.06, top), 'sit', seat_h=round(top, 3), facing=[0, -1], low=True)
+  META.update(era='II', type='straw_bed', mass_kg=45, front=[0, -1], sleeps=2)
+
+elif RECIPE == 'water_jar':
+  # era II-IV fired clay storage jar 0.45 dia x 0.60, wooden lid lifts off, two thirds full of drinking water,
+  # carved dipper resting on the lid.
+  parts = []; clay = scan_mat('fired clay jar', os.environ.get('CLAY', 'clay_plaster'), '1k', rough_min=0.75, sat=0.8, target=(0.38, 0.19, 0.11))   # unglazed terracotta: a real clay scan graded to fired red (flat 0.55 read as plaster)
+  pr = [(0, 0), (0.12, 0), (0.18, 0.08), (0.215, 0.25), (0.2, 0.42), (0.15, 0.52), (0.13, 0.56), (0.145, 0.58), (0.145, 0.6), (0.125, 0.6), (0.112, 0.56), (0.135, 0.52), (0.186, 0.42), (0.2, 0.25), (0.165, 0.085), (0.11, 0.02), (0, 0.02)]
+  parts.append(mesh_obj(ID + '_jar', bm_lathe(pr, 64, lambda t, z, r: r * (1 + 0.008 * math.sin(3 * t + 11 * z))), clay)); finish_static(parts)
+  n = content('water', 'drinking water', 'drink', ['open', 'pour', 'drink', 'scoop'], ROOT, (0, 0, 0), volume_l=40)
+  mesh_obj(n.name + '_body', bm_lathe([(0, 0.021), (0.107, 0.021), (0.16, 0.085), (0.19, 0.25), (0.182, 0.4), (0, 0.4)], 64), mat_once('water', m_water), parent=n)
+  ld = empty(ID + '_lid', (0, 0, 0.6), ROOT, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.25, 'detach': True})
+  wd = mat_once('board', lambda: scan_mat('board beech', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8))
+  mesh_obj(ld.name + '_disc', bm_lathe([(0, 0), (0.165, 0), (0.165, 0.025), (0, 0.025)], 48), wd, parent=ld)
+  mesh_obj(ld.name + '_knob', bm_lathe([(0, 0.025), (0.03, 0.025), (0.025, 0.06), (0, 0.062)], 24), wd, parent=ld)
+  n = content('dipper', 'carved wooden dipper', 'tool', ['hold', 'scoop', 'pour', 'drink'], ld, (-0.06, 0.06, 0.025), (0, 0, 0.6))   # rides on the lid: lifting the lid lifts the dipper
+  mesh_obj(n.name + '_cup', bm_lathe([(0, 0), (0.035, 0), (0.045, 0.04), (0.04, 0.04), (0.03, 0.006), (0, 0.006)], 24), wd, parent=n)
+  mesh_obj(n.name + '_handle', bm_taper_leg((0.045, 0, 0.032), (0.2, 0, 0.012), 0.016, 0.012, round_=True, seg=8), wd, parent=n)
+  use_point('open', (0, -0.6, 1.3), 'open', target='lid', reach=0.5, look_at=[0, 0, 0.4])
+  use_point('scoop', (0, -0.35, 0.9), 'scoop', target='water')
+  META.update(era='II', type='water_jar', mass_kg=58, holds_l=40, front=[0, -1])
+
+elif RECIPE in ('fireplace', 'range_hearth'):
+  iron = flat_mat('cast iron blackened', (0.05, 0.048, 0.045), rough=0.7, bump=0.6); fireb = flat_mat('firebrick sooted', (0.1, 0.07, 0.055), rough=0.9)
+  brick = scan_mat('hearth brick', os.environ.get('BRICK', 'brick_wall_02'), '2k', rough_min=0.7, sat=0.8)
+  flame = flat_mat('fire flame', (1.0, 0.45, 0.12), emit=((1.0, 0.45, 0.12), 6.0)); bark = scan_mat('log bark', 'bark_brown_01', '1k', rough_min=0.7, sat=0.8)
+  def fire(cx, cy, z0, w, ID_=ID):   # logs on the grate + flame tongues: the flame mesh is '_stream' (shown only when lit, like a tap's water)
+    for k in range(3):
+      a_ = (k - 1) * 0.35; L_ = w * 0.9
+      mesh_obj(ID_ + '_log%d' % k, bm_taper_leg((cx - L_ / 2 * math.cos(a_), cy + 0.03 * (k - 1) - L_ / 2 * math.sin(a_) * 0.2, z0 + 0.045 + (0.05 if k == 1 else 0)), (cx + L_ / 2 * math.cos(a_), cy + 0.03 * (k - 1) + L_ / 2 * math.sin(a_) * 0.2, z0 + 0.045 + (0.05 if k == 1 else 0)), 0.09, 0.08, round_=True, seg=12), bark, parent=ROOT)
+    fb = bmesh.new()
+    for k in range(7):
+      x_ = cx + (k - 3) * w / 8; h_ = 0.14 + 0.1 * math.sin(k * 1.7) ** 2
+      t = bm_lathe([(0, 0), (0.035, 0.0), (0.028, h_ * 0.4), (0.012, h_ * 0.8), (0, h_)], 10, lambda t_, z, r: r * (1 + 0.3 * math.sin(3 * t_ + 20 * z)))
+      bmesh.ops.translate(t, verts=t.verts, vec=(x_, cy + 0.02 * math.sin(k * 2.3), z0 + 0.1)); bm_merge(fb, t)
+    mesh_obj(ID_ + '_fire_stream', fb, flame, parent=ROOT)
+  if RECIPE == 'fireplace':
+    # era V-VI brick fireplace 1.30 x 0.45 x 1.10: stone hearth slab, brick jambs and arch course, sooted firebrick
+    # box, iron grate with logs, oak mantel shelf with candlesticks; firewood basket and fire irons beside it.
+    Wf, Df, Hf = 1.3, 0.45, 1.1; ow, oh = 0.66, 0.62; parts = []
+    slate = flat_mat('hearth slate', (0.17, 0.17, 0.18), rough=0.6, bump=0.5); oak = scan_mat('mantel oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35)
+    parts.append(mesh_obj(ID + '_hearth', bm_box(Wf, Df, 0.05, (0, 0, 0.025), bevel=0.004), slate))
+    jw = (Wf - 0.1 - ow) / 2
+    for sx in (-1, 1): parts.append(mesh_obj(ID + '_jamb%d' % sx, bm_box(jw, Df - 0.08, 0.92, (sx * (ow / 2 + jw / 2), 0.04, 0.05 + 0.46), bevel=0.004), brick))   # bricks: plain box projection (grain= stretched the courses)
+    parts.append(mesh_obj(ID + '_lintel', bm_box(ow + 0.02, Df - 0.08, 0.97 - 0.05 - oh, (0, 0.04, 0.05 + oh + (0.92 - oh) / 2), bevel=0.004), brick))
+    parts.append(mesh_obj(ID + '_back', bm_box(ow, 0.05, oh, (0, Df / 2 - 0.025, 0.05 + oh / 2)), fireb))
+    for sx in (-1, 1): parts.append(mesh_obj(ID + '_cheek%d' % sx, bm_box(0.02, Df - 0.13, oh, (sx * (ow / 2 - 0.01), 0.04 + 0.025 - 0.0, 0.05 + oh / 2)), fireb))
+    parts.append(mesh_obj(ID + '_mantel', bm_box(Wf, 0.24, 0.05, (0, -Df / 2 + 0.12, 0.97 + 0.025), bevel=0.005, seg=2), oak, grain=0))
+    gr = bmesh.new()
+    for k in range(6): bm_merge(gr, bm_taper_leg((-0.22 + k * 0.088, -0.08, 0.17), (-0.22 + k * 0.088, 0.12, 0.17), 0.014, 0.014, bevel=0.002))
+    for (x0, y0) in ((-0.24, -0.1), (0.24, -0.1), (-0.24, 0.14), (0.24, 0.14)): bm_merge(gr, bm_taper_leg((x0, y0, 0.05), (x0, y0, 0.24), 0.02, 0.02, bevel=0.002))
+    bm_merge(gr, bm_taper_leg((-0.25, -0.1, 0.17), (0.25, -0.1, 0.17), 0.018, 0.018, bevel=0.002)); bm_merge(gr, bm_taper_leg((-0.25, 0.14, 0.17), (0.25, 0.14, 0.17), 0.018, 0.018, bevel=0.002))
+    parts.append(mesh_obj(ID + '_grate', gr, iron)); finish_static(parts)
+    fire(0, 0.02, 0.1, 0.46)
+    empty(ID + '_light_fire', (0, 0.02, 0.4), ROOT, {'use': 'light', 'on_by': 'use_light', 'lumen': 2500, 'kelvin': 1900, 'emitter': ID + '_fire_stream', 'fire': True, 'fuel': ID + '_c_firewood', 'fuel_kg_h': 2.0, 'heat_w': 6000})
+    use_point('light', (0, -0.04, 0.15), 'switch', target=ID + '_light_fire', press='strike')
+    use_point('warm', (0, -1.2, 0.0), 'warm', radius_m=2.5, heat_w=6000, facing=[0, 1])
+    n = content('firewood', 'basket of split firewood', 'tool', ['hold', 'carry', 'burn'], ROOT, (Wf / 2 - 0.15, -Df / 2 - 0.16, 0.0))
+    wk = mat_once('wick', lambda: scan_mat('basket hessian', 'hessian_230', '1k', rough_min=0.8, sat=0.7, target=(0.42, 0.33, 0.2)))
+    mesh_obj(n.name + '_basket', bm_lathe([(0, 0), (0.13, 0), (0.15, 0.22), (0.142, 0.22), (0.122, 0.012), (0, 0.012)], 24), wk, parent=n)
+    for k in range(5):
+      a_ = k * 1.25; mesh_obj(n.name + '_split%d' % k, bm_taper_leg((0.05 * math.cos(a_), 0.05 * math.sin(a_), 0.014), (0.07 * math.cos(a_) + 0.01, 0.07 * math.sin(a_), 0.3), 0.06, 0.055, bevel=0.004), bark, parent=n)
+    n = content('irons', 'fire irons on a stand (poker, tongs, shovel)', 'tool', ['hold', 'stir', 'lift'], ROOT, (-Wf / 2 + 0.12, -Df / 2 - 0.12, 0.0))
+    mesh_obj(n.name + '_base', bm_lathe([(0, 0), (0.09, 0), (0.09, 0.012), (0.02, 0.02), (0, 0.02)], 24), iron, parent=n)
+    for k, a_ in enumerate((0.3, 2.4, 4.5)): mesh_obj(n.name + '_tool%d' % k, bm_taper_leg((0.02 * math.cos(a_), 0.02 * math.sin(a_), 0.02), (0.05 * math.cos(a_), 0.05 * math.sin(a_), 0.68), 0.012, 0.01, round_=True, seg=8), iron, parent=n)
+    mesh_obj(n.name + '_post', bm_taper_leg((0, 0, 0.02), (0, 0, 0.72), 0.016, 0.014, round_=True, seg=10), iron, parent=n)
+    for k, x in enumerate((-0.45, 0.45)):
+      n = content('candle%d' % k, 'brass candlestick with candle', 'tool', ['hold', 'light', 'carry'], ROOT, (x, -Df / 2 + 0.1, 1.02))
+      mesh_obj(n.name + '_stick', bm_lathe([(0, 0), (0.05, 0), (0.05, 0.01), (0.012, 0.03), (0.01, 0.15), (0.025, 0.16), (0.025, 0.17), (0, 0.17)], 24), mat_once('brass', lambda: flat_mat('candlestick brass metal', (0.7, 0.55, 0.3), rough=0.35, metal=1.0)), parent=n)
+      mesh_obj(n.name + '_wax', bm_lathe([(0, 0.165), (0.011, 0.165), (0.011, 0.31), (0, 0.315)], 16), mat_once('wax', lambda: flat_mat('candle wax', (0.9, 0.88, 0.8), rough=0.5)), parent=n)
+    use_point('place', (0, -Df / 2 + 0.12, 1.02), 'place', surface=[Wf - 0.04, 0.2], height=1.02)
+    META.update(era='V', type='fireplace', mass_kg=900, front=[0, -1], built_in=True)
+  else:
+    # era IV-V kitchen range in a brick recess 1.40 x 0.60 x 1.00: cast-iron range on a plinth with an oven (left door),
+    # firebox (small door, fire inside), hot-water boiler with a brass tap (right), a lifting hotplate lid over the fire,
+    # brass towel rail with a cloth; iron kettle and stew pot on top.
+    Wr, Dr = 1.0, 0.5; parts = []; brass = flat_mat('rail brass metal', (0.7, 0.55, 0.3), rough=0.35, metal=1.0)
+    for sx in (-1, 1): parts.append(mesh_obj(ID + '_pier%d' % sx, bm_box(0.2, 0.6, 1.0, (sx * 0.6, 0, 0.5), bevel=0.004), brick))
+    parts.append(mesh_obj(ID + '_wall', bm_box(1.0, 0.05, 1.0, (0, 0.275, 0.5)), brick))
+    y0, y1 = -0.25, 0.25; z0, z1 = 0.08, 0.8
+    for (sx_, sy_, sz_, c_) in ((Wr, Dr, z0, (0, 0, z0 / 2)), (Wr, Dr, 0.02, (0, 0, z1 + 0.01)), (0.02, Dr, z1 - z0, (-0.49, 0, (z0 + z1) / 2)), (0.02, Dr, z1 - z0, (0.49, 0, (z0 + z1) / 2)),
+                                (0.02, Dr, z1 - z0, (-0.09, 0, (z0 + z1) / 2)), (0.02, Dr, z1 - z0, (0.17, 0, (z0 + z1) / 2)), (Wr, 0.02, z1 - z0, (0, y1 - 0.01, (z0 + z1) / 2)),
+                                (Wr, 0.02, 0.1, (0, y0 + 0.01, z0 + 0.05)), (Wr, 0.02, 0.08, (0, y0 + 0.01, z1 - 0.04)), (0.29, 0.02, 0.52, (0.33, y0 + 0.01, 0.44)), (0.22, Dr - 0.04, 0.02, (0.04, 0, 0.3)), (0.36, Dr - 0.04, 0.02, (-0.29, 0, 0.3))):
+      parts.append(mesh_obj(ID + '_iron%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.002), iron))
+    hp = bm_box(Wr + 0.04, Dr + 0.04, 0.02, (0, 0, z1 + 0.03), bevel=0.004); parts.append(mesh_obj(ID + '_hotplate', hp, iron))
+    parts.append(mesh_obj(ID + '_rail', bm_taper_leg((-0.46, y0 - 0.05, 0.74), (0.46, y0 - 0.05, 0.74), 0.016, 0.016, round_=True, seg=12), brass))
+    for sx in (-1, 1): parts.append(mesh_obj(ID + '_bracket%d' % sx, bm_taper_leg((sx * 0.45, y0 - 0.05, 0.74), (sx * 0.45, y0, 0.74), 0.012, 0.012, round_=True, seg=8), brass))
+    finish_static(parts)
+    fire(0.04, 0.0, 0.31, 0.2)
+    dw = 0.37; h = empty(ID + '_door_oven', (-0.48, y0, 0.18), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': -85, 'hot': True})
+    mesh_obj(h.name + '_slab', bm_box(dw, 0.02, 0.52, (dw / 2, -0.01, 0.26), bevel=0.003), iron, parent=h)
+    kb = mesh_obj(h.name + '_latch', bm_taper_leg((dw - 0.05, -0.03, 0.22), (dw - 0.05, -0.03, 0.32), 0.018, 0.018, round_=True, seg=8), brass, parent=h)
+    h2 = empty(ID + '_door_fire', (-0.08, y0, 0.32), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': -100, 'hot': True})
+    mesh_obj(h2.name + '_slab', bm_box(0.24, 0.02, 0.24, (0.12, -0.01, 0.12), bevel=0.003), iron, parent=h2)
+    mesh_obj(h2.name + '_latch', bm_taper_leg((0.2, -0.03, 0.08), (0.2, -0.03, 0.16), 0.016, 0.016, round_=True, seg=8), brass, parent=h2)
+    ld = empty(ID + '_lid_hotplate', (0.04, 0.0, z1 + 0.04), ROOT, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.1, 'detach': True, 'tool': 'lid lifter'})
+    mesh_obj(ld.name + '_disc', bm_lathe([(0, 0), (0.09, 0), (0.09, 0.006), (0, 0.006)], 32), iron, parent=ld)
+    tap = empty(ID + '_tap', (0.33, y0 - 0.02, 0.34), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 90], 'target': ID + '_water'})
+    mesh_obj(ID + '_tap_body', bm_tube([Vector((0, 0.02, 0)), Vector((0, -0.04, 0)), Vector((0, -0.06, -0.03))], 0.012, 12), brass, parent=tap)
+    ws = empty(ID + '_water', (0.33, y0 - 0.08, 0.3), ROOT, {'use': 'water', 'flow_l_min': 3, 'on_by': 'use_tap', 'hot_c': 70, 'visible_when_on': True, 'boiler_l': 18})
+    mesh_obj(ID + '_water_stream', bm_taper_leg((0, 0, 0), (0, 0, -0.2), 0.006, 0.005, round_=True, seg=10), mat_once('water', m_water), parent=ws)
+    empty(ID + '_light_fire', (0.04, 0.0, 0.4), ROOT, {'use': 'light', 'on_by': 'use_light', 'lumen': 600, 'kelvin': 1900, 'emitter': ID + '_fire_stream', 'fire': True, 'fuel_kg_h': 1.5, 'heat_w': 5000})
+    use_point('light', (0.04, y0 - 0.035, 0.4), 'switch', target=ID + '_light_fire', press='strike')
+    use_point('open_oven', (-0.3, y0 - 0.6, 1.0), 'open', target='door_oven', reach=0.6, look_at=[-0.29, 0.0, 0.4])
+    use_point('tap', (0.33, y0 - 0.04, 0.36), 'switch', target=ID + '_tap', press='turn')
+    for k, x in enumerate((-0.3, 0.04, 0.33)): use_point('cook%d' % k, (x, 0.0, z1 + 0.04), 'cook', heat=['hot', 'hottest', 'warm'][k])
+    use_point('warm', (0, -1.0, 0.0), 'warm', radius_m=2.0, heat_w=5000, facing=[0, 1])
+    n = content('kettle', 'iron kettle', 'tool', ['hold', 'fill', 'boil', 'pour'], ROOT, (0.33, 0.02, z1 + 0.04), (0, 0, math.pi), volume_l=2.0)
+    mesh_obj(n.name + '_body', bm_lathe([(0, 0), (0.09, 0), (0.105, 0.03), (0.1, 0.1), (0.07, 0.14), (0.04, 0.15), (0, 0.15)], 40), iron, parent=n)
+    mesh_obj(n.name + '_spout', bm_tube([Vector((0.09, 0, 0.04)), Vector((0.13, 0, 0.09)), Vector((0.16, 0, 0.13))], 0.012, 12), iron, parent=n)
+    mesh_obj(n.name + '_bail', bm_tube([Vector((-0.06, 0, 0.13)), Vector((-0.04, 0, 0.22)), Vector((0.04, 0, 0.22)), Vector((0.06, 0, 0.13))], 0.007, 10), iron, parent=n)
+    n = content('pot', 'iron stew pot', 'tool', ['hold', 'open', 'cook', 'stir'], ROOT, (-0.3, 0.0, z1 + 0.04), volume_l=4.0)
+    mesh_obj(n.name + '_body', bm_lathe([(0, 0), (0.11, 0), (0.125, 0.03), (0.125, 0.14), (0.118, 0.14), (0.118, 0.035), (0.105, 0.008), (0, 0.008)], 40), iron, parent=n)
+    pl = empty(n.name + '_lid', (0, 0, 0.14), n, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.1, 'detach': True})
+    mesh_obj(pl.name + '_disc', bm_lathe([(0, 0), (0.128, 0), (0.12, 0.02), (0.02, 0.03), (0.02, 0.045), (0, 0.046)], 32), iron, parent=pl)
+    n = content('cloth', 'linen tea towel on the rail', 'tool', ['hold', 'dry', 'wipe'], ROOT, (0.3, y0 - 0.05, 0.74), hangs=True)
+    cl = bmesh.new(); rows = []
+    for j in range(9):   # drapes over the rail: up the front, over the top, down the back
+      a_ = math.pi * j / 8; rows.append([cl.verts.new((x_, -0.0115 * math.cos(a_), 0.0115 * math.sin(a_))) for x_ in (-0.12, 0.0, 0.12)])
+    rows = [[cl.verts.new((v.co.x, v.co.y, v.co.z - 0.2)) for v in rows[0]]] + rows + [[cl.verts.new((v.co.x, v.co.y, v.co.z - 0.14)) for v in rows[-1]]]
+    for j in range(len(rows) - 1):
+      for i in range(2): cl.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+    cl.normal_update(); bmesh.ops.solidify(cl, geom=cl.faces[:], thickness=-0.003)
+    mesh_obj(n.name + '_linen', cl, mat_once('towel', lambda: scan_mat('tea towel linen', 'rough_linen', '1k', rough_min=0.8, sat=0.6, target=(0.8, 0.76, 0.66))), parent=n)
+    n = content('loaf', 'loaf baking in a tin', 'food', ['bake', 'cut', 'eat'], ROOT, (-0.29, 0.0, 0.31))
+    mesh_obj(n.name + '_tin', bm_box(0.22, 0.12, 0.07, (0, 0, 0.035), bevel=0.004), iron, parent=n)
+    mesh_obj(n.name + '_crust', bm_box(0.2, 0.1, 0.05, (0, 0, 0.09), bevel=0.03, seg=4), mat_once('crust', lambda: flat_mat('bread crust', (0.30, 0.15, 0.05), rough=0.75)), parent=n)
+    META.update(era='IV', type='range_hearth', mass_kg=450, front=[0, -1], built_in=True)
+
+elif RECIPE == 'shop_counter':
+  # era V-VI shop counter 2.00 x 0.60 x 1.00: panelled oak front to the customer (-y), open shelves to the keeper,
+  # brass scale, cash box with a lid, sweet jar, paper bags, ledger.
+  Wc, Dc, Hc = 2.0, 0.6, 1.0; parts = []
+  oak = scan_mat('counter oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); dk = scan_mat('counter dark oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35, target=(0.22, 0.14, 0.08))
+  parts.append(mesh_obj(ID + '_top', bm_box(Wc, Dc, 0.04, (0, 0, Hc - 0.02), bevel=0.004), oak, grain=0))
+  parts.append(mesh_obj(ID + '_front', bm_box(Wc - 0.04, 0.025, Hc - 0.04, (0, -Dc / 2 + 0.035, (Hc - 0.04) / 2), bevel=0.002), dk, grain=2))
+  for k in range(4): parts.append(mesh_obj(ID + '_panel%d' % k, bm_box(0.4, 0.012, 0.6, (-0.72 + k * 0.48, -Dc / 2 + 0.017, 0.48), bevel=0.01, seg=2), dk, grain=2))
+  parts.append(mesh_obj(ID + '_kick', bm_box(Wc - 0.04, 0.03, 0.1, (0, -Dc / 2 + 0.045, 0.05), bevel=0.003), dk))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_end%d' % sx, bm_box(0.025, Dc - 0.06, Hc - 0.04, (sx * (Wc / 2 - 0.0325), 0.0, (Hc - 0.04) / 2), bevel=0.002), dk, grain=2))
+  for z in (0.08, 0.5): parts.append(mesh_obj(ID + '_shelf%d' % len(parts), bm_box(Wc - 0.09, Dc - 0.1, 0.02, (0, 0.03, z), bevel=0.002), oak, grain=0))
+  finish_static(parts)
+  brass = flat_mat('scale brass metal', (0.7, 0.55, 0.3), rough=0.3, metal=1.0)
+  n = content('scale', 'brass shop scale with weights', 'tool', ['place', 'weigh'], ROOT, (-0.6, 0.0, Hc))
+  mesh_obj(n.name + '_base', bm_box(0.32, 0.16, 0.04, (0, 0, 0.02), bevel=0.006), dk, parent=n)
+  mesh_obj(n.name + '_post', bm_taper_leg((0, 0, 0.04), (0, 0, 0.3), 0.02, 0.016, round_=True, seg=10), brass, parent=n)
+  mesh_obj(n.name + '_beam', bm_taper_leg((-0.14, 0, 0.3), (0.14, 0, 0.3), 0.012, 0.012, round_=True, seg=8), brass, parent=n)
+  for sx in (-1, 1):
+    mesh_obj(n.name + '_pan%d' % sx, bm_lathe([(0, 0.0), (0.07, 0.0), (0.08, 0.025), (0.077, 0.025), (0.067, 0.004), (0, 0.004)], 32), brass, parent=n).location = (sx * 0.14, 0, 0.1)
+    mesh_obj(n.name + '_rod%d' % sx, bm_taper_leg((sx * 0.14, 0, 0.125), (sx * 0.14, 0, 0.3), 0.006, 0.006, round_=True, seg=6), brass, parent=n)
+  n = content('cashbox', 'cash box with coins', 'tool', ['open', 'store', 'trade'], ROOT, (0.2, 0.12, Hc), (0, 0, math.pi))
+  mesh_obj(n.name + '_box', bm_box(0.3, 0.22, 0.09, (0, 0, 0.045), bevel=0.004), mat_once('cbox', lambda: flat_mat('cash box green paint', (0.12, 0.22, 0.16), rough=0.4, bump=0.25)), parent=n)
+  cl_ = empty(n.name + '_lid', (0, 0.11, 0.09), n, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'open_deg': -100})
+  mesh_obj(cl_.name + '_slab', bm_box(0.3, 0.22, 0.012, (0, -0.11, 0.006), bevel=0.003), mat_once('cbox', None), parent=cl_)
+  n = content('sweets', 'glass jar of boiled sweets', 'food', ['open', 'unwrap', 'eat'], ROOT, (0.75, -0.12, Hc), mass_kg=0.9)
+  mesh_obj(n.name + '_jar', bm_lathe([(0, 0), (0.07, 0), (0.072, 0.006), (0.072, 0.24), (0.05, 0.26), (0.045, 0.28), (0.042, 0.28), (0.047, 0.26), (0.069, 0.24), (0.069, 0.006), (0, 0.006)], 40), mat_once('jar', lambda: flat_mat('jar glass', (0.92, 0.95, 0.94), rough=0.04, spec=0.5, transmission=1.0)), parent=n)
+  sb = bmesh.new()
+  for k in range(70):
+    e = egg_bm(0.011, 0.009, 8, 5); a_ = rnd.uniform(0, 6.28); rr = 0.058 * math.sqrt(rnd.random())
+    bmesh.ops.translate(e, verts=e.verts, vec=(rr * math.cos(a_), rr * math.sin(a_), 0.007 + rnd.random() * 0.15)); bm_merge(sb, e)
+  mesh_obj(n.name + '_sweets', sb, mat_once('sweet', lambda: flat_mat('boiled sweet sugar', (0.50, 0.08, 0.05), rough=0.15, spec=0.5)), parent=n)
+  n = content('bags', 'stack of paper bags', 'tool', ['hold', 'fill', 'trade'], ROOT, (0.45, 0.15, Hc))
+  mesh_obj(n.name + '_stack', bm_box(0.18, 0.26, 0.03, (0, 0, 0.015), bevel=0.002), mat_once('kraft', lambda: flat_mat('kraft paper', (0.6, 0.45, 0.3), rough=0.75)), parent=n)
+  n = content('ledger', 'shop ledger and pencil', 'tool', ['open', 'read', 'write'], ROOT, (-0.15, 0.08, Hc), (0, 0, 0.1))
+  mesh_obj(n.name + '_book', bm_box(0.25, 0.34, 0.035, (0, 0, 0.0175), bevel=0.003), mat_once('ledg', lambda: flat_mat('ledger cloth binding', (0.28, 0.08, 0.07), rough=0.6)), parent=n)
+  use_point('trade', (0, -Dc / 2 - 0.35, 0), 'trade', facing=[0, 1], side='customer'); use_point('serve', (0, Dc / 2 + 0.35, 0), 'trade', facing=[0, -1], side='keeper')
+  use_point('place', (0, 0, Hc), 'place', surface=[Wc - 0.04, Dc - 0.04], height=Hc); use_point('store', (0, 0.1, 0.3), 'store', shelves=2)
+  META.update(era='V', type='shop_counter', mass_kg=110, front=[0, -1])
+
+elif RECIPE == 'loom':
+  # era II warp-weighted loom 1.40 x 1.00 x 1.70: two uprights leaning back on rear props, cloth beam on top with
+  # woven band, heddle rod on forked rests, shed rod, warp threads hanging in two layers to rows of clay loom weights.
+  parts = []; wood = scan_mat('loom poles', 'bark_brown_01', '1k', rough_min=0.7, sat=0.7)
+  sm = scan_mat('loom smooth wood', os.environ.get('WOOD', 'rough_wood'), '1k', rough_min=0.55, sat=0.7, target=(0.45, 0.35, 0.24))
+  lean = math.radians(14); Hb = 1.62
+  def up(x_, z): return Vector((x_, -0.3 + z * math.tan(lean), z))
+  def floor_cut(b):   # leaning poles: their round ends would dip below the floor
+    for v in b.verts: v.co.z = max(v.co.z, 0.0)
+    return b
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_upright%d' % sx, floor_cut(bm_taper_leg(up(sx * 0.62, 0), up(sx * 0.62, Hb + 0.06), 0.08, 0.07, round_=True, seg=12)), wood, grain=2))
+    parts.append(mesh_obj(ID + '_prop%d' % sx, floor_cut(bm_taper_leg(up(sx * 0.62, 1.2) + Vector((0, 0.03, 0)), Vector((sx * 0.62, 0.48, 0)), 0.06, 0.055, round_=True, seg=10)), wood, grain=2))
+    parts.append(mesh_obj(ID + '_rest%d' % sx, bm_taper_leg(up(sx * 0.62, 0.95), up(sx * 0.62, 0.95) + Vector((0, -0.18, 0.04)), 0.04, 0.035, round_=True, seg=8), wood, grain=2))
+  parts.append(mesh_obj(ID + '_beam', bm_taper_leg(up(-0.7, Hb), up(0.7, Hb), 0.09, 0.09, round_=True, seg=16), sm, grain=1))
+  parts.append(mesh_obj(ID + '_shed_rod', bm_taper_leg(up(-0.62, 0.62) + Vector((0, 0.045, 0)), up(0.62, 0.62) + Vector((0, 0.045, 0)), 0.045, 0.045, round_=True, seg=10), sm, grain=1))
+  finish_static(parts)
+  heddle = empty(ID + '_heddle', up(0, 0.95) + Vector((0, -0.17, 0.06)), ROOT, {'use': 'weave', 'joint': 'slide', 'axis': [0, 1, 0], 'travel_m': 0.12, 'note': 'pull the heddle rod forward onto the rests to change the shed'})
+  mesh_obj(ID + '_heddle_rod', bm_taper_leg((-0.6, 0, 0), (0.6, 0, 0), 0.035, 0.035, round_=True, seg=10), sm, parent=heddle)
+  wool = scan_mat('warp wool', 'wool_boucle', '1k', rough_min=0.85, sat=0.6, target=(0.52, 0.46, 0.36))
+  wv = scan_mat('woven cloth', 'wool_boucle', '1k', rough_min=0.85, sat=0.6, target=(0.58, 0.50, 0.38))   # undyed wool twill, same yarn as the warp (bright orange linen read as a painted board)
+  cloth = bm_box(1.16, 0.012, 0.34, (0, 0, 0), bevel=0.002); M_ = Matrix.Rotation(-lean, 4, 'X')
+  for v in cloth.verts: v.co = M_ @ v.co + up(0, Hb - 0.22) + Vector((0, 0.0, 0))
+  parts2 = [mesh_obj(ID + '_woven', cloth, wv, parent=ROOT)]
+  wb = bmesh.new(); clay = flat_mat('loom weight clay', (0.42, 0.24, 0.15), rough=0.85); wts = bmesh.new()
+  for k in range(48):
+    x_ = -0.56 + k * (1.12 / 47); back = k % 2; ztop = Hb - 0.39
+    p0 = up(x_, ztop) + Vector((0, 0.0, 0)); p1 = Vector((x_, p0.y + (0.06 if back else -0.02), 0.3 + 0.03 * back))
+    if not back: p1.y = up(x_, 0.62).y - 0.005; pm = Vector((x_, p1.y, 0.62))
+    else: pm = up(x_, 0.62) + Vector((0, 0.07, 0))
+    bm_merge(wb, bm_taper_leg(p0, pm, 0.003, 0.003, bevel=0.0)); bm_merge(wb, bm_taper_leg(pm, p1, 0.003, 0.003, bevel=0.0))
+    if k % 4 in (0, 1):
+      w = bm_lathe([(0.012, -0.03), (0.035, -0.035), (0.045, 0.0), (0.035, 0.035), (0.012, 0.03), (0.01, 0.0)], 14)
+      for v in w.verts: v.co = Vector((v.co.x, v.co.z, v.co.y))
+      bmesh.ops.translate(w, verts=w.verts, vec=(x_ + 0.012, p1.y, p1.z - 0.045)); bm_merge(wts, w)
+  mesh_obj(ID + '_warp', wb, wool, parent=ROOT); mesh_obj(ID + '_weights', wts, clay, parent=ROOT)
+  use_point('weave', (0, -0.75, 0), 'weave', facing=[0, 1], stand=True, target='heddle')
+  n = content('yarn', 'ball of spun wool yarn on a stick shuttle', 'tool', ['hold', 'weave', 'spin'], ROOT, (-0.45, -0.75, 0))
+  yb = bm_lathe([(0, 0), (0.035, 0.008), (0.05, 0.05), (0.035, 0.09), (0, 0.1)], 20, lambda t, z, r: r * (1 + 0.06 * math.sin(9 * t + 40 * z)))
+  mesh_obj(n.name + '_ball', yb, wool, parent=n)
+  n = content('sword', 'wooden weaving sword', 'tool', ['hold', 'beat', 'weave'], ROOT, (0.35, -0.65, 0), (0, 0, 0.3))
+  mesh_obj(n.name + '_blade', bm_box(0.6, 0.05, 0.012, (0, 0, 0.006), bevel=0.004), sm, parent=n)
+  META.update(era='II', type='loom', mass_kg=30, front=[0, -1], warp_threads=48, loom_weights=24)
+
+elif RECIPE == 'chest_of_drawers':
+  # oak chest of three drawers 0.90 x 0.46 x 0.86: drawers slide on runners, folded clothes inside; key bowl on top.
+  Wd, Dp, Ht, T = 0.9, 0.46, 0.86, 0.02; parts = []
+  oak = scan_mat('chest oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); carc = flat_mat('drawer box birch', (0.33, 0.24, 0.15), rough=0.5, bump=0.25)
+  for (sx_, sy_, sz_, c_, g_) in ((T, Dp, Ht - 0.03, (-Wd / 2 + T / 2, 0, (Ht - 0.03) / 2), 2), (T, Dp, Ht - 0.03, (Wd / 2 - T / 2, 0, (Ht - 0.03) / 2), 2), (Wd + 0.02, Dp + 0.015, 0.03, (0, -0.0075, Ht - 0.015), 0),
+                                 (Wd - 2 * T, Dp, 0.02, (0, 0, 0.07), 0), (Wd - 2 * T, 0.008, Ht - 0.1, (0, Dp / 2 - 0.004, 0.05 + (Ht - 0.1) / 2), 0), (Wd - 2 * T, 0.02, 0.06, (0, -Dp / 2 + 0.03, 0.03), 0)):
+    parts.append(mesh_obj(ID + '_panel%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), oak, grain=g_))
+  finish_static(parts)
+  dh = (Ht - 0.03 - 0.08) / 3; bw, bd = Wd - 2 * T - 0.006, Dp - 0.04
+  kn = scan_mat('folded knit', 'knitted_fleece', '1k', rough_min=0.8, sat=0.8, target=(0.30, 0.34, 0.45)); tee = scan_mat('folded cotton', 'cotton_jersey', '1k', rough_min=0.8, sat=0.6, target=(0.85, 0.85, 0.82))
+  for k in range(3):
+    z0 = 0.08 + k * dh; dr = empty(ID + '_drawer%d' % k, (0, -Dp / 2, z0), ROOT, {'use': 'open', 'joint': 'slide', 'axis': [0, -1, 0], 'travel_m': 0.36})
+    mesh_obj(dr.name + '_front', bm_box(Wd - 2 * T - 0.004, 0.02, dh - 0.006, (0, -0.01, dh / 2), bevel=0.003), oak, parent=dr, grain=0)
+    bh = dh - 0.05; db = bmesh.new()
+    for (sx_, sy_, sz_, c_) in ((0.01, bd, bh, (-bw / 2 + 0.005, bd / 2 + 0.002, 0.012 + bh / 2)), (0.01, bd, bh, (bw / 2 - 0.005, bd / 2 + 0.002, 0.012 + bh / 2)), (bw, 0.01, bh, (0, bd - 0.003, 0.012 + bh / 2)), (bw, bd, 0.006, (0, bd / 2 + 0.002, 0.015))):
+      bm_merge(db, bm_box(sx_, sy_, sz_, c_))
+    mesh_obj(dr.name + '_box', db, carc, parent=dr)
+    for sx in (-1, 1):
+      kb = mesh_obj(dr.name + '_knob%d' % sx, bm_lathe([(0, 0), (0.01, 0), (0.014, 0.02), (0, 0.024)], 16), mat_once('knobwood', lambda: flat_mat('knob dark wood', (0.18, 0.11, 0.06), rough=0.45)), parent=dr)
+      kb.rotation_euler = (math.radians(90), 0, 0); kb.location = (sx * bw / 4, -0.02, dh / 2)
+    n = content('clothes%d' % k, ['folded jumpers', 'folded t-shirts', 'folded jumpers'][k], 'tool', ['hold', 'wear'], dr, (0, bd / 2, 0.018))
+    for j in range(2):
+      for q in range(2): mesh_obj(n.name + '_f%d%d' % (j, q), bm_box(0.3, 0.24, 0.045, (-0.17 + j * 0.34, 0, 0.0225 + q * 0.047), bevel=0.015, seg=3), tee if k == 1 else kn, parent=n)
+  use_point('open_drawer0', (0, -Dp / 2 - 0.7, 1.4), 'open', target='drawer0', reach=0.5, look_at=[0, -Dp / 2 - 0.36 + 0.2, 0.1])
+  use_point('open_drawer2', (0, -Dp / 2 - 0.6, 1.6), 'open', target='drawer2', reach=0.5, look_at=[0, -Dp / 2 - 0.36 + 0.2, 0.08 + 2 * dh + 0.02])
+  use_point('store', (0, 0, 0.4), 'store', drawers=3); use_point('place', (0, 0, Ht), 'place', surface=[Wd - 0.04, Dp - 0.04], height=Ht)
+  n = content('keybowl', 'bowl with house keys', 'tool', ['hold', 'place', 'lock'], ROOT, (0.25, -0.05, Ht))
+  mesh_obj(n.name + '_bowl', bm_lathe([(0, 0), (0.05, 0), (0.09, 0.04), (0.086, 0.042), (0.048, 0.006), (0, 0.006)], 40), mat_once('ceramic', m_ceramic), parent=n)
+  mesh_obj(n.name + '_keys', bm_box(0.06, 0.025, 0.004, (0.0, 0.0, 0.008), bevel=0.001), mat_once('keymetal', lambda: flat_mat('key brass metal', (0.7, 0.58, 0.35), rough=0.35, metal=1.0)), parent=n)
+  c_books('books', ROOT, (-0.25, 0.0, Ht), 0.25)
+  META.update(era='VI', type='chest_of_drawers', mass_kg=40, front=[0, -1])
+
+elif RECIPE == 'coat_stand':
+  # bentwood-style coat stand (era V): turned pole on four splayed feet, eight hooks; a wool coat, a scarf and a hat
+  # hang on it, an umbrella leans in the ring.
+  parts = []; wd = scan_mat('stand beech', 'fine_grained_wood', '1k', rough_min=0.45, sat=0.8, target=(0.30, 0.18, 0.10))
+  parts.append(mesh_obj(ID + '_pole', bm_taper_leg((0, 0, 0.1), (0, 0, 1.82), 0.045, 0.04, round_=True, seg=16), wd, grain=2))
+  parts.append(mesh_obj(ID + '_knob', bm_lathe([(0, 1.8), (0.03, 1.8), (0.035, 1.84), (0, 1.86)], 20), wd))
+  for k in range(4):
+    a_ = math.pi / 4 + k * math.pi / 2; parts.append(mesh_obj(ID + '_foot%d' % k, bm_tube([Vector((0, 0, 0.32)), Vector((0.12 * math.cos(a_), 0.12 * math.sin(a_), 0.1)), Vector((0.26 * math.cos(a_), 0.26 * math.sin(a_), 0.012))], 0.015, 10), wd))
+  hooks = []
+  for k in range(8):
+    a_ = k * math.pi / 4; z_ = 1.72 if k % 2 == 0 else 1.6
+    parts.append(mesh_obj(ID + '_hook%d' % k, bm_tube([Vector((0.02 * math.cos(a_), 0.02 * math.sin(a_), z_ - 0.05)), Vector((0.12 * math.cos(a_), 0.12 * math.sin(a_), z_ + 0.02)), Vector((0.15 * math.cos(a_), 0.15 * math.sin(a_), z_ + 0.07))], 0.009, 8), wd))
+    hooks.append((0.12 * math.cos(a_), 0.12 * math.sin(a_), z_ + 0.02 - 0.012))
+  parts.append(mesh_obj(ID + '_ring', bm_tube([Vector((0.11 * math.cos(t_), 0.11 * math.sin(t_), 0.5)) for t_ in np.linspace(0, 2 * math.pi, 25)], 0.008, 8, caps=False), wd))
+  finish_static(parts)
+  cm = scan_mat('coat wool', 'caban', '1k', rough_min=0.8, sat=0.7, target=(0.22, 0.20, 0.19))
+  for k, (hx, hy, hz) in enumerate([hooks[1], hooks[5]]):
+    L_ = 1.0 if k == 0 else 0.7; n = content('coat%d' % k, ['wool coat', 'rain jacket'][k], 'tool', ['hold', 'wear'], ROOT, (hx, hy, hz), (0, 0, math.atan2(hy, hx)), hangs=True)
+    g = bmesh.new(); rows = []; NZ = 10
+    for j in range(NZ + 1):   # hangs from its loop: narrow at the collar, full and slightly away from the pole below
+      t_ = j / NZ; z = -0.01 - L_ * t_; hw = 0.05 + 0.2 * min(1, t_ * 5); th = 0.02 + 0.05 * min(1, t_ * 3)
+      rows.append([g.verts.new((th * math.cos(b_) + 0.04 * t_ + 0.004 * math.sin(j + b_ * 3), hw * math.sin(b_), z)) for b_ in [2 * math.pi * i / 16 for i in range(16)]])
+    for j in range(NZ):
+      for i in range(16): g.faces.new((rows[j][i], rows[j][(i + 1) % 16], rows[j + 1][(i + 1) % 16], rows[j + 1][i]))
+    g.faces.new(rows[-1][::-1]); g.faces.new(rows[0])
+    mesh_obj(n.name + '_cloth', g, cm if k == 0 else mat_once('rainc', lambda: flat_mat('rain jacket nylon', (0.12, 0.25, 0.22), rough=0.4)), parent=n)
+  hx, hy, hz = hooks[3]; n = content('hat', 'felt hat', 'tool', ['hold', 'wear'], ROOT, (hx, hy, hz), hangs=True)
+  mesh_obj(n.name + '_felt', bm_lathe([(0, -0.07), (0.15, -0.075), (0.15, -0.07), (0.075, -0.065), (0.07, 0.03), (0, 0.035)], 32), mat_once('felt', lambda: flat_mat('hat felt', (0.25, 0.2, 0.15), rough=0.85)), parent=n).location = (0, 0, -0.025)
+  n = content('umbrella', 'folded umbrella', 'tool', ['hold', 'open', 'shelter'], ROOT, (0.11, 0.0, 0.0))
+  mesh_obj(n.name + '_canopy', bm_lathe([(0, 0.05), (0.03, 0.15), (0.03, 0.7), (0.008, 0.85), (0, 0.88)], 16), mat_once('umb', lambda: flat_mat('umbrella canopy', (0.08, 0.08, 0.1), rough=0.5)), parent=n)
+  mesh_obj(n.name + '_shaft', bm_taper_leg((0, 0, 0.0), (0, 0, 0.05), 0.012, 0.012, round_=True, seg=8), mat_once('umbt', lambda: flat_mat('tip metal', (0.6, 0.6, 0.6), rough=0.3, metal=1.0)), parent=n)
+  for k in range(4): use_point('hang%d' % k, hooks[2 * k], 'hang', reach=0.4)
+  META.update(era='V', type='coat_stand', mass_kg=7, front=[0, -1])
+
+elif RECIPE == 'cradle':
+  # era II rocking cradle of split planks on curved rockers, wool blanket and a sheepskin inside.
+  parts = []; wood = scan_mat('cradle planks', os.environ.get('WOOD', 'rough_wood'), '2k', rough_min=0.55, sat=0.7, target=(0.44, 0.34, 0.24))
+  Lc, Wc, Hc = 0.95, 0.5, 0.45; zb = 0.12
+  for sx in (-1, 1):
+    pts = [Vector(((t_ - 0.5) * 0.66, sx * 0.33, 0.025 + 0.09 * (2 * (t_ - 0.5)) ** 2)) for t_ in np.linspace(0, 1, 13)]   # rockers across the ends: it rocks side to side
+    rb = bm_tube(pts, 0.025, 10); parts.append(mesh_obj(ID + '_rocker%d' % sx, rb, wood, grain=1))
+  for (sx_, sy_, sz_, c_, g_) in ((0.03, Lc, Hc - zb, (-Wc / 2 + 0.015, 0, zb + (Hc - zb) / 2), 1), (0.03, Lc, Hc - zb, (Wc / 2 - 0.015, 0, zb + (Hc - zb) / 2), 1), (Wc, 0.03, Hc - zb + 0.12, (0, Lc / 2 - 0.015, zb + (Hc - zb + 0.12) / 2), 0), (Wc, 0.03, Hc - zb, (0, -Lc / 2 + 0.015, zb + (Hc - zb) / 2), 0), (Wc - 0.06, Lc - 0.06, 0.025, (0, 0, zb + 0.0125), 0)):
+    b = bm_box(sx_, sy_, sz_, c_, bevel=0.005, seg=2)
+    for v in b.verts: v.co += 0.0025 * Vector((noise.noise(v.co * 7), noise.noise(v.co * 7 + Vector((5, 0, 0))), 0))
+    parts.append(mesh_obj(ID + '_plank%d' % len(parts), b, wood, grain=g_))
+  for sy in (-1, 1):
+    for sx in (-1, 1): parts.append(mesh_obj(ID + '_post%d%d' % (sy, sx), bm_box(0.05, 0.04, zb - 0.04, (sx * 0.15, sy * 0.33, 0.04 + (zb - 0.04) / 2), bevel=0.004), wood, grain=2))
+  finish_static(parts)
+  fl = zb + 0.025
+  n = content('sheepskin', 'sheepskin lining', 'tool', ['rest', 'warm'], ROOT, (0, 0, fl))
+  mesh_obj(n.name + '_fleece', bm_box(Wc - 0.08, Lc - 0.08, 0.04, (0, 0, 0.02), bevel=0.015, seg=3), mat_once('fleece', lambda: scan_mat('fleece wool', 'curly_teddy_natural', '1k', rough_min=0.9, sat=0.7, target=(0.82, 0.76, 0.64))), parent=n)
+  n = content('blanket', 'small wool blanket', 'tool', ['cover', 'hold'], ROOT, (0, -0.15, fl + 0.04))
+  mesh_obj(n.name + '_fold', bm_box(Wc - 0.12, 0.35, 0.03, (0, 0, 0.015), bevel=0.012, seg=3), mat_once('bwool', lambda: scan_mat('baby blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.6, target=(0.55, 0.42, 0.30))), parent=n)
+  use_point('lie', (0, 0.05, fl + 0.06), 'lay_baby', length=round(Lc - 0.1, 2))
+  use_point('rock', (0, -Lc / 2 - 0.35, 0.4), 'rock', target=ID, axis=[0, 1, 0], range_deg=[-8, 8])
+  META.update(era='II', type='cradle', mass_kg=12, front=[0, -1], rocks=True)
+
+elif RECIPE == 'bar_stool':
+  # kitchen bar stool (era VI): oak round seat 0.36 dia at 0.75, four splayed black steel legs with a foot ring.
+  parts = []; oak = scan_mat('stool oak', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35); st = flat_mat('stool black steel', (0.04, 0.04, 0.045), rough=0.45)
+  sh = 0.75; parts.append(mesh_obj(ID + '_seat', bm_lathe([(0, sh - 0.035), (0.17, sh - 0.035), (0.18, sh - 0.02), (0.178, sh - 0.004), (0.15, sh + 0.0), (0, sh - 0.004)], 48), oak, grain=0))
+  for k in range(4):
+    a_ = math.pi / 4 + k * math.pi / 2; parts.append(mesh_obj(ID + '_leg%d' % k, bm_taper_leg((0.11 * math.cos(a_), 0.11 * math.sin(a_), sh - 0.035), (0.2 * math.cos(a_), 0.2 * math.sin(a_), 0), 0.022, 0.022, round_=True, seg=10), st))
+  parts.append(mesh_obj(ID + '_ring', bm_tube([Vector((0.172 * math.cos(t_), 0.172 * math.sin(t_), 0.27)) for t_ in np.linspace(0, 2 * math.pi, 33)], 0.009, 8, caps=False), st))
+  finish_static(parts); use_point('sit', (0, -0.02, sh), 'sit', seat_h=sh, facing=[0, -1], high=True, foot_rest_h=0.27)
+  META.update(era='VI', type='bar_stool', mass_kg=6)
+
+elif RECIPE == 'butter_churn':
+  # era III-IV plunge churn: coopered oak staves with iron hoops, lid with a dasher through it, cream inside.
+  parts = []; wood = scan_mat('churn staves', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8, target=(0.45, 0.33, 0.2)); iron = flat_mat('hoop iron', (0.06, 0.055, 0.05), rough=0.7)
+  NSt = 14; H_ = 0.62
+  for k in range(NSt):
+    a0 = 2 * math.pi * k / NSt; a1 = 2 * math.pi * (k + 1) / NSt - 0.003; st_ = bmesh.new(); rows = []
+    for z in (0.0, H_):
+      r_ = 0.15 - 0.03 * z / H_; ri = r_ - 0.018
+      rows.append([st_.verts.new((rr * math.cos(a), rr * math.sin(a), z)) for (rr, a) in ((r_, a0), (r_, a1), (ri, a1), (ri, a0))])
+    for i in range(4): st_.faces.new((rows[0][i], rows[0][(i + 1) % 4], rows[1][(i + 1) % 4], rows[1][i]))
+    st_.faces.new(rows[0][::-1]); st_.faces.new(rows[1])
+    parts.append(mesh_obj(ID + '_stave%d' % k, st_, wood, grain=2))
+  parts.append(mesh_obj(ID + '_bottom', bm_lathe([(0, 0.02), (0.135, 0.02), (0.135, 0.045), (0, 0.045)], 32), wood))
+  for z in (0.08, 0.3, 0.54):
+    r_ = 0.15 - 0.03 * z / H_ + 0.003; parts.append(mesh_obj(ID + '_hoop%d' % len(parts), bm_lathe([(r_ - 0.004, z - 0.02), (r_, z - 0.02), (r_, z + 0.02), (r_ - 0.004, z + 0.02)], 40), iron))
+  finish_static(parts)
+  n = content('cream', 'cream for churning', 'ingredient', ['churn', 'pour', 'cook'], ROOT, (0, 0, 0.045), volume_l=6)
+  mesh_obj(n.name + '_body', bm_lathe([(0, 0.0005), (0.13, 0.0005), (0.123, 0.3), (0, 0.3)], 40), mat_once('cream', lambda: flat_mat('fresh white cream', (0.80, 0.77, 0.65), rough=0.3, spec=0.5)), parent=n)
+  ld = empty(ID + '_lid', (0, 0, H_), ROOT, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.3, 'detach': True})
+  mesh_obj(ld.name + '_disc', bm_lathe([(0.018, 0), (0.122, 0), (0.122, 0.025), (0.018, 0.025)], 32), wood, parent=ld)
+  da = empty(ID + '_dasher', (0, 0, 0.36), ROOT, {'use': 'churn', 'joint': 'slide', 'axis': [0, 0, 1], 'travel_m': 0.22, 'stroke_per_min': 60})
+  mesh_obj(da.name + '_handle', bm_taper_leg((0, 0, 0), (0, 0, 0.75), 0.03, 0.028, round_=True, seg=10), wood, parent=da)
+  mesh_obj(da.name + '_cross', bm_box(0.2, 0.03, 0.02, (0, 0, 0.0), bevel=0.003), wood, parent=da)
+  use_point('churn', (0, -0.4, 0.95), 'churn', target='dasher', facing=[0, 1])
+  use_point('open', (0, -0.5, 1.3), 'open', target='lid', reach=0.5, look_at=[0, 0, 0.3])
+  META.update(era='III', type='butter_churn', mass_kg=11, front=[0, -1], makes='butter from cream after ~30 min churning')
+
+elif RECIPE == 'floor_lamp':
+  # era VI floor lamp: weighted steel disc, slim pole, linen drum shade; foot switch on the cable.
+  parts = []; st = flat_mat('lamp brushed steel metal', (0.6, 0.6, 0.6), rough=0.3, metal=1.0)
+  shade = scan_mat('lamp shade linen', 'rough_linen', '1k', rough_min=0.8, sat=0.4, target=(0.85, 0.82, 0.74))
+  parts.append(mesh_obj(ID + '_base', bm_lathe([(0, 0), (0.15, 0), (0.15, 0.015), (0.13, 0.025), (0, 0.027)], 48), st))
+  parts.append(mesh_obj(ID + '_pole', bm_taper_leg((0, 0, 0.025), (0, 0, 1.42), 0.022, 0.02, round_=True, seg=12), st))
+  sb = bm_lathe([(0.22, 1.3), (0.2, 1.58), (0.195, 1.58), (0.215, 1.3)], 64); parts.append(mesh_obj(ID + '_shade', sb, shade))
+  parts.append(mesh_obj(ID + '_bulb', bm_lathe([(0, 1.4), (0.03, 1.42), (0.03, 1.46), (0, 1.48)], 16), flat_mat('bulb glass', (1.0, 0.95, 0.85), emit=((1.0, 0.82, 0.6), 0.0))))
+  parts.append(mesh_obj(ID + '_switch', bm_box(0.06, 0.04, 0.02, (0.3, -0.1, 0.01), bevel=0.006), flat_mat('switch black', (0.03, 0.03, 0.03), rough=0.4)))
+  parts.append(mesh_obj(ID + '_cable', bm_tube([Vector((0.0, 0.14, 0.012)), Vector((0.15, 0.05, 0.004)), Vector((0.3, -0.1, 0.004))], 0.004, 6), flat_mat('cable black', (0.03, 0.03, 0.03), rough=0.5)))
+  finish_static(parts)
+  use_point('switch', (0.3, -0.1, 0.02), 'switch', target=ID + '_light_bulb', press='foot')
+  empty(ID + '_light_bulb', (0, 0, 1.44), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 1000, 'kelvin': 2700, 'emitter': ID + '_bulb', 'glow': [ID + '_shade'], 'glow_transmit': 0.3})
+  META.update(era='VI', type='floor_lamp', mass_kg=6, front=[0, -1])
+
+elif RECIPE == 'bread_oven':
+  # era II-III clay dome oven 1.10 x 1.20 x 1.10 on a stone plinth: arched mouth with a wooden door, smoke hole, bread
+  # baking inside, wooden peel leaning on it. Fired with wood: fire node like the hearths.
+  parts = []; clay = scan_mat('oven clay', 'clay_plaster', '1k', rough_min=0.8, sat=0.7, target=(0.5, 0.36, 0.25))
+  stone = scan_mat('plinth stone', 'rustic_stone_wall', '2k', rough_min=0.75, sat=0.7)
+  ph = 0.55; parts.append(mesh_obj(ID + '_plinth', bm_box(1.1, 1.2, ph, (0, 0, ph / 2), bevel=0.02, seg=2), stone))
+  R_ = 0.5; Hd = 0.53; Ri, Hi = R_ - 0.08, 0.45   # smooth half-ellipsoid shell (sparse profile read as a faceted hut roof)
+  prof_ = [(R_ * math.cos(t_), ph + Hd * math.sin(t_)) for t_ in np.linspace(0, math.pi / 2, 14)] + [(Ri * math.cos(t_), ph + 0.02 + (Hi - 0.02) * math.sin(t_)) for t_ in np.linspace(math.pi / 2, 0, 14)]
+  dm = bm_lathe(prof_, 64, lambda t, z, r: r * (1 + 0.012 * math.sin(5 * t + 13 * z)))
+  bmesh.ops.delete(dm, geom=[f for f in dm.faces if f.calc_center_median().y < -0.25 and f.calc_center_median().z < ph + 0.28 and abs(f.calc_center_median().x) < 0.17], context='FACES')
+  parts.append(mesh_obj(ID + '_dome', dm, clay))
+  parts.append(mesh_obj(ID + '_floor', bm_box(0.84, 0.84, 0.02, (0, 0, ph + 0.01), bevel=0.003), flat_mat('oven floor brick', (0.32, 0.2, 0.14), rough=0.9)))
+  finish_static(parts)
+  dr = empty(ID + '_door', (-0.17, -R_ - 0.01, ph + 0.02), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'open_deg': -100, 'detach': True})
+  mesh_obj(dr.name + '_board', bm_box(0.36, 0.03, 0.26, (0.18, -0.015, 0.13), bevel=0.005), scan_mat('door planks', 'rough_wood', '1k', rough_min=0.6, sat=0.7, target=(0.35, 0.26, 0.18)), parent=dr)
+  flame = flat_mat('fire flame', (1.0, 0.45, 0.12), emit=((1.0, 0.45, 0.12), 6.0)); fb = bmesh.new()
+  for k in range(4):
+    t = bm_lathe([(0, 0), (0.03, 0.0), (0.02, 0.06), (0, 0.12)], 10); bmesh.ops.translate(t, verts=t.verts, vec=(-0.2 + k * 0.13, 0.2, ph + 0.02)); bm_merge(fb, t)
+  mesh_obj(ID + '_fire_stream', fb, flame, parent=ROOT)
+  empty(ID + '_light_fire', (0, 0.15, ph + 0.15), ROOT, {'use': 'light', 'on_by': 'use_light', 'lumen': 900, 'kelvin': 1900, 'emitter': ID + '_fire_stream', 'fire': True, 'heat_w': 8000, 'bake_c': 230, 'note': 'fire burns 1-2 h, ashes raked out, bread baked on the hot floor'})
+  use_point('light', (-0.2, 0.2, ph + 0.05), 'switch', target=ID + '_light_fire', press='strike')
+  use_point('open_door', (0, -R_ - 0.7, 1.4), 'open', target='door', reach=0.6, look_at=[0, -0.1, ph + 0.05])
+  use_point('bake', (0, -R_ - 0.5, 0), 'bake', facing=[0, 1])
+  for k, x in enumerate((-0.12, 0.14)):
+    n = content('loaf%d' % k, 'round loaf baking', 'food', ['bake', 'cut', 'eat'], ROOT, (x, -0.05 + 0.12 * k, ph + 0.02))
+    mesh_obj(n.name + '_crust', bm_lathe([(0, 0), (0.08, 0), (0.09, 0.02), (0.075, 0.06), (0.03, 0.085), (0, 0.088)], 32, lambda t, z, r: r * (1 + 0.03 * math.sin(5 * t))), mat_once('crust', lambda: flat_mat('bread crust', (0.30, 0.15, 0.05), rough=0.75)), parent=n)
+  n = content('peel', 'wooden bread peel', 'tool', ['hold', 'bake', 'lift'], ROOT, (0.45, -0.68, 0.0))
+  pb = bm_box(0.26, 0.012, 0.3, (0, 0, 0.15), bevel=0.004); hb = bm_taper_leg((0, 0, 0.3), (0, 0, 1.1), 0.03, 0.028, round_=True, seg=8); bm_merge(pb, hb)
+  M_ = Matrix.Rotation(math.radians(-16), 4, 'X')
+  for v in pb.verts: v.co = M_ @ v.co
+  zmin = min(v.co.z for v in pb.verts)
+  for v in pb.verts: v.co.z -= zmin
+  mesh_obj(n.name + '_wood', pb, mat_once('board', lambda: scan_mat('board beech', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8)), parent=n)
+  META.update(era='II', type='bread_oven', mass_kg=1800, front=[0, -1], built_in=True, outdoor_ok=True)
+
+elif RECIPE in ('coffee_table', 'tv_unit'):
+  # era VI living room (buildings thread 11 Dec): coffee_table 1.10 x 0.60 x 0.45 oiled oak, magazine shelf under the
+  # top, mugs on it; tv_unit 1.60 x 0.42 x 0.50 low media console: two hinged doors at the ends, open middle bay with a
+  # media player, cable hole at the back, top carries the TV (place point with height).
+  oak = scan_mat('oak oiled', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.35); parts = []
+  if RECIPE == 'coffee_table':
+    Wd, Dp, Ht = 1.1, 0.6, 0.45
+    parts.append(mesh_obj(ID + '_top', bm_box(Wd, Dp, 0.03, (0, 0, Ht - 0.015), bevel=0.004), oak, grain=0))
+    parts.append(mesh_obj(ID + '_shelf', bm_box(Wd - 0.12, Dp - 0.1, 0.018, (0, 0, 0.12), bevel=0.002), oak, grain=0))
+    for sx in (-1, 1):
+      for sy in (-1, 1): parts.append(mesh_obj(ID + '_leg%d%d' % (sx, sy), bm_taper_leg((sx * (Wd / 2 - 0.05), sy * (Dp / 2 - 0.05), Ht - 0.03), (sx * (Wd / 2 - 0.06), sy * (Dp / 2 - 0.06), 0), 0.04, 0.028, bevel=0.003), oak, grain=2))
+    finish_static(parts)
+    use_point('place', (0, 0, Ht), 'place', surface=[Wd - 0.04, Dp - 0.04], height=Ht)
+    c_books('books', ROOT, (-0.15, 0.02, 0.129), 0.5)
+    n = content('magazines', 'stack of magazines', 'tool', ['hold', 'read'], ROOT, (0.3, -0.02, 0.129), (0, 0, 0.12))
+    for k in range(4):
+      pg = mesh_obj(n.name + '_m%d' % k, bm_box(0.21, 0.28, 0.006, (0, 0, 0.003 + k * 0.006), bevel=0.0008), mat_once('mag%d' % k, lambda k=k: flat_mat('magazine cover print %d' % k, [(0.75, 0.2, 0.15), (0.2, 0.35, 0.55), (0.9, 0.85, 0.75), (0.25, 0.45, 0.3)][k], rough=0.35, spec=0.45)), parent=n)
+      pg.rotation_euler = (0, 0, rnd.uniform(-0.12, 0.12))
+    c_cup('mug0', ROOT, (-0.25, 0.08, Ht), (0, 0, 2.2)); c_cup('mug1', ROOT, (-0.1, 0.14, Ht), (0, 0, 0.7))
+    META.update(era='VI', type='coffee_table', mass_kg=18, front=[0, -1])
+  else:
+    Wd, Dp, Ht, T = 1.6, 0.42, 0.5, 0.019; carc = flat_mat('console inside board', (0.30, 0.22, 0.15), rough=0.5, bump=0.25)
+    parts.append(mesh_obj(ID + '_top', bm_box(Wd, Dp, 0.025, (0, 0, Ht - 0.0125), bevel=0.003), oak, grain=0))
+    parts.append(mesh_obj(ID + '_bottom', bm_box(Wd - 2 * T, Dp - 0.01, T, (0, 0.0, 0.1 + T / 2), bevel=0.0015), oak, grain=0))
+    for x_ in (-Wd / 2 + T / 2, Wd / 2 - T / 2, -0.25, 0.25): parts.append(mesh_obj(ID + '_side%d' % len(parts), bm_box(T, Dp - 0.01, Ht - 0.125, (x_, 0.0, 0.1 + (Ht - 0.125) / 2), bevel=0.0015), oak, grain=2))
+    bk = bm_box(Wd - 0.01, 0.006, Ht - 0.13, (0, Dp / 2 - 0.008, 0.1 + (Ht - 0.13) / 2)); bk.normal_update()
+    parts.append(mesh_obj(ID + '_back', bk, carc))
+    parts.append(mesh_obj(ID + '_grommet', bm_lathe([(0.03, -0.004), (0.035, -0.004), (0.035, 0.004), (0.03, 0.004)], 24), flat_mat('grommet black', (0.03, 0.03, 0.03), rough=0.5))); parts[-1].rotation_euler = (math.radians(90), 0, 0); parts[-1].location = (0, Dp / 2 - 0.008, 0.38)
+    parts.append(mesh_obj(ID + '_mid', bm_box(0.5 - T, Dp - 0.03, T, (0, 0.0, 0.29), bevel=0.0015), oak, grain=0))
+    st = flat_mat('feet black steel', (0.04, 0.04, 0.045), rough=0.45)
+    for sx in (-1, 1):
+      for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_taper_leg((sx * (Wd / 2 - 0.08), sy * (Dp / 2 - 0.06), 0.1), (sx * (Wd / 2 - 0.08), sy * (Dp / 2 - 0.06), 0), 0.03, 0.022, bevel=0.003), st))
+    finish_static(parts)
+    for side in (-1, 1):   # doors over the end bays, hinged at the outer edge
+      dw = Wd / 2 - 0.25 - 0.004; h = empty(ID + '_door_%s' % ('l' if side < 0 else 'r'), (side * Wd / 2, -Dp / 2 - 0.001, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': 100 * side, 'mass_kg': 3})
+      mesh_obj(h.name + '_slab', bm_box(dw, T, Ht - 0.13, (-side * dw / 2, -T / 2, 0.1 + (Ht - 0.13) / 2 + 0.002), bevel=0.002), oak, parent=h, grain=2)
+      mesh_obj(h.name + '_pull', bm_box(0.012, 0.012, 0.12, (-side * (dw - 0.03), -T - 0.006, 0.36), bevel=0.003), st, parent=h)
+      c_books('books_%s' % ('l' if side < 0 else 'r'), ROOT, (side * (Wd / 2 - 0.27), 0.03, 0.1 + T), 0.4)
+    n = content('player', 'media player box', 'device', ['switch', 'play'], ROOT, (0, 0.0, 0.1 + T), power_w=12)
+    mesh_obj(n.name + '_box', bm_box(0.3, 0.22, 0.05, (0, 0, 0.025), bevel=0.006, seg=3), mat_once('mbox', lambda: flat_mat('player black plastic', (0.05, 0.05, 0.055), rough=0.35)), parent=n)
+    mesh_obj(n.name + '_led', bm_box(0.008, 0.002, 0.004, (0.11, -0.111, 0.03)), mat_once('mled', lambda: flat_mat('player led emissive', (0.1, 0.4, 0.2), emit=((0.2, 1.0, 0.4), 0.0))), parent=n)
+    c_use(n, 'switch', (0.11, -0.112, 0.03))
+    use_point('place', (0, 0, Ht), 'place', surface=[Wd - 0.04, Dp - 0.04], height=Ht, holds='tv')
+    use_point('open_door_l', (-0.55, -Dp / 2 - 0.5, 0.9), 'open', target='door_l', reach=0.6, look_at=[-0.52, 0.0, 0.22]); use_point('open_door_r', (0.55, -Dp / 2 - 0.5, 0.9), 'open', target='door_r', reach=0.6, look_at=[0.52, 0.0, 0.22])
+    use_point('store', (0, 0, 0.3), 'store', volume_l=round((Wd - 0.1) * (Dp - 0.04) * 0.36 * 1000))
+    META.update(era='VI', type='tv_unit', mass_kg=35, front=[0, -1])
+
+elif RECIPE in ('rug', 'hide_rug'):
+  # rug: 2.00 x 1.40 flat-woven wool rug, original stepped-diamond design (labels.py rug_weave), knotted warp fringe on
+  # the short ends, lies flat with a slightly lifted corner. hide_rug (era I): a hair-on hide laid on the floor.
+  parts = []
+  if RECIPE == 'rug':
+    Lr, Wr, th = 2.0, 1.4, 0.008; nx, ny = 50, 35; bm = bmesh.new(); vs = {}
+    for i in range(nx + 1):
+      for j in range(ny + 1):
+        x = -Lr / 2 + Lr * i / nx; y = -Wr / 2 + Wr * j / ny; z = th + 0.0015 * noise.noise(Vector((x * 3, y * 3, SEED)))
+        if i == nx and j == 0: z += 0.012   # a corner turned up a little
+        vs[i, j] = bm.verts.new((x, y, max(th * 0.8, z)))
+    for i in range(nx):
+      for j in range(ny): bm.faces.new((vs[i, j], vs[i + 1, j], vs[i + 1, j + 1], vs[i, j + 1]))
+    planar_uv(bm, Lr, Wr, 0.5, 0.5); bm.normal_update(); bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=th * 0.8)
+    rugm = label_mat('rug wool weave', 'rug_weave', rough=0.9, spec=0.2)
+    parts.append(mesh_obj(ID + '_weave', bm, rugm, uv=False))
+    fr = bmesh.new()
+    for sx in (-1, 1):
+      for k in range(70):
+        y = -Wr / 2 + 0.02 + (Wr - 0.04) * k / 69; L_ = 0.07 + 0.008 * noise.noise(Vector((y * 20, sx, 0)))
+        bm_merge(fr, bm_tube([Vector((sx * (Lr / 2 - 0.005), y, 0.004)), Vector((sx * (Lr / 2 + L_ * 0.5), y + 0.004 * noise.noise(Vector((y * 31, 1, sx))), 0.0022)), Vector((sx * (Lr / 2 + L_), y + 0.008 * noise.noise(Vector((y * 17, 2, sx))), 0.0022))], 0.0018, 6))
+    parts.append(mesh_obj(ID + '_fringe', fr, flat_mat('fringe cotton warp', (0.72, 0.68, 0.58), rough=0.85)))
+    finish_static(parts)
+    use_point('walk', (0, 0, th), 'walk', surface=[Lr, Wr]); use_point('sit', (0.4, 0, th), 'sit', seat_h=0.0, floor=True)
+    META.update(era='IV', type='rug', mass_kg=6, front=[0, -1])
+  else:
+    hr = scan_mat('hair-on hide', 'curly_teddy_natural', '2k', rough_min=0.75, sat=0.7, target=(0.40, 0.30, 0.20))
+    ph_ = [rnd.uniform(0, 6.28) for _ in range(4)]; LOB = [a0 + rnd.uniform(-0.1, 0.1) for a0 in (0.7, 2.44, -0.7, -2.44)]
+    def lim_(t):
+      v = 0.86 + 0.06 * math.sin(3 * t + ph_[0]) + 0.03 * math.sin(7 * t + ph_[1]) + 0.006 * math.sin(17 * t + ph_[2])
+      for a0 in LOB: v += 0.22 * math.exp(-((math.remainder(t - a0, 2 * math.pi)) / 0.2) ** 2)
+      for a0 in (0.0, math.pi): v += 0.12 * math.exp(-((math.remainder(t - a0, 2 * math.pi)) / 0.16) ** 2)
+      return v
+    lx, ly, th = 1.7, 1.2, 0.012; NA, NR = 144, 20; bm = bmesh.new(); cen = bm.verts.new((0, 0, th)); rings = []
+    for k in range(1, NR + 1):
+      rf = k / NR; row = []
+      for m in range(NA):
+        t = 2 * math.pi * m / NA; lm = lim_(t) * (1 + (0.012 * math.sin(41 * t + ph_[3]) if k == NR else 0))
+        x, y = rf * lm * math.cos(t) * lx / 2, rf * lm * math.sin(t) * ly / 2 / 1.05
+        row.append(bm.verts.new((x, y, th * (1 - 0.5 * rf ** 6) + 0.002 * noise.noise(Vector((x * 5, y * 5, SEED))))))
+      rings.append(row)
+    for m in range(NA): bm.faces.new((cen, rings[0][m], rings[0][(m + 1) % NA]))
+    for k in range(NR - 1):
+      for m in range(NA): bm.faces.new((rings[k][m], rings[k + 1][m], rings[k + 1][(m + 1) % NA], rings[k][(m + 1) % NA]))
+    bm.normal_update(); bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.004)
+    parts.append(mesh_obj(ID + '_hide', bm, hr)); finish_static(parts)
+    use_point('walk', (0, 0, th), 'walk', surface=[lx * 0.8, ly * 0.8]); use_point('sit', (0.2, 0, th), 'sit', seat_h=0.0, floor=True)
+    META.update(era='I', type='hide_rug', mass_kg=5, front=[0, -1])
+
+elif RECIPE in ('wall_picture', 'wall_mirror'):
+  # wall_picture: an ORIGINAL oil landscape (labels.py) on canvas in a moulded oak frame, 0.84 x 0.64; wall_mirror: a
+  # 0.60 x 0.90 mirror in a painted frame. Both HANG on a wall: the back is the plane y = 0 (the wall), the root is the
+  # nail/hook point; tw mount='wall' with the hang height of the picture centre. Glass/mirror is the real reflective face.
+  parts = []
+  if RECIPE == 'wall_picture':
+    Wf, Hf, fw, dp = 0.84, 0.64, 0.06, 0.035; frm = scan_mat('frame oak', 'oak_veneer_01', '1k', rough_min=0.45, spec=0.35, target=(0.42, 0.30, 0.18))
+  else:
+    Wf, Hf, fw, dp = 0.60, 0.90, 0.045, 0.03; frm = flat_mat('frame white paint', (0.75, 0.74, 0.70), rough=0.4, spec=0.45, bump=0.25)
+  zc = -0.06 - Hf / 2   # nail 6 cm above the top edge... the hook sits behind the frame, so the frame centre is below it
+  for (sx_, sz_, c_) in ((Wf, fw, (0, -dp / 2, zc + Hf / 2 - fw / 2)), (Wf, fw, (0, -dp / 2, zc - Hf / 2 + fw / 2)), (fw, Hf - 2 * fw, (-Wf / 2 + fw / 2, -dp / 2, zc)), (fw, Hf - 2 * fw, (Wf / 2 - fw / 2, -dp / 2, zc))):
+    parts.append(mesh_obj(ID + '_frame%d' % len(parts), bm_box(sx_, dp, sz_, c_, bevel=0.006, seg=3), frm, grain=0 if sx_ > sz_ else 2))
+  iw, ih = Wf - 2 * fw + 0.01, Hf - 2 * fw + 0.01
+  if RECIPE == 'wall_picture':
+    cv = bm_box(iw, 0.02, ih, (0, -0.012, zc)); uvl = cv.loops.layers.uv.verify()
+    for f in cv.faces:
+      for l in f.loops: l[uvl].uv = ((l.vert.co.x + iw / 2) / iw, (l.vert.co.z - zc + ih / 2) / ih)
+    parts.append(mesh_obj(ID + '_canvas', cv, label_mat('oil on canvas', 'painting_landscape', rough=0.55, spec=0.45), uv=False))
+    use_point('look', (0, -1.6, zc), 'look', look_at=[0, -0.02, zc])
+    META.update(era='V', type='wall_picture', mass_kg=3)
+  else:
+    parts.append(mesh_obj(ID + '_glass', bm_box(iw, 0.006, ih, (0, -0.012, zc)), flat_mat('mirror silvered glass metal', (0.92, 0.92, 0.92), rough=0.02, metal=1.0)))
+    parts.append(mesh_obj(ID + '_backing', bm_box(iw, 0.008, ih, (0, -0.004, zc)), flat_mat('mirror backing board', (0.4, 0.33, 0.25), rough=0.7)))
+    use_point('look', (0, -0.8, zc + 0.1), 'look', look_at=[0, -0.02, zc], reflect=True)
+    META.update(era='VI', type='wall_mirror', mass_kg=7)
+  finish_static(parts)
+  parts.append(mesh_obj(ID + '_wire', bm_tube([Vector((-Wf / 2 + 0.08, -0.004, zc + Hf / 2 - 0.12)), Vector((0, -0.004, zc + Hf / 2 - 0.035)), Vector((Wf / 2 - 0.08, -0.004, zc + Hf / 2 - 0.12))], 0.0012, 6), flat_mat('hanging wire steel metal', (0.6, 0.6, 0.6), rough=0.3, metal=1.0)))
+  parts[-1].parent = ROOT
+  META.update(front=[0, -1], mount='wall', hang_h=1.5 - zc, wall_plane_y=0.0)
+
+elif RECIPE == 'low_table':
+  # era I-II low eating table: one split, adzed plank on two short log stubs, 1.00 x 0.50 x 0.34; people kneel or sit on
+  # the floor/hides around it. Carved wooden bowl of berries and a horn cup on it.
+  wood = scan_mat('low table plank', os.environ.get('WOOD', 'rough_wood'), '2k', rough_min=0.55, sat=0.7, target=(0.44, 0.34, 0.24))
+  bark = scan_mat('stub bark', 'bark_brown_01', '1k', rough_min=0.6, sat=0.55, tint=(0.80, 0.78, 0.78)); parts = []
+  Lt, Wt, Ht, Tt = 1.0, 0.5, 0.34, 0.06
+  tp = bm_box(Lt, Wt, Tt, (0, 0, Ht - Tt / 2), bevel=0.008, seg=2)
+  for v in tp.verts:
+    if v.co.z < Ht - 0.01: v.co.z += 0.012 * (abs(v.co.y) / (Wt / 2)) ** 2   # split log: rounded underside
+    v.co += 0.003 * Vector((noise.noise(v.co * 6), noise.noise(v.co * 6 + Vector((3, 0, 0))), 0))
+  parts.append(mesh_obj(ID + '_top', tp, wood, grain=0))
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_stub%d' % sx, bm_lathe([(0, 0), (0.1, 0), (0.105, 0.02), (0.1, Ht - Tt - 0.01), (0.095, Ht - Tt), (0, Ht - Tt)], 20, lambda t, z, r: r * (1 + 0.05 * math.sin(3 * t + sx) + 0.02 * math.sin(7 * t))), bark))
+    parts[-1].location = (sx * (Lt / 2 - 0.16), 0, 0)
+  finish_static(parts)
+  use_point('place', (0, 0, Ht), 'place', surface=[Lt - 0.06, Wt - 0.04], height=Ht)
+  for sy in (-1, 1): use_point('eat_%s' % ('front' if sy < 0 else 'back'), (0, sy * (Wt / 2 + 0.35), 0), 'eat', facing=[0, -sy], seats=2, kneel=True)
+  n = content('bowl', 'carved wooden bowl of berries', 'tool', ['hold', 'eat_from'], ROOT, (-0.18, 0.0, Ht))
+  mesh_obj(n.name + '_wood', bm_lathe([(0, 0), (0.05, 0), (0.09, 0.03), (0.1, 0.06), (0.092, 0.06), (0.08, 0.032), (0.045, 0.012), (0, 0.012)], 32), wood, parent=n)
+  c_berries('berries', n, (0, 0, 0), R=0.07, zfun=lambda rr: 0.012 + 0.6 * max(0, rr - 0.04))
+  n = content('cup', 'horn cup of water', 'tool', ['hold', 'drink', 'pour'], ROOT, (0.22, 0.08, Ht), liquid='water', volume_l=0.25)
+  mesh_obj(n.name + '_horn', bm_lathe([(0, 0), (0.03, 0), (0.035, 0.09), (0.031, 0.09), (0.027, 0.008), (0, 0.008)], 24), mat_once('horn', lambda: flat_mat('horn', (0.32, 0.24, 0.16), rough=0.35, spec=0.45)), parent=n)
+  mesh_obj(n.name + '_water', bm_lathe([(0, 0.0085), (0.0272, 0.0085), (0.03, 0.07), (0, 0.07)], 24), mat_once('water', m_water), parent=n)
+  META.update(era='I', type='low_table', mass_kg=22, front=[0, -1])
+elif RECIPE in ('microwave', 'dishwasher'):
+  # era VI kitchen appliances, original designs. One-mesh hollow shells (outer box open at the front + inward liner):
+  # separate shell/liner objects read as a closed solid with everything inside it (world_rules 11 Dec).
+  enamel = flat_mat('body enamel', (0.86, 0.86, 0.85), rough=0.3, spec=0.5, bump=0.25); liner = flat_mat('cavity liner enamel', (0.80, 0.80, 0.78), rough=0.35, spec=0.45, bump=0.25)
+  steel = brushed_mat('front brushed steel metal'); dark = flat_mat('panel black glass', (0.03, 0.03, 0.035), rough=0.15, spec=0.5)
+  lamp = flat_mat('display emissive', (0.05, 0.08, 0.06), rough=0.3, emit=((0.3, 1.0, 0.5), 0.0)); parts = []
+  def shell(Wd, Dp, z0, z1, cx0, cx1, cz0, cz1, back_t=0.03, front_y=None):
+    """outer box (x -Wd/2..Wd/2, y -Dp/2..Dp/2, z z0..z1) open at the front over the cavity, liner inside (x cx0..cx1, z cz0..cz1),
+    front frame closing the rest of the front face; returns one bmesh"""
+    y0 = -Dp / 2; bm = bm_box(Wd, Dp, z1 - z0, (0, 0, (z0 + z1) / 2), bevel=0.008, seg=3); bm.normal_update()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y < -0.99 and f.calc_center_median().y < y0 + 0.001], context='FACES')
+    ln = bm_box(cx1 - cx0, Dp - back_t - 0.001, cz1 - cz0, ((cx0 + cx1) / 2, y0 + 0.001 + (Dp - back_t - 0.001) / 2, (cz0 + cz1) / 2), bevel=0.006, seg=2); ln.normal_update()
+    bmesh.ops.delete(ln, geom=[f for f in ln.faces if f.normal.y < -0.99 and f.calc_center_median().y < y0 + 0.01], context='FACES'); bmesh.ops.reverse_faces(ln, faces=ln.faces[:])
+    bm_merge(bm, ln)
+    for (xa, xb, za, zb) in ((-Wd / 2 + 0.002, Wd / 2 - 0.002, z0 + 0.002, cz0), (-Wd / 2 + 0.002, Wd / 2 - 0.002, cz1, z1 - 0.002), (-Wd / 2 + 0.002, cx0, cz0, cz1), (cx1, Wd / 2 - 0.002, cz0, cz1)):
+      if xb - xa > 0.001 and zb - za > 0.001: bm_merge(bm, bm_box(xb - xa, 0.002, zb - za, ((xa + xb) / 2, y0 + 0.001, (za + zb) / 2)))
+    return bm
+  if RECIPE == 'microwave':
+    # countertop microwave 0.48 x 0.37 x 0.28: left-hinged door with a dark window, control column on the right (dial,
+    # display), glass turntable, lamp; a bowl of soup on the turntable.
+    Wd, Dp, Ht = 0.48, 0.37, 0.28; y0 = -Dp / 2; cx0, cx1, cz0, cz1 = -Wd / 2 + 0.025, Wd / 2 - 0.135, 0.035, Ht - 0.03
+    parts.append(mesh_obj(ID + '_body', shell(Wd, Dp, 0.008, Ht, cx0, cx1, cz0, cz1), enamel, mats=[enamel]))
+    for sx in (-1, 1):
+      for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_lathe([(0, 0), (0.012, 0), (0.012, 0.009), (0, 0.009)], 12), dark)); parts[-1].location = (sx * (Wd / 2 - 0.04), sy * (Dp / 2 - 0.04), 0)
+    parts.append(mesh_obj(ID + '_panel', bm_box(0.125, 0.006, Ht - 0.02, (Wd / 2 - 0.0675, y0 - 0.003, Ht / 2 + 0.004), bevel=0.003), dark))
+    parts.append(mesh_obj(ID + '_display', bm_box(0.07, 0.002, 0.022, (Wd / 2 - 0.0675, y0 - 0.0065, Ht - 0.05)), lamp))
+    parts.append(mesh_obj(ID + '_lamp', bm_box(0.04, 0.03, 0.004, ((cx0 + cx1) / 2 + 0.08, 0.05, cz1 - 0.003)), flat_mat('lamp cover emissive', (0.9, 0.9, 0.85), emit=((1.0, 0.95, 0.8), 0.0))))
+    finish_static(parts)
+    tt = empty(ID + '_turntable', ((cx0 + cx1) / 2, 0.0, cz0), ROOT, {'use': 'turn', 'joint': 'rotate', 'axis': [0, 0, 1], 'range_deg': [0, 360], 'on_by': 'use_switch'})
+    mesh_obj(ID + '_turntable_hub', bm_lathe([(0, 0), (0.03, 0), (0.03, 0.012), (0, 0.012)], 16), dark, parent=tt)
+    mesh_obj(ID + '_turntable_glass', bm_lathe([(0, 0.012), (0.125, 0.012), (0.13, 0.02), (0.126, 0.022), (0.12, 0.017), (0, 0.017)], 48), flat_mat('turntable glass', (0.9, 0.95, 0.93), rough=0.04, transmission=1.0), parent=tt)
+    dial = empty(ID + '_dial', (Wd / 2 - 0.0675, y0 - 0.006, 0.12), ROOT, {'use': 'switch', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 300], 'target': ID + '_light_cavity', 'programs': ['defrost', 'low', 'medium', 'high', 'grill']})
+    dm = bm_lathe([(0, 0), (0.024, 0), (0.024, 0.02), (0.02, 0.024), (0, 0.024)], 32)
+    for v in dm.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))
+    mesh_obj(ID + '_dial_knob', dm, steel, parent=dial)
+    for k in range(3):
+      b_ = mesh_obj(ID + '_button%d' % k, bm_box(0.03, 0.006, 0.014, (0, 0, 0), bevel=0.003), steel); b_.parent = ROOT; b_.location = (Wd / 2 - 0.0675, y0 - 0.008, 0.19 + k * 0.022)
+    empty(ID + '_light_cavity', ((cx0 + cx1) / 2 + 0.08, 0.05, cz1 - 0.01), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 25, 'kelvin': 3000, 'emitter': ID + '_lamp'})
+    dw = cx1 - (-Wd / 2) + 0.012; door = empty(ID + '_door', (-Wd / 2 + 0.002, y0 - 0.002, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': -100, 'mass_kg': 1.5, 'latch': 'push button'})
+    fr = bmesh.new()
+    for (xa, xb, za, zb) in ((0, dw, 0.012, 0.05), (0, dw, Ht - 0.04, Ht - 0.002), (0, 0.06, 0.05, Ht - 0.04), (dw - 0.04, dw, 0.05, Ht - 0.04)):
+      bm_merge(fr, bm_box(xb - xa, 0.022, zb - za, ((xa + xb) / 2, -0.011, (za + zb) / 2), bevel=0.003))
+    mesh_obj(ID + '_door_frame', fr, enamel, parent=door)
+    mesh_obj(ID + '_door_window', bm_box(dw - 0.1, 0.006, Ht - 0.09, (0.06 + (dw - 0.1) / 2, -0.012, Ht / 2 + 0.005)), flat_mat('door window tinted glass', (0.06, 0.06, 0.065), rough=0.05, spec=0.5, transmission=0.55), parent=door)
+    mesh_obj(ID + '_door_handle', bm_box(0.018, 0.022, Ht - 0.1, (dw - 0.02, -0.033, Ht / 2), bevel=0.006, seg=3), steel, parent=door)
+    use_point('switch', (Wd / 2 - 0.0675, y0 - 0.05, 0.12), 'switch', target=ID + '_dial', press='turn')
+    use_point('open_door', (0, y0 - 0.45, 0.35), 'open', target='door', reach=0.6, look_at=[(cx0 + cx1) / 2, 0.0, 0.1])
+    use_point('heat', ((cx0 + cx1) / 2, y0 - 0.3, 0.3), 'heat', program_by='use_switch', power_w=800)
+    use_point('store', ((cx0 + cx1) / 2, 0.0, 0.12), 'store', volume_l=round((cx1 - cx0) * (Dp - 0.03) * (cz1 - cz0) * 1000))
+    n = content('soup', 'bowl of soup', 'food', ['heat', 'cook', 'stir', 'eat'], tt, (0.0, 0.0, 0.017))
+    mesh_obj(n.name + '_bowl', bm_lathe([(0, 0), (0.035, 0), (0.06, 0.03), (0.07, 0.06), (0.066, 0.06), (0.056, 0.032), (0.032, 0.006), (0, 0.006)], 40), mat_once('ceramic', m_ceramic), parent=n)
+    mesh_obj(n.name + '_soup', bm_lathe([(0, 0.0065), (0.0315, 0.0065), (0.055, 0.03), (0.06, 0.045), (0, 0.045)], 40), mat_once('soup', lambda: flat_mat('tomato soup', (0.40, 0.09, 0.03), rough=0.35, spec=0.45)), parent=n)
+    META.update(era='VI', type='microwave', mass_kg=13, power_w=1150, front=[0, -1])
+  else:
+    # freestanding dishwasher 0.60 x 0.58 x 0.82: one-piece tub, drop-down door hinged at the bottom, two sliding wire
+    # racks (plates upright in tines below, glasses upside down above), cutlery basket, controls on the door top edge.
+    Wd, Dp, Ht = 0.60, 0.58, 0.82; y0 = -Dp / 2; zk = 0.09; cx0, cx1, cz0, cz1 = -Wd / 2 + 0.03, Wd / 2 - 0.03, zk + 0.03, Ht - 0.04
+    parts.append(mesh_obj(ID + '_tub', shell(Wd, Dp, zk, Ht, cx0, cx1, cz0, cz1), liner))
+    parts.append(mesh_obj(ID + '_top', bm_box(Wd, Dp, 0.02, (0, 0, Ht + 0.01), bevel=0.003), enamel))
+    parts.append(mesh_obj(ID + '_kick', bm_box(Wd - 0.02, 0.02, zk - 0.01, (0, y0 + 0.04, zk / 2), bevel=0.002), dark))
+    for sx in (-1, 1):
+      for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_lathe([(0, 0), (0.018, 0), (0.018, 0.006), (0.008, 0.008), (0.008, zk + 0.001), (0, zk + 0.001)], 12), dark)); parts[-1].location = (sx * (Wd / 2 - 0.05), sy * (Dp / 2 - 0.06), 0)
+    wire = flat_mat('rack plastic coated wire', (0.55, 0.57, 0.6), rough=0.35, spec=0.45)
+    for k, zr in enumerate((cz0 + 0.03, cz0 + 0.33)):   # rack rails on the tub walls
+      for sx in (-1, 1): parts.append(mesh_obj(ID + '_rail%d%d' % (k, sx), bm_box(0.012, Dp - 0.08, 0.012, (sx * (cx1 - 0.006), 0.0, zr - 0.012), bevel=0.002), wire))
+    finish_static(parts)
+    rw, rd = cx1 - cx0 - 0.03, Dp - 0.1
+    def rack(k, zr, tines):
+      rk = empty(ID + '_rack%d' % k, (0, 0.0, zr), ROOT, {'use': 'open', 'joint': 'slide', 'axis': [0, -1, 0], 'travel_m': 0.42})
+      b = bmesh.new(); R = 0.0022
+      for i in range(13): x = -rw / 2 + rw * i / 12; bm_merge(b, bm_tube([Vector((x, -rd / 2, 0)), Vector((x, rd / 2, 0))], R, 6))
+      for j in range(11): y = -rd / 2 + rd * j / 10; bm_merge(b, bm_tube([Vector((-rw / 2, y, 0.0)), Vector((rw / 2, y, 0.0))], R, 6))   # woven floor: both wire sets at one height
+      for (a, c) in (((-rw / 2, -rd / 2), (rw / 2, -rd / 2)), ((-rw / 2, rd / 2), (rw / 2, rd / 2)), ((-rw / 2, -rd / 2), (-rw / 2, rd / 2)), ((rw / 2, -rd / 2), (rw / 2, rd / 2))):
+        for zz in (0.0045, 0.09): bm_merge(b, bm_tube([Vector((a[0], a[1], zz)), Vector((c[0], c[1], zz))], 0.003, 6))
+      for (x, y) in ((-rw / 2, -rd / 2), (rw / 2, -rd / 2), (-rw / 2, rd / 2), (rw / 2, rd / 2)): bm_merge(b, bm_tube([Vector((x, y, 0.0045)), Vector((x, y, 0.09))], 0.003, 6))
+      for ty in tines:
+        for i in range(9): x = -rw / 2 + 0.03 + (rw - 0.06) * i / 8; bm_merge(b, bm_tube([Vector((x - 0.012, ty, 0.007)), Vector((x - 0.012, ty, 0.07))], 0.002, 6))
+      mesh_obj(ID + '_rack%d_wire' % k, b, wire, parent=rk); return rk
+    PY = [-rd / 2 + 0.06 + k * 0.06 for k in range(7)]
+    r0 = rack(0, cz0 + 0.03, PY); r1 = rack(1, cz0 + 0.33, [])
+    for k, y in enumerate(PY[:6]):
+      n = content('plate%d' % k, 'clean dinner plate', 'tool', ['hold', 'place', 'eat'], r0, (0.0, y + 0.03, 0.0022 + 0.135), (math.radians(90), 0, 0), support='wire')   # rim bottom on the middle floor wire
+      mesh_obj(n.name + '_plate', bm_lathe([(0, 0.0), (0.08, 0.0), (0.085, 0.006), (0.1, 0.008), (0.135, 0.02), (0.133, 0.022), (0.098, 0.011), (0.08, 0.009), (0, 0.009)], 64), mat_once('ceramic', m_ceramic), parent=n)
+    gl = mat_once('jar', lambda: flat_mat('jar glass', (0.92, 0.95, 0.94), rough=0.04, spec=0.5, transmission=1.0))
+    for k in range(6):
+      n = content('glass%d' % k, 'clean drinking glass', 'tool', ['hold', 'drink', 'pour'], r1, (-0.16 + (k % 3) * 0.16, -0.1 + (k // 3) * 0.16, 0.0022 + 0.11), (math.pi, 0, 0), support='wire')
+      mesh_obj(n.name + '_glass', bm_lathe([(0, 0.004), (0.03, 0.0), (0.032, 0.002), (0.036, 0.11), (0.0335, 0.11), (0.0295, 0.006), (0, 0.007)], 40), gl, parent=n)
+    n = content('cutlery', 'cutlery basket', 'tool', ['hold', 'eat'], r0, (-rw / 2 + 0.08, rd / 2 - 0.09, 0.0022), support='wire')
+    bk = bmesh.new()
+    for x in (-0.06, 0.06):
+      for y in (-0.05, 0.05): bm_merge(bk, bm_tube([Vector((x, y, 0.0)), Vector((x, y, 0.12))], 0.002, 6))
+    for zz in (0.002, 0.06, 0.12): bm_merge(bk, bm_tube([Vector((-0.06, -0.05, zz)), Vector((0.06, -0.05, zz)), Vector((0.06, 0.05, zz)), Vector((-0.06, 0.05, zz)), Vector((-0.06, -0.05, zz))], 0.002, 6))
+    bm_merge(bk, bm_box(0.12, 0.1, 0.003, (0, 0, 0.0035)))
+    mesh_obj(n.name + '_basket', bk, wire, parent=n)
+    cs = mat_once('cutl', lambda: flat_mat('cutlery steel metal', (0.8, 0.8, 0.82), rough=0.2, metal=1.0))
+    for k in range(7): mesh_obj(n.name + '_c%d' % k, bm_taper_leg((-0.045 + k * 0.015, -0.02 + 0.006 * (k % 3), 0.0055), (-0.045 + k * 0.015 + 0.004, -0.02 + 0.006 * (k % 3), 0.2), 0.008, 0.016 if k % 2 else 0.006, bevel=0.001), cs, parent=n)
+    door = empty(ID + '_door', (0, y0 - 0.002, zk), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'open_deg': 90, 'mass_kg': 8})
+    dh = Ht - zk - 0.002
+    mesh_obj(ID + '_door_panel', bm_box(Wd - 0.004, 0.035, dh, (0, -0.0175, dh / 2), bevel=0.006, seg=3), steel, parent=door)
+    mesh_obj(ID + '_door_inner', bm_box(Wd - 0.08, 0.01, dh - 0.08, (0, 0.003, dh / 2), bevel=0.004), liner, parent=door)
+    mesh_obj(ID + '_door_handle', bm_box(0.3, 0.012, 0.03, (0, -0.041, dh - 0.07), bevel=0.005, seg=3), dark, parent=door)
+    mesh_obj(ID + '_door_display', bm_box(0.08, 0.002, 0.016, (0.18, -0.0355, dh - 0.03)), lamp, parent=door)
+    empty(ID + '_light_display', (0.18, y0 - 0.04, Ht - 0.03), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 2, 'kelvin': 6500, 'emitter': ID + '_door_display'})
+    sw = empty(ID + '_button', (0.25, -0.039, dh - 0.03), door, {'use': 'switch', 'joint': 'press', 'target': ID + '_light_display', 'programs': ['eco 50', 'auto', 'intensive 70', 'quick 35', 'rinse']})
+    mesh_obj(ID + '_button_cap', bm_box(0.014, 0.004, 0.014, (0, 0, 0), bevel=0.003), dark, parent=sw)
+    use_point('switch', (0.25, y0 - 0.06, Ht - 0.03), 'switch', target=ID + '_button', press='push')
+    use_point('open_door', (0, y0 - 0.6, 1.0), 'open', target='door', reach=0.6, look_at=[0.0, 0.0, cz0 + 0.12])
+    use_point('pull_lower_rack', (0, y0 - 0.6, 0.9), 'open', target='rack0', reach=0.7, look_at=[0.0, -0.3, cz0 + 0.06])
+    use_point('pull_upper_rack', (0, y0 - 0.6, 1.0), 'open', target='rack1', reach=0.7, look_at=[0.0, -0.3, cz0 + 0.36])
+    use_point('wash', (0, y0 - 0.4, 0.6), 'wash', program_by='use_switch', water_l=10)
+    use_point('load', (0, 0.0, 0.4), 'store', volume_l=round((cx1 - cx0) * (Dp - 0.03) * (cz1 - cz0) * 1000), holds='12 place settings')
+    n = content('tablets', 'box of dishwasher tablets', 'tool', ['open', 'hold', 'wash'], ROOT, (Wd / 2 - 0.1, 0.05, Ht + 0.02))
+    mesh_obj(n.name + '_box', bm_box(0.12, 0.08, 0.1, (0, 0, 0.05), bevel=0.002), mat_once('tabbox', lambda: flat_mat('tablet box card', (0.2, 0.5, 0.35), rough=0.5)), parent=n)
+    META.update(era='VI', type='dishwasher', mass_kg=45, power_w=1900, front=[0, -1])
+elif RECIPE == 'laundry_hamper':
+  # era V-VI woven laundry hamper 0.50 x 0.36 x 0.60: willow-weave walls with a real wall thickness (hollow), bound
+  # rim, hinged lid, worn clothes heaped inside.
+  parts = []; wk = label_mat('hamper wicker weave', 'wicker_weave', rough=0.7, spec=0.3); wk['tile'] = 0.15   # ~1 cm strands, as real willow work
+  rimm = scan_mat('rim cane binding', 'fine_grained_wood', '1k', rough_min=0.55, sat=0.8, target=(0.50, 0.38, 0.22))
+  Wd, Dp, Ht, t_ = 0.50, 0.36, 0.60, 0.012
+  def tbox(w, d, h, z0):
+    b = bm_box(w, d, h, (0, 0, z0 + h / 2), bevel=0.01, seg=2)
+    for v in b.verts: f_ = 1 - 0.06 * (1 - (v.co.z - z0) / h); v.co.x *= f_; v.co.y *= f_   # tapers a little toward the base
+    b.normal_update(); bmesh.ops.delete(b, geom=[f for f in b.faces if f.normal.z > 0.9 and f.calc_center_median().z > z0 + h - 0.005], context='FACES'); return b
+  sh = tbox(Wd, Dp, Ht - 0.01, 0.01); inn = tbox(Wd - 2 * t_, Dp - 2 * t_, Ht - 0.01 - t_, 0.01 + t_); bmesh.ops.reverse_faces(inn, faces=inn.faces[:]); bm_merge(sh, inn)
+  parts.append(mesh_obj(ID + '_body', sh, wk))
+  rb_ = bmesh.new()   # bound rim: four cane strips over the wall top
+  for (sx_, sy_, c_) in ((Wd + 0.008, t_ + 0.012, (0, -(Dp / 2 - t_ / 2), Ht - 0.01)), (Wd + 0.008, t_ + 0.012, (0, Dp / 2 - t_ / 2, Ht - 0.01)), (t_ + 0.012, Dp - t_, (-(Wd / 2 - t_ / 2), 0, Ht - 0.01)), (t_ + 0.012, Dp - t_, (Wd / 2 - t_ / 2, 0, Ht - 0.01))):
+    bm_merge(rb_, bm_box(sx_, sy_, 0.02, c_, bevel=0.006, seg=2))
+  parts.append(mesh_obj(ID + '_rim', rb_, rimm))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx, sy), bm_box(0.04, 0.04, 0.012, (sx * (Wd / 2 - 0.05), sy * (Dp / 2 - 0.05), 0.006), bevel=0.004), rimm))
+  finish_static(parts)
+  ld = empty(ID + '_lid', (0, Dp / 2 + 0.008, Ht), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'open_deg': -100, 'mass_kg': 0.6})   # pin just behind the rim so the lid clears it
+  mesh_obj(ld.name + '_top', bm_box(Wd + 0.01, Dp + 0.01, 0.025, (0, -(Dp + 0.01) / 2, 0.0125), bevel=0.01, seg=3), wk, parent=ld)
+  kn_ = mesh_obj(ld.name + '_knob', bm_lathe([(0, 0), (0.015, 0), (0.018, 0.015), (0, 0.022)], 16), rimm, parent=ld); kn_.location = (0, -Dp + 0.04, 0.025)
+  use_point('open', (0, -Dp / 2 - 0.45, 1.0), 'open', target='lid', reach=0.5, look_at=[0, 0, 0.3])
+  use_point('store', (0, 0, 0.3), 'store', volume_l=round((Wd - 2 * t_) * (Dp - 2 * t_) * (Ht - 0.03) * 1000 * 0.94), holds='laundry')
+  use_point('carry', (0, 0, Ht), 'carry', grip='two_hands', mass_full_kg=7)
+  n = content('laundry', 'worn clothes to wash', 'tool', ['hold', 'wash', 'wear'], ROOT, (0, 0, 0.01 + t_))
+  for k in range(4):   # crumpled garments: subdivided slabs pushed around by noise, heaped
+    w_, d_ = rnd.uniform(0.25, 0.36), rnd.uniform(0.18, 0.26); z_ = k * 0.04
+    g_ = bm_box(w_, d_, 0.035, (rnd.uniform(-0.05, 0.05), rnd.uniform(-0.03, 0.03), z_ + 0.0175), bevel=0.012, seg=2)
+    bmesh.ops.subdivide_edges(g_, edges=g_.edges[:], cuts=3, use_grid_fill=True)
+    for v in g_.verts:
+      v.co += Vector((0, 0, 0.012 * noise.noise(v.co * 9 + Vector((k, 0, 0)))))
+      v.co.z = max(v.co.z, 0.0006 + (0 if k == 0 else 0.0)); v.co.x = max(-(Wd / 2 - t_ - 0.03), min(Wd / 2 - t_ - 0.03, v.co.x)); v.co.y = max(-(Dp / 2 - t_ - 0.03), min(Dp / 2 - t_ - 0.03, v.co.y))
+    if k == 0:
+      for v in g_.verts: v.co.z = max(v.co.z, 0.0)
+    mesh_obj(n.name + '_g%d' % k, g_, scan_mat('laundry %d' % k, ('cotton_jersey', 'denim_fabric', 'terry_cloth', 'stretch_poplin')[k], '1k', rough_min=0.8, sat=0.7, target=((0.75, 0.2, 0.18), (0.2, 0.28, 0.45), (0.85, 0.85, 0.82), (0.3, 0.5, 0.35))[k]), parent=n)
+  META.update(era='VI', type='laundry_hamper', mass_kg=2.5, front=[0, -1])
+
+elif RECIPE == 'spinning_wheel':
+  # era III treadle spinning wheel (slant-free "Saxony" type, original proportions): slotted bench on three splayed
+  # legs, spoked drive wheel on a crank axle, treadle + footman, flyer and bobbin between the maidens, drive band,
+  # distaff dressed with wool, yarn on the bobbin. The spinner sits on a stool at the treadle.
+  parts = []; wood = scan_mat('wheel wood', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8, target=(0.42, 0.29, 0.17))
+  iron = flat_mat('crank iron', (0.08, 0.075, 0.07), rough=0.6, metal=0.0)
+  wool = scan_mat('wool roving fleece', 'curly_teddy_natural', '1k', rough_min=0.85, sat=0.5, target=(0.82, 0.78, 0.68)); yarnm = scan_mat('spun yarn', 'wool_boucle', '1k', rough_min=0.85, sat=0.5, target=(0.75, 0.70, 0.60))
+  zb = 0.40; WX = 0.2; WZ = 0.66; RW = 0.27
+  for sy in (-1, 1): parts.append(mesh_obj(ID + '_rail%d' % sy, bm_box(0.92, 0.04, 0.04, (0, sy * 0.06, zb + 0.02), bevel=0.006), wood, grain=0))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_end%d' % sx, bm_box(0.04, 0.08, 0.04, (sx * 0.44, 0, zb + 0.02), bevel=0.006), wood, grain=1))
+  for (a, b) in (((0.4, -0.06, zb), (0.47, -0.17, 0)), ((0.4, 0.06, zb), (0.47, 0.17, 0)), ((-0.44, 0, zb), (-0.56, 0, 0))):
+    parts.append(mesh_obj(ID + '_leg%d' % len(parts), bm_taper_leg(a, b, 0.036, 0.028, round_=True, seg=14), wood, grain=2))
+  for sy in (-1, 1): parts.append(mesh_obj(ID + '_upright%d' % sy, bm_taper_leg((WX, sy * 0.06, zb + 0.04), (WX, sy * 0.06, WZ + 0.03), 0.032, 0.028, round_=True, seg=14), wood, grain=2))
+  for sx_, nm_ in ((-0.45, 'maidenA'), (-0.27, 'maidenB')): parts.append(mesh_obj(ID + '_' + nm_, bm_taper_leg((sx_, 0.0, zb + 0.075), (sx_, 0.0, 0.66), 0.03, 0.024, round_=True, seg=14), wood, grain=2))
+  parts.append(mesh_obj(ID + '_mother', bm_box(0.26, 0.05, 0.035, (-0.36, 0, zb + 0.0575), bevel=0.006), wood, grain=0))
+  dst = bm_taper_leg((-0.36, 0.11, zb + 0.06), (-0.36, 0.11, 1.05), 0.02, 0.014, round_=True, seg=10); parts.append(mesh_obj(ID + '_distaff', dst, wood, grain=2))
+  parts.append(mesh_obj(ID + '_distaff_arm', bm_box(0.05, 0.08, 0.02, (-0.36, 0.095, zb + 0.05), bevel=0.004), wood))
+  finish_static(parts)
+  wh = empty(ID + '_wheel', (WX, 0, WZ), ROOT, {'use': 'spin', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 360], 'driven_by': 'treadle', 'ratio_flyer': 8})
+  rim2 = bmesh.new(); rows = []
+  for k in range(73):
+    a = 2 * math.pi * k / 72; rows.append([rim2.verts.new((r_ * math.cos(a), y_, r_ * math.sin(a))) for (r_, y_) in ((RW - 0.03, -0.014), (RW, -0.012), (RW + 0.004, 0.0), (RW, 0.012), (RW - 0.03, 0.014))])
+  for k in range(72):
+    for i in range(5): rim2.faces.new((rows[k][i], rows[k][(i + 1) % 5], rows[k + 1][(i + 1) % 5], rows[k + 1][i]))
+  mesh_obj(ID + '_wheel_rim', rim2, wood, parent=wh, grain=None)
+  mesh_obj(ID + '_wheel_hub', bm_taper_leg((0, -0.04, 0), (0, 0.04, 0), 0.07, 0.07, round_=True, seg=20), wood, parent=wh)
+  for k in range(10):
+    a = 2 * math.pi * k / 10; mesh_obj(ID + '_wheel_spoke%d' % k, bm_taper_leg((0.03 * math.cos(a), 0, 0.03 * math.sin(a)), ((RW - 0.028) * math.cos(a), 0, (RW - 0.028) * math.sin(a)), 0.02, 0.014, round_=True, seg=10), wood, parent=wh)
+  mesh_obj(ID + '_wheel_axle', bm_taper_leg((0, -0.095, 0), (0, 0.12, 0), 0.012, 0.012, round_=True, seg=10), iron, parent=wh)
+  mesh_obj(ID + '_wheel_crank', bm_box(0.012, 0.012, 0.06, (0, 0.11, -0.03), bevel=0.003), iron, parent=wh)
+  tr = empty(ID + '_treadle', (-0.3, 0.1, 0.045), ROOT, {'use': 'press', 'joint': 'hinge', 'axis': [0, 1, 0], 'closed_deg': 0, 'open_deg': 12, 'drives': 'wheel', 'press': 'foot'})
+  mesh_obj(ID + '_treadle_board', bm_box(0.42, 0.13, 0.022, (0.21, 0, 0), bevel=0.005), wood, parent=tr, grain=0)
+  mesh_obj(ID + '_treadle_pin', bm_taper_leg((0, -0.07, 0), (0, 0.07, 0), 0.02, 0.02, round_=True, seg=10), iron, parent=tr)
+  for sy in (0.03, 0.17): parts.append(mesh_obj(ID + '_treadle_block%d' % int(sy * 100), bm_box(0.04, 0.03, 0.035, (-0.3, sy, 0.0175), bevel=0.004), wood)); parts[-1].parent = ROOT
+  fm = empty(ID + '_footman', (0.12, 0.1, 0.06), ROOT, {'joint': 'follow', 'between': ['treadle', 'wheel_crank']})
+  mesh_obj(ID + '_footman_rod', bm_taper_leg((0, 0, 0), (WX - 0.12, 0.012, WZ - 0.06 - 0.06), 0.016, 0.014, round_=True, seg=10), wood, parent=fm)
+  fl = empty(ID + '_flyer', (-0.335, 0, 0.61), ROOT, {'use': 'spin', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [0, 360], 'driven_by': 'wheel'})
+  mesh_obj(ID + '_flyer_shaft', bm_taper_leg((-0.12, 0, 0), (0.13, 0, 0), 0.01, 0.01, round_=True, seg=10), iron, parent=fl)
+  mesh_obj(ID + '_flyer_whorl', bm_taper_leg((0.09, 0, 0), (0.115, 0, 0), 0.07, 0.07, round_=True, seg=20), wood, parent=fl)   # whorl outside the maiden
+  for sy in (-1, 1): mesh_obj(ID + '_flyer_arm%d' % sy, bm_tube([Vector((-0.06, 0, 0)), Vector((-0.06, sy * 0.05, 0)), Vector((0.02, sy * 0.05, 0))], 0.006, 8), wood, parent=fl)
+  n = content('yarn', 'spun wool yarn on the bobbin', 'tool', ['hold', 'knit', 'weave'], fl, (0, 0, 0), threaded=True)
+  mesh_obj(n.name + '_bobbin', bm_taper_leg((-0.045, 0, 0), (0.03, 0, 0), 0.03, 0.03, round_=True, seg=16), wood, parent=n)
+  mesh_obj(n.name + '_wound', bm_taper_leg((-0.04, 0, 0), (0.025, 0, 0), 0.062, 0.062, round_=True, seg=24), yarnm, parent=n)
+  nw = content('wool', 'combed wool on the distaff', 'tool', ['spin', 'hold'], ROOT, (-0.36, 0.11, 0.78), threaded=True)
+  wb = bm_lathe([(0.012, 0.0), (0.06, 0.04), (0.075, 0.12), (0.06, 0.2), (0.03, 0.25), (0.012, 0.26)], 32, lambda t, z, r: r * (1 + 0.15 * noise.noise(Vector((math.cos(t) * 3, math.sin(t) * 3, z * 12)))))
+  mesh_obj(nw.name + '_roving', wb, wool, parent=nw)
+  # drive band: a loop of cord from the wheel's groove round the whorl
+  bd = bmesh.new(); pts = [Vector((WX + RW * math.cos(a), 0, WZ + RW * math.sin(a))) for a in np.linspace(math.radians(110), math.radians(250), 12)]
+  pts = pts + [Vector((-0.2325 - 0.034 * math.cos(a), 0, 0.61 - 0.034 * math.sin(a) * -1)) for a in np.linspace(math.radians(-70), math.radians(70), 6)] + [pts[0]]
+  parts2 = mesh_obj(ID + '_band', bm_tube(pts, 0.0018, 6, caps=False), flat_mat('drive band cotton cord', (0.85, 0.82, 0.74), rough=0.8)); parts2.parent = ROOT
+  use_point('spin', (-0.05, -0.45, 0), 'spin', facing=[0, 1], chair_slot=True, seat_h=0.45, target='wheel')
+  use_point('treadle', (-0.05, 0.1, 0.06), 'press', target='treadle', press='foot')
+  META.update(era='III', type='spinning_wheel', mass_kg=7, front=[0, -1], makes='woollen yarn from combed fleece')
+elif RECIPE == 'oil_lamp':
+  # era II-III clay oil lamp (wheel-thrown, pinched spout, ring handle) on a flat stone: olive/animal oil inside, a
+  # twisted flax wick in the spout; lit = a small flame '_stream' mesh + light. 0.13 x 0.08 x 0.05.
+  parts = []; clay = scan_mat('lamp fired clay', 'clay_plaster', '1k', rough_min=0.7, sat=0.6, target=(0.50, 0.37, 0.27))
+  flame = flat_mat('oil flame emissive', (1.0, 0.6, 0.2), rough=0.5, emit=((1.0, 0.55, 0.18), 6.0), alpha=0.8)
+  def lr(t, z, r):   # pinch the spout toward +x
+    return r * (1 + 0.55 * max(0.0, math.cos(t)) ** 6 * min(1, z / 0.02)) if r > 0.01 else r
+  body = bm_lathe([(0, 0.0), (0.03, 0.0), (0.045, 0.012), (0.048, 0.024), (0.04, 0.034), (0.02, 0.036), (0.016, 0.03), (0.013, 0.03),   # top dish with the filling hole
+                   (0.012, 0.026), (0.036, 0.029), (0.042, 0.022), (0.04, 0.012), (0.027, 0.004), (0, 0.004)], 48, lr)
+  parts.append(mesh_obj(ID + '_body', body, clay))
+  parts.append(mesh_obj(ID + '_handle', bm_tube([Vector((-0.044, 0, 0.012)), Vector((-0.064, 0, 0.016)), Vector((-0.066, 0, 0.03)), Vector((-0.044, 0, 0.031))], 0.006, 10), clay))
+  finish_static(parts)
+  n = content('oil', 'lamp oil', 'ingredient', ['pour', 'burn', 'fill'], ROOT, (0, 0, 0.0045), volume_l=0.06)
+  mesh_obj(n.name + '_pool', bm_lathe([(0, 0.0), (0.026, 0.0), (0.037, 0.008), (0.039, 0.014), (0, 0.014)], 40, lr), mat_once('oil', lambda: flat_mat('olive oil', (0.55, 0.45, 0.12), rough=0.05, spec=0.5, transmission=0.6)), parent=n)
+  n = content('wick', 'twisted flax wick', 'tool', ['burn', 'trim'], ROOT, (0.0, 0, 0.0185), threaded=True)
+  mesh_obj(n.name + '_cord', bm_tube([Vector((0.03, 0, 0.0)), Vector((0.056, 0, 0.0075)), Vector((0.066, 0, 0.0145))], 0.0028, 8), mat_once('wick', lambda: flat_mat('flax wick sooted', (0.18, 0.15, 0.12), rough=0.8)), parent=n)
+  fs = bm_lathe([(0, 0), (0.0045, 0.002), (0.004, 0.01), (0.0018, 0.02), (0, 0.027)], 10); bmesh.ops.translate(fs, verts=fs.verts, vec=(0.067, 0, 0.0345))
+  mesh_obj(ID + '_fire_stream', fs, flame, parent=ROOT)
+  empty(ID + '_light_fire', (0.067, 0, 0.045), ROOT, {'use': 'light', 'on_by': 'use_light', 'lumen': 12, 'kelvin': 1850, 'emitter': ID + '_fire_stream', 'fire': True, 'fuel': ID + '_c_oil', 'fuel_ml_h': 8})
+  use_point('light', (0.068, 0, 0.036), 'switch', target=ID + '_light_fire', press='strike')
+  use_point('carry', (-0.065, 0, 0.022), 'carry', grip='finger_ring')
+  use_point('fill', (0, 0, 0.034), 'fill', holds='oil')
+  META.update(era='II', type='oil_lamp', mass_kg=0.25, front=[1, 0])
+
+elif RECIPE == 'washstand':
+  # era IV bedroom washstand 0.76 x 0.45 x 0.80: turned-leg pine stand with a round cut-out holding a glazed basin,
+  # splash-back with a towel rail each side, low shelf; ewer of water in the basin, soap dish, towel on the rail.
+  parts = []; pine = scan_mat('washstand pine', 'fine_grained_wood', '2k', rough_min=0.5, sat=0.8, target=(0.55, 0.40, 0.24))
+  cer = flat_mat('basin glazed earthenware', (0.92, 0.91, 0.87), rough=0.15, spec=0.5); band = flat_mat('glaze blue band', (0.22, 0.32, 0.55), rough=0.15, spec=0.5)
+  Wd, Dp, Ht, T = 0.76, 0.45, 0.80, 0.025; br = 0.17; bx = 0.0
+  top = bmesh.new(); nseg = 64; outer = []; inner = []   # top board with a round hole: ring of quads hole -> rectangle
+  for k in range(nseg):
+    a = 2 * math.pi * k / nseg; c, s_ = math.cos(a), math.sin(a); m = max(abs(c) / (Wd / 2), abs(s_) / (Dp / 2))
+    outer.append((c / m, s_ / m)); inner.append((bx + br * c, br * s_))
+  vt = [[top.verts.new((x, y, z)) for (x, y) in outer] for z in (Ht - T, Ht)] + [[top.verts.new((x, y, z)) for (x, y) in inner] for z in (Ht - T, Ht)]
+  for k in range(nseg):
+    k1 = (k + 1) % nseg
+    top.faces.new((vt[1][k], vt[1][k1], vt[3][k1], vt[3][k])); top.faces.new((vt[0][k1], vt[0][k], vt[2][k], vt[2][k1]))
+    top.faces.new((vt[0][k], vt[0][k1], vt[1][k1], vt[1][k])); top.faces.new((vt[2][k1], vt[2][k], vt[3][k], vt[3][k1]))
+  parts.append(mesh_obj(ID + '_top', top, pine, grain=0))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_leg%d%d' % (sx, sy), bm_lathe([(0.0, 0), (0.016, 0), (0.019, 0.05), (0.016, 0.1), (0.021, 0.3), (0.017, 0.5), (0.022, 0.55), (0.022, Ht - T - 0.1), (0.02, Ht - T), (0, Ht - T)], 20), pine, grain=2)); parts[-1].location = (sx * (Wd / 2 - 0.035), sy * (Dp / 2 - 0.035), 0)
+  parts.append(mesh_obj(ID + '_shelf', bm_box(Wd - 0.04, Dp - 0.04, 0.02, (0, 0, 0.16), bevel=0.003), pine, grain=0))
+  parts.append(mesh_obj(ID + '_apron', bm_box(Wd - 0.1, 0.018, 0.09, (0, -Dp / 2 + 0.035, Ht - T - 0.045), bevel=0.002), pine, grain=0))
+  parts.append(mesh_obj(ID + '_splash', bm_box(Wd, 0.02, 0.22, (0, Dp / 2 - 0.01, Ht + 0.11), bevel=0.004), pine, grain=0))
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_bracket%d' % sx, bm_box(0.02, Dp - 0.12, 0.12, (sx * (Wd / 2 - 0.01), 0.05, Ht + 0.06), bevel=0.004), pine, grain=1))
+    parts.append(mesh_obj(ID + '_rail%d' % sx, bm_taper_leg((sx * (Wd / 2 + 0.002), -Dp / 2 + 0.06, Ht + 0.1), (sx * (Wd / 2 + 0.002), Dp / 2 - 0.03, Ht + 0.1), 0.016, 0.016, round_=True, seg=12), pine, grain=1))
+  parts.append(mesh_obj(ID + '_basin', bm_lathe([(0, Ht - 0.1), (0.1, Ht - 0.1), (0.15, Ht - 0.07), (br + 0.003, Ht - 0.02), (br + 0.04, Ht + 0.004), (br + 0.046, Ht + 0.012), (br + 0.035, Ht + 0.012), (br - 0.004, Ht - 0.012), (0.145, Ht - 0.066), (0.098, Ht - 0.094), (0, Ht - 0.094)], 64), cer))
+  parts.append(mesh_obj(ID + '_band', bm_lathe([(br + 0.036, Ht + 0.0125), (br + 0.046, Ht + 0.0125), (br + 0.046, Ht + 0.0128), (br + 0.036, Ht + 0.0128)], 64), band))
+  finish_static(parts)
+  n = content('ewer', 'ewer of washing water', 'drink', ['hold', 'open', 'pour', 'drink', 'wash'], ROOT, (bx + 0.02, 0.0, Ht - 0.094), liquid='water', volume_l=2.5, close='none (open jug)')
+  mesh_obj(n.name + '_jug', bm_lathe([(0, 0.0), (0.06, 0.0), (0.075, 0.06), (0.08, 0.13), (0.06, 0.2), (0.055, 0.25), (0.07, 0.28), (0.066, 0.282), (0.05, 0.25), (0.055, 0.2), (0.076, 0.13), (0.071, 0.06), (0.056, 0.006), (0, 0.006)], 48, lambda t, z, r: r * (1 + 0.25 * max(0.0, math.cos(t)) ** 8 * max(0.0, (z - 0.22) / 0.06))), cer, parent=n)
+  mesh_obj(n.name + '_handle', bm_tube([Vector((-0.06, 0, 0.23)), Vector((-0.11, 0, 0.2)), Vector((-0.1, 0, 0.1)), Vector((-0.074, 0, 0.08))], 0.009, 10), cer, parent=n)
+  mesh_obj(n.name + '_water', bm_lathe([(0, 0.0065), (0.0555, 0.0065), (0.0705, 0.06), (0.0755, 0.13), (0.06, 0.18), (0, 0.18)], 40), mat_once('water', m_water), parent=n)
+  c_soap('soap', ROOT, (Wd / 2 - 0.1, -0.1, Ht))
+  n = content('towel', 'linen hand towel on the rail', 'tool', ['hold', 'dry', 'wipe'], ROOT, (Wd / 2 + 0.002, 0.03, Ht + 0.1), hangs=True)
+  cl = bmesh.new(); rows = []
+  for j in range(9):
+    a_ = math.pi * j / 8; rows.append([cl.verts.new((-0.0115 * math.cos(a_), y_, 0.0115 * math.sin(a_))) for y_ in (-0.16, 0.0, 0.16)])
+  rows = [[cl.verts.new((v.co.x, v.co.y, v.co.z - 0.3)) for v in rows[0]]] + rows + [[cl.verts.new((v.co.x, v.co.y, v.co.z - 0.22)) for v in rows[-1]]]
+  for j in range(len(rows) - 1):
+    for i in range(2): cl.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+  cl.normal_update(); bmesh.ops.solidify(cl, geom=cl.faces[:], thickness=-0.003)
+  mesh_obj(n.name + '_linen', cl, mat_once('towel', lambda: scan_mat('hand towel linen', 'rough_linen', '1k', rough_min=0.8, sat=0.6, target=(0.85, 0.82, 0.74))), parent=n)
+  use_point('wash', (0, -Dp / 2 - 0.35, 0), 'wash', facing=[0, 1], basin=True, water_by='ewer')
+  use_point('place', (Wd / 2 - 0.1, -0.1, Ht), 'place', surface=[0.12, 0.15], height=Ht)
+  META.update(era='IV', type='washstand', mass_kg=16, front=[0, -1])
+elif RECIPE == 'bathroom_cabinet':
+  # era VI wall-hung bathroom cabinet 0.60 x 0.16 x 0.70: painted carcass, two shelves, a mirror door hinged on the
+  # left, a glass shelf under it with a cup of toothbrushes; inside toothpaste, a box of plasters, a comb.
+  # Hangs like wall_picture: back on the plane y = 0, root = top hanging rail, everything below z = 0.
+  parts = []; paint = flat_mat('cabinet white paint', (0.88, 0.88, 0.86), rough=0.4, spec=0.45, bump=0.25)
+  mir = flat_mat('mirror silvered glass metal', (0.92, 0.92, 0.92), rough=0.02, metal=1.0); gls = flat_mat('shelf glass', (0.9, 0.95, 0.93), rough=0.03, spec=0.5, transmission=1.0)
+  Wd, Dp, Hc, T = 0.60, 0.16, 0.70, 0.016; z1 = -0.02; z0 = z1 - Hc; y1 = 0.0; y0 = -Dp
+  for (sx_, sy_, sz_, c_) in ((T, Dp, Hc, (-Wd / 2 + T / 2, -Dp / 2, z0 + Hc / 2)), (T, Dp, Hc, (Wd / 2 - T / 2, -Dp / 2, z0 + Hc / 2)), (Wd - 2 * T, Dp, T, (0, -Dp / 2, z1 - T / 2)), (Wd - 2 * T, Dp, T, (0, -Dp / 2, z0 + T / 2)), (Wd - 2 * T, 0.006, Hc - 2 * T, (0, -0.003, z0 + Hc / 2))):
+    parts.append(mesh_obj(ID + '_carc%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), paint))
+  zs = [z0 + T + 0.22, z0 + T + 0.44]
+  for z in zs: parts.append(mesh_obj(ID + '_shelf%d' % len(parts), bm_box(Wd - 2 * T, Dp - 0.03, 0.012, (0, -Dp / 2 + 0.012, z), bevel=0.002), paint))
+  parts.append(mesh_obj(ID + '_rail', bm_box(Wd - 0.1, 0.012, 0.02, (0, -0.006, -0.01), bevel=0.002), flat_mat('hanging rail steel metal', (0.5, 0.5, 0.5), rough=0.4, metal=1.0)))   # hook rail on the wall, the cabinet hangs from it
+  gz = z0 - 0.06; parts.append(mesh_obj(ID + '_glass_shelf', bm_box(Wd - 0.08, 0.11, 0.008, (0, -0.055, gz), bevel=0.002), gls))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_bracket%d' % sx, bm_box(0.012, 0.1, 0.03, (sx * (Wd / 2 - 0.06), -0.05, gz - 0.019), bevel=0.003), flat_mat('chrome metal', (0.85, 0.85, 0.86), rough=0.08, metal=1.0)))
+  finish_static(parts)
+  door = empty(ID + '_door', (-Wd / 2, y0 - 0.002, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': -105, 'mass_kg': 3})
+  mesh_obj(ID + '_door_frame', bm_box(Wd - 0.002, 0.018, Hc - 0.002, ((Wd - 0.002) / 2, -0.009, z0 + Hc / 2), bevel=0.003), paint, parent=door)
+  mesh_obj(ID + '_door_mirror', bm_box(Wd - 0.04, 0.004, Hc - 0.04, ((Wd - 0.002) / 2, -0.02, z0 + Hc / 2)), mir, parent=door)
+  use_point('open', (0, -0.55, z0 + Hc / 2), 'open', target='door', reach=0.5, look_at=[0, -0.08, zs[0] + 0.08])
+  use_point('look', (0, -0.6, z0 + Hc / 2 + 0.05), 'look', look_at=[0, -0.2, z0 + Hc / 2], reflect=True)
+  use_point('store', (0, -0.08, z0 + Hc / 2), 'store', shelves=3, volume_l=round((Wd - 2 * T) * (Dp - 0.02) * (Hc - 2 * T) * 1000))
+  n = content('toothbrushes', 'cup of toothbrushes', 'tool', ['hold', 'brush', 'rinse'], ROOT, (0.15, -0.055, gz + 0.004))
+  mesh_obj(n.name + '_cup', bm_lathe([(0, 0), (0.032, 0), (0.036, 0.1), (0.033, 0.1), (0.029, 0.004), (0, 0.004)], 32), mat_once('ceramic', m_ceramic), parent=n)
+  for k, (rgb, ang) in enumerate((((0.2, 0.5, 0.8), 0.18), ((0.85, 0.3, 0.3), -0.15))):
+    br_ = mesh_obj(n.name + '_brush%d' % k, bm_taper_leg((0, 0, 0.0045), (0, 0, 0.18), 0.012, 0.009, round_=True, seg=10), mat_once('tb%d' % k, lambda rgb=rgb: flat_mat('toothbrush plastic %.1f' % rgb[0], rgb, rough=0.3)), parent=n)
+    br_.rotation_euler = (0, ang, ang * 2)
+  c_tube = content('toothpaste', 'tube of toothpaste', 'tool', ['hold', 'open', 'squeeze', 'brush'], ROOT, (-0.1, -0.07, zs[0] + 0.006))
+  tb = bm_taper_leg((-0.075, 0, 0.0225), (0.075, 0, 0.0225), 0.045, 0.035, round_=True, seg=20)
+  for v in tb.verts: v.co.z = 0.0225 + (v.co.z - 0.0225) * (1 - 0.7 * max(0, v.co.x / 0.075))   # flattened toward the crimped end
+  mesh_obj(c_tube.name + '_body', tb, mat_once('paste', lambda: flat_mat('toothpaste tube print', (0.9, 0.92, 0.95), rough=0.35, spec=0.45)), parent=c_tube)
+  mesh_obj(c_tube.name + '_cap', bm_taper_leg((-0.09, 0, 0.0225), (-0.075, 0, 0.0225), 0.02, 0.02, round_=True, seg=16), mat_once('pcap', lambda: flat_mat('cap white plastic', (0.95, 0.95, 0.95), rough=0.4)), parent=c_tube)
+  n = content('plasters', 'box of plasters', 'tool', ['open', 'hold', 'dress'], ROOT, (0.12, -0.07, zs[0] + 0.006))
+  mesh_obj(n.name + '_box', bm_box(0.09, 0.05, 0.06, (0, 0, 0.03), bevel=0.002), mat_once('plbox', lambda: flat_mat('plaster box card', (0.85, 0.3, 0.25), rough=0.5)), parent=n)
+  n = content('comb', 'wide-tooth comb', 'tool', ['hold', 'comb'], ROOT, (0.0, -0.07, zs[1] + 0.006))
+  mesh_obj(n.name + '_comb', bm_box(0.15, 0.04, 0.004, (0, 0, 0.002), bevel=0.0012), mat_once('combm', lambda: flat_mat('comb dark plastic', (0.08, 0.06, 0.05), rough=0.35)), parent=n)
+  META.update(era='VI', type='bathroom_cabinet', mass_kg=9, front=[0, -1], mount='wall', hang_h=1.85, wall_plane_y=0.0)
+else:
+  raise SystemExit('unknown recipe ' + RECIPE)
+
+# ---------------------------------------------------------------- bevel weld, LODs, export
+# specular sanity (shortcuts thread glb_audit 12 Dec): glTF KHR specular = 2 x Principled 'Specular IOR Level'. A dielectric
+# above 0.5 reads as a plastic film (oiled oak 0.7, apple 0.9, cheese wax 0.8); dry paper/cloth ~0.3. Metals/glass untouched.
+DRY = ('paper', 'card', 'label', 'print', 'cloth', 'linen', 'cotton', 'wool', 'fabric', 'towel', 'book', 'magazine', 'notepad', 'kraft', 'jersey', 'denim', 'terry', 'poplin', 'fleece', 'hide', 'straw', 'rush', 'clay', 'plaster', 'brick', 'stone', 'bark', 'wick', 'roving', 'yarn', 'canvas', 'flame', 'emissive')
+for m_ in bpy.data.materials:
+  if not m_.use_nodes: continue
+  for n_ in m_.node_tree.nodes:
+    if n_.type != 'BSDF_PRINCIPLED': continue
+    if n_.inputs['Metallic'].default_value > 0.5 or n_.inputs['Transmission Weight'].default_value > 0.5: continue
+    cap = 0.15 if any(w in m_.name.lower() for w in DRY) else 0.25
+    sp = n_.inputs['Specular IOR Level']
+    if not sp.is_linked and sp.default_value > cap: sp.default_value = cap
+meshes = [o for o in sc.objects if o.type == 'MESH']
+for o in meshes: o.name = o.name + '_LOD0'
+def decimated(o, frac, lvl):
+  c = o.copy(); c.data = o.data.copy(); sc.collection.objects.link(c); c.name = o.name.replace('_LOD0', '_LOD%d' % lvl); c.parent = o.parent; c.matrix_parent_inverse = o.matrix_parent_inverse.copy()
+  n = sum(len(p.vertices) - 2 for p in c.data.polygons)
+  if n > 60 and frac < 1:
+    d = c.modifiers.new('dec', 'DECIMATE'); d.ratio = max(frac, 60 / n); d.use_collapse_triangulate = True
+    bpy.context.view_layer.objects.active = c; bpy.ops.object.modifier_apply(modifier='dec')
+  return c
+for o in meshes:
+  decimated(o, 0.4, 1); decimated(o, 0.12, 2)
+for im in bpy.data.images:
+  if im.size[0] > 1024: im.scale(1024, max(1, int(im.size[1] * 1024 / im.size[0])))
+# size from LOD0 static + closed moving parts
+bpy.context.view_layer.update()
+pts = [o.matrix_world @ v.co for o in sc.objects if o.type == 'MESH' and o.name.endswith('_LOD0') for v in o.data.vertices]
+lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)])
+info['size_m'] = [round(hi[i] - lo[i], 3) for i in range(3)]
+info['tris'] = {lvl: sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in sc.objects if o.type == 'MESH' and o.name.endswith('_LOD%d' % lvl)) for lvl in range(3)}
+meta = META
+ROOT['tw'] = json.dumps(dict(kind='household', id=ID, recipe=RECIPE, size_m=info['size_m'], uses=USES, contents=CONTENTS, made_by='household/make.py', sources=sorted(set(info['sources'])), **({'offline_stand_ins': sorted(set(info['offline']))} if info.get('offline') else {}), **meta))
+info['meta'] = meta; info['uses'] = USES; info['contents'] = [c['id'] for c in CONTENTS]
+for o in sc.objects: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '_bl.glb')))
+json.dump(info, open(os.path.join(OUT, ID + '_make.json'), 'w'), indent=1)
+print('MAKE_DONE', ID, json.dumps({k: info[k] for k in ('size_m', 'tris')}))

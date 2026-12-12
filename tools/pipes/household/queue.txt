@@ -1,0 +1,10 @@
+# Household pipeline pod queue (pods launched with QUEUE=tools/pipes/household/queue.txt, SRC_BRANCH/OUT_BRANCH
+# claude/project-thread-j3sr4e). "name: cmd" runs once per pod; "name@pod: cmd" only there. Pods p40+.
+setup: bash /workspace/src/tools/pipes/pod/setup.sh
+hh1@p41: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh1
+hh2@p41: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh2
+hh3@p41: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh3 carved_bowl,sink_unit
+hh4@p41: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh4
+hh5@p41: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh5 carved_bowl,log_stool,hide_bed,carved_ladle
+hh6@p42: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh6 fridge,stove,sink_unit,tv,coffee_machine,table_lamp,dining_chair,dining_table
+hh7@p42: bash /workspace/src/tools/pipes/household/run.sh /workspace/results/hh7
