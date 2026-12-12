@@ -558,14 +558,54 @@ def spit_turn(rng):
   return fade(conv(y, outdoor_ir(rng, 0.2, wet=0.06)), 0.3, 200)
 
 # ---------- driver ----------
+# ---------- Veyra's own (no real recording exists: synth_only, technical gates + sheet; original designs) ----------
+def time_freeze(rng):
+  """Freeze: the world's sound is pulled up into a glassy shimmer and stops dead on a struck crystalline chord"""
+  n = int(SR * 1.6); t = np.arange(n) / SR; y = np.zeros(n); stop = int(SR * 0.55)
+  sw = hp(rng.standard_normal(stop), 400) * np.linspace(0, 1, stop) ** 2; f = 300 * 2 ** (np.linspace(0, 3.2, stop))
+  ph = TAU * np.cumsum(f) / SR; y[:stop] = 0.25 * sw * (0.6 + 0.4 * np.sin(ph)) + 0.15 * np.sin(ph) * np.linspace(0, 1, stop) ** 3
+  base = rng.uniform(820, 900)
+  for r, a, dec in [(1.0, 1.0, 0.9), (1.5, 0.6, 0.7), (2.76, 0.4, 0.45), (4.07, 0.25, 0.3), (5.4, 0.15, 0.2)]:
+    y += a * 0.35 * mode(n, base * r * (1 + 0.002 * rng.standard_normal()), dec, 1.0, rng.uniform(0, TAU), stop)
+  y[stop:stop + 64] += 0.5 * rng.standard_normal(64) * np.exp(-np.arange(64) / 12)
+  return fade(conv(y, outdoor_ir(rng, 0.9, wet=0.25)), 0.5, 300)
+
+def time_rewind(rng):
+  """Rewind: a gust of the last moment played backwards, rising to the point it snaps back"""
+  n = int(SR * 1.3); src = bp(rng.standard_normal(n), 200, 7000) * (1 + 0.6 * smooth_noise(rng, n, 14))
+  env = np.exp(-np.arange(n) / (0.25 * SR)); hit = src * env
+  for k in rng.integers(0, n // 2, 18): hit[k:k + 200] += 0.6 * np.sin(TAU * rng.uniform(300, 2500) * np.arange(min(200, n - k)) / SR) * np.exp(-np.arange(min(200, n - k)) / 60)
+  y = conv(hit, outdoor_ir(rng, 0.6, wet=0.3))[::-1]  # reversed: swells up, the reverb arrives before the sound
+  y = y * (1 + 0.5 * np.sin(TAU * np.cumsum(np.linspace(4, 22, n)) / SR))  # tape-like flutter speeding up
+  return fade(np.r_[y, np.zeros(int(SR * 0.3))], 20, 120)
+
+def time_echo(rng):
+  """Echo: one soft pulse that repeats a beat late, each repeat higher and thinner (a moment copied forward)"""
+  n = int(SR * 2.2); y = np.zeros(n); f0 = rng.uniform(220, 260)
+  for k in range(5):
+    at = int(SR * (0.02 + 0.32 * k)); g = 0.75 ** k; f = f0 * (1.12 ** k)
+    add(y, g * mode(int(SR * 0.6), f, 0.25, 1.0, 0.0, 0) + g * 0.3 * mode(int(SR * 0.6), f * 3.01, 0.12, 1.0, 0.0, 0), at)
+    add(y, g * 0.15 * hp(rng.standard_normal(int(SR * 0.04)), 2000 + 800 * k) * np.exp(-np.arange(int(SR * 0.04)) / 300), at)
+  return fade(conv(y, outdoor_ir(rng, 1.0, wet=0.3)), 1.0, 300)
+
+def highward_hum(rng, n):
+  """Highward's lift-mineral hum: a deep, steady chord with slow beating partials and a breath of high air (a loop)"""
+  t = np.arange(n) / SR; f0 = 55.0; y = np.zeros(n)
+  for r, a in [(1, 1.0), (2, 0.5), (3, 0.3), (4.98, 0.12), (7.02, 0.06)]:
+    beat = 1 + 0.25 * np.sin(TAU * t * (0.07 * r) + rng.uniform(0, TAU))  # slow drift, whole cycles not needed: loopify blends
+    y += a * beat * np.sin(TAU * f0 * r * t + rng.uniform(0, TAU))
+  air = bp(rng.standard_normal(n), 3000, 9000) * 0.03 * (1 + 0.5 * smooth_noise(rng, n, 0.3))
+  return 0.3 * y + air
+
 LOOPS = {'amb_wind_meadow': lambda r, n: wind(r, n, 0.35), 'amb_wind_ridge': lambda r, n: wind(r, n, 0.9, whistle=0.5),
          'amb_river_stream': stream, 'amb_rain_light': rain, 'amb_night_crickets': crickets, 'amb_campfire': campfire,
-         'fridge_hum': fridge_hum, 'kettle_boil': kettle_boil, 'siren': siren_loop}
+         'fridge_hum': fridge_hum, 'kettle_boil': kettle_boil, 'siren': siren_loop, 'highward_hum': highward_hum}
 SHOTS = {'knap_flint': knap, 'bicycle_bell': bicycle_bell, 'ship_bell': ship_bell, 'bell': hand_bell, 'ship_whistle': ship_whistle,
          'bulb_horn': bulb_horn, 'car_horn': car_horn, 'klaxon': klaxon, 'siren': siren, 'cabin_chime': cabin_chime, 'pour_water': pour_water,
          'boil_stones': boil_stones, 'adze_chop': adze_chop, 'frame_drum': drum_frame, 'rattle': rattle_rawhide,
          'beads_clack': beads_clack, 'bone_flute': flute_bone, 'spear_throw': spear_throw, 'tally_notch': tally_notch,
-         'honey_comb': honey_comb, 'awl_hide': awl_hide, 'spit_turn': spit_turn}
+         'honey_comb': honey_comb, 'awl_hide': awl_hide, 'spit_turn': spit_turn,
+         'time_freeze': time_freeze, 'time_rewind': time_rewind, 'time_echo': time_echo}
 
 def make(cue, out, seed=1209):
   d = os.path.join(out, cue['id']); os.makedirs(d, exist_ok=True); files = []
@@ -599,5 +639,5 @@ if __name__ == '__main__':
   cues = json.load(open(sys.argv[1]))['cues']; out = sys.argv[2]; only = set(sys.argv[3:])
   for c in cues:
     if only and c['id'] not in only: continue
-    if c['source'] != 'synth': continue
+    if c['source'] not in ('synth', 'synth_only'): continue  # synth_only = Veyra's own things: only we can make them
     ps = make(c, out); print(c['id'], len(ps), 'files', flush=True)
