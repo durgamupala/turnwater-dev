@@ -793,3 +793,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Flat rings need hring (ring() stands in x-z by default).
 - Standing crew: reach measured from use point +0.95/+1.4 m (fit STAND_KINDS_, spec stand_kinds).
 - Lift gate: envelope voxels x (1.205 - gas density) minus measured mass and payload must be > 0.
+
+## Biplane photo run FIX (vehicles53, 12 Dec)
+- Problem: object saturation 0.66 vs real <= 0.47 (warm tan "doped" fabric went orange in the studio); parked pitch 1 deg on a 1.2 m pole tailskid (reads as floating).
+- Fix: paler, greyer linen target (0.5,0.45,0.32), near-straight lower longerons + 0.28 m skid -> parks tail-down 7 deg. Local studio sat 0.41.
+- Gate: check obj_stats(strict=False) on a local studio shot before queueing any painted/fabric vehicle.
