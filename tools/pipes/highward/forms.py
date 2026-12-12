@@ -654,10 +654,12 @@ def skydock():
   for d in doors:   # door leaves stowed open behind the fixed panes, posts either side, a light over each door
     for sg in (-1, 1):
       panel(V3((d + sg * (dw / 2 + 0.04), ys, (zp + hdr) / 2)), (0.08, 0.12, hdr - zp), steel, bevel=0.15)
-      sheet_grid([[V3((d + sg * (dw / 2 + 0.12), ys + 0.06, zp + 0.06)), V3((d + sg * (dw / 2 + 0.12), ys + 0.06, hdr - 0.05))], [V3((d + sg * (dw + 0.1), ys + 0.06, zp + 0.06)), V3((d + sg * (dw + 0.1), ys + 0.06, hdr - 0.05))]], gl, 0.02, 'door_leaf')
+      n0_ = len(parts)   # leaf: its own node, stowed open, slides shut over the opening (motion_check at 60 fps)
+      sheet_grid([[V3((d + sg * (dw / 2 + 0.12), ys + 0.09, zp + 0.06)), V3((d + sg * (dw / 2 + 0.12), ys + 0.09, hdr - 0.05))], [V3((d + sg * (dw + 0.1), ys + 0.09, zp + 0.06)), V3((d + sg * (dw + 0.1), ys + 0.09, hdr - 0.05))]], gl, 0.02, 'door_leaf')
+      mover('screen_door_%d_%s' % (doors.index(d), 'r' if sg > 0 else 'l'), n0_, kind='door', pivot=(d, ys + 0.09, zp), axis=(0, 0, 1), open_deg=0, rest='open', slide=(-sg * (dw / 2 + 0.11), 0, 0))
     panel(V3((d, ys + 0.075, hdr + 0.1)), (0.6, 0.02, 0.06), lens, bevel=0.3)   # 5 mm proud of the header face (flush = coplanar)
     feat('door_light_%d' % doors.index(d), 'light', V3((d, ys + 0.09, hdr + 0.1)), dir=V3((0, 1, -0.3)), colour=[0.4, 1.0, 0.5], lumens=120, source='led', tags=['light'], does='green when the cabin is coupled and the doors may open')
-    feat('screen_door_%d' % doors.index(d), 'openable', V3((d + dw / 2 + 0.6, ys + 0.06, zp + 1.0)), hinge='slide', does='slides open with the cabin door')
+    feat('screen_door_%d' % doors.index(d), 'openable', V3((d + dw / 2 + 0.6, ys + 0.09, zp + 1.0)), hinge='slide', does='slides open with the cabin door')
     USE.append(('board', d, ys - 0.2, zp))
   panel(V3((0, ys, hdr + 0.14)), (Lp - 0.2, 0.16, 0.28), paint, bevel=0.1)   # header
   # canopy: steel columns at the back, cantilevered glass roof over the platform
