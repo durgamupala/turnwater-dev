@@ -1,6 +1,5 @@
 # electronics + tools pipeline (thread "Build electronics and tools pipeline"); run by the shared pod via pod/branches.txt
 # split in 4 so the round-robin pod interleaves them with other queues (one 28-item job never fit a pod's life)
-dev2a: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2a hunting_spear,claw_hammer,valve_radio,throwing_stick,camera,fire_extinguisher,pocket_compass
 dev2b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2b digging_stick,iron_hatchet,smartphone,hunting_bow,bronze_knife,hand_plane,screwdriver
 dev2c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2c bow_drill,hand_saw,laptop,flint_sickle,wood_chisel,flashlight,pliers
 dev2d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev2d hide_scraper,mantel_clock,game_console,desk_telephone,spanner,pocket_watch,tape_measure
