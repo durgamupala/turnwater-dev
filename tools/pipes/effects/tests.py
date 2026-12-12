@@ -323,6 +323,18 @@ def _():
   bad = np.asarray(Image.fromarray((a * 255).astype(np.uint8), 'RGBA').resize((160, 160), Image.LANCZOS), np.float32) / 255
   assert (bad[..., :3].max(-1) > bad[..., 3] + 0.05).any(), 'the planted fault (RGBA resize) should break this, else the test proves nothing'
 
+@case('backplate.camera_solve: the hearth camera puts the card bottom and top on the rows the composite uses')
+def _():
+  C = {'fov': 70, 'pitch': -8, 'height': 0.62, 'bottom': 0.92, 'W': 640, 'H': 640}; Hm = 1.8
+  D, h, pd = backplate.camera_solve(C, Hm); f = 0.5 * 640 / math.tan(math.radians(35))
+  def row(z):   # pinhole: point at distance D ahead, height z, camera at height h pitched down pd
+    y, zz = D, z - h; yc = y * math.cos(pd) - zz * math.sin(pd); zc = y * math.sin(pd) + zz * math.cos(pd)
+    return 320 - f * zc / yc
+  assert abs(row(0) - 0.92 * 640) < 0.5 and abs(row(Hm) - 0.30 * 640) < 0.5, (row(0), row(Hm))
+  assert 1.2 < h < 1.9, h                       # a standing person's eye, not a drone
+  bad = backplate.camera_solve({**C, 'pitch': 8}, Hm)   # planted fault: pitch sign flipped -> a different eye
+  assert abs(bad[1] - h) > 0.3, 'pitch sign does not matter? then this test proves nothing'
+
 @case('timelook.align cache follows the frames, not the list object')
 def _():
   # _AL is keyed by id(F): a list refilled in place (or a new list that reuses a freed id) gets the old shift back
@@ -1053,7 +1065,8 @@ def _():
     K = keys_read(*src); KR = K | (keys_read('vrender.py') if mk == 'gas' else set())
     sec = [('sim', e.get('sim'), K), ('quick', e.get('quick'), K), ('emit', (e.get('sim') or {}).get('emit'), K), ('plume', (e.get('sim') or {}).get('plume'), K),
            ('render', e.get('render'), KR), ('quick_render', e.get('quick_render'), KR), ('real', e.get('real'), keys_read('ref_footage.py')),
-           ('judge', e.get('judge'), keys_read('judge.py')), ('judge.context', (e.get('judge') or {}).get('context'), keys_read('backplate.py')),
+           ('judge', e.get('judge'), keys_read('judge.py')), ('judge.context', (e.get('judge') or {}).get('context'), keys_read('backplate.py', 'fire_bed.py')),
+           ('judge.context.bed', ((e.get('judge') or {}).get('context') or {}).get('bed'), keys_read('fire_bed.py')),
            ('atlas', e.get('atlas'), keys_read('bake_gas.py'))]
     for em in (e.get('sim') or {}).get('more_emits', []): sec.append(('more_emits', em, K))
     for name, d, ks in sec:

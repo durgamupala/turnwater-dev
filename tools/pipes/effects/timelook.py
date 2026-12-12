@@ -234,8 +234,15 @@ def unmaking(rgb, alpha, prog, P, seed=3):
     ground = set(np.unique(lab[max(0, int(ys.max()) - 2):int(ys.max()) + 1])) - {0}
     float_ = (lab > 0) & ~np.isin(lab, list(ground)); gone = np.maximum(gone, float_.astype(np.float32))
   edge = np.clip(1 - np.abs(front - level) / P.get('edge_w', 0.012), 0, 1) * (alpha > 0.5) * (prog > 0)
-  edge = np.maximum(edge, blur(edge, 1.5) * 0.6)          # the filament glows into the air around it (bloom)
+  if P.get('bloom', True): edge = np.maximum(edge, blur(edge, 1.5) * 0.6)          # the filament glows into the air around it (bloom)
   out = f * (1 - gone)[..., None]
+  # char band (P['char_w'] > 0): just ahead of the front the material is already scorched dark, the way a burning
+  # sheet's edge shows black char before its thin orange ember line. fx19 (12 Dec): a white-hot line with bloom over
+  # untouched material read to CLIP as a stock game dissolve on every scan (cliche 0.22 vs plain 0.17)
+  if P.get('char_w', 0) > 0:
+    ch_ = np.clip(1 - (level - front) / P['char_w'], 0, 1) * (front <= level) * (alpha > 0.5) * (prog > 0)
+    ch_ = ch_ * (0.6 + 0.4 * blur(rng.random((H, W)), 1.0) / 0.5).clip(0, 1.4)
+    out = out * (1 - P.get('char_k', 0.85) * np.clip(ch_, 0, 1))[..., None]
   # incandescent filament line (blackbody) at the front
   out = out + edge[..., None] * kelvin_rgb(P.get('edge_K', 3200)) * P.get('edge_gain', 3.0)
   # dust: what the front passes crumbles into grains that fall freely (fall = 1/2 g t^2 in pixels) from where they were

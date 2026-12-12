@@ -29,6 +29,15 @@ def plate(hid, yaw=0.0, pitch=0.0, fov=60.0, W=640, H=640):
   u = ((lon / (2 * math.pi) + 0.5) % 1) * (w - 1); v = (0.5 - lat / math.pi) * (h - 1)
   return E[v.astype(int), u.astype(int)]
 
+def camera_solve(C, Hm):
+  # the eye that sees a vertical card of height Hm (metres, through the fire) with its bottom at row bottom*H and its
+  # top at (bottom - height)*H of a plate with horizontal fov and pitch: distance D and eye height h from
+  #   h / D = tan(pitch_down + a_bottom),  (h - Hm) / D = tan(pitch_down + a_top)   (fire_bed.py renders with it)
+  W, H = C.get('W', 640), C.get('H', 640); tv = math.tan(math.radians(C.get('fov', 60)) / 2) * H / W
+  pd = math.radians(-C.get('pitch', 0))
+  ab = pd + math.atan((C.get('bottom', 0.88) - 0.5) * 2 * tv); at = pd + math.atan((C.get('bottom', 0.88) - C.get('height', 0.55) - 0.5) * 2 * tv)
+  D = Hm / (math.tan(ab) - math.tan(at)); return D, D * math.tan(ab), pd
+
 def resize_premult(a, size):
   # premultiplied RGBA must be resized as plain channels: Pillow's 'RGBA' resize treats RGB as STRAIGHT colour
   # (premultiplies, filters, divides by alpha again), which on premultiplied data blows up RGB where alpha is small:
@@ -67,6 +76,11 @@ def context_frames(flip_dir, out_dir, S, every=1):
   P = plate(S['hdri'], S.get('yaw', 0), S.get('pitch', 0), S.get('fov', 60), S.get('W', 640), S.get('H', 640))
   if S.get('ev'):   # plates are tonemapped photos: darken in linear (night plates are long exposures, footage is not)
     P = np.clip(((P ** 2.2) * 2 ** S['ev']) ** (1 / 2.2), 0, 1)
+  if S.get('bed_png'):
+    # the fuel under a fire (fire_bed.py: stone ring + log scans, same camera as the card), alpha-over the plate
+    b = os.path.join(os.path.dirname(os.path.abspath(__file__)), S['bed_png'])
+    b = np.asarray(Image.open(b).convert('RGBA').resize((P.shape[1], P.shape[0]), Image.LANCZOS), np.float32) / 255
+    P = b[..., :3] * b[..., 3:] + P * (1 - b[..., 3:])
   outs = []
   for i, f in enumerate(sorted(glob.glob(os.path.join(flip_dir, '*.png')))[::every]):
     fl = np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255

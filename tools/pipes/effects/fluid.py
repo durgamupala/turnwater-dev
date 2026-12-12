@@ -127,7 +127,16 @@ class Gas:
     sh = int(off) % s.nx; nz = torch.roll(s.noise, shifts=(int(off * 0.7) % s.nz, int(off * 0.6) % s.nx, sh), dims=(0, 1, 2))
     pocket = (nz - 0.35).clamp(min=0) / 0.65
     pf = P.get('pocket_floor', 0.0); pocket = pf + (1 - pf) * pocket
-    if P.get('pulse'): pocket = pocket * max(0.0, 1 + P['pulse'][1] * math.sin(2 * math.pi * P['pulse'][0] * s.t))   # vents puff   # floor: a log bed never goes fully dark
+    if P.get('pulse'):
+      # vents puff at the pool-fire frequency. pulse = [hz, amp, phase_spread_rad]: with a spread the gaps of the bed
+      # puff out of step (phase from a smooth noise map over the ground), so the fire does not breathe as one body:
+      # fx21 (12 Dec) a single global sine gave a flame whose every tile flickered in step (coherence 0.92, depth
+      # 0.92, area CV 1.06) where real campfire footage shows no coherent flicker and area CV 0.04..0.31
+      pl = P['pulse']; spread = pl[2] if len(pl) > 2 else 0.0
+      if spread:
+        ph = spread * (s.noise[0] - s.noise[0].mean()) / (s.noise[0].std() + 1e-6)
+        pocket = pocket * (1 + pl[1] * torch.sin(2 * math.pi * pl[0] * s.t + ph)).clamp(min=0)
+      else: pocket = pocket * max(0.0, 1 + pl[1] * math.sin(2 * math.pi * pl[0] * s.t))
     if on:
       s.fuel = s.fuel + s.src * pocket * P.get('fuel_rate', 6.0) * dt
       if P.get('src_dT', 700.0) > 0: s.T = torch.where(s.src > 0, torch.maximum(s.T, s.Ta + s.src * P.get('src_dT', 700.0) * (0.5 + pocket)), s.T)
