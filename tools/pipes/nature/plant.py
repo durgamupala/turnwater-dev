@@ -111,6 +111,8 @@ issues += pc.foliage(len(lf0), S.get('kind'))
 if os.path.exists(BASE + '.gate.json'):   # scatter/cards.py gates: trunk girth kept through reduction, leaf card albedo
   _cg = json.load(open(BASE + '.gate.json')); notes['cards_gate'] = _cg
   if _cg['trunk'].get('verdict') == 'FAIL': issues.append('trunk lost in reduction: girth %s m (scan %s m)' % (_cg['trunk'].get('LOD0'), _cg['trunk'].get('r_src_m')))
+  if _cg.get('normals_against_face'): issues.append('%d leaf-card normals face against their card (render black)' % _cg['normals_against_face'])
+  if _cg.get('crown', {}).get('verdict') == 'FAIL': issues.append('card crown cover %.2fx the scanned leaves from the side (want 0.7-1.6)' % _cg['crown'].get('ratio', -1))
   if _cg['albedo'].get('verdict') == 'FAIL': issues.append('leaf card albedo %.3f outside real leaves (0.02-0.11)' % _cg['albedo'].get('luma', -1))
 notes['leaf_faces_lod0'] = len(lf0); notes['height_m'] = round(H, 3); notes['scale_applied'] = round(k, 3)
 
