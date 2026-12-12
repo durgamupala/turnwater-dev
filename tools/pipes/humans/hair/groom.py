@@ -153,6 +153,7 @@ class Mesh:
   def tris(s): return sum(len(f) - 2 for f in s.F)
 hair, ties, beard = Mesh(), Mesh(), Mesh()
 LAYER_SHADE = (0.5, 0.72, 0.95)
+ROOT_TAPER = os.environ.get('ROOT_TAPER', '1') == '1'   # card is 40% wide at the root, full by the 3rd ring (the root rings were full width: a straight card end at the hairline)
 # ---- scalp roots
 wt = area * keep(cen) * headtri * radial
 rep['scalp_m2'] = round(float((area * (keep(cen) > 0.5) * headtri).sum()), 4)
@@ -207,7 +208,7 @@ if STYLE == 'loose':   # clump the hanks: tips pull towards the mean tip of thei
       t = max(0, (k - 6) / (n - 7)); g[k] = clear(g[k] + (m - g[-1]) * 0.45 * t ** 1.5, 0.003 + 0.004 * l)
 for i, (g, layer) in enumerate(G):
   n = len(g); WID = 0.019 if STYLE == 'loose' else 0.016; var = int(rng.integers(4))
-  wid = [WID * (1 - 0.5 * k / (n - 1)) * (0.8 + 0.4 * rng.random()) for k in range(n)]   # pointed roots: square card ends read as a stepped hairline (12 Dec)
+  wid = [WID * (1 - 0.5 * k / (n - 1)) * (0.8 + 0.4 * rng.random()) * (min(1.0, 0.4 + 0.3 * k) if ROOT_TAPER else 1.0) for k in range(n)]   # pointed roots: square card ends read as a stepped hairline (12 Dec)
   tn_ = 0.85 + 0.3 * rng.random(); hair.strip(g, wid, cardUV(var), lambda t, l=layer, tn_=tn_: min(1.0, LAYER_SHADE[l] * tn_ * (0.78 + 0.22 * min(1, t * 3))), 'card')
 # scalp layer: hair-coloured skin copy 1.2 mm out where hair grows (stops bald patches between cards); SCALP_CORE (0.3)
 # keeps its polygon edge under the cards (0.3 showed a stepped hairline, 12 Dec)
@@ -335,7 +336,7 @@ def material(name, tex, alpha):
     rd = nt.nodes.new('ShaderNodeMath'); rd.operation = 'ROUND'; nt.links.new(tn.outputs['Alpha'], rd.inputs[0]); nt.links.new(rd.outputs[0], bs.inputs['Alpha'])
     try: mat.surface_render_method = 'DITHERED'
     except Exception: pass
-  bs.inputs['Roughness'].default_value = 0.5 if alpha else 0.8; bs.inputs['Specular IOR Level'].default_value = 0.35 if alpha else 0.2
+  bs.inputs['Roughness'].default_value = float(os.environ.get('HAIR_ROUGH', '0.5')) if alpha else 0.8; bs.inputs['Specular IOR Level'].default_value = float(os.environ.get('HAIR_SPEC', '0.35')) if alpha else 0.2
   mat.use_backface_culling = False; return mat
 MAT = material('hair', tex_path, True); MATC = material('hair_tie', cord_path, False)
 RISE = float(os.environ.get('RISE', '0.03'))   # hair this far above the head joint starts to ride the neck (head tipped back: Slide clips)
