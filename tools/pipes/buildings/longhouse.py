@@ -115,7 +115,7 @@ K.pole(pR, pR + Vector((0, 0, DH + 0.15)), 0.08, 'door_post_r', M['bark'])
 K.pole(pL + Vector((0, 0, DH + 0.1)) + side * 0.12, pR + Vector((0, 0, DH + 0.1)) - side * 0.12, 0.07, 'lintel', M['bark'])
 # daub over the lintel up to the wall top
 if HW - DH - 0.17 > 0.03: K.box('wall_over_door', Vector((hx + T / 2, 0, (DH + 0.17 + HW) / 2)), (T, 2 * gap, HW - DH - 0.17), 0, M['daub'], 2.0)
-K.door(pL - side * 0.09 - dirv * 0.02, -side, DW, DH, M['wood'])
+K.door(pL - side * 0.115 - dirv * 0.02, -side, DW, DH, M['wood'])   # hinge clear of door_post_l (0.09 swung the leaf 11 mm into it; walk_check 12 Dec)
 
 # ---- floor and the things inside
 bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap')

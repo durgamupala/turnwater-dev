@@ -83,7 +83,7 @@ class Kit:
   def door(self, hinge, across, DW, DH, material, extra=None):
     """woven hurdle on its own node: origin ON the hinge line, local +X across the opening, opens inward"""
     door = bpy.data.objects.new('door', None); self.sc.collection.objects.link(door); door.parent = self.root; door.location = hinge
-    bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); W_ = DW - 0.02; H_ = DH - 0.05; t_ = 0.05
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new('UVMap'); W_ = DW - 0.05; H_ = DH - 0.05; t_ = 0.05   # leaf 30 mm narrower: longhouse hinge moved 25 mm clear of the post
     bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts: v.co = Vector(((v.co.x + 0.5) * W_, v.co.y * t_, (v.co.z + 0.5) * H_ + 0.02))
     for f in bm.faces:

@@ -107,6 +107,7 @@ for k in range(int(2 * math.pi * R / 0.32)):
   r_ = 0.07 * rnd.uniform(0.7, 1.4); cc = Vector((math.cos(a) * (R + 0.08), math.sin(a) * (R + 0.08), r_ * 0.5))
   g_ = bmesh.ops.create_icosphere(hs, subdivisions=1, radius=r_)
   for v in g_['verts']: v.co = cc + Vector((v.co.x * rnd.uniform(1.0, 1.5), v.co.y * rnd.uniform(0.9, 1.3), v.co.z * 0.65)) + Vector((noise.noise(v.co * 11) * 0.015, 0, 0))
+  if door_cut(a - 0.16 / R) or door_cut(a + 0.16 / R): bmesh.ops.delete(hs, geom=g_['verts'], context='VERTS')   # a stone beside the doorway sat 6 mm into the shut flap (walk_check 12 Dec); built then dropped so the seed's other parts stay the same
 uvh = hs.loops.layers.uv.new('UVMap')
 for f in hs.faces:
   for l in f.loops: l[uvh].uv = (l.vert.co.x * 3, l.vert.co.y * 3 + l.vert.co.z * 3)
