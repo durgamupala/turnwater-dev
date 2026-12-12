@@ -29,28 +29,21 @@
    "id": "P2",
    "material": "grass",
    "shape": {
-    "kind": "rod_path",
-    "points": [
-     [
-      -2.0,
-      0,
-      0
-     ],
-     [
-      2.0,
-      0,
-      0
-     ]
-    ],
-    "r": 0.0025
+    "kind": "coil",
+    "r_coil": 0.02,
+    "r_wire": 0.0025,
+    "pitch": 0.005026548245743669,
+    "turns": 7.96,
+    "layers": 4
    },
    "at": [
     0.0,
-    0.0,
-    0.0605
+    -0.067,
+    0.02251
    ],
    "role": "fibre",
    "engine_mass_kg": 0.008,
+   "length_m": 4.0,
    "twisted": true,
    "efficiency": 0.25
   },
@@ -62,9 +55,9 @@
     "r": 0.065
    },
    "at": [
-    0.08789,
     0.0,
-    0.065
+    0.0,
+    0.123
    ],
    "role": "fuel",
    "engine_mass_kg": 2.0
@@ -79,7 +72,7 @@
     "z": 0.0005
    },
    "at": [
-    -0.0374,
+    0.0374,
     0.0,
     0.00025
    ],
@@ -95,8 +88,8 @@
    "b": "P2",
    "at": [
     -0.00033,
-    -0.00017,
-    0.058
+    -0.029,
+    0.02418
    ],
    "fastener": {
     "material": "grass",
@@ -113,10 +106,10 @@
    },
    "axis": [
     0,
-    0,
-    1
+    -1,
+    0
    ],
-   "layout": "on top"
+   "layout": "against its side"
   },
   {
    "id": "J2",
@@ -124,20 +117,20 @@
    "a": "P1",
    "b": "P3",
    "at": [
-    0.02763,
     0.0,
-    0.03933
+    0.0,
+    0.05771
    ],
    "fastener": {},
    "detail": {
     "kind": "held inside or set on (contents, not fastened)"
    },
    "axis": [
-    1,
     0,
-    0
+    0,
+    1
    ],
-   "layout": "against its side"
+   "layout": "on top"
   },
   {
    "id": "J3",
@@ -145,7 +138,7 @@
    "a": "P1",
    "b": "P4",
    "at": [
-    -0.00833,
+    0.00833,
     0.0,
     0.0007
    ],
@@ -159,7 +152,7 @@
     "stuff": "animal_fat"
    },
    "axis": [
-    -1,
+    1,
     0,
     0
    ],

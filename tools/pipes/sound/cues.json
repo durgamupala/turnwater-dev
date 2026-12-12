@@ -261,7 +261,8 @@
    "items": [
     "effects: campfire flames, embers",
     "household: stone hearth",
-    "audio: fire crackle"
+    "audio: fire crackle",
+    "household: fire pit"
    ],
    "uses": [
     "cook",
@@ -667,7 +668,8 @@
     "tools: hand axe",
     "small_props: flint cores, flakes",
     "motion: knap stone",
-    "audio: stone knapping"
+    "audio: stone knapping",
+    "household: flint knapping"
    ],
    "uses": [
     "knap",
@@ -1557,6 +1559,292 @@
     "lawn mower",
     "motorcycle",
     "truck"
+   ]
+  },
+  {
+   "id": "roast_sizzle",
+   "kind": "loop",
+   "dur": 16,
+   "source": "real",
+   "era": "I",
+   "lufs": -26,
+   "prompt": "meat sizzling and dripping fat over an open wood fire",
+   "not": [
+    "rain on a roof",
+    "radio static",
+    "frying in a modern pan with a fan"
+   ],
+   "not_title": [
+    "rain",
+    "bacon in pan",
+    "microwave",
+    "oven",
+    "kitchen fan"
+   ],
+   "ref": [
+    "Sizzle",
+    "Frying_(food)"
+   ],
+   "ref_kw": [
+    "sizzle",
+    "fry",
+    "meat",
+    "grill",
+    "fire",
+    "roast"
+   ],
+   "need_title": [
+    "sizzl",
+    "fry",
+    "grill",
+    "roast",
+    "bbq",
+    "barbecue",
+    "meat"
+   ],
+   "items": [
+    "household: roast spit over the fire pit"
+   ],
+   "uses": [
+    "cook"
+   ]
+  },
+  {
+   "id": "fire_smolder",
+   "kind": "loop",
+   "dur": 20,
+   "source": "real",
+   "era": "I",
+   "lufs": -30,
+   "prompt": "quiet smouldering embers under a smoking rack, soft crackle and hiss",
+   "not": [
+    "vinyl record crackle",
+    "rain",
+    "loud bonfire"
+   ],
+   "not_title": [
+    "vinyl",
+    "record",
+    "rain",
+    "bonfire",
+    "forest fire",
+    "fireplace with music"
+   ],
+   "ref": [
+    "Fire",
+    "Crackle"
+   ],
+   "ref_kw": [
+    "ember",
+    "smoulder",
+    "smolder",
+    "fire",
+    "coal",
+    "crackle"
+   ],
+   "items": [
+    "household: smoking rack over embers",
+    "household: fire pit (banked)"
+   ],
+   "uses": [
+    "cook"
+   ]
+  },
+  {
+   "id": "bees_hive",
+   "kind": "loop",
+   "dur": 16,
+   "source": "real",
+   "era": "I",
+   "lufs": -30,
+   "prompt": "honey bees buzzing around a wild hive",
+   "not": [
+    "electric shaver",
+    "mosquito",
+    "motor drone"
+   ],
+   "not_title": [
+    "drone",
+    "shaver",
+    "mosquito",
+    "fly",
+    "wasp nest attack"
+   ],
+   "ref": [
+    "Insect",
+    "Buzz"
+   ],
+   "ref_kw": [
+    "bee",
+    "bees",
+    "hive",
+    "honey",
+    "buzz"
+   ],
+   "need_title": [
+    "bee",
+    "hive",
+    "honey"
+   ],
+   "items": [
+    "household: honeycomb",
+    "animals: bees"
+   ],
+   "uses": [
+    "gather"
+   ]
+  },
+  {
+   "id": "frame_drum",
+   "kind": "shot",
+   "n": 4,
+   "source": "real",
+   "era": "I",
+   "lufs": -20,
+   "prompt": "a single hit on a large hide frame drum, deep and warm",
+   "not": [
+    "drum kit snare",
+    "electronic kick drum",
+    "door knock"
+   ],
+   "not_title": [
+    "kit",
+    "snare",
+    "808",
+    "electronic",
+    "loop",
+    "beat",
+    "cymbal",
+    "hi-hat",
+    "hihat"
+   ],
+   "ref": [
+    "Drum",
+    "Bass_drum",
+    "Percussion"
+   ],
+   "ref_kw": [
+    "frame",
+    "hand",
+    "hide",
+    "drum",
+    "tambourine",
+    "bodhran",
+    "shaman"
+   ],
+   "need_title": [
+    "frame",
+    "hand drum",
+    "bodhran",
+    "shaman",
+    "tar",
+    "daf",
+    "tom",
+    "drum hit",
+    "drum"
+   ],
+   "items": [
+    "household: frame drum",
+    "life_behaviour: camp music"
+   ],
+   "uses": [
+    "play"
+   ]
+  },
+  {
+   "id": "bone_flute",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "I",
+   "lufs": -22,
+   "prompt": "a short breathy phrase on a simple wooden or bone flute",
+   "not": [
+    "tin whistle in a band",
+    "synth pad",
+    "kettle whistle"
+   ],
+   "not_title": [
+    "band",
+    "orchestra",
+    "synth",
+    "kettle",
+    "referee",
+    "piccolo"
+   ],
+   "ref": [
+    "Wind_instrument_and_woodwind_instrument",
+    "Flute"
+   ],
+   "ref_kw": [
+    "flute",
+    "recorder",
+    "pipe",
+    "wooden",
+    "bone",
+    "ocarina"
+   ],
+   "need_title": [
+    "flute",
+    "pipe",
+    "ocarina",
+    "recorder",
+    "whistle"
+   ],
+   "items": [
+    "household: bone flute",
+    "life_behaviour: camp music"
+   ],
+   "uses": [
+    "play"
+   ]
+  },
+  {
+   "id": "rattle",
+   "kind": "shot",
+   "n": 4,
+   "source": "real",
+   "era": "I",
+   "lufs": -24,
+   "prompt": "a seed or shell rattle shaken once",
+   "not": [
+    "baby toy",
+    "rattlesnake",
+    "spray can"
+   ],
+   "not_title": [
+    "snake",
+    "baby",
+    "spray",
+    "can",
+    "window"
+   ],
+   "ref": [
+    "Rattle_(instrument)",
+    "Shaker",
+    "Rattle"
+   ],
+   "ref_kw": [
+    "rattle",
+    "shaker",
+    "seed",
+    "shell",
+    "gourd",
+    "maraca"
+   ],
+   "need_title": [
+    "rattle",
+    "shaker",
+    "maraca",
+    "gourd",
+    "seed"
+   ],
+   "items": [
+    "household: rattle",
+    "life_behaviour: camp music"
+   ],
+   "uses": [
+    "play"
    ]
   }
  ]

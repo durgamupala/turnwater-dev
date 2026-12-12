@@ -141,6 +141,23 @@ def _(d):
 def _(d): d['moves'] = [m for m in d['moves'] if m['part'] != 'spring']
 @case('covered lead only laid against the feed, not soldered', 'era7_spark_station', 'FAIL', 'not wired')
 def _(d): d['joints'] = [j for j in d['joints'] if j['id'] != 'solder_tb_feed']
+# planted faults in the World Clock's own designs (designs/engine_day60): the gate must catch each one
+@case('engine pot claims twice what it holds', 'engine_day60/dry_plain-hezu', 'FAIL', 'claims')
+def _(d): d['claims']['holds_L'] *= 2
+@case('engine fire pit claims 300 C hotter', 'engine_day60/dry_plain-pule', 'FAIL', 'claims')
+def _(d): d['claims']['fire_C'] += 300
+@case('engine cord claims three times its strength', 'engine_day60/frost_steppe-fobi', 'FAIL', 'claims')
+def _(d): d['claims']['cord_N'] *= 3
+@case('engine lens claims a longer focus', 'engine_day60/reed_mere-mimo', 'FAIL', 'claims')
+def _(d): d['claims']['P1.focal_m'] *= 1.5
+@case('engine wire made of oak', 'engine_day60/rocky_hill-fivo', 'FAIL', 'does not conduct')
+def _(d): d['parts'][0]['material'] = 'oak'
+@case('engine drum skin lifted off its body', 'engine_day60/forest_flats-hesu', 'FAIL', 'do not touch')
+def _(d): d['parts'][-1]['at'][2] += 0.05
+@case('engine cord held out 4 m straight and stiff', 'engine_day60/salt_shore-rohi', 'FAIL', 'is limp')
+def _(d):
+  p = pt(d, 'P2'); p['shape'] = {'kind': 'rod_path', 'points': [[-2.0, 0, 0], [2.0, 0, 0]], 'r': 0.0025}; p['at'] = [0.0, 0.0, 0.1035]
+  jn(d, 'J1')['at'] = [0.0, 0.0, 0.1035]
 bad = 0
 for name, base, fn, expect, needle in CASES:
   d = copy.deepcopy(load(base)); fn(d); r = G.check(d)
