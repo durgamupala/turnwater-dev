@@ -2374,6 +2374,362 @@
    "uses": [
     "turn"
    ]
+  },
+  {
+   "id": "cart_wheels",
+   "kind": "loop",
+   "dur": 16,
+   "source": "real",
+   "era": "II",
+   "lufs": -24,
+   "prompt": "a wooden cart with wooden wheels rolling slowly on a dirt road",
+   "not_title": [
+    "shopping",
+    "trolley",
+    "supermarket",
+    "skate",
+    "car",
+    "train",
+    "suitcase"
+   ],
+   "ref": [
+    "Vehicle",
+    "Rattle",
+    "Creak",
+    "Wood"
+   ],
+   "ref_kw": [
+    "cart",
+    "wagon",
+    "wheel",
+    "wooden",
+    "horse"
+   ],
+   "need_title": [
+    "cart",
+    "wagon",
+    "carriage",
+    "wheelbarrow"
+   ],
+   "items": [
+    "vehicles_land: carts",
+    "buildings: markets"
+   ],
+   "uses": [
+    "drive"
+   ],
+   "not": [
+    "car on asphalt",
+    "shopping trolley",
+    "skateboard"
+   ]
+  },
+  {
+   "id": "horse_walk",
+   "kind": "loop",
+   "dur": 16,
+   "source": "real",
+   "era": "II",
+   "lufs": -24,
+   "prompt": "a horse walking on a dirt path, hooves clopping",
+   "not_title": [
+    "coconut",
+    "foley fake",
+    "tap",
+    "clock"
+   ],
+   "ref": [
+    "Horse",
+    "Clip-clop"
+   ],
+   "ref_kw": [
+    "horse",
+    "hoof",
+    "hooves",
+    "clop",
+    "walk"
+   ],
+   "need_title": [
+    "horse",
+    "hoof",
+    "hooves",
+    "clop",
+    "pony",
+    "donkey"
+   ],
+   "items": [
+    "animals: horses",
+    "vehicles_land: carts"
+   ],
+   "uses": [
+    "ride"
+   ],
+   "not": [
+    "coconut shells",
+    "tap dancing",
+    "clock ticking"
+   ]
+  },
+  {
+   "id": "sheep_bleat",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "I",
+   "lufs": -22,
+   "prompt": "a sheep or goat bleating in a field",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "baby"
+   ],
+   "ref": [
+    "Sheep",
+    "Goat",
+    "Bleat",
+    "Livestock_and_farm_animals_and_working_animals"
+   ],
+   "ref_kw": [
+    "sheep",
+    "goat",
+    "bleat",
+    "lamb",
+    "baa"
+   ],
+   "need_title": [
+    "sheep",
+    "goat",
+    "lamb",
+    "bleat",
+    "baa"
+   ],
+   "items": [
+    "animals: sheep and goats"
+   ],
+   "uses": [],
+   "not": [
+    "baby crying",
+    "person imitating",
+    "cartoon"
+   ]
+  },
+  {
+   "id": "chickens_yard",
+   "kind": "loop",
+   "dur": 16,
+   "source": "real",
+   "era": "II",
+   "lufs": -26,
+   "prompt": "chickens clucking and scratching in a farmyard",
+   "not_title": [
+    "toy",
+    "rubber",
+    "parrot",
+    "alarm"
+   ],
+   "ref": [
+    "Chicken_and_rooster",
+    "Fowl"
+   ],
+   "ref_kw": [
+    "chicken",
+    "hen",
+    "cluck",
+    "farm",
+    "yard"
+   ],
+   "need_title": [
+    "chicken",
+    "hen",
+    "cluck",
+    "rooster",
+    "poultry"
+   ],
+   "items": [
+    "animals: chickens"
+   ],
+   "uses": [],
+   "not": [
+    "parrot",
+    "squeaky toy",
+    "birds singing at dawn"
+   ]
+  },
+  {
+   "id": "amb_city_bed",
+   "kind": "loop",
+   "dur": 24,
+   "source": "real",
+   "era": "VI",
+   "lufs": -26,
+   "prompt": "distant city traffic and street ambience, no sirens",
+   "not_title": [
+    "siren",
+    "ambulance",
+    "police",
+    "horn",
+    "rain",
+    "stadium",
+    "protest",
+    "construction"
+   ],
+   "ref": [
+    "Traffic_noise_and_roadway_noise",
+    "Car_passing_by",
+    "Crowd"
+   ],
+   "ref_kw": [
+    "city",
+    "street",
+    "traffic",
+    "urban",
+    "ambience",
+    "downtown"
+   ],
+   "need_title": [
+    "city",
+    "street",
+    "traffic",
+    "urban",
+    "downtown",
+    "town"
+   ],
+   "items": [
+    "world: city bed",
+    "vehicles_land: traffic"
+   ],
+   "uses": [],
+   "not": [
+    "stadium crowd",
+    "rain",
+    "highway right next to the microphone"
+   ]
+  },
+  {
+   "id": "jet_pass",
+   "kind": "shot",
+   "n": 2,
+   "source": "real",
+   "era": "VI",
+   "lufs": -18,
+   "prompt": "a jet airliner flying overhead and passing by",
+   "not_title": [
+    "vacuum",
+    "dryer",
+    "rocket",
+    "model",
+    "toy",
+    "rc"
+   ],
+   "ref": [
+    "Aircraft",
+    "Fixed-wing_aircraft_and_airplane",
+    "Jet_engine"
+   ],
+   "ref_kw": [
+    "jet",
+    "plane",
+    "airplane",
+    "aircraft",
+    "flyover",
+    "overhead"
+   ],
+   "need_title": [
+    "jet",
+    "plane",
+    "airplane",
+    "aircraft",
+    "flyover",
+    "airliner"
+   ],
+   "items": [
+    "vehicles_air: jets"
+   ],
+   "uses": [],
+   "not": [
+    "vacuum cleaner",
+    "hair dryer",
+    "rocket launch"
+   ]
+  },
+  {
+   "id": "time_freeze",
+   "kind": "shot",
+   "n": 3,
+   "source": "synth_only",
+   "era": "all",
+   "lufs": -18,
+   "prompt": "a magical time freeze sound effect, rising shimmer ending in a crystal ring",
+   "not": [
+    "glass breaking",
+    "alarm",
+    "explosion"
+   ],
+   "items": [
+    "effects: time power Freeze"
+   ],
+   "uses": [
+    "freeze"
+   ]
+  },
+  {
+   "id": "time_rewind",
+   "kind": "shot",
+   "n": 3,
+   "source": "synth_only",
+   "era": "all",
+   "lufs": -18,
+   "prompt": "a reversed whoosh sound effect, time rewinding",
+   "not": [
+    "vacuum cleaner",
+    "jet engine",
+    "wind"
+   ],
+   "items": [
+    "effects: time power Rewind"
+   ],
+   "uses": [
+    "rewind"
+   ]
+  },
+  {
+   "id": "time_echo",
+   "kind": "shot",
+   "n": 3,
+   "source": "synth_only",
+   "era": "all",
+   "lufs": -20,
+   "prompt": "a soft magical pulse echoing several times, each echo higher",
+   "not": [
+    "doorbell",
+    "alarm clock",
+    "phone notification"
+   ],
+   "items": [
+    "effects: time power Echo"
+   ],
+   "uses": [
+    "echo"
+   ]
+  },
+  {
+   "id": "highward_hum",
+   "kind": "loop",
+   "dur": 20,
+   "source": "synth_only",
+   "era": "P",
+   "lufs": -28,
+   "prompt": "a deep steady hum of a floating sky city, calm and airy",
+   "not": [
+    "electric guitar amplifier buzz",
+    "refrigerator",
+    "car engine"
+   ],
+   "items": [
+    "highward: sky-city hum (lift mineral)"
+   ],
+   "uses": []
   }
  ]
 }

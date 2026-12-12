@@ -19,6 +19,9 @@ from PIL import Image, ImageFilter
 E = lambda k, d: float(os.environ.get(k, d))
 
 def lum(a): return a @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+def _med3(L): return np.asarray(Image.fromarray((np.clip(L, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)), np.float32) / 255
+def _lapf(L):   # float |Laplacian| (PIL FIND_EDGES on uint8 clips the negative half)
+  p = np.pad(L, 1, mode='edge'); return np.abs(4 * L - p[:-2, 1:-1] - p[2:, 1:-1] - p[1:-1, :-2] - p[1:-1, 2:])
 
 def check(r, surface=None):
   surface = surface or os.environ.get('PASTE_SURFACE', 'ground')   # 'water': afloat, judged at the waterline
@@ -94,20 +97,32 @@ def check(r, surface=None):
     f0 = float(lap[er].mean()) / max(float(lap[ring].mean()), 1e-4); res['focus_energy_ratio'] = round(f0, 2)
     # contrast-normalised: a smooth clay floor or plain oak has little edge ENERGY even when perfectly sharp (11 Dec: 8k vs 2k
     # floor did not move a ladle's x3.9), so compare strong-edge steepness relative to each region's own contrast range
-    def sharp(mk): v = L[mk]; return float(np.percentile(lap[mk], 95)) / (float(np.percentile(v, 95) - np.percentile(v, 5)) + 0.03)
+    def sharp(mk, lp=lap, LL=L): v = LL[mk]; return float(np.percentile(lp[mk], 95)) / (float(np.percentile(v, 95) - np.percentile(v, 5)) + 0.03)
     f = sharp(er) / max(sharp(ring), 1e-4); res['focus_ratio'] = round(f, 2)
     # span: the real-scan control (Poly Haven dead_tree_trunk laid over the same GAP cliffs, 11 Dec) reads x1.40 there
     # (12 Dec, after prop_shot's cliff scale/rotation fix; x2.24 before), so a span is held to the control x 1.4, as photo_ref holds items to theirs
     # small subjects are all edge (a watch is mostly outline at this size): allow more, growing as the subject shrinks
     fmax = E('PASTE_SPAN_FOCUS_MAX', '2.0') if surface == 'span' else E('PASTE_FOCUS_MAX', '1.4') * min(2.2, max(1.0, (0.3 / max(fh, 1e-3)) ** 0.5)); res['focus_max'] = round(fmax, 2)
     if surface != 'water' and f > fmax and f0 > fmax: iss.append('subject far sharper than the ground beside it (x%.1f, edge energy x%.1f): reads as a cut-out' % (f, f0))   # both measures must agree: energy alone blamed smooth floors, steepness alone is noisy
+    # 12 Dec (job 43 planted faults): sensor grain on both sides swamps the Laplacian, so a crisp subject on a ground blurred
+    # by 2.6 px read x0.9 and passed. Same two measures on a grain-free copy (median 3x3 twice) catch it: clean twin x0.70 /
+    # x0.43, cut-out x1.59 / x1.06. Energy must pass fmax and steepness PASTE_FOCUS_DN_STEEP (0.8) together.
+    else:
+      Dn = _med3(_med3(L)); ld = _lapf(Dn)
+      fd0 = float(ld[er].mean()) / max(float(ld[ring].mean()), 1e-4)
+      fd = sharp(er, ld, Dn) / max(sharp(ring, ld, Dn), 1e-4); res['focus_dn_energy'] = round(fd0, 2); res['focus_dn_ratio'] = round(fd, 2)
+      # 12 Dec, 31 real-scan controls on pod shots: grain-free energy up to x5.2, steepness up to x2.2 (median x0.72/x0.55,
+      # items x0.51/x0.45): sharper than the planted cut-out (x1.59/x1.06), so it is reported, judged only with PASTE_FOCUS_DN=1
+      if surface != 'water' and E('PASTE_FOCUS_DN', '0') > 0 and fd0 > fmax and fd > E('PASTE_FOCUS_DN_STEEP', '0.8'): iss.append('subject far sharper than the ground beside it once grain is removed (edge energy x%.1f, steepness x%.1f): reads as a cut-out' % (fd0, fd))
   # grain: residual noise (image minus 3x3 median) in the flattest subject vs backplate areas
-  med = np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)), np.float32) / 255
-  res_ = np.abs(L - med)
+  med = _med3(L)
+  res_ = np.abs(L - med); flap = _lapf(med)   # 12 Dec (job 43): flat areas from a float Laplacian of the median image.
+  # Before, flat areas were 'lap < 40th percentile' of PIL FIND_EDGES, which clips negatives to 0: the percentile was 0, the
+  # selection empty, and this check never ran on any shot (a grain-free CG subject passed).
   bg = ~(np.asarray(Image.fromarray(obj.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(15)), np.float32) > 0)
   if er.sum() > 100:
     def flat_noise(mask):
-      v = res_[mask & (lap < np.percentile(lap[mask], 40))]; return float(np.median(v)) if len(v) > 50 else None
+      v = res_[mask & (flap <= np.percentile(flap[mask], 40))]; return float(np.median(v)) if len(v) > 50 else None
     gs, gb = flat_noise(er), flat_noise(bg)
     if gs is not None and gb:
       g = gs / max(gb, 1e-4); res['grain_ratio'] = round(g, 2)
@@ -132,7 +147,10 @@ def check(r, surface=None):
       def sh_(q):
         lq = lum(q); lo_, hi_ = q[lq < np.percentile(lq, 33)], q[lq > np.percentile(lq, 67)]; c_ = lambda z: (z / (z.sum(1, keepdims=True) + 1e-4)).mean(0); return c_(lo_) - c_(hi_)
       bd = float(sh_(a[er])[2] - sh_(a[gm])[2]); ob = float(cs[2] - cb[2]); res['shade_blue_shift_diff'] = round(bd, 3); res['shade_blue'] = round(ob, 3)
-      if r_ > E('PASTE_SHIFT_MAX', '0.15') and ob > E('PASTE_BLUE_MAX', '0.03') and bd > E('PASTE_SHIFT_D', '0.15'): iss.append('subject shade turns bluer than the scene shade does (light shift %+.3f, cast %+.3f, shift diff %+.3f): lit by a different light' % (r_, ob, bd))
+      # 12 Dec (job 43): a stone lit by a clear midday sky pasted into a golden-hour plate reads ratio +0.37, cast +0.086 but
+      # shift diff only +0.076, so 0.15 never fired outdoors. The 0.15 came from a room chair (HARD floor): rooms keep it,
+      # ground shots use PASTE_SHIFT_D_GROUND 0.11: 31 real-scan controls on pod shots read up to +0.10 (fault tests use 0.05).
+      if r_ > E('PASTE_SHIFT_MAX', '0.15') and ob > E('PASTE_BLUE_MAX', '0.03') and bd > (E('PASTE_SHIFT_D', '0.15') if HARD else E('PASTE_SHIFT_D_GROUND', '0.11')): iss.append('subject shade turns bluer than the scene shade does (light shift %+.3f, cast %+.3f, shift diff %+.3f): lit by a different light' % (r_, ob, bd))
     elif (cs[2] - cb[2]) > E('PASTE_BLUE_MAX', '0.03'): iss.append('subject shade is bluer than the scene shade (cast %+.3f): lit by a different light' % (cs[2] - cb[2]))
   # ground match: the near ground (bottom fifth of the frame, where any added ground patch is) vs the photo's own ground
   # further back (band at 20-30% of frame height, beyond any patch). 11 Dec: an in-focus ground patch graded pale grey
@@ -150,18 +168,25 @@ def check(r, surface=None):
     if os.environ.get('PASTE_GROUND_GATE') == '1' and (not (1 / G_L <= lr <= G_L) or not (1 / G_S <= sr <= G_S)):
       iss.append('near ground does not match the scene ground further back (luma x%.2f, saturation x%.2f): reads as a patch' % (lr, sr))
   # edge: base silhouette broken by ground cover?
-  brk = 0; n = 0
+  # 12 Dec (job 43 planted faults): the old test (ground pixels in a 5x7 window at the base) counted every curved bottom as
+  # broken, so a rock sunk with a straight cut and a lumpy stone with no litter both passed (35% 'broken'). Now a column is
+  # broken only by real cover: a notch (base higher than the smoothed base profile around it) or ground showing through
+  # the subject just above its base (a blade or leaf in front of it).
+  brk = 0; n = 0; sw = max(4, int(hgt * E('PASTE_EDGE_WIN', '0.05'))); nd = max(2, int(hgt * E('PASTE_EDGE_NOTCH', '0.012')))
   for x in cols[::2]:
     y = base[x]
     if y <= 0 or y >= H - 2: continue
     n += 1
-    win = obj[max(0, y - 6):y + 1, max(0, x - 2):x + 3]
-    if (~win).sum() > 2 and obj[y - 3:y, x].any(): brk += 1   # ground showing inside the base contour = cover overlaps it
+    nb = base[max(0, x - sw):x + sw + 1]; nb = nb[nb >= 0]
+    notch = y < np.median(nb) - nd
+    colm = obj[max(0, y - 8):y + 1, x]; top = np.argmax(colm) if colm.any() else len(colm)
+    hole = (~colm[top:]).any()   # ground between subject pixels in the bottom 8 rows of this column
+    if notch or hole: brk += 1
   if n > 10:
     e = brk / n; res['base_broken'] = round(e, 2)
     # span: over a drop the lowest pixel of most columns is the free underside, not a contact (the real-scan log control
     # reads 16% like the bridge), so the base edge is reported, not judged; a waterline or contact on a table/polished floor is a clean line
-    if surface not in ('water', 'span') and not HARD and e < E('PASTE_EDGE_MIN', '0.2'): iss.append(
+    if surface not in ('water', 'span') and not HARD and e < E('PASTE_EDGE_MIN', '0.0'): iss.append(   # 12 Dec: on 125 real pod shots the real-scan controls read median 5% (min 0) like our items: report-only unless PASTE_EDGE_MIN is set
       'base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))
   res['issues'] = iss; res['verdict'] = 'FIX' if iss else 'PASS'
   return res

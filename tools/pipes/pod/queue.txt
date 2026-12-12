@@ -327,3 +327,12 @@ contents1b: ONLY=clay_pot,reed_basket,water_skin,quern METER=0.5 bash /workspace
 pilelab1b: ONLY=firewood,hearth_ring METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/pile1
 deftest2b: bash /workspace/src/tools/pipes/qa/defects_test.sh /workspace/results/deftest2
 firelab5b: mkdir -p /workspace/results/fire5 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/fire5/ && rm -rf /workspace/results/fire5/final/shots /workspace/results/fire5/final/photo /workspace/results/fire5/final/use && METER=0.5 ONLY=fire_stones bash /workspace/src/tools/pipes/props/run.sh /workspace/results/fire5 --shots-only
+vehicles52: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles52 era6_bus era5_motorcycle era6_cargoship era2_cart
+vehicles53: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles53 era6_biplane
+newitems1: ONLY=offering_stone,grain_bin METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/newitems1
+vehicles54: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles54 era5_truck
+project-thread-an5ipy.works3: d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && bash $SRC/tools/pipes/works/run.sh /workspace/results/works3
+# household room lab jumps into the next turn (highward gives up one slot): marks j3sr4e.hhlab3 done so it runs once
+project-thread-4pjhwi.hhlab3x: echo project-thread-j3sr4e.hhlab3 >> /workspace/.jobs-done; d=/workspace/br/project-thread-j3sr4e; cd $d && export SRC=$d && bash $SRC/tools/pipes/household/room_lab.sh /workspace/results/hhlab3
+vehicles55: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles55 era4_coach
+project-thread-4pjhwi.humans3cx: echo project-thread-gg932d.humans3c >> /workspace/.jobs-done; d=/workspace/br/project-thread-gg932d; cd $d && export SRC=$d && bash $SRC/tools/pipes/humans/run.sh /workspace/results/humans3 --tex 2048

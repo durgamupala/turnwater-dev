@@ -357,6 +357,7 @@
    "slot": "torso",
    "layer": 1,
    "kind": "shell",
+   "build_pose": "Idle_Loop@0.5*0.65",
    "material": "smoked_buckskin",
    "ease": 0.009,
    "thickness": 0.003,
@@ -462,7 +463,8 @@
     "dz": 0.12,
     "band": 0.04,
     "fade": 0.06
-   }
+   },
+   "pit_frac": 0.35
   },
   {
    "id": "hide_leggings",
@@ -907,6 +909,7 @@
    "slot": "torso",
    "layer": 1,
    "kind": "shell",
+   "build_pose": "Idle_Loop@0.5*0.6",
    "material": "cotton_jersey",
    "ease": 0.01,
    "thickness": 0.0015,
@@ -1719,6 +1722,7 @@
    "slot": "torso",
    "layer": 2,
    "kind": "shell",
+   "build_pose": "Idle_Loop@0.5*0.8",
    "material": "melange_fleece",
    "ease": 0.012,
    "thickness": 0.003,
@@ -1831,6 +1835,7 @@
    "slot": "torso",
    "layer": 2,
    "kind": "shell",
+   "build_pose": "Idle_Loop@0.5*0.8",
    "material": "linen",
    "ease": 0.009,
    "thickness": 0.002,
@@ -1929,7 +1934,8 @@
     ]
    },
    "bridge": 40,
-   "drape": 0.4
+   "drape": 0.4,
+   "pit_frac": 0.35
   },
   {
    "id": "leather_boots",

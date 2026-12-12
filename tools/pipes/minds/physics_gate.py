@@ -15,6 +15,10 @@ from engines import circuits as EC   # the engines' circuits engine (agole PR 25
 
 TOL = 0.0015         # m: parts closer than this touch
 CLAIM_TOL = 0.10     # claims must agree with the computed value within 10%
+MAGNETS = ('lodestone', 'magnetite', 'iron', 'steel')   # stuff that holds a standing magnetism (iron and steel once stroked)
+WIND_MS = 25.0       # m/s: design gust a thing left outdoors must stand (a strong gale, Beaufort 10 lower end; WMO 2012)
+RHO_AIR = 1.2        # kg/m3 near the ground
+FLAME_UP = 0.008     # m: a small flame's bright zone sits this far over its wick's tip (candle flame ~25 mm tall)
 FASTENED = ('pin', 'bolt', 'rivet', 'peg', 'lash', 'hinge')
 BONDED = ('glue', 'solder', 'weld', 'press', 'thread', 'wedge', 'mortar', 'fused', 'rests_in')
 SURFACE_JOINTS = {'lash', 'glue', 'solder', 'weld', 'rests_in'}   # nothing cut: parts only meet
@@ -54,6 +58,22 @@ class Gate:
     self.checks.append(dict(check=name, ok=bool(ok), msg=msg, **kw)); return ok
 
   # ---------------------------------------------------------------- 1. parts and stuff
+  def grown(self):
+    """Stuff that grows as a tube (bone, reed): a tube part of it is one grown bone or stem, cut and used as it grew,
+    so it can be no wider, and its wall no thinner, than any that grows (extra.json grown_max_d_m, grown_max_bore).
+    Day-90 audit (12 Dec): the World Clock built 10 cm bone tubes with 3 mm walls and a 37 cm reed, and all passed."""
+    ok = True
+    for pid, P in self.parts.items():
+      m = self.mat[pid]
+      if not m.get('hollow') or P.kind != 'tube' or P.spec.get('role') == 'floor': continue
+      D = 2 * P.d['r_out']; K = P.d['r_in'] / P.d['r_out']; dmax = m.get('grown_max_d_m'); kmax = m.get('grown_max_bore')
+      if dmax and D > dmax:
+        ok &= self.add('grown', False, '%s: a %s tube %.0f mm across: %s does not grow that wide (at most about %.0f mm)' % (pid, m['name'], D * 1000, m['name'], dmax * 1000))
+      elif kmax and K > kmax:
+        ok &= self.add('grown', False, '%s: a %s tube %.0f mm across with a %.1f mm wall: %s does not grow that thin (bore at most %.0f%% of its width)'
+                       % (pid, m['name'], D * 1000, (P.d['r_out'] - P.d['r_in']) * 1000, m['name'], kmax * 100))
+    return ok
+
   def load_parts(self):
     ids = set()
     for p in self.D.get('parts', []):
@@ -80,7 +100,8 @@ class Gate:
       m = self.mat[pid]; kg = (m['density'] or 0) * P.volume(); per[pid] = kg; tot += kg; mom += kg * P.centroid
       cov = P.spec.get('covered')
       if cov:   # the thread wound over a wire: a thin tube of it along the wire's length
-        cm = M.get(cov['material']); L, _ = S.length_and_area(P.kind, P.d); r = P.d['r']; t = cov.get('t_m', 0.0003)
+        cm = M.get(cov['material']); L, _ = S.length_and_area(P.kind, P.d); r = P.d['r'] if P.kind == 'rod_path' else P.d['r_wire']
+        t = cov.get('t_m', 0.0003)
         if not cm['known']: self.add('stuff', False, '%s: covering %s is not in the engines' % (pid, cov['material']))
         ck = (cm['density'] or 0) * math.pi * ((r + t) ** 2 - r ** 2) * L; per[pid] += ck; tot += ck; mom += ck * P.centroid
     for j in self.D.get('joints', []):
@@ -307,7 +328,7 @@ class Gate:
       ax = [np.linspace(lo[i], hi[i], 40 if i < 2 else 3) for i in range(3)]
       g = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); g = g[(P.sdf(g) <= 0.0015) & (g[:, 2] <= 0.003)]
       pts += g[:, :2].tolist()
-    hull = S.hull2d(np.asarray(pts)) if pts else []
+    hull = S.hull2d(np.asarray(pts)) if pts else []; self._hull = hull
     if len(hull) < 3: return self.add('stands', False, 'touches the ground at a point or line only: it falls over')
     margin = S.inside_margin(hull, self.com[:2]); size = float(np.ptp(np.asarray(hull), axis=0).min())
     # what stands ON the ground parts must have its own centre of mass over where it touches them. Ground parts that
@@ -348,7 +369,72 @@ class Gate:
         self.add('stands', False, 'what stands on %s (%.0f kg) has its centre of mass %.0f mm outside where it touches it: it topples' % ('+'.join(sorted(gr)), kg, -m2 * 1000 if m2 > -1 else 0))
     return self.add('stands', margin > 0.02 * size, 'centre of mass %.0f mm inside its footprint (%.0f mm across)' % (margin * 1000, size * 1000))
 
+  def wind(self):
+    """A thing left outdoors must not blow over or slide in a gale (WIND_MS, or the design's site wind_ms): drag
+    F = 1/2 rho V^2 Cd A on every part (its area seen by the wind; no shielding, so on the safe side), turned over its
+    downwind footprint edge against its own weight (x1.5), and slid on the ground against friction 0.5 (x1.5).
+    Only things left out (see below); hung and wall things are not tested. Added 12 Dec: masts, beacons and towers
+    had no wind check at all."""
+    # only what is left standing out in all weather: masts and lines (span, radio), signal beacons (sight), or a design
+    # whose site says left_out. Hand things (a pot, a heliograph an operator packs away) are taken in from a storm.
+    site = self.D.get('site') or {}
+    left = site.get('left_out', any(n['kind'] in ('span', 'radio', 'sight', 'messenger') for n in self.D.get('nets', [])))
+    if self.D.get('mount', 'ground') != 'ground' or site.get('indoors') or not left: return True
+    V = float((self.D.get('site') or {}).get('wind_ms', WIND_MS)); q = 0.5 * RHO_AIR * V * V
+    hull = getattr(self, '_hull', None)
+    if hull is None or len(hull) < 3: return True
+    W = self.total_kg * M.G_VEYRA; worst = None
+    for k in range(8):
+      a = k * math.pi / 4; u = np.array([math.cos(a), math.sin(a), 0.0]); F = Mo = 0.0
+      for pid, P in self.parts.items():
+        if P.kind == 'rod_path':
+          pts = S.path_points(P.kind, P.d) @ P.R.T
+          A = sum(np.linalg.norm(np.cross(pts[i + 1] - pts[i], u)) for i in range(len(pts) - 1)) * 2 * P.d['r']; Cd = 1.2
+        else:
+          e = P.hi - P.lo; side = abs(u[0]) * e[1] + abs(u[1]) * e[0]
+          A = side * e[2] * (1.0 if P.kind in ('box', 'plate', 'sheet') else math.pi / 4); Cd = 1.2
+        f = q * Cd * A; F += f; Mo += f * float(P.centroid[2])
+      d = max(float(np.dot(np.asarray(p), u[:2])) for p in hull) - float(np.dot(self.com[:2], u[:2]))
+      r = (W * d) / max(1.5 * Mo, 1e-9); s = 0.5 * W / max(1.5 * F, 1e-9)
+      if worst is None or min(r, s) < worst[0]: worst = (min(r, s), k * 45, F, Mo, W * d)
+    m, deg, F, Mo, R = worst
+    return self.add('wind', m >= 1.0, 'a %.0f m/s gale from %d deg pushes %.0f N, turning %.0f N m against %.0f N m of weight (x1.5)%s'
+                    % (V, deg, F, Mo, R, '' if m >= 1.0 else ': it blows over or slides'))
+
   # ---------------------------------------------------------------- 4. working physics: nets
+  def windings(self):
+    """A coil that carries current (a magnet, an induction coil, a tuned coil, an earphone) only works if each turn is
+    kept off the next: bare wire wound turn against turn, or layer on layer, is one short lump of copper. Its wire must
+    be covered (thread, varnish) with stuff that does not conduct, and the covered wire must fit its pitch.
+    Hanks of spare wire (no cell, no magnet) are not windings. Job 48 audit (12 Dec): every relay, sounder, induction
+    and earphone coil in the hand designs was bare copper at pitch = wire width with 3-40 layers, and all passed."""
+    W = set()
+    for n in self.D.get('nets', []):
+      if n['kind'] == 'electric' and n.get('cells'): W |= {p for p in n.get('path', []) if p in self.parts and self.parts[p].kind == 'coil'}
+      if n.get('drives'): W.add(n['drives'].get('coil'))
+      if n['kind'] == 'radio':
+        W |= {n.get('primary'), n.get('secondary'), (n.get('tank') or {}).get('coil'), (n.get('phone') or {}).get('coil')}
+    W |= {e.get('coil') for e in ((self.D.get('logic') or {}).get('elements') or [])}
+    ok = True
+    for pid in sorted(w for w in W if w in self.parts and self.parts[w].kind == 'coil'):
+      d = self.parts[pid].d; rw = d['r_wire']; L = d.get('layers', 1); cov = self.parts[pid].spec.get('covered')
+      if not self.mat[pid]['conducts']: continue
+      if not cov:
+        g = d['pitch'] - 2 * rw
+        if L > 1 or g < 0.5 * rw:
+          ok &= self.add('winding', False, '%s: bare %s wire wound %s: every turn touches the next and the current takes the short way '
+                         '(cover the wire with thread or varnish)' % (pid, self.mat[pid]['name'], '%d layers deep' % L if L > 1 else 'with %.2f mm between turns' % (g * 1000)))
+        continue
+      cm = M.get(cov['material']); t = cov.get('t_m', 0.0003)
+      if cm['conducts']:
+        ok &= self.add('winding', False, '%s: covered with %s, which conducts' % (pid, cm['name'])); continue
+      if d['pitch'] < 2 * (rw + t) * 0.98:
+        ok &= self.add('winding', False, '%s: %.2f mm covered wire wound at %.2f mm pitch: the turns would have to sit inside each other'
+                       % (pid, 2 * (rw + t) * 1000, d['pitch'] * 1000)); continue
+      ok &= self.add('winding', True, '%s: %d turns of %.2f mm %s, %s-covered %.2f mm, %.2f mm pitch'
+                     % (pid, S.coil_turns(d), 2 * rw * 1000, self.mat[pid]['name'], cm['name'], t * 1000, d['pitch'] * 1000))
+    return ok
+
   def _linked(self, a, b, conducting=False):
     if (a, b) in self.touch and not (conducting and (self.parts[a].spec.get('covered') or self.parts[b].spec.get('covered'))): return True
     for j in self.D.get('joints', []):
@@ -451,6 +537,16 @@ class Gate:
     pos = None   # object distance chain along the path (thin lenses, Gaussian form)
     src = self.parts.get(path[0]); obj_inf = net.get('source_at_infinity', False)
     prev = src.at if src is not None else None; img = None
+    if src is not None and src.kind != 'lens' and not obj_inf and self.mat[path[0]]['fuel_MJ'] and self.mat[path[0]]['kind'] in ('animal', 'plant', 'fuel'):
+      # a flame lamp: wax, fat or oil burns steadily only up a wick of fibre set in it, and the light comes from the flame
+      # over the wick's tip (its bright zone ~8 mm up for a candle-sized flame), not from the middle of the lump
+      # (job 48 audit, 12 Dec: the light relay's lamp was a bare ball of beeswax and passed)
+      wicks = [w for w in self.parts if w != path[0] and self.mat[w]['kind'] == 'fibre' and self.parts[w].kind == 'rod_path'
+               and self._linked(w, path[0])]
+      if not wicks:
+        return self.add('optics', False, '%s: %s is a lump of %s with no wick: it gives no steady flame' % (nid, path[0], self.mat[path[0]]['name']))
+      Wk = self.parts[wicks[0]]; prev = np.array([(Wk.lo[0] + Wk.hi[0]) / 2, (Wk.lo[1] + Wk.hi[1]) / 2, Wk.hi[2] + FLAME_UP])
+      self.add('optics', True, '%s: flame on the %s wick %s, light from %s m' % (nid, self.mat[wicks[0]]['name'], wicks[0], np.round(prev, 4).tolist()))
     for p in lenses:
       P = self.parts[p]; m = self.mat[p]; d = P.d
       if not m['n']: ok &= self.add('optics', False, '%s: %s (%s) is not clear stuff with a known refractive index' % (nid, p, m['name'])); continue
@@ -653,6 +749,10 @@ class Gate:
     if not any(mv.get('part') == net['hammer_spring'] for mv in self.D.get('moves', [])):
       ok &= self.add('radio', False, '%s: the hammer spring cannot move (no break, no spark)' % nid)
     fire = V2 >= Vb
+    sd = self.parts[net['secondary']].d; nl = sd.get('layers', 1); cv = self.parts[net['secondary']].spec.get('covered')
+    if nl > 1 and cv:   # wound back and forth: a layer's far end meets the next layer's start (reported for the designer)
+      self.add('winding', True, '%s: secondary layers meet at up to %.0f V across %.2f mm of %s (%.1f kV/mm)'
+               % (nid, 2 * V2 / nl, 2 * cv.get('t_m', 0.0003) * 1000, cv['material'], 2 * V2 / nl / (2 * cv.get('t_m', 0.0003) * 1000) / 1000))
     ok &= self.add('radio', fire, '%s: %.3f A in a %d-turn primary (mu_eff %.0f, %.2f mH) stores %.2f mJ; the %.1f pF dipole charges to %.1f kV, the %.1f mm gap needs %.1f kV'
                    % (nid, I, N1, mu_eff, L1 * 1e3, W * 1e3, Cd * 1e12, V2 / 1e3, g * 1e3, Vb / 1e3))
     # 4. the hammer's rate
@@ -666,9 +766,11 @@ class Gate:
     eta = 73.1 / (73.1 + 10.0 + Rw); E = 0.5 * Cd * Vb * Vb; Prad = E * eta * rate if fire else 0.0
     # 6. the tuned receiver
     T = self.parts[net['tank']['coil']].d; Lt = mu0 * T['turns'] ** 2 * math.pi * T['r_coil'] ** 2 / (T['pitch'] * T['turns'] + 0.9 * T['r_coil'])
-    pa, pb = (self.parts[x] for x in net['tank']['plates']); sa = np.sort(pa.hi - pa.lo)
-    gp = float(np.max(np.maximum(pa.lo - pb.hi, pb.lo - pa.hi)))   # face to face (flat plates side by side)
-    Ct = eps0 * sa[1] * sa[2] / max(gp, 1e-5); frx = EC.resonance_Hz(Lt, Ct)
+    pa, pb = (self.parts[x] for x in net['tank']['plates'])
+    sep = np.maximum(pa.lo - pb.hi, pb.lo - pa.hi); k = int(np.argmax(sep)); gp = float(sep[k])   # face to face (flat plates side by side)
+    ov = np.minimum(pa.hi, pb.hi) - np.maximum(pa.lo, pb.lo); Ao = float(np.prod([max(0.0, ov[i]) for i in range(3) if i != k]))
+    # only the faces that overlap make the condenser (job 47 planted fault: a plate slid 20 mm off kept its full area)
+    Ct = eps0 * Ao / max(gp, 1e-5); frx = EC.resonance_Hz(Lt, Ct)
     tuned = abs(frx - f) <= 0.05 * f
     ok &= self.add('radio', tuned, '%s: receiver %.2f uH with %.1f pF (%.2f mm plates) tunes to %.1f MHz; the dipole rings at %.1f MHz' % (nid, Lt * 1e6, Ct * 1e12, gp * 1e3, frx / 1e6, f / 1e6))
     tk = net['tank']['coil']
@@ -681,6 +783,12 @@ class Gate:
     if not any(mv.get('part') == wh for mv in self.D.get('moves', [])): ok &= self.add('radio', False, '%s: the whisker cannot be moved to find a live spot' % nid)
     ph = net['phone']['coil']
     if self.mat[net['phone']['diaphragm']]['name'] not in ('iron', 'steel'): ok &= self.add('radio', False, '%s: earphone diaphragm is not iron' % nid)
+    # the diaphragm is held by a standing magnet and the coil's current only adds to or takes from that pull: without one
+    # it moves at twice the frequency and barely (job 47 planted fault: a granite core passed)
+    mg = net['phone'].get('magnet')
+    if mg not in self.parts: ok &= self.add('radio', False, '%s: the earphone names no magnet (phone.magnet)' % nid)
+    elif self.mat[mg]['name'] not in MAGNETS: ok &= self.add('radio', False, '%s: earphone magnet %s is %s, which holds no magnetism' % (nid, mg, self.mat[mg]['name']))
+    elif not self._linked(mg, ph): ok &= self.add('radio', False, '%s: earphone magnet %s is not in its coil %s' % (nid, mg, ph))
     for s_, d_ in net['detector'].get('wires', []) + net['phone'].get('wires', []):
       if not self._wired(s_, d_): ok &= self.add('wiring', False, '%s: %s not wired to %s' % (nid, s_, d_))
     # 7. reach
@@ -694,6 +802,42 @@ class Gate:
     ok &= self.add('radio', ok and reach > 0, '%s: %.1f m dipole at %.1f MHz, %.2f mJ a spark x %.0f/s (hammer spring) x %.0f%% radiated = %.1f mW; heard %.1f km by itself, horizon %.1f km: link %.1f km'
                    % (nid, Ld, f / 1e6, E * 1e3, rate, 100 * eta, Prad * 1e3, dfree / 1000, hor / 1000, reach / 1000))
     return ok
+
+  def messenger(self, net):
+    """A loft that homing birds fly back to with a message. The bird is the people's tamed bird (nature pipeline), given
+    by its mass, wingspan and fat share; the loft is built. Flight from Pennycuick's model (Modelling the Flying Bird,
+    2008: induced power with k 1.2 over the wing disc, body drag S_b = 0.00813 m^0.666 at C_Db 0.1, profile power
+    1.2 x the absolute minimum power, muscle efficiency 0.23, plus basal 3.79 m^0.723 W): it cruises at the speed that
+    carries it furthest per joule, and its fat (39 MJ/kg) runs out after reach_km. It flies by day: one day's flight
+    is 12 h. Checked against life: a 0.4 kg bird of 0.65 m span cruises ~80 km/h and goes ~1000 km (racing pigeons:
+    70-90 km/h, races up to about 1000 km).
+    The bird must be a flying shape (span within 0.6-1.6 x 1.17 m^0.39, Rayner 1988), lean at home (fat <= 0.15),
+    and fit through the loft's entrance (gap >= 1.3 x its body width), which lands it on a ledge."""
+    nid = net.get('id', 'messenger'); b = net.get('bird') or {}; ok = True
+    m, B, fat = float(b.get('mass_kg', 0)), float(b.get('span_m', 0)), float(b.get('fat_frac', 0.1))
+    if not (0.02 <= m <= 15): return self.add('messenger', False, '%s: a bird of %.3g kg does not fly with a message' % (nid, m))
+    Bn = 1.17 * m ** 0.39
+    if not 0.6 * Bn <= B <= 1.6 * Bn: ok &= self.add('messenger', False, '%s: a %.2f kg bird with a %.2f m span is no flying shape (about %.2f m)' % (nid, m, B, Bn))
+    if not 0 < fat <= 0.15: ok &= self.add('messenger', False, '%s: a loft bird carries %.0f%% fat; a lean home bird has at most 15%%' % (nid, fat * 100))
+    lo, hi = (self.parts.get(x) for x in net.get('entrance', [None, None]))
+    body = 2 * (3 * m / (4 * math.pi * 1000)) ** (1 / 3)
+    if lo is None or hi is None: ok &= self.add('messenger', False, '%s: names no entrance (the two boards the birds come in between)' % nid)
+    else:
+      gap = float(hi.lo[2] - lo.hi[2])
+      ok &= self.add('messenger', gap >= 1.3 * body, '%s: entrance %.0f mm high for a %.0f mm wide bird' % (nid, gap * 1000, body * 1000))
+      ledge = net.get('ledge')
+      if ledge not in self.parts or not self._linked(ledge, lo.id) or abs(self.parts[ledge].hi[2] - lo.hi[2]) > 0.03:
+        ok &= self.add('messenger', False, '%s: no landing ledge at the entrance' % nid)
+    if net.get('trap') and not any(mv.get('part') == net['trap'] for mv in self.D.get('moves', [])):
+      ok &= self.add('messenger', False, '%s: the trap %s cannot swing in, so a bird that lands cannot get in' % (nid, net['trap']))
+    g = M.G_VEYRA; rho = RHO_AIR; k = 1.2; Sb = 0.00813 * m ** 0.666; Cdb = 0.1; Ad = math.pi * B * B / 4
+    Pam = 1.05 * k ** 0.75 * (m * g) ** 1.5 * (Sb * Cdb) ** 0.25 / (rho ** 0.5 * B ** 1.5); base = 3.79 * m ** 0.723
+    def chem(V): return (k * (m * g) ** 2 / (2 * rho * V * Ad) + 0.5 * rho * V ** 3 * Sb * Cdb + 1.2 * Pam) / 0.23 + base
+    Vs = [1.0 + 0.1 * i for i in range(600)]; V = max(Vs, key=lambda v: v / chem(v)); P = chem(V)
+    rng = fat * m * 39e6 / P * V; day = V * 12 * 3600
+    self.computed.update({nid + '.speed_kmh': V * 3.6, nid + '.reach_km': min(rng, day) / 1000})
+    return ok & self.add('messenger', True, '%s: a %.2f kg bird, %.2f m span, cruises %.0f km/h on %.0f W; %.0f%% fat lasts %.0f km, a day of flight %.0f km'
+                         % (nid, m, B, V * 3.6, P, fat * 100, rng / 1000, day / 1000))
 
   def span(self, net):
     """A line strung from this mast to the next one (a sky-cable): parabolic sag H = w S^2 / (8 f) on Veyra's g, the
@@ -761,6 +905,15 @@ class Gate:
     if not self._linked(h, b): return self.add('sound', False, '%s: the skin %s is not on the body %s' % (nid, h, b))
     if not any({j['a'], j['b']} == {h, b} and j['kind'] in ('lash', 'peg', 'glue') for j in self.D.get('joints', [])):
       return self.add('sound', False, '%s: the skin is not held taut (no lashing, pegs or glue to the rim)' % nid)
+    # the skin is struck where it spans the body's open mouth: it lies on the top rim and covers the bore, off the
+    # ground (day-90 audit, 12 Dec: two World Clock drums were laid out with the skin flat on the ground UNDER the body)
+    H, B = self.parts[h], self.parts[b]
+    if B.kind == 'tube':
+      ax = float(np.linalg.norm(H.mid[:2] - B.mid[:2])); spans = min(H.hi[:2] - H.lo[:2]) / 2 >= B.d['r_in'] + ax
+      on_rim = abs(H.lo[2] - B.hi[2]) <= 2 * TOL and H.lo[2] > TOL + 1e-6
+      if not (on_rim and spans):
+        return self.add('sound', False, '%s: the skin %s is not stretched over the open mouth of %s (skin from %.0f mm up, rim at %.0f mm)'
+                        % (nid, h, b, H.lo[2] * 1000, B.hi[2] * 1000))
     E = 0.5 * 0.3 * 4.0 ** 2; W = 0.02 * E / 0.2; Lw = 10 * math.log10(W / 1e-12)
     r = 10.0
     for _ in range(200):
@@ -775,7 +928,13 @@ class Gate:
     if vessels:
       v = vessels[0]; P = self.parts[v]; fl = next(q for q in self.parts.values() if q.spec.get('role') == 'floor' and self._linked(v, q.id))
       self.computed['holds_L'] = math.pi * P.d['r_in'] ** 2 * (P.d['h'] - 2 * fl.d['h'] / 2) * 1000
-      env = math.pi * P.d['r_out'] ** 2 * P.d['h']                       # sealed hull envelope down to its rim
+      # a squat vessel floats upright on its sealed envelope down to the rim; a tall narrow tube (h > 2 x its width: grown
+      # reeds bound in a bundle) tips over, lies in the water and floods at its open end, so it floats on its stuff alone
+      def env_of(u):
+        Q = self.parts[u]
+        if Q.d['h'] <= 4 * Q.d['r_out']: return math.pi * Q.d['r_out'] ** 2 * Q.d['h']
+        return sum(self.part_kg[w] / max(self.mat[w]['density'] or 1000, 1) for w in (u, u + '_floor') if w in self.part_kg)
+      env = sum(env_of(u) for u in vessels)
       self.computed['float_kg'] = max(0.0, env * 1000 - self.total_kg)
     fuels = [p for p, P in self.parts.items() if P.spec.get('role') == 'fuel']
     if not fuels and 'fire_C' in self.claimed: fuels = [p for p in self.parts if self.mat[p].get('fuel_MJ') and self.mat[p]['kind'] != 'metal']
@@ -783,12 +942,18 @@ class Gate:
       f0 = fuels[0]; nm = self.mat[f0]['name'] or ''; kd = self.mat[f0]['kind']
       fk = ('charcoal' if 'charcoal' in nm else 'dung' if 'dung' in nm else 'fat' if any(w in nm for w in ('fat', 'tallow', 'wax', 'oil')) or kd == 'animal'
             else 'wood')
-      encl = any(self.parts[v].kind == 'tube' and self.parts[v].spec.get('role') not in ('pipe', 'coating')
-                 and (self._linked(v, f0) or self._linked(v + '_floor', f0)) for v in self.parts if v != f0)
+      # walls round the fire count only if they stand its heat (open_invention 'heatproof'): a wooden tub round a charcoal
+      # fire is fuel, not a furnace (day-90 audit, 12 Dec: an oak tub was credited with an enclosed 1100 C charcoal fire)
+      holders = [v for v in self.parts if v != f0 and self.parts[v].kind == 'tube' and self.parts[v].spec.get('role') not in ('pipe', 'coating')
+                 and (self._linked(v, f0) or self._linked(v + '_floor', f0))]
+      if 'fire_C' in self.claimed:
+        for v in holders:
+          if self.mat[v].get('heatproof') is False:
+            self.add('fire', False, 'the fire in %s burns, melts or cracks its own vessel (%s does not stand fire)' % (v, self.mat[v]['name']))
+      encl = any(self.mat[v].get('heatproof') is True for v in holders)
       # forced air: a bellows or blower that can be worked (it moves) and blows into the fire's enclosure, straight or
       # through a tuyere pipe. A part merely named 'bellows' blows nothing.
-      encl_ids = [v for v in self.parts if v != f0 and self.parts[v].kind == 'tube' and self.parts[v].spec.get('role') not in ('pipe', 'coating')
-                  and (self._linked(v, f0) or self._linked(v + '_floor', f0))]
+      encl_ids = [v for v in holders if self.mat[v].get('heatproof') is True]
       tuyeres = [t for t, P in self.parts.items() if P.spec.get('role') == 'tuyere' and any(self._linked(t, v) for v in encl_ids)]
       moving = {mv.get('part') for mv in self.D.get('moves', [])}
       forced = any(P.spec.get('role') in FORCED_AIR and pid in moving and any(self._linked(pid, v) for v in encl_ids + tuyeres)
@@ -820,10 +985,10 @@ class Gate:
   def run(self):
     self.load_parts()
     if not self.parts: return self.result()
-    self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.cords()
+    self.grown(); self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.wind(); self.cords(); self.windings()
     for net in self.D.get('nets', []):
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
-            'span': self.span, 'flash': self.flash, 'radio': self.radio}.get(net['kind'])
+            'span': self.span, 'flash': self.flash, 'radio': self.radio, 'messenger': self.messenger}.get(net['kind'])
       if fn is None: self.add('net', False, 'net kind %s has no physics here yet' % net['kind'])
       else:
         try: fn(net)
