@@ -646,6 +646,13 @@
     "plank_chest*3",
     "water_jar*2",
     "shelves?"
+   ],
+   "shrine": [
+    "hearth",
+    "bench*2",
+    "water_jar*2",
+    "shelves?",
+    "hide_rug?"
    ]
   },
   "era3": {
@@ -1498,6 +1505,41 @@
    "photo": {
     "out": "old stone granary | traditional granary building | thatched granary",
     "in": "old granary interior | grain store interior",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e2_shrine",
+   "era": "II",
+   "type": "village shrine",
+   "plan": "row",
+   "W": 6.4,
+   "D": 4.8,
+   "storeys": 1,
+   "storey_h": 3.0,
+   "wall_ext": 0.6,
+   "wall_int": 0.2,
+   "door": [
+    1.0,
+    2.0
+   ],
+   "window": [
+    0.4,
+    0.5,
+    1.5
+   ],
+   "headroom": 1.9,
+   "daylight": 0.02,
+   "kit": "stone_thatch",
+   "floors": [
+    [
+     "shrine:1.0"
+    ]
+   ],
+   "room_kit": "era2",
+   "photo": {
+    "out": "small ancient stone shrine | thatched village shrine | old stone chapel small",
+    "in": "ancient shrine interior | small stone shrine interior | old chapel interior simple",
     "backplate": "hausdorf_meadow"
    }
   }
