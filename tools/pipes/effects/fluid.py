@@ -63,9 +63,7 @@ class Gas:
   def advect(s, f, dt, pad='border'):
     # scalars use pad='zeros' (passed as values relative to ambient): air drawn in through the open sides and top is
     # clean ambient air. With 'border' padding every inflow copied the edge cell's smoke back in and filled the domain.
-    # NOTE (duet, 12 Dec): the limited MacCormack step below is not conservative. In explosion_small (CPU, nx 40) the
-    # smoke total grows ~6x after the burn ends (made 34, present 192 at frame 32); dust_puff dust ~11x. With
-    # maccormack false the total stays within ~5% of what was made. Not fixed here: it changes every gas bake.
+    # (the limited MacCormack step is not conservative: smoke/dust/fuel go through cadvect, which caps the total)
     one = f.dim() == 3; F = f[None] if one else f
     back = s.pos - s.u * (dt / s.dx)
     a = s.sample(F, back, pad)
@@ -75,6 +73,23 @@ class Gas:
       hi = s.sample(Fn.max_pool3d(F[None], 3, 1, 1)[0], back, pad); lo = -s.sample(Fn.max_pool3d(-F[None], 3, 1, 1)[0], back, pad)
       a = torch.maximum(torch.minimum(c, hi), lo)
     return a[0] if one else a
+
+  def outflow(s, f, dt):
+    # mass leaving through the open sides and top this step: f x outward normal velocity x dt / dx on boundary cells
+    k = dt / s.dx; ux, uy, uz = s.u
+    o = (f[-1] * uz[-1].clamp(min=0)).sum() + (f[:, :, -1] * ux[:, :, -1].clamp(min=0)).sum() + (f[:, :, 0] * (-ux[:, :, 0]).clamp(min=0)).sum() \
+        + (f[:, -1] * uy[:, -1].clamp(min=0)).sum() + (f[:, 0] * (-uy[:, 0]).clamp(min=0)).sum()
+    return o * k
+
+  def cadvect(s, f, dt):
+    # mass-conserving advection for smoke/dust/fuel: semi-Lagrangian + limited MacCormack is not conservative (duet test:
+    # explosion smoke grew 6x after the burn, dust 11x). Transport can only move mass or let it out through the open
+    # boundary, so the total after a step may not exceed (total before - outflow): spurious gain is scaled away. Losses
+    # are kept (they are the scheme's small numerical diffusion at the edges, not created mass).
+    if not s.P.get('conserve', True): return s.advect(f, dt, 'zeros')
+    m0 = f.sum(); out = s.outflow(f, dt); g = s.advect(f, dt, 'zeros').clamp(min=0); m1 = g.sum()
+    lim = (m0 - out).clamp(min=0)
+    return torch.where(m1 > lim, g * (lim / m1.clamp(min=1e-12)), g)
 
   def grad(s, f):
     # central differences in cell units, zero-gradient at the border
@@ -147,7 +162,7 @@ class Gas:
     s.project(int(P.get('jacobi', 40)))
     # advection
     s.u = s.advect(s.u, dt)
-    s.T = s.advect(s.T - s.Ta, dt, 'zeros') + s.Ta; s.fuel = s.advect(s.fuel, dt, 'zeros'); s.smoke = s.advect(s.smoke, dt, 'zeros')
+    s.T = s.advect(s.T - s.Ta, dt, 'zeros') + s.Ta; s.fuel = s.cadvect(s.fuel, dt); s.smoke = s.cadvect(s.smoke, dt)
     # cooling and dissipation
     Tr = 1000.0
     s.T = s.T - dt * (P.get('c_rad', 0.9) * Tr * ((s.T / Tr) ** 4 - (s.Ta / Tr) ** 4) + P.get('c_mix', 1.2) * (s.T - s.Ta))

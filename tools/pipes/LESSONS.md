@@ -556,3 +556,4 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   - The cache is looked up under the new and old URL forms. Fetches use 500 px with no query string.
   - A REFS_MISSING line is printed whenever a subject ends up with too few photos.
 - Never judge a photo gate with an empty reference set: NO_REFS is not PASS.
+- Effects, 12 Dec 07:10. PROBLEM: smoke/dust mass grew 6-11x after the source stopped (duet test). CAUSE: semi-Lagrangian + limited MacCormack advection is not conservative where flow diverges (bursts, imperfect Jacobi projection). FIX: fluid.cadvect caps each passive scalar's total at (total before - outflow through the open boundary) every step; explosion smoke now plateaus at what was made (22 vs 172 at nx 40). Any grid solver: track a mass budget and gate it. Also: judge smoke/fire flicker with measure.flicker_robust_hz (the old centroid doubled puff rates and read camera noise as flicker).

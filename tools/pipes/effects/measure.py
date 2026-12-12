@@ -151,10 +151,10 @@ def transition(light, rg, temp, fps, max_drop=0.5, min_fade=3, max_rg_step=0.35,
           'glow_out_K': None if t_out is None else round(t_out), 'glow_out_range_K': list(out_K),
           'checks': checks, 'pass': bool(all(checks.values()))}
 
-JUDGED = {'fire': ['flicker_centroid_hz', 'area_cv', 'change', 'rg', 'gb', 'mask_sat', 'rough'],
-          'torch': ['flicker_centroid_hz', 'area_cv', 'change', 'rg', 'gb', 'mask_sat'],
+JUDGED = {'fire': ['flicker_robust_hz', 'area_cv', 'change', 'rg', 'gb', 'mask_sat', 'rough'],
+          'torch': ['flicker_robust_hz', 'area_cv', 'change', 'rg', 'gb', 'mask_sat'],
           'embers': ['change', 'rg', 'gb'], 'sparks': ['change', 'rg', 'gb', 'rough'],
-          'smoke': ['area_cv', 'change', 'flicker_centroid_hz'], 'dust': ['area_cv', 'change'], 'steam': ['area_cv', 'change'],
+          'smoke': ['area_cv', 'change', 'flicker_robust_hz'], 'dust': ['area_cv', 'change'], 'steam': ['area_cv', 'change'],
           'lightning': ['rough', 'mask_sat', 'gb'], 'explosion': ['change', 'rg', 'gb', 'area_cv'],
           'splash': ['change', 'area_cv'], 'rain': ['change', 'area_cv']}
 

@@ -15,3 +15,4 @@ fx13: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx13 stone_ripples
 fx14: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx14 campfire
 fx15: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx15 flint_sparks campfire_embers lightning_strike
 fx16: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx16 steam_vent rain_heavy
+fx17: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx17 campfire_smoke dust_puff explosion_small
