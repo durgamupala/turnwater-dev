@@ -95,7 +95,7 @@
    7.96
   ],
   "density": 2700,
-  "mass_kg": 443.1,
+  "mass_kg": 46940.7,
   "payload_kg": 5192.2,
   "tol": {
    "size": 0.15,
@@ -522,7 +522,8 @@
       4.8,
       0.8
      ],
-     "bevel": 0.04
+     "bevel": 0.04,
+     "ground": true
     },
     {
      "id": "clamp1",
@@ -539,7 +540,8 @@
       0.4,
       0.6
      ],
-     "yaw": 0.0
+     "yaw": 0.0,
+     "ground": true
     },
     {
      "id": "clamp2",
@@ -556,7 +558,8 @@
       0.4,
       0.6
      ],
-     "yaw": 90.0
+     "yaw": 90.0,
+     "ground": true
     },
     {
      "id": "clamp3",
@@ -573,7 +576,8 @@
       0.4,
       0.6
      ],
-     "yaw": 180.0
+     "yaw": 180.0,
+     "ground": true
     },
     {
      "id": "clamp4",
@@ -590,7 +594,8 @@
       0.4,
       0.6
      ],
-     "yaw": 270.0
+     "yaw": 270.0,
+     "ground": true
     },
     {
      "id": "s1_fuel_tank",
@@ -1893,7 +1898,9 @@
     },
     "does": "Lifts a crew capsule above the air on stacked rocket stages, then brings the crew back through the air under its heat shield."
    }
-  }
+  },
+  "mass_craft_kg": 443.1,
+  "mass_ground_kg": 46497.6
  },
  "era": "VII",
  "weather": "paint grime=0.3 edge=0.15 var=0.12 soot=0.55 soot_h=0.18"

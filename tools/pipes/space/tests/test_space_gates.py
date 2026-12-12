@@ -514,3 +514,51 @@ class SystemGateFaults(unittest.TestCase):
   def test_moon_inside_roche(self): self.assertFalse(self._r(bodies_edit=lambda B: B['warm_giant_fire_moon'].update(orbit_km=90000, period_days=0.62))['moons']['ok'])
   def test_belt_without_gaps(self): self.assertFalse(self._r(lambda S: S['belt'].update(gap_half_width_au=0.0))['belt']['ok'])
   def test_belt_into_ember(self): self.assertFalse(self._r(lambda S: S['belt'].update(inner_au=1.5))['belt']['ok'])
+
+
+class SounderFaults(unittest.TestCase):
+  """craft_gates.py launch-rail sounding rocket: flight, stability, flutter, rail exit and case are re-flown from the
+  BUILT parts (railcraft.measured), so a cut fin, a short rail or a thin case fails even if the theory page says fine"""
+  def _g(self, edit=None):
+    sys.path.insert(0, SPACE); import craft_gates as CG, railcraft as RC
+    S = json.load(open(os.path.join(SPACE, 'specs', 'era7_rail_sounder.json'))); D = json.load(open(os.path.join(SPACE, 'designs', 'era7_rail_sounder.json')))
+    if edit:
+      for p in S['fit']['assembly']['parts']: edit(p)
+    return self._direct(CG, S, D)
+  def _direct(self, CG, S, D):
+    import tempfile, shutil
+    d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, 'specs')); os.makedirs(os.path.join(d, 'designs'))
+    sp = os.path.join(d, 'specs', 'x.json'); json.dump(S, open(sp, 'w')); json.dump(D, open(os.path.join(d, 'designs', 'x.json'), 'w'))
+    try: return {k: v[0] for k, v in CG.sounder(S, os.path.join(d, 'designs', 'x.json')).items()}
+    finally: shutil.rmtree(d)
+  def _fin(self, k, val):
+    def e(p):
+      if p['id'].startswith('fin'): p['size'][k] = val
+    return e
+  def test_clean(self): self.assertTrue(all(self._g().values()))
+  def test_thin_fins_flutter(self): self.assertFalse(self._g(self._fin(1, 0.0015))['flutter'])
+  def test_stub_fins_unstable(self): self.assertFalse(self._g(self._fin(0, 0.06))['stability'])
+  def test_short_rail(self):
+    def e(p):
+      if p['id'] == 'rail': p['size'][2] = 3.0; p['c'][2] = 1.5
+    self.assertFalse(self._g(e)['rail_exit'])
+  def test_thin_case(self):
+    def e(p):
+      if p['id'] == 'case': p['wall'] = 0.0015
+    self.assertFalse(self._g(e)['case'])
+  def test_short_grain(self):
+    def e(p):
+      if p['id'] == 'grain': p['p1'][2] = p['p0'][2] + (p['p1'][2] - p['p0'][2]) * 0.7
+    self.assertFalse(self._g(e)['apogee'])
+
+
+class GroundMass(unittest.TestCase):
+  """finish_specs: a craft on a launch mount or pad declares the mount's mass, so the fit check (whole build BOM) holds"""
+  def test_launcher_counts_mount(self):
+    S = json.load(open(os.path.join(SPACE, 'specs', 'era7_crew_launcher.json')))['fit']
+    sl = [p for p in S['assembly']['parts'] if p['id'] == 'mount_slab'][0]; x, y, z = sl['size']
+    self.assertGreater(S['mass_kg'], S['mass_craft_kg'] + x * y * z * 2400 * 0.99)
+  def test_idempotent(self):
+    sys.path.insert(0, SPACE); import finish_specs as FS, copy
+    S = json.load(open(os.path.join(SPACE, 'specs', 'era7_rail_sounder.json'))); m = S['fit']['mass_kg']
+    self.assertAlmostEqual(FS.finish(copy.deepcopy(S))['fit']['mass_kg'], m, places=1)

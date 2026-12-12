@@ -1,0 +1,1187 @@
+{
+ "id": "era7_rail_sounder",
+ "name": "rail-launched sounding rocket",
+ "era": "VII",
+ "size": 10.5,
+ "tris": 120000,
+ "engine": {
+  "need": "carry instruments up through the whole air and bring them back"
+ },
+ "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
+ "avoid": [],
+ "photo": {
+  "material_query": "white painted steel",
+  "invention": true,
+  "backplate": "derelict_highway_midday",
+  "materials": {
+   "paint": {
+    "query": "painted metal tank",
+    "queries": [
+     "painted metal tank",
+     "white painted steel",
+     "painted metal surface"
+    ],
+    "control_scan": "propane_tank",
+    "control_query": "propane tank",
+    "parts": [
+     "rail",
+     "nose",
+     "bay",
+     "instruments",
+     "chute_plate",
+     "case"
+    ]
+   },
+   "metal": {
+    "query": "galvanized sheet metal",
+    "queries": [
+     "galvanized sheet metal",
+     "brushed aluminium",
+     "stainless steel surface"
+    ],
+    "control_scan": "modular_airduct_rectangular_01",
+    "control_query": "air duct",
+    "parts": [
+     "blast_plate",
+     "leg1",
+     "leg2",
+     "leg3",
+     "aft_closure",
+     "nozzle",
+     "fin1",
+     "fin2",
+     "fin3",
+     "fin4",
+     "button1",
+     "button2"
+    ]
+   },
+   "cloth": {
+    "query": "upholstery fabric",
+    "queries": [
+     "upholstery fabric",
+     "canvas fabric texture",
+     "woven fabric"
+    ],
+    "control_scan": "Ottoman_01",
+    "control_query": "ottoman",
+    "parts": [
+     "chute"
+    ]
+   }
+  },
+  "control_scan": "propane_tank",
+  "control_query": "propane tank"
+ },
+ "fit": {
+  "form": "assembly",
+  "item_type": "sounding_rocket",
+  "shape_bar": "novel",
+  "bbox_m": [
+   2.8,
+   2.8,
+   10.5
+  ],
+  "density": 2700,
+  "mass_kg": 12554.0,
+  "payload_kg": 8.0,
+  "tol": {
+   "size": 0.2,
+   "mass": 0.6
+  },
+  "uses": [
+   "load",
+   "launch",
+   "recover"
+  ],
+  "features": [
+   "launch_rail",
+   "parachute",
+   "radio",
+   "fins"
+  ],
+  "contents": [],
+  "assembly": {
+   "materials": {
+    "concrete": [
+     "rock_face",
+     [
+      0.42,
+      0.41,
+      0.39
+     ],
+     0.4,
+     0.0,
+     2400
+    ],
+    "steel": [
+     "metal_plate",
+     [
+      0.35,
+      0.35,
+      0.36
+     ],
+     0.3,
+     1.0,
+     7850
+    ],
+    "rail_yellow": [
+     "metal_plate",
+     [
+      0.55,
+      0.42,
+      0.08
+     ],
+     0.35,
+     0.0,
+     7850
+    ],
+    "hull_white": [
+     "metal_plate",
+     [
+      0.62,
+      0.62,
+      0.6
+     ],
+     0.25,
+     0.0,
+     1850
+    ],
+    "al_li": [
+     "metal_plate",
+     [
+      0.6,
+      0.6,
+      0.6
+     ],
+     0.25,
+     0.0,
+     2700
+    ],
+    "nozzle_alloy": [
+     "metal_plate",
+     [
+      0.07,
+      0.07,
+      0.07
+     ],
+     0.5,
+     0.0,
+     1800
+    ],
+    "grain": [
+     "brown_mud_02",
+     [
+      0.25,
+      0.22,
+      0.2
+     ],
+     0.4,
+     0.0,
+     1770
+    ],
+    "fabric": [
+     "brown_leather",
+     [
+      0.6,
+      0.25,
+      0.08
+     ],
+     0.4,
+     0.0,
+     600
+    ],
+    "panel": [
+     "metal_plate",
+     [
+      0.1,
+      0.12,
+      0.1
+     ],
+     0.4,
+     0.0,
+     1900
+    ]
+   },
+   "parts": [
+    {
+     "id": "slab",
+     "name": "launch pad",
+     "shape": "plank",
+     "material": "concrete",
+     "c": [
+      0.3,
+      0,
+      -0.3
+     ],
+     "size": [
+      2.8,
+      2.8,
+      0.6
+     ],
+     "bevel": 0.04,
+     "ground": true
+    },
+    {
+     "id": "blast_plate",
+     "name": "blast deflector",
+     "shape": "plate",
+     "material": "steel",
+     "c": [
+      0,
+      0,
+      0.04
+     ],
+     "size": [
+      0.9,
+      0.9,
+      0.08
+     ],
+     "bevel": 0.05,
+     "ground": true
+    },
+    {
+     "id": "rail",
+     "name": "launch rail",
+     "shape": "plank",
+     "material": "rail_yellow",
+     "c": [
+      0.155,
+      0,
+      5.25
+     ],
+     "size": [
+      0.06,
+      0.05,
+      10.5
+     ],
+     "bevel": 0.05,
+     "ground": true
+    },
+    {
+     "id": "leg1",
+     "name": "tower brace 1",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      1.155,
+      0.75,
+      0.0
+     ],
+     "p1": [
+      0.185,
+      0,
+      7.56
+     ],
+     "r": 0.03,
+     "ground": true
+    },
+    {
+     "id": "leg2",
+     "name": "tower brace 2",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      1.155,
+      -0.75,
+      0.0
+     ],
+     "p1": [
+      0.185,
+      0,
+      7.56
+     ],
+     "r": 0.03,
+     "ground": true
+    },
+    {
+     "id": "leg3",
+     "name": "tower brace 3",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      1.2550000000000001,
+      0,
+      0.0
+     ],
+     "p1": [
+      0.185,
+      0,
+      4.7250000000000005
+     ],
+     "r": 0.03,
+     "ground": true
+    },
+    {
+     "id": "nose",
+     "name": "nose cone",
+     "shape": "lathe",
+     "material": "hull_white",
+     "p0": [
+      0,
+      0,
+      2.613745604591287
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "profile": [
+      [
+       0.08000000000000007,
+       -1.1102230246251565e-16
+      ],
+      [
+       0.07944990754379244,
+       0.06666666666666665
+      ],
+      [
+       0.07779918052176349,
+       0.13333333333333341
+      ],
+      [
+       0.0750464681339178,
+       0.20000000000000007
+      ],
+      [
+       0.071189512896769,
+       0.2666666666666667
+      ],
+      [
+       0.06622514135621671,
+       0.3333333333333333
+      ],
+      [
+       0.06014925096071533,
+       0.39999999999999997
+      ],
+      [
+       0.05295679296727851,
+       0.46666666666666673
+      ],
+      [
+       0.044641751212654235,
+       0.5333333333333334
+      ],
+      [
+       0.035197116538807194,
+       0.6
+      ],
+      [
+       0.024614856614821434,
+       0.6666666666666667
+      ],
+      [
+       0.012885880845587394,
+       0.7333333333333334
+      ],
+      [
+       0.002,
+       0.8
+      ]
+     ],
+     "wall": 0.003,
+     "sides": 48
+    },
+    {
+     "id": "bay",
+     "name": "instrument bay",
+     "shape": "tube",
+     "material": "hull_white",
+     "p0": [
+      0,
+      0,
+      1.8637456045912872
+     ],
+     "p1": [
+      0,
+      0,
+      2.653745604591287
+     ],
+     "r": 0.08,
+     "wall": 0.002
+    },
+    {
+     "id": "instruments",
+     "name": "instrument deck",
+     "shape": "disc",
+     "material": "panel",
+     "c": [
+      0,
+      0,
+      2.2637456045912874
+     ],
+     "r": 0.076,
+     "t": 0.012,
+     "axis": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "id": "chute",
+     "name": "parachute pack",
+     "shape": "rod",
+     "material": "fabric",
+     "p0": [
+      0,
+      0,
+      2.4737456045912873
+     ],
+     "p1": [
+      0,
+      0,
+      2.5787456045912873
+     ],
+     "r": 0.055999999999999994
+    },
+    {
+     "id": "chute_plate",
+     "name": "parachute plate",
+     "shape": "disc",
+     "material": "panel",
+     "c": [
+      0,
+      0,
+      2.4677456045912876
+     ],
+     "r": 0.076,
+     "t": 0.012,
+     "axis": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "id": "case",
+     "name": "motor case",
+     "shape": "tube",
+     "material": "hull_white",
+     "p0": [
+      0,
+      0,
+      0.35
+     ],
+     "p1": [
+      0,
+      0,
+      1.9137456045912873
+     ],
+     "r": 0.08,
+     "wall": 0.0034782608695652175
+    },
+    {
+     "id": "grain",
+     "name": "propellant grain",
+     "shape": "tube",
+     "material": "grain",
+     "p0": [
+      0,
+      0,
+      0.39999999999999997
+     ],
+     "p1": [
+      0,
+      0,
+      1.8837456045912873
+     ],
+     "r": 0.07552173913043478,
+     "wall": 0.04174739063550318
+    },
+    {
+     "id": "aft_closure",
+     "name": "aft closure",
+     "shape": "disc",
+     "material": "steel",
+     "c": [
+      0,
+      0,
+      0.35722315118514614
+     ],
+     "r": 0.07602173913043478,
+     "t": 0.014446302370292303,
+     "axis": [
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "id": "nozzle",
+     "name": "nozzle",
+     "shape": "lathe",
+     "material": "nozzle_alloy",
+     "p0": [
+      0,
+      0,
+      0.32951780372793626
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "profile": [
+      [
+       0.01855576490375165,
+       0.034928498642356046
+      ],
+      [
+       0.01855576490375165,
+       0.01571782438906022
+      ],
+      [
+       0.017693051664119917,
+       0.01004194335967736
+      ],
+      [
+       0.015599730057093981,
+       0.007632096553607775
+      ],
+      [
+       0.013765225922672918,
+       0.0051364851816725334
+      ],
+      [
+       0.012201318194262022,
+       0.0025828689389651416
+      ],
+      [
+       0.010915155825736263,
+       0.0
+      ],
+      [
+       0.012846934859689898,
+       -0.00346037042068088
+      ],
+      [
+       0.014700756830929864,
+       -0.00692074084136176
+      ],
+      [
+       0.016475189779485297,
+       -0.01038111126204264
+      ],
+      [
+       0.018168680214957753,
+       -0.01384148168272352
+      ],
+      [
+       0.019779533572145486,
+       -0.017301852103404403
+      ],
+      [
+       0.021305889811795237,
+       -0.02076222252408528
+      ],
+      [
+       0.022745692464626557,
+       -0.024222592944766162
+      ],
+      [
+       0.024096648614774147,
+       -0.02768296336544704
+      ],
+      [
+       0.025356176022644592,
+       -0.031143333786127922
+      ],
+      [
+       0.02652133140481884,
+       -0.034603704206808805
+      ],
+      [
+       0.027588710029857376,
+       -0.03806407462748969
+      ],
+      [
+       0.028554299547017006,
+       -0.04152444504817056
+      ],
+      [
+       0.029413256324337163,
+       -0.04498481546885144
+      ],
+      [
+       0.030159539992111437,
+       -0.048445185889532325
+      ],
+      [
+       0.030785259334805304,
+       -0.05190555631021321
+      ],
+      [
+       0.03127933003631863,
+       -0.05536592673089408
+      ],
+      [
+       0.031623985850579864,
+       -0.05882629715157496
+      ],
+      [
+       0.03177723366975095,
+       -0.062286667572255844
+      ]
+     ],
+     "wall": 0.004,
+     "sides": 40
+    },
+    {
+     "id": "fin1",
+     "name": "fin 1",
+     "shape": "plate",
+     "material": "al_li",
+     "c": [
+      0.11313708498984762,
+      0.11313708498984759,
+      0.478
+     ],
+     "size": [
+      0.16,
+      0.004,
+      0.256
+     ],
+     "yaw": 45.0,
+     "bevel": 0.05
+    },
+    {
+     "id": "fin2",
+     "name": "fin 2",
+     "shape": "plate",
+     "material": "al_li",
+     "c": [
+      -0.11313708498984759,
+      0.11313708498984762,
+      0.478
+     ],
+     "size": [
+      0.16,
+      0.004,
+      0.256
+     ],
+     "yaw": 135.0,
+     "bevel": 0.05
+    },
+    {
+     "id": "fin3",
+     "name": "fin 3",
+     "shape": "plate",
+     "material": "al_li",
+     "c": [
+      -0.11313708498984763,
+      -0.11313708498984759,
+      0.478
+     ],
+     "size": [
+      0.16,
+      0.004,
+      0.256
+     ],
+     "yaw": 225.0,
+     "bevel": 0.05
+    },
+    {
+     "id": "fin4",
+     "name": "fin 4",
+     "shape": "plate",
+     "material": "al_li",
+     "c": [
+      0.11313708498984758,
+      -0.11313708498984763,
+      0.478
+     ],
+     "size": [
+      0.16,
+      0.004,
+      0.256
+     ],
+     "yaw": 315.0,
+     "bevel": 0.05
+    },
+    {
+     "id": "button1",
+     "name": "rail button 1",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.076,
+      0,
+      1.6911837639025942
+     ],
+     "p1": [
+      0.127,
+      0,
+      1.6911837639025942
+     ],
+     "r": 0.012
+    },
+    {
+     "id": "button2",
+     "name": "rail button 2",
+     "shape": "rod",
+     "material": "steel",
+     "p0": [
+      0.076,
+      0,
+      0.6560000000000001
+     ],
+     "p1": [
+      0.127,
+      0,
+      0.6560000000000001
+     ],
+     "r": 0.012
+    }
+   ],
+   "joints": [
+    {
+     "id": "blast_bolts",
+     "a": "blast_plate",
+     "b": "slab",
+     "kind": "bolt",
+     "at": [
+      0.35,
+      0.35,
+      0.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.016
+    },
+    {
+     "id": "rail_foot",
+     "a": "rail",
+     "b": "slab",
+     "kind": "bolt",
+     "at": [
+      0.155,
+      0,
+      0.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.02
+    },
+    {
+     "id": "leg1_foot",
+     "a": "leg1",
+     "b": "slab",
+     "kind": "weld",
+     "at": [
+      1.155,
+      0.75,
+      0.01
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "leg1_head",
+     "a": "leg1",
+     "b": "rail",
+     "kind": "weld",
+     "at": [
+      0.187,
+      0,
+      7.56
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "leg2_foot",
+     "a": "leg2",
+     "b": "slab",
+     "kind": "weld",
+     "at": [
+      1.155,
+      -0.75,
+      0.01
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "leg2_head",
+     "a": "leg2",
+     "b": "rail",
+     "kind": "weld",
+     "at": [
+      0.187,
+      0,
+      7.56
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "leg3_foot",
+     "a": "leg3",
+     "b": "slab",
+     "kind": "weld",
+     "at": [
+      1.2550000000000001,
+      0,
+      0.01
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "leg3_head",
+     "a": "leg3",
+     "b": "rail",
+     "kind": "weld",
+     "at": [
+      0.187,
+      0,
+      4.7250000000000005
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.03,
+     "material": "steel"
+    },
+    {
+     "id": "nose_screws",
+     "a": "nose",
+     "b": "bay",
+     "kind": "bolt",
+     "at": [
+      0.0792,
+      0,
+      2.633745604591287
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.005
+    },
+    {
+     "id": "deck_screws",
+     "a": "instruments",
+     "b": "bay",
+     "kind": "bolt",
+     "at": [
+      0.078,
+      0,
+      2.2637456045912874
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.004
+    },
+    {
+     "id": "chute_tie",
+     "a": "chute",
+     "b": "chute_plate",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "chute_plate_screws",
+     "a": "chute_plate",
+     "b": "bay",
+     "kind": "bolt",
+     "at": [
+      0.078,
+      0,
+      2.4677456045912876
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.004
+    },
+    {
+     "id": "bay_coupler",
+     "a": "bay",
+     "b": "case",
+     "kind": "bolt",
+     "at": [
+      0.0792,
+      0,
+      1.8887456045912874
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.006
+    },
+    {
+     "id": "grain_bond",
+     "a": "grain",
+     "b": "case",
+     "kind": "glue",
+     "at": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "id": "closure_ring",
+     "a": "aft_closure",
+     "b": "case",
+     "kind": "bolt",
+     "at": [
+      0.0782608695652174,
+      0,
+      0.35722315118514614
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.006
+    },
+    {
+     "id": "nozzle_bolts",
+     "a": "nozzle",
+     "b": "aft_closure",
+     "kind": "bolt",
+     "at": [
+      0.030188371986263403,
+      0,
+      0.35722315118514614
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.005
+    },
+    {
+     "id": "fin1_root",
+     "a": "fin1",
+     "b": "case",
+     "kind": "weld",
+     "at": [
+      0.05713422791987305,
+      0.057134227919873035,
+      0.45239999999999997
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.008,
+     "material": "al_li"
+    },
+    {
+     "id": "fin2_root",
+     "a": "fin2",
+     "b": "case",
+     "kind": "weld",
+     "at": [
+      -0.057134227919873035,
+      0.05713422791987305,
+      0.45239999999999997
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.008,
+     "material": "al_li"
+    },
+    {
+     "id": "fin3_root",
+     "a": "fin3",
+     "b": "case",
+     "kind": "weld",
+     "at": [
+      -0.057134227919873055,
+      -0.057134227919873035,
+      0.45239999999999997
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.008,
+     "material": "al_li"
+    },
+    {
+     "id": "fin4_root",
+     "a": "fin4",
+     "b": "case",
+     "kind": "weld",
+     "at": [
+      0.05713422791987303,
+      -0.057134227919873055,
+      0.45239999999999997
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.008,
+     "material": "al_li"
+    },
+    {
+     "id": "button1_screw",
+     "a": "button1",
+     "b": "case",
+     "kind": "bolt",
+     "at": [
+      0.0782608695652174,
+      0,
+      1.6911837639025942
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.006
+    },
+    {
+     "id": "button1_pin",
+     "a": "button1",
+     "b": "rail",
+     "kind": "pin",
+     "at": [
+      0.127,
+      0,
+      1.6911837639025942
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.004
+    },
+    {
+     "id": "button2_screw",
+     "a": "button2",
+     "b": "case",
+     "kind": "bolt",
+     "at": [
+      0.0782608695652174,
+      0,
+      0.6560000000000001
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.006
+    },
+    {
+     "id": "button2_pin",
+     "a": "button2",
+     "b": "rail",
+     "kind": "pin",
+     "at": [
+      0.127,
+      0,
+      0.6560000000000001
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "d": 0.004
+    }
+   ],
+   "touch_mm": 12.0,
+   "function": {
+    "kind": "rocket",
+    "load_kg": 8.0
+   },
+   "theory": {
+    "principle": "A tube packed with a rubbery fuel-and-oxidiser solid burns from the inside out; the hot gas leaves through a narrowing then widening nozzle and pushes the rocket the other way. Fins at the tail keep the push of the air behind the weight, so the rocket points into the wind of its own speed like a weathervane.",
+    "how": "The rail holds it straight until it is fast enough for the fins to steer; it climbs through the air in 24 s of burning, coasts up to 60 km, and the nose section comes down under a parachute with its instruments.",
+    "numbers": {
+     "propellant": "ap_htpb_al",
+     "propellant_kg": 37.6,
+     "lift_off_kg": 60.9,
+     "length_m": 3.06,
+     "diameter_m": 0.16,
+     "isp_sl_s": 235,
+     "thrust_kN": 3.6,
+     "burn_s": 24.2,
+     "apogee_km": 60.1,
+     "max_mach": 4.15,
+     "max_q_kPa": 192.6,
+     "max_g": 10.8,
+     "margin_liftoff_cal": 2.21,
+     "margin_burnout_cal": 4.02,
+     "fin_span_m": 0.16,
+     "fin_chord_m": 0.256,
+     "fin_t_mm": 4.0,
+     "flutter_ratio": 0.59,
+     "case_wall_mm": 3.5,
+     "chamber_MPa": 6.0,
+     "rail_m": 10.5,
+     "rail_exit_need_ms": 28.4,
+     "rail_exit_ms": 31.1
+    },
+    "does": "Fired from a steel rail, a solid-fuel rocket climbs above the air in under a minute; the instrument section falls back under a parachute with its readings."
+   }
+  },
+  "mass_craft_kg": 60.9,
+  "mass_ground_kg": 12493.1
+ },
+ "weather": "paint grime=0.3 edge=0.18 var=0.1 soot=0.6 soot_h=0.15"
+}
