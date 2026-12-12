@@ -208,4 +208,7 @@ if __name__ == '__main__':
     stats['equirect'] = 'veyra_stars_%d.hdr' % W
   # count check (what the gate reads): cumulative counts vs magnitude
   m = st[1]; stats['counts'] = {str(k): int((m < k).sum()) for k in (2, 4, 6.5, 9, 11)}
+  # crowding check: share of stars within 10 deg of the galactic plane, naked-eye vs the faintest (uniform sky: 0.174)
+  bb = np.abs(to_gal(st[0])[0]) < math.radians(10)
+  stats['plane_share'] = {'naked_eye': round(float(bb[m < 6.5].mean()), 4), 'faint': round(float(bb[(m >= 9) & (m < 11)].mean()), 4)}
   json.dump(stats, open(os.path.join(OUT, 'stars_stats.json'), 'w'), indent=1); print('STARS_DONE', stats['counts'])
