@@ -84,6 +84,7 @@ out = []
 while any(src.values()):
   for k in list(src):
     if src[k]: out.append(src[k].pop(0))
+if 'setup' not in mine: out = [l for l in out if l.split(':', 1)[0] == 'setup']   # nothing runs before this pod's own setup (12 Dec p42: jobs ran without Blender, some rc=0)
 open(qa, 'w').write('\n'.join(out) + '\n')
 PY
   ran=0
