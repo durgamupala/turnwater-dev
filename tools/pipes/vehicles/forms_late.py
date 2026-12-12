@@ -1591,3 +1591,111 @@ def goodsvan():
     feat(nm_, 'openable', V3((hx, yl + sgn * 0.07, zfl + 1.0)), hinge=[1, 0, 0], slide=[trav, 0, 0], node=nm_, does='slides back along its rail to load the van')
     USE.append(('load', 0.0, sgn * (Wb / 2 + 0.6), zfl))
   USE.append(('cargo', 0.0, 0.0, zfl + 0.01))
+
+
+def _rail_underframe(Lb, zb0, R, g2, xs_, black, steel, wood):
+  """solebars (1 cm into the body floor), axleguards, axleboxes, leaf springs, brake blocks 4 mm off the treads on beams"""
+  for sgn in (-1, 1): panel(V3((0, sgn * 0.95, zb0 + 0.01 - 0.15)), (Lb + 0.06, 0.08, 0.3), black, bevel=0.1)
+  for xa in xs_:
+    for sgn in (-1, 1):
+      panel(V3((xa, sgn * 0.93, R)), (0.22, 0.05, 0.25), black, bevel=0.2)
+      panel(V3((xa, sgn * 0.975, (R - 0.18 + zb0 - 0.28) / 2)), (0.42, 0.03, zb0 - 0.28 - R + 0.18), black, bevel=0.1)
+      for k in range(4): panel(V3((xa, sgn * 0.93, R + 0.17 + k * 0.022)), (1.1 - k * 0.22, 0.07, 0.02), steel if k else black, bevel=0.2)
+      panel(V3((xa - math.copysign(R + 0.035 + 0.004, xa), sgn * g2, R)), (0.07, 0.09, 0.3), wood, bevel=0.2)
+    bx = xa - math.copysign(R + 0.035 + 0.004 + 0.035 + 0.03, xa); sbar(V3((bx, -g2, R)), V3((bx, g2, R)), 0.03, black, sides=10)
+
+
+def carriage():
+  """era IV four-wheeled compartment carriage (original design): varnished wooden body with an arched roof, three
+  compartments with facing upholstered benches, a hinged door each side of every compartment (droplight window,
+  opening outward, shutting onto a stop bead), fixed side windows, beading split at every shut line, footboards, roof
+  oil lamps over each compartment, rail wheelsets, sprung buffers and drawhooks"""
+  R = F.get('wheel_r', 0.48); wb = F.get('wheelbase_m', 4.2); g2 = F.get('gauge_m', 1.435) / 2 + 0.035
+  Lb = L_ - 0.96; Wb = F.get('body_w', 2.5); zb0 = F.get('body_z', 1.05); tw = 0.04; zfl = zb0 + tw; zs = zb0 + 2.25; rise = 0.3
+  teak = _mat('carriage_teak', None, 'rough_wood', 1.0, target=tuple(F.get('paint', (0.11, 0.05, 0.022))), contrast=0.3, rough=0.38, spec=0.5)   # varnished wood: a soft sheen, not a mirror (a clear coat ghosted the sky)
+  black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.6)
+  red = _mat('buffer_red', None, 'rusty_painted_metal', 1.5, target=(0.16, 0.012, 0.01), contrast=0.1, rough=0.45)
+  steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35, smooth=True)
+  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.2, 0.08), contrast=0.4, rough=0.3)
+  canvas = _mat('roof_canvas', None, 'brown_leather', 2.0, target=(0.05, 0.05, 0.048), contrast=0.4, rough=0.85)
+  cloth = _mat('seat_cloth', None, 'brown_leather', 4.0, target=(0.08, 0.02, 0.02), contrast=0.3, rough=0.9)
+  bwood = _mat('brake_block', None, 'rough_wood', 1.0, target=(0.08, 0.05, 0.03), contrast=0.6, rough=0.7)
+  glass = clear_glass('carriage_glass', (0.6, 0.62, 0.6))
+  xr, xf = _rail_wheelsets(R, wb, g2, steel, black)
+  _rail_underframe(Lb, zb0, R, g2, (xr, xf), black, steel, bwood)
+  _rail_ends(Lb, F.get('buffer_z', 0.95), red, black, steel)
+  # body shell with an arched top
+  bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (zb0 + zs + rise) / 2)); body = bpy.context.object
+  body.scale = (Lb, Wb, zs + rise - zb0); bpy.ops.object.transform_apply(scale=True)
+  Rr = (rise ** 2 + (Wb / 2) ** 2) / (2 * rise); zc = zs + rise - Rr
+  bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=Rr, depth=Lb + 0.2, location=(0, 0, zc), rotation=(0, math.pi / 2, 0)); _cut(body, bpy.context.object, 'INTERSECT')
+  bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (zfl + zs + rise) / 2)); inner = bpy.context.object
+  inner.scale = (Lb - 2 * tw, Wb - 2 * tw, zs + rise - zfl); bpy.ops.object.transform_apply(scale=True)
+  bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=Rr - tw, depth=Lb + 0.2, location=(0, 0, zc), rotation=(0, math.pi / 2, 0)); _cut(inner, bpy.context.object, 'INTERSECT')
+  _cut(body, inner)
+  nc = F.get('compartments', 3); cl = (Lb - 2 * tw) / nc; xks = [-(Lb - 2 * tw) / 2 + cl * (k + 0.5) for k in range(nc)]
+  dw, d0, d1 = F.get('door_w', 0.66), zb0 + 0.06, zb0 + 2.0; wz0, wz1 = zfl + 0.95, zfl + 1.62
+  holes = []
+  for xk in xks:
+    for s in (-1, 1):
+      for w0, w1 in ((xk - 0.88, xk - 0.46), (xk + 0.46, xk + 0.88)): holes.append(((w0, s * Wb / 2 - 0.1, wz0), (w1, s * Wb / 2 + 0.1, wz1)))
+  boxes_cut(body, holes)
+  for (lo, hi) in holes: panel(V3(((lo[0] + hi[0]) / 2, math.copysign(Wb / 2 - tw / 2, lo[1] + 0.1), (lo[2] + hi[2]) / 2)), (hi[0] - lo[0] - 0.004, 0.006, hi[2] - lo[2] - 0.004), glass, bevel=0.05)
+  doors = []
+  for xk in xks:
+    for s in (-1, 1):
+      lo, hi = (xk - dw / 2, s * Wb / 2 - tw - 0.01 if s > 0 else -Wb / 2 - 0.01, d0), (xk + dw / 2, Wb / 2 + 0.01 if s > 0 else -Wb / 2 + tw + 0.01, d1)
+      doors.append((xk, s, cut_panel(body, 'door_%d_%s' % (xks.index(xk) + 1, 'left' if s > 0 else 'right'), lo, hi)))
+  pw_, gd, gw = 0.12, 0.004, 0.008; zw_ = zfl + 0.85; gr = []   # matchboarding below the waist on the sides, full height on the ends
+  for s in (-1, 1):
+    for k in range(1, int(Lb / pw_)):
+      x_ = -Lb / 2 + k * pw_
+      if not any(abs(x_ - xk) < dw / 2 + 0.02 for xk in xks): gr.append(((x_ - gw / 2, Wb / 2 - gd if s > 0 else -Wb / 2 - 0.01, zb0 - 0.01), (x_ + gw / 2, Wb / 2 + 0.01 if s > 0 else -Wb / 2 + gd, zw_ - 0.03)))
+    for k in range(1, int(Wb / pw_)): y_ = -Wb / 2 + k * pw_; gr.append(((Lb / 2 - gd if s > 0 else -Lb / 2 - 0.01, y_ - gw / 2, zb0 - 0.01), (Lb / 2 + 0.01 if s > 0 else -Lb / 2 + gd, y_ + gw / 2, zs + rise + 0.01)))
+  boxes_cut(body, gr)
+  log_uv(body); finish(body, teak)
+  # roof canvas over the arch
+  bm = bmesh.new(); hw = Wb / 2 + 0.06; a1 = math.asin(hw / (Rr + 0.008)); rows = []
+  for x_ in (-Lb / 2 - 0.05, Lb / 2 + 0.05):
+    rows.append([bm.verts.new(V3((x_, (Rr + 0.008) * math.sin(t_), zc + (Rr + 0.008) * math.cos(t_)))) for t_ in [-a1 + 2 * a1 * i / 40 for i in range(41)]])
+  for i in range(40): bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+  me = bpy.data.meshes.new('roof'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('roof', me); bpy.context.collection.objects.link(o)
+  bpy.context.view_layer.objects.active = o; md = o.modifiers.new('w', 'SOLIDIFY'); md.thickness = 0.008; md.offset = 0.0
+  bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.modifier_apply(modifier='w'); me.uv_layers.new(); log_uv(o); finish(o, canvas)
+  # doors: droplight window, beading, handle; hinged on the fore edge, opening outward onto the footboard side
+  for xk, s, d_ in doors:
+    sd_ = 'left' if s > 0 else 'right'; k_ = xks.index(xk) + 1; nm_ = d_.name
+    box_cut(d_, (xk - 0.24, s * Wb / 2 - 0.1, wz0), (xk + 0.24, s * Wb / 2 + 0.1, wz1))
+    boxes_cut(d_, [((xk - dw / 2 + j * pw_ - gw / 2, Wb / 2 - gd if s > 0 else -Wb / 2 - 0.01, d0 - 0.01), (xk - dw / 2 + j * pw_ + gw / 2, Wb / 2 + 0.01 if s > 0 else -Wb / 2 + gd, zw_ - 0.03)) for j in range(1, int(dw / pw_) + 1) if 0.03 < j * pw_ < dw - 0.03]); log_uv(d_)
+    objs = [d_, panel(V3((xk, s * (Wb / 2 - tw / 2), (wz0 + wz1) / 2)), (0.476, 0.006, wz1 - wz0 - 0.004), glass, bevel=0.05)]
+    objs.append(panel(V3((xk, s * (Wb / 2 + 0.006), zw_)), (dw - 0.04, 0.012, 0.05), black, bevel=0.3))           # waist beading on the door
+    hx = xk + dw / 2 - 0.08; objs.append(sbar(V3((hx, s * (Wb / 2 + 0.003), zw_ + 0.12)), V3((hx, s * (Wb / 2 + 0.05), zw_ + 0.12)), 0.012, brass, sides=8))
+    objs.append(sbar(V3((hx - 0.05, s * (Wb / 2 + 0.05), zw_ + 0.12)), V3((hx + 0.03, s * (Wb / 2 + 0.05), zw_ + 0.12)), 0.012, brass, sides=8))   # lever handle
+    xh = xk - dw / 2; yh = s * Wb / 2
+    for z_ in (d0 + 0.3, d1 - 0.3): objs.append(sbar(V3((xh, yh, z_ - 0.07)), V3((xh, yh, z_ + 0.07)), 0.012, brass, sides=8))   # hinge knuckles on the hinge line
+    mover(nm_, 0, kind='door', objs=objs, pivot=(xh, yh, (d0 + d1) / 2), axis=(0, 0, 1), open_deg=s * 95.0)
+    feat(nm_, 'openable', V3((hx, s * (Wb / 2 + 0.06), zw_ + 0.12)), hinge=[0, 0, 1], node=nm_, does='compartment door: opens outward onto the footboard')
+    panel(V3((xk + dw / 2 + 0.004 - 0.009, s * (Wb / 2 - tw - 0.003 - 0.008), (d0 + d1) / 2)), (0.03, 0.016, d1 - d0 - 0.1), teak, bevel=0.2)   # stop bead inside the latch edge
+    panel(V3((hx + 0.16, s * (Wb / 2 + 0.03), zw_ + 0.2)), (0.02, 0.06, 0.02), brass, bevel=0.3); sbar(V3((hx + 0.16, s * (Wb / 2 + 0.06), zw_ - 0.1)), V3((hx + 0.16, s * (Wb / 2 + 0.06), zw_ + 0.5)), 0.011, brass, sides=8)   # grab rail beside the door
+    panel(V3((hx + 0.16, s * (Wb / 2 + 0.03), zw_ - 0.1)), (0.02, 0.06, 0.02), brass, bevel=0.3)
+  # waist beading on the body, split at every door's shut line
+  edges = sorted([-Lb / 2 + 0.01] + [x_ for xk in xks for x_ in (xk - dw / 2 - 0.012, xk + dw / 2 + 0.012)] + [Lb / 2 - 0.01])
+  for s in (-1, 1):
+    for a_, b_ in zip(edges[0::2], edges[1::2]):
+      if b_ - a_ > 0.05: panel(V3(((a_ + b_) / 2, s * (Wb / 2 + 0.006), zw_)), (b_ - a_ - 0.02 if abs(b_) > Lb / 2 - 0.02 or abs(a_) > Lb / 2 - 0.02 else b_ - a_, 0.012, 0.05), black, bevel=0.3)
+    for z_, yo in ((zb0 - 0.2, 0.12), (zb0 - 0.5, 0.24)): panel(V3((0, s * (Wb / 2 + yo - 0.05), z_)), (Lb - 0.6, 0.22, 0.04), bwood, bevel=0.2)   # footboards
+    for x_ in (-Lb / 2 + 0.4, 0.0, Lb / 2 - 0.4):
+      sbar(V3((x_, s * (Wb / 2 + 0.23), zb0 - 0.5)), V3((x_, s * 0.95, zb0 - 0.05)), 0.015, black, sides=6)   # footboard irons to the solebar
+  # compartments: partitions, facing benches, roof lamps
+  for k_ in range(1, nc): panel(V3((-(Lb - 2 * tw) / 2 + cl * k_, 0, (zfl + zs) / 2)), (0.03, Wb - 2 * tw - 0.004, zs - zfl - 0.004), teak, bevel=0.1)
+  for xk in xks:
+    for sd in (-1, 1):
+      xw = xk + sd * (cl / 2 - 0.015 - 0.003); xs_ = xw - sd * 0.27
+      panel(V3((xs_, 0, zfl + 0.22)), (0.5, Wb - 2 * tw - 0.01, 0.44), teak, bevel=0.1)                       # bench base
+      panel(V3((xs_, 0, zfl + 0.48)), (0.5, Wb - 2 * tw - 0.02, 0.08), cloth, bevel=0.35)                     # cushion
+      panel(V3((xw - sd * 0.06, 0, zfl + 0.85)), (0.1, Wb - 2 * tw - 0.02, 0.65), cloth, bevel=0.3)           # back
+      USE.append(('passenger', xs_, -0.55, zfl + 0.54)); USE.append(('passenger', xs_, 0.55, zfl + 0.54))
+    lp = V3((xk, 0, zs + rise + 0.008 + 0.004))
+    sbar(lp, lp + V3((0, 0, 0.16)), 0.09, black, sides=16); sbar(lp + V3((0, 0, 0.16)), lp + V3((0, 0, 0.2)), 0.11, black, sides=16)   # lamp pot on the roof
+    feat('lamp_%d' % (xks.index(xk) + 1), 'light', V3((xk, 0, zs + rise - tw - 0.02)), dir=V3((0, 0, -1)), colour=[1.0, 0.8, 0.55], lumens=60, source='oil', tags=['light'])
+  USE.append(('board', xks[0], Wb / 2 + 0.7, 0.02)); USE.append(('board', xks[0], -Wb / 2 - 0.7, 0.02))
