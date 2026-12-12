@@ -67,13 +67,15 @@ while read id c size tris; do
   HGX=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('photo',{}).get('hang') else '')" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HGX" ]; then export HANG=1; else unset HANG; fi; HDX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('hang_drop',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HDX" ]; then export HANG_DROP=$HDX; else unset HANG_DROP; fi   # cabins hanging from a rope (photo.hang)
   MATID=$R/props/$id/raw_$c.matid.png METAL_OK=$MO DELIGHT_MODE=$([ $c -ge 5 ] && echo patch || echo full) $BL -b -P $Q/delight.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $d/fit/delight.json > $d/delight.log 2>&1 || echo "DELIGHT FAIL $id $c"
   grep -h "DELIGHT" $d/delight.log | tail -1
+  # a travois ships lying at rest, crossing on the ground (held up with nobody pulling it, it topples: world_rules
+  # settle/stable 12 Dec); its used pose goes into tw.use_pose (vehicles/rest_pose.py)
+  if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb > $d/rest.log 2>&1 || echo "REST FAIL $id $c"; fi
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null || { echo "PACK FAIL $id $c"; continue; }
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"
   # boats are photographed afloat at their empty draft (fit_vehicle's function.draft_empty_m)
   WL=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(f.get('draft_empty_m') or '') if f.get('how')=='floats' else print('')" $d/fit/fit.json 2>/dev/null || true)
     WC=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(1 if (f.get('held_l') or 0) > 10 else 0)" $d/fit/fit.json 2>/dev/null || echo 1); export WATER_CUT=$WC
   fg=$d/fit/${id}_bl.glb   # a travois is photographed at rest, crossing down (held up with nobody pulling it, it floats)
-  if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $fg $d/fit/${id}_rest_bl.glb > $d/rest.log 2>&1 && fg=$d/fit/${id}_rest_bl.glb; fi
   UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
   # inventions: crops per material class, aimed at that material's part (asm/crop_targets.py), 2 each
   CT=$(python3 $P/asm/crop_targets.py $R/blk/$id.json $d/fit/assembly.json $d/crop_targets.json $R/props/$id/raw_$c.matid.json 2>/dev/null || true); export CROP_MATID=$R/props/$id/raw_$c.matid.png
@@ -91,8 +93,7 @@ elif [ "${RESHOOT:-0}" = 1 ]; then   # PHOTO_ONLY=1 RESHOOT=1: same models, new 
     CEX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('cam_elev',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$CEX" ]; then export CAM_ELEV=$CEX; else unset CAM_ELEV; fi   # big ships: ~15 deg, from a quay
   GPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('gap',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$GPX" ]; then export GAP=$GPX; else unset GAP; fi   # bridges span a drop (photo.gap 'f0:f1')
   HGX=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('photo',{}).get('hang') else '')" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HGX" ]; then export HANG=1; else unset HANG; fi; HDX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('hang_drop',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HDX" ]; then export HANG_DROP=$HDX; else unset HANG_DROP; fi   # cabins hanging from a rope (photo.hang)
-    if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $fg $d/fit/${id}_rest_bl.glb > $d/rest.log 2>&1 && fg=$d/fit/${id}_rest_bl.glb; fi
-    UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
+      UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
     CT=$(python3 $P/asm/crop_targets.py $R/blk/$id.json $d/fit/assembly.json $d/crop_targets.json $R/props/$id/raw_$c.matid.json 2>/dev/null || true); export CROP_MATID=$R/props/$id/raw_$c.matid.png
     if [ -n "$CT" ]; then rm -f $d/crop_*.png; CROP_TARGETS=$d/crop_targets.json $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 2 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"
     else $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"; fi

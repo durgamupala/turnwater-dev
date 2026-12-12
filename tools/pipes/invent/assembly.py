@@ -364,7 +364,7 @@ for q in A['parts']:
   if q['shape'] not in ('rod', 'tube') or q.get('courses'): continue
   zs_ = [(o.matrix_world @ x.co).z for o in built[q['id']] for x in o.data.vertices]; L_ = max(zs_) - min(zs_)
   d_ = (v(q['p1']) - v(q['p0'])).normalized()
-  if abs(d_.z) > 0.95 and L_ >= 1.5 and min(zs_) <= gz0 + 0.003:
+  if abs(d_.z) > 0.95 and L_ >= 1.5 and min(zs_) <= gz0 + 0.02:   # on the ground, or on a ground sheet/mat under it (gatisa 12 Dec: a 3 m mast stood on a hide, world_rules settle)
     xs_ = [(o.matrix_world @ x.co) for o in built[q['id']] for x in o.data.vertices]; cx_ = sum(p_.x for p_ in xs_) / len(xs_); cy_ = sum(p_.y for p_ in xs_) / len(xs_)
     pd = max(0.35, L_ * 0.15); n0 = len(parts); cyl(V3((cx_, cy_, gz0 - pd)), V3((cx_, cy_, gz0 + 0.01)), q['r'], amat(q['material']), sides=14)
     for o in parts[n0:]: o['asm_part'] = q['id']
