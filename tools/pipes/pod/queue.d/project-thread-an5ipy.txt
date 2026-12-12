@@ -1,3 +1,3 @@
 # works thread (infrastructure + machines): lines "name@pN: cmd"; boot.sh runs them with cwd/SRC = this branch's checkout
-# works1 died at once on p41 (heredoc self-count, fixed a11e9c3); works2 = all 16 with rigs
-works2: bash $SRC/tools/pipes/works/run.sh /workspace/results/works2
+# works1 died at once on p41 (heredoc self-count, fixed a11e9c3); works3 = all 20 (16 + 4 era I hand machines) with rigs + rest poses
+works3: bash $SRC/tools/pipes/works/run.sh /workspace/results/works3
