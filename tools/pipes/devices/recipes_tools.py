@@ -384,3 +384,45 @@ def pliers():
   mesh_obj(n.name + '_wire', bm_tube(smooth_path(wp), 0.001, 8), _metal('wire', (0.55, 0.55, 0.56), 0.4), parent=n)
   KIND = 'tool'; era_meta(era='V', type='pliers', stable_margin_m=0.005, mass_kg=0.3, front=[0, -1], rest='flat')
 R_['pliers'] = pliers
+
+# ---------------------------------------------------------------- era III: smith's tongs (lapped pivot, like the pliers)
+def smith_tongs():
+  # flat-jaw smith's tongs (era III, first iron), 470 mm: two hand-forged iron halves lapped and riveted at the pivot
+  # (each half thinned to half thickness inside the joint), 70 mm flat jaws, long reins that spread a little toward
+  # the hand so the fist closes round both. Lies flat. The lower half is fixed, the upper turns on the rivet: squeezing
+  # the reins closes the jaws on a bar; opened they spread 20 deg. Comes with the iron bar it holds at the forge.
+  global KIND; t = 0.011; z0 = 0.0; rp = 0.013; g = 0.00005; hw = 0.0055; LJ = 0.075; LH = 0.395
+  iron = scan_mat('forged iron', 'rusty_metal_02', '2k', rough_min=0.62, sat=0.4, target=(0.20, 0.18, 0.165), spec=0.3)
+  def jaw_w(x): return 0.010 - 0.004 * max(0.0, x - rp) / (LJ - rp)
+  def yc(x): return 0.0062 + 0.012 * max(0.0, -x - rp) / LH   # reins open ~25 mm over their length: one fist closes round both
+  def arc(a0, a1, n=8): return [(rp * math.cos(a0 + (a1 - a0) * k / n), rp * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
+  def cx(y): return math.sqrt(max(rp * rp - y * y, 0.0))
+  def half(s, za, zb, zd0, zd1, nm, parent, hole=False):
+    y0 = 0.0003; xs = [rp + (LJ - rp) * k / 12 for k in range(13)]
+    jaw = [(cx(y0), y0)] + [(x, y0) for x in xs] + [(LJ, jaw_w(LJ))] + [(x, jaw_w(x)) for x in xs[::-1][1:]] + [(cx(0.010), 0.010)] + arc(math.asin(0.010 / rp), math.asin(y0 / rp))[1:-1]
+    hx = [-rp - (0.065 - rp) * k / 8 for k in range(9)]   # flat forged shoulder by the pivot; round reins beyond it
+    yl, yh = yc(-rp) - hw, yc(-rp) + hw
+    hdl = [(-cx(yl), -yl)] + [(x, -(yc(x) - hw)) for x in hx] + [(x, -(yc(x) + hw)) for x in hx[::-1]] + [(-cx(yh), -yh)] + [(rp * math.cos(a), rp * math.sin(a)) for a in [math.pi + math.asin(yh / rp) - (math.asin(yh / rp) - math.asin(yl / rp)) * k / 8 for k in range(1, 8)]]
+    if s < 0: jaw = [(x, -y) for x, y in jaw][::-1]; hdl = [(x, -y) for x, y in hdl][::-1]
+    ps = [mesh_obj(nm + '_jaw', bm_extrude_outline(jaw, za, zb), iron, parent=parent), mesh_obj(nm + '_rein', bm_extrude_outline(hdl, za, zb), iron, parent=parent)]
+    disc = [((rp - 0.0002) * math.cos(2 * math.pi * k / 40), (rp - 0.0002) * math.sin(2 * math.pi * k / 40)) for k in range(40)]
+    holes = [[(0.0035 * math.cos(2 * math.pi * k / 16), 0.0035 * math.sin(2 * math.pi * k / 16)) for k in range(16)][::-1]] if hole else []
+    ps.append(mesh_obj(nm + '_lap', bm_extrude_outline(disc, zd0, zd1, holes=holes), iron, parent=parent))
+    # rein: a round bar drawn out from the shoulder, tapering from 11 to 8 mm toward the hand, slightly hammered
+    rx = [-0.058 - (LH - 0.058) * k / 30 for k in range(31)]
+    pts = [Vector((x, -s * yc(x), (za + zb) / 2 + 0.0002 * math.sin(k * 1.7))) for k, x in enumerate(rx)]
+    rs = [min(hw, (zb - za) / 2) * (1 - 0.27 * k / 30) * (1 + 0.03 * math.sin(k * 2.3)) for k in range(31)]
+    ps.append(mesh_obj(nm + '_reinbar', _k1_rod(pts, rs, 14), iron, parent=parent))
+    return weld(ps)
+  a_ = half(1, z0, z0 + t, z0, z0 + t / 2 - g, ID + '_lower', ROOT)
+  rv = bm_lathe([(0, z0), (0.0033, z0), (0.0033, z0 + t), (0.0065, z0 + t + 0.0003), (0.006, z0 + t + 0.0028), (0, z0 + t + 0.0032)], 24)   # hammered rivet head
+  a_ = weld([a_, mesh_obj(ID + '_rivet', rv, iron)])
+  finish_static([a_]); info['parts'] += ['lower half', 'rivet', 'upper half']
+  up = node('upper', (0, 0, 0), {'use': 'squeeze', 'joint': 'rotate', 'axis': [0, 0, 1], 'range_deg': [-20, 0], 'closed': 0})
+  half(-1, z0, z0 + t, z0 + t / 2 + g, z0 + t, ID + '_upperhalf', up, hole=True)
+  tool_point('hold', (-0.30, 0, z0 + t / 2), 'hold', grip_axis=[1, 0, 0], grip='pair', grip_across=[0, 1, 0])
+  tool_point('grip', (0.045, 0, z0 + t / 2), 'squeeze', target='upper', jaw_mm=0)
+  n = content('bar', 'bar of bloomery iron, 20 x 12 mm', 'part', ['hold', 'heat', 'forge'], ROOT, (0.0, -0.07, 0.0))
+  mesh_obj(n.name + '_bar', bm_box(0.26, 0.020, 0.012, (0, 0, 0.006), bevel=0.0015), iron, parent=n)
+  KIND = 'tool'; era_meta(era='III', type='tongs', stable_margin_m=0.005, mass_kg=0.9, front=[0, -1], rest='flat')
+R_['smith_tongs'] = smith_tongs

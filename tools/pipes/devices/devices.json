@@ -178,6 +178,34 @@
    ]
   },
   {
+   "id": "smith_tongs",
+   "recipe": "smith_tongs",
+   "name": "smith's flat-jaw tongs",
+   "era": "III",
+   "photo_query": "blacksmith tongs | forge tongs | flat jaw tongs",
+   "not": [
+    "kitchen tongs",
+    "barbecue tongs"
+   ],
+   "not_title": [
+    "logo",
+    "drawing"
+   ],
+   "control": "pliers",
+   "density": 7800,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.3",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "squeeze"
+   ]
+  },
+  {
    "id": "hand_saw",
    "recipe": "hand_saw",
    "name": "carpenter's hand saw",
