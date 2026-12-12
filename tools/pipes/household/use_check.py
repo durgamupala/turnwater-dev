@@ -137,7 +137,7 @@ for u in meta.get('uses', []):
         elif u.get('open_back') and hs[0] is None and (hd[0] is None or hd[0].y > up.y + abs(up.y - lo[1]) + 0.08): inside += 1   # corner shower: the room wall is the back, so a free ray is a view inside   # the ray must get INTO the cavity, not stop at a front face
     tgt.matrix_world = base
     r = {'open_deg': a1, 'collisions': hits[:6], 'inside_visible': round(inside / max(1, total), 2)}
-    r['pass'] = bool(not hits and inside / max(1, total) >= 0.6); rep['checks'][key] = r
+    r['pass'] = bool(not hits and (t.get('no_inside') or inside / max(1, total) >= 0.6)); rep['checks'][key] = r   # no_inside: a moving part with nothing behind it (bed backrest, vise chop) is checked for its sweep only
   elif kind == 'switch':
     # follow the chain: switch point -> (knob node ->) light node with an emitter, or straight to an emitter mesh
     lt = next((o for o in objs if o.name == u.get('target')), None); em = None; hops = 0

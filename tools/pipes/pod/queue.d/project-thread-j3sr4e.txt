@@ -13,4 +13,4 @@ hh16b: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh16b offering_
 hh17: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh17 pottage_pot,bread_board
 # 12 Dec 11:00: room shot defaults now WARM 0.06 + 50 mm (hhlab3x best); 18 more items got real-scan controls
 hh8c: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh8c
-hh9c: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh9c bed_double,bed_single,bath_tub,shower,counter,side_table,desk,shelves,office_chair,trestle_table,bench
+hh9c: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh9c bed_double,bed_single,bath_tub,shower,counter,side_table,desk,shelves,office_chair,trestle_table,benchhh18: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh18 workbench,workbench_hewn,hospital_bed,beam_seating

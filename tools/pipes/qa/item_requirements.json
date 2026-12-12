@@ -1573,6 +1573,36 @@
      "knife"
     ]
    }
+  },
+  "workbench": {
+   "uses": [
+    "work"
+   ],
+   "contents_any": {
+    "tool": [
+     "mallet",
+     "chisel",
+     "plane",
+     "adze",
+     "wedge"
+    ]
+   }
+  },
+  "hospital_bed": {
+   "uses": [
+    "lie"
+   ],
+   "contents_any": {
+    "tool": [
+     "pillow",
+     "blanket"
+    ]
+   }
+  },
+  "beam_seating": {
+   "uses": [
+    "sit"
+   ]
   }
  },
  "brands": [

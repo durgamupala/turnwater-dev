@@ -1588,6 +1588,90 @@
    ],
    "world_kind": "item",
    "control": "carved_wooden_plate"
+  },
+  {
+   "id": "workbench",
+   "recipe": "workbench",
+   "name": "joiner's workbench",
+   "era": "III",
+   "photo_query": "woodworking workbench | joiner's bench | carpenter workbench",
+   "not": [
+    "a cartoon",
+    "a power tool"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "work",
+    "place"
+   ]
+  },
+  {
+   "id": "workbench_hewn",
+   "recipe": "workbench_hewn",
+   "name": "hewn log workbench",
+   "era": "II",
+   "photo_query": "rustic log workbench | split log bench | hewn wooden workbench",
+   "not": [
+    "a cartoon",
+    "a park bench"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "work",
+    "place"
+   ]
+  },
+  {
+   "id": "hospital_bed",
+   "recipe": "hospital_bed",
+   "name": "hospital ward bed",
+   "era": "VI",
+   "photo_query": "hospital bed ward | hospital bed",
+   "not": [
+    "a cartoon",
+    "a patient",
+    "a nurse"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 400,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "lie",
+    "sit"
+   ]
+  },
+  {
+   "id": "beam_seating",
+   "recipe": "beam_seating",
+   "name": "waiting room beam seating",
+   "era": "VI",
+   "photo_query": "airport seating row | waiting room chairs | beam seating",
+   "not": [
+    "a cartoon",
+    "people sitting"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 400,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "sit"
+   ]
   }
  ]
 }
