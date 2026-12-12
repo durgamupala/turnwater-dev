@@ -643,15 +643,16 @@
     "water_jar"
    ],
    "granary": [
-    "plank_chest*3",
+    "grain_bin*2",
+    "plank_chest",
     "water_jar*2",
     "shelves?"
    ],
    "shrine": [
+    "offering_stone",
     "hearth",
     "bench*2",
     "water_jar*2",
-    "shelves?",
     "hide_rug?"
    ]
   },
