@@ -97,6 +97,10 @@ def load_commons(v):
   except Exception as e:
     raise RuntimeError('decode %s: %s %r' % (os.path.basename(f), type(e).__name__, e))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gates, ref_cache
+known = {l for labs in labels.values() for l in labs}  # FSD50K vocabulary: a misspelt or missing class silently matched nothing
+for cue in cues:
+  bad = [r for r in cue['ref'] if r not in known]
+  if bad: print('WARNING', cue['id'], 'ref classes not in FSD50K:', bad, flush=True)
 feats = {c['id']: [] for c in cues}
 store = {'real_text': emb_text(REAL_T)}; meta = {'real_text': REAL_T, 'cues': {}}
 for cue in cues:

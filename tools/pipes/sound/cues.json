@@ -405,7 +405,7 @@
     "tile",
     "wood",
     "carpet",
-    "trä",
+    "tr\u00e4",
     "dirt",
     "forest",
     "sneak",
@@ -2439,8 +2439,9 @@
     "clock"
    ],
    "ref": [
-    "Horse",
-    "Clip-clop"
+    "Livestock_and_farm_animals_and_working_animals",
+    "Walk_and_footsteps",
+    "Animal"
    ],
    "ref_kw": [
     "horse",
@@ -2468,6 +2469,9 @@
     "coconut shells",
     "tap dancing",
     "clock ticking"
+   ],
+   "commons": [
+    "horse hooves walking"
    ]
   },
   {
@@ -2485,10 +2489,8 @@
     "baby"
    ],
    "ref": [
-    "Sheep",
-    "Goat",
-    "Bleat",
-    "Livestock_and_farm_animals_and_working_animals"
+    "Livestock_and_farm_animals_and_working_animals",
+    "Animal"
    ],
    "ref_kw": [
     "sheep",
@@ -2512,6 +2514,9 @@
     "baby crying",
     "person imitating",
     "cartoon"
+   ],
+   "commons": [
+    "sheep bleating"
    ]
   },
   {
@@ -2870,6 +2875,720 @@
    "uses": [
     "call"
    ]
+  },
+  {
+   "id": "cattle_moo",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "I",
+   "lufs": -22,
+   "prompt": "a cow or ox mooing in a field",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Livestock_and_farm_animals_and_working_animals",
+    "Animal"
+   ],
+   "ref_kw": [
+    "cow",
+    "moo",
+    "ox",
+    "cattle",
+    "bull"
+   ],
+   "need_title": [
+    "cow",
+    "moo",
+    "ox",
+    "cattle",
+    "bull",
+    "calf"
+   ],
+   "items": [
+    "animals: aurochs and oxen",
+    "buildings: ox stables"
+   ],
+   "uses": [],
+   "not": [
+    "person imitating a cow",
+    "foghorn",
+    "tuba"
+   ],
+   "commons": [
+    "cow mooing",
+    "cattle moo"
+   ]
+  },
+  {
+   "id": "wolf_howl",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "I",
+   "lufs": -24,
+   "prompt": "a wolf howling at night in the forest",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Wild_animals",
+    "Growling",
+    "Animal"
+   ],
+   "ref_kw": [
+    "wolf",
+    "howl"
+   ],
+   "need_title": [
+    "wolf",
+    "howl"
+   ],
+   "items": [
+    "animals: grey wolves"
+   ],
+   "uses": [],
+   "not": [
+    "siren",
+    "person howling",
+    "dog barking"
+   ],
+   "commons": [
+    "wolf howl",
+    "Canis lupus howling"
+   ]
+  },
+  {
+   "id": "goose_honk",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "I",
+   "lufs": -22,
+   "prompt": "geese honking near water",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Fowl",
+    "Bird_vocalization_and_bird_call_and_bird_song",
+    "Wild_animals"
+   ],
+   "ref_kw": [
+    "goose",
+    "geese",
+    "honk"
+   ],
+   "need_title": [
+    "goose",
+    "geese"
+   ],
+   "items": [
+    "animals: greylag geese"
+   ],
+   "uses": [],
+   "not": [
+    "car horn",
+    "bicycle horn",
+    "duck quacking"
+   ],
+   "commons": [
+    "greylag goose call",
+    "Anser anser"
+   ]
+  },
+  {
+   "id": "duck_quack",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "I",
+   "lufs": -22,
+   "prompt": "a mallard duck quacking on a pond",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Fowl",
+    "Bird_vocalization_and_bird_call_and_bird_song",
+    "Wild_animals"
+   ],
+   "ref_kw": [
+    "duck",
+    "quack",
+    "mallard"
+   ],
+   "need_title": [
+    "duck",
+    "quack",
+    "mallard"
+   ],
+   "items": [
+    "animals: mallards"
+   ],
+   "uses": [],
+   "not": [
+    "toy duck squeak",
+    "person imitating a duck"
+   ],
+   "commons": [
+    "mallard quack",
+    "Anas platyrhynchos call"
+   ]
+  },
+  {
+   "id": "horse_neigh",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "II",
+   "lufs": -22,
+   "prompt": "a horse neighing and snorting",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Livestock_and_farm_animals_and_working_animals",
+    "Animal"
+   ],
+   "ref_kw": [
+    "horse",
+    "neigh",
+    "whinny",
+    "snort"
+   ],
+   "need_title": [
+    "horse",
+    "neigh",
+    "whinny",
+    "pony"
+   ],
+   "items": [
+    "animals: wild horses",
+    "vehicles_land: carts"
+   ],
+   "uses": [],
+   "not": [
+    "person laughing",
+    "donkey braying"
+   ],
+   "commons": [
+    "horse neigh",
+    "horse whinny"
+   ]
+  },
+  {
+   "id": "donkey_bray",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "II",
+   "lufs": -22,
+   "prompt": "a donkey braying",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Livestock_and_farm_animals_and_working_animals",
+    "Animal"
+   ],
+   "ref_kw": [
+    "donkey",
+    "bray",
+    "ass",
+    "mule"
+   ],
+   "need_title": [
+    "donkey",
+    "bray",
+    "mule"
+   ],
+   "items": [
+    "animals: donkeys"
+   ],
+   "uses": [],
+   "not": [
+    "squeaky door",
+    "horse neigh"
+   ],
+   "commons": [
+    "donkey bray",
+    "Equus asinus"
+   ]
+  },
+  {
+   "id": "cat_meow",
+   "kind": "shot",
+   "n": 4,
+   "source": "real",
+   "era": "II",
+   "lufs": -22,
+   "prompt": "a domestic cat meowing indoors",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Meow",
+    "Cat",
+    "Purr"
+   ],
+   "ref_kw": [
+    "cat",
+    "meow",
+    "kitten"
+   ],
+   "need_title": [
+    "cat",
+    "meow",
+    "kitten",
+    "miaow"
+   ],
+   "items": [
+    "animals: domestic cats",
+    "household: homes"
+   ],
+   "uses": [],
+   "not": [
+    "baby crying",
+    "person imitating a cat"
+   ]
+  },
+  {
+   "id": "pigeon_coo",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "II",
+   "lufs": -22,
+   "prompt": "a pigeon cooing on a rooftop",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Bird_vocalization_and_bird_call_and_bird_song",
+    "Bird",
+    "Wild_animals"
+   ],
+   "ref_kw": [
+    "pigeon",
+    "dove",
+    "coo"
+   ],
+   "need_title": [
+    "pigeon",
+    "dove",
+    "coo"
+   ],
+   "items": [
+    "animals: rock pigeons",
+    "buildings: towers and roofs"
+   ],
+   "uses": [],
+   "not": [
+    "owl hooting",
+    "person humming"
+   ],
+   "commons": [
+    "rock pigeon cooing",
+    "Columba livia call"
+   ]
+  },
+  {
+   "id": "boar_grunt",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "I",
+   "lufs": -22,
+   "prompt": "a wild boar or pig grunting in the forest",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Livestock_and_farm_animals_and_working_animals",
+    "Wild_animals",
+    "Animal"
+   ],
+   "ref_kw": [
+    "pig",
+    "boar",
+    "grunt",
+    "oink",
+    "hog"
+   ],
+   "need_title": [
+    "pig",
+    "boar",
+    "grunt",
+    "oink",
+    "hog",
+    "swine"
+   ],
+   "items": [
+    "animals: wild boar"
+   ],
+   "uses": [],
+   "not": [
+    "person snoring",
+    "engine"
+   ],
+   "commons": [
+    "wild boar grunting",
+    "Sus scrofa"
+   ]
+  },
+  {
+   "id": "bear_growl",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "I",
+   "lufs": -20,
+   "prompt": "a brown bear growling",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Growling",
+    "Wild_animals",
+    "Animal"
+   ],
+   "ref_kw": [
+    "bear",
+    "growl",
+    "roar"
+   ],
+   "need_title": [
+    "bear"
+   ],
+   "items": [
+    "animals: brown bears"
+   ],
+   "uses": [],
+   "not": [
+    "dog growling",
+    "lion roar",
+    "engine"
+   ],
+   "commons": [
+    "brown bear growl",
+    "Ursus arctos"
+   ]
+  },
+  {
+   "id": "anvil_strike",
+   "kind": "shot",
+   "n": 4,
+   "source": "real",
+   "era": "III",
+   "lufs": -18,
+   "prompt": "a blacksmith hammer striking hot iron on an anvil",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Hammer",
+    "Tools",
+    "Chink_and_clink"
+   ],
+   "ref_kw": [
+    "anvil",
+    "smith",
+    "forge",
+    "hammer",
+    "iron"
+   ],
+   "need_title": [
+    "anvil",
+    "smith",
+    "forge",
+    "blacksmith"
+   ],
+   "items": [
+    "buildings: smithy",
+    "devices: smith tools"
+   ],
+   "uses": [
+    "work"
+   ],
+   "not": [
+    "church bell",
+    "bell ringing",
+    "glass"
+   ],
+   "commons": [
+    "blacksmith anvil hammering"
+   ]
+  },
+  {
+   "id": "printing_press",
+   "kind": "loop",
+   "source": "real",
+   "era": "IV",
+   "lufs": -24,
+   "prompt": "an old mechanical printing press running",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Mechanisms",
+    "Printer",
+    "Tick"
+   ],
+   "ref_kw": [
+    "printing",
+    "press",
+    "letterpress",
+    "machine"
+   ],
+   "need_title": [
+    "printing",
+    "press",
+    "letterpress"
+   ],
+   "items": [
+    "buildings: printing house",
+    "works: machines"
+   ],
+   "uses": [
+    "work"
+   ],
+   "not": [
+    "typewriter",
+    "clock ticking",
+    "train"
+   ],
+   "commons": [
+    "letterpress printing machine"
+   ],
+   "dur": 16
+  },
+  {
+   "id": "steam_train",
+   "kind": "loop",
+   "source": "real",
+   "era": "IV",
+   "lufs": -24,
+   "prompt": "a steam locomotive puffing and chugging along the track",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Train",
+    "Rail_transport",
+    "Hiss"
+   ],
+   "ref_kw": [
+    "steam",
+    "locomotive",
+    "train",
+    "chug"
+   ],
+   "need_title": [
+    "steam",
+    "locomotive",
+    "engine"
+   ],
+   "items": [
+    "vehicles_land: steam locomotives",
+    "buildings: stations"
+   ],
+   "uses": [
+    "drive"
+   ],
+   "not": [
+    "diesel train horn",
+    "subway",
+    "kettle"
+   ],
+   "commons": [
+    "steam locomotive"
+   ],
+   "dur": 16
+  },
+  {
+   "id": "motorcycle_ride",
+   "kind": "loop",
+   "source": "real",
+   "era": "V",
+   "lufs": -24,
+   "prompt": "a motorcycle engine running at steady speed",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Motorcycle",
+    "Engine",
+    "Accelerating_and_revving_and_vroom"
+   ],
+   "ref_kw": [
+    "motorcycle",
+    "motorbike",
+    "bike",
+    "engine"
+   ],
+   "need_title": [
+    "motorcycle",
+    "motorbike",
+    "moped",
+    "scooter"
+   ],
+   "items": [
+    "vehicles_land: motorcycles"
+   ],
+   "uses": [
+    "ride"
+   ],
+   "not": [
+    "chainsaw",
+    "lawn mower",
+    "car"
+   ],
+   "dur": 16
+  },
+  {
+   "id": "truck_idle",
+   "kind": "loop",
+   "source": "real",
+   "era": "V",
+   "lufs": -24,
+   "prompt": "a diesel truck engine idling",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Truck",
+    "Idling",
+    "Engine"
+   ],
+   "ref_kw": [
+    "truck",
+    "lorry",
+    "diesel",
+    "idle"
+   ],
+   "need_title": [
+    "truck",
+    "lorry",
+    "diesel",
+    "bus"
+   ],
+   "items": [
+    "vehicles_land: trucks and buses"
+   ],
+   "uses": [
+    "drive"
+   ],
+   "not": [
+    "car engine",
+    "generator",
+    "tractor"
+   ],
+   "dur": 16
+  },
+  {
+   "id": "helicopter_hover",
+   "kind": "loop",
+   "source": "real",
+   "era": "VI",
+   "lufs": -22,
+   "prompt": "a helicopter hovering overhead, rotor blades thumping",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake"
+   ],
+   "ref": [
+    "Aircraft",
+    "Engine"
+   ],
+   "ref_kw": [
+    "helicopter",
+    "rotor",
+    "chopper"
+   ],
+   "need_title": [
+    "helicopter",
+    "chopper"
+   ],
+   "items": [
+    "vehicles_air: helicopters"
+   ],
+   "uses": [
+    "fly"
+   ],
+   "not": [
+    "jet plane",
+    "fan",
+    "propeller plane"
+   ],
+   "commons": [
+    "helicopter sound"
+   ],
+   "dur": 16
   }
  ]
 }
