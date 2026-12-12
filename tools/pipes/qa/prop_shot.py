@@ -291,6 +291,7 @@ if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' i
   gp.data.materials.append(mg)
   print('GROUND_PATCH', GP, 'r', round(Rp, 2), 'tile', round(tile_, 2), 'grade', [round(float(x), 2) for x in k_rgb])
 ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else ('20' if os.environ.get('BACKPLATE') else '12')))   # backplate: the HDRI was shot from ~1.6 m, so a crouched 12 deg view puts its horizon too high and the thing floats (build thread, travois 11 Dec)
+if STUDIO and ELEV < 5: ELEV = 22.0   # a below-the-subject field angle (HANG cam_elev -18) looks into the studio floor: empty grey shot, colour NO_OBJECT (highward hw9a)
 if 'CAM_ELEV' not in os.environ and os.environ.get('WATERLINE') and not STUDIO: ELEV = 32.0   # boats afloat are photographed from the bank, looking down into the hull (vehicles4: low shots read as renders)
 if 'CAM_ELEV' not in os.environ and os.environ.get('HANG') and not STUDIO: ELEV = float(os.environ.get('HANG_ELEV', '-7'))   # hanging cabins are photographed from below, against sky and hills (real aerial-tram photos)
 if 'CAM_ELEV' not in os.environ and size < 0.5 and dims.z < 0.4 * max(dims.x, dims.y): ELEV = 55.0   # small flat things (tools, blades) are photographed from above   # field: a person crouches to photograph a thing outdoors
