@@ -22,3 +22,4 @@ nature15: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature15 jacara
 nature1r4: STATIC_FROM=/workspace/out/pipes/p39/results/nature1 NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1r4 wild_goat red_deer wild_horse aurochs_ox grey_wolf wild_boar
 nature16: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature16 scots_pine silver_fir
 nature6d2: STATIC_FROM=/workspace/out/pipes/p51/results/nature6d NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6d2 brown_bear brown_hare
+nature6e2: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6e2 silver_birch pedunculate_oak

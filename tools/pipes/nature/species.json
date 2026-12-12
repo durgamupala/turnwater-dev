@@ -127,7 +127,11 @@
     "control_scan": "tree_small_02",
     "backplate": "dry_orchard_meadow",
     "cam_elev": 8,
-    "control_query": "apple tree with apples | wild apple tree fruit | malus sylvestris tree | oi:Tree | oi:Apple"
+    "control_query": "apple tree with apples | wild apple tree fruit | malus sylvestris tree | oi:Tree | oi:Apple",
+    "not": [
+     "a bonsai tree in a pot",
+     "a potted plant indoors"
+    ]
    },
    "grow": {
     "crown_base_m": 1.4,
@@ -636,7 +640,11 @@
     "control_scan": "tree_small_02",
     "backplate": "dry_orchard_meadow",
     "cam_elev": 8,
-    "control_query": "pedunculate oak tree quercus robur | old oak tree in a field | oi:Tree"
+    "control_query": "pedunculate oak tree quercus robur | old oak tree in a field | oi:Tree",
+    "not": [
+     "a bonsai tree in a pot",
+     "a potted plant indoors"
+    ]
    },
    "grow": {
     "crown_base_m": 3.5,
@@ -785,7 +793,12 @@
     "control_scan": "tree_small_02",
     "backplate": "dry_orchard_meadow",
     "cam_elev": 8,
-    "control_query": "silver birch tree betula pendula | birch tree white trunk | oi:Tree"
+    "control_query": "silver birch tree betula pendula | birch tree white trunk | oi:Tree",
+    "ground_patch": 0,
+    "not": [
+     "a bonsai tree in a pot",
+     "a potted plant indoors"
+    ]
    },
    "grow": {
     "crown_base_m": 3.0,
@@ -809,7 +822,17 @@
     "sprig_m": 0.3,
     "sprigs_per_node": 1.8,
     "atlas_cells": 2,
-    "min_branch_r_m": 0.006
+    "min_branch_r_m": 0.006,
+    "bark_tint": {
+     "srgb": [
+      196,
+      192,
+      182
+     ],
+     "lenticels": 180,
+     "relief": 0.45,
+     "note": "silver birch bark: chalk-white papery bark (albedo ~0.5) with dark horizontal lenticels; no birch scan exists, so the platanus scan is recoloured"
+    }
    },
    "note": "no white birch bark scan on Poly Haven: bark_platanus (pale, smooth) stands in; the photo bar decides"
   },
@@ -1153,7 +1176,11 @@
     "control_scan": "tree_small_02",
     "backplate": "forest_grove",
     "cam_elev": 8,
-    "control_query": "scots pine tree pinus sylvestris | scots pine forest trees | oi:Tree"
+    "control_query": "scots pine tree pinus sylvestris | scots pine forest trees | oi:Tree",
+    "not": [
+     "a bonsai tree in a pot",
+     "a potted plant indoors"
+    ]
    }
   },
   {
@@ -1268,7 +1295,11 @@
     "control_scan": "tree_small_02",
     "backplate": "forest_grove",
     "cam_elev": 8,
-    "control_query": "silver fir tree abies alba | fir trees in forest | oi:Tree"
+    "control_query": "silver fir tree abies alba | fir trees in forest | oi:Tree",
+    "not": [
+     "a bonsai tree in a pot",
+     "a potted plant indoors"
+    ]
    }
   },
   {
@@ -2221,7 +2252,11 @@
     "control_query": "aloidendron dichotomum tree | quiver tree in the desert | oi:Tree",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
-    "ground_patch": 0
+    "ground_patch": 0,
+    "not": [
+     "a bonsai tree in a pot",
+     "a potted plant indoors"
+    ]
    },
    "note": "quiver_tree_01 scan (2.72 m young tree, Namaqualand), real scale"
   },
@@ -2331,7 +2366,11 @@
     "control_query": "searsia burchellii tree | karee tree | oi:Tree",
     "ground_tex": "gravelly_sand",
     "contact_set": "stone_01",
-    "ground_patch": 0
+    "ground_patch": 0,
+    "not": [
+     "a bonsai tree in a pot",
+     "a potted plant indoors"
+    ]
    },
    "note": "searsia_burchellii_large scan (3.24 m), real scale"
   },
@@ -2682,7 +2721,11 @@
     "control_scan": "pachira_aquatica_01",
     "backplate": "forest_grove",
     "cam_elev": 15,
-    "control_query": "pachira aquatica young tree | malabar chestnut plant | oi:Houseplant | oi:Tree"
+    "control_query": "pachira aquatica young tree | malabar chestnut plant | oi:Houseplant | oi:Tree",
+    "not": [
+     "a bonsai tree in a pot",
+     "a potted plant indoors"
+    ]
    },
    "note": "pachira_aquatica_01 plant d (bark_d + leaves_d, 1.65 m), real scale"
   },
@@ -2788,7 +2831,11 @@
     "control_scan": "jacaranda_tree",
     "backplate": "hausdorf_meadow",
     "cam_elev": 8,
-    "control_query": "jacaranda mimosifolia tree | jacaranda tree | oi:Tree"
+    "control_query": "jacaranda mimosifolia tree | jacaranda tree | oi:Tree",
+    "not": [
+     "a bonsai tree in a pot",
+     "a potted plant indoors"
+    ]
    },
    "note": "jacaranda_tree scan (19.8 m), real scale, cards path",
    "_cls": "plant"

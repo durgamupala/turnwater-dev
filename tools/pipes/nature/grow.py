@@ -114,7 +114,30 @@ def pbr(name, base, alpha=False):
       if suf == '_n': nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(tt.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], b.inputs['Normal'])
       else: sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(tt.outputs['Color'], sp.inputs['Color']); nt.links.new(sp.outputs['Green'], b.inputs['Roughness'])
   return m
-bark.data.materials.append(pbr('bark_' + G['bark'], G['bark']))
+def bark_tint(m, T):
+  """recolour a bark scan to a species whose bark no scan has (silver birch: no birch bark on Poly Haven, 12 Dec p52
+  birch came out brown). Keeps the scan's light/dark relief, moves its mean to T['srgb'] (linear-correct), and paints
+  T['lenticels'] dark dashes stretched around the trunk (image x = around, y = along)"""
+  t = next(n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and n.image.filepath.endswith('_d.webp'))
+  im = t.image; w, h = im.size; px = np.array(im.pixels[:], np.float32).reshape(h, w, 4)
+  lin = np.where(px[..., :3] <= 0.04045, px[..., :3] / 12.92, ((px[..., :3] + 0.055) / 1.055) ** 2.4)
+  lum = lin @ np.array([0.2126, 0.7152, 0.0722]); rel = lum / max(1e-6, float(lum.mean()))
+  rel = 1 + (rel - 1) * T.get('relief', 0.5)   # a pale bark shows its relief much less than a dark one
+  tgt = (np.array(T['srgb'], np.float32) / 255.0); tgt = np.where(tgt <= 0.04045, tgt / 12.92, ((tgt + 0.055) / 1.055) ** 2.4)
+  out = rel[..., None] * tgt[None, None, :]
+  rng = np.random.default_rng(3); n = int(T.get('lenticels', 0) * w * h / 65536.0)
+  for _ in range(n):   # dark horizontal dashes, 2-12% of the tile wide, a few px tall, soft edges
+    cx, cy = rng.integers(0, w), rng.integers(0, h); hw = int(rng.uniform(0.02, 0.12) * w / 2); hh = max(1, int(rng.uniform(0.002, 0.006) * h))
+    xs = (np.arange(cx - hw, cx + hw) % w); ys = (np.arange(cy - hh, cy + hh) % h)
+    fx = 1 - np.abs(np.linspace(-1, 1, len(xs))) ** 2; dark = rng.uniform(0.12, 0.3)
+    out[np.ix_(ys, xs)] *= (1 - (1 - dark) * fx)[None, :, None]
+  out = np.clip(out, 0, 1); sr = np.where(out <= 0.0031308, out * 12.92, 1.055 * out ** (1 / 2.4) - 0.055)
+  px[..., :3] = sr; ni = bpy.data.images.new(im.name + '_tint', w, h); ni.pixels.foreach_set(px.ravel())
+  ni.filepath_raw = '/tmp/%s_bark_tint.png' % ID; ni.file_format = 'PNG'; ni.save(); t.image = ni; ni.pack()
+  print('BARK_TINT', json.dumps({'srgb': T['srgb'], 'lenticels': n, 'mean_lin': round(float((out @ np.array([0.2126, 0.7152, 0.0722])).mean()), 3)}))
+_bm = pbr('bark_' + G['bark'], G['bark'])
+if G.get('bark_tint'): bark_tint(_bm, G['bark_tint'])
+bark.data.materials.append(_bm)
 # ---- leaf sprig cards
 bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); L = G.get('sprig_m', 0.3); ctr = np.array([0, 0, cb + rz]); cells = G.get('atlas_cells', 2)
 per = G.get('sprigs_per_node', 1.0); tri_l = 0
