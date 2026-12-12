@@ -1,0 +1,36 @@
+# Era I buildings walk-through tests (tools/pipes/buildings/tests): walls stop a walker, doors open first.
+# CPU only, no downloads beyond Blender's Python module.
+name: era I buildings walk-through
+on:
+  push:
+    branches: ['duet/**', 'claude/**']
+    paths: ['tools/pipes/buildings/**', 'tools/pipes/qa/usable.py', 'tools/pipes/qa/low_spec.py', '.github/workflows/era1-buildings.yml']
+  pull_request:
+    paths: ['tools/pipes/buildings/**', 'tools/pipes/qa/usable.py', 'tools/pipes/qa/low_spec.py', '.github/workflows/era1-buildings.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  walk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Blender's shared libraries
+        run: sudo apt-get update -q && sudo apt-get install -y -q libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1
+      - name: Blender as a Python module
+        run: python -m pip install -q bpy==5.3.1 numpy
+      - name: Walk-through tests
+        env:
+          TEST_OUT: ${{ runner.temp }}/era1_walk
+        run: python -m unittest discover -s tools/pipes/buildings/tests -v
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: era1-walk-reports
+          path: ${{ runner.temp }}/era1_walk/*.json
+          if-no-files-found: ignore
