@@ -30,6 +30,7 @@ A = sys.argv[sys.argv.index('--') + 1:]
 BODY, CAT, IID, OUT = A[:4]; MOTION = A[4] if len(A) > 4 else None
 os.makedirs(OUT, exist_ok=True)
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path: sys.path.insert(0, HERE)   # footwear.py
 cat = json.load(open(CAT)); R = next(x for x in cat['items'] if x['id'] == IID)
 MATS = cat.get('materials', {})
 TEX = os.environ.get('WEAR_TEX', '/tmp/wear_tex'); os.makedirs(TEX, exist_ok=True)
@@ -151,14 +152,17 @@ def shell(spec):
   """region of the envelope pushed out by ease: bones (owner sets) + cuts"""
   # cut from the SKINNED proxy: every garment point carries exactly the weights of the skin point it lies over, so under
   # skinning it stays ease-outside the moving skin and can only poke where the skin itself folds (armpit, crotch)
-  if spec.get('hull'): src = hull_source(spec)
+  DESIGNED = spec.get('last') == 'designed'
+  if DESIGNED:   # designed footwear (footwear.py): a shoe last drawn to a recipe over the measured foot, collar cut on its curve
+    import footwear; footwear.G = globals(); src = footwear.last_source(spec, R)
+  elif spec.get('hull'): src = hull_source(spec)
   else: src = PROXY
   me = src.data.copy(); g = bpy.data.objects.new(IID, me); sc.collection.objects.link(g)
   for vg in src.vertex_groups: g.vertex_groups.new(name=vg.name)
   bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
   pts = [v.co.copy() for v in bm.verts]; own = owners(pts); keep_b = set(spec['bones'])
   # half-space cuts first: each cut runs a clean plane through the mesh so hems are straight edge loops, not jagged
-  for c in spec.get('cuts', []):
+  for c in ([] if DESIGNED else spec.get('cuts', [])):   # designed shoes: the cuts only mark the cover region
     d = c['dir']; n = (bh(*d[1]) - bh(*d[0])).normalized() if isinstance(d[0], list) else Vector(d).normalized()
     o = bh(*c['at']) + Vector(c.get('shift', (0, 0, 0))) - n * c.get('offset', 0.0)
     if c.get('local'):   # only cut near the bone (a cuff plane must not slice the other arm or the legs)
@@ -954,12 +958,17 @@ def build_shell(R):
     dm = g.modifiers.new('dm', 'DECIMATE'); dm.ratio = tris / nt_; sel([g]); bpy.ops.object.modifier_apply(modifier='dm')
   uv_real_scale(g, MATS[R['material']].get('tex_m', 0.5))
   if M: lbs(g, M, inverse=True)
+  if R.get('shoe'): import footwear; footwear.features(g, R)
   g.data.materials.clear(); g.data.materials.append(material(R['material'])); mottle(g, MATS[R['material']].get('mottle', 0.25), MATS[R['material']].get('mottle_m', 0.25))
+  if R.get('shoe'): import footwear; footwear.panels(g, R)
   if os.environ.get('STAGE') in ('shell', 'push'): R['thickness'] = 0.0001
   sd = g.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = R.get('thickness', 0.003); sd.offset = 1.0; sd.use_rim = True
   sel([g]); bpy.ops.object.modifier_apply(modifier='sd'); bpy.ops.object.shade_smooth()
-  if R.get('sole'): add_sole(g, R['sole'])
+  if R.get('sole'):
+    if R.get('shoe'): import footwear; footwear.sole(g, R['sole'])
+    else: add_sole(g, R['sole'])
   if R.get('tie'): FURS.extend(add_tie(g, R['tie']))
+  if R.get('shoe'): import footwear; FURS.extend(footwear.trims(g, R))
   adopt(g); g['tw_soft'] = True; g['tw_thick'] = R.get('thickness', 0.003)
   FURS.extend(add_fur(g, R))
   return g
