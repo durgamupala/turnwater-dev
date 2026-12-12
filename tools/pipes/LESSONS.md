@@ -627,3 +627,13 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: glass bakes into a throwaway image and keeps its own colour; the target starts as a copy of the source atlas and
   bakes with use_clear=False. Never re-weather an already weathered glb (names gain _wx twice; seed is the old bake).
 - Gate: glb_audit (white/dark rules) on the weathered glb.
+
+## 12 Dec: owner gap sheet, small car "clearly CG" (blobby body, flat paint, black smears, toy wheels, bare dirt)
+- Blobby: one superellipse per loft station makes a pillow. Build a half profile instead: flat floor, sill radius, near-flat side with a slight bulge, a crisp shoulder crease at the belt, a straight tumbled-home greenhouse, a small roof-edge radius, a crowned roof. side_y/top_z must read the same profile (above the roof edge the side IS the edge, or glass widths collapse to 0).
+- A SOLIDIFY skin thicker than the tightest edge radius folds inside itself, and EXACT booleans then treat the inside as solid (doors cut as solid slabs that hit the floor and dash). Keep the skin under the smallest radius (14 mm here).
+- Flat paint: real car paint is a clear coat over a rougher (metallic) base. craft now bakes a coat map when the spec sets fit.clearcoat, giving KHR_materials_clearcoat in the glb (it survives lod.py).
+- Smears: the craft grime's crevice term dusts the door shut lines pale or dark. For modern vehicles use fit.grime about 0.1 plus the shared wear layer (spec "weather", common/weathering.py) at low settings.
+- Toy wheels: round torus tyres and jittered bar() spokes. Use tyre() (square shoulders, real sidewall height), tread grooves, straight machined sbar spokes, and a brake disc.
+- Box lamps and bumpers: lay them on the skin with skin_sheet (housing, then clear lens). Keep sheets on one face; wrapped round a corner they crumple.
+- Setting: the GROUND_PATCH fell back to dirt for unknown plate names. Use spec photo.env {GROUND_PATCH_TEX: asphalt_02 / worn_asphalt / cobblestone_01, FIELD_CONTACT: 0} and a street backplate (suburban_parking_area, urban_street_01, wide_street_01, cobblestone_parish_road).
+- Door tops must sit below the roof-edge radius. Above it they tore, and once below it, pillar seals are needed for the stop rule.
