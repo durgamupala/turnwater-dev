@@ -528,6 +528,12 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   - The cache is looked up under the new and old URL forms. Fetches use 500 px with no query string.
   - A REFS_MISSING line is printed whenever a subject ends up with too few photos.
 - Never judge a photo gate with an empty reference set: NO_REFS is not PASS.
+
+## glb_audit judged the sheen map's bare factor (12 Dec)
+- Problem: a cradle with one painted part failed "specularFactor 1.00 above the natural-sheen cap" although every part
+  on its sheen map is <= 0.5. Cause: glTF multiplies specularFactor by the specularTexture alpha; craft.py writes factor
+  1.0 + a per-part map, and the audit read the factor alone. Fix: qa/glb_audit.py judges factor x the map's p99 alpha
+  (8-bit tolerance 0.52). Gate: the same audit; all 10 Highward builds PASS.
 ## Grown tubes come as bound bundles; tall tubes float on their stuff (minds, 12 Dec)
 - Problem: the engine built bone vessels 100 mm across with 3 mm walls and a 378 mm reed (Duet day-90 audit). After the engine's fix (agole PR 50), one grown tube can't hold enough, so the engine asks for `count` tubes side by side. The converter built only one of them, and the float check counted the 2 m reeds as sealed upright hulls (37 kg, claim 6).
 - Fix: from_engine builds `count` tubes hex-packed, each lashed to a touching neighbour, with the engine's mass shared out. physics_gate floats a tube on its envelope only when it is squat (h <= 2 x width). A tall tube tips, floods at its open end, and floats on its stuff alone.

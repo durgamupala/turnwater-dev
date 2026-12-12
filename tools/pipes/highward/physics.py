@@ -26,7 +26,7 @@ if os.environ.get('ENGINES') and os.path.isdir(os.environ['ENGINES']):
 bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.faces.ensure_lookup_table()
 glass_idx = {i for i, m_ in enumerate(L0.data.materials) if m_ and ('glass' in m_.name.lower() or (m_.node_tree and any(n_.type == 'BSDF_PRINCIPLED' and n_.inputs['Transmission Weight'].default_value > 0.5 for n_ in m_.node_tree.nodes)))}
 env_v = []   # closed envelopes (lift hull, plaza keel): the volume actually drawn, for the lift-mineral rule
-seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
+comps = []; seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
 RHO_GR = F.get('ground_density', 0)   # parts standing on the ground taller than 0.5 m (cast-stone landings, plinths): solid, their own density
 SHELL = F.get('shell_kg_m2', 0.0); RHO_P = F.get('density', 2700); RHO_G = 2500.0
 for f0 in bm.faces:
@@ -44,7 +44,7 @@ for f0 in bm.faces:
   for f in comp:
     vs_ = [v.co for v in f.verts]
     for t in range(1, len(vs_) - 1): v6 += (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o))
-  vol_ = abs(v6) / 6; area_ = sum(f.calc_area() for f in comp)
+  vol_ = abs(v6) / 6; area_ = sum(f.calc_area() for f in comp); kg0_ = sum(kg.values())
   if sum(1 for f in comp if f.material_index in glass_idx) > len(comp) / 2:
     kg['glass'] += vol_ * RHO_G if closed else area_ / 2 * F.get('glass_t', 0.012) * RHO_G; parts_n['glass'] += 1; glass_area += area_ / 2
   elif SHELL and area_ > 4.0 and (not closed or vol_ / max(area_, 1e-6) < F.get('skin_ratio', 0.05) or vol_ > F.get('envelope_min_m3', 1e9)):   # envelopes (a lift hull) weigh by skin area too   # thin big skin: weigh by area (panels + frames)
@@ -54,6 +54,7 @@ for f0 in bm.faces:
     kg['ground'] += vol_ * RHO_GR; parts_n['ground'] += 1
   elif closed: kg['parts'] += vol_ * RHO_P * F.get('solid_share', 1.0); parts_n['parts'] += 1   # solid_share: hollow sections/extrusions/honeycomb modelled solid
   else: parts_n['open'] += 1
+  comps.append((min(v.co.z for f in comp for v in f.verts), sum(kg.values()) - kg0_))   # (lowest point, kg): which body a part belongs to
 bm.free()
 extra = sum(x['kg'] for x in F.get('extra_kg', []))
 mass = sum(kg.values()) + extra
@@ -210,6 +211,27 @@ elif form == 'mooringmast':
                'leg': {'d_m': d_, 't_m': t_, 'axial_kN': round(N_ / 1000, 1), 'stress_MPa': round(sig / 1e6, 1), 'buckling_margin': round(bf, 1)},
                'head_sway_mm': round(sway * 1000, 1), 'sway_limit_mm': round(zp / 200 * 1000, 1), 'overturning_safety': round(ot, 2),
                'platform_rail_m': round(rail_h, 3), 'rung_gaps_m': rung})
+elif form == 'liftcell':
+  # ---- one vacuum cell in its ground cradle. Lift mineral: lift = ISA air density x the cell volume as DRAWN (the closed
+  # envelope); the cell is every part from the cradle top up (skin by area at the mineral's areal mass + valve, plate),
+  # the cradle every part below. The cell must float (lift >= cell + 5 %); the parked spare must not: cradle + straps
+  # hold its net pull down 1.5 times over. Wall vs air pressure: a vacuum cell carries the full outside pressure
+  # (needs_research: no known material does at this areal mass), recorded with the numbers.
+  alt = F.get('altitude_m', 2000); rho_a = isa_rho(alt); sc_ = size[2] / F['bbox_m'][2]
+  R_, h_ = F['cell_r'] * sc_, F['cell_h'] * sc_; zc_ = F.get('cradle_h', 0.155) * sc_
+  V_r = 3 * math.sqrt(3) / 2 * R_ * R_ * h_ * 0.995   # hexagonal prism, less the softened edges
+  V_ = drawn_volume(V_r, 'cell', max(env_v) if env_v else 0.0)
+  cell_kg = sum(k_ for z_, k_ in comps if z_ >= lo.z + zc_ - 0.01); cradle_kg = sum(k_ for z_, k_ in comps if z_ < lo.z + zc_ - 0.01) + extra
+  lift = hw_rules.vacuum_lift_kg(rho_a, V_, 1.0); net = lift - cell_kg
+  if cell_kg <= 0: issues.append('no cell found above the cradle')
+  if net < 0.05 * cell_kg: issues.append('cell lifts %.2f kg at %d m but weighs %.2f kg: under 5 %% spare, it would not float' % (lift, alt, cell_kg))
+  # parked at ground level the cell pulls harder (denser air): the cradle is judged there
+  pull0 = hw_rules.vacuum_lift_kg(isa_rho(0), V_, 1.0) - cell_kg
+  if cradle_kg < 1.5 * max(pull0, 0): issues.append('cradle %.1f kg holds a %.1f kg net pull at sea level with less than 1.5 x margin: the spare would drift off' % (cradle_kg, pull0))
+  p_out = 101325.0 * (1 - 2.25577e-5 * alt) ** 5.25588
+  func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'cell_volume_m3': round(V_, 3), 'cell_volume_reckoned_m3': round(V_r, 3),
+               'lift_kg': round(lift, 2), 'cell_kg': round(cell_kg, 2), 'net_lift_kg': round(net, 2), 'cradle_kg': round(cradle_kg, 1), 'pull_at_sea_level_kg': round(pull0, 2),
+               'wall_pressure_kPa': round(p_out / 1000, 1), 'lift_mineral': 'Veyra lift mineral vacuum cell (real_basis needs_research: wall holds %.0f kPa at %.2f kg/m2)' % (p_out / 1000, F.get('shell_kg_m2', 0))})
 elif form == 'skyplaza':
   # ---- pocket plaza: the keel's vacuum cells must carry the deck, its fittings and a crowd. Keel = paraboloid
   # r(z) = Rk sqrt(z/D): volume pi Rk^2 D / 2 (scaled to the built size).
