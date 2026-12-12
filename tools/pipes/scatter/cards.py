@@ -104,8 +104,13 @@ for m in leaves.data.materials:
   nt = m.node_tree; bs = nt.nodes['Principled BSDF']; out = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]
   em = nt.nodes.new('ShaderNodeEmission'); tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx_ = nt.nodes.new('ShaderNodeMixShader')
   bc = bs.inputs['Base Color']
-  if bc.is_linked: nt.links.new(bc.links[0].from_socket, em.inputs['Color'])
-  else: em.inputs['Color'].default_value = bc.default_value
+  # albedo x ambient occlusion: one flat card stands for a deep cluster whose inner leaves sit in each other's shade.
+  # Pure albedo made every crown read pale and flat (jacaranda, scots pine, 12 Dec)
+  ao = nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = max(0.05, 0.02 * float(mx[2] - mn[2])); ao.samples = 8
+  mlt = nt.nodes.new('ShaderNodeMix'); mlt.data_type = 'RGBA'; mlt.blend_type = 'MULTIPLY'; mlt.inputs[0].default_value = float(os.environ.get('CARDS_AO', '0.5'))   # full AO turned pine needle cards black
+  if bc.is_linked: nt.links.new(bc.links[0].from_socket, mlt.inputs[6])
+  else: mlt.inputs[6].default_value = bc.default_value
+  nt.links.new(ao.outputs['AO'], mlt.inputs[7]); nt.links.new(mlt.outputs[2], em.inputs['Color'])
   al = bs.inputs['Alpha']
   if al.is_linked: nt.links.new(al.links[0].from_socket, mx_.inputs['Fac'])
   nt.links.new(tr.outputs[0], mx_.inputs[1]); nt.links.new(em.outputs[0], mx_.inputs[2]); nt.links.new(mx_.outputs[0], out.inputs['Surface'])
@@ -139,8 +144,38 @@ def cards(parts, tag):
     quads.append((ctr, ax_u, ax_v, nrm, half, sc.render.filepath))
   return quads
 
+# ---- bark: keep the big wood, drop the twigs (12 Dec, jacaranda). One global collapse ratio cannot shrink thousands of
+# tiny twig pieces (each keeps a few faces), so it took the budget out of the trunk instead: 230k trunk triangles came
+# out as 30 and the 19 m tree floated on nothing. Rank loose wood pieces by surface area, keep the largest until they
+# hold ~4x the budget (twigs inside the crown are covered by the leaf cards), then collapse what is left.
+def bark_parts(o):
+  me = o.data; nv = len(me.vertices); co = np.zeros(nv * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+  w = np.unique(np.round(co / 2e-4).astype(np.int64), axis=0, return_inverse=True)[1].ravel()   # weld UV-seam splits
+  ed = np.zeros(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', ed); ed = w[ed.reshape(-1, 2)]
+  lab = np.arange(int(w.max()) + 1)
+  while True:
+    m = np.minimum(lab[ed[:, 0]], lab[ed[:, 1]]); old = lab.copy()
+    np.minimum.at(lab, ed[:, 0], m); np.minimum.at(lab, ed[:, 1], m); lab = lab[lab]
+    if (lab == old).all(): break
+  vp = lab[w]; ls = np.zeros(len(me.polygons), np.int32); me.polygons.foreach_get('loop_start', ls)
+  lv = np.zeros(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', lv); fp = vp[lv[ls]]
+  ar = np.zeros(len(me.polygons), np.float32); me.polygons.foreach_get('area', ar)
+  lt = np.zeros(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', lt)
+  return fp, ar, lt - 2, co
+BP_FACE, BP_AREA, BP_TRIS, BP_CO = bark_parts(bark)
+_u, _inv = np.unique(BP_FACE, return_inverse=True); P_AREA = np.bincount(_inv, BP_AREA); P_TRIS = np.bincount(_inv, BP_TRIS)
+P_ORDER = np.argsort(-P_AREA); print('BARK_PARTS', len(_u), 'largest area m2', [round(float(x), 2) for x in P_AREA[P_ORDER[:3]]], flush=True)
+def keep_mask(want_tris):
+  cum = np.cumsum(P_TRIS[P_ORDER]); n = int(np.searchsorted(cum, 4 * want_tris)) + 1
+  keep = np.zeros(len(P_AREA), bool); keep[P_ORDER[:max(1, n)]] = True; return keep[_inv]
 def decimated_bark(ratio, nm):
   o = bark.copy(); o.data = bark.data.copy(); sc.collection.objects.link(o); o.name = nm
+  want = ratio * nb
+  if ratio < 1 and BP_TRIS.sum() > 4 * want:
+    km = keep_mask(want); bm_ = bmesh.new(); bm_.from_mesh(o.data); bm_.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm_, geom=[bm_.faces[i] for i in np.where(~km)[0]], context='FACES'); bm_.to_mesh(o.data); bm_.free(); o.data.update()
+    nk = sum(len(p.vertices) - 2 for p in o.data.polygons); ratio = want / max(1, nk)
+    print('BARK_KEEP', nm, 'parts', int(km.sum() and len(np.unique(_inv[km]))), 'tris', nk, 'area kept %.2f' % (BP_AREA[km].sum() / max(1e-9, BP_AREA.sum())), flush=True)
   if ratio < 1:
     d = o.modifiers.new('d', 'DECIMATE'); d.ratio = max(0.0005, ratio); d.use_collapse_triangulate = True
     bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
@@ -165,6 +200,18 @@ for i, q in enumerate(allq):
   if m.any(): rgb[~m] = rgb[m].mean(0)
   im = Image.fromarray(np.concatenate([rgb, a[..., 3:4]], -1).astype(np.uint8))
   atlas.paste(im, ((i % g) * T, (i // g) * T))
+# leaf albedo to measured range: green leaves reflect ~4-12% of visible light (linear luminance; field spectra, and
+# Poly Haven leaf scans 0.05-0.10). A card brighter than that reads as a pale plastic crown under game light.
+LEAF_MAX = float(os.environ.get('LEAF_ALBEDO_MAX', '0.11'))
+_a = np.asarray(atlas).astype(np.float32) / 255; _m = _a[..., 3] > 0.5
+_lin = _a[..., :3] ** 2.2; _lum = float((_lin[_m] @ np.array([0.2126, 0.7152, 0.0722])).mean()) if _m.any() else 0.0
+ALB = {'luma_before': round(_lum, 4)}
+if _lum > LEAF_MAX:
+  _lin = _lin * (0.9 * LEAF_MAX / _lum); _a[..., :3] = np.clip(_lin, 0, 1) ** (1 / 2.2)
+  atlas = Image.fromarray((_a * 255 + 0.5).astype(np.uint8), 'RGBA')
+  _lum = float((_lin[_m] @ np.array([0.2126, 0.7152, 0.0722])).mean())
+ALB['luma'] = round(_lum, 4); ALB['verdict'] = 'PASS' if 0.02 <= _lum <= LEAF_MAX + 1e-3 else 'FAIL'
+print('CARDS_ALBEDO', json.dumps(ALB), flush=True)
 atlas_p = tmp + '/atlas.png'; atlas.save(atlas_p)
 cover = float((np.asarray(atlas)[..., 3] > 128).mean())
 
@@ -191,6 +238,18 @@ def card_obj(qs, base, nm):
   return o
 
 b0 = decimated_bark(TRIS * 0.7 / max(1, nb), NAME + '_bark0'); b1 = decimated_bark(TRIS * 0.15 / max(1, nb), NAME + '_bark1')
+# trunk gate: the wood near the ground (5-12% of the height) must survive reduction at its real girth
+def band_r(P):
+  z = P[:, 2]; H_ = float(mx[2] - mn[2]); B = P[(z > 0.05 * H_) & (z < 0.12 * H_)]
+  if len(B) < 8: return 0.0
+  return float(np.percentile(np.linalg.norm(B[:, :2] - np.median(B[:, :2], 0), axis=1), 90))
+def obj_co(o):
+  c = np.zeros(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', c); return c.reshape(-1, 3)
+r_src = band_r(BP_CO); TRUNK = {'r_src_m': round(r_src, 3)}
+for o_, k_ in ((b0, 'LOD0'), (b1, 'LOD1')):
+  r_ = band_r(obj_co(o_)); TRUNK[k_] = round(r_, 3)
+TRUNK['verdict'] = 'PASS' if r_src == 0 or min(TRUNK['LOD0'], TRUNK['LOD1']) >= 0.6 * r_src else 'FAIL'
+print('CARDS_TRUNK', json.dumps(TRUNK), flush=True)
 c0 = card_obj(q0, 0, NAME + '_cards0'); c1 = card_obj(q1, len(q0), NAME + '_cards1')
 def join(objs, nm):
   for o in sc.objects: o.select_set(o in objs)
@@ -205,5 +264,7 @@ bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_format='GLB')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(OUT))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 dims = [round(float(x), 2) for x in (mx - mn)]
 if n0 > TRIS * 2: print('BUDGET_FAIL', NAME, n0, 'want', TRIS)
-print('CARDS', json.dumps({'id': NAME, 'leaf_faces': nl, 'bark_tris': nb, 'lod_tris': [n0, n1], 'cards': [len(q0), len(q1)], 'atlas_cover': round(cover, 3)}))
+print('CARDS', json.dumps({'id': NAME, 'leaf_faces': nl, 'bark_tris': nb, 'lod_tris': [n0, n1], 'cards': [len(q0), len(q1)], 'atlas_cover': round(cover, 3), 'trunk': TRUNK, 'albedo': ALB}))
 print('PREP', NAME, 'variants', 1, 'sizes', [dims])
+json.dump({'trunk': TRUNK, 'albedo': ALB}, open(OUT + '.gate.json', 'w'))   # nature/plant.py turns FAILs into build issues
+if TRUNK['verdict'] == 'FAIL' or ALB['verdict'] == 'FAIL': print('CARDS_GATE FAIL', NAME, TRUNK, ALB)

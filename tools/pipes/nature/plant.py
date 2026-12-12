@@ -108,6 +108,10 @@ for i in li0:
   issues += pc.cutout(px, m.name)
   notes.setdefault('leaf_opaque_share', {})[m.name] = round(float((px > 0.95).mean()), 3) if len(px) else None
 issues += pc.foliage(len(lf0), S.get('kind'))
+if os.path.exists(BASE + '.gate.json'):   # scatter/cards.py gates: trunk girth kept through reduction, leaf card albedo
+  _cg = json.load(open(BASE + '.gate.json')); notes['cards_gate'] = _cg
+  if _cg['trunk'].get('verdict') == 'FAIL': issues.append('trunk lost in reduction: girth %s m (scan %s m)' % (_cg['trunk'].get('LOD0'), _cg['trunk'].get('r_src_m')))
+  if _cg['albedo'].get('verdict') == 'FAIL': issues.append('leaf card albedo %.3f outside real leaves (0.02-0.11)' % _cg['albedo'].get('luma', -1))
 notes['leaf_faces_lod0'] = len(lf0); notes['height_m'] = round(H, 3); notes['scale_applied'] = round(k, 3)
 
 # ---- trunk: section near the ground from bark (non-leaf) verts
