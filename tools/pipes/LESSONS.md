@@ -618,6 +618,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: tools/pipes/common/weathering.py bakes a wear layer into each LOD0's colour texture (presets stone/clay/wood/wood_wet/metal/paint/plaster/leather; key=value overrides; lichen_up<1 keeps used tops bare). Tiled scan UVs get their own 'wx' layout, and LOD1/2 inherit it by data transfer. props run.sh applies props.json "weather".
 - Gate: none yet. Next: a cleanliness check in photo_ref (colour-variance and crevice-contrast ratio vs the real refs).
 - (household room lab hhlab3x, 12 Dec) Indoor scene knobs barely move realness: best WARM 0.06 + 50 mm lens moved 3 real Poly Haven controls by only +0.2 z (-6.25 -> -6.02); meter, cream walls, fill within 0.1. Real scans themselves sit at -4.2..-8.8 in a room, so the fixed no-control bar (-4) fails real things. Rule for every indoor/interior pipeline (household, devices, buildings): give each item a real-scan control of its kind and judge at control - 0.5; don't tune the room to chase the bar.
+## Weathering bakes judged as black by the material audit (minds, 12 Dec)
+- Problem: common/weathering.py bakes into its own UV layer ('wx', TEXCOORD_1). glb_audit's uv_masks always used TEXCOORD_0, so the empty atlas space around a thin rod's strip counted as 'near black' (58%, FAIL), although the render was right.
+- Fix: uv_masks reads the UV set the base-colour texture names (texCoord). minds/build.py now weathers every part over 3 cm by its stuff: wood, stone, clay, metal, leather. Sun-greying and lichen go only on things left out, soot only on builds that hold a fire. WEATHER=0 skips it; on CPU it costs about 5 min per 15 parts.
 
 ## Weathering bake turned textures white / moving parts black (12 Dec, Highward)
 - Problem: common/weathering.py made the tram and dock colour near-white (glb_audit "100% texels brighter"), and every
