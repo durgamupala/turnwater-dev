@@ -5,13 +5,13 @@
 # silently replaces this one (recipes_tools._wood took over _wood here once).
 
 def _e1_flint(name='flint'):
-  return mat_once(name, lambda: scan_mat(name + ' knapped', 'rock_boulder_dry', '1k', rough_min=0.38, sat=0.45, target=(0.30, 0.27, 0.235), spec=0.4))   # fresh flint: waxy grey-brown
+  return mat_once(name, lambda: scan_mat(name + ' knapped', 'rock_boulder_dry', '1k', rough_min=0.38, sat=0.45, target=(0.30, 0.27, 0.235), spec=0.18))   # fresh flint: waxy grey-brown (spec 0.4 exported as factor 0.8: wet film, glb_audit)
 def _e1_bark(): return mat_once('twigbark', lambda: flat_mat('thin branch bark', (0.10, 0.08, 0.06), rough=0.8, spec=0.25))   # trunk bark scans at real tile size read as stripes on a 2 cm branch
 def _e1_wood(): return mat_once('shaftwood', lambda: scan_mat('stripped ash wood', 'ash_veneer', '1k', rough_min=0.55, sat=0.75, tint=(0.86, 0.80, 0.70), spec=0.25))
 def _e1_sinew(): return mat_once('sinew', lambda: flat_mat('dried sinew binding', (0.20, 0.13, 0.06), rough=0.45, spec=0.4))
 def _e1_pitch(): return mat_once('pitch', lambda: flat_mat('birch tar pitch', (0.018, 0.015, 0.012), rough=0.35, spec=0.45))
 def _e1_char(): return mat_once('char', lambda: flat_mat('charred wood', (0.025, 0.02, 0.018), rough=0.8, spec=0.2))
-def _e1_bone(): return mat_once('bone', lambda: flat_mat('polished bone', (0.62, 0.56, 0.44), rough=0.5, spec=0.35))
+def _e1_bone(): return mat_once('bone', lambda: flat_mat('polished bone', (0.62, 0.56, 0.44), rough=0.5, spec=0.2))
 
 def shaft(name, L, r0, r1, mat, z=None, bend=0.01, seg=16, tip=None, x0=0.0, parent=None):
   """a wooden shaft along +x: radius r0 at x0 to r1 at x0+L, a gentle natural bend, lying with its underside on z=0.

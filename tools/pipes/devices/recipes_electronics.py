@@ -40,7 +40,7 @@ def c_cable(nm, name, pts, r, mat, fits, ends=(), **kw):
   return n
 def plastic(name, rgb, rough=0.5, spec=0.4): return mat_once(name, lambda: flat_mat(name + ' plastic', rgb, rough=rough, spec=spec))
 def alu(name, rgb=(0.62, 0.63, 0.65), rough=0.35): return mat_once(name, lambda: flat_mat(name + ' anodised aluminium metal', rgb, rough=rough, metal=1.0, spec=0.5))
-def dark_glass(): return mat_once('dglass', lambda: flat_mat('black glass', (0.006, 0.006, 0.007), rough=0.05, spec=0.5))
+def dark_glass(): return mat_once('dglass', lambda: flat_mat('black glass', (0.012, 0.012, 0.013), rough=0.05, spec=0.5))
 def rot_node(name, loc, use, axis, **kw):
   d = {'use': use, 'joint': 'rotate', 'axis': axis}; d.update(kw); return node(name, loc, d)
 
@@ -159,10 +159,10 @@ def smartphone():
   for nm, sx, y0, ln in (('power', 1, 0.022, 0.018), ('vol_up', -1, 0.030, 0.011), ('vol_down', -1, 0.015, 0.011)):
     b_ = node('key_' + nm, (sx * (W_ / 2 + 0.0001), y0, hz + H_ / 2), {'use': 'press', 'joint': 'slide', 'axis': [-sx, 0, 0], 'travel_m': 0.0004})
     mesh_obj(b_.name + '_cap', bm_box(0.0012, ln, 0.0032, (sx * 0.0004, 0, 0), bevel=0.0005), frame, parent=b_)
-  parts.append(mesh_obj(ID + '_port', bm_box(0.0090, 0.0010, 0.0032, (0, -L_ / 2 + 0.0002, hz + H_ / 2), bevel=0.0012), plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  parts.append(mesh_obj(ID + '_port', bm_box(0.0090, 0.0010, 0.0032, (0, -L_ / 2 + 0.0002, hz + H_ / 2), bevel=0.0012), plastic('port', (0.02, 0.02, 0.02), 0.6)))
   hb = bmesh.new()
   for k in range(6): bm_merge(hb, bm_box(0.0011, 0.0010, 0.0011, (0.013 + k * 0.0022, -L_ / 2 + 0.0002, hz + H_ / 2), bevel=0.0003))
-  parts.append(mesh_obj(ID + '_speaker', hb, plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  parts.append(mesh_obj(ID + '_speaker', hb, plastic('port', (0.02, 0.02, 0.02), 0.6)))
   finish_static(parts); info['parts'] += ['frame', 'front', 'screen', 'back', 'cameras', 'keys', 'port', 'speaker']
   empty(ID + '_light_screen', (0, 0, zt + 0.01), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 4, 'kelvin': 6500, 'emitter': ID + '_screen', 'screen': True, 'aspect': '19.5:9', 'emit_strength': 1.2})
   use_point('switch', (W_ / 2 + 0.0012, 0.022, hz + H_ / 2), 'switch', target=ID + '_light_screen', press=ID + '_key_power')
@@ -183,7 +183,7 @@ def smartphone():
   for sx in (-1, 1):
     pb = bm_tube([Vector((sx * 0.0095, -0.017, 0.012)), Vector((sx * 0.0095, -0.036, 0.012))], 0.002, 12)
     mesh_obj(n.name + '_pin%d' % (sx + 1), pb, mat_once('pinm', lambda: flat_mat('nickel pins metal', (0.6, 0.6, 0.6), rough=0.3, metal=1.0)), parent=n)
-  mesh_obj(n.name + '_socket', bm_box(0.009, 0.0008, 0.0032, (0, 0.0172, 0.014), bevel=0.0012), plastic('port', (0.01, 0.01, 0.01), 0.6), parent=n)
+  mesh_obj(n.name + '_socket', bm_box(0.009, 0.0008, 0.0032, (0, 0.0172, 0.014), bevel=0.0012), plastic('port', (0.02, 0.02, 0.02), 0.6), parent=n)
   # cable: from the charger's socket, looping on the table, into the phone's port
   M = Matrix.Translation((0.075, -0.115, 0)) @ Matrix.Rotation(0.3, 4, 'Z'); s0 = M @ Vector((0, 0.030, 0.014))
   r_ = 0.0018; pts = [s0, M @ Vector((0, 0.05, 0.006)), M @ Vector((0.0, 0.07, r_)), (0.06, -0.03, r_), (0.04, -0.105, r_), (0.0, -0.11, r_), (0, -L_ / 2 - 0.022, r_ + 0.001), (0, -L_ / 2 - 0.012, pz)]
@@ -225,8 +225,8 @@ def laptop():
     g = bmesh.new()
     for i in range(6):
       for j in range(14): bm_merge(g, bm_box(0.0009, 0.0009, 0.0002, (sx * (KW / 2 + 0.006 + i * 0.0018), ky0 + 0.006 + j * 0.0068, zt)))
-    parts.append(mesh_obj(ID + '_speaker%d' % (sx + 1), g, plastic('port', (0.01, 0.01, 0.01), 0.6)))
-  parts.append(mesh_obj(ID + '_port', bm_box(0.0012, 0.0090, 0.0032, (-W_ / 2 + 0.0002, 0.03, 0.0015 + H_ / 2), bevel=0.0012), plastic('port', (0.01, 0.01, 0.01), 0.6)))
+    parts.append(mesh_obj(ID + '_speaker%d' % (sx + 1), g, plastic('port', (0.02, 0.02, 0.02), 0.6)))
+  parts.append(mesh_obj(ID + '_port', bm_box(0.0012, 0.0090, 0.0032, (-W_ / 2 + 0.0002, 0.03, 0.0015 + H_ / 2), bevel=0.0012), plastic('port', (0.02, 0.02, 0.02), 0.6)))
   # lid on its hinge (built closed over the base, opened 110 deg about x at the back edge)
   # hinge axis through the lid's mid-plane, 4.5 mm up: the closed display clears the keys and no corner dips into the base
   hy = D_ / 2 - 0.006; lz = 0.0045; lid = node('lid', (0, hy, zt + lz), {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed': 0, 'open_deg': -112, 'state': 'open'})
@@ -235,7 +235,7 @@ def laptop():
   sw, sl = 0.296, 0.185; scy = -ld / 2 + 0.002 + 0.004
   sb = bm_loft([rrect_ring(0, scy, sw, sl, 0.002, -0.00312, 6), rrect_ring(0, scy, sw, sl, 0.002, -0.00314, 6)])
   so = mesh_obj(lid.name + '_display', sb, screen_mat('laptop display', 'laptop_screen'), uv=False, parent=lid); map_uv(so, -sw / 2, sw / 2, scy + sl / 2, scy - sl / 2)
-  cam_ = bm_lathe([(0, 0), (0.0012, 0), (0.0012, 0.0001), (0, 0.0001)], 16); bmesh.ops.translate(cam_, verts=cam_.verts, vec=(0, -ld + 0.002 + 0.005, -0.0033)); mesh_obj(lid.name + '_webcam', cam_, plastic('port', (0.01, 0.01, 0.01), 0.6), parent=lid)
+  cam_ = bm_lathe([(0, 0), (0.0012, 0), (0.0012, 0.0001), (0, 0.0001)], 16); bmesh.ops.translate(cam_, verts=cam_.verts, vec=(0, -ld + 0.002 + 0.005, -0.0033)); mesh_obj(lid.name + '_webcam', cam_, plastic('port', (0.02, 0.02, 0.02), 0.6), parent=lid)
   lid.rotation_euler = (math.radians(-112), 0, 0)
   finish_static(parts); info['parts'] += ['base', 'keys', 'touchpad', 'lid', 'display', 'webcam', 'speakers']
   empty(ID + '_light_screen', (0, hy + 0.0, zt + 0.12), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 60, 'kelvin': 6500, 'emitter': ID + '_lid_display', 'screen': True, 'aspect': '16:10', 'emit_strength': 1.2})
@@ -299,11 +299,11 @@ def game_console():
   lt = mat_once('conlight', lambda: flat_mat('console light line', (0.75, 0.82, 0.95), rough=0.3, emit=((0.75, 0.82, 0.95), 3.0)))
   parts.append(mesh_obj(ID + '_lightline', bm_box(0.20, 0.0012, 0.0025, (0, -D_ / 2 - 0.0002, 0.004 + H_ * 0.62)), lt))
   parts.append(mesh_obj(ID + '_powerkey', bm_box(0.014, 0.0012, 0.006, (0.122, -D_ / 2 - 0.0004, 0.004 + H_ * 0.62), bevel=0.001), plastic('ckey', (0.06, 0.06, 0.065), 0.35)))
-  for k in range(2): parts.append(mesh_obj(ID + '_usb%d' % k, bm_box(0.0090, 0.0010, 0.0032, (-0.122 + k * 0.016, -D_ / 2 - 0.0002, 0.004 + H_ * 0.40), bevel=0.0012), plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  for k in range(2): parts.append(mesh_obj(ID + '_usb%d' % k, bm_box(0.0090, 0.0010, 0.0032, (-0.122 + k * 0.016, -D_ / 2 - 0.0002, 0.004 + H_ * 0.40), bevel=0.0012), plastic('port', (0.02, 0.02, 0.02), 0.6)))
   vb = bmesh.new()
   for k in range(30): bm_merge(vb, bm_box(0.0035, 0.0012, 0.030, (-0.10 + k * 0.007, D_ / 2 + 0.0002, 0.004 + H_ / 2), bevel=0.0008))
-  parts.append(mesh_obj(ID + '_vents', vb, plastic('port', (0.01, 0.01, 0.01), 0.6)))
-  for k, (x, nm) in enumerate(((0.10, 'video'), (0.125, 'mains'))): parts.append(mesh_obj(ID + '_rear_' + nm, bm_box(0.014, 0.0010, 0.007, (x, D_ / 2 + 0.0002, 0.004 + H_ * 0.35), bevel=0.001), plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  parts.append(mesh_obj(ID + '_vents', vb, plastic('port', (0.02, 0.02, 0.02), 0.6)))
+  for k, (x, nm) in enumerate(((0.10, 'video'), (0.125, 'mains'))): parts.append(mesh_obj(ID + '_rear_' + nm, bm_box(0.014, 0.0010, 0.007, (x, D_ / 2 + 0.0002, 0.004 + H_ * 0.35), bevel=0.001), plastic('port', (0.02, 0.02, 0.02), 0.6)))
   finish_static(parts); info['parts'] += ['body', 'top', 'lightline', 'ports', 'vents']
   empty(ID + '_light_line', (0, -D_ / 2 - 0.01, 0.04), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 3, 'kelvin': 7000, 'emitter': ID + '_lightline', 'emit_strength': 3.0})
   use_point('switch', (0.122, -D_ / 2 - 0.002, 0.004 + H_ * 0.62), 'switch', target=ID + '_light_line', press='touch key')
@@ -325,7 +325,7 @@ def desk_telephone():
   # 1950s-style desk set, original shape: 230 x 200 x 120 mm phenolic body with a sloped face, rotary finger wheel
   # (ten holes, number ring, finger stop, centre card), handset lying in a two-fork cradle (hook switch under it),
   # coiled handset cord, line cord to a wall plug. Rings (bell inside).
-  blk = flat_mat('phenolic body', (0.018, 0.018, 0.02), rough=0.22, spec=0.5); chrome = flat_mat('finger stop chrome metal', (0.8, 0.8, 0.8), rough=0.15, metal=1.0)
+  blk = flat_mat('phenolic body', (0.02, 0.02, 0.022), rough=0.32, spec=0.5); chrome = flat_mat('finger stop chrome metal', (0.8, 0.8, 0.8), rough=0.15, metal=1.0)
   W_, D_, parts = 0.22, 0.20, []
   # body: side profile (y, z) extruded across x: low front, sloped dial face, raised cradle block at the back
   prof = [(-D_ / 2, 0.0), (D_ / 2, 0.0), (D_ / 2, 0.085), (D_ / 2 - 0.03, 0.098), (0.02, 0.098), (-0.02, 0.075), (-D_ / 2 + 0.01, 0.042), (-D_ / 2, 0.035)]
@@ -412,7 +412,7 @@ def camera():
   so = mesh_obj(ID + '_screen', sb, screen_mat('camera screen', 'camera_view'), uv=False); map_uv(so, 0.0255, -0.0495, 0.011, 0.061, (0, 2)); parts.append(so)
   parts.append(mesh_obj(ID + '_eyecup', bm_box(0.022, 0.012, 0.016, (-0.005, D_ / 2 + 0.008, H_ + 0.004), bevel=0.004), blk))
   for k, sx in enumerate((-1, 1)): parts.append(mesh_obj(ID + '_lug%d' % k, bm_box(0.004, 0.010, 0.008, (sx * (W_ / 2 + 0.002), 0, H_ - 0.012), bevel=0.0015), chrome_m))
-  parts.append(mesh_obj(ID + '_port', bm_box(0.0012, 0.009, 0.0032, (-W_ / 2 - 0.0002, 0.006, 0.030), bevel=0.0012), plastic('port', (0.01, 0.01, 0.01), 0.6)))
+  parts.append(mesh_obj(ID + '_port', bm_box(0.0012, 0.009, 0.0032, (-W_ / 2 - 0.0002, 0.006, 0.030), bevel=0.0012), plastic('port', (0.02, 0.02, 0.02), 0.6)))
   finish_static(parts); info['parts'] += ['body', 'grip', 'dials', 'shutter', 'lens', 'screen']
   empty(ID + '_light_screen', (-0.012, D_ / 2 + 0.01, 0.036), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 1, 'kelvin': 6500, 'emitter': ID + '_screen', 'screen': True, 'aspect': '3:2', 'emit_strength': 1.2})
   use_point('switch', (0.034, 0.004, H_ + 0.009), 'switch', target=ID + '_light_screen', press='power collar')

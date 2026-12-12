@@ -310,7 +310,7 @@ def hand_plane():
     for j in range(8):
       vs = [sb.verts.new(p) for p in (rows[j][0], rows[j][1], rows[j + 1][1], rows[j + 1][0])]; sb.faces.new(vs)
     bmesh.ops.solidify(sb, geom=sb.faces[:], thickness=0.0004)
-    mesh_obj(n.name + '_curl%d' % k, sb, mat_once('shaving', lambda: flat_mat('beech shaving', (0.62, 0.45, 0.28), rough=0.6, spec=0.3)), parent=n, smooth=True, uv=False)
+    mesh_obj(n.name + '_curl%d' % k, sb, mat_once('shaving', lambda: flat_mat('beech shaving', (0.42, 0.30, 0.18), rough=0.6, spec=0.3)), parent=n, smooth=True, uv=False)
   KIND = 'tool'; era_meta(era='IV', type='plane', mass_kg=1.3, front=[0, -1], rest='sole')
 R_['hand_plane'] = hand_plane
 

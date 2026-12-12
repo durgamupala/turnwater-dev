@@ -110,7 +110,7 @@ def tv_game(w=1600, h=900):
 
 def keycaps(w=2048, h=768):
   # legends for a laptop keyboard (white on near-black), laid out on the same grid make.py uses
-  im = Image.new('RGB', (w, h), (16, 16, 18)); d = ImageDraw.Draw(im); rows = ['1234567890-=', 'QWERTYUIOP[]', 'ASDFGHJKL;\'', 'ZXCVBNM,./']
+  im = Image.new('RGB', (w, h), (42, 42, 45)); d = ImageDraw.Draw(im); rows = ['1234567890-=', 'QWERTYUIOP[]', 'ASDFGHJKL;\'', 'ZXCVBNM,./']
   kw = w / 14.5; kh = h / 6
   for r, s in enumerate(rows):
     for k, ch in enumerate(s): ctext(d, ((k + 1.0 + r * 0.5) * kw + kw * 0.3, (r + 1.5) * kh), ch, font(48), (225, 225, 228))
@@ -136,7 +136,7 @@ def phone_dial_card(n=512):
 
 def dial_numbers(n=1024):
   # finger-wheel ring: digits printed around under the holes (1 at top right, clockwise to 0), like every rotary set
-  im = Image.new('RGB', (n, n), (18, 18, 20)); d = ImageDraw.Draw(im); c = n / 2
+  im = Image.new('RGB', (n, n), (42, 42, 45)); d = ImageDraw.Draw(im); c = n / 2
   for k in range(10):
     rr = c * 0.70
     x = c + rr * math.cos(math.radians(60 - k * 30)); y = c - rr * math.sin(math.radians(60 - k * 30))
