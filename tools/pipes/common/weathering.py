@@ -33,7 +33,7 @@ PRESETS = {
 }
 DEF = dict(grime=0, gtint=(0.45, 0.42, 0.38), edge=0, etint=(1.2, 1.2, 1.2), var=0, vscale=3.0, hue=0, soot=0, lichen=0, grey=0,
            ao_dist=0.04, edge_r=0.006, soot_h=0.45, soot_col=(0.03, 0.026, 0.022), lichen_col=(0.50, 0.52, 0.45), lichen_up=1.1, grey_col=(0.42, 0.41, 0.39),
-           seed=7.0, samples=24, size=0)
+           seed=7.0, samples=24, size=0, use=0.0, use_r=0.028, use_len=0.11)
 
 def _np(nt, t, **kw):
   n = nt.nodes.new(t)
@@ -139,6 +139,31 @@ def _graph(nt, colour_sock, p, box):
     lc = _mix(nt, _mr(nt, ln.outputs['Fac'], 0.3, 0.7), p['lichen_col'], tuple(c * 0.8 for c in p['lichen_col']))
     lc = _mix(nt, _math(nt, 'MULTIPLY', _mr(nt, ln2.outputs['Fac'], 0.6, 0.7), 0.7), lc, (0.62, 0.45, 0.16))   # odd yellow-orange crust
     col = _mix(nt, f, col, lc)
+  if p['use'] > 0 and p.get('_uses'):   # use wear: hands darken a grip with oil + dirt, a striking face is worn bright
+    pos = geo.outputs['Position']
+    def vm(op, a, b=None):
+      m = nt.nodes.new('ShaderNodeVectorMath'); m.operation = op
+      for i, x in enumerate((a, b)):
+        if x is None: continue
+        if isinstance(x, (tuple, list)): m.inputs[i].default_value = tuple(x)
+        else: nt.links.new(x, m.inputs[i])
+      return m.outputs['Value'] if op in ('DOT_PRODUCT', 'LENGTH', 'DISTANCE') else m.outputs['Vector']
+    gn = _noise(nt, obj, 90.0, 6.0, p['seed'] + 37)
+    brk = _mr(nt, gn.outputs['Fac'], 0.3, 0.7, 0.45, 1.0)
+    for u in p['_uses']:
+      a = u['at']
+      if u['kind'] == 'hold':
+        ax = u['axis']; L = p['use_len'] / 2; r = p['use_r']
+        d = vm('SUBTRACT', pos, a); t = vm('DOT_PRODUCT', d, ax)
+        tc = _mr(nt, t, -L, L, -L, L)   # clamp along the grip
+        sc = nt.nodes.new('ShaderNodeVectorMath'); sc.operation = 'SCALE'; sc.inputs[0].default_value = tuple(ax); nt.links.new(tc, sc.inputs['Scale'])
+        dist = vm('DISTANCE', d, sc.outputs['Vector'])
+        f = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', _mr(nt, dist, r * 0.7, r * 1.4, 1.0, 0.0), brk), p['use'])
+        col = _mix(nt, f, col, _mix(nt, 1.0, col, (0.62, 0.55, 0.48), 'MULTIPLY'))
+      elif u['kind'] == 'strike':
+        dist = vm('DISTANCE', pos, a)
+        f = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', _mr(nt, dist, 0.012, 0.022, 1.0, 0.0), brk), p['use'] * 0.8)
+        col = _mix(nt, f, col, _mix(nt, 1.0, col, p['etint'], 'MULTIPLY'))
   return col
 
 def _lod0(objs):
@@ -210,15 +235,31 @@ def _fill_empty(img, sent):
     px[empty, :3] = mean
   px[..., 3] = 1.0; img.pixels.foreach_set(px.ravel())
 
+def mathutils_vec(v):
+  import mathutils; return mathutils.Vector(tuple(float(x) for x in v))
+
 def apply(objs, preset='stone', **over):
   p = dict(DEF); p.update(PRESETS.get(preset, {})); p.update(over)
-  if p['grime'] <= 0 and p['edge'] <= 0 and p['var'] <= 0 and p['soot'] <= 0 and p['lichen'] <= 0 and p['grey'] <= 0: return {'preset': preset, 'baked': []}
+  if p['grime'] <= 0 and p['edge'] <= 0 and p['var'] <= 0 and p['soot'] <= 0 and p['lichen'] <= 0 and p['grey'] <= 0 and p['use'] <= 0: return {'preset': preset, 'baked': []}
   sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = int(p['samples'])
   try:
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import cycles_gpu; cycles_gpu.use_gpu(sc)
   except Exception: pass
   sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.margin = 0; sc.render.bake.use_clear = False   # keep the sentinel in texels no face covers (_fill_empty)
   objs = list(objs); report = {'preset': preset, 'numbers': dict(p), 'baked': [], 'relayout': []}
+  if p['use'] > 0:   # use points from glTF extras 'tw' on use_* empties (hold: grip centre + grip_axis; strike: face point)
+    us = []
+    for o in objs:
+      tw = o.get('tw') if hasattr(o, 'get') else None
+      if not tw or not o.name.startswith('use_'): continue
+      try: d_ = json.loads(tw) if isinstance(tw, str) else dict(tw)
+      except Exception: continue
+      at = tuple(o.matrix_world.translation)
+      if d_.get('use') == 'hold' and d_.get('grip_axis'):
+        ax = tuple(mathutils_vec(d_['grip_axis']).normalized())   # recipes write grip_axis in the item's (world) frame
+        us.append({'kind': 'hold', 'at': at, 'axis': ax})
+      elif d_.get('use') == 'strike': us.append({'kind': 'strike', 'at': at})
+    p['_uses'] = us; report['uses'] = us
   import mathutils
   import numpy as np
   for o in _lod0(objs):
