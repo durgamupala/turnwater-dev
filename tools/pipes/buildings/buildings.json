@@ -984,7 +984,7 @@
    "photo": {
     "out": "detached house | suburban house | family house rendered walls",
     "in": "house interior living room | modern kitchen interior | bedroom interior",
-    "backplate": "suburban_garden"
+    "backplate": "rural_asphalt_road"
    }
   },
   {
@@ -1220,7 +1220,7 @@
    "photo": {
     "out": "bungalow house | single storey house | suburban bungalow",
     "in": "bungalow interior living room | small house kitchen | bungalow bedroom",
-    "backplate": "suburban_garden"
+    "backplate": "rural_asphalt_road"
    }
   },
   {
@@ -1262,7 +1262,7 @@
    "photo": {
     "out": "modern house flat roof | contemporary white house | modern villa",
     "in": "modern house living room | contemporary kitchen interior | modern bedroom",
-    "backplate": "suburban_garden"
+    "backplate": "rural_asphalt_road"
    }
   },
   {
