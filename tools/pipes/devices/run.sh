@@ -24,6 +24,14 @@ while read id rec room place dens uses shotenv; do
   echo "== $id"
   $BL -b -P $P/make.py -- $rec $id $R/final 1 $W/scan_cache > $R/final/${id}_make.log 2>&1 || true; grep -E '^(MAKE_DONE|LOW_SPEC)|Error' $R/final/${id}_make.log | cut -c1-200 || true
   [ -f $R/final/${id}_bl.glb ] || { echo "MAKE FAIL $id: $(grep -v '^ ' $R/final/${id}_make.log | tail -3 | tr '\n' '|' | cut -c1-300)"; continue; }
+  # shared wear layer (common/weathering.py, owner gap sheet 12 Dec: 'too clean'): devices.json weather = "PRESET k=v ..."; WEATHER=0 skips
+  wx=$(python3 -c "import json;print(next((i.get('weather','') for i in json.load(open('$P/devices.json'))['items'] if i['id']=='$id'),''))")
+  if [ "${WEATHER:-1}" = 1 ] && [ -n "$wx" ]; then
+    $BL -b -P $(dirname $P)/common/weathering.py -- $R/final/${id}_bl.glb $R/final/${id}_wx_bl.glb $wx > $R/final/${id}_weather.log 2>&1
+    if grep -q '^WEATHER' $R/final/${id}_weather.log && [ -s $R/final/${id}_wx_bl.glb ]; then grep '^WEATHER' $R/final/${id}_weather.log | cut -c1-200
+      mv $R/final/${id}_wx_bl.glb $R/final/${id}_bl.glb; mv -f $R/final/${id}_wx_bl.glb.weather.json $R/final/${id}.weather.json 2>/dev/null
+    else echo "WEATHER FAIL $id: $(grep -m1 Error $R/final/${id}_weather.log | cut -c1-200)"; fi
+  fi
   $GT webp $R/final/${id}_bl.glb $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
   # shots
   $BL -b -P $Q/prop_shot.py -- $R/final/${id}_bl.glb $TEX $SKY $R/final/shots/${id}_studio.png late_afternoon 640 studio > $R/final/shots/${id}_studio.log 2>&1 || true

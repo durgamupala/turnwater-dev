@@ -337,7 +337,8 @@ def desk_telephone():
   bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.010, segments=4, profile=0.5, affect='EDGES', clamp_overlap=True)
   parts.append(mesh_obj(ID + '_body', bm, blk, smooth=False))   # triangulated flat sides smooth-shaded read as lumps
   for sx in (-1, 1):   # cradle forks
-    f = bm_box(0.016, 0.03, 0.03, (sx * 0.062, 0.055, 0.106), bevel=0.006, seg=3)   # under the grip, inside the cups (at 0.085 they pierced the ear/mouth cups: lift use check 12 Dec); parts.append(mesh_obj(ID + '_fork%d' % (sx + 1), f, blk))
+    f = bm_box(0.016, 0.03, 0.03, (sx * 0.062, 0.055, 0.106), bevel=0.006, seg=3)   # under the grip, inside the cups (at 0.085 they pierced the ear/mouth cups: lift use check 12 Dec)
+    parts.append(mesh_obj(ID + '_fork%d' % (sx + 1), f, blk))
   # dial on the sloped face: the face's own slope (profile (-0.09, 0.042) to (-0.02, 0.075), ~25 deg) so the wheel lies
   # parallel to it (12 Dec, devices use-check faults: at the old 17 deg the wheel's rim dug 7 mm into the face and it
   # could not turn)

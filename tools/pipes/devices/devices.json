@@ -1,5 +1,5 @@
 {
- "note": "Tools and electronics, every era. recipe = devices/make.py recipe (recipes_*.py). control = a REAL scanned object of the same kind (Poly Haven CC0) shot the same way; it must pass first. room/place = indoor room_shot; shot = extra room_shot env (small flat things from above: FILL, MIN_DIST, ELEV). use = what qa checks.",
+ "note": "Tools and electronics, every era. recipe = devices/make.py recipe (recipes_*.py). control = a REAL scanned object of the same kind (Poly Haven CC0) shot the same way; it must pass first. room/place = indoor room_shot; shot = extra room_shot env (small flat things from above: FILL, MIN_DIST, ELEV). use = what qa checks. | weather = common/weathering.py preset + overrides (handled wood: grey=0, no sun-silvering; era VI electronics light).",
  "items": [
   {
    "id": "hunting_spear",
@@ -30,7 +30,8 @@
     "hold",
     "thrust",
     "throw"
-   ]
+   ],
+   "weather": "wood grey=0"
   },
   {
    "id": "digging_stick",
@@ -58,7 +59,8 @@
    "use": [
     "hold",
     "dig"
-   ]
+   ],
+   "weather": "wood grey=0"
   },
   {
    "id": "bow_drill",
@@ -87,7 +89,8 @@
     "hold",
     "spin",
     "light"
-   ]
+   ],
+   "weather": "wood grey=0"
   },
   {
    "id": "hide_scraper",
@@ -115,7 +118,8 @@
    "use": [
     "hold",
     "scrape"
-   ]
+   ],
+   "weather": "leather"
   },
   {
    "id": "claw_hammer",
@@ -146,7 +150,8 @@
     "hold",
     "strike",
     "pull"
-   ]
+   ],
+   "weather": "metal grime=0.35 edge=0.2"
   },
   {
    "id": "iron_hatchet",
@@ -175,7 +180,8 @@
     "hold",
     "chop",
     "split"
-   ]
+   ],
+   "weather": "metal"
   },
   {
    "id": "smith_tongs",
@@ -203,7 +209,8 @@
    "use": [
     "hold",
     "squeeze"
-   ]
+   ],
+   "weather": "metal"
   },
   {
    "id": "hand_saw",
@@ -232,7 +239,8 @@
    "use": [
     "hold",
     "cut"
-   ]
+   ],
+   "weather": "metal grime=0.35 edge=0.2"
   },
   {
    "id": "mantel_clock",
@@ -261,7 +269,8 @@
     "wind",
     "open",
     "set"
-   ]
+   ],
+   "weather": "wood grey=0 grime=0.4 edge=0.15"
   },
   {
    "id": "pinwheel_reckoner",
@@ -291,7 +300,8 @@
     "turn",
     "shift",
     "read"
-   ]
+   ],
+   "weather": "metal grime=0.35 edge=0.2"
   },
   {
    "id": "valve_radio",
@@ -321,7 +331,8 @@
     "tune",
     "volume",
     "listen"
-   ]
+   ],
+   "weather": "wood grey=0 grime=0.4 edge=0.15"
   },
   {
    "id": "smartphone",
@@ -357,7 +368,8 @@
     "call",
     "photo",
     "charge"
-   ]
+   ],
+   "weather": "paint grime=0.2 edge=0.12 var=0.05"
   },
   {
    "id": "laptop",
@@ -391,7 +403,8 @@
     "touch",
     "watch",
     "charge"
-   ]
+   ],
+   "weather": "paint grime=0.2 edge=0.12 var=0.05"
   },
   {
    "id": "game_console",
@@ -424,7 +437,8 @@
     "play",
     "watch",
     "charge"
-   ]
+   ],
+   "weather": "paint grime=0.2 edge=0.12 var=0.05"
   },
   {
    "id": "throwing_stick",
@@ -454,7 +468,8 @@
    "use": [
     "hold",
     "throw"
-   ]
+   ],
+   "weather": "wood grey=0"
   },
   {
    "id": "stone_adze",
@@ -485,7 +500,8 @@
     "hold",
     "chop",
     "hollow"
-   ]
+   ],
+   "weather": "wood grey=0"
   },
   {
    "id": "fish_leister",
@@ -516,7 +532,8 @@
     "hold",
     "thrust",
     "spear_fish"
-   ]
+   ],
+   "weather": "wood grey=0"
   },
   {
    "id": "spear_thrower",
@@ -546,7 +563,8 @@
    "use": [
     "hold",
     "hook"
-   ]
+   ],
+   "weather": "wood grey=0"
   },
   {
    "id": "sewing_kit",
@@ -578,7 +596,8 @@
     "unstop",
     "thread",
     "sew"
-   ]
+   ],
+   "weather": "leather"
   },
   {
    "id": "bone_flute",
@@ -609,7 +628,8 @@
     "hold",
     "blow",
     "play"
-   ]
+   ],
+   "weather": "leather edge=0.2"
   },
   {
    "id": "frame_drum",
@@ -640,7 +660,8 @@
     "hold",
     "strike",
     "play"
-   ]
+   ],
+   "weather": "leather"
   },
   {
    "id": "rawhide_rattle",
@@ -670,7 +691,8 @@
    "use": [
     "hold",
     "shake"
-   ]
+   ],
+   "weather": "leather"
   },
   {
    "id": "hunting_bow",
@@ -701,7 +723,8 @@
     "hold",
     "draw",
     "shoot"
-   ]
+   ],
+   "weather": "wood grey=0"
   },
   {
    "id": "flint_sickle",
@@ -731,7 +754,8 @@
     "hold",
     "cut",
     "reap"
-   ]
+   ],
+   "weather": "wood grey=0"
   },
   {
    "id": "antler_hoe",
@@ -759,7 +783,8 @@
    "use": [
     "hold",
     "dig"
-   ]
+   ],
+   "weather": "wood grey=0"
   },
   {
    "id": "desk_telephone",
@@ -788,7 +813,8 @@
     "dial",
     "listen",
     "call"
-   ]
+   ],
+   "weather": "paint grime=0.3 edge=0.15 var=0.06"
   },
   {
    "id": "camera",
@@ -823,7 +849,8 @@
     "shoot",
     "photo",
     "zoom"
-   ]
+   ],
+   "weather": "paint grime=0.2 edge=0.12 var=0.05"
   },
   {
    "id": "bronze_knife",
@@ -852,7 +879,8 @@
    "not": [
     "a drawing",
     "a modern steel knife"
-   ]
+   ],
+   "weather": "metal"
   },
   {
    "id": "wood_chisel",
@@ -882,7 +910,8 @@
    "not": [
     "a stone carving",
     "a drawing"
-   ]
+   ],
+   "weather": "metal grime=0.35 edge=0.2"
   },
   {
    "id": "spanner",
@@ -912,7 +941,8 @@
     "an adjustable wrench",
     "a pipe wrench",
     "a drawing"
-   ]
+   ],
+   "weather": "metal grime=0.35 edge=0.2"
   },
   {
    "id": "fire_extinguisher",
@@ -945,7 +975,8 @@
     "a fire hydrant",
     "a gas bottle",
     "a drawing"
-   ]
+   ],
+   "weather": "paint grime=0.2 edge=0.12 var=0.05"
   },
   {
    "id": "cordless_drill",
@@ -975,7 +1006,8 @@
     "switch",
     "turn",
     "pull_out"
-   ]
+   ],
+   "weather": "paint grime=0.2 edge=0.12 var=0.05"
   },
   {
    "id": "first_aid_kit",
@@ -1004,7 +1036,8 @@
     "open",
     "hold"
    ],
-   "use_state": "open"
+   "use_state": "open",
+   "weather": "paint grime=0.2 edge=0.12 var=0.05"
   },
   {
    "id": "hand_plane",
@@ -1035,7 +1068,8 @@
     "hold",
     "cut",
     "set"
-   ]
+   ],
+   "weather": "wood grey=0 grime=0.4 edge=0.15"
   },
   {
    "id": "ink_brayer",
@@ -1063,7 +1097,8 @@
    "use": [
     "hold",
     "turn"
-   ]
+   ],
+   "weather": "wood grey=0 grime=0.4 edge=0.15"
   },
   {
    "id": "flashlight",
@@ -1094,7 +1129,8 @@
     "switch",
     "aim",
     "charge"
-   ]
+   ],
+   "weather": "paint grime=0.2 edge=0.12 var=0.05"
   },
   {
    "id": "pocket_watch",
@@ -1125,7 +1161,8 @@
     "hold",
     "read",
     "set"
-   ]
+   ],
+   "weather": "metal grime=0.25 edge=0.15 var=0.05"
   },
   {
    "id": "pocket_compass",
@@ -1157,7 +1194,8 @@
     "hold",
     "read",
     "open"
-   ]
+   ],
+   "weather": "metal grime=0.25 edge=0.15 var=0.05"
   },
   {
    "id": "screwdriver",
@@ -1187,7 +1225,8 @@
    "use": [
     "hold",
     "drive"
-   ]
+   ],
+   "weather": "metal grime=0.35 edge=0.2"
   },
   {
    "id": "pliers",
@@ -1217,7 +1256,8 @@
    "use": [
     "hold",
     "squeeze"
-   ]
+   ],
+   "weather": "metal grime=0.35 edge=0.2"
   },
   {
    "id": "tape_measure",
@@ -1248,7 +1288,8 @@
     "hold",
     "read",
     "pull_out"
-   ]
+   ],
+   "weather": "paint grime=0.2 edge=0.12 var=0.05"
   }
  ]
 }
