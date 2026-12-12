@@ -5166,6 +5166,10 @@
   {
    "id": "nettle",
    "why": "Poly Haven nettle_plant is a 1 m row of 22 cm cut sprigs; real nettle photos show 1-1.5 m stands. Needs a stand assembled from sprigs (or another scan) before it can face the photo bar."
+  },
+  {
+   "id": "jacaranda",
+   "why": "cards.py on the 3.9 M-triangle jacaranda_tree scan (19 m): 180 cards read as a sparse pale-green sapling floating over the ground, plus 3.8% bark UV smear after decimation (glb_audit). Same cards weakness as the pale scots pine; fix cards density/albedo first, then retry (or grow.py with a jacaranda leaf atlas on the pod)."
   }
  ],
  "animal_style": "full body photograph of one whole adult animal standing still on all four legs on flat ground, three-quarter side view from slightly in front, all four legs straight, apart and fully visible down to the hooves or paws, tail hanging free, head level looking forward, the whole animal centred in frame with space around it, plain light grey studio background, soft even daylight, sharp focus, photorealistic wildlife photograph, natural fur and skin detail, nothing else in the picture, no people, no harness, no text",
