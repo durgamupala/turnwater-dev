@@ -19,6 +19,7 @@ for f in $OUT/designs/*.json; do
   if [[ "$BL" == *python* ]]; then RUN="$BL $H/build.py"; else RUN="$BL -b -P $H/build.py --"; fi
   $RUN $d/design.json $d/$id.glb --gate $d/gate.json ${PREVIEW:+--preview $d/preview.png} > $d/build.log 2>&1
   grep -q BUILD_OK $d/build.log || { echo "BUILD_FAIL $id $(grep -m1 -i 'error\|fail' $d/build.log)"; fail=$((fail+1)); continue; }
+  python3 $Q/glb_fix.py $d/$id.glb $d/$id.glb > $d/glb_fix.log 2>&1   # shared material-word repairs (qa/material_words.json)
   # real-world rules (qa/world_rules.py): nothing inside anything, rests on the ground, stable; vessels also hold water
   WK=item; grep -q '"holds_L"' $d/design.json && WK=container
   if [[ "$BL" == *python* ]]; then WB=$H/bpy_blender.sh; else WB=$BL; fi
