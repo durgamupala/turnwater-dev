@@ -227,5 +227,29 @@ def bulb_carton(w=512, h=896):
   ctext(d, (cx, 32), 'HANDLE WITH CARE', font(28, bold=True), (236, 230, 214)); ctext(d, (cx, h - 32), 'LONG LIFE  1000 h', font(28, bold=True), (236, 230, 214))
   save(im, 'bulb_carton', grain=4, blur=0.5)
 
+def vitals_screen(w=1280, h=800):
+  # bedside patient monitor picture: ECG (green), pleth (cyan), respiration (yellow) traces on black with their numbers
+  # on the right, blood pressure and temperature boxes below; plain labels, made-up bed name, no maker marks
+  im = Image.new('RGB', (w, h), (4, 6, 8)); d = ImageDraw.Draw(im); X1 = int(w * 0.70)
+  d.rectangle([0, 0, w, 44], fill=(20, 26, 34)); d.text((20, 8), 'BED 4   ADULT', font=font(28, bold=True), fill=(200, 210, 220)); d.text((w - 160, 8), '14:32', font=font(28), fill=(200, 210, 220))
+  def trace(y0, amp, col, fn, lab):
+    d.text((14, y0 - amp - 34), lab, font=font(24, bold=True), fill=col)
+    pts = [(x, y0 - amp * fn(x / 140.0)) for x in range(10, X1 - 20, 2)]; d.line(pts, fill=col, width=3)
+  def ecg(t):
+    f = t % 1.0
+    return (0.12 * math.exp(-((f - 0.18) / 0.03) ** 2) - 0.15 * math.exp(-((f - 0.30) / 0.008) ** 2) + 1.0 * math.exp(-((f - 0.32) / 0.010) ** 2)
+            - 0.25 * math.exp(-((f - 0.345) / 0.010) ** 2) + 0.25 * math.exp(-((f - 0.55) / 0.05) ** 2))
+  def pleth(t):
+    f = (t - 0.1) % 1.0
+    return 0.9 * math.exp(-((f - 0.25) / 0.09) ** 2) + 0.35 * math.exp(-((f - 0.48) / 0.08) ** 2)
+  trace(220, 110, (60, 230, 90), ecg, 'II'); trace(430, 80, (70, 210, 240), pleth, 'Pleth'); trace(600, 40, (240, 220, 70), lambda t: math.sin(t * 2 * math.pi / 3.6), 'Resp')
+  d.line([X1, 50, X1, h], fill=(40, 48, 58), width=2)
+  for y, lab, val, col, sz in ((90, 'HR', '72', (60, 230, 90), 130), (300, 'SpO2', '98', (70, 210, 240), 120), (500, 'RR', '16', (240, 220, 70), 90)):
+    d.text((X1 + 24, y), lab, font=font(30, bold=True), fill=col); d.text((X1 + 70, y + 30), val, font=font(sz, bold=True), fill=col)
+  d.rectangle([20, h - 150, X1 - 20, h - 20], outline=(60, 68, 80), width=2)
+  d.text((40, h - 140), 'NIBP  mmHg', font=font(26, bold=True), fill=(225, 225, 230)); d.text((40, h - 106), '118/76', font=font(70, bold=True), fill=(240, 240, 245)); d.text((330, h - 80), '(90)', font=font(36), fill=(200, 200, 205))
+  d.text((X1 + 24, h - 140), 'Temp', font=font(26, bold=True), fill=(230, 150, 220)); d.text((X1 + 24, h - 106), '36.8', font=font(70, bold=True), fill=(230, 150, 220))
+  save(im, 'vitals_screen', grain=1.0, blur=0.5)
+
 if __name__ == '__main__':
-  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale(); reckoner_register(); bulb_carton()
+  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale(); reckoner_register(); bulb_carton(); vitals_screen()

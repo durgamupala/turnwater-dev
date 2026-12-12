@@ -898,3 +898,64 @@ def desktop_computer():
   use_point('type', (-0.02, -0.21, 0.010), 'type', target=kb.name + '_keys', keys=nk[0], layout='qwerty')
   KIND = 'device'; era_meta(era='VI', type='computer', mass_kg=6.0, power_w=120, features=['screen', 'keyboard', 'mouse', 'speaker', 'camera', 'microphone'], sounds=['startup', 'clicks'], front=[0, -1], rest='table')
 R_['desktop_computer'] = desktop_computer
+
+# ======================================================================== bedside patient monitor on a roll stand (era VI)
+def patient_monitor():
+  # hospital ward vital-signs monitor, original design: a 12-inch monitor (320 x 240 x 120 mm) with a carry handle, on a
+  # 1.1 m pole with a five-spoke caster base (600 mm across) and a wire basket for the accessories; the screen shows ECG,
+  # pleth, respiration, blood pressure and temperature. Comes with a blood-pressure cuff on its hose and a finger clip.
+  global KIND; parts = []; met = alu('stand grey', (0.55, 0.56, 0.58), 0.4)
+  shell = plastic('monitor shell', (0.70, 0.71, 0.70), 0.45); rub = plastic('caster rubber', (0.03, 0.03, 0.03), 0.7)
+  Y, Z = Vector((0, 1, 0)), Vector((0, 0, 1))
+  # base: hub + five spokes, a caster fork and wheel under each spoke end
+  zr = 0.070
+  parts.append(mesh_obj(ID + '_hub', bm_lathe([(0, zr - 0.02), (0.045, zr - 0.02), (0.045, zr + 0.025), (0, zr + 0.03)], 32), met))
+  for k in range(5):
+    a = 2 * math.pi * k / 5 + math.pi / 2; d = Vector((math.cos(a), math.sin(a), 0)); e = d * 0.29
+    parts.append(mesh_obj(ID + '_spoke%d' % k, _k1_rod([d * 0.03 + Vector((0, 0, zr)), e + Vector((0, 0, zr - 0.006))], [0.016, 0.011], 12), met))
+    parts.append(mesh_obj(ID + '_fork%d' % k, bm_box(0.018, 0.034, 0.036, (e.x, e.y, zr - 0.024), bevel=0.003), rub))
+    parts.append(mesh_obj(ID + '_wheel%d' % k, bm_loft([sec_ring(Vector((e.x, e.y, 0.025)) + d.cross(Z) * s_, d, Z, 0.025, 0.025, 2.0, 24) for s_ in (-0.009, 0.009)]), rub))
+  # pole and the basket ring clamp
+  parts.append(mesh_obj(ID + '_pole', _k1_rod([Vector((0, 0, zr)), Vector((0, 0, 1.08))], [0.019, 0.019], 20), met))
+  # wire basket on the pole's front at 0.85 m: a cup lofted from rounded-rectangle rings (rim, inner, floor)
+  bz, by = 0.85, -0.13
+  bk = bm_loft([rrect_ring(0, by, 0.24, 0.20, 0.03, bz, 6), rrect_ring(0, by, 0.25, 0.21, 0.03, bz + 0.09, 6), rrect_ring(0, by, 0.242, 0.202, 0.03, bz + 0.09, 6), rrect_ring(0, by, 0.232, 0.192, 0.03, bz + 0.004, 6)])
+  parts.append(mesh_obj(ID + '_basket', bk, plastic('basket grey', (0.35, 0.36, 0.38), 0.5)))
+  parts.append(mesh_obj(ID + '_arm', bm_box(0.04, 0.036, 0.03, (0, -0.018, bz + 0.05), bevel=0.003), met))   # pole to the basket's back rim
+  # monitor: mount block on the pole top, the body standing above it facing -y
+  mz = 1.08; Wm, Hm, Dm = 0.32, 0.24, 0.12
+  parts.append(mesh_obj(ID + '_mount', bm_box(0.08, 0.06, 0.04, (0, 0, mz + 0.012), bevel=0.004), met))
+  bd = rrect_slab(Wm, Hm, Dm, 0.02, 0.008, (0, 0, 0)); bmesh.ops.translate(bd, verts=bd.verts, vec=(0, Hm / 2, 0))
+  parts.append(mesh_obj(ID + '_body', _el_stand_up(bd, Dm / 2 + 0.0), shell))
+  for v in parts[-1].data.vertices: v.co.z += mz + 0.03
+  yF = -Dm / 2
+  gl = rrect_slab(0.29, 0.19, 0.0003, 0.008, 0.0, (0, 0.135, 0)); g_ = mesh_obj(ID + '_glass', _el_stand_up(gl, yF), dark_glass())
+  for v in g_.data.vertices: v.co.z += mz + 0.03
+  parts.append(g_)
+  dw, dh = 0.261, 0.163; dzc = 0.135 + 0.006
+  db = bm_loft([rrect_ring(0, dzc, dw, dh, 0.002, 0.00032, 6), rrect_ring(0, dzc, dw, dh, 0.002, 0.00034, 6)])
+  do = mesh_obj(ID + '_display', _el_stand_up(db, yF), screen_mat('vitals display', 'vitals_screen'), uv=False)
+  for v in do.data.vertices: v.co.z += mz + 0.03
+  map_uv(do, -dw / 2, dw / 2, mz + 0.03 + dzc - dh / 2, mz + 0.03 + dzc + dh / 2, (0, 2))   # kept out of the weld: it is the light's emitter
+  # carry handle across the top
+  hb = _k1_rod([Vector((-0.11, -0.01, mz + 0.03 + Hm - 0.01)), Vector((-0.10, -0.01, mz + 0.03 + Hm + 0.035)), Vector((0.10, -0.01, mz + 0.03 + Hm + 0.035)), Vector((0.11, -0.01, mz + 0.03 + Hm - 0.01))], [0.011, 0.011, 0.011, 0.011], 14)
+  parts.append(mesh_obj(ID + '_handle', hb, shell))
+  parts = [weld(parts), do]
+  # power key: bottom right of the glass, its own pressing part
+  pk = node('key_power', (0.125, yF - 0.0003, mz + 0.03 + 0.035), {'use': 'press', 'joint': 'slide', 'axis': [0, 1, 0], 'travel_m': 0.0005})
+  mesh_obj(pk.name + '_cap', bm_loft([sec_ring((0, -0.0016 * t, 0), Y, Z, 0.006, 0.006, 2.0, 24) for t in (0, 1)]), plastic('key white', (0.80, 0.80, 0.78), 0.45), parent=pk)
+  finish_static(parts); info['parts'] += ['caster base', 'pole', 'basket', 'monitor', 'display', 'handle', 'power key']
+  empty(ID + '_light_screen', (0, yF - 0.05, mz + 0.17), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 40, 'kelvin': 6500, 'emitter': ID + '_display', 'screen': True, 'aspect': '16:10', 'emit_strength': 1.2})
+  use_point('switch', (0.125, yF - 0.0019, mz + 0.03 + 0.035), 'switch', target=ID + '_light_screen', press=ID + '_key_power', by='other hand')   # it stands on its base: the handle is for wheeling/carrying
+  use_point('watch', (0, -0.9, 1.35), 'watch', target=ID + '_display', facing=[0, 1])
+  use_point('hold', (0, -0.01, mz + 0.03 + Hm + 0.035), 'hold', grip_axis=[1, 0, 0], grip='carry')   # carried by the handle, worked at the screen
+  # accessories in the basket: the cuff rolled on its hose, the finger clip on its lead
+  fz = bz + 0.004
+  n = content('cuff', 'blood pressure cuff, adult, with hose', 'medical', ['wrap', 'measure'], ROOT, (-0.05, by, fz))
+  mesh_obj(n.name + '_roll', _k1_cyl((-0.05, 0, 0.028), (0.05, 0, 0.028), 0.028, 24), plastic('cuff navy nylon', (0.05, 0.08, 0.16), 0.7), parent=n)
+  mesh_obj(n.name + '_hose', _k1_rod([Vector((0.05, 0, 0.012)), Vector((0.08, 0.03, 0.008)), Vector((0.06, 0.06, 0.008)), Vector((0.0, 0.065, 0.008))], [0.004] * 4, 10), plastic('hose grey', (0.45, 0.46, 0.48), 0.5), parent=n)
+  n = content('finger_clip', 'pulse oximeter finger clip on its lead', 'medical', ['clip_on', 'measure'], ROOT, (0.07, by - 0.04, fz))
+  mesh_obj(n.name + '_clip', rrect_slab(0.050, 0.026, 0.022, 0.009, 0.006, (0, 0, 0)), plastic('clip grey', (0.40, 0.42, 0.45), 0.5), parent=n)
+  mesh_obj(n.name + '_lead', _k1_rod([Vector((-0.025, 0, 0.006)), Vector((-0.05, 0.03, 0.004)), Vector((-0.02, 0.07, 0.004)), Vector((0.04, 0.07, 0.004))], [0.0025] * 4, 8), plastic('lead grey', (0.45, 0.46, 0.48), 0.5), parent=n)
+  KIND = 'device'; era_meta(era='VI', type='patient_monitor', mass_kg=14.0, power_w=60, battery_wh=90, features=['screen', 'alarms', 'ecg', 'spo2', 'nibp', 'temp'], sounds=['beep', 'alarm'], front=[0, -1], rest='floor')
+R_['patient_monitor'] = patient_monitor

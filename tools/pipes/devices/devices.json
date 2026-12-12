@@ -1443,6 +1443,36 @@
     "turn"
    ],
    "weather": "paint grime=0.2 edge=0.12 var=0.05 use=0.2"
+  },
+  {
+   "id": "patient_monitor",
+   "recipe": "patient_monitor",
+   "name": "bedside patient monitor on a roll stand",
+   "era": "VI",
+   "photo_query": "patient monitor on stand hospital | vital signs monitor roll stand",
+   "not": [
+    "a drawing",
+    "a logo"
+   ],
+   "not_title": [
+    "logo",
+    "icon"
+   ],
+   "control": "vintage_telephone_wall_clock",
+   "density": 300,
+   "room": "modern",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "1.0",
+    "ELEV": "15"
+   },
+   "use": [
+    "watch",
+    "switch",
+    "hold"
+   ],
+   "weather": "paint grime=0.2 edge=0.12 var=0.05 use=0.2"
   }
  ]
 }

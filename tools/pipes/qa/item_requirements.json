@@ -1787,6 +1787,18 @@
     "type",
     "power"
    ]
+  },
+  "patient_monitor": {
+   "uses": [
+    "watch",
+    "switch"
+   ],
+   "contents_any": {
+    "medical": [
+     "cuff",
+     "clip"
+    ]
+   }
   }
  },
  "brands": [

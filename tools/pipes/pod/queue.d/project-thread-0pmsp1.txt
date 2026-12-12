@@ -7,3 +7,4 @@ dev3d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3d iron_hatche
 dev3e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3e smith_tongs,valve_radio,desk_telephone,spanner,hand_plane,pocket_compass,bronze_hammer
 dev3f: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3f hand_saw,smartphone,camera,fire_extinguisher,ink_brayer,screwdriver,light_bulb
 dev3g: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3g smart_speaker,desktop_computer
+dev3h: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3h patient_monitor
