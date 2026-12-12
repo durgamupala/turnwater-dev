@@ -338,8 +338,10 @@ def desk_telephone():
   parts.append(mesh_obj(ID + '_body', bm, blk, smooth=False))   # triangulated flat sides smooth-shaded read as lumps
   for sx in (-1, 1):   # cradle forks
     f = bm_box(0.016, 0.03, 0.03, (sx * 0.085, 0.055, 0.112), bevel=0.006, seg=3); parts.append(mesh_obj(ID + '_fork%d' % (sx + 1), f, blk))
-  # dial on the sloped face: plane through (y -0.06, z 0.055) tilted back ~ 31 deg
-  ang = math.atan2(0.075 - 0.042, 0.11 - 0.0); dc = Vector((0, -0.05, 0.0605)); nrm = Vector((0, -math.sin(ang), math.cos(ang)))
+  # dial on the sloped face: the face's own slope (profile (-0.09, 0.042) to (-0.02, 0.075), ~25 deg) so the wheel lies
+  # parallel to it (12 Dec, devices use-check faults: at the old 17 deg the wheel's rim dug 7 mm into the face and it
+  # could not turn)
+  ang = math.atan2(0.075 - 0.042, -0.02 - (-D_ / 2 + 0.01)); dc = Vector((0, -0.05, 0.042 + 0.04 * math.tan(ang))); nrm = Vector((0, -math.sin(ang), math.cos(ang)))
   q = nrm.to_track_quat('Z', 'Y')
   def on_face(b, lift=0.0):
     for v in b.verts: v.co = q @ v.co + dc + nrm * lift
@@ -350,16 +352,22 @@ def desk_telephone():
   for l in rn.data.loops:   # UV from the dial plane
     co = q.inverted() @ (rn.data.vertices[l.vertex_index].co - dc); uvr.data[l.index].uv = (co.x / 0.092 + 0.5, co.y / 0.092 + 0.5)
   wh = node('dial', tuple(dc + nrm * 0.0045), {'use': 'dial', 'joint': 'rotate', 'axis': list(nrm), 'range_deg': [0, 300], 'returns': True})
-  wb = bm_lathe([(0.0, 0), (0.047, 0), (0.047, 0.0022), (0.0, 0.0022)], 64)
+  # the wheel is a ring: the number card sits in its hub, fixed, with 1 mm all round so the wheel turns past it
+  wb = bm_lathe([(0.0175, 0), (0.047, 0), (0.047, 0.0022), (0.0175, 0.0022), (0.0175, 0)], 64)
   for k in range(10):   # the finger holes: dark discs on the clear wheel's front, over the printed digits
     a = math.radians(60 - k * 30); hb = bm_lathe([(0, 0.0023), (0.0072, 0.0023), (0.0072, 0.0026), (0, 0.0026)], 20); bmesh.ops.translate(hb, verts=hb.verts, vec=(0.0322 * math.cos(a), 0.0322 * math.sin(a), 0)); bm_merge(wb, hb)
   for v in wb.verts: v.co = q @ v.co
   mesh_obj(wh.name + '_wheel', wb, mat_once('wheel', lambda: flat_mat('finger wheel glass', (0.9, 0.92, 0.92), rough=0.05, spec=0.5, transmission=1.0)), parent=wh)
-  cc = on_face(bm_lathe([(0, 0), (0.0165, 0), (0.0165, 0.0035), (0, 0.0035)], 40), 0.0045); co_ = mesh_obj(ID + '_card', cc, face_mat('dial card', 'phone_dial_card', rough=0.4), uv=False); parts.append(co_)
+  cc = on_face(bm_lathe([(0, 0), (0.0165, 0), (0.0165, 0.004), (0, 0.004)], 40), 0.004)   # seated on the number ring
+  co_ = mesh_obj(ID + '_card', cc, face_mat('dial card', 'phone_dial_card', rough=0.4), uv=False); parts.append(co_)
   uvc = co_.data.uv_layers.new()
   for l in co_.data.loops:
     p_ = q.inverted() @ (co_.data.vertices[l.vertex_index].co - dc); uvc.data[l.index].uv = (p_.x / 0.033 + 0.5, p_.y / 0.033 + 0.5)
-  st = on_face(bm_box(0.004, 0.014, 0.004, (0.036 * math.cos(math.radians(-60)), 0.036 * math.sin(math.radians(-60)), 0.0)), 0.007); parts.append(mesh_obj(ID + '_fingerstop', st, chrome))
+  # finger stop: a chrome hook from a post outside the wheel's rim, its tip reaching in 1 mm over the wheel's front,
+  # so the finger in a hole meets it and the wheel itself turns underneath (it used to sit inside the wheel)
+  stp = bm_box(0.020, 0.004, 0.002, (0.042, 0, 0.009)); bm_merge(stp, bm_box(0.004, 0.004, 0.010, (0.051, 0, 0.005)))
+  bmesh.ops.rotate(stp, verts=stp.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(-60), 3, 'Z'))
+  st = on_face(stp); parts.append(mesh_obj(ID + '_fingerstop', st, chrome))
   # handset lying across the forks: receiver (ear cup) left, transmitter right, curved grip between
   hs = node('handset', (0, 0.055, 0.130), {'use': 'lift', 'joint': 'detach', 'hook': ID + '_fork0'})
   rows = []

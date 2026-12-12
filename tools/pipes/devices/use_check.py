@@ -69,6 +69,57 @@ def dense(v0, v1, nd=None, kind='rotate'):
     stp = min(2.0, math.degrees(0.01 / rad) if rad > 0.005 else 2.0); n = int(abs(v1 - v0) / stp) + 1
   return [float(x) for x in np.linspace(v0, v1, n + 1)]
 cont = meta.get('contents', []) or []
+# fixed body (no loose contents) for clearance tests, and its centre (which side of a face is outside)
+_loose = [o for o in lod0 if any(under(o, c_) for c_ in objs if (tw(c_) or {}).get('content') is True)]
+_fv, _ff = tris([o for o in lod0 if o not in _loose]); SB_fixed = BVHTree.FromPolygons(_fv, _ff)
+BODY_C = sum((Vector(v) for v in _fv), Vector()) / max(1, len(_fv))
+# plug body across (mm, wide x thin) just outside the socket
+PLUG_MM = {'usb_c': (12, 6.5), 'usb_a': (16, 8), 'video': (20, 11), 'mains_fig8': (18, 10), 'mains_2pin': (30, 14), 'phone_line': (12, 10)}
+HAND_REACH_M = 0.10   # palm centre (the hold point) to a thumb or finger tip on a control: about 100 mm
+def explain(kind, r, u):
+  """plain words for a failed check (planted-fault tests match these; the game and the people fixing a recipe read them)"""
+  if r.get('why'): return r['why']
+  w = []
+  if kind == 'hold':
+    lo_, _, hi_ = r.get('limits_mm', [15, 15, 50]); g_ = r.get('grip_mm', [])
+    if any(x == 0 for x in g_): w.append('no grip under the hand at the hold point')
+    elif any(x > hi_ for x in g_): w.append('grip too thick: %s mm across, a hand closes round at most %d mm' % (g_, hi_))
+    else: w.append('grip too thin: %s mm across, a hand needs at least 15 mm (thin way %d mm)' % (g_, lo_))
+  elif kind == 'strike':
+    if r.get('on_surface_mm', 0) > 3: w.append('striking point %.1f mm off the face' % r['on_surface_mm'])
+    if r.get('normal_dot', 1) < 0.8: w.append('striking face turned %d deg away from the blow' % round(math.degrees(math.acos(max(-1, min(1, r['normal_dot']))))))
+    if r.get('face_depth_spread_mm', 0) > 3 and r.get('normal_dot', 1) >= 0.8: w.append('striking face not flat (%.1f mm)' % r['face_depth_spread_mm'])
+  elif kind == 'pull': w.append('claw slot %.1f mm wide, a nail shank needs %s mm' % (r.get('slot_mm', 0), u.get('slot_mm', [1.5, 8])))
+  elif kind in ('chop', 'cut'):
+    th_ = r.get('edge_thick_mm', [])
+    if th_ and min(th_) >= 9000: w.append('no blade at the declared edge')
+    elif th_ and (sorted(th_)[len(th_) // 2] > 1.6 or min(th_) <= 0): w.append('edge not sharp: %.1f mm thick 1.5 mm in (needs <= 1.6)' % sorted(th_)[len(th_) // 2])
+    if r.get('wedge_25mm_mm') is not None and r['wedge_25mm_mm'] < 3.5: w.append('too thin behind the edge to split (%.1f mm at 25 mm)' % r['wedge_25mm_mm'])
+    if r.get('tpi') is not None and r['tpi'] < 0.6 * u.get('tpi', 0): w.append('only %.1f teeth per inch on the edge (declared %s)' % (r['tpi'], u.get('tpi')))
+  elif kind == 'fit': w.append('opening %s mm does not fit a %s mm nut' % (r.get('jaw_mm', r.get('across_mm_min_max')), u.get('size_mm')))
+  elif kind == 'drive': w.append('tip %s mm (width, thickness) does not fit a %s mm slot' % (r.get('tip_w_t_mm'), u.get('size_mm')))
+  elif kind == 'split': w.append('wedge angle %s deg, splitting needs 10-40' % r.get('wedge_deg'))
+  elif kind == 'switch':
+    if not r.get('light'): w.append('switch has no light to turn on')
+    elif not r.get('emissive_material'): w.append('the light has no emitting surface')
+    if r.get('press_dist_m', 0) > 0.03: w.append('switch point %d mm off the surface, nothing to press' % round(r['press_dist_m'] * 1000))
+  elif kind == 'open':
+    if r.get('collisions_deg'): w.append('%s hits the body while opening, at %s deg' % (u.get('target'), r['collisions_deg'][:3]))
+    if abs(r.get('open_deg', 0)) < r.get('min_deg', 30): w.append('%s opens only %s deg (needs %s)' % (u.get('target'), abs(r.get('open_deg', 0)), r.get('min_deg')))
+  elif kind == 'pull_pin': w.append('safety pin missing, fixed, or not at the surface')
+  elif kind in ('read', 'set', 'volume', 'tune', 'band', 'turn', 'squeeze', 'dial'):
+    if r.get('collisions_deg'): w.append('pivot %s jams: it hits the body at %s deg' % (u.get('target'), r['collisions_deg'][:3]))
+    if r.get('travel_deg') is not None and r['travel_deg'] < r.get('min_travel_deg', 5): w.append('pivot %s cannot turn: %s deg of travel' % (u.get('target'), r['travel_deg']))
+    if r.get('pointer_collisions_m'): w.append('pointer jams at %s m' % r['pointer_collisions_m'][:3])
+  elif kind in ('charge', 'power', 'video_out'):
+    if r.get('surface_mm', 0) > 3: w.append('%s port %.1f mm inside the surface, a plug cannot reach it' % (u.get('port'), r['surface_mm']))
+    if not r.get('fitting_contents'): w.append('no cable or charger in the box fits the %s port' % u.get('port'))
+    if r.get('plug_path_blocked_at_mm') is not None: w.append('no clearance for the %s plug: blocked %.1f mm out from the port' % (u.get('port'), r['plug_path_blocked_at_mm']))
+  elif kind in ('unstop', 'pull_out'):
+    if r.get('collisions_m'): w.append('%s jams while sliding out, at %s m' % (u.get('target'), r['collisions_m'][:3]))
+    else: w.append('%s has no travel' % u.get('target'))
+  if not w: w.append('failed: ' + json.dumps({k: v for k, v in r.items() if k != 'pass'}, default=str)[:160])
+  return '; '.join(w)
 for u in meta.get('uses', []):
   kind = u['use']; key = u['name']; up = obj(key); P = up.matrix_world.translation.copy() if up else None; r = {}
   if P is None: rep['checks'][key] = {'pass': False, 'why': 'use point missing'}; continue
@@ -83,9 +134,11 @@ for u in meta.get('uses', []):
       if ip[0] is not None and im[0] is not None and ip[1].dot(a) > 0 and im[1].dot(-a) > 0: dia.append((ip[0] - im[0]).length); continue
       hp = AB.ray_cast(P + a * 0.1, -a, 0.2); hm = AB.ray_cast(P - a * 0.1, a, 0.2)
       dia.append((hp[0] - hm[0]).length if hp[0] is not None and hm[0] is not None else 0.0)
-    gmin = u.get('grip_min_mm', 15) / 1000
-    gmax = u.get('grip_max_mm', 50) / 1000   # palm grips (coffin plane): hand span up to 75 mm
-    r = {'grip_mm': [round(d * 1000, 1) for d in dia], 'pass': bool(0.015 <= dia[0] <= gmax and (u.get('grip') in ('palm', 'pair') or gmin <= dia[1] <= gmax))}   # palm: the hand rests on top, only the span across counts
+    # a recipe may narrow the hand's limits but never loosen them past a real hand (planted fault 12 Dec: a 64 mm
+    # handle passed because its recipe declared grip_max_mm 120): thin way >= 3 mm, span <= 75 mm palm / 50 mm round
+    gmin = max(3, u.get('grip_min_mm', 15)) / 1000
+    gmax = min(75 if u.get('grip') == 'palm' else 50, u.get('grip_max_mm', 50)) / 1000   # palm grips (coffin plane): hand span up to 75 mm
+    r = {'grip_mm': [round(d * 1000, 1) for d in dia], 'limits_mm': [round(gmin * 1000), 15, round(gmax * 1000)], 'pass': bool(0.015 <= dia[0] <= gmax and (u.get('grip') in ('palm', 'pair') or gmin <= dia[1] <= gmax))}   # palm: the hand rests on top, only the span across counts
   elif kind == 'strike':
     n = Vector(u.get('normal', [0, 0, 1])).normalized(); h = AB.find_nearest(P); fd = u.get('face_d', 0.025) * 0.35
     flat = []
@@ -158,14 +211,21 @@ for u in meta.get('uses', []):
       # sweep the whole travel (closed 0 .. open), from wherever the node stands now
       vals = [v - cur for v in dense(0, a1, nd)]
       hits = sweep_clear(nd, t_.get('axis', [0, 0, 1]), vals[1:-1] if abs(cur) > 1 else vals[1:], 'hinge')
-      r = {'open_deg': a1, 'now_deg': round(cur, 1), 'collisions_deg': hits[:6], 'pass': not hits}
+      # a door that opens a sliver is not open (planted fault 12 Dec: a battery door/lid declared open_deg 8 passed):
+      # at least open_min_deg (default 30) of travel
+      need = t_.get('open_min_deg', 30)
+      r = {'open_deg': a1, 'now_deg': round(cur, 1), 'collisions_deg': hits[:6], 'min_deg': need, 'pass': bool(not hits and abs(a1) >= need)}
   elif kind == 'pull_pin':
     nd = node_named(u.get('target')); r = {'pin': bool(nd), 'detach': (tw(nd) or {}).get('joint') == 'detach' if nd else False, 'surface_mm': round(surf_dist(P) * 1000, 2)}; r['pass'] = bool(r['pin'] and r['detach'] and r['surface_mm'] <= 5)
-  elif kind in ('read', 'set', 'volume', 'tune', 'band', 'turn', 'squeeze'):
+  elif kind in ('read', 'set', 'volume', 'tune', 'band', 'turn', 'squeeze', 'dial'):
+    # dial: a rotary telephone dial is a turning joint too (planted fault 12 Dec: a dial jammed by its finger stop
+    # passed, 'dial' had no geometry rule)
     nd = node_named(u.get('target')); tg = tw(nd) or {} if nd else {}
     if nd is not None and tg.get('joint') in ('rotate', 'slide'):
       rg = tg.get('range_deg', [0, 360]); vals = dense(rg[0], rg[1], nd)[1:]
-      hits = sweep_clear(nd, tg.get('axis', [0, 0, 1]), vals, 'rotate'); r = {'joint': 'rotate', 'collisions_deg': hits[:6], 'pass': not hits}
+      hits = sweep_clear(nd, tg.get('axis', [0, 0, 1]), vals, 'rotate'); trv = abs(rg[1] - rg[0]); need = tg.get('min_travel_deg', 5)
+      # a pivot with no travel can't turn (planted fault 12 Dec: range_deg [0, 0] swept nothing and passed)
+      r = {'joint': 'rotate', 'travel_deg': round(trv, 1), 'min_travel_deg': need, 'collisions_deg': hits[:6], 'pass': bool(not hits and trv >= need)}
       dr = node_named((u.get('drives') or '').replace(root.name + '_', ''))
       if dr is not None and (tw(dr) or {}).get('joint') == 'slide':
         t2 = tw(dr); rm = t2.get('range_m', [0, 0.1]); h2 = sweep_clear(dr, t2.get('axis', [1, 0, 0]), dense(rm[0], rm[1], kind='slide'), 'slide')
@@ -175,7 +235,21 @@ for u in meta.get('uses', []):
     else: r = {'pass': False, 'why': 'no turning node or target ' + str(u.get('target'))}
   elif kind in ('charge', 'power', 'video_out'):
     port = u.get('port'); fit = [c.get('id') for c in cont if port in (c.get('fits') or []) or c.get('port') == port and c.get('kind') == 'tool']
-    r = {'port': port, 'surface_mm': round(surf_dist(P) * 1000, 2), 'fitting_contents': fit, 'pass': bool(surf_dist(P) <= 0.003 and fit)}
+    r = {'port': port, 'surface_mm': round(surf_dist(P) * 1000, 2), 'fitting_contents': fit}
+    # the plug needs a clear way in (planted fault 12 Dec: a lug moulded right in front of a USB-C port passed): out
+    # from the port, away from the body, a plug body (PLUG_MM across, 20 mm long) meets nothing fixed to the item
+    # (loose contents such as the cable itself are left out: they move)
+    hw, hh = PLUG_MM.get(port, (6, 3)); h = SB_fixed.find_nearest(P); pc = None
+    if h[0] is not None:
+      n_ = h[1].normalized(); n_ = n_ if (P - BODY_C).dot(n_) >= 0 else -n_
+      if u.get('port_dir'): n_ = Vector(u['port_dir']).normalized()
+      t1_ = n_.orthogonal().normalized(); t2_ = n_.cross(t1_); free = []
+      for sa in (-1, 0, 1):
+        for sb in (-1, 0, 1):
+          q = P + n_ * 0.0015 + t1_ * sa * hw / 2000 + t2_ * sb * hh / 2000; hit_ = SB_fixed.ray_cast(q, n_, 0.02)
+          free.append(round((hit_[0] - q).length * 1000, 1) if hit_[0] is not None else None)
+      pc = [d for d in free if d is not None]; r['plug_path_blocked_at_mm'] = min(pc) if pc else None
+    r['pass'] = bool(surf_dist(P) <= 0.003 and fit and pc == [])
   elif kind == 'type':
     r = {'keys': u.get('keys', 0), 'mesh': bool(mesh_named(u.get('target', '#'))), 'pass': bool(u.get('keys', 0) >= 60 and mesh_named(u.get('target', '#')))}
   elif kind == 'wind':
@@ -316,13 +390,14 @@ for u in meta.get('uses', []):
       td = u.get('thread_d_mm', 0.6) / 1000
       r = {'eye_through': thru, 'eye_mm': [round(c_ * 1000, 2) for c_ in cs_], 'thread_mm': round(td * 1000, 2)}
       r['pass'] = bool(thru and min(c_ for c_ in cs_ if c_ > 0) >= td + 0.0001 if any(cs_) else False)
-  elif kind == 'unstop':
-    # stopper: slides out of the case along its axis through its whole travel without passing through anything
+  elif kind in ('unstop', 'pull_out'):
+    # stopper / tape blade: slides out along its axis through its whole travel without passing through anything
+    # (pull_out: planted fault 12 Dec, a tape measure whose mouth was closed passed, 'pull_out' had no geometry rule)
     nd = node_named(u.get('target')); tg = tw(nd) or {} if nd else {}
-    if nd is None or tg.get('joint') != 'slide': r = {'pass': False, 'why': 'no sliding stopper ' + str(u.get('target'))}
+    if nd is None or tg.get('joint') != 'slide': r = {'pass': False, 'why': 'no sliding part ' + str(u.get('target'))}
     else:
       rm = tg.get('range_m', [0, 0.03]); hits = sweep_clear(nd, tg.get('axis', [1, 0, 0]), dense(rm[0], rm[1], kind='slide')[1:], 'slide')
-      r = {'travel_m': rm, 'collisions_m': hits[:6], 'pass': not hits}
+      r = {'travel_m': rm, 'collisions_m': hits[:6], 'pass': bool(not hits and abs(rm[1] - rm[0]) >= 0.002)}
   elif kind in ('touch', 'watch', 'listen', 'call', 'photo', 'play', 'volume_keys', 'aim'):
     tg = u.get('target') or u.get('source') or u.get('earpiece'); ms = mesh_named(tg) if tg else []
     r = {'target': tg, 'present': bool(ms) or kind in ('photo', 'play')}
@@ -352,13 +427,41 @@ for u in meta.get('uses', []):
     r = {'edge_surface_mm': round(surf_dist(P) * 1000, 2)}; r['pass'] = r['edge_surface_mm'] <= 3
   else:
     r = {'pass': True, 'note': 'no geometry rule for ' + kind}
+  if not r.get('pass', True): r['why'] = explain(kind, r, u)
   rep['checks'][key] = r
+# reach: a control worked by the hand that holds the tool (power switch, trigger, squeeze lever) sits within a thumb's
+# or finger's reach of the hold point (planted fault 12 Dec: an extinguisher's squeeze lever moved down its cylinder passed).
+# Two-handed and paired grips, and controls declared 'by': 'other hand', are left out.
+_hold = next((u for u in meta.get('uses', []) if u['use'] == 'hold' and obj(u['name'])), None)
+if _hold is not None and _hold.get('grip') not in ('pair', 'two hands', 'bow', 'bow hand'):
+  H_ = obj(_hold['name']).matrix_world.translation
+  for u in meta.get('uses', []):
+    if u['use'] not in ('switch', 'squeeze', 'trigger') or u.get('by') == 'other hand' or not obj(u['name']): continue
+    d_ = (obj(u['name']).matrix_world.translation - H_).length; lim = u.get('reach_m', HAND_REACH_M)
+    c_ = {'from_hold_mm': round(d_ * 1000, 1), 'reach_mm': round(min(lim, HAND_REACH_M) * 1000), 'pass': bool(d_ <= min(lim, HAND_REACH_M))}
+    if not c_['pass']: c_['why'] = '%s out of reach of the hand that holds it: %d mm from the hold point, a thumb or finger reaches %d mm' % (u['name'][4:], round(d_ * 1000), c_['reach_mm'])
+    rep['checks']['reach_' + u['name'][4:]] = c_
+  # edge vs hand: the cutting direction must not run back toward the hand that holds the tool (planted fault 12 Dec:
+  # a hatchet head hung with its bit facing down the haft, a knife blade set across with its edge toward the fingers,
+  # both passed). cos 70 deg: a sickle or knife cuts square to the hand or away (all real items <= 0.01).
+  for u in meta.get('uses', []):
+    if u['use'] not in ('cut', 'chop') or not u.get('edge') or u.get('pull_stroke'): continue
+    em_ = (Vector(u['edge'][0]) + Vector(u['edge'][1])) / 2; cd_ = Vector(u.get('cut_dir', [0, -1, 0])).normalized(); to_ = (H_ - em_)
+    dt_ = cd_.dot(to_.normalized()) if to_.length > 1e-6 else 1.0
+    c_ = {'toward_hand': round(dt_, 2), 'max': 0.34, 'pass': bool(dt_ <= 0.34)}
+    if not c_['pass']: c_['why'] = 'cutting edge faces the hand that holds it: the cut points %d deg from straight at the hand (needs over 70)' % round(math.degrees(math.acos(max(-1, min(1, dt_)))))
+    rep['checks']['edge_hand_' + u['name'][4:]] = c_
 # keys / buttons (slide nodes with use press) sit on the surface; their own parts are excluded from the static BVH
 for nd in [o for o in objs if (tw(o) or {}).get('use') == 'press' and (tw(o) or {}).get('joint') == 'slide' and not (tw(o) or {}).get('content')]:
   if any(under(nd, c) for c in objs if (tw(c) or {}).get('content') is True): continue
   ps = [o for o in lod0 if under(o, nd)]; oth = [o for o in static if o not in ps]; ov_, of_ = tris(oth); OB = BVHTree.FromPolygons(ov_, of_)
   dv, df = tris(ps); d = min(((OB.find_nearest(v)[0] - v).length for v in dv), default=9)
   rep['checks']['key_' + nd.name] = {'gap_mm': round(d * 1000, 2), 'pass': bool(d <= 0.001)}
+  if d > 0.001: rep['checks']['key_' + nd.name]['why'] = 'key %s stands %.1f mm off the body (loose, nothing holds it)' % (nd.name, d * 1000)
 exec(compile('# contents: each thing must rest' + _cont, HH, 'exec'))
+for k_, c_ in rep['checks'].items():   # the shared contents checks carry no reason of their own
+  if c_.get('pass', True) or c_.get('why'): continue
+  if 'rest_gap_m' in c_: c_['why'] = '%s %s' % (k_.replace('content_', ''), ('floats %d mm above what it should rest on' % round(c_['rest_gap_m'] * 1000)) if c_['rest_gap_m'] > 0 else ('sinks %d mm into what it rests on' % round(-c_['rest_gap_m'] * 1000)) if c_.get('sunk_frac', 0) <= 0.02 else 'sinks into what it rests on')
+  else: c_['why'] = '%s failed: %s' % (k_, json.dumps({a_: b_ for a_, b_ in c_.items() if a_ != 'pass'}, default=str)[:160])
 rep['verdict'] = 'PASS' if all(c.get('pass', True) for c in rep['checks'].values()) else 'FIX'
 json.dump(rep, open(OUT, 'w'), indent=1, default=str); print('USE_CHECK', rep['verdict'], json.dumps({k: v for k, v in rep['checks'].items() if not v.get('pass', True)}, default=str)[:700])
