@@ -131,6 +131,138 @@
    }
   },
   {
+   "id": "hand_torch",
+   "kind": "torch",
+   "era": "I",
+   "catalog": "carried torch (pitch/resin head)",
+   "sim": {
+    "domain_m": [
+     0.5,
+     0.5,
+     1.0
+    ],
+    "nx": 80,
+    "fps": 25,
+    "frames": 76,
+    "warm_s": 4.0,
+    "source": "disc",
+    "fuel_rate": 10,
+    "src_dT": 700,
+    "T_ignite": 600,
+    "k_burn": 16.0,
+    "heat": 900,
+    "soot": 0.45,
+    "buoy": 1.0,
+    "vort": 2.0,
+    "jacobi": 40,
+    "c_rad": 0.9,
+    "c_mix": 3.5,
+    "smoke_life": 1.5,
+    "fuel_life": 0.35,
+    "substeps": 2,
+    "drag": 5,
+    "T_max": 1500,
+    "pocket_floor": 0.45,
+    "pulse": [
+     4.61,
+     0.2
+    ],
+    "bed_r": 0.06,
+    "bed_h": 0.08
+   },
+   "quick": {
+    "nx": 32,
+    "frames": 40,
+    "warm_s": 2.0
+   },
+   "real": {
+    "query": "burning torch | fire torch | flaming torch night | torch fire",
+    "title_any": [
+     "torch",
+     "fackel",
+     "flambeau",
+     "antorcha",
+     "tiki",
+     "fire"
+    ],
+    "not_title": [
+     "holi",
+     "forest fire",
+     "wildfire",
+     "game",
+     "purrple",
+     "lightning",
+     "tampa",
+     "satellite",
+     "noaa",
+     "truck",
+     "department",
+     "firefighter",
+     "fireworks",
+     "firework",
+     "gun",
+     "fireteam",
+     "rocket",
+     "engine",
+     "marine",
+     "flashlight",
+     "olympic",
+     "blowtorch",
+     "welding",
+     "propane",
+     "gas"
+    ],
+    "clips": 8,
+    "secs": 4,
+    "fps": 25
+   },
+   "render": {
+    "k_abs": 5,
+    "k_emit": 1.0,
+    "T_ref": 1300,
+    "ev": 0.0,
+    "cell": 256,
+    "albedo": 0.3,
+    "fire_scatter": 0.03,
+    "ambient_display": [
+     0.006,
+     0.006,
+     0.007
+    ],
+    "crosstalk": 0.4,
+    "meter_target": 3.0,
+    "bloom": 0.25,
+    "bloom_px": 1.2,
+    "turb_amp": 0.06,
+    "turb_cell_m": 0.15,
+    "turb_rise": 1.5,
+    "intermittency": 1.0,
+    "tongue_m": 0.12
+   },
+   "quick_render": {
+    "cell": 160
+   },
+   "judge": {
+    "subject": "a burning hand-held fire torch at night",
+    "rank_min": 0.2,
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "dikhololo_night",
+     "pitch": -2,
+     "fov": 50,
+     "height": 0.55,
+     "bottom": 0.7,
+     "ev": -3,
+     "cast_light": 2.0,
+     "albedo": 0.3
+    }
+   },
+   "atlas": {
+    "fill_min": 0.08
+   },
+   "note": "era I carried fire (Borrowed Fire, Night of Torches): resin-soaked bark head ~12 cm across; Heskestad ~0.45 m at ~10 kW, puffing 1.5/sqrt(D) ~4.3 Hz (pulse 14 per loop)"
+  },
+  {
    "id": "flint_sparks",
    "kind": "sparks",
    "maker": "particles",
