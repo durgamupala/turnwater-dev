@@ -82,7 +82,7 @@ def on_topic(paths, subject):
     x = torch.stack([C['pre'](Image.open(p).convert('RGB')) for p in pick]).to(C['dev']); ie = C['m'].encode_image(x).float(); ie = ie / ie.norm(dim=-1, keepdim=True)
     te = C['m'].encode_text(C['tok'](txt).to(C['dev'])).float(); te = te / te.norm(dim=-1, keepdim=True)
     p = (100 * ie @ te.T).softmax(-1).mean(0).cpu().numpy()
-  return bool(p[0] >= p[1:].max()), round(float(p[0]), 3)
+  return bool(p[0] >= p[1:].max() or p[0] >= 0.3), round(float(p[0]), 3)   # 0.3: a city skyline under lightning is still lightning
 DISTRACT = ['a person talking', 'a musical instrument', 'an aircraft', 'a building', 'a city street', 'a landscape in daylight',
             'text on a screen', 'a cartoon', 'a machine in a factory', 'a crowd of people', 'a vehicle', 'a sports game', 'a roller coaster']
 

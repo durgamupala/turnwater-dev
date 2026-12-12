@@ -2,6 +2,7 @@
 # Footprint decals on the pod: build each, then the photo bar (qa/photo_ref.py: real Commons photos of footprints in
 # the same ground, typicality + image stats + realness z).   bash effects/run_decals.sh OUT_DIR
 R=$1; P=$(dirname $(readlink -f $0)); S=$P/effects.json; mkdir -p $R
+python3 -c "import scipy" 2>/dev/null || pip install -q scipy
 for s in mud sand snow; do python3 $P/make_footprint.py $S footprint_$s $R/footprint_$s; done
 python3 - $S $R > $R/photo_items.json <<'PY'
 import json, sys

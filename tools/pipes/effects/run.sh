@@ -5,6 +5,7 @@
 R=$1; shift; IDS="$*"; P=$(dirname $(readlink -f $0)); S=$P/effects.json; mkdir -p $R
 command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg > /dev/null) || true
 python3 -c "import open_clip" 2>/dev/null || pip install -q open_clip_torch
+python3 -c "import scipy" 2>/dev/null || pip install -q scipy   # p42 image came without it (fx9 crashed)
 [ -z "$IDS" ] && IDS=$(python3 -c "import json;print(' '.join(e['id'] for e in json.load(open('$S'))['effects'] if e.get('real')))")
 python3 $P/ref_footage.py $S $R/real $IDS 2>&1 | tail -40
 for id in $IDS; do
