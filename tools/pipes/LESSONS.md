@@ -455,3 +455,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Wet eyes and noses on single-material image-to-3D animals (nature, 12 Dec)
 - Problem (Duet material review): the fur roughness floor (ROUGH_MIN 0.85) is applied per texture, so corneas and nose leather went matte.
 - Fix: superseded by qa/gloss_regions.py (Duet, merged 12 Dec): delight ROUGH_DEFER=1 for animals, then per-region roughness (eye 0.06, nose 0.30, lips 0.42, fur 0.85) found on the head in 3D; verified on p39 horse/wolf/goat/deer rest meshes (eyes found, roughness map close-ups).
+
+## Modelled needle trees through cards.py (nature, 12 Dec)
+- Problem: Poly Haven pine/fir foliage is real needle geometry ('twig' material, no alpha map). cards.py found no foliage, and once the split used a name fallback the albedo pass still only swapped alpha-linked materials, so every card baked black.
+- Fix: one LEAF_MATS set drives both split and albedo swap; needle crowns (NEEDLES) get a max-filtered alpha (NEEDLE_GROW, default 5 px) since a flat card stands in for a deep cluster (opaque share 0.012 -> 0.066).
+- Gate: look at atlas.png mean colour of opaque texels (black atlas = wrong material swap); plant_checks leaf_opaque_share.
