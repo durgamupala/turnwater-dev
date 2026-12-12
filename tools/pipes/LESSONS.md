@@ -651,3 +651,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: smokebox door swept the front lamps; fire door swept the regulator handle; crew controls failed reach. Cause: two standing crew shared one 'footplate' use kind, so every control measured from the first point; lamps sat in the door's sweep above the running plate. Fix: distinct 'driver'/'fireman' use kinds (fit VERB maps them), lamps on the buffer-beam face below any door sweep, regulator between the gauges. Gate: motion/doors + fit reach.
 - Problem: open_vessel bunker half-size, coal heap floating. Cause: open_vessel takes FULL sizes (cube size 1 scaled), not half. Gate: fit holder floor/walls check.
 - Coplanar: frame plates ending flush with buffer-beam faces, a boiler ending exactly where the smokebox starts, a saddle as long as the smokebox: run one part a little INTO the other (frames 3 cm into the beam, boiler 2 cm into the smokebox, saddle 6 mm short each end).
+
+## 12 Dec: "pods hung since 08:00" was a stale pod directory
+- Problem: a thread read agole pipes/p44 and pipes/p45. Their status.txt files stopped at 08:33 and 09:47 on their first job, so it reported the shared pods as hung.
+- Cause: those pods had been terminated (p44 stuck in Commons 429, p45 CPU-bound). Dead pods' dirs stay on the branch. The live pods were p46/p47, which report every 5 min.
+- Fix: agole pipes/LIVE.txt names the live pods; always read that first. A pod is hung only if its OWN status.txt is more than 15 min old while the pod is still listed live (RunPod GraphQL myself.pods). Check with: git show origin/claude/project-thread-hukg42:pipes/<pod>/status.txt | head -2.
