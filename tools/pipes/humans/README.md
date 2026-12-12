@@ -76,3 +76,24 @@ clips pass the solids check). Run with Blender 5.3 (bpy module); not re-run on 4
 Lesson: a channel the import keeps sparse (a clavicle keyed twice for a whole clip) holds its last key, so a repair
 that reads the pose from the clip it is keying adds its turn up frame by frame (a 3 deg shrug became 54 deg). Compute
 every frame's correction on the source clip and key every frame of each touched bone.
+
+## Rig check with planted faults (Duet, CPU only, 12 Dec, branch duet/people-rig-faults)
+`qa/rig_check.py` checks a finished body glb the way the game plays it (three.js: clips set each joint's local
+rotation outright, pelvis moved in metres, weights renormalised by GLTFLoader), with numpy only, ~3 s a body:
+    python3 qa/rig_check.py bodies/walker_base_bl.glb [--json OUT]      # RIG_CHECK file PASS|FIX {gates}, exit 1 on FIX
+Gates: units (node scale 1, height 1.2-2.2 m, feet on the ground at rest and in Idle_Loop), bones (names and parents
+match people/assets/skeleton.glb; foot IK chain and grip socket bones present), roll (each joint's rest within 10 deg
+of the game skeleton), weights (raw sums 1, no zero, at most 4, valid joints, cross-side leak), far (no vertex follows
+a bone more than 0.16 x height away), motion (stretch/squash on all 43 game clips), hinge (knees flex back, elbows
+forward), fist (fingertips stay outside the palm in the fist pose and every clip), shoulder (body volume within 1.2%
+with each arm forward 90, up 90, down 75). Wired into run.sh after fix_weights for B and D.
+`qa/tests/rig_faults.py` plants ten faults in copies of a real body or the clip file and proves each one fails its gate
+with a readable reason, while Ama, Walker and Elder pass: 10/10 caught, 3/3 pass. `--legacy BLENDER` adds the old
+mh_rig.py gates as a "before" column (`qa/tests/legacy_gates.py`): they passed all ten.
+    python3 qa/tests/rig_faults.py [--body walker] [--legacy blender] [--keep DIR]
+Why the old gates missed them: Blender plays clips relative to each bone's rest and normalises weights, so a flipped
+roll, weights summing to 0.7, a cm rig (ratios do not care about scale) and a renamed bone (its channel is just
+dropped) all look fine there; stretch/collapse are body-wide percentiles, so one stray vertex or one backward knee
+does not move them; and no test clip makes a fist or lifts an arm to 90 deg.
+Fist pose changed in motion/hands.py: the old curl put every fingertip 28-33 mm inside the palm on all three bodies
+(no game clip uses it yet). The new angles rest the tips on the palm pad (5-8 mm clear).

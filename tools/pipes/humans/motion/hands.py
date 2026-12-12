@@ -22,7 +22,10 @@ FING = ('index', 'middle', 'ring', 'pinky')
 POSES = {
   'relaxed': {'index': (26, 20, 8), 'middle': (32, 24, 10), 'ring': (36, 28, 12), 'pinky': (40, 30, 12), 'thumb': (22, 12, 14), 'spread': 0.6},
   'grip':    {'index': (58, 68, 30), 'middle': (62, 72, 32), 'ring': (65, 75, 34), 'pinky': (68, 78, 36), 'thumb': (45, 25, 30), 'spread': 0.35},
-  'fist':    {'index': (88, 100, 65), 'middle': (90, 102, 68), 'ring': (90, 102, 68), 'pinky': (90, 100, 65), 'thumb': (60, 35, 40), 'spread': 0.25}}
+  # fist: the old (88,100,65)-style curl drove every fingertip 28-33 mm into the palm on all three bodies (qa/rig_check.py
+  # fist gate). These angles close the hand with the tips resting just on the palm pad, a little more curl toward the
+  # little finger, as a real fist reads. Keep in step with FIST in qa/rig_check.py.
+  'fist':    {'index': (80, 70, 29), 'middle': (81, 71, 31), 'ring': (81, 72, 31), 'pinky': (81, 70, 29), 'thumb': (60, 35, 40), 'spread': 0.25}}
 GRIP = ('Carry', 'Pickup', 'Climb', 'Sweep', 'Drink', 'Stir', 'Work', 'Hold', 'Eat', 'Sitting_Work', 'Sitting_Hold', 'Sitting_Eat', 'Crouch_Stir', 'Sitting_Ground_Work',
         'Walk_Carry', 'PickUp', 'Farm', 'Fixing', 'Consume', 'Idle_Lantern', 'TreeChopping', 'OverhandThrow', 'ClimbUp')   # game clip names too
 FIST = ('Punch',)
