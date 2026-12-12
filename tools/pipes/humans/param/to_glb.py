@@ -22,6 +22,7 @@ def mat(name, col, rough, tex=None):
 for s in o.material_slots:
   if s.material and s.material.name.startswith('eye'): s.material = mat('eye', (0.6, 0.6, 0.6), 0.2)
   else: s.material = mat('skin', (0.42, 0.27, 0.19), 0.5, TEX)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import eyes; eyes.apply(o)   # real eyes, not grey balls
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=False, export_apply=True)
 print('TO_GLB', OUT, len(o.data.vertices))
 if PREV:

@@ -18,5 +18,7 @@ for m in bpy.data.materials:
     sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(tr.outputs['Color'], sp.inputs['Color'])
     nt.links.new(sp.outputs['Green'], bs.inputs['Roughness']); nt.links.new(sp.outputs['Blue'], bs.inputs['Metallic'])
     print('SET_TEX detail on', m.name)
+import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'param')); import eyes
+for o in [o for o in bpy.data.objects if o.type == 'MESH']: eyes.apply(o)   # helper eyes: painted iris/pupil, glossy coat
 bpy.ops.export_scene.gltf(filepath=A[2], export_format='GLB', export_image_format='JPEG', export_jpeg_quality=92)
 print('SET_TEX', A[2])

@@ -315,9 +315,13 @@ R0 = np.array([v.co[:] for v in body.data.vertices]); body.data.vertices.foreach
 # rest export: mesh only (rig.py re-fits skeleton + weights), skin material with the baked albedo
 for pb in arm.pose.bones: pb.matrix_basis = Matrix.Identity(4)
 body.modifiers.clear(); body.parent = None; body.vertex_groups.clear()
+eye_slots = [i for i, s_ in enumerate(body.material_slots) if s_.material and s_.material.name.lower().startswith('eye')]
+eye_p = np.array([p_.material_index in eye_slots for p_ in body.data.polygons])   # keep the helper eyes their own material
 body.data.materials.clear(); sk = bpy.data.materials.new('skin'); sk.use_nodes = True; b = sk.node_tree.nodes['Principled BSDF']
 t = sk.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img; sk.node_tree.links.new(t.outputs['Color'], b.inputs['Base Color'])
 b.inputs['Roughness'].default_value = 0.5; b.inputs['Specular IOR Level'].default_value = 0.2; body.data.materials.append(sk)
+if eye_p.any():
+  body.data.materials.append(bpy.data.materials.new('eye')); body.data.polygons.foreach_set('material_index', eye_p.astype(np.int32))
 for o in bpy.data.objects: o.select_set(o == body)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_rest.glb'), export_format='GLB', use_selection=True, export_image_format='JPEG', export_jpeg_quality=92)
 json.dump(rep, open(os.path.join(OUT, 'fit.json'), 'w'), indent=1)

@@ -67,7 +67,10 @@ while read id scan g age h af as ca mu we ur; do
   GPU=1 $BL -b -P $H/hybrid/fit_scan.py -- $d/B/rig/${id}_bl.glb $d/C/scan.glb $d/D/fit $id $TEX > $d/D/fit.log 2>&1 || echo "FIT FAIL $id"
   grep -E '^(FIT_DONE|FACE_WARP)' $d/D/fit.log || tail -5 $d/D/fit.log
   python3 $H/hybrid/skin_fill.py $d/D/fit/${id}_albedo.png $d/D/fit/uvparts.npz $d/D/fit/${id}_base.png --under-rgb $ur --json $d/D/fit/skin_fill.json --mesh $d/D/fit/${id}_rest.glb || true
-  $BL -b -P $H/hybrid/set_tex.py -- $d/D/fit/${id}_rest.glb $d/D/fit/${id}_base.png $d/D/base.glb 2>&1 | grep '^SET_TEX' || true
+  # skin micro-relief + regional gloss (owner review 12 Dec: waxy skin), on the MakeHuman UVs (hybrid/skin_detail.py)
+  python3 $H/hybrid/skin_detail.py $d/D/fit/${id}_base_parts.png $d/D/fit/${id}_sd --size $TEX 2>&1 | grep -E '^SKIN_DETAIL|Error' || true
+  sd=""; [ -f $d/D/fit/${id}_sd_n.png ] && sd="$d/D/fit/${id}_sd_n.png $d/D/fit/${id}_sd_r.png"
+  $BL -b -P $H/hybrid/set_tex.py -- $d/D/fit/${id}_rest.glb $d/D/fit/${id}_base.png $d/D/base.glb $sd 2>&1 | grep '^SET_TEX' || true
   GPU=1 $BL -b -P $H/param/mh_rig.py -- $d/B/body.glb $d/B/body_mhw.npz $d/B/body.json $PP/assets/skeleton.glb $PP/assets/motion.glb $d/D/rig $id $d/D/base.glb > $d/D/rig.log 2>&1 || echo "RIG FAIL D $id"
   grep '^MHRIG ' $d/D/rig.log | tail -1 | cut -c1-200 || true
   [ -f $d/D/rig/${id}_bl.glb ] && $BL -b -P $H/param/fix_weights.py -- $d/D/rig/${id}_bl.glb $d/D/${id}_base_bl.glb 2>&1 | grep '^FIX_WEIGHTS' || true   # for the clothing pipeline
