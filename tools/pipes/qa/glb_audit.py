@@ -19,7 +19,8 @@ Allowed by name: glass, water, lacquer/paint/gloss (spec), metal words (metal), 
 import io, json, re, struct, sys
 import numpy as np
 from PIL import Image
-METAL = re.compile(r'metal|iron|steel|bronze|copper|brass|tin\b|alu|chrome|gold|silver|zinc|lead\b|rail|alloy|wire|coin|blade|knife|nail|bolt|rivet|spring', re.I)
+# pyrite and galena have metallic lustre (opaque, high extinction coefficient): metallic 1 is the right PBR for them
+METAL = re.compile(r'pyrite|galena|metal|iron|steel|bronze|copper|brass|tin\b|alu|chrome|gold|silver|zinc|lead\b|rail|alloy|wire|coin|blade|knife|nail|bolt|rivet|spring', re.I)
 GLOSS = re.compile(r'display|cover glass|glass|water|lacquer|paint|gloss|varnish|enamel|porcelain|glaze|china|oiled|wax|screen|lens|mirror|plastic|polish|wet|ice|eye|cornea|tooth|teeth|tear|lip|skin|leaf|metal|chrome', re.I)
 WHITE = re.compile(r'card|tuning scale|dial|tape blade|printed|glaze|china|enamel|fleece|plastic|pulp|paste|cheese|peel|towel|terry|knit|laundry|print|gauge|scourer|board|lime|chalk|salt|snow|glass|soap|bone|shell|sand|wax|quartz|marble|plaster|paper|cloud|ice|foam|tooth|teeth|eye|cotton|linen|white|sail|canvas|porcelain|light|lamp|emit|screen', re.I)
 TRANSP = re.compile(r'hair|fur|leaf|leaves|grass|glass|water|card|alpha|fern|plant|lash|brow|feather|smoke|decal|foam|net', re.I)
