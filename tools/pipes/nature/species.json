@@ -2600,6 +2600,88 @@
     "ground_patch": 0
    },
    "note": "flower_heliophila_small scan (real scale); species 0.2-0.6 m"
+  },
+  {
+   "id": "malabar_chestnut",
+   "name": "malabar chestnut (young tree)",
+   "type": "shrub",
+   "kind": "shrub",
+   "src": {
+    "scan": "pachira_aquatica_01",
+    "path": "prep",
+    "tris": 12000,
+    "split": 0,
+    "object": "bark_d,leaves_d"
+   },
+   "height_m": 1.65,
+   "uses": [
+    "cut",
+    "gather",
+    "pick",
+    "transplant"
+   ],
+   "contents": [
+    {
+     "id": "pachira_young_leaves",
+     "kind": "food",
+     "name": "young leaves and flowers (cooked as greens)",
+     "uses": [
+      "pick",
+      "cook",
+      "eat"
+     ]
+    },
+    {
+     "id": "pachira_poles",
+     "kind": "material",
+     "name": "straight green stems",
+     "uses": [
+      "cut",
+      "build",
+      "stake"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "seedling",
+     30,
+     0.1
+    ],
+    [
+     "sapling",
+     300,
+     0.5
+    ],
+    [
+     "young_tree",
+     900,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "wet": "large hand-shaped leaves",
+    "dry": "keeps leaves near water"
+   },
+   "habitat": "tropical swamps and river banks; grows into an 18 m tree with large edible nuts (the mature tree is a later stage)",
+   "photo": {
+    "query": "pachira aquatica young tree | malabar chestnut plant",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "wallpaper",
+     "logo",
+     "braided",
+     "money tree pot",
+     "bonsai"
+    ],
+    "control_scan": "pachira_aquatica_01",
+    "backplate": "forest_grove",
+    "cam_elev": 15,
+    "control_query": "pachira aquatica young tree | malabar chestnut plant"
+   },
+   "note": "pachira_aquatica_01 plant d (bark_d + leaves_d, 1.65 m), real scale"
   }
  ],
  "animals": [
