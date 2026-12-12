@@ -11,8 +11,10 @@ def cutout(alpha, name='leaf'):
   # downloads drop the alpha map, 11 Dec; phfetch.py merges it back)
   a = np.asarray(alpha, np.float32).ravel()
   if not len(a): return []
-  sh = float((a > 0.95).mean())
-  return ['leaf material %s has no cut-out (%.0f%% opaque)' % (name, 100 * sh)] if sh > 0.9 else []
+  sh = float((a > 0.95).mean()); cut = float((a < 0.5).mean())
+  # a real map cuts something; mostly-modelled petals cut little (heliophila: 6% cut, 94% opaque, 12 Dec). Missing
+  # alpha = nothing cut at all, which is what this guards against.
+  return ['leaf material %s has no cut-out (%.0f%% opaque, %.1f%% cut)' % (name, 100 * sh, 100 * cut)] if cut < 0.02 else []
 
 def foliage(n_leaf_faces, kind):
   if not n_leaf_faces and kind in ('tree', 'herb', 'crop', 'fern', 'flower'):
