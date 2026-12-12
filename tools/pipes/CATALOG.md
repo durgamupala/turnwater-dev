@@ -56,7 +56,7 @@ Eras: **P** Prologue: Highward, **I** The First Spark, **II** The Long Road, **I
 | 2 | Workshop, farm and industrial machines (`industry`) | Build infrastructure and machines pipeline | in_progress | - |
 | 2 | Water vehicles (`vehicles_water`) | Build more asset pipelines (game paused) | in_progress | - |
 | 2 | Air vehicles (`vehicles_air`) | Build more asset pipelines (game paused) | in_progress | - |
-| 2 | Moons, planets, stars (`space_objects`) | Build space and planets pipeline (with Build realistic asset pipelines) | in_progress | - |
+| 2 | Moons, planets, stars (`space_objects`) | Build space and planets pipeline (with Build realistic asset pipelines) | in_progress | small_moon: gates + photo bar PASS (p40, p41); giant_ringed: giant gates + photo bar PASS (p40 space7); star sky core view: star gates + photo bar PASS (p42 space2) |
 | 3 | Space vehicles and stations (`vehicles_space`) | Build space and planets pipeline | in_progress | - |
 | 3 | Thinking machines and networks (`minds_networks`) | Build thinking machines and dimensions pipeline (with Build more asset pipelines (game paused)) | in_progress | - |
 | 4 | Other dimensions (`dimensions`) | Build thinking machines and dimensions pipeline | in_progress | - |
@@ -457,7 +457,7 @@ Owner: Build space and planets pipeline. Status: **in_progress**. Priority P3.
 | VIII Highward Returns | orbital stations |
 | B Beyond (Open Sky) | moon landers, interplanetary ships, dimension-door craft, moon rovers |
 
-space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft. Orbital station (station.py: crew volume, solar, radiators, orbit from physics) passes build/motion checks locally (34 parts).
+space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft. Orbital station (station.py: crew volume, solar, radiators, orbit from physics) passes build/motion checks locally (34 parts). 12 Dec: craft_gates.py measures lander tip, rover rollover (with crew), station fits launcher, relay satellite orbit/beam/power/heat from built parts.
 
 ### Open inventions from the World Clock (`inventions_open`)
 
@@ -534,11 +534,13 @@ Owner: Build space and planets pipeline (with Build realistic asset pipelines). 
 
 | Era | Items |
 |---|---|
-| I The First Spark | Veyra's moons in the night sky, starfield, galaxy band |
+| I The First Spark | Veyra's moons in the night sky, starfield, galaxy band, comets (omens in the sky) |
 | VII Signal | star system map, moons up close |
 | B Beyond (Open Sky) | sister planets, asteroids, rings, nebulae, the wider galaxy, giant planets and their moons |
 
-space/ (thread Build space and planets pipeline): body_maps.py moons from impact physics + gates.py, render_body.py lunar-Lambert with the real Moon (NASA LRO/LOLA) as control, stars.py star counts + galaxy photographed like night-sky photos, giants.py gas/ice giants + rings. Photo bar runs on the shared pod (space1, space2). Added (11 Dec 15:00): ice moons with cracks/chaos, dark moon, rubble asteroid, red sister planet with dusty air (volcano height from gravity, caps, rift); giant_gates.py (Rhines bands, spin, Roche rings). All pass physics gates; photo bar pending on pod.
+Gate-passed: small_moon: gates + photo bar PASS (p40, p41); giant_ringed: giant gates + photo bar PASS (p40 space7); star sky core view: star gates + photo bar PASS (p42 space2).
+
+space/ (thread Build space and planets pipeline): body_maps.py moons from impact physics + gates.py, render_body.py lunar-Lambert with the real Moon (NASA LRO/LOLA) as control, stars.py star counts + galaxy photographed like night-sky photos, giants.py gas/ice giants + rings. Photo bar runs on the shared pod (space1, space2). Added (11 Dec 15:00): ice moons with cracks/chaos, dark moon, rubble asteroid, red sister planet with dusty air (volcano height from gravity, caps, rift); giant_gates.py (Rhines bands, spin, Roche rings). All pass physics gates; photo bar pending on pod. 12 Dec: crater-size gate by likelihood + one-law check (PR 89/102); giants palette + limb darkening (PR 104); emission nebulae nebula.py (Stromgren front, line layers, dust) + nebula_gates.py, photo bar space13. 12 Dec: comets comet.py (Haser coma, aberrated ion tail, Finson-Probstein dust tail) + comet_gates.py, photo bar space15; launchers on a launch mount (upright gate).
 
 ### Other dimensions (`dimensions`)
 

@@ -36,10 +36,11 @@ def build(C, res, view, rng):
   xi = X * math.cos(ab) + Y * math.sin(ab); yi = -X * math.sin(ab) + Y * math.cos(ab); xp = np.maximum(xi, 0)
   wi = 0.25 * Rc + 0.03 * xp; Li = C.get('ion_length_km', 3e7)
   kink = np.interp(xp / kpp, np.arange(Wd * 2), fbm1(Wd * 2, 2.6, rng) * (0.02 * fov / Wd) * np.arange(Wd * 2) ** 0.8 * 0.15)
-  streak = np.interp(yi / (0.35 * wi + 1e-9), np.linspace(-6, 6, 400), 1 + 0.8 * np.maximum(fbm1(400, 1.2, rng), -0.9))
+  # streamers: soft rays across the tail (smooth in y: a few rays across its width, never one-pixel lines)
+  streak = np.interp(yi / (wi + 1e-9), np.linspace(-4, 4, 400), 1 + 0.45 * np.tanh(fbm1(400, 2.2, rng)))
   ion = np.exp(-((yi - kink) / wi) ** 2) * np.exp(-xp / Li) * np.clip(xp / (2 * Rc), 0, 1) * streak * C.get('ion_strength', 0.6) / (1 + xp / (5 * Rc))
   # dust tail: Monte-Carlo grains, Finson-Probstein; splat their brightness on the sky
-  n = int(C.get('grains', 600000)); beta = np.exp(rng.uniform(math.log(C['beta_min']), math.log(C['beta_max']), n))
+  n = int(C.get('grains', 2000000)); beta = np.exp(rng.uniform(math.log(C['beta_min']), math.log(C['beta_max']), n))
   t = rng.random(n) ** 0.7 * C['age_days'] * 86400
   vej = (rng.normal(0, 1, (n, 2)) * 0.3 * np.sqrt(beta)[:, None]) * 1e3     # m/s, small grains leave a little faster
   xg = (0.5 * beta * g * t ** 2 + vej[:, 0] * t) / 1e3; yg = (-(1 / 3) * beta * g * om * t ** 3 + vej[:, 1] * t) / 1e3
@@ -49,7 +50,7 @@ def build(C, res, view, rng):
   ix = ((xg / kpp) + Wd * hx).astype(int); iy = ((yg / kpp) + Hd * 0.42).astype(int); ok = (ix >= 0) & (ix < Wd) & (iy >= 0) & (iy < Hd)
   dust = np.zeros((Hd, Wd), np.float64); np.add.at(dust, (iy[ok], ix[ok]), wgt[ok])
   from scipy.ndimage import gaussian_filter
-  dust = gaussian_filter(dust, max(1.0, Wd / 500)) / max(n, 1) * Wd * Hd * C.get('dust_strength', 0.05)
+  dust = gaussian_filter(dust, max(1.5, Wd / 220)) / max(n, 1) * Wd * Hd * C.get('dust_strength', 0.05)
   dust += coma * C.get('dust_coma', 0.3)                                           # the head also scatters sunlight off dust
   return dict(coma=coma, ion=ion, dust=dust, kpp=kpp, Rc=Rc, ab=ab, hx=hx, Wd=Wd, Hd=Hd, X=X, Y=Y)
 
