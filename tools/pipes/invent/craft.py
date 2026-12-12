@@ -9,14 +9,10 @@ a = sys.argv[sys.argv.index('--') + 1:]; it = json.load(open(a[0])); TEX = a[1];
 SEED = int(a[3]) if len(a) > 3 else 1; RES = int(a[4]) if len(a) > 4 else 2048
 F = it['fit']; E = it['engine']; rnd = random.Random(SEED)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
-try:
-  pr = bpy.context.preferences.addons['cycles'].preferences
-  for t in ('OPTIX', 'CUDA'):
-    try: pr.compute_device_type = t; pr.get_devices(); break
-    except Exception: pass
-  for dv in pr.devices: dv.use = True
-  sc.cycles.device = 'GPU'
-except Exception: pass
+try:   # real GPU or an honest CPU (12 Dec: the old loop enabled only the CPU when no OPTIX device listed): qa/cycles_gpu.py
+  import os as _o, sys as _s; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), '..', 'qa')); _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+  from cycles_gpu import use_gpu; use_gpu(sc)
+except Exception as _e: print('CYCLES_DEVICE_ERR', repr(_e)[:80])
 sc.cycles.samples = 16
 
 TEX2K = os.path.normpath(os.path.join(TEX, '..', '..', '..', 'assets', 'pbr_2k'))   # 2k scans for baking (not shipped)

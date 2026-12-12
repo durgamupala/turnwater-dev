@@ -20,9 +20,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 sc.render.engine = 'CYCLES'
 if os.environ.get('GPU'):
   try:
-    pr = bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type = 'OPTIX'; pr.get_devices()
-    for d in pr.devices: d.use = True
-    sc.cycles.device = 'GPU'
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)   # qa/cycles_gpu.py (12 Dec)
   except Exception as e: print('GPU_FALLBACK', repr(e)[:80])
 sc.cycles.samples = int(os.environ.get('SAMPLES', '96')); sc.cycles.use_denoising = True
 sc.render.resolution_x = RES; sc.render.resolution_y = int(RES * 9 / 16); sc.view_settings.view_transform = 'AgX'
