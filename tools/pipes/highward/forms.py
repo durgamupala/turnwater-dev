@@ -97,7 +97,7 @@ def skytram():
   zfl = zs + 0.32   # floor surface: belly cells + structure under it
   paint = _mat('hw_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.035, 0.06, 0.095))), contrast=0.15, rough=0.3, smooth=True)
   silver = _mat('hw_silver_paint', None, 'metal_plate_02', 2.0, target=tuple(F.get('paint_upper', (0.4, 0.41, 0.42))), contrast=0.12, rough=0.3, smooth=True)   # metallic-look paint, dielectric
-  roofp = _mat('hw_roof', None, 'rusty_painted_metal', 2.0, target=(0.16, 0.16, 0.155), contrast=0.5, rough=0.6)   # painted, not bare metal: a metal roof mirrored the sky (tops 5x sides, hw9a)
+  roofp = _mat('hw_roof', None, 'rusty_painted_metal', 2.0, target=(0.32, 0.32, 0.31), contrast=0.5, rough=0.6)   # painted, not bare metal: a metal roof mirrored the sky (tops 5x sides, hw9a)
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.55, 0.55, 0.56), contrast=0.1, rough=0.25, smooth=True)
   dark = _mat('hw_trim', None, 'rubber_tiles', 4.0, target=(0.03, 0.03, 0.032), contrast=0.3, rough=0.6)
   floor = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.2, 0.19, 0.17), contrast=0.8, rough=0.55)
@@ -105,7 +105,7 @@ def skytram():
   cell = _mat('hw_liftcell', None, 'concrete_panels', 3.0, target=(0.32, 0.31, 0.29), contrast=0.5, rough=0.7)
   screen = _mat('hw_screen', None, 'rubber_tiles', 6.0, target=(0.01, 0.012, 0.014), contrast=0.0, rough=0.08, smooth=True)
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
-  gl = glass_mat('hw_glass_tinted', (0.5, 0.58, 0.58), 0.02)   # cabins use solar-tinted laminated glass
+  gl = glass_mat('hw_glass_tinted', (0.72, 0.78, 0.78), 0.02)   # cabins use solar-tinted laminated glass
   PY, PZ = 0.22, 0.3   # boxy superellipse section: flat sides, well rounded corners
   def hwid(x):   # plan: full width over the middle, ends drawn in to a rounded nose (both ends alike: it runs both ways)
     e = min(1.0, min(x - xb, xn - x) / 1.4); return W2 * (0.06 + 0.94 * math.sin(e * math.pi / 2) ** 0.5)
