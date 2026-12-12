@@ -1,12 +1,7 @@
 {
  "note": "What every item type must offer (owner 11 Dec: every thing usable in its own real way, with what belongs in/with it). uses = use-point kinds the glb must carry (root tw 'uses' or nodes with tw 'use'); any = at least one of these; contents = kinds of contained/accompanying items required (root tw 'contents' list, each with its own 'uses'); content_kinds_any lists alternatives. Types not listed fall back to '_default'. Add a type here the first time a pipeline makes one.",
  "contents_modelled_note": "types whose pipelines model every content as its own node with geometry (props/assemble.py CONTENTS): a listed content with no modelled node FAILS use_gate 'modelled'; other types get a WARN until their pipeline models them (Duet job 32, 12 Dec)",
- "contents_modelled": [
-  "pot",
-  "basket",
-  "quern",
-  "water_skin"
- ],
+ "contents_modelled": ["pot", "basket", "quern", "water_skin", "offering_stone", "grain_bin"],
  "verbs": {
   "drink": [
    "open",
@@ -102,6 +97,17 @@
    },
    "note": "Highward sky-skiff (highward/): two-seat ducted-fan flier"
   },
+  "lift_cell": {
+   "uses": [
+    "inspect",
+    "release"
+   ],
+   "features": [
+    "valve_port",
+    "tie_down"
+   ],
+   "note": "Highward lift-mineral vacuum cell (highward/): a spare in its ground cradle, strapped down because it floats"
+  },
   "lift_hull": {
    "uses": [
     "couple",
@@ -193,6 +199,8 @@
   },
   "standing_stone": {"uses": ["touch", "lean", "watch"], "note": "Era I standing stone (buildings/stones.py): touch the worn face, lean on it, watch the land from it; world rule planted checks the socket"},
   "stone_circle": {"uses": ["enter", "walk", "gather", "watch", "touch", "lean", "sit"], "note": "Era I stone circle (buildings/stones.py): enter by the passage, walk the worn ring, gather at the centre, watch the year-turn sunrise through the portals"},
+  "offering_stone": {"uses": ["place", "touch"], "contents_any": {"food": ["berries", "nuts"]}, "note": "Era I cup-marked offering stone (props assemble:offering_stone): gifts laid in pecked hollows"},
+  "grain_bin": {"uses": ["store", "open"], "contents_any": {"food": ["grain"]}, "note": "Era I wattle-and-daub grain bin (props assemble:grain_bin): lift the woven lid, take grain"},
   "_default": {
    "uses_any": [
     "sit",

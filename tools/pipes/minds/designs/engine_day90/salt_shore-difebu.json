@@ -14,13 +14,13 @@
    "material": "bone",
    "shape": {
     "kind": "cylinder",
-    "r": 0.0475,
-    "h": 0.003
+    "r": 0.038400000000000004,
+    "h": 0.0163
    },
    "at": [
     0.0,
     0.0,
-    0.0015
+    0.00815
    ],
    "role": "floor"
   },
@@ -29,17 +29,17 @@
    "material": "bone",
    "shape": {
     "kind": "tube",
-    "r_in": 0.047,
-    "r_out": 0.05,
-    "h": 0.074
+    "r_in": 0.0379,
+    "r_out": 0.0542,
+    "h": 0.1273
    },
    "at": [
     0.0,
     0.0,
-    0.037
+    0.06365
    ],
    "role": "vessel",
-   "engine_mass_kg": 0.201
+   "engine_mass_kg": 0.989
   }
  ],
  "joints": [
@@ -49,9 +49,9 @@
    "a": "P1",
    "b": "P1_floor",
    "at": [
-    0.047,
+    0.0379,
     0.0,
-    0.0015
+    0.00815
    ],
    "layout": "made in one piece"
   }
@@ -83,6 +83,6 @@
  ],
  "type": "invention",
  "theory": "open.places[salt_shore].works[difebu].theory",
- "engine_mass_kg": 0.2,
+ "engine_mass_kg": 0.99,
  "source": "world.json"
 }

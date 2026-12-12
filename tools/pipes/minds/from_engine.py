@@ -37,7 +37,7 @@ def dims(q):
     return 'rod_path', dict(points=[[-L / 2, 0, 0], [L / 2, 0, 0]], r=d / 2), {}
   if k == 'tube':
     # the engine's height is the inside depth: the wall runs on down round a floor as thick as the wall
-    ri = s['inner_radius']; return 'tube', dict(r_in=ri, r_out=ri + s['wall'], h=s['height'] + s['wall']), {'floor_t': s['wall']}
+    ri = s['inner_radius']; return 'tube', dict(r_in=ri, r_out=ri + s['wall'], h=s['height'] + s['wall']), {'floor_t': s['wall'], 'count': int(s.get('count') or 1)}
   if k in ('box', 'sheet') and s.get('cord_length') and 'diameter' in s:   # a knotted net: its whole cord, folded into a bundle
     L, d = s['cord_length'], s['diameter']; rc, H = 0.03, 0.2; tl = H / d; layers, run = 0, 0.0
     while run < L: run += 2 * math.pi * (rc + (layers + 0.5) * d) * tl; layers += 1   # wind layer on layer until it is all on
@@ -113,7 +113,7 @@ def convert(b):
       if k in q: p[k] = q[k]
     if kind == 'lens': p['rot'] = [0, 90, 0]
     if kind == 'coil' and q.get('role') == 'wire': p['rot'] = [0, 90, 0]
-    p['_floor'] = extra.get('floor_t'); parts[q['id']] = p; order.append(q['id'])
+    p['_floor'] = extra.get('floor_t'); p['_count'] = extra.get('count', 1); parts[q['id']] = p; order.append(q['id'])
   joints = [dict(j) for j in b['joints']]; placed = {}; notes = []; slots = {}
   def top(pid):
     p = parts[pid]; return p['at'][2] + half_h(p['shape']['kind'], p['shape'], p.get('rot'))
@@ -180,6 +180,11 @@ def convert(b):
   for pid in order:   # a wide thin sheet (a film, a mat) lies flat on the ground under the rest, never stood beside it
     s = parts[pid]['shape']
     if s['kind'] == 'box' and s['z'] < 0.02 and all(fp[pid] >= 2 * fp[o] for o in order if o != pid): root = pid
+  if parts[root].get('role') == 'head':   # a drum skin is stretched over its body's mouth, never laid on the ground under it
+    # (day-90 audit, 12 Dec): start from the body it is joined to, so the skin is placed over the rim
+    body = [j['b'] if j['a'] == root else j['a'] for j in b['joints'] if root in (j['a'], j['b'])]
+    body = [q for q in body if q in parts and parts[q].get('role') != 'head'] or [q for q in order if parts[q].get('role') != 'head']
+    if body: root = body[0]
   place_root(root)
   todo = list(joints)
   while todo:   # joined child to an already placed part, from the root outwards (engine order among equals)
@@ -212,6 +217,23 @@ def convert(b):
       out_parts.append({'id': pid + '_floor', 'material': p['material'], 'shape': dict(kind='cylinder', r=s['r_in'] + 0.0005, h=fl), 'at': [p['at'][0], p['at'][1], z0 + fl / 2], 'role': 'floor'})
       extra_j.append({'id': pid + '_floor_J', 'kind': 'fused', 'a': pid, 'b': pid + '_floor', 'at': [p['at'][0] + s['r_in'], p['at'][1], z0 + fl / 2], 'layout': 'made in one piece'})
     p['at'] = [round(v, 5) for v in p['at']]; out_parts.append(p)
+    n = p.pop('_count', 1)
+    if n > 1:   # the engine's 'count' grown tubes bound side by side (a bone or reed only grows so wide): hex-packed, each
+      # lashed to a touching neighbour, the engine's mass shared out (open_invention bundle 'side by side, bound')
+      s = p['shape']; R = s['r_out']; em = p.get('engine_mass_kg'); fl_ = next((o for o in out_parts if o['id'] == pid + '_floor'), None)
+      if em: p['engine_mass_kg'] = round(em / n, 4)
+      lat = sorted(((i + j / 2) * 2 * R, j * math.sqrt(3) * R) for i in range(-6, 7) for j in range(-6, 7))
+      lat = sorted(lat, key=lambda q: (round(math.hypot(*q), 6), math.atan2(q[1], q[0])))[:n]
+      ids = [pid]
+      for k, (dx, dy) in enumerate(lat[1:], 2):
+        c = json.loads(json.dumps(p)); c['id'] = '%s_%d' % (pid, k); c['at'] = [p['at'][0] + dx, p['at'][1] + dy, p['at'][2]]; out_parts.append(c)
+        if fl_:
+          cf = json.loads(json.dumps(fl_)); cf['id'] = c['id'] + '_floor'; cf['at'] = [fl_['at'][0] + dx, fl_['at'][1] + dy, fl_['at'][2]]; out_parts.append(cf)
+          extra_j.append({'id': cf['id'] + '_J', 'kind': 'fused', 'a': c['id'], 'b': cf['id'], 'at': [c['at'][0] + s['r_in'], c['at'][1], cf['at'][2]], 'layout': 'made in one piece'})
+        nb = min(ids[:k - 1], key=lambda q: math.hypot(lat[ids.index(q)][0] - dx, lat[ids.index(q)][1] - dy)); m_ = lat[ids.index(nb)]
+        extra_j.append({'id': c['id'] + '_bound', 'kind': 'lash', 'a': nb, 'b': c['id'], 'fastener': {'material': 'bast_fibre', 'd_m': 0.003, 'wraps': 3},
+                        'at': [p['at'][0] + (m_[0] + dx) / 2, p['at'][1] + (m_[1] + dy) / 2, p['at'][2]], 'axis': [0, 0, 1], 'layout': 'bound side by side'})
+        ids.append(c['id'])
   for j in joints:   # what lies inside a vessel rests on its floor (made in one piece with the wall)
     if j.get('layout') == 'inside':
       for k in ('a', 'b'):

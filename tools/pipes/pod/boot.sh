@@ -33,7 +33,7 @@ report() {
 }
 which rsync > /dev/null || apt-get install -y -qq rsync > /dev/null 2>&1 || (apt-get update -qq && apt-get install -y -qq rsync > /dev/null 2>&1)
 report started
-( while sleep 300; do report running; done ) &
+( while sleep 300; do if [ -s $W/.current ]; then report "start $(cat $W/.current)"; else report running; fi; done ) &   # 12 Dec: 'running' overwrote the 'start NAME' claim after 5 min and two pods ran bld21 at once
 ( sleep ${KILL:-10800}; report timeout; runpodctl remove pod $RUNPOD_POD_ID ) &
 touch $W/.jobs-done; idle=0
 while true; do
@@ -64,6 +64,11 @@ for st in glob.glob(os.path.join(outp, '*', 'status.txt')):
   try: fresh = time.time() - time.mktime(time.strptime(L_[0].strip(), '%a %b %d %H:%M:%S UTC %Y')) + time.timezone < 900
   except Exception: fresh = False
   if fresh and len(L_) > 1 and L_[1].startswith('start '): done.add(L_[1][6:].strip())   # a dead pod's last 'start' is no claim
+  bl_ = os.path.join(os.path.dirname(st), 'boot.log')   # pods booted before 12 Dec 08:10 report 'running' over their claim: their boot.log's last open job is it
+  if fresh and len(L_) > 1 and L_[1].strip() == 'running' and os.path.exists(bl_):
+    import re as _re
+    js_ = _re.findall(r'^== job (\S+) (?:(rc=\d+) )?\d\d:\d\d:\d\d', open(bl_).read(), _re.M)
+    if js_ and not js_[-1][1]: done.add(js_[-1][0])
   done |= {x.strip() for x in L_[4:] if x.strip() and ' ' not in x.strip()}
 last = open(rl).read().strip() if os.path.exists(rl) else ''
 for l in open(qa).read().split('\n'):
@@ -93,9 +98,9 @@ PY
     [ -z "$name" ] || [ "${name:0:1}" = "#" ] && continue
     case "$name" in *@*) [ "${name##*@}" = "$POD" ] || continue;; esac
     grep -qx "$name" $W/.jobs-done && continue
-    echo "== job $name $(date -u +%T)"; report "start $name"
+    echo "$name" > $W/.current; echo "== job $name $(date -u +%T)"; report "start $name"
     ( cd $W && bash -c "$cmd" ) < /dev/null > $W/job-$name.log 2>&1; rc=$?
-    echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
+    : > $W/.current; echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
     case "$name" in project-thread-*) echo "${name%%.*}" > $W/.rr-last;; *) echo main > $W/.rr-last;; esac
     ran=1; idle=0
     break   # re-read every queue after each job: lines added meanwhile (any branch) run next, not after the whole old pass (11 Dec: p38 sat 40+ min on one branch's batch while new lines waited)
