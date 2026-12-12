@@ -1650,6 +1650,18 @@
      "salt"
     ]
    }
+  },
+  "wash_tub": {
+   "uses": [
+    "wash"
+   ],
+   "contents_any": {
+    "tool": [
+     "washboard",
+     "soap",
+     "dolly"
+    ]
+   }
   }
  },
  "brands": [

@@ -25,7 +25,8 @@ def api(path):
 def get(u, p):
   if not os.path.exists(p):
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300).read())
+    tmp = '%s.part%d' % (p, os.getpid())   # parallel builds share the cache: never let another read a half-written file
+    open(tmp, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300).read()); os.replace(tmp, p)
   return p
 
 # ---------------------------------------------------------------- materials
@@ -43,6 +44,7 @@ def scan_mat(name, asset, res='2k', rough_min=0.45, tint=None, sat=None, rough_m
     r_ = res if res in f[key] else sorted(f[key])[0]
     p = get(f[key][r_]['jpg']['url'] if 'jpg' in f[key][r_] else f[key][r_]['png']['url'], os.path.join(CACHE, asset, '%s_%s.jpg' % (key, r_)))
     t = nt.nodes.new('ShaderNodeTexImage'); im = bpy.data.images.load(p); t.image = im
+    if not (im.size[0] and im.size[1]): raise RuntimeError('scan image did not load (broken cache file?): ' + p)   # 12 Dec: a half-downloaded scan shipped a magenta couch
     if key == 'Diffuse':
       if tint is not None or sat is not None or mottle or gain != 1.0 or target is not None:   # graded in pixels (survives glTF export)
         im = im.copy(); im.name = name + '_d'; W_, H_ = im.size; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
