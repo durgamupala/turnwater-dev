@@ -172,10 +172,15 @@ def skytram():
   # sliding doors: two glazed leaves per side in stainless frames, shown closed; slide apart along the skin
   for sgn in (-1, 1):
     for s_ in (-1, 1):
-      xc = s_ * (xd1 - xd0) / 4; yy = sgn * (W2 - 0.035)
+      # leaves hang OUTSIDE the skin on a top track and slide along it (exterior sliding doors, as on real cabins):
+      # set inside the opening they slid into the skin (motion_check 12 Dec: hits cabin in 59 of 61 frames)
+      yo_ = max(side_y(xq_ / 10.0, zfl + 0.03 + 2.08 * zq_ / 8.0) for xq_ in range(int((xd0 - 0.9) * 10), int((xd1 + 0.9) * 10) + 1) for zq_ in range(9))
+      xc = s_ * (xd1 - xd0) / 4; yy = sgn * (yo_ + 0.015 + 0.008); n0_ = len(parts)
       panel(V3((xc, yy, zfl + 1.07)), (0.8, 0.03, 2.08), steel, bevel=0.2)
       sheet_grid([[(xc - 0.33, yy + sgn * 0.02, zfl + 0.35), (xc - 0.33, yy + sgn * 0.02, zfl + 1.95)], [(xc + 0.33, yy + sgn * 0.02, zfl + 0.35), (xc + 0.33, yy + sgn * 0.02, zfl + 1.95)]], gl, 0.012, 'door_glass')
       feat('door_%s_%s' % ('port' if sgn > 0 else 'starboard', 'fwd' if s_ > 0 else 'aft'), 'openable', V3((xc, yy, zfl + 1.0)), hinge=[1, 0, 0], slide=[s_ * 0.8, 0, 0], does='slides open along the cabin side at the dock')
+      mover('door_%s_%s' % ('port' if sgn > 0 else 'starboard', 'fwd' if s_ > 0 else 'aft'), n0_, kind='door', pivot=(xc, yy, zfl), axis=(0, 0, 1), open_deg=0, slide=(s_ * 0.8, 0, 0))   # own node in the glb; slides at 60 fps in motion_check
+    bar(V3((xd0 - 0.95, sgn * (yo_ + 0.03), zfl + 2.17)), V3((xd1 + 0.95, sgn * (yo_ + 0.03), zfl + 2.17)), 0.02, steel, sides=10)   # top track the leaves hang from
     USE.append(('board', 0.0, sgn * (W2 + 0.4), zfl))
   # floor, belly cells, dock pads
   panel(V3((0, 0, zfl - 0.03)), (xn - xb - 1.0, W_ - 0.22, 0.06), floor, bevel=0.1)

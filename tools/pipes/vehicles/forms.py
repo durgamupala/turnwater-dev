@@ -50,12 +50,13 @@ def anchor_stone(c, r, rope_to):
 
 
 MOVERS = []   # moving groups for the 60 fps motion check (vehicles/motion_check.py), declared by the forms
-def mover(name, n0, kind='wheel', steer=False, suspended=True, objs=None, pivot=None, axis=None, open_deg=None, rest='shut'):
+def mover(name, n0, kind='wheel', steer=False, suspended=True, objs=None, pivot=None, axis=None, open_deg=None, rest='shut', slide=None):
   """the parts made since len(parts) == n0 (or objs) move together: a wheel rolls (and steers, rides the suspension);
   a door / hatch / bonnet swings about its hinge (pivot, axis, signed open_deg) and stays its own node in the glb
   (craft.py splits it out after the bake, props/lod.py and fit_vehicle.py keep it, the game swings it)"""
   m_ = {'name': name, 'objs': list(objs if objs is not None else parts[n0:]), 'kind': kind, 'steer_axis': [0, 0, 1] if steer else None, 'suspended': suspended}
   if kind == 'door': m_.update(pivot=list(pivot), axis=list(V3(axis).normalized()), open_deg=float(open_deg), suspended=False, rest=rest)   # rest 'open': built deployed (an airstair), open_deg swings it shut
+  if kind == 'door' and slide is not None: m_['slide'] = [float(x) for x in slide]   # sliding leaf (highward 12 Dec): moves by slide (m, model axes) instead of swinging; open_deg 0
   MOVERS.append(m_); return m_
 def feat(name, kind, pos, **kw):
   """declare a working feature at a point of the built thing: kind sound (cue), light (dir, colour), holder (r, depth: an
@@ -70,6 +71,7 @@ def feat_xf(M_):
   for i, u in enumerate(USE): p_ = M_ @ V3(u[1:4]); USE[i] = (u[0], p_.x, p_.y, p_.z)
   for m_ in MOVERS:   # hinges move with the build too
     if m_.get('pivot'): m_['pivot'] = list(M_ @ V3(m_['pivot'])); m_['axis'] = list((M_.to_3x3() @ V3(m_['axis'])).normalized())
+    if m_.get('slide'): m_['slide'] = list(M_.to_3x3() @ V3(m_['slide']))
 
 
 def log_uv(o):
