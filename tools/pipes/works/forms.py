@@ -2664,6 +2664,132 @@ def line_shaft():
   print('WORKS_LINESHAFT shaft %.0f mm at %.2f m, motor belt wrap %.0f deg over %.2f m' % (F['shaft_d'] * 1000, zs, math.degrees(th_m), C_m))
 
 
+# era VI robot cell (original design): a six-axis-style industrial arm (base turn, shoulder, elbow, wrist bend, tool
+# turn: five driven joints) on a steel pedestal bolted to the floor picks totes off a belt conveyor and stacks them on a
+# pallet, inside a welded-mesh guard fence whose gate is locked shut while the arm can move. The arm's housings are
+# side-by-side discs on each joint axis (like real cast arms: each link beside the one it turns on, never through it).
+_mat('robot_paint', None, 'green_metal_rust', 4.0, metal=0.0, target=(0.05, 0.085, 0.15), contrast=0.2, rough=0.35)   # cast housings, slate blue paint: built solid, RHO = cored casting share
+_mat('robot_dark', None, 'green_metal_rust', 4.0, metal=0.0, target=(0.03, 0.03, 0.032), contrast=0.3, rough=0.4)    # servo motors, gripper
+_mat('fence_yellow', None, 'green_metal_rust', 4.0, metal=0.0, target=(0.45, 0.32, 0.02), contrast=0.3, rough=0.45)  # hollow posts and frames
+_mat('fence_mesh', None, 'metal_plate', 8.0, metal=0.0, target=(0.025, 0.025, 0.025), contrast=0.3, rough=0.5)       # black powder-coated welded wire
+_mat('conv_belt', None, 'brown_mud_02', 6.0, target=(0.025, 0.025, 0.025), contrast=0.4, rough=0.7)                   # rubber belt
+_mat('tote_plastic', None, 'metal_plate', 4.0, metal=0.0, target=(0.08, 0.13, 0.1), contrast=0.2, rough=0.55)        # moulded plastic tote, built solid: RHO = wall share
+_mat('ped_hollow', None, 'green_metal_rust', 3.0, metal=0.0, target=(0.06, 0.07, 0.065), contrast=0.4, rough=0.45)   # steel tube pedestal built solid: RHO = wall share
+_mat('conv_frame', None, 'metal_plate', 2.0, metal=1.0, target=(0.36, 0.36, 0.35), contrast=0.3, rough=0.55)   # galvanised channel, built solid
+_mat('drum_steel', None, 'metal_plate', 6.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35)   # tube drums
+_mat('cab_paint', None, 'metal_plate', 3.0, metal=0.0, target=(0.45, 0.45, 0.43), contrast=0.2, rough=0.45)          # controller cabinet, hollow
+
+def _mesh_grid(a, b, z0, z1, pitch, wire, mat):
+  """welded wire mesh in the vertical plane from a to b (x, y) between z0 and z1: verticals on one side of the plane,
+  horizontals on the other (4 mm apart, never through each other), all one object"""
+  a, b = V3((a[0], a[1], 0)), V3((b[0], b[1], 0)); u = (b - a); L = u.length; u /= L; n = V3((-u.y, u.x, 0)); bm = bmesh.new()
+  def box(c, du, dn, dz):
+    vs = [bm.verts.new(c + u * (i * du / 2) + n * (j * dn / 2) + V3((0, 0, k * dz / 2))) for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)]
+    for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)): bm.faces.new([vs[q] for q in f])
+  nv = max(1, int(L / pitch)); off = (L - (nv - 1) * pitch) / 2
+  for i in range(nv): box(a + u * (off + i * pitch) + n * (-wire) + V3((0, 0, (z0 + z1) / 2)), wire, wire, z1 - z0)
+  nh = max(1, int((z1 - z0) / pitch)); offz = (z1 - z0 - (nh - 1) * pitch) / 2
+  for k in range(nh): box(a + u * (L / 2) + n * wire + V3((0, 0, z0 + offz + k * pitch)), L, wire, wire)
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('mesh_grid'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('mesh_grid', me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o); return finish(o, mat)
+
+def _guard_panel(a, b, z0, z1):
+  """one fence panel between two post faces: a yellow frame (4 bars, 3 mm apart) and the mesh inside it"""
+  a, b = V3((a[0], a[1], 0)), V3((b[0], b[1], 0)); u = (b - a).normalized(); n = (-u.y, u.x, 0); fw = 0.03
+  slab(a + V3((0, 0, z0 + fw / 2)), b + V3((0, 0, z0 + fw / 2)), 0.02, fw, (0, 0, 1), 'fence_yellow')
+  slab(a + V3((0, 0, z1 - fw / 2)), b + V3((0, 0, z1 - fw / 2)), 0.02, fw, (0, 0, 1), 'fence_yellow')
+  for p_ in (a + u * (fw / 2), b - u * (fw / 2)): slab(p_ + V3((0, 0, z0 + fw + 0.003)), p_ + V3((0, 0, z1 - fw - 0.003)), fw, 0.02, n, 'fence_yellow')
+  _mesh_grid(a + u * (fw + 0.003 + 0.002), b - u * (fw + 0.003 + 0.002), z0 + fw + 0.003 + 0.002, z1 - fw - 0.003 - 0.002, F['mesh_pitch'], F['mesh_wire'], 'fence_mesh')
+
+def robot_cell():
+  sx, zs, L1, L2 = F['shoulder_x'], F['shoulder_z'], F['upper_l'], F['fore_l']; ze = zs + L1; xw = sx + L2; yw = F['wrist_y']
+  # floor plate with its anchor bolts, steel pedestal, the arm's fixed base
+  panel(V3((0, 0, 0.015)), (0.8, 0.8, 0.03), 'valve_paint', bevel=0.05)
+  for sx_ in (-1, 1):
+    for sy_ in (-1, 1): annulus((sx_ * F['bolt_half'], sy_ * F['bolt_half'], 0.043), 0.004, 0.022, 0.02, 'shop_steel', seg=12, axis='z')
+  rp = F['pedestal_r']; lathe([(0.001, 0.033), (0.3, 0.033), (0.3, 0.06), (rp, 0.09), (rp, 0.41), (0.3, 0.44), (0.3, 0.45), (0.001, 0.45)], 'ped_hollow', seg=40)
+  lathe([(0.001, 0.453), (0.28, 0.453), (0.28, 0.6), (0.25, 0.75), (0.001, 0.75)], 'robot_paint', seg=40)
+  # turret (joint 1) with the shoulder housing and its motor on one side
+  lathe([(0.001, 0.753), (0.26, 0.753), (0.26, 0.95), (0.001, 0.95)], 'robot_paint', seg=40)
+  annulus((sx, -0.203, zs), 0.004, 0.16, 0.16, 'robot_paint', seg=40, axis='y')
+  annulus((sx, -0.37, zs), 0.004, 0.09, 0.168, 'robot_dark', seg=32, axis='y')
+  # upper arm (joint 2): shoulder disc, box body, elbow disc
+  annulus((sx, -0.01, zs), 0.004, 0.15, 0.22, 'robot_paint', seg=40, axis='y')
+  panel(V3((sx, -0.01, (zs + 0.153 + ze - 0.123) / 2)), (0.2, 0.18, ze - 0.123 - zs - 0.153), 'robot_paint', bevel=0.08)
+  annulus((sx, -0.01, ze), 0.004, 0.12, 0.22, 'robot_paint', seg=40, axis='y')
+  # forearm (joint 3): elbow disc beside the upper arm's, tube out to the wrist housing, motor box behind
+  yf = 0.193; annulus((sx, yf, ze), 0.004, 0.12, 0.18, 'robot_paint', seg=40, axis='y')
+  annulus(((sx + 0.123 + xw - 0.068) / 2, yf, ze), 0.004, 0.07, xw - 0.068 - sx - 0.123, 'robot_paint', seg=32, axis='x')
+  annulus((xw, yf, ze), 0.004, 0.065, 0.14, 'robot_paint', seg=32, axis='y')
+  panel(V3((sx - 0.273, yf, ze)), (0.3, 0.16, 0.16), 'robot_dark', bevel=0.08)
+  # wrist (joint 5): disc beside the forearm's, housing down to the tool flange
+  annulus((xw, yw, ze), 0.004, 0.055, 0.1, 'robot_paint', seg=32, axis='y')
+  lathe([(0.001, ze - 0.25), (0.045, ze - 0.25), (0.045, ze - 0.058), (0.001, ze - 0.058)], 'robot_paint', seg=24, c=(xw, yw))
+  # tool flange (joint 6) and a two-finger gripper
+  lathe([(0.001, ze - 0.283), (0.05, ze - 0.283), (0.05, ze - 0.253), (0.001, ze - 0.253)], 'shop_steel', seg=24, c=(xw, yw))
+  panel(V3((xw, yw, ze - 0.316)), (0.16, 0.08, 0.06), 'robot_dark', bevel=0.08)
+  for sg in (-1, 1): panel(V3((xw + sg * 0.05, yw, ze - 0.349 - 0.045)), (0.02, 0.05, 0.09), 'shop_steel', bevel=0.1)
+  # joints: innermost first (each takes the faces in its regions before its parents)
+  mover('tool', 'rotate', (0, 0, 1), V3((xw, yw, ze)), [cyl_r((xw, yw, ze - 0.45), (xw, yw, ze - 0.2515), 0.1)], 'cell', reach_from='cell', range_deg=[-180, 180], journal_r=0.02, parent='wrist')
+  mover('wrist', 'rotate', (0, 1, 0), V3((xw, yw, ze)), [cyl_r((xw, yw - 0.051, ze), (xw, yw + 0.051, ze), 0.057), cyl_r((xw, yw, ze - 0.2515), (xw, yw, ze - 0.056), 0.048)], 'cell', reach_from='cell',
+        range_deg=[-110, 110], journal_r=0.02, parent='forearm')
+  mover('forearm', 'rotate', (0, 1, 0), V3((sx, yf, ze)), [box_r((sx - 0.43, yf - 0.091, ze - 0.125), (xw + 0.07, yf + 0.091, ze + 0.125))], 'cell', reach_from='cell', range_deg=F['j3_range'], journal_r=0.04, parent='upper_arm')
+  mover('upper_arm', 'rotate', (0, 1, 0), V3((sx, -0.01, zs)), [box_r((sx - 0.16, -0.121, zs - 0.16), (sx + 0.16, 0.101, ze + 0.125))], 'cell', reach_from='cell', range_deg=F['j2_range'], journal_r=0.05, parent='turret')
+  mover('turret', 'rotate', (0, 0, 1), V3((0, 0, 0.753)), [cyl_r((0, 0, 0.7515), (0, 0, 0.951), 0.262), box_r((sx - 0.17, -0.46, zs - 0.17), (sx + 0.17, -0.12, zs + 0.17))], 'cell', reach_from='cell',
+        range_deg=[-170, 170], journal_r=0.1)
+  # belt conveyor bringing totes in (static frame, driven head drum, tail drum turned by the belt)
+  yc, zt, xa, xb = F['conv_y'], 0.8, F['conv_x'][0], F['conv_x'][1]; rd = 0.06
+  for sg in (-1, 1):
+    slab(V3((xa - 0.1, yc + sg * 0.29, zt + 0.02)), V3((xb + 0.1, yc + sg * 0.29, zt + 0.02)), 0.08, 0.04, (0, 1, 0), 'conv_frame')
+    for xl_ in (xa + 0.15, (xa + xb) / 2, xb - 0.15): panel(V3((xl_, yc + sg * 0.29, (zt - 0.023) / 2)), (0.05, 0.05, zt - 0.023), 'conv_frame', bevel=0.05)
+    for xd_ in (xa, xb): panel(V3((xd_, yc + sg * 0.333, zt)), (0.08, 0.04, 0.08), 'shop_iron', bevel=0.05)
+  for xl_ in (xa + 0.15, xb - 0.15): slab(V3((xl_, yc - 0.262, 0.3)), V3((xl_, yc + 0.262, 0.3)), 0.04, 0.04, (0, 0, 1), 'conv_frame')
+  for xd_ in (xa, xb): annulus((xd_, yc, zt), 0.004, rd, 0.5, 'drum_steel', seg=32, axis='y')
+  annulus((xb, yc - 0.456, zt), 0.004, 0.07, 0.2, 'robot_dark', seg=24, axis='y')   # gear motor on the head drum
+  for zb_, sg in ((zt + rd + 0.007, 1), (zt - rd - 0.007, -1)): slab(V3((xa, yc, zb_)), V3((xb, yc, zb_)), 0.48, 0.008, (0, 0, 1), 'conv_belt')
+  zbelt = zt + rd + 0.011
+  for xt_ in F['tote_x']: panel(V3((xt_, yc, zbelt + 0.003 + 0.125)), (0.4, 0.3, 0.25), 'tote_plastic', bevel=0.04)
+  mover('conveyor', 'rotate', (0, 1, 0), V3((xb, yc, zt)), [cyl_r((xb, yc - 0.251, zt), (xb, yc + 0.251, zt), rd + 0.002)], 'cell', reach_from='cell', journal_r=0.02)
+  mover('tail_drum', 'rotate', (0, 1, 0), V3((xa, yc, zt)), [cyl_r((xa, yc - 0.251, zt), (xa, yc + 0.251, zt), rd + 0.002)], 'cell', reach_from='cell', journal_r=0.02,
+        couple={'to': 'conveyor', 'kind': 'belt', 'ratio': 1.0, 'r_from': rd, 'r_to': rd})
+  # pallet (bottom boards, blocks, stringer boards, top deck) with totes already stacked on it
+  pxc, pyc = F['pallet_xy']
+  for dy in (-0.35, 0.0, 0.35): slab(V3((pxc - 0.6, pyc + dy, 0.011)), V3((pxc + 0.6, pyc + dy, 0.011)), 0.1, 0.022, (0, 0, 1), 'pine')
+  for dy in (-0.35, 0.0, 0.35):
+    for dx in (-0.55, 0.0, 0.55): panel(V3((pxc + dx, pyc + dy, 0.025 + 0.039)), (0.1, 0.1, 0.078), 'pine', bevel=0.05)
+    slab(V3((pxc - 0.6, pyc + dy, 0.106 + 0.011)), V3((pxc + 0.6, pyc + dy, 0.106 + 0.011)), 0.1, 0.022, (0, 0, 1), 'pine')
+  for dy in (-0.35, -0.175, 0.0, 0.175, 0.35): slab(V3((pxc - 0.6, pyc + dy, 0.131 + 0.011)), V3((pxc + 0.6, pyc + dy, 0.131 + 0.011)), 0.1, 0.022, (0, 0, 1), 'pine')
+  for dx in (-0.4, 0.4): panel(V3((pxc + dx, pyc, 0.156 + 0.125)), (0.3, 0.4, 0.25), 'tote_plastic', bevel=0.04)
+  # guard fence: posts on foot plates, mesh panels between, a hinged gate on the operator's side
+  H, fh = F['fence_half'], F['fence_h']; gy = F['gate_half']
+  posts = []
+  for k in (-1, 1):
+    posts += [(k * H, y_) for y_ in (-H, -H / 3, H / 3, H)] if k < 0 else [(H, y_) for y_ in (-H, -H / 2, -gy - 0.03, gy + 0.03, H / 2, H)]
+    posts += [(x_, k * H) for x_ in (-H / 3, H / 3)]
+  for (px, py) in posts:
+    panel(V3((px, py, 0.005)), (0.16, 0.16, 0.01), 'fence_yellow', bevel=0.05); panel(V3((px, py, 0.013 + (fh - 0.013) / 2)), (0.06, 0.06, fh - 0.013), 'fence_yellow', bevel=0.05)
+  gap = 0.033
+  for k in (-1, 1):
+    ys = sorted(set(p[1] for p in posts if abs(p[0] - k * H) < 1e-6))
+    for y0, y1 in zip(ys, ys[1:]):
+      if k > 0 and abs(y0 + gy + 0.03) < 1e-6: continue   # the gate opening
+      _guard_panel((k * H, y0 + gap), (k * H, y1 - gap), 0.18, fh - 0.05)
+    xs = sorted(set(p[0] for p in posts if abs(p[1] - k * H) < 1e-6))
+    for x0, x1 in zip(xs, xs[1:]): _guard_panel((x0 + gap, k * H), (x1 - gap, k * H), 0.18, fh - 0.05)
+  _guard_panel((H, -gy + 0.003), (H, gy - 0.003), 0.18, fh - 0.05)   # gate leaf: hinged on the outer face of its post line
+  panel(V3((H + 0.03 + 0.003 + 0.03, gy + 0.03, 1.1)), (0.06, 0.04, 0.12), 'robot_dark', bevel=0.08)   # interlock with guard locking on the latch post
+  feat('gate_lock', 'control', V3((H + 0.093, gy + 0.03, 1.1)), reach_from='gate', tags=['gate', 'lock'], does='request entry: the gate stays locked until the arm has stopped, then opens')
+  mover('gate', 'rotate', (0, 0, 1), V3((H + 0.015, -gy, 0.0)), [box_r((H - 0.02, -gy + 0.001, 0.17), (H + 0.02, gy - 0.001, fh - 0.04))], 'gate', reach_from='gate', range_deg=[-100, 0], journal_r=0.01)
+  # controller cabinet outside the fence, teach pendant hung on it
+  cx, cy = F['cab_xy']; panel(V3((cx, cy, 0.6)), (0.5, 0.6, 1.2), 'cab_paint', bevel=0.02)
+  panel(V3((cx + 0.25 + 0.003 + 0.02, cy, 1.0)), (0.04, 0.3, 0.2), 'robot_dark', bevel=0.1)
+  feat('controls', 'control', V3((cx + 0.293, cy, 1.0)), reach_from='cell', tags=['pendant', 'controls'], does='teach and run the arm: jog each joint, record the pick and place points, start the cycle')
+  feat('estop', 'control', V3((cx + 0.25, cy + 0.2, 1.15)), reach_from='cell', tags=['estop'], does='emergency stop: brakes every joint')
+  USE.append(('cell', cx + 0.75, cy, 0.0)); USE.append(('gate', H + 0.5, 0.0, 0.0)); USE.append(('service', 1.3, 0.0, 0.0))
+  print('WORKS_ROBOT reach to wrist %.2f m, tool tip %.2f m, fence at %.2f m' % (sx + L1 + L2, sx + L1 + L2 + F['tool_l'], H))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -2939,13 +3065,13 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
   bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
-       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'hide': 860,
+       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
        'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_

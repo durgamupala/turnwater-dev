@@ -593,5 +593,69 @@
   "wheel_note": "vitrified grinding wheels run ~25 m/s; above ~33 m/s they can burst (ESTIMATE floor: below 15 m/s they glaze and cut slowly)",
   "losses": 0.1,
   "losses_note": "ESTIMATE: bearings and belt slip take ~10% of a line's power"
+ },
+ "robot_cell": {
+  "eff": 0.8,
+  "eff_note": "ESTIMATE: strain-wave / RV reducers on robot joints run ~75-85% efficient",
+  "min_alpha": 3.0,
+  "alpha_note": "ESTIMATE: a palletising arm must still accelerate each main joint >= ~3 rad/s2 with full payload at full stretch, or its cycle crawls",
+  "move_deg": 15.0,
+  "move_note": "the down/up moves at pick and place: ~15 deg of shoulder travel each (0.2-0.25 m at the wrist)",
+  "grip_s": 0.3,
+  "grip_note": "ESTIMATE: a pneumatic two-finger gripper closes or opens in ~0.2-0.4 s",
+  "dyn_factor": 2.0,
+  "dyn_note": "ESTIMATE: robot makers give the base's emergency-stop overturning moment as ~2-3x the static one",
+  "anchor_kn": 15.0,
+  "anchor_note": "ESTIMATE: design tension of an M16 bonded anchor in C20/25 floor concrete ~15 kN",
+  "steel_allow_pa": 160000000.0,
+  "steel_note": "S235 pedestal tube: ~160 MPa allowable bending (yield / 1.5)",
+  "approach_ms": 1.6,
+  "C_m": 0.85,
+  "iso13855_note": "ISO 13855: S = K T + C, walking approach K = 1600 mm/s, C = 850 mm reach through an opening guard",
+  "ctrl_s": 0.1,
+  "ctrl_note": "ESTIMATE: controller and brake reaction before the joints decelerate",
+  "mesh_sr": [
+   [
+    4,
+    0.002
+   ],
+   [
+    6,
+    0.005
+   ],
+   [
+    8,
+    0.015
+   ],
+   [
+    10,
+    0.025
+   ],
+   [
+    12,
+    0.08
+   ],
+   [
+    20,
+    0.12
+   ],
+   [
+    30,
+    0.12
+   ],
+   [
+    40,
+    0.2
+   ],
+   [
+    120,
+    0.85
+   ]
+  ],
+  "mesh_note": "ISO 13857 table 4 (square openings, ages 14+): mesh opening e (mm) -> least distance from the guard to the hazard (m); above 120 mm the guard is no guard",
+  "fence_h_min": 1.4,
+  "fence_h_note": "ISO 14120: perimeter guards at least 1400 mm high (with distances per ISO 13857)",
+  "bottom_gap_max": 0.2,
+  "bottom_gap_note": "ISO 13857: a gap under the guard over ~180-200 mm lets a body crawl through"
  }
 }

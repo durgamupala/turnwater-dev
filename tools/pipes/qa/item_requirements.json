@@ -2374,6 +2374,19 @@
    ],
    "note": "works: the operator points the dish at a craft and tracks it across the sky, stows it at the zenith for storms"
   },
+  "robot_cell": {
+   "uses": [
+    "start",
+    "teach",
+    "open"
+   ],
+   "features": [
+    "controls",
+    "estop",
+    "gate_lock"
+   ],
+   "note": "works: teach and start the arm from the pendant outside the fence; it picks totes off the conveyor onto the pallet; the gate opens only once the arm has stopped"
+  },
   "line_shaft": {
    "uses": [
     "start",

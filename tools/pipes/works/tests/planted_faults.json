@@ -760,5 +760,41 @@
   "r_grinder",
   0.3,
   "can burst"
+ ],
+ [
+  "era6_robot_cell",
+  "ua_kg",
+  3.0,
+  "the shoulder cannot hold"
+ ],
+ [
+  "era6_robot_cell",
+  "fence_r",
+  0.3,
+  "the fence is too close"
+ ],
+ [
+  "era6_robot_cell",
+  "mesh_open",
+  3.0,
+  "108 mm mesh"
+ ],
+ [
+  "era6_robot_cell",
+  "fence_h",
+  0.3,
+  "people reach over"
+ ],
+ [
+  "era6_robot_cell",
+  "bottom_gap",
+  3.0,
+  "crawl under"
+ ],
+ [
+  "era6_robot_cell",
+  "place_r",
+  3.0,
+  "cannot reach the pallet"
  ]
 ]

@@ -1205,7 +1205,60 @@ def line_shaft(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft}
+def robot_cell(m, spec):
+  """m: link lengths off the built pivots (sx shoulder offset, L1, L2, tool_l), each link's mass and centre of mass
+  from its joint (upper arm, forearm, wrist + tool), the turret's own inertia, pick and place points, fence distance,
+  mesh opening and height, pedestal and anchor sizes. The shoulder and elbow drives must hold the payload with the arm
+  stretched out level and still accelerate it; the base turn sets the cycle (trapezoidal move, rated speed and torque),
+  which must keep up with the conveyor; the arm reaches its pick and place points; the fence stands outside every point
+  the tool can reach with the mesh distance ISO 13857 asks for; the gate is locked or far enough for the stop time
+  (ISO 13855); the pedestal and its anchors carry the emergency-stop overturning moment."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['robot_cell']; Mo = spec['motors']; mp = spec['payload_kg']
+  sx, L1, L2, tl = m['shoulder_x'], m['upper_l'], m['fore_l'], m['tool_l']; reach = sx + L1 + L2 + tl
+  mu, cu, mf, cf, mw = m['ua_kg'], m['ua_cg'], m['fa_kg'], m['fa_cg'], m['wrist_kg'] + mp
+  tq = lambda j: Mo[j]['nm'] * Mo[j]['ratio'] * K_['eff']; om = lambda j: Mo[j]['rpm'] * 2 * math.pi / 60 / Mo[j]['ratio']
+  # shoulder (j2) and elbow (j3) with everything stretched out level
+  T2s = g * (mu * cu + mf * (L1 + cf) + mw * (L1 + L2)); I2 = mu * (cu * cu + (L1 / 2) ** 2 / 3) + mf * (L1 + cf) ** 2 + mw * (L1 + L2) ** 2
+  T3s = g * (mf * cf + mw * L2); I3 = mf * cf * cf + mw * L2 * L2
+  a2, a3 = (tq('j2') - T2s) / I2, (tq('j3') - T3s) / I3
+  # base turn (j1): arm stretched level, payload on
+  I1 = m['turret_I'] + mu * sx * sx + mf * (sx + L1 + cf) ** 2 + mw * (sx + L1 + L2) ** 2; a1 = tq('j1') / I1; w1 = om('j1')
+  def tmove(th, w, a): return 2 * math.sqrt(th / a) if th < w * w / a else th / w + w / a
+  t180 = tmove(math.pi, w1, a1); tv = tmove(math.radians(K_['move_deg']), om('j2'), max(a2, 1e-3))
+  cycle = 2 * t180 + 4 * tv + 2 * K_['grip_s']; need = 60.0 / spec['parts_per_min']
+  # reach: 2-link from the shoulder to the wrist over the pick (tool down, 3 cm clear of the tote top) and the place
+  def reachable(r, z):
+    d = math.hypot(r - sx, z - m['shoulder_z']); return abs(L1 - L2) <= d <= L1 + L2
+  pick_ok = reachable(m['pick_r'], m['pick_z'] + tl + 0.03); place_ok = reachable(m['place_r'], m['place_z'] + tl + 0.03)
+  # guarding
+  e_mm = m['mesh_open'] * 1000; sr = next((d for e, d in K_['mesh_sr'] if e_mm <= e), None)
+  clear = m['fence_r'] - reach; Ts = w1 / a1 + K_['ctrl_s']; Sd = K_['approach_ms'] * Ts + K_['C_m']
+  # pedestal and anchors: emergency-stop moment at the floor
+  M = K_['dyn_factor'] * (T2s + g * (mu + mf + mw) * sx)   # the stretched arm's moment about the base axis (shoulder moment + the links' weight at the shoulder offset)
+  W = (m['robot_kg'] + m['base_kg'] + mp) * g; bh, ph = m['bolt_half'], m['plate_half']
+  Tb = max(0.0, (M - W * ph) / (2 * (bh + ph))); sig = M / (math.pi * m['pedestal_r'] ** 2 * m['pedestal_t'])
+  f = {'how': 'picks totes off a conveyor and stacks them on a pallet', 'engine': 'physics.g0; joint torque/inertia, trapezoidal moves, ISO 13855/13857/14120 guarding, pedestal bending, anchor tension',
+       'reach_m': round(reach, 2), 'j2_static_nm': round(T2s), 'j2_avail_nm': round(tq('j2')), 'j2_alpha': round(a2, 1), 'j3_static_nm': round(T3s), 'j3_avail_nm': round(tq('j3')), 'j3_alpha': round(a3, 1),
+       'j1_alpha': round(a1, 1), 'j1_deg_s': round(math.degrees(w1)), 'cycle_s': round(cycle, 2), 'cycle_need_s': round(need, 2), 'fence_clear_m': round(clear, 2), 'mesh_mm': round(e_mm, 1),
+       'mesh_need_m': sr, 'stop_s': round(Ts, 2), 'gate_S_m': round(Sd, 2), 'base_moment_knm': round(M / 1000, 2), 'anchor_kn': round(Tb / 1000, 2), 'pedestal_mpa': round(sig / 1e6, 1),
+       'belt_ms': round(spec['parts_per_min'] * m['tote_gap'] / 60, 3)}
+  iss = []
+  if a2 < K_['min_alpha']: iss.append('the shoulder cannot hold the load out: needs %.0f N m static, has %.0f (accel %.1f rad/s2)' % (T2s, tq('j2'), a2))
+  if a3 < K_['min_alpha']: iss.append('the elbow cannot hold the load out: needs %.0f N m static, has %.0f (accel %.1f rad/s2)' % (T3s, tq('j3'), a3))
+  if cycle > need: iss.append('the arm is too slow for the conveyor: %.1f s a cycle, a tote every %.1f s' % (cycle, need))
+  if not pick_ok: iss.append('the arm cannot reach the tote on the conveyor')
+  if not place_ok: iss.append('the arm cannot reach the pallet')
+  if sr is None: iss.append('the fence mesh openings are %.0f mm: an arm goes straight through' % e_mm)
+  elif clear < sr: iss.append('the fence is too close: the tool reaches within %.2f m of it, %.0f mm mesh needs %.2f m' % (clear, e_mm, sr))
+  if m['fence_h'] < K_['fence_h_min']: iss.append('the fence is %.2f m high: people reach over it' % m['fence_h'])
+  if m['bottom_gap'] > K_['bottom_gap_max']: iss.append('the gap under the fence is %.2f m: people crawl under it' % m['bottom_gap'])
+  if not spec.get('guard_lock') and m['gate_clear'] < Sd: iss.append('the gate is %.2f m from the arm but it takes %.2f s to stop: needs %.2f m or guard locking' % (m['gate_clear'], Ts, Sd))
+  if Tb > K_['anchor_kn'] * 1000: iss.append('the floor anchors pull out: %.1f kN each on an emergency stop' % (Tb / 1000))
+  if sig > K_['steel_allow_pa']: iss.append('the pedestal bends: %.0f MPa' % (sig / 1e6))
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)
