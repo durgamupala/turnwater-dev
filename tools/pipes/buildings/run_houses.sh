@@ -52,7 +52,7 @@ by = {b['id']: b for b in S['buildings']}; out = []
 # 12 Dec: Commons + Openverse refuse the pods; Open Images alternatives (shared photo_ref): 'oi:' = boxes of that class,
 # 'oil:' = whole photos with that human-verified image label (rooms have no box class)
 def oi_out(id):
-  for k, a in (('lighthouse', 'oi:Lighthouse | oil:Lighthouse'), ('castle', 'oi:Castle | oil:Castle'), ('keep', 'oi:Castle | oil:Castle'), ('factory', 'oil:Factory | oi:Building'),
+  for k, a in (('lighthouse', 'oi:Lighthouse | oil:Lighthouse'), ('temple', 'oil:Temple | oi:Building'), ('skyscraper', 'oi:Skyscraper | oi:Tower block'), ('office_block', 'oi:Office building | oi:Tower block'), ('castle', 'oi:Castle | oil:Castle'), ('keep', 'oi:Castle | oil:Castle'), ('factory', 'oil:Factory | oi:Building'),
                ('airport', 'oil:Airport | oi:Building'), ('office_tower', 'oi:Office building | oi:Skyscraper'), ('highward', 'oi:Skyscraper | oi:Office building'), ('tower', 'oi:Tower | oi:Building'),
                ('flat', 'oi:Building | oi:Office building'), ('cottage', 'oil:Cottage | oi:House'), ('hut', 'oil:Hut | oi:House'), ('shrine', 'oi:Building | oil:Cottage')):
     if k in id: return a

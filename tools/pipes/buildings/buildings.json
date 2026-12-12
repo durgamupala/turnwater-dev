@@ -1002,6 +1002,13 @@
     "bench",
     "plank_chest",
     "shelves?"
+   ],
+   "temple_hall": [
+    "offering_stone",
+    "oil_lamp",
+    "bench*4",
+    "water_jar*2",
+    "wall_picture?"
    ]
   },
   "era4": {
@@ -2899,6 +2906,122 @@
     "rule": "quantity-distance D = K W^(1/3), K 7.1 hardened (DoD 6055.09); crew launcher ~500 t kerosene/oxygen, W = 10% -> 260 m; ordinary staffed buildings 590 m"
    },
    "daylight": 0.01
+  },
+  {
+   "id": "e3_temple",
+   "era": "III",
+   "type": "temple",
+   "plan": "row",
+   "W": 9.0,
+   "D": 13.0,
+   "storeys": 1,
+   "storey_h": 5.0,
+   "wall_ext": 0.7,
+   "wall_int": 0.2,
+   "door": [
+    1.6,
+    2.8
+   ],
+   "window": [
+    0.6,
+    1.0,
+    2.4
+   ],
+   "daylight": 0.03,
+   "kit": "stone_slate_e3",
+   "room_kit": "era3",
+   "floors": [
+    [
+     "temple_hall:1.0"
+    ]
+   ],
+   "photo": {
+    "out": "ancient stone temple | bronze age temple reconstruction | old stone temple building",
+    "in": "ancient temple interior | stone temple hall interior | old temple sanctuary interior",
+    "backplate": "hausdorf_meadow"
+   },
+   "daylight_min": 0.02,
+   "note": "temple cella: real ones were lit by the door and lamps, not windows (daylight_min 0.02)"
+  },
+  {
+   "id": "e6_office_block",
+   "era": "VI",
+   "type": "office block",
+   "plan": "core",
+   "W": 24.0,
+   "D": 15.0,
+   "storeys": 6,
+   "storey_h": 3.4,
+   "wall_ext": 0.35,
+   "wall_int": 0.15,
+   "kit": "concrete_flat",
+   "room_kit": "flat",
+   "window": [
+    2.0,
+    1.6,
+    0.85
+   ],
+   "corridor_w": 1.8,
+   "core_w": 4.0,
+   "floors": [
+    [
+     "office",
+     "office",
+     "meeting",
+     "office"
+    ]
+   ],
+   "ribbon": true,
+   "photo": {
+    "out": "1960s office block | concrete office building | mid-century office building",
+    "in": "office interior | open plan office | office desks room",
+    "backplate": "suburban_parking_area"
+   },
+   "storeys_range": [
+    4,
+    10
+   ]
+  },
+  {
+   "id": "e6_skyscraper",
+   "era": "VI",
+   "type": "skyscraper",
+   "plan": "core",
+   "W": 30.0,
+   "D": 30.0,
+   "storeys": 20,
+   "storey_h": 3.6,
+   "wall_ext": 0.3,
+   "wall_int": 0.15,
+   "kit": "glass_tower",
+   "room_kit": "flat",
+   "window": [
+    2.4,
+    2.1,
+    0.75
+   ],
+   "corridor_w": 2.0,
+   "core_w": 6.0,
+   "floors": [
+    [
+     "office",
+     "office",
+     "meeting",
+     "office",
+     "office",
+     "office"
+    ]
+   ],
+   "ribbon": true,
+   "photo": {
+    "out": "skyscraper | high-rise tower | glass skyscraper",
+    "in": "office interior high rise | open plan office | modern office",
+    "backplate": "konigsallee"
+   },
+   "storeys_range": [
+    16,
+    40
+   ]
   }
  ]
 }
