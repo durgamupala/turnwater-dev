@@ -1016,4 +1016,83 @@ def ropetower():
   feat('obstruction_light', 'light', V3((0, 0, H - 0.06)), dir=V3((0, 0, 1)), colour=[1, 0, 0], lumens=300, source='led', tags=['light'])
 
 
-{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza, 'skydock': skydock, 'hangglider': hangglider, 'liftcell': liftcell, 'ropetower': ropetower}[F['form']]()
+# ------------------------------------------------------------------------------------------------------ district island
+def districtisland():
+  """Highward district island (original design): the deck a block of towers stands on, held up only by lift-mineral
+  vacuum cells in a keel hanging under it. Real physics sets its shape: at Highward's height vacuum lifts about 0.93 kg
+  per cubic metre, so every square metre of deck needs a column of cells under it, and a tower (~1,500 t with its design
+  load, weighed from the built model by towers/tower_physics.py) needs over a million cubic metres. The keel is a drum
+  as wide as the deck allows, ending in a rounded paraboloid tip, about a kilometre deep: the city's islands hang their
+  keels down into the cloud deck. Deck: a deep truss deck behind a cast-stone fascia, paved streets, a raised pad with
+  tie-down anchor plates where each tower stands, street trees in planters, benches, lamp posts, a glass balustrade with
+  a stainless handrail round the edge."""
+  R = F['deck_r']; D = F['keel_d']; Dt = F['tip_d']; Td = F.get('deck_t', 3.0); zd = D + Td
+  skin = _mat('hw_cellskin', None, 'smooth_concrete_floor', 0.05, target=tuple(F.get('skin', (0.26, 0.25, 0.235))), contrast=0.12, rough=0.5, smooth=True)
+  frame = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
+  truss = _mat('hw_truss_paint', None, 'rusty_painted_metal', 2.0, target=(0.1, 0.1, 0.1), contrast=0.6, rough=0.6)
+  pave = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.3, 0.29, 0.27), contrast=0.8, rough=0.55)
+  road = _mat('hw_street', None, 'anti_slip_concrete', 1.0, target=(0.14, 0.135, 0.13), contrast=0.8, rough=0.8)
+  fascia = _mat('hw_caststone', None, 'smooth_concrete_floor', 1.0, target=(0.24, 0.23, 0.21), contrast=0.9, rough=0.7)
+  wood = _mat('hw_bench_wood', None, 'rough_wood', 1.0, target=(0.12, 0.08, 0.05), contrast=0.8, rough=0.6)
+  soil = _mat('hw_soil', None, 'brown_mud_02', 1.0, target=(0.07, 0.055, 0.04), contrast=0.8, rough=0.9)
+  lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
+  gl = glass_mat(); N = 48
+  # keel: paraboloid tip (0..Dt) then a drum to the deck; seam ribs outside, ring joints every 60 m
+  Rk = R * F.get('keel_r_share', 0.95)
+  prof = [(0.0, 0.0)] + [(Rk * math.sqrt(z_ / Dt), z_) for z_ in [Dt * (k / 30) ** 2 for k in range(1, 31)]] + [(Rk, D), (0.0, D)]
+  revolve(V3((0, 0, 0)), prof, skin, n=N, name='keel')
+  for k in range(16):
+    a_ = 2 * math.pi * k / 16; c_ = V3((math.cos(a_), math.sin(a_), 0))
+    pts = [c_ * (Rk * math.sqrt(z_ / Dt) + 0.12) + V3((0, 0, z_)) for z_ in [Dt * (q / 20) ** 2 for q in range(1, 21)]] + [c_ * (Rk + 0.12) + V3((0, 0, D - 0.5))]
+    tube(pts, 0.25, frame, taper=0.0, seg=6, wide=1.0, tall=1.0)
+  for zr in [Dt + 60.0 * k for k in range(int((D - Dt) / 60.0) + 1)]:
+    revolve(V3((0, 0, zr)), [(Rk + 0.02, -0.3), (Rk + 0.3, -0.3), (Rk + 0.3, 0.3), (Rk + 0.02, 0.3)], frame, n=N, name='keel_ring')
+  # truss deck: fascia ring outside, a visible chord + diagonal lattice under its lip, deck slab, paving on top
+  revolve(V3((0, 0, D)), [(0.0, 0.0), (R - 0.4, 0.0), (R - 0.4, 0.4), (R, 0.6), (R, Td - 0.05), (0.0, Td - 0.05)], fascia, n=N, name='deck')
+  for k in range(N):
+    a0, a1 = 2 * math.pi * k / N, 2 * math.pi * (k + 1) / N
+    p0 = V3(((R - 0.5) * math.cos(a0), (R - 0.5) * math.sin(a0), D - 0.25)); p1 = V3(((R - 0.5) * math.cos(a1), (R - 0.5) * math.sin(a1), D - 0.25))
+    bar(p0, p1, 0.12, truss, sides=8); bar(p0, (p0 + p1) / 2 + V3((0, 0, 0.24)), 0.06, truss, sides=6)
+  revolve(V3((0, 0, zd - 0.05)), [(0.0, 0.0), (R - 0.15, 0.0), (R - 0.15, 0.05), (0.0, 0.05)], pave, n=N, name='paving')
+  # streets: a ring road and a cross street, sunk 2 mm proud of the paving
+  revolve(V3((0, 0, zd)), [(R * 0.72, -0.005), (R * 0.82, -0.005), (R * 0.82, 0.02), (R * 0.72, 0.02)], road, n=N, name='ring_street')   # set 5 mm into the paving (no shared face planes)
+  panel(V3((0, 0, zd + 0.011)), (2 * R * 0.72 - 0.3, 7.0, 0.028), road, bevel=0.05)   # cross street stops short of the ring street
+  # tower pads: raised 0.25 m, anchor plates with bolts on a 3 m grid round the edge (tower ties into the deck truss)
+  for i, t in enumerate(F['towers']):
+    cx, cy, w_, d_ = t['x'], t['y'], t['w'], t['d']
+    panel(V3((cx, cy, zd + 0.125)), (w_ + 2.0, d_ + 2.0, 0.25), fascia, bevel=0.05)
+    n_tie = 0
+    for e_ in range(4):
+      L_ = (w_ if e_ % 2 == 0 else d_); nn = max(2, int(L_ / 3.0))
+      for q in range(nn + 1):
+        u_ = -L_ / 2 + L_ * q / nn
+        x_, y_ = ((cx + u_, cy + (-1 if e_ == 0 else 1) * (d_ / 2 + 0.5)) if e_ % 2 == 0 else (cx + (-1 if e_ == 1 else 1) * (w_ / 2 + 0.5), cy + u_))
+        panel(V3((x_, y_, zd + 0.26)), (0.4, 0.4, 0.03), truss, bevel=0.1); n_tie += 1
+        for bx in (-0.13, 0.13):
+          for by in (-0.13, 0.13): steel_tube(V3((x_ + bx, y_ + by, zd + 0.27)), V3((x_ + bx, y_ + by, zd + 0.33)), 0.018, frame, sides=6)
+    feat('tower_pad_%d' % i, 'mount', V3((cx, cy, zd + 0.25)), tags=['mount', 'tower', t['id']], does='%s stands here, tied into the deck truss by %d anchor plates' % (t['id'], n_tie))
+  # street trees in planters, benches, lamp posts on the ring street's inner side
+  NT = F.get('trees', 8)
+  for k in range(NT):
+    a_ = 2 * math.pi * (k + 0.5) / NT; c_ = V3((R * 0.66 * math.cos(a_), R * 0.66 * math.sin(a_), zd)); t_ = V3((-math.sin(a_), math.cos(a_), 0))
+    panel(c_ + V3((0, 0, 0.4)), (2.4, 2.4, 0.8), fascia, yaw=a_, bevel=0.03); panel(c_ + V3((0, 0, 0.765)), (2.2, 2.2, 0.06), soil, yaw=a_, bevel=0.05)   # soil 5 mm under the planter rim
+    plant('shrub_0%d_bl.glb' % (1 + k % 4), c_ + V3((0, 0, 0.795)), 2.6, yaw=a_ * 3)
+    b_ = c_ + t_ * 2.4
+    for q in range(4): panel(b_ + V3((0, 0, 0.44)) + V3((math.cos(a_), math.sin(a_), 0)) * (-0.2 + 0.133 * q), (0.11, 1.8, 0.04), wood, yaw=a_, bevel=0.2)
+    for e_ in (-0.75, 0.75): panel(b_ + V3((0, 0, 0.21)) + t_ * e_, (0.45, 0.06, 0.42), frame, yaw=a_, bevel=0.2)
+    USE.append(('sit', b_.x, b_.y, zd + 0.46))
+    lp = c_ - t_ * 3.0; ri_ = V3((math.cos(a_), math.sin(a_), 0))
+    steel_tube(lp, lp + V3((0, 0, 5.0)), 0.07, frame, sides=12); steel_tube(lp + V3((0, 0, 4.95)), lp + ri_ * 0.8 + V3((0, 0, 5.02)), 0.035, frame, sides=8)
+    hp_ = lp + ri_ * 0.95; panel(hp_ + V3((0, 0, 5.02)), (0.5, 0.2, 0.08), frame, yaw=a_, bevel=0.2); panel(hp_ + V3((0, 0, 4.96)), (0.42, 0.14, 0.04), lens, yaw=a_, bevel=0.2)
+    feat('lamp_%d' % k, 'light', hp_ + V3((0, 0, 4.9)), dir=V3((0, 0, -1)), colour=[1.0, 0.92, 0.8], lumens=6000, source='led', tags=['light', 'lamp'])
+  # edge balustrade: glass panes between posts, stainless handrail (no gap anywhere: the edge is ~2 km up)
+  rim = [V3(((R - 0.12) * math.cos(2 * math.pi * k / (2 * N)), (R - 0.12) * math.sin(2 * math.pi * k / (2 * N)), 0)) for k in range(2 * N)]
+  for k in range(2 * N):
+    p0, p1 = rim[k], rim[(k + 1) % (2 * N)]
+    sheet_grid([[p0 + V3((0, 0, zd + 0.06)), p0 + V3((0, 0, zd + 1.04))], [p1 + V3((0, 0, zd + 0.06)), p1 + V3((0, 0, zd + 1.04))]], gl, 0.02, 'balustrade')
+    bar(p0 + V3((0, 0, zd + 1.1)), p1 + V3((0, 0, zd + 1.1)), 0.028, frame, sides=12)
+    steel_tube(p0 + V3((0, 0, zd)), p0 + V3((0, 0, zd + 1.1)), 0.03, frame, sides=10)
+  USE.append(('walk', 0.0, R * 0.77, zd)); USE.append(('look', -R + 0.8, 0.0, zd)); USE.append(('hold', -R + 0.4, 0.0, zd + 1.0))
+
+
+{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza, 'skydock': skydock, 'hangglider': hangglider, 'liftcell': liftcell, 'ropetower': ropetower, 'districtisland': districtisland}[F['form']]()
