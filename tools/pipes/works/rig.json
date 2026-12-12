@@ -926,6 +926,42 @@
      "reverse_of": "hoist"
     }
    ]
+  },
+  "oil_pipeline": {
+   "clips": [
+    {
+     "name": "turn_open",
+     "loop": true,
+     "keys": {
+      "handwheel": [
+       [
+        0,
+        0
+       ],
+       [
+        1.0,
+        360
+       ]
+      ]
+     }
+    },
+    {
+     "name": "turn_shut",
+     "loop": true,
+     "keys": {
+      "handwheel": [
+       [
+        0,
+        0
+       ],
+       [
+        1.0,
+        -360
+       ]
+      ]
+     }
+    }
+   ]
   }
  }
 }

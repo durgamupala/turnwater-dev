@@ -2348,6 +2348,20 @@
     "quay"
    ],
    "note": "works: ships moor to the bollards and unload along the quay; a ladder reaches boats at any tide"
+  },
+  "oil_pipeline": {
+   "uses": [
+    "open",
+    "close",
+    "climb",
+    "inspect"
+   ],
+   "features": [
+    "handwheel",
+    "bypass",
+    "ladder"
+   ],
+   "note": "works: an operator climbs to the platform, opens the bypass, then turns the block valve open or shut; crews walk the line and inspect the supports"
   }
  },
  "brands": [

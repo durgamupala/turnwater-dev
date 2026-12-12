@@ -670,5 +670,41 @@
   "wedge_kn_m",
   0.3,
   "along its bed"
+ ],
+ [
+  "era6_oil_pipeline",
+  "pipe_t",
+  0.3,
+  "bursts"
+ ],
+ [
+  "era6_oil_pipeline",
+  "span_m",
+  3.0,
+  "sags"
+ ],
+ [
+  "era6_oil_pipeline",
+  "footing_m2",
+  0.3,
+  "ground gives"
+ ],
+ [
+  "era6_oil_pipeline",
+  "shoe_l",
+  0.3,
+  "walk off"
+ ],
+ [
+  "era6_oil_pipeline",
+  "wheel_r",
+  0.3,
+  "one person cannot"
+ ],
+ [
+  "era6_oil_pipeline",
+  "pipe_d",
+  0.3,
+  "too small for its flow"
  ]
 ]

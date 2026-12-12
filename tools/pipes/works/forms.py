@@ -2417,6 +2417,103 @@ def quay_wall():
   print('WORKS_QUAY wall %.1f m high, base %.2f top %.2f, water at %.1f m, %d bollards' % (H, Bw, Tw, zw, len(F['bollard_y'])))
 
 
+# era VI crude oil pipeline (original layout): a run of bare welded line pipe on H-frame supports with sliding shoes
+# (the line grows and shrinks with the seasons between its anchors), and a mainline block valve on its own concrete
+# pier: a trunnion ball valve turned through a gear operator by a handwheel from a grated platform, with a small
+# equalising bypass over it (opened first so the big valve turns at a near-equal pressure), a ladder up, a line marker
+_mat('pipe_paint', None, 'green_metal_rust', 3.0, metal=0.0, target=(0.22, 0.22, 0.2), contrast=0.35, rough=0.5)   # painted line pipe, light grey
+_mat('valve_paint', None, 'green_metal_rust', 3.0, metal=0.0, target=(0.06, 0.07, 0.065), contrast=0.4, rough=0.45)
+_mat('galv_steel', None, 'metal_plate', 2.0, metal=1.0, target=(0.36, 0.36, 0.35), contrast=0.3, rough=0.55)
+_mat('grating', None, 'metal_plate', 6.0, metal=1.0, target=(0.3, 0.3, 0.29), contrast=0.5, rough=0.6)   # open bar grating: RHO = its steel share
+_mat('wheel_paint', None, 'green_metal_rust', 4.0, metal=0.0, target=(0.42, 0.30, 0.03), contrast=0.35, rough=0.45)
+_mat('marker_paint', None, 'green_metal_rust', 4.0, metal=0.0, target=(0.55, 0.16, 0.03), contrast=0.3, rough=0.45)
+
+def prism_yz(pts, x0, x1, mat):
+  """a solid from an outline in the y-z plane run straight along x0..x1 (saddles under a pipe)"""
+  bm = bmesh.new(); a = [bm.verts.new((x0, y, z)) for y, z in pts]; b = [bm.verts.new((x1, y, z)) for y, z in pts]
+  bm.faces.new(a[::-1]); bm.faces.new(b)
+  for k in range(len(pts)): bm.faces.new((a[k], a[(k + 1) % len(pts)], b[(k + 1) % len(pts)], b[k]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('prism'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('prism', me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o); return finish(o, mat)
+
+def _hsec(b, h, tf, tw):
+  """an H (wide-flange) outline, flanges b wide across the first axis, h deep along the second, centred on 0"""
+  return [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, -h / 2 + tf), (tw / 2, -h / 2 + tf), (tw / 2, h / 2 - tf), (b / 2, h / 2 - tf), (b / 2, h / 2),
+          (-b / 2, h / 2), (-b / 2, h / 2 - tf), (-tw / 2, h / 2 - tf), (-tw / 2, -h / 2 + tf), (-b / 2, -h / 2 + tf)]
+
+def _saddle(x, zc, R, half_w, z0, length, mat):
+  """a shoe or saddle: flat foot at z0, its top hollowed to the pipe's circle (radius R about zc), half_w each side"""
+  n = 14; arc = [(half_w - 2 * half_w * k / n, zc - math.sqrt(max(0.0, R * R - (half_w - 2 * half_w * k / n) ** 2))) for k in range(n + 1)]
+  return prism_yz([(-half_w, z0), (half_w, z0)] + arc, x - length / 2, x + length / 2, mat)
+
+def oil_pipeline():
+  D, t, L, zc = F['pipe_d'], F['pipe_t'], F['length'], F['pipe_z']; R1 = D / 2; R0 = R1 - t; xv = F['valve_x']
+  Rb, Rf = F['body_r'], F['flange_r']
+  # line pipe either side of the valve (hollow: it weighs as built), flanged to the valve body
+  for (a_, b_) in ((0.0, xv - 0.603), (xv + 0.603, L)): annulus(((a_ + b_) / 2, 0, zc), R0, R1, b_ - a_, 'pipe_paint', seg=48, axis='x')
+  for sx in (-1, 1): annulus((xv + sx * 0.54, 0, zc), R0, Rf, 0.12, 'valve_paint', seg=48, axis='x')
+  body = annulus((xv, 0, zc), R0, Rb, 0.954, 'valve_paint', seg=48, axis='x')
+  _cut(body, prism([(xv - 0.22, -0.22), (xv + 0.22, -0.22), (xv + 0.22, 0.22), (xv - 0.22, 0.22)], zc + 0.45, zc + 0.85), 'UNION')   # stem housing, one casting with the body
+  panel(V3((xv, 0, zc + 1.023)), (0.5, 0.45, 0.34), 'valve_paint', bevel=0.05)   # gear operator
+  # handwheel on the operator's side (it turns the ball a quarter turn through the gearing)
+  zw = zc + 1.02; yw = -0.35
+  annulus((xv, yw, zw), 0.27, 0.30, 0.03, 'wheel_paint', seg=40, axis='y')
+  annulus((xv, -0.2965, zw), 0.015, 0.045, 0.135, 'wheel_paint', seg=20, axis='y')
+  for k in range(4):
+    a = math.pi / 4 + k * math.pi / 2; u = V3((math.cos(a), 0, math.sin(a)))
+    slab(V3((xv, yw, zw)) + u * 0.047, V3((xv, yw, zw)) + u * 0.268, 0.03, 0.02, (0, 1, 0), 'wheel_paint')
+  mover('handwheel', 'rotate', (0, 1, 0), V3((xv, yw, zw)), [cyl_r((xv, -0.2262, zw), (xv, -0.375, zw), 0.31)], 'valve', reach_from='valve', range_deg=[-360, 360], journal_r=0.045)
+  feat('handwheel', 'control', V3((xv, yw - 0.02, zw)), reach_from='valve', tags=['handwheel', 'valve'], does='turn the line valve open or shut (a quarter turn of the ball through the gearing)')
+  # equalising bypass: two branches off the line's shoulder, a run over the flanges, a small globe valve with its own wheel
+  yb, zr = -0.3, zc + 0.64; zs = zc + math.sqrt(R1 * R1 - yb * yb) + 0.003
+  zs = zc + R1 + 0.003   # branches rise off the line's crown, turn toward the operator's side, run over the valve
+  for sx in (-1, 1):
+    lathe([(0.001, 0.0), (0.057, 0.0), (0.057, zr - 0.06 - zs), (0.001, zr - 0.06 - zs)], 'pipe_paint', seg=16, c=(xv + sx * 1.0, 0.0)).location.z = zs
+    annulus((xv + sx * 1.0, (0.057 + yb - 0.06) / 2, zr), 0.045, 0.057, 0.057 - (yb - 0.06), 'pipe_paint', seg=16, axis='y')
+  xbv = xv - 0.8
+  annulus(((xv - 1.0 + 0.06 + xbv - 0.083) / 2, yb, zr), 0.045, 0.057, (xbv - 0.083) - (xv - 1.0 + 0.06), 'pipe_paint', seg=16, axis='x')
+  annulus(((xbv + 0.083 + xv + 1.0 - 0.06) / 2, yb, zr), 0.045, 0.057, (xv + 1.0 - 0.06) - (xbv + 0.083), 'pipe_paint', seg=16, axis='x')
+  panel(V3((xbv, yb, zr)), (0.16, 0.16, 0.16), 'valve_paint', bevel=0.1)
+  lathe([(0.001, 0.0), (0.012, 0.0), (0.012, 0.045), (0.001, 0.045)], 'valve_paint', seg=10, c=(xbv, yb)).location.z = zr + 0.083
+  annulus((xbv, yb, zr + 0.083 + 0.045 + 0.0105), 0.07, 0.085, 0.015, 'wheel_paint', seg=24, axis='z')
+  feat('bypass', 'control', V3((xbv, yb, zr + 0.14)), reach_from='valve', tags=['bypass', 'valve'], does='open the small bypass first so the big valve turns with the pressure nearly equal both sides')
+  # the valve's concrete pad and pier, a steel saddle under the body
+  panel(V3((xv, 0, 0.125)), (2.0, 1.6, 0.25), 'crane_concrete', bevel=0.02)
+  panel(V3((xv, 0, 0.253 + 0.5235)), (0.6, 0.6, 1.047), 'crane_concrete', bevel=0.02)
+  _saddle(xv, zc, Rb + 0.003, 0.3, 1.303, 0.4, 'galv_steel')
+  # operator's platform: grating deck on four legs, handrail, a ladder up its outer side
+  yp0, yp1, zp = -0.82, -1.7, F['deck_z']; xp0, xp1 = xv - 0.8, xv + 0.8
+  panel(V3(((xp0 + xp1) / 2, (yp0 + yp1) / 2, zp - 0.02)), (xp1 - xp0, yp0 - yp1, 0.04), 'grating', bevel=0.02)
+  for (x_, y_) in ((xp0 + 0.05, yp0 - 0.05), (xp1 - 0.05, yp0 - 0.05), (xp0 + 0.05, yp1 + 0.05), (xp1 - 0.05, yp1 + 0.05)):
+    slab(V3((x_, y_, 0.0)), V3((x_, y_, zp - 0.043)), 0.08, 0.08, (1, 0, 0), 'galv_steel')
+  xl = xv + 0.3; rail_x = [(xp0 + 0.03, xl - 0.3), (xl + 0.3, xp1 - 0.03)]
+  for (a_, b_) in rail_x:
+    for x_ in (a_, b_): slab(V3((x_, yp1 + 0.03, zp + 0.003)), V3((x_, yp1 + 0.03, zp + 1.07)), 0.045, 0.045, (1, 0, 0), 'galv_steel')
+    for hz in (0.55, 1.03): slab(V3((a_ - 0.018, yp1 + 0.03, zp + hz)), V3((b_ + 0.018, yp1 + 0.03, zp + hz)), 0.04, 0.04, (0, 1, 0), 'galv_steel')
+  for x_ in (xp0 + 0.03, xp1 - 0.03):
+    slab(V3((x_, yp0 - 0.03, zp + 0.003)), V3((x_, yp0 - 0.03, zp + 1.07)), 0.045, 0.045, (1, 0, 0), 'galv_steel')
+    for hz in (0.55, 1.03): slab(V3((x_, yp0 - 0.03 + 0.018, zp + hz)), V3((x_, yp1 + 0.03 + 0.0225 + 0.003, zp + hz)), 0.04, 0.04, (0, 0, 1), 'galv_steel')
+  for sx in (-1, 1): slab(V3((xl + sx * 0.22, yp1 - 0.05, 0.0)), V3((xl + sx * 0.22, yp1 - 0.05, zp + 1.0)), 0.06, 0.016, (0, 1, 0), 'galv_steel')
+  n_ = int(zp / 0.3)
+  for k in range(1, n_ + 1): bar(V3((xl - 0.187, yp1 - 0.05, k * zp / (n_ + 0.0) - 0.15)), V3((xl + 0.187, yp1 - 0.05, k * zp / (n_ + 0.0) - 0.15)), 0.013, 'galv_steel', sides=8)
+  feat('ladder', 'control', V3((xl, yp1 - 0.05, (n_ // 2) * zp / n_ - 0.15)), reach_from='climb', tags=['ladder'], does='climb to the valve platform')
+  # H-frame supports: concrete piers, base plates, two wide-flange columns, a wide-flange cross beam, a sliding shoe
+  sh, hb = F['shoe_h'], F['beam_h']; zb = zc - R1 - sh; cy = F['col_y']
+  for xs in F['support_x']:
+    prism_xz([(xs + p_[0], zb - hb / 2 + p_[1]) for p_ in _hsec(F['beam_b'], hb, 0.019, 0.011)], -cy - 0.17, cy + 0.17, 'galv_steel')
+    for sy in (-1, 1):
+      panel(V3((xs, sy * cy, 0.2)), (0.75, 0.75, 0.4), 'crane_concrete', bevel=0.02)
+      panel(V3((xs, sy * cy, 0.4 + 0.003 + 0.0125)), (0.45, 0.45, 0.025), 'galv_steel', bevel=0.02)
+      c_ = prism([(xs + p_[0], sy * cy + p_[1]) for p_ in _hsec(0.3, 0.3, 0.019, 0.011)], 0.431, zb - hb - 0.003); c_.data.uv_layers.new(); log_uv(c_); finish(c_, 'galv_steel')
+    _saddle(xs, zc, R1 + 0.003, 0.2, zb + 0.003, F['shoe_l'], 'galv_steel')
+  # line marker post by the right of way
+  slab(V3((F['marker_x'], 1.6, 0.0)), V3((F['marker_x'], 1.6, 1.2)), 0.08, 0.08, (1, 0, 0), 'galv_steel')
+  panel(V3((F['marker_x'], 1.6 - 0.043, 1.0)), (0.3, 0.004, 0.36), 'marker_paint', bevel=0.02)
+  USE.append(('valve', xv - 0.4, -1.0, zp)); USE.append(('climb', xl, yp1 - 0.45, 0.0)); USE.append(('inspect', F['support_x'][1], -1.6, 0.0))
+  print('WORKS_PIPELINE %.3f m x %.1f mm line at %.2f m, %d supports, valve at %.1f m' % (D, t * 1000, zc, len(F['support_x']), xv))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -2692,13 +2789,13 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
   bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
-       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, 'hide': 860,
+       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
        'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_

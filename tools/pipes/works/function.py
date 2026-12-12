@@ -1100,7 +1100,46 @@ def quay_wall(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall}
+def oil_pipeline(m, spec):
+  """m: pipe_d, pipe_t (measured from the model), span_m (longest between supports), pipe_kg_m, col_A, col_I, col_h,
+  footing_m2, footing_kg, shoe_l, beam_b, wheel_r. The line holds its operating pressure (hoop stress, ASME B31.4);
+  full of crude it spans its supports (bending + longitudinal pressure stress, sag); the H-frame columns carry the
+  reaction (Euler) on footings the ground bears; the shoes stay on their beams while the line grows and shrinks between
+  anchors; the crude flows at a sensible speed and pump stations come a sensible distance apart (Darcy-Weisbach with
+  Swamee-Jain friction); and one person turns the block valve through its gearing once the bypass has equalised it."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['pipeline']; E = P.prop('steel', 'youngs_modulus')
+  D, t, L = m['pipe_d'], m['pipe_t'], m['span_m']; Di = D - 2 * t; p_ = spec['mop_mpa'] * 1e6; rho = spec['oil_rho']
+  sh = p_ * D / (2 * t); sl = p_ * D / (4 * t)
+  w = (m['pipe_kg_m'] + rho * math.pi / 4 * Di * Di) * g
+  I = S.tube_I(D, t); Z = I / (D / 2); M = w * L * L / 10; sb = M / Z; sag = 5 * w * L ** 4 / (384 * E * I)
+  Rr = 1.1 * w * L; Pc = Rr / 2 + m.get('beam_kg', 0) * g / 2; Pcr = S.euler_buckling(E, m['col_I'], K_['col_K'] * m['col_h'])
+  q = (Pc + m['footing_kg'] * g) / m['footing_m2']
+  mv = K_['alpha_per_k'] * spec['dT_k'] * spec['anchor_spacing_m'] / 2; seat = m['shoe_l'] / 2 - m['beam_b'] / 2
+  A = math.pi / 4 * Di * Di; v = spec['throughput_m3_s'] / A; Re = v * Di / spec['oil_nu']
+  f_ = 0.25 / math.log10(K_['roughness_m'] / (3.7 * Di) + 5.74 / Re ** 0.9) ** 2
+  dpdx = f_ * rho * v * v / (2 * Di); km = (p_ - K_['suction_min_pa']) / dpdx / 1000; kw = spec['throughput_m3_s'] * (p_ - K_['suction_min_pa']) / K_['pump_eff'] / 1000
+  dP = spec['equalised_dp_bar'] * 1e5; Tv = K_['breakaway'] * K_['seat_mu'] * dP * A * Di / 2 * 1.25   # seats + trunnion bearings (x1.25)
+  Tw = Tv / (spec['gear_ratio'] * K_['gear_eff']); Fr = Tw / m['wheel_r']; turns = spec['gear_ratio'] / 4
+  f = {'how': 'carries crude oil', 'engine': 'physics.g0, prop(steel E); structures.tube_I/euler_buckling; Barlow hoop stress, continuous-beam spans, Darcy-Weisbach/Swamee-Jain, worm-gear valve effort',
+       'hoop_mpa': round(sh / 1e6), 'hoop_allow_mpa': round(K_['hoop_factor'] * K_['smys_pa'] / 1e6), 'span_m': round(L, 2), 'span_bending_mpa': round(sb / 1e6, 1),
+       'long_mpa': round((sl + sb) / 1e6), 'long_allow_mpa': round(K_['long_factor'] * K_['smys_pa'] / 1e6), 'sag_mm': round(sag * 1000, 1), 'support_kn': round(Rr / 1000),
+       'column_buckle_sf': round(Pcr / Pc, 1), 'footing_kpa': round(q / 1000), 'thermal_move_mm': round(mv * 1000), 'shoe_seat_mm': round(seat * 1000),
+       'flow_ms': round(v, 2), 'reynolds': round(Re), 'friction': round(f_, 4), 'loss_kpa_km': round(dpdx, 1), 'station_km': round(km), 'station_kw': round(kw),
+       'barrels_day': round(spec['throughput_m3_s'] * 86400 / 0.158987), 'valve_knm': round(Tv / 1000, 1), 'rim_n': round(Fr), 'wheel_turns': round(turns)}
+  iss = []
+  if sh > K_['hoop_factor'] * K_['smys_pa']: iss.append('the line bursts its design limit: hoop stress %.0f MPa (allowed %.0f)' % (sh / 1e6, K_['hoop_factor'] * K_['smys_pa'] / 1e6))
+  if sl + sb > K_['long_factor'] * K_['smys_pa']: iss.append('full of crude the line overstresses between supports: %.0f MPa along it (allowed %.0f)' % ((sl + sb) / 1e6, K_['long_factor'] * K_['smys_pa'] / 1e6))
+  if sag > L / K_['sag_ratio']: iss.append('the line sags %.0f mm between supports (allowed %.0f)' % (sag * 1000, L / K_['sag_ratio'] * 1000))
+  if Pcr / Pc < K_['col_buckle_sf']: iss.append('a support column buckles under the line: safety %.1f' % (Pcr / Pc))
+  if q > K_['soil_pa']: iss.append('a support footing presses %.0f kPa: the ground gives' % (q / 1000))
+  if seat < mv: iss.append('the shoes walk off their beams as the line grows %.0f mm (seat %.0f mm)' % (mv * 1000, seat * 1000))
+  if not K_['v_min_ms'] <= v <= K_['v_max_ms']: iss.append('the crude runs at %.2f m/s (sensible %.0f-%.0f)' % (v, K_['v_min_ms'], K_['v_max_ms']))
+  if km < K_['station_min_km']: iss.append('pump stations would be every %.0f km: the line is too small for its flow' % km)
+  if Fr > K_['rim_force_max_n']: iss.append('turning the valve takes %.0f N on the rim: one person cannot' % Fr)
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

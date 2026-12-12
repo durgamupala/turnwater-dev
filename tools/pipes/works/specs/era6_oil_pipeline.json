@@ -1,0 +1,79 @@
+{
+ "id": "era6_oil_pipeline",
+ "name": "crude oil pipeline with block valve",
+ "size": 26.0,
+ "tris": 80000,
+ "prompt": "a section of above-ground crude oil pipeline: a large light grey painted steel pipe on galvanised H-frame supports with sliding shoes on concrete piers, a big dark mainline ball valve with a yellow handwheel on its gearbox, a grated steel platform with handrail and ladder beside the valve, a small bypass line over it, an orange line marker post, gravel right of way",
+ "avoid": [
+  "logo",
+  "text",
+  "brand",
+  "people",
+  "vehicles"
+ ],
+ "photo": {
+  "query": "above ground oil pipeline supports | pipeline block valve station",
+  "control_query": "steel pipe",
+  "control_scan": "modular_electricity_poles",
+  "cam_elev": 12
+ },
+ "engine": {
+  "need": "carry",
+  "kind": "pipeline",
+  "name": "oil pipeline",
+  "materials": {
+   "steel": {
+    "cells": 1,
+    "density": 7850
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "structure",
+  "item_type": "oil_pipeline",
+  "form": "oil_pipeline",
+  "bbox_m": [
+   26.0,
+   3.405,
+   3.52
+  ],
+  "length": 26.0,
+  "pipe_d": 0.914,
+  "pipe_t": 0.0127,
+  "pipe_z": 2.2,
+  "valve_x": 7.5,
+  "body_r": 0.6,
+  "flange_r": 0.62,
+  "deck_z": 2.0,
+  "support_x": [
+   2.0,
+   13.0,
+   24.0
+  ],
+  "col_y": 0.9,
+  "beam_b": 0.3,
+  "beam_h": 0.3,
+  "shoe_h": 0.14,
+  "shoe_l": 0.7,
+  "marker_x": 20.0,
+  "mop_mpa": 8.3,
+  "throughput_m3_s": 1.1,
+  "oil_rho": 870,
+  "oil_nu": 1e-05,
+  "dT_k": 60,
+  "anchor_spacing_m": 240,
+  "gear_ratio": 600,
+  "equalised_dp_bar": 2.0,
+  "mass_kg": 23000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  },
+  "weather": [
+   "metal",
+   "grime=0.4"
+  ]
+ }
+}
