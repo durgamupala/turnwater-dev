@@ -43,8 +43,11 @@ while read id scan g age h af as ca mu we ur; do
   grep '^MHRIG ' $d/B/rig.log | tail -1 | cut -c1-200 || true
   $BL -b -P $H/param/fix_weights.py -- $d/B/rig/${id}_bl.glb $d/B/${id}_base_bl.glb 2>&1 | grep '^FIX_WEIGHTS' || true   # thigh off the belly
   # hair cards on the MakeHuman topology (fits B and D), from the cast's hair entry
-  hargs=$(python3 -c "import json;c=[x for x in json.load(open('$H/hybrid/cast.json'))['cast'] if x['id']=='$id'][0]['hair'];print('--style',c['style'],'--rgb',c['rgb'],'--grey',c.get('grey',0),*(['--length',str(c['length'])] if 'length' in c else []))")
-  $BL -b -P $H/hair/cards.py -- $d/B/${id}_base_bl.glb $d/hair_B $id $hargs 2>&1 | grep -E '^HAIR|Error' | cut -c1-250 || true
+  hargs=$(python3 -c "import json;c=[x for x in json.load(open('$H/hybrid/cast.json'))['cast'] if x['id']=='$id'][0]['hair'];print('--style',c['style'],'--rgb',c['rgb'],'--grey',c.get('grey',0),*(['--length',str(c['length'])] if 'length' in c else []),*(['--beard',str(c['beard'])] if 'beard' in c else []))")
+  HS=cards.py; case "$hargs" in *"--style braid"*|*"--style loose"*) HS=groom.py;; esac   # groomed looks from people.json (hair/groom.py)
+  $BL -b -P $H/hair/$HS -- $d/B/${id}_base_bl.glb $d/hair_B $id $hargs 2>&1 | grep -E '^(HAIR|GROOM)|Error' | cut -c1-250 || true
+  # hair never inside the body, every frame of every game clip (hair/solids.py)
+  [ -f $d/hair_B/${id}_hair_bl.glb ] && { $BL -b -P $H/hair/solids.py -- $d/B/${id}_base_bl.glb $d/hair_B/${id}_hair_bl.glb $H/motion/game_motion_fit.glb $d/hair_B/solids.json 2>&1 | grep -E '^HAIR_SOLIDS|Error' | cut -c1-300 || true; }
   # D: pose fit onto the scan, bake, own-skin base layer, re-rig
   GPU=1 $BL -b -P $H/hybrid/fit_scan.py -- $d/B/rig/${id}_bl.glb $d/C/scan.glb $d/D/fit $id $TEX > $d/D/fit.log 2>&1 || echo "FIT FAIL $id"
   grep -E '^(FIT_DONE|FACE_WARP)' $d/D/fit.log || tail -5 $d/D/fit.log
@@ -53,7 +56,8 @@ while read id scan g age h af as ca mu we ur; do
   GPU=1 $BL -b -P $H/param/mh_rig.py -- $d/B/body.glb $d/B/body_mhw.npz $d/B/body.json $PP/assets/skeleton.glb $PP/assets/motion.glb $d/D/rig $id $d/D/base.glb > $d/D/rig.log 2>&1 || echo "RIG FAIL D $id"
   grep '^MHRIG ' $d/D/rig.log | tail -1 | cut -c1-200 || true
   [ -f $d/D/rig/${id}_bl.glb ] && $BL -b -P $H/param/fix_weights.py -- $d/D/rig/${id}_bl.glb $d/D/${id}_base_bl.glb 2>&1 | grep '^FIX_WEIGHTS' || true   # for the clothing pipeline
-  [ -f $d/D/${id}_base_bl.glb ] && { $BL -b -P $H/hair/cards.py -- $d/D/${id}_base_bl.glb $d/hair_D $id $hargs 2>&1 | grep -E '^HAIR|Error' | cut -c1-250 || true; }   # D scalp differs (scan shape)
+  [ -f $d/D/${id}_base_bl.glb ] && { $BL -b -P $H/hair/$HS -- $d/D/${id}_base_bl.glb $d/hair_D $id $hargs 2>&1 | grep -E '^(HAIR|GROOM)|Error' | cut -c1-250 || true
+    $BL -b -P $H/hair/solids.py -- $d/D/${id}_base_bl.glb $d/hair_D/${id}_hair_bl.glb $H/motion/game_motion_fit.glb $d/hair_D/solids.json 2>&1 | grep -E '^HAIR_SOLIDS|Error' | cut -c1-300 || true; }   # D scalp differs (scan shape)
   # same field shot for all three (the scan is posed as scanned; B and D in the game's idle pose)
   for k in C:$d/C/scan.glb B:$d/B/rig/idle_posed.glb D:$d/D/rig/idle_posed.glb; do a=${k%%:*}; g=${k#*:}; [ -f $g ] || continue
     python3 $Q/low_spec.py $g > /dev/null || true
