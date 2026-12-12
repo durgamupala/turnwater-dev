@@ -53,7 +53,12 @@ def _mrun():
   for m in MOVERS:   # centre and axle from the posed geometry (forms lean/pitch the whole build after making the wheels)
     if m['kind'] == 'door': continue   # doors carry their own hinge (pivot, axis) from the form
     X = _mn.array([(o.matrix_world @ v.co)[:] for o in m['objs'] for v in o.data.vertices]); m['centre'] = list((X.min(0) + X.max(0)) / 2)
-    w_, V_ = _mn.linalg.eigh(_mn.cov((X - X.mean(0)).T)); m['axis'] = list(V_[:, 0]); m['R'] = float(max(X.max(0) - X.min(0)) / 2)
+    w_, V_ = _mn.linalg.eigh(_mn.cov((X - X.mean(0)).T))
+    def _round(k, X=X):   # the spin axis is the one the rim is round about (the least-spread direction is wrong for a roll wider than ~1.4 x its radius)
+      a_ = V_[:, k]; d_ = X - X.mean(0); r_ = _mn.linalg.norm(d_ - _mn.outer(d_ @ a_, a_), axis=1); o_ = r_[r_ > 0.7 * r_.max()]
+      return float(o_.std() / max(1e-9, o_.mean()))
+    _k = min(range(3), key=_round); _k = _k if _round(0) > 0.05 and _round(_k) < 0.5 * _round(0) else 0   # keep the least-spread axis unless it is clearly not round about it
+    m['axis'] = list(V_[:, _k]); m['R'] = float(max(X.max(0) - X.min(0)) / 2)
   base = {m['name']: [mw.copy() for mw in (o.matrix_world for o in _all(m))] for m in MOVERS}
   rest_touch = {}
   for m in MOVERS:

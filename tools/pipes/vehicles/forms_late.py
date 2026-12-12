@@ -1721,3 +1721,105 @@ def carriage():
     sbar(lp, lp + V3((0, 0, 0.16)), 0.09, black, sides=16); sbar(lp + V3((0, 0, 0.16)), lp + V3((0, 0, 0.2)), 0.11, black, sides=16)   # lamp pot on the roof
     feat('lamp_%d' % (xks.index(xk) + 1), 'light', V3((xk, 0, zs + rise - tw - 0.02)), dir=V3((0, 0, -1)), colour=[1.0, 0.8, 0.55], lumens=60, source='oil', tags=['light'])
   USE.append(('board', xks[0], Wb / 2 + 0.7, 0.02)); USE.append(('board', xks[0], -Wb / 2 - 0.7, 0.02))
+
+
+def roller():
+  """era V steam road roller (original design): a horizontal boiler with the smokebox carried on a headstock over the
+  front roll, the split front roll in a fork that steers about a vertical pin (chain-steered from the footplate), two
+  wide straked driving rolls on a rear axle under the firebox, a single cylinder on the boiler driving a crankshaft
+  with a flywheel, an open footplate with the water tank under it and a coal bunker, a canopy on four posts"""
+  black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.6)
+  paint = _mat('roller_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.05, 0.03, 0.02))), contrast=0.1, rough=0.4, spec=0.5, smooth=True)   # painted boiler plate: no scan relief
+  red = _mat('wheel_red', None, 'rusty_painted_metal', 1.5, target=(0.14, 0.015, 0.01), contrast=0.1, rough=0.5)
+  iron = _mat('roll_iron', None, 'metal_plate', 3.0, metal=1.0, target=(0.2, 0.2, 0.2), contrast=0.4, rough=0.55)
+  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.2, 0.08), contrast=0.4, rough=0.3)
+  smoke = _mat('smokebox_black', None, 'metal_plate', 3.0, target=(0.02, 0.02, 0.02), contrast=0.6, rough=0.85)
+  wood = _mat('cab_wood', None, 'rough_wood', 1.0, target=(0.09, 0.05, 0.025), contrast=0.6, rough=0.5)
+  coal = _mat('coal', None, 'rock_boulder_dry', 2.0, target=(0.015, 0.015, 0.015), contrast=0.8, rough=0.7)
+  lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.45), contrast=0.05, rough=0.1, smooth=True)
+  Rf, wf, xf = F.get('front_r', 0.6), F.get('front_w', 1.1), F.get('front_x', 1.75)
+  Rr, wr, xr, yr = F.get('rear_r', 0.8), F.get('rear_w', 0.45), F.get('rear_x', -1.3), F.get('rear_y', 0.8)
+  zra = Rr + 0.012; zb, rb = F.get('boiler_z', 1.86), 0.42; zcr = F.get('canopy_z', 3.0)
+  # rear driving rolls: wide straked rims on spokes, each its own mover on a fixed axle
+  for sgn in (-1, 1):
+    n0_ = len(parts); c_ = V3((xr, sgn * yr, zra))
+    rim = sbar(c_ - V3((0, wr / 2, 0)), c_ + V3((0, wr / 2, 0)), Rr, iron, sides=72)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=72, radius=Rr - 0.035, depth=wr + 0.2, location=c_, rotation=(math.pi / 2, 0, 0)); _cut(rim, bpy.context.object)
+    for k in range(12):   # strakes across the tread
+      a = 2 * math.pi * k / 12; d_ = V3((math.cos(a), 0, math.sin(a)))
+      o = panel(c_ + d_ * (Rr + 0.006), (0.05, wr - 0.02, 0.012), iron, bevel=0.3); o.data.transform(Matrix.Translation(c_ + d_ * (Rr + 0.006)) @ Matrix.Rotation(-a + math.pi / 2, 4, 'Y') @ Matrix.Translation(-(c_ + d_ * (Rr + 0.006)))); o.data.update()
+    for k in range(10):
+      a = 2 * math.pi * (k + 0.5) / 10; d_ = V3((math.cos(a), 0, math.sin(a)))
+      sbar(c_ + d_ * 0.12, c_ + d_ * (Rr - 0.04), 0.03, red, sides=8)
+    sbar(c_ - V3((0, 0.12, 0)), c_ + V3((0, 0.12, 0)), 0.14, red, sides=20)
+    mover('wheel_rear_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
+  sbar(V3((xr, -yr - 0.18, zra)), V3((xr, yr + 0.18, zra)), 0.06, black, sides=16)   # rear axle
+  # firebox over the rear axle, hornplates down to the axle, boiler, smokebox on its headstock, chimney
+  xfb0, xfb1 = xr - 0.42, xr + 0.42
+  panel(V3((xr, 0, (0.95 + zb + 0.34) / 2)), (xfb1 - xfb0, 0.9, zb + 0.34 - 0.95), paint, bevel=0.08)
+  for sgn in (-1, 1): panel(V3((xr, sgn * 0.5, (Rr - 0.05 + 1.0) / 2)), (0.5, 0.03, 1.0 - Rr + 0.05), black, bevel=0.1)
+  xsb = xf - 0.3
+  sbar(V3((xfb1 - 0.02, 0, zb)), V3((xsb + 0.02, 0, zb)), rb, paint, sides=48)
+  for x_ in (xfb1 + 0.6, xfb1 + 1.3): sbar(V3((x_ - 0.02, 0, zb)), V3((x_ + 0.02, 0, zb)), rb + 0.012, brass, sides=48)
+  sbar(V3((xsb, 0, zb)), V3((xf + 0.25, 0, zb)), rb + 0.04, smoke, sides=48)
+  zhs0 = F.get('crosshead_z', Rf * 2 + 0.01) + 0.09 + 0.005
+  sbar(V3((xf, 0, zhs0)), V3((xf, 0, zb - rb - 0.04 + 0.02)), 0.2, black, sides=24)   # headstock under the smokebox
+  sbar(V3((xf + 0.1, 0, zb + rb)), V3((xf + 0.1, 0, zb + rb + 0.85)), 0.15, smoke, sides=32); sbar(V3((xf + 0.1, 0, zb + rb + 0.85)), V3((xf + 0.1, 0, zb + rb + 0.93)), 0.2, smoke, sides=32)
+  lp = V3((xf + 0.25 + 0.003 + 0.07, 0.3, zb)); panel(lp, (0.14, 0.16, 0.2), black, bevel=0.2); panel(lp + V3((0.072, 0, 0)), (0.006, 0.11, 0.11), lens, bevel=0.3)
+  feat('lamp_front', 'light', lp + V3((0.078, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.85, 0.6], lumens=60, source='oil', tags=['light'])
+  # front roll in its fork, steering about the headstock pin
+  zch = F.get('crosshead_z', Rf * 2 + 0.01); n1_ = len(parts)
+  panel(V3((xf, 0, zch + 0.045)), (0.22, wf + 0.24, 0.09), black, bevel=0.1)
+  for sgn in (-1, 1): panel(V3((xf, sgn * (wf / 2 + 0.07), (Rf + zch) / 2)), (0.16, 0.06, zch - Rf + 0.1), black, bevel=0.1)
+  sbar(V3((xf, -(wf / 2 + 0.11), Rf)), V3((xf, wf / 2 + 0.11, Rf)), 0.05, black, sides=16)
+  carried = parts[n1_:]
+  n0_ = len(parts)
+  sbar(V3((xf, -wf / 2, Rf)), V3((xf, wf / 2, Rf)), Rf, iron, sides=72)   # one drum
+  for sgn in (-1, 1): sbar(V3((xf, sgn * (wf / 2), Rf)), V3((xf, sgn * (wf / 2 + 0.03), Rf)), 0.12, red, sides=20)
+  mover('wheel_front', n0_, steer=(0, 0, 1), steer_pivot=(xf, 0, 0), suspended=False, carries=carried)
+  # cylinder, crankshaft, flywheel
+  panel(V3((xf - 0.85, 0, zb + rb + 0.12)), (0.6, 0.38, 0.28), paint, bevel=0.15)
+  zk = zb + rb + 0.24; xk = xfb1 + 0.4
+  for y_ in (-0.3, 0.2): panel(V3((xk, y_, (zb + rb - 0.05 + zk) / 2)), (0.12, 0.06, zk - zb - rb + 0.05), black, bevel=0.1)
+  sbar(V3((xk, -0.675, zk)), V3((xk, 0.26, zk)), 0.045, iron, sides=16)
+  fc = V3((xk, -0.62, zk)); ring(fc, 0.42, 0.05, black, seg=64, rseg=8)
+  sbar(fc - V3((0, 0.04, 0)), fc + V3((0, 0.04, 0)), 0.1, black, sides=20)
+  for k in range(6):
+    a = 2 * math.pi * k / 6; d_ = V3((math.cos(a), 0, math.sin(a))); sbar(fc + d_ * 0.09, fc + d_ * 0.38, 0.022, black, sides=8)
+  # footplate, tank under it, bunker, canopy
+  zfp = F.get('footplate_z', 0.7)
+  panel(V3(((xfb0 + 0.03 + xr - Rr - 0.04) / 2, 0, zfp - 0.0175)), (xfb0 + 0.03 - (xr - Rr - 0.04) + 0.02, 1.1, 0.035), black, bevel=0.1)
+  xbk = xr - Rr - 0.65; panel(V3(((xr - Rr - 0.03 + xbk) / 2, 0, zfp - 0.015)), (xr - Rr - 0.03 - xbk, 1.9, 0.035), black, bevel=0.1)
+  panel(V3(((xr - Rr - 0.08 + xbk + 0.05) / 2, 0, (0.3 + zfp - 0.036) / 2)), (xr - Rr - 0.13 - xbk, 1.2, zfp - 0.036 - 0.3), paint, bevel=0.08)   # water tank
+  bc = V3((xbk + 0.2, 0.62, zfp + 0.5)); open_vessel(bc, (0.32, 0.4, 0.5), paint, wall=0.012)
+  panel(V3((bc.x, bc.y, zfp + 0.07)), (0.28, 0.36, 0.1), coal, bevel=0.4)
+  feat('coal_bunker', 'holder', bc, r=0.17, depth=0.45, does='coal, shovelled into the firebox')
+  for x_, y_, z0_ in ((xbk + 0.03, 0.9, zfp), (xbk + 0.03, -0.9, zfp)): sbar(V3((x_, y_, z0_)), V3((x_, y_, zcr)), 0.03, black, sides=10)
+  for sgn in (-1, 1):
+    pb = V3((xk + 0.5, sgn * 0.5, zb))
+    panel(V3((pb.x, sgn * 0.465, zb)), (0.08, 0.09, 0.08), black, bevel=0.2)                                  # post bracket on the boiler side
+    sbar(V3((pb.x, sgn * 0.5, zb)), V3((pb.x, sgn * 0.5, zcr)), 0.03, black, sides=10)
+  panel(V3(((xbk + xk + 0.7) / 2, 0, zcr + 0.012)), (xk + 0.7 - xbk + 0.1, 2.0, 0.024), black, bevel=0.2)
+  # crew controls
+  xbp = xfb0 - 0.003
+  fd0 = V3((xbp, 0, zfp + 0.6))
+  fd_ = panel(fd0 + V3((-0.02, 0, 0)), (0.04, 0.34, 0.28), black, bevel=0.2); fh_ = sbar(fd0 + V3((-0.04, 0.1, 0)), fd0 + V3((-0.12, 0.1, 0)), 0.014, iron, sides=8)
+  panel(V3((xbp - 0.015, -0.17 - 0.03 - 0.003, fd0.z)), (0.03, 0.06, 0.36), black, bevel=0.2)
+  panel(V3((xbp - 0.015, 0.17 + 0.003 + 0.025, fd0.z)), (0.03, 0.05, 0.36), black, bevel=0.2)
+  mover('fire_door', 0, kind='door', objs=[fd_, fh_], pivot=(xbp - 0.043, -0.17, fd0.z), axis=(0, 0, 1), open_deg=95.0)
+  feat('fire_door', 'openable', fd0 + V3((-0.05, 0.1, 0)), hinge=[0, 0, 1], node='fire_door', reach_from='driver', does='swings open to fire the box')
+  rg = V3((xbp, 0.25, zb + 0.15)); sbar(rg, rg + V3((-0.1, 0, 0)), 0.022, iron, sides=8); sbar(rg + V3((-0.1, 0, 0)), rg + V3((-0.1, -0.3, -0.1)), 0.016, iron, sides=8)
+  feat('regulator', 'control', rg + V3((-0.1, -0.28, -0.1)), reach_from='driver', does='opens steam to the cylinder')
+  rv0 = V3((xbp - 0.35, 0.4, zfp + 0.01)); rv1 = rv0 + V3((0.1, 0, 0.8)); sbar(rv0, rv1, 0.018, iron, sides=8); sbar(rv1, rv1 + V3((0, 0, 0.07)), 0.026, wood, sides=10)
+  feat('reverser', 'control', rv1 + V3((0, 0, 0.05)), reach_from='driver', does='forward and back')
+  sw = V3((xbp - 0.3, -0.5, zfp + 0.85)); ring(sw, 0.2, 0.014, black, seg=32, rseg=6, axis='x')
+  sbar(sw, sw + V3((0.12, 0, 0)), 0.02, black, sides=8); sbar(sw + V3((0.12, 0, 0)), V3((xbp + 0.02, -0.5, zfp + 0.3)), 0.02, black, sides=8)
+  sbar(V3((xbp + 0.02, -0.545, zfp + 0.3)), V3((xf - 1.0, -0.545, zfp + 0.3)), 0.02, iron, sides=8)   # steering shaft along the side to the chain barrel
+  sbar(V3((xf - 1.0, -0.6, zfp + 0.3)), V3((xf - 1.0, -0.48, zfp + 0.3)), 0.06, black, sides=16)
+  sbar(V3((xf - 1.0, -0.5, zfp + 0.36)), V3((xf - 1.0, -0.3, zb - rb + 0.06)), 0.02, black, sides=8)   # barrel hanger to the boiler
+  feat('steering_wheel', 'control', sw + V3((0, 0, 0.2)), reach_from='driver', does='chain steering: winds the front roll round')
+  bk = V3((xbk + 0.25, -0.45, zfp + 0.9)); sbar(bk + V3((0, 0, -0.85)), bk, 0.025, black, sides=10); sbar(bk, bk + V3((0, 0.12, 0)), 0.012, black, sides=8)
+  feat('hand_brake', 'control', bk + V3((0, 0.1, 0)), reach_from='driver', tags=['brake'], does='screw brake on the rear rolls')
+  wh = V3((xr, 0.2, zb + 0.34)); sbar(wh, wh + V3((0, 0, 0.12)), 0.02, brass, sides=8); sbar(wh + V3((0, 0, 0.12)), wh + V3((0, 0, 0.3)), 0.045, brass, sides=16)
+  feat('whistle', 'sound', wh + V3((0, 0, 0.25)), cue='ship_whistle', does='steam whistle on the firebox')
+  USE.append(('driver', xbp - 0.5, 0.0, zfp + 0.95)); USE.append(('board', xbk + 0.3, -1.4, 0.02))

@@ -693,3 +693,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Tipper lorry (vehicles, 12 Dec)
 - A part carried by another mover (a tail door hung on a tipping body) can't be its own mover yet: the checks move each node alone, so the body "hits" the parked door and its pins. Build carried panels as part of their carrier (here an open scow end with a low lip) until movers can nest.
 - A feature point must sit on built geometry (a tipping body's point at the open top's centre is "nothing built"): put it on the rail.
+
+## Steam road roller + wheel spin axis (vehicles, 12 Dec)
+- motion_check / wheel_fit took a wheel's axle as its least-spread direction. A drum wider than ~1.4 x its radius (a roller's front roll) has its least spread ACROSS the axle, so the roll was spun about a radius and "hit" the headstock. Fix: keep the least-spread axis unless the rim is clearly not round about it (roundness CV > 0.05 and another axis < half that). A pure "roundest axis" pick broke the motorcar and bus wheels (spokes and hubs): always rerun the full fault suite after touching a shared check.
+- A three-roll machine needs its own fit branch (front roll across the middle, a driving roll each side); strakes proud of the rear rims lift the front roll off the ground: raise the rear centre by the strake height.

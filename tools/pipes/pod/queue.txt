@@ -348,3 +348,4 @@ vehicles59: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/v
 vehicles60: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles60 era5_tipper
 # 14:59 sndw48 landed last in p48's rotation (setup ran under 'main' and the rotation starts after it). This is a one-off jump into the next turn: it only starts the background worker (seconds), and it marks sndw48 done
 project-thread-4pjhwi.sndw48j@p48: echo project-thread-3m375p.sndw48@p48 >> /workspace/.jobs-done; mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
+vehicles61: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles61 era5_roller
