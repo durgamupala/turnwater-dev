@@ -686,3 +686,6 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Small indoor things judged on grass read too busy (12 Dec, Highward paper glider)
 - Problem: photo detail z +6 vs real paper-aeroplane photos; swapping the ground scan (wood, sand, mud) got graded green by the meadow plate.
 - Fix: spec photo.room {"room","place"} -> invent/run.sh field_shot uses household/room_shot.py (real room, table) and shoots that item's control scan in the same room.
+
+## Planet: measure the shape against Earth, not just the look (space thread, 12 Dec)
+- The planet passed its seam and land-colour gates while its oceans were 900 m deep (Earth 4.2 km; also broke the engines' ocean volume), 15 % of land stood above 3 km (Earth 5.5 %), land was 38 % by area (pixel quantile, not area), coasts were fBm-smooth (D 1.06 vs Earth 1.2-1.3) and the cloud mosaic was mirrored east-west, so every storm turned backwards. planet/planet_gates.py now checks hypsometry, land share, relief spectrum, coast dimension, tropical ice, cloud bands + storm turn, ocean colour; veyra_height.py remaps heights by rank onto Earth's hypsometric table and uses Hurst ~0.67 continents; cloudsrc.py flips north-south. Rule: any map taken from Earth and moved must keep its physics (a mirror flips rotation).

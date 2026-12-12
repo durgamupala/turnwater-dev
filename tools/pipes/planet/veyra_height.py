@@ -36,12 +36,19 @@ del LON
 # domain warp
 wx = fbm(X + 3.1, Y, Z, 5, 1.3); wy = fbm(X, Y + 7.7, Z, 5, 1.3); wz = fbm(X, Y, Z + 1.9, 5, 1.3)
 Xw, Yw, Zw = X + 0.55 * wx, Y + 0.55 * wy, Z + 0.55 * wz
-cont = fbm(Xw, Yw, Zw, 9, 1.15)                                   # continents + coast detail
+cont = fbm(Xw, Yw, Zw, 9, 1.15, gain=0.63)                         # continents + coast detail: gain 2^-0.67 = Hurst ~0.67, Earth-rough coasts (D ~1.24, planet_gates coast) and relief spectrum (beta ~2.1); 0.5 gave D 1.06
 plate = fbm(Xw * 0.9 + 4, Yw * 0.9, Zw * 0.9, 4, 1.0)              # hidden plate field: its zero line = collision belts
 belt = np.exp(-(plate / 0.05) ** 2) + 0.35 * np.exp(-((plate - 0.22) / 0.03) ** 2)
 ridge = fbm(Xw, Yw, Zw, 7, 4.0, ridged=True)
 hills = fbm(Xw, Yw, Zw, 8, 9.0)
-sea = np.quantile(cont, 0.66)                                    # about a third land
+# land share by AREA (cos lat), not by pixel (pixels crowd the poles: the old 0.66 pixel quantile gave 38 % land by
+# area). Land = the engines' continental crust share (earth.json veyra.continental_share 0.36) less the crust drowned
+# as shelves (Earth: shelves 7.6 % of the ocean ~ 5 % of the surface) -> 0.31 (Earth 0.29).
+AW = np.cos(lat)[:, None] * np.ones((1, W), np.float32)
+LAND_SHARE = 0.36 - 0.05
+def wquant(v, w, q):
+  o = np.argsort(v, axis=None); c = np.cumsum(w.ravel()[o]); return v.ravel()[o][np.searchsorted(c, q * c[-1])]
+sea = wquant(cont, AW, 1 - LAND_SHARE)
 h = (cont - sea)
 land = h > 0
 m = np.where(land, 60 + h * 2600 + np.maximum(h - 0.12, 0) * 5000, h * 16000)                    # base relief: lowlands / ocean depth
@@ -49,5 +56,19 @@ m = m + np.where(land, belt * (ridge * 5200 + 200) * np.clip(h * 12 + 0.6, 0, 1)
 m = m + np.where(land, hills * 450 * np.clip(h * 6, 0, 1), 0)
 shelf = (~land) & (h > -0.035); m = np.where(shelf, np.maximum(m, -180 + h * 2000), m)                  # continental shelves
 m = np.where(land, np.maximum(m, 2.0), np.minimum(m, -2.0))
+# Earth's two-level surface (continental vs oceanic crust floating at different heights, isostasy): heights are
+# remapped BY RANK onto Earth's hypsometric table, land and sea separately and area-weighted, so Veyra keeps its own
+# coasts, ranges and trenches (their order) while the amount of lowland, highland, shelf and abyssal plain is Earth's.
+# Table: share of Earth's whole surface per height band (Kossinna 1933 as tabulated in Sverdrup, Johnson & Fleming,
+# The Oceans 1942, table 2; shelf split at 200 m from Menard & Smith 1966).
+HYPSO_LAND = [(0, 1000, 20.8), (1000, 2000, 4.5), (2000, 3000, 2.2), (3000, 4000, 1.1), (4000, 5000, 0.4), (5000, 7000, 0.1)]
+HYPSO_SEA = [(0, 200, 5.4), (200, 1000, 3.1), (1000, 2000, 3.0), (2000, 3000, 4.8), (3000, 4000, 13.8), (4000, 5000, 23.3), (5000, 6000, 16.4), (6000, 7000, 1.1), (7000, 10500, 0.1)]
+def remap(v, w, table, sign):
+  o = np.argsort(sign * v); c = np.cumsum(w[o]); c = (c - 0.5 * w[o]) / c[-1]   # area rank 0..1, low -> high magnitude
+  sh = np.array([t[2] for t in table]); cs = np.concatenate([[0], np.cumsum(sh) / sh.sum()]); hs = np.array([table[0][0]] + [t[1] for t in table], np.float64)
+  out = np.empty_like(v); out[o] = np.interp(c, cs, hs); return out
+lm_ = m > 0
+m[lm_] = np.maximum(remap(m[lm_], AW[lm_], HYPSO_LAND, 1), 2.0)
+m[~lm_] = -np.maximum(remap(m[~lm_], AW[~lm_], HYPSO_SEA, -1), 2.0)
 np.save(OUT, m.astype(np.float32))
 print('HEIGHT_OK', W, H, 'land %.1f%%' % (land.mean() * 100), 'max %.0f min %.0f' % (m.max(), m.min()))
