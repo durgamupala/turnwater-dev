@@ -57,7 +57,7 @@ def slab(name, lo, hi, mat, uvaxes=None):
 
 # ---- the item
 def drop_bake_colours(objs):   # Poly Haven COLOR_0 is often a bake mask (CoffeeTable_01, Television_01): the importer multiplies
-  # it into base colour and the scan renders near black. Our glbs carry no COLOR_0, so cut every vertex-colour link (white).
+  # it into base colour and the scan renders near black. Set PS_DROP_VCOL=1 for those control shots only (buildings bake daub weathering into COLOR_0).
   for o in objs:
     if o.type != 'MESH': continue
     for sl in o.material_slots:
@@ -71,7 +71,7 @@ def drop_bake_colours(objs):   # Poly Haven COLOR_0 is often a bake mask (Coffee
             try: to.default_value = 1.0
             except Exception: pass
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G); obs = list(set(bpy.data.objects) - before)
-drop_bake_colours(obs)
+if os.environ.get('PS_DROP_VCOL') == '1': drop_bake_colours(obs)   # Poly Haven controls only: buildings bake weathering into vertex colour
 # clear glass (watch crystal, compass/clock glass, windows) must not cast a solid shadow: without caustics Cycles blocks
 # the light through it and everything under the glass went black (devices 11 Dec: compass card read as a hole)
 for o_ in obs:

@@ -60,7 +60,7 @@ if BP and not STUDIO:
     nt.links.new(mx_w.outputs[2], nt.nodes['Background'].inputs[0])
 d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el), math.sin(el))); sun.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
 def drop_bake_colours(objs):   # Poly Haven COLOR_0 is often a bake mask (CoffeeTable_01, Television_01): the importer multiplies
-  # it into base colour and the scan renders near black. Our glbs carry no COLOR_0, so cut every vertex-colour link (white).
+  # it into base colour and the scan renders near black. Set PS_DROP_VCOL=1 for those control shots only (buildings bake daub weathering into COLOR_0).
   for o in objs:
     if o.type != 'MESH': continue
     for sl in o.material_slots:
@@ -75,7 +75,7 @@ def drop_bake_colours(objs):   # Poly Haven COLOR_0 is often a bake mask (Coffee
             except Exception: pass
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)
 obs = [o for o in set(bpy.data.objects) - before]
-drop_bake_colours(obs)
+if os.environ.get('PS_DROP_VCOL') == '1': drop_bake_colours(obs)   # Poly Haven controls only: buildings bake weathering into vertex colour
 HASLOD = any(o.type == 'MESH' and '_LOD' in o.name for o in obs)      # buildings are parts without LOD names
 def _lod_of(o):
   while o:
