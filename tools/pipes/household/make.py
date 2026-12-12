@@ -2276,12 +2276,21 @@ else:
 # specular sanity (shortcuts thread glb_audit 12 Dec): glTF KHR specular = 2 x Principled 'Specular IOR Level'. A dielectric
 # above 0.5 reads as a plastic film (oiled oak 0.7, apple 0.9, cheese wax 0.8); dry paper/cloth ~0.3. Metals/glass untouched.
 DRY = ('paper', 'card', 'label', 'print', 'cloth', 'linen', 'cotton', 'wool', 'fabric', 'towel', 'book', 'magazine', 'notepad', 'kraft', 'jersey', 'denim', 'terry', 'poplin', 'fleece', 'hide', 'straw', 'rush', 'clay', 'plaster', 'brick', 'stone', 'bark', 'wick', 'roving', 'yarn', 'canvas', 'flame', 'emissive')
+# Dielectric finishes (glass, glaze, enamel, lacquer, plastic, screens, lenses) keep a real dielectric's reflection:
+# Blender 0.5 = glTF specular 1.0 = IOR 1.5 (verified on the 4.5 exporter). Capping them at 0.25 halved F0, so glazed
+# porcelain, enamel, phone screens and glass doors read as matte paint (Duet material pass 12 Dec). They win over DRY
+# ('door glass graphite print', 'bulb glass emissive' are glass; 'torch rubber plastic' is soft, not hard plastic). Word list: qa/material_words.json when present.
+import re
+try:
+  sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import material_words as _MW; is_dielectric = lambda n: _MW.classify(n) == 'dielectric'
+except Exception:
+  _D = re.compile(r'glass|crystal|lens|screen|display|mirror(?! back)|water(?!.*(?:label|print|bottle))|eye|cornea|\btears?\b|\bice\b|glaz|enamel|porcelain|china|lacquer|varnish|french polish|shellac|gloss|plastic|acrylic|phenolic|bakelite|powder.?coat|boiled sweet|candy', re.I); is_dielectric = lambda n: bool(_D.search(n)) and not re.search(r'rubber|lanyard|silicone|cable jacket', n, re.I)
 for m_ in bpy.data.materials:
   if not m_.use_nodes: continue
   for n_ in m_.node_tree.nodes:
     if n_.type != 'BSDF_PRINCIPLED': continue
     if n_.inputs['Metallic'].default_value > 0.5 or n_.inputs['Transmission Weight'].default_value > 0.5: continue
-    cap = 0.15 if any(w in m_.name.lower() for w in DRY) else 0.25
+    cap = 0.5 if is_dielectric(m_.name) else (0.15 if any(w in m_.name.lower() for w in DRY) else 0.25)
     sp = n_.inputs['Specular IOR Level']
     if not sp.is_linked and sp.default_value > cap: sp.default_value = cap
 meshes = [o for o in sc.objects if o.type == 'MESH']
