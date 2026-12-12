@@ -753,8 +753,53 @@ else: L.new(tex('rough').outputs[0], b.inputs['Roughness'])
 # dry weathered wood, bark, hide and rough stone are porous and dusty: almost no mirror-like sheen. At the default
 # specular level (0.5) the bright sky reflecting off every upward face at a low camera turned the sledge deck grey-white
 # (owner 11 Dec, twice); a real scanned ladder went white on top the same way. Waxed items keep some.
-b.inputs['Specular IOR Level'].default_value = float(F.get('spec_level', os.environ.get('CRAFT_SPEC', '0.3' if 'wax' in M and M['wax'].users > 1 else '0.0')))
-if F.get('spec_level'): fm.name = 'baked_lacquer'   # clear-coated paint and glass are glossy by nature (sheen gate GLOSSY_OK); dry parts stay rough by their own map
+_dry_lv = float(os.environ.get('CRAFT_SPEC', '0.0'))   # wax keeps its own sheen through the map (was 0.3 on the whole atlas)
+# Per-part sheen from the shared word list (qa/material_words.json, 12 Dec): one atlas carries clear-coat paint, glass,
+# plastic lenses, rubber and seat cloth, and one specular value for all of them either dulled the lacquer and lenses
+# (motor car: everything 0) or made tyres and cloth glossy (hatchback: everything 1.0). A material may set tw_spec
+# (glTF specularFactor) itself: a clear-coated paint is lacquer although the word 'paint' alone means natural sheen.
+# Blender 'Specular IOR Level' = specularFactor / 2. Dry parts keep the craft level above (sledge tops, owner 11 Dec).
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import material_words as _MW
+def _lv(m):
+  if m.get('tw_spec') is not None: return float(m['tw_spec']) / 2
+  c = _MW.classify(m.name, float(m.get('tw_metal', 0)))
+  return {'dielectric': 0.5, 'semi': 0.25}.get(c, _dry_lv)   # metal ignores specular: no map just for it
+_sp_used = [m for m in M.values() if m.users > 0 and not m.get('tw_clear')]
+_lvs = {m.name: _lv(m) for m in _sp_used}
+_cls = {m.name: ('lacquer' if m.get('tw_spec', 0) >= 0.8 else _MW.classify(m.name, float(m.get('tw_metal', 0)))) for m in _sp_used}
+if F.get('spec_level') is not None and len(set(_lvs.values())) <= 1: _lvs = {k: float(F['spec_level']) for k in _lvs}   # old single-value specs
+if len(set(round(v, 3) for v in _lvs.values())) > 1:
+  saved = {}
+  for m in _sp_used:
+    out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL'); saved[m.name] = [l.from_socket for l in out_.inputs['Surface'].links]
+    em = m.node_tree.nodes.new('ShaderNodeEmission'); em.name = 'BAKE_EM'; v_ = min(1.0, _lvs[m.name] * 2); em.inputs[0].default_value = (v_, v_, v_, 1)
+    m.node_tree.links.new(em.outputs[0], out_.inputs['Surface'])
+    t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.name = 'BAKE'
+    uvn_ = m.node_tree.nodes.new('ShaderNodeUVMap'); uvn_.uv_map = 'bake'; m.node_tree.links.new(uvn_.outputs[0], t.inputs[0])
+  im_sp = bpy.data.images.new('bake_spec', min(RES, 512), min(RES, 512), alpha=True, float_buffer=False); im_sp.colorspace_settings.name = 'Non-Color'
+  for m in _sp_used:
+    t = next(nd for nd in m.node_tree.nodes if nd.name == 'BAKE'); t.image = im_sp; m.node_tree.nodes.active = t
+  for o_ in bpy.context.selected_objects: o_.select_set(False)
+  bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.bake(type='EMIT', margin=8)
+  for m in _sp_used:
+    out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL')
+    for nd in list(m.node_tree.nodes):
+      if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
+    for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
+  # glTF reads specularFactor from the texture's ALPHA (RGB is specular colour): alpha = factor, white RGB, and the
+  # same Alpha x 0.5 node the Blender importer builds, so export and re-import (lod.py) keep factor 1.0 = level 0.5
+  _ps = _np.empty(len(im_sp.pixels), dtype=_np.float32); im_sp.pixels.foreach_get(_ps); _ps = _ps.reshape(-1, 4); _ps[:, 3] = _ps[:, 0]; _ps[:, :3] = 1.0
+  im_sp.pixels.foreach_set(_ps.ravel()); im_sp.update()
+  im_sp.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_spec.png'); im_sp.file_format = 'PNG'; im_sp.save(); out_imgs['spec'] = im_sp
+  _mm = n.new('ShaderNodeMath'); _mm.operation = 'MULTIPLY'; _mm.inputs[1].default_value = 0.5
+  L.new(tex('spec').outputs['Alpha'], _mm.inputs[0]); L.new(_mm.outputs[0], b.inputs['Specular IOR Level'])
+  print('CRAFT_SPEC_MAP', {k: round(v * 2, 2) for k, v in sorted(_lvs.items())})
+else:
+  b.inputs['Specular IOR Level'].default_value = next(iter(_lvs.values()), _dry_lv)
+# name says the glossiest finish on the atlas, so low_spec/glb_audit never cap the map's lacquer and glass
+_top = max(_cls.values(), key=lambda c: {'lacquer': 3, 'dielectric': 3, 'semi': 1}.get(c, 0)) if _cls else 'dry'
+if _top in ('lacquer', 'dielectric') and max(_lvs.values(), default=0) >= 0.45: fm.name = 'baked_lacquer'
+elif _top == 'semi' and max(_lvs.values(), default=0) >= 0.2: fm.name = 'baked_wax'
 nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'bake'; L.new(tex('normal').outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
 ob.data.materials.clear(); ob.data.materials.append(fm)
 ob.data.uv_layers.remove(ob.data.uv_layers['src']); ob.data.uv_layers['bake'].active_render = True
