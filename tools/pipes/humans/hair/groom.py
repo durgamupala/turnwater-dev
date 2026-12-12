@@ -115,6 +115,9 @@ for s in range(240):   # short hair (beard / baby hairs): short slightly curved 
   colr = tone(1 - t); sl = img[:, SX0:SX1]; aa = a[..., None]; sl[..., :3] = sl[..., :3] * (1 - aa) + colr[:, None, :] * aa; sl[..., 3] = np.maximum(sl[..., 3], a)
 SOL = int(0.93 * TX); nz = rng.normal(0, 0.07, (TX, TX - SOL)); img[:, SOL:, :3] = RGB * (0.8 + nz[..., None]).clip(0.5, 1.4)
 img[:, SOL:, 3] = 1.0   # solid: a stipple stretched over the scalp read as blocky squares (Wavecairn cards.py)
+# scalp layer alpha ramps with the block's v (12 Dec): scalp verts carry v = how far inside the hairline they are, so the
+# layer fades out along the smooth hairline function instead of ending on a polygon edge (read as steps at close range)
+vv = 1 - (np.arange(TX) + 0.5) / TX; img[:, SOL:, 3] = np.clip((vv[:, None] - 0.12) / 0.6, 0, 1) ** 1.4
 img[..., :3] = np.where(img[..., 3:] > 0.02, img[..., :3], RGB * 0.8)
 from PIL import Image
 tex_path = os.path.join(OUT, ID + '_hair_tex.png'); Image.fromarray((img.clip(0, 1) * 255).astype(np.uint8), 'RGBA').save(tex_path)
@@ -210,11 +213,13 @@ for i, (g, layer) in enumerate(G):
 # keeps its polygon edge under the cards (0.3 showed a stepped hairline, 12 Dec)
 sv = np.nonzero(wH > 0.5)[0]; sv = sv[keep(P[sv], 0.02) > 0.02]; core = set(sv[keep(P[sv], 0.02) > float(os.environ.get("SCALP_CORE", "0.45"))].tolist()); kdv = {int(q): float(keep(P[q][None], 0.02)[0]) for q in sv}; sset = set(sv.tolist()); mp = {}
 vn = np.array([v.normal[:] for v in body.data.vertices]); vn = (Mw[:3, :3] @ vn.T).T; vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-9
+FADE = os.environ.get('SCALP_FADE', '1') == '1'; JIT = np.random.default_rng(29)   # own stream (card layout unchanged)
 for p in polys:
-  if all(q in core for q in p):   # only inside the hairline: its edge stays under the cards
+  if all(q in (sset if FADE else core) for q in p):   # FADE: every hair-side polygon, alpha from the hairline ramp below
     for q in p:
       if q not in mp:
-        mp[q] = len(hair.V); hair.V.append(P[q] + vn[q] * 0.0012); hair.UV.append((0.965, 0.5)); hair.COL.append(0.42); hair.TAG.append('scalp')
+        v_ = float(np.clip(kdv[q] / 0.75 + JIT.normal(0, 0.06), 0.0, 0.995)) if FADE else 0.995
+        mp[q] = len(hair.V); hair.V.append(P[q] + vn[q] * 0.0012); hair.UV.append((0.965, v_)); hair.COL.append(0.42); hair.TAG.append('scalp')
     hair.F.append(tuple(mp[q] for q in p))
 # ---- braid, ties, tassel, face framing (Ama)
 if STYLE == 'braid':
