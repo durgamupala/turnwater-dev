@@ -184,6 +184,8 @@
    "features": [],
    "era_note": "engine inventions: uses come from the engine's own function; never judged against known objects (owner 11 Dec 12:55)"
   },
+  "standing_stone": {"uses": ["touch", "lean", "watch"], "note": "Era I standing stone (buildings/stones.py): touch the worn face, lean on it, watch the land from it; world rule planted checks the socket"},
+  "stone_circle": {"uses": ["enter", "walk", "gather", "watch", "touch", "lean", "sit"], "note": "Era I stone circle (buildings/stones.py): enter by the passage, walk the worn ring, gather at the centre, watch the year-turn sunrise through the portals"},
   "_default": {
    "uses_any": [
     "sit",
