@@ -237,6 +237,37 @@ def _():
   if err > 0.01: raise KnownBug('timelook.py:45 caches align() by (id(F), s, t); after F[1] changes, align returns the stale (12, -8) shift (error %.3f). '
                                 'judge_looks.py keeps every frame list alive and unchanged, so its results are not affected today.' % err)
 
+# ---------------------------------------------------------------- measure.transition (fire -> smoke of a burst)
+def burst(n=40, peak=9, tau=2.5, cut_at=None, rg_jump_at=None, T_peak=1350.0, T_cool=70.0):
+  # a fireball: light grows to a peak, then falls by exp(-1/tau) per frame while the soot cools T_cool K per frame and
+  # its glow reddens (R/G up). Planted faults: cut_at = the light switches off in one frame; rg_jump_at = the colour
+  # jumps 0.6 in one frame. Clean values are those of the explosion_small CPU bake (nx 48): fade ~6 frames, R/G step 0.15
+  f = np.arange(n, dtype=float)
+  L = np.where(f <= peak, 0.3 + 0.7 * f / peak, np.exp(-(f - peak) / tau)) * 0.044
+  T = np.where(f <= peak, T_peak, T_peak - T_cool * (f - peak)); rg = 1.08 + np.clip(f - peak, 0, None) * 0.12
+  if cut_at is not None: L[cut_at:] = 0.0
+  if rg_jump_at is not None: rg[rg_jump_at:] += 0.6
+  rg = np.where(L >= 0.02 * L.max(), rg, np.nan)
+  return L, rg, T
+
+@case('measure.transition: a fireball that burns out over several frames and goes dark near 800-1000 K passes')
+def _():
+  t = measure.transition(*burst(), 25)
+  assert t['pass'] and t['peak_frame'] == 9 and t['fade_frames'] >= 3 and t['max_drop'] <= 0.5, t
+  assert 700 <= t['glow_out_K'] <= 1100, t
+
+@case('measure.transition: planted faults (switch-off, colour jump, dark while hot, glow from cold soot) each fail their check (negative)')
+def _():
+  faults = {'drop': burst(cut_at=11),                          # light switched off one frame into the burn-out: a pop
+            'colour': burst(rg_jump_at=11),                    # glow colour jumps (white straight to deep red)
+            'glow_out': burst(T_cool=10.0),                    # light gone while the soot is still ~1300 K
+            'glow_out ': burst(T_peak=900.0, T_cool=40.0)}     # visible glow from soot well under the Draper point
+  for name, (L, rg, T) in faults.items():
+    t = measure.transition(L, rg, T, 25)
+    assert not t['pass'] and not t['checks'][name.strip()], (name, t)
+  fast = measure.transition(*burst(tau=0.5), 25)               # burn-out in one or two frames: drop and fade both fail
+  assert not fast['checks']['drop'] and not fast['checks']['fade'], fast
+
 # ================================================================ atlas.py
 def atlas_case(name, frames, meta, *args):
   d = tmp(name); os.makedirs(os.path.join(d, 'flip'))
@@ -353,13 +384,14 @@ def _():
   assert not G2['edge_leak']['pass'], G2['edge_leak']
 
 # ================================================================ judge.py (gate logic with fake measurements)
-def judge_case(name, n_clips=4, shift=None, gates=None, world=None, physics=None):
+def judge_case(name, n_clips=4, shift=None, gates=None, world=None, physics=None, transition=None):
   d = tmp(name); fd = os.path.join(d, 'fx'); rd = os.path.join(d, 'real'); os.makedirs(os.path.join(fd, 'shot')); os.makedirs(os.path.join(rd, 'tfire'))
   paths = []
   for i, a in enumerate(fire_frames(n=32, H=48, W=64)): p = os.path.join(fd, 'shot', '%04d.png' % i); save_rgb(p, a); paths.append(p)
   meta = {'id': 'tfire', 'kind': 'fire', 'fps': 25}
   if world: meta['world'] = world
   if physics: meta['physics'] = physics
+  if transition: meta['transition'] = transition
   json.dump(meta, open(os.path.join(fd, 'fx_meta.json'), 'w'))
   if gates: json.dump(gates, open(os.path.join(fd, 'atlas_gates.json'), 'w'))
   ours = measure.measure(paths, 25, 'fire'); clips = []
@@ -410,6 +442,14 @@ def _():
                      world={'solids': {'min_z_m': 0.0, 'pass': True}}, physics={'Q_kW': 30, 'flame_h_m': 0.7, 'heskestad_m': 0.6, 'h_ratio': 1.2, 'puff_hz': 1.8, 'puff_law_hz': 1.9, 'pass': True})
   txt2 = ' | '.join(V2['issues'])
   assert 'game:' not in txt2 and 'world rule' not in txt2 and 'physics' not in txt2, txt2
+
+@case('judge: a failed fire-to-smoke transition becomes an issue naming the failed check (negative)')
+def _():
+  bad = measure.transition(*burst(cut_at=11), 25); ok = measure.transition(*burst(), 25)
+  V, _ = judge_case('judge_transition_bad', transition=bad); txt = ' | '.join(V['issues'])
+  assert 'fire-to-smoke off: drop' in txt and V['transition']['checks']['drop'] is False, txt
+  V2, _ = judge_case('judge_transition_ok', transition=ok)
+  assert not any('fire-to-smoke' in i for i in V2['issues']) and V2['transition']['pass'], V2['issues']
 
 # ================================================================ backplate.py (no network: a synthetic plate in a temp cache)
 import backplate
@@ -933,6 +973,34 @@ def _():
   assert len(glob.glob(os.path.join(o, 'flip', '*.png'))) == 6 and len(glob.glob(os.path.join(o, 'shot', '*.png'))) == 6
   assert m['ground_cut'] and isinstance(m['physics']['pass'], bool) and m['physics']['puff_law_hz'] == round(1.5 / 0.16 ** 0.5, 2)
   run('atlas.py', o, '--loop', 2); assert os.path.exists(os.path.join(o, 'game', 'tf_atlas.webp'))
+
+def tiny_burst(D, nx, H, **sim):
+  s = {'domain_m': [D, D, H], 'nx': nx, 'fps': 25, 'frames': 14, 'warm_s': 0.0, 'source': 'point', 'src_at': [0, 0, 0.15], 'src_r': 0.2, 'fuel_rate': 30,
+       'src_dT': 1200, 'T_ignite': 500, 'emit_until': 0.15, 'k_burn': 6, 'heat': 900, 'T_max': 1700, 'soot': 0.5, 'buoy': 1.4, 'jacobi': 10,
+       'substeps': 1, 'max_sub': 4, 'pocket_floor': 1.0, **sim}
+  return {'id': 'tx', 'kind': 'explosion', 'loop': False, 'sim': s, 'render': {'cell': 32, 'k_abs': 8, 'fire_scatter': 0.05}}
+
+@case('bake_gas domain check: a burst in a cramped domain fails edge_leak by the smoke the boundary deleted, though its border alpha passes (negative)')
+def _():
+  needs_torch(); out = {}
+  for tag, D, nx, H in (('roomy', 3.0, 20, 3.6), ('cramped', 1.2, 8, 1.2)):   # same 0.15 m cells
+    d = tmp('bake_domain_' + tag); o = os.path.join(d, 'out'); run('bake_gas.py', spec_file(d, [tiny_burst(D, nx, H)]), 'tx', o)
+    run('atlas.py', o); out[tag] = (json.load(open(os.path.join(o, 'fx_meta.json'))), json.load(open(os.path.join(o, 'atlas_gates.json'))))
+  (mr, gr), (mc, gc) = out['roomy'], out['cramped']
+  assert mr['domain']['judged'] and mr['domain']['pass'] and mr['domain']['lost_share'] <= 0.02 and gr['edge_leak']['pass'], (mr['domain'], gr['edge_leak'])
+  assert not mc['domain']['pass'] and mc['domain']['lost_share'] > 0.2 and mc['domain']['first_over_frame'] is not None, mc['domain']
+  # the sponge and the soft window hide the cut: the border alpha alone would pass, so only the domain record fails it
+  assert gc['edge_leak']['value'] <= 0.03 and not gc['edge_leak']['pass'] and not gc['pass'], gc['edge_leak']
+  # a burst whose source reaches the ground stands on it: its card may touch the bottom edge
+  assert mr['ground_cut'] and mc['ground_cut'] and isinstance(mr['transition']['pass'], bool) and len(mr['transition']['light']) == 14
+
+@case('bake_gas domain check: a looping plume records what left the top but is not judged on it; an airburst is not ground_cut')
+def _():
+  needs_torch(); d = tmp('bake_domain_loop'); o = os.path.join(d, 'out')
+  e = tiny_burst(1.2, 8, 1.2, src_at=[0, 0, 0.6]); e['loop'] = True
+  run('bake_gas.py', spec_file(d, [e]), 'tx', o); m = json.load(open(os.path.join(o, 'fx_meta.json')))
+  assert not m['domain']['judged'] and m['domain']['pass'] and m['domain']['lost_share'] > 0.02, m['domain']
+  assert not m['ground_cut'], m['ground_cut']
 
 @case('judge_looks: every look judged on real-style footage writes a verdict per look')
 def _():

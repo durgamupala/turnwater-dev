@@ -20,6 +20,10 @@ class Gas:
     z = lambda: torch.zeros(s.shape, device=device)
     s.u = torch.zeros((3,) + s.shape, device=device)     # (ux, uy, uz)
     s.Ta = float(P.get('T_amb', 290.0)); s.T = z() + s.Ta; s.fuel = z(); s.smoke = z(); s.flame = z(); s.t = 0.0
+    # smoke bookkeeping (summed cell values): how much was made, and how much the open-boundary sponge deleted at the
+    # sides and the top. Smoke has to cross the sponge to leave, so lost / made is the share of the effect the domain
+    # cut off (bake_gas: fx_meta.domain). The image can't show this: the sponge and the card's soft window hide the cut
+    s.made = 0.0; s.lost_side = 0.0; s.lost_top = 0.0
     zz, yy, xx = torch.meshgrid(*(torch.arange(n, device=device, dtype=torch.float32) for n in s.shape), indexing='ij')
     s.pos = torch.stack([xx, yy, zz])                     # cell coords
     s.cx = (s.nx - 1) / 2
@@ -59,6 +63,9 @@ class Gas:
   def advect(s, f, dt, pad='border'):
     # scalars use pad='zeros' (passed as values relative to ambient): air drawn in through the open sides and top is
     # clean ambient air. With 'border' padding every inflow copied the edge cell's smoke back in and filled the domain.
+    # NOTE (duet, 12 Dec): the limited MacCormack step below is not conservative. In explosion_small (CPU, nx 40) the
+    # smoke total grows ~6x after the burn ends (made 34, present 192 at frame 32); dust_puff dust ~11x. With
+    # maccormack false the total stays within ~5% of what was made. Not fixed here: it changes every gas bake.
     one = f.dim() == 3; F = f[None] if one else f
     back = s.pos - s.u * (dt / s.dx)
     a = s.sample(F, back, pad)
@@ -110,7 +117,8 @@ class Gas:
       s.fuel = s.fuel + s.src * pocket * P.get('fuel_rate', 6.0) * dt
       if P.get('src_dT', 700.0) > 0: s.T = torch.where(s.src > 0, torch.maximum(s.T, s.Ta + s.src * P.get('src_dT', 700.0) * (0.5 + pocket)), s.T)
       # direct smoke / dust / steam injection (no combustion): smouldering, kicked-up dust, vapour
-      if P.get('smoke_rate'): s.smoke = s.smoke + s.src * (0.4 + pocket) * P['smoke_rate'] * dt
+      if P.get('smoke_rate'):
+        add = s.src * (0.4 + pocket) * P['smoke_rate'] * dt; s.smoke = s.smoke + add; s.made += float(add.sum())
       if P.get('src_up', 0): s.u[2] = s.u[2] + s.src * P['src_up'] * dt * 10
       # a stamp / impact: air squeezed out sideways along the ground (a pure radial burst is all divergence and the
       # pressure solve would delete it; a ground-hugging outflow keeps its curl and rolls up into the real dust ring)
@@ -120,13 +128,14 @@ class Gas:
         k = band * P['src_burst'] * dt / max(P.get('emit_until', 1), 1e-3)
         s.u[0] = s.u[0] + k * X / r; s.u[1] = s.u[1] + k * Y / r
         if P.get('burst_up'): s.u[2] = s.u[2] + k * P['burst_up']   # stamp also lifts dust: share of the outflow going up
-        if P.get('burst_dust'): s.smoke = s.smoke + band * (r < P.get('burst_r', 0.35) * 0.7).float() * P['burst_dust'] * dt / max(P.get('emit_until', 1), 1e-3)
+        if P.get('burst_dust'):
+          add = band * (r < P.get('burst_r', 0.35) * 0.7).float() * P['burst_dust'] * dt / max(P.get('emit_until', 1), 1e-3); s.smoke = s.smoke + add; s.made += float(add.sum())
     # combustion
     hot = (s.T > P.get('T_ignite', 600.0)).float()
     burn = torch.minimum(s.fuel, s.fuel * P.get('k_burn', 8.0) * dt * hot)
     s.fuel = s.fuel - burn
     s.T = (s.T + burn * P.get('heat', 900.0)).clamp(max=P.get('T_max', 1500.0))   # adiabatic/soot ceiling of a wood fire in air
-    s.smoke = s.smoke + burn * P.get('soot', 0.6)
+    s.smoke = s.smoke + burn * P.get('soot', 0.6); s.made += float(burn.sum()) * P.get('soot', 0.6)
     s.flame = burn / dt                                  # reaction rate (luminous soot formation zone)
     # buoyancy
     s.u[2] = s.u[2] + dt * (g * (s.T - s.Ta) / s.Ta * P.get('buoy', 1.0) - g * P.get('soot_weight', 0.0) * s.smoke)
@@ -146,12 +155,13 @@ class Gas:
     s.smoke = s.smoke * math.exp(-dt / P.get('smoke_life', 6.0))
     s.fuel = s.fuel * math.exp(-dt / P.get('fuel_life', 0.4))
     # damp the edge cells (open boundary sponge) so nothing reflects back
-    sp = P.get('sponge', 3)
+    sp = P.get('sponge', 3); m0 = float(s.smoke.sum())
     for d in (1, 2):
       for k in range(sp):
         w = (k + 1) / (sp + 1)
         idx = [slice(None)] * 3; idx[d] = k; s.smoke[tuple(idx)] *= w; idx[d] = -1 - k; s.smoke[tuple(idx)] *= w
-    s.smoke[-sp:] *= torch.linspace(0.9, 0.3, sp, device=s.dev)[:, None, None]; s.t += dt
+    m1 = float(s.smoke.sum()); s.lost_side += m0 - m1
+    s.smoke[-sp:] *= torch.linspace(0.9, 0.3, sp, device=s.dev)[:, None, None]; s.lost_top += m1 - float(s.smoke.sum()); s.t += dt
 
   def run(s, seconds, fps, on_frame, warm=0.0):
     sub = int(s.P.get('substeps', 3)); dt = 1.0 / fps / sub

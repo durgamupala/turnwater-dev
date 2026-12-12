@@ -145,7 +145,7 @@ Numbers below are the ones in the code or in `effects.json`.
 
 | gate | passes when |
 |---|---|
-| edge_leak | the highest alpha in a border band (2 px, or cell height / 64 if larger) of every frame is <= 0.03. The bottom band is skipped for `ground_cut`, the top band for `top_cut`. For `tile_x` sheets the value is 0.03 x (alpha jump across the left/right seam) / (jump between neighbouring inner columns) / 1.5, so a seam jump over 1.5 x a normal column step fails |
+| edge_leak | the highest alpha in a border band (2 px, or cell height / 64 if larger) of every frame is <= 0.03, and, when `fx_meta.domain.judged` (one-shot gas effects, `loop` false), `fx_meta.domain.pass` (see Domain check). The bottom band is skipped for `ground_cut`, the top band for `top_cut`. For `tile_x` sheets the value is 0.03 x (alpha jump across the left/right seam) / (jump between neighbouring inner columns) / 1.5, so a seam jump over 1.5 x a normal column step fails |
 | loop_seam | the jump from the last frame to the first is <= 1.2 x the 95th percentile frame step, and `fx_meta.loop_check.pass` is not false. Judged when the atlas loops or the maker says its frames loop (`loop_exact` or `loop_check`) |
 
 ### Loop measurement (fx_meta.loop_check; make_particles steady emitters, make_ripples rain)
@@ -170,6 +170,32 @@ periods) beside clean runs.
 | fill | the mean share of the cell with alpha > 0.02 is >= `fx_meta.fill_min` (default 0.12; campfire sets 0.08 through `atlas.fill_min`). Sparks, embers, rain, snow, splash, lightning and debris kinds always pass |
 | budget | longest atlas side <= `--max` (4096) and webp size <= `--mb` (3.0 MB) |
 | alive | median frame step / mean frame content >= 0.05, or >= 0.02 for smoke, steam and dust. Normal maps measure content from the flat normal |
+
+### Domain check (fx_meta.domain; bake_gas, judged in atlas edge_leak)
+
+The border alpha can't see a gas domain that is too small: the solver's sponge (3 cells at the sides, a damped top) and
+the card's soft window (`render.fade_top`, `render.fade_side`) fade a cut-off cloud to nothing at the edge, so the card
+shows a cloud cut off flat, not a hard edge. `fluid.Gas` sums the smoke the sponge deletes (`lost_side`, `lost_top`)
+and the smoke made (`made`). `fx_meta.domain.lost_share` is the worst frame's lost / (lost + smoke present), with
+`worst_frame`, `first_over_frame` and the side/top split. It passes when <= `atlas.domain_lost_max` (default 0.02).
+Judged only for one-shot effects (`loop` false): looping plumes leave through the top by design.
+
+`ground_cut` (bake_gas): true for fire, torch, smoke, steam and dust kinds, and for any gas effect whose source reaches
+the ground (`logs`, `disc`, or a `point` source with `src_at` z - `src_r` <= one cell). `ground_cut` in effects.json wins.
+
+### Fire-to-smoke transition (fx_meta.transition; explosion kind, judged in judge.py)
+
+`measure.transition()` on the flipbook's emitted light per frame (mean luminance of the premultiplied RGB), the glow's
+R/G per frame and the sim's emission-weighted soot temperature per frame. After the light peaks:
+
+| check | passes when |
+|---|---|
+| drop | no single frame loses more than 0.5 of the peak light (a pop or a switch-off) |
+| fade | the glow takes >= 3 frames to fall under 10% of the peak |
+| colour | while the glow is >= 10% of the peak, its R/G moves <= 0.35 per frame |
+| glow_out | the emission-weighted soot temperature in the last frame still >= 5% of the peak is 700 to 1100 K (hot soot can't go dark; soot near the Draper point, 798 K, is too faint to show beside a fireball) |
+
+`fx_meta.transition` also keeps `light` and `soot_T_K` per frame. A failed transition is a judge issue ("fire-to-smoke off").
 
 ### measure.py and judge.py (verdict.json)
 
@@ -209,6 +235,7 @@ more clips, within 2 standard deviations of their mean. With fewer than 2 clips 
   pixel below the ground line was lit; it records `min_z_m` (true lowest, not capped at 0), `drawn_min_z_m`,
   `checked`, `below`, `first_below` (birth or step, sim time, depth) and `image_px_below`. `ground_cut` is true only
   when the card starts at the ground (`view_z0` 0)
+- a failed `fx_meta.transition` (explosion from bake_gas, see Fire-to-smoke transition)
 - a failed `fx_meta.physics` (fire and torch from bake_gas): mean flame height L must be 0.6 to 1.6 x Heskestad
   L_H = max(0.05, 0.235 Q^0.4 - 1.02 D), and the puffing rate 0.5 to 2 x f = 1.5 / sqrt(D), with D = `sim.ring` when
   `sim.source` is "logs", else 2 x `sim.bed_r`
@@ -273,6 +300,10 @@ Cases for `vrender`, `fluid`, `bake_gas`, `make_particles` and `make_lightning` 
 (SKIP "needs torch" otherwise). The `judge_looks` case also needs open_clip and runs only with `FX_TESTS_CLIP=1`,
 because it loads CLIP weights. A KNOWN-BUG case shows a real bug and counts as neither pass nor fail; it reports PASS
 once the bug is fixed.
+
+Known solver issue (no test case yet): the limited MacCormack scalar advection in `fluid.py` is not conservative. On
+CPU (quick res) the explosion_small smoke total grows ~6x after the burn ends and dust_puff's dust ~11x; with
+`sim.maccormack` false the totals stay within ~5% of what was made. So the clouds spread without thinning.
 
 Known bugs the tests show (KNOWN-BUG cases):
 - `make_footprint.py:51`: the sand relaxation (200 local blur passes where the slope is too steep) stalls, so sand walls
