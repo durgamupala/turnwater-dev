@@ -212,12 +212,40 @@ def c_remote(nm, parent, loc, target, rot=(0, 0, 0)):
   mesh_obj(n.name + '_keys', bb, btn, parent=n)
   mesh_obj(n.name + '_power', bm_lathe([(0, 0.018), (0.005, 0.018), (0.005, 0.0205), (0, 0.0205)], 16), mat_once('rpow', lambda: flat_mat('power key red', (0.55, 0.05, 0.04), rough=0.6)), parent=n).location = (0, 0.065, 0)
   c_use(n, 'switch', (0, 0.065, 0.021), target=target, press='button'); return n
-def c_cup(nm, parent, loc, rot=(0, 0, 0), espresso=False, liquid=None):
+# drinks in cups (owner 11 Dec: things come with what belongs in them): (colour sRGB-ish display values, roughness)
+DRINKS = {'black coffee': ((0.07, 0.035, 0.018), 0.04), 'white coffee': ((0.46, 0.30, 0.18), 0.18), 'tea': ((0.34, 0.15, 0.05), 0.03),
+          'espresso': ((0.50, 0.30, 0.15), 0.32)}
+def _crema_img(n=256):
+  """espresso crema seen from above: hazel foam, darker 'tiger' ring where it meets the cup, fine bubbles (made here)"""
+  g = np.random.default_rng(SEED + 31); yy, xx = (np.mgrid[0:n, 0:n].astype(np.float32) + 0.5) / n * 2 - 1; rr = np.sqrt(xx * xx + yy * yy)
+  a = np.arctan2(yy, xx); tig = 0.5 + 0.5 * np.sin(a * 23 + 4 * np.sin(a * 5) + rr * 9)
+  base = np.array((0.62, 0.38, 0.19), np.float32); rim = np.array((0.30, 0.15, 0.06), np.float32)
+  k = np.clip((rr - 0.55) / 0.4, 0, 1)[..., None] * (0.75 + 0.25 * tig[..., None])
+  col = base * (1 - k) + rim * k; col *= (1 + 0.06 * g.normal(0, 1, (n, n)).astype(np.float32))[..., None]
+  bub = g.random((n, n)) > 0.985; col[bub] *= 1.25
+  return np.dstack([np.clip(col, 0, 1), np.ones((n, n), np.float32)])
+def c_cup(nm, parent, loc, rot=(0, 0, 0), espresso=False, liquid=None, level=0.8):
+  """mug or espresso cup; with liquid (DRINKS key) it holds that drink to level x height (a mug of tea filled to 80 %
+  has its surface ~2 cm under the rim; an espresso is a 25-30 ml shot under a crema)"""
   r, h = (0.03, 0.055) if espresso else (0.042, 0.095)
-  n = content(nm, 'espresso cup' if espresso else 'mug', 'tool', ['hold', 'drink'] + (['pour'] if liquid else []), parent, loc, rot, volume_l=round(math.pi * r * r * h * 1000 * 0.8, 2))
+  vol = round(math.pi * r * r * h * 1000 * 0.8, 2)
+  if liquid:
+    nmn = ('cup of ' if espresso else 'mug of ') + liquid
+    n = content(nm, nmn, 'drink', ['hold', 'open', 'pour', 'drink'], parent, loc, rot, liquid=liquid, volume_l=vol, fill=level, close='none (open cup)', hot=True)
+  else: n = content(nm, 'espresso cup' if espresso else 'mug', 'tool', ['hold', 'drink'], parent, loc, rot, volume_l=vol)
   cer = mat_once('ceramic', m_ceramic)
   mesh_obj(n.name + '_cup', bm_lathe([(0, 0), (r * 0.8, 0), (r, h * 0.2), (r * 1.03, h), (r * 0.94, h), (r * 0.9, h * 0.2), (0, h * 0.12)], 40), cer, parent=n)
   mesh_obj(n.name + '_handle', bm_tube([Vector((r * 0.98, 0, h * 0.75)), Vector((r + 0.022, 0, h * 0.7)), Vector((r + 0.022, 0, h * 0.35)), Vector((r * 0.98, 0, h * 0.3))], 0.005 if espresso else 0.007, 12), cer, parent=n)
+  if liquid:   # the drink: follows the glaze inside (0.4 mm off it) from the well up to its level, flat top
+    zl = h * level; rl = r * 0.9 + (r * 0.04) * (zl - h * 0.2) / (h * 0.8) - 0.0004
+    rgb, ro = DRINKS[liquid]
+    if liquid == 'espresso':
+      top = bm_lathe([(0, h * 0.12 + 0.0004), (r * 0.9 - 0.0004, h * 0.2 + 0.0002), (rl, zl), (0, zl)], 40); planar_uv(top, 2 * rl, 2 * rl, 0.5, 0.5)
+      mesh_obj(n.name + '_espresso', top, mat_once('crema', lambda: image_mat('espresso crema foam', _crema_img(), 0.32, spec=0.45)), parent=n, uv=False)
+    else:
+      mesh_obj(n.name + '_' + liquid.replace(' ', '_'), bm_lathe([(0, h * 0.12 + 0.0004), (r * 0.9 - 0.0004, h * 0.2 + 0.0002), (rl, zl), (0, zl)], 40),
+               mat_once('drink_' + liquid, lambda: flat_mat(liquid + ' drink liquid', rgb, rough=ro, spec=0.5, micro=False)), parent=n)
+    c_use(n, 'drink', (r * 0.9, 0, h)); c_use(n, 'hold', (r + 0.022, 0, h * 0.5), grip='one_hand')
   return n
 def c_bean_jar(nm, parent, loc, rot=(0, 0, 0)):
   n = content(nm, 'jar of coffee beans', 'ingredient', ['open', 'grind', 'brew'], parent, loc, rot, mass_kg=0.25)
@@ -282,3 +310,126 @@ def c_bottle_wash(nm, name, parent, loc, rgb, rot=(0, 0, 0)):
   mesh_obj(n.name + '_body', bm_lathe([(0, 0), (0.03, 0), (0.032, 0.01), (0.032, 0.15), (0.022, 0.175), (0.012, 0.18), (0, 0.18)], 32, lambda t, z, r: r * (0.65 if abs(math.sin(t)) > 0.7 else 1)), mat_once('wb%.2f' % rgb[0], lambda: flat_mat('bottle plastic %.2f' % rgb[0], rgb, rough=0.3, spec=0.5)), parent=n)
   cap = empty(n.name + '_cap', (0, 0, 0.18), n, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'open_deg': 120})
   mesh_obj(cap.name + '_flip', bm_lathe([(0, 0), (0.014, 0), (0.014, 0.02), (0, 0.021)], 24), mat_once('capw', lambda: m_cap((0.92, 0.92, 0.9))), parent=cap); return n
+
+# ---- food in jars (owner 11 Dec rule; Wavecairn job 25: "food in jars"): grains are drawn here as baked textures
+# (no scan of dry goods exists), so the fill reads as packed grains through the glass and on top, not a flat colour.
+GRAINS = {   # long/short half-axes mm, colour sRGB, colour jitter, gap colour, roughness, tile m, material name
+  'rice':     dict(a=3.1, b=1.05, rgb=(0.93, 0.91, 0.84), jit=0.03, gap=(0.50, 0.48, 0.42), rough=0.5, tile=0.05, name='white rice grains', title='white rice'),
+  'lentils':  dict(a=2.3, b=2.1, rgb=(0.86, 0.40, 0.16), jit=0.07, gap=(0.32, 0.12, 0.04), rough=0.6, tile=0.05, name='split red lentils', title='red lentils'),
+  'almonds':  dict(a=11.5, b=6.8, rgb=(0.52, 0.30, 0.15), jit=0.10, gap=(0.13, 0.06, 0.03), rough=0.55, tile=0.12, name='whole almonds skin', title='almonds', ridges=True),
+  'oats':     dict(a=4.5, b=3.6, rgb=(0.74, 0.62, 0.44), jit=0.08, gap=(0.30, 0.24, 0.16), rough=0.7, tile=0.06, name='rolled oat flakes', title='rolled oats', flat=True),
+}
+def _grain_images(kind, n=512):
+  """tileable packed-grain texture: each grain an ellipse with a domed height (z-buffered, wraps at the edges), colour
+  shaded by its dome, dark gaps where grains meet; returns (rgba, rough, normal)"""
+  G = GRAINS[kind]; g = np.random.default_rng(SEED + sum(map(ord, kind))); ppm = n / (G['tile'] * 1000.0)   # pixels per mm
+  a, b = G['a'] * ppm, G['b'] * ppm; H = np.zeros((n, n), np.float32) - 1; C = np.zeros((n, n, 3), np.float32) + np.array(G['gap'], np.float32)
+  cnt = int(2.6 * n * n / (math.pi * a * b)); R = int(math.ceil(a)) + 1; oy, ox = np.mgrid[-R:R + 1, -R:R + 1].astype(np.float32)
+  for k in range(cnt):
+    cy, cx = g.uniform(0, n, 2); th = g.uniform(0, math.pi); s_ = g.uniform(0.85, 1.12); c_, sn = math.cos(th), math.sin(th)
+    fy, fx = oy - (cy % 1), ox - (cx % 1); u = (fx * c_ + fy * sn) / (a * s_); v = (-fx * sn + fy * c_) / (b * s_)
+    if kind == 'almonds': v = v / np.clip(1.0 - 0.28 * u, 0.4, 2)   # teardrop: narrower toward the tip
+    d = u * u + v * v; m = d < 1
+    if not m.any(): continue
+    dome = np.sqrt(np.clip(1 - d, 0, 1)) * (0.35 if G.get('flat') else 1.0) + g.uniform(0, 0.6)
+    iy = (int(cy) + oy[m].astype(int)) % n; ix = (int(cx) + ox[m].astype(int)) % n; hz = dome[m]
+    w = hz > H[iy, ix]; iy, ix, hz = iy[w], ix[w], hz[w]
+    H[iy, ix] = hz; col = np.array(G['rgb'], np.float32) * (1 + g.normal(0, G['jit'], 3)).astype(np.float32)
+    shade = 0.72 + 0.28 * np.clip(np.sqrt(np.clip(1 - d[m][w], 0, 1)), 0, 1)
+    if G.get('ridges'): shade = shade * (0.86 + 0.14 * np.sin(v[m][w] * 9 + u[m][w] * 2))   # fine lengthwise furrows of almond skin
+    C[iy, ix] = col[None, :] * shade[:, None]
+  gap = H < 0; H[gap] = 0
+  rough = np.full((n, n), G['rough'], np.float32); rough[gap] = 0.9
+  return np.dstack([np.clip(C, 0, 1), np.ones((n, n), np.float32)]), rough, height_to_normal(H, 2.0).astype(np.float32)
+def grain_mat(kind):
+  def mk():
+    rgba, ro, nr = _grain_images(kind); m = image_mat(GRAINS[kind]['name'], rgba, ro, spec=0.35, nrm=nr); m['tile'] = GRAINS[kind]['tile']; return m
+  return mat_once('grain_' + kind, mk)
+def c_store_jar(nm, kind, parent, loc, rot=(0, 0, 0), fill=0.7, r=0.05, h=0.16):
+  """Turnwater pantry jar (original): thick-based straight glass cylinder with a soft shoulder and a short neck, a
+  turned beech push-fit lid with a grey silicone seal, filled to `fill` of its inside height with a dry food whose top
+  settles in a low irregular mound (loose grains pour to a ~25 deg slope and are levelled by the scoop)"""
+  G = GRAINS[kind]; T = 0.003; zf = 0.007; zin = h - 0.012
+  n = content(nm, 'jar of ' + G['title'], 'ingredient', ['open', 'pour', 'cook'], parent, loc, rot, fill=fill, mass_kg=round(math.pi * (r - T) ** 2 * (zin - zf) * fill * 800, 2))
+  glass = mat_once('jar', lambda: flat_mat('jar glass', (0.92, 0.95, 0.94), rough=0.04, spec=0.5, transmission=1.0))
+  prof = [(0, 0), (r - 0.004, 0), (r, 0.004), (r, h - 0.022), (r - 0.004, h - 0.012), (r - 0.006, h - 0.010), (r - 0.006, h),
+          (r - 0.006 - T, h), (r - 0.006 - T, h - 0.011), (r - T, h - 0.024), (r - T, zf + 0.002), (r - T - 0.002, zf), (0, zf)]
+  mesh_obj(n.name + '_jar', bm_lathe(prof, 48), glass, parent=n)
+  zt = zf + (zin - zf) * fill; ri = r - T - 0.0005
+  rng_ = random.Random(SEED + sum(map(ord, nm)))
+  ph = [rng_.uniform(0, 6.28) for _ in range(3)]; mound = min(0.012, ri * 0.22)
+  def top_z(rr, t): return zt + mound * (1 - (rr / ri) ** 2) * (0.7 + 0.3 * math.sin(t * 2 + ph[0])) + 0.0015 * math.sin(t * 5 + ph[1])
+  bm = bmesh.new(); seg = 48; rows = []
+  for rr, z in ((0.0, zf + 0.0004), (ri - 0.0015, zf + 0.0004), (ri, zf + 0.002)):
+    rows.append([bm.verts.new((math.cos(2 * math.pi * k / seg) * rr, math.sin(2 * math.pi * k / seg) * rr, z)) for k in range(seg)])
+  rows.append([bm.verts.new((math.cos(2 * math.pi * k / seg) * ri, math.sin(2 * math.pi * k / seg) * ri, top_z(ri, 2 * math.pi * k / seg))) for k in range(seg)])
+  for f_ in (0.75, 0.5, 0.25, 0.0):
+    rows.append([bm.verts.new((math.cos(2 * math.pi * k / seg) * ri * f_, math.sin(2 * math.pi * k / seg) * ri * f_, top_z(ri * f_, 2 * math.pi * k / seg))) for k in range(seg)])
+  for j in range(len(rows) - 1):
+    for k in range(seg):
+      a_, b_ = rows[j], rows[j + 1]; q = (a_[k], a_[(k + 1) % seg], b_[(k + 1) % seg], b_[k])
+      if j == 0: q = q[::-1]
+      bm.faces.new(q) if len(set(q)) == 4 else None
+  bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+  mesh_obj(n.name + '_' + kind, bm, grain_mat(kind), parent=n)
+  lid = empty(n.name + '_lid', (0, 0, h), n, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.03, 'detach': True, 'seal': 'silicone ring'})
+  beech = mat_once('lid_beech', lambda: scan_mat('jar lid turned beech', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8, target=(0.56, 0.42, 0.28)))
+  mesh_obj(lid.name + '_wood', bm_lathe([(0, 0.016), (r - 0.002, 0.016), (r + 0.001, 0.013), (r + 0.001, 0.004), (r - 0.001, 0.0), (r - 0.006, 0.0),
+                                          (r - 0.006, -0.0005), (0, -0.0005)], 48), beech, parent=lid)
+  mesh_obj(lid.name + '_seal', bm_lathe([(r - 0.0062 - T, -0.009), (r - 0.0058 - T, -0.009), (r - 0.0058 - T, -0.0005), (r - 0.0062 - T, -0.0005)], 48),
+           mat_once('seal', lambda: flat_mat('silicone seal ring', (0.55, 0.56, 0.55), rough=0.6, spec=0.3)), parent=lid)
+  c_use(n, 'pour', (0, 0, h)); c_use(n, 'hold', (0, 0, h * 0.5), grip='one_hand')
+  return n
+
+# ---- era I water skin (Wavecairn job 25: "water in skins"; catalog food_drink I: water in skins and bowls)
+def c_water_skin(nm, parent, loc, rot=(0, 0, 0), litres=4.0):
+  """goatskin water skin (original): a whole hide sewn into a bag, full and heavy so it slumps where it lies; the neck
+  gathered, bound with sinew and stopped with a whittled wooden plug; the two hind legs tied off into a carrying
+  thong that runs over the belly to the neck binding. Hair side in, grain side out, dark and oiled from handling."""
+  n = content(nm, 'goatskin water skin', 'drink', ['hold', 'carry', 'open', 'pour', 'drink'], parent, loc, rot, liquid='water', volume_l=litres, close='wooden plug')
+  s = (litres / 4.0) ** (1 / 3); L_, W_, H_ = 0.44 * s, 0.27 * s, 0.17 * s
+  hide = mat_once('skin_hide', lambda: scan_mat('goatskin bag oiled hide', 'brown_leather', '2k', rough_min=0.45, sat=0.6, mottle=0.22, target=(0.29, 0.20, 0.12)))
+  sinew = mat_once('sinew', lambda: flat_mat('sinew cord dried', (0.55, 0.45, 0.31), rough=0.7, spec=0.3))
+  bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=40, radius=0.5)
+  rng_ = random.Random(SEED + 77)
+  for v in bm.verts:
+    c = v.co.copy(); x = c.x
+    neck = 1 - 0.62 * max(0.0, (x - 0.28) / 0.22) ** 1.4                       # gathers to the neck at +x
+    c.y *= neck * (1 + 0.28 * max(0.0, -x - 0.05)); c.z *= neck * (1 - 0.18 * max(0.0, x))   # pear: full end wide, neck end low
+    if c.z > 0: c.z *= 0.86 + 0.14 * (1 - abs(c.y) * 2)                         # full of water: the top slumps, the sides bulge
+    c *= 1 + 0.045 * noise.noise(c * 4 + Vector((SEED, 0, 0))) + 0.015 * noise.noise(c * 13 + Vector((0, SEED, 0)))
+    fold = 1 - abs(noise.noise(Vector((c.x * 3, c.y * 10, c.z * 10)) + Vector((SEED, 3, 3))))   # soft creases across the bag
+    c *= 1 + 0.025 * fold ** 3
+    v.co = Vector((c.x * L_, c.y * W_, c.z * H_))
+  zmin = min(v.co.z for v in bm.verts)
+  for v in bm.verts:   # heavy with water: it spreads where it rests, a flat contact patch, not a ball on a point
+    v.co.z -= zmin
+    if v.co.z < 0.022 * s: v.co.z = v.co.z * 0.25
+  mesh_obj(n.name + '_body', bm, hide, parent=n)
+  nx = L_ * 0.5 - 0.012; zc = H_ * 0.36; rn = W_ * 0.085
+  neck = bm_tube([Vector((nx - 0.03 + 0.07 * i / 6, 0, zc + 0.016 * i / 6)) for i in range(7)], rn, 18)
+  for v in neck.verts: v.co += 0.0012 * Vector((0, noise.noise(v.co * 160), noise.noise(v.co * 160 + Vector((5, 5, 5)))))   # puckered where it is gathered
+  mesh_obj(n.name + '_neck', neck, hide, parent=n)
+  tip = Vector((nx + 0.04, 0, zc + 0.0107))
+  for k_, dx in enumerate((0.012, 0.019, 0.026)):   # three turns of sinew binding
+    rr = rn * 1.06; mesh_obj(n.name + '_bind%d' % k_, bm_tube([Vector((nx - 0.03 + dx + 0.07 * 0, math.cos(a) * rr, zc + 0.016 * (dx + 0.0) / 0.07 + math.sin(a) * rr)) for a in [2 * math.pi * i / 20 for i in range(21)]], 0.0024, 6), sinew, parent=n)
+  plug = empty(n.name + '_plug', tip, n, {'use': 'open', 'joint': 'lift', 'axis': [1, 0, 0.23], 'travel_m': 0.05, 'detach': True})
+  pb = bm_lathe([(0, -0.022), (rn * 0.55, -0.022), (rn * 0.8, 0.0), (rn * 1.05, 0.004), (rn * 1.05, 0.012), (rn * 0.7, 0.02), (0, 0.022)], 14,
+                lambda t, z, r: r * (1 + 0.06 * math.sin(t * 5 + 1)))   # whittled: faceted, not turned
+  bmesh.ops.rotate(pb, verts=pb.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(90 - 13), 3, 'Y'))
+  mesh_obj(plug.name + '_wood', pb, mat_once('plug_wood', lambda: scan_mat('plug whittled wood', 'fine_grained_wood', '1k', rough_min=0.6, sat=0.6, target=(0.42, 0.31, 0.20))), parent=plug)
+  legs = []
+  for sy in (-1, 1):   # tied-off hind legs at the full end, splayed a little
+    p0 = Vector((-L_ * 0.40, sy * W_ * 0.30, H_ * 0.42)); legs.append(p0 + Vector((-0.045, sy * 0.03, 0.01)))
+    mesh_obj(n.name + '_leg%d' % (sy > 0), bm_tube([p0 + Vector((-0.045 * i / 5, sy * 0.03 * i / 5, 0.01 * i / 5)) for i in range(6)], 0.016 * s, 12), hide, parent=n)
+  # carrying thong: from one tied leg, arching over the belly 3 mm above the hide, to the neck binding
+  bpy.context.view_layer.update(); body = next(o for o in bpy.data.objects if o.name == n.name + '_body'); bv = [body.matrix_local @ v.co for v in body.data.vertices]
+  def surf_z(x, y):
+    near = [v.z for v in bv if abs(v.x - x) < 0.02 and abs(v.y - y) < 0.02]; return max(near) if near else H_
+  pts = []
+  for i in range(13):
+    t = i / 12; p = legs[1].lerp(Vector((nx - 0.005, 0, zc)), t); p.y = legs[1].y * (1 - t) + W_ * 0.12 * math.sin(math.pi * t)
+    pts.append(Vector((p.x, p.y, max(p.z, surf_z(p.x, p.y) + 0.0055))))
+  mesh_obj(n.name + '_thong', bm_tube(pts, 0.003, 6), mat_once('thong', lambda: scan_mat('rawhide thong', 'brown_leather', '1k', rough_min=0.6, sat=0.5, target=(0.40, 0.30, 0.19))), parent=n)
+  c_use(n, 'pour', tip + Vector((0.03, 0, 0))); c_use(n, 'drink', tip + Vector((0.03, 0, 0.01))); c_use(n, 'hold', Vector((0, 0, H_ * 0.9)), grip='two_hands', full_mass_kg=round(litres + 0.6, 1))
+  return n

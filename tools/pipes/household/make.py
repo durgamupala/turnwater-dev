@@ -674,7 +674,7 @@ elif RECIPE == 'dining_table':
   for k, sx in enumerate((-0.45, 0.45)):   # two places laid on the near side
     c_plate('plate%d' % k, ROOT, (sx, -TWd / 2 + 0.2, TH)); c_cutlery('cutlery%d' % k, ROOT, (sx, -TWd / 2 + 0.2, TH))
     c_glass('glass%d' % k, ROOT, (sx + 0.16, -TWd / 2 + 0.36, TH))
-  c_cup('mug', ROOT, (0.0, 0.1, TH), (0, 0, 2.2))
+  c_cup('mug', ROOT, (0.0, 0.1, TH), (0, 0, 2.2), liquid='black coffee', level=0.78)
   META.update(era='V', type='table', mass_kg=38)
 
 elif RECIPE == 'sink_unit':
@@ -1213,7 +1213,7 @@ elif RECIPE in ('counter', 'side_table', 'desk', 'shelves'):
     n = content('notebook', 'notebook and pen', 'tool', ['open', 'write', 'read'], ROOT, (-0.25, -0.1, Ht), (0, 0, 0.1))
     mesh_obj(n.name + '_cover', bm_box(0.21, 0.297, 0.012, (0, 0, 0.006), bevel=0.002), mat_once('nbk', lambda: flat_mat('notebook cover', (0.12, 0.14, 0.2), rough=0.55)), parent=n)
     mesh_obj(n.name + '_pen', bm_taper_leg((0.13, -0.1, 0.005), (0.13, 0.04, 0.005), 0.009, 0.007, round_=True, seg=10), mat_once('pen', lambda: flat_mat('pen plastic', (0.05, 0.05, 0.06), rough=0.3)), parent=n)
-    c_cup('mug', ROOT, (0.3, 0.05, Ht), (0, 0, 2.4))
+    c_cup('mug', ROOT, (0.3, 0.05, Ht), (0, 0, 2.4), liquid='white coffee', level=0.62)
     c_books('books', ROOT, (0.45, 0.2, Ht), 0.2)
     META.update(era='VI', type='desk', mass_kg=30, front=[0, -1])
   else:
@@ -1225,8 +1225,8 @@ elif RECIPE in ('counter', 'side_table', 'desk', 'shelves'):
     finish_static(parts)
     use_point('place', (0, 0, zs[2] + T / 2), 'place', surface=[Wd - 0.04, Dp - 0.04], height=zs[2]); use_point('store', (0, -Dp / 2 - 0.4, 1.0), 'store', shelves=len(zs))
     for k, z in enumerate(zs[1:4]): c_books('books%d' % k, ROOT, (rnd.uniform(-0.12, 0.0), 0.0, z + T / 2), Wd * 0.62)
-    n = content('jars', 'glass storage jars', 'tool', ['open', 'hold', 'store'], ROOT, (0.32, -0.02, zs[4] + T / 2))
-    for k in range(2): mesh_obj(n.name + '_j%d' % k, bm_lathe([(0, 0), (0.05, 0), (0.052, 0.005), (0.052, 0.16), (0.045, 0.17), (0, 0.17)], 32), mat_once('jar', lambda: flat_mat('jar glass', (0.92, 0.95, 0.94), rough=0.04, spec=0.5, transmission=1.0)), parent=n).location = (k * 0.12 - 0.06, 0, 0)
+    # pantry jars of dry food, filled the way a used kitchen is: one nearly full, one half, one low (job 25)
+    for k, (kd, fl, hj) in enumerate((('rice', 0.82, 0.18), ('lentils', 0.52, 0.16), ('almonds', 0.3, 0.14))): c_store_jar('jar_' + kd, kd, ROOT, (0.19 + k * 0.112, -0.02 + 0.01 * (k % 2), zs[4] + T / 2), (0, 0, rnd.uniform(0, 6.28)), fill=fl, h=hj)
     c_bean_jar('beans', ROOT, (0.05, -0.02, zs[4] + T / 2))
     META.update(era='VI', type='shelves', mass_kg=40, front=[0, -1])
 
@@ -1828,7 +1828,7 @@ elif RECIPE in ('coffee_table', 'tv_unit'):
     for k in range(4):
       pg = mesh_obj(n.name + '_m%d' % k, bm_box(0.21, 0.28, 0.006, (0, 0, 0.003 + k * 0.006), bevel=0.0008), mat_once('mag%d' % k, lambda k=k: flat_mat('magazine cover print %d' % k, [(0.75, 0.2, 0.15), (0.2, 0.35, 0.55), (0.9, 0.85, 0.75), (0.25, 0.45, 0.3)][k], rough=0.35, spec=0.45)), parent=n)
       pg.rotation_euler = (0, 0, rnd.uniform(-0.12, 0.12))
-    c_cup('mug0', ROOT, (-0.25, 0.08, Ht), (0, 0, 2.2)); c_cup('mug1', ROOT, (-0.1, 0.14, Ht), (0, 0, 0.7))
+    c_cup('mug0', ROOT, (-0.25, 0.08, Ht), (0, 0, 2.2), liquid='tea', level=0.76); c_cup('mug1', ROOT, (-0.1, 0.14, Ht), (0, 0, 0.7), liquid='tea', level=0.38)   # one just poured, one half drunk
     META.update(era='VI', type='coffee_table', mass_kg=18, front=[0, -1])
   else:
     Wd, Dp, Ht, T = 1.6, 0.42, 0.5, 0.019; carc = flat_mat('console inside board', (0.30, 0.22, 0.15), rough=0.5, bump=0.25)
@@ -1956,9 +1956,10 @@ elif RECIPE == 'low_table':
   n = content('bowl', 'carved wooden bowl of berries', 'tool', ['hold', 'eat_from'], ROOT, (-0.18, 0.0, Ht))
   mesh_obj(n.name + '_wood', bm_lathe([(0, 0), (0.05, 0), (0.09, 0.03), (0.1, 0.06), (0.092, 0.06), (0.08, 0.032), (0.045, 0.012), (0, 0.012)], 32), wood, parent=n)
   c_berries('berries', n, (0, 0, 0), R=0.07, zfun=lambda rr: 0.012 + 0.6 * max(0, rr - 0.04))
-  n = content('cup', 'horn cup of water', 'tool', ['hold', 'drink', 'pour'], ROOT, (0.22, 0.08, Ht), liquid='water', volume_l=0.25)
+  n = content('cup', 'horn cup of water', 'drink', ['hold', 'open', 'drink', 'pour'], ROOT, (0.22, 0.08, Ht), liquid='water', volume_l=0.25, close='none (open cup)')
   mesh_obj(n.name + '_horn', bm_lathe([(0, 0), (0.03, 0), (0.035, 0.09), (0.031, 0.09), (0.027, 0.008), (0, 0.008)], 24), mat_once('horn', lambda: flat_mat('horn', (0.32, 0.24, 0.16), rough=0.35, spec=0.45)), parent=n)
   mesh_obj(n.name + '_water', bm_lathe([(0, 0.0085), (0.0272, 0.0085), (0.03, 0.07), (0, 0.07)], 24), mat_once('water', m_water), parent=n)
+  c_water_skin('water_skin', ROOT, (Lt / 2 + 0.27, 0.06, 0.0), (0, 0, math.radians(200)), litres=4.0)   # filled at the stream, laid by the table to drink from
   META.update(era='I', type='low_table', mass_kg=22, front=[0, -1])
 elif RECIPE in ('microwave', 'dishwasher'):
   # era VI kitchen appliances, original designs. One-mesh hollow shells (outer box open at the front + inward liner):
