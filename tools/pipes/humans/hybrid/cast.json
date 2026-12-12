@@ -13,7 +13,13 @@
    "muscle": 0.6,
    "weight": 0.45,
    "query": "man standing full body outdoors | young man full length photograph standing",
-   "under_rgb": "70,52,38"
+   "under_rgb": "70,52,38",
+   "hair": {
+    "style": "coils",
+    "rgb": "0.05,0.035,0.025",
+    "grey": 0,
+    "hair_query": "young man short curly hair faded sides head and shoulders portrait photograph"
+   }
   },
   {
    "id": "ama",
@@ -27,7 +33,13 @@
    "muscle": 0.5,
    "weight": 0.45,
    "query": "woman standing full body outdoors portrait | young woman full length photograph standing",
-   "under_rgb": "74,58,44"
+   "under_rgb": "74,58,44",
+   "hair": {
+    "style": "long",
+    "rgb": "0.04,0.03,0.022",
+    "grey": 0,
+    "hair_query": "young woman long dark hair head and shoulders portrait photograph"
+   }
   },
   {
    "id": "elder",
@@ -41,7 +53,14 @@
    "muscle": 0.4,
    "weight": 0.55,
    "query": "older man standing full body outdoors | elderly man full length photograph standing",
-   "under_rgb": "66,54,42"
+   "under_rgb": "66,54,42",
+   "hair": {
+    "style": "crop",
+    "rgb": "0.55,0.53,0.5",
+    "grey": 0.7,
+    "length": 0.035,
+    "hair_query": "older man short grey hair head and shoulders portrait photograph"
+   }
   }
  ],
  "_picks": "humans2 (11 Dec): picked from pose_meta (no hat, relaxed standing): walker 0042-018 (045 had a swim cap), ama 0102-052 (034 had a hand at the chin), elder 0023-053 kept (passed in humans1)"

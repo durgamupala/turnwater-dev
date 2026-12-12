@@ -42,6 +42,9 @@ while read id scan g age h af as ca mu we ur; do
   GPU=1 $BL -b -P $H/param/mh_rig.py -- $d/B/body.glb $d/B/body_mhw.npz $d/B/body.json $PP/assets/skeleton.glb $PP/assets/motion.glb $d/B/rig $id > $d/B/rig.log 2>&1 || echo "RIG FAIL B $id"
   grep '^MHRIG ' $d/B/rig.log | tail -1 | cut -c1-200 || true
   $BL -b -P $H/param/fix_weights.py -- $d/B/rig/${id}_bl.glb $d/B/${id}_base_bl.glb 2>&1 | grep '^FIX_WEIGHTS' || true   # thigh off the belly
+  # hair cards on the MakeHuman topology (fits B and D), from the cast's hair entry
+  hargs=$(python3 -c "import json;c=[x for x in json.load(open('$H/hybrid/cast.json'))['cast'] if x['id']=='$id'][0]['hair'];print('--style',c['style'],'--rgb',c['rgb'],'--grey',c.get('grey',0),*(['--length',str(c['length'])] if 'length' in c else []))")
+  $BL -b -P $H/hair/cards.py -- $d/B/${id}_base_bl.glb $d/hair_B $id $hargs 2>&1 | grep -E '^HAIR|Error' | cut -c1-250 || true
   # D: pose fit onto the scan, bake, own-skin base layer, re-rig
   GPU=1 $BL -b -P $H/hybrid/fit_scan.py -- $d/B/rig/${id}_bl.glb $d/C/scan.glb $d/D/fit $id $TEX > $d/D/fit.log 2>&1 || echo "FIT FAIL $id"
   grep -E '^(FIT_DONE|FACE_WARP)' $d/D/fit.log || tail -5 $d/D/fit.log
@@ -50,12 +53,29 @@ while read id scan g age h af as ca mu we ur; do
   GPU=1 $BL -b -P $H/param/mh_rig.py -- $d/B/body.glb $d/B/body_mhw.npz $d/B/body.json $PP/assets/skeleton.glb $PP/assets/motion.glb $d/D/rig $id $d/D/base.glb > $d/D/rig.log 2>&1 || echo "RIG FAIL D $id"
   grep '^MHRIG ' $d/D/rig.log | tail -1 | cut -c1-200 || true
   [ -f $d/D/rig/${id}_bl.glb ] && $BL -b -P $H/param/fix_weights.py -- $d/D/rig/${id}_bl.glb $d/D/${id}_base_bl.glb 2>&1 | grep '^FIX_WEIGHTS' || true   # for the clothing pipeline
+  [ -f $d/D/${id}_base_bl.glb ] && { $BL -b -P $H/hair/cards.py -- $d/D/${id}_base_bl.glb $d/hair_D $id $hargs 2>&1 | grep -E '^HAIR|Error' | cut -c1-250 || true; }   # D scalp differs (scan shape)
   # same field shot for all three (the scan is posed as scanned; B and D in the game's idle pose)
   for k in C:$d/C/scan.glb B:$d/B/rig/idle_posed.glb D:$d/D/rig/idle_posed.glb; do a=${k%%:*}; g=${k#*:}; [ -f $g ] || continue
     python3 $Q/low_spec.py $g > /dev/null || true
     UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $g $S/public/tex/pbr $S/public/sky $d/field_$a.png late_afternoon 640 > $d/$a/field.log 2>&1 || echo "FIELD FAIL $id $a"
   done
 done < $R/cast.txt
+# head-and-shoulders shots for the hair/face bar: C (real scan) is the control, B and D wear the hair cards
+while read id scan g age h af as ca mu we ur; do d=$R/$id
+  $BL -b -P $H/hair/head_shot.py -- $d/head_C.png $d/C/scan.glb 2>&1 | grep -E '^HEAD_SHOT|Error' || true
+  for k in B:$d/B/${id}_base_bl.glb D:$d/D/${id}_base_bl.glb; do a=${k%%:*}; g=${k#*:}; [ -f $g ] && [ -f $d/hair_$a/${id}_hair_bl.glb ] || continue
+    $BL -b -P $H/hair/head_shot.py -- $d/head_$a.png $g $d/hair_$a/${id}_hair_bl.glb 2>&1 | grep -E '^HEAD_SHOT|Error' || true; done
+done < $R/cast.txt
+python3 - $H/hybrid/cast.json $R "$ONLY" > $R/photo_items_head.json <<'PY'
+import json, sys, os
+C = json.load(open(sys.argv[1]))['cast']; R = sys.argv[2]; only = [x for x in sys.argv[3].split(',') if x]; out = []
+for c in C:
+  if only and c['id'] not in only: continue
+  fs = ['%s/%s/head_%s.png' % (R, c['id'], a) for a in 'CBD']; fs = [f for f in fs if os.path.exists(f)]
+  if fs: out.append({'id': c['id'] + '_head', 'query': c['hair']['hair_query'], 'n': 30, 'renders': fs, 'control': 'head_C.png'})
+print(json.dumps(out))
+PY
+python3 $Q/photo_ref.py $R/photo_items_head.json $R/photo_head || true
 python3 - $H/hybrid/cast.json $R "$ONLY" > $R/photo_items.json <<'PY'
 import json, sys, os
 C = json.load(open(sys.argv[1]))['cast']; R = sys.argv[2]; only = [x for x in sys.argv[3].split(',') if x]; out = []
