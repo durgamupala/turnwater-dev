@@ -60,6 +60,7 @@ def _mrun():
       if m['kind'] == 'door':
         p_ = _MV(m['pivot']); ang = _mm.radians(m['open_deg']) * _mm.sin(_mm.pi * u)   # shut -> open -> shut
         M_ = _MX.Translation(p_) @ _MX.Rotation(ang, 4, _MV(m['axis']).normalized()) @ _MX.Translation(-p_)
+        if m.get('slide'): M_ = _MX.Translation(_MV(m['slide']) * _mm.sin(_mm.pi * u))   # sliding leaf: shut -> open -> shut along its track
       if m['kind'] == 'wheel':
         ang = (KMH / 3.6) / max(m.get('R', 0.3), 0.05) * u   # rolled angle after u seconds
         M_ = _MX.Translation(c) @ _MX.Rotation(ang, 4, ax) @ _MX.Translation(-c)
@@ -89,7 +90,7 @@ def _mrun():
     o = bpy.data.objects.get(n)
     if o is None: return None
     X = [o.matrix_world @ v.co for v in o.data.vertices]; return [[round(min(q[k] for q in X), 3) for k in range(3)], [round(max(q[k] for q in X), 3) for k in range(3)], o.active_material.name if o.active_material else None]
-  doors = [{'name': m['name'], 'pivot': [round(x, 4) for x in m['pivot']], 'axis': [round(x, 4) for x in m['axis']], 'open_deg': m['open_deg']} for m in MOVERS if m['kind'] == 'door']
+  doors = [{'name': m['name'], 'pivot': [round(x, 4) for x in m['pivot']], 'axis': [round(x, 4) for x in m['axis']], 'open_deg': m['open_deg'], 'slide': m.get('slide')} for m in MOVERS if m['kind'] == 'door']
   rep = {'doors': doors, 'fps': FPS, 'frames': frames + 1, 'drive_kmh': KMH, 'steer_deg': STEER, 'bump_m': BUMP, 'movers': [m['name'] for m in MOVERS],
          'faults': [{'mover': a, 'hits': b, 'hit_part': _bb(b), 'frames': fr[:6], 'n_frames': len(fr), 'at': next((x.get('at') for x in faults if x['mover'] == a and x['hits'] == b), None)} for (a, b), fr in sorted(worst.items(), key=lambda kv: -len(kv[1]))][:20]}
   rep['issues'] = ['%s hits %s in %d of %d frames (first at frame %d)' % (x['mover'], x['hits'], x['n_frames'], frames + 1, x['frames'][0]) for x in rep['faults']]

@@ -410,3 +410,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - The GAP cliff's rotation/scale never applied (lint found it); every earlier GAP tuning (face turned to lens, 14 m floor, front shift) was tuned on an unscaled, unturned scan.
 - Now: the face edge is taken at the cliff TOP (upper quarter; an undercut foot set it before and the landing hung past the rock), face turned to the gap only (GAP_FACE_LENS 0), cliff height max(4 m, 0.45 x span), footing GAP_SEAT 0.7 m, back-ground plane opt-in (it showed as a pale floating sheet). Log control re-read focus x1.40 -> span focus limit 2.0 (control x1.4). Bridge: paste span PASS.
 - Lesson: when a shot's geometry changes, re-run its real-scan control and re-derive any threshold from it.
+
+## Sliding doors are movers too (highward, 12 Dec)
+- Problem: the sky-tram's sliding doors were baked into the cabin mesh (a 'feature' only): the game couldn't open them and nothing checked their travel. Declared as movers, they hit the cabin skin in 59 of 61 frames: leaves set inside the opening slide into the skin.
+- Fix: vehicles/forms.py mover(..., kind='door', slide=(dx,dy,dz)) = sliding leaf; motion_check moves it along slide at 60 fps; craft.py movers.json, props/lod.py and fit_vehicle carry it (tw.movers[].slide_m, node tw_hinge.slide_gltf). Highward forms now run motion_check too. Tram leaves hang outside the skin on a top track (as real cabins): MOTION PASS.
