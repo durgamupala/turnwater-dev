@@ -5695,6 +5695,45 @@
    "fills": null,
    "why": "sound cue kind=shot, source=real",
    "review": true
+  },
+  {
+   "key": "sound/dimension_door",
+   "id": "dimension_door",
+   "name": "dimension door",
+   "pipeline": "sound",
+   "owner": "sound",
+   "era": "P",
+   "source": "origin/claude/project-thread-3m375p:tools/pipes/sound/cues.json",
+   "category": "audio",
+   "fills": null,
+   "why": "sound cue kind=shot, source=synth_only",
+   "review": true
+  },
+  {
+   "key": "sound/cloth_rustle",
+   "id": "cloth_rustle",
+   "name": "cloth rustle",
+   "pipeline": "sound",
+   "owner": "sound",
+   "era": "all",
+   "source": "origin/claude/project-thread-3m375p:tools/pipes/sound/cues.json",
+   "category": "audio",
+   "fills": null,
+   "why": "sound cue kind=shot, source=real",
+   "review": true
+  },
+  {
+   "key": "sound/amb_highward_deck",
+   "id": "amb_highward_deck",
+   "name": "amb highward deck",
+   "pipeline": "sound",
+   "owner": "sound",
+   "era": "P",
+   "source": "origin/claude/project-thread-3m375p:tools/pipes/sound/cues.json",
+   "category": "audio",
+   "fills": null,
+   "why": "sound cue kind=loop, source=real",
+   "review": true
   }
  ],
  "files": [
