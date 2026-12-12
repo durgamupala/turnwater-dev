@@ -1411,6 +1411,38 @@
     "power"
    ],
    "weather": "paint grime=0.2 edge=0.12 var=0.05 use=0.2"
+  },
+  {
+   "id": "desktop_computer",
+   "recipe": "desktop_computer",
+   "name": "all-in-one desktop computer with keyboard and mouse",
+   "era": "VI",
+   "photo_query": "all in one desktop computer on desk | desktop computer keyboard mouse",
+   "not": [
+    "a laptop",
+    "a logo"
+   ],
+   "not_title": [
+    "logo",
+    "icon"
+   ],
+   "control": "vintage_telephone_wall_clock",
+   "density": 400,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.75",
+    "MIN_DIST": "0.6",
+    "ELEV": "25"
+   },
+   "use": [
+    "watch",
+    "switch",
+    "type",
+    "power",
+    "turn"
+   ],
+   "weather": "paint grime=0.2 edge=0.12 var=0.05 use=0.2"
   }
  ]
 }

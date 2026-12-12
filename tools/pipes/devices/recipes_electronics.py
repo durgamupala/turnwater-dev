@@ -824,3 +824,77 @@ def smart_speaker():
   for sx in (-1, 1): mesh_obj(n.name + '_pin%d' % (sx + 1), _k1_rod([Vector((sx * 0.0095, 0, 0.0280)), Vector((sx * 0.0095, 0, 0.0470))], [0.002, 0.002], 10), flat_mat('pin nickel metal', (0.6, 0.6, 0.6), rough=0.3, metal=1.0), parent=n)
   KIND = 'device'; era_meta(era='VII', type='smart_speaker', mass_kg=0.8, power_w=15, features=['speaker', 'microphones', 'light_ring', 'voice_assistant'], sounds=['music', 'voice', 'chime'], rest='table')
 R_['smart_speaker'] = smart_speaker
+
+# ======================================================================== all-in-one desktop computer (era VI)
+def _el_stand_up(bm, y0):
+  """a part built lying face-up (x across, y = height, z = thickness toward the viewer) stood up: y -> z, z -> -y, then
+  pushed to y0 (the screen stands in the plane y = y0, its front toward -y)"""
+  for v in bm.verts: v.co = Vector((v.co.x, y0 - v.co.z, v.co.y))
+  return bm
+def desktop_computer():
+  # 24-inch all-in-one desktop, original design: a 541 x 336 mm screen body 14 mm deep holding the computer, on an
+  # aluminium column and foot; the screen tilts -5..20 deg on its hinge; lit 16:9 display (desktop picture), power key
+  # under the bottom-right edge, mains socket at the back. Comes with a wired keyboard, a mouse and the mains lead.
+  global KIND; parts = []; body = alu('desktop body', (0.60, 0.61, 0.63), 0.36)
+  # foot + column (fixed); the column ends in a round hinge knuckle on the tilt axis
+  parts.append(mesh_obj(ID + '_foot', rrect_slab(0.22, 0.17, 0.008, 0.02, 0.003, (0, 0.045, 0)), body))
+  hz, hy = 0.25, 0.058
+  parts.append(mesh_obj(ID + '_column', rrect_slab(0.06, 0.018, hz - 0.006, 0.004, 0.0, (0, hy + 0.003, 0.0075)), body))
+  kn = bm_loft([sec_ring((x, hy, hz), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.0072, 0.0072, 2.0, 24) for x in (-0.03, 0.03)])
+  parts.append(mesh_obj(ID + '_knuckle', kn, body))
+  parts = [weld(parts)]
+  # the screen: its own tilting part about x through the knuckle
+  sc_ = node('panel',   # not 'screen': node lookup by suffix would find the '_light_screen' empty
+                (0, hy, hz), {'use': 'tilt', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [-20, 5], 'min_travel_deg': 15})   # negative = top back
+  Ws, Hs, z_lo, back = 0.541, 0.336, -0.115, 0.019   # back 19 mm in front of the axis: tipped 5 deg forward the bottom edge still clears the column (9.5 mm jammed it at 3 deg)
+  ch = rrect_slab(Ws, Hs, 0.014, 0.010, 0.003, (0, 0, 0)); bmesh.ops.translate(ch, verts=ch.verts, vec=(0, z_lo + Hs / 2, 0))
+  mesh_obj(sc_.name + '_body', _el_stand_up(ch, -back), body, parent=sc_)
+  mesh_obj(sc_.name + '_arm', bm_box(0.05, back - 0.0095 + 0.001, 0.024, (0, -(back + 0.0095) / 2 - 0.0005, 0), bevel=0.002), body, parent=sc_)   # hinge arm: screen back to 9.5 mm from the axis (knuckle 7.2)
+  # front: black glass panel, display flush inside its border (laptop pattern: display 0.02 mm proud of the glass)
+  yF = -back - 0.014
+  gl = rrect_slab(Ws - 0.002, Hs - 0.002, 0.0003, 0.009, 0.0, (0, z_lo + Hs / 2, 0)); mesh_obj(sc_.name + '_glass', _el_stand_up(gl, yF), dark_glass(), parent=sc_)
+  dw, dh = 0.527, 0.2965; dzc = z_lo + Hs / 2 + 0.010
+  db = bm_loft([rrect_ring(0, dzc, dw, dh, 0.002, 0.00030 + 0.00002, 6), rrect_ring(0, dzc, dw, dh, 0.002, 0.00030 + 0.00004, 6)])
+  do = mesh_obj(sc_.name + '_display', _el_stand_up(db, yF), screen_mat('desktop display', 'laptop_screen'), uv=False, parent=sc_)
+  map_uv(do, -dw / 2, dw / 2, dzc - dh / 2, dzc + dh / 2, (0, 2))   # standing: v up the screen
+  # power key under the bottom edge, right; it presses up
+  pk = node('key_power', (0.23, -back - 0.007, z_lo - 0.0002), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, 1], 'travel_m': 0.0005}, parent=sc_)
+  mesh_obj(pk.name + '_cap', bm_lathe([(0, -0.0016), (0.0038, -0.0016), (0.0038, 0.0), (0, 0.0)], 24), plastic('key grey', (0.30, 0.30, 0.31), 0.45), parent=pk)
+  # mains socket on the back of the column foot end, low (fixed)
+  parts.append(mesh_obj(ID + '_port', bm_box(0.018, 0.0030, 0.010, (0, hy + 0.0118, 0.045), bevel=0.0015), plastic('port', (0.02, 0.02, 0.02), 0.6)))
+  finish_static(parts); info['parts'] += ['foot', 'column', 'hinge', 'screen body', 'display', 'power key', 'mains socket']
+  empty(ID + '_light_screen', (0, hy - 0.1, hz + 0.05), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 250, 'kelvin': 6500, 'emitter': ID + '_panel_display', 'screen': True, 'aspect': '16:9', 'emit_strength': 1.2})
+  use_point('switch', (0.23, hy - back - 0.007, hz + z_lo - 0.0025), 'switch', target=ID + '_light_screen', press=ID + '_key_power')
+  use_point('watch', (0, -0.65, 0.40), 'watch', target=ID + '_panel_display', facing=[0, 1])
+  use_point('tilt', (0, -0.05, hz + 0.2), 'turn', target='panel')
+  use_point('power', (0, hy + 0.0135, 0.045), 'power', port='mains_fig8', port_dir=[0, 1, 0])
+  cm = plastic('lead', (0.03, 0.03, 0.032), 0.6); r_ = 0.003
+  c_cable('lead', 'mains lead 1.8 m', [(0, hy + 0.030, 0.045), (0.01, hy + 0.06, r_), (0.08, hy + 0.10, r_), (0.20, hy + 0.11, r_), (0.27, hy + 0.06, r_)], r_, cm, ['mains_fig8'],
+          ends=((0, 0.018, 0.030, 0.011, cm), (1, 0.022, 0.040, 0.016, cm)), port='mains_fig8')
+  # keyboard: low aluminium plate with chiclet keys and printed legends
+  kb = content('keyboard', 'wired keyboard', 'tool', ['type', 'carry'], ROOT, (-0.02, -0.21, 0.0), (0, 0, 0.0))
+  kw, kh = 0.0182, 0.0170; KW, KH = 14.5 * kw, 6 * kh; ky1 = KH / 2; ky0 = -KH / 2; kx0 = -KW / 2
+  mesh_obj(kb.name + '_plate', rrect_slab(KW + 0.016, KH + 0.016, 0.006, 0.006, 0.0015, (0, 0, 0)), body, parent=kb)
+  keys = bmesh.new(); nk = [0]
+  def key(u0, u1, row):
+    x0, x1 = kx0 + u0 * kw + 0.0015, kx0 + u1 * kw - 0.0015; yc = ky1 - (row + 0.5) * kh; nk[0] += 1
+    bm_merge(keys, bm_box(x1 - x0, kh - 0.003 - (0.004 if row == 0 else 0), 0.0016, ((x0 + x1) / 2, yc, 0.0060 + 0.0006), bevel=0.0007))
+  for k in range(14): key(0.15 + k * 1.016, 0.15 + (k + 1) * 1.016, 0)
+  for r, n_ in enumerate((12, 12, 11, 10)):
+    first = 1.0 + r * 0.5 + 0.3 - 0.5; key(0.1, first, r + 1)
+    for k in range(n_): key(first + k, first + k + 1, r + 1)
+    key(first + n_, 14.4, r + 1)
+  for u0, u1 in ((0.1, 1.3), (1.3, 2.5), (2.5, 3.7), (3.7, 9.6), (9.6, 10.8), (10.8, 12.0), (12.0, 13.2), (13.2, 14.4)): key(u0, u1, 5)
+  ko = mesh_obj(kb.name + '_keys', keys, face_mat('keycaps', 'keycaps', rough=0.55, spec=0.3), uv=False, parent=kb); map_uv(ko, kx0, kx0 + KW, ky0, ky1)
+  # mouse: a smooth low dome, two buttons under one shell, a wheel in the split
+  ms = content('mouse', 'wired mouse', 'tool', ['point', 'click', 'carry'], ROOT, (0.25, -0.20, 0.0), (0, 0, -0.15))
+  rows = []
+  for j in range(13):
+    t = j / 12; y = -0.058 + 0.116 * t; w_ = 0.031 * math.sin(math.pi * (0.08 + 0.84 * t)) ** 0.5 + 0.002; h_ = 0.034 * math.sin(math.pi * (0.05 + 0.9 * t)) ** 0.7 * (0.85 + 0.15 * t)
+    rows.append([Vector((w_ * math.cos(a), y, h_ * math.sin(a))) for a in np.linspace(0, math.pi, 16)])   # arc; the ring closes across the flat underside
+  mb = bm_loft(rows, caps=True)
+  mesh_obj(ms.name + '_shell', mb, plastic('mouse white', (0.75, 0.75, 0.74), 0.4), parent=ms)
+  mesh_obj(ms.name + '_wheel', bm_loft([sec_ring((x, 0.024, 0.0335), Vector((0, 1, 0)), Vector((0, 0, 1)), 0.0045, 0.0045, 2.0, 16) for x in (-0.0018, 0.0018)]), plastic('wheel grey', (0.25, 0.25, 0.26), 0.6), parent=ms)
+  use_point('type', (-0.02, -0.21, 0.010), 'type', target=kb.name + '_keys', keys=nk[0], layout='qwerty')
+  KIND = 'device'; era_meta(era='VI', type='computer', mass_kg=6.0, power_w=120, features=['screen', 'keyboard', 'mouse', 'speaker', 'camera', 'microphone'], sounds=['startup', 'clicks'], front=[0, -1], rest='table')
+R_['desktop_computer'] = desktop_computer

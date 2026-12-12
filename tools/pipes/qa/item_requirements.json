@@ -1779,6 +1779,14 @@
     "switch",
     "power"
    ]
+  },
+  "computer": {
+   "uses": [
+    "watch",
+    "switch",
+    "type",
+    "power"
+   ]
   }
  },
  "brands": [
