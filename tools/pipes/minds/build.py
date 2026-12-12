@@ -225,6 +225,11 @@ def fastener(j, parts, root):
     span = float((P.hi - P.lo) @ np.abs(ax)) / 2; half = wr / 2 * d * 1.05   # keep the whole binding on the part (never below the ground)
     if span > half: t0 = min(max(t0, -span + half), span - half)
     c0 = P.at + ax * t0
+    if P.kind == 'tube' and P.d['h'] <= 2 * (P.d['r_out'] - P.d['r_in']):   # an eye or ring: the cord goes through the hole
+      # and round the bar where it is tied, not round the whole ring (12 Dec close-up: guys looked bound round the eye)
+      ax_r = P.R[:, 2] / np.linalg.norm(P.R[:, 2]); rad = (at - P.at) - ((at - P.at) @ ax_r) * ax_r
+      rad = rad / max(np.linalg.norm(rad), 1e-9); rm = (P.d['r_out'] + P.d['r_in']) / 2
+      c0 = P.at + rad * rm; ax = np.cross(ax_r, rad); r = max((P.d['r_out'] - P.d['r_in']), P.d['h']) / 2 + d / 2
     if P.kind == 'rod_path':   # a rod laid along points: bind round the segment nearest the joint (12 Dec: wraps sat at the
       # origin, hidden inside whatever stood there, for every brace, guy and thong given in absolute points)
       pts = S.path_points(P.kind, P.d) @ P.R.T + P.at; best = None

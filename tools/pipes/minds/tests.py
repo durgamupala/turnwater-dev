@@ -207,6 +207,10 @@ def _(d): pt(d, 'footing')['material'] = 'oak'
 def _(d): d['site'] = dict(d.get('site') or {}, wind_ms=45)
 @case('a pot is taken in from a storm: no wind test', 'era1_tally_store', 'PASS')
 def _(d): d['site'] = dict(d.get('site') or {}, wind_ms=45)
+@case('guy eye held by a 3 mm copper pin', 'era6_sky_cable', 'FAIL', 'pin into anchor_a holds')
+def _(d): jn(d, 'pin_eye_a')['fastener'].update(material='copper', d_m=0.003)
+@case('guy eye not pinned to its stone', 'era6_sky_cable', 'FAIL', None)
+def _(d): d['joints'] = [j for j in d['joints'] if j['id'] != 'pin_eye_a']
 # planted faults in the World Clock's own designs (designs/engine_day60): the gate must catch each one
 @case('engine pot claims twice what it holds', 'engine_day60/dry_plain-hezu', 'FAIL', 'claims')
 def _(d): d['claims']['holds_L'] *= 2
