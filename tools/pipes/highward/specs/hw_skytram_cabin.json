@@ -16,7 +16,7 @@
   "query": "aerial tramway cabin | cable car gondola cabin",
   "control_query": "wooden ladder",
   "control_scan": "wooden_ladder",
-  "backplate": "drakensberg_solitary_mountain",
+  "backplate": "fouriesburg_mountain_cloudy",
   "side_on": 30,
   "material_query": "painted aluminium panel",
   "hang": true,
@@ -30,7 +30,7 @@
   "bbox_m": [
    9.6,
    3.0,
-   4.4
+   6.2
   ],
   "cabin_h": 3.0,
   "paint_upper": [

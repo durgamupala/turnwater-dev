@@ -70,6 +70,8 @@ s = SIZE / max(mx - mn)
 _S = mathutils.Matrix.Scale(s, 4) @ mathutils.Matrix.Translation(-mathutils.Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))); ob.data.transform(_S); XF = _S @ XF
 for o in MV: o.data.transform(XF)
 for d_ in MVJ: d_['pivot'] = list(XF @ mathutils.Vector(d_['pivot'])); d_['axis'] = list((XF.to_3x3() @ mathutils.Vector(d_['axis'])).normalized())
+for d_ in MVJ:
+  if d_.get('slide'): d_['slide'] = list(XF.to_3x3() @ mathutils.Vector(d_['slide']))   # sliding leaves: the track vector turns and scales with the model
 dims = (mx - mn) * s
 # drop floating crumbs: remove loose parts smaller than 0.5% of the vertex count
 for o_ in [ob] + MV:

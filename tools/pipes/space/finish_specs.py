@@ -27,6 +27,8 @@ def finish(out):
     ids = [p['id'] for p in parts if p['material'] in c['mats']]
     if ids: mats[k] = {'query': c['queries'][0], 'queries': c['queries'], 'control_scan': c['control_scan'], 'control_query': c['control_query'], 'parts': ids}
   ph['materials'] = mats; ph['control_scan'] = 'propane_tank'; ph['control_query'] = 'propane tank'; ph['material_query'] = 'white painted steel'   # colour gate reads this: our hulls are white
+  # game era (catalog): suborbital hops in VII Signal; orbit from VII; moon landing and rovers in Open Sky (B)
+  out['era'] = {'era6_suborbital_hop': 'VII', 'era7_moon_lander': 'B', 'era7_moon_rover': 'B'}.get(out['id'], out.get('era') or 'VII' if out['id'].startswith('era7') else out.get('era'))
   n, d = NEED.get(f_.get('item_type'), (None, None))
   if n:
     out.setdefault('engine', {})['need'] = n; f_['assembly'].setdefault('theory', {}).setdefault('does', d)

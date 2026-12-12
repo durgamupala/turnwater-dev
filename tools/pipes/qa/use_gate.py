@@ -45,6 +45,8 @@ def check(glb, typ=None, verdict=None):
       fails.append('needs one of %s with it' % '/'.join(names))
   for c in cont:
     if not usable(c): fails.append('content %s not usable in its own way (uses %s)' % (c.get('id'), c.get('uses')))
+    # food is eaten and drink drunk in the game: each needs its states (glTF morph 'eaten'/'used', household/make.py _states)
+    if c.get('kind') in ('food', 'drink') and not c.get('morph') and os.environ.get('STATES_GATE', '1' if root.get('made_by') == 'household/make.py' else '0') != '0': fails.append('content %s has no eaten/drunk state' % c.get('id'))
   feats = set(root.get('features', [])) | have
   for f in spec.get('features', []):
     if f not in feats: fails.append('missing feature: %s' % f)
@@ -52,6 +54,10 @@ def check(glb, typ=None, verdict=None):
   food_words = {w for c in cont if c.get('kind') in ('food', 'drink', 'ingredient') for w in re.findall(r'[a-z]+', (c.get('name', '') + ' ' + c.get('id', '')).lower())}   # an apple is a fruit, not a brand
   hit = [b for b in REQ['brands'] if b.strip() not in food_words and re.search(r'\b' + re.escape(b.strip()) + r'\b', text)]
   if hit: fails.append('brand names: %s' % ', '.join(hit))
+  try:   # material audit on the shipped file itself (qa/glb_audit.py, shortcuts thread 12 Dec): no wiring per pipeline
+    sys.path.insert(0, HERE); import glb_audit as _ga; av, ao = _ga.audit(glb)
+    if av == 'FAIL': fails.append('material audit: ' + '; '.join('%s %s' % (o.get('rule', ''), o.get('msg', o.get('detail', '')))[:80] for o in ao if o.get('sev') == 'FAIL')[:300])
+  except Exception as e: print('GLB_AUDIT_SKIP', repr(e)[:80])
   gate = {}
   if verdict is not None:
     for g in GATES:

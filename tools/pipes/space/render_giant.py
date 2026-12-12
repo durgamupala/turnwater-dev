@@ -63,7 +63,7 @@ if rings:   # ring disk: transmission exp(-tau / mu) through the plane, colour f
   rl.new(tp.outputs[0], mx.inputs[1]); rl.new(ad.outputs[0], mx.inputs[2]); rl.new(mx.outputs[0], rn['Material Output'].inputs[0])
   D.data.materials.append(rm)
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun); sun.data.energy = 3.0; sun.data.angle = math.radians(0.1)
-cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 200
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 200; cam.data.clip_start = 0.1   # globe radius 1, camera tens of radii out
 ext = (rings and max(rings['r'])) or 1.0
 def lum_top(p):
   im = bpy.data.images.load(p); px = np.array(im.pixels[:], np.float32).reshape(-1, 4)[:, :3]; bpy.data.images.remove(im)

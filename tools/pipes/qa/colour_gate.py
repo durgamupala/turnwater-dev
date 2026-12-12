@@ -120,16 +120,13 @@ def sheen_check(glb):
       except Exception: pass
     if met >= 0.5: continue   # metal: judged by its own rules
     if GLOSSY.search(nm) or 'KHR_materials_transmission' in m.get('extensions', {}): continue
-    # same word list as low_spec/glb_audit/glb_fix (qa/material_words.json): real glass, glaze, lacquer, plastic, screens
-    # keep a dielectric's 1.0; natural sheen (wax, oil, skin, rubber) up to 0.5; dry and unnamed materials SPEC_MAX.
-    # (devices 12 Dec: without this, the material pass made every plastic and phenolic part fail sheen here)
-    lim = SPEC_MAX
-    if _MW is not None:
-      c_ = _MW.classify(nm)
-      if c_ == 'dielectric': continue
-      if c_ == 'semi': lim = max(SPEC_MAX, _MW.SPEC['semi'])
+    # one judgment with low_spec/glb_audit (qa/material_words.json, 12 Dec): glass, glaze, enamel, lacquer, plastic and
+    # screens are real dielectrics (specular 1.0 = IOR 1.5, never lowered); natural sheen/soft goods cap 0.5; dry SPEC_MAX
+    c = _MW.classify(nm) if _MW else 'dry'
+    if c in ('dielectric', 'metal'): continue
+    lim = 0.5 if c == 'semi' else SPEC_MAX
     f = float(m.get('extensions', {}).get('KHR_materials_specular', {}).get('specularFactor', 1.0))
-    if f > lim: iss.append('material %s: sheen too high for a dry natural surface (specularFactor %.2f > %.2f)' % (nm, f, lim))
+    if f > lim + 1e-3: iss.append('material %s: sheen too high for a %s surface (specularFactor %.2f > %.2f)' % (nm, 'soft/natural-sheen' if c == 'semi' else 'dry natural', f, lim))
   return {'glb': glb, 'issues': iss, 'verdict': 'FIX' if iss else 'PASS'}
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == '--sheen':

@@ -12,12 +12,20 @@
 #   tool points use_<name> tw {"use":"hold","grip_axis":[..]} / {"use":"strike","normal":[..]} / {"use":"chop"|"cut","edge":[[..],[..]],"blade_normal":[..]}
 #   ports       use_charge tw {"use":"charge","port":"usb_c"} ; cable contents tw {"fits":["usb_c", ...]}
 import os, sys
+os.environ.setdefault('DEOVERLAP', '0')   # household's coplanar push (2 mm) distorts small devices (76 faces on a 75 mm switch); devices offset parts >= 1.2 mm themselves
 HERE = os.path.dirname(os.path.abspath(__file__)); HH = os.path.join(HERE, '..', 'household', 'make.py')
 _src = open(HH).read()
-_head, _rest = _src.split("\nif RECIPE == 'log_stool':", 1)
+# the head ends where household's recipe chain starts: 'if RECIPE in MODERN_RECIPES:' since the modern family (12 Dec),
+# 'if RECIPE == 'log_stool':' before it
+_mk = next(m for m in ("\nif RECIPE in MODERN_RECIPES:", "\nif RECIPE == 'log_stool':") if m in _src)
+_head, _rest = _src.split(_mk, 1)
 _tail = _rest.split('# ---------------------------------------------------------------- bevel weld, LODs, export', 1)[1]
 for a_, b_ in (("kind='household'", "kind=KIND"), ("made_by='household/make.py'", "made_by='devices/make.py'")):
   assert a_ in _tail, 'household/make.py export tail changed: ' + a_; _tail = _tail.replace(a_, b_)
+# household wears its items inside make (household/weather.py); devices wear after make in run.sh/smoke.sh
+# (common/weathering.py with devices.json 'weather' presets), so the tail skips household's pass
+import re as _re
+_tail = _re.sub(r"\nsys\.path\.insert\(0, os\.path\.dirname\(os\.path\.abspath\(__file__\)\)\); import weather as _weather\ninfo\['weather'\] = [^\n]*", "\ninfo['weather'] = 'devices: run.sh'", _tail)
 __file__ = HH   # the head execs household/contents.py relative to its own file
 exec(compile(_head, HH, 'exec'))
 __file__ = os.path.join(HERE, 'make.py'); KIND = 'device'

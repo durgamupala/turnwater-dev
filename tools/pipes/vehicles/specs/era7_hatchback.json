@@ -1,5 +1,6 @@
 {
  "id": "era7_hatchback",
+ "era": "VI",
  "name": "five-door compact car",
  "size": 4.0,
  "tris": 90000,

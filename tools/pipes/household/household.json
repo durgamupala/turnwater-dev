@@ -142,7 +142,8 @@
     "staircase",
     "street",
     "fixture"
-   ]
+   ],
+   "control": "desk_lamp_arm_01"
   },
   {
    "id": "dining_table",
@@ -212,7 +213,8 @@
    "use": [
     "switch",
     "watch"
-   ]
+   ],
+   "control": "Television_01"
   },
   {
    "id": "coffee_machine",
@@ -234,6 +236,53 @@
    "use": [
     "switch",
     "pour",
+    "hold"
+   ]
+  },
+  {
+   "id": "toaster",
+   "recipe": "toaster",
+   "name": "pop-up toaster",
+   "era": "VI",
+   "photo_query": "pop-up toaster | two slice toaster",
+   "not": [
+    "a toaster oven",
+    "a slice of toast"
+   ],
+   "not_title": [
+    "toast recipe",
+    "logo"
+   ],
+   "density": 300,
+   "room": "modern",
+   "place": "table",
+   "use": [
+    "cook",
+    "switch"
+   ]
+  },
+  {
+   "id": "kettle",
+   "recipe": "kettle",
+   "name": "electric kettle",
+   "era": "VI",
+   "photo_query": "electric kettle | cordless jug kettle",
+   "not": [
+    "a stovetop kettle",
+    "a teapot"
+   ],
+   "not_title": [
+    "tea",
+    "logo"
+   ],
+   "density": 250,
+   "room": "modern",
+   "place": "table",
+   "use": [
+    "switch",
+    "pour",
+    "fill",
+    "open",
     "hold"
    ]
   },
@@ -435,7 +484,8 @@
    "use": [
     "lie",
     "sit"
-   ]
+   ],
+   "control": "old_bed_frame"
   },
   {
    "id": "bed_single",
@@ -541,7 +591,8 @@
    "use": [
     "place",
     "open"
-   ]
+   ],
+   "control": "ClassicNightstand_01"
   },
   {
    "id": "desk",
@@ -562,7 +613,8 @@
    "use": [
     "place",
     "work"
-   ]
+   ],
+   "control": "metal_office_desk"
   },
   {
    "id": "shelves",
@@ -583,7 +635,8 @@
    "use": [
     "place",
     "store"
-   ]
+   ],
+   "control": "Shelf_01"
   },
   {
    "id": "office_chair",
@@ -646,7 +699,8 @@
    "place": "floor",
    "use": [
     "sit"
-   ]
+   ],
+   "control": "painted_wooden_bench"
   },
   {
    "id": "cupboard",
@@ -663,7 +717,8 @@
    ],
    "density": 650,
    "room": "modern",
-   "place": "floor"
+   "place": "floor",
+   "control": "painted_wooden_cabinet"
   },
   {
    "id": "filing_cabinet",
@@ -697,7 +752,8 @@
    ],
    "density": 650,
    "room": "modern",
-   "place": "floor"
+   "place": "floor",
+   "control": "dining_table"
   },
   {
    "id": "straw_bed",
@@ -731,7 +787,8 @@
    ],
    "density": 650,
    "room": "hut",
-   "place": "floor"
+   "place": "floor",
+   "control": "ceramic_pot"
   },
   {
    "id": "fireplace",
@@ -816,7 +873,8 @@
    ],
    "density": 650,
    "room": "modern",
-   "place": "floor"
+   "place": "floor",
+   "control": "ArmChair_01"
   },
   {
    "id": "chest_of_drawers",
@@ -833,7 +891,8 @@
    ],
    "density": 650,
    "room": "modern",
-   "place": "floor"
+   "place": "floor",
+   "control": "drawer_cabinet"
   },
   {
    "id": "coat_stand",
@@ -884,7 +943,8 @@
    ],
    "density": 650,
    "room": "modern",
-   "place": "floor"
+   "place": "floor",
+   "control": "bar_chair_round_01"
   },
   {
    "id": "butter_churn",
@@ -952,7 +1012,8 @@
    ],
    "density": 650,
    "room": "modern",
-   "place": "floor"
+   "place": "floor",
+   "control": "CoffeeTable_01"
   },
   {
    "id": "tv_unit",
@@ -1021,7 +1082,8 @@
    "density": 650,
    "room": "modern",
    "place": "wall",
-   "world_kind": "wall"
+   "world_kind": "wall",
+   "control": "hanging_picture_frame_01"
   },
   {
    "id": "wall_mirror",
@@ -1039,7 +1101,8 @@
    "density": 650,
    "room": "modern",
    "place": "wall",
-   "world_kind": "wall"
+   "world_kind": "wall",
+   "control": "ornate_mirror_01"
   },
   {
    "id": "low_table",
@@ -1141,7 +1204,8 @@
    ],
    "density": 650,
    "room": "hut",
-   "place": "table"
+   "place": "table",
+   "control": "brass_diya_lantern"
   },
   {
    "id": "washstand",
@@ -1177,6 +1241,501 @@
    "room": "bath",
    "place": "wall",
    "world_kind": "wall"
+  },
+  {
+   "id": "fire_pit",
+   "recipe": "fire_pit",
+   "name": "stone-ringed hearth with log bench",
+   "era": "I",
+   "photo_query": "stone ring campfire | fire pit stone ring | prehistoric hearth reconstruction",
+   "not": [
+    "a metal fire bowl",
+    "a barbecue grill",
+    "a gas fire pit"
+   ],
+   "not_title": [
+    "DPLA",
+    "patio",
+    "propane"
+   ],
+   "density": 1500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "cook",
+    "place",
+    "light",
+    "warm",
+    "sit"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "fire_ring",
+   "recipe": "fire_ring",
+   "name": "stone fire ring with a burning star fire",
+   "era": "I",
+   "photo_query": "stone ring campfire | fire pit stone ring | prehistoric hearth reconstruction",
+   "not": [
+    "a metal fire bowl",
+    "a barbecue grill",
+    "a gas fire pit"
+   ],
+   "not_title": [
+    "DPLA",
+    "patio",
+    "propane"
+   ],
+   "density": 1500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "cook",
+    "place",
+    "light",
+    "warm"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "roast_spit",
+   "recipe": "roast_spit",
+   "name": "meat roasting on a wooden spit",
+   "era": "I",
+   "photo_query": "meat roasting on wooden spit over fire | spit roast campfire | roasting meat on a stick",
+   "not": [
+    "a metal rotisserie",
+    "a kebab",
+    "a restaurant grill"
+   ],
+   "not_title": [
+    "DPLA",
+    "rotisserie",
+    "kebab"
+   ],
+   "density": 900,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "cook",
+    "turn",
+    "cut"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "smoking_rack",
+   "recipe": "smoking_rack",
+   "name": "wooden fish and meat smoking rack",
+   "era": "I",
+   "photo_query": "fish drying rack wooden poles | smoking fish on poles | drying fish rack traditional",
+   "not": [
+    "a smokehouse building",
+    "a metal smoker",
+    "a supermarket fish counter"
+   ],
+   "not_title": [
+    "DPLA",
+    "smoker grill"
+   ],
+   "density": 600,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "hang",
+    "smoke"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "fish_catch",
+   "recipe": "fish_catch",
+   "name": "string of fresh river fish",
+   "era": "I",
+   "photo_query": "trout on a stringer | fresh caught trout on grass | string of fish",
+   "not": [
+    "a fish market",
+    "a cooked fish dish",
+    "an aquarium"
+   ],
+   "not_title": [
+    "DPLA",
+    "recipe"
+   ],
+   "density": 1000,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "carry",
+    "cut"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "forage_tray",
+   "recipe": "forage_tray",
+   "name": "bark tray of berries, hazelnuts and roots",
+   "era": "I",
+   "photo_query": "birch bark tray berries | foraged hazelnuts and berries | bark basket wild berries",
+   "not": [
+    "a plastic punnet",
+    "a supermarket display",
+    "a fruit salad"
+   ],
+   "not_title": [
+    "DPLA",
+    "recipe"
+   ],
+   "density": 500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "carry",
+    "store",
+    "eat"
+   ],
+   "world_kind": "container"
+  },
+  {
+   "id": "honeycomb",
+   "recipe": "honeycomb",
+   "name": "wild honeycomb on leaves",
+   "era": "I",
+   "photo_query": "wild honeycomb piece | raw honeycomb chunk | comb honey on a leaf",
+   "not": [
+    "a beehive frame",
+    "a honey jar",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA",
+    "jar",
+    "logo"
+   ],
+   "density": 1200,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "eat",
+    "carry"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "knapping_kit",
+   "recipe": "knapping_kit",
+   "name": "flint knapping kit on a hide pad",
+   "era": "I",
+   "photo_query": "flint knapping core and flakes | flintknapping hammerstone antler billet | flint flakes on leather",
+   "not": [
+    "a museum case",
+    "a polished gemstone",
+    "a modern knife"
+   ],
+   "not_title": [
+    "DPLA",
+    "museum",
+    "arrowhead jewelry"
+   ],
+   "density": 2500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "knap",
+    "hold",
+    "cut"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "bead_string",
+   "recipe": "bead_string",
+   "name": "shell and tooth bead necklace on sinew cord",
+   "era": "I",
+   "photo_query": "mesolithic shell bead necklace | perforated deer tooth pendant | periwinkle shell beads string",
+   "not": [
+    "a modern necklace",
+    "plastic beads",
+    "a gold chain"
+   ],
+   "not_title": [
+    "DPLA",
+    "museum",
+    "jewelry store"
+   ],
+   "density": 1800,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "wear",
+    "take_off"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "tally_sticks",
+   "recipe": "tally_sticks",
+   "name": "notched tally sticks and incised rib",
+   "era": "I",
+   "photo_query": "notched tally stick | split hazel tally stick | incised bone tally marks",
+   "not": [
+    "a ruler",
+    "a pencil",
+    "a museum label"
+   ],
+   "not_title": [
+    "DPLA",
+    "museum"
+   ],
+   "density": 700,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "count",
+    "hold"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "offering_stone",
+   "recipe": "offering_stone",
+   "name": "dressed stone altar with an offering hollow",
+   "era": "II",
+   "photo_query": "stone altar | ancient stone altar | prehistoric altar stone",
+   "not": [
+    "a church altar",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 2500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "place",
+    "pray"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "grain_bin",
+   "recipe": "grain_bin",
+   "name": "oak grain bin full of barley",
+   "era": "II",
+   "photo_query": "wooden grain bin | antique grain chest | wooden corn bin",
+   "not": [
+    "a metal silo",
+    "a plastic bin"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 700,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "open",
+    "store",
+    "scoop"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "pottage_pot",
+   "recipe": "pottage_pot",
+   "name": "clay cooking pot of barley pottage on a pot stand",
+   "era": "II",
+   "photo_query": "ancient clay cooking pot | prehistoric cooking pot reconstruction | clay pot on fire stand",
+   "not": [
+    "a metal pot",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 1800,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "stir",
+    "eat",
+    "cook",
+    "carry"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "bread_board",
+   "recipe": "bread_board",
+   "name": "oak board with a round loaf, slices, cheese and a bronze knife",
+   "era": "II",
+   "photo_query": "rustic bread board loaf | round loaf on wooden board | bread and cheese on board",
+   "not": [
+    "a cartoon",
+    "a supermarket"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 700,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "cut",
+    "eat",
+    "place"
+   ],
+   "world_kind": "item",
+   "control": "carved_wooden_plate"
+  },
+  {
+   "id": "workbench",
+   "recipe": "workbench",
+   "name": "joiner's workbench",
+   "era": "III",
+   "photo_query": "woodworking workbench | joiner's bench | carpenter workbench",
+   "not": [
+    "a cartoon",
+    "a power tool"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "work",
+    "place"
+   ]
+  },
+  {
+   "id": "workbench_hewn",
+   "recipe": "workbench_hewn",
+   "name": "hewn log workbench",
+   "era": "II",
+   "photo_query": "rustic log workbench | split log bench | hewn wooden workbench",
+   "not": [
+    "a cartoon",
+    "a park bench"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "work",
+    "place"
+   ]
+  },
+  {
+   "id": "hospital_bed",
+   "recipe": "hospital_bed",
+   "name": "hospital ward bed",
+   "era": "VI",
+   "photo_query": "hospital bed ward | hospital bed",
+   "not": [
+    "a cartoon",
+    "a patient",
+    "a nurse"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 400,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "lie",
+    "sit"
+   ]
+  },
+  {
+   "id": "beam_seating",
+   "recipe": "beam_seating",
+   "name": "waiting room beam seating",
+   "era": "VI",
+   "photo_query": "airport seating row | waiting room chairs | beam seating",
+   "not": [
+    "a cartoon",
+    "people sitting"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 400,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "sit"
+   ]
+  },
+  {
+   "id": "four_poster_bed",
+   "recipe": "four_poster_bed",
+   "name": "oak four-poster bed",
+   "era": "IV",
+   "photo_query": "four poster bed antique oak | tester bed",
+   "not": [
+    "a cartoon",
+    "a drawing"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 600,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "lie",
+    "sit"
+   ]
+  },
+  {
+   "id": "kitchen_dresser",
+   "recipe": "kitchen_dresser",
+   "name": "pine kitchen dresser with crockery",
+   "era": "IV",
+   "photo_query": "antique pine kitchen dresser plates | farmhouse dresser",
+   "not": [
+    "a cartoon",
+    "a drawing"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "open",
+    "store"
+   ]
+  },
+  {
+   "id": "brazier",
+   "recipe": "brazier",
+   "name": "iron charcoal brazier",
+   "era": "III",
+   "photo_query": "iron brazier charcoal | fire brazier tripod",
+   "not": [
+    "a cartoon",
+    "a drawing"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 800,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "switch",
+    "warm",
+    "cook"
+   ]
   }
  ]
 }

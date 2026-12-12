@@ -7,6 +7,8 @@
 # (qa/photo_ref.py: CLIP typicality, image stats, realness vs real photos) -> object colour, tops, sheen
 # (qa/colour_gate.py) -> looks pasted (qa/paste_gate.py on field + room) -> usable (household/use_check.py: stable,
 # sit, lie, open, switch; qa/use_props.py: water held, grip, carry) -> final/verdict.json + owner sheets.
+# reference photos: Openverse photographs while Commons rate-limits every pod (12 Dec); REF_SOURCE=commons to go back
+export REF_SOURCE=${REF_SOURCE:-openverse}
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; ONLY=$2
 # shared pod time is scarce (p37 dies 4 h after launch): with no id list, run the ids in batch.txt (one pass that fits)
 [ -z "$ONLY" ] && [ -f $P/batch.txt ] && ONLY=$(grep -v '^#' $P/batch.txt | tr -s ' \n' ',' | sed 's/,$//')
@@ -39,10 +41,12 @@ while read id rec room place dens uses; do
   case ",$uses," in *,container,*) $BL -b -P $Q/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb container $dens $R/final/use/${id}_props.json 2>&1 | grep '^USE' | cut -c1-300 || true;; esac
 done < $R/items.txt
 # controls: real scanned objects of the same kind, same shots (if a control fails, the shot is wrong, not the item)
-python3 - "$P/household.json" "$R/controls" <<'PY'
+# only the controls of the items in this run (each control costs 3 renders)
+python3 - "$P/household.json" "$R/controls" "$R/items.txt" <<'PY'
 import json, sys, os, urllib.request
 cfg = json.load(open(sys.argv[1])); D = sys.argv[2]; UA = {'User-Agent': 'tidewright-pipeline'}
-for m in sorted({p['control'] for p in cfg['items'] if p.get('control')}):
+run = {l.split()[0] for l in open(sys.argv[3]) if l.strip()}
+for m in sorted({p['control'] for p in cfg['items'] if p.get('control') and p['id'] in run}):
   try:
     f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + m, headers=UA), timeout=60).read())
     g = f['gltf']['1k']['gltf']; d = os.path.join(D, m); os.makedirs(d, exist_ok=True)
@@ -57,7 +61,7 @@ PY
 for d in $R/controls/*/; do m=$(basename $d); [ -f $d/$m.gltf ] || continue
   $BL -b -P $Q/prop_shot.py -- $d/$m.gltf $TEX $SKY $R/final/shots/control_${m}_studio.png late_afternoon 640 studio > /dev/null 2>&1 || true
   UPMASK=1 $BL -b -P $Q/prop_shot.py -- $d/$m.gltf $TEX $SKY $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
-  rp=$(python3 -c "import json;print(next(('%s %s' % (i.get('room','modern'), i.get('place','floor')) for i in json.load(open('$P/household.json'))['items'] if i.get('control')=='$m'),'modern floor'))")
+  rp=$(python3 -c "import json;run={l.split()[0] for l in open('$R/items.txt') if l.strip()};print(next(('%s %s' % (i.get('room','modern'), i.get('place','floor')) for i in json.load(open('$P/household.json'))['items'] if i.get('control')=='$m' and i['id'] in run),'modern floor'))")
   UPMASK=1 ROOM=${rp% *} PLACE=${rp#* } SAMPLES=256 $BL -b -P $P/room_shot.py -- $d/$m.gltf $R/final/shots/control_${m}_room.png 720 > /dev/null 2>&1 || true
 done
 # photo bar: studio / field / room shots of each item (and its control first) vs real photos of the thing

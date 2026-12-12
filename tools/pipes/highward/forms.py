@@ -172,10 +172,15 @@ def skytram():
   # sliding doors: two glazed leaves per side in stainless frames, shown closed; slide apart along the skin
   for sgn in (-1, 1):
     for s_ in (-1, 1):
-      xc = s_ * (xd1 - xd0) / 4; yy = sgn * (W2 - 0.035)
+      # leaves hang OUTSIDE the skin on a top track and slide along it (exterior sliding doors, as on real cabins):
+      # set inside the opening they slid into the skin (motion_check 12 Dec: hits cabin in 59 of 61 frames)
+      yo_ = max(side_y(xq_ / 10.0, zfl + 0.03 + 2.08 * zq_ / 8.0) for xq_ in range(int((xd0 - 0.9) * 10), int((xd1 + 0.9) * 10) + 1) for zq_ in range(9))
+      xc = s_ * (xd1 - xd0) / 4; yy = sgn * (yo_ + 0.015 + 0.008); n0_ = len(parts)
       panel(V3((xc, yy, zfl + 1.07)), (0.8, 0.03, 2.08), steel, bevel=0.2)
       sheet_grid([[(xc - 0.33, yy + sgn * 0.02, zfl + 0.35), (xc - 0.33, yy + sgn * 0.02, zfl + 1.95)], [(xc + 0.33, yy + sgn * 0.02, zfl + 0.35), (xc + 0.33, yy + sgn * 0.02, zfl + 1.95)]], gl, 0.012, 'door_glass')
       feat('door_%s_%s' % ('port' if sgn > 0 else 'starboard', 'fwd' if s_ > 0 else 'aft'), 'openable', V3((xc, yy, zfl + 1.0)), hinge=[1, 0, 0], slide=[s_ * 0.8, 0, 0], does='slides open along the cabin side at the dock')
+      mover('door_%s_%s' % ('port' if sgn > 0 else 'starboard', 'fwd' if s_ > 0 else 'aft'), n0_, kind='door', pivot=(xc, yy, zfl), axis=(0, 0, 1), open_deg=0, slide=(s_ * 0.8, 0, 0))   # own node in the glb; slides at 60 fps in motion_check
+    bar(V3((xd0 - 0.95, sgn * (yo_ + 0.03), zfl + 2.17)), V3((xd1 + 0.95, sgn * (yo_ + 0.03), zfl + 2.17)), 0.02, steel, sides=10)   # top track the leaves hang from
     USE.append(('board', 0.0, sgn * (W2 + 0.4), zfl))
   # floor, belly cells, dock pads
   panel(V3((0, 0, zfl - 0.03)), (xn - xb - 1.0, W_ - 0.22, 0.06), floor, bevel=0.1)
@@ -649,10 +654,12 @@ def skydock():
   for d in doors:   # door leaves stowed open behind the fixed panes, posts either side, a light over each door
     for sg in (-1, 1):
       panel(V3((d + sg * (dw / 2 + 0.04), ys, (zp + hdr) / 2)), (0.08, 0.12, hdr - zp), steel, bevel=0.15)
-      sheet_grid([[V3((d + sg * (dw / 2 + 0.12), ys + 0.06, zp + 0.06)), V3((d + sg * (dw / 2 + 0.12), ys + 0.06, hdr - 0.05))], [V3((d + sg * (dw + 0.1), ys + 0.06, zp + 0.06)), V3((d + sg * (dw + 0.1), ys + 0.06, hdr - 0.05))]], gl, 0.02, 'door_leaf')
+      n0_ = len(parts)   # leaf: its own node, stowed open, slides shut over the opening (motion_check at 60 fps)
+      sheet_grid([[V3((d + sg * (dw / 2 + 0.12), ys + 0.09, zp + 0.06)), V3((d + sg * (dw / 2 + 0.12), ys + 0.09, hdr - 0.05))], [V3((d + sg * (dw + 0.1), ys + 0.09, zp + 0.06)), V3((d + sg * (dw + 0.1), ys + 0.09, hdr - 0.05))]], gl, 0.02, 'door_leaf')
+      mover('screen_door_%d_%s' % (doors.index(d), 'r' if sg > 0 else 'l'), n0_, kind='door', pivot=(d, ys + 0.09, zp), axis=(0, 0, 1), open_deg=0, rest='open', slide=(-sg * (dw / 2 + 0.11), 0, 0))
     panel(V3((d, ys + 0.075, hdr + 0.1)), (0.6, 0.02, 0.06), lens, bevel=0.3)   # 5 mm proud of the header face (flush = coplanar)
     feat('door_light_%d' % doors.index(d), 'light', V3((d, ys + 0.09, hdr + 0.1)), dir=V3((0, 1, -0.3)), colour=[0.4, 1.0, 0.5], lumens=120, source='led', tags=['light'], does='green when the cabin is coupled and the doors may open')
-    feat('screen_door_%d' % doors.index(d), 'openable', V3((d + dw / 2 + 0.6, ys + 0.06, zp + 1.0)), hinge='slide', does='slides open with the cabin door')
+    feat('screen_door_%d' % doors.index(d), 'openable', V3((d + dw / 2 + 0.6, ys + 0.09, zp + 1.0)), hinge='slide', does='slides open with the cabin door')
     USE.append(('board', d, ys - 0.2, zp))
   panel(V3((0, ys, hdr + 0.14)), (Lp - 0.2, 0.16, 0.28), paint, bevel=0.1)   # header
   # canopy: steel columns at the back, cantilevered glass roof over the platform

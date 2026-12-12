@@ -52,9 +52,19 @@ while true; do
   # the main queue and each branch queue round-robin, so every thread's next job is near the front
   # the loop runs ONE job then re-reads, so the queue that starts the list must rotate (22:10: with main always first,
   # main-queue lines still ran before every branch): start from the queue after the one that ran last ($W/.rr-last)
-  python3 - $W/queue.all $W/.jobs-done $POD $W/.rr-last <<'PY' || true
-import sys, os, collections
-qa, dn, pod, rl = sys.argv[1:5]; done = set(open(dn).read().split()); src = collections.OrderedDict()
+  # two or more pods at once (12 Dec): untagged lines would run on every pod. Skip what any OTHER pod has done or is
+  # running now (their pipes/<pod>/status.txt: line 2 'start NAME' while running, then the done list)
+  ( cd $W/out && GG fetch -q --depth 1 origin $OUT_BRANCH && git reset -q --hard FETCH_HEAD ) > /dev/null 2>&1
+  python3 - $W/queue.all $W/.jobs-done $POD $W/.rr-last $W/out/pipes <<'PY' || true
+import sys, os, collections, glob, time
+qa, dn, pod, rl, outp = sys.argv[1:6]; done = set(open(dn).read().split()); src = collections.OrderedDict()
+for st in glob.glob(os.path.join(outp, '*', 'status.txt')):
+  if os.path.basename(os.path.dirname(st)) == pod: continue
+  L_ = open(st).read().split('\n')
+  try: fresh = time.time() - time.mktime(time.strptime(L_[0].strip(), '%a %b %d %H:%M:%S UTC %Y')) + time.timezone < 900
+  except Exception: fresh = False
+  if fresh and len(L_) > 1 and L_[1].startswith('start '): done.add(L_[1][6:].strip())   # a dead pod's last 'start' is no claim
+  done |= {x.strip() for x in L_[4:] if x.strip() and ' ' not in x.strip()}
 last = open(rl).read().strip() if os.path.exists(rl) else ''
 for l in open(qa).read().split('\n'):
   n = l.split(':', 1)[0]

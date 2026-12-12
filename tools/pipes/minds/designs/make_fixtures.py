@@ -10,7 +10,7 @@
 #   era1_tally_store  counting stones in a sealed pot and a knotted thong: capacity, cord strength, resting contents
 #   era4_heliograph   sun-flash mirror on a tripod: beam intensity from the sun's size, daylight seeing limit, horizon
 #   era5_relay_memory two bits kept in relay set/reset latches: stepped through a write/hold/erase sequence
-#   era6_line_station earth-return wire line station: 4 cells in series, key, sounder, 5 km reach (engine MNA solver)
+#   era5_line_station earth-return wire line station: 4 cells in series, key, sounder, 5 km reach (engine MNA solver)
 #   era7_spark_station spark radio: dipole frequency, Paschen gap, induction-coil charge, tuned receiver, Friis reach
 #   era6_sky_cable    end mast of a strung line: sag and pull of the wires, guy ropes, mast buckling (span physics)
 #   python3 make_fixtures.py   (writes *.json next to this file)
@@ -304,7 +304,7 @@ def line_station():
   cells = [{'anode': 'iron%d' % k, 'cathode': 'copper%d' % k, 'electrolyte': 'brine%d' % k} for k in range(len(xs))]
   import sys; sys.path.insert(0, os.path.dirname(HERE)); import materials as M
   emf = len(xs) * (M.get('copper')['potential_V'] - M.get('iron')['potential_V'])   # the engines' electrode potentials
-  return dict(id='era6_line_station', era='VI', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV,
+  return dict(id='era5_line_station', era='V', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV,
               nets=[dict(id='line', kind='electric', path=path, cells=cells, **{'return': 'earth'},
                          drives={'coil': 'coil', 'core': 'core', 'armature': 'arm'})],
               uses=[{'use': 'switch', 'part': 'key_lever'}, {'use': 'connect', 'part': 'line'}],

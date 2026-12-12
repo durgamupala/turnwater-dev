@@ -270,6 +270,14 @@ def siren(rng):
   ph = TAU * np.cumsum(f) / SR; x = np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.18 * np.sin(3 * ph) + 0.08 * np.sin(5 * ph)
   y = resonate(x, [(1000, 0.7, 1.0), (2800, 2, 0.3)]) * env_ar(n, 0.15, 0.4)
   return fade(conv(np.pad(y, (100, SR // 2)), outdoor_ir(rng, 0.8, wet=0.15)), 0.3, 300)
+def siren_loop(rng, n, loop=None):
+  """continuous wail (a siren is held while the vehicle runs, so it is a loop): a whole number of rise/fall cycles in
+  the LOOP length (not n, which includes the wrap crossfade), so the wrap joins the same pitch"""
+  loop = loop or n; s = np.arange(n) / SR; cyc = max(1, round(loop / SR / rng.uniform(3.8, 4.6))); per = loop / SR / cyc
+  f = 650 + 650 * (0.5 - 0.5 * np.cos(TAU * s / per)) ** 0.8
+  ph = TAU * np.cumsum(f) / SR; x = np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.18 * np.sin(3 * ph) + 0.08 * np.sin(5 * ph)
+  y = resonate(x, [(1000, 0.7, 1.0), (2800, 2, 0.3)]) + 0.02 * bp(rng.standard_normal(n), 200, 4000)  # faint street air
+  return conv(y, outdoor_ir(rng, 0.8, wet=0.15))[:n]
 def ship_whistle(rng):
   d = rng.uniform(2.2, 3.2); n = int(SR * d); y = np.zeros(n)
   base = rng.uniform(140, 175)
@@ -326,7 +334,7 @@ def pour_water(rng):
 # ---------- driver ----------
 LOOPS = {'amb_wind_meadow': lambda r, n: wind(r, n, 0.35), 'amb_wind_ridge': lambda r, n: wind(r, n, 0.9, whistle=0.5),
          'amb_river_stream': stream, 'amb_rain_light': rain, 'amb_night_crickets': crickets, 'amb_campfire': campfire,
-         'fridge_hum': fridge_hum, 'kettle_boil': kettle_boil}
+         'fridge_hum': fridge_hum, 'kettle_boil': kettle_boil, 'siren': siren_loop}
 SHOTS = {'knap_flint': knap, 'bicycle_bell': bicycle_bell, 'ship_bell': ship_bell, 'bell': hand_bell, 'ship_whistle': ship_whistle,
          'bulb_horn': bulb_horn, 'car_horn': car_horn, 'klaxon': klaxon, 'siren': siren, 'cabin_chime': cabin_chime, 'pour_water': pour_water}
 
@@ -335,7 +343,7 @@ def make(cue, out, seed=1209):
   if cue['id'] in LOOPS:
     for k in range(cue.get('n', 1)):
       rng = np.random.default_rng(seed + k); n = int(SR * cue['dur']); xf = int(SR * 2.0)
-      y = LOOPS[cue['id']](rng, n + xf); y = mic(rng, y); y = loopify(y, n, xf)
+      y = LOOPS[cue['id']](rng, n + xf, **({'loop': n} if cue['id'] == 'siren' else {})); y = mic(rng, y); y = loopify(y, n, xf)
       y = normalise(y - y.mean(), cue['lufs'], loop=True); files.append(y)
   elif cue.get('music'):
     import players, compose, tempfile

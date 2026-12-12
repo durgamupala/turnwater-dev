@@ -155,7 +155,8 @@ mkdir -p $R/final/world
 python3 -c "import json;[print(p['id'],p.get('use_check',p.get('use','none'))) for p in json.load(open('$P/props.json'))['props'] if (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id use; do
   [ -f $R/final/${id}_bl.glb ] || continue
   case $use in container|bag) k=container;; *) k=item;; esac
-  BLENDER_CMD=$W/blender/blender $W/blender/blender -b -P $(dirname $P)/qa/world_rules.py -- $R/final/world/${id}.json $R/final/${id}_bl.glb $k 2>&1 | grep '^WORLD_RULES' || echo "WORLD_RULES ERROR $id"
+  ss=''; case $(python3 -c "import json;print([p.get('gen','') for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'][0])") in assemble:branch_pile|assemble:stone_ring) [ -f $R/assembled/s1/${id}_bl.glb ] && ss=$R/assembled/s1/${id}_bl.glb;; esac   # piles: judge stacking on the pre-join pieces
+  WR_STACK_SRC=$ss BLENDER_CMD=$W/blender/blender $W/blender/blender -b -P $(dirname $P)/qa/world_rules.py -- $R/final/world/${id}.json $R/final/${id}_bl.glb $k 2>&1 | grep '^WORLD_RULES' || echo "WORLD_RULES ERROR $id"
 done
 # ONE checklist (tools/pipes/ITEM_CHECKLIST.md): own uses + contents into the glb root tw, then every shared gate's
 # result per item into final/verdict/<id>.json and qa/use_gate.py as the last word (only USE_GATE PASS is shown)

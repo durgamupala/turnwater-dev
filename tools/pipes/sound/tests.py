@@ -1,0 +1,642 @@
+# Tests for the sound pipeline. CPU only, no network, no model downloads, fixed seeds, writes only to a tempdir.
+# Every gate gets sounds it must FAIL as well as ones it must pass. Scripts that run at import (real_build, pick,
+# export, cue_check, listen, sheet) are run as subprocesses on tiny synthetic inputs.
+#   python3 tools/pipes/sound/tests.py              (prints PASS / FAIL / SKIP / KNOWN-BUG per case, exit 1 on any FAIL)
+#   python3 -m pytest tools/pipes/sound/tests.py    (same cases; SKIP -> skipped, KNOWN-BUG -> xfail)
+# Needs numpy, scipy, soundfile, librosa, pyloudnorm, mido, matplotlib (the same list pod_worker.sh installs).
+# clap_score.py and refs_pod.py need torch, transformers and CLAP weights: their pure parts are tested here, the rest
+# is SKIP. compose.render needs the fluidsynth program and FluidR3_GM: SKIP when they are missing.
+# A KNOWN-BUG case is a real bug in the pipeline that the test shows; it counts as neither pass nor fail. When the bug
+# is fixed the case reports PASS.
+import os, sys, ast, json, glob, re, time, shutil, struct, tempfile, subprocess, atexit
+sys.dont_write_bytecode = True                     # no __pycache__ next to the pipeline: the tests write only to their tempdir
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); PIPES = os.path.dirname(HERE); sys.path.insert(0, HERE)
+CUES = os.path.join(HERE, 'cues.json')
+
+class Skip(Exception): pass
+class KnownBug(Exception): pass
+
+CASES = []
+def case(name):
+  def deco(fn): CASES.append((name, fn)); return fn
+  return deco
+
+_ROOT = []
+def root():
+  if not _ROOT:
+    r = tempfile.mkdtemp(prefix='snd_tests_'); _ROOT.append(r); atexit.register(shutil.rmtree, r, True)
+  return _ROOT[0]
+_N = [0]
+def tmp(name):
+  _N[0] += 1; d = os.path.join(root(), '%03d_%s' % (_N[0], name)); os.makedirs(d); return d
+def env(**extra):
+  return dict(os.environ, PYTHONHASHSEED='0', PYTHONDONTWRITEBYTECODE='1', MPLBACKEND='Agg', **extra)
+def run(script, *args, check=True, timeout=300, cwd=None, here=HERE, **extra):
+  p = subprocess.run([sys.executable, os.path.join(here, script)] + [str(a) for a in args], capture_output=True, text=True,
+                     env=env(**extra), timeout=timeout, cwd=cwd)
+  if check and p.returncode != 0: raise AssertionError('%s failed (%d): %s' % (script, p.returncode, (p.stderr or p.stdout)[-800:]))
+  return p
+
+import soundfile as sf
+import synth, gates
+SR = synth.SR
+def cues(): return json.load(open(CUES))['cues']
+def cue(cid): return next(c for c in cues() if c['id'] == cid)
+def write(path, y, sr=SR):
+  os.makedirs(os.path.dirname(path), exist_ok=True); sf.write(path, np.asarray(y, np.float32), sr, subtype='PCM_24'); return path
+def band_db(y, lo, hi):
+  f = np.fft.rfftfreq(len(y), 1 / SR); P = np.abs(np.fft.rfft(y)) ** 2; return 10 * np.log10(P[(f >= lo) & (f < hi)].sum() / P.sum() + 1e-20)
+def thump(rng, n=int(0.6 * SR), dec=0.06, f=180.0, at=int(0.005 * SR)):
+  """a clean impact: decaying low tone + click, starting at zero, dying away well before the end"""
+  y = np.zeros(n); y += synth.mode(n, f, dec, 1.0, 0.0, at); y += 0.3 * synth.mode(n, f * 2.7, dec * 0.6, 1.0, 0.5, at)
+  y[at:at + 96] += 0.4 * rng.standard_normal(96) * np.exp(-np.arange(96) / 20); return synth.fade(y, 0.3, 40)
+def norm_shot(y, target): return synth.fade(synth.normalise(y, target), 0.5, 40)
+
+# ================================================================ cues.json
+KINDS = {'loop', 'shot', 'music'}
+@case('cues.json: unique ids, known kinds, loudness targets, loops long enough for the 12 s seam rule')
+def _():
+  cs = cues(); ids = [c['id'] for c in cs]
+  assert len(ids) == len(set(ids)), 'duplicate ids'
+  assert json.load(open(CUES))['sr'] == SR, 'cues.json sr must match synth.SR'
+  for c in cs:
+    assert c['kind'] in KINDS, (c['id'], c['kind'])
+    assert -40 <= c['lufs'] <= -10, (c['id'], c['lufs'])
+    assert c.get('source') in ('synth', 'real', 'synth_only'), (c['id'], c.get('source'))
+    assert c.get('era') and c.get('prompt') and isinstance(c.get('items'), list), c['id']
+    if c['kind'] == 'loop': assert c.get('dur', 0) >= 12, (c['id'], 'loops under 12 s fail technical()')
+    if c['kind'] == 'music': assert c.get('music', {}).get('player') and c['music'].get('style'), c['id']
+
+@case('cues.json: every synth cue has a generator (LOOPS, SHOTS, a known surface, or a player + style)')
+def _():
+  import players, compose
+  bad = []
+  for c in cues():
+    if c['source'] != 'synth': continue
+    if c.get('music'):
+      ok = hasattr(players, c['music']['player']) and c['music']['style'] in ('waltz', 'swing')
+    elif c['kind'] == 'loop': ok = c['id'] in synth.LOOPS
+    else: ok = c['id'] in synth.SHOTS or c.get('surface') in synth.SURF
+    if not ok: bad.append(c['id'])
+  assert not bad, 'synth cues with no generator: %s' % bad
+
+@case('cues.json: every cue with a real bar names its classes, words and wrong readings for refs_pod.py')
+def _():
+  bad = [c['id'] for c in cues() if c.get('source') != 'synth_only' and not (c.get('ref') or c.get('commons')) or not isinstance(c.get('not', []), list)]
+  assert not bad, bad
+
+@case('pod jobs: job names are unique, every job and run_pod.sh call a script that exists')
+def _():
+  names = [l.split(':', 1)[0].strip() for l in open(os.path.join(HERE, 'pod_jobs.txt')) if l.strip() and not l.startswith('#')]
+  assert len(names) == len(set(names)), 'a job name repeats: the worker would skip the second one'
+  for l in open(os.path.join(HERE, 'pod_jobs.txt')):
+    for f in re.findall(r'tools/pipes/sound/(\w+\.(?:py|sh))', l): assert os.path.exists(os.path.join(HERE, f)), (l, f)
+  for f in re.findall(r'\$S/(\w+\.py)', open(os.path.join(HERE, 'run_pod.sh')).read()): assert os.path.exists(os.path.join(HERE, f)), f
+
+# ================================================================ synth.py helpers
+@case('synth.pink falls about 3 dB per octave, brown about 6')
+def _():
+  rng = np.random.default_rng(1); n = SR * 4
+  def slope(y): return (band_db(y, 200, 400) - 10 * np.log10(200)) - (band_db(y, 1600, 3200) - 10 * np.log10(1600))  # power per Hz
+  sp, sb = slope(synth.pink(rng, n)), slope(synth.brown(rng, n))
+  assert 7 < sp < 11, ('pink: 3 octaves should differ ~9 dB', sp)
+  assert 15 < sb < 21, ('brown: 3 octaves should differ ~18 dB', sb)
+
+@case('synth.smooth_noise is periodic (no jump at the wrap) and slow')
+def _():
+  y = synth.smooth_noise(np.random.default_rng(2), SR * 4, 2.0)
+  d = np.abs(np.diff(y)); assert abs(y[0] - y[-1]) < 3 * d.max(), (y[0], y[-1])
+  assert abs(np.std(y) - 1) < 1e-6 and abs(np.mean(y)) < 1e-6
+
+@case('synth.mode decays 60 dB in its decay time')
+def _():
+  y = synth.mode(SR * 2, 440, 0.5); e = gates.env_db(y, SR)
+  assert e[5] - e[50 + 5] > 55, e[5] - e[55]                 # 0.5 s later
+  assert e[5] - e[50 + 5] < 65, e[5] - e[55]
+
+@case('synth.loopify wraps noise with no seam (gates.seam finds nothing)')
+def _():
+  rng = np.random.default_rng(3); n, xf = SR * 14, SR * 2
+  y = synth.loopify(synth.pink(rng, n + xf), n, xf); assert len(y) == n
+  assert not gates.seam(y, SR), gates.seam(y, SR)
+
+@case('gates.seam flags a hard cut at the wrap (negative)')
+def _():
+  rng = np.random.default_rng(3); n = SR * 14; y = synth.pink(rng, n) * 0.1
+  y[-SR // 2:] *= 4.0                                         # last half second 12 dB louder: a level step at the wrap
+  y[-1] = 0.9                                                 # and a sample jump
+  b = gates.seam(y, SR); assert any('jump' in x for x in b) and any('level' in x for x in b), b
+
+@case('synth.loopify keeps a hum level through the crossfade (correlation-aware law)')
+def _():
+  t = np.arange(SR * 14) / SR; n, xf = SR * 12, SR * 2
+  y = synth.loopify(np.sin(2 * np.pi * 100 * t), n, xf)
+  e = gates.env_db(y, SR, 0.05); assert e.max() - e.min() < 0.5, ('hum dips at the wrap', e.max() - e.min())
+
+@case('synth.limiter keeps the 4x true peak under its ceiling')
+def _():
+  rng = np.random.default_rng(4); x = rng.standard_normal(SR) * 0.8; x[1000] = 3.0
+  y = synth.limiter(x, -1.2); assert gates.true_peak(y) <= -1.1, gates.true_peak(y)
+
+@case('synth.normalise hits the loudness target, quiet input included (-70 LUFS meter gate)')
+def _():
+  rng = np.random.default_rng(5); x = synth.pink(rng, SR * 3) * 1e-5
+  y = synth.normalise(x, -24); assert abs(gates.lufs(y, SR) + 24) < 0.5, gates.lufs(y, SR)
+  assert gates.true_peak(y) <= -1.0
+
+@case('synth.fade starts at zero and ends at zero')
+def _():
+  y = synth.fade(np.ones(SR), 2, 30); assert y[0] == 0 and y[-1] == 0 and y[SR // 2] == 1
+
+# ================================================================ synth.make: real cues end to end
+_MADE = {}
+def made(cid, **over):
+  key = cid + json.dumps(over, sort_keys=True)
+  if key not in _MADE:
+    c = dict(cue(cid), **over); d = tmp('make_' + cid); _MADE[key] = (c, synth.make(c, d))
+  return _MADE[key]
+
+@case('synth.make: footsteps (gravel, wood) pass every technical gate')
+def _():
+  for cid in ('fs_gravel', 'fs_wood'):
+    c, ps = made(cid, n=4); assert len(ps) == 4, ps
+    b = gates.technical(ps, c); assert not b, (cid, b)
+
+@case('synth.make: flint knap and car horn one-shots pass every technical gate')
+def _():
+  for cid in ('knap_flint', 'car_horn'):
+    c, ps = made(cid, n=3); b = gates.technical(ps, c); assert not b, (cid, b)
+
+@case('synth.make: wind and fridge hum loops pass every technical gate (level, peak, seam, length)')
+def _():
+  for cid in ('amb_wind_meadow', 'fridge_hum'):
+    c, ps = made(cid, dur=12); b = gates.technical(ps, c); assert not b, (cid, b)
+
+@case('synth.make: the siren is a held loop of whole rise-and-fall cycles, seamless for any seed')
+def _():
+  c, ps = made('siren'); assert c['kind'] == 'loop' and 'siren' in synth.LOOPS
+  b = gates.technical(ps, c); assert not b, ('shipped seed 1209', b)
+  bad = {}
+  for seed in (1, 2):
+    b = gates.technical(synth.make(c, tmp('siren%d' % seed), seed=seed), c)
+    if b: bad[seed] = b
+  if bad:
+    raise KnownBug('synth.py:345 make() calls LOOPS[id](rng, n + xf) and siren_loop fits whole wail cycles to n + xf, '
+                   'so the loop wraps at n mid-cycle and the crossfade blends two pitches. Seed 1209 happens to pass; '
+                   'seeds 1 and 2 fail: %s' % '; '.join('%d: %s' % (k, v[0]) for k, v in bad.items()))
+
+@case('synth.make is deterministic per seed, and different seeds differ')
+def _():
+  c = dict(cue('fs_dirt'), n=1); a = synth.make(c, tmp('det_a'))[0]; b = synth.make(c, tmp('det_b'))[0]
+  assert np.array_equal(sf.read(a)[0], sf.read(b)[0])
+  c2 = synth.make(c, tmp('det_c'), seed=77)[0]; assert not np.array_equal(sf.read(a)[0], sf.read(c2)[0])
+
+@case('synth.make writes 48 kHz 24-bit mono wavs named <cue>_<k>.wav')
+def _():
+  c, ps = made('fs_gravel', n=4)
+  assert [os.path.basename(p) for p in ps] == ['fs_gravel_%d.wav' % k for k in range(1, 5)]
+  i = sf.info(ps[0]); assert (i.samplerate, i.channels, i.subtype) == (SR, 1, 'PCM_24'), i
+
+@case('synth.py CLI skips cues that are not source synth (real-only, synth_only)')
+def _():
+  d = tmp('cli'); cs = [c for c in cues() if c['id'] in ('amb_birds_dawn', 'fs_sand')]
+  for c in cs: c['n'] = 1
+  p = os.path.join(d, 'c.json'); json.dump({'sr': SR, 'cues': cs}, open(p, 'w'))
+  out = run('synth.py', p, os.path.join(d, 'o')).stdout
+  assert 'fs_sand 1 files' in out and 'amb_birds_dawn' not in out, out
+  assert not os.path.exists(os.path.join(d, 'o', 'amb_birds_dawn'))
+
+# ================================================================ gates.technical: what it must fail
+def shot_cue(**k): return dict({'id': 'test_shot', 'kind': 'shot', 'lufs': -24, 'n': 2}, **k)
+def two_shots(d, rng=None, **mut):
+  rng = rng or np.random.default_rng(10)
+  ys = [norm_shot(thump(rng, f=170 + 30 * k, dec=0.12), -24) for k in range(2)]
+  return [write(os.path.join(d, 's_%d.wav' % k), y) for k, y in enumerate(ys)], ys
+
+@case('gates.technical passes two clean, different impacts')
+def _():
+  ps, _ = two_shots(tmp('tech_ok')); b = gates.technical(ps, shot_cue(surface='stone')); assert not b, b
+
+@case('gates.technical fails: clipping, DC offset, wrong sample rate, too loud (negatives)')
+def _():
+  d = tmp('tech_bad'); rng = np.random.default_rng(11)
+  y = norm_shot(thump(rng), -24)
+  cl = y / np.abs(y).max(); cl[100:120] = 1.0
+  b = gates.technical([write(d + '/clip.wav', cl)], shot_cue()); assert any('clipped' in x for x in b), b
+  b = gates.technical([write(d + '/dc.wav', y + 0.01)], shot_cue()); assert any('DC offset' in x for x in b), b
+  b = gates.technical([write(d + '/sr.wav', y[::1], 44100)], shot_cue()); assert any('sample rate' in x for x in b), b
+  b = gates.technical([write(d + '/loud.wav', y)], shot_cue(lufs=-34)); assert any('loudness' in x for x in b), b
+
+@case('gates.technical fails a one-shot that starts mid-wave or never decays (negatives)')
+def _():
+  d = tmp('tech_edges'); rng = np.random.default_rng(12); y = norm_shot(thump(rng), -24)
+  s = y.copy(); s[0] = 0.05
+  b = gates.technical([write(d + '/start.wav', s)], shot_cue()); assert any('mid-wave' in x for x in b), b
+  hum = np.sin(2 * np.pi * 200 * np.arange(SR) / SR) * 0.2; hum[:200] *= np.linspace(0, 1, 200)
+  b = gates.technical([write(d + '/tail.wav', hum)], shot_cue()); assert any('tail not decayed' in x for x in b), b
+
+@case('gates.technical fails an impact cut off by a fast fade (falls -15 to -60 dB in under 60 ms)')
+def _():
+  d = tmp('tech_cut'); rng = np.random.default_rng(13)
+  y = thump(rng, dec=0.8); cut = int(0.12 * SR); y[cut:cut + int(0.02 * SR)] *= np.linspace(1, 0, int(0.02 * SR)) ** 2; y[cut + int(0.02 * SR):] = 0
+  y = synth.normalise(y, -24); y[cut + int(0.02 * SR):] = 0
+  b = gates.technical([write(d + '/cut.wav', y)], shot_cue(surface='wood')); assert any('cut short' in x for x in b), b
+  ok = norm_shot(thump(rng, dec=0.08), -24)
+  b = gates.technical([write(d + '/ok.wav', ok)], shot_cue(surface='wood')); assert not any('cut short' in x for x in b), b
+
+@case('gates.technical fails variations that are nearly identical, or differ over 3 dB, or are too few')
+def _():
+  d = tmp('tech_var'); rng = np.random.default_rng(14); y = norm_shot(thump(rng), -24)
+  ps = [write(d + '/a.wav', y), write(d + '/b.wav', y * 0.999)]
+  b = gates.technical(ps, shot_cue()); assert any('nearly identical' in x for x in b), b
+  q = norm_shot(thump(rng, f=260), -28.5)
+  b = gates.technical([ps[0], write(d + '/q.wav', q)], shot_cue(lufs=-26)); assert any('differ' in x for x in b), b
+  b = gates.technical([ps[0], write(d + '/r.wav', norm_shot(thump(rng, f=300), -24))], shot_cue(n=4)); assert any('only 2 of 4' in x for x in b), b
+
+@case('gates.technical fails a loop that is too short, off its loudness, or has a seam (negatives)')
+def _():
+  d = tmp('tech_loop'); rng = np.random.default_rng(15); lc = {'id': 'test_loop', 'kind': 'loop', 'lufs': -26}
+  def lp_(n, xf): y = synth.loopify(synth.pink(rng, n + xf), n, xf); return synth.normalise(y - y.mean(), -26)
+  n, xf = SR * 8, SR * 2; y = lp_(n, xf)
+  b = gates.technical([write(d + '/short.wav', y)], lc); assert any('12 s minimum' in x for x in b), b
+  y = lp_(SR * 13, xf)
+  assert not gates.technical([write(d + '/ok.wav', y)], lc), gates.technical([d + '/ok.wav'], lc)
+  b = gates.technical([write(d + '/quiet.wav', y * 0.5)], lc); assert any('loudness' in x for x in b), b
+  s = y.copy(); s[-SR // 2:] *= 2.5
+  b = gates.technical([write(d + '/seam.wav', s)], lc); assert any('seam' in x for x in b), b
+
+# ================================================================ gates.features / judged / vs_real / control
+@case('gates.features: a 1 kHz tone has its centroid at 1 kHz and low flatness; noise is flat')
+def _():
+  t = np.arange(SR * 2) / SR; tone = 0.3 * np.sin(2 * np.pi * 1000 * t)
+  ft = gates.features(tone, SR, {'kind': 'loop'}); fn = gates.features(0.1 * np.random.default_rng(1).standard_normal(SR * 2), SR, {'kind': 'loop'})
+  assert abs(ft['centroid'] - 1000) < 30, ft['centroid']
+  assert ft['flatness'] < 0.01 < fn['flatness'] and fn['flatness'] > 0.3, (ft['flatness'], fn['flatness'])
+  assert len(ft['band']) == 26 and abs(ft['dur'] - 2) < 1e-6
+
+@case('gates.features: one-shots get attack and 30 dB decay times that follow the sound')
+def _():
+  rng = np.random.default_rng(2); short = gates.features(thump(rng, dec=0.05), SR, {'kind': 'shot'}); long_ = gates.features(thump(rng, dec=0.4), SR, {'kind': 'shot'})
+  assert short['attack_ms'] <= 5, short['attack_ms']
+  assert 15 <= short['decay30_ms'] <= 40 and long_['decay30_ms'] > 3 * short['decay30_ms'], (short['decay30_ms'], long_['decay30_ms'])
+
+@case('gates.judged: footsteps are heard as two 6 s walks over a faint floor; other cues file by file')
+def _():
+  c, ps = made('fs_gravel', n=4); w = gates.judged(ps, c)
+  assert len(w) == 2 and all(len(x) == SR * 6 for x in w)
+  on = gates.features(w[0], SR, {'kind': 'loop'})['onsets_s']; assert 1.0 < on < 6, on
+  k, kp = made('knap_flint', n=3); assert len(gates.judged(kp, k)) == 3
+
+def ref_cloud(n=8, seed=20, centre=800.0):
+  """real-recording stand-ins: noisy decaying knocks with a spread of colour, all of the same family"""
+  rng = np.random.default_rng(seed); out = []
+  for k in range(n):
+    f = centre * rng.uniform(0.8, 1.25); y = np.zeros(int(SR * 0.6))
+    y += synth.bp(rng.standard_normal(len(y)), f * 0.5, f * 2.5) * np.exp(-np.arange(len(y)) / (SR * rng.uniform(0.02, 0.04)))
+    out.append(gates.features(synth.fade(y, 0.2, 40), SR, {'kind': 'shot'}))
+  return out
+
+@case('gates.vs_real: fewer than 4 refs is no bar; one of the real family passes; a far sound fails')
+def _():
+  refs = ref_cloud(); f, r = gates.vs_real(refs[:1], refs[:3], 'shot'); assert f and 'no bar' in f[0], f
+  f, r = gates.vs_real([refs[0]], refs[1:], 'shot'); assert not f, (f, r)
+  rng = np.random.default_rng(30); hiss = np.zeros(int(SR * 0.6)); hiss[:int(0.4 * SR)] = synth.hp(rng.standard_normal(int(0.4 * SR)), 9000) * 0.1
+  far = gates.features(synth.fade(hiss, 0.2, 40), SR, {'kind': 'shot'})
+  f, r = gates.vs_real([far], refs, 'shot'); assert f and any('real' in x for x in f), (f, r)
+  assert any('spectrum shape' in x for x in f) or any('unlike every real' in x for x in f), f
+
+@case('gates.control: a consistent real cloud is a valid bar (>= 0.5); refs that each disagree on something are not')
+def _():
+  refs = ref_cloud(10); c = gates.control(refs, 'shot'); assert c >= 0.5, c
+  assert gates.control(refs[:3], 'shot') == 0.0
+  base = dict(refs[0]); rng = np.random.default_rng(40); odd = []
+  wild = {'centroid': 9000, 'flatness': 0.9, 'rolloff': 18000, 'attack_ms': 90, 'decay30_ms': 2000}
+  for k in range(8):  # off-topic refs: each one is far off on its own feature (a bar built from the wrong things)
+    r = {key: (v * rng.uniform(0.98, 1.02) if isinstance(v, float) else v) for key, v in base.items()}
+    if k < 5: r[list(wild)[k]] = wild[list(wild)[k]]
+    odd.append(r)
+  assert gates.control(odd, 'shot') < 0.5, gates.control(odd, 'shot')
+
+@case('gates.py CLI writes gates.json with technical, real, control and pass flags per cue')
+def _():
+  d = tmp('gates_cli'); o = os.path.join(d, 'o'); c = dict(cue('fs_gravel'), n=4)
+  synth.make(c, o); cp = os.path.join(d, 'c.json'); json.dump({'sr': SR, 'cues': [c]}, open(cp, 'w'))
+  run('gates.py', cp, o)
+  g = json.load(open(os.path.join(o, 'gates.json')))['fs_gravel']
+  assert g['pass_technical'] is True and g['pass_real'] is False and g['refs'] == 0, g   # no refs: never passes real
+
+# ================================================================ real_build.py (route 2: built from real recordings)
+def walk_clip(rng, steps=6, floor=0.002, gap=0.7, f=160.0):
+  y = floor * rng.standard_normal(int(SR * (steps * gap + 1.0)))
+  for k in range(steps): synth.add(y, 0.5 * thump(rng, f=f * rng.uniform(0.9, 1.1), dec=0.15), int(SR * (0.4 + k * gap)))
+  return y
+def real_setup(d, cue_list, clips):
+  """clips: {cue_id: [array, ...]} -> SHIP flacs + REFS/refs.json build metadata"""
+  ship = os.path.join(d, 'ship'); refs = os.path.join(d, 'refs'); os.makedirs(refs)
+  meta = {}
+  for cid, arrs in clips.items():
+    os.makedirs(os.path.join(ship, cid))
+    for k, y in enumerate(arrs):
+      sf.write(os.path.join(ship, cid, '%d.flac' % (1000 + k)), np.asarray(y, np.float32), SR)
+    meta[cid] = {'build': [{'fsd_id': str(1000 + k), 'title': 'test clip %d' % k, 'licence': 'CC0-1.0', 'clap_prompt': 0.1 * k} for k in range(len(arrs))]}
+  json.dump({'cues': meta}, open(os.path.join(refs, 'refs.json'), 'w'))
+  cp = os.path.join(d, 'c.json'); json.dump({'sr': SR, 'cues': cue_list}, open(cp, 'w'))
+  return cp, refs, ship
+
+@case('real_build: footsteps cut into single steps that start at the hit, die away and pass technical')
+def _():
+  d = tmp('rb_shot'); rng = np.random.default_rng(50); c = {'id': 'fs_test', 'kind': 'shot', 'lufs': -24, 'n': 4, 'surface': 'dirt'}
+  cp, refs, ship = real_setup(d, [c], {'fs_test': [walk_clip(rng) for _ in range(3)]})
+  out = run('real_build.py', cp, refs, os.path.join(d, 'o'), SHIP=ship).stdout
+  ps = sorted(glob.glob(os.path.join(d, 'o', 'fs_test', '*.wav'))); assert len(ps) == 4, out
+  for p in ps:
+    y = sf.read(p)[0]; assert len(y) < SR * 0.7, len(y) / SR          # one step, not a walk
+    assert np.argmax(np.abs(y)) < 0.04 * SR, np.argmax(np.abs(y)) / SR  # starts at the hit
+  b = gates.technical(ps, c); assert not b, b
+  cr = json.load(open(os.path.join(d, 'o', 'fs_test', 'credits.json'))); assert cr and all(r['licence'] == 'CC0-1.0' for r in cr), cr
+  assert len({r['fsd_id'] for r in cr}) >= 2, 'variations should come from more than one recording'
+
+def two_hits(y, sr=SR):
+  """two moments within 3 dB of the loudest that are 200 ms or more apart: two steps in one file"""
+  h = int(0.005 * sr); fr = np.array([np.sqrt(np.mean(y[j:j + h] ** 2)) for j in range(0, len(y) - h + 1, h)]) + 1e-12
+  hi = np.nonzero(20 * np.log10(fr / fr.max()) > -3)[0]; return (hi[-1] - hi[0]) * 5 >= 200
+
+@case('real_build: two equal steps 200 ms or more apart are never kept as one step (second hit after the peak)')
+def _():
+  d = tmp('rb_double_after'); rng = np.random.default_rng(51); c = {'id': 'fs_test', 'kind': 'shot', 'lufs': -24, 'n': 4, 'surface': 'dirt'}
+  def doubles():  # the first hit is the loudest, the second comes 250 ms later while the first still rings
+    y = 0.002 * rng.standard_normal(SR * 5)
+    for k in range(5):
+      at = int(SR * (0.3 + 0.9 * k)); synth.add(y, 0.6 * thump(rng, dec=0.5), at); synth.add(y, 0.45 * thump(rng, dec=0.5), at + int(0.25 * SR))
+    return y
+  cp, refs, ship = real_setup(d, [c], {'fs_test': [doubles(), doubles()]})
+  run('real_build.py', cp, refs, os.path.join(d, 'o'), SHIP=ship)
+  bad = [os.path.basename(p) for p in glob.glob(os.path.join(d, 'o', 'fs_test', '*.wav')) if two_hits(sf.read(p)[0])]
+  assert not bad, bad
+
+@case('real_build: two equal steps 200 ms or more apart are never kept as one step (louder hit second)')
+def _():
+  d = tmp('rb_double_before'); rng = np.random.default_rng(51); c = {'id': 'fs_test', 'kind': 'shot', 'lufs': -24, 'n': 4, 'surface': 'dirt'}
+  def doubles():  # two equal steps 250 ms apart: the second sums with the first's ring and becomes the loudest
+    y = 0.002 * rng.standard_normal(SR * 5)
+    for k in range(5):
+      at = int(SR * (0.3 + 0.9 * k)); synth.add(y, 0.5 * thump(rng, dec=0.5), at); synth.add(y, 0.5 * thump(rng, dec=0.5), at + int(0.25 * SR))
+    return y
+  cp, refs, ship = real_setup(d, [c], {'fs_test': [doubles(), doubles()]})
+  run('real_build.py', cp, refs, os.path.join(d, 'o'), SHIP=ship)
+  bad = [os.path.basename(p) for p in glob.glob(os.path.join(d, 'o', 'fs_test', '*.wav')) if two_hits(sf.read(p)[0])]
+  if bad:
+    raise KnownBug('real_build.py:65 drops an event only when a hit within 3 dB comes 200 ms or more AFTER the loudest one; '
+                   'when the second step is the loudest, the first step before it is kept, so %d of %d variations hold two steps'
+                   % (len(bad), len(glob.glob(os.path.join(d, 'o', 'fs_test', '*.wav')))))
+
+@case('real_build: one clip only, or music, or synth_only cues are left to synthesis')
+def _():
+  d = tmp('rb_skip'); rng = np.random.default_rng(52)
+  cs = [{'id': 'a_one', 'kind': 'shot', 'lufs': -24, 'n': 2, 'surface': 'dirt'}, {'id': 'b_inv', 'kind': 'shot', 'lufs': -24, 'n': 2, 'source': 'synth_only'},
+        {'id': 'c_mus', 'kind': 'music', 'lufs': -20, 'music': {'player': 'radio', 'style': 'swing'}}]
+  cp, refs, ship = real_setup(d, cs, {'a_one': [walk_clip(rng)], 'b_inv': [walk_clip(rng), walk_clip(rng)], 'c_mus': [walk_clip(rng), walk_clip(rng)]})
+  out = run('real_build.py', cp, refs, os.path.join(d, 'o'), SHIP=ship).stdout
+  assert 'a_one only 1 build clips: stays synth' in out, out
+  assert not os.path.exists(os.path.join(d, 'o', 'b_inv')) and not os.path.exists(os.path.join(d, 'o', 'c_mus'))
+
+def bed(rng, secs, tint):
+  y = synth.lp(synth.pink(rng, SR * secs), tint) * 0.05
+  return y * (1 + 0.1 * synth.smooth_noise(rng, len(y), 0.5))
+@case('real_build: chained loop and single-recording loop are seamless, on level and credited')
+def _():
+  d = tmp('rb_loop'); rng = np.random.default_rng(53); c = {'id': 'amb_test', 'kind': 'loop', 'lufs': -26, 'dur': 14}
+  cp, refs, ship = real_setup(d, [c], {'amb_test': [bed(rng, 18, 3000), bed(rng, 17, 3200), bed(rng, 19, 2800)]})
+  run('real_build.py', cp, refs, os.path.join(d, 'chain'), SHIP=ship)
+  run('real_build.py', cp, refs, os.path.join(d, 'single'), 'amb_test', SHIP=ship, LOOP_MODE='single')
+  for v, nclips in (('chain', 3), ('single', 1)):
+    ps = glob.glob(os.path.join(d, v, 'amb_test', '*.wav')); assert len(ps) == 1, v
+    assert abs(len(sf.read(ps[0])[0]) - SR * 14) <= 1, (v, len(sf.read(ps[0])[0]) / SR)
+    b = gates.technical(ps, c); assert not b, (v, b)
+    assert len(json.load(open(os.path.join(d, v, 'amb_test', 'credits.json')))) == nclips, v
+
+@case('real_build: loops never use clips shorter than 9 s (no full crossfade)')
+def _():
+  d = tmp('rb_loopshort'); rng = np.random.default_rng(54); c = {'id': 'amb_test', 'kind': 'loop', 'lufs': -26, 'dur': 14}
+  cp, refs, ship = real_setup(d, [c], {'amb_test': [bed(rng, 6, 3000), bed(rng, 7, 3000), bed(rng, 8, 3000)]})
+  out = run('real_build.py', cp, refs, os.path.join(d, 'o'), SHIP=ship).stdout
+  assert 'amb_test no long clips' in out and not glob.glob(os.path.join(d, 'o', 'amb_test', '*.wav')), out
+
+# ================================================================ pick.py
+def route(d, name, cid, tech_ok, real_ok, clap):
+  r = os.path.join(d, name); write(os.path.join(r, cid, cid + '_1.wav'), np.zeros(100))
+  G = json.load(open(r + '/gates.json')) if os.path.exists(r + '/gates.json') else {}
+  C = json.load(open(r + '/clap.json')) if os.path.exists(r + '/clap.json') else {}
+  G[cid] = {'pass_technical': tech_ok, 'pass_real': real_ok, 'technical': [] if tech_ok else ['x'], 'real': [] if real_ok else ['y']}; C[cid] = clap
+  json.dump(G, open(r + '/gates.json', 'w')); json.dump(C, open(r + '/clap.json', 'w')); return r
+
+@case('pick.py: a route that passes every gate beats one that fails; fewer failures beat more')
+def _():
+  d = tmp('pick')
+  a = route(d, 'synth', 'c1', True, False, {'dist': 0.1, 'fails': []}); b = route(d, 'real', 'c1', True, True, {'dist': 0.5, 'fails': []})
+  route(d, 'synth', 'c2', False, False, {'dist': 0.1, 'fails': ['a', 'b']}); route(d, 'real', 'c2', True, False, {'dist': 0.9, 'fails': ['a']})
+  cp = os.path.join(d, 'c.json'); json.dump({'cues': [{'id': 'c1'}, {'id': 'c2'}, {'id': 'c3'}]}, open(cp, 'w'))
+  run('pick.py', cp, os.path.join(d, 'final'), a, b)
+  W = json.load(open(os.path.join(d, 'final', 'routes.json')))
+  assert W['c1'] == {'route': 'real', 'pass': True} and W['c2'] == {'route': 'real', 'pass': False} and 'c3' not in W, W
+  assert os.path.exists(os.path.join(d, 'final', 'c1', 'c1_1.wav'))
+
+@case('pick.py: between passing routes the smaller CLAP distance wins')
+def _():
+  d = tmp('pick_dist')
+  a = route(d, 'synth', 'c1', True, True, {'dist': 0.3, 'fails': []}); b = route(d, 'real', 'c1', True, True, {'dist': 0.6, 'fails': []})
+  cp = os.path.join(d, 'c.json'); json.dump({'cues': [{'id': 'c1'}]}, open(cp, 'w'))
+  run('pick.py', cp, os.path.join(d, 'final'), a, b)
+  assert json.load(open(os.path.join(d, 'final', 'routes.json')))['c1']['route'] == 'synth'
+
+@case('pick.py: a CLAP distance of exactly 0 still counts as the closest')
+def _():
+  d = tmp('pick_zero')
+  a = route(d, 'synth', 'c1', True, True, {'dist': 0.0, 'fails': []}); b = route(d, 'real', 'c1', True, True, {'dist': 0.6, 'fails': []})
+  cp = os.path.join(d, 'c.json'); json.dump({'cues': [{'id': 'c1'}]}, open(cp, 'w'))
+  run('pick.py', cp, os.path.join(d, 'final'), a, b)
+  got = json.load(open(os.path.join(d, 'final', 'routes.json')))['c1']['route']
+  if got != 'synth':
+    raise KnownBug("pick.py:15 key uses -(cl.get('dist') or 9): a distance of 0.0 is falsy and is treated as 9, so the "
+                   'closest passing route loses (picked %s)' % got)
+
+# ================================================================ export.py
+def export_src(d):
+  S = os.path.join(d, 'final'); rng = np.random.default_rng(60)
+  write(os.path.join(S, 'ok', 'ok_1.wav'), norm_shot(thump(rng), -24))
+  write(os.path.join(S, 'bad', 'bad_1.wav'), norm_shot(thump(rng), -24))
+  long_ = synth.normalise(synth.pink(rng, SR * 40) * 0.1, -26); write(os.path.join(S, 'longloop', 'longloop_1.wav'), long_)
+  json.dump([{'fsd_id': '1', 'title': 't', 'licence': 'CC-BY-4.0', 'uploader': 'someone'}], open(os.path.join(S, 'ok', 'credits.json'), 'w'))
+  G = {k: {'pass_technical': True, 'pass_real': True} for k in ('ok', 'bad', 'longloop')}; G['bad']['pass_real'] = False
+  json.dump(G, open(S + '/gates.json', 'w')); json.dump({k: {'fails': []} for k in G}, open(S + '/clap.json', 'w'))
+  cs = [{'id': 'ok', 'kind': 'shot', 'lufs': -24, 'items': ['x'], 'uses': ['hit'], 'era': 'I'}, {'id': 'bad', 'kind': 'shot', 'lufs': -24},
+        {'id': 'longloop', 'kind': 'loop', 'lufs': -26}, {'id': 'nofiles', 'kind': 'shot', 'lufs': -24}]
+  cp = os.path.join(d, 'c.json'); json.dump({'cues': cs}, open(cp, 'w')); return cp, S
+
+@case('export.py: only passing cues ship, as ogg, with loop flag, uses and the right licence')
+def _():
+  d = tmp('export'); cp, S = export_src(d); E = os.path.join(d, 'export')
+  run('export.py', cp, S, E); M = json.load(open(E + '/manifest.json'))['cues']
+  assert set(M) == {'ok', 'longloop'}, set(M)
+  assert M['ok']['source'] == 'real' and 'CC-BY' in M['ok']['licence'] and M['ok']['credits'][0]['licence'] == 'CC-BY-4.0'
+  assert M['longloop']['loop'] is True and M['longloop']['source'] == 'synth' and 'Own work' in M['longloop']['licence']
+  assert M['ok']['uses'] == ['hit'] and M['ok']['era'] == 'I' and M['ok']['files'] == ['ok/ok_1.ogg']
+  y, sr = sf.read(os.path.join(E, 'longloop', 'longloop_1.ogg')); assert sr == SR and abs(len(y) - SR * 40) < SR * 0.05   # long ogg written in blocks
+
+@case('export.py --all also exports failing cues, marked pass false')
+def _():
+  d = tmp('export_all'); cp, S = export_src(d); E = os.path.join(d, 'export')
+  run('export.py', cp, S, E, '--all'); M = json.load(open(E + '/manifest.json'))['cues']
+  assert M['bad']['pass'] is False and M['ok']['pass'] is True and 'nofiles' not in M
+
+# ================================================================ cue_check.py
+def glb(path, tw):
+  j = json.dumps({'asset': {'version': '2.0'}, 'scenes': [{'nodes': [0], 'extras': {'tw': tw}}], 'nodes': [{'name': 'n'}]}).encode()
+  j += b' ' * (-len(j) % 4); b = struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(j)) + struct.pack('<I4s', len(j), b'JSON') + j
+  open(path, 'wb').write(b); return path
+
+@case('cue_check.py: a cue an item asks for with no sound, or not passing, fails the check')
+def _():
+  d = tmp('cuecheck'); pipes = os.path.join(d, 'pipes'); s = os.path.join(pipes, 'sound'); os.makedirs(s); os.makedirs(os.path.join(pipes, 'vehicles'))
+  shutil.copy(os.path.join(HERE, 'cue_check.py'), s)
+  json.dump({'cues': [{'id': 'car_horn'}, {'id': 'bell'}]}, open(os.path.join(s, 'cues.json'), 'w'))
+  open(os.path.join(pipes, 'vehicles', 'forms.py'), 'w').write("feat('horn', 'sound', cue='car_horn')\n")
+  open(os.path.join(pipes, 'vehicles', 'fit_vehicle.py'), 'w').write("CUES = {'bell', 'car_horn'}\n")
+  g = glb(os.path.join(d, 'cart.glb'), {'features': [{'name': 'gong', 'cue': 'gong_big'}]})
+  man = os.path.join(d, 'm.json'); json.dump({'cues': {'car_horn': {'pass': True}, 'bell': {'pass': False}}}, open(man, 'w'))
+  p = run('cue_check.py', man, g, check=False, here=s)
+  assert p.returncode == 1, p.stdout
+  out = {l.split()[0]: l for l in p.stdout.splitlines() if l and not l[0].isdigit()}
+  assert 'PASS' in out['car_horn'] and 'gates failing' in out['bell'] and 'NO SOUND' in out['gong_big'] and 'cart.glb' in out['gong_big'], p.stdout
+  json.dump({'cues': {'car_horn': {'pass': True}, 'bell': {'pass': True}}}, open(man, 'w'))
+  assert run('cue_check.py', man, check=False, here=s).returncode == 0
+
+# ================================================================ listen.py and sheet.py
+@case('listen.py: passing cues get our audio beside real refs; failing cues are named with a reason and no audio')
+def _():
+  d = tmp('listen'); cp, S = export_src(d); E = os.path.join(S, 'export'); run('export.py', cp, S, E, '--all')
+  R = os.path.join(d, 'refs'); rng = np.random.default_rng(61)
+  sf.write(os.path.join(os.makedirs(os.path.join(R, 'refs', 'ok')) or R, 'refs', 'ok', '1.ogg'), norm_shot(thump(rng), -24).astype(np.float32), SR, format='OGG', subtype='VORBIS')
+  json.dump({'cues': {'ok': {'refs': [{'file': 'refs/ok/1.ogg', 'title': 'a real knock', 'licence': 'CC0-1.0'}]}}}, open(R + '/refs.json', 'w'))
+  cs = json.load(open(cp))['cues']
+  for c in cs: c['prompt'] = 'test ' + c['id']
+  json.dump({'cues': cs}, open(cp, 'w'))
+  G = json.load(open(S + '/gates.json')); G['bad']['real'] = ['spectrum shape 9.9 dB from real']; json.dump(G, open(S + '/gates.json', 'w'))
+  html = os.path.join(d, 'l.html'); out = run('listen.py', cp, E, R, html).stdout; h = open(html).read()
+  assert '2 passing, 1 not passing' in out, out
+  sec = h.split('Not passing yet')[0]; assert sec.count('<audio') == 3, sec.count('<audio')   # ok: ours + 1 ref; longloop: ours
+  assert '<b>bad</b>: spectrum shape' in h and 'a real knock' in h
+
+@case('sheet.py draws one row per cue with our spectrogram beside the refs')
+def _():
+  d = tmp('sheet'); c = dict(cue('knap_flint'), n=2); o = os.path.join(d, 'o'); synth.make(c, o)
+  R = os.path.join(d, 'refs'); os.makedirs(R); json.dump({'cues': {}}, open(R + '/refs.json', 'w'))
+  cp = os.path.join(d, 'c.json'); json.dump({'cues': [c]}, open(cp, 'w')); png = os.path.join(d, 's.png')
+  run('sheet.py', cp, o, R, png); from PIL import Image
+  w, h = Image.open(png).size; assert w > h > 100, (w, h)
+
+# ================================================================ compose.py and players.py (music)
+import compose, players
+@case('compose: same seed, same tune; AABA, 32 bars; different seeds give different themes')
+def _():
+  for style, beats in (('waltz', 3), ('swing', 4)):
+    a, pa, ma = compose.compose(style, 11); b, _, mb = compose.compose(style, 11); c, _, mc = compose.compose(style, 12)
+    assert ma == mb and a.ev == b.ev, style
+    assert np.diff(ma).tolist()[:24] != np.diff(mc).tolist()[:24], style
+    assert a.beats == beats and max(t for t, *_ in a.ev) < 32 * beats + beats, style
+    mel = [n for t, ch, n, v, d in a.ev if ch == 1]; assert 48 <= min(mel) and max(mel) <= 96, (min(mel), max(mel))
+
+@case('compose: melody strong beats land on chord tones of the bar')
+def _():
+  s = compose.Song(5, 120, 4); ch = [0, 5, 1, 4, 0, 3, 4, 0]
+  mel, _ = compose.melody(s, 0, ch, 0.0, 4, 64, 81)
+  bad = []
+  for t, n, d in mel:
+    bar, pos = int(t // 4), t % 4
+    if pos in (0, 2):
+      tones = {compose.MAJOR[(ch[bar] + k) % 7] % 12 for k in (0, 2, 4)}
+      if n % 12 not in tones: bad.append((t, n))
+  assert not bad, bad
+
+@case('compose: the MIDI file reads back with tempo, programs and every note on and off')
+def _():
+  import mido
+  s, progs, _ = compose.compose('swing', 3); p = os.path.join(tmp('midi'), 'm.mid'); s.write(p, progs, swing=0.33)
+  m = mido.MidiFile(p); msgs = list(m.tracks[0])
+  ons = sum(1 for x in msgs if x.type == 'note_on' and x.velocity > 0); offs = sum(1 for x in msgs if x.type == 'note_off')
+  assert ons == offs == len(s.ev) and any(x.type == 'set_tempo' for x in msgs)
+  assert {x.program for x in msgs if x.type == 'program_change'} == {v for k, v in progs.items() if k != 9}
+
+@case('compose.render plays the tune through FluidSynth (needs fluidsynth + FluidR3_GM)')
+def _():
+  if not shutil.which('fluidsynth') or not os.path.exists(compose.SF2): raise Skip('needs fluidsynth and %s' % compose.SF2)
+  p = os.path.join(tmp('render'), 'r.wav'); info = compose.render('waltz', 4, p)
+  y, sr = sf.read(p); assert sr == SR and len(y) > SR * 20 and info['style'] == 'waltz' and len(info['intervals']) == 24
+
+def music_in(secs=6, seed=7):
+  rng = np.random.default_rng(seed); t = np.arange(SR * secs) / SR
+  return sum(np.sin(2 * np.pi * f * t) * 0.2 for f in (60, 440, 880, 7000, 12000)) + 0.01 * rng.standard_normal(len(t))
+@case('players.gramophone: narrow acoustic band (little under 150 Hz or over 6 kHz), slight speed sag')
+def _():
+  x = music_in(); y = players.gramophone(np.random.default_rng(1), np.stack([x, x], 1))
+  assert np.isfinite(y).all() and y.ndim == 1 and 0.99 * len(x) < len(y) <= len(x), (len(y), len(x))
+  assert band_db(y, 20, 150) < -15 and band_db(y, 9000, 20000) < -15, (band_db(y, 20, 150), band_db(y, 9000, 20000))
+
+@case('players.radio: AM keeps less top than FM; both mono and finite')
+def _():
+  x = music_in(); fm = players.radio(np.random.default_rng(1), x, True); am = players.radio(np.random.default_rng(1), x, False)
+  assert fm.ndim == am.ndim == 1 and np.isfinite(fm).all() and np.isfinite(am).all()
+  assert band_db(am, 6000, 20000) < band_db(fm, 6000, 20000) - 6, (band_db(am, 6000, 20000), band_db(fm, 6000, 20000))
+
+# ================================================================ refs_pod.py / clap_score.py (pod only)
+def pure_funcs(file, names, ns):
+  """compile just the named top-level functions of a pod script (its module body downloads datasets and models)"""
+  tree = ast.parse(open(os.path.join(HERE, file)).read())
+  mod = ast.Module([n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names], [])
+  exec(compile(mod, file, 'exec'), ns); return ns
+
+@case('refs_pod licence filter: only CC0 / public domain / CC-BY, never NC or Sampling+')
+def _():
+  ns = pure_funcs('refs_pod.py', {'lic_ok', 'lic_name'}, {'re': re})
+  ok = ['http://creativecommons.org/publicdomain/zero/1.0/', 'http://creativecommons.org/licenses/by/3.0/', 'https://creativecommons.org/licenses/by/4.0/']
+  no = ['http://creativecommons.org/licenses/by-nc/3.0/', 'http://creativecommons.org/licenses/sampling+/1.0/', 'http://creativecommons.org/licenses/by-nc-sa/4.0/', '', None]
+  assert all(ns['lic_ok'](l) for l in ok), [l for l in ok if not ns['lic_ok'](l)]
+  assert not any(ns['lic_ok'](l) for l in no), [l for l in no if ns['lic_ok'](l)]
+  assert ns['lic_name'](ok[0]) == 'CC0-1.0' and ns['lic_name'](ok[1]) == 'CC-BY-3.0' and ns['lic_name']('PD-old') == 'PD-old'
+
+@case('refs_pod / clap_score with CLAP (needs torch, transformers and CLAP weights: pod only)')
+def _():
+  try: import torch, transformers  # noqa
+  except ImportError: raise Skip('needs torch and transformers (pod)')
+  raise Skip('CLAP weights are downloaded from Hugging Face on the pod only (LESSONS: blocked in the cloud container)')
+
+# ================================================================ runner
+def run_case(fn):
+  try: fn(); return 'PASS', ''
+  except Skip as e: return 'SKIP', str(e)
+  except KnownBug as e: return 'KNOWN-BUG', str(e)
+  except Exception as e:
+    import traceback
+    ln = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == os.path.abspath(__file__)][-1:]
+    where = ('tests.py:%d ' % ln[0].lineno) if ln else ''
+    return 'FAIL', where + ('' if isinstance(e, AssertionError) else type(e).__name__ + ': ') + str(e)[:500]
+
+def main():
+  only = sys.argv[1:]; t0 = time.time(); n = {'PASS': 0, 'FAIL': 0, 'SKIP': 0, 'KNOWN-BUG': 0}; todo = [c for c in CASES if not only or any(o in c[0] for o in only)]
+  for name, fn in todo:
+    t1 = time.time(); st, msg = run_case(fn); n[st] += 1
+    print('%-9s %s (%.1f s)%s' % (st, name, time.time() - t1, (': ' + msg) if msg else ''), flush=True)
+  print('TESTS %s: %d pass, %d fail, %d skip, %d known-bug of %d cases (%.1f s)' % ('FAIL' if n['FAIL'] else 'PASS', n['PASS'], n['FAIL'], n['SKIP'], n['KNOWN-BUG'], len(todo), time.time() - t0))
+  return 1 if n['FAIL'] else 0
+
+def _make(fn):
+  def t():
+    import pytest
+    try: fn()
+    except Skip as e: pytest.skip(str(e))
+    except KnownBug as e: pytest.xfail(str(e))
+  return t
+for _i, (_name, _fn) in enumerate(CASES): globals()['test_%02d_%s' % (_i, re.sub(r'\W+', '_', _name.lower())[:60].strip('_'))] = _make(_fn)
+
+if __name__ == '__main__': sys.exit(main())

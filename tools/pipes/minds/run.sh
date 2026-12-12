@@ -27,7 +27,7 @@ for f in $OUT/designs/*.json; do
   python3 - $d $id $Q <<'PY'
 import sys, os, json, glob
 d, i, q = sys.argv[1:4]; sys.path.insert(0, q); sys.path.insert(0, os.path.dirname(q.rstrip('/')) + '/minds')
-import colour_gate as cg, patches as pt, use_gate as ug, albedo_gate as ag
+import colour_gate as cg, patches as pt, use_gate as ug, albedo_gate as ag, glb_audit as ga
 g = os.path.join(d, i + '.glb')
 sh = cg.sheen_check(g) if hasattr(cg, 'sheen_check') else None
 texs = glob.glob(os.path.join(d, 'tex', '*_d.png')); worst = max([pt.measure_file(t)[1] for t in texs] or [0.0])
@@ -37,9 +37,11 @@ v = {'physics': json.load(open(os.path.join(d, 'gate.json')))['verdict'],
      'photo': None, 'colour': None, 'top': None, 'paste': None}
 wj = os.path.join(d, 'world.json'); v['world'] = json.load(open(wj)).get('verdict') if os.path.exists(wj) else 'ERROR'
 v['albedo'], v['albedo_detail'] = ag.check(g)   # every texture as shipped (the patches gate sees only graded tex/*_d.png)
-r = ug.check(g, 'invention', v); v['use_gate'] = r['verdict'] if v['albedo'] == 'PASS' else 'FAIL'; v['use_gate_fails'] = r['fails'] + ([] if v['albedo'] == 'PASS' else ['albedo'])
+v['audit'], v['audit_detail'] = ga.audit(g)       # the shared sweep (qa/glb_audit.py): spec, metal, roughness, albedo, dark bakes
+r = ug.check(g, 'invention', v); ok = v['albedo'] == 'PASS' and v['audit'] == 'PASS'
+v['use_gate'] = r['verdict'] if ok else 'FAIL'; v['use_gate_fails'] = r['fails'] + [k for k in ('albedo', 'audit') if v[k] != 'PASS']
 json.dump(v, open(os.path.join(d, 'verdict.json'), 'w'), indent=1)
-print('VERDICT', i, json.dumps({k: v[k] for k in ('physics', 'sheen', 'patches', 'albedo', 'world', 'use_gate')}))
+print('VERDICT', i, json.dumps({k: v[k] for k in ('physics', 'sheen', 'patches', 'albedo', 'audit', 'world', 'use_gate')}))
 PY
   pass=$((pass+1))
 done

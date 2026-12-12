@@ -135,6 +135,18 @@ else:
 if KIND in ('item', 'container') and not (isinstance(extras, dict) and (extras.get('rooted') or float(extras.get('planted_m', 0) or 0) >= 0.3)):   # roots/posts hold those
   sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from settle import settle as _settle
   rep['rules']['settle'] = _settle(V, com, cap=float(os.environ.get('SETTLE_MAX', '0.02')) + (float(extras.get('bedded_m', 0) or 0) if isinstance(extras, dict) else 0))
+# stack (owner 12 Dec: stacked wood/rock showed gaps): every loose piece rests on the ground or another piece, carried,
+# not merged (qa/stack.py). Joined + decimated finals weld pieces together, so WR_STACK_SRC may name the pre-join glb.
+if KIND in ('item', 'container') and (os.environ.get('WR_STACK_SRC') or (isinstance(extras, dict) and extras.get('stack'))):   # loose piles only (tw.stack or a pre-join source): built things (furniture, bikes, buildings) have designed joints and overlaps
+  try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stack as _stack
+    src_ = os.environ.get('WR_STACK_SRC')
+    if src_ and os.path.exists(src_):
+      b4_ = set(sc.objects); bpy.ops.import_scene.gltf(filepath=plain(src_)); objs_ = [o for o in sc.objects if o not in b4_]
+    else: objs_ = list(sc.objects)
+    objs_ = [o for o in objs_ if o.type == 'MESH' and lod0(o) and len(o.data.vertices) >= 8]
+    rep['rules']['stack'] = _stack.check(objs_)
+  except Exception as e: rep['rules']['stack'] = {'verdict': 'ERROR', 'issues': [repr(e)[:120]]}
 # held aloft (highward thread 11 Dec): a thing that floats by a checked physical cause (tw.held_by: 'buoyancy' =
 # vacuum-cell or gas lift that its pipeline's physics gate proved carries it with margin) is not judged as resting on
 # the ground: rest/stable become NOTE. Anything else that floats still FAILS.

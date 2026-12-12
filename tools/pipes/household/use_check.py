@@ -67,6 +67,7 @@ if len(idx):
   H = lo_h[:-1] + up_h[:-1]
   margin = min(((b[0] - a[0]) * (com[1] - a[1]) - (b[1] - a[1]) * (com[0] - a[0])) / max(1e-9, math.hypot(b[0] - a[0], b[1] - a[1])) for a, b in zip(H, H[1:] + H[:1])) if len(H) >= 3 else -1
   rep['checks']['stable'] = {'com': [round(float(x), 3) for x in com], 'margin_m': round(float(margin), 3), 'pass': bool(margin >= meta.get('stable_margin_m', 0.015))}
+  if meta.get('rooted') or float(meta.get('planted_m', 0) or 0) >= 0.3: rep['checks']['stable'].update(planted_m=meta.get('planted_m'), why='driven into the ground (as qa/world_rules.py)'); rep['checks']['stable']['pass'] = True
   if meta.get('mount') == 'wall':   # hung on a wall (pictures, mirrors): flat against the wall plane, nothing behind it, hangs below its hook
     wy = float(meta.get('wall_plane_y', 0.0)); back = V[V[:, 1] > hi[1] - 0.004]
     rep['checks']['stable'] = {'mount': 'wall', 'behind_wall_m': round(float(hi[1] - wy), 4), 'back_span_m': [round(float(np.ptp(back[:, 0])), 3), round(float(np.ptp(back[:, 2])), 3)],
@@ -76,7 +77,11 @@ def level_area(zc, tol, pt=None, need_dims=None):
   s = 0.02; xs = np.arange(lo[0], hi[0], s); ys = np.arange(lo[1], hi[1], s); ok = np.zeros((len(xs), len(ys)), bool)
   for i, x in enumerate(xs):
     for j, y in enumerate(ys):
-      h = AB.ray_cast(Vector((x, y, hi[2] + 0.05)), Vector((0, 0, -1)), 5.0)
+      z0 = hi[2] + 0.05
+      for _ in range(6):   # look through anything overhead (a bed's canopy, a shelf above a worktop) down to the level near zc
+        h = AB.ray_cast(Vector((x, y, z0)), Vector((0, 0, -1)), 5.0)
+        if h[0] is None or h[0].z <= zc + tol: break
+        z0 = h[0].z - 0.002
       if h[0] is not None and abs(h[0].z - zc) < tol and h[1].z > math.cos(math.radians(8)): ok[i, j] = True
   area = float(ok.sum() * s * s); out = {'area_m2': round(area, 3)}
   if need_dims:
@@ -136,7 +141,7 @@ for u in meta.get('uses', []):
         elif u.get('open_back') and hs[0] is None and (hd[0] is None or hd[0].y > up.y + abs(up.y - lo[1]) + 0.08): inside += 1   # corner shower: the room wall is the back, so a free ray is a view inside   # the ray must get INTO the cavity, not stop at a front face
     tgt.matrix_world = base
     r = {'open_deg': a1, 'collisions': hits[:6], 'inside_visible': round(inside / max(1, total), 2)}
-    r['pass'] = bool(not hits and inside / max(1, total) >= 0.6); rep['checks'][key] = r
+    r['pass'] = bool(not hits and (t.get('no_inside') or inside / max(1, total) >= 0.6)); rep['checks'][key] = r   # no_inside: a moving part with nothing behind it (bed backrest, vise chop) is checked for its sweep only
   elif kind == 'switch':
     # follow the chain: switch point -> (knob node ->) light node with an emitter, or straight to an emitter mesh
     lt = next((o for o in objs if o.name == u.get('target')), None); em = None; hops = 0
@@ -164,6 +169,7 @@ for c in cn:
   gap = float(np.median(gaps)) if gaps else 0.5
   if tw(c).get('support') == 'wire' and gaps: gap = float(min(gaps))   # on a wire rack (dishwasher, oven shelf): it touches the wires at points, the rays between them fall through
   if abs(zmin - lo[2]) < 0.004: gap = 0.003   # stands on the same floor/counter as the item itself
+  if float(tw(root).get('bedded_m', 0) or 0) > 0 and abs(zmin) < 0.004: gap = 0.003   # a bedded item (hearth ring, posts) sits below ground level: contents laid on the ground beside it rest on the ground
   # sunk: points of the content's own mesh deep inside a host part (ray up from inside hits host back-faces)
   r = {'rest_gap_m': round(gap - 0.003, 4), 'pass': bool(-0.004 <= gap - 0.003 <= 0.006)}
   if tw(c).get('drapes'):   # duvets, throws over a mattress: the lowest point over the host touches it, and nothing is inside the host
@@ -182,5 +188,26 @@ for c in cn:
     ds = [(OB.find_nearest(Vector(q))[0] - Vector(q)).length if OB.find_nearest(Vector(q))[0] else 1.0 for q in P[:: max(1, len(P) // 400)]]
     r = {'hold_gap_m': round(float(min(ds)), 4), 'pass': bool(min(ds) <= 0.012)}
   rep['checks']['content_' + tw(c)['id']] = r
+  # states (food 'eaten', drink/ingredient 'used' morph): the end state shrinks to a remnant, stays on its support and,
+  # for a liquid or fill, stays inside the full state's footprint (a draining mug never pokes through its cup)
+  mk = tw(c).get('morph')
+  if mk or tw(c).get('kind') in ('food', 'drink', 'ingredient'):
+    sm = [o for o in ms if o.data.shape_keys and mk in o.data.shape_keys.key_blocks] if mk else []
+    st = {'morph': mk, 'meshes': len(sm)}
+    if not sm: st.update(pass_=False, why='no eaten/used state (morph target) on its meshes')
+    else:
+      bad = []
+      for o in sm:
+        kb = o.data.shape_keys.key_blocks; mw = o.matrix_world
+        F = np.array([(mw @ v.co)[:] for v in kb[0].data]); E = np.array([(mw @ v.co)[:] for v in kb[mk].data])
+        Fl = np.array([v.co[:] for v in kb[0].data]); El = np.array([v.co[:] for v in kb[mk].data])   # size in the part's own axes (a turned apple's world box stays wide)
+        vf = float(np.prod(np.maximum(np.ptp(Fl, 0), 1e-4))); ve = float(np.prod(np.maximum(np.ptp(El, 0), 1e-4)))
+        if ve > 0.25 * vf: bad.append('%s end state keeps %.0f%%' % (o.name, 100 * ve / vf))
+        if E[:, 2].min() < F[:, 2].min() - 0.001: bad.append('%s end state drops below its support' % o.name)
+        if mk == 'used':
+          cxy = (F[:, :2].min(0) + F[:, :2].max(0)) / 2
+          if (np.abs(E[:, :2] - cxy) > np.abs(F[:, :2] - cxy).max(0) + 0.0005).any(): bad.append('%s level leaves its vessel' % o.name)
+      st.update(pass_=not bad, issues=bad[:4])
+    st['pass'] = st.pop('pass_'); rep['checks']['state_' + tw(c)['id']] = st
 rep['verdict'] = 'PASS' if all(c.get('pass', True) for c in rep['checks'].values()) else 'FIX'
 json.dump(rep, open(OUT, 'w'), indent=1); print('USE_CHECK', rep['verdict'], json.dumps(rep['checks'])[:600])

@@ -1015,7 +1015,7 @@ def launch_console():
   # poll, vehicle telemetry), and a key panel: lit GO / HOLD / comms keys, power key, and the ABORT key under a
   # flip-up red guard. Comes with the keyboard, a trackball, the comms headset and the countdown procedures binder.
   global KIND; parts = []
-  steel = mat_once('lcsteel', lambda: flat_mat('console grey powder coat paint', (0.30, 0.32, 0.34), rough=0.5, spec=0.4))
+  steel = mat_once('lcsteel', lambda: flat_mat('console grey powder coat paint', (0.19, 0.20, 0.215), rough=0.5, spec=0.4))
   top_m = mat_once('lctop', lambda: flat_mat('worktop dark laminate plastic', (0.06, 0.065, 0.07), rough=0.45, spec=0.4))
   body = plastic('peripheral black', (0.04, 0.04, 0.045), 0.5)
   Wd, zt = 1.8, 0.73

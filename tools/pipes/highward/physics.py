@@ -75,7 +75,7 @@ if form == 'skytram':
   if pay < pax * 80: issues.append('payload %.0f kg is less than %d people at 80 kg' % (pay, pax))
   gross = mass + pay; hull_m3 = gross * 1.1 / rho_a   # vacuum cells: lift = rho_air * V (shell mass is the hull's own item)
   # floor: the highest up-facing hit at mid-cabin below 1 m
-  fl = ray((0, 0.3, size[2] * 0.6), (0, 0, -1)); zf = fl[0].z if fl else None
+  fl = ray((0, 0.3, F.get('cabin_h', size[2] / 1.5) * 0.6), (0, 0, -1)); zf = fl[0].z if fl else None   # from inside the cabin, not the bbox (a tall hanger put the start above the roof)
   ch = gaps_up((0.0, 0.3, (zf or 0) + 0.05)) if zf is not None else None
   if ch is None or ch < 2.1: issues.append('clear height inside %.2f m < 2.10 m' % (ch or 0))
   # door opening: free passage through each side at mid-length, 0.9 m wide x 2.0 m tall

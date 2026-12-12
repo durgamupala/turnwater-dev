@@ -97,13 +97,13 @@ def _(d): pt(d, 'mast')['shape']['r'] = 0.015
 def _(d): pass
 @case('stone floating over the others', 'era1_tally_store', 'FAIL', 'do not touch')
 def _(d): pt(d, 'stone4')['at'][2] += 0.02
-@case('good line station passes', 'era6_line_station', 'PASS')
+@case('good line station passes', 'era5_line_station', 'PASS')
 def _(d): pass
-@case('key lifted off the anvil: open circuit', 'era6_line_station', 'FAIL', 'open circuit')
+@case('key lifted off the anvil: open circuit', 'era5_line_station', 'FAIL', 'open circuit')
 def _(d): pt(d, 'key_lever')['at'][2] += 0.004
-@case('line too long for the sounder', 'era6_line_station', 'FAIL', 'receiver needs')
+@case('line too long for the sounder', 'era5_line_station', 'FAIL', 'receiver needs')
 def _(d): pt(d, 'line')['length_m'] = 60000.0
-@case('earth plate not in the ground', 'era6_line_station', 'FAIL', 'earth return')
+@case('earth plate not in the ground', 'era5_line_station', 'FAIL', 'earth return')
 def _(d): pt(d, 'earth_plate')['at'][2] += 0.05
 @case('good heliograph passes', 'era4_heliograph', 'PASS')
 def _(d): pass

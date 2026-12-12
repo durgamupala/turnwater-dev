@@ -11,7 +11,10 @@ n = 0
 for o in sc.objects:
   h = o.get('tw_hinge')
   if not h: continue
-  h = json.loads(h); ax = mathutils.Vector(h['axis_gltf'])   # node-local axis in glTF frame; Blender importer converts back
+  h = json.loads(h)
+  if h.get('slide_gltf'):   # sliding leaf (highward PR 62): translate along slide instead of turning
+    sg = mathutils.Vector(h['slide_gltf']); o.location += mathutils.Vector((sg.x, -sg.z, sg.y)) * FR; n += 1; continue
+  ax = mathutils.Vector(h['axis_gltf'])   # node-local axis in glTF frame; Blender importer converts back
   axb = mathutils.Vector((ax.x, -ax.z, ax.y))
   o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = mathutils.Quaternion(axb, math.radians(h['open_deg'] * FR)) @ o.rotation_quaternion; n += 1
 print('OPENED', n)

@@ -124,6 +124,10 @@
     "ingredient": [
      "coffee beans",
      "ground coffee"
+    ],
+    "drink": [
+     "espresso",
+     "coffee"
     ]
    }
   },
@@ -583,6 +587,16 @@
     "tool": [
      "books",
      "jars"
+    ],
+    "ingredient": [
+     "rice",
+     "lentils",
+     "almonds",
+     "beans",
+     "oats",
+     "pasta",
+     "flour",
+     "sugar"
     ]
    }
   },
@@ -1614,6 +1628,11 @@
     "tool": [
      "bowl",
      "cup"
+    ],
+    "drink": [
+     "water",
+     "milk",
+     "broth"
     ]
    }
   },
@@ -1845,6 +1864,205 @@
     "part": [
      "coax",
      "cable"
+    ]
+   }
+  },
+  "kettle": {
+   "uses": [
+    "switch",
+    "pour",
+    "fill",
+    "open",
+    "hold"
+   ],
+   "contents_any": {
+    "ingredient": [
+     "water"
+    ]
+   }
+  },
+  "toaster": {
+   "uses": [
+    "cook",
+    "switch"
+   ],
+   "contents": {
+    "food": 1
+   }
+  },
+  "roast_spit": {
+   "uses": [
+    "cook",
+    "turn"
+   ],
+   "contents_any": {
+    "food": [
+     "meat",
+     "haunch",
+     "ribs"
+    ]
+   }
+  },
+  "smoking_rack": {
+   "uses": [
+    "hang",
+    "smoke"
+   ],
+   "contents_any": {
+    "food": [
+     "fish",
+     "meat"
+    ]
+   }
+  },
+  "fish_catch": {
+   "uses": [
+    "carry"
+   ],
+   "contents_any": {
+    "food": [
+     "fish"
+    ]
+   }
+  },
+  "honeycomb": {
+   "uses": [
+    "eat",
+    "carry"
+   ],
+   "contents_any": {
+    "food": [
+     "honey"
+    ]
+   }
+  },
+  "knapping_kit": {
+   "uses": [
+    "knap",
+    "hold"
+   ],
+   "contents_any": {
+    "tool": [
+     "core",
+     "hammerstone",
+     "flake",
+     "blade"
+    ]
+   }
+  },
+  "tally_stick": {
+   "uses": [
+    "count",
+    "hold"
+   ]
+  },
+  "altar": {
+   "uses": [
+    "place",
+    "pray"
+   ],
+   "contents_any": {
+    "ingredient": [
+     "barley",
+     "grain",
+     "offering"
+    ],
+    "drink": [
+     "milk",
+     "water"
+    ]
+   }
+  },
+  "grain_bin": {
+   "uses": [
+    "open",
+    "store",
+    "scoop"
+   ],
+   "contents_any": {
+    "ingredient": [
+     "barley",
+     "grain",
+     "wheat"
+    ],
+    "tool": [
+     "scoop"
+    ]
+   }
+  },
+  "cook_pot": {
+   "uses": [
+    "stir",
+    "eat"
+   ],
+   "contents_any": {
+    "food": [
+     "pottage",
+     "porridge",
+     "stew",
+     "soup"
+    ],
+    "tool": [
+     "spoon",
+     "ladle"
+    ]
+   }
+  },
+  "bread_board": {
+   "uses": [
+    "cut",
+    "place"
+   ],
+   "contents_any": {
+    "food": [
+     "loaf",
+     "bread"
+    ],
+    "tool": [
+     "knife"
+    ]
+   }
+  },
+  "workbench": {
+   "uses": [
+    "work"
+   ],
+   "contents_any": {
+    "tool": [
+     "mallet",
+     "chisel",
+     "plane",
+     "adze",
+     "wedge"
+    ]
+   }
+  },
+  "hospital_bed": {
+   "uses": [
+    "lie"
+   ],
+   "contents_any": {
+    "tool": [
+     "pillow",
+     "blanket"
+    ]
+   }
+  },
+  "beam_seating": {
+   "uses": [
+    "sit"
+   ]
+  },
+  "brazier": {
+   "uses": [
+    "switch",
+    "warm"
+   ],
+   "contents_any": {
+    "tool": [
+     "tongs",
+     "charcoal",
+     "poker"
     ]
    }
   }
