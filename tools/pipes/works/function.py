@@ -1354,7 +1354,35 @@ def motorway(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway}
+def sts_crane(m, spec):
+  """m: crane weight and its moment about the waterside rail (everything but trolley and spreader, boom down),
+  trolley+spreader mass, rail gauge, tip reach past the waterside rail and past the quay edge, crane weight's
+  landward lever, broadside area and its height, wheel track half-width, lift height, clear width between legs.
+  Tipping with 1.5 x the rated load at full outreach; wheel loads on the quay rails; hoist ropes' breaking load;
+  storm along the quay against the tie-downs; outreach, lift and the spreader's passage; moves an hour."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['sts_crane']; L = (spec['rated_t'] + spec['spreader_t']) * 1000 * g
+  OT = (K_['stab_load_factor'] * L + m['ts_kg'] * g) * m['tip_x']; R = m['crane_moment_kgm'] * g; sf = R / max(OT, 1e-6)
+  W = (m['crane_kg'] + m['ts_kg']) * g; Rw = (W * (m['gauge'] - m['cg_from_w']) + L * (m['gauge'] + m['tip_x'])) / m['gauge']
+  wheel = Rw / 2 / spec['wheels_per_corner']; mbl = spec['rope_falls'] * K_['rope_k'] * spec['rope_d_mm'] ** 2 * 1000
+  q = 0.5 * K_['rho_air'] * spec['storm_ms'] ** 2; Fw = q * K_['cf'] * m['side_area']; up = (Fw * m['side_h'] - W * m['track_b']) / (2 * m['track_b']) / 2
+  run = m['tip_x'] + m['gauge'] - 4.0; cyc = 2 * (run / spec['trolley_ms'] + K_['accel_s']) + 4 * (m['lift'] * 0.6 / spec['hoist_ms']) + 4 * 3.0; mph = 3600 / cyc
+  f = {'how': 'lifts containers between ship and quay', 'engine': 'physics.g0; rigid-body tipping about the rails, wheel loads, wire rope breaking load, broadside storm drag, cycle time',
+       'stability': round(sf, 2), 'wheel_kn': round(wheel / 1000), 'rope_sf': round(mbl / L, 2), 'storm_kn': round(Fw / 1000), 'tie_kn': round(max(up, 0.0) / 1000),
+       'outreach_past_edge_m': round(m['out_past_edge'], 1), 'lift_m': round(m['lift'], 1), 'clear_m': round(m['clear_w'], 2), 'moves_h': round(mph, 1)}
+  iss = []
+  if sf < 1.0: iss.append('the crane tips over the water with %.0f t at the tip: stability %.2f' % (K_['stab_load_factor'] * (spec['rated_t'] + spec['spreader_t']), sf))
+  if wheel > K_['wheel_kn'] * 1000: iss.append('the wheels crush the quay rail: %.0f kN each' % (wheel / 1000))
+  if mbl < K_['rope_sf'] * L: iss.append('the hoist ropes are too weak: %.1f x the load (needs %.0f)' % (mbl / L, K_['rope_sf']))
+  if up > spec['tie_down_kn'] * 1000: iss.append('a storm along the quay lifts the crane off its tie-downs: %.0f kN a corner' % (up / 1000))
+  need = K_['rows_out'] * 2.44 + 3.0
+  if m['out_past_edge'] < need: iss.append('the boom reaches %.1f m past the quay: a feeder needs %.1f m' % (m['out_past_edge'], need))
+  if m['lift'] < K_['lift_min']: iss.append('it lifts only %.1f m above the quay' % m['lift'])
+  if m['clear_w'] < 12.19 + 1.0: iss.append('a 40 ft container does not pass between the legs (%.1f m)' % m['clear_w'])
+  if mph < K_['moves_min']: iss.append('only %.0f moves an hour' % mph)
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway, 'sts_crane': sts_crane}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

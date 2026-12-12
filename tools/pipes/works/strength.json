@@ -745,5 +745,26 @@
   "recoverable": 4.0,
   "recoverable_note": "AASHTO Roadside Design Guide: fill slopes steeper than 1V:4H are not recoverable: they need a barrier",
   "aashto_note": "AASHTO 1993 flexible pavement design equation: log10 W18 = ZR S0 + 9.36 log10(SN+1) - 0.20 + log10(dPSI/2.7)/(0.40 + 1094/(SN+1)^5.19) + 2.32 log10 MR - 8.07"
+ },
+ "sts_crane": {
+  "stab_load_factor": 1.5,
+  "stab_note": "ESTIMATE (ISO 4304 / FEM 1.001 style): the crane must stand with 1.5 x its rated load plus spreader at full outreach",
+  "wheel_kn": 600.0,
+  "wheel_note": "ESTIMATE: allowable wheel load on a heavy quay crane rail ~500-700 kN",
+  "rope_k": 0.62,
+  "rope_note": "6x36 IWRC 1960 grade wire rope: minimum breaking load ~0.62 d^2 kN (d in mm)",
+  "rope_sf": 5.0,
+  "rope_sf_note": "FEM 1.001 / ISO 16625 hoist rope coefficient ~5 for container cranes",
+  "cf": 1.6,
+  "cf_note": "ESTIMATE: drag coefficient of slender box members broadside ~1.5-2.0 (EN 1991-1-4 rectangular sections)",
+  "rho_air": 1.225,
+  "accel_s": 4.0,
+  "accel_note": "ESTIMATE: each trolley run loses ~4 s accelerating and braking",
+  "lift_min": 24.0,
+  "lift_note": "feeder ships: lift above the quay ~24-28 m (holds plus 4-5 tiers on deck)",
+  "rows_out": 9,
+  "rows_note": "feeder ships ~9-11 rows across: outreach past the fender >= rows x 2.44 m + 3 m",
+  "moves_min": 20.0,
+  "moves_note": "a quay crane does ~20-30 moves an hour"
  }
 }

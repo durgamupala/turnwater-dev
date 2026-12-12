@@ -1337,6 +1337,70 @@
      "reverse_of": "umbilical_out"
     }
    ]
+  },
+  "sts_crane": {
+   "clips": [
+    {
+     "name": "trolley_out",
+     "ease": true,
+     "keys": {
+      "trolley": [
+       [
+        0,
+        0
+       ],
+       [
+        24.0,
+        48.0
+       ]
+      ]
+     }
+    },
+    {
+     "name": "trolley_back",
+     "reverse_of": "trolley_out"
+    },
+    {
+     "name": "lower",
+     "ease": true,
+     "keys": {
+      "spreader": [
+       [
+        0,
+        0
+       ],
+       [
+        6.0,
+        4.25
+       ]
+      ]
+     }
+    },
+    {
+     "name": "hoist",
+     "reverse_of": "lower"
+    },
+    {
+     "name": "boom_up",
+     "ease": true,
+     "keys": {
+      "boom": [
+       [
+        0,
+        0
+       ],
+       [
+        120.0,
+        -80
+       ]
+      ]
+     }
+    },
+    {
+     "name": "boom_down",
+     "reverse_of": "boom_up"
+    }
+   ]
   }
  }
 }

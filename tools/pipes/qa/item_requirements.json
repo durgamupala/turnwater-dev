@@ -2374,6 +2374,19 @@
    ],
    "note": "works: the operator points the dish at a craft and tracks it across the sky, stows it at the zenith for storms"
   },
+  "sts_crane": {
+   "uses": [
+    "lift",
+    "lower",
+    "climb",
+    "moor"
+   ],
+   "features": [
+    "controls",
+    "gantry_drive"
+   ],
+   "note": "works: the trolley runs out over the ship and the spreader lifts containers between ship and quay; the boom lifts clear for ships to berth"
+  },
   "motorway": {
    "uses": [
     "drive",

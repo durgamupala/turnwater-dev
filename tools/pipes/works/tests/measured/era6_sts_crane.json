@@ -1,0 +1,14 @@
+{
+ "crane_kg": 677230.0,
+ "ts_kg": 56184.0,
+ "crane_moment_kgm": 4861300.0,
+ "gauge": 16.0,
+ "tip_x": 28.5,
+ "cg_from_w": 7.1782,
+ "side_area": 239.75,
+ "side_h": 28.634,
+ "track_b": 9.2,
+ "out_past_edge": 27.0,
+ "lift": 24.5,
+ "clear_w": 14.8
+}

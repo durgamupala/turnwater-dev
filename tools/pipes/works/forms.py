@@ -2960,6 +2960,78 @@ def motorway():
   print('WORKS_MOTORWAY %d+%d lanes %.2f m, crossfall %.1f%%, pavement %.2f m' % (F['lanes'], F['lanes'], F['lane_w'], 100 * s, T))
 
 
+# era VI ship-to-shore container crane (original design, feeder size): four box legs on rail bogies along the quay,
+# two box girders on the leg tops running back over the land (backreach, machinery house) and on out over the water as
+# a boom hinged at its top chord so it lifts clear for ships to berth; an A-frame apex on the girders holds the boom by
+# forestays (ropes: they shorten as the boom lifts); the trolley runs between the girders and lowers the headblock and
+# spreader on four hoist ropes. Containers wait on the quay under the backreach.
+_mat('sts_paint', None, 'green_metal_rust', 4.0, metal=0.0, target=(0.2, 0.27, 0.34), contrast=0.3, rough=0.45)   # box members, built solid: RHO = plate share
+_mat('sts_dark', None, 'green_metal_rust', 4.0, metal=0.0, target=(0.05, 0.05, 0.05), contrast=0.3, rough=0.45)
+_mat('spreader_yellow', None, 'green_metal_rust', 4.0, metal=0.0, target=(0.45, 0.33, 0.02), contrast=0.3, rough=0.45)
+_mat('container_red', None, 'rusty_painted_metal', 2.0, metal=0.0, target=(0.2, 0.045, 0.03), contrast=0.4, rough=0.5)
+_mat('container_blue', None, 'rusty_painted_metal', 2.0, metal=0.0, target=(0.03, 0.07, 0.15), contrast=0.4, rough=0.5)
+_mat('sts_house', None, 'metal_plate', 3.0, metal=0.0, target=(0.45, 0.46, 0.45), contrast=0.25, rough=0.45)
+_mat('trolley_paint', None, 'green_metal_rust', 4.0, metal=0.0, target=(0.2, 0.27, 0.34), contrast=0.3, rough=0.45)   # trolley frame + machinery: hollow
+_mat('sts_ballast', None, 'rock_boulder_dry', 1.5, target=(0.25, 0.24, 0.22), contrast=0.4)   # concrete ballast in the landside sill
+_mat('hoist_rope', None, 'metal_plate', 8.0, metal=1.0, target=(0.15, 0.15, 0.15), contrast=0.3, rough=0.45)
+
+def sts_crane():
+  zq, G, xb, xo, yl = F['quay_z'], F['gauge'], F['backreach'], F['outreach'], F['leg_y']; zg0, gh = F['girder_z'], F['girder_h']; zg1 = zg0 + gh; xe = F['quay_edge']
+  # quay deck (underside subdivided for settle), harbour water off its edge, crane rails, bollards
+  fo = panel(V3(((-xb - 2.0 + xe) / 2, 0, zq / 2)), (xe + xb + 2.0, 2 * F['quay_half'], zq), 'pad_concrete', bevel=0.005)
+  bm_ = bmesh.new(); bm_.from_mesh(fo.data); bmesh.ops.subdivide_edges(bm_, edges=[e for e in bm_.edges if e.calc_length() > 1.0], cuts=8, use_grid_fill=True); bm_.to_mesh(fo.data); bm_.free()
+  panel(V3(((xe + 0.003 + G + xo + 1.0) / 2, 0, F['water_z'] - 0.01)), (G + xo + 1.0 - xe - 0.003, 2 * F['quay_half'], 0.02), 'harbour_sea', bevel=0.1)
+  for xr in (0.0, G): slab(V3((xr, -F['quay_half'] + 0.1, zq + 0.003 + 0.075)), V3((xr, F['quay_half'] - 0.1, zq + 0.003 + 0.075)), 0.15, 0.15, (0, 0, 1), 'crane_black')
+  for yb in (-F['quay_half'] + 2.0, F['quay_half'] - 2.0): lathe([(0.001, zq + 0.003), (0.25, zq + 0.003), (0.2, zq + 0.5), (0.3, zq + 0.6), (0.3, zq + 0.68), (0.001, zq + 0.68)], 'crane_black', seg=20, c=(xe - 0.6, yb))
+  # bogies with wheels on the rails, legs, portal ties along the rails
+  zr = zq + 0.003 + 0.15; rw = 0.4; zw = zr + 0.003 + rw; zbt = zw + rw + 0.003 + 0.8
+  for xr in (0.0, G):
+    for sy in (-1, 1):
+      for dy in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5): annulus((xr, sy * yl + dy, zw), 0.004, rw, 0.2, 'sts_dark', seg=24, axis='x')
+      panel(V3((xr, sy * yl, zw + rw + 0.003 + 0.4)), (1.0, 6.0, 0.8), 'sts_dark', bevel=0.03)
+      panel(V3((xr, sy * yl, (zbt + 0.003 + zg0 - 0.003) / 2)), (1.2, 1.2, zg0 - 0.003 - zbt - 0.003), 'sts_paint', bevel=0.02)
+  # landside sill with ballast blocks between the landside bogies (keeps the crane from tipping seaward)
+  slab(V3((0.0, -yl + 3.003, zbt - 0.775)), V3((0.0, yl - 3.003, zbt - 0.775)), 1.55, 3.0, (1, 0, 0), 'sts_ballast')
+  for sy in (-1, 1): slab(V3((0.6 + 0.003, sy * yl, F['tie_z'])), V3((G - 0.6 - 0.003, sy * yl, F['tie_z'])), 1.0, 0.8, (0, 1, 0), 'sts_paint')
+  # girders over the legs (backreach to the hinge), boom beyond the hinge, A-frame apex, machinery house
+  xh = G + 1.0
+  for sy in (-1, 1):
+    slab(V3((-xb, sy * yl, (zg0 + zg1) / 2)), V3((xh, sy * yl, (zg0 + zg1) / 2)), gh, 1.2, (0, 1, 0), 'sts_paint')
+    slab(V3((xh + 0.003, sy * yl, (zg0 + zg1) / 2)), V3((G + xo, sy * yl, (zg0 + zg1) / 2)), gh, 1.2, (0, 1, 0), 'sts_paint')
+    za = F['apex_z']; xa = F['apex_x']
+    slab(V3((2.0, sy * yl, zg1 + 0.003 + 0.3)), V3((xa - 0.4, sy * yl, za - 0.3)), 0.6, 0.6, (0, 1, 0), 'sts_paint')
+    slab(V3((G - 0.2, sy * yl, zg1 + 0.003 + 0.3)), V3((xa + 0.4, sy * yl, za - 0.3)), 0.6, 0.6, (0, 1, 0), 'sts_paint')
+  slab(V3((F['apex_x'], -yl - 0.6, F['apex_z'])), V3((F['apex_x'], yl + 0.6, F['apex_z'])), 1.0, 1.0, (0, 0, 1), 'sts_paint')   # apex cross beam
+  slab(V3((G + xo - 0.3, -yl + 0.603, (zg0 + zg1) / 2)), V3((G + xo - 0.3, yl - 0.603, (zg0 + zg1) / 2)), gh * 0.6, 0.6, (1, 0, 0), 'sts_paint')   # boom tip tie
+  panel(V3((-xb + 2.0, 0, zg1 + 0.003 + 1.75)), (4.0, 2 * yl + 1.2, 3.5), 'sts_house', bevel=0.02)   # machinery house (clad: hollow)
+  # forestays: apex to boom (ropes: they shorten as the boom lifts)
+  for sy in (-1, 1):
+    a_, b_ = V3((F['apex_x'] + 1.2, sy * yl, F['apex_z'] - 0.4)), V3((F['stay_x'], sy * yl, zg1 + 0.06)); slab(a_, b_, 0.07, 0.07, (0, 1, 0), 'hoist_rope')
+    link('stay_%s' % ('n' if sy > 0 else 's'), [cyl_r(a_ - (b_ - a_) * 0.02, b_ + (b_ - a_) * 0.02, 0.08)], (None, a_), ('boom', b_), 'rope')
+  # trolley between the girders, headblock and spreader on four hoist ropes
+  xt0, tw_ = F['trolley_x'], yl - 0.6 - 0.1; ztt = zg1 - 0.1
+  panel(V3((xt0, 0, (zg0 + ztt) / 2)), (5.0, 2 * tw_, ztt - zg0), 'trolley_paint', bevel=0.02)
+  zs0 = F['spreader_z']; panel(V3((xt0, 0, zs0 + 0.4)), (2.44, 12.2, 0.8), 'spreader_yellow', bevel=0.03)
+  panel(V3((xt0, 0, zs0 + 0.8 + 0.003 + 0.5)), (2.4, 3.0, 1.0), 'spreader_yellow', bevel=0.03)
+  ropes = []
+  for dx in (-0.8, 0.8):
+    for dy in (-1.0, 1.0):
+      a_, b_ = V3((xt0 + dx, dy, zg0 - 0.003)), V3((xt0 + dx, dy, zs0 + 1.803 + 0.003)); lathe([(0.001, b_.z), (0.016, b_.z), (0.016, a_.z), (0.001, a_.z)], 'hoist_rope', seg=8, c=(a_.x, a_.y)); ropes.append((a_, b_))
+  for k, (a_, b_) in enumerate(ropes): link('hoist_%d' % k, [cyl_r(a_ + V3((0, 0, 0.05)), b_ - V3((0, 0, 0.05)), 0.04)], ('trolley', a_), ('spreader', b_), 'rope')
+  # containers on the quay under the backreach
+  for k, (yc, mat) in enumerate(((0.0, 'container_red'), (0.0, 'container_blue'))):
+    panel(V3((F['stack_x'], yc, zq + 0.003 + 1.295 + k * (2.59 + 0.003))), (2.44, 12.19, 2.59), mat, bevel=0.01)
+  # movers: spreader (on its ropes, under the trolley), trolley, boom (lifts about its top-chord hinge)
+  mover('spreader', 'slide', (0, 0, -1), V3((xt0, 0, zs0)), [box_r((xt0 - 1.3, -6.2, zs0 - 0.01), (xt0 + 1.3, 6.2, zs0 + 1.81))], 'rig', reach_from='rig', path=[[0, 0, -F['lower_m']]], travel_m=F['lower_m'], parent='trolley')
+  mover('trolley', 'slide', (1, 0, 0), V3((xt0, 0, zg0)), [box_r((xt0 - 2.6, -tw_ - 0.05, zg0 - 0.01), (xt0 + 2.6, tw_ + 0.05, ztt + 0.01))], 'rig', reach_from='rig', path=[[F['trolley_travel'], 0, 0]], travel_m=F['trolley_travel'])
+  mover('boom', 'rotate', (0, 1, 0), V3((xh + 0.003, 0, zg1)), [box_r((xh + 0.002, -yl - 0.7, zg0 - 0.05), (G + xo + 0.5, yl + 0.7, zg1 + 0.05))], 'rig', reach_from='rig', range_deg=[-80, 0], journal_r=0.3)
+  # operator controls in the machinery house door, gantry drive at a leg
+  feat('controls', 'control', V3((-xb + 2.0 + 2.003, -yl, zg1 + 1.5)), reach_from='climb', tags=['controls'], does='drive the trolley, hoist and boom; the operator rides the trolley cab in service')
+  feat('gantry_drive', 'control', V3((0.6 + 0.003, -yl - 0.4, zq + 1.2)), reach_from='rig', tags=['gantry'], does='travel the whole crane along the quay rails to the next bay')
+  USE.append(('rig', 1.4, -yl - 0.6, zq + 0.003)); USE.append(('climb', -xb + 4.6, -yl, zg1 + 0.003)); USE.append(('moor', xe - 1.2, F['quay_half'] - 2.0, zq + 0.003))
+  print('WORKS_STS gauge %.0f m, outreach %.0f m, backreach %.0f m, girder underside %.1f m' % (G, xo, xb, zg0))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -3235,13 +3307,13 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway, 'sts_crane': sts_crane}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
   bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
-       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'road_asphalt': 2350, 'road_base': 2200, 'road_subbase': 2000, 'embank_soil': 1800, 'verge_grass': 1800, 'barrier_concrete': 2400, 'phone_orange': 800, 'runway_concrete': 2400, 'runway_rubber': 2400, 'shoulder_asphalt': 2300, 'runway_paint': 1500, 'light_yellow': 2700, 'edge_lens': 2500, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
+       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'sts_paint': 700, 'sts_house': 150, 'trolley_paint': 250, 'sts_ballast': 4000, 'sts_dark': 2500, 'spreader_yellow': 400, 'container_red': 260, 'container_blue': 260, 'hoist_rope': 5000, 'road_asphalt': 2350, 'road_base': 2200, 'road_subbase': 2000, 'embank_soil': 1800, 'verge_grass': 1800, 'barrier_concrete': 2400, 'phone_orange': 800, 'runway_concrete': 2400, 'runway_rubber': 2400, 'shoulder_asphalt': 2300, 'runway_paint': 1500, 'light_yellow': 2700, 'edge_lens': 2500, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
        'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_

@@ -684,6 +684,24 @@ try:
     yv_ = Ye_ + F['verge_w'] * ks; b1_, b2_ = zs_(yv_ + 0.3 * ks)[0], zs_(yv_ + 1.0 * ks)[0]
     m = {'t_asphalt': lay_[0], 't_base': lay_[1], 't_subbase': lay_[2], 'lane_w': F['lane_w'] * ks, 'shoulder': (F['carriage_out'] - F['median_half'] - F['inner_strip'] - F['lanes'] * F['lane_w'] - 0.2) * ks, 'crossfall': cf_,
          'barrier_h': zs_(0.0)[0] - zs_(Ym_ - 0.1 * ks)[0], 'rail_h': zs_(yr_)[0] - zv_, 'post_gap': F['post_gap'] * ks, 'batter': (0.7 * ks) / max(b1_ - b2_, 1e-6)}
+  if form == 'sts_crane':
+    # weighed crane parts (not quay, water, containers) about the waterside rail; trolley + spreader taken out of the
+    # rest pose (they run to the tip loaded); boom tip reach from the boom mover's own vertices; broadside area from rays
+    # along the quay through the crane above the containers
+    CR_ = ('sts_paint', 'sts_house', 'sts_dark', 'spreader_yellow', 'hoist_rope', 'trolley_paint', 'sts_ballast'); x0_ = (F['backreach'] + 2.0) * ks; xw_ = x0_ + F['gauge'] * ks
+    MS_ = [(P_(x['frac']), x['rho'] * x['v_m3'] * ks ** 3) for x in side['masses'] if x['mat'] in CR_]
+    mvn_ = {x['name']: x for x in side['movers']}; tk_ = mesh_kg_I(movers['trolley'][0], mvn_['trolley']['axis'], mvn_['trolley'])[0]
+    sk_ = mesh_kg_I(movers['spreader'][0], mvn_['spreader']['axis'], mvn_['spreader'])[0]; xt_ = P_(mvn_['trolley']['pivot']).x
+    ck_ = sum(kg_ for _, kg_ in MS_) - tk_ - sk_; cm_ = sum(kg_ * (xw_ - p_.x) for p_, kg_ in MS_) - (tk_ + sk_) * (xw_ - xt_)
+    bo_ = movers['boom'][0]; xmax_ = max((bo_.matrix_world @ v.co).x for v in bo_.data.vertices)
+    hits_ = []; st_ = 0.5 * ks; zlo_ = (F['quay_z'] + 6.0) * ks
+    for i_ in range(int(size[0] / st_)):
+      for j_ in range(int((size[2] - zlo_) / st_)):
+        o_ = V3(((i_ + 0.5) * st_, -1.0, zlo_ + (j_ + 0.5) * st_))
+        if ray_any(o_, V3((0, 1, 0)), size[1] + 2.0)[0] is not None: hits_.append(o_.z)
+    m = {'crane_kg': ck_, 'ts_kg': tk_ + sk_, 'crane_moment_kgm': cm_, 'gauge': F['gauge'] * ks, 'tip_x': xmax_ - 1.5 * ks - xw_, 'cg_from_w': cm_ / max(ck_, 1e-6),
+         'side_area': len(hits_) * st_ * st_, 'side_h': (sum(hits_) / len(hits_)) if hits_ else 0.0, 'track_b': (F['leg_y'] + 1.2) * ks,
+         'out_past_edge': xmax_ - x0_ - F['quay_edge'] * ks, 'lift': (F['girder_z'] - F['quay_z'] - 3.0) * ks, 'clear_w': (2 * F['leg_y'] - 1.2) * ks}
   if form == 'hand_drill':
     sm = next(x for x in side['movers'] if x['name'] == 'spindle'); pa = sm['palms']
     m = {'spindle_r': pa['r'] * ks, 'tip_r': sm['tip_r'] * ks, 'spindle_l': F['spindle_l'] * ks, 'socket_r': sm['socket']['r'] * ks, 'socket_edge_m': F['socket_edge_m'] * ks,

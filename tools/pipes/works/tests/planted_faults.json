@@ -916,5 +916,35 @@
   "post_gap",
   3.0,
   "pockets"
+ ],
+ [
+  "era6_sts_crane",
+  "crane_moment_kgm",
+  0.3,
+  "tips over the water"
+ ],
+ [
+  "era6_sts_crane",
+  "crane_kg",
+  3.0,
+  "crush the quay rail"
+ ],
+ [
+  "era6_sts_crane",
+  "out_past_edge",
+  0.3,
+  "past the quay"
+ ],
+ [
+  "era6_sts_crane",
+  "lift",
+  0.3,
+  "lifts only"
+ ],
+ [
+  "era6_sts_crane",
+  "clear_w",
+  0.3,
+  "does not pass between the legs"
  ]
 ]

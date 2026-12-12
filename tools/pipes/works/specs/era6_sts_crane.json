@@ -1,0 +1,82 @@
+{
+ "id": "era6_sts_crane",
+ "name": "ship-to-shore container crane on a quay",
+ "size": 58.0,
+ "tris": 60000,
+ "prompt": "a ship-to-shore container gantry crane on a concrete quay: grey-blue box legs on rail bogies, two long box girders with a boom out over the harbour water held by forestays from an A-frame apex, a trolley with a yellow spreader hanging on steel ropes, a machinery house on the back, two shipping containers (red, blue) stacked on the quay",
+ "avoid": [
+  "logo",
+  "text",
+  "brand",
+  "people",
+  "ship",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "ship to shore container crane | quay crane port",
+  "control_query": "port crane",
+  "control_scan": "overhead_crane",
+  "cam_elev": 10
+ },
+ "engine": {
+  "need": "carry",
+  "kind": "crane",
+  "name": "container crane",
+  "materials": {
+   "iron": {
+    "cells": 1,
+    "density": 7200
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "sts_crane",
+  "form": "sts_crane",
+  "bbox_m": [
+   61.0,
+   22.0,
+   45.5
+  ],
+  "quay_z": 2.5,
+  "gauge": 16.0,
+  "backreach": 12.0,
+  "outreach": 30.0,
+  "leg_y": 8.0,
+  "girder_z": 30.0,
+  "girder_h": 2.5,
+  "quay_edge": 19.0,
+  "quay_half": 11.0,
+  "water_z": 0.8,
+  "tie_z": 16.0,
+  "apex_x": 15.0,
+  "apex_z": 45.0,
+  "stay_x": 36.0,
+  "trolley_x": -6.0,
+  "trolley_travel": 48.0,
+  "spreader_z": 12.0,
+  "lower_m": 4.25,
+  "stack_x": -6.0,
+  "rated_t": 40.0,
+  "spreader_t": 11.0,
+  "rope_d_mm": 28,
+  "rope_falls": 8,
+  "wheels_per_corner": 6,
+  "trolley_ms": 2.5,
+  "hoist_ms": 1.0,
+  "storm_ms": 55.0,
+  "tie_down_kn": 2000.0,
+  "mass_kg": 5012000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "weather": [
+   "paint",
+   "grey=0.2",
+   "grime=0.4"
+  ]
+ }
+}
