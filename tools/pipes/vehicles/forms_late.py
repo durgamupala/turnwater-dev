@@ -1307,7 +1307,7 @@ def locomotive():
       mover('wheel_%s_%s' % (nm_, 'left' if sgn > 0 else 'right'), n0_, suspended=False)
   # frames, buffer beams, running plate with splashers
   zrp = F.get('running_plate_z', 1.24)
-  for sgn in (-1, 1): panel(V3((0, sgn * 0.6, (0.34 + zrp - 0.012) / 2)), (L_ - 0.9, 0.03, zrp - 0.012 - 0.34), black, bevel=0.1)
+  for sgn in (-1, 1): panel(V3((0, sgn * 0.6, (0.34 + zrp - 0.012) / 2)), (L_ - 0.96, 0.03, zrp - 0.012 - 0.34), black, bevel=0.1)
   for xe in (xn - 0.45 - 0.06, xb + 0.45 + 0.06):
     panel(V3((xe, 0, 1.03)), (0.12, 2.5, 0.4), red, bevel=0.1)                                             # buffer beams
     sd = 1 if xe > 0 else -1
@@ -1320,11 +1320,11 @@ def locomotive():
   panel(V3((0, 0, zrp - 0.006)), (L_ - 0.9, 2.56, 0.012), black, bevel=0.1)                                # running plate (2 cm over the tyres)
   # boiler, firebox, smokebox, chimney, dome, safety valves
   zb = F.get('boiler_z', 1.98); rb = 0.62; xsb, xfb = xn - 1.0, -0.45
-  sbar(V3((xfb, 0, zb)), V3((xsb, 0, zb)), rb, paint, sides=48)
+  sbar(V3((xfb, 0, zb)), V3((xsb + 0.02, 0, zb)), rb, paint, sides=48)   # runs 2 cm into the smokebox
   for x_ in (xfb + 0.6, xfb + 1.35, xfb + 2.1): sbar(V3((x_ - 0.02, 0, zb)), V3((x_ + 0.02, 0, zb)), rb + 0.012, brass, sides=48)   # boiler bands
   sbar(V3((xsb, 0, zb)), V3((xn - 0.62, 0, zb)), rb + 0.06, smoke, sides=48)                               # smokebox
-  panel(V3(((xsb + xn - 0.62) / 2, 0, (zrp + zb - 0.3) / 2)), (xn - 0.62 - xsb, 0.9, zb - 0.3 - zrp), smoke, bevel=0.1)   # saddle
-  zd_ = zb; dz_ = V3((xn - 0.62 + 0.003, 0, zd_))
+  panel(V3(((xsb + xn - 0.62) / 2, 0, (zrp + zb - 0.3) / 2)), (xn - 0.62 - xsb - 0.012, 0.9, zb - 0.3 - zrp), smoke, bevel=0.1)   # saddle, ends inside the smokebox's ends
+  zd_ = zb; dz_ = V3((xn - 0.62 + 0.005, 0, zd_))
   sd_ = sbar(dz_, dz_ + V3((0.05, 0, 0)), rb - 0.04, smoke, sides=40)
   hd_ = sbar(dz_ + V3((0.05, -0.0, 0.0)), dz_ + V3((0.11, 0, 0)), 0.03, steel, sides=8)                     # dart handle
   hs_ = [sbar(dz_ + V3((0.025, -(rb - 0.1), z_)), dz_ + V3((0.025, -(rb - 0.02), z_)), 0.018, black, sides=8) for z_ in (-0.25, 0.25)]   # hinge straps
@@ -1373,20 +1373,20 @@ def locomotive():
   panel(V3((xbp - 0.015, -0.21 - 0.03 - 0.003, fd0.z)), (0.03, 0.06, 0.4), black, bevel=0.2)               # door frame jamb on the hinge side
   panel(V3((xbp - 0.015, 0.21 + 0.003 + 0.025, fd0.z)), (0.03, 0.05, 0.4), black, bevel=0.2)               # latch side stop
   mover('fire_door', 0, kind='door', objs=[fd_, fh_], pivot=(xbp - 0.043, -0.21, fd0.z), axis=(0, 0, 1), open_deg=95.0)
-  feat('fire_door', 'openable', fd0 + V3((-0.05, 0.1, 0)), hinge=[0, 0, 1], node='fire_door', reach_from='footplate', does='swings open to fire the box')
-  rg = V3((xbp - 0.1, 0.25, zb + 0.25)); sbar(rg + V3((0.1, 0, 0)), rg, 0.025, steel, sides=8); sbar(rg, rg + V3((0, -0.35, -0.12)), 0.018, steel, sides=8)
-  feat('regulator', 'control', rg + V3((0, -0.3, -0.1)), reach_from='footplate', does='opens steam to the cylinders')
+  feat('fire_door', 'openable', fd0 + V3((-0.05, 0.1, 0)), hinge=[0, 0, 1], node='fire_door', reach_from='fireman', does='swings open to fire the box')
+  rg = V3((xbp - 0.1, 0.0, zb + 0.38))   # between the gauges, above the fire door's swing; sbar(rg + V3((0.1, 0, 0)), rg, 0.025, steel, sides=8); sbar(rg, rg + V3((0, -0.35, -0.12)), 0.018, steel, sides=8)
+  feat('regulator', 'control', rg + V3((0, -0.3, -0.1)), reach_from='driver', does='opens steam to the cylinders')
   for k, y_ in enumerate((-0.35, 0.35)):
     gp_ = V3((xbp - 0.03, y_, zb + 0.45)); sbar(gp_ + V3((0.03, 0, 0)), gp_, 0.08, brass, sides=24); sbar(gp_ + V3((-0.004, 0, 0)), gp_ + V3((-0.008, 0, 0)), 0.068, dial, sides=24)
-  feat('pressure_gauge', 'control', V3((xbp - 0.04, -0.35, zb + 0.45)), reach_from='footplate', does='boiler pressure')
+  feat('pressure_gauge', 'control', V3((xbp - 0.04, -0.35, zb + 0.45)), reach_from='driver', does='boiler pressure')
   for y_ in (-0.5, 0.5): sbar(V3((xbp - 0.04, y_, zrp + 1.05)), V3((xbp - 0.04, y_, zrp + 1.4)), 0.02, glass, sides=8)   # water gauge glasses
   rv0 = V3((xc0 + 0.6, -0.95, zrp + 0.05)); rv1 = rv0 + V3((0.15, 0, 0.85)); sbar(rv0, rv1, 0.02, steel, sides=8); sbar(rv1, rv1 + V3((0, 0, 0.08)), 0.03, wood, sides=10)
   panel(V3((rv0.x, -0.95, zrp + 0.06)), (0.2, 0.08, 0.05), black, bevel=0.2)                                # reverser quadrant foot
-  feat('reverser', 'control', rv1 + V3((0, 0, 0.05)), reach_from='footplate', does='forward / back gear and cut-off')
-  bk = V3((xc0 + 0.25, 0.95, zrp + 1.1)); sbar(bk + V3((0, 0, -0.5)), bk, 0.03, black, sides=10); sbar(bk, bk + V3((0, -0.12, 0.0)), 0.014, black, sides=8)
-  feat('hand_brake', 'control', bk + V3((0, -0.1, 0)), reach_from='footplate', tags=['brake'], does='screw brake: wind it on')
-  cd_ = V3((xc1 - 0.2, -0.6, zcr - 0.1)); sbar(cd_, cd_ + V3((0, 0, -0.5)), 0.006, black, sides=6)
-  feat('whistle_cord', 'control', cd_ + V3((0, 0, -0.5)), reach_from='footplate', does='pull for the whistle')
+  feat('reverser', 'control', rv1 + V3((0, 0, 0.05)), reach_from='driver', does='forward / back gear and cut-off')
+  bk = V3((xc0 + 0.25, -0.95, zrp + 1.1)); sbar(bk + V3((0, 0, -0.5)), bk, 0.03, black, sides=10); sbar(bk, bk + V3((0, 0.12, 0.0)), 0.014, black, sides=8)
+  feat('hand_brake', 'control', bk + V3((0, 0.1, 0)), reach_from='driver', tags=['brake'], does='screw brake: wind it on')
+  cd_ = V3((xbp - 0.15, -0.6, zcr - 0.1)); sbar(cd_, cd_ + V3((0, 0, -0.5)), 0.006, black, sides=6)
+  feat('whistle_cord', 'control', cd_ + V3((0, 0, -0.5)), reach_from='driver', does='pull for the whistle')
   # waist-high gates in the gateways, hinged on their aft post, swinging out
   for sgn in (-1, 1):
     nm_ = 'cab_gate_%s' % ('left' if sgn > 0 else 'right'); yg = sgn * (Wc / 2 - tw / 2)
@@ -1400,14 +1400,15 @@ def locomotive():
     for x_ in (xg0 - 0.04, xg1 + 0.04): sbar(V3((x_, sgn * (Wc / 2 + 0.04), zrp + 0.2)), V3((x_, sgn * (Wc / 2 + 0.04), zrp + 1.5)), 0.016, brass, sides=8)   # handrails
   # bunker behind the cab, open on top (coal) with a coal heap
   xk0 = xn - L_ + 0.45 + 0.12 + 0.003; bk_c = V3(((xk0 + xc0 - 0.003) / 2, 0, F.get('bunker_top_z', 2.55)))
-  open_vessel(bk_c, ((xc0 - 0.003 - xk0) / 2, 1.2, bk_c.z - zrp - 0.004), paint, wall=0.02)
-  feat('coal_bunker', 'holder', bk_c + V3((0, 0, -0.1)), r=0.35, depth=0.6, reach_from='footplate', does='coal, shovelled through the cab back')
-  hp_ = panel(bk_c + V3((0, 0, -0.75)), ((xc0 - xk0) - 0.1, 2.2, 0.35), coal, bevel=0.45)                  # coal heap in the bottom of the bunker
+  open_vessel(bk_c, (xc0 - 0.003 - xk0, 2.4, bk_c.z - zrp - 0.004), paint, wall=0.02)
+  feat('coal_bunker', 'holder', bk_c, r=0.8, depth=0.9, does='coal, shovelled through the cab back')
+  hp_ = panel(V3((bk_c.x, 0, zrp + 0.004 + 0.003 + 0.175)), ((xc0 - xk0) - 0.12, 2.2, 0.35), coal, bevel=0.45)                  # coal heap in the bottom of the bunker
   # lamps: oil lamps on irons at both ends
   for sd, xe in ((1, xn - 0.45 - 0.06), (-1, xb + 0.45 + 0.06)):
-    lp = V3((xe + sd * 0.12, 0.0, zrp + 0.2)); panel(lp, (0.14, 0.18, 0.22), black, bevel=0.2); panel(lp + V3((sd * 0.072, 0, 0)), (0.006, 0.12, 0.12), lens, bevel=0.3)
-    sbar(lp + V3((-sd * 0.07, 0, -0.08)), V3((xe + sd * 0.003, 0, zrp + 0.12)), 0.01, black, sides=6)
+    # on the buffer beam face, below the smokebox door's swing; a short iron from the beam
+    lp = V3((xe + sd * (0.06 + 0.015 + 0.07), 0.45, 1.05)); panel(lp, (0.14, 0.18, 0.22), black, bevel=0.2); panel(lp + V3((sd * 0.072, 0, 0)), (0.006, 0.12, 0.12), lens, bevel=0.3)
+    sbar(V3((xe + sd * 0.057, 0.45, 1.05)), lp + V3((-sd * 0.068, 0, 0)), 0.012, black, sides=6)
     feat('lamp_%s' % ('front' if sd > 0 else 'back'), 'light', lp + V3((sd * 0.078, 0, 0)), dir=V3((sd, 0, 0)), colour=[1.0, 0.85, 0.6], lumens=60, source='oil', tags=['light'])
-  USE.append(('footplate', xbp - 0.45, -0.5, zrp + 0.95)); USE.append(('footplate', xbp - 0.45, 0.5, zrp + 0.95))
+  USE.append(('driver', xbp - 0.45, -0.5, zrp + 0.95)); USE.append(('fireman', xbp - 0.45, 0.5, zrp + 0.95))
   USE.append(('board', (xg0 + xg1) / 2, Wc / 2 + 0.6, 0.02)); USE.append(('board', (xg0 + xg1) / 2, -Wc / 2 - 0.6, 0.02))
   USE.append(('couple', xn + 0.3, 0, 0.02)); USE.append(('couple', xb - 0.3, 0, 0.02)); USE.append(('water', xt1 - 0.35, 1.6, 0.02))

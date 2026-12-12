@@ -151,6 +151,7 @@ EXPECT = {
   'glider_seat_point_under_floor': 'sit seat has',
   'drop_side_hinged_on_deck': 'drop_side_left hits', 'drop_side_swings_in': 'drop_side_right hits', 'tailgate_off_its_posts': 'tailgate hits nothing to shut against',
   'coach_lock_blocked': 'wheel_front_left hits brake_hose_bracket', 'coach_door_swings_in': 'door_left hits', 'coach_boot_lid_lifted': 'rear_boot hits nothing to shut against',
+  'smokebox_door_swings_in': 'smokebox_door hits', 'fire_door_off_its_frame': 'fire_door hits nothing to shut against', 'cab_gate_swings_in': 'cab_gate_left hits',
 }
 
 
