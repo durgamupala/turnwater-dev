@@ -126,7 +126,7 @@
    "recipe": "claw_hammer",
    "name": "claw hammer",
    "era": "VI",
-   "photo_query": "claw hammer | carpenter's hammer | hammer and nails",
+   "photo_query": "claw hammer | carpenter's hammer | hammer and nails | oi:Hammer",
    "not": [
     "a sledgehammer",
     "a gavel",
@@ -158,7 +158,7 @@
    "recipe": "iron_hatchet",
    "name": "hand-forged iron hatchet",
    "era": "III",
-   "photo_query": "hand forged hatchet | hatchet with wooden handle | small axe",
+   "photo_query": "hand forged hatchet | hatchet with wooden handle | small axe | oi:Axe",
    "not": [
     "a chainsaw",
     "a drawing of an axe"
@@ -247,7 +247,7 @@
    "recipe": "mantel_clock",
    "name": "wooden mantel clock",
    "era": "IV",
-   "photo_query": "mantel clock | antique mantel clock | wooden mantel clock",
+   "photo_query": "mantel clock | antique mantel clock | wooden mantel clock | oi:Clock",
    "not": [
     "a wall clock",
     "a wristwatch",
@@ -277,7 +277,7 @@
    "recipe": "pinwheel_reckoner",
    "name": "pinwheel reckoner (desk calculating machine)",
    "era": "IV",
-   "photo_query": "pinwheel calculator | mechanical calculator | arithmometer",
+   "photo_query": "pinwheel calculator | mechanical calculator | arithmometer | oi:Calculator",
    "not": [
     "an electronic calculator",
     "a cash register"
@@ -339,7 +339,7 @@
    "recipe": "smartphone",
    "name": "smartphone with charger and case",
    "era": "VI",
-   "photo_query": "smartphone on table | mobile phone on desk | smartphone lying on a table",
+   "photo_query": "smartphone on table | mobile phone on desk | smartphone lying on a table | oi:Mobile phone",
    "not": [
     "a person holding a phone",
     "a screenshot",
@@ -376,7 +376,7 @@
    "recipe": "laptop",
    "name": "laptop computer",
    "era": "VI",
-   "photo_query": "open laptop on desk | laptop computer on table | notebook computer",
+   "photo_query": "open laptop on desk | laptop computer on table | notebook computer | oi:Laptop",
    "not": [
     "a person typing",
     "a screenshot",
@@ -476,7 +476,7 @@
    "recipe": "stone_adze",
    "name": "knee-hafted greenstone adze with whetstone",
    "era": "I",
-   "photo_query": "knee hafted stone adze | polished stone adze replica | neolithic adze hafted",
+   "photo_query": "knee hafted stone adze | polished stone adze replica | neolithic adze hafted | oi:Axe",
    "not": [
     "a metal adze",
     "a steel axe",
@@ -604,7 +604,7 @@
    "recipe": "bone_flute",
    "name": "bone flute, tuned to Veyra's five-step scale",
    "era": "I",
-   "photo_query": "bone flute replica | prehistoric bone flute finger holes | bird bone flute",
+   "photo_query": "bone flute replica | prehistoric bone flute finger holes | bird bone flute | oi:Flute",
    "not": [
     "a metal flute",
     "a plastic recorder",
@@ -636,7 +636,7 @@
    "recipe": "frame_drum",
    "name": "rawhide frame drum with painted head and beater",
    "era": "I",
-   "photo_query": "rawhide frame drum | hand drum rawhide back lacing | frame drum painted hide",
+   "photo_query": "rawhide frame drum | hand drum rawhide back lacing | frame drum painted hide | oi:Drum",
    "not": [
     "a snare drum",
     "a plastic drum",
@@ -699,7 +699,7 @@
    "recipe": "hunting_bow",
    "name": "self bow with arrows",
    "era": "II",
-   "photo_query": "wooden self bow and arrows | primitive longbow with arrows | traditional wooden bow arrows",
+   "photo_query": "wooden self bow and arrows | primitive longbow with arrows | traditional wooden bow arrows | oi:Bow and arrow",
    "not": [
     "a compound bow",
     "an archer",
@@ -821,7 +821,7 @@
    "recipe": "desk_telephone",
    "name": "rotary desk telephone",
    "era": "V",
-   "photo_query": "black rotary telephone | vintage rotary dial phone | old desk telephone",
+   "photo_query": "black rotary telephone | vintage rotary dial phone | old desk telephone | oi:Corded phone",
    "not": [
     "a mobile phone",
     "a payphone",
@@ -851,7 +851,7 @@
    "recipe": "light_bulb",
    "name": "clear 60 W lamp bulb in its carton",
    "era": "V",
-   "photo_query": "vintage light bulb box | old incandescent bulb in box | clear light bulb carton",
+   "photo_query": "vintage light bulb box | old incandescent bulb in box | clear light bulb carton | oi:Light bulb",
    "not": [
     "an LED bulb",
     "a drawing"
@@ -882,7 +882,7 @@
    "recipe": "camera",
    "name": "interchangeable-lens camera",
    "era": "VI",
-   "photo_query": "mirrorless camera with lens on table | digital camera with zoom lens | camera body and lens",
+   "photo_query": "mirrorless camera with lens on table | digital camera with zoom lens | camera body and lens | oi:Camera",
    "not": [
     "a person holding a camera",
     "a photo taken by a camera",
@@ -918,7 +918,7 @@
    "recipe": "bronze_knife",
    "name": "bronze knife",
    "era": "III",
-   "photo_query": "bronze age knife | bronze knife museum | ancient bronze dagger",
+   "photo_query": "bronze age knife | bronze knife museum | ancient bronze dagger | oi:Knife",
    "not_title": [
     "logo",
     "icon",
@@ -948,7 +948,7 @@
    "recipe": "bronze_hammer",
    "name": "cast bronze smith hammer with sheet blank and rivets",
    "era": "III",
-   "photo_query": "bronze age hammer | bronze hammer head socketed | ancient bronze hammer",
+   "photo_query": "bronze age hammer | bronze hammer head socketed | ancient bronze hammer | oi:Hammer",
    "not": [
     "a modern hammer",
     "a toy hammer"
@@ -977,7 +977,7 @@
    "recipe": "wood_chisel",
    "name": "wood chisel",
    "era": "IV",
-   "photo_query": "wood chisel | carpenter chisel | bevel edge chisel",
+   "photo_query": "wood chisel | carpenter chisel | bevel edge chisel | oi:Chisel",
    "not_title": [
     "logo",
     "icon",
@@ -1008,7 +1008,7 @@
    "recipe": "spanner",
    "name": "combination spanner",
    "era": "V",
-   "photo_query": "combination spanner | combination wrench | ring spanner",
+   "photo_query": "combination spanner | combination wrench | ring spanner | oi:Wrench",
    "not_title": [
     "logo",
     "icon",
@@ -1073,7 +1073,7 @@
    "recipe": "cordless_drill",
    "name": "cordless drill-driver with charger and bits",
    "era": "VI",
-   "photo_query": "cordless drill | cordless drill driver | battery drill",
+   "photo_query": "cordless drill | cordless drill driver | battery drill | oi:Drill (Tool)",
    "not": [
     "a hammer drill on a stand",
     "a dentist drill"
@@ -1195,7 +1195,7 @@
    "recipe": "flashlight",
    "name": "LED torch",
    "era": "VI",
-   "photo_query": "LED flashlight | aluminium torch flashlight | tactical flashlight",
+   "photo_query": "LED flashlight | aluminium torch flashlight | tactical flashlight | oi:Flashlight | oi:Torch",
    "not": [
     "a camera flash",
     "a drawing"
@@ -1227,7 +1227,7 @@
    "recipe": "pocket_watch",
    "name": "pocket watch",
    "era": "IV",
-   "photo_query": "antique pocket watch | open face pocket watch | pocket watch with chain",
+   "photo_query": "antique pocket watch | open face pocket watch | pocket watch with chain | oi:Watch",
    "not": [
     "a wrist watch",
     "a wall clock",
@@ -1292,7 +1292,7 @@
    "recipe": "screwdriver",
    "name": "flat screwdriver",
    "era": "V",
-   "photo_query": "flat head screwdriver | slotted screwdriver | screwdriver on workbench",
+   "photo_query": "flat head screwdriver | slotted screwdriver | screwdriver on workbench | oi:Screwdriver",
    "not": [
     "a set of bits",
     "a drawing",
@@ -1417,7 +1417,7 @@
    "recipe": "desktop_computer",
    "name": "all-in-one desktop computer with keyboard and mouse",
    "era": "VI",
-   "photo_query": "all in one desktop computer on desk | desktop computer keyboard mouse",
+   "photo_query": "all in one desktop computer on desk | desktop computer keyboard mouse | oi:Computer monitor",
    "not": [
     "a laptop",
     "a logo"
@@ -1540,7 +1540,7 @@
    "recipe": "light_switch",
    "name": "bakelite wall light switch",
    "era": "V",
-   "photo_query": "bakelite tumbler light switch | antique dolly light switch wall",
+   "photo_query": "bakelite tumbler light switch | antique dolly light switch wall | oi:Light switch",
    "not": [
     "a drawing",
     "a logo"
@@ -1569,7 +1569,7 @@
    "recipe": "corded_drill",
    "name": "corded electric drill",
    "era": "V",
-   "photo_query": "vintage electric drill pistol grip | old electric hand drill",
+   "photo_query": "vintage electric drill pistol grip | old electric hand drill | oi:Drill (Tool)",
    "not": [
     "a drawing",
     "a logo"
