@@ -350,6 +350,39 @@ class ScriptsParse(unittest.TestCase):
     with self.assertRaises(SyntaxError): ast.parse(body)
 
 
+
+class CrossingCarFaults(unittest.TestCase):
+  """craft_gates.py crossing car, on its built record (tests/data): iron, fit, bore, range, crew air, rollover"""
+  def _g(self, edit=None):
+    sys.path.insert(0, SPACE); import craft_gates as CG
+    sp = os.path.join(SPACE, 'specs', 'eraB_crossing_car.json'); S = json.load(open(sp))
+    A = json.load(open(os.path.join(SPACE, 'tests', 'data', 'eraB_crossing_car.assembly.json')))
+    if edit: edit(S, A)
+    return {k: v[0] for k, v in CG.crossing(S, A, sp).items()}
+  def test_clean(self): self.assertTrue(all(self._g().values()))
+  def test_steel_axle(self):
+    def e(S, A): A['fasteners'][0]['material'] = 'steel'
+    self.assertFalse(self._g(e)['no_iron'])
+  def test_untold_fastener_is_iron(self):
+    def e(S, A): A['fasteners'][0].pop('material')   # assembly.py makes an unnamed fastener iron
+    self.assertFalse(self._g(e)['no_iron'])
+  def test_too_tall(self):
+    def e(S, A):
+      for p in A['parts']:
+        if p['id'] == 'cabin': p['bbox_rel'][1][2] += 0.4
+    r = self._g(e); self.assertFalse(r['fits']); self.assertFalse(r['bore'])
+  def test_low_pressure(self):
+    def e(S, A): S['fit']['crossing']['design']['bottle_bar'] = 10
+    self.assertFalse(self._g(e)['range'])
+  def test_no_absorber(self):
+    def e(S, A): A['parts'] = [p for p in A['parts'] if p['id'] != 'lioh']
+    self.assertFalse(self._g(e)['crew_air'])
+  def test_top_heavy(self):
+    def e(S, A):
+      for p in A['parts']:
+        if p['id'] == 'cabin': p['mass_kg'] *= 30; p['bbox_rel'][0][2] += 1.5; p['bbox_rel'][1][2] += 1.5
+    self.assertFalse(self._g(e)['rollover'])
+
 if __name__ == '__main__':
   unittest.main()
 

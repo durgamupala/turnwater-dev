@@ -160,6 +160,39 @@ def door(S, A):
   return out
 
 
+def crossing(S, A, spec_p):
+  # the crossing car, re-checked from its BUILT parts: nothing iron-bearing anywhere (parts or fasteners: the door's
+  # 2 T field gradient tears iron out), it fits the gate's car envelope and clears the gate's BUILT bore, the air in its
+  # built bottles drives it far enough after climbing the ramp both ways, its built oxygen + absorber keep the crew a day,
+  # and it does not roll over with the crew aboard
+  cr = S['fit']['crossing']; ferro = set(cr['ferro']); D = cr['design']; out = {}
+  bad = [p['id'] for p in A['parts'] if p['material'] in ferro] + [f['joint'] for f in A['fasteners'] if f.get('material', 'iron') in ferro]
+  out['no_iron'] = (not bad, bad[:5] or 0, 'no iron-bearing part or fastener (a 2 T gradient pulls ~430 N per kg of iron)')
+  lo = [min(p['bbox_rel'][0][k] for p in A['parts']) for k in range(3)]; hi = [max(p['bbox_rel'][1][k] for p in A['parts']) for k in range(3)]
+  L, W, H = [hi[k] - lo[k] for k in range(3)]
+  G = json.load(open(os.path.join(os.path.dirname(os.path.abspath(spec_p)), cr['gate'] + '.json'))); car = G['fit']['door']['car']
+  fit = L <= car['car_len_m'] + 0.01 and W <= car['car_w_m'] + 0.01 and H <= car['car_h_m'] + 0.01
+  out['fits'] = (fit, [round(L, 2), round(W, 2), round(H, 2)], '<= the gate\'s car %.1f x %.1f x %.1f m' % (car['car_len_m'], car['car_w_m'], car['car_h_m']))
+  GP = {p['id']: p for p in G['fit']['assembly']['parts']}; ln = GP['liner']; a = ln['r'] - ln['wall']; cz = ln['p0'][2]
+  dk = GP['deck']; top = dk['c'][2] + dk['size'][2] / 2; far = max(math.hypot(W / 2, z - cz) for z in (top, top + H))
+  out['bore'] = (far <= a - 0.05, round(a - far, 3), 'built car corners >= 5 cm inside the gate\'s built bore')
+  P = {p['id']: p for p in A['parts']}; g = 9.81
+  m = A['mass_kg'] + D['crew'] * 90 + D.get('cargo_kg', 100)
+  Vin = sum(P[k]['volume_l'] for k in P if re.fullmatch(r'air\d+', k)) / 1000 * ((D['bottle_r_m'] - 0.012) / D['bottle_r_m']) ** 2
+  p = D['bottle_bar'] * 1e5; shaft = 0.25 * p * Vin * math.log(p / 1e5)
+  rng = (shaft - 2 * m * g * G['fit']['door']['deck_m']) / (D.get('rolling_coeff', 0.02) * m * g) / 1000
+  out['range'] = (rng >= 5.0, round(rng, 1), 'km >= 5 on its built air after the ramp both ways (a quarter of isothermal p V ln p/p0)')
+  o2 = sum(P[k]['volume_l'] for k in P if re.fullmatch(r'o2_\d+', k)) / 1000 * 0.9 * D['o2_bar'] * 1.43
+  lioh = min(D['lioh_kg'], P['lioh']['volume_l'] / 1000 * 450) if 'lioh' in P else 0.0
+  hrs = min(o2 / (D['crew'] * 0.84 / 24), lioh / 1.09 / (D['crew'] * 1.0 / 24))
+  out['crew_air'] = (hrs >= 24, round(hrs, 1), 'h >= 24 of oxygen and CO2 absorber for the crew (0.84 kg O2, 1.0 kg CO2 per person-day)')
+  seats = [q['id'] for q in S['fit']['assembly']['parts'] if re.fullmatch(r'seat\d*', q['id'])]
+  mm = measure(A, S['fit'].get('payload_kg', 0.0), seats)
+  out['rollover'] = (mm['tip_deg'] >= 30, mm['tip_deg'], '>= 30 deg static rollover with the crew aboard')
+  if 'rest_turn_deg' in A: out['upright'] = (A['rest_turn_deg'] <= 2.0, A['rest_turn_deg'], '<= 2 deg turned by the rest settle')
+  return out
+
+
 def run(spec_p, asm_p):
   S = json.load(open(spec_p)); A = json.load(open(asm_p)); typ = S['fit'].get('item_type'); res = {}
   def g(k, ok, val, want): res[k] = {'verdict': 'PASS' if ok else 'FAIL', 'value': val, 'want': want}
@@ -190,6 +223,8 @@ def run(spec_p, asm_p):
     if 'rest_turn_deg' in A: g('upright', A['rest_turn_deg'] <= 5.0, A['rest_turn_deg'], '<= 5 deg turned by the rest settle (stands as built)')
   if typ == 'dimension_door':
     for k, v in door(S, A).items(): g(k, *v)
+  if typ == 'crossing_car':
+    for k, v in crossing(S, A, spec_p).items(): g(k, *v)
   if typ == 'spacecraft_transfer':
     for k, v in transfer(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json')).items(): g(k, *v)
   ok = all(v['verdict'] == 'PASS' for k, v in res.items() if not k.startswith('_'))

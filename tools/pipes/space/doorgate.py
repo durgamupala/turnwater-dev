@@ -143,10 +143,10 @@ def spec(D):
     J(id=lid + '_weld', a=lid, b=pid, kind='weld', at=[D['car_w_m'] / 2 + 0.5, y, 3.2], axis=[0, 0, 1], d=0.03, material='steel')
   mats = {'winding': ['metal_plate', [0.30, 0.16, 0.08], 0.4, 0.0, 8000],     # resin-faced copper pack (amber varnish over copper)
           'copper': ['metal_plate', [0.72, 0.42, 0.28], 0.3, 1.0, 8960], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
-          'steel_deck': ['metal_plate', [0.32, 0.32, 0.31], 0.5, 1.0, 7850], 'alloy_deck': ['metal_plate', [0.5, 0.5, 0.5], 0.5, 1.0, 2700], 'concrete': ['rock_face', [0.42, 0.41, 0.38], 0.4, 0.0, 2400],
-          'liner': ['metal_plate', [0.55, 0.53, 0.48], 0.3, 0.0, 1800], 'insulator': ['rock_face', [0.55, 0.32, 0.22], 0.3, 0.0, 2400],
+          'steel_deck': ['metal_plate', [0.32, 0.32, 0.31], 0.5, 1.0, 7850], 'alloy_deck': ['metal_plate', [0.5, 0.5, 0.5], 0.5, 1.0, 2700], 'concrete': ['rock_face', [0.33, 0.32, 0.30], 0.4, 0.0, 2400],
+          'liner': ['metal_plate', [0.40, 0.39, 0.35], 0.3, 0.0, 1800], 'insulator': ['rock_face', [0.55, 0.32, 0.22], 0.3, 0.0, 2400],
           'lamp_amber': ['metal_plate', [0.75, 0.45, 0.08], 0.2, 0.0, 2500],
-          'house': ['rock_face', [0.42, 0.41, 0.38], 0.4, 0.0, 450]}   # a walled house is mostly air: mean density of walls + roof + floor
+          'house': ['rock_face', [0.33, 0.32, 0.30], 0.4, 0.0, 450]}   # a walled house is mostly air: mean density of walls + roof + floor
   # winding density: copper share of the pack (round bar in a square-ish pitch) x copper density
   fill = math.pi * rw ** 2 / ((2.2 * (rw + COVER)) * (2 * (rw + COVER))); mats['winding'][4] = round(8960 * fill + 1200 * (1 - fill))
   cu_kg = S['gate']['mass_kg']
