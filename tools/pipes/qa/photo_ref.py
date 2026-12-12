@@ -138,6 +138,14 @@ def _oi_index():
       x0, x1, y0, y1 = map(float, c[4:8]); a = (x1 - x0) * (y1 - y0)
       if not 0.08 <= a <= 0.75: continue   # big in the frame, with some of its room around it (full-frame boxes were close-up interiors)
       idx.setdefault(c[2], []).append((a, split, c[0], (x0, y0, x1, y1)))
+  # validation+test hold 1-4 usable boxes for most hand tools (hammer 1, wrench 4, drill 3, screwdriver 1): add the
+  # train split, pre-filtered by the same rules (whole, not group/depiction/inside, area 0.08-0.75), 40 largest per
+  # class, built once from oidv6-train-annotations-bbox.csv into oi_train_boxes.csv (1.4 MB, devices 12 Dec)
+  extra = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'oi_train_boxes.csv')
+  if os.path.exists(extra):
+    for line in open(extra).read().splitlines()[1:]:
+      c = line.split(',')
+      if len(c) == 7: idx.setdefault(c[0], []).append((float(c[2]), 'train', c[1], (float(c[3]), float(c[5]), float(c[4]), float(c[6]))))
   for v in idx.values(): v.sort(reverse=True)
   _OI['names'] = names; _OI['idx'] = idx; return _OI
 def _cached_text(url, nm):
