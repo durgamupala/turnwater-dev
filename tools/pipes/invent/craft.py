@@ -100,7 +100,11 @@ M = {'pine': wood_mat('pine', (1.0, 0.85, 0.64), 0.35), 'oak': wood_mat('oak', (
      'granite': wood_mat('granite', (0.8, 0.75, 0.66), 0.05, 'rock_boulder_dry', 0.9), 'granite_b': wood_mat('granite_b', (0.66, 0.64, 0.6), 0.05, 'rock_boulder_dry', 0.9), 'granite_c': wood_mat('granite_c', (0.74, 0.66, 0.54), 0.05, 'rock_boulder_dry', 0.9), 'granite_core': wood_mat('granite_core', (0.36, 0.34, 0.31), 0.05, 'rock_boulder_dry', 0.9), 'rock_salt': salt_mat()}
 parts = []
 def finish(o, mat):
-  o.data.materials.append(M[mat] if mat in M else M['oak']); parts.append(o); return o
+  o.data.materials.append(M[mat] if mat in M else M['oak']); parts.append(o)
+  if os.environ.get('CRAFT_PARTS_GLB'):   # debug: name each part by the forms line that made it (find flush faces etc. per part)
+    import inspect; fr = [f_ for f_ in inspect.stack()[1:] if f_.filename.endswith('forms.py') or f_.filename == '<string>'][:3]
+    if fr: o.name = 'L' + '-'.join(str(f_.lineno) for f_ in fr) + '_' + (mat if isinstance(mat, str) else getattr(mat, 'name', 'm'))
+  return o
 
 def jitter(o, amt, along=None):
   """hand-made: no straight bar, no true circle: bend and bulge along the part, roughen facets"""
@@ -581,7 +585,7 @@ else:
 # opening panels (vehicles/forms.py mover kind 'door': doors, tailgate, bonnet) are baked with everything else into the
 # one atlas, but every face remembers its panel (face attribute tw_mv) and is split back out into its own node after
 # the bake, so the panel can swing in the game (owner via coordinator 11 Dec 22:19)
-DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_['kind'] == 'door']
+DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_.get('kind') == 'door']
 _dmap = {id(o): k + 1 for k, m_ in enumerate(DOORS) for o in m_['objs']}
 for o in parts:
   if o.type == 'MESH':
@@ -603,6 +607,10 @@ parts[:] = [o for o in parts if o not in CLEAR]
 # own scan materials and UVs: an atlas bake loses the alpha cut-out, so leaves would bake as opaque cards
 KEEP = [o for o in parts if o.data.materials and all(m_ is not None and m_.get('tw_keep') for m_ in o.data.materials)]
 parts[:] = [o for o in parts if o not in KEEP]
+if os.environ.get('CRAFT_PARTS_GLB'):   # debug: every part as its own object, then stop
+  bpy.ops.object.select_all(action='DESELECT')
+  for o in parts: o.select_set(True)
+  bpy.ops.export_scene.gltf(filepath=os.environ['CRAFT_PARTS_GLB'], use_selection=True, export_apply=True); print('CRAFT_PARTS', len(parts)); sys.exit(0)
 # one mesh, one UV atlas, baked: albedo (diffuse colour), tangent normal, roughness
 bpy.ops.object.select_all(action='DESELECT')
 for o in parts: o.select_set(True)

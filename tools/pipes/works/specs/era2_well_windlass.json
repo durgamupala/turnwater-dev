@@ -26,13 +26,13 @@
   "bbox_m": [
    1.6,
    2.8,
-   1.6
+   1.73
   ],
   "wall_ro": 0.78,
   "wall_ri": 0.48,
   "wall_h": 0.72,
   "courses": 4,
-  "axle_z": 1.25,
+  "axle_z": 1.4,
   "drum_r": 0.1,
   "crank_r": 0.34,
   "rope_turns": 12,

@@ -451,3 +451,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: 10 deg / 5-step sweeps passed the loom's cloth beam and the forge bellows; 2 cm steps found a lever tip left in the fixed body and a bellows range that pressed the top board 3 deg into the bottom one.
 - Fix: fit_works.py steps so the outermost point moves <= SWEEP_STEP_M (2 cm, thinner than a cog, stave or rail) per step, capped at 2000 per turn; slides every 2 cm. Ranges end where the part physically stops (shut = 0).
 - Also: a trailing comment inside a multi-line call swallowed `journal_r=0.02` (third time): never put a comment before a continuation argument.
+
+## Flush faces of touching parts z-fight: find them per part (works, 12 Dec 05:30)
+- Problem: the shared world_rules `surfaces` check (qa/coincident.py) failed 7 of 16 works items: posts through a beam with the same outer faces, lapped boards on one plane, two roof pitches ending on the same gable plane, a bowl's solidified floor on the shelf top, overlapping foundation stones' bottoms at z 0, a cylinder cover flush with its barrel.
+- Fix: offset by >= 2 mm (the check buckets planes to 1 mm): stop posts under the beam they carry, alternate lapped boards 4 mm, make a tread 4 mm proud, tenoned rails 1 cm inside the post faces, skip edging stones where a footing stands. open_vessel's SOLIDIFY grows outward, so lift it by the wall to rest on a surface.
+- Tool: `CRAFT_PARTS_GLB=out.glb` makes invent/craft.py export every part as its own object named by the forms lines that built it (`L947-1226_field_c`), then stop; run qa/coincident.py on that to see which two calls clash.
+- Also: a self-check that greps a file for `<<'PY'` counts its own grep line when it lives in that file (works1 died at once on p41): filter the check's own line out.

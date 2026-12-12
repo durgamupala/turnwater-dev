@@ -10,7 +10,7 @@
 # GitHub token into /workspace/veyra (sparse: engines + data only).
 P=$(cd "$(dirname "$0")" && pwd)
 for f in $P/*.py; do python3 -m py_compile $f || exit 1; done
-for f in $P/*.sh $(dirname $P)/invent/run.sh; do [ "$(grep -c "<<'PY'" $f)" = "$(grep -c '^PY$' $f)" ] || { echo "HEREDOC MISMATCH $f"; exit 1; }; done
+for f in $P/*.sh $(dirname $P)/invent/run.sh; do [ "$(grep -v HEREDOC $f | grep -c "<<'PY'")" = "$(grep -c '^PY$' $f)" ] || { echo "HEREDOC MISMATCH $f"; exit 1; }; done
 if [ -z "$VEYRA" ]; then
   export VEYRA=/workspace/veyra/tools/veyra
   if [ ! -f $VEYRA/engines/structures.py ]; then
