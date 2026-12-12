@@ -25,3 +25,4 @@ hh23: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh23 icebox,hip_
 # 12 Dec 22:00: hh10b ran old code (Openverse waits) and hit the 1 h job timeout in the photo stage: rerun split, Open Images refs
 hh10c: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh10c cupboard,filing_cabinet,meeting_table,straw_bed,water_jar
 hh10d: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh10d fireplace,range_hearth,shop_counter,loom
+hh11c: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh11c armchair,chest_of_drawers,cradle

@@ -916,7 +916,7 @@
    "recipe": "cradle",
    "name": "wooden rocking cradle",
    "era": "II",
-   "photo_query": "wooden rocking cradle | antique baby cradle | oi:Infant bed | oil:Cradle",
+   "photo_query": "wooden rocking cradle | antique baby cradle | oil:Cradle",
    "not": [
     "a cartoon",
     "a toy"

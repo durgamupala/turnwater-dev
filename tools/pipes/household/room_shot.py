@@ -120,6 +120,7 @@ for o in obs:   # running water shows only when switched on (glTF drops hide_ren
   if o.type == 'MESH' and '_stream' in o.name and US != 'on': o.hide_render = True
 bpy.context.view_layer.update()
 front = meta.get('front')   # [x, y] direction the item's front faces (fridge: [0,-1]); camera stands on that side
+_fill_place = PLACE   # framing follows the listed place: a floor item turned to face out from the wall is still photographed with floor margins (hh11b: armchair cropped at 0.72 while its control got 0.55)
 if PLACE == 'floor' and front: PLACE = 'wall'
 
 # ---- the room. Item at the origin, its front toward -y. Back wall behind it, window in the left wall.
@@ -204,7 +205,7 @@ if ROOM == 'hut':   # era I: an ember glow low in the room's middle-left (the he
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = float(os.environ.get('LENS', '50'))
 c = Vector((0, 0, table_top + dims.z / 2)); az = math.radians(float(os.environ.get('VIEW_AZ', '32')))
 size = max(dims.x, dims.z, dims.y * 0.8); fov = 2 * math.atan(18 / cam.data.lens)
-dist = max(float(os.environ.get('MIN_DIST', '0')) or (0.3 if size < 0.4 else 0.6), size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', '0.42' if PLACE == 'table' else '0.72' if PLACE == 'wall' else '0.55')))   # tall things against a wall are photographed filling the frame
+dist = max(float(os.environ.get('MIN_DIST', '0')) or (0.3 if size < 0.4 else 0.6), size / (2 * math.tan(fov / 2)) / float(os.environ.get('FILL', '0.42' if _fill_place == 'table' else '0.72' if _fill_place == 'wall' else '0.55')))   # tall things against a wall are photographed filling the frame
 camh = float(os.environ.get('CAM_H', '0')) or min(1.55, max(table_top + dims.z * 1.25, c.z + dist * 0.45))
 if ROOM == 'hut' and 'CAM_H' not in os.environ: camh = min(camh, 1.1)
 if os.environ.get('ELEV'): camh = c.z + dist * math.sin(math.radians(float(os.environ['ELEV'])))   # small flat things (tools, phones) are photographed from above (LESSONS)
@@ -213,7 +214,7 @@ cam.location = Vector((math.sin(az) * flat, -math.cos(az) * flat, camh))
 _d0 = (c - cam.location).length
 cam.location.y = max(cam.location.y, -RW + 0.3); cam.location.x = min(max(cam.location.x, left + 0.3), 2.4)
 cam.location.z = min(cam.location.z, H_room - 0.12)   # never above the ceiling (ELEV on a 3 m ard put the hut camera at 4.2 m: frame = roof, spear frame black)
-_d = (c - cam.location).length; _fill = float(os.environ.get('FILL', '0.42' if PLACE == 'table' else '0.72' if PLACE == 'wall' else '0.55'))
+_d = (c - cam.location).length; _fill = float(os.environ.get('FILL', '0.42' if _fill_place == 'table' else '0.72' if _fill_place == 'wall' else '0.55'))
 _lens_fit = 36 * min(_fill, 0.7) * _d / max(size, 1e-3)   # the room walls held the camera closer than the framing wanted: widen the lens instead
 if _d < _d0 * 0.98 and _lens_fit < cam.data.lens and 'LENS' not in os.environ: cam.data.lens = max(18.0, _lens_fit); print('ROOM_SHOT lens widened to %.0f mm (camera held %.2f m from the subject by the room)' % (cam.data.lens, _d))
 cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()

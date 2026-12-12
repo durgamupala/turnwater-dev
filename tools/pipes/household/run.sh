@@ -93,7 +93,12 @@ for d in $R/controls/*/; do m=$(basename $d); [ -f $d/$m.gltf ] || continue
   PS_DROP_VCOL=1 $BL -b -P $Q/prop_shot.py -- $d/$m.gltf $TEX $SKY $R/final/shots/control_${m}_studio.png late_afternoon 640 studio > /dev/null 2>&1 || true
   PS_DROP_VCOL=1 UPMASK=1 $BL -b -P $Q/prop_shot.py -- $d/$m.gltf $TEX $SKY $R/final/shots/control_${m}_field.png late_afternoon 640 > /dev/null 2>&1 || true
   rp=$(python3 -c "import json;run={l.split()[0] for l in open('$R/items.txt') if l.strip()};print(next(('%s %s' % (i.get('room','modern'), i.get('place','floor')) for i in json.load(open('$P/household.json'))['items'] if i.get('control')=='$m' and i['id'] in run),'modern floor'))")
+  # the control stands where its item stood: an item with a front faces out from the wall, so its control goes against the wall too (FILL stays the listed place's)
+  cid=$(python3 -c "import json;run={l.split()[0] for l in open('$R/items.txt') if l.strip()};print(next((i['id'] for i in json.load(open('$P/household.json'))['items'] if i.get('control')=='$m' and i['id'] in run),''))")
+  ep=$(python3 -c "import json;print(json.load(open('$R/final/shots/${cid}_room.png.meta.json')).get('place',''))" 2>/dev/null)
+  [ "$ep" = wall ] && [ "${rp#* }" = floor ] && rp="${rp% *} wall" && export FILL=0.55
   PS_DROP_VCOL=1 UPMASK=1 ROOM=${rp% *} PLACE=${rp#* } SAMPLES=256 $BL -b -P $P/room_shot.py -- $d/$m.gltf $R/final/shots/control_${m}_room.png 720 > /dev/null 2>&1 || true
+  unset FILL
 done
 # photo bar: studio / field / room shots of each item (and its control first) vs real photos of the thing
 python3 - "$P/household.json" "$R" > $R/final/photo_items.json <<'EOF'

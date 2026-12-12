@@ -1710,25 +1710,50 @@ elif RECIPE == 'coat_stand':
   META.update(era='V', type='coat_stand', mass_kg=7, front=[0, -1])
 
 elif RECIPE == 'cradle':
-  # era II rocking cradle of split planks on curved rockers, wool blanket and a sheepskin inside.
+  # era II rocking cradle: flared split-plank sides, shaped head and foot boards, two board rockers under the ends
+  # (it rocks side to side), a straw mattress, sheepskin, folded wool blanket and a small pillow.
+  # 12 Dec hh11b: the first cradle read as a deep crate (rockers hidden under the box, bedding sunk out of sight).
   parts = []; wood = scan_mat('cradle planks', os.environ.get('WOOD', 'rough_wood'), '2k', rough_min=0.55, sat=0.7, target=(0.44, 0.34, 0.24))
-  Lc, Wc, Hc = 0.95, 0.5, 0.45; zb = 0.12
+  Lc, zb, Hc = 0.92, 0.15, 0.47; wb, wt = 0.42, 0.56; tb = 0.028   # length, floor underside, side top, width at floor / at top, board
+  def slab_xz(poly, y0, t):   # board cut to an outline in x-z, t thick along y from y0
+    bm = bmesh.new(); vs = [bm.verts.new((x, y0, z)) for x, z in poly]; f = bm.faces.new(vs)
+    r = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, vec=(0, t, 0), verts=[e for e in r['geom'] if isinstance(e, bmesh.types.BMVert)])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return bm
+  def wob(bm, k=0.002):
+    for v in bm.verts: v.co += k * Vector((noise.noise(v.co * 6), noise.noise(v.co * 6 + Vector((5, 0, 0))), noise.noise(v.co * 6 + Vector((0, 9, 0)))))
+    return bm
+  hw = lambda z: wb / 2 + (wt - wb) / 2 * (z - zb) / (Hc - zb)   # outer half width at height z
+  for sy, top in ((1, 0.62), (-1, 0.53)):   # head board taller, both with a rounded crest
+    poly = [(-hw(zb), zb), (hw(zb), zb), (hw(Hc), Hc)] + [(math.cos(t_) * hw(Hc), Hc + (top - Hc) * math.sin(t_)) for t_ in np.linspace(0.12, math.pi - 0.12, 15)] + [(-hw(Hc), Hc)]
+    parts.append(mesh_obj(ID + '_end%d' % sy, wob(slab_xz(poly, sy * Lc / 2 - (tb if sy > 0 else 0), tb)), wood, grain=0))
+  ang = math.atan2((wt - wb) / 2, Hc - zb)
   for sx in (-1, 1):
-    pts = [Vector(((t_ - 0.5) * 0.66, sx * 0.33, 0.025 + 0.09 * (2 * (t_ - 0.5)) ** 2)) for t_ in np.linspace(0, 1, 13)]   # rockers across the ends: it rocks side to side
-    rb = bm_tube(pts, 0.025, 10); parts.append(mesh_obj(ID + '_rocker%d' % sx, rb, wood, grain=1))
-  for (sx_, sy_, sz_, c_, g_) in ((0.03, Lc, Hc - zb, (-Wc / 2 + 0.015, 0, zb + (Hc - zb) / 2), 1), (0.03, Lc, Hc - zb, (Wc / 2 - 0.015, 0, zb + (Hc - zb) / 2), 1), (Wc, 0.03, Hc - zb + 0.12, (0, Lc / 2 - 0.015, zb + (Hc - zb + 0.12) / 2), 0), (Wc, 0.03, Hc - zb, (0, -Lc / 2 + 0.015, zb + (Hc - zb) / 2), 0), (Wc - 0.06, Lc - 0.06, 0.025, (0, 0, zb + 0.0125), 0)):
-    b = bm_box(sx_, sy_, sz_, c_, bevel=0.005, seg=2)
-    for v in b.verts: v.co += 0.0025 * Vector((noise.noise(v.co * 7), noise.noise(v.co * 7 + Vector((5, 0, 0))), 0))
-    parts.append(mesh_obj(ID + '_plank%d' % len(parts), b, wood, grain=g_))
-  for sy in (-1, 1):
-    for sx in (-1, 1): parts.append(mesh_obj(ID + '_post%d%d' % (sy, sx), bm_box(0.05, 0.04, zb - 0.04, (sx * 0.15, sy * 0.33, 0.04 + (zb - 0.04) / 2), bevel=0.004), wood, grain=2))
+    for k, (z0, z1) in enumerate(((zb, zb + 0.165), (zb + 0.165, Hc))):   # two split planks per side, flared out
+      h = z1 - z0 - 0.003; zc = (z0 + z1) / 2
+      bp = bm_box(tb, Lc - 2 * tb, h, (0, 0, 0), bevel=0.004, seg=2)
+      bmesh.ops.rotate(bp, verts=bp.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(sx * ang, 3, 'Y'))
+      bmesh.ops.translate(bp, vec=(sx * (hw(zc) - tb / 2 / math.cos(ang)), 0, zc), verts=bp.verts)
+      parts.append(mesh_obj(ID + '_side%d%d' % (sx, k), wob(bp), wood, grain=1))
+  fb = bm_box(2 * (hw(zb) - tb / math.cos(ang)) - 0.002, Lc - 2 * tb - 0.004, 0.022, (0, 0, zb + 0.011), bevel=0.003, seg=2)
+  parts.append(mesh_obj(ID + '_floor', wob(fb, 0.001), wood, grain=1))
+  for sy in (-1, 1):   # rockers: curved boards under the ends, wider than the box so it rocks but does not tip
+    xs = np.linspace(-0.37, 0.37, 19); bot = [0.008 + 0.30 * x * x for x in xs]
+    topz = [zb if abs(x) < wb / 2 - 0.01 else max(b_ + 0.045, zb - (abs(x) - wb / 2 + 0.01) * 0.55) for x, b_ in zip(xs, bot)]
+    poly = [(x, b_) for x, b_ in zip(xs, bot)] + [(x, t_) for x, t_ in zip(xs[::-1], topz[::-1])]
+    parts.append(mesh_obj(ID + '_rocker%d' % sy, wob(slab_xz(poly, sy * (Lc / 2 - 0.12) - 0.02, 0.04), 0.0015), wood, grain=0))
   finish_static(parts)
-  fl = zb + 0.025
-  n = content('sheepskin', 'sheepskin lining', 'tool', ['rest', 'warm'], ROOT, (0, 0, fl))
-  mesh_obj(n.name + '_fleece', bm_box(Wc - 0.08, Lc - 0.08, 0.04, (0, 0, 0.02), bevel=0.015, seg=3), mat_once('fleece', lambda: scan_mat('fleece wool', 'curly_teddy_natural', '1k', rough_min=0.9, sat=0.7, target=(0.82, 0.76, 0.64))), parent=n)
-  n = content('blanket', 'small wool blanket', 'tool', ['cover', 'hold'], ROOT, (0, -0.15, fl + 0.04))
-  mesh_obj(n.name + '_fold', bm_box(Wc - 0.12, 0.35, 0.03, (0, 0, 0.015), bevel=0.012, seg=3), mat_once('bwool', lambda: scan_mat('baby blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.6, target=(0.55, 0.42, 0.30))), parent=n)
-  use_point('lie', (0, 0.05, fl + 0.06), 'lay_baby', length=round(Lc - 0.1, 2))
+  fl = zb + 0.022
+  sack = mat_once('ticking', lambda: scan_mat('straw mattress linen', 'rough_linen', '1k', rough_min=0.85, sat=0.6, target=(0.58, 0.52, 0.40)))
+  n = content('mattress', 'straw-filled mattress', 'tool', ['rest', 'lie'], ROOT, (0, 0, fl))
+  mw = 2 * hw(fl + 0.07) - 2 * tb / math.cos(ang) - 0.012
+  mesh_obj(n.name + '_tick', wob(bm_box(2 * (hw(fl) - tb / math.cos(ang)) - 0.012, Lc - 2 * tb - 0.012, 0.075, (0, 0, 0.0375), bevel=0.025, seg=3), 0.003), sack, parent=n)
+  n = content('sheepskin', 'sheepskin lining', 'tool', ['rest', 'warm'], ROOT, (0, 0, fl + 0.075))
+  mesh_obj(n.name + '_fleece', wob(bm_box(mw - 0.03, Lc - 2 * tb - 0.06, 0.035, (0, 0, 0.0175), bevel=0.014, seg=3), 0.004), mat_once('fleece', lambda: scan_mat('fleece wool', 'curly_teddy_natural', '1k', rough_min=0.9, sat=0.7, target=(0.82, 0.76, 0.64))), parent=n)
+  n = content('blanket', 'small wool blanket', 'tool', ['cover', 'hold'], ROOT, (0, -0.16, fl + 0.11))
+  mesh_obj(n.name + '_fold', wob(bm_box(mw - 0.05, 0.36, 0.035, (0, 0, 0.0175), bevel=0.014, seg=3), 0.004), mat_once('bwool', lambda: scan_mat('baby blanket wool', 'knitted_fleece', '1k', rough_min=0.85, sat=0.6, target=(0.55, 0.42, 0.30))), parent=n)
+  n = content('pillow', 'small down pillow', 'tool', ['rest'], ROOT, (0, Lc / 2 - tb - 0.12, fl + 0.11))
+  mesh_obj(n.name + '_case', wob(bm_box(0.26, 0.17, 0.05, (0, 0, 0.025), bevel=0.022, seg=4), 0.003), sack, parent=n)
+  use_point('lie', (0, 0.05, fl + 0.13), 'lay_baby', length=round(Lc - 0.2, 2))
   use_point('rock', (0, -Lc / 2 - 0.35, 0.4), 'rock', target=ID, axis=[0, 1, 0], range_deg=[-8, 8])
   META.update(era='II', type='cradle', mass_kg=12, front=[0, -1], rocks=True)
 
