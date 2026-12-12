@@ -583,3 +583,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Nothing checked wind; bores had no UVs (minds, 12 Dec)
 - Problem 1: masts, beacons and lofts were checked only for standing still, so a 3 m mast on a light footing passed. Fix: physics_gate wind(): drag 1/2 rho V^2 Cd A on every part in 8 directions, overturn and slide at x1.5, applied to things left out in all weather (a 25 m/s gale). Small hand things are taken in, so they are not checked.
 - Problem 2: boolean bores take their faces from the cutter, which has no UVs. A 0.74 m pintle hole read in glb_audit as a UV stretch of 1e12. Fix: build.py cut() box-projects the cut mesh again. Any pipeline that drills with booleans must re-UV afterwards.
+
+## 12 Dec: era V truck (vehicles/forms_late.py truck)
+- Bottom-hinged drop sides/tailgates: put the hinge line under the deck edge and outside the straps (here 12 mm out, 30 mm down). On the deck corner, the outer straps swing round into the board ends as the panel drops to hang. Hinge knuckles off the deck edge carry it (within DOOR_HINGE_R of the axis).
+- A door cut from a bevelled shell must stay clear of the bevel band (front edge 11 cm off a 9 cm corner radius); a cut through the curve left a white sliver.
+- Cab seat hip about 0.75 m behind the dash, or dash switches fail reach. Adjacent bearers listed twice (xr+0.62 vs the midpoint) gave coplanar faces.

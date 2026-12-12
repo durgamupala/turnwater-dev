@@ -97,6 +97,19 @@
    },
    "note": "Highward sky-skiff (highward/): two-seat ducted-fan flier"
   },
+  "rope_tower": {
+   "uses": [
+    "climb",
+    "stand",
+    "inspect"
+   ],
+   "features": [
+    "saddle",
+    "ladder",
+    "light"
+   ],
+   "note": "Highward sky-tram rope tower (highward/): carries the track ropes that catch a cabin if its lift hull fails"
+  },
   "lift_cell": {
    "uses": [
     "inspect",

@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hw_rules
 
 SPECS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'specs')
-TRAM, HULL, DOCK = 'hw_skytram_cabin', 'hw_lift_hull', 'hw_sky_dock'
+TRAM, HULL, DOCK, TOWER = 'hw_skytram_cabin', 'hw_lift_hull', 'hw_sky_dock', 'hw_rope_tower'
 
 def spec(id_):
   with open(os.path.join(SPECS, id_ + '.json')) as f_: return json.load(f_)
@@ -55,6 +55,10 @@ def check(fits, specs=None):
     # and every cabin doorway has a screen door (leaves pair up round the doorway centre)
     for cx in sorted(set(round(x, 1) for x in tx)):
       if not any(abs(cx - dx) <= half for dx in dF.get('doors_x', [])): out.append('cabin door leaf at x %.2f m has no screen door' % cx)
+  if t:
+    # the rope towers' track ropes are sized to catch the cabin as built (cabin + payload) if its lift hull fails
+    tw_ = sp(TOWER)['fit']; gross = t['function'].get('gross_lift_kg', t['function']['gross_kg']); nums['tower_catch_kg'] = tw_.get('catch_kg')
+    if tw_.get('catch_kg', 0) < gross - 0.5: out.append('rope tower ropes sized to catch %.0f kg but the sky-tram weighs %.0f kg with its payload' % (tw_.get('catch_kg', 0), gross))
   return out, nums
 
 def best_fit(R, id_):
