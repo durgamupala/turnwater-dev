@@ -77,6 +77,8 @@ if DISP:   # approach D: same topology, displaced shape -> joints follow the ver
   body.data.vertices.foreach_set('co', Pd.ravel().astype(np.float32)); body.data.update(); P = Pd
   body.data.materials.clear()   # the hybrid's baked scan colour (same UVs: same topology)
   for m in dm.data.materials: body.data.materials.append(m)
+  if len(dm.data.polygons) == len(body.data.polygons):   # same topology: take the hybrid's per-face materials (eyes)
+    mi = np.zeros(len(dm.data.polygons), np.int32); dm.data.polygons.foreach_get('material_index', mi); body.data.polygons.foreach_set('material_index', mi)
   for o in do: bpy.data.objects.remove(o, do_unlink=True)
   H = float(P[:, 2].max()); rep['H'] = round(H, 3)
 MAPN = {'head': 'Head', 'Root': 'root'}
@@ -187,6 +189,7 @@ for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 for pb in arm.pose.bones: pb.matrix_basis = Matrix.Identity(4)
 arm['tw'] = json.dumps({'rig': 'makehuman_game_engine_weights', 'note': 'MakeHuman CC0 joints + artist weights on the game skeleton directions'})
 for o in bpy.data.objects: o.select_set(o in (arm, body))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import eyes; eyes.apply(body)   # eye UVs/material on the rigged mesh (B UVs win here)
 bpy.ops.export_scene.gltf(filepath=OUT + '/%s_bl.glb' % ID, use_selection=True, export_format='GLB', export_animations=False,
                           export_skins=True, export_yup=True, export_extras=True)
 json.dump(rep, open(OUT + '/rig.json', 'w'), indent=1)

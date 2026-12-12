@@ -23,12 +23,12 @@ def noise(s): n = blur(rng.standard_normal((S, S)), s); return n / (n.std() + 1e
 h = 0.55 * noise(0.8) + 0.35 * noise(2.0) + 0.25 * noise(5.0)          # fine relief, crease-like at the larger scale
 dens = np.choose(np.clip(G, 0, 9), [0.06, 0.03, 0.025, 0.02, 0.02, 0.02, 0.015, 0.02, 0.02, 0.015])   # pores per texel
 pores = (rng.random((S, S)) < dens).astype(np.float32); h -= 2.2 * blur(pores, 0.7) / (blur(pores, 0.7).max() + 1e-8)
-amp = np.choose(np.clip(G, 0, 9), [0.8, 0.8, 1.0, 0.6, 1.0, 1.0, 1.4, 1.0, 1.0, 1.3]) * a.strength
+amp = np.choose(np.clip(G, 0, 9), [0.8, 0.7, 0.55, 0.5, 0.75, 0.85, 1.3, 0.75, 0.85, 1.2]) * a.strength
 h = h * amp
-gy, gx = np.gradient(h); k = 0.09
+gy, gx = np.gradient(h); k = 0.07
 n = np.stack([-gx * k, gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
 Image.fromarray(((n * 0.5 + 0.5) * 255).round().astype(np.uint8)).save(a.out + '_n.png')
-base = np.choose(np.clip(G, 0, 9), [0.47, 0.55, 0.55, 0.72, 0.55, 0.57, 0.62, 0.56, 0.58, 0.64])   # hips = underclothes
+base = np.choose(np.clip(G, 0, 9), [0.47, 0.58, 0.62, 0.74, 0.6, 0.6, 0.62, 0.6, 0.6, 0.64])   # hips = underclothes
 v, u = np.mgrid[0:S, 0:S]
 r = base + 0.04 * noise(6.0) - 0.06 * np.clip(-h, 0, 2) * 0   # (pores do not change gloss at this texel size)
 r = np.clip(r, 0.3, 0.9)
