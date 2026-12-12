@@ -21,8 +21,9 @@ def dims(q):
   s = dict(q['shape']); k = s.pop('kind'); role = q.get('role')
   if k == 'rod_path':
     L, d = s['length'], s['diameter']
-    if role == 'wire' and L > 2.0:   # a wound hank: same wire, same length for the circuit
-      rc = 0.06; turns = max(1.0, L / (2 * math.pi * rc)); layers = max(1, int(math.ceil(turns * d / 0.04)))
+    if (role == 'wire' and L > 2.0) or (role in ('fibre', 'cord') and L > 0.3):   # a wound hank (a long wire keeps its length for the circuit; a cord is limp)
+      rc = 0.06 if role == 'wire' else 0.02   # a cord is wound tight into a small skein
+      turns = max(1.0, L / (2 * math.pi * rc)); layers = max(1, int(math.ceil(turns * d / 0.04)))
       tl = turns / layers
       return 'coil', dict(r_coil=rc, r_wire=d / 2, pitch=max(d, 0.04 / tl), turns=round(tl, 2), layers=layers), {'length_m': L}
     return 'rod_path', dict(points=[[-L / 2, 0, 0], [L / 2, 0, 0]], r=d / 2), {}
@@ -136,6 +137,11 @@ def convert(b):
       c['at'] = [ex + sgn * w, py, pz]; at = [ex, py, pz]; axis = [1, 0, 0]; how = 'on the end of the shaft'
       if ck in ('box', 'sphere', 'rod_path'):   # rest it on the ground beside the shaft's line
         c['at'][2] = half_h(ck, cs, c.get('rot')); at[2] = min(pz, c['at'][2])
+    elif ck == 'coil' and role in ('fibre', 'cord'):   # a skein of cord: laid flat on the ground beside what it is tied to
+      ro = cs['r_coil'] + (2 * cs.get('layers', 1) - 1) * cs['r_wire'] + cs['r_wire']
+      hy = {'box': ps.get('y', 0) / 2, 'tube': ps.get('r_out', 0), 'sphere': ps.get('r', 0)}.get(pk, 0.05)
+      ch = half_h(ck, cs, None); c['at'] = [px, py - (hy + ro), ch]
+      at = [px, py - hy, min(ch, pz)]; axis = [0, -1, 0]; how = 'against its side'
     else:   # first child on top; the next ones against the parent's sides (+x, -x, +y, -y), touching it
       ch = half_h(ck, cs, c.get('rot')); used = slots.setdefault(parent, []); k = len(used); used.append(child)
       dx = (cs['r_in'] + cs['r_out']) / 2 if ck == 'tube' else 0.0

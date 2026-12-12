@@ -436,3 +436,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - usable.py (buildings' 0.2 m walker + 15 mm door sweep) on the sky-tram: the sliding leaves clipped the belt-line trim at 93% of travel (the 60 fps motion check missed it: the leaf already touched the trim when shut, so the pair was excused), and the belt-line rail ran straight across both doorways, so nobody could board.
 - Fix: leaves 40 mm off the skin, trims stop at the door posts. Gate: highward/run.sh brings anything with a 'board' use to platform level (usable_prep.py) and runs usable.py; fit_vehicle writes tw {use: door, slide_axis, travel_m} on sliding leaves.
 - Lesson: an exemption for "touching at rest" hides a part that grazes all the way along; sweep in small steps and judge new contact by face, not by part.
+
+## Planted faults in engine-made inventions (minds, 12 Dec)
+- Problem: a 4 m reed cord laid straight across a 15 cm pot passed every gate. It counted as "resting on the rim", balanced like a stiff rod.
+- Fix: physics_gate cords(): a cord or fibre may not reach more than 10 cm past what holds it (touch or joint) unless it lies on the ground. from_engine coils cords longer than 0.3 m into a 2 cm skein laid beside what it is tied to.
+- Side findings: build.py lash wraps hung 23 mm below the ground (the stack was centred on a low joint), so the wraps are now kept within their part's length. Dry reed, straw, thatch and rush are really pale (VIS albedo 0.3-0.4) and are allowed by name in glb_audit's white list.
+- Gate: minds/tests.py plants faults (claims inflated, wrong stuff, lifted parts, stiff cord) in the World Clock's own designs as well as the hand fixtures.

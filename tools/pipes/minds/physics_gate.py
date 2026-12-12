@@ -152,6 +152,24 @@ class Gate:
     return ok_all
 
   # ---------------------------------------------------------------- 3. one assembly, resting parts, load on joints
+  def cords(self):
+    """A cord, rope or fibre is limp: it cannot stand out straight in the air. A straight cord must be carried along
+    its length (lying on something, or tied at both ends and pulled taut): no end may reach more than 10 cm past the
+    last point that holds it (a touch or a joint). Coiled cords are coil parts and are judged as bundles."""
+    ok = True
+    for pid, P in self.parts.items():
+      if P.kind != 'rod_path' or not (P.spec.get('twisted') or P.spec.get('role') in ('fibre', 'cord') or self.mat[pid]['name'] in ('cord', 'bast_fibre')):
+        continue
+      if P.lo[2] <= TOL + 1e-6: continue   # lying on the ground
+      pts = np.asarray(S.path_points('rod_path', P.d), float) @ P.R.T + P.at
+      hold = [np.asarray(pt, float) for (a, b), (g, pt) in self.touch.items() if a == pid and pt is not None]
+      hold += [np.asarray(j['at'], float) for j in self.D.get('joints', []) if pid in (j.get('a'), j.get('b'))]
+      if not hold: continue   # nothing holds it: assembly() already fails it
+      over = max(min(float(np.linalg.norm(e - h)) for h in hold) for e in (pts[0], pts[-1]))
+      if over > 0.10:
+        ok &= self.add('cord', False, '%s (%s) sticks out %.2f m stiff past what holds it: a cord is limp (coil it, lay it along something, or tie both ends)' % (pid, self.mat[pid]['name'], over))
+    return ok
+
   def assembly(self):
     loose = {p['id'] for p in self.D.get('parts', []) if p.get('loose')}
     pids = [p for p in self.parts if p not in loose]
@@ -682,7 +700,7 @@ class Gate:
   def run(self):
     self.load_parts()
     if not self.parts: return self.result()
-    self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands()
+    self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.cords()
     for net in self.D.get('nets', []):
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
             'span': self.span, 'flash': self.flash, 'radio': self.radio}.get(net['kind'])
