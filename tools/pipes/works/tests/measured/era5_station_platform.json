@@ -1,0 +1,20 @@
+{
+ "plat_h": 0.924,
+ "edge_off": 0.73,
+ "wall_t": 0.8,
+ "wall_h": 1.51,
+ "plat_w": 4.5,
+ "col_edge": 2.6143,
+ "headroom": 3.1,
+ "ramp_grad": 0.1208,
+ "seat_h": 0.4675,
+ "gauge_half": 4.0463,
+ "zrail": 0.586,
+ "bay": 6.0,
+ "front_l": 2.1,
+ "back_l": 1.6,
+ "bracket_d": 0.2,
+ "bracket_t": 0.08,
+ "col_r": 0.08,
+ "col_h": 3.4
+}

@@ -1,0 +1,86 @@
+{
+ "id": "era5_station_platform",
+ "name": "railway station platform with canopy",
+ "size": 30.0,
+ "tris": 60000,
+ "prompt": "an early railway station platform beside a ballasted track: red brick platform face wall with grey stone coping, flagstone surface, a canopy on dark green cast-iron columns with a pitched iron roof and a cream timber valance, a wooden bench with cast-iron ends, a gas lamp, iron railings, a ramp down at the end",
+ "avoid": [
+  "logo",
+  "text",
+  "brand",
+  "people",
+  "train",
+  "sign",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "victorian railway platform canopy | heritage railway station platform",
+  "control_query": "railway platform",
+  "control_scan": "modular_wooden_pier",
+  "cam_elev": 8
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "station",
+  "name": "station platform",
+  "materials": {
+   "stone": {
+    "cells": 1,
+    "density": 2300
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "structure",
+  "item_type": "station_platform",
+  "form": "station_platform",
+  "bbox_m": [
+   30.0,
+   8.3475,
+   5.493
+  ],
+  "track_l": 30.0,
+  "gauge": 1.435,
+  "sleeper_sp": 0.75,
+  "edge_off": 0.73,
+  "plat_h": 0.915,
+  "plat_w": 4.5,
+  "plat_l": 17.0,
+  "ramp_l": 12.5,
+  "wall_t": 0.8,
+  "col_off": 2.7,
+  "col_h": 3.4,
+  "col_x": [
+   0.0,
+   6.0,
+   12.0
+  ],
+  "canopy_front": 0.6,
+  "roof_rise": 0.35,
+  "bench_x": 9.0,
+  "lamp_x": 3.0,
+  "car_floor": 1.1,
+  "car_half_w": 1.4,
+  "car_h": 3.9,
+  "mass_kg": 360000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "weather": [
+   "stone",
+   "grime=0.5"
+  ],
+  "bay_m": 6.0,
+  "design": {
+   "snow_kpa": 0.6,
+   "roof_dead_kpa": 0.25,
+   "surcharge_kpa": 5.0,
+   "fill_kn_m3": 18.0,
+   "phi_deg": 30.0,
+   "brick_kn_m3": 19.0
+  }
+ }
+}

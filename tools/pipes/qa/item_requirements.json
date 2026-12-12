@@ -2488,5 +2488,18 @@
   "volvic",
   "whirlpool",
   "yamaha"
- ]
+ ],
+ "station_platform": {
+  "uses": [
+   "board",
+   "alight",
+   "sit",
+   "walk"
+  ],
+  "features": [
+   "bench",
+   "lamp"
+  ],
+  "note": "works: passengers wait on the bench under the canopy, board and alight across a small step; the gas lamp lights the platform"
+ }
 }

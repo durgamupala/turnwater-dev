@@ -766,5 +766,41 @@
   "rows_note": "feeder ships ~9-11 rows across: outreach past the fender >= rows x 2.44 m + 3 m",
   "moves_min": 20.0,
   "moves_note": "a quay crane does ~20-30 moves an hour"
+ },
+ "station": {
+  "plat_h": [
+   0.915,
+   0.945
+  ],
+  "plat_h_note": "UK GI/RT7016: platform 915 mm (+0/-15 mm tolerance; 900-945 mm) above rail level",
+  "edge_off": [
+   0.715,
+   0.76
+  ],
+  "edge_note": "GI/RT7016: platform edge 730 mm from the running edge (+15/-0 mm)",
+  "step_max": 0.25,
+  "step_note": "step from platform up into the car floor: PRM-TSI and GI/RT7016 aim for <= 230-250 mm",
+  "gap_max": 0.1,
+  "gap_note": "horizontal gap platform edge to car sill <= ~100 mm (stepping distance limit, RSSB)",
+  "width_min": 3.0,
+  "width_note": "Network Rail / GI/RT7016: platform width >= 3.0 m on single-faced platforms (2.5 m only at minor stations)",
+  "col_min": 2.0,
+  "col_note": "GI/RT7016: columns and other obstructions >= 2.0 m back from the platform edge",
+  "headroom_min": 2.4,
+  "headroom_note": "canopy valance at least ~2.4 m clear of the platform surface",
+  "ramp_max": 0.125,
+  "ramp_note": "GI/RT7016: platform end ramps not steeper than 1:8",
+  "seat_h": [
+   0.4,
+   0.5
+  ],
+  "seat_note": "bench seat 400-500 mm high (BS 8300 / PRM-TSI 450-500 mm)",
+  "gauge_clear": 0.05,
+  "gauge_note": "nothing within the car body envelope + 50 mm above car floor height (structure gauge)",
+  "otm_sf": 1.5,
+  "otm_note": "gravity retaining wall overturning SF >= 1.5 (BS 8002 / common practice), Rankine active pressure Ka=(1-sin phi)/(1+sin phi) with surcharge",
+  "iron_tension_mpa": 23.0,
+  "iron_note": "cast iron permissible tension ~1.5 tons/in2 = 23 MPa (historic practice, BD 21 / CIRIA C122 assessment of cast iron), compression far higher",
+  "iron_rho": 7200
  }
 }

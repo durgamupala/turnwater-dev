@@ -702,6 +702,39 @@ try:
     m = {'crane_kg': ck_, 'ts_kg': tk_ + sk_, 'crane_moment_kgm': cm_, 'gauge': F['gauge'] * ks, 'tip_x': xmax_ - 1.5 * ks - xw_, 'cg_from_w': cm_ / max(ck_, 1e-6),
          'side_area': len(hits_) * st_ * st_, 'side_h': (sum(hits_) / len(hits_)) if hits_ else 0.0, 'track_b': (F['leg_y'] + 1.2) * ks,
          'out_past_edge': xmax_ - x0_ - F['quay_edge'] * ks, 'lift': (F['girder_z'] - F['quay_z'] - 3.0) * ks, 'clear_w': (2 * F['leg_y'] - 1.2) * ks}
+  if form == 'station_platform':
+    # rays: down onto a rail head and the flags (platform height), across from the running edge to the coping (edge
+    # offset), through the face wall (thickness), in from the back (width), along the platform to a column (column
+    # setback), up from the flags to the valance (headroom), down the ramp (gradient), down onto the bench slats;
+    # and the structure gauge: rays out from the track centre at every height of a car body to the first thing they hit
+    X_ = lambda xf: (xf + F['track_l'] / 2) * ks; Y_ = lambda yf: (yf + 2.4) * ks; G_ = F['gauge']
+    ye_ = G_ / 2 + F['edge_off']; xb_ = F['track_l'] / 2 - 0.003; xa_ = xb_ - F['plat_l']
+    def hits_(o_, d_, n_=6):
+      hh_, o_ = [], V3(o_)
+      for _ in range(n_):
+        h_ = bvh.ray_cast(o_, V3(d_), 60.0)
+        if h_[0] is None: break
+        hh_.append(h_[0]); o_ = h_[0] + V3(d_) * 0.0005
+      return hh_
+    zdown_ = lambda xf, yf, z0=None: hits_((X_(xf), Y_(yf), size[2] + 1.0 if z0 is None else z0), (0, 0, -1), 1)[0].z
+    zrail_ = zdown_(0.37, G_ / 2 + 0.034); ztop_ = zdown_(xb_ - 0.05, ye_ + 2.0)   # past the canopy's end
+    yedge_ = hits_((X_(xb_ - 1.0), Y_(0.0), ztop_ - 0.05), (0, 1, 0), 1)[0].y
+    wl_ = hits_((X_(xb_ - 1.0), Y_(G_ / 2 + 0.2), 0.5 * ks), (0, 1, 0), 2)   # from past the rail
+    yback_ = hits_((X_(xb_ - 1.03), size[1] + 1.0, ztop_ - 0.03), (0, -1, 0), 1)[0].y
+    ycol_ = hits_((X_(F['col_x'][1]), Y_(ye_ + 0.1), ztop_ + 1.5 * ks), (0, 1, 0), 1)[0].y
+    zval_ = hits_((X_(F['col_x'][1] + 3.0), Y_(ye_ + F['canopy_front'] - 0.0155), ztop_ + 0.1), (0, 0, 1), 1)[0].z
+    xr1_, xr2_ = xa_ - 2.0, xa_ - 8.0; zr1_, zr2_ = zdown_(xr1_, ye_ + 2.0), zdown_(xr2_, ye_ + 2.0)
+    zbench_ = zdown_(F['bench_x'], ye_ + F['plat_w'] - 0.9, ztop_ + 1.0)
+    gap_ = 99.0; zz_ = zrail_ + (F['car_floor'] + 0.05) * ks   # the car body from its floor up (the platform sits under the step)
+    while zz_ < zrail_ + F['car_h'] * ks:
+      for xf_ in [F['col_x'][1], F['bench_x'], xb_ - 1.0, xa_ - 1.0]:
+        h_ = hits_((X_(xf_), Y_(0.0), zz_), (0, 1, 0), 1)
+        if h_: gap_ = min(gap_, h_[0].y - Y_(0.0))
+      zz_ += 0.1 * ks
+    m = {'plat_h': ztop_ - zrail_, 'edge_off': yedge_ - Y_(G_ / 2), 'wall_t': (wl_[1].y - wl_[0].y) if len(wl_) > 1 else 0.0, 'wall_h': ztop_,
+         'plat_w': yback_ - yedge_, 'col_edge': ycol_ - yedge_, 'headroom': zval_ - ztop_, 'ramp_grad': (zr1_ - zr2_) / ((xr1_ - xr2_) * ks), 'seat_h': zbench_ - ztop_,
+         'gauge_half': gap_, 'zrail': zrail_, 'bay': F['bay_m'] * ks, 'front_l': (F['col_off'] - F['canopy_front']) * ks, 'back_l': (F['plat_w'] - 0.2 - F['col_off']) * ks,
+         'bracket_d': 0.2 * ks, 'bracket_t': 0.08 * ks, 'col_r': 0.08 * ks, 'col_h': F['col_h'] * ks}
   if form == 'hand_drill':
     sm = next(x for x in side['movers'] if x['name'] == 'spindle'); pa = sm['palms']
     m = {'spindle_r': pa['r'] * ks, 'tip_r': sm['tip_r'] * ks, 'spindle_l': F['spindle_l'] * ks, 'socket_r': sm['socket']['r'] * ks, 'socket_edge_m': F['socket_edge_m'] * ks,
@@ -716,7 +749,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'push_top': ['push', 'open', 'close'], 'push_low_l': ['push', 'open', 'close'], 'push_low_r': ['push', 'open', 'close'], 'wind_top1': ['wind', 'fill'], 'wind_top2': ['wind', 'fill'], 'wind_low_l': ['wind', 'empty'], 'wind_low_r': ['wind', 'empty'], **{'stoke_%s%d' % (sd, i): ['stoke', 'fire'] for sd in 'ns' for i in range(1, 9)}, 'set': ['set', 'load', 'draw'], 'fuel': ['carry', 'burn'], 'walk_far': ['walk', 'cross'], 'lean': ['lean', 'look'], 'pole': ['light', 'turn'], 'pull': ['pull', 'print'], 'gate_in': ['open', 'close'], 'bar_in': ['bar', 'unbar'], 'tend': ['oil', 'inspect', 'drive'], 'step_far': ['step', 'walk'], 'harness': ['harness', 'turn', 'grind'], 'push': ['push', 'turn'], 'sling': ['sling', 'hook', 'unhook'], 'moor': ['moor', 'tie', 'cast off'], 'moor_2': ['moor', 'tie', 'cast off'], 'valve': ['open', 'close', 'turn'], 'operate': ['point', 'track', 'stow'], 'start': ['start', 'stop'], 'turn': ['turn', 'cut'], 'grind': ['grind', 'sharpen'], 'cell': ['start', 'stop', 'teach'], 'board': ['board', 'swing'], 'service': ['inspect', 'service'], 'inspect': ['inspect', 'walk'], 'sweep_meal': ['sweep', 'gather'], 'tap': ['tap', 'open'], 'charge': ['charge', 'load'], 'run': ['turn', 'load'], 'ink': ['ink', 'roll'], 'pump': ['pump', 'draw'], 'fill': ['fill', 'drink', 'wash'], 'tail': ['turn', 'push'], 'ladder': ['climb', 'enter'], 'cart': ['drive', 'ride', 'roll'], 'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit'], 'drill': ['drill', 'light'], 'kneel': ['kneel'], 'bore': ['drill', 'bore'], 'plough': ['rub', 'light']}
+VERB = {'push_top': ['push', 'open', 'close'], 'push_low_l': ['push', 'open', 'close'], 'push_low_r': ['push', 'open', 'close'], 'wind_top1': ['wind', 'fill'], 'wind_top2': ['wind', 'fill'], 'wind_low_l': ['wind', 'empty'], 'wind_low_r': ['wind', 'empty'], **{'stoke_%s%d' % (sd, i): ['stoke', 'fire'] for sd in 'ns' for i in range(1, 9)}, 'set': ['set', 'load', 'draw'], 'fuel': ['carry', 'burn'], 'walk_far': ['walk', 'cross'], 'lean': ['lean', 'look'], 'pole': ['light', 'turn'], 'pull': ['pull', 'print'], 'gate_in': ['open', 'close'], 'bar_in': ['bar', 'unbar'], 'tend': ['oil', 'inspect', 'drive'], 'step_far': ['step', 'walk'], 'harness': ['harness', 'turn', 'grind'], 'push': ['push', 'turn'], 'sling': ['sling', 'hook', 'unhook'], 'moor': ['moor', 'tie', 'cast off'], 'moor_2': ['moor', 'tie', 'cast off'], 'valve': ['open', 'close', 'turn'], 'operate': ['point', 'track', 'stow'], 'start': ['start', 'stop'], 'turn': ['turn', 'cut'], 'grind': ['grind', 'sharpen'], 'cell': ['start', 'stop', 'teach'], 'board': ['board', 'swing'], 'service': ['inspect', 'service'], 'inspect': ['inspect', 'walk'], 'sweep_meal': ['sweep', 'gather'], 'tap': ['tap', 'open'], 'charge': ['charge', 'load'], 'run': ['turn', 'load'], 'ink': ['ink', 'roll'], 'pump': ['pump', 'draw'], 'fill': ['fill', 'drink', 'wash'], 'tail': ['turn', 'push'], 'ladder': ['climb', 'enter'], 'cart': ['drive', 'ride', 'roll'], 'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit'], 'drill': ['drill', 'light'], 'kneel': ['kneel'], 'bore': ['drill', 'bore'], 'plough': ['rub', 'light'], 'board_train': ['board', 'alight', 'wait']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

@@ -3032,6 +3032,72 @@ def sts_crane():
   print('WORKS_STS gauge %.0f m, outreach %.0f m, backreach %.0f m, girder underside %.1f m' % (G, xo, xb, zg0))
 
 
+# era V railway station platform (original layout): a side platform beside a ballasted track: a brick face wall
+# thick enough to hold its earth fill, stone coping overhanging the edge at the height and offset a carriage's floor
+# and body need, flagged surface, a ramp down at the end, iron railings at the back, a canopy of cast-iron columns
+# and cantilever brackets with a pitched iron roof and a timber valance, a bench and a gas lamp.
+_mat('platform_flag', None, 'rock_boulder_dry', 0.7, target=(0.26, 0.25, 0.23), contrast=0.4, rough=0.75)
+_mat('coping_stone', None, 'rock_face_03', 0.8, target=(0.3, 0.29, 0.27), contrast=0.35, rough=0.7)
+_mat('station_brick', None, 'medieval_red_brick', 1 / 2.25, target=(0.18, 0.08, 0.05), contrast=0.85)
+_mat('cast_green', None, 'green_metal_rust', 3.0, metal=0.0, target=(0.04, 0.09, 0.05), contrast=0.35, rough=0.45)   # cast iron, painted dark green
+_mat('canopy_roof', None, 'rusty_painted_metal', 1.5, metal=0.0, target=(0.08, 0.085, 0.08), contrast=0.4, rough=0.6)
+_mat('valance_cream', None, 'rough_wood', 2.0, target=(0.45, 0.4, 0.3), contrast=0.4)
+_mat('bench_wood', None, 'rough_wood', 2.0, target=(0.16, 0.09, 0.05), contrast=0.6)
+
+def station_platform():
+  L, G = F['track_l'], F['gauge']; zb = 0.3; zs, hs = zb - 0.01, 0.15; zr = zs + hs + 0.012; zh = zr + 0.143   # rail head top
+  # track: ballast bed, oak sleepers, two rails
+  bal = _mat('ballast', None, 'river_small_rocks', 1.2, target=(0.16, 0.15, 0.14), contrast=0.9)
+  prism_yz([(-2.4, 0.0), (1.2, 0.0), (1.2, zb), (-1.5, zb)], -L / 2, L / 2, bal)
+  for k in range(int(L / F['sleeper_sp'])):
+    x = -L / 2 + (k + 0.5) * F['sleeper_sp']; panel(V3((x, 0.0, zs + 0.003 + hs / 2)), (0.24, 2.6, hs), 'oak', bevel=0.08)
+  steel = _mat('rail_steel', None, 'rock_boulder_dry', 10.0, metal=1.0, target=(0.11, 0.065, 0.04), contrast=0.4, rough=0.65, smooth=True)
+  for sy in (-1, 1):
+    yc = sy * (G / 2 + 0.034); prism_yz([(yc + y_, zs + hs + 0.003 + z_) for (y_, z_) in RAIL_PROFILE], -L / 2, L / 2, steel)
+  # platform: face wall (brick) thick enough to hold the fill, earth fill, coping on the wall, flags; a ramp at the -x end
+  ye = G / 2 + F['edge_off']; zt = zh + F['plat_h']; W = F['plat_w']; Lr = F['ramp_l']; xb = L / 2 - 0.003; xa = xb - F['plat_l']   # flat xa..xb, ramp below xa
+  ct, cw = 0.15, 0.6; yw0, yw1 = ye + 0.05, ye + 0.05 + F['wall_t']; zw = zt - ct - 0.003; zf = zt - 0.083
+  xg = xa - Lr + Lr * 0.083 / zt   # where the line 83 mm under the ramp surface meets the ground
+  o = prism_xz([(xg, 0.0), (xb, 0.0), (xb, zw), (xa, zw), (xa, zf)], yw0, yw1, 'station_brick'); brick_uv(o)
+  prism_xz([(xg, 0.0), (xb, 0.0), (xb, zf), (xa, zf)], yw1 + 0.003, ye + W, 'embank_soil')
+  slab(V3((xa + 0.003, ye + cw / 2, zt - ct / 2)), V3((xb, ye + cw / 2, zt - ct / 2)), cw, ct, (0, 0, 1), 'coping_stone')
+  slab(V3((xa + 0.003, (ye + cw + 0.003 + ye + W) / 2, zt - 0.04)), V3((xb, (ye + cw + 0.003 + ye + W) / 2, zt - 0.04)), W - cw - 0.003, 0.08, (0, 0, 1), 'platform_flag')
+  x0r, x1r = xa - Lr + Lr * 0.003 / zt, xa - Lr + Lr * 0.083 / zt   # ramp flags: top on the ramp line, 80 mm thick, 3 mm off the ground
+  prism_xz([(x0r, 0.003), (x1r, 0.003), (xa, zt - 0.08), (xa, zt)], ye + 0.05, ye + W, 'platform_flag')
+  # railings at the back
+  yr = ye + W - 0.06
+  for k in range(int((xb - xa) / 2.0) + 1):
+    xp = xa + 0.1 + k * 2.0
+    if xp > xb - 0.05: break
+    panel(V3((xp, yr, zt + 0.003 + 0.55)), (0.04, 0.04, 1.1), 'cast_green', bevel=0.1)
+  slab(V3((xa + 0.05, yr, zt + 1.103 + 0.02)), V3((xb - 0.05, yr, zt + 1.103 + 0.02)), 0.04, 0.05, (0, 1, 0), 'cast_green')
+  slab(V3((xa + 0.05, yr, zt + 0.15)), V3((xb - 0.05, yr, zt + 0.15)), 0.03, 0.05, (0, 1, 0), 'cast_green')   # bottom rail clear of the flags
+  # canopy: columns, brackets both ways, pitched roof, valance on the track side
+  yc_ = ye + F['col_off']; hc = F['col_h']; zc1 = zt + hc
+  for xc in F['col_x']:
+    lathe([(0.001, zt + 0.003), (0.16, zt + 0.003), (0.16, zt + 0.1), (0.09, zt + 0.25), (0.08, zc1 - 0.25), (0.13, zc1 - 0.1), (0.13, zc1), (0.001, zc1)], 'cast_green', seg=16, c=(xc, yc_))
+    slab(V3((xc, yc_ - 0.133, zc1 + 0.103)), V3((xc, ye + F['canopy_front'], zc1 + 0.103)), 0.2, 0.08, (1, 0, 0), 'cast_green')
+    slab(V3((xc, yc_ + 0.133, zc1 + 0.103)), V3((xc, ye + W - 0.2, zc1 + 0.103)), 0.2, 0.08, (1, 0, 0), 'cast_green')
+  # roof: two pitched sheets meeting over the columns, resting 3 mm above the brackets
+  zr0 = zc1 + 0.2 + 0.003; rise = F['roof_rise']
+  prism_yz([(ye + F['canopy_front'], zr0), (yc_, zr0 + rise), (yc_, zr0 + rise + 0.03), (ye + F['canopy_front'], zr0 + 0.03)], xa + 0.3, xb - 0.1, 'canopy_roof')
+  prism_yz([(yc_ + 0.003, zr0 + rise), (ye + W - 0.2, zr0), (ye + W - 0.2, zr0 + 0.03), (yc_ + 0.003, zr0 + rise + 0.03)], xa + 0.3, xb - 0.1, 'canopy_roof')
+  slab(V3((xa + 0.3, ye + F['canopy_front'] - 0.0155, zr0 - 0.253)), V3((xb - 0.1, ye + F['canopy_front'] - 0.0155, zr0 - 0.253)), 0.5, 0.025, (0, 1, 0), 'valance_cream')
+  # bench (cast ends, slatted seat and back) and a gas lamp
+  xbch = F['bench_x']; yb0 = ye + W - 0.9
+  for dx in (-0.8, 0.8): panel(V3((xbch + dx, yb0, zt + 0.003 + 0.4)), (0.05, 0.5, 0.8), 'cast_green', bevel=0.1)
+  for k in range(3): panel(V3((xbch, yb0 - 0.16 + k * 0.16, zt + 0.45)), (1.544, 0.12, 0.035), 'bench_wood', bevel=0.1)
+  for k in range(2): panel(V3((xbch, yb0 + 0.26, zt + 0.62 + k * 0.15)), (1.544, 0.03, 0.11), 'bench_wood', bevel=0.1)
+  feat('bench', 'seat', V3((xbch, yb0, zt + 0.47)), reach_from='sit', tags=['bench'], does='sit and wait for the train')
+  xl = F['lamp_x']; yl_ = ye + W - 0.6
+  lathe([(0.001, zt + 0.003), (0.12, zt + 0.003), (0.12, zt + 0.15), (0.05, zt + 0.3), (0.045, zt + 2.6), (0.08, zt + 2.7), (0.001, zt + 2.7)], 'cast_green', seg=12, c=(xl, yl_))
+  lathe([(0.001, zt + 2.703), (0.12, zt + 2.703), (0.16, zt + 3.05), (0.001, zt + 3.05)], lamp_glass('lamp_glass'), seg=8, c=(xl, yl_))
+  lathe([(0.001, zt + 3.053), (0.2, zt + 3.053), (0.03, zt + 3.25), (0.001, zt + 3.25)], 'cast_green', seg=8, c=(xl, yl_))
+  feat('lamp', 'light', V3((xl, yl_ - 0.13, zt + 2.9)), dir=(0, 0, -1), colour=(1.0, 0.85, 0.6), reach_from='walk', tags=['gas lamp'], does='lights the platform at dusk')
+  USE.append(('board_train', (xa + xb) / 2, ye + 0.8, zt)); USE.append(('sit', xbch, yb0 - 0.6, zt)); USE.append(('walk', xl + 0.4, yl_ - 0.5, zt))
+  print('WORKS_STATION platform %.3f m above rail, edge %.3f m from the running edge, %.1f m wide' % (zt - zh, ye - G / 2, W))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -3307,13 +3373,13 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway, 'sts_crane': sts_crane}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway, 'sts_crane': sts_crane, 'station_platform': station_platform}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
   bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
-       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'sts_paint': 700, 'sts_house': 150, 'trolley_paint': 250, 'sts_ballast': 4000, 'sts_dark': 2500, 'spreader_yellow': 400, 'container_red': 260, 'container_blue': 260, 'hoist_rope': 5000, 'road_asphalt': 2350, 'road_base': 2200, 'road_subbase': 2000, 'embank_soil': 1800, 'verge_grass': 1800, 'barrier_concrete': 2400, 'phone_orange': 800, 'runway_concrete': 2400, 'runway_rubber': 2400, 'shoulder_asphalt': 2300, 'runway_paint': 1500, 'light_yellow': 2700, 'edge_lens': 2500, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
+       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'platform_flag': 2400, 'coping_stone': 2500, 'station_brick': 1900, 'cast_green': 7200, 'canopy_roof': 7850, 'valance_cream': 500, 'bench_wood': 650, 'sts_paint': 700, 'sts_house': 150, 'trolley_paint': 250, 'sts_ballast': 4000, 'sts_dark': 2500, 'spreader_yellow': 400, 'container_red': 260, 'container_blue': 260, 'hoist_rope': 5000, 'road_asphalt': 2350, 'road_base': 2200, 'road_subbase': 2000, 'embank_soil': 1800, 'verge_grass': 1800, 'barrier_concrete': 2400, 'phone_orange': 800, 'runway_concrete': 2400, 'runway_rubber': 2400, 'shoulder_asphalt': 2300, 'runway_paint': 1500, 'light_yellow': 2700, 'edge_lens': 2500, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
        'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_

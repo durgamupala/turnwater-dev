@@ -946,5 +946,59 @@
   "clear_w",
   0.3,
   "does not pass between the legs"
+ ],
+ [
+  "era5_station_platform",
+  "plat_h",
+  0.3,
+  "platform is"
+ ],
+ [
+  "era5_station_platform",
+  "edge_off",
+  3.0,
+  "platform edge is"
+ ],
+ [
+  "era5_station_platform",
+  "wall_t",
+  0.3,
+  "face wall overturns"
+ ],
+ [
+  "era5_station_platform",
+  "col_edge",
+  0.3,
+  "columns stand"
+ ],
+ [
+  "era5_station_platform",
+  "headroom",
+  0.3,
+  "valance is"
+ ],
+ [
+  "era5_station_platform",
+  "ramp_grad",
+  3.0,
+  "end ramp"
+ ],
+ [
+  "era5_station_platform",
+  "bracket_d",
+  0.3,
+  "brackets crack"
+ ],
+ [
+  "era5_station_platform",
+  "gauge_half",
+  0.3,
+  "fouls"
+ ],
+ [
+  "era5_station_platform",
+  "plat_w",
+  0.3,
+  "wide: crowds"
  ]
 ]

@@ -1382,7 +1382,45 @@ def sts_crane(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway, 'sts_crane': sts_crane}
+def station_platform(m, spec):
+  """m: platform height over the rail head, edge offset from the running edge, face wall thickness and retained
+  height, platform width, column setback from the edge, headroom under the valance, end ramp gradient, bench seat
+  height, the nearest thing to the track centre at car-body heights, canopy bay, bracket cantilevers and section,
+  column radius and height. The step and gap from the platform into a car; widths and setbacks; the face wall holding
+  the fill and a crowd (Rankine, overturning about its toe); the cast-iron brackets and columns under snow and roof."""
+  S, P, _ = engines(); K_ = ST['station']; D = spec['design']
+  step = spec['car_floor'] - m['plat_h']; gap = (spec['gauge'] / 2 + m['edge_off']) - spec['car_half_w']
+  ka = (1 - math.sin(math.radians(D['phi_deg']))) / (1 + math.sin(math.radians(D['phi_deg']))); H = m['wall_h']; t = m['wall_t']
+  Mo = ka * D['fill_kn_m3'] * H ** 3 / 6 + ka * D['surcharge_kpa'] * H ** 2 / 2; Mr = D['brick_kn_m3'] * t * H * t / 2; otm = Mr / max(Mo, 1e-9)
+  w = (D['snow_kpa'] + D['roof_dead_kpa']) * m['bay']; Mb = w * max(m['front_l'], m['back_l']) ** 2 / 2
+  sb = Mb * 1e3 / (m['bracket_t'] * m['bracket_d'] ** 2 / 6) / 1e6
+  Mu = w * abs(m['front_l'] ** 2 - m['back_l'] ** 2) / 2; Nc = w * (m['front_l'] + m['back_l']); r = m['col_r']
+  sc = (Mu * 1e3 / (math.pi * r ** 3 / 4) - Nc * 1e3 / (math.pi * r ** 2)) / 1e6   # tension face of the column under the unbalanced canopy
+  Ie = math.pi * r ** 4 / 4; Pcr = math.pi ** 2 * 100e9 * Ie / (2 * m['col_h']) ** 2 / 1e3   # Euler, a cantilever post (E cast iron ~100 GPa)
+  f = {'how': 'passengers wait and board trains', 'engine': 'GI/RT7016 platform geometry, Rankine earth pressure on the face wall, cast iron beam bending, Euler buckling',
+       'plat_h_m': round(m['plat_h'], 3), 'edge_m': round(m['edge_off'], 3), 'step_m': round(step, 3), 'gap_m': round(gap, 3), 'width_m': round(m['plat_w'], 2), 'col_edge_m': round(m['col_edge'], 2),
+       'headroom_m': round(m['headroom'], 2), 'ramp': '1:%.1f' % (1 / max(m['ramp_grad'], 1e-6)), 'seat_m': round(m['seat_h'], 3), 'gauge_half_m': round(m['gauge_half'], 3),
+       'wall_otm_sf': round(otm, 2), 'bracket_mpa': round(sb, 1), 'column_tension_mpa': round(sc, 1), 'column_buckle_sf': round(Pcr / max(Nc, 1e-9), 1)}
+  iss = []
+  if not K_['plat_h'][0] - 0.015 <= m['plat_h'] <= K_['plat_h'][1]: iss.append('the platform is %.3f m above the rail: passengers climb or step down into the car' % m['plat_h'])
+  if not K_['edge_off'][0] <= m['edge_off'] <= K_['edge_off'][1]: iss.append('the platform edge is %.3f m from the running edge: trains strike it or leave a gap' % m['edge_off'])
+  if step > K_['step_max']: iss.append('the step up into the car is %.2f m' % step)
+  if gap < 0: iss.append('the car sill strikes the platform edge (overlap %.3f m)' % -gap)
+  if gap > K_['gap_max']: iss.append('the gap between car and platform is %.2f m: feet slip through' % gap)
+  if m['plat_w'] < K_['width_min']: iss.append('the platform is %.2f m wide: crowds stand at the edge' % m['plat_w'])
+  if m['col_edge'] < K_['col_min']: iss.append('the canopy columns stand %.2f m from the edge: they pinch passengers to the train' % m['col_edge'])
+  if m['headroom'] < K_['headroom_min']: iss.append('the valance is %.2f m above the platform: heads strike it' % m['headroom'])
+  if m['ramp_grad'] > K_['ramp_max']: iss.append('the end ramp is 1:%.1f: too steep for prams and wheelchairs' % (1 / m['ramp_grad']))
+  if not K_['seat_h'][0] <= m['seat_h'] <= K_['seat_h'][1]: iss.append('the bench seat is %.2f m high' % m['seat_h'])
+  if m['gauge_half'] < spec['car_half_w'] + K_['gauge_clear']: iss.append('something stands %.2f m from the track centre: it fouls the passing cars' % m['gauge_half'])
+  if otm < K_['otm_sf']: iss.append('the face wall overturns onto the track under the fill: SF %.2f' % otm)
+  if sb > K_['iron_tension_mpa']: iss.append('the canopy brackets crack under snow: %.0f MPa in the cast iron' % sb)
+  if sc > K_['iron_tension_mpa']: iss.append('the columns crack under the unbalanced canopy: %.0f MPa tension' % sc)
+  if Pcr < 3 * Nc: iss.append('the columns buckle under the roof')
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway, 'sts_crane': sts_crane, 'station_platform': station_platform}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)
