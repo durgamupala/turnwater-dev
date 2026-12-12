@@ -535,3 +535,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: `build_pose` `Idle_Loop@0.5*0.8` for the sweatshirt, tunic and hide coat (tee 0.6), and `pit_gap_ease` caps underarm ease at half the free gap less thickness over the arms-down poses.
 - Gate: qa/sleeve_pit.py (excuses only what no camera sees, the body's own fold, and cloth between touching skins, whose depth is still held to 10 mm). Walker sweatshirt FAIL (2.6% of underarm cloth visibly in, 22 mm; 32 mm between touching skins) -> PASS (0.1%, 4 mm; 6 mm); tunic FAIL (2.6%, 18 mm; 31 mm) -> PASS (0.2%, 5 mm; 7 mm).
 - Any excuse in a gate should be tested with a fault planted inside it: here both excuses hid the same knot.
+
+### Cape through the collarbones in a knockback (Ama, 12 Dec, Wavecairn job 49)
+- Problem: Ama's simulated hide cape poked 1.25% in Hit_Knockback (limit 0.5%), at the clavicles and the front of the neck.
+- Cause: the cloth was pinned all round the collar, including at the throat ends. When the head pitched forward, the chin and chest sank up to 14 mm into those pinned points and dragged the cloth through. Also, cloth quality 12 let the fast fall step through the collarbones.
+- Fix: cloth gate quality 24 steps per frame (CLOTH_Q, exported as solver_steps_per_frame 24); pins over the shoulders and back only (cape pin_span_deg 190 about the back), so the collar ends hang free.
+- Gate: make.py `pins` = no pinned (tw_pin) point more than PIN_MM 3 mm inside the body in any frame of any clip, with no excuses. Planted fault WEAR_FAULT=pinsink[:mm] (fault_test.sh case hide_mantle:pinsink:10:pins).
+- Note: with the old all-round pins, Walker passed poke but its pins sat 3.3 mm deep in Slide_Start: the pin gate catches it before it shows as a poke.
