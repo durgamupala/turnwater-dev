@@ -874,5 +874,47 @@
   "light_off",
   3.0,
   "off the edge"
+ ],
+ [
+  "era6_motorway",
+  "t_asphalt",
+  0.3,
+  "too thin for the traffic"
+ ],
+ [
+  "era6_motorway",
+  "lane_w",
+  0.3,
+  "too narrow"
+ ],
+ [
+  "era6_motorway",
+  "shoulder",
+  0.3,
+  "stopped truck"
+ ],
+ [
+  "era6_motorway",
+  "crossfall",
+  3.0,
+  "water ponds"
+ ],
+ [
+  "era6_motorway",
+  "barrier_h",
+  0.3,
+  "TL-4 needs"
+ ],
+ [
+  "era6_motorway",
+  "rail_h",
+  0.3,
+  "vault or dive"
+ ],
+ [
+  "era6_motorway",
+  "post_gap",
+  3.0,
+  "pockets"
  ]
 ]

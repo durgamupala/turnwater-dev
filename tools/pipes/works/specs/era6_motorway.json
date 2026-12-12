@@ -1,0 +1,97 @@
+{
+ "id": "era6_motorway",
+ "name": "motorway section, dual three lanes",
+ "size": 40.0,
+ "tris": 60000,
+ "prompt": "a section of a dual three-lane motorway on a low grassy embankment: dark asphalt lanes with white dashed lane lines and solid edge lines, a grey concrete safety barrier in the middle, galvanised steel W-beam guardrails on posts along the grass verges, an orange emergency phone",
+ "avoid": [
+  "logo",
+  "text",
+  "brand",
+  "people",
+  "cars",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "motorway concrete median barrier guardrail | empty highway asphalt lanes",
+  "control_query": "asphalt road",
+  "control_scan": "modular_wooden_pier",
+  "cam_elev": 8
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "road",
+  "name": "motorway",
+  "materials": {
+   "stone": {
+    "cells": 1,
+    "density": 2300
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "structure",
+  "item_type": "motorway",
+  "form": "motorway",
+  "bbox_m": [
+   40.0,
+   39.324,
+   2.106
+  ],
+  "length": 40.0,
+  "crossfall": 0.025,
+  "median_half": 1.3,
+  "carriage_out": 16.55,
+  "layers": [
+   0.2,
+   0.3,
+   0.3
+  ],
+  "lanes": 3,
+  "lane_w": 3.65,
+  "inner_strip": 1.0,
+  "verge_w": 1.5,
+  "batter": 2.0,
+  "barrier_h": 0.81,
+  "rail_off": 0.75,
+  "post_gap": 1.905,
+  "dash_x": [
+   1.0,
+   13.0,
+   25.0,
+   37.0
+  ],
+  "dash_l": 2.9,
+  "phone_x": 30.0,
+  "design": {
+   "esal_m": 30.0,
+   "zr": -1.645,
+   "s0": 0.45,
+   "dpsi": 1.7,
+   "mr_psi": 10000,
+   "a": [
+    0.44,
+    0.14,
+    0.11
+   ],
+   "m": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "test_level": "TL-4",
+  "mass_kg": 2650000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "weather": [
+   "stone",
+   "lichen=0",
+   "grime=0.4"
+  ]
+ }
+}

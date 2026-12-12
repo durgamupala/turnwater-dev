@@ -718,5 +718,32 @@
   "drop_note": "ICAO / FAA: shoulder no more than ~25 mm below the runway edge (an aircraft wheel running off must not snag)",
   "mtd_min_mm": 1.0,
   "mtd_note": "ICAO: new runway surface average texture depth >= 1.0 mm (friction when wet)"
+ },
+ "motorway": {
+  "lane_min": 3.5,
+  "lane_note": "motorway lanes 3.5-3.75 m (EU TEN-T 3.5 m min, AASHTO interstate 3.6 m)",
+  "shoulder_min": 2.5,
+  "shoulder_note": "hard shoulder >= 2.5-3.0 m (EU; AASHTO 3.0 m) for a stopped truck",
+  "crossfall": [
+   0.015,
+   0.03
+  ],
+  "crossfall_note": "AASHTO / EN: normal crossfall 1.5-2.5% (to 3% in heavy rain areas) to shed water",
+  "tl_h": {
+   "TL-3": 0.69,
+   "TL-4": 0.81,
+   "TL-5": 1.07
+  },
+  "tl_note": "AASHTO LRFD 13.7 / MASH: least barrier height per test level",
+  "rail_h": [
+   0.762,
+   0.813
+  ],
+  "rail_note": "MASH W-beam (MGS) rail top 31 in +/- 1 in",
+  "post_max": 1.905,
+  "post_note": "W-beam posts at 6 ft 3 in (1.905 m)",
+  "recoverable": 4.0,
+  "recoverable_note": "AASHTO Roadside Design Guide: fill slopes steeper than 1V:4H are not recoverable: they need a barrier",
+  "aashto_note": "AASHTO 1993 flexible pavement design equation: log10 W18 = ZR S0 + 9.36 log10(SN+1) - 0.20 + log10(dPSI/2.7)/(0.40 + 1094/(SN+1)^5.19) + 2.32 log10 MR - 8.07"
  }
 }

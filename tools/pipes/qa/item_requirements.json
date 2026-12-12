@@ -2374,6 +2374,16 @@
    ],
    "note": "works: the operator points the dish at a craft and tracks it across the sky, stows it at the zenith for storms"
   },
+  "motorway": {
+   "uses": [
+    "drive",
+    "inspect"
+   ],
+   "features": [
+    "emergency_phone"
+   ],
+   "note": "works: traffic drives both ways on three lanes each; a stranded driver walks the verge to the emergency phone"
+  },
   "runway": {
    "uses": [
     "roll",

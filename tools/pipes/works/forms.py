@@ -2899,6 +2899,67 @@ def runway():
   print('WORKS_RUNWAY %d x %d slabs %.1f m, %.0f m wide + %.1f m shoulders' % (nx, ny, sl, W, S))
 
 
+# era VI motorway section (original layout, dual three-lane): each carriageway is built in its real layers (asphalt
+# surface, crushed-stone base, sub-base) falling to the outside at its crossfall, on an earth embankment with grass
+# verges and batters; a concrete safety-shape barrier in the paved median; steel W-beam guardrail on posts and
+# blockouts along both verges; white lane and edge markings following the crossfall; an emergency phone on a verge.
+_mat('road_asphalt', None, 'asphalt_track', 0.5, target=(0.075, 0.075, 0.072), contrast=0.5, rough=0.85)
+_mat('road_base', None, 'rock_boulder_dry', 3.0, target=(0.2, 0.19, 0.17), contrast=0.6)
+_mat('road_subbase', None, 'rock_boulder_dry', 2.0, target=(0.24, 0.22, 0.19), contrast=0.5)
+_mat('embank_soil', None, 'brown_mud_02', 1.4, target=(0.13, 0.1, 0.07), contrast=0.5)
+_mat('verge_grass', None, 'sparse_grass', 0.8, target=(0.1, 0.12, 0.05), contrast=0.6)
+_mat('barrier_concrete', None, 'concrete_floor_worn_001', 0.8, target=(0.36, 0.35, 0.33), contrast=0.4, rough=0.8)
+_mat('phone_orange', None, 'metal_plate', 3.0, metal=0.0, target=(0.5, 0.15, 0.02), contrast=0.2, rough=0.45)
+
+def motorway():
+  L, s, Ym, Ye = F['length'], F['crossfall'], F['median_half'], F['carriage_out']; th = F['layers']   # asphalt, base, sub-base thickness
+  zf = lambda y: s * (Ye - abs(y))   # formation under the sub-base: falls to the outer edge
+  T = sum(th) + 0.006; zt = lambda y: zf(y) + T
+  zm = zt(Ym)   # median top meets the carriageway's inner top
+  # median: soil core, concrete strip, safety-shape barrier
+  # embankment core: one solid under the median and both carriageways (two touching blocks merged at export and their
+  # undersides overlapped), its top 3 mm under the formation, the median's soil standing up in the middle
+  yw = Ye - (zf(Ym + 0.003) - 0.003) / s - 0.15; zc = zf(Ym + 0.003) - 0.003
+  prism_yz([(-yw, 0.0), (yw, 0.0), (Ym, zc), (Ym, zm - 0.203), (-Ym, zm - 0.203), (-Ym, zc)], 0.0, L, 'embank_soil')
+  prism_yz([(-Ym, zm - 0.2), (Ym, zm - 0.2), (Ym, zm), (-Ym, zm)], 0.0, L, 'barrier_concrete')
+  bh = F['barrier_h']; zb = zm + 0.003
+  prism_yz([(-0.349, zb), (0.349, zb), (0.349, zb + 0.075), (0.17, zb + 0.33), (0.12, zb + bh), (-0.12, zb + bh), (-0.17, zb + 0.33), (-0.349, zb + 0.075)], 0.004, L - 0.004, 'barrier_concrete')
+  for sg in (-1, 1):
+    ys = lambda y: sg * y
+    def band(y0, y1, a, b, mat, e):   # a strip of the carriageway between depths a..b above the formation, y0..y1 from the median
+      pts = [(ys(y0), zf(y0) + a), (ys(y1), zf(y1) + a), (ys(y1), zf(y1) + b), (ys(y0), zf(y0) + b)]
+      prism_yz(pts if sg > 0 else pts[::-1], e, L - e, mat)   # end faces staggered 4 mm part to part: section ends never share a plane
+    y0 = Ym + 0.003; band(y0, Ye, 0.0, th[2], 'road_subbase', 0.004); band(y0, Ye, th[2] + 0.003, th[2] + th[1] + 0.003, 'road_base', 0.008); band(y0, Ye, th[2] + th[1] + 0.006, T, 'road_asphalt', 0.004)
+    vo, zt0 = Ye + F['verge_w'], zt(Ye); bat = [(ys(Ye + 0.003), 0.0), (ys(vo + zt0 * F['batter']), 0.0), (ys(vo), zt0), (ys(Ye + 0.003), zt0)]
+    prism_yz(bat if sg > 0 else bat[::-1], 0.012, L - 0.012, 'verge_grass')
+    # markings on the asphalt, following its crossfall
+    def mark(yc, w_, x0, x1):
+      a_, b_ = yc - w_ / 2, yc + w_ / 2; pts = [(ys(a_), zt(a_) + 0.003), (ys(b_), zt(b_) + 0.003), (ys(b_), zt(b_) + 0.007), (ys(a_), zt(a_) + 0.007)]
+      prism_yz(pts if sg > 0 else pts[::-1], x0, x1, 'runway_paint')
+    yl0 = Ym + F['inner_strip']; lw = F['lane_w']; n = F['lanes']
+    mark(yl0 - 0.1, 0.2, 0.1, L - 0.1); mark(yl0 + n * lw + 0.1, 0.2, 0.1, L - 0.1)
+    for k in range(1, n):
+      for xd in F['dash_x']: mark(yl0 + k * lw, 0.15, xd, xd + F['dash_l'])
+    # guardrail: posts on the verge, blockouts, W-beam facing the road
+    yp = Ye + F['rail_off']
+    for i in range(int(L / F['post_gap']) + 1):
+      xp = min(L - 0.06, max(0.06, 0.95 + i * F['post_gap']))
+      if xp > L - 0.06: break
+      panel(V3((xp, ys(yp), zt0 + 0.003 + 0.375)), (0.1, 0.15, 0.75), 'galv_steel', bevel=0.05)
+      panel(V3((xp, ys(yp - 0.075 - 0.003 - 0.075), zt0 + 0.003 + 0.55)), (0.1, 0.15, 0.3), 'galv_steel', bevel=0.05)
+    yr = yp - 0.075 - 0.003 - 0.15 - 0.003   # rail back face
+    W_ = [(0.0, 0.48), (0.083, 0.56), (0.0, 0.63), (0.083, 0.71), (0.0, 0.787)]
+    pts = [(ys(yr - d_), zt0 + 0.003 + z_) for d_, z_ in W_] + [(ys(yr - d_ - 0.006), zt0 + 0.003 + z_) for d_, z_ in W_[::-1]]
+    prism_yz(pts if sg < 0 else pts[::-1], 0.05, L - 0.05, 'galv_steel')
+  # emergency phone on the + verge
+  xph, yph = F['phone_x'], Ye + F['verge_w'] - 0.4; zt0 = zt(Ye)
+  panel(V3((xph, yph, zt0 + 0.003 + 0.6)), (0.1, 0.1, 1.2), 'galv_steel', bevel=0.05)
+  panel(V3((xph, yph - 0.05 - 0.003 - 0.1, zt0 + 1.1)), (0.3, 0.2, 0.4), 'phone_orange', bevel=0.05)
+  feat('emergency_phone', 'control', V3((xph, yph - 0.256, zt0 + 1.1)), reach_from='inspect', tags=['phone'], does='call for help from the verge')
+  USE.append(('cart', L / 2, Ym + F['inner_strip'] + 1.5 * F['lane_w'], zt(Ym + F['inner_strip'] + 1.5 * F['lane_w']))); USE.append(('inspect', xph, yph - 0.8, zt0))
+  print('WORKS_MOTORWAY %d+%d lanes %.2f m, crossfall %.1f%%, pavement %.2f m' % (F['lanes'], F['lanes'], F['lane_w'], 100 * s, T))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -3174,13 +3235,13 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
   bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
-       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'runway_concrete': 2400, 'runway_rubber': 2400, 'shoulder_asphalt': 2300, 'runway_paint': 1500, 'light_yellow': 2700, 'edge_lens': 2500, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
+       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'road_asphalt': 2350, 'road_base': 2200, 'road_subbase': 2000, 'embank_soil': 1800, 'verge_grass': 1800, 'barrier_concrete': 2400, 'phone_orange': 800, 'runway_concrete': 2400, 'runway_rubber': 2400, 'shoulder_asphalt': 2300, 'runway_paint': 1500, 'light_yellow': 2700, 'edge_lens': 2500, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
        'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_

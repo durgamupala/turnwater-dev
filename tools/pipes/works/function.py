@@ -1326,7 +1326,35 @@ def runway(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway}
+def motorway(m, spec):
+  """m: lane width and count, hard shoulder, crossfall (rays across one carriageway), the three layer thicknesses
+  (rays through them), barrier height over the median, guardrail top over the verge, post spacing, batter slope.
+  The pavement's structural number carries the design traffic (AASHTO 1993); lanes, shoulder and crossfall within
+  practice; the barrier is tall enough for its test level; the guardrail stands at its tested height with posts close
+  enough; a batter too steep to recover from has a barrier at its top."""
+  K_ = ST['motorway']; D = spec['design']
+  SN = sum(a * t / 0.0254 * mm for a, t, mm in zip(D['a'], (m['t_asphalt'], m['t_base'], m['t_subbase']), D['m']))
+  def w18(sn): return D['zr'] * D['s0'] + 9.36 * math.log10(sn + 1) - 0.20 + math.log10(D['dpsi'] / 2.7) / (0.40 + 1094 / (sn + 1) ** 5.19) + 2.32 * math.log10(D['mr_psi']) - 8.07
+  need = math.log10(D['esal_m'] * 1e6); lo, hi = 0.5, 15.0
+  for _ in range(60):
+    mid = (lo + hi) / 2; lo, hi = (mid, hi) if w18(mid) < need else (lo, mid)
+  SNr = hi; tl = K_['tl_h'][spec['test_level']]
+  f = {'how': 'carries fast traffic both ways', 'engine': 'AASHTO 1993 structural number, AASHTO LRFD/MASH barrier and guardrail heights, Roadside Design Guide slopes',
+       'sn': round(SN, 2), 'sn_need': round(SNr, 2), 'lane_m': round(m['lane_w'], 2), 'shoulder_m': round(m['shoulder'], 2), 'crossfall_pct': round(100 * m['crossfall'], 2),
+       'barrier_m': round(m['barrier_h'], 3), 'rail_m': round(m['rail_h'], 3), 'batter_h_per_v': round(m['batter'], 2)}
+  iss = []
+  if SN < SNr: iss.append('the pavement is too thin for the traffic: structural number %.1f, needs %.1f' % (SN, SNr))
+  if m['lane_w'] < K_['lane_min']: iss.append('the lanes are %.2f m: too narrow for trucks at speed' % m['lane_w'])
+  if m['shoulder'] < K_['shoulder_min']: iss.append('the hard shoulder is %.1f m: a stopped truck blocks a lane' % m['shoulder'])
+  if not K_['crossfall'][0] <= m['crossfall'] <= K_['crossfall'][1]: iss.append('the crossfall is %.1f%%: water ponds or cars slide' % (100 * m['crossfall']))
+  if m['barrier_h'] < tl: iss.append('the median barrier is %.2f m: %s needs %.2f m' % (m['barrier_h'], spec['test_level'], tl))
+  if not K_['rail_h'][0] <= m['rail_h'] <= K_['rail_h'][1]: iss.append('the guardrail top is at %.2f m: cars vault or dive under it' % m['rail_h'])
+  if m['post_gap'] > K_['post_max'] + 1e-3: iss.append('the guardrail posts are %.2f m apart: the rail pockets' % m['post_gap'])
+  if m['batter'] < K_['recoverable'] and m['rail_h'] <= 0: iss.append('the embankment batter is 1:%.1f with no barrier' % m['batter'])
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

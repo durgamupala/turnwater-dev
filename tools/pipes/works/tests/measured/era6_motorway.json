@@ -1,0 +1,12 @@
+{
+ "t_asphalt": 0.2,
+ "t_base": 0.3,
+ "t_subbase": 0.3,
+ "lane_w": 3.65,
+ "shoulder": 3.1,
+ "crossfall": 0.025,
+ "barrier_h": 0.813,
+ "rail_h": 0.79,
+ "post_gap": 1.905,
+ "batter": 2.0
+}

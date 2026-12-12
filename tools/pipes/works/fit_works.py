@@ -666,6 +666,24 @@ try:
     hl_ = bvh.ray_cast(V3((F['light_x'][0] * ks, yl_, size[2] + 1.0)), V3((0, 0, -1)), size[2] + 2.0)
     m = {'width': (max(wd_) - min(wd_) + 0.05) if wd_ else 0.0, 'overall': (max(ov_) - min(ov_) + 0.05) if ov_ else 0.0, 'slab_t': ht_, 'joint_m': F['slab_l'] * ks,
          'drop': ze_(eg_ - 0.15) - ze_(eg_ + 0.5), 'light_h': (hl_[0].z - ze_(yl_ + 0.5)) if hl_[0] is not None else 0.0, 'light_off': (yl_ - eg_)}
+  if form == 'motorway':
+    # rays down through the + carriageway at a lane centre (every surface: the layer tops and bottoms), across it for
+    # the crossfall, onto the barrier top and the median, onto the guardrail top and the verge beside it, down the batter
+    yc0_ = size[1] / 2; xr_ = 7.0 * ks; Ye_ = F['carriage_out'] * ks; Ym_ = F['median_half'] * ks
+    def zs_(y_):
+      zz_, o_ = [], V3((xr_, yc0_ + y_, size[2] + 1.0))
+      for _ in range(12):
+        h_ = bvh.ray_cast(o_, V3((0, 0, -1)), size[2] + 2.0)
+        if h_[0] is None: break
+        zz_.append(h_[0].z); o_ = h_[0] - V3((0, 0, 0.0005))
+      return zz_
+    yl_ = Ym_ + (F['inner_strip'] + 0.5 * F['lane_w']) * ks; zl_ = zs_(yl_)   # top, asphalt bottom, base top, base bottom, sub-base top, sub-base bottom, wedge...
+    lay_ = [zl_[0] - zl_[1], zl_[2] - zl_[3], zl_[4] - zl_[5]] if len(zl_) >= 6 else [0.0, 0.0, 0.0]
+    ya_, yb_ = Ym_ + 2.0 * ks, Ye_ - 3.5 * ks; cf_ = (zs_(ya_)[0] - zs_(yb_)[0]) / (yb_ - ya_)
+    yr_ = Ye_ + (F['rail_off'] - 0.075 - 0.006 - 0.15 - 0.003) * ks; zv_ = zs_(Ye_ + 0.3 * ks)[0]
+    yv_ = Ye_ + F['verge_w'] * ks; b1_, b2_ = zs_(yv_ + 0.3 * ks)[0], zs_(yv_ + 1.0 * ks)[0]
+    m = {'t_asphalt': lay_[0], 't_base': lay_[1], 't_subbase': lay_[2], 'lane_w': F['lane_w'] * ks, 'shoulder': (F['carriage_out'] - F['median_half'] - F['inner_strip'] - F['lanes'] * F['lane_w'] - 0.2) * ks, 'crossfall': cf_,
+         'barrier_h': zs_(0.0)[0] - zs_(Ym_ - 0.1 * ks)[0], 'rail_h': zs_(yr_)[0] - zv_, 'post_gap': F['post_gap'] * ks, 'batter': (0.7 * ks) / max(b1_ - b2_, 1e-6)}
   if form == 'hand_drill':
     sm = next(x for x in side['movers'] if x['name'] == 'spindle'); pa = sm['palms']
     m = {'spindle_r': pa['r'] * ks, 'tip_r': sm['tip_r'] * ks, 'spindle_l': F['spindle_l'] * ks, 'socket_r': sm['socket']['r'] * ks, 'socket_edge_m': F['socket_edge_m'] * ks,
