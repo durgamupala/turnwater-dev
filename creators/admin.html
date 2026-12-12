@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Turnwater creator queue</title>
+<link rel="stylesheet" href="/creators/site.css">
+<script src="/creators/config.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <h1>Creator queue</h1>
+  <div id="login" class="card">
+    <label for="tok">Admin token</label>
+    <input id="tok" type="password" autocomplete="current-password">
+    <div class="row"><button id="go">Open queue</button></div>
+  </div>
+  <div id="q" hidden>
+    <p id="stats" class="muted"></p>
+    <table><thead><tr><th>Channel</th><th>Platform</th><th>Audience</th><th>Note</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    <h2 style="margin-top:34px">Send a code by hand</h2>
+    <div class="card">
+      <label for="hc">Who (outlet, channel or name)</label><input id="hc">
+      <label for="he">Email (leave empty to only show the code here)</label><input id="he" type="email">
+      <div class="row"><button id="hb">Make code</button></div>
+      <p class="code" id="hout"></p>
+    </div>
+    <h2 style="margin-top:34px">Batch of codes (Keymailer, Woovit, giveaways)</h2>
+    <div class="card">
+      <label for="bl">Label</label><input id="bl" value="keymailer">
+      <label for="bn">How many (up to 200)</label><input id="bn" type="number" value="50" min="1" max="200">
+      <div class="row"><button id="bb">Make batch and download</button></div>
+    </div>
+  </div>
+  <p class="msg" id="msg"></p>
+</main>
+<script>
+(function () {
+  var API = ((window.TW_CREATORS || {}).API_BASE || '').replace(/\/$/, ''), $ = function (i) { return document.getElementById(i); };
+  var tok = sessionStorage.getItem('tw.admin') || '';
+  function call(path, body) {
+    return fetch(API + path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || r.status); return d; }); });
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function link(s) { var u = /^https?:\/\//.test(s) ? s : null; return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(s) + '</a>' : esc(s); }
+  function load() {
+    $('msg').textContent = '';
+    call('/api/admin/stats').then(function (s) { $('stats').textContent = s.codes_issued + ' codes issued · ' + s.pending + ' waiting · program ' + (s.live ? 'LIVE' : 'off'); });
+    call('/api/admin/pending').then(function (d) {
+      $('login').hidden = true; $('q').hidden = false;
+      $('rows').innerHTML = d.pending.length ? '' : '<tr><td colspan="5" class="muted">Nobody waiting.</td></tr>';
+      d.pending.forEach(function (r) {
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td>' + link(r.channel) + (r.channel_title ? '<br><span class="muted">' + esc(r.channel_title) + '</span>' : '') + '<br><span class="muted">phrase: ' + esc(r.phrase) + '</span></td><td>' + esc(r.platform) + '</td><td>' + esc(r.audience == null ? '?' : r.audience) + '</td><td>' + esc(r.note) + '</td><td></td>';
+        var ok = document.createElement('button'); ok.textContent = 'Approve';
+        var no = document.createElement('button'); no.textContent = 'Reject'; no.className = 'ghost'; no.style.marginTop = '6px';
+        ok.onclick = function () { ok.disabled = true; call('/api/admin/approve', { id: r.id }).then(load).catch(function (e) { $('msg').textContent = e.message; }); };
+        no.onclick = function () { no.disabled = true; call('/api/admin/reject', { id: r.id }).then(load).catch(function (e) { $('msg').textContent = e.message; }); };
+        tr.lastChild.appendChild(ok); tr.lastChild.appendChild(document.createElement('br')); tr.lastChild.appendChild(no);
+        $('rows').appendChild(tr);
+      });
+    }).catch(function (e) { $('login').hidden = false; $('msg').textContent = 'Could not open the queue: ' + e.message; });
+  }
+  $('go').onclick = function () { tok = $('tok').value.trim(); sessionStorage.setItem('tw.admin', tok); load(); };
+  $('hb').onclick = function () {
+    var em = $('he').value.trim();
+    call('/api/admin/issue', { platform: 'press', channel: $('hc').value, email: em, send_email: !!em }).then(function (d) { $('hout').textContent = d.code; }).catch(function (e) { $('msg').textContent = e.message; });
+  };
+  $('bb').onclick = function () {
+    call('/api/admin/batch', { label: $('bl').value, count: +$('bn').value }).then(function (d) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([d.codes.join('\n') + '\n'], { type: 'text/plain' }));
+      a.download = 'turnwater_codes_' + d.label + '.txt'; a.click();
+    }).catch(function (e) { $('msg').textContent = e.message; });
+  };
+  if (tok) load();
+})();
+</script>
+</body>
+</html>

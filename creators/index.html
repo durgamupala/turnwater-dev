@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Turnwater for creators: free full-game code</title>
+<meta name="description" content="YouTubers, streamers and writers: get a free Turnwater code in about a minute.">
+<meta name="theme-color" content="#070B14">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="/creators/site.css">
+<script src="/creators/config.js"></script>
+</head>
+<body>
+<div id="hold" class="hold" hidden>
+  <img src="/title.webp" alt="Turnwater" width="700" height="104">
+  <p>Creator access opens at launch.</p>
+</div>
+<div id="page" hidden>
+<header class="hero" style="min-height:44vh">
+  <img class="hero-art" src="/press/assets/keyart_1920.jpg" alt="" width="1920" height="1080">
+  <div class="hero-text">
+    <img class="title" src="/title.webp" alt="Turnwater" width="1400" height="208">
+    <p class="lede">Make videos, streams or posts? The full game is free for you.</p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="grid2">
+    <div>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>Tell us your channel and where to send the code.</li>
+        <li>Paste a short word we give you into your channel description or bio. That proves the channel is yours. Remove it afterwards.</li>
+        <li>YouTube and Twitch are checked on the spot and your code appears straight away. Other platforms are checked by a person, usually within a day.</li>
+      </ol>
+      <p class="muted">Monetise freely. No forms to sign, no review required, no strings. Small channels are welcome too: anything under the instant limit simply goes to a quick human check.</p>
+      <p><a href="/press/">Press kit: logos, art and facts</a></p>
+    </div>
+    <div class="card" id="flow">
+      <form id="f1">
+        <h2 style="margin-top:0">Get your free code</h2>
+        <label for="platform">Main platform</label>
+        <select id="platform" required>
+          <option value="youtube">YouTube</option>
+          <option value="twitch">Twitch</option>
+          <option value="tiktok">TikTok</option>
+          <option value="instagram">Instagram</option>
+          <option value="kick">Kick</option>
+          <option value="x">X</option>
+          <option value="facebook">Facebook Gaming</option>
+          <option value="blog">Blog or website</option>
+          <option value="discord">Discord community</option>
+          <option value="other">Somewhere else</option>
+        </select>
+        <label for="channel">Channel link or @handle</label>
+        <input id="channel" required maxlength="300" placeholder="youtube.com/@yourchannel" autocomplete="url">
+        <label for="email">Email for your code</label>
+        <input id="email" type="email" required maxlength="200" autocomplete="email">
+        <div id="notewrap" hidden>
+          <label for="note">Anything we should know? (audience size, other channels)</label>
+          <textarea id="note" rows="3" maxlength="600"></textarea>
+        </div>
+        <div id="ts" style="margin-top:14px"></div>
+        <div class="row"><button type="submit" id="b1">Continue</button></div>
+        <p class="muted">We only use your email to send your code and launch news for creators. Never sold, never shared.</p>
+      </form>
+      <div id="s2" hidden>
+        <h2 style="margin-top:0">Prove it's your channel</h2>
+        <p id="instr"></p>
+        <div class="phrase" id="phrase"></div>
+        <div class="row"><button id="b2">Verify</button><button class="ghost" id="back">Start again</button></div>
+      </div>
+      <div id="s3" hidden>
+        <h2 style="margin-top:0" id="s3h">Your code</h2>
+        <div class="code" id="code"></div>
+        <p id="s3p">Open <a href="/play/">turnwater.app/play</a>, tap <b>Unlock</b> and enter it. It works on up to three of your devices. We emailed it to you too.</p>
+      </div>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+<footer class="foot">© Wavecairn Games · <a href="https://turnwater.app">turnwater.app</a></footer>
+</div>
+<script src="/creators/gate.js"></script>
+<script>
+(function () {
+  var C = window.TW_CREATORS || {}, API = (C.API_BASE || '').replace(/\/$/, ''), reqId = null, tsToken = '';
+  var $ = function (id) { return document.getElementById(id); };
+  var AUTO = { youtube: 'youtube.com/@yourchannel', twitch: 'twitch.tv/yourname' };
+  $('platform').addEventListener('change', function () {
+    var p = this.value; $('channel').placeholder = AUTO[p] || 'link to your profile';
+    $('notewrap').hidden = !!AUTO[p];
+  });
+  if (C.TURNSTILE_SITE_KEY) {
+    window.twTs = function (t) { tsToken = t; };
+    $('ts').innerHTML = '<div class="cf-turnstile" data-sitekey="' + C.TURNSTILE_SITE_KEY + '" data-callback="twTs" data-theme="dark"></div>';
+    var s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; s.async = true; document.head.appendChild(s);
+  }
+  function say(t, err) { $('msg').textContent = t || ''; $('msg').className = 'msg' + (err ? ' err' : ''); }
+  function post(path, body) {
+    return fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.'); return d; }); });
+  }
+  function show(step) { ['f1', 's2', 's3'].forEach(function (id) { $(id).hidden = id !== step; }); }
+  function done(d) {
+    show('s3');
+    if (d.status === 'issued') { $('s3h').textContent = 'Your code'; $('code').textContent = d.code; $('code').hidden = false; $('s3p').hidden = false; say(d.message); }
+    else { $('s3h').textContent = 'Thanks, you\'re in'; $('code').hidden = true; $('s3p').hidden = true; say(d.message); }
+  }
+  $('f1').addEventListener('submit', function (e) {
+    e.preventDefault(); $('b1').disabled = true; say('');
+    post('/api/start', { platform: $('platform').value, channel: $('channel').value, email: $('email').value, note: $('note').value, turnstile: tsToken })
+      .then(function (d) {
+        reqId = d.request_id; $('phrase').textContent = d.phrase; $('instr').textContent = d.instructions;
+        $('b2').textContent = d.auto ? 'Verify' : 'Send'; show('s2');
+      })
+      .catch(function (err) { say(err.message, true); })
+      .then(function () { $('b1').disabled = false; });
+  });
+  $('b2').addEventListener('click', function () {
+    $('b2').disabled = true; say('Checking…');
+    post('/api/verify', { request_id: reqId }).then(done).catch(function (err) { say(err.message, true); }).then(function () { $('b2').disabled = false; });
+  });
+  $('back').addEventListener('click', function () { reqId = null; show('f1'); say(''); });
+})();
+</script>
+</body>
+</html>
