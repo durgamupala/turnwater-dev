@@ -117,9 +117,9 @@
      0.36
     ],
     "roof": [
-     0.72,
      0.6,
-     0.56
+     0.5,
+     0.46
     ],
     "ext": [
      1.0,
@@ -202,9 +202,9 @@
    "lintel": "white_sandstone_blocks_02",
    "tints": {
     "roof": [
-     0.55,
-     0.57,
-     0.6
+     0.42,
+     0.44,
+     0.47
     ]
    },
    "course": 0.23,
@@ -258,7 +258,7 @@
    ],
    "light": "electric",
    "plinth": "brick_wall_02",
-   "chimney": null,
+   "chimney": "brick_wall_02",
    "ceiling_paint": [
     0.82,
     0.82,
@@ -271,9 +271,14 @@
      0.7
     ],
     "ext": [
-     0.96,
-     0.95,
-     0.92
+     0.88,
+     0.85,
+     0.78
+    ],
+    "roof": [
+     0.62,
+     0.6,
+     0.58
     ]
    },
    "course": 0.3,
@@ -472,9 +477,9 @@
    "lintel": "white_sandstone_blocks_02",
    "tints": {
     "roof": [
-     0.55,
-     0.57,
-     0.6
+     0.42,
+     0.44,
+     0.47
     ]
    },
    "course": 0.23,
@@ -667,9 +672,9 @@
    "lintel": "white_sandstone_blocks_02",
    "tints": {
     "roof": [
-     0.55,
-     0.57,
-     0.6
+     0.42,
+     0.44,
+     0.47
     ]
    },
    "course": 0.23,

@@ -67,7 +67,7 @@ WP = K.get('wall_paint')   # modern rooms: smooth emulsion walls (a plaster scan
 M = {'ext': tsc('ext', K['ext']), 'ext_in': flat('wall_paint_matte', tuple(WP), rough=0.88, spec=0.3) if WP else tsc('ext_in', K['ext_in']), 'int': flat('wall_paint_matte', tuple(WP), rough=0.88, spec=0.3) if WP else tsc('int', K['int']), 'floor': tsc('floor', K['floor']), 'floor_wet': tsc('floor_wet', K['floor_wet']),
      'floor_core': scan(K.get('floor_core', K['floor'])),
      'ceiling': flat('ceiling_paint_matte', tuple(K['ceiling_paint']), rough=0.85, spec=0.3) if K.get('ceiling_paint') else tsc('ceiling', K['ceiling']),
-     'roof': tsc('roof', K['roof']), 'joinery': flat('joinery_painted', tuple(paint), rough=0.35, spec=0.5) if paint else scan(K['joinery']),   # painted frames are smooth paint (a tinted wood scan read brown in bld3)
+     'roof': tsc('roof', K['roof']), 'joinery': flat('joinery_painted', tuple(paint), rough=0.35, spec=0.25) if paint else scan(K['joinery']),   # painted frames are smooth paint (a tinted wood scan read brown in bld3)
      'door': scan(K['door_panel'], name='door_panel_' + K['door_panel']), 'slab_edge': scan(K['ext']),
      'glass': flat('window_glass', (0.9, 0.93, 0.92), rough=0.02, transmission=1.0, spec=0.5),
      'metal': flat('fittings_metal', (0.55, 0.53, 0.5), rough=0.35, metal=1.0), 'switch': flat('switch_plate', (0.86, 0.85, 0.82), rough=0.4),
@@ -671,7 +671,7 @@ else:
 
 # ---------------- rainwater goods (eras IV+ pitched roofs): gutters along both eaves, downpipes at the corners to the ground
 if K.get('roof_kind') != 'flat' and K.get('gutters', sp.get('era') in ('IV', 'V', 'VI', 'VII')):
-  gm = flat('gutter_paint', tuple(K.get('gutter_rgb', (0.06, 0.06, 0.065))), rough=0.45, spec=0.5)
+  gm = flat('gutter_paint', tuple(K.get('gutter_rgb', (0.06, 0.06, 0.065))), rough=0.45, spec=0.25)   # paint = natural-sheen cap 0.5 factor (= level 0.25; colour_gate sheen FIX on bld21b)
   for side in (0, 1):
     v_out = (-ov - 0.06) if side == 0 else (span + ov + 0.06); ze = ZT - dz - 0.02
     a_ = RP(-ov, v_out - 0.06, ze - 0.11); b_ = RP(L_ + ov, v_out + 0.06, ze)

@@ -18,7 +18,7 @@ for id in $IDS; do for s in $(seq 1 $N); do
   $B -b -P $Q/building_gate.py -- $g $R/${id}_$s.gate.json $R/${id}_${s}_map > $R/${id}_${s}_gate.log 2>&1 || true
   grep '^BUILDING_GATE' $R/${id}_${s}_gate.log | sed "s/^/$id $s /" || true
   bp=${BLD_BP:-$(python3 -c "import json;print(next(b for b in json.load(open('$P/buildings.json'))['buildings'] if b['id']=='$id').get('photo',{}).get('backplate','epping_forest_01'))")}
-  env BACKPLATE=$bp GROUND=leafy_grass UPMASK=1 FRONT_TURN=${FRONT_TURN:-25} $B -b -P $Q/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/shots/${id}_${s}_field.png late_afternoon 960 > $R/shots/${id}_${s}_field.log 2>&1 || true
+  env BACKPLATE=$bp METER=${HOUSE_METER:-0.55} GROUND=leafy_grass UPMASK=1 FRONT_TURN=${FRONT_TURN:-25} $B -b -P $Q/prop_shot.py -- $g $W/src/public/tex/pbr $W/src/public/sky $R/shots/${id}_${s}_field.png late_afternoon 960 > $R/shots/${id}_${s}_field.log 2>&1 || true
   gi=$g
   if [ -n "$HH" ]; then   # furnish with household-pipeline items (built on CPU from the household branch, cached per kind)
     mkdir -p $R/items
