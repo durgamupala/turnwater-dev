@@ -8,7 +8,7 @@
 # Writes photo_ref.json + a sheet per subject (render | 5 nearest photos | 3 farthest).
 #   python3 photo_ref.py SUBJECTS.json OUT_DIR       (run on a pod: commons is not reachable from the dev container)
 # SUBJECTS = [{"id","query","renders":[paths], "n":24}]
-import json, os, sys, io, urllib.request, urllib.parse, hashlib
+import re, json, os, sys, io, urllib.request, urllib.parse, hashlib
 import numpy as np, torch, open_clip
 from PIL import Image, ImageDraw, ImageFont
 UA = {'User-Agent': 'TidewrightPipelines/1.0 (asset quality check)'}
@@ -40,14 +40,18 @@ def _load():
   if model is None:
     model, _, pre = open_clip.create_model_and_transforms('ViT-L-14-quickgelu', pretrained='openai', device=dev); model.eval()
 
+_last = [0.0]
 def _get(url, tries=6):
   # Commons rate-limits bursts (HTTP 429 on p22, 10 Dec): back off and retry, honouring Retry-After
   import time, urllib.error
   for k in range(tries):
+    gap = float(os.environ.get('COMMONS_GAP_S', '1.0')) - (time.time() - _last[0])   # 12 Dec p42: bursts of thumbnails got 429 with Retry-After 1, four times, then gave up
+    if gap > 0: time.sleep(gap)
+    _last[0] = time.time()
     try: return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
     except urllib.error.HTTPError as e:
       if e.code not in (429, 500, 502, 503, 504) or k == tries - 1: raise
-      wait = float(e.headers.get('Retry-After') or 0) or min(300, 15 * 2 ** k)
+      wait = min(300.0, max(float(e.headers.get('Retry-After') or 0), 5 * 2 ** k))   # exponential even when Retry-After says 1 s
       if _deadline[0] and _time.time() + wait > _deadline[0]: print('COMMONS_GIVE_UP', e.code, flush=True); raise
       print('COMMONS_RETRY', e.code, 'wait', wait, flush=True); time.sleep(wait)
     except urllib.error.URLError:
@@ -84,10 +88,18 @@ def _commons(q, n):
     if ii.get('mime') in ('image/jpeg', 'image/png') and ii.get('width', 0) >= 400: out.append((p['title'], ii['thumburl']))
   return out[:n]
 
+def _url_forms(url):
+  # Commons moved thumbnails (Dec 2026): thumb.wikimedia.org + standard widths (960px) + utm_* query, where the pushed
+  # refcache was filled from upload.wikimedia.org .../640px-. Same picture, other names: look under all of them first.
+  base = re.sub(r'\?utm_[^#]*$', '', url)
+  old = re.sub(r'^https://thumb\.wikimedia\.org/', 'https://upload.wikimedia.org/', re.sub(r'/\d+px-', '/640px-', base))
+  return [url, base, old]
 def fetch(url):
-  nm = hashlib.sha1(url.encode()).hexdigest() + '.jpg'; p = _shared(nm)
+  names = [hashlib.sha1(u.encode()).hexdigest() + '.jpg' for u in _url_forms(url)]; nm = names[0]
+  p = next((q for q in (_shared(n) for n in names) if q), None)
   if not p:
-    data = _get(url)
+    # standard widths only (a 640 px thumbnail now answers 400 'Use thumbnail sizes listed'); the query string dropped
+    data = _get(re.sub(r'/640px-', '/500px-', _url_forms(url)[1]))
     try: im_ = Image.open(io.BytesIO(data)); im_.load()   # an HTML error page / 429 body saved as .jpg used to stay in the cache and fail silently on every later run (sound refs had 367 silent skips this way)
     except Exception as e: raise RuntimeError('not an image (%d bytes, starts %r): %s' % (len(data), data[:20], type(e).__name__))
     p = os.path.join(CACHE, nm)
@@ -142,9 +154,9 @@ def reference(query, n=24):
     try: ims.append(fetch(u))
     except Exception as e: fails += 1; err = '%s: %s' % (type(e).__name__, str(e)[:80])
   if fails: print('FETCH_SKIP reference', query[:40], fails, err, flush=True)
-  if len(ims) < 6: return None
+  if len(ims) < 6: print('REFS_MISSING', repr(query[:60]), 'photos', len(ims), 'fetch fails', fails, '(Commons 429? pushed refcache empty?)', flush=True); return None
   P = emb(ims); P = P[dedupe(P)]; P = P[on_topic(P, query)]
-  if len(P) < 8: return None
+  if len(P) < 8: print('REFS_MISSING', repr(query[:60]), 'on-topic photos', len(P), flush=True); return None
   c = P.mean(0); cn = c / np.linalg.norm(c)
   loo = np.array([P[i] @ ((c * len(P) - P[i]) / (len(P) - 1)) for i in range(len(P))]) / np.linalg.norm(c)
   return {'P': P, 'cn': cn, 'loo': loo, 'n': len(ims)}
