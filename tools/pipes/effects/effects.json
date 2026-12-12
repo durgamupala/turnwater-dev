@@ -1699,6 +1699,130 @@
     "subject": "the ashes and charred ground left by a campfire"
    },
    "status": "testing: CPU build, photo bar on pod"
+  },
+  {
+   "id": "boiler_steam",
+   "kind": "steam",
+   "maker": "gas",
+   "era": "IV",
+   "catalog": "engine and boiler steam",
+   "sim": {
+    "domain_m": [
+     1.4,
+     1.4,
+     2.6
+    ],
+    "nx": 80,
+    "fps": 25,
+    "frames": 64,
+    "warm_s": 3.0,
+    "source": "disc",
+    "bed_r": 0.06,
+    "fuel_rate": 0,
+    "smoke_rate": 30.0,
+    "src_dT": 110,
+    "T_ignite": 1000000000.0,
+    "src_up": 7.0,
+    "buoy": 1.0,
+    "vort": 1.5,
+    "jacobi": 40,
+    "c_rad": 0,
+    "c_mix": 6.0,
+    "drag": 3.0,
+    "smoke_life": 1.5,
+    "substeps": 2,
+    "pocket_speed": 0.5,
+    "pulse": [
+     1.95,
+     0.15
+    ],
+    "wind": 0.4,
+    "evap": 0.2,
+    "bed_h": 0.06,
+    "pocket_floor": 0.8
+   },
+   "render": {
+    "k_abs": 10,
+    "albedo": 0.95,
+    "tint": [
+     1,
+     1,
+     1
+    ],
+    "sun_rgb": [
+     0.6,
+     0.57,
+     0.54
+    ],
+    "sun_dir": [
+     0.5,
+     -0.4,
+     0.75
+    ],
+    "phase_g": 0.6,
+    "fire_scatter": 0,
+    "auto_ev": false,
+    "ev": 0.0,
+    "ambient_display": [
+     0.35,
+     0.38,
+     0.42
+    ],
+    "backplate_rgb": [
+     0.32,
+     0.3,
+     0.28
+    ],
+    "cell": 256,
+    "fade_top": 0.25,
+    "fade_side": 0.12,
+    "cond_T": 340.0,
+    "cond_band": 20.0
+   },
+   "real": {
+    "query": "steam safety valve | steam locomotive steam release | steam whistle | steam engine exhaust steam",
+    "title_any": [
+     "steam",
+     "dampf",
+     "vapeur",
+     "vapor",
+     "valve",
+     "whistle",
+     "locomotive"
+    ],
+    "not_title": [
+     "game",
+     "store",
+     "train station",
+     "punk",
+     "deck",
+     "animation",
+     "model"
+    ],
+    "clips": 8,
+    "secs": 3,
+    "fps": 25
+   },
+   "judge": {
+    "subject": "white steam jetting out of a valve",
+    "rank_min": 0.2,
+    "realz_min": -2.5,
+    "context": {
+     "hdri": "rocky_ridge",
+     "pitch": -5,
+     "fov": 60,
+     "height": 0.9,
+     "bottom": 0.95,
+     "albedo": 0.95,
+     "light_gain": 0.45
+    }
+   },
+   "note": "safety-valve / exhaust jet of a boiler: vapour leaves the nozzle hot and INVISIBLE, condenses into the white cloud a few nozzle widths out once mixing cools it (vrender cond_T), then evaporates at the thin edges",
+   "quick": {
+    "nx": 40,
+    "frames": 40,
+    "warm_s": 2.0
+   }
   }
  ],
  "look_footage": [

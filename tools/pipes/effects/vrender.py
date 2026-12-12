@@ -77,6 +77,13 @@ class Cam:
     P = s.P; dx = g.dx
     if P.get('turb_amp', 0) > 0:
       import types; sm, T = s.turbulence(g); g = types.SimpleNamespace(smoke=sm, T=T, dx=g.dx, shape=g.shape, t=g.t)
+    if P.get('cond_T'):
+      # steam: water vapour is invisible; it shows only where mixing has cooled it below saturation and droplets
+      # condense. So a real steam jet has a CLEAR gap a few nozzle widths long before the white cloud starts (and a
+      # hot vent shimmers but is transparent right at the mouth). Visible = smoke x condensed share from the gas
+      # temperature: 0 above cond_T, 1 below cond_T - cond_band (kelvin)
+      import types; cf = ((P['cond_T'] - g.T) / P.get('cond_band', 15.0)).clamp(0, 1)
+      g = types.SimpleNamespace(smoke=g.smoke * cf, T=g.T, dx=g.dx, shape=g.shape, t=g.t)
     ka = P.get('k_abs', 25.0)                  # soot extinction per (smoke unit * metre)
     ke = P.get('k_emit', 1.0)                  # soot emission scale (relative to absorption, Kirchhoff)
     # emission density: hot soot radiates; cold smoke does not. luminous zone is where soot is hot
