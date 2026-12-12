@@ -17,5 +17,5 @@ for e in json.load(open(S))['effects']:
                                  'not_title': ['logo', 'icon'] + (['dinosaur', 'fossil', 'shoe', 'boot', 'tyre', 'tire', 'paw'] if fp else ['map', 'satellite', 'diagram']), 'renders': ['%s/%s/shot/0000.png' % (R, e['id'])]})
 print(json.dumps(out))
 PY
-python3 $P/../qa/photo_ref.py $R/photo_items.json $R/photo || true
+REF_SOURCE=${REF_SOURCE:-openverse} python3 $P/../qa/photo_ref.py $R/photo_items.json $R/photo || true
 echo DECALS_DONE
