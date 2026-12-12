@@ -200,5 +200,15 @@ def tape_scale(w=2048, h=128):
     if mm % 10 == 0 and mm: ctext(d, (x - 14, h * 0.72), str(mm // 10), font(44, bold=True), (150, 20, 15) if mm % 100 == 0 else (20, 18, 15))
   save(im, 'tape_scale', grain=2, blur=0.6)
 
+def reckoner_register(w=2048, h=256):
+  # result register of a pinwheel reckoner: a row of 12 number wheels behind windows, black wheels, white engraved
+  # digits, brass window frames drawn as thin lines; a red decimal marker. Shows 000004096128 (a sample sum).
+  im = Image.new('RGB', (w, h), (40, 34, 26)); d = ImageDraw.Draw(im); n = 12; cw = w / n; val = '000004096128'
+  for k in range(n):
+    x0 = k * cw; d.rectangle([x0 + cw * 0.14, h * 0.12, x0 + cw * 0.86, h * 0.88], fill=(14, 13, 12), outline=(150, 118, 58), width=4)
+    ctext(d, (x0 + cw * 0.5 - 24, h * 0.22), val[k], font(120, serif=True), (225, 222, 210))
+  d.ellipse([w * 0.75 - 9, h * 0.9, w * 0.75 + 9, h * 0.98], fill=(170, 30, 25))
+  save(im, 'reckoner_register', grain=3, blur=0.6)
+
 if __name__ == '__main__':
-  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale()
+  clock_dial(); radio_scale(); phone_screen(); laptop_screen(); tv_game(); keycaps(); camera_view(); phone_dial_card(); dial_numbers(); extinguisher_label(); watch_dial(); compass_card(); tape_scale(); reckoner_register()

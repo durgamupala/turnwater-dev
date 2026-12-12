@@ -115,7 +115,7 @@ def explain(kind, r, u):
     if r.get('surface_mm', 0) > 3: w.append('%s port %.1f mm inside the surface, a plug cannot reach it' % (u.get('port'), r['surface_mm']))
     if not r.get('fitting_contents'): w.append('no cable or charger in the box fits the %s port' % u.get('port'))
     if r.get('plug_path_blocked_at_mm') is not None: w.append('no clearance for the %s plug: blocked %.1f mm out from the port' % (u.get('port'), r['plug_path_blocked_at_mm']))
-  elif kind in ('unstop', 'pull_out'):
+  elif kind in ('unstop', 'pull_out', 'shift'):
     if r.get('collisions_m'): w.append('%s jams while sliding out, at %s m' % (u.get('target'), r['collisions_m'][:3]))
     else: w.append('%s has no travel' % u.get('target'))
   if not w: w.append('failed: ' + json.dumps({k: v for k, v in r.items() if k != 'pass'}, default=str)[:160])
@@ -420,7 +420,8 @@ for u in meta.get('uses', []):
       td = u.get('thread_d_mm', 0.6) / 1000
       r = {'eye_through': thru, 'eye_mm': [round(c_ * 1000, 2) for c_ in cs_], 'thread_mm': round(td * 1000, 2)}
       r['pass'] = bool(thru and min(c_ for c_ in cs_ if c_ > 0) >= td + 0.0001 if any(cs_) else False)
-  elif kind in ('unstop', 'pull_out'):
+  elif kind in ('unstop', 'pull_out', 'shift'):
+    # shift: a calculator carriage / slide stepped along its rail
     # stopper / tape blade: slides out along its axis through its whole travel without passing through anything
     # (pull_out: planted fault 12 Dec, a tape measure whose mouth was closed passed, 'pull_out' had no geometry rule)
     nd = node_named(u.get('target')); tg = tw(nd) or {} if nd else {}

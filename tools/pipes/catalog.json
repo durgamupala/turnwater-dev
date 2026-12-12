@@ -924,7 +924,7 @@
     ]
    },
    "passing": [],
-   "note": "Usable: power on/off, screens show content, sound plays (ITEM_CHECKLIST). No brands.",
+   "note": "Usable: power on/off, screens show content, sound plays (ITEM_CHECKLIST). No brands. Era IV pinwheel reckoner (levers in real slots, crank, register, carriage): devices/recipes_electronics.py.",
    "gates_extra": []
   },
   {

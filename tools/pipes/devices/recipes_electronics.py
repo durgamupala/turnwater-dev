@@ -663,3 +663,62 @@ def cordless_drill():
     o_ = mesh_obj(n2.name + '_bit%d' % k, b_, steel_, parent=n2); o_.location = (0, -0.022 + 0.009 * k, 0)
   KIND = 'tool'; era_meta(era='VI', type='drill', mass_kg=1.6, power_w=400, features=['trigger', 'chuck', 'work_light', 'battery'], sounds=['motor_whine', 'chuck_ratchet'], front=[1, 0], rest='upright')
 R_['cordless_drill'] = cordless_drill
+
+# ---------------------------------------------------------------- era IV: pinwheel reckoner (mechanical calculator)
+def pinwheel_reckoner():
+  # desk pinwheel calculating machine (era IV, clockwork age): japanned iron case 220 x 130 x 95 mm on four feet; nine
+  # setting levers rise through curved slots in the top and swing forward 0-9 (3.3 deg per digit) to set a number into
+  # the pinwheels inside; a crank on the right turns the pinwheel shaft once per add (forward) or subtract (back); a
+  # 12-wheel result register reads through windows along the front; a sliding carriage shifts the register for
+  # long multiplication. Original design, no maker's plate.
+  global KIND; parts = []; zA = 0.056; X0, X1 = -0.11, 0.11; Y0 = 0.065; Zt = 0.097
+  jap = mat_once('japan', lambda: flat_mat('black japanned iron lacquer', (0.025, 0.022, 0.02), rough=0.3, spec=0.5))
+  brass = mat_once('rbrass', lambda: flat_mat('reckoner brass metal', (0.62, 0.48, 0.24), rough=0.3, metal=1.0))
+  steel_ = mat_once('rsteel', lambda: flat_mat('reckoner bright steel metal', (0.62, 0.62, 0.64), rough=0.25, metal=1.0))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx + 1, sy + 1), bm_lathe([(0, 0), (0.008, 0), (0.0095, 0.004), (0.008, 0.0125), (0, 0.0125)], 20), brass)); parts[-1].location = (sx * 0.095, sy * 0.052, 0)
+  body = mesh_obj(ID + '_case', rrect_slab(X1 - X0, 2 * Y0, Zt - 0.012, 0.010, 0.008, (0, 0, 0.012)), jap)
+  # nine curved slots, one per lever: a 4 mm sector from -9 to +40 deg about the pinwheel shaft
+  lx = [-0.072 + 0.018 * k for k in range(9)]; cuts = []
+  for x in lx:
+    poly = [(0.0, 0.0)] + [(0.075 * -math.sin(math.radians(a)), 0.075 * math.cos(math.radians(a))) for a in range(-9, 41, 7)]   # -9 .. 40 deg (no repeated end point: triangle_fill drops a degenerate outline)
+    c_ = bm_extrude_outline(poly, x - 0.002, x + 0.002)
+    for v in c_.verts: v.co = Vector((v.co.z, v.co.x, zA + v.co.y))
+    bmesh.ops.recalc_face_normals(c_, faces=c_.faces[:]); cuts.append(c_)
+  # FAST solver: the exact one left these fan-shaped sectors uncut (only scored the top face, 12 Dec); check with a ray
+  for k_, c_ in enumerate(cuts):
+    me_ = bpy.data.meshes.new('rkcut'); c_.to_mesh(me_); c_.free(); co_ = bpy.data.objects.new('rkcut', me_); sc.collection.objects.link(co_)
+    m_ = body.modifiers.new('rk%d' % k_, 'BOOLEAN'); m_.object = co_; m_.operation = 'DIFFERENCE'; m_.solver = 'FAST'
+    _k1_evaluated(body); bpy.data.objects.remove(co_)
+  parts.append(body)
+  # result register window strip along the front, and a brass scale of digits 0-9 beside each slot
+  reg = bm_box(0.19, 0.0012, 0.022, (0.0, -Y0 - 0.0002, 0.040))
+  ro = mesh_obj(ID + '_register', reg, face_mat('result register', 'reckoner_register', rough=0.35, spec=0.4), uv=False); map_uv(ro, -0.095, 0.095, 0.029, 0.051, (0, 2)); parts.append(ro)
+  for x in lx: parts.append(mesh_obj(ID + '_scale%d' % int((x + 0.1) * 1000), bm_box(0.004, 0.024, 0.0006, (x + 0.0055, -0.020, Zt + 0.0002), bevel=0.0002), brass))
+  finish_static(parts); info['parts'] += ['case', 'setting levers', 'crank', 'pinwheels', 'result register', 'carriage']
+  # setting levers: thin steel plates on the shaft, knob above the top; each its own turning part
+  for k, x in enumerate(lx):
+    lv = node('lever%d' % k, (x, 0, zA), {'use': 'set', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [0, 30], 'steps': 10, 'digit': 8 - k})
+    mesh_obj(lv.name + '_arm', bm_box(0.0018, 0.003, 0.040, (0, 0, 0.034)), steel_, parent=lv)
+    mesh_obj(lv.name + '_knob', _k1_cyl((-0.003, 0, 0.058), (0.003, 0, 0.058), 0.0038, 16), jap, parent=lv)
+  # crank on the right end: arm and wooden handle, turning about the shaft
+  cr = node('crank', (X1 + 0.004, 0, zA), {'use': 'turn', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [0, 360], 'per_turn': 'add one setting'})
+  mesh_obj(cr.name + '_hub', _k1_cyl((0, 0, 0), (0.008, 0, 0), 0.009, 24), steel_, parent=cr)
+  mesh_obj(cr.name + '_arm', bm_box(0.005, 0.010, 0.050, (0.0065, 0, 0.022), bevel=0.0015), steel_, parent=cr)
+  mesh_obj(cr.name + '_handle', _k1_cyl((0.009, 0, 0.044), (0.036, 0, 0.044), 0.0065, 20), mat_once('rwood', lambda: flat_mat('turned boxwood handle', (0.30, 0.19, 0.09), rough=0.45, spec=0.4)), parent=cr)
+  # carriage shift knob on the left end (slides the register one place per notch)
+  ca = node('carriage', (X0 - 0.002, -0.045, 0.040), {'use': 'shift', 'joint': 'slide', 'axis': [-1, 0, 0], 'range_m': [0, 0.008], 'places': 8})
+  mesh_obj(ca.name + '_knob', _k1_cyl((0, 0, 0), (-0.012, 0, 0), 0.007, 20), brass, parent=ca)
+  for k, x in enumerate(lx): use_point('set%d' % k, (x, -0.012, Zt + 0.012), 'set', target='lever%d' % k)
+  use_point('crank', (X1 + 0.03, 0, zA + 0.044), 'turn', target='crank')
+  use_point('shift', (X0 - 0.012, -0.045, 0.040), 'shift', target='carriage')
+  use_point('read', (0.0, -0.45, 0.25), 'read', target=ID + '_register', facing=[0, 1])
+  # a pad of ruled paper and a pencil for writing down each result
+  n = content('pad', 'pad of ruled reckoning paper', 'part', ['write', 'tear_off'], ROOT, (0.235, -0.03, 0.0), (0, 0, 0.12))
+  mesh_obj(n.name + '_paper', bm_box(0.10, 0.15, 0.008, (0, 0, 0.004), bevel=0.001), mat_once('rpad', lambda: flat_mat('ruled paper pad', (0.62, 0.60, 0.54), rough=0.85, spec=0.2)), parent=n)
+  n2 = content('pencil', 'cedar pencil', 'tool', ['hold', 'write'], ROOT, (0.235, 0.09, 0.0), (0, 0, 0.05))
+  mesh_obj(n2.name + '_body', _k1_cyl((-0.085, 0, 0.0038), (0.075, 0, 0.0038), 0.0038, 6), mat_once('rpen', lambda: flat_mat('pencil paint', (0.12, 0.20, 0.10), rough=0.5, spec=0.35)), parent=n2)
+  mesh_obj(n2.name + '_tip', bm_lathe([(0, 0), (0.0038, 0), (0.0007, 0.016), (0, 0.017)], 12), mat_once('rpent', lambda: flat_mat('sharpened cedar', (0.30, 0.20, 0.12), rough=0.7, spec=0.25)), parent=n2)
+  for v in n2.children[-1].data.vertices: v.co = Vector((0.075 + v.co.z, v.co.y, 0.0038 + v.co.x))
+  KIND = 'household'; era_meta(era='IV', type='calculator', mass_kg=4.2, features=['setting_levers', 'crank', 'result_register', 'carriage'], sounds=['crank_click', 'bell_on_overflow'], front=[0, -1], rest='flat')
+R_['pinwheel_reckoner'] = pinwheel_reckoner

@@ -264,6 +264,36 @@
    ]
   },
   {
+   "id": "pinwheel_reckoner",
+   "recipe": "pinwheel_reckoner",
+   "name": "pinwheel reckoner (desk calculating machine)",
+   "era": "IV",
+   "photo_query": "pinwheel calculator | mechanical calculator | arithmometer",
+   "not": [
+    "an electronic calculator",
+    "a cash register"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "patent"
+   ],
+   "control": "vintage_telephone_wall_clock",
+   "density": 2500,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "ELEV": "40"
+   },
+   "use": [
+    "set",
+    "turn",
+    "shift",
+    "read"
+   ]
+  },
+  {
    "id": "valve_radio",
    "recipe": "valve_radio",
    "name": "1940s valve table radio",
