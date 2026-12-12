@@ -1153,7 +1153,7 @@ def r_offering_stone():
   cup = content('offering_milk', 'clay cup of milk', 'drink', ['take', 'open', 'pour', 'drink'], ROOT, (0.34, -0.05, H + 0.0005), litres=0.15)
   clay = mat_once('clay cup', lambda: cp_scan('fired clay cup', 'clay_floor_001', rough_min=0.7, sat=0.6, target=(0.46, 0.30, 0.20)))
   mesh_obj(cup.name + '_cup', bm_lathe([(0, 0), (0.03, 0), (0.034, 0.005), (0.042, 0.06), (0.045, 0.075), (0.04, 0.075), (0.037, 0.062), (0.028, 0.008), (0, 0.008)], 36), clay, parent=cup)
-  milk = mat_once('milk', lambda: flat_mat('white milk surface wet', (0.80, 0.79, 0.74), rough=0.25, spec=0.5))
+  milk = mat_once('milk', lambda: flat_mat('white milk liquid', (0.80, 0.79, 0.74), rough=0.25, spec=0.5))
   mesh_obj(cup.name + '_milk', bm_lathe([(0, 0.008), (0.028, 0.008), (0.0352, 0.05), (0, 0.05)], 36), milk, parent=cup)
   c_use(cup, 'take', (0, 0, 0.04), grip='one_hand')
   use_point('place', (0, 0, H - hd + 0.01), 'place', surface=[2 * hx, 2 * hy], height=round(H - hd, 3), holds='offering')

@@ -1125,7 +1125,7 @@ elif RECIPE == 'shower':
   # corner shower 0.90 x 0.90: stone-resin tray with a drain, two clear glass screens with a pivot door, riser rail
   # with a hand shower and a fixed overhead head, thermostatic mixer. Water node from the head.
   S = 0.9; Hs = 2.0; parts = []
-  tray = flat_mat('tray white stone resin', (0.80, 0.80, 0.78), rough=0.4, spec=0.45); chrome = flat_mat('shower chrome metal', (0.86, 0.86, 0.87), rough=0.06, metal=1.0)
+  tray = flat_mat('tray white cast resin', (0.80, 0.80, 0.78), rough=0.4, spec=0.45); chrome = flat_mat('shower chrome metal', (0.86, 0.86, 0.87), rough=0.06, metal=1.0)
   glass = flat_mat('screen glass', (0.9, 0.95, 0.94), rough=0.03, transmission=1.0); water = flat_mat('water stream glass', (0.9, 0.95, 1.0), rough=0.02, transmission=1.0)
   parts.append(mesh_obj(ID + '_tray', bm_box(S, S, 0.04, (0, 0, 0.02), bevel=0.008, seg=2), tray))
   parts.append(mesh_obj(ID + '_drain', bm_lathe([(0, 0.0405), (0.05, 0.0405), (0.05, 0.042), (0, 0.042)], 24), chrome))
@@ -1754,7 +1754,7 @@ elif RECIPE == 'butter_churn':
     r_ = 0.15 - 0.03 * z / H_ + 0.003; parts.append(mesh_obj(ID + '_hoop%d' % len(parts), bm_lathe([(r_ - 0.004, z - 0.02), (r_, z - 0.02), (r_, z + 0.02), (r_ - 0.004, z + 0.02)], 40), iron))
   finish_static(parts)
   n = content('cream', 'cream for churning', 'ingredient', ['churn', 'pour', 'cook'], ROOT, (0, 0, 0.045), volume_l=6)
-  mesh_obj(n.name + '_body', bm_lathe([(0, 0.0005), (0.13, 0.0005), (0.123, 0.3), (0, 0.3)], 40), mat_once('cream', lambda: flat_mat('fresh white cream', (0.80, 0.77, 0.65), rough=0.3, spec=0.5)), parent=n)
+  mesh_obj(n.name + '_body', bm_lathe([(0, 0.0005), (0.13, 0.0005), (0.123, 0.3), (0, 0.3)], 40), mat_once('cream', lambda: flat_mat('fresh white cream liquid', (0.80, 0.77, 0.65), rough=0.3, spec=0.5)), parent=n)
   ld = empty(ID + '_lid', (0, 0, H_), ROOT, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.3, 'detach': True})
   mesh_obj(ld.name + '_disc', bm_lathe([(0.018, 0), (0.122, 0), (0.122, 0.025), (0.018, 0.025)], 32), wood, parent=ld)
   da = empty(ID + '_dasher', (0, 0, 0.36), ROOT, {'use': 'churn', 'joint': 'slide', 'axis': [0, 0, 1], 'travel_m': 0.22, 'stroke_per_min': 60})
@@ -1830,7 +1830,7 @@ elif RECIPE in ('coffee_table', 'tv_unit'):
     c_books('books', ROOT, (-0.15, 0.02, 0.129), 0.5)
     n = content('magazines', 'stack of magazines', 'tool', ['hold', 'read'], ROOT, (0.3, -0.02, 0.129), (0, 0, 0.12))
     for k in range(4):
-      pg = mesh_obj(n.name + '_m%d' % k, bm_box(0.21, 0.28, 0.006, (0, 0, 0.003 + k * 0.006), bevel=0.0008), mat_once('mag%d' % k, lambda k=k: flat_mat('magazine cover print %d' % k, [(0.75, 0.2, 0.15), (0.2, 0.35, 0.55), (0.9, 0.85, 0.75), (0.25, 0.45, 0.3)][k], rough=0.35, spec=0.45)), parent=n)
+      pg = mesh_obj(n.name + '_m%d' % k, bm_box(0.21, 0.28, 0.006, (0, 0, 0.003 + k * 0.006), bevel=0.0008), mat_once('mag%d' % k, lambda k=k: flat_mat('magazine cover gloss print %d' % k, [(0.75, 0.2, 0.15), (0.2, 0.35, 0.55), (0.9, 0.85, 0.75), (0.25, 0.45, 0.3)][k], rough=0.35, spec=0.45)), parent=n)
       pg.rotation_euler = (0, 0, rnd.uniform(-0.12, 0.12))
     c_cup('mug0', ROOT, (-0.25, 0.08, Ht), (0, 0, 2.2), liquid='tea', level=0.76); c_cup('mug1', ROOT, (-0.1, 0.14, Ht), (0, 0, 0.7), liquid='tea', level=0.38)   # one just poured, one half drunk
     META.update(era='VI', type='coffee_table', mass_kg=18, front=[0, -1])
@@ -2016,7 +2016,7 @@ elif RECIPE in ('microwave', 'dishwasher'):
     use_point('store', ((cx0 + cx1) / 2, 0.0, 0.12), 'store', volume_l=round((cx1 - cx0) * (Dp - 0.03) * (cz1 - cz0) * 1000))
     n = content('soup', 'bowl of soup', 'food', ['heat', 'cook', 'stir', 'eat'], tt, (0.0, 0.0, 0.017))
     mesh_obj(n.name + '_bowl', bm_lathe([(0, 0), (0.035, 0), (0.06, 0.03), (0.07, 0.06), (0.066, 0.06), (0.056, 0.032), (0.032, 0.006), (0, 0.006)], 40), mat_once('ceramic', m_ceramic), parent=n)
-    mesh_obj(n.name + '_soup', bm_lathe([(0, 0.0065), (0.0315, 0.0065), (0.055, 0.03), (0.06, 0.045), (0, 0.045)], 40), mat_once('soup', lambda: flat_mat('tomato soup', (0.40, 0.09, 0.03), rough=0.35, spec=0.45)), parent=n)
+    mesh_obj(n.name + '_soup', bm_lathe([(0, 0.0065), (0.0315, 0.0065), (0.055, 0.03), (0.06, 0.045), (0, 0.045)], 40), mat_once('soup', lambda: flat_mat('tomato soup liquid', (0.40, 0.09, 0.03), rough=0.35, spec=0.45)), parent=n)
     META.update(era='VI', type='microwave', mass_kg=13, power_w=1150, front=[0, -1])
   else:
     # freestanding dishwasher 0.60 x 0.58 x 0.82: one-piece tub, drop-down door hinged at the bottom, two sliding wire
@@ -2183,7 +2183,7 @@ elif RECIPE == 'oil_lamp':
   parts.append(mesh_obj(ID + '_handle', bm_tube([Vector((-0.044, 0, 0.012)), Vector((-0.064, 0, 0.016)), Vector((-0.066, 0, 0.03)), Vector((-0.044, 0, 0.031))], 0.006, 10), clay))
   finish_static(parts)
   n = content('oil', 'lamp oil', 'ingredient', ['pour', 'burn', 'fill'], ROOT, (0, 0, 0.0045), volume_l=0.06)
-  mesh_obj(n.name + '_pool', bm_lathe([(0, 0.0), (0.026, 0.0), (0.037, 0.008), (0.039, 0.014), (0, 0.014)], 40, lr), mat_once('oil', lambda: flat_mat('olive oil', (0.55, 0.45, 0.12), rough=0.05, spec=0.5, transmission=0.6)), parent=n)
+  mesh_obj(n.name + '_pool', bm_lathe([(0, 0.0), (0.026, 0.0), (0.037, 0.008), (0.039, 0.014), (0, 0.014)], 40, lr), mat_once('oil', lambda: flat_mat('olive oil liquid', (0.55, 0.45, 0.12), rough=0.05, spec=0.5, transmission=0.6)), parent=n)
   n = content('wick', 'twisted flax wick', 'tool', ['burn', 'trim'], ROOT, (0.0, 0, 0.0185), threaded=True)
   mesh_obj(n.name + '_cord', bm_tube([Vector((0.03, 0, 0.0)), Vector((0.056, 0, 0.0075)), Vector((0.066, 0, 0.0145))], 0.0028, 8), mat_once('wick', lambda: flat_mat('flax wick sooted', (0.18, 0.15, 0.12), rough=0.8)), parent=n)
   fs = bm_lathe([(0, 0), (0.0045, 0.002), (0.004, 0.01), (0.0018, 0.02), (0, 0.027)], 10); bmesh.ops.translate(fs, verts=fs.verts, vec=(0.067, 0, 0.0345))
@@ -2270,7 +2270,7 @@ elif RECIPE == 'bathroom_cabinet':
   mesh_obj(c_tube.name + '_body', tb, mat_once('paste', lambda: flat_mat('toothpaste tube print', (0.9, 0.92, 0.95), rough=0.35, spec=0.45)), parent=c_tube)
   mesh_obj(c_tube.name + '_cap', bm_taper_leg((-0.09, 0, 0.0225), (-0.075, 0, 0.0225), 0.02, 0.02, round_=True, seg=16), mat_once('pcap', lambda: flat_mat('cap white plastic', (0.95, 0.95, 0.95), rough=0.4)), parent=c_tube)
   n = content('plasters', 'box of plasters', 'tool', ['open', 'hold', 'dress'], ROOT, (0.12, -0.07, zs[0] + 0.006))
-  mesh_obj(n.name + '_box', bm_box(0.09, 0.05, 0.06, (0, 0, 0.03), bevel=0.002), mat_once('plbox', lambda: flat_mat('plaster box card', (0.85, 0.3, 0.25), rough=0.5)), parent=n)
+  mesh_obj(n.name + '_box', bm_box(0.09, 0.05, 0.06, (0, 0, 0.03), bevel=0.002), mat_once('plbox', lambda: flat_mat('plaster box card', (0.85, 0.3, 0.25), rough=0.62)), parent=n)
   n = content('comb', 'wide-tooth comb', 'tool', ['hold', 'comb'], ROOT, (0.0, -0.07, zs[1] + 0.006))
   mesh_obj(n.name + '_comb', bm_box(0.15, 0.04, 0.004, (0, 0, 0.002), bevel=0.0012), mat_once('combm', lambda: flat_mat('comb dark plastic', (0.08, 0.06, 0.05), rough=0.35)), parent=n)
   META.update(era='VI', type='bathroom_cabinet', mass_kg=9, front=[0, -1], mount='wall', hang_h=1.85, wall_plane_y=0.0)
@@ -2298,6 +2298,34 @@ for m_ in bpy.data.materials:
     cap = 0.5 if is_dielectric(m_.name) else (0.15 if any(w in m_.name.lower() for w in DRY) else 0.25)
     sp = n_.inputs['Specular IOR Level']
     if not sp.is_linked and sp.default_value > cap: sp.default_value = cap
+# food and drink states (owner rule: everything usable in its own way; catalog: 'eat and drink states not covered'):
+# every food content gets an 'eaten' morph target and every drink/ingredient a 'used' level morph on its liquid or fill
+# mesh, so the game shows a mug draining, a loaf going, a jar emptying with one weight 0..1 (glTF morph targets; the
+# gates judge the full state). Liquid: the surface sinks to the bottom and narrows with the vessel (no poke-through);
+# food: eaten away from one end along its longest side, a 6 % end left (the heel of the loaf, the core).
+LIQ = re.compile(r'liquid|water|milk|soup|crema|juice|\btea\b|coffee|porridge|stew|wine|beer|grain|rice|lentil|almond|oat|barley|honey|cream|butter|\boil\b|flour|meal|sugar|salt|yoghurt|cheese|dough|wool', re.I)
+def _states():
+  for c in CONTENTS:
+    node = sc.objects.get(c['node']); kind = c.get('kind')
+    if node is None or kind not in ('food', 'drink', 'ingredient'): continue
+    ms = [o for o in sc.objects if o.type == 'MESH' and len(o.data.vertices) and (o.parent == node or (o.parent and o.parent.parent == node))]
+    if kind != 'food': ms = [o for o in ms if any(m and LIQ.search(m.name) for m in o.data.materials)]
+    if not ms: continue
+    key = 'eaten' if kind == 'food' else 'used'
+    for o in ms:
+      V = np.array([v.co[:] for v in o.data.vertices]); lo_, hi_ = V.min(0), V.max(0)
+      o.shape_key_add(name='Basis', from_mix=False); sk = o.shape_key_add(name=key, from_mix=False)
+      if kind == 'food':
+        ax = 0 if hi_[0] - lo_[0] >= hi_[1] - lo_[1] else 1
+        for i, v in enumerate(V): q = list(v); q[ax] = lo_[ax] + (v[ax] - lo_[ax]) * 0.06; sk.data[i].co = q
+      else:
+        cx, cy = (lo_[0] + hi_[0]) / 2, (lo_[1] + hi_[1]) / 2; zb, zt = lo_[2], hi_[2]; band = max(0.003, (zt - zb) * 0.12)
+        rr = np.hypot(V[:, 0] - cx, V[:, 1] - cy); r_bot = rr[V[:, 2] < zb + band].max() if (V[:, 2] < zb + band).any() else 0; r_top = max(rr.max(), 1e-6)
+        sxy = min(1.0, max(0.05, r_bot / r_top))
+        for i, v in enumerate(V): sk.data[i].co = (cx + (v[0] - cx) * sxy, cy + (v[1] - cy) * sxy, zb + (v[2] - zb) * 0.04)
+    c['states'] = ['whole', 'eaten'] if kind == 'food' else ['full', 'empty']; c['morph'] = key
+    t_ = json.loads(node['tw']) if isinstance(node.get('tw'), str) else dict(node.get('tw') or {}); t_.update(states=c['states'], morph=key); node['tw'] = json.dumps(t_)
+_states()
 # coincident faces (shared qa/world_rules 'surfaces', 12 Dec: 20 items had boxes butting flush, e.g. a carcass back's
 # end face in the plane of the side's outer face): coplanar, same-facing, overlapping faces render black in Cycles and
 # z-fight in the game. The smaller face of each such pair is the buried one (a panel end against its neighbour): push
@@ -2351,6 +2379,7 @@ for o in meshes: o.name = o.name + '_LOD0'
 def decimated(o, frac, lvl):
   c = o.copy(); c.data = o.data.copy(); sc.collection.objects.link(c); c.name = o.name.replace('_LOD0', '_LOD%d' % lvl); c.parent = o.parent; c.matrix_parent_inverse = o.matrix_parent_inverse.copy()
   n = sum(len(p.vertices) - 2 for p in c.data.polygons)
+  if n > 60 and frac < 1 and c.data.shape_keys: c.shape_key_clear()   # far LODs keep the full state only (decimate can't carry morphs)
   if n > 60 and frac < 1:
     d = c.modifiers.new('dec', 'DECIMATE'); d.ratio = max(frac, 60 / n); d.use_collapse_triangulate = True
     bpy.context.view_layer.objects.active = c; bpy.ops.object.modifier_apply(modifier='dec')

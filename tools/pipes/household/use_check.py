@@ -184,5 +184,26 @@ for c in cn:
     ds = [(OB.find_nearest(Vector(q))[0] - Vector(q)).length if OB.find_nearest(Vector(q))[0] else 1.0 for q in P[:: max(1, len(P) // 400)]]
     r = {'hold_gap_m': round(float(min(ds)), 4), 'pass': bool(min(ds) <= 0.012)}
   rep['checks']['content_' + tw(c)['id']] = r
+  # states (food 'eaten', drink/ingredient 'used' morph): the end state shrinks to a remnant, stays on its support and,
+  # for a liquid or fill, stays inside the full state's footprint (a draining mug never pokes through its cup)
+  mk = tw(c).get('morph')
+  if mk or tw(c).get('kind') in ('food', 'drink', 'ingredient'):
+    sm = [o for o in ms if o.data.shape_keys and mk in o.data.shape_keys.key_blocks] if mk else []
+    st = {'morph': mk, 'meshes': len(sm)}
+    if not sm: st.update(pass_=False, why='no eaten/used state (morph target) on its meshes')
+    else:
+      bad = []
+      for o in sm:
+        kb = o.data.shape_keys.key_blocks; mw = o.matrix_world
+        F = np.array([(mw @ v.co)[:] for v in kb[0].data]); E = np.array([(mw @ v.co)[:] for v in kb[mk].data])
+        Fl = np.array([v.co[:] for v in kb[0].data]); El = np.array([v.co[:] for v in kb[mk].data])   # size in the part's own axes (a turned apple's world box stays wide)
+        vf = float(np.prod(np.maximum(np.ptp(Fl, 0), 1e-4))); ve = float(np.prod(np.maximum(np.ptp(El, 0), 1e-4)))
+        if ve > 0.25 * vf: bad.append('%s end state keeps %.0f%%' % (o.name, 100 * ve / vf))
+        if E[:, 2].min() < F[:, 2].min() - 0.001: bad.append('%s end state drops below its support' % o.name)
+        if mk == 'used':
+          cxy = (F[:, :2].min(0) + F[:, :2].max(0)) / 2
+          if (np.abs(E[:, :2] - cxy) > np.abs(F[:, :2] - cxy).max(0) + 0.0005).any(): bad.append('%s level leaves its vessel' % o.name)
+      st.update(pass_=not bad, issues=bad[:4])
+    st['pass'] = st.pop('pass_'); rep['checks']['state_' + tw(c)['id']] = st
 rep['verdict'] = 'PASS' if all(c.get('pass', True) for c in rep['checks'].values()) else 'FIX'
 json.dump(rep, open(OUT, 'w'), indent=1); print('USE_CHECK', rep['verdict'], json.dumps(rep['checks'])[:600])

@@ -278,7 +278,7 @@ def c_cutlery(nm, parent, loc, rot=(0, 0, 0)):
 def c_berries(nm, parent, loc, R=0.08, z0=0.0, zfun=None):
   """wild berries heaped in an era I bowl (gathered, eaten raw or stewed)"""
   n = content(nm, 'wild berries', 'food', ['wash', 'eat', 'cook'], parent, loc)
-  mt = mat_once('berry', lambda: flat_mat('berry skin', (0.16, 0.03, 0.10), rough=0.35, spec=0.45)); bb = bmesh.new()
+  mt = mat_once('berry', lambda: flat_mat('berry skin waxy bloom', (0.16, 0.03, 0.10), rough=0.5, spec=0.45)); bb = bmesh.new()
   for k in range(110):
     a_ = rnd.uniform(0, 6.28); rr = R * math.sqrt(rnd.random()); z = (zfun(rr) if zfun else z0) + (0.0 if k < 45 else 0.011 * rnd.randint(1, max(1, int(2.5 * (1 - (rr / R) ** 2)))))   # first layer rests on the wall, the rest heap up in the middle
     s = bm_lathe([(0, 0), (0.005, 0.0015), (0.0065, 0.0065), (0.005, 0.011), (0, 0.0125)], 10); bmesh.ops.translate(s, verts=s.verts, vec=(rr * math.cos(a_), rr * math.sin(a_), z)); bm_merge(bb, s)

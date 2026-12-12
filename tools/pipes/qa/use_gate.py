@@ -45,6 +45,8 @@ def check(glb, typ=None, verdict=None):
       fails.append('needs one of %s with it' % '/'.join(names))
   for c in cont:
     if not usable(c): fails.append('content %s not usable in its own way (uses %s)' % (c.get('id'), c.get('uses')))
+    # food is eaten and drink drunk in the game: each needs its states (glTF morph 'eaten'/'used', household/make.py _states)
+    if c.get('kind') in ('food', 'drink') and not c.get('morph') and os.environ.get('STATES_GATE', '1' if root.get('made_by') == 'household/make.py' else '0') != '0': fails.append('content %s has no eaten/drunk state' % c.get('id'))
   feats = set(root.get('features', [])) | have
   for f in spec.get('features', []):
     if f not in feats: fails.append('missing feature: %s' % f)
