@@ -29,6 +29,12 @@ def plate(hid, yaw=0.0, pitch=0.0, fov=60.0, W=640, H=640):
   u = ((lon / (2 * math.pi) + 0.5) % 1) * (w - 1); v = (0.5 - lat / math.pi) * (h - 1)
   return E[v.astype(int), u.astype(int)]
 
+def resize_premult(a, size):
+  # premultiplied RGBA must be resized as plain channels: Pillow's 'RGBA' resize treats RGB as STRAIGHT colour
+  # (premultiplies, filters, divides by alpha again), which on premultiplied data blows up RGB where alpha is small:
+  # 12 Dec, every smoke/dust/steam card showed blocky bright specks and a hard ghost box in context (rank 0)
+  return np.dstack([np.asarray(Image.fromarray(np.clip(a[..., c] * 255, 0, 255).astype(np.uint8), 'L').resize(size, Image.LANCZOS), np.float32) / 255 for c in range(a.shape[-1])])
+
 def composite(fl, P, S):
   # fl: (h, w, 4) float 0..1 flipbook frame (RGB premultiplied emissive, A coverage); P: plate (H, W, 3)
   # S: {'height': card height as share of plate height, 'bottom': card bottom row as share, 'albedo': smoke albedo,
@@ -37,13 +43,12 @@ def composite(fl, P, S):
   amb = P.reshape(-1, 3).mean(0) * S.get('light_gain', 1.6)          # scene light reaching the effect ~ plate average
   if S.get('tile'):
     # a tiling sheet sits some metres away: tile_scale = card width as share of the view (2 m sheet, ~6 m view)
-    tw = max(8, int(W * S.get('tile_scale', 0.33))); im = Image.fromarray((fl * 255).astype(np.uint8), 'RGBA')
-    im = np.asarray(im.resize((tw, H), Image.LANCZOS), np.float32) / 255      # sheets tile sideways only (tile_x)
+    tw = max(8, int(W * S.get('tile_scale', 0.33))); im = resize_premult(fl, (tw, H))      # sheets tile sideways only (tile_x)
     im = np.tile(im, (1, int(math.ceil(W / tw)), 1))[:, :W] * S.get('gain', 1.0); y0, x0 = 0, 0
   else:
     ch = int(H * S.get('height', 0.55)); cw = max(1, int(fl.shape[1] * ch / fl.shape[0]))
     if cw > W: cw = W; ch = int(fl.shape[0] * W / fl.shape[1])
-    im = np.asarray(Image.fromarray((fl * 255).astype(np.uint8), 'RGBA').resize((cw, ch), Image.LANCZOS), np.float32) / 255
+    im = resize_premult(fl, (cw, ch))
     y0 = int(H * S.get('bottom', 0.88)) - ch; x0 = (W - cw) // 2
     yc0, xc0 = max(0, -y0), max(0, -x0); y0, x0 = max(0, y0), max(0, x0); im = im[yc0:yc0 + H - y0, xc0:xc0 + W - x0]
   hh, ww = im.shape[:2]; a = im[..., 3:4]

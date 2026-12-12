@@ -551,7 +551,7 @@
    "catalog": "smoke",
    "sim": {
     "domain_m": [
-     1.6,
+     2.4,
      1.6,
      3.2
     ],
@@ -562,11 +562,11 @@
     "source": "disc",
     "bed_r": 0.25,
     "fuel_rate": 0,
-    "smoke_rate": 0.8,
+    "smoke_rate": 0.45,
     "src_dT": 120,
     "T_ignite": 1000000000.0,
     "buoy": 1.0,
-    "vort": 1.0,
+    "vort": 2.5,
     "jacobi": 40,
     "c_rad": 0.0,
     "c_mix": 0.6,
@@ -574,7 +574,7 @@
     "smoke_life": 4.0,
     "substeps": 2,
     "pocket_speed": 0.3,
-    "wind": 0.3,
+    "wind": 0.5,
     "wind_couple": 0.4,
     "src_up": 0
    },
@@ -584,24 +584,24 @@
     "warm_s": 5.0
    },
    "render": {
-    "k_abs": 10,
-    "albedo": 0.6,
+    "k_abs": 9,
+    "albedo": 0.45,
     "tint": [
      1,
      1,
      1
     ],
     "sun_rgb": [
-     1.6,
-     1.53,
-     1.44
+     0.55,
+     0.53,
+     0.5
     ],
     "sun_dir": [
      0.6,
      -0.3,
      0.75
     ],
-    "phase_g": 0.35,
+    "phase_g": 0.2,
     "fire_scatter": 0,
     "meter_target": 0.9,
     "meter_pct": 99.5,

@@ -24,3 +24,4 @@ fx22: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx22 rain_on_pond
 fx23: bash $SRC/tools/pipes/effects/run_decals.sh /workspace/results/fx23
 fx24: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx24 stone_ripples
 fx25: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx25 hand_torch
+fx26: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx26 campfire_smoke dust_puff steam_vent rain_heavy explosion_small

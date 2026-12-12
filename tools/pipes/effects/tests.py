@@ -315,6 +315,14 @@ def _():
   assert ring > 0.03 and ring > 3 * far, (ring, far)          # the shell is visible where it should be and nowhere else
   assert diff[101:, :35].max() < 1e-3, 'shock drawn under the ground'
 
+@case('backplate.resize_premult: premultiplied cards keep RGB <= A after resizing (Pillow RGBA resize blew faint edges up)')
+def _():
+  rng = np.random.default_rng(1); a = np.zeros((64, 64, 4), np.float32); al = np.clip(rng.random((64, 64)) * 0.08, 0, 1); a[..., 3] = al; a[..., :3] = al[..., None] * 0.9
+  for size in ((160, 160), (24, 24)):
+    o = backplate.resize_premult(a, size); assert (o[..., :3].max(-1) <= o[..., 3] + 2 / 255).all(), size
+  bad = np.asarray(Image.fromarray((a * 255).astype(np.uint8), 'RGBA').resize((160, 160), Image.LANCZOS), np.float32) / 255
+  assert (bad[..., :3].max(-1) > bad[..., 3] + 0.05).any(), 'the planted fault (RGBA resize) should break this, else the test proves nothing'
+
 @case('timelook.align cache follows the frames, not the list object')
 def _():
   # _AL is keyed by id(F): a list refilled in place (or a new list that reuses a freed id) gets the old shift back

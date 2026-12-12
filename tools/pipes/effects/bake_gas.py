@@ -40,6 +40,7 @@ amb = np.array(R.get('ambient_display', [0.004, 0.004, 0.005]), np.float32) * R.
 # soft window: the sim domain is finite, so smoke leaving the top/sides fades out over the last cells (in game the plume
 # continues as the separate rising-smoke effect); without it the card shows a hard square edge (atlas edge_leak gate)
 H0, W0 = FR[0][1].shape
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from backplate import resize_premult
 def ramp(n, k):
   r = np.ones(n, np.float32); m = max(1, int(n * k)); t = np.linspace(0, 1, m, dtype=np.float32); r[:m] = t * t * (3 - 2 * t); return r
 win = np.outer(ramp(H0, R.get('fade_top', 0.25)), ramp(W0, R.get('fade_side', 0.12)) * ramp(W0, R.get('fade_side', 0.12))[::-1])
@@ -54,7 +55,7 @@ for i, (rgb, al) in enumerate(FR):
   dl = np.clip(disp, 0, 1); lum = dl @ np.array([0.2126, 0.7152, 0.0722], np.float32); gm = lum > 0.02
   GL.append(float(lum.mean())); GRG.append(float(dl[..., 0][gm].sum() / max(float(dl[..., 1][gm].sum()), 1e-6)) if gm.sum() >= 4 else float('nan'))
   # flipbook: RGB = what the effect adds (premultiplied), A = how much it hides behind it
-  Image.fromarray((im * 255).astype(np.uint8), 'RGBA').resize(size, Image.LANCZOS).save('%s/flip/%04d.png' % (OUT, i))
+  Image.fromarray((resize_premult(im, size) * 255 + 0.5).astype(np.uint8), 'RGBA').save('%s/flip/%04d.png' % (OUT, i))   # plain-channel resize (premultiplied data)
   # shot: composited over the backplate exactly like the engine will (premultiplied over)
   sh = disp + al[..., None] * amb + (1 - al)[..., None] * bg
   Image.fromarray((np.clip(sh, 0, 1) * 255).astype(np.uint8)).resize(size, Image.LANCZOS).save('%s/shot/%04d.png' % (OUT, i))

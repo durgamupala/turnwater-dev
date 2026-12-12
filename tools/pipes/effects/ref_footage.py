@@ -29,6 +29,9 @@ def get(url, tries=6):   # (12 Dec: a pod slept on Commons 429s for an hour with
       if k == tries - 1: raise
       time.sleep(10 * 2 ** k)
 
+# never footage of the thing itself, whatever the effect: satellite/weather products and screen captures (12 Dec fx17:
+# campfire_smoke was judged against NOAA/CIRA satellite loops of wildfire smoke, which the CLIP filter let through)
+GLOBAL_NOT = ['satellite', 'noaa', 'nasa', 'cira', 'viirs', 'goes-1', 'goes east', 'goes west', 'himawari', 'sentinel', 'radar', 'weather map', 'screen recording', 'screencast', 'simulation']
 def search(q, n):
   u = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'generator': 'search',
       'gsrsearch': q + ' filetype:video', 'gsrnamespace': 6, 'gsrlimit': 40, 'prop': 'imageinfo', 'iiprop': 'url|size|mime|mediatype'})
@@ -106,7 +109,7 @@ def main():
     for q in R['query'].split(' | '):
       for v in search(q.strip(), 12):
         tl = v['title'].lower()
-        if v['title'] in seen or any(w in tl for w in R.get('not_title', [])): continue
+        if v['title'] in seen or any(w in tl for w in R.get('not_title', []) + GLOBAL_NOT): continue
         # Commons search matches descriptions too (a 1959 recruiting film came back for 'campfire'): the title must name it
         if R.get('title_any') and not any(w in tl for w in R['title_any']): continue
         seen.add(v['title']); vids.append(v)
