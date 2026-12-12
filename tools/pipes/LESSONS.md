@@ -458,6 +458,32 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: boot.sh skipped any job another pod had done, including 'setup'.
 - Fix: setup and pod-tagged jobs are never skipped because of another pod, and every queue waits until the pod's own setup has run (0494738).
 - Gate: run scripts check their tools (Blender, CLIP) at the start and exit non-zero if any are missing. They never write DONE on a step that did nothing.
+## Highward rules under planted faults (duet, 12 Dec)
+- Problem: only 30 of 43 planted faults were caught by the Highward physics gate; the rest passed: coefficients any value (cell_share 0.99, a 0.95 rotor,
+  900 Wh/kg cells, CD0 0.01), flying things judged at sea level, a battery counted but not weighed, a hull drawn 36 %
+  smaller than the formula volume its lift used. The plaza rim-rail probe sat on a 1.1 m post (a missing rail read 1.09 m);
+  the paper-glider wing grid was offset twice (it saw 3 % of the wing). Fix: hw_rules.py limits, drawn-envelope volume,
+  heavier-of mass for lift, mid-panel rail probes, cross_check.py for pairs. Gate: highward/tests (every fault must go red).
+
+## Typed claims hide behind real checks (Highward review, 12 Dec)
+- Problem: four checks "passed" on numbers nobody measured. The escape glider's stall used a typed 14 m2 sail, but the
+  wing as drawn has 19.3 m2 (it sat exactly on the 11 m/s limit only because of the typo). The paper dart's balance put
+  the hidden fold paper at the nose by rule, so it could not fail. The mast skipped overturning when `anchored` was set.
+  The dock's edge gap and boarding step were spec numbers that its own check read back.
+- Fix: measure what the claim is about on the build (span and sail by ray grid from above; paper drawn as stacked fold
+  layers until it is the whole sheet, balance = drawn paper centroid; dock edge and top by rays, cabin widest point at
+  boarding height in the cabin's fit, joined in cross_check.py on the guided line); compute the anchorage (uplift x 1.5
+  vs ISO bolt tensile areas and pile pull-out) instead of a flag. Judge flyers on a hot day (ISA+15 C), not standard air.
+- Gate: highward/tests/test_highward_rules.py plants a fault for each (sail misstated, wing drawn narrow, dart mirrored
+  tail-heavy, folds removed, no anchor, weak bolts, short pile, cabin line off / into the edge, cabin door with no screen
+  door). Rule of thumb for every pipeline: if a spec number feeds a gate, a test must change the BUILD and see it fail.
+
+## A sheen map made items invisible to world_rules (12 Dec)
+- Problem: world_rules crashed (empty vertex array) on the lift hull and mooring mast. Cause: craft.py's per-part sheen
+  map stores the specular factor in a texture's ALPHA (glTF's convention), and world_rules/penetrate treated any linked
+  texture alpha as a cut-out card, so every mesh of an item with a sheen map was skipped.
+- Fix: a material is a cut-out only when something drives the Principled BSDF's Alpha input (qa/world_rules.py,
+  qa/penetrate.py). Gate: a crash with no meshes is an ERROR in run.sh's log, never a quiet skip.
 
 ## Contents must be modelled, not just labelled (12 Dec)
 - Problem: the era I pot, basket, skin and quern listed their contents only as labels in tw.
