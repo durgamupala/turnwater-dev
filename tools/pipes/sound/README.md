@@ -128,9 +128,6 @@ Scripts that run at import (real_build, pick, export, cue_check, listen, sheet) 
 inputs. CLAP and refs_pod need torch, transformers and model weights: only their licence filter runs here.
 `compose.render` is skipped without fluidsynth.
 
-Known bugs the tests show (each case reports PASS once fixed):
-- `synth.py:345`: `make()` builds loops at `n + xf` samples and `siren_loop` fits whole wail cycles to that length, so
-  the loop wraps mid-cycle. The shipped seed passes; other seeds fail the seam gate.
-- `real_build.py:65`: a second equal hit is looked for only after the loudest one; when the later of two steps is the
-  loudest, both are kept as one event.
-- `pick.py:15`: `-(cl.get('dist') or 9)` treats a CLAP distance of exactly 0 as 9.
+Known bugs the tests found are fixed (12 Dec): siren loop cycles fit the loop length, not loop + crossfade; a second
+equal hit before or after the loudest drops the event; a CLAP distance of 0 counts as closest. A new KNOWN-BUG case
+should be fixed, not left.
