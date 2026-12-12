@@ -1280,6 +1280,284 @@
     "old time radio music"
    ],
    "only_commons": true
+  },
+  {
+   "id": "amb_sea_shore",
+   "kind": "loop",
+   "dur": 24,
+   "source": "real",
+   "era": "all",
+   "lufs": -24,
+   "prompt": "waves breaking gently on a beach, sea shore field recording",
+   "not_title": [
+    "boat",
+    "motor",
+    "storm",
+    "underwater",
+    "people",
+    "kids",
+    "city"
+   ],
+   "ref": [
+    "Waves_and_surf",
+    "Ocean"
+   ],
+   "ref_kw": [
+    "wave",
+    "sea",
+    "beach",
+    "shore",
+    "surf"
+   ],
+   "items": [
+    "water: ocean and shore",
+    "terrain: coast"
+   ],
+   "uses": [],
+   "not": [
+    "traffic noise",
+    "white noise",
+    "applause"
+   ]
+  },
+  {
+   "id": "thunder",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "all",
+   "lufs": -18,
+   "prompt": "a distant roll of thunder outdoors",
+   "not_title": [
+    "rain only",
+    "indoor",
+    "car",
+    "fireworks"
+   ],
+   "ref": [
+    "Thunder",
+    "Thunderstorm"
+   ],
+   "ref_kw": [
+    "thunder",
+    "storm"
+   ],
+   "need_title": [
+    "thunder"
+   ],
+   "items": [
+    "sky_weather: storms"
+   ],
+   "uses": [],
+   "not": [
+    "explosion",
+    "fireworks",
+    "truck passing"
+   ]
+  },
+  {
+   "id": "splash_water",
+   "kind": "shot",
+   "n": 4,
+   "source": "real",
+   "era": "all",
+   "lufs": -22,
+   "prompt": "a stone dropped into a pond, water splash",
+   "not_title": [
+    "toilet",
+    "pee",
+    "piss",
+    "sink",
+    "shower",
+    "pool party"
+   ],
+   "ref": [
+    "Splash_and_splatter"
+   ],
+   "ref_kw": [
+    "splash",
+    "water",
+    "pond",
+    "drop",
+    "stone"
+   ],
+   "items": [
+    "water: river and lake",
+    "props: stones"
+   ],
+   "uses": [
+    "throw",
+    "drop"
+   ],
+   "not": [
+    "toilet flush",
+    "glass breaking",
+    "rain"
+   ]
+  },
+  {
+   "id": "door_wood",
+   "kind": "shot",
+   "n": 3,
+   "source": "real",
+   "era": "I",
+   "lufs": -24,
+   "prompt": "an old wooden door creaking open",
+   "not_title": [
+    "car",
+    "metal",
+    "sliding",
+    "glass",
+    "fridge",
+    "cabinet",
+    "elevator",
+    "bus"
+   ],
+   "ref": [
+    "Door",
+    "Squeak"
+   ],
+   "ref_kw": [
+    "wood",
+    "wooden",
+    "door",
+    "creak",
+    "old"
+   ],
+   "need_title": [
+    "door",
+    "creak",
+    "gate"
+   ],
+   "items": [
+    "buildings: hinged doors"
+   ],
+   "uses": [
+    "open",
+    "close"
+   ],
+   "not": [
+    "car door",
+    "metal gate",
+    "sliding glass door"
+   ]
+  },
+  {
+   "id": "amb_crowd_market",
+   "kind": "loop",
+   "dur": 24,
+   "source": "real",
+   "era": "II",
+   "lufs": -26,
+   "prompt": "a busy outdoor market, many people talking at a distance",
+   "not_title": [
+    "stadium",
+    "applause",
+    "cheer",
+    "concert",
+    "football",
+    "protest"
+   ],
+   "ref": [
+    "Crowd",
+    "Chatter"
+   ],
+   "ref_kw": [
+    "market",
+    "crowd",
+    "people",
+    "chatter",
+    "bazaar",
+    "square"
+   ],
+   "items": [
+    "buildings: markets",
+    "life_behaviour: crowds"
+   ],
+   "uses": [],
+   "not": [
+    "stadium cheering",
+    "applause",
+    "music concert"
+   ]
+  },
+  {
+   "id": "dog_bark",
+   "kind": "shot",
+   "n": 4,
+   "source": "real",
+   "era": "all",
+   "lufs": -20,
+   "prompt": "a dog barking outdoors",
+   "not_title": [
+    "toy",
+    "imitat",
+    "cartoon",
+    "squeak"
+   ],
+   "ref": [
+    "Bark",
+    "Dog"
+   ],
+   "ref_kw": [
+    "dog",
+    "bark"
+   ],
+   "items": [
+    "animals: dogs"
+   ],
+   "uses": [],
+   "not": [
+    "wolf howling",
+    "seal",
+    "person imitating a dog"
+   ]
+  },
+  {
+   "id": "car_engine_idle",
+   "kind": "loop",
+   "dur": 16,
+   "source": "real",
+   "era": "VI",
+   "lufs": -24,
+   "prompt": "a petrol car engine idling, close recording",
+   "not_title": [
+    "motorcycle",
+    "motorbike",
+    "truck",
+    "bus",
+    "lawn",
+    "mower",
+    "boat",
+    "plane",
+    "start"
+   ],
+   "ref": [
+    "Idling",
+    "Engine"
+   ],
+   "ref_kw": [
+    "car",
+    "engine",
+    "idle",
+    "idling"
+   ],
+   "need_title": [
+    "idl",
+    "engine",
+    "car"
+   ],
+   "items": [
+    "vehicles_land: cars"
+   ],
+   "uses": [
+    "drive"
+   ],
+   "not": [
+    "lawn mower",
+    "motorcycle",
+    "truck"
+   ]
   }
  ]
 }
