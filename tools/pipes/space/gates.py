@@ -4,8 +4,8 @@
 #   albedo      near-side mean normal albedo within 0.01 of the clock's value (what the sky engine assumes); read from
 #               BODY_albedo.png itself (the map the renderer uses), stats only when the map is missing
 #   maria       near-side lava-sea share within 0.05 of the clock's value; read from BODY_mask.png (red = mare) likewise
-#   sfd         crater size-frequency slope (cumulative, truncated MLE from 2 x the smallest crater to 0.12 R) within -1.6..-2.4
-#               (lunar highlands, Neukum 2001)
+#   sfd         crater size-frequency slope (cumulative, truncated MLE from the smallest crater to 0.12 R) within -1.6..-2.4
+#               (lunar highlands, Neukum 2001), and the sizes follow that one power law (KS distance <= 1.63 / sqrt(n))
 #   depth       measured rim-to-floor depth of the 24 biggest fully resolved simple craters / Pike's fresh-crater
 #               depth: median 0.45..1.15 (later impacts soften old craters, never deepen them)
 #   seam        the maps join at the date line (col 0 vs col W-1 step no bigger than 3 x a normal neighbour step)
@@ -33,6 +33,29 @@ def map_stats(D, name, st):
     m = np.asarray(Image.open(mp).convert('RGB'), np.float32)[..., 0] / 255.0; out['maria_near'] = near_mean(m, *m.shape)
   return out
 
+def sfd_fit(Ds, Dm, R_km):
+  """cumulative crater size-frequency slope and fit distance: (slope, KS distance, KS limit, craters used)"""
+  Ds = np.asarray(Ds, float)
+  # slope by truncated power-law maximum likelihood over every crater from the smallest stamped (Dmin) up to the young
+  # population's cut-off (0.12 R): a binned fit over 2..10 x Dmin ran into that cut-off at coarse maps (1024: great moon
+  # -2.5) and wobbled on small bins (ice moon -2.52 at 2048 while MLE gives -2.23); MLE uses each crater once, no bins.
+  # The window starts at Dmin, not 2 x Dmin: the list holds every stamped size, so dropping the smallest three quarters
+  # of it only threw away sample (ice moon at 1024: 113 craters, slope spread +-0.23 over seeds, 12% of seeds red)
+  lo_D = Dm; hi_D = max(0.12 * R_km, 8 * Dm); d_ = np.sort(Ds[(Ds >= lo_D * 0.999) & (Ds <= hi_D)])
+  a_ = np.linspace(0.3, 4.5, 841)
+  ll_ = len(d_) * np.log(a_ * lo_D ** a_ / (1 - (lo_D / hi_D) ** a_)) - (a_ + 1) * np.log(np.maximum(d_, 1e-9)).sum()
+  slope = float(-a_[int(np.argmax(ll_))]) if len(d_) >= 20 else 0.0   # under 20 craters: no slope, gate fails
+  # shape: a slope in range is not enough. A pile of craters at one size (small fresh craters drawn evenly between 1.2
+  # and 4 x Dmin) or a missing size band still averages out to a plausible slope; the sizes must follow ONE power law.
+  # Kolmogorov-Smirnov distance between the sorted sizes and the fitted truncated law, against 1.63 / sqrt(n)
+  # (the 1% line for a known law; a fitted slope only makes a true law sit closer)
+  ks = 9.9
+  if len(d_) >= 20:
+    al = -slope; F = (1 - (lo_D / d_) ** al) / (1 - (lo_D / hi_D) ** al); n_ = len(d_)
+    ks = float(max((np.arange(1, n_ + 1) / n_ - F).max(), (F - np.arange(n_) / n_).max()))
+  ks_lim = 1.63 / math.sqrt(max(len(d_), 1))
+  return slope, ks, ks_lim, len(d_)
+
 def run(D, name):
   st = json.load(open(os.path.join(D, name + '_stats.json'))); p = PH.moon_params(name); st = map_stats(D, name, st)
   h = np.load(os.path.join(D, name + '_height.npy')); H, W = h.shape
@@ -41,19 +64,15 @@ def run(D, name):
   g('albedo', abs(st['near_albedo'] - p['albedo']) <= 0.01 + 0.03 * p['albedo'], round(st['near_albedo'], 4), p['albedo'])
   g('maria', abs(st['maria_near'] - p['maria']) <= 0.05, round(st['maria_near'], 3), p['maria'])
   Dm = st['Dmin_km']; Ds = np.array([c[0] for c in st['craters']])
-  # slope by truncated power-law maximum likelihood over every crater from 2 x the smallest up to the young population's
-  # cut-off (0.12 R): a binned fit over 2..10 x Dmin ran into that cut-off at coarse maps (1024: great moon -2.5) and
-  # wobbled on small bins (ice moon -2.52 at 2048 while MLE gives -2.23); MLE uses each crater once, no bins
-  lo_D = 2 * Dm; hi_D = max(0.12 * st['radius_km'], 8 * Dm); d_ = Ds[(Ds >= lo_D) & (Ds <= hi_D)]
-  a_ = np.linspace(0.3, 4.5, 841)
-  ll_ = len(d_) * np.log(a_ * lo_D ** a_ / (1 - (lo_D / hi_D) ** a_)) - (a_ + 1) * np.log(np.maximum(d_, 1e-9)).sum()
-  slope = float(-a_[int(np.argmax(ll_))]) if len(d_) >= 20 else 0.0   # under 20 craters: no slope, gate fails
+  slope, ks, ks_lim, n_sfd = sfd_fit(Ds, Dm, st['radius_km'])
   volc = p.get('kind') == 'volcanic'
   if volc:   # resurfaced by eruptions: no impact crater survives; calderas at a tidally heated moon's density instead
     g('resurfaced', len(st['craters']) == 0, len(st['craters']), '0 impact craters')
     dens = st.get('paterae', 0) / (4 * math.pi * st['radius_km'] ** 2 / 1e6)
     g('paterae', 5 <= dens <= 20, round(dens, 1), '5..20 per million km2 (Io ~10)')
-  else: g('sfd', -2.4 <= slope <= -1.6, round(slope, 2), '-1.6..-2.4')
+  else:
+    g('sfd', -2.4 <= slope <= -1.6 and ks <= ks_lim, round(slope, 2),
+      '-1.6..-2.4, one power law (KS %.3f <= %.3f, %d craters)' % (ks, ks_lim, n_sfd))
   # measured depths
   R = st['radius_km']; px = 2 * math.pi * R / W; ratios = []
   big = sorted([c for c in st['craters'] if c[0] / px >= 8 and abs(c[1]) < 1.1], key=lambda c: -c[0])
