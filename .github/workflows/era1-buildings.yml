@@ -4,9 +4,9 @@ name: era I buildings walk-through
 on:
   push:
     branches: ['duet/**', 'claude/**']
-    paths: ['tools/pipes/buildings/**', 'tools/pipes/qa/usable.py', 'tools/pipes/qa/low_spec.py', '.github/workflows/era1-buildings.yml']
+    paths: ['tools/pipes/buildings/**', 'tools/pipes/qa/usable.py', 'tools/pipes/qa/low_spec.py', 'tools/pipes/qa/planted.py', 'tools/pipes/qa/world_rules.py', '.github/workflows/era1-buildings.yml']
   pull_request:
-    paths: ['tools/pipes/buildings/**', 'tools/pipes/qa/usable.py', 'tools/pipes/qa/low_spec.py', '.github/workflows/era1-buildings.yml']
+    paths: ['tools/pipes/buildings/**', 'tools/pipes/qa/usable.py', 'tools/pipes/qa/low_spec.py', 'tools/pipes/qa/planted.py', 'tools/pipes/qa/world_rules.py', '.github/workflows/era1-buildings.yml']
   workflow_dispatch:
 permissions:
   contents: read
