@@ -32,7 +32,7 @@
   "deck_r": 12.0,
   "keel_d": 380.0,
   "deck_t": 0.6,
-  "keel_r_share": 0.72,
+  "keel_r_share": 0.76,
   "gate_w": 1.8,
   "skin": [
    0.26,
@@ -85,7 +85,13 @@
      "drop"
     ]
    }
-  ]
+  ],
+  "gate_a_deg": 7.5,
+  "walk": {
+   "barrier": "board",
+   "openings": 1,
+   "edges": "all"
+  }
  },
  "engine": {
   "need": "structure",

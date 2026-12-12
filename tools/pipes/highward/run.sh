@@ -20,4 +20,6 @@ if grep -q slide_axis $Q/usable.py 2>/dev/null; then
     echo "USABLE $(basename "$g" _bl.glb) $(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(d.get('verdict'), d.get('gates'))" $d/usable.json 2>/dev/null || echo ERROR)"
   done
 else echo "USABLE skipped: qa/usable.py without sliding doors on this branch"; fi
+# rules across items (lift hull sized for the cabin it carries, dock level with the cabin floor and doors): cross_check.py
+python3 $H/cross_check.py "$R" || echo "CROSS ERROR"
 exit $rc

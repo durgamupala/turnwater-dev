@@ -191,6 +191,14 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   surface 'air' for them. Material crops need photo.materials per class with a real scan of THAT class
   (space/finish_specs.py: paint -> propane_tank, bare metal -> galvanised duct, cloth -> ottoman); a wooden ladder
   control against 'aluminium panel' photos judges nothing.
+- 12 Dec (planted-fault tests, duet): two of my one-line edits APPENDED a comment in the middle of a line, swallowing
+  the code after it ('.save(...)' in stars.py, '})' in run.sh): star photos were never written and the moon photo list
+  did not parse. My local check read STALE files from an earlier run. When inserting a trailing comment by replace,
+  match the whole line; after a change, delete the old outputs before checking. Run space/tests (54 tests, 30 s).
+- Gates that read the maker's own numbers pass whatever the maker claims: measure on the output (albedo/maria from
+  the maps, giant jets from radius/mass/spin, craft tip/rollover from the built assembly's part masses and bounds).
+- Seams: any field upsampled with a plain resize has its own edge at the date line; pad by wrap before resizing.
+  A p99 step rule scales with crater walls: also compare the median step.
 
 ## Highward (future tech, 11 Dec)
 - Problem: booleans on a hollowed (solidified) lofted cabin ate the whole body (only one nose cap survived). Fix: build the skin as one open grid with the openings left out (x stations at every opening edge, section angles solved for the band heights), then solidify; glazing = the openings' own quads set 3 cm in. Gate: look at a preview render after every form change.
@@ -450,6 +458,32 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: boot.sh skipped any job another pod had done, including 'setup'.
 - Fix: setup and pod-tagged jobs are never skipped because of another pod, and every queue waits until the pod's own setup has run (0494738).
 - Gate: run scripts check their tools (Blender, CLIP) at the start and exit non-zero if any are missing. They never write DONE on a step that did nothing.
+## Highward rules under planted faults (duet, 12 Dec)
+- Problem: only 30 of 43 planted faults were caught by the Highward physics gate; the rest passed: coefficients any value (cell_share 0.99, a 0.95 rotor,
+  900 Wh/kg cells, CD0 0.01), flying things judged at sea level, a battery counted but not weighed, a hull drawn 36 %
+  smaller than the formula volume its lift used. The plaza rim-rail probe sat on a 1.1 m post (a missing rail read 1.09 m);
+  the paper-glider wing grid was offset twice (it saw 3 % of the wing). Fix: hw_rules.py limits, drawn-envelope volume,
+  heavier-of mass for lift, mid-panel rail probes, cross_check.py for pairs. Gate: highward/tests (every fault must go red).
+
+## Typed claims hide behind real checks (Highward review, 12 Dec)
+- Problem: four checks "passed" on numbers nobody measured. The escape glider's stall used a typed 14 m2 sail, but the
+  wing as drawn has 19.3 m2 (it sat exactly on the 11 m/s limit only because of the typo). The paper dart's balance put
+  the hidden fold paper at the nose by rule, so it could not fail. The mast skipped overturning when `anchored` was set.
+  The dock's edge gap and boarding step were spec numbers that its own check read back.
+- Fix: measure what the claim is about on the build (span and sail by ray grid from above; paper drawn as stacked fold
+  layers until it is the whole sheet, balance = drawn paper centroid; dock edge and top by rays, cabin widest point at
+  boarding height in the cabin's fit, joined in cross_check.py on the guided line); compute the anchorage (uplift x 1.5
+  vs ISO bolt tensile areas and pile pull-out) instead of a flag. Judge flyers on a hot day (ISA+15 C), not standard air.
+- Gate: highward/tests/test_highward_rules.py plants a fault for each (sail misstated, wing drawn narrow, dart mirrored
+  tail-heavy, folds removed, no anchor, weak bolts, short pile, cabin line off / into the edge, cabin door with no screen
+  door). Rule of thumb for every pipeline: if a spec number feeds a gate, a test must change the BUILD and see it fail.
+
+## A sheen map made items invisible to world_rules (12 Dec)
+- Problem: world_rules crashed (empty vertex array) on the lift hull and mooring mast. Cause: craft.py's per-part sheen
+  map stores the specular factor in a texture's ALPHA (glTF's convention), and world_rules/penetrate treated any linked
+  texture alpha as a cut-out card, so every mesh of an item with a sheen map was skipped.
+- Fix: a material is a cut-out only when something drives the Principled BSDF's Alpha input (qa/world_rules.py,
+  qa/penetrate.py). Gate: a crash with no meshes is an ERROR in run.sh's log, never a quiet skip.
 
 ## Contents must be modelled, not just labelled (12 Dec)
 - Problem: the era I pot, basket, skin and quern listed their contents only as labels in tw.
@@ -481,3 +515,4 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: physics_gate: bond cap = binder shear x SDF contact area, and a binder that softens below 70 C (sun-heated surface) carries nothing outdoors (beeswax 3 MPa, Buchwald 2009); hang/wall need hangs_from {part, fastener} sized at 2 x weight, COM under the hook, two wall fixings; stands_on_m 0 on flat places and <= 300 m on hilly ones, eye <= 2 m, far mast <= own top. from_engine: balls keep the engine's volume, coats get thickness = engine mass / (density x area actually covered), floor 20 um.
 - Gate: tests.py engine_mass_matches_build (every engine part within 1.5x, vessel wall + its floor counted together) and the three planted faults now hard FAILs.
 - Lesson: when a converter turns one number into a shape, check the shape's mass back against the source's mass; a 'size' field rarely means a diameter.
+- (wear, 12 Dec) PLANTED-FAULT TESTS find blind spots no clean run can: wear/fault_test.sh builds items with a known fault (make.py WEAR_FAULT=shrink|hole|onebone|scramble) and expects the matching gate to FAIL, plus clean controls that must pass. First run: a tee sunk 2 cm into the body PASSED, because the 'skin fold' excuse cast its parity ray from the skin TOWARD the garment point, so every skin point under a sunk garment read as buried (28k points excused). Fix: test from 0.5 mm outside the skin along its own normal with 3 fixed rays (2 of 3 odd = inside another part). The stricter gate then caught a real fault the old one hid: the flat backpack top cut 3-4.6 cm into the shoulder blades (fix: conform_rigid pushes a rigid item's points out of the Idle-posed back). Any pipeline with "excused" points should plant a fault inside each excuse and check it still fails.
