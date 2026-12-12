@@ -667,3 +667,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - door_frames' stop rule now covers sliding leaves too (pushed 12 mm on past shut along the track, the leaf must meet its stop): a van door hung 4 cm off its stop passed every check before. On for vehicles; Highward sliders keep it off unless their spec sets fit.slide_stops true.
 - A brake block touching a tyre is invisible to the rolling check (a turning tyre sweeps its own surface); wheel_fit's rest check catches it. Keep blocks >= 4 mm off the tread.
 - Big painted plank bodies read as smeared slabs from the wood scan alone: cut 4 mm vee-grooves at the board pitch (one boxes_cut) on the body and on each door leaf.
+
+## Craft on pads / mounts: the fit mass is the whole build (space, 12 Dec)
+- Problem: adding a 107 t concrete launch mount under the launcher (to stop the rest settle toppling it) left the spec's fit.mass_kg at the rocket's 38.8 t; the fit check weighs the build's whole bill of materials, so it would fail on the pod. Fix: flag pad/mount/tower parts 'ground': true; space/finish_specs.ground_kg adds their exact mass (mass_craft_kg kept, idempotent). Any pipeline that adds a base, stand or pad to an item must add its mass to the spec the same way.
+- Gate design: re-derive the physics from the BUILT parts (fins, grain, case, rail), not from the designer's numbers page: the sounding rocket's grain as first built held 8% less propellant than designed (closures took length), apogee 52 km vs 60; only the built-part gate saw it.
