@@ -2820,6 +2820,56 @@
     "sky_weather: night"
    ],
    "uses": []
+  },
+  {
+   "id": "intercom",
+   "kind": "shot",
+   "n": 3,
+   "source": "synth",
+   "era": "VI",
+   "lufs": -22,
+   "prompt": "an intercom or public address system chime with a click and line hiss",
+   "not": [
+    "doorbell",
+    "alarm clock",
+    "phone ringtone"
+   ],
+   "not_title": [
+    "doorbell",
+    "ringtone",
+    "alarm",
+    "music"
+   ],
+   "ref": [
+    "Chime",
+    "Ding",
+    "Ding-dong"
+   ],
+   "ref_kw": [
+    "intercom",
+    "announcement",
+    "pa",
+    "chime",
+    "airport",
+    "station",
+    "train"
+   ],
+   "need_title": [
+    "intercom",
+    "announcement",
+    "pa ",
+    "public address",
+    "station",
+    "airport",
+    "train"
+   ],
+   "items": [
+    "highward: transit cabins (intercom)",
+    "vehicles: ferry saloon and bridge intercom"
+   ],
+   "uses": [
+    "call"
+   ]
   }
  ]
 }
