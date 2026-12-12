@@ -183,24 +183,48 @@ def unmaking(rgb, alpha, prog, P, seed=3):
   # the front runs along the thing's own long axis (principal axis of its silhouette), from the end named in P['from']
   # (the newest part: a spear's head before its shaft), with a ragged, grain-following edge
   m = alpha > 0.5; ys, xs = np.nonzero(m); c = np.array([ys.mean(), xs.mean()]); cv = np.cov(np.stack([ys - c[0], xs - c[1]]))
-  ev, evec = np.linalg.eigh(cv); ax = evec[:, -1] * (1 if P.get('from', 'start') == 'start' else -1)
+  ev, evec = np.linalg.eigh(cv); ax = evec[:, -1]
+  # default 'top': the front starts at the UPPER end, so what is left always stands on the ground (12 Dec CPU sheet on
+  # real scans: a bottom-up front left the top half of a jug and a vase hanging in the air). 'start'/'end' force a side.
+  fr_ = P.get('from', 'top')
+  if fr_ == 'top': ax = np.array([1.0, 0.0])            # straight down the gravity axis (along a stool's long axis its top was left with no legs)
+  elif fr_ == 'end': ax = -ax
   proj = (yy - c[0]) * ax[0] + (xx - c[1]) * ax[1]; lo, hi = proj[m].min(), proj[m].max(); u = (proj - lo) / max(hi - lo, 1)
   n = blur(rng.standard_normal((H, W)), 3) * P.get('ragged', 0.06) + blur(rng.standard_normal((H, W)), 0.8) * 0.015
   front = 1 - u + n                                       # higher = unmade earlier
   level = 1.0 - prog * (1 + P.get('ragged', 0.06) * 4)
   gone = (blur((front > level).astype(np.float32), 0.7) > 0.2).astype(np.float32) * (alpha > 0.01)   # antialiased rim goes too (else a ghost outline stays)
+  # islands: a ragged front can cut a piece off above it; nothing holds it up, so it goes too (12 Dec test: a table
+  # unmade top-down left 3-row slivers of its legs floating over the front)
+  from scipy.ndimage import label as _label
+  keep = (alpha > 0.5) & (gone < 0.5); lab, n = _label(keep)
+  if n > 1:
+    ground = set(np.unique(lab[max(0, int(ys.max()) - 2):int(ys.max()) + 1])) - {0}
+    float_ = (lab > 0) & ~np.isin(lab, list(ground)); gone = np.maximum(gone, float_.astype(np.float32))
   edge = np.clip(1 - np.abs(front - level) / P.get('edge_w', 0.012), 0, 1) * (alpha > 0.5) * (prog > 0)
   edge = np.maximum(edge, blur(edge, 1.5) * 0.6)          # the filament glows into the air around it (bloom)
   out = f * (1 - gone)[..., None]
   # incandescent filament line (blackbody) at the front
   out = out + edge[..., None] * kelvin_rgb(P.get('edge_K', 3200)) * P.get('edge_gain', 3.0)
-  # dust: material behind the front leaves as specks that fall (settling) and fade
-  dust = np.zeros((H, W), np.float32); ys, xs = np.nonzero(gone * (rng.random((H, W)) < P.get('dust_rate', 0.02)))
-  for y, x in zip(ys, xs):
-    # settling: fall distance grows with age^2 at first
-    age = rng.random(); fall = int(age * age * P.get('fall_px', 160) * H / 540); y2 = min(H - 1, y + fall); x2 = min(W - 1, max(0, x + int(rng.normal(0, 2))))
-    dust[y2, x2] = max(dust[y2, x2], (1 - age) * 0.8)
-  dust = blur(dust, 0.6); dcol = f.mean((0, 1)) * 0.8 + 0.05
+  # dust: what the front passes crumbles into grains that fall freely (fall = 1/2 g t^2 in pixels) from where they were
+  # released, fade as they spread, and land on the ground line under the thing, where they build a low heap (the
+  # material goes somewhere: nothing vanishes into the air). Time since release comes from how far the front has moved on.
+  bot = int(ys.max()); spd = 1 + P.get('ragged', 0.06) * 4; Td = P.get('dust_s', 0.25)       # dust_s: visible fall time as share of prog
+  tau = (front - level) / spd                                                               # prog units since this pixel was unmade
+  rel = (gone > 0.5) & (tau < Td) & (rng.random((H, W)) < P.get('dust_rate', 0.12))
+  dust = np.zeros((H, W), np.float32); ys2, xs2 = np.nonzero(rel)
+  if len(ys2):
+    tt = tau[ys2, xs2] / Td; fall = (tt * tt * P.get('fall_px', 160) * H / 540).astype(int)
+    yd = np.minimum(bot, ys2 + fall); xd = np.clip(xs2 + rng.normal(0, 1 + 3 * tt, len(xs2)).astype(int), 0, W - 1)
+    np.maximum.at(dust, (yd, xd), (1 - tt) * 0.9)
+  dust = np.maximum(dust, blur(dust, 0.7) * 2.5)   # a grain is about a pixel: keep its core, soften its edge
+  # heap: the unmade share of the object, spread over its footprint at the ground line, a few pixels high at most
+  share = float((gone * (alpha > 0.5)).sum() / max(m.sum(), 1)); cols = np.nonzero(m[max(0, bot - 3):bot + 1].any(0))[0]
+  if share > 0 and len(cols):
+    c0, c1 = cols.min(), cols.max(); xx_ = np.arange(W); prof = np.clip(1 - ((xx_ - (c0 + c1) / 2) / max((c1 - c0) / 2 * 1.3, 1)) ** 2, 0, 1)
+    hpx = prof * share * P.get('heap_px', 10) * H / 540; heap = ((bot - yy) < hpx[None]) & (yy <= bot)
+    dust = np.maximum(dust, blur(heap.astype(np.float32), 0.8) * (1 - (alpha > 0.5) * (1 - gone)))
+  dcol = f[m].mean(0) * 0.7 + 0.02                                                          # the thing's own material, a little darker (rough grains)
   out = out + dust[..., None] * dcol
   a = np.clip(alpha * (1 - gone) + edge + dust, 0, 1)
   return srgb(out), a

@@ -292,6 +292,18 @@ def _():
   o0, _ = tl.unmaking_stages([(red, al), (blue, al)], 0.0, {}); o1, _ = tl.unmaking_stages([(red, al), (blue, al)], 0.999, {})
   m = al > 0.5; assert o0[m][:, 0].mean() > o0[m][:, 2].mean() and o1[m][:, 2].mean() > o1[m][:, 0].mean()
 
+@case('timelook.unmaking: a wide standing thing (table: top + two legs) is unmade top-down, nothing left hangs; dust lands on its ground line')
+def _():
+  H, W = 96, 160; al = np.zeros((H, W), np.float32); al[20:28, 10:150] = 1; al[28:90, 14:22] = 1; al[28:90, 138:146] = 1   # long axis is horizontal
+  rgb = np.full((H, W, 3), 0.5, np.float32)
+  for p in (0.3, 0.6, 0.85):
+    o, a = tl.unmaking(rgb, al, p, {}); left = (a > 0.5) & (al > 0.5) & (np.abs(o - 0.5).max(-1) < 0.03)   # material only: the filament is brighter, grains darker
+    lab, n = __import__('scipy.ndimage', fromlist=['label']).label(left)
+    for i in range(1, n + 1):
+      rows = np.nonzero((lab == i).any(1))[0]
+      assert rows.max() >= 86, (p, 'a piece hangs in the air', rows.min(), rows.max())
+    assert (a[91:] > 0.05).sum() == 0, (p, 'dust fell through the ground line')
+
 @case('timelook.align cache follows the frames, not the list object')
 def _():
   # _AL is keyed by id(F): a list refilled in place (or a new list that reuses a freed id) gets the old shift back

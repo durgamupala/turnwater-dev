@@ -1548,6 +1548,45 @@
    "pix": 0.03,
    "cliche_margin": 0.01,
    "legible": 0.55
+  },
+  "unmaking": {
+   "ragged": 0.06,
+   "edge_w": 0.012,
+   "edge_K": 3200,
+   "edge_gain": 3.0,
+   "dust_rate": 0.12,
+   "fall_px": 160,
+   "samples": 48,
+   "objects": [
+    {
+     "model": "barrel_03",
+     "hdri": "forest_grove",
+     "pitch": -12,
+     "fov": 40
+    },
+    {
+     "model": "jug_01",
+     "hdri": "rocky_ridge",
+     "pitch": -15,
+     "fov": 40
+    },
+    {
+     "model": "folding_wooden_stool",
+     "hdri": "forest_grove",
+     "yaw": 120,
+     "pitch": -15,
+     "fov": 40
+    },
+    {
+     "model": "antique_ceramic_vase_01",
+     "hdri": "rocky_ridge",
+     "yaw": 200,
+     "pitch": -10,
+     "fov": 40
+    }
+   ],
+   "dust_s": 0.25,
+   "heap_px": 10
   }
  }
 }

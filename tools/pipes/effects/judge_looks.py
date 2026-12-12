@@ -53,11 +53,36 @@ for c, F in zip(clips, allf):
     res[k].append({'clip': c['title'], 'real_z': round(float(z), 2), 'plain_z': round(float(zs), 2), 'clip_dist': round(d, 3), 'pix': round(px, 3), 'cliche': round(cl, 3), 'plain_cliche': round(cs, 3), 'legible': round(lg, 2), 'issues': iss})
     row.append((k + (' OK' if not iss else ' X'), o))
   rows.append((c['title'][5:50], row))
+# Unmaking: judged on real photogrammetry scans rendered into real photographed places (unmake_render.py -> unmake_objects/),
+# at three points of the front. Same four questions, plus 'stands': what is left must still reach the ground (the front
+# runs top-down; a half-object hanging in the air is the first thing a player would call fake). Its shadow fades with it.
+UM = os.path.join(HERE, 'unmake_objects')
+if os.path.isfile(os.path.join(UM, 'objects.json')):
+  res['unmaking'] = []
+  for mid in json.load(open(os.path.join(UM, 'objects.json'))):
+    A = np.asarray(Image.open(os.path.join(UM, mid + '.png')).convert('RGBA'), np.float32) / 255; B = np.asarray(Image.open(os.path.join(UM, mid + '_plate.png')).convert('RGB'), np.float32) / 255
+    Sh = np.asarray(Image.open(os.path.join(UM, mid + '_shadow.png')), np.float32)[..., None] / 255; m0 = A[..., 3] > 0.5; bot0 = int(np.nonzero(m0.any(1))[0].max())
+    src = A[..., :3] * A[..., 3:] + B * Sh * (1 - A[..., 3:]); es = emb([src])[0]; zs = (realness(es) - rm) / rs; cs = float((CLICHE @ es).max()); row = [('source', src)]
+    for p in (0.25, 0.5, 0.75):
+      rgb, a = tl.unmaking(A[..., :3], A[..., 3], p, L.get('unmaking', {})); left = float((a > 0.5).sum() / max(m0.sum(), 1))
+      o = rgb * a[..., None] + B * (1 - (1 - Sh) * min(1.0, left)) * (1 - a[..., None])
+      e = emb([o])[0]; z = (realness(e) - rm) / rs; d = 1 - float(e @ es); px = float(np.abs(o - src).mean()); cl = float((CLICHE @ e).max()); lg = struct(B, o)
+      solid = (a > 0.5) & m0; bot = int(np.nonzero(solid.any(1))[0].max()) if solid.any() else bot0
+      iss = []
+      if z < zs - DROP: iss.append('reads as CGI (z %+.1f vs plain %+.1f)' % (z, zs))
+      if d < DIST and px < PIX: iss.append('too subtle (clip %.3f px %.3f)' % (d, px))
+      if cl > cs + MARG: iss.append('closer to stock game looks (%.3f vs %.3f)' % (cl, cs))
+      if lg < LEG: iss.append('world unreadable (struct %.2f)' % lg)
+      if left > 0.03 and bot < bot0 - 3: iss.append('what is left hangs in the air (lowest row %d vs ground %d)' % (bot, bot0))
+      res['unmaking'].append({'clip': '%s @%.2f' % (mid, p), 'real_z': round(float(z), 2), 'plain_z': round(float(zs), 2), 'clip_dist': round(d, 3), 'pix': round(px, 3), 'cliche': round(cl, 3), 'plain_cliche': round(cs, 3), 'legible': round(lg, 2), 'left': round(left, 2), 'issues': iss})
+      row.append(('unmaking %.2f' % p + (' OK' if not iss else ' X'), o))
+    rows.append((mid, row))
 V = {k: {'pass_share': round(float(np.mean([not r['issues'] for r in v])), 2) if v else 0, 'clips': v} for k, v in res.items()}
 for k in V: V[k]['verdict'] = 'PASS' if V[k]['pass_share'] >= G.get('pass_share', 0.8) else 'FIX'
 json.dump(V, open(os.path.join(OD, 'looks_verdict.json'), 'w'), indent=1)
-H = 180; Wc = 320; S = Image.new('RGB', (Wc * 4, (H + 20) * min(6, len(rows))), (16, 16, 16)); d = ImageDraw.Draw(S)
-for r, (lab, row) in enumerate(rows[:6]):
+nf = len(rows) - len({r['clip'].split(' @')[0] for r in res.get('unmaking', [])}); show = rows[:min(nf, 5)] + rows[nf:]   # some footage rows + every Unmaking object
+H = 180; Wc = 320; S = Image.new('RGB', (Wc * 4, (H + 20) * max(1, len(show))), (16, 16, 16)); d = ImageDraw.Draw(S)
+for r, (lab, row) in enumerate(show):
   for k, (nm, im) in enumerate(row):
     S.paste(Image.fromarray((np.clip(im, 0, 1) * 255).astype(np.uint8)).resize((Wc, H)), (k * Wc, r * (H + 20) + 20)); d.text((k * Wc + 4, r * (H + 20) + 4), nm + ('  ' + lab if k == 0 else ''), fill=(255, 255, 255))
 S.save(os.path.join(OD, 'looks_sheet.jpg'), quality=90)

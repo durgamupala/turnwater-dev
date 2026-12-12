@@ -1,0 +1,26 @@
+{
+ "barrel_03": {
+  "hdri": "forest_grove",
+  "yaw": 0,
+  "pitch": -12,
+  "fov": 40
+ },
+ "jug_01": {
+  "hdri": "rocky_ridge",
+  "yaw": 0,
+  "pitch": -15,
+  "fov": 40
+ },
+ "folding_wooden_stool": {
+  "hdri": "forest_grove",
+  "yaw": 120,
+  "pitch": -15,
+  "fov": 40
+ },
+ "antique_ceramic_vase_01": {
+  "hdri": "rocky_ridge",
+  "yaw": 200,
+  "pitch": -10,
+  "fov": 40
+ }
+}
