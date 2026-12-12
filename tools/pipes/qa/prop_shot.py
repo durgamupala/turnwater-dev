@@ -199,8 +199,21 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   import numpy as _np
   P_ = _np.array([tuple(o.matrix_world @ v.co) for o in bpy.data.objects if o.type == 'MESH' and o != g and not o.get('tw_aux') for v in o.data.vertices], _np.float32)   # NOT the catcher: its corners are the lowest points (11 Dec: decal spanned the whole ground, framing pulled out, sledge vanished)
   z0 = float(P_[:, 2].min()); H_ = float(P_[:, 2].max() - z0); low = P_[P_[:, 2] < z0 + max(0.02, 0.05 * H_)]
+  rr = min(0.3, max(0.03, 0.12 * H_))
+  # a flat-bottomed box (plinth, crate, platform) has only its 4 corner vertices down there: the blobs sat at the
+  # corners and the long edges got no occlusion (highward dock, paste contact -8%). Fill every low edge every rr/2.
+  _ex = []
+  for o in bpy.data.objects:
+    if o.type != 'MESH' or o == g or o.get('tw_aux'): continue
+    _W = [o.matrix_world @ v.co for v in o.data.vertices]
+    for e in o.data.edges:
+      p0, p1 = _W[e.vertices[0]], _W[e.vertices[1]]
+      if p0.z < z0 + max(0.02, 0.05 * H_) and p1.z < z0 + max(0.02, 0.05 * H_):
+        n_ = int((p1 - p0).length / (rr * 0.5))
+        _ex += [tuple(p0.lerp(p1, (k + 1) / (n_ + 1))) for k in range(n_)]
+  if _ex: low = _np.concatenate([low, _np.array(_ex, _np.float32)])
   if len(low) > 4000: low = low[_np.random.default_rng(3).choice(len(low), 4000, replace=False)]
-  rr = min(0.3, max(0.03, 0.12 * H_)); m0 = low[:, :2].min(0) - 3 * rr; m1 = low[:, :2].max(0) + 3 * rr; N_ = 192
+  m0 = low[:, :2].min(0) - 3 * rr; m1 = low[:, :2].max(0) + 3 * rr; N_ = 192
   gx, gy = _np.meshgrid(_np.linspace(m0[0], m1[0], N_), _np.linspace(m0[1], m1[1], N_)); a_ = _np.zeros((N_, N_), _np.float32)
   for k in range(0, len(low), 256):
     q = low[k:k + 256]; d2 = (gx[..., None] - q[:, 0]) ** 2 + (gy[..., None] - q[:, 1]) ** 2

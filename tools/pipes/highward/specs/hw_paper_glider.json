@@ -14,11 +14,13 @@
  ],
  "photo": {
   "query": "paper airplane",
-  "control_query": "wooden ladder",
-  "control_scan": "wooden_ladder",
-  "backplate": "meadow_2",
-  "cam_elev": 35,
-  "material_query": "folded paper"
+  "control_query": "notepad on a desk",
+  "control_scan": "office_notepads",
+  "material_query": "folded paper",
+  "room": {
+   "room": "modern",
+   "place": "table"
+  }
  },
  "fit": {
   "form": "paperglider",
