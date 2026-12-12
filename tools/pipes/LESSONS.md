@@ -448,3 +448,14 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: boot.sh skipped any job another pod had done, including 'setup'.
 - Fix: setup and pod-tagged jobs are never skipped because of another pod, and every queue waits until the pod's own setup has run (0494738).
 - Gate: run scripts check their tools (Blender, CLIP) at the start and exit non-zero if any are missing. They never write DONE on a step that did nothing.
+
+## Contents must be modelled, not just labelled (12 Dec)
+- Problem: the era I pot, basket, skin and quern listed their contents only as labels in tw.
+- Fix:
+  - props/assemble.py CONTENTS/MOVERS build each content as its own node, `<ID>_c_<id>` under LOD0, with a tw entry. Contents are grain (pot), nuts, berries and roots (basket), water with a wooden stopper (skin), and grain, meal and a rubbing stone (quern).
+  - seed_tex draws a heap of small things as one albedo image, and loose 3D kernels sit on top of it.
+- Gotchas:
+  - prop_shot dropped every mesh not named LOD0, which threw away the children too. It now keeps anything under LOD0.
+  - use_props now skips contents, so the cavity test measures the vessel and not what is in it.
+  - Flat colours are written as sRGB**2.2. A linear factor of 0.42 rendered the tan nuts near-white.
+  - world_rules 'contain' tested the sealed water skin by pouring water in from above. It now uses the item's own use (WR_CONTAIN_USE=bag).

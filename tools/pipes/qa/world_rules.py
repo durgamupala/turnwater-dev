@@ -198,7 +198,7 @@ elif KIND == 'building':
   try: u = json.load(open(uj)); rep['rules']['enclose'] = {'verdict': u.get('verdict', '?'), 'detail': {k: v for k, v in u.items() if k != 'verdict'}}
   except Exception: rep['rules']['enclose'] = {'verdict': 'ERROR', 'log': log[-400:]}
 if KIND == 'container':
-  cj = OUT + '.contain.json'; log = run('use_props.py', [G, OUT + '.use_bl.glb', 'container', '1000', cj])
+  cj = OUT + '.contain.json'; log = run('use_props.py', [G, OUT + '.use_bl.glb', os.environ.get('WR_CONTAIN_USE', 'container'), '1000', cj])   # bag: sealed skins hold what is in them, not what is poured in from above
   try: u = json.load(open(cj)); rep['rules']['contain'] = {'verdict': u.get('verdict', '?'), 'holds_l': u.get('holds_l'), 'held_share': u.get('held_share')}
   except Exception: rep['rules']['contain'] = {'verdict': 'ERROR', 'log': log[-400:]}
 vs = [r['verdict'] for r in rep['rules'].values()]

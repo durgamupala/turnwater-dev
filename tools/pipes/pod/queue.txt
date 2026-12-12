@@ -328,3 +328,4 @@ quernlab10@p42: mkdir -p /workspace/results/qlab10 && cp -r /workspace/out/pipes
 pilelab1@p42: ONLY=firewood,hearth_ring METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/pile1
 vehicles51@p42: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles51 era7_hatchback era5_motorcar era7_lightjet era5_bicycle era1_travois
 asm7@p42: bash /workspace/src/tools/pipes/invent/asm/run.sh /workspace/results/asm7
+contents1@p42: ONLY=clay_pot,reed_basket,water_skin,quern METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/contents1

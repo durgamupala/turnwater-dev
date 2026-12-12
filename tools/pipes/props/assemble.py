@@ -163,13 +163,97 @@ def physics_settle(movers, statics=(), frames=160):
   bpy.ops.object.select_all(action='DESELECT')
   print('PHYSICS_SETTLE', moved, 'laid one by one on', len(statics), 'statics')
 
+# WHAT BELONGS WITH IT, modelled (owner 11 Dec: every item stocked with what naturally belongs with it; Duet contents
+# job 12 Dec: labels alone fail). Each content = its own node  <ID>_c_<id>  under LOD0 with tw {content, id, name,
+# kind, uses, ...} (household contents.py pattern) and its meshes as children; root tw 'contents' lists them for
+# qa/use_gate.py. Moving parts of the item itself (plugs, lids) = nodes in MOVERS with their own tw. Neither is joined
+# into the item mesh, decimated, or counted by use_props' water test.
+CONTENTS = []; MOVERS = []
+def content(cid, name, kind, uses, objs, **kw):
+  CONTENTS.append((cid, dict(content=True, id=cid, name=name, kind=kind, uses=uses, **kw), objs))
+def flat(name, rgb, rough=0.6, spec=0.5, trans=0.0, sss=0.0):
+  m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+  b.inputs['Base Color'].default_value = (*[c ** 2.2 for c in rgb], 1); b.inputs['Roughness'].default_value = rough   # rgb given as sRGB (photo values); the factor is linear (12 Dec: 0.42 tan nuts rendered near-white)
+  if 'Specular IOR Level' in b.inputs: b.inputs['Specular IOR Level'].default_value = spec
+  if trans and 'Transmission Weight' in b.inputs: b.inputs['Transmission Weight'].default_value = trans
+  return m
+def bm_obj(name, bm, mats, smooth=True):
+  me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+  for m_ in mats: me.materials.append(m_)
+  for f in me.polygons: f.use_smooth = smooth
+  if not me.uv_layers: me.uv_layers.new()
+  return o
+def kernels(name, pts, size, mats, jitter=0.25, sub=1, seed=0):
+  """many small seeds/nuts/berries as ONE mesh: icosphere per kernel at pts [(pos, up)], scaled to size (x,y,z),
+  random yaw, per-kernel size jitter and material index (colour variation between kernels)"""
+  r_ = random.Random(SEED * 97 + seed); bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap')
+  for pos, up in pts:
+    t = bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=0.5); vs = t['verts']; k = 1 + jitter * r_.uniform(-1, 1)
+    yaw = r_.uniform(0, 6.283); tilt = r_.uniform(-0.5, 0.5); mi = r_.randrange(len(mats))
+    R_ = Euler((tilt, r_.uniform(-0.3, 0.3), yaw)).to_matrix()
+    for v in vs: v.co = R_ @ Vector((v.co.x * size[0] * k, v.co.y * size[1] * k, v.co.z * size[2] * k)) + Vector(pos)
+    for f in {f for v in vs for f in v.link_faces}:
+      f.material_index = mi
+      for l in f.loops: l[uvl].uv = (l.vert.co.x * 20, l.vert.co.y * 20)
+  return bm_obj(name, bm, mats)
+def surface_pts(bv, xy_list, z_top, lift):
+  """drop points onto a surface (BVH) from above: [(pos, up)] resting 'lift' above the hit"""
+  out = []
+  for x, y in xy_list:
+    h = bv.ray_cast(Vector((x, y, z_top)), Vector((0, 0, -1)), 5.0)
+    if h[0] is not None: out.append(((h[0] + h[1].normalized() * lift)[:], h[1][:]))
+  return out
+def seed_tex(name, res, n, size_px, cols, bg, aspect=0.5, seed=0):
+  """albedo of a heap of small things seen from above (grain, nuts): n domed ellipses, random colour from cols,
+  each shaded light at its crown and dark at its rim and in the gaps (real heaps read by those dark gaps)"""
+  r_ = np.random.default_rng(SEED * 31 + seed); img = np.empty((res, res, 3), np.float32); img[:] = bg
+  for _ in range(n):
+    cx, cy = r_.uniform(0, res, 2); L = size_px * r_.uniform(0.8, 1.2); Wd = L * aspect * r_.uniform(0.85, 1.15); ang = r_.uniform(0, math.pi)
+    R = int(L) + 2; x0, y0 = int(cx) - R, int(cy) - R; ys, xs = np.mgrid[y0:y0 + 2 * R, x0:x0 + 2 * R]
+    dx, dy = xs - cx, ys - cy; u = (dx * math.cos(ang) + dy * math.sin(ang)) / (L / 2); v = (-dx * math.sin(ang) + dy * math.cos(ang)) / (Wd / 2)
+    d2 = u * u + v * v; m = d2 < 1.0
+    if not m.any(): continue
+    col = np.array(cols[r_.integers(len(cols))], np.float32) * r_.uniform(0.85, 1.12); sh = (0.62 + 0.45 * np.sqrt(np.clip(1 - d2, 0, 1)) + 0.08 * (-u * 0.5 - v * 0.5))[m]
+    img[ys[m] % res, xs[m] % res] = np.clip(col[None, :] * sh[:, None], 0, 1)
+  im = bpy.data.images.new(name, res, res); px = np.ones((res, res, 4), np.float32); px[..., :3] = img   # byte image: stored as sRGB, no conversion
+  im.pixels[:] = px[::-1].ravel(); im.pack()
+  m_ = bpy.data.materials.new(name); m_.use_nodes = True; nt = m_.node_tree; bs = nt.nodes['Principled BSDF']
+  t_ = nt.nodes.new('ShaderNodeTexImage'); t_.image = im; nt.links.new(t_.outputs[0], bs.inputs['Base Color'])
+  bs.inputs['Roughness'].default_value = 0.7
+  if 'Specular IOR Level' in bs.inputs: bs.inputs['Specular IOR Level'].default_value = 0.3
+  return m_
+def lathe_fill(name, r_of, z0, z1, mats, ns=96, rows=10, dome=0.0):
+  """solid filling of a vessel: rings r_of(angle, z) from z0 to z1, flat floor, top domed by 'dome' metres at the
+  centre; top UV planar over the top's diameter (one seed_tex image), sides share it"""
+  bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); R_top = max(r_of(2 * math.pi * k / ns, z1) for k in range(ns))
+  def uv_(co): return (co.x / (2 * R_top) + 0.5, co.y / (2 * R_top) + 0.5)
+  zs = [z0 + (z1 - z0) * i / rows for i in range(rows + 1)]
+  ring = [[bm.verts.new((math.cos(a) * r_of(a, z), math.sin(a) * r_of(a, z), z)) for a in [2 * math.pi * k / ns for k in range(ns)]] for z in zs]
+  for f_ in (0.75, 0.5, 0.25):   # dome rings inward
+    ring.append([bm.verts.new((v.co.x * f_, v.co.y * f_, z1 + dome * (1 - f_ * f_))) for v in ring[rows]])
+  for i in range(len(ring) - 1):
+    for k in range(ns):
+      f = bm.faces.new((ring[i][k], ring[i][(k + 1) % ns], ring[i + 1][(k + 1) % ns], ring[i + 1][k]))
+      for l in f.loops: l[uvl].uv = uv_(l.vert.co)
+  top = bm.verts.new((0, 0, z1 + dome)); bot = bm.verts.new((0, 0, z0))
+  for k in range(ns):
+    for f in (bm.faces.new((ring[-1][k], ring[-1][(k + 1) % ns], top)), bm.faces.new((ring[0][(k + 1) % ns], ring[0][k], bot))):
+      for l in f.loops: l[uvl].uv = uv_(l.vert.co)
+  bm.normal_update(); return bm_obj(name, bm, mats)
+def decimate(o, tris):
+  n = sum(len(p.vertices) - 2 for p in o.data.polygons)
+  if n > tris:
+    d = o.modifiers.new('dec', 'DECIMATE'); d.ratio = tris / n; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='dec')
+  return o
+def volume_l(o):
+  b = bmesh.new(); b.from_mesh(o.data); v = abs(b.calc_volume()); b.free(); return round(v * 1000, 2)
 parts = []; info = {'recipe': RECIPE, 'seed': SEED, 'sources': []}
 if RECIPE == 'stone_ring':
   pool = []
   for a in ('namaqualand_stones_01', 'stone_01'):
     try: pool += scan(a); info['sources'].append(a)
     except Exception as e: print('SCAN_SKIP', a, repr(e)[:80])
-  R = rnd.uniform(0.42, 0.5); n = rnd.randint(13, 16); ang0 = rnd.uniform(0, 6.28)
+  R = rnd.uniform(0.42, 0.5); n = rnd.choice((12, 14, 15, 16)); ang0 = rnd.uniform(0, 6.28)
   for k in range(n):
     s_ = rnd.choice(pool); want = rnd.uniform(0.16, 0.25); sz = max(dims(s_)); a = ang0 + 2 * math.pi * (k + rnd.uniform(-0.18, 0.18)) / n
     o = place(s_, Vector((math.cos(a) * R, math.sin(a) * R, 0)), Euler((rnd.uniform(-0.25, 0.25), rnd.uniform(-0.25, 0.25), a + rnd.uniform(-0.6, 0.6))), want / sz)
@@ -270,6 +354,48 @@ elif RECIPE == 'woven_basket':
   me = bpy.data.meshes.new('basket'); bmw.to_mesh(me); o = bpy.data.objects.new('basket', me); sc.collection.objects.link(o); me.materials.append(rod)
   for f in me.polygons: f.use_smooth = True
   parts.append(o)
+  # gathered food in it (props.json type basket): hazelnuts, berries and a few dug roots on a heap of the same,
+  # 1.6 cm inside the weave (stakes + weavers reach ~1.2 cm in), filled to ~78 % of the height
+  from mathutils.bvhtree import BVHTree as _BV
+  def r_in(a, z): return prof(min(max(z, 0.0), H)) - 0.016
+  zf = H * float(os.environ.get('BASKET_FILL', 0.78))
+  ncols = [(0.42, 0.27, 0.14), (0.48, 0.32, 0.17), (0.36, 0.22, 0.12)]; bcols = [(0.25, 0.03, 0.06), (0.16, 0.04, 0.1), (0.32, 0.05, 0.05)]
+  hm = seed_tex('basket_heap', 1024, 2400, 34, ncols * 3 + bcols, (0.12, 0.08, 0.05), 0.85, 2)
+  fill = lathe_fill('basket_heap_fill', r_in, 0.015, zf, [hm], dome=0.03)
+  bvf = _BV.FromObject(fill, bpy.context.evaluated_depsgraph_get()); rr_ = r_in(0, zf) * 0.9
+  def disc(n_): return [(math.cos(a_) * rr_ * math.sqrt(q_), math.sin(a_) * rr_ * math.sqrt(q_)) for a_, q_ in [(rnd.uniform(0, 6.283), rnd.random()) for _ in range(n_)]]
+  nut_m = [flat('hazel%d' % i, c, 0.45, 0.45) for i, c in enumerate(ncols)]
+  nuts = kernels('basket_nuts', surface_pts(bvf, disc(230), H * 3, 0.006), (0.017, 0.015, 0.015), nut_m, jitter=0.12, sub=2, seed=2)
+  ber_m = [flat('berry%d' % i, c, 0.3, 0.5) for i, c in enumerate(bcols)]   # sloe/elder-dark: glossy skins
+  berries = kernels('basket_berries', surface_pts(bvf, disc(130), H * 3, 0.0035), (0.0095, 0.0095, 0.009), ber_m, jitter=0.15, sub=1, seed=3)
+  root_m = grade(pbr('root_skin', 'bark_willow', '1k'), 0.6, (0.85, 0.68, 0.5))
+  bmr_ = bmesh.new(); uvr_ = bmr_.loops.layers.uv.new('UVMap')
+  nr_ = rnd.randint(3, 4); aa_ = rnd.uniform(0, 6.283)
+  for k_ in range(nr_):   # dug roots (burdock / wild parsnip): tapering, a little bent, lying side by side on the heap (crossing roots passed through each other)
+    a0 = aa_ + rnd.uniform(-0.15, 0.15) + (math.pi if k_ % 2 else 0); Lr = rnd.uniform(0.15, 0.2)
+    c0 = Vector((-math.sin(aa_), math.cos(aa_), 0)) * (k_ - (nr_ - 1) / 2) * 0.05 + Vector((math.cos(aa_), math.sin(aa_), 0)) * rnd.uniform(-0.02, 0.02)
+    d0 = Vector((math.cos(a0), math.sin(a0), 0)); bend = rnd.uniform(-0.25, 0.25); r0_ = rnd.uniform(0.008, 0.012)
+    xs_ = [c0 + d0 * (Lr * (i / 11 - 0.5)) + Vector((-d0.y, d0.x, 0)) * bend * Lr * (i / 11 - 0.5) ** 2 for i in range(12)]
+    pts_ = []
+    for i, q in enumerate(xs_):
+      rr_i = r0_ * (1 - 0.85 * i / 11); h_ = bvf.ray_cast(Vector((q.x, q.y, H * 3)), Vector((0, 0, -1)), 5.0)
+      if h_[0] is None: break
+      pts_.append((Vector((q.x, q.y, h_[0].z + rr_i * 0.9)), rr_i))
+    if len(pts_) < 6: continue
+    rows_ = []
+    for i, (p_, rr_i) in enumerate(pts_):
+      t = (pts_[min(i + 1, len(pts_) - 1)][0] - pts_[max(i - 1, 0)][0]).normalized(); a_ = t.orthogonal().normalized(); b_ = t.cross(a_)
+      rows_.append([bmr_.verts.new(p_ + (a_ * math.cos(2 * math.pi * j / 8) + b_ * math.sin(2 * math.pi * j / 8)) * rr_i * (1 + 0.1 * rnd.uniform(-1, 1))) for j in range(8)])
+    for i in range(len(rows_) - 1):
+      for j in range(8):
+        f = bmr_.faces.new((rows_[i][j], rows_[i][(j + 1) % 8], rows_[i + 1][(j + 1) % 8], rows_[i + 1][j]))
+        for l, (u_, v_) in zip(f.loops, ((j, i), (j + 1, i), (j + 1, i + 1), (j, i + 1))): l[uvr_].uv = (u_ / 8 * 0.3, v_ * 0.05)
+    bmr_.faces.new(rows_[0][::-1]); bmr_.faces.new(rows_[-1])
+  roots = bm_obj('basket_roots', bmr_, [root_m])
+  content('hazelnuts', 'hazel nuts', 'food', ['eat', 'crack'], [fill, nuts], volume_l=volume_l(fill))
+  content('berries', 'sloe and elder berries', 'food', ['eat', 'cook'], [berries])
+  content('roots', 'dug roots (burdock, wild parsnip)', 'food', ['eat', 'peel', 'cook'], [roots])
+  info['sources'] += ['bark_willow']
 elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
   from mathutils import noise as _nz
   def blob(name, size, sub=6, rough=0.04, flat_bottom=0.0, taper=0.0):
@@ -380,6 +506,34 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
       rub.data.materials.append(stone); uv_scale(rub, 1.4); rub.rotation_euler = Euler((0, 0, math.pi / 2 + rnd.uniform(-0.3, 0.3)))
       rub.location = Vector((rnd.uniform(-0.03, 0.05), 0, 0)); drop(rub, zc - 0.006); parts.append(rub)
     info['sources'] += [os.environ.get('QUERN_STONE', 'rock_04'), 'mossy_rock']
+    # what belongs with it (props.json type quern): the rubbing stone lying beside it (props25: a loaf ON the saddle
+    # read as a blob; real finds show it beside), a dusting of meal in the worn dip and a little heap of grain on it
+    from mathutils.bvhtree import BVHTree as _BV
+    if os.environ.get('QUERN_RUBBER', '0') != '1':
+      rub = blob('rubber', (Wq * 0.85, Lq * 0.24, 0.07), 5, 0.07, flat_bottom=0.25)
+      rub.data.materials.append(stone); uv_scale(rub, 1.4); rub.rotation_euler = Euler((0, 0, rnd.uniform(-0.25, 0.25)))
+      rub.location = Vector((rnd.uniform(-0.05, 0.05), -(Wq / 2 + Lq * 0.12 + 0.05), 0)); drop(rub, -0.004)
+      content('rubbing_stone', 'rubbing stone (handstone)', 'tool', ['hold', 'grind'], [rub])
+    bpy.context.view_layer.update(); Ms = slab.matrix_world
+    gx = rnd.uniform(-0.3, -0.15) * Lq
+    bf_ = bmesh.new(); bf_.from_mesh(slab.data); bf_.transform(Ms); bf_.normal_update(); keep = set()
+    for f in bf_.faces:   # meal lies around the grain at the working end, ragged edge (qtest: a dip-wide sheet read as paper)
+      c_ = f.calc_center_median(); r_ = math.hypot((c_.x - gx) / 1.6, c_.y)
+      if f.normal.z > 0.6 and r_ < 0.06 + 0.03 * _nz.noise(c_ * 40 + Vector((SEED, 1, 7))): keep.add(f)
+    bmesh.ops.delete(bf_, geom=[f for f in bf_.faces if f not in keep], context='FACES')
+    for v in bf_.verts: v.co += v.normal * 0.0012
+    meal = bm_obj('quern_meal', bf_, [flat('meal flour', (0.56, 0.51, 0.43), 0.95, 0.2)])
+    bvq = _BV.FromObject(slab, bpy.context.evaluated_depsgraph_get())
+    xy = [(gx + rnd.gauss(0, 0.022), rnd.gauss(0, 0.02)) for _ in range(380)]
+    gpts = []
+    for x_, y_ in xy:   # local ray onto the slab, then a heap: grains stack higher near the heap centre
+      h_ = bvq.ray_cast(Ms.inverted() @ Vector((x_, y_, 1.0)), Vector((0, 0, -1)), 5.0)
+      if h_[0] is None: continue
+      d_ = math.hypot(x_ - gx, y_) / 0.05; gpts.append(((Ms @ h_[0]) + Vector((0, 0, 0.0028 + 0.012 * max(0.0, 1 - d_) ** 1.5)), (0, 0, 1)))
+    gcols_ = [(0.55, 0.4, 0.21), (0.5, 0.36, 0.19), (0.6, 0.46, 0.26)]
+    grain_ = kernels('quern_grain', gpts, (0.0062, 0.0031, 0.0028), [flat('qgrain%d' % i, c, 0.6, 0.3) for i, c in enumerate(gcols_)], seed=4)
+    content('grain', 'wild grain (emmer)', 'food', ['eat', 'cook', 'grind'], [grain_])
+    content('meal', 'ground meal', 'food', ['eat', 'cook'], [meal])
   elif RECIPE == 'fire_stones':
     # strike-a-light pair: a flint nodule (chalky cream cortex over most of it, 2-4 conchoidal break faces showing the
     # dark grey-black flint inside) and a smaller weathered pyrite nodule (brassy brown, knobbly cubic crust).
@@ -490,6 +644,19 @@ elif RECIPE == 'coil_pot':
   for m_ in pmats: me.materials.append(m_)
   for f in me.polygons: f.use_smooth = True
   parts.append(o); info['note'] = 'coil pot lathe + coil/finger relief, inner wall, fire clouding; colour from clay scan'
+  # stored wild grain (props.json type pot): a grain fill to ~75 % of the height (55 % hid under the shoulder in shots), 1.5 mm clear of the bumpy inner
+  # wall (same lump field as the wall), its top a low heap with a grain image, loose 3D kernels on the heap
+  def r_in(a, z):
+    t = z / Hp; return prof(t) - T + 0.004 * _nz.noise(Vector((math.cos(a) * 2.5, math.sin(a) * 2.5, t * 3 + SEED))) - 0.0015
+  zf = Hp * float(os.environ.get('POT_FILL', 0.75))
+  gcols = [(0.55, 0.4, 0.21), (0.5, 0.36, 0.19), (0.6, 0.46, 0.26), (0.44, 0.31, 0.17)]   # emmer/einkorn: golden-tan, some darker
+  gm = seed_tex('pot_grain', 1024, 9000, 22, gcols, (0.3, 0.22, 0.13), 0.45, 1)
+  fill = lathe_fill('pot_grain_fill', r_in, T * 1.2 + 0.0015, zf, [gm], dome=0.012)
+  from mathutils.bvhtree import BVHTree as _BV
+  bvf = _BV.FromObject(fill, bpy.context.evaluated_depsgraph_get()); rr_ = r_in(0, zf) * 0.85
+  xy = [(math.cos(a_) * rr_ * math.sqrt(q_), math.sin(a_) * rr_ * math.sqrt(q_)) for a_, q_ in [(rnd.uniform(0, 6.283), rnd.random()) for _ in range(220)]]
+  kern = kernels('pot_grain_kernels', surface_pts(bvf, xy, Hp * 2, 0.0016), (0.0062, 0.0031, 0.0028), [flat('grain%d' % i, c, 0.6, 0.35) for i, c in enumerate(gcols)], seed=1)
+  content('grain', 'wild grain (emmer)', 'food', ['eat', 'cook', 'grind'], [fill, kern], volume_l=volume_l(fill), fill=round(zf / Hp, 2))
   info['sources'] += [os.environ.get('POT_CLAY', 'clay_plaster')]
 elif RECIPE == 'water_skin':
   # goatskin water bag (era1v29 image-to-3D: a round orange-blue blob): bulging hide body lying on its side, two
@@ -513,7 +680,7 @@ elif RECIPE == 'water_skin':
   bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
   bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01); bpy.ops.object.mode_set(mode='OBJECT')
   for f in me.polygons: f.use_smooth = True
-  hide = grade(pbr('skin_hide', os.environ.get('SKIN_HIDE', 'brown_leather'), '2k'), 1.0, (0.4, 0.28, 0.19))   # old oiled goat hide is dark brown (pot1: ours read as smooth tan plastic)
+  hide = grade(pbr('skin_hide', os.environ.get('SKIN_HIDE', 'brown_leather'), '2k'), 0.7, tuple(float(x) for x in os.environ.get('SKIN_TINT', '0.6,0.48,0.4').split(',')))   # old oiled goat hide is dark brown (pot1: tan read as plastic); 0.4,0.28,0.19 made it near-black (glb_audit 12 Dec: mean 0.006)
   hide.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.55
   cordm = grade(pbr('skin_cord', 'rough_wood', '1k'), 0.5, (0.5, 0.42, 0.33))
   me.materials.append(hide)
@@ -539,6 +706,25 @@ elif RECIPE == 'water_skin':
   for sy in (-1, 1):                                                                                                      # tied leg stumps
     parts.append(tube([Vector((-L_ * 0.3 + 0.012 * i, sy * W_ * (0.38 + 0.02 * i), zc + H_ * 0.15 + 0.008 * i)) for i in range(6)], 0.018, hide, 10))
   parts.append(tube([Vector((nx + 0.02 - 0.08 * i / 10, math.sin(i / 10 * math.pi) * W_ * 0.5, zc + H_ * 0.35 + 0.05 * math.sin(i / 10 * math.pi))) for i in range(11)], 0.004, cordm, 6))   # carrying thong
+  # what it holds (props.json type water_skin): drinking water filling ~85 % of the bag, 4 mm inside the hide, free
+  # surface level; and a carved wooden stopper in the bound neck (lifts out to pour / drink)
+  bw_ = bmesh.new(); bw_.from_mesh(me); bw_.normal_update()
+  for v in bw_.verts: v.co -= v.normal * 0.004
+  zt_ = max(v.co.z for v in bw_.verts); zb_ = min(v.co.z for v in bw_.verts); zl_ = zb_ + (zt_ - zb_) * float(os.environ.get('SKIN_FILL', 0.85))
+  cut_ = bmesh.ops.bisect_plane(bw_, geom=bw_.verts[:] + bw_.edges[:] + bw_.faces[:], plane_co=(0, 0, zl_), plane_no=(0, 0, 1), clear_outer=True)
+  bmesh.ops.holes_fill(bw_, edges=[e for e in bw_.edges if e.is_boundary], sides=0); bmesh.ops.recalc_face_normals(bw_, faces=bw_.faces)
+  water_ = bm_obj('skin_water', bw_, [flat('drinking water', (0.93, 0.96, 0.98), 0.02, 0.5, trans=1.0)]); water_.location = o.location.copy(); decimate(water_, 2400)   # unseen inside the hide
+  wood_ = grade(pbr('stopper_wood', 'rough_wood', '1k'), 0.7, (0.62, 0.5, 0.38))
+  bs_ = bmesh.new(); x0_ = nx + 0.0305
+  ring_ = lambda x, r: [bs_.verts.new((x, math.cos(2 * math.pi * k / 16) * r, zc + math.sin(2 * math.pi * k / 16) * r)) for k in range(16)]
+  rs_ = [ring_(x0_, rn * 0.62), ring_(x0_ + 0.012, rn * 0.72), ring_(x0_ + 0.03, rn * 0.78), ring_(x0_ + 0.036, rn * 0.6)]   # tapered plug, knob end
+  for i in range(3):
+    for k in range(16): bs_.faces.new((rs_[i][k], rs_[i][(k + 1) % 16], rs_[i + 1][(k + 1) % 16], rs_[i + 1][k]))
+  bs_.faces.new(rs_[0][::-1]); bs_.faces.new(rs_[-1]); bmesh.ops.recalc_face_normals(bs_, faces=bs_.faces)
+  plug_ = bm_obj('skin_stopper', bs_, [wood_])
+  bpy.context.view_layer.update()
+  content('water', 'drinking water', 'drink', ['open', 'pour', 'drink'], [water_], liquid='water', volume_l=volume_l(water_), close='wooden stopper')
+  MOVERS.append(('stopper', {'use': 'open', 'joint': 'lift', 'axis': [1, 0, 0], 'travel_m': 0.05, 'detach': True}, [plug_]))
   info['note'] = 'goatskin bag body + neck, cord binding, leg stumps, thong; colour from leather scan'; info['sources'] += [os.environ.get('SKIN_HIDE', 'brown_leather'), 'rough_wood']
 elif RECIPE == 'sledge':
   # drag sledge: two long poles (bark scans) curving up at the front, 4-6 split crossbars, rawhide lashings at every joint
@@ -609,6 +795,9 @@ bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_c
 bm.to_mesh(ob.data); bm.free()
 vs = [v.co for v in ob.data.vertices]; lo = Vector([min(v[i] for v in vs) for i in range(3)]); hi = Vector([max(v[i] for v in vs) for i in range(3)])
 ob.data.transform(Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0.0))))
+for _, _, objs_ in CONTENTS + MOVERS:   # contents and moving parts follow the same re-centring (they were not joined)
+  for o_ in objs_:
+    o_.data.transform(o_.matrix_world); o_.matrix_world = Matrix(); o_.data.transform(Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0.0))))
 TRIS = int(os.environ.get('TRIS', '12000')); lods = []
 for i, frac in enumerate((1.0, 0.35, 0.1)):
   o = ob.copy(); o.data = ob.data.copy(); sc.collection.objects.link(o); o.name = '%s_LOD%d' % (ID, i)
@@ -623,7 +812,13 @@ for im in bpy.data.images:
 bpy.ops.object.select_all(action='DESELECT')
 for o, _ in lods: o.select_set(True)
 info['size_m'] = [round(hi[i] - lo[i], 3) for i in range(3)]; info['tris'] = [n for _, n in lods]
-lods[0][0]['tw'] = json.dumps({'made_by': 'assemble.py', 'recipe': RECIPE, 'sources': info['sources']})
+L0_ = lods[0][0]; clist = []
+for nm_, tw_, objs_ in [('c_' + c_, t_, o_) for c_, t_, o_ in CONTENTS] + MOVERS:
+  e_ = bpy.data.objects.new(ID + '_' + nm_, None); sc.collection.objects.link(e_); e_.parent = L0_; e_['tw'] = json.dumps(tw_); e_.select_set(True)
+  for i_, o_ in enumerate(objs_): o_.name = '%s_%s_m%d' % (ID, nm_, i_); o_.parent = e_; o_.select_set(True)
+  if tw_.get('content'): clist.append(dict({k: v for k, v in tw_.items() if k != 'content'}, node=e_.name))
+info['contents'] = [c['id'] for c in clist]; info['movers'] = [m_[0] for m_ in MOVERS]
+L0_['tw'] = json.dumps(dict({'made_by': 'assemble.py', 'recipe': RECIPE, 'sources': info['sources']}, **({'contents': clist} if clist else {})))
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_bl.glb'), use_selection=True, export_format='GLB', export_extras=True)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import low_spec; print('LOW_SPEC', low_spec.fix(os.path.join(OUT, ID + '_bl.glb')))   # dry natural materials carry low sheen in the glb itself (owner 11 Dec)
 json.dump(info, open(os.path.join(OUT, ID + '_assemble.json'), 'w'), indent=1)

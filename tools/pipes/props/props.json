@@ -103,21 +103,31 @@
    ],
    "contents": [
     {
+     "id": "hazelnuts",
+     "kind": "food",
+     "name": "hazel nuts",
+     "uses": [
+      "eat",
+      "crack"
+     ]
+    },
+    {
      "id": "berries",
      "kind": "food",
-     "name": "berries",
+     "name": "sloe and elder berries",
      "uses": [
       "eat",
       "cook"
      ]
     },
     {
-     "id": "nuts",
+     "id": "roots",
      "kind": "food",
-     "name": "hazel nuts",
+     "name": "dug roots (burdock, wild parsnip)",
      "uses": [
       "eat",
-      "crack"
+      "peel",
+      "cook"
      ]
     }
    ]
@@ -185,6 +195,15 @@
      "id": "grain",
      "kind": "food",
      "name": "wild grain",
+     "uses": [
+      "eat",
+      "cook"
+     ]
+    },
+    {
+     "id": "meal",
+     "kind": "food",
+     "name": "ground meal",
      "uses": [
       "eat",
       "cook"
