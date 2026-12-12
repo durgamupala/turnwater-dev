@@ -97,3 +97,10 @@ dropped) all look fine there; stretch/collapse are body-wide percentiles, so one
 does not move them; and no test clip makes a fist or lifts an arm to 90 deg.
 Fist pose changed in motion/hands.py: the old curl put every fingertip 28-33 mm inside the palm on all three bodies
 (no game clip uses it yet). The new angles rest the tips on the palm pad (5-8 mm clear).
+
+## Folded arms on Walker (12 Dec)
+Our 60 fps self-hit check still found Walker's left forearm 51 mm into the right upper arm in Idle_FoldArms_Loop
+(3 of 97 samples; FIX rounds made it worse). Fix is one constant offset over the whole clip, not per-frame keys:
+upperarm_l twisted -5 deg about its own axis. Result: 43/43 clips clean at 60 fps on ama, walker and elder
+(self_hit, STEP=1 SUBF=2) and penetrate.py PASS on all three. Lesson: when per-frame repair oscillates on a held
+pose, sweep small constant offsets per bone/axis on the worst body, then check every body.
