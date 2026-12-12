@@ -662,3 +662,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - A carried thing with no animal is shown as kept: on its camp rack (rail at a back's height). fit 'packsaddle' checks panniers one each side, even, hung clear of the ground.
 - Lid hinged on an outer edge: put the pivot on the box rim's outer corner, keep the lid's strap leaf on the lid edge only and the box leaf >= 1 cm under the rim, open a little past 90 deg (92): a strap leaf hanging below the lid or a 100 deg swing digs the lid edge into the box leaf. Gate: motion/doors.
 - Rope loops beside a lid need >= 1 cm clear of the lid's end (the doors check flags a rope touching a shut lid as 'hits ... (shut)').
+
+## Goods van + sliding-door stops (vehicles, 12 Dec)
+- door_frames' stop rule now covers sliding leaves too (pushed 12 mm on past shut along the track, the leaf must meet its stop): a van door hung 4 cm off its stop passed every check before. On for vehicles; Highward sliders keep it off unless their spec sets fit.slide_stops true.
+- A brake block touching a tyre is invisible to the rolling check (a turning tyre sweeps its own surface); wheel_fit's rest check catches it. Keep blocks >= 4 mm off the tread.
+- Big painted plank bodies read as smeared slabs from the wood scan alone: cut 4 mm vee-grooves at the board pitch (one boxes_cut) on the body and on each door leaf.
