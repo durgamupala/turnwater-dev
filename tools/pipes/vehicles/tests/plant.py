@@ -144,6 +144,9 @@ FAULTS = {   # name: (vehicle, how, args, the check and reason that must report 
   'drop_side_hinged_on_deck': ('era5_truck', door_pivot, ('drop_side_left', (0, -0.012, 0.03))),   # hinge on the deck corner: the straps swing into the board ends
   'drop_side_swings_in': ('era5_truck', door_flip, ('drop_side_right',)),
   'tailgate_off_its_posts': ('era5_truck', door_proud, ('tailgate', (-0.02, 0, 0))),
+  'coach_lock_blocked': ('era4_coach', steer_bracket, ('wheel_front_left',)),   # a bracket in the turntable's sweep
+  'coach_door_swings_in': ('era4_coach', door_flip, ('door_left',)),
+  'coach_boot_lid_lifted': ('era4_coach', door_proud, ('rear_boot', (0, 0, 0.04))),
 }
 
 _PF = os.environ.get('PLANT_FAULT', 'none')
