@@ -1775,6 +1775,21 @@
    "features": [
     "growth_stages"
    ]
+  },
+  "animal_companion": {
+   "uses": [
+    "call",
+    "feed",
+    "pet"
+   ],
+   "contents": {},
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:lie_rest"
+   ]
   }
  },
  "brands": [

@@ -9,3 +9,5 @@ nature4b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature4b brown_
 nature5b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature5b jungle_fowl greylag_goose mallard
 nature3b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature3b emmer_wheat flax
 nature7: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature7 tussock_grass fallen_log dry_branches
+nature8a: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature8a village_dog domestic_cat
+nature8b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature8b donkey rock_pigeon

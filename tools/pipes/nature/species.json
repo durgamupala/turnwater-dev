@@ -3686,6 +3686,431 @@
     ],
     "ground_patch": 0
    }
+  },
+  {
+   "id": "village_dog",
+   "name": "village dog",
+   "type": "animal_companion",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a lean medium-sized village dog standing side-on, short sandy tan coat, pale chest and belly, upright pointed ears, curled tail held over the back, long slender legs",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down",
+     "a collar, harness, saddle or lead"
+    ]
+   },
+   "scale_to_total_m": 1.3,
+   "mass_kg": 22,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 1.3,
+    "trot": 3.0,
+    "gallop": 12
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.22,
+     "neck": 0.1,
+     "shoulder": 0.3,
+     "hip": 0.84
+    },
+    "extra_clips": [
+     "lie_rest",
+     "stalk_walk",
+     "feed_tear",
+     "howl"
+    ],
+    "coat": {
+     "srgb": [
+      119,
+      91,
+      60
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
+   },
+   "uses": [
+    "call",
+    "feed",
+    "pet",
+    "lead",
+    "guard",
+    "hunt_with",
+    "herd_with"
+   ],
+   "behaviour": {
+    "diet": "scraps, bones, meat, some grain",
+    "group": "household or loose village pack",
+    "active": "day, naps often",
+    "bond": "follows the person who feeds it; barks at strangers and raiders; helps drive game and herd sheep",
+    "tame": "descends from wolves that lived beside camps"
+   },
+   "photo": {
+    "query": "village dog standing | free-ranging dog | pariah dog standing",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm",
+     "puppy",
+     "costume",
+     "show",
+     "leash"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "hausdorf_meadow",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ],
+    "ground_patch": 0
+   },
+   "yields": []
+  },
+  {
+   "id": "donkey",
+   "name": "donkey",
+   "type": "animal_mount",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a grey-brown donkey standing side-on, long upright ears, pale muzzle and pale belly, dark stripe along the back and across the shoulders, short upright mane, tufted tail, small hooves",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down",
+     "a collar, harness, saddle or lead"
+    ]
+   },
+   "scale_to_total_m": 2.3,
+   "mass_kg": 220,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 1.3,
+    "trot": 3.0,
+    "gallop": 12
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.17,
+     "neck": 0.15,
+     "shoulder": 0.33,
+     "hip": 0.84
+    },
+    "extra_clips": [
+     "lie_rest"
+    ],
+    "coat": {
+     "srgb": [
+      91,
+      83,
+      74
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.85
+    }
+   },
+   "uses": [
+    "ride",
+    "lead",
+    "feed",
+    "load",
+    "pull",
+    "groom",
+    "harness",
+    "milk"
+   ],
+   "behaviour": {
+    "diet": "grazes and browses rough grass, thistles, shrubs",
+    "group": "small groups or alone",
+    "active": "day",
+    "carries_kg": 70,
+    "temper": "stops and stands when afraid instead of bolting; brays to call"
+   },
+   "photo": {
+    "query": "donkey standing | equus asinus standing in field",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm",
+     "cart",
+     "saddle",
+     "rider",
+     "costume"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "hausdorf_meadow",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ],
+    "ground_patch": 0
+   },
+   "yields": [
+    {
+     "id": "donkey_milk",
+     "kind": "food",
+     "name": "donkey milk",
+     "uses": [
+      "drink",
+      "store",
+      "cook"
+     ],
+     "from": "milk"
+    },
+    {
+     "id": "dung",
+     "kind": "material",
+     "name": "dried dung",
+     "uses": [
+      "dry",
+      "burn",
+      "plaster",
+      "manure"
+     ],
+     "from": "collect"
+    }
+   ]
+  },
+  {
+   "id": "domestic_cat",
+   "name": "cat",
+   "type": "animal_companion",
+   "kind": "animal",
+   "src": {
+    "gen": "image",
+    "prompt": "a short-haired grey-brown tabby cat standing side-on, dark stripes on the body and legs, ringed tail with a dark tip, pale chin, green eyes",
+    "avoid": [
+     "a cartoon or toy animal",
+     "a skeleton",
+     "a person",
+     "an animal lying down",
+     "a collar, harness, saddle or lead"
+    ]
+   },
+   "scale_to_total_m": 0.85,
+   "mass_kg": 4.5,
+   "facing": "auto",
+   "speeds_mps": {
+    "walk": 0.8,
+    "trot": 2.0,
+    "gallop": 12
+   },
+   "body": {
+    "legs": 4,
+    "tail": true,
+    "gaits": [
+     "walk",
+     "trot",
+     "gallop"
+    ],
+    "fractions": {
+     "head": 0.22,
+     "neck": 0.1,
+     "shoulder": 0.3,
+     "hip": 0.84
+    },
+    "extra_clips": [
+     "lie_rest",
+     "stalk_walk",
+     "feed_tear"
+    ],
+    "coat": {
+     "srgb": [
+      88,
+      77,
+      63
+     ],
+     "note": "albedo of the main coat (field-guide colour of the living animal, x0.7 for daylight render gain); l_keep keeps markings (mane, legs, rump patch)",
+     "l_keep": 0.9
+    }
+   },
+   "uses": [
+    "call",
+    "feed",
+    "pet"
+   ],
+   "behaviour": {
+    "diet": "mice, rats, small birds, scraps",
+    "group": "alone",
+    "active": "dusk, night, naps by day",
+    "bond": "stays near granaries where mice gather; comes for food, not on command",
+    "tame": "descends from wildcats drawn to grain stores"
+   },
+   "photo": {
+    "query": "tabby cat standing | domestic cat walking outdoors",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "skeleton",
+     "cartoon",
+     "toy",
+     "logo",
+     "statue",
+     "museum",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm",
+     "kitten",
+     "costume",
+     "meme",
+     "sleeping"
+    ],
+    "control_scan": "street_rat",
+    "backplate": "hausdorf_meadow",
+    "cam_elev": 12,
+    "control_query": "brown rat | rattus norvegicus",
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ],
+    "ground_patch": 0
+   },
+   "yields": []
+  },
+  {
+   "id": "rock_pigeon",
+   "name": "rock pigeon",
+   "type": "animal_farm_bird",
+   "kind": "animal",
+   "plan": "bird",
+   "src": {
+    "gen": "image",
+    "prompt": "a rock pigeon standing side-on, blue-grey body, two black wing bars, iridescent green and purple neck, dark tail band, red feet, orange eye",
+    "avoid": [
+     "a cartoon bird",
+     "a toy",
+     "a bird in flight",
+     "a dead bird"
+    ]
+   },
+   "scale_to_height_m": 0.3,
+   "mass_kg": 0.33,
+   "flap_hz": 7.0,
+   "uses": [
+    "herd",
+    "feed",
+    "catch",
+    "collect_eggs",
+    "release",
+    "carry_message",
+    "pluck",
+    "cook"
+   ],
+   "behaviour": {
+    "diet": "seeds and grain",
+    "group": "flock",
+    "roosts": "cliff ledges, later lofts and roofs",
+    "homing": "flies back to its home loft from far away: carries messages",
+    "tame": "domesticable: the dovecote pigeon"
+   },
+   "yields": [
+    {
+     "id": "pigeon_egg",
+     "kind": "food",
+     "name": "pigeon egg",
+     "uses": [
+      "eat",
+      "cook",
+      "crack"
+     ],
+     "from": "collect_eggs"
+    },
+    {
+     "id": "pigeon_meat",
+     "kind": "food",
+     "name": "pigeon meat",
+     "uses": [
+      "eat",
+      "cook",
+      "cut",
+      "roast"
+     ],
+     "from": "catch"
+    },
+    {
+     "id": "pigeon_dung",
+     "kind": "material",
+     "name": "pigeon dung",
+     "uses": [
+      "manure",
+      "tan",
+      "collect"
+     ],
+     "from": "collect"
+    }
+   ],
+   "photo": {
+    "query": "rock pigeon columba livia standing | feral pigeon on ground",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "cartoon",
+     "logo",
+     "statue",
+     "cooked",
+     "fried",
+     "skull",
+     "bone",
+     "specimen",
+     "taxiderm"
+    ],
+    "control_scan": "street_rat",
+    "control_query": "brown rat | rattus norvegicus",
+    "backplate": "hausdorf_meadow",
+    "cam_elev": 10,
+    "not": [
+     "an animal skull or skeleton",
+     "a stuffed museum specimen"
+    ],
+    "ground_patch": 0
+   }
   }
  ],
  "later": [
