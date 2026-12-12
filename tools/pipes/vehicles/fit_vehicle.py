@@ -124,7 +124,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -296,6 +296,20 @@ elif F['form'] in ('motorcar', 'hatchback', 'bus', 'truck', 'coach', 'locomotive
   if F['form'] in ('goodsvan', 'carriage'): func['how'] = 'hauled'   # a rail wagon: drawn by a locomotive
   low = [v for v in V if v.z < lo.z + F.get('clearance_min', 0.2) and min(abs(v.x - x_) for x_ in gx[::max(1, len(gx) // 40)]) > 0.5 and abs(v.y - cy_) < 0.4] if g else []
   if low and min(v.z for v in low) - lo.z < F.get('clearance_min', 0.2) - 0.0: issues.append('ground clearance under %.2f m mid-chassis' % (min(v.z for v in low) - lo.z))
+elif F['form'] == 'helicopter':
+  # parked on both skids (each bearing along its length), the main rotor's tips high enough to walk under, disc loading
+  # (all-up mass over the rotor disc) in the range light helicopters fly at
+  g = [v for v in V if v.z < lo.z + 0.01]; cy_ = (lo.y + hi.y) / 2; R_ = F['rotor_r']
+  span_ = {s_: (max(v.x for v in g if (v.y > cy_) == s_) - min(v.x for v in g if (v.y > cy_) == s_)) if any((v.y > cy_) == s_ for v in g) else 0.0 for s_ in (False, True)}
+  mr_ = [o for o in PANELS if 'main_rotor' in o.name and o.name.endswith('LOD0')]
+  tip_ = (min(v.co.z for o in mr_ for v in o.data.vertices) - lo.z) if mr_ else None
+  load = (F['mass_kg'] + F['payload_kg']) / (math.pi * R_ * R_)
+  func = {'how': 'flies', 'rests_on': 'skids', 'skid_bearing_m': [round(span_[False], 2), round(span_[True], 2)], 'rotor_r_m': R_, 'disc_loading_kg_m2': round(load, 1),
+          'rotor_tip_clear_m': round(tip_, 3) if tip_ is not None else None, 'payload_kg': F['payload_kg']}
+  if min(span_.values()) < 1.5: issues.append('skids bear on the ground over %.2f / %.2f m: both must bear along their length' % (span_[False], span_[True]))
+  if tip_ is None: issues.append('no main rotor node to measure')
+  elif tip_ < F.get('rotor_clear_m', 2.0): issues.append('main rotor tips %.2f m off the ground: people walk under the disc (need %.2f)' % (tip_, F.get('rotor_clear_m', 2.0)))
+  if not (15.0 <= load <= 35.0): issues.append('disc loading %.1f kg/m2: light helicopters fly at 15-35' % load)
 elif F['form'] == 'glider':
   # parked: skid and one wingtip on the ground; wing loading with a pilot like real primary gliders (~8-16 kg/m2)
   g = [v for v in V if v.z < lo.z + 0.02]; ys = sorted(v.y for v in g)
@@ -424,6 +438,7 @@ if MVJ:   # each panel's node origin sits on its hinge: the game turns the node 
           _bd = (ACC.to_3x3() @ mathutils.Vector(d_.get('bump_dir') or (0, 0, 1))).normalized()
           _h.update(roll=d_['kind'] == 'wheel', R_m=round(d_['R'] * ACC.to_scale()[0], 4) if d_.get('R') else None, steer_axis_gltf=_g(_sa) if _sa else None,
                     steer_offset_gltf=_g(_so) if _so is not None else None, suspended=d_.get('suspended', True), bump_gltf=_g(_bd), phase=d_.get('phase'))
+        if d_.get('kind') == 'rotor': _h.update(spin=True, rpm=d_.get('rpm'))   # the game spins the node about axis_gltf
         o['tw_hinge'] = json.dumps(_h)
         if sl is not None and sl.length > 1e-4: o['tw'] = json.dumps({'use': 'door', 'slide_axis': [round(x, 4) for x in sl.normalized()], 'travel_m': round(sl.length, 4)})   # qa/usable.py sliding-door format (buildings 12 Dec)
     tw['movers'].append({'name': d_['name'], 'kind': d_.get('kind', 'door'), 'pivot_m': [round(x, 4) for x in pv], 'axis': [round(x, 4) for x in ax], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_m': [round(x, 4) for x in sl] if sl else None})

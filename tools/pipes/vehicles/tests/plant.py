@@ -163,6 +163,11 @@ FAULTS = {   # name: (vehicle, how, args, the check and reason that must report 
   'roller_front_roll_floating': ('era5_roller', wheel_shift, ('wheel_front', (0, 0, 0.03))),
   'roller_fork_blocked': ('era5_roller', steer_bracket, ('wheel_front',)),
   'roller_rear_roll_inboard': ('era5_roller', wheel_sunk_inboard, ('wheel_rear_left', 0.12)),
+  'lifeboat_door_swings_in': ('era7_lifeboat', door_flip, ('aft_door',)),
+  'lifeboat_hatch_lifted': ('era7_lifeboat', door_proud, ('fore_hatch', (0, 0, 0.02))),
+  'heli_main_rotor_low': ('era7_helicopter', door_proud, ('main_rotor', (0, 0, -0.3))),
+  'heli_tail_rotor_into_fin': ('era7_helicopter', door_proud, ('tail_rotor', (0, -0.3, 0))),
+  'heli_pilot_door_swings_in': ('era7_helicopter', door_flip, ('pilot_door_left',)),
 }
 
 _PF = os.environ.get('PLANT_FAULT', 'none')
