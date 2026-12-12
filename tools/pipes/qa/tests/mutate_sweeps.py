@@ -20,18 +20,30 @@ LOW = {'KHR_materials_specular': {'specularFactor': 0.3}}
 cases = [  # (name, materials, albedo, expected rule or None for clean)
   ('clean wood', [{'name': 'oak', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}, 'extensions': LOW}], (0.3, 0.2, 0.1), None),
   ('default spec', [{'name': 'oak', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}}], (0.3, 0.2, 0.1), 'spec'),
-  ('spec above dielectric', [{'name': 'oak oiled', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}, 'extensions': {'KHR_materials_specular': {'specularFactor': 0.7}}}], (0.3, 0.2, 0.1), 'spec'),
+  ('oiled oak above the 0.5 sheen cap', [{'name': 'oak oiled', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}, 'extensions': {'KHR_materials_specular': {'specularFactor': 0.7}}}], (0.3, 0.2, 0.1), 'spec'),
   ('metal stone', [{'name': 'Material_0', 'pbrMetallicRoughness': {'metallicFactor': 1.0, 'roughnessFactor': 0.8}, 'extensions': LOW}], (0.3, 0.2, 0.1), 'metal'),
   ('wet sheen', [{'name': 'clay', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.1}, 'extensions': LOW}], (0.3, 0.2, 0.1), 'rough'),
   ('white sheen', [{'name': 'suede', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}, 'extensions': dict(LOW, KHR_materials_sheen={'sheenColorFactor': [1, 1, 1]})}], (0.3, 0.2, 0.1), 'sheen'),
   ('pale wood', [{'name': 'oak', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}, 'extensions': LOW}], (0.85, 0.82, 0.8), 'albedo'),
   ('pale salt ok by name', [{'name': 'salt block', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}, 'extensions': LOW}], (0.9, 0.9, 0.9), None),
   ('black bake', [{'name': 'baked', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}, 'extensions': LOW}], (0.01, 0.01, 0.01), 'dark'),
+  # shared word list (material_words.json): dielectric finishes keep a real dielectric's reflection, short words don't leak
+  ('dulled screen glass', [{'name': 'phone display glass', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.06}, 'extensions': {'KHR_materials_specular': {'specularFactor': 0.3}}}], (0.02, 0.02, 0.02), 'dulled'),
+  ('plastic at glTF default is clean', [{'name': 'console plastic', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.5}}], (0.2, 0.2, 0.2), None),
+  ('juice is not ice', [{'name': 'juice carton board', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.8}}], (0.3, 0.2, 0.1), 'spec'),
+  ('glass print is glass', [{'name': 'door glass graphite print', 'pbrMetallicRoughness': {'metallicFactor': 0, 'roughnessFactor': 0.05}}], (0.2, 0.2, 0.2), None),
 ]
 for name, mats, rgb, want in cases:
   v, out = G.audit(glb(mats, rgb)); rules = {o['rule'] for o in out}
   ok = (v == 'PASS') if want is None else (want in rules)
   bad += not ok; print('ok  ' if ok else 'MISS', 'glb_audit', name, v, sorted(rules))
+# low_spec: dry names lowered, dielectric finishes and transmission untouched
+import low_spec as LS
+p = glb([{'name': 'oak', 'pbrMetallicRoughness': {'metallicFactor': 0}}, {'name': 'console plastic', 'pbrMetallicRoughness': {'metallicFactor': 0}},
+         {'name': 'watch crystal', 'pbrMetallicRoughness': {'metallicFactor': 0}, 'extensions': {'KHR_materials_transmission': {'transmissionFactor': 1}}},
+         {'name': 'rice grains', 'pbrMetallicRoughness': {'metallicFactor': 0}}])
+LS.fix(p); J, _ = G.load(p); sf = [m.get('extensions', {}).get('KHR_materials_specular', {}).get('specularFactor', 1.0) for m in J['materials']]
+ok = sf == [0.3, 1.0, 1.0, 0.3]; bad += not ok; print('ok  ' if ok else 'MISS', 'low_spec oak/plastic/crystal/rice ->', sf)
 # lint_pipes: plant each code fault
 L = os.path.join(Q, 'lint_pipes.py')
 lint = [('E1', 'x = 1   # note; y = 2\n', '.py'), ('E2', "python3 - <<'PY'\nprint(1)\nPY; echo done\n", '.sh'),
