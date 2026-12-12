@@ -136,7 +136,7 @@ def scalp_roots(ctx, head, n, rng, hairline_back=0.0):
     def keep(x):
         # hairline: high at the forehead, lower at the temples, low at the nape
         back = np.clip((x[:, 1] - (c[1] - 0.03)) / 0.09, 0, 1)
-        drop = 0.074 + 0.022 * np.clip(np.abs(x[:, 0]) / 0.065, 0, 1) * (1 - back) + 0.09 * back
+        drop = 0.056 + 0.03 * np.clip(np.abs(x[:, 0]) / 0.065, 0, 1) * (1 - back) + 0.1 * back
         edge = (x[:, 2] - (top - drop)) / 0.008
         return np.clip(edge, 0, 1)
 
@@ -207,8 +207,8 @@ def grow_loose(ctx, ch, head, rng):
     guides = []
     L = h.get("length", 0.25)
     for r, nn in zip(g_roots, g_n):
-        guides.append(loose_guide(head, r, L * (0.8 + 0.4 * rng.random()), 0.004 + 0.008 * rng.random(), rng))
-    kids = children(guides, g_roots, roots[n_guides:], nrms[n_guides:], rng, clump=0.7, frizz=0.002)
+        guides.append(loose_guide(head, r, L * (0.8 + 0.4 * rng.random()), 0.008 + 0.012 * rng.random(), rng))
+    kids = children(guides, g_roots, roots[n_guides:], nrms[n_guides:], rng, clump=0.45, frizz=0.0025)
     return guides + kids
 
 
@@ -237,7 +237,7 @@ def grow_braid(ctx, ch, head, rng):
     g_roots, g_n = roots[:n_guides], nrms[:n_guides]
     guides = []
     for r, nn in zip(g_roots, g_n):
-        clearance = 0.003 + 0.004 * rng.random()
+        clearance = 0.005 + 0.006 * rng.random()
         # pulled-back hair hugs the skull on its way to the tie
         steps = 26
         pts = []
@@ -417,7 +417,7 @@ def scalp_tint(ctx, head, ch):
     P = ctx["posed"]
     from scipy.spatial import cKDTree
     d, _ = cKDTree(head.roots).query(P)
-    m = np.clip(1 - (d - 0.004) / 0.004, 0, 1).astype(np.float32)
+    m = np.clip(1 - (d - 0.008) / 0.008, 0, 1).astype(np.float32)
     attr = body.data.attributes.new("scalp", "FLOAT", "POINT")
     attr.data.foreach_set("value", m)
     mat = body.data.materials[0]
@@ -449,7 +449,7 @@ def grow(ctx, ch):
         strands = grow_braid(ctx, ch, head, rng)
     else:
         strands = grow_loose(ctx, ch, head, rng)
-    make_curves("hair", strands, h.get("radius", 0.0003), shading.hair_material("hair_" + ch["id"], h["color"], grey))
+    make_curves("hair", strands, h.get("radius", 0.00024), shading.hair_material("hair_" + ch["id"], h["color"], grey))
     scalp_tint(ctx, head, ch)
     if "beard" in ch:
         b = ch["beard"]

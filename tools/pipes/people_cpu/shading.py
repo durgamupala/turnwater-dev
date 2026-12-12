@@ -131,7 +131,7 @@ def skin_material(ch, mh_data):
     _set(bsdf, "Subsurface Radius", tuple(s.get("sss_radius", [1.0, 0.35, 0.2])))
     _set(bsdf, "Subsurface Scale", 0.0035)
     _set(bsdf, "Specular IOR Level", 0.45)
-    _set(bsdf, "Coat Weight", 0.12)
+    _set(bsdf, "Coat Weight", 0.06)
     _set(bsdf, "Coat Roughness", 0.38)
     _set(bsdf, "Coat IOR", 1.45)
     _set(bsdf, "IOR", 1.4)
@@ -192,17 +192,19 @@ def eyeballs(eye_v, iris_color=(0.06, 0.025, 0.01)):
     fib = nt.nodes.new("ShaderNodeTexNoise")
     fib.inputs["Scale"].default_value = 40.0
     nt.links.new(tc.outputs["Object"], fib.inputs["Vector"])
-    sclera = _mix_rgb(nt, fib.outputs["Fac"], (0.6, 0.53, 0.47), (0.58, 0.42, 0.37))
+    sclera = _mix_rgb(nt, fib.outputs["Fac"], (0.48, 0.42, 0.37), (0.46, 0.33, 0.29))
     # the white darkens towards the corners, where the lids shade it and vessels show
     edge = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", r, None, vb=0.55), None, vb=1.6)
     sclera = _mix_rgb(nt, _math(nt, "MINIMUM", _math(nt, "MAXIMUM", edge, None, vb=0.0), None, vb=0.6), sclera, (0.42, 0.26, 0.22))
-    ir = _mix_rgb(nt, fib.outputs["Fac"], tuple(iris_color), tuple(min(1, c * 2.4) for c in iris_color))
+    ir = _mix_rgb(nt, fib.outputs["Fac"], tuple(c * 0.45 for c in iris_color), tuple(min(1, c * 1.2) for c in iris_color))
     col = _mix_rgb(nt, iris, sclera, ir)
     col = _mix_rgb(nt, ring, col, (0.01, 0.006, 0.004))
     col = _mix_rgb(nt, pupil, col, (0.002, 0.002, 0.002))
     nt.links.new(col, bsdf.inputs["Base Color"])
     _set(bsdf, "Roughness", 0.3)
-    _set(bsdf, "Subsurface Weight", 0.2)
+    # a little light inside the white only: a wide scatter carried the white into the iris and lit it up
+    _set(bsdf, "Subsurface Weight", 0.08)
+    _set(bsdf, "Subsurface Scale", 0.0006)
     cm = bpy.data.materials.new("cornea")
     cnt, cb, _ = _nodes(cm)
     _set(cb, "Base Color", (1, 1, 1, 1))
@@ -277,7 +279,7 @@ def add_eyelashes(ctx):
     ob.visible_shadow = False
 
 
-def hair_material(name, color, grey=0.0, rough=0.3):
+def hair_material(name, color, grey=0.0, rough=0.42):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree

@@ -38,7 +38,7 @@
      0.009
     ],
     "length": 0.42,
-    "count": 20160
+    "count": 30000
    },
    "brows": {
     "color": [
@@ -49,7 +49,7 @@
     "density": 1.0
    },
    "outfit": [
-    "top_sleeveless",
+    "shirt",
     "leggings",
     "wrap_shoes",
     "fibre_belt",
@@ -57,14 +57,14 @@
    ],
    "hide": {
     "color": [
-     0.075,
-     0.044,
-     0.025
+     0.05,
+     0.046,
+     0.04
     ],
     "top_color": [
-     0.19,
-     0.13,
-     0.07
+     0.17,
+     0.07,
+     0.035
     ],
     "mottle": 0.45
    },
@@ -111,7 +111,7 @@
      0.011
     ],
     "length": 0.27,
-    "count": 20160
+    "count": 32000
    },
    "beard": {
     "length": 0.012,
@@ -162,8 +162,8 @@
    "body": {
     "gender": 1.0,
     "age_years": 62,
-    "muscle": 0.42,
-    "weight": 0.55,
+    "muscle": 0.5,
+    "weight": 0.62,
     "african": 0.2,
     "asian": 0.2,
     "caucasian": 0.6,
@@ -194,7 +194,7 @@
      0.28
     ],
     "length": 0.16,
-    "count": 15679,
+    "count": 26000,
     "grey": 0.75
    },
    "beard": {
