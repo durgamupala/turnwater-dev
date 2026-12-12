@@ -130,12 +130,17 @@ if len(H) >= 3:
   rep['rules']['stable'] = {'com': [round(x, 3) for x in com], 'tip_deg': round(tip, 1), 'footprint_pts': len(H), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
 else:
   rep['rules']['stable'] = {'com': [round(x, 3) for x in com], 'issues': ['touches the ground at a point or line only'], 'verdict': 'FAIL' if KIND != 'figure' else 'NOTE'}
+# settle (owner 12 Dec: things must sit on the ground the way people now do, not look pasted): how far the thing sinks
+# into soil/litter before it bears on enough of its underside (qa/settle.py); FAIL = balanced on a point or edge
+if KIND in ('item', 'container') and not (isinstance(extras, dict) and (extras.get('rooted') or float(extras.get('planted_m', 0) or 0) >= 0.3)):   # roots/posts hold those
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from settle import settle as _settle
+  rep['rules']['settle'] = _settle(V, com, cap=float(os.environ.get('SETTLE_MAX', '0.02')) + (float(extras.get('bedded_m', 0) or 0) if isinstance(extras, dict) else 0))
 # held aloft (highward thread 11 Dec): a thing that floats by a checked physical cause (tw.held_by: 'buoyancy' =
 # vacuum-cell or gas lift that its pipeline's physics gate proved carries it with margin) is not judged as resting on
 # the ground: rest/stable become NOTE. Anything else that floats still FAILS.
 HB = extras.get('held_by') if isinstance(extras, dict) else None
 if HB in ('buoyancy',) and extras.get('held_by_checked'):
-  for k_ in ('rest', 'stable'):
+  for k_ in [k for k in ('rest', 'stable', 'settle') if k in rep['rules']]:
     if rep['rules'][k_]['verdict'] == 'FAIL': rep['rules'][k_]['verdict'] = 'NOTE'; rep['rules'][k_]['issues'] = ['held aloft by %s (%s)' % (HB, extras.get('held_by_checked'))] + rep['rules'][k_]['issues']
 # rooted plants (extras tw.rooted): roots, not the footprint, carry the moment (a 16 m oak 'touches the ground at a
 # point' and its crown overhangs the trunk); still fail an absurd lean: COM more than 25% of the height off the base

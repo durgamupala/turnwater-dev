@@ -81,6 +81,13 @@ for k, inp, data in (('d', 'Base Color', False), ('arm', None, True), ('n', None
 g.data.materials.append(m)
 GROUNDED = bool(os.environ.get('BACKPLATE')) and not STUDIO and not os.environ.get('WATERLINE')   # owner 11 Dec: things looked placed/pasted onto the photo
 SINK = float(os.environ.get('SINK', '0.01' if GROUNDED else '0'))   # real things settle a centimetre into soil/litter; a base resting exactly on the plane reads as floating
+if GROUNDED and 'SINK' not in os.environ and os.environ.get('SETTLE', '1') == '1':   # owner 12 Dec: settle like people do
+  try:   # embed by how far THIS shape settles before it bears on its underside (qa/settle.py), never less than 1 cm
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from settle import settle as _settle; import numpy as _np_s
+    _st = _settle(_np_s.array([tuple(p) for p in pts]))
+    if _st.get('settle_m') is not None: SINK = max(SINK, _st['settle_m'] + 0.003)
+    print('SETTLE', _st.get('settle_m'), _st.get('seated_share', _st.get('seated_share_at_cap')), 'sink', round(SINK, 4))
+  except Exception as e: print('SETTLE_SKIP', repr(e)[:80])
 if SINK: g.location.z += SINK
 if os.environ.get('BACKPLATE') and not STUDIO:   # the photographed place shows through; the ground only catches shadows
   g.is_shadow_catcher = True
