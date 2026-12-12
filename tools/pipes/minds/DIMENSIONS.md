@@ -40,6 +40,21 @@ per-light term for that dimension.
 - How people get there is the invention engine's job (their own universe and dimension science); dimension doors are
   built through this pipeline like any other device, judged by the same physics gate.
 
+## Doors (rule chosen by the owner, 12 Dec 16:07 UTC)
+
+The one invented rule (dimensions.json `door`): a way opens over an aperture while the magnetic field energy density
+everywhere in it is at least U_door = 1.6 MJ/m3 (B = 2.0 T), and closes the instant it falls below. Everything else is
+real physics, checked by `physics_gate.door` (net kind `door`: coil, band?, supply {volts, ohm, feeder?}, crossing
+{length_m, speed_m_s}):
+- the door is a winding round the aperture (its bore); weakest field = on the axis at the faces, B = mu0 N I / (2 sqrt(L^2 + a^2));
+- current = supply volts / (winding + feeder resistance); rise time 3 L/R (L = mu0 N^2 pi a^2 / (L + 0.9a));
+- held for (thing length + door depth) / speed; the winding heats I^2 R t on its own heat capacity (<= 150 K if covered);
+- magnetic pressure on the winding ~4 x B^2/2mu0 -> hoop stress <= half the winding's strength (a steel band helps);
+- volts per turn <= the cover's breakdown (~3 kV per mm).
+Smallest walk-through door (designs/eraB_door_ring.json): 1.8 m bore, 220 turns of 20 mm covered copper bar, 1150 V,
+15 kA, 17 MW while open, 5.4 t; field up in 4.7 s, held 1.7 s for a walker, winding +68 K.
+The invention engine must FIND this threshold by experiment (a strong-magnet test), never be handed it.
+
 ## Not done yet (honest)
 
 - No renders: when the effects and sky pipelines exist, each dimension gets a field shot under its own computed sky

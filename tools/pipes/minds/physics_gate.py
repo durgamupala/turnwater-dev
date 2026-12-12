@@ -1068,6 +1068,51 @@ class Gate:
       nid, ''.join('?' if g is None else str(g) for g in got), ''.join(map(str, want)), min((r_[1] for r_ in rows if r_[3] == 1), default=0) * 1000, N, emf, len(cells)))
     return ok
 
+  def door(self, net):
+    """A dimension door (one stated door rule, chosen by the owner 12 Dec). THE ONE INVENTED RULE, from
+    dimensions.json 'door': a door opens over an aperture while the magnetic field energy density everywhere in it is at
+    least U_door (J/m3). Everything else is real physics: the door is a coil wound round the aperture (the aperture is
+    its bore); the weakest field is on the axis at its two faces, B = mu0 N I / (2 sqrt(L^2 + a^2)); the current comes
+    from the supply through the coil's own resistance; the field takes 3 L/R to rise and must be held while the crossing
+    thing passes; the copper heats by I^2 R over that time on its own heat capacity; the field presses the winding
+    outward with B^2/2mu0 (hoop stress in the winding); each turn must hold the supply voltage across its cover."""
+    import dimensions as DM
+    nid = net.get('id', 'door'); ok = True; rule = DM.door_rule(); U = rule['U_J_m3']; MU0 = 4e-7 * math.pi
+    c = net['coil']; C = self.parts[c]; m = self.mat[c]
+    if (m['sigma'] or 0) < 1e6: return self.add('door', False, '%s: winding %s (%s) does not carry the current' % (nid, c, m['name']))
+    if C.kind != 'coil': return self.add('door', False, '%s: %s is not a winding round the opening' % (nid, c))
+    ri, ro = S.winding(C.d); N = S.coil_turns(C.d); Ld = C.d['pitch'] * C.d['turns']
+    bore = net.get('former')
+    a = ri - (0 if not bore else 0)   # the clear opening is the winding's inside; a former inside it narrows it
+    if bore:
+      F = self.parts[bore]; a = min(a, F.d.get('r_in', a))
+    Lw, Aw = S.length_and_area(C.kind, C.d); R = Lw / (m['sigma'] * Aw)
+    sup = net['supply']; V = float(sup['volts']); Rs = float(sup.get('ohm', 0.0))
+    if sup.get('feeder'):
+      fp = self.parts[sup['feeder']]; fl, fa = S.length_and_area(fp.kind, fp.d); Rs += 2 * fl / ((self.mat[sup['feeder']]['sigma'] or 1e-30) * fa)
+      if not self._linked(sup['feeder'], c, True): ok &= self.add('door', False, '%s: feeder %s is not joined to the winding' % (nid, sup['feeder']))
+    I = V / (R + Rs)
+    B = MU0 * N * I / (2 * math.sqrt(Ld ** 2 + a ** 2)); Bneed = math.sqrt(2 * MU0 * U)
+    ok &= self.add('door', B >= Bneed, '%s: %d turns x %.0f A give %.2f T at the door faces; the door rule needs %.2f T (%.2g J/m3)' % (nid, N, I, B, Bneed, U))
+    Lind = MU0 * N ** 2 * math.pi * a ** 2 / (Ld + 0.9 * a)
+    cr = net.get('crossing', {}); t_cross = (cr.get('length_m', 2.0) + Ld) / max(cr.get('speed_m_s', 1.0), 1e-3)
+    t = 3 * Lind / (R + Rs) + t_cross
+    mass = self.part_kg[c]; dT = I ** 2 * R * t / (mass * 385.0)
+    cov = self.parts[c].spec.get('covered') or {}; Tmax = 150.0 if cov else 300.0
+    ok &= self.add('door', dT <= Tmax, '%s: field rises in %.1f s and is held %.1f s for a %.1f m thing at %.1f m/s: winding heats %.0f K (cover stands %.0f K)' % (nid, 3 * Lind / (R + Rs), t_cross, cr.get('length_m', 2.0), cr.get('speed_m_s', 1.0), dT, Tmax))
+    Pm = B ** 2 / (2 * MU0) * 4   # the winding sits in about twice the face field (inner surface of a short coil)
+    tw = max(ro - ri, 1e-6); hoop = Pm * ri / tw; band = net.get('band')
+    if band:
+      Bd = self.parts[band]; tb = Bd.d['r_out'] - Bd.d['r_in']; hoop = Pm * ri / (tw + tb * (self.mat[band]['strength'] or 0) / max(m['strength'], 1))
+    ok &= self.add('door', hoop <= 0.5 * m['strength'], '%s: field presses the winding out at %.1f MPa: hoop stress %.0f MPa, copper holds %.0f (x2)' % (nid, Pm / 1e6, hoop / 1e6, m['strength'] / 1e6))
+    if cov:
+      vt = V / max(N, 1); vb = cov.get('t_m', 0.0003) * 3e6   # dry fibre or paper insulation: about 3 kV per mm
+      ok &= self.add('door', vt <= vb, '%s: %.1f V across each turn, its cover holds %.0f V' % (nid, vt, vb))
+    E = 0.5 * Lind * I ** 2
+    self.computed.update({nid + '.B_T': B, nid + '.aperture_m': 2 * a, nid + '.power_MW': I ** 2 * (R + Rs) / 1e6, nid + '.energy_MJ': E / 1e6,
+                          nid + '.hold_s': t_cross})
+    return ok
+
   def capacities(self):
     """What vessels hold, what floats carry, what cords hold: the invent-pipeline claims, recomputed here."""
     vessels = [p for p, P in self.parts.items() if P.kind == 'tube' and any(q.spec.get('role') == 'floor' and self._linked(p, q.id) for q in self.parts.values())]
@@ -1134,7 +1179,7 @@ class Gate:
     self.grown(); self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.wind(); self.cords(); self.windings()
     for net in self.D.get('nets', []):
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
-            'span': self.span, 'flash': self.flash, 'radio': self.radio, 'messenger': self.messenger, 'crystal': self.crystal}.get(net['kind'])
+            'span': self.span, 'flash': self.flash, 'radio': self.radio, 'messenger': self.messenger, 'crystal': self.crystal, 'door': self.door}.get(net['kind'])
       if fn is None: self.add('net', False, 'net kind %s has no physics here yet' % net['kind'])
       else:
         try: fn(net)
