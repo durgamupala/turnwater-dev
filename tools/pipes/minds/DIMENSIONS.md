@@ -51,6 +51,7 @@ real physics, checked by `physics_gate.door` (net kind `door`: coil, band?, supp
 - held for (thing length + door depth) / speed; the winding heats I^2 R t on its own heat capacity (<= 150 K if covered);
 - magnetic pressure on the winding ~4 x B^2/2mu0 -> hoop stress <= half the winding's strength (a steel band helps);
 - volts per turn <= the cover's breakdown (~3 kV per mm).
+- iron in the field (12 Dec 17:30 UTC): every iron/steel part is pulled with F = V M |grad B| (M = 3B/mu0, at most 1.7e6 A/m; B summed from the winding by Biot-Savart) and must be held (fastener shear / 2, or under half its weight); iron carried through (crossing.iron_kg) is pulled in at 30 cm before the face and fails above half its weight (200 kg of iron: 70 kN). Crossing things must be iron-free. Eddy heating in metal crossing through is not checked yet.
 Smallest walk-through door (designs/eraB_door_ring.json): 1.8 m bore, 220 turns of 20 mm covered copper bar, 1150 V,
 15 kA, 17 MW while open, 5.4 t; field up in 4.7 s, held 1.7 s for a walker, winding +68 K.
 The invention engine must FIND this threshold by experiment (a strong-magnet test), never be handed it.
