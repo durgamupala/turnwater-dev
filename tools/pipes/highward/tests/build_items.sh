@@ -15,7 +15,7 @@ one() {
   t0=$(date +%s)
   "$BL" -b -P "$P/invent/craft.py" -- "$spec" "$SRC/public/tex/pbr" "$R/raw_5.glb" 1 "$RES" > "$R/craft.log" 2>&1 || { echo "CRAFT FAIL $id"; return 1; }
   KEEP_POSE=1 "$BL" -b -P "$P/props/lod.py" -- "$R/raw_5.glb" "$R" "$id" "$size" "$tris" "$RES" - > "$R/lod.log" 2>&1 || { echo "LOD FAIL $id"; return 1; }
-  [ -f "$R/${id}_lod_bl.glb" ] || cp "$R/$id.glb" "$R/${id}_lod_bl.glb"   # the pod's gltf-transform webp step only recompresses textures
+  cp "$R/$id.glb" "$R/${id}_lod_bl.glb"   # always refresh (a rebuild into the same DIR used to keep the FIRST lod_bl: stale fits, 12 Dec); the pod's gltf-transform webp step only recompresses textures
   USE_JSON=$R/raw_5.use.json "$BL" -b -P "$P/vehicles/fit_vehicle.py" -- "$R/${id}_lod_bl.glb" "$spec" "$R/fit" > "$R/fit.log" 2>&1 || { echo "FIT FAIL $id"; return 1; }
   echo "BUILT $id $(( $(date +%s) - t0 ))s $(python3 -c "import json,sys; f=json.load(open(sys.argv[1]))['fit']; print(f['verdict'], f['issues'])" "$R/fit/fit.json")"
 }

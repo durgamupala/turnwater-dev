@@ -6,6 +6,7 @@
 #          A raked steering head (motorcycle) turns the wheel about its own axis line (steer_pivot, steer_axis) and the
 #          suspension moves the wheel along bump_dir (the fork line)
 #   steer: parts that steer with a wheel but do not roll (fork, handlebar, mudguard); suspended ones ride its bump too
+#   rotor: a rotor or propeller spins one full turn about its shaft (pivot, axis): every blade sweeps its whole disc
 # At every frame each mover is tested against every other part: a pair that was not touching in the rest pose and
 # overlaps now (tyre into a wheel arch, spokes into a fork, a crank arm into a chain stay) is a motion fault.
 #   door: (doors, tailgates, bonnets, hatches) swings about its hinge (pivot, axis) from shut to open_deg and back
@@ -51,7 +52,7 @@ def _mrun():
   sb = {o.name: _bvh([o]) for o in stat}
   import numpy as _mn
   for m in MOVERS:   # centre and axle from the posed geometry (forms lean/pitch the whole build after making the wheels)
-    if m['kind'] == 'door': continue   # doors carry their own hinge (pivot, axis) from the form
+    if m['kind'] in ('door', 'rotor'): continue   # doors and rotors carry their own hinge / shaft (pivot, axis) from the form
     X = _mn.array([(o.matrix_world @ v.co)[:] for o in m['objs'] for v in o.data.vertices]); m['centre'] = list((X.min(0) + X.max(0)) / 2)
     w_, V_ = _mn.linalg.eigh(_mn.cov((X - X.mean(0)).T))
     def _round(k, X=X):   # the spin axis is the one the rim is round about (the least-spread direction is wrong for a roll wider than ~1.4 x its radius)
@@ -83,6 +84,8 @@ def _mrun():
         p_ = _MV(m['pivot']); ang = _mm.radians(m['open_deg']) * _mm.sin(_mm.pi * u)   # shut -> open -> shut
         M_ = _MX.Translation(p_) @ _MX.Rotation(ang, 4, _MV(m['axis']).normalized()) @ _MX.Translation(-p_)
         if m.get('slide'): M_ = _MX.Translation(_MV(m['slide']) * _mm.sin(_mm.pi * u))   # sliding leaf: shut -> open -> shut along its track
+      if m['kind'] == 'rotor':   # one full turn over the second (6 deg a frame): every blade sweeps the whole disc
+        p_ = _MV(m['pivot']); M_ = _MX.Translation(p_) @ _MX.Rotation(2 * _mm.pi * u, 4, _MV(m['axis']).normalized()) @ _MX.Translation(-p_)
       if m['kind'] in ('wheel', 'steer'):
         ang = (KMH / 3.6) / max(m.get('R', 0.3), 0.05) * u   # rolled angle after u seconds (wheels only)
         st = _mm.radians(STEER) * _mm.sin(2 * _mm.pi * u) if m.get('steer_axis') else 0.0   # lock to lock and back
