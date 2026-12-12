@@ -28,11 +28,21 @@ while len(pick) < min(N, len(pts)):
 tiles = []
 for k, i in enumerate(pick):
   p = mathutils.Vector(pts[i]); d = 0.22
-  a = math.radians(30 + 75 * k); eye = p + mathutils.Vector((d * math.cos(a), d * math.sin(a), 0.12))
+  # the camera must see the joint: try 12 angles from the spread start and keep the first whose sight line to the joint
+  # is not blocked before it (a camera inside a beam rendered a black crop) and whose eye is not inside a part
+  dg = bpy.context.evaluated_depsgraph_get(); eye = None
+  for t in range(12):
+    a = math.radians(30 + 75 * k + 30 * t); e = p + mathutils.Vector((d * math.cos(a), d * math.sin(a), 0.12))
+    v = p - e; L = v.length; hit = sc.ray_cast(dg, e, v.normalized(), distance=L * 0.85)[0]
+    if not hit:
+      up = [sc.ray_cast(dg, e, mathutils.Vector(u), distance=5)[0:3] for u in ((0, 0, 1), (1, 0, 0), (0, 1, 0))]
+      inside = any(h and n.dot(mathutils.Vector(u)) > 0 for (h, loc, n), u in zip(up, ((0, 0, 1), (1, 0, 0), (0, 1, 0))))
+      if not inside: eye = e; break
+  if eye is None: eye = p + mathutils.Vector((d * math.cos(math.radians(30 + 75 * k)), d * math.sin(math.radians(30 + 75 * k)), 0.12)); print('CLOSEUP blocked view', J[i]['id'])
   cam.location = eye; cam.rotation_euler = (p - eye).to_track_quat('-Z', 'Y').to_euler()
   f = '/tmp/_closeup_%d.png' % k; sc.render.filepath = f; bpy.ops.render.render(write_still=True); tiles.append((f, J[i]['id']))
 from PIL import Image, ImageDraw
-W, H = 480, 360; cols = 3; rows = (len(tiles) + cols - 1) // cols
+W, H = 480, 360; cols = min(3, max(1, len(tiles))); rows = (len(tiles) + cols - 1) // cols
 sheet = Image.new('RGB', (W * cols, H * rows), (20, 20, 20)); dr = ImageDraw.Draw(sheet)
 for k, (f, name) in enumerate(tiles):
   x, y = W * (k % cols), H * (k // cols); sheet.paste(Image.open(f).convert('RGB'), (x, y)); dr.text((x + 6, y + 6), name, fill=(255, 255, 0))

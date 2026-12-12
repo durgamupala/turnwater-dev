@@ -482,8 +482,8 @@ for j in A['joints']:
     cyl(at + ax * hi_, at + ax * (hi_ + 0.08 * d), d * 1.05, fm, sides=20)                                  # washer
     hexnut(at + ax * (hi_ + 0.08 * d + 0.4 * d), ax, d, 0.8 * d, fm)                                        # nut
   elif k in ('pin', 'axle'):
-    cyl(at + ax * (lo_ - 0.4 * d), at + ax * (hi_ + 0.9 * d), d / 2, fm, sides=16)
-    cyl(at + ax * (lo_ - 0.4 * d), at + ax * (lo_ - 0.05 * d), d * 0.9, fm, sides=20)                       # head
+    cyl(at + ax * (lo_ - 0.3 * d), at + ax * (hi_ + 0.9 * d), d / 2, fm, sides=16)   # shank starts INSIDE the head: a shank end
+    cyl(at + ax * (lo_ - 0.4 * d), at + ax * (lo_ - 0.05 * d), d * 0.9, fm, sides=20)   # flush with the head face z-fights (station 12 Dec)  # head
     o = ring(V3((0, 0, 0)), d * 0.35, d * 0.08, fm, seg=16, rseg=6); o.matrix_world = Matrix.Translation(at + ax * (hi_ + 0.45 * d)) @ V3((0, 1, 0)).rotation_difference(ax.orthogonal().normalized()).to_matrix().to_4x4()   # cotter through the end
   elif k == 'peg': cyl(at + ax * (lo_ - 0.01), at + ax * (hi_ + 0.01), d / 2, amat(j.get('material', 'oak')), sides=10)
   elif k == 'rivet':
@@ -540,8 +540,30 @@ for j in A['joints']:
       q_, e_, _, nrm_ = best; e_ = e_ - nrm_.normalized() * min(0.01, cr_ * 2)
       tube([q_, (q_ + e_) / 2, e_], cr_, cm, taper=0.0, seg=6)
   elif k == 'hinge':
-    cyl(at + ax * lo_, at + ax * hi_, d / 2, fm, sides=14)
-    for sg in (-1, 1): panel(at + ax.cross(V3((0, 0, 1))).normalized() * sg * d * 2.5, (abs(g_) * 0.9 + 0.01, d * 4, 0.004), fm, bevel=0.2)
+    cyl(at + ax * (lo_ - 0.15 * d), at + ax * (hi_ + 0.15 * d), d / 2, fm, sides=14)   # pin ends stand proud: flush ends z-fight
+    # two leaves off the knuckle, long along the hinge axis, each reaching across the axis into its own part: toward the
+    # nearest point of that part's surface, as wide as it takes to get there (a hinge line set off the hatch plane, as on
+    # the hop's frame, needs a wider leaf). The old axis-aligned leaves lay along x for any axis: on a y hinge both
+    # overlapped in one plane and z-fought (station 12 Dec); on tilted hatches they only touched by luck.
+    def _reach(pid_):
+      t_ = bvh_of(built.get(pid_, []))
+      if t_ is None: return None, 0.0
+      h_ = t_.find_nearest(at)
+      if h_[0] is None: return None, 0.0
+      w_ = (h_[0] - at) - ax * (h_[0] - at).dot(ax)
+      if w_.length < d:   # the knuckle sits on the part: lean toward its middle
+        vs_ = [o.matrix_world @ x.co for o in built.get(pid_, []) for x in o.data.vertices]; cc_ = sum(vs_, V3((0, 0, 0))) / len(vs_)
+        w2_ = (cc_ - at) - ax * (cc_ - at).dot(ax); return (w2_.normalized() if w2_.length > 1e-4 else None), 0.0
+      return w_.normalized(), w_.length
+    base_ = ax.cross(V3((0, 0, 1))) if abs(ax.z) < 0.9 else ax.cross(V3((0, 1, 0))); base_.normalize()
+    sb_, rb_ = _reach(j['b']); sa_, ra_ = _reach(j['a'])
+    if sb_ is None: sb_ = base_
+    if sa_ is None or sa_.dot(sb_) > 0.9: sa_, ra_ = -sb_, 0.0   # both parts on one side: leaves still go opposite ways
+    for side, r_ in ((sa_, ra_), (sb_, rb_)):
+      wd_ = max(d * 4, r_ + 0.02); nz = ax.cross(side).normalized(); bpy.ops.mesh.primitive_cube_add(size=1.0); o = _new()
+      o.matrix_world = Matrix(((ax.x, side.x, nz.x, 0), (ax.y, side.y, nz.y, 0), (ax.z, side.z, nz.z, 0), (0, 0, 0, 1))) @ Matrix.Diagonal((abs(g_) * 0.9 + 0.01, wd_, 0.004, 1))
+      o.matrix_world.translation = at + side * (d * 0.5 + wd_ / 2)
+      bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); log_uv(o); finish(o, fm)
   elif k == 'bearing':   # a bush round a turning shaft, set into the part it turns in
     cyl(at - ax * j.get('len', 0.05) / 2, at + ax * j.get('len', 0.05) / 2, d / 2 + j.get('wall', 0.008), fm, sides=24)
   elif k == 'weld': tube([at - ax * 0.03, at, at + ax * 0.03], d / 2, fm, taper=0.0, seg=8)

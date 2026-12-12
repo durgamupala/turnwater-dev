@@ -20,8 +20,12 @@
   "query": "vintage motorcycle parked",
   "control_query": "motorcycle",
   "control_scan": "wooden_ladder",
-  "backplate": "derelict_highway_midday",
-  "side_on": 20
+  "backplate": "urban_street_01",
+  "side_on": 20,
+  "env": {
+   "GROUND_PATCH_TEX": "worn_asphalt",
+   "FIELD_CONTACT": "0"
+  }
  },
  "fit": {
   "form": "motorcycle",
@@ -117,5 +121,6 @@
     "density": 1100
    }
   }
- }
+ },
+ "weather": "metal grime=0.4"
 }

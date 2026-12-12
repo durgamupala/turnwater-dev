@@ -1,0 +1,99 @@
+{
+ "id": "era4_goodsvan",
+ "era": "IV",
+ "name": "four-wheeled covered goods van",
+ "size": 6.56,
+ "tris": 90000,
+ "prompt": "an original four-wheeled wooden covered goods van from the gearwork age, no lettering, no numbers, no badges: oxide-red painted vertical planks with black iron strapping, an arched roof under black tarred canvas, a sliding door on each side hung from an outside rail, spoked iron wheels, red buffer beams with sprung buffers, leaf springs and axleboxes, a long hand-brake lever, standing in a goods yard, weathered and dusty",
+ "avoid": [
+  "logo",
+  "lettering",
+  "numbers",
+  "a bogie wagon",
+  "a container",
+  "a toy train",
+  "a modern wagon"
+ ],
+ "photo": {
+  "query": "wooden goods van railway",
+  "control_query": "railway wagon",
+  "control_scan": "wooden_ladder",
+  "backplate": "abandoned_parking",
+  "side_on": 25,
+  "env": {
+   "GROUND_PATCH_TEX": "gravel_road",
+   "FIELD_CONTACT": "0"
+  }
+ },
+ "fit": {
+  "form": "goodsvan",
+  "item_type": "goods van",
+  "bbox_m": [
+   6.56,
+   2.72,
+   3.6
+  ],
+  "wheel_r": 0.48,
+  "wheelbase_m": 3.0,
+  "gauge_m": 1.435,
+  "body_w": 2.5,
+  "paint": [
+   0.1,
+   0.035,
+   0.022
+  ],
+  "wood": "oak",
+  "density": 2400,
+  "mass_kg": 8000.0,
+  "payload_kg": 10000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "density_note": "effective: plank body and roof averaged with the iron underframe, wheels and buffers",
+  "clearance_min": 0.2,
+  "bump_m": 0.0,
+  "features_required": [
+   "door_left",
+   "door_right",
+   "hand_brake"
+  ],
+  "contents": [
+   {
+    "id": "grain_sacks",
+    "kind": "cargo",
+    "name": "sacks of grain",
+    "uses": [
+     "carry",
+     "store"
+    ]
+   },
+   {
+    "id": "crates",
+    "kind": "cargo",
+    "name": "wooden crates",
+    "uses": [
+     "carry",
+     "store"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "wheeled",
+  "name": "goods van",
+  "materials": {
+   "oak": {
+    "cells": 2,
+    "density": 700
+   },
+   "iron": {
+    "cells": 1,
+    "density": 7850
+   }
+  }
+ },
+ "weather": "wood grime=0.5 edge=0.2"
+}

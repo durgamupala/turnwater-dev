@@ -199,8 +199,21 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   import numpy as _np
   P_ = _np.array([tuple(o.matrix_world @ v.co) for o in bpy.data.objects if o.type == 'MESH' and o != g and not o.get('tw_aux') for v in o.data.vertices], _np.float32)   # NOT the catcher: its corners are the lowest points (11 Dec: decal spanned the whole ground, framing pulled out, sledge vanished)
   z0 = float(P_[:, 2].min()); H_ = float(P_[:, 2].max() - z0); low = P_[P_[:, 2] < z0 + max(0.02, 0.05 * H_)]
+  rr = min(0.3, max(0.03, 0.12 * H_))
+  # a flat-bottomed box (plinth, crate, platform) has only its 4 corner vertices down there: the blobs sat at the
+  # corners and the long edges got no occlusion (highward dock, paste contact -8%). Fill every low edge every rr/2.
+  _ex = []
+  for o in bpy.data.objects:
+    if o.type != 'MESH' or o == g or o.get('tw_aux'): continue
+    _W = [o.matrix_world @ v.co for v in o.data.vertices]
+    for e in o.data.edges:
+      p0, p1 = _W[e.vertices[0]], _W[e.vertices[1]]
+      if p0.z < z0 + max(0.02, 0.05 * H_) and p1.z < z0 + max(0.02, 0.05 * H_):
+        n_ = int((p1 - p0).length / (rr * 0.5))
+        _ex += [tuple(p0.lerp(p1, (k + 1) / (n_ + 1))) for k in range(n_)]
+  if _ex: low = _np.concatenate([low, _np.array(_ex, _np.float32)])
   if len(low) > 4000: low = low[_np.random.default_rng(3).choice(len(low), 4000, replace=False)]
-  rr = min(0.3, max(0.03, 0.12 * H_)); m0 = low[:, :2].min(0) - 3 * rr; m1 = low[:, :2].max(0) + 3 * rr; N_ = 192
+  m0 = low[:, :2].min(0) - 3 * rr; m1 = low[:, :2].max(0) + 3 * rr; N_ = 192
   gx, gy = _np.meshgrid(_np.linspace(m0[0], m1[0], N_), _np.linspace(m0[1], m1[1], N_)); a_ = _np.zeros((N_, N_), _np.float32)
   for k in range(0, len(low), 256):
     q = low[k:k + 256]; d2 = (gx[..., None] - q[:, 0]) ** 2 + (gy[..., None] - q[:, 1]) ** 2
@@ -219,8 +232,12 @@ if GROUNDED and float(os.environ.get('GROUND_BOUNCE', '1')) > 0 and 'BP_ALBEDO' 
   # sunlit ground bounce in the photo's own ground colour (build thread 11 Dec: paste_gate 'subject shade bluer than
   # the scene shade' +0.12 on farm_road/dry_hay_field). The shadow catcher does not bounce light, so the subject's shaded
   # side saw only the blue dome. An unseen disc (camera rays off) of the backplate ground albedo lights it from below.
-  bpy.ops.mesh.primitive_circle_add(vertices=64, radius=max(6.0, 5 * size), fill_type='NGON', location=(c.x, c.y, g.location.z + 0.0002)); gb_ = bpy.context.object; gb_.name = 'ground_bounce'; gb_['tw_aux'] = 1
+  bpy.ops.mesh.primitive_circle_add(vertices=64, radius=max(6.0, 5 * size), fill_type='NGON', location=(c.x, c.y, g.location.z - 0.01)); gb_ = bpy.context.object; gb_.name = 'ground_bounce'; gb_['tw_aux'] = 1
   gb_.visible_camera = False; gb_.visible_shadow = False
+  # 12 Dec (nature): laid ABOVE the catcher, the unseen disc still occluded the catcher's sky, so every backplate shot
+  # had a darker ground disc with a hard edge 6 m out (the 'horizon seam' behind animals and plants). Now it lies just
+  # BELOW the catcher, and the catcher lets bounce rays through (it only has to take shadows for the camera).
+  if g.is_shadow_catcher: g.visible_diffuse = False; g.visible_glossy = False
   mb_ = bpy.data.materials.new('ground_bounce'); mb_.use_nodes = True; pb_ = mb_.node_tree.nodes['Principled BSDF']
   pb_.inputs['Base Color'].default_value = (float(BP_ALBEDO[0]), float(BP_ALBEDO[1]), float(BP_ALBEDO[2]), 1); pb_.inputs['Roughness'].default_value = 1.0; pb_.inputs['Specular IOR Level'].default_value = 0.0
   gb_.data.materials.append(mb_)
@@ -291,6 +308,7 @@ if GROUNDED and float(os.environ.get('GROUND_PATCH', '1')) > 0 and 'BP_ALBEDO' i
   gp.data.materials.append(mg)
   print('GROUND_PATCH', GP, 'r', round(Rp, 2), 'tile', round(tile_, 2), 'grade', [round(float(x), 2) for x in k_rgb])
 ELEV = float(os.environ.get('CAM_ELEV', '22' if STUDIO else ('20' if os.environ.get('BACKPLATE') else '12')))   # backplate: the HDRI was shot from ~1.6 m, so a crouched 12 deg view puts its horizon too high and the thing floats (build thread, travois 11 Dec)
+if STUDIO and ELEV < 5: ELEV = 22.0   # a below-the-subject field angle (HANG cam_elev -18) looks into the studio floor: empty grey shot, colour NO_OBJECT (highward hw9a)
 if 'CAM_ELEV' not in os.environ and os.environ.get('WATERLINE') and not STUDIO: ELEV = 32.0   # boats afloat are photographed from the bank, looking down into the hull (vehicles4: low shots read as renders)
 if 'CAM_ELEV' not in os.environ and os.environ.get('HANG') and not STUDIO: ELEV = float(os.environ.get('HANG_ELEV', '-7'))   # hanging cabins are photographed from below, against sky and hills (real aerial-tram photos)
 if 'CAM_ELEV' not in os.environ and size < 0.5 and dims.z < 0.4 * max(dims.x, dims.y): ELEV = 55.0   # small flat things (tools, blades) are photographed from above   # field: a person crouches to photograph a thing outdoors
@@ -342,6 +360,7 @@ if inn < 0.6 or ar_ < 0.03:
 # near clip scales with the subject: at the default 0.1 m a 15 cm rat's camera (~0.3 m away, looking down) clipped
 # the ground under the lens, so the backplate showed as a band below a floating ground 'slab' (nature control, 11 Dec)
 cam.data.clip_start = min(0.1, 0.02 * max((c - cam.location).length, 0.05))
+cam.data.clip_end = max(cam.data.clip_end, 3 * (c - cam.location).length + 4 * size)   # a 1 km floating island was clipped out of its own shot (default 100 m)
 cam.data.dof.use_dof = os.environ.get('DOF', '1') == '1'; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = min(22.0, 4.0 * max(1.0, 0.8 / max(size, 0.05)))   # small things are shot stopped down (f/8-f/22), or the subject itself blurs
 # setting: photos of buildings and big outdoor things show them among trees, not on an empty plane (10 Dec photo bar:
 # roundhouses read low-saturation and atypical). FIELD_TREES = folder of our own pipeline trees (scatter *_bl.glb);
@@ -572,19 +591,20 @@ if os.environ.get('HANG') and not STUDIO:
   Ph_ = _np.array([tuple(o.matrix_world @ v.co) for o in ms for v in list(o.data.vertices)[::max(1, len(o.data.vertices) // 8000)]], _np.float32)
   xyh_ = Ph_[:, :2] - Ph_[:, :2].mean(0); evh_ = _np.linalg.eigh(xyh_.T @ xyh_)[1][:, -1]; Ah_ = mathutils.Vector((float(evh_[0]), float(evh_[1]), 0)).normalized()
   zt_ = float(Ph_[:, 2].max()); tp_ = Ph_[Ph_[:, 2] > zt_ - 0.06]; ctr_ = mathutils.Vector((float(tp_[:, 0].mean()), float(tp_[:, 1].mean()), zt_))
-  rr_ = float(os.environ.get('HANG_ROPE_R', '0.026')); sl_ = math.radians(float(os.environ.get('HANG_SLOPE', '7')))
-  dirn_ = (Ah_ * math.cos(sl_) + mathutils.Vector((0, 0, math.sin(sl_)))).normalized(); Lr_ = 400.0
-  bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=rr_, depth=Lr_, location=ctr_ + mathutils.Vector((0, 0, -float(os.environ['HANG_DROP']) if os.environ.get('HANG_DROP') else rr_ * 0.6)))   # HANG_DROP: rope centre this far below the top (sheaves riding on the rope)
-  rp_ = bpy.context.object; rp_.name = 'hang_rope'; rp_['tw_aux'] = 1
-  rp_.rotation_mode = 'QUATERNION'; rp_.rotation_quaternion = mathutils.Vector((0, 0, 1)).rotation_difference(dirn_)
-  bpy.ops.object.shade_smooth()
-  mr_ = bpy.data.materials.new('hang_rope'); mr_.use_nodes = True; nr_ = mr_.node_tree.nodes; lr_ = mr_.node_tree.links; br_ = nr_['Principled BSDF']
-  br_.inputs['Base Color'].default_value = (0.32, 0.33, 0.34, 1); br_.inputs['Metallic'].default_value = 1.0; br_.inputs['Roughness'].default_value = 0.42
-  tc_ = nr_.new('ShaderNodeTexCoord'); wv_ = nr_.new('ShaderNodeTexWave'); wv_.wave_type = 'BANDS'; wv_.bands_direction = 'DIAGONAL'; wv_.inputs['Scale'].default_value = 1.0 / max(rr_ * 3.0, 1e-3)   # lay of the strands
-  lr_.new(tc_.outputs['Object'], wv_.inputs['Vector']); bm_ = nr_.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = 0.6; lr_.new(wv_.outputs['Fac'], bm_.inputs['Height']); lr_.new(bm_.outputs['Normal'], br_.inputs['Normal'])
-  gr_ = nr_.new('ShaderNodeTexNoise'); gr_.inputs['Scale'].default_value = 3.0; mx_ = nr_.new('ShaderNodeMix'); mx_.data_type = 'RGBA'; mx_.inputs[6].default_value = (0.32, 0.33, 0.34, 1); mx_.inputs[7].default_value = (0.16, 0.15, 0.13, 1)   # grease and grime
-  lr_.new(tc_.outputs['Object'], gr_.inputs['Vector']); lr_.new(gr_.outputs['Fac'], mx_.inputs[0]); lr_.new(mx_.outputs[2], br_.inputs['Base Color'])
-  rp_.data.materials.append(mr_)
+  rr_ = float(os.environ.get('HANG_ROPE_R', '0.026')); sl_ = math.radians(float(os.environ.get('HANG_SLOPE', '7')))   # HANG_ROPE_R=0: nothing to hang from (floating islands, highward): sky all round, no rope
+  if rr_ > 0:
+    dirn_ = (Ah_ * math.cos(sl_) + mathutils.Vector((0, 0, math.sin(sl_)))).normalized(); Lr_ = 400.0
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=rr_, depth=Lr_, location=ctr_ + mathutils.Vector((0, 0, -float(os.environ['HANG_DROP']) if os.environ.get('HANG_DROP') else rr_ * 0.6)))   # HANG_DROP: rope centre this far below the top (sheaves riding on the rope)
+    rp_ = bpy.context.object; rp_.name = 'hang_rope'; rp_['tw_aux'] = 1
+    rp_.rotation_mode = 'QUATERNION'; rp_.rotation_quaternion = mathutils.Vector((0, 0, 1)).rotation_difference(dirn_)
+    bpy.ops.object.shade_smooth()
+    mr_ = bpy.data.materials.new('hang_rope'); mr_.use_nodes = True; nr_ = mr_.node_tree.nodes; lr_ = mr_.node_tree.links; br_ = nr_['Principled BSDF']
+    br_.inputs['Base Color'].default_value = (0.32, 0.33, 0.34, 1); br_.inputs['Metallic'].default_value = 1.0; br_.inputs['Roughness'].default_value = 0.42
+    tc_ = nr_.new('ShaderNodeTexCoord'); wv_ = nr_.new('ShaderNodeTexWave'); wv_.wave_type = 'BANDS'; wv_.bands_direction = 'DIAGONAL'; wv_.inputs['Scale'].default_value = 1.0 / max(rr_ * 3.0, 1e-3)   # lay of the strands
+    lr_.new(tc_.outputs['Object'], wv_.inputs['Vector']); bm_ = nr_.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = 0.6; lr_.new(wv_.outputs['Fac'], bm_.inputs['Height']); lr_.new(bm_.outputs['Normal'], br_.inputs['Normal'])
+    gr_ = nr_.new('ShaderNodeTexNoise'); gr_.inputs['Scale'].default_value = 3.0; mx_ = nr_.new('ShaderNodeMix'); mx_.data_type = 'RGBA'; mx_.inputs[6].default_value = (0.32, 0.33, 0.34, 1); mx_.inputs[7].default_value = (0.16, 0.15, 0.13, 1)   # grease and grime
+    lr_.new(tc_.outputs['Object'], gr_.inputs['Vector']); lr_.new(gr_.outputs['Fac'], mx_.inputs[0]); lr_.new(mx_.outputs[2], br_.inputs['Base Color'])
+    rp_.data.materials.append(mr_)
   print('HANG rope at', [round(x, 2) for x in ctr_], 'axis', [round(Ah_.x, 2), round(Ah_.y, 2)], 'elev', ELEV)
 # Camera metering (10 Dec: field controls - real scans through this shot - read dark and flat vs real outdoor photos,
 # luma z -1.4..-2.9, contrast z -1.8..-3.3, because a fixed exposure from measured irradiance is not how a photo is

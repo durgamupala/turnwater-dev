@@ -93,5 +93,6 @@
     "density": 300
    }
   }
- }
+ },
+ "weather": "paint grime=0.3 edge=0.2"
 }

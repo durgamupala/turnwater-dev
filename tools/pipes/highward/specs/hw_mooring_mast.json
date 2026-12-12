@@ -16,7 +16,7 @@
   "query": "airship mooring mast | mooring mast | lattice steel tower",
   "control_query": "wooden ladder",
   "control_scan": "wooden_ladder",
-  "backplate": "dry_hay_field",
+  "backplate": "kloofendal_48d_partly_cloudy",
   "cam_elev": 14,
   "material_query": "galvanized steel"
  },
@@ -110,5 +110,9 @@
     "density": 2400
    }
   }
- }
+ },
+ "\"photo": {
+  "backplate\"": "meadow_2"
+ },
+ "weather": "paint"
 }

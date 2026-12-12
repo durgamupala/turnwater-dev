@@ -1,0 +1,42 @@
+{
+ "id": "e8_highward_tower",
+ "verdict": "PASS",
+ "issues": [],
+ "notes": [
+  "groups counted as concrete (no material named): site_path 0.4 m3"
+ ],
+ "size_m": [
+  24.73,
+  22.3,
+  28.85
+ ],
+ "storeys": 8,
+ "floor_area_m2": 3456,
+ "dead_kg": 903294,
+ "imposed_kg": 638750,
+ "by_group_kg": {
+  "slab": 332283,
+  "walls_ext": 128802,
+  "walls_int": 105072,
+  "skin_frame": 101801,
+  "roof_core": 81852,
+  "roof": 42222,
+  "skin_vision": 18992,
+  "skin_spandrel": 18438,
+  "floor": 13231,
+  "stairs": 12077,
+  "balcony": 9051,
+  "roof_parapet": 7142
+ },
+ "altitude_m": 2000.0,
+ "air_density_kg_m3": 1.0065,
+ "island_cell_m3_needed": 1748593,
+ "cell_share": 0.92,
+ "gust_ms": 40.0,
+ "wind_kN": 746.8,
+ "overturning_safety": 9.17,
+ "sliding_safety": 5.93,
+ "bearing_kpa": 27.4,
+ "stands_on": "district_island",
+ "lift_mineral": "Veyra lift mineral vacuum cells (real_basis needs_research)"
+}

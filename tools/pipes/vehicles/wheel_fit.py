@@ -67,7 +67,12 @@ def _wrun():
     # car's axles 2-3 cm off and 3-19 deg askew); the tyre ring is a full turn, so its own mean and flattest direction are exact
     Vs = [_wn.array([(o.matrix_world @ v.co)[:] for v in o.data.vertices]) for o in m['objs'] if o.type == 'MESH' and len(o.data.vertices)]
     Tt = max(Vs, key=lambda X: float(_wn.linalg.norm(X.max(0) - X.min(0))))
-    c = Tt.mean(0); ax = _wn.linalg.eigh(_wn.cov((Tt - c).T))[1][:, 0]
+    c = Tt.mean(0); _E = _wn.linalg.eigh(_wn.cov((Tt - c).T))[1]
+    def _rnd(k):   # the axis the rim is round about (a roll wider than ~1.4 x its radius has its least spread across, not along, the axle)
+      a_ = _E[:, k]; d_ = Tt - c; r_ = _wn.linalg.norm(d_ - _wn.outer(d_ @ a_, a_), axis=1); o_ = r_[r_ > 0.7 * r_.max()]
+      return float(o_.std() / max(1e-9, o_.mean()))
+    _k = min(range(3), key=_rnd); _k = _k if _rnd(0) > 0.05 and _rnd(_k) < 0.5 * _rnd(0) else 0   # least-spread axis unless the rim is clearly not round about it
+    ax = _E[:, _k]
     d = V - c; R = float(_wn.linalg.norm(d - _wn.outer(d @ ax, ax), axis=1).max())
     ax = ax / _wn.linalg.norm(ax)
     info[m['name']] = {'centre': [round(float(x), 4) for x in c], 'axle': [round(float(x), 4) for x in ax], 'R': round(R, 4),

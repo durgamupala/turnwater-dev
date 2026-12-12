@@ -19,8 +19,12 @@
   "query": "horse drawn carriage coach",
   "control_query": "carriage",
   "control_scan": "wooden_ladder",
-  "backplate": "derelict_highway_midday",
-  "side_on": 25
+  "backplate": "cobblestone_parish_road",
+  "side_on": 25,
+  "env": {
+   "GROUND_PATCH_TEX": "cobblestone_01",
+   "FIELD_CONTACT": "0"
+  }
  },
  "fit": {
   "form": "coach",
@@ -115,5 +119,6 @@
     "density": 7850
    }
   }
- }
+ },
+ "weather": "paint grime=0.4 edge=0.2"
 }

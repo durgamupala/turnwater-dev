@@ -19,8 +19,12 @@
   "query": "hatchback car parked",
   "control_query": "parked car",
   "control_scan": "wooden_ladder",
-  "backplate": "derelict_highway_midday",
-  "side_on": 30
+  "backplate": "suburban_parking_area",
+  "side_on": 30,
+  "env": {
+   "GROUND_PATCH_TEX": "asphalt_02",
+   "FIELD_CONTACT": "0"
+  }
  },
  "fit": {
   "form": "hatchback",
@@ -128,7 +132,12 @@
   ],
   "density_note": "seats (foam), plastics, glass, alloy wheels and tyres modelled solid; body skin by area",
   "steer_deg": 38,
-  "bump_m": 0.08
+  "bump_m": 0.08,
+  "clearcoat": true,
+  "grime": 0.12,
+  "grime_h": 0.3,
+  "paint_rough": 0.32,
+  "paint_metal": 0.35
  },
  "engine": {
   "need": "travel",
@@ -144,5 +153,6 @@
     "density": 2500
    }
   }
- }
+ },
+ "weather": "paint grime=0.2 edge=0.06 var=0.05"
 }

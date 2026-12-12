@@ -138,6 +138,14 @@ FAULTS = [
   ('plaza_judged_low', 'hw_sky_plaza', {'fit.altitude_m': 1000}, None, ['below Highward']),
   ('plaza_keel_drawn_slimmer', 'hw_sky_plaza', {}, [{'op': 'scale', 'box': [[-20, -20, 0], [20, 20, 379]], 'k': [0.85, 0.85, 1], 'about': [0, 0, 0]}], ['keel envelope drawn']),
   ('plaza_rim_rail_cut_down', 'hw_sky_plaza', {}, [{'op': 'drop_faces', 'box': [[-13, -13, 381.55], [-10, 13, 383]]}], ['rim handrail']),
+  # district island: lift for deck + towers (weighed from their built model) + crowd, towers on the deck, edge rail
+  ('island_third_tower', 'hw_district_island', {'fit.towers': lambda t: t + [{'id': 'e8_highward_tower', 'x': 0.0, 'y': 0.0, 'w': 24.0, 'd': 8.0}]}, None, ['lift']),
+  ('island_shallow_keel', 'hw_district_island', {'fit.keel_d': 800.0}, None, ['lift']),
+  ('island_judged_low', 'hw_district_island', {'fit.altitude_m': 1000}, None, ['below Highward']),
+  ('island_tower_over_street', 'hw_district_island', {'fit.towers': lambda t: [dict(t[0], y=30.0)] + t[1:]}, None, ['ring street']),
+  ('island_unweighed_tower', 'hw_district_island', {'fit.towers': lambda t: [dict(t[0], id='e8_unbuilt_tower')] + t[1:]}, None, ['no weighed result']),
+  ('island_tower_on_small_pad', 'hw_district_island', {'fit.towers': lambda t: [dict(t[0], w=8.0, d=6.0)] + t[1:]}, None, ['kN/m2']),
+  ('island_rail_cut_down', 'hw_district_island', {}, [{'op': 'drop_faces', 'box': [[-48.5, -48.5, 1093.6], [-45, 48.5, 1095]]}], ['edge handrail']),
   # sky skiff: hover, disk loading, battery
   ('skiff_small_battery', 'hw_sky_skiff', {'fit.battery_kg': 60, 'fit.extra_kg': [{'what': 'battery', 'kg': 60}, {'what': 'four motors + controllers', 'kg': 60}]}, None, ['hover endurance']),
   ('skiff_small_fans', 'hw_sky_skiff', {'fit.duct_r': 0.4}, None, ['disk loading']),

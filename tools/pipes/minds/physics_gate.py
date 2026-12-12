@@ -883,6 +883,17 @@ class Gate:
       down += T * -u[2]
       ok &= self.add('span', cap >= 2 * T, '%s: guy %s (%s) takes %.0f N, holds %.0f N' % (nid, gid, m['name'], T, cap))
       foot = [q for q in self.ground if q != mast and self._linked(gid, q)]
+      if not foot:   # tied through hardware (an iron eye pinned into the stone): the hardware's fastener must take the pull
+        for x in self.parts:
+          if x in (gid, mast) or x in self.ground or not self._linked(gid, x): continue
+          for jt in self.D.get('joints', []):
+            q = jt['b'] if jt['a'] == x else jt['a'] if jt['b'] == x else None
+            if q in self.ground and q != mast and jt['kind'] in FASTENED and jt['kind'] != 'lash':
+              f = jt.get('fastener') or {}; fm = M.get(f.get('material', '')) if f.get('material') else None
+              cap_f = (fm['shear'] or 0) * math.pi * (f.get('d_m', 0) / 2) ** 2 * f.get('count', 1) if fm else 0.0
+              ok &= self.add('span', cap_f >= 2 * T, '%s: guy %s tied to %s, %s %s into %s holds %.0f N against %.0f N (x2)' % (nid, gid, x, f.get('material'), jt['kind'], q, cap_f, 2 * T))
+              foot = [q]; break
+          if foot: break
       if not foot: ok &= self.add('span', False, '%s: guy %s is not tied to anything on the ground' % (nid, gid)); continue
       pull = T * math.hypot(u[0], u[1]); hold = 0.5 * self.part_kg[foot[0]] * g   # stone on soil, mu 0.5
       ok &= self.add('span', hold >= 2 * pull, '%s: anchor %s (%.0f kg) holds %.0f N of sideways pull against %.0f N' % (nid, foot[0], self.part_kg[foot[0]], hold, pull))
@@ -927,6 +938,234 @@ class Gate:
       r *= 1.05 if Lp > 35 else 0.99
     self.computed[nid + '.reach_km'] = r / 1000
     return self.add('sound', True, '%s: %s skin over %s: about %.0f dB sound power, heard %.1f km over quiet land' % (nid, self.mat[h]['name'], self.mat[b]['name'], Lw, r / 1000))
+
+  def crystal(self, net):
+    """A logic board of crystal contacts (diode-resistor logic): the truth table is SOLVED, not declared. Every input key
+    sets its line to the plus or minus bus; wound resistors pull gate nodes up; fine metal points on crystals pass
+    current one way (Shockley diode + reverse leakage, the stuff's own contact data); the output node drives a relay coil.
+    For every input row the engines' circuit solver (circuits.Circuit, Newton on the diodes) gives the coil current, and
+    the coil's pull on its armature must lift it (claims 1) or stay under half of that (claims 0, so it surely drops).
+    Each node is the conductors that really touch or are joined, and no two nodes may touch (a short)."""
+    nid = net.get('id', 'crystal'); ok = True; nodes = net['nodes']
+    for n, ps in nodes.items():
+      for p in ps:
+        if p not in self.parts: return self.add('crystal', False, '%s: node %s names %s, which is not built' % (nid, n, p))
+    # element bodies: the parts the current passes THROUGH (not node conductors)
+    cells = net.get('cells', []); cellp = {c[k] for c in cells for k in ('anode', 'cathode', 'electrolyte')}
+    body = set(cellp) | {r['part'] for r in net.get('resistors', [])} | {d['crystal'] for d in net.get('diodes', [])}
+    body |= {k['lever'] for k in net.get('keys', [])} | {net['output']['coil']}
+    body |= {w for w, P in self.parts.items() if P.kind == 'rod_path' and any(self._linked(w, c, True) for c in cellp) and all(
+      (c in cellp) for c in self.parts if c != w and self._linked(w, c, True))}   # links between cells
+    cond = [p for p in self.parts if p not in body and (self.mat[p]['sigma'] or 0) >= 1e2]
+    comp = {}
+    for p in cond:
+      if p in comp: continue
+      comp[p] = p; st = [p]
+      while st:
+        q = st.pop()
+        for r in cond:
+          if r not in comp and self._linked(q, r, True): comp[r] = p; st.append(r)
+    owner = {}
+    for n, ps in nodes.items():
+      cs = {comp.get(p, p) for p in ps}
+      if len(cs) > 1: ok &= self.add('crystal', False, '%s: node %s is not one conductor (%s fall apart)' % (nid, n, ', '.join(ps)))
+      for c in cs:
+        if c in owner and owner[c] != n: ok &= self.add('crystal', False, '%s: nodes %s and %s touch (a short)' % (nid, owner[c], n))
+        owner[c] = n
+    def on(part, n): return any(self._linked(part, q, True) for q in nodes[n])
+    def ohm(p):
+      L, A = S.length_and_area(self.parts[p].kind, self.parts[p].d); return L / ((self.mat[p]['sigma'] or 1e-30) * A)
+    # supply: cells in series between the minus and plus buses
+    emf = 0.0; rint = 0.0
+    for k, c in enumerate(cells):
+      an, ca, el = self.mat[c['anode']], self.mat[c['cathode']], self.mat[c['electrolyte']]
+      if an['potential_V'] is None or ca['potential_V'] is None or (el['sigma'] or 0) < 0.1 or not (
+         self._linked(c['anode'], c['electrolyte']) and self._linked(c['cathode'], c['electrolyte'])):
+        ok &= self.add('cell', False, '%s: cell %d is not two electrode stuffs standing in one electrolyte' % (nid, k)); continue
+      emf += ca['potential_V'] - an['potential_V']
+      PA, PC = self.parts[c['anode']], self.parts[c['cathode']]
+      gap = max(0.002, float(np.linalg.norm(PA.at - PC.at)) - 0.5 * (np.min(PA.hi - PA.lo) + np.min(PC.hi - PC.lo)))
+      ext = np.sort(PA.hi - PA.lo); rint += gap / (el['sigma'] * ext[1] * ext[2] * 0.5)
+      if k + 1 < len(cells) and not self._wired(c['cathode'], cells[k + 1]['anode']):
+        ok &= self.add('cell', False, '%s: cell %d is not wired to cell %d' % (nid, k, k + 1))
+    if cells:
+      if not on(cells[0]['anode'], net['minus']): ok &= self.add('crystal', False, '%s: first cell\'s %s is not on the minus bus' % (nid, cells[0]['anode']))
+      if not on(cells[-1]['cathode'], net['plus']): ok &= self.add('crystal', False, '%s: last cell\'s %s is not on the plus bus' % (nid, cells[-1]['cathode']))
+    ck = [('src', net['plus'], net['minus'], emf, rint)]
+    for r in net.get('resistors', []):
+      p = r['part']
+      if self.mat[p]['name'] in ('copper', 'silver', 'gold'): ok &= self.add('crystal', False, '%s: resistor %s is wound of %s, which barely resists' % (nid, p, self.mat[p]['name']))
+      for n in (r['a'], r['b']):
+        if not on(p, n): ok &= self.add('crystal', False, '%s: resistor %s does not reach node %s' % (nid, p, n))
+      ck.append(('R', p, r['a'], r['b'], ohm(p)))
+    for d in net.get('diodes', []):
+      cr = d['crystal']; m = self.mat[cr]; dd = m.get('diode')
+      if not m['rectifies'] or not dd: ok &= self.add('crystal', False, '%s: %s (%s) passes current both ways: no one-way contact' % (nid, cr, m['name'])); continue
+      if not self._linked(cr, d['whisker']): ok &= self.add('crystal', False, '%s: the point %s does not touch %s' % (nid, d['whisker'], cr))
+      if (self.parts[d['whisker']].d.get('r') or 1) > 0.0005: ok &= self.add('crystal', False, '%s: %s is no fine point (wire over 1 mm thick)' % (nid, d['whisker']))
+      if d['whisker'] not in nodes[d['anode']]: ok &= self.add('crystal', False, '%s: the point %s is not part of node %s' % (nid, d['whisker'], d['anode']))
+      if not on(cr, d['cathode']): ok &= self.add('crystal', False, '%s: crystal %s is not set in node %s' % (nid, cr, d['cathode']))
+      ck.append(('D', cr, d['anode'], d['cathode'], dd))
+    for k in net.get('keys', []):
+      lv = k['lever']; up, dn = k['up'], k['down']
+      if not any(mv.get('part') == lv for mv in self.D.get('moves', [])): ok &= self.add('crystal', False, '%s: key %s cannot move' % (nid, lv))
+      if not on(lv, k['node']): ok &= self.add('crystal', False, '%s: key %s is not on its line %s' % (nid, lv, k['node']))
+      # the key's swing: its tip lands on a stud of the plus bus one way and of the minus bus the other
+      piv = np.asarray(k['pivot'], float); L = self.parts[lv]
+      he = np.asarray(S.half_extent_local(L.kind, L.d), float)
+      cw = (np.array(list(itertools.product((-1, 1), repeat=3)), float) * he) @ L.R.T + L.at
+      dd_ = np.linalg.norm(cw[:, :2] - piv[:2], axis=1); far = cw[np.argsort(dd_)[-4:]]
+      tip_r = float(np.linalg.norm(far[:, :2].mean(0) - piv[:2]))   # the middle of the lever's far end
+      ang = []
+      for st, n in ((k['stud_up'], up), (k['stud_down'], dn)):
+        if st not in nodes[n]: ok &= self.add('crystal', False, '%s: stud %s is not on node %s' % (nid, st, n)); continue
+        Q = self.parts[st]; c = (Q.lo + Q.hi) / 2; dist = float(np.linalg.norm(c[:2] - piv[:2])); rs = float((Q.hi - Q.lo)[0]) / 2
+        if abs(dist - tip_r) > rs + 0.003 or not (Q.hi[2] >= L.lo[2] - 0.0015 and Q.lo[2] <= L.hi[2]):
+          ok &= self.add('crystal', False, '%s: key %s swings %.0f mm out, stud %s stands %.0f mm off: the key cannot land on it' % (nid, lv, tip_r * 1000, st, dist * 1000))
+        ang.append(math.degrees(math.atan2(c[1] - piv[1], c[0] - piv[0])))
+      mv = next((m_ for m_ in self.D.get('moves', []) if m_.get('part') == lv), None)
+      if len(ang) == 2 and mv:
+        sw = abs((ang[0] - ang[1] + 180) % 360 - 180); rg = mv.get('range', [0, 0])
+        if sw > abs(rg[1] - rg[0]) + 1: ok &= self.add('crystal', False, '%s: key %s swings %.0f deg, its studs are %.0f deg apart' % (nid, lv, abs(rg[1] - rg[0]), sw))
+    # output relay
+    o = net['output']; C, K, Aa = self.parts[o['coil']], self.parts[o['core']], self.parts[o['armature']]
+    for n in (o['node'], o['to']):
+      if not on(o['coil'], n): ok &= self.add('crystal', False, '%s: relay coil does not reach node %s' % (nid, n))
+    ck.append(('R', o['coil'], o['node'], o['to'], ohm(o['coil'])))
+    g0, err, _ = S.gap(K, Aa); gap = max(1e-4, g0 + err); N = S.coil_turns(C.d); area = math.pi * K.d.get('r', 0.005) ** 2
+    iron = float(np.max(K.hi - K.lo) + np.max(Aa.hi - Aa.lo)); lever = min(max(o.get('lever', 1.0), LEVER_RANGE[0]), LEVER_RANGE[1])
+    need = self.part_kg[o['armature']] * M.G_VEYRA * lever
+    rows = []; imax = {}
+    inputs = [k['input'] for k in net.get('keys', [])]
+    for bits in itertools.product((0, 1), repeat=len(inputs)):
+      c = EC.Circuit(); sw = dict(zip(inputs, bits))
+      for e in ck:
+        if e[0] == 'src': c.source('src', e[1], e[2], e[3], max(e[4], 1e-9))
+        elif e[0] == 'R': c.resistor(e[1], e[2], e[3], max(e[4], 1e-9))
+        else:
+          dd = e[4]; c.diode(e[1], e[2], e[3], dd['Is_A'], dd['n']); c.resistor(e[1] + ':leak', e[2], e[3], dd['leak_ohm'])
+      for k in net.get('keys', []):
+        on1 = sw[k['input']]; c.switch(k['lever'] + ':up', k['node'], k['up'], on1); c.switch(k['lever'] + ':dn', k['node'], k['down'], not on1)
+      # the circuit solver takes 'gnd' as 0 V: name the minus bus so
+      ren = lambda x: 'gnd' if x == net['minus'] else x
+      c.parts = [(p[0], p[1], ren(p[2]), ren(p[3])) + tuple(p[4:]) for p in c.parts]
+      r = c.solve(); I = abs(float(r['I'][o['coil']]))
+      for d in net.get('diodes', []):
+        if d['crystal'] in r['I']: imax[d['crystal']] = max(imax.get(d['crystal'], 0.0), abs(float(r['I'][d['crystal']])))
+      F = EC.electromagnet(N, I, iron, gap, area)['pull_N']
+      rows.append((bits, I, F, 1 if F >= need else 0 if F <= 0.5 * need else None))
+    for cr, i in imax.items():
+      mx = self.mat[cr]['diode']['max_A']
+      if i > mx: ok &= self.add('crystal', False, '%s: %.1f mA through the point on %s burns it (holds %.0f mA)' % (nid, i * 1000, cr, mx * 1000))
+    got = [r_[3] for r_ in rows]; want = net.get('truth')
+    self.computed.update({nid + '.emf_V': emf, nid + '.rows': len(rows), nid + '.on_mA': max((r_[1] for r_ in rows if r_[3] == 1), default=0.0) * 1000,
+                          nid + '.off_mA': max((r_[1] for r_ in rows if r_[3] != 1), default=0.0) * 1000})
+    if any(g is None for g in got):
+      bad = [r_ for r_ in rows if r_[3] is None]
+      ok &= self.add('crystal', False, '%s: rows %s leave the relay half pulled (%.2f of %.2f N): no clear 0 or 1' % (nid, ', '.join(''.join(map(str, b[0])) for b in bad), bad[0][2], need))
+    if not want: ok &= self.add('crystal', False, '%s: claims no truth table' % nid)
+    else: ok &= self.add('crystal', got == want, '%s: solved %s, claims %s (relay on at %.2f mA, %d turns, %.1f V from %d cells)' % (
+      nid, ''.join('?' if g is None else str(g) for g in got), ''.join(map(str, want)), min((r_[1] for r_ in rows if r_[3] == 1), default=0) * 1000, N, emf, len(cells)))
+    return ok
+
+  def door(self, net):
+    """A dimension door (one stated door rule, chosen by the owner 12 Dec). THE ONE INVENTED RULE, from
+    dimensions.json 'door': a door opens over an aperture while the magnetic field energy density everywhere in it is at
+    least U_door (J/m3). Everything else is real physics: the door is a coil wound round the aperture (the aperture is
+    its bore); the weakest field is on the axis at its two faces, B = mu0 N I / (2 sqrt(L^2 + a^2)); the current comes
+    from the supply through the coil's own resistance; the field takes 3 L/R to rise and must be held while the crossing
+    thing passes; the copper heats by I^2 R over that time on its own heat capacity; the field presses the winding
+    outward with B^2/2mu0 (hoop stress in the winding); each turn must hold the supply voltage across its cover."""
+    import dimensions as DM
+    nid = net.get('id', 'door'); ok = True; rule = DM.door_rule(); U = rule['U_J_m3']; MU0 = 4e-7 * math.pi
+    c = net['coil']; C = self.parts[c]; m = self.mat[c]
+    if (m['sigma'] or 0) < 1e6: return self.add('door', False, '%s: winding %s (%s) does not carry the current' % (nid, c, m['name']))
+    if C.kind != 'coil': return self.add('door', False, '%s: %s is not a winding round the opening' % (nid, c))
+    ri, ro = S.winding(C.d); N = S.coil_turns(C.d); Ld = C.d['pitch'] * C.d['turns']
+    bore = net.get('former')
+    a = ri - (0 if not bore else 0)   # the clear opening is the winding's inside; a former inside it narrows it
+    if bore:
+      F = self.parts[bore]; a = min(a, F.d.get('r_in', a))
+    Lw, Aw = S.length_and_area(C.kind, C.d); R = Lw / (m['sigma'] * Aw)
+    sup = net['supply']; V = float(sup['volts']); Rs = float(sup.get('ohm', 0.0))
+    if sup.get('feeder'):
+      fp = self.parts[sup['feeder']]; fl, fa = S.length_and_area(fp.kind, fp.d); Rs += 2 * fl / ((self.mat[sup['feeder']]['sigma'] or 1e-30) * fa)
+      if not self._linked(sup['feeder'], c, True): ok &= self.add('door', False, '%s: feeder %s is not joined to the winding' % (nid, sup['feeder']))
+    I = V / (R + Rs)
+    B = MU0 * N * I / (2 * math.sqrt(Ld ** 2 + a ** 2)); Bneed = math.sqrt(2 * MU0 * U)
+    ok &= self.add('door', B >= Bneed, '%s: %d turns x %.0f A give %.2f T at the door faces; the door rule needs %.2f T (%.2g J/m3)' % (nid, N, I, B, Bneed, U))
+    Lind = MU0 * N ** 2 * math.pi * a ** 2 / (Ld + 0.9 * a)
+    cr = net.get('crossing', {}); t_cross = (cr.get('length_m', 2.0) + Ld) / max(cr.get('speed_m_s', 1.0), 1e-3)
+    t = 3 * Lind / (R + Rs) + t_cross
+    mass = self.part_kg[c]; dT = I ** 2 * R * t / (mass * 385.0)
+    cov = self.parts[c].spec.get('covered') or {}; Tmax = 150.0 if cov else 300.0
+    ok &= self.add('door', dT <= Tmax, '%s: field rises in %.1f s and is held %.1f s for a %.1f m thing at %.1f m/s: winding heats %.0f K (cover stands %.0f K)' % (nid, 3 * Lind / (R + Rs), t_cross, cr.get('length_m', 2.0), cr.get('speed_m_s', 1.0), dT, Tmax))
+    Pm = B ** 2 / (2 * MU0) * 4   # the winding sits in about twice the face field (inner surface of a short coil)
+    tw = max(ro - ri, 1e-6); hoop = Pm * ri / tw; band = net.get('band')
+    if band:
+      Bd = self.parts[band]; tb = Bd.d['r_out'] - Bd.d['r_in']; hoop = Pm * ri / (tw + tb * (self.mat[band]['strength'] or 0) / max(m['strength'], 1))
+    ok &= self.add('door', hoop <= 0.5 * m['strength'], '%s: field presses the winding out at %.1f MPa: hoop stress %.0f MPa, copper holds %.0f (x2)' % (nid, Pm / 1e6, hoop / 1e6, m['strength'] / 1e6))
+    if cov:
+      vt = V / max(N, 1); vb = cov.get('t_m', 0.0003) * 3e6   # dry fibre or paper insulation: about 3 kV per mm
+      ok &= self.add('door', vt <= vb, '%s: %.1f V across each turn, its cover holds %.0f V' % (nid, vt, vb))
+    # iron in the field: soft iron is pulled toward the winding with F = V M dB/dx (M = 3B/mu0 for a roundish
+    # piece below saturation, at most iron's saturation 1.7e6 A/m), the field summed from the winding by Biot-Savart.
+    # Every iron or steel part of the build must be held against it (a fastened joint whose shear holds 2F, or its own
+    # weight if F is under half of it), and iron carried through must not be yanked (F <= half its weight).
+    K = 8; rm = (ri + ro) / 2; th = np.linspace(0, 2 * math.pi, 65)[:-1]; Iseg = N * I / K
+    loops = []
+    for zk in np.linspace(-Ld / 2, Ld / 2, K):
+      pts = np.stack([rm * np.cos(th), rm * np.sin(th), np.full_like(th, zk)], 1) @ C.R.T + C.at; loops.append(pts)
+    def Bfield(p):
+      b = np.zeros(3)
+      for pts in loops:
+        a_ = pts; b_ = np.roll(pts, -1, 0); dl = b_ - a_; mid = (a_ + b_) / 2; rv = p - mid; rr = np.linalg.norm(rv, axis=1)[:, None]
+        b += MU0 * Iseg / (4 * math.pi) * np.sum(np.cross(dl, rv) / np.maximum(rr, 0.02) ** 3, 0)
+      return b
+    def pull_vec(p, vol):
+      h = 0.01; Bm = float(np.linalg.norm(Bfield(p))); g = np.array([(np.linalg.norm(Bfield(p + h * e)) - np.linalg.norm(Bfield(p - h * e))) / (2 * h) for e in np.eye(3)])
+      Mz = min(1.7e6, 3 * Bm / MU0); return vol * Mz * g, Bm   # soft iron moves up the field's strength
+    def pull(p, vol):
+      f_, b_ = pull_vec(p, vol); return float(np.linalg.norm(f_)), b_
+    FERRO = ('iron', 'steel', 'magnetite', 'lodestone')
+    worst = None
+    for pid, Pp in self.parts.items():
+      if self.mat[pid]['name'] not in FERRO or pid == c: continue
+      vol = self.part_kg[pid] / max(self.mat[pid]['density'] or 7870, 1)
+      # sample the part's own volume (a ring round the winding has its middle on the axis, where the field gradient is
+      # nil, yet every piece of it is pulled: space thread, 12 Dec): net pull = vector sum; a ring or tube also takes
+      # the radial pulls as hoop tension, sum |F| / 2 pi over its wall section
+      g3 = [np.linspace(Pp.lo[i], Pp.hi[i], 5) for i in range(3)]
+      qs = np.array([[x, y, z] for x in g3[0] for y in g3[1] for z in g3[2]]); qs = qs[Pp.sdf(qs) < 0]
+      if Pp.kind in ('tube', 'ring'):   # a thin wall: sample round it (a bounding-box grid misses it)
+        rr_ = (Pp.d['r_out'] + Pp.d['r_in']) / 2; t_ = np.linspace(0, 2 * math.pi, 25)[:-1]
+        qs = np.array([[rr_ * math.cos(u), rr_ * math.sin(u), z] for u in t_ for z in (-Pp.d['h'] / 3, 0, Pp.d['h'] / 3)]) @ Pp.R.T + Pp.at
+      if not len(qs): qs = np.asarray([Pp.mid], float)
+      dv = vol / len(qs); Fv = np.zeros(3); Fsum = 0.0; Bm = 0.0
+      for q in qs:
+        f_, b_ = pull_vec(q, dv); Fv += f_; Fsum += float(np.linalg.norm(f_)); Bm = max(Bm, b_)
+      F = float(np.linalg.norm(Fv))
+      if Pp.kind in ('tube', 'ring'):
+        wall = (Pp.d['r_out'] - Pp.d['r_in']) * Pp.d['h']; hs = Fsum / (2 * math.pi) / max(wall, 1e-9)
+        ok &= self.add('door', hs <= 0.5 * (self.mat[pid]['strength'] or 0), '%s: the field pulls every piece of iron ring %s (%.0f kN all round): hoop stress %.1f MPa, it holds %.0f (x2)' % (nid, pid, Fsum / 1000, hs / 1e6, (self.mat[pid]['strength'] or 0) / 1e6))
+      W = self.part_kg[pid] * M.G_VEYRA; held = 0.5 * W
+      for j in self.D.get('joints', []):
+        if pid in (j.get('a'), j.get('b')) and j['kind'] in ('bolt', 'pin', 'rivet', 'weld', 'thread', 'mortar'):
+          f = j.get('fastener') or {}; d = f.get('d_m')
+          sh = (math.pi * d ** 2 / 4 * (M.get(f['material'])['shear'] or 0)) if d and f.get('material') else (1e9 if j['kind'] in ('weld', 'mortar') else 0)
+          held += sh / 2
+      if worst is None or F / max(held, 1e-9) > worst[0]: worst = (F / max(held, 1e-9), pid, F, held, Bm)
+      if F > held: ok &= self.add('door', False, '%s: the field (%.2f T there) pulls iron part %s with %.0f N; it is held for %.0f N' % (nid, Bm, pid, F, held))
+    if worst: self.computed[nid + '.iron_pull_N'] = worst[2]
+    ik = cr.get('iron_kg', 0.0)
+    if ik:
+      zf = np.asarray(C.at, float) + C.R[:, 2] * (Ld / 2 + 0.3)   # 30 cm before the face, on the axis
+      F, Bm = pull(zf, ik / 7870.0); W = ik * M.G_VEYRA
+      ok &= self.add('door', F <= 0.5 * W, '%s: %.0f kg of iron carried through is pulled in with %.0f N at the face (it weighs %.0f N)' % (nid, ik, F, W))
+    E = 0.5 * Lind * I ** 2
+    self.computed.update({nid + '.B_T': B, nid + '.aperture_m': 2 * a, nid + '.power_MW': I ** 2 * (R + Rs) / 1e6, nid + '.energy_MJ': E / 1e6,
+                          nid + '.hold_s': t_cross})
+    return ok
 
   def capacities(self):
     """What vessels hold, what floats carry, what cords hold: the invent-pipeline claims, recomputed here."""
@@ -994,7 +1233,7 @@ class Gate:
     self.grown(); self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.wind(); self.cords(); self.windings()
     for net in self.D.get('nets', []):
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
-            'span': self.span, 'flash': self.flash, 'radio': self.radio, 'messenger': self.messenger}.get(net['kind'])
+            'span': self.span, 'flash': self.flash, 'radio': self.radio, 'messenger': self.messenger, 'crystal': self.crystal, 'door': self.door}.get(net['kind'])
       if fn is None: self.add('net', False, 'net kind %s has no physics here yet' % net['kind'])
       else:
         try: fn(net)

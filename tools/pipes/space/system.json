@@ -1,0 +1,23 @@
+{
+ "about": "Veyra's star system: the sun, the worlds that circle it and the rubble belt. Inputs only; space/system.py derives periods, light, temperatures, Hill spacing, resonances and the map from physics, and space/system_gates.py checks them. The sun's mass, Veyra's year (360 days of 24 h), sunlight at Veyra (1361 W/m2) and the sun's size in the sky (0.53 deg) are the engines' numbers (agole veyra-engines-1128 tools/veyra/data/tide.json sun_mass_kg, clock.json veyra, earth.json veyra.solar_constant). Every world is invented; no real system's layout is copied.",
+ "sources": {
+  "Gladman1993": "Gladman B. Dynamics of systems of two close planets. Icarus 106 (1993) 247: two planets on circular orbits never cross if apart by more than 2 sqrt(3) mutual Hill radii.",
+  "Chambers1996": "Chambers JE, Wetherill GW, Boss AP. The stability of multi-planet systems. Icarus 119 (1996) 261; Pu B, Wu Y. Spacing of Kepler planets. ApJ 807 (2015) 44: systems that last billions of years keep neighbours about 10 or more mutual Hill radii apart.",
+  "Kopparapu2013": "Kopparapu RK et al. Habitable zones around main-sequence stars. ApJ 765 (2013) 131: for a sun-like star (5780 K) the runaway-greenhouse inner edge is at S_eff 1.06 and the maximum-greenhouse outer edge at S_eff 0.356 (S_eff = sunlight / 1361 W/m2).",
+  "Hayashi1981": "Hayashi C. Prog Theor Phys Suppl 70 (1981) 35: the water snow line of the young sun's disk near 2.7 au, scaling as sqrt(L).",
+  "Domingos2006": "Domingos RC, Winter OC, Yokoyama T. MNRAS 373 (2006) 1227: prograde moons stay bound inside about 0.49 of the planet's Hill radius (circular orbits).",
+  "Murray1999": "Murray CD, Dermott SF. Solar System Dynamics (1999): mean-motion resonance positions a = a_p (q/p)^(2/3); Kirkwood gaps in the main belt at the giant's 3:1, 5:2, 7:3, 2:1; chaotic zone of a planet 1.3 mu^(2/7) a (Wisdom 1980).",
+  "Sudarsky2000": "Sudarsky D, Burrows A, Pinto P. ApJ 538 (2000) 885: giant-planet cloud classes by temperature: ammonia clouds below about 150 K, water/ammonia hazes cooler, methane ices in the coldest."
+ },
+ "sun": {"mass_kg": 1.9885e30, "year_days": 360, "day_hours": 24.0, "solar_constant_at_veyra": 1361.0, "diameter_deg_at_veyra": 0.53},
+ "planets": [
+  {"id": "veyra", "radius_km": 6340, "mass_kg": 5.97e24, "albedo": 0.30, "e": 0.0, "incl_deg": 0.0, "lon0_deg": 0, "peri_deg": 103, "moons": ["great_moon", "small_moon"], "note": "home world; its orbit is set by its year"},
+  {"id": "ember_sister", "a_au": 1.46, "body": "ember_sister", "albedo": 0.20, "e": 0.06, "incl_deg": 2.1, "lon0_deg": 128, "peri_deg": 286, "moons": []},
+  {"id": "giant_warm", "a_au": 4.3, "giant": "giant_warm", "albedo": 0.42, "e": 0.04, "incl_deg": 1.4, "lon0_deg": 241, "peri_deg": 14, "moons": ["warm_giant_fire_moon", "warm_giant_ice_moon", "warm_giant_dark_moon"]},
+  {"id": "giant_ringed", "a_au": 9.6, "giant": "giant_ringed", "albedo": 0.45, "e": 0.05, "incl_deg": 2.3, "lon0_deg": 37, "peri_deg": 92, "moons": ["ringed_giant_ice_moon"]},
+  {"id": "giant_ice", "a_au": 18.4, "giant": "giant_ice", "albedo": 0.38, "e": 0.03, "incl_deg": 0.9, "lon0_deg": 302, "peri_deg": 171, "moons": []}
+ ],
+ "belt": {"inner_au": 2.0, "outer": [2, 1], "count": 6000, "seed": 4471, "perturber": "giant_warm", "gaps": [[3, 1], [5, 2], [7, 3], [2, 1]], "gap_half_width_au": 0.035, "sample_body": "asteroid_rubble", "e_max": 0.18, "incl_max_deg": 12},
+ "chemistry_K": {"ammonia_warm": [100, 160], "ammonia_hazy": [65, 115], "methane_ice": [35, 80]},
+ "map": {"size": 2048, "inner_au": 3.6, "outer_au": 20.5, "day": 0}
+}

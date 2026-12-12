@@ -478,7 +478,7 @@ def tower():
   else: build(d)
 
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
-if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
+if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
   if os.environ.get('CRAFT_PLANT'): exec(open(os.environ['CRAFT_PLANT']).read())   # planted-fault tests (vehicles/tests/plant.py): break the built vehicle on purpose, then the checks below must catch it
   if MOVERS or USE: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # 60 fps motion check while the moving parts are still apart (+ seats, see seats.py)
@@ -588,6 +588,9 @@ _CAR = [{'name': m_['name'] + '_carried', 'kind': 'steer', 'objs': m_['carries']
          'suspended': m_.get('suspended', True), 'bump_dir': m_.get('bump_dir'), 'phase': m_.get('phase')} for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_.get('carries')]   # a wheel's castering fork: steers with it, own node
 DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) + _CAR if m_.get('kind') == 'door' or (m_.get('kind') in ('wheel', 'steer') and os.environ.get('CRAFT_WHEEL_NODES', '1') != '0' and m_.get('centre'))]   # works movers (works/forms.py) carry no kind: fit_works cuts them out later
 _dmap = {id(o): k + 1 for k, m_ in enumerate(DOORS) for o in m_['objs']}
+_nomat = [o.name for o in parts if o.type == 'MESH' and len(o.data.polygons) and not any(m_ for m_ in o.data.materials)]
+if _nomat:   # 12 Dec: carriage doors cut from the body before it had its material baked black; never ship that
+  print('CRAFT_NO_MATERIAL FAIL', _nomat[:12]); raise SystemExit('parts with no material bake black: %s' % _nomat[:12])
 for o in parts:
   if o.type == 'MESH':
     at_ = o.data.attributes.new('tw_mv', 'INT', 'FACE'); at_.data.foreach_set('value', [_dmap.get(id(o), 0)] * len(o.data.polygons))
@@ -627,10 +630,18 @@ except Exception: bpy.ops.object.shade_smooth()
 bake_uv = ob.data.uv_layers.new(name='bake'); ob.data.uv_layers.active = bake_uv
 # bake atlas = the grain UVs packed at one texel density (long strips per bar/hoop instead of hundreds of chips)
 for l_s, l_b in zip(src_uv.data, bake_uv.data): l_b.uv = l_s.uv
+# guard (12 Dec): the packed atlas must be one tile with no stacked islands, or parts bake over each other
+import numpy as _np
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
 try: bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, margin=0.002)
 except TypeError: bpy.ops.uv.pack_islands(rotate=True, margin=0.002)
-bpy.ops.object.mode_set(mode='OBJECT')
+bpy.ops.object.mode_set(mode='OBJECT'); bake_uv = ob.data.uv_layers['bake']; src_uv = ob.data.uv_layers['src']   # edit mode reallocates the layers: old handles crash
+_uv = _np.empty(len(bake_uv.data) * 2, _np.float32); bake_uv.data.foreach_get('uv', _uv); _uv = _uv.reshape(-1, 2)
+_ar = 0.0
+for _p in ob.data.polygons:
+  _q = _uv[_p.loop_start:_p.loop_start + _p.loop_total]; _ar += 0.5 * abs(float(_np.dot(_q[:, 0], _np.roll(_q[:, 1], 1)) - _np.dot(_q[:, 1], _np.roll(_q[:, 0], 1))))
+_out = float(((_uv < -1e-4) | (_uv > 1 + 1e-4)).any(1).mean())
+print('CRAFT_ATLAS area %.3f outside %.4f %s' % (_ar, _out, 'PASS' if _ar <= 1.02 and _out == 0 else 'FAIL (islands stacked or off the image)'))
 for m in M.values():   # the materials read the source UVs, the bake writes the atlas
   for nd in m.node_tree.nodes:
     if nd.type == 'TEX_COORD':
@@ -668,7 +679,7 @@ if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) wh
   _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4) * (1 - AO_K * (1 - _np.clip(_pa, 0, 1)))
   _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
   print('CRAFT_AO', AO_K, 'mean ao %.3f' % float(_pa.mean()))
-GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach') else '0')))
+GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller') else '0')))
 if GRIME > 0:   # used machines carry road dust and grime low down and in blotches; clean CG reads as a render (realness z -6..-10)
   import numpy as _np
   saved = {}; bb_ = [ob.matrix_world @ __import__('mathutils').Vector(c) for c in ob.bound_box]; z0_ = min(c.z for c in bb_); hg_ = float(F.get('grime_h', 0.45))
@@ -805,6 +816,15 @@ if len(set(round(v, 3) for v in _lvs.values())) > 1:
   _mm = n.new('ShaderNodeMath'); _mm.operation = 'MULTIPLY'; _mm.inputs[1].default_value = 0.5
   L.new(tex('spec').outputs['Alpha'], _mm.inputs[0]); L.new(_mm.outputs[0], b.inputs['Specular IOR Level'])
   print('CRAFT_SPEC_MAP', {k: round(v * 2, 2) for k, v in sorted(_lvs.items())})
+  if F.get('clearcoat'):   # owner gap sheet 12 Dec: car paint read flat. Clear-coated paint = a glossy dielectric coat over a
+    # rougher base: glTF KHR_materials_clearcoat (Coat Weight from an image's R; coat roughness constant). Coat where the
+    # spec map says lacquer/dielectric (factor 1.0: paint, lenses), none on rubber, trim, cloth.
+    _ct = _np.zeros((len(_ps), 4), dtype=_np.float32); _ct[:, :3] = (_ps[:, 3] >= 0.99)[:, None]; _ct[:, 3] = 1.0
+    im_ct = bpy.data.images.new('bake_coat', im_sp.size[0], im_sp.size[1], alpha=False, float_buffer=False); im_ct.colorspace_settings.name = 'Non-Color'
+    im_ct.pixels.foreach_set(_ct.ravel()); im_ct.update(); im_ct.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_coat.png'); im_ct.file_format = 'PNG'; im_ct.save(); out_imgs['coat'] = im_ct
+    _tc = n.new('ShaderNodeTexImage'); _tc.image = im_ct; _uc = n.new('ShaderNodeUVMap'); _uc.uv_map = 'bake'; L.new(_uc.outputs[0], _tc.inputs[0])
+    L.new(_tc.outputs['Color'], b.inputs['Coat Weight']); b.inputs['Coat Roughness'].default_value = float(F.get('coat_rough', 0.03)); b.inputs['Coat IOR'].default_value = 1.5
+    print('CRAFT_COAT', round(float(_ct[:, 0].mean()), 3))
 else:
   b.inputs['Specular IOR Level'].default_value = next(iter(_lvs.values()), _dry_lv)
 # name says the glossiest finish on the atlas, so low_spec/glb_audit never cap the map's lacquer and glass

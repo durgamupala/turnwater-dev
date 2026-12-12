@@ -22,4 +22,5 @@ if [ -z "$VEYRA" ]; then
   fi
 fi
 python3 -c "import sys; sys.path.insert(0, '$P'); import function; S, Pp, p = function.engines(); print('VEYRA engines', p)" || { echo "WORKS_FAIL no Veyra engines"; exit 1; }
-SPECS=$P/specs IMG=0 CRAFTS=${CRAFTS:-2} exec bash "$(dirname $P)/invent/run.sh" "$@"
+# reference photos from Openverse while Commons rate-limits the pods (12 Dec: 429s for hours; REF_SOURCE=commons to go back)
+REF_SOURCE=${REF_SOURCE:-openverse} SPECS=$P/specs IMG=0 CRAFTS=${CRAFTS:-2} exec bash "$(dirname $P)/invent/run.sh" "$@"
