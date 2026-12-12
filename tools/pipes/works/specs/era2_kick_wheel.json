@@ -80,7 +80,8 @@
      "smooth"
     ]
    }
-  ]
+  ],
+  "weather": "wood"
  },
  "engine": {
   "need": "making",

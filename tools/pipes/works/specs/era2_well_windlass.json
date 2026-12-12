@@ -69,7 +69,8 @@
      "drink"
     ]
    }
-  ]
+  ],
+  "weather": "stone"
  },
  "engine": {
   "need": "water",

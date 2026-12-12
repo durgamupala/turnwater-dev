@@ -90,7 +90,8 @@
     90
    ],
    "clear_m": 0.05
-  }
+  },
+  "weather": "wood"
  },
  "engine": {
   "need": "making",

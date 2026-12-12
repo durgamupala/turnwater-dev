@@ -46,7 +46,8 @@
   "tol": {
    "size": 0.15,
    "mass": 0.5
-  }
+  },
+  "weather": "metal"
  },
  "engine": {
   "need": "water",

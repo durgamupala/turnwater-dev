@@ -63,7 +63,8 @@
      "cover"
     ]
    }
-  ]
+  ],
+  "weather": "clay"
  },
  "engine": {
   "need": "firing",

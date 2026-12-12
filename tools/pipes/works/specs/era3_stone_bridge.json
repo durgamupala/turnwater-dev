@@ -61,6 +61,7 @@
   "tol": {
    "size": 0.15,
    "mass": 0.4
-  }
+  },
+  "weather": "stone"
  }
 }

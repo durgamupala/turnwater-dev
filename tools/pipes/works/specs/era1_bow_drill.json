@@ -109,7 +109,8 @@
      "clear_m": 0.04
     }
    ]
-  }
+  },
+  "weather": "wood"
  },
  "engine": {
   "need": "fire",

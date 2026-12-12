@@ -1,76 +1,77 @@
 {
-  "id": "era3_timber_jetty",
-  "name": "timber jetty on piles",
-  "size": 8.43,
-  "tris": 80000,
-  "prompt": "an old timber jetty on oak piles standing in calm harbour water: pairs of round weathered piles with cross bracing, heavy headstocks, plank deck with narrow gaps, kerb logs along the edges, two wooden bollards at the head, a ladder down to the water, a coil of rope, no iron, grey weathered oak, dark wet piles at the waterline",
-  "avoid": [
-    "steel",
-    "concrete",
-    "paint",
-    "a boat",
-    "a railing",
-    "a pavilion"
-  ],
-  "photo": {
-    "query": "wooden jetty piles | old wooden pier harbour",
-    "control_query": "wooden pier",
-    "control_scan": "modular_wooden_pier"
-  },
-  "engine": {
-    "need": "landing",
-    "kind": "jetty",
-    "name": "pile jetty",
-    "materials": {
-      "oak": {
-        "cells": 4,
-        "density": 750
-      }
-    }
-  },
-  "fit": {
-    "pipeline": "works",
-    "kind": "infrastructure",
-    "item_type": "dock",
-    "form": "timber_jetty",
-    "bbox_m": [
-      8.43,
-      2.6,
-      3.43
-    ],
-    "deck_l": 8.0,
-    "deck_w": 2.4,
-    "water_depth": 1.5,
-    "deck_above_water": 1.3,
-    "tide_m": 0.8,
-    "bent_sp": 2.0,
-    "pile_r": 0.14,
-    "stringers": 4,
-    "plank_w": 0.16,
-    "plank_gap": 0.012,
-    "bollard_r": 0.11,
-    "bollard_h": 0.45,
-    "wood": "oak",
-    "density": 750,
-    "mass_kg": 4000.0,
-    "payload_kg": 4000.0,
-    "shape_bar": "real",
-    "tol": {
-      "size": 0.15,
-      "mass": 0.6
-    },
-    "contents": [
-      {
-        "id": "jetty_rope",
-        "name": "mooring rope coil",
-        "kind": "tool",
-        "uses": [
-          "moor",
-          "tie",
-          "carry"
-        ]
-      }
-    ],
-    "planted_m": 2.0
+ "id": "era3_timber_jetty",
+ "name": "timber jetty on piles",
+ "size": 8.43,
+ "tris": 80000,
+ "prompt": "an old timber jetty on oak piles standing in calm harbour water: pairs of round weathered piles with cross bracing, heavy headstocks, plank deck with narrow gaps, kerb logs along the edges, two wooden bollards at the head, a ladder down to the water, a coil of rope, no iron, grey weathered oak, dark wet piles at the waterline",
+ "avoid": [
+  "steel",
+  "concrete",
+  "paint",
+  "a boat",
+  "a railing",
+  "a pavilion"
+ ],
+ "photo": {
+  "query": "wooden jetty piles | old wooden pier harbour",
+  "control_query": "wooden pier",
+  "control_scan": "modular_wooden_pier"
+ },
+ "engine": {
+  "need": "landing",
+  "kind": "jetty",
+  "name": "pile jetty",
+  "materials": {
+   "oak": {
+    "cells": 4,
+    "density": 750
+   }
   }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "infrastructure",
+  "item_type": "dock",
+  "form": "timber_jetty",
+  "bbox_m": [
+   8.43,
+   2.6,
+   3.43
+  ],
+  "deck_l": 8.0,
+  "deck_w": 2.4,
+  "water_depth": 1.5,
+  "deck_above_water": 1.3,
+  "tide_m": 0.8,
+  "bent_sp": 2.0,
+  "pile_r": 0.14,
+  "stringers": 4,
+  "plank_w": 0.16,
+  "plank_gap": 0.012,
+  "bollard_r": 0.11,
+  "bollard_h": 0.45,
+  "wood": "oak",
+  "density": 750,
+  "mass_kg": 4000.0,
+  "payload_kg": 4000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.6
+  },
+  "contents": [
+   {
+    "id": "jetty_rope",
+    "name": "mooring rope coil",
+    "kind": "tool",
+    "uses": [
+     "moor",
+     "tie",
+     "carry"
+    ]
+   }
+  ],
+  "planted_m": 2.0,
+  "weather": "wood_wet"
+ }
 }

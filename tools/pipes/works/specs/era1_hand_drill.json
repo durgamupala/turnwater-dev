@@ -88,7 +88,8 @@
    ],
    "flat": true,
    "clear_m": 0.03
-  }
+  },
+  "weather": "wood"
  },
  "engine": {
   "need": "fire",

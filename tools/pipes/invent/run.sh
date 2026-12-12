@@ -46,6 +46,13 @@ while read id c size tris; do
   # crafted candidates (c5+) carry real scan albedo: no colour match to their own pale preview render (that bleached
   # the sledge grey-white, owner 11 Dec); lod.py colour-matches only image-to-3D output to its concept photo
   KEEP_POSE=$POSE $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && texres $R/props/$id/item.json || echo 1024) $([ $c -ge 5 ] && echo - || echo $R/props/$id/concept_$c.png) > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
+  # works: bake a use history into the colour atlas (common/weathering.py: crevice grime, edge wear, colour variation,
+  # soot, lichen, sun-greying; owner gap sheet 12 Dec "too clean"), preset per item from spec fit.weather
+  if [ $c -ge 5 ] && grep -q '"pipeline": "works"' $R/props/$id/item.json; then
+    WX=$(python3 -c "import json,sys; w=json.load(open(sys.argv[1]))['fit'].get('weather', 'stone'); print(' '.join(w) if isinstance(w, list) else w)" $R/props/$id/item.json)
+    $BL -b -P $(dirname $P)/common/weathering.py -- $d/$id.glb $d/$id.glb $WX > $d/weather.log 2>&1 || echo "WEATHER FAIL $id $c"
+    grep -h "^WEATHER" $d/weather.log | tail -1 || echo "WEATHER FAIL $id $c (no report)"
+  fi
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   FIT=$P/fit_body.py; if grep -qE '"form": "(wheelset|roller)"' $R/props/$id/item.json; then FIT=$P/fit.py; fi
   if grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet|bus|motorcycle|cargoship|truck|coach|assembly)"' $R/props/$id/item.json || grep -q '"forms": "highward"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi   # Highward: + highward/physics.py inside it

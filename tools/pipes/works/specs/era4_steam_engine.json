@@ -87,6 +87,7 @@
     ]
    }
   ],
-  "shaft_x": 1.6
+  "shaft_x": 1.6,
+  "weather": "metal"
  }
 }

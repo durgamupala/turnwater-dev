@@ -58,7 +58,8 @@
    "size": 0.15,
    "mass": 0.6
   },
-  "culvert_a": 0.096
+  "culvert_a": 0.096,
+  "weather": "stone"
  },
  "engine": {
   "need": "water",

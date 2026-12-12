@@ -43,7 +43,8 @@
   "tol": {
    "size": 0.12,
    "mass": 0.35
-  }
+  },
+  "weather": "wood_wet"
  },
  "engine": {
   "need": "crossing",

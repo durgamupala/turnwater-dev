@@ -1,65 +1,66 @@
 {
-  "id": "era5_power_pole",
-  "name": "wooden power line pole",
-  "size": 8.6,
-  "tris": 40000,
-  "prompt": "an old wooden electricity pole by a country road: a tall creosoted round pole, a wooden crossarm with two flat braces, three brown glazed porcelain pin insulators carrying bare copper wires that run off both ways along the line, wooden climbing pegs, a thin ground wire down the pole, weathered, no brand, no transformer",
-  "avoid": [
-    "steel pylon",
-    "concrete pole",
-    "a transformer",
-    "a street lamp",
-    "signs",
-    "text"
-  ],
-  "photo": {
-    "query": "wooden utility pole insulators | old wooden telegraph pole crossarm",
-    "control_query": "wooden power pole",
-    "control_scan": "modular_electricity_poles"
-  },
-  "engine": {
-    "need": "power",
-    "kind": "line",
-    "name": "pole line",
-    "materials": {
-      "pine": {
-        "cells": 3,
-        "density": 500
-      }
-    }
-  },
-  "fit": {
-    "pipeline": "works",
-    "kind": "infrastructure",
-    "item_type": "power_pole",
-    "form": "power_pole",
-    "bbox_m": [
-      2.4,
-      6.0,
-      8.0
-    ],
-    "pole_h": 7.8,
-    "pole_r_base": 0.14,
-    "pole_r_top": 0.1,
-    "arm_l": 2.4,
-    "wire_d": 0.006,
-    "stub_l": 3.0,
-    "stub_sag": 0.25,
-    "span_m": 40.0,
-    "wire_tension_n": 1000.0,
-    "volts": 2300.0,
-    "power_w": 50000.0,
-    "line_m": 2000.0,
-    "wood": "pine",
-    "density": 500,
-    "mass_kg": 250.0,
-    "payload_kg": 0.0,
-    "shape_bar": "real",
-    "tol": {
-      "size": 0.15,
-      "mass": 0.35
-    },
-    "contents": [],
-    "planted_m": 1.6
+ "id": "era5_power_pole",
+ "name": "wooden power line pole",
+ "size": 8.6,
+ "tris": 40000,
+ "prompt": "an old wooden electricity pole by a country road: a tall creosoted round pole, a wooden crossarm with two flat braces, three brown glazed porcelain pin insulators carrying bare copper wires that run off both ways along the line, wooden climbing pegs, a thin ground wire down the pole, weathered, no brand, no transformer",
+ "avoid": [
+  "steel pylon",
+  "concrete pole",
+  "a transformer",
+  "a street lamp",
+  "signs",
+  "text"
+ ],
+ "photo": {
+  "query": "wooden utility pole insulators | old wooden telegraph pole crossarm",
+  "control_query": "wooden power pole",
+  "control_scan": "modular_electricity_poles"
+ },
+ "engine": {
+  "need": "power",
+  "kind": "line",
+  "name": "pole line",
+  "materials": {
+   "pine": {
+    "cells": 3,
+    "density": 500
+   }
   }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "infrastructure",
+  "item_type": "power_pole",
+  "form": "power_pole",
+  "bbox_m": [
+   2.4,
+   6.0,
+   8.0
+  ],
+  "pole_h": 7.8,
+  "pole_r_base": 0.14,
+  "pole_r_top": 0.1,
+  "arm_l": 2.4,
+  "wire_d": 0.006,
+  "stub_l": 3.0,
+  "stub_sag": 0.25,
+  "span_m": 40.0,
+  "wire_tension_n": 1000.0,
+  "volts": 2300.0,
+  "power_w": 50000.0,
+  "line_m": 2000.0,
+  "wood": "pine",
+  "density": 500,
+  "mass_kg": 250.0,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.35
+  },
+  "contents": [],
+  "planted_m": 1.6,
+  "weather": "wood"
+ }
 }
