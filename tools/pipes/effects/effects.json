@@ -1504,6 +1504,62 @@
      "light_gain": 1.0
     }
    }
+  },
+  {
+   "id": "fire_scar",
+   "kind": "decal",
+   "maker": "scorch",
+   "era": "I",
+   "catalog": "campfire remains / fire scar",
+   "loop": false,
+   "note": "where last night's fire burned: severity bands from peak ground temperature (bed + flame radiation), real burnt-ground and forest-ground scans, charcoal log stubs, ash mound",
+   "sim": {
+    "size_m": 1.8,
+    "res": 512,
+    "bed_r": 0.3,
+    "logs": 6,
+    "log_d": 0.09,
+    "bed_T": 950,
+    "Q_kW": 60,
+    "chi_r": 0.3,
+    "flame_mid_m": 0.45,
+    "ash_mound_m": 0.03,
+    "stub_share": 0.6,
+    "spill_m": 0.15
+   },
+   "render": {
+    "ground_scan": "forest_ground_04",
+    "char_scan": "burned_ground_01",
+    "sun_dir": [
+     -0.5,
+     -0.4,
+     0.6
+    ],
+    "sky": 0.3,
+    "ash_rgb": [
+     0.36,
+     0.345,
+     0.32
+    ],
+    "white_ash_rgb": [
+     0.52,
+     0.5,
+     0.47
+    ]
+   },
+   "real": null,
+   "photo": {
+    "query": "campfire ashes | fire pit ashes ground | remains of a campfire | burnt campfire site",
+    "title_any": [
+     "ash",
+     "fire",
+     "burn",
+     "hearth",
+     "camp"
+    ],
+    "subject": "the ashes and charred ground left by a campfire"
+   },
+   "status": "testing: CPU build, photo bar on pod"
   }
  ],
  "look_footage": [

@@ -800,6 +800,20 @@ def _():
   inside = hp[row(-0.01):row(0.01), col(-0.095):col(-0.075)].mean(); outside = hp[row(0.06):row(0.075), col(-0.095):col(-0.075)].mean()
   assert 0.4 * outside < inside < outside, (inside, outside)   # 12 Dec owner: a flat smooth floor read as a sole lying ON the mud
 
+@case('make_scorch fire scar: hotter toward the bed (ash inside char inside browned litter), ground untouched far out, game textures')
+def _():
+  d = tmp('scorch'); cd = os.path.join(root(), 'home', '.cache', 'tw_scans'); os.makedirs(cd, exist_ok=True); n = 256
+  for sid, k in (('testscan_g', 1), ('testscan_c', 2)):
+    alb = 0.3 + 0.2 * smooth_noise((n, n), 1.5, k); nrm = np.dstack([np.full((n, n), 0.5), np.full((n, n), 0.5), np.ones((n, n))])
+    save_rgb(os.path.join(cd, '%s_Diffuse_2k.jpg' % sid), np.repeat(alb[..., None], 3, -1)); save_rgb(os.path.join(cd, '%s_nor_gl_2k.jpg' % sid), nrm)
+  sp = spec_file(d, [{'id': 'fs', 'kind': 'decal', 'maker': 'scorch', 'sim': {'res': 192, 'size_m': 1.8}, 'render': {'ground_scan': 'testscan_g', 'char_scan': 'testscan_c'}}])
+  run('make_scorch.py', sp, 'fs', os.path.join(d, 'out')); o = os.path.join(d, 'out'); m = json.load(open(os.path.join(o, 'fx_meta.json')))
+  T = m['peak_T_C']; assert T['centre'] > 450 and T['max'] > 650 and T['r_1m'] < 280 and T['max'] < 1100, T   # bed burns to ash, 1 m out litter is at most browned
+  b = m['band_share']; assert b['grey_ash'] > 0.01 and b['char'] > 0.01 and b['brown'] > 0.01, b
+  A = np.asarray(Image.open(os.path.join(o, 'game', 'fs_albedo.png')), np.float32) / 255
+  assert A[..., 3][0].max() == 0 and A[..., 3][96, 96] > 0.9, 'scar fades out before the decal edge and is solid at the centre'
+  for f in ('fs_normal.png', 'fs_height.png', '../shot/0000.png'): assert os.path.exists(os.path.join(o, 'game', f)), f
+
 # ================================================================ make_ripples.py
 def ripples(name, sim, render=None, env_pano=None):
   d = tmp(name)
@@ -946,7 +960,7 @@ def _():
 
 # ================================================================ effects.json schema and the scripts that name effects
 def effects(): return json.load(open(SPEC))
-MAKERS = {'gas': 'bake_gas.py', 'particles': 'make_particles.py', 'lightning': 'make_lightning.py', 'ripples': 'make_ripples.py', 'footprint': 'make_footprint.py'}
+MAKERS = {'gas': 'bake_gas.py', 'particles': 'make_particles.py', 'lightning': 'make_lightning.py', 'ripples': 'make_ripples.py', 'footprint': 'make_footprint.py', 'scorch': 'make_scorch.py'}
 
 @case('effects.json: every effect has the fields its maker, atlas and judge read')
 def _():
@@ -956,7 +970,7 @@ def _():
     i = e['id']; mk = e.get('maker', 'gas'); sim = e.get('sim')
     if mk not in MAKERS or not os.path.exists(os.path.join(HERE, MAKERS[mk])): bad.append('%s: no maker script for %s' % (i, mk)); continue
     if not isinstance(sim, dict): bad.append('%s: no sim' % i); continue
-    if (e['kind'] == 'decal') != (mk == 'footprint'): bad.append('%s: decal kind and footprint maker go together' % i)
+    if (e['kind'] == 'decal') != (mk in ('footprint', 'scorch')): bad.append('%s: decal kind and footprint/scorch maker go together' % i)
     if e['kind'] != 'decal' and e['kind'] not in measure.JUDGED: bad.append('%s: kind %s has no judged stats in measure.JUDGED' % (i, e['kind']))
     if mk == 'gas':
       if len(sim.get('domain_m', [])) != 3 or not isinstance(sim.get('nx'), int): bad.append('%s: gas needs domain_m [x,y,z] and int nx' % i)
@@ -1016,7 +1030,7 @@ def _():
   S = effects(); unread = []
   for e in S['effects']:
     mk = e.get('maker', 'gas'); src = {'gas': ('fluid.py', 'bake_gas.py'), 'particles': ('make_particles.py',), 'lightning': ('make_lightning.py',),
-                                       'ripples': ('make_ripples.py',), 'footprint': ('make_footprint.py',)}[mk]
+                                       'ripples': ('make_ripples.py',), 'footprint': ('make_footprint.py',), 'scorch': ('make_scorch.py',)}[mk]
     K = keys_read(*src); KR = K | (keys_read('vrender.py') if mk == 'gas' else set())
     sec = [('sim', e.get('sim'), K), ('quick', e.get('quick'), K), ('emit', (e.get('sim') or {}).get('emit'), K), ('plume', (e.get('sim') or {}).get('plume'), K),
            ('render', e.get('render'), KR), ('quick_render', e.get('quick_render'), KR), ('real', e.get('real'), keys_read('ref_footage.py')),
