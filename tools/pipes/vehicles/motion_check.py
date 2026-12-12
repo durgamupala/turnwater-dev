@@ -61,9 +61,13 @@ def _mrun():
     _k = min(range(3), key=_round); _k = _k if _round(0) > 0.05 and _round(_k) < 0.5 * _round(0) else 0   # keep the least-spread axis unless it is clearly not round about it
     m['axis'] = list(V_[:, _k]); m['R'] = float(max(X.max(0) - X.min(0)) / 2)
   base = {m['name']: [mw.copy() for mw in (o.matrix_world for o in _all(m))] for m in MOVERS}
-  rest_touch = {}
+  rest_touch = {}; rest_tris = {}
   for m in MOVERS:
     t_ = _bvh(_all(m)); rest_touch[m['name']] = {n for n, b in sb.items() if b is not None and t_.overlap(b)}
+    if m['kind'] == 'rotor':   # a rotor sweeps a whole disc: only the faces it already touches at rest (its shaft) are its mount;
+      # anything else the blades reach while turning is a strike (12 Dec: a prop hub touching the gear case exempted the whole body)
+      for n in list(rest_touch[m['name']]):
+        rest_tris[(m['name'], n)] = {bb for _, bb in t_.overlap(sb[n])}; rest_touch[m['name']].discard(n)
     for m2 in MOVERS:
       if m2 is not m and t_.overlap(_bvh(_all(m2))): rest_touch[m['name']].add('mover:' + m2['name'])
   faults = []; frames = FPS   # one second of driving
@@ -101,6 +105,7 @@ def _mrun():
       for n, b in sb.items():
         if b is None or n in rest_touch[m['name']]: continue
         ov = t_.overlap(b)
+        if ov and (m['name'], n) in rest_tris: ov = [pr for pr in ov if pr[1] not in rest_tris[(m['name'], n)]]
         if ov: faults.append({'frame': f, 'mover': m['name'], 'hits': n, 'faces': len(ov), 'at': _at(t_, ov)})
       for m2 in MOVERS:
         if m2 is m or 'mover:' + m2['name'] in rest_touch[m['name']]: continue

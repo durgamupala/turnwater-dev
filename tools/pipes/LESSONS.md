@@ -798,3 +798,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: object saturation 0.66 vs real <= 0.47 (warm tan "doped" fabric went orange in the studio); parked pitch 1 deg on a 1.2 m pole tailskid (reads as floating).
 - Fix: paler, greyer linen target (0.5,0.45,0.32), near-straight lower longerons + 0.28 m skid -> parks tail-down 7 deg. Local studio sat 0.41.
 - Gate: check obj_stats(strict=False) on a local studio shot before queueing any painted/fabric vehicle.
+
+## Speedboat + rotor strikes (12 Dec)
+- boxes_cut with OVERLAPPING boxes joined into one cutter emptied the whole hull (EXACT boolean): cut overlapping wells one box_cut at a time.
+- Wells under hatch coamings: inset 15 mm (flush walls = coplanar faces). Consoles/boxes standing on a floor start 5 mm inside the sole, never at the floor height.
+- motion_check rotors: a prop hub touching its gear case at rest exempted the whole body; now only the body faces touched at rest are the mount, any other face a blade reaches is a strike. Park props with no blade by the skeg.
+- bmesh vert .co after bm.free() -> ReferenceError: copy coords first. chain.sh deletes raw_5.glb before craft so a crash can't reuse an old model.

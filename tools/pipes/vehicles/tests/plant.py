@@ -170,6 +170,9 @@ FAULTS = {   # name: (vehicle, how, args, the check and reason that must report 
   'heli_pilot_door_swings_in': ('era7_helicopter', door_flip, ('pilot_door_left',)),
   'balloon_valve_opens_up': ('era4_balloon', door_flip, ('valve',)),
   'balloon_valve_jammed_in_seat': ('era4_balloon', door_proud, ('valve', (0, 0, 0.01))),
+  'speedboat_prop_into_leg': ('era7_speedboat', door_proud, ('propeller', (0.07, 0, 0))),
+  'speedboat_engine_hatch_lifted': ('era7_speedboat', door_proud, ('engine_hatch', (0, 0, 0.02))),
+  'speedboat_locker_swings_in': ('era7_speedboat', door_flip, ('fore_hatch',)),
 }
 
 _PF = os.environ.get('PLANT_FAULT', 'none')

@@ -364,3 +364,4 @@ project-thread-3m375p.sndw51@p51: mkdir -p /workspace/results/sound && (git clon
 vehicles63: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles63 era7_helicopter
 vehicles64: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles64 era4_balloon
 vehicles65: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles65 era6_biplane
+vehicles66: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles66 era7_speedboat
