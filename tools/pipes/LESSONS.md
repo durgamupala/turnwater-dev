@@ -436,3 +436,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - usable.py (buildings' 0.2 m walker + 15 mm door sweep) on the sky-tram: the sliding leaves clipped the belt-line trim at 93% of travel (the 60 fps motion check missed it: the leaf already touched the trim when shut, so the pair was excused), and the belt-line rail ran straight across both doorways, so nobody could board.
 - Fix: leaves 40 mm off the skin, trims stop at the door posts. Gate: highward/run.sh brings anything with a 'board' use to platform level (usable_prep.py) and runs usable.py; fit_vehicle writes tw {use: door, slide_axis, travel_m} on sliding leaves.
 - Lesson: an exemption for "touching at rest" hides a part that grazes all the way along; sweep in small steps and judge new contact by face, not by part.
+
+## Highward rules under planted faults (duet, 12 Dec)
+- Problem: 13 of 43 planted faults passed the Highward physics gate: coefficients any value (cell_share 0.99, a 0.95 rotor,
+  900 Wh/kg cells, CD0 0.01), flying things judged at sea level, a battery counted but not weighed, a hull drawn 36 %
+  smaller than the formula volume its lift used. The plaza rim-rail probe sat on a 1.1 m post (a missing rail read 1.09 m);
+  the paper-glider wing grid was offset twice (it saw 3 % of the wing). Fix: hw_rules.py limits, drawn-envelope volume,
+  heavier-of mass for lift, mid-panel rail probes, cross_check.py for pairs. Gate: highward/tests (every fault must go red).

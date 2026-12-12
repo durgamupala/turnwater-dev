@@ -8,10 +8,11 @@
 # Engine cross-check: ENGINES=<checkout of agole veyra-engines-1128 tools/veyra> makes the same numbers come from
 # engines/physics.py (isa, air_density) and engines/structures.py (beam_deflection), and records both.
 import bmesh, math, os, sys, json
-G0 = 9.80665
-def isa_rho(h):
-  """ISA troposphere density at geometric height h (m)"""
-  T = 288.15 - 0.0065 * h; p = 101325.0 * (T / 288.15) ** (G0 / (287.053 * 0.0065)); return p / (287.053 * T)
+_HW = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward')   # __file__ is fit_vehicle.py (exec)
+if _HW not in sys.path: sys.path.insert(0, _HW)
+import hw_rules   # Blender-free rules: real limits on spec coefficients, Highward altitude, weighed battery, ISA, lift
+from hw_rules import G0, isa_rho
+issues += ['physics: ' + i_ for i_ in hw_rules.spec_issues(F, E)]
 eng = {}
 if os.environ.get('ENGINES') and os.path.isdir(os.environ['ENGINES']):
   try:
@@ -23,6 +24,7 @@ if os.environ.get('ENGINES') and os.path.isdir(os.environ['ENGINES']):
 # ---- mass by material: glass (second material slot) by volume, big skins by area, other closed parts by volume
 bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.faces.ensure_lookup_table()
 glass_idx = {i for i, m_ in enumerate(L0.data.materials) if m_ and ('glass' in m_.name.lower() or (m_.node_tree and any(n_.type == 'BSDF_PRINCIPLED' and n_.inputs['Transmission Weight'].default_value > 0.5 for n_ in m_.node_tree.nodes)))}
+env_v = []   # closed envelopes (lift hull, plaza keel): the volume actually drawn, for the lift-mineral rule
 seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
 RHO_GR = F.get('ground_density', 0)   # parts standing on the ground taller than 0.5 m (cast-stone landings, plinths): solid, their own density
 SHELL = F.get('shell_kg_m2', 0.0); RHO_P = F.get('density', 2700); RHO_G = 2500.0
@@ -45,6 +47,7 @@ for f0 in bm.faces:
   if sum(1 for f in comp if f.material_index in glass_idx) > len(comp) / 2:
     kg['glass'] += vol_ * RHO_G if closed else area_ / 2 * F.get('glass_t', 0.012) * RHO_G; parts_n['glass'] += 1; glass_area += area_ / 2
   elif SHELL and area_ > 4.0 and (not closed or vol_ / max(area_, 1e-6) < F.get('skin_ratio', 0.05) or vol_ > F.get('envelope_min_m3', 1e9)):   # envelopes (a lift hull) weigh by skin area too   # thin big skin: weigh by area (panels + frames)
+    if closed and vol_ > F.get('envelope_min_m3', 1e9): env_v.append(vol_)
     kg['skin'] += area_ / (1 if closed and vol_ > F.get('envelope_min_m3', 1e9) else 2) * SHELL; parts_n['skin'] += 1   # a solidified skin counts both faces, a bare envelope one
   elif closed and RHO_GR and min(v.co.z for f in comp for v in f.verts) < lo.z + 0.02 and max(v.co.z for f in comp for v in f.verts) > lo.z + 0.5:
     kg['ground'] += vol_ * RHO_GR; parts_n['ground'] += 1
@@ -55,6 +58,14 @@ extra = sum(x['kg'] for x in F.get('extra_kg', []))
 mass = sum(kg.values()) + extra
 issues[:] = [i for i in issues if not i.startswith('mass ')]
 if abs(mass / F['mass_kg'] - 1) > F['tol']['mass']: issues.append('mass %.1f kg vs spec %.1f kg' % (mass, F['mass_kg']))
+# lift mineral: what is lifted is judged at the heavier of the built and the spec mass (open parts weigh nothing in
+# the measure above, and the fit gate lets mass sit tol away from the spec): uncertainty never counts as lift
+lift_mass = max(mass, F['mass_kg'])
+def drawn_volume(V_reckoned, what, Vd):
+  """lift-mineral: cells fill the envelope actually built; a form that draws it smaller than the formula reckons fails"""
+  if not Vd: issues.append('lift mineral: no %s envelope found to hold the vacuum cells' % what); return 0.0
+  if Vd < 0.95 * V_reckoned: issues.append('lift mineral: %s envelope drawn with %.0f m3, lift reckoned on %.0f m3' % (what, Vd, V_reckoned))
+  return min(Vd, V_reckoned)
 func['mass_by_material_kg'] = {k: round(v, 2) for k, v in kg.items()}; func['mass_by_material_kg']['equipment'] = extra; func['parts'] = parts_n
 print('HW_MASS', json.dumps(func['mass_by_material_kg']), parts_n, 'total %.1f kg' % mass)
 
@@ -73,7 +84,7 @@ if form == 'skytram':
   alt = E.get('lift', {}).get('altitude_m', 2000); rho_a = isa_rho(alt); rho_e = eng['rho'](alt) if eng else None
   pax = F.get('seats', 0) + F.get('standing', 0); pay = F['payload_kg']
   if pay < pax * 80: issues.append('payload %.0f kg is less than %d people at 80 kg' % (pay, pax))
-  gross = mass + pay; hull_m3 = gross * 1.1 / rho_a   # vacuum cells: lift = rho_air * V (shell mass is the hull's own item)
+  gross = mass + pay; gross_lift = lift_mass + pay; hull_m3 = gross_lift * 1.1 / rho_a   # vacuum cells: lift = rho_air * V (shell mass is the hull's own item)
   # floor: the highest up-facing hit at mid-cabin below 1 m
   fl = ray((0, 0.3, F.get('cabin_h', size[2] / 1.5) * 0.6), (0, 0, -1)); zf = fl[0].z if fl else None   # from inside the cabin, not the bbox (a tall hanger put the start above the roof)
   ch = gaps_up((0.0, 0.3, (zf or 0) + 0.05)) if zf is not None else None
@@ -91,7 +102,7 @@ if form == 'skytram':
   lowp = [v for v in L0.data.vertices if v.co.z < 0.01]
   func.update({'how': 'hangs', 'carried_by': 'lift hull (vacuum cells of the lift mineral) through the roof coupling, guided by its rope',
                'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'air_density_engines': round(rho_e, 4) if rho_e else None,
-               'payload_kg': pay, 'people': pax, 'gross_kg': round(gross, 1), 'hull_volume_needed_m3': round(hull_m3, 0),
+               'payload_kg': pay, 'people': pax, 'gross_kg': round(gross, 1), 'gross_lift_kg': round(gross_lift, 1), 'hull_volume_needed_m3': round(hull_m3, 0),
                'hull_sphere_equiv_d_m': round((6 * hull_m3 / math.pi) ** (1 / 3), 1), 'floor_z_m': round(zf, 3) if zf else None,
                'clear_height_m': round(ch, 3) if ch else None, 'doors_clear': door_ok, 'ground_vertices': len(lowp)})
   notes.append('lift hull must displace %.0f m3 at %d m (ISA %.3f kg/m3) with a 10%% margin: a separate item (hw_lift_hull)' % (hull_m3, alt, rho_a))
@@ -134,10 +145,11 @@ elif form == 'lifthull':
   for i in range(N_):
     t = -1 + (i + .5) * 2 / N_; r2 = max(0.0, 1 - t * t) * (1 - 0.12 * max(0.0, -t) ** 2) ** 2; V_ += math.pi * b_ * c_ * r2 * (2 * a_ / N_)
   cell_share = F.get('cell_share', 0.92)   # the rest is frames, walkways, fan ducts inside the envelope
-  lift = rho_a * V_ * cell_share; carried = F.get('carries_kg', 0.0); margin = lift - mass - carried
-  if margin < 0.05 * (mass + carried): issues.append('lift %.0f kg at %d m carries hull %.0f + cabin %.0f kg with %.0f kg spare (< 5%%)' % (lift, alt, mass, carried, margin))
+  V_r = V_; V_ = drawn_volume(V_r, 'hull', max(env_v) if env_v else 0.0)   # the closed envelope as built
+  lift = hw_rules.vacuum_lift_kg(rho_a, V_, cell_share); carried = F.get('carries_kg', 0.0); margin = lift - lift_mass - carried
+  if margin < 0.05 * (lift_mass + carried): issues.append('lift %.0f kg at %d m carries hull %.0f + cabin %.0f kg with %.0f kg spare (< 5%%)' % (lift, alt, lift_mass, carried, margin))
   func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'air_density_engines': round(rho_e, 4) if rho_e else None,
-               'hull_volume_m3': round(V_), 'cell_share': cell_share, 'lift_kg': round(lift), 'hull_kg': round(mass), 'carries_kg': carried, 'spare_kg': round(margin),
+               'hull_volume_m3': round(V_), 'hull_volume_reckoned_m3': round(V_r), 'cell_share': cell_share, 'lift_kg': round(lift), 'hull_kg': round(lift_mass), 'hull_built_kg': round(mass), 'carries_kg': carried, 'spare_kg': round(margin),
                'lift_mineral': 'Veyra lift mineral vacuum cells (real_basis needs_research: no known material holds vacuum at this mass)'})
 elif form == 'skyskiff':
   # ---- ducted-fan hover by momentum theory at Highward's altitude; battery endurance; disk loading
@@ -183,16 +195,31 @@ elif form == 'skyplaza':
   # r(z) = Rk sqrt(z/D): volume pi Rk^2 D / 2 (scaled to the built size).
   alt = F.get('altitude_m', 2000); rho_a = isa_rho(alt); sc_ = size[2] / F['bbox_m'][2]
   Rk = F['deck_r'] * F.get('keel_r_share', 0.96) * sc_; D = F['keel_d'] * sc_; V_ = math.pi * Rk * Rk * D / 2
-  cell_share = F.get('cell_share', 0.92); lift = rho_a * V_ * cell_share; crowd = F.get('crowd_people', 60) * 80.0
-  margin = lift - mass - crowd
-  if margin < 0.05 * (mass + crowd): issues.append('lift %.0f kg carries plaza %.0f + crowd %.0f kg with %.0f kg spare (< 5%%)' % (lift, mass, crowd, margin))
+  # the keel as built: it shares its top with the deck (not a closed shell on its own), so it is measured by slices,
+  # rays from its axis out to the skin (seam ribs sit outside it), 80 slices x 32 bearings, polygon area per slice
+  Vk = 0.0; nz_, na_ = 80, 32
+  for i_ in range(nz_):
+    z_ = D * (i_ + .5) / nz_; r_ = []
+    for k_ in range(na_):
+      h_ = ray((0.0, 0.0, z_), (math.cos(2 * math.pi * k_ / na_), math.sin(2 * math.pi * k_ / na_), 0), 4 * Rk + 1)
+      r_.append(math.hypot(h_[0].x, h_[0].y) if h_ else 0.0)
+    Vk += sum(0.5 * r_[k_] * r_[(k_ + 1) % na_] * math.sin(2 * math.pi / na_) for k_ in range(na_)) * D / nz_
+  V_r = V_; V_ = drawn_volume(V_r, 'keel', Vk)
+  cell_share = F.get('cell_share', 0.92); lift = hw_rules.vacuum_lift_kg(rho_a, V_, cell_share); crowd = F.get('crowd_people', 60) * 80.0
+  margin = lift - lift_mass - crowd
+  if margin < 0.05 * (lift_mass + crowd): issues.append('lift %.0f kg carries plaza %.0f + crowd %.0f kg with %.0f kg spare (< 5%%)' % (lift, lift_mass, crowd, margin))
   zd = (F['keel_d'] + F.get('deck_t', 0.6)) * sc_; Rr = F['deck_r'] * sc_
-  rail = ray((-(Rr - 0.12), 0.0, zd + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zd) if rail else 0
+  # rim rail probed mid-panel on three bearings away from the gate (the old probe sat on a 1.1 m post at 180 deg: a
+  # missing rail between posts still read 1.09 m); the lowest counts
+  NP_ = 24; rr_ = (Rr - 0.12) * math.cos(math.pi / NP_); rail_hs = []
+  for b_ in (math.pi + math.pi / NP_, math.pi / 2 + math.pi / NP_, -math.pi / 2 - math.pi / NP_):
+    h_ = ray((rr_ * math.cos(b_), rr_ * math.sin(b_), zd + 2.0), (0, 0, -1)); rail_hs.append((h_[0].z - zd) if h_ else 0)
+  rail_h = min(rail_hs)
   if rail_h < 1.08: issues.append('rim handrail %.2f m above the deck < 1.10 m' % rail_h)
   g1 = ray((Rr - 0.3, 0.0, zd + 0.9), (0, 1, 0)); g2 = ray((Rr - 0.3, 0.0, zd + 0.9), (0, -1, 0)); gw_ = (g1[0].y - g2[0].y) if (g1 and g2) else 99
   if gw_ < 1.2: issues.append('dock gate clear width %.2f m < 1.2 m' % gw_)
-  func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'keel_volume_m3': round(V_), 'cell_share': cell_share,
-               'lift_kg': round(lift), 'plaza_kg': round(mass), 'crowd_kg': crowd, 'spare_kg': round(margin), 'rim_rail_m': round(rail_h, 3), 'gate_clear_m': round(min(gw_, 99), 2),
+  func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'keel_volume_m3': round(V_), 'keel_volume_reckoned_m3': round(V_r), 'cell_share': cell_share,
+               'lift_kg': round(lift), 'plaza_kg': round(lift_mass), 'plaza_built_kg': round(mass), 'crowd_kg': crowd, 'spare_kg': round(margin), 'rim_rail_m': round(rail_h, 3), 'gate_clear_m': round(min(gw_, 99), 2),
                'lift_mineral': 'Veyra lift mineral vacuum cells (real_basis needs_research)'})
 elif form == 'skydock':
   # ---- dock platform: screen-door clear width, canopy headroom, edge gap to the cabin side, level boarding
@@ -229,7 +256,7 @@ elif form == 'paperglider':
   for i in range(N):
     for j in range(N):
       p = (x0_ + (x1_ - x0_) * (i + .5) / N, y0_ + (y1_ - y0_) * (j + .5) / N, size[2] + 1.0)
-      if ray(p, (0, 0, -1)): hits.append(p[0])
+      if ray((p[0] - CX, p[1] - CY, p[2]), (0, 0, -1)): hits.append(p[0])   # ray() takes centred x/y and this grid is corner-based (was offset twice: 3 % of the wing seen)
   A = len(hits) * (x1_ - x0_) * (y1_ - y0_) / N ** 2; xac = sum(hits) / max(1, len(hits))
   # balance: the visible surfaces by area, plus the paper hidden in the folds (sheet area minus what shows), which a
   # dart stacks in its front 40 %
