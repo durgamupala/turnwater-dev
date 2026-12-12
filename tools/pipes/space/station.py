@@ -102,7 +102,7 @@ def spec(D):
   mats = {'hull_white': ['metal_plate', [0.58, 0.58, 0.56], 0.4, 0.0, 2700], 'steel': ['metal_plate', [0.4, 0.39, 0.37], 0.3, 1.0, 7850],
           'rail_yellow': ['metal_plate', [0.55, 0.42, 0.08], 0.3, 0.0, 2700], 'window_glass': ['metal_plate', [0.03, 0.035, 0.04], 0.1, 0.0, 2500],
           'fabric': ['brown_leather', [0.30, 0.30, 0.32], 0.4, 0.0, 300], 'panel': ['metal_plate', [0.1, 0.1, 0.1], 0.4, 0.0, 2000],
-          'truss': ['metal_plate', [0.45, 0.45, 0.44], 0.5, 1.0, 2700], 'solar_cells': ['metal_plate', [0.08, 0.10, 0.18], 0.5, 0.0, 2300],
+          'truss': ['metal_plate', [0.45, 0.45, 0.44], 0.5, 1.0, 140],   # open lattice: ~5 % of the box is metal 'solar_cells': ['metal_plate', [0.08, 0.10, 0.18], 0.5, 0.0, 2300],
           'radiator_white': ['metal_plate', [0.50, 0.50, 0.49], 0.3, 0.0, 2700]}
   theory = {'principle': 'Nothing holds the station up: it falls round Veyra all the time, moving sideways fast enough that the ground curves away beneath it as quickly as it falls. Sunlight on cell blankets makes its power, and every watt ends as heat that only glowing panels can throw away into the dark.',
             'how': '%d modules of air at the pressure of Veyra\'s ground join at a node through docking rings and hatches. The wings turn on their joints to face the sun each orbit; the radiators stay edge-on to it.' % n_mod,

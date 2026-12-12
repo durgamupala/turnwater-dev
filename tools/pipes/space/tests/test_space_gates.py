@@ -383,6 +383,14 @@ class CrossingCarFaults(unittest.TestCase):
         if p['material'] == 'gfrp': p['material'] = 'alloy'; p['mass_kg'] *= 2700 / 1850   # solid aluminium saddles and posts
       S['fit']['crossing']['design']['push_N'] = 2000
     self.assertFalse(self._g(e)['eddy'])
+  def test_solid_block_mass(self):
+    """run(): a part massed as a solid block (the p52 lander) pushes built mass past 2x the design"""
+    import tempfile; sys.path.insert(0, SPACE); import craft_gates as CG
+    A = json.load(open(os.path.join(SPACE, 'tests', 'data', 'eraB_crossing_car.assembly.json'))); sp = os.path.join(SPACE, 'specs', 'eraB_crossing_car.json')
+    self.assertEqual(CG.run(sp, os.path.join(SPACE, 'tests', 'data', 'eraB_crossing_car.assembly.json'))['gates']['mass']['verdict'], 'PASS')
+    A['mass_kg'] *= 13
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f: json.dump(A, f)
+    self.assertEqual(CG.run(sp, f.name)['gates']['mass']['verdict'], 'FAIL'); os.remove(f.name)
   def test_traction(self):
     def e(S, A): S['fit']['crossing']['design']['push_N'] = 20000
     self.assertFalse(self._g(e)['traction'])
