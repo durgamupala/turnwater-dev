@@ -12,7 +12,7 @@
    "caucasian": 0,
    "muscle": 0.6,
    "weight": 0.45,
-   "query": "man walking in park | man standing in street photograph | hiker man outdoors",
+   "query": "man walking in park | man standing in street photograph | hiker man outdoors | oi:Man | oi:Person",
    "under_rgb": "70,52,38",
    "hair": {
     "style": "loose",
@@ -20,7 +20,7 @@
     "beard": 0.012,
     "rgb": "0.065,0.047,0.033",
     "grey": 0,
-    "hair_query": "bearded man portrait outdoors | man with beard and long hair portrait"
+    "hair_query": "bearded man portrait outdoors | man with beard and long hair portrait | oi:Human face | oi:Human hair"
    },
    "scan_alt": [
     "HSR0042-Body-043"
@@ -37,14 +37,14 @@
    "caucasian": 0,
    "muscle": 0.5,
    "weight": 0.45,
-   "query": "woman walking in park | woman standing in street photograph | woman hiking outdoors",
+   "query": "woman walking in park | woman standing in street photograph | woman hiking outdoors | oi:Woman | oi:Person",
    "under_rgb": "74,58,44",
    "hair": {
     "style": "braid",
     "length": 0.42,
     "rgb": "0.06,0.043,0.03",
     "grey": 0,
-    "hair_query": "woman with braided hair portrait outdoors | woman braid hairstyle portrait"
+    "hair_query": "woman with braided hair portrait outdoors | woman braid hairstyle portrait | oi:Human face | oi:Human hair"
    },
    "scan_alt": [
     "HSR0102-Body-034"
@@ -61,14 +61,14 @@
    "caucasian": 0.6,
    "muscle": 0.4,
    "weight": 0.55,
-   "query": "elderly man walking in park | old man standing in street photograph | senior man outdoors",
+   "query": "elderly man walking in park | old man standing in street photograph | senior man outdoors | oi:Man | oi:Person",
    "under_rgb": "66,54,42",
    "hair": {
     "style": "crop",
     "rgb": "0.55,0.53,0.5",
     "grey": 0.7,
     "length": 0.035,
-    "hair_query": "elderly man grey hair portrait outdoors | old man portrait photograph outdoors"
+    "hair_query": "elderly man grey hair portrait outdoors | old man portrait photograph outdoors | oi:Human face | oi:Human hair"
    },
    "scan_alt": [
     "HSR0023-Body-017",

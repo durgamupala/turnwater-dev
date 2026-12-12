@@ -5,7 +5,7 @@
 # baked, own-skin fill + plain underclothes (base layer), re-rigged. Every one gets the same field shot, photo bar,
 # paste gate; verdicts in RESULTS/compare.json + one sheet per character (C | B | D).
 set -e; trap 'echo "RUN_FAIL line $LINENO rc=$?"' ERR; W=/workspace; H=$(cd "$(dirname "$0")" && pwd); R=$1; shift; S=${SRC:-$(cd $H/../../.. && pwd)}
-export REF_SOURCE=${REF_SOURCE:-openverse}   # 12 Dec: Commons 429s pods for hours; Openverse photographs (titles still go through photo_not)
+export REF_SOURCE=${REF_SOURCE:-openimages}   # 12 Dec: Commons + Openverse blocked from pods; Open Images V7 crops via oi: classes in the queries (titles still go through photo_not)
 ONLY=""; TEX=2048
 while [ $# -gt 0 ]; do case $1 in --only) ONLY=$2; shift 2;; --tex) TEX=$2; shift 2;; *) shift;; esac; done
 BL=${BLENDER:-$W/blender/blender}; PP=$(dirname $H)/people; Q=$(dirname $H)/qa
@@ -114,7 +114,7 @@ python3 $Q/photo_ref.py $R/photo_items_head.json $R/photo_head || true
 # visual defects (VLM checklist: hands, faces, helmet hair, floating bits...) on the head shots and field shots
 while read id scan g age h af as ca mu we ur; do d=$R/$id
   fs=$(ls $d/head_B.png $d/head_D.png $d/field_B.png $d/field_D.png 2>/dev/null || true)
-  [ -n "$fs" ] && { python3 $Q/defects.py $d/defects.json person "$(python3 -c "import json;print([c for c in json.load(open('$H/hybrid/cast.json'))['cast'] if c['id']=='$id'][0]['hair']['hair_query'])")" $fs 2>&1 | grep -E '^DEFECT|Error' | cut -c1-250 || true; }
+  [ -n "$fs" ] && { python3 $Q/defects.py $d/defects.json person "$(python3 -c "import json;print([c for c in json.load(open('$H/hybrid/cast.json'))['cast'] if c['id']=='$id'][0]['hair']['hair_query'].split('|')[0].strip())")" $fs 2>&1 | grep -E '^DEFECT|Error' | cut -c1-250 || true; }
 done < $R/cast.txt
 python3 - $H/hybrid/cast.json $R "$ONLY" > $R/photo_items.json <<'PY'
 import json, sys, os
