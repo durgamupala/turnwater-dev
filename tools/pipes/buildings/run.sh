@@ -78,4 +78,7 @@ for s in $(seq 1 $N); do for k in hut long tent; do [ -f $R/${k}_$s.glb ] || con
   ok=$(python3 -c "import json;print(int(all(x.get('ok',True) for x in json.load(open('$R/${k}_$s.audit.json')))))" 2>/dev/null || echo 0)
   grep -q '"verdict": "PASS"' $R/${k}_$s.usable.json 2>/dev/null && [ "$ok" = 1 ] && cp $R/${k}_$s.glb $R/final/ || true
 done; done
+# game copies keep the door + use nodes (pack.py checks every node with extras survives; props lod.py joined them, 12 Dec)
+[ -x /workspace/gt/node_modules/.bin/gltf-transform ] && export GT="${GT:-/workspace/node/bin/node /workspace/gt/node_modules/.bin/gltf-transform}"
+mkdir -p $R/final/pack; for g in $R/final/*.glb; do [ -f "$g" ] && python3 $P/pack.py $g $R/final/pack/$(basename $g) | cut -c1-240 || true; done
 echo BUILDINGS_DONE

@@ -6,6 +6,7 @@
 # Scan materials: Poly Haven CC0, mapped in world metres by each scan's real dimensions (info API), so a brick is a brick.
 # Coordinates: origin at the footprint centre, front (main door) faces -Y; root tw front_az = -90 deg.
 import bpy, bmesh, sys, os, math, json, random, urllib.request
+import numpy as np
 from mathutils import Vector, Matrix
 A = sys.argv[sys.argv.index('--') + 1:]; SPEC, BID, OUT, TEX = A[0], A[1], A[2], A[3]; SEED = int(A[4]) if len(A) > 4 else 1
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import plan as PL
@@ -39,15 +40,16 @@ def scan(asset, tint=None, name=None, rough_min=0.45):
       if k != 'Diffuse': t.image.colorspace_settings.name = 'Non-Color'
       if k == 'nor_gl':
         nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(t.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
-      elif k == 'Rough':
-        mx = nt.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; mx.inputs[1].default_value = rough_min
-        nt.links.new(t.outputs['Color'], mx.inputs[0]); nt.links.new(mx.outputs[0], bs.inputs['Roughness'])
+      elif k == 'Rough':   # floor baked INTO the image: a MAXIMUM node is lost in glTF export (slate floor shipped at 0.13 = wet sheen, glb_audit 12 Dec)
+        src = t.image; w, h = src.size; px = np.empty(w * h * 4, np.float32); src.pixels.foreach_get(px); px = px.reshape(-1, 4)
+        if px[:, :3].min() < rough_min:
+          px[:, :3] = np.maximum(px[:, :3], rough_min); im = bpy.data.images.new('%s_rmin%.2f' % (src.name, rough_min), w, h, alpha=True, float_buffer=False)
+          im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(px.ravel()); im.file_format = 'PNG'; im.pack(); t.image = im
+        nt.links.new(t.outputs['Color'], bs.inputs['Roughness'])
       else:
-        out = t.outputs['Color']
-        if tint:
-          mu = nt.nodes.new('ShaderNodeMix'); mu.data_type = 'RGBA'; mu.blend_type = 'MULTIPLY'; mu.inputs['Factor'].default_value = 1.0
-          nt.links.new(out, mu.inputs['A']); mu.inputs['B'].default_value = (*tint, 1); out = mu.outputs['Result']
-        nt.links.new(out, bs.inputs['Base Color'])
+        nt.links.new(t.outputs['Color'], bs.inputs['Base Color'])
+    if tint:   # baked into a copy of the colour image: a MULTIPLY node is dropped by the glTF exporter (house tints never shipped before 12 Dec)
+      import tintbake; tintbake.bake(m, tint)
   except Exception as e:
     print('SCAN_FAIL', asset, repr(e)[:120]); tile = 1.0; bs.inputs['Base Color'].default_value = (0.5, 0.48, 0.45, 1)
   m['tile'] = tile; m['src'] = asset; MATS[key] = m; return m
@@ -66,7 +68,7 @@ M = {'ext': tsc('ext', K['ext']), 'ext_in': flat('wall_paint_matte', tuple(WP), 
      'floor_core': scan(K.get('floor_core', K['floor'])),
      'ceiling': flat('ceiling_paint_matte', tuple(K['ceiling_paint']), rough=0.85, spec=0.3) if K.get('ceiling_paint') else tsc('ceiling', K['ceiling']),
      'roof': tsc('roof', K['roof']), 'joinery': flat('joinery_painted', tuple(paint), rough=0.35, spec=0.5) if paint else scan(K['joinery']),   # painted frames are smooth paint (a tinted wood scan read brown in bld3)
-     'door': scan(K['door_panel'], name='door_panel'), 'slab_edge': scan(K['ext']),
+     'door': scan(K['door_panel'], name='door_panel_' + K['door_panel']), 'slab_edge': scan(K['ext']),
      'glass': flat('window_glass', (0.9, 0.93, 0.92), rough=0.02, transmission=1.0, spec=0.5),
      'metal': flat('fittings_metal', (0.55, 0.53, 0.5), rough=0.35, metal=1.0), 'switch': flat('switch_plate', (0.86, 0.85, 0.82), rough=0.4),
      'lamp': flat('lamp_shade_linen', (0.85, 0.8, 0.7), rough=0.8)}
@@ -682,7 +684,7 @@ if K.get('roof_kind') != 'flat' and K.get('gutters', sp.get('era') in ('IV', 'V'
       box('roof_gutters', min(p_[0], q_[0]) - 0.035, min(p_[1], q_[1]) - 0.035, ze - 0.4, max(p_[0], q_[0]) + 0.035, max(p_[1], q_[1]) + 0.035, ze - 0.1, gm)   # offset a hair slimmer than the pipe: no coincident sides
 # ---------------- stone lintels over openings on brick fronts (era IV kits ask for them)
 if K.get('lintel'):
-  lm = scan(K['lintel'], name='lintel_stone')
+  lm = scan(K['lintel'], name='lintel_' + K['lintel'])
   for op in P['opens']:
     o, c = op['orient'], op['c']; ext = any(abs(c - v) < 1e-6 for v in ((TE / 2, D - TE / 2) if o == 'x' else (TE / 2, W - TE / 2)))
     if not ext: continue

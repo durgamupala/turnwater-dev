@@ -37,10 +37,9 @@ removed, the door swung 200 degrees. The checks must fail on every one, so a gre
 
 ## Known gaps (12 Dec)
 
-- `qa/usable.py` uses a 0.5 m wide walker on a 0.1 m grid and only sweeps the door against meshes named wall/roof.
-  It passed a 0.6 m gap cut in the roundhouse and tent walls, and it missed the door leaf running 10 mm into its post.
-  `walk_check.py` catches both. The tests still run `usable.py` so the two agree on real buildings.
-- The packed game copies in `public/models/gen` (longhouse, hide_tent) have no door node: packing merges each LOD into
-  one mesh, so in the game the door cannot open. The test reports this as a skip until the door survives packing.
+- Fixed 12 Dec (buildings thread): `qa/usable.py` now walks enclosure with a 0.2 m wide walker (env ENC_RAD, default
+  0.1 m radius; the 0.35 m and 0.6 m gaps fail) and sweeps the door against every solid, not only wall/roof.
+- Fixed 12 Dec: `public/models/gen` longhouse and hide_tent are now the buildings pipeline's own builds packed with
+  `buildings/pack.py` (no mesh joining; it fails if any door/use node or its extras is lost), so the door test runs.
 - The rock shelter camp (catalog era I) has no builder yet. `Coverage` fails when a new era I builder appears without
   being added to `TYPES` in `test_walkthrough.py`.
