@@ -786,3 +786,138 @@ def r_honeycomb():
   c_use(comb, 'cut', (0, 0, zt + 0.04), tool='flint blade'); c_use(comb, 'eat', (0, -0.08, zt + 0.04))
   use_point('eat', (0, -0.1, zt + 0.04), 'eat', target=comb.name); use_point('carry', (0, 0, zt + 0.05), 'carry', target=comb.name, grip='two_hands', on='leaves')
   META.update(era='I', type='honeycomb', mass_kg=0.8, front=[0, -1], area_m=[0.36, 0.3])
+
+# ---------------------------------------------------------------- knapping kit (small_props I 'flint cores, flakes')
+def m_flint():
+  def mk():
+    n = 512; g = _cg(121); f = _fbm(n, g); y = np.mgrid[0:n, 0:n][0] / n
+    band = np.sin(2 * math.pi * (y * 7 + 0.8 * _wn(n, 3, g))) * 0.5 + 0.5   # faint banding through the nodule
+    col = np.array((0.062, 0.055, 0.048))[None, None] * (1 + 0.35 * f[..., None] + 0.3 * band[..., None]) + np.clip(_wn(n, 12, g) - 1.2, 0, 1)[..., None] * np.array((0.06, 0.05, 0.035))
+    ripple = np.sin(2 * math.pi * (np.hypot(np.mgrid[0:n, 0:n][1] / n - 0.1, y - 0.5) * 40 + 0.5 * _wn(n, 5, g)))   # conchoidal ripples
+    return cp_mat('flint glossy fracture', col.astype(np.float32), np.full((n, n), 0.32, np.float32), h=ripple * 0.1 + f * 0.1, bump=0.8, spec=0.4, tile=0.08)
+  return mat_once('cp_flint', mk)
+def m_cortex():
+  def mk():
+    n = 256; g = _cg(122); f = _fbm(n, g); pit = np.clip(_wn(n, 50, g) - 1.0, 0, 1)
+    col = np.array((0.36, 0.32, 0.25))[None, None] * (1 + 0.2 * f[..., None]) * (1 - 0.4 * pit[..., None])
+    return cp_mat('chalk cortex', col.astype(np.float32), np.full((n, n), 0.9, np.float32), h=f - pit, bump=2.0, spec=0.25, tile=0.06)
+  return mat_once('cp_cortex', mk)
+def knap_bm(base_bm, cuts, seed):
+  """take facets off a nodule: each cut is (point, normal); new faces are flint (1), what is left of the skin cortex (0)"""
+  g = random.Random(seed); bm = base_bm
+  for f in bm.faces: f.material_index = 0
+  for p, nrm in cuts:
+    geom = list(bm.verts) + list(bm.edges) + list(bm.faces)
+    r = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=Vector(p), plane_no=Vector(nrm).normalized(), clear_outer=True)
+    edges = [e for e in bm.edges if e.is_boundary]
+    if edges:
+      res = bmesh.ops.holes_fill(bm, edges=edges, sides=0)
+      for f in res['faces']:
+        f.material_index = 1
+        # a shallow scoop: flake scars are concave
+        c = f.calc_center_median()
+        for v in f.verts: pass
+  bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4 and f.material_index == 1])
+  bm.normal_update(); return bm
+def flake_bm(L, W, T, seed, blade=False):
+  """a struck flake lying ventral face down: flat underside with the bulb near the platform (+x), ridged back,
+  feather-thin edges. All flint."""
+  g = random.Random(seed); bm = bmesh.new(); uv = bm.loops.layers.uv.new(); NA, NR = 20, 6; rings = []
+  ridge = g.uniform(-0.2, 0.2)
+  cv = sorted(g.sample(range(NA), 5)); corners = [1.0] * NA
+  for i in range(NA):   # straight edges between a few corners: struck flakes are polygons, not pebbles
+    a0 = max([c for c in cv if c <= i], default=cv[-1] - NA); a1 = min([c for c in cv if c > i], default=cv[0] + NA); t_ = (i - a0) / max(1, a1 - a0)
+    corners[i] = 1.0 - 0.22 * math.sin(math.pi * t_)
+  for k in range(1, NR + 1):
+    rr = k / NR; ring = []
+    for i in range(NA):
+      a = 2 * math.pi * i / NA; ex = (1 + 0.12 * math.sin(3 * a + seed) + 0.06 * math.sin(7 * a + seed * 2)) * corners[i]; x = L / 2 * rr * math.cos(a) * ex; y = W / 2 * rr * math.sin(a) * ex
+      if blade: y *= 1 - 0.3 * (x / L + 0.5) ** 2
+      top = T * (1 - rr ** 1.4) * (1 - 0.8 * min(1, abs(y / (W / 2) - ridge))) * (0.6 + 0.4 * (x / L + 0.5)) + 0.0004
+      bot = 0.0012 * math.exp(-((x - L * 0.38) ** 2 + y ** 2) / (0.006 ** 2)) * (1 - rr)   # bulb of percussion
+      ring.append((bm.verts.new((x, y, top + bot)), bm.verts.new((x, y, bot if rr < 1 else 0.0004))))
+    rings.append(ring)
+    if k == NR:
+      for i in range(NA): ring[i][0].co.z = ring[i][1].co.z = 0.0003
+  ct, cb = bm.verts.new((0, 0, T + 0.0004)), bm.verts.new((0, 0, 0.0))
+  for i in range(NA):
+    j = (i + 1) % NA; bm.faces.new((ct, rings[0][i][0], rings[0][j][0])); bm.faces.new((cb, rings[0][j][1], rings[0][i][1]))
+  for k in range(NR - 1):
+    for i in range(NA):
+      j = (i + 1) % NA
+      bm.faces.new((rings[k][i][0], rings[k + 1][i][0], rings[k + 1][j][0], rings[k][j][0])); bm.faces.new((rings[k][i][1], rings[k][j][1], rings[k + 1][j][1], rings[k + 1][i][1]))
+  bmesh.ops.remove_doubles(bm, verts=[v for r in rings[-1:] for p in r for v in p], dist=0.0002)
+  for f in bm.faces:
+    for l in f.loops: l[uv].uv = (l.vert.co.x / 0.08 + 0.5, l.vert.co.y / 0.08 + 0.5)
+  bm.normal_update(); return bm
+def m_hide_pad(): return mat_once('cp_hidepad', lambda: cp_scan('smoked hide pad', 'brown_leather', rough_min=0.65, sat=0.6, target=(0.36, 0.27, 0.19)))
+def hide_pad_bm(W, D, T, seed):
+  g = random.Random(seed); out = []
+  for k in range(48):
+    a = 2 * math.pi * k / 48; r = 1 + 0.06 * math.sin(3 * a + seed) + 0.04 * math.sin(7 * a) + 0.03 * g.uniform(-1, 1)
+    c, s = math.cos(a), math.sin(a); e = max(abs(c), abs(s)); out.append((W / 2 * c / e ** 0.6 * r * 0.9, D / 2 * s / e ** 0.6 * r * 0.9))
+  bm = bmesh.new(); uv = bm.loops.layers.uv.new(); bot = [bm.verts.new((x, y, 0)) for x, y in out]; top = [bm.verts.new((x, y, T)) for x, y in out]
+  for f in (bm.faces.new(bot[::-1]), bm.faces.new(top)):
+    for l in f.loops: l[uv].uv = (l.vert.co.x / 0.5, l.vert.co.y / 0.5)
+  for i in range(len(out)):
+    f = bm.faces.new((bot[i], bot[(i + 1) % len(out)], top[(i + 1) % len(out)], top[i]))
+    for l in f.loops: l[uv].uv = (l.vert.co.x / 0.5 + l.vert.co.y / 0.5, l.vert.co.z / 0.5)
+  bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); bm.normal_update(); return bm
+
+@recipe
+def r_knapping_kit():
+  # A knapper's working kit (catalog small_props I 'flint cores, flakes'): a smoked hide pad that saves the thigh,
+  # a flint nodule worked down to a core (chalky cortex on one side, flake scars over the rest), a quartzite
+  # hammerstone pitted at its striking end, an antler billet for the finer strokes, a scatter of struck flakes
+  # and two finished blades laid apart, ready for hafting.
+  T = 0.004; pad = mesh_obj(ID + '_pad', hide_pad_bm(0.52, 0.42, T, 1200), m_hide_pad(), uv=False); finish_static([pad])
+  fl, cx = m_flint(), m_cortex()
+  core = content('flint_core', 'flint core', 'tool', ['hold', 'knap', 'carry'], ROOT, (-0.07, 0.05, 0))
+  bm = cp_rock(0.065, 0.05, 0.045, 1210, lump=0.3, sub=3, flat=0.2)
+  cuts = []
+  for k in range(18):
+    a = 2 * math.pi * k / 18 + rnd.uniform(-0.12, 0.12); tilt = rnd.uniform(-0.2, 0.7)
+    nrm = Vector((math.cos(a) * math.cos(tilt), math.sin(a) * math.cos(tilt) * 1.2, math.sin(tilt) + 0.2)).normalized()
+    if nrm.x < -0.5 and nrm.z > 0: continue   # keep the cortex on the back
+    cuts.append((nrm * rnd.uniform(0.034, 0.043) + Vector((0, 0, 0.045)), nrm))
+  cuts.append((Vector((0, 0, 0.078)), Vector((0.25, 0.1, 1))))   # the striking platform
+  bm = knap_bm(bm, cuts, 1211); place_bm(bm, (0, 0, T - zmin_bm(bm) + 0.0003), rz=0.6)
+  co_ = mesh_multi(core.name + '_core', bm, [cx, fl], parent=core)
+  for p_ in co_.data.polygons: p_.use_smooth = p_.material_index == 0   # flake scars are flat and meet in sharp ridges
+  c_use(core, 'knap', (0, 0, 0.09), tool='hammerstone or antler billet'); c_use(core, 'hold', (0, 0, 0.05), grip='one_hand')
+  hs = content('hammerstone', 'quartzite hammerstone', 'tool', ['hold', 'strike', 'carry'], ROOT, (0.14, 0.1, 0))
+  bm = cp_rock(0.042, 0.034, 0.03, 1220, lump=0.08, flat=0.3); place_bm(bm, (0, 0, T - zmin_bm(bm) + 0.0003), rz=-0.4)
+  mesh_multi(hs.name + '_stone', bm, [m_stone('warm')], parent=hs); c_use(hs, 'hold', (0, 0, 0.05), grip='one_hand'); c_use(hs, 'strike', (0.04, 0, 0.03))
+  ab = content('antler_billet', 'antler billet', 'tool', ['hold', 'press', 'strike'], ROOT, (0.13, -0.08, 0))
+  pts = [Vector((-0.09 + 0.18 * k / 10, 0.012 * math.sin(math.pi * k / 10), 0)) for k in range(11)]
+  bm = bm_tube(pts, 0.014, seg=14)
+  for v in bm.verts:   # tapering toward the tine tip, burr knobbled at the butt
+    u = (v.co.x + 0.09) / 0.18; v.co.y = pts[0].y + (v.co.y - 0.012 * math.sin(math.pi * u)) * (1.15 - 0.55 * u) + 0.012 * math.sin(math.pi * u); v.co.z *= (1.15 - 0.55 * u); v.co += Vector((0, 0, 0)) + 0.0015 * noise.noise(v.co * 200) * Vector((0, 1, 1))
+  place_bm(bm, (0, 0, T - zmin_bm(bm) + 0.0003), rz=0.35)
+  def antler_m():
+    n = 256; g = _cg(125); x = np.mgrid[0:n, 0:n][1] / n; groove = np.abs(np.sin(2 * math.pi * (x * 14 + 0.6 * _wn(n, 3, g)))) ** 0.4; pearl = np.clip(_wn(n, 40, g) - 0.8, 0, 1)
+    col = np.array((0.23, 0.17, 0.11))[None, None] * (0.7 + 0.3 * groove[..., None]) * (1 + 0.3 * _fbm(n, g)[..., None]) + pearl[..., None] * np.array((0.08, 0.07, 0.05))
+    return cp_mat('antler bone', col.astype(np.float32), np.full((n, n), 0.6, np.float32), h=groove + pearl, bump=2.5, spec=0.3, tile=0.06)
+  uvl = bm.loops.layers.uv.verify()
+  for f in bm.faces:
+    for l in f.loops: l[uvl].uv = (math.atan2(l.vert.co.z, l.vert.co.y) * 0.014 / 0.06, l.vert.co.x / 0.06)
+  mesh_multi(ab.name + '_antler', bm, [mat_once('cp_antler', antler_m)], parent=ab, uv=False); c_use(ab, 'hold', (0, 0, 0.03), grip='one_hand')
+  fk = content('flakes', 'struck flint flakes', 'tool', ['hold', 'cut', 'scrape'], ROOT, (0, 0, 0))
+  bm = bmesh.new(); spots = []
+  for k in range(9):
+    for _ in range(40):
+      a = rnd.uniform(0, 6.28); rr = rnd.uniform(0.06, 0.19); x, y = -0.07 + rr * math.cos(a), 0.03 + rr * 0.8 * math.sin(a)
+      if abs(x) < 0.23 and abs(y) < 0.17 and all(math.hypot(x - px, y - py) > 0.045 for px, py in spots) and math.hypot(x - 0.14, y - 0.1) > 0.07 and math.hypot(x - 0.13, y + 0.08) > 0.11: break
+    spots.append((x, y)); f_ = flake_bm(rnd.uniform(0.028, 0.05), rnd.uniform(0.022, 0.035), rnd.uniform(0.004, 0.007), 1230 + k)
+    place_bm(f_, (x, y, T + 0.0003), rz=rnd.uniform(0, 6.28)); bm_merge(bm, f_)
+  o_ = mesh_obj(fk.name + '_flakes', bm, fl, parent=fk, uv=False)
+  for p_ in o_.data.polygons: p_.use_smooth = False
+  bl = content('blades', 'flint blades', 'tool', ['hold', 'cut', 'scrape', 'haft'], ROOT, (0, 0, 0))
+  bm = bmesh.new()
+  for k, (x, y, rz) in enumerate(((-0.17, -0.12, 0.15), (-0.1, -0.135, 0.05))):
+    f_ = flake_bm(0.085, 0.022, 0.0055, 1250 + k, blade=True); place_bm(f_, (x, y, T + 0.0003), rz=rz); bm_merge(bm, f_)
+  o_ = mesh_obj(bl.name + '_blades', bm, fl, parent=bl, uv=False)
+  for p_ in o_.data.polygons: p_.use_smooth = False; c_use(bl, 'hold', (-0.13, -0.13, 0.02), grip='fingers')
+  use_point('knap', (-0.07, 0.05, 0.1), 'knap', target=core.name, sit='cross-legged, pad on the thigh')
+  use_point('hold', (0.14, 0.1, 0.06), 'hold', target=hs.name)
+  META.update(era='I', type='knapping_kit', mass_kg=2.2, front=[0, -1], area_m=[0.52, 0.42])

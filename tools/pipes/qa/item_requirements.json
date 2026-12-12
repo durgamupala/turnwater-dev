@@ -1462,6 +1462,26 @@
      "honey"
     ]
    }
+  },
+  "knapping_kit": {
+   "uses": [
+    "knap",
+    "hold"
+   ],
+   "contents_any": {
+    "tool": [
+     "core",
+     "hammerstone",
+     "flake",
+     "blade"
+    ]
+   }
+  },
+  "tally_stick": {
+   "uses": [
+    "count",
+    "hold"
+   ]
   }
  },
  "brands": [

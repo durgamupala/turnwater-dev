@@ -1376,6 +1376,32 @@
     "carry"
    ],
    "world_kind": "item"
+  },
+  {
+   "id": "knapping_kit",
+   "recipe": "knapping_kit",
+   "name": "flint knapping kit on a hide pad",
+   "era": "I",
+   "photo_query": "flint knapping core and flakes | flintknapping hammerstone antler billet | flint flakes on leather",
+   "not": [
+    "a museum case",
+    "a polished gemstone",
+    "a modern knife"
+   ],
+   "not_title": [
+    "DPLA",
+    "museum",
+    "arrowhead jewelry"
+   ],
+   "density": 2500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "knap",
+    "hold",
+    "cut"
+   ],
+   "world_kind": "item"
   }
  ]
 }
