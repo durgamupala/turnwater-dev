@@ -400,7 +400,8 @@ for op in P['opens']:
       for k_, (zz, plane_off) in enumerate(((zs + fw, 0.025), (zs + fw + hh, -0.025))):
         p_ = c + off + out * plane_off
         nd = leaf('sash_f%d_%d_%d' % (f, len(DOORS), k_), o, c, p_, l + fw, 1, iw, zz + 0.003, hh - 0.006, 0.045, M['joinery'], (0, 0),
-                  dict({'use': 'open' if k_ == 0 else 'fixed', 'what': 'sash window', 'room': room}, **({'slide_axis': [0, 0, 1], 'travel_m': round(hh * 0.9, 3)} if k_ == 0 else {}))   # only the lower sash slides,
+                  dict({'use': 'open' if k_ == 0 else 'fixed', 'what': 'sash window', 'room': room}, **({'slide_axis': [0, 0, 1], 'travel_m': round(hh * 0.9, 3)} if k_ == 0 else {})),  # only the lower sash slides
+                 
                   panes=(panes[0], max(1, panes[1] // 2)), glass=True, knob=False)
       continue
     # casement: one leaf up to 1.0 m, else two meeting in the middle; open outward
