@@ -8,6 +8,7 @@
 # env: TEXRES (default 2k), BLD_BP (backplate HDRI for outside shots), IN_ROOMS (interiors per building, default 2)
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; IDS=${2:-"e2_stone_cottage e3_timber_shophouse e4_brick_terrace e5_family_house e6_apartment_block"}; N=${3:-1}
 B=${BLENDER:-$W/blender/blender}; mkdir -p $R/final $R/shots $R/verdict; export B BLENDER_CMD=$B
+[ -x "$B" ] || { echo "NO_BLENDER $B (pod setup not finished?) - nothing built"; exit 3; }   # bld15 on p42 ran before setup installed Blender and reported rc=0 (12 Dec)
 export TEXRES=${TEXRES:-2k}
 for id in $IDS; do for s in $(seq 1 $N); do
   g=$R/${id}_$s.glb

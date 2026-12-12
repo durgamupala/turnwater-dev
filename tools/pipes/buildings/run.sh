@@ -4,6 +4,7 @@
 #   bash run.sh RESULTS_DIR [N_SEEDS]
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; N=${2:-3}
 B=$W/blender/blender; mkdir -p $R/final $R/shots; export B BLENDER_CMD=$B
+[ -x "$B" ] || { echo "NO_BLENDER $B - nothing built"; exit 3; }
 for s in $(seq 1 $N); do
   $B -b -P $P/hut.py -- $R/hut_$s.glb $R/tex $s 6.$((s+3)) > $R/hut_$s.log 2>&1 || { echo "HUT FAIL $s"; continue; }
   python3 $Q/low_spec.py $R/hut_$s.glb
