@@ -226,6 +226,29 @@ def bridge(g, iters):
     for v, x in zip(bm.verts, new): v.co = x
   bm.to_mesh(g.data); bm.free(); g.data.update()
 
+def smooth_out(g, n, ease):
+  """CLOTH BRIDGES SMALL BUMPS (12 Dec field shot: the tee showed the body's nipples and every small skin dip,
+  an offset surface reads as a sculpt). n Laplacian passes over the torso cloth (sleeves, hems kept); a point may sink
+  at most ease - 3 mm along its normal, so it stays >= ~3 mm off the skin it was pushed out from."""
+  if n <= 0: return
+  bm = bmesh.new(); bm.from_mesh(g.data); bm.normal_update(); bm.verts.ensure_lookup_table()
+  P0 = np.array([v.co[:] for v in bm.verts]); N = np.array([v.normal[:] for v in bm.verts])
+  armw = np.zeros(len(P0)); dl = bm.verts.layers.deform.active
+  if dl:
+    ai = {vg.index for vg in g.vertex_groups if vg.name.startswith(('upperarm', 'lowerarm', 'hand'))}
+    for v in bm.verts: armw[v.index] = sum(w for k, w in v[dl].items() if k in ai)
+  w = np.clip(1 - armw / 0.3, 0, 1) * np.array([0.0 if v.is_boundary else 1.0 for v in bm.verts])
+  adj = [[e.other_vert(v).index for e in v.link_edges] for v in bm.verts]
+  P = P0.copy(); lim = np.maximum(0.0, np.broadcast_to(np.asarray(ease, float), (len(P0),)) - 0.003) if np.size(ease) in (1, len(P0)) else max(0.0, float(np.min(ease)) - 0.003)
+  for _ in range(n):
+    M_ = np.array([P[a].mean(0) if a else P[i] for i, a in enumerate(adj)])
+    P = P + 0.5 * w[:, None] * (M_ - P)
+    d = ((P - P0) * N).sum(1); sink = np.minimum(0, d + lim)   # sank deeper than lim: lift back along the normal
+    P = P - N * sink[:, None]
+  for v in bm.verts: v.co = Vector(P[v.index])
+  bm.to_mesh(g.data); bm.free(); g.data.update()
+  print('SMOOTH_OUT', g.name, n, 'moved mm p50/p99', np.round(np.percentile(np.linalg.norm(P - P0, axis=1) * 1000, [50, 99]), 1).tolist(), flush=True)
+
 def drape(g, slope, col=0.012):
   """cloth hangs from what is above it: going DOWN the front, the cloth may come back toward the body by at most
   slope per metre, so a tunic falls from the bust and the belly instead of tracing them (Ama's coat read as body
@@ -246,12 +269,16 @@ def drape(g, slope, col=0.012):
   cols = {}
   for i in fr: cols.setdefault(int(math.floor(P[i, 0] / col)), []).append(i)
   moved = 0
+  # below the waist the cloth may come back faster (item key drape_low): a tee hanging straight from the chest all
+  # the way down stood off the belly and folded into the lap when sitting (Walker, 12 Dec)
+  lo_ = R.get('drape_low', slope); zw = bh('spine_01').z
+  S = lambda z: slope * z if z >= zw else slope * zw + lo_ * (z - zw)
   for idx in cols.values():
     idx = sorted(idx, key=lambda i: -P[i, 2]); m = 1e9
     for i in idx:
-      env = m - slope * P[i, 2]
+      env = m - S(P[i, 2])
       if P[i, 1] > env: P[i, 1] = env; moved += 1
-      m = min(m, P[i, 1] + slope * P[i, 2])
+      m = min(m, P[i, 1] + S(P[i, 2]))
   P[:, 1] = P0[:, 1] + (P[:, 1] - P0[:, 1]) * wfr
   ci = R.get('cinch')   # belted: the cloth is pulled back in to the body at the belt line, then hangs again below it
   if ci:
@@ -1362,7 +1389,8 @@ def build_shell(R):
   bridge(g, R.get('bridge', 12))
   push(g, ease)
   convex(g, R.get('convex', 0) if os.environ.get('CONVEX', '1') == '1' else 0, M_CV=M)
-  drape(g, R.get('drape', 0))   # after the silhouette: cloth falls straight from the bust (drape before it left a shelf + shadow under the bust, 12 Dec)
+  drape(g, float(os.environ.get('DRAPE', R.get('drape', 0))))   # after the silhouette: cloth falls straight from the bust (drape before it left a shelf + shadow under the bust, 12 Dec)
+  smooth_out(g, int(os.environ.get('SMOOTH_OUT', R.get('smooth_out', 0))), ease)   # after the drape: relaxes the kink where the hang starts (under the bust, 12 Dec)
   if os.environ.get('REWEIGHT', '1') == '1' and R.get('reweight', R.get('type', '').startswith('garment_upper')): reweight_bridged(g, BP_)   # tops only: on trousers it made the seat tear when sitting (2.5)
   folds(g, R.get('folds') if not (R.get('settle') and os.environ.get('SETTLE', '1') == '1') else None, M)   # settled cloth: folds after the settle
   hem_edge(g, R.get('hem_amp', 0.0), R.get('hem_freq', 6.0))
