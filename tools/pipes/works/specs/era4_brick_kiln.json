@@ -54,7 +54,10 @@
    "size": 0.15,
    "mass": 0.4
   },
-  "weather": "clay"
+  "weather": [
+   "clay",
+   "soot=0.6"
+  ]
  },
  "engine": {
   "need": "shelter",
