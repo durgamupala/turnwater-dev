@@ -448,3 +448,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: boot.sh skipped any job another pod had done, including 'setup'.
 - Fix: setup and pod-tagged jobs are never skipped because of another pod, and every queue waits until the pod's own setup has run (0494738).
 - Gate: run scripts check their tools (Blender, CLIP) at the start and exit non-zero if any are missing. They never write DONE on a step that did nothing.
+## Highward rules under planted faults (duet, 12 Dec)
+- Problem: 13 of 43 planted faults passed the Highward physics gate: coefficients any value (cell_share 0.99, a 0.95 rotor,
+  900 Wh/kg cells, CD0 0.01), flying things judged at sea level, a battery counted but not weighed, a hull drawn 36 %
+  smaller than the formula volume its lift used. The plaza rim-rail probe sat on a 1.1 m post (a missing rail read 1.09 m);
+  the paper-glider wing grid was offset twice (it saw 3 % of the wing). Fix: hw_rules.py limits, drawn-envelope volume,
+  heavier-of mass for lift, mid-panel rail probes, cross_check.py for pairs. Gate: highward/tests (every fault must go red).

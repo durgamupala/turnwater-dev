@@ -86,3 +86,15 @@ Shots: bridges and other spans set `photo.gap` (prop_shot GAP): the span is phot
 girders, too few vacuum cells, an overloaded hull, small battery or fans, thin mast legs, a storm gust, a small plaza
 keel, a small glider sail, an under-rated tram) and re-runs fit_vehicle + physics.py on the built model. The unchanged
 spec is the control and must PASS first. First run: 11/11 caught, 0 controls failing (CPU, 1 m 46 s).
+## Rule checks and their tests (duet/highward-rule-faults, 12 Dec)
+- `hw_rules.py` (no Blender, run inside physics.py): spec coefficients must sit inside real limits (cell_share <= 0.95,
+  figure of merit <= 0.8, duct gain <= 1.41, cells <= 500 Wh/kg, flex-wing CLmax <= 1.5, Oswald <= 1, CD0 >= 0.025,
+  paper 35-300 gsm, footbridge crowd >= 5 kPa); anything that flies or floats is judged at >= 2,000 m; a battery
+  counted for endurance must also be weighed.
+- Lift mineral in physics.py: lift is judged at the heavier of built and spec mass, and on the envelope actually drawn
+  (hull: its closed envelope; plaza keel: axis-ray slices), never on a formula volume the mesh does not have.
+- `cross_check.py RESULTS` (run.sh runs it): the lift hull carries the cabin as built and at the same height; the dock
+  platform is level with the built cabin floor and its screen doors face the cabin doors.
+- Tests: `tools/pipes/highward/tests/test_highward_rules.py` (part 1 no Blender; part 2 runs the fit gate on every
+  built item plus planted faults: `tests/build_items.sh DIR`, then `HW_BUILDS=DIR python3 -m unittest discover -s
+  tools/pipes/highward/tests -p 'test_*.py' -v`).
