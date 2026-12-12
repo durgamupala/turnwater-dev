@@ -18,6 +18,8 @@ while [ $idle -lt 40 ]; do
     [ -z "$n" ] || [ "${n:0:1}" = "#" ] && continue
     grep -qx "$n" $R/.done && continue
     grep -qx "$n" $S/tools/pipes/sound/pod_jobs_done.txt 2>/dev/null && continue  # finished on an earlier pod
+    # disk guard (12 Dec p54 full: refs5 died in the FSD50K download): free our own caches when the disk is > 85% full
+    if [ "$(df --output=pcent /workspace | tail -1 | tr -dc 0-9)" -gt 85 ]; then rm -rf /workspace/fsd50k/clips /workspace/commons_cache; echo "== disk clean $(df --output=pcent /workspace | tail -1)" >> $R/worker.log; fi
     echo "$n" >> $R/.done; echo "== $n $(date -u +%T)" >> $R/worker.log
     ( cd $S && bash -c "$c" ) < /dev/null > $R/job-$n.log 2>&1; rc=$?; echo "== $n rc=$rc $(date -u +%T)" >> $R/worker.log; ran=1
   done < $S/tools/pipes/sound/pod_jobs.txt
