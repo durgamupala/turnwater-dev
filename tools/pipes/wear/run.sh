@@ -79,7 +79,7 @@ for it in cat['items']:
     o = os.path.dirname(wj); bn = o.split('/')[-2]; w = load(wj); key = '%s_%s' % (it['id'], bn)
     v = {'use': w.get('verdict')}
     sp_ = load(o + '/sleeve_pit.json')
-    if sp_: v['sleeve_pit'] = sp_.get('verdict')   # reported, not yet one of use_gate's GATES
+    if sp_ or (it.get('type', '').startswith('garment_upper') and it.get('kind') == 'shell'): v['sleeve_pit'] = sp_.get('verdict', 'MISSING') if sp_ else 'MISSING'   # sleeved tops: use_gate requires it (OPTIONAL_GATES)
     if key in ph: v['photo'] = ph[key].get('verdict')
     for k in ('colour', 'top', 'sheen'):
       c = col.get(key, {}); v[k] = c.get(k, {}).get('verdict') if isinstance(c.get(k), dict) else c.get(k)
