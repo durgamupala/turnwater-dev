@@ -1,6 +1,6 @@
-nature1r2@p41: STATIC_FROM=/workspace/out/pipes/p39/results/nature1 NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1r2 wild_goat red_deer wild_horse aurochs_ox grey_wolf wild_boar
-nature6@p41: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6 mouflon_sheep red_fox brown_hare brown_bear pedunculate_oak silver_birch barley lady_fern
-nature2@p41: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2 wild_apple_tree
-nature4@p41: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature4 brown_trout common_carp atlantic_salmon
-nature5@p41: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature5 jungle_fowl greylag_goose mallard
-nature3@p41: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature3 emmer_wheat flax
+nature1r2: STATIC_FROM=/workspace/out/pipes/p39/results/nature1 NOGEN=1 bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature1r2 wild_goat red_deer wild_horse aurochs_ox grey_wolf wild_boar
+nature6: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature6 mouflon_sheep red_fox brown_hare brown_bear pedunculate_oak silver_birch barley lady_fern
+nature2: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature2 wild_apple_tree
+nature4: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature4 brown_trout common_carp atlantic_salmon
+nature5: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature5 jungle_fowl greylag_goose mallard
+nature3: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature3 emmer_wheat flax
