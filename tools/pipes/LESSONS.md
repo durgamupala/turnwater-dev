@@ -559,3 +559,14 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   - No check for decals at all: new qa/decal_gap.py (floating > 2 mm, sunk, z-fight, no surface under it), node transforms applied.
 - Gate: `python3 tools/pipes/qa/tests/paste_colour_faults.py` (38 planted faults, 26 clean twins, then every real glb, diffuse and normal map in the repo; `--quick` skips the glbs). CPU, numpy + PIL, no network.
 - Not proven on real shots: the paste_gate and colour_gate changes were calibrated on synthetic field shots built from real textures. Re-run them on the pod's real field shots before relying on them; prop_shot adds no grain, so the now-working grain check may flag clean renders.
+
+## Calibrate synthetic fault rules on real controls (12 Dec, job 43 merge)
+- Problem: three new paste rules (base-edge, grain-free sharpness, ground shade shift) were tuned on synthetic faults. On 125 real pod shots they turned 126 earlier PASS verdicts into FIX, real-scan controls included.
+  - Base-edge: controls read a median of 5% (minimum 0%), the same as our items.
+  - Grain-free sharpness: controls reach x5.2 energy and x2.2 steepness, sharper than the planted cut-out (x1.59).
+  - Shade shift: controls reach +0.10.
+- Fix:
+  - Base-edge and grain-free sharpness are now report-only, unless PASTE_EDGE_MIN or PASTE_FOCUS_DN is set.
+  - Ground shade-shift limit is now 0.11.
+  - The fault tests keep the synthetic bars through env defaults.
+- Rule: a new photo rule ships only after it passes the real-scan controls on actual pod shots.

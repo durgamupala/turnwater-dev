@@ -111,7 +111,9 @@ def check(r, surface=None):
       Dn = _med3(_med3(L)); ld = _lapf(Dn)
       fd0 = float(ld[er].mean()) / max(float(ld[ring].mean()), 1e-4)
       fd = sharp(er, ld, Dn) / max(sharp(ring, ld, Dn), 1e-4); res['focus_dn_energy'] = round(fd0, 2); res['focus_dn_ratio'] = round(fd, 2)
-      if surface != 'water' and fd0 > fmax and fd > E('PASTE_FOCUS_DN_STEEP', '0.8'): iss.append('subject far sharper than the ground beside it once grain is removed (edge energy x%.1f, steepness x%.1f): reads as a cut-out' % (fd0, fd))
+      # 12 Dec, 31 real-scan controls on pod shots: grain-free energy up to x5.2, steepness up to x2.2 (median x0.72/x0.55,
+      # items x0.51/x0.45): sharper than the planted cut-out (x1.59/x1.06), so it is reported, judged only with PASTE_FOCUS_DN=1
+      if surface != 'water' and E('PASTE_FOCUS_DN', '0') > 0 and fd0 > fmax and fd > E('PASTE_FOCUS_DN_STEEP', '0.8'): iss.append('subject far sharper than the ground beside it once grain is removed (edge energy x%.1f, steepness x%.1f): reads as a cut-out' % (fd0, fd))
   # grain: residual noise (image minus 3x3 median) in the flattest subject vs backplate areas
   med = _med3(L)
   res_ = np.abs(L - med); flap = _lapf(med)   # 12 Dec (job 43): flat areas from a float Laplacian of the median image.
@@ -147,8 +149,8 @@ def check(r, surface=None):
       bd = float(sh_(a[er])[2] - sh_(a[gm])[2]); ob = float(cs[2] - cb[2]); res['shade_blue_shift_diff'] = round(bd, 3); res['shade_blue'] = round(ob, 3)
       # 12 Dec (job 43): a stone lit by a clear midday sky pasted into a golden-hour plate reads ratio +0.37, cast +0.086 but
       # shift diff only +0.076, so 0.15 never fired outdoors. The 0.15 came from a room chair (HARD floor): rooms keep it,
-      # ground shots use PASTE_SHIFT_D_GROUND 0.05 (clean twins +0.01..+0.03). Re-check on the pod's real field shots.
-      if r_ > E('PASTE_SHIFT_MAX', '0.15') and ob > E('PASTE_BLUE_MAX', '0.03') and bd > (E('PASTE_SHIFT_D', '0.15') if HARD else E('PASTE_SHIFT_D_GROUND', '0.05')): iss.append('subject shade turns bluer than the scene shade does (light shift %+.3f, cast %+.3f, shift diff %+.3f): lit by a different light' % (r_, ob, bd))
+      # ground shots use PASTE_SHIFT_D_GROUND 0.11: 31 real-scan controls on pod shots read up to +0.10 (fault tests use 0.05).
+      if r_ > E('PASTE_SHIFT_MAX', '0.15') and ob > E('PASTE_BLUE_MAX', '0.03') and bd > (E('PASTE_SHIFT_D', '0.15') if HARD else E('PASTE_SHIFT_D_GROUND', '0.11')): iss.append('subject shade turns bluer than the scene shade does (light shift %+.3f, cast %+.3f, shift diff %+.3f): lit by a different light' % (r_, ob, bd))
     elif (cs[2] - cb[2]) > E('PASTE_BLUE_MAX', '0.03'): iss.append('subject shade is bluer than the scene shade (cast %+.3f): lit by a different light' % (cs[2] - cb[2]))
   # ground match: the near ground (bottom fifth of the frame, where any added ground patch is) vs the photo's own ground
   # further back (band at 20-30% of frame height, beyond any patch). 11 Dec: an in-focus ground patch graded pale grey
@@ -184,7 +186,7 @@ def check(r, surface=None):
     e = brk / n; res['base_broken'] = round(e, 2)
     # span: over a drop the lowest pixel of most columns is the free underside, not a contact (the real-scan log control
     # reads 16% like the bridge), so the base edge is reported, not judged; a waterline or contact on a table/polished floor is a clean line
-    if surface not in ('water', 'span') and not HARD and e < E('PASTE_EDGE_MIN', '0.2'): iss.append(
+    if surface not in ('water', 'span') and not HARD and e < E('PASTE_EDGE_MIN', '0.0'): iss.append(   # 12 Dec: on 125 real pod shots the real-scan controls read median 5% (min 0) like our items: report-only unless PASTE_EDGE_MIN is set
       'base sits on the ground as a clean line (%.0f%% broken by grass/litter)' % (e * 100))
   res['issues'] = iss; res['verdict'] = 'FIX' if iss else 'PASS'
   return res
