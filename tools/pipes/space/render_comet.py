@@ -88,7 +88,7 @@ L.new(add2.outputs[0], em.inputs['Color']); L.new(M('MULTIPLY', tot, vb=0.05), e
 L.new(em.outputs[0], out.inputs['Volume'])
 dom.data.materials.append(mt); sc.cycles.volume_step_rate = 0.5; sc.cycles.volume_max_steps = 2048
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
-cam.data.clip_end = 1e4
+cam.data.clip_end = 1e4; cam.data.clip_start = 0.05
 VIEWS = {'wide': ((Lion * 0.3, 10, -110), (Lion * 0.3, 10, 0), 50), 'head': ((4.0, 1.0, -26), (4.0, 1.0, 0), 50)}   # from 'above' the orbit plane: the dust tail's curve shows
 for vname, (loc, tgt, lens) in VIEWS.items():
   cam.location = loc; d = mathutils.Vector(tgt) - mathutils.Vector(loc); cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = lens
