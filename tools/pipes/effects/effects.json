@@ -1311,7 +1311,8 @@
    "loop": false,
    "sim": {
     "soil": "mud",
-    "depth_m": 0.014
+    "depth_m": 0.014,
+    "wall_px": 5
    },
    "render": {
     "ground_rgb": [
@@ -1324,7 +1325,7 @@
     "sun_dir": [
      -0.6,
      -0.3,
-     0.6
+     0.35
     ]
    },
    "real": null,

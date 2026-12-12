@@ -792,13 +792,13 @@ def _():
     raise KnownBug('make_footprint.py:51 relaxes sand walls with at most 200 local blur passes where slope > tan(34 deg), which stalls: walls stay at slope %.2f '
                    '(%.0f deg) vs %.2f. Running the same loop 5000 times still stalls near 2.25, so it is the method, not the count.' % (s, math.degrees(math.atan(s)), tan))
 
-@case('make_footprint on a ground scan: the pressed floor flattens the scan relief')
+@case('make_footprint on a ground scan: the pressed mud floor keeps the ground grain, softened (not ironed flat)')
 def _():
   o, _, h = footprint('fp_scan', 'mud', 0.014, render={'ground_rgb': [0.3, 0.25, 0.2], 'wet_sheen': 0.35}, scan='testscan_mud')
   from scipy.ndimage import gaussian_filter
   L = load_f(os.path.join(o, 'shot', '0000.png')) @ LUM; hp = np.abs(L - gaussian_filter(L, 3))
   inside = hp[row(-0.01):row(0.01), col(-0.095):col(-0.075)].mean(); outside = hp[row(0.06):row(0.075), col(-0.095):col(-0.075)].mean()
-  assert inside < 0.6 * outside, (inside, outside)
+  assert 0.4 * outside < inside < outside, (inside, outside)   # 12 Dec owner: a flat smooth floor read as a sole lying ON the mud
 
 # ================================================================ make_ripples.py
 def ripples(name, sim, render=None, env_pano=None):

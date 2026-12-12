@@ -33,7 +33,7 @@ dr.polygon([P2(x, y) for x, y in sole_pts], fill=255)
 for (cx, cy, rx, ry) in ((0.099, 0.028, 0.018, 0.0135), (0.094, 0.006, 0.0095, 0.0085), (0.087, -0.010, 0.009, 0.008), (0.078, -0.023, 0.0085, 0.0075), (0.068, -0.034, 0.0075, 0.0065)):   # toes arc back from the big toe
   x0, y0 = P2(cx - rx, cy - ry); x1, y1 = P2(cx + rx, cy + ry); dr.ellipse([x0, y0, x1, y1], fill=255)
 shape = np.asarray(im.resize((W, H), Image.LANCZOS), np.float32) / 255
-shape = gaussian_filter(shape, 2.4)   # smooth the polygon corners and soften the walls
+shape = gaussian_filter(shape, P.get('wall_px', 2.4))   # smooth the polygon corners and soften the walls (wet mud slumps: wall_px 5)
 # pressure inside the outline: heel and ball carry the body, lateral band moderate, toes firm at their tips
 load = 0.35 + 0.65 * np.maximum(np.exp(-((X + 0.09) ** 2 + Y ** 2) / 0.0012), np.exp(-((X - 0.035) ** 2 + (Y - 0.005) ** 2) / 0.0012))
 press = shape * np.clip(load, 0, 1)
@@ -89,15 +89,33 @@ if R.get('ground_scan'):
   GA = _map('Diffuse') ** 2.2 * R.get('scan_gain', 1.0)
   sn = _map('nor_gl') * 2 - 1; sn[..., 1] *= -1                                  # GL normal (y up) -> our image rows (y down)
   # the sole flattens the ground it presses: scan relief fades with compression, floor albedo is the smoothed scan
-  flat = np.clip(gaussian_filter(comp, 1.5) * 1.6, 0, 1)[..., None]
+  # 12 Dec owner gap sheet ("a shiny flat sole sitting on top of the soil"): a fully smoothed floor reads as an OBJECT
+  # lying on the mud. Real prints keep the ground's own grain inside (mud smears, it is not ironed flat): keep_floor
+  # sets how much relief and albedo detail survive the press (mud 0.6, snow 0.3, sand 0.5)
+  kf = R.get('keep_floor', 0.6 if soil == 'mud' else 0.15)
+  flat = np.clip(gaussian_filter(comp, 1.5) * 1.6, 0, 1)[..., None] * (1 - kf)
   GA_s = np.stack([gaussian_filter(GA[..., c], 6) for c in range(3)], -1)
   n_all = nrm + np.stack([sn[..., 0], sn[..., 1], np.zeros_like(sn[..., 0])], -1) * R.get('scan_normal', 1.0) * (1 - 0.85 * flat)
   n_all /= np.linalg.norm(n_all, axis=-1, keepdims=True); GA = GA * (1 - flat) + GA_s * flat
-sh = np.clip(n_all @ L, 0, 1)[..., None] * 0.9 + R.get('sky', 0.25)
+# cast shadow: the print's wall shades its own floor under a low sun -- the main cue that it is a HOLE (without it the
+# floor was lit like the ground around it and the print read as a flat thing on top). March each pixel toward the sun
+# over the height field; blocked if the terrain along the ray rises above the ray.
+def _shadow(hf, L, px, reach=0.06):
+  hz = math.hypot(L[0], L[1]); tanE = L[2] / max(hz, 1e-6); dx, dy = L[0] / hz, L[1] / hz; lit = np.ones_like(hf)
+  yy, xx = np.mgrid[0:hf.shape[0], 0:hf.shape[1]].astype(np.float32)
+  for k in range(1, int(reach / px)):
+    ys = np.clip(yy + dy * k, 0, hf.shape[0] - 1).astype(int); xs = np.clip(xx + dx * k, 0, hf.shape[1] - 1).astype(int)   # same axes as the normals (n = (-dh/dcol, -dh/drow, 1))
+    lit = np.minimum(lit, np.clip(1 - (hf[ys, xs] - (hf + k * px * tanE)) / 0.0015, 0, 1))   # soft over 1.5 mm (sun disc + grain)
+  return gaussian_filter(lit, 0.8)
+SH = _shadow(h, L, px) if R.get('cast_shadow', True) else np.ones_like(h)
+sh = (np.clip(n_all @ L, 0, 1) * SH)[..., None] * 0.9 + R.get('sky', 0.25) * (1 - 0.35 * comp[..., None])   # the floor also sees less sky
 lin = GA * alb[..., None] * sh
 if soil == 'mud' and R.get('wet_sheen', 0):
   V = np.array([0, 0, 1.0]); Hh = (L + V) / np.linalg.norm(L + V)
-  wet = gaussian_filter(comp, 2.0) * R['wet_sheen']; lin = lin + wet[..., None] * np.clip(n_all @ Hh, 0, 1)[..., None] ** 25 * 0.6
+  # squeezed water collects only where the print is deepest (heel, ball), as small dull films, and only where the sun
+  # reaches; a sheen over the whole sole read as a shiny plastic insole
+  pool = np.clip((comp - R.get('pool_above', 0.75)) / 0.2, 0, 1); wet = gaussian_filter(pool, 1.5) * R['wet_sheen']
+  lin = lin * (1 - 0.25 * wet[..., None]) + wet[..., None] * (np.clip(n_all @ Hh, 0, 1)[..., None] ** 60) * SH[..., None] * 0.4
 img = np.clip(lin, 0, 1) ** (1 / 2.2)
 Image.fromarray((img * 255).astype(np.uint8)).save(os.path.join(OUT, 'shot', '0000.png'))
 Image.fromarray((np.dstack([img, np.ones((H, W))]) * 255).astype(np.uint8), 'RGBA').save(os.path.join(OUT, 'flip', '0000.png'))
