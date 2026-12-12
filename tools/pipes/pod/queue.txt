@@ -320,11 +320,11 @@ asm5@p40: rm -rf /workspace/results/asm5 && cp -r /workspace/results/asm4 /works
 project-thread-flb540.works1x@p41: echo project-thread-an5ipy.works1 >> /workspace/.jobs-done; d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && bash $SRC/tools/pipes/works/run.sh /workspace/results/works1
 # p42 booted after p41 had run setup, so its skip-others logic skipped setup (no Blender, no open_clip)
 setup2@p42: bash /workspace/src/tools/pipes/pod/setup.sh
-scipy@p42: pip install -q scipy
 # p41 ended 04:23 before these ran; moved to p42
-deftest2@p42: bash /workspace/src/tools/pipes/qa/defects_test.sh /workspace/results/deftest2
-firelab5@p42: mkdir -p /workspace/results/fire5 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/fire5/ && rm -rf /workspace/results/fire5/final/shots /workspace/results/fire5/final/photo /workspace/results/fire5/final/use && METER=0.5 ONLY=fire_stones bash /workspace/src/tools/pipes/props/run.sh /workspace/results/fire5 --shots-only
-quernlab10@p42: mkdir -p /workspace/results/qlab10 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/qlab10/ && rm -rf /workspace/results/qlab10/final/shots /workspace/results/qlab10/final/photo /workspace/results/qlab10/final/use && METER=0.5 ONLY=quern bash /workspace/src/tools/pipes/props/run.sh /workspace/results/qlab10 --shots-only
-pilelab1@p42: ONLY=firewood,hearth_ring METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/pile1
 vehicles51@p42: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles51 era7_hatchback era5_motorcar era7_lightjet era5_bicycle era1_travois
 asm7@p42: bash /workspace/src/tools/pipes/invent/asm/run.sh /workspace/results/asm7
+# p42 ends ~06:45: contents1 first (it covers the quern, so quernlab10 is dropped; setup2 installed scipy)
+contents1@p42: ONLY=clay_pot,reed_basket,water_skin,quern METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/contents1
+pilelab1@p42: ONLY=firewood,hearth_ring METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/pile1
+deftest2@p42: bash /workspace/src/tools/pipes/qa/defects_test.sh /workspace/results/deftest2
+firelab5@p42: mkdir -p /workspace/results/fire5 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/fire5/ && rm -rf /workspace/results/fire5/final/shots /workspace/results/fire5/final/photo /workspace/results/fire5/final/use && METER=0.5 ONLY=fire_stones bash /workspace/src/tools/pipes/props/run.sh /workspace/results/fire5 --shots-only
