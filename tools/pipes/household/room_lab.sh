@@ -6,6 +6,7 @@
 # softening / deeper focus. Defaults already WARM 0.06 + 50 mm (hhlab3x).
 # Renders Poly Haven controls (+ two of our items) under each variant, scores all with photo_ref, prints LAB lines
 # sorted by mean control realness. Pick the best variant as room_shot.py's default only if it also keeps paste PASS.
+export REF_SOURCE=${REF_SOURCE:-openverse}
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; O=$1; BL=$W/blender/blender
 mkdir -p $O/controls $O/items $O/shots
 # control -> (household item it stands for, room, place)

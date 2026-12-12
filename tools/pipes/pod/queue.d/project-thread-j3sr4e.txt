@@ -3,6 +3,8 @@
 # hh10-hh12 parked (@pnext) 11 Dec 19:00 so the devices photo run (0pmsp1 dev1) fits on p40 before its 23:30 kill
 # 12 Dec 14:35: reference photos fetched once, slowly, in the background (no GPU) into the shared refcache; hh9b lost 8/11 verdicts to Commons 429
 hhrefs1: mkdir -p /workspace/results && setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/household/household.json > /workspace/results/hhrefs1.log 2>&1 < /dev/null & sleep 5; echo HHREFS_STARTED
+# 12 Dec 15:40: hhrefs1 sat in Commons 429 waits; hhrefs2 fetches Openverse photographs (household run.sh now uses them too)
+hhrefs2: mkdir -p /workspace/results && setsid nohup python3 $SRC/tools/pipes/household/refs_prefetch.py $SRC/tools/pipes/household/household.json > /workspace/results/hhrefs2.log 2>&1 < /dev/null & sleep 5; echo HHREFS_STARTED
 hh10b: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh10b cupboard,filing_cabinet,meeting_table,straw_bed,water_jar,fireplace,range_hearth,shop_counter,loom
 hhlab4: bash $SRC/tools/pipes/household/room_lab.sh /workspace/results/hhlab4
 hh11b: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh11b armchair,chest_of_drawers,coat_stand,cradle

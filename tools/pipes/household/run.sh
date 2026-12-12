@@ -7,6 +7,8 @@
 # (qa/photo_ref.py: CLIP typicality, image stats, realness vs real photos) -> object colour, tops, sheen
 # (qa/colour_gate.py) -> looks pasted (qa/paste_gate.py on field + room) -> usable (household/use_check.py: stable,
 # sit, lie, open, switch; qa/use_props.py: water held, grip, carry) -> final/verdict.json + owner sheets.
+# reference photos: Openverse photographs while Commons rate-limits every pod (12 Dec); REF_SOURCE=commons to go back
+export REF_SOURCE=${REF_SOURCE:-openverse}
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; ONLY=$2
 # shared pod time is scarce (p37 dies 4 h after launch): with no id list, run the ids in batch.txt (one pass that fits)
 [ -z "$ONLY" ] && [ -f $P/batch.txt ] && ONLY=$(grep -v '^#' $P/batch.txt | tr -s ' \n' ',' | sed 's/,$//')

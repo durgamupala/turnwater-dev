@@ -8,7 +8,7 @@ with the pod's results, read by every later pod). Gentle: COMMONS_GAP_S 3 s betw
   python3 refs_prefetch.py household.json [ids,comma,separated]
 """
 import json, os, sys, time
-os.environ.setdefault('COMMONS_GAP_S', '3.0'); os.environ.setdefault('COMMONS_MAX_WAIT_S', '100000')
+os.environ.setdefault('REF_SOURCE', 'openverse'); os.environ.setdefault('COMMONS_GAP_S', '3.0'); os.environ.setdefault('COMMONS_MAX_WAIT_S', '100000')
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa'))
 import photo_ref as R
 

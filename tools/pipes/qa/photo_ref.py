@@ -24,7 +24,9 @@ def _shared(name):
   for d in [CACHE] + sorted(_glob.glob('/workspace/out/pipes/*/results/refcache')):
     f = os.path.join(d, name)
     if os.path.exists(f):
-      try: Image.open(f).verify(); return f
+      try:
+        if not name.endswith('.json'): Image.open(f).verify()   # query caches are json: verify() called them bad and every pod re-asked Commons
+        return f
       except Exception: print('REFCACHE_BAD', f, flush=True)   # an error page cached as .jpg: refetch instead of failing forever
   return None
 def _keep(name, src):
@@ -79,7 +81,7 @@ def _commons1(q, n):
     if len(r) > len(best): best = r
     if len(best) >= 8: break
   return best
-def _commons(q, n):
+def _commons_api(q, n):
   u = 'https://commons.wikimedia.org/w/api.php?' + urllib.parse.urlencode({'action': 'query', 'format': 'json', 'generator': 'search',
       'gsrsearch': q + ' filetype:bitmap', 'gsrnamespace': 6, 'gsrlimit': min(50, n * 2), 'prop': 'imageinfo', 'iiprop': 'url|mime|size', 'iiurlwidth': 640})
   nm = 'q_' + hashlib.sha1(u.encode()).hexdigest() + '.json'; qc = _shared(nm)     # search results cached per query
@@ -91,6 +93,37 @@ def _commons(q, n):
     ii = (p.get('imageinfo') or [{}])[0]
     if ii.get('mime') in ('image/jpeg', 'image/png') and ii.get('width', 0) >= 400: out.append((p['title'], ii['thumburl']))
   return out[:n]
+def _get_plain(url, tries=4):
+  import time, urllib.error
+  for k in range(tries):
+    try: return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
+    except urllib.error.HTTPError as e:
+      if e.code not in (429, 500, 502, 503, 504) or k == tries - 1: raise
+      time.sleep(min(60.0, max(float(e.headers.get('Retry-After') or 0), 5 * 2 ** k)))
+    except urllib.error.URLError:
+      if k == tries - 1: raise
+      time.sleep(10 * 2 ** k)
+def _openverse(q, n):
+  """CC-licensed photographs from Openverse (Flickr, museums...), QA references only, never shipped (12 Dec: Commons
+  answered 429 to every pod and to the dev container for hours; hh9b lost 8 of 11 verdicts)."""
+  u = 'https://api.openverse.org/v1/images/?' + urllib.parse.urlencode({'q': q, 'page_size': min(50, n * 2), 'category': 'photograph', 'mature': 'false'})
+  nm = 'ov_' + hashlib.sha1(u.encode()).hexdigest() + '.json'; qc = _shared(nm)
+  if qc: d = json.load(open(qc))
+  else: qc = os.path.join(CACHE, nm); d = json.loads(_get_plain(u)); json.dump(d, open(qc, 'w'))
+  _keep(nm, qc)
+  out = []
+  for r in d.get('results', []):
+    if (r.get('width') or 0) >= 400 and r.get('thumbnail'): out.append(('OV ' + (r.get('title') or r.get('id', '')), r['thumbnail']))
+  return out[:n]
+def _commons(q, n):
+  # Commons first; when it rate-limits (or REF_SOURCE=openverse), Openverse photographs instead
+  if os.environ.get('REF_SOURCE', 'commons') != 'openverse' and _waited[0] < 1e9:   # breaker open: straight to Openverse
+    try:
+      r = _commons_api(q, n)
+      if r: return r
+    except Exception as e: print('COMMONS_FALLBACK', q[:40], type(e).__name__, str(e)[:60], flush=True)
+  try: return _openverse(q, n)
+  except Exception as e: print('OPENVERSE_FAIL', q[:40], type(e).__name__, str(e)[:60], flush=True); return []
 
 def _url_forms(url):
   # Commons moved thumbnails (Dec 2026): thumb.wikimedia.org + standard widths (960px) + utm_* query, where the pushed
@@ -103,7 +136,7 @@ def fetch(url):
   p = next((q for q in (_shared(n) for n in names) if q), None)
   if not p:
     # standard widths only (a 640 px thumbnail now answers 400 'Use thumbnail sizes listed'); the query string dropped
-    data = _get(re.sub(r'/640px-', '/500px-', _url_forms(url)[1]))
+    data = _get_plain(url) if 'openverse.org' in url else _get(re.sub(r'/640px-', '/500px-', _url_forms(url)[1]))
     try: im_ = Image.open(io.BytesIO(data)); im_.load()   # an HTML error page / 429 body saved as .jpg used to stay in the cache and fail silently on every later run (sound refs had 367 silent skips this way)
     except Exception as e: raise RuntimeError('not an image (%d bytes, starts %r): %s' % (len(data), data[:20], type(e).__name__))
     p = os.path.join(CACHE, nm)
