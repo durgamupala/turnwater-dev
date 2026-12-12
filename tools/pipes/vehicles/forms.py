@@ -982,7 +982,15 @@ def biplane():
   # parked: pitched tail-down about the wheels until the skid touches
   bpy.context.view_layer.update()
   def zmin_(sel): return min((o.matrix_world @ v.co).z for o in sel for v in o.data.vertices)
-  piv = V3((xg, 0, 0)); xs_ = xt + 0.2; th = math.atan2(0.12 - 0.035, xg - xs_)
+  # pitch about the wheel contact line until the skid's lowest point meets the ground (12 Dec: the old closed-form angle
+  # left the skid 3.5 cm up, so it sat on its wheels alone and world_rules stable failed: tail would drop)
+  piv = V3((xg, 0, 0)); xs_ = xt + 0.2
+  skid = [o for o in parts if o.type == 'MESH' and len(o.data.vertices) and max((o.matrix_world @ v.co).x for v in o.data.vertices) < xs_ + 0.6 and min((o.matrix_world @ v.co).z for v in o.data.vertices) < 0.2]
+  SV = [o.matrix_world @ v.co for o in skid for v in o.data.vertices]; th = 0.0
+  for k_ in range(1, 400):
+    t_ = math.radians(0.02 * k_); Rk = Matrix.Translation(piv) @ Matrix.Rotation(-t_, 4, 'Y') @ Matrix.Translation(-piv)
+    if min((Rk @ v).z for v in SV) <= 0.0: th = t_; break
+  print('BIPLANE_PARK pitch deg', round(math.degrees(th), 2), 'skid parts', len(skid))
   Rp = Matrix.Translation(piv) @ Matrix.Rotation(-th, 4, 'Y') @ Matrix.Translation(-piv)
   for o in parts: o.matrix_world = Rp @ o.matrix_world
   feat_xf(Rp)
