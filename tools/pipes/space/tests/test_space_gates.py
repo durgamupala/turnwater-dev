@@ -370,3 +370,32 @@ class CraftGateFaults(unittest.TestCase):
       self.assertEqual(CG.run(sp, d + '/a.json')['gates']['fits']['verdict'], 'FAIL')
       self.assertEqual(CG.run(os.path.join(here, 'specs', 'era8_orbital_station.json'), d + '/a.json')['gates']['fits']['verdict'], 'PASS')
     finally: os.remove(sp)
+
+  # relay satellite: gates re-derive the link, power and heat from the BUILT parts, so a part shrunk after design fails
+  def _sat(self, edit=None):
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    S = json.load(open(os.path.join(here, 'specs', 'era7_relay_satellite.json')))
+    if edit:
+      for p in S['fit']['assembly']['parts']: edit(p)
+    sp = os.path.join(here, 'specs', '_t_sat.json'); json.dump(S, open(sp, 'w'))
+    try:
+      sys.path.insert(0, here); import craft_gates as CG; return CG.run(sp, sp)['gates']
+    finally: os.remove(sp)
+
+  def test_satellite_clean_passes(self):
+    self.assertTrue(all(v['verdict'] == 'PASS' for k, v in self._sat().items() if not k.startswith('_')))
+
+  def test_satellite_small_wings_fail_power(self):
+    def e(p):
+      if p.get('material') == 'solar_cells': p['size'][1] *= 0.7
+    self.assertEqual(self._sat(e)['power']['verdict'], 'FAIL')
+
+  def test_satellite_small_radiators_fail_heat(self):   # e.g. a height cap on the panels
+    def e(p):
+      if p.get('material') == 'radiator_white': p['size'][2] *= 0.6
+    self.assertEqual(self._sat(e)['heat']['verdict'], 'FAIL')
+
+  def test_satellite_small_dish_fails_beam_and_power(self):   # half the dish: 4 x less gain, beam twice as wide
+    def e(p):
+      if p['id'] == 'dish': p['profile'] = [[x * 0.5, z] for x, z in p['profile']]
+    g = self._sat(e); self.assertEqual(g['beam']['verdict'], 'FAIL'); self.assertEqual(g['power']['verdict'], 'FAIL')

@@ -1,0 +1,121 @@
+{
+ "id": "era5_motorcycle",
+ "name": "single-cylinder touring motorcycle",
+ "size": 2.15,
+ "tris": 60000,
+ "prompt": "an original early touring motorcycle from the machine age, no badges, no brand, no number plate text: black loop frame round an upright air-cooled single with deep cooling fins, a flat-sided oxblood saddle tank with ivory knee panels lined in gold, girder front fork with its coil spring ahead of the head, a nickel drum headlamp, wide swept handlebars with lever controls, sprung leather solo saddle, luggage rack and a black toolbox, fishtail silencer, wire-spoked wheels with rubber tyres, parked leaning on its side stand, used and lightly dusty",
+ "avoid": [
+  "logo",
+  "badge",
+  "brand",
+  "number plate text",
+  "a modern sport bike",
+  "a scooter",
+  "a sidecar",
+  "fairing",
+  "plastic",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "vintage motorcycle parked",
+  "control_query": "motorcycle",
+  "control_scan": "wooden_ladder",
+  "backplate": "derelict_highway_midday",
+  "side_on": 20
+ },
+ "fit": {
+  "form": "motorcycle",
+  "item_type": "motorcycle",
+  "bbox_m": [
+   2.15,
+   0.76,
+   1.08
+  ],
+  "wheel_r": 0.335,
+  "wheelbase_m": 1.42,
+  "rear_axle_x": -0.66,
+  "front_axle_x": 0.76,
+  "rake_deg": 26.0,
+  "trail_m": 0.1,
+  "lean_deg": 8.0,
+  "paint": [
+   0.16,
+   0.022,
+   0.026
+  ],
+  "wood": "oak",
+  "density": 1600,
+  "mass_kg": 150.0,
+  "payload_kg": 160.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.4
+  },
+  "density_note": "effective: thin-wall tube frame, hollow tank and air-filled tyres modelled as solid parts; engine internals by extra mass",
+  "extra_kg": [
+   {
+    "what": "crank, piston, gears, oil and fuel inside the cases and tank (not modelled)",
+    "kg": 40
+   }
+  ],
+  "saddle_z": [
+   0.68,
+   0.86
+  ],
+  "steer_deg": 40,
+  "bump_m": 0.05,
+  "features_required": [
+   "head_lamp",
+   "tail_lamp",
+   "speedometer",
+   "horn",
+   "throttle",
+   "front_brake",
+   "clutch_lever",
+   "rear_brake",
+   "gear_lever",
+   "kickstart",
+   "footrests",
+   "saddle",
+   "fuel_cap",
+   "toolbox",
+   "side_stand"
+  ],
+  "contents": [
+   {
+    "id": "tyre_pump",
+    "kind": "tool",
+    "name": "tyre pump",
+    "uses": [
+     "hold",
+     "pump"
+    ]
+   },
+   {
+    "id": "spanner_roll",
+    "kind": "tool",
+    "name": "roll of spanners",
+    "uses": [
+     "hold",
+     "open"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "wheeled",
+  "name": "motorcycle",
+  "materials": {
+   "steel": {
+    "cells": 2,
+    "density": 7850
+   },
+   "rubber": {
+    "cells": 1,
+    "density": 1100
+   }
+  }
+ }
+}

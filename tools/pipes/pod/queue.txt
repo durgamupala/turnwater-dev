@@ -327,3 +327,5 @@ contents1b: ONLY=clay_pot,reed_basket,water_skin,quern METER=0.5 bash /workspace
 pilelab1b: ONLY=firewood,hearth_ring METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/pile1
 deftest2b: bash /workspace/src/tools/pipes/qa/defects_test.sh /workspace/results/deftest2
 firelab5b: mkdir -p /workspace/results/fire5 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/fire5/ && rm -rf /workspace/results/fire5/final/shots /workspace/results/fire5/final/photo /workspace/results/fire5/final/use && METER=0.5 ONLY=fire_stones bash /workspace/src/tools/pipes/props/run.sh /workspace/results/fire5 --shots-only
+vehicles52: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles52 era6_bus era5_motorcycle era6_cargoship era2_cart
+vehicles53: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles53 era6_biplane

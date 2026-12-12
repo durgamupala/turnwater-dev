@@ -50,11 +50,20 @@ def anchor_stone(c, r, rope_to):
 
 
 MOVERS = []   # moving groups for the 60 fps motion check (vehicles/motion_check.py), declared by the forms
-def mover(name, n0, kind='wheel', steer=False, suspended=True, objs=None, pivot=None, axis=None, open_deg=None, rest='shut', slide=None):
+def mover(name, n0, kind='wheel', steer=False, suspended=True, objs=None, pivot=None, axis=None, open_deg=None, rest='shut', slide=None,
+          steer_pivot=None, bump_dir=None, phase=None):
   """the parts made since len(parts) == n0 (or objs) move together: a wheel rolls (and steers, rides the suspension);
   a door / hatch / bonnet swings about its hinge (pivot, axis, signed open_deg) and stays its own node in the glb
-  (craft.py splits it out after the bake, props/lod.py and fit_vehicle.py keep it, the game swings it)"""
-  m_ = {'name': name, 'objs': list(objs if objs is not None else parts[n0:]), 'kind': kind, 'steer_axis': [0, 0, 1] if steer else None, 'suspended': suspended}
+  (craft.py splits it out after the bake, props/lod.py and fit_vehicle.py keep it, the game swings it).
+  steer: True turns a car's wheel about a vertical kingpin through its centre; a vector (with steer_pivot, a point on the
+  axis) is a raked steering head (a motorcycle's), and everything on it steers about that one line. kind 'steer': parts
+  that steer and ride the suspension with a wheel but do not roll (fork, handlebar, mudguard). bump_dir: the line the
+  suspension moves the wheel along (default straight up); phase: shared by a wheel and the parts that ride with it"""
+  sa_ = (list(V3(steer).normalized()) if not isinstance(steer, bool) else [0, 0, 1]) if steer is not False and steer is not None else None
+  m_ = {'name': name, 'objs': list(objs if objs is not None else parts[n0:]), 'kind': kind, 'steer_axis': sa_, 'suspended': suspended}
+  if steer_pivot is not None: m_['steer_pivot'] = list(steer_pivot)
+  if bump_dir is not None: m_['bump_dir'] = list(V3(bump_dir).normalized())
+  if phase is not None: m_['phase'] = float(phase)
   if kind == 'door': m_.update(pivot=list(pivot), axis=list(V3(axis).normalized()), open_deg=float(open_deg), suspended=False, rest=rest)   # rest 'open': built deployed (an airstair), open_deg swings it shut
   if kind == 'door' and slide is not None: m_['slide'] = [float(x) for x in slide]   # sliding leaf (highward 12 Dec): moves by slide (m, model axes) instead of swinging; open_deg 0
   MOVERS.append(m_); return m_
@@ -72,6 +81,9 @@ def feat_xf(M_):
   for m_ in MOVERS:   # hinges move with the build too
     if m_.get('pivot'): m_['pivot'] = list(M_ @ V3(m_['pivot'])); m_['axis'] = list((M_.to_3x3() @ V3(m_['axis'])).normalized())
     if m_.get('slide'): m_['slide'] = list(M_.to_3x3() @ V3(m_['slide']))
+    if m_.get('steer_pivot'): m_['steer_pivot'] = list(M_ @ V3(m_['steer_pivot']))   # a raked steering head leans with the build
+    if m_.get('steer_axis') and m_.get('steer_pivot'): m_['steer_axis'] = list((M_.to_3x3() @ V3(m_['steer_axis'])).normalized())
+    if m_.get('bump_dir'): m_['bump_dir'] = list((M_.to_3x3() @ V3(m_['bump_dir'])).normalized())
 
 
 def log_uv(o):
@@ -970,7 +982,15 @@ def biplane():
   # parked: pitched tail-down about the wheels until the skid touches
   bpy.context.view_layer.update()
   def zmin_(sel): return min((o.matrix_world @ v.co).z for o in sel for v in o.data.vertices)
-  piv = V3((xg, 0, 0)); xs_ = xt + 0.2; th = math.atan2(0.12 - 0.035, xg - xs_)
+  # pitch about the wheel contact line until the skid's lowest point meets the ground (12 Dec: the old closed-form angle
+  # left the skid 3.5 cm up, so it sat on its wheels alone and world_rules stable failed: tail would drop)
+  piv = V3((xg, 0, 0)); xs_ = xt + 0.2
+  skid = [o for o in parts if o.type == 'MESH' and len(o.data.vertices) and max((o.matrix_world @ v.co).x for v in o.data.vertices) < xs_ + 0.6 and min((o.matrix_world @ v.co).z for v in o.data.vertices) < 0.2]
+  SV = [o.matrix_world @ v.co for o in skid for v in o.data.vertices]; th = 0.0
+  for k_ in range(1, 400):
+    t_ = math.radians(0.02 * k_); Rk = Matrix.Translation(piv) @ Matrix.Rotation(-t_, 4, 'Y') @ Matrix.Translation(-piv)
+    if min((Rk @ v).z for v in SV) <= 0.0: th = t_; break
+  print('BIPLANE_PARK pitch deg', round(math.degrees(th), 2), 'skid parts', len(skid))
   Rp = Matrix.Translation(piv) @ Matrix.Rotation(-th, 4, 'Y') @ Matrix.Translation(-piv)
   for o in parts: o.matrix_world = Rp @ o.matrix_world
   feat_xf(Rp)
@@ -1433,5 +1453,7 @@ def lightjet():
   USE.append(('board', tip.x, tip.y + 0.25, 0.05)); USE.append(('door', piv.x, piv.y - 0.1, zds + 0.5)); USE.append(('cargo', xn - 1.0, 0.6, zc))
 
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet,
+exec(open(os.path.join(os.path.dirname(VEH), 'forms_late.py')).read())   # later-era forms: bus, motorcycle, cargo ship
+
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(),
  'assembly': lambda: exec(open(os.path.join(os.path.dirname(VEH), '..', 'invent', 'assembly.py')).read(), globals())}[F['form']]()

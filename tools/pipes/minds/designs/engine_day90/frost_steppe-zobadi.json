@@ -1,0 +1,181 @@
+{
+ "id": "frost_steppe-zobadi",
+ "era": "I",
+ "place": "frost_steppe",
+ "name": "zobadi",
+ "for": "record_years",
+ "mount": "ground",
+ "gaps_closed": {
+  "memory": 0.251,
+  "foresee": 0.087
+ },
+ "parts": [
+  {
+   "id": "P1",
+   "material": "flint",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.036
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.036
+   ],
+   "role": "lump",
+   "engine_mass_kg": 0.5
+  },
+  {
+   "id": "P2",
+   "material": "grass",
+   "shape": {
+    "kind": "coil",
+    "r_coil": 0.02,
+    "r_wire": 0.0025,
+    "pitch": 0.005026548245743669,
+    "turns": 7.96,
+    "layers": 4
+   },
+   "at": [
+    0.0,
+    -0.074,
+    0.02251
+   ],
+   "role": "fibre",
+   "engine_mass_kg": 0.008,
+   "length_m": 4.0,
+   "twisted": true,
+   "efficiency": 0.25
+  },
+  {
+   "id": "P3",
+   "material": "animal_fat",
+   "shape": {
+    "kind": "sphere",
+    "r": 0.0806
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.1526
+   ],
+   "role": "fuel",
+   "engine_mass_kg": 2.0
+  },
+  {
+   "id": "P4",
+   "material": "ochre",
+   "shape": {
+    "kind": "box",
+    "x": 0.058,
+    "y": 0.058,
+    "z": 0.00016845025762980576
+   },
+   "at": [
+    0.03713,
+    0.0,
+    8e-05
+   ],
+   "role": "coating",
+   "engine_mass_kg": 0.0017
+  }
+ ],
+ "joints": [
+  {
+   "id": "J1",
+   "kind": "lash",
+   "a": "P1",
+   "b": "P2",
+   "at": [
+    0.0,
+    -0.036,
+    0.03067
+   ],
+   "fastener": {
+    "material": "grass",
+    "d_m": 0.005,
+    "wraps": 16
+   },
+   "load_N": 200,
+   "detail": {
+    "kind": "lashing",
+    "cord_mm": 5,
+    "turns": 16,
+    "frapping_turns": 2,
+    "stuff": "grass"
+   },
+   "axis": [
+    0,
+    -1,
+    0
+   ],
+   "layout": "against its side"
+  },
+  {
+   "id": "J2",
+   "kind": "rests_in",
+   "a": "P1",
+   "b": "P3",
+   "at": [
+    -0.00036,
+    -0.00036,
+    0.072
+   ],
+   "fastener": {},
+   "detail": {
+    "kind": "held inside or set on (contents, not fastened)"
+   },
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "on top"
+  },
+  {
+   "id": "J3",
+   "kind": "glue",
+   "a": "P1",
+   "b": "P4",
+   "at": [
+    0.00767,
+    -0.00026,
+    0.00032
+   ],
+   "fastener": {
+    "material": "animal_fat",
+    "count": 1
+   },
+   "detail": {
+    "kind": "painted on, bound into the surface",
+    "binder": "animal_fat",
+    "stuff": "animal_fat"
+   },
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "layout": "against its side"
+  }
+ ],
+ "nets": [],
+ "moves": [],
+ "logic": null,
+ "claims": {
+  "cord_N": 24.5,
+  "fire_C": 800
+ },
+ "uses": [
+  {
+   "use": "write"
+  },
+  {
+   "use": "read"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[frost_steppe].works[zobadi].theory",
+ "engine_mass_kg": 2.51,
+ "source": "world.json"
+}
