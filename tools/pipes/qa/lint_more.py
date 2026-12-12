@@ -236,7 +236,7 @@ def sh_file(path, src, ERR, WARN, root_hint=None):
   hds = heredocs(lines)
   in_body = set()
   for (i, tag, b0, b1, cmd) in hds: in_body.update(range(b0, b1 + 1))
-  set_e = re.search(r'^\s*set\s+-\w*e|set -o errexit|^#!.*\s-\w*e\b', src, re.M) is not None
+  set_e = re.search(r'^\s*set\s+-\w*e|set -o errexit|^#!.*\s-\w*e\b|^\s*trap\s.+\sERR\b', src, re.M) is not None   # an ERR trap that counts failures and fails the run counts too
   set_u = re.search(r'^\s*set\s+-\w*u|set -o nounset', src, re.M) is not None
   # S1/S2/S3/E1 on python heredocs
   for (i, tag, b0, b1, cmd) in hds:
