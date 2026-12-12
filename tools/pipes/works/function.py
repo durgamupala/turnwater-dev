@@ -638,7 +638,51 @@ def canal_lock(m, spec):
   if m['freeboard'] < 0.25: iss.append('only %.2f m from the upper level to the coping' % m['freeboard'])
   return f, iss
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock}
+def brick_kiln(m, spec):
+  """m: inner_l/inner_w (m), wall_h, wall_t, set_h, set_share, n_fire, fire_w, wicket_w, brick [l, w, t], outer_area_m2,
+  wall_kg. One firing of the setting to firing_c: the bricks' heat (engine-free mean cp) + driving off what water is left
+  (engine latent heat) + the clay's bound water, the wall's stored heat, the wall's steady loss (engine conduction /
+  convection / radiation, as the updraught kiln) over the firing, and the gas leaving the open top; wood to match
+  (engine chemistry.combustion lower heating value). Also the setting's own weight on its bottom course, the draught of
+  the hot gas column (engine air density), wall slenderness, fire hole and wicket sizes."""
+  S, P, vp = engines(); from engines import chemistry as CH
+  K_ = ST['brick_kiln']; Ta = 288.15; Tf = P.K(spec.get('firing_c', 1000)); g = P.g0
+  bl, bw, bt = m['brick']; vb = bl * bw * bt; rho = spec.get('density', 1800)
+  Vs = m['inner_l'] * m['inner_w'] * m['set_h']; nb = Vs * m['set_share'] / vb; Mb = nb * vb * rho
+  cp = K_['brick_cp_j_kgk']; Lv = P.prop('water', 'latent_vaporisation'); cw = P.prop('water', 'specific_heat')
+  Q_b = Mb * cp * (Tf - Ta); Q_w = Mb * spec.get('moisture', 0.03) * (cw * (373.15 - Ta) + Lv); Q_r = Mb * K_['dehydroxylation_mj_kg'] * 1e6
+  Q_s = m['wall_kg'] * K_['wall_store_share'] * cp * (Tf - Ta) * 0.5
+  k = ST['materials']['fired_clay']['k_w_mk']; A = m['outer_area_m2']; t = m['wall_t']
+  def net(To): return P.conduction(k, A, Tf - To, t) - A * P.h_natural(To, Ta, 1.0) * (To - Ta) - P.radiation(To, Ta, A, ST['materials']['fired_clay']['emissivity'])
+  lo, hi = Ta + 0.1, Tf
+  for _ in range(60):
+    mid = (lo + hi) / 2
+    if net(mid) > 0: lo = mid
+    else: hi = mid
+  To = (lo + hi) / 2; hours = spec.get('firing_h', 60); Q_l = P.conduction(k, A, Tf - To, t) * hours * 3600 * 0.5   # the wall is at full heat for about half the firing
+  Q = (Q_b + Q_w + Q_r + Q_s + Q_l) / (1 - K_['exhaust_share'])
+  wood = Q / CH.combustion('wood', 1.0)['heat_J']; per_k = wood / nb * 1000; per_hole_h = wood / hours / m['n_fire']
+  sig = rho * m['set_share'] * g * m['set_h'] / K_['setting_contact_share']
+  dp = g * m['set_h'] * (P.air_density(Ta) - P.air_density(K_['gas_k']))
+  f = {'how': 'fires bricks', 'engine': 'physics.conduction/h_natural/radiation/air_density/prop(water), chemistry.combustion(wood)', 'firing_c': spec.get('firing_c', 1000),
+       'bricks': int(round(nb, -1)), 'bricks_t': round(Mb / 1000, 1), 'heat_gj': {'bricks': round(Q_b / 1e9, 1), 'water': round(Q_w / 1e9, 1), 'clay': round(Q_r / 1e9, 1),
+       'wall_store': round(Q_s / 1e9, 1), 'wall_loss': round(Q_l / 1e9, 1), 'top_gas': round(Q * K_['exhaust_share'] / 1e9, 1)}, 'wood_t': round(wood / 1000, 1),
+       'wood_per_1000_kg': round(per_k), 'wood_kg_per_hole_h': round(per_hole_h, 1), 'outer_wall_c': round(P.C(To)), 'setting_bottom_kpa': round(sig / 1000),
+       'draught_pa': round(dp, 1), 'wall_h_over_t': round(m['wall_h'] / t, 1)}
+  iss = []
+  lo_, hi_ = K_['wood_per_1000_kg']
+  if not lo_ <= per_k <= hi_: iss.append('%.0f kg of wood per 1000 bricks (real kilns %d-%d): the heat sums are off' % (per_k, lo_, hi_))
+  if per_hole_h > ST['kiln']['stoker_kg_per_h']: iss.append('each fire hole burns %.0f kg an hour: more than a stoker feeds (%d)' % (per_hole_h, ST['kiln']['stoker_kg_per_h']))
+  if P.C(To) > 300: iss.append('outer wall %d C: too thin' % P.C(To))
+  if sig > K_['green_crush_pa'] / ST['safety_factor']['stone_compression']: iss.append('the setting crushes its bottom course: %.0f kPa on green brick (allow %.0f)' % (sig / 1000, K_['green_crush_pa'] / ST['safety_factor']['stone_compression'] / 1000))
+  if dp < K_['draught_min_pa']: iss.append('only %.1f Pa of draught: the fires would smoke and die' % dp)
+  if m['wall_h'] / t > K_['slender_max']: iss.append('walls %.1f times as high as thick: they would bow in the fire' % (m['wall_h'] / t))
+  if not K_['fire_w_m'][0] <= m['fire_w'] <= K_['fire_w_m'][1]: iss.append('fire holes %.2f m wide (split wood needs %.2f-%.2f)' % (m['fire_w'], *K_['fire_w_m']))
+  if m['wicket_w'] < K_['wicket_w_min_m']: iss.append('wicket %.2f m wide: setters cannot carry bricks through' % m['wicket_w'])
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

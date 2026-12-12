@@ -1395,6 +1395,134 @@ def canal_lock():
   print('WORKS_LOCK chamber %.2f x %.1f m rise %.1f m; bottom leaves %.2f m at %.0f deg mitre, top leaf %.2f m; beams %.1f m' % (Wc, Lc, rise, Lg, F['mitre_deg'], Lt, bl))
 
 
+
+# ------------------------------------------------------------------------------------------------ era IV Scotch-type brick kiln
+_BT = 1 / 2.25   # brick scans: medieval_red_brick tiles 30 courses of 75 mm (2.25 m)
+_mat('kiln_brick', None, 'medieval_red_brick', _BT, target=(0.20, 0.085, 0.05), contrast=0.85)   # weathered red brick walls, mortar joints in the scan
+_mat('kiln_brick_sooty', None, 'medieval_red_brick', _BT, target=(0.06, 0.04, 0.03), contrast=0.7)   # round the fire holes and the clammed wicket
+_mat('green_brick', None, 'factory_brick', 1 / 1.2, target=(0.30, 0.20, 0.14), contrast=0.6)   # the setting: dried, unfired bricks (paler, browner than fired)
+_mat('setting_core', None, 'factory_brick', 1 / 1.2, target=(0.30, 0.20, 0.14), contrast=0.6)   # the stacked setting inside: half voids (set_share 0.5)
+_mat('fired_brick', None, 'large_red_bricks', 1 / 0.9, target=(0.24, 0.09, 0.05), contrast=0.6)
+_mat('clam_daub', None, 'brown_mud_02', 3.0, target=(0.20, 0.15, 0.11), contrast=0.6)
+_mat('kiln_iron', None, 'green_metal_rust', 2.0, metal=1.0, target=(0.07, 0.055, 0.045), contrast=0.6, rough=0.65)
+
+def brick_uv(o, course=None):
+  """brick-scan UVs in metres, courses level: u runs along the face, v up it (log_uv turns the courses on the y faces
+  upright). course: metres per tile (the scan's tile is 30 courses of 75 mm), the phase random per part"""
+  me = o.data; uvl = me.uv_layers[0]; ou, ov = rnd.random(), rnd.random()
+  for p in me.polygons:
+    n_ = o.matrix_world.to_3x3() @ p.normal; ax = max(range(3), key=lambda k: abs(n_[k]))
+    for li in p.loop_indices:
+      co = o.matrix_world @ me.vertices[me.loops[li].vertex_index].co
+      u_, v_ = (co.x, co.y) if ax == 2 else ((co.y, co.z) if ax == 0 else (co.x, co.z))
+      uvl.data[li].uv = (ou + u_, ov + v_)
+  return o
+
+def brick_kiln():
+  """an open-topped intermittent brick kiln of the Scotch type (original layout): a rectangular brick box with thick
+  walls, fire holes along both long sides at ground level feeding tunnels that run across under the setting, a wicket
+  (doorway) at each end. Shown set and ready to fire: the green bricks stacked in a lattice over the fire tunnels and
+  closed on top by a course of platting laid flat, one wicket clammed up with brick and clay, the other still open
+  with a stack of last firing's bricks beside it. Iron buckstays and tie rods hold the walls against the heat's
+  swelling; each fire hole has a hinged iron door; split wood stacked along the sides"""
+  Li, Wi, H, t = F['inner_l'], F['inner_w'], F['wall_h'], F['wall_t']; Lo, Wo = Li + 2 * t, Wi + 2 * t
+  nf, fw, fh = F['fires_per_side'], F['fire_w'], F['fire_h']; ww, wh = F['wicket_w'], F['wicket_h']; hs = F['set_h']; bl, bw, bt = F['brick']
+  xf = [-Li / 2 + (i + 0.5) * Li / nf for i in range(nf)]
+  def arch_cutter(c, w, h, depth, axis):   # a round-headed opening (door or fire hole): box below the springing + half cylinder
+    zs_ = h - w / 2; parts_ = []
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(c[0], c[1], zs_ / 2 - 0.05)); b_ = bpy.context.object
+    b_.scale = (depth, w, zs_ + 0.1) if axis == 'x' else (w, depth, zs_ + 0.1); bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=w / 2, depth=depth, location=(c[0], c[1], zs_), rotation=(0, math.pi / 2, 0) if axis == 'x' else (math.pi / 2, 0, 0))
+    cy = bpy.context.object; md = b_.modifiers.new('u', 'BOOLEAN'); md.operation = 'UNION'; md.object = cy; md.solver = 'EXACT'
+    bpy.context.view_layer.objects.active = b_; bpy.ops.object.modifier_apply(modifier='u'); bpy.data.objects.remove(cy, do_unlink=True); return b_
+  # the shell: one solid (outer box less the chamber), fire holes and wickets cut through it, so no flush faces inside
+  bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, H / 2)); sh = bpy.context.object; sh.scale = (Lo, Wo, H); bpy.ops.object.transform_apply(scale=True)
+  md = sh.modifiers.new('bv', 'BEVEL'); md.width = 0.02; md.segments = 1; bpy.ops.object.modifier_apply(modifier='bv')
+  bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, H / 2 + 0.3)); inn = bpy.context.object; inn.scale = (Li, Wi, H + 0.2); bpy.ops.object.transform_apply(scale=True)
+  _cut(sh, inn)
+  for x_ in xf: _cut(sh, arch_cutter((x_, 0), fw, fh, Wo + 0.4, 'y'))
+  for sx in (-1, 1): _cut(sh, arch_cutter((sx * (Li / 2 + t / 2), 0), ww, wh, t + 0.4, 'x'))
+  sh.data.uv_layers.new(); log_uv(sh); brick_uv(sh); finish(sh, 'kiln_brick')
+  # soot: a blackened brick lining round each fire hole's mouth (thin, set 4 mm proud of the face, the hole left clear)
+  for x_ in xf:
+    for sy in (-1, 1):
+      bpy.ops.mesh.primitive_cube_add(size=1, location=(x_, sy * (Wo / 2 + 0.006), (fh + 0.2) / 2)); so = bpy.context.object
+      so.scale = (fw + 0.1, 0.008, fh + 0.2); bpy.ops.object.transform_apply(scale=True)
+      _cut(so, arch_cutter((x_, sy * (Wo / 2 + 0.006)), fw + 0.02, fh + 0.01, 0.2, 'y'))
+      so.data.uv_layers.new(); log_uv(so); brick_uv(so); finish(so, 'kiln_brick_sooty')
+  # the setting: green bricks stacked over the tunnels (a solid core the tunnels are cut through; its faces are the lattice in
+  # the brick scan), set back 3 cm from the walls (the setting never touches the walls: it shrinks in the fire)
+  g_ = 0.03; zs0 = 0.005; bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, zs0 + hs / 2)); st = bpy.context.object;   # on a skim of sand, 5 mm
+  st.scale = (Li - 2 * g_, Wi - 2 * g_, hs); bpy.ops.object.transform_apply(scale=True)
+  for x_ in xf: _cut(st, arch_cutter((x_, 0), fw + 0.012, fh + 0.006, Wi + 0.4, 'y'))   # the tunnels a little wider than the holes (no shared planes)
+  bpy.ops.mesh.primitive_cube_add(size=1, location=(Li / 2 - g_, 0, wh / 2)); cv = bpy.context.object; cv.scale = (0.26, ww + 0.1, wh + 0.02); bpy.ops.object.transform_apply(scale=True)
+  _cut(st, cv)   # a bay at the open wicket, filled below with a true lattice of bricks on edge
+  st.data.uv_layers.new(); log_uv(st); brick_uv(st); finish(st, 'setting_core')
+  x_l = Li / 2 - g_ - 0.13 + 0.004 + bt / 2; pit = bl + 0.04; yb_ = (ww + 0.1) / 2 - 0.01
+  for k in range(int((wh + 0.01) / (bw + 0.004))):   # bricks on edge, a hand's gap between them for the fire, alternate courses half a brick over
+    z_ = 0.002 + k * (bw + 0.004) + bw / 2; y_ = -yb_ + bl / 2 + (pit / 2 if k % 2 else 0.0)
+    while y_ + bl / 2 <= yb_:
+      panel(V3((x_l + rnd.uniform(-0.003, 0.003), y_, z_)), (bt, bl, bw), 'green_brick', yaw=rnd.uniform(-0.02, 0.02), bevel=0.08); y_ += pit
+  # platting: the top course laid flat edge to edge over the whole setting, ash-dusted
+  nx_, ny_ = int((Li - 2 * g_) / (bl + 0.006)), int((Wi - 2 * g_) / (bw + 0.006))
+  for i in range(nx_):
+    for j in range(ny_):
+      x_ = -(Li - 2 * g_) / 2 + (i + 0.5) * (Li - 2 * g_) / nx_; y_ = -(Wi - 2 * g_) / 2 + (j + 0.5) * (Wi - 2 * g_) / ny_
+      panel(V3((x_, y_, zs0 + hs + 0.004 + bt / 2 + rnd.uniform(-0.001, 0.001))), (bl - 0.004, bw - 0.004, bt), 'green_brick', yaw=rnd.uniform(-0.02, 0.02), bevel=0.08)
+  # the clammed wicket (-x): bricked up flush with the inside, daubed with clay on the outside
+  xc = -(Li / 2 + t / 2); bpy.ops.mesh.primitive_cube_add(size=1, location=(xc + 0.02, 0, wh / 2)); cl = bpy.context.object; cl.scale = (t - 0.08, ww - 0.008, wh - 0.006)
+  bpy.ops.object.transform_apply(scale=True); co_ = arch_cutter((xc, 0), ww - 0.006, wh - 0.003, t + 0.2, 'x'); md = cl.modifiers.new('i', 'BOOLEAN'); md.operation = 'INTERSECT'; md.object = co_; md.solver = 'EXACT'
+  bpy.context.view_layer.objects.active = cl; bpy.ops.object.modifier_apply(modifier='i'); bpy.data.objects.remove(co_, do_unlink=True)
+  cl.data.uv_layers.new(); log_uv(cl); brick_uv(cl); finish(cl, 'kiln_brick_sooty')
+  for k in range(7):   # daub smeared over the joints in uneven patches
+    panel(V3((xc + 0.02 - (t - 0.08) / 2 - 0.009 - 0.003 * k, rnd.uniform(-ww / 2 + 0.15, ww / 2 - 0.15), rnd.uniform(0.2, wh - 0.6))), (0.012, rnd.uniform(0.18, 0.3), rnd.uniform(0.15, 0.3)), 'clam_daub', bevel=0.3)
+  # buckstays: iron bars up the long walls between the fire holes, tied across the open top by rods with nuts
+  xb = [-Li / 2 - t / 2 + 0.15] + [(a + b) / 2 for a, b in zip(xf[:-1], xf[1:])] + [Li / 2 + t / 2 - 0.15]
+  for x_ in xb:
+    for sy in (-1, 1):
+      panel(V3((x_, sy * (Wo / 2 + 0.031), (H + 0.12) / 2)), (0.1, 0.05, H + 0.12), 'kiln_iron', bevel=0.1)
+    bar(V3((x_, -(Wo / 2 + 0.1), H + 0.03)), V3((x_, Wo / 2 + 0.1, H + 0.03)), 0.016, 'kiln_iron', sides=8)
+    for sy in (-1, 1): panel(V3((x_, sy * (Wo / 2 + 0.072), H + 0.03)), (0.045, 0.03, 0.045), 'kiln_iron', bevel=0.15)   # nuts outside the stays
+  # fire doors: an iron plate hung on two strap hinges beside each hole, a ring handle; pintles fixed to the wall
+  for sy in (-1, 1):
+    for i, x_ in enumerate(xf):
+      yd = sy * (Wo / 2 + 0.032); xh = x_ - fw / 2 - 0.09; dw = fw + 0.14; z0, z1 = 0.03, fh + 0.06
+      dor = panel(V3((xh + 0.02 + dw / 2, yd, (z0 + z1) / 2)), (dw, 0.016, z1 - z0), 'kiln_iron', bevel=0.12)
+      for zk in (z0 + 0.1, z1 - 0.1):
+        panel(V3((xh + 0.02 + dw * 0.4, yd + sy * 0.012, zk)), (dw * 0.8, 0.008, 0.05), 'kiln_iron', bevel=0.2)   # strap
+        bar(V3((xh, yd, zk - 0.035)), V3((xh, yd, zk + 0.035)), 0.017, 'kiln_iron', sides=10)   # knuckle on the strap
+        bar(V3((xh, yd, zk + 0.04)), V3((xh, yd, zk + 0.1)), 0.011, 'kiln_iron', sides=8)   # pintle above it, leaded into the wall
+        panel(V3((xh, (Wo / 2 + 0.008) * sy, zk + 0.07)), (0.05, 0.016, 0.06), 'kiln_iron', bevel=0.2)
+      bar(V3((xh + dw - 0.05, yd + sy * 0.03, (z0 + z1) / 2 - 0.05)), V3((xh + dw - 0.05, yd + sy * 0.03, (z0 + z1) / 2 + 0.05)), 0.008, 'kiln_iron', sides=6)   # handle
+      nm = 'fire_door_%s%d' % ('n' if sy > 0 else 's', i + 1)
+      ylo, yhi = (yd - 0.012, yd + 0.045) if sy > 0 else (yd - 0.045, yd + 0.012)   # plate, straps, handle: not the wall plates of the pintles
+      regs = [box_r((xh + 0.012, ylo, z0 - 0.01), (xh + dw + 0.03, yhi, z1 + 0.01))] + [cyl_r(V3((xh, yd, zk - 0.037)), V3((xh, yd, zk + 0.037)), 0.019) for zk in (z0 + 0.1, z1 - 0.1)]
+      mover(nm, 'rotate', (0, 0, 1), V3((xh, yd, 0)), regs, 'stoke', reach_from='stoke_%s%d' % ('n' if sy > 0 else 's', i + 1),
+            whole=True, journal_r=0.017, range_deg=[0, 100] if sy > 0 else [-100, 0])
+      USE.append(('stoke_%s%d' % ('n' if sy > 0 else 's', i + 1), x_, sy * (Wo / 2 + 0.75), 0.0))
+      feat('fire_hole_%s%d' % ('n' if sy > 0 else 's', i + 1), 'control', V3((x_, sy * (Wo / 2), 0.25)), reach_from='stoke_%s%d' % ('n' if sy > 0 else 's', i + 1),
+           tags=['fire_door'], does='swing the door open, feed split wood into the tunnel, shut it to hold the heat')
+  # wood: split logs stacked along each long side, clear of the doors' swing
+  for sy in (-1, 1):
+    for k in range(10):
+      zz = 0.085 + (k // 5) * 0.14; xx = -Lo / 2 - 0.2 - 0.9 + rnd.uniform(-0.02, 0.02); yy = sy * (Wo / 2 - 0.4 - (k % 5) * 0.15)
+      bar(V3((xx, yy, zz)), V3((xx + 0.85, yy + rnd.uniform(-0.03, 0.03), zz + rnd.uniform(-0.02, 0.02))), 0.06, 'oak_log', sides=7)
+  # fired bricks from the last burn, stacked in a hack beside the open wicket: courses crossed, 3 mm apart
+  hx, hy = Lo / 2 + 0.45, Wi / 2 - 0.3
+  for k in range(6):
+    z_ = 0.002 + k * (bt + 0.003) + bt / 2
+    if k % 2 == 0:
+      for i in range(4): panel(V3((hx + i * (bw + 0.005), hy, z_)), (bw, bl, bt), 'fired_brick', yaw=rnd.uniform(-0.02, 0.02), bevel=0.08)
+    else:
+      for i in range(2):
+        for j in range(2): panel(V3((hx - bw / 2 + bl / 2 + i * (bl + 0.005), hy - bl / 2 + bw / 2 + j * (bl - bw), z_)), (bl, bw, bt), 'fired_brick', yaw=rnd.uniform(-0.02, 0.02), bevel=0.08)
+  feat('wicket', 'control', V3((Lo / 2 - 0.1, ww / 2 + 0.01, 0.9)), reach_from='set', tags=['wicket'], does='the setters carry green bricks in through here, and draw the fired ones out; clammed with brick and clay for the burn')
+  feat('setting', 'control', V3((0, 0, hs)), tags=['setting'], does='%d green bricks set in a lattice over the fire tunnels' % int((Li - 2 * g_) * (Wi - 2 * g_) * hs * F['set_share'] / (bl * bw * bt)))
+  feat('firewood', 'control', V3((-Lo / 2 - 0.7, Wo / 2 - 0.45, 0.2)), reach_from='fuel', tags=['firewood'], does='split wood for the fires')
+  USE.append(('set', Lo / 2 + 0.5, 0.1, 0.0)); USE.append(('fuel', -Lo / 2 - 0.7, Wo / 2 + 0.2, 0.0))
+  print('WORKS_BRICK_KILN inner %.1f x %.1f m, walls %.2f m high %.2f thick, %d fire holes a side, setting %.2f m' % (Li, Wi, H, t, nf, hs))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -1670,7 +1798,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -1678,7 +1806,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
+       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

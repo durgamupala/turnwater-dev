@@ -1,0 +1,73 @@
+{
+ "id": "era4_brick_kiln",
+ "name": "Scotch brick kiln",
+ "size": 7.56,
+ "tris": 160000,
+ "prompt": "a nineteenth-century open-topped Scotch brick kiln: a rectangular box of weathered red brick about head high with thick walls, a row of round-arched fire holes at ground level along each long side with hinged iron fire doors, blackened with soot around each mouth, iron buckstays up the walls tied across the open top with rods, a round-arched wicket at each end (one bricked up and daubed with clay), the top of the brick setting visible inside, split wood stacked beside it, a stack of fired bricks by the open wicket",
+ "avoid": [
+  "a round bottle kiln",
+  "a chimney",
+  "a modern tunnel kiln",
+  "a pizza oven",
+  "steel cladding"
+ ],
+ "photo": {
+  "query": "Scotch kiln brick | brick kiln historic",
+  "control_query": "old brick wall",
+  "control_scan": "modular_wooden_pier",
+  "cam_elev": 24
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "brick_kiln",
+  "form": "brick_kiln",
+  "bbox_m": [
+   7.563,
+   4.606,
+   3.132
+  ],
+  "inner_l": 4.2,
+  "inner_w": 3.0,
+  "wall_h": 3.0,
+  "wall_t": 0.7,
+  "fires_per_side": 4,
+  "fire_w": 0.36,
+  "fire_h": 0.56,
+  "wicket_w": 0.8,
+  "wicket_h": 1.9,
+  "set_h": 2.55,
+  "set_share": 0.5,
+  "brick": [
+   0.215,
+   0.1025,
+   0.065
+  ],
+  "firing_c": 1000,
+  "firing_h": 60,
+  "moisture": 0.03,
+  "wood": "oak",
+  "density": 1800,
+  "mass_kg": 91000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  }
+ },
+ "engine": {
+  "need": "shelter",
+  "kind": "kiln",
+  "name": "brick kiln",
+  "materials": {
+   "brick": {
+    "cells": 1,
+    "density": 1800
+   },
+   "iron": {
+    "cells": 1,
+    "density": 7200
+   }
+  }
+ }
+}

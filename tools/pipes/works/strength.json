@@ -235,5 +235,36 @@
    900
   ],
   "fill_note": "locks of this size fill or empty in ~2-10 minutes (canal guides); a fill under 1 minute churns a boat against the gates"
+ },
+ "brick_kiln": {
+  "brick_cp_j_kgk": 920,
+  "brick_cp_note": "fired clay brick specific heat ~0.84-0.92 kJ/(kg K) at room temperature, rising when hot (Incropera table A.3: common brick 835; fireclay brick 960 at 478 K); 920 as a mean over the firing",
+  "dehydroxylation_mj_kg": 0.25,
+  "dehydroxylation_note": "ESTIMATE: kaolinite loses its bound water at 450-600 C, ~1.0 MJ per kg of kaolinite (DTA literature); brick clays carry roughly a quarter kaolinite",
+  "exhaust_share": 0.5,
+  "exhaust_note": "ESTIMATE: open-topped intermittent kilns lose about half their heat in the hot gas leaving the top (Scotch kilns are known as the least efficient of the brick kilns)",
+  "wall_store_share": 0.5,
+  "wall_store_note": "ESTIMATE: by the end of a firing about the inner half of the wall thickness has come up to around half the firing temperature",
+  "wood_per_1000_kg": [
+   300,
+   1500
+  ],
+  "wood_per_1000_note": "ESTIMATE from historic figures: intermittent Scotch kilns burned ~0.25-0.6 t of coal per 1000 bricks; wood gives about half coal's heat per kg, so ~0.5-1.2 t of wood",
+  "green_crush_pa": 2000000.0,
+  "green_crush_note": "ESTIMATE: dried, unfired brick clay crushes at about 1-5 MPa (soil mechanics of dried clay); 2 MPa taken",
+  "setting_contact_share": 0.5,
+  "contact_note": "a lattice setting bears on about half its plan area (bricks set on edge with a gap between each)",
+  "slender_max": 6.0,
+  "slender_note": "ESTIMATE: kiln walls are kept below ~6 times their thickness in height so they do not bow when they swell in the fire (buckstays help)",
+  "draught_min_pa": 5.0,
+  "draught_note": "a fire needs a few pascals of draught to pull air through the fire holes; 5 Pa taken (small chimney draught 10-25 Pa)",
+  "gas_k": 900,
+  "gas_note": "mean temperature of the gas column rising through the setting during full fire (K), ESTIMATE",
+  "fire_w_m": [
+   0.25,
+   0.5
+  ],
+  "wicket_w_min_m": 0.7,
+  "wicket_note": "a setter carrying bricks on a board or a barrow needs ~0.7 m clear"
  }
 }

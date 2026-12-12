@@ -24,7 +24,7 @@ REPO = os.path.dirname(os.path.dirname(PIPES)); sys.path.insert(0, WORKS)
 import rig_math as RM
 ALL = ['era2_kick_wheel', 'era2_wattle_fence', 'era2_well_windlass', 'era3_forge_bellows', 'era4_post_mill',
        'era4_treadwheel_crane', 'era4_water_mill', 'era5_lift_pump', 'era4_steam_engine',
-       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill', 'era4_canal_lock']
+       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill', 'era4_canal_lock', 'era4_brick_kiln']
 MACHINES = [m for m in os.environ.get('TEST_MACHINES', ','.join(ALL)).split(',') if m]
 RES = os.environ.get('TEST_RES', '256'); JOBS = int(os.environ.get('TEST_JOBS', '2'))
 OUT = os.environ.get('TEST_OUT') or tempfile.mkdtemp(prefix='works_rig_'); os.makedirs(OUT, exist_ok=True)
@@ -297,7 +297,7 @@ class BrokenOnPurpose(unittest.TestCase):
     rep, _ = rig('era4_steam_engine', 'crank_phase'); self.assertEqual(rep['verdict'], 'FIX')
     self.assertTrue(any(i.startswith(('rod', 'jam')) for i in rep['issues']), rep['issues'])
   def test_overdriven_parts_leave_their_range(self):
-    for mid in ('era5_lift_pump', 'era3_forge_bellows', 'era4_canal_lock'):   # the lock: leaves driven past open swing into their recess walls
+    for mid in ('era5_lift_pump', 'era3_forge_bellows', 'era4_canal_lock', 'era4_brick_kiln'):   # the lock: leaves driven past open swing into their recess walls
       if mid not in MACHINES: continue
       with self.subTest(machine=mid):
         rep, _ = rig(mid, 'range'); self.assertEqual(rep['verdict'], 'FIX')
@@ -334,6 +334,19 @@ class BrokenOnPurpose(unittest.TestCase):
                      ({'paddle_a': 0.01}, 'chamber fills in'), ({'beam_z_above_path': 1.6}, 'balance beam'), ({'freeboard': 0.1}, 'to the coping'),
                      ({'gear_ratio': 0.2, 'key_r': 0.1}, 'paddle key')):
       with self.subTest(fault=kw): self.assertTrue(any(says in i for i in self.lock(**kw)), (kw, self.lock(**kw)))
+  # brick kiln: the works check on planted faults (plain Python); m = the built kiln as fit_works measured it
+  KILN = {'inner_l': 4.2, 'inner_w': 3.0, 'wall_h': 3.0, 'wall_t': 0.7, 'set_h': 2.56, 'set_share': 0.5, 'n_fire': 8, 'fire_w': 0.36, 'wicket_w': 0.8,
+          'brick': [0.215, 0.1025, 0.065], 'outer_area_m2': 76.8, 'wall_kg': 63900.0}
+  def kiln(self, **kw):
+    import function as FN
+    sp = load(os.path.join(WORKS, 'specs', 'era4_brick_kiln.json'))['fit']; return FN.brick_kiln(dict(self.KILN, **kw), sp)[1]
+  def test_brick_kiln_as_built_passes(self):
+    self.assertEqual(self.kiln(), [])
+  def test_brick_kiln_planted_faults(self):
+    for kw, says in (({'wall_t': 0.06}, 'outer wall'), ({'n_fire': 2}, 'more than a stoker'), ({'set_h': 30.0}, 'crushes its bottom course'),
+                     ({'set_h': 0.2}, 'draught'), ({'wall_h': 6.0, 'wall_t': 0.5}, 'bow in the fire'), ({'fire_w': 0.12}, 'fire holes'),
+                     ({'wicket_w': 0.4}, 'wicket'), ({'set_share': 0.05}, 'per 1000 bricks')):
+      with self.subTest(fault=kw): self.assertTrue(any(says in i for i in self.kiln(**kw)), (kw, self.kiln(**kw)))
   def test_hand_drill_spindle_too_short_for_two_hands(self):   # the works check, no Blender: a 28 cm stalk
     import function as FN
     sp = load(os.path.join(WORKS, 'specs', 'era1_hand_drill.json'))['fit']; hw = sp['hand_w']

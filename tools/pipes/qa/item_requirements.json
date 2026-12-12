@@ -1065,6 +1065,20 @@
     "gate"
    ],
    "note": "works: balance beams swing the gates once the levels are equal; paddle gear fills and empties the chamber"
+  },
+  "brick_kiln": {
+   "uses": [
+    "stoke",
+    "fire",
+    "load"
+   ],
+   "features": [
+    "firewood",
+    "fire_door",
+    "wicket",
+    "setting"
+   ],
+   "note": "works: fire holes with doors along both sides, a wicket the setters use, the setting of green bricks inside"
   }
  },
  "brands": [

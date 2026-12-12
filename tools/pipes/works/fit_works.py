@@ -479,6 +479,17 @@ try:
          'n_top': sum(1 for k in MVn if k.startswith('leaf_top_paddle')), 'n_low': sum(1 for k in MVn if k.startswith('leaf_low_') and '_paddle' in k),
          'paddle_kg': kgs.get('leaf_top_paddle1', 10.0), 'paddle_head_top': (F['depth_m'] - 0.45 - 0.012) * ks, 'paddle_head_low': F['rise_m'] * ks,
          'pinion_r': F['pinion_r'], 'gear_ratio': F['gear_ratio'], 'key_r': F['key_r'], 'freeboard': F['freeboard_m'] * ks}
+  if form == 'brick_kiln':
+    # the chamber from the model: level rays from its centre above the setting find the wall faces; a ray down finds the platting
+    c0 = V3((size[0] / 2, size[1] / 2, (F['wall_h'] - 0.25) * ks)); dist = {}
+    for nm_, d_ in (('px', (1, 0, 0)), ('nx', (-1, 0, 0)), ('py', (0, 1, 0)), ('ny', (0, -1, 0))):
+      h_ = bvh.ray_cast(c0, V3(d_), 6.0); dist[nm_] = h_[3] if h_[0] is not None else 0.0
+    hd = bvh.ray_cast(V3((size[0] / 2 + 0.3 * ks, size[1] / 2 + 0.2 * ks, size[2] + 1.0)), V3((0, 0, -1)), size[2] + 2.0)
+    Li_, Wi_ = dist['px'] + dist['nx'], dist['py'] + dist['ny']; t_ = ((F['inner_w'] + 2 * F['wall_t']) * ks - Wi_) / 2   # outer from the spec's wall line (the hack and wood stick out past it)
+    Lo_, Wo_ = Li_ + 2 * t_, Wi_ + 2 * t_; Hw_ = F['wall_h'] * ks
+    m = {'inner_l': Li_, 'inner_w': Wi_, 'wall_h': Hw_, 'wall_t': t_, 'set_h': (size[2] + 1.0 - hd[3]) - F['brick'][2] if hd[0] is not None else 0.0,
+         'set_share': F['set_share'], 'n_fire': sum(1 for x in side['movers'] if x['name'].startswith('fire_door_')), 'fire_w': F['fire_w'] * ks, 'wicket_w': F['wicket_w'] * ks,
+         'brick': [b_ * ks for b_ in F['brick']], 'outer_area_m2': 2 * (Lo_ + Wo_) * Hw_, 'wall_kg': by_mat.get('kiln_brick', 0.0) + by_mat.get('kiln_brick_sooty', 0.0)}
   if form == 'hand_drill':
     sm = next(x for x in side['movers'] if x['name'] == 'spindle'); pa = sm['palms']
     m = {'spindle_r': pa['r'] * ks, 'tip_r': sm['tip_r'] * ks, 'spindle_l': F['spindle_l'] * ks, 'socket_r': sm['socket']['r'] * ks, 'socket_edge_m': F['socket_edge_m'] * ks,
@@ -493,7 +504,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'push_top': ['push', 'open', 'close'], 'push_low_l': ['push', 'open', 'close'], 'push_low_r': ['push', 'open', 'close'], 'wind_top1': ['wind', 'fill'], 'wind_top2': ['wind', 'fill'], 'wind_low_l': ['wind', 'empty'], 'wind_low_r': ['wind', 'empty'], 'pump': ['pump', 'draw'], 'fill': ['fill', 'drink', 'wash'], 'tail': ['turn', 'push'], 'ladder': ['climb', 'enter'], 'cart': ['drive', 'ride', 'roll'], 'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit'], 'drill': ['drill', 'light'], 'kneel': ['kneel'], 'bore': ['drill', 'bore'], 'plough': ['rub', 'light']}
+VERB = {'push_top': ['push', 'open', 'close'], 'push_low_l': ['push', 'open', 'close'], 'push_low_r': ['push', 'open', 'close'], 'wind_top1': ['wind', 'fill'], 'wind_top2': ['wind', 'fill'], 'wind_low_l': ['wind', 'empty'], 'wind_low_r': ['wind', 'empty'], **{'stoke_%s%d' % (sd, i): ['stoke', 'fire'] for sd in 'ns' for i in range(1, 9)}, 'set': ['set', 'load', 'draw'], 'fuel': ['carry', 'burn'], 'pump': ['pump', 'draw'], 'fill': ['fill', 'drink', 'wash'], 'tail': ['turn', 'push'], 'ladder': ['climb', 'enter'], 'cart': ['drive', 'ride', 'roll'], 'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit'], 'drill': ['drill', 'light'], 'kneel': ['kneel'], 'bore': ['drill', 'bore'], 'plough': ['rub', 'light']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

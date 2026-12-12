@@ -447,6 +447,100 @@
      "reverse_of": "raise_bottom_paddles"
     }
    ]
+  },
+  "brick_kiln": {
+   "clips": [
+    {
+     "name": "open_fire_doors",
+     "ease": true,
+     "keys": {
+      "fire_door_n1": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        95
+       ]
+      ],
+      "fire_door_n2": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        95
+       ]
+      ],
+      "fire_door_n3": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        95
+       ]
+      ],
+      "fire_door_n4": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        95
+       ]
+      ],
+      "fire_door_s1": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        -95
+       ]
+      ],
+      "fire_door_s2": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        -95
+       ]
+      ],
+      "fire_door_s3": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        -95
+       ]
+      ],
+      "fire_door_s4": [
+       [
+        0,
+        0
+       ],
+       [
+        1.5,
+        -95
+       ]
+      ]
+     }
+    },
+    {
+     "name": "close_fire_doors",
+     "reverse_of": "open_fire_doors"
+    }
+   ]
   }
  }
 }
