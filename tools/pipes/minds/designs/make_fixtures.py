@@ -494,7 +494,7 @@ def heliograph():
     tag = 'ab'[s > 0]
     J.append(joint('axle_' + tag, 'hinge', 'axle', 'arm_' + tag, (s * 0.12, 0, zc), axis=[1, 0, 0], material='iron', d_m=0.01, l_m=0.03, through=['arm_' + tag]))
   MV.append({'part': 'mirror', 'kind': 'rotate', 'axis': [1, 0, 0], 'range': [-80, 80]})
-  return dict(id='era4_heliograph', era='IV', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV,
+  return dict(id='era4_heliograph', era='IV', name='(engine names it)', mount='ground', site={'place': 'rocky_hill'}, parts=P, joints=J, moves=MV,
               nets=[dict(id='flash', kind='flash', mirror='mirror', stands_on_m=6.0, observer_h_m=1.6)],
               uses=[{'use': 'signal', 'part': 'mirror'}, {'use': 'look', 'at': [0, -0.4, 1.5]}],
               claims={})
