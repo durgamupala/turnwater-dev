@@ -151,7 +151,7 @@ def tone(x):
   x = x * 1.0; y = x / (1 + x * 0.35) * 1.35
   return np.where(y <= 0.0031308, 12.92 * y, 1.055 * np.power(np.clip(y, 0, None), 1 / 2.4) - 0.055).clip(0, 1)
 
-def tone_photo(x, bp=0.012, a=0.005, top=0.6, lift=0.05):
+def tone_photo(x, bp=0.012, a=0.0042, top=0.6, lift=0.05):
   """processed astro photo (space2 11 Dec: the plain camera curve gave a flat band, contrast z -3 vs real wide-field
   photos): black point just under the sky, asinh stretch on luminance (colour kept), as every Milky Way photo is
   processed. Tuned on our own views to real-photo stats: dark sky ~0.17, band std ~0.14, band p95 ~0.5."""

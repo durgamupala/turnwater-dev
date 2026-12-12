@@ -191,6 +191,14 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   surface 'air' for them. Material crops need photo.materials per class with a real scan of THAT class
   (space/finish_specs.py: paint -> propane_tank, bare metal -> galvanised duct, cloth -> ottoman); a wooden ladder
   control against 'aluminium panel' photos judges nothing.
+- 12 Dec (planted-fault tests, duet): two of my one-line edits APPENDED a comment in the middle of a line, swallowing
+  the code after it ('.save(...)' in stars.py, '})' in run.sh): star photos were never written and the moon photo list
+  did not parse. My local check read STALE files from an earlier run. When inserting a trailing comment by replace,
+  match the whole line; after a change, delete the old outputs before checking. Run space/tests (54 tests, 30 s).
+- Gates that read the maker's own numbers pass whatever the maker claims: measure on the output (albedo/maria from
+  the maps, giant jets from radius/mass/spin, craft tip/rollover from the built assembly's part masses and bounds).
+- Seams: any field upsampled with a plain resize has its own edge at the date line; pad by wrap before resizing.
+  A p99 step rule scales with crater walls: also compare the median step.
 
 ## Highward (future tech, 11 Dec)
 - Problem: booleans on a hollowed (solidified) lofted cabin ate the whole body (only one nose cap survived). Fix: build the skin as one open grid with the openings left out (x stations at every opening edge, section angles solved for the band heights), then solidify; glazing = the openings' own quads set 3 cm in. Gate: look at a preview render after every form change.
@@ -450,6 +458,32 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: boot.sh skipped any job another pod had done, including 'setup'.
 - Fix: setup and pod-tagged jobs are never skipped because of another pod, and every queue waits until the pod's own setup has run (0494738).
 - Gate: run scripts check their tools (Blender, CLIP) at the start and exit non-zero if any are missing. They never write DONE on a step that did nothing.
+## Highward rules under planted faults (duet, 12 Dec)
+- Problem: only 30 of 43 planted faults were caught by the Highward physics gate; the rest passed: coefficients any value (cell_share 0.99, a 0.95 rotor,
+  900 Wh/kg cells, CD0 0.01), flying things judged at sea level, a battery counted but not weighed, a hull drawn 36 %
+  smaller than the formula volume its lift used. The plaza rim-rail probe sat on a 1.1 m post (a missing rail read 1.09 m);
+  the paper-glider wing grid was offset twice (it saw 3 % of the wing). Fix: hw_rules.py limits, drawn-envelope volume,
+  heavier-of mass for lift, mid-panel rail probes, cross_check.py for pairs. Gate: highward/tests (every fault must go red).
+
+## Typed claims hide behind real checks (Highward review, 12 Dec)
+- Problem: four checks "passed" on numbers nobody measured. The escape glider's stall used a typed 14 m2 sail, but the
+  wing as drawn has 19.3 m2 (it sat exactly on the 11 m/s limit only because of the typo). The paper dart's balance put
+  the hidden fold paper at the nose by rule, so it could not fail. The mast skipped overturning when `anchored` was set.
+  The dock's edge gap and boarding step were spec numbers that its own check read back.
+- Fix: measure what the claim is about on the build (span and sail by ray grid from above; paper drawn as stacked fold
+  layers until it is the whole sheet, balance = drawn paper centroid; dock edge and top by rays, cabin widest point at
+  boarding height in the cabin's fit, joined in cross_check.py on the guided line); compute the anchorage (uplift x 1.5
+  vs ISO bolt tensile areas and pile pull-out) instead of a flag. Judge flyers on a hot day (ISA+15 C), not standard air.
+- Gate: highward/tests/test_highward_rules.py plants a fault for each (sail misstated, wing drawn narrow, dart mirrored
+  tail-heavy, folds removed, no anchor, weak bolts, short pile, cabin line off / into the edge, cabin door with no screen
+  door). Rule of thumb for every pipeline: if a spec number feeds a gate, a test must change the BUILD and see it fail.
+
+## A sheen map made items invisible to world_rules (12 Dec)
+- Problem: world_rules crashed (empty vertex array) on the lift hull and mooring mast. Cause: craft.py's per-part sheen
+  map stores the specular factor in a texture's ALPHA (glTF's convention), and world_rules/penetrate treated any linked
+  texture alpha as a cut-out card, so every mesh of an item with a sheen map was skipped.
+- Fix: a material is a cut-out only when something drives the Principled BSDF's Alpha input (qa/world_rules.py,
+  qa/penetrate.py). Gate: a crash with no meshes is an ERROR in run.sh's log, never a quiet skip.
 
 ## Contents must be modelled, not just labelled (12 Dec)
 - Problem: the era I pot, basket, skin and quern listed their contents only as labels in tw.
@@ -462,6 +496,36 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   - Flat colours are written as sRGB**2.2. A linear factor of 0.42 rendered the tan nuts near-white.
   - world_rules 'contain' tested the sealed water skin by pouring water in from above. It now uses the item's own use (WR_CONTAIN_USE=bag).
 
+## Labels without modelled contents now fail the gate (12 Dec, Duet job 32)
+- Problem: use_gate only read the contents list, so a recipe that stopped modelling (or tw_meta adding props.json labels) still passed.
+- Fix: use_gate 'modelled': every listed content needs a node (tw content + id, or the listed 'node') with >= 1 triangle and >= 5 mm extent.
+  Strict for item_requirements 'contents_modelled' (pot, basket, quern, water_skin); WARN elsewhere until those pipelines model theirs.
+- Art fixes in the same pass: quern meal was a flat cream sheet with a hard edge (read as paper) -> thin drift tapering to a film,
+  fine ragged edge, bran-flecked wholemeal, dust thinning outward; water-skin thong stood as a stiff arch in mid-air -> lies on the
+  hide from neck to a hind-leg stump; leg stumps were capped pegs (read as horns) -> taper, droop, bound tips; basket foods were mixed
+  evenly (one brown mass) -> berries in their own heaped drift, one pale wild-parsnip root beside the dark burdock.
+- CPU without Poly Haven: ASSEMBLE_OFFLINE=1 gives stand-in textures (listed in the assemble json as offline_stand_ins; never ship).
+- Tests: `python3 tools/pipes/qa/tests/contents_faults.py` (label, tw_meta label, empty node, 0 tris, 1 mm speck; clean twins).
+## Numbers a design sets for itself (minds, 12 Dec, duet/minds-invention-faults)
+- Problem: the physics gate trusted numbers and flags a design writes about itself, so a broken build could talk its way to PASS: a joint's declared load_N replaced the weight that falls (a 0.9 mm bolt "carried" 1 N), cord efficiency had no ceiling (3.0 made a 2 mm guy hold 5 kN), a part's length_m could shorten a coil (8x the current), earth_ohm could be negative, detect_A and the armature lever were taken as given, a 'fused' joint held oak to bronze, gears took 15.5 teeth, negative sizes subtracted mass, loose parts could float in the air, a granite block could be a fire signal, a glaze named "bellows" forced the fire to 1300 C, and a net naming a missing part crashed the gate.
+- Fix: physics_gate takes the larger of declared and computed (load, receiver threshold), holds self-set numbers to real limits (cord efficiency <= 0.6, earth >= 5 ohm, lever 0.25-4, teeth whole and >= 6, sizes > 0, length_m never shorter than the wire built), fused = one stuff, loose parts must lie on something that is held, sight sources must burn or shine, forced air needs a bellows that moves and reaches the enclosure, a box mirror gets its face area.
+- Gate: minds/tests.py (98 cases: all 30 inventions pass as built; 15 new planted faults, each passed the old gate). Known holes kept as xfail with the owner named: glued/pressed joints carry no load check, mount wall/hang is never checked, site heights (stands_on_m) are unchecked, and built part masses differ from the engine's (fuel balls half, ochre coats 3-22x).
+## Glue, hanging, site heights and engine weights (minds, 12 Dec, closing the duet holes)
+- Problem: four holes the duet fault run left open. Glued/soldered/fused bonds carried no load; mount hang/wall skipped standing and named nothing to hang from; signal nets stated their own hill height; built parts weighed 0.5x (lumps: the engine's approx_size is a cube side, built as a ball of that diameter) to 22x (paint coats floored at 0.5 mm and wrapped round the host while the engine spread them over flat L x W) what the World Clock said.
+- Fix: physics_gate: bond cap = binder shear x SDF contact area, and a binder that softens below 70 C (sun-heated surface) carries nothing outdoors (beeswax 3 MPa, Buchwald 2009); hang/wall need hangs_from {part, fastener} sized at 2 x weight, COM under the hook, two wall fixings; stands_on_m 0 on flat places and <= 300 m on hilly ones, eye <= 2 m, far mast <= own top. from_engine: balls keep the engine's volume, coats get thickness = engine mass / (density x area actually covered), floor 20 um.
+- Gate: tests.py engine_mass_matches_build (every engine part within 1.5x, vessel wall + its floor counted together) and the three planted faults now hard FAILs.
+- Lesson: when a converter turns one number into a shape, check the shape's mass back against the source's mass; a 'size' field rarely means a diameter.
+- (wear, 12 Dec) PLANTED-FAULT TESTS find blind spots no clean run can: wear/fault_test.sh builds items with a known fault (make.py WEAR_FAULT=shrink|hole|onebone|scramble) and expects the matching gate to FAIL, plus clean controls that must pass. First run: a tee sunk 2 cm into the body PASSED, because the 'skin fold' excuse cast its parity ray from the skin TOWARD the garment point, so every skin point under a sunk garment read as buried (28k points excused). Fix: test from 0.5 mm outside the skin along its own normal with 3 fixed rays (2 of 3 odd = inside another part). The stricter gate then caught a real fault the old one hid: the flat backpack top cut 3-4.6 cm into the shoulder blades (fix: conform_rigid pushes a rigid item's points out of the Idle-posed back). Any pipeline with "excused" points should plant a fault inside each excuse and check it still fails.
+
+## Commons 429 storms (12 Dec, p42: household and Highward refs)
+- Cause 1: thumbnail requests went out in bursts. Retry-After said 1 s, the code waited 1 s four times, and then the 120 s budget gave up.
+- Cause 2: Commons now hands out thumb.wikimedia.org URLs with standard widths and a utm query. Those names missed the pushed refcache, which was filled under upload.wikimedia.org .../640px- names, so every ref was fetched again. A 640 px thumbnail request now gets a 400.
+- Fix in qa/photo_ref.py:
+  - At most one Commons request per COMMONS_GAP_S (1 s).
+  - Exponential backoff, even when Retry-After is short.
+  - The cache is looked up under the new and old URL forms. Fetches use 500 px with no query string.
+  - A REFS_MISSING line is printed whenever a subject ends up with too few photos.
+- Never judge a photo gate with an empty reference set: NO_REFS is not PASS.
 ## Planted claims are checked, not trusted (stones thread, 12 Dec, Duet job 29)
 - Problem: world_rules skipped 'stable' and 'settle' for anything whose extras said planted_m >= 0.3 and never checked the claim: a 3 m standing stone stood ON the turf with a stale planted_m passed solids, rest and stable (tests/mutate_stones.py 'lifted').
 - Fix: qa/planted.py, world rule 'planted' (runs when extras say planted_m or a part is socketed). Measured from the mesh: the claim reaches its depth; each socketed stone/post is in the ground >= 1/3 of its height, wedged by >= 4 packing stones (<= 2 cm off its face) on >= 3 of 4 sides, none inside it or each other; leans <= 10 deg with its centre of mass over its turf section; mass (volume x density, sandstone 2600) <= the era's cap (era I 12 t: ~10 haulers a tonne on a greased sledge track); bending <= 1.5 MPa when tipped into its pit (weathered sandstone breaks near 3); a ring of stones leaves >= 0.6 m between neighbours and its declared passage.

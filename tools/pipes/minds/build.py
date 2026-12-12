@@ -256,6 +256,10 @@ for p in D['parts']:
   cov = p.get('covered')
   if cov and P.kind == 'rod_path':   # a wire wound over with thread (cotton-covered hook-up wire): the thread is what shows
     m = material(cov['material']); dd = dict(P.d, r=P.d['r'] + cov.get('t_m', 0.0003))
+  if p.get('role') == 'coating' and P.kind == 'tube' and P.d['r_out'] - P.d['r_in'] < 0.0012:
+    # a paint coat 20-200 um thick sits within a mm of the host's face: drawn that close it z-fights in the game and renders
+    # black in Cycles (qa/coincident.py). Drawn 1.2 mm proud; the gate weighs the coat at its real thickness.
+    dd = dict(P.d, r_out=P.d['r_in'] + 0.0012)
   bm, me = make_shape(P.kind, dd, p['id'])
   box_uv(bm, m['tile_m']); bm.to_mesh(me); bm.free()
   for poly in me.polygons: poly.use_smooth = P.kind not in ('box', 'plate', 'sheet', 'gear')

@@ -76,7 +76,8 @@
   },
   "beeswax": {
    "electrical_conductivity": 1e-13,
-   "source": "waxes are insulators (paraffin ~1e-13 S/m)"
+   "source": "waxes are insulators (paraffin ~1e-13 S/m); strength: comb wax yields at about 3 MPa in compression at 25 C (Buchwald et al. 2009, Apidologie 40: 585-594, yield vs free fatty acid fit 3.3); used as its cohesive limit, adhesion is no stronger",
+   "tensile_MPa": 3.0
   },
   "fired_clay": {
    "electrical_conductivity": 1e-09,

@@ -26,19 +26,16 @@
   "bbox_m": [
    12.0,
    4.0,
-   4.5
+   4.07
   ],
   "plat_l": 12.0,
   "plat_w": 4.0,
-  "plat_z": 1.0,
+  "plat_z": 0.57,
   "canopy_h": 3.1,
   "doors_x": [
-   -2.6,
-   2.6
+   0.0
   ],
   "door_w": 1.7,
-  "cabin_edge_gap_m": 0.08,
-  "cabin_floor_z": 1.0,
   "paint": [
    0.05,
    0.05,
@@ -58,7 +55,6 @@
   "features_required": [
    "door_light_0",
    "screen_door_0",
-   "screen_door_1",
    "departures"
   ],
   "contents": [
@@ -71,7 +67,12 @@
      "tap"
     ]
    }
-  ]
+  ],
+  "walk": {
+   "barrier": "walk",
+   "openings": 1
+  },
+  "track_y": -3.6
  },
  "engine": {
   "need": "structure",
