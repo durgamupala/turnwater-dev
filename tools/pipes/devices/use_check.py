@@ -47,6 +47,18 @@ def sweep_clear(nd, ax, values, kind):
     bpy.context.view_layer.update(); dv, df = tris(parts)
     if BVHTree.FromPolygons(dv, df).overlap(OB): hits.append(round(v, 3))
   nd.matrix_world = base; bpy.context.view_layer.update(); return hits
+def dense(v0, v1, nd=None, kind='rotate'):
+  # every in-between pose, at most 2 deg (and 1 cm of travel at the part's far edge) or 1 cm of slide per step
+  # (shortcuts thread 12 Dec: end-pose and coarse sweeps missed mid-swing collisions in household)
+  if kind == 'slide': n = int(abs(v1 - v0) / 0.01) + 1
+  else:
+    rad = 0.0
+    if nd is not None:
+      c = nd.matrix_world.translation
+      for o in [o for o in lod0 if under(o, nd)]:
+        rad = max([rad] + [(o.matrix_world @ Vector(b) - c).length for b in o.bound_box])
+    stp = min(2.0, math.degrees(0.01 / rad) if rad > 0.005 else 2.0); n = int(abs(v1 - v0) / stp) + 1
+  return [float(x) for x in np.linspace(v0, v1, n + 1)]
 cont = meta.get('contents', []) or []
 for u in meta.get('uses', []):
   kind = u['use']; key = u['name']; up = obj(key); P = up.matrix_world.translation.copy() if up else None; r = {}
@@ -135,7 +147,7 @@ for u in meta.get('uses', []):
     else:
       t_ = tw(nd); a1 = t_.get('open_deg', 90); cur = math.degrees(nd.matrix_basis.to_quaternion().angle) * (1 if a1 >= 0 else -1)
       # sweep the whole travel (closed 0 .. open), from wherever the node stands now
-      vals = [v - cur for v in np.linspace(0, a1, max(2, int(abs(a1) / 10) + 1))]
+      vals = [v - cur for v in dense(0, a1, nd)]
       hits = sweep_clear(nd, t_.get('axis', [0, 0, 1]), vals[1:-1] if abs(cur) > 1 else vals[1:], 'hinge')
       r = {'open_deg': a1, 'now_deg': round(cur, 1), 'collisions_deg': hits[:6], 'pass': not hits}
   elif kind == 'pull_pin':
@@ -143,11 +155,11 @@ for u in meta.get('uses', []):
   elif kind in ('read', 'set', 'volume', 'tune', 'band', 'turn', 'squeeze'):
     nd = node_named(u.get('target')); tg = tw(nd) or {} if nd else {}
     if nd is not None and tg.get('joint') in ('rotate', 'slide'):
-      rg = tg.get('range_deg', [0, 360]); vals = list(np.linspace(rg[0], rg[1], 13)[1:])
+      rg = tg.get('range_deg', [0, 360]); vals = dense(rg[0], rg[1], nd)[1:]
       hits = sweep_clear(nd, tg.get('axis', [0, 0, 1]), vals, 'rotate'); r = {'joint': 'rotate', 'collisions_deg': hits[:6], 'pass': not hits}
       dr = node_named((u.get('drives') or '').replace(root.name + '_', ''))
       if dr is not None and (tw(dr) or {}).get('joint') == 'slide':
-        t2 = tw(dr); rm = t2.get('range_m', [0, 0.1]); h2 = sweep_clear(dr, t2.get('axis', [1, 0, 0]), list(np.linspace(rm[0], rm[1], 9)), 'slide')
+        t2 = tw(dr); rm = t2.get('range_m', [0, 0.1]); h2 = sweep_clear(dr, t2.get('axis', [1, 0, 0]), dense(rm[0], rm[1], kind='slide'), 'slide')
         r['pointer_collisions_m'] = h2[:6]; r['pass'] = bool(r['pass'] and not h2)
     elif u.get('keys'): r = {'keys': u['keys'], 'pass': all(obj(k) is not None for k in u['keys'])}
     elif mesh_named(u.get('target', '#')): r = {'target': u.get('target'), 'pass': True}
