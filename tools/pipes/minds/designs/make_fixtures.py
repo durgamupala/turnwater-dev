@@ -254,15 +254,18 @@ def sky_cable():
     J.append(joint('seat_' + tag, 'glue', 'insulator_' + tag, 'arm', (0.12, y, 5.95), material='resin'))
     P.append(part('line_' + tag, 'copper', 'rod_path', (0, 0, 0), r=0.002, points=[[0.12, y, 6.032], [1.6, y, 6.0]]))
     P[-1]['line'] = True
-    J.append(joint('tie_' + tag, 'lash', 'line_' + tag, 'insulator_' + tag, (0.12, y, 6.03), material='copper', d_m=0.002, wraps=6))
+    J.append(joint('tie_' + tag, 'lash', 'insulator_' + tag, 'line_' + tag, (0.12, y, 6.03), material='copper', d_m=0.002, wraps=6))
     wires.append('line_' + tag)
     ax, ay = -4.0, 2.5 * s
     P.append(part('anchor_' + tag, 'granite', 'box', (ax, ay, 0.2), x=0.8, y=0.8, z=0.4))   # a dead-man stone, mu 0.5 on soil
-    d = math.hypot(ax, ay); top = [0.08 * ax / d, 0.08 * ay / d, 5.4]; bot = [ax, ay, 0.4]
+    # a forged iron eye pinned into the dead-man stone: the guy is tied through it, not laid on the stone
+    P.append(part('eye_' + tag, 'iron', 'tube', (ax, ay, 0.435), rot=[90, 0, 0], r_out=0.035, r_in=0.022, h=0.014))   # z 0.4..0.47
+    J.append(joint('pin_eye_' + tag, 'pin', 'eye_' + tag, 'anchor_' + tag, (ax, ay, 0.4), axis=[0, 0, 1], material='iron', d_m=0.022, l_m=0.42, through=['anchor_' + tag]))
+    d = math.hypot(ax, ay); top = [0.08 * ax / d, 0.08 * ay / d, 5.4]; bot = [ax, ay, 0.4762]
     P.append(part('guy_' + tag, 'cord', 'rod_path', (0, 0, 0), r=0.006, points=[top, bot]))
     P[-1]['twisted'] = True
     J.append(joint('guy_top_' + tag, 'lash', 'guy_' + tag, 'mast', top, material='cord', d_m=0.006, wraps=6))
-    J.append(joint('guy_foot_' + tag, 'lash', 'guy_' + tag, 'anchor_' + tag, bot, material='cord', d_m=0.006, wraps=4))
+    J.append(joint('guy_foot_' + tag, 'lash', 'eye_' + tag, 'guy_' + tag, [ax, ay, 0.4702], material='cord', d_m=0.006, wraps=4))
   A = math.pi * 0.002 ** 2; H = 2 * M.get('copper')['density'] * A * M.G_VEYRA * span ** 2 / (8 * sag)
   return dict(id='era6_sky_cable', era='VI', name='(engine names it)', mount='ground', parts=P, joints=J,
               nets=[dict(id='line', kind='span', mast='mast', wires=wires, span_m=span, sag_m=sag, guys=['guy_a', 'guy_b'], toward='+x')],
