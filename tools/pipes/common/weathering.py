@@ -16,7 +16,7 @@ Writes <out>.weather.json (preset, numbers, images baked). Objects named *_c_* (
 Only LOD0 (or LOD-less) meshes are baked; LOD1/LOD2 sharing the image pick up the result through the same image.
 Flat-colour (untextured) materials get a new 1k image if the mesh has UVs.
 """
-import bpy, sys, os, json, math
+import bpy, sys, os, json, math, re
 
 PRESETS = {
   # grime: crevice darkening 0-1, gtint: dirt colour (linear multiplier), edge: edge lightening 0-1, etint: worn colour mult,
@@ -235,6 +235,16 @@ def _fill_empty(img, sent):
     px[empty, :3] = mean
   px[..., 3] = 1.0; img.pixels.foreach_set(px.ravel())
 
+def _dark(bs, im_):
+  """near-black finish (linear < 0.04): flat colour, or the image mean (sRGB-encoded byte pixels < 0.21)"""
+  if im_ is None or im_.image is None: return max(tuple(bs.inputs['Base Color'].default_value)[:3]) < 0.04
+  import numpy as np
+  im = im_.image; n = len(im.pixels)
+  if n == 0: return False
+  px = np.empty(n, np.float32); im.pixels.foreach_get(px); px = px.reshape(-1, 4)[::7, :3]
+  lin = px if im.is_float else np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)
+  return float(lin.max(1).mean()) < 0.04
+
 def mathutils_vec(v):
   import mathutils; return mathutils.Vector(tuple(float(x) for x in v))
 
@@ -305,7 +315,11 @@ def apply(objs, preset='stone', **over):
       nt = mc.node_tree; bs, src, im_ = _base_src(mc)
       if not bs: continue
       tw_ = bs.inputs.get('Transmission Weight') or bs.inputs.get('Transmission')
-      if mc.get('tw_clear') or (tw_ is not None and not tw_.is_linked and tw_.default_value > 0.5):
+      es_ = bs.inputs.get('Emission Strength')
+      lit_ = (es_ is not None and (es_.is_linked or es_.default_value > 0)) or bool(re.search(r'lens|lamp|\bled\b|screen|display|bulb', m.name, re.I))
+      # lamp lenses, screens, glowing dials keep their own colour; an LED lens that is off imports with no emission at all, hence the name words (drill: pale wear texture -> glb_audit albedo FAIL)
+      if _dark(bs, im_): lit_ = True   # near-black flat holes (ports, vents): no wear to show, the bake only pushed them under 0.01 (flashlight port: glb_audit dark FAIL)
+      if mc.get('tw_clear') or lit_ or (tw_ is not None and not tw_.is_linked and tw_.default_value > 0.5):
         # glass keeps its own colour: bake it into a throwaway image so it never paints the shared one
         dummy = bpy.data.images.get('_wx_skip') or bpy.data.images.new('_wx_skip', 8, 8)
         t0 = _np(nt, 'ShaderNodeTexImage'); t0.image = dummy; nt.nodes.active = t0
