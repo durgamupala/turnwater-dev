@@ -374,3 +374,4 @@ vehicles72: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/v
 vehicles73: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles73 era5_motorcycle
 vehicles74: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles74 era6_cargoship
 vehicles75: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles75 era2_cart
+vehicles76: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles76 era7_propplane

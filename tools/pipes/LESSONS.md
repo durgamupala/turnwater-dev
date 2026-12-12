@@ -808,3 +808,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Multi-vehicle pod jobs hit JOB_TIMEOUT (12 Dec)
 - vehicles51b/52 (4-5 vehicles each) were killed at the 1 h JOB_TIMEOUT mid-run: queue ONE vehicle per job line.
 - Photo refs: Commons/Openverse refuse the pods; every vehicle spec's photo query and control_query now ends in Open Images alternatives (' | oi:Boat', ' | oil:Biplane ...').
+
+## Propeller plane (12 Dec)
+- Rotor strike rule v2: a rotor may touch its mount only within 0.22 x its radius of the shaft (ROTOR_HUB_FRAC); any blade face farther out touching anything, at rest or turning, is a strike (a loft's end cap is ONE polygon, so "faces touched at rest" exempted the whole cowl front).
+- Lay a blade along +y, then rotate it to its angle: offsetting by the angle AND rotating by it doubles the angle.
+- Wheeled vehicles with a wide footprint (wings) pass settle only by com margin >= 3% of the extent inside the wheel triangle: mains well behind the centre of mass.
+- Lift struts must start outside the door's swing (ahead of the front hinge), not on the door side.
+- Long flat stripes on a tapering body stand off the skin: lay short pieces that follow the taper.

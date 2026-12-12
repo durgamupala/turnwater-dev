@@ -19,7 +19,7 @@
   "density": 700,
   "shell_kg_m2": 3.0,
   "shell_min": 0.15,
-  "mass_kg": 760.0,
+  "mass_kg": 830.0,
   "payload_kg": 390.0,
   "extra_kg": [{"what": "engine, fuel, avionics (inside the cowling and wings, not modelled)", "kg": 260}],
   "prop_r": 0.94,

@@ -2472,9 +2472,9 @@ def propplane():
     if x < -0.9: return 0.78 + 0.55 * ((-0.9 - x) / (-0.9 - XT)) ** 1.2
     return 0.78
   def zt(x):
-    if x > XF: u = (x - XF) / (XN - XF); return 1.98 - 0.48 * min(1.0, u / 0.5) ** 1.2 - 0.12 * max(0.0, (u - 0.5) / 0.5) ** 1.5
-    if x < -0.9: return 1.98 - 0.5 * min(1.0, (-0.9 - x) / 2.4) ** 1.3
-    return 1.98
+    if x > XF: u = (x - XF) / (XN - XF); return 2.08 - 0.58 * min(1.0, u / 0.5) ** 1.2 - 0.12 * max(0.0, (u - 0.5) / 0.5) ** 1.5
+    if x < -0.9: return 2.08 - 0.6 * min(1.0, (-0.9 - x) / 2.4) ** 1.3
+    return 2.08
   def sec(x):
     w_, b_, t_ = max(hw(x), 0.02), zb(x), zt(x); h_ = t_ - b_; rt = min(0.16, 0.45 * w_, 0.45 * h_); rb = min(0.12, 0.45 * w_, 0.3 * h_); pts = []
     for (cy, cz, r_, a0) in ((w_ - rb, b_ + rb, rb, -90), (w_ - rt, t_ - rt, rt, 0), (-w_ + rt, t_ - rt, rt, 90), (-w_ + rb, b_ + rb, rb, 180)):
@@ -2485,8 +2485,8 @@ def propplane():
   md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.02; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')
   holes = []
   # windscreen: real glass over the sloping front of the cabin, one opening behind it
-  skin_sheet(body, [((4.5, -0.44 + 0.88 * k / 10), (-1, 0)) for k in range(11)], 1.54, 1.93, 6, 0.003, glass, 0.01, 'windscreen')
-  holes.append(((1.6, -0.42, 1.56), (2.6, 0.42, 1.91)))
+  skin_sheet(body, [((4.5, -0.44 + 0.88 * k / 10), (-1, 0)) for k in range(11)], 1.6, 2.03, 6, 0.003, glass, 0.01, 'windscreen')
+  holes.append(((1.6, -0.42, 1.62), (2.6, 0.42, 2.01)))
   # rear side windows
   for sgn in (-1, 1):
     holes.append(((-0.75, sgn * W0 - 0.15, 1.32), (0.05, sgn * W0 + 0.15, 1.8)))
@@ -2505,10 +2505,16 @@ def propplane():
     feat('cabin_door_' + sd, 'openable', V3((0.8, sgn * (W0 + 0.01), 1.3)), hinge=[0, 0, 1], node='cabin_door_' + sd, does='hinged at the front, swings out under the wing')
   # cheatline stripe (split at the door shut lines)
   for sgn in (-1, 1):
-    for x0_, x1_ in ((XT + 0.4, 0.22), (1.38, 3.0)):
-      xm_ = (x0_ + x1_) / 2; panel(V3((xm_, sgn * (hw(xm_) + 0.001), 1.12 if x0_ > 1 else 1.1)), (x1_ - x0_, 0.006, 0.07), stripe, bevel=0.2)
+    for x0_, x1_ in ((XT + 0.4, 0.22), (1.38, 3.0)):   # short pieces that follow the taper (one long flat bar stood off the skin at its ends)
+      nseg = max(1, int(math.ceil((x1_ - x0_) / 0.25)))
+      for k in range(nseg):
+        a_, b_ = x0_ + (x1_ - x0_) * k / nseg, x0_ + (x1_ - x0_) * (k + 1) / nseg; xm_ = (a_ + b_) / 2; zz_ = 1.12 if x0_ > 1 else 1.1
+        if not (zb(xm_) + 0.12 < zz_ < zt(xm_) - 0.12): continue
+        o_ = panel(V3((xm_, sgn * (hw(xm_) - 0.002), zz_)), (b_ - a_ + 0.004, 0.012, 0.07), stripe, bevel=0.2)
+        ang_ = math.atan2(hw(b_) - hw(a_), b_ - a_) * sgn
+        o_.data.transform(Matrix.Translation(V3((xm_, sgn * (hw(xm_) - 0.002), zz_))) @ Matrix.Rotation(ang_, 4, 'Z') @ Matrix.Translation(-V3((xm_, sgn * (hw(xm_) - 0.002), zz_)))); o_.data.update()
   # high wing on the cabin roof, two V struts a side, tips with nav lights
-  span = F.get('span_m', 11.0); ch = F.get('chord_m', 1.5); xle = 1.55; zw = 1.965
+  span = F.get('span_m', 11.0); ch = F.get('chord_m', 1.5); xle = 1.55; zw = 2.065
   for sgn in (-1, 1): wing_panel(sgn * 0.015, sgn * span / 2, ch, 0.13, xle, zw, paint, dihedral=math.radians(1.7), tipround=0.06)
   for sgn in (-1, 1):
     ys_ = sgn * 2.4; zws_ = zw + 2.4 * math.tan(math.radians(1.7)) - 0.005
@@ -2543,13 +2549,13 @@ def propplane():
   pr = mover('propeller', n0_, kind='rotor', pivot=tuple(pc), axis=(1, 0, 0)); pr['rpm'] = F.get('prop_rpm', 2400)
   feat('propeller', 'openable', pc + V3((0.33, 0, 0)), hinge=[1, 0, 0], node='propeller', does='two-blade metal propeller: never swung by hand with the switches on')
   # landing gear: steerable nose wheel on an oleo leg under the cowl, spring-steel main legs from the cabin floor
-  Rn, Rm = 0.19, 0.25; xng = XN - 0.45; xmg = F.get('main_x', -0.05); ymg = F.get('main_y', 1.2)
+  Rn, Rm = 0.19, 0.25; xng = XN - 0.45; xmg = F.get('main_x', -0.3); ymg = F.get('main_y', 1.2)
   def wheel(c_, R2, w_):
     ring(c_, R2 - w_ / 2, w_ / 2, rubber, seg=48, rseg=12); bar(c_ + V3((0, -w_ * 0.45, 0)), c_ + V3((0, w_ * 0.45, 0)), R2 * 0.55, steel, sides=24)
   n0_ = len(parts); wheel(V3((xng, 0, Rn)), Rn, 0.13); nw_ = parts[n0_:]
-  cr_ = V3((xng, 0, 2 * Rn + 0.05)); n1_ = len(parts); bar(cr_ + V3((0, -0.11, 0)), cr_ + V3((0, 0.11, 0)), 0.025, steel, sides=10)
-  for sy_ in (-1, 1): bar(V3((xng, sy_ * 0.095, Rn)), cr_ + V3((0, sy_ * 0.095, 0)), 0.018, steel, sides=10)
-  bar(V3((xng, -0.095, Rn)), V3((xng, 0.095, Rn)), 0.02, steel, sides=10)
+  cr_ = V3((xng, 0, 2 * Rn + 0.05)); n1_ = len(parts); bar(cr_ + V3((0, -0.13, 0)), cr_ + V3((0, 0.13, 0)), 0.025, steel, sides=10)
+  for sy_ in (-1, 1): bar(V3((xng, sy_ * 0.11, Rn)), cr_ + V3((0, sy_ * 0.11, 0)), 0.018, steel, sides=10)
+  bar(V3((xng, -0.11, Rn)), V3((xng, 0.11, Rn)), 0.02, steel, sides=10)
   mover('nose_wheel', n0_, steer=True, suspended=False, objs=nw_, carries=parts[n1_:])
   bar(cr_, V3((xng + 0.05, 0, zb(xng) + 0.08)), 0.04, steel, sides=12)
   for sgn in (-1, 1):
@@ -2561,10 +2567,10 @@ def propplane():
   seats = {}
   for nm_, sx, sy in (('pilot', 0.75, -0.26), ('copilot', 0.75, 0.26), ('passenger', -0.35, -0.26), ('passenger2', -0.35, 0.26)):
     w_ = 0.44
-    panel(V3((sx, sy, 0.98)), (0.44, w_ - 0.04, 0.27), dark, bevel=0.1); panel(V3((sx, sy, 1.15)), (0.46, w_, 0.08), seatm, bevel=0.3)
-    panel(V3((sx - 0.27, sy, 1.47)), (0.09, w_, 0.62), seatm, pitch=-0.18, bevel=0.3)
-    seats[nm_] = V3((sx, sy, 1.21))
-    a_ = V3((sx - 0.26, sy + 0.2, 1.68)); b_ = V3((sx + 0.05, sy - 0.18, 1.2)); bar(a_, b_, 0.01, dark, sides=4)
+    panel(V3((sx, sy, 0.935)), (0.44, w_ - 0.04, 0.18), dark, bevel=0.1); panel(V3((sx, sy, 1.06)), (0.46, w_, 0.08), seatm, bevel=0.3)
+    panel(V3((sx - 0.27, sy, 1.38)), (0.09, w_, 0.62), seatm, pitch=-0.18, bevel=0.3)
+    seats[nm_] = V3((sx, sy, 1.12))
+    a_ = V3((sx - 0.26, sy + 0.2, 1.59)); b_ = V3((sx + 0.05, sy - 0.18, 1.11)); bar(a_, b_, 0.01, dark, sides=4)
     feat('seat_belt_%s' % nm_, 'control', (a_ + b_) / 2, reach_from='pilot' if nm_ == 'pilot' else 'copilot' if nm_ == 'copilot' else 'passenger', tags=['seat_belt'], does='lap and shoulder belt')
   USE.append(('pilot', *seats['pilot'])); USE.append(('copilot', *seats['copilot'])); USE.append(('passenger', *seats['passenger'])); USE.append(('passenger', *seats['passenger2']))
   ipx = 1.48; panel(V3((ipx, 0, 1.48)), (0.12, 1.0, 0.36), dark, bevel=0.2)                          # instrument panel under the glareshield
