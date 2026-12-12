@@ -739,3 +739,6 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: lathe wheel with a 0.1 m bore + 50 mm axle = "axle does not reach part". Fix: wheel bore just under the axle radius.
 - Problem: item_requirements 'contents' written as a list crashes use_gate (it calls .items()). Fix: {kind: count}.
 - Problem: crafted assemblies bake to one material, so glb_audit 'albedo' (>= 50% texels above linear 0.3) sees concrete 0.42 / white hull 0.70 tints as a raw painted scan. Fix: aged concrete ~0.33, painted hulls mid-tone; check qa/glb_audit.py on the local glb before queueing.
+
+## Planet disks vs telescope photos (space, 12 Dec, p49 space6)
+- Problem: red planet full view rank 0.09 (gibbous 0.64) though colour/luma z were fine. Cause: disk filled 88% of the frame (planet photos ~60%), seen exactly equator-on so the caps were limb slivers, and half the disk one uniform grey lowland. Fix: render_body TILT_DEG (pole towards the camera) + FILL per body (bodies.json view_tilt_deg/view_fill), patchier dust with warmer dark ground. Gate: photo_ref rank on the full view (re-run space6b).

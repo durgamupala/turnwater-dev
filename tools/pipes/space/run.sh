@@ -23,7 +23,7 @@ for b in $BODIES; do
   $PY $P/gates.py $R/maps $b --json $R/maps/${b}_gates.json
   RK=$($PY -c "import json,sys;print(json.load(open(sys.argv[1]))['radius_km'])" $R/maps/${b}_stats.json)
   # worlds with air: matte dust law, a dusty air shell, and the globe turned to its most telling face (bodies.json)
-  ENV=$($PY -c "import json,sys;b=json.load(open(sys.argv[1]))['bodies'][sys.argv[2]];a=b.get('atmosphere');print(('LAW=lambert ATMO=%s,%s,%s,%s,%s ' % (a['scale_height_km'],a['dust_tau'],*a['haze_rgb']) if a else '') + 'YAW_DEG=%s' % b.get('view_yaw_deg',0))" $P/bodies.json $b)
+  ENV=$($PY -c "import json,sys;b=json.load(open(sys.argv[1]))['bodies'][sys.argv[2]];a=b.get('atmosphere');print(('LAW=lambert ATMO=%s,%s,%s,%s,%s ' % (a['scale_height_km'],a['dust_tau'],*a['haze_rgb']) if a else '') + 'YAW_DEG=%s TILT_DEG=%s FILL=%s' % (b.get('view_yaw_deg',0), b.get('view_tilt_deg',0), b.get('view_fill',0.88)))" $P/bodies.json $b)
   env $ENV $BLR $P/render_body.py -- $R/maps/${b}_albedo.png $R/maps/${b}_height.npy $RK $R/renders/$b 1024 > $R/blender_$b.log 2>&1; tail -1 $R/blender_$b.log
 done
 # real-photo bar: our moons beside real photographs of the Moon (and of small cratered bodies for the small moon);
