@@ -5305,6 +5305,19 @@
    "fills": null,
    "why": "sound cue kind=loop, source=real",
    "review": true
+  },
+  {
+   "key": "sound/intercom",
+   "id": "intercom",
+   "name": "intercom",
+   "pipeline": "sound",
+   "owner": "sound",
+   "era": "VI",
+   "source": "origin/claude/project-thread-3m375p:tools/pipes/sound/cues.json",
+   "category": "audio",
+   "fills": null,
+   "why": "sound cue kind=shot, source=synth",
+   "review": true
   }
  ],
  "files": [

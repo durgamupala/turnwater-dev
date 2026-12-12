@@ -12,6 +12,14 @@ for f in $P/*.py $Q/*.py; do python3 -m py_compile $f; done
 # texel density: a building-sized invention spreads one atlas over ~300 m2, so towers bake at 4k (~250 px/m)
 texres() { grep -qE '"form": "(tower|dugout|raft|cart|travois|skytram|glassbridge)"' $1 && echo 4096 || echo 2048; }   # big things need the texels (a 4.6 m hull at 2k is 440 px/m)
 GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"; BL=$W/blender/blender; SRC=$W/src
+# indoor things (spec photo.room {"room": "modern", "place": "table"}) are photographed where they live: household's
+# room_shot.py (real room geometry + scans, table/floor/wall), fetched from the household branch when not merged here;
+# their real-scan control goes through the same room (highward paper glider, 12 Dec: grass fields read z +6 too busy)
+room_of() { python3 -c "import json,sys; r=json.load(open(sys.argv[1])).get('photo',{}).get('room') or {}; print('%s %s' % (r.get('room','modern'), r.get('place','table')) if r else '')" "$1" 2>/dev/null || true; }
+room_py() { local f=$(dirname $P)/household/room_shot.py; [ -s $f ] || { mkdir -p $(dirname $f); curl -fsSL -o $f https://raw.githubusercontent.com/durgamupala/turnwater-dev/claude/project-thread-j3sr4e/tools/pipes/household/room_shot.py || rm -f $f; }; echo $f; }
+field_shot() {   # glb out item.json [log]: room shot for photo.room items, else the outdoor prop_shot field (env set by caller)
+  local rm=$(room_of "$3"); if [ -n "$rm" ]; then read rr rp <<< "$rm"; UPMASK=1 ROOM=$rr PLACE=$rp $BL -b -P $(room_py) -- "$1" "$2" 640
+  else UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- "$1" $SRC/public/tex/pbr $SRC/public/sky "$2" late_afternoon 640; fi; }
 mkdir -p $R/props $R/final $R/shots
 python3 $P/brief.py ${SPECS:-$P/specs} $R/items.json "$@"   # SPECS=tools/pipes/vehicles/specs for vehicles
 mkdir -p $R/blk; python3 - "$R" > $R/blk/ids.txt <<'PY'
@@ -41,14 +49,14 @@ for it in json.load(open(R + '/items.json'))['props']:
 PY
 while read id c size tris; do
   d=$R/props/$id/c$c; mkdir -p $d/fit
-  POSE=; grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet|bus|motorcycle|cargoship|truck|coach|locomotive|packsaddle|goodsvan|assembly)"' $R/props/$id/item.json && POSE=1   # vehicles are built standing as used
+  POSE=; grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet|bus|motorcycle|cargoship|truck|coach|locomotive|packsaddle|goodsvan|carriage|assembly)"' $R/props/$id/item.json && POSE=1   # vehicles are built standing as used
   grep -q '"forms": "highward"' $R/props/$id/item.json && POSE=1   # Highward things too (highward/forms.py)
   # crafted candidates (c5+) carry real scan albedo: no colour match to their own pale preview render (that bleached
   # the sledge grey-white, owner 11 Dec); lod.py colour-matches only image-to-3D output to its concept photo
   KEEP_POSE=$POSE $BL -b -P $SRC/tools/pipes/props/lod.py -- $R/props/$id/raw_$c.glb $d $id $size $tris $([ $c -ge 5 ] && texres $R/props/$id/item.json || echo 1024) $([ $c -ge 5 ] && echo - || echo $R/props/$id/concept_$c.png) > $d/lod.log 2>&1 || { echo "LOD FAIL $id $c"; continue; }
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   FIT=$P/fit_body.py; if grep -qE '"form": "(wheelset|roller)"' $R/props/$id/item.json; then FIT=$P/fit.py; fi
-  if grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet|bus|motorcycle|cargoship|truck|coach|locomotive|packsaddle|goodsvan|assembly)"' $R/props/$id/item.json || grep -q '"forms": "highward"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi   # Highward: + highward/physics.py inside it
+  if grep -qE '"form": "(travois|dugout|raft|sledge|cart|plankboat|bicycle|motorcar|glider|biplane|hatchback|lightjet|bus|motorcycle|cargoship|truck|coach|locomotive|packsaddle|goodsvan|carriage|assembly)"' $R/props/$id/item.json || grep -q '"forms": "highward"' $R/props/$id/item.json; then FIT=$(dirname $P)/vehicles/fit_vehicle.py; fi   # Highward: + highward/physics.py inside it
   USE_JSON=$R/props/$id/raw_$c.use.json $BL -b -P $FIT -- $d/${id}_lod_bl.glb $R/props/$id/item.json $d/fit > $d/fit.log 2>&1 || { echo "FIT FAIL $id $c"; tail -5 $d/fit.log; continue; }
   # Blender exits 0 on a Python error: a missing output means the script died
   [ -s $d/fit/${id}_bl.glb ] || { echo "FIT FAIL $id $c (no output)"; grep -m1 -A3 -E "Error|Traceback" $d/fit.log || true; continue; }
@@ -57,7 +65,7 @@ while read id c size tris; do
   # material sanity before anything is shot or packed: metallic 0, roughness floor; crafted albedo is scan colour with no
   # baked light, so only image-to-3D candidates get their albedo delit
   # metal parts (crafted bicycle steel: craft.py bakes a metal map) keep their metalness; everything else is forced to 0
-  MO=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('fit',{}); print(1 if f.get('form') in ('bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan') or f.get('forms') == 'highward' else 0)" $R/props/$id/item.json 2>/dev/null || echo 0)
+  MO=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('fit',{}); print(1 if f.get('form') in ('bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage') or f.get('forms') == 'highward' else 0)" $R/props/$id/item.json 2>/dev/null || echo 0)
   # bicycles/cars are photographed in profile, turned three-quarter (photo.side_on degrees)
   export SIDE_ON=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('side_on',''))" $R/props/$id/item.json 2>/dev/null || true)
   # ships are photographed where ships are (spec photo.backplate, e.g. bell_park_pier: open water from a jetty); else prop_shot's default
@@ -87,7 +95,7 @@ while read id c size tris; do
   WL=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(f.get('draft_empty_m') or '') if f.get('how')=='floats' else print('')" $d/fit/fit.json 2>/dev/null || true)
     WC=$(python3 -c "import json,sys; f=json.load(open(sys.argv[1])).get('function',{}); print(1 if (f.get('held_l') or 0) > 10 else 0)" $d/fit/fit.json 2>/dev/null || echo 1); export WATER_CUT=$WC
   fg=$d/fit/${id}_bl.glb   # a travois is photographed at rest, crossing down (held up with nobody pulling it, it floats)
-  UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
+  field_shot $fg $d/field.png $R/props/$id/item.json > $d/field.log 2>&1 || echo "FIELD FAIL $id $c"
   # inventions: crops per material class, aimed at that material's part (asm/crop_targets.py), 2 each
   CT=$(python3 $P/asm/crop_targets.py $R/blk/$id.json $d/fit/assembly.json $d/crop_targets.json $R/props/$id/raw_$c.matid.json 2>/dev/null || true); export CROP_MATID=$R/props/$id/raw_$c.matid.png
   if [ -n "$CT" ]; then CROP_TARGETS=$d/crop_targets.json $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 2 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id $c"
@@ -105,7 +113,7 @@ elif [ "${RESHOOT:-0}" = 1 ]; then   # PHOTO_ONLY=1 RESHOOT=1: same models, new 
     CEX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('cam_elev',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$CEX" ]; then export CAM_ELEV=$CEX; else unset CAM_ELEV; fi   # big ships: ~15 deg, from a quay
   GPX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('gap',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$GPX" ]; then export GAP=$GPX; else unset GAP; fi   # bridges span a drop (photo.gap 'f0:f1')
   HGX=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('photo',{}).get('hang') else '')" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HGX" ]; then export HANG=1; else unset HANG; fi; HDX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('hang_drop',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HDX" ]; then export HANG_DROP=$HDX; else unset HANG_DROP; fi   # cabins hanging from a rope (photo.hang)
-      UPMASK=1 WATERLINE=$WL $BL -b -P $Q/prop_shot.py -- $fg $SRC/public/tex/pbr $SRC/public/sky $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
+      field_shot $fg $d/field.png $R/props/$id/item.json > $d/field.log 2>&1 || echo "FIELD FAIL $id"
     CT=$(python3 $P/asm/crop_targets.py $R/blk/$id.json $d/fit/assembly.json $d/crop_targets.json $R/props/$id/raw_$c.matid.json 2>/dev/null || true); export CROP_MATID=$R/props/$id/raw_$c.matid.png
     if [ -n "$CT" ]; then rm -f $d/crop_*.png; CROP_TARGETS=$d/crop_targets.json $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 2 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"
     else $BL -b -P $P/crops.py -- $d/fit/${id}_bl.glb $d/crop 3 512 > $d/crops.log 2>&1 || echo "CROPS FAIL $id"; fi
@@ -120,7 +128,8 @@ PY
 while read cs; do
   python3 $P/polyhaven.py $cs $R/ctl/$cs && $BL -b -P $P/ctl.py -- $R/ctl/$cs/$cs.gltf $R/ctl/${cs}_bl.glb > $R/ctl/$cs.log 2>&1 \
     && $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_shot.png late_afternoon 640 studio >> $R/ctl/$cs.log 2>&1 \
-    && UPMASK=1 $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $R/ctl/${cs}_field.png late_afternoon 640 >> $R/ctl/$cs.log 2>&1 \
+    && { CR=$(python3 -c "import json,sys; print(next((json.dumps({'photo': it['photo']}) for it in json.load(open(sys.argv[1] + '/items.json'))['props'] if it['photo'].get('control_scan') == sys.argv[2] and it['photo'].get('room')), ''))" $R $cs 2>/dev/null || true); [ -n "$CR" ] && echo "$CR" > $R/ctl/$cs.room.json || rm -f $R/ctl/$cs.room.json; \
+         WL= field_shot $R/ctl/${cs}_bl.glb $R/ctl/${cs}_field.png $R/ctl/$cs.room.json >> $R/ctl/$cs.log 2>&1; } \
     && $BL -b -P $P/crops.py -- $R/ctl/${cs}_bl.glb $R/ctl/${cs}_crop 3 512 >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"
 done < $R/controls.txt
 # CLIP fidelity to the concept (the props check), then the photo bar

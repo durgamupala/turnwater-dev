@@ -96,10 +96,16 @@ def load_commons(v):
     return librosa.load(f, sr=48000, mono=True, duration=60)[0]
   except Exception as e:
     raise RuntimeError('decode %s: %s %r' % (os.path.basename(f), type(e).__name__, e))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gates
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gates, ref_cache
 feats = {c['id']: [] for c in cues}
 store = {'real_text': emb_text(REAL_T)}; meta = {'real_text': REAL_T, 'cues': {}}
 for cue in cues:
+  src = ref_cache.find(cue, OUT + '/refs', KEEP, CAND)
+  if src:  # finished on this or an earlier pod for the same cue entry: reuse (pods often stop part way)
+    st, nb = ref_cache.restore(src, OUT + '/refs', SHIP, cue)
+    feats[cue['id']] = st['feats']; meta['cues'][cue['id']] = st['meta']
+    store[cue['id'] + '/audio'] = np.array(st['audio'], dtype=np.float32).reshape(-1, len(st['text'][0])); store[cue['id'] + '/text'] = np.array(st['text'], dtype=np.float32)
+    print(cue['id'], 'reused', src.split('/pipes/')[-1].split('/')[0] if '/pipes/' in src else 'here', 'kept', len(st['meta']['refs']), 'build', nb, flush=True); continue
   want = set(cue['ref']); kws = [w.lower() for w in cue.get('ref_kw', [])]
   cand = []
   for key, labs in ([] if cue.get('only_commons') else labels.items()):
@@ -163,6 +169,8 @@ for cue in cues:
                   'source': v.get('page') or 'https://freesound.org/s/%s/' % fid, 'clap_prompt': round(float(s[i, 0]), 4), 'secs': round(len(full[i]) / 48000, 2)})
   store[cue['id'] + '/audio'] = ea[chosen] if chosen else np.zeros((0, ea.shape[1])); store[cue['id'] + '/text'] = et
   meta['cues'][cue['id']] = {'candidates': len(ys), 'kept': len(rows), 'refs': rows, 'build': brows}
+  ref_cache.save(OUT + '/refs', SHIP, cue, {'stamp': ref_cache.stamp(cue, KEEP, CAND), 'feats': feats[cue['id']], 'meta': meta['cues'][cue['id']],
+                                            'audio': store[cue['id'] + '/audio'].tolist(), 'text': et.tolist()})
   print(cue['id'], 'candidates', len(ys), 'kept', len(rows), flush=True)
   json.dump(meta, open(OUT + '/refs.json', 'w'), indent=1)
 np.savez_compressed(OUT + '/clap_refs.npz', **store)
