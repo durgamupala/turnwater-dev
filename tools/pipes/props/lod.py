@@ -69,9 +69,13 @@ mn = mathutils.Vector([min(v[i] for v in vs) for i in range(3)]); mx = mathutils
 s = SIZE / max(mx - mn)
 _S = mathutils.Matrix.Scale(s, 4) @ mathutils.Matrix.Translation(-mathutils.Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))); ob.data.transform(_S); XF = _S @ XF
 for o in MV: o.data.transform(XF)
-for d_ in MVJ: d_['pivot'] = list(XF @ mathutils.Vector(d_['pivot'])); d_['axis'] = list((XF.to_3x3() @ mathutils.Vector(d_['axis'])).normalized())
-for d_ in MVJ:
+for d_ in MVJ:   # points move with the model, directions turn with it (wheels: steer_pivot, steer_axis, bump_dir too)
+  for k_ in ('pivot', 'steer_pivot'):
+    if d_.get(k_): d_[k_] = list(XF @ mathutils.Vector(d_[k_]))
+  for k_ in ('axis', 'steer_axis', 'bump_dir'):
+    if d_.get(k_): d_[k_] = list((XF.to_3x3() @ mathutils.Vector(d_[k_])).normalized())
   if d_.get('slide'): d_['slide'] = list(XF.to_3x3() @ mathutils.Vector(d_['slide']))   # sliding leaves: the track vector turns and scales with the model
+  if d_.get('R'): d_['R'] = d_['R'] * XF.to_scale()[0]
 dims = (mx - mn) * s
 # drop floating crumbs: remove loose parts smaller than 0.5% of the vertex count
 for o_ in [ob] + MV:

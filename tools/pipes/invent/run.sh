@@ -70,6 +70,7 @@ while read id c size tris; do
   # a travois ships lying at rest, crossing on the ground (held up with nobody pulling it, it topples: world_rules
   # settle/stable 12 Dec); its used pose goes into tw.use_pose (vehicles/rest_pose.py)
   if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb > $d/rest.log 2>&1 || echo "REST FAIL $id $c"; fi
+  if grep -q '"form": "cart"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb axle > $d/rest.log 2>&1 || echo "REST FAIL $id $c"; fi   # two wheels: parked on its shafts
   $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null || { echo "PACK FAIL $id $c"; continue; }
   [ -f $d/movers.json ] && python3 $(dirname $P)/vehicles/panel_check.py $d/movers.json $d/fit/$id.glb $d/fit/panels.json || true   # hinged panels kept as nodes
   $BL -b -P $Q/prop_shot.py -- $d/fit/${id}_bl.glb $SRC/public/tex/pbr $SRC/public/sky $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id $c"

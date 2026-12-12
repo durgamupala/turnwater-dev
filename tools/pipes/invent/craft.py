@@ -579,7 +579,9 @@ else:
 # opening panels (vehicles/forms.py mover kind 'door': doors, tailgate, bonnet) are baked with everything else into the
 # one atlas, but every face remembers its panel (face attribute tw_mv) and is split back out into its own node after
 # the bake, so the panel can swing in the game (owner via coordinator 11 Dec 22:19)
-DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_['kind'] == 'door']
+# wheels and steered parts (fork, bars) are split out the same way (12 Dec): the game rolls a wheel node about its axle
+# and steers it about its steering axis, so they can't be welded into the body (CRAFT_WHEEL_NODES=0 keeps them joined)
+DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_['kind'] == 'door' or (m_['kind'] in ('wheel', 'steer') and os.environ.get('CRAFT_WHEEL_NODES', '1') != '0' and m_.get('centre'))]
 _dmap = {id(o): k + 1 for k, m_ in enumerate(DOORS) for o in m_['objs']}
 for o in parts:
   if o.type == 'MESH':
@@ -842,8 +844,19 @@ if DOORS:   # split every opening panel back out of the baked mesh: own node, sa
     ob.data.update(); at_ = ob.data.attributes.get('tw_mv'); vals = [0] * len(ob.data.polygons); at_.data.foreach_get('value', vals)
   for o in bpy.context.scene.objects:
     if o.type == 'MESH' and o.data.attributes.get('tw_mv') is not None: o.data.attributes.remove(o.data.attributes['tw_mv'])
-  json.dump([{'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'door', 'pivot': [round(float(x), 5) for x in m_['pivot']], 'axis': [round(float(x), 5) for x in m_['axis']],
-              'open_deg': m_['open_deg'], 'rest': m_.get('rest', 'shut'), 'slide': [round(float(x), 5) for x in m_['slide']] if m_.get('slide') else None} for m_ in DOORS], open(OUT[:-4] + '.movers.json', 'w'), indent=1)
+  def _r5(v): return [round(float(x), 5) for x in v] if v is not None else None
+  def _mvj(m_):
+    if m_['kind'] == 'door':
+      return {'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'door', 'pivot': _r5(m_['pivot']), 'axis': _r5(m_['axis']),
+              'open_deg': m_['open_deg'], 'rest': m_.get('rest', 'shut'), 'slide': _r5(m_.get('slide'))}
+    # wheel: node origin on its centre, axis = axle; steer part (fork, bars): origin on the steering head, axis = steering axis
+    st_ = m_.get('steer_axis'); sp_ = m_.get('steer_pivot') or (m_['centre'] if st_ else None)
+    piv_ = m_['centre'] if m_['kind'] == 'wheel' else (sp_ or m_['centre'])
+    ax_ = m_['axis'] if m_['kind'] == 'wheel' else (st_ or [0, 0, 1])
+    return {'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': m_['kind'], 'pivot': _r5(piv_), 'axis': _r5(ax_), 'open_deg': None, 'rest': 'shut',
+            'R': round(float(m_.get('R', 0)), 4) if m_['kind'] == 'wheel' else None, 'steer_axis': _r5(st_), 'steer_pivot': _r5(sp_),
+            'suspended': bool(m_.get('suspended', True)), 'bump_dir': _r5(m_.get('bump_dir') or [0, 0, 1]), 'phase': m_.get('phase')}
+  json.dump([_mvj(m_) for m_ in DOORS], open(OUT[:-4] + '.movers.json', 'w'), indent=1)
   print('CRAFT_DOORS', len(DOORS), ' '.join(m_['name'] for m_ in DOORS))
 elif ob.data.attributes.get('tw_mv') is not None: ob.data.attributes.remove(ob.data.attributes['tw_mv'])
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)

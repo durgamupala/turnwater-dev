@@ -371,9 +371,17 @@ if MVJ:   # each panel's node origin sits on its hinge: the game turns the node 
     for o in PANELS:
       if o.name.split('_mv_', 1)[1].rsplit('_LOD', 1)[0] == d_['node'][3:]:
         o.data.transform(mathutils.Matrix.Translation(-pv)); o.location = pv
-        o['tw_hinge'] = json.dumps({'panel': d_['name'], 'axis_blender': [round(x, 4) for x in ax], 'axis_gltf': [round(ax.x, 4), round(ax.z, 4), round(-ax.y, 4)], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_gltf': [round(sl.x, 4), round(sl.z, 4), round(-sl.y, 4)] if sl else None})
+        _h = {'panel': d_['name'], 'kind': d_.get('kind', 'door'), 'axis_blender': [round(x, 4) for x in ax], 'axis_gltf': [round(ax.x, 4), round(ax.z, 4), round(-ax.y, 4)], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_gltf': [round(sl.x, 4), round(sl.z, 4), round(-sl.y, 4)] if sl else None}
+        if d_.get('kind') in ('wheel', 'steer'):   # the game rolls a wheel about axis_gltf (R m) and steers it about steer_axis_gltf through steer_offset_gltf (from the node origin); suspension moves it along bump_gltf
+          _g = lambda v: [round(v.x, 4), round(v.z, 4), round(-v.y, 4)]
+          _sa = (ACC.to_3x3() @ mathutils.Vector(d_['steer_axis'])).normalized() if d_.get('steer_axis') else None
+          _so = (ACC @ mathutils.Vector(d_['steer_pivot']) - pv) if d_.get('steer_pivot') else None
+          _bd = (ACC.to_3x3() @ mathutils.Vector(d_.get('bump_dir') or (0, 0, 1))).normalized()
+          _h.update(roll=d_['kind'] == 'wheel', R_m=round(d_['R'] * ACC.to_scale()[0], 4) if d_.get('R') else None, steer_axis_gltf=_g(_sa) if _sa else None,
+                    steer_offset_gltf=_g(_so) if _so is not None else None, suspended=d_.get('suspended', True), bump_gltf=_g(_bd), phase=d_.get('phase'))
+        o['tw_hinge'] = json.dumps(_h)
         if sl is not None and sl.length > 1e-4: o['tw'] = json.dumps({'use': 'door', 'slide_axis': [round(x, 4) for x in sl.normalized()], 'travel_m': round(sl.length, 4)})   # qa/usable.py sliding-door format (buildings 12 Dec)
-    tw['movers'].append({'name': d_['name'], 'kind': 'door', 'pivot_m': [round(x, 4) for x in pv], 'axis': [round(x, 4) for x in ax], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_m': [round(x, 4) for x in sl] if sl else None})
+    tw['movers'].append({'name': d_['name'], 'kind': d_.get('kind', 'door'), 'pivot_m': [round(x, 4) for x in pv], 'axis': [round(x, 4) for x in ax], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_m': [round(x, 4) for x in sl] if sl else None})
   extras['tw'] = tw
 for o in lods: o.parent = root
 for k, v in extras.items(): root[k] = json.dumps(v)

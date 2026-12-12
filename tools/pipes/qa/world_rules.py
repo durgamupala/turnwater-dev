@@ -62,6 +62,14 @@ def lod0(o):
     if '_LOD' in o.name: return o.name.rsplit('_LOD', 1)[1][:1] == '0'
     o = o.parent
   return True
+def _alpha_cut(sock, seen=None):   # an image's Alpha that reaches a shader's Alpha input (not a specular map's alpha, 12 Dec)
+  seen = seen or set()
+  for l in sock.links:
+    if l.to_socket.name == 'Alpha' and l.to_node.type.startswith('BSDF'): return True
+    if l.to_node.name not in seen:
+      seen.add(l.to_node.name)
+      if any(_alpha_cut(o, seen) for o in l.to_node.outputs): return True
+  return False
 V = []; T = []; extras = {}; OBJ_SPAN = []   # (first vert, end vert, end tri, declared mass)
 for o in sc.objects:
   if o.get('tw'): extras.update(json.loads(o['tw']) if isinstance(o['tw'], str) else dict(o['tw']))
@@ -70,7 +78,7 @@ for o in sc.objects:
   def cutout_(m):   # alpha-cut cards/shells (fur shells, leaf cards) have no volume: kept out of the centre of mass
     if m is None: return False
     # the glTF importer marks EVERY material HASHED (skin too): only an alpha texture actually wired in counts
-    return bool(m.use_nodes and any(n.type == 'TEX_IMAGE' and n.outputs['Alpha'].links for n in m.node_tree.nodes))
+    return bool(m.use_nodes and any(n.type == 'TEX_IMAGE' and _alpha_cut(n.outputs['Alpha']) for n in m.node_tree.nodes))
   if o.material_slots and all(cutout_(ms.material) for ms in o.material_slots): continue   # a worn fur cap's 10 fur shells moved a figure's COM 5 deg
   e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(V)
   V += [(M @ v.co)[:] for v in me.vertices]; me.calc_loop_triangles(); T += [[b + i for i in t.vertices] for t in me.loop_triangles]; e.to_mesh_clear()

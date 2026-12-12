@@ -223,9 +223,15 @@ def bus():
   holes = []; zh0, zh1 = zwl + 0.06, zwt - 0.05
   def glazed_span(sgn, x0, x1, n):
     yb_ = sgn * (W2 + 0.0015)
-    panel(V3(((x0 + x1) / 2, yb_, zwt - 0.025)), (x1 - x0, 0.006, 0.05), band, bevel=0.02); panel(V3(((x0 + x1) / 2, yb_, zwl + 0.03)), (x1 - x0, 0.006, 0.06), band, bevel=0.02)
+    # rails lap 3 mm over the pane holes and pillars are 1 mm thinner and 6 mm wider than their gaps: no band face lies in
+    # the plane of a hole edge or of another band piece (world_rules surfaces: 220 coplanar pairs, 12 Dec)
+    xr0 = x0 + 0.072 if x0 < xb + rpr + 0.1 else x0   # rails start where the rear band (laid round the tail) ends: overlapping it they were coplanar
+    panel(V3(((xr0 + x1) / 2, yb_, zwt - 0.028)), (x1 - xr0, 0.006, 0.056), band, bevel=0.02); panel(V3(((xr0 + x1) / 2, yb_, zwl + 0.033)), (x1 - xr0, 0.006, 0.066), band, bevel=0.02)
     L0 = (x1 - x0 - 0.06 * (n + 1)) / n
-    for k in range(n + 1): xp_ = x0 + k * (L0 + 0.06); panel(V3((xp_ + 0.03, yb_, (zwl + zwt) / 2)), (0.06, 0.006, zwt - zwl), band, bevel=0.02)
+    for k in range(n + 1):
+      xp_ = x0 + k * (L0 + 0.06)
+      if k == 0 and x0 < xb + rpr + 0.1: continue   # the rear band laid round the tail already covers the first pillar (they were coplanar)
+      panel(V3((xp_ + 0.03, yb_ + sgn * 0.004, (zwl + zwt) / 2)), (0.066, 0.008, zwt - zwl - 0.004), band, bevel=0.02)   # faces >= 2 mm off the rails' and skin's (coincident.py buckets planes by 1 mm)
     for k in range(n):
       a_ = x0 + 0.06 + k * (L0 + 0.06); holes.append(((a_, sgn * W2 - 0.2, zh0), (a_ + L0, sgn * W2 + 0.2, zh1)))
       panel(V3((a_ + L0 / 2, sgn * (W2 - 0.012), (zh0 + zh1) / 2)), (L0 + 0.03, 0.008, zh1 - zh0 + 0.03), glass, bevel=0.05)
@@ -233,9 +239,10 @@ def bus():
     for x0, x1, n in spans: glazed_span(sgn, x0, x1, n)
   def wrap_cols(x_side, n_side=4, n_arc=9, n_front=10):
     cols = []
-    for k in range(n_side): x_ = x_side + (xn - rpf - x_side) * k / n_side; cols.append(((x_, -W2 - 1.0), (0, 1)))
+    cx, cy = xn - rpf - 0.12, -(W2 - rpf)
+    for k in range(n_side): x_ = x_side + (cx - x_side) * k / n_side; cols.append(((x_, -W2 - 1.0), (0, 1)))   # up to the arc's first ray (past it the sheet folded back: coplanar bumper top)
     for k in range(n_arc):
-      a = math.radians(-90 + 90 * k / n_arc); cx, cy = xn - rpf - 0.12, -(W2 - rpf)
+      a = math.radians(-90 + 90 * k / n_arc)
       cols.append(((cx + 2.0 * math.cos(a), cy + 2.0 * math.sin(a)), (-math.cos(a), -math.sin(a))))
     for k in range(n_front + 1): y_ = -(W2 - rpf) + 2 * (W2 - rpf) * k / n_front; cols.append(((xn + 1.0, y_), (-1, 0)))
     for c_ in cols[:n_side + n_arc][::-1]: cols.append(((c_[0][0], -c_[0][1]), (c_[1][0], -c_[1][1])))
@@ -314,12 +321,13 @@ def bus():
   yfi = W2 - 0.06
   floor_box(xf + arch + 0.08, xn - 0.06, -yfi, yfi, zfl); floor_box(xf - arch - 0.08, xf + arch + 0.08, -0.49, 0.49, zfl); floor_box(xpl + 0.3, xf - arch - 0.08, -yfi, yfi, zfl)
   floor_box(xpl, xpl + 0.3, -0.5, 0.5, zst)   # step up to the rear platform, with its risers
-  panel(V3((xpl + 0.3 - 0.01, 0, (zfl + zst) / 2)), (0.02, 1.0, zst - zfl), floor_, bevel=0.1); panel(V3((xpl - 0.01, 0, (zst + zp) / 2)), (0.02, W_ - 0.12, zp - zst), floor_, bevel=0.1)
+  # risers stop 4 mm under the tread above and sit 3 mm back from its nosing (their tops and fronts were coplanar with the treads)
+  panel(V3((xpl + 0.3 - 0.013, 0, (zfl + zst - 0.004) / 2)), (0.02, 0.994, zst - 0.004 - zfl), floor_, bevel=0.1); panel(V3((xpl - 0.013, 0, (zst + zp - 0.004) / 2)), (0.02, W_ - 0.126, zp - 0.004 - zst), floor_, bevel=0.1)
   floor_box(xr + arch + 0.08, xpl, -yfi, yfi, zp); floor_box(xr - arch - 0.08, xr + arch + 0.08, -0.52, 0.52, zp); floor_box(xeng + 0.02, xr - arch - 0.08, -yfi, yfi, zp)
   for xa, th_ in ((xr, tub_r), (xf, tub_f)):   # podium tops over the tubs (seats over the rear, a luggage shelf over the front kerb side)
     for sgn in (-1, 1): panel(V3((xa, sgn * (0.53 + W2 - 0.03) / 2, th_ + 0.025)), (2 * arch + 0.2, W2 - 0.56, 0.05), floor_, bevel=0.05)
   panel(V3(((xb + 0.03 + xeng) / 2, 0, 1.22)), (xeng - xb - 0.03, W_ - 0.1, 0.06), trim, bevel=0.05)   # engine bay deck (parcel shelf) under the rear window
-  panel(V3((xeng - 0.03, 0, (zp + 1.25) / 2)), (0.04, W_ - 0.1, 1.25 - zp), trim, bevel=0.05)           # bay wall behind the back row
+  panel(V3((xeng - 0.03, 0, (zp + 1.245) / 2)), (0.04, W_ - 0.106, 1.245 - zp), trim, bevel=0.05)           # bay wall behind the back row (top under the deck's)
   panel(V3((xb + 0.75, 0, 0.78)), (0.9, 1.1, 0.55), alloy, bevel=0.05)                       # the engine, seen when the hatch lifts
   for yy_ in (-0.35, 0.0, 0.35): sbar(V3((xb + 0.45, yy_, 1.06)), V3((xb + 1.05, yy_, 1.06)), 0.03, trim, sides=10)
   panel(V3((xb + 0.18, 0.0, 0.78)), (0.05, 1.3, 0.55), trim, bevel=0.05)                    # radiator behind the hatch
@@ -333,7 +341,7 @@ def bus():
     ys = (side * 0.98, side * 0.535); zc_ = zf_ + 0.38
     for k, y_ in enumerate(ys): seat(x, y_, zc_, aisle=(side * 0.31) if k == 1 else None)
     if legs: sbar(V3((x, side * 0.42, zf_)), V3((x, side * 0.42, zc_)), 0.025, alloy, sides=10)
-    panel(V3((x, side * 0.76, zc_ - 0.02)), (0.3, 0.9, 0.04), alloy, bevel=0.2)   # seat frame rail
+    panel(V3((x, side * 0.76, zc_ - 0.017)), (0.3, 0.9, 0.04), alloy, bevel=0.2)   # seat frame rail (top 3 mm into the cushion: flush with a podium top it z-fought)
     if legs: panel(V3((x, side * (W2 - 0.05), zc_ - 0.1)), (0.2, 0.04, 0.2), alloy, bevel=0.2)   # wall bracket
   seat_rows = [(-1, x_, zfl) for x_ in (2.0, 1.25, 0.5, -0.25, -1.0)] + [(1, x_, zfl) for x_ in (-0.75,)]
   for sd_, x_, zf_ in seat_rows: pair(x_, sd_, zf_)
@@ -416,8 +424,8 @@ def bus():
   mover('service_flap', 0, kind='door', objs=[sf], pivot=(xn + 0.005, 0, 0.923), axis=(0, 1, 0), open_deg=-70.0)
   feat('service_flap', 'openable', V3((xn + 0.01, 0.3, 0.7)), hinge=[0, 1, 0], node='service_flap', does='front flap to the washer tank, fuses and tow eye')
   for nm_, xh_ in RH:   # hatch frames on the roof, lids hinged on the front edge, tilting up at the back
-    for dx, dy, sx, sy in ((0.46, 0, 0.06, 0.76), (-0.46, 0, 0.06, 0.76), (0, 0.35, 0.86, 0.06), (0, -0.35, 0.86, 0.06)):
-      panel(V3((xh_ + dx, dy, zr + 0.005)), (sx, sy, 0.07), trim, bevel=0.1)
+    for dx, dy, sx, sy in ((0.46, 0, 0.06, 0.76), (-0.46, 0, 0.06, 0.76), (0, 0.353, 0.86, 0.06), (0, -0.353, 0.86, 0.06)):   # off the hole sides and the roof's inner face
+      panel(V3((xh_ + dx, dy, zr + 0.006)), (sx, sy, 0.064), trim, bevel=0.1)   # top 5 mm under the shut lid
     lid = [panel(V3((xh_, 0, zr + 0.058)), (0.98, 0.78, 0.03), trim, bevel=0.2), panel(V3((xh_, 0, zr + 0.076)), (0.84, 0.64, 0.008), dglass, bevel=0.2)]
     mover(nm_, 0, kind='door', objs=lid, pivot=(xh_ + 0.5, 0, zr + 0.074), axis=(0, 1, 0), open_deg=60.0)
     feat(nm_, 'openable', V3((xh_, 0.2, zr + 0.08)), hinge=[0, 1, 0], node=nm_, does='roof vent and escape hatch, tilts up at the back')
@@ -769,7 +777,7 @@ def cargoship():
     panel(P(0.55, -1.0, zp + 2.0), (1.4, 1.1, 1.7), white, yaw=stow, bevel=0.08)              # operator's cab
     panel(P(1.27, -1.0, zp + 2.25), (0.04, 0.9, 0.8), dglass, yaw=stow, bevel=0.1)
     panel(P(0.55, -1.56, zp + 2.25), (1.0, 0.04, 0.7), dglass, yaw=stow, bevel=0.1)
-    for sgn in (-1, 1): panel(P(0.9, sgn * 0.75, zp + 3.0), (0.6, 0.18, 0.9), ochre, yaw=stow, bevel=0.1)   # jib heel lugs
+    for sgn in (-1, 1): panel(P(0.88, sgn * 0.75, zp + 3.0), (0.6, 0.18, 0.9), ochre, yaw=stow, bevel=0.1)   # jib heel lugs (front 2 cm back of the house's)
     heel = P(0.9, 0, zp + 3.2); el = math.radians(F.get('jib_deg', 30.0)); Lj = F.get('jib_m', 20.0)
     dirj = (R_ @ V3((math.cos(el), 0, 0))) + V3((0, 0, math.sin(el)))
     side_ = R_ @ V3((0, 1, 0)); upj = dirj.cross(side_).normalized() * -1
@@ -795,32 +803,32 @@ def cargoship():
   xh0, xh1 = -33.0, -20.0; tiers = [(zd, zd + 2.8, 6.0, 0.0), (zd + 2.8, zd + 5.6, 6.0, 0.0), (zd + 5.6, zd + 8.4, 5.6, 0.5), (zd + 8.4, zd + 11.2, 5.6, 1.0)]
   for t_, (za, zb_, hw_, fwd) in enumerate(tiers[:3]):
     xf_ = xh1 + fwd; panel(V3(((xh0 + 1.0 * t_ + xf_) / 2, 0, (za + zb_) / 2)), (xf_ - xh0 - 1.0 * t_, 2 * hw_, zb_ - za), white, bevel=0.01)
-    panel(V3(((xh0 + 1.0 * t_ + xf_) / 2, 0, zb_ + 0.04)), (xf_ - xh0 - 1.0 * t_ + 0.3, 2 * hw_ + 0.3, 0.08), white, bevel=0.2)   # deck edge lip
+    panel(V3(((xh0 + 1.0 * t_ + xf_) / 2, 0, zb_ + 0.046)), (xf_ - xh0 - 1.0 * t_ + 0.3, 2 * hw_ + 0.3, 0.08), white, bevel=0.2)   # deck edge lip (6 mm over the next tier's floor plane: LOD0 decimation made them one plane)
     if t_ < 3:
       for sgn in (-1, 1):   # window rows on the sides
         for k in range(5):
           xw = xh0 + 1.0 * t_ + 1.6 + k * (xf_ - xh0 - 1.0 * t_ - 3.0) / 4; panel(V3((xw, sgn * (hw_ + 0.012), za + 1.55)), (1.0, 0.04, 0.8), dglass, bevel=0.1)
       for k in range(4): panel(V3((xf_ + 0.012, -3.9 + k * 2.6, za + 1.55)), (0.04, 1.2, 0.85), dglass, bevel=0.1)
-  zb0, zb1 = zd + 8.4, zd + 11.2
+  zb0, zb1 = zd + 8.4 + 0.012, zd + 11.2   # 4 mm over the tier below: floor, walls and wings sat on its lip's plane (z-fight)
   # wheelhouse: a real room (floor, walls, raked clear glazing across the front), wings out to the full breadth
   bx0, bx1, bw = xh0 + 3.0, xh1 + 1.0, 5.6; wt = 0.15
   bglass = clear_glass('bridge_glass_clear', (0.42, 0.5, 0.5), 0.03)
-  panel(V3(((bx0 + bx1) / 2, 0, zb0 + 0.05)), (bx1 - bx0, 2 * bw, 0.1), deckp, bevel=0.1)                       # floor
-  panel(V3((bx0 + wt / 2, 0, (zb0 + zb1) / 2)), (wt, 2 * bw, zb1 - zb0), white, bevel=0.05)                     # back wall
+  panel(V3(((bx0 + bx1) / 2, 0, zb0 + 0.052)), (bx1 - bx0 - 0.04, 2 * bw - 0.04, 0.096), deckp, bevel=0.1)       # floor (2 cm inside the walls' faces: LOD0 decimation moves verts by mm)
+  panel(V3((bx0 + wt / 2, 0, (zb0 + zb1) / 2)), (wt, 2 * (bw - wt), zb1 - zb0), white, bevel=0.05)             # back wall (between the side walls, not lapping them)
   for sgn in (-1, 1):
-    panel(V3(((bx0 + bx1) / 2, sgn * (bw - wt / 2), (zb0 + zb1) / 2)), (bx1 - bx0, wt, zb1 - zb0), white, bevel=0.05)   # side walls
+    panel(V3(((bx0 + bx1) / 2 - 0.004, sgn * (bw - wt / 2), (zb0 + zb1) / 2)), (bx1 - bx0 - 0.008, wt, zb1 - zb0), white, bevel=0.05)   # side walls (back ends beside the back wall, front ends inside the front wall)
     for k in range(4): panel(V3((bx0 + 2.0 + 2.2 * k, sgn * (bw + 0.012), zb0 + 1.9)), (1.4, 0.04, 0.9), dglass, bevel=0.1)
-    panel(V3((xh1 - 0.4, sgn * (bw + (B2 - bw) / 2), zb0 + 0.05)), (2.8, B2 - bw, 0.1), white, bevel=0.1)        # wing deck
-    panel(V3((xh1 - 0.4, sgn * (B2 - 0.03), zb0 + 0.6)), (2.8, 0.06, 1.1), white, bevel=0.1)                     # wing bulwark
-    panel(V3((xh1 - 1.75, sgn * (bw + (B2 - bw) / 2), zb0 + 0.6)), (0.06, B2 - bw, 1.1), white, bevel=0.1)
+    panel(V3((xh1 - 0.4, sgn * (bw + (B2 - bw - 0.004) / 2), zb0 + 0.05)), (2.8, B2 - bw - 0.004, 0.1), white, bevel=0.1)        # wing deck (edge inside the bulwark)
+    panel(V3((xh1 - 0.4, sgn * (B2 - 0.03), zb0 + 0.6)), (2.792, 0.06, 1.1), white, bevel=0.1)                     # wing bulwark
+    panel(V3((xh1 - 1.75, sgn * (bw + (B2 - bw - 0.008) / 2), zb0 + 0.598)), (0.06, B2 - bw - 0.008, 1.096), white, bevel=0.1)
     panel(V3((xh1 + 0.2, sgn * (B2 - 0.6), zb0 + 1.6)), (1.4, 1.2, 0.08), white, bevel=0.2)                      # sidelight shelf
-  panel(V3((bx1 - wt / 2, 0, zb0 + 0.6)), (wt, 2 * B2, 1.2), white, bevel=0.05)                                # front wall below the glass
+  panel(V3((bx1 - wt / 2 + 0.004, 0, zb0 + 0.604)), (wt, 2 * B2 - 0.016, 1.192), white, bevel=0.05)              # front wall below the glass (4 mm proud of the floor/wing ends, inside the bulwarks)
   rk_ = math.radians(12.0); nw = 9; hwin = 1.45; xg_ = bx1 - wt / 2 + (hwin / 2) * math.sin(rk_)
   for k in range(nw):
     yk = -(bw - 0.1) + 2 * (bw - 0.1) * (k + 0.5) / nw
     panel(V3((xg_, yk, zb0 + 1.2 + hwin / 2)), (0.03, 2 * (bw - 0.1) / nw - 0.1, hwin), bglass, pitch=rk_, bevel=0.05)
     if k: panel(V3((xg_, yk - (bw - 0.1) / nw, zb0 + 1.2 + hwin / 2)), (0.1, 0.1, hwin), white, pitch=rk_, bevel=0.05)   # mullions
-  panel(V3((bx1 + 0.25, 0, zb1 - 0.04)), (0.8, 2 * bw + 0.4, 0.3), white, bevel=0.05)                         # visor over the windows
+  panel(V3((bx1 + 0.246, 0, zb1 - 0.04)), (0.792, 2 * bw + 0.4, 0.3), white, bevel=0.05)                         # visor over the windows (front 8 mm behind the roof edge)
   panel(V3(((bx0 + bx1) / 2 + 0.15, 0, zb1 + 0.08)), (bx1 - bx0 + 1.0, 2 * bw + 0.3, 0.16), white, bevel=0.2)   # bridge roof
   # radar mast on the bridge roof
   mx_ = xh1 - 4.0; mz = zb1 + 0.16
@@ -914,7 +922,7 @@ def cargoship():
   sk = []
   for k in range(9):
     x_ = -28.0 - 10.3 * k / 8; z1_ = zbot(x_) + 0.8; t_ = 0.45 - 0.15 * k / 8
-    sk.append([(x_, t_, 0.0), (x_, t_, z1_), (x_, -t_, z1_), (x_, -t_, 0.0)])
+    sk.append([(x_, t_, 0.005), (x_, t_, z1_), (x_, -t_, z1_), (x_, -t_, 0.005)])   # 5 mm over the flat keel's plane
   _loft(sk, hullp, 'skeg')
   pc = V3((-39.4, 0, 1.75)); sbar(pc + V3((1.2, 0, 0)), pc + V3((-0.3, 0, 0)), 0.42, bronze, sides=20)
   for k in range(4):   # four skewed blades, pitched about their own radius
@@ -940,7 +948,7 @@ def cargoship():
   sbar(V3((gx0, gy - 0.5, gz)), V3((gx0, gy + 0.5, gz)), 0.09, steel, sides=10)   # pivot pin
   mover('accommodation_ladder', n0, kind='door', pivot=(gx0, gy, gz), axis=(0, 1, 0), open_deg=-48.0)
   feat('gangway', 'openable', V3((gx0 - 4.5, gy, gz + 0.1)), hinge=[0, 1, 0], node='accommodation_ladder', does='lowered on its davit to the quay')
-  panel(V3((gx0 + 0.65, gy, gz - 0.06)), (0.9, 0.9, 0.1), steel, bevel=0.1); panel(V3((gx0 + 0.65, B2 + 0.1, gz - 0.06)), (0.9, 0.3, 0.1), steel, bevel=0.1)   # top platform (fixed) on its bracket
+  panel(V3((gx0 + 0.65, gy, gz - 0.06)), (0.9, 0.9, 0.1), steel, bevel=0.1); panel(V3((gx0 + 0.65, B2 + 0.1, gz - 0.06)), (0.892, 0.3, 0.092), steel, bevel=0.1)   # top platform (fixed) on its bracket
   # use points
   USE.append(('drive', dr.x, dr.y, dr.z)); USE.append(('board', gx0 + 0.65, gy, gz + 0.05)); USE.append(('stand', -25.0, 3.0, zd + 0.05))
   USE.append(('load', 0.0, 0.0, zl + tl)); USE.append(('stand', 37.0, 0.0, zf + 0.05))
