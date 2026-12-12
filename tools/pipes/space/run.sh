@@ -32,22 +32,22 @@ $PY - $R > $R/photo_items.json <<'PY'
 import json, sys, os; R = sys.argv[1]; rr = lambda n: '%s/renders/%s.png' % (R, n)
 ex = lambda L: [x for x in L if os.path.exists(x)]
 it = []
-for v, q in (('full', 'full moon photograph | full moon telescope'), ('half', 'first quarter moon | half moon telescope photograph'),
-             ('crescent', 'crescent moon telescope photograph | waxing crescent moon')):
+for v, q in (('full', 'full moon photograph | full moon telescope | nasa:full moon'), ('half', 'first quarter moon | half moon telescope photograph | nasa:first quarter moon'),
+             ('crescent', 'crescent moon telescope photograph | waxing crescent moon | nasa:crescent moon')):
   it.append({'id': 'moon_' + v, 'query': q, 'n': 30, 'renders': ex([rr('realmoon_' + v), rr('great_moon_' + v)]),
              'control': 'realmoon_%s.png' % v, 'not': ['a moon over a landscape or city', 'the moon low in a coloured sky']})
-it.append({'id': 'smallbody_full', 'query': 'Vesta Dawn spacecraft | Mimas Cassini | Ceres Dawn | Phobos', 'n': 30,
+it.append({'id': 'smallbody_full', 'query': 'Vesta Dawn spacecraft | Mimas Cassini | Ceres Dawn | Phobos | nasa:Vesta Dawn | nasa:Mimas | nasa:Ceres', 'n': 30,
            'renders': ex([rr('small_moon_full'), rr('small_moon_half')])})
 # ice moons and the dark moon against spacecraft photos of real icy moons; the asteroid against asteroid flybys
-it.append({'id': 'icymoon_full', 'query': 'Europa Galileo spacecraft | Enceladus Cassini | Ariel Voyager', 'n': 30,
+it.append({'id': 'icymoon_full', 'query': 'Europa Galileo spacecraft | Enceladus Cassini | Ariel Voyager | nasa:Europa Galileo | nasa:Enceladus Cassini', 'n': 30,
            'renders': ex([rr('warm_giant_ice_moon_full'), rr('ringed_giant_ice_moon_full')])})
-it.append({'id': 'darkmoon_full', 'query': 'Ganymede Juno | Ganymede Galileo spacecraft | Callisto Galileo', 'n': 30,
+it.append({'id': 'darkmoon_full', 'query': 'Ganymede Juno | Ganymede Galileo spacecraft | Callisto Galileo | nasa:Ganymede | nasa:Callisto', 'n': 30,
            'renders': ex([rr('warm_giant_dark_moon_full'), rr('warm_giant_dark_moon_half')])})
-it.append({'id': 'asteroid', 'query': 'asteroid spacecraft image Eros | Bennu OSIRIS-REx | Ryugu Hayabusa2 | Itokawa', 'n': 30,
+it.append({'id': 'asteroid', 'query': 'asteroid spacecraft image Eros | Bennu OSIRIS-REx | Ryugu Hayabusa2 | Itokawa | nasa:Bennu OSIRIS-REx | nasa:Eros NEAR', 'n': 30,
            'renders': ex([rr('asteroid_rubble_gibbous'), rr('asteroid_rubble_half')])})   # flybys are never at zero phase
-it.append({'id': 'redplanet_full', 'query': 'Mars Hubble Space Telescope | Mars globe Viking orbiter mosaic | Mars Rosetta OSIRIS | Mars Emirates Hope probe', 'n': 30,
+it.append({'id': 'redplanet_full', 'query': 'Mars Hubble Space Telescope | Mars globe Viking orbiter mosaic | Mars Rosetta OSIRIS | Mars Emirates Hope probe | nasa:Mars Hubble | nasa:Mars Viking global', 'n': 30,
            'renders': ex([rr('ember_sister_full'), rr('ember_sister_gibbous')]), 'not': ['an artist impression', 'a map or diagram']})
-it.append({'id': 'firemoon_full', 'query': 'Io Galileo spacecraft | Io Juno JunoCam | Io New Horizons', 'n': 30,
+it.append({'id': 'firemoon_full', 'query': 'Io Galileo spacecraft | Io Juno JunoCam | Io New Horizons | nasa:Io Galileo | nasa:Io Juno', 'n': 30,
            'renders': ex([rr('warm_giant_fire_moon_full'), rr('warm_giant_fire_moon_half')]), 'not': ['an artist impression', 'an infrared image']})
 it = [x for x in it if x['renders']]
 print(json.dumps(it))

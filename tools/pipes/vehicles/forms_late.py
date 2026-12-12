@@ -2438,3 +2438,147 @@ def speedboat():
   ap = V3((-3.2, 0.95, deck_z(-3.2, 0.95))); sbar(ap - V3((0, 0, 0.01)), ap + V3((0, 0, 1.0)), 0.014, steel, sides=8); disc(ap + V3((0, 0, 1.04)), 0.035, 0.07, lensw, axis='z', sides=16)
   feat('allround_light', 'light', ap + V3((0, 0, 1.05)), dir=V3((0, 0, 1)), colour=[1.0, 0.95, 0.85], lumens=120, source='led', does='all-round white anchor and stern light')
   USE.append(('board', -L2 - 0.3, 0.0, zp + 0.03))
+
+
+# ---------------------------------------------------------------------------------------------------------- propplane
+def propplane():
+  """era VII four-seat light aeroplane (original design, Turnwater's own): a high strut-braced wing over a boxy cabin,
+  a sloping windscreen, a cowled flat engine and a two-blade metal propeller on a spinner, a swept fin and a low
+  tailplane, a tricycle gear on spring-steel legs with a steerable nose wheel. Inside: two front seats with yokes,
+  an instrument panel, a push-pull throttle, a radio, a rear bench seat for two. Working parts: the propeller spins
+  (its blades sweep the whole disc), both cabin doors swing out on their front hinges, the wheels roll and the nose
+  wheel steers."""
+  paint = _mat('plane_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.6, 0.6, 0.58))), contrast=0.0, rough=0.2, spec=1.0, smooth=True)
+  stripe = _mat('plane_stripe', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('stripe', (0.12, 0.025, 0.02))), contrast=0.0, rough=0.2, spec=1.0, smooth=True)
+  glass = clear_glass('plane_glass', (0.55, 0.6, 0.62))
+  dark = _mat('dark_trim', None, 'brown_leather', 6.0, target=(0.03, 0.03, 0.035), contrast=0.3, rough=0.5)
+  blade = _mat('prop_black', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.1, rough=0.4, smooth=True)
+  tipm = _mat('prop_tip', None, 'rusty_painted_metal', 1.0, target=(0.6, 0.6, 0.58), contrast=0.0, rough=0.3, smooth=True)
+  steel = _mat('gear_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.5, 0.5), contrast=0.1, rough=0.3, smooth=True)
+  rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
+  seatm = _mat('seat_fabric', None, 'rough_linen', 2.0, target=tuple(F.get('seat', (0.12, 0.11, 0.1))), contrast=0.6, rough=0.8)
+  floor_ = _mat('cabin_floor', None, 'rough_linen', 3.0, target=(0.06, 0.06, 0.06), contrast=0.5, rough=0.8)
+  screen = _mat('screen_glass', None, 'metal_plate', 3.0, target=(0.01, 0.015, 0.02), contrast=0.0, rough=0.05, smooth=True)
+  lensw = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.6, 0.6, 0.55), contrast=0.0, rough=0.08, smooth=True)
+  lensr = _mat('port_lens', None, 'metal_plate', 3.0, target=(0.35, 0.01, 0.01), contrast=0.0, rough=0.08, smooth=True)
+  lensg = _mat('stbd_lens', None, 'metal_plate', 3.0, target=(0.01, 0.3, 0.06), contrast=0.0, rough=0.08, smooth=True)
+  W0, XF, XN, XT = 0.56, 1.6, 3.25, -4.6     # cabin half width, firewall-ish station where the screen starts, cowl front, tail post
+  def hw(x):
+    if x > XF: return W0 - (W0 - 0.36) * ((x - XF) / (XN - XF)) ** 1.4
+    if x < -0.9: return W0 - (W0 - 0.07) * ((-0.9 - x) / (-0.9 - XT)) ** 0.9
+    return W0
+  def zb(x):
+    if x > XF: return 0.78 + 0.2 * ((x - XF) / (XN - XF)) ** 1.5
+    if x < -0.9: return 0.78 + 0.55 * ((-0.9 - x) / (-0.9 - XT)) ** 1.2
+    return 0.78
+  def zt(x):
+    if x > XF: u = (x - XF) / (XN - XF); return 1.98 - 0.48 * min(1.0, u / 0.5) ** 1.2 - 0.12 * max(0.0, (u - 0.5) / 0.5) ** 1.5
+    if x < -0.9: return 1.98 - 0.5 * min(1.0, (-0.9 - x) / 2.4) ** 1.3
+    return 1.98
+  def sec(x):
+    w_, b_, t_ = max(hw(x), 0.02), zb(x), zt(x); h_ = t_ - b_; rt = min(0.16, 0.45 * w_, 0.45 * h_); rb = min(0.12, 0.45 * w_, 0.3 * h_); pts = []
+    for (cy, cz, r_, a0) in ((w_ - rb, b_ + rb, rb, -90), (w_ - rt, t_ - rt, rt, 0), (-w_ + rt, t_ - rt, rt, 90), (-w_ + rb, b_ + rb, rb, 180)):
+      for k in range(7): a = math.radians(a0 + 90 * k / 6); pts.append((x, cy + r_ * math.cos(a), cz + r_ * math.sin(a)))
+    return pts
+  xs_ = [XT + 0.15 * k for k in range(int((-0.9 - XT) / 0.15) + 1)] + [-0.9 + 0.2 * k for k in range(1, 13)] + [XF + 0.1 * k for k in range(1, 17)] + [XN]
+  body = _loft([sec(x) for x in xs_], paint, 'body')
+  md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.02; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')
+  holes = []
+  # windscreen: real glass over the sloping front of the cabin, one opening behind it
+  skin_sheet(body, [((4.5, -0.44 + 0.88 * k / 10), (-1, 0)) for k in range(11)], 1.54, 1.93, 6, 0.003, glass, 0.01, 'windscreen')
+  holes.append(((1.6, -0.42, 1.56), (2.6, 0.42, 1.91)))
+  # rear side windows
+  for sgn in (-1, 1):
+    holes.append(((-0.75, sgn * W0 - 0.15, 1.32), (0.05, sgn * W0 + 0.15, 1.8)))
+    panel(V3((-0.35, sgn * (W0 - 0.013), 1.56)), (0.86, 0.008, 0.54), glass, bevel=0.05)
+  boxes_cut(body, holes)
+  # cabin doors: cut from the flat side, a window in each, hinged on the front edge (under the wing strut), swing out
+  for sgn, sd in ((1, 'left'), (-1, 'right')):
+    lo_ = (0.25, sgn * W0 - 0.25 if sgn > 0 else -W0 - 0.25, 0.86); hi_ = (1.35, W0 + 0.25 if sgn > 0 else -W0 + 0.25, 1.86)
+    d_ = cut_panel(body, 'cabin_door_' + sd, lo_, hi_); n0_ = len(parts)
+    box_cut(d_, (0.35, -2, 1.3), (1.25, 2, 1.8))
+    panel(V3((0.8, sgn * (W0 - 0.011), 1.55)), (0.96, 0.008, 0.56), glass, bevel=0.05)
+    panel(V3((0.36, sgn * (W0 + 0.012), 1.2)), (0.1, 0.02, 0.03), dark, bevel=0.3)        # handle
+    mover('cabin_door_' + sd, n0_, kind='door', objs=[d_] + parts[n0_:], pivot=(1.35, sgn * W0, 1.3), axis=(0, 0, 1), open_deg=-sgn * 70)
+    yi_ = sgn * (W0 - 0.02 - 0.003 - 0.006); panel(V3((0.265, yi_, 1.33)), (0.05, 0.012, 0.86), dark, bevel=0.2)   # stop bead inside the aft jamb
+    panel(V3((0.233, sgn * (W0 - 0.022), 1.33)), (0.022, 0.016, 0.86), dark, bevel=0.2)
+    feat('cabin_door_' + sd, 'openable', V3((0.8, sgn * (W0 + 0.01), 1.3)), hinge=[0, 0, 1], node='cabin_door_' + sd, does='hinged at the front, swings out under the wing')
+  # cheatline stripe (split at the door shut lines)
+  for sgn in (-1, 1):
+    for x0_, x1_ in ((XT + 0.4, 0.22), (1.38, 3.0)):
+      xm_ = (x0_ + x1_) / 2; panel(V3((xm_, sgn * (hw(xm_) + 0.001), 1.12 if x0_ > 1 else 1.1)), (x1_ - x0_, 0.006, 0.07), stripe, bevel=0.2)
+  # high wing on the cabin roof, two V struts a side, tips with nav lights
+  span = F.get('span_m', 11.0); ch = F.get('chord_m', 1.5); xle = 1.55; zw = 1.965
+  for sgn in (-1, 1): wing_panel(sgn * 0.015, sgn * span / 2, ch, 0.13, xle, zw, paint, dihedral=math.radians(1.7), tipround=0.06)
+  for sgn in (-1, 1):
+    ys_ = sgn * 2.4; zws_ = zw + 2.4 * math.tan(math.radians(1.7)) - 0.005
+    stube([V3((1.42, sgn * (W0 + 0.01), 0.82)), V3((xle - 0.35, ys_, zws_))], 0.032, paint, seg=10, sub=2)   # one lift strut from the lower longeron just ahead of the door hinge (12 Dec: struts off the door side blocked it)
+    tpy = sgn * (span / 2 - 0.02); ztp = zw + span / 2 * math.tan(math.radians(1.7)) + 0.03
+    lp = V3((xle - 0.3, tpy + sgn * 0.012, ztp)); panel(lp, (0.14, 0.02, 0.05), lensr if sgn > 0 else lensg, bevel=0.4)
+    feat('nav_light_%s' % ('port' if sgn > 0 else 'starboard'), 'light', lp + V3((0, sgn * 0.011, 0)), dir=V3((0, sgn, 0)), colour=[1.0, 0.05, 0.03] if sgn > 0 else [0.05, 1.0, 0.2], lumens=40, source='led')
+    fp = V3((xle - 0.45, sgn * 1.6, zw + 1.6 * math.tan(math.radians(1.7)) + 0.16)); disc(fp, 0.045, 0.012, steel, axis='z', sides=16)
+    feat('fuel_filler_%s' % ('port' if sgn > 0 else 'starboard'), 'openable', fp + V3((0, 0, 0.007)), hinge=[0, 1, 0], does='wing tank fuel cap (reached from a step on the strut)')
+  ll = V3((xle + 0.005, 1.2, zw + 0.06)); panel(ll, (0.02, 0.2, 0.06), lensw, bevel=0.4)
+  feat('landing_light', 'light', ll + V3((0.012, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.97, 0.9], lumens=12000, source='led')
+  # tail: swept fin with a beacon on top, low tailplane through the tail cone
+  hf = F.get('fin_h_m', 1.35); xf0 = XT + 1.55
+  o = swept_wing(0.0, hf, 1.45, 0.75, 0.1, 0.0, math.radians(35), 0.0, paint, st=6, name='fin'); o.data.transform(Matrix.Translation(V3((xf0, 0, zt(XT + 0.9) - 0.03))) @ Matrix.Rotation(math.pi / 2, 4, 'X')); o.data.update()
+  for sgn in (-1, 1): swept_wing(sgn * 0.02, sgn * F.get('tail_span_m', 3.4) / 2, 0.85, 0.6, 0.09, XT + 0.95, math.radians(8), zb(XT + 0.6) + 0.12, paint, st=6, name='tailplane')
+  fx_ = xf0 - hf * math.tan(math.radians(35)) - 0.25; bc = V3((fx_, 0, zt(XT + 0.9) - 0.03 + hf + 0.02)); disc(bc + V3((0, 0, 0.03)), 0.04, 0.06, lensr, axis='z', sides=16)
+  feat('beacon', 'light', bc + V3((0, 0, 0.04)), dir=V3((0, 1, 0)), colour=[1.0, 0.05, 0.03], lumens=300, source='led', does='red anti-collision beacon, on while the engine runs')
+  tl = V3((XT - 0.015, 0, (zb(XT) + zt(XT)) / 2)); panel(tl, (0.03, 0.05, 0.05), lensw, bevel=0.3)
+  feat('tail_light', 'light', tl + V3((-0.015, 0, 0)), dir=V3((-1, 0, 0)), colour=[1.0, 0.95, 0.85], lumens=40, source='led')
+  # the engine in the cowling (flat-four block, sump, accessory case): it holds the nose down on the nose wheel
+  eb_ = panel(V3((XN - 0.55, 0, 1.2)), (0.7, 0.62, 0.36), steel, bevel=0.1); panel(V3((XN - 0.6, 0, 1.0)), (0.5, 0.3, 0.1), steel, bevel=0.2)
+  # cowling details: air inlets, exhaust stub; spinner and two-blade propeller on their own node (spins)
+  for sgn in (-1, 1): panel(V3((XN - 0.01, sgn * 0.2, 1.32)), (0.03, 0.16, 0.1), dark, bevel=0.3)
+  sbar(V3((XN - 0.5, 0.2, zb(XN - 0.5) + 0.01)), V3((XN - 0.75, 0.22, zb(XN - 0.5) - 0.06)), 0.03, steel, sides=10)
+  pc = V3((XN + 0.06, 0, 1.24)); n0_ = len(parts); R_ = F.get('prop_r', 0.94)
+  bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.17, radius2=0.02, depth=0.32, location=tuple(pc + V3((0.16, 0, 0))), rotation=(0, math.radians(90), 0)); sp_ = bpy.context.object; log_uv(sp_); finish(sp_, paint)
+  for k in range(2):
+    a = math.radians(F.get('prop_park_deg', 30) + 180 * k); d_ = V3((0, math.cos(a), math.sin(a)))
+    b_ = panel(pc + V3((0.08, 0.14 + (R_ - 0.19) / 2, 0)), (0.03, R_ - 0.19, 0.11), blade, bevel=0.4)       # laid along +y, then turned to its angle
+    t_ = panel(pc + V3((0.08, R_ - 0.05, 0)), (0.034, 0.1, 0.115), tipm, bevel=0.4)                         # painted tip
+    for o_ in (b_, t_): o_.data.transform(Matrix.Translation(pc) @ Matrix.Rotation(a, 4, 'X') @ Matrix.Translation(-pc)); o_.data.update()
+  pr = mover('propeller', n0_, kind='rotor', pivot=tuple(pc), axis=(1, 0, 0)); pr['rpm'] = F.get('prop_rpm', 2400)
+  feat('propeller', 'openable', pc + V3((0.33, 0, 0)), hinge=[1, 0, 0], node='propeller', does='two-blade metal propeller: never swung by hand with the switches on')
+  # landing gear: steerable nose wheel on an oleo leg under the cowl, spring-steel main legs from the cabin floor
+  Rn, Rm = 0.19, 0.25; xng = XN - 0.45; xmg = F.get('main_x', -0.05); ymg = F.get('main_y', 1.2)
+  def wheel(c_, R2, w_):
+    ring(c_, R2 - w_ / 2, w_ / 2, rubber, seg=48, rseg=12); bar(c_ + V3((0, -w_ * 0.45, 0)), c_ + V3((0, w_ * 0.45, 0)), R2 * 0.55, steel, sides=24)
+  n0_ = len(parts); wheel(V3((xng, 0, Rn)), Rn, 0.13); nw_ = parts[n0_:]
+  cr_ = V3((xng, 0, 2 * Rn + 0.05)); n1_ = len(parts); bar(cr_ + V3((0, -0.11, 0)), cr_ + V3((0, 0.11, 0)), 0.025, steel, sides=10)
+  for sy_ in (-1, 1): bar(V3((xng, sy_ * 0.095, Rn)), cr_ + V3((0, sy_ * 0.095, 0)), 0.018, steel, sides=10)
+  bar(V3((xng, -0.095, Rn)), V3((xng, 0.095, Rn)), 0.02, steel, sides=10)
+  mover('nose_wheel', n0_, steer=True, suspended=False, objs=nw_, carries=parts[n1_:])
+  bar(cr_, V3((xng + 0.05, 0, zb(xng) + 0.08)), 0.04, steel, sides=12)
+  for sgn in (-1, 1):
+    c_ = V3((xmg, sgn * ymg, Rm)); n0_ = len(parts); wheel(c_, Rm, 0.15); mover('main_wheel_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
+    bar(c_, c_ + V3((0, -sgn * 0.15, 0)), 0.025, steel, sides=10)
+    tube([c_ + V3((0, -sgn * 0.15, 0)), V3((xmg, sgn * 0.8, 0.55)), V3((xmg, sgn * (W0 - 0.05), zb(xmg) + 0.04))], 0.035, paint, taper=0.0, seg=10, wide=1.6, tall=0.6)
+  # cabin: floor, front seats with yokes and belts, panel with radio, throttle, rear bench
+  panel(V3((0.2, 0, 0.83)), (2.6, 1.06, 0.03), floor_, bevel=0.1)
+  seats = {}
+  for nm_, sx, sy in (('pilot', 0.75, -0.26), ('copilot', 0.75, 0.26), ('passenger', -0.35, -0.26), ('passenger2', -0.35, 0.26)):
+    w_ = 0.44
+    panel(V3((sx, sy, 0.98)), (0.44, w_ - 0.04, 0.27), dark, bevel=0.1); panel(V3((sx, sy, 1.15)), (0.46, w_, 0.08), seatm, bevel=0.3)
+    panel(V3((sx - 0.27, sy, 1.47)), (0.09, w_, 0.62), seatm, pitch=-0.18, bevel=0.3)
+    seats[nm_] = V3((sx, sy, 1.21))
+    a_ = V3((sx - 0.26, sy + 0.2, 1.68)); b_ = V3((sx + 0.05, sy - 0.18, 1.2)); bar(a_, b_, 0.01, dark, sides=4)
+    feat('seat_belt_%s' % nm_, 'control', (a_ + b_) / 2, reach_from='pilot' if nm_ == 'pilot' else 'copilot' if nm_ == 'copilot' else 'passenger', tags=['seat_belt'], does='lap and shoulder belt')
+  USE.append(('pilot', *seats['pilot'])); USE.append(('copilot', *seats['copilot'])); USE.append(('passenger', *seats['passenger'])); USE.append(('passenger', *seats['passenger2']))
+  ipx = 1.48; panel(V3((ipx, 0, 1.48)), (0.12, 1.0, 0.36), dark, bevel=0.2)                          # instrument panel under the glareshield
+  for k, yy in enumerate((-0.38, -0.26, -0.14)): disc(V3((ipx - 0.065, yy, 1.52)), 0.045, 0.01, screen, axis='x', sides=20)
+  feat('instruments', 'control', V3((ipx - 0.075, -0.26, 1.52)), reach_from='pilot', does='airspeed, attitude, altimeter, heading and engine gauges')
+  rd = V3((ipx - 0.065, 0.02, 1.44)); panel(rd, (0.012, 0.16, 0.05), screen, bevel=0.2)
+  feat('radio', 'sound', rd + V3((-0.01, 0, 0)), cue='radio', reach_from='pilot', tags=['music'], does='com radio and intercom to the headsets')
+  for nm_, y_ in (('pilot', -0.26), ('copilot', 0.26)):
+    yk = V3((ipx - 0.32, y_, 1.4)); bar(yk + V3((0.26, 0, 0)), yk, 0.016, dark, sides=8); panel(yk, (0.03, 0.26, 0.07), dark, bevel=0.4)
+    feat('yoke_%s' % nm_, 'control', yk, reach_from=nm_, tags=['yoke'], does='pitch and roll')
+  th_ = V3((ipx - 0.1, 0.0, 1.34)); bar(th_ + V3((0.06, 0, 0)), th_, 0.006, steel, sides=6); disc(th_ + V3((-0.01, 0, 0)), 0.02, 0.02, dark, axis='x', sides=12)
+  feat('throttle', 'control', th_ + V3((-0.02, 0, 0)), reach_from='pilot', tags=['throttle'], does='push-pull throttle in the centre of the panel')
+  cl = V3((0.2, 0, zt(0.2) - 0.035)); panel(cl, (0.12, 0.06, 0.02), lensw, bevel=0.4)
+  feat('cabin_light', 'light', cl + V3((0, 0, -0.012)), dir=V3((0, 0, -1)), colour=[1.0, 0.95, 0.85], lumens=150, source='led', reach_from='pilot')
+  for sgn in (-1, 1):   # step on each main leg for climbing in, tie-down rings under the wings
+    panel(V3((xmg + 0.12, sgn * 0.78, 0.6)), (0.14, 0.1, 0.015), dark, bevel=0.2)
+  USE.append(('board', 0.6, 1.6, 0.0)); USE.append(('door', 0.8, 1.0, 1.0)); USE.append(('cargo', -1.0, 0.0, 1.0))

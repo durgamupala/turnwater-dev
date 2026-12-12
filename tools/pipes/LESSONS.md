@@ -845,3 +845,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Wells under hatch coamings: inset 15 mm (flush walls = coplanar faces). Consoles/boxes standing on a floor start 5 mm inside the sole, never at the floor height.
 - motion_check rotors: a prop hub touching its gear case at rest exempted the whole body; now only the body faces touched at rest are the mount, any other face a blade reaches is a strike. Park props with no blade by the skeg.
 - bmesh vert .co after bm.free() -> ReferenceError: copy coords first. chain.sh deletes raw_5.glb before craft so a crash can't reuse an old model.
+
+## Multi-vehicle pod jobs hit JOB_TIMEOUT (12 Dec)
+- vehicles51b/52 (4-5 vehicles each) were killed at the 1 h JOB_TIMEOUT mid-run: queue ONE vehicle per job line.
+- Photo refs: Commons/Openverse refuse the pods; every vehicle spec's photo query and control_query now ends in Open Images alternatives (' | oi:Boat', ' | oil:Biplane ...').
