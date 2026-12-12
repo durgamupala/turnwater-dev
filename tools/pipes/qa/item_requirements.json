@@ -1817,6 +1817,36 @@
      "headset"
     ]
    }
+  },
+  "light_switch": {
+   "uses": [
+    "turn"
+   ]
+  },
+  "corded_drill": {
+   "uses": [
+    "hold",
+    "press",
+    "turn"
+   ],
+   "contents_any": {
+    "tool": [
+     "chuck_key",
+     "key"
+    ]
+   }
+  },
+  "satellite_dish": {
+   "uses": [
+    "turn",
+    "aim"
+   ],
+   "contents_any": {
+    "part": [
+     "coax",
+     "cable"
+    ]
+   }
   }
  },
  "brands": [

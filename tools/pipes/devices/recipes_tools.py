@@ -560,3 +560,82 @@ def ink_brayer():
     mesh_obj(n.name + '_sort%d' % k, bm_box(0.0034 + 0.0008 * (k % 3), 0.0236, 0.0035, (-0.095 + k * 0.0078, 0.003, 0.00475)), lead, parent=n)
   KIND = 'tool'; era_meta(era='IV', type='brayer', stable_margin_m=0.005, mass_kg=0.45, front=[0, -1], rest='ground', note='prints: ink spread on the plate, rolled onto the set type, paper pressed on')
 R_['ink_brayer'] = ink_brayer
+
+# ======================================================================== corded electric drill (era V)
+def corded_drill():
+  # early mains pistol drill, original design: cast aluminium motor housing with a vented end cap, a one-hand pistol
+  # grip of black hard rubber ending in a round pommel, a trigger switch, a 10 mm keyed chuck on the gear nose, and its
+  # rubber mains cord from the pommel to a plug. It lies on its side on the bench (housing and pommel both touch).
+  # Comes with the chuck key and a canvas roll of twist bits. Built in the drill's own frame (x = spindle, z = up,
+  # y = side) and laid down by W(): world = (x, -z, y + R).
+  global KIND; parts = []; R = 0.030
+  def W(bm):
+    for v in bm.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y + R))
+    return bm
+  Pw = lambda x, y, z: (x, -z, y + R)
+  cast = mat_once('cdcast', lambda: flat_mat('housing cast aluminium metal', (0.47, 0.47, 0.45), rough=0.58, metal=1.0))
+  rub = plastic('grip black hard rubber', (0.03, 0.028, 0.027), 0.6); X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+  zc = 0.17
+  hr = []
+  for j in range(21):
+    t = j / 20; x = -0.092 + 0.124 * t; r_ = R * (1 - 0.10 * max(0.0, (0.08 - t) / 0.08))
+    hr.append(sec_ring(Vector((x, 0, zc)), Y, Z, r_, r_, 2.0, 32))
+  parts.append(mesh_obj(ID + '_housing', W(bm_loft(hr)), cast))   # motor section
+  gc = bm_lathe([(0, 0), (0.0315, 0), (0.0315, 0.004), (0.0265, 0.006), (0.0245, 0.040), (0.021, 0.048), (0, 0.048)], 40)   # bolted flange, then the narrower gear case
+  for v in gc.verts: v.co = Vector((0.030 + v.co.z, v.co.y, zc + v.co.x))
+  parts.append(mesh_obj(ID + '_gearcase', W(gc), cast))
+  for k in range(4):   # flange bolts
+    a = math.pi / 4 + k * math.pi / 2; b_ = bm_lathe([(0, 0), (0.0028, 0), (0.0028, 0.0025), (0, 0.0025)], 12)
+    for v in b_.verts: v.co = Vector((0.034 + v.co.z, 0.0285 * math.cos(a) + v.co.x, zc + 0.0285 * math.sin(a) + v.co.y))   # heads on the flange's front face
+    parts.append(mesh_obj(ID + '_bolt%d' % k, W(b_), mat_once('cdbolt', lambda: flat_mat('bolt steel metal', (0.35, 0.35, 0.36), rough=0.4, metal=1.0))))
+  ec = bm_lathe([(0, 0), (0.026, 0), (0.0275, 0.006), (0.0275, 0.012), (0, 0.012)], 40)   # black end cap over the brushes
+  for v in ec.verts: v.co = Vector((-0.090 - v.co.z, v.co.y, zc + v.co.x))
+  parts.append(mesh_obj(ID + '_endcap', W(ec), rub))
+  nose = bm_lathe([(0, 0), (0.019, 0), (0.016, 0.022), (0, 0.022)], 32)
+  for v in nose.verts: v.co = Vector((0.078 + v.co.z, v.co.y, zc + v.co.x))
+  parts.append(mesh_obj(ID + '_nose', W(nose), cast))
+  for k in range(6):   # vent slots round the motor end
+    a = math.radians(-60 + 24 * k); parts.append(mesh_obj(ID + '_vent%d' % k, W(bm_box(0.026, 0.003, 0.0016, (-0.070, 0.0272 * math.sin(a), zc + 0.0272 * math.cos(a)), bevel=0.0005)), rub))
+  # pistol grip: oval, leaning back, thickening into a round pommel that the drill rests on
+  rows = []; g0, g1 = Vector((-0.020, 0, zc - 0.012)), Vector((-0.042, 0, 0.036))
+  for j in range(19):
+    t = j / 18; c = g0 + (g1 - g0) * t; pm = max(0.0, (t - 0.78) / 0.22)
+    rows.append(sec_ring(c, X, Y, 0.021 + 0.009 * pm ** 0.7, 0.018 + (R - 0.018) * pm ** 0.7, 2.2, 24))
+  rows.append(sec_ring(g1 + (g1 - g0).normalized() * 0.010, X, Y, 0.024, R - 0.004, 2.2, 24))
+  parts.append(mesh_obj(ID + '_grip', W(bm_loft(rows)), rub))
+  parts = [weld(parts)]
+  # trigger: its top bears on the housing's underside, its face 3.5 mm in front of the grip; slides 2 mm back
+  tg = node('trigger', Pw(0.0095, 0, 0.125), {'use': 'press', 'joint': 'slide', 'axis': [-1, 0, 0], 'travel_m': 0.002})
+  tb = rrect_slab(0.011, 0.012, 0.0285, 0.004, 0.0015, (0.0, 0, -0.012))
+  mesh_obj(tg.name + '_finger', _cd_local(tb), rub, parent=tg)
+  # keyed chuck: its own turning part 1.5 mm clear of the nose; geared back ring the key's pinion meshes with
+  ck = node('chuck', Pw(0.1015, 0, zc), {'use': 'turn', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [0, 720], 'opens_mm': [0, 10], 'key': 'chuck_key'})
+  st = mat_once('cdsteel', lambda: flat_mat('chuck steel metal', (0.62, 0.62, 0.64), rough=0.3, metal=1.0))
+  cb = bm_lathe([(0.0, 0.0), (0.019, 0.0), (0.020, 0.010), (0.016, 0.012), (0.0155, 0.040), (0.011, 0.050), (0.0, 0.050)], 40, rfun=lambda t, z, r: r * (1 - 0.07 * (abs(math.sin(t * 18)) ** 2)) if z < 0.011 and r > 0.018 else r)
+  for v in cb.verts: v.co = Vector((v.co.z, v.co.y, v.co.x))
+  mesh_obj(ck.name + '_body', _cd_local(cb), st, parent=ck)
+  for k in range(3):
+    a = 2 * math.pi * k / 3; mesh_obj(ck.name + '_jaw%d' % k, _cd_local(bm_box(0.007, 0.003, 0.003, (0.0525, 0.0042 * math.cos(a), 0.0042 * math.sin(a)), bevel=0.0006)), st, parent=ck)
+  finish_static(parts); info['parts'] += ['cast housing', 'gear nose', 'pistol grip', 'trigger', 'keyed chuck', 'mains cord']
+  use_point('hold', Pw(-0.030, 0, 0.100), 'hold', grip_axis=list(Vector(Pw(*(g1 - g0).normalized())) - Vector(Pw(0, 0, 0))), grip='power', grip_across=[1, 0, 0])
+  use_point('trigger', Pw(0.016, 0, 0.125), 'press', target=ID + '_trigger', press='trigger: motor on while held')
+  use_point('chuck', Pw(0.130, 0, zc + 0.02), 'turn', target='chuck')
+  # mains cord out of the pommel, lying on the bench in a loose loop to its plug
+  cm = plastic('cord black rubber', (0.025, 0.025, 0.025), 0.7); r_ = 0.0035; pe = Vector(Pw(*(g1 + (g1 - g0).normalized() * 0.010)))
+  c_cable('cord', 'rubber mains cord with plug', [(pe.x, pe.y - 0.005, r_), (pe.x - 0.03, pe.y + 0.04, r_), (-0.10, 0.10, r_), (-0.20, 0.06, r_), (-0.24, -0.04, r_)], r_, cm, ['mains'],
+          ends=((1, 0.030, 0.045, 0.022, plastic('plug black', (0.03, 0.03, 0.03), 0.5)),), fixed_to=ID + '_grip')
+  # chuck key: T handle + pinion shank
+  n = content('chuck_key', 'chuck key', 'tool', ['turn', 'tighten', 'loosen'], ROOT, (0.05, -0.27, 0.0), (0, 0, 0.4), fits_item=ID + '_chuck')
+  mesh_obj(n.name + '_bar', _k1_cyl((-0.032, 0, 0.005), (0.032, 0, 0.005), 0.005, 16), st, parent=n)
+  mesh_obj(n.name + '_shank', _k1_cyl((0, 0.004, 0.005), (0, 0.045, 0.005), 0.0035, 16), st, parent=n)
+  mesh_obj(n.name + '_pinion', bm_lathe([(0, 0), (0.0075, 0), (0.0075, 0.007), (0, 0.007)], 16, rfun=lambda t, z, r: r * (1 - 0.18 * (abs(math.sin(t * 6)) ** 2)) if r > 0.007 else r), st, parent=n).location = (0, 0.020, 0.0)
+  # canvas roll of twist bits, rolled up and tied
+  n2 = content('bit_roll', 'canvas roll of twist drill bits', 'tool', ['unroll', 'fit'], ROOT, (0.07, 0.09, 0.0), (0, 0, 0.0), fits_item=ID + '_chuck', sizes_mm=[2, 3, 4, 5, 6, 8, 10])
+  mesh_obj(n2.name + '_canvas', _k1_cyl((-0.09, 0, 0.022), (0.09, 0, 0.022), 0.022, 24), mat_once('cdcanvas', lambda: flat_mat('canvas cloth', (0.28, 0.25, 0.16), rough=0.85, spec=0.3)), parent=n2)
+  mesh_obj(n2.name + '_tie', _k1_cyl((0.03, 0, 0.022), (0.042, 0, 0.022), 0.0232, 24), mat_once('cdtie', lambda: flat_mat('tie leather', (0.20, 0.10, 0.05), rough=0.6, spec=0.3)), parent=n2)
+  KIND = 'tool'; era_meta(era='V', type='corded_drill', mass_kg=2.4, power_w=250, volts=230, features=['trigger', 'keyed_chuck', 'mains_cord'], sounds=['motor_whine', 'gear_grind'], front=[1, 0], rest='side')
+def _cd_local(bm):
+  """node children: the drill-frame mesh (x, y side, z up) rotated into the laid-down frame (x, -z, y) with no offset"""
+  for v in bm.verts: v.co = Vector((v.co.x, -v.co.z, v.co.y))
+  return bm
+R_['corded_drill'] = corded_drill

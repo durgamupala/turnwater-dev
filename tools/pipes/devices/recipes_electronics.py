@@ -1077,3 +1077,99 @@ def launch_console():
   KIND = 'device'; era_meta(era='VII', type='control_console', mass_kg=165.0, power_w=650, features=['screens', 'count_clock', 'go_no_go_poll', 'abort_key', 'intercom'], sounds=['key_click', 'alarm', 'comms_chatter'],
                             front=[0, -1], rest='floor', seat='office_chair in front (knee room 0.4 m)')
 R_['launch_console'] = launch_console
+
+# ======================================================================== wall light switch, bakelite tumbler (era V)
+def light_switch():
+  # surface-mounted tumbler switch, early mains wiring: a round bakelite base screwed to the wall, a domed cover, and a
+  # dolly lever flipping up/down between two cheeks (down = on). Two brass screws hold the cover. Wired to the room's
+  # ceiling light (tw controls); root = top of the base on the wall plane y = 0, all of it below.
+  global KIND; parts = []
+  bk = plastic('switch bakelite brown', (0.075, 0.035, 0.018), 0.3); zc = -0.040
+  def lathe_y(prof, y0):   # lathe about the wall normal: profile (r, depth out of the wall)
+    b = bm_lathe(prof, 48)
+    for v in b.verts: v.co = Vector((v.co.x, y0 - v.co.z, zc + v.co.y))
+    return b
+  parts.append(mesh_obj(ID + '_base', lathe_y([(0, 0), (0.0375, 0), (0.0375, 0.014), (0.035, 0.018), (0, 0.018)], 0.0), bk))
+  parts.append(mesh_obj(ID + '_cover', lathe_y([(0, 0.016), (0.033, 0.016), (0.033, 0.024), (0.028, 0.032), (0.016, 0.036), (0, 0.036)], 0.0), bk))
+  br = mat_once('swbrass', lambda: flat_mat('screw brass metal', (0.72, 0.55, 0.28), rough=0.35, metal=1.0))
+  for sx in (-1, 1):
+    s_ = bm_lathe([(0, 0), (0.0035, 0), (0.0035, 0.0008), (0.002, 0.0018), (0, 0.002)], 20)
+    for v in s_.verts: v.co = Vector((v.co.x, -0.0357 - v.co.z, zc + sx * 0.012 + v.co.y))   # on the cover's flat face, above and below the lever
+    parts.append(mesh_obj(ID + '_screw%d' % (sx + 1), s_, br))
+    parts.append(mesh_obj(ID + '_cheek%d' % (sx + 1), bm_box(0.003, 0.0095, 0.014, (sx * 0.006, -0.0395, zc), bevel=0.0006), bk))   # x 0.0045..0.0075
+  parts = [weld(parts)]
+  dl = node('dolly', (0, -0.0410, zc), {'use': 'turn', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [-18, 18], 'min_travel_deg': 30, 'states': {'18': 'on', '-18': 'off'}})
+  hub = bm_lathe([(0, -0.0038), (0.003, -0.0038), (0.003, 0.0038), (0, 0.0038)], 20)
+  for v in hub.verts: v.co = Vector((v.co.z, v.co.x, v.co.y))   # pin across x
+  mesh_obj(dl.name + '_hub', hub, bk, parent=dl)
+  mesh_obj(dl.name + '_lever', _k1_rod([Vector((0, 0, 0)), Vector((0, -0.014, 0)), Vector((0, -0.024, 0))], [0.0032, 0.0028, 0.0045], 16), bk, parent=dl)
+  dl.rotation_euler = (math.radians(18), 0, 0)   # +18 deg = lever end down = on
+  finish_static(parts); info['parts'] += ['base', 'cover', 'cheeks', 'brass screws', 'dolly lever']
+  use_point('flip', (0, -0.070, zc), 'turn', target='dolly')
+  KIND = 'device'; era_meta(era='V', type='light_switch', mass_kg=0.12, volts=230, amps=5, controls='room_light', front=[0, -1], mount='wall', hang_h=1.38, wall_plane_y=0.0, features=['on_off'], sounds=['click'])
+R_['light_switch'] = light_switch
+
+# ======================================================================== satellite dish on a roof stand (era VII)
+def satellite_dish():
+  # 80 cm satellite TV dish, original design, on a non-penetrating flat-roof stand: a 1 m square steel frame on
+  # rubber pads weighed down by four concrete blocks, four struts to a 1 m mast, an azimuth sleeve turning on the
+  # mast top, an elevation pivot, the pressed-steel dish (f/D 0.62) with its feed arm and the LNB at the focus.
+  # Comes with the coax cable coil and the receiver, still in its carton.
+  global KIND; parts = []
+  gal = mat_once('sdgal', lambda: flat_mat('galvanised steel metal', (0.62, 0.63, 0.63), rough=0.5, metal=1.0))
+  wh = mat_once('sdpaint', lambda: flat_mat('dish white paint', (0.78, 0.78, 0.76), rough=0.5, spec=0.4))
+  pad = plastic('pad rubber', (0.04, 0.04, 0.04), 0.8)
+  con = mat_once('sdcon', lambda: flat_mat('ballast concrete', (0.25, 0.245, 0.23), rough=0.9, spec=0.3))
+  F, zf = 1.0, 0.03
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_rail_x%d' % (sx + 1), bm_box(F, 0.05, 0.04, (0, sx * (F / 2 - 0.025), zf + 0.02), bevel=0.002), gal))
+    parts.append(mesh_obj(ID + '_rail_y%d' % (sx + 1), bm_box(0.05, F - 0.1, 0.04, (sx * (F / 2 - 0.025), 0, zf + 0.02), bevel=0.002), gal))
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_pad%d%d' % (sx + 1, sy + 1), bm_box(0.09, 0.09, zf + 0.001, (sx * (F / 2 - 0.03), sy * (F / 2 - 0.03), zf / 2), bevel=0.003), pad))
+  parts.append(mesh_obj(ID + '_cross', bm_box(F - 0.1, 0.05, 0.04, (0, 0, zf + 0.02), bevel=0.002), gal))
+  parts.append(mesh_obj(ID + '_mast', _k1_cyl((0, 0, zf + 0.03), (0, 0, 1.02), 0.030, 28), gal))
+  for k in range(4):
+    a = math.pi / 4 + k * math.pi / 2; c = Vector((math.cos(a), math.sin(a), 0)) * (F / 2 - 0.04) * math.sqrt(2) * 0.92
+    parts.append(mesh_obj(ID + '_strut%d' % k, _k1_rod([c + Vector((0, 0, zf + 0.035)), Vector((0.02 * math.cos(a), 0.02 * math.sin(a), 0.50))], [0.012, 0.012], 10), gal))
+  # four ballast blocks across the frame sides (they rest on the rails)
+  bl = bmesh.new()   # one mesh of its own (welded into the steel, the wear bake gave the concrete the steel's texels: albedo 0.46)
+  for k, (x, y, rz) in enumerate(((0.28, F / 2 - 0.025, 0), (-0.28, F / 2 - 0.025, 0), (0.28, -F / 2 + 0.025, 0), (-0.28, -F / 2 + 0.025, 0))):
+    bm_merge(bl, bm_box(0.40, 0.20, 0.05, (x, y * 0.92, zf + 0.04 + 0.025), bevel=0.004))
+  parts = [weld(parts), mesh_obj(ID + '_ballast', bl, con)]
+  # azimuth: a sleeve round the mast top, turning on it (8 mm clear), carrying the elevation bracket
+  az = node('azimuth', (0, 0, 0.95), {'use': 'turn', 'joint': 'rotate', 'axis': [0, 0, 1], 'range_deg': [-180, 180], 'min_travel_deg': 90})
+  sl = bm_lathe([(0.036, 0.0), (0.043, 0.0), (0.043, 0.13), (0.036, 0.13)], 32)
+  mesh_obj(az.name + '_sleeve', sl, gal, parent=az)
+  mesh_obj(az.name + '_cap', bm_lathe([(0, 0.13), (0.043, 0.13), (0.043, 0.138), (0, 0.142)], 32), gal, parent=az)
+  mesh_obj(az.name + '_bracket', bm_box(0.12, 0.05, 0.07, (0, -0.064, 0.15), bevel=0.003), gal, parent=az)
+  # elevation pivot in front of the bracket; the dish hangs 70 mm in front of it, tipped 35 deg up
+  zp, yp = 0.15, -0.105
+  el = node('elevation', (0, yp, zp), {'use': 'turn', 'joint': 'rotate', 'axis': [1, 0, 0], 'range_deg': [-25, 25], 'min_travel_deg': 30, 'at_deg': 35}, parent=az)
+  mesh_obj(el.name + '_pin', _k1_cyl((-0.07, 0, 0), (0.07, 0, 0), 0.012, 16), gal, parent=el)
+  mesh_obj(el.name + '_clamp', bm_box(0.10, 0.06, 0.05, (0, -0.040, 0), bevel=0.003), gal, parent=el)
+  f, Rd, d0 = 0.50, 0.40, -0.070
+  prof = [(r_, (r_ * r_) / (4 * f)) for r_ in np.linspace(0, Rd, 21)]
+  prof = [(0, 0)] + prof[1:] + [(Rd + 0.006, Rd * Rd / (4 * f) - 0.004)] + [(r_, (r_ * r_) / (4 * f) - 0.004) for r_ in np.linspace(Rd - 0.004, 0, 20)][:-1] + [(0, -0.004)]
+  ds = bm_lathe(prof[::-1], 64)
+  for v in ds.verts: v.co = Vector((v.co.x, d0 - v.co.z, v.co.y))   # lathe axis z -> -y: concave face toward -y
+  mesh_obj(el.name + '_dish', ds, wh, parent=el)
+  # feed arm from the dish's lower rim to the focus, LNB at the focus looking back into the dish
+  fy = d0 - f; zr = -Rd + 0.02
+  mesh_obj(el.name + '_arm', _k1_rod([Vector((0, d0 - zr * zr / (4 * f) - 0.01, zr)), Vector((0, d0 - 0.25, -0.17)), Vector((0, fy - 0.07, -0.035))], [0.011, 0.010, 0.010], 10), gal, parent=el)
+  lnb = bm_lathe([(0, 0), (0.022, 0), (0.022, 0.05), (0.030, 0.06), (0.030, 0.075), (0, 0.075)], 24)
+  for v in lnb.verts: v.co = Vector((v.co.x, fy - 0.075 + v.co.z, v.co.y))
+  mesh_obj(el.name + '_lnb', lnb, plastic('lnb grey', (0.30, 0.31, 0.32), 0.45), parent=el)
+  mesh_obj(el.name + '_feed', _k1_cyl((0, fy - 0.075, -0.022), (0, fy - 0.070, -0.040), 0.006, 12), gal, parent=el)
+  el.rotation_euler = (math.radians(-35), 0, 0)
+  finish_static(parts); info['parts'] += ['roof frame', 'rubber pads', 'ballast', 'struts', 'mast', 'azimuth sleeve', 'elevation pivot', 'dish', 'feed arm', 'LNB']
+  use_point('pan', (0, -0.3, 1.0), 'turn', target='azimuth')
+  use_point('tilt', (0, -0.4, 1.0), 'turn', target='elevation')
+  use_point('aim', (0, -1.2, 1.6), 'aim', target=ID + '_elevation_dish', facing=None, signal='satellite', band='Ku')
+  # coax cable coiled on the roof beside the frame; the receiver still boxed
+  cm = plastic('coax black', (0.03, 0.03, 0.03), 0.6); r_ = 0.0035
+  pts = [(0.62 + 0.11 * math.cos(t), -0.15 + 0.11 * math.sin(t), r_ + 0.0072 * (t / (2 * math.pi))) for t in np.linspace(0, 4 * math.pi * 0.98, 40)]
+  c_cable('coax', 'coax cable 20 m with F plugs', [(p[0], p[1], r_ if p[2] < r_ + 0.004 else p[2]) for p in pts][:20] + [(0.62 + 0.11, 0.05, r_), (0.62, 0.2, r_)], r_, cm, ['f_connector'],
+          ends=((1, 0.012, 0.030, 0.012, gal),), port='f_connector')
+  n = content('receiver', 'satellite receiver with remote, in its carton', 'tool', ['unpack', 'plug_in', 'watch'], ROOT, (0.66, 0.42, 0.0), (0, 0, 0.3))
+  mesh_obj(n.name + '_carton', bm_box(0.30, 0.22, 0.08, (0, 0, 0.04), bevel=0.004), mat_once('sdbox', lambda: flat_mat('carton kraft card', (0.46, 0.34, 0.21), rough=0.85, spec=0.3)), parent=n)
+  KIND = 'device'; era_meta(era='VII', type='satellite_dish', mass_kg=95.0, dish_m=0.8, band='Ku', features=['azimuth', 'elevation', 'lnb', 'ballast_mount'], sounds=['clamp_ratchet'], front=[0, -1], rest='roof')
+R_['satellite_dish'] = satellite_dish

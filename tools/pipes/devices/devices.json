@@ -1534,6 +1534,93 @@
     "listen"
    ],
    "weather": "paint grime=0.15 edge=0.10 var=0.05 use=0.2"
+  },
+  {
+   "id": "light_switch",
+   "recipe": "light_switch",
+   "name": "bakelite wall light switch",
+   "era": "V",
+   "photo_query": "bakelite tumbler light switch | antique dolly light switch wall",
+   "not": [
+    "a drawing",
+    "a logo"
+   ],
+   "not_title": [
+    "logo",
+    "icon"
+   ],
+   "control": "vintage_telephone_wall_clock",
+   "density": 1300,
+   "room": "modern",
+   "place": "wall",
+   "world_kind": "wall",
+   "shot": {
+    "FILL": "0.6",
+    "MIN_DIST": "0.35",
+    "ELEV": "5"
+   },
+   "use": [
+    "turn"
+   ],
+   "weather": "paint grime=0.2 edge=0.1 var=0.05 use=0.4"
+  },
+  {
+   "id": "corded_drill",
+   "recipe": "corded_drill",
+   "name": "corded electric drill",
+   "era": "V",
+   "photo_query": "vintage electric drill pistol grip | old electric hand drill",
+   "not": [
+    "a drawing",
+    "a logo"
+   ],
+   "not_title": [
+    "logo",
+    "icon"
+   ],
+   "control": "vintage_telephone_wall_clock",
+   "density": 1500,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.7",
+    "MIN_DIST": "0.5",
+    "ELEV": "30"
+   },
+   "use": [
+    "hold",
+    "turn"
+   ],
+   "weather": "metal grime=0.3 edge=0.2 var=0.06 use=0.5"
+  },
+  {
+   "id": "satellite_dish",
+   "recipe": "satellite_dish",
+   "name": "satellite dish on a roof stand",
+   "era": "VII",
+   "photo_query": "satellite dish non penetrating roof mount | satellite dish ballast mount roof",
+   "not": [
+    "a drawing",
+    "a logo"
+   ],
+   "not_title": [
+    "logo",
+    "icon"
+   ],
+   "control": "vintage_telephone_wall_clock",
+   "density": 800,
+   "room": "modern",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "2.5",
+    "ELEV": "20"
+   },
+   "use": [
+    "turn",
+    "aim"
+   ],
+   "weather": "metal grime=0.3 edge=0.15 var=0.06 use=0"
   }
  ]
 }
