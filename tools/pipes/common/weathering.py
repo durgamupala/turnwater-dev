@@ -346,6 +346,53 @@ def apply(objs, preset='stone', **over):
     report['baked'].append({'object': o.name, 'image': img.name, 'size': size, 'siblings': [x.name for x in sib]})
   return report
 
+def apply_vc(objs, preset='stone', **over):
+  """WEATHERING AS VERTEX COLOUR (wear thread, 12 Dec): apply() re-bakes the base colour into one new image laid out
+  by smart_project, so a tiled scan's fine weave (denim twill, jersey knit) is resampled at ~1-2 mm per texel and
+  goes soft. Here only the weathering MULTIPLIER (the same grime/edge/variation graph on white) is baked into the
+  mesh's colour attribute (glTF COLOR_0, multiplied with the base colour by every renderer), multiplied into any
+  colour attribute already there; the tiled scan stays sharp. Needs about 1 cm mesh density for crisp grime.
+  Values above 1 (edge lightening) are scaled down by the 99th percentile, so the attribute stays in 0..1."""
+  import numpy as np
+  p = dict(DEF); p.update(PRESETS.get(preset, {})); p.update(over); p.setdefault('use', 0)
+  sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = int(p['samples'])
+  try:
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import cycles_gpu; cycles_gpu.use_gpu(sc)
+  except Exception: pass
+  sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.target = 'VERTEX_COLORS'
+  rep = {'preset': preset, 'vc': []}
+  import mathutils
+  for o in _lod0(objs):
+    if o.type != 'MESH' or not len(o.data.vertices): continue
+    me = o.data; pts = [mathutils.Vector(c) for c in o.bound_box]
+    box = (tuple(min(v[i] for v in pts) for i in range(3)), tuple(max(v[i] for v in pts) for i in range(3)))
+    old = me.color_attributes.active_color.name if me.color_attributes.active_color else None
+    wx = me.color_attributes.new('wx_vc', 'FLOAT_COLOR', 'CORNER'); me.color_attributes.active_color = wx
+    mat = bpy.data.materials.new('wx_bake'); mat.use_nodes = True; nt = mat.node_tree
+    for n in list(nt.nodes):
+      if n.type != 'OUTPUT_MATERIAL': nt.nodes.remove(n)
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); rgb = _np(nt, 'ShaderNodeRGB'); rgb.outputs[0].default_value = (1, 1, 1, 1)
+    em = _np(nt, 'ShaderNodeEmission'); nt.links.new(_graph(nt, rgb.outputs[0], p, box), em.inputs['Color']); nt.links.new(em.outputs[0], out.inputs['Surface'])
+    mats = list(me.materials); me.materials.clear(); me.materials.append(mat)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.bake(type='EMIT')
+    me.materials.clear()
+    for m in mats: me.materials.append(m)
+    bpy.data.materials.remove(mat)
+    n = len(me.loops); a = np.empty(n * 4, np.float32); me.color_attributes['wx_vc'].data.foreach_get('color', a); a = a.reshape(-1, 4)[:, :3]
+    a = a / max(1.0, float(np.percentile(a, 99)))
+    if old and old in me.color_attributes:
+      ca = me.color_attributes[old]
+      if ca.domain == 'CORNER':
+        b = np.empty(n * 4, np.float32); ca.data.foreach_get('color', b); b = b.reshape(-1, 4); b[:, :3] *= a; ca.data.foreach_set('color', b.ravel())
+      me.color_attributes.remove(me.color_attributes['wx_vc']); me.color_attributes.active_color = me.color_attributes[old]
+    else:
+      b = np.ones((n, 4), np.float32); b[:, :3] = a; me.color_attributes['wx_vc'].data.foreach_set('color', b.ravel()); me.color_attributes['wx_vc'].name = 'Col'
+    me.color_attributes.render_color_index = me.color_attributes.active_color_index
+    rep['vc'].append({'object': o.name, 'mean': [round(float(x), 3) for x in a.mean(0)], 'p5': round(float(np.percentile(a.mean(1), 5)), 3)})
+  sc.render.bake.target = 'IMAGE_TEXTURES'
+  return rep
+
 if __name__ == '__main__':
   a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
   src, dst, preset = a[0], a[1], (a[2] if len(a) > 2 else 'stone')

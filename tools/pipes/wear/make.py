@@ -269,6 +269,113 @@ def push(g, ease):
   for v, x, n in zip(bm.verts, e, N2): v.co = v.co + n * float(x)
   bm.to_mesh(g.data); bm.free(); g.data.update()
 
+def convex(g, amt, dz=0.02):
+  """PATTERN SILHOUETTE (12 Dec): a cut garment is flat panels sewn into tubes; across any horizontal slice of a leg
+  or the torso it is convex (it spans the gap between the breasts, the hollow above the knee, the small of the back)
+  where the skin is not. Each 2 cm slice of each tube (torso above the crotch, each leg below it; sleeves left as
+  they are) is pushed OUT toward its 2D convex hull by amt (0..1). Outward only: never closer to the skin."""
+  if not amt: return
+  from scipy.spatial import ConvexHull
+  W = g.matrix_world; Wi = W.inverted(); P = np.array([W @ v.co for v in g.data.vertices])
+  ch = np.array([chain(top_bone(g, v.index)) for v in g.data.vertices])
+  zc = float(bh('thigh_l').z) - 0.02 * H / 1.75   # crotch: below it the torso cloth belongs to a leg (by side)
+  lab = ch.copy(); low = (lab == 'core') & (P[:, 2] < zc)
+  lab[(lab == 'core') & (P[:, 2] > float(bh('upperarm_l').z) - 0.06 * H / 1.75)] = 'top'   # shoulders keep their own shape; lab[low] = np.where(P[low, 0] > 0, 'leg_l', 'leg_r')
+  # which side is _l: decide from the thigh bone itself
+  if float(bh('thigh_l').x) < 0: lab[low] = np.where(P[low, 0] < 0, 'leg_l', 'leg_r')
+  out = P.copy(); moved = 0
+  ZP = float(bh('pelvis').z) + 0.02 * H / 1.75; KZ = [float(bh('calf_l').z)]; STRAIGHT = [float(R.get('straight_leg', 0)), {}]   # fraction of the knee girth kept below it
+  for part in ('core', 'leg_l', 'leg_r'):
+    m = np.nonzero(lab == part)[0]
+    if part.startswith('leg') and not R.get('convex_legs', True): m = m[P[m, 2] < KZ[0] + dz]   # leg tubes only from the knee down (straight_leg): above it, cloth spanning the seat fold tore when sitting (2.8x)
+    if len(m) < 30: continue
+    zb = np.floor(P[m, 2] / dz).astype(int)
+    for b in sorted(np.unique(zb), reverse=True):   # top-down: the knee slice is measured before the ones below it
+      idx = m[(zb >= b - 0) & (zb <= b + 0)]; ring = m[np.abs(zb - b) <= 1]
+      if len(ring) < 8: continue
+      Q = P[ring, :2]
+      try: hull = ConvexHull(Q)
+      except Exception: continue
+      c = Q.mean(0); H_ = Q[hull.vertices]; E_ = np.roll(H_, -1, 0)
+      for i in idx:
+        d = P[i, :2] - c; r = np.linalg.norm(d)
+        if r < 1e-4: continue
+        u = d / r; best = r
+        for a_, b_ in zip(H_, E_):   # ray from the centre through the point to the hull edge
+          e_ = b_ - a_; M_ = np.array([[u[0], -e_[0]], [u[1], -e_[1]]])
+          if abs(np.linalg.det(M_)) < 1e-9: continue
+          t, s_ = np.linalg.solve(M_, a_ - c)
+          if t > 0 and -1e-6 <= s_ <= 1 + 1e-6: best = max(best, t) if t < r * 3 else best; break
+        if part == 'core': a_k = amt * min(1.0, max(0.0, (P[i, 2] - ZP) / (0.08 * H / 1.75)))   # fades out over the hips: a seat or hem spanning the hip crease stood off the lap and tore (sitting, 12 Dec)
+        else: a_k = amt
+        if best > r and a_k > 0: out[i, :2] = c + u * (r + (best - r) * a_k); moved += 1
+      # straight leg (jeans, chinos): from the knee down a cut leg is a near-cylinder that falls from the knee, not a
+      # sleeve around the calf and ankle
+      if part.startswith('leg') and STRAIGHT[0] and (b + 0.5) * dz < KZ[0]:
+        rk = STRAIGHT[1].get(part)
+        if rk:
+          for i in idx:
+            d = out[i, :2] - c; r = np.linalg.norm(d)
+            if 1e-4 < r < rk * STRAIGHT[0]: out[i, :2] = c + d / r * (r + (rk * STRAIGHT[0] - r) * amt)
+      elif part.startswith('leg') and STRAIGHT[0] and abs((b + 0.5) * dz - KZ[0]) < dz:
+        STRAIGHT[1][part] = float(np.mean(np.linalg.norm(Q - c, axis=1)))
+  # slices are 2 cm apart: smooth the outward shift over the surface (else the steps show as bricks, 12 Dec)
+  adj = [[] for _ in range(len(P))]
+  for ed in g.data.edges: a_, b_ = ed.vertices; adj[a_].append(b_); adj[b_].append(a_)
+  D = out - P
+  for _ in range(12): D = np.maximum(0.0, 1.0) * (0.5 * D + 0.5 * np.array([D[a].mean(0) if a else D[i] for i, a in enumerate(adj)]))
+  out = P + D
+  for v, x in zip(g.data.vertices, out): v.co = Wi @ Vector(x)
+  g.data.update(); print('CONVEX', g.name, moved, 'points out, mm p95', round(float(np.percentile(np.linalg.norm(out - P, axis=1), 95) * 1000), 1), flush=True)
+
+def settle(g, S, pose):
+  """CLOTH SETTLE (12 Dec, clothing still read CG: an offset of the skin with noise folds is a wetsuit). The eased
+  shell is let fall as real cloth for a moment on the body in the build pose: pinned where real garments hang from
+  (shoulders/collar for tops, the waistband for bottoms: points within pin_h of the top), a little longer than the
+  skin under it (slack, the ease a cut garment has) so gravity and the body make real drag folds, bunching at
+  bends and hems that hang. Collides with the body (and the result keeps outside it). Then the shape is the cloth's."""
+  W = g.matrix_world; P0 = np.array([W @ v.co for v in g.data.vertices])
+  set_pose(pose) if pose and pose != 'rest' else rest_pose()
+  e = GATE.evaluated_get(dg); cme = bpy.data.meshes.new_from_object(e, depsgraph=dg); col = bpy.data.objects.new('settle_collider', cme)
+  sc.collection.objects.link(col); col.matrix_world = GATE.matrix_world.copy(); col.hide_render = True
+  rest_pose(); arm.animation_data.action = None
+  col.modifiers.new('col', 'COLLISION'); col.collision.thickness_outer = S.get('gap', 0.004); col.collision.cloth_friction = S.get('friction', 6)
+  zt = P0[:, 2].max(); ph = S.get('pin_h', 0.06)
+  w_ = np.clip((P0[:, 2] - (zt - ph)) / max(1e-3, 0.35 * ph), 0, 1)
+  if S.get('pin_y_max') is not None: pass
+  vg = g.vertex_groups.new(name='tw_settle_pin')
+  for i, x in enumerate(w_):
+    if x > 0: vg.add([i], float(x), 'REPLACE')
+  cl = g.modifiers.new('settle', 'CLOTH'); st = cl.settings; st.quality = S.get('quality', 8); st.mass = S.get('mass', 0.15)
+  st.tension_stiffness = st.compression_stiffness = S.get('stiff', 15); st.shear_stiffness = S.get('shear', 5); st.bending_stiffness = S.get('bend', 0.5)
+  st.air_damping = 1.0; st.vertex_group_mass = 'tw_settle_pin'; st.shrink_min = -S.get('slack', 0.03)
+  try: st.use_pressure = False
+  except Exception: pass
+  cs = cl.collision_settings; cs.distance_min = S.get('gap', 0.004); cs.collision_quality = 4; cs.use_self_collision = bool(S.get('self', True)); cs.self_distance_min = 0.003
+  NF = int(S.get('frames', 30)); cl.point_cache.frame_start = 1; cl.point_cache.frame_end = NF
+  t0 = time.time()
+  for f in range(1, NF + 1): sc.frame_set(f)
+  sel([g]); bpy.ops.object.modifier_apply(modifier='settle'); sc.frame_set(1)
+  g.vertex_groups.remove(g.vertex_groups['tw_settle_pin']); bpy.data.objects.remove(col, do_unlink=True)
+  P1 = np.array([W @ v.co for v in g.data.vertices])
+  # keep the cloth's large drag folds, drop its small dents: Blender cloth on a decimated (uneven) triangle shell
+  # buckles into fist-sized lumps (crumpled paper, 12 Dec) where a real knit just lies smooth. The displacement
+  # field is smoothed over the mesh (smooth iterations), then re-applied.
+  k = int(S.get('smooth', 8))
+  if k > 0:
+    adj = [[] for _ in range(len(P1))]
+    for ed in g.data.edges: a_, b_ = ed.vertices; adj[a_].append(b_); adj[b_].append(a_)
+    D = P1 - P0
+    # a worn garment hangs from where it is held: it does not lengthen. The settle let a tee slide 5 cm down over the
+    # crotch, and that hem went into the lap when sitting (poke 0.9%, 12 Dec)
+    D[:, 2] = np.maximum(D[:, 2], -S.get('max_drop', 0.01))
+    for _ in range(k): D = 0.5 * D + 0.5 * np.array([D[a].mean(0) if a else D[i] for i, a in enumerate(adj)])
+    P1 = P0 + D; Wi = W.inverted()
+    for v, x in zip(g.data.vertices, P1): v.co = Wi @ Vector(x)
+    g.data.update()
+  d = np.linalg.norm(P1 - P0, axis=1)
+  print('SETTLE', g.name, len(P1), 'verts', NF, 'frames', round(time.time() - t0, 1), 's moved mm p50/p95/max', np.round(np.percentile(d * 1000, [50, 95, 100]), 1).tolist(), flush=True)
+
 def folds(g, spec, M=None):
   """soft folds of real worn cloth: bunching rings around each limb (strongest near the listed joints: knees, ankles,
   elbows, waist) plus a few long drape lines, as surface displacement along the normal. Cloth that is an exact offset
@@ -375,7 +482,10 @@ def material(name):
     t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(p)
     if non_color: t.image.colorspace_settings.name = 'Non-Color'
     nt.links.new(mp.outputs[0], t.inputs[0]); return t
-  nt.links.new(tex(pd, False).outputs[0], bsdf.inputs['Base Color'])
+  # COLOR_0 ('Col': mottle, then weathering) multiplies the scan, in our own sheets as in the game (glTF spec); the
+  # exporter writes COLOR_0 only when the material uses it. Every part gets a 'Col' (white if nothing else)
+  vcn = nt.nodes.new('ShaderNodeVertexColor'); vcn.layer_name = 'Col'; mul = nt.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs['Factor'].default_value = 1.0
+  nt.links.new(tex(pd, False).outputs[0], mul.inputs[6]); nt.links.new(vcn.outputs['Color'], mul.inputs[7]); nt.links.new(mul.outputs[2], bsdf.inputs['Base Color'])
   ta = tex(src['arm'], True); spx = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(ta.outputs[0], spx.inputs[0])
   # dry hide/cloth: roughness floor (qa/delight ROUGH_MIN 0.45), no metal, low specular (qa/low_spec.py)
   mx = nt.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'; mx.inputs[1].default_value = m.get('rough_min', 0.55)
@@ -1126,14 +1236,18 @@ def build_shell(R):
   bridge(g, R.get('bridge', 12))
   push(g, ease)
   drape(g, R.get('drape', 0))
-  folds(g, R.get('folds'), M)
+  convex(g, R.get('convex', 0) if os.environ.get('CONVEX', '1') == '1' else 0)
+  folds(g, R.get('folds') if not (R.get('settle') and os.environ.get('SETTLE', '1') == '1') else None, M)   # settled cloth: folds after the settle
   hem_edge(g, R.get('hem_amp', 0.0), R.get('hem_freq', 6.0))
   pucker(g, R.get('pucker'))
   # game budget: decimate the single-sided shell before thickness (weights are interpolated by the collapse)
-  tris = R.get('tris', int(os.environ.get('WEAR_TRIS', '14000'))) // 2   # 6000 cut chords through the skin at bends (pokes 0.7% -> 0.3%)
+  tris = R.get('tris', int(os.environ.get('WEAR_TRIS', '28000'))) // 2   # 28000 (12 Dec): folds and vertex-colour weathering need ~1 cm points; 6000 cut chords through the skin at bends (pokes 0.7% -> 0.3%)
   nt_ = sum(len(f.vertices) - 2 for f in g.data.polygons)
   if nt_ > tris:
     dm = g.modifiers.new('dm', 'DECIMATE'); dm.ratio = tris / nt_; sel([g]); bpy.ops.object.modifier_apply(modifier='dm')
+  if R.get('settle') and os.environ.get('SETTLE', '1') == '1':
+    settle(g, R['settle'], BP_)
+    if R.get('folds'): folds(g, dict(R['folds'], amp=R['folds'].get('amp', 0.006) * R['settle'].get('fold_gain', 1.0)), M)
   uv_real_scale(g, MATS[R['material']].get('tex_m', 0.5))
   if M: lbs(g, M, inverse=True)
   if R.get('shoe'): import footwear; footwear.features(g, R)
@@ -1603,6 +1717,13 @@ rest_pose(); arm.animation_data.action = None
 # frequency tone drift). Leather/hide parts take its 'leather' preset; cloth a softer one (cloth wears paler and
 # duller at hems, not scuffed); fur shells keep their alpha strands untouched. Run after every gate: geometry is the
 # same, only the colour changes. WEATHER=0 or item "weather": "none" turns it off; "weather": {preset, key: value}.
+def ensure_col(o):
+  me = o.data
+  if 'Col' not in me.color_attributes:
+    ca = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER'); ca.data.foreach_set('color', [1.0] * (4 * len(me.loops)))
+  me.color_attributes.active_color = me.color_attributes['Col']; me.color_attributes.render_color_index = me.color_attributes.active_color_index
+for p in parts:
+  if p.type == 'MESH': ensure_col(p)
 WX = R.get('weather', {})
 if os.environ.get('WEATHER', '1') == '1' and WX != 'none':
   try:
@@ -1616,9 +1737,15 @@ if os.environ.get('WEATHER', '1') == '1' and WX != 'none':
       pre = (WX.get('preset') if isinstance(WX, dict) else None) or ('leather' if any(w in mn for w in LEATHER_W) else 'fabric')
       over = dict(FABRIC) if pre == 'fabric' else {}
       over.update({k: v for k, v in (WX.items() if isinstance(WX, dict) else []) if k != 'preset'})
-      info = weathering.apply([p], 'leather' if pre == 'fabric' else pre, samples=int(os.environ.get('WEATHER_SPP', 16)), **over)
-      rep['weather'].append({'part': p.name, 'preset': pre, 'baked': [b['image'] for b in info.get('baked', [])], 'relayout': info.get('relayout', [])})
-      print('WEATHER', IID, p.name, pre, [b['size'] for b in info.get('baked', [])], flush=True)
+      # vertex colour (default): the tiled scan's weave stays sharp; WEATHER_MODE=bake re-bakes the albedo instead
+      if os.environ.get('WEATHER_MODE', 'vc') == 'vc':
+        info = weathering.apply_vc([p], 'leather' if pre == 'fabric' else pre, samples=int(os.environ.get('WEATHER_SPP', 16)), **over)
+        rep['weather'].append({'part': p.name, 'preset': pre, 'mode': 'vertex colour', 'vc': info.get('vc')})
+        print('WEATHER', IID, p.name, pre, 'vc', info.get('vc'), flush=True)
+      else:
+        info = weathering.apply([p], 'leather' if pre == 'fabric' else pre, samples=int(os.environ.get('WEATHER_SPP', 16)), **over)
+        rep['weather'].append({'part': p.name, 'preset': pre, 'baked': [b['image'] for b in info.get('baked', [])], 'relayout': info.get('relayout', [])})
+        print('WEATHER', IID, p.name, pre, [b['size'] for b in info.get('baked', [])], flush=True)
   except Exception as e_:
     import traceback; traceback.print_exc(); print('WEATHER FAIL', IID, repr(e_), flush=True); rep['weather_error'] = repr(e_)
 # idle-posed static copy (body + garment) for the photo bar field shot (qa/prop_shot.py photographs static meshes)
