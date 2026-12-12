@@ -450,6 +450,22 @@ def adopt(g):
   for vg in [vg for vg in g.vertex_groups if vg.index not in used]: g.vertex_groups.remove(vg)
   g.parent = arm; g.matrix_parent_inverse = arm.matrix_world.inverted()
   m = g.modifiers.new('arm', 'ARMATURE'); m.object = arm
+def conform_rigid(o, bone, gap=0.008):
+  """a rigid item resting on the body (pack on the back) takes the body's shape where it would sink in: points inside
+  the Idle-posed skin (seen from the bone it rides) go out to gap. A flat pack top cut 3-4.6 cm into the shoulder
+  blades and the old fold excuse hid it (planted-fault tests, 12 Dec)."""
+  a_ = play('Idle_Loop')
+  if not a_: return
+  sc.frame_set(int(a_.frame_range[0])); dg.update()
+  pb = arm.pose.bones[bone]; D = arm.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted() @ arm.matrix_world.inverted(); Di = D.inverted()
+  _, PV = body_bvh(True, GATE); bt_ = BVHTree.FromPolygons([Di @ Vector(p) for p in PV], [tuple(p.vertices) for p in GATE.data.polygons])
+  W = o.matrix_world; Wi = W.inverted(); n_ = 0
+  for v in o.data.vertices:
+    x = W @ v.co; loc, nrm, fi, d = bt_.find_nearest(x)
+    if fi is None: continue
+    sd = (x - loc).dot(nrm)
+    if sd < gap and (x - loc).length < 0.08: v.co = Wi @ (x + nrm * (gap - sd)); n_ += 1
+  o.data.update(); rest_pose(); print('CONFORM', o.name, n_, 'points moved out to the back', flush=True)
 def rigid(o, bone):
   """rigid wearable: one bone, weight 1"""
   o.vertex_groups.clear(); vg = o.vertex_groups.new(name=bone); vg.add(range(len(o.data.vertices)), 1.0, 'REPLACE')
@@ -721,7 +737,12 @@ def clip_gate(parts, frames=5):
           # crouch, armpit). The body rig made that fold; cloth that follows its skin cannot avoid it. Counted apart
           # (body_fold) and reported to the people pipeline, not failed here.
           sv = int(SRC[p.name][i])
-          if sv not in buried: buried[sv] = inside_parity(bt, Vector(PV[sv]), x - Vector(PV[sv]))
+          # tested from 0.5 mm OUTSIDE the skin along its own normal, by 3 fixed rays (2 of 3 odd = inside another part).
+          # It used the direction to the garment point: a garment sunk into the body (planted fault, 12 Dec) made every
+          # skin point under it read 'buried' and 28k sunk points were excused as folds.
+          if sv not in buried:
+            sl_, sn_, sf_, _ = bt.find_nearest(Vector(PV[sv])); o_ = Vector(PV[sv]) + (sn_ * float(os.environ.get("FOLD_OUT", "0.0005")) if sf_ is not None else Vector((0, 0, 0)))
+            buried[sv] = sum(inside_parity(bt, o_, dv) for dv in PAR_DIRS) >= 2
           if buried[sv]: sd[i] = 0.0; fold_n[0] += 1; EXC[i] = True; continue
           # pinched in a crease: the point is still close to its own skin (<= 4.5 cm) and only shallowly (<= 15 mm) inside
           # ANOTHER body part (a squatting thigh against the waist, a lowered arm against the side). Real cloth there is
@@ -963,6 +984,47 @@ def lbs(g, M, inverse=False):
   g.data.update()
 
 LAYER_GAP = float(os.environ.get('LAYER_GAP', '0.007'))   # per layer above skin layer 1: inner cloth thickness + folds
+def plant_fault(g):
+  """PLANTED FAULTS (fault_test.sh): WEAR_FAULT=shrink[:mm] sinks the garment into the body, hole cuts a 7 cm hole in
+  its front, onebone pins every point to its heaviest bone (rigid: pokes), scramble mirrors every 3rd point's weights. A gate that still passes the item has a blind spot."""
+  f = os.environ.get('WEAR_FAULT', '')
+  if not f: return
+  kind, _, arg = f.partition(':'); me = g.data
+  if kind == 'shrink':
+    # along the BODY's normal under each point (both shell layers move in together; vertex normals of the closed
+    # solidified shell point opposite ways on its two layers and cancelled the fault out)
+    d = float(arg or 20) / 1000; bt_, _ = body_bvh(False, GATE); Wi = g.matrix_world.inverted(); W = g.matrix_world
+    for v in me.vertices:
+      x = W @ v.co; loc, n, fi, dd = bt_.find_nearest(x)
+      if fi is not None: v.co = Wi @ (x - n * d)
+  elif kind == 'hole':
+    W = g.matrix_world; P = np.array([W @ v.co for v in me.vertices]); zm = np.median(P[:, 2])
+    band = np.abs(P[:, 2] - zm) < 0.05; c = P[band][np.argmin(P[band][:, 1])] if band.any() else P[np.argmin(P[:, 1])]
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.delete(bm, geom=[fc for fc in bm.faces if ((W @ fc.calc_center_median()) - Vector(c)).length < float(arg or 0.07)], context='FACES')
+    bm.to_mesh(me); bm.free()
+  elif kind == 'onebone':
+    tot = {vg.index: 0.0 for vg in g.vertex_groups}
+    for v in me.vertices:
+      for gr in v.groups: tot[gr.group] = tot.get(gr.group, 0) + gr.weight
+    top = max(tot, key=tot.get)
+    for vg in g.vertex_groups:
+      if vg.name.startswith('tw_'): continue
+      vg.remove([v.index for v in me.vertices]) if vg.index != top else vg.add([v.index for v in me.vertices], 1.0, 'REPLACE')
+  elif kind == 'scramble':   # every 3rd point follows the OTHER side's bones (a mirrored weight paint): tears in motion
+    names = [vg.name for vg in g.vertex_groups]; W8 = []
+    for v in me.vertices:
+      ws = {names[gr.group]: gr.weight for gr in v.groups}
+      if v.index % 3 == 0: ws = {(n_[:-2] + ('_r' if n_.endswith('_l') else '_l')) if n_[-2:] in ('_l', '_r') else n_: w_ for n_, w_ in ws.items()}
+      W8.append(ws)
+    need = sorted({n_ for ws in W8 for n_ in ws}); keep_ = {n_: g.vertex_groups[n_].lock_weight for n_ in names}
+    for vg in list(g.vertex_groups):
+      if not vg.name.startswith('tw_'): g.vertex_groups.remove(vg)
+    vgs = {n_: (g.vertex_groups.get(n_) or g.vertex_groups.new(name=n_)) for n_ in need}
+    for i, ws in enumerate(W8):
+      for n_, w_ in ws.items(): vgs[n_].add([i], w_, 'REPLACE')
+  me.update(); print('FAULT planted', f, IID, flush=True)
+
 def build_shell(R):
   # layers stack outward: a mantle (layer 2) cut from the same skin as the coat (layer 1) sat 39% INSIDE it (outfit
   # check, 11 Dec). ease = the garment's own fit + LAYER_GAP per layer under it
@@ -1009,6 +1071,7 @@ def build_shell(R):
     else: add_sole(g, R['sole'])
   if R.get('tie'): FURS.extend(add_tie(g, R['tie']))
   if R.get('shoe'): import footwear; FURS.extend(footwear.trims(g, R))
+  plant_fault(g)
   adopt(g); g['tw_soft'] = True; g['tw_thick'] = R.get('thickness', 0.003)
   FURS.extend(add_fur(g, R))
   return g
@@ -1225,6 +1288,7 @@ def build_pack(P):
   for ob_ in (o, pk, lp): uv_real_scale(ob_, MATS[P['material']].get('tex_m', 0.5)); ob_.data.materials.append(mat)
   sel([o, pk, lp], o); bpy.ops.object.join(); bpy.ops.object.shade_smooth()
   mottle(o, MATS[P['material']].get('mottle', 0.2), MATS[P['material']].get('mottle_m', 0.2))
+  conform_rigid(o, P.get('bone', 'spine_03'), P.get('conform_gap', 0.008))
   rigid(o, P.get('bone', 'spine_03')); o['tw_pack'] = True
   o['tw_mass_kg'] = float(P.get('mass_kg', 2.5))   # loaded day pack (bottle, notebook, apple, jacket): the world check weighs it so
   # the pack's bottom rests on the lower back: it follows spine_01 by up to P.low (rigid on spine_03 alone, a roll

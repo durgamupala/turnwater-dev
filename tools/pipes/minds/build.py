@@ -221,7 +221,10 @@ def fastener(j, parts, root):
     P = parts[j['a']]; m = material(f['material']); d = f['d_m']; wr = f.get('wraps', 6)
     ax = P.R[:, 2] if P.kind in ('cylinder', 'tube', 'disc', 'ring', 'rod_path') else P.R[:, 0]
     r = (P.d.get('r') or P.d.get('r_out') or 0.5 * min(P.d.get('y', 0.02), P.d.get('z', 0.02))) + d / 2
-    at = np.asarray(j['at'], float); c0 = P.at + ax * float((at - P.at) @ ax)
+    at = np.asarray(j['at'], float); t0 = float((at - P.at) @ ax)
+    span = float((P.hi - P.lo) @ np.abs(ax)) / 2; half = wr / 2 * d * 1.05   # keep the whole binding on the part (never below the ground)
+    if span > half: t0 = min(max(t0, -span + half), span - half)
+    c0 = P.at + ax * t0
     for i in range(wr):
       bm = bmesh.new(); seg = 24; R2 = r
       vs = []
@@ -253,6 +256,10 @@ for p in D['parts']:
   cov = p.get('covered')
   if cov and P.kind == 'rod_path':   # a wire wound over with thread (cotton-covered hook-up wire): the thread is what shows
     m = material(cov['material']); dd = dict(P.d, r=P.d['r'] + cov.get('t_m', 0.0003))
+  if p.get('role') == 'coating' and P.kind == 'tube' and P.d['r_out'] - P.d['r_in'] < 0.0012:
+    # a paint coat 20-200 um thick sits within a mm of the host's face: drawn that close it z-fights in the game and renders
+    # black in Cycles (qa/coincident.py). Drawn 1.2 mm proud; the gate weighs the coat at its real thickness.
+    dd = dict(P.d, r_out=P.d['r_in'] + 0.0012)
   bm, me = make_shape(P.kind, dd, p['id'])
   box_uv(bm, m['tile_m']); bm.to_mesh(me); bm.free()
   for poly in me.polygons: poly.use_smooth = P.kind not in ('box', 'plate', 'sheet', 'gear')

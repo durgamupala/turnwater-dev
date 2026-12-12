@@ -103,5 +103,64 @@ class DoorFrames(unittest.TestCase):
     self.assertFalse(faults(rep, hits='pin'), rep['issues'])
 
 
+class Slider(Scene):
+  """the same body with a 0.5 m sliding leaf on its +y side hung from a rail above it: two hanger plates outboard of the
+  rail and a roller on top of it (the only contact, on the track line), sliding 0.9 m along +x"""
+
+  def __init__(self, slide=0.9, rest='shut', gap=0.004):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    self.parts = [box('body', (-1, -0.5, 0.3), (1, 0.5, 1.3)), box('rail', (-0.6, 0.508, 1.13), (1.1, 0.52, 1.142))]
+    x0 = 0.9 if rest == 'open' else 0.0   # a stowed leaf is built open and slides back to shut
+    objs = [box('leaf', (-0.5 + x0, 0.5 + gap, 0.35), (x0, 0.52 + gap, 1.1))]
+    for xh in (-0.42, -0.12):
+      objs.append(box('hanger', (xh + x0, 0.522 + gap, 1.09), (xh + 0.04 + x0, 0.53 + gap, 1.17)))
+      objs.append(box('roller', (xh + x0, 0.508, 1.141), (xh + 0.04 + x0, 0.53 + gap, 1.16)))   # sits 1 mm into the rail top
+    self.parts += objs; self.leaf = objs
+    self.movers = [{'name': 'leaf', 'kind': 'door', 'objs': objs, 'pivot': (0, 0.514, 1.136), 'axis': (0, 0, 1), 'open_deg': 0.0,
+                    'rest': rest, 'slide': (-slide if rest == 'open' else slide, 0, 0)}]
+
+
+class SlidingDoors(unittest.TestCase):
+  """sliding leaves (Highward cabin and platform screen doors): the track line stands in for the hinge line"""
+
+  def test_clean_slider_passes(self):   # the roller rests on the rail: contact on the track line is allowed
+    rep = Slider().run()
+    self.assertEqual(rep['verdict'], 'PASS', rep['issues'])
+    self.assertAlmostEqual(rep['panels']['leaf']['slide_m'], 0.9, places=3)
+    self.assertGreater(rep['panels']['leaf']['samples'], 60)
+
+  def test_stowed_open_slider_passes_and_gap_is_read_shut(self):   # a platform screen door built stowed open
+    rep = Slider(rest='open').run()
+    self.assertEqual(rep['verdict'], 'PASS', rep['issues'])
+    self.assertAlmostEqual(rep['panels']['leaf']['shut_gap_m'], 0.004, places=3)
+
+  def test_no_travel(self):   # declared sliding but moves nowhere: the old check read this as a 0 deg swing
+    self.assertTrue(faults(Slider(slide=0.0).run(), 'hinge', 'slide'))
+
+  def test_track_off_the_leaf(self):   # the track line 0.4 m above the hangers: the leaf hangs from nothing
+    s = Slider(); s.movers[0]['pivot'] = (0, 0.514, 1.6)
+    self.assertTrue(faults(s.run(), 'hinge', 'track line'))
+
+  def test_welded_leaf(self):   # no shut gap to the body
+    self.assertTrue(faults(Slider(gap=0.0).run(), 'gap'))
+
+  def test_overslide_into_a_post(self):   # a column 0.55 m past the open leaf: clear at 0.9 m of travel, hit at 1.5 m
+    s = Slider(); s.add(box('column', (1.45, 0.5, 0.4), (1.5, 0.56, 1.0)))
+    self.assertFalse(faults(s.run(), hits='column'))
+    s = Slider(slide=1.5); s.add(box('column', (1.45, 0.5, 0.4), (1.5, 0.56, 1.0)))
+    self.assertTrue(faults(s.run(), 'alone', 'column'))
+
+  def test_rail_bracket_off_the_track_line(self):   # a bracket dropping into the leaf's path 4 cm under the rail
+    s = Slider(); s.add(box('bracket', (0.2, 0.505, 1.09), (0.25, 0.523, 1.14)))
+    self.assertTrue(faults(s.run(), 'alone', 'bracket'))
+
+  def test_hit_only_between_frames(self):   # a 4 mm handle fin passes an 8 mm stop between frames 0 and 1 (4.7 cm apart)
+    s = Slider(); fin = box('handle', (-0.102, 0.524, 0.6), (-0.098, 0.56, 0.9)); s.parts.append(fin); s.movers[0]['objs'].append(fin)
+    s.add(box('stop', (-0.084, 0.54, 0.6), (-0.076, 0.58, 0.9)))
+    f = faults(s.run(), 'alone', 'stop')
+    self.assertTrue(f)
+    self.assertTrue(all(fr != int(fr) for fr in f[0]['frames']), f[0]['frames'])
+
+
 if __name__ == '__main__':
   unittest.main()

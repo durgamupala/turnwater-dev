@@ -90,7 +90,11 @@
     ]
    }
   ],
-  "solid_share": 0.25
+  "solid_share": 0.25,
+  "walk": {
+   "enclosed": "stand",
+   "openings": 2
+  }
  },
  "engine": {
   "need": "vehicle",

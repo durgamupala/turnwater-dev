@@ -1,14 +1,21 @@
 # The physics gate must FAIL broken builds, not just pass good ones. Each case breaks one fixture in one way.
-#   python3 tests.py      (exit 1 if any case is judged wrongly)
-import copy, json, os, sys
+#   python3 tests.py      (exit 1 if any case is judged wrongly; MINDS_JOBS=N runs N at once, default: all cores)
+# Every invention in designs/ (hand fixtures and the World Clock's own) must PASS as built; planted faults must FAIL
+# with the named reason. A case marked xfail is a known hole whose fix is not in this gate yet (the note says whose):
+# it prints XFAIL and does not fail the run; if the hole closes it prints XPASS so the mark can come off.
+import copy, glob, json, os, sys
+JOBS = int(os.environ.get('MINDS_JOBS', os.cpu_count() or 1))
+if JOBS > 1:   # one numpy thread per worker: cases run side by side instead
+  for v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'): os.environ.setdefault(v, '1')
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import physics_gate as G
+import materials as M
 def load(n): return json.load(open(os.path.join(HERE, 'designs', n + '.json')))
 def jn(d, jid): return next(j for j in d['joints'] if j['id'] == jid)
 def pt(d, pid): return next(p for p in d['parts'] if p['id'] == pid)
 CASES = []
-def case(name, base, expect, needle=None):
-  def deco(fn): CASES.append((name, base, fn, expect, needle)); return fn
+def case(name, base, expect, needle=None, xfail=None):
+  def deco(fn): CASES.append((name, base, fn, expect, needle, xfail)); return fn
   return deco
 @case('good wheels pass', 'era4_count_wheels', 'PASS')
 def _(d): pass
@@ -141,11 +148,129 @@ def _(d):
 def _(d): d['moves'] = [m for m in d['moves'] if m['part'] != 'spring']
 @case('covered lead only laid against the feed, not soldered', 'era7_spark_station', 'FAIL', 'not wired')
 def _(d): d['joints'] = [j for j in d['joints'] if j['id'] != 'solder_tb_feed']
-bad = 0
-for name, base, fn, expect, needle in CASES:
-  d = copy.deepcopy(load(base)); fn(d); r = G.check(d)
+# planted faults in the World Clock's own designs (designs/engine_day60): the gate must catch each one
+@case('engine pot claims twice what it holds', 'engine_day60/dry_plain-hezu', 'FAIL', 'claims')
+def _(d): d['claims']['holds_L'] *= 2
+@case('engine fire pit claims 300 C hotter', 'engine_day60/dry_plain-pule', 'FAIL', 'claims')
+def _(d): d['claims']['fire_C'] += 300
+@case('engine cord claims three times its strength', 'engine_day60/frost_steppe-fobi', 'FAIL', 'claims')
+def _(d): d['claims']['cord_N'] *= 3
+@case('engine lens claims a longer focus', 'engine_day60/reed_mere-mimo', 'FAIL', 'claims')
+def _(d): d['claims']['P1.focal_m'] *= 1.5
+@case('engine wire made of oak', 'engine_day60/rocky_hill-fivo', 'FAIL', 'does not conduct')
+def _(d): d['parts'][0]['material'] = 'oak'
+@case('engine drum skin lifted off its body', 'engine_day60/forest_flats-hesu', 'FAIL', 'do not touch')
+def _(d): d['parts'][-1]['at'][2] += 0.05
+@case('engine cord held out 4 m straight and stiff', 'engine_day60/salt_shore-rohi', 'FAIL', 'is limp')
+def _(d):
+  p = pt(d, 'P2'); p['shape'] = {'kind': 'rod_path', 'points': [[-2.0, 0, 0], [2.0, 0, 0]], 'r': 0.0025}; p['at'] = [0.0, 0.0, 0.1035]
+  jn(d, 'J1')['at'] = [0.0, 0.0, 0.1035]
+# ---------------------------------------------------------------- planted faults, review of 12 Dec (duet/minds-invention-faults)
+# Each one is a number or flag a design sets for itself that let it talk past the physics before this branch.
+@case('declared light load: the arm still carries what falls', 'era6_sky_cable', 'FAIL', 'carries 164 N')
+def _(d): jn(d, 'bolt_arm')['fastener']['d_m'] = 0.0009; jn(d, 'bolt_arm')['load_N'] = 1
+@case('cord stronger than its own fibres (efficiency 1.0)', 'engine_day60/frost_steppe-fobi', 'FAIL', 'outside real limits')
+def _(d): pt(d, 'P2')['efficiency'] = 1.0; d['claims']['cord_N'] *= 4
+@case('thin guy rescued by efficiency 3.0', 'era6_sky_cable', 'FAIL', 'outside real limits')
+def _(d): pt(d, 'guy_a')['shape']['r'] = 0.002; pt(d, 'guy_a')['efficiency'] = 3.0
+@case('fire signal sent from a granite block', 'era1_fire_relay', 'FAIL', 'neither burns')
+def _(d): d['nets'][0]['path'] = ['footing']; d['claims'] = {}
+@case('fire dish lifted 30 cm and marked loose', 'era1_fire_relay', 'FAIL', 'lying on nothing')
+def _(d):
+  for q in ('fire_dish', 'charcoal_bed'): pt(d, q)['at'][2] += 0.3; pt(d, q)['loose'] = True
+@case('oak crank "fused" to a bronze gear', 'era4_count_wheels', 'FAIL', 'one piece of one stuff')
+def _(d): j = jn(d, 'crank_bolt'); j['kind'] = 'fused'; j.pop('fastener')
+@case('pinion with 15.5 teeth', 'era4_count_wheels', 'FAIL', 'whole number of teeth')
+def _(d): pt(d, 'pinion')['shape']['teeth'] = 15.5
+@case('fire dish of negative height (weighs less than nothing)', 'era1_fire_relay', 'FAIL', 'positive number')
+def _(d): pt(d, 'fire_dish')['shape']['h'] = -0.08
+@case('coil wire said to be 1 mm long (8x the current)', 'era5_wire_relay', 'FAIL', 'is built')
+def _(d):
+  pt(d, 'coil')['length_m'] = 0.001; d['claims']['drive.current_A'] = 0.48
+@case('earth return of -560 ohm carries 60 km', 'era5_line_station', 'FAIL', 'below what one plate')
+def _(d): pt(d, 'line')['length_m'] = 60000.0; d['nets'][0]['earth_ohm'] = -560
+@case('receiver threshold declared 0.1 mA on a 60 km line', 'era5_line_station', 'FAIL', 'receiver needs')
+def _(d): pt(d, 'line')['length_m'] = 60000.0; d['nets'][0]['detect_A'] = 1e-4
+@case('armature too far, excused by a 0.01 lever', 'era5_wire_relay', 'FAIL', 'outside what a relay')
+def _(d):
+  pt(d, 'arm')['at'][2] += 0.006; pt(d, 'post')['shape']['z'] += 0.012; pt(d, 'post')['at'][2] += 0.006
+  jn(d, 'hinge_arm')['at'][2] += 0.006; jn(d, 'bolt_post')['fastener']['l_m'] += 0.012; d['nets'][0]['drives']['lever'] = 0.01
+@case('square polished plate mirror throws its beam', 'era4_heliograph', 'PASS')
+def _(d): pt(d, 'mirror')['shape'] = {'kind': 'box', 'x': 0.2, 'y': 0.2, 'z': 0.006}
+@case('glaze named "bellows": charcoal fire claims 1300 C', 'engine_day60/dry_plain-pule', 'FAIL', 'do not blow')
+def _(d): pt(d, 'P2')['material'] = 'charcoal'; pt(d, 'P3')['role'] = 'bellows'; d['claims']['fire_C'] = 1300
+@case('signal net names a part that is not built', 'era1_fire_relay', 'FAIL', 'not built')
+def _(d): d['nets'][0]['path'] = ['torch']
+# holes the duet fault run found, closed 12 Dec: glued bonds carry load (shear x SDF contact area, softened by sun heat),
+# hanging/wall mounts name what they hang from and its fixing, site heights are checked against the place
+@case('crossarm held up by beeswax alone', 'era6_sky_cable', 'FAIL', 'cannot carry')
+def _(d): j = jn(d, 'bolt_arm'); j['kind'] = 'glue'; j['fastener'] = {'material': 'beeswax'}
+@case('beacon shoved off its footing, declared hanging', 'era1_fire_relay', 'FAIL', 'names nothing it hangs from')
+def _(d):
+  for p in d['parts']:
+    if p['id'] != 'footing': p['at'][0] += 1.2
+  for j in d['joints']: j['at'][0] += 1.2
+  d['mount'] = 'hang'
+@case('beacon on a 3000 m hill it does not build, claims 200 km', 'era1_fire_relay', 'FAIL', 'stands 3000 m up')
+def _(d): d['nets'][0]['stands_on_m'] = 3000.0; d['claims']['beacon.reach_km'] = 199.6
+
+# ---------------------------------------------------------------- every invention, as built, must pass
+covered = {b for _, b, _, e, _, _ in CASES if e == 'PASS'}
+for f in sorted(glob.glob(os.path.join(HERE, 'designs', '*.json')) + glob.glob(os.path.join(HERE, 'designs', 'engine_day60', '*.json'))):
+  b = os.path.relpath(f, os.path.join(HERE, 'designs'))[:-5]
+  if b not in covered: case('invention %s passes as built' % b, b, 'PASS')(lambda d: None)
+
+# ---------------------------------------------------------------- checks on the data the gate trusts
+LIMITS = {'density': (0.08, 22600), 'E': (1e5, 1.2e12), 'sigma': (1e-20, 6.31e7), 'n': (1.0, 2.6), 'potential_V': (-3.05, 1.6),
+          'melts_C': (-273, 3700), 'strength': (1e4, 7e9), 'shear': (1e4, 5e9), 'fuel_MJ': (1, 142), 'k': (0.005, 2500)}
+def stuff_in_real_limits():
+  """Every material the gate can read has numbers inside what any real stuff has (silver conducts best, osmium is
+  densest, hydrogen burns hottest per kg, diamond refracts most of the clear stuffs)."""
+  out = []
+  for n in sorted(set(M.OI) | set(M.EXTRA) | set(M.MATTER)):
+    m = M.get(n)
+    out += ['%s %s=%g' % (n, k, m[k]) for k, (lo, hi) in LIMITS.items() if m.get(k) is not None and not lo <= m[k] <= hi]
+    out += ['%s f0_rgb=%s' % (n, m['f0_rgb'])] if m['f0_rgb'] and not all(0 < c <= 1 for c in m['f0_rgb']) else []
+    out += ['%s is a metal that does not conduct' % n] if m['kind'] == 'metal' and (m['sigma'] or 0) < 1e5 else []
+  return not out, '; '.join(out[:12]) or '%d materials inside real limits' % len(set(M.OI) | set(M.EXTRA) | set(M.MATTER))
+def engine_mass_matches_build():
+  """What the World Clock says each part weighs and what the build weighs agree within 1.5x (as built from its shape
+  and stuff). The gate weighs the build, so a mismatch means stands, joint loads and floats are judged on a different
+  thing from the one the engine invented."""
+  out = []
+  for f in sorted(glob.glob(os.path.join(HERE, 'designs', 'engine_day60', '*.json'))):
+    d = json.load(open(f)); g = G.Gate(d); g.load_parts(); g.mass()
+    for p in d['parts']:
+      e = p.get('engine_mass_kg')
+      b = g.part_kg.get(p['id'], 0) + g.part_kg.get(p['id'] + '_floor', 0)   # a vessel's floor is made in one piece with its wall
+      if e and p['id'] in g.part_kg and not 1 / 1.5 <= b / e <= 1.5:
+        out.append('%s %s %s %.3g kg built, engine %.3g kg' % (os.path.basename(f)[:-5], p['id'], p['material'], b, e))
+  return not out, '%d parts off: ' % len(out) + '; '.join(out[:8])
+DATA = [('stuff the gate reads is inside real limits', stuff_in_real_limits, None),
+        ('engine part masses match the build', engine_mass_matches_build, None)]
+
+
+def run_case(i):
+  name, base, fn, expect, needle, xf = CASES[i]
+  try:
+    d = copy.deepcopy(load(base)); fn(d); r = G.check(d)
+  except Exception as e:
+    r = dict(verdict='CRASH', fails=['%s: %s' % (type(e).__name__, e)])
   ok = r['verdict'] == expect and (needle is None or expect == 'PASS' or any(needle in f for f in r['fails']))
-  bad += not ok
-  print('%-4s %-48s -> %s %s' % ('ok' if ok else 'BAD', name, r['verdict'], ('; '.join(r['fails'])[:150]) if not ok or expect == 'FAIL' else ''))
-print('TESTS', 'PASS' if not bad else 'FAIL', len(CASES) - bad, '/', len(CASES))
-sys.exit(1 if bad else 0)
+  tag = ('XPASS' if ok else 'XFAIL') if xf else ('ok' if ok else 'BAD')
+  return tag, '%-5s %-60s -> %s %s' % (tag, name, r['verdict'], ('; '.join(r['fails'])[:150]) if not ok or expect == 'FAIL' else '') + \
+              ('\n        known hole: %s' % xf if xf and not ok else '')
+
+
+if __name__ == '__main__':
+  if JOBS > 1:
+    from multiprocessing import Pool
+    with Pool(JOBS) as pool: res = pool.map(run_case, range(len(CASES)))
+  else: res = [run_case(i) for i in range(len(CASES))]
+  for _, line in res: print(line)
+  for name, fn, xf in DATA:
+    ok, msg = fn(); tag = ('XPASS' if ok else 'XFAIL') if xf else ('ok' if ok else 'BAD'); res.append((tag, ''))
+    print('%-5s %-60s -> %s%s' % (tag, name, msg[:300], ('\n        known hole: %s' % xf) if xf and not ok else ''))
+  n = {t: sum(1 for x, _ in res if x == t) for t in ('ok', 'BAD', 'XFAIL', 'XPASS')}
+  print('TESTS', 'PASS' if not n['BAD'] else 'FAIL', n['ok'], '/', n['ok'] + n['BAD'], '(%d known holes xfail, %d xpass)' % (n['XFAIL'], n['XPASS']))
+  sys.exit(1 if n['BAD'] else 0)

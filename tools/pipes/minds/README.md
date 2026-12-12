@@ -25,7 +25,7 @@ Owner rules this pipeline is built on (11 Dec):
     verdict.json
 
     tools/pipes/minds/run.sh WORLD.json|designs OUT      (BLENDER=blender or a python with bpy; PREVIEW=1)
-    python3 tools/pipes/minds/tests.py                  (49 cases: broken builds the gate must fail, good ones it must pass)
+    python3 tools/pipes/minds/tests.py                  (98 cases: every invention must pass, planted faults must fail; xfail = known hole)
     python3 tools/pipes/minds/dimensions.py --png sw.png (rules and looks of each other dimension)
     BPY_PYTHON tools/pipes/minds/dim_render.py OUT       (each dimension's light rendered at noon and sunset, colours gated)
 
@@ -58,6 +58,7 @@ Owner rules this pipeline is built on (11 Dec):
 - `from_engine.py` engine build -> design; `physics_gate.py`; `tests.py`; `build.py`; `looks.json` stuff -> scan + real albedo; `tex2k/` extra scans.
 - Hook-up wire (copper rod_path r <= 1 mm) is thread-covered (`covered`): brown in the build, insulated in the gate (touching is not a connection).
 - `designs/make_fixtures.py` eleven test devices across eras (beacon, spark radio station, tally store, sun-flash heliograph, gear reckoner, electromagnet relay, wired relay adder, two-bit relay memory, two-lens light relay, earth-return wire line station, sky-cable end mast). `designs/engine_day60/` the World Clock's own inventions after 60 days (agole vcvk3p 606a06e), converted.
+- `dim_tests.py` controls for dimensions.py: Earth values (walk, jump, fall, Airy wave, rain, pure-air range, blackbody colours vs colour-science) and scaling laws (g, air, sun, space dimensions, arrow, slow light); 23 checks.
 - `dim_render.py` dimension light test (Cycles CPU): sky and an 18% grey card must keep the computed sky / sun+sky+bounce chromaticity within 0.03; far cards at 5/20/50 km must dim by the dimension's clean-air extinction (transmittance within 0.03); lamp falloff read back from cards must be 1/r^(n-1) within 0.1 (four_fold's 1/r^3 via the light's node tree).
 - `dimensions.json`, `dimensions.py`, `DIMENSIONS.md` other dimensions.
 
@@ -67,6 +68,7 @@ Owner rules this pipeline is built on (11 Dec):
 
 - 11 Dec 17:50 UTC: after the invention thread's fire/float fix (agole PR #33), the 60-day run (vcvk3p 606a06e, 99 works) gives 19 of 19 minds builds passing physics; all build on CPU with sheen and patches passing. Dimension falloff test added (four_fold 1/r^3 PASS).
 
+- 12 Dec 07:00 UTC: duet fault branch merged (98 tests) and its four holes closed: glue bonds carry load (and soften in the sun), hang/wall mounts name their hook and fixing, signal hill heights checked against the place, every engine part's built weight within 1.5x of the World Clock's (balls keep the engine volume, coats spread the engine mass).
 - 11 Dec 17:00 UTC: World Clock 60-day run (vcvk3p 1bbd3e3, 96 works): 18 of 19 minds builds pass physics. Converter: vessel height = inside depth (floor below), contents rest on the floor, coatings wrap the host, nets become a cord bundle of their real cord length. The one fail (hapi: fire 1050 C claimed from a wood/forced set-up that the build does not have) is sent to the invention thread.
 
 - 11 Dec 15:30 UTC: circuits engine wired into the gate; era VI wire line station (4 cells, key, sounder, earth return) passes, reaches 36 km; dimension air test (far cards dim by computed extinction) passes for all 4 distinct airs.

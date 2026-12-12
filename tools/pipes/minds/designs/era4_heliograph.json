@@ -3,6 +3,9 @@
  "era": "IV",
  "name": "(engine names it)",
  "mount": "ground",
+ "site": {
+  "place": "rocky_hill"
+ },
  "parts": [
   {
    "id": "head",

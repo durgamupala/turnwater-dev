@@ -1,0 +1,145 @@
+{
+ "id": "salt_shore-vogelu",
+ "era": "I",
+ "place": "salt_shore",
+ "name": "vogelu",
+ "for": "record_years",
+ "mount": "ground",
+ "gaps_closed": {
+  "memory": 0.06
+ },
+ "parts": [
+  {
+   "id": "P1",
+   "material": "grass",
+   "shape": {
+    "kind": "box",
+    "x": 2.0,
+    "y": 1.0,
+    "z": 0.02
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.01
+   ],
+   "role": "sheet",
+   "engine_mass_kg": 4.0
+  },
+  {
+   "id": "P2",
+   "material": "reed",
+   "shape": {
+    "kind": "coil",
+    "r_coil": 0.02,
+    "r_wire": 0.0025,
+    "pitch": 0.005026548245743669,
+    "turns": 7.96,
+    "layers": 4
+   },
+   "at": [
+    0.0,
+    -0.53829,
+    0.02251
+   ],
+   "role": "fibre",
+   "engine_mass_kg": 0.024,
+   "length_m": 4.0,
+   "twisted": false,
+   "efficiency": 0.08
+  },
+  {
+   "id": "P3",
+   "material": "ochre",
+   "shape": {
+    "kind": "box",
+    "x": 2.0,
+    "y": 1.0,
+    "z": 0.00016666666666666666
+   },
+   "at": [
+    0.0,
+    0.0,
+    0.02008
+   ],
+   "role": "coating",
+   "engine_mass_kg": 1.0
+  }
+ ],
+ "joints": [
+  {
+   "id": "J1",
+   "kind": "lash",
+   "a": "P1",
+   "b": "P2",
+   "at": [
+    0.0,
+    -0.50029,
+    0.00029
+   ],
+   "fastener": {
+    "material": "reed",
+    "d_m": 0.005,
+    "wraps": 16
+   },
+   "load_N": 200,
+   "detail": {
+    "kind": "lashing",
+    "cord_mm": 5,
+    "turns": 16,
+    "frapping_turns": 2,
+    "stuff": "reed"
+   },
+   "axis": [
+    0,
+    -1,
+    0
+   ],
+   "layout": "against its side"
+  },
+  {
+   "id": "J2",
+   "kind": "glue",
+   "a": "P1",
+   "b": "P3",
+   "at": [
+    0.0,
+    0.0,
+    0.02
+   ],
+   "fastener": {
+    "material": "animal_fat",
+    "count": 1
+   },
+   "detail": {
+    "kind": "painted on, bound into the surface",
+    "binder": "animal_fat",
+    "stuff": "animal_fat"
+   },
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "layout": "on top"
+  }
+ ],
+ "nets": [],
+ "moves": [],
+ "logic": null,
+ "claims": {
+  "cord_N": 31.4
+ },
+ "uses": [
+  {
+   "use": "write"
+  },
+  {
+   "use": "read"
+  }
+ ],
+ "type": "invention",
+ "theory": "open.places[salt_shore].works[vogelu].theory",
+ "engine_mass_kg": 5.02,
+ "source": "world.json"
+}

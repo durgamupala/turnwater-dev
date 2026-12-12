@@ -7,7 +7,7 @@
 import io, json, struct, sys
 import numpy as np
 from PIL import Image
-WHITE_OK = ('lime', 'chalk', 'salt', 'snow', 'glass', 'quicklime', 'soap', 'bone', 'shell', 'sand', 'wax', 'quartz', 'marble')
+WHITE_OK = ('lime', 'chalk', 'salt', 'snow', 'glass', 'quicklime', 'soap', 'bone', 'shell', 'sand', 'wax', 'quartz', 'marble', 'straw', 'reed', 'thatch', 'rush')
 
 
 def glb(path):

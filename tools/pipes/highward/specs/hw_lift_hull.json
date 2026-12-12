@@ -1,7 +1,7 @@
 {
  "id": "hw_lift_hull",
  "name": "Highward sky-tram lift hull",
- "size": 55.93,
+ "size": 56.93,
  "tris": 120000,
  "prompt": "original design rigid lifting hull of a sky-tram moored on the ground: long ellipsoid of pale grey ceramic skin panels on ring frames, four tail fins, four ducted trim fans on pylons, keel coupling, no logo, daylight",
  "avoid": [
@@ -26,14 +26,14 @@
   "forms": "highward",
   "item_type": "lift_hull",
   "hull_m": [
-   56.0,
-   26.0,
-   24.0
+   57.0,
+   26.5,
+   24.5
   ],
   "bbox_m": [
-   55.93,
-   30.82,
-   31.53
+   56.93,
+   31.32,
+   32.03
   ],
   "ground_clear": 4.2,
   "skin": [
@@ -53,8 +53,8 @@
   "solid_share": 0.08,
   "shell_kg_m2": 0.8,
   "cell_share": 0.92,
-  "carries_kg": 9795.0,
-  "mass_kg": 4500.0,
+  "carries_kg": 11000.0,
+  "mass_kg": 5100.0,
   "tol": {
    "size": 0.1,
    "mass": 0.4

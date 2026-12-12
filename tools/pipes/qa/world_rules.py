@@ -8,6 +8,8 @@
 #   enclose  : buildings: walls stop a walker (no gap a 0.3 m body fits through except doorways), doors must open
 #              before anyone passes, a 1.75 m person can walk in (qa/usable.py)
 #   contain  : containers hold their liquid/contents when upright (qa/use_props.py container/bag)
+#   planted  : whatever says it is planted (extras planted_m, socketed stones/posts) really is: deep enough to stand,
+#              packed, upright, light enough for its era to raise, strong enough not to snap raising it (qa/planted.py)
 # Runs in Blender:  blender -b -P world_rules.py -- OUT.json FILE.glb KIND [--motion M.glb]
 #   KIND = item | container | figure | building | wall   (figure: solids over all motion frames, rest+stable in an idle
 #   clip; wall: hung on a wall plane, judged by 'hang' instead of floor rest/stable)
@@ -62,14 +64,6 @@ def lod0(o):
     if '_LOD' in o.name: return o.name.rsplit('_LOD', 1)[1][:1] == '0'
     o = o.parent
   return True
-def _alpha_cut(sock, seen=None):   # an image's Alpha that reaches a shader's Alpha input (not a specular map's alpha, 12 Dec)
-  seen = seen or set()
-  for l in sock.links:
-    if l.to_socket.name == 'Alpha' and l.to_node.type.startswith('BSDF'): return True
-    if l.to_node.name not in seen:
-      seen.add(l.to_node.name)
-      if any(_alpha_cut(o, seen) for o in l.to_node.outputs): return True
-  return False
 V = []; T = []; extras = {}; OBJ_SPAN = []   # (first vert, end vert, end tri, declared mass)
 for o in sc.objects:
   if o.get('tw'): extras.update(json.loads(o['tw']) if isinstance(o['tw'], str) else dict(o['tw']))
@@ -78,7 +72,9 @@ for o in sc.objects:
   def cutout_(m):   # alpha-cut cards/shells (fur shells, leaf cards) have no volume: kept out of the centre of mass
     if m is None: return False
     # the glTF importer marks EVERY material HASHED (skin too): only an alpha texture actually wired in counts
-    return bool(m.use_nodes and any(n.type == 'TEX_IMAGE' and _alpha_cut(n.outputs['Alpha']) for n in m.node_tree.nodes))
+    # (12 Dec: and only into the BSDF's Alpha: craft.py's sheen map feeds a texture alpha into Specular IOR Level, which
+    # made every item with a sheen map read as all cut-out cards, leaving no mesh to judge)
+    return bool(m.use_nodes and any(n.type == 'BSDF_PRINCIPLED' and n.inputs['Alpha'].is_linked for n in m.node_tree.nodes))
   if o.material_slots and all(cutout_(ms.material) for ms in o.material_slots): continue   # a worn fur cap's 10 fur shells moved a figure's COM 5 deg
   e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(V)
   V += [(M @ v.co)[:] for v in me.vertices]; me.calc_loop_triangles(); T += [[b + i for i in t.vertices] for t in me.loop_triangles]; e.to_mesh_clear()
@@ -188,6 +184,14 @@ if KIND == 'wall':
   if float(V[:, 2].max()) > 0.001: iss.append('reaches %.0f mm above its hook' % (float(V[:, 2].max()) * 1000))
   rep['rules'].pop('rest', None); rep['rules'].pop('stable', None)
   rep['rules']['hang'] = {'behind_wall_mm': round(behind * 1000, 1), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
+# planted (stones thread 12 Dec): 'stable' and 'settle' trust a planted_m >= 0.3 claim; check the claim and the socket
+def _tw_(o):
+  try: v = o.get('tw'); return json.loads(v) if isinstance(v, str) else (dict(v) if v else {})
+  except Exception: return {}
+if (isinstance(extras, dict) and float(extras.get('planted_m', 0) or 0) > 0) or any(_tw_(o).get('socketed') or _tw_(o).get('part') == 'standing_stone' for o in sc.objects):
+  plj = OUT + '.planted.json'; log = run('planted.py', [plj, G])
+  try: p_ = json.load(open(plj)); rep['rules']['planted'] = {'verdict': p_['verdict'], 'issues': p_.get('issues', [])[:8], 'stones': len(p_.get('stones', [])), 'gaps_m': p_.get('gaps_m')}
+  except Exception: rep['rules']['planted'] = {'verdict': 'ERROR', 'log': log[-400:]}
 # coincident faces (buildings 11 Dec: black squares at every frame corner): visible coplanar same-facing overlaps
 # render black in Cycles and z-fight in the game (qa/coincident.py)
 cj = OUT + '.coincident.json'; log = run('coincident.py', [G, cj])
@@ -206,7 +210,7 @@ elif KIND == 'building':
   try: u = json.load(open(uj)); rep['rules']['enclose'] = {'verdict': u.get('verdict', '?'), 'detail': {k: v for k, v in u.items() if k != 'verdict'}}
   except Exception: rep['rules']['enclose'] = {'verdict': 'ERROR', 'log': log[-400:]}
 if KIND == 'container':
-  cj = OUT + '.contain.json'; log = run('use_props.py', [G, OUT + '.use_bl.glb', 'container', '1000', cj])
+  cj = OUT + '.contain.json'; log = run('use_props.py', [G, OUT + '.use_bl.glb', os.environ.get('WR_CONTAIN_USE', 'container'), '1000', cj])   # bag: sealed skins hold what is in them, not what is poured in from above
   try: u = json.load(open(cj)); rep['rules']['contain'] = {'verdict': u.get('verdict', '?'), 'holds_l': u.get('holds_l'), 'held_share': u.get('held_share')}
   except Exception: rep['rules']['contain'] = {'verdict': 'ERROR', 'log': log[-400:]}
 vs = [r['verdict'] for r in rep['rules'].values()]

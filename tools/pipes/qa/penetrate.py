@@ -114,18 +114,10 @@ for k, os_ in bodies.items():
     n = len(o.data.vertices); R_.append(r if r is not None else np.full(n, -1)); F_ += [[v + off for v in p.vertices] for p in o.data.polygons]; off += n
   REGS[k] = np.concatenate(R_); RF[k] = {ib: [f for f in F_ if all(REGS[k][v] == ib for v in f)] for ib in range(len(KEYS))}
 print('PEN_BODIES', {k: [o.name for o in v] for k, v in bodies.items()}, 'skinned', list(REGS))
-def _alpha_cut(sock, seen=None):   # an image's Alpha that reaches a shader's Alpha input (not a specular map's alpha, 12 Dec)
-  seen = seen or set()
-  for l in sock.links:
-    if l.to_socket.name == 'Alpha' and l.to_node.type.startswith('BSDF'): return True
-    if l.to_node.name not in seen:
-      seen.add(l.to_node.name)
-      if any(_alpha_cut(o, seen) for o in l.to_node.outputs): return True
-  return False
 def is_cutout(m):
   if m is None: return False
   if getattr(m, 'blend_method', 'OPAQUE') in ('CLIP', 'HASHED', 'BLEND'): return True
-  return bool(m.use_nodes and any(n.type == 'TEX_IMAGE' and _alpha_cut(n.outputs['Alpha']) for n in m.node_tree.nodes))
+  return bool(m.use_nodes and any(n.type == 'BSDF_PRINCIPLED' and n.inputs['Alpha'].is_linked for n in m.node_tree.nodes))   # BSDF Alpha only: a sheen map's alpha feeds Specular (12 Dec)
 def frame_bodies():
   dg = bpy.context.evaluated_depsgraph_get(); out = {}
   for k, os_ in bodies.items():

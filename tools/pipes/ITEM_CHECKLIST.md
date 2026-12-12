@@ -20,6 +20,9 @@ The owner set this list on 11 Dec. An item ships only when every line holds. The
         butter, yoghurt, fruit).
       - Stove: pan or kettle. Sink: soap and sponge. Table: plates and cups. Coffee machine: cup and beans.
       - Era I bowls: food. Hearth: its tools. Bed: fleece or blanket.
+- [ ] Each listed content is modelled: its own node (tw `content`, `id`) with real geometry, not just a line in the list.
+      use_gate `modelled` FAILS a label for the types in item_requirements `contents_modelled` and WARNs for the rest
+      (`USE_GATE_MODELLED=all` makes it strict everywhere). Tests: `python3 tools/pipes/qa/tests/contents_faults.py`.
 - [ ] Features the type requires: a car has music, cup holders, seat belts, horn, wipers and mirrors. A bike has a bell and brakes.
 - [ ] Packaging is original. No real brand names or logos anywhere, including names and extras.
 
