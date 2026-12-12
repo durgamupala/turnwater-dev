@@ -50,7 +50,25 @@ def g_year(o, S):
   v = o['planets']['veyra']; ok = abs(v['period_days'] - S['sun']['year_days']) < 0.01
   return ok, '%.3f d' % v['period_days'], '= clock year %d d' % S['sun']['year_days'], 'Veyra\'s orbit gives back the clock engine\'s year'
 
-GATES = [('sun', g_sun), ('home_hz', g_home_hz), ('year', g_year), ('hill', g_hill), ('giants_cold', g_giants_cold), ('rocky_inside', g_rocky_inside), ('moons', g_moons), ('belt', g_belt)]
+def g_sky(o, S, eph=None):
+  """outer worlds loop backwards around opposition and never at conjunction, shine brightest near opposition, and stay
+  within the latitude their tilt allows (what any naked-eye sky shows)"""
+  eph = eph or SY.ephemeris(o, years=12, step=2); bad = []; P = o['planets']; V = P['veyra']['a_au']
+  for k, rows in eph['rows'].items():
+    d = [r[0] for r in rows]; lon = np.unwrap(np.radians([r[1] for r in rows])); el = np.array([abs(r[4]) for r in rows]); mag = np.array([r[3] for r in rows])
+    rate = np.gradient(lon, d)
+    opp = [i for i in range(1, len(el) - 1) if el[i] >= el[i - 1] and el[i] >= el[i + 1] and el[i] > 170]
+    con = [i for i in range(1, len(el) - 1) if el[i] <= el[i - 1] and el[i] <= el[i + 1] and el[i] < 10]
+    if not opp: bad.append((k, 'no opposition in 12 years')); continue
+    if any(rate[i] >= 0 for i in opp): bad.append((k, 'not retrograde at opposition'))
+    if any(rate[i] <= 0 for i in con): bad.append((k, 'retrograde at conjunction'))
+    if el[int(np.argmin(mag))] < 150: bad.append((k, 'brightest %.0f deg from opposition' % (180 - el[int(np.argmin(mag))])))
+    p = P[k]; i_ = math.radians(p['incl_deg']); dmin = p['a_au'] * (1 - p['e']) - V
+    lim = math.degrees(math.asin(min(1.0, math.sin(i_) * p['a_au'] * (1 + p['e']) / dmin))) + 0.1
+    if max(abs(r[2]) for r in rows) > lim: bad.append((k, 'latitude %.1f > %.1f' % (max(abs(r[2]) for r in rows), lim)))
+  return not bad, bad or 'all %d worlds' % len(eph['rows']), 'retrograde at every opposition only, brightest at opposition, latitude within tilt', 'the sky engine shows the worlds moving as real planets do'
+
+GATES = [('sun', g_sun), ('home_hz', g_home_hz), ('year', g_year), ('hill', g_hill), ('giants_cold', g_giants_cold), ('rocky_inside', g_rocky_inside), ('moons', g_moons), ('belt', g_belt), ('sky', g_sky)]
 def run(o=None, S=None):
   S = S or SY.load('system.json'); o = o or SY.derive(S); res = {}
   for n, f in GATES:
