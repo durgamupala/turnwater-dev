@@ -13,8 +13,8 @@
   "paraglider"
  ],
  "photo": {
-  "query": "hang glider on ground | hang glider launch | hang glider",
-  "control_query": "wooden ladder",
+  "query": "hang glider on ground | hang glider launch | hang glider | oi:Kite",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "dry_hay_field",
   "cam_elev": 14

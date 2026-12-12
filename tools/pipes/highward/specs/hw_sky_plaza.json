@@ -13,8 +13,8 @@
   "science fiction neon"
  ],
  "photo": {
-  "query": "rooftop terrace glass railing | observation deck | public plaza benches planters",
-  "control_query": "wooden ladder",
+  "query": "rooftop terrace glass railing | observation deck | public plaza benches planters | oi:Bench",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "rooftop_day",
   "cam_elev": 10,
