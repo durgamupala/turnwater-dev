@@ -1,3 +1,4 @@
 # minds pipeline (thread "Build thinking machines and dimensions pipeline"): jobs run with SRC = this branch's checkout
 minds8a: bash $SRC/tools/pipes/minds/run.sh $SRC/tools/pipes/minds/designs /workspace/results/minds8a && bash $SRC/tools/pipes/minds/pod_gates.sh /workspace/results/minds8a
 minds8b: bash $SRC/tools/pipes/minds/run.sh $SRC/tools/pipes/minds/designs/engine_day90 /workspace/results/minds8b && bash $SRC/tools/pipes/minds/pod_gates.sh /workspace/results/minds8b
+minds8c: mkdir -p /workspace/kn8c && cp $SRC/tools/pipes/minds/designs/era6_knock_station.json /workspace/kn8c/ && bash $SRC/tools/pipes/minds/run.sh /workspace/kn8c /workspace/results/minds8c && bash $SRC/tools/pipes/minds/pod_gates.sh /workspace/results/minds8c
