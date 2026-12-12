@@ -606,7 +606,7 @@ try:
   sc.render.engine = 'CYCLES'; sc.cycles.samples = 8; sc.render.resolution_x, sc.render.resolution_y = 320, 240
   w_ = bpy.data.worlds.new('w'); sc.world = w_; w_.use_nodes = True; w_.node_tree.nodes['Background'].inputs[1].default_value = 0.6
   sl = bpy.data.objects.new('sl', bpy.data.lights.new('sl', 'SUN')); sc.collection.objects.link(sl); sl.data.energy = 4; sl.rotation_euler = (0.7, 0.2, 0.8)
-  cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
+  cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = min(0.1, 0.01 * TOT)   # small animals (rat) were clipped in pose sheets
   cam.location = (TOT * 1.3, (yS + yP) / 2 - TOT * 1.0, H * 1.2 + TOT * 0.45); d_ = Vector((0, (yS + yP) / 2, 0.4 * H)) - cam.location; cam.rotation_euler = d_.to_track_quat('-Z', 'Y').to_euler()
   from PIL import Image
   tiles = []

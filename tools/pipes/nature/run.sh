@@ -120,11 +120,13 @@ for g in $R/items/*/c*/fit/*_bl.glb; do
   d=$(dirname $(dirname $g)); id=$(basename $g _bl.glb); k=item; [ "$(J $id "['kind']")" = animal ] && k=figure
   BLENDER_CMD=$BL timeout 2400 $BL -b -P $Q/world_rules.py -- $d/world.json $g $k > $d/world.log 2>&1 || echo "WORLD_RULES ERROR $id"
   grep -h "^WORLD_RULES" $d/world.log | cut -c1-300 || true
+  python3 $Q/glb_audit.py $g --json $d/glb_audit.json > $d/glb_audit.log 2>&1 || echo "GLB_AUDIT FAIL $id $(basename $d)"   # shared material audit (spec, sheen, metal, rough, albedo)
 done
 SRC_QA=$Q python3 - "$R" <<'PY'
 import json, sys, os, glob, shutil
 sys.path.insert(0, os.environ['SRC_QA']); import paste_gate as pg, use_gate
 R = sys.argv[1]; J = lambda p: json.load(open(p)) if os.path.exists(p) else {}
+GA = lambda d: next(iter(J(d + '/glb_audit.json').values()), {})   # glb_audit.json is keyed by glb path
 ph = J(R + '/photo/photo_ref.json'); col = J(R + '/photo/colour.json'); out = {}
 for it in json.load(open(R + '/items.json')):
   i = it['id']; ctl = ph.get('control_' + it['photo']['control_scan'], {}); c0r = (ctl.get('renders') or [{}])[0].get('p_photo') if ctl.get('verdict') == 'PASS' else None; rows = []
@@ -146,11 +148,12 @@ for it in json.load(open(R + '/items.json')):
     dl = J(d + '/fit/delight.json'); dls = dl if isinstance(dl, list) else dl.get('images', []) if isinstance(dl, dict) else []
     gates = {'photo': 'PASS' if pr.get('verdict') and not pis else 'FAIL', 'colour': (cr or {}).get('verdict'), 'top': (tp or {}).get('verdict'), 'sheen': (sh or {}).get('verdict'),
              'paste': pa.get('verdict'), 'patches': (dl.get('verdict') if isinstance(dl, dict) and dl.get('verdict') else 'PASS' if all(x.get('blotch_after', 0) < 0.01 and x.get('patches_after', 0) < 0.01 for x in dls) else 'FAIL') if dl else None,
-             'use': fit.get('verdict'), 'world': J(d + '/world.json').get('verdict')}
+             'use': fit.get('verdict'), 'world': J(d + '/world.json').get('verdict'), 'audit': GA(d).get('verdict')}
     wr = J(d + '/world.json').get('rules', {})
     ug = use_gate.check(g, None, gates); json.dump(ug, open(d + '/use_gate.json', 'w'), indent=1)
     issues = ['build: ' + x for x in fit.get('issues', [])] + ['photo: ' + x for x in pis] + ['colour: ' + x for x in (cr or {}).get('issues', [])] + \
-             ['top: ' + x for x in (tp or {}).get('issues', [])] + ['pasted: ' + x for x in pa.get('issues', [])] + ['world %s: %s' % (k, '; '.join(v.get('issues', [])) or str(v.get('worst', ''))[:200]) for k, v in wr.items() if v.get('verdict') == 'FAIL'] + ['checklist: ' + x for x in ug['fails'] if not x.startswith('gate ')]
+             ['top: ' + x for x in (tp or {}).get('issues', [])] + ['pasted: ' + x for x in pa.get('issues', [])] + ['world %s: %s' % (k, '; '.join(v.get('issues', [])) or str(v.get('worst', ''))[:200]) for k, v in wr.items() if v.get('verdict') == 'FAIL'] + ['checklist: ' + x for x in ug['fails'] if not x.startswith('gate ')] + \
+             ['material: %s %s' % (x.get('rule'), x.get('msg')) for x in (GA(d).get('issues') or []) if x.get('sev') == 'FAIL']
     if ctl.get('verdict') != 'PASS': issues.append('control %s fails the photo bar: fix the shot first' % it['photo']['control_scan'])
     rows.append({'cand': os.path.basename(d), 'gates': gates, 'use_gate': ug['verdict'], 'photo_rank': pr.get('clip_rank'), 'realness': pr.get('p_photo'), 'issues': issues, 'verdict': 'PASS' if not issues and ug['verdict'] == 'PASS' else 'FIX'})
   rows.sort(key=lambda r: (r['verdict'] != 'PASS', len(r['issues'])))
