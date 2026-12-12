@@ -36,7 +36,7 @@ THRESH = {
   'stretch': 2.4, 'squash': 0.2, 'samples': 8,
   'hinge_min_deg': 25.0, 'hinge_dot': -0.3, 'hinge_samples': 16,
   'fist_mm': 0.0,                       # fingertip centre (the finger's leaf joint) may touch, not enter, the palm skin
-  'shoulder_vol': 0.012,                 # body volume change per arm pose, share of the body (cast worst 0.85%)
+  'shoulder_vol': 0.010,                 # body volume change per arm pose, share of the body (cast worst 0.85%; was 0.012)
 }
 IK = {'foot IK chain': ['thigh', 'calf', 'foot', 'ball'], 'grip socket (motion/grip.py)': ['hand', 'index_01', 'middle_01', 'middle_02', 'pinky_01']}
 FING = ('index', 'middle', 'ring', 'pinky')

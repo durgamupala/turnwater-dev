@@ -85,7 +85,7 @@ Gates: units (node scale 1, height 1.2-2.2 m, feet on the ground at rest and in 
 match people/assets/skeleton.glb; foot IK chain and grip socket bones present), roll (each joint's rest within 10 deg
 of the game skeleton), weights (raw sums 1, no zero, at most 4, valid joints, cross-side leak), far (no vertex follows
 a bone more than 0.16 x height away), motion (stretch/squash on all 43 game clips), hinge (knees flex back, elbows
-forward), fist (fingertips stay outside the palm in the fist pose and every clip), shoulder (body volume within 1.2%
+forward), fist (fingertips stay outside the palm in the fist pose and every clip), shoulder (body volume within 1.0%
 with each arm forward 90, up 90, down 75). Wired into run.sh after fix_weights for B and D.
 `qa/tests/rig_faults.py` plants ten faults in copies of a real body or the clip file and proves each one fails its gate
 with a readable reason, while Ama, Walker and Elder pass: 10/10 caught, 3/3 pass. `--legacy BLENDER` adds the old
