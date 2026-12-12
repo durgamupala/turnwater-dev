@@ -17,8 +17,8 @@
   "cartoon"
  ],
  "photo": {
-  "query": "vintage motorcycle parked",
-  "control_query": "motorcycle",
+  "query": "vintage motorcycle parked | oi:Motorcycle",
+  "control_query": "motorcycle | oi:Motorcycle",
   "control_scan": "wooden_ladder",
   "backplate": "urban_street_01",
   "side_on": 20,

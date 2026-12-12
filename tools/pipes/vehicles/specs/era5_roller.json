@@ -14,8 +14,8 @@
   "a cartoon face"
  ],
  "photo": {
-  "query": "steam roller",
-  "control_query": "steam roller",
+  "query": "steam roller | oil:Road roller | oi:Truck",
+  "control_query": "steam roller | oi:Truck",
   "control_scan": "wooden_ladder",
   "backplate": "abandoned_parking",
   "side_on": 25,

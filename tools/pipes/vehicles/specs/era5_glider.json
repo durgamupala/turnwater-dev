@@ -14,8 +14,8 @@
   "fibreglass"
  ],
  "photo": {
-  "query": "primary glider",
-  "control_query": "wooden glider",
+  "query": "primary glider | oil:Glider | oi:Airplane",
+  "control_query": "wooden glider | oi:Airplane",
   "control_scan": "wooden_ladder",
   "side_on": 35,
   "backplate": "dry_hay_field"

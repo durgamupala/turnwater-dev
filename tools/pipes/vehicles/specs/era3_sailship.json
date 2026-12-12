@@ -13,8 +13,8 @@
   "a viking longship"
  ],
  "photo": {
-  "query": "replica cargo ship sail",
-  "control_query": "wooden ladder",
+  "query": "replica cargo ship sail | oil:Sailing ship | oi:Boat",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "bell_park_pier",
   "side_on": 35,

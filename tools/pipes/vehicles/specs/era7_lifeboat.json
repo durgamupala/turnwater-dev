@@ -6,7 +6,7 @@
  "tris": 160000,
  "prompt": "a modern all-weather self-righting rescue lifeboat, original design, no lettering or emblems: a 14 m deep-V hull painted deep sea-teal over red antifouling, hard chines with spray rails, a black rubber fender along the deck edge, a signal-yellow watertight wheelhouse with a raked windscreen and a white roof, a white tripod mast with radar, lights and a blue beacon, stainless guard rails, an open aft deck with a towing post, weathered by salt",
  "avoid": ["logo", "lettering", "an emblem", "a flag", "a cartoon", "a toy", "a fishing boat", "a yacht"],
- "photo": {"query": "all-weather lifeboat", "control_query": "rescue boat", "control_scan": "wooden_ladder", "backplate": "bell_park_pier", "side_on": 25, "cam_elev": 12},
+ "photo": {"query": "all-weather lifeboat | oi:Boat", "control_query": "rescue boat | oi:Boat", "control_scan": "wooden_ladder", "backplate": "bell_park_pier", "side_on": 25, "cam_elev": 12},
  "fit": {
   "form": "lifeboat",
   "item_type": "rescue_lifeboat",

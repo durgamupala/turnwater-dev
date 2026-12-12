@@ -16,8 +16,8 @@
   "cartoon"
  ],
  "photo": {
-  "query": "hatchback car parked",
-  "control_query": "parked car",
+  "query": "hatchback car parked | oi:Car",
+  "control_query": "parked car | oi:Car",
   "control_scan": "wooden_ladder",
   "backplate": "suburban_parking_area",
   "side_on": 30,
