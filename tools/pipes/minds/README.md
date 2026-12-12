@@ -64,6 +64,7 @@ Owner rules this pipeline is built on (11 Dec):
 
 ## Status (11 Dec)
 
+- 12 Dec 07:20 UTC (duet/world-clock-day90): day-90 world (101 works, 2 of them new after day 60: begu iron wire day 78, medite day 79) through the gate. Four holes closed, each with tests (128/128): grown tubes held to the size bone and reed grow (extra.json grown_max_d_m, grown_max_bore; six identical 10 cm bone pots with 3 mm walls and a 37.8 cm reed now FAIL, kept as named engine findings); a drum skin must lie on the body's rim over its mouth; from_engine no longer lays a drum skin on the ground under its body (hesu, lolige re-converted in day60 and day90); a fire's walls count as an enclosure only if heatproof, and a claimed fire in a wooden or other non-heatproof vessel fails. Minds day 90: 13 of 20 pass.
 - 11 Dec 19:30 UTC: first memory: era V two-bit relay store (set/reset latches) passes stepped write/hold/erase; relay machines now carry every logic wire; all pass world rules.
 
 - 11 Dec 17:50 UTC: after the invention thread's fire/float fix (agole PR #33), the 60-day run (vcvk3p 606a06e, 99 works) gives 19 of 19 minds builds passing physics; all build on CPU with sheen and patches passing. Dimension falloff test added (four_fold 1/r^3 PASS).

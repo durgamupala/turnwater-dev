@@ -44,7 +44,9 @@
   },
   "bone": {
    "shear_Pa": 50000000.0,
-   "source": "Currey 2002: cortical bone shear ~50 MPa"
+   "source": "Currey 2002: cortical bone shear ~50 MPa; grown size (day-90 audit, 12 Dec): the widest long-bone shafts of land animals are about 10-15 cm (elephant femur), and the bore of a tubular bone is at most about 0.9 of its outside width (birds; land mammals 0.4-0.7), Currey and Alexander 1985, J Zool 206: 453-468",
+   "grown_max_d_m": 0.16,
+   "grown_max_bore": 0.9
   },
   "glass": {
    "tensile_MPa": 40,
@@ -116,6 +118,11 @@
    "electrical_conductivity": 100.0,
    "rectifies": true,
    "source": "Shuey 1975, Semiconducting Ore Minerals (Elsevier): natural pyrite is a semiconductor, resistivity about 3e-5 to 1.5e-1 ohm m (1e-2 used); a fine metal point on pyrite rectifies (Pickard 1906, US patent 836,531, the pyrite crystal detector)"
+  },
+  "reed": {
+   "grown_max_d_m": 0.04,
+   "grown_max_bore": 0.9,
+   "source": "grown size (day-90 audit, 12 Dec): reed stems are 0.5-1.5 cm (Phragmites australis) and at most about 3-4 cm (Arundo donax, the giant reed; Perdue 1958, Economic Botany 12: 368-404); a stem is a tube, bore well under its width"
   }
  }
 }
