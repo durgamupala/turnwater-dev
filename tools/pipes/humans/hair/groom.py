@@ -158,12 +158,15 @@ if STYLE == 'braid':
   rep['tie'] = [round(float(x), 3) for x in T]
   def guide(r, nn, layer):
     # centre part (x = 0 at the front), combed back to the tie over the skull; 5 soft sections give gentle ridges
-    cl = (0.003, 0.0075, 0.012)[layer] + 0.0025 * rng.random(); ridge = 0.0015 * abs(math.sin(math.atan2(r[0], C[2] - r[2] + 0.06) * 5))
+    # pulled-back hair is sleek: thin even layers (was 3/7.5/12 mm + 2.5 mm random = lumpy top seen from the front)
+    cl = (0.0025, 0.0045, 0.0065)[layer] + 0.0008 * rng.random(); ridge = 0.0008 * abs(math.sin(math.atan2(r[0], C[2] - r[2] + 0.06) * 5))
     pts = []
     for t in np.linspace(0, 1, 10):
       q = r + (T - r) * t; bulge = cl + ridge * math.sin(math.pi * t) + 0.003 * math.sin(math.pi * min(1, t * 1.4)) * (layer == 2)
       d = q - C; pts.append(skull(d, bulge * (0.35 + 0.65 * min(1, t * 3))))
     pts[0] = r + nn * 0.0015; g = np.array(pts)
+    rd = np.linalg.norm(g - C, axis=1); rs = np.convolve(np.pad(rd, 2, mode='edge'), np.ones(5) / 5, 'valid'); rs = np.maximum(rs, rd - 0.001)
+    g[1:] = C + (g[1:] - C) * (rs[1:] / np.maximum(rd[1:], 1e-6))[:, None]   # smooth the height over the skull (no bumps)
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=1))]; g = g[s <= s[-1] - 0.012] if s[-1] > 0.03 else g   # ends under the cord
     return resample(g, 8)
 else:

@@ -80,6 +80,11 @@ for c in C:
 print(json.dumps(out))
 PY
 python3 $Q/photo_ref.py $R/photo_items_head.json $R/photo_head || true
+# visual defects (VLM checklist: hands, faces, helmet hair, floating bits...) on the head shots and field shots
+while read id scan g age h af as ca mu we ur; do d=$R/$id
+  fs=$(ls $d/head_B.png $d/head_D.png $d/field_B.png $d/field_D.png 2>/dev/null)
+  [ -n "$fs" ] && { python3 $Q/defects.py $d/defects.json person "$(python3 -c "import json;print([c for c in json.load(open('$H/hybrid/cast.json'))['cast'] if c['id']=='$id'][0]['hair']['hair_query'])")" $fs 2>&1 | grep -E '^DEFECT|Error' | cut -c1-250 || true; }
+done < $R/cast.txt
 python3 - $H/hybrid/cast.json $R "$ONLY" > $R/photo_items.json <<'PY'
 import json, sys, os
 C = json.load(open(sys.argv[1]))['cast']; R = sys.argv[2]; only = [x for x in sys.argv[3].split(',') if x]; out = []
