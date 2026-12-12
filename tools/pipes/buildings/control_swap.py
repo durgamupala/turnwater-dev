@@ -38,17 +38,31 @@ for gn in groups:
   if not pts: continue
   lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)])
   ang = g.matrix_world.to_euler('XYZ').z
-  for o in [g] + list(g.children_recursive): bpy.data.objects.remove(o, do_unlink=True)
   before = set(sc.objects); bpy.ops.import_scene.gltf(filepath=path); new = [o for o in sc.objects if o not in before]
   for o in new:   # Poly Haven COLOR_0 is a bake mask, not a tint: the importer multiplies it into base colour (turquoise table rendered black)
     if o.type == 'MESH':
       for a in list(o.data.color_attributes): o.data.color_attributes.remove(a)
+      for m in o.data.materials:   # newer importers wire it through a Color Attribute node: with the attribute gone that reads BLACK; feed white instead
+        if not (m and m.use_nodes): continue
+        for n in [n for n in m.node_tree.nodes if n.type in ('VERTEX_COLOR', 'ATTRIBUTE')]:
+          for l in list(n.outputs[0].links) + (list(n.outputs[1].links) if len(n.outputs) > 1 else []):
+            s_ = l.to_socket; m.node_tree.links.remove(l)
+            try: s_.default_value = (1, 1, 1, 1) if len(s_.default_value) == 4 else (1, 1, 1)
+            except TypeError: s_.default_value = 1.0
   for o in [o for o in new if o.type == 'MESH']:
     # blended picture glass renders as a black pane (alpha lost on re-export): drop those faces, a bare frame still reads real
     gi = [i for i, m in enumerate(o.data.materials) if m and '_glass' in m.name.lower()]
     if gi:
       import bmesh; bm = bmesh.new(); bm.from_mesh(o.data)
       bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in gi], context='FACES'); bm.to_mesh(o.data); bm.free()
+  bpy.context.view_layer.update()
+  q = [o.matrix_world @ Vector(c) for o in new if o.type == 'MESH' for c in o.bound_box]
+  dq = [max(p[i] for p in q) - min(p[i] for p in q) for i in range(3)] if q else [0, 0, 0]; dm = hi - lo
+  ra = [dq[2] / max(dm.z, 1e-3), max(dq[:2]) / max(max(dm.x, dm.y), 1e-3)]
+  if not all(0.6 < r < 1.6 for r in ra):   # a control must be the same kind of thing at the same size (WoodenChair_01 is a 1.9 m carved throne, not a dining chair)
+    for o in new: bpy.data.objects.remove(o, do_unlink=True)
+    rep.append({'item': gn, 'swapped': False, 'scan': CTRL[kind], 'why': 'size ratio h %.2f w %.2f' % tuple(ra)}); continue
+  for o in [g] + list(g.children_recursive): bpy.data.objects.remove(o, do_unlink=True)
   tops = [o for o in new if o.parent is None or o.parent not in new]
   e = bpy.data.objects.new('control_%s' % kind, None); sc.collection.objects.link(e)
   for o in tops: o.parent = e
