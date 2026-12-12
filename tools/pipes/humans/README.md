@@ -125,3 +125,13 @@ too close to the skin) -> `hybrid/skin_detail.py --under` (pores on skin, weave 
 Bug fixed on the way: texels on a triangle edge clipped their barycentric weights without renormalising, so their 3D
 position came out up to 1.8x too far; that left skin specks in the cloth and dark specks on the cheeks.
 Fist: index curl eased to (77, 67, 27) so a 4-year-old's short index no longer enters the palm (adults stay 5-7 mm clear).
+
+### Motion per body type (12 Dec)
+qa/self_hit.py now plays `tw.pelvis_scale` the way the game does (pelvis = rest + (clip - rest) x scale); before, Blender
+played adult pelvis drops on children and the 4-year-old crouched 31 cm into the floor. The adult clip set
+(motion/game_motion_fit.glb, 43/43 clean on ama/walker/elder) does NOT fit children: arms pass through their legs (child4
+9/43 clean). Repairing the shared set on every body broke the adults (ama 43 -> 35), so each body type gets its own set,
+repaired on that body only: motion/types/<type>_motion_fit.glb (+ .json report, 60 fps check).
+Clean clips: tall30f 43, teen14 42, heavy45m 41, elder75f 41, child8 40, child4 38. Still failing (limb repair caps out):
+Roll, NinjaJump_*, Jump_Land, Slide_Exit, Farm_Harvest, Crouch_Fwd_Loop on some types; the game should use the body's
+own set and avoid those clips on those types until fixed. self_hit NOLIFT=1 skips the floor lift (shared-clip chains).

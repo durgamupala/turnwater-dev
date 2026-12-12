@@ -30,6 +30,23 @@ for o in [o for o in bpy.data.objects if o not in b0 and o != marm]: bpy.data.ob
 marm.animation_data_create()
 for tr in list(marm.animation_data.nla_tracks): marm.animation_data.nla_tracks.remove(tr)
 arm.animation_data_create()
+# armature extras tw.pelvis_scale (param/mh_rig.py): the game sets the pelvis translation to clip value x pelvis_scale.
+# Blender plays clips as offsets from THIS body's rest, so a child crouched by full adult drops (12 Dec: 31 cm into the
+# ground). Same result as the game: pelvis = rest + (played - rest) x pelvis_scale (adult rest x scale = this rest).
+def _psc():
+  for src in (arm, arm.data):
+    tw = src.get('tw')
+    if tw:
+      try: return float((json.loads(tw) if isinstance(tw, str) else dict(tw)).get('pelvis_scale', 1.0))
+      except Exception: pass
+  return 1.0
+PSC = _psc()
+if abs(PSC - 1) > 0.005 and 'pelvis' in arm.pose.bones:
+  _PR = arm.pose.bones['pelvis'].bone.matrix_local.translation.copy()
+  def _scale_pelvis(scene, *_):
+    pb = arm.pose.bones['pelvis']; M = pb.matrix.copy(); M.translation = _PR + (M.translation - _PR) * PSC; pb.matrix = M
+  bpy.app.handlers.frame_change_post.append(_scale_pelvis)
+print('SELF_HIT pelvis_scale', round(PSC, 3), flush=True)
 def part_of(bn):
   s = bn[-1] if bn.endswith(('_l', '_r')) else ''
   if bn.startswith(('lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')): return 'fore_' + s
@@ -142,7 +159,7 @@ def fix_clip(ac, near=None):
     PUSH = None
     lift = float(-posed()[:, 2].min()) - 0.002
     lift = max(lift, sublift)
-    if lift > TOL * 0.5:
+    if lift > TOL * 0.5 and os.environ.get('NOLIFT') != '1':   # NOLIFT=1: shared-clip repair on a non-lead body (floor handled per body by ground_offsets)
       pb = arm.pose.bones['pelvis']; M = arm.matrix_world @ pb.matrix; M.translation.z += lift
       pb.matrix = arm.matrix_world.inverted() @ M; bpy.context.view_layer.update(); tb.add('pelvis')
     else: lift = 0.0
