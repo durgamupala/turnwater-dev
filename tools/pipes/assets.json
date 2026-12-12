@@ -2761,13 +2761,13 @@
    "why": "minds nets=['light']"
   },
   {
-   "key": "minds/era6_line_station",
-   "id": "era6_line_station",
+   "key": "minds/era5_line_station",
+   "id": "era5_line_station",
    "name": "line station",
    "pipeline": "minds",
    "owner": "minds",
-   "era": "VI",
-   "source": "origin/claude/project-thread-ivk3c9:tools/pipes/minds/designs/era6_line_station.json",
+   "era": "V",
+   "source": "origin/claude/project-thread-ivk3c9:tools/pipes/minds/designs/era5_line_station.json",
    "category": "minds_networks",
    "fills": "wires, relays",
    "why": "minds nets=['electric']"
