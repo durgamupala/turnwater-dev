@@ -734,3 +734,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Black panels from parts with no material (craft, 12 Dec)
 - Problem: carriage doors baked black (red/black blotches at low bake sizes). Cause: cut_panel copied the body BEFORE finish() gave it its material, so the door parts had no material slot and the bake wrote nothing there. Fix: material on the body before cutting panels from it. Gate: craft.py now stops (CRAFT_NO_MATERIAL FAIL) if any part has no material, and prints CRAFT_ATLAS (packed atlas one tile, no stacked islands).
 - A low-res CPU bake (256 px) shows margin bleed as coloured patches on small islands: judge texture defects at >= 1024 craft / 2048 lod before chasing them.
+## Crossing car + door audit (space, 12 Dec, PR crossing car)
+- Problem: solid 'plank' and 'rod' parts weigh as solid metal (a 10 cm alloy floor plank = 1.1 t, a d 0.2 axle = 205 kg each). Cause: assembly.py masses every part as solid volume x density. Fix: give sandwich floors, bottles and instrument boxes their real MEAN density (honeycomb 250, full fibre bottle 850, console 450) and size fasteners to real shafts. Gate: compare assembly.json mass_kg with the design's mass before trusting any range/tip number.
+- Problem: lathe wheel with a 0.1 m bore + 50 mm axle = "axle does not reach part". Fix: wheel bore just under the axle radius.
+- Problem: item_requirements 'contents' written as a list crashes use_gate (it calls .items()). Fix: {kind: count}.
+- Problem: crafted assemblies bake to one material, so glb_audit 'albedo' (>= 50% texels above linear 0.3) sees concrete 0.42 / white hull 0.70 tints as a raw painted scan. Fix: aged concrete ~0.33, painted hulls mid-tone; check qa/glb_audit.py on the local glb before queueing.
