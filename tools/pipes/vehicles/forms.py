@@ -1029,7 +1029,7 @@ def hatchback():
   alloy wheels, an interior with seats, belts, steering wheel, dash with radio, centre console with cup holders,
   mirrors, wipers, lamps. Glossy clear-coated paint (spec_level/rough_min in the spec)."""
   R = F.get('wheel_r', 0.31); wb = F.get('wheelbase_m', 2.55); tr = F.get('track_m', 1.5); W2 = W_ / 2
-  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), contrast=0.0, rough=float(F.get('paint_rough', 0.08)), smooth=True, spec=1.0)   # clear coat: sharp sky and scene reflections (vehicles48 rough 0.25 read as a matte toy)
+  paint = _mat('car_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.08, 0.12, 0.16))), metal=float(F.get('paint_metal', 0.0)), contrast=0.0, rough=float(F.get('paint_rough', 0.08)), smooth=True, spec=1.0)   # clear coat: sharp sky and scene reflections (vehicles48 rough 0.25 read as a matte toy)
   glass = _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)
   trim = _mat('black_trim', None, 'brown_leather', 6.0, target=(0.03, 0.03, 0.03), contrast=0.3, rough=0.6)
   rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
@@ -1050,31 +1050,58 @@ def hatchback():
   def zbot(x): e = min(1.0, min(x - xb, xn - x) / 0.35); return zs + 0.14 * (1 - e) ** 1.5
   def hwid(x): e = min(1.0, min(x - xb, xn - x) / 0.4); return W2 * (0.84 + 0.16 * e ** 0.5)
   def zb_(x): return zbelt + 0.05 * max(0.0, -x) / 2.0
-  def tumble(x, z): zb0 = zb_(x); return 1.0 if z <= zb0 else 1 - 0.27 * min(1.0, (z - zb0) / max(0.05, zr - zb0))
+  # section (gap sheet 12 Dec, owner: "blobby body"): one superellipse per station made a pillow. Real pressed bodies:
+  # near-flat sides with a slight bulge, a crisp shoulder crease at the beltline, a straight tumbled-home greenhouse, a
+  # small-radius roof edge, a gently crowned roof / bonnet. Built as a half profile (bottom centre -> top centre).
+  _PC = {}
+  def half_prof(x):
+    k_ = round(x, 4)
+    if k_ in _PC: return _PC[k_]
+    t_, b_, hw = ztop(x), zbot(x), hwid(x); zsh = max(b_ + 0.16, min(zb_(x), t_ - 0.045))
+    g = max(0.0, min(1.0, (t_ - zsh - 0.04) / 0.25))            # how much greenhouse rises above the shoulder here
+    ye = hw * (0.9 - 0.18 * g); ze = t_ - 0.012 - 0.05 * g          # roof / bonnet edge
+    P = [(hw * 0.9 * j / 3, b_) for j in range(4)]                  # flat floor pan
+    for j in (1, 2, 3):                                             # sill corner
+      a = math.pi / 2 * j / 3; P.append((hw * 0.9 + hw * 0.07 * math.sin(a), b_ + 0.07 * (1 - math.cos(a))))
+    for j in range(1, 6):                                           # body side: slight outward bulge up to the crease
+      u = j / 5; P.append((hw * (0.97 + 0.03 * u) + 0.012 * math.sin(math.pi * u * 0.8), b_ + 0.07 + (zsh - 0.012 - b_ - 0.07) * u))
+    P.append((hw * 0.996, zsh)); P.append((hw * 0.975, zsh + 0.012))  # shoulder crease
+    for j in range(1, 6):                                           # greenhouse / bonnet side, straight lean-in
+      u = j / 5; P.append((hw * 0.975 + (ye + 0.03 - hw * 0.975) * u + 0.006 * math.sin(math.pi * u), zsh + 0.012 + (ze - 0.02 - zsh - 0.012) * u))
+    for j in (1, 2, 3):                                             # roof edge radius
+      a = math.pi / 2 * j / 3; P.append((ye + 0.03 * math.cos(a), ze - 0.02 + (0.02 + 0.006) * math.sin(a) - 0.0))
+    for j in (1, 2, 3, 4):                                          # crowned roof to the centre line
+      u = j / 4; P.append((ye * (1 - u), ze + 0.006 + (t_ - ze - 0.006) * (1 - (1 - u) ** 2)))
+    _PC[k_] = P; return P
+  def side_y(x, z, lift=0.006):
+    P = half_prof(x)[:-4]   # the side, sill to the roof edge (not across the roof: above the edge the side IS the edge)
+    for (y0, z0), (y1, z1) in zip(P[3:], P[4:]):
+      if z0 <= z <= z1 and z1 > z0: return y0 + (y1 - y0) * (z - z0) / (z1 - z0) + lift
+    return (P[-1][0] if z > P[-1][1] else P[4][0]) + lift
+  def top_z(x, y, lift=0.008):
+    P = half_prof(x); y = abs(y); jm = max(range(len(P)), key=lambda j: P[j][0])
+    for j in range(len(P) - 1, jm, -1):
+      (y0, z0), (y1, z1) = P[j], P[j - 1]
+      if y0 <= y <= y1: return z0 + (z1 - z0) * (y - y0) / max(1e-6, y1 - y0) + lift
+    return P[jm][1] + lift
+  def tumble(x, z): return side_y(x, z, 0) / max(1e-6, hwid(x))
   sq = lambda c_, p_: math.copysign(abs(c_) ** p_, c_)
   secs = []
   for i in range(48):
-    u = i / 47; x = xb + 0.01 + (L_ - 0.02) * (1 - math.cos(math.pi * u)) / 2; t_, b_ = ztop(x), zbot(x); hw = hwid(x); ring_ = []
-    for k in range(32):
-      an = 2 * math.pi * k / 32; z = (t_ + b_) / 2 + (t_ - b_) / 2 * sq(math.sin(an), PZ); ring_.append((x, hw * sq(math.cos(an), PY) * tumble(x, z), z))
-    secs.append(ring_)
+    u = i / 47; x = xb + 0.01 + (L_ - 0.02) * (1 - math.cos(math.pi * u)) / 2; P = half_prof(x)
+    secs.append([(x, y_, z_) for y_, z_ in P] + [(x, -y_, z_) for y_, z_ in reversed(P[1:-1])])
   body = _loft(secs, paint, 'body')
-  md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.03; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')   # hollow: the cabin is inside
+  md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = float(F.get('skin_m', 0.014)); md.offset = -1; md.use_even_offset = True   # thinner than the tight edges' radii (a 3 cm skin folded inside the 3 cm roof edge: doors cut as solid slabs, 12 Dec)
+  bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')   # hollow: the cabin is inside
   for xa in (xr, xf):   # wheel arches: room for the tyre on full bump and full lock (motion check, 60 fps)
     bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=R + float(F.get('arch_gap', 0.09)), depth=W_ + 0.4, location=(xa, 0, R + 0.01), rotation=(math.pi / 2, 0, 0)); _cut(body, bpy.context.object)
-  def side_y(x, z, lift=0.006):
-    t_, b_ = ztop(x), zbot(x); h2 = (t_ - b_) / 2; tt = max(-1.0, min(1.0, (z - (t_ + b_) / 2) / h2)); sn = abs(tt) ** (1 / PZ); cs = math.sqrt(max(0.0, 1 - sn * sn))
-    return hwid(x) * cs ** PY * tumble(x, z) + lift
-  def top_z(x, y, lift=0.008):
-    t_, b_ = ztop(x), zbot(x); h2 = (t_ - b_) / 2; hw = hwid(x) * tumble(x, t_); cs = min(1.0, (abs(y) / hw) ** (1 / PY)); sn = math.sqrt(max(0.0, 1 - cs * cs))
-    return (t_ + b_) / 2 + h2 * sn ** PZ + lift
   def sheet(pts_grid, mat):
     bm = bmesh.new(); rows = [[bm.verts.new(V3(p_)) for p_ in r_] for r_ in pts_grid]
     for i in range(len(rows) - 1):
       for j in range(len(rows[0]) - 1): bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]))
     me = bpy.data.meshes.new('glass'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('glass', me); bpy.context.collection.objects.link(o)
     md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.008; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh'); log_uv(o); return finish(o, mat)
-  def dtop(x): return min(ztop(x) - 0.05, zr - 0.06)   # door frames' top line (doors are cut further down)
+  def dtop(x): return min(ztop(x) - 0.095, zr - 0.1)   # door frames' top line, on the straight greenhouse below the roof edge's radius (cut through the radius it tore: 12 Dec)
   def door_yin(x_f, x_r):   # how far inboard a door's frame reaches (inboard of the frame, outboard of the roof lining)
     return min(side_y(x_f + (x_r - x_f) * i / 8, dtop(x_f + (x_r - x_f) * i / 8), 0) for i in range(9)) - 0.06
   yf_in = door_yin(0.8, -0.4)   # front doors: the dash, the screen and the belts stay inboard of their frames
@@ -1083,7 +1110,7 @@ def hatchback():
     for x0, x1 in ((-0.38, 0.76), (-1.38, -0.53)):
       g = []
       for i in range(13):
-        x = x0 + (x1 - x0) * i / 12; za = zb_(x) + 0.04; zt_ = max(za + 0.01, min(ztop(x) - 0.07, zr - 0.09))
+        x = x0 + (x1 - x0) * i / 12; za = zb_(x) + 0.04; zt_ = max(za + 0.01, min(ztop(x) - 0.115, zr - 0.13))
         g.append([(x, sgn * side_y(x, za + (zt_ - za) * j / 6), za + (zt_ - za) * j / 6) for j in range(7)])
       side_gl[(sgn, x0 > -1)] = sheet(g if sgn > 0 else [r_[::-1] for r_ in g], glass)
   for x0, x1 in ((0.28, 0.9), (-1.93, -1.52)):   # windscreen and hatch glass on the skin
@@ -1142,24 +1169,53 @@ def hatchback():
     door_parts[(sgn, True)] += [bar(mp_ + V3((0, -sgn * 0.13, 0)), mp_, 0.015, trim, sides=6), panel(mp_ + V3((0, sgn * 0.04, 0)), (0.06, 0.17, 0.11), paint, bevel=0.4)]
     feat('mirror_%s' % ('left' if sgn > 0 else 'right'), 'control', mp_, tags=['mirrors'], does='door mirror, adjusted from inside')
   im_ = V3((xa_ - 0.6, -0.05, zr - 0.08)); panel(im_, (0.03, 0.24, 0.07), trim, bevel=0.3); feat('interior_mirror', 'control', im_, reach_from='drive', tags=['mirrors'])
-  # lamps
+  # lamps and bumpers laid ON the skin (owner gap sheet 12 Dec: box lamps and box bumpers read as a toy): each a sheet
+  # cast onto the body by rays (skin_sheet, forms_late): smoked housing, then a clear lens over it; bumpers in body
+  # colour wrapping the corners with a black intake / diffuser proud of them
+  from mathutils.bvhtree import BVHTree as _HB
+  housing = _mat('lamp_housing', None, 'metal_plate', 3.0, metal=1.0, target=(0.35, 0.35, 0.36), contrast=0.05, rough=0.12, smooth=True)
+  lensc = clear_glass('lamp_glass', (0.92, 0.93, 0.95)); redc = clear_glass('tail_glass', (0.55, 0.03, 0.03))
+  _bv = _HB.FromObject(body, bpy.context.evaluated_depsgraph_get())
+  def on_skin(y, z, front):
+    d_ = V3((-1, 0, 0)) if front else V3((1, 0, 0)); h = _bv.ray_cast(V3(((xn + 1.0) if front else (xb - 1.0), y, z)), d_, 3.0)
+    return h[0] if h[0] is not None else V3((xn if front else xb, y, z))
+  def cols(y0, y1, n, front): return [(((xn + 1.0) if front else (xb - 1.0), y0 + (y1 - y0) * i / (n - 1)), ((-1, 0) if front else (1, 0))) for i in range(n)]
   for sgn in (-1, 1):
-    hp = V3((xn - 0.08, sgn * (W2 - 0.22), 0.72)); panel(hp, (0.06, 0.32, 0.13), lens, bevel=0.4)
-    feat('head_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', hp + V3((0.03, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.97, 0.9], lumens=1500, source='led', tags=['light'])
-    tp = V3((xb + 0.06, sgn * (W2 - 0.3 + 0.016 + 0.09), 0.88)); panel(tp, (0.06, 0.18, 0.12), red, bevel=0.4)   # on the body corners, 1.6 cm clear of the tailgate's side cut (door frame tests 12 Dec: 2 cm of lamp sat inside the shut tailgate)
-    feat('tail_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', tp + V3((-0.03, 0, 0)), dir=V3((-1, 0, 0)), colour=[1.0, 0.05, 0.03], lumens=60, source='led')
+    y0_, y1_ = sgn * (W2 - 0.44), sgn * (W2 - 0.17)   # on the front face (a sheet wrapped round the corner crumpled)
+    skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.66, 0.77, 5, 0.003, housing, 0.004, name='lamp')
+    skin_sheet(body, cols(min(y0_, y1_), max(y0_, y1_), 9, True), 0.655, 0.775, 5, 0.008, lensc, 0.004, name='lens')
+    hp = on_skin(sgn * (W2 - 0.22), 0.715, True)
+    feat('head_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', hp + V3((0.012, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.97, 0.9], lumens=1500, source='led', tags=['light'])
+    t0_, t1_ = sgn * (W2 - 0.3 + 0.022), sgn * (W2 - 0.05)
+    skin_sheet(body, cols(min(t0_, t1_), max(t0_, t1_), 7, False), 0.8, 0.96, 5, 0.003, housing, 0.004, name='lamp')
+    skin_sheet(body, cols(min(t0_, t1_), max(t0_, t1_), 7, False), 0.795, 0.965, 5, 0.008, redc, 0.004, name='lens')
+    tp = on_skin(sgn * (W2 - 0.16), 0.88, False)
+    feat('tail_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', tp + V3((-0.012, 0, 0)), dir=V3((-1, 0, 0)), colour=[1.0, 0.05, 0.03], lumens=60, source='led')
   feat('light_switch', 'control', V3((xd - 0.2, -0.62, zbelt - 0.02)), reach_from='drive', tags=['switch'], does='lamps on / dipped / main beam')
-  # bumpers and grille
-  panel(V3((xn - 0.04, 0, 0.42)), (0.1, W_ - 0.1, 0.18), trim, bevel=0.4); panel(V3((xb + 0.04, 0, 0.42)), (0.1, W_ - 0.1, 0.18), trim, bevel=0.4)
-  panel(V3((xn - 0.015, 0, 0.62)), (0.05, 0.6, 0.1), trim, bevel=0.3)   # grille stands 1 cm proud of the nose (world_rules surfaces: its face was flush with the body, z-fight)
-  # wheels: tyre, five-spoke alloy
+  for front in (True, False):
+    skin_sheet(body, cols(-(W2 - 0.06), W2 - 0.06, 15, front), 0.34, 0.56, 6, 0.006, paint, 0.03, name='bumper')
+    skin_sheet(body, cols(-(W2 - 0.38), W2 - 0.38, 9, front), 0.37, 0.46, 3, 0.04, trim, 0.012, name='intake')
+  skin_sheet(body, cols(-0.32, 0.32, 7, True), 0.585, 0.645, 3, 0.006, trim, 0.012, name='grille')   # slim upper grille under the bonnet's leading edge
+  # wheels (owner gap sheet 12 Dec: "toy wheels"): a 195/55 R16-size tyre with square shoulders and real sidewall height
+  # (tyre(), forms_late), three tread grooves, a machined alloy: barrel, flange lip, ten straight dished spokes in
+  # five pairs, centre cap, five wheel nuts, a brake disc behind (round torus tyres and bent hand-made bars read as toys)
+  tyre_m = _mat('tyre_rubber', None, 'brown_leather', 8.0, target=(0.022, 0.022, 0.022), contrast=0.15, rough=0.82, spec=0.35)
+  disc_m = _mat('brake_disc', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.29, 0.28), contrast=0.4, rough=0.45)
+  Rr_ = F.get('rim_r', 0.203); tw_ = F.get('tyre_w', 0.195)
   for xa in (xr, xf):
     for sgn in (-1, 1):
-      n0_ = len(parts); c_ = V3((xa, sgn * (tr / 2), R)); ring(c_, R - 0.095, 0.095, rubber, seg=64, rseg=14)
-      bar(c_ + V3((0, -sgn * 0.08, 0)), c_ + V3((0, sgn * 0.035, 0)), 0.2, trim, sides=28)   # dark brake/hub well behind the spokes (a solid alloy disc read as a hubcap)
-      ring(c_ + V3((0, sgn * 0.05, 0)), 0.2, 0.014, alloy, seg=48, rseg=6)   # alloy rim lip
+      n0_ = len(parts); c_ = V3((xa, sgn * (tr / 2), R)); tyre(c_, R, R - Rr_ + 0.012, tw_, tyre_m)
+      for gy_ in (-0.045, 0.0, 0.045): ring(c_ + V3((0, gy_, 0)), R - 0.006, 0.0045, trim, seg=96, rseg=6)   # tread grooves (dark, just under the crown)
+      sbar(c_ + V3((0, -sgn * 0.075, 0)), c_ + V3((0, sgn * 0.035, 0)), Rr_ - 0.008, trim, sides=48)       # barrel / dark well behind the spokes
+      sbar(c_ + V3((0, -sgn * 0.02, 0)), c_ + V3((0, sgn * 0.0, 0)), 0.15, disc_m, sides=40)               # brake disc
+      ring(c_ + V3((0, sgn * 0.072, 0)), Rr_ - 0.004, 0.011, alloy, seg=64, rseg=8)                       # rim flange lip
+      sbar(c_ + V3((0, sgn * 0.055, 0)), c_ + V3((0, sgn * 0.083, 0)), 0.062, alloy, sides=28)              # hub
+      sbar(c_ + V3((0, sgn * 0.083, 0)), c_ + V3((0, sgn * 0.088, 0)), 0.03, trim, sides=20)               # centre cap
       for k in range(5):
-        a = 2 * math.pi * k / 5; d_ = V3((math.cos(a), 0, math.sin(a))); bar(c_ + V3((0, sgn * 0.065, 0)) + d_ * 0.04, c_ + V3((0, sgn * 0.06, 0)) + d_ * 0.19, 0.022, alloy, sides=6)
+        a = 2 * math.pi * k / 5 + 0.3; nut = c_ + V3((math.cos(a) * 0.045, sgn * 0.084, math.sin(a) * 0.045)); sbar(nut, nut + V3((0, sgn * 0.01, 0)), 0.008, alloy, sides=6)
+        for da in (-0.13, 0.13):
+          d0 = V3((math.cos(a + da * 0.5), 0, math.sin(a + da * 0.5))); d1 = V3((math.cos(a + da), 0, math.sin(a + da)))
+          sbar(c_ + V3((0, sgn * 0.075, 0)) + d0 * 0.055, c_ + V3((0, sgn * 0.066, 0)) + d1 * (Rr_ - 0.012), 0.012, alloy, sides=8)
       mover('wheel_%s_%s' % ('front' if xa == xf else 'rear', 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))
   # inner wheel tubs: the engine bay and the boot are open to view now (bonnet, tailgate), and a bare tyre showed
   # through both. A steel arch shell over each wheel, wide enough for full lock and full bump (motion check), above the floor
@@ -1252,6 +1308,11 @@ def hatchback():
       bmesh.ops.triangulate(bm, faces=bm.faces[:]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
       me = bpy.data.meshes.new('draft'); bm.to_mesh(me); bm.free(); wd_ = bpy.data.objects.new('draft', me); bpy.context.collection.objects.link(wd_)
       _cut(dr_, wd_); print('DRAFT', nm_, len(dr_.data.vertices))
+      # rubber seal on the pillar behind the door's trailing edge, 3 mm inside its inner skin: what it shuts against
+      # (12 Dec: with the frame tops off the roof radius, the drafted shut face slid past the pillar; door_frames stop rule)
+      zs0_ = max(zdb + 0.05, (R + 0.01 + R + 0.12 + 0.03) if not fr_ else 0.0); zs1_ = zb_(x_r) - 0.03
+      ys_ = min(side_y(x_r + 0.02, zs0_ + (zs1_ - zs0_) * k / 6, 0) for k in range(7)) - float(F.get('skin_m', 0.014)) - 0.003 - 0.006
+      panel(V3((x_r - 0.004, sgn * ys_, (zs0_ + zs1_) / 2)), (0.03, 0.012, zs1_ - zs0_), rubber, bevel=0.3)   # laps the door by ~7 mm only: a door cut too small must still miss it (planted fault door_too_small)
   hw_t = W2 - 0.3   # tailgate between the tail-lamp corners, hinged at the roof's rear edge, lifts 80 deg
   opening('tailgate', [(xb - 0.1, 0.58), (-1.48, 0.58), (-1.48, zr + 0.1), (xb - 0.1, zr + 0.1)], -hw_t, hw_t, [hatch_gl],
           lambda X: ([max(p_.x for p_ in X), 0, max(p_.z for p_ in X) + 0.005], [0, 1, 0]), 80, both=True)
@@ -1476,5 +1537,5 @@ def lightjet():
 
 exec(open(os.path.join(os.path.dirname(VEH), 'forms_late.py')).read())   # later-era forms: bus, motorcycle, cargo ship
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(),
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(),
  'assembly': lambda: exec(open(os.path.join(os.path.dirname(VEH), '..', 'invent', 'assembly.py')).read(), globals())}[F['form']]()

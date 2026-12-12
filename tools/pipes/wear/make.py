@@ -1597,6 +1597,30 @@ if R.get('leg_collide') or R.get('arm_collide'):
                    'rule': 'push cloth points out of the posed bone capsules to radius_m[bin of t along the bone] (8 bins), x0.8 at the socket end; legs fade out from hip+0.02 to hip+0.15 m x H/1.75 (people/rig.py collide)'}
 for p in parts: p['tw'] = json.dumps(dict(json.loads(p['tw']), collide=tw.get('collide')) if 'collide' in tw else json.loads(p['tw']))
 arm['tw'] = json.dumps(tw)
+rest_pose(); arm.animation_data.action = None
+# ---- WEATHERING (owner gap sheet 12 Dec: "too clean" was the common cause): shared tools/pipes/common/weathering.py
+# bakes use history into each part's own base colour (grime in folds and seams, worn lighter edges and hems, low
+# frequency tone drift). Leather/hide parts take its 'leather' preset; cloth a softer one (cloth wears paler and
+# duller at hems, not scuffed); fur shells keep their alpha strands untouched. Run after every gate: geometry is the
+# same, only the colour changes. WEATHER=0 or item "weather": "none" turns it off; "weather": {preset, key: value}.
+WX = R.get('weather', {})
+if os.environ.get('WEATHER', '1') == '1' and WX != 'none':
+  try:
+    sys.path.insert(0, os.path.join(HERE, '..', 'common')); import weathering
+    FABRIC = dict(grime=0.35, gtint=(0.50, 0.46, 0.42), edge=0.14, etint=(1.12, 1.10, 1.07), var=0.14, vscale=5.0, hue=0.03)
+    LEATHER_W = ('hide', 'buckskin', 'leather', 'suede', 'boot', 'lace', 'thong', 'strap')
+    rep['weather'] = []
+    for p in parts:
+      mn = ' '.join(m.name.lower() for m in p.data.materials if m)
+      if 'fur' in mn or not p.data.materials: continue
+      pre = (WX.get('preset') if isinstance(WX, dict) else None) or ('leather' if any(w in mn for w in LEATHER_W) else 'fabric')
+      over = dict(FABRIC) if pre == 'fabric' else {}
+      over.update({k: v for k, v in (WX.items() if isinstance(WX, dict) else []) if k != 'preset'})
+      info = weathering.apply([p], 'leather' if pre == 'fabric' else pre, samples=int(os.environ.get('WEATHER_SPP', 16)), **over)
+      rep['weather'].append({'part': p.name, 'preset': pre, 'baked': [b['image'] for b in info.get('baked', [])], 'relayout': info.get('relayout', [])})
+      print('WEATHER', IID, p.name, pre, [b['size'] for b in info.get('baked', [])], flush=True)
+  except Exception as e_:
+    import traceback; traceback.print_exc(); print('WEATHER FAIL', IID, repr(e_), flush=True); rep['weather_error'] = repr(e_)
 # idle-posed static copy (body + garment) for the photo bar field shot (qa/prop_shot.py photographs static meshes)
 a_ = play('Idle_Loop')
 if a_:
