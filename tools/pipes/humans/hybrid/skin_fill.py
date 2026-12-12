@@ -97,7 +97,7 @@ hips = covered & (P == GN.index('hips'))
 if a.mesh:
   import struct
   b = open(a.mesh, 'rb').read(); nj = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + nj]); bb = b[20 + nj + 8:]
-  pr = j['meshes'][0]['primitives'][0]
+  pr = max(j['meshes'][0]['primitives'], key=lambda q: j['accessors'][q['indices']]['count'])   # the skin: eye faces are their own primitive since 12 Dec (humans3f: [0] was the eyes)
   def acc(i, n):
     ac = j['accessors'][i]; bv = j['bufferViews'][ac['bufferView']]
     dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16}[ac['componentType']]

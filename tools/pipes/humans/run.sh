@@ -23,6 +23,7 @@ POSE_MODEL=$W/mpm/pose_landmarker_full.task
 [ -f $POSE_MODEL ] || curl -sSLo $POSE_MODEL https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task || echo "POSE model failed"
 # Blender's own Python needs Pillow (hair/cards.py, groom.py, mh_rig.py; humans3c: ModuleNotFoundError PIL on the pod)
 $BL -b --python-exit-code 1 --python-expr "import PIL" >/dev/null 2>&1 || { BPY=$(ls -d $(dirname $BL)/*/python/bin/python3* 2>/dev/null | head -1); [ -n "$BPY" ] && { $BPY -m ensurepip -q >/dev/null 2>&1 || true; $BPY -m pip install -q pillow >/dev/null 2>&1 || echo "BLENDER_PIL pip rc=$?"; }; $BL -b --python-exit-code 1 --python-expr "import PIL" >/dev/null 2>&1 && echo "BLENDER_PIL installed" || echo "BLENDER_PIL missing"; }
+python3 -c "import accelerate" >/dev/null 2>&1 || { pip install -q accelerate >/dev/null 2>&1 && echo "ACCELERATE installed" || echo "ACCELERATE missing"; }   # qa/defects.py VLM (humans3f: device_map needs it)
 export LM_PY=$LMV/bin/python LM_MODEL
 python3 - $H/hybrid/cast.json "$ONLY" > $R/cast.txt <<'PY'
 import json, sys

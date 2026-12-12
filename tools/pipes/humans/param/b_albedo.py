@@ -16,7 +16,7 @@ b = open(a.glb, 'rb').read(); nj = struct.unpack('<I', b[12:16])[0]; j = json.lo
 def acc(i, n):
   ac = j['accessors'][i]; bv = j['bufferViews'][ac['bufferView']]; dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16}[ac['componentType']]
   r = np.frombuffer(bb, dt, ac['count'] * n, bv.get('byteOffset', 0) + ac.get('byteOffset', 0)); return r.reshape(ac['count'], n) if n > 1 else r
-prs = j['meshes'][0]['primitives']; pr = prs[0]
+prs = sorted(j['meshes'][0]['primitives'], key=lambda q: -j['accessors'][q['indices']]['count']); pr = prs[0]   # largest = skin, rest = helper eyes
 V = acc(pr['attributes']['POSITION'], 3).astype(np.float64); T = acc(pr['attributes']['TEXCOORD_0'], 2).astype(np.float64); F = acc(pr['indices'], 1).reshape(-1, 3)
 E = np.concatenate([acc(p['attributes']['POSITION'], 3) for p in prs[1:]]) if len(prs) > 1 else None   # helper eyes
 # per-texel rest position (same raster as skin_fill.py --mesh)

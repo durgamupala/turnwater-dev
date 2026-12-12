@@ -267,6 +267,10 @@ rep['offset_p95_m'] = float(np.percentile(np.linalg.norm(off, axis=1), 95))
 # ---- bake the scan colour into the body's UVs on the posed + shrinkwrapped shape
 Pw = P + off
 bake = bpy.data.meshes.new('bake'); bm = body.data.copy(); bm.vertices.foreach_set('co', Pw.ravel()); bm.update()
+_es = [i for i, s_ in enumerate(body.material_slots) if s_.material and s_.material.name.lower().startswith('eye')]
+if _es:   # helper eyes have their own planar UVs (param/eyes.py) over the middle of the skin atlas: baking them wrote face
+  import bmesh   # colour over the hips island and skin_fill found no hips (humans3f, 12 Dec). Bake the skin faces only.
+  B_ = bmesh.new(); B_.from_mesh(bm); bmesh.ops.delete(B_, geom=[f for f in B_.faces if f.material_index in _es], context='FACES'); B_.to_mesh(bm); B_.free(); bm.update()
 bo_ = bpy.data.objects.new('bake_body', bm); sc.collection.objects.link(bo_)
 img = bpy.data.images.new(ID + '_albedo', TEXPX, TEXPX, alpha=False); img.colorspace_settings.name = 'sRGB'
 for m in list(bm.materials):
@@ -293,6 +297,7 @@ px = np.array(img.pixels[:]).reshape(-1, 4); rep['baked_cover'] = float((px[:, :
 # UV part map input for skin_fill.py: per-triangle UVs + the dominant bone of each corner
 uv = body.data.uv_layers.active.data; tri = []; lab = []
 for poly in body.data.polygons:
+  if poly.material_index in _es: continue   # eyes: not on the skin atlas
   li = list(poly.loop_indices)
   for k in range(1, len(li) - 1):
     tri.append([uv[li[0]].uv[:], uv[li[k]].uv[:], uv[li[k + 1]].uv[:]])

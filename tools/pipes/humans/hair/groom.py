@@ -153,7 +153,7 @@ class Mesh:
   def tris(s): return sum(len(f) - 2 for f in s.F)
 hair, ties, beard = Mesh(), Mesh(), Mesh()
 LAYER_SHADE = (0.5, 0.72, 0.95)
-ROOT_TAPER = os.environ.get('ROOT_TAPER', '1') == '1'   # card is 40% wide at the root, full by the 3rd ring (the root rings were full width: a straight card end at the hairline)
+ROOT_TAPER = os.environ.get('ROOT_TAPER', '0') == '1'   # off: pod humans3f Ama loft fell to 7.9 mm (gate 8); card is 40% wide at the root, full by the 3rd ring (the root rings were full width: a straight card end at the hairline)
 # ---- scalp roots
 wt = area * keep(cen) * headtri * radial
 rep['scalp_m2'] = round(float((area * (keep(cen) > 0.5) * headtri).sum()), 4)
@@ -269,7 +269,7 @@ if True:
   # square ends of the big cards are hidden under a soft edge (close-ups showed a stepped hairline)
   HV = np.random.default_rng(23); fr2 = roots[np.argsort(roots[:, 1])[:min(len(roots), 140)]]
   for r in fr2:
-    nn = sd(r)[2]; back = unit(T - r); back = unit(back - nn * back.dot(nn)); st = r - back * (0.003 + 0.004 * HV.random()) + nn * 0.0008
+    nn = sd(r)[2]; back = unit((T if STYLE == 'braid' else C + np.array([0.0, 0.12, 0.02])) - r); back = unit(back - nn * back.dot(nn)); st = r - back * (0.003 + 0.004 * HV.random()) + nn * 0.0008
     g = [st]
     for k in range(1, 5): g.append(clear(g[-1] + unit(back + nn * 0.08 + np.cross(nn, back) * HV.normal(0, 0.15)) * (0.006 + 0.003 * HV.random()), 0.0012 + 0.0006 * k))
     hair.strip(np.array(g), [0.004, 0.006, 0.007, 0.007, 0.006], (0.865, 0.925), lambda t: 0.85 + 0.1 * t, 'card')
