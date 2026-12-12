@@ -180,6 +180,11 @@ def convert(b):
   for pid in order:   # a wide thin sheet (a film, a mat) lies flat on the ground under the rest, never stood beside it
     s = parts[pid]['shape']
     if s['kind'] == 'box' and s['z'] < 0.02 and all(fp[pid] >= 2 * fp[o] for o in order if o != pid): root = pid
+  if parts[root].get('role') == 'head':   # a drum skin is stretched over its body's mouth, never laid on the ground under it
+    # (day-90 audit, 12 Dec): start from the body it is joined to, so the skin is placed over the rim
+    body = [j['b'] if j['a'] == root else j['a'] for j in b['joints'] if root in (j['a'], j['b'])]
+    body = [q for q in body if q in parts and parts[q].get('role') != 'head'] or [q for q in order if parts[q].get('role') != 'head']
+    if body: root = body[0]
   place_root(root)
   todo = list(joints)
   while todo:   # joined child to an already placed part, from the root outwards (engine order among equals)

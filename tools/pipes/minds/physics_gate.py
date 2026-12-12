@@ -54,6 +54,22 @@ class Gate:
     self.checks.append(dict(check=name, ok=bool(ok), msg=msg, **kw)); return ok
 
   # ---------------------------------------------------------------- 1. parts and stuff
+  def grown(self):
+    """Stuff that grows as a tube (bone, reed): a tube part of it is one grown bone or stem, cut and used as it grew,
+    so it can be no wider, and its wall no thinner, than any that grows (extra.json grown_max_d_m, grown_max_bore).
+    Day-90 audit (12 Dec): the World Clock built 10 cm bone tubes with 3 mm walls and a 37 cm reed, and all passed."""
+    ok = True
+    for pid, P in self.parts.items():
+      m = self.mat[pid]
+      if not m.get('hollow') or P.kind != 'tube' or P.spec.get('role') == 'floor': continue
+      D = 2 * P.d['r_out']; K = P.d['r_in'] / P.d['r_out']; dmax = m.get('grown_max_d_m'); kmax = m.get('grown_max_bore')
+      if dmax and D > dmax:
+        ok &= self.add('grown', False, '%s: a %s tube %.0f mm across: %s does not grow that wide (at most about %.0f mm)' % (pid, m['name'], D * 1000, m['name'], dmax * 1000))
+      elif kmax and K > kmax:
+        ok &= self.add('grown', False, '%s: a %s tube %.0f mm across with a %.1f mm wall: %s does not grow that thin (bore at most %.0f%% of its width)'
+                       % (pid, m['name'], D * 1000, (P.d['r_out'] - P.d['r_in']) * 1000, m['name'], kmax * 100))
+    return ok
+
   def load_parts(self):
     ids = set()
     for p in self.D.get('parts', []):
@@ -761,6 +777,15 @@ class Gate:
     if not self._linked(h, b): return self.add('sound', False, '%s: the skin %s is not on the body %s' % (nid, h, b))
     if not any({j['a'], j['b']} == {h, b} and j['kind'] in ('lash', 'peg', 'glue') for j in self.D.get('joints', [])):
       return self.add('sound', False, '%s: the skin is not held taut (no lashing, pegs or glue to the rim)' % nid)
+    # the skin is struck where it spans the body's open mouth: it lies on the top rim and covers the bore, off the
+    # ground (day-90 audit, 12 Dec: two World Clock drums were laid out with the skin flat on the ground UNDER the body)
+    H, B = self.parts[h], self.parts[b]
+    if B.kind == 'tube':
+      ax = float(np.linalg.norm(H.mid[:2] - B.mid[:2])); spans = min(H.hi[:2] - H.lo[:2]) / 2 >= B.d['r_in'] + ax
+      on_rim = abs(H.lo[2] - B.hi[2]) <= 2 * TOL and H.lo[2] > TOL + 1e-6
+      if not (on_rim and spans):
+        return self.add('sound', False, '%s: the skin %s is not stretched over the open mouth of %s (skin from %.0f mm up, rim at %.0f mm)'
+                        % (nid, h, b, H.lo[2] * 1000, B.hi[2] * 1000))
     E = 0.5 * 0.3 * 4.0 ** 2; W = 0.02 * E / 0.2; Lw = 10 * math.log10(W / 1e-12)
     r = 10.0
     for _ in range(200):
@@ -783,12 +808,18 @@ class Gate:
       f0 = fuels[0]; nm = self.mat[f0]['name'] or ''; kd = self.mat[f0]['kind']
       fk = ('charcoal' if 'charcoal' in nm else 'dung' if 'dung' in nm else 'fat' if any(w in nm for w in ('fat', 'tallow', 'wax', 'oil')) or kd == 'animal'
             else 'wood')
-      encl = any(self.parts[v].kind == 'tube' and self.parts[v].spec.get('role') not in ('pipe', 'coating')
-                 and (self._linked(v, f0) or self._linked(v + '_floor', f0)) for v in self.parts if v != f0)
+      # walls round the fire count only if they stand its heat (open_invention 'heatproof'): a wooden tub round a charcoal
+      # fire is fuel, not a furnace (day-90 audit, 12 Dec: an oak tub was credited with an enclosed 1100 C charcoal fire)
+      holders = [v for v in self.parts if v != f0 and self.parts[v].kind == 'tube' and self.parts[v].spec.get('role') not in ('pipe', 'coating')
+                 and (self._linked(v, f0) or self._linked(v + '_floor', f0))]
+      if 'fire_C' in self.claimed:
+        for v in holders:
+          if self.mat[v].get('heatproof') is False:
+            self.add('fire', False, 'the fire in %s burns, melts or cracks its own vessel (%s does not stand fire)' % (v, self.mat[v]['name']))
+      encl = any(self.mat[v].get('heatproof') is True for v in holders)
       # forced air: a bellows or blower that can be worked (it moves) and blows into the fire's enclosure, straight or
       # through a tuyere pipe. A part merely named 'bellows' blows nothing.
-      encl_ids = [v for v in self.parts if v != f0 and self.parts[v].kind == 'tube' and self.parts[v].spec.get('role') not in ('pipe', 'coating')
-                  and (self._linked(v, f0) or self._linked(v + '_floor', f0))]
+      encl_ids = [v for v in holders if self.mat[v].get('heatproof') is True]
       tuyeres = [t for t, P in self.parts.items() if P.spec.get('role') == 'tuyere' and any(self._linked(t, v) for v in encl_ids)]
       moving = {mv.get('part') for mv in self.D.get('moves', [])}
       forced = any(P.spec.get('role') in FORCED_AIR and pid in moving and any(self._linked(pid, v) for v in encl_ids + tuyeres)
@@ -820,7 +851,7 @@ class Gate:
   def run(self):
     self.load_parts()
     if not self.parts: return self.result()
-    self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.cords()
+    self.grown(); self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.cords()
     for net in self.D.get('nets', []):
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
             'span': self.span, 'flash': self.flash, 'radio': self.radio}.get(net['kind'])

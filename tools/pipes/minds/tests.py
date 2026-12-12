@@ -214,11 +214,41 @@ def _(d):
 @case('beacon on a 3000 m hill it does not build, claims 200 km', 'era1_fire_relay', 'FAIL', 'stands 3000 m up')
 def _(d): d['nets'][0]['stands_on_m'] = 3000.0; d['claims']['beacon.reach_km'] = 199.6
 
+# holes the day-90 audit found (12 Dec, duet/world-clock-day90): grown tubes bigger or thinner than any bone or reed
+# grows, and drum skins the converter laid on the ground under the body instead of over its mouth
+@case('bone tube cut as bone grows passes', 'engine_day60/dry_plain-hezu', 'PASS')
+def _(d):
+  pt(d, 'P1')['shape'].update(r_in=0.012, r_out=0.02); pt(d, 'P1')['at'][2] = 0.037
+  pt(d, 'P1_floor')['shape']['r'] = 0.0125; jn(d, 'P1_floor_J')['at'][0] = 0.012; d['claims'] = {}
+@case('reed tube wider than a reed grows', 'engine_day60/dry_plain-hezu', 'FAIL', 'does not grow that wide')
+def _(d):
+  for p in d['parts']: p['material'] = 'reed'
+  pt(d, 'P1')['shape'].update(r_in=0.03, r_out=0.034); pt(d, 'P1_floor')['shape']['r'] = 0.0305; jn(d, 'P1_floor_J')['at'][0] = 0.03; d['claims'] = {}
+@case('drum skin laid on the ground under its body', 'engine_day60/forest_flats-hesu', 'FAIL', 'not stretched over the open mouth')
+def _(d):
+  pt(d, 'P1')['at'][2] = 0.001
+  for q in ('P2', 'P2_floor'): pt(d, q)['at'][2] += 0.002
+  jn(d, 'P2_floor_J')['at'][2] += 0.002; jn(d, 'J1')['at'][2] = 0.002
+@case('drum skin lifted off its rim', 'engine_day60/forest_flats-hesu', 'FAIL', 'not stretched over the open mouth')
+def _(d): pt(d, 'P1')['at'][2] += 0.02; jn(d, 'J1')['at'][2] += 0.02
+# World Clock inventions the gate now fails, as built (findings for the invention engine, not gate bugs): each must
+# keep failing for its named reason until the engine sends a real-size build
+ENGINE_FINDINGS = {}
+for day in ('engine_day60', 'engine_day90'):   # the same day-1 works stand in both runs
+  for b in ('dry_plain-hezu', 'forest_flats-fite', 'frost_steppe-tebema', 'reed_mere-lolige', 'rocky_hill-zemele', 'salt_shore-difebu'):
+    ENGINE_FINDINGS[day + '/' + b] = 'bone does not grow that thin'
+  ENGINE_FINDINGS[day + '/reed_mere-vuga'] = 'reed does not grow that wide'
+for b, why in ENGINE_FINDINGS.items():
+  case('invention %s fails as built: %s' % (b, why), b, 'FAIL', why)(lambda d: None)
+@case('fire in a wooden tub', 'engine_day60/dry_plain-pule', 'FAIL', 'burns, melts or cracks its own vessel')
+def _(d): pt(d, 'P1')['material'] = 'oak'; pt(d, 'P1_floor')['material'] = 'oak'
+
 # ---------------------------------------------------------------- every invention, as built, must pass
 covered = {b for _, b, _, e, _, _ in CASES if e == 'PASS'}
-for f in sorted(glob.glob(os.path.join(HERE, 'designs', '*.json')) + glob.glob(os.path.join(HERE, 'designs', 'engine_day60', '*.json'))):
+for f in sorted(glob.glob(os.path.join(HERE, 'designs', '*.json')) + glob.glob(os.path.join(HERE, 'designs', 'engine_day60', '*.json'))
+                + glob.glob(os.path.join(HERE, 'designs', 'engine_day90', '*.json'))):
   b = os.path.relpath(f, os.path.join(HERE, 'designs'))[:-5]
-  if b not in covered: case('invention %s passes as built' % b, b, 'PASS')(lambda d: None)
+  if b not in covered and b not in ENGINE_FINDINGS: case('invention %s passes as built' % b, b, 'PASS')(lambda d: None)
 
 # ---------------------------------------------------------------- checks on the data the gate trusts
 LIMITS = {'density': (0.08, 22600), 'E': (1e5, 1.2e12), 'sigma': (1e-20, 6.31e7), 'n': (1.0, 2.6), 'potential_V': (-3.05, 1.6),
@@ -246,7 +276,19 @@ def engine_mass_matches_build():
       if e and p['id'] in g.part_kg and not 1 / 1.5 <= b / e <= 1.5:
         out.append('%s %s %s %.3g kg built, engine %.3g kg' % (os.path.basename(f)[:-5], p['id'], p['material'], b, e))
   return not out, '%d parts off: ' % len(out) + '; '.join(out[:8])
+def converter_puts_drum_skin_over_rim():
+  """from_engine.py on an engine drum whose skin is listed first and is more than twice the rim: the skin must end up
+  over the body's mouth (it used to become the ground sheet with the body standing on it), and the drum must pass."""
+  import from_engine as FE
+  b = {'id': 'test-drum', 'era': 'I', 'place': 'forest_flats', 'name': 'drum', 'for': 'sound_dB', 'claims': {}, 'moves': [],
+       'parts': [{'id': 'P1', 'material': 'hide', 'role': 'head', 'shape': {'kind': 'box', 'length': 0.5, 'width': 0.5, 'thickness': 0.002}, 'mass_kg': 0.5},
+                 {'id': 'P2', 'material': 'bark', 'role': 'vessel', 'shape': {'kind': 'tube', 'inner_radius': 0.119, 'wall': 0.004, 'height': 0.179}, 'mass_kg': 0.4}],
+       'joints': [{'id': 'J1', 'kind': 'lash', 'a': 'P1', 'b': 'P2', 'fastener': {'material': 'bast_fibre', 'd_m': 0.005, 'count': 4}, 'load_N': 200}],
+       'nets': [{'kind': 'sound', 'path': ['P1', 'P2']}]}
+  d = FE.convert(b); r = G.check(d); skin = pt(d, 'P1')
+  return r['verdict'] == 'PASS' and skin['at'][2] > 0.1, 'skin at %.3f m, %s %s' % (skin['at'][2], r['verdict'], '; '.join(r['fails'])[:200])
 DATA = [('stuff the gate reads is inside real limits', stuff_in_real_limits, None),
+        ('converter lays a drum skin over the rim', converter_puts_drum_skin_over_rim, None),
         ('engine part masses match the build', engine_mass_matches_build, None)]
 
 

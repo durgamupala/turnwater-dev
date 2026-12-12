@@ -50,5 +50,8 @@ def get(name):
   r['metal'] = r['kind'] == 'metal' or r['conducts'] and (r['sigma'] or 0) > 1e5
   r['binds'] = bool(oi.get('binds') or oi.get('seals'))
   r['fuel_MJ'] = pick('fuel_MJ')
+  r['heatproof'] = oi.get('heatproof')   # True: stands a fire against it; False: burns, melts or cracks; None: not known
+  r['hollow'] = bool(oi.get('hollow'))   # grows as a tube (bone, reed): a tube of it is the grown thing, so it is only as big as one grows
+  r['grown_max_d_m'] = pick('grown_max_d_m'); r['grown_max_bore'] = pick('grown_max_bore')
   r['rectifies'] = bool(ex.get('rectifies') or oi.get('rectifies'))   # a point contact on it passes current one way
   return r
