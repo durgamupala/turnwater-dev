@@ -1,40 +1,46 @@
-"""Keep the real-recording build material between pods (rebuilding it took ~65 min of every 3-6 h pod).
-  python3 ref_cache.py save CUES R SHIP   after a refs job: SHIP flacs -> R/ship_cache/<cue>/<id>.ogg + STAMP (cues.json hash)
-  python3 ref_cache.py load CUES R SHIP OUT   at worker start: newest cache under OUT/pipes/*/results/sound with the same
-                                              STAMP -> R/refs + SHIP; prints 'restored <pod>' (exit 0) or 'none' (exit 1)
-The pod pushes /workspace/results every 5 min (files < 40 MB) and starts with that branch in /workspace/out, so a cache
-one pod saved is there for the next. Vorbis ~6x smaller than flac; the build material is cut and judged after decoding,
-like every other ogg we ship."""
-import sys, os, glob, hashlib, shutil
-import numpy as np, soundfile as sf
+"""Keep the real-recording refs between pods, cue by cue (a full refs run takes ~65 min; pods were often stopped
+part way through, and the old whole-run cache was only saved at the very end, so nothing carried over).
 
-def stamp(cues): return hashlib.sha1(open(cues, 'rb').read()).hexdigest()[:16]
+refs_pod.py calls these for every cue:
+  find(cue, OUT, KEEP, CAND)  -> a finished copy of this cue's refs (same cue entry, same KEEP/CAND), searched in OUT
+                                 (this pod) and /workspace/out/pipes/*/results/sound/refs (what earlier pods pushed)
+  restore(src, OUT, SHIP, cue)-> copies the listening oggs + done.json into OUT, decodes build material to SHIP flacs
+  save(OUT, SHIP, cue, state) -> OUT/refs/<cue>/done.json + build/<id>.ogg (pushed with the pod's 5-minute report)
+The stamp hashes only that cue's entry, so editing one cue re-runs that cue alone. Vorbis is ~6x smaller than flac;
+the build material is cut and judged after decoding, like every other ogg we ship."""
+import os, glob, json, hashlib, shutil
+import soundfile as sf
 
-def save(cues, R, SHIP):
-  C = os.path.join(R, 'ship_cache'); shutil.rmtree(C, ignore_errors=True); n = 0
-  for f in sorted(glob.glob(os.path.join(SHIP, '*', '*.flac'))):
-    cue, fid = f.split(os.sep)[-2], os.path.basename(f)[:-5]; y, sr = sf.read(f, dtype='float32')
-    if y.ndim > 1: y = y.mean(1)
-    os.makedirs(os.path.join(C, cue), exist_ok=True)
-    with sf.SoundFile(os.path.join(C, cue, fid + '.ogg'), 'w', sr, 1, format='OGG', subtype='VORBIS') as fo:  # block writes: one-call Vorbis writes segfault
-      for i in range(0, len(y), sr): fo.write(y[i:i + sr])
-    n += 1
-  open(os.path.join(C, 'STAMP'), 'w').write(stamp(cues) + '\n'); print('saved', n, 'clips')
+PUSHED = os.environ.get('REF_PUSHED', '/workspace/out')
 
-def load(cues, R, SHIP, OUT):
-  want = stamp(cues); best = None
-  for st in glob.glob(os.path.join(OUT, 'pipes', '*', 'results', 'sound', 'ship_cache', 'STAMP')):
-    base = os.path.dirname(os.path.dirname(st))
-    if open(st).read().strip() != want or not os.path.exists(os.path.join(base, 'refs', 'ref_feats.json')): continue
-    if best is None or os.path.getmtime(st) > os.path.getmtime(best): best = st
-  if not best: print('none'); return 1
-  base = os.path.dirname(os.path.dirname(best)); shutil.rmtree(os.path.join(R, 'refs'), ignore_errors=True)
-  shutil.copytree(os.path.join(base, 'refs'), os.path.join(R, 'refs')); n = 0
-  for f in glob.glob(os.path.join(base, 'ship_cache', '*', '*.ogg')):
-    cue, fid = f.split(os.sep)[-2], os.path.basename(f)[:-4]; y, sr = sf.read(f, dtype='float32')
-    os.makedirs(os.path.join(SHIP, cue), exist_ok=True); sf.write(os.path.join(SHIP, cue, fid + '.flac'), y, sr); n += 1
-  print('restored', best.split(os.sep)[-5], n, 'clips'); return 0
+def stamp(cue, KEEP, CAND): return hashlib.sha1((json.dumps(cue, sort_keys=True) + '|%s|%s' % (KEEP, CAND)).encode()).hexdigest()[:16]
 
-if __name__ == '__main__':
-  a = sys.argv[1:]
-  sys.exit(save(*a[1:4]) or 0 if a[0] == 'save' else load(*a[1:5]))
+def find(cue, OUT, KEEP, CAND):
+  want = stamp(cue, KEEP, CAND); best = None
+  for f in [os.path.join(OUT, cue['id'], 'done.json')] + sorted(glob.glob(os.path.join(PUSHED, 'pipes', '*', 'results', 'sound', 'refs', cue['id'], 'done.json'))):
+    try: st = json.load(open(f))
+    except Exception: continue
+    if st.get('stamp') != want: continue
+    d = os.path.dirname(f); nb = len(glob.glob(os.path.join(d, 'build', '*.ogg')))
+    if nb < len(st['meta'].get('build', [])): continue  # build material not all pushed yet
+    if best is None or nb > best[1]: best = (d, nb)
+  return best and best[0]
+
+def _ogg(path, y, sr):
+  with sf.SoundFile(path, 'w', sr, 1, format='OGG', subtype='VORBIS') as fo:  # block writes: one-call Vorbis writes segfault
+    for i in range(0, len(y), sr): fo.write(y[i:i + sr])
+
+def save(OUT, SHIP, cue, state):
+  d = os.path.join(OUT, cue['id']); b = os.path.join(d, 'build'); shutil.rmtree(b, ignore_errors=True); os.makedirs(b)
+  for f in sorted(glob.glob(os.path.join(SHIP, cue['id'], '*.flac'))):
+    y, sr = sf.read(f, dtype='float32'); _ogg(os.path.join(b, os.path.basename(f)[:-5] + '.ogg'), y.mean(1) if y.ndim > 1 else y, sr)
+  json.dump(state, open(os.path.join(d, 'done.json'), 'w'))
+
+def restore(src, OUT, SHIP, cue):
+  d = os.path.join(OUT, cue['id']); s = os.path.join(SHIP, cue['id'])
+  if os.path.abspath(src) != os.path.abspath(d):
+    shutil.rmtree(d, ignore_errors=True); shutil.copytree(src, d)
+  shutil.rmtree(s, ignore_errors=True); os.makedirs(s); n = 0
+  for f in glob.glob(os.path.join(d, 'build', '*.ogg')):
+    y, sr = sf.read(f, dtype='float32'); sf.write(os.path.join(s, os.path.basename(f)[:-4] + '.flac'), y, sr); n += 1
+  return json.load(open(os.path.join(d, 'done.json'))), n

@@ -123,7 +123,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -214,6 +214,13 @@ elif F['form'] == 'sledge':
   if run_ < 0.55: issues.append('runners touch the ground over %.0f%% of the length (need 55%%)' % (run_ * 100))
   if front.z - lo.z < 0.18: issues.append('front rises %.2f m: it digs in (need 0.18 m)' % (front.z - lo.z))
   if not (0.15 <= deck <= 0.5): issues.append('deck at %.2f m (0.15-0.5)' % deck)
+elif F['form'] == 'roller':
+  # stands on its three rolls only: the front roll across the middle, a driving roll each side behind
+  g = [v for v in V if v.z < lo.z + 0.01]; cx_, cy_ = (lo.x + hi.x) / 2, (lo.y + hi.y) / 2
+  fr = [v for v in g if v.x > cx_]; rl = [v for v in g if v.x < cx_ and v.y > cy_ + 0.3]; rr_ = [v for v in g if v.x < cx_ and v.y < cy_ - 0.3]
+  func = {'how': 'driven', 'front_contact_w_m': round(max(v.y for v in fr) - min(v.y for v in fr), 3) if fr else 0, 'rear_contacts': [len(rl) > 0, len(rr_) > 0], 'payload_kg': F['payload_kg']}
+  if not fr or not rl or not rr_: issues.append('not on its three rolls (front %d, rear left %d, rear right %d ground points)' % (len(fr), len(rl), len(rr_)))
+  if fr and abs((max(v.y for v in fr) + min(v.y for v in fr)) / 2 - cy_) > 0.1: issues.append('front roll off the centre line')
 elif F['form'] == 'packsaddle':
   # kept on its rack: rack legs (and nothing else) on the ground, the two panniers hung clear of it at one height and
   # evenly either side of the crest (an uneven pack slips and galls the animal), the crest at a pack animal's back height

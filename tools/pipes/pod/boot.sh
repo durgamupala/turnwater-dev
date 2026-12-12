@@ -76,7 +76,7 @@ last = open(rl).read().strip() if os.path.exists(rl) else ''
 for l in open(qa).read().split('\n'):
   n = l.split(':', 1)[0]
   # per-pod jobs (setup, lines tagged for this pod) run on every pod: 12 Dec p42 skipped setup because p41 had done it
-  if n == 'setup' or '@' in n: skip = n in mine
+  if n in ('setup', 'comfy') or '@' in n: skip = n in mine   # comfy too (12 Dec p48/p49: skipped as another pod's, no ComfyUI -> every image-to-3D job failed)
   else: skip = n in done
   if not l.strip() or l.startswith('#') or ': ' not in l or skip or ('@' in n and n.rsplit('@', 1)[1] != pod): continue
   k = n.split('.', 1)[0] if n.startswith('project-thread-') else 'main'
@@ -93,7 +93,8 @@ out = []
 while any(src.values()):
   for k in list(src):
     if src[k]: out.append(src[k].pop(0))
-if 'setup' not in mine: out = [l for l in out if l.split(':', 1)[0] == 'setup']   # nothing runs before this pod's own setup (12 Dec p42: jobs ran without Blender, some rc=0)
+if 'setup' not in mine: out = [l for l in out if l.split(':', 1)[0] == 'setup']
+elif 'comfy' not in mine: out = [l for l in out if l.split(':', 1)[0] == 'comfy'] + [l for l in out if l.split(':', 1)[0] != 'comfy']   # ComfyUI next, before any job   # nothing runs before this pod's own setup (12 Dec p42: jobs ran without Blender, some rc=0)
 open(qa, 'w').write('\n'.join(out) + '\n')
 PY
   ran=0
@@ -106,7 +107,7 @@ PY
     ( cd $W && timeout -k 60 ${JOB_TIMEOUT:-3600} bash -c "$cmd" ) < /dev/null > $W/job-$name.log 2>&1; rc=$?   # 12 Dec: CPU-only building batches held both GPUs 1-2 h; rc=124 = cut at the cap
     [ $rc = 124 ] && echo "JOB_TIMEOUT after ${JOB_TIMEOUT:-3600} s: split the job or run it on CPU (Duet)" >> $W/job-$name.log
     : > $W/.current; echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
-    case "$name" in project-thread-*) echo "${name%%.*}" > $W/.rr-last;; *) echo main > $W/.rr-last;; esac
+    case "$name" in setup|comfy) ;; project-thread-*) echo "${name%%.*}" > $W/.rr-last;; *) echo main > $W/.rr-last;; esac
     ran=1; idle=0
     break   # re-read every queue after each job: lines added meanwhile (any branch) run next, not after the whole old pass (11 Dec: p38 sat 40+ min on one branch's batch while new lines waited)
   done < $W/queue.all

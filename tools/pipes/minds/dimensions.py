@@ -13,6 +13,11 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+def door_rule(src=None):
+  """The one stated door rule (owner's choice, 12 Dec): field energy density an aperture needs to open (dimensions.json 'door')."""
+  return json.load(open(src or os.path.join(HERE, 'dimensions.json')))['door']
+
+
 def cie(wl):
   """CIE 1931 2-degree observer, multi-lobe Gaussian fit (Wyman, Sloan, Shirley 2013), wl in nm."""
   def g(x, mu, s1, s2): return np.exp(-0.5 * ((x - mu) / np.where(x < mu, s1, s2)) ** 2)

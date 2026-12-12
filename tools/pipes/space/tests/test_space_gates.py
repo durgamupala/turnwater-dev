@@ -586,3 +586,15 @@ class CapsuleFaults(unittest.TestCase):
     def e(p):
       if p['id'].startswith('retro'): p['p0'] = [p['p0'][0], p['p0'][1], p['p1'][2] - 0.05]
     self.assertFalse(self._g(e)['touchdown'])
+
+
+class SkyPlanetFaults(unittest.TestCase):
+  """system_gates 'sky': the worlds' ephemeris must show real planet motion, not drawn paths"""
+  def test_no_retrograde_fails(self):
+    import copy, system as SY, system_gates as YG
+    S = SY.load('system.json'); o = SY.derive(S); e = SY.ephemeris(o, years=12, step=2)
+    self.assertTrue(YG.g_sky(o, S, e)[0])
+    f = copy.deepcopy(e)
+    for rows in f['rows'].values():
+      for i, r in enumerate(rows): r[1] = (i * 0.5) % 360   # steady eastward drift: no loops
+    self.assertFalse(YG.g_sky(o, S, f)[0])

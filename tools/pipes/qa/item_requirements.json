@@ -1641,6 +1641,254 @@
     "hold"
    ]
   },
+  "crop_grain": {
+   "uses": [
+    "reap",
+    "sow",
+    "thresh"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "animal_fish": {
+   "uses_any": [
+    "catch",
+    "net",
+    "spear",
+    "trap"
+   ],
+   "contents": {
+    "food": 1
+   },
+   "features": [
+    "clips:swim",
+    "clips:burst",
+    "clips:idle"
+   ]
+  },
+  "crop_fibre": {
+   "uses": [
+    "pull",
+    "sow"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "animal_wild_small": {
+   "uses_any": [
+    "trap",
+    "hunt",
+    "catch"
+   ],
+   "contents": {
+    "food": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:gallop"
+   ]
+  },
+  "animal_mount": {
+   "uses": [
+    "ride",
+    "lead",
+    "feed"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:graze"
+   ]
+  },
+  "herb_food": {
+   "uses": [
+    "pick"
+   ],
+   "contents": {
+    "food": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "animal_wild": {
+   "uses": [
+    "hunt"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:alert"
+   ]
+  },
+  "animal_farm_bird": {
+   "uses": [
+    "herd",
+    "feed",
+    "catch"
+   ],
+   "contents": {
+    "food": 2
+   },
+   "features": [
+    "clips:walk",
+    "clips:run",
+    "clips:peck",
+    "clips:idle",
+    "clips:flap"
+   ]
+  },
+  "tree_fruit": {
+   "uses": [
+    "pick",
+    "fell",
+    "climb",
+    "gather"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages",
+    "fruit"
+   ]
+  },
+  "herb_food_fibre": {
+   "uses": [
+    "gather"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "animal_farm": {
+   "uses": [
+    "herd",
+    "lead",
+    "feed"
+   ],
+   "contents": {
+    "food": 2,
+    "material": 1
+   },
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:graze"
+   ]
+  },
+  "tree": {
+   "uses": [
+    "fell",
+    "climb",
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "grass_wild": {
+   "uses": [
+    "cut",
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "deadwood": {
+   "uses": [
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "growth_stages"
+   ]
+  },
+  "animal_companion": {
+   "uses": [
+    "call",
+    "feed",
+    "pet"
+   ],
+   "contents": {},
+   "features": [
+    "clips:idle",
+    "clips:walk",
+    "clips:trot",
+    "clips:gallop",
+    "clips:lie_rest"
+   ]
+  },
+  "shrub": {
+   "uses": [
+    "cut",
+    "gather"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "herb_medicine": {
+   "uses": [
+    "pick"
+   ],
+   "contents": {
+    "medicine": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
   "district_island": {
    "uses": [
     "walk",

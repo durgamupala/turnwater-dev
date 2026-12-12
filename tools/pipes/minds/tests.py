@@ -211,6 +211,47 @@ def _(d): d['site'] = dict(d.get('site') or {}, wind_ms=45)
 def _(d): jn(d, 'pin_eye_a')['fastener'].update(material='copper', d_m=0.003)
 @case('guy eye not pinned to its stone', 'era6_sky_cable', 'FAIL', None)
 def _(d): d['joints'] = [j for j in d['joints'] if j['id'] != 'pin_eye_a']
+def _vote(d): return next(n for n in d['nets'] if n['kind'] == 'crystal')
+@case('crystal vote board passes', 'era6_crystal_vote', 'PASS')
+def _(d): pass
+@case('vote board claims an OR of three', 'era6_crystal_vote', 'FAIL', 'solved 00010111')
+def _(d): _vote(d)['truth'] = [0, 1, 1, 1, 1, 1, 1, 1]
+@case('points set on iron instead of pyrite', 'era6_crystal_vote', 'FAIL', 'both ways')
+def _(d):
+  for p in d['parts']:
+    if p['id'].startswith('crystal'): p['material'] = 'iron'
+@case('pull-ups wound of copper', 'era6_crystal_vote', 'FAIL', 'barely resists')
+def _(d):
+  for n in ('ab', 'bc', 'ac'): pt(d, 'res_' + n)['material'] = 'copper'
+@case('pull-ups of a tenth the wire: the points burn', 'era6_crystal_vote', 'FAIL', 'burns it')
+def _(d):
+  for n in ('ab', 'bc', 'ac'): pt(d, 'res_' + n)['shape']['turns'] //= 10
+@case('relay armature 4x heavier: no clear 1', 'era6_crystal_vote', 'FAIL', 'solved')
+def _(d): p = pt(d, 'arm_out'); p['shape']['z'] = 0.024; p['at'][2] += 0.009
+@case('plus stud of key A moved onto the minus stud of B', 'era6_crystal_vote', 'FAIL', 'a short')
+def _(d): pt(d, 'stud_uA')['at'][1] = pt(d, 'stud_dB')['at'][1] - 0.0055
+@case('point lifted off its crystal', 'era6_crystal_vote', 'FAIL', 'does not touch')
+def _(d):
+  for q in pt(d, 'whisker3')['shape']['points'][2:]: q[2] += 0.01
+@case('key B glued fast', 'era6_crystal_vote', 'FAIL', 'key key_B cannot move')
+def _(d): d['moves'] = [m for m in d['moves'] if m['part'] != 'key_B']
+@case('minus stud of key C out of the key\'s swing', 'era6_crystal_vote', 'FAIL', 'cannot land')
+def _(d): pt(d, 'stud_dC')['at'][0] -= 0.01
+@case('vote board with an unbacked claim', 'era6_crystal_vote', 'FAIL', 'unbacked')
+def _(d): d['claims']['vote.thoughts_per_s'] = 50
+def _door(d): return next(n for n in d['nets'] if n['kind'] == 'door')
+@case('door ring (draft rule) passes', 'eraB_door_ring', 'PASS')
+def _(d): pass
+@case('door fed down a long thin line (0.5 ohm)', 'eraB_door_ring', 'FAIL', 'the door rule needs')
+def _(d): _door(d)['supply']['ohm'] = 0.5
+@case('door fed at 600 V', 'eraB_door_ring', 'FAIL', 'the door rule needs')
+def _(d): _door(d)['supply']['volts'] = 600.0
+@case('door held for a slow cart: winding cooks', 'eraB_door_ring', 'FAIL', 'winding heats')
+def _(d): _door(d)['crossing'] = {'length_m': 6.0, 'speed_m_s': 0.3}
+@case('door wound of iron', 'eraB_door_ring', 'FAIL', None)
+def _(d): pt(d, 'winding')['material'] = 'iron'
+@case('door claims a 3 m opening', 'eraB_door_ring', 'FAIL', 'aperture_m')
+def _(d): d['claims']['door.aperture_m'] = 3.0
 # planted faults in the World Clock's own designs (designs/engine_day60): the gate must catch each one
 @case('engine pot claims twice what it holds', 'engine_day60/dry_plain-hezu', 'FAIL', 'claims')
 def _(d): d['claims']['holds_L'] *= 2
