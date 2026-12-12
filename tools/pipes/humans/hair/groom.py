@@ -90,6 +90,7 @@ def tone(t, bright=1.0):
   base = RGB * (0.62 + 0.55 * rng.random()) * bright
   if GREY > 0 and rng.random() < GREY: base = np.array([0.58, 0.56, 0.53]) * (0.8 + 0.4 * rng.random())
   return base[None, :] * (0.72 + 0.4 * t[:, None]) + np.array([0.012, 0.006, 0.0]) * t[:, None] * (GREY == 0)   # roots dark, tips a touch warmer
+RAG = np.random.default_rng(11)   # own stream: ragged roots must not reshuffle the card layout (gates)
 def strands(x0, x1, ns, tip_alpha=True, tile=False, wav=2.5, conv=0.55, ln_min=0.55):
   w = x1 - x0; nclump = 7; cl = x0 + 8 + rng.random(nclump) * (w - 16)
   for s in range(ns):
@@ -97,9 +98,10 @@ def strands(x0, x1, ns, tip_alpha=True, tile=False, wav=2.5, conv=0.55, ln_min=0
     ln = TX * (1.0 if tile else ln_min + (1 - ln_min) * rng.random()); ph = rng.random() * 6.3; fr = (0.006 + 0.01 * rng.random()) * (2 if tile else 1)
     t = np.clip(yy / ln, 0, 1)
     xs = cx + (c - cx) * conv * t ** 1.6 + wav * rng.random() * np.sin(yy * fr + ph)
-    wid = (1.5 if tile else 1.35) * (1 - (0.65 if tip_alpha else 0.0) * t); on = yy < ln
+    y0 = 0.0 if tile else RAG.random() ** 1.5 * 0.14 * TX   # ragged root line: every strand starts at its own depth (square card roots read as steps, 12 Dec)
+    wid = (1.5 if tile else 1.35) * (1 - (0.65 if tip_alpha else 0.0) * t); on = (yy < ln) & (yy >= y0)
     xg = np.arange(x0, x1)[None, :]; a = np.clip(1.1 - np.abs(xg - xs[:, None]) / np.maximum(wid[:, None], 0.4), 0, 1) * on[:, None]
-    if tip_alpha: a *= (1 - t[:, None] ** 4) * np.clip(yy[:, None] / (0.05 * TX * (0.4 + rng.random())), 0, 1)   # soft root, tapered tip
+    if tip_alpha: a *= (1 - t[:, None] ** 4) * np.clip((yy[:, None] - y0) / (0.07 * TX * (0.4 + rng.random())), 0, 1)   # soft root, tapered tip
     col = tone(t, 1.7 if rng.random() < 0.08 else 1.0); sl = img[:, x0:x1]; aa = a[..., None]
     sl[..., :3] = sl[..., :3] * (1 - aa) + col[:, None, :] * aa; sl[..., 3] = np.maximum(sl[..., 3], a)
 CW = int(0.18 * TX)
@@ -202,10 +204,11 @@ if STYLE == 'loose':   # clump the hanks: tips pull towards the mean tip of thei
       t = max(0, (k - 6) / (n - 7)); g[k] = clear(g[k] + (m - g[-1]) * 0.45 * t ** 1.5, 0.003 + 0.004 * l)
 for i, (g, layer) in enumerate(G):
   n = len(g); WID = 0.019 if STYLE == 'loose' else 0.016; var = int(rng.integers(4))
-  wid = [WID * (1 - 0.5 * k / (n - 1)) * (0.8 + 0.4 * rng.random()) for k in range(n)]
+  wid = [WID * (1 - 0.5 * k / (n - 1)) * (0.8 + 0.4 * rng.random()) for k in range(n)]   # pointed roots: square card ends read as a stepped hairline (12 Dec)
   tn_ = 0.85 + 0.3 * rng.random(); hair.strip(g, wid, cardUV(var), lambda t, l=layer, tn_=tn_: min(1.0, LAYER_SHADE[l] * tn_ * (0.78 + 0.22 * min(1, t * 3))), 'card')
-# scalp layer: hair-coloured skin copy 1.2 mm out where hair grows (stops bald patches between cards)
-sv = np.nonzero(wH > 0.5)[0]; sv = sv[keep(P[sv], 0.02) > 0.02]; core = set(sv[keep(P[sv], 0.02) > 0.3].tolist()); kdv = {int(q): float(keep(P[q][None], 0.02)[0]) for q in sv}; sset = set(sv.tolist()); mp = {}
+# scalp layer: hair-coloured skin copy 1.2 mm out where hair grows (stops bald patches between cards); SCALP_CORE (0.3)
+# keeps its polygon edge under the cards (0.3 showed a stepped hairline, 12 Dec)
+sv = np.nonzero(wH > 0.5)[0]; sv = sv[keep(P[sv], 0.02) > 0.02]; core = set(sv[keep(P[sv], 0.02) > float(os.environ.get("SCALP_CORE", "0.45"))].tolist()); kdv = {int(q): float(keep(P[q][None], 0.02)[0]) for q in sv}; sset = set(sv.tolist()); mp = {}
 vn = np.array([v.normal[:] for v in body.data.vertices]); vn = (Mw[:3, :3] @ vn.T).T; vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-9
 for p in polys:
   if all(q in core for q in p):   # only inside the hairline: its edge stays under the cards
