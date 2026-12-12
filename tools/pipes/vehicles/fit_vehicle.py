@@ -26,7 +26,8 @@ PANELS = [o for o in lods if '_mv_' in o.name]
 MVJ = json.load(open(os.path.join(os.path.dirname(SRC), 'movers.json'))) if PANELS and os.path.exists(os.path.join(os.path.dirname(SRC), 'movers.json')) else []
 ACC = mathutils.Matrix.Identity(4)
 if PANELS:
-  _j = [L0] + [o for o in PANELS if o.name.endswith('LOD0')]; _c = []
+  _OPEN = set(x for x in os.environ.get('FIT_OPEN', '').split(',') if x)   # measure with these panels left open (gone from the joined copy): a door left open floods the house (stability fault test)
+  _j = [L0] + [o for o in PANELS if o.name.endswith('LOD0') and o.name.split('_mv_', 1)[1].rsplit('_LOD', 1)[0] not in _OPEN]; _c = []
   for o in _j: c_ = o.copy(); c_.data = o.data.copy(); bpy.context.scene.collection.objects.link(c_); _c.append(c_)
   bpy.ops.object.select_all(action='DESELECT')
   for c_ in _c: c_.select_set(True)
@@ -123,13 +124,13 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
   import bmesh
   bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-  bm.faces.ensure_lookup_table(); seen = set(); pv = 0.0; nclosed = nopen = 0; vopen = 0.0
+  bm.faces.ensure_lookup_table(); seen = set(); pv = 0.0; pcen = mathutils.Vector(); nclosed = nopen = 0; vopen = 0.0
   SHELL = F.get('shell_kg_m2', 0.0); SHELL_MIN = F.get('shell_min_m3', 0.03); shell_kg = 0.0; nshell = 0
   for f0 in bm.faces:
     if f0.index in seen: continue
@@ -142,13 +143,16 @@ if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'm
         for g in e.link_faces:
           if g.index not in seen: st_.append(g)
     closed = all(len(e.link_faces) == 2 for f in comp for e in f.edges)
-    o = comp[0].verts[0].co; v6 = 0.0
-    for f in comp:   # signed volume by fan tetrahedra from a point on the part itself
+    o = comp[0].verts[0].co; v6 = 0.0; c6 = mathutils.Vector()
+    for f in comp:   # signed volume by fan tetrahedra from a point on the part itself (and its centroid, for the centre of mass)
       vs_ = [v.co for v in f.verts]
-      for t in range(1, len(vs_) - 1): v6 += (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o))
+      for t in range(1, len(vs_) - 1):
+        d6 = (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o)); v6 += d6; c6 += d6 * (o + vs_[0] + vs_[t] + vs_[t + 1]) / 4
     if SHELL and (abs(v6) / 6 > SHELL_MIN or (not closed and sum(f.calc_area() for f in comp) > 4.0)):   # skins weigh by area, closed or cut open (a body shell after its door/arch cuts)   # a covered frame (doped-linen wing, tail): mass by skin area, not solid volume
       shell_kg += sum(f.calc_area() for f in comp) * SHELL; nclosed += 1; nshell += 1
-    elif closed: pv += abs(v6) / 6; nclosed += 1
+    elif closed:
+      pv += abs(v6) / 6; nclosed += 1
+      if abs(v6) > 1e-12: pcen += (abs(v6) / 6) * (c6 / v6)
     else:
       nopen += 1; vopen += abs(v6) / 6
       if os.environ.get('FIT_DEBUG'): cs_ = [v.co for f in comp for v in f.verts]; print('OPEN_PART faces %d bbox %s..%s' % (len(comp), [round(min(c[k] for c in cs_), 2) for k in range(3)], [round(max(c[k] for c in cs_), 2) for k in range(3)]))
@@ -164,6 +168,11 @@ for i in range(n[0]):
     for k in range(n[2]):
       if sol[i][j][k]: mom += mathutils.Vector(((i + .5) * step, (j + .5) * step, (k + .5) * step))
 com = mom / max(1, solid)
+if 'pcen' in dir() and pv > 0 and vol == pv: com = pcen / pv   # parts' own volume centroid (thin walls the voxel grid misses still weigh)
+_ex = [x for x in F.get('extra_kg', []) if x.get('at')]   # named heavy items placed in the spec (engines, ballast): they pull the centre of mass
+if _ex:
+  _mb = mass - sum(x['kg'] for x in F.get('extra_kg', []))
+  com = (com * _mb + sum((mathutils.Vector([lo[k] + x['at'][k] * size[k] for k in range(3)]) * x['kg'] for x in _ex), mathutils.Vector())) / (_mb + sum(x['kg'] for x in _ex))
 T = F['tol']; issues = []; notes = []; func = {}
 _ASMF = F['form'] == 'assembly'
 _AJ0 = (os.environ.get('USE_JSON') or '')[:-len('.use.json')] + '.assembly.json'
@@ -197,6 +206,17 @@ if kind == 'boat':
           'payload_kg': F['payload_kg'], 'gunwale_m': round(gun, 3), 'freeboard_m': round(gun - d1, 3) if d1 else None, 'capacity_kg': round(cap, 1),
           'held_l': round(held * step ** 3 * 1000, 1)}
   if d1 is None or gun - d1 < F.get('freeboard_m', 0.08): issues.append('freeboard %s m with %d kg aboard (need %.2f)' % (func['freeboard_m'], F['payload_kg'], F.get('freeboard_m', 0.08)))
+  if F.get('stability'):   # floats upright / rights itself from any heel (vehicles/stability.py), measured on the built envelope
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import stability as _ST, numpy as _np
+    _tris = []
+    for p_ in L0.data.polygons:
+      vs_ = [tuple(L0.data.vertices[i_].co) for i_ in p_.vertices]
+      for t_ in range(1, len(vs_) - 1): _tris.append((vs_[0], vs_[t_], vs_[t_ + 1]))
+    _SC = F['stability']; _pa = _SC.get('payload_at')
+    srep, siss = _ST.check(_tris, tuple(lo), tuple(hi), tuple(com), mass, _SC, payload_kg=F['payload_kg'] if _pa else 0.0,
+                           payload_at=[lo[k] + _pa[k] * size[k] for k in range(3)] if _pa else None,
+                           weights=[(x['name'], [lo[k] + x['at'][k] * size[k] for k in range(3)]) for x in F.get('extra_kg', []) if x.get('at')])
+    func['stability'] = srep; issues += ['stability ' + i_ for i_ in siss]; print('STABILITY', json.dumps(srep)[:600], siss)
 elif F['form'] == 'travois':
   zs = sorted(V, key=lambda v: v.z); tail = [v for v in V if v.z < lo.z + 0.03]
   apex = max(V, key=lambda v: v.z)
@@ -381,6 +401,8 @@ tw = {'kind': 'invention' if F['form'] == 'assembly' else 'vehicle', 'type': F.g
       'feature_detail': feat_rep}
 if _PL > 0: tw['planted_m'] = round(_PL, 2); tw['bedded_m'] = round(_PL + 0.01, 2)   # world_rules: held by the ground, not sunk by mistake
 if asm: tw['assembly'] = {'parts': asm['parts'], 'fasteners': [{k_: f_[k_] for k_ in ('joint', 'kind', 'a', 'b', 'grip_m', 'd_m', 'material', 'mass_kg')} for f_ in asm['fasteners']], 'motion': asm['motion'], 'mass_kg': asm['mass_kg'], 'build': asm['verdict']}
+if func.get('how') == 'floats' and func.get('stability') and not any(i_.startswith('stability') for i_ in issues):   # a boat proved to float upright: held by the water, not by its keel on the ground
+  tw['held_by'] = 'water'; tw['draft_m'] = func.get('draft_empty_m'); tw['held_by_checked'] = 'floats at %s m draft, freeboard %s m loaded, rights itself to %d deg' % (func.get('draft_empty_m'), func.get('freeboard_m'), func['stability']['range_deg'])
 if func.get('how') == 'floats_in_air' and func.get('spare_kg', -1) > 0:   # qa/world_rules.py: a checked physical cause for floating
   tw['held_by'] = 'buoyancy'; tw['held_by_checked'] = 'lift %s kg, spare %s kg at %s m' % (func.get('lift_kg'), func.get('spare_kg'), func.get('altitude_m'))
 extras['tw'] = tw
