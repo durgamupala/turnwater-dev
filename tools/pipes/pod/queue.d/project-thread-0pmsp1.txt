@@ -1,7 +1,7 @@
 # electronics + tools pipeline (thread "Build electronics and tools pipeline"); run by the shared pod via pod/branches.txt
 # 12 Dec 11:55: dev3* = every item with the shared wear layer (common/weathering.py); era I/II first (first release), <= 8 ids per job (JOB_TIMEOUT 1 h)
 dev3a: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3a hunting_spear,digging_stick,bow_drill,hide_scraper,throwing_stick,stone_adze,fish_leister,spear_thrower
-dev3b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b sewing_kit,bone_flute,frame_drum,rawhide_rattle,hunting_bow,flint_sickle,antler_hoe
+dev3b: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3b sewing_kit,bone_flute,frame_drum,rawhide_rattle,hunting_bow,flint_sickle,antler_hoe,ard_plough
 dev3c: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3c claw_hammer,mantel_clock,laptop,bronze_knife,cordless_drill,flashlight,pliers
 dev3d: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3d iron_hatchet,pinwheel_reckoner,game_console,wood_chisel,first_aid_kit,pocket_watch,tape_measure
 dev3e: bash $SRC/tools/pipes/devices/run.sh /workspace/results/dev3e smith_tongs,valve_radio,desk_telephone,spanner,hand_plane,pocket_compass

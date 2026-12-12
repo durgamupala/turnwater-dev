@@ -27,6 +27,8 @@
 #   thread  - needle eye goes through and is wider than the thread; unstop - stopper slides out clear
 #   hollow  - adze: edge across the swing (|edge . swing normal| >= 0.9), 0.2-0.7 m from the hands
 #   shake   - every loose stone shut inside the chamber, none touching, fill under a third
+#   plough  - ard stood in its working pose: share 4-15 cm deep and lowest, yoke pin 0.6-1.3 m up >= 1.5 m ahead,
+#             draft line 15-40 deg, hand 0.7-1.05 m up >= 0.6 m behind
 #   python use_check.py -- ITEM_bl.glb OUT.json
 import os, sys, json, math
 HERE = os.path.dirname(os.path.abspath(__file__)); HH = os.path.join(HERE, '..', 'household', 'use_check.py')
@@ -106,6 +108,7 @@ def explain(kind, r, u):
   elif kind == 'open':
     if r.get('collisions_deg'): w.append('%s hits the body while opening, at %s deg' % (u.get('target'), r['collisions_deg'][:3]))
     if abs(r.get('open_deg', 0)) < r.get('min_deg', 30): w.append('%s opens only %s deg (needs %s)' % (u.get('target'), abs(r.get('open_deg', 0)), r.get('min_deg')))
+  elif kind == 'plough': w.append('working pose: share %s cm deep (4-15, lowest), hitch %s m up (0.6-1.3) %s m ahead (>= 1.5), draft %s deg (15-40), hand %s m up (0.7-1.05) %s m behind (>= 0.6), rigid %s' % (r.get('share_depth_cm'), r.get('hitch_h_m'), r.get('hitch_ahead_m'), r.get('draft_deg'), r.get('hand_h_m'), r.get('hand_behind_m'), r.get('rigid')))
   elif kind == 'pull_pin': w.append('safety pin missing, fixed, or not at the surface')
   elif kind in ('read', 'set', 'volume', 'tune', 'band', 'turn', 'squeeze', 'dial', 'zoom'):
     if r.get('collisions_deg'): w.append('pivot %s jams: it hits the body at %s deg' % (u.get('target'), r['collisions_deg'][:3]))
@@ -447,6 +450,21 @@ for u in meta.get('uses', []):
       hp = TB.ray_cast(q + a * 0.05, -a, 0.1); hm = TB.ray_cast(q - a * 0.05, a, 0.1); w.append((hp[0] - hm[0]).length if hp[0] is not None and hm[0] is not None else 0.0)
     th_ = TB.find_nearest(t); r = {'tip_surface_mm': round((th_[0] - t).length * 1000, 2) if th_[0] is not None else 9.0, 'width_5mm_back_mm': [round(x * 1000, 1) for x in w]}
     r['pass'] = bool(r['tip_surface_mm'] <= 3 and max(w) <= u.get('max_mm', 8) / 1000 and min(w) > 0)
+  elif kind == 'plough' and u.get('work'):
+    # stand it in its working pose (recipe's rigid rest->work matrix): the share point bites 4-15 cm deep and is the
+    # lowest point, the beam front (yoke pin) sits at a yoke's height well ahead, the draft line tip->hitch climbs
+    # 15-40 deg (steeper lifts the share out, flatter digs it in), the ploughman's hand is 0.7-1.05 m up behind
+    W = Matrix([Vector(r) for r in u['work']]); M3 = W.to_3x3()
+    rigid = abs(M3.determinant() - 1) < 1e-3 and all(abs(M3.col[i].length - 1) < 1e-3 for i in range(3))
+    zs = [(W @ Vector(v)).z for v in AV]; t_ = W @ Vector(u['tip']); h_ = W @ Vector(u['hitch']); g_ = W @ Vector(u['handle'])
+    fw = Vector((h_.x - t_.x, h_.y - t_.y)); run = fw.length; draft = math.degrees(math.atan2(h_.z - t_.z, max(run, 1e-6)))
+    back = (Vector((g_.x - t_.x, g_.y - t_.y))).dot(fw.normalized()) if run > 0 else 0
+    near = lambda q: (AB.find_nearest(Vector(q))[0] - Vector(q)).length if AB.find_nearest(Vector(q))[0] is not None else 9
+    r = {'rigid': rigid, 'share_depth_cm': round(-t_.z * 100, 1), 'lowest_below_tip_mm': round((t_.z - min(zs)) * 1000, 1), 'hitch_h_m': round(h_.z, 2),
+         'hitch_ahead_m': round(run, 2), 'draft_deg': round(draft, 1), 'hand_h_m': round(g_.z, 2), 'hand_behind_m': round(-back, 2),
+         'on_part_mm': [round(near(u['tip']) * 1000, 1), round(near(u['hitch']) * 1000, 1), round(near(u['handle']) * 1000, 1)]}
+    r['pass'] = bool(rigid and 4 <= r['share_depth_cm'] <= 15 and r['lowest_below_tip_mm'] <= 10 and 0.6 <= h_.z <= 1.3 and run >= 1.5
+                     and 15 <= draft <= 40 and 0.7 <= g_.z <= 1.05 and -back >= 0.6 and max(r['on_part_mm'][:2]) <= 5 and r['on_part_mm'][2] <= 40)
   elif kind == 'throw':
     com = Vector(rep['checks'].get('stable', {}).get('com', [0, 0, 0])); tp, bt = Vector(u['tip']), Vector(u['butt']); f = (com - tp).dot((bt - tp).normalized()) / (bt - tp).length
     lo_, hi_ = u.get('balance', [0.35, 0.6]); r = {'balance_from_tip': round(f, 2), 'pass': bool(lo_ <= f <= hi_)}

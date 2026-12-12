@@ -196,6 +196,10 @@ if os.environ.get('ELEV'): camh = c.z + dist * math.sin(math.radians(float(os.en
 flat = math.sqrt(max(0.05, dist * dist - (camh - c.z) ** 2))
 cam.location = Vector((math.sin(az) * flat, -math.cos(az) * flat, camh))
 cam.location.y = max(cam.location.y, -RW + 0.3); cam.location.x = min(max(cam.location.x, left + 0.3), 2.4)
+cam.location.z = min(cam.location.z, H_room - 0.12)   # never above the ceiling (ELEV on a 3 m ard put the hut camera at 4.2 m: frame = roof, spear frame black)
+_d = (c - cam.location).length; _fill = float(os.environ.get('FILL', '0.42' if PLACE == 'table' else '0.72' if PLACE == 'wall' else '0.55'))
+_lens_fit = 36 * min(_fill, 0.7) * _d / max(size, 1e-3)   # the room walls held the camera closer than the framing wanted: widen the lens instead
+if _lens_fit < cam.data.lens and 'LENS' not in os.environ: cam.data.lens = max(18.0, _lens_fit); print('ROOM_SHOT lens widened to %.0f mm (camera held %.2f m from the subject by the room)' % (cam.data.lens, _d))
 cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler()
 cam.data.clip_start = min(0.1, 0.02 * (c - cam.location).length); cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (c - cam.location).length; cam.data.dof.aperture_fstop = float(os.environ.get('FSTOP', '5.6'))
 

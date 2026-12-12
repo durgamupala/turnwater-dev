@@ -1743,6 +1743,13 @@
     "hold",
     "turn"
    ]
+  },
+  "plough": {
+   "uses": [
+    "hold",
+    "dig",
+    "plough"
+   ]
   }
  },
  "brands": [

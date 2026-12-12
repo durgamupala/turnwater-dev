@@ -787,6 +787,36 @@
    "weather": "wood grey=0 use=0.5"
   },
   {
+   "id": "ard_plough",
+   "recipe": "ard_plough",
+   "name": "oak crook ard (scratch plough)",
+   "era": "II",
+   "photo_query": "ard plough | scratch plough wooden | ancient wooden plough",
+   "not": [
+    "a steel plough",
+    "a tractor plough"
+   ],
+   "not_title": [
+    "logo",
+    "drawing"
+   ],
+   "control": "wooden_ladder",
+   "density": 750,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.85",
+    "MIN_DIST": "0.6",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "dig",
+    "plough"
+   ],
+   "weather": "wood grey=0 use=0.5"
+  },
+  {
    "id": "desk_telephone",
    "recipe": "desk_telephone",
    "name": "rotary desk telephone",
