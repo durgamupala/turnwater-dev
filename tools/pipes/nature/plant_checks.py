@@ -171,8 +171,10 @@ def sway(V, H, S, kind, part, name='LOD0'):
     if torn: iss.append('wind tears %s apart: %d seams where joined verts sway differently' % (name, torn))
   pp = np.asarray(part, np.int64)
   if len(pp) == len(V) and len(np.unique(pp)) > 8:
-    per = np.array([S[pp == k, 2].mean() for k in np.unique(pp)[:400]])
-    if per.std() < 0.1: iss.append('wind phase the same on every leaf cluster of %s (whole crown sways in step)' % name)
+    per = np.array([S[pp == k, 2].mean() for k in np.unique(pp)])
+    per = per[np.abs(per - 0.5) > 1e-6]   # wood parts share the fixed phase 0.5 on purpose; judge the leaf clusters only
+                                          # (a scanned pine's LOD1 has 372 bark parts and 30 cards: wood swamped the test)
+    if len(per) > 8 and per.std() < 0.1: iss.append('wind phase the same on every leaf cluster of %s (whole crown sways in step)' % name)
   return iss
 
 # ---------------------------------------------------------------- growth stages
