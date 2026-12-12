@@ -32,9 +32,12 @@ def joint(jid, kind, a, b, at, axis=None, **fast):
 
 
 def fire_relay():
+  """A hill-top fire signal as people without metal build one: a crib of pine logs laid straight on the earth, crossing
+  layers lashed at a corner, a deck of logs across the top daubed with a hand-thick layer of clay as the hearth, and a
+  bed of charcoal on that. (Job 48, 12 Dec: no longer on a cut 2-tonne granite slab or a 1.5 m fired dish, which
+  nobody without metal tools or a kiln could make.)"""
   P, J = [], []
-  P.append(part('footing', 'granite', 'box', (0, 0, 0.15), x=1.6, y=1.6, z=0.3))
-  r = 0.08; z = 0.3 + r; layers = 8
+  r = 0.08; z = r; layers = 8
   for k in range(layers):
     along_x = k % 2 == 0
     for s in (-1, 1):
@@ -42,13 +45,18 @@ def fire_relay():
       at = (0, s * 0.6, z) if along_x else (s * 0.6, 0, z)
       P.append(part(pid, 'pine', 'cylinder', at, rot=[0, 90, 0] if along_x else [90, 0, 0], r=r, h=1.5))
     if k:   # lash one crossing of each layer to the layer below with bast cord
-      J.append(joint('lash%d' % k, 'lash', 'log%da' % k, 'log%da' % (k - 1), (-0.6, -0.6, z - r), fastener_wraps=None, material='cord', d_m=0.008, wraps=8))
+      J.append(joint('lash%d' % k, 'lash', 'log%da' % k, 'log%da' % (k - 1), (-0.6, -0.6, z - r), material='cord', d_m=0.008, wraps=8))
     z += 2 * r
-  top = z - r
-  P.append(part('fire_dish', 'fired_clay', 'cylinder', (0, 0, top + 0.04), r=0.75, h=0.08))
-  P.append(part('charcoal_bed', 'charcoal', 'cylinder', (0, 0, top + 0.08 + 0.05), r=0.55, h=0.1))
-  for j in J: j['fastener'].pop('fastener_wraps', None)
-  reach = (math.sqrt(2 * 6.34e6 * (top + 0.18)) + math.sqrt(2 * 6.34e6 * 1.6)) / 1000
+  # the deck: nine logs side by side across the top layer (which runs along y), the outer two lashed down
+  ys = [round(-0.64 + 2 * r * i, 3) for i in range(9)]
+  for i, yy in enumerate(ys):
+    P.append(part('deck%d' % i, 'pine', 'cylinder', (0, yy, z), rot=[0, 90, 0], r=r, h=1.5))
+  for i in (0, len(ys) - 1):
+    J.append(joint('lash_deck%d' % i, 'lash', 'deck%d' % i, 'log%db' % (layers - 1), (0.6, ys[i], z - r), material='cord', d_m=0.008, wraps=8))
+  top = z + r
+  P.append(part('hearth', 'clay', 'box', (0, 0, top + 0.02), x=1.4, y=1.4, z=0.04))          # daub pressed onto the deck
+  P.append(part('charcoal_bed', 'charcoal', 'cylinder', (0, 0, top + 0.04 + 0.05), r=0.5, h=0.1))
+  reach = (math.sqrt(2 * 6.34e6 * (top + 0.14)) + math.sqrt(2 * 6.34e6 * 1.6)) / 1000
   return dict(id='era1_fire_relay', era='I', name='(engine names it)', mount='ground', parts=P, joints=J,
               nets=[dict(id='beacon', kind='sight', path=['charcoal_bed'], observer_h_m=1.6)],
               uses=[{'use': 'light', 'at': [0, -0.9, 1.0]}, {'use': 'climb', 'at': [0, -0.9, 0.3]}],
@@ -77,11 +85,13 @@ def count_wheels():
 
 
 def relay(P, J, MV, tag, cx, cy):
-  """One electromagnet relay on the shared board: iron core pressed in, a 10-layer copper winding glued on, an iron
+  """One electromagnet relay on the shared board: iron core pressed in, a 10-layer thread-covered copper winding glued on, an iron
   armature hinged on a bolted oak post 1 mm above the core."""
   P.append(part('core' + tag, 'iron', 'cylinder', (cx, cy, 0.04), r=0.01, h=0.06))            # z 0.01..0.07
   J.append(joint('press_core' + tag, 'press', 'core' + tag, 'board', (cx, cy, 0.015)))
-  P.append(part('coil' + tag, 'copper', 'coil', (cx, cy, 0.045), r_coil=0.0105, r_wire=0.0002, pitch=0.0004, turns=110, layers=10))
+  # bast-thread-covered magnet wire (0.4 mm copper, 0.05 mm thread): bare wire wound turn on turn would short itself
+  P.append(part('coil' + tag, 'copper', 'coil', (cx, cy, 0.045), r_coil=0.0105, r_wire=0.0002, pitch=0.0005, turns=88, layers=10))
+  P[-1]['covered'] = {'material': 'bast_fibre', 't_m': 0.00005}
   J.append(joint('glue_coil' + tag, 'glue', 'coil' + tag, 'core' + tag, (cx + 0.0101, cy, 0.045), material='resin'))
   P.append(part('post' + tag, 'oak', 'box', (cx + 0.05, cy, 0.0675), x=0.012, y=0.02, z=0.095))  # 0.02..0.115
   J.append(joint('bolt_post' + tag, 'bolt', 'post' + tag, 'board', (cx + 0.05, cy, 0.02), axis=[0, 0, 1], material='iron', d_m=0.005, l_m=0.12))
@@ -144,7 +154,7 @@ def wire_relay():
                          cells=[{'anode': 'plate_iron', 'cathode': 'plate_copper', 'electrolyte': 'brine'}],
                          drives={'coil': 'coil', 'core': 'core', 'armature': 'arm'})],
               uses=[{'use': 'switch', 'part': 'arm'}, {'use': 'connect'}],
-              claims={'drive.emf_V': 0.78, 'drive.current_A': 0.060})
+              claims={'drive.emf_V': 0.78, 'drive.current_A': 0.071})
 
 
 def relay_adder():
@@ -181,9 +191,16 @@ def light_relay():
     t = 2 * (R - math.sqrt(R * R - r * r)) + 0.001
     P.append(part('lens_' + tag, 'glass', 'lens', (x, 0, zc), rot=[0, 90, 0], r=r, t=round(t, 5), R1=round(R, 5), R2=round(R, 5)))
     J.append(joint('seat_' + tag, 'glue', 'lens_' + tag, 'ring_' + tag, (x, 0, zc + r), material='resin'))
-  stand('lamp', -0.15, zc - 0.03 - 0.012)
-  P.append(part('lamp', 'beeswax', 'sphere', (-0.15, 0, zc), r=0.012))
-  J.append(joint('lamp_seat', 'glue', 'lamp', 'stand_lamp', (-0.15, 0, zc - 0.012), material='resin'))
+  # the lamp is a beeswax candle in a bronze drip dish, its bast wick set so the flame's bright zone (8 mm over the wick
+  # tip) is on the lenses' axis: a lump of wax with no wick gives no steady flame
+  wt = zc - 0.0088; ct = wt - 0.006; ch = 0.032; db = ct - ch - 0.002
+  stand('lamp', -0.15, db - 0.03)
+  P.append(part('drip_dish', 'bronze', 'cylinder', (-0.15, 0, db + 0.001), r=0.018, h=0.002))
+  J.append(joint('solder_dish', 'solder', 'drip_dish', 'stand_lamp', (-0.15, 0, db), material='tin'))
+  P.append(part('lamp', 'beeswax', 'cylinder', (-0.15, 0, ct - ch / 2), r=0.009, h=ch))
+  J.append(joint('lamp_seat', 'glue', 'lamp', 'drip_dish', (-0.15, 0, db + 0.002), material='resin'))
+  P.append(part('wick', 'bast_fibre', 'rod_path', (0, 0, 0), r=0.0008, points=[[-0.15, 0, ct - 0.012], [-0.15, 0, wt - 0.0008]]))
+  J.append(joint('wick_cast', 'press', 'wick', 'lamp', (-0.15, 0, ct)))   # the wax is poured round the wick
   stand('screen', 0.50, zc - 0.03 - 0.04)
   P.append(part('screen', 'bronze', 'box', (0.50, 0, zc), x=0.003, y=0.08, z=0.08))
   J.append(joint('screen_solder', 'solder', 'screen', 'stand_screen', (0.50, 0, zc - 0.04), material='tin'))
@@ -313,7 +330,7 @@ def line_station():
 
 def spark_station():
   """A spark radio station: a 1.5 m copper dipole on an oak crossarm atop a pine mast, its two arms ending in copper
-  balls 3 mm apart; an induction coil (iron core, 390-turn primary, 24000-turn secondary) fed by six iron|brine|copper
+  balls 3 mm apart; an induction coil (iron core, 324-turn primary, 18400-turn secondary, all thread-covered wire) fed by six iron|brine|copper
   cells through a hammer interrupter, its secondary wired to the balls; across the same feed a 4-turn coil and a plate
   condenser tuned to the dipole, with a pyrite crystal, copper whisker and an iron-diaphragm earphone in series."""
   import sys; sys.path.insert(0, os.path.dirname(HERE)); import materials as M
@@ -344,10 +361,14 @@ def spark_station():
   cx = 0.45
   P.append(part('ic_core', 'iron', 'cylinder', (cx, 0, 0.09), r=0.01, h=0.16))                  # z 0.01..0.17, set 10 mm into the board
   J.append(joint('press_ic_core', 'press', 'ic_core', 'board', (cx, 0, 0.015)))
-  P.append(part('primary', 'copper', 'coil', (cx, 0, 0.095), r_coil=0.0105, r_wire=0.0005, pitch=0.001, turns=130, layers=3))
+  # every winding is thread-covered wire (bare turns touching would short): primary 1 mm copper, 0.1 mm thread
+  P.append(part('primary', 'copper', 'coil', (cx, 0, 0.095), r_coil=0.0105, r_wire=0.0005, pitch=0.0012, turns=108, layers=3))
+  P[-1]['covered'] = {'material': 'bast_fibre', 't_m': 0.0001}
   J.append(joint('glue_primary', 'glue', 'primary', 'ic_core', (cx + 0.01, 0, 0.095), material='resin'))
-  P.append(part('secondary', 'copper', 'coil', (cx, 0, 0.095), r_coil=0.0131, r_wire=0.0001, pitch=0.0002, turns=600, layers=40))
-  J.append(joint('glue_secondary', 'glue', 'secondary', 'primary', (cx + 0.013, 0, 0.095), material='resin'))
+  # secondary 0.2 mm copper, 0.03 mm thread, wound over the primary's covered outside (14.1 mm)
+  P.append(part('secondary', 'copper', 'coil', (cx, 0, 0.095), r_coil=0.0143, r_wire=0.0001, pitch=0.00026, turns=460, layers=40))
+  P[-1]['covered'] = {'material': 'bast_fibre', 't_m': 0.00003}
+  J.append(joint('glue_secondary', 'glue', 'secondary', 'primary', (cx + 0.0141, 0, 0.095), material='resin'))
   P.append(part('post_i', 'oak', 'box', (cx + 0.07, 0, 0.105), x=0.015, y=0.02, z=0.17))       # x .5125..5275, z .02..19
   J.append(joint('bolt_post_i', 'bolt', 'post_i', 'board', (cx + 0.07, 0, 0.02), axis=[0, 0, 1], material='iron', d_m=0.004, l_m=0.2))
   P.append(part('spring', 'iron', 'box', (cx + 0.031, 0, 0.1725), x=0.078, y=0.012, z=0.001))   # z .172..173, 2 mm over the core; its end in a slot in the post
@@ -442,7 +463,8 @@ def spark_station():
   J.append(joint('glue_phone_case', 'glue', 'phone_case', 'phone_floor', (px, py + 0.028, 0.024), material='resin'))
   P.append(part('phone_core', 'lodestone', 'cylinder', (px, py, 0.03375), r=0.006, h=0.0195))  # .024..0435
   J.append(joint('glue_phone_core', 'glue', 'phone_core', 'phone_floor', (px, py, 0.024), material='resin'))
-  P.append(part('phone_coil', 'copper', 'coil', (px, py, 0.0315), r_coil=0.0065, r_wire=0.0001, pitch=0.0002, turns=60, layers=20))
+  P.append(part('phone_coil', 'copper', 'coil', (px, py, 0.0315), r_coil=0.0065, r_wire=0.0001, pitch=0.00026, turns=46, layers=20))
+  P[-1]['covered'] = {'material': 'bast_fibre', 't_m': 0.00003}
   J.append(joint('glue_phone_coil', 'glue', 'phone_coil', 'phone_core', (px + 0.0062, py, 0.0315), material='resin'))
   P.append(part('diaphragm', 'iron', 'cylinder', (px, py, 0.04415), r=0.028, h=0.0003))        # rests on the rim, 0.5 mm over the core
   J.append(joint('glue_diaphragm', 'glue', 'diaphragm', 'phone_case', (px, py + 0.027, 0.044), material='resin'))
@@ -460,7 +482,7 @@ def spark_station():
                secondary='secondary', core='ic_core', hammer_spring='spring', hammer=['hammer'],
                tank={'coil': 'tank_coil', 'plates': ['plate_a', 'plate_b']},
                detector={'crystal': 'crystal', 'whisker': 'whisker', 'wires': [['cup', 'plate_a']]},
-               phone={'coil': 'phone_coil', 'diaphragm': 'diaphragm', 'wires': [['phone_coil', 'whisker_post'], ['phone_coil', 'tank_coil']]})
+               phone={'coil': 'phone_coil', 'magnet': 'phone_core', 'diaphragm': 'diaphragm', 'wires': [['phone_coil', 'whisker_post'], ['phone_coil', 'tank_coil']]})
   return dict(id='era7_spark_station', era='VII', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV,
               nets=[dict(id='feed', kind='electric', path=path, cells=cells), radio],
               uses=[{'use': 'switch', 'part': 'spring'}, {'use': 'listen', 'part': 'diaphragm'}, {'use': 'tune', 'part': 'whisker'}],

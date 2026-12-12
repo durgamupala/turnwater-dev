@@ -15,6 +15,8 @@ from engines import circuits as EC   # the engines' circuits engine (agole PR 25
 
 TOL = 0.0015         # m: parts closer than this touch
 CLAIM_TOL = 0.10     # claims must agree with the computed value within 10%
+MAGNETS = ('lodestone', 'magnetite', 'iron', 'steel')   # stuff that holds a standing magnetism (iron and steel once stroked)
+FLAME_UP = 0.008     # m: a small flame's bright zone sits this far over its wick's tip (candle flame ~25 mm tall)
 FASTENED = ('pin', 'bolt', 'rivet', 'peg', 'lash', 'hinge')
 BONDED = ('glue', 'solder', 'weld', 'press', 'thread', 'wedge', 'mortar', 'fused', 'rests_in')
 SURFACE_JOINTS = {'lash', 'glue', 'solder', 'weld', 'rests_in'}   # nothing cut: parts only meet
@@ -96,7 +98,8 @@ class Gate:
       m = self.mat[pid]; kg = (m['density'] or 0) * P.volume(); per[pid] = kg; tot += kg; mom += kg * P.centroid
       cov = P.spec.get('covered')
       if cov:   # the thread wound over a wire: a thin tube of it along the wire's length
-        cm = M.get(cov['material']); L, _ = S.length_and_area(P.kind, P.d); r = P.d['r']; t = cov.get('t_m', 0.0003)
+        cm = M.get(cov['material']); L, _ = S.length_and_area(P.kind, P.d); r = P.d['r'] if P.kind == 'rod_path' else P.d['r_wire']
+        t = cov.get('t_m', 0.0003)
         if not cm['known']: self.add('stuff', False, '%s: covering %s is not in the engines' % (pid, cov['material']))
         ck = (cm['density'] or 0) * math.pi * ((r + t) ** 2 - r ** 2) * L; per[pid] += ck; tot += ck; mom += ck * P.centroid
     for j in self.D.get('joints', []):
@@ -365,6 +368,39 @@ class Gate:
     return self.add('stands', margin > 0.02 * size, 'centre of mass %.0f mm inside its footprint (%.0f mm across)' % (margin * 1000, size * 1000))
 
   # ---------------------------------------------------------------- 4. working physics: nets
+  def windings(self):
+    """A coil that carries current (a magnet, an induction coil, a tuned coil, an earphone) only works if each turn is
+    kept off the next: bare wire wound turn against turn, or layer on layer, is one short lump of copper. Its wire must
+    be covered (thread, varnish) with stuff that does not conduct, and the covered wire must fit its pitch.
+    Hanks of spare wire (no cell, no magnet) are not windings. Job 48 audit (12 Dec): every relay, sounder, induction
+    and earphone coil in the hand designs was bare copper at pitch = wire width with 3-40 layers, and all passed."""
+    W = set()
+    for n in self.D.get('nets', []):
+      if n['kind'] == 'electric' and n.get('cells'): W |= {p for p in n.get('path', []) if p in self.parts and self.parts[p].kind == 'coil'}
+      if n.get('drives'): W.add(n['drives'].get('coil'))
+      if n['kind'] == 'radio':
+        W |= {n.get('primary'), n.get('secondary'), (n.get('tank') or {}).get('coil'), (n.get('phone') or {}).get('coil')}
+    W |= {e.get('coil') for e in ((self.D.get('logic') or {}).get('elements') or [])}
+    ok = True
+    for pid in sorted(w for w in W if w in self.parts and self.parts[w].kind == 'coil'):
+      d = self.parts[pid].d; rw = d['r_wire']; L = d.get('layers', 1); cov = self.parts[pid].spec.get('covered')
+      if not self.mat[pid]['conducts']: continue
+      if not cov:
+        g = d['pitch'] - 2 * rw
+        if L > 1 or g < 0.5 * rw:
+          ok &= self.add('winding', False, '%s: bare %s wire wound %s: every turn touches the next and the current takes the short way '
+                         '(cover the wire with thread or varnish)' % (pid, self.mat[pid]['name'], '%d layers deep' % L if L > 1 else 'with %.2f mm between turns' % (g * 1000)))
+        continue
+      cm = M.get(cov['material']); t = cov.get('t_m', 0.0003)
+      if cm['conducts']:
+        ok &= self.add('winding', False, '%s: covered with %s, which conducts' % (pid, cm['name'])); continue
+      if d['pitch'] < 2 * (rw + t) * 0.98:
+        ok &= self.add('winding', False, '%s: %.2f mm covered wire wound at %.2f mm pitch: the turns would have to sit inside each other'
+                       % (pid, 2 * (rw + t) * 1000, d['pitch'] * 1000)); continue
+      ok &= self.add('winding', True, '%s: %d turns of %.2f mm %s, %s-covered %.2f mm, %.2f mm pitch'
+                     % (pid, S.coil_turns(d), 2 * rw * 1000, self.mat[pid]['name'], cm['name'], t * 1000, d['pitch'] * 1000))
+    return ok
+
   def _linked(self, a, b, conducting=False):
     if (a, b) in self.touch and not (conducting and (self.parts[a].spec.get('covered') or self.parts[b].spec.get('covered'))): return True
     for j in self.D.get('joints', []):
@@ -467,6 +503,16 @@ class Gate:
     pos = None   # object distance chain along the path (thin lenses, Gaussian form)
     src = self.parts.get(path[0]); obj_inf = net.get('source_at_infinity', False)
     prev = src.at if src is not None else None; img = None
+    if src is not None and src.kind != 'lens' and not obj_inf and self.mat[path[0]]['fuel_MJ'] and self.mat[path[0]]['kind'] in ('animal', 'plant', 'fuel'):
+      # a flame lamp: wax, fat or oil burns steadily only up a wick of fibre set in it, and the light comes from the flame
+      # over the wick's tip (its bright zone ~8 mm up for a candle-sized flame), not from the middle of the lump
+      # (job 48 audit, 12 Dec: the light relay's lamp was a bare ball of beeswax and passed)
+      wicks = [w for w in self.parts if w != path[0] and self.mat[w]['kind'] == 'fibre' and self.parts[w].kind == 'rod_path'
+               and self._linked(w, path[0])]
+      if not wicks:
+        return self.add('optics', False, '%s: %s is a lump of %s with no wick: it gives no steady flame' % (nid, path[0], self.mat[path[0]]['name']))
+      Wk = self.parts[wicks[0]]; prev = np.array([(Wk.lo[0] + Wk.hi[0]) / 2, (Wk.lo[1] + Wk.hi[1]) / 2, Wk.hi[2] + FLAME_UP])
+      self.add('optics', True, '%s: flame on the %s wick %s, light from %s m' % (nid, self.mat[wicks[0]]['name'], wicks[0], np.round(prev, 4).tolist()))
     for p in lenses:
       P = self.parts[p]; m = self.mat[p]; d = P.d
       if not m['n']: ok &= self.add('optics', False, '%s: %s (%s) is not clear stuff with a known refractive index' % (nid, p, m['name'])); continue
@@ -669,6 +715,10 @@ class Gate:
     if not any(mv.get('part') == net['hammer_spring'] for mv in self.D.get('moves', [])):
       ok &= self.add('radio', False, '%s: the hammer spring cannot move (no break, no spark)' % nid)
     fire = V2 >= Vb
+    sd = self.parts[net['secondary']].d; nl = sd.get('layers', 1); cv = self.parts[net['secondary']].spec.get('covered')
+    if nl > 1 and cv:   # wound back and forth: a layer's far end meets the next layer's start (reported for the designer)
+      self.add('winding', True, '%s: secondary layers meet at up to %.0f V across %.2f mm of %s (%.1f kV/mm)'
+               % (nid, 2 * V2 / nl, 2 * cv.get('t_m', 0.0003) * 1000, cv['material'], 2 * V2 / nl / (2 * cv.get('t_m', 0.0003) * 1000) / 1000))
     ok &= self.add('radio', fire, '%s: %.3f A in a %d-turn primary (mu_eff %.0f, %.2f mH) stores %.2f mJ; the %.1f pF dipole charges to %.1f kV, the %.1f mm gap needs %.1f kV'
                    % (nid, I, N1, mu_eff, L1 * 1e3, W * 1e3, Cd * 1e12, V2 / 1e3, g * 1e3, Vb / 1e3))
     # 4. the hammer's rate
@@ -682,9 +732,11 @@ class Gate:
     eta = 73.1 / (73.1 + 10.0 + Rw); E = 0.5 * Cd * Vb * Vb; Prad = E * eta * rate if fire else 0.0
     # 6. the tuned receiver
     T = self.parts[net['tank']['coil']].d; Lt = mu0 * T['turns'] ** 2 * math.pi * T['r_coil'] ** 2 / (T['pitch'] * T['turns'] + 0.9 * T['r_coil'])
-    pa, pb = (self.parts[x] for x in net['tank']['plates']); sa = np.sort(pa.hi - pa.lo)
-    gp = float(np.max(np.maximum(pa.lo - pb.hi, pb.lo - pa.hi)))   # face to face (flat plates side by side)
-    Ct = eps0 * sa[1] * sa[2] / max(gp, 1e-5); frx = EC.resonance_Hz(Lt, Ct)
+    pa, pb = (self.parts[x] for x in net['tank']['plates'])
+    sep = np.maximum(pa.lo - pb.hi, pb.lo - pa.hi); k = int(np.argmax(sep)); gp = float(sep[k])   # face to face (flat plates side by side)
+    ov = np.minimum(pa.hi, pb.hi) - np.maximum(pa.lo, pb.lo); Ao = float(np.prod([max(0.0, ov[i]) for i in range(3) if i != k]))
+    # only the faces that overlap make the condenser (job 47 planted fault: a plate slid 20 mm off kept its full area)
+    Ct = eps0 * Ao / max(gp, 1e-5); frx = EC.resonance_Hz(Lt, Ct)
     tuned = abs(frx - f) <= 0.05 * f
     ok &= self.add('radio', tuned, '%s: receiver %.2f uH with %.1f pF (%.2f mm plates) tunes to %.1f MHz; the dipole rings at %.1f MHz' % (nid, Lt * 1e6, Ct * 1e12, gp * 1e3, frx / 1e6, f / 1e6))
     tk = net['tank']['coil']
@@ -697,6 +749,12 @@ class Gate:
     if not any(mv.get('part') == wh for mv in self.D.get('moves', [])): ok &= self.add('radio', False, '%s: the whisker cannot be moved to find a live spot' % nid)
     ph = net['phone']['coil']
     if self.mat[net['phone']['diaphragm']]['name'] not in ('iron', 'steel'): ok &= self.add('radio', False, '%s: earphone diaphragm is not iron' % nid)
+    # the diaphragm is held by a standing magnet and the coil's current only adds to or takes from that pull: without one
+    # it moves at twice the frequency and barely (job 47 planted fault: a granite core passed)
+    mg = net['phone'].get('magnet')
+    if mg not in self.parts: ok &= self.add('radio', False, '%s: the earphone names no magnet (phone.magnet)' % nid)
+    elif self.mat[mg]['name'] not in MAGNETS: ok &= self.add('radio', False, '%s: earphone magnet %s is %s, which holds no magnetism' % (nid, mg, self.mat[mg]['name']))
+    elif not self._linked(mg, ph): ok &= self.add('radio', False, '%s: earphone magnet %s is not in its coil %s' % (nid, mg, ph))
     for s_, d_ in net['detector'].get('wires', []) + net['phone'].get('wires', []):
       if not self._wired(s_, d_): ok &= self.add('wiring', False, '%s: %s not wired to %s' % (nid, s_, d_))
     # 7. reach
@@ -857,7 +915,7 @@ class Gate:
   def run(self):
     self.load_parts()
     if not self.parts: return self.result()
-    self.grown(); self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.cords()
+    self.grown(); self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.cords(); self.windings()
     for net in self.D.get('nets', []):
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
             'span': self.span, 'flash': self.flash, 'radio': self.radio}.get(net['kind'])
