@@ -44,7 +44,7 @@ it.append({'id': 'icymoon_full', 'query': 'Europa Galileo spacecraft | Enceladus
 it.append({'id': 'darkmoon_full', 'query': 'Ganymede Juno | Ganymede Galileo spacecraft | Callisto Galileo', 'n': 30,
            'renders': ex([rr('warm_giant_dark_moon_full'), rr('warm_giant_dark_moon_half')])})
 it.append({'id': 'asteroid', 'query': 'asteroid spacecraft image Eros | Bennu OSIRIS-REx | Ryugu Hayabusa2 | Itokawa', 'n': 30,
-           'renders': ex([rr('asteroid_rubble_gibbous'), rr('asteroid_rubble_half')])   # flybys are never at zero phase})
+           'renders': ex([rr('asteroid_rubble_gibbous'), rr('asteroid_rubble_half')])})   # flybys are never at zero phase
 it.append({'id': 'redplanet_full', 'query': 'Mars Hubble Space Telescope | Mars globe Viking orbiter mosaic | Mars Rosetta OSIRIS | Mars Emirates Hope probe', 'n': 30,
            'renders': ex([rr('ember_sister_full'), rr('ember_sister_gibbous')]), 'not': ['an artist impression', 'a map or diagram']})
 it.append({'id': 'firemoon_full', 'query': 'Io Galileo spacecraft | Io Juno JunoCam | Io New Horizons', 'n': 30,

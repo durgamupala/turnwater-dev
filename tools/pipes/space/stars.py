@@ -200,7 +200,8 @@ if __name__ == '__main__':
     g = np.array([math.cos(math.radians(b0)) * math.cos(math.radians(l0)), math.cos(math.radians(b0)) * math.sin(math.radians(l0)), math.sin(math.radians(b0))])
     dv = R @ g; upg = R @ np.array([0, 0, 1.0]); upv = upg - dv * (upg @ dv)
     img = photo(dv, upv / np.linalg.norm(upv), fov, Wp, Hp, gal, st, seed=len(name))
-    Image.fromarray(((tone(img) if name == 'core' else tone_photo(img)) * 255 + 0.5).astype(np.uint8))   # core already passed with the camera curve (space2); the stretch puffs its bulge.save(os.path.join(OUT, 'stars_%s.png' % name))
+    # core already passed with the camera curve (space2); the stretch puffs its bulge
+    Image.fromarray(((tone(img) if name == 'core' else tone_photo(img)) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'stars_%s.png' % name))
     print('STARS view', name, flush=True)
   if W > 0:
     eq = equirect(W, gal, st); write_hdr(os.path.join(OUT, 'veyra_stars_%d.hdr' % W), eq)
