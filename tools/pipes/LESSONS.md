@@ -731,6 +731,15 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: boot.sh treats setup and comfy as per-pod and runs comfy right after setup, before any job; neither moves the round-robin. Any new line that sets up the pod itself must be added to that list (or tagged @pod).
 - Problem (12 Dec, orbital station p48): world gate FAIL, 19 coincident face pairs. Cause: shared fastener geometry in invent/assembly.py: (1) every pin/axle shank started flush with its head's outer face (two coplanar caps facing out); (2) hinge pins ended flush with the parts they pass through; (3) hinge leaves were axis-aligned along x whatever the hinge axis, so on a y hinge both leaves overlapped in one plane, and on tilted hatches they only touched the hatch by luck (a 0.8 m leaf). Fix: shank starts inside the head, pin ends stand 0.15 d proud, leaves are oriented on the axis and reach the nearest surface of each part. Also craft texture size 4096 for anything >= 6 m (station 64 m at 2k: crop detail z -2.3). Gate: qa/coincident.py on every crafted spacecraft locally (all 9: 0 pairs). Rule: run coincident.py on a local craft build before queueing.
 
+## 12 Dec: one 1 km item, one atlas (highward district island)
+- Problem: the island's deck baked black, and benches/planters on it baked to mush; WIP renders also showed dark wedges and striped streets.
+- Cause 1: highward revolve() with profile points on the axis (r = 0: discs, tips) made n coincident verts + zero-area quads; recalc_face_normals then flipped whole discs (paving faced down, baked from below).
+- Cause 2: craft.py packs every part at one texel density; ~250,000 m2 of keel cladding took the atlas, leaving ~1 px per metre on the 7,000 m2 deck.
+- Cause 3: a quick Blender scene that imports a pipeline glb gets LOD0, LOD1 and LOD2 on top of each other (wedges, stripes).
+- Fix: revolve welds the axis and dissolves degenerate faces before recalculating normals; craft.py scales bake UVs by material tw_texel (keel materials 0.1); every scene/composer drops *_LOD1/_LOD2 on import (highward/district/compose.py).
+- Gate: look at a flat top-down render (orthographic, white sky, LOD0 only) of any big deck before judging it in a perspective shot.
+- Problem (same day): after planting trees on the island deck, the rail-cut planted fault stopped being caught. Cause: the trees stood taller than the spec size, so lod.py scaled the whole 1.1 km build down to it and the deck sank 1.2 m out of the test's fault box. Fix: anything on a deck stays under the spec's height; check the LOD glb's bbox top equals the spec size before trusting fault boxes.
+
 ## Black panels from parts with no material (craft, 12 Dec)
 - Problem: carriage doors baked black (red/black blotches at low bake sizes). Cause: cut_panel copied the body BEFORE finish() gave it its material, so the door parts had no material slot and the bake wrote nothing there. Fix: material on the body before cutting panels from it. Gate: craft.py now stops (CRAFT_NO_MATERIAL FAIL) if any part has no material, and prints CRAFT_ATLAS (packed atlas one tile, no stacked islands).
 - A low-res CPU bake (256 px) shows margin bleed as coloured patches on small islands: judge texture defects at >= 1024 craft / 2048 lod before chasing them.
@@ -751,3 +760,47 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Land colour must follow the planet's own climate (planet, 12 Dec)
 - Problem: surface.py picked Earth Blue Marble patches by latitude, height, ruggedness and coast distance only, so a rain-shadow desert on Veyra could get rainforest patches. Fix: run climate.py on BOTH planets' heights (same model) and add log aridity + cold-month temperature to the tile match (aridity weighs most). Gate: biome_gates.py, per Koppen zone (A, BW, BS, C, D) luma within 20 % and green excess within 0.02 of the same zone on Earth, deserts brighter and less green than the tropics; surface_gate.json 'biomes'. Smoke-test surface.py on a synthetic Earth at 2048 (tile size now scales with width: 64 px at 8192).
 - Problem (sound, 12 Dec): the refs job sat on ONE cue (knap_flint) for over an hour, and two earlier pods ended inside it. Cause: 4 Commons queries x 40 results, files up to 60 MB, 5 retries with up to 60 s waits, all unbounded. Fix: per cue at most COMMONS_MAX (24) files under 15 MB, a COMMONS_S (360 s) budget, stop after 3 failures in a row, 3 retries up to 20 s; the stubbed CPU dry run plants a Commons that refuses every download. Rule: every network fetch inside a pod job needs a count, size and time budget, and a log line when the budget is used.
+
+## Boats must float upright and a lifeboat must right itself (vehicles, 12 Dec)
+- Problem: boat fit only checked draft and freeboard; nothing proved a hull floats upright, and a rescue lifeboat's defining feature (self-righting) was unchecked. A boat on land also failed world_rules stable/settle (balanced on its keel).
+- Fix: vehicles/stability.py: rasterise every LOD0 surface onto voxels, flood from outside, what water can't reach = buoyant envelope (shut doors with real 3-4 mm gaps seal at the voxel step); heel 5..175 deg both ways about G, GZ from the submerged centroid. G = parts' own volume centroids (fit_vehicle, not the voxel sign test which misses thin walls) + spec extra_kg with 'at' (each must lie inside the envelope). Spec fit.stability {range_deg 30|180, payload_at}. Passing boats get tw.held_by 'water' + tw.draft_m; world_rules treats 'water' like 'buoyancy' (stable/settle NOTE).
+- Gate: tests/test_stability.py (boxes: rights / weight high capsizes / open roof floods / sinks), tests/test_stability_real.py (built lifeboat: as built OK, weights raised capsizes at 50 deg, FIT_OPEN=aft_door floods and capsizes at 105 deg). FIT_OPEN=panel,.. measures with panels left open.
+- Lifeboat gotchas: hatch wells cut flush with the coaming were coplanar (inset 15 mm); a door stop flange must sit 3 mm behind the door's inner face and be held by a backing strip outside the door's outline (the wall's inner face is the door's plane); a towing post placed on a hatch lid blocks it.
+- (sound, 12 Dec) Audio refs follow the photo refs: Openverse audio search (api.openverse.org/v1/audio, license=cc0,by,pdm, Wikimedia-hosted results dropped) is now refs_pod.py's default extra source; REF_SOURCE=commons tries Commons search first. Match need_title against title + tags (Openverse titles are often bare file names).
+
+## Eddy currents in the door crossing + land cover (space/planet, 12 Dec)
+- Problem: the crossing car failed minds' eddy gate (6.9 kN drag vs 6 kN push). Cause: solid aluminium saddles and posts plus a hatch disc measured at 2r instead of its thickness. Fix: non-conducting glass-fibre saddles and posts (bolted with bronze), plate thickness from the part's own 't'/'wall'. Gate: craft_gates crossing 'eddy' runs minds physics_gate.door with the BUILT metal list (thickness capped at skin depth by minds) + 'traction' (push <= 0.6 m g). Big solid conductors in a moving field = heat and drag; use thin skins or non-conductors.
+- Land cover (planet/landcover.py): Whittaker classes from climate.py, shares gated against MODIS/FAO land cover with ranges for another continent layout (desert share on Earth is half one continent block); 'follows_rain' and 'coherent' catch forest in dry land and salt-and-pepper classes.
+
+## Pod Blender has no Pillow (minds, 12 Dec)
+- Problem: minds7a on p48 built nothing: every build.py stopped at `No module named 'PIL'` (CPU runs use a bpy venv that has it).
+- Cause: /workspace/blender's bundled python lacks Pillow.
+- Fix: run.sh pip-installs pillow into that python when `import PIL` fails (as the scatter jobs do inline).
+- Gate: none; read the first pod log of any new Blender script for import errors.
+## Rotors are movers that spin; helicopter checks (vehicles, 12 Dec)
+- New mover kind 'rotor' (pivot = shaft point, axis = shaft): motion_check spins it one full turn over the second (6 deg a frame) against every part and mover; craft splits it to its own node (movers.json kind rotor + rpm), fit writes tw_hinge {spin: true, rpm}. Propellers on older aircraft are still fixed parts: make them rotors when those forms are next touched.
+- Helicopter fit: both skids bear >= 1.5 m, main-rotor tips >= 2.0 m off the ground (walk under the disc), disc loading 15-35 kg/m2 (all-up mass / pi R^2).
+- Gotchas: primitive_cone_add turned 90 deg about Y puts radius1 at the -x end (a fat tail boom end); a hinged door's swing sign: hinge on its front edge on the +y side opens out with a NEGATIVE angle about +z; a stop bead behind a door on a rounded section must stay on the flat part (the skin turns in near the roof corner and touches the door).
+- Faults added: lifeboat_door_swings_in, lifeboat_hatch_lifted, heli_main_rotor_low, heli_tail_rotor_into_fin, heli_pilot_door_swings_in (52 in all, each caught for its reason).
+
+## Atlas fill 8-12% on crafted items (12 Dec)
+- Problem: CRAFT_ATLAS showed most of every baked texture empty; long rope/rail strips and Blender's default SCALED pack margin wasted the space (balloon 0.098).
+- Fix: craft `_split_strips` cuts long strips and over-wide islands, PCA-rotates thin diagonal islands; pack_islands margin_method='FRACTION', margin=0.001; material tw_texel shrinks long plain strips (hemp 0.3).
+- Gate: craft prints `CRAFT_ATLAS_FILL x OK|LOW` (LOW < 0.35). Balloon 0.48, carriage 0.65, lifeboat 0.70.
+
+## Gas balloon (12 Dec)
+- Crown opening: delete the sphere's pole vertex, never boolean-cut a closed sphere (leaves an inner tube wall the valve hits).
+- Flat rings need hring (ring() stands in x-z by default).
+- Standing crew: reach measured from use point +0.95/+1.4 m (fit STAND_KINDS_, spec stand_kinds).
+- Lift gate: envelope voxels x (1.205 - gas density) minus measured mass and payload must be > 0.
+
+## Biplane photo run FIX (vehicles53, 12 Dec)
+- Problem: object saturation 0.66 vs real <= 0.47 (warm tan "doped" fabric went orange in the studio); parked pitch 1 deg on a 1.2 m pole tailskid (reads as floating).
+- Fix: paler, greyer linen target (0.5,0.45,0.32), near-straight lower longerons + 0.28 m skid -> parks tail-down 7 deg. Local studio sat 0.41.
+- Gate: check obj_stats(strict=False) on a local studio shot before queueing any painted/fabric vehicle.
+
+## Speedboat + rotor strikes (12 Dec)
+- boxes_cut with OVERLAPPING boxes joined into one cutter emptied the whole hull (EXACT boolean): cut overlapping wells one box_cut at a time.
+- Wells under hatch coamings: inset 15 mm (flush walls = coplanar faces). Consoles/boxes standing on a floor start 5 mm inside the sole, never at the floor height.
+- motion_check rotors: a prop hub touching its gear case at rest exempted the whole body; now only the body faces touched at rest are the mount, any other face a blade reaches is a strike. Park props with no blade by the skeg.
+- bmesh vert .co after bm.free() -> ReferenceError: copy coords first. chain.sh deletes raw_5.glb before craft so a crash can't reuse an old model.

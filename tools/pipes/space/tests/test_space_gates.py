@@ -377,6 +377,15 @@ class CrossingCarFaults(unittest.TestCase):
   def test_no_absorber(self):
     def e(S, A): A['parts'] = [p for p in A['parts'] if p['id'] != 'lioh']
     self.assertFalse(self._g(e)['crew_air'])
+  def test_eddy_drag(self):
+    def e(S, A):
+      for p in A['parts']:
+        if p['material'] == 'gfrp': p['material'] = 'alloy'; p['mass_kg'] *= 2700 / 1850   # solid aluminium saddles and posts
+      S['fit']['crossing']['design']['push_N'] = 2000
+    self.assertFalse(self._g(e)['eddy'])
+  def test_traction(self):
+    def e(S, A): S['fit']['crossing']['design']['push_N'] = 20000
+    self.assertFalse(self._g(e)['traction'])
   def test_top_heavy(self):
     def e(S, A):
       for p in A['parts']:
