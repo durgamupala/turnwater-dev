@@ -18,23 +18,37 @@ if [ ! -x $LMV/bin/python ] || ! $LMV/bin/python -c 'import mediapipe' 2>/dev/nu
   python3 -m venv $LMV && $LMV/bin/pip install -q mediapipe pillow numpy >/dev/null 2>&1 || echo "LM venv failed"
 fi
 [ -f $LM_MODEL ] || { mkdir -p $(dirname $LM_MODEL); curl -sSLo $LM_MODEL https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task || echo "LM model failed"; }
+POSE_MODEL=$W/mpm/pose_landmarker_full.task
+[ -f $POSE_MODEL ] || curl -sSLo $POSE_MODEL https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task || echo "POSE model failed"
+# Blender's own Python needs Pillow (hair/cards.py, groom.py, mh_rig.py; humans3c: ModuleNotFoundError PIL on the pod)
+$BL -b --python-expr "import PIL" >/dev/null 2>&1 || { BPY=$(ls -d $(dirname $BL)/*/python/bin/python3* 2>/dev/null | head -1); [ -n "$BPY" ] && { $BPY -m ensurepip -q >/dev/null 2>&1; $BPY -m pip install -q pillow >/dev/null 2>&1; }; $BL -b --python-expr "import PIL" >/dev/null 2>&1 && echo "BLENDER_PIL installed" || echo "BLENDER_PIL missing"; }
 export LM_PY=$LMV/bin/python LM_MODEL
 python3 - $H/hybrid/cast.json "$ONLY" > $R/cast.txt <<'PY'
 import json, sys
 only = [x for x in sys.argv[2].split(',') if x]
 for c in json.load(open(sys.argv[1]))['cast']:
   if only and c['id'] not in only: continue
-  print(c['id'], c['scan'], c['gender'], c['age'], c['height'], c['african'], c['asian'], c['caucasian'], c['muscle'], c['weight'], c['under_rgb'])
+  print(c['id'], ','.join([c['scan']] + c.get('scan_alt', [])), c['gender'], c['age'], c['height'], c['african'], c['asian'], c['caucasian'], c['muscle'], c['weight'], c['under_rgb'])
 PY
 python3 -c "
 import json,sys; c=json.load(open('$H/hybrid/cast.json'))['cast']; o=[x for x in '$ONLY'.split(',') if x]
 json.dump({'scans':[{'id':x['scan'],'height':x['height'],'query':x['query']} for x in c if not o or x['id'] in o]}, open('$R/scans.json','w'))"
-python3 $H/scan/fetch.py $R/scans.json $R/scans lod1
 while read id scan g age h af as ca mu we ur; do
   d=$R/$id; mkdir -p $d/B $d/C $d/D
   echo "== $id ($scan)"
-  # C: the real scan, same orientation rules
-  $BL -b -P $H/scan/to_glb.py -- $R/scans/$scan $h $d/C/scan.glb 0 2>&1 | grep -E '^SCAN_GLB|Error' | cut -c1-200 || true
+  # C: the real scan, same orientation rules; first candidate that passes the pose gate (standing, arms down, hands off the face)
+  pick=""; for sc_ in ${scan//,/ }; do
+    python3 -c "import json;json.dump({'scans':[{'id':'$sc_','height':$h,'query':''}]},open('$R/scan_one.json','w'))"
+    python3 $H/scan/fetch.py $R/scan_one.json $R/scans lod1 2>&1 | grep -E '^FETCH|Error' | cut -c1-200 || true
+    $BL -b -P $H/scan/to_glb.py -- $R/scans/$sc_ $h $d/C/scan.glb 0 2>&1 | grep -E '^SCAN_GLB|Error' | cut -c1-200 || true
+    [ -f $d/C/scan.glb ] || continue
+    GPU=1 $BL -b -P $H/scan/pose_shot.py -- $d/C/scan.glb $d/C/pose_$sc_.png 2>&1 | grep -E '^POSE_SHOT|Error' || true
+    if $LM_PY $H/scan/pose_gate.py $POSE_MODEL $d/C/pose_$sc_.png $d/C/pose_$sc_.json 2>/dev/null | grep '^POSE_GATE' | cut -c1-300; then
+      grep -q '"verdict": "PASS"' $d/C/pose_$sc_.json 2>/dev/null && { pick=$sc_; break; }; fi
+    rm -f $d/C/scan.glb
+  done
+  [ -n "$pick" ] || { echo "SCAN_PICK none passed the pose gate for $id: D skipped"; }
+  scan=$pick; echo "SCAN_PICK $id $scan"
   # B: parametric body with the scan person's macro settings, rigged
   python3 $H/param/mh_body.py $MP $d/B/body.obj --gender $g --age-years $age --height-m $h --african $af --asian $as --caucasian $ca --muscle $mu --weight $we
   $BL -b -P $H/param/to_glb.py -- $d/B/body.obj $d/B/body.glb - 2>&1 | grep '^TO_GLB' || true

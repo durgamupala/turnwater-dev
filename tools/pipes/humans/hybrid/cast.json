@@ -3,7 +3,7 @@
  "cast": [
   {
    "id": "walker",
-   "scan": "HSR0042-Body-043",
+   "scan": "HSR0042-Body-018",
    "gender": 1,
    "age": 24,
    "height": 1.79,
@@ -21,11 +21,14 @@
     "rgb": "0.065,0.047,0.033",
     "grey": 0,
     "hair_query": "bearded man portrait outdoors | man with beard and long hair portrait"
-   }
+   },
+   "scan_alt": [
+    "HSR0042-Body-043"
+   ]
   },
   {
    "id": "ama",
-   "scan": "HSR0102-Body-034",
+   "scan": "HSR0102-Body-052",
    "gender": 0,
    "age": 22,
    "height": 1.66,
@@ -42,11 +45,14 @@
     "rgb": "0.06,0.043,0.03",
     "grey": 0,
     "hair_query": "woman with braided hair portrait outdoors | woman braid hairstyle portrait"
-   }
+   },
+   "scan_alt": [
+    "HSR0102-Body-034"
+   ]
   },
   {
    "id": "elder",
-   "scan": "HSR0023-Body-077",
+   "scan": "HSR0023-Body-042",
    "gender": 1,
    "age": 62,
    "height": 1.67,
@@ -63,7 +69,13 @@
     "grey": 0.7,
     "length": 0.035,
     "hair_query": "elderly man grey hair portrait outdoors | old man portrait photograph outdoors"
-   }
+   },
+   "scan_alt": [
+    "HSR0023-Body-017",
+    "HSR0023-Body-060",
+    "HSR0023-Body-029",
+    "HSR0023-Body-071"
+   ]
   }
  ],
  "_picks": "humans2 (11 Dec): picked from pose_meta (no hat, relaxed standing): walker 0042-018 (045 had a swim cap), ama 0102-052 (034 had a hand at the chin), elder 0023-053 kept (passed in humans1)",
@@ -119,5 +131,6 @@
    "a studio portrait in front of a painted backdrop",
    "a statue or sculpture"
   ]
- }
+ },
+ "_scan_note": "12 Dec: scans are chosen on the pod by scan/pose_gate.py (MediaPipe pose on a front render: standing, arms down, hands off the face); scan then scan_alt in order. HSRD metadata alone picked kneeling raised-arm and hand-on-chin bodies. Local gate: walker 018 + ama 052 PASS; walker 043, ama 034, elder 077, elder 053 FAIL."
 }
