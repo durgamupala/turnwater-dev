@@ -137,6 +137,29 @@ def capsule(S, design_p):
   return out
 
 
+def door(S, A):
+  # the dimension door gate, re-checked from its BUILT parts: the minds physics gate on the built winding (field at the
+  # faces >= the door rule, heating while held, hoop stress, volts per turn), the car clearing the bore as built, the
+  # ramp a car can climb, the flywheel holding its own spin, the house holding the flywheel
+  sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'minds')); import physics_gate as PG
+  P = {p['id']: p for p in S['fit']['assembly']['parts']}; dr = S['fit']['door']; car = dr['car']; out = {}
+  r = PG.check(dr['minds_design']); B = r['computed'].get('door.B_T', 0.0)
+  out['door_physics'] = (r['verdict'] == 'PASS', dict(B_T=round(B, 3), fails=r['fails'][:3]), 'minds physics gate: field >= 2.0 T at the faces, heating, hoop stress, volts per turn')
+  ln = P['liner']; a = ln['r'] - ln['wall']; cz = ln['p0'][2]; dk = P['deck']; top = dk['c'][2] + dk['size'][2] / 2
+  # the car's top corners and its floor corners, measured from the bore axis (the built liner is the clear opening)
+  far = max(math.hypot(car['car_w_m'] / 2, z - cz) for z in (top, top + car['car_h_m']))
+  out['clear'] = (far <= a - 0.05, round(a - far, 3), 'car corners >= 5 cm inside the built bore (%.2f m radius)' % a)
+  ramps = [p for p in P.values() if p['id'].startswith('ramp')]
+  steep = max(abs(p.get('pitch', 0.0)) for p in ramps) if ramps else 90.0
+  out['ramp'] = (steep <= 10.0, round(steep, 1), '<= 10 deg ramp (a loaded car climbs it)')
+  fw = dr['flywheel']; sig = (3 + 0.3) / 8 * 7850 * fw['rim_m_s'] ** 2   # solid disc, peak stress at the centre
+  out['flywheel'] = (sig <= 0.5 * 550e6, round(sig / 1e6), 'MPa <= half of 550 MPa (forged steel disc, peak at the centre)')
+  hw = P['switch_house']['size'][0]
+  out['house'] = (hw >= 2 * fw['r_m'] + 0.6, round(hw - 2 * fw['r_m'], 2), 'm spare round the %.1f m flywheel in the house' % (2 * fw['r_m']))
+  if 'rest_turn_deg' in A: out['upright'] = (A['rest_turn_deg'] <= 2.0, A['rest_turn_deg'], '<= 2 deg turned by the rest settle')
+  return out
+
+
 def run(spec_p, asm_p):
   S = json.load(open(spec_p)); A = json.load(open(asm_p)); typ = S['fit'].get('item_type'); res = {}
   def g(k, ok, val, want): res[k] = {'verdict': 'PASS' if ok else 'FAIL', 'value': val, 'want': want}
@@ -165,6 +188,8 @@ def run(spec_p, asm_p):
   if typ == 'sounding_rocket':
     for k, v in sounder(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json')).items(): g(k, *v)
     if 'rest_turn_deg' in A: g('upright', A['rest_turn_deg'] <= 5.0, A['rest_turn_deg'], '<= 5 deg turned by the rest settle (stands as built)')
+  if typ == 'dimension_door':
+    for k, v in door(S, A).items(): g(k, *v)
   if typ == 'spacecraft_transfer':
     for k, v in transfer(S, os.path.join(os.path.dirname(os.path.abspath(spec_p)), '..', 'designs', S['id'] + '.json')).items(): g(k, *v)
   ok = all(v['verdict'] == 'PASS' for k, v in res.items() if not k.startswith('_'))

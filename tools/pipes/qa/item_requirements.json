@@ -878,6 +878,12 @@
     ]
    }
   },
+  "dimension_door": {
+   "uses": ["pass", "open", "close", "drive"],
+   "contents": ["log_book"],
+   "features": ["warning_lamp", "switch", "cooling"],
+   "era_note": "ground gate a sealed car drives through into another dimension (space/doorgate.py): sized from the one owner-chosen door rule (2.0 T everywhere in the aperture, minds/dimensions.json) and real physics (minds physics_gate.door: face field, heating, hoop stress, volts per turn); judged on physics, build checks and real-looking materials, never on likeness"
+  },
   "sounding_rocket": {
    "uses": [
     "load",
