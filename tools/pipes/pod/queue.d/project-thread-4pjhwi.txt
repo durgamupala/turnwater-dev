@@ -6,4 +6,4 @@ hw3: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw3 hw_mooring_mas
 hw4: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw4 hw_sky_plaza
 hw5: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw5 hw_sky_dock
 hw6: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw6 hw_escape_glider
-hw7: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw7 hw_glass_bridge hw_skytram_cabin hw_sky_dock
+hw7: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw7 hw_glass_bridge hw_skytram_cabin hw_sky_dock hw_paper_glider
