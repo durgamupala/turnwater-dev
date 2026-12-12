@@ -1,0 +1,76 @@
+{
+ "id": "era6_tower_crane",
+ "name": "tower crane",
+ "size": 42.21,
+ "tris": 120000,
+ "prompt": "a yellow-painted steel lattice tower crane on a building site: square lattice mast on a concrete base, a tower head with pendant ties, a long triangular lattice jib with a trolley and hook block on the hoist rope, a short counter-jib with stacked grey concrete counterweights",
+ "avoid": [
+  "brand",
+  "logo",
+  "text",
+  "company name"
+ ],
+ "photo": {
+  "query": "tower crane construction site | lattice tower crane",
+  "control_query": "steel lattice tower",
+  "control_scan": "overhead_crane",
+  "cam_elev": 8
+ },
+ "engine": {
+  "need": "build",
+  "kind": "crane",
+  "name": "tower crane",
+  "materials": {
+   "steel": {
+    "cells": 1,
+    "density": 7850
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "tower_crane",
+  "form": "tower_crane",
+  "bbox_m": [
+   42.21,
+   6.0,
+   30.734
+  ],
+  "mast_h": 24.0,
+  "mast_b": 1.6,
+  "chord": 0.14,
+  "lace": 0.06,
+  "panel": 3.0,
+  "footing_t": 1.4,
+  "footing_b": 6.0,
+  "jib_h": 1.2,
+  "jib_l": 30.0,
+  "jib_w": 1.2,
+  "jib_panel": 1.5,
+  "cjib_l": 10.0,
+  "head_h": 6.0,
+  "cw_blocks": 4,
+  "cw_t": 0.6,
+  "pend_at": 0.6,
+  "trolley_in": 2.0,
+  "hook_z": 2.6,
+  "chord_D": 0.14,
+  "chord_t": 0.01,
+  "tip_kg": 1500,
+  "max_kg": 5000,
+  "max_r": 9.0,
+  "hoist_kw": 37,
+  "hoist_ms": 0.5,
+  "trolley_kg": 600,
+  "hook_kg": 300,
+  "density": 1700,
+  "mass_kg": 157000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  },
+  "weather": "paint"
+ }
+}

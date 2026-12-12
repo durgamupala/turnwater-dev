@@ -1047,7 +1047,35 @@ def town_gate(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate}
+def tower_crane(m, spec):
+  """m: total_kg, dead_moment_kgm (sum of mass x its reach from the mast axis, + toward the jib), tip_r, footing_half,
+  footing_area, mast_b, panel, jib_h, slew_kg (everything above the mast top). Stability: with the rated tip load (x the
+  hoisting dynamic factor) and unloaded the crane must stand on its footing's edge with margin; the mast's chords and
+  the jib's bottom chords as round steel tubes (engine tube area/I) against yield and Euler buckling between lacing
+  panels; the hoist's motor against the heaviest lift; the load chart stays within the tip moment; footing bearing."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['tower_crane']; E = P.prop('steel', 'youngs_modulus')
+  A = S.tube_area(spec['chord_D'], spec['chord_t']); I = S.tube_I(spec['chord_D'], spec['chord_t']); allow = K_['steel_yield_pa'] / K_['steel_sf']
+  Lt = (spec['tip_kg'] + spec['trolley_kg'] + spec['hook_kg']) * K_['dyn_factor']
+  M_fwd = m['dead_moment_kgm'] + Lt * m['tip_r']; M_back = m['dead_moment_kgm']; Mr = (m['total_kg'] + Lt) * m['footing_half']; Mr0 = m['total_kg'] * m['footing_half']
+  sf_f = Mr / max(M_fwd, 1e-6) if M_fwd > 0 else 99.0; sf_b = Mr0 / max(-M_back, 1e-6) if M_back < 0 else 99.0
+  Mmast = max(abs(M_fwd), abs(M_back)) * g; Nch = (m['slew_kg'] + Lt) * g / 4 + Mmast / (2 * m['mast_b']); sig_m = Nch / A; Pcr_m = S.euler_buckling(E, I, m['panel'])
+  M_jib = Lt * g * m['tip_r'] + m['jib_kg'] * g * m['tip_r'] / 2; Njb = M_jib / m['jib_h'] / 2; sig_j = Njb / A; Pcr_j = S.euler_buckling(E, I, m['jib_panel'])
+  Php = spec['max_kg'] * g * spec['hoist_ms'] / K_['hoist_eff']; q = (m['total_kg'] + Lt) * g / m['footing_area']
+  f = {'how': 'lifts', 'engine': 'physics.g0, prop(steel E); structures.tube_area/tube_I/euler_buckling; moments about the footing edge', 'tip_load_kg': spec['tip_kg'],
+       'stability_loaded': round(sf_f, 2), 'stability_unloaded': round(sf_b, 2), 'mast_chord_kn': round(Nch / 1000), 'mast_chord_mpa': round(sig_m / 1e6), 'mast_buckle_kn': round(Pcr_m / 1000),
+       'jib_chord_kn': round(Njb / 1000), 'jib_chord_mpa': round(sig_j / 1e6), 'allow_mpa': round(allow / 1e6), 'hoist_kw': round(Php / 1000, 1), 'motor_kw': spec['hoist_kw'], 'footing_kpa': round(q / 1000)}
+  iss = []
+  if sf_f < K_['overturn_sf']: iss.append('with %.0f kg at the tip it tips forward: safety %.2f' % (spec['tip_kg'], sf_f))
+  if sf_b < K_['overturn_sf']: iss.append('unloaded, the counterweights tip it backward: safety %.2f' % sf_b)
+  if sig_m > allow or Nch * 2 > Pcr_m: iss.append('a mast chord carries %.0f kN (%.0f MPa; buckles at %.0f kN)' % (Nch / 1000, sig_m / 1e6, Pcr_m / 1000))
+  if sig_j > allow or Njb * 2 > Pcr_j: iss.append('the jib chords carry %.0f kN at the root (%.0f MPa; buckle at %.0f kN)' % (Njb / 1000, sig_j / 1e6, Pcr_j / 1000))
+  if Php > spec['hoist_kw'] * 1000: iss.append('hoisting %.0f kg needs %.0f kW, the motor gives %.0f' % (spec['max_kg'], Php / 1000, spec['hoist_kw']))
+  if spec['max_kg'] * spec['max_r'] > spec['tip_kg'] * m['tip_r'] * 1.05: iss.append('the load chart (%.0f kg at %.0f m) asks more moment than the tip rating' % (spec['max_kg'], spec['max_r']))
+  if q > K_['ground_pa']: iss.append('the footing presses %.0f kPa: the ground gives' % (q / 1000))
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

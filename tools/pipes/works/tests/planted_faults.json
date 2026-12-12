@@ -592,5 +592,47 @@
   "bar_b",
   0.3,
   "snaps the drawbar"
+ ],
+ [
+  "era6_tower_crane",
+  "total_kg",
+  0.3,
+  "tip it backward"
+ ],
+ [
+  "era6_tower_crane",
+  "dead_moment_kgm",
+  3.0,
+  "mast chord"
+ ],
+ [
+  "era6_tower_crane",
+  "jib_kg",
+  3.0,
+  "jib chords"
+ ],
+ [
+  "era6_tower_crane",
+  "tip_r",
+  0.3,
+  "load chart"
+ ],
+ [
+  "era6_tower_crane",
+  "mast_b",
+  0.3,
+  "mast chord"
+ ],
+ [
+  "era6_tower_crane",
+  "panel",
+  3.0,
+  "buckles"
+ ],
+ [
+  "era6_tower_crane",
+  "jib_h",
+  0.3,
+  "jib chords"
  ]
 ]

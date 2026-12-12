@@ -862,6 +862,70 @@
      "reverse_of": "bar_gate"
     }
    ]
+  },
+  "tower_crane": {
+   "clips": [
+    {
+     "name": "slew",
+     "ease": true,
+     "keys": {
+      "slew": [
+       [
+        0,
+        0
+       ],
+       [
+        60.0,
+        180
+       ]
+      ]
+     }
+    },
+    {
+     "name": "slew_back",
+     "reverse_of": "slew"
+    },
+    {
+     "name": "rack_out",
+     "ease": true,
+     "keys": {
+      "trolley": [
+       [
+        0,
+        0
+       ],
+       [
+        40.0,
+        26.0
+       ]
+      ]
+     }
+    },
+    {
+     "name": "rack_in",
+     "reverse_of": "rack_out"
+    },
+    {
+     "name": "hoist",
+     "ease": true,
+     "keys": {
+      "hook": [
+       [
+        0,
+        0
+       ],
+       [
+        40.0,
+        20.0
+       ]
+      ]
+     }
+    },
+    {
+     "name": "lower",
+     "reverse_of": "hoist"
+    }
+   ]
   }
  }
 }

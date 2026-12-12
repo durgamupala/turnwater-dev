@@ -2294,6 +2294,88 @@ def town_gate():
   print('WORKS_TOWN_GATE wall %.1f x %.1f x %.1f m, gateway %.2f m to %.2f m, leaves %.2f m, bar %.2f m' % (W, t, H, Wg, zs + R, zl, bl))
 
 
+# ------------------------------------------------------------------------------------------------ era VI tower crane
+_mat('crane_steel', None, 'green_metal_rust', 4.0, metal=0.0, target=(0.42, 0.30, 0.03), contrast=0.35, rough=0.45)   # painted steel tube, crane yellow (paint: not metal); built solid, RHO = the tube's share
+_mat('crane_concrete', None, 'rock_boulder_dry', 1.5, target=(0.27, 0.26, 0.24), contrast=0.4)
+_mat('crane_black', None, 'green_metal_rust', 4.0, metal=1.0, target=(0.05, 0.05, 0.05), contrast=0.4, rough=0.45)
+
+def _lace(p0, p1, nrm, w, mat='crane_steel'):
+  slab(p0, p1, w, w, nrm, mat)
+
+def tower_crane():
+  """a hammerhead-less (flat-top with a tower head) tower crane of the late industrial era (original layout): a square
+  lattice mast on a concrete footing; on the slewing ring a tower head with pendants holding a triangular lattice jib
+  and a counter-jib with stacked concrete counterweights; a trolley runs on the jib's bottom chords and lowers the
+  hook block on the hoist rope. Shown at rest: trolley in, hook low"""
+  Hm, b, c, lw = F['mast_h'], F['mast_b'], F['chord'], F['lace']; zf = F['footing_t']; Bf = F['footing_b']
+  fo = panel(V3((0, 0, zf / 2)), (Bf, Bf, zf), 'crane_concrete', bevel=0.02)
+  bm_ = bmesh.new(); bm_.from_mesh(fo.data); bmesh.ops.subdivide_edges(bm_, edges=[e for e in bm_.edges if e.calc_length() > 1.0], cuts=8, use_grid_fill=True); bm_.to_mesh(fo.data); bm_.free()   # the pad's underside carries vertices all over (settle reads the underside from vertices)
+  panel(V3((Bf / 2 + 0.45, -0.6, 0.55)), (0.45, 0.35, 1.1), 'crane_steel', bevel=0.08)   # ground control station
+  for sx in (-1, 1):
+    for sy in (-1, 1): leg_prism((sx * b / 2, sy * b / 2, zf + 0.003), (sx * b / 2, sy * b / 2, Hm), c, 'crane_steel')
+  off1 = b / 2 + c / 2 + 0.004 + lw / 2; off2 = off1 + lw + 0.004; pz = F['panel']; nz = int((Hm - zf) / pz)
+  for k in range(nz + 1):
+    z = min(zf + 0.25 + k * pz, Hm - 0.1)
+    for s in (-1, 1):
+      _lace((s * off1, -(b / 2 + c / 2), z), (s * off1, b / 2 + c / 2, z), (1, 0, 0), lw); _lace((-(b / 2 + c / 2), s * off1, z + lw + 0.01), (b / 2 + c / 2, s * off1, z + lw + 0.01), (0, 1, 0), lw)
+  for k in range(nz):
+    z0_, z1_ = zf + 0.25 + k * pz + 0.1, min(zf + 0.25 + (k + 1) * pz, Hm - 0.1) - 0.05; sg = 1 if k % 2 == 0 else -1
+    for s in (-1, 1):
+      _lace((s * off2, -sg * (b / 2 - 0.05), z0_), (s * off2, sg * (b / 2 - 0.05), z1_), (1, 0, 0), lw * 0.8); _lace((-sg * (b / 2 - 0.05), s * off2, z0_), (sg * (b / 2 - 0.05), s * off2, z1_), (0, 1, 0), lw * 0.8)
+  panel(V3((0, 0, Hm + 0.003 + 0.1)), (b + c + 0.3, b + c + 0.3, 0.2), 'crane_steel', bevel=0.05)   # bearing seat on the chord tops
+  # ---- slewing part
+  zt = Hm + 0.206; annulus((0, 0, zt + 0.15), 0.35, 1.05, 0.3, 'crane_black', seg=48, axis='z'); z0 = zt + 0.3 + 0.003
+  hj, Lj, Lc, yc = F['jib_h'], F['jib_l'], F['cjib_l'], F['jib_w'] / 2; Ht = F['head_h']; ap = V3((0, 0, z0 + Ht))
+  panel(V3((0, 0, z0 + 0.1)), (2.2, 1.6, 0.2), 'crane_steel', bevel=0.05); zb = z0 + 0.203 + c / 2   # deck on the turntable; chords sit on it
+  panel(ap, (0.45, 0.45, 0.45), 'crane_steel', bevel=0.05)
+  for sx in (-1, 1):
+    for sy in (-1, 1):
+      p0 = V3((sx * 0.8, sy * 0.6, z0 + 0.203)); p1 = ap + V3((sx * 0.12, sy * 0.12, -0.24)); slab(p0, p1, c, c, (sy, -sx, 0), 'crane_steel')
+  xj0 = 1.15
+  for sy in (-1, 1): slab((xj0, sy * yc, zb), (xj0 + Lj, sy * yc, zb), c, c, (0, 0, 1), 'crane_steel')   # bottom chords (trolley rails)
+  slab((xj0 + 0.2, 0, zb + hj), (xj0 + Lj - 0.4, 0, zb + hj), c, c, (0, 0, 1), 'crane_steel')
+  np_ = int(Lj / F['jib_panel'])
+  for sy in (-1, 1):
+    n_ = V3((0, sy * hj, yc)).normalized(); o_ = n_ * 0.27   # the lacing stands off the chords on gusset lugs, clear of the trolley's wheels where it crosses over them
+    for k in range(np_):
+      xa_, xb_ = xj0 + 0.3 + k * F['jib_panel'], xj0 + 0.3 + (k + 1) * F['jib_panel'] - 0.1
+      if xb_ > xj0 + Lj - 0.5: break
+      a_, b_ = (V3((xa_, sy * yc, zb)), V3((xb_ - F['jib_panel'] / 2, 0, zb + hj))) if k % 2 == 0 else (V3((xa_ - 0.05, 0, zb + hj)), V3((xb_ - F['jib_panel'] / 2, sy * yc, zb)))
+      _lace(a_ + o_, b_ + o_, n_, lw * 0.8)
+  # counter-jib: two chords, cross members under them, the counterweights stacked on the chords at the tail
+  for sy in (-1, 1): slab((-0.95, sy * yc, zb), (-0.95 - Lc, sy * yc, zb), c, c, (0, 0, 1), 'crane_steel')
+  for k in range(int(Lc / 2) + 1): panel(V3((-1.2 - 2 * k * Lc / (2 * int(Lc / 2) + 1e-9) * 0.98, 0, zb - c / 2 - 0.004 - 0.05)), (0.12, 2 * yc + c, 0.1), 'crane_steel', bevel=0.05)
+  ncw = F['cw_blocks']; cwt = F['cw_t']; xcw = -Lc - 0.95 + 0.2
+  for k in range(ncw): panel(V3((xcw + cwt / 2 + k * (cwt + 0.006), 0, zb + c / 2 + 0.003 + 0.9)), (cwt, 2 * yc + c + 0.2, 1.8), 'crane_concrete', bevel=0.02)
+  # pendants from the head to the jib's top chord and to the counter-jib tail
+  pj = V3((xj0 + F['pend_at'] * Lj, 0, zb + hj + c / 2 + 0.01)); slab(ap + V3((0.24, 0, 0)), pj + V3((0, 0, 0.03)), 0.05, 0.05, (0, 1, 0), 'crane_black')
+  for sy in (-1, 1): slab(ap + V3((-0.24, sy * 0.15, 0)), V3((-0.95 - Lc + 0.4, sy * yc, zb + c / 2 + 0.03)), 0.05, 0.05, (0, 1, 0), 'crane_black')
+  # trolley on the bottom chords and the hook block
+  xt0 = xj0 + F['trolley_in']; Rw = 0.1; za = zb + c / 2 + Rw + 0.003
+  for sy in (-1, 1):
+    for dx in (-0.35, 0.35): annulus((xt0 + dx, sy * yc, za), 0.03, Rw, 0.06, 'crane_black', seg=20, axis='y')
+    # side plates hang INSIDE the chords (outside, they ran into the jib's lacing as the trolley racked out)
+    yp_ = sy * (yc - c / 2 - 0.03); pl = panel(V3((xt0, yp_, za - 0.25)), (0.95, 0.02, 0.65), 'crane_steel', bevel=0.1)
+    for dx in (-0.35, 0.35): bore(pl, (xt0 + dx, yp_ - 0.05, za), (xt0 + dx, yp_ + 0.05, za), 0.03)
+  for dx in (-0.35, 0.35): bar(V3((xt0 + dx, -yc - 0.05, za)), V3((xt0 + dx, yc + 0.05, za)), 0.026, 'crane_black', sides=12)
+  ztb = za - 0.55; panel(V3((xt0, 0, ztb)), (0.5, 2 * (yc - c / 2 - 0.04) - 0.006, 0.12), 'crane_steel', bevel=0.1)
+  zh = F['hook_z']; panel(V3((xt0, 0, zh + 0.25)), (0.32, 0.22, 0.5), 'crane_yellow' if False else 'crane_steel', bevel=0.15)
+  tube([V3((xt0, 0, zh - 0.01)), V3((xt0, 0, zh - 0.2)), V3((xt0 + 0.12, 0, zh - 0.32)), V3((xt0 + 0.2, 0, zh - 0.18))], 0.03, 'crane_black', taper=0.3, seg=10, wide=1.0, tall=1.0)
+  bar(V3((xt0, 0, ztb - 0.065)), V3((xt0, 0, zh + 0.505)), 0.012, 'crane_black', sides=6)   # the hoist rope
+  link('hoist_rope', [cyl_r((xt0, 0, zh + 0.5), (xt0, 0, ztb - 0.062), 0.03)], ('trolley', V3((xt0, 0, ztb - 0.065))), ('hook', V3((xt0, 0, zh + 0.505))), 'rope')
+  lift = ztb - 0.7 - (zh + 0.5); trav = Lj - F['trolley_in'] - 1.2
+  mover('hook', 'slide', (0, 0, 1), (xt0, 0, zh), [box_r((xt0 - 0.25, -0.15, zh - 0.4), (xt0 + 0.3, 0.15, zh + 0.52))], 'hoist', reach_from='sling', path=[[0, 0, lift]], travel_m=lift, parent='trolley', whole=True)
+  mover('trolley', 'slide', (1, 0, 0), (xt0, 0, za), [box_r((xt0 - 0.52, -yc - 0.06, ztb - 0.07), (xt0 + 0.52, yc + 0.06, za + Rw + 0.002))], 'hoist', reach_from='sling',
+        path=[[trav, 0, 0]], travel_m=trav, parent='slew', whole=True)
+  rr = [cyl_r((0, 0, zt - 0.002), (0, 0, z0 + Ht + 0.3), 1.12), box_r((xj0 - 0.1, -yc - 0.4, zb - 0.1), (xj0 + Lj + 0.1, yc + 0.4, zb + hj + 0.2)),
+        box_r((-Lc - 1.0, -yc - 0.3, zb - 0.2), (-0.9, yc + 0.3, zb + 2.0)), cyl_r(ap, pj, 0.12)] + [cyl_r(ap, V3((-0.95 - Lc + 0.4, sy * yc, zb + 0.1)), 0.2) for sy in (-1, 1)]
+  mover('slew', 'rotate', (0, 0, 1), (0, 0, zt), rr, 'slew', reach_from='drive', rpm_work=[0.3, 0.9], whole=True)
+  feat('hook', 'control', V3((xt0, 0, zh)), reach_from='sling', tags=['hook'], does='sling a load on the hook')
+  feat('controls', 'control', V3((Bf / 2 + 0.45, -0.6, 1.1)), reach_from='drive', tags=['controls'], does='the driver slews, racks the trolley out and hoists from the ground station')
+  USE.append(('sling', xt0 + 0.6, 0.0, 0.0)); USE.append(('drive', Bf / 2 + 0.95, -0.6, 0.0)); USE.append(('climb', 0.0, -b / 2 - 0.4, zf))
+  print('WORKS_TOWER_CRANE mast %.1f m, jib %.1f m, counter-jib %.1f m with %d blocks, trolley %.1f m of travel, lift %.1f m' % (Hm, Lj, Lc, ncw, trav, lift))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -2569,7 +2651,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -2577,7 +2659,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
+       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

@@ -1983,6 +1983,18 @@
     "walkway"
    ],
    "note": "works: carts pass under the arch; the leaves swing in and the drawbar slides across them; defenders walk the wall top behind the parapet"
+  },
+  "tower_crane": {
+   "uses": [
+    "sling",
+    "drive",
+    "climb"
+   ],
+   "features": [
+    "hook",
+    "controls"
+   ],
+   "note": "works: slews the jib round, racks the trolley out along it and hoists the hook; a ground crew slings loads"
   }
  },
  "brands": [

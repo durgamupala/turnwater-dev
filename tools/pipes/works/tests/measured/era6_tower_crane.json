@@ -1,0 +1,13 @@
+{
+ "total_kg": 156910.0,
+ "dead_moment_kgm": -102330.0,
+ "slew_kg": 30443.0,
+ "jib_kg": 3863.2,
+ "tip_r": 30.55,
+ "footing_half": 3.0,
+ "footing_area": 36.0,
+ "mast_b": 1.6,
+ "panel": 3.0,
+ "jib_h": 1.2,
+ "jib_panel": 1.5
+}
