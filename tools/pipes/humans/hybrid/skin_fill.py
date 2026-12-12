@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 ap = argparse.ArgumentParser(); ap.add_argument('albedo'); ap.add_argument('parts'); ap.add_argument('out')
 ap.add_argument('--under-rgb', default='74,58,44'); ap.add_argument('--json'); ap.add_argument('--seed', type=int, default=7)
-ap.add_argument('--mesh')
+ap.add_argument('--mesh'); ap.add_argument('--top', action='store_true', help='fitted top band (women, girls 10+): needs --mesh')
 a = ap.parse_args(); rng = np.random.default_rng(a.seed)
 im = np.asarray(Image.open(a.albedo).convert('RGB')).astype(np.float32) / 255; S = im.shape[0]
 z = np.load(a.parts, allow_pickle=True); tri, lab = z['tri'], z['lab']
@@ -111,8 +111,9 @@ if a.mesh:
   q = np.stack([(xs + 0.5) / S, (ys + 0.5) / S], 1); A_, B_, C_ = T[f[:, 0]], T[f[:, 1]], T[f[:, 2]]
   v0, v1, v2 = B_ - A_, C_ - A_, q - A_; den = v0[:, 0] * v1[:, 1] - v1[:, 0] * v0[:, 1]; den[np.abs(den) < 1e-12] = 1e-12
   l1 = (v2[:, 0] * v1[:, 1] - v1[:, 0] * v2[:, 1]) / den; l2 = (v0[:, 0] * v2[:, 1] - v2[:, 0] * v0[:, 1]) / den
-  l1, l2 = l1.clip(0, 1), l2.clip(0, 1); l0 = (1 - l1 - l2).clip(0, 1)
+  l1, l2 = l1.clip(0, 1), l2.clip(0, 1); l0 = (1 - l1 - l2).clip(0, 1); sw = l0 + l1 + l2; l0, l1, l2 = l0 / sw, l1 / sw, l2 / sw   # texels just outside a triangle (edge raster): renormalise, else 1.8x positions (specks of skin in the cloth)
   X3 = np.full((S, S, 3), np.nan); X3[ys, xs] = l0[:, None] * V[f[:, 0]] + l1[:, None] * V[f[:, 1]] + l2[:, None] * V[f[:, 2]]
+  # (12 Dec: gusset starts 1% H below the crotch; the old +1.2% left a skin gap between the legs)
   # glTF: +Y up, +X the body's left, -Z its back. Briefs: waist line level, leg openings rise from the crotch to the
   # hip side, the back sits a little lower than the front
   H = V[:, 1].max() - V[:, 1].min(); y0 = V[:, 1].min()
@@ -120,13 +121,20 @@ if a.mesh:
   hw = np.percentile(np.abs(X3[pv][:, 0]), 98)   # hip half width
   top = cr + 0.085 * H; side = top - 0.035 * H
   ax = np.abs(np.nan_to_num(X3[..., 0])); yy = np.nan_to_num(X3[..., 1], nan=-9); back = np.nan_to_num(X3[..., 2]) < np.median(X3[pv][:, 2])
-  leg = cr + 0.012 * H + (side - cr - 0.012 * H) * (ax / hw).clip(0, 1) ** 1.3 - np.where(back, 0.012 * H, 0)
+  leg = cr - 0.01 * H + (side - cr + 0.01 * H) * (ax / hw).clip(0, 1) ** 1.3 - np.where(back, 0.012 * H, 0)
   trunkish = np.isin(P, [GN.index(g) for g in ('hips', 'thigh', 'torso')])
   hips = covered & trunkish & (yy < top) & (yy > leg) & (ax < 1.15 * hw)
+  if a.top:   # fitted top band for women and girls (base layer: no bare chest), bust band from under-bust to the armpit line
+    ty0, ty1 = y0 + 0.655 * H, y0 + 0.765 * H
+    band = covered & np.isin(P, [GN.index('torso')]) & (yy > ty0) & (yy < ty1) & (ax < 1.25 * hw)
+    hips = hips | band; rep['top_band_m'] = [round(0.655 * H, 3), round(0.765 * H, 3)]
+  m8 = Image.fromarray((hips * 255).astype(np.uint8))   # tidy the cut edge (one-texel teeth where triangle rows meet the line)
+  hips = (np.asarray(m8.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))) > 0) & onbody
   rep['under_cut'] = '3d'; rep['under_top_m'] = round(float(top - y0), 3); rep['crotch_m'] = round(float(cr - y0), 3)
 n = rng.normal(0, 0.035, im.shape[:2]); n = np.asarray(Image.fromarray(((n + 0.5) * 255).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))).astype(np.float32) / 255 - 0.5
 out[hips] = (ur[None] * (1 + 1.6 * n[hips][:, None])).clip(0, 1)
 rep['hips_share'] = float(hips.sum() / max(1, covered.sum()))
+Image.fromarray((hips * 255).astype(np.uint8)).save(a.out.replace('.png', '_under.png'))   # cloth mask for skin_detail.py (no pores on cloth)
 # bleed the body colours past the UV island edges (the bake margin kept old clothing colours there; mip levels and
 # seams would show them as coloured outlines)
 # (humans2: the 3 texels at every island edge came out ~10% lighter than the skin inside, a pale outline at seams;

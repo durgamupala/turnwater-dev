@@ -25,7 +25,8 @@ POSES = {
   # fist: the old (88,100,65)-style curl drove every fingertip 28-33 mm into the palm on all three bodies (qa/rig_check.py
   # fist gate). These angles close the hand with the tips resting just on the palm pad, a little more curl toward the
   # little finger, as a real fist reads. Keep in step with FIST in qa/rig_check.py.
-  'fist':    {'index': (80, 70, 29), 'middle': (81, 71, 31), 'ring': (81, 72, 31), 'pinky': (81, 70, 29), 'thumb': (60, 35, 40), 'spread': 0.25}}
+  # (12 Dec: index 80,70,29 -> 77,67,27: a 4-year-old's short index went 2 mm into the palm; adults stay 5-7 mm clear)
+  'fist':    {'index': (77, 67, 27), 'middle': (81, 71, 31), 'ring': (81, 72, 31), 'pinky': (81, 70, 29), 'thumb': (60, 35, 40), 'spread': 0.25}}
 GRIP = ('Carry', 'Pickup', 'Climb', 'Sweep', 'Drink', 'Stir', 'Work', 'Hold', 'Eat', 'Sitting_Work', 'Sitting_Hold', 'Sitting_Eat', 'Crouch_Stir', 'Sitting_Ground_Work',
         'Walk_Carry', 'PickUp', 'Farm', 'Fixing', 'Consume', 'Idle_Lantern', 'TreeChopping', 'OverhandThrow', 'ClimbUp')   # game clip names too
 FIST = ('Punch',)

@@ -57,6 +57,17 @@ while read id scan g age h af as ca mu we ur; do
   grep '^MHRIG ' $d/B/rig.log | tail -1 | cut -c1-200 || true
   $BL -b -P $H/param/fix_weights.py -- $d/B/rig/${id}_bl.glb $d/B/${id}_base_bl.glb 2>&1 | grep '^FIX_WEIGHTS' || true   # thigh off the belly
   [ -f $d/B/${id}_base_bl.glb ] && { python3 $H/qa/rig_check.py $d/B/${id}_base_bl.glb --json $d/B/rig_check.json --quiet || echo "RIG CHECK FIX B $id (see $d/B/rig_check.json)"; }   # qa/rig_check.py: game semantics
+  # B skin: ancestry tone + brows/lips (param/b_albedo.py), fitted underclothes cut in 3D (+ top band for women and girls 10+),
+  # pores/roughness (cloth gets weave). Replaces the flat-colour B base layer for the clothing pipeline.
+  if [ -f $d/B/${id}_base_bl.glb ]; then
+    top=$(python3 -c "print('--top' if $g < 0.5 and $age >= 10 else '')")
+    $BL -b -P $H/param/b_parts.py -- $d/B/${id}_base_bl.glb $d/B/uvparts.npz 2>&1 | grep '^B_PARTS' || true
+    python3 $H/param/b_albedo.py $d/B/${id}_base_bl.glb $d/B/alb.png --size $TEX --african $af --asian $as --caucasian $ca | cut -c1-200 || true
+    python3 $H/hybrid/skin_fill.py $d/B/alb.png $d/B/uvparts.npz $d/B/skin.png --mesh $d/B/${id}_base_bl.glb --under-rgb $ur $top | cut -c1-250 || true
+    python3 $H/hybrid/skin_detail.py $d/B/skin_parts.png $d/B/sd --size $TEX --under $d/B/skin_under.png | cut -c1-200 || true
+    [ -f $d/B/skin.png ] && $BL -b -P $H/hybrid/set_tex.py -- $d/B/${id}_base_bl.glb $d/B/skin.png $d/B/tex.glb $d/B/sd_n.png $d/B/sd_r.png 2>&1 | grep '^SET_TEX' || true
+    [ -f $d/B/tex.glb ] && python3 $H/qa/rig_check.py $d/B/tex.glb --quiet >/dev/null && mv $d/B/tex.glb $d/B/${id}_base_bl.glb && echo "B_SKIN $id"
+  fi
   # hair cards on the MakeHuman topology (fits B and D), from the cast's hair entry
   hargs=$(python3 -c "import json;c=[x for x in json.load(open('$H/hybrid/cast.json'))['cast'] if x['id']=='$id'][0]['hair'];print('--style',c['style'],'--rgb',c['rgb'],'--grey',c.get('grey',0),*(['--length',str(c['length'])] if 'length' in c else []),*(['--beard',str(c['beard'])] if 'beard' in c else []))")
   HS=cards.py; case "$hargs" in *"--style braid"*|*"--style loose"*) HS=groom.py;; esac   # groomed looks from people.json (hair/groom.py)

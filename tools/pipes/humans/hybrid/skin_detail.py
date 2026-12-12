@@ -9,7 +9,7 @@ import argparse, json
 import numpy as np
 from PIL import Image, ImageFilter
 ap = argparse.ArgumentParser(); ap.add_argument('parts'); ap.add_argument('out'); ap.add_argument('--size', type=int, default=2048)
-ap.add_argument('--strength', type=float, default=1.0); ap.add_argument('--seed', type=int, default=7); a = ap.parse_args()
+ap.add_argument('--under', help="skin_fill's *_under.png: underclothes get a fine weave and cloth roughness, no pores"); ap.add_argument('--strength', type=float, default=1.0); ap.add_argument('--seed', type=int, default=7); a = ap.parse_args()
 S = a.size; rng = np.random.default_rng(a.seed)
 P = np.asarray(Image.open(a.parts).convert('L').resize((S, S), Image.NEAREST)).astype(np.int32)
 # spread part ids a few texels past the islands so mip/bilinear lookups at seams read the right region
@@ -25,6 +25,11 @@ dens = np.choose(np.clip(G, 0, 9), [0.06, 0.03, 0.025, 0.02, 0.02, 0.02, 0.015, 
 pores = (rng.random((S, S)) < dens).astype(np.float32); h -= 2.2 * blur(pores, 0.7) / (blur(pores, 0.7).max() + 1e-8)
 amp = np.choose(np.clip(G, 0, 9), [0.8, 0.7, 0.55, 0.5, 0.75, 0.85, 1.3, 0.75, 0.85, 1.2]) * a.strength
 h = h * amp
+U = None
+if a.under:
+  U = np.asarray(Image.open(a.under).convert('L').resize((S, S), Image.NEAREST)) > 127
+  wv = 0.5 * (np.sin(np.arange(S) * 2.2)[None, :] + np.sin(np.arange(S) * 2.2)[:, None])   # knit/weave ridges
+  h = np.where(U, 0.35 * wv + 0.2 * noise(1.0), h)
 gy, gx = np.gradient(h); k = 0.07
 n = np.stack([-gx * k, gy * k, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
 Image.fromarray(((n * 0.5 + 0.5) * 255).round().astype(np.uint8)).save(a.out + '_n.png')
@@ -32,6 +37,7 @@ base = np.choose(np.clip(G, 0, 9), [0.47, 0.58, 0.62, 0.74, 0.6, 0.6, 0.62, 0.6,
 v, u = np.mgrid[0:S, 0:S]
 r = base + 0.04 * noise(6.0) - 0.06 * np.clip(-h, 0, 2) * 0   # (pores do not change gloss at this texel size)
 r = np.clip(r, 0.3, 0.9)
+if U is not None: r = np.where(U, 0.82, r)
 rm = np.zeros((S, S, 3), np.uint8); rm[..., 0] = 255; rm[..., 1] = (r * 255).round(); rm[..., 2] = 0   # R occlusion 1, G rough, B metal 0
 Image.fromarray(rm).save(a.out + '_r.png')
 rep = {'size': S, 'normal_tilt_deg_p95': round(float(np.degrees(np.arccos(np.percentile(n[..., 2], 5)))), 1),

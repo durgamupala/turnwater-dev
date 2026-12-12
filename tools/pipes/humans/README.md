@@ -114,3 +114,14 @@ and rig_check scales the pelvis translation by it. **The game must do the same**
 position track by tw.pelvis_scale) when it plays shared clips on non-adult bodies. rig_check's height range is now
 0.7-2.3 m (toddlers). Still open for these types: skin tone by ancestry + underclothes on B (only D gets them from the
 scan bake), a self_hit/ground pass that applies pelvis_scale, and a smaller fist curl for small hands.
+
+### B skin + underclothes for every body type (12 Dec)
+run.sh now paints B bodies instead of leaving them flat grey-pink: `param/b_parts.py` (UV part labels) ->
+`param/b_albedo.py` (tone from the ancestry mix, mottling, warm cheeks/nose/ears, lips and brows found from the helper eyes)
+-> `hybrid/skin_fill.py --mesh` (briefs cut in 3D, `--top` fitted band for women and girls 10+, auto linen when the dye is
+too close to the skin) -> `hybrid/skin_detail.py --under` (pores on skin, weave on cloth) -> `hybrid/set_tex.py`
+(keeps armature extras, so `tw.pelvis_scale` survives). The textured glb must pass qa/rig_check.py before it replaces
+`B/<id>_base_bl.glb`. `bodies/types/` holds the six test types (child4, child8, teen14, tall30f, heavy45m, elder75f).
+Bug fixed on the way: texels on a triangle edge clipped their barycentric weights without renormalising, so their 3D
+position came out up to 1.8x too far; that left skin specks in the cloth and dark specks on the cheeks.
+Fist: index curl eased to (77, 67, 27) so a 4-year-old's short index no longer enters the palm (adults stay 5-7 mm clear).

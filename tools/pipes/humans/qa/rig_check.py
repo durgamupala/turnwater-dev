@@ -41,7 +41,7 @@ THRESH = {
 IK = {'foot IK chain': ['thigh', 'calf', 'foot', 'ball'], 'grip socket (motion/grip.py)': ['hand', 'index_01', 'middle_01', 'middle_02', 'pinky_01']}
 FING = ('index', 'middle', 'ring', 'pinky')
 # motion/hands.py POSES['fist'] (MCP, PIP, DIP flex in degrees; thumb 01 toward palm, 02, 03), same spread. Keep in step.
-FIST = {'index': (80, 70, 29), 'middle': (81, 71, 31), 'ring': (81, 72, 31), 'pinky': (81, 70, 29), 'thumb': (60, 35, 40), 'spread': 0.25}
+FIST = {'index': (77, 67, 27), 'middle': (81, 71, 31), 'ring': (81, 72, 31), 'pinky': (81, 70, 29), 'thumb': (60, 35, 40), 'spread': 0.25}
 B2G = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)   # Blender world axes -> glTF (hands.py works in Blender axes)
 
 def rot3(M):
