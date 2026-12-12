@@ -1461,7 +1461,32 @@ def transmission_tower(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway, 'sts_crane': sts_crane, 'station_platform': station_platform, 'transmission_tower': transmission_tower}
+def smoking_rack(m, spec):
+  """m: fire bed top, rack height, lowest strip, legs' spread at the foot, height, rack pole offset, span, strip count,
+  rack pole radius. The smouldering fire's plume (Heskestad: virtual origin, centreline temperature rise, plume
+  radius) must warm the fish enough to dry and smoke them without cooking them; flames must stay below the strips;
+  the rack poles must carry the wet fish (green round timber in bending); the A-frames must be splayed enough to stand."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['smoking']; rho = P.air_density(288.15); Ta = 288.15
+  Q = spec['smoulder_kw']; Qc = K_['convective'] * Q * 1e3; D = spec['fire_d']
+  z0 = -1.02 * D + 0.083 * Q ** 0.4; z = m['rack_z'] - m['bed_z']
+  dT = 9.1 * (Ta / (g * K_['cp'] ** 2 * rho ** 2)) ** (1 / 3) * Qc ** (2 / 3) * max(z - z0, 1e-3) ** (-5 / 3)
+  b = 0.12 * math.sqrt((Ta + dT) / Ta) * (z - z0); Lf = max(0.0, 0.235 * Q ** 0.4 - 1.02 * D)
+  w = m['strips'] / 2 * spec['strip_kg'] * K_['wet_factor'] * g / m['span']; M = w * m['span'] ** 2 / 8; sig = M / (math.pi * m['rack_r'] ** 3 / 4)
+  allow = ST['materials']['pine']['mor_pa'] / ST['safety_factor']['natural_round_timber']; spl = m['base_spread'] / m['height']
+  f = {'how': 'smokes and dries fish over a smouldering fire', 'engine': 'physics.g0, physics.air_density; Heskestad fire plume, green round timber bending',
+       'rack_over_fire_m': round(z, 2), 'smoke_rise_k': round(dT, 1), 'rack_c': round(dT + 15, 1), 'plume_r_m': round(b, 2), 'flame_m': round(Lf, 2),
+       'strip_clear_m': round(m['strip_bottom'] - m['bed_z'], 2), 'pole_mpa': round(sig / 1e6, 2), 'allow_mpa': round(allow / 1e6, 1), 'splay': round(spl, 2)}
+  iss = []
+  if dT > K_['rise_max_k']: iss.append('the rack sits in %.0f K hot smoke: the fish cook and drip into the fire' % dT)
+  if dT < K_['rise_min_k']: iss.append('the smoke is only %.0f K warm at the rack: the fish rot before they dry' % dT)
+  if m['rack_y'] > K_['plume_k'] * b: iss.append('the rack poles stand outside the smoke plume (%.2f m out, plume %.2f m)' % (m['rack_y'], b))
+  if m['strip_bottom'] - m['bed_z'] < max(K_['clear_min_m'], Lf + 0.2): iss.append('the fish hang %.2f m over the embers: they scorch' % (m['strip_bottom'] - m['bed_z']))
+  if sig > allow: iss.append('the rack poles break under the wet fish: %.1f MPa' % (sig / 1e6))
+  if spl < K_['splay_min']: iss.append('the A-frames are splayed only %.2f: the rack topples into the fire' % spl)
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway, 'motorway': motorway, 'sts_crane': sts_crane, 'station_platform': station_platform, 'transmission_tower': transmission_tower, 'smoking_rack': smoking_rack}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

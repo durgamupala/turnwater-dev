@@ -2512,5 +2512,16 @@
    "step_bolts"
   ],
   "note": "works: carries two high-voltage circuits; a lineman climbs the step bolts above the anti-climbing guard to inspect the strings"
+ },
+ "smoking_rack": {
+  "uses": [
+   "hang",
+   "stoke"
+  ],
+  "features": [
+   "fire",
+   "rack"
+  ],
+  "note": "works: split fish hang on the rack in the smoke of a smouldering fire, which is tended with green wood"
  }
 }

@@ -1,0 +1,67 @@
+{
+ "id": "era1_smoking_rack",
+ "name": "fish smoking rack over a smouldering fire",
+ "size": 2.5,
+ "tris": 40000,
+ "prompt": "a stone age fish smoking rack: two A-frames of peeled poles with two rack poles tied along them, split fish hanging in rows, over a ring of field stones with a smouldering bed of ash and charred wood",
+ "avoid": [
+  "logo",
+  "text",
+  "brand",
+  "people",
+  "cartoon",
+  "metal"
+ ],
+ "photo": {
+  "query": "fish smoking rack traditional | drying fish over fire wooden rack",
+  "control_query": "wooden rack",
+  "control_scan": "dead_tree_trunk",
+  "cam_elev": 12
+ },
+ "engine": {
+  "need": "food",
+  "kind": "smoke",
+  "name": "smoking rack",
+  "materials": {
+   "wood": {
+    "cells": 1,
+    "density": 550
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "structure",
+  "item_type": "smoking_rack",
+  "form": "smoking_rack",
+  "bbox_m": [
+   2.50177,
+   1.56211,
+   1.78119
+  ],
+  "rack_z": 1.3,
+  "frame_x": 1.0,
+  "leg_r": 0.035,
+  "rack_r": 0.028,
+  "leg_spread": 0.75,
+  "leg_h": 1.75,
+  "strips_per_pole": 7,
+  "strip_l": 0.32,
+  "strip_w": 0.09,
+  "strip_kg": 0.25,
+  "ring_r": 0.42,
+  "ash_h": 0.06,
+  "smoulder_kw": 3.0,
+  "fire_d": 0.5,
+  "mass_kg": 110.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "weather": [
+   "wood",
+   "soot=0.6"
+  ]
+ }
+}

@@ -1036,5 +1036,35 @@
   "tip_x_top",
   0.3,
   "flashes over"
+ ],
+ [
+  "era1_smoking_rack",
+  "rack_z",
+  0.3,
+  "cook"
+ ],
+ [
+  "era1_smoking_rack",
+  "rack_z",
+  3.0,
+  "rot before"
+ ],
+ [
+  "era1_smoking_rack",
+  "strip_bottom",
+  0.3,
+  "scorch"
+ ],
+ [
+  "era1_smoking_rack",
+  "base_spread",
+  0.3,
+  "topples"
+ ],
+ [
+  "era1_smoking_rack",
+  "rack_y",
+  3.0,
+  "outside the smoke"
  ]
 ]
