@@ -55,13 +55,13 @@ def mantel_clock():
   for sx in (-1, 1):
     for sy in (-1, 1):
       b = bm_lathe([(0, 0), (0.011, 0), (0.013, 0.004), (0.011, fz), (0, fz)], 24); bmesh.ops.translate(b, verts=b.verts, vec=(sx * 0.13, sy * 0.045, 0)); parts.append(mesh_obj(ID + '_foot%d%d' % (sx + 1, sy + 1), b, brass))
-  b = rrect_slab(0.32, 0.135, pz - fz, 0.006, 0.004, (0, 0, fz)); parts.append(mesh_obj(ID + '_plinth', b, wood, grain=0))
+  b = rrect_slab(0.32, 0.135, pz - fz + 0.0005, 0.006, 0.004, (0, 0, fz)); parts.append(mesh_obj(ID + '_plinth', b, wood, grain=0))
   xs = np.linspace(-W_ / 2, W_ / 2, 41); top = [(x, pz + 0.118 + 0.085 * math.exp(-(x / 0.075) ** 2) + 0.012 * (1 - (2 * x / W_) ** 2)) for x in xs]
   outl = [(-W_ / 2, pz), (W_ / 2, pz)] + top[::-1]
   cb = xz_extrude(outl, -D_ / 2, D_ / 2); parts.append(mesh_obj(ID + '_case', cb, wood, grain=0))
   dz = pz + 0.112; R = 0.0625; yF = -D_ / 2
-  ring = to_front(bm_lathe([(R - 0.001, 0.0006), (R + 0.010, 0.0006), (R + 0.011, 0.004), (R + 0.007, 0.010), (R + 0.001, 0.009), (R - 0.001, 0.007)], 64))
-  dial = to_front(bm_lathe([(0, 0), (R + 0.002, 0), (R + 0.002, 0.0015), (0, 0.0015)], 64), (0, yF, dz))
+  ring = to_front(bm_lathe([(R + 0.001, 0.0006), (R + 0.010, 0.0006), (R + 0.011, 0.004), (R + 0.007, 0.010), (R + 0.001, 0.009), (R - 0.001, 0.007), (R - 0.001, 0.0022)], 64))   # back lip stays clear of the dial rim so the first degrees of the swing don't rub it
+  dial = to_front(bm_lathe([(0, 0), (R - 0.002, 0), (R - 0.002, 0.0015), (0, 0.0015)], 64), (0, yF, dz))
   do = mesh_obj(ID + '_dial', dial, face_mat('enamel dial', 'clock_dial', rough=0.25, spec=0.45), uv=False); map_uv(do, -R, R, dz - R, dz + R, (0, 2)); parts.append(do)
   bez = node('bezel', (-R - 0.011, yF - 0.0105, dz), {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed': 0, 'open_deg': -100})   # hinge pin on the bezel's FRONT plane: hinged at its back it swings into the case past 90 deg
   for v in ring.verts: v.co += Vector((R + 0.011, 0.0105, 0))
@@ -108,11 +108,11 @@ def valve_radio():
   for sx in (-1, 1):
     for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx + 1, sy + 1), bm_box(0.03, 0.03, z0, (sx * 0.16, sy * 0.07, z0 / 2), bevel=0.002), bake))
   yF = -D_ / 2
-  parts.append(mesh_obj(ID + '_grille', bm_box(0.17, 0.004, 0.15, (-0.095, yF - 0.0005, z0 + 0.145)), cloth))
-  for k in range(4): parts.append(mesh_obj(ID + '_fret%d' % k, bm_box(0.010, 0.008, 0.15, (-0.17 + k * 0.05, yF - 0.003, z0 + 0.145), bevel=0.002), wood, grain=2))
+  parts.append(mesh_obj(ID + '_grille', bm_box(0.17, 0.004, 0.15, (-0.095, yF - 0.0005, z0 + 0.145)), cloth))   # frets: back face 1.5 mm behind the cloth's, 2 mm taller (coplanar faces render black)
+  for k in range(4): parts.append(mesh_obj(ID + '_fret%d' % k, bm_box(0.010, 0.011, 0.152, (-0.17 + k * 0.05, yF - 0.0025, z0 + 0.145), bevel=0.002), wood, grain=2))
   for zz in (z0 + 0.068, z0 + 0.222): parts.append(mesh_obj(ID + '_frame%d' % int(zz * 1000), bm_box(0.18, 0.010, 0.010, (-0.095, yF - 0.003, zz), bevel=0.002), wood, grain=0))
   sx0, sx1, sz0, sz1 = 0.010, 0.185, z0 + 0.150, z0 + 0.215
-  sc_ = bm_box(sx1 - sx0, 0.002, sz1 - sz0, ((sx0 + sx1) / 2, yF - 0.0005, (sz0 + sz1) / 2))
+  sc_ = bm_box(sx1 - sx0, 0.002, sz1 - sz0, ((sx0 + sx1) / 2, yF + 0.0002, (sz0 + sz1) / 2))   # back face 1.2 mm inside the cabinet, not on its front plane
   so = mesh_obj(ID + '_scale', sc_, face_mat('tuning scale', 'radio_scale', rough=0.3, spec=0.4, emit=0.0), uv=False); map_uv(so, sx0, sx1, sz0, sz1, (0, 2)); parts.append(so)
   parts.append(mesh_obj(ID + '_scaleglass', bm_box(sx1 - sx0 + 0.01, 0.0008, sz1 - sz0 + 0.01, ((sx0 + sx1) / 2, yF - 0.004, (sz0 + sz1) / 2)), glass))  # thin pane at y -0.0034
   parts.append(mesh_obj(ID + '_bezel', bm_box(sx1 - sx0 + 0.02, 0.006, 0.006, ((sx0 + sx1) / 2, yF - 0.004, sz1 + 0.008), bevel=0.002), mat_once('brassb', lambda: flat_mat('brass trim metal', (0.62, 0.47, 0.22), rough=0.3, metal=1.0))))
@@ -143,11 +143,13 @@ def smartphone():
   # dual camera island, side keys, USB-C port and speaker holes. Lies face up, rocking on its camera island.
   W_, L_, H_ = 0.0715, 0.1465, 0.0078; parts = []; hz = 0.0012   # back sits on the camera island height
   frame = alu('phone frame', (0.50, 0.51, 0.53), 0.32); back = mat_once('pback', lambda: flat_mat('frosted back glass', (0.045, 0.075, 0.068), rough=0.42, spec=0.5))
-  parts.append(mesh_obj(ID + '_frame', rrect_slab(W_, L_, H_ - 0.0012, 0.0095, 0.0011, (0, 0, hz + 0.0006)), frame))
+  parts.append(mesh_obj(ID + '_frame', rrect_slab(W_, L_, H_ - 0.0016, 0.0095, 0.0011, (0, 0, hz + 0.0006)), frame))
   parts.append(mesh_obj(ID + '_back', rrect_slab(W_ - 0.0008, L_ - 0.0008, 0.0007, 0.009, 0.0003, (0, 0, hz)), back))
-  parts.append(mesh_obj(ID + '_front', rrect_slab(W_ - 0.0006, L_ - 0.0006, 0.0007, 0.009, 0.0003, (0, 0, hz + H_ - 0.0007)), dark_glass()))
-  sw, sl = 0.0662, 0.1415; zt = hz + H_ + 0.00002
-  sb = bm_loft([rrect_ring(0, 0, sw, sl, 0.0078, zt, 8), rrect_ring(0, 0, sw, sl, 0.0078, zt + 0.00002, 8)])
+  sw, sl = 0.0662, 0.1415; zt = hz + H_; zb = zt - 0.0009
+  # front glass = a border ring round the display, display flush in its hole: a picture laid ON the glass is a coplanar
+  # pair (renders black, z-fights; world_rules surfaces gate)
+  parts.append(mesh_obj(ID + '_front', bm_loft([rrect_ring(0, 0, W_ - 0.0006, L_ - 0.0006, 0.009, zb, 8), rrect_ring(0, 0, W_ - 0.0006, L_ - 0.0006, 0.009, zt, 8), rrect_ring(0, 0, sw, sl, 0.0078, zt, 8), rrect_ring(0, 0, sw, sl, 0.0078, zb, 8)], cyclic=True), dark_glass()))
+  sb = bm_loft([rrect_ring(0, 0, sw, sl, 0.0078, zb, 8), rrect_ring(0, 0, sw, sl, 0.0078, zt, 8)])
   so = mesh_obj(ID + '_screen', sb, screen_mat('phone display', 'phone_screen'), uv=False); map_uv(so, -sw / 2, sw / 2, -sl / 2, sl / 2); parts.append(so)
   parts.append(mesh_obj(ID + '_earpiece', bm_box(0.010, 0.0012, 0.0002, (0, L_ / 2 - 0.0042, zt + 0.0001), bevel=0.0004), plastic('grille', (0.02, 0.02, 0.02))))
   parts.append(mesh_obj(ID + '_frontcam', bm_lathe([(0, 0), (0.0011, 0), (0.0011, 0.0002), (0, 0.0002)], 16), dark_glass())); parts[-1].location = (0.012, L_ / 2 - 0.0042, zt)

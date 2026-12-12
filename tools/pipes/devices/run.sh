@@ -37,7 +37,7 @@ while read id rec room place dens uses shotenv; do
   o_=$($BL -b -P $P/use_check.py -- $R/final/${id}_bl.glb $R/final/use/${id}_check.json 2>&1); grep '^USE_CHECK' <<<"$o_" | cut -c1-300; grep -q '^USE_CHECK' <<<"$o_" || echo "USE_CHECK FAIL $id (crashed: $(grep -m1 Error <<<"$o_"))"
   # real-world rules (owner 11 Dec 17:30): nothing inside anything, rests on its support, stays put (container: holds)
   wk=item; case ",$uses," in *,container,*) wk=container;; esac
-  o_=$($BL -b -P $Q/world_rules.py -- $R/final/use/${id}_world.json $R/final/${id}_bl.glb $wk 2>&1); grep '^WORLD_RULES' <<<"$o_" | cut -c1-300; grep -q '^WORLD_RULES' <<<"$o_" || echo "WORLD_RULES FAIL $id (crashed: $(grep -m1 Error <<<"$o_"))"
+  o_=$(BLENDER_CMD=$BL $BL -b -P $Q/world_rules.py -- $R/final/use/${id}_world.json $R/final/${id}_bl.glb $wk 2>&1); grep '^WORLD_RULES' <<<"$o_" | cut -c1-300; grep -q '^WORLD_RULES' <<<"$o_" || echo "WORLD_RULES FAIL $id (crashed: $(grep -m1 Error <<<"$o_"))"
   case ",$uses," in *,container,*) $BL -b -P $Q/use_props.py -- $R/final/${id}_bl.glb $R/final/use/${id}_use_bl.glb container $dens $R/final/use/${id}_props.json 2>&1 | grep '^USE' | cut -c1-300 || true;; esac
 done < $R/items.txt
 # controls: real scanned objects of the same kind, same shots (if a control fails, the shot is wrong, not the item)
