@@ -24,7 +24,7 @@ PRESETS = {
   'stone':   dict(grime=0.55, gtint=(0.45, 0.42, 0.38), edge=0.22, etint=(1.25, 1.22, 1.18), var=0.30, vscale=3.0, hue=0.06, lichen=0.6),
   'clay':    dict(grime=0.45, gtint=(0.42, 0.36, 0.30), edge=0.20, etint=(1.15, 1.10, 1.05), var=0.40, vscale=4.0, hue=0.14, soot=1.0, soot_h=0.8),
   'wood':    dict(grime=0.60, gtint=(0.40, 0.36, 0.32), edge=0.25, etint=(1.20, 1.15, 1.08), var=0.25, vscale=2.5, hue=0.05, grey=0.45),
-  'wood_wet':dict(grime=0.65, gtint=(0.35, 0.33, 0.30), edge=0.15, etint=(1.10, 1.08, 1.05), var=0.25, vscale=2.0, hue=0.04, grey=0.55, lichen=0.25),
+  'wood_wet':dict(grime=0.65, gtint=(0.35, 0.33, 0.30), edge=0.15, etint=(1.10, 1.08, 1.05), var=0.25, vscale=2.0, hue=0.04, grey=0.45, lichen=0.12, lichen_up=0.6),
   'metal':   dict(grime=0.60, gtint=(0.35, 0.30, 0.26), edge=0.35, etint=(1.35, 1.35, 1.35), var=0.12, vscale=5.0, hue=0.03),
   'paint':   dict(grime=0.45, gtint=(0.45, 0.42, 0.40), edge=0.30, etint=(0.80, 0.78, 0.75), var=0.10, vscale=3.0, hue=0.02),
   'plaster': dict(grime=0.50, gtint=(0.50, 0.46, 0.40), edge=0.15, etint=(1.10, 1.08, 1.05), var=0.20, vscale=1.5, hue=0.04, lichen=0.15),
@@ -97,7 +97,7 @@ def _graph(nt, colour_sock, p, box):
     up = _mr(nt, sep.outputs['Z'], -0.2, 0.8, 0.25, 1.0); g = _noise(nt, obj, p['vscale'] * 2, 4.0, p['seed'] + 5)
     f = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', up, _mr(nt, g.outputs['Fac'], 0.35, 0.6, 0.4, 1.0)), p['grey'])
     bw = _np(nt, 'ShaderNodeRGBToBW'); nt.links.new(col, bw.inputs[0])
-    grey = _mix(nt, 1.0, p['grey_col'], bw.outputs[0], 'MULTIPLY'); grey = _mix(nt, 0.5, grey, p['grey_col'])
+    gb = _math(nt, 'MULTIPLY', bw.outputs[0], 2.2); grey = _mix(nt, 1.0, p['grey_col'], gb, 'MULTIPLY'); grey = _mix(nt, 0.15, grey, p['grey_col'])   # keep the grain's light/dark (dugout CPU test: 50% flat grey washed the grain out)
     col = _mix(nt, f, col, grey)
   if p['soot'] > 0:   # fire clouds: rise from the base, blotchy, soft
     sep = _np(nt, 'ShaderNodeSeparateXYZ'); nt.links.new(obj, sep.inputs[0])

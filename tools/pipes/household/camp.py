@@ -1224,7 +1224,7 @@ def r_pottage_pot():
   for f in pb.faces:   # fire-blackened below the shoulder on the outside
     c = f.calc_center_median()
     a_ = math.atan2(c.y, c.x)
-    if c.z < 0.12 + 0.045 * math.sin(3 * a_ + 1.1) + 0.03 * noise.noise(c * 14) + 0.012 * noise.noise(c * 45) and math.hypot(c.x, c.y) > R * 0.55: f.material_index = 1
+    if os.environ.get('WEATHER', '1') == '0' and c.z < 0.12 + 0.045 * math.sin(3 * a_ + 1.1) + 0.03 * noise.noise(c * 14) + 0.012 * noise.noise(c * 45) and math.hypot(c.x, c.y) > R * 0.55: f.material_index = 1
   place_bm(pb, (0, 0, z0)); parts.append(mesh_multi(ID + '_pot', pb, [clay, soot]))
   # pot stand: a ring on three stubby legs (fired clay), the pot sits in the ring
   for k in range(3):

@@ -2375,6 +2375,13 @@ def _deoverlap(min_area=0.0004, step=0.002):
     o.data.update()
   if moved: print('DEOVERLAP', len(moved), 'faces pushed', step * 1000, 'mm into their parts')
 if os.environ.get('DEOVERLAP', '1') != '0': _deoverlap()
+# use history (owner gap sheet 12 Dec: "too clean"): grime, edge wear, colour variation, soot by fire, baked into one
+# atlas per item (household/weather.py over the shared common/weathering.py graph); before the LOD copies so they share it
+try:
+  _room = next((i.get('room', 'modern') for i in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'household.json')))['items'] if i['id'] == ID), 'modern')
+except Exception: _room = 'modern'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import weather as _weather
+info['weather'] = _weather.weather_item(sc, ROOT, ID, RECIPE, _room); print('WEATHER', json.dumps({k: v for k, v in info['weather'].items() if k != 'materials'}))
 meshes = [o for o in sc.objects if o.type == 'MESH']
 for o in meshes: o.name = o.name + '_LOD0'
 def decimated(o, frac, lvl):
@@ -2388,7 +2395,7 @@ def decimated(o, frac, lvl):
 for o in meshes:
   decimated(o, 0.4, 1); decimated(o, 0.12, 2)
 for im in bpy.data.images:
-  if im.size[0] > 1024: im.scale(1024, max(1, int(im.size[1] * 1024 / im.size[0])))
+  if im.size[0] > 1024 and not im.name.endswith('_wx'): im.scale(1024, max(1, int(im.size[1] * 1024 / im.size[0])))
 # size from LOD0 static + closed moving parts
 bpy.context.view_layer.update()
 pts = [o.matrix_world @ v.co for o in sc.objects if o.type == 'MESH' and o.name.endswith('_LOD0') for v in o.data.vertices]
