@@ -22,3 +22,6 @@ hh20: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh20 settle,cand
 hh21: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh21 dining_couch,writing_bureau,longcase_clock,wash_tub
 hh22: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh22 cauldron_tripod,cheese_press,bronze_mirror
 hh23: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh23 icebox,hip_bath,fridge
+# 12 Dec 22:00: hh10b ran old code (Openverse waits) and hit the 1 h job timeout in the photo stage: rerun split, Open Images refs
+hh10c: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh10c cupboard,filing_cabinet,meeting_table,straw_bed,water_jar
+hh10d: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh10d fireplace,range_hearth,shop_counter,loom
