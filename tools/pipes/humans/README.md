@@ -38,3 +38,18 @@ the game clips play unchanged); glbanim.py meshopt reader (we read the unoptimis
 must read the game's packed files); procedural hair/eyes/clothes (owner review: cap-like hair, see-through clothes).
 For the clothing thread: drape.py (Blender cloth settle, pinned at shoulders/waist, LEATHER/SOFT_HIDE settings) and
 animate.py hide_covered (delete skin fully inside a garment, keep 6 cm near hems) answer see-through/poke-through.
+
+## Hair step: groomed cards for Ama and the Walker (Duet, CPU only, 12 Dec, branch duet/hair-step)
+- `hair/groom.py` grooms to the people.json spec: Ama `--style braid` (dark hair pulled back to a cord tie, real-geometry
+  three-strand plait down the back, tassel, temple strands, baby hairs); the Walker `--style loose --beard 0.012`
+  (swept back, shoulder-length clumped hanks that hang behind the shoulders, short beard and moustache that stop at the
+  chin edge). Atlas with 4 strand variants, vertex-colour depth, bent normals so cards don't shine as shingles.
+  Same gates as cards.py (cover, loft, hairline, budget) plus `clear` (no hair inside the body at rest).
+  `cards.py` is unchanged and still does crop, coils and long; run.sh picks groom.py for braid and loose.
+- `hair/solids.py` (new): every frame of every clip in motion/game_motion_fit.glb, hair rebound to the body rig; a
+  hair vertex more than 5 mm behind the nearest body face counts as inside. Gate: at most 0.2% of hair vertices and
+  p99.9 depth within 5 mm in every frame. penetrate.py and self_hit.py skip hair, so nothing checked this before.
+- Results on CPU: both PASS gates; solids PASS on all 43 clips, 1658 frames each (Ama and the Walker). cards.py on the
+  same bodies: Ama failed all 43 clips (12 to 14 mm into the collarbones), the Walker failed 6 (head).
+- Not run here: qa/defects.py (VLM on CUDA). Run it on the pod before merging.
+- Limits: no hair physics; the plait and hanks ride the head, neck and upper spine (never the arms).

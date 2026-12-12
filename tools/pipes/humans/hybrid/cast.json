@@ -15,10 +15,12 @@
    "query": "man standing full body outdoors | young man full length photograph standing",
    "under_rgb": "70,52,38",
    "hair": {
-    "style": "coils",
-    "rgb": "0.05,0.035,0.025",
+    "style": "loose",
+    "length": 0.27,
+    "beard": 0.012,
+    "rgb": "0.065,0.047,0.033",
     "grey": 0,
-    "hair_query": "young man short curly hair faded sides head and shoulders portrait photograph"
+    "hair_query": "young man shoulder length dark hair short dark beard head and shoulders portrait photograph"
    }
   },
   {
@@ -35,10 +37,11 @@
    "query": "woman standing full body outdoors portrait | young woman full length photograph standing",
    "under_rgb": "74,58,44",
    "hair": {
-    "style": "long",
-    "rgb": "0.04,0.03,0.022",
+    "style": "braid",
+    "length": 0.42,
+    "rgb": "0.06,0.043,0.03",
     "grey": 0,
-    "hair_query": "young woman long dark hair head and shoulders portrait photograph"
+    "hair_query": "young woman dark hair pulled back in a single braid head and shoulders portrait photograph"
    }
   },
   {
