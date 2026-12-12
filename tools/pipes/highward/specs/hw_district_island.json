@@ -119,7 +119,13 @@
    "barrier": "walk",
    "openings": 0,
    "edges": "all"
-  }
+  },
+  "keel_bands": [
+   1.0,
+   1.0,
+   1.0,
+   0.78
+  ]
  },
  "engine": {
   "need": "structure",
