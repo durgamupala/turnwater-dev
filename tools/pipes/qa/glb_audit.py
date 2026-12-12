@@ -6,6 +6,10 @@ Each rule is a bug class that one pipeline found and fixed for itself (LESSONS.m
 
   spec    dry non-metal material with glTF default specular (no KHR_materials_specular, or factor > 0.4):
           tops mirror the sky and read white (deck tops, real ladder). Fix: qa/low_spec.py after export.
+          Natural-sheen names (wax, oil, skin, paint) above 0.5 read as a wet/plastic film. Dielectric finishes may go
+          to 1.0: specularFactor 1.0 IS the glTF default, IOR 1.5, F0 0.04 (Blender 'Specular IOR Level' 0.5).
+  dulled  a dielectric finish (glass, glaze, enamel, lacquer, plastic, screen, lens) with specularFactor < 0.8: half
+          or less of a real dielectric's reflection, glass and glaze read as matte paint. WARN.
   sheen   KHR_materials_sheen colour near white (Blender Sheen Tint default): pale silvery film. Fix: tint with base.
   metal   metallicFactor >= 0.5 (or MR texture blue mean > 0.5) on a material not named as metal: image-to-3D stones
           (metal 1.0) and craft rough map reused as metalness (bicycle tyres silver). Fix: qa/delight.py, pack G+B.
@@ -14,13 +18,14 @@ Each rule is a bug class that one pipeline found and fixed for itself (LESSONS.m
   dark    >= 50% texels below linear 0.01 on non-metal: black bakes (UV layer not 'src', metallic node baked).
   blend   alphaMode BLEND on a material with no transparency in it (sorting/fade bugs in game). WARN.
   helper  stray helper mesh (Icosphere/Cube/Empty-like names, < 200 verts): 'figure sinks 1 m'. WARN.
-Allowed by name: glass, water, lacquer/paint/gloss (spec), metal words (metal), white stuff (albedo), hair/fur (blend).
+Allowed by name: qa/material_words.json (metal / dielectric / dry / semi, shared with low_spec and glb_fix), white stuff
+(albedo), hair/fur (blend).
 """
 import io, json, re, struct, sys
 import numpy as np
 from PIL import Image
-METAL = re.compile(r'metal|iron|steel|bronze|copper|brass|tin\b|alu|chrome|gold|silver|zinc|lead\b|rail|alloy|wire|coin|blade|knife|nail|bolt|rivet|spring', re.I)
-GLOSS = re.compile(r'display|cover glass|glass|water|lacquer|paint|gloss|varnish|enamel|porcelain|glaze|china|oiled|wax|screen|lens|mirror|plastic|polish|wet|ice|eye|cornea|tooth|teeth|tear|lip|skin|leaf|metal|chrome', re.I)
+import os as _os; sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__))); import material_words as MW
+METAL = MW.METAL   # pyrite and galena have metallic lustre (opaque, high extinction coefficient): metallic 1 is the right PBR for them
 WHITE = re.compile(r'card|tuning scale|dial|tape blade|printed|glaze|china|enamel|fleece|plastic|pulp|paste|cheese|peel|towel|terry|knit|laundry|print|gauge|scourer|board|lime|chalk|salt|snow|glass|soap|bone|shell|sand|wax|quartz|marble|plaster|paper|cloud|ice|foam|tooth|teeth|eye|cotton|linen|white|sail|canvas|porcelain|light|lamp|emit|screen', re.I)
 TRANSP = re.compile(r'hair|fur|leaf|leaves|grass|glass|water|card|alpha|fern|plant|lash|brow|feather|smoke|decal|foam|net', re.I)
 HELPER = re.compile(r'^(icosphere|sphere|cube|empty|plane|helper|proxy|collider|bbox)(\.\d+)?$', re.I)
@@ -108,7 +113,7 @@ def audit(path):
     except Exception: masks = {}
   for mi, m in enumerate(J.get('materials', [])):
     name = m.get('name', '?'); pbr = m.get('pbrMetallicRoughness', {}); ext = m.get('extensions', {})
-    is_metal_name = bool(METAL.search(name)); gloss_ok = bool(GLOSS.search(name))
+    is_metal_name = bool(METAL.search(name)); cls = MW.classify(name); gloss_ok = cls != 'dry'
     mf = pbr.get('metallicFactor', 1.0); rf = pbr.get('roughnessFactor', 1.0)
     mr = tex(J, B, pbr.get('metallicRoughnessTexture'), cache)
     metal = mf * (float(mr[..., 2].mean()) if mr is not None else 1.0)
@@ -123,9 +128,11 @@ def audit(path):
       if sp is None: add('spec', 'FAIL', 'no KHR_materials_specular: glTF default 0.5 mirrors the sky (run qa/low_spec.py)')
       elif sp.get('specularFactor', 1.0) > 0.4: add('spec', 'FAIL', 'specularFactor %.2f > 0.4' % sp.get('specularFactor', 1.0))
       if rough < 0.3: add('rough', 'FAIL', 'roughness %.2f < 0.3 on a dry material (wet sheen, white patches)' % rough)
-    sp_ = ext.get('KHR_materials_specular')
-    if nonmetal and sp_ and sp_.get('specularFactor', 1.0) > 0.5 and not re.search(r'glass|water|lacquer|gloss|glaze|china|enamel|lens|screen|mirror|eye', name, re.I):
-      add('spec', 'FAIL', 'specularFactor %.2f above any dielectric (0.5 = IOR 1.5): reads as a wet/plastic film' % sp_['specularFactor'])
+    sp_ = ext.get('KHR_materials_specular'); spf = sp_.get('specularFactor', 1.0) if sp_ else 1.0
+    if nonmetal and sp_ and spf > 0.5 and cls != 'dielectric':
+      add('spec', 'FAIL', 'specularFactor %.2f above the natural-sheen cap 0.5: reads as a wet/plastic film' % spf)
+    if nonmetal and cls == 'dielectric' and spf < 0.8:
+      add('dulled', 'WARN', 'specularFactor %.2f on a dielectric finish: a real one is 1.0 (IOR 1.5), this reads dull' % spf)
     sh = ext.get('KHR_materials_sheen')
     if sh and min(sh.get('sheenColorFactor', [0, 0, 0])) > 0.9 and sh.get('sheenColorTexture') is None:
       add('sheen', 'FAIL', 'sheen colour white %s: tint it with the base colour' % sh.get('sheenColorFactor'))

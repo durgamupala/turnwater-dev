@@ -48,7 +48,7 @@ def rot_node(name, loc, use, axis, **kw):
 def mantel_clock():
   # 8-day striking mantel clock: 300 x 120 x 235 mm tambour case (mahogany), 125 mm enamel dial behind a hinged brass
   # bezel with glass, blued steel spade hands, two winding arbors, plinth on brass feet. Comes with its winding key.
-  wood = scan_mat('mahogany case', 'lacquered_cherry_wood', '2k', rough_min=0.3, target=(0.32, 0.16, 0.09), spec=0.45)
+  wood = scan_mat('mahogany case french polish', 'lacquered_cherry_wood', '2k', rough_min=0.3, target=(0.32, 0.16, 0.09), spec=0.45)   # tambour clock cases were French-polished (shellac): 'polish' keeps the deep shine through low_spec
   brass = flat_mat('brass bezel metal', (0.66, 0.50, 0.24), rough=0.28, metal=1.0); blued = flat_mat('blued steel hands metal', (0.04, 0.05, 0.11), rough=0.25, metal=1.0)
   glass = flat_mat('bezel glass', (0.95, 0.96, 0.96), rough=0.02, spec=0.5, transmission=1.0)
   parts = []; fz = 0.010; pz = fz + 0.020; W_ = 0.290; D_ = 0.112
@@ -96,7 +96,7 @@ def valve_radio():
   # 1940s superhet table set: 400 x 200 x 275 mm walnut cabinet with rounded shoulders, cloth speaker grille behind
   # wooden frets, glass tuning scale lit from behind with a moving pointer, three bakelite knobs (on/volume, tuning,
   # waveband), mains cord and two-pin plug.
-  wood = scan_mat('walnut cabinet', 'american_walnut_veneer', '2k', rough_min=0.35, spec=0.4, target=(0.36, 0.23, 0.14))   # the scan is raw grey veneer; oiled walnut sets read warm brown
+  wood = scan_mat('walnut cabinet lacquer', 'american_walnut_veneer', '2k', rough_min=0.35, spec=0.4, target=(0.36, 0.23, 0.14))   # the scan is raw grey veneer; 1940s sets were sprayed with nitro lacquer over walnut veneer: warm brown with a soft sheen, 'lacquer' keeps that shine through low_spec
   cloth = scan_mat('speaker cloth', 'hessian_230', '1k', rough_min=0.8, tint=(0.80, 0.68, 0.48), sat=0.6, spec=0.2)
   bake = flat_mat('phenolic knob', (0.055, 0.025, 0.012), rough=0.3, spec=0.5); red = flat_mat('pointer red', (0.45, 0.04, 0.03), rough=0.4)
   glass = flat_mat('scale glass', (0.95, 0.96, 0.96), rough=0.02, spec=0.5, transmission=1.0)
