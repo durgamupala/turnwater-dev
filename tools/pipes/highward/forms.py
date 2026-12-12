@@ -164,8 +164,11 @@ def skytram():
   gme.uv_layers.new(); log_uv(go); finish(go, gl)
   for sgn in (-1, 1):   # stainless belt-line and cant-rail trims along each side, and the panel seam under the floor line
     for z_, r_ in ((zw0 - 0.06, 0.016), (zw1 + 0.07, 0.012), (zfl - 0.05, 0.008)):
-      xa_, xb2 = xb + 1.0, xn - 1.0; pts = [V3((xa_ + (xb2 - xa_) * q / 24, sgn * side_y(xa_ + (xb2 - xa_) * q / 24, z_, 0.004), z_)) for q in range(25)]
-      tube(pts, r_, steel if z_ > zfl else dark, taper=0.0, seg=8, wide=1.0, tall=1.0)
+      # a trim at door height stops at the door posts (12 Dec: the belt-line rail ran across both doorways; usable.py's walker could not board)
+      runs = [(xb + 1.0, xd0 - 0.06), (xd1 + 0.06, xn - 1.0)] if zfl + 0.02 < z_ < zfl + 2.12 else [(xb + 1.0, xn - 1.0)]
+      for xa_, xb2 in runs:
+        pts = [V3((xa_ + (xb2 - xa_) * q / 24, sgn * side_y(xa_ + (xb2 - xa_) * q / 24, z_, 0.004), z_)) for q in range(25)]
+        tube(pts, r_, steel if z_ > zfl else dark, taper=0.0, seg=8, wide=1.0, tall=1.0)
   for x0, x1, sgn in wins:   # rubber gasket round each pane
     for (pa, pb) in (((x0, zw0), (x1, zw0)), ((x0, zw1), (x1, zw1))):
       bar(V3((pa[0], sgn * side_y(pa[0], pa[1], -0.03), pa[1])), V3((pb[0], sgn * side_y(pb[0], pb[1], -0.03), pb[1])), 0.014, dark, sides=6)
@@ -175,12 +178,12 @@ def skytram():
       # leaves hang OUTSIDE the skin on a top track and slide along it (exterior sliding doors, as on real cabins):
       # set inside the opening they slid into the skin (motion_check 12 Dec: hits cabin in 59 of 61 frames)
       yo_ = max(side_y(xq_ / 10.0, zfl + 0.03 + 2.08 * zq_ / 8.0) for xq_ in range(int((xd0 - 0.9) * 10), int((xd1 + 0.9) * 10) + 1) for zq_ in range(9))
-      xc = s_ * (xd1 - xd0) / 4; yy = sgn * (yo_ + 0.015 + 0.008); n0_ = len(parts)
+      xc = s_ * (xd1 - xd0) / 4; yy = sgn * (yo_ + 0.055); n0_ = len(parts)   # inner face 40 mm off the skin: clears the belt-line trim (usable.py 15 mm sweep hit it at 93% of travel)
       panel(V3((xc, yy, zfl + 1.07)), (0.8, 0.03, 2.08), steel, bevel=0.2)
       sheet_grid([[(xc - 0.33, yy + sgn * 0.02, zfl + 0.35), (xc - 0.33, yy + sgn * 0.02, zfl + 1.95)], [(xc + 0.33, yy + sgn * 0.02, zfl + 0.35), (xc + 0.33, yy + sgn * 0.02, zfl + 1.95)]], gl, 0.012, 'door_glass')
       feat('door_%s_%s' % ('port' if sgn > 0 else 'starboard', 'fwd' if s_ > 0 else 'aft'), 'openable', V3((xc, yy, zfl + 1.0)), hinge=[1, 0, 0], slide=[s_ * 0.8, 0, 0], does='slides open along the cabin side at the dock')
       mover('door_%s_%s' % ('port' if sgn > 0 else 'starboard', 'fwd' if s_ > 0 else 'aft'), n0_, kind='door', pivot=(xc, yy, zfl), axis=(0, 0, 1), open_deg=0, slide=(s_ * 0.8, 0, 0))   # own node in the glb; slides at 60 fps in motion_check
-    bar(V3((xd0 - 0.95, sgn * (yo_ + 0.03), zfl + 2.17)), V3((xd1 + 0.95, sgn * (yo_ + 0.03), zfl + 2.17)), 0.02, steel, sides=10)   # top track the leaves hang from
+    bar(V3((xd0 - 0.95, sgn * (yo_ + 0.055), zfl + 2.17)), V3((xd1 + 0.95, sgn * (yo_ + 0.055), zfl + 2.17)), 0.02, steel, sides=10)   # top track the leaves hang from
     USE.append(('board', 0.0, sgn * (W2 + 0.4), zfl))
   # floor, belly cells, dock pads
   panel(V3((0, 0, zfl - 0.03)), (xn - xb - 1.0, W_ - 0.22, 0.06), floor, bevel=0.1)
