@@ -67,6 +67,14 @@ while read id c size tris; do
   HGX=$(python3 -c "import json,sys; print(1 if json.load(open(sys.argv[1])).get('photo',{}).get('hang') else '')" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HGX" ]; then export HANG=1; else unset HANG; fi; HDX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('photo',{}).get('hang_drop',''))" $R/props/$id/item.json 2>/dev/null || true); if [ -n "$HDX" ]; then export HANG_DROP=$HDX; else unset HANG_DROP; fi   # cabins hanging from a rope (photo.hang)
   MATID=$R/props/$id/raw_$c.matid.png METAL_OK=$MO DELIGHT_MODE=$([ $c -ge 5 ] && echo patch || echo full) $BL -b -P $Q/delight.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb $d/fit/delight.json > $d/delight.log 2>&1 || echo "DELIGHT FAIL $id $c"
   grep -h "DELIGHT" $d/delight.log | tail -1
+  # shared wear layer (12 Dec owner gap sheet: "too clean" everywhere): common/weathering.py bakes crevice grime, edge
+  # wear, colour variation (soot, lichen, sun-greying by preset) into the colour texture before any shot. Opt-in per
+  # spec: "weather": "PRESET k=v ..." (WEATHER=0 skips)
+  WX=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('weather',''))" $R/props/$id/item.json 2>/dev/null || true)
+  if [ -n "$WX" ] && [ "${WEATHER:-1}" = 1 ]; then
+    $BL -b -P $SRC/tools/pipes/common/weathering.py -- $d/fit/${id}_bl.glb $d/fit/${id}_wx_bl.glb $WX > $d/weather.log 2>&1 && [ -s $d/fit/${id}_wx_bl.glb ] \
+      && mv $d/fit/${id}_wx_bl.glb $d/fit/${id}_bl.glb && mv -f $d/fit/${id}_wx_bl.glb.weather.json $d/fit/weather.json 2>/dev/null; grep -h '^WEATHER' $d/weather.log | tail -1 || echo "WEATHER FAIL $id $c"
+  fi
   # a travois ships lying at rest, crossing on the ground (held up with nobody pulling it, it topples: world_rules
   # settle/stable 12 Dec); its used pose goes into tw.use_pose (vehicles/rest_pose.py)
   if grep -q '"form": "travois"' $R/props/$id/item.json; then $BL -b -P $SRC/tools/pipes/vehicles/rest_pose.py -- $d/fit/${id}_bl.glb $d/fit/${id}_bl.glb > $d/rest.log 2>&1 || echo "REST FAIL $id $c"; fi

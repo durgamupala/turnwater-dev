@@ -3,7 +3,12 @@
 hw1: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw1 hw_skytram_cabin hw_glass_bridge hw_paper_glider
 hw2: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw2 hw_lift_hull hw_sky_skiff
 hw3: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw3 hw_mooring_mast
-hw7: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw7 hw_glass_bridge hw_skytram_cabin hw_sky_dock hw_paper_glider hw_mooring_mast hw_escape_glider
 # hw2/hw3 ran on p42 before its Blender setup (CRAFT FAIL, nothing built): re-run; hw5/hw6 dropped (hw7 covers dock + escape glider)
-hw2b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw2b hw_lift_hull hw_sky_skiff hw_mooring_mast
-hw8: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw8 hw_lift_cell hw_sky_plaza hw_rope_tower
+# 12 Dec 10:40: boot.sh cuts a job at JOB_TIMEOUT 3600 s: two items per job
+hw9a: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw9a hw_skytram_cabin hw_glass_bridge
+hw9b: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw9b hw_sky_dock hw_paper_glider
+hw9c: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw9c hw_lift_hull hw_sky_skiff
+hw9d: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw9d hw_escape_glider
+hw9e: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw9e hw_lift_cell hw_rope_tower
+hw9f: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw9f hw_sky_plaza
+hw9g: bash $SRC/tools/pipes/highward/run.sh /workspace/results/hw9g hw_mooring_mast
