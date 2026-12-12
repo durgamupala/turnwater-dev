@@ -2499,5 +2499,6 @@
     "does": "Leaves orbit round Veyra with one long burn, coasts round the sun for most of a year, and burns again to be caught by the sister world, with a water-walled shelter for solar storms."
    }
   }
- }
+ },
+ "weather": "paint grime=0.12 edge=0.08 var=0.08"
 }

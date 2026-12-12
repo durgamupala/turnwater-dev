@@ -18,7 +18,11 @@
   "control_query": "vintage car",
   "control_scan": "wooden_ladder",
   "side_on": 25,
-  "backplate": "derelict_highway_midday"
+  "backplate": "cobblestone_parish_road",
+  "env": {
+   "GROUND_PATCH_TEX": "cobblestone_01",
+   "FIELD_CONTACT": "0"
+  }
  },
  "fit": {
   "form": "motorcar",
@@ -116,5 +120,6 @@
     "density": 700
    }
   }
- }
+ },
+ "weather": "paint"
 }

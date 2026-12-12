@@ -1270,3 +1270,145 @@ def coach():
     sbar(V3((x_, -(Wc / 2 - 0.1), zr + 0.1)), V3((x_, Wc / 2 - 0.1, zr + 0.1)), 0.012, brass, sides=8)
     for sgn in (-1, 1): sbar(V3((x_, sgn * (Wc / 2 - 0.1), zr - 0.005)), V3((x_, sgn * (Wc / 2 - 0.1), zr + 0.1)), 0.01, brass, sides=6)
   USE.append(('door', xs_, -(Wc / 2 + 0.5), 0.02)); USE.append(('door', xs_, Wc / 2 + 0.5, 0.02)); USE.append(('load', xk0 - 0.5, 0, 0.02)); USE.append(('harness', xf + 1.5, 0.6, 0.02))
+
+
+# --------------------------------------------------------------------------------------------------------- locomotive
+def locomotive():
+  """era IV four-coupled side-tank shunting locomotive (original design): inside cylinders between plate frames (no
+  outside rods to swing), a domed boiler on a running plate, side tanks with hinged filler lids, a hinged smokebox door,
+  an enclosed cab with spectacle windows, waist-high cab gates, a firebox door on the backplate and the crew's controls,
+  a coal bunker behind. Parked off the rails: the flanges are the lowest points (the game seats the treads on rail)"""
+  R = F.get('wheel_r', 0.6); wb = F.get('wheelbase_m', 2.3); g2 = F.get('gauge_m', 1.435) / 2 + 0.035   # tread centre off the rail gauge
+  L_ = F['bbox_m'][0]; xn, xb = L_ / 2, -L_ / 2; xf, xr = wb / 2 + F.get('wheel_shift_x', 0.15), -wb / 2 + F.get('wheel_shift_x', 0.15)
+  paint = _mat('loco_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.03, 0.06, 0.035))), contrast=0.0, rough=0.3, smooth=True, spec=1.0)   # lined deep green
+  black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.025, 0.025, 0.025), contrast=0.5, rough=0.55)
+  smoke = _mat('smokebox_black', None, 'metal_plate', 3.0, target=(0.02, 0.02, 0.02), contrast=0.6, rough=0.85)   # heat-resisting matt black
+  red = _mat('buffer_red', None, 'rusty_painted_metal', 1.5, target=(0.16, 0.012, 0.01), contrast=0.1, rough=0.45)
+  steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.45, 0.45, 0.45), contrast=0.2, rough=0.3, smooth=True)
+  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.2, 0.08), contrast=0.4, rough=0.3)
+  wood = _mat('cab_wood', None, 'rough_wood', 1.0, target=(0.09, 0.05, 0.025), contrast=0.6, rough=0.5)
+  coal = _mat('coal', None, 'rock_boulder_dry', 2.0, target=(0.015, 0.015, 0.015), contrast=0.8, rough=0.7)
+  glass = clear_glass('loco_glass', (0.6, 0.62, 0.6))
+  lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.45), contrast=0.05, rough=0.1, smooth=True)
+  dial = _mat('dial_face', None, 'metal_plate', 3.0, target=(0.45, 0.42, 0.36), contrast=0.05, rough=0.3, smooth=True)
+  # wheels: cast spoked centres, balance weight, tyre with flange inside; stub axle to the frame (the axle between the
+  # frames is hidden; a through axle would run through the fixed plates)
+  for xa, nm_ in ((xr, 'rear'), (xf, 'front')):
+    for sgn in (-1, 1):
+      n0_ = len(parts); c_ = V3((xa, sgn * g2, R))
+      ring(c_, R - 0.05, 0.05, steel, seg=72, rseg=10)                                                     # tyre
+      ring(c_ - V3((0, sgn * 0.055, 0)), R - 0.06, 0.035, steel, seg=72, rseg=8)                          # flange, inner side
+      for k in range(12):
+        a = 2 * math.pi * k / 12; d_ = V3((math.cos(a), 0, math.sin(a)))
+        sbar(c_ + d_ * 0.12, c_ + d_ * (R - 0.1), 0.028, paint, sides=8)
+      sbar(c_ + V3((0, -0.06, 0)), c_ + V3((0, 0.06, 0)), 0.13, paint, sides=20)                          # boss
+      bw_ = panel(c_ + V3((0, 0, -(R - 0.22))), (0.42, 0.05, 0.16), paint, bevel=0.3)                       # balance weight
+      sbar(c_ - V3((0, sgn * 0.06, 0)), c_ - V3((0, sgn * (g2 - 0.63), 0)), 0.07, steel, sides=16)          # stub axle to 3 mm off the frame
+      mover('wheel_%s_%s' % (nm_, 'left' if sgn > 0 else 'right'), n0_, suspended=False)
+  # frames, buffer beams, running plate with splashers
+  zrp = F.get('running_plate_z', 1.24)
+  for sgn in (-1, 1): panel(V3((0, sgn * 0.6, (0.34 + zrp - 0.012) / 2)), (L_ - 0.96, 0.03, zrp - 0.012 - 0.34), black, bevel=0.1)
+  for xe in (xn - 0.45 - 0.06, xb + 0.45 + 0.06):
+    panel(V3((xe, 0, 1.03)), (0.12, 2.5, 0.4), red, bevel=0.1)                                             # buffer beams
+    sd = 1 if xe > 0 else -1
+    for sgn in (-1, 1):
+      sbar(V3((xe + sd * 0.06, sgn * 0.87, 1.05)), V3((xe + sd * 0.3, sgn * 0.87, 1.05)), 0.09, black, sides=16)   # buffer stock
+      sbar(V3((xe + sd * 0.3, sgn * 0.87, 1.05)), V3((xe + sd * 0.38, sgn * 0.87, 1.05)), 0.05, steel, sides=12)
+      sbar(V3((xe + sd * 0.38, sgn * 0.87, 1.05)), V3((xe + sd * 0.42, sgn * 0.87, 1.05)), 0.19, steel, sides=24)   # buffer head
+    sbar(V3((xe + sd * 0.06, 0, 1.0)), V3((xe + sd * 0.25, 0, 1.0)), 0.035, black, sides=8)                       # drawhook
+    panel(V3((xe + sd * 0.27, 0, 0.95)), (0.04, 0.08, 0.14), black, bevel=0.3)
+  panel(V3((0, 0, zrp - 0.006)), (L_ - 0.9, 2.56, 0.012), black, bevel=0.1)                                # running plate (2 cm over the tyres)
+  # boiler, firebox, smokebox, chimney, dome, safety valves
+  zb = F.get('boiler_z', 1.98); rb = 0.62; xsb, xfb = xn - 1.0, -0.45
+  sbar(V3((xfb, 0, zb)), V3((xsb + 0.02, 0, zb)), rb, paint, sides=48)   # runs 2 cm into the smokebox
+  for x_ in (xfb + 0.6, xfb + 1.35, xfb + 2.1): sbar(V3((x_ - 0.02, 0, zb)), V3((x_ + 0.02, 0, zb)), rb + 0.012, brass, sides=48)   # boiler bands
+  sbar(V3((xsb, 0, zb)), V3((xn - 0.62, 0, zb)), rb + 0.06, smoke, sides=48)                               # smokebox
+  panel(V3(((xsb + xn - 0.62) / 2, 0, (zrp + zb - 0.3) / 2)), (xn - 0.62 - xsb - 0.012, 0.9, zb - 0.3 - zrp), smoke, bevel=0.1)   # saddle, ends inside the smokebox's ends
+  zd_ = zb; dz_ = V3((xn - 0.62 + 0.005, 0, zd_))
+  sd_ = sbar(dz_, dz_ + V3((0.05, 0, 0)), rb - 0.04, smoke, sides=40)
+  hd_ = sbar(dz_ + V3((0.05, -0.0, 0.0)), dz_ + V3((0.11, 0, 0)), 0.03, steel, sides=8)                     # dart handle
+  hs_ = [sbar(dz_ + V3((0.025, -(rb - 0.1), z_)), dz_ + V3((0.025, -(rb - 0.02), z_)), 0.018, black, sides=8) for z_ in (-0.25, 0.25)]   # hinge straps
+  mover('smokebox_door', 0, kind='door', objs=[sd_, hd_] + hs_, pivot=(xn - 0.62 + 0.03, -(rb - 0.02), zd_), axis=(0, 0, 1), open_deg=-100.0)
+  feat('smokebox_door', 'openable', dz_ + V3((0.06, 0.2, 0)), hinge=[0, 0, 1], node='smokebox_door', does='swings open on its side hinges to clean out the ash')
+  xch = xn - 0.92
+  sbar(V3((xch, 0, zb + rb - 0.05)), V3((xch, 0, zb + rb + 0.8)), 0.2, smoke, sides=32)                    # chimney
+  sbar(V3((xch, 0, zb + rb + 0.8)), V3((xch, 0, zb + rb + 0.9)), 0.26, smoke, sides=32)                    # cap
+  sbar(V3((0.7, 0, zb + rb - 0.05)), V3((0.7, 0, zb + rb + 0.25)), 0.3, brass, sides=32)                   # dome
+  sbar(V3((0.7, 0, zb + rb + 0.25)), V3((0.7, 0, zb + rb + 0.33)), 0.24, brass, sides=32)
+  for y_ in (-0.08, 0.08): sbar(V3((xfb + 0.25, y_, zb + rb - 0.05)), V3((xfb + 0.25, y_, zb + rb + 0.3)), 0.04, brass, sides=12)   # safety valves
+  wh = V3((xfb + 0.12, 0.25, zb + rb - 0.02)); sbar(wh, wh + V3((0, 0, 0.12)), 0.02, brass, sides=8); sbar(wh + V3((0, 0, 0.12)), wh + V3((0, 0, 0.3)), 0.045, brass, sides=16)   # whistle
+  feat('whistle', 'sound', wh + V3((0, 0, 0.25)), cue='ship_whistle', does='steam whistle, pulled from the cab')
+  # side tanks with filler lids
+  xt0, xt1 = -0.25, xsb - 0.05; zt0, zt1 = zrp + 0.004, F.get('tank_top_z', 2.42); yt0, yt1 = 0.66, 1.25
+  for sgn in (-1, 1):
+    panel(V3(((xt0 + xt1) / 2, sgn * (yt0 + yt1) / 2, (zt0 + zt1) / 2)), (xt1 - xt0, yt1 - yt0, zt1 - zt0), paint, bevel=0.05)
+    lc = V3((xt1 - 0.35, sgn * 0.95, zt1)); sbar(lc, lc + V3((0, 0, 0.06)), 0.16, black, sides=24)       # filler neck
+    nm_ = 'tank_lid_%s' % ('left' if sgn > 0 else 'right')
+    ld_ = sbar(lc + V3((0, 0, 0.064)), lc + V3((0, 0, 0.084)), 0.18, black, sides=24)
+    mover(nm_, 0, kind='door', objs=[ld_], pivot=(lc.x - 0.18, lc.y, lc.z + 0.074), axis=(0, 1, 0), open_deg=-100.0)
+    feat(nm_, 'openable', lc + V3((0, 0, 0.09)), hinge=[0, 1, 0], node=nm_, does='filler lid: water in from the column')
+  # cab: spectacle plate, sides with gateways, roof, back plate; floor (footplate)
+  xc1, xc0 = xt0 - 0.005, F.get('cab_back_x', -1.95); zcr = F.get('cab_roof_z', 3.45); Wc = 2.5; tw = 0.025
+  bpy.ops.mesh.primitive_cube_add(size=1, location=((xc0 + xc1) / 2, 0, (zrp + zcr) / 2)); cab = bpy.context.object
+  cab.scale = (xc1 - xc0, Wc, zcr - zrp); bpy.ops.object.transform_apply(scale=True)
+  md = cab.modifiers.new('bv', 'BEVEL'); md.width = 0.05; md.segments = 4; bpy.ops.object.modifier_apply(modifier='bv')
+  box_cut(cab, (xc0 + tw, -Wc / 2 + tw, zrp), (xc1 - tw, Wc / 2 - tw, zcr - tw))
+  xg0, xg1 = xc0 + 0.35, xc1 - 0.35; zg1 = zrp + 1.6
+  holes = [((xg0, -Wc / 2 - 0.05, zrp + 0.01), (xg1, -Wc / 2 + 0.05, zg1)), ((xg0, Wc / 2 - 0.05, zrp + 0.01), (xg1, Wc / 2 + 0.05, zg1)),   # gateways
+           ((xc0 - 0.05, -0.7, zrp + 1.6), (xc0 + 0.05, -0.2, zrp + 1.95)), ((xc0 - 0.05, 0.2, zrp + 1.6), (xc0 + 0.05, 0.7, zrp + 1.95))]   # back windows
+  boxes_cut(cab, holes)
+  # the spectacle plate's round lookouts over the tanks, either side of the firebox
+  for sgn in (-1, 1):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.17, depth=0.2, location=(xc1, sgn * 0.85, zt1 + 0.45), rotation=(0, math.pi / 2, 0)); _cut(cab, bpy.context.object)
+  log_uv(cab); finish(cab, paint)
+  for sgn in (-1, 1):
+    sbar(V3((xc1 - tw / 2 - 0.003, sgn * 0.85, zt1 + 0.45)), V3((xc1 - tw / 2 + 0.003, sgn * 0.85, zt1 + 0.45)), 0.166, glass, sides=32)
+    ring(V3((xc1 + 0.008, sgn * 0.85, zt1 + 0.45)), 0.18, 0.012, brass, seg=32, rseg=6, axis='x')
+  for k, (lo, hi) in enumerate(holes[2:]): panel(V3((xc0 + tw / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2)), (0.006, hi[1] - lo[1] - 0.004, hi[2] - lo[2] - 0.004), glass, bevel=0.05)
+  panel(V3(((xc0 + xc1) / 2, 0, zrp + 0.02)), (xc1 - xc0 - 0.06, Wc - 0.06, 0.03), wood, bevel=0.2)       # wooden footplate boards
+  # firebox in the cab with its backplate, fire door, gauges and controls
+  xbp = xc1 - 0.55; panel(V3(((xbp + xc1 - tw) / 2 - 0.0015, 0, (zrp + 0.035 + zb + 0.5) / 2)), (xc1 - tw - xbp - 0.003, 1.3, zb + 0.5 - zrp - 0.035), paint, bevel=0.1)   # firebox back, up to the cab front
+  fd0 = V3((xbp - 0.003, 0, zrp + 0.75))
+  fd_ = panel(fd0 + V3((-0.02, 0, 0)), (0.04, 0.42, 0.32), black, bevel=0.2); fh_ = sbar(fd0 + V3((-0.04, 0.12, 0)), fd0 + V3((-0.12, 0.12, 0)), 0.015, steel, sides=8)
+  panel(V3((xbp - 0.015, -0.21 - 0.03 - 0.003, fd0.z)), (0.03, 0.06, 0.4), black, bevel=0.2)               # door frame jamb on the hinge side
+  panel(V3((xbp - 0.015, 0.21 + 0.003 + 0.025, fd0.z)), (0.03, 0.05, 0.4), black, bevel=0.2)               # latch side stop
+  mover('fire_door', 0, kind='door', objs=[fd_, fh_], pivot=(xbp - 0.043, -0.21, fd0.z), axis=(0, 0, 1), open_deg=95.0)
+  feat('fire_door', 'openable', fd0 + V3((-0.05, 0.1, 0)), hinge=[0, 0, 1], node='fire_door', reach_from='fireman', does='swings open to fire the box')
+  rg = V3((xbp - 0.1, 0.0, zb + 0.38))   # between the gauges, above the fire door's swing; sbar(rg + V3((0.1, 0, 0)), rg, 0.025, steel, sides=8); sbar(rg, rg + V3((0, -0.35, -0.12)), 0.018, steel, sides=8)
+  feat('regulator', 'control', rg + V3((0, -0.3, -0.1)), reach_from='driver', does='opens steam to the cylinders')
+  for k, y_ in enumerate((-0.35, 0.35)):
+    gp_ = V3((xbp - 0.03, y_, zb + 0.45)); sbar(gp_ + V3((0.03, 0, 0)), gp_, 0.08, brass, sides=24); sbar(gp_ + V3((-0.004, 0, 0)), gp_ + V3((-0.008, 0, 0)), 0.068, dial, sides=24)
+  feat('pressure_gauge', 'control', V3((xbp - 0.04, -0.35, zb + 0.45)), reach_from='driver', does='boiler pressure')
+  for y_ in (-0.5, 0.5): sbar(V3((xbp - 0.04, y_, zrp + 1.05)), V3((xbp - 0.04, y_, zrp + 1.4)), 0.02, glass, sides=8)   # water gauge glasses
+  rv0 = V3((xc0 + 0.6, -0.95, zrp + 0.05)); rv1 = rv0 + V3((0.15, 0, 0.85)); sbar(rv0, rv1, 0.02, steel, sides=8); sbar(rv1, rv1 + V3((0, 0, 0.08)), 0.03, wood, sides=10)
+  panel(V3((rv0.x, -0.95, zrp + 0.06)), (0.2, 0.08, 0.05), black, bevel=0.2)                                # reverser quadrant foot
+  feat('reverser', 'control', rv1 + V3((0, 0, 0.05)), reach_from='driver', does='forward / back gear and cut-off')
+  bk = V3((xc0 + 0.25, -0.95, zrp + 1.1)); sbar(bk + V3((0, 0, -0.5)), bk, 0.03, black, sides=10); sbar(bk, bk + V3((0, 0.12, 0.0)), 0.014, black, sides=8)
+  feat('hand_brake', 'control', bk + V3((0, 0.1, 0)), reach_from='driver', tags=['brake'], does='screw brake: wind it on')
+  cd_ = V3((xbp - 0.15, -0.6, zcr - 0.1)); sbar(cd_, cd_ + V3((0, 0, -0.5)), 0.006, black, sides=6)
+  feat('whistle_cord', 'control', cd_ + V3((0, 0, -0.5)), reach_from='driver', does='pull for the whistle')
+  # waist-high gates in the gateways, hinged on their aft post, swinging out
+  for sgn in (-1, 1):
+    nm_ = 'cab_gate_%s' % ('left' if sgn > 0 else 'right'); yg = sgn * (Wc / 2 - tw / 2)
+    gt = [panel(V3(((xg0 + xg1) / 2, yg, zrp + 0.6)), (xg1 - xg0 - 0.008, 0.02, 0.8), paint, bevel=0.2)]
+    gt.append(sbar(V3((xg1 - 0.12, yg + sgn * 0.02, zrp + 0.9)), V3((xg1 - 0.06, yg + sgn * 0.02, zrp + 0.9)), 0.01, brass, sides=6))
+    mover(nm_, 0, kind='door', objs=gt, pivot=(xg0 + 0.003, sgn * Wc / 2, zrp + 0.6), axis=(0, 0, 1), open_deg=sgn * 95.0)
+    panel(V3((xg1, sgn * (Wc / 2 - tw - 0.003 - 0.015), zrp + 0.6)), (0.07, 0.03, 0.8), black, bevel=0.2)   # stop post inside the gateway's fore edge
+    feat(nm_, 'openable', V3((xg1 - 0.1, sgn * Wc / 2, zrp + 0.9)), hinge=[0, 0, 1], node=nm_, does='cab gate, swings out on its back post')
+    for k, zs_ in enumerate((0.55, 0.92)): panel(V3(((xg0 + xg1) / 2, sgn * (Wc / 2 + 0.1), zs_)), (0.4, 0.2, 0.03), black, bevel=0.2)   # steps
+    sbar(V3(((xg0 + xg1) / 2, sgn * (Wc / 2 - 0.05), zrp - 0.015)), V3(((xg0 + xg1) / 2, sgn * (Wc / 2 + 0.1), 0.565)), 0.015, black, sides=6)
+    for x_ in (xg0 - 0.04, xg1 + 0.04): sbar(V3((x_, sgn * (Wc / 2 + 0.04), zrp + 0.2)), V3((x_, sgn * (Wc / 2 + 0.04), zrp + 1.5)), 0.016, brass, sides=8)   # handrails
+  # bunker behind the cab, open on top (coal) with a coal heap
+  xk0 = xn - L_ + 0.45 + 0.12 + 0.003; bk_c = V3(((xk0 + xc0 - 0.003) / 2, 0, F.get('bunker_top_z', 2.55)))
+  open_vessel(bk_c, (xc0 - 0.003 - xk0, 2.4, bk_c.z - zrp - 0.004), paint, wall=0.02)
+  feat('coal_bunker', 'holder', bk_c, r=0.8, depth=0.9, does='coal, shovelled through the cab back')
+  hp_ = panel(V3((bk_c.x, 0, zrp + 0.004 + 0.003 + 0.175)), ((xc0 - xk0) - 0.12, 2.2, 0.35), coal, bevel=0.45)                  # coal heap in the bottom of the bunker
+  # lamps: oil lamps on irons at both ends
+  for sd, xe in ((1, xn - 0.45 - 0.06), (-1, xb + 0.45 + 0.06)):
+    # on the buffer beam face, below the smokebox door's swing; a short iron from the beam
+    lp = V3((xe + sd * (0.06 + 0.015 + 0.07), 0.45, 1.05)); panel(lp, (0.14, 0.18, 0.22), black, bevel=0.2); panel(lp + V3((sd * 0.072, 0, 0)), (0.006, 0.12, 0.12), lens, bevel=0.3)
+    sbar(V3((xe + sd * 0.057, 0.45, 1.05)), lp + V3((-sd * 0.068, 0, 0)), 0.012, black, sides=6)
+    feat('lamp_%s' % ('front' if sd > 0 else 'back'), 'light', lp + V3((sd * 0.078, 0, 0)), dir=V3((sd, 0, 0)), colour=[1.0, 0.85, 0.6], lumens=60, source='oil', tags=['light'])
+  USE.append(('driver', xbp - 0.45, -0.5, zrp + 0.95)); USE.append(('fireman', xbp - 0.45, 0.5, zrp + 0.95))
+  USE.append(('board', (xg0 + xg1) / 2, Wc / 2 + 0.6, 0.02)); USE.append(('board', (xg0 + xg1) / 2, -Wc / 2 - 0.6, 0.02))
+  USE.append(('couple', xn + 0.3, 0, 0.02)); USE.append(('couple', xb - 0.3, 0, 0.02)); USE.append(('water', xt1 - 0.35, 1.6, 0.02))

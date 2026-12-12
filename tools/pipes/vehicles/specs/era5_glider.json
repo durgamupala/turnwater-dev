@@ -73,5 +73,6 @@
     "density": 300
    }
   }
- }
+ },
+ "weather": "wood grime=0.3 grey=0.2"
 }

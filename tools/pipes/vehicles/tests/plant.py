@@ -147,6 +147,9 @@ FAULTS = {   # name: (vehicle, how, args, the check and reason that must report 
   'coach_lock_blocked': ('era4_coach', steer_bracket, ('wheel_front_left',)),   # a bracket in the turntable's sweep
   'coach_door_swings_in': ('era4_coach', door_flip, ('door_left',)),
   'coach_boot_lid_lifted': ('era4_coach', door_proud, ('rear_boot', (0, 0, 0.04))),
+  'smokebox_door_swings_in': ('era4_locomotive', door_flip, ('smokebox_door',)),
+  'fire_door_off_its_frame': ('era4_locomotive', door_proud, ('fire_door', (-0.03, 0, 0))),
+  'cab_gate_swings_in': ('era4_locomotive', door_flip, ('cab_gate_left',)),
 }
 
 _PF = os.environ.get('PLANT_FAULT', 'none')
