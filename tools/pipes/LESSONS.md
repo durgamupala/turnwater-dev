@@ -805,5 +805,15 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - motion_check rotors: a prop hub touching its gear case at rest exempted the whole body; now only the body faces touched at rest are the mount, any other face a blade reaches is a strike. Park props with no blade by the skeg.
 - bmesh vert .co after bm.free() -> ReferenceError: copy coords first. chain.sh deletes raw_5.glb before craft so a crash can't reuse an old model.
 
+## Multi-vehicle pod jobs hit JOB_TIMEOUT (12 Dec)
+- vehicles51b/52 (4-5 vehicles each) were killed at the 1 h JOB_TIMEOUT mid-run: queue ONE vehicle per job line.
+- Photo refs: Commons/Openverse refuse the pods; every vehicle spec's photo query and control_query now ends in Open Images alternatives (' | oi:Boat', ' | oil:Biplane ...').
+
+## Propeller plane (12 Dec)
+- Rotor strike rule v2: a rotor may touch its mount only within 0.22 x its radius of the shaft (ROTOR_HUB_FRAC); any blade face farther out touching anything, at rest or turning, is a strike (a loft's end cap is ONE polygon, so "faces touched at rest" exempted the whole cowl front).
+- Lay a blade along +y, then rotate it to its angle: offsetting by the angle AND rotating by it doubles the angle.
+- Wheeled vehicles with a wide footprint (wings) pass settle only by com margin >= 3% of the extent inside the wheel triangle: mains well behind the centre of mass.
+- Lift struts must start outside the door's swing (ahead of the front hinge), not on the door side.
+- Long flat stripes on a tapering body stand off the skin: lay short pieces that follow the taper.
 ## Solid blocks weigh like solid metal (space, 12 Dec, p52 space8)
 - Problem: moon lander built at 53 t vs 4 t design (descent stage = solid 17.8 m3 lathe); rover x8.9 (solid plank floor, 18 cm axles), relay satellite x2.7 (solid bus), station truss 41 t. Cause: assembly.py masses every part as solid volume x density. Fix: hollow shells get 'wall'; floors, trusses, buses, packs carry their MEAN density (honeycomb 250, lattice truss 140, bus 220, battery 1000); axles sized to real shafts with wheel bores to match. Gate: craft_gates 'mass' (built 0.4-2x design) on every craft.

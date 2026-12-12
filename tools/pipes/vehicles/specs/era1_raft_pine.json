@@ -12,8 +12,8 @@
   "barrels"
  ],
  "photo": {
-  "query": "log raft",
-  "control_query": "wooden ladder",
+  "query": "log raft | oi:Boat",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder"
  },
  "fit": {

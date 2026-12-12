@@ -1,0 +1,40 @@
+{
+ "id": "era7_propplane",
+ "era": "VII",
+ "name": "four-seat light aeroplane",
+ "size": 11.0,
+ "tris": 140000,
+ "prompt": "a modern four-seat high-wing light aeroplane, original design, no registration letters or logos: white paint with a dark red cheatline, a strut-braced high wing, a sloping windscreen, a cowled engine with a two-blade black propeller and white tips on a white spinner, a swept fin, tricycle landing gear with spring-steel main legs, parked on a grass airfield",
+ "avoid": ["logo", "lettering", "registration letters", "a flag", "a cartoon", "a toy", "a jet", "a biplane"],
+ "photo": {"query": "high wing light aircraft | oi:Airplane", "control_query": "small aeroplane | oi:Airplane", "control_scan": "wooden_ladder", "backplate": "dry_hay_field", "side_on": 30},
+ "fit": {
+  "form": "propplane",
+  "item_type": "aircraft_light",
+  "bbox_m": [8.4, 11.0, 2.7],
+  "span_m": 11.0,
+  "chord_m": 1.5,
+  "wing_area_m2": 16.2,
+  "paint": [0.6, 0.6, 0.58],
+  "stripe": [0.12, 0.025, 0.02],
+  "density": 700,
+  "shell_kg_m2": 3.0,
+  "shell_min": 0.15,
+  "mass_kg": 830.0,
+  "payload_kg": 390.0,
+  "extra_kg": [{"what": "engine, fuel, avionics (inside the cowling and wings, not modelled)", "kg": 260}],
+  "prop_r": 0.94,
+  "prop_clear_m": 0.18,
+  "shape_bar": "real",
+  "tol": {"size": 0.12, "mass": 0.35},
+  "seat_kinds": ["pilot", "copilot", "passenger"],
+  "features_required": ["nav_light_port", "nav_light_starboard", "landing_light", "beacon", "tail_light", "radio", "instruments", "throttle", "yoke_pilot", "yoke_copilot", "cabin_light", "cabin_door_left", "cabin_door_right", "propeller", "fuel_filler_port", "fuel_filler_starboard"],
+  "free_swing": ["propeller"],
+  "contents": [
+   {"id": "headsets", "kind": "tool", "name": "headsets", "uses": ["hold", "wear"]},
+   {"id": "chart", "kind": "tool", "name": "folded chart", "uses": ["hold", "open", "read"]},
+   {"id": "tow_bar", "kind": "tool", "name": "tow bar", "uses": ["hold", "carry"]}
+  ]
+ },
+ "engine": {"need": "travel", "kind": "aircraft", "name": "light aeroplane", "materials": {"aluminium": {"cells": 3, "density": 2700}}},
+ "weather": "paint grime=0.2 edge=0.12"
+}

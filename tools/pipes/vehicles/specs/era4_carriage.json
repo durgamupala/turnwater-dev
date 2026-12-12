@@ -15,8 +15,8 @@
   "a modern train"
  ],
  "photo": {
-  "query": "four wheel railway carriage",
-  "control_query": "railway carriage",
+  "query": "four wheel railway carriage | oi:Train",
+  "control_query": "railway carriage | oi:Train",
   "control_scan": "wooden_ladder",
   "backplate": "abandoned_parking",
   "side_on": 25,

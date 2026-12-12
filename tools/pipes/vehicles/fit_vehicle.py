@@ -124,7 +124,7 @@ size = list(ext)
 rho = F.get('density') or list(E['materials'].values())[0]['density']
 solid = sum(sol[i][j][k] for i in range(n[0]) for j in range(n[1]) for k in range(n[2]))
 vol = solid * step ** 3
-if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat'):
+if F['form'] in ('travois', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'propplane'):
   # built from many separate closed parts (poles, logs, lashings) that overlap at the joints: the voxel inside/outside
   # sign test makes false inside pockets there (travois read 42 kg for ~16 kg of poles). Sum each loose part's own
   # closed volume instead (overlaps at lashings are a few cm3).
@@ -341,6 +341,25 @@ elif F['form'] == 'biplane':
           'rests_on': '%d wheels + %s' % (len(sides), 'tailskid' if aft else 'no tailskid')}
   if len(sides) != 2 or not aft or len(g) != len(fwd) + len(aft): issues.append('not parked on two wheels and the tailskid (%s)' % func['rests_on'])
   if not (15.0 <= load <= 50.0): issues.append('wing loading %.1f kg/m2: early aeroplanes flew at 15-50' % load)
+elif F['form'] == 'propplane':
+  # parked on a tricycle gear (nose wheel + both mains touch); wing loading of a light single (50-95 kg/m2 at max
+  # take-off); the propeller's swept disc (lowest tip over a whole turn) clear of the ground by prop_clear_m
+  g = [v for v in V if v.z < lo.z + 0.03]; cy_ = (lo.y + hi.y) / 2; nose = [v for v in g if v.x > lo.x + 0.6 * size[0]]
+  mains = [v for v in g if lo.x + 0.25 * size[0] < v.x < lo.x + 0.6 * size[0] and abs(v.y - cy_) > 0.8]
+  sides = {v.y > cy_ for v in mains}
+  area = F['wing_area_m2']; load = (F['mass_kg'] + F['payload_kg']) / area
+  pp_ = [o for o in PANELS if 'propeller' in o.name and o.name.endswith('LOD0')]
+  sweep_ = None
+  if pp_:
+    PV_ = [o.matrix_world @ v.co for o in pp_ for v in o.data.vertices]
+    cyp, czp = (min(p.y for p in PV_) + max(p.y for p in PV_)) / 2, (min(p.z for p in PV_) + max(p.z for p in PV_)) / 2
+    rp_ = max(math.hypot(p.y - cyp, p.z - czp) for p in PV_); sweep_ = czp - rp_ - lo.z
+  func = {'how': 'flies', 'span_m': round(size[1], 3), 'wing_area_m2': area, 'wing_loading_kg_m2': round(load, 1), 'payload_kg': F['payload_kg'],
+          'rests_on': '%s nose wheel + %d main sides' % ('a' if nose else 'no', len(sides)), 'prop_tip_clear_m': round(sweep_, 3) if sweep_ is not None else None}
+  if not nose or len(sides) != 2: issues.append('not parked on its nose wheel and both main wheels (%s)' % func['rests_on'])
+  if not (50.0 <= load <= 95.0): issues.append('wing loading %.1f kg/m2: light singles fly at 50-95' % load)
+  if sweep_ is None: issues.append('no propeller node to measure')
+  elif sweep_ < F.get('prop_clear_m', 0.18): issues.append('propeller disc %.2f m off the ground: a tip strikes on a bump (need %.2f)' % (sweep_, F.get('prop_clear_m', 0.18)))
 elif F['form'] == 'lightjet':
   # parked on a tricycle gear: the nose wheel and both main wheels touch (the airstair foot may too); wing loading of a
   # light jet at max take-off (~150-350 kg/m2); cabin floor reachable from the stair

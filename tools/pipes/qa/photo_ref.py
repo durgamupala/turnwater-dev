@@ -167,7 +167,26 @@ def _nasa(q, n):
     meta = (it.get('data') or [{}])[0]
     if href: out.append(('NASA ' + (meta.get('title') or meta.get('nasa_id', ''))[:80], href.replace('~thumb.', '~medium.').replace(' ', '%20')))
   return out[:2 * n]
+_OIL = {}
+def _openimages_label(lab, n):
+  """'oil:<label>': WHOLE Open Images photos with a human-verified image-level label (validation + test). Boxes can't
+  give rooms (no 'living room' box class; inside-of boxes are excluded), but image labels have Living room, Kitchen,
+  Bedroom, Bathroom, Classroom, Hospital, Hut, Cottage... (buildings thread 12 Dec, interiors)."""
+  if not _OIL:
+    base = 'https://storage.googleapis.com/openimages/v7/'
+    _OIL['names'] = {}
+    for line in _cached_text(base + 'oidv7-class-descriptions.csv', 'oi_classes_all.csv').splitlines():
+      mid, _, nm = line.partition(','); _OIL['names'][nm.strip().strip('"').lower()] = mid
+    _OIL['idx'] = {}
+    for split, f in (('validation', 'oidv7-val-annotations-human-imagelabels.csv'), ('test', 'oidv7-test-annotations-human-imagelabels.csv')):
+      for line in _cached_text(base + f, 'oil_' + split + '.csv').splitlines()[1:]:
+        c = line.split(',')
+        if len(c) >= 4 and c[3] not in ('0', '0.0'): _OIL['idx'].setdefault(c[2], []).append((split, c[0]))
+  mid = _OIL['names'].get(lab.strip().lower())
+  if not mid: print('OIL_NO_LABEL', lab, flush=True); return []
+  return [('OIL %s %s' % (lab, iid), 'https://open-images-dataset.s3.amazonaws.com/%s/%s.jpg' % (split, iid)) for split, iid in _OIL['idx'].get(mid, [])[:2 * n]]
 def _commons(q, n):
+  if q.startswith('oil:'): return _openimages_label(q[4:], n)
   if q.startswith('nasa:'):
     try: return _nasa(q[5:], n)
     except Exception as e: print('NASA_FAIL', q[:40], type(e).__name__, str(e)[:60], flush=True); return []

@@ -1,3 +1,4 @@
+import os
 # Vehicle motion check at 60 fps (owner via coordinator 11 Dec 22:10: "check vehicle motion at every in-between frame").
 # exec'd inside invent/craft.py after the form is built and BEFORE the parts are joined and baked, so each moving group
 # is still its own set of objects. Forms declare movers with mover(name, objs, centre, axis, kind, steer_axis, R):
@@ -64,10 +65,13 @@ def _mrun():
   rest_touch = {}; rest_tris = {}
   for m in MOVERS:
     t_ = _bvh(_all(m)); rest_touch[m['name']] = {n for n, b in sb.items() if b is not None and t_.overlap(b)}
-    if m['kind'] == 'rotor':   # a rotor sweeps a whole disc: only the faces it already touches at rest (its shaft) are its mount;
-      # anything else the blades reach while turning is a strike (12 Dec: a prop hub touching the gear case exempted the whole body)
-      for n in list(rest_touch[m['name']]):
-        rest_tris[(m['name'], n)] = {bb for _, bb in t_.overlap(sb[n])}; rest_touch[m['name']].discard(n)
+    if m['kind'] == 'rotor':   # a rotor sweeps a whole disc: it may touch its mount only round the shaft (within the hub
+      # radius); a blade face touching anything farther out, at rest or while turning, is a strike (12 Dec: a prop hub
+      # touching the gear case exempted the whole body; then a prop set into its cowl touched one big cap face at rest)
+      Vr_, _ = _VP[id(t_)]; p_ = _MV(m['pivot']); a_ = _MV(m['axis']).normalized()
+      def _rr(v_, p_=p_, a_=a_): d_ = v_ - p_; return (d_ - a_ * d_.dot(a_)).length
+      m['_hub_r'] = float(os.environ.get('ROTOR_HUB_FRAC', '0.22')) * max(_rr(v_) for v_ in Vr_)
+      for n in list(rest_touch[m['name']]): rest_tris[(m['name'], n)] = True; rest_touch[m['name']].discard(n)
     for m2 in MOVERS:
       if m2 is not m and t_.overlap(_bvh(_all(m2))): rest_touch[m['name']].add('mover:' + m2['name'])
   faults = []; frames = FPS   # one second of driving
@@ -105,7 +109,11 @@ def _mrun():
       for n, b in sb.items():
         if b is None or n in rest_touch[m['name']]: continue
         ov = t_.overlap(b)
-        if ov and (m['name'], n) in rest_tris: ov = [pr for pr in ov if pr[1] not in rest_tris[(m['name'], n)]]
+        if ov and m['kind'] == 'rotor':   # contact near the shaft is the mount; blade-face contact farther out is a strike
+          Vt_, Pt_ = _VP[id(t_)]; p_ = _MV(m['pivot']) if not poses.get(m['name']) else poses[m['name']] @ _MV(m['pivot']); a_ = _MV(m['axis']).normalized()
+          def _fr(i_):
+            c_ = sum((Vt_[j_] for j_ in Pt_[i_]), _MV()) / len(Pt_[i_]); d_ = c_ - p_; return (d_ - a_ * d_.dot(a_)).length
+          ov = [pr for pr in ov if _fr(pr[0]) > m['_hub_r']]
         if ov: faults.append({'frame': f, 'mover': m['name'], 'hits': n, 'faces': len(ov), 'at': _at(t_, ov)})
       for m2 in MOVERS:
         if m2 is m or 'mover:' + m2['name'] in rest_touch[m['name']]: continue

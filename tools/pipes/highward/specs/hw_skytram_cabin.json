@@ -14,7 +14,7 @@
  ],
  "photo": {
   "query": "aerial tramway cabin | cable car gondola cabin",
-  "control_query": "wooden ladder",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "fouriesburg_mountain_cloudy",
   "side_on": 30,

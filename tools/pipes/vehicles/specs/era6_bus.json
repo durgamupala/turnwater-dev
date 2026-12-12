@@ -17,8 +17,8 @@
   "cartoon"
  ],
  "photo": {
-  "query": "city bus parked",
-  "control_query": "bus",
+  "query": "city bus parked | oi:Bus",
+  "control_query": "bus | oi:Bus",
   "control_scan": "wooden_ladder",
   "backplate": "wide_street_01",
   "side_on": 30,

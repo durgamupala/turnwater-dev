@@ -6,7 +6,7 @@
  "tris": 120000,
  "prompt": "a modern open sports runabout motorboat, original design, no lettering or logos: a 7.4 m deep-V hull in deep navy gelcoat over a pale bottom, hard chines and spray strakes, a light grey deck, a wrap-round windscreen with a stainless top rail, a helm console with a wheel, two sand-coloured bucket seats and a stern bench, a sterndrive leg with a stainless propeller, a swim platform with a ladder, stainless bow rails and cleats, weathered by salt",
  "avoid": ["logo", "lettering", "an emblem", "a flag", "a cartoon", "a toy", "a yacht", "a jet ski"],
- "photo": {"query": "motorboat runabout", "control_query": "small motorboat", "control_scan": "wooden_ladder", "backplate": "bell_park_pier", "side_on": 25, "cam_elev": 12},
+ "photo": {"query": "motorboat runabout | oi:Boat", "control_query": "small motorboat | oi:Boat", "control_scan": "wooden_ladder", "backplate": "bell_park_pier", "side_on": 25, "cam_elev": 12},
  "fit": {
   "form": "speedboat",
   "item_type": "motorboat",
