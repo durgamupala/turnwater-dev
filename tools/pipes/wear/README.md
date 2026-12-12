@@ -17,6 +17,19 @@ fur caps, belt pouches holding a scraper, awl, fire drill and tinder, bone bead 
   axis, `offset` grows the kept side), `shell.hull` builds footwear on a convex-hull last of each foot. Then ease,
   folds, natural hem, game-budget decimation (`tris`), real-scale UVs, scan material + vertex-colour mottle,
   thickness (solidify), optional `sole`.
+- designed footwear (`shell.last: "designed"`, `footwear.py`, duet/shoes 12 Dec): the last is built from each foot's own
+  skin in a foot frame (heel to toe along the foot bones), slice by slice, and given a designed section: flat tread,
+  rounded heel, a toe box drawn from a plan shape (`toe.shape` round / almond / square / foot, curved toward the big
+  toe by `toe.pull`), toe spring and toe height. It never goes inside the skin (the design is hulled with the eased
+  skin). The opening is a curve by angle round the ankle (`shoe.collar`, [[deg from front, height above ankle]...]),
+  relaxed so the top edge is clean. Then, all in the item's `shoe` block:
+  - `seams`: grooves with an optional stitch row (cap, vamp, heel counter, throat/tongue, heel seam, side line);
+    `panel.tint` tints the side of a seam that lies over it (vertex colour, soft 1 mm edge) for a second leather.
+  - trims, one `<id>_trims` mesh weighted from the shoe: `laces` (eyelets, criss-cross lace, bow), `strap` (ankle
+    strap with buckle, tail and keeper), `pull_loop`, `collar_roll` (padded collar).
+  - `sole` with `shoe` set: outline from the upper's widest band, rounded ends, overhang, sidewall, optional groove
+    line, heel lift, toe spring, bevel; plain material so it reads as rubber or leather, not the upper's scan.
+  The cuts still mark the cover region, so the clip, cover and stretch gates read the shoe exactly as before.
 - `set`: several parts, e.g. a belt (`shell`) + a drawstring `pouch` (rides the pelvis, lower part follows the thigh,
   `tw.dangle`) or a `necklace` (beads round the neck base, pendant on the breastbone, rides spine_03).
 

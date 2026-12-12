@@ -111,6 +111,7 @@ for cue in cues:
     if cue.get('need_title') and not any(w in (v.get('title', '') + ' ' + ' '.join(v.get('tags', []))).lower() for w in cue['need_title']): continue  # title/tags must name the thing (generic 'footsteps' gave wood and carpet for stone)
     cand.append((sum(w in text for w in kws), key, v))
   cand.sort(key=lambda c: -c[0]); cand = cand[:CAND]
+  if not cand and not cue.get('only_commons'): print('WARNING', cue['id'], 'no FSD50K candidates: check ref class names', cue['ref'], flush=True)
   if cue.get('commons'):
     for fid, v in commons(cue['commons']).items():
       if any(w in v['title'].lower() for w in cue.get('not_title', [])): continue

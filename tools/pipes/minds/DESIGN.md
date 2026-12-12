@@ -4,7 +4,7 @@ The invention engine writes this at world.json `open.places[].works[].build` (en
 converts them) or a designer writes it directly (`designs/`). Units: metres, kilograms, newtons. z up, ground at z = 0.
 
 ```
-{ id, era, place, name, for, gaps_closed: {need: 0..1}, type: "invention", mount: "ground" | "wall" | "hang",
+{ id, era, place, name, for, gaps_closed: {need: 0..1}, type: "invention", mount: "ground" | "wall" | "hang", hangs_from?: {part, at, fastener: {material, d_m, count}} (wall/hang: the hook, peg or nail it hangs on; checked like a pin, COM under it when hung, two fixings on a wall),
   parts: [ { id, material,                       # stuff id from the engines (open_invention.json / matter.json)
              shape: { kind, ...dims },           # see shapes.py: box x y z | cylinder r h | tube r_out r_in h | sphere r |
                                                  # cone r1 r2 h | lens r t R1 R2 | gear r h teeth | rod_path points r |

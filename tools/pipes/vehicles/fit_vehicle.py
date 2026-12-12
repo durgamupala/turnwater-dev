@@ -354,6 +354,7 @@ if MVJ:   # each panel's node origin sits on its hinge: the game turns the node 
       if o.name.split('_mv_', 1)[1].rsplit('_LOD', 1)[0] == d_['node'][3:]:
         o.data.transform(mathutils.Matrix.Translation(-pv)); o.location = pv
         o['tw_hinge'] = json.dumps({'panel': d_['name'], 'axis_blender': [round(x, 4) for x in ax], 'axis_gltf': [round(ax.x, 4), round(ax.z, 4), round(-ax.y, 4)], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_gltf': [round(sl.x, 4), round(sl.z, 4), round(-sl.y, 4)] if sl else None})
+        if sl is not None and sl.length > 1e-4: o['tw'] = json.dumps({'use': 'door', 'slide_axis': [round(x, 4) for x in sl.normalized()], 'travel_m': round(sl.length, 4)})   # qa/usable.py sliding-door format (buildings 12 Dec)
     tw['movers'].append({'name': d_['name'], 'kind': 'door', 'pivot_m': [round(x, 4) for x in pv], 'axis': [round(x, 4) for x in ax], 'open_deg': d_['open_deg'], 'rest': d_.get('rest', 'shut'), 'slide_m': [round(x, 4) for x in sl] if sl else None})
   extras['tw'] = tw
 for o in lods: o.parent = root

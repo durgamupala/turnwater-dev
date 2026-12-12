@@ -63,8 +63,13 @@ d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)
 obs = [o for o in set(bpy.data.objects) - before]
 HASLOD = any(o.type == 'MESH' and '_LOD' in o.name for o in obs)      # buildings are parts without LOD names
-for o in obs:
-  if HASLOD and o.type == 'MESH' and not o.name.endswith('LOD' + os.environ.get('LOD', '0')): bpy.data.objects.remove(o)
+def _lod_of(o):
+  while o:
+    if '_LOD' in o.name: return o.name.rsplit('_LOD', 1)[1][:1]
+    o = o.parent
+  return None
+for o in obs:   # keep the wanted LOD and what hangs under it (modelled contents, plugs, lids: 12 Dec, grain in the pot vanished)
+  if HASLOD and o.type == 'MESH' and _lod_of(o) != os.environ.get('LOD', '0'): bpy.data.objects.remove(o)
 ms = [o for o in bpy.data.objects if o.type == 'MESH']
 pts = [o.matrix_world @ v.co for o in ms for v in o.data.vertices]
 lo = mathutils.Vector([min(p[i] for p in pts) for i in range(3)]); hi = mathutils.Vector([max(p[i] for p in pts) for i in range(3)]); dims = hi - lo

@@ -31,7 +31,7 @@
   ],
   "mast_h": 30.0,
   "base_w": 6.0,
-  "top_w": 2.2,
+  "top_w": 3.0,
   "leg_d": 0.27,
   "leg_t": 0.012,
   "panels": 8,
@@ -51,7 +51,6 @@
   "hull_side_m2": 1150,
   "hull_cd": 0.3,
   "line_pull_kN": 10.0,
-  "anchored": true,
   "mass_kg": 26000.0,
   "tol": {
    "size": 0.08,
@@ -82,7 +81,20 @@
      "switch"
     ]
    }
-  ]
+  ],
+  "ladder_y": -0.98,
+  "walk": {
+   "barrier": "operate",
+   "openings": 1
+  },
+  "anchor": {
+   "bolts_per_foot": 4,
+   "bolt_d_mm": 30,
+   "bolt_fub_MPa": 800,
+   "pile_d_m": 0.9,
+   "pile_l_m": 8.0,
+   "pile_qs_kPa": 60
+  }
  },
  "engine": {
   "need": "structure",

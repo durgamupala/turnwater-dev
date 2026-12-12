@@ -52,13 +52,26 @@ while true; do
   # the main queue and each branch queue round-robin, so every thread's next job is near the front
   # the loop runs ONE job then re-reads, so the queue that starts the list must rotate (22:10: with main always first,
   # main-queue lines still ran before every branch): start from the queue after the one that ran last ($W/.rr-last)
-  python3 - $W/queue.all $W/.jobs-done $POD $W/.rr-last <<'PY' || true
-import sys, os, collections
-qa, dn, pod, rl = sys.argv[1:5]; done = set(open(dn).read().split()); src = collections.OrderedDict()
+  # two or more pods at once (12 Dec): untagged lines would run on every pod. Skip what any OTHER pod has done or is
+  # running now (their pipes/<pod>/status.txt: line 2 'start NAME' while running, then the done list)
+  ( cd $W/out && GG fetch -q --depth 1 origin $OUT_BRANCH && git reset -q --hard FETCH_HEAD ) > /dev/null 2>&1
+  python3 - $W/queue.all $W/.jobs-done $POD $W/.rr-last $W/out/pipes <<'PY' || true
+import sys, os, collections, glob, time
+qa, dn, pod, rl, outp = sys.argv[1:6]; done = set(open(dn).read().split()); src = collections.OrderedDict(); mine = set(done)
+for st in glob.glob(os.path.join(outp, '*', 'status.txt')):
+  if os.path.basename(os.path.dirname(st)) == pod: continue
+  L_ = open(st).read().split('\n')
+  try: fresh = time.time() - time.mktime(time.strptime(L_[0].strip(), '%a %b %d %H:%M:%S UTC %Y')) + time.timezone < 900
+  except Exception: fresh = False
+  if fresh and len(L_) > 1 and L_[1].startswith('start '): done.add(L_[1][6:].strip())   # a dead pod's last 'start' is no claim
+  done |= {x.strip() for x in L_[4:] if x.strip() and ' ' not in x.strip()}
 last = open(rl).read().strip() if os.path.exists(rl) else ''
 for l in open(qa).read().split('\n'):
   n = l.split(':', 1)[0]
-  if not l.strip() or l.startswith('#') or ': ' not in l or n in done or ('@' in n and n.rsplit('@', 1)[1] != pod): continue
+  # per-pod jobs (setup, lines tagged for this pod) run on every pod: 12 Dec p42 skipped setup because p41 had done it
+  if n == 'setup' or '@' in n: skip = n in mine
+  else: skip = n in done
+  if not l.strip() or l.startswith('#') or ': ' not in l or skip or ('@' in n and n.rsplit('@', 1)[1] != pod): continue
   k = n.split('.', 1)[0] if n.startswith('project-thread-') else 'main'; src.setdefault(k, []).append(l)
 ks = list(src)   # all queues ever seen keep their order (main first, then branches.txt order)
 order = open(rl + '.order').read().split() if os.path.exists(rl + '.order') else []
@@ -71,6 +84,7 @@ out = []
 while any(src.values()):
   for k in list(src):
     if src[k]: out.append(src[k].pop(0))
+if 'setup' not in mine: out = [l for l in out if l.split(':', 1)[0] == 'setup']   # nothing runs before this pod's own setup (12 Dec p42: jobs ran without Blender, some rc=0)
 open(qa, 'w').write('\n'.join(out) + '\n')
 PY
   ran=0

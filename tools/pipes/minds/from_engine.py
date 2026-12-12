@@ -17,12 +17,21 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 MINDS_NEEDS = ('wire', 'sound_dB', 'record_years', 'magnify', 'relay', 'memory_bits', 'logic_ops', 'signal', 'reach_km', 'horizon_km', 'foresee', 'volts')
 
 
+COAT_MIN = 0.00002   # 20 um: one thin wash of paint (real coats 20-100 um)
+
+
+def _rho(name):
+  import materials as M
+  return M.get(name)['density']
+
+
 def dims(q):
   s = dict(q['shape']); k = s.pop('kind'); role = q.get('role')
   if k == 'rod_path':
     L, d = s['length'], s['diameter']
-    if role == 'wire' and L > 2.0:   # a wound hank: same wire, same length for the circuit
-      rc = 0.06; turns = max(1.0, L / (2 * math.pi * rc)); layers = max(1, int(math.ceil(turns * d / 0.04)))
+    if (role == 'wire' and L > 2.0) or (role in ('fibre', 'cord') and L > 0.3):   # a wound hank (a long wire keeps its length for the circuit; a cord is limp)
+      rc = 0.06 if role == 'wire' else 0.02   # a cord is wound tight into a small skein
+      turns = max(1.0, L / (2 * math.pi * rc)); layers = max(1, int(math.ceil(turns * d / 0.04)))
       tl = turns / layers
       return 'coil', dict(r_coil=rc, r_wire=d / 2, pitch=max(d, 0.04 / tl), turns=round(tl, 2), layers=layers), {'length_m': L}
     return 'rod_path', dict(points=[[-L / 2, 0, 0], [L / 2, 0, 0]], r=d / 2), {}
@@ -35,9 +44,13 @@ def dims(q):
     return 'coil', dict(r_coil=rc, r_wire=d / 2, pitch=d, turns=round(tl, 2), layers=layers), {'length_m': L, 'net': [s['length'], s.get('width'), s.get('mesh')]}
   if k in ('box', 'sheet') and 'diameter' in s and 'width' not in s:   # a knotted net / cord of this length: bundled
     return dims(dict(q, shape=dict(kind='rod_path', length=s['length'], diameter=s['diameter']), role='wire' if s['length'] > 2.0 else role))
+  if k in ('box', 'sheet') and role == 'coating' and q.get('mass_kg'):   # a coat as thick as the engine's mass spread over it (re-spread if it wraps round)
+    t = q['mass_kg'] / (_rho(q['material']) * s['length'] * s['width'])
+    return 'box', dict(x=s['length'], y=s['width'], z=max(t, COAT_MIN)), {}
   if k in ('box', 'sheet'): return 'box', dict(x=s['length'], y=s['width'], z=max(s['thickness'], 0.0005)), {}
   if k == 'ring': return 'tube', dict(r_out=s['radius'], r_in=s.get('bore', 0.05) / 2, h=s['thickness']), {'wheel': True}
-  if k == 'sphere': return 'sphere', dict(r=s.get('approx_size', 0.1) / 2), {}
+  if k == 'sphere':   # the engine's approx_size is the side of a cube of its volume (mass / density): a ball of that volume
+    a = s.get('approx_size', 0.1); return 'sphere', dict(r=round((3 * a ** 3 / (4 * math.pi)) ** (1 / 3), 4)), {}
   if k == 'lens':
     return 'lens', dict(r=s['diameter'] / 2, t=s['centre_thickness'], R1=s['face_radius'], R2=s['face_radius']), {}
   if k == 'coil':
@@ -111,6 +124,8 @@ def convert(b):
     px, py, pz = p['at']; role = c.get('role')
     if role == 'coating' and ck == 'box' and pk in ('tube', 'cylinder'):   # paint wraps the host's outside, as thick as it is
       ro = ps.get('r_out', ps.get('r')); t = cs['z']
+      if c.get('engine_mass_kg'):   # the same paint spread round the whole outside, not over the engine's flat L x W
+        t = max(COAT_MIN, c['engine_mass_kg'] / (_rho(c['material']) * 2 * math.pi * ro * ps['h']))
       c['shape'] = dict(kind='tube', r_in=ro, r_out=ro + t, h=ps['h']); c['at'] = [px, py, pz]
       placed[child] = True; return [px + ro + t / 2, py, pz], [1, 0, 0], 'painted round it'
     if pk == 'tube' and p.get('_floor') and ck == 'sphere' and cs['r'] < ps['r_in'] and role in ('fuel', 'lump', None):
@@ -136,6 +151,11 @@ def convert(b):
       c['at'] = [ex + sgn * w, py, pz]; at = [ex, py, pz]; axis = [1, 0, 0]; how = 'on the end of the shaft'
       if ck in ('box', 'sphere', 'rod_path'):   # rest it on the ground beside the shaft's line
         c['at'][2] = half_h(ck, cs, c.get('rot')); at[2] = min(pz, c['at'][2])
+    elif ck == 'coil' and role in ('fibre', 'cord'):   # a skein of cord: laid flat on the ground beside what it is tied to
+      ro = cs['r_coil'] + (2 * cs.get('layers', 1) - 1) * cs['r_wire'] + cs['r_wire']
+      hy = {'box': ps.get('y', 0) / 2, 'tube': ps.get('r_out', 0), 'sphere': ps.get('r', 0)}.get(pk, 0.05)
+      ch = half_h(ck, cs, None); c['at'] = [px, py - (hy + ro), ch]
+      at = [px, py - hy, min(ch, pz)]; axis = [0, -1, 0]; how = 'against its side'
     else:   # first child on top; the next ones against the parent's sides (+x, -x, +y, -y), touching it
       ch = half_h(ck, cs, c.get('rot')); used = slots.setdefault(parent, []); k = len(used); used.append(child)
       dx = (cs['r_in'] + cs['r_out']) / 2 if ck == 'tube' else 0.0

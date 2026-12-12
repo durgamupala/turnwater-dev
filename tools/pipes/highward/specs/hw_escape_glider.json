@@ -32,11 +32,11 @@
   "root_chord_m": 3.6,
   "nose_deg": 125,
   "keel_z": 1.75,
-  "sail_m2": 14.0,
+  "sail_m2": 19.3,
   "sail": [
-   0.5,
-   0.42,
-   0.08
+   0.36,
+   0.26,
+   0.05
   ],
   "spec_level": 0.4,
   "rough_min": 0.35,

@@ -1,8 +1,9 @@
 #!/bin/bash
 # Space pipeline, night-sky stage:  bash run_stars.sh RESULTS [W]
-#   invented star population + galaxy (stars.py) -> photo views -> real-photo bar against real night-sky photos.
+#   invented star population + galaxy (stars.py) -> photo views -> star_gates.py (counts, plane, views) -> real-photo bar against real night-sky photos.
 set -e; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; W=${2:-8192}; PY=${PY:-python3}; mkdir -p $R
 $PY $P/stars.py $R $W
+$PY $P/star_gates.py $R --json $R/stars_gates.json
 $PY - $R > $R/photo_items.json <<'PY'
 import json, sys; R = sys.argv[1]
 print(json.dumps([
