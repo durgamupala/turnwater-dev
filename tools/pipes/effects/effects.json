@@ -20,7 +20,7 @@
     "ring": 0.6,
     "pile_h": 0.38,
     "shell": 0.1,
-    "fuel_rate": 6,
+    "fuel_rate": 8,
     "src_dT": 700,
     "T_ignite": 600,
     "k_burn": 16.0,
@@ -37,7 +37,11 @@
     "pocket_speed": 0.35,
     "drag": 5,
     "T_max": 1500,
-    "pocket_floor": 0.45
+    "pocket_floor": 0.45,
+    "pulse": [
+     1.97,
+     0.25
+    ]
    },
    "quick": {
     "nx": 40,
@@ -94,8 +98,8 @@
      0.006,
      0.007
     ],
-    "crosstalk": 1.0,
-    "meter_target": 4.0,
+    "crosstalk": 0.4,
+    "meter_target": 3.0,
     "bloom": 0.25,
     "bloom_px": 1.2,
     "turb_amp": 0.06,
@@ -1260,10 +1264,10 @@
     "fps": 25,
     "frames": 32,
     "mode": "rain",
-    "rate_m2_s": 350,
+    "rate_m2_s": 220,
     "dent_m": 0.005,
     "dent_h": 0.0025,
-    "visc_boost": 6
+    "visc_boost": 12
    },
    "real": {
     "query": "rain on pond | raindrops on water surface | rain falling on lake | rain puddle",
@@ -1294,8 +1298,8 @@
    "render": {
     "env_hdri": "lakeside",
     "env_yaw": 180,
-    "view_deg": 14,
-    "fov_deg": 26
+    "view_deg": 30,
+    "fov_deg": 40
    }
   },
   {
