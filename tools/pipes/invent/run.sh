@@ -51,7 +51,7 @@ while read id c size tris; do
   if [ $c -ge 5 ] && grep -q '"pipeline": "works"' $R/props/$id/item.json; then
     WX=$(python3 -c "import json,sys; w=json.load(open(sys.argv[1]))['fit'].get('weather', 'stone'); print(' '.join(w) if isinstance(w, list) else w)" $R/props/$id/item.json)
     $BL -b -P $(dirname $P)/common/weathering.py -- $d/$id.glb $d/$id.glb $WX > $d/weather.log 2>&1 || echo "WEATHER FAIL $id $c"
-    grep -h "^WEATHER" $d/weather.log | tail -1 || echo "WEATHER FAIL $id $c (no report)"
+    grep -h "^WEATHER" $d/weather.log || echo "WEATHER FAIL $id $c (no report)"
   fi
   $GT webp $d/$id.glb $d/${id}_lod_bl.glb --quality 85 > /dev/null
   FIT=$P/fit_body.py; if grep -qE '"form": "(wheelset|roller)"' $R/props/$id/item.json; then FIT=$P/fit.py; fi
