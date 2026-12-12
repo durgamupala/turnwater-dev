@@ -120,6 +120,13 @@ yS, yP = yH + f_sh * Lb, yH + f_hip * Lb; yN = yH + f_head * Lb; yC = yH + (f_he
 # the neck roots over the shoulders (C7/T1 just behind the shoulder joint), not in front of them: a root at 0.3 of the
 # body left a 45 cm neck-and-head on a wolf and no grazer could reach the grass
 yC = max(yC, yS + 0.06 * Lb)
+# ---- roughness per region: fur keeps the dry floor, eyes / wet nose / lips keep their gloss (qa/gloss_regions.py;
+# delight.py defers the floor to here because it does not know where the head is)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import gloss_regions
+_GF = float(os.environ['GLOSS_FLOOR']) if os.environ.get('GLOSS_FLOOR') else None
+try: notes['gloss'] = gloss_regions.apply(body, {'tip_y': yH, 'length': yN - yH, 'xc': float(np.median(P[P[:, 1] < yN][:, 0]))}, 'quad', _GF)
+except Exception as e:
+  issues.append('gloss regions failed, whole-texture floor used: %r' % e); gloss_regions.floor_all(body, _GF or gloss_regions.CFG['kinds']['quad']['floor'])
 # ---- feet: ground blobs (verts in the lowest 12% of height) on a grid -> components
 feet = None; low = P[P[:, 2] < 0.12 * H]
 if len(low) > 20:
