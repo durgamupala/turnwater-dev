@@ -335,5 +335,44 @@
    0.04
   ],
   "travel_note": "the platen must lift clear of the tympan running in (15 mm) but not waste the pull (40 mm)"
+ },
+ "bloomery": {
+  "co_heat_share": 0.281,
+  "co_heat_note": "C -> CO releases 110.5 kJ/mol vs 393.5 for C -> CO2 (NIST standard enthalpies of formation): a bloomery burns its charcoal to CO, so it gets 28% of the full heat",
+  "co_air_share": 0.5,
+  "co_air_note": "C + 1/2 O2 -> CO needs half the oxygen of complete burning",
+  "burn_kg_m2_h": [
+   80.0,
+   260.0
+  ],
+  "burn_note": "ESTIMATE: experimental shaft bloomeries burn roughly 100-200 kg charcoal per m2 of hearth per hour (Crew 1991, Historical Metallurgy 25; Sauder & Williams 2002 report 0.3 m furnaces at about 10-15 kg/h); slower runs cold, faster burns the iron back to slag",
+  "clay_k_w_mk": 0.7,
+  "clay_k_note": "ESTIMATE: fired straw- and sand-tempered clay 0.5-1.0 W/m K",
+  "hot_dt_k": 900.0,
+  "hot_dt_note": "mean inside-to-outside difference over the shaft (about 1200 C near the tuyere, a few hundred at the top)",
+  "wall_loss_max_share": 0.45,
+  "ore_fe2o3": 0.75,
+  "ore_sio2": 0.18,
+  "ore_note": "ESTIMATE: a good roasted bog/hematite ore; the silica takes iron into fayalite slag Fe2SiO4 (2 FeO per SiO2), which sets the yield",
+  "charcoal_per_ore": 1.0,
+  "run_h": 5.0,
+  "blast_pa": 1500.0,
+  "h_over_d": [
+   2.5,
+   6.0
+  ],
+  "tuyere_z_m": [
+   0.12,
+   0.35
+  ],
+  "tuyere_deg": [
+   10.0,
+   35.0
+  ],
+  "air_l_min": [
+   300.0,
+   1500.0
+  ],
+  "air_note": "ESTIMATE: hand bellows on experimental 0.3 m furnaces give a few hundred to ~1000 L/min"
  }
 }

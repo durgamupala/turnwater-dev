@@ -1106,6 +1106,18 @@
     "ink"
    ],
    "note": "works: ink the type, lay the sheet on the tympan, fold it down, wind the bed in, pull the bar, wind out, lift the print"
+  },
+  "bloomery": {
+   "uses": [
+    "pump",
+    "charge",
+    "tap"
+   ],
+   "features": [
+    "tap",
+    "charge"
+   ],
+   "note": "works: charge charcoal and ore in layers, pump the two bellows in turn, tap the slag, pull the bloom"
   }
  },
  "brands": [

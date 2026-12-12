@@ -771,6 +771,39 @@ def street_lamp(m, spec):
   return f, iss
 
 
+def bloomery(m, spec):
+  """m: inner_r, shaft_h, wall_t (mean), tuyere_z (tip above the hearth floor), tuyere_deg, tap_top (arch top above the
+  floor), board_l, board_w, open_deg, n_bellows. The blast (both bellows, strokes per minute each) sets how fast charcoal
+  burns to CO (chemistry.combustion's air need, halved for CO); that over the hearth area is the burn rate a bloomery
+  must sit in; the CO heat (28% of full burning) against conduction out through the clay shaft says if the hearth can
+  hold smelting heat; the ore's silica sets the iron yield (fayalite slag takes 2 FeO per SiO2)."""
+  S, P, _ = engines(); import importlib; C = importlib.import_module('engines.chemistry'); K_ = ST['bloomery']
+  th = math.radians(m['open_deg']); v_stroke = 0.5 * m['board_l'] ** 2 * m['board_w'] * math.sin(th) * 0.85
+  spm = spec.get('strokes_per_min', 30); rho = P.air_density(288.15); n = m.get('n_bellows', 2)
+  air_l_min = v_stroke * spm * n * 1000; air_kg_h = air_l_min / 1000 * 60 * rho
+  burn = C.combustion('charcoal', 1.0); coal_kg_h = air_kg_h / (burn['air_kg'] * K_['co_air_share'])
+  A = math.pi * m['inner_r'] ** 2; rate = coal_kg_h / A
+  P_w = coal_kg_h * burn['heat_J'] * K_['co_heat_share'] / 3600
+  ro = m['inner_r'] + m['wall_t']; Q_w = 2 * math.pi * K_['clay_k_w_mk'] * m['shaft_h'] * K_['hot_dt_k'] / math.log(ro / m['inner_r'])
+  fe_mw, o_mw, si_mw = 55.845, 15.999, 28.086   # g/mol
+  fe_in = K_['ore_fe2o3'] * 2 * fe_mw / (2 * fe_mw + 3 * o_mw); fe_slag = K_['ore_sio2'] * 2 * fe_mw / (si_mw + 2 * o_mw)
+  yld = max(0.0, fe_in - fe_slag); ore_kg = coal_kg_h * K_['run_h'] / K_['charcoal_per_ore']; bloom_kg = ore_kg * yld
+  F_hand = K_['blast_pa'] * m['board_l'] * m['board_w'] / 2; hd = m['shaft_h'] / (2 * m['inner_r'])
+  f = {'how': 'smelts iron', 'engine': 'chemistry.combustion(charcoal) to CO, physics.air_density, cylinder wall conduction, Fe2O3/SiO2 stoichiometry',
+       'air_l_min': round(air_l_min), 'charcoal_kg_per_h': round(coal_kg_h, 1), 'burn_kg_m2_h': round(rate), 'heat_kw': round(P_w / 1000, 1), 'wall_loss_kw': round(Q_w / 1000, 1),
+       'run_h': K_['run_h'], 'ore_kg': round(ore_kg), 'iron_yield': round(yld, 3), 'bloom_kg': round(bloom_kg, 1), 'hand_force_n': round(F_hand), 'h_over_d': round(hd, 2)}
+  iss = []; lo, hi = K_['burn_kg_m2_h']
+  if rate < lo: iss.append('the blast burns only %.0f kg/m2/h: the hearth runs cold and makes no bloom (needs %.0f+)' % (rate, lo))
+  if rate > hi: iss.append('the blast burns %.0f kg/m2/h: the iron burns back into the slag (keep under %.0f)' % (rate, hi))
+  if Q_w > K_['wall_loss_max_share'] * P_w: iss.append('the clay wall loses %.1f kW of %.1f: the hearth cannot hold smelting heat' % (Q_w / 1000, P_w / 1000))
+  if not K_['h_over_d'][0] <= hd <= K_['h_over_d'][1]: iss.append('shaft %.1f times its bore: the ore %s' % (hd, 'reaches the hearth unreduced' if hd < K_['h_over_d'][0] else 'hangs up in the shaft'))
+  if not K_['tuyere_z_m'][0] <= m['tuyere_z'] <= K_['tuyere_z_m'][1]: iss.append('tuyere %.2f m over the floor: the bloom has no room (%.2f-%.2f)' % ((m['tuyere_z'],) + tuple(K_['tuyere_z_m'])))
+  if not K_['tuyere_deg'][0] <= m['tuyere_deg'] <= K_['tuyere_deg'][1]: iss.append('tuyere slopes %.0f deg: the blast misses the hearth' % m['tuyere_deg'])
+  if m['tap_top'] >= m['tuyere_z']: iss.append('tapping arch reaches the tuyere: the blast blows out of the arch')
+  if F_hand > 150: iss.append('pumping needs %.0f N: too hard to keep up (150)' % F_hand)
+  if yld < 0.08: iss.append('the ore gives %.0f%% iron: the slag takes it all' % (yld * 100))
+  return f, iss
+
 def hand_press(m, spec):
   """m: crank_r, toggle_a, toggle_l, pull_deg, bar_l, forme_m2, head_span, head_b, head_h, bed_kg, drum_r. The toggle: the
   platen drop for each degree of bar shrinks to nothing as the toggle straightens, so by virtual work the force on the
@@ -796,7 +829,7 @@ def hand_press(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press}
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

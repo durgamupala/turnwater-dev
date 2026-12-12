@@ -24,7 +24,7 @@ REPO = os.path.dirname(os.path.dirname(PIPES)); sys.path.insert(0, WORKS)
 import rig_math as RM
 ALL = ['era2_kick_wheel', 'era2_wattle_fence', 'era2_well_windlass', 'era3_forge_bellows', 'era4_post_mill',
        'era4_treadwheel_crane', 'era4_water_mill', 'era5_lift_pump', 'era4_steam_engine',
-       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill', 'era4_canal_lock', 'era4_brick_kiln', 'era5_street_lamp', 'era4_hand_press']
+       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill', 'era4_canal_lock', 'era4_brick_kiln', 'era5_street_lamp', 'era4_hand_press', 'era3_bloomery']
 MACHINES = [m for m in os.environ.get('TEST_MACHINES', ','.join(ALL)).split(',') if m]
 RES = os.environ.get('TEST_RES', '256'); JOBS = int(os.environ.get('TEST_JOBS', '2'))
 OUT = os.environ.get('TEST_OUT') or tempfile.mkdtemp(prefix='works_rig_'); os.makedirs(OUT, exist_ok=True)
@@ -382,6 +382,17 @@ class BrokenOnPurpose(unittest.TestCase):
     for kw, says in (({'forme_m2': 0.5}, 'the pull gives'), ({'bar_l': 0.3}, 'the pull gives'), ({'head_h': 0.06}, 'crack'), ({'pull_deg': 20}, 'platen travels'),
                      ({'bed_kg': 2000}, 'rounce needs')):
       with self.subTest(fault=kw): self.assertTrue(any(says in i for i in self.press(**kw)), (kw, self.press(**kw)))
+  # clay shaft bloomery: planted faults (plain Python)
+  BLOOM = {'inner_r': 0.16, 'shaft_h': 1.22, 'wall_t': 0.145, 'tuyere_z': 0.22, 'tuyere_deg': 20, 'tap_top': 0.2, 'board_l': 0.6, 'board_w': 0.32, 'open_deg': 14, 'n_bellows': 2}
+  def bloom(self, **kw):
+    import function as FN
+    sp = load(os.path.join(WORKS, 'specs', 'era3_bloomery.json'))['fit']; return FN.bloomery(dict(self.BLOOM, **kw), sp)[1]
+  def test_bloomery_as_built_passes(self):
+    self.assertEqual(self.bloom(), [])
+  def test_bloomery_planted_faults(self):
+    for kw, says in (({'n_bellows': 1, 'open_deg': 6}, 'runs cold'), ({'inner_r': 0.08}, 'burns back'), ({'wall_t': 0.03}, 'smelting heat'), ({'shaft_h': 0.5}, 'unreduced'),
+                     ({'tuyere_z': 0.05, 'tap_top': 0.04}, 'no room'), ({'tuyere_deg': 60}, 'misses'), ({'tap_top': 0.3}, 'blows out'), ({'board_l': 0.9, 'board_w': 0.45}, 'too hard')):
+      with self.subTest(fault=kw): self.assertTrue(any(says in i for i in self.bloom(**kw)), (kw, self.bloom(**kw)))
   def test_hand_drill_spindle_too_short_for_two_hands(self):   # the works check, no Blender: a 28 cm stalk
     import function as FN
     sp = load(os.path.join(WORKS, 'specs', 'era1_hand_drill.json'))['fit']; hw = sp['hand_w']

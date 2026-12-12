@@ -1,0 +1,104 @@
+{
+ "id": "era3_bloomery",
+ "name": "clay shaft bloomery furnace",
+ "size": 2.82,
+ "tris": 60000,
+ "prompt": "an iron age clay shaft bloomery furnace smelting iron outdoors: a tapering shaft of straw-tempered clay about chest high with a charcoal-filled top, a clay tuyere pipe low in its side fed by two hinged wooden bellows with leather sides on a log stand, a round-headed tapping arch at the base with dark glassy slag run out on the ground, a heap of red roasted ore and a heap of charcoal beside it, a spongy iron bloom cooling on a tree stump, cracked fired clay, sooty",
+ "avoid": [
+  "brick",
+  "chimney",
+  "modern",
+  "steel drum",
+  "electric blower",
+  "paint"
+ ],
+ "photo": {
+  "query": "experimental archaeology bloomery furnace | iron smelting clay furnace reconstruction",
+  "control_query": "clay oven outdoor",
+  "control_scan": "stone_fire_pit"
+ },
+ "engine": {
+  "need": "making iron",
+  "kind": "furnace",
+  "name": "bloomery",
+  "materials": {
+   "clay": {
+    "cells": 2,
+    "density": 1800
+   },
+   "charcoal": {
+    "cells": 1,
+    "density": 250
+   },
+   "oak": {
+    "cells": 1,
+    "density": 750
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "machine",
+  "item_type": "bloomery",
+  "form": "bloomery",
+  "bbox_m": [
+   2.13,
+   2.823,
+   1.3
+  ],
+  "shaft_h": 1.3,
+  "base_r": 0.36,
+  "top_r": 0.25,
+  "inner_r": 0.16,
+  "floor_z": 0.08,
+  "tap_w": 0.24,
+  "tap_h": 0.2,
+  "tuyere_z": 0.22,
+  "tuyere_deg": 20,
+  "tuyere_l": 0.5,
+  "tuyere_r": 0.042,
+  "bellows_l": 0.6,
+  "bellows_w": 0.32,
+  "bellows_z": 0.22,
+  "open_deg": 14,
+  "strokes_per_min": 30,
+  "wood": "oak",
+  "density": 1800,
+  "mass_kg": 680.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  },
+  "contents": [
+   {
+    "id": "bloom_ore",
+    "name": "roasted iron ore",
+    "kind": "tool",
+    "uses": [
+     "carry",
+     "charge"
+    ]
+   },
+   {
+    "id": "bloom_charcoal",
+    "name": "charcoal",
+    "kind": "tool",
+    "uses": [
+     "carry",
+     "charge",
+     "burn"
+    ]
+   },
+   {
+    "id": "iron_bloom",
+    "name": "iron bloom",
+    "kind": "tool",
+    "uses": [
+     "carry",
+     "forge"
+    ]
+   }
+  ]
+ }
+}
