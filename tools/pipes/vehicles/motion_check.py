@@ -2,7 +2,10 @@
 # exec'd inside invent/craft.py after the form is built and BEFORE the parts are joined and baked, so each moving group
 # is still its own set of objects. Forms declare movers with mover(name, objs, centre, axis, kind, steer_axis, R):
 #   wheel: rolls about its axle at DRIVE_KMH for 1 s; a steered wheel also sweeps lock to lock (STEER_DEG) and every
-#          wheel rides the suspension through +/- BUMP_M, all sampled at 60 fps (no key-only checks: LESSONS 60 fps)
+#          wheel rides the suspension through +/- BUMP_M, all sampled at 60 fps (no key-only checks: LESSONS 60 fps).
+#          A raked steering head (motorcycle) turns the wheel about its own axis line (steer_pivot, steer_axis) and the
+#          suspension moves the wheel along bump_dir (the fork line)
+#   steer: parts that steer with a wheel but do not roll (fork, handlebar, mudguard); suspended ones ride its bump too
 # At every frame each mover is tested against every other part: a pair that was not touching in the rest pose and
 # overlaps now (tyre into a wheel arch, spokes into a fork, a crank arm into a chain stay) is a motion fault.
 #   door: (doors, tailgates, bonnets, hatches) swings about its hinge (pivot, axis) from shut to open_deg and back
@@ -25,6 +28,19 @@ def _bvh(objs):
 _VP = {}
 def _at(t, ov):   # where the first overlapping face of t is (for the report)
   V, P = _VP[id(t)]; p = P[ov[0][0]]; c = sum((V[i] for i in p), _MV()) / len(p); return [round(c.x, 3), round(c.y, 3), round(c.z, 3)]
+def _wpose(m, roll=0.0, st=0.0, bz=0.0):
+  """pose of a wheel or a steered part: roll about its own axle (wheels only), ride the suspension by bz along
+  bump_dir (default up), then steer by st about the steering axis through steer_pivot (default: a car's kingpin through
+  the wheel's centre). For a car this is the same pose as before (vertical kingpin, vertical bump commute)"""
+  M_ = _MX.Identity(4)
+  if roll and m['kind'] == 'wheel':
+    c = _MV(m['centre']); M_ = _MX.Translation(c) @ _MX.Rotation(roll, 4, _MV(m['axis']).normalized()) @ _MX.Translation(-c)
+  if bz and m.get('suspended', True): M_ = _MX.Translation(_MV(m.get('bump_dir') or (0, 0, 1)).normalized() * bz) @ M_
+  if st and m.get('steer_axis'):
+    p_ = _MV(m.get('steer_pivot') or m['centre'])
+    M_ = _MX.Translation(p_) @ _MX.Rotation(st, 4, _MV(m['steer_axis']).normalized()) @ _MX.Translation(-p_) @ M_
+  return M_
+def _phase(m): return m.get('phase', sum(map(ord, m['name'])) % 7)   # a wheel and the parts riding with it share one
 def _mrun():
   bpy.context.view_layer.update()
   mov_objs = {id(o) for m in MOVERS for o in m['objs']}
@@ -56,18 +72,14 @@ def _mrun():
     u = f / frames; poses = {}
     for m in MOVERS:
       M_ = _MX.Identity(4)
-      if m['kind'] == 'wheel': c = _MV(m['centre']); ax = _MV(m['axis']).normalized()
       if m['kind'] == 'door':
         p_ = _MV(m['pivot']); ang = _mm.radians(m['open_deg']) * _mm.sin(_mm.pi * u)   # shut -> open -> shut
         M_ = _MX.Translation(p_) @ _MX.Rotation(ang, 4, _MV(m['axis']).normalized()) @ _MX.Translation(-p_)
         if m.get('slide'): M_ = _MX.Translation(_MV(m['slide']) * _mm.sin(_mm.pi * u))   # sliding leaf: shut -> open -> shut along its track
-      if m['kind'] == 'wheel':
-        ang = (KMH / 3.6) / max(m.get('R', 0.3), 0.05) * u   # rolled angle after u seconds
-        M_ = _MX.Translation(c) @ _MX.Rotation(ang, 4, ax) @ _MX.Translation(-c)
-        if m.get('steer_axis'):
-          st = _mm.radians(STEER) * _mm.sin(2 * _mm.pi * u)   # lock to lock and back
-          M_ = _MX.Translation(c) @ _MX.Rotation(st, 4, _MV(m['steer_axis']).normalized()) @ _MX.Translation(-c) @ M_
-        if BUMP and m.get('suspended', True): M_ = _MX.Translation((0, 0, BUMP * _mm.sin(2 * _mm.pi * u * 2 + sum(map(ord, m['name'])) % 7))) @ M_
+      if m['kind'] in ('wheel', 'steer'):
+        ang = (KMH / 3.6) / max(m.get('R', 0.3), 0.05) * u   # rolled angle after u seconds (wheels only)
+        st = _mm.radians(STEER) * _mm.sin(2 * _mm.pi * u) if m.get('steer_axis') else 0.0   # lock to lock and back
+        M_ = _wpose(m, ang, st, BUMP * _mm.sin(2 * _mm.pi * u * 2 + _phase(m)) if BUMP else 0.0)
       for o, mw0 in zip(m['objs'], base[m['name']]): o.matrix_world = M_ @ mw0
       poses[m['name']] = M_
     bpy.context.view_layer.update()

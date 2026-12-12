@@ -1,0 +1,155 @@
+{
+ "id": "era6_cargoship",
+ "name": "coastal multipurpose cargo ship",
+ "size": 89.5,
+ "tris": 250000,
+ "prompt": "an original modern coastal multipurpose cargo ship, no logo, no name, no funnel mark, no text: a long low spruce-green hull over a red underwater body with a bulbous bow and a flat transom, a raised forecastle with a white foremast, two holds under ribbed green steel hatch lids, two ochre box-jib slewing cranes on the port side, a white stepped accommodation block aft with a full-breadth glazed bridge, a raked white exhaust stack with an ochre band, an orange free-fall lifeboat on a ramp over the stern, alongside a quay, weathered and streaked with rust",
+ "avoid": [
+  "logo",
+  "name on the hull",
+  "company colours",
+  "funnel emblem",
+  "text",
+  "a container ship",
+  "a tanker",
+  "a cruise ship",
+  "a sailing ship",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "general cargo ship coaster",
+  "control_query": "cargo ship",
+  "control_scan": "wooden_ladder",
+  "backplate": "derelict_highway_midday",
+  "side_on": 25
+ },
+ "fit": {
+  "form": "cargoship",
+  "item_type": "ship_cargo",
+  "bbox_m": [
+   89.5,
+   15.55,
+   26.76
+  ],
+  "hull_m": [
+   88.0,
+   14.4,
+   7.6
+  ],
+  "paint": [
+   0.018,
+   0.06,
+   0.045
+  ],
+  "paint_low": [
+   0.2,
+   0.035,
+   0.025
+  ],
+  "boot_z": 5.6,
+  "hatch_paint": [
+   0.03,
+   0.09,
+   0.07
+  ],
+  "crane_paint": [
+   0.55,
+   0.36,
+   0.06
+  ],
+  "hatch_halfwidth": 5.0,
+  "jib_deg": 30.0,
+  "jib_m": 20.0,
+  "wood": "oak",
+  "density": 205,
+  "mass_kg": 1600000.0,
+  "payload_kg": 4200000.0,
+  "freeboard_m": 1.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.1,
+   "mass": 0.35
+  },
+  "density_note": "effective: the hull, forecastle and deckhouse are closed solids in the voxel count, so density is lightship mass over that envelope (steel plating, frames, engine, tanks)",
+  "features_required": [
+   "masthead_light_fore",
+   "masthead_light_aft",
+   "port_light",
+   "starboard_light",
+   "stern_light",
+   "ship_whistle",
+   "ship_bell",
+   "radio",
+   "intercom",
+   "ships_wheel",
+   "engine_telegraph",
+   "radar_display",
+   "anchor_port",
+   "anchor_starboard",
+   "windlass",
+   "mooring_winch",
+   "hatch_1a_port",
+   "hatch_1a_stbd",
+   "hatch_1b_port",
+   "hatch_1b_stbd",
+   "hatch_2a_port",
+   "hatch_2a_stbd",
+   "hatch_2b_port",
+   "hatch_2b_stbd",
+   "crane_fore",
+   "crane_aft",
+   "gangway",
+   "lifeboat"
+  ],
+  "contents": [
+   {
+    "id": "steel_coils",
+    "kind": "tool",
+    "name": "steel coils",
+    "uses": [
+     "hold",
+     "carry"
+    ]
+   },
+   {
+    "id": "timber_bundles",
+    "kind": "tool",
+    "name": "sawn timber bundles",
+    "uses": [
+     "hold",
+     "carry"
+    ]
+   },
+   {
+    "id": "project_crate",
+    "kind": "tool",
+    "name": "machinery crate",
+    "uses": [
+     "hold",
+     "carry",
+     "open"
+    ]
+   },
+   {
+    "id": "lifejackets",
+    "kind": "tool",
+    "name": "lifejackets",
+    "uses": [
+     "hold",
+     "wear"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "boat",
+  "name": "cargo ship",
+  "materials": {
+   "steel": {
+    "cells": 4,
+    "density": 7850
+   }
+  }
+ }
+}
