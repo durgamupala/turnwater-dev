@@ -921,3 +921,153 @@ def r_knapping_kit():
   use_point('knap', (-0.07, 0.05, 0.1), 'knap', target=core.name, sit='cross-legged, pad on the thigh')
   use_point('hold', (0.14, 0.1, 0.06), 'hold', target=hs.name)
   META.update(era='I', type='knapping_kit', mass_kg=2.2, front=[0, -1], area_m=[0.52, 0.42])
+
+# ---------------------------------------------------------------- bead string (small_props I 'shell and bead strings')
+def m_shell_bead():
+  def mk():
+    n = 128; g = _cg(131); f = _fbm(n, g); ring = np.sin(np.hypot(*(np.mgrid[0:n, 0:n] / n - 0.5)) * 60) * 0.5 + 0.5
+    col = np.array((0.50, 0.45, 0.37))[None, None] * (1 + 0.12 * f[..., None] - 0.08 * ring[..., None])
+    return cp_mat('shell bead', col.astype(np.float32), np.full((n, n), 0.45, np.float32), h=ring * 0.3 + f * 0.2, bump=0.6, spec=0.35, tile=0.01)
+  return mat_once('cp_shellbead', mk)
+def m_periwinkle():
+  def mk():
+    n = 128; g = _cg(132); v = np.mgrid[0:n, 0:n][0] / n; band = np.sin(2 * math.pi * v * 9) * 0.5 + 0.5
+    col = np.array((0.09, 0.075, 0.06))[None, None] * (0.7 + 0.5 * band[..., None]) * (1 + 0.2 * _fbm(n, g)[..., None])
+    return cp_mat('periwinkle shell', col.astype(np.float32), np.full((n, n), 0.4, np.float32), h=band * 0.3, bump=0.8, spec=0.35, tile=0.02)
+  return mat_once('cp_peri', mk)
+@recipe
+def r_bead_string():
+  # A necklace (catalog small_props I 'shell and bead strings'): a two-ply sinew cord tied in a loop, strung along
+  # its front half with ground shell disc beads, pierced periwinkle shells traded up from the coast, and three
+  # red deer canines bored through the root at the centre. Laid on the ground in a loose oval as it was taken off.
+  N = 220; pts = []
+  for k in range(N):
+    a = 2 * math.pi * k / N; r = 1 + 0.06 * math.sin(3 * a + 0.5) + 0.04 * math.sin(5 * a + 1.3)
+    pts.append(Vector((0.12 * r * math.cos(a), 0.085 * r * math.sin(a), 0)))
+  per = [0.0]
+  for k in range(1, N + 1): per.append(per[-1] + (pts[k % N] - pts[k - 1]).length)
+  P = per[-1]
+  def at(s):   # point and tangent at arc length s along the loop
+    s %= P; k = max(0, min(N - 1, int(np.searchsorted(per, s, side='right')) - 1)); t = (s - per[k]) / max(1e-9, per[k + 1] - per[k])
+    p0, p1 = pts[k], pts[(k + 1) % N]; return p0.lerp(p1, t), (p1 - p0).normalized()
+  # the strung run: centre at the front (-y), half the loop
+  s0 = per[int(N * 0.75)]; run = []; s = s0 - P * 0.24
+  seq = ['disc'] * 10 + ['peri', 'disc', 'disc', 'peri', 'disc', 'disc', 'peri', 'disc', 'tooth', 'disc', 'tooth', 'disc', 'tooth', 'disc', 'peri', 'disc', 'disc', 'peri', 'disc', 'disc', 'peri'] + ['disc'] * 10
+  size = {'disc': (0.0042, 0.0026), 'peri': (0.0075, 0.012), 'tooth': (0.007, 0.012)}
+  for kind in seq:
+    r_, l_ = size[kind]; s += l_ / 2; run.append((kind, s)); s += l_ / 2 + 0.0004
+  bm = bmesh.new(); hz = {}
+  for kind, s in run:
+    p, t = at(s); r_, l_ = size[kind]; q = Vector((0, 0, 1)).rotation_difference(t)
+    if kind == 'disc':
+      b_ = bm_lathe([(0.0011, -l_ / 2), (r_ * 0.92, -l_ / 2), (r_, 0), (r_ * 0.92, l_ / 2), (0.0011, l_ / 2), (0.0011, -l_ / 2)], 14)
+      cz = r_; mi = 0
+    elif kind == 'peri':   # lying on its side, the cord through the hole in its body whorl
+      b_ = bm_lathe([(0, -0.006), (0.004, -0.0045), (0.0068, -0.0005), (0.006, 0.003), (0.0035, 0.0055), (0.0012, 0.0075), (0, 0.008)], 16, lambda tt, z, rr: rr * (1 + 0.06 * math.sin(3 * tt + z * 900)))
+      cz = 0.0068 * 0.9; mi = 1
+    else:   # canine: a curved cone, root toward the cord, crown pointing out of the loop
+      b_ = bm_lathe([(0, 0.0), (0.0035, 0.002), (0.0045, 0.008), (0.0042, 0.014), (0.0028, 0.02), (0, 0.024)], 14)
+      for v in b_.verts: v.co.x += 0.0025 * (v.co.z / 0.024) ** 2; v.co.y *= 0.75
+      bmesh.ops.rotate(b_, verts=b_.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, 'X'))   # crown along -y (local), outward
+      cz = 0.0045 * 0.75; mi = 2
+    if kind != 'tooth':
+      bmesh.ops.rotate(b_, verts=b_.verts, cent=(0, 0, 0), matrix=q.to_matrix())
+    else:
+      out_ = Vector((p.x, p.y, 0)).normalized(); rz = math.atan2(out_.y, out_.x) + math.pi / 2
+      bmesh.ops.rotate(b_, verts=b_.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(rz, 3, 'Z'))
+    zmin = min(v.co.z for v in b_.verts); bmesh.ops.translate(b_, verts=b_.verts, vec=(p.x, p.y, -zmin))
+    for f in b_.faces: f.material_index = mi
+    hz[s] = -zmin; bm_merge(bm, b_)
+  # the cord: two strands twisted round the loop, lifted to each bead's hole and lying on the ground between
+  rc = 0.0009; ss = np.linspace(0, P, 900, endpoint=False); keys = np.array(sorted(hz)); vals = np.array([hz[k] for k in keys])
+  def cz_at(s):
+    d = np.abs(((keys - s) + P / 2) % P - P / 2); w = np.exp(-(d / 0.004) ** 2); return max(rc * 1.9, float((w * vals).max()) if len(keys) else 0)
+  for strand in (0, 1):
+    path = []
+    for s in ss:
+      p, t = at(s); nrm = t.cross(Vector((0, 0, 1))).normalized(); ph = s / 0.004 * 2 * math.pi + strand * math.pi
+      path.append(Vector((p.x, p.y, cz_at(s))) + nrm * rc * 0.9 * math.cos(ph) + Vector((0, 0, rc * 0.9 * math.sin(ph))))
+    path.append(path[0])
+    tb = bm_tube(path, rc, seg=6, caps=False)
+    for f in tb.faces: f.material_index = 3
+    bm_merge(bm, tb)
+  # the knot at the back
+  p, t = at(per[int(N * 0.25)]); kn = cp_rock(0.004, 0.003, 0.0025, 1310, lump=0.3, sub=2); place_bm(kn, (p.x, p.y, 0))
+  for f in kn.faces: f.material_index = 3
+  bm_merge(bm, kn)
+  cord = mat_once('cp_sinew', lambda: cp_mat('sinew cord', (np.array((0.2, 0.14, 0.075))[None, None] * (1 + 0.3 * _fbm(64, _cg(133))[..., None])).astype(np.float32), np.full((64, 64), 0.6, np.float32), spec=0.3, tile=0.01))
+  tooth = mat_once('cp_tooth', lambda: cp_mat('deer tooth', (np.array((0.42, 0.36, 0.26))[None, None] * (1 + 0.15 * _fbm(64, _cg(134))[..., None])).astype(np.float32), np.full((64, 64), 0.4, np.float32), spec=0.4, tile=0.02))
+  o = mesh_multi(ID + '_necklace', bm, [m_shell_bead(), m_periwinkle(), tooth, cord]); finish_static([o])
+  use_point('wear', (0, 0, 0.01), 'wear', on='neck', length_m=round(P, 3))
+  use_point('take_off', (0, -0.09, 0.01), 'take_off', grip='two_hands')
+  META.update(era='I', type='jewellery', mass_kg=0.06, front=[0, -1], area_m=[0.26, 0.19], worn='neck')
+
+# ---------------------------------------------------------------- tally sticks (small_props I 'tally sticks')
+def notched_bm(L, r, notches, seed, depth=0.0035, hw=0.0022, flat=False, NS=None):
+  """a stick (or a split half, flat face up) along x with V notches cut across its top. Material 0 bark/surface,
+  1 end grain, 2 fresh cut wood in the notches"""
+  NS = NS or int(L / 0.0011); NA = 16; g = random.Random(seed); bm = bmesh.new(); uv = bm.loops.layers.uv.new(); rows = []
+  for i in range(NS + 1):
+    x = -L / 2 + L * i / NS; dn = min([abs(x - xn) for xn in notches] or [1]); dep = depth * max(0, 1 - dn / hw)
+    taper = 1 - 0.18 * (x / L + 0.5) ** 2; row = []
+    for k in range(NA):
+      a = 2 * math.pi * k / NA; up = math.cos(a - math.pi / 2)
+      rr = r * taper * (1 + 0.03 * math.sin(3 * a + seed + x * 20))
+      y, z = rr * math.cos(a), rr * math.sin(a)
+      if flat: z = max(z, -r * 0.15)   # split face down: it lies still
+      if up > 0.25: z -= dep * (up - 0.25) / 0.75
+      row.append(bm.verts.new((x, y, z + (r if not flat else r))))
+    rows.append((row, dep))
+  for i in range(NS):
+    for k in range(NA):
+      f = bm.faces.new((rows[i][0][k], rows[i][0][(k + 1) % NA], rows[i + 1][0][(k + 1) % NA], rows[i + 1][0][k]))
+      a = 2 * math.pi * (k + 0.5) / NA
+      if max(rows[i][1], rows[i + 1][1]) > depth * 0.15 and math.cos(a - math.pi / 2) > 0.3: f.material_index = 2
+      elif flat and math.sin(a) < -0.2: f.material_index = 2
+      for l, (ii, kk) in zip(f.loops, ((i, k), (i, k + 1), (i + 1, k + 1), (i + 1, k))): l[uv].uv = (kk / NA * 2 * math.pi * r / 0.3, (-L / 2 + L * ii / NS) / 0.3)
+  for row, idx in ((rows[0][0], 0), (rows[-1][0], 1)):
+    c = bm.verts.new(sum((v.co for v in row), Vector()) / NA)
+    for k in range(NA):
+      f = bm.faces.new((row[(k + 1) % NA], row[k], c) if idx == 0 else (row[k], row[(k + 1) % NA], c)); f.material_index = 1
+      for l in f.loops: l[uv].uv = (0.5 + (l.vert.co.y) / (2.1 * r), 0.5 + (l.vert.co.z - r) / (2.1 * r))
+  bm.normal_update(); return bm
+@recipe
+def r_tally_sticks():
+  # Counting sticks (catalog small_props I 'tally sticks'): a hazel rod with four runs of notches cut across its
+  # top (a count of moons, or of what is owed), a split hazel tally lying on its split face with nicks across
+  # its round back, and a deer rib with fine incised strokes in groups. Laid together on the ground.
+  bark, eg = m_bark(), m_endgrain(); fresh = m_wood('rough_wood', 'fresh cut hazel', target=(0.62, 0.52, 0.36))
+  parts = []
+  xs = [-0.11 + 0.0075 * i for i in range(7)] + [-0.03 + 0.0075 * i for i in range(5)] + [0.035 + 0.0075 * i for i in range(9)] + [0.12 + 0.0075 * i for i in range(3)]
+  bm = notched_bm(0.33, 0.0105, xs, 1400); place_bm(bm, (0, -0.05, 0), rz=0.06)
+  parts.append(mesh_multi(ID + '_hazel_tally', bm, [bark, eg, fresh], uv=False))
+  xs2 = [-0.09 + 0.012 * i for i in range(14)]
+  bm = notched_bm(0.24, 0.012, xs2, 1401, depth=0.003, hw=0.0018, flat=True); place_bm(bm, (0.02, 0.035, -0.0102), rz=-0.12)
+  parts.append(mesh_multi(ID + '_split_tally', bm, [bark, eg, fresh], uv=False))
+  # the rib: a flattened, gently curved bone slab with grouped strokes cut into its face
+  rib = bmesh.new(); NX, NY = 220, 6; W, Lr, T = 0.026, 0.21, 0.007; top = []; bot = []; uv = rib.loops.layers.uv.new()
+  strokes = [-0.08 + 0.006 * i + 0.012 * (i // 5) for i in range(20)]
+  for i in range(NX + 1):
+    x = -Lr / 2 + Lr * i / NX; bend = 0.012 * (1 - (2 * x / Lr) ** 2); w = W * (1 - 0.3 * (2 * x / Lr) ** 4)
+    dn = min(abs(x - s_) for s_ in strokes); cut = 0.0012 * max(0, 1 - dn / 0.0009)
+    rt = []; rb_ = []
+    for j in range(NY + 1):
+      y = (j / NY - 0.5) * w; e = 1 - (2 * j / NY - 1) ** 2
+      rt.append(rib.verts.new((x, y + bend, T * (0.55 + 0.45 * e) - cut * e))); rb_.append(rib.verts.new((x, y + bend, 0)))
+    top.append(rt); bot.append(rb_)
+  for i in range(NX):
+    for j in range(NY):
+      for f in (rib.faces.new((top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1])), rib.faces.new((bot[i][j], bot[i][j + 1], bot[i + 1][j + 1], bot[i + 1][j]))):
+        for l in f.loops: l[uv].uv = (l.vert.co.x / 0.1, l.vert.co.y / 0.1)
+    for f in (rib.faces.new((top[i][0], bot[i][0], bot[i + 1][0], top[i + 1][0])), rib.faces.new((top[i + 1][NY], bot[i + 1][NY], bot[i][NY], top[i][NY]))):
+      for l in f.loops: l[uv].uv = (l.vert.co.x / 0.1, l.vert.co.z / 0.1)
+  for c_, rng in ((top[0], 0), (top[-1], 1)):
+    b_ = bot[0] if rng == 0 else bot[-1]
+    for j in range(NY):
+      f = rib.faces.new((c_[j + 1], c_[j], b_[j], b_[j + 1]) if rng == 0 else (c_[j], c_[j + 1], b_[j + 1], b_[j]))
+      for l in f.loops: l[uv].uv = (l.vert.co.y / 0.1, l.vert.co.z / 0.1)
+  rib.normal_update(); place_bm(rib, (0.01, 0.1, 0), rz=0.1)
+  parts.append(mesh_multi(ID + '_rib_tally', rib, [m_bone('dry')], uv=False)); finish_static(parts)
+  use_point('count', (0, -0.05, 0.03), 'count', target=ID + '_hazel_tally', tool='flint blade', notch=True)
+  use_point('hold', (0, 0.035, 0.03), 'hold', grip='one_hand')
+  META.update(era='I', type='tally_stick', mass_kg=0.15, front=[0, -1], area_m=[0.34, 0.2])

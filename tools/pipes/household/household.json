@@ -1402,6 +1402,55 @@
     "cut"
    ],
    "world_kind": "item"
+  },
+  {
+   "id": "bead_string",
+   "recipe": "bead_string",
+   "name": "shell and tooth bead necklace on sinew cord",
+   "era": "I",
+   "photo_query": "mesolithic shell bead necklace | perforated deer tooth pendant | periwinkle shell beads string",
+   "not": [
+    "a modern necklace",
+    "plastic beads",
+    "a gold chain"
+   ],
+   "not_title": [
+    "DPLA",
+    "museum",
+    "jewelry store"
+   ],
+   "density": 1800,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "wear",
+    "take_off"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "tally_sticks",
+   "recipe": "tally_sticks",
+   "name": "notched tally sticks and incised rib",
+   "era": "I",
+   "photo_query": "notched tally stick | split hazel tally stick | incised bone tally marks",
+   "not": [
+    "a ruler",
+    "a pencil",
+    "a museum label"
+   ],
+   "not_title": [
+    "DPLA",
+    "museum"
+   ],
+   "density": 700,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "count",
+    "hold"
+   ],
+   "world_kind": "item"
   }
  ]
 }
