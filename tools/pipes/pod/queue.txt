@@ -375,3 +375,5 @@ vehicles73: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/v
 vehicles74: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles74 era6_cargoship
 vehicles75: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles75 era2_cart
 vehicles76: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles76 era7_propplane
+# 21:20 p54 disk 97%: one-off cleanup of intermediates already pushed or never pushed (raw glbs, .blend, .npy, old effect frames); boot.sh now cleans the same way when the disk is over 85%
+project-thread-g4lufs.clean54@p54: df -h /workspace | tail -1; rm -rf /root/.cache/pip /tmp/*.blend 2>/dev/null; find /workspace/results /workspace/br -xdev \( -name "raw_*.glb" -o -name "*.blend" -o -name "*.blend1" -o -name "*.npy" -o -name "*.w.glb" \) -mmin +20 -delete 2>/dev/null; find /workspace/results -xdev -path "*/frames/*" -name "*.png" -mmin +60 -delete 2>/dev/null; du -sh /workspace/* 2>/dev/null | sort -h | tail -8; df -h /workspace | tail -1

@@ -113,6 +113,8 @@ PY
     [ -z "$name" ] || [ "${name:0:1}" = "#" ] && continue
     case "$name" in *@*) [ "${name##*@}" = "$POD" ] || continue;; esac
     grep -qx "$name" $W/.jobs-done && continue
+    # disk guard (12 Dec p54 at 97%): drop intermediates (raw glbs, .blend, .npy, old effect frames) before a job when > 85% full
+    if [ "$(df --output=pcent $W | tail -1 | tr -dc 0-9)" -gt ${DISK_CLEAN_AT:-85} ]; then rm -rf /root/.cache/pip; find $W/results $W/br -xdev \( -name 'raw_*.glb' -o -name '*.blend' -o -name '*.blend1' -o -name '*.npy' -o -name '*.w.glb' \) -mmin +20 -delete 2>/dev/null; find $W/results -xdev -path '*/frames/*' -name '*.png' -mmin +60 -delete 2>/dev/null; echo "== disk clean $(df --output=pcent $W | tail -1) $(date -u +%T)"; fi
     echo "$name" > $W/.current; echo "== job $name $(date -u +%T)"; report "start $name"
     ( cd $W && timeout -k 60 ${JOB_TIMEOUT:-3600} bash -c "$cmd" ) < /dev/null > $W/job-$name.log 2>&1; rc=$?   # 12 Dec: CPU-only building batches held both GPUs 1-2 h; rc=124 = cut at the cap
     [ $rc = 124 ] && echo "JOB_TIMEOUT after ${JOB_TIMEOUT:-3600} s: split the job or run it on CPU (Duet)" >> $W/job-$name.log
