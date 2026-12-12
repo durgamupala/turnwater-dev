@@ -2847,8 +2847,8 @@
    ],
    "ref": [
     "Chime",
-    "Ding",
-    "Ding-dong"
+    "Doorbell",
+    "Speech"
    ],
    "ref_kw": [
     "intercom",
@@ -3589,6 +3589,316 @@
     "helicopter sound"
    ],
    "dur": 16
+  },
+  {
+   "id": "hospital_monitor",
+   "kind": "loop",
+   "source": "synth",
+   "era": "VI",
+   "lufs": -28,
+   "prompt": "a hospital patient heart monitor beeping steadily in a quiet ward",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Alarm",
+    "Ringtone"
+   ],
+   "ref_kw": [
+    "monitor",
+    "heart",
+    "ecg",
+    "hospital",
+    "beep"
+   ],
+   "need_title": [
+    "monitor",
+    "heart",
+    "ecg",
+    "ekg",
+    "hospital",
+    "cardiac"
+   ],
+   "items": [
+    "buildings: hospital wards",
+    "devices: patient monitors"
+   ],
+   "uses": [
+    "use"
+   ],
+   "not": [
+    "alarm clock",
+    "microwave beep",
+    "truck reversing"
+   ],
+   "dur": 16,
+   "commons": [
+    "heart monitor beeping",
+    "ECG monitor sound"
+   ]
+  },
+  {
+   "id": "amb_departures_hall",
+   "kind": "loop",
+   "source": "real",
+   "era": "VI",
+   "lufs": -26,
+   "prompt": "a busy airport or station departures hall: crowd murmur, footsteps, rolling suitcases, distant announcements",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Crowd",
+    "Chatter",
+    "Walk_and_footsteps",
+    "Speech"
+   ],
+   "ref_kw": [
+    "airport",
+    "terminal",
+    "station",
+    "hall",
+    "departure",
+    "concourse"
+   ],
+   "need_title": [
+    "airport",
+    "terminal",
+    "station",
+    "concourse",
+    "departure"
+   ],
+   "items": [
+    "buildings: stations and airports"
+   ],
+   "uses": [],
+   "not": [
+    "stadium cheering",
+    "restaurant dishes",
+    "street traffic"
+   ],
+   "dur": 20,
+   "commons": [
+    "airport terminal ambience",
+    "railway station ambience"
+   ]
+  },
+  {
+   "id": "rocket_launch",
+   "kind": "shot",
+   "source": "real",
+   "era": "VI",
+   "lufs": -18,
+   "prompt": "a big rocket launching: ignition, a deep roaring crackling rumble that fades as it climbs",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Explosion",
+    "Boom",
+    "Engine",
+    "Fireworks"
+   ],
+   "ref_kw": [
+    "rocket",
+    "launch",
+    "liftoff",
+    "shuttle"
+   ],
+   "need_title": [
+    "rocket",
+    "launch",
+    "liftoff",
+    "lift-off",
+    "shuttle",
+    "saturn"
+   ],
+   "items": [
+    "space: launch sites and rockets"
+   ],
+   "uses": [
+    "launch"
+   ],
+   "not": [
+    "thunder",
+    "jet plane flyover",
+    "fireworks show"
+   ],
+   "n": 2,
+   "commons": [
+    "rocket launch",
+    "Space Shuttle launch audio"
+   ]
+  },
+  {
+   "id": "donkey_mill",
+   "kind": "loop",
+   "source": "real",
+   "era": "III",
+   "lufs": -24,
+   "prompt": "a stone grinding mill turned by a donkey: heavy stone rumbling and creaking wood",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Mechanisms",
+    "Wood",
+    "Squeak",
+    "Crushing"
+   ],
+   "ref_kw": [
+    "mill",
+    "millstone",
+    "grind",
+    "quern",
+    "wooden"
+   ],
+   "need_title": [
+    "mill",
+    "millstone",
+    "grind",
+    "quern"
+   ],
+   "items": [
+    "works: donkey mills",
+    "buildings: bakehouses"
+   ],
+   "uses": [
+    "work"
+   ],
+   "not": [
+    "electric coffee grinder",
+    "blender",
+    "car engine"
+   ],
+   "dur": 16,
+   "commons": [
+    "millstone grinding",
+    "watermill grinding"
+   ]
+  },
+  {
+   "id": "oil_derrick",
+   "kind": "loop",
+   "source": "real",
+   "era": "V",
+   "lufs": -24,
+   "prompt": "an oil pump jack working in a field: slow rhythmic creaking and clanking with an engine",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Mechanisms",
+    "Engine",
+    "Squeak",
+    "Ratchet_and_pawl"
+   ],
+   "ref_kw": [
+    "pump",
+    "oil",
+    "jack",
+    "derrick",
+    "nodding donkey"
+   ],
+   "need_title": [
+    "pump",
+    "oil",
+    "derrick",
+    "pumpjack",
+    "pump jack"
+   ],
+   "items": [
+    "works: oil derricks and pumps"
+   ],
+   "uses": [
+    "work"
+   ],
+   "not": [
+    "washing machine",
+    "train",
+    "heartbeat"
+   ],
+   "dur": 16,
+   "commons": [
+    "pumpjack",
+    "oil pump jack"
+   ]
+  },
+  {
+   "id": "forge_fire",
+   "kind": "loop",
+   "source": "real",
+   "era": "III",
+   "lufs": -24,
+   "prompt": "a blacksmith forge: roaring coal fire with bellows breathing air into it",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Fire",
+    "Crackle",
+    "Whoosh_and_swoosh_and_swish",
+    "Breathing"
+   ],
+   "ref_kw": [
+    "forge",
+    "bellows",
+    "smith",
+    "coal",
+    "fire"
+   ],
+   "need_title": [
+    "forge",
+    "bellows",
+    "smithy",
+    "blacksmith"
+   ],
+   "items": [
+    "buildings: smithy",
+    "works: forges"
+   ],
+   "uses": [
+    "work"
+   ],
+   "not": [
+    "campfire with birds",
+    "gas stove",
+    "wind"
+   ],
+   "dur": 16,
+   "commons": [
+    "blacksmith forge bellows"
+   ]
   }
  ]
 }
