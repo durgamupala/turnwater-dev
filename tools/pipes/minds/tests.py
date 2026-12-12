@@ -278,6 +278,28 @@ def _(d): d['claims']['ground.reach_km'] = 5.0
 def _(d):
   n = d['nets'][0]; n['cells'] = n['cells'][-1:]; n['path'] = [p for p in n['path'] if not any(p == '%s%d' % (a, k) for a in ('iron', 'brine', 'copper', 'link') for k in range(5))]
   pt(d, 'earth_plate')['shape'].update(x=0.2, y=0.2)
+@case('rock-knocking station passes', 'era6_knock_station', 'PASS')
+def _(d): pass
+@case('knock station on rock of Q 5 (no real rock)', 'era6_knock_station', 'FAIL', 'outside real near-surface rock')
+def _(d): d['site']['rock_Q'] = 5
+@case('knock head laid on its side', 'era6_knock_station', 'FAIL', 'end-on')
+def _(d): pt(d, 'head')['rot'] = [0, 90, 0]
+@case('knock anvil on a 10 cm shim off the rock', 'era6_knock_station', 'FAIL', 'not seated')
+def _(d): pt(d, 'anvil')['at'][2] += 0.1
+@case('knock head of iron: the blow crushes the granite', 'era6_knock_station', 'FAIL', 'the blow presses')
+def _(d): pt(d, 'head')['material'] = 'iron'
+@case('knock rope tied by the pivot: one hauler cannot lift it', 'era6_knock_station', 'FAIL', 'lifting takes')
+def _(d): _knock(d)['pull_at'] = [2.4, 0, 1.40]
+@case('knock head not bound to the beam', 'era6_knock_station', 'FAIL', 'not fixed to the beam')
+def _(d): d['joints'] = [j for j in d['joints'] if j['id'] != 'lash_head']
+@case('knock lifted 4 deg on broken rock (Q 12): heard no farther than through the air', 'era6_knock_station', 'FAIL', 'not past 100 m')
+def _(d): _knock(d)['lift_deg'] = 4; d['site']['rock_Q'] = 12
+@case('knock listening bowl on a stool', 'era6_knock_station', 'FAIL', 'listening bowl')
+def _(d):
+  for q in ('bowl_wall', 'bowl_top'): pt(d, q)['at'][2] += 0.4
+@case('knock station claims 1 km', 'era6_knock_station', 'FAIL', 'knock.reach_km')
+def _(d): d['claims']['knock.reach_km'] = 1.0
+def _knock(d): return next(n for n in d['nets'] if n['kind'] == 'knock')
 # planted faults in the World Clock's own designs (designs/engine_day60): the gate must catch each one
 @case('engine pot claims twice what it holds', 'engine_day60/dry_plain-hezu', 'FAIL', 'claims')
 def _(d): d['claims']['holds_L'] *= 2

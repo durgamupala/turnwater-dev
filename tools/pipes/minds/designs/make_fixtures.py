@@ -15,6 +15,7 @@
 #   era6_sky_cable    end mast of a strung line: sag and pull of the wires, guy ropes, mast buckling (span physics)
 #   era7_ground_station ground-current signalling: dipole through the soil, buzzer, earphone (no wire between stations)
 #   era6_crystal_vote crystal-contact logic: 2-of-3 vote solved as a circuit (pyrite contacts, wound resistors, keys, relay)
+#   era6_knock_station rock knocking: drop-beam blow, anvil on bedrock radiating a surface wave, listening bowl (no wire)
 #   python3 make_fixtures.py   (writes *.json next to this file)
 import json, math, os
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -811,9 +812,44 @@ def ground_station():
   return dict(id='era7_ground_station', era='VII', name='(engine names it)', mount='ground', site={'soil_S_m': 0.01}, parts=P, joints=J, moves=MV,
               nets=[net], uses=[{'use': 'switch', 'part': 'key_lever'}, {'use': 'listen', 'part': 'diaphragm'}], claims={'ground.reach_km': 0.68})
 
+def knock_station():
+  """A rock-knocking station: a long pine beam swings on iron pins between two oak posts; one hauler pulls its far end
+  down by a cord, lifting an oak log head pegged under the near end, and lets go: the log falls end-on onto a granite
+  anvil seated on the bedrock. The knock runs out through the rock as a surface wave; a twin station hears it through a
+  fired-clay bowl set rim-down on the rock. No wire and no line of sight between stations."""
+  P, J, MV = [], [], []
+  P.append(part('anvil', 'granite', 'box', (0, 0, 0.25), x=0.8, y=0.8, z=0.5))
+  P.append(part('head', 'oak', 'cylinder', (0, 0, 0.95), r=0.12, h=0.9))
+  P.append(part('beam', 'pine', 'box', (2.2, 0, 1.48), x=4.8, y=0.16, z=0.16))
+  P.append(part('sill', 'pine', 'box', (2.0, 0, 0.08), x=0.44, y=1.0, z=0.16))
+  for s, t in ((1, 'a'), (-1, 'b')):
+    P.append(part('post_' + t, 'oak', 'box', (2.0, s * 0.14, 0.96), x=0.16, y=0.12, z=1.6))
+    for k, dx in ((0, -0.13), (1, 0.13)):   # a cleat each side of the post foot, pegged down into the sill
+      cid = 'cleat_%s%d' % (t, k)
+      P.append(part(cid, 'oak', 'box', (2.0 + dx, s * 0.14, 0.31), x=0.1, y=0.12, z=0.3))
+      J.append(joint('peg_' + cid, 'peg', cid, 'sill', (2.0 + dx, s * 0.14, 0.16), axis=[0, 0, 1], material='oak', d_m=0.03, l_m=0.5))
+    # one peg straight through cleat, post foot and cleat
+    J.append(joint('peg_foot_' + t + '0', 'peg', 'post_' + t, 'cleat_%s0' % t, (2.0 - 0.08, s * 0.14, 0.3), axis=[1, 0, 0], material='oak', d_m=0.03, l_m=0.4))
+    J.append(joint('peg_foot_' + t + '1', 'peg', 'post_' + t, 'cleat_%s1' % t, (2.0 + 0.08, s * 0.14, 0.3), axis=[1, 0, 0], material='oak', d_m=0.03, l_m=0.4))
+    J.append(joint('pin_' + t, 'pin', 'beam', 'post_' + t, (2.0, s * 0.08, 1.48), axis=[0, 1, 0], material='iron', d_m=0.04, l_m=0.3))
+  J.append(joint('lash_head', 'lash', 'head', 'beam', (0, 0, 1.40), material='cord', d_m=0.01, wraps=10))   # bound up under the beam
+  # a hand loop hanging from the far end, both ends tied round the beam
+  P.append(part('haul_cord', 'cord', 'rod_path', (0, 0, 0), r=0.008, points=[[4.4, 0, 1.392], [4.5, 0, 0.5], [4.6, 0, 1.392]]))
+  J.append(joint('lash_cord_a', 'lash', 'haul_cord', 'beam', (4.4, 0, 1.40), material='cord', d_m=0.008, wraps=6))
+  J.append(joint('lash_cord_b', 'lash', 'haul_cord', 'beam', (4.6, 0, 1.40), material='cord', d_m=0.008, wraps=6))
+  P.append(part('bowl_wall', 'fired_clay', 'tube', (-0.9, 0.8, 0.07), r_out=0.16, r_in=0.14, h=0.14))
+  P.append(part('bowl_top', 'fired_clay', 'cylinder', (-0.9, 0.8, 0.1475), r=0.16, h=0.015))
+  J.append(joint('fire_bowl', 'glue', 'bowl_top', 'bowl_wall', (-0.9, 0.95, 0.14), material='resin'))
+  MV.append({'part': 'beam', 'kind': 'rotate', 'axis': [0, 1, 0], 'about': [2.0, 0, 1.48], 'range': [0, 25]})
+  net = dict(id='knock', kind='knock', head='head', anvil='anvil', arm='beam', pivot='post_a', moving=['beam', 'head'],
+             lift_deg=25, pull_at=[4.5, 0, 1.40], haulers=1, bowl='bowl_wall')
+  return dict(id='era6_knock_station', era='VI', name='(engine names it)', mount='ground', site={'place': 'rocky_hill', 'rock': 'granite', 'rock_Q': 40},
+              parts=P, joints=J, moves=MV, nets=[net], uses=[{'use': 'pull', 'part': 'haul_cord'}, {'use': 'listen', 'part': 'bowl_top'}],
+              claims={'knock.reach_km': 0.24})
+
 
 if __name__ == '__main__':
-  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory, spark_station, bird_loft, crystal_vote, door_ring, ground_station):
+  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory, spark_station, bird_loft, crystal_vote, door_ring, ground_station, knock_station):
     d = fn()
     for p in d['parts']:   # hook-up wire is thread-covered (bare only where soldered): touching wires do not connect
       sh = p['shape']

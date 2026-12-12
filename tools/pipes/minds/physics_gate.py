@@ -49,6 +49,18 @@ def cord_eff(P, pid, add):
   return e or (0.08 if not tw else 0.45 if tw == 'spun' else 0.25)
 
 
+# ISO 226:2003 threshold of hearing (dB SPL, free field) by frequency (Hz)
+_ISO226 = [(20, 78.5), (25, 68.7), (31.5, 59.5), (40, 51.1), (50, 44.0), (63, 37.5), (80, 31.5), (100, 26.5), (125, 22.1),
+           (160, 17.9), (200, 14.4), (250, 11.4), (315, 8.6), (400, 6.2), (500, 4.4), (630, 3.0), (800, 2.2), (1000, 2.4),
+           (1250, 3.5), (1600, 1.7), (2000, -1.3), (2500, -4.2), (3150, -6.0), (4000, -5.4), (5000, -1.5), (6300, 6.0),
+           (8000, 12.6), (10000, 13.9), (12500, 12.3)]
+
+
+def _iso226(f):
+  xs = [math.log(a) for a, _ in _ISO226]; ys = [b for _, b in _ISO226]
+  return float(np.interp(math.log(max(20.0, min(12500.0, f))), xs, ys))
+
+
 class Gate:
   def __init__(self, design):
     self.D = design; self.checks = []; self.parts = {}; self.mat = {}; self.claimed = dict(design.get('claims', {}))
@@ -1123,6 +1135,92 @@ class Gate:
       nid, emf, I * 1000, s, sig, Rg, r / 1000, '' if r >= 1.5 * s else ' (not past 1.5x its own plates: not a signal)'))
     return ok
 
+  def knock(self, net):
+    """Signalling through bare rock by knocking (no wire, no line of sight). A swung beam drops a log head end-on onto a
+    stone anvil seated on the bedrock; a listener at a twin station hears the knock through a bowl pressed rim-down on
+    the rock. Real physics only:
+      - the head's speed comes from the moving parts' fall when the beam is let go from its lift (energy, point masses);
+      - the log meets the stone end-on: a stress pulse of force rho c A v that lasts one round trip 2 L / c along the
+        log (Saint-Venant rod impact, the anvil taken as much stiffer than the log); that stress must not crush either;
+      - the anvil sits on the rock as a disc on an elastic half-space (Lysmer's analog: spring 4 G a / (1 - nu),
+        dashpot 3.4 a^2 sqrt(G rho) / (1 - nu)); the energy the dashpot takes is what leaves as waves, and the anvil's
+        velocity spectrum gives the frequency carried;
+      - 67 % of it travels as a surface (Rayleigh) wave (Miller & Pursey 1955), spread over a ring of radius r one
+        wavelength deep and one wavelength long, losing pi f r / (Q v_R) to the rock's own damping (Q: site.rock_Q);
+      - the bowl turns the rock's surface velocity into sound, p = rho_air c_air omega A, heard when 10 dB over the
+        ISO 226 threshold of hearing at that frequency (10 dB: a margin for a real listener outdoors, a setting).
+    Pass: the twin station hears it at >= 100 m (a knock heard nearer than that would carry through the air anyway)."""
+    nid = net.get('id', 'knock'); ok = True; g = 9.81
+    site = self.D.get('site') or {}; rk = M.get(site.get('rock', 'granite'))
+    if not rk['known'] or not rk['E'] or not rk['density'] or not rk.get('poisson'):
+      return self.add('knock', False, '%s: the site has no bedrock with known stiffness (site.rock)' % nid)
+    Q = float(site.get('rock_Q', 40))
+    if not 10 <= Q <= 300: return self.add('knock', False, '%s: rock Q %.0f is outside real near-surface rock (10 .. 300)' % (nid, Q))
+    hd, an = net['head'], net['anvil']; H, A_ = self.parts[hd], self.parts[an]
+    if H.kind != 'cylinder' or H.spec.get('rot'): ok &= self.add('knock', False, '%s: the head %s must be an upright log meeting the anvil end-on' % (nid, hd))
+    if (hd, an) not in self.touch: ok &= self.add('knock', False, '%s: the head %s does not rest on the anvil %s' % (nid, hd, an))
+    if A_.lo[2] > TOL + 1e-6: ok &= self.add('knock', False, '%s: the anvil %s is not seated on the rock' % (nid, an))
+    mv = next((m for m in self.D.get('moves', []) if m.get('part') == net['arm'] and m.get('kind') == 'rotate'), None)
+    if not mv or 'about' not in mv: return self.add('knock', False, '%s: the beam %s has no pivot it swings on' % (nid, net['arm']))
+    jn = {frozenset((j['a'], j['b'])) for j in self.D.get('joints', [])}   # fixed means joined, not just touching
+    for p in net['moving']:
+      if p != net['arm'] and frozenset((p, net['arm'])) not in jn: ok &= self.add('knock', False, '%s: %s is not fixed to the beam' % (nid, p))
+    if not self._linked(net['arm'], net['pivot']): ok &= self.add('knock', False, '%s: the beam does not ride on its pivot %s' % (nid, net['pivot']))
+    ax = np.asarray(mv['axis'], float); ax /= np.linalg.norm(ax); o = np.asarray(mv['about'], float)
+    th = math.radians(float(net['lift_deg']))
+    if th > math.radians(max(abs(x) for x in mv['range'])) + 1e-9: ok &= self.add('knock', False, '%s: lifted %.0f deg past the beam\'s swing' % (nid, net['lift_deg']))
+    sgn = 1.0 if max(mv['range'], key=abs) > 0 else -1.0
+    def rot(p, a):
+      v = p - o; return o + v * math.cos(a) + np.cross(ax, v) * math.sin(a) + ax * np.dot(ax, v) * (1 - math.cos(a))
+    Ep = 0.0; I = 0.0
+    for p in net['moving']:
+      m = self.part_kg[p]; c = self.parts[p].centroid; c1 = rot(c, sgn * th)
+      Ep += m * g * (c1[2] - c[2]); v = c - o; I += m * float(np.dot(v, v) - np.dot(ax, v) ** 2)
+      ex = self.parts[p].hi - self.parts[p].lo; I += m / 12 * float(np.dot(ex * ex, 1 - ax * ax))   # its own turning inertia (box of its bounds)
+    if Ep <= 0: return self.add('knock', False, '%s: lifting the beam %.0f deg does not raise the head' % (nid, net['lift_deg']))
+    w = math.sqrt(2 * Ep / I); vh = H.centroid - o; Rh = math.sqrt(max(float(np.dot(vh, vh) - np.dot(ax, vh) ** 2), 1e-9)); v = w * Rh
+    # hauling: the heaviest pull is at the start of the lift; the rope pulls down at pull_at on the far side of the pivot
+    tq = 0.0
+    for p in net['moving']:
+      d = self.parts[p].centroid - o; tq += self.part_kg[p] * g * float(np.dot(np.cross(d, np.array([0, 0, -1.0])), ax))
+    pa = np.asarray(net['pull_at'], float); lev = abs(float(np.dot(np.cross(pa - o, np.array([0, 0, -1.0])), ax)))
+    Ar = self.parts[net['arm']]
+    if np.any(pa < Ar.lo - TOL) or np.any(pa > Ar.hi + TOL): ok &= self.add('knock', False, '%s: the hauling rope is not on the beam' % nid)
+    pull = abs(tq) / max(lev, 1e-6); can = 250.0 * int(net.get('haulers', 1))
+    ok &= self.add('knock', pull <= can, '%s: lifting takes a %.0f N pull at the rope (%d hauler(s) x 250 N sustained)' % (nid, pull, int(net.get('haulers', 1))))
+    # the blow: end-on rod impact
+    hm = self.mat[hd]; L = H.d['h']; Ah = math.pi * H.d['r'] ** 2; c = math.sqrt(hm['E'] / hm['density']); T = 2 * L / c
+    F0 = hm['density'] * c * Ah * v; sig = F0 / Ah
+    for p in (hd, an):
+      st = self.mat[p]['strength'] or 0
+      ok &= self.add('knock', sig <= st, '%s: the blow presses %.1f MPa on %s (%s holds %.0f MPa)' % (nid, sig / 1e6, p, self.mat[p]['name'], st / 1e6))
+    # the anvil on the rock: Lysmer's analog, integrated through the pulse and its ring-down
+    nu = rk['poisson']; rho = rk['density']; G = rk['E'] / (2 * (1 + nu))
+    ext = A_.hi - A_.lo; a = math.sqrt(ext[0] * ext[1] / math.pi)
+    K = 4 * G * a / (1 - nu); C = 3.4 * a * a * math.sqrt(G * rho) / (1 - nu); Ma = self.part_kg[an]
+    dt = T / 400; n = int(40 * T / dt) + 20000; z = zd = Er = 0.0; zs = np.empty(n)
+    for i in range(n):
+      F = F0 if i * dt < T else 0.0
+      zd += (F - K * z - C * zd) / Ma * dt; z += zd * dt; Er += C * zd * zd * dt; zs[i] = zd
+    S2 = np.abs(np.fft.rfft(zs)) ** 2; fr = np.fft.rfftfreq(n, dt); f = float((fr * S2).sum() / S2.sum())
+    vS = math.sqrt(G / rho); vR = vS * (0.862 + 1.14 * nu) / (1 + nu); W = 0.67 * Er; om = 2 * math.pi * f; lam = vR / f; al = math.pi * f / (Q * vR)
+    pth = 2e-5 * 10 ** ((_iso226(f) + 10) / 20); Ath = pth / (RHO_AIR * 343.0 * om)
+    def amp(r): return math.sqrt(2 * W / (rho * om * om * 2 * math.pi * r * lam * lam)) * math.exp(-al * r)
+    lo_, hi_ = 1.0, 1e5
+    if amp(lo_) < Ath: r = 0.0
+    else:
+      for _ in range(80):
+        mid = math.sqrt(lo_ * hi_)
+        if amp(mid) >= Ath: lo_ = mid
+        else: hi_ = mid
+      r = lo_
+    bw = net.get('bowl')
+    if not bw or self.parts[bw].lo[2] > TOL + 1e-6: ok &= self.add('knock', False, '%s: no listening bowl set rim-down on the rock' % nid)
+    self.computed.update({nid + '.head_m_s': v, nid + '.wave_J': W, nid + '.freq_Hz': f, nid + '.reach_km': r / 1000})
+    ok &= self.add('knock', r >= 100, '%s: a %.1f m/s blow (%.0f J lifted) sends %.2f J into the %s as waves at %.0f Hz; through rock of Q %.0f a twin station hears it to %.2f km%s' % (
+      nid, v, Ep, W, rk['name'], f, Q, r / 1000, '' if r >= 100 else ' (not past 100 m: no farther than through the air)'))
+    return ok
+
   def door(self, net):
     """A dimension door (one stated door rule, chosen by the owner 12 Dec). THE ONE INVENTED RULE, from
     dimensions.json 'door': a door opens over an aperture while the magnetic field energy density everywhere in it is at
@@ -1317,7 +1415,7 @@ class Gate:
     self.grown(); self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.wind(); self.cords(); self.windings()
     for net in self.D.get('nets', []):
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
-            'span': self.span, 'flash': self.flash, 'radio': self.radio, 'messenger': self.messenger, 'crystal': self.crystal, 'door': self.door, 'ground': self.ground_net}.get(net['kind'])
+            'span': self.span, 'flash': self.flash, 'radio': self.radio, 'messenger': self.messenger, 'crystal': self.crystal, 'door': self.door, 'ground': self.ground_net, 'knock': self.knock}.get(net['kind'])
       if fn is None: self.add('net', False, 'net kind %s has no physics here yet' % net['kind'])
       else:
         try: fn(net)
