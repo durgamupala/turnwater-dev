@@ -474,7 +474,7 @@ def tower():
   else: build(d)
 
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
-if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
+if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
   if os.environ.get('CRAFT_PLANT'): exec(open(os.environ['CRAFT_PLANT']).read())   # planted-fault tests (vehicles/tests/plant.py): break the built vehicle on purpose, then the checks below must catch it
   if MOVERS or USE: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # 60 fps motion check while the moving parts are still apart (+ seats, see seats.py)
@@ -658,7 +658,7 @@ if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) wh
   _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4) * (1 - AO_K * (1 - _np.clip(_pa, 0, 1)))
   _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
   print('CRAFT_AO', AO_K, 'mean ao %.3f' % float(_pa.mean()))
-GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach') else '0')))
+GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive') else '0')))
 if GRIME > 0:   # used machines carry road dust and grime low down and in blotches; clean CG reads as a render (realness z -6..-10)
   import numpy as _np
   saved = {}; bb_ = [ob.matrix_world @ __import__('mathutils').Vector(c) for c in ob.bound_box]; z0_ = min(c.z for c in bb_); hg_ = float(F.get('grime_h', 0.45))
@@ -795,6 +795,15 @@ if len(set(round(v, 3) for v in _lvs.values())) > 1:
   _mm = n.new('ShaderNodeMath'); _mm.operation = 'MULTIPLY'; _mm.inputs[1].default_value = 0.5
   L.new(tex('spec').outputs['Alpha'], _mm.inputs[0]); L.new(_mm.outputs[0], b.inputs['Specular IOR Level'])
   print('CRAFT_SPEC_MAP', {k: round(v * 2, 2) for k, v in sorted(_lvs.items())})
+  if F.get('clearcoat'):   # owner gap sheet 12 Dec: car paint read flat. Clear-coated paint = a glossy dielectric coat over a
+    # rougher base: glTF KHR_materials_clearcoat (Coat Weight from an image's R; coat roughness constant). Coat where the
+    # spec map says lacquer/dielectric (factor 1.0: paint, lenses), none on rubber, trim, cloth.
+    _ct = _np.zeros((len(_ps), 4), dtype=_np.float32); _ct[:, :3] = (_ps[:, 3] >= 0.99)[:, None]; _ct[:, 3] = 1.0
+    im_ct = bpy.data.images.new('bake_coat', im_sp.size[0], im_sp.size[1], alpha=False, float_buffer=False); im_ct.colorspace_settings.name = 'Non-Color'
+    im_ct.pixels.foreach_set(_ct.ravel()); im_ct.update(); im_ct.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_coat.png'); im_ct.file_format = 'PNG'; im_ct.save(); out_imgs['coat'] = im_ct
+    _tc = n.new('ShaderNodeTexImage'); _tc.image = im_ct; _uc = n.new('ShaderNodeUVMap'); _uc.uv_map = 'bake'; L.new(_uc.outputs[0], _tc.inputs[0])
+    L.new(_tc.outputs['Color'], b.inputs['Coat Weight']); b.inputs['Coat Roughness'].default_value = float(F.get('coat_rough', 0.03)); b.inputs['Coat IOR'].default_value = 1.5
+    print('CRAFT_COAT', round(float(_ct[:, 0].mean()), 3))
 else:
   b.inputs['Specular IOR Level'].default_value = next(iter(_lvs.values()), _dry_lv)
 # name says the glossiest finish on the atlas, so low_spec/glb_audit never cap the map's lacquer and glass

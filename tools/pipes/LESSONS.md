@@ -605,6 +605,13 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Rear wheels go behind the doors: a front-hinged door's trailing edge sweeps outward at the first degrees, into a wheel beside it.
 - A holder feature (open_vessel) must not be sunk into another solid (whip socket in the box read "no floor"). A rail on a roof is not a holder: the roof fills the cavity and there are no walls.
 
+## Spotless white steel in field shots (owner gap sheet, 12 Dec)
+- Problem: the mooring mast read spotless white beside real masts. Cause: bare galvanised metal (metal 1.0, albedo
+  0.42) mirrors a bright sky in the field shot, and nothing broke it up (no bolts, no wear); light concrete feet on a
+  darker ground read pasted. Fix: outdoor structures are painted, weathered steel (scanned rusty_painted_metal, dark
+  grey ~0.075 linear, rough 0.6, metal 0), site-bolted gusset plates at every panel point, darker dirty footings, and a
+  sunlit plate (PLATE_DARK warned on meadow_2). Gate: the owner's OURS/REAL sheet; check the field shot by eye after any
+  material change, the photo bar alone did not say "white".
 ## 12 Dec: renders read "too clean" beside real photos (owner gap sheet)
 - Problem: quern, pot, dugout, mast, car and house all looked fresh out of the box: even colour, no grime in crevices, no worn edges, no soot or lichen.
 - Cause: no pipeline gave surfaces a history of use. Scans carry micro detail but no object-level wear. Shader-only tricks are lost in glTF.
@@ -615,5 +622,27 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ### Weathering baked into clothes; thin parts baked "black" (wear thread, 12 Dec)
 - Problem: after common/weathering.py, glb_audit failed a belt and a backpack strap with "69% texels near black, failed bake?".
 - Cause: tiled scans are re-laid out with smart_project. Long thin parts pack into a few strips, so ~70% of the new image is never baked and stays black. Compression and mip-maps would bleed that black into the islands too.
-- Fix: weathering.py fills the bake image with a magenta sentinel first; after the bake, texels still magenta get the mean baked colour. Bake must run with use_clear False, or it wipes the sentinel to black first.
+- Fix: weathering.py fills the bake image with a magenta sentinel and bakes with use_clear False (the default clear wipes it to black); unbaked texels are then dilated from the baked colour, then filled with the mean (the asset thread's _fill_empty landed the same fix at the same time).
 - Wear: make.py weathers every non-fur part before the idle/photo copies (leather preset for hide/leather/suede, a softer 'fabric' set for cloth; item "weather" overrides; WEATHER=0 off). Geometry is unchanged, so the fit gates still hold.
+## Weathering bakes judged as black by the material audit (minds, 12 Dec)
+- Problem: common/weathering.py bakes into its own UV layer ('wx', TEXCOORD_1). glb_audit's uv_masks always used TEXCOORD_0, so the empty atlas space around a thin rod's strip counted as 'near black' (58%, FAIL), although the render was right.
+- Fix: uv_masks reads the UV set the base-colour texture names (texCoord). minds/build.py now weathers every part over 3 cm by its stuff: wood, stone, clay, metal, leather. Sun-greying and lichen go only on things left out, soot only on builds that hold a fire. WEATHER=0 skips it; on CPU it costs about 5 min per 15 parts.
+
+## Weathering bake turned textures white / moving parts black (12 Dec, Highward)
+- Problem: common/weathering.py made the tram and dock colour near-white (glb_audit "100% texels brighter"), and every
+  mover (doors, hatch) a 98%-black image ("failed bake?").
+- Cause: glass (Transmission / tw_clear) faces were baked into the shared colour image over the paint; and a mover uses
+  only a corner of the shared atlas, while Cycles bake clears the rest of the target image to black.
+- Fix: glass bakes into a throwaway image and keeps its own colour; the target starts as a copy of the source atlas and
+  bakes with use_clear=False. Never re-weather an already weathered glb (names gain _wx twice; seed is the old bake).
+- Gate: glb_audit (white/dark rules) on the weathered glb.
+
+## 12 Dec: owner gap sheet, small car "clearly CG" (blobby body, flat paint, black smears, toy wheels, bare dirt)
+- Blobby: one superellipse per loft station makes a pillow. Build a half profile instead: flat floor, sill radius, near-flat side with a slight bulge, a crisp shoulder crease at the belt, a straight tumbled-home greenhouse, a small roof-edge radius, a crowned roof. side_y/top_z must read the same profile (above the roof edge the side IS the edge, or glass widths collapse to 0).
+- A SOLIDIFY skin thicker than the tightest edge radius folds inside itself, and EXACT booleans then treat the inside as solid (doors cut as solid slabs that hit the floor and dash). Keep the skin under the smallest radius (14 mm here).
+- Flat paint: real car paint is a clear coat over a rougher (metallic) base. craft now bakes a coat map when the spec sets fit.clearcoat, giving KHR_materials_clearcoat in the glb (it survives lod.py).
+- Smears: the craft grime's crevice term dusts the door shut lines pale or dark. For modern vehicles use fit.grime about 0.1 plus the shared wear layer (spec "weather", common/weathering.py) at low settings.
+- Toy wheels: round torus tyres and jittered bar() spokes. Use tyre() (square shoulders, real sidewall height), tread grooves, straight machined sbar spokes, and a brake disc.
+- Box lamps and bumpers: lay them on the skin with skin_sheet (housing, then clear lens). Keep sheets on one face; wrapped round a corner they crumple.
+- Setting: the GROUND_PATCH fell back to dirt for unknown plate names. Use spec photo.env {GROUND_PATCH_TEX: asphalt_02 / worn_asphalt / cobblestone_01, FIELD_CONTACT: 0} and a street backplate (suburban_parking_area, urban_street_01, wide_street_01, cobblestone_parish_road).
+- Door tops must sit below the roof-edge radius. Above it they tore, and once below it, pillar seals are needed for the stop rule.

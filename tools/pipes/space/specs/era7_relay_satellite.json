@@ -927,5 +927,6 @@
    }
   }
  },
- "era": "VII"
+ "era": "VII",
+ "weather": "paint grime=0.1 edge=0.08 var=0.06"
 }

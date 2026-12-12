@@ -555,8 +555,11 @@ def mooringmast():
   nose line, a red obstruction light and a windsock. Tower strength and sway under the moored hull's wind pull are
   checked in physics.py."""
   H = F['mast_h']; b0 = F['base_w']; b1 = F['top_w']; rl = F['leg_d'] / 2; zp = H - 2.2   # head platform level
-  galv = _mat('hw_galvanised', None, 'metal_plate_02', 3.0, metal=1.0, target=(0.42, 0.43, 0.44), contrast=0.35, rough=0.45)
-  conc = _mat('hw_caststone', None, 'smooth_concrete_floor', 1.0, target=(0.28, 0.27, 0.25), contrast=0.9, rough=0.75)
+  # owner's gap sheet 12 Dec: the mast read spotless white (bare galvanised metal mirrors a bright sky in the field shot)
+  # with no bolts or wear, on pale pasted-looking feet. Real masts are painted steel that weathers: a scanned rusty
+  # painted metal, dark grey, rough, chalked and rust-spotted; feet in dirty, darker cast concrete
+  galv = _mat('hw_mast_paint', None, 'rusty_painted_metal', 2.0, target=tuple(F.get('steel', (0.075, 0.075, 0.07))), contrast=0.9, rough=0.6)
+  conc = _mat('hw_footing', None, 'smooth_concrete_floor', 1.0, target=(0.1, 0.095, 0.085), contrast=1.0, rough=0.85)
   grate = _mat('hw_grating', None, 'anti_slip_concrete', 2.0, target=(0.2, 0.2, 0.2), contrast=0.6, rough=0.6)
   paint = _mat('hw_aviation_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.5, 0.08, 0.03))), contrast=0.15, rough=0.35, smooth=True)
   lens = _mat('hw_lens_red', None, 'metal_plate_02', 3.0, target=(0.5, 0.04, 0.03), contrast=0.05, rough=0.15, smooth=True)
@@ -576,6 +579,15 @@ def mooringmast():
       bar(bp_ + V3((0, 0, 0.672)), bp_ + V3((0, 0, 0.70)), F.get('anchor', {}).get('bolt_d_mm', 30) / 2000, galv, sides=10)   # bolt end
     steel_tube(V3((sx * half(0), sy * half(0), 0.55)), V3((sx * half(zp), sy * half(zp), zp)), rl, galv, sides=16)
   nP = int(F.get('panels', 8)); zs = [0.6 + (zp - 0.6) * k / nP for k in range(nP + 1)]
+  # bolted joints: a gusset plate on the outer face of each leg at every panel point (sunk 8 mm into the tube, never
+  # flush) with four hex bolt heads standing proud of it, as real lattice masts are site-bolted
+  for sx, sy in C:
+    o_ = V3((sx, sy, 0)).normalized(); t_ = V3((-sy, sx, 0)).normalized()
+    for z in zs[1:]:
+      c_ = V3((sx * half(z), sy * half(z), z)) + o_ * (rl - 0.002)
+      panel(c_, (0.012, 0.3, 0.34), galv, yaw=math.atan2(sy, sx), bevel=0.2)
+      for du, dv in ((-0.09, -0.11), (0.09, -0.11), (-0.09, 0.11), (0.09, 0.11)):
+        q_ = c_ + t_ * du + V3((0, 0, dv)); bar(q_ + o_ * 0.004, q_ + o_ * 0.026, 0.016, galv, sides=6)
   for k, z in enumerate(zs):   # girts at every panel point, X-bracing on each face between them
     for i in range(4):
       (ax, ay), (bx, by) = C[i], C[(i + 1) % 4]

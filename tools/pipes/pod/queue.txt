@@ -1,5 +1,7 @@
 # Pipeline pod job queue: "name: shell command", run once each, in order. "name@pod: ..." runs only on that pod.
 # A line "stop" ends every pod.
+# 12 Dec 11:30 (coordinator): sound had no pod time for 16 h; first queue line so p48 starts its worker right after setup
+project-thread-3m375p.sndw48@p48: mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
 setup: bash /workspace/src/tools/pipes/pod/setup.sh
 comfy: cd /workspace/ComfyUI && (nohup python3 main.py --listen 127.0.0.1 --port 8188 > /workspace/comfy.log 2>&1 &) && sleep 5 && python3 -c "import sys; sys.path.insert(0,'/workspace/src/tools/pipes/props'); import comfy; comfy.wait_up(); print('COMFY_UP')"
 props@p6: bash /workspace/src/tools/pipes/props/run.sh /workspace/results/era1 --cands 2 --only hearth_ring,hide_tent,longhouse

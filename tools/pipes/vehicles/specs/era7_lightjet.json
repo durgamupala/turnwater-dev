@@ -156,5 +156,6 @@
     "density": 1600
    }
   }
- }
+ },
+ "weather": "paint grime=0.12 edge=0.04 var=0.03"
 }

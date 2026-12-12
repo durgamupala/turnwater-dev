@@ -18,7 +18,11 @@
   "control_query": "old bicycle",
   "control_scan": "wooden_ladder",
   "side_on": 20,
-  "backplate": "derelict_highway_midday"
+  "backplate": "urban_street_01",
+  "env": {
+   "GROUND_PATCH_TEX": "worn_asphalt",
+   "FIELD_CONTACT": "0"
+  }
  },
  "fit": {
   "form": "bicycle",
@@ -71,5 +75,6 @@
     "density": 7850
    }
   }
- }
+ },
+ "weather": "metal grime=0.35 edge=0.2"
 }

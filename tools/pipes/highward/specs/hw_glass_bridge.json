@@ -19,7 +19,8 @@
   "backplate": "harties_cliff_view",
   "side_on": 25,
   "cam_elev": 16,
-  "material_query": "painted steel beam", "gap": "0.07:0.93"
+  "material_query": "painted steel beam",
+  "gap": "0.07:0.93"
  },
  "fit": {
   "form": "glassbridge",
@@ -76,5 +77,6 @@
     "density": 2500
    }
   }
- }
+ },
+ "weather": "paint grime=0.35"
 }
