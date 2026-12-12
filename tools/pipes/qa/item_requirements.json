@@ -1451,6 +1451,17 @@
      "fish"
     ]
    }
+  },
+  "honeycomb": {
+   "uses": [
+    "eat",
+    "carry"
+   ],
+   "contents_any": {
+    "food": [
+     "honey"
+    ]
+   }
   }
  },
  "brands": [

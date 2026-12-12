@@ -642,3 +642,147 @@ def r_fish_catch():
   c_use(catch, 'carry', (0.19, 0, zc + 0.01), grip='one_hand'); c_use(catch, 'clean', (-0.05, -0.2, zt + 0.04), tool='flint blade')
   use_point('carry', (0.19, 0, zc + 0.01), 'carry', target=catch.name, grip='one_hand')
   META.update(era='I', type='fish_catch', mass_kg=2.0, front=[0, -1], area_m=[0.6, 0.6])
+
+# ---------------------------------------------------------------- forage tray (food I 'berries, roots, nuts')
+def rrect(W, D, rc, n=12):
+  """rounded-rectangle outline (counter-clockwise), n points per corner"""
+  pts = []
+  for cx, cy, a0 in ((W / 2 - rc, D / 2 - rc, 0), (-W / 2 + rc, D / 2 - rc, 90), (-W / 2 + rc, -D / 2 + rc, 180), (W / 2 - rc, -D / 2 + rc, 270)):
+    for k in range(n):
+      a = math.radians(a0 + 90 * k / (n - 1)); pts.append((cx + rc * math.cos(a), cy + rc * math.sin(a)))
+  return pts
+def tray_bm(W, D, H, t=0.004, rc=0.05, flare=0.015):
+  """a folded bark tray: material 0 outer bark, 1 inner bark (inside and rim); floor top at z = t"""
+  bm = bmesh.new(); uv = bm.loops.layers.uv.new()
+  ob = [bm.verts.new((x, y, 0)) for x, y in rrect(W, D, rc)]
+  ot = [bm.verts.new((x, y, H)) for x, y in rrect(W + 2 * flare, D + 2 * flare, rc + flare)]
+  it = [bm.verts.new((x, y, H)) for x, y in rrect(W + 2 * flare - 2 * t, D + 2 * flare - 2 * t, rc + flare - t)]
+  ib = [bm.verts.new((x, y, t)) for x, y in rrect(W - 2 * t, D - 2 * t, rc - t)]
+  n = len(ob); c0 = bm.verts.new((0, 0, 0)); c1 = bm.verts.new((0, 0, t)); per = [0.0]
+  for i in range(1, n + 1): per.append(per[-1] + (ob[i % n].co - ob[i - 1].co).length)
+  def face(vs, m, uvf):
+    f = bm.faces.new(vs); f.material_index = m
+    for l in f.loops: l[uv].uv = uvf(l.vert)
+    return f
+  for i in range(n):
+    j = (i + 1) % n; u0, u1 = per[i] / 0.3, per[i + 1] / 0.3
+    f = bm.faces.new((ob[i], ob[j], ot[j], ot[i])); f.material_index = 0
+    for l, uvv in zip(f.loops, ((u0, 0), (u1, 0), (u1, H / 0.3), (u0, H / 0.3))): l[uv].uv = uvv
+    f = bm.faces.new((it[i], it[j], ib[j], ib[i])); f.material_index = 1
+    for l, uvv in zip(f.loops, ((u0, H / 0.3), (u1, H / 0.3), (u1, 0), (u0, 0))): l[uv].uv = uvv
+    face((ot[i], ot[j], it[j], it[i]), 1, lambda v: (v.co.x / 0.3, v.co.y / 0.3))
+    face((ob[j], ob[i], c0), 0, lambda v: (v.co.x / 0.3, v.co.y / 0.3))
+    face((ib[i], ib[j], c1), 1, lambda v: (v.co.x / 0.3, v.co.y / 0.3))
+  bm.normal_update(); return bm
+def m_inner_bark():
+  def mk():
+    n = 512; g = _cg(101); x = np.mgrid[0:n, 0:n][1] / n
+    fib = np.sin(2 * math.pi * (x * 70 + 1.5 * _wn(n, 5, g))) * 0.5 + 0.5 * _wn(n, 90, g)   # long fibres along u
+    col = np.array((0.20, 0.12, 0.065))[None, None] * (1 + 0.12 * fib[..., None] + 0.2 * _fbm(n, g)[..., None])
+    return cp_mat('inner bark', col.astype(np.float32), np.full((n, n), 0.6, np.float32), h=fib * 0.3, bump=0.8, spec=0.3, tile=0.3)
+  return mat_once('cp_innerbark', mk)
+
+@recipe
+def r_forage_tray():
+  # A morning's gathering (catalog food I 'berries, roots, nuts'): a tray folded from one sheet of bark, corners
+  # tucked, holding a heap of dark wild berries, a pile of hazelnuts in their shells and four dug tubers still with
+  # soil on them. Carried on the hip; the berries are eaten as they are, the nuts cracked on a stone, the roots
+  # washed and roasted in the ash.
+  W, D, H, t = 0.44, 0.27, 0.055, 0.004
+  tray = mesh_multi(ID + '_tray', tray_bm(W, D, H, t), [m_bark(), m_inner_bark()], uv=False); finish_static([tray])
+  bc = content('berries', 'wild bilberries', 'food', ['wash', 'eat', 'cook'], ROOT, (-0.12, 0.0, 0))
+  def berry_m():
+    n = 256; g = _cg(105); f = _fbm(n, g); bloom = np.clip(_wn(n, 6, g) * 0.5 + 0.5, 0, 1)
+    col = np.array((0.025, 0.028, 0.06))[None, None] * (1 + 0.3 * f[..., None]) + bloom[..., None] * np.array((0.016, 0.018, 0.03))   # blue-black under a dusty bloom
+    return cp_mat('wild berry skin', col.astype(np.float32), (0.45 + 0.2 * bloom).astype(np.float32), spec=0.4, tile=0.012)
+  bb = bmesh.new(); ph = []
+  for k in range(130):
+    for _ in range(30):
+      a_ = rnd.uniform(0, 6.28); rr = 0.072 * math.sqrt(rnd.random()); x, y = rr * math.cos(a_), rr * math.sin(a_)
+      layer = 0 if k < 60 else (1 if k < 100 else 2); z = t + 0.0004 + layer * 0.0095
+      if layer and rr > 0.072 * (1 - 0.32 * layer): continue
+      if all(math.hypot(x - px, y - py) > 0.0105 or abs(z - pz) > 0.008 for px, py, pz in ph) and (layer == 0 or sum(1 for px, py, pz in ph if abs(pz - (z - 0.0095)) < 0.001 and math.hypot(x - px, y - py) < 0.011) >= 2): break
+    else: continue   # no place for it that rests on two below: leave it out
+    ph.append((x, y, z)); s_ = rnd.uniform(0.85, 1.1)
+    b_ = bm_lathe([(0, 0), (0.0035 * s_, 0.0005), (0.0052 * s_, 0.004 * s_), (0.0047 * s_, 0.0078 * s_), (0.0022 * s_, 0.0094 * s_), (0.0012, 0.0088 * s_), (0, 0.009 * s_)], 12)   # the crown dimple of a bilberry on top
+    place_bm(b_, (x, y, z), rz=rnd.uniform(0, 6.28)); bm_merge(bb, b_)
+  mesh_obj(bc.name + '_berries', bb, mat_once('cp_berry', berry_m), parent=bc)
+  nuts = content('hazelnuts', 'hazelnuts in the shell', 'food', ['crack', 'eat', 'carry'], ROOT, (0.03, 0.005, 0))
+  nm_ = mat_once('cp_hazel', lambda: cp_mat('hazelnut shell', (np.array((0.17, 0.085, 0.032))[None, None] * (1 + 0.07 * np.sin(np.mgrid[0:256, 0:256][1] / 256 * 2 * math.pi * 9 + 3 * _wn(256, 4, _cg(102)))[..., None] + 0.2 * _fbm(256, _cg(102))[..., None])).astype(np.float32), np.full((256, 256), 0.42, np.float32), spec=0.4, tile=0.03))
+  nb = bmesh.new(); placed = []
+  for k in range(46):
+    for _ in range(30):
+      a = rnd.uniform(0, 6.28); rr = 0.058 * math.sqrt(rnd.random()); x, y = rr * math.cos(a), rr * math.sin(a)
+      layer = 0 if k < 26 else (1 if k < 40 else 2); z = t + 0.0004 + layer * 0.0155
+      if layer and rr > 0.058 * (1 - 0.3 * layer): continue
+      if all(math.hypot(x - px, y - py) > 0.017 or abs(z - pz) > 0.012 for px, py, pz in placed) and (layer == 0 or sum(1 for px, py, pz in placed if abs(pz - (z - 0.0155)) < 0.001 and math.hypot(x - px, y - py) < 0.019) >= 2): break
+    else: continue
+    placed.append((x, y, z))
+    nut = bm_lathe([(0, 0), (0.0062, 0.0008), (0.0085, 0.006), (0.0078, 0.012), (0.004, 0.0175), (0, 0.0195)], 14, lambda t_, z_, r_: r_ * (1 + 0.04 * math.sin(2 * t_ + k)))
+    for v in nut.verts: v.co = Vector((v.co.z - 0.0098, v.co.y, v.co.x * 0.98 if False else -v.co.x))   # lying on its side
+    for v in nut.verts: v.co.z += 0.0085
+    place_bm(nut, (x, y, z), rz=rnd.uniform(0, 6.28)); bm_merge(nb, nut)
+  mesh_obj(nuts.name + '_nuts', nb, nm_, parent=nuts)
+  c_use(nuts, 'crack', (0, 0, 0.04), tool='hammerstone')
+  roots = content('tubers', 'wild tubers', 'food', ['wash', 'peel', 'cook', 'eat'], ROOT, (0.155, 0.0, 0))
+  rm_ = mat_once('cp_tuber', lambda: cp_mat('tuber skin with soil', (np.array((0.12, 0.075, 0.042))[None, None] * (1 + 0.5 * _fbm(256, _cg(103))[..., None])).astype(np.float32), np.full((256, 256), 0.85, np.float32), h=_fbm(256, _cg(104)), bump=1.5, spec=0.25, tile=0.06))
+  tb = bmesh.new()
+  for k, (y, rz) in enumerate(((-0.085, 0.2), (-0.03, -0.15), (0.03, 0.1), (0.088, -0.25))):
+    s_ = rnd.uniform(0.85, 1.1); tu = cp_rock(0.038 * s_, 0.019 * s_, 0.017 * s_, 1050 + k, lump=0.35, flat=0.1)
+    place_bm(tu, (0, y, t + 0.0004), rz=math.pi / 2 * 0 + rz); bm_merge(tb, tu)
+  mesh_obj(roots.name + '_tubers', tb, rm_, parent=roots)
+  use_point('carry', (0, -D / 2 - 0.02, H), 'carry', grip='hip')
+  use_point('store', (0, 0, H), 'store', capacity_l=4.5)
+  META.update(era='I', type='basket', mass_kg=0.35, front=[0, -1], area_m=[W, D])
+
+# ---------------------------------------------------------------- honeycomb (food I 'honey')
+def m_comb():
+  def mk():
+    n = 1024; y, x = np.mgrid[0:n, 0:n].astype(np.float32) / n; s = 34.0   # cells ~5.3 mm across at tile 0.18 m
+    qx = x * s; qy = y * s
+    r_ = qy / 0.866; c_ = qx - 0.5 * r_
+    rr, cc = np.round(r_), np.round(c_)   # nearest hex centre via cube rounding
+    zz = -rr - cc; z_ = -r_ - c_; dr, dc, dz = np.abs(rr - r_), np.abs(cc - c_), np.abs(zz - z_)
+    m1 = (dr > dc) & (dr > dz); rr = np.where(m1, -cc - zz, rr); m2 = ~m1 & (dc > dz); cc = np.where(m2, -rr - zz, cc)
+    cx = cc + 0.5 * rr; cy = rr * 0.866; d = np.hypot(qx - cx, qy - cy) / 0.577   # 0 centre .. ~1 at the wall
+    h_ = np.sin(rr * 12.9898 + cc * 78.233) * 43758.5453; rnd_ = h_ - np.floor(h_)
+    cap = (_wn(n, 3, _cg(111)) > -0.45) | (rnd_ < 0.04)   # capped over most of the face, open cells in patches
+    wall = np.clip((d - 0.82) * 8, 0, 1)
+    honey = np.array((0.16, 0.06, 0.006)); wax = np.array((0.29, 0.165, 0.03)); wallc = np.array((0.36, 0.23, 0.06))
+    col = np.where(cap[..., None], wax * (0.9 + 0.15 * (1 - d[..., None] ** 2)), honey * (0.7 + 0.4 * d[..., None]))
+    col = col * (1 - wall[..., None]) + wallc * wall[..., None]
+    rough = np.where(cap, 0.55, 0.12) * (1 - wall) + 0.5 * wall
+    h = np.where(cap, 0.6 + 0.4 * (1 - d ** 2), 0.15 + 0.3 * d) * (1 - wall) + wall
+    return cp_mat('honeycomb wax', col.astype(np.float32), rough.astype(np.float32), h=h.astype(np.float32), bump=2.2, spec=0.45, tile=0.18)
+  return mat_once('cp_comb', mk)
+def comb_bm(Wc, Hc, T, seed):
+  """a piece of wild comb lying flat: tongue-shaped, cut straight across where it hung from the hollow"""
+  g = random.Random(seed); out = []
+  for k in range(40):
+    a = math.pi * k / 39; out.append((Wc / 2 * math.cos(a) * (1 + 0.05 * math.sin(5 * a + seed)), -Hc * math.sin(a) ** 0.8 * (1 + 0.04 * math.sin(7 * a + seed))))
+  bm = bmesh.new(); uv = bm.loops.layers.uv.new(); bot = [bm.verts.new((x, y + Hc / 2, 0)) for x, y in out]; top = [bm.verts.new((x, y + Hc / 2, T * (0.85 + 0.15 * math.cos(math.pi * x / Wc)))) for x, y in out]
+  for f in (bm.faces.new(bot[::-1]), bm.faces.new(top)):
+    for l in f.loops: l[uv].uv = (l.vert.co.x / 0.18, l.vert.co.y / 0.18)
+  for i in range(len(out)):
+    j = (i + 1) % len(out); f = bm.faces.new((bot[i], bot[j], top[j], top[i])); f.material_index = 1   # the cut edge: broken cells running with honey
+    for l in f.loops: l[uv].uv = ((l.vert.co.x + l.vert.co.y) / 0.18, l.vert.co.z / 0.18)
+  bm.normal_update(); return bm
+
+@recipe
+def r_honeycomb():
+  # Wild honey (catalog food I 'honey'): two pieces of comb cut from a bee tree, lying on broad leaves; most cells
+  # capped with wax, the broken edges and a few open cells full of honey, a pool of it run out on the leaves.
+  lb = leaf_bed(0, 0, 0.09, 10, 1100, L=(0.24, 0.3), W=(0.1, 0.13), rot=0.5)
+  leaves = mesh_obj(ID + '_leaves', lb, m_leaf(2, col=(0.045, 0.075, 0.02)), uv=False); finish_static([leaves]); bpy.context.view_layer.update()
+  zt = max(ground_ray([leaves], dx, dy) or 0 for dx in (-0.08, 0, 0.08) for dy in (-0.06, 0, 0.06))
+  comb = content('honeycomb', 'wild honeycomb', 'food', ['eat', 'cut', 'squeeze', 'carry'], ROOT, (0, 0, 0))
+  bm = comb_bm(0.17, 0.13, 0.03, 1110); place_bm(bm, (-0.03, 0.01, zt + 0.0005), rz=0.25)
+  b2 = comb_bm(0.10, 0.08, 0.026, 1111); place_bm(b2, (0.075, -0.07, zt + 0.0005), rz=-0.9); bm_merge(bm, b2)
+  pool = bm_lathe([(0, 0), (0.035, 0.0), (0.036, 0.0012), (0.03, 0.0022), (0, 0.0026)], 32, lambda t_, z_, r_: r_ * (1 + 0.25 * math.sin(2 * t_ + 1) + 0.12 * math.sin(5 * t_)))
+  for v in pool.verts: v.co.x *= 1.4
+  for f in pool.faces: f.material_index = 1
+  place_bm(pool, (0.03, 0.065, zt + 0.0003), rz=0.4); bm_merge(bm, pool)
+  mesh_multi(comb.name + '_comb', bm, [m_comb(), mat_once('cp_honey', lambda: flat_mat('honey gloss', (0.21, 0.075, 0.006), rough=0.1, spec=0.5))], parent=comb, uv=False)
+  c_use(comb, 'cut', (0, 0, zt + 0.04), tool='flint blade'); c_use(comb, 'eat', (0, -0.08, zt + 0.04))
+  use_point('eat', (0, -0.1, zt + 0.04), 'eat', target=comb.name); use_point('carry', (0, 0, zt + 0.05), 'carry', target=comb.name, grip='two_hands', on='leaves')
+  META.update(era='I', type='honeycomb', mass_kg=0.8, front=[0, -1], area_m=[0.36, 0.3])

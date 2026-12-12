@@ -1326,6 +1326,56 @@
     "cut"
    ],
    "world_kind": "item"
+  },
+  {
+   "id": "forage_tray",
+   "recipe": "forage_tray",
+   "name": "bark tray of berries, hazelnuts and roots",
+   "era": "I",
+   "photo_query": "birch bark tray berries | foraged hazelnuts and berries | bark basket wild berries",
+   "not": [
+    "a plastic punnet",
+    "a supermarket display",
+    "a fruit salad"
+   ],
+   "not_title": [
+    "DPLA",
+    "recipe"
+   ],
+   "density": 500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "carry",
+    "store",
+    "eat"
+   ],
+   "world_kind": "container"
+  },
+  {
+   "id": "honeycomb",
+   "recipe": "honeycomb",
+   "name": "wild honeycomb on leaves",
+   "era": "I",
+   "photo_query": "wild honeycomb piece | raw honeycomb chunk | comb honey on a leaf",
+   "not": [
+    "a beehive frame",
+    "a honey jar",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA",
+    "jar",
+    "logo"
+   ],
+   "density": 1200,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "eat",
+    "carry"
+   ],
+   "world_kind": "item"
   }
  ]
 }
