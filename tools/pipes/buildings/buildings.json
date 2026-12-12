@@ -17,8 +17,8 @@
  "kits": {
   "stone_thatch": {
    "ext": "white_stucco",
-   "ext_in": "white_rough_plaster",
-   "int": "white_rough_plaster",
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
    "floor": "slate_floor",
    "floor_wet": "slate_floor",
    "ceiling": "old_planks_02",
@@ -44,6 +44,16 @@
      0.97,
      0.96,
      0.93
+    ],
+    "int": [
+     1.0,
+     0.95,
+     0.84
+    ],
+    "ext_in": [
+     1.0,
+     0.95,
+     0.84
     ]
    },
    "variants": [
@@ -76,8 +86,8 @@
   },
   "timber_frame": {
    "ext": "white_stucco",
-   "ext_in": "white_rough_plaster",
-   "int": "white_rough_plaster",
+   "ext_in": "painted_plaster_wall",
+   "int": "painted_plaster_wall",
    "floor": "old_planks_02",
    "floor_wet": "slate_floor",
    "ceiling": "old_planks_02",
@@ -115,6 +125,16 @@
      1.0,
      0.97,
      0.9
+    ],
+    "int": [
+     1.0,
+     0.95,
+     0.84
+    ],
+    "ext_in": [
+     1.0,
+     0.95,
+     0.84
     ]
    },
    "course": 0.28,
