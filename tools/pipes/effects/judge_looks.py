@@ -77,10 +77,27 @@ if os.path.isfile(os.path.join(UM, 'objects.json')):
       res['unmaking'].append({'clip': '%s @%.2f' % (mid, p), 'real_z': round(float(z), 2), 'plain_z': round(float(zs), 2), 'clip_dist': round(d, 3), 'pix': round(px, 3), 'cliche': round(cl, 3), 'plain_cliche': round(cs, 3), 'legible': round(lg, 2), 'left': round(left, 2), 'issues': iss})
       row.append(('unmaking %.2f' % p + (' OK' if not iss else ' X'), o))
     rows.append((mid, row))
+# Frozen lightning (frozen_bolt.py output in REAL_DIR/frozen_bolt): the stroke frame vs the frozen frames, same questions
+# as the other looks (grounded, striking, not a stock look, legible). The shock radius itself is checked in tests.
+FB = os.path.join(RD, 'frozen_bolt')
+if os.path.isfile(os.path.join(FB, 'frozen.json')):
+  res['frozen_bolt'] = []; src = np.asarray(Image.open(os.path.join(FB, 'stroke.jpg')).convert('RGB'), np.float32) / 255; es = emb([src])[0]
+  zs = (realness(es) - rm) / rs; cs = float((CLICHE @ es).max()); row = [('stroke', src)]; LB = L.get('frozen_bolt', {})
+  for t in LB.get('times_ms', [0.2, 1.0, 4.0]):
+    o = np.asarray(Image.open(os.path.join(FB, 'frozen_%gms.jpg' % t)).convert('RGB'), np.float32) / 255
+    e = emb([o])[0]; z = (realness(e) - rm) / rs; d = 1 - float(e @ es); px = float(np.abs(o - src).mean()); cl = float((CLICHE @ e).max()); lg = struct(src, o)
+    iss = []
+    if z < zs - DROP: iss.append('reads as CGI (z %+.1f vs plain %+.1f)' % (z, zs))
+    if d < DIST and px < PIX: iss.append('too subtle (clip %.3f px %.3f)' % (d, px))
+    if cl > cs + MARG: iss.append('closer to stock game looks (%.3f vs %.3f)' % (cl, cs))
+    if lg < LEG: iss.append('world unreadable (struct %.2f)' % lg)
+    res['frozen_bolt'].append({'clip': 'bolt @%gms' % t, 'real_z': round(float(z), 2), 'plain_z': round(float(zs), 2), 'clip_dist': round(d, 3), 'pix': round(px, 3), 'cliche': round(cl, 3), 'plain_cliche': round(cs, 3), 'legible': round(lg, 2), 'issues': iss})
+    row.append(('frozen %gms' % t + (' OK' if not iss else ' X'), o))
+  rows.append(('frozen lightning', row))
 V = {k: {'pass_share': round(float(np.mean([not r['issues'] for r in v])), 2) if v else 0, 'clips': v} for k, v in res.items()}
 for k in V: V[k]['verdict'] = 'PASS' if V[k]['pass_share'] >= G.get('pass_share', 0.8) else 'FIX'
 json.dump(V, open(os.path.join(OD, 'looks_verdict.json'), 'w'), indent=1)
-nf = len(rows) - len({r['clip'].split(' @')[0] for r in res.get('unmaking', [])}); show = rows[:min(nf, 5)] + rows[nf:]   # some footage rows + every Unmaking object
+nf = len(rows) - len({r['clip'].split(' @')[0] for r in res.get('unmaking', [])}) - (1 if res.get('frozen_bolt') else 0); show = rows[:min(nf, 5)] + rows[nf:]   # some footage rows + every Unmaking object
 H = 180; Wc = 320; S = Image.new('RGB', (Wc * 4, (H + 20) * max(1, len(show))), (16, 16, 16)); d = ImageDraw.Draw(S)
 for r, (lab, row) in enumerate(show):
   for k, (nm, im) in enumerate(row):

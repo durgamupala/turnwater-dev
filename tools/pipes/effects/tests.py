@@ -304,6 +304,17 @@ def _():
       assert rows.max() >= 86, (p, 'a piece hangs in the air', rows.min(), rows.max())
     assert (a[91:] > 0.05).sum() == 0, (p, 'dust fell through the ground line')
 
+@case('timelook.freeze_bolt: shock radius follows the line-blast law (r ~ t^1/2, ~0.6 m at 1 ms), the shell stays above ground')
+def _():
+  r1, r4 = tl.shock_radius_m(1e-3), tl.shock_radius_m(4e-3)
+  assert 0.4 < r1 < 0.9 and abs(r4 / r1 - 2.0) < 1e-6, (r1, r4)
+  H, W = 120, 100; ch = np.zeros((H, W), np.float32); ch[10:100, 48:52] = 1; img = np.full((H, W, 3), 0.3, np.float32); img[:, ::7] = 0.6   # vertical stripes behind
+  o, r = tl.freeze_bolt(img, ch, 0.05, 1.0, {'ground_row': 100, 'px_m': 0.05})
+  assert abs(r * 0.05 - r1) < 1e-6
+  diff = np.abs(o - img).max(-1); ring = diff[40:60, 50 + int(r) - 2:50 + int(r) + 3].max(); far = diff[40:60, 2:8].max()
+  assert ring > 0.03 and ring > 3 * far, (ring, far)          # the shell is visible where it should be and nowhere else
+  assert diff[101:, :35].max() < 1e-3, 'shock drawn under the ground'
+
 @case('timelook.align cache follows the frames, not the list object')
 def _():
   # _AL is keyed by id(F): a list refilled in place (or a new list that reuses a freed id) gets the old shift back

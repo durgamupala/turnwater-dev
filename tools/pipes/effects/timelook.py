@@ -145,6 +145,38 @@ def freeze(F, t, P, seed=1):
   g = luma(out)[..., None]; keep = np.clip((g - 0.6) * 3, 0, 1); out = g + (out - g) * (1 - P.get('drain', 0.25) * (1 - keep))
   return srgb(out)
 
+# ---------------- Freeze on lightning (era I "frozen lightning") ----------------
+def shock_radius_m(t_s, E_J_per_m=2e5, rho=1.2):
+  # cylindrical strong blast (Sedov-Taylor, line source): r = (E / rho)^(1/4) t^(1/2), ~0.6 m at 1 ms for 2e5 J/m
+  # (return-stroke energy 1e5-1e6 J/m, measured channel shocks ~0.5-1 m at 1 ms); weak beyond ~1-2 m (becomes thunder)
+  return (E_J_per_m / rho) ** 0.25 * max(t_s, 0.0) ** 0.5
+
+def freeze_bolt(img, channel, px_m, t_ms, P, seed=5):
+  # img HxWx3 sRGB frame at the return stroke; channel HxW 0..1 the bolt's luminous core; px_m metres per pixel.
+  # What a real high-speed schlieren camera shows an instant after a stroke, held still: the channel stays white-violet
+  # hot (30 000 K plasma, its spectrum is N II lines, not orange), and a thin cylindrical SHOCK ring stands around it
+  # at the Sedov-Taylor radius, a sharp refractive shell that bends the scene behind it (light + dark knife-edge pair).
+  from scipy.ndimage import distance_transform_edt
+  rng = np.random.default_rng(seed); f = lin(img); H, W = channel.shape
+  r_px = shock_radius_m(t_ms / 1000.0, P.get('E_J_m', 2e5)) / px_m
+  d = distance_transform_edt(channel < 0.5)                              # px from the channel
+  d = d + blur(rng.standard_normal((H, W)), 4) * P.get('shell_wobble', 0.06) * r_px   # tortuous channel -> lumpy shell
+  w = max(1.0, P.get('shell_px', 1.6))
+  # density jump at the front: weakens as the blast spreads (overpressure ~ 1/r^2 for a line blast while strong), and
+  # the ground reflects it, so nothing is drawn below the ground row (P['ground_row'])
+  shell = np.exp(-((d - r_px) / w) ** 2) * min(1.0, (P.get('r_ref_m', 0.6) / max(r_px * P.get('px_m', 1e-9), 1e-6)) ** 2 if P.get('px_m') else 1.0)
+  if P.get('ground_row') is not None: shell[int(P['ground_row']):] = 0
+  gy, gx = np.gradient(shell); a = np.radians(P.get('knife_deg', 35)); sch = gx * np.cos(a) + gy * np.sin(a)
+  sch = sch / (np.abs(sch).max() + 1e-6)
+  k = P.get('bend_px', 2.5); yy, xx = np.mgrid[0:H, 0:W]
+  sy = np.clip((yy + gy / (np.abs(gy).max() + 1e-6) * k).round().astype(int), 0, H - 1); sx = np.clip((xx + gx / (np.abs(gx).max() + 1e-6) * k).round().astype(int), 0, W - 1)
+  out = f[sy, sx] * (1 + sch[..., None] * P.get('schlieren', 0.5))
+  # hot gas inside the shell glows faintly (fading with radius), the core keeps the stroke's colour, no blue sci-fi rim
+  inner = np.clip(1 - d / max(r_px, 1), 0, 1) ** 3 * P.get('inner_glow', 0.15)
+  out = out + inner[..., None] * kelvin_rgb(P.get('gas_K', 9000))[None, None] * f.max()
+  g = luma(out)[..., None]; keep = np.clip((g - 0.6) * 3, 0, 1); out = g + (out - g) * (1 - P.get('drain', 0.35) * (1 - keep))
+  return srgb(out), r_px
+
 # ---------------- Rewind ----------------
 def rewind(F, t, P):
   d = int(P.get('gap', 3)); T = len(F); idx = lambda k: min(T - 1, max(0, k))

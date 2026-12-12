@@ -1655,6 +1655,37 @@
    ],
    "dust_s": 0.25,
    "heap_px": 10
+  },
+  "frozen_bolt": {
+   "view_h_m": 24.0,
+   "W": 480,
+   "H": 640,
+   "tortuosity_deg": 16,
+   "levels": 6,
+   "core_m": 0.06,
+   "channel_K": 28000,
+   "glow_m": 3.0,
+   "scene_gain": 6.0,
+   "E_J_m": 200000.0,
+   "shell_px": 1.6,
+   "shell_wobble": 0.1,
+   "bend_px": 2.5,
+   "schlieren": 0.5,
+   "knife_deg": 35,
+   "inner_glow": 0.15,
+   "gas_K": 9000,
+   "drain": 0.35,
+   "times_ms": [
+    0.2,
+    1.0,
+    4.0
+   ],
+   "context": {
+    "hdri": "rocky_ridge",
+    "pitch": -4,
+    "fov": 50,
+    "ev": -3.5
+   }
   }
  }
 }
