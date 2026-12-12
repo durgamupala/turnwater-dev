@@ -562,3 +562,27 @@ class GroundMass(unittest.TestCase):
     sys.path.insert(0, SPACE); import finish_specs as FS, copy
     S = json.load(open(os.path.join(SPACE, 'specs', 'era7_rail_sounder.json'))); m = S['fit']['mass_kg']
     self.assertAlmostEqual(FS.finish(copy.deepcopy(S))['fit']['mass_kg'], m, places=1)
+
+
+class CapsuleFaults(unittest.TestCase):
+  """craft_gates.py return capsule: entry, shield, canopies and retros re-derived from the BUILT parts"""
+  def _g(self, edit=None):
+    sys.path.insert(0, SPACE); import craft_gates as CG
+    S = json.load(open(os.path.join(SPACE, 'specs', 'era7_return_capsule.json'))); dp = os.path.join(SPACE, 'designs', 'era7_return_capsule.json')
+    if edit:
+      for p in S['fit']['assembly']['parts']: edit(p)
+    return {k: v[0] for k, v in CG.capsule(S, dp).items()}
+  def _set(self, pid, **kw):
+    def e(p):
+      if p['id'] == pid: p.update(kw)
+    return e
+  def test_clean(self): self.assertTrue(all(self._g().values()))
+  def test_thin_shield(self): self.assertFalse(self._g(self._set('heatshield', wall=0.012))['shield'])
+  def test_small_pack(self):
+    def e(p):
+      if p['id'] == 'chute_pack': p['r'] *= 0.6
+    self.assertFalse(self._g(e)['chutes'])
+  def test_short_retros(self):
+    def e(p):
+      if p['id'].startswith('retro'): p['p0'] = [p['p0'][0], p['p0'][1], p['p1'][2] - 0.05]
+    self.assertFalse(self._g(e)['touchdown'])
