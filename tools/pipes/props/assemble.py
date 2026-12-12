@@ -136,14 +136,30 @@ def physics_settle(movers, statics=(), frames=160):
     for a_, v_ in (('substeps_per_frame', 20), ('solver_iterations', 30)):
       if hasattr(rw, a_): setattr(rw, a_, v_)
     bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, 0)); gp_ = bpy.context.object; rb(gp_, 'PASSIVE', 'BOX')
-    for q in laid: rb(q, 'PASSIVE', 'MESH' if len(q.data.vertices) <= 3000 else 'CONVEX_HULL')   # true shape for sticks and the ash bed; hulls for dense scanned stones (MESH took 10+ min per ring)
+    for q in laid: rb(q, 'PASSIVE', 'MESH' if len(q.data.vertices) <= 3000 else 'CONVEX_HULL')   # true shape for sticks and the ash bed; hulls for dense scans (MESH or decimated MESH proxies took 6-10+ min per ring)
     rb(o, 'ACTIVE', 'CONVEX_HULL')
     sc_.frame_set(1)
     for f in range(1, frames + 1): sc_.frame_set(f)
     m_ = o.matrix_world.copy()
     for q in laid + [o, gp_]: unrb(q)
     bpy.data.objects.remove(gp_); bpy.ops.rigidbody.world_remove(); sc_.frame_set(1)
-    o.matrix_world = m_; laid.append(o); moved += 1
+    o.matrix_world = m_; bpy.context.view_layer.update()
+    # solver margins leave a few mm of air under a resting piece: close it by the smallest vertical gap (rays down to
+    # the ground and to what is laid), so bark meets bark (qa/stack.py STACK_GAP 4 mm)
+    from mathutils.bvhtree import BVHTree as _BVH
+    vs_, fs_ = [], []
+    for q in laid:
+      for pl in q.data.polygons:
+        b_ = len(vs_); vs_ += [q.matrix_world @ q.data.vertices[i].co for i in pl.vertices]; fs_.append(list(range(b_, b_ + len(pl.vertices))))
+    bv_ = _BVH.FromPolygons(vs_, fs_) if fs_ else None; gap_ = 1e9
+    for v in o.data.vertices:
+      w = o.matrix_world @ v.co; g_ = w.z
+      if bv_:
+        h_ = bv_.ray_cast(w, Vector((0, 0, -1)), 0.2)
+        if h_[0] is not None: g_ = min(g_, h_[3])
+      gap_ = min(gap_, g_)
+    if 0.0005 < gap_ < 0.03: o.location.z -= gap_ - 0.0005
+    laid.append(o); moved += 1
   bpy.ops.object.select_all(action='DESELECT')
   print('PHYSICS_SETTLE', moved, 'laid one by one on', len(statics), 'statics')
 
