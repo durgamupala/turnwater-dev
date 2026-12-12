@@ -135,25 +135,65 @@
    "shape": {
     "kind": "cylinder",
     "r": 0.006,
-    "h": 0.11800000000000001
+    "h": 0.0812
    },
    "at": [
     -0.15,
     0,
-    0.089
+    0.0706
+   ]
+  },
+  {
+   "id": "drip_dish",
+   "material": "bronze",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.018,
+    "h": 0.002
+   },
+   "at": [
+    -0.15,
+    0,
+    0.1122
    ]
   },
   {
    "id": "lamp",
    "material": "beeswax",
    "shape": {
-    "kind": "sphere",
-    "r": 0.012
+    "kind": "cylinder",
+    "r": 0.009,
+    "h": 0.032
    },
    "at": [
     -0.15,
     0,
-    0.16
+    0.1292
+   ]
+  },
+  {
+   "id": "wick",
+   "material": "bast_fibre",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      -0.15,
+      0,
+      0.13319999999999999
+     ],
+     [
+      -0.15,
+      0,
+      0.1504
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
    ]
   },
   {
@@ -277,18 +317,43 @@
    ]
   },
   {
-   "id": "lamp_seat",
-   "kind": "glue",
-   "a": "lamp",
+   "id": "solder_dish",
+   "kind": "solder",
+   "a": "drip_dish",
    "b": "stand_lamp",
    "at": [
     -0.15,
     0,
-    0.148
+    0.1112
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "lamp_seat",
+   "kind": "glue",
+   "a": "lamp",
+   "b": "drip_dish",
+   "at": [
+    -0.15,
+    0,
+    0.1132
    ],
    "fastener": {
     "material": "resin"
    }
+  },
+  {
+   "id": "wick_cast",
+   "kind": "press",
+   "a": "wick",
+   "b": "lamp",
+   "at": [
+    -0.15,
+    0,
+    0.1452
+   ]
   },
   {
    "id": "thread_screen",

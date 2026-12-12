@@ -64,6 +64,8 @@ Owner rules this pipeline is built on (11 Dec):
 
 ## Status (11 Dec)
 
+- 12 Dec (duet job 48, CPU): all 30 designs (11 hand + 19 day-60) run through physics, build, world rules, sheen, patches, albedo, audit and use. Holes closed: windings must be covered wire that fits its pitch (15 bare turn-on-turn copper coils in 6 hand designs were passing); a light from fat or wax needs a wick (the lamp was a bare wax ball); the use list now knows connect/switch/signal/look/listen/tune/climb (10 signal machines read "no way to use it at all"). Hand designs redesigned: covered coils (bast thread), lamp as a wicked candle in a bronze dish, era I beacon as a lashed log crib with a clay-daubed log deck on bare earth (no 2 t dressed granite slab, no 1.5 m fired clay dish). Pod gates (photo, colour, top, paste) still not run.
+
 - 11 Dec 19:30 UTC: first memory: era V two-bit relay store (set/reset latches) passes stepped write/hold/erase; relay machines now carry every logic wire; all pass world rules.
 
 - 11 Dec 17:50 UTC: after the invention thread's fire/float fix (agole PR #33), the 60-day run (vcvk3p 606a06e, 99 works) gives 19 of 19 minds builds passing physics; all build on CPU with sheen and patches passing. Dimension falloff test added (four_fold 1/r^3 PASS).

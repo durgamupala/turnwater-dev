@@ -248,32 +248,40 @@
     "kind": "coil",
     "r_coil": 0.0105,
     "r_wire": 0.0005,
-    "pitch": 0.001,
-    "turns": 130,
+    "pitch": 0.0012,
+    "turns": 108,
     "layers": 3
    },
    "at": [
     0.45,
     0,
     0.095
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0001
+   }
   },
   {
    "id": "secondary",
    "material": "copper",
    "shape": {
     "kind": "coil",
-    "r_coil": 0.0131,
+    "r_coil": 0.0143,
     "r_wire": 0.0001,
-    "pitch": 0.0002,
-    "turns": 600,
+    "pitch": 0.00026,
+    "turns": 460,
     "layers": 40
    },
    "at": [
     0.45,
     0,
     0.095
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 3e-05
+   }
   },
   {
    "id": "post_i",
@@ -1597,15 +1605,19 @@
     "kind": "coil",
     "r_coil": 0.0065,
     "r_wire": 0.0001,
-    "pitch": 0.0002,
-    "turns": 60,
+    "pitch": 0.00026,
+    "turns": 46,
     "layers": 20
    },
    "at": [
     0.815,
     0.08,
     0.0315
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 3e-05
+   }
   },
   {
    "id": "diaphragm",
@@ -1958,7 +1970,7 @@
    "a": "secondary",
    "b": "primary",
    "at": [
-    0.463,
+    0.4641,
     0,
     0.095
    ],

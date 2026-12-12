@@ -79,13 +79,14 @@ def _(d):
 def _(d): pt(d, 'lens_b')['material'] = 'fired_clay'
 @case('good beacon passes', 'era1_fire_relay', 'PASS')
 def _(d): pass
-@case('beacon falls over (crib shifted off its footing)', 'era1_fire_relay', 'FAIL', 'topples')
+@case('beacon falls over (crib above the bottom logs shoved 1.2 m sideways)', 'era1_fire_relay', 'FAIL', 'topples')
 def _(d):
   for p in d['parts']:
-    if p['id'] != 'footing': p['at'][0] += 1.2
-  for j in d['joints']: j['at'][0] += 1.2
+    if p['at'][2] > 0.1: p['at'][0] += 1.2
+  for j in d['joints']:
+    if j['at'][2] > 0.17: j['at'][0] += 1.2
 @case('part held by nothing', 'era1_fire_relay', 'FAIL', 'held by nothing')
-def _(d): pt(d, 'fire_dish')['at'][2] += 0.3; pt(d, 'charcoal_bed')['at'][2] += 0.3
+def _(d): pt(d, 'hearth')['at'][2] += 0.3; pt(d, 'charcoal_bed')['at'][2] += 0.3
 @case('lashing made of iron rod', 'era1_fire_relay', 'FAIL', None)
 def _(d): jn(d, 'lash3')['fastener']['material'] = 'granite'
 @case('good sky-cable mast passes', 'era6_sky_cable', 'PASS')
@@ -173,17 +174,17 @@ def _(d): jn(d, 'bolt_arm')['fastener']['d_m'] = 0.0009; jn(d, 'bolt_arm')['load
 def _(d): pt(d, 'P2')['efficiency'] = 1.0; d['claims']['cord_N'] *= 4
 @case('thin guy rescued by efficiency 3.0', 'era6_sky_cable', 'FAIL', 'outside real limits')
 def _(d): pt(d, 'guy_a')['shape']['r'] = 0.002; pt(d, 'guy_a')['efficiency'] = 3.0
-@case('fire signal sent from a granite block', 'era1_fire_relay', 'FAIL', 'neither burns')
-def _(d): d['nets'][0]['path'] = ['footing']; d['claims'] = {}
-@case('fire dish lifted 30 cm and marked loose', 'era1_fire_relay', 'FAIL', 'lying on nothing')
+@case('fire signal sent from a clay daub', 'era1_fire_relay', 'FAIL', 'neither burns')
+def _(d): d['nets'][0]['path'] = ['hearth']; d['claims'] = {}
+@case('clay hearth lifted 30 cm and marked loose', 'era1_fire_relay', 'FAIL', 'lying on nothing')
 def _(d):
-  for q in ('fire_dish', 'charcoal_bed'): pt(d, q)['at'][2] += 0.3; pt(d, q)['loose'] = True
+  for q in ('hearth', 'charcoal_bed'): pt(d, q)['at'][2] += 0.3; pt(d, q)['loose'] = True
 @case('oak crank "fused" to a bronze gear', 'era4_count_wheels', 'FAIL', 'one piece of one stuff')
 def _(d): j = jn(d, 'crank_bolt'); j['kind'] = 'fused'; j.pop('fastener')
 @case('pinion with 15.5 teeth', 'era4_count_wheels', 'FAIL', 'whole number of teeth')
 def _(d): pt(d, 'pinion')['shape']['teeth'] = 15.5
-@case('fire dish of negative height (weighs less than nothing)', 'era1_fire_relay', 'FAIL', 'positive number')
-def _(d): pt(d, 'fire_dish')['shape']['h'] = -0.08
+@case('clay hearth of negative thickness (weighs less than nothing)', 'era1_fire_relay', 'FAIL', 'positive number')
+def _(d): pt(d, 'hearth')['shape']['z'] = -0.04
 @case('coil wire said to be 1 mm long (8x the current)', 'era5_wire_relay', 'FAIL', 'is built')
 def _(d):
   pt(d, 'coil')['length_m'] = 0.001; d['claims']['drive.current_A'] = 0.48
@@ -205,14 +206,24 @@ def _(d): d['nets'][0]['path'] = ['torch']
 # hanging/wall mounts name what they hang from and its fixing, site heights are checked against the place
 @case('crossarm held up by beeswax alone', 'era6_sky_cable', 'FAIL', 'cannot carry')
 def _(d): j = jn(d, 'bolt_arm'); j['kind'] = 'glue'; j['fastener'] = {'material': 'beeswax'}
-@case('beacon shoved off its footing, declared hanging', 'era1_fire_relay', 'FAIL', 'names nothing it hangs from')
-def _(d):
-  for p in d['parts']:
-    if p['id'] != 'footing': p['at'][0] += 1.2
-  for j in d['joints']: j['at'][0] += 1.2
-  d['mount'] = 'hang'
+@case('beacon declared hanging', 'era1_fire_relay', 'FAIL', 'names nothing it hangs from')
+def _(d): d['mount'] = 'hang'
 @case('beacon on a 3000 m hill it does not build, claims 200 km', 'era1_fire_relay', 'FAIL', 'stands 3000 m up')
 def _(d): d['nets'][0]['stands_on_m'] = 3000.0; d['claims']['beacon.reach_km'] = 199.6
+# holes job 48 found (12 Dec): windings of bare wire turn on turn, a light from a lump of wax with no wick
+@case('relay wound with bare wire, turn on turn', 'era5_wire_relay', 'FAIL', 'every turn touches')
+def _(d): pt(d, 'coil').pop('covered')
+@case('relay winding "covered" with copper', 'era5_wire_relay', 'FAIL', 'which conducts')
+def _(d): pt(d, 'coil')['covered']['material'] = 'copper'
+@case('covered wire thicker than its pitch', 'era5_wire_relay', 'FAIL', 'sit inside each other')
+def _(d): pt(d, 'coil')['covered']['t_m'] = 0.0002
+@case('spark coil secondary of bare wire', 'era7_spark_station', 'FAIL', 'every turn touches')
+def _(d): pt(d, 'secondary').pop('covered')
+@case('earphone wound with bare wire', 'era7_spark_station', 'FAIL', 'every turn touches')
+def _(d): pt(d, 'phone_coil').pop('covered')
+@case('candle with its wick pulled out', 'era6_light_relay', 'FAIL', 'no wick')
+def _(d):
+  d['parts'] = [p for p in d['parts'] if p['id'] != 'wick']; d['joints'] = [j for j in d['joints'] if j['id'] != 'wick_cast']
 
 # ---------------------------------------------------------------- every invention, as built, must pass
 covered = {b for _, b, _, e, _, _ in CASES if e == 'PASS'}
