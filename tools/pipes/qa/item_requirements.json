@@ -1915,6 +1915,16 @@
     "oil"
    ],
    "note": "works: belt it to an engine, oil the bearings, set the brushes, take the mains off the terminals"
+  },
+  "stepping_stones": {
+   "uses": [
+    "walk",
+    "step"
+   ],
+   "features": [
+    "crossing"
+   ],
+   "note": "works: step from the bank, stone to stone, to the far bank"
   }
  },
  "brands": [

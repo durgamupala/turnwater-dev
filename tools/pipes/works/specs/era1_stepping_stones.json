@@ -1,0 +1,70 @@
+{
+ "id": "era1_stepping_stones",
+ "name": "stepping stones across a stream",
+ "size": 5.0,
+ "tris": 60000,
+ "prompt": "a line of big flat-topped grey field stones set across a clear shallow stream as a crossing, grassy banks sloping down to the water, a bed of small rounded pebbles, the stone tops dry and worn smooth, wild and natural, no path markings",
+ "avoid": [
+  "concrete",
+  "mortar",
+  "garden decoration",
+  "signs",
+  "rails"
+ ],
+ "photo": {
+  "query": "stepping stones across stream | stepping stones river crossing",
+  "control_query": "river rocks",
+  "control_scan": "stone_fire_pit"
+ },
+ "engine": {
+  "need": "crossing",
+  "kind": "ford",
+  "name": "stepping stones",
+  "materials": {
+   "granite": {
+    "cells": 2,
+    "density": 2650
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "infrastructure",
+  "item_type": "stepping_stones",
+  "form": "stepping_stones",
+  "bbox_m": [
+   5.0,
+   2.4,
+   0.4
+  ],
+  "weather": [
+   "stone",
+   "lichen=0.3"
+  ],
+  "stream_w": 3.4,
+  "bank_l": 0.8,
+  "bank_z": 0.4,
+  "water_z": 0.26,
+  "bed_z": 0.05,
+  "length_m": 2.4,
+  "stone_x": [
+   -1.1,
+   -0.55,
+   0.0,
+   0.55,
+   1.1
+  ],
+  "stone_w": 0.34,
+  "stone_l": 0.45,
+  "top_above": 0.12,
+  "flow_ms": 0.8,
+  "density": 2650,
+  "mass_kg": 4572.0,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  }
+ }
+}

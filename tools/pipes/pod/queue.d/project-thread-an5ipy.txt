@@ -10,3 +10,4 @@ works4f: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4f 
 works4g: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4g era4_water_mill era5_lift_pump era5_power_pole
 works4h: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4h era5_sett_road era5_street_lamp
 works4i: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4i era5_dynamo
+works4j: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4j era1_stepping_stones

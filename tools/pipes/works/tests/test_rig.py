@@ -426,6 +426,19 @@ class BrokenOnPurpose(unittest.TestCase):
       with self.subTest(item=id_, ok=True): self.assertEqual(FN.FORMS[sp['form']](copy.deepcopy(m), sp)[1], [])
       mm = copy.deepcopy(m); mm[key] = mm[key] * fac; iss = FN.FORMS[sp['form']](mm, sp)[1]
       with self.subTest(item=id_, fault=(key, fac)): self.assertTrue(any(says in i for i in iss), (id_, key, fac, iss))
+  # stepping stones: planted faults (plain Python) on the measured ford
+  def ford(self, sp_kw=None, **kw):
+    import function as FN
+    sp = dict(load(os.path.join(WORKS, 'specs', 'era1_stepping_stones.json'))['fit'], **(sp_kw or {}))
+    m = dict(load(os.path.join(WORKS, 'tests', 'measured', 'era1_stepping_stones.json')), **kw); return FN.stepping_stones(m, sp)[1]
+  def test_stepping_stones_as_built_passes(self):
+    self.assertEqual(self.ford(), [])
+  def test_stepping_stones_planted_faults(self):
+    M = load(os.path.join(WORKS, 'tests', 'measured', 'era1_stepping_stones.json'))
+    for sk, kw, says in (({}, {'bank_edges': [-2.2, 2.2]}, 'too far to step'), ({}, {'water_z': M['water_z'] + 0.05}, 'slippery'),
+                         ({}, {'tops': [t + (0.2 if k == 2 else 0) for k, t in enumerate(M['tops'])]}, 'a trip'), ({}, {'stone_w': 0.2}, 'foot does not fit'),
+                         ({'flow_ms': 3.5}, {}, 'walks downstream'), ({}, {'stone_kg': 40.0}, 'rocks underfoot')):
+      with self.subTest(fault=(sk, list(kw))): self.assertTrue(any(says in i for i in self.ford(sk, **kw)), (sk, kw, self.ford(sk, **kw)))
   def test_hand_drill_spindle_too_short_for_two_hands(self):   # the works check, no Blender: a 28 cm stalk
     import function as FN
     sp = load(os.path.join(WORKS, 'specs', 'era1_hand_drill.json'))['fit']; hw = sp['hand_w']

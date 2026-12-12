@@ -1993,6 +1993,29 @@ def dynamo():
   print('WORKS_DYNAMO armature %.2f x %.2f m, gap %.0f mm, pulley %.2f m, axis %.2f m' % (2 * ra, la, g * 1000, 2 * F['pulley_r'], zc))
 
 
+# ------------------------------------------------------------------------------------------------ era I stepping stones
+def stepping_stones():
+  """a ford of stepping stones across a shallow stream (original layout): grassed banks sloping into the water, a
+  cobbled bed, and a line of big flat-topped field stones set on the bed a stride apart, their tops dry above the water"""
+  L = F['stream_w'] / 2; Lb = F['bank_l']; zb = F['bank_z']; zw = F['water_z']; zbed = F['bed_z']; Wy = F['length_m'] / 2
+  slope = lambda z: L - zb + z   # the bank face's x at height z (45 deg)
+  for sx in (-1, 1):
+    pts = [(L + Lb, 0.0), (L - zb, 0.0), (L, zb), (L + Lb, zb)]
+    prism_xz([(sx * x, z) for x, z in (pts if sx > 0 else pts[::-1])], -Wy, Wy, 'bank_grass')
+  prism_xz([(-slope(0.003) + 0.004, 0.003), (slope(0.003) - 0.004, 0.003), (slope(zbed) - 0.004, zbed), (-slope(zbed) + 0.004, zbed)], -Wy + 0.003, Wy - 0.003, 'river_bed')
+  wt = prism_xz([(-slope(zw - 0.012) + 0.004, zw - 0.012), (slope(zw - 0.012) - 0.004, zw - 0.012), (slope(zw) - 0.004, zw), (-slope(zw) + 0.004, zw)], -Wy + 0.006, Wy - 0.006, 'river_water')
+  xs = F['stone_x']; sw, sl = F['stone_w'], F['stone_l']
+  for k, x in enumerate(xs):
+    h = zw + F['top_above'] + rnd.uniform(-0.015, 0.015) - zbed - 0.003
+    st = stone((x, rnd.uniform(-0.03, 0.03), zbed + 0.003), (sw * rnd.uniform(0.95, 1.05), sl * rnd.uniform(0.95, 1.05), h), yaw=rnd.uniform(-0.25, 0.25), mat=rnd.choice(FIELD[:2] + FIELD[3:]), round_=0.1)
+    cu = st.copy(); cu.data = st.data.copy(); bpy.context.collection.objects.link(cu)   # its hole in the water sheet, a little wider than the stone
+    bpy.context.view_layer.update(); c_ = sum((cu.matrix_world @ v.co for v in cu.data.vertices), V3()) / len(cu.data.vertices)
+    cu.matrix_world = Matrix.Translation(c_) @ Matrix.Scale(1.04, 4) @ Matrix.Translation(-c_) @ cu.matrix_world; _cut(wt, cu)
+  feat('ford', 'control', V3((xs[0], 0, zw + F['top_above'])), reach_from='step', tags=['crossing'], does='step from stone to stone across the stream')
+  USE.append(('step', -L - 0.15, 0.0, zb)); USE.append(('step_far', L + 0.15, 0.0, zb))
+  print('WORKS_STONES %d stones, stream %.1f m, water %.2f m deep' % (len(xs), 2 * L, zw - zbed))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -2268,7 +2291,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):

@@ -407,5 +407,17 @@
   "belt_allow_n_mm2": 2.0,
   "shaft_tau_pa": 40000000.0,
   "note": "ESTIMATES from period practice: carbon brush drop ~1 V per brush; armature copper 3-5 A/mm2; bound drum armatures held to ~25-30 m/s; leather belts ~2 N/mm2 working, mu 0.3, under 25 m/s; mild steel shafts 40 MPa working torsion"
+ },
+ "stepping_stones": {
+  "stride_max_m": 0.65,
+  "dry_min_m": 0.04,
+  "level_max_m": 0.12,
+  "top_w_min_m": 0.28,
+  "cd": 1.0,
+  "mu_bed": 0.5,
+  "stone_rho": 2650.0,
+  "slide_sf": 3.0,
+  "stone_kg_min": 80.0,
+  "note": "ESTIMATES: an adult walking stride ~0.6-0.75 m, a careful step onto a stone less; Cd ~1 for a blunt stone; stone on gravel mu ~0.5; a stone under ~80 kg rocks when a person steps onto its edge"
  }
 }

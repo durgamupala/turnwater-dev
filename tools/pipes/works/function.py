@@ -867,6 +867,29 @@ def dynamo(m, spec):
   if not Mc.check_no_free_work(P_in, P_out): iss.append('the numbers make power from nothing')
   return f, iss
 
+def stepping_stones(m, spec):
+  """m: tops (each stone's top, measured by a ray down), xs (stone centres), bank_edges (x of each bank's top edge),
+  water_z, bed_z, stone_w (smallest top width), stone_kg (lightest). A person crosses stone to stone: every stride
+  (bank to stone, stone to stone) within a comfortable step; tops dry above the water and level enough to step;
+  the stream's drag (0.5 rho v^2 Cd A on the stone's wetted face) can't slide a stone off its bed (friction on its
+  weight less its buoyancy); a stone heavy enough not to rock under a person stepping onto its edge."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['stepping_stones']; rho_w = 1000.0
+  pts = [m['bank_edges'][0]] + list(m['xs']) + [m['bank_edges'][1]]; strides = [abs(b - a) for a, b in zip(pts, pts[1:])]
+  dry = [t - m['water_z'] for t in m['tops']]; steps = [abs(b - a) for a, b in zip(m['tops'], m['tops'][1:])]
+  v = spec.get('flow_ms', 0.8); A = m['stone_w'] * (m['water_z'] - m['bed_z']); F_d = 0.5 * rho_w * v ** 2 * K_['cd'] * A
+  vol = m['stone_kg'] / K_['stone_rho']; sub = (m['water_z'] - m['bed_z']) / max(1e-6, max(m['tops']) - m['bed_z'])
+  F_f = K_['mu_bed'] * (m['stone_kg'] - rho_w * vol * sub) * g
+  f = {'how': 'carries walkers across', 'engine': 'physics.g0, drag 0.5 rho v^2 Cd A against bed friction', 'strides_m': [round(s_, 2) for s_ in strides], 'tops_dry_m': [round(d, 3) for d in dry],
+       'flow_ms': v, 'drag_n': round(F_d, 1), 'grip_n': round(F_f), 'stone_kg_min': round(m['stone_kg']), 'top_w_m': round(m['stone_w'], 2)}
+  iss = []
+  if max(strides) > K_['stride_max_m']: iss.append('a stride of %.2f m: too far to step (%.2f)' % (max(strides), K_['stride_max_m']))
+  if min(dry) < K_['dry_min_m']: iss.append('a stone top only %.0f mm above the water: wet and slippery' % (min(dry) * 1000))
+  if max(steps) > K_['level_max_m']: iss.append('tops differ by %.0f mm between stones: a trip' % (max(steps) * 1000))
+  if m['stone_w'] < K_['top_w_min_m']: iss.append('a top %.2f m wide: a foot does not fit' % m['stone_w'])
+  if F_f < K_['slide_sf'] * F_d: iss.append('the stream pushes %.0f N on a stone held by %.0f N: it walks downstream' % (F_d, F_f))
+  if m['stone_kg'] < K_['stone_kg_min']: iss.append('a %.0f kg stone rocks underfoot' % m['stone_kg'])
+  return f, iss
+
 def hand_press(m, spec):
   """m: crank_r, toggle_a, toggle_l, pull_deg, bar_l, forme_m2, head_span, head_b, head_h, bed_kg, drum_r. The toggle: the
   platen drop for each degree of bar shrinks to nothing as the toggle straightens, so by virtual work the force on the
@@ -892,7 +915,7 @@ def hand_press(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo}
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)
