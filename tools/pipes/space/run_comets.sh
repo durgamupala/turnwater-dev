@@ -10,7 +10,7 @@ for c in $COMETS; do
 done
 $PY - $R > $R/photo_items.json <<'PY'
 import json, sys, os, glob; R = sys.argv[1]
-it = [{'id': 'comet', 'query': 'comet long exposure photograph | comet ion tail dust tail astrophotography | bright comet night sky telescope', 'n': 30,
+it = [{'id': 'comet', 'query': 'comet long exposure photograph | comet ion tail dust tail astrophotography | bright comet night sky telescope | nasa:comet NEOWISE | nasa:comet Hale-Bopp', 'n': 30,
        'renders': sorted(glob.glob('%s/comets/*_wide.png' % R) + glob.glob('%s/comets/*_head.png' % R)), 'not': ['an artist impression', 'a diagram', 'a meteor']}]
 print(json.dumps([x for x in it if x['renders']]))
 PY
