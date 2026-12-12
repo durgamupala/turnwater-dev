@@ -2020,7 +2020,7 @@ elif RECIPE in ('wall_picture', 'wall_mirror'):
     use_point('look', (0, -0.8, zc + 0.1), 'look', look_at=[0, -0.02, zc], reflect=True)
     META.update(era='VI', type='wall_mirror', mass_kg=7)
   finish_static(parts)
-  parts.append(mesh_obj(ID + '_wire', bm_tube([Vector((-Wf / 2 + 0.08, -0.004, zc + Hf / 2 - 0.12)), Vector((0, -0.004, -0.003)), Vector((Wf / 2 - 0.08, -0.004, zc + Hf / 2 - 0.12))], 0.0012, 6), flat_mat('hanging wire steel metal', (0.6, 0.6, 0.6), rough=0.3, metal=1.0)))
+  parts.append(mesh_obj(ID + '_wire', bm_tube([Vector((-Wf / 2 + 0.08, -0.004, zc + Hf / 2 - 0.12)), Vector((0, -0.004, zc + Hf / 2 - 0.035)), Vector((Wf / 2 - 0.08, -0.004, zc + Hf / 2 - 0.12))], 0.0012, 6), flat_mat('hanging wire steel metal', (0.6, 0.6, 0.6), rough=0.3, metal=1.0)))
   parts[-1].parent = ROOT
   META.update(front=[0, -1], mount='wall', hang_h=1.5 - zc, wall_plane_y=0.0)
 
@@ -2321,6 +2321,42 @@ elif RECIPE == 'washstand':
   use_point('wash', (0, -Dp / 2 - 0.35, 0), 'wash', facing=[0, 1], basin=True, water_by='ewer')
   use_point('place', (Wd / 2 - 0.1, -0.1, Ht), 'place', surface=[0.12, 0.15], height=Ht)
   META.update(era='IV', type='washstand', mass_kg=16, front=[0, -1])
+elif RECIPE == 'bathroom_cabinet':
+  # era VI wall-hung bathroom cabinet 0.60 x 0.16 x 0.70: painted carcass, two shelves, a mirror door hinged on the
+  # left, a glass shelf under it with a cup of toothbrushes; inside toothpaste, a box of plasters, a comb.
+  # Hangs like wall_picture: back on the plane y = 0, root = top hanging rail, everything below z = 0.
+  parts = []; paint = flat_mat('cabinet white paint', (0.88, 0.88, 0.86), rough=0.4, spec=0.45, bump=0.25)
+  mir = flat_mat('mirror silvered glass metal', (0.92, 0.92, 0.92), rough=0.02, metal=1.0); gls = flat_mat('shelf glass', (0.9, 0.95, 0.93), rough=0.03, spec=0.5, transmission=1.0)
+  Wd, Dp, Hc, T = 0.60, 0.16, 0.70, 0.016; z1 = -0.02; z0 = z1 - Hc; y1 = 0.0; y0 = -Dp
+  for (sx_, sy_, sz_, c_) in ((T, Dp, Hc, (-Wd / 2 + T / 2, -Dp / 2, z0 + Hc / 2)), (T, Dp, Hc, (Wd / 2 - T / 2, -Dp / 2, z0 + Hc / 2)), (Wd - 2 * T, Dp, T, (0, -Dp / 2, z1 - T / 2)), (Wd - 2 * T, Dp, T, (0, -Dp / 2, z0 + T / 2)), (Wd - 2 * T, 0.006, Hc - 2 * T, (0, -0.003, z0 + Hc / 2))):
+    parts.append(mesh_obj(ID + '_carc%d' % len(parts), bm_box(sx_, sy_, sz_, c_, bevel=0.0015), paint))
+  zs = [z0 + T + 0.22, z0 + T + 0.44]
+  for z in zs: parts.append(mesh_obj(ID + '_shelf%d' % len(parts), bm_box(Wd - 2 * T, Dp - 0.03, 0.012, (0, -Dp / 2 + 0.012, z), bevel=0.002), paint))
+  parts.append(mesh_obj(ID + '_rail', bm_box(Wd - 0.1, 0.012, 0.02, (0, -0.006, -0.01), bevel=0.002), flat_mat('hanging rail steel metal', (0.5, 0.5, 0.5), rough=0.4, metal=1.0)))   # hook rail on the wall, the cabinet hangs from it
+  gz = z0 - 0.06; parts.append(mesh_obj(ID + '_glass_shelf', bm_box(Wd - 0.08, 0.11, 0.008, (0, -0.055, gz), bevel=0.002), gls))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_bracket%d' % sx, bm_box(0.012, 0.1, 0.03, (sx * (Wd / 2 - 0.06), -0.05, gz - 0.019), bevel=0.003), flat_mat('chrome metal', (0.85, 0.85, 0.86), rough=0.08, metal=1.0)))
+  finish_static(parts)
+  door = empty(ID + '_door', (-Wd / 2, y0 - 0.002, 0), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': -105, 'mass_kg': 3})
+  mesh_obj(ID + '_door_frame', bm_box(Wd - 0.002, 0.018, Hc - 0.002, ((Wd - 0.002) / 2, -0.009, z0 + Hc / 2), bevel=0.003), paint, parent=door)
+  mesh_obj(ID + '_door_mirror', bm_box(Wd - 0.04, 0.004, Hc - 0.04, ((Wd - 0.002) / 2, -0.02, z0 + Hc / 2)), mir, parent=door)
+  use_point('open', (0, -0.55, z0 + Hc / 2), 'open', target='door', reach=0.5, look_at=[0, -0.08, zs[0] + 0.08])
+  use_point('look', (0, -0.6, z0 + Hc / 2 + 0.05), 'look', look_at=[0, -0.2, z0 + Hc / 2], reflect=True)
+  use_point('store', (0, -0.08, z0 + Hc / 2), 'store', shelves=3, volume_l=round((Wd - 2 * T) * (Dp - 0.02) * (Hc - 2 * T) * 1000))
+  n = content('toothbrushes', 'cup of toothbrushes', 'tool', ['hold', 'brush', 'rinse'], ROOT, (0.15, -0.055, gz + 0.004))
+  mesh_obj(n.name + '_cup', bm_lathe([(0, 0), (0.032, 0), (0.036, 0.1), (0.033, 0.1), (0.029, 0.004), (0, 0.004)], 32), mat_once('ceramic', m_ceramic), parent=n)
+  for k, (rgb, ang) in enumerate((((0.2, 0.5, 0.8), 0.18), ((0.85, 0.3, 0.3), -0.15))):
+    br_ = mesh_obj(n.name + '_brush%d' % k, bm_taper_leg((0, 0, 0.0045), (0, 0, 0.18), 0.012, 0.009, round_=True, seg=10), mat_once('tb%d' % k, lambda rgb=rgb: flat_mat('toothbrush plastic %.1f' % rgb[0], rgb, rough=0.3)), parent=n)
+    br_.rotation_euler = (0, ang, ang * 2)
+  c_tube = content('toothpaste', 'tube of toothpaste', 'tool', ['hold', 'open', 'squeeze', 'brush'], ROOT, (-0.1, -0.07, zs[0] + 0.006))
+  tb = bm_taper_leg((-0.075, 0, 0.0225), (0.075, 0, 0.0225), 0.045, 0.035, round_=True, seg=20)
+  for v in tb.verts: v.co.z = 0.0225 + (v.co.z - 0.0225) * (1 - 0.7 * max(0, v.co.x / 0.075))   # flattened toward the crimped end
+  mesh_obj(c_tube.name + '_body', tb, mat_once('paste', lambda: flat_mat('toothpaste tube print', (0.9, 0.92, 0.95), rough=0.35, spec=0.45)), parent=c_tube)
+  mesh_obj(c_tube.name + '_cap', bm_taper_leg((-0.09, 0, 0.0225), (-0.075, 0, 0.0225), 0.02, 0.02, round_=True, seg=16), mat_once('pcap', lambda: flat_mat('cap white plastic', (0.95, 0.95, 0.95), rough=0.4)), parent=c_tube)
+  n = content('plasters', 'box of plasters', 'tool', ['open', 'hold', 'dress'], ROOT, (0.12, -0.07, zs[0] + 0.006))
+  mesh_obj(n.name + '_box', bm_box(0.09, 0.05, 0.06, (0, 0, 0.03), bevel=0.002), mat_once('plbox', lambda: flat_mat('plaster box card', (0.85, 0.3, 0.25), rough=0.5)), parent=n)
+  n = content('comb', 'wide-tooth comb', 'tool', ['hold', 'comb'], ROOT, (0.0, -0.07, zs[1] + 0.006))
+  mesh_obj(n.name + '_comb', bm_box(0.15, 0.04, 0.004, (0, 0, 0.002), bevel=0.0012), mat_once('combm', lambda: flat_mat('comb dark plastic', (0.08, 0.06, 0.05), rough=0.35)), parent=n)
+  META.update(era='VI', type='bathroom_cabinet', mass_kg=9, front=[0, -1], mount='wall', hang_h=1.85, wall_plane_y=0.0)
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 

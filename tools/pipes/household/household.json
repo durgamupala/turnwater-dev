@@ -1159,6 +1159,24 @@
    "density": 650,
    "room": "modern",
    "place": "wall"
+  },
+  {
+   "id": "bathroom_cabinet",
+   "recipe": "bathroom_cabinet",
+   "name": "bathroom mirror cabinet",
+   "era": "VI",
+   "photo_query": "bathroom mirror cabinet open | medicine cabinet mirror door",
+   "not": [
+    "a cartoon",
+    "a toy"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 650,
+   "room": "bath",
+   "place": "wall",
+   "world_kind": "wall"
   }
  ]
 }

@@ -144,6 +144,7 @@ if PLACE == 'table':   # a plain oak table (0.75 m) under the item
   for sx in (-1, 1):
     for sy in (-1, 1): slab('table_leg', (sx * (TW / 2 - 0.08) - 0.03, sy * (TD / 2 - 0.08) + 0.22 - 0.03, 0), (sx * (TW / 2 - 0.08) + 0.03, sy * (TD / 2 - 0.08) + 0.22 + 0.03, TH - 0.035), tm)
   table_top = TH
+if meta.get('mount') == 'wall': table_top = float(meta.get('hang_h', 1.5)) + lo.z; PLACE = 'wall'   # hung: hook at its hang height, back on the wall
 back = hi.y - (lo.y + hi.y) / 2 + (0.02 if PLACE == 'wall' else 0.75 if PLACE == 'table' else 0.45)
 # move the item: bottom centre to (0, 0, table_top)
 off = Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, table_top - lo.z))

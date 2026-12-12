@@ -1385,6 +1385,19 @@
      "towel"
     ]
    }
+  },
+  "bathroom_cabinet": {
+   "uses": [
+    "open",
+    "look",
+    "store"
+   ],
+   "contents_any": {
+    "tool": [
+     "toothbrush",
+     "toothpaste"
+    ]
+   }
   }
  },
  "brands": [
