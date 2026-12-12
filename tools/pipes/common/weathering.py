@@ -151,6 +151,26 @@ def _siblings(o, objs):
   stem = o.name.split('LOD0')[0]
   return [x for x in objs if x is not o and x.type == 'MESH' and x.name.startswith(stem + 'LOD') and '_c_' not in x.name[len(stem):]]
 
+def _uv_area(o, name):
+  import numpy as np
+  uv = o.data.uv_layers.get(name)
+  if uv is None: return 0.0
+  a = np.zeros(len(uv.data) * 2, np.float32); uv.data.foreach_get('uv', a); uvs = a.reshape(-1, 2); area = 0.0
+  for poly in o.data.polygons:
+    pts = uvs[poly.loop_start:poly.loop_start + poly.loop_total]
+    area += 0.5 * abs(float(np.dot(pts[:, 0], np.roll(pts[:, 1], 1)) - np.dot(pts[:, 1], np.roll(pts[:, 0], 1))))
+  return area
+
+def _map_scale(o):
+  """tiling the material applies in front of the image (Mapping node scale x*y), 1 if none"""
+  k = 1.0
+  for m in o.data.materials:
+    if m and m.use_nodes:
+      for n in m.node_tree.nodes:
+        if n.type == 'MAPPING':
+          sc_ = n.inputs['Scale'].default_value; k = max(k, abs(sc_[0] * sc_[1]))
+  return k
+
 def _needs_layout(o):
   """tiled scans (UVs past 0..1, or a Mapping/UV node in front of the image) can't be baked in place: overlapping texels"""
   import numpy as np
@@ -158,11 +178,37 @@ def _needs_layout(o):
   if uv is None: return True
   a = np.zeros(len(uv.data) * 2, np.float32); uv.data.foreach_get('uv', a)
   if len(a) and (a.min() < -0.01 or a.max() > 1.01): return True
+  uvs = a.reshape(-1, 2); area = 0.0; k = 0   # low coverage (small island in a big scan): baked image would be mostly empty texels
+  for poly in o.data.polygons:
+    pts = uvs[poly.loop_start:poly.loop_start + poly.loop_total]
+    x, y = pts[:, 0], pts[:, 1]; area += 0.5 * abs(float(np.dot(x, np.roll(y, 1)) - np.dot(y, np.roll(x, 1))))
+  if area < 0.2: return True
   for m in o.data.materials:
     if m and m.use_nodes:
       bs, src, img = _base_src(m)
       if img is not None and img.inputs['Vector'].is_linked: return True
   return False
+
+def _fill_empty(img, sent):
+  """texels no face baked keep the sentinel: grow baked colour into them (a few dilations), then the mean colour.
+  Empty black texels bled into mips as dark seams and glb_audit read them as a failed bake (tongs 12 Dec: 98% black)."""
+  import numpy as np
+  w, h = img.size; px = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(h, w, 4)
+  empty = (px[..., 0] > 0.97) & (px[..., 1] < 0.03) & (px[..., 2] > 0.97)
+  if not empty.any(): return
+  if empty.all(): px[..., :3] = 0.18
+  else:
+    mean = px[~empty, :3].mean(0)
+    for _ in range(16):   # dilate baked colour 16 texels outward (Blender's own margin is off: it blended the sentinel in)
+      if not empty.any(): break
+      acc = np.zeros((h, w, 3), np.float32); cnt = np.zeros((h, w), np.float32)
+      for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        sh = np.roll(np.roll(px[..., :3], dy, 0), dx, 1); ok = ~np.roll(np.roll(empty, dy, 0), dx, 1)
+        acc += sh * ok[..., None]; cnt += ok
+      grow = empty & (cnt > 0)
+      px[grow, :3] = acc[grow] / cnt[grow][:, None]; empty = empty & ~grow
+    px[empty, :3] = mean
+  px[..., 3] = 1.0; img.pixels.foreach_set(px.ravel())
 
 def apply(objs, preset='stone', **over):
   p = dict(DEF); p.update(PRESETS.get(preset, {})); p.update(over)
@@ -171,7 +217,7 @@ def apply(objs, preset='stone', **over):
   try:
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import cycles_gpu; cycles_gpu.use_gpu(sc)
   except Exception: pass
-  sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.margin = 8
+  sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.margin = 0; sc.render.bake.use_clear = False   # keep the sentinel in texels no face covers (_fill_empty)
   objs = list(objs); report = {'preset': preset, 'numbers': dict(p), 'baked': [], 'relayout': []}
   import mathutils
   import numpy as np
@@ -195,9 +241,14 @@ def apply(objs, preset='stone', **over):
       bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
       bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004); bpy.ops.object.mode_set(mode='OBJECT')
       if render_uv: o.data.uv_layers[render_uv].active_render = True
+      if render_uv and not p['size']:   # keep the scan's texel density: a tiled handle squeezed into one 1k layout lost its grain (hammer 12 Dec)
+        src_tex = _uv_area(o, render_uv) * _map_scale(o) * size * size; new_area = max(0.05, _uv_area(o, 'wx'))
+        dim = max(o.dimensions); cap = 4096 if dim > 1.0 else 2048
+        want = math.sqrt(src_tex / new_area); size = int(min(cap, max(size, 2 ** math.ceil(math.log2(max(1.0, want)) - 0.25))))
       report['relayout'].append(o.name)
     uvname = o.data.uv_layers.active.name
     img = bpy.data.images.new(o.name + '_wx', size, size, alpha=False); img.colorspace_settings.name = 'sRGB'
+    SENT = (1.0, 0.0, 1.0, 1.0); img.generated_color = SENT
     if not relay:   # start from the source colour: a part that uses only a corner of a shared atlas leaves the rest unbaked
       srcim = next((im_.image for m in o.data.materials if m and m.use_nodes for _, _, im_ in [_base_src(m)] if im_ is not None), None)
       if srcim is not None and srcim.size[0] > 0:
@@ -229,7 +280,8 @@ def apply(objs, preset='stone', **over):
       for nt_, t0 in skip: nt_.nodes.remove(t0)
       continue
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
-    bpy.ops.object.bake(type='EMIT', use_clear=False); img.pack()
+    bpy.ops.object.bake(type='EMIT', use_clear=False)
+    _fill_empty(img, SENT); img.pack()
     for nt_, t0 in skip: nt_.nodes.remove(t0)
     for mc, out, old, em, tgt, bs in restore:
       nt = mc.node_tree
