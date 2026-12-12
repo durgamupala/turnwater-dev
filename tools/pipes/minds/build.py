@@ -288,6 +288,10 @@ def cut(target, cutters):
   target.modifiers.clear(); old = target.data; target.data = me
   for m_ in old.materials:
     if m_.name not in [x.name for x in me.materials if x]: me.materials.append(m_)
+  # the bore's inner faces come from the cutter, which has no UVs (a long pintle hole read as a 1e12 UV-stretch smear
+  # in qa/glb_audit, 12 Dec): box-project the whole cut mesh again at the material's tile size
+  m0 = next((x for x in me.materials if x), None); bm = bmesh.new(); bm.from_mesh(me)
+  box_uv(bm, (m0.get('tile_m') if m0 is not None and m0.get('tile_m') else 1.0)); bm.to_mesh(me); bm.free()
 def bore(name, p0, p1, r):
   o = cyl_between(name, p0, p1, r, seg=16); o.hide_render = True; return o
 tmp = []; cuts = {}

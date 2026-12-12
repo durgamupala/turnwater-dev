@@ -34,3 +34,9 @@ converts them) or a designer writes it directly (`designs/`). Units: metres, kil
 ```
 
 Every claim is recomputed by `physics_gate.py`; a claim it cannot compute fails as "unbacked".
+
+## messenger net (12 Dec)
+`{kind: messenger, loft, entrance: [low board, high board], ledge, trap?, bird: {mass_kg, span_m, fat_frac}}`. Bird flight is computed from Pennycuick's model (Modelling the Flying Bird, 2008). The span must be within 0.6-1.6 x 1.17 m^0.39 (Rayner 1988), fat at most 0.15, and the entrance at least 1.3 x the body width, with a ledge. Claims: messenger.speed_kmh and messenger.reach_km.
+
+## wind
+A design with a span, radio, sight or messenger net, or with `site.left_out`, must stand a `site.wind_ms` (default 25 m/s) gale: it must not overturn about its downwind footprint edge or slide, both at x1.5.

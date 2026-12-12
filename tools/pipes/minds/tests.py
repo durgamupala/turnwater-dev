@@ -183,6 +183,30 @@ def _(d): d['claims']['radio.reach_km'] = 5000
 def _(d): d['claims']['radio.f_MHz'] = 945.56
 @case('primary of iron wire still sparks (more resistance, enough current)', 'era7_spark_station', 'PASS')
 def _(d): pt(d, 'primary')['material'] = 'iron'
+# era II messenger-bird loft and the wind check (12 Dec)
+def _msg(d): return next(n for n in d['nets'] if n['kind'] == 'messenger')
+@case('bird loft passes', 'era2_bird_loft', 'PASS')
+def _(d): pass
+@case('loft bird of 0.4 kg with a 2 m span', 'era2_bird_loft', 'FAIL', 'no flying shape')
+def _(d): _msg(d)['bird']['span_m'] = 2.0
+@case('loft bird fattened to 40% to claim more reach', 'era2_bird_loft', 'FAIL', 'at most 15%')
+def _(d): _msg(d)['bird']['fat_frac'] = 0.4
+@case('entrance slot only 60 mm high', 'era2_bird_loft', 'FAIL', 'entrance')
+def _(d):
+  for p in d['parts']:
+    if p['id'] == 'front_low': p['shape']['z'] = 0.26; p['at'][2] += 0.04
+@case('trap flap nailed shut', 'era2_bird_loft', 'FAIL', 'cannot swing in')
+def _(d): d['moves'] = []
+@case('loft claims 3000 km', 'era2_bird_loft', 'FAIL', 'reach_km')
+def _(d): d['claims']['messenger.reach_km'] = 3000
+@case('loft on a pine footing blows over in a gale', 'era2_bird_loft', 'FAIL', 'blows over')
+def _(d): pt(d, 'footing')['material'] = 'pine'
+@case('spark station mast on an oak footing blows over', 'era7_spark_station', 'FAIL', 'blows over')
+def _(d): pt(d, 'footing')['material'] = 'oak'
+@case('spark station on a 45 m/s storm coast', 'era7_spark_station', 'FAIL', 'blows over')
+def _(d): d['site'] = dict(d.get('site') or {}, wind_ms=45)
+@case('a pot is taken in from a storm: no wind test', 'era1_tally_store', 'PASS')
+def _(d): d['site'] = dict(d.get('site') or {}, wind_ms=45)
 # planted faults in the World Clock's own designs (designs/engine_day60): the gate must catch each one
 @case('engine pot claims twice what it holds', 'engine_day60/dry_plain-hezu', 'FAIL', 'claims')
 def _(d): d['claims']['holds_L'] *= 2

@@ -16,6 +16,8 @@ from engines import circuits as EC   # the engines' circuits engine (agole PR 25
 TOL = 0.0015         # m: parts closer than this touch
 CLAIM_TOL = 0.10     # claims must agree with the computed value within 10%
 MAGNETS = ('lodestone', 'magnetite', 'iron', 'steel')   # stuff that holds a standing magnetism (iron and steel once stroked)
+WIND_MS = 25.0       # m/s: design gust a thing left outdoors must stand (a strong gale, Beaufort 10 lower end; WMO 2012)
+RHO_AIR = 1.2        # kg/m3 near the ground
 FLAME_UP = 0.008     # m: a small flame's bright zone sits this far over its wick's tip (candle flame ~25 mm tall)
 FASTENED = ('pin', 'bolt', 'rivet', 'peg', 'lash', 'hinge')
 BONDED = ('glue', 'solder', 'weld', 'press', 'thread', 'wedge', 'mortar', 'fused', 'rests_in')
@@ -326,7 +328,7 @@ class Gate:
       ax = [np.linspace(lo[i], hi[i], 40 if i < 2 else 3) for i in range(3)]
       g = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); g = g[(P.sdf(g) <= 0.0015) & (g[:, 2] <= 0.003)]
       pts += g[:, :2].tolist()
-    hull = S.hull2d(np.asarray(pts)) if pts else []
+    hull = S.hull2d(np.asarray(pts)) if pts else []; self._hull = hull
     if len(hull) < 3: return self.add('stands', False, 'touches the ground at a point or line only: it falls over')
     margin = S.inside_margin(hull, self.com[:2]); size = float(np.ptp(np.asarray(hull), axis=0).min())
     # what stands ON the ground parts must have its own centre of mass over where it touches them. Ground parts that
@@ -366,6 +368,38 @@ class Gate:
       if m2 < 0:
         self.add('stands', False, 'what stands on %s (%.0f kg) has its centre of mass %.0f mm outside where it touches it: it topples' % ('+'.join(sorted(gr)), kg, -m2 * 1000 if m2 > -1 else 0))
     return self.add('stands', margin > 0.02 * size, 'centre of mass %.0f mm inside its footprint (%.0f mm across)' % (margin * 1000, size * 1000))
+
+  def wind(self):
+    """A thing left outdoors must not blow over or slide in a gale (WIND_MS, or the design's site wind_ms): drag
+    F = 1/2 rho V^2 Cd A on every part (its area seen by the wind; no shielding, so on the safe side), turned over its
+    downwind footprint edge against its own weight (x1.5), and slid on the ground against friction 0.5 (x1.5).
+    Only things left out (see below); hung and wall things are not tested. Added 12 Dec: masts, beacons and towers
+    had no wind check at all."""
+    # only what is left standing out in all weather: masts and lines (span, radio), signal beacons (sight), or a design
+    # whose site says left_out. Hand things (a pot, a heliograph an operator packs away) are taken in from a storm.
+    site = self.D.get('site') or {}
+    left = site.get('left_out', any(n['kind'] in ('span', 'radio', 'sight', 'messenger') for n in self.D.get('nets', [])))
+    if self.D.get('mount', 'ground') != 'ground' or site.get('indoors') or not left: return True
+    V = float((self.D.get('site') or {}).get('wind_ms', WIND_MS)); q = 0.5 * RHO_AIR * V * V
+    hull = getattr(self, '_hull', None)
+    if hull is None or len(hull) < 3: return True
+    W = self.total_kg * M.G_VEYRA; worst = None
+    for k in range(8):
+      a = k * math.pi / 4; u = np.array([math.cos(a), math.sin(a), 0.0]); F = Mo = 0.0
+      for pid, P in self.parts.items():
+        if P.kind == 'rod_path':
+          pts = S.path_points(P.kind, P.d) @ P.R.T
+          A = sum(np.linalg.norm(np.cross(pts[i + 1] - pts[i], u)) for i in range(len(pts) - 1)) * 2 * P.d['r']; Cd = 1.2
+        else:
+          e = P.hi - P.lo; side = abs(u[0]) * e[1] + abs(u[1]) * e[0]
+          A = side * e[2] * (1.0 if P.kind in ('box', 'plate', 'sheet') else math.pi / 4); Cd = 1.2
+        f = q * Cd * A; F += f; Mo += f * float(P.centroid[2])
+      d = max(float(np.dot(np.asarray(p), u[:2])) for p in hull) - float(np.dot(self.com[:2], u[:2]))
+      r = (W * d) / max(1.5 * Mo, 1e-9); s = 0.5 * W / max(1.5 * F, 1e-9)
+      if worst is None or min(r, s) < worst[0]: worst = (min(r, s), k * 45, F, Mo, W * d)
+    m, deg, F, Mo, R = worst
+    return self.add('wind', m >= 1.0, 'a %.0f m/s gale from %d deg pushes %.0f N, turning %.0f N m against %.0f N m of weight (x1.5)%s'
+                    % (V, deg, F, Mo, R, '' if m >= 1.0 else ': it blows over or slides'))
 
   # ---------------------------------------------------------------- 4. working physics: nets
   def windings(self):
@@ -769,6 +803,42 @@ class Gate:
                    % (nid, Ld, f / 1e6, E * 1e3, rate, 100 * eta, Prad * 1e3, dfree / 1000, hor / 1000, reach / 1000))
     return ok
 
+  def messenger(self, net):
+    """A loft that homing birds fly back to with a message. The bird is the people's tamed bird (nature pipeline), given
+    by its mass, wingspan and fat share; the loft is built. Flight from Pennycuick's model (Modelling the Flying Bird,
+    2008: induced power with k 1.2 over the wing disc, body drag S_b = 0.00813 m^0.666 at C_Db 0.1, profile power
+    1.2 x the absolute minimum power, muscle efficiency 0.23, plus basal 3.79 m^0.723 W): it cruises at the speed that
+    carries it furthest per joule, and its fat (39 MJ/kg) runs out after reach_km. It flies by day: one day's flight
+    is 12 h. Checked against life: a 0.4 kg bird of 0.65 m span cruises ~80 km/h and goes ~1000 km (racing pigeons:
+    70-90 km/h, races up to about 1000 km).
+    The bird must be a flying shape (span within 0.6-1.6 x 1.17 m^0.39, Rayner 1988), lean at home (fat <= 0.15),
+    and fit through the loft's entrance (gap >= 1.3 x its body width), which lands it on a ledge."""
+    nid = net.get('id', 'messenger'); b = net.get('bird') or {}; ok = True
+    m, B, fat = float(b.get('mass_kg', 0)), float(b.get('span_m', 0)), float(b.get('fat_frac', 0.1))
+    if not (0.02 <= m <= 15): return self.add('messenger', False, '%s: a bird of %.3g kg does not fly with a message' % (nid, m))
+    Bn = 1.17 * m ** 0.39
+    if not 0.6 * Bn <= B <= 1.6 * Bn: ok &= self.add('messenger', False, '%s: a %.2f kg bird with a %.2f m span is no flying shape (about %.2f m)' % (nid, m, B, Bn))
+    if not 0 < fat <= 0.15: ok &= self.add('messenger', False, '%s: a loft bird carries %.0f%% fat; a lean home bird has at most 15%%' % (nid, fat * 100))
+    lo, hi = (self.parts.get(x) for x in net.get('entrance', [None, None]))
+    body = 2 * (3 * m / (4 * math.pi * 1000)) ** (1 / 3)
+    if lo is None or hi is None: ok &= self.add('messenger', False, '%s: names no entrance (the two boards the birds come in between)' % nid)
+    else:
+      gap = float(hi.lo[2] - lo.hi[2])
+      ok &= self.add('messenger', gap >= 1.3 * body, '%s: entrance %.0f mm high for a %.0f mm wide bird' % (nid, gap * 1000, body * 1000))
+      ledge = net.get('ledge')
+      if ledge not in self.parts or not self._linked(ledge, lo.id) or abs(self.parts[ledge].hi[2] - lo.hi[2]) > 0.03:
+        ok &= self.add('messenger', False, '%s: no landing ledge at the entrance' % nid)
+    if net.get('trap') and not any(mv.get('part') == net['trap'] for mv in self.D.get('moves', [])):
+      ok &= self.add('messenger', False, '%s: the trap %s cannot swing in, so a bird that lands cannot get in' % (nid, net['trap']))
+    g = M.G_VEYRA; rho = RHO_AIR; k = 1.2; Sb = 0.00813 * m ** 0.666; Cdb = 0.1; Ad = math.pi * B * B / 4
+    Pam = 1.05 * k ** 0.75 * (m * g) ** 1.5 * (Sb * Cdb) ** 0.25 / (rho ** 0.5 * B ** 1.5); base = 3.79 * m ** 0.723
+    def chem(V): return (k * (m * g) ** 2 / (2 * rho * V * Ad) + 0.5 * rho * V ** 3 * Sb * Cdb + 1.2 * Pam) / 0.23 + base
+    Vs = [1.0 + 0.1 * i for i in range(600)]; V = max(Vs, key=lambda v: v / chem(v)); P = chem(V)
+    rng = fat * m * 39e6 / P * V; day = V * 12 * 3600
+    self.computed.update({nid + '.speed_kmh': V * 3.6, nid + '.reach_km': min(rng, day) / 1000})
+    return ok & self.add('messenger', True, '%s: a %.2f kg bird, %.2f m span, cruises %.0f km/h on %.0f W; %.0f%% fat lasts %.0f km, a day of flight %.0f km'
+                         % (nid, m, B, V * 3.6, P, fat * 100, rng / 1000, day / 1000))
+
   def span(self, net):
     """A line strung from this mast to the next one (a sky-cable): parabolic sag H = w S^2 / (8 f) on Veyra's g, the
     line's own strength (x2), each guy's cord strength (x2, the engine's cord formula) against its share of the pull,
@@ -915,10 +985,10 @@ class Gate:
   def run(self):
     self.load_parts()
     if not self.parts: return self.result()
-    self.grown(); self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.cords(); self.windings()
+    self.grown(); self.mass(); self.contacts(); self.joints(); self.assembly(); self.stands(); self.wind(); self.cords(); self.windings()
     for net in self.D.get('nets', []):
       fn = {'electric': self.electric, 'light': self.light, 'mechanical': self.mechanical, 'sight': self.sight, 'sound': self.sound,
-            'span': self.span, 'flash': self.flash, 'radio': self.radio}.get(net['kind'])
+            'span': self.span, 'flash': self.flash, 'radio': self.radio, 'messenger': self.messenger}.get(net['kind'])
       if fn is None: self.add('net', False, 'net kind %s has no physics here yet' % net['kind'])
       else:
         try: fn(net)
