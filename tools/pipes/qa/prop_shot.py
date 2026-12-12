@@ -481,7 +481,7 @@ if os.environ.get('GAP') and not STUDIO:
       elif k_ == 'arm': s2_ = nr_.new('ShaderNodeSeparateColor'); lr_.new(t_.outputs[0], s2_.inputs[0]); lr_.new(s2_.outputs[1], br_.inputs['Roughness'])
       else: nm2_ = nr_.new('ShaderNodeNormalMap'); lr_.new(t_.outputs[0], nm2_.inputs['Color']); lr_.new(nm2_.outputs[0], br_.inputs['Normal'])
     br_.inputs['Specular IOR Level'].default_value = 0.2
-    across_ = max(24.0, 4.0 * wb_); back_ = max(40.0, 1.5 * size)
+    across_ = max(min(24.0, 2.0 * (t1_ - t0_)), 4.0 * wb_); back_ = max(40.0, 1.5 * size)
     for sgn_, edge_ in ((-1, g0_), (1, g1_)):
       b0_ = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(cd_, os.path.basename(fj_['url'])))
       cms_ = [o for o in set(bpy.data.objects) - b0_ if o.type == 'MESH']; bpy.ops.object.select_all(action='DESELECT')
@@ -491,25 +491,27 @@ if os.environ.get('GAP') and not STUDIO:
       cl_ = bpy.context.view_layer.objects.active; cl_.name = 'gap_cliff'; cl_['tw_aux'] = 1; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
       vs_ = _np.array([tuple(v.co) for v in cl_.data.vertices], _np.float32); xy_ = vs_[:, :2] - vs_[:, :2].mean(0)
       ev_ = _np.linalg.eigh(xy_.T @ xy_)[1][:, -1]; Px_ = mathutils.Vector((-float(ev_[1]), float(ev_[0]), 0))   # across the scan's long axis
-      ln_ = float((xy_ @ ev_).max() - (xy_ @ ev_).min()); ht_ = float(vs_[:, 2].max() - vs_[:, 2].min()); sc0_ = max(across_ / max(ln_, 1e-3), 14.0 / max(ht_, 1e-3))
+      ln_ = float((xy_ @ ev_).max() - (xy_ @ ev_).min()); ht_ = float(vs_[:, 2].max() - vs_[:, 2].min()); sc0_ = max(across_ / max(ln_, 1e-3), float(os.environ.get('GAP_CLIFF_H', str(max(4.0, 0.45 * (t1_ - t0_))))) / max(ht_, 1e-3))   # cliff height scales with the span (a 3 m log under a 14 m cliff read as a stick against a wall)
       sd_ = sum(p_.area * (p_.normal.x * Px_.x + p_.normal.y * Px_.y) for p_ in cl_.data.polygons if abs(p_.normal.z) < 0.5); fn_ = Px_ * (1 if sd_ >= 0 else -1)   # the steep side is its face
       cv_ = cam.location - o2_; cv_.z = 0; cv_.normalize()   # an open scan shell is invisible from behind: turn each face partly to the lens
-      want_ = (A_ * (-sgn_) * 0.6 + cv_ * 0.8).normalized(); yaw_ = math.atan2(want_.y, want_.x) - math.atan2(fn_.y, fn_.x)
+      want_ = (A_ * (-sgn_) + cv_ * float(os.environ.get('GAP_FACE_LENS', '0'))).normalized(); yaw_ = math.atan2(want_.y, want_.x) - math.atan2(fn_.y, fn_.x)
       cl_.location = (-float(vs_[:, 0].mean()), -float(vs_[:, 1].mean()), 0); bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
       cl_.rotation_mode = 'XYZ'; cl_.rotation_euler = (0, 0, yaw_); cl_.scale = (sc0_, sc0_, sc0_); bpy.context.view_layer.update(); bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)   # glTF imports come in QUATERNION mode: euler alone did nothing (this apply had been swallowed by the comment: lint_pipes E1)
       vs_ = _np.array([tuple(v.co) for v in cl_.data.vertices], _np.float32); ta2_ = vs_[:, 0] * A_.x + vs_[:, 1] * A_.y
-      face_ = float(ta2_.min()) if sgn_ > 0 else float(ta2_.max()); dd_ = float(ta2_.max() - ta2_.min())
+      up_ = vs_[:, 2] > float(_np.percentile(vs_[:, 2], 75))   # the face edge at the TOP (an undercut foot used to set it, so the landing hung past the rock)
+      face_ = float(ta2_[up_].min()) if sgn_ > 0 else float(ta2_[up_].max()); dd_ = float(ta2_.max() - ta2_.min())
       tw_ = ta2_ + (edge_ + sgn_ * 0.3 - face_); tb2_ = vs_[:, 0] * B_.x + vs_[:, 1] * B_.y; ld0_, ld1_ = sorted((edge_, t1_ if sgn_ > 0 else t0_))
       cb_ = 1.0 if (cv_.x * B_.x + cv_.y * B_.y) >= 0 else -1.0; inl_ = (tw_ > ld0_) & (tw_ < ld1_); sh_ = 0.0
       if inl_.sum() > 50:   # the rock must reach out in front of the landing (lens side), or the landing floats over the plate's valley
-        fz_ = inl_ & (_np.abs(tb2_) < wb_ / 2); zt_ = float(_np.percentile(vs_[fz_ if fz_.sum() > 50 else inl_, 2], 95)); nt_ = inl_ & (vs_[:, 2] > zt_ - 1.0)   # rock at the landing's level, not the cliff foot far below
+        fz_ = inl_ & (_np.abs(tb2_) < wb_ / 2); zt_ = float(_np.percentile(vs_[fz_ if fz_.sum() > 50 else inl_, 2], 95)); nt_ = inl_ & (vs_[:, 2] > zt_ - float(os.environ.get('GAP_FRONT_DZ', '0.4')))   # rock at the landing's level, not the cliff foot far below
         ex_ = float((cb_ * tb2_[nt_ if nt_.sum() > 20 else inl_]).max()); sh_ = max(0.0, wb_ / 2 + float(os.environ.get('GAP_FRONT', str(min(3.0, max(0.3, 0.1 * (t1_ - t0_)))))) - ex_) * cb_; tb2_ = tb2_ + sh_
       print('GAP_FRONT', sgn_, 'inl', int(inl_.sum()), 'shift', round(sh_, 2), 'wb', round(wb_, 2)); fp_ = inl_ & (_np.abs(tb2_) < wb_ / 2)   # rock under the landing's footprint carries it
       top_ = float(_np.percentile(vs_[fp_, 2], float(os.environ.get('GAP_SEAT_PCT', '95')))) if fp_.sum() > 50 else float(vs_[:, 2].max())
-      top_ += float(os.environ.get('GAP_SEAT', '0.3'))   # the landing is set into the rock, not perched on its highest bump
+      top_ += float(os.environ.get('GAP_SEAT', '0.7'))   # footing 0.7 m into the rock (12 Dec: at 0.3 a crevice under the landing read as a black blot)   # the landing is set into the rock, not perched on its highest bump
       cl_.location = o2_ + A_ * (edge_ + sgn_ * 0.3 - face_) + B_ * sh_ + mathutils.Vector((0, 0, zg0_ + SINK - top_))
-      bpy.ops.mesh.primitive_plane_add(size=1); gr_ = bpy.context.object; gr_.name = 'gap_ground'; gr_['tw_aux'] = 1; gr_.scale = (back_, across_ * 0.9, 1)
-      gr_.rotation_euler.z = math.atan2(A_.y, A_.x); gr_.location = o2_ + A_ * (edge_ + sgn_ * (0.3 + dd_ * 0.55 + back_ / 2)) + mathutils.Vector((0, 0, zg0_ + SINK - 0.2)); gr_.data.materials.append(mr_)
+      if os.environ.get('GAP_BACK_GROUND') == '1':   # flat ground behind each cliff top: off by default since the scans are seated at true scale (12 Dec: it showed as a pale floating sheet)
+        bpy.ops.mesh.primitive_plane_add(size=1); gr_ = bpy.context.object; gr_.name = 'gap_ground'; gr_['tw_aux'] = 1; gr_.scale = (back_, across_ * 0.9, 1)
+        gr_.rotation_euler.z = math.atan2(A_.y, A_.x); gr_.location = o2_ + A_ * (edge_ + sgn_ * (0.3 + dd_ * 0.55 + back_ / 2)) + mathutils.Vector((0, 0, zg0_ + SINK - 0.2)); gr_.data.materials.append(mr_)
       print('GAP_CLIFF', sgn_, 'scale', round(sc0_, 2), 'depth', round(dd_, 1), 'height', round(ht_ * sc0_, 1), 'at', [round(x, 1) for x in cl_.location])
       # rubble (11 Dec): a landing cast into rock sits among loose stones and chippings, not on a clean line (paste base
       # edge 16% broken). Real scanned stones (GAP_RUBBLE_SET, default namaqualand_stones_01 = same geology as the cliff)
