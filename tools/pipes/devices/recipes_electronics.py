@@ -230,7 +230,7 @@ def laptop():
   for sx in (-1, 1):
     for sy in (-1, 1): parts.append(mesh_obj(ID + '_foot%d%d' % (sx + 1, sy + 1), bm_box(0.05, 0.008, 0.0015, (sx * 0.1, sy * 0.09, 0.00075), bevel=0.0006), plastic('rubber', (0.03, 0.03, 0.03), 0.8)))
   zt = 0.0015 + H_; kw, kh = 0.0185, 0.0172; KW = 14.5 * kw; KH = 6 * kh; ky1 = D_ / 2 - 0.018; ky0 = ky1 - KH; kx0 = -KW / 2
-  well = bm_box(KW + 0.004, KH + 0.004, 0.0014, (0, (ky0 + ky1) / 2, zt + 0.0005))   # top 1.2 mm above the deck: thinner layers binned with the deck once placed in a room; parts.append(mesh_obj(ID + '_kbwell', well, plastic('kbwell', (0.02, 0.02, 0.022), 0.7)))
+  well = bm_box(KW + 0.004, KH + 0.004, 0.0014, (0, (ky0 + ky1) / 2, zt + 0.0005)); parts.append(mesh_obj(ID + '_kbwell', well, plastic('kbwell', (0.02, 0.02, 0.022), 0.7)))   # top 1.2 mm above the deck: thinner layers binned with the deck once placed in a room
   keys = bmesh.new(); nkeys = 0
   def key(u0, u1, row):   # u in key units across, row 0 = top (function row) .. 5 = space row
     nonlocal nkeys; x0, x1 = kx0 + u0 * kw + 0.0015, kx0 + u1 * kw - 0.0015; yc = ky1 - (row + 0.5) * kh; nkeys += 1

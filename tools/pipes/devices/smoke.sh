@@ -4,6 +4,7 @@
 P=$(cd "$(dirname "$0")" && pwd); OUT=${OUT:-/tmp/dev_smoke}; mkdir -p $OUT; fail=0
 run() { if [ -n "$BL" ]; then $BL "$@"; else blender -b -P "$@"; fi; }
 for f in $P/*.py; do python3 -m py_compile $f || fail=1; done
+python3 $P/../qa/lint_pipes.py $P $P/../qa | grep -E '^ERROR|^lint_pipes' || true; python3 $P/../qa/lint_pipes.py $P $P/../qa > /dev/null 2>&1 || fail=1   # the pod lint caught a comment swallowing the laptop keyboard well (12 Dec)
 for r in $(python3 -c "import json;print(' '.join(i['recipe'] for i in json.load(open('$P/devices.json'))['items']))"); do
   run $P/make.py -- $r $r $OUT 1 > $OUT/$r.log 2>&1
   grep -q '^MAKE_DONE' $OUT/$r.log || { echo "FAIL $r: $(grep -m1 -E 'Error' $OUT/$r.log)"; fail=1; continue; }
