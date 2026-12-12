@@ -913,6 +913,35 @@
    "weather": "metal use=0.5"
   },
   {
+   "id": "bronze_hammer",
+   "recipe": "bronze_hammer",
+   "name": "cast bronze smith hammer with sheet blank and rivets",
+   "era": "III",
+   "photo_query": "bronze age hammer | bronze hammer head socketed | ancient bronze hammer",
+   "not": [
+    "a modern hammer",
+    "a toy hammer"
+   ],
+   "not_title": [
+    "logo",
+    "drawing"
+   ],
+   "control": "cross_pein_hammer",
+   "density": 1500,
+   "room": "hut",
+   "place": "floor",
+   "shot": {
+    "FILL": "0.8",
+    "MIN_DIST": "0.3",
+    "ELEV": "55"
+   },
+   "use": [
+    "hold",
+    "strike"
+   ],
+   "weather": "metal grime=0.35 edge=0.2 use=0.5"
+  },
+  {
    "id": "wood_chisel",
    "recipe": "wood_chisel",
    "name": "wood chisel",

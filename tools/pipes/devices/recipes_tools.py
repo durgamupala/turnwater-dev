@@ -169,6 +169,41 @@ def bronze_knife():
   KIND = 'tool'; era_meta(era='III', type='knife', mass_kg=0.18, front=[0, -1], rest='side')
 R_['bronze_knife'] = bronze_knife
 
+def bronze_hammer():
+  # cast bronze smith's hammer (era III, sheet-metal work): a 92 mm head of cast tin-bronze, 30 x 32 mm section with a
+  # cast oval eye, one broad slightly domed face (32 mm, rim mushroomed by use) and one narrow rounded cross-peen for
+  # stretching sheet; an ash haft 300 mm, 28 x 22 mm oval, wedged through the eye. Comes with what it works: a hammered
+  # bronze sheet blank and three cast rivets. Lies on its side like the claw hammer: x = haft, y = head (face -y).
+  global KIND; L = 0.30; xh = L - 0.022; zc = 0.016
+  bronze = _metal('cast bronze metal', (0.44, 0.30, 0.15), 0.38)
+  bright = _metal('worked bronze face metal', (0.62, 0.45, 0.25), 0.22)
+  wood = _wood('ash haft', 'ash_veneer', tint=(0.98, 0.90, 0.78), sat=0.9)
+  X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+  # head: rings along y (a = half size along x, b = half size along z): broad face at -y, swell round the eye, peen at +y
+  prof = [(-0.046, 0.0150, 0.0150, 2.2), (-0.0445, 0.0172, 0.0168, 2.6), (-0.040, 0.0160, 0.0155, 3.0), (-0.024, 0.0148, 0.0150, 3.2),
+          (-0.012, 0.0168, 0.0158, 3.0), (0.012, 0.0168, 0.0158, 3.0), (0.024, 0.0146, 0.0148, 3.2), (0.036, 0.0120, 0.0145, 3.0),
+          (0.042, 0.0070, 0.0140, 2.4), (0.0455, 0.0030, 0.0128, 2.0)]
+  parts = [mesh_obj(ID + '_head', bm_loft([sec_ring((xh, y, zc), X, Z, a, b, p, 32) for y, a, b, p in prof]), bronze)]
+  parts.append(mesh_obj(ID + '_face', bm_loft([sec_ring((xh, -0.0462, zc), X, Z, 0.0146, 0.0146, 2.2, 32), sec_ring((xh, -0.0470, zc), X, Z, 0.0120, 0.0120, 2.0, 32)]), bright))
+  # haft: oval, slight swell at the grip, slimmer neck, enters the eye and ends 6 mm proud of the far side with a wedge
+  hs = [(0.0, 0.0125, 0.0100), (0.004, 0.0142, 0.0112), (0.06, 0.0148, 0.0114), (0.15, 0.0132, 0.0104), (0.24, 0.0120, 0.0098), (xh + 0.006, 0.0118, 0.0096)]
+  parts.append(uv_rot90(mesh_obj(ID + '_haft', bm_loft([sec_ring((x, 0, zc), Y, Z, a, b, 2.2, 28) for x, a, b in hs]), wood, grain=0)))
+  parts.append(mesh_obj(ID + '_wedge', bm_box(0.003, 0.016, 0.016, (xh + 0.0175, 0, zc), bevel=0.0008), mat_once('wedgeoak', lambda: flat_mat('oak wedge', (0.30, 0.20, 0.11), rough=0.6, spec=0.3))))
+  parts = [weld(parts)]
+  finish_static(parts); info['parts'] += ['bronze head', 'worked face', 'ash haft', 'wedge']
+  tool_point('hold', (0.07, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power', hand='right')
+  tool_point('strike', (xh, -0.0470, zc), 'strike', normal=[0, -1, 0], face_d=0.024)
+  # what it works: a sheet blank (hammered thin, edges ragged) and three rivets
+  sh = content('sheet', 'bronze sheet blank 80 x 55 mm', 'part', ['hold', 'hammer'], ROOT, (0.13, -0.10, 0.0), (0, 0, 0.3), thickness_mm=1.2)
+  sb = rrect_slab(0.08, 0.055, 0.0012, 0.008, 0.0, (0, 0, 0)); mesh_obj(sh.name + '_blank', sb, bronze, parent=sh, smooth=False)   # smooth shading on a 1.2 mm slab read as a pillow
+  for k, (x, y) in enumerate(((0.06, -0.075), (0.075, -0.085), (0.21, -0.08))):
+    rv = content('rivet%d' % k, 'cast bronze rivet 14 mm', 'part', ['hold', 'rivet'], ROOT, (x, y, 0.0), (0, 0, k * 0.9), length_m=0.014)
+    b_ = bm_lathe([(0, 0), (0.0022, 0), (0.0022, 0.0105), (0.0040, 0.0108), (0.0040, 0.0140), (0, 0.0145)], 14)
+    for v in b_.verts: v.co = Vector((v.co.z, v.co.y, v.co.x + 0.0040))   # lying on its side: axis along x, head keeps it propped
+    mesh_obj(rv.name + '_body', b_, bronze, parent=rv)
+  KIND = 'tool'; era_meta(era='III', type='smith_hammer', mass_kg=0.55, head_kg=0.42, rest='side', note='smith hammer for bronze sheet: cauldrons, armour, ornaments')
+R_['bronze_hammer'] = bronze_hammer
+
 def wood_chisel():
   # bevel-edged firmer chisel (era IV): 25 mm steel blade 120 mm long, 25 deg ground bevel, brass ferrule, ash
   # handle with a leather washer; 290 mm overall. Lies on its back, bevel up.

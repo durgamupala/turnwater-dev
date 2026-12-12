@@ -1750,6 +1750,20 @@
     "dig",
     "plough"
    ]
+  },
+  "smith_hammer": {
+   "uses": [
+    "hold",
+    "strike"
+   ],
+   "contents_any": {
+    "part": [
+     "sheet",
+     "rivet",
+     "ingot",
+     "blank"
+    ]
+   }
   }
  },
  "brands": [
