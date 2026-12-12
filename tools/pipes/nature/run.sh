@@ -9,6 +9,7 @@
 #          photos with a real-scan control through the same renderer -> colour, top, sheen, paste, patches -> use_gate
 #          (ITEM_CHECKLIST.md) -> final/verdict.json
 set -eE; trap 'echo "RUN_FAIL line $LINENO: $BASH_COMMAND"' ERR
+export REF_SOURCE=${REF_SOURCE:-openverse}   # 12 Dec: Commons 429s block pods for hours; Openverse photographs (asset thread fallback 3a80f0b)
 W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; shift; IDS="$*"
 for f in $P/*.py $Q/*.py; do python3 -m py_compile $f; done
 n1=$(grep -c "<<'PY'$" $0); n2=$(grep -c '^PY$' $0); [ $n1 = $n2 ] || { echo "HEREDOC MISMATCH $n1 $n2"; exit 1; }
