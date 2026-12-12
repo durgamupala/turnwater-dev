@@ -1763,8 +1763,7 @@
    "focus_z": 0.3,
    "cam_dist": 2.0,
    "cover_margin": 0.04,
-   "convex": 0.9,
-   "convex_legs": false
+   "tris": 14000
   },
   {
    "id": "fleece_sweatshirt",
@@ -2397,8 +2396,8 @@
    "convex_legs": false
   },
   {
-   "id": "wool_jacket",
-   "name": "herringbone wool jacket",
+   "id": "wool_pullover",
+   "name": "herringbone wool pullover",
    "type": "garment_upper_outer",
    "era": 4,
    "slot": "torso",
@@ -2412,14 +2411,10 @@
    "weight_smooth": 2,
    "warmth_clo": 0.3,
    "uses": [
-    "wear",
-    "fasten",
-    "store"
+    "wear"
    ],
    "features": [
-    "buttons",
-    "collar",
-    "pockets"
+    "ribbed_cuffs"
    ],
    "folds": {
     "amp": 0.005,
@@ -2506,44 +2501,12 @@
      }
     ]
    },
-   "photo_query": "herringbone tweed jacket worn | wool tweed jacket man",
+   "photo_query": "wool pullover worn | herringbone wool sweater man",
    "focus_z": 0.68,
    "cam_dist": 1.9,
    "bridge": 30,
    "drape": 0.7,
-   "convex": 0.9,
-   "contents": [
-    {
-     "id": "side_pocket_l",
-     "name": "side pocket",
-     "kind": "pocket",
-     "uses": [
-      "store",
-      "take_out"
-     ],
-     "capacity_l": 0.4
-    },
-    {
-     "id": "side_pocket_r",
-     "name": "side pocket",
-     "kind": "pocket",
-     "uses": [
-      "store",
-      "take_out"
-     ],
-     "capacity_l": 0.4
-    },
-    {
-     "id": "inside_pocket",
-     "name": "inside breast pocket",
-     "kind": "pocket",
-     "uses": [
-      "store",
-      "take_out"
-     ],
-     "capacity_l": 0.15
-    }
-   ]
+   "convex": 0.9
   }
  ]
 }

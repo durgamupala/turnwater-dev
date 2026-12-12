@@ -646,3 +646,17 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Box lamps and bumpers: lay them on the skin with skin_sheet (housing, then clear lens). Keep sheets on one face; wrapped round a corner they crumple.
 - Setting: the GROUND_PATCH fell back to dirt for unknown plate names. Use spec photo.env {GROUND_PATCH_TEX: asphalt_02 / worn_asphalt / cobblestone_01, FIELD_CONTACT: 0} and a street backplate (suburban_parking_area, urban_street_01, wide_street_01, cobblestone_parish_road).
 - Door tops must sit below the roof-edge radius. Above it they tore, and once below it, pillar seals are needed for the stop rule.
+
+### Clothes read as body paint: silhouette, folds, weave (wear thread, 12 Dec)
+- Problem: after weathering, the clothes still read as CG. A tee traced the bust and navel, jeans hugged the calves, the tee hem wrapped between the legs like a romper, and the denim twill went soft.
+- Causes:
+  - Shells are offsets of the skin.
+  - Fold noise was lost in the 14k-triangle decimation.
+  - weathering.apply re-bakes the tiled scan into one smart-projected image (~1-2 mm texels).
+- Fixes:
+  - make.py convex(): each 2 cm slice of the torso and each leg is pushed OUT toward its 2D convex hull, like sewn panels. The shift is smoothed over the surface, otherwise the slices show as bricks. It fades out over the hips and near the armpits. Without the fades, the hem stood off the lap and tore when sitting (stretch 2.5-2.8, poke 0.9%), and side cloth met the hanging arm (sleeve_pit 0.6%).
+  - Item key straight_leg: below the knee the leg keeps that share of the knee girth (jeans, trousers).
+  - WEAR_TRIS default is now 28k. Shorts stay at 14k: their sitting stretch p99 rose from 2.40 to 2.6 on the finer mesh.
+  - Tee hem raised 4 cm.
+  - weathering.apply_vc (shared): bakes only the weathering multiplier into the colour attribute 'Col' (glTF COLOR_0). The wear material multiplies the scan by 'Col', so sheets and the game show it, and the exporter writes COLOR_0.
+- Tried and dropped: a Blender cloth settle of the shell on the posed body. It gives real drag folds, but on a decimated mesh it crumples like wet paper. Even tuned, it made sitting fail (pokes, stretch). The code is kept as item key "settle" (off).

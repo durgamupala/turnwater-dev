@@ -269,7 +269,7 @@ def push(g, ease):
   for v, x, n in zip(bm.verts, e, N2): v.co = v.co + n * float(x)
   bm.to_mesh(g.data); bm.free(); g.data.update()
 
-def convex(g, amt, dz=0.02):
+def convex(g, amt, dz=0.02, M_CV=None):
   """PATTERN SILHOUETTE (12 Dec): a cut garment is flat panels sewn into tubes; across any horizontal slice of a leg
   or the torso it is convex (it spans the gap between the breasts, the hollow above the knee, the small of the back)
   where the skin is not. Each 2 cm slice of each tube (torso above the crotch, each leg below it; sleeves left as
@@ -284,6 +284,7 @@ def convex(g, amt, dz=0.02):
   # which side is _l: decide from the thigh bone itself
   if float(bh('thigh_l').x) < 0: lab[low] = np.where(P[low, 0] < 0, 'leg_l', 'leg_r')
   out = P.copy(); moved = 0
+  SH_ = [np.array(M_CV[n] @ bh(n)) if M_CV else np.array(bh(n)) for n in ('upperarm_l', 'upperarm_r')]
   ZP = float(bh('pelvis').z) + 0.02 * H / 1.75; KZ = [float(bh('calf_l').z)]; STRAIGHT = [float(R.get('straight_leg', 0)), {}]   # fraction of the knee girth kept below it
   for part in ('core', 'leg_l', 'leg_r'):
     m = np.nonzero(lab == part)[0]
@@ -306,7 +307,7 @@ def convex(g, amt, dz=0.02):
           if abs(np.linalg.det(M_)) < 1e-9: continue
           t, s_ = np.linalg.solve(M_, a_ - c)
           if t > 0 and -1e-6 <= s_ <= 1 + 1e-6: best = max(best, t) if t < r * 3 else best; break
-        if part == 'core': a_k = amt * min(1.0, max(0.0, (P[i, 2] - ZP) / (0.08 * H / 1.75)))   # fades out over the hips: a seat or hem spanning the hip crease stood off the lap and tore (sitting, 12 Dec)
+        if part == 'core': a_k = amt * min(1.0, max(0.0, (P[i, 2] - ZP) / (0.08 * H / 1.75))) * min(1.0, max(0.0, (min(np.linalg.norm(P[i] - SH_[0]), np.linalg.norm(P[i] - SH_[1])) - 0.11 * H / 1.75) / (0.06 * H / 1.75)))   # and near the armpits: side cloth pushed out met the hanging arm (sleeve_pit, 12 Dec)   # fades out over the hips: a seat or hem spanning the hip crease stood off the lap and tore (sitting, 12 Dec)
         else: a_k = amt
         if best > r and a_k > 0: out[i, :2] = c + u * (r + (best - r) * a_k); moved += 1
       # straight leg (jeans, chinos): from the knee down a cut leg is a near-cylinder that falls from the knee, not a
@@ -1236,7 +1237,7 @@ def build_shell(R):
   bridge(g, R.get('bridge', 12))
   push(g, ease)
   drape(g, R.get('drape', 0))
-  convex(g, R.get('convex', 0) if os.environ.get('CONVEX', '1') == '1' else 0)
+  convex(g, R.get('convex', 0) if os.environ.get('CONVEX', '1') == '1' else 0, M_CV=M)
   folds(g, R.get('folds') if not (R.get('settle') and os.environ.get('SETTLE', '1') == '1') else None, M)   # settled cloth: folds after the settle
   hem_edge(g, R.get('hem_amp', 0.0), R.get('hem_freq', 6.0))
   pucker(g, R.get('pucker'))
