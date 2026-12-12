@@ -676,3 +676,13 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Compartment carriage (vehicles, 12 Dec)
 - A clear coat (spec 1.0 + coat map) on varnished WOOD ghosted the sky and the open doors across the whole body side and washed it pale: varnished wood = spec 0.5, rough ~0.38, no clear coat (keep the coat for car paint).
 - Hinged doors cut from a wall (cut_panel) need a stop bead 3 mm inside the latch edge or the stop rule fails; matchboard grooves cut on the body must skip the door outlines and be cut on each door separately.
+
+## Flat-bottomed boxes got no contact shadow along their long edges (12 Dec, Highward dock)
+- Problem: paste_gate "no contact shadow under the base" (ground 8% LIGHTER) on the dock platform; raising CONTACT_AO changed nothing.
+- Cause: prop_shot's contact decal puts a blob at every low vertex; a box plinth has only its 4 corners down there.
+- Fix: prop_shot fills every low edge with points every rr/2 before rasterising (dock contact -8% -> +11%, PASS).
+- Gate: paste_gate contact.
+
+## Small indoor things judged on grass read too busy (12 Dec, Highward paper glider)
+- Problem: photo detail z +6 vs real paper-aeroplane photos; swapping the ground scan (wood, sand, mud) got graded green by the meadow plate.
+- Fix: spec photo.room {"room","place"} -> invent/run.sh field_shot uses household/room_shot.py (real room, table) and shoots that item's control scan in the same room.
