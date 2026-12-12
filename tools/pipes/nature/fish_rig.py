@@ -47,6 +47,12 @@ L = float(np.ptp(P[:, 1]))
 if S.get('scale_to_total_m'): tf(Matrix.Scale(S['scale_to_total_m'] / L, 4)); P = V(); L = float(np.ptp(P[:, 1]))
 tf(Matrix.Translation((0, -float(P[:, 1].min()) - L / 2, -float(P[:, 2].mean())))); P = V(); yH, yT = float(P[:, 1].min()), float(P[:, 1].max())
 notes.update({'length_m': round(L, 3), 'height_m': round(float(np.ptp(P[:, 2])), 3)})
+# ---- roughness per region: a fish is wet all over (lower floor) and its eyes keep a near-mirror cornea (qa/gloss_regions.py)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import gloss_regions
+_GF = float(os.environ['GLOSS_FLOOR']) if os.environ.get('GLOSS_FLOOR') else None
+try: notes['gloss'] = gloss_regions.apply(body, {'tip_y': yH, 'length': 0.22 * L, 'xc': 0.0}, 'fish', _GF)
+except Exception as e:
+  issues.append('gloss regions failed, whole-texture floor used: %r' % e); gloss_regions.floor_all(body, _GF or gloss_regions.CFG['kinds']['fish']['floor'])
 # ---- skeleton: head (rigid, 22% of length), spine_0..7 to the tail fork
 arm = bpy.data.armatures.new(ID + '_rig'); rig = bpy.data.objects.new(ID + '_rig', arm); sc.collection.objects.link(rig)
 bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); E = arm.edit_bones

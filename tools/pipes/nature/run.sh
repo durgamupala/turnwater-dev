@@ -68,9 +68,10 @@ while read cls id scan; do
       cands=$(ls $R/static/$id/raw_*.glb); scan=static; fi
     k=0; for raw in $cands; do d=$R/items/$id/c$k; mkdir -p $d/fit; k=$((k + 1)); src=$raw
       if [ "$scan" = image ]; then   # image-to-3D albedo carries the concept photo's light (people lesson: G 0.8 keeps contrast)
-        DELIGHT_G=0.8 ROUGH_MIN=0.85 $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
+        DELIGHT_G=0.8 ROUGH_DEFER=1 $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
+      # roughness is NOT floored here: the rig floors it per region (eyes, nose, lips keep their gloss; qa/gloss_regions.py)
       # scans: white-patch repair before rigging (delight can't round-trip a skinned, animated glb)
-      if [ "$scan" != image ] && [ "$scan" != static ]; then ROUGH_MIN=0.85 DELIGHT_MODE=patch $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
+      if [ "$scan" != image ] && [ "$scan" != static ]; then ROUGH_DEFER=1 DELIGHT_MODE=patch $BL -b -P $Q/delight.py -- $raw $d/raw_d.glb $d/delight_raw.json > $d/delight_raw.log 2>&1 && [ -s $d/raw_d.glb ] && src=$d/raw_d.glb; fi
       RIG=quad_rig.py; PLAN=$(J $id "['plan']"); [ "$PLAN" = fish ] && RIG=fish_rig.py; [ "$PLAN" = bird ] && RIG=bird_rig.py
       $BL -b -P $P/$RIG -- $P/species.json $id $src $d/fit > $d/build.log 2>&1 || true
       if grep -q -E "^(ANIMAL|FISH|BIRD)" $d/build.log; then grep -h -E "^(ANIMAL|FISH|BIRD)" $d/build.log | cut -c1-300; else echo "RIG FAIL $id $k"; grep -m3 -E "Error|line [0-9]+" $d/build.log || true; fi   # a pipe's status is cut's: the old '|| RIG FAIL' never ran (lint_pipes)

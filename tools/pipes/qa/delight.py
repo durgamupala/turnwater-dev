@@ -23,6 +23,9 @@ def blotch(rgb, med_l, med_s):
 rep = {'images': [], 'materials': []}; seen = set()
 ALBEDO = os.environ.get('DELIGHT_ALBEDO', '1') == '1'
 RMIN = float(os.environ.get('ROUGH_MIN', '0.45')); METAL_OK = os.environ.get('METAL_OK', '0') == '1'
+# ROUGH_DEFER=1 (animals): leave roughness as the source made it; the rig floors it per region (qa/gloss_regions.py),
+# because one floor over the whole texture took the gloss off every eye and nose (Wavecairn, 12 Dec)
+DEFER = os.environ.get('ROUGH_DEFER', '0') == '1'
 # material sanity (white-patch audit 10 Dec): image-to-3D gave stones metallic 1.0 (mirror-white) and the crafted
 # inventions baked roughness < 0.3 over a third of the surface (wet-look sheen on wood/stone). Natural era I things are
 # not metal and not glossy: metallic -> 0, roughness floored at ROUGH_MIN (glazed/wet items raise it per item).
@@ -44,7 +47,8 @@ for m in bpy.data.materials:
     for l in list(bs.inputs['Metallic'].links): m.node_tree.links.remove(l)
     bs.inputs['Metallic'].default_value = 0.0; mr['metallic'] = 0.0
   ch, sep = chan_of(bs.inputs['Roughness'])
-  if ch is not None:
+  if DEFER: mr['rough_floor'] = 'deferred to the rig (per region)'
+  elif ch is not None:
     tex = sep.inputs[0].links[0].from_node if sep.inputs[0].links else None
     if tex is not None and tex.type == 'TEX_IMAGE' and tex.image:
       im_ = tex.image; w_, h_ = im_.size; p_ = np.array(im_.pixels[:], np.float32).reshape(h_, w_, 4)

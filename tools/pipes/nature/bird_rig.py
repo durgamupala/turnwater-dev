@@ -38,6 +38,14 @@ tf(Matrix.Translation((-float(tc[0]), -float(tc[1]), 0))); tf(Matrix.Rotation(ma
 hd = P[P[:, 2] > 0.9 * H].mean(0)
 if hd[1] > 0: tf(Matrix.Rotation(math.pi, 4, 'Z')); P = V(); hd = P[P[:, 2] > 0.9 * H].mean(0)
 notes['height_m'] = round(H, 3); TR = P[(P[:, 2] > 0.35 * H) & (P[:, 2] < 0.75 * H)]
+# ---- roughness per region: feathers keep the dry floor, eyes and the keratin beak keep their gloss (qa/gloss_regions.py)
+_HP = P[(P[:, 2] > 0.85 * H) & (P[:, 1] < hd[1] + 0.12 * H)]   # head, not an arching tail as high as the head (rooster)
+_ty = float(_HP[:, 1].min()); _HL = float(np.clip(np.percentile(_HP[:, 1], 95) - _ty, 0.08 * H, 0.35 * H))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import gloss_regions
+_GF = float(os.environ['GLOSS_FLOOR']) if os.environ.get('GLOSS_FLOOR') else None
+try: notes['gloss'] = gloss_regions.apply(body, {'tip_y': _ty, 'length': _HL, 'xc': float(np.median(_HP[:, 0])), 'zmin': 0.78 * H}, 'bird', _GF)
+except Exception as e:
+  issues.append('gloss regions failed, whole-texture floor used: %r' % e); gloss_regions.floor_all(body, _GF or gloss_regions.CFG['kinds']['bird']['floor'])
 ty0, ty1 = float(TR[:, 1].min()), float(TR[:, 1].max()); tz = float(np.median(TR[:, 2])); hw = float(np.abs(TR[:, 0]).max())
 low = P[P[:, 2] < 0.12 * H]
 feet = {'L': low[low[:, 0] > 0][:, :2].mean(0) if (low[:, 0] > 0).any() else np.array([0.3 * hw, 0.0]), 'R': low[low[:, 0] < 0][:, :2].mean(0) if (low[:, 0] < 0).any() else np.array([-0.3 * hw, 0.0])}

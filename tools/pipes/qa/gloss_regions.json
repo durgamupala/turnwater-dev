@@ -1,0 +1,24 @@
+{
+ "note": "Per-region roughness for animals (qa/gloss_regions.py). The floor keeps fur, hide and feathers dry (image-to-3D bakes broad wet-look sheen, white-patch audit 10 Dec); the regions below are the parts of a living animal that are wet or polished in life and must keep their gloss: the cornea (near mirror), the wet nose leather and lips, a fish's mucus-coated skin, a bird's keratin beak. Values are PBR roughness (0 mirror, 1 chalk), chosen by eye against real wildlife photos: a catchlight in the eye and a wet glint on the nose are what make an animal read as alive. Region boxes are in head-local units: f = distance back from the snout/beak tip over the head length (0 tip, 1 back of skull), u = height within the head's section at that f (0 jaw line, 1 crown).",
+ "kinds": {
+  "quad": {
+   "floor": 0.85,
+   "eye": {"rough": 0.06, "f": [0.25, 0.95], "u": [0.3, 1.05], "expect": [0.6, 0.68], "radius": [0.03, 0.13]},
+   "nose": {"rough": 0.3, "f_full": 0.06, "f_end": 0.15, "u_min": 0.3},
+   "lips": {"rough": 0.42, "f_end": 0.45, "u_max": 0.38},
+   "region_cap": 0.12
+  },
+  "fish": {
+   "floor": 0.45,
+   "eye": {"rough": 0.04, "f": [0.08, 0.8], "u": [0.3, 1.0], "expect": [0.35, 0.62], "radius": [0.04, 0.2]},
+   "region_cap": 0.12
+  },
+  "bird": {
+   "floor": 0.85,
+   "eye": {"rough": 0.06, "f": [0.2, 0.9], "u": [0.3, 1.05], "expect": [0.55, 0.62], "radius": [0.03, 0.15]},
+   "beak": {"rough": 0.45, "f_full": 0.1, "f_end": 0.35},
+   "region_cap": 0.3
+  }
+ },
+ "glossy_share_max": 0.03
+}
