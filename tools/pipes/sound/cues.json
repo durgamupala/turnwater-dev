@@ -4223,6 +4223,125 @@
    "commons": [
     "light switch"
    ]
+  },
+  {
+   "id": "dimension_door",
+   "kind": "shot",
+   "n": 3,
+   "source": "synth_only",
+   "era": "P",
+   "lufs": -20,
+   "prompt": "a strange portal door opening with an inward rush of air and a deep thump",
+   "not": [
+    "car door",
+    "thunder",
+    "explosion"
+   ],
+   "items": [
+    "space: dimension door and crossing car"
+   ],
+   "uses": [
+    "open"
+   ]
+  },
+  {
+   "id": "cloth_rustle",
+   "kind": "shot",
+   "n": 4,
+   "source": "real",
+   "era": "all",
+   "lufs": -30,
+   "prompt": "a heavy wool cloak or coat rustling as someone moves",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music",
+    "paper",
+    "plastic"
+   ],
+   "ref": [
+    "Crumpling_and_crinkling",
+    "Walk_and_footsteps",
+    "Zipper_(clothing)"
+   ],
+   "ref_kw": [
+    "cloth",
+    "fabric",
+    "coat",
+    "cloak",
+    "clothes",
+    "jacket"
+   ],
+   "need_title": [
+    "cloth",
+    "fabric",
+    "coat",
+    "cloak",
+    "clothes",
+    "jacket",
+    "garment"
+   ],
+   "commons": [
+    "fabric rustle",
+    "clothes movement foley"
+   ],
+   "items": [
+    "wear: cloaks, coats, robes"
+   ],
+   "uses": [
+    "wear"
+   ],
+   "not": [
+    "paper crumpling",
+    "plastic bag",
+    "footsteps on leaves"
+   ]
+  },
+  {
+   "id": "amb_highward_deck",
+   "kind": "loop",
+   "dur": 20,
+   "source": "real",
+   "era": "P",
+   "lufs": -26,
+   "prompt": "strong steady wind high up on an open rooftop or tower deck",
+   "not_title": [
+    "imitat",
+    "toy",
+    "cartoon",
+    "synth",
+    "fake",
+    "music"
+   ],
+   "ref": [
+    "Wind",
+    "Whoosh_and_swoosh_and_swish"
+   ],
+   "ref_kw": [
+    "wind",
+    "rooftop",
+    "roof",
+    "tower",
+    "high",
+    "mountain",
+    "gust"
+   ],
+   "need_title": [
+    "wind",
+    "gust"
+   ],
+   "items": [
+    "highward: open decks and district island edges"
+   ],
+   "uses": [],
+   "not": [
+    "traffic",
+    "sea waves",
+    "jet engine"
+   ]
   }
  ]
 }
