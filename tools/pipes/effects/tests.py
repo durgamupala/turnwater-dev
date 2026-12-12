@@ -314,11 +314,21 @@ def _():
 def _():
   fr = [blob(64, 64, 32, 18 + 0.6 * i, 9) for i in range(48)]                  # drifts 28 px, never comes back
   G, fx, _, _ = atlas_case('atlas_loop', fr, {})                               # loop defaults to True: 48 > 3 x 12 frames
-  assert fx['loop'] and fx['frames'] == 36 and G['loop_seam']['pass'], (fx['frames'], G['loop_seam'])
+  assert fx['loop'] and fx['loop_how'] == 'crossfade' and fx['frames'] == 36 and G['loop_seam']['pass'], (fx['frames'], G['loop_seam'])
   G2, fx2, _, _ = atlas_case('atlas_loop_exact', fr, {'loop': False, 'loop_exact': True})
-  assert not fx2['loop'] and fx2['frames'] == 48 and not G2['loop_seam']['pass'], G2['loop_seam']
+  # frames that loop as made are not crossfaded, but the engine must still cycle them (fx.json loop true, how 'exact')
+  assert fx2['loop'] and fx2['loop_how'] == 'exact' and fx2['frames'] == 48 and not G2['loop_seam']['pass'], (fx2, G2['loop_seam'])
   G3, fx3, _, _ = atlas_case('atlas_loop_short', fr[:30], {})                  # too short to crossfade: plays once
-  assert not fx3['loop'] and fx3['frames'] == 30 and G3['loop_seam']['pass']
+  assert not fx3['loop'] and fx3['loop_how'] is None and fx3['frames'] == 30 and G3['loop_seam']['pass'] and not G3['loop_seam']['judged']
+
+@case("atlas loop: a clean image seam still fails when the maker's own loop measurement failed (negative)")
+def _():
+  fr = [blob(64, 64, 32, 32 + 6 * math.sin(2 * math.pi * i / 24), 9) for i in range(24)]   # exactly periodic picture
+  G, fx, _, _ = atlas_case('atlas_lc_ok', fr, {'loop': False, 'loop_exact': True, 'loop_check': {'pass': True}})
+  assert G['loop_seam']['pass'] and G['loop_seam']['maker_check'] is True and fx['loop'] and fx['loop_how'] == 'exact', G['loop_seam']
+  # e.g. a particle popping out mid-loop: the last -> first step looks fine, the maker saw the pop
+  G2, fx2, _, _ = atlas_case('atlas_lc_bad', fr, {'loop': False, 'loop_exact': False, 'loop_check': {'pass': False}})
+  assert G2['loop_seam']['judged'] and not G2['loop_seam']['pass'] and G2['loop_seam']['value'] <= 1.2 and fx2['loop'], G2['loop_seam']
 
 @case('atlas gate budget: an atlas past --max pixels fails (negative)')
 def _():
@@ -549,6 +559,40 @@ def _():
   a = ripples('rp_rain_a', sim); b = ripples('rp_rain_b', sim); m = json.load(open(os.path.join(a, 'fx_meta.json')))
   assert m['kind'] == 'rain' and m['loop_exact'] and 10 < m['drops'] < 40, m['drops']   # 300 /m2/s x 0.25 m2 x 0.24 s = 18 expected
   for p in sorted(glob.glob(os.path.join(a, 'flip', '*.png'))): assert np.array_equal(load_f(p), load_f(p.replace(a, b)))
+
+def ripples_patched(name, sim, patch):
+  # make_ripples with planted code faults (a copy of the script with [(old, new)] edits)
+  d = tmp(name); src = open(os.path.join(HERE, 'make_ripples.py')).read()
+  for a, b in patch: assert a in src, 'planted fault no longer matches make_ripples.py: ' + a; src = src.replace(a, b)
+  script = os.path.join(d, 'make_ripples.py'); open(script, 'w').write(src)
+  sp = spec_file(d, [{'id': 'rp', 'kind': 'rain', 'maker': 'ripples', 'sim': sim, 'render': {}}])
+  p = subprocess.run([sys.executable, script, sp, 'rp', os.path.join(d, 'out')], capture_output=True, text=True, env=env(), timeout=120)
+  assert p.returncode == 0, p.stderr[-600:]
+  return json.load(open(os.path.join(d, 'out', 'fx_meta.json')))
+RSIM = {'n': 48, 'patch_m': 0.5, 'fps': 25, 'frames': 8, 'mode': 'rain', 'rate_m2_s': 300, 'dent_m': 0.006, 'dent_h': 0.002, 'visc_boost': 2}
+
+@case('make_ripples rain loop: measured, the field one period on equals frame 0 (all past periods summed in closed form)')
+def _():
+  for sim in (RSIM, dict(RSIM, leak=0.0)):          # also with no loss but viscosity (the slowest past to sum)
+    m = json.load(open(os.path.join(ripples('rp_loop', sim), 'fx_meta.json'))); c = m['loop_check']
+    assert m['loop_exact'] and c['pass'] and c['continuation']['levels_max'] < 0.01 and c['image']['pass'], c
+    assert c['continuation']['height_m_range'] > 0, c   # a flat pond would pass anything
+  m = json.load(open(os.path.join(ripples('rp_stone_once', {'n': 48, 'patch_m': 0.5, 'fps': 25, 'frames': 4, 'mode': 'stone'}), 'fx_meta.json')))
+  assert m['loop_check'] is None and not m['loop_exact']   # one stone is a one-shot, nothing claimed
+
+@case('make_ripples rain loop: planted faults each fail (negative)')
+def _():
+  closed = "    if RAIN: H += spec_of(x0, y0, r, h0) * periodic((t - t0) % T_LOOP)\n"
+  two = ("    if RAIN:\n      for k_ in (0, 1, 2):\n        a_ = t - t0 + k_ * T_LOOP\n"
+         "        if a_ >= 0: H += spec_of(x0, y0, r, h0) * np.cos(W * a_) * np.exp(-GAM * a_)\n")
+  faults = {'only 2 earlier periods summed (the old code)': [(closed, two)],
+            'no earlier periods: the loop starts on a calm pond': [(closed, "    if RAIN and t >= t0: H += spec_of(x0, y0, r, h0) * np.cos(W * (t - t0)) * np.exp(-GAM * (t - t0))\n")]}
+  passed = []
+  for name, patch in faults.items():
+    c = ripples_patched('rp_fault', dict(RSIM, leak=0.0), patch)['loop_check']
+    if c['pass']: passed.append(name); continue
+    assert not c['continuation']['pass'] and c['continuation']['levels_max'] >= 1.0, (name, c)
+  assert not passed, 'planted faults that still pass: %s' % passed
 
 @case('make_ripples: the shot reflects a real environment photo when env_hdri is set (from cache, offline)')
 def _():
@@ -804,6 +848,71 @@ def _():
     if how in ('step', 'birth'): assert w['below'] > 0 and w['first_below']['where'] == how and w['min_z_m'] < -0.01, (name, w)
     if how == 'image': assert w['image_px_below'] > 0 and w['below'] == 0, (name, w)
     if how == 'empty': assert w['checked'] == 0 and w['min_z_m'] is None, (name, w)
+  assert not passed, 'planted faults that still pass: %s' % passed
+
+# loop rule: a steady emitter is folded into a loop and claimed exact. Measured now (pops, rate/count/light seam, world,
+# image seam); each planted fault must turn loop_check red on the part meant to catch it, the clean runs stay green.
+LSIM = {'fps': 25, 'frames': 12, 'substeps': 4, 'shutter': 0.5, 'rho': 7000, 'cp': 650, 'eps': 0.9, 'T_dead': 950, 'burn_w_m2': 1.6e6, 'burn_above': 1300, 'burn_tau': 0.35,
+        'life_s': 1.5, 'emit': {'rate': 300, 'at': [0, 0, 0.3], 'dir': [0, 0, 1], 'cone_deg': 40, 'speed': 2.0, 'dia_m': 0.00015, 'T0': 1750}, 'view_m': [1.2, 0.9], 'gain': 4e5}
+LRAIN = {'fps': 25, 'frames': 12, 'substeps': 4, 'shutter': 0.5, 'rho': 1000, 'cp': 4186, 'eps': 0, 'lit': True, 'lit_rgb': [0.8, 0.85, 0.95], 'life_s': 1.5, 'tile_x': True,
+         'emit': {'rate': 400, 'box': [[-0.5, -0.2, 1.0], [0.5, 0.2, 1.1]], 'dir': [0, 0, -1], 'cone_deg': 3, 'speed': 5.0, 'dia_m': 0.002, 'T0': 290, 'T0_sigma': 0, 'gust': 0.7, 'gust_cycles': 1},
+         'wind': 0.5, 'view_m': [1.0, 1.0], 'gain': 40000.0}
+LEMB = dict(LSIM, rho=150, cp=1500, T_dead=798, burn_w_m2=4.5e5, burn_above=700, burn_tau=1.2, turb=1.0, life_s=3.0, view_m=[1.2, 2.0],
+            emit={'rate': 80, 'at': [0, 0, 0.25], 'dir': [0, 0, 1], 'cone_deg': 35, 'speed': 1.2, 'dia_m': 0.001, 'T0': 1150, 'spread_m': 0.1},
+            plume={'u_max': 2.5, 'w_m': 0.18, 'swirl': 0.35, 'swirl_hz': 1.3})
+def particles_loop(name, base, emit=None, patch=None, **sim):
+  d = tmp(name); P = json.loads(json.dumps(base)); P['emit'].update(emit or {}); P.update(sim); script = os.path.join(HERE, 'make_particles.py')
+  if patch:
+    src = open(script).read()
+    for a, b in patch: assert a in src, 'planted fault no longer matches make_particles.py: ' + a; src = src.replace(a, b)
+    script = os.path.join(d, 'make_particles.py'); open(script, 'w').write(src); shutil.copy(os.path.join(HERE, 'vrender.py'), d)
+  sp = spec_file(d, [{'id': 'lp', 'kind': 'rain' if P.get('lit') else 'embers', 'maker': 'particles', 'sim': P, 'render': {'cell': 64}}])
+  p = subprocess.run([sys.executable, script, sp, 'lp', os.path.join(d, 'out')], capture_output=True, text=True, env=env(), timeout=180)
+  assert p.returncode == 0, p.stderr[-600:]
+  return json.load(open(os.path.join(d, 'out', 'fx_meta.json'))), os.path.join(d, 'out')
+
+@case('make_particles loop: steady sparks, a gusting tiled rain sheet and embers in a swirling plume measure exact and pack as loops')
+def _():
+  needs_torch()
+  for nm, base in (('sparks', LSIM), ('rain', LRAIN), ('embers', LEMB)):
+    m, o = particles_loop('loop_' + nm, base); c = m['loop_check']
+    assert m['loop_exact'] and c['pass'], (nm, {k: c[k] for k in ('pops', 'series', 'image', 'world')})
+    assert sum(c['births']) > 20 and max(c['card_count']) > 0, (nm, c['births'], c['card_count'])     # something was really looped
+    assert c['pops']['in']['particles'] == 0 and (c['pops']['out']['particles'] == 0 or nm == 'embers'), (nm, c['pops'])   # embers may end as dark ash (0 levels)
+    run('atlas.py', o, '--loop', 2); G = json.load(open(os.path.join(o, 'atlas_gates.json'))); fx = json.load(open(os.path.join(o, 'game', 'lp.fx.json')))
+    assert G['loop_seam']['judged'] and G['loop_seam']['pass'] and fx['loop'] and fx['loop_how'] == 'exact' and fx['frames'] == 12, (nm, G['loop_seam'], fx)
+  assert c['world']['max_speed_m_s'] > 1 and abs(c['world']['swirl_hz'][0] * 12 / 25 - round(c['world']['swirl_hz'][0] * 12 / 25)) < 1e-3, c['world']   # whole cycles
+  m, _ = particles_loop('loop_burst', PSIM)          # a one-shot burst claims no loop
+  assert m['loop_check'] is None and not m['loop_exact']
+
+@case('make_particles loop: planted faults (jump, pop out, pop in, drift, bounds, unfolded) each fail (negative)')
+def _():
+  needs_torch()
+  gm = "gm = 1.0 + emit.get('gust', 0.0) * math.sin(2 * math.pi * emit.get('gust_cycles', 2) * (f + s / sub) / n_fr)"
+  faults = {
+    # the sim stops while sparks still glow: the fold cuts them off mid-loop
+    'stops before it empties (pop out)': (LSIM, dict(life_s=0.3), 'pops.out'),
+    # lit drops that have not reached the ground when the sim stops (an effect that does not empty out)
+    'rain still falling when the sim stops (pop out)': (LRAIN, dict(life_s=0.1), 'pops.out'),
+    # recording starts after a warm-up: what the warm-up emitted appears from nowhere at the first loop frame
+    'warm-up kept for a folded loop (pop in)': (LSIM, dict(warm_s=0.2, patch=[('if FOLD: warm = 0.0; total', 'if FOLD: total')]), 'pops.in'),
+    # gusts not a whole number of cycles per loop: the rate jumps at the seam
+    'gust 1.25 cycles per loop (jump)': (LRAIN, dict(emit={'gust_cycles': 1.25}), 'series.rate'),
+    # the rate creeps up through the loop and snaps back
+    'emission ramps over the loop (drift)': (LSIM, dict(patch=[(gm, 'gm = 1.0 + 0.8 * (f + s / sub) / n_fr')]), 'series.rate'),
+    # plume swirl not snapped to the loop: embers from different periods sway against each other
+    'plume swirl off the loop period (world drift)': (LEMB, dict(patch=[('return max(1, round(hz * LOOP_T)) / LOOP_T if FOLD else hz', 'return hz')]), 'world'),
+    # the sim's 5 m bounds delete sparks still in view (ortho card: depth y does not hide them)
+    'bounds delete particles in view': (LSIM, dict(emit={'at': [0, 4.7, 0.4], 'dir': [0, 1, 0], 'cone_deg': 5, 'speed': 6.0}), 'pops.bounds_kill'),
+    # frames not folded: the loop starts empty and ends full
+    'frames not folded (jump)': (LSIM, dict(patch=[('  frames = fo\n', '  frames = frames[:n_fr]\n')]), 'series.light')}
+  passed = []
+  for name, (base, kw, part) in faults.items():
+    m, _ = particles_loop('loop_fault', base, **kw); c = m['loop_check']
+    if c['pass']: passed.append(name); continue
+    a, b = (part.split('.') + [None])[:2]; got = c[a][b] if b else c[a]
+    assert not got['pass'] and not m['loop_exact'], (name, part, {k: c[k] for k in ('pops', 'series', 'image', 'world')})
+    if a == 'pops': assert got['particles'] > 0 and got['levels'] >= 1.0, (name, got)
   assert not passed, 'planted faults that still pass: %s' % passed
 
 @case('make_lightning: the main channel runs from cloud to ground and is written as 3D geometry')

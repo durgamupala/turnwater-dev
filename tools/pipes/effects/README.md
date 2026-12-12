@@ -70,7 +70,8 @@ look settings and their gates).
 - `make_particles.py EFFECTS.json ID OUT [--quick]`: particles with sphere drag (Schiller-Naumann), gravity, an
   optional buoyant plume, radiation and convection cooling, burning heat, blackbody colour, and a shutter that draws
   each particle's path in a frame as a streak. Particles that reach the ground bounce and lose most of their speed; lit drops (`sim.lit`) end there.
-  Steady emitters (`emit.rate`) emit for one period and the frames are folded, so the loop is exact. `sim.tile_x`
+  Steady emitters (`emit.rate`) emit for one period and the frames are folded; `fx_meta.loop_exact` is true only when
+  the measured `fx_meta.loop_check` passes (see Gates). With a plume, its swirl runs whole cycles per loop. `sim.tile_x`
   sheets (rain, snow) wrap sideways. A source on or above the ground throws from the surface (its spread never starts a
   particle inside the ground). Writes flip, shot, `fx_meta.json` with `world.solids` (the ground rule, see Gates),
   and, when particles are alive at mid-clip, `game/<id>_frozen.png` and `game/<id>_frozen_state.json`.
@@ -79,8 +80,10 @@ look settings and their gates).
   `sim.timeline` (default 10 frames: leader, return stroke, dark, restrokes, decay, off). Writes flip, shot,
   `fx_meta.json` and `game/<id>_bolt.json` (3D segments with current and a `main` flag).
 - `make_ripples.py EFFECTS.json ID OUT`: water waves from omega^2 = g k + (sigma / rho) k^3, solved in Fourier space on
-  a periodic patch, so the result tiles both ways. `sim.mode: "rain"` drops at Poisson times and places;
-  otherwise one drop in the centre. Writes `OUT/flip/NNNN.png` (RGB normal map; `atlas.py` adds A = 1), `OUT/shot/NNNN.png`
+  a periodic patch, so the result tiles both ways. `sim.mode: "rain"` drops at Poisson times and places and repeats
+  them every period, with every earlier period summed in closed form (exact loop); its waves also lose energy as they
+  cross the patch and leave (`sim.leak`, default 1 = one crossing, c_g / patch), as rings do in a real pond.
+  `fx_meta.loop_check` measures the loop. Otherwise one drop in the centre. Writes `OUT/flip/NNNN.png` (RGB normal map; `atlas.py` adds A = 1), `OUT/shot/NNNN.png`
   (a perspective view pitched down `render.view_deg`, default 20, reflecting a sky gradient with a dark far bank or, with
   `render.env_hdri`, a Poly Haven photo; N px wide and N x sin(view_deg) tall) and `fx_meta.json`.
 - `make_footprint.py EFFECTS.json ID OUT`: a bare right foot (heel, cut-away arch, continuous lateral border, broad
@@ -95,7 +98,8 @@ look settings and their gates).
   true) and there are more than 3 x `--loop` frames. Crops every frame to where the effect ever shows (alpha > 0.02)
   plus a 4% margin, centred on the pivot, keeping the bottom for `ground_cut` effects; `tile_x` sheets are not cropped.
   Writes `game/<id>_atlas.png`, `game/<id>_atlas.webp` (quality 90), `game/<id>.fx.json` (grid, frames, fps, cell px,
-  size in metres, pivot, blend, loop, tile_x, premultiplied) and `atlas_gates.json`.
+  size in metres, pivot, blend, loop, loop_how, tile_x, premultiplied) and `atlas_gates.json`. `loop` is true when the
+  engine should cycle the frames: `loop_how` is `crossfade` (atlas made it) or `exact` (the maker's frames already loop).
 - `judge.py EFFECTS.json ID FX_DIR REAL_DIR`: measures `FX_DIR/shot` with `measure.py`, compares with
   `REAL_DIR/<id>/footage.json`, runs CLIP, reads `atlas_gates.json` and `fx_meta.json`, writes `verdict.json` and
   `sheet.jpg` (ours, ours in context when judged in context, three real clips, six frames each).
@@ -142,7 +146,27 @@ Numbers below are the ones in the code or in `effects.json`.
 | gate | passes when |
 |---|---|
 | edge_leak | the highest alpha in a border band (2 px, or cell height / 64 if larger) of every frame is <= 0.03. The bottom band is skipped for `ground_cut`, the top band for `top_cut`. For `tile_x` sheets the value is 0.03 x (alpha jump across the left/right seam) / (jump between neighbouring inner columns) / 1.5, so a seam jump over 1.5 x a normal column step fails |
-| loop_seam | the jump from the last frame to the first is <= 1.2 x the 95th percentile frame step. Judged only when the atlas loops or `fx_meta.loop_exact` is set |
+| loop_seam | the jump from the last frame to the first is <= 1.2 x the 95th percentile frame step, and `fx_meta.loop_check.pass` is not false. Judged when the atlas loops or the maker says its frames loop (`loop_exact` or `loop_check`) |
+
+### Loop measurement (fx_meta.loop_check; make_particles steady emitters, make_ripples rain)
+
+`loop_exact` is never assumed: it is `loop_check.pass`.
+
+| maker | part | passes when |
+|---|---|---|
+| particles | pops.out | particles still alive when the sim stops (the fold cuts them off mid-loop), run one more frame, draw under 1 8-bit level of the atlas after exposure |
+| particles | pops.in | particles born before recording starts (they appear from nowhere at loop frame 0) draw under 1 level |
+| particles | pops.bounds_kill | particles the sim's 5 m bounds delete while inside the card draw under 1 level |
+| particles | series.rate | the emission rate's bend (second difference) across the seam <= 1.2 x the largest bend elsewhere |
+| particles | series.card, series.light | particles in the card and light drawn: seam step <= 1.2 x the 95th-percentile step |
+| particles | world | the plume and wind, sampled over the card at 16 times, equal themselves one period later (within 1% of the top speed) |
+| particles | image | the displayed RGBA last -> first step <= 1.2 x the 95th-percentile step |
+| ripples | continuation | the field the sim makes one period on equals frame 0: max stored normal difference < 1 level |
+| ripples | image | normal-map last -> first step <= 1.2 x the 95th-percentile step |
+
+`tests.py` plants a fault for each part (sim stopped early, rain still falling, warm-up kept, gusts off whole cycles,
+a rate ramp, plume swirl off the loop, bounds deleting sparks in view, frames not folded; ripples with 2 or 0 earlier
+periods) beside clean runs.
 | fill | the mean share of the cell with alpha > 0.02 is >= `fx_meta.fill_min` (default 0.12; campfire sets 0.08 through `atlas.fill_min`). Sparks, embers, rain, snow, splash, lightning and debris kinds always pass |
 | budget | longest atlas side <= `--max` (4096) and webp size <= `--mb` (3.0 MB) |
 | alive | median frame step / mean frame content >= 0.05, or >= 0.02 for smoke, steam and dust. Normal maps measure content from the flat normal |

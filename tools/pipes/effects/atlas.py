@@ -4,7 +4,9 @@
 # <id>.fx.json (what the engine needs: grid, fps, size in metres, pivot, blend, loop) and FX_DIR/atlas_gates.json.
 # Gates (each says what a player would see if it failed):
 #   edge_leak    the effect touches the cell border -> a hard square edge cuts the flame/smoke in game (sim domain too small)
-#   loop_seam    after the loop crossfade, the jump from last to first frame is bigger than a normal frame step -> a pop every loop
+#   loop_seam    after the loop crossfade, the jump from last to first frame is bigger than a normal frame step -> a pop every loop.
+#                For frames that loop as made (fx_meta loop_exact / loop_check, e.g. folded particles, rain ripples) the maker's
+#                own measurement (pops, count, light, world) must pass too: an image seam alone can't see a mid-loop pop
 #   fill         the effect fills too little of its cell -> wasted texture memory and blurry fire
 #   budget       atlas larger than 4096 px or file larger than the limit -> too heavy for phones
 #   alive        frames barely change -> a frozen-looking effect
@@ -26,6 +28,9 @@ if loop:
   for i in range(LOOP):
     w = (i + 1) / (LOOP + 1); body[len(body) - LOOP + i] = tail[i] * (1 - w) + F[i] * w
   F = body; n = len(F)
+LC = meta.get('loop_check') or {}
+claim = bool(meta.get('loop_exact') or meta.get('loop_check'))   # the maker says its frames already loop: the engine must cycle them
+cyc = bool(loop or claim)
 # auto-crop every frame to the union of where the effect ever shows (+4% margin): a small flame in a tall sim domain
 # wasted 95% of the texture (fill gate). The bottom stays put for ground-rooted effects so the pivot is still the ground.
 U = np.max([f[..., 3] for f in F], 0) > 0.02
@@ -61,11 +66,12 @@ b = io.BytesIO(); im.save(b, 'WEBP', quality=90, method=6); open(os.path.join(D,
 mb = len(b.getvalue()) / 1e6
 fx = {'id': ID, 'kind': meta['kind'], 'atlas': ID + '_atlas.webp', 'cols': COLS, 'rows': rows, 'frames': n, 'fps': meta['fps'],
       'cell_px': [W, H], 'size_m': [round(v, 3) for v in meta.get('size_m') or []], 'pivot': meta.get('pivot', 'bottom_centre'), 'blend': meta.get('blend'),
-      'loop': bool(loop), 'tile_x': bool(meta.get('tile_x')), 'premultiplied': True, 'light': meta.get('light'), 'smoke_albedo': meta.get('smoke_albedo'), 'source': 'tools/pipes/effects (own solver, real-light render)'}
+      'loop': cyc, 'loop_how': 'crossfade' if loop else ('exact' if claim else None), 'tile_x': bool(meta.get('tile_x')), 'premultiplied': True, 'light': meta.get('light'), 'smoke_albedo': meta.get('smoke_albedo'), 'source': 'tools/pipes/effects (own solver, real-light render)'}
 json.dump(fx, open(os.path.join(D, 'game', ID + '.fx.json'), 'w'), indent=1)
 G = {'edge_leak': {'value': round(edge, 4), 'max': 0.03, 'pass': bool(edge <= 0.03)},
      # the jump back to frame 0 must look like an ordinary frame step: no bigger than the 95th-percentile step x 1.2
-     'loop_seam': {'value': round(seam / max(float(np.percentile(steps, 95)), 1e-6), 2), 'max': 1.2, 'pass': not (loop or meta.get('loop_exact')) or seam <= 1.2 * float(np.percentile(steps, 95))},
+     'loop_seam': {'value': round(seam / max(float(np.percentile(steps, 95)), 1e-6), 2), 'max': 1.2, 'judged': cyc, 'maker_check': LC.get('pass'),
+                   'pass': bool(not cyc or (seam <= 1.2 * float(np.percentile(steps, 95)) and LC.get('pass', True)))},
      'fill': {'value': round(fill, 3), 'min': meta.get('fill_min', 0.12), 'sparse_kind': meta['kind'] in SPARSE, 'pass': fill >= meta.get('fill_min', 0.12) or meta['kind'] in SPARSE},
      'budget': {'px': list(im.size), 'mb': round(mb, 2), 'pass': max(im.size) <= MAXPX and mb <= MAXMB},
      'alive': {'value': round(med / max(float(np.mean([REF(f) for f in F])), 1e-6), 3), 'min': ALIVE, 'pass': med / max(float(np.mean([REF(f) for f in F])), 1e-6) >= ALIVE}}
