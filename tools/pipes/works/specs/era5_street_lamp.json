@@ -12,7 +12,7 @@
   "plastic"
  ],
  "photo": {
-  "query": "gas street lamp cast iron | victorian gas lamp post",
+  "query": "gas street lamp cast iron | victorian gas lamp post | oi:Street light",
   "control_query": "cast iron lamp post",
   "control_scan": "modular_electricity_poles",
   "cam_elev": 8

@@ -30,3 +30,4 @@ works4z: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4z 
 works5a: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5a era6_motorway
 works5b: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5b era6_sts_crane
 works5c: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5c era5_station_platform
+works5d: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works5d era5_street_lamp
