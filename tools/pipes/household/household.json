@@ -1902,6 +1902,68 @@
    "use": [
     "wash"
    ]
+  },
+  {
+   "id": "cauldron_tripod",
+   "recipe": "cauldron_tripod",
+   "name": "iron cauldron on a tripod over a fire",
+   "era": "III",
+   "photo_query": "cauldron tripod fire cooking | iron cauldron chain",
+   "not": [
+    "a cartoon",
+    "a drawing"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 900,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "cook",
+    "stir",
+    "eat"
+   ]
+  },
+  {
+   "id": "cheese_press",
+   "recipe": "cheese_press",
+   "name": "wooden cheese press",
+   "era": "IV",
+   "photo_query": "antique wooden cheese press | farmhouse cheese press screw",
+   "not": [
+    "a cartoon",
+    "a drawing"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 600,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "press"
+   ]
+  },
+  {
+   "id": "bronze_mirror",
+   "recipe": "bronze_mirror",
+   "name": "bronze mirror on a stand",
+   "era": "III",
+   "photo_query": "ancient bronze mirror stand | polished bronze mirror museum",
+   "not": [
+    "a cartoon",
+    "a drawing"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 900,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "look"
+   ]
   }
  ]
 }

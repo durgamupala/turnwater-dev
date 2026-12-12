@@ -727,3 +727,123 @@ def r_wash_tub():
   use_point('wash', (0, -0.65, 0), 'wash', facing=[0, 1], stand=True)
   use_point('empty', (R + 0.2, 0, Hs + Ht), 'pour', note='tip the tub over the drain/yard')
   META.update(era='IV', type='wash_tub', mass_kg=30, front=[0, -1])
+
+# ---- round 4 (12 Dec 19:30): cauldron_tripod (III), cheese_press (IV), bronze_mirror (III)
+@room_recipe
+def r_cauldron_tripod():
+  # Era III hearth cooking: three iron legs lashed at the top (1.05 m), a chain with a pot hook, a riveted iron
+  # cauldron 0.40 m across over a small wood fire; mutton and barley stew inside, an iron ladle hooked on the rim.
+  parts = []
+  iron = mat_once('cauldroniron', lambda: flat_mat('hammered wrought iron metal', (0.09, 0.085, 0.08), rough=0.6, metal=1.0, bump=0.6))
+  apex = Vector((0, 0, 1.05))
+  for k in range(3):
+    a = 2 * math.pi * k / 3 + 0.4; ft = Vector((math.cos(a) * 0.55, math.sin(a) * 0.55, 0.012))
+    parts.append(mesh_obj(ID + '_leg%d' % k, bm_tube([ft, apex + (ft - apex).normalized() * 0.02], 0.014, 10), iron))
+    parts.append(mesh_obj(ID + '_foot%d' % k, bm_box(0.05, 0.05, 0.012, (ft.x, ft.y, 0.006), bevel=0.004), iron))
+  parts.append(mesh_obj(ID + '_collar', bm_lathe([(0.0, 1.02), (0.03, 1.02), (0.03, 1.07), (0.0, 1.07)], 16), iron))
+  Rc, zc = 0.2, 0.34   # cauldron radius, rim height
+  for k in range(9):   # chain links
+    z = 1.0 - k * 0.045; ln = bm_box(0.022, 0.006, 0.042, (0, 0, z), bevel=0.003)
+    if k % 2: bmesh.ops.rotate(ln, verts=ln.verts, cent=(0, 0, z), matrix=Matrix.Rotation(math.radians(90), 3, 'Z'))
+    parts.append(mesh_obj(ID + '_link%d' % k, ln, iron))
+  zb = 1.0 - 8 * 0.045 - 0.021   # chain end
+  parts.append(mesh_obj(ID + '_bail', bm_tube([Vector((-Rc - 0.012, 0, zc - 0.02)), Vector((-Rc * 0.7, 0, zb - 0.05)), Vector((0, 0, zb)), Vector((Rc * 0.7, 0, zb - 0.05)), Vector((Rc + 0.012, 0, zc - 0.02))], 0.006, 8), iron))
+  prof = [(0, zc - Rc * 0.95), (Rc * 0.55, zc - Rc * 0.82), (Rc * 0.9, zc - Rc * 0.45), (Rc, zc - 0.04), (Rc * 0.96, zc), (Rc * 1.02, zc + 0.012), (Rc * 0.98, zc + 0.014), (Rc * 0.92, zc - 0.002), (Rc * 0.95, zc - 0.04), (Rc * 0.86, zc - Rc * 0.45), (Rc * 0.52, zc - Rc * 0.8), (0, zc - Rc * 0.93)]
+  parts.append(mesh_obj(ID + '_cauldron', bm_lathe(prof, 48, lambda t, z, r: r * (1 + 0.006 * math.sin(5 * t + 20 * z))), iron))
+  for s in (-1, 1): parts.append(mesh_obj(ID + '_lug%d' % s, bm_box(0.03, 0.03, 0.03, (s * (Rc + 0.005), 0, zc - 0.02), bevel=0.006), iron))
+  # small wood fire under it: three split sticks in a heap of embers
+  wd = m_wood('rough_wood', 'split firewood wood', target=(0.30, 0.22, 0.14))
+  for k in range(3):
+    a = 2 * math.pi * k / 3 + 1.0
+    parts.append(mesh_obj(ID + '_stick%d' % k, bm_tube([Vector((math.cos(a) * 0.24, math.sin(a) * 0.24, 0.025)), Vector((math.cos(a) * 0.03, math.sin(a) * 0.03, 0.07))], 0.025, 8), wd))
+  eb = bm_lathe([(0, 0.0), (0.16, 0.0), (0.1, 0.03), (0, 0.04)], 24, lambda t, z, r: r * (1 + 0.1 * math.sin(7 * t)))
+  parts.append(mesh_obj(ID + '_embers', eb, m_ash()))   # cold ash bed until lit (glowing coals read white in an unlit room)
+  finish_static(parts)
+  mesh_obj(ID + '_fire_stream', cp_flames(0, 0, 0.04, 0.06, n=6, h=(0.06, 0.12)), m_flame(), parent=ROOT)
+  zi = zc - Rc * 0.93; zl = zc - 0.09
+  st = content('stew', 'mutton and barley stew', 'food', ['stir', 'ladle', 'eat', 'cook'], ROOT, (0, 0, zi + 0.0005), hot=True, servings=8)
+  def rin(z):   # inner radius of the cauldron at height z (along the inner profile)
+    pts = [(zc - Rc * 0.93, 0), (zc - Rc * 0.8, Rc * 0.52), (zc - Rc * 0.45, Rc * 0.86), (zc - 0.04, Rc * 0.95)]
+    for (z0_, r0_), (z1_, r1_) in zip(pts, pts[1:]):
+      if z0_ <= z <= z1_: return r0_ + (r1_ - r0_) * (z - z0_) / (z1_ - z0_)
+    return pts[-1][1]
+  sp = [(0, 0)] + [(rin(z) * 0.985 - 0.001, z - zi) for z in np.linspace(zi + 0.01, zl, 6)] + [(rin(zl) * 0.5, zl - zi + 0.006), (0, zl - zi + 0.008)]
+  mesh_obj(st.name + '_stew', bm_lathe(sp, 48), mat_once('stew', lambda: flat_mat('mutton barley stew food', (0.22, 0.13, 0.06), rough=0.4, spec=0.45, bump=0.6)), parent=st)
+  ld = content('ladle', 'iron ladle', 'tool', ['hold', 'stir', 'ladle'], ROOT, (Rc * 0.98, 0.0, zc + 0.016), hangs=True)
+  mesh_obj(ld.name + '_hook', bm_tube([Vector((-0.01, 0, -0.004)), Vector((0.0, 0, 0.004)), Vector((0.02, 0, 0.0)), Vector((0.03, 0, -0.03)), Vector((0.035, 0, -0.18))], 0.005, 8), iron, parent=ld)
+  mesh_obj(ld.name + '_bowl', bm_lathe([(0, -0.03), (0.035, -0.02), (0.04, 0.0), (0.036, 0.0), (0.031, -0.016), (0, -0.026)], 20), iron, parent=ld).location = (0.035, 0, -0.18)
+  empty(ID + '_light_fire', (0, 0, 0.12), ROOT, {'use': 'light', 'on_by': 'use_light', 'lumen': 1500, 'kelvin': 1850, 'emitter': ID + '_fire_stream', 'fire': True, 'fuel_kg_h': 1.5, 'heat_w': 6000, 'smoke': True})
+  use_point('light', (0.0, 0.0, 0.045), 'switch', target=ID + '_light_fire', press='strike', how=['ember carried from the hearth'])
+  use_point('stir', (0, 0, zl), 'stir', target=st.name, tool=ld.name); use_point('eat', (0, 0, zl), 'eat', target=st.name, serve='bowl')
+  use_point('cook', (0, 0, zi), 'cook', heat='hot', over='wood fire')
+  use_point('warm', (0, -0.9, 0), 'warm', radius_m=1.5, heat_w=6000, facing=[0, 1])
+  META.update(cue='amb_campfire', era='III', type='cook_pot', mass_kg=28, front=[0, -1])
+
+@room_recipe
+def r_cheese_press():
+  # Era IV single-screw cheese press: oak bed with a drain lip and spout on two trestle legs, two posts and a beam
+  # carrying a turned wooden screw; the follower board rides on the screw into a coopered mould holding a cheese.
+  # Raise the screw to take the cheese out; turn it down to press. A bucket catches the whey.
+  parts = []
+  oak = scan_mat('press oak', 'rough_wood', '2k', rough_min=0.55, sat=0.75, target=(0.40, 0.30, 0.19))
+  sw = mat_once('screwwood', lambda: flat_mat('turned screw hornbeam wood', (0.22, 0.15, 0.08), rough=0.5, bump=0.3))
+  iron = mat_once('pressiron', lambda: flat_mat('hoop iron metal', (0.10, 0.09, 0.085), rough=0.6, metal=1.0, bump=0.5))
+  Hb = 0.55; L, W = 0.7, 0.45
+  for sx in (-1, 1):
+    parts.append(mesh_obj(ID + '_trestle%d' % sx, bm_box(0.06, W, 0.06, (sx * 0.25, 0, 0.03), bevel=0.004), oak, grain=1))
+    parts.append(mesh_obj(ID + '_leg%d' % sx, bm_box(0.08, 0.08, Hb - 0.11, (sx * 0.25, 0, 0.06 + (Hb - 0.11) / 2), bevel=0.004), oak, grain=2))
+    parts.append(mesh_obj(ID + '_post%d' % sx, bm_box(0.08, 0.08, 0.6, (sx * 0.25, 0, Hb + 0.3), bevel=0.004), oak, grain=2))
+  parts.append(mesh_obj(ID + '_bed', bm_box(L, W, 0.06, (0, 0, Hb - 0.02), bevel=0.004), oak, grain=0))   # top at Hb + 0.01
+  parts.append(mesh_obj(ID + '_spout', bm_box(0.05, 0.1, 0.02, (0, -W / 2 - 0.05, Hb), bevel=0.003), oak, grain=1))
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_beam%d' % sx, bm_box(0.29, 0.1, 0.1, (sx * 0.185, 0, Hb + 0.65), bevel=0.004), oak, grain=0))   # the screw runs through a hole in the beam
+  for sy in (-1, 1): parts.append(mesh_obj(ID + '_beamcheek%d' % sy, bm_box(0.08, 0.008, 0.1, (0, sy * 0.046, Hb + 0.65), bevel=0.001), oak, grain=0))
+  zb = Hb + 0.01; Rm, Hm = 0.13, 0.16
+  parts.append(mesh_obj(ID + '_mould', bm_lathe([(Rm, zb), (Rm + 0.015, zb), (Rm + 0.015, zb + Hm), (Rm, zb + Hm)], 40), oak, grain=None))
+  for z in (zb + 0.03, zb + Hm - 0.03): parts.append(mesh_obj(ID + '_mhoop%d' % int(z * 1000), bm_lathe([(Rm + 0.015, z - 0.01), (Rm + 0.019, z - 0.01), (Rm + 0.019, z + 0.01), (Rm + 0.015, z + 0.01)], 40), iron))
+  finish_static(parts)
+  ch = content('cheese', 'fresh pressed cheese', 'food', ['hold', 'cut', 'eat'], ROOT, (0, 0, zb))
+  cb = bm_lathe([(0, 0), (Rm - 0.004, 0), (Rm - 0.002, 0.004), (Rm - 0.002, 0.07), (Rm - 0.006, 0.075), (0, 0.075)], 40)
+  mesh_obj(ch.name + '_wheel', cb, mat_once('freshcheese', lambda: flat_mat('fresh cheese curd food', (0.62, 0.55, 0.36), rough=0.55, spec=0.45, bump=0.4)), parent=ch)
+  zt = zb + 0.075   # cheese top: the follower rests on it
+  fo = empty(ID + '_screw', (0, 0, zt), ROOT, {'use': 'open', 'joint': 'lift', 'axis': [0, 0, 1], 'travel_m': 0.12, 'verb': 'wind the screw up', 'press': 'wind it down onto the cheese', 'mass_kg': 4, 'no_inside': True})
+  mesh_obj(fo.name + '_follower', bm_lathe([(0, 0.0005), (Rm - 0.006, 0.0005), (Rm - 0.006, 0.03), (0, 0.03)], 40), oak, parent=fo, grain=None)
+  scr = bm_lathe([(0, 0.03), (0.03, 0.03), (0.03, 0.74 - (zt - Hb)), (0, 0.74 - (zt - Hb))], 20, lambda t, z, r: r * (1 + 0.08 * math.sin(t + z * 120)) if r > 0.01 else r)
+  mesh_obj(fo.name + '_thread', scr, sw, parent=fo)
+  mesh_obj(fo.name + '_bar', bm_tube([Vector((-0.2, 0, 0.78 - (zt - Hb))), Vector((0.2, 0, 0.78 - (zt - Hb)))], 0.014, 10), sw, parent=fo)
+  mesh_obj(fo.name + '_boss', bm_lathe([(0, 0.76 - (zt - Hb)), (0.045, 0.76 - (zt - Hb)), (0.045, 0.80 - (zt - Hb)), (0, 0.80 - (zt - Hb))], 20), sw, parent=fo)
+  bk = content('bucket', 'bucket of whey', 'drink', ['open', 'hold', 'pour', 'drink'], ROOT, (0, -W / 2 - 0.08, 0), liquid='whey', volume_l=6, close='none (open bucket)')
+  mesh_obj(bk.name + '_staves', bm_lathe([(0, 0), (0.12, 0), (0.14, 0.24), (0.128, 0.24), (0.11, 0.012), (0, 0.012)], 32, lambda t, z, r: r * (1 + 0.004 * math.cos(20 * t))), oak, parent=bk, grain=None)
+  mesh_obj(bk.name + '_whey', bm_lathe([(0, 0.0125), (0.1095, 0.0125), (0.123, 0.15), (0, 0.15)], 32), mat_once('whey', lambda: flat_mat('whey drink liquid', (0.62, 0.62, 0.45), rough=0.1, spec=0.5, transmission=0.3, micro=False)), parent=bk)
+  use_point('press', (0, -W / 2 - 0.5, 0), 'open', target='screw', reach=0.7, facing=[0, 1])
+  use_point('take', (0, -W / 2 - 0.45, zb + 0.1), 'take', target=ch.name, needs='screw raised')
+  META.update(era='IV', type='cheese_press', mass_kg=45, front=[0, -1])
+
+@room_recipe
+def r_bronze_mirror():
+  # Era III polished bronze mirror 0.20 m on a cast stand (tripod foot, fluted stem) 0.42 m tall, set on a small
+  # dressing stool-table; a bone comb and a stone kohl pot with its stick beside it. Look into it to see yourself.
+  parts = []
+  bronze = mat_once('mirrorbronze', lambda: flat_mat('polished bronze mirror metal', (0.80, 0.60, 0.38), rough=0.12, metal=1.0, bump=0.1))
+  cast = mat_once('castbronze', lambda: flat_mat('cast bronze metal patina', (0.42, 0.30, 0.17), rough=0.45, metal=1.0))
+  wood = scan_mat('mirror table olive wood', 'fine_grained_wood', '1k', rough_min=0.5, sat=0.8, target=(0.45, 0.34, 0.22))
+  Ht = 0.5; tw_, td_ = 0.5, 0.36
+  parts.append(mesh_obj(ID + '_top', bm_box(tw_, td_, 0.03, (0, 0, Ht - 0.015), bevel=0.004), wood, grain=0))
+  for sx in (-1, 1):
+    for sy in (-1, 1): parts.append(mesh_obj(ID + '_tleg%d%d' % (sx, sy), bm_taper_leg((sx * 0.2, sy * 0.13, Ht - 0.03), (sx * 0.21, sy * 0.14, 0), 0.035, 0.03, round_=True), wood, grain=2))
+  z0 = Ht
+  for k in range(3):
+    a = 2 * math.pi * k / 3 + 1.5708
+    parts.append(mesh_obj(ID + '_foot%d' % k, bm_tube([Vector((0, 0.04, z0 + 0.03)), Vector((math.cos(a) * 0.07, 0.04 + math.sin(a) * 0.07, z0 + 0.006))], 0.006, 8), cast))
+  parts.append(mesh_obj(ID + '_stem', bm_lathe([(0, z0 + 0.02), (0.012, z0 + 0.02), (0.009, z0 + 0.1), (0.014, z0 + 0.12), (0.008, z0 + 0.2), (0.012, z0 + 0.22), (0, z0 + 0.22)], 16), cast)); parts[-1].location = (0, 0.04, 0)
+  disc = bm_lathe([(0, -0.004), (0.1, -0.004), (0.104, -0.002), (0.104, 0.002), (0.1, 0.004), (0, 0.004)], 64)
+  bmesh.ops.rotate(disc, verts=disc.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(80), 3, 'X')); bmesh.ops.translate(disc, verts=disc.verts, vec=(0, 0.04, z0 + 0.22 + 0.105))
+  parts.append(mesh_obj(ID + '_disc', disc, bronze))
+  finish_static(parts)
+  n = content('comb', 'bone comb', 'tool', ['hold', 'comb'], ROOT, (-0.16, -0.08, Ht), (0, 0, 0.3))
+  mesh_obj(n.name + '_c', bm_box(0.09, 0.05, 0.005, (0, 0, 0.0025), bevel=0.0015), mat_once('bonecomb', lambda: flat_mat('carved bone comb', (0.58, 0.52, 0.40), rough=0.45, spec=0.4)), parent=n)
+  n = content('kohl', 'stone kohl pot with stick', 'tool', ['open', 'apply'], ROOT, (0.16, -0.06, Ht))
+  mesh_obj(n.name + '_pot', bm_lathe([(0, 0), (0.022, 0), (0.026, 0.03), (0.016, 0.045), (0.012, 0.045), (0.009, 0.035), (0, 0.035)], 24), mat_once('kohlstone', lambda: flat_mat('carved alabaster stone', (0.55, 0.50, 0.42), rough=0.4, spec=0.45)), parent=n)
+  mesh_obj(n.name + '_stick', bm_tube([Vector((0, 0, 0.03)), Vector((0.004, 0, 0.1))], 0.0025, 6), cast, parent=n)
+  use_point('look', (0, -0.6, 1.05), 'look', look_at=[0, 0.04, z0 + 0.325], seated=True)
+  use_point('place', (0.15, -0.08, Ht), 'place', surface=[0.15, 0.15], height=Ht)
+  META.update(era='III', type='mirror', mass_kg=9, front=[0, -1])
