@@ -1099,7 +1099,7 @@ def hatchback():
     for xh_, fr_ in ((0.25, True), (-0.85, False)):
       zh_ = zb_(xh_) - 0.1; door_parts[(sgn, fr_)] = [side_gl[(sgn, fr_)], panel(V3((xh_, sgn * side_y(xh_, zh_, 0.012), zh_)), (0.16, 0.02, 0.035), trim, bevel=0.4)]
   # floor, seats, dash, console
-  zfl = zs + 0.12; panel(V3((-0.125, 0, zfl)), (1.65, W_ - 0.32, 0.03), trim, bevel=0.2)   # floor stops short of the door skins
+  zfl = zs + 0.07; panel(V3((-0.125, 0, zfl)), (1.65, W_ - 0.38, 0.03), trim, bevel=0.2)   # floor stops short of the door skins; 5 cm lower than first built (headroom 0.9 m, 12 Dec)
   # rear floor between the wheel tubs (wheel fit tests 12 Dec: one full-width floor ran 6 cm into both rear tyres at the axle)
   panel(V3((-1.175, 0, zfl)), (0.45, min(W_ - 0.32, tr - 0.32), 0.03), trim, bevel=0.2)
   xd = 0.72; panel(V3((xd, 0, zbelt - 0.05)), (0.35, 2 * (yf_in - 0.012), 0.3), plastic, bevel=0.3)       # dash, its top inboard of the front door frames
@@ -1108,11 +1108,11 @@ def hatchback():
   panel(V3((xd, 0, (zl_ + zh_) / 2)), (0.35, 2 * ydl_, zh_ - zl_), plastic, bevel=0.3)                   # dash ends under the beltline, out to the door cards
   seats = {}
   for nm_, y_ in (('drive', -0.38), ('sit_front', 0.38)):
-    # cushion top 28 cm over the floor, as in a real compact (seat fit tests 12 Dec: at 36 cm a seated adult had 0.74 m to the roof lining, not the 0.78 a small adult needs)
-    sx = xd - 0.95; panel(V3((sx, y_, zfl + 0.22)), (0.5, 0.5, 0.12), cloth, bevel=0.4); panel(V3((sx - 0.28, y_, zfl + 0.57)), (0.12, 0.48, 0.62), cloth, pitch=-0.2, bevel=0.4)
+    # cushion top 25 cm over a floor 5 cm lower (headroom 0.9 m like real compacts, 12 Dec); was 28 cm (seat fit tests 12 Dec: at 36 cm a seated adult had 0.74 m to the roof lining, not the 0.78 a small adult needs)
+    sx = xd - 0.95; panel(V3((sx, y_, zfl + 0.19)), (0.5, 0.5, 0.12), cloth, bevel=0.4); panel(V3((sx - 0.28, y_, zfl + 0.57)), (0.12, 0.48, 0.62), cloth, pitch=-0.2, bevel=0.4)
     panel(V3((sx - 0.32, y_, zfl + 0.94)), (0.1, 0.25, 0.18), cloth, bevel=0.45)                          # head rest
-    seats[nm_] = V3((sx, y_, zfl + 0.34))
-  bw_ = min(W_ - 0.3, tr - 0.46); panel(V3((-1.15, 0, zfl + 0.22)), (0.5, bw_, 0.12), cloth, bevel=0.4); panel(V3((-1.42, 0, zfl + 0.54)), (0.12, bw_, 0.55), cloth, pitch=-0.15, bevel=0.4)   # rear bench, between the wheel tubs (motion check: the rear tyres rose into it on bump)
+    seats[nm_] = V3((sx, y_, zfl + 0.31))
+  bw_ = min(W_ - 0.3, tr - 0.46); panel(V3((-1.15, 0, zfl + 0.16)), (0.5, bw_, 0.12), cloth, bevel=0.4); panel(V3((-1.42, 0, zfl + 0.54)), (0.12, bw_, 0.55), cloth, pitch=-0.15, bevel=0.4)   # rear bench, between the wheel tubs (motion check: the rear tyres rose into it on bump)
   con = panel(V3((xd - 0.75, 0, zfl + 0.2)), (0.7, 0.2, 0.22), plastic, bevel=0.3)                           # centre console
   for k_, dx in enumerate((-0.12, 0.08)):   # cup holders recessed into the console top (a holder sitting inside solid plastic holds nothing)
     cp = V3((xd - 0.6 + dx, 0, zfl + 0.31))
@@ -1264,7 +1264,7 @@ def hatchback():
   feat('bonnet', 'openable', V3((xn - 0.5, 0, 0.95)), hinge=[0, 1, 0], node='bonnet', does='opens 60 deg to the engine bay')
   feat('fuel_flap', 'openable', V3((xr - 0.1, -(W2 - 0.02), 0.85)), hinge=[0, 0, 1])
   USE.append(('drive', seats['drive'].x, seats['drive'].y, seats['drive'].z)); USE.append(('sit_front', seats['sit_front'].x, seats['sit_front'].y, seats['sit_front'].z))
-  USE.append(('sit', -1.15, 0.0, zfl + 0.34)); USE.append(('door', xa_ - 0.4, -W2, zbelt - 0.3)); USE.append(('load', xb + 0.4, 0, zfl + 0.3))
+  USE.append(('sit', -1.15, 0.0, zfl + 0.28))   # rear bench 3 cm lower than the fronts: the roof falls toward the tailgate; USE.append(('door', xa_ - 0.4, -W2, zbelt - 0.3)); USE.append(('load', xb + 0.4, 0, zfl + 0.3))
 
 
 def swept_wing(y0, y1, c0, c1, t, x_le0, sweep, z, mat, dihedral=0.0, st=12, name='wing'):
@@ -1316,7 +1316,7 @@ def lightjet():
   dskin = fus.copy(); dskin.data = fus.data.copy(); dskin.name = 'cabin_door'; bpy.context.collection.objects.link(dskin); parts.append(dskin)
   _cut(dskin, _box(xd0 + GJ, xd1 - GJ, yb0 + GJ, Rf + 0.2, zds + GJ, zds + 1.2 - GJ), 'INTERSECT')
   _cut(fus, _box(xd0 - GJ, xd1 + GJ, yb0 - GJ, Rf + 0.2, zds - GJ, zds + 1.2 + GJ))
-  zfl = zc - 0.5; panel(V3((0.9, 0, zfl)), (7.4, 1.2, 0.03), trim, bevel=0.2)       # cabin floor
+  zfl = zc - 0.56; panel(V3((0.9, 0, zfl)), (7.4, 1.0, 0.03), trim, bevel=0.2)       # cabin floor (6 cm lower, narrower: 0.9 m headroom over the seats, 12 Dec)
   door_shut = []   # parts riding on the cabin door, made shut and deployed with it
   for sgn in (-1, 1):   # cheatline stripe along the cabin; on the door side it is cut at the shut lines and the door carries its own piece
     ys_ = sgn * (Rf * 0.97 * math.cos(math.asin(0.3 / Rf)) + 0.004); xa0, xa1 = x_tb + 0.3, x_nb - 0.3
@@ -1400,13 +1400,13 @@ def lightjet():
   xps = x_nb - 0.35; panel(V3((x_nb + 0.25, 0, zc + 0.05)), (0.25, 1.1, 0.4), dark, bevel=0.3)   # instrument panel
   seats = {}
   for nm_, y_ in (('pilot', -0.3), ('copilot', 0.3)):
-    # cushions 36 cm over the floor (seat fit tests 12 Dec: at 43 cm the round cabin left 0.72-0.76 m over a seated adult)
-    panel(V3((xps, y_, zfl + 0.31)), (0.45, 0.45, 0.1), leather, bevel=0.4); panel(V3((xps - 0.25, y_, zfl + 0.68)), (0.1, 0.45, 0.65), leather, pitch=-0.2, bevel=0.4)
+    # cushions 32 cm over a floor dropped 6 cm (0.9 m headroom, 12 Dec); first 36 cm (seat fit tests 12 Dec: at 43 cm the round cabin left 0.72-0.76 m over a seated adult)
+    panel(V3((xps, y_, zfl + 0.27)), (0.45, 0.45, 0.1), leather, bevel=0.4); panel(V3((xps - 0.25, y_, zfl + 0.68)), (0.1, 0.45, 0.65), leather, pitch=-0.2, bevel=0.4)
     yk = V3((xps + 0.45, y_, zfl + 0.85)); bar(yk + V3((0.25, 0, -0.05)), yk, 0.02, dark, sides=8); panel(yk, (0.03, 0.28, 0.08), dark, bevel=0.4)
     feat('yoke_%s' % nm_, 'control', yk, reach_from=nm_, tags=['yoke'], does='pitch and roll; trim and radio buttons on the horns')
     a_ = V3((xps - 0.28, y_ + 0.2, zfl + 0.98)); b_ = V3((xps + 0.05, y_ - 0.15, zfl + 0.38)); bar(a_, b_, 0.012, dark, sides=4)
     feat('seat_belt_%s' % nm_, 'control', (a_ + b_) / 2, reach_from=nm_, tags=['seat_belt'], does='four-point harness')
-    seats[nm_] = V3((xps, y_, zfl + 0.41))
+    seats[nm_] = V3((xps, y_, zfl + 0.37))
   pd = V3((xps + 0.25, 0, zfl + 0.55)); panel(pd, (0.35, 0.16, 0.25), dark, bevel=0.3)
   for k in range(2): bar(pd + V3((0, -0.03 + 0.06 * k, 0.12)), pd + V3((0.05, -0.03 + 0.06 * k, 0.24)), 0.012, alloy, sides=6)
   feat('throttle_quadrant', 'control', pd + V3((0.03, 0, 0.2)), reach_from='pilot', tags=['throttle'], does='two engine thrust levers, start and cut-off')
@@ -1414,10 +1414,10 @@ def lightjet():
   # cabin: four club seats facing in pairs, side ledges with cup holders, a fold-out table, reading lights, cabin audio
   for x_, face, nm_ in ((2.05, -1, 'sit'), (0.75, 1, 'sit_aft')):
     for y_ in (-0.36, 0.36):
-      panel(V3((x_, y_, zfl + 0.31)), (0.5, 0.5, 0.12), leather, bevel=0.4); panel(V3((x_ - face * 0.27, y_, zfl + 0.68)), (0.12, 0.5, 0.65), leather, pitch=face * 0.15, bevel=0.4)
+      panel(V3((x_, y_, zfl + 0.255)), (0.5, 0.5, 0.12), leather, bevel=0.4); panel(V3((x_ - face * 0.27, y_, zfl + 0.68)), (0.12, 0.5, 0.65), leather, pitch=face * 0.15, bevel=0.4)
       a_ = V3((x_ - face * 0.2, y_ + 0.22, zfl + 0.39)); b_ = V3((x_ - face * 0.2, y_ - 0.22, zfl + 0.39)); bar(a_, b_, 0.01, dark, sides=4)
       feat('seat_belt_%s_%s' % (nm_, 'port' if y_ > 0 else 'starboard'), 'control', (a_ + b_) / 2, reach_from=nm_, tags=['seat_belt'], does='lap belt')
-    USE.append((nm_, x_, -0.36 if face < 0 else 0.36, zfl + 0.43))   # forward seat starboard, aft seat port: each ledge holder within reach of one
+    USE.append((nm_, x_, -0.36 if face < 0 else 0.36, zfl + 0.375))   # club seats sit lower than the pilots': the cabin wall curves in over them   # forward seat starboard, aft seat port: each ledge holder within reach of one
   for sgn in (-1, 1):   # ledges under the windows, each with a recessed cup holder
     led = panel(V3((1.4, sgn * 0.66, zfl + 0.6)), (2.0, 0.16, 0.1), trim, bevel=0.3)
     cp = V3((1.4 + 0.35 * (-sgn), sgn * 0.66, zfl + 0.65))

@@ -537,3 +537,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: `build_pose` `Idle_Loop@0.5*0.8` for the sweatshirt, tunic and hide coat (tee 0.6), and `pit_gap_ease` caps underarm ease at half the free gap less thickness over the arms-down poses.
 - Gate: qa/sleeve_pit.py (excuses only what no camera sees, the body's own fold, and cloth between touching skins, whose depth is still held to 10 mm). Walker sweatshirt FAIL (2.6% of underarm cloth visibly in, 22 mm; 32 mm between touching skins) -> PASS (0.1%, 4 mm; 6 mm); tunic FAIL (2.6%, 18 mm; 31 mm) -> PASS (0.2%, 5 mm; 7 mm).
 - Any excuse in a gate should be tested with a fault planted inside it: here both excuses hid the same knot.
+
+## 12 Dec: Duet vehicle checks merged (wheel fit, seats, door stops)
+- Headroom: seats.py SEAT_HEAD is 0.9 m (real compacts); spec fit.seat_head_m overrides. Hatchback and light jet floors/cushions were lowered to pass.
+- A U-shaped bottom n-gon on a cut wheel tub got its winding read sideways and its triangles crossed the tyres: build tubs as an open ring plus a separate wall disc that BUTTS the ring (sharing the ring's end plane made 78 coplanar pairs).
+- Door stop rule (panel pushed past shut meets its frame within 12 mm): place stop lips from the measured panel bbox, not from the form's numbers (a lip at the nominal spot hit the bulging nose). Cranes/ladders that really swing free go in fit.free_swing.
+- Reach for seated uses is measured from the hip or the shoulder (+0.45 m), whichever is nearer: from the hip alone an overhead mirror failed a real cabin.

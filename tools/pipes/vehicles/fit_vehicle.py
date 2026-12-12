@@ -293,6 +293,7 @@ if F.get('forms') == 'highward':   # Highward: mass by material (glass, skins, s
   exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'physics.py')).read())
 UJ_ = os.environ.get('USE_JSON'); FJ = UJ_[:-len('.use.json')] + '.features.json' if UJ_ and UJ_.endswith('.use.json') else None
 feats = json.load(open(FJ)) if FJ and os.path.exists(FJ) else []
+SEAT_KINDS_ = set(F.get('seat_kinds', ['drive', 'sit', 'sit_front', 'sit_aft', 'pilot', 'copilot', 'passenger', 'ride']))
 uses_ = json.load(open(UJ_)) if UJ_ and os.path.exists(UJ_) else []
 from mathutils.bvhtree import BVHTree
 bvh = BVHTree.FromPolygons([v.co for v in L0.data.vertices], [p_.vertices[:] for p_ in L0.data.polygons]) if feats else None
@@ -323,7 +324,11 @@ for f in feats:
     u = next((u for u in uses_ if u['kind'] == f['reach_from']), None)
     if u is None: bad.append('no %s point to reach from' % f['reach_from'])
     else:
-      dd = (P_(u['frac']) - p).length; lim = 0.85 if f['kind'] in ('control', 'sound', 'holder') else 1.2
+      # a seated person reaches with hands from the shoulder (~0.45 m over the seat point) and with feet from the hip:
+      # judging an overhead mirror from the hip failed a real 0.9 m-headroom cabin (12 Dec)
+      o_ = P_(u['frac']); dd = (o_ - p).length
+      if u['kind'] in SEAT_KINDS_: dd = min(dd, (o_ + mathutils.Vector((0, 0, 0.45)) - p).length)
+      lim = 0.85 if f['kind'] in ('control', 'sound', 'holder') else 1.2
       if dd > lim: bad.append('%.2f m from the %s point (reach %.2f)' % (dd, f['reach_from'], lim))
   feat_rep.append({'name': f['name'], 'kind': f['kind'], 'pos_m': [round(x, 3) for x in p], 'ok': not bad, 'issues': bad,
                    **{k: f[k] for k in ('dir', 'cue', 'colour', 'lumens', 'source', 'does', 'hinge', 'r', 'depth', 'reach_from') if k in f}})

@@ -111,8 +111,12 @@ class Seats(unittest.TestCase):
     rep = c.run('seats.py')['seats']; self.assertIn('head', rules(rep)); self.assertTrue(any('roof' in i for i in rep['issues']))
 
   def test_roof_high_enough(self):
-    c = Car(); c.parts.append(box('roof', (-1.0, -0.6, 1.5), (1.0, 0.6, 1.54)))
+    c = Car(); c.parts.append(box('roof', (-1.0, -0.6, 1.6), (1.0, 0.6, 1.64)))   # 0.95 m over the cushion (limit 0.9 m since 12 Dec)
     self.assertEqual(c.run('seats.py')['seats']['faults'], [])
+
+  def test_cramped_roof(self):   # 0.85 m passed the first 0.78 m limit; real cars give 0.9-1.0
+    c = Car(); c.parts.append(box('roof', (-1.0, -0.6, 1.5), (1.0, 0.6, 1.54)))
+    self.assertIn('head', rules(c.run('seats.py')['seats']))
 
   def test_point_inside_cushion(self):
     c = Car(); c.use[0] = ('drive', 0.0, 0.0, 0.59)   # 6 cm down into the seat

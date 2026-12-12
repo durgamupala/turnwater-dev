@@ -308,9 +308,16 @@ def bus():
     for sgn in (-1, 1):
       r0 = arch + 0.06 if xa == xf else R + 0.14; yo_ = W2 - 0.03; yi_ = 0.52 if xa == xf else 0.55
       bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=r0 + 0.012, depth=yo_ - yi_, location=(xa, sgn * (yi_ + yo_) / 2, R + 0.01), rotation=(math.pi / 2, 0, 0)); tb = bpy.context.object
-      bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=r0, depth=yo_ - yi_, location=(xa, sgn * ((yi_ + yo_) / 2 + 0.012), R + 0.01), rotation=(math.pi / 2, 0, 0)); _cut(tb, bpy.context.object)
-      bpy.ops.mesh.primitive_cube_add(size=1, location=(xa, sgn * (yi_ + yo_) / 2, (zfl + R + 0.01 + r0 + 0.1) / 2)); bx = bpy.context.object
-      bx.scale = (2 * r0 + 0.2, yo_ - yi_ + 0.1, R + 0.01 + r0 + 0.1 - zfl); bpy.ops.object.transform_apply(scale=True); _cut(tb, bx, 'INTERSECT')
+      # an open ring (inner cylinder longer than the shell at both ends) plus a separate inner wall disc, each cut off
+      # under the floor: one shell with its wall made a U-shaped bottom face whose winding Blender read sideways, and its
+      # triangles ran straight through the tyres (wheel_fit rest rule, 12 Dec)
+      bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=r0, depth=yo_ - yi_ + 0.1, location=(xa, sgn * (yi_ + yo_) / 2, R + 0.01), rotation=(math.pi / 2, 0, 0)); _cut(tb, bpy.context.object)
+      # wall disc sits just inboard of the ring (butting, not sharing its end face: coplanar twins, 12 Dec)
+      bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=r0 + 0.012, depth=0.012, location=(xa, sgn * (yi_ - 0.006), R + 0.01), rotation=(math.pi / 2, 0, 0)); tw_ = bpy.context.object
+      for o_ in (tb, tw_):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(xa, sgn * (yi_ + yo_) / 2, zfl - 1.0)); bx = bpy.context.object
+        bx.scale = (2 * r0 + 0.4, yo_ - yi_ + 0.3, 2.0); bpy.ops.object.transform_apply(scale=True); _cut(o_, bx)
+      log_uv(tw_); finish(tw_, liner)
       log_uv(tb); finish(tb, liner)
   tub_f, tub_r = R + 0.01 + arch + 0.072, R + 0.01 + R + 0.152   # tub crowns, front (room for full lock) and rear
   # floor: low floor from the front to the rear axle (only the aisle between the tubs), a raised platform over and
@@ -411,16 +418,21 @@ def bus():
     g_ = 0.004; xm_ = (xa_ + xb_) / 2
     leaf('door_%s_fore' % nm_, xm_ + 0.003, xb_ - g_, xb_ - g_, -92.0); leaf('door_%s_aft' % nm_, xa_ + g_, xm_ - 0.003, xa_ + g_, 92.0)
     panel(V3((xm_, W2 - 0.15, zd1 + 0.04)), (xb_ - xa_ - 0.1, 0.2, 0.05), trim, bevel=0.2)   # door engine housing over the opening, inside
+    for zs_ in (zd0 + 0.025, zd1 - 0.025):   # rubber stop strips at sill and header, 3 mm inside the shut leaves: what a leaf shuts against (door_frames stop rule)
+      panel(V3((xm_, W2 - 0.044 - 0.003 - 0.009, zs_)), (xb_ - xa_ - 0.02, 0.018, 0.05), rubber, bevel=0.2)
     for k, x_ in enumerate((xb_ - 0.3, xa_ + 0.3)):
       feat('door_%s_%s' % (nm_, 'fore' if k == 0 else 'aft'), 'openable', V3((x_, W2 - 0.024, 1.3)), hinge=[0, 0, 1], node='door_%s_%s' % (nm_, 'fore' if k == 0 else 'aft'), does='glazed leaf, swings out on its jamb, 92 deg')
   # cab half door: the aft part of the cab partition, hinged on its aft edge, opening into the entrance
   panel(V3((5.357, -0.325, 0.9)), (0.38, 0.03, 1.04), trim, bevel=0.1); panel(V3((5.357, -0.325, 1.62)), (0.38, 0.012, 0.42), glass, bevel=0.1)
   cd_ = [panel(V3((4.86, -0.325, 0.89)), (0.6, 0.03, 1.02), trim, bevel=0.1), panel(V3((4.86, -0.325, 1.61)), (0.6, 0.012, 0.4), glass, bevel=0.1)]
   cd_.append(sbar(V3((5.1, -0.29, 1.05)), V3((5.1, -0.29, 1.25)), 0.012, alloy, sides=8))
+  panel(V3((5.16, -0.34 - 0.003 - 0.01, 0.9)), (0.06, 0.02, 1.0), trim, bevel=0.1)   # stop post on the partition's edge: the half door shuts against it
   mover('cab_door', 0, kind='door', objs=cd_, pivot=(4.558, -0.308, 0.9), axis=(0, 0, 1), open_deg=100.0)
   feat('cab_door', 'openable', V3((4.86, -0.325, 1.1)), hinge=[0, 0, 1], node='cab_door', reach_from='drive', does="the driver's half door, opens into the entrance")
+  _hx = max((eh.matrix_world @ v.co).x for v in eh.data.vertices); panel(V3((_hx + 0.003 + 0.009, 0, 0.44)), (0.018, 1.7, 0.06), rubber, bevel=0.2)   # stop lip 3 mm inside the hatch's lower edge (measured)
   mover('engine_hatch', 0, kind='door', objs=[eh], pivot=(xb - 0.005, 0, 1.083), axis=(0, 1, 0), open_deg=72.0)
   feat('engine_hatch', 'openable', V3((xb - 0.01, 0.4, 0.8)), hinge=[0, 1, 0], node='engine_hatch', does='lifts on its top hinge to the engine')
+  _fx = min((sf.matrix_world @ v.co).x for v in sf.data.vertices); panel(V3((_fx - 0.003 - 0.009, 0, 0.57)), (0.018, 1.3, 0.05), rubber, bevel=0.2)   # stop lip 3 mm inside the flap's lower edge (measured: the nose bulges)
   mover('service_flap', 0, kind='door', objs=[sf], pivot=(xn + 0.005, 0, 0.923), axis=(0, 1, 0), open_deg=-70.0)
   feat('service_flap', 'openable', V3((xn + 0.01, 0.3, 0.7)), hinge=[0, 1, 0], node='service_flap', does='front flap to the washer tank, fuses and tow eye')
   for nm_, xh_ in RH:   # hatch frames on the roof, lids hinged on the front edge, tilting up at the back
@@ -476,9 +488,10 @@ def motorcycle():
   for sgn in (-1, 1):
     y_ = sgn * 0.06; stube([E1 + V3((0.0, 0, 0.02)), E1 + V3((0.01, y_, -0.04)), E1 + V3((-0.12, y_, -0.07)), E2 + V3((0.08, y_, -0.04)), E2 + V3((0, y_, 0))], tr * 0.85, enamel, seg=10)
     sbar(E2 + V3((0, y_, 0)), ra + V3((0, sgn * 0.08, 0)), 0.012, enamel)                     # chain stays
-    sbar(S + V3((0, sgn * 0.02, -0.02)), ra + V3((0, sgn * 0.08, 0.0)), 0.011, enamel)        # seat stays
+    sbar(S + V3((0.02, sgn * 0.085, -0.03)), ra + V3((0, sgn * 0.08, 0.0)), 0.011, enamel)        # seat stays, splayed clear of the tyre (wheel_fit 12 Dec: from y 0.02 they ran through its tread)
     sbar(ra + V3((-0.02, sgn * 0.08, 0)), ra + V3((0.02, sgn * 0.08, 0)), 0.02, enamel)      # rear fork ends
   sbar(S, E2 + V3((0, 0, 0.02)), tr, enamel)                                                  # seat tube
+  sbar(S + V3((0.02, -0.095, -0.03)), S + V3((0.02, 0.095, -0.03)), 0.011, enamel)                  # stay bridge across the seat tube
   sbar(E2 + V3((0, -0.06, 0)), E2 + V3((0, 0.06, 0)), 0.012, enamel)
   # engine: a forward-leaning finned barrel and head on a round crankcase, gearbox behind, primary case on the left,
   # timing cover and pushrod tube on the right, magneto in front, carburettor behind
