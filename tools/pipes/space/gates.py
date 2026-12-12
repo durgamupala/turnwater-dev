@@ -1,8 +1,9 @@
 # Physics and map gates for airless bodies (run after body_maps.py). Pure numpy.
 #   python3 gates.py MAPS_DIR BODY [--json OUT]
 # Checks (each PASS/FAIL with the number it read):
-#   albedo      near-side mean normal albedo within 0.01 of the clock's value (what the sky engine assumes)
-#   maria       near-side lava-sea share within 0.05 of the clock's value
+#   albedo      near-side mean normal albedo within 0.01 of the clock's value (what the sky engine assumes); read from
+#               BODY_albedo.png itself (the map the renderer uses), stats only when the map is missing
+#   maria       near-side lava-sea share within 0.05 of the clock's value; read from BODY_mask.png (red = mare) likewise
 #   sfd         crater size-frequency slope (cumulative, between 2 and 10 x the smallest crater) within -1.6..-2.4
 #               (lunar highlands, Neukum 2001)
 #   depth       measured rim-to-floor depth of the 24 biggest fully resolved simple craters / Pike's fresh-crater
@@ -17,8 +18,23 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import physics as PH
 
+def near_mean(img, H, W):
+  """area-weighted mean over the near side (longitude 0 faces the planet) of an equirectangular map"""
+  lat = (0.5 - (np.arange(H) + 0.5) / H) * math.pi; lon = ((np.arange(W) + 0.5) / W) * 2 * math.pi - math.pi
+  w = np.cos(lat)[:, None] * ((np.cos(lat)[:, None] * np.cos(lon)[None, :]) > 0); return float((img * w).sum() / w.sum())
+
+def map_stats(D, name, st):
+  """near-side albedo and mare share measured on the maps (a changed map with untouched stats used to pass)"""
+  out = dict(st); ap, mp = (os.path.join(D, name + k) for k in ('_albedo.png', '_mask.png'))
+  if os.path.exists(ap):
+    a = np.asarray(Image.open(ap).convert('RGB'), np.float32) / 255.0
+    lin = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4).mean(-1); out['near_albedo'] = near_mean(lin, *lin.shape)
+  if os.path.exists(mp):
+    m = np.asarray(Image.open(mp).convert('RGB'), np.float32)[..., 0] / 255.0; out['maria_near'] = near_mean(m, *m.shape)
+  return out
+
 def run(D, name):
-  st = json.load(open(os.path.join(D, name + '_stats.json'))); p = PH.moon_params(name)
+  st = json.load(open(os.path.join(D, name + '_stats.json'))); p = PH.moon_params(name); st = map_stats(D, name, st)
   h = np.load(os.path.join(D, name + '_height.npy')); H, W = h.shape
   res = {}
   def g(k, ok, val, want): res[k] = {'verdict': 'PASS' if ok else 'FAIL', 'value': val, 'want': want}
