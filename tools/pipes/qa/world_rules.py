@@ -70,7 +70,9 @@ CUT_ONLY = []   # all-cut-out meshes; judged only when nothing else is left (12 
 for _pass in (0, 1):
  if _pass == 1 and (V or not CUT_ONLY): break
  for o in (sc.objects if _pass == 0 else CUT_ONLY):
-   if o.get('tw'): extras.update(json.loads(o['tw']) if isinstance(o['tw'], str) else dict(o['tw']))
+   if o.get('tw'):
+     _b = extras.get('bedded_m', 0); extras.update(json.loads(o['tw']) if isinstance(o['tw'], str) else dict(o['tw']))
+     extras['bedded_m'] = max(float(_b or 0), float(extras.get('bedded_m') or 0))   # 12 Dec buildings: a furnished house's items (bedded_m 0) overwrote the building's 0.26 m foundations -> 'sunk 250 mm'
    if o.type != 'MESH' or not lod0(o) or len(o.data.vertices) < 8: continue
    if KIND == 'figure' and len(o.data.vertices) < 200: continue   # rigged glbs carry a stray Icosphere helper
    def cutout_(m):   # alpha-cut cards/shells (fur shells, leaf cards) have no volume: kept out of the centre of mass
