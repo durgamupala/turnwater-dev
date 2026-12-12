@@ -68,6 +68,7 @@ Owner rules this pipeline is built on (11 Dec):
 
 - 11 Dec 17:50 UTC: after the invention thread's fire/float fix (agole PR #33), the 60-day run (vcvk3p 606a06e, 99 works) gives 19 of 19 minds builds passing physics; all build on CPU with sheen and patches passing. Dimension falloff test added (four_fold 1/r^3 PASS).
 
+- 12 Dec 07:00 UTC: duet fault branch merged (98 tests) and its four holes closed: glue bonds carry load (and soften in the sun), hang/wall mounts name their hook and fixing, signal hill heights checked against the place, every engine part's built weight within 1.5x of the World Clock's (balls keep the engine volume, coats spread the engine mass).
 - 11 Dec 17:00 UTC: World Clock 60-day run (vcvk3p 1bbd3e3, 96 works): 18 of 19 minds builds pass physics. Converter: vessel height = inside depth (floor below), contents rest on the floor, coatings wrap the host, nets become a cord bundle of their real cord length. The one fail (hapi: fire 1050 C claimed from a wood/forced set-up that the build does not have) is sent to the invention thread.
 
 - 11 Dec 15:30 UTC: circuits engine wired into the gate; era VI wire line station (4 cells, key, sounder, earth return) passes, reaches 36 km; dimension air test (far cards dim by computed extinction) passes for all 4 distinct airs.

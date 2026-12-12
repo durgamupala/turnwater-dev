@@ -33,6 +33,7 @@ SHAPE_DIMS = {'box': ('x', 'y', 'z'), 'cylinder': ('r', 'h'), 'tube': ('r_out', 
               'lens': ('r', 't'), 'gear': ('r', 'h', 'teeth'), 'rod_path': ('r',), 'coil': ('r_coil', 'r_wire', 'pitch', 'turns'),
               'ring': ('r_out', 'h')}
 FORCED_AIR = ('bellows', 'blower')
+SUN_C = 70   # a dark surface in full sun reaches about 70 C (ASHRAE sol-air temperature): a binder that softens below it creeps off outdoors
 
 
 def cord_eff(P, pid, add):
@@ -182,6 +183,17 @@ class Gate:
     return ok_all
 
   # ---------------------------------------------------------------- 3. one assembly, resting parts, load on joints
+  def _contact_area(self, a, b):
+    """Area where two parts meet: grid points within one step of both surfaces form a slab ~2 steps thick over it."""
+    A, B = self.parts[a], self.parts[b]; s = 0.001
+    lo = np.maximum(A.lo, B.lo) - 2 * s; hi = np.minimum(A.hi, B.hi) + 2 * s
+    if np.any(hi <= lo): return 0.0
+    ext = hi - lo; s = max(s, float((np.prod(ext) / 400000) ** (1 / 3)))
+    ax = [np.arange(lo[i], hi[i] + s / 2, s) for i in range(3)]
+    g = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)
+    n = int(np.count_nonzero((np.abs(A.sdf(g)) <= s) & (np.abs(B.sdf(g)) <= s)))
+    return n * s ** 3 / (2 * s)
+
   def cords(self):
     """A cord, rope or fibre is limp: it cannot stand out straight in the air. A straight cord must be carried along
     its length (lying on something, or tied at both ends and pulled taut): no end may reach more than 10 cm past the
@@ -214,6 +226,11 @@ class Gate:
     pids = [p for p in self.parts if p not in loose]
     self.ground = [p for p in pids if self.parts[p].lo[2] <= TOL + 1e-6]
     mount = self.D.get('mount', 'ground')
+    if mount in ('hang', 'wall'):   # held from above or from a wall: by a named fixing, which is the 'ground' its load runs to
+      hf = self.D.get('hangs_from') or {}
+      if hf.get('part') not in self.parts:
+        return self.add('support', False, 'mounted (%s) but names nothing it hangs from (hangs_from: a hook, peg or nail part and its fixing)' % mount)
+      self.ground = [hf['part']]
     if mount == 'ground' and not self.ground:
       return self.add('support', False, 'nothing touches the ground (lowest part at %.3f m)' % min(self.parts[p].lo[2] for p in pids))
     jpairs = {}
@@ -253,6 +270,16 @@ class Gate:
         f = j.get('fastener') or {}; k = j['kind']; cap = None
         if k in ('pin', 'bolt', 'rivet', 'peg', 'hinge') and f.get('material'):
           fm = M.get(f['material']); cap = (fm['shear'] or 0) * math.pi * (f['d_m'] / 2) ** 2 * f.get('count', 1)
+        elif k in ('glue', 'solder', 'fused') and falls > 0:   # a bond: the binder's (or the one stuff's) shear over the contact
+          a_, b_ = tuple(pair); fm = M.get(f.get('material') or self.mat[a_]['name']) if k != 'fused' else self.mat[a_]
+          paint = any(self.parts[x].spec.get('role') in ('coating', 'film', 'pigment') for x in (a_, b_)) and any(w in (fm['name'] or '') for w in PAINT_BINDERS)
+          if paint: continue   # a paint coat holds only itself
+          if k != 'fused' and self.D.get('mount', 'ground') != 'inside' and (fm['melts_C'] or 999) < SUN_C:
+            ok &= self.add('joint_load', False, '%s: %s softens at %.0f C and a surface in the sun reaches %d C: it cannot carry %.0f N outdoors'
+                           % (j.get('id', '?'), fm['name'], fm['melts_C'], SUN_C, load)); continue
+          if not fm['shear']:
+            ok &= self.add('joint_load', False, '%s: %s has no known strength: it cannot be trusted with %.0f N' % (j.get('id', '?'), fm['name'], load)); continue
+          cap = fm['shear'] * self._contact_area(a_, b_)
         elif k == 'lash' and f.get('material'):
           fm = M.get(f['material']); cap = 0.5 * (fm['strength'] or 0) * math.pi * (f['d_m'] / 2) ** 2 * 2 * f.get('wraps', 6)   # friction-held wraps: half the cord's strength each leg
         if cap is not None and load > 0:
@@ -261,6 +288,18 @@ class Gate:
 
   def stands(self):
     mount = self.D.get('mount', 'ground')
+    if mount in ('hang', 'wall'):
+      hf = self.D.get('hangs_from') or {}; f = hf.get('fastener') or {}; W = 2 * M.G_VEYRA * self.total_kg
+      if not (f.get('material') and f.get('d_m')): return self.add('stands', False, 'hangs_from %s has no fixing (material, d_m)' % hf.get('part'))
+      fm = M.get(f['material']); n = f.get('count', 1); cap = (fm['shear'] or 0) * math.pi * (f['d_m'] / 2) ** 2 * n
+      ok = self.add('stands', cap >= W, 'hung on %d %s fixing(s) %.0f mm: holds %.0f N, the whole thing pulls %.0f N (x2)' % (n, fm['name'], f['d_m'] * 1000, cap, W))
+      at = np.asarray(hf.get('at', self.parts[hf['part']].mid), float)
+      if mount == 'hang':   # a hung thing swings until its centre of mass is under the point: it must already be
+        ok &= self.add('stands', self.com[2] < at[2] and float(np.linalg.norm(self.com[:2] - at[:2])) <= 0.02,
+                       'hangs with its centre of mass %.0f mm below and %.0f mm beside the hook' % ((at[2] - self.com[2]) * 1000, 1000 * float(np.linalg.norm(self.com[:2] - at[:2]))))
+      elif n < 2:   # on a wall the weight's lever turns it about one fixing: two or more hold it square
+        ok &= self.add('stands', False, 'on a wall with one fixing it swings round it: needs two or more')
+      return ok
     if mount != 'ground': return self.add('stands', True, 'mounted (%s): no standing test' % mount)
     pts = []
     for p in self.ground:
@@ -506,10 +545,26 @@ class Gate:
     self.computed['logic.rows'] = len(rows)
     return ok
 
+  def _site(self, net, own_top=None):
+    """Heights a signal design states about where it stands: the ground under it (stands_on_m) and the far end's eye
+    (observer_h_m) or mast (far_mast_m). Ground height comes from the place: a flat place gives 0, a hill place at most
+    300 m of local relief (hill country; not yet read from the world map). A watcher is a person (2 m at most); a far
+    mast is a twin of this one (no taller than what is built here)."""
+    nid = net.get('id', net['kind']); ok = True
+    site = self.D.get('site') or {}; pl = next((q for q in M._OI.get('places', []) if q['id'] == site.get('place')), None)
+    hmax = 0.0 if pl is None or pl.get('flat') else 300.0
+    if net.get('stands_on_m', 0.0) > hmax:
+      ok &= self.add('site', False, '%s: stands %.0f m up, but %s gives at most %.0f m of ground (flat place, no place, or over hill relief)'
+                     % (nid, net['stands_on_m'], site.get('place') or 'no site', hmax))
+    if net.get('observer_h_m', 1.6) > 2.0: ok &= self.add('site', False, '%s: the watcher\'s eye at %.1f m is no person standing' % (nid, net['observer_h_m']))
+    if own_top is not None and net.get('far_mast_m', own_top) > own_top + 1e-6:
+      ok &= self.add('site', False, '%s: the far mast %.1f m is taller than this station builds (%.1f m)' % (nid, net['far_mast_m'], own_top))
+    return ok
+
   def sight(self, net):
     """Fire, smoke or light signals seen across the planet's curve: horizon reach sqrt(2 R h) for both ends."""
     nid = net.get('id', 'sight'); src = net['path'][0]; P = self.parts[src]; h = float(P.hi[2]) + net.get('stands_on_m', 0.0)
-    m = self.mat[src]
+    m = self.mat[src]; self._site(net)
     if not ((m['fuel_MJ'] and not m['metal']) or P.spec.get('role') in ('fuel', 'flame', 'lamp')):
       return self.add('signal', False, '%s: %s (%s) neither burns nor shines: a fire or light signal needs fuel or a lamp' % (nid, src, m['name']))
     ho = net.get('observer_h_m', 1.6); R = M.R_VEYRA
@@ -522,7 +577,7 @@ class Gate:
     Earth's sun), so its intensity is E_sun x area x reflectance / beam solid angle; it is seen while its light at the
     eye beats a point the eye can find in daylight (Venus at her brightest, 1.75e-4 lux), dimmed by clean air
     (0.0116 /km), and while both ends are above each other's horizon on Veyra's curve."""
-    nid = net.get('id', 'flash'); mid = net['mirror']; P = self.parts[mid]; m = self.mat[mid]
+    nid = net.get('id', 'flash'); mid = net['mirror']; P = self.parts[mid]; m = self.mat[mid]; self._site(net)
     if not m['metal'] or not m['f0_rgb'] or P.spec.get('finish') != 'polished':
       return self.add('flash', False, '%s: %s is not a polished metal: it throws no beam' % (nid, m['name']))
     rho = sum(m['f0_rgb']) / 3
@@ -632,6 +687,7 @@ class Gate:
     G = 1.64; Pth = 1e-9
     dfree = lam / (4 * math.pi) * G * math.sqrt(Prad / Pth) if Prad > 0 else 0.0
     h = float(hi[2]) + net.get('stands_on_m', 0.0); ho = net.get('far_mast_m', h); Re = 4 / 3 * M.R_VEYRA
+    self._site(net, own_top=h)
     hor = math.sqrt(2 * Re * h) + math.sqrt(2 * Re * ho); reach = min(dfree, hor)
     self.computed.update({nid + '.f_MHz': f / 1e6, nid + '.gap_kV': Vb / 1e3, nid + '.sparks_per_s': rate,
                           nid + '.power_mW': Prad * 1e3, nid + '.reach_km': reach / 1000})

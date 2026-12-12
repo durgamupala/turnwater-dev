@@ -201,22 +201,17 @@ def _(d): pt(d, 'mirror')['shape'] = {'kind': 'box', 'x': 0.2, 'y': 0.2, 'z': 0.
 def _(d): pt(d, 'P2')['material'] = 'charcoal'; pt(d, 'P3')['role'] = 'bellows'; d['claims']['fire_C'] = 1300
 @case('signal net names a part that is not built', 'era1_fire_relay', 'FAIL', 'not built')
 def _(d): d['nets'][0]['path'] = ['torch']
-# known holes, fix not in this gate yet
-@case('crossarm held up by beeswax alone', 'era6_sky_cable', 'FAIL', None,
-      xfail='glue, solder, press, thread, wedge, fused and rests_in joints carry no load check: needs bond strengths '
-            '(beeswax, fat, resin as an adhesive) in engine_data/extra.json and a bond area from the SDF contact (Wavecairn)')
+# holes the duet fault run found, closed 12 Dec: glued bonds carry load (shear x SDF contact area, softened by sun heat),
+# hanging/wall mounts name what they hang from and its fixing, site heights are checked against the place
+@case('crossarm held up by beeswax alone', 'era6_sky_cable', 'FAIL', 'cannot carry')
 def _(d): j = jn(d, 'bolt_arm'); j['kind'] = 'glue'; j['fastener'] = {'material': 'beeswax'}
-@case('beacon shoved off its footing, declared hanging', 'era1_fire_relay', 'FAIL', None,
-      xfail='mount wall/hang skips the standing and support tests and names nothing it hangs from: the format needs a '
-            'hanging point (hook, peg, nail) checked like a joint (Wavecairn: DESIGN.md decision)')
+@case('beacon shoved off its footing, declared hanging', 'era1_fire_relay', 'FAIL', 'names nothing it hangs from')
 def _(d):
   for p in d['parts']:
     if p['id'] != 'footing': p['at'][0] += 1.2
   for j in d['joints']: j['at'][0] += 1.2
   d['mount'] = 'hang'
-@case('beacon on a 3000 m hill it does not build, claims 200 km', 'era1_fire_relay', 'FAIL', None,
-      xfail='stands_on_m, observer_h_m and far_mast_m are site heights the design states for itself; nothing checks '
-            'them against the place\'s terrain (Wavecairn: read them from the world map)')
+@case('beacon on a 3000 m hill it does not build, claims 200 km', 'era1_fire_relay', 'FAIL', 'stands 3000 m up')
 def _(d): d['nets'][0]['stands_on_m'] = 3000.0; d['claims']['beacon.reach_km'] = 199.6
 
 # ---------------------------------------------------------------- every invention, as built, must pass
@@ -247,14 +242,12 @@ def engine_mass_matches_build():
     d = json.load(open(f)); g = G.Gate(d); g.load_parts(); g.mass()
     for p in d['parts']:
       e = p.get('engine_mass_kg')
-      if e and p['id'] in g.part_kg and not 1 / 1.5 <= g.part_kg[p['id']] / e <= 1.5:
-        out.append('%s %s %s %.3g kg built, engine %.3g kg' % (os.path.basename(f)[:-5], p['id'], p['material'], g.part_kg[p['id']], e))
+      b = g.part_kg.get(p['id'], 0) + g.part_kg.get(p['id'] + '_floor', 0)   # a vessel's floor is made in one piece with its wall
+      if e and p['id'] in g.part_kg and not 1 / 1.5 <= b / e <= 1.5:
+        out.append('%s %s %s %.3g kg built, engine %.3g kg' % (os.path.basename(f)[:-5], p['id'], p['material'], b, e))
   return not out, '%d parts off: ' % len(out) + '; '.join(out[:8])
 DATA = [('stuff the gate reads is inside real limits', stuff_in_real_limits, None),
-        ('engine part masses match the build', engine_mass_matches_build,
-         "from_engine builds parts from the engine's approx_size, not its mass_kg: fuel balls weigh half the engine's 2 kg, "
-         "ochre coats 3-22x (coats floored at 0.5 mm), bone, bark, flint, lodestone 0.5-0.65x. Fix in from_engine.py or the engine "
-         "(Wavecairn)")]
+        ('engine part masses match the build', engine_mass_matches_build, None)]
 
 
 def run_case(i):
