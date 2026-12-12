@@ -98,6 +98,9 @@ def top_check(r, control=None):
 
 import re, struct
 GLOSSY = re.compile(os.environ.get('GLOSSY_OK', r'flint|chert|obsidian|wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair'), re.I)
+try:
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import material_words as _MW
+except Exception: _MW = None
 SPEC_MAX = float(os.environ.get('SHEEN_SPEC_MAX', '0.4'))   # KHR specularFactor (glTF default 1.0 = Blender IOR level 0.5)
 def sheen_check(glb):
   """dry weathered wood, stone, hide, cloth, earth and plaster have almost no mirror sheen; at the glTF default the sky
@@ -116,9 +119,17 @@ def sheen_check(glb):
         met *= float(a_[..., 2].mean())
       except Exception: pass
     if met >= 0.5: continue   # metal: judged by its own rules
-    if GLOSSY.search(nm): continue
+    if GLOSSY.search(nm) or 'KHR_materials_transmission' in m.get('extensions', {}): continue
+    # same word list as low_spec/glb_audit/glb_fix (qa/material_words.json): real glass, glaze, lacquer, plastic, screens
+    # keep a dielectric's 1.0; natural sheen (wax, oil, skin, rubber) up to 0.5; dry and unnamed materials SPEC_MAX.
+    # (devices 12 Dec: without this, the material pass made every plastic and phenolic part fail sheen here)
+    lim = SPEC_MAX
+    if _MW is not None:
+      c_ = _MW.classify(nm)
+      if c_ == 'dielectric': continue
+      if c_ == 'semi': lim = max(SPEC_MAX, _MW.SPEC['semi'])
     f = float(m.get('extensions', {}).get('KHR_materials_specular', {}).get('specularFactor', 1.0))
-    if f > SPEC_MAX: iss.append('material %s: sheen too high for a dry natural surface (specularFactor %.2f > %.2f)' % (nm, f, SPEC_MAX))
+    if f > lim: iss.append('material %s: sheen too high for a dry natural surface (specularFactor %.2f > %.2f)' % (nm, f, lim))
   return {'glb': glb, 'issues': iss, 'verdict': 'FIX' if iss else 'PASS'}
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == '--sheen':
