@@ -72,9 +72,9 @@ def check(r, surface=None):
   if surface == 'span': kc_ = np.zeros(W, bool); kc_[cols] = True; ring &= kc_[None, :]; er = er & kc_[None, :]
   if er.sum() > 100 and ring.sum() > 100:
     f = float(lap[er].mean()) / max(float(lap[ring].mean()), 1e-4); res['focus_ratio'] = round(f, 2)
-    # span: the real-scan control (Poly Haven dead_tree_trunk laid over the same GAP cliffs, 11 Dec) reads x2.24 there
-    # (sunlit scan rock vs a shadowed drop), so a span is held to the control x 1.4, as photo_ref holds items to theirs
-    fmax_ = E('PASTE_SPAN_FOCUS_MAX', '3.1') if surface == 'span' else E('PASTE_FOCUS_MAX', '1.4')
+    # span: the real-scan control (Poly Haven dead_tree_trunk laid over the same GAP cliffs, 11 Dec) reads x1.40 there
+    # (12 Dec, after prop_shot's cliff scale/rotation fix; x2.24 before), so a span is held to the control x 1.4, as photo_ref holds items to theirs
+    fmax_ = E('PASTE_SPAN_FOCUS_MAX', '2.0') if surface == 'span' else E('PASTE_FOCUS_MAX', '1.4')
     if surface != 'water' and f > fmax_: iss.append(   # calm water is smooth: a sharp hull over it is normal
       'subject far sharper than the ground beside it (x%.1f): reads as a cut-out' % f)
   # grain: residual noise (image minus 3x3 median) in the flattest subject vs backplate areas
