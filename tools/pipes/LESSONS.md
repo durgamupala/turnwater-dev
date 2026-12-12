@@ -742,3 +742,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 
 ## Planet disks vs telescope photos (space, 12 Dec, p49 space6)
 - Problem: red planet full view rank 0.09 (gibbous 0.64) though colour/luma z were fine. Cause: disk filled 88% of the frame (planet photos ~60%), seen exactly equator-on so the caps were limb slivers, and half the disk one uniform grey lowland. Fix: render_body TILT_DEG (pole towards the camera) + FILL per body (bodies.json view_tilt_deg/view_fill), patchier dust with warmer dark ground. Gate: photo_ref rank on the full view (re-run space6b).
+
+### More body types (child, teen, tall, heavy, elder; wear thread, 12 Dec)
+- Children: the clips carry an adult pelvis height. make.py multiplies the pelvis location track by the armature's tw.pelvis_scale, read from the body glb's extras.
+- Silhouette-bridged cloth under the bust kept the lower-spine weights of the skin it was cut from. When the elder woman's torso flexed in Jump_Start, her bust entered it (tee/coat poke 0.54%; 1.5 mm more ease made it worse, 0.62%). Fix: reweight_bridged blends cloth moved >3 mm off its skin toward the weights of the skin now nearest (fully at 1 cm). It applies to tops only: on trousers it made the seat tear when sitting (stretch 2.5).
+- Jeans need weight_smooth 3 for child 8 (sitting stretch 2.43 -> 2.20).
+- Open: elder woman hide coat sleeve_pit 0.56% (limit 0.5%); pit_frac 0.30 didn't change it.
