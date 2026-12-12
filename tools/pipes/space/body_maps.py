@@ -439,7 +439,7 @@ if __name__ == '__main__':
   # 4096: a small crater stamped at the pole left the top row varying, poles FAIL on two moons that pass at 2048)
   circ = 2 * np.pi * b.R * np.cos(b.lat) / b.px_km
   for i in np.where(circ < 8)[0]:
-    k_ = float(1 - circ[i] / 8)
+    k_ = 1.0 if i in (0, len(circ) - 1) else float(1 - circ[i] / 8)   # the edge rows ARE the pole: at 1024 the top row is ~3 px round and k 0.6 left a groove lane's spread in it (dark moon poles FAIL)
     b.h[i] = b.h[i] * (1 - k_) + b.h[i].mean() * k_; rgb[i] = rgb[i] * (1 - k_) + rgb[i].mean(0) * k_
   hm = b.h * 1000.0
   np.save(os.path.join(OUT, name + '_height.npy'), hm.astype(np.float32))

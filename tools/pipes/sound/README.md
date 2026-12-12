@@ -9,7 +9,7 @@ every gate ship (`export.py`).
 
 | Route | Script | What it is | Licence of the output |
 |---|---|---|---|
-| synth | `synth.py` | Our own sounds from physical models: bubbles (Minnaert resonance), fire crackle + roar, wind, rain, crickets, footsteps per surface, bells (inharmonic modal partials), horns and whistles (pulse source through resonances), fridge hum, kettle, pouring. Music: `compose.py` writes an original tune, `players.py` gives it the sound of the thing playing it. | Own work. Music uses FluidR3_GM samples (MIT). |
+| synth | `synth.py` | Our own sounds from physical models: bubbles (Minnaert resonance), fire crackle + roar, wind, rain, crickets, footsteps per surface, bells (inharmonic modal partials), horns and whistles (pulse source through resonances), fridge hum, kettle, pouring. Era I camp and tools: hot stones in water (film then nucleate boiling), adze into green wood, rawhide frame drum (Bessel membrane modes at the instrument's own f01), pebble rattle and shell beads (particle collisions through the shell's modes), bone flute phrases on the flute's own designed notes, spear-thrower cast (Aeolian tone, Doppler, air absorption), and friction (stick-slip) for the tally notch, awl through hide and the turning roast spit. Music: `compose.py` writes an original tune, `players.py` gives it the sound of the thing playing it. | Own work. Music uses FluidR3_GM samples (MIT). |
 | real | `real_build.py` | Built from the "build" half of real recordings (CC0, public domain, CC-BY). Loops: clips over 9 s with a similar low background, steady part only, low end (< 400 Hz) matched, chained with correlation-aware 3 s crossfades, wrapped. One-shots: single events cut at onsets. | CC0 / PD / CC-BY, credited in `credits.json` |
 | real1 | `real_build.py` with `LOOP_MODE=single` | Loops only: one whole recording looped on itself (keeps one place's character). | as real |
 
@@ -67,7 +67,7 @@ Reference downloads and CLAP weights stay cached on the pod disk.
 Per cue: `id` (the name items use), `kind` (`loop`, `shot` or `music`), `lufs` (integrated loudness target), `dur`
 (loops, seconds), `n` (variations, default 1), `source` (`synth`, `real` or `synth_only`), `surface` (footsteps:
 grass, dirt, gravel, stone, sand, leaves, snow, wood), `music` (`player` gramophone or radio, `style` waltz or swing),
-`era`, `items`, `uses`, and for the real bar: `prompt`, `not`, `ref` (FSD50K classes), `ref_kw`, `not_title`,
+`era`, `items`, `uses`, `impact` (true: judged by the impact decay rule like steps and knapping), `tuning` (instrument cues: the numbers from the instrument's design in devices/acoustics.py; tests.py checks synth.py uses the same), and for the real bar: `prompt`, `not`, `ref` (FSD50K classes), `ref_kw`, `not_title`,
 `need_title`, `commons`, `only_commons`. `synth.py` writes only `source: synth` cues. A cue id in both `LOOPS` and
 `SHOTS` is made as a loop (the siren is a held loop; its one-shot model in `SHOTS` is not used).
 
@@ -85,7 +85,7 @@ Technical, every file (`gates.technical`):
 | loop seam | sample jump at the wrap above the file's own p99.9; spectral flux at the wrap above p99.9 of 1000 random points; level step above max(1 dB, p95 of the file's own steps) |
 | loop length | under 12 s |
 | one-shot start / tail | first sample above 0.001; last 10 ms above -60 dBFS |
-| impacts cut short | footsteps and knapping: under 60 ms from the last -15 dB moment to -60 dB |
+| impacts cut short | footsteps, knapping and cues with `impact: true`: under 60 ms from the last -15 dB moment to -60 dB |
 | variations | loudness spread above 3 dB; kind `shot` only: two variations correlate above 0.9, or fewer files than `n` |
 
 Real-recording bar (`gates.vs_real`, against the bar half of the refs, never the build half):

@@ -8,6 +8,8 @@
 #   enclose  : buildings: walls stop a walker (no gap a 0.3 m body fits through except doorways), doors must open
 #              before anyone passes, a 1.75 m person can walk in (qa/usable.py)
 #   contain  : containers hold their liquid/contents when upright (qa/use_props.py container/bag)
+#   planted  : whatever says it is planted (extras planted_m, socketed stones/posts) really is: deep enough to stand,
+#              packed, upright, light enough for its era to raise, strong enough not to snap raising it (qa/planted.py)
 # Runs in Blender:  blender -b -P world_rules.py -- OUT.json FILE.glb KIND [--motion M.glb]
 #   KIND = item | container | figure | building | wall   (figure: solids over all motion frames, rest+stable in an idle
 #   clip; wall: hung on a wall plane, judged by 'hang' instead of floor rest/stable)
@@ -182,6 +184,14 @@ if KIND == 'wall':
   if float(V[:, 2].max()) > 0.001: iss.append('reaches %.0f mm above its hook' % (float(V[:, 2].max()) * 1000))
   rep['rules'].pop('rest', None); rep['rules'].pop('stable', None)
   rep['rules']['hang'] = {'behind_wall_mm': round(behind * 1000, 1), 'issues': iss, 'verdict': 'FAIL' if iss else 'PASS'}
+# planted (stones thread 12 Dec): 'stable' and 'settle' trust a planted_m >= 0.3 claim; check the claim and the socket
+def _tw_(o):
+  try: v = o.get('tw'); return json.loads(v) if isinstance(v, str) else (dict(v) if v else {})
+  except Exception: return {}
+if (isinstance(extras, dict) and float(extras.get('planted_m', 0) or 0) > 0) or any(_tw_(o).get('socketed') or _tw_(o).get('part') == 'standing_stone' for o in sc.objects):
+  plj = OUT + '.planted.json'; log = run('planted.py', [plj, G])
+  try: p_ = json.load(open(plj)); rep['rules']['planted'] = {'verdict': p_['verdict'], 'issues': p_.get('issues', [])[:8], 'stones': len(p_.get('stones', [])), 'gaps_m': p_.get('gaps_m')}
+  except Exception: rep['rules']['planted'] = {'verdict': 'ERROR', 'log': log[-400:]}
 # coincident faces (buildings 11 Dec: black squares at every frame corner): visible coplanar same-facing overlaps
 # render black in Cycles and z-fight in the game (qa/coincident.py)
 cj = OUT + '.coincident.json'; log = run('coincident.py', [G, cj])
@@ -200,7 +210,7 @@ elif KIND == 'building':
   try: u = json.load(open(uj)); rep['rules']['enclose'] = {'verdict': u.get('verdict', '?'), 'detail': {k: v for k, v in u.items() if k != 'verdict'}}
   except Exception: rep['rules']['enclose'] = {'verdict': 'ERROR', 'log': log[-400:]}
 if KIND == 'container':
-  cj = OUT + '.contain.json'; log = run('use_props.py', [G, OUT + '.use_bl.glb', 'container', '1000', cj])
+  cj = OUT + '.contain.json'; log = run('use_props.py', [G, OUT + '.use_bl.glb', os.environ.get('WR_CONTAIN_USE', 'container'), '1000', cj])   # bag: sealed skins hold what is in them, not what is poured in from above
   try: u = json.load(open(cj)); rep['rules']['contain'] = {'verdict': u.get('verdict', '?'), 'holds_l': u.get('holds_l'), 'held_share': u.get('held_share')}
   except Exception: rep['rules']['contain'] = {'verdict': 'ERROR', 'log': log[-400:]}
 vs = [r['verdict'] for r in rep['rules'].values()]

@@ -164,7 +164,7 @@ def technical(files, cue):
     else:
       if abs(y[0]) > 1e-3: bad.append('%s starts mid-wave (%.3f)' % (n, y[0]))
       if 20 * np.log10(np.sqrt(np.mean(y[-480:] ** 2)) + 1e-12) > -60: bad.append('%s tail not decayed to -60 dBFS' % n)
-      if cue.get('surface') or cue['id'].startswith('knap'):  # impacts must die away on their own, not be faded off
+      if cue.get('surface') or cue['id'].startswith('knap') or cue.get('impact'):  # impacts must die away on their own, not be faded off
         h = int(0.005 * sr); fr = np.array([np.sqrt(np.mean(y[j:j + h] ** 2)) for j in range(0, len(y) - h + 1, h)]) + 1e-12
         db = 20 * np.log10(fr / fr.max()); hi = np.nonzero(db > -15)[0][-1]; lo = np.nonzero(db[hi:] < -60)[0]
         fall = (lo[0] if len(lo) else len(db) - hi) * 5  # ms from the last -15 dB moment to -60 dB

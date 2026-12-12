@@ -4,7 +4,7 @@
 #   albedo      near-side mean normal albedo within 0.01 of the clock's value (what the sky engine assumes); read from
 #               BODY_albedo.png itself (the map the renderer uses), stats only when the map is missing
 #   maria       near-side lava-sea share within 0.05 of the clock's value; read from BODY_mask.png (red = mare) likewise
-#   sfd         crater size-frequency slope (cumulative, between 2 and 10 x the smallest crater) within -1.6..-2.4
+#   sfd         crater size-frequency slope (cumulative, truncated MLE from 2 x the smallest crater to 0.12 R) within -1.6..-2.4
 #               (lunar highlands, Neukum 2001)
 #   depth       measured rim-to-floor depth of the 24 biggest fully resolved simple craters / Pike's fresh-crater
 #               depth: median 0.45..1.15 (later impacts soften old craters, never deepen them)
@@ -41,8 +41,13 @@ def run(D, name):
   g('albedo', abs(st['near_albedo'] - p['albedo']) <= 0.01 + 0.03 * p['albedo'], round(st['near_albedo'], 4), p['albedo'])
   g('maria', abs(st['maria_near'] - p['maria']) <= 0.05, round(st['maria_near'], 3), p['maria'])
   Dm = st['Dmin_km']; Ds = np.array([c[0] for c in st['craters']])
-  x = np.geomspace(2 * Dm, 10 * Dm, 8); N = np.array([(Ds > v).sum() for v in x])
-  slope = float(np.polyfit(np.log(x), np.log(np.maximum(N, 1)), 1)[0])
+  # slope by truncated power-law maximum likelihood over every crater from 2 x the smallest up to the young population's
+  # cut-off (0.12 R): a binned fit over 2..10 x Dmin ran into that cut-off at coarse maps (1024: great moon -2.5) and
+  # wobbled on small bins (ice moon -2.52 at 2048 while MLE gives -2.23); MLE uses each crater once, no bins
+  lo_D = 2 * Dm; hi_D = max(0.12 * st['radius_km'], 8 * Dm); d_ = Ds[(Ds >= lo_D) & (Ds <= hi_D)]
+  a_ = np.linspace(0.3, 4.5, 841)
+  ll_ = len(d_) * np.log(a_ * lo_D ** a_ / (1 - (lo_D / hi_D) ** a_)) - (a_ + 1) * np.log(np.maximum(d_, 1e-9)).sum()
+  slope = float(-a_[int(np.argmax(ll_))]) if len(d_) >= 20 else 0.0   # under 20 craters: no slope, gate fails
   volc = p.get('kind') == 'volcanic'
   if volc:   # resurfaced by eruptions: no impact crater survives; calderas at a tidally heated moon's density instead
     g('resurfaced', len(st['craters']) == 0, len(st['craters']), '0 impact craters')
