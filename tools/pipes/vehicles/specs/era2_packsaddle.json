@@ -1,0 +1,84 @@
+{
+ "id": "era2_packsaddle",
+ "era": "II",
+ "name": "sawbuck pack saddle with panniers",
+ "size": 1.2,
+ "tris": 30000,
+ "prompt": "an original early-farming-age wooden pack saddle on its camp rack: a shaped felt and hide pad, two side boards, crossed wooden bucks pegged and bound with rawhide at both ends, two wooden pannier boxes hung on rawhide loops with lids on leather strap hinges, a girth with a wooden ring, a coiled lead rope, hand-worked oak, worn and dusty",
+ "avoid": [
+  "metal buckles",
+  "logo",
+  "a riding saddle",
+  "stirrups",
+  "a modern frame"
+ ],
+ "photo": {
+  "query": "pack saddle",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "env": {
+   "FIELD_CONTACT": "0"
+  }
+ },
+ "fit": {
+  "form": "packsaddle",
+  "item_type": "pack saddle",
+  "bbox_m": [
+   1.1,
+   1.22,
+   0.9
+  ],
+  "wood": "oak",
+  "rack_z": 0.62,
+  "bar_angle_deg": 55.0,
+  "density": 650,
+  "mass_kg": 40.0,
+  "payload_kg": 70.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.12,
+   "mass": 0.35
+  },
+  "density_note": "effective: oak boards, bucks, rack and boxes with the felt-and-hide pad (lighter) averaged",
+  "features_required": [
+   "pannier_lid_left",
+   "pannier_lid_right",
+   "pannier_left",
+   "pannier_right",
+   "girth",
+   "lead_rope"
+  ],
+  "contents": [
+   {
+    "id": "grain_sack",
+    "kind": "food",
+    "name": "sack of grain",
+    "uses": [
+     "carry",
+     "eat"
+    ]
+   },
+   {
+    "id": "water_skin",
+    "kind": "drink",
+    "name": "water skin",
+    "uses": [
+     "hold",
+     "drink"
+    ]
+   }
+  ]
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "carried",
+  "name": "pack saddle",
+  "materials": {
+   "oak": {
+    "cells": 1,
+    "density": 650
+   }
+  }
+ },
+ "weather": "wood"
+}

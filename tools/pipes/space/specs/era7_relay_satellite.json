@@ -64,7 +64,7 @@
    4.33
   ],
   "density": 1200,
-  "mass_kg": 2500,
+  "mass_kg": 2500.0,
   "payload_kg": 0,
   "tol": {
    "size": 0.25,
@@ -925,7 +925,8 @@
     },
     "does": "Hangs over one spot of the turning planet and passes radio between places that cannot see each other."
    }
-  }
+  },
+  "mass_craft_kg": 2500
  },
  "era": "VII",
  "weather": "paint grime=0.1 edge=0.08 var=0.06"

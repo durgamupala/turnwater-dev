@@ -1207,7 +1207,7 @@
     ]
    },
    "passing": [],
-   "note": "space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft. Orbital station (station.py: crew volume, solar, radiators, orbit from physics) passes build/motion checks locally (34 parts). 12 Dec: craft_gates.py measures lander tip, rover rollover (with crew), station fits launcher, relay satellite orbit/beam/power/heat from built parts.",
+   "note": "space/rocket.py: launchers designed from propulsion physics (exhaust speed, nozzle, staging, tanks, engine cluster with gimbal clearance) written as invention assemblies (invent/assembly.py, lathe shape); judged on build/motion checks + materials, never likeness to real craft. Orbital station (station.py: crew volume, solar, radiators, orbit from physics) passes build/motion checks locally (34 parts). 12 Dec: craft_gates.py measures lander tip, rover rollover (with crew), station fits launcher, relay satellite orbit/beam/power/heat from built parts. 12 Dec: launch-rail sounding rocket (railcraft.py: solid motor sized to a 60 km apogee by flight sim, Barrowman stability, fin flutter, rail exit speed, case hoop stress, all re-flown from the built parts in craft_gates 'sounder'; ASSEMBLY PASS 21 parts), pod job space16. Pads and launch mounts now count in the spec mass (finish_specs ground_kg). Crew return capsule (capsule.py: ballistic entry sim from orbit, Sutton-Graves heating, shield = 1.5 x recession + heat soak, canopies and retros sized for 7.5 then <3 m/s; craft_gates 'capsule' from built parts: 8.3 g, shield 36 mm, touchdown 1.8 m/s; ASSEMBLY PASS 28 parts), job space17.",
    "gates_extra": []
   },
   {
@@ -1281,7 +1281,7 @@
     ]
    },
    "passing": [],
-   "note": "minds/ (11 Dec): World Clock inventions (open_invention v2 works[].build) -> from_engine.py layout -> physics_gate.py (complete build + working physics: contact, fasteners fit, joint shear, topple, circuits with electrode-potential cells, electromagnet pull, lenses, gears, logic truth tables, sound/sight reach; every claim recomputed) -> build.py glb with real bolts/pins/lashings and graded scans -> sheen/patches/use_gate. 40-day run (after engine + layout fixes, 11 Dec 14:30 UTC): all 17 minds works pass physics, build, sheen and patches; hand devices era I tally store .. era VI sky-cable end mast (span: line sag pull, guys, anchors, mast buckling). Pod field shots and material photo bar still pending, so nothing is 'passing' yet. Thinking machines proper appear once a people has metals. Era VII spark radio station (11 Dec): dipole frequency, Paschen gap, induction-coil charge, hammer rate, tuned crystal receiver, Friis reach; physics/sheen/patches/world PASS on CPU, pod gates pending.",
+   "note": "minds/ (11 Dec): World Clock inventions (open_invention v2 works[].build) -> from_engine.py layout -> physics_gate.py (complete build + working physics: contact, fasteners fit, joint shear, topple, circuits with electrode-potential cells, electromagnet pull, lenses, gears, logic truth tables, sound/sight reach; every claim recomputed) -> build.py glb with real bolts/pins/lashings and graded scans -> sheen/patches/use_gate. 40-day run (after engine + layout fixes, 11 Dec 14:30 UTC): all 17 minds works pass physics, build, sheen and patches; hand devices era I tally store .. era VI sky-cable end mast (span: line sag pull, guys, anchors, mast buckling). Pod field shots and material photo bar still pending, so nothing is 'passing' yet. Thinking machines proper appear once a people has metals. Era VII spark radio station (11 Dec): dipole frequency, Paschen gap, induction-coil charge, hammer rate, tuned crystal receiver, Friis reach; physics/sheen/patches/world PASS on CPU, pod gates pending. 12 Dec: era II messenger-bird loft (Pennycuick flight power, fat reserve, span/mass limits, entrance gap, landing ledge, drop trap: speed and reach computed); wind check (25 m/s gale drag, overturn and slide) on everything left outdoors or carrying a line; World Clock day 90 (20 engine designs PASS, bundled reed/bone tubes lashed); use-history weathering baked into every part; all 31 builds PASS every CPU gate, pod photo/colour/top/paste gates queued (minds7a/7b).",
    "gates_extra": [
     "minds/physics_gate.py (never judged by resemblance)"
    ]
@@ -1376,7 +1376,8 @@
    "items": {
     "I": [
      "Veyra's moons in the night sky",
-     "starfield, galaxy band"
+     "starfield, galaxy band",
+     "comets (omens in the sky)"
     ],
     "VII": [
      "star system map",
@@ -1392,9 +1393,10 @@
    "passing": [
     "small_moon: gates + photo bar PASS (p40, p41)",
     "giant_ringed: giant gates + photo bar PASS (p40 space7)",
-    "star sky core view: star gates + photo bar PASS (p42 space2)"
+    "star sky core view: star gates + photo bar PASS (p42 space2)",
+    "star system map: system gates PASS (sun from engine sunlight, Veyra year, Hill spacing, habitable zone, giant chemistry, moon Kepler periods, belt Kirkwood gaps); a chart, so no photo bar"
    ],
-   "note": "space/ (thread Build space and planets pipeline): body_maps.py moons from impact physics + gates.py, render_body.py lunar-Lambert with the real Moon (NASA LRO/LOLA) as control, stars.py star counts + galaxy photographed like night-sky photos, giants.py gas/ice giants + rings. Photo bar runs on the shared pod (space1, space2). Added (11 Dec 15:00): ice moons with cracks/chaos, dark moon, rubble asteroid, red sister planet with dusty air (volcano height from gravity, caps, rift); giant_gates.py (Rhines bands, spin, Roche rings). All pass physics gates; photo bar pending on pod. 12 Dec: crater-size gate by likelihood + one-law check (PR 89/102); giants palette + limb darkening (PR 104); emission nebulae nebula.py (Stromgren front, line layers, dust) + nebula_gates.py, photo bar space13.",
+   "note": "space/ (thread Build space and planets pipeline): body_maps.py moons from impact physics + gates.py, render_body.py lunar-Lambert with the real Moon (NASA LRO/LOLA) as control, stars.py star counts + galaxy photographed like night-sky photos, giants.py gas/ice giants + rings. Photo bar runs on the shared pod (space1, space2). Added (11 Dec 15:00): ice moons with cracks/chaos, dark moon, rubble asteroid, red sister planet with dusty air (volcano height from gravity, caps, rift); giant_gates.py (Rhines bands, spin, Roche rings). All pass physics gates; photo bar pending on pod. 12 Dec: crater-size gate by likelihood + one-law check (PR 89/102); giants palette + limb darkening (PR 104); emission nebulae nebula.py (Stromgren front, line layers, dust) + nebula_gates.py, photo bar space13. 12 Dec: comets comet.py (Haser coma, aberrated ion tail, Finson-Probstein dust tail) + comet_gates.py, photo bar space15; launchers on a launch mount (upright gate). 12 Dec: system.py derives the whole star system (sun, 5 worlds, belt shaped by the warm giant's resonances) and draws the system map; system_gates.py; giants' moon periods corrected to Kepler.",
    "gates_extra": []
   },
   {

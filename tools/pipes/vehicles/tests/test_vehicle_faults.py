@@ -152,6 +152,9 @@ EXPECT = {
   'drop_side_hinged_on_deck': 'drop_side_left hits', 'drop_side_swings_in': 'drop_side_right hits', 'tailgate_off_its_posts': 'tailgate hits nothing to shut against',
   'coach_lock_blocked': 'wheel_front_left hits brake_hose_bracket', 'coach_door_swings_in': 'door_left hits', 'coach_boot_lid_lifted': 'rear_boot hits nothing to shut against',
   'smokebox_door_swings_in': 'smokebox_door hits', 'fire_door_off_its_frame': 'fire_door hits nothing to shut against', 'cab_gate_swings_in': 'cab_gate_left hits',
+  'pannier_lid_swings_in': 'pannier_lid_left hits', 'pannier_lid_lifted': 'pannier_lid_right hits nothing to shut against',
+  'van_door_off_its_stop': 'door_left hits nothing to shut against', 'van_door_off_its_rail': 'door_right hits track line', 'van_brake_block_on_tyre': 'wheel_front_left sunk into',
+  'carriage_door_swings_in': 'door_2_left hits', 'carriage_door_proud': 'door_1_right hits nothing to shut against', 'carriage_seat_point_in_bench': 'passenger seat point is inside',
 }
 
 

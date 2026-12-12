@@ -883,6 +883,17 @@ class Gate:
       down += T * -u[2]
       ok &= self.add('span', cap >= 2 * T, '%s: guy %s (%s) takes %.0f N, holds %.0f N' % (nid, gid, m['name'], T, cap))
       foot = [q for q in self.ground if q != mast and self._linked(gid, q)]
+      if not foot:   # tied through hardware (an iron eye pinned into the stone): the hardware's fastener must take the pull
+        for x in self.parts:
+          if x in (gid, mast) or x in self.ground or not self._linked(gid, x): continue
+          for jt in self.D.get('joints', []):
+            q = jt['b'] if jt['a'] == x else jt['a'] if jt['b'] == x else None
+            if q in self.ground and q != mast and jt['kind'] in FASTENED and jt['kind'] != 'lash':
+              f = jt.get('fastener') or {}; fm = M.get(f.get('material', '')) if f.get('material') else None
+              cap_f = (fm['shear'] or 0) * math.pi * (f.get('d_m', 0) / 2) ** 2 * f.get('count', 1) if fm else 0.0
+              ok &= self.add('span', cap_f >= 2 * T, '%s: guy %s tied to %s, %s %s into %s holds %.0f N against %.0f N (x2)' % (nid, gid, x, f.get('material'), jt['kind'], q, cap_f, 2 * T))
+              foot = [q]; break
+          if foot: break
       if not foot: ok &= self.add('span', False, '%s: guy %s is not tied to anything on the ground' % (nid, gid)); continue
       pull = T * math.hypot(u[0], u[1]); hold = 0.5 * self.part_kg[foot[0]] * g   # stone on soil, mu 0.5
       ok &= self.add('span', hold >= 2 * pull, '%s: anchor %s (%.0f kg) holds %.0f N of sideways pull against %.0f N' % (nid, foot[0], self.part_kg[foot[0]], hold, pull))

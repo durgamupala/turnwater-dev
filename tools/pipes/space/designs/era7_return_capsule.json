@@ -1,0 +1,3 @@
+{"id": "era7_return_capsule", "name": "crew return capsule", "era": "VII", "crew": 3, "mass_kg": 5200,
+ "base_r": 1.6, "height": 2.4, "nose_r_calibers": 1.2, "orbit_km": 300, "entry_deg": -1.6, "chute_km": 7.0,
+ "ablator_rho": 1400, "ablator_H_MJ": 30, "chutes": 3, "chute_ms": 7.5, "retros": 4, "leg_m": 0.45}

@@ -83,6 +83,10 @@
      "s1_engine8_yoke_b",
      "s1_thrust",
      "s1_skirt",
+     "clamp1",
+     "clamp2",
+     "clamp3",
+     "clamp4",
      "s1_fuel_tank",
      "s1_intertank",
      "s1_ox_tank",
@@ -137,7 +141,7 @@
    50.85
   ],
   "density": 2700,
-  "mass_kg": 38826.1,
+  "mass_kg": 148383.8,
   "payload_kg": 499176.9,
   "tol": {
    "size": 0.15,
@@ -193,6 +197,17 @@
   ],
   "assembly": {
    "materials": {
+    "concrete": [
+     "rock_face",
+     [
+      0.42,
+      0.41,
+      0.39
+     ],
+     0.4,
+     0.0,
+     2400
+    ],
     "al_li": [
      "metal_plate",
      [
@@ -1839,6 +1854,96 @@
      ],
      "wall": 0.006,
      "sides": 64
+    },
+    {
+     "id": "mount_slab",
+     "name": "launch mount",
+     "shape": "plank",
+     "material": "concrete",
+     "c": [
+      0,
+      0,
+      -0.4
+     ],
+     "size": [
+      7.475547605308337,
+      7.475547605308337,
+      0.8
+     ],
+     "bevel": 0.04,
+     "ground": true
+    },
+    {
+     "id": "clamp1",
+     "name": "hold-down clamp 1",
+     "shape": "plank",
+     "material": "steel",
+     "c": [
+      2.3877738026541686,
+      0.0,
+      0.3
+     ],
+     "size": [
+      0.3,
+      0.4,
+      0.6
+     ],
+     "yaw": 0.0,
+     "ground": true
+    },
+    {
+     "id": "clamp2",
+     "name": "hold-down clamp 2",
+     "shape": "plank",
+     "material": "steel",
+     "c": [
+      1.4620897722541657e-16,
+      2.3877738026541686,
+      0.3
+     ],
+     "size": [
+      0.3,
+      0.4,
+      0.6
+     ],
+     "yaw": 90.0,
+     "ground": true
+    },
+    {
+     "id": "clamp3",
+     "name": "hold-down clamp 3",
+     "shape": "plank",
+     "material": "steel",
+     "c": [
+      -2.3877738026541686,
+      2.9241795445083315e-16,
+      0.3
+     ],
+     "size": [
+      0.3,
+      0.4,
+      0.6
+     ],
+     "yaw": 180.0,
+     "ground": true
+    },
+    {
+     "id": "clamp4",
+     "name": "hold-down clamp 4",
+     "shape": "plank",
+     "material": "steel",
+     "c": [
+      -4.386269316762497e-16,
+      -2.3877738026541686,
+      0.3
+     ],
+     "size": [
+      0.3,
+      0.4,
+      0.6
+     ],
+     "yaw": 270.0,
+     "ground": true
     },
     {
      "id": "s1_fuel_tank",
@@ -3725,6 +3830,142 @@
      "material": "steel"
     },
     {
+     "id": "clamp1_base",
+     "a": "clamp1",
+     "b": "mount_slab",
+     "kind": "bolt",
+     "at": [
+      2.457773802654169,
+      0.0,
+      0.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03
+    },
+    {
+     "id": "clamp1_hold",
+     "a": "clamp1",
+     "b": "s1_skirt",
+     "kind": "bolt",
+     "at": [
+      2.2377738026541687,
+      0.0,
+      0.12
+     ],
+     "axis": [
+      1.0,
+      0.0,
+      0
+     ],
+     "d": 0.03
+    },
+    {
+     "id": "clamp2_base",
+     "a": "clamp2",
+     "b": "mount_slab",
+     "kind": "bolt",
+     "at": [
+      1.5049524102243231e-16,
+      2.457773802654169,
+      0.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03
+    },
+    {
+     "id": "clamp2_hold",
+     "a": "clamp2",
+     "b": "s1_skirt",
+     "kind": "bolt",
+     "at": [
+      1.3702412623181143e-16,
+      2.2377738026541687,
+      0.12
+     ],
+     "axis": [
+      6.123233995736766e-17,
+      1.0,
+      0
+     ],
+     "d": 0.03
+    },
+    {
+     "id": "clamp3_base",
+     "a": "clamp3",
+     "b": "mount_slab",
+     "kind": "bolt",
+     "at": [
+      -2.457773802654169,
+      3.0099048204486463e-16,
+      0.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03
+    },
+    {
+     "id": "clamp3_hold",
+     "a": "clamp3",
+     "b": "s1_skirt",
+     "kind": "bolt",
+     "at": [
+      -2.2377738026541687,
+      2.7404825246362287e-16,
+      0.12
+     ],
+     "axis": [
+      -1.0,
+      1.2246467991473532e-16,
+      0
+     ],
+     "d": 0.03
+    },
+    {
+     "id": "clamp4_base",
+     "a": "clamp4",
+     "b": "mount_slab",
+     "kind": "bolt",
+     "at": [
+      -4.514857230672969e-16,
+      -2.457773802654169,
+      0.0
+     ],
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "d": 0.03
+    },
+    {
+     "id": "clamp4_hold",
+     "a": "clamp4",
+     "b": "s1_skirt",
+     "kind": "bolt",
+     "at": [
+      -4.1107237869543425e-16,
+      -2.2377738026541687,
+      0.12
+     ],
+     "axis": [
+      -1.8369701987210297e-16,
+      -1.0,
+      0
+     ],
+     "d": 0.03
+    },
+    {
      "id": "s1_fuel_tank_ring",
      "a": "s1_fuel_tank",
      "b": "s1_skirt",
@@ -4524,7 +4765,9 @@
     },
     "does": "Lifts a crew capsule above the air on stacked rocket stages, then brings the crew back through the air under its heat shield."
    }
-  }
+  },
+  "mass_craft_kg": 38826.1,
+  "mass_ground_kg": 109557.7
  },
  "era": "VII",
  "weather": "paint grime=0.3 edge=0.15 var=0.12 soot=0.55 soot_h=0.18"

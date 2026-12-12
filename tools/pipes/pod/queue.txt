@@ -342,3 +342,6 @@ vehicles55: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/v
 project-thread-5p68ll.sndw47@p47: mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
 project-thread-5p68ll.sndw46@p46: mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
 vehicles56: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles56 era4_locomotive
+vehicles57: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles57 era2_packsaddle
+vehicles58: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles58 era4_goodsvan
+vehicles59: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles59 era4_carriage

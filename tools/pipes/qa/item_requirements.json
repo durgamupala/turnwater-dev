@@ -800,6 +800,8 @@
    }
   },
   "spacecraft_transfer": {"uses": ["board", "sleep", "eat", "drink", "look_out", "dock", "open", "shelter"], "features": ["hatch", "window", "light", "radio", "air_supply", "galley", "toilet", "storm_shelter"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}},
+  "sounding_rocket": {"uses": ["load", "launch", "recover"], "features": ["launch_rail", "parachute", "radio", "fins"], "era_note": "instrument rocket fired from a rail by Veyra's people (space/railcraft.py); judged on flight physics (apogee, Barrowman stability, fin flutter, rail exit speed, case strength), build checks and real-looking materials, never on likeness"},
+  "spacecraft_capsule": {"uses": ["board", "sit", "open", "look_out", "land"], "features": ["seat_belt", "hatch", "window", "heat_shield", "parachute", "radio", "light"], "contents_any": {"drink": ["water"], "food": ["meal", "food"]}, "era_note": "crew return capsule (space/capsule.py); judged on re-entry physics (peak g, shield vs heat load, canopies, retros), build checks and real-looking materials, never on likeness"},
   "space_station": {
    "uses": [
     "board",

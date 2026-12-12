@@ -97,7 +97,7 @@ def skytram():
   zfl = zs + 0.32   # floor surface: belly cells + structure under it
   paint = _mat('hw_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.035, 0.06, 0.095))), contrast=0.15, rough=0.3, smooth=True)
   silver = _mat('hw_silver_paint', None, 'metal_plate_02', 2.0, target=tuple(F.get('paint_upper', (0.4, 0.41, 0.42))), contrast=0.12, rough=0.3, smooth=True)   # metallic-look paint, dielectric
-  roofp = _mat('hw_roof', None, 'metal_plate_02', 2.0, metal=1.0, target=(0.42, 0.42, 0.43), contrast=0.25, rough=0.35)
+  roofp = _mat('hw_roof', None, 'rusty_painted_metal', 2.0, target=(0.16, 0.16, 0.155), contrast=0.5, rough=0.6)   # painted, not bare metal: a metal roof mirrored the sky (tops 5x sides, hw9a)
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.55, 0.55, 0.56), contrast=0.1, rough=0.25, smooth=True)
   dark = _mat('hw_trim', None, 'rubber_tiles', 4.0, target=(0.03, 0.03, 0.032), contrast=0.3, rough=0.6)
   floor = _mat('hw_floor', None, 'terrazzo_tiles', 1.2, target=(0.2, 0.19, 0.17), contrast=0.8, rough=0.55)
@@ -277,8 +277,8 @@ def glassbridge():
   Wd = F.get('deck_w', W_); span = F['span_m']; W2 = Wd / 2; hg = F.get('girder_h', 0.9); bg = F.get('girder_b', 0.35); land = F.get('landing_m', 2.0); zd = F.get('deck_z', 1.6)
   steel = _mat('hw_bronze_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.06, 0.045, 0.03))), contrast=0.2, rough=0.4, smooth=True)
   stainless = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.55, 0.55, 0.56), contrast=0.1, rough=0.25, smooth=True)
-  stone = _mat('hw_caststone', None, 'smooth_concrete_floor', 1.0, target=(0.26, 0.24, 0.21), contrast=0.9, rough=0.7)
-  grip = _mat('hw_landing', None, 'anti_slip_concrete', 1.0, target=(0.22, 0.2, 0.18), contrast=0.9, rough=0.8)
+  stone = _mat('hw_caststone', None, 'smooth_concrete_floor', 1.0, target=(0.3, 0.25, 0.19), contrast=0.9, rough=0.7)   # warm sandstone-tone cast stone (grey read sat 0.03 < real 0.05, hw9a)
+  grip = _mat('hw_landing', None, 'anti_slip_concrete', 1.0, target=(0.26, 0.21, 0.16), contrast=0.9, rough=0.8)
   rubber = _mat('hw_trim', None, 'rubber_tiles', 4.0, target=(0.03, 0.03, 0.032), contrast=0.3, rough=0.6)
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
   gl = glass_mat(); glf = glass_mat('hw_glass_floor', (0.8, 0.9, 0.88), 0.06)   # floor glass: fritted anti-slip top, a little hazier
@@ -461,7 +461,8 @@ def skyskiff():
   outrigger beams, low windscreen of real glass, landing skids. Lift is plain fan thrust (no lift mineral): hover power and
   endurance from momentum theory at Highward's altitude are checked in physics.py."""
   Ls, Ws, Hs = F['hull_m']; zs = F.get('skid_h', 0.32); R = F.get('duct_r', 0.75)
-  paint = _mat('hw_paint_skiff', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.06, 0.018, 0.012))), contrast=0.15, rough=0.3, smooth=True)
+  paint = _mat('hw_paint_skiff', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.56, 0.56, 0.54))), contrast=0.15, rough=0.35, smooth=True)   # white composite like real eVTOLs (dark red read luma 0.05 vs real 0.15, hw9c)
+  ductp = _mat('hw_paint_duct', None, 'blue_metal_plate', 1.5, target=tuple(F.get('duct', (0.3, 0.035, 0.022))), contrast=0.15, rough=0.35, smooth=True)
   carbon = _mat('hw_trim', None, 'rubber_tiles', 4.0, target=(0.03, 0.03, 0.032), contrast=0.3, rough=0.6)
   steel = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
   seat = _mat('hw_seat_leather', None, 'brown_leather', 3.0, target=(0.07, 0.045, 0.03), contrast=0.7, rough=0.55)
@@ -503,7 +504,7 @@ def skyskiff():
     bar(V3((xf, -Ws / 2 - R - 0.25, zt_(xf) - 0.12)), V3((xf, Ws / 2 + R + 0.25, zt_(xf) - 0.12)), 0.06, carbon, sides=12)
     for sy in (1, -1):
       c_ = V3((xf, sy * (Ws / 2 + R + 0.2), zt_(xf) - 0.12))
-      revolve(c_ - V3((0, 0, 0.02)), duct_profile(R), paint, n=72, name='duct')   # duct: airfoil ring, bell-mouth inlet
+      revolve(c_ - V3((0, 0, 0.02)), duct_profile(R), ductp, n=72, name='duct')   # duct: airfoil ring, bell-mouth inlet
       revolve(c_ + V3((0, 0, 0.04)), [(0.0, 0.11), (0.06, 0.1), (0.1, 0.07), (0.12, 0.03), (0.12, -0.02), (0.0, -0.02)], carbon, n=32, name='spinner')
       revolve(c_ - V3((0, 0, 0.12)), [(0.0, 0.1), (0.1, 0.1), (0.1, -0.06), (0.06, -0.12), (0.0, -0.13)], carbon, n=32, name='motor')
       for q in range(5):   # twisted blades: wide steep root, narrow flat tip

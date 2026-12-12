@@ -122,6 +122,10 @@ def lum_mean_top(path):
   im = bpy.data.images.load(path); px = np.array(im.pixels[:], np.float32).reshape(-1, 4)[:, :3]
   y = px @ np.array([0.2126, 0.7152, 0.0722]); bpy.data.images.remove(im); y = y[y > 0.01]
   return float(np.percentile(y, 99.5)) if y.size else 1.0
+def lum_median(path):
+  im = bpy.data.images.load(path); px = np.array(im.pixels[:], np.float32).reshape(-1, 4)[:, :3]
+  y = px @ np.array([0.2126, 0.7152, 0.0722]); bpy.data.images.remove(im); y = y[y > 0.01]
+  return float(np.median(y)) if y.size else 1.0
 ob_ = bpy.context.scene.objects[ob.name]
 for v in VIEWS:
   ph = math.radians(PHASE[v]); camdir = mathutils.Vector((1, 0, 0))
@@ -137,8 +141,12 @@ for v in VIEWS:
   # meter: a quick small render, then set exposure so the brightest 0.5% sits at 0.92 (sRGB), as photos of the Moon are exposed
   sc.render.resolution_x = sc.render.resolution_y = 160; sc.cycles.samples = 8; sc.view_settings.exposure = 0.0
   sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.filepath = OUT + '_meter.exr'; bpy.ops.render.render(write_still=True)
-  top = lum_mean_top(OUT + '_meter.exr'); os.remove(OUT + '_meter.exr')
+  top = lum_mean_top(OUT + '_meter.exr'); med = lum_median(OUT + '_meter.exr'); os.remove(OUT + '_meter.exr')
   sc.view_settings.exposure = math.log2(0.83 / max(top, 1e-6))   # 0.83 linear = 0.92 sRGB
+  # a full disk is nearly evenly lit, so metering its brightest pixels put the whole disk near white (p40: every full
+  # view centre_luma z +1.4..+2.3, contrast z +1.5..+2.5, the real Moon control included); photographers expose full
+  # disks lower: the disk's median at ~0.25 linear (0.54 sRGB), never brighter than the top-metered exposure
+  if PHASE[v] < 20: sc.view_settings.exposure = min(sc.view_settings.exposure, math.log2(float(os.environ.get('FULL_MEDIAN', 0.25)) / max(med, 1e-6)))
   sc.render.resolution_x = sc.render.resolution_y = RES; sc.cycles.samples = SAMPLES
   sc.render.image_settings.file_format = 'PNG'; sc.render.filepath = OUT + '_' + v + '.png'
   bpy.ops.render.render(write_still=True); print('BODY_RENDER', v, 'exposure %.2f' % sc.view_settings.exposure, flush=True)

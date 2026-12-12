@@ -1,0 +1,4 @@
+{"id": "era7_rail_sounder", "name": "rail-launched sounding rocket", "era": "VII", "propellant": "ap_htpb_al",
+ "payload_kg": 8.0, "apogee_km": 60, "diameter_m": 0.16, "chamber_MPa": 6.0, "case_yield_MPa": 276, "safety_factor": 2.0, "loading": 0.8,
+ "nose_calibers": 5, "bay_m": 0.7, "fin_chord_calibers": 1.6, "fin_span_calibers0": 1.0, "fins": 4, "thrust_weight": 6,
+ "margin_min": 1.5, "gust_ms": 5.0, "alpha_max_deg": 10, "stand_m": 0.35}

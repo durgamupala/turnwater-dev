@@ -1412,3 +1412,290 @@ def locomotive():
   USE.append(('driver', xbp - 0.45, -0.5, zrp + 0.95)); USE.append(('fireman', xbp - 0.45, 0.5, zrp + 0.95))
   USE.append(('board', (xg0 + xg1) / 2, Wc / 2 + 0.6, 0.02)); USE.append(('board', (xg0 + xg1) / 2, -Wc / 2 - 0.6, 0.02))
   USE.append(('couple', xn + 0.3, 0, 0.02)); USE.append(('couple', xb - 0.3, 0, 0.02)); USE.append(('water', xt1 - 0.35, 1.6, 0.02))
+
+
+def packsaddle():
+  """era II sawbuck pack saddle (original design) as it is kept in camp: on its rack (a rail on two A-legs, the height
+  and crest of a pack animal's back). A shaped felt-and-hide pad over the crest, two side boards on the pad, a crossbuck
+  of two pegged and lashed bars at each end, two wooden pannier boxes hung from the bucks on rawhide loops, each with a
+  lid hinged on its outer edge on leather straps (it opens away from the animal), a girth with a wooden cinch ring and a
+  coiled lead rope. Loaded evenly, one pannier each side"""
+  wood = F.get('wood', 'oak'); zr = F.get('rack_z', 0.62); rr = 0.06; xl = L_ / 2 - 0.04
+  pad = _mat('saddle_pad', None, 'brown_leather', 2.0, target=(0.09, 0.07, 0.05), contrast=0.5, rough=0.8)
+  strap = _mat('strap_leather', None, 'brown_leather', 3.0, target=(0.07, 0.04, 0.02), contrast=0.6, rough=0.55)
+  # the rack: rail on two A-legs, lashed
+  bar(V3((-xl, 0, zr - rr)), V3((xl, 0, zr - rr)), rr, wood, sides=12)
+  for xe in (-xl + 0.07, xl - 0.07):
+    for sgn in (-1, 1): bar(V3((xe, 0, zr - rr)), V3((xe, sgn * 0.32, 0.035)), 0.035, wood, sides=8)
+    lash(V3((xe, 0, zr - rr)), V3((1, 0, 0)), rr * 1.05)
+  # the pad: stiffened felt under hide, shaped to the back (crest arc over the rail, then the sides)
+  a = math.radians(F.get('bar_angle_deg', 55.0)); R = rr + 0.013; zc = zr - rr; Ls = 0.32; tp = 0.022; xp = 0.33
+  prof = [V3((0, R * math.sin(t_), zc + R * math.cos(t_))) for t_ in [-a + 2 * a * i / 10 for i in range(11)]]
+  def side(s, d):   # point on the straight side s, d along it from the crest
+    return V3((0, s * R * math.sin(a), zc + R * math.cos(a))) + V3((0, s * math.cos(a), -math.sin(a))) * d
+  prof = [side(-1, Ls * (1 - k / 4)) for k in range(4)] + prof + [side(1, Ls * k / 4) for k in range(1, 5)]
+  bm = bmesh.new(); rows = []
+  for x_ in (-xp, xp): rows.append([bm.verts.new(p_ + V3((x_, 0, 0))) for p_ in prof])
+  for i in range(len(prof) - 1): bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+  me = bpy.data.meshes.new('pad'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('pad', me); bpy.context.collection.objects.link(o)
+  bpy.context.view_layer.objects.active = o; md = o.modifiers.new('w', 'SOLIDIFY'); md.thickness = tp; md.offset = 0.0
+  bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.modifier_apply(modifier='w')
+  me.uv_layers.new(); log_uv(o); finish(o, pad)
+  # side boards on the pad, crossbucks at both ends
+  bt = 0.025; bw = 0.15; nrm = lambda s: V3((0, s * math.sin(a), math.cos(a)))
+  for sgn in (-1, 1):
+    c_ = side(sgn, 0.16) + nrm(sgn) * (tp / 2 + bt / 2 + 0.003)
+    o = panel(V3((0, 0, 0)), (0.6, bw, bt), wood, bevel=0.2); o.data.transform(Matrix.Translation(c_) @ Matrix.Rotation(-sgn * a, 4, 'X')); o.data.update()
+  xb_ = F.get('buck_x', 0.27); top_ = {}
+  for xs in (-xb_, xb_):
+    for sgn in (-1, 1):   # each buck bar runs from one board's upper part up across the crest; the two cross over it
+      x_ = xs + sgn * 0.027; p0 = side(sgn, 0.12) + nrm(sgn) * (tp / 2 + bt + 0.003 + 0.022)
+      p1 = V3((x_, -sgn * 0.11, zr + 0.24)); p0 = V3((x_, p0.y, p0.z)); bar(p0, p1, 0.024, wood, sides=8); top_[(xs, -sgn)] = p1
+    sbar(V3((xs - 0.07, 0, zr + 0.135)), V3((xs + 0.07, 0, zr + 0.135)), 0.011, wood, sides=6)   # peg through the crossing
+    lash(V3((xs, 0, zr + 0.135)), V3((1, 0, 0)), 0.04)
+  # panniers: wooden boxes hung from the bucks, lids hinged on the outer edge
+  pl, pw, pd = F.get('pannier_l', 0.5), F.get('pannier_w', 0.28), F.get('pannier_d', 0.42); yi = F.get('pannier_in_y', 0.30); zt = F.get('pannier_top_z', 0.58); wl = 0.012
+  for sgn in (-1, 1):
+    sd_ = 'left' if sgn > 0 else 'right'; yc = sgn * (yi + pw / 2)
+    open_vessel(V3((0, yc, zt)), (pl, pw, pd), wood, wall=wl)
+    for xs in (-1, 1):   # rawhide loop from the end wall up over the buck's top
+      xr_ = xs * (pl / 2 + wl + 0.022); tt = top_[(xs * xb_, sgn)]
+      tube([V3((xr_, yc - sgn * 0.06, zt - 0.12)), V3((xr_, sgn * (yi - 0.01), zt + 0.1)), V3((tt.x, tt.y + sgn * 0.03, tt.z + 0.03)), V3((tt.x, tt.y - sgn * 0.03, tt.z - 0.01))], 0.011, 'hide', taper=0.0, seg=8)
+    yo = sgn * (yi + pw + wl)   # outer face of the box
+    lid = [panel(V3((0, yc + sgn * wl / 2, zt + 0.003 + 0.01)), (pl + 2 * wl + 0.006, pw + wl + 0.006, 0.02), wood, bevel=0.2)]
+    for xh in (-0.15, 0.15):
+      lid.append(panel(V3((xh, yo + sgn * 0.006, zt + 0.013)), (0.05, 0.006, 0.02), strap, bevel=0.2))       # strap hinge, lid leaf (on the lid's edge only)
+      panel(V3((xh, yo + sgn * 0.004, zt - 0.034)), (0.05, 0.006, 0.04), strap, bevel=0.2)                    # strap hinge, box leaf (clear of the lid's edge when it hangs open)
+    lid.append(panel(V3((0, sgn * (yi - wl - 0.004), zt + 0.0)), (0.05, 0.006, 0.04), strap, bevel=0.2))       # tab over the inner wall
+    nm_ = 'pannier_lid_%s' % sd_
+    mover(nm_, 0, kind='door', objs=lid, pivot=(0, yo + sgn * 0.003, zt), axis=(1, 0, 0), open_deg=-sgn * 92.0)
+    feat(nm_, 'openable', V3((0, yc, zt + 0.03)), hinge=[1, 0, 0], node=nm_, does='lid lifts away from the animal to load the box')
+    feat('pannier_%s' % sd_, 'holder', V3((0, yc, zt)), r=0.17, depth=pd, does='carries the load, one box each side, matched in weight')
+    USE.append(('load', 0.0, yc, zt + 0.03))
+  # girth with a cinch ring, hanging from the right board's foot; lead rope coiled on the front buck
+  gp = side(-1, 0.25) + nrm(-1) * (tp / 2 + bt + 0.004)
+  tube([gp, gp + V3((0, -0.01, -0.06)), gp + V3((0, -0.004, -0.14))], 0.006, strap, taper=0.0, seg=6)
+  ring(gp + V3((0, -0.004, -0.17)), 0.03, 0.007, wood, seg=20, rseg=6, axis='x')
+  feat('girth', 'control', gp + V3((0, 0, -0.1)), does='girth passes under the belly and cinches through the ring')
+  cl = V3((xl - 0.03, 0, zc - 0.002))   # hung round the rail's end, resting on its top
+  for k in range(2): ring(cl + V3((k * 0.017, 0, 0)), 0.07, 0.008, 'hide', seg=24, rseg=5, axis='x')
+  feat('lead_rope', 'control', cl, does='lead rope: the drover walks at the animal\'s head')
+  USE.append(('lead', L_ / 2 + 0.5, 0.0, 0.02))
+
+
+def _rail_wheelsets(R, wb, g2, steel, paint, spokes=10, xs=0.0):
+  """two axles of spoked rail wheels (tyre, inside flange, spokes, boss, balance weight), each wheel its own mover with
+  a stub journal out to 3 mm off its axlebox (a through axle would run through the fixed brake beam)"""
+  xr, xf = -wb / 2 + xs, wb / 2 + xs
+  for xa, nm_ in ((xr, 'rear'), (xf, 'front')):
+    for sgn in (-1, 1):
+      n0_ = len(parts); c_ = V3((xa, sgn * g2, R))
+      ring(c_, R - 0.05, 0.05, steel, seg=72, rseg=10)
+      ring(c_ - V3((0, sgn * 0.055, 0)), R - 0.06, 0.035, steel, seg=72, rseg=8)
+      for k in range(spokes):
+        a = 2 * math.pi * k / spokes; d_ = V3((math.cos(a), 0, math.sin(a)))
+        sbar(c_ + d_ * 0.1, c_ + d_ * (R - 0.09), 0.024, paint, sides=8)
+      sbar(c_ + V3((0, -0.05, 0)), c_ + V3((0, 0.05, 0)), 0.11, paint, sides=20)
+      sbar(c_ + V3((0, sgn * 0.05, 0)), c_ + V3((0, sgn * 0.11, 0)), 0.06, steel, sides=16)   # journal, out to 3 mm off the axlebox
+      mover('wheel_%s_%s' % (nm_, 'left' if sgn > 0 else 'right'), n0_, suspended=False)
+  return xr, xf
+
+
+def _rail_ends(Lb, zbuf, red, black, steel):
+  """headstocks with sprung buffers and a drawhook at both ends; returns the headstock centre x"""
+  xe = Lb / 2 + 0.06
+  for sd in (-1, 1):
+    xh = sd * xe; panel(V3((xh, 0, zbuf - 0.11)), (0.12, 2.4, 0.31), red, bevel=0.1)
+    for sgn in (-1, 1):
+      sbar(V3((xh + sd * 0.06, sgn * 0.87, zbuf)), V3((xh + sd * 0.3, sgn * 0.87, zbuf)), 0.08, black, sides=16)
+      sbar(V3((xh + sd * 0.3, sgn * 0.87, zbuf)), V3((xh + sd * 0.38, sgn * 0.87, zbuf)), 0.045, steel, sides=12)
+      sbar(V3((xh + sd * 0.38, sgn * 0.87, zbuf)), V3((xh + sd * 0.42, sgn * 0.87, zbuf)), 0.18, steel, sides=24)
+    sbar(V3((xh + sd * 0.06, 0, zbuf - 0.05)), V3((xh + sd * 0.25, 0, zbuf - 0.05)), 0.035, black, sides=8)
+    panel(V3((xh + sd * 0.27, 0, zbuf - 0.1)), (0.04, 0.08, 0.14), black, bevel=0.3)
+    USE.append(('couple', xh + sd * 0.7, 0, 0.02))
+  return xe
+
+
+def goodsvan():
+  """era IV four-wheeled covered goods van (original design): plank body on an iron underframe, arched roof under
+  tarred canvas, a sliding door each side hung from a rail outside the body (it runs back over the side, clear of the
+  strapping), door stops, sprung buffers and drawhooks, axleguards with axleboxes and leaf springs, brake blocks on a
+  beam and a long hand-brake lever on one side worked from the ground"""
+  R = F.get('wheel_r', 0.48); wb = F.get('wheelbase_m', 3.0); g2 = F.get('gauge_m', 1.435) / 2 + 0.035
+  Lb = L_ - 0.96; Wb = F.get('body_w', 2.5); zb0 = F.get('body_z', 1.05); tw = 0.04; zfl = zb0 + tw; zs = zb0 + 2.25; rise = 0.28
+  boards = _mat('van_boards', None, 'rough_wood', 1.0, target=tuple(F.get('paint', (0.1, 0.035, 0.022))), contrast=0.5, rough=0.6, spec=0.3)   # oxide-painted planks: the grain shows through
+  black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.6)
+  red = _mat('buffer_red', None, 'rusty_painted_metal', 1.5, target=(0.16, 0.012, 0.01), contrast=0.1, rough=0.45)
+  steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35, smooth=True)
+  canvas = _mat('roof_canvas', None, 'brown_leather', 2.0, target=(0.035, 0.035, 0.032), contrast=0.4, rough=0.85)
+  wood = _mat('brake_block', None, 'rough_wood', 1.0, target=(0.08, 0.05, 0.03), contrast=0.6, rough=0.7)
+  xr, xf = _rail_wheelsets(R, wb, g2, steel, black)
+  # underframe: solebars (1 cm into the body floor), headstocks, axleguards, axleboxes, leaf springs
+  for sgn in (-1, 1): panel(V3((0, sgn * 0.95, zb0 + 0.01 - 0.15)), (Lb + 0.06, 0.08, 0.3), black, bevel=0.1)
+  xe = _rail_ends(Lb, F.get('buffer_z', 0.95), red, black, steel)
+  for xa in (xr, xf):
+    for sgn in (-1, 1):
+      panel(V3((xa, sgn * 0.93, R)), (0.22, 0.05, 0.25), black, bevel=0.2)                                   # axlebox (journal ends 3 mm short of it)
+      panel(V3((xa, sgn * 0.975, (R - 0.18 + zb0 - 0.28) / 2)), (0.42, 0.03, zb0 - 0.28 - R + 0.18), black, bevel=0.1)   # axleguard plate to the solebar
+      for k in range(4): panel(V3((xa, sgn * 0.93, R + 0.17 + k * 0.022)), (1.1 - k * 0.22, 0.07, 0.02), steel if k else black, bevel=0.2)   # leaf spring
+      bpos = V3((xa - math.copysign(R + 0.035 + 0.004, xa), sgn * g2, R)); panel(bpos, (0.07, 0.09, 0.3), wood, bevel=0.2)   # brake block, 4 mm off the tread
+    bx = xa - math.copysign(R + 0.035 + 0.004 + 0.035, xa); sbar(V3((bx - math.copysign(0.03, xa), -g2, R)), V3((bx - math.copysign(0.03, xa), g2, R)), 0.03, black, sides=10)   # brake beam
+  lv0 = V3((-0.3, -1.03, zb0 - 0.3)); lv1 = V3((xr - 0.85, -1.05, 0.55))
+  panel(V3((lv0.x, -1.005, lv0.z)), (0.1, 0.03, 0.12), black, bevel=0.2); sbar(lv0 + V3((0.05, 0, 0)), lv1, 0.018, black, sides=8)   # hand-brake lever on its fulcrum
+  panel(V3((lv1.x + 0.2, -1.005, 0.62)), (0.04, 0.03, 0.3), black, bevel=0.2)                                  # pin rack
+  feat('hand_brake', 'control', lv1, reach_from='stand', tags=['brake'], does='lever down and pinned: the blocks bear on the tyres')
+  USE.append(('stand', lv1.x, -1.6, 0.95))
+  # body: plank box with an arched top, hollowed, two doorways
+  bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (zb0 + zs + rise) / 2)); body = bpy.context.object
+  body.scale = (Lb, Wb, zs + rise - zb0); bpy.ops.object.transform_apply(scale=True)
+  Rr = (rise ** 2 + (Wb / 2) ** 2) / (2 * rise); zc = zs + rise - Rr
+  bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=Rr, depth=Lb + 0.2, location=(0, 0, zc), rotation=(0, math.pi / 2, 0)); _cut(body, bpy.context.object, 'INTERSECT')
+  bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (zfl + zs + rise) / 2)); inner = bpy.context.object
+  inner.scale = (Lb - 2 * tw, Wb - 2 * tw, zs + rise - zfl); bpy.ops.object.transform_apply(scale=True)
+  bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=Rr - tw, depth=Lb + 0.2, location=(0, 0, zc), rotation=(0, math.pi / 2, 0)); _cut(inner, bpy.context.object, 'INTERSECT')
+  _cut(body, inner); dw = F.get('door_w', 1.6); dh = F.get('door_h', 2.0)
+  boxes_cut(body, [((-dw / 2, s * Wb / 2 - 0.1, zfl), (dw / 2, s * Wb / 2 + 0.1, zfl + dh)) for s in (-1, 1)])
+  pw_ = F.get('plank_w', 0.15); gd, gw = 0.004, 0.008; gr = []   # plank joints: shallow vee-grooves between the boards, sides and ends
+  for s in (-1, 1):
+    for k in range(1, int(Lb / pw_)): x_ = -Lb / 2 + k * pw_; gr.append(((x_ - gw / 2, s * Wb / 2 - gd if s > 0 else -Wb / 2 - 0.01, zb0 - 0.01), (x_ + gw / 2, Wb / 2 + 0.01 if s > 0 else -Wb / 2 + gd, zs + rise + 0.01)))
+    for k in range(1, int(Wb / pw_)): y_ = -Wb / 2 + k * pw_; gr.append(((s * Lb / 2 - gd if s > 0 else -Lb / 2 - 0.01, y_ - gw / 2, zb0 - 0.01), (Lb / 2 + 0.01 if s > 0 else -Lb / 2 + gd, y_ + gw / 2, zs + rise + 0.01)))
+  boxes_cut(body, gr)
+  log_uv(body); finish(body, boards)
+  # roof canvas: an arc 4 mm over the boards, overhanging the sides
+  bm = bmesh.new(); hw = Wb / 2 + 0.06; a1 = math.asin(hw / (Rr + 0.008)); rows = []
+  for x_ in (-Lb / 2 - 0.05, Lb / 2 + 0.05):
+    rows.append([bm.verts.new(V3((x_, (Rr + 0.008) * math.sin(t_), zc + (Rr + 0.008) * math.cos(t_)))) for t_ in [-a1 + 2 * a1 * i / 40 for i in range(41)]])
+  for i in range(40): bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+  me = bpy.data.meshes.new('roof'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('roof', me); bpy.context.collection.objects.link(o)
+  bpy.context.view_layer.objects.active = o; md = o.modifiers.new('w', 'SOLIDIFY'); md.thickness = 0.008; md.offset = 0.0
+  bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.modifier_apply(modifier='w'); me.uv_layers.new(); log_uv(o); finish(o, canvas)
+  # side strapping (clear of the door's run), sliding doors on rails, stops
+  ls_ = dw + 0.1; trav = F.get('door_travel_m', 1.75); zl0 = zfl - 0.05; zl1 = zfl + dh + 0.05
+  for sgn in (-1, 1):
+    sd_ = 'left' if sgn > 0 else 'right'; yf = sgn * (Wb / 2 + 0.01)
+    for x_ in (-Lb / 2 + 0.03, -2.1, -1.4, Lb / 2 - 0.03):
+      panel(V3((x_, yf, (zb0 + zs) / 2)), (0.05, 0.02, zs - zb0 - 0.02), black, bevel=0.1)
+    yl = sgn * (Wb / 2 + 0.03 + 0.015)
+    lf_ = panel(V3((0, yl, (zl0 + zl1) / 2)), (ls_, 0.03, zl1 - zl0), boards, bevel=0.1); yo_ = yl + sgn * 0.015
+    boxes_cut(lf_, [((-ls_ / 2 + k * pw_ - gw / 2, min(yo_ + sgn * 0.01, yo_ - sgn * gd), zl0 - 0.01), (-ls_ / 2 + k * pw_ + gw / 2, max(yo_ + sgn * 0.01, yo_ - sgn * gd), zl1 + 0.01)) for k in range(1, int(ls_ / pw_) + 1) if k * pw_ < ls_ - 0.03])
+    leaf = [lf_]
+    for z_ in (zl0 + 0.15, (zl0 + zl1) / 2, zl1 - 0.15): leaf.append(panel(V3((0, yl + sgn * 0.02, z_)), (ls_ - 0.04, 0.01, 0.08), black, bevel=0.2))   # leaf straps
+    hx = -ls_ / 2 + 0.12; leaf.append(sbar(V3((hx, yl + sgn * 0.025, zfl + 0.9)), V3((hx, yl + sgn * 0.065, zfl + 0.9)), 0.012, black, sides=6))
+    leaf.append(sbar(V3((hx, yl + sgn * 0.065, zfl + 0.85)), V3((hx, yl + sgn * 0.065, zfl + 1.15)), 0.014, black, sides=8))   # grab handle
+    zr_ = zl1 + 0.003 + 0.015
+    sbar(V3((-ls_ / 2 - 0.1, yl, zr_)), V3((ls_ / 2 + trav + 0.06, yl, zr_)), 0.015, steel, sides=10)          # door rail
+    for x_ in (-ls_ / 2 - 0.08, ls_ / 2 + trav + 0.04): panel(V3((x_, sgn * (Wb / 2 + 0.03), zr_)), (0.04, 0.06, 0.03), black, bevel=0.2)
+    panel(V3((-ls_ / 2 - 0.004 - 0.02, sgn * (Wb / 2 + 0.03), zfl + 1.0)), (0.04, 0.06, 0.2), black, bevel=0.2)   # door stop at the shut edge
+    nm_ = 'door_%s' % sd_
+    mover(nm_, 0, kind='door', objs=leaf, pivot=(0.0, yl, zr_), axis=(0, 0, 1), open_deg=0, slide=(trav, 0, 0))
+    feat(nm_, 'openable', V3((hx, yl + sgn * 0.07, zfl + 1.0)), hinge=[1, 0, 0], slide=[trav, 0, 0], node=nm_, does='slides back along its rail to load the van')
+    USE.append(('load', 0.0, sgn * (Wb / 2 + 0.6), zfl))
+  USE.append(('cargo', 0.0, 0.0, zfl + 0.01))
+
+
+def _rail_underframe(Lb, zb0, R, g2, xs_, black, steel, wood):
+  """solebars (1 cm into the body floor), axleguards, axleboxes, leaf springs, brake blocks 4 mm off the treads on beams"""
+  for sgn in (-1, 1): panel(V3((0, sgn * 0.95, zb0 + 0.01 - 0.15)), (Lb + 0.06, 0.08, 0.3), black, bevel=0.1)
+  for xa in xs_:
+    for sgn in (-1, 1):
+      panel(V3((xa, sgn * 0.93, R)), (0.22, 0.05, 0.25), black, bevel=0.2)
+      panel(V3((xa, sgn * 0.975, (R - 0.18 + zb0 - 0.28) / 2)), (0.42, 0.03, zb0 - 0.28 - R + 0.18), black, bevel=0.1)
+      for k in range(4): panel(V3((xa, sgn * 0.93, R + 0.17 + k * 0.022)), (1.1 - k * 0.22, 0.07, 0.02), steel if k else black, bevel=0.2)
+      panel(V3((xa - math.copysign(R + 0.035 + 0.004, xa), sgn * g2, R)), (0.07, 0.09, 0.3), wood, bevel=0.2)
+    bx = xa - math.copysign(R + 0.035 + 0.004 + 0.035 + 0.03, xa); sbar(V3((bx, -g2, R)), V3((bx, g2, R)), 0.03, black, sides=10)
+
+
+def carriage():
+  """era IV four-wheeled compartment carriage (original design): varnished wooden body with an arched roof, three
+  compartments with facing upholstered benches, a hinged door each side of every compartment (droplight window,
+  opening outward, shutting onto a stop bead), fixed side windows, beading split at every shut line, footboards, roof
+  oil lamps over each compartment, rail wheelsets, sprung buffers and drawhooks"""
+  R = F.get('wheel_r', 0.48); wb = F.get('wheelbase_m', 4.2); g2 = F.get('gauge_m', 1.435) / 2 + 0.035
+  Lb = L_ - 0.96; Wb = F.get('body_w', 2.5); zb0 = F.get('body_z', 1.05); tw = 0.04; zfl = zb0 + tw; zs = zb0 + 2.25; rise = 0.3
+  teak = _mat('carriage_teak', None, 'rough_wood', 1.0, target=tuple(F.get('paint', (0.11, 0.05, 0.022))), contrast=0.3, rough=0.38, spec=0.5)   # varnished wood: a soft sheen, not a mirror (a clear coat ghosted the sky)
+  black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.6)
+  red = _mat('buffer_red', None, 'rusty_painted_metal', 1.5, target=(0.16, 0.012, 0.01), contrast=0.1, rough=0.45)
+  steel = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.4, 0.4, 0.4), contrast=0.2, rough=0.35, smooth=True)
+  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.3, 0.2, 0.08), contrast=0.4, rough=0.3)
+  canvas = _mat('roof_canvas', None, 'brown_leather', 2.0, target=(0.05, 0.05, 0.048), contrast=0.4, rough=0.85)
+  cloth = _mat('seat_cloth', None, 'brown_leather', 4.0, target=(0.08, 0.02, 0.02), contrast=0.3, rough=0.9)
+  bwood = _mat('brake_block', None, 'rough_wood', 1.0, target=(0.08, 0.05, 0.03), contrast=0.6, rough=0.7)
+  glass = clear_glass('carriage_glass', (0.6, 0.62, 0.6))
+  xr, xf = _rail_wheelsets(R, wb, g2, steel, black)
+  _rail_underframe(Lb, zb0, R, g2, (xr, xf), black, steel, bwood)
+  _rail_ends(Lb, F.get('buffer_z', 0.95), red, black, steel)
+  # body shell with an arched top
+  bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (zb0 + zs + rise) / 2)); body = bpy.context.object
+  body.scale = (Lb, Wb, zs + rise - zb0); bpy.ops.object.transform_apply(scale=True)
+  Rr = (rise ** 2 + (Wb / 2) ** 2) / (2 * rise); zc = zs + rise - Rr
+  bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=Rr, depth=Lb + 0.2, location=(0, 0, zc), rotation=(0, math.pi / 2, 0)); _cut(body, bpy.context.object, 'INTERSECT')
+  bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, (zfl + zs + rise) / 2)); inner = bpy.context.object
+  inner.scale = (Lb - 2 * tw, Wb - 2 * tw, zs + rise - zfl); bpy.ops.object.transform_apply(scale=True)
+  bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=Rr - tw, depth=Lb + 0.2, location=(0, 0, zc), rotation=(0, math.pi / 2, 0)); _cut(inner, bpy.context.object, 'INTERSECT')
+  _cut(body, inner)
+  nc = F.get('compartments', 3); cl = (Lb - 2 * tw) / nc; xks = [-(Lb - 2 * tw) / 2 + cl * (k + 0.5) for k in range(nc)]
+  dw, d0, d1 = F.get('door_w', 0.66), zb0 + 0.06, zb0 + 2.0; wz0, wz1 = zfl + 0.95, zfl + 1.62
+  holes = []
+  for xk in xks:
+    for s in (-1, 1):
+      for w0, w1 in ((xk - 0.88, xk - 0.46), (xk + 0.46, xk + 0.88)): holes.append(((w0, s * Wb / 2 - 0.1, wz0), (w1, s * Wb / 2 + 0.1, wz1)))
+  boxes_cut(body, holes)
+  for (lo, hi) in holes: panel(V3(((lo[0] + hi[0]) / 2, math.copysign(Wb / 2 - tw / 2, lo[1] + 0.1), (lo[2] + hi[2]) / 2)), (hi[0] - lo[0] - 0.004, 0.006, hi[2] - lo[2] - 0.004), glass, bevel=0.05)
+  doors = []
+  for xk in xks:
+    for s in (-1, 1):
+      lo, hi = (xk - dw / 2, s * Wb / 2 - tw - 0.01 if s > 0 else -Wb / 2 - 0.01, d0), (xk + dw / 2, Wb / 2 + 0.01 if s > 0 else -Wb / 2 + tw + 0.01, d1)
+      doors.append((xk, s, cut_panel(body, 'door_%d_%s' % (xks.index(xk) + 1, 'left' if s > 0 else 'right'), lo, hi)))
+  pw_, gd, gw = 0.12, 0.004, 0.008; zw_ = zfl + 0.85; gr = []   # matchboarding below the waist on the sides, full height on the ends
+  for s in (-1, 1):
+    for k in range(1, int(Lb / pw_)):
+      x_ = -Lb / 2 + k * pw_
+      if not any(abs(x_ - xk) < dw / 2 + 0.02 for xk in xks): gr.append(((x_ - gw / 2, Wb / 2 - gd if s > 0 else -Wb / 2 - 0.01, zb0 - 0.01), (x_ + gw / 2, Wb / 2 + 0.01 if s > 0 else -Wb / 2 + gd, zw_ - 0.03)))
+    for k in range(1, int(Wb / pw_)): y_ = -Wb / 2 + k * pw_; gr.append(((Lb / 2 - gd if s > 0 else -Lb / 2 - 0.01, y_ - gw / 2, zb0 - 0.01), (Lb / 2 + 0.01 if s > 0 else -Lb / 2 + gd, y_ + gw / 2, zs + rise + 0.01)))
+  boxes_cut(body, gr)
+  log_uv(body); finish(body, teak)
+  # roof canvas over the arch
+  bm = bmesh.new(); hw = Wb / 2 + 0.06; a1 = math.asin(hw / (Rr + 0.008)); rows = []
+  for x_ in (-Lb / 2 - 0.05, Lb / 2 + 0.05):
+    rows.append([bm.verts.new(V3((x_, (Rr + 0.008) * math.sin(t_), zc + (Rr + 0.008) * math.cos(t_)))) for t_ in [-a1 + 2 * a1 * i / 40 for i in range(41)]])
+  for i in range(40): bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+  me = bpy.data.meshes.new('roof'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('roof', me); bpy.context.collection.objects.link(o)
+  bpy.context.view_layer.objects.active = o; md = o.modifiers.new('w', 'SOLIDIFY'); md.thickness = 0.008; md.offset = 0.0
+  bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.modifier_apply(modifier='w'); me.uv_layers.new(); log_uv(o); finish(o, canvas)
+  # doors: droplight window, beading, handle; hinged on the fore edge, opening outward onto the footboard side
+  for xk, s, d_ in doors:
+    sd_ = 'left' if s > 0 else 'right'; k_ = xks.index(xk) + 1; nm_ = d_.name
+    box_cut(d_, (xk - 0.24, s * Wb / 2 - 0.1, wz0), (xk + 0.24, s * Wb / 2 + 0.1, wz1))
+    boxes_cut(d_, [((xk - dw / 2 + j * pw_ - gw / 2, Wb / 2 - gd if s > 0 else -Wb / 2 - 0.01, d0 - 0.01), (xk - dw / 2 + j * pw_ + gw / 2, Wb / 2 + 0.01 if s > 0 else -Wb / 2 + gd, zw_ - 0.03)) for j in range(1, int(dw / pw_) + 1) if 0.03 < j * pw_ < dw - 0.03]); log_uv(d_)
+    objs = [d_, panel(V3((xk, s * (Wb / 2 - tw / 2), (wz0 + wz1) / 2)), (0.476, 0.006, wz1 - wz0 - 0.004), glass, bevel=0.05)]
+    objs.append(panel(V3((xk, s * (Wb / 2 + 0.006), zw_)), (dw - 0.04, 0.012, 0.05), black, bevel=0.3))           # waist beading on the door
+    hx = xk + dw / 2 - 0.08; objs.append(sbar(V3((hx, s * (Wb / 2 + 0.003), zw_ + 0.12)), V3((hx, s * (Wb / 2 + 0.05), zw_ + 0.12)), 0.012, brass, sides=8))
+    objs.append(sbar(V3((hx - 0.05, s * (Wb / 2 + 0.05), zw_ + 0.12)), V3((hx + 0.03, s * (Wb / 2 + 0.05), zw_ + 0.12)), 0.012, brass, sides=8))   # lever handle
+    xh = xk - dw / 2; yh = s * Wb / 2
+    for z_ in (d0 + 0.3, d1 - 0.3): objs.append(sbar(V3((xh, yh, z_ - 0.07)), V3((xh, yh, z_ + 0.07)), 0.012, brass, sides=8))   # hinge knuckles on the hinge line
+    mover(nm_, 0, kind='door', objs=objs, pivot=(xh, yh, (d0 + d1) / 2), axis=(0, 0, 1), open_deg=s * 95.0)
+    feat(nm_, 'openable', V3((hx, s * (Wb / 2 + 0.06), zw_ + 0.12)), hinge=[0, 0, 1], node=nm_, does='compartment door: opens outward onto the footboard')
+    panel(V3((xk + dw / 2 + 0.004 - 0.009, s * (Wb / 2 - tw - 0.003 - 0.008), (d0 + d1) / 2)), (0.03, 0.016, d1 - d0 - 0.1), teak, bevel=0.2)   # stop bead inside the latch edge
+    panel(V3((hx + 0.16, s * (Wb / 2 + 0.03), zw_ + 0.2)), (0.02, 0.06, 0.02), brass, bevel=0.3); sbar(V3((hx + 0.16, s * (Wb / 2 + 0.06), zw_ - 0.1)), V3((hx + 0.16, s * (Wb / 2 + 0.06), zw_ + 0.5)), 0.011, brass, sides=8)   # grab rail beside the door
+    panel(V3((hx + 0.16, s * (Wb / 2 + 0.03), zw_ - 0.1)), (0.02, 0.06, 0.02), brass, bevel=0.3)
+  # waist beading on the body, split at every door's shut line
+  edges = sorted([-Lb / 2 + 0.01] + [x_ for xk in xks for x_ in (xk - dw / 2 - 0.012, xk + dw / 2 + 0.012)] + [Lb / 2 - 0.01])
+  for s in (-1, 1):
+    for a_, b_ in zip(edges[0::2], edges[1::2]):
+      if b_ - a_ > 0.05: panel(V3(((a_ + b_) / 2, s * (Wb / 2 + 0.006), zw_)), (b_ - a_ - 0.02 if abs(b_) > Lb / 2 - 0.02 or abs(a_) > Lb / 2 - 0.02 else b_ - a_, 0.012, 0.05), black, bevel=0.3)
+    for z_, yo in ((zb0 - 0.2, 0.12), (zb0 - 0.5, 0.24)): panel(V3((0, s * (Wb / 2 + yo - 0.05), z_)), (Lb - 0.6, 0.22, 0.04), bwood, bevel=0.2)   # footboards
+    for x_ in (-Lb / 2 + 0.4, 0.0, Lb / 2 - 0.4):
+      sbar(V3((x_, s * (Wb / 2 + 0.23), zb0 - 0.5)), V3((x_, s * 0.95, zb0 - 0.05)), 0.015, black, sides=6)   # footboard irons to the solebar
+  # compartments: partitions, facing benches, roof lamps
+  for k_ in range(1, nc): panel(V3((-(Lb - 2 * tw) / 2 + cl * k_, 0, (zfl + zs) / 2)), (0.03, Wb - 2 * tw - 0.004, zs - zfl - 0.004), teak, bevel=0.1)
+  for xk in xks:
+    for sd in (-1, 1):
+      xw = xk + sd * (cl / 2 - 0.015 - 0.003); xs_ = xw - sd * 0.27
+      panel(V3((xs_, 0, zfl + 0.22)), (0.5, Wb - 2 * tw - 0.01, 0.44), teak, bevel=0.1)                       # bench base
+      panel(V3((xs_, 0, zfl + 0.48)), (0.5, Wb - 2 * tw - 0.02, 0.08), cloth, bevel=0.35)                     # cushion
+      panel(V3((xw - sd * 0.06, 0, zfl + 0.85)), (0.1, Wb - 2 * tw - 0.02, 0.65), cloth, bevel=0.3)           # back
+      USE.append(('passenger', xs_, -0.55, zfl + 0.54)); USE.append(('passenger', xs_, 0.55, zfl + 0.54))
+    lp = V3((xk, 0, zs + rise + 0.008 + 0.004))
+    sbar(lp, lp + V3((0, 0, 0.16)), 0.09, black, sides=16); sbar(lp + V3((0, 0, 0.16)), lp + V3((0, 0, 0.2)), 0.11, black, sides=16)   # lamp pot on the roof
+    feat('lamp_%d' % (xks.index(xk) + 1), 'light', V3((xk, 0, zs + rise - tw - 0.02)), dir=V3((0, 0, -1)), colour=[1.0, 0.8, 0.55], lumens=60, source='oil', tags=['light'])
+  USE.append(('board', xks[0], Wb / 2 + 0.7, 0.02)); USE.append(('board', xks[0], -Wb / 2 - 0.7, 0.02))
