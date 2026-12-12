@@ -305,6 +305,32 @@ def build(name, W=4096):
     b.h = np.where(m, np.minimum(b.h, flat + ridges) * 0.3 + (flat + ridges) * 0.7, b.h)
     b.h = b.h * (1 - b.mare) + np.minimum(b.h, flat + ridges + 0.3) * b.mare
   # 5. younger population on top (a third of the density: maria show it, highlands are already saturated)
+  # grooved resurfacing (icy moons, p.grooved = share of the surface): the ice shell cracked and spread in lanes; warm
+  # ice welled up, erased the old craters and froze into sets of parallel ridges a few km apart. Left between the
+  # lanes: dark polygons of the ancient dusty crust (space4: our dark moon was one even bright disc, every real photo
+  # of such a moon shows two terrains)
+  b.groove = np.zeros((H, W), np.float32)
+  if p.get('grooved'):
+    from scipy import ndimage
+    g1 = sub(sph_noise(la4, lo4, rng, 2.4, 2, 9)); thr = float(np.percentile(g1, 100 * (1 - p['grooved'])))
+    g2 = sub(sph_noise(la4, lo4, rng, 2.6, 3, 14))
+    br = np.clip((g1 - thr + 0.08 * fbm((H, W), 2.3, rng).astype(np.float32)) / 0.15 + 0.5, 0, 1)   # ragged terrain boundary
+    # lanes: the shell split along small circles (straight-ish swaths 120-350 km wide) that slice the old crust
+    X = np.cos(b.lat)[:, None] * np.cos(b.lon)[None, :]; Y = np.cos(b.lat)[:, None] * np.sin(b.lon)[None, :]; Z = np.sin(b.lat)[:, None] * np.ones((1, W))
+    fbm_l = [fbm((H, W), 2.2, rng).astype(np.float32)]   # ragged, multi-strand lane edges
+    for k in range(int(p.get('groove_lanes', 6))):
+      pv = rng.standard_normal(3); pv /= np.linalg.norm(pv); c0 = rng.uniform(-0.15, 0.15); wl = rng.uniform(120, 350) / b.R
+      av = np.cross(pv, rng.standard_normal(3)); av /= np.linalg.norm(av); span = rng.uniform(0.3, 0.9) * math.pi
+      along = np.arccos(np.clip(X * av[0] + Y * av[1] + Z * av[2], -1, 1))
+      dd = X * pv[0] + Y * pv[1] + Z * pv[2] - c0 + wl * 0.3 * g2
+      br = np.maximum(br, np.clip(1.2 - np.abs(dd) / wl * 1.4 + 0.3 * fbm_l[0], 0, 1) * np.clip((span - along) / 0.15, 0, 1) * (0.4 + 0.4 * np.clip(0.5 + 0.5 * g2, 0, 1)))   # lanes vary: part old dust left in them
+    del X, Y, Z
+    br = np.clip(br + 0.25 * fbm((H, W), 2.4, rng).astype(np.float32) * br * (1 - br) * 4, 0, 1)   # ragged lane edges
+    g3 = sub(sph_noise(la4, lo4, rng, 4.0, 1, 6)); sp = p.get('groove_km', 8.0)
+    ridges = np.sin(2 * math.pi * g3 * b.R * 0.35 / sp) * np.clip(sub(sph_noise(la4, lo4, rng, 3.0, 2, 20)), 0, 1)   # groove sets in swaths, smooth ice between
+    sm = ndimage.gaussian_filter(b.h, max(1.0, 20.0 / b.px_km), mode=('nearest', 'wrap'))
+    b.h = b.h * (1 - 0.85 * br) + sm * 0.85 * br + br * ridges * p.get('groove_relief_km', 0.4)
+    b.groove = br; b.gridge = ridges
   n_young = b.population(0.3 * p.get('crater_density', 1.0), Dmin, b.R * 0.12)
   # tectonic cracks on young ice shells (tidal flexing): long arcs on small circles, double ridges with a dark
   # salt-stained band between (Europa's lineae), younger ones cutting older ones
@@ -341,6 +367,7 @@ def build(name, W=4096):
   flows = fbm((H, W), 2.9, rng).astype(np.float32); flows = np.round(flows * 1.5) / 1.5   # flow units tens to hundreds of km
   ma = 0.32 * np.exp(0.2 * flows + 0.08 * fbm((H, W), 2.4, rng).astype(np.float32))   # real maria: 0.05-0.09 by titanium (x1.8)
   a = hi * (1 - b.mare) + ma * b.mare
+  if p.get('grooved'): a = a * (0.5 + 1.0 * b.groove) * (1 + 0.06 * b.gridge * b.groove)   # ridge crests clean, troughs dusty   # clean ice lanes about twice the dusty old crust (real: 0.4 vs 0.2)
   if p.get('lineae'):
     lin = np.clip(lin + chaos * 0.8, 0, 1); a = a * (1 - 0.45 * lin)
   if p.get('kind') == 'rocky_dusty':   # dust bright, sand/rock dark (normal albedo ~ 0.3 vs 0.12)
