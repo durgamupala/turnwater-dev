@@ -1,0 +1,3 @@
+{"id": "eraB_transfer_ship", "name": "sister-world transfer ship", "era": "B", "crew": 4, "to": "ember_sister", "from_au": 1.0, "to_au": 1.46,
+ "park_km": 400, "capture_peri_km": 300, "capture_e": 0.85, "margin": 0.1, "propellant": "methane_lox", "chamber_MPa": 7.0, "exit_kPa": 2.0,
+ "hab_diameter_m": 4.0, "tank_diameter_m": 4.0, "engines": 4, "thrust_weight": 0.2, "kw_per_person": 5.0, "wing_width_m": 4.0}

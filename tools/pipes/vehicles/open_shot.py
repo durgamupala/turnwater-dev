@@ -24,6 +24,8 @@ bpy.context.view_layer.update()
 V = [o.matrix_world @ mathutils.Vector(b) for o in ms for b in o.bound_box]
 lo = mathutils.Vector([min(v[k] for v in V) for k in range(3)]); hi = mathutils.Vector([max(v[k] for v in V) for k in range(3)]); c = (lo + hi) / 2
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.render.resolution_x, sc.render.resolution_y = 1200, 760
+import os as _os; sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'qa'))
+from cycles_gpu import use_gpu; use_gpu(sc)   # pods: Cycles on the GPU for real, logs CYCLES_DEVICE (12 Dec)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.55, 0.6, 0.68, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.8
 bpy.ops.object.light_add(type='SUN', rotation=(math.radians(45), 0, math.radians(40))); bpy.context.object.data.energy = 3.5
 bpy.ops.mesh.primitive_plane_add(size=40, location=(c.x, c.y, lo.z))

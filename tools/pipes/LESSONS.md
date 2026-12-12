@@ -548,6 +548,13 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: `build_pose` `Idle_Loop@0.5*0.8` for the sweatshirt, tunic and hide coat (tee 0.6), and `pit_gap_ease` caps underarm ease at half the free gap less thickness over the arms-down poses.
 - Gate: qa/sleeve_pit.py (excuses only what no camera sees, the body's own fold, and cloth between touching skins, whose depth is still held to 10 mm). Walker sweatshirt FAIL (2.6% of underarm cloth visibly in, 22 mm; 32 mm between touching skins) -> PASS (0.1%, 4 mm; 6 mm); tunic FAIL (2.6%, 18 mm; 31 mm) -> PASS (0.2%, 5 mm; 7 mm).
 - Any excuse in a gate should be tested with a fault planted inside it: here both excuses hid the same knot.
+
+### Cape through the collarbones in a knockback (Ama, 12 Dec, Wavecairn job 49)
+- Problem: Ama's simulated hide cape poked 1.25% in Hit_Knockback (limit 0.5%), at the clavicles and the front of the neck.
+- Cause: the cloth was pinned all round the collar, including at the throat ends. When the head pitched forward, the chin and chest sank up to 14 mm into those pinned points and dragged the cloth through. Also, cloth quality 12 let the fast fall step through the collarbones.
+- Fix: cloth gate quality 24 steps per frame (CLOTH_Q, exported as solver_steps_per_frame 24); pins over the shoulders and back only (cape pin_span_deg 190 about the back), so the collar ends hang free.
+- Gate: make.py `pins` = no pinned (tw_pin) point more than PIN_MM 3 mm inside the body in any frame of any clip, with no excuses. Planted fault WEAR_FAULT=pinsink[:mm] (fault_test.sh case hide_mantle:pinsink:10:pins).
+- Note: with the old all-round pins, Walker passed poke but its pins sat 3.3 mm deep in Slide_Start: the pin gate catches it before it shows as a poke.
 ## Radio planted faults (minds, 12 Dec, job 47)
 - Problem: we planted 15 faults in the spark station and 2 passed. A condenser plate slid 20 mm off its twin kept the full plate area, because C was taken from one plate's size. A granite earphone core passed, because nothing checked for a standing magnet.
 - Fix: C = eps0 x the overlapping face area / gap. The earphone names `phone.magnet`, which must be lodestone, magnetite, iron or steel and must sit in its coil. An iron-wire primary still sparks: the gate is right, so it stays a PASS case.
@@ -588,6 +595,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Bottom-hinged drop sides/tailgates: put the hinge line under the deck edge and outside the straps (here 12 mm out, 30 mm down). On the deck corner, the outer straps swing round into the board ends as the panel drops to hang. Hinge knuckles off the deck edge carry it (within DOOR_HINGE_R of the axis).
 - A door cut from a bevelled shell must stay clear of the bevel band (front edge 11 cm off a 9 cm corner radius); a cut through the curve left a white sliver.
 - Cab seat hip about 0.75 m behind the dash, or dash switches fail reach. Adjacent bearers listed twice (xr+0.62 vs the midpoint) gave coplanar faces.
+## Lashings on angled rods were drawn inside other parts (minds, 12 Dec)
+- Problem: build.py wrapped a lash round part A's local z axis through A's origin. Rods given in absolute points (braces, guys, thongs) have their origin at 0,0, so the wraps were built at the world origin, hidden inside the post or footing. Every gate passed, because the wraps exist; you only see it up close.
+- Fix: for a rod_path, wrap the segment nearest the joint point, along that segment's direction. New minds/closeup.py renders Cycles crops at each joint (walk-up distance) to check small parts by eye.
+- Lesson: whole-object shots can't see fasteners. Look at joints up close after any change to how fasteners are drawn.
 
 ## 12 Dec: era IV coach (vehicles/forms_late.py coach)
 - Turntable (fifth-wheel) steering: both front wheels steer about ONE vertical axis through the centre pin (mover steer=(0,0,1), steer_pivot), and the axle, bolster, lower ring and pole ride along as carries= on one wheel. Upper and lower rings coaxial with a 4 mm gap never touch while turning. Every fixed part below the front wheel tops must sit outside the swept circle (pin to the wheel's far rim, ~1 m).
@@ -604,3 +615,29 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: enclosure now floods with a slim walker (ENC_RAD 0.15 m on an ENC_GRID 0.03 m grid, the same size as tests/walk_check.py). All 18 plan-built houses of every era still pass; tests/test_era2.py plants 0.6 and 0.35 m holes, a missing door and an over-swung door, and each must fail.
 - Thick walls: a stone wall over 0.6 m puts the 0.3 m corner pier inside the perpendicular wall, and shutters near a corner hit each other. plan.py windows() now keeps openings clear of the perpendicular wall's inner face (no change for walls of 0.6 m or less: plans for the 18 older houses are byte-identical).
 - Look: many small shutters in a row read as barracks. Fewer, wider openings (0.85-0.9 m) at daylight just over the 3% gate floor read as an early farming building; a big steep roof on a small stone tower reads as a hat (pitch 45, eave 0.4 reads right).
+
+## Spotless white steel in field shots (owner gap sheet, 12 Dec)
+- Problem: the mooring mast read spotless white beside real masts. Cause: bare galvanised metal (metal 1.0, albedo
+  0.42) mirrors a bright sky in the field shot, and nothing broke it up (no bolts, no wear); light concrete feet on a
+  darker ground read pasted. Fix: outdoor structures are painted, weathered steel (scanned rusty_painted_metal, dark
+  grey ~0.075 linear, rough 0.6, metal 0), site-bolted gusset plates at every panel point, darker dirty footings, and a
+  sunlit plate (PLATE_DARK warned on meadow_2). Gate: the owner's OURS/REAL sheet; check the field shot by eye after any
+  material change, the photo bar alone did not say "white".
+## 12 Dec: renders read "too clean" beside real photos (owner gap sheet)
+- Problem: quern, pot, dugout, mast, car and house all looked fresh out of the box: even colour, no grime in crevices, no worn edges, no soot or lichen.
+- Cause: no pipeline gave surfaces a history of use. Scans carry micro detail but no object-level wear. Shader-only tricks are lost in glTF.
+- Fix: tools/pipes/common/weathering.py bakes a wear layer into each LOD0's colour texture (presets stone/clay/wood/wood_wet/metal/paint/plaster/leather; key=value overrides; lichen_up<1 keeps used tops bare). Tiled scan UVs get their own 'wx' layout, and LOD1/2 inherit it by data transfer. props run.sh applies props.json "weather".
+- Gate: none yet. Next: a cleanliness check in photo_ref (colour-variance and crevice-contrast ratio vs the real refs).
+- (household room lab hhlab3x, 12 Dec) Indoor scene knobs barely move realness: best WARM 0.06 + 50 mm lens moved 3 real Poly Haven controls by only +0.2 z (-6.25 -> -6.02); meter, cream walls, fill within 0.1. Real scans themselves sit at -4.2..-8.8 in a room, so the fixed no-control bar (-4) fails real things. Rule for every indoor/interior pipeline (household, devices, buildings): give each item a real-scan control of its kind and judge at control - 0.5; don't tune the room to chase the bar.
+## Weathering bakes judged as black by the material audit (minds, 12 Dec)
+- Problem: common/weathering.py bakes into its own UV layer ('wx', TEXCOORD_1). glb_audit's uv_masks always used TEXCOORD_0, so the empty atlas space around a thin rod's strip counted as 'near black' (58%, FAIL), although the render was right.
+- Fix: uv_masks reads the UV set the base-colour texture names (texCoord). minds/build.py now weathers every part over 3 cm by its stuff: wood, stone, clay, metal, leather. Sun-greying and lichen go only on things left out, soot only on builds that hold a fire. WEATHER=0 skips it; on CPU it costs about 5 min per 15 parts.
+
+## Weathering bake turned textures white / moving parts black (12 Dec, Highward)
+- Problem: common/weathering.py made the tram and dock colour near-white (glb_audit "100% texels brighter"), and every
+  mover (doors, hatch) a 98%-black image ("failed bake?").
+- Cause: glass (Transmission / tw_clear) faces were baked into the shared colour image over the paint; and a mover uses
+  only a corner of the shared atlas, while Cycles bake clears the rest of the target image to black.
+- Fix: glass bakes into a throwaway image and keeps its own colour; the target starts as a copy of the source atlas and
+  bakes with use_clear=False. Never re-weather an already weathered glb (names gain _wx twice; seed is the old bake).
+- Gate: glb_audit (white/dark rules) on the weathered glb.

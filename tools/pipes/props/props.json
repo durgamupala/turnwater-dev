@@ -38,7 +38,8 @@
      ]
     }
    ],
-   "use_check": "container"
+   "use_check": "container",
+   "weather": "stone soot=0.5 soot_h=0.5"
   },
   {
    "id": "clay_pot",
@@ -83,7 +84,8 @@
     "sherd",
     "drawing",
     "fragment"
-   ]
+   ],
+   "weather": "clay"
   },
   {
    "id": "reed_basket",
@@ -211,7 +213,8 @@
     }
    ],
    "use_check": "grind",
-   "shot_env": "SINK=0.02"
+   "shot_env": "SINK=0.02",
+   "weather": "stone lichen_up=0.55"
   },
   {
    "id": "firewood",
@@ -230,7 +233,8 @@
     "carry",
     "burn"
    ],
-   "use_check": "carry"
+   "use_check": "carry",
+   "weather": "wood"
   },
   {
    "id": "water_skin",
@@ -282,7 +286,8 @@
     "flight bag",
     "hand bag",
     "Bagpipe"
-   ]
+   ],
+   "weather": "leather"
   },
   {
    "id": "fire_stones",
@@ -329,7 +334,8 @@
     "scale"
    ],
    "backplate": "dalkey_view",
-   "shot_env": "GROUND_PATCH_TEX=dry_river_pebbles"
+   "shot_env": "GROUND_PATCH_TEX=dry_river_pebbles",
+   "weather": "stone soot=0.6 soot_h=0.6"
   },
   {
    "id": "drying_rack",
@@ -396,7 +402,8 @@
      ]
     }
    ],
-   "shot_env": "SINK=0.02"
+   "shot_env": "SINK=0.02",
+   "weather": "stone"
   },
   {
    "id": "grain_bin",
@@ -428,7 +435,8 @@
      ]
     }
    ],
-   "use_check": "store"
+   "use_check": "store",
+   "weather": "plaster"
   }
  ],
  "moved": {
