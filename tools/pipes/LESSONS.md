@@ -442,3 +442,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: physics_gate cords(): a cord or fibre may not reach more than 10 cm past what holds it (touch or joint) unless it lies on the ground. from_engine coils cords longer than 0.3 m into a 2 cm skein laid beside what it is tied to.
 - Side findings: build.py lash wraps hung 23 mm below the ground (the stack was centred on a low joint), so the wraps are now kept within their part's length. Dry reed, straw, thatch and rush are really pale (VIS albedo 0.3-0.4) and are allowed by name in glb_audit's white list.
 - Gate: minds/tests.py plants faults (claims inflated, wrong stuff, lifted parts, stiff cord) in the World Clock's own designs as well as the hand fixtures.
+
+## Pod ran jobs before its own setup (12 Dec, p42)
+- Problem: p42 ran jobs for about an hour with no Blender, open_clip or scipy. Several jobs built nothing, and some still reported rc=0.
+- Cause: boot.sh skipped any job another pod had done, including 'setup'.
+- Fix: setup and pod-tagged jobs are never skipped because of another pod, and every queue waits until the pod's own setup has run (0494738).
+- Gate: run scripts check their tools (Blender, CLIP) at the start and exit non-zero if any are missing. They never write DONE on a step that did nothing.
