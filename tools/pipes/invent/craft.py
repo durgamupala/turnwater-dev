@@ -474,7 +474,7 @@ def tower():
   else: build(d)
 
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
-if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
+if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
   if os.environ.get('CRAFT_PLANT'): exec(open(os.environ['CRAFT_PLANT']).read())   # planted-fault tests (vehicles/tests/plant.py): break the built vehicle on purpose, then the checks below must catch it
   if MOVERS or USE: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # 60 fps motion check while the moving parts are still apart (+ seats, see seats.py)
@@ -658,7 +658,7 @@ if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) wh
   _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4) * (1 - AO_K * (1 - _np.clip(_pa, 0, 1)))
   _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
   print('CRAFT_AO', AO_K, 'mean ao %.3f' % float(_pa.mean()))
-GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage') else '0')))
+GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller') else '0')))
 if GRIME > 0:   # used machines carry road dust and grime low down and in blotches; clean CG reads as a render (realness z -6..-10)
   import numpy as _np
   saved = {}; bb_ = [ob.matrix_world @ __import__('mathutils').Vector(c) for c in ob.bound_box]; z0_ = min(c.z for c in bb_); hg_ = float(F.get('grime_h', 0.45))

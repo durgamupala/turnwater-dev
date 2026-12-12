@@ -612,9 +612,23 @@ def highward_hum(rng, n):
   air = bp(rng.standard_normal(n), 3000, 9000) * 0.03 * (1 + 0.5 * smooth_noise(rng, n, 0.3))
   return 0.3 * y + air
 
+def hospital_monitor(rng, n, loop=None):
+  """a bedside patient monitor: a soft ~1 kHz beep on every heartbeat (about 72 a minute, a whole number of beats per
+  loop so the loop never stutters), small-speaker band, a faint fan under it"""
+  L = loop or n; beats = max(1, round(L / (SR * 60 / rng.uniform(66, 78)))); per = L / beats; f = rng.choice([880.0, 960.0, 1000.0])
+  y = np.zeros(n); m = int(SR * 0.09); t = np.arange(m) / SR
+  tone = (np.sin(TAU * f * t) + 0.15 * np.sin(TAU * 3 * f * t)) * np.minimum(1, t / 0.003) * np.minimum(1, (t[::-1]) / 0.012)
+  k = 0
+  while int(k * per) < n:
+    at = int(k * per); add(y, 0.3 * tone[:n - at] * (1 + 0.03 * rng.standard_normal()), at); k += 1
+  y = bp(y, 400, 5000)
+  fan = lp(rng.standard_normal(n), 900) * 0.004
+  return y + fan
+
 LOOPS = {'amb_wind_meadow': lambda r, n: wind(r, n, 0.35), 'amb_wind_ridge': lambda r, n: wind(r, n, 0.9, whistle=0.5),
          'amb_river_stream': stream, 'amb_rain_light': rain, 'amb_night_crickets': crickets, 'amb_campfire': campfire,
-         'fridge_hum': fridge_hum, 'kettle_boil': kettle_boil, 'siren': siren_loop, 'highward_hum': highward_hum}
+         'fridge_hum': fridge_hum, 'kettle_boil': kettle_boil, 'siren': siren_loop, 'highward_hum': highward_hum,
+         'hospital_monitor': hospital_monitor}
 SHOTS = {'knap_flint': knap, 'bicycle_bell': bicycle_bell, 'ship_bell': ship_bell, 'bell': hand_bell, 'ship_whistle': ship_whistle,
          'bulb_horn': bulb_horn, 'car_horn': car_horn, 'klaxon': klaxon, 'siren': siren, 'cabin_chime': cabin_chime, 'pour_water': pour_water,
          'boil_stones': boil_stones, 'adze_chop': adze_chop, 'frame_drum': drum_frame, 'rattle': rattle_rawhide,
@@ -627,7 +641,7 @@ def make(cue, out, seed=1209):
   if cue['id'] in LOOPS:
     for k in range(cue.get('n', 1)):
       rng = np.random.default_rng(seed + k); n = int(SR * cue['dur']); xf = int(SR * 2.0)
-      y = LOOPS[cue['id']](rng, n + xf, **({'loop': n} if cue['id'] == 'siren' else {})); y = mic(rng, y); y = loopify(y, n, xf)
+      y = LOOPS[cue['id']](rng, n + xf, **({'loop': n} if cue['id'] in ('siren', 'hospital_monitor') else {})); y = mic(rng, y); y = loopify(y, n, xf)
       y = normalise(y - y.mean(), cue['lufs'], loop=True); files.append(y)
   elif cue.get('music'):
     import players, compose, tempfile

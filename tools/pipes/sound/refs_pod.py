@@ -13,10 +13,10 @@ import json, os, re, sys, csv
 import numpy as np, soundfile as sf, librosa
 from huggingface_hub import hf_hub_download
 
-cues = json.load(open(sys.argv[1]))['cues']; OUT = sys.argv[2]
+cues = [c for c in json.load(open(sys.argv[1]))['cues'] if c.get('ref')]; OUT = sys.argv[2]  # synth_only cues have no real recordings (no 'ref')
 KEEP = int(sys.argv[3]) if len(sys.argv) > 3 else 12; CAND = int(sys.argv[4]) if len(sys.argv) > 4 else 90
 SHIP = os.environ.get('SHIP', '/workspace/sndship')  # build material stays on the pod disk (too big to push)
-REPO = 'Fhrozen/FSD50k'; CACHE = '/workspace/fsd50k'
+REPO = 'Fhrozen/FSD50k'; CACHE = os.environ.get('FSD_CACHE', '/workspace/fsd50k')
 os.makedirs(OUT + '/refs', exist_ok=True); os.makedirs(CACHE, exist_ok=True)
 def get(p): return hf_hub_download(REPO, p, repo_type='dataset', local_dir=CACHE)
 
@@ -97,6 +97,10 @@ def load_commons(v):
   except Exception as e:
     raise RuntimeError('decode %s: %s %r' % (os.path.basename(f), type(e).__name__, e))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import gates, ref_cache
+known = {l for labs in labels.values() for l in labs}  # FSD50K vocabulary: a misspelt or missing class silently matched nothing
+for cue in cues:
+  bad = [r for r in cue['ref'] if r not in known]
+  if bad: print('WARNING', cue['id'], 'ref classes not in FSD50K:', bad, flush=True)
 feats = {c['id']: [] for c in cues}
 store = {'real_text': emb_text(REAL_T)}; meta = {'real_text': REAL_T, 'cues': {}}
 for cue in cues:
