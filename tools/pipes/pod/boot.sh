@@ -57,7 +57,7 @@ while true; do
   ( cd $W/out && GG fetch -q --depth 1 origin $OUT_BRANCH && git reset -q --hard FETCH_HEAD ) > /dev/null 2>&1
   python3 - $W/queue.all $W/.jobs-done $POD $W/.rr-last $W/out/pipes <<'PY' || true
 import sys, os, collections, glob, time
-qa, dn, pod, rl, outp = sys.argv[1:6]; done = set(open(dn).read().split()); src = collections.OrderedDict()
+qa, dn, pod, rl, outp = sys.argv[1:6]; done = set(open(dn).read().split()); src = collections.OrderedDict(); mine = set(done)
 for st in glob.glob(os.path.join(outp, '*', 'status.txt')):
   if os.path.basename(os.path.dirname(st)) == pod: continue
   L_ = open(st).read().split('\n')
@@ -68,7 +68,10 @@ for st in glob.glob(os.path.join(outp, '*', 'status.txt')):
 last = open(rl).read().strip() if os.path.exists(rl) else ''
 for l in open(qa).read().split('\n'):
   n = l.split(':', 1)[0]
-  if not l.strip() or l.startswith('#') or ': ' not in l or n in done or ('@' in n and n.rsplit('@', 1)[1] != pod): continue
+  # per-pod jobs (setup, lines tagged for this pod) run on every pod: 12 Dec p42 skipped setup because p41 had done it
+  if n == 'setup' or '@' in n: skip = n in mine
+  else: skip = n in done
+  if not l.strip() or l.startswith('#') or ': ' not in l or skip or ('@' in n and n.rsplit('@', 1)[1] != pod): continue
   k = n.split('.', 1)[0] if n.startswith('project-thread-') else 'main'; src.setdefault(k, []).append(l)
 ks = list(src)   # all queues ever seen keep their order (main first, then branches.txt order)
 order = open(rl + '.order').read().split() if os.path.exists(rl + '.order') else []
