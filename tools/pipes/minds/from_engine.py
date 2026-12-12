@@ -216,6 +216,15 @@ def convert(b):
     if j.get('layout') == 'inside':
       for k in ('a', 'b'):
         if j[k] + '_floor' in {o['id'] for o in out_parts}: j[k] = j[k] + '_floor'
+    elif j.get('layout') == 'on top':   # a vessel set on top of something stands on its floor, not its wall: fasten there
+      for k in ('a', 'b'):
+        v = parts.get(j[k])
+        if v and j[k] + '_floor' in {o['id'] for o in out_parts} and v['shape']['kind'] == 'tube':
+          z0 = v['at'][2] - v['shape']['h'] / 2; o = parts[j['b' if k == 'a' else 'a']]
+          import shapes as S
+          film = o['shape']['kind'] == 'box' and o['shape']['z'] < 0.005   # a skin or film goes on the rim (laid flat later)
+          if not film and abs(z0 - top(o['id'])) < 0.002 and S.gap(S.Part(v), S.Part(o), cap=60000)[0] > 0.0005:   # only if the wall misses it
+            j[k] = j[k] + '_floor'; j['at'] = [v['at'][0], v['at'][1], z0]
   # drop the stack: whatever ends up lowest rests on the ground
   zmin = min(o['at'][2] - half_h(o['shape']['kind'], o['shape'], o.get('rot')) for o in out_parts)
   for o in out_parts: o['at'][2] = round(o['at'][2] - zmin, 5)
