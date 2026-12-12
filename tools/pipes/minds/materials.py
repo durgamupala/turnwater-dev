@@ -50,4 +50,5 @@ def get(name):
   r['metal'] = r['kind'] == 'metal' or r['conducts'] and (r['sigma'] or 0) > 1e5
   r['binds'] = bool(oi.get('binds') or oi.get('seals'))
   r['fuel_MJ'] = pick('fuel_MJ')
+  r['rectifies'] = bool(ex.get('rectifies') or oi.get('rectifies'))   # a point contact on it passes current one way
   return r

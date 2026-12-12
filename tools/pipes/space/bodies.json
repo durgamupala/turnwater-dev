@@ -20,7 +20,7 @@
    "seed": 2111,
    "tidally_locked": true,
    "basins": 12,
-   "young_rayed": 16,
+   "young_rayed": 22,
    "note": "Veyra's big grey moon: old cratered highlands, dark basalt seas on the side facing Veyra, a few young rayed craters."
   },
   "small_moon": {
@@ -82,8 +82,8 @@
    "maria": 0.0,
    "tint": [
     1.0,
-    0.95,
-    0.88
+    0.92,
+    0.8
    ],
    "seed": 7349,
    "tidally_locked": true,
@@ -92,7 +92,11 @@
    "crater_density": 1.0,
    "basins": 2,
    "young_rayed": 14,
-   "note": "old dark ice and dust, saturated with craters; bright fresh-ice crater rays"
+   "note": "old dark ice and dust, saturated with craters, cut by bright grooved lanes of younger ice; bright fresh-ice crater rays",
+   "grooved": 0.45,
+   "groove_km": 8.0,
+   "groove_relief_km": 0.25,
+   "view_yaw_deg": 180
   },
   "ringed_giant_ice_moon": {
    "kind": "icy",
@@ -139,7 +143,13 @@
    "basins": 1,
    "young_rayed": 0,
    "shape_lumps_km": 2.6,
-   "note": "carbon-rich rubble pile between the planets: dark, lumpy, cratered"
+   "note": "carbon-rich rubble pile between the planets: dark, lumpy, cratered",
+   "axes": [
+    1.0,
+    0.6,
+    0.48
+   ],
+   "view_yaw_deg": 75
   },
   "ember_sister": {
    "kind": "rocky_dusty",

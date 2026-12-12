@@ -81,6 +81,21 @@
    ]
   },
   {
+   "id": "spring",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.024,
+    "z": 0.0505
+   },
+   "at": [
+    0.28,
+    0,
+    0.04525
+   ]
+  },
+  {
    "id": "pot_floor0",
    "material": "fired_clay",
    "shape": {
@@ -187,7 +202,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "pot_floor1",
@@ -296,7 +315,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "pot_floor2",
@@ -405,7 +428,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "pot_floor3",
@@ -564,7 +591,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "wire_coil",
@@ -599,7 +630,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   },
   {
    "id": "line",
@@ -687,7 +722,11 @@
     0,
     0,
     0
-   ]
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   }
  ],
  "joints": [
@@ -757,6 +796,17 @@
     "d_m": 0.003,
     "l_m": 0.034
    }
+  },
+  {
+   "id": "seat_spring",
+   "kind": "press",
+   "a": "spring",
+   "b": "board",
+   "at": [
+    0.28,
+    0,
+    0.02
+   ]
   },
   {
    "id": "pot_seal0",

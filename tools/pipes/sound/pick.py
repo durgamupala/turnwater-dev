@@ -12,7 +12,7 @@ for c in cues:
     cl = (json.load(open(r + '/clap.json')) if os.path.exists(r + '/clap.json') else {}).get(c['id'], {})
     ok = bool(g.get('pass_technical') and g.get('pass_real') and cl and not cl.get('fails'))
     nf = len(g.get('technical', [])) + len(g.get('real', [])) + len(cl.get('fails', ['no clap']))
-    key = (ok, -nf, -(cl.get('dist') or 9))
+    key = (ok, -nf, -(9 if cl.get('dist') is None else cl['dist']))  # a distance of 0.0 is the closest, not missing
     if best is None or key > best[0]: best = (key, r, g, cl)
   if not best: continue
   _, r, g, cl = best; d = F + '/' + c['id']; shutil.rmtree(d, ignore_errors=True); shutil.copytree(r + '/' + c['id'], d)

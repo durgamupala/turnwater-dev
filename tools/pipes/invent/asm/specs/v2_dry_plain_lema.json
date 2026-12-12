@@ -9,7 +9,22 @@
   "invention": true,
   "material_query": "rough stone surface close up",
   "control_query": "boulder rock",
-  "control_scan": "boulder_01"
+  "control_scan": "boulder_01",
+  "materials": {
+   "stone": {
+    "query": "stone wall texture",
+    "queries": [
+     "stone wall texture",
+     "rough rock surface",
+     "boulder"
+    ],
+    "control_scan": "boulder_01",
+    "control_query": "boulder rock",
+    "parts": [
+     "P1"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",

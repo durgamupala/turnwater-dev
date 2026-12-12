@@ -4,9 +4,9 @@
 #   entry      - with the door open, the walker reaches the interior; >= 60% of the free floor inside is reachable
 #   headroom   - >= 50% of reachable interior floor has >= 1.8 m clear above it
 #   use points - every hearth/bed/store/sit point is within reach (0.7 m + its own radius) of reachable floor
-# Walker = capsule radius 0.25 m, sampled at 0.3 / 0.9 / 1.5 m (a 1.75 m adult). Grid 0.1 m.
+# Walker = capsule radius 0.25 m (entry) / 0.12 m (enclosure: squeezing sideways), sampled at 0.3 / 0.9 / 1.5 m (a 1.75 m adult). Grid 0.1 m.
 #   python usable.py -- IN.glb OUT.json [OUT_MAP.png]
-import bpy, sys, json, math
+import bpy, sys, json, math, os
 import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
@@ -40,14 +40,15 @@ allv = np.array([list(o.matrix_world @ Vector(c)) for o in meshes for c in o.bou
 lo, hi = allv.min(0), allv.max(0)
 STEP = 0.1; RAD = 0.25; HS = (0.3, 0.9, 1.5)      # 0.3: the floor itself is not an obstacle, a hearth ring is
 xs = np.arange(lo[0] - 2.5, hi[0] + 2.5, STEP); ys = np.arange(lo[1] - 2.5, hi[1] + 2.5, STEP)
-def free_grid(B_extra):
+def free_grid(B_extra, rad=None):
+  rad = RAD if rad is None else rad
   F = np.ones((len(ys), len(xs)), bool)
   for j, y in enumerate(ys):
     for i, x in enumerate(xs):
       for h in HS:
-        p = Vector((x, y, h)); hit = B_solid.find_nearest(p, RAD)
+        p = Vector((x, y, h)); hit = B_solid.find_nearest(p, rad)
         if hit[0] is not None: F[j, i] = False; break
-        if B_extra is not None and B_extra.find_nearest(p, RAD)[0] is not None: F[j, i] = False; break
+        if B_extra is not None and B_extra.find_nearest(p, rad)[0] is not None: F[j, i] = False; break
   return F
 def flood(F, start):
   R = np.zeros_like(F); j, i = start
@@ -75,7 +76,8 @@ for j, y in enumerate(ys):
       if B_int.ray_cast(Vector((x, y, 1.0)), Vector((math.cos(a), math.sin(a), 0)), RAYMAX)[0] is None: INT[j, i] = False; break
 start = (1, 1)                                     # a grid corner, outside everything
 B_door_closed = bvh(door_meshes) if door_meshes else None
-F_closed = free_grid(B_door_closed); R_closed = flood(F_closed, start)
+RAD_ENC = float(os.environ.get('ENC_RAD', '0.1'))   # enclosure: a person squeezing sideways (0.2 m) - the 0.5 m walker missed gaps under ~0.6 m (duet walk tests, 12 Dec)
+F_closed = free_grid(B_door_closed, RAD_ENC); R_closed = flood(F_closed, start)
 leak = int((R_closed & INT).sum())
 rep['enclosure'] = {'interior_cells': int(INT.sum()), 'reached_with_door_closed': leak, 'ok': leak == 0}
 gates = {'enclosure': leak == 0}
@@ -83,10 +85,21 @@ if door:
   d = tw(door); ang = math.radians(d.get('open_deg', 90))
   # glTF importer: Y-up hinge axis [0,1,0] becomes Blender Z; extras keep whatever the author wrote, we rotate about
   # the node's own vertical axis
-  door.matrix_world = door.matrix_world @ Matrix.Rotation(ang, 4, 'Z'); bpy.context.view_layer.update(); dg.update()
+  # every in-between frame of the swing: steps so no point of the leaf moves > SWING_MM (default 15 mm) between checks
+  from mathutils.bvhtree import BVHTree as _BT
+  M0 = door.matrix_world.copy(); Li = M0.inverted(); lv, lf = [], []
+  for o in door_meshes:
+    e = o.evaluated_get(dg); me = e.to_mesh(); Mo = Li @ o.matrix_world; b0 = len(lv)
+    lv += [Mo @ v.co for v in me.vertices]; lf += [[b0 + i for i in p_.vertices] for p_ in me.polygons]; e.to_mesh_clear()
+  rad = max((math.hypot(v.x, v.y) for v in lv), default=0.0)
+  nst = max(10, int(math.ceil(abs(ang) * rad / (float(os.environ.get('SWING_MM', '15')) / 1000)))); clash = 0; clash_at = None
+  for k in range(nst + 1):
+    Mk = M0 @ Matrix.Rotation(ang * k / nst, 4, 'Z')
+    n_ = len(_BT.FromPolygons([Mk @ v for v in lv], lf, epsilon=0.0).overlap(B_solid)) if (B_solid and lf) else 0   # every other solid (posts, lintel, stones, furniture), not only wall/roof
+    if n_ > clash: clash, clash_at = n_, round(math.degrees(ang * k / nst), 1)
+  door.matrix_world = M0 @ Matrix.Rotation(ang, 4, 'Z'); bpy.context.view_layer.update(); dg.update()
   B_door_open = bvh(door_meshes)
-  clash = len(B_door_open.overlap(B_wr)) if B_wr else 0
-  rep['door'] = {'open_deg': d.get('open_deg'), 'clash_faces_with_walls_roof': clash}
+  rep['door'] = {'open_deg': d.get('open_deg'), 'clash_faces_with_solids': clash, 'clash_at_deg': clash_at, 'frames_checked': nst + 1}
   gates['door_swings_clear'] = clash == 0
   F_open = free_grid(B_door_open); R_open = flood(F_open, start)
   reach_in = R_open & INT; free_in = F_open & INT

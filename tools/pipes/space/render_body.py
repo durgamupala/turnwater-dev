@@ -52,6 +52,7 @@ if Hm is not None:
   hv = (g(y0, x0) * (1 - fx) * (1 - fy) + g(y0, x0 + 1) * fx * (1 - fy) + g(y0 + 1, x0) * (1 - fx) * fy + g(y0 + 1, x0 + 1) * fx * fy)
   co = d * (1.0 + hv[:, None])
 me.vertices.foreach_set('co', co.ravel()); me.update()
+RMAX = float(np.linalg.norm(co, axis=1).max())   # lumpy small bodies reach past radius 1: frame the whole body
 for p_ in me.polygons: p_.use_smooth = True
 
 # ---- material
@@ -118,6 +119,7 @@ sun.data.angle = math.radians(0.53); sun.data.energy = 3.0
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.lens = 400.0; cam.data.clip_start = 1.0; cam.data.clip_end = 1000.0
 DIST = 400.0 / 36.0 * 2.0 / 0.88     # disk fills 88% of the frame (sensor 36 mm)
+DIST *= max(1.0, RMAX)
 # phase angle (sun-body-camera) per view; the sun swings round the body's north-south axis
 PHASE = {'full': 8, 'gibbous': 55, 'half': 90, 'crescent': 140, 'terminator': 90}
 def lum_mean_top(path):

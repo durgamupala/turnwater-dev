@@ -191,7 +191,8 @@
      ]
     }
    ],
-   "use_check": "grind"
+   "use_check": "grind",
+   "shot_env": "SINK=0.02"
   },
   {
    "id": "firewood",
@@ -274,7 +275,7 @@
     "a lighter",
     "a single rock"
    ],
-   "photo_query": "flint nodule | pyrite nodule | flint nodule on the ground | flint and pyrite fire starting",
+   "photo_query": "flint nodule on foreshore | flint nodules on the beach | flint nodule | pyrite nodule in rock",
    "use": "grip",
    "density": 2600,
    "control": "coast_rocks_03",
@@ -292,18 +293,24 @@
     "a lighter or matches"
    ],
    "photo_not_title": [
+    "FindID",
     "Graphite",
+    "Iron pyrite",
+    "Limestone",
     "PAS ",
+    "Pyrite nodule - 0",
     "Ridge",
     "Vanport",
+    "atop",
     "cm",
     "finds",
+    "mineral pyrite",
     "museum",
     "quarr",
     "scale"
    ],
-   "backplate": "blue_grotto",
-   "shot_env": "GROUND_PATCH=0"
+   "backplate": "dalkey_view",
+   "shot_env": "GROUND_PATCH_TEX=dry_river_pebbles"
   },
   {
    "id": "drying_rack",

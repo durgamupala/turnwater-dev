@@ -81,6 +81,21 @@
    ]
   },
   {
+   "id": "spring_n1",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.024,
+    "z": 0.0505
+   },
+   "at": [
+    0.06,
+    0,
+    0.04525
+   ]
+  },
+  {
    "id": "core_n2",
    "material": "iron",
    "shape": {
@@ -139,6 +154,21 @@
     0.157,
     0,
     0.075
+   ]
+  },
+  {
+   "id": "spring_n2",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.024,
+    "z": 0.0505
+   },
+   "at": [
+    0.165,
+    0,
+    0.04525
    ]
   },
   {
@@ -203,6 +233,21 @@
    ]
   },
   {
+   "id": "spring_n3",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.024,
+    "z": 0.0505
+   },
+   "at": [
+    0.27,
+    0,
+    0.04525
+   ]
+  },
+  {
    "id": "core_sum",
    "material": "iron",
    "shape": {
@@ -261,6 +306,21 @@
     0.367,
     0,
     0.075
+   ]
+  },
+  {
+   "id": "spring_sum",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.024,
+    "z": 0.0505
+   },
+   "at": [
+    0.375,
+    0,
+    0.04525
    ]
   },
   {
@@ -323,6 +383,535 @@
     0,
     0.075
    ]
+  },
+  {
+   "id": "spring_carry",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.024,
+    "z": 0.0505
+   },
+   "at": [
+    0.48,
+    0,
+    0.04525
+   ]
+  },
+  {
+   "id": "term_a",
+   "material": "copper",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.003,
+    "h": 0.03
+   },
+   "at": [
+    0.01,
+    -0.05,
+    0.035
+   ]
+  },
+  {
+   "id": "term_b",
+   "material": "copper",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.003,
+    "h": 0.03
+   },
+   "at": [
+    0.04,
+    -0.05,
+    0.035
+   ]
+  },
+  {
+   "id": "w_a_n1",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.01,
+      -0.05,
+      0.0508
+     ],
+     [
+      0.01,
+      -0.05,
+      0.13
+     ],
+     [
+      0.01,
+      0.035,
+      0.13
+     ],
+     [
+      0.03,
+      0.035,
+      0.13
+     ],
+     [
+      0.03,
+      -0.03,
+      0.13
+     ],
+     [
+      0.03,
+      -0.03,
+      0.045
+     ],
+     [
+      0.03,
+      -0.0161,
+      0.045
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "w_b_n1",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.04,
+      -0.05,
+      0.0508
+     ],
+     [
+      0.04,
+      -0.05,
+      0.136
+     ],
+     [
+      0.04,
+      0.0395,
+      0.136
+     ],
+     [
+      0.03,
+      0.0395,
+      0.136
+     ],
+     [
+      0.03,
+      0.03,
+      0.136
+     ],
+     [
+      0.03,
+      0.03,
+      0.045
+     ],
+     [
+      0.03,
+      0.0161,
+      0.045
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "w_a_n2",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.01,
+      -0.05,
+      0.0508
+     ],
+     [
+      0.01,
+      -0.05,
+      0.142
+     ],
+     [
+      0.01,
+      0.044,
+      0.142
+     ],
+     [
+      0.135,
+      0.044,
+      0.142
+     ],
+     [
+      0.135,
+      -0.03,
+      0.142
+     ],
+     [
+      0.135,
+      -0.03,
+      0.045
+     ],
+     [
+      0.135,
+      -0.0161,
+      0.045
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "w_n1_n2",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.06,
+      -0.009,
+      0.0713
+     ],
+     [
+      0.06,
+      -0.009,
+      0.148
+     ],
+     [
+      0.06,
+      0.0485,
+      0.148
+     ],
+     [
+      0.135,
+      0.0485,
+      0.148
+     ],
+     [
+      0.135,
+      0.03,
+      0.148
+     ],
+     [
+      0.135,
+      0.03,
+      0.045
+     ],
+     [
+      0.135,
+      0.0161,
+      0.045
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "w_b_n3",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.04,
+      -0.05,
+      0.0508
+     ],
+     [
+      0.04,
+      -0.05,
+      0.154
+     ],
+     [
+      0.04,
+      0.053,
+      0.154
+     ],
+     [
+      0.24,
+      0.053,
+      0.154
+     ],
+     [
+      0.24,
+      -0.03,
+      0.154
+     ],
+     [
+      0.24,
+      -0.03,
+      0.045
+     ],
+     [
+      0.24,
+      -0.0161,
+      0.045
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "w_n1_n3",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.06,
+      0.009,
+      0.0713
+     ],
+     [
+      0.06,
+      0.009,
+      0.16
+     ],
+     [
+      0.06,
+      0.0575,
+      0.16
+     ],
+     [
+      0.24,
+      0.0575,
+      0.16
+     ],
+     [
+      0.24,
+      0.03,
+      0.16
+     ],
+     [
+      0.24,
+      0.03,
+      0.045
+     ],
+     [
+      0.24,
+      0.0161,
+      0.045
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "w_n2_sum",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.165,
+      -0.009,
+      0.0713
+     ],
+     [
+      0.165,
+      -0.009,
+      0.166
+     ],
+     [
+      0.165,
+      0.062,
+      0.166
+     ],
+     [
+      0.345,
+      0.062,
+      0.166
+     ],
+     [
+      0.345,
+      -0.03,
+      0.166
+     ],
+     [
+      0.345,
+      -0.03,
+      0.045
+     ],
+     [
+      0.345,
+      -0.0161,
+      0.045
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "w_n3_sum",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.27,
+      -0.009,
+      0.0713
+     ],
+     [
+      0.27,
+      -0.009,
+      0.172
+     ],
+     [
+      0.27,
+      0.0665,
+      0.172
+     ],
+     [
+      0.345,
+      0.0665,
+      0.172
+     ],
+     [
+      0.345,
+      0.03,
+      0.172
+     ],
+     [
+      0.345,
+      0.03,
+      0.045
+     ],
+     [
+      0.345,
+      0.0161,
+      0.045
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "w_n1_carry",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.06,
+      -0.0125,
+      0.0713
+     ],
+     [
+      0.06,
+      -0.0125,
+      0.178
+     ],
+     [
+      0.06,
+      0.071,
+      0.178
+     ],
+     [
+      0.45,
+      0.071,
+      0.178
+     ],
+     [
+      0.45,
+      -0.03,
+      0.178
+     ],
+     [
+      0.45,
+      -0.03,
+      0.045
+     ],
+     [
+      0.45,
+      -0.0161,
+      0.045
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
   }
  ],
  "joints": [
@@ -394,6 +983,17 @@
    }
   },
   {
+   "id": "seat_spring_n1",
+   "kind": "press",
+   "a": "spring_n1",
+   "b": "board",
+   "at": [
+    0.06,
+    0,
+    0.02
+   ]
+  },
+  {
    "id": "press_core_n2",
    "kind": "press",
    "a": "core_n2",
@@ -459,6 +1059,17 @@
     "d_m": 0.003,
     "l_m": 0.034
    }
+  },
+  {
+   "id": "seat_spring_n2",
+   "kind": "press",
+   "a": "spring_n2",
+   "b": "board",
+   "at": [
+    0.165,
+    0,
+    0.02
+   ]
   },
   {
    "id": "press_core_n3",
@@ -528,6 +1139,17 @@
    }
   },
   {
+   "id": "seat_spring_n3",
+   "kind": "press",
+   "a": "spring_n3",
+   "b": "board",
+   "at": [
+    0.27,
+    0,
+    0.02
+   ]
+  },
+  {
    "id": "press_core_sum",
    "kind": "press",
    "a": "core_sum",
@@ -595,6 +1217,17 @@
    }
   },
   {
+   "id": "seat_spring_sum",
+   "kind": "press",
+   "a": "spring_sum",
+   "b": "board",
+   "at": [
+    0.375,
+    0,
+    0.02
+   ]
+  },
+  {
    "id": "press_core_carry",
    "kind": "press",
    "a": "core_carry",
@@ -659,6 +1292,291 @@
     "material": "iron",
     "d_m": 0.003,
     "l_m": 0.034
+   }
+  },
+  {
+   "id": "seat_spring_carry",
+   "kind": "press",
+   "a": "spring_carry",
+   "b": "board",
+   "at": [
+    0.48,
+    0,
+    0.02
+   ]
+  },
+  {
+   "id": "seat_term_a",
+   "kind": "press",
+   "a": "term_a",
+   "b": "board",
+   "at": [
+    0.01,
+    -0.05,
+    0.02
+   ]
+  },
+  {
+   "id": "seat_term_b",
+   "kind": "press",
+   "a": "term_b",
+   "b": "board",
+   "at": [
+    0.04,
+    -0.05,
+    0.02
+   ]
+  },
+  {
+   "id": "sol_a_w_a_n1",
+   "kind": "solder",
+   "a": "w_a_n1",
+   "b": "term_a",
+   "at": [
+    0.01,
+    -0.05,
+    0.05
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_b_w_a_n1",
+   "kind": "solder",
+   "a": "w_a_n1",
+   "b": "coil_n1",
+   "at": [
+    0.03,
+    -0.0153,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_a_w_b_n1",
+   "kind": "solder",
+   "a": "w_b_n1",
+   "b": "term_b",
+   "at": [
+    0.04,
+    -0.05,
+    0.05
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_b_w_b_n1",
+   "kind": "solder",
+   "a": "w_b_n1",
+   "b": "coil_n1",
+   "at": [
+    0.03,
+    0.0153,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_a_w_a_n2",
+   "kind": "solder",
+   "a": "w_a_n2",
+   "b": "term_a",
+   "at": [
+    0.01,
+    -0.05,
+    0.05
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_b_w_a_n2",
+   "kind": "solder",
+   "a": "w_a_n2",
+   "b": "coil_n2",
+   "at": [
+    0.135,
+    -0.0153,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_a_w_n1_n2",
+   "kind": "solder",
+   "a": "w_n1_n2",
+   "b": "spring_n1",
+   "at": [
+    0.06,
+    -0.009,
+    0.0705
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_b_w_n1_n2",
+   "kind": "solder",
+   "a": "w_n1_n2",
+   "b": "coil_n2",
+   "at": [
+    0.135,
+    0.0153,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_a_w_b_n3",
+   "kind": "solder",
+   "a": "w_b_n3",
+   "b": "term_b",
+   "at": [
+    0.04,
+    -0.05,
+    0.05
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_b_w_b_n3",
+   "kind": "solder",
+   "a": "w_b_n3",
+   "b": "coil_n3",
+   "at": [
+    0.24,
+    -0.0153,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_a_w_n1_n3",
+   "kind": "solder",
+   "a": "w_n1_n3",
+   "b": "spring_n1",
+   "at": [
+    0.06,
+    0.009,
+    0.0705
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_b_w_n1_n3",
+   "kind": "solder",
+   "a": "w_n1_n3",
+   "b": "coil_n3",
+   "at": [
+    0.24,
+    0.0153,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_a_w_n2_sum",
+   "kind": "solder",
+   "a": "w_n2_sum",
+   "b": "spring_n2",
+   "at": [
+    0.165,
+    -0.009,
+    0.0705
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_b_w_n2_sum",
+   "kind": "solder",
+   "a": "w_n2_sum",
+   "b": "coil_sum",
+   "at": [
+    0.345,
+    -0.0153,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_a_w_n3_sum",
+   "kind": "solder",
+   "a": "w_n3_sum",
+   "b": "spring_n3",
+   "at": [
+    0.27,
+    -0.009,
+    0.0705
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_b_w_n3_sum",
+   "kind": "solder",
+   "a": "w_n3_sum",
+   "b": "coil_sum",
+   "at": [
+    0.345,
+    0.0153,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_a_w_n1_carry",
+   "kind": "solder",
+   "a": "w_n1_carry",
+   "b": "spring_n1",
+   "at": [
+    0.06,
+    -0.0125,
+    0.0705
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "sol_b_w_n1_carry",
+   "kind": "solder",
+   "a": "w_n1_carry",
+   "b": "coil_carry",
+   "at": [
+    0.45,
+    -0.0153,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
    }
   }
  ],
@@ -746,7 +1664,9 @@
      "a",
      "b"
     ],
-    "part": "arm_n1"
+    "part": "arm_n1",
+    "coil": "coil_n1",
+    "contact": "spring_n1"
    },
    {
     "id": "n2",
@@ -755,7 +1675,9 @@
      "a",
      "n1"
     ],
-    "part": "arm_n2"
+    "part": "arm_n2",
+    "coil": "coil_n2",
+    "contact": "spring_n2"
    },
    {
     "id": "n3",
@@ -764,7 +1686,9 @@
      "b",
      "n1"
     ],
-    "part": "arm_n3"
+    "part": "arm_n3",
+    "coil": "coil_n3",
+    "contact": "spring_n3"
    },
    {
     "id": "sum",
@@ -773,7 +1697,9 @@
      "n2",
      "n3"
     ],
-    "part": "arm_sum"
+    "part": "arm_sum",
+    "coil": "coil_sum",
+    "contact": "spring_sum"
    },
    {
     "id": "carry",
@@ -781,7 +1707,9 @@
     "inputs": [
      "n1"
     ],
-    "part": "arm_carry"
+    "part": "arm_carry",
+    "coil": "coil_carry",
+    "contact": "spring_carry"
    }
   ],
   "truth": {
