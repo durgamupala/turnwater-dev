@@ -109,8 +109,11 @@ look settings and their gates).
   base). `context_frames()` does this for every flip frame, with `ev` to darken night plates. judge.py uses it when
   the effect has `judge.context`. Also `python3 backplate.py EFFECTS.json ID FX_DIR` writes `FX_DIR/ctx/*.jpg`.
 - `timelook.py`: Freeze, Rewind, Echo, Unmaking (and `unmaking_stages`) on float sRGB frames. Before Rewind, Echo and
-  Freeze use other moments, `align()` warps them onto frame t with a global zoom (0.94 to 1.06) and shift found by
-  phase correlation, so camera motion is removed and only world motion shows.
+  Freeze use other moments, `align()` warps them onto frame t with a global zoom and shift, so camera motion is
+  removed and only world motion shows. `align_params()` finds them: phase-correlation candidates on a 1% zoom grid
+  (0.85 to 1.18) plus "no motion", each refined by Tukey-weighted Gauss-Newton, the one with the lowest median
+  residual kept, then refined coarse-to-fine to about 0.01 px (about 0.15 s for a 540 x 960 pair). The camera is
+  what most of the frame agrees on: a mover under about half the frame does not pull it; one over that is ambiguous.
 - `judge_looks.py EFFECTS.json REAL_DIR OUT_DIR`: judges Freeze, Rewind and Echo on every `REAL_DIR/looks_motion` clip
   (fetched with `ref_footage.py EFFECTS.json OUT/real looks_motion`). Look settings come from `effects.json` `looks`.
   Writes `OUT_DIR/looks_verdict.json` and `looks_sheet.jpg`.
@@ -263,7 +266,9 @@ and takes about 20 s. Scripts that run at import (atlas, judge, make_footprint, 
 subprocesses on tiny synthetic inputs, with `HOME` in the tempdir so the Poly Haven caches can be pre-filled.
 
 It covers `measure.py` stats and spread rule, `timelook.py` (align recovers a known pan and zoom, Rewind stays
-neutral under a camera pan and splits colour on world motion, Echo, Freeze reads every `looks.freeze` value, flash
+neutral under a camera pan and splits colour on world motion, and under a zooming, drifting camera
+(synthetic dry-stone wall + thrown ember: only the ember splits, a hand-cart over ~45% of the frame does not drag the
+camera, six planted faults each fail for the right reason), Echo, Freeze reads every `looks.freeze` value, flash
 falloff, Unmaking), every atlas gate with inputs that must fail, `judge.py` issues from fake measurements,
 `backplate.py` geometry and compositing, footprint outline and soil rules, ripples (tiling, spreading rings,
 determinism, env photo), `ref_footage.py` offline (search parsing, event window, a full `main()` run on a local

@@ -146,11 +146,11 @@ def tex(H, W, seed=5, color=True):
   return n.astype(np.float32)
 INNER = (slice(20, -20), slice(20, -20))
 
-@case('timelook.align: phase correlation recovers a known camera pan exactly')
+@case('timelook.align: a known camera pan is recovered exactly')
 def _():
   tl._AL.clear(); big = tex(300, 360); F = [big[60:188, 60:220], big[72:200, 52:212]]      # moved 12 px down, 8 px left
   a = tl.align(F, 1, 0); (z, dy, dx), = tl._AL.values()
-  assert (z, int(dy), int(dx)) == (1.0, 12, -8), (z, dy, dx)
+  assert abs(z - 1) < 1e-3 and abs(dy - 12) < 0.05 and abs(dx + 8) < 0.05, (z, dy, dx)
   assert np.abs(F[1] - F[0])[INNER].mean() > 0.05 and np.abs(a - F[0])[INNER].mean() < 1e-4
 
 @case('timelook.align: a 4% zoom is found and mostly removed')
@@ -160,7 +160,7 @@ def _():
   def zc(z):
     Z = zoom(c, (z, z, 1), order=1); y0 = (Z.shape[0] - 128) // 2; x0 = (Z.shape[1] - 160) // 2; return Z[y0:y0 + 128, x0:x0 + 160].astype(np.float32)
   F = [zc(1.0), zc(1.04)]; a = tl.align(F, 1, 0); (z, dy, dx), = tl._AL.values()
-  assert z == 0.96, z
+  assert abs(z - 1 / 1.04) < 0.003, z                                         # scipy zoom scales 200->208 and 240->250 rows/cols
   assert np.abs(a - F[0])[INNER].mean() < 0.25 * np.abs(F[1] - F[0])[INNER].mean()
 
 # 96 x 256 frames: align picks the zoom from the phase-correlation peak, and on a 128 px wide frame a 24 px pan already
@@ -236,6 +236,160 @@ def _():
   a = tl.align(F, 1, 0); err = float(np.abs(a - F[0])[INNER].mean())
   if err > 0.01: raise KnownBug('timelook.py:45 caches align() by (id(F), s, t); after F[1] changes, align returns the stale (12, -8) shift (error %.3f). '
                                 'judge_looks.py keeps every frame list alive and unchanged, so its results are not affected today.' % err)
+
+# ---------------------------------------------------------------- timelook under a ZOOMING camera (duet/timelook-align-zoom)
+# A dry-stone wall (laid courses of rounded stones in six weathered tints, lichen blooms, dark soil joints) filmed by a
+# camera that zooms and drifts, and one thrown ember crossing it on a ballistic arc. Everything is rendered from the
+# wall's own coordinates, so the true camera warp between any two frames is known exactly.
+_WALL = {}
+def stone_wall(H=420, W=640, seed=7):
+  if seed in _WALL: return _WALL[seed]
+  from scipy.ndimage import gaussian_filter
+  rng = np.random.default_rng(seed); pts = []; y = 0.0
+  while y < H + 40:
+    h = rng.uniform(26, 44); x = rng.uniform(-30, 0)
+    while x < W + 40: w = rng.uniform(38, 80); pts.append((y + h / 2 + rng.normal(0, 3), x + w / 2)); x += w
+    y += h
+  yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); d = np.full((H, W), 1e9, np.float32); d2 = d.copy(); lab = np.zeros((H, W), int)
+  for i, (py, px) in enumerate(pts):                                   # stones = Voronoi cells, wider than tall
+    e = ((yy - py) / 0.75) ** 2 + (xx - px) ** 2; m = e < d
+    d2 = np.where(m, d, np.minimum(d2, e)); lab = np.where(m, i, lab); d = np.where(m, e, d)
+  edge = np.sqrt(d2) - np.sqrt(d); n = len(pts)                        # ~distance to the nearest joint
+  tints = np.array([[.62, .56, .47], [.55, .55, .52], [.66, .60, .50], [.48, .47, .44], [.58, .52, .42], [.52, .56, .46]])
+  base = tints[rng.integers(0, len(tints), n)][lab] * rng.uniform(0.8, 1.15, n)[lab][..., None]
+  grain = sum(a * (lambda g: g / g.std())(gaussian_filter(rng.standard_normal((H, W)), s)) for s, a in ((0.8, .03), (2.5, .04), (7, .05)))
+  img = base * (0.35 + 0.65 * np.clip(edge / 9, 0, 1) ** 0.6)[..., None] + grain[..., None]   # stones round off into the joints
+  lichen = gaussian_filter(rng.standard_normal((H, W)), 4) > 1.6
+  img = np.where(lichen[..., None], img * 0.6 + np.array([.62, .66, .52]) * 0.4, img)
+  joint = np.clip(1 - edge / 2.5, 0, 1)[..., None]; img = img * (1 - joint) + np.array([.12, .10, .08]) * joint
+  _WALL[seed] = np.clip(img, 0, 1).astype(np.float32); return _WALL[seed]
+def timber(H, W):
+  if 'timber' not in _WALL:                                            # a hand-cart's planked side: long grain, dark seams
+    from scipy.ndimage import gaussian_filter
+    g = gaussian_filter(np.random.default_rng(11).standard_normal((H, W)), (9, 0.8)); g = g / g.std()
+    seam = (np.arange(H) % 34 < 2)[:, None, None]
+    _WALL['timber'] = np.clip((0.30 + 0.05 * g)[..., None] * np.array([1.25, 0.95, 0.7]) * np.where(seam, 0.35, 1.0), 0, 1).astype(np.float32)
+  return _WALL['timber']
+
+class ZoomClip:
+  # camera i: zoom z0 -> z1 (geometric) about a centre drifting by pan (wall px); ember radius r (wall px);
+  # cart = width of a timber cart side sliding right 3 wall px a frame, as a fraction of the frame (None = no cart)
+  def __init__(self, n=16, H=120, W=208, z0=1.0, z1=1.2, pan=(4.0, 10.0), r=4.0, cart=None):
+    self.n, self.H, self.W, self.z0, self.z1, self.pan, self.r, self.cart = n, H, W, z0, z1, pan, r, cart
+    self.wall = stone_wall(); self.WH, self.WW = self.wall.shape[:2]
+  def cam(self, i):
+    u = i / (self.n - 1); return self.z0 * (self.z1 / self.z0) ** u, self.WH / 2 + self.pan[0] * u, self.WW / 2 + self.pan[1] * u
+  def ember(self, i):                                                  # wall position: thrown up and to the right, falling
+    u = i / (self.n - 1); return self.WH / 2 + 18 - 60 * u + 70 * u * u, self.WW / 2 - 70 + 120 * u
+  def on_screen(self, t, wy, wx):
+    z, cy, cx = self.cam(t); return self.H / 2 + (wy - cy) * z, self.W / 2 + (wx - cx) * z
+  def cart_x(self, i): x0 = self.WW / 2 - self.W / 2 / self.z0 - 20 + 3.0 * i; return x0, x0 + 20 + self.cart * self.W / self.z0
+  def frame(self, i, ember_at=None):
+    from scipy.ndimage import map_coordinates
+    z, cy, cx = self.cam(i); yy, xx = np.mgrid[0:self.H, 0:self.W].astype(np.float32); wy = cy + (yy - self.H / 2) / z; wx = cx + (xx - self.W / 2) / z
+    f = np.stack([map_coordinates(self.wall[..., c], [wy, wx], order=3, mode='reflect') for c in range(3)], -1)
+    if self.cart:
+      x0, x1 = self.cart_x(i); m = (wx > x0) & (wx < x1); tb = timber(self.WH, self.WW)
+      tw = np.stack([map_coordinates(tb[..., c], [wy, wx - 3.0 * i], order=1, mode='reflect') for c in range(3)], -1); f = np.where(m[..., None], tw, f)
+    oy, ox = self.ember(i if ember_at is None else ember_at); dd = np.hypot(wy - oy, wx - ox)
+    core = np.clip(self.r - dd + 0.5, 0, 1)[..., None]; glow = np.exp(-(dd / (self.r * 2.2)) ** 2)[..., None] * 0.55
+    f = f + glow * np.array([1.0, 0.55, 0.2]); f = f * (1 - core) + core * np.array([1.0, 0.86, 0.6])   # white-hot core, orange glow
+    return np.clip(f, 0, 1).astype(np.float32)
+  def frames(self): return [self.frame(i) for i in range(self.n)]
+  def warp(self, s, t):
+    # the exact (z, dy, dx) in timelook._shift_zoom terms that lays frame s onto frame t's camera
+    zs, ys, xs = self.cam(s); zt, yt, xt = self.cam(t); return zt / zs, -zt * (yt - ys), -zt * (xt - xs)
+def corner_err(p, q, H, W):
+  # largest disagreement (px) between two warps over the frame corners: what a misregistration does at the edges
+  def at(w, y, x): z, dy, dx = w; return H / 2 + (y - H / 2) * z + dy, W / 2 + (x - W / 2) * z + dx
+  return max(float(np.hypot(*np.subtract(at(p, y, x), at(q, y, x)))) for y in (0, H) for x in (0, W))
+
+def rewind_split(c, F, t, P, align=None):
+  # Rewind at frame t, measured against Rewind of a clip that holds frame t still (same trail, pull, tone): what is
+  # left is the split. bg = the wall away from every ember position and the cart; ghosts = where the ember WAS at
+  # t-gap (green) and t-2*gap (blue), on frame t's camera; now = where it IS (red, the other two channels lose it).
+  real = tl.align
+  try:
+    if align: tl.align = align
+    tl._AL.clear(); out = tl.rewind(F, t, P)
+  finally: tl.align = real
+  tl._AL.clear(); ref = tl.rewind([F[t]] * len(F), t, P); D = out - ref; H, W = D.shape[:2]
+  d = int(P.get('gap', 3)); back = max(int(P.get('trail', 8)), 2 * d); z = c.cam(t)[0]; yy, xx = np.mgrid[0:H, 0:W]
+  pos = {k: c.on_screen(t, *c.ember(t - k)) for k in range(back + 1)}
+  bg = np.ones((H, W), bool)
+  for y, x in pos.values(): bg &= np.hypot(yy - y, xx - x) > 3 * 2.2 * c.r * z
+  if c.cart:
+    for k in range(back + 1):
+      x0, x1 = c.cart_x(t - k); sx0 = c.on_screen(t, 0, x0)[1]; sx1 = c.on_screen(t, 0, x1)[1]; bg &= (xx < sx0 - 3) | (xx > sx1 + 3)
+  cover = tl._shift_zoom(np.ones((H, W), np.float32), *c.warp(t - back, t), cval=0.0) > 0.999
+  bg &= cover; bg[:3] = bg[-3:] = False; bg[:, :3] = bg[:, -3:] = False
+  Dm = np.abs(D).max(-1)[bg]
+  def spot(k, ch):                                                     # ghost strength and where its light sits
+    y, x = pos[k]; R = c.r * z; m = np.hypot(yy - y, xx - x) <= R; w3 = np.hypot(yy - y, xx - x) <= 1.5 * R
+    sep = D[..., ch] - D[..., 0] if ch else -(D[..., 1] + D[..., 2]) / 2
+    wgt = np.clip(sep, 0, None) * w3; s = wgt.sum() + 1e-9
+    return float(sep[m].mean()), float(np.hypot((wgt * yy).sum() / s - y, (wgt * xx).sum() / s - x))
+  (g, og), (b, ob), (now, on) = spot(d, 1), spot(2 * d, 2), spot(0, 0)
+  return dict(bg_mean=float(Dm.mean()), bg_p99=float(np.percentile(Dm, 99)), bg_px=int(bg.sum()), ghost_g=g, ghost_b=b, now_red=now,
+              ghost_off=max(og, ob, on))
+SPLIT = dict(bg_mean=0.012, bg_p99=0.08, ghost=0.08, ghost_off=2.0)
+def rewind_ok(m):
+  bad = []
+  if m['bg_mean'] > SPLIT['bg_mean'] or m['bg_p99'] > SPLIT['bg_p99']: bad.append('wall splits')
+  if min(m['ghost_g'], m['ghost_b'], m['now_red']) < SPLIT['ghost']: bad.append('ember does not split')
+  if m['ghost_off'] > SPLIT['ghost_off']: bad.append('ghosts in the wrong place')
+  return bad
+def _round1_align(F, s, t):
+  # the round-1 estimator, verbatim: phase correlation at 4x down on a 2% zoom grid (0.94..1.06), shift in 4 px steps
+  if s == t: return F[s]
+  k = 4; a = tl.luma(F[t])[::k, ::k]; b0 = tl.luma(F[s])[::k, ::k]; best = (-1, 1.0, 0, 0)
+  for z in (0.94, 0.96, 0.98, 1.0, 1.02, 1.04, 1.06):
+    p, dy, dx = tl._pc(a, tl._shift_zoom(b0, z, 0, 0))
+    if p > best[0]: best = (p, z, dy * k, dx * k)
+  return tl._shift_zoom(F[s], *best[1:])
+ZOOMS = {'zoom in': {}, 'zoom in, pan': dict(z1=1.3, pan=(-6.0, 16.0)), 'zoom out, pan': dict(z1=0.85, pan=(6.0, -12.0))}
+
+@case('timelook.align: a zooming, drifting camera with a thrown ember is recovered to 0.05 px at the corners')
+def _():
+  for nm, kw in ZOOMS.items():
+    c = ZoomClip(**kw); F = c.frames()
+    for k in (1, 3, 6, 8):                                             # every frame Rewind pulls in at t = 10
+      e = corner_err(tl.align_params(tl.luma(F[10]), tl.luma(F[10 - k])), c.warp(10 - k, 10), c.H, c.W)
+      assert e < 0.05, (nm, k, e)
+
+@case('timelook.rewind: under a zooming, drifting camera only the thrown ember splits into colours')
+def _():
+  P = json.load(open(SPEC))['looks'].get('rewind', {})
+  for nm, kw in ZOOMS.items():
+    c = ZoomClip(**kw); F = c.frames()
+    for t in (10, 14):
+      m = rewind_split(c, F, t, P); assert not rewind_ok(m), (nm, t, rewind_ok(m), m)
+
+@case('timelook.rewind: a hand-cart crossing ~45% of the frame does not drag the camera')
+def _():
+  P = json.load(open(SPEC))['looks'].get('rewind', {}); c = ZoomClip(cart=0.3); F = c.frames()
+  for t in (10, 14):
+    m = rewind_split(c, F, t, P); assert not rewind_ok(m), (t, rewind_ok(m), m)
+
+@case('timelook.rewind under zoom: planted faults each fail, for the right reason (negative)')
+def _():
+  P = json.load(open(SPEC))['looks'].get('rewind', {}); c = ZoomClip(); F = c.frames(); W_ = c.warp
+  def follows_ember(F_, s, t):                                         # dense flow that also carries the ember to now
+    y, x = c.on_screen(t, *c.ember(t)); yy, xx = np.mgrid[0:c.H, 0:c.W]
+    m = (np.hypot(yy - y, xx - x) < 3 * 2.2 * c.r * c.cam(t)[0])[..., None]; return np.where(m, F_[t], tl._shift_zoom(F_[s], *W_(s, t)))
+  faults = {'round-1 align (2% zoom grid, 4 px steps)': (_round1_align, 'wall splits'),
+            'align ignores zoom (shift only)': (lambda F_, s, t: tl._shift_zoom(F_[s], 1.0, *W_(s, t)[1:]), 'wall splits'),
+            'align over-corrects zoom (z^1.5)': (lambda F_, s, t: tl._shift_zoom(F_[s], W_(s, t)[0] ** 1.5, *W_(s, t)[1:]), 'wall splits'),
+            'camera off by 1 px': (lambda F_, s, t: tl._shift_zoom(F_[s], W_(s, t)[0], W_(s, t)[1] + 0.7, W_(s, t)[2] + 0.7), 'wall splits'),
+            'align follows the ember too (dense flow)': (follows_ember, 'ember does not split')}
+  for nm, (al, why) in faults.items():
+    for t in (10, 14):
+      bad = rewind_ok(rewind_split(c, F, t, P, al)); assert why in bad, (nm, t, bad)
+  m = rewind_split(c, F, 10, P, lambda F_, s, t: tl._shift_zoom(F_[s], *W_(s, t))); assert not rewind_ok(m), ('true camera must pass', m)
+  # a cart covering ~75% of the frame IS the majority: pixels alone can't tell it from the camera (the engine uses camera
+  # matrices). The check must see the wall split; with the true camera the same clip passes, so the check is fair.
+  c2 = ZoomClip(cart=0.6); F2 = c2.frames(); bad = rewind_ok(rewind_split(c2, F2, 10, P)); assert 'wall splits' in bad, bad
+  assert not rewind_ok(rewind_split(c2, F2, 10, P, lambda F_, s, t: tl._shift_zoom(F_[s], *c2.warp(s, t))))
 
 # ================================================================ atlas.py
 def atlas_case(name, frames, meta, *args):
