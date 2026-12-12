@@ -618,3 +618,12 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: tools/pipes/common/weathering.py bakes a wear layer into each LOD0's colour texture (presets stone/clay/wood/wood_wet/metal/paint/plaster/leather; key=value overrides; lichen_up<1 keeps used tops bare). Tiled scan UVs get their own 'wx' layout, and LOD1/2 inherit it by data transfer. props run.sh applies props.json "weather".
 - Gate: none yet. Next: a cleanliness check in photo_ref (colour-variance and crevice-contrast ratio vs the real refs).
 - (household room lab hhlab3x, 12 Dec) Indoor scene knobs barely move realness: best WARM 0.06 + 50 mm lens moved 3 real Poly Haven controls by only +0.2 z (-6.25 -> -6.02); meter, cream walls, fill within 0.1. Real scans themselves sit at -4.2..-8.8 in a room, so the fixed no-control bar (-4) fails real things. Rule for every indoor/interior pipeline (household, devices, buildings): give each item a real-scan control of its kind and judge at control - 0.5; don't tune the room to chase the bar.
+
+## Weathering bake turned textures white / moving parts black (12 Dec, Highward)
+- Problem: common/weathering.py made the tram and dock colour near-white (glb_audit "100% texels brighter"), and every
+  mover (doors, hatch) a 98%-black image ("failed bake?").
+- Cause: glass (Transmission / tw_clear) faces were baked into the shared colour image over the paint; and a mover uses
+  only a corner of the shared atlas, while Cycles bake clears the rest of the target image to black.
+- Fix: glass bakes into a throwaway image and keeps its own colour; the target starts as a copy of the source atlas and
+  bakes with use_clear=False. Never re-weather an already weathered glb (names gain _wx twice; seed is the old bake).
+- Gate: glb_audit (white/dark rules) on the weathered glb.
