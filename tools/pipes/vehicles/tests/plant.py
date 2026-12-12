@@ -158,6 +158,8 @@ FAULTS = {   # name: (vehicle, how, args, the check and reason that must report 
   'carriage_door_swings_in': ('era4_carriage', door_flip, ('door_2_left',)),
   'carriage_door_proud': ('era4_carriage', door_proud, ('door_1_right', (0, -0.02, 0))),
   'carriage_seat_point_in_bench': ('era4_carriage', seat_point, ('passenger', (0, 0, -0.12))),
+  'tipper_hinge_forward': ('era5_tipper', door_pivot, ('tipper_body', (0.4, 0, 0))),
+  'tipper_body_lifted': ('era5_tipper', door_proud, ('tipper_body', (0, 0, 0.04))),
 }
 
 _PF = os.environ.get('PLANT_FAULT', 'none')

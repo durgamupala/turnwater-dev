@@ -1107,26 +1107,48 @@ def truck():
   feat('wipers', 'control', V3((xc1 - tw - 0.07, -0.62, 1.47)), reach_from='drive', tags=['wipers'], does='vacuum wipers, knob on the dash')
   cp_ = V3((xc1 - 0.18, 0.75, zcf + 0.6)); open_vessel(cp_, (0.1, 0.12, 0.16), black, wall=0.004)       # door-side pocket for a flask and papers
   feat('cup_holder', 'holder', cp_, r=0.05, depth=0.14, reach_from='sit', tags=['cup_holder'], does='holds a flask, the log book, gloves')
-  # flatbed: bearers on the rails (clear of the rear wheels), boards, fixed headboard and rear posts, drop sides, tailgate
-  xh = xc0 - 0.12; xk = xb + 0.02; zd = F.get('deck_z', 1.04); Wb = F.get('bed_w', 2.2); ts = 0.04; hs = F.get('side_h', 0.5)
-  for xq in [x_ for x_ in (xk + 0.12, xk + 0.55, xr - 0.62, xr + 0.62, (xr + 0.62 + xh - 0.12) / 2, xh - 0.12) if abs(x_ - xr) > R + 0.12]:
-    panel(V3((xq, 0, (zrt + 0.001 + zd - 0.045) / 2)), (0.1, Wb - 0.04, zd - 0.045 - zrt - 0.001), wood, bevel=0.12)
-  nb = 9; bwid = (Wb - 0.02) / nb
-  for k in range(nb): panel(V3(((xk + xh) / 2, -Wb / 2 + 0.01 + (k + 0.5) * bwid, zd - 0.0225)), (xh - xk, bwid - 0.006, 0.043), wood, bevel=0.15)
-  panel(V3((xh - 0.03, 0, zd + 0.31)), (0.06, Wb - 2 * ts - 0.006, 0.6), wood, bevel=0.1)                # headboard
-  for sgn in (-1, 1): panel(V3((xk + ts + 0.003 + 0.04, sgn * (Wb / 2 - ts - 0.003 - 0.04), zd + hs / 2 + 0.002)), (0.08, 0.08, hs - 0.004), black, bevel=0.15)   # rear corner posts
-  for sgn in (-1, 1):
-    nm_ = 'drop_side_%s' % ('left' if sgn > 0 else 'right'); y0_ = sgn * (Wb / 2 - ts / 2)
-    ob = [panel(V3(((xk + ts + 0.006 + xh - 0.006) / 2, y0_, zd + 0.004 + hs / 2)), (xh - xk - ts - 0.012, ts, hs - 0.008), wood, bevel=0.12)]
-    for xq in (xk + 0.4, (xk + xh) / 2, xh - 0.4): ob.append(panel(V3((xq, sgn * (Wb / 2 + 0.006), zd + 0.004 + hs / 2)), (0.05, 0.012, hs - 0.04), black, bevel=0.2))   # iron straps outside
-    mover(nm_, 0, kind='door', objs=ob, pivot=((xk + xh) / 2, sgn * (Wb / 2 + 0.012), zd - 0.03), axis=(1, 0, 0), open_deg=-sgn * 175.0)   # hinge under the deck edge, outside the straps: a hinge on the deck corner swung the straps into the board ends
-    for xq in (xk + 0.3, (xk + xh) / 2, xh - 0.3): panel(V3((xq, sgn * (Wb / 2 + 0.001), zd - 0.03)), (0.05, 0.022, 0.02), black, bevel=0.2)   # hinge knuckles off the deck edge
-    feat(nm_, 'openable', V3(((xk + xh) / 2, sgn * Wb / 2, zd + hs)), hinge=[1, 0, 0], node=nm_, does='drop side: unpin at both ends, lowers to hang straight down for side loading')
-  tg = [panel(V3((xk + ts / 2, 0, zd + 0.004 + hs / 2)), (ts, Wb - 0.012, hs - 0.008), wood, bevel=0.12)]
-  for y_ in (-0.6, 0.0, 0.6): tg.append(panel(V3((xk - 0.006, y_, zd + 0.004 + hs / 2)), (0.012, 0.05, hs - 0.04), black, bevel=0.2))
-  for y_ in (-0.6, 0.6): panel(V3((xk + 0.001, y_, zd - 0.03)), (0.022, 0.05, 0.02), black, bevel=0.2)
-  mover('tailgate', 0, kind='door', objs=tg, pivot=(xk - 0.012, 0, zd - 0.03), axis=(0, 1, 0), open_deg=-175.0)
-  feat('tailgate', 'openable', V3((xk, 0.3, zd + hs)), hinge=[0, 1, 0], node='tailgate', does='lowers to hang below the deck; load from the back')
+  if not F.get('tipper'):
+    # flatbed: bearers on the rails (clear of the rear wheels), boards, fixed headboard and rear posts, drop sides, tailgate
+    xh = xc0 - 0.12; xk = xb + 0.02; zd = F.get('deck_z', 1.04); Wb = F.get('bed_w', 2.2); ts = 0.04; hs = F.get('side_h', 0.5)
+    for xq in [x_ for x_ in (xk + 0.12, xk + 0.55, xr - 0.62, xr + 0.62, (xr + 0.62 + xh - 0.12) / 2, xh - 0.12) if abs(x_ - xr) > R + 0.12]:
+      panel(V3((xq, 0, (zrt + 0.001 + zd - 0.045) / 2)), (0.1, Wb - 0.04, zd - 0.045 - zrt - 0.001), wood, bevel=0.12)
+    nb = 9; bwid = (Wb - 0.02) / nb
+    for k in range(nb): panel(V3(((xk + xh) / 2, -Wb / 2 + 0.01 + (k + 0.5) * bwid, zd - 0.0225)), (xh - xk, bwid - 0.006, 0.043), wood, bevel=0.15)
+    panel(V3((xh - 0.03, 0, zd + 0.31)), (0.06, Wb - 2 * ts - 0.006, 0.6), wood, bevel=0.1)                # headboard
+    for sgn in (-1, 1): panel(V3((xk + ts + 0.003 + 0.04, sgn * (Wb / 2 - ts - 0.003 - 0.04), zd + hs / 2 + 0.002)), (0.08, 0.08, hs - 0.004), black, bevel=0.15)   # rear corner posts
+    for sgn in (-1, 1):
+      nm_ = 'drop_side_%s' % ('left' if sgn > 0 else 'right'); y0_ = sgn * (Wb / 2 - ts / 2)
+      ob = [panel(V3(((xk + ts + 0.006 + xh - 0.006) / 2, y0_, zd + 0.004 + hs / 2)), (xh - xk - ts - 0.012, ts, hs - 0.008), wood, bevel=0.12)]
+      for xq in (xk + 0.4, (xk + xh) / 2, xh - 0.4): ob.append(panel(V3((xq, sgn * (Wb / 2 + 0.006), zd + 0.004 + hs / 2)), (0.05, 0.012, hs - 0.04), black, bevel=0.2))   # iron straps outside
+      mover(nm_, 0, kind='door', objs=ob, pivot=((xk + xh) / 2, sgn * (Wb / 2 + 0.012), zd - 0.03), axis=(1, 0, 0), open_deg=-sgn * 175.0)   # hinge under the deck edge, outside the straps: a hinge on the deck corner swung the straps into the board ends
+      for xq in (xk + 0.3, (xk + xh) / 2, xh - 0.3): panel(V3((xq, sgn * (Wb / 2 + 0.001), zd - 0.03)), (0.05, 0.022, 0.02), black, bevel=0.2)   # hinge knuckles off the deck edge
+      feat(nm_, 'openable', V3(((xk + xh) / 2, sgn * Wb / 2, zd + hs)), hinge=[1, 0, 0], node=nm_, does='drop side: unpin at both ends, lowers to hang straight down for side loading')
+    tg = [panel(V3((xk + ts / 2, 0, zd + 0.004 + hs / 2)), (ts, Wb - 0.012, hs - 0.008), wood, bevel=0.12)]
+    for y_ in (-0.6, 0.0, 0.6): tg.append(panel(V3((xk - 0.006, y_, zd + 0.004 + hs / 2)), (0.012, 0.05, hs - 0.04), black, bevel=0.2))
+    for y_ in (-0.6, 0.6): panel(V3((xk + 0.001, y_, zd - 0.03)), (0.022, 0.05, 0.02), black, bevel=0.2)
+    mover('tailgate', 0, kind='door', objs=tg, pivot=(xk - 0.012, 0, zd - 0.03), axis=(0, 1, 0), open_deg=-175.0)
+    feat('tailgate', 'openable', V3((xk, 0.3, zd + hs)), hinge=[0, 1, 0], node='tailgate', does='lowers to hang below the deck; load from the back')
+  else:   # tipper: a steel body on a subframe, tipped by a ram about hinges at its rear foot; open scow end with a low lip
+    xh = xc0 - 0.12; xk = xb + 0.02; Wb = F.get('bed_w', 2.2); hs = F.get('side_h', 0.6); st = 0.008
+    tsteel = _mat('tipper_steel', None, 'metal_plate', 3.0, target=tuple(F.get('body_paint', (0.12, 0.09, 0.03))), contrast=0.45, rough=0.55)
+    zs0 = zrt + 0.001; zs1 = zs0 + 0.12
+    for sgn in (-1, 1): panel(V3(((xk + xh) / 2, sgn * cw / 2, (zs0 + zs1) / 2)), (xh - xk, 0.08, zs1 - zs0), black, bevel=0.1)   # subframe on the rails
+    for xq in (xk + 0.3, (xk + xh) / 2, xh - 0.3): panel(V3((xq, 0, zs1 - 0.04)), (0.08, cw - 0.08 - 0.004, 0.08), black, bevel=0.1)   # subframe cross members
+    zd = zs1 + 0.003 + st
+    bd = open_vessel(V3(((xk + xh) / 2, 0, zd + hs)), (xh - xk, Wb - 2 * st, hs), tsteel, wall=st)
+    box_cut(bd, (xk - 0.05, -Wb, zd - st - 0.02), (xk + 0.002, Wb, zd + hs + 0.05)); log_uv(bd)   # open rear end
+    body = [bd]
+    for sgn in (-1, 1):
+      for xq in (xk + 0.35, xk + 0.95, xh - 0.95, xh - 0.35): body.append(panel(V3((xq, sgn * (Wb / 2 + 0.015), zd + hs / 2)), (0.06, 0.03, hs - 0.02), tsteel, bevel=0.2))   # side ribs
+      body.append(panel(V3(((xk + xh) / 2, sgn * (Wb / 2 + 0.02), zd + hs - 0.03)), (xh - xk - 0.02, 0.04, 0.06), tsteel, bevel=0.2))   # top rail
+    body.append(panel(V3((xk + 0.002 + 0.006, 0, zd + 0.09)), (0.012, Wb - 2 * st - 0.002, 0.18), tsteel, bevel=0.2))   # low rear lip (scow end): the load slides out over it when tipped
+    pv = V3((xk + 0.002, 0, zd - st))
+    for sgn in (-1, 1): sbar(pv + V3((0, sgn * (cw / 2 - 0.06), 0)), pv + V3((0, sgn * (cw / 2 + 0.06), 0)), 0.022, steel, sides=12)   # hinge pins at the subframe ends
+    mover('tipper_body', 0, kind='door', objs=body, pivot=tuple(pv), axis=(0, 1, 0), open_deg=-F.get('tip_deg', 50.0))
+    feat('tipper_body', 'openable', V3(((xk + xh) / 2, Wb / 2 + 0.02, zd + hs - 0.03)), hinge=[0, 1, 0], node='tipper_body', does='tips back on its rear hinges, lifted by the ram, to dump the load')
+    panel(V3((xh - 0.62, 0, (zs0 + zd - st - 0.003) / 2)), (0.22, 0.22, zd - st - 0.003 - zs0), black, bevel=0.2)   # ram housing, closed under the body front
+    a_ = V3((xs + 0.3, 0.12, zcf + 0.01)); b_ = a_ + V3((0.06, 0, 0.5)); bar(a_, b_, 0.013, black, sides=8); sbar(b_, b_ + V3((0, 0, 0.04)), 0.022, black, sides=10)
+    feat('tipping_lever', 'control', b_ + V3((0, 0, 0.03)), reach_from='drive', does='power take-off to the ram: up tips the body, down lowers it')
   for sgn in (-1, 1):   # mud flaps behind the rear wheels, tail lamps under the deck's rear corners
     panel(V3((xr - R - 0.16, sgn * (trr / 2 + 0.125), (R - 0.1 + zd - 0.055) / 2)), (0.01, 0.4, zd - 0.055 - R + 0.1), rubber, bevel=0.2)
     tp = V3((xk + 0.08, sgn * 0.9, zd - 0.16)); panel(tp, (0.05, 0.12, 0.08), red, bevel=0.4); sbar(tp + V3((0.03, 0, 0)), tp + V3((0.03, 0, 0.11)), 0.01, black, sides=6)

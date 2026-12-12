@@ -558,6 +558,21 @@ def spit_turn(rng):
   return fade(conv(y, outdoor_ir(rng, 0.2, wet=0.06)), 0.3, 200)
 
 # ---------- driver ----------
+def intercom(rng):
+  """an intercom / PA key-up: button click, a short burst of band-limited line hiss (300-3400 Hz, like a speaker line),
+  a soft two-tone attention chime through the same small speaker, and the release click"""
+  n = int(SR * 1.6); y = np.zeros(n)
+  def click(at, a): add(y, a * hp(rng.standard_normal(int(SR * 0.004)), 1500) * np.exp(-np.arange(int(SR * 0.004)) / 40), at)
+  click(int(SR * 0.02), 0.5)
+  h0, h1 = int(SR * 0.05), int(SR * 1.35); hiss = bp(rng.standard_normal(h1 - h0), 300, 3400) * 0.03; y[h0:h1] += hiss * np.minimum(1, np.minimum(np.arange(h1 - h0), np.arange(h1 - h0)[::-1]) / 480)
+  f1 = rng.choice([659.3, 698.5]); f2 = f1 * 0.8
+  for at, f in [(0.18, f1), (0.55, f2)]:
+    m = int(SR * 0.7); t = np.arange(m) / SR; tone = (np.sin(TAU * f * t) + 0.3 * np.sin(TAU * 2 * f * t)) * np.exp(-t / 0.35) * np.minimum(1, t / 0.004)
+    add(y, 0.35 * tone, int(SR * at))
+  click(int(SR * 1.36), 0.4)
+  y = bp(y, 280, 3600)  # the small speaker
+  return fade(conv(y, outdoor_ir(rng, 0.15, ground_ms=1, wet=0.1)), 0.5, 80)
+
 # ---------- Veyra's own (no real recording exists: synth_only, technical gates + sheet; original designs) ----------
 def time_freeze(rng):
   """Freeze: the world's sound is pulled up into a glassy shimmer and stops dead on a struck crystalline chord"""
@@ -605,7 +620,7 @@ SHOTS = {'knap_flint': knap, 'bicycle_bell': bicycle_bell, 'ship_bell': ship_bel
          'boil_stones': boil_stones, 'adze_chop': adze_chop, 'frame_drum': drum_frame, 'rattle': rattle_rawhide,
          'beads_clack': beads_clack, 'bone_flute': flute_bone, 'spear_throw': spear_throw, 'tally_notch': tally_notch,
          'honey_comb': honey_comb, 'awl_hide': awl_hide, 'spit_turn': spit_turn,
-         'time_freeze': time_freeze, 'time_rewind': time_rewind, 'time_echo': time_echo}
+         'intercom': intercom, 'time_freeze': time_freeze, 'time_rewind': time_rewind, 'time_echo': time_echo}
 
 def make(cue, out, seed=1209):
   d = os.path.join(out, cue['id']); os.makedirs(d, exist_ok=True); files = []
