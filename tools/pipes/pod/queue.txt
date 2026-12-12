@@ -320,3 +320,6 @@ asm6: bash /workspace/src/tools/pipes/invent/asm/run.sh /workspace/results/asm6
 deftest2@p41: bash /workspace/src/tools/pipes/qa/defects_test.sh /workspace/results/deftest2
 firelab5@p41: mkdir -p /workspace/results/fire5 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/fire5/ && rm -rf /workspace/results/fire5/final/shots /workspace/results/fire5/final/photo /workspace/results/fire5/final/use && METER=0.5 ONLY=fire_stones bash /workspace/src/tools/pipes/props/run.sh /workspace/results/fire5 --shots-only
 quernlab10@p41: mkdir -p /workspace/results/qlab10 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/qlab10/ && rm -rf /workspace/results/qlab10/final/shots /workspace/results/qlab10/final/photo /workspace/results/qlab10/final/use && METER=0.5 ONLY=quern bash /workspace/src/tools/pipes/props/run.sh /workspace/results/qlab10 --shots-only
+# coordinator 02:53: works1 (an5ipy) missed three pods; p41's rotation order was fixed at boot, so this line takes the
+# next slot (nature's turn, right after household) and marks works1 done so it doesn't run twice
+project-thread-flb540.works1x@p41: echo project-thread-an5ipy.works1 >> /workspace/.jobs-done; d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && bash $SRC/tools/pipes/works/run.sh /workspace/results/works1
