@@ -221,7 +221,10 @@ def fastener(j, parts, root):
     P = parts[j['a']]; m = material(f['material']); d = f['d_m']; wr = f.get('wraps', 6)
     ax = P.R[:, 2] if P.kind in ('cylinder', 'tube', 'disc', 'ring', 'rod_path') else P.R[:, 0]
     r = (P.d.get('r') or P.d.get('r_out') or 0.5 * min(P.d.get('y', 0.02), P.d.get('z', 0.02))) + d / 2
-    at = np.asarray(j['at'], float); c0 = P.at + ax * float((at - P.at) @ ax)
+    at = np.asarray(j['at'], float); t0 = float((at - P.at) @ ax)
+    span = float((P.hi - P.lo) @ np.abs(ax)) / 2; half = wr / 2 * d * 1.05   # keep the whole binding on the part (never below the ground)
+    if span > half: t0 = min(max(t0, -span + half), span - half)
+    c0 = P.at + ax * t0
     for i in range(wr):
       bm = bmesh.new(); seg = 24; R2 = r
       vs = []
