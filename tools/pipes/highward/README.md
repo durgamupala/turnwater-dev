@@ -121,3 +121,10 @@ each). 96 m deck, two e8_highward_tower pads with anchor plates, ring + cross st
 balustrade; keel = drum + paraboloid tip, ~1.1 km deep. physics.py 'districtisland': lift (keel measured by slices) vs
 island + towers (towers/<id>.physics.json, the tower's own weighed result: dead + imposed) + 600 people, towers inside
 the ring street, pad bearing <= deck_kpa, edge rail over the built deck. Shot: HANG with HANG_ROPE_R=0 (sky, no rope).
+
+## District (12 Dec)
+`district/compose.py` lays gated Highward items out into a whole district from `district/district.json`: district islands with their towers on the pads, sky plazas, glass bridges across 24 m gaps (landings on both decks, sliding bearings; islands hold station on each other through tension struts in the deck trusses), sky-tram lines with docks at both ends and cabins on the rope, skiffs in the air. It only places items; each keeps its own build, physics and gates. LOD0 only. `EXPORT=1` also writes the scene as a glb for the game layout.
+
+    blender -b -P district/compose.py -- district/district.json ITEMS_DIR TOWER_GLB SKY_HDRI OUT_PREFIX [wide,bridge,tram] [SAMPLES]
+
+The island keel is now clad: flat panels per cell bay in three batch tones with open joints, 32 frame ribs, ring girders every 60 m, two service galleries, hatches and red obstruction lights. Keel materials carry `tw_texel` 0.1 so the deck gets the atlas. Tower bases are landscaped: a granite apron, raised beds with seat kerbs, scanned shrubs and small trees.
