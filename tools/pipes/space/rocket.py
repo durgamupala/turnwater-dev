@@ -122,7 +122,7 @@ def spec(D):
         material='steel', moves={'range_deg': [-6, 6]})
     zt = z_eng + s['throat_r'] * 4.4
     P(id='s%d_thrust' % (si + 1), name='stage %d thrust plate' % (si + 1), shape='disc', material='steel', c=[0, 0, zt + 0.03], r=R * 0.995, t=0.06, axis=[0, 0, 1])
-    zs0 = z if si else max(0.0, zt - 0.6); zs1 = zt + 0.06 + R / 2 + 0.15; Rb = s['skirt_r']   # aft skirt covers the lower dome, flared round a wide cluster
+    zs0 = z if si else 0.0; zs1 = zt + 0.06 + R / 2 + 0.15; Rb = s['skirt_r']   # aft skirt covers the lower dome, flared round a wide cluster
     P(id='s%d_skirt' % (si + 1), name='stage %d engine skirt' % (si + 1), shape='lathe', material='al_li', p0=[0, 0, zs0], axis=[0, 0, 1],
       profile=[[Rb, 0.0], [Rb, 0.25], [R * 1.002 + (Rb - R) * 0.3, (zt - zs0) * 0.8 + 0.25], [R * 1.002, zt - zs0 - 0.05], [R * 1.002, zs1 - zs0]], wall=0.006, sides=64)
     J(id='s%d_thrust_ring' % (si + 1), a='s%d_thrust' % (si + 1), b='s%d_skirt' % (si + 1), kind='weld', at=[R * 0.997, 0, zt + 0.03], axis=[0, 0, 1], d=0.03, material='steel')  # thrust plate to skirt
@@ -141,8 +141,8 @@ def spec(D):
         P(id='s%d_intertank' % (si + 1), name='stage %d intertank' % (si + 1), shape='tube', material='al_li', p0=[0, 0, z + R / 2 + Lc - 0.05], p1=[0, 0, z + R / 2 + Lc + R + 0.1], r=R * 1.002, wall=0.006)
         J(id='s%d_intertank_weld' % (si + 1), a='s%d_intertank' % (si + 1), b=tid, kind='weld', at=[R, 0, z + R / 2 + Lc - 0.02], axis=[0, 0, 1], d=0.02, material='al_li')
       z += Lc + R + 0.05
-    P(id='s%d_feedline' % (si + 1), name='stage %d cable and line tunnel' % (si + 1), shape='rod', material='al_li', p0=[R * 1.063, 0, cyl_top - 0.3], p1=[R * 1.063, 0, zt + 0.3], r=R * 0.07)
-    J(id='s%d_feedline_weld' % (si + 1), a='s%d_feedline' % (si + 1), b='s%d_ox_tank' % (si + 1), kind='weld', at=[R * 1.003, R * 0.0305, cyl_top - 1.0], axis=[0, 0, 1], d=0.02, material='al_li')
+    P(id='s%d_feedline' % (si + 1), name='stage %d cable and line tunnel' % (si + 1), shape='rod', material='al_li', p0=[R * 1.063, 0, cyl_top - min(0.3, s['L_ox'] * 0.2)], p1=[R * 1.063, 0, zt + 0.3], r=R * 0.07)
+    J(id='s%d_feedline_weld' % (si + 1), a='s%d_feedline' % (si + 1), b='s%d_ox_tank' % (si + 1), kind='weld', at=[R * 1.003, R * 0.0305, cyl_top - min(1.0, s['L_ox'] / 2)], axis=[0, 0, 1], d=0.02, material='al_li')
     if si == 0 and D.get('fins', True):
       for k in range(4):
         a = math.pi / 4 + k * math.pi / 2; c = [math.cos(a) * (R + 0.45 * R), math.sin(a) * (R + 0.45 * R), zt + R * 0.9]
@@ -171,7 +171,7 @@ def spec(D):
   xf = math.sqrt(max(rh ** 2 - 0.36 ** 2, 0.01))
   P(id='hatch_frame', name='hatch frame', shape='plate', material='steel', c=[xf + nx * 0.01, 0.36, hz + nz * 0.01], size=[0.08, 0.06, 0.85], pitch=-math.degrees(slope))
   J(id='hatch_frame_weld', a='hatch_frame', b='hull', kind='weld', at=[math.sqrt(max(rh ** 2 - 0.33 ** 2, 0.01)), 0.33, hz], axis=[-math.sin(slope), 0, math.cos(slope)], d=0.02, material='steel')
-  J(id='hatch_hinge', a='hatch_frame', b='hatch', kind='hinge', at=[xf + nx * 0.035, 0.365, hz + nz * 0.035], axis=[-math.sin(slope), 0, math.cos(slope)], d=0.025, moves={'range_deg': [0, 100]})
+  J(id='hatch_hinge', a='hatch_frame', b='hatch', kind='hinge', at=[xf + nx * 0.035, 0.365, hz + nz * 0.035], axis=[-math.sin(slope), 0, math.cos(slope)], d=0.025, moves={'range_deg': [0, 90]})
   for k, a in enumerate((0.9, -0.9)):
     P(id='window%d' % (k + 1), name='window %d' % (k + 1), shape='disc', material='window_glass', c=[cr * 0.62 * math.cos(a), cr * 0.62 * math.sin(a), z + 0.25 + ch * 0.6], r=0.12, t=0.04,
       axis=[math.cos(a), math.sin(a), 0.6])
@@ -222,6 +222,7 @@ def spec(D):
 
 if __name__ == '__main__':
   D = json.load(open(sys.argv[1])); out, st = spec(D)
+  from finish_specs import finish; out = finish(out)
   json.dump(out, open(sys.argv[2], 'w'), indent=1)
   n = out['fit']['assembly']['theory']['numbers']
   print('ROCKET', D['id'], 'height %.1f m, lift-off %.1f t, T/W %.2f,' % (n['height_m'], n['lift_off_mass_t'], n['lift_off_thrust_weight']),

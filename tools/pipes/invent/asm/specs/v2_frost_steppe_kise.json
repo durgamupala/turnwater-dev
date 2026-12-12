@@ -12,7 +12,12 @@
   "control_scan": "wooden_ladder",
   "materials": {
    "wood": {
-    "query": "weathered wood grain close up",
+    "query": "weathered wood grain",
+    "queries": [
+     "weathered wood grain",
+     "old wooden plank",
+     "wood texture"
+    ],
     "control_scan": "wooden_ladder",
     "control_query": "wooden ladder",
     "parts": [
@@ -20,7 +25,12 @@
     ]
    },
    "bone": {
-    "query": "old bone surface close up",
+    "query": "bone tool",
+    "queries": [
+     "bone tool",
+     "animal bone",
+     "antler tool"
+    ],
     "control_scan": "boulder_01",
     "control_query": "boulder rock",
     "parts": [
@@ -28,7 +38,12 @@
     ]
    },
    "stone": {
-    "query": "rough stone surface close up",
+    "query": "stone wall texture",
+    "queries": [
+     "stone wall texture",
+     "rough rock surface",
+     "boulder"
+    ],
     "control_scan": "boulder_01",
     "control_query": "boulder rock",
     "parts": [

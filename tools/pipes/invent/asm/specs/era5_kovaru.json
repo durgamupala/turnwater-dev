@@ -12,7 +12,12 @@
   "invention": true,
   "materials": {
    "wood": {
-    "query": "weathered wood grain close up",
+    "query": "weathered wood grain",
+    "queries": [
+     "weathered wood grain",
+     "old wooden plank",
+     "wood texture"
+    ],
     "control_scan": "wooden_ladder",
     "control_query": "wooden ladder",
     "parts": [
@@ -33,9 +38,14 @@
     ]
    },
    "metal": {
-    "query": "old metal surface close up",
-    "control_scan": "boulder_01",
-    "control_query": "boulder rock",
+    "query": "rusty iron",
+    "queries": [
+     "rusty iron",
+     "old iron tool",
+     "rusted metal surface"
+    ],
+    "control_scan": "rusted_wheel_rim_01",
+    "control_query": "rusty wheel rim",
     "parts": [
      "shaft",
      "crank",
@@ -43,9 +53,14 @@
     ]
    },
    "fibre": {
-    "query": "dry grass straw texture close up",
-    "control_scan": "wooden_ladder",
-    "control_query": "wooden ladder",
+    "query": "hemp rope",
+    "queries": [
+     "hemp rope",
+     "wicker basket",
+     "straw rope"
+    ],
+    "control_scan": "wicker_basket_01",
+    "control_query": "wicker basket",
     "parts": [
      "rope"
     ]

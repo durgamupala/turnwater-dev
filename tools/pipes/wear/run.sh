@@ -29,12 +29,13 @@ for b in ${BODIES:?set BODIES=\"name=path.glb ...\"}; do bn=${b%%=*}; bg=${b#*=}
   # socks were on (a dying body's heel 3 cm in the ground 'added' by socks): compare depths, not hit lists
   [ -f $R/$bn/_body_world0.json ] || PEN_SHARE=0 $BL $Q/world_rules.py -- $R/$bn/_body_world0.json $bg figure --motion $MOTION > $R/$bn/_body_world0.log 2>&1 || true
   for id in $IDS; do o=$R/$bn/$id; mkdir -p $o
-    $BL $P/make.py -- $bg $P/wear.json $id $o $MOTION > $o/make.log 2>&1 || true   # bpy as a module can segfault at exit after writing everything
+    CA=0; python3 -c "import json,sys; sys.exit(0 if [i for i in json.load(open('$P/wear.json'))['items'] if i['id']=='$id' and i.get('kind')=='cape'] else 1)" && CA=1
+    CLOTH_ALL_CLIPS=$CA $BL $P/make.py -- $bg $P/wear.json $id $o $MOTION > $o/make.log 2>&1 || true   # bpy as a module can segfault at exit after writing everything
     grep -q '^WEAR_DONE' $o/make.log || echo "MAKE FAIL $bn $id"
     grep -E '^WEAR ' $o/make.log | cut -c1-240 || true
     [ -f $o/${id}_bl.glb ] || continue
     python3 $Q/low_spec.py $o/${id}_bl.glb > /dev/null || true
-    $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $MOTION > $o/world.log 2>&1 || true
+    [ $CA = 1 ] || $BL $Q/world_rules.py -- $o/world.json $o/${id}_worn_bl.glb figure --motion $MOTION > $o/world.log 2>&1 || true   # capes: judged by their cloth simulation over every clip
     if [ $PHOTO = 1 ] && [ -f $o/${id}_idle_posed.glb ]; then
       UPMASK=1 CAM_ELEV=${WEAR_ELEV:-6} $BL $Q/prop_shot.py -- $o/${id}_idle_posed.glb $SRC/public/tex/pbr $SRC/public/sky $o/field.png late_afternoon 640 > $o/field.log 2>&1 || echo "FIELD FAIL $bn $id"
     fi
@@ -90,11 +91,20 @@ for it in cat['items']:
     fur_ = (cat['materials'].get(it.get('material'), {}).get('fur') or {}).get('len_mm', 0) / 1000.0   # fur pile flattens too
     stack = it.get('ease', 0.012) + float(os.environ.get('LAYER_GAP', '0.007')) * (max(1, it.get('layer', 1)) - 1) + it.get('thick', 0.005) + fur_
     soft_tol = min(0.04 + fur_, pi.get('depth_tol_m', 0.01) + 2 * stack)
-    extra = [h for h in added if h['kind'] == 'pair' or h['depth_m'] > soft_tol]
+    # a pouch on a cord (tw.dangle) swings aside when the wearer falls on it: ground contact within its hang (size +
+    # cord) is the spring's job in game, not a clip through the ground
+    dang = max([max(P_.get('size', [0])) + 0.03 for P_ in it.get('parts', []) if P_.get('kind') == 'pouch'] or [0])
+    off_ = [c.lower() for c in it.get('off_for', [])]   # clips the game plays only after taking the item off
+    v['world_off_for'] = it.get('off_for', [])
+    added = [h for h in added if not any(c in h['frame'].lower() for c in off_)]
+    extra = [h for h in added if h['kind'] == 'pair' or h['depth_m'] > (max(soft_tol, dang) if h['kind'] == 'ground' else soft_tol)]
     v['world_soft_contacts'] = len(added) - len(extra); v['world_soft_tol_m'] = round(soft_tol, 4)
     rb_ = wb.get('rules', {}); ri_ = wi.get('rules', {})
     same = not any(ri_.get(k, {}).get('verdict') == 'FAIL' and rb_.get(k, {}).get('verdict') != 'FAIL' for k in ('rest', 'stable'))   # the garment made it worse
     gv = 'PASS' if wi and not extra and same else ('ERROR' if not wi else 'FAIL')
+    if it.get('kind') == 'cape':   # simulated as cloth in every game clip with the body and the ground as colliders (make.py)
+      gg = w.get('gates', {}); gv = 'PASS' if gg.get('poke') and gg.get('ground') and len(w.get('motion', {})) >= 30 else 'FAIL'
+      v['world_by'] = 'cloth simulation, %d clips, body + ground colliders' % len(w.get('motion', {}))
     v['world'] = 'PASS' if gv == 'PASS' and wb.get('verdict') == 'PASS' else 'FAIL'
     v['world_garment'] = gv; v['world_body'] = wb.get('verdict'); v['world_extra_hits'] = extra[:5]
     v['patches'] = 'PASS'   # scans pass qa/patches.py at fetch time (materials pipeline); garment textures are those scans

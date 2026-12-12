@@ -3,14 +3,81 @@
  "name": "four-module crewed orbital station",
  "size": 64.1,
  "tris": 200000,
- "engine": {},
+ "engine": {
+  "need": "a place to live and work above the air for months"
+ },
  "prompt": "(invention: built from its own parts; no concept photo, no real-world look-alike)",
  "avoid": [],
  "photo": {
-  "material_query": "white painted aluminium panel close up",
-  "control_query": "industrial metal tank",
-  "control_scan": "wooden_ladder",
-  "invention": true
+  "material_query": "white painted steel",
+  "control_query": "propane tank",
+  "control_scan": "propane_tank",
+  "invention": true,
+  "materials": {
+   "paint": {
+    "query": "painted metal tank",
+    "queries": [
+     "painted metal tank",
+     "white painted steel",
+     "painted metal surface"
+    ],
+    "control_scan": "propane_tank",
+    "control_query": "propane tank",
+    "parts": [
+     "node",
+     "module1",
+     "rail1",
+     "module2",
+     "rail2",
+     "module3",
+     "rail3",
+     "table",
+     "radiator1",
+     "radiator2"
+    ]
+   },
+   "metal": {
+    "query": "galvanized sheet metal",
+    "queries": [
+     "galvanized sheet metal",
+     "brushed aluminium",
+     "stainless steel surface"
+    ],
+    "control_scan": "modular_airduct_rectangular_01",
+    "control_query": "air duct",
+    "parts": [
+     "port1",
+     "hatch1",
+     "port2",
+     "hatch2",
+     "port3",
+     "hatch3",
+     "table_leg",
+     "truss_mast",
+     "truss",
+     "joint1",
+     "wing1_mast",
+     "joint2",
+     "wing2_mast"
+    ]
+   },
+   "cloth": {
+    "query": "upholstery fabric",
+    "queries": [
+     "upholstery fabric",
+     "canvas fabric texture",
+     "woven fabric"
+    ],
+    "control_scan": "Ottoman_01",
+    "control_query": "ottoman",
+    "parts": [
+     "bunk1",
+     "bunk2",
+     "bunk3",
+     "bunk4"
+    ]
+   }
+  }
  },
  "fit": {
   "form": "assembly",
@@ -1797,7 +1864,8 @@
      "orbit_km": 410,
      "speed_m_s": 7605,
      "period_min": 92.9
-    }
+    },
+    "does": "Keeps a crew alive in orbit: air, water, food, power from the sun, and a way in for visiting craft."
    }
   }
  }

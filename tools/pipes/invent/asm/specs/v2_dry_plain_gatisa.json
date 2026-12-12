@@ -12,7 +12,12 @@
   "control_scan": "wooden_ladder",
   "materials": {
    "hide": {
-    "query": "raw leather hide texture",
+    "query": "rawhide",
+    "queries": [
+     "rawhide",
+     "leather texture",
+     "tanned hide"
+    ],
     "control_scan": "wooden_ladder",
     "control_query": "wooden ladder",
     "parts": [
@@ -20,7 +25,12 @@
     ]
    },
    "wood": {
-    "query": "weathered wood grain close up",
+    "query": "weathered wood grain",
+    "queries": [
+     "weathered wood grain",
+     "old wooden plank",
+     "wood texture"
+    ],
     "control_scan": "wooden_ladder",
     "control_query": "wooden ladder",
     "parts": [
@@ -28,9 +38,14 @@
     ]
    },
    "clay": {
-    "query": "fired clay pottery surface close up",
-    "control_scan": "boulder_01",
-    "control_query": "boulder rock",
+    "query": "terracotta flower pot",
+    "queries": [
+     "terracotta flower pot",
+     "terracotta pot",
+     "clay pot"
+    ],
+    "control_scan": "planter_pot_clay",
+    "control_query": "terracotta pot",
     "parts": [
      "P3"
     ]
