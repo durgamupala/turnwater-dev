@@ -548,6 +548,13 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: `build_pose` `Idle_Loop@0.5*0.8` for the sweatshirt, tunic and hide coat (tee 0.6), and `pit_gap_ease` caps underarm ease at half the free gap less thickness over the arms-down poses.
 - Gate: qa/sleeve_pit.py (excuses only what no camera sees, the body's own fold, and cloth between touching skins, whose depth is still held to 10 mm). Walker sweatshirt FAIL (2.6% of underarm cloth visibly in, 22 mm; 32 mm between touching skins) -> PASS (0.1%, 4 mm; 6 mm); tunic FAIL (2.6%, 18 mm; 31 mm) -> PASS (0.2%, 5 mm; 7 mm).
 - Any excuse in a gate should be tested with a fault planted inside it: here both excuses hid the same knot.
+
+### Cape through the collarbones in a knockback (Ama, 12 Dec, Wavecairn job 49)
+- Problem: Ama's simulated hide cape poked 1.25% in Hit_Knockback (limit 0.5%), at the clavicles and the front of the neck.
+- Cause: the cloth was pinned all round the collar, including at the throat ends. When the head pitched forward, the chin and chest sank up to 14 mm into those pinned points and dragged the cloth through. Also, cloth quality 12 let the fast fall step through the collarbones.
+- Fix: cloth gate quality 24 steps per frame (CLOTH_Q, exported as solver_steps_per_frame 24); pins over the shoulders and back only (cape pin_span_deg 190 about the back), so the collar ends hang free.
+- Gate: make.py `pins` = no pinned (tw_pin) point more than PIN_MM 3 mm inside the body in any frame of any clip, with no excuses. Planted fault WEAR_FAULT=pinsink[:mm] (fault_test.sh case hide_mantle:pinsink:10:pins).
+- Note: with the old all-round pins, Walker passed poke but its pins sat 3.3 mm deep in Slide_Start: the pin gate catches it before it shows as a poke.
 ## Radio planted faults (minds, 12 Dec, job 47)
 - Problem: we planted 15 faults in the spark station and 2 passed. A condenser plate slid 20 mm off its twin kept the full plate area, because C was taken from one plate's size. A granite earphone core passed, because nothing checked for a standing magnet.
 - Fix: C = eps0 x the overlapping face area / gap. The earphone names `phone.magnet`, which must be lodestone, magnetite, iron or steel and must sit in its coil. An iron-wire primary still sparks: the gate is right, so it stays a PASS case.
@@ -592,3 +599,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: build.py wrapped a lash round part A's local z axis through A's origin. Rods given in absolute points (braces, guys, thongs) have their origin at 0,0, so the wraps were built at the world origin, hidden inside the post or footing. Every gate passed, because the wraps exist; you only see it up close.
 - Fix: for a rod_path, wrap the segment nearest the joint point, along that segment's direction. New minds/closeup.py renders Cycles crops at each joint (walk-up distance) to check small parts by eye.
 - Lesson: whole-object shots can't see fasteners. Look at joints up close after any change to how fasteners are drawn.
+
+## 12 Dec: era IV coach (vehicles/forms_late.py coach)
+- Turntable (fifth-wheel) steering: both front wheels steer about ONE vertical axis through the centre pin (mover steer=(0,0,1), steer_pivot), and the axle, bolster, lower ring and pole ride along as carries= on one wheel. Upper and lower rings coaxial with a 4 mm gap never touch while turning. Every fixed part below the front wheel tops must sit outside the swept circle (pin to the wheel's far rim, ~1 m).
+- Rear wheels go behind the doors: a front-hinged door's trailing edge sweeps outward at the first degrees, into a wheel beside it.
+- A holder feature (open_vessel) must not be sunk into another solid (whip socket in the box read "no floor"). A rail on a roof is not a holder: the roof fills the cavity and there are no walls.

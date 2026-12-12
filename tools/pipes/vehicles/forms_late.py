@@ -1143,3 +1143,130 @@ def truck():
   USE.append(('drive', seats['drive'].x, seats['drive'].y, seats['drive'].z)); USE.append(('sit', seats['sit'].x, seats['sit'].y, seats['sit'].z))
   USE.append(('door', xd0 + 0.4, -(Wc / 2 + 0.5), zrb)); USE.append(('door', xd0 + 0.4, Wc / 2 + 0.5, zrb))
   USE.append(('load', (xk + xh) / 2, 0, zd + 0.02)); USE.append(('load', xk - 0.6, 0, 0.02)); USE.append(('crank', xrad + 0.5, 0, 0.02))
+
+
+# -------------------------------------------------------------------------------------------------------------- coach
+def coach():
+  """era IV closed road coach (original design), drawn by a pair: a panelled cabin hung between large rear wheels, a
+  door each side between two facing benches, a driver's box over the front boot, a hinged rear boot, a roof rail. The
+  front axle, its bolster, the lower turntable ring and the pole turn together on a centre pin under the upper ring
+  (a fifth wheel), so the front wheels steer by the pole; the axles are carried rigid (bump not modelled)"""
+  Rr = F.get('wheel_r', 0.72); Rf = F.get('wheel_r_front', 0.52); trr = F.get('track_m', 1.6); trf = F.get('track_front_m', 1.5)
+  xr = F.get('rear_axle_x', -1.9); xf = F.get('front_axle_x', 1.1)
+  paint = _mat('coach_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.11, 0.02, 0.025))), contrast=0.0, rough=0.25, smooth=True, spec=1.0)   # coach-painted and varnished panels
+  gear = _mat('undercarriage', None, 'rough_wood', 1.0, target=tuple(F.get('gear_paint', (0.16, 0.1, 0.02))), contrast=0.3, rough=0.4)   # painted wheels and carriage
+  black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.6)
+  iron = _mat('tyre_iron', None, 'metal_plate', 3.0, metal=1.0, target=(0.2, 0.2, 0.2), contrast=0.4, rough=0.55)
+  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.26, 0.17, 0.07), contrast=0.6)
+  leather = _mat('seat_leather', None, 'brown_leather', 3.0, target=(0.06, 0.035, 0.02), contrast=0.6, rough=0.55)
+  cloth = _mat('seat_cloth', None, 'rough_linen', 1.5, target=(0.08, 0.06, 0.04), contrast=0.8)
+  wood = _mat('varnished_wood', None, 'rough_wood', 1.0, target=(0.1, 0.055, 0.028), contrast=0.6, rough=0.4)
+  glass = clear_glass('coach_glass', (0.62, 0.64, 0.6))
+  lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.45), contrast=0.05, rough=0.1, smooth=True)
+  # wheels: wooden spokes and felloes, iron tyres; the front pair steers about the turntable's centre pin
+  piv = V3((xf, 0, Rf)); carried = []
+  for sgn in (-1, 1):
+    n0_ = len(parts); wood_wheel(V3((xr, sgn * trr / 2, Rr)), Rr, gear, iron, black, n=14, tyre_r=0.03)
+    mover('wheel_rear_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
+  sbar(V3((xr, -trr / 2, Rr)), V3((xr, trr / 2, Rr)), 0.035, black, sides=10)                                 # rear axle
+  # front gear (turns as one): axle, bolster, lower ring, pole, splinter bar
+  n1_ = len(parts)
+  sbar(V3((xf, -trf / 2, Rf)), V3((xf, trf / 2, Rf)), 0.035, black, sides=10)
+  panel(V3((xf, 0, Rf + 0.08)), (0.12, 1.0, 0.09), gear, bevel=0.15)                                          # front bolster on the axle
+  sbar(V3((xf, 0, Rf + 0.125)), V3((xf, 0, Rf + 0.142)), 0.36, black, sides=48)   # lower turntable ring (a plate)
+  pt0 = V3((xf + 0.1, 0, Rf + 0.06)); pt1 = V3((xf + 2.75, 0, 0.042))
+  sbar(pt0, pt1, 0.042, gear, sides=12)                                                                       # draught pole, its tip on the ground when parked
+  for sgn in (-1, 1): sbar(V3((xf + 0.05, sgn * 0.45, Rf + 0.04)), pt0 + (pt1 - pt0) * 0.3, 0.02, black, sides=6)   # pole hounds back to the axle
+  sbar(V3((xf + 0.4, -0.62, Rf + 0.02)), V3((xf + 0.4, 0.62, Rf + 0.02)), 0.03, gear, sides=10)               # splinter bar
+  for sgn in (-1, 1): sbar(V3((xf + 0.4, sgn * 0.6, Rf + 0.02)), V3((xf + 0.47, sgn * 0.6, Rf + 0.02)), 0.012, black, sides=6)   # trace hooks
+  carried = parts[n1_:]
+  for sgn in (-1, 1):
+    n0_ = len(parts); wood_wheel(V3((xf, sgn * trf / 2, Rf)), Rf, gear, iron, black, n=12, tyre_r=0.028)
+    mover('wheel_front_%s' % ('left' if sgn > 0 else 'right'), n0_, steer=(0, 0, 1), steer_pivot=tuple(piv), suspended=False, carries=carried if sgn > 0 else None)
+  # fixed carriage: upper ring and bolster on the pin, perch back to the cabin, rear bed and elliptic springs
+  zu = Rf + 0.146; sbar(V3((xf, 0, zu)), V3((xf, 0, zu + 0.016)), 0.36, black, sides=48)
+  panel(V3((xf, 0, zu + 0.016 + 0.045)), (0.12, 0.9, 0.09), gear, bevel=0.15)
+  zp = zu + 0.106; panel(V3(((xf + 0.06 - 0.2) / 2, 0, zp + 0.04)), (xf + 0.06 + 0.2, 0.12, 0.08), gear, bevel=0.15)   # perch
+  Wc = F.get('cab_w', 1.4); xc0, xc1 = F.get('cab_x', [-1.85, 0.0]); zcf = F.get('cab_floor_z', 1.05); zr = F.get('cab_roof_z', 2.5); tw = 0.03
+  for sgn in (-1, 1): sbar(V3((-0.12, sgn * 0.05, zp + 0.08)), V3((0.04 - 0.12, sgn * 0.3, zcf - tw - 0.002)), 0.018, black, sides=6)   # front hangers, perch to cabin
+  panel(V3((xr + 0.1, 0, Rr + 0.08)), (0.4, 1.1, 0.08), gear, bevel=0.15)                                     # hind bed on the rear axle
+  for sgn in (-1, 1):   # elliptic springs, hind bed to the cabin's rear bottom rail
+    ell = [V3((xr + 0.12 + 0.24 * math.cos(a), sgn * 0.45, (Rr + 0.12 + zcf - tw) / 2 + ((zcf - tw - Rr - 0.12) / 2 - 0.01) * math.sin(a))) for a in [2 * math.pi * k / 24 for k in range(25)]]
+    tube(ell, 0.012, black, taper=0.0, seg=8, wide=3.0, tall=1.0)
+  # cabin: one panelled shell, a door cut each side between the benches
+  bpy.ops.mesh.primitive_cube_add(size=1, location=((xc0 + xc1) / 2, 0, (zcf - tw + zr) / 2)); cab = bpy.context.object
+  cab.scale = (xc1 - xc0, Wc, zr - zcf + tw); bpy.ops.object.transform_apply(scale=True)
+  md = cab.modifiers.new('bv', 'BEVEL'); md.width = 0.07; md.segments = 5; bpy.ops.object.modifier_apply(modifier='bv')
+  box_cut(cab, (xc0 + tw, -Wc / 2 + tw, zcf), (xc1 - tw, Wc / 2 - tw, zr - tw))
+  xd0, xd1 = F.get('door_x', [-1.1, -0.55]); zd0, zd1 = zcf + 0.06, zr - 0.18
+  holes = [((xc0 - 0.05, -0.35, 1.85), (xc0 + 0.05, 0.35, 2.2))]                                              # back light
+  for sgn in (-1, 1):
+    holes += [((xd0 + 0.07, sgn * Wc / 2 - 0.05, 1.75), (xd1 - 0.07, sgn * Wc / 2 + 0.05, zd1 - 0.07)),       # door glass
+              ((xc0 + 0.15, sgn * Wc / 2 - 0.05, 1.75), (xd0 - 0.12, sgn * Wc / 2 + 0.05, 2.2)),               # quarter lights
+              ((xd1 + 0.12, sgn * Wc / 2 - 0.05, 1.75), (xc1 - 0.12, sgn * Wc / 2 + 0.05, 2.2))]
+  boxes_cut(cab, holes); log_uv(cab); finish(cab, paint)
+  panel(V3((xc0 + tw / 2, 0, 2.025)), (0.006, 0.696, 0.346), glass, bevel=0.05)
+  for (lo, hi) in holes[1:]:
+    if lo[0] > xd0 and hi[0] < xd1: continue
+    sg_ = 1 if lo[1] > 0 else -1; panel(V3(((lo[0] + hi[0]) / 2, sg_ * (Wc / 2 - tw / 2), (lo[2] + hi[2]) / 2)), (hi[0] - lo[0] - 0.004, 0.006, hi[2] - lo[2] - 0.004), glass, bevel=0.05)
+  for sgn in (-1, 1):
+    nm_ = 'door_%s' % ('left' if sgn > 0 else 'right')
+    d_ = cut_panel(cab, nm_, (xd0, Wc / 2 - 0.06 if sgn > 0 else -Wc / 2 - 0.01, zd0), (xd1, Wc / 2 + 0.01 if sgn > 0 else -Wc / 2 + 0.06, zd1))
+    hl = holes[1 if sgn < 0 else 4]
+    gp_ = panel(V3(((hl[0][0] + hl[1][0]) / 2, sgn * (Wc / 2 - tw / 2), (hl[0][2] + hl[1][2]) / 2)), (hl[1][0] - hl[0][0] - 0.004, 0.006, hl[1][2] - hl[0][2] - 0.004), glass, bevel=0.05)
+    hd_ = sbar(V3((xd0 + 0.08, sgn * (Wc / 2 + 0.03), 1.55)), V3((xd0 + 0.17, sgn * (Wc / 2 + 0.03), 1.55)), 0.011, brass, sides=8)
+    st_ = [sbar(V3((xd0 + x_, sgn * Wc / 2, 1.55)), V3((xd0 + x_, sgn * (Wc / 2 + 0.03), 1.55)), 0.007, brass, sides=6) for x_ in (0.09, 0.16)]
+    mover(nm_, 0, kind='door', objs=[d_, gp_, hd_] + st_, pivot=(xd1 + 0.003, sgn * Wc / 2, (zd0 + zd1) / 2), axis=(0, 0, 1), open_deg=-sgn * 95.0)
+    panel(V3((xd0, sgn * (Wc / 2 - tw - 0.003 - 0.015), (zd0 + zd1) / 2)), (0.07, 0.03, zd1 - zd0 - 0.04), wood, bevel=0.2)   # stop post: the door shuts against it
+    panel(V3(((xd0 + xd1) / 2, sgn * (Wc / 2 - tw - 0.003 - 0.015), zd0 + 0.03)), (xd1 - xd0 - 0.12, 0.03, 0.04), wood, bevel=0.2)
+    feat(nm_, 'openable', V3((xd0 + 0.12, sgn * (Wc / 2 + 0.01), 1.55)), hinge=[0, 0, 1], node=nm_, does='cabin door, opens 95 deg on its front edge')
+    # iron step under the door
+    xs_ = (xd0 + xd1) / 2; panel(V3((xs_, sgn * (Wc / 2 + 0.1), zcf - 0.38)), (0.3, 0.16, 0.02), black, bevel=0.2)
+    sbar(V3((xs_, sgn * (Wc / 2 - 0.1), zcf - tw - 0.002)), V3((xs_, sgn * (Wc / 2 + 0.1), zcf - 0.37)), 0.014, black, sides=6)
+    # coach lamps on the front corners
+    lp = V3((xc1 + 0.06, sgn * (Wc / 2 + 0.09), 1.95))
+    sbar(lp + V3((0, 0, -0.14)), lp + V3((0, 0, 0.14)), 0.065, black, sides=12); panel(lp + V3((0.065, 0, 0)), (0.01, 0.09, 0.16), lens, bevel=0.4)
+    sbar(lp + V3((0, 0, 0.14)), lp + V3((0, 0, 0.2)), 0.025, brass, sides=10); sbar(lp + V3((-0.065, -sgn * 0.0, 0)), V3((xc1 + 0.003, sgn * (Wc / 2 - 0.12), 1.95)), 0.012, brass, sides=6)
+    feat('lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', lp + V3((0.072, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.78, 0.5], lumens=40, source='candle', tags=['light'])
+  # inside: floor cloth, two facing benches with backs against the end walls
+  panel(V3(((xc0 + xc1) / 2, 0, zcf + 0.004)), (xc1 - xc0 - 0.1, Wc - 0.12, 0.006), cloth, bevel=0.3)
+  bz = zcf + F.get('seat_h', 0.42)
+  for x0_, dirn, kind in ((xc0 + tw, 1, 'sit'), (xc1 - tw, -1, 'passenger')):
+    xm_ = x0_ + dirn * 0.25; panel(V3((xm_, 0, zcf + 0.15)), (0.4, Wc - 0.12, 0.3), wood, bevel=0.15)
+    panel(V3((xm_ + dirn * 0.02, 0, bz - 0.06)), (0.46, Wc - 0.12, 0.12), leather, bevel=0.4)
+    panel(V3((x0_ + dirn * 0.07, 0, bz + 0.33)), (0.08, Wc - 0.12, 0.6), leather, pitch=dirn * 0.12, bevel=0.4)
+    for y_ in (-0.32, 0.32): USE.append((kind, xm_ + dirn * 0.04, y_, bz + 0.06))
+  # driver's box over the front boot; footboard over the front wheels
+  xb0, xb1 = xc1 + 0.003, xc1 + 0.85; zb0, zb1 = F.get('box_z', [1.3, 1.85])
+  panel(V3(((xb0 + xb1) / 2, 0, (zb0 + zb1) / 2)), (xb1 - xb0, 1.2, zb1 - zb0), paint, bevel=0.06)
+  for sgn in (-1, 1): sbar(V3((xb1 - 0.08, sgn * 0.45, zb0 + 0.01)), V3((xf - 0.18, sgn * 0.04, zp + 0.08)), 0.016, black, sides=6)   # box stays to the perch
+  panel(V3((xb0 + 0.42, 0, zb1 + 0.06)), (0.44, 1.0, 0.12), leather, bevel=0.4)
+  panel(V3((xb0 + 0.12, 0, zb1 + 0.32)), (0.06, 1.0, 0.36), leather, pitch=-0.2, bevel=0.4)                  # driver's backrest
+  fb0 = V3((xb1 + 0.03, 0, zb0 + 0.06)); panel(V3((xb1 + 0.25, 0, zb0 + 0.16)), (0.45, 1.0, 0.025), wood, pitch=-0.35, bevel=0.2)   # footboard
+  for sgn in (-1, 1): sbar(V3((xb1 - 0.02, sgn * 0.45, zb0 + 0.04)), V3((xb1 + 0.44, sgn * 0.45, zb0 + 0.3)), 0.012, black, sides=6)
+  dp = V3((xb0 + 0.45, -0.22, zb1 + 0.18))
+  USE.append(('drive', dp.x, dp.y, dp.z))
+  for y_ in (-0.3, 0.3): sbar(V3((xb1 - 0.05, y_, zb1)), V3((xb1 - 0.05, y_, zb1 + 0.16)), 0.01, brass, sides=6)
+  sbar(V3((xb1 - 0.05, -0.32, zb1 + 0.16)), V3((xb1 - 0.05, 0.32, zb1 + 0.16)), 0.012, brass, sides=8)   # rein rail
+  for y_ in (-0.12, 0.12): tube([V3((xb1 - 0.05, y_, zb1 + 0.172)), V3((xb1 + 0.1, y_, zb1 + 0.05)), V3((xb1 + 0.3, y_, zb0 + 0.3))], 0.008, leather, taper=0.0, seg=6, wide=2.0, tall=0.6)   # reins over the rail, down to the footboard
+  feat('reins', 'control', V3((xb1 - 0.05, -0.12, zb1 + 0.17)), reach_from='drive', does='the pair is driven by the reins from the box')
+  bl0 = V3((xb0 + 0.55, -0.62, zb0 + 0.25)); bl1 = bl0 + V3((-0.05, 0, 0.65)); sbar(bl0, bl1, 0.016, black, sides=8); sbar(bl1, bl1 + V3((0, 0, 0.08)), 0.024, wood, sides=10)
+  sbar(V3((xb0 + 0.55, -0.6, zb0 + 0.25)), V3((xb0 + 0.55, -0.6, zb0 + 0.3)), 0.03, black, sides=10)
+  feat('brake_lever', 'control', bl1 + V3((0, 0, 0.05)), reach_from='drive', tags=['brake'], does='screws the brake blocks on the rear tyres')
+  wp = V3((xb0 + 0.3, -0.64, zb1 + 0.12)); open_vessel(wp, (0.03, 0.03, 0.2), brass, wall=0.004, round_=True)   # on the box side, not sunk in it
+  feat('whip_socket', 'holder', wp, r=0.025, depth=0.19, reach_from='drive', does='holds the whip upright')
+  feat('front_boot', 'seat', V3((xb0 + 0.42, 0.2, zb1 + 0.12)), does='box seat for the driver and one beside him')
+  # rear boot with a lid hinged on its front edge; roof rail
+  xk0, xk1 = xc0 - 0.55, xc0 - 0.003; zk0, zk1 = 1.55, 2.0
+  panel(V3(((xk0 + 0.022 + xk1) / 2, 0, zk0 + 0.01)), (xk1 - xk0 - 0.022, 1.156, 0.02), paint, bevel=0.2)   # floor between the walls (full-size, its faces lay in the walls' planes)
+  for sgn in (-1, 1): panel(V3(((xk0 + xk1) / 2, sgn * 0.59, (zk0 + zk1) / 2)), (xk1 - xk0, 0.02, zk1 - zk0), paint, bevel=0.2)
+  panel(V3((xk0 + 0.01, 0, (zk0 + zk1) / 2)), (0.02, 1.16, zk1 - zk0), paint, bevel=0.2)
+  for sgn in (-1, 1): sbar(V3((xk0 + 0.05, sgn * 0.5, zk0)), V3((xc0 + 0.1, sgn * 0.5, zcf - tw - 0.002)), 0.014, black, sides=6)   # boot irons
+  lid = panel(V3(((xk0 + xk1) / 2 - 0.01, 0, zk1 + 0.015)), (xk1 - xk0 + 0.02, 1.24, 0.022), paint, bevel=0.2)
+  mover('rear_boot', 0, kind='door', objs=[lid], pivot=(xk1 - 0.004, 0, zk1 + 0.026), axis=(0, 1, 0), open_deg=80.0)
+  feat('rear_boot', 'openable', V3(((xk0 + xk1) / 2, 0.3, zk1 + 0.03)), hinge=[0, 1, 0], node='rear_boot', does='lid lifts on its front edge to the luggage')
+  for sgn in (-1, 1): sbar(V3((xc0 + 0.1, sgn * (Wc / 2 - 0.1), zr + 0.1)), V3((xc1 - 0.1, sgn * (Wc / 2 - 0.1), zr + 0.1)), 0.012, brass, sides=8)
+  for x_ in (xc0 + 0.1, xc1 - 0.1):
+    sbar(V3((x_, -(Wc / 2 - 0.1), zr + 0.1)), V3((x_, Wc / 2 - 0.1, zr + 0.1)), 0.012, brass, sides=8)
+    for sgn in (-1, 1): sbar(V3((x_, sgn * (Wc / 2 - 0.1), zr - 0.005)), V3((x_, sgn * (Wc / 2 - 0.1), zr + 0.1)), 0.01, brass, sides=6)
+  USE.append(('door', xs_, -(Wc / 2 + 0.5), 0.02)); USE.append(('door', xs_, Wc / 2 + 0.5, 0.02)); USE.append(('load', xk0 - 0.5, 0, 0.02)); USE.append(('harness', xf + 1.5, 0.6, 0.02))

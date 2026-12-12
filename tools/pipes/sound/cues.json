@@ -2652,6 +2652,174 @@
     "hair dryer",
     "rocket launch"
    ]
+  },
+  {
+   "id": "time_freeze",
+   "kind": "shot",
+   "n": 3,
+   "source": "synth_only",
+   "era": "all",
+   "lufs": -18,
+   "prompt": "a magical time freeze sound effect, rising shimmer ending in a crystal ring",
+   "not": [
+    "glass breaking",
+    "alarm",
+    "explosion"
+   ],
+   "items": [
+    "effects: time power Freeze"
+   ],
+   "uses": [
+    "freeze"
+   ]
+  },
+  {
+   "id": "time_rewind",
+   "kind": "shot",
+   "n": 3,
+   "source": "synth_only",
+   "era": "all",
+   "lufs": -18,
+   "prompt": "a reversed whoosh sound effect, time rewinding",
+   "not": [
+    "vacuum cleaner",
+    "jet engine",
+    "wind"
+   ],
+   "items": [
+    "effects: time power Rewind"
+   ],
+   "uses": [
+    "rewind"
+   ]
+  },
+  {
+   "id": "time_echo",
+   "kind": "shot",
+   "n": 3,
+   "source": "synth_only",
+   "era": "all",
+   "lufs": -20,
+   "prompt": "a soft magical pulse echoing several times, each echo higher",
+   "not": [
+    "doorbell",
+    "alarm clock",
+    "phone notification"
+   ],
+   "items": [
+    "effects: time power Echo"
+   ],
+   "uses": [
+    "echo"
+   ]
+  },
+  {
+   "id": "highward_hum",
+   "kind": "loop",
+   "dur": 20,
+   "source": "synth_only",
+   "era": "P",
+   "lufs": -28,
+   "prompt": "a deep steady hum of a floating sky city, calm and airy",
+   "not": [
+    "electric guitar amplifier buzz",
+    "refrigerator",
+    "car engine"
+   ],
+   "items": [
+    "highward: sky-city hum (lift mineral)"
+   ],
+   "uses": []
+  },
+  {
+   "id": "amb_forest_day",
+   "kind": "loop",
+   "dur": 24,
+   "source": "real",
+   "era": "I",
+   "lufs": -28,
+   "prompt": "a quiet forest in the daytime, leaves rustling in a light breeze, distant birds",
+   "not": [
+    "city traffic",
+    "heavy rain",
+    "loud birdsong close to the microphone"
+   ],
+   "not_title": [
+    "city",
+    "traffic",
+    "road",
+    "rain",
+    "storm",
+    "tropical",
+    "jungle",
+    "people",
+    "dawn chorus"
+   ],
+   "ref": [
+    "Rustling_leaves",
+    "Wind"
+   ],
+   "ref_kw": [
+    "forest",
+    "woods",
+    "leaves",
+    "rustle",
+    "breeze",
+    "day"
+   ],
+   "need_title": [
+    "forest",
+    "wood",
+    "leaves",
+    "rustl",
+    "tree"
+   ],
+   "items": [
+    "ground_biomes: forest",
+    "terrain: forest floor"
+   ],
+   "uses": []
+  },
+  {
+   "id": "amb_night_forest",
+   "kind": "loop",
+   "dur": 24,
+   "source": "real",
+   "era": "I",
+   "lufs": -32,
+   "prompt": "a calm forest at night, distant owl and soft insects, very quiet",
+   "not": [
+    "city at night",
+    "crickets very close",
+    "thunderstorm"
+   ],
+   "not_title": [
+    "city",
+    "traffic",
+    "storm",
+    "rain",
+    "frog chorus"
+   ],
+   "ref": [
+    "Bird_vocalization_and_bird_call_and_bird_song",
+    "Insect"
+   ],
+   "ref_kw": [
+    "night",
+    "owl",
+    "forest",
+    "nocturnal"
+   ],
+   "need_title": [
+    "night",
+    "owl",
+    "nocturn"
+   ],
+   "items": [
+    "ground_biomes: forest (night)",
+    "sky_weather: night"
+   ],
+   "uses": []
   }
  ]
 }

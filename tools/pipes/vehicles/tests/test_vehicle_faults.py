@@ -150,6 +150,7 @@ EXPECT = {
   'seat_into_roof': 'drive seat has', 'seat_point_in_bench': 'sit seat point is inside', 'shelf_over_seat': 'to parcel_shelf overhead',
   'glider_seat_point_under_floor': 'sit seat has',
   'drop_side_hinged_on_deck': 'drop_side_left hits', 'drop_side_swings_in': 'drop_side_right hits', 'tailgate_off_its_posts': 'tailgate hits nothing to shut against',
+  'coach_lock_blocked': 'wheel_front_left hits brake_hose_bracket', 'coach_door_swings_in': 'door_left hits', 'coach_boot_lid_lifted': 'rear_boot hits nothing to shut against',
 }
 
 
