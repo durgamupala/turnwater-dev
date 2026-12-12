@@ -79,7 +79,7 @@ while read id scan g age h af as ca mu we ur; do
   # D: pose fit onto the scan, bake, own-skin base layer, re-rig
   GPU=1 $BL -b -P $H/hybrid/fit_scan.py -- $d/B/rig/${id}_bl.glb $d/C/scan.glb $d/D/fit $id $TEX > $d/D/fit.log 2>&1 || echo "FIT FAIL $id"
   grep -E '^(FIT_DONE|FACE_WARP)' $d/D/fit.log || tail -5 $d/D/fit.log
-  python3 $H/hybrid/skin_fill.py $d/D/fit/${id}_albedo.png $d/D/fit/uvparts.npz $d/D/fit/${id}_base.png --under-rgb $ur --json $d/D/fit/skin_fill.json --mesh $d/D/fit/${id}_rest.glb || true
+  python3 $H/hybrid/skin_fill.py $d/D/fit/${id}_albedo.png $d/D/fit/uvparts.npz $d/D/fit/${id}_base.png --under-rgb $ur --json $d/D/fit/skin_fill.json --mesh $d/D/fit/${id}_rest.glb $(python3 -c "print('--top' if $g < 0.5 and $age >= 10 else '')") || true   # top band as on B (12 Dec: D women had none)
   # skin micro-relief + regional gloss (owner review 12 Dec: waxy skin), on the MakeHuman UVs (hybrid/skin_detail.py)
   python3 $H/hybrid/skin_detail.py $d/D/fit/${id}_base_parts.png $d/D/fit/${id}_sd --size $TEX 2>&1 | grep -E '^SKIN_DETAIL|Error' || true
   sd=""; [ -f $d/D/fit/${id}_sd_n.png ] && sd="$d/D/fit/${id}_sd_n.png $d/D/fit/${id}_sd_r.png"
@@ -90,8 +90,12 @@ while read id scan g age h af as ca mu we ur; do
   [ -f $d/D/${id}_base_bl.glb ] && { python3 $H/qa/rig_check.py $d/D/${id}_base_bl.glb --json $d/D/rig_check.json --quiet || echo "RIG CHECK FIX D $id (see $d/D/rig_check.json)"; }
   [ -f $d/D/${id}_base_bl.glb ] && { $BL -b -P $H/hair/$HS -- $d/D/${id}_base_bl.glb $d/hair_D $id $hargs 2>&1 | grep -E '^(HAIR|GROOM)|Error' | cut -c1-250 || true
     $BL -b -P $H/hair/solids.py -- $d/D/${id}_base_bl.glb $d/hair_D/${id}_hair_bl.glb $H/motion/game_motion_fit.glb $d/hair_D/solids.json 2>&1 | grep -E '^HAIR_SOLIDS|Error' | cut -c1-300 || true; }   # D scalp differs (scan shape)
+  # field/photo-bar pose WITH skin textures and hair (12 Dec: mh_rig's idle_posed.glb is untextured and bald)
+  for a in B D; do [ -f $d/$a/${id}_base_bl.glb ] || continue
+    $BL -b -P $H/param/pose_idle.py -- $d/$a/${id}_base_bl.glb $H/motion/game_motion_fit.glb $d/$a/idle_tex.glb $(ls $d/hair_$a/${id}_hair_bl.glb 2>/dev/null || true) 2>&1 | grep -E '^POSE_IDLE|Error' || true; done
   # same field shot for all three (the scan is posed as scanned; B and D in the game's idle pose)
-  for k in C:$d/C/scan.glb B:$d/B/rig/idle_posed.glb D:$d/D/rig/idle_posed.glb; do a=${k%%:*}; g=${k#*:}; [ -f $g ] || continue
+  ib=$d/B/idle_tex.glb; [ -f $ib ] || ib=$d/B/rig/idle_posed.glb; id_=$d/D/idle_tex.glb; [ -f $id_ ] || id_=$d/D/rig/idle_posed.glb
+  for k in C:$d/C/scan.glb B:$ib D:$id_; do a=${k%%:*}; g=${k#*:}; [ -f $g ] || continue
     python3 $Q/low_spec.py $g > /dev/null || true
     UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $BL -b -P $Q/prop_shot.py -- $g $S/public/tex/pbr $S/public/sky $d/field_$a.png late_afternoon 640 > $d/$a/field.log 2>&1 || echo "FIELD FAIL $id $a"
   done
