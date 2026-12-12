@@ -13,11 +13,11 @@ done
 $PY - $R > $R/photo_items.json <<'PY'
 import json, sys, os; R = sys.argv[1]; rr = lambda n: '%s/renders/%s.png' % (R, n)
 ex = lambda L: [x for x in L if os.path.exists(x)]
-it = [{'id': 'giant_banded', 'query': 'Jupiter Cassini spacecraft | Jupiter Hubble OPAL | Jupiter Juno JunoCam full disk', 'n': 30,
+it = [{'id': 'giant_banded', 'query': 'Jupiter Cassini spacecraft | Jupiter Hubble OPAL | Jupiter Juno JunoCam full disk | nasa:Jupiter Cassini | nasa:Jupiter Hubble', 'n': 30,
        'renders': ex([rr('giant_warm_full'), rr('giant_warm_crescent')]), 'not': ['an artist impression', 'a diagram']},
-      {'id': 'giant_ringed', 'query': 'Saturn Cassini spacecraft rings | Saturn Hubble | Saturn Voyager', 'n': 30,
+      {'id': 'giant_ringed', 'query': 'Saturn Cassini spacecraft rings | Saturn Hubble | Saturn Voyager | nasa:Saturn Cassini | nasa:Saturn Hubble', 'n': 30,
        'renders': ex([rr('giant_ringed_full'), rr('giant_ringed_rings')]), 'not': ['an artist impression', 'a diagram']},
-      {'id': 'giant_ice', 'query': 'Neptune Voyager 2 | Uranus Voyager 2 | Neptune Hubble', 'n': 30,
+      {'id': 'giant_ice', 'query': 'Neptune Voyager 2 | Uranus Voyager 2 | Neptune Hubble | nasa:Neptune Voyager | nasa:Uranus Voyager', 'n': 30,
        'renders': ex([rr('giant_ice_full'), rr('giant_ice_crescent')]), 'not': ['an artist impression', 'a diagram', 'an infrared image']}]
 print(json.dumps([x for x in it if x['renders']]))
 PY

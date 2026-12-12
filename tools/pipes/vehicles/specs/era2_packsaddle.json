@@ -14,7 +14,7 @@
  ],
  "photo": {
   "query": "pack saddle",
-  "control_query": "wooden ladder",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "env": {
    "FIELD_CONTACT": "0"
