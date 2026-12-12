@@ -804,3 +804,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Wells under hatch coamings: inset 15 mm (flush walls = coplanar faces). Consoles/boxes standing on a floor start 5 mm inside the sole, never at the floor height.
 - motion_check rotors: a prop hub touching its gear case at rest exempted the whole body; now only the body faces touched at rest are the mount, any other face a blade reaches is a strike. Park props with no blade by the skeg.
 - bmesh vert .co after bm.free() -> ReferenceError: copy coords first. chain.sh deletes raw_5.glb before craft so a crash can't reuse an old model.
+
+## Fresh-metal copper reads white under the sky (minds, 12 Dec)
+- Problem: a large copper earth plate on the ground rendered pink-white in a close-up (sky reflection on f0 copper).
+- Cause: copper/bronze drawn with fresh-metal reflectance; real copper in air grows a cuprite skin within weeks.
+- Fix: minds build.py default finish 'tarnished' for copper/bronze/brass (f0 x (0.62, 0.48, 0.42), rough >= 0.5); finish 'bright' opts out.
+- Gate: closeup.py eye check; whole-object colour gate on the pod.
