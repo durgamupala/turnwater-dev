@@ -317,3 +317,6 @@ asm5@p40: rm -rf /workspace/results/asm5 && cp -r /workspace/results/asm4 /works
 # vehicles with hinged doors/tailgate/bonnet/airstair + 60 fps motion gate (13e0f3b..), and inventions with per-material real-photo crops + three-strand ropes: any pod
 vehicles50: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles50 era7_hatchback era5_motorcar era7_lightjet era5_bicycle
 asm6: bash /workspace/src/tools/pipes/invent/asm/run.sh /workspace/results/asm6
+deftest2@p41: bash /workspace/src/tools/pipes/qa/defects_test.sh /workspace/results/deftest2
+firelab5@p41: mkdir -p /workspace/results/fire5 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/fire5/ && rm -rf /workspace/results/fire5/final/shots /workspace/results/fire5/final/photo /workspace/results/fire5/final/use && METER=0.5 ONLY=fire_stones bash /workspace/src/tools/pipes/props/run.sh /workspace/results/fire5 --shots-only
+quernlab10@p41: mkdir -p /workspace/results/qlab10 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/qlab10/ && rm -rf /workspace/results/qlab10/final/shots /workspace/results/qlab10/final/photo /workspace/results/qlab10/final/use && METER=0.5 ONLY=quern bash /workspace/src/tools/pipes/props/run.sh /workspace/results/qlab10 --shots-only
