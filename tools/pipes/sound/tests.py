@@ -726,6 +726,60 @@ def _():
   assert not any(ns['lic_ok'](l) for l in no), [l for l in no if ns['lic_ok'](l)]
   assert ns['lic_name'](ok[0]) == 'CC0-1.0' and ns['lic_name'](ok[1]) == 'CC-BY-3.0' and ns['lic_name']('PD-old') == 'PD-old'
 
+REFS_STUBS = {
+'huggingface_hub.py': """
+import os, json, numpy as np, soundfile as sf
+def hf_hub_download(repo, p, repo_type=None, local_dir=None):
+  f = os.path.join(local_dir, p); os.makedirs(os.path.dirname(f), exist_ok=True)
+  if os.path.exists(f): return f
+  if p.startswith('labels/'): open(f, 'w').write('fname,labels,mids\\n' + ''.join('%d,Wind,x\\n' % i for i in range(1, 7)))
+  elif p.startswith('metadata/'):
+    json.dump({str(i): {'title': 'wind in a field %d' % i, 'license': 'http://creativecommons.org/publicdomain/zero/1.0/', 'tags': ['wind'],
+                        'description': '', 'uploader': 'u'} for i in range(1, 7)}, open(f, 'w'))
+  else:
+    k = int(os.path.basename(f).split('.')[0]); y = np.random.default_rng(k).standard_normal(48000 * 3) * 0.05; sf.write(f, y, 48000)
+  return f
+""",
+'transformers.py': """
+import torch
+class _B(dict):
+  def to(self, d): return self
+class ClapModel:
+  @classmethod
+  def from_pretrained(cls, *a, **k): return cls()
+  def to(self, d): return self
+  def eval(self): return self
+  def get_text_features(self, n=1, **k):  # first text (the prompt) points one way, the 'not' prompts another
+    e = torch.zeros(n, 8); e[0, 0] = 1; e[1:, 1] = 1; return e
+  def get_audio_features(self, n=1, seed=0, **k):
+    g = torch.Generator().manual_seed(seed); e = torch.zeros(n, 8); e[:, 0] = 1; return e + 0.3 * torch.rand(n, 8, generator=g)
+class ClapProcessor:
+  @classmethod
+  def from_pretrained(cls, *a, **k): return cls()
+  def __call__(self, text=None, audio=None, **k):
+    return _B(n=len(text)) if text is not None else _B(n=len(audio), seed=int(abs(float(audio[0][:100].sum())) * 1e4) % 1000)
+""",
+'requests.py': "def get(*a, **k): raise OSError('no network in tests')\n"}
+
+@case('refs_pod dry run on CPU (stub FSD50K + CLAP): skips synth_only cues, warns on unknown classes, saves and reuses each cue')
+def _():
+  try: import torch  # noqa
+  except ImportError: raise Skip('needs torch')
+  d = tmp('refsdry'); st = os.path.join(d, 'stubs'); os.makedirs(st)
+  for k, v in REFS_STUBS.items(): open(os.path.join(st, k), 'w').write(v)
+  c = {'cues': [{'id': 'amb_x', 'kind': 'loop', 'dur': 12, 'prompt': 'wind', 'ref': ['Wind'], 'ref_kw': ['wind']},
+                {'id': 'amb_y', 'kind': 'loop', 'dur': 12, 'prompt': 'wind', 'ref': ['Wind', 'Not_a_class'], 'commons': ['wind']},
+                {'id': 'own_z', 'kind': 'shot', 'n': 1, 'source': 'synth_only', 'prompt': 'a hum'}]}
+  cf = os.path.join(d, 'cues.json'); json.dump(c, open(cf, 'w')); out = os.path.join(d, 'R')
+  kw = dict(PYTHONPATH=st, FSD_CACHE=os.path.join(d, 'fsd'), SHIP=os.path.join(d, 'ship'), REF_PUSHED=os.path.join(d, 'none'), timeout=600)
+  p = run('refs_pod.py', cf, out, 4, 10, **kw)
+  assert "WARNING amb_y ref classes not in FSD50K: ['Not_a_class']" in p.stdout, p.stdout
+  assert 'commons search failed' in p.stdout and 'own_z' not in p.stdout, p.stdout
+  f = json.load(open(os.path.join(out, 'ref_feats.json'))); assert set(f) == {'amb_x', 'amb_y'} and len(f['amb_x']) >= 1, {k: len(v) for k, v in f.items()}
+  assert os.path.exists(os.path.join(out, 'refs', 'amb_x', 'done.json'))
+  p = run('refs_pod.py', cf, out, 4, 10, **kw); assert 'amb_x reused here' in p.stdout, p.stdout
+  assert json.load(open(os.path.join(out, 'ref_feats.json'))) == f
+
 @case('refs_pod / clap_score with CLAP (needs torch, transformers and CLAP weights: pod only)')
 def _():
   try: import torch, transformers  # noqa
