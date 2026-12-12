@@ -405,6 +405,12 @@ try:
          'mass_total_kg': mass, 'mass_turning_kg': kg_s + kg_st + kg_b, 'pier_r': F['pier_r'] * ks, 'body_area_m2': Bl * (zr_ - zs_) * 0.9, 'body_z': (zs_ + zr_) / 2,
          'sail_frames_m2': 4 * (R_ - 1.1 * ks) * (0.42 + 0.95) * ks, 'post_r': F['post_r'] * ks, 'quarter_top_z': F['quarter_top_z'] * ks, 'post_top_z': F['post_top_z'] * ks,
          'tail_arm_m': (V3((tl['pos_m'][0], tl['pos_m'][1], 0)) - V3((ctr.x, ctr.y, 0))).length if tl else 0.0}
+  if form == 'lift_pump':
+    hm = next(x for x in side['movers'] if x['name'] == 'handle'); rm = next(x for x in side['movers'] if x['name'] == 'rod')
+    pv = P_(hm['pivot']); gr = next((f for f in feat_rep if f['name'] == 'handle'), None); tr_ = next((f for f in feat_rep if f['name'] == 'trough'), None)
+    rod_x = P_(rm['pivot']).x
+    m = {'bore_r': F['bore_r'] * ks, 'stroke_m': rm['travel_m'] * ks, 'lever_long': abs(gr['pos_m'][0] - pv.x) if gr else 0.0, 'lever_short': abs(rod_x - pv.x),
+         'spout_z': F['spout_h'] * ks, 'water_depth_m': F['water_depth_m'], 'trough_l': (F['trough_w'] - 0.17) * (F['trough_l'] - 0.17) * (F['trough_h'] - 0.09) * 1000 * ks ** 3}
   func, fiss = FN.FORMS[form](m, F); issues += fiss
 except Exception as e:
   import traceback; traceback.print_exc(); func = {'error': repr(e)}; issues.append('works check failed: %r' % e)
@@ -414,7 +420,7 @@ fitrep = {'form': form, 'scale': round(s, 3), 'size_m': [round(x, 3) for x in si
 print('FIT', json.dumps(fitrep)[:3000])
 
 # ---------------------------------------------------------------- the one item record (ITEM_CHECKLIST.md / qa/use_gate.py)
-VERB = {'tail': ['turn', 'push'], 'ladder': ['climb', 'enter'], 'cart': ['drive', 'ride', 'roll'], 'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
+VERB = {'pump': ['pump', 'draw'], 'fill': ['fill', 'drink', 'wash'], 'tail': ['turn', 'push'], 'ladder': ['climb', 'enter'], 'cart': ['drive', 'ride', 'roll'], 'stile': ['climb', 'cross'], 'stile_far': ['climb', 'cross'], 'drive': ['start', 'stop', 'drive'], 'oil': ['oil'], 'turn_beam': ['roll', 'turn'], 'weave': ['weave', 'shed', 'roll'], 'beat': ['beat'], 'roll': ['roll', 'ride'], 'climb_top': ['inspect', 'mend'], 'moor': ['moor', 'tie'], 'grind': ['grind', 'pour', 'fill'], 'climb': ['climb', 'board'], 'race': ['open', 'close'], 'tread': ['walk', 'turn', 'lift'], 'rig': ['rig', 'lift', 'lower'], 'blow': ['pump', 'blow'], 'smith': ['forge', 'hammer', 'quench'], 'stoke': ['stoke', 'fire'], 'load': ['load'], 'gate': ['open', 'walk'], 'gate_far': ['open'], 'walk': ['walk', 'cross'], 'step': ['step'], 'crank': ['turn'], 'draw': ['draw', 'pour'], 'potter': ['throw', 'kick'], 'sit': ['sit']}
 FVERB = {'holder': ['store', 'place'], 'control': [], 'light': ['light', 'switch'], 'openable': ['open']}
 use_pts = [{'kind': u['kind'], 'pos_m': [round(x, 3) for x in P_(u['frac'])]} for u in uses]
 tw_uses = [{'use': v_, 'pos_m': u['pos_m'], 'from': u['kind']} for u in use_pts for v_ in VERB.get(u['kind'], [u['kind']])] + \

@@ -1,0 +1,66 @@
+{
+ "id": "era5_lift_pump",
+ "name": "village lift pump with stone trough",
+ "size": 1.99,
+ "tris": 60000,
+ "prompt": "an old cast-iron village water pump: a dark iron column on a stone slab, a long curved iron handle at the top, a spout pouring into a stone trough with a little water, cobbles around",
+ "avoid": [
+  "paint",
+  "brand",
+  "plastic",
+  "modern tap",
+  "bright colours"
+ ],
+ "photo": {
+  "query": "old cast iron village water pump | hand water pump trough",
+  "control_query": "stone fire pit ring",
+  "control_scan": "stone_fire_pit"
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "infrastructure",
+  "item_type": "water_pump",
+  "form": "lift_pump",
+  "bbox_m": [
+   1.986,
+   0.807,
+   1.465
+  ],
+  "col_r": 0.09,
+  "col_h": 1.05,
+  "slab_t": 0.15,
+  "handle_long": 0.75,
+  "handle_short": 0.11,
+  "swing_deg": 22,
+  "bore_r": 0.045,
+  "spout_h": 0.6,
+  "trough_w": 0.55,
+  "trough_l": 0.6,
+  "trough_h": 0.45,
+  "water_depth_m": 5.5,
+  "wood": "oak",
+  "density": 7200,
+  "mass_kg": 650.0,
+  "payload_kg": 0.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  }
+ },
+ "engine": {
+  "need": "water",
+  "kind": "pump",
+  "name": "lift pump",
+  "materials": {
+   "cast_iron": {
+    "cells": 1,
+    "density": 7200
+   },
+   "granite": {
+    "cells": 2,
+    "density": 2700
+   }
+  }
+ }
+}

@@ -1041,6 +1041,18 @@
     "tail_pole"
    ],
    "note": "works: wind turns the sails, the stones grind; the body turns to the wind"
+  },
+  "water_pump": {
+   "uses": [
+    "pump",
+    "fill"
+   ],
+   "features": [
+    "handle",
+    "spout",
+    "trough"
+   ],
+   "note": "works: the handle lifts water from the well into the trough"
   }
  },
  "brands": [

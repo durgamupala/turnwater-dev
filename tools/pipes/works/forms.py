@@ -1123,7 +1123,50 @@ def post_mill():
   print('WORKS_POSTMILL sails R %.1f hub z %.1f, body %.1f x %.1f, brake %d cogs, nut %d staves' % (Rs_, zh, 2 * Bx, 2 * By, ncog, nst))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill}[F['form']]()
+# ------------------------------------------------------------------------------------------------ era V village lift pump
+def lift_pump():
+  """a village lift pump (original design): a cast-iron barrel column on a dressed stone slab over the well, a piston
+  (bucket) on a rod worked by a long iron handle pivoted on cheeks at the column's cap, a spout over a stone trough.
+  Pressing the handle down lifts the rod; the bucket valve brings water up and it runs out of the spout."""
+  rc = F['col_r']; Hc = F['col_h']; zs_ = F['slab_t']; La, Ls = F['handle_long'], F['handle_short']; zp = zs_ + Hc + 0.23   # the short arm swings 5 cm down: pivot 12 cm over the cap
+  iron = _mat('cast_iron', None, 'rock_boulder_dry', 12.0, metal=1.0, target=(0.05, 0.055, 0.05), contrast=0.35, rough=0.6, smooth=True)
+  water = _mat('well_water', None, 'rock_boulder_dry', 1.0, target=(0.03, 0.04, 0.04), contrast=0.0, rough=0.05, smooth=True)
+  stone((0.0, 0.0, 0.0), (0.8, 0.8, zs_), yaw=0.0)   # the well's cover slab (flat bed)
+  disc(V3((0, 0, zs_ + 0.03)), rc + 0.06, 0.06, iron, seg=32)   # base flange
+  annulus((0, 0, zs_ + 0.06 + Hc / 2), F['bore_r'] + 0.006, rc, Hc, iron, seg=32, axis='z')   # the barrel, bored for the bucket and rod
+  annulus((0, 0, zs_ + Hc + 0.06 + 0.025), 0.02, rc + 0.03, 0.05, iron, seg=32, axis='z')   # cap with the rod's hole
+  px = 0.02 - Ls   # pivot behind the axis so the rod's eye comes over the barrel's bore
+  for sy in (-1, 1): panel(V3((px, sy * 0.035, zp - 0.045)), (0.12, 0.012, 0.16), iron, bevel=0.15)   # cheeks carrying the pin
+  bar(V3((px, -0.05, zp)), V3((px, 0.05, zp)), 0.012, iron, sides=10)   # pivot pin
+  # spout on the trough side, a stone trough with water in it
+  zsp = zs_ + F['spout_h']
+  tube([V3((rc - 0.01, 0, zsp + 0.06)), V3((rc + 0.18, 0, zsp + 0.02)), V3((rc + 0.5, 0, zsp - 0.05))], 0.032, iron, taper=0.15, seg=12, wide=1.0, tall=1.0)
+  tx = 0.45 - 0.25; tw, tl, th = F['trough_w'], F['trough_l'], F['trough_h']
+  # trough: a hollowed block (base + four walls), sitting on the ground in front of the slab
+  stone((tx + tw / 2 + 0.25, 0.0, 0.0), (tw - 0.004, tl, 0.08), yaw=0.0)
+  for (cx, cy, sx_, sy_) in ((tx + 0.25 + 0.04, 0, 0.08, tl), (tx + 0.25 + tw - 0.04, 0, 0.08, tl), (tx + 0.25 + tw / 2, -tl / 2 + 0.04, tw - 0.17, 0.08), (tx + 0.25 + tw / 2, tl / 2 - 0.04, tw - 0.17, 0.08)):
+    panel(V3((cx, cy, 0.08 + (th - 0.08) / 2 + 0.002)), (sx_ - 0.004, sy_ - 0.004, th - 0.08), 'granite_b', bevel=0.06)
+  zw = 0.08 + (th - 0.08) * 0.25; panel(V3((tx + 0.25 + tw / 2, 0, (0.084 + zw) / 2)), (tw - 0.17, tl - 0.17, zw - 0.084), water, bevel=0.05)
+  # the handle: long arm to the grip, short arm over the rod; the rod down through the cap into the barrel
+  hz = zp
+  ho = panel(V3((px + (Ls - La) / 2, 0, hz)), (La + Ls, 0.028, 0.045), iron, bevel=0.2); bore(ho, (px, -0.05, hz), (px, 0.05, hz), 0.016)
+  bar(V3((px - La + 0.03, 0, hz)), V3((px - La - 0.14, 0, hz - 0.05)), 0.02, iron, sides=10)   # the grip, turned down
+  xr = px + Ls - 0.02   # the rod's eye at the short arm's end
+  bar(V3((xr, 0, hz - 0.03)), V3((xr, 0, zs_ + Hc - 0.25)), 0.012, iron, sides=8)   # pump rod (its bucket hangs out of sight in the barrel)
+  # movers: the handle swings on its pin; the rod slides with it (the linkage at the eye is flex in both sweeps)
+  link = box_r((xr - 0.04, -0.03, hz - 0.06), (xr + 0.04, 0.03, hz + 0.03))
+  mover('rod', 'slide', (0, 0, 1), (xr, 0, hz), [cyl_r((xr, 0, zs_ + Hc - 0.27), (xr, 0, hz - 0.02), 0.017)], 'pump', reach_from='pump', path=[[0, 0, Ls * math.sin(math.radians(F['swing_deg']))], [0, 0, -2 * Ls * math.sin(math.radians(F['swing_deg']))]],
+        travel_m=2 * Ls * math.sin(math.radians(F['swing_deg'])), flex=[link])
+  mover('handle', 'rotate', (0, 1, 0), (px, 0, hz), [box_r((px - La - 0.2, -0.02, hz - 0.1), (xr + 0.035, 0.02, hz + 0.03))], 'pump', reach_from='pump',
+        range_deg=[-F['swing_deg'], F['swing_deg']], journal_r=0.012, flex=[link])
+  feat('handle', 'control', V3((px - La - 0.08, 0, hz - 0.03)), reach_from='pump', tags=['handle'], does='press down to lift the rod and the water')
+  feat('spout', 'control', V3((rc + 0.5, 0, zsp - 0.05)), reach_from='fill', tags=['spout'], does='water runs out over the trough or into a bucket')
+  feat('trough', 'holder', V3((tx + 0.25 + tw / 2, 0, th)), r=min(tw, tl) / 2 - 0.1, depth=th - 0.09, reach_from='fill', tags=['trough'], does='holds water for drinking animals and washing')
+  USE.append(('pump', px - La - 0.45, -0.25, 0.0)); USE.append(('fill', tx + 0.1, -tl / 2 - 0.35, 0.0))
+  print('WORKS_PUMP column %.2f m, handle %.2f:%.2f, bore r %.3f' % (Hc, La, Ls, F['bore_r']))
+
+
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):

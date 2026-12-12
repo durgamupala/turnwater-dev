@@ -163,5 +163,15 @@
   "push_note": "two-handed horizontal push a person keeps up while walking ~200-300 N (Kroemer, Ergonomics, ch. 9)",
   "tip_speed_max_m_s": 30.0,
   "clear_min_m": 1.2
+ },
+ "pumps": {
+  "suction_eff": 0.75,
+  "suction_note": "a working lift pump draws ~7-8 m, not the 10.3 m theory: leaks at the bucket and valves (Ewbank, Hydraulic and Other Machines, 1842; ESTIMATE 0.75 of theory)",
+  "friction": 0.15,
+  "vol_eff": 0.85,
+  "strokes_min": 40,
+  "grip_max_n": 150.0,
+  "grip_note": "repeated downward push on a pump handle sustained for minutes ~100-200 N (Kroemer, Ergonomics, ch. 9)",
+  "min_lpm": 8.0
  }
 }

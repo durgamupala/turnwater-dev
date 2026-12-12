@@ -459,7 +459,27 @@ def post_mill(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill}
+def lift_pump(m, spec):
+  """m: bore_r, stroke_m, lever_long, lever_short, spout_z, water_depth_m. Physics engine: the atmosphere lifts the
+  water under the bucket (P_ATM minus water's vapour pressure over rho g, with valve/leak losses), so the well's water
+  must lie within that; the bucket then carries the column up to the spout. Grip force = column weight on the bucket
+  x friction over the lever ratio; delivery = swept volume x volumetric efficiency x strokes."""
+  S, P, _ = engines(); g = P.g0; W = ST['pumps']; rho = P.water_density(P.K(10)); A = math.pi * m['bore_r'] ** 2
+  lift_max = (P.P_ATM - P.water_psat(P.K(10))) / (rho * g) * W['suction_eff']
+  head = m['water_depth_m'] + m['spout_z']; F_b = rho * g * head * A * (1 + W['friction'])
+  ratio = m['lever_long'] / max(m['lever_short'], 1e-6); F_g = F_b / ratio
+  per = A * m['stroke_m'] * W['vol_eff']; lpm = per * 1000 * W['strokes_min']
+  f = {'how': 'lifts water', 'engine': 'physics.P_ATM/water_psat/water_density/g0', 'suction_limit_m': round(lift_max, 2), 'water_depth_m': m['water_depth_m'],
+       'head_m': round(head, 2), 'bucket_load_n': round(F_b), 'lever_ratio': round(ratio, 1), 'grip_force_n': round(F_g), 'litres_per_stroke': round(per * 1000, 2),
+       'litres_per_min': round(lpm, 1), 'trough_fill_min': round(m['trough_l'] / max(lpm, 1e-6), 1)}
+  iss = []
+  if m['water_depth_m'] > lift_max: iss.append('the well water is %.1f m down: a lift pump draws %.1f m at most' % (m['water_depth_m'], lift_max))
+  if F_g > W['grip_max_n']: iss.append('%.0f N on the handle (a person keeps up %.0f N)' % (F_g, W['grip_max_n']))
+  if lpm < W['min_lpm']: iss.append('only %.1f L a minute' % lpm)
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)
