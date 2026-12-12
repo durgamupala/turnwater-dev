@@ -84,6 +84,7 @@ def _tops(r):
   f = np.asarray(Image.open(r).convert('RGB'), np.float32) / 255; m = np.asarray(Image.open(m_).convert('RGB'), np.float32) / 255
   up = m[..., 0] > 0.5; sd = (m[..., 1] > 0.5) & ~up
   if up.sum() < 200 or sd.sum() < 200: return 'few'
+  if up.sum() < float(os.environ.get('TOP_MIN_SHARE', '0.03')) * (up.sum() + sd.sum()): return 'few'   # shot from below (hanging cabins, HANG): the 'tops' are a sky-lit sliver of silhouette edge (highward tram 1.2 %)
   def st(px):
     l = px @ np.array([0.2126, 0.7152, 0.0722]); s_ = (px.max(1) - px.min(1)) / np.maximum(px.max(1), 1e-4)
     return float(np.median(l)), float(np.median(s_)), float(np.median(px[:, 0] - px[:, 2]))
