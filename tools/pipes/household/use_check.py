@@ -164,6 +164,7 @@ for c in cn:
   gap = float(np.median(gaps)) if gaps else 0.5
   if tw(c).get('support') == 'wire' and gaps: gap = float(min(gaps))   # on a wire rack (dishwasher, oven shelf): it touches the wires at points, the rays between them fall through
   if abs(zmin - lo[2]) < 0.004: gap = 0.003   # stands on the same floor/counter as the item itself
+  if float(tw(root).get('bedded_m', 0) or 0) > 0 and abs(zmin) < 0.004: gap = 0.003   # a bedded item (hearth ring, posts) sits below ground level: contents laid on the ground beside it rest on the ground
   # sunk: points of the content's own mesh deep inside a host part (ray up from inside hits host back-faces)
   r = {'rest_gap_m': round(gap - 0.003, 4), 'pass': bool(-0.004 <= gap - 0.003 <= 0.006)}
   if tw(c).get('drapes'):   # duvets, throws over a mattress: the lowest point over the host touches it, and nothing is inside the host

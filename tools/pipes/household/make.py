@@ -271,8 +271,12 @@ def finish_static(objs):
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'modern.py')).read())   # MODERN_RECIPES: the later-era appliance family
 
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'camp.py')).read())   # CAMP_RECIPES: the era I camp family (hearth, food, flint, beads)
+
 if RECIPE in MODERN_RECIPES:
   MODERN_RECIPES[RECIPE]()
+elif RECIPE in CAMP_RECIPES:
+  CAMP_RECIPES[RECIPE]()
 
 elif RECIPE == 'log_stool':
   # era I seat: a log section cut with a stone axe (chopped, faceted top, not sawn), bark left on, drying checks.
