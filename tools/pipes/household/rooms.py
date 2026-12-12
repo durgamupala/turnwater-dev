@@ -847,3 +847,107 @@ def r_bronze_mirror():
   use_point('look', (0, -0.6, 1.05), 'look', look_at=[0, 0.04, z0 + 0.325], seated=True)
   use_point('place', (0.15, -0.08, Ht), 'place', surface=[0.15, 0.15], height=Ht)
   META.update(era='III', type='mirror', mass_kg=9, front=[0, -1])
+
+# ---- round 5 (12 Dec 20:00): icebox (V), hip_bath (V)
+@room_recipe
+def r_icebox():
+  # Era V oak icebox 0.76 x 0.50 x 1.15: zinc-lined; a lift lid on top over the ice chamber (a block of ice on a
+  # grate), a front door below opening on a slatted shelf with milk, butter, cheese and a bowl of eggs; a drip pan
+  # under the drain at the bottom. No power: the ice keeps it cold for a day or two.
+  parts = []
+  oak = scan_mat('icebox oak', 'oak_veneer_01', '2k', rough_min=0.45, spec=0.4, sat=0.85, target=(0.38, 0.26, 0.15))
+  zinc = mat_once('zinc', lambda: flat_mat('zinc lining metal', (0.55, 0.56, 0.56), rough=0.45, metal=1.0, bump=0.3))
+  brass = mat_once('iceboxbrass', lambda: flat_mat('latch brass metal', (0.75, 0.6, 0.35), rough=0.3, metal=1.0))
+  W, D, H, T = 0.76, 0.5, 1.15, 0.04; zi = 0.82   # ice chamber floor
+  for sx in (-1, 1): parts.append(mesh_obj(ID + '_side%d' % sx, bm_box(T, D, H - 0.04, (sx * (W / 2 - T / 2), 0, (H - 0.04) / 2 + 0.0), bevel=0.003), oak, grain=2))
+  parts.append(mesh_obj(ID + '_back', bm_box(W - 2 * T, T, H - 0.04, (0, D / 2 - T / 2, (H - 0.04) / 2), bevel=0.002), oak, grain=2))
+  parts.append(mesh_obj(ID + '_bottom', bm_box(W - 2 * T, D - T, 0.1, (0, -T / 2, 0.05), bevel=0.002), oak, grain=0))
+  parts.append(mesh_obj(ID + '_lining', bm_box(W - 2 * T - 0.002, D - T - 0.002, 0.004, (0, -T / 2, 0.102)), zinc))
+  parts.append(mesh_obj(ID + '_divider', bm_box(W - 2 * T, D - T, 0.03, (0, -T / 2, zi - 0.015), bevel=0.002), oak, grain=0))
+  parts.append(mesh_obj(ID + '_icefloor', bm_box(W - 2 * T - 0.002, D - T - 0.002, 0.004, (0, -T / 2, zi + 0.002)), zinc))
+  parts.append(mesh_obj(ID + '_frontup', bm_box(W - 2 * T, 0.03, H - 0.04 - zi, (0, -D / 2 + 0.015, zi + (H - 0.04 - zi) / 2), bevel=0.002), oak, grain=0))
+  parts.append(mesh_obj(ID + '_shelf', bm_box(W - 2 * T, D - T - 0.04, 0.012, (0, -T / 2 + 0.01, 0.45), bevel=0.001), zinc))
+  parts.append(mesh_obj(ID + '_pan', bm_lathe([(0, 0), (0.14, 0), (0.15, 0.04), (0.145, 0.04), (0.136, 0.004), (0, 0.004)], 32), zinc)); parts[-1].location = (0, -D / 2 - 0.16, 0)
+  finish_static(parts)
+  # lift lid over the ice chamber, hinged at the back
+  lid = empty(ID + '_lid', (0, D / 2, H - 0.04), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [1, 0, 0], 'closed_deg': 0, 'open_deg': -90, 'mass_kg': 6, 'no_inside': True})   # opens onto the ice block
+  mesh_obj(lid.name + '_top', bm_box(W, D + 0.02, 0.04, (0, -D / 2 - 0.01, 0.02), bevel=0.004), oak, parent=lid, grain=0)
+  ice = content('ice', 'block of ice', 'tool', ['chip', 'cool'], ROOT, (0, -0.02, zi + 0.004), mass_kg=11, melts_h=36)
+  mesh_obj(ice.name + '_block', bm_box(0.42, 0.3, 0.2, (0, 0, 0.1), bevel=0.015, seg=2), mat_once('iceblock', lambda: flat_mat('block ice glass', (0.85, 0.92, 0.96), rough=0.15, spec=0.5, transmission=0.85)), parent=ice)
+  # front door to the provision chamber
+  dh = zi - 0.03 - 0.1
+  dr = empty(ID + '_door', (-W / 2 + T, -D / 2, 0.1), ROOT, {'use': 'open', 'joint': 'hinge', 'axis': [0, 0, 1], 'closed_deg': 0, 'open_deg': -90, 'mass_kg': 6})
+  mesh_obj(dr.name + '_slab', bm_box(W - 2 * T - 0.004, 0.04, dh - 0.004, ((W - 2 * T) / 2, -0.02, dh / 2), bevel=0.004), oak, parent=dr, grain=2)
+  mesh_obj(dr.name + '_panel', bm_box(W - 2 * T - 0.12, 0.008, dh - 0.12, ((W - 2 * T) / 2, -0.044, dh / 2), bevel=0.012, seg=2), oak, parent=dr, grain=2)
+  mesh_obj(dr.name + '_latch', bm_box(0.03, 0.03, 0.09, (W - 2 * T - 0.04, -0.055, dh / 2), bevel=0.006), brass, parent=dr)
+  zs = 0.45 + 0.006
+  n = content('milk', 'jug of milk', 'drink', ['hold', 'open', 'pour', 'drink'], ROOT, (-0.2, -0.04, zs), liquid='milk', volume_l=1.0, close='muslin cover', keep='cold')
+  cer = mat_once('stoneware', lambda: flat_mat('stoneware glaze cream', (0.62, 0.55, 0.42), rough=0.3, spec=0.5))
+  mesh_obj(n.name + '_jug', bm_lathe([(0, 0), (0.055, 0), (0.068, 0.07), (0.058, 0.15), (0.063, 0.17), (0.059, 0.17), (0.054, 0.15), (0.064, 0.07), (0.051, 0.005), (0, 0.005)], 40), cer, parent=n)
+  mesh_obj(n.name + '_milk', bm_lathe([(0, 0.0055), (0.0505, 0.0055), (0.0635, 0.07), (0.057, 0.125), (0, 0.125)], 40), mat_once('milkliq', lambda: flat_mat('milk drink liquid', (0.85, 0.84, 0.80), rough=0.15, spec=0.5, micro=False)), parent=n)
+  c_use(n, 'pour', (0.0, -0.065, 0.17))
+  c_butter('butter', ROOT, (0.0, -0.05, zs))
+  c_cheese('cheese', ROOT, (0.2, -0.02, zs))
+  n = content('eggs', 'bowl of eggs', 'food', ['crack', 'cook', 'eat'], ROOT, (0.05, 0.12, zs), count=5, keep='cold')
+  mesh_obj(n.name + '_bowl', bm_lathe([(0, 0), (0.05, 0), (0.09, 0.06), (0.085, 0.062), (0.046, 0.006), (0, 0.006)], 40), cer, parent=n)
+  eb = bmesh.new()
+  for k, (x, y, z) in enumerate(((0, 0, 0.006), (0.035, 0.0, 0.017), (-0.035, 0.0, 0.017), (0, 0.035, 0.017), (0, -0.035, 0.017))):
+    e = egg_bm(0.057, 0.044, 16, 10); M_ = Euler((1.4 if k else 1.5708, 0, k * 1.3)).to_matrix()
+    for v in e.verts: v.co = M_ @ v.co
+    zm = min(v.co.z for v in e.verts); bmesh.ops.translate(e, verts=e.verts, vec=(x, y, z - zm + 0.0005 + (0.012 if k else 0))); bm_merge(eb, e)
+  mesh_obj(n.name + '_eggs', eb, mat_once('eggshell', lambda: flat_mat('brown egg shell food', (0.48, 0.30, 0.18), rough=0.5, spec=0.45)), parent=n)
+  use_point('open_lid', (0, -D / 2 - 0.4, 1.3), 'open', target='lid', reach=0.6)
+  use_point('open_door', (0, -D / 2 - 0.5, 0.6), 'open', target='door', reach=0.6)
+  use_point('store', (0, 0, 0.45), 'store', volume_l=round((W - 2 * T) * (D - T) * (zi - 0.13) * 1000), keeps='cold while ice lasts')
+  use_point('empty_pan', (0, -D / 2 - 0.16, 0.04), 'pour', note='empty the melt water daily')
+  META.update(era='V', type='icebox', mass_kg=70, front=[0, -1])
+
+@room_recipe
+def r_hip_bath():
+  # Era V painted tin hip bath 0.95 x 0.62: high sloped back, cream enamel inside, a rolled rim; set on the floor in
+  # front of the fire, half filled with warm water carried in jugs; soap on the rim, towel over the back, a copper jug.
+  parts = []
+  paint = mat_once('hippaint', lambda: flat_mat('bath outside green paint enamel', (0.08, 0.16, 0.12), rough=0.35, spec=0.5, bump=0.3))
+  enam = mat_once('hipenamel', lambda: flat_mat('bath inside cream enamel', (0.70, 0.66, 0.56), rough=0.25, spec=0.5))
+  L, Wb = 0.95, 0.62
+  # body: a round lathe stretched to an oval plan, then the back end (-x) raised into the high backrest
+  prof = [(0, 0.0), (0.26, 0.0), (0.29, 0.03), (0.31, 0.3), (0.325, 0.32), (0.315, 0.33), (0.3, 0.32), (0.285, 0.035), (0.255, 0.008), (0, 0.008)]
+  bm = bm_lathe(prof, 64)
+  for v in bm.verts:
+    v.co.x *= L / 0.65; v.co.y *= Wb / 0.65
+    k = max(0.0, -v.co.x / (L / 2)) ** 2   # back end climbs
+    if v.co.z > 0.05: v.co.z += 0.38 * k * (v.co.z - 0.05) / 0.28
+  zt = max(v.co.z for v in bm.verts); xb = min(v.co.x for v in bm.verts if v.co.z > zt - 0.003)   # top of the high back (for the towel)
+  parts.append(mesh_obj(ID + '_shell', bm, paint))
+  bi = bm_lathe([(0, 0.0085), (0.254, 0.0085), (0.284, 0.036), (0.299, 0.318), (0, 0.318)], 64)   # enamel skin inside
+  for v in bi.verts:
+    v.co.x *= L / 0.65; v.co.y *= Wb / 0.65
+    k = max(0.0, -v.co.x / (L / 2)) ** 2
+    if v.co.z > 0.05: v.co.z += 0.38 * k * (v.co.z - 0.05) / 0.28
+  bmesh.ops.delete(bi, geom=[f for f in bi.faces if f.calc_center_median().z > 0.31 and abs(f.normal.z) > 0.9], context='FACES')
+  parts.append(mesh_obj(ID + '_enamel', bi, enam))
+  finish_static(parts)
+  zw = 0.16
+  n = content('water', 'warm bath water', 'ingredient', ['wash', 'pour'], ROOT, (0, 0, 0.0095), liquid='water', volume_l=55, hot=True)
+  wb = bm_lathe([(0, 0), (0.252, 0), (0.281, 0.027), (0.2895 + 0.0005, zw), (0, zw)], 64)
+  for v in wb.verts: v.co.x *= L / 0.65 * 0.99; v.co.y *= Wb / 0.65 * 0.99
+  mesh_obj(n.name + '_water', wb, mat_once('bathwater', lambda: flat_mat('bath water liquid', (0.80, 0.84, 0.82), rough=0.05, spec=0.5, transmission=0.8, micro=False)), parent=n)
+  n = content('soap', 'cake of soap', 'tool', ['hold', 'wash'], ROOT, (L / 2 + 0.12, 0.28, 0.0), (0, 0, 0.4))   # on the floor by the bath, in reach
+  mesh_obj(n.name + '_cake', bm_box(0.08, 0.05, 0.03, (0, 0, 0.015), bevel=0.008, seg=2), mat_once('soapcake', lambda: flat_mat('soap cake', (0.62, 0.55, 0.40), rough=0.45, spec=0.45)), parent=n)
+  n = content('towel', 'linen towel', 'tool', ['dry', 'hold'], ROOT, (0, 0, 0), hangs=True)
+  bmz = bmesh.new()
+  prof_ = [(xb + 0.08, zt - 0.2), (xb + 0.045, zt - 0.05), (xb + 0.02, zt + 0.006), (xb - 0.01, zt + 0.012), (xb - 0.04, zt - 0.01), (xb - 0.06, zt - 0.25)]
+  rows = []
+  for (x_, z_) in prof_: rows.append([bmz.verts.new((x_ + 0.003 * math.sin(i * 1.9), (i / 10 - 0.5) * 0.4, z_ + 0.003 * math.sin(i * 2.7))) for i in range(11)])
+  for j in range(len(rows) - 1):
+    for i in range(10): bmz.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+  bmz.normal_update(); bmesh.ops.solidify(bmz, geom=bmz.faces[:], thickness=0.004); bmesh.ops.recalc_face_normals(bmz, faces=bmz.faces[:])
+  mesh_obj(n.name + '_cloth', bmz, mat_once('towellinen', lambda: scan_mat('towel linen cloth', 'terry_cloth', '1k', rough_min=0.85, sat=0.3, target=(0.70, 0.68, 0.62))), parent=n)
+  n = content('jug', 'copper jug of hot water', 'tool', ['hold', 'pour', 'fill'], ROOT, (L / 2 + 0.25, -0.3, 0), holds='hot water', volume_l=4, hot=True)
+  cu = mat_once('copperjug', lambda: flat_mat('hammered copper metal', (0.70, 0.36, 0.22), rough=0.35, metal=1.0, bump=0.4))
+  mesh_obj(n.name + '_body', bm_lathe([(0, 0), (0.09, 0), (0.1, 0.12), (0.06, 0.28), (0.075, 0.33), (0.07, 0.33), (0.055, 0.28), (0.094, 0.12), (0.084, 0.006), (0, 0.006)], 40), cu, parent=n)
+  mesh_obj(n.name + '_water', bm_lathe([(0, 0.0065), (0.0835, 0.0065), (0.0935, 0.12), (0.07, 0.2), (0, 0.2)], 40), mat_once('water', m_water), parent=n)
+  mesh_obj(n.name + '_handle', bm_tube([Vector((-0.06, 0, 0.27)), Vector((-0.13, 0, 0.25)), Vector((-0.12, 0, 0.1)), Vector((-0.095, 0, 0.08))], 0.008, 10), cu, parent=n)
+  use_point('wash', (0.05, 0, 0.05), 'wash', posture='sit in the water, back against the high end')
+  use_point('fill', (L / 2 + 0.2, -0.3, 0.4), 'pour', target='jug', note='filled by hand from jugs heated at the fire')
+  META.update(era='V', type='hip_bath', mass_kg=16, front=[0, -1])

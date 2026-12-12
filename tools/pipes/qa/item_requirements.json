@@ -1677,6 +1677,27 @@
    "uses": [
     "look"
    ]
+  },
+  "icebox": {
+   "uses": [
+    "open",
+    "store"
+   ],
+   "contents": {
+    "drink": 1,
+    "food": 2
+   }
+  },
+  "hip_bath": {
+   "uses": [
+    "wash"
+   ],
+   "contents_any": {
+    "tool": [
+     "soap",
+     "towel"
+    ]
+   }
   }
  },
  "brands": [

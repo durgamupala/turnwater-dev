@@ -21,3 +21,4 @@ hh19: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh19 four_poster
 hh20: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh20 settle,candle_stand,amphora_rack,mortar_pestle
 hh21: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh21 dining_couch,writing_bureau,longcase_clock,wash_tub
 hh22: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh22 cauldron_tripod,cheese_press,bronze_mirror
+hh23: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh23 icebox,hip_bath,fridge

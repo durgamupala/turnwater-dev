@@ -1964,6 +1964,47 @@
    "use": [
     "look"
    ]
+  },
+  {
+   "id": "icebox",
+   "recipe": "icebox",
+   "name": "oak icebox",
+   "era": "V",
+   "photo_query": "antique oak icebox | wooden ice box refrigerator",
+   "not": [
+    "a cartoon",
+    "a drawing"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 500,
+   "room": "modern",
+   "place": "wall",
+   "use": [
+    "open",
+    "store"
+   ]
+  },
+  {
+   "id": "hip_bath",
+   "recipe": "hip_bath",
+   "name": "painted tin hip bath",
+   "era": "V",
+   "photo_query": "antique tin hip bath | victorian hip bath",
+   "not": [
+    "a cartoon",
+    "a drawing"
+   ],
+   "not_title": [
+    "DPLA"
+   ],
+   "density": 300,
+   "room": "modern",
+   "place": "floor",
+   "use": [
+    "wash"
+   ]
   }
  ]
 }

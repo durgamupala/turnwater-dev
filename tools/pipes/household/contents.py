@@ -133,7 +133,7 @@ def c_cheese(nm, parent, loc, rot=(0, 0, 0)):
 def c_butter(nm, parent, loc, rot=(0, 0, 0)):
   """block of butter in a ceramic dish with a lift-off cover"""
   n = content(nm, 'block of butter in a covered dish', 'food', ['open', 'spread', 'eat'], parent, loc, rot, keep='cold')
-  cer = mat_once('ceramic', m_ceramic); but = mat_once('butter', lambda: flat_mat('butter', (0.96, 0.86, 0.52), rough=0.5, spec=0.35))
+  cer = mat_once('ceramic', m_ceramic); but = mat_once('butter', lambda: flat_mat('butter food', (0.40, 0.26, 0.05), rough=0.5, spec=0.35))
   mesh_obj(n.name + '_dish', bm_box(0.13, 0.082, 0.012, (0, 0, 0.006), bevel=0.005, seg=3), cer, parent=n)
   b = bm_box(0.085, 0.052, 0.03, (0, 0, 0.027), bevel=0.003, seg=2)
   for v in b.verts:
