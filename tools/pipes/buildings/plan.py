@@ -24,7 +24,7 @@ ITEM = {   # nominal footprint (along wall, depth, height) + how it is placed; f
   'toilet': (0.46, 0.7, 0.95, 'wall'), 'bath_tub': (0.75, 1.7, 0.78, 'wall_head'), 'shower': (0.9, 0.9, 2.0, 'corner'),
   'washing_machine': (0.62, 0.66, 1.08, 'wall'), 'desk': (1.4, 0.7, 1.01, 'wall'), 'office_chair': (0.6, 0.6, 1.0, 'front:desk|around:meeting_table'),
   'shelves': (1.0, 0.35, 1.9, 'wall'), 'shop_counter': (2.02, 0.65, 1.0, 'wall_off:1.2'), 'workbench': (2.0, 0.75, 0.9, 'wall'),
-  'forge': (1.2, 1.0, 0.9, 'wall'), 'anvil': (0.6, 0.35, 0.75, 'front:forge'), 'plank_chest': (1.0, 0.5, 0.55, 'wall'),
+  'forge': (1.2, 1.0, 0.9, 'wall'), 'anvil': (0.6, 0.35, 0.75, 'front:forge'), 'plank_chest': (1.0, 0.5, 0.55, 'wall'), 'cradle': (0.682, 0.952, 0.57, 'near:straw_bed|wall'), 'bread_oven': (1.13, 1.285, 1.08, 'wall'),
   'log_stool': (0.4, 0.4, 0.45, 'near:hearth|front:workbench|front:loom|around:trestle_table'), 'trestle_table': (1.8, 0.8, 0.75, 'centre|wall'), 'bench': (1.6, 0.35, 0.45, 'wall'),
   'straw_bed': (1.4, 2.0, 0.39, 'wall_head'), 'loom': (1.42, 1.33, 1.71, 'wall'), 'water_jar': (0.45, 0.45, 0.7, 'wall'),
   'cupboard': (1.04, 0.52, 1.92, 'wall'), 'filing_cabinet': (0.47, 0.67, 1.32, 'wall'), 'meeting_table': (2.4, 1.1, 0.75, 'centre'),
@@ -42,7 +42,7 @@ USE = {'hearth': ['cook', 'warm', 'sit'], 'fireplace': ['warm'], 'range_hearth':
        'side_table': ['place'], 'bed_double': ['lie', 'sit', 'sleep'], 'bed_single': ['lie', 'sit', 'sleep'], 'wardrobe': ['open', 'store'],
        'washbasin': ['wash', 'switch'], 'toilet': ['sit', 'open'], 'bath_tub': ['wash', 'lie'], 'shower': ['wash', 'switch'],
        'washing_machine': ['open', 'switch', 'wash'], 'desk': ['place', 'work'], 'office_chair': ['sit'], 'shelves': ['place', 'store'],
-       'shop_counter': ['trade', 'place'], 'workbench': ['work', 'place'], 'forge': ['heat', 'work'], 'anvil': ['work'], 'plank_chest': ['open', 'store', 'sit'],
+       'shop_counter': ['trade', 'place'], 'workbench': ['work', 'place'], 'forge': ['heat', 'work'], 'anvil': ['work'], 'plank_chest': ['open', 'store', 'sit'], 'cradle': ['rock', 'lie'], 'bread_oven': ['bake', 'open'],
        'log_stool': ['sit'], 'trestle_table': ['place', 'eat'], 'bench': ['sit'], 'straw_bed': ['lie', 'sleep'], 'loom': ['weave'],
        'water_jar': ['pour', 'hold'], 'cupboard': ['open', 'store'], 'filing_cabinet': ['open', 'store'], 'meeting_table': ['place', 'meet'], 'armchair': ['sit'], 'floor_lamp': ['switch', 'light'], 'tv_unit': ['place', 'open', 'store'],
        'coffee_table': ['place'], 'low_table': ['place', 'eat'], 'rug': ['walk', 'sit'], 'hide_rug': ['walk', 'sit', 'lie'], 'wall_picture': ['look'], 'wall_mirror': ['look']}
