@@ -220,6 +220,7 @@ def apply(objs, preset='stone', **over):
   sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.margin = 0; sc.render.bake.use_clear = False   # keep the sentinel in texels no face covers (_fill_empty)
   objs = list(objs); report = {'preset': preset, 'numbers': dict(p), 'baked': [], 'relayout': []}
   import mathutils
+  import numpy as np
   for o in _lod0(objs):
     if not o.data.materials or not any(m and m.use_nodes for m in o.data.materials): continue
     sib = _siblings(o, objs)
@@ -248,13 +249,25 @@ def apply(objs, preset='stone', **over):
     uvname = o.data.uv_layers.active.name
     img = bpy.data.images.new(o.name + '_wx', size, size, alpha=False); img.colorspace_settings.name = 'sRGB'
     SENT = (1.0, 0.0, 1.0, 1.0); img.generated_color = SENT
-    copies = {}; restore = []
+    if not relay:   # start from the source colour: a part that uses only a corner of a shared atlas leaves the rest unbaked
+      srcim = next((im_.image for m in o.data.materials if m and m.use_nodes for _, _, im_ in [_base_src(m)] if im_ is not None), None)
+      if srcim is not None and srcim.size[0] > 0:
+        cp = srcim.copy()
+        if tuple(cp.size) != (size, size): cp.scale(size, size)
+        img.pixels.foreach_set(np.asarray(cp.pixels[:], dtype=np.float32)); bpy.data.images.remove(cp)
+    copies = {}; restore = []; skip = []
     for i, m in enumerate(o.data.materials):
       if not m or not m.use_nodes: continue
       if m.name not in copies: copies[m.name] = m.copy(); copies[m.name].name = m.name + '_' + o.name + '_wx'
       mc = copies[m.name]; o.data.materials[i] = mc
       nt = mc.node_tree; bs, src, im_ = _base_src(mc)
       if not bs: continue
+      tw_ = bs.inputs.get('Transmission Weight') or bs.inputs.get('Transmission')
+      if mc.get('tw_clear') or (tw_ is not None and not tw_.is_linked and tw_.default_value > 0.5):
+        # glass keeps its own colour: bake it into a throwaway image so it never paints the shared one
+        dummy = bpy.data.images.get('_wx_skip') or bpy.data.images.new('_wx_skip', 8, 8)
+        t0 = _np(nt, 'ShaderNodeTexImage'); t0.image = dummy; nt.nodes.active = t0
+        skip.append((nt, t0)); continue
       colour = src
       if src is None:
         rgb = _np(nt, 'ShaderNodeRGB'); rgb.outputs[0].default_value = tuple(bs.inputs['Base Color'].default_value); colour = rgb.outputs[0]
@@ -263,10 +276,13 @@ def apply(objs, preset='stone', **over):
       em = _np(nt, 'ShaderNodeEmission'); nt.links.new(_graph(nt, colour, p, box), em.inputs['Color']); nt.links.new(em.outputs[0], out.inputs['Surface'])
       tgt = _np(nt, 'ShaderNodeTexImage'); tgt.image = img; nt.nodes.active = tgt
       restore.append((mc, out, old, em, tgt, bs))
-    if not restore: continue
+    if not restore:
+      for nt_, t0 in skip: nt_.nodes.remove(t0)
+      continue
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
-    bpy.ops.object.bake(type='EMIT')
+    bpy.ops.object.bake(type='EMIT', use_clear=False)
     _fill_empty(img, SENT); img.pack()
+    for nt_, t0 in skip: nt_.nodes.remove(t0)
     for mc, out, old, em, tgt, bs in restore:
       nt = mc.node_tree
       if old is not None: nt.links.new(old, out.inputs['Surface'])
