@@ -128,3 +128,10 @@ the ring street, pad bearing <= deck_kpa, edge rail over the built deck. Shot: H
     blender -b -P district/compose.py -- district/district.json ITEMS_DIR TOWER_GLB SKY_HDRI OUT_PREFIX [wide,bridge,tram] [SAMPLES]
 
 The island keel is now clad: flat panels per cell bay in three batch tones with open joints, 32 frame ribs, ring girders every 60 m, two service galleries, hatches and red obstruction lights. Keel materials carry `tw_texel` 0.1 so the deck gets the atlas. Tower bases are landscaped: a granite apron, raised beds with seat kerbs, scanned shrubs and small trees.
+
+### Keel styles (12 Dec)
+One shape rule, `hw_rules.keel_r` / `keel_volume`, serves both the build and the lift physics. Spec fields: `keel_tip` (para, cone or bowl), `keel_tiers` ([[height share, radius share], ...]), `keel_lobes` with `keel_lobe_depth`, `keel_bands` (panel-row tones counted down from the deck), `keel_frame` and `keel_ring_m`. A keel can only look different by being a different, weighed envelope. Variants:
+- `hw_district_island_lobed`: one tower, 820 m fluted bronze keel with a rounded end.
+- `hw_district_island_tiered`: two towers, 1,500 m stepped terracotta keel with dark bands and a cone tip.
+
+Planted faults check that a spec claiming a rounder or fuller keel than the one drawn fails the lift check.

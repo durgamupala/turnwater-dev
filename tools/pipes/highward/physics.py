@@ -322,7 +322,7 @@ elif form == 'districtisland':
   # so lift is never flattered).
   alt = F.get('altitude_m', 2000); rho_a = isa_rho(alt); sc_ = size[2] / F['bbox_m'][2]; sx_ = size[0] / F['bbox_m'][0]   # radial lengths scale with the plan size, heights with the height
   Rk = F['deck_r'] * F.get('keel_r_share', 0.95) * sx_; D = F['keel_d'] * sc_; Dt = F['tip_d'] * sc_
-  V_ = math.pi * Rk * Rk * ((D - Dt) + Dt / 2)
+  V_ = hw_rules.keel_volume(dict(F, keel_d=D, tip_d=Dt), Rk)   # the shared shape rule (tip, tiers, lobes) the build draws
   Vk = 0.0; nz_, na_ = 120, 32
   for i_ in range(nz_):
     z_ = D * (i_ + .5) / nz_; r_ = []

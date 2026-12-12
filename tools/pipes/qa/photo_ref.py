@@ -11,7 +11,11 @@
 import re, json, os, sys, io, urllib.request, urllib.parse, hashlib
 import numpy as np, torch, open_clip
 from PIL import Image, ImageDraw, ImageFont
-UA = {'User-Agent': 'TidewrightPipelines/1.0 (asset quality check)'}
+# Wikimedia's robot policy (https://w.wiki/4wJS) requires a contact in the User-Agent: without one, every request from the
+# pods and dev containers got 429 'does not comply with our robot policy' (12 Dec). REF_CONTACT = a URL or address the
+# owner approved; never put a personal detail here without their OK.
+REF_CONTACT = os.environ.get('REF_CONTACT', '')
+UA = {'User-Agent': 'TidewrightPipelines/1.0 (%sasset quality check; low-rate reference fetch)' % (REF_CONTACT + '; ' if REF_CONTACT else '')}
 CACHE = '/workspace/photo_cache' if os.path.isdir('/workspace') else '/tmp/photo_cache'
 os.makedirs(CACHE, exist_ok=True)
 # shared reference cache (10 Dec: Commons hard-rate-limited pods with Retry-After 600 s): every pod also writes what it
