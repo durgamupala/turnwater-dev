@@ -800,6 +800,7 @@ else:
 _top = max(_cls.values(), key=lambda c: {'lacquer': 3, 'dielectric': 3, 'semi': 1}.get(c, 0)) if _cls else 'dry'
 if _top in ('lacquer', 'dielectric') and max(_lvs.values(), default=0) >= 0.45: fm.name = 'baked_lacquer'
 elif _top == 'semi' and max(_lvs.values(), default=0) >= 0.2: fm.name = 'baked_wax'
+if METAL and float(_pm[:, 0].mean()) >= 0.5: fm.name = 'baked_metal' + ('_lacquer' if fm.name == 'baked_lacquer' else '')   # mostly bare metal (a steel mast): named so glb_audit/low_spec read it as metal (12 Dec: 'metalness 0.81 on a non-metal')
 nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'bake'; L.new(tex('normal').outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
 ob.data.materials.clear(); ob.data.materials.append(fm)
 ob.data.uv_layers.remove(ob.data.uv_layers['src']); ob.data.uv_layers['bake'].active_render = True
