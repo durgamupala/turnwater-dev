@@ -452,4 +452,4 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 
 ## Wet eyes and noses on single-material image-to-3D animals (nature, 12 Dec)
 - Problem (Duet material review): the fur roughness floor (ROUGH_MIN 0.85) is applied per texture, so corneas and nose leather went matte.
-- Fix (quad_rig wet_regions): faces owned by the head bone, near the head axis (t 0.25-1.15 of the head bone, within 0.45 of its length; excludes manes, forelocks, beards) and near-black/near-grey in albedo (sRGB < 0.09) move to a copy material 'eye_nose_wet' (roughness 0.22, specular 0.5, no sheen). Shared material words treat 'wet'/'eye' as glossy, so low_spec/glb_fix leave it alone. Skipped when > 8% of the head is that dark (black-headed animals). Checked by red-painted close-ups: wolf nose leather, goat nostril, horse eyes.
+- Fix: superseded by qa/gloss_regions.py (Duet, merged 12 Dec): delight ROUGH_DEFER=1 for animals, then per-region roughness (eye 0.06, nose 0.30, lips 0.42, fur 0.85) found on the head in 3D; verified on p39 horse/wolf/goat/deer rest meshes (eyes found, roughness map close-ups).
