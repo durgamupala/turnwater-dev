@@ -11,7 +11,7 @@ for p in o.data.polygons: p.use_smooth = True
 def mat(name, col, rough, tex=None):
   m = bpy.data.materials.get(name) or bpy.data.materials.new(name); m.use_nodes = True
   b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough
-  b.inputs['Specular IOR Level'].default_value = 0.35
+  b.inputs['Specular IOR Level'].default_value = 0.2   # glTF specularFactor = 2x this: 0.4, real skin 0.35-0.5 (0.7 read as a wet film, glb_audit 12 Dec)
   if name == 'skin':
     b.inputs['Subsurface Weight'].default_value = 0.15; b.inputs['Subsurface Radius'].default_value = (1.0, 0.35, 0.2)
     b.inputs['Subsurface Scale'].default_value = 0.01

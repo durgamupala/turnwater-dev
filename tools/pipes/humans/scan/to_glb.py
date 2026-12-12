@@ -34,7 +34,7 @@ for sl in o.material_slots:
     t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(imgs[-1]); m.node_tree.links.new(t.outputs['Color'], b.inputs['Base Color'])
   for n in list(m.node_tree.nodes):
     if n.type == 'NORMAL_MAP': m.node_tree.nodes.remove(n)
-  b.inputs['Metallic'].default_value = 0; b.inputs['Roughness'].default_value = 0.6; b.inputs['Specular IOR Level'].default_value = 0.3
+  b.inputs['Metallic'].default_value = 0; b.inputs['Roughness'].default_value = 0.6; b.inputs['Specular IOR Level'].default_value = 0.2
   for k in ('Metallic', 'Roughness'):
     for l in list(b.inputs[k].links): m.node_tree.links.remove(l)
 for p in o.data.polygons: p.use_smooth = True

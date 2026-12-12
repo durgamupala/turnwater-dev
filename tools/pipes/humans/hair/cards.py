@@ -163,7 +163,7 @@ ho = bpy.data.objects.new(ID + '_hair', me); sc.collection.objects.link(ho)
 mat = bpy.data.materials.new('hair'); mat.use_nodes = True; nt = mat.node_tree; bs = nt.nodes['Principled BSDF']
 tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = bpy.data.images.load(tex_path); nt.links.new(tn.outputs['Color'], bs.inputs['Base Color'])
 rd = nt.nodes.new('ShaderNodeMath'); rd.operation = 'ROUND'; nt.links.new(tn.outputs['Alpha'], rd.inputs[0]); nt.links.new(rd.outputs[0], bs.inputs['Alpha'])
-bs.inputs['Roughness'].default_value = 0.65; bs.inputs['Specular IOR Level'].default_value = 0.25
+bs.inputs['Roughness'].default_value = 0.65; bs.inputs['Specular IOR Level'].default_value = 0.2
 try: mat.surface_render_method = 'DITHERED'
 except Exception: pass
 mat.use_backface_culling = False; me.materials.append(mat)

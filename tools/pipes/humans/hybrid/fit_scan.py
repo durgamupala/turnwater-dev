@@ -302,7 +302,7 @@ for pb in arm.pose.bones: pb.matrix_basis = Matrix.Identity(4)
 body.modifiers.clear(); body.parent = None; body.vertex_groups.clear()
 body.data.materials.clear(); sk = bpy.data.materials.new('skin'); sk.use_nodes = True; b = sk.node_tree.nodes['Principled BSDF']
 t = sk.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img; sk.node_tree.links.new(t.outputs['Color'], b.inputs['Base Color'])
-b.inputs['Roughness'].default_value = 0.5; b.inputs['Specular IOR Level'].default_value = 0.35; body.data.materials.append(sk)
+b.inputs['Roughness'].default_value = 0.5; b.inputs['Specular IOR Level'].default_value = 0.2; body.data.materials.append(sk)
 for o in bpy.data.objects: o.select_set(o == body)
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, ID + '_rest.glb'), export_format='GLB', use_selection=True, export_image_format='JPEG', export_jpeg_quality=92)
 json.dump(rep, open(os.path.join(OUT, 'fit.json'), 'w'), indent=1)
