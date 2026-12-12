@@ -144,6 +144,9 @@ class Gas:
     s.T = s.T - dt * (P.get('c_rad', 0.9) * Tr * ((s.T / Tr) ** 4 - (s.Ta / Tr) ** 4) + P.get('c_mix', 1.2) * (s.T - s.Ta))
     s.T = s.T.clamp(min=s.Ta)
     s.smoke = s.smoke * math.exp(-dt / P.get('smoke_life', 6.0))
+    # condensed vapour (steam, breath) evaporates once mixed into unsaturated air: a fixed loss per second removes thin
+    # wisps entirely while the dense core survives (a pure exponential life left a faint haze filling the whole box)
+    if P.get('evap', 0): s.smoke = (s.smoke - dt * P['evap']).clamp(min=0)
     s.fuel = s.fuel * math.exp(-dt / P.get('fuel_life', 0.4))
     # damp the edge cells (open boundary sponge) so nothing reflects back
     sp = P.get('sponge', 3)

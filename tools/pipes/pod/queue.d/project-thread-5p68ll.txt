@@ -14,3 +14,4 @@ fx12: (python3 -c "import scipy, open_clip" 2>/dev/null || pip install -q scipy 
 fx13: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx13 stone_ripples rain_on_pond
 fx14: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx14 campfire
 fx15: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx15 flint_sparks campfire_embers lightning_strike
+fx16: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx16 steam_vent rain_heavy

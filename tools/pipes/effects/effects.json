@@ -651,34 +651,36 @@
    "catalog": "steam (cave vent era I, engines era IV)",
    "sim": {
     "domain_m": [
-     1.2,
-     1.2,
-     2.4
+     3.2,
+     3.2,
+     3.6
     ],
-    "nx": 64,
+    "nx": 80,
     "fps": 25,
     "frames": 64,
     "warm_s": 6.0,
     "source": "disc",
-    "bed_r": 0.08,
+    "bed_r": 0.25,
     "fuel_rate": 0,
-    "smoke_rate": 4.0,
-    "src_dT": 80,
+    "smoke_rate": 8.0,
+    "src_dT": 140,
     "T_ignite": 1000000000.0,
-    "src_up": 1.0,
+    "src_up": 1.5,
     "buoy": 1.0,
-    "vort": 2.0,
+    "vort": 0.8,
     "jacobi": 40,
     "c_rad": 0,
     "c_mix": 1.0,
     "drag": 3.0,
-    "smoke_life": 1.2,
+    "smoke_life": 2.0,
     "substeps": 2,
     "pocket_speed": 0.5,
     "pulse": [
      0.8,
      0.7
-    ]
+    ],
+    "wind": 0.7,
+    "evap": 0.4
    },
    "quick": {
     "nx": 36,
@@ -686,7 +688,7 @@
     "warm_s": 4.0
    },
    "render": {
-    "k_abs": 6,
+    "k_abs": 10,
     "albedo": 0.95,
     "tint": [
      1,
@@ -694,9 +696,9 @@
      1
     ],
     "sun_rgb": [
-     1.6,
-     1.53,
-     1.44
+     0.6,
+     0.57,
+     0.54
     ],
     "sun_dir": [
      0.5,
@@ -748,12 +750,13 @@
     "rank_min": 0.2,
     "realz_min": -2.5,
     "context": {
-     "hdri": "forest_slope",
-     "pitch": 0,
-     "fov": 70,
-     "height": 0.75,
+     "hdri": "rocky_ridge",
+     "pitch": -5,
+     "fov": 60,
+     "height": 0.9,
      "bottom": 0.95,
-     "albedo": 0.95
+     "albedo": 0.95,
+     "light_gain": 0.45
     }
    }
   },
@@ -839,7 +842,14 @@
      "forecast",
      "rainbow",
      "forest",
-     "bird"
+     "bird",
+     "pineapple",
+     "satellite",
+     "goes",
+     "noaa",
+     "atmospheric river",
+     "animation",
+     "loop"
     ],
     "clips": 8,
     "secs": 3,

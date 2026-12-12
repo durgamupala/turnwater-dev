@@ -84,7 +84,8 @@ def on_topic(paths, subject):
     p = (100 * ie @ te.T).softmax(-1).mean(0).cpu().numpy()
   return bool(p[0] >= p[1:].max() or p[0] >= 0.3), round(float(p[0]), 3)   # 0.3: a city skyline under lightning is still lightning
 DISTRACT = ['a person talking', 'a musical instrument', 'an aircraft', 'a building', 'a city street', 'a landscape in daylight',
-            'text on a screen', 'a cartoon', 'a machine in a factory', 'a crowd of people', 'a vehicle', 'a sports game', 'a roller coaster']
+            'text on a screen', 'a cartoon', 'a machine in a factory', 'a crowd of people', 'a vehicle', 'a sports game', 'a roller coaster',
+            'a weather map or satellite image', 'a radar map with colours', 'a chart or diagram', 'a screen recording']
 
 def main():
   spec = json.load(open(sys.argv[1])); OUT = sys.argv[2]; only = set(sys.argv[3:])
