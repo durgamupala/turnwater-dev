@@ -50,7 +50,7 @@ def anchor_stone(c, r, rope_to):
 
 
 MOVERS = []   # moving groups for the 60 fps motion check (vehicles/motion_check.py), declared by the forms
-def mover(name, n0, kind='wheel', steer=False, suspended=True, objs=None, pivot=None, axis=None, open_deg=None, rest='shut', slide=None,
+def mover(name, n0, kind='wheel', steer=False, suspended=True, objs=None, pivot=None, axis=None, open_deg=None, rest='shut', slide=None, plug=None,
           steer_pivot=None, bump_dir=None, phase=None, carries=None):
   """the parts made since len(parts) == n0 (or objs) move together: a wheel rolls (and steers, rides the suspension);
   a door / hatch / bonnet swings about its hinge (pivot, axis, signed open_deg) and stays its own node in the glb
@@ -67,6 +67,7 @@ def mover(name, n0, kind='wheel', steer=False, suspended=True, objs=None, pivot=
   if carries: m_['carries'] = list(carries)   # parts that steer and ride with a wheel but don't roll (a castering fork); the motion check turns them with it
   if kind == 'door': m_.update(pivot=list(pivot), axis=list(V3(axis).normalized()), open_deg=float(open_deg), suspended=False, rest=rest)   # rest 'open': built deployed (an airstair), open_deg swings it shut
   if kind == 'rotor': m_.update(pivot=list(pivot), axis=list(V3(axis).normalized()), suspended=False)   # a rotor / propeller: spins a full turn about its shaft (pivot, axis) in the motion check, its own node in the glb
+  if kind == 'door' and plug is not None: m_['plug'] = [float(x) for x in plug]   # plug door (airliner): pushed straight out of its opening, then swings
   if kind == 'door' and slide is not None: m_['slide'] = [float(x) for x in slide]   # sliding leaf (highward 12 Dec): moves by slide (m, model axes) instead of swinging; open_deg 0
   MOVERS.append(m_); return m_
 def feat(name, kind, pos, **kw):
@@ -1540,5 +1541,5 @@ def lightjet():
 
 exec(open(os.path.join(os.path.dirname(VEH), 'forms_late.py')).read())   # later-era forms: bus, motorcycle, cargo ship
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(), 'packsaddle': lambda: packsaddle(), 'goodsvan': lambda: goodsvan(), 'carriage': lambda: carriage(), 'roller': lambda: roller(), 'lifeboat': lambda: lifeboat(), 'helicopter': lambda: helicopter(), 'balloon': lambda: balloon(), 'speedboat': lambda: speedboat(), 'propplane': lambda: propplane(), 'submersible': lambda: submersible(),
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(), 'packsaddle': lambda: packsaddle(), 'goodsvan': lambda: goodsvan(), 'carriage': lambda: carriage(), 'roller': lambda: roller(), 'lifeboat': lambda: lifeboat(), 'helicopter': lambda: helicopter(), 'balloon': lambda: balloon(), 'speedboat': lambda: speedboat(), 'propplane': lambda: propplane(), 'submersible': lambda: submersible(), 'airliner': lambda: airliner(),
  'assembly': lambda: exec(open(os.path.join(os.path.dirname(VEH), '..', 'invent', 'assembly.py')).read(), globals())}[F['form']]()

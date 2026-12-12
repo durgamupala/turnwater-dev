@@ -92,6 +92,9 @@ def _mrun():
         p_ = _MV(m['pivot']); ang = _mm.radians(m['open_deg']) * _mm.sin(_mm.pi * u)   # shut -> open -> shut
         M_ = _MX.Translation(p_) @ _MX.Rotation(ang, 4, _MV(m['axis']).normalized()) @ _MX.Translation(-p_)
         if m.get('slide'): M_ = _MX.Translation(_MV(m['slide']) * _mm.sin(_mm.pi * u))   # sliding leaf: shut -> open -> shut along its track
+        if m.get('plug'):   # plug door: straight out of its opening for the first quarter of the travel, then swings on its carried-out hinge
+          s_ = _mm.sin(_mm.pi * u); pl_ = _MV(m['plug'])
+          M_ = _MX.Translation(pl_ * (s_ / 0.25)) if s_ <= 0.25 else _MX.Translation(pl_) @ _MX.Translation(p_) @ _MX.Rotation(_mm.radians(m['open_deg']) * (s_ - 0.25) / 0.75, 4, _MV(m['axis']).normalized()) @ _MX.Translation(-p_)
       if m['kind'] == 'rotor':   # one full turn over the second (6 deg a frame): every blade sweeps the whole disc
         p_ = _MV(m['pivot']); M_ = _MX.Translation(p_) @ _MX.Rotation(2 * _mm.pi * u, 4, _MV(m['axis']).normalized()) @ _MX.Translation(-p_)
       if m['kind'] in ('wheel', 'steer'):
@@ -127,7 +130,7 @@ def _mrun():
     o = bpy.data.objects.get(n)
     if o is None: return None
     X = [o.matrix_world @ v.co for v in o.data.vertices]; return [[round(min(q[k] for q in X), 3) for k in range(3)], [round(max(q[k] for q in X), 3) for k in range(3)], o.active_material.name if o.active_material else None]
-  doors = [{'name': m['name'], 'pivot': [round(x, 4) for x in m['pivot']], 'axis': [round(x, 4) for x in m['axis']], 'open_deg': m['open_deg'], 'slide': m.get('slide')} for m in MOVERS if m['kind'] == 'door']
+  doors = [{'name': m['name'], 'pivot': [round(x, 4) for x in m['pivot']], 'axis': [round(x, 4) for x in m['axis']], 'open_deg': m['open_deg'], 'slide': m.get('slide'), 'plug': m.get('plug')} for m in MOVERS if m['kind'] == 'door']
   rep = {'doors': doors, 'fps': FPS, 'frames': frames + 1, 'drive_kmh': KMH, 'steer_deg': STEER, 'bump_m': BUMP, 'movers': [m['name'] for m in MOVERS],
          'faults': [{'mover': a, 'hits': b, 'hit_part': _bb(b), 'frames': fr[:6], 'n_frames': len(fr), 'at': next((x.get('at') for x in faults if x['mover'] == a and x['hits'] == b), None)} for (a, b), fr in sorted(worst.items(), key=lambda kv: -len(kv[1]))][:20]}
   rep['issues'] = ['%s hits %s in %d of %d frames (first at frame %d)' % (x['mover'], x['hits'], x['n_frames'], frames + 1, x['frames'][0]) for x in rep['faults']]

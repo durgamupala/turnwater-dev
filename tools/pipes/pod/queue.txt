@@ -380,3 +380,4 @@ project-thread-g4lufs.clean54@p54: df -h /workspace | tail -1; rm -rf /root/.cac
 vehicles77: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles77 era7_submersible
 # 22:00 (coordinator, sound): sndw/sndw2 count as done everywhere (p40, p48), so no tonight pod starts the sound worker. Fresh name, p54's next turn
 project-thread-flb540.sndw54j@p54: (cd /workspace/sndsrc 2>/dev/null && git fetch -q --depth 1 origin claude/project-thread-3m375p && git reset -q --hard FETCH_HEAD); mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
+vehicles78: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles78 era7_airliner
