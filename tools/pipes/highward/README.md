@@ -114,3 +114,10 @@ slabs, timber-frame walls, aluminium/glass skin), adds EN 1991 imposed load, and
 district island must give at 2,000 m, wind overturning/sliding at a 40 m/s gust, and bearing on the island deck.
 e8_highward_tower: 8 storeys, 24 x 18 m, shop floor + 28 flats; ~900 t dead, needs ~1.75 million m3 of cells.
 Tests: HW_TOWER_GLB=... BPY=/tmp/bpy45/bin/python python3 tests/test_towers.py (5 planted faults).
+
+## District island (12 Dec)
+hw_district_island: the deck a block of towers stands on (towers can't carry their own keels: ~1.75 million m3 of cells
+each). 96 m deck, two e8_highward_tower pads with anchor plates, ring + cross street, trees, benches, lamps, glass
+balustrade; keel = drum + paraboloid tip, ~1.1 km deep. physics.py 'districtisland': lift (keel measured by slices) vs
+island + towers (towers/<id>.physics.json, the tower's own weighed result: dead + imposed) + 600 people, towers inside
+the ring street, pad bearing <= deck_kpa, edge rail over the built deck. Shot: HANG with HANG_ROPE_R=0 (sky, no rope).

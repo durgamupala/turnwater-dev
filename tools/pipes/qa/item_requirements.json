@@ -1894,6 +1894,19 @@
     "wind_sway",
     "growth_stages"
    ]
+  },
+  "district_island": {
+   "uses": [
+    "walk",
+    "sit",
+    "look",
+    "hold"
+   ],
+   "features": [
+    "light",
+    "mount"
+   ],
+   "note": "Highward district island (highward/): the deck a block of towers stands on, on a ~1 km keel of vacuum cells; walk the streets, sit, lean on the edge rail; tower pads tie the towers down"
   }
  },
  "brands": [
