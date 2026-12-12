@@ -180,7 +180,7 @@ def r_space(s):
         return None
     b = s.json("tools/pipes/space/bodies.json") or {"bodies": {}}
     for k, v in b["bodies"].items():
-        out.append(dict(id=k, name=k.replace("_", " "), era="B", source=s.where("tools/pipes/space/bodies.json"),
+        out.append(dict(id=k, name=k.replace("_", " "), era=era_of(v.get("era")) or "B", source=s.where("tools/pipes/space/bodies.json"),
                         cat="space_objects", why=f"space body kind={v.get('kind')}"))
     g = s.json("tools/pipes/space/giants.json") or {"bodies": {}}
     for k in g["bodies"]:

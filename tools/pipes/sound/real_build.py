@@ -15,7 +15,8 @@ SHIP = os.environ.get('SHIP', '/workspace/sndship')
 cues = json.load(open(sys.argv[1]))['cues']; R, O = sys.argv[2], sys.argv[3]; only = set(sys.argv[4:])
 meta = json.load(open(R + '/refs.json'))['cues']
 WIN = {'shot': 0.7}; LONG = {'bicycle_bell': 2.0, 'ship_bell': 4.0, 'bell': 2.5, 'ship_whistle': 4.0, 'bulb_horn': 1.5, 'car_horn': 1.5,
-                             'klaxon': 2.0, 'siren': 6.0, 'cabin_chime': 2.5, 'pour_water': 3.0, 'knap_flint': 0.6}
+                             'klaxon': 2.0, 'siren': 6.0, 'cabin_chime': 2.5, 'pour_water': 3.0, 'knap_flint': 0.6,
+                             'thunder': 6.0, 'door_wood': 2.5, 'splash_water': 1.5, 'dog_bark': 1.2}
 
 def chain(clips, n, rng, xf=int(SR * 1.5)):
   out = np.zeros(0); order = list(rng.permutation(len(clips)))
