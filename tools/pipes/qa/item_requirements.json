@@ -1925,6 +1925,16 @@
     "crossing"
    ],
    "note": "works: step from the bank, stone to stone, to the far bank"
+  },
+  "aqueduct": {
+   "uses": [
+    "walk",
+    "inspect"
+   ],
+   "features": [
+    "water"
+   ],
+   "note": "works: water runs along the channel on top; people walk under the arches"
   }
  },
  "brands": [

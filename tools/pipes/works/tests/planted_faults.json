@@ -388,5 +388,41 @@
   "max_gap_m",
   3.0,
   "m gap in the setts: a heel or hoof catches (max"
+ ],
+ [
+  "era3_aqueduct",
+  "span",
+  3.0,
+  "the arch folds"
+ ],
+ [
+  "era3_aqueduct",
+  "water_d",
+  0.3,
+  "short of the"
+ ],
+ [
+  "era3_aqueduct",
+  "wall_h",
+  0.3,
+  "overflows"
+ ],
+ [
+  "era3_aqueduct",
+  "pier_t",
+  0.3,
+  "the ground gives"
+ ],
+ [
+  "era3_aqueduct",
+  "barrel_w",
+  0.3,
+  "side gale overturns"
+ ],
+ [
+  "era3_aqueduct",
+  "water_d",
+  3.0,
+  "overflows"
  ]
 ]

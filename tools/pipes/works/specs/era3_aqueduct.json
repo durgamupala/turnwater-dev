@@ -1,0 +1,68 @@
+{
+ "id": "era3_aqueduct",
+ "name": "aqueduct arches",
+ "size": 12.6,
+ "tris": 120000,
+ "prompt": "one section of an old masonry aqueduct crossing a valley: a row of three round arches of dressed sandstone voussoirs on square ashlar piers, coursed ashlar spandrels, and on top an open stone channel between two low walls carrying clear running water, weathered and lichen-stained stone, grass at the pier feet",
+ "avoid": [
+  "concrete",
+  "steel",
+  "railings",
+  "road",
+  "cars",
+  "brand"
+ ],
+ "photo": {
+  "query": "roman aqueduct arches | stone aqueduct bridge",
+  "control_query": "old stone wall",
+  "control_scan": "modular_wooden_pier",
+  "cam_elev": 14
+ },
+ "engine": {
+  "need": "water",
+  "kind": "aqueduct",
+  "name": "aqueduct",
+  "materials": {
+   "sandstone": {
+    "cells": 1,
+    "density": 2300
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "structure",
+  "item_type": "aqueduct",
+  "form": "aqueduct",
+  "bbox_m": [
+   12.6,
+   2.0,
+   7.2
+  ],
+  "span_m": 3.0,
+  "arches": 3,
+  "pier_t": 0.9,
+  "ring_d": 0.45,
+  "spring_z": 4.0,
+  "top_z": 6.3,
+  "barrel_w": 2.0,
+  "voussoirs": 15,
+  "channel_w": 1.2,
+  "wall_h": 0.9,
+  "water_d": 0.5,
+  "gradient": 0.0005,
+  "demand_m3_day": 20000,
+  "design_wind_ms": 30,
+  "density": 2300,
+  "mass_kg": 170000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  },
+  "weather": [
+   "stone",
+   "lichen=0.3"
+  ]
+ }
+}

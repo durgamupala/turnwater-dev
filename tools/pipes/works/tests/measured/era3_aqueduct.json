@@ -1,0 +1,11 @@
+{
+ "span": 3.0,
+ "ring_d": 0.45,
+ "pier_t": 0.9,
+ "spring_z": 4.0,
+ "top_z": 6.3,
+ "barrel_w": 2.0,
+ "channel_w": 1.2,
+ "wall_h": 0.9,
+ "water_d": 0.5
+}

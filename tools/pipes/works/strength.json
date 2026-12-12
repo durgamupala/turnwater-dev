@@ -419,5 +419,19 @@
   "slide_sf": 3.0,
   "stone_kg_min": 80.0,
   "note": "ESTIMATES: an adult walking stride ~0.6-0.75 m, a careful step onto a stone less; Cd ~1 for a blunt stone; stone on gravel mu ~0.5; a stone under ~80 kg rocks when a person steps onto its edge"
+ },
+ "aqueduct": {
+  "manning_n": 0.015,
+  "manning_note": "cut-stone / mortar-lined channel n ~0.013-0.017 (Chow, Open-Channel Hydraulics 1959, table 5-6)",
+  "v_min": 0.3,
+  "v_max": 2.0,
+  "v_note": "ESTIMATE: below ~0.3 m/s fine silt settles; dressed masonry linings scour above ~2 m/s",
+  "freeboard_m": 0.15,
+  "heyman_t_r": 0.106,
+  "heyman_note": "least thickness of a semicircular arch under its own weight, t/R = 0.106 (Heyman, The Stone Skeleton 1995)",
+  "footing_spread": 3.0,
+  "footing_note": "ESTIMATE: pier footings stepped out to ~3x the pier area onto firm ground or rock",
+  "solid_share": 0.75,
+  "solid_note": "share of a bay face that is solid masonry (arches open)"
  }
 }

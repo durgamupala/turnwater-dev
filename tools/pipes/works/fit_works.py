@@ -526,6 +526,14 @@ try:
     sm_ = (F['stone_w'] * 0.95) * (F['stone_l'] * 0.95) * (F['water_z'] + F['top_above'] - 0.015 - F['bed_z']) * 0.8 * 2650   # lightest stone: smallest jitter, rounded edges ~0.8 of the box
     m = {'tops': tops, 'xs': [x_ * ks for x_ in F['stone_x']], 'bank_edges': [-F['stream_w'] / 2 * ks, F['stream_w'] / 2 * ks], 'water_z': F['water_z'] * ks, 'bed_z': F['bed_z'] * ks,
          'stone_w': F['stone_w'] * 0.95 * ks, 'stone_kg': sm_ * ks ** 3}
+  if form == 'aqueduct':
+    # the middle arch from the model: level rays from its centre find the pier faces (span); a ray down the channel finds the water
+    cx_, cy_ = size[0] / 2, size[1] / 2; zq = (F['spring_z'] - 0.5) * ks
+    hl = bvh.ray_cast(V3((cx_, cy_ + 0.3 * ks, zq)), V3((-1, 0, 0)), size[0]); hr = bvh.ray_cast(V3((cx_, cy_ + 0.3 * ks, zq)), V3((1, 0, 0)), size[0])
+    hw = bvh.ray_cast(V3((cx_ + 0.37 * ks, cy_, size[2] + 0.5)), V3((0, 0, -1)), size[2] + 1.0)
+    wd_ = (hw[0].z - F['top_z'] * ks) if hw[0] is not None else 0.0
+    m = {'span': (hl[3] if hl[0] is not None else 0.0) + (hr[3] if hr[0] is not None else 0.0), 'ring_d': F['ring_d'] * ks, 'pier_t': F['pier_t'] * ks, 'spring_z': F['spring_z'] * ks,
+         'top_z': F['top_z'] * ks, 'barrel_w': F['barrel_w'] * ks, 'channel_w': F['channel_w'] * ks, 'wall_h': F['wall_h'] * ks, 'water_d': wd_}
   if form == 'hand_drill':
     sm = next(x for x in side['movers'] if x['name'] == 'spindle'); pa = sm['palms']
     m = {'spindle_r': pa['r'] * ks, 'tip_r': sm['tip_r'] * ks, 'spindle_l': F['spindle_l'] * ks, 'socket_r': sm['socket']['r'] * ks, 'socket_edge_m': F['socket_edge_m'] * ks,

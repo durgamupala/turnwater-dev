@@ -890,6 +890,35 @@ def stepping_stones(m, spec):
   if m['stone_kg'] < K_['stone_kg_min']: iss.append('a %.0f kg stone rocks underfoot' % m['stone_kg'])
   return f, iss
 
+def aqueduct(m, spec):
+  """m: span, ring_d, pier_t, spring_z, top_z, barrel_w, channel_w, wall_h, water_d. The channel's flow by Manning's
+  formula on its gradient (spec); the arch ring against Heyman's least thickness for a semicircle under its own weight
+  (t/R >= 0.106); a pier carries one bay of masonry and water (ashlar density, engine g) on its footing; a side wind
+  on the tall narrow section against its weight about the leeward edge."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['aqueduct']; rho_s = spec.get('density', 2300)
+  cw, d_ = m['channel_w'], m['water_d']; A = cw * d_; Rh = A / (cw + 2 * d_); slope = spec['gradient']
+  v = Rh ** (2 / 3) * math.sqrt(slope) / K_['manning_n']; Q = A * v * 86400
+  R = m['span'] / 2; Rm = R + m['ring_d'] / 2; bay = m['span'] + m['pier_t']
+  arch_void = math.pi * R ** 2 / 2 + 2 * R * m['spring_z']
+  vol_bay = bay * m['top_z'] * m['barrel_w'] - arch_void * m['barrel_w'] + 2 * (m['barrel_w'] - cw) / 2 * m['wall_h'] * bay
+  W_bay = (vol_bay * rho_s + A * bay * 1000) * g; foot = m['pier_t'] * m['barrel_w']; sig = W_bay / foot
+  allow = ST['bridges']['sandstone_compress_pa'] / ST['safety_factor']['stone_compression']; soil = ST['walls']['soil_bearing_pa'] * K_['footing_spread']
+  q = 0.5 * 1.225 * spec.get('design_wind_ms', 30) ** 2; Fw = q * 1.3 * bay * (m['top_z'] + m['wall_h']) * K_['solid_share']
+  Mo = Fw * (m['top_z'] + m['wall_h']) / 2; Mr = W_bay * m['barrel_w'] / 2; sf = Mr / Mo
+  f = {'how': 'carries water', 'engine': 'physics.g0; Manning flow, Heyman least ring thickness, pier bearing, wind overturning', 'gradient': slope,
+       'flow_ms': round(v, 2), 'flow_m3_day': round(Q), 'freeboard_m': round(m['wall_h'] - d_, 2), 'ring_t_over_r': round(m['ring_d'] / Rm, 3),
+       'pier_stress_kpa': round(sig / 1000), 'stone_allow_kpa': round(allow / 1000), 'ground_allow_kpa': round(soil / 1000), 'wind_sf': round(sf, 2)}
+  iss = []
+  if v < K_['v_min']: iss.append('water creeps at %.2f m/s: silt settles and chokes the channel' % v)
+  if v > K_['v_max']: iss.append('water races at %.2f m/s: it scours the lining' % v)
+  if Q < spec.get('demand_m3_day', 2000): iss.append('it carries %.0f m3 a day, short of the %d the town needs' % (Q, spec.get('demand_m3_day', 2000)))
+  if m['wall_h'] - d_ < K_['freeboard_m']: iss.append('only %.2f m of channel wall above the water: it overflows' % (m['wall_h'] - d_))
+  if m['ring_d'] / Rm < K_['heyman_t_r']: iss.append("arch ring t/R %.3f under Heyman's 0.106: the arch folds" % (m['ring_d'] / Rm))
+  if sig > allow: iss.append('a pier is crushed at %.0f kPa (stone allows %.0f)' % (sig / 1000, allow / 1000))
+  if sig > soil: iss.append('a pier presses %.0f kPa on its footing: the ground gives (%.0f)' % (sig / 1000, soil / 1000))
+  if sf < ST['walls']['overturn_sf']: iss.append('a side gale overturns it: safety %.2f (need %.1f)' % (sf, ST['walls']['overturn_sf']))
+  return f, iss
+
 def hand_press(m, spec):
   """m: crank_r, toggle_a, toggle_l, pull_deg, bar_l, forme_m2, head_span, head_b, head_h, bed_kg, drum_r. The toggle: the
   platen drop for each degree of bar shrinks to nothing as the toggle straightens, so by virtual work the force on the
@@ -915,7 +944,7 @@ def hand_press(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones}
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)
