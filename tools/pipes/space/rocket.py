@@ -129,6 +129,17 @@ def spec(D):
       profile=[[Rb, 0.0], [Rb, 0.25], [R * 1.002 + (Rb - R) * 0.3, (zt - zs0) * 0.8 + 0.25], [R * 1.002, zt - zs0 - 0.05], [R * 1.002, zs1 - zs0]], wall=0.006, sides=64)
     J(id='s%d_thrust_ring' % (si + 1), a='s%d_thrust' % (si + 1), b='s%d_skirt' % (si + 1), kind='weld', at=[R * 0.997, 0, zt + 0.03], axis=[0, 0, 1], d=0.03, material='steel')  # thrust plate to skirt
     if si: J(id='s%d_skirt_ring' % (si + 1), a='s%d_skirt' % (si + 1), b='interstage%d' % si, kind='bolt', at=[R, 0, z + 0.15], axis=[1, 0, 0], d=0.014)
+    if si == 0 and D.get('launch_mount', True):
+      # launch mount (p46 space3: free-standing, the slender stack tipped under 6 deg and the build laid it on its side;
+      # real launchers never stand free: hold-down clamps bolt the skirt to a concrete mount until the engines reach
+      # full thrust). A concrete slab under the skirt, four clamps bolted to slab and skirt between the fins.
+      ms = 2 * Rb + 3.0
+      P(id='mount_slab', name='launch mount', shape='plank', material='concrete', c=[0, 0, -0.4], size=[ms, ms, 0.8], bevel=0.04)
+      for k in range(4):
+        a = k * math.pi / 2; ca, sa = math.cos(a), math.sin(a)
+        P(id='clamp%d' % (k + 1), name='hold-down clamp %d' % (k + 1), shape='plank', material='steel', c=[ca * (Rb + 0.15), sa * (Rb + 0.15), 0.3], size=[0.3, 0.4, 0.6], yaw=math.degrees(a))
+        J(id='clamp%d_base' % (k + 1), a='clamp%d' % (k + 1), b='mount_slab', kind='bolt', at=[ca * (Rb + 0.22), sa * (Rb + 0.22), 0.0], axis=[0, 0, 1], d=0.03)
+        J(id='clamp%d_hold' % (k + 1), a='clamp%d' % (k + 1), b='s1_skirt', kind='bolt', at=[ca * Rb, sa * Rb, 0.12], axis=[ca, sa, 0], d=0.03)
     z = zt + 0.06
     for tank in ('fuel', 'ox'):
       Lc = s['L_' + tank]; tid = 's%d_%s_tank' % (si + 1, tank)
@@ -198,6 +209,7 @@ def spec(D):
   height = z + 0.25 + ch + cap.get('tower_m', 3.0) + 0.6
   m0 = st[0]['m0']; dry = sum(s['dry'] for s in st)
   mats = {   # name: [scan, linear albedo target, contrast, metal, density]
+    'concrete': ['rock_face', [0.42, 0.41, 0.39], 0.4, 0.0, 2400],
     'al_li': ['metal_plate', [0.62, 0.62, 0.61], 0.25, 0.0, 2700], 'al_li_frost': ['metal_plate', [0.68, 0.69, 0.70], 0.35, 0.0, 2700],
     'nozzle_alloy': ['metal_plate', [0.13, 0.11, 0.10], 0.6, 1.0, 8900], 'carbon': ['metal_plate', [0.04, 0.04, 0.045], 0.3, 0.0, 1600],
     'ablative': ['brown_mud_02', [0.10, 0.07, 0.05], 0.7, 0.0, 1400], 'hull_paint': ['metal_plate', [0.55, 0.55, 0.54], 0.3, 0.0, 2700],

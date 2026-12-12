@@ -630,3 +630,4 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: glass bakes into a throwaway image and keeps its own colour; the target starts as a copy of the source atlas and
   bakes with use_clear=False. Never re-weather an already weathered glb (names gain _wx twice; seed is the old bake).
 - Gate: glb_audit (white/dark rules) on the weathered glb.
+- (space, 12 Dec) Problem: the crew launcher was photographed lying on its side (p46 space3), yet its stand gate passed. Cause: a slender stack free-standing tips under 6 deg, so assembly.py's rest settle laid it down (rest_turn 92 deg); the stand gate then measured the lying record. Fix: launchers stand on a concrete launch mount with hold-down clamps (as real ones do); craft_gates adds 'upright' (rest_turn <= 5 deg) and reads flat slabs/pads by their whole base. Gate: any gate measured on a built record must first check the record rests as designed.
