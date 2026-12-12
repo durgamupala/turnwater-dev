@@ -1416,6 +1416,72 @@
    "contents": {
     "food": 1
    }
+  },
+  "roast_spit": {
+   "uses": [
+    "cook",
+    "turn"
+   ],
+   "contents_any": {
+    "food": [
+     "meat",
+     "haunch",
+     "ribs"
+    ]
+   }
+  },
+  "smoking_rack": {
+   "uses": [
+    "hang",
+    "smoke"
+   ],
+   "contents_any": {
+    "food": [
+     "fish",
+     "meat"
+    ]
+   }
+  },
+  "fish_catch": {
+   "uses": [
+    "carry"
+   ],
+   "contents_any": {
+    "food": [
+     "fish"
+    ]
+   }
+  },
+  "honeycomb": {
+   "uses": [
+    "eat",
+    "carry"
+   ],
+   "contents_any": {
+    "food": [
+     "honey"
+    ]
+   }
+  },
+  "knapping_kit": {
+   "uses": [
+    "knap",
+    "hold"
+   ],
+   "contents_any": {
+    "tool": [
+     "core",
+     "hammerstone",
+     "flake",
+     "blade"
+    ]
+   }
+  },
+  "tally_stick": {
+   "uses": [
+    "count",
+    "hold"
+   ]
   }
  },
  "brands": [

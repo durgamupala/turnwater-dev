@@ -1224,6 +1224,233 @@
    "room": "bath",
    "place": "wall",
    "world_kind": "wall"
+  },
+  {
+   "id": "fire_pit",
+   "recipe": "fire_pit",
+   "name": "stone-ringed hearth with log bench",
+   "era": "I",
+   "photo_query": "stone ring campfire | fire pit stone ring | prehistoric hearth reconstruction",
+   "not": [
+    "a metal fire bowl",
+    "a barbecue grill",
+    "a gas fire pit"
+   ],
+   "not_title": [
+    "DPLA",
+    "patio",
+    "propane"
+   ],
+   "density": 1500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "cook",
+    "place",
+    "light",
+    "warm",
+    "sit"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "roast_spit",
+   "recipe": "roast_spit",
+   "name": "meat roasting on a wooden spit",
+   "era": "I",
+   "photo_query": "meat roasting on wooden spit over fire | spit roast campfire | roasting meat on a stick",
+   "not": [
+    "a metal rotisserie",
+    "a kebab",
+    "a restaurant grill"
+   ],
+   "not_title": [
+    "DPLA",
+    "rotisserie",
+    "kebab"
+   ],
+   "density": 900,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "cook",
+    "turn",
+    "cut"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "smoking_rack",
+   "recipe": "smoking_rack",
+   "name": "wooden fish and meat smoking rack",
+   "era": "I",
+   "photo_query": "fish drying rack wooden poles | smoking fish on poles | drying fish rack traditional",
+   "not": [
+    "a smokehouse building",
+    "a metal smoker",
+    "a supermarket fish counter"
+   ],
+   "not_title": [
+    "DPLA",
+    "smoker grill"
+   ],
+   "density": 600,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "hang",
+    "smoke"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "fish_catch",
+   "recipe": "fish_catch",
+   "name": "string of fresh river fish",
+   "era": "I",
+   "photo_query": "trout on a stringer | fresh caught trout on grass | string of fish",
+   "not": [
+    "a fish market",
+    "a cooked fish dish",
+    "an aquarium"
+   ],
+   "not_title": [
+    "DPLA",
+    "recipe"
+   ],
+   "density": 1000,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "carry",
+    "cut"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "forage_tray",
+   "recipe": "forage_tray",
+   "name": "bark tray of berries, hazelnuts and roots",
+   "era": "I",
+   "photo_query": "birch bark tray berries | foraged hazelnuts and berries | bark basket wild berries",
+   "not": [
+    "a plastic punnet",
+    "a supermarket display",
+    "a fruit salad"
+   ],
+   "not_title": [
+    "DPLA",
+    "recipe"
+   ],
+   "density": 500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "carry",
+    "store",
+    "eat"
+   ],
+   "world_kind": "container"
+  },
+  {
+   "id": "honeycomb",
+   "recipe": "honeycomb",
+   "name": "wild honeycomb on leaves",
+   "era": "I",
+   "photo_query": "wild honeycomb piece | raw honeycomb chunk | comb honey on a leaf",
+   "not": [
+    "a beehive frame",
+    "a honey jar",
+    "a cartoon"
+   ],
+   "not_title": [
+    "DPLA",
+    "jar",
+    "logo"
+   ],
+   "density": 1200,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "eat",
+    "carry"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "knapping_kit",
+   "recipe": "knapping_kit",
+   "name": "flint knapping kit on a hide pad",
+   "era": "I",
+   "photo_query": "flint knapping core and flakes | flintknapping hammerstone antler billet | flint flakes on leather",
+   "not": [
+    "a museum case",
+    "a polished gemstone",
+    "a modern knife"
+   ],
+   "not_title": [
+    "DPLA",
+    "museum",
+    "arrowhead jewelry"
+   ],
+   "density": 2500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "knap",
+    "hold",
+    "cut"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "bead_string",
+   "recipe": "bead_string",
+   "name": "shell and tooth bead necklace on sinew cord",
+   "era": "I",
+   "photo_query": "mesolithic shell bead necklace | perforated deer tooth pendant | periwinkle shell beads string",
+   "not": [
+    "a modern necklace",
+    "plastic beads",
+    "a gold chain"
+   ],
+   "not_title": [
+    "DPLA",
+    "museum",
+    "jewelry store"
+   ],
+   "density": 1800,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "wear",
+    "take_off"
+   ],
+   "world_kind": "item"
+  },
+  {
+   "id": "tally_sticks",
+   "recipe": "tally_sticks",
+   "name": "notched tally sticks and incised rib",
+   "era": "I",
+   "photo_query": "notched tally stick | split hazel tally stick | incised bone tally marks",
+   "not": [
+    "a ruler",
+    "a pencil",
+    "a museum label"
+   ],
+   "not_title": [
+    "DPLA",
+    "museum"
+   ],
+   "density": 700,
+   "room": "hut",
+   "place": "table",
+   "use": [
+    "count",
+    "hold"
+   ],
+   "world_kind": "item"
   }
  ]
 }

@@ -78,7 +78,7 @@ class Body:
     Rk = D / 2; ang = Rk / s.R; d, hr, kind = PH.crater_shape(D, s.p['transition_km'])
     if s.p.get('ice'):   # warm-ish ice flows over aeons: big craters relax, their floors bow up (Ganymede, Callisto)
       rel = 1 / (1 + (D / s.p.get('relax_km', 60.0)) ** 1.5); d *= 0.35 + 0.65 * rel; hr *= 0.5 + 0.5 * rel
-    reach = 5.0 if not rays else 14.0
+    reach = 5.0 if not rays else 30.0   # great ray systems run 1500 km from an 85 km crater (35 radii)
     ix, dist, az = s.window(lat0, lon0, min(ang * reach, math.pi))
     r = dist / ang
     old = s.h[ix]
@@ -108,10 +108,10 @@ class Body:
       if rays:
         nr = 9 + int(s.rng.integers(0, 8)); k = np.zeros_like(az)
         for _ in range(nr * 3):
-          a0 = s.rng.uniform(-math.pi, math.pi); w = s.rng.uniform(0.015, 0.06); L = s.rng.uniform(4, 13)
+          a0 = s.rng.uniform(-math.pi, math.pi); w = s.rng.uniform(0.015, 0.06); L = s.rng.uniform(6, 28)
           dd = np.angle(np.exp(1j * (az - a0)))
           k = np.maximum(k, np.exp(-(dd / w) ** 2) * np.clip(1 - (r - 1) / L, 0, 1) * (r > 1))
-        bright = np.maximum(bright, fresh * 0.9 * k * np.clip(r, 1, None) ** -0.5)
+        bright = np.maximum(bright, fresh * 0.9 * k * np.clip(r, 1, None) ** (-0.3 if D > 0.03 * s.R else -0.5))   # the youngest big craters' rays stay bright far out
       s.fresh[ix] = np.maximum(s.fresh[ix], bright)
     s.craters.append((D, lat0, lon0, kind))
 
@@ -126,7 +126,7 @@ class Body:
       if where is not None and not where(lat0, lon0): continue
       # space1 (11 Dec): real full-moon photos are mottled all over by crater ejecta of every age (bright when young,
       # darkening over ~1 Gyr of space weathering); without it highlands read as one flat bright plate (contrast z +2.3)
-      u_ = s.rng.random(); s.crater(float(Di), lat0, lon0, fresh=float(0.35 * u_ ** 4) if s.p.get('halos', True) and u_ > 0.3 else 0.0)
+      u_ = s.rng.random(); s.crater(float(Di), lat0, lon0, fresh=float(0.25 * u_ ** 8) if s.p.get('halos', True) and u_ > 0.3 else 0.0)
     return n
 
 def build(name, W=4096):
@@ -188,7 +188,7 @@ def build(name, W=4096):
     av = np.cross(rv, [0, 0, 1]); av /= np.linalg.norm(av); nv = np.cross(rv, av)
     wig = sub(sph_noise(la4, lo4, rng, 3.0, 4, 120))
     for j in range(1 + int(p.get('rift_branches', 3))):
-      if j == 0: n_ = nv; s0, s1, wk, dk = 0.3, 1.3, 110.0, p.get('rift_km', 6.0)
+      if j == 0: n_ = nv; s0, s1, wk, dk = 0.3, 1.3, 170.0, p.get('rift_km', 6.0)
       else:
         off = rng.uniform(-0.06, 0.06); n_ = nv + off * rv; s0 = rng.uniform(0.4, 1.0); s1 = s0 + rng.uniform(0.12, 0.3); wk = rng.uniform(20, 45); dk = p.get('rift_km', 6.0) * rng.uniform(0.4, 0.8)
       n_ = n_ / np.linalg.norm(n_)
@@ -361,7 +361,10 @@ def build(name, W=4096):
   # 6. youngest: fresh bright ejecta + rays
   for i in range(p['young_rayed']):
     D = float(np.clip(rng.lognormal(math.log(b.R * 0.02), 0.5), Dmin * 3, b.R * 0.06))
-    b.crater(D, fresh=float(rng.uniform(0.6, 1.0)), rays=True)
+    big_ = i < 3 and not p.get('atmosphere') and p.get('kind') == 'rocky_airless'   # air and dust wipe rays fast: only airless rock keeps great ray systems
+    if big_: D = float(b.R * rng.uniform(0.035, 0.05))   # a few great young ray systems dominate every real full-moon photo (space1 p41)
+    ll = (float(rng.uniform(-0.9, 0.9)), float(rng.uniform(-1.1, 1.1))) if big_ and i < 2 and p.get('tidally_locked') else (None, None)   # two of them on the face seen from Veyra
+    b.crater(D, *ll, fresh=1.0 if big_ else float(rng.uniform(0.6, 1.0)), rays=True)
   for i in range(p['young_rayed'] * 30):   # small fresh craters (bright halos, no long rays)
     b.crater(float(Dmin * rng.uniform(1.2, 4)), fresh=float(rng.uniform(0.2, 0.6)))
   # albedo (normal albedo): highlands vary by composition; mare basalt about half; fresh material brighter
@@ -370,14 +373,14 @@ def build(name, W=4096):
   slope = np.hypot(gy, gx / np.maximum(np.cos(b.lat), 0.05)[:, None])
   hi = np.exp(0.18 * comp) * (1 + 0.35 * np.clip(slope / 0.25, 0, 1)); # mare basalt: separate lava flows of different iron/titanium content, sharp-edged patches of a few tens of km
   flows = fbm((H, W), 2.9, rng).astype(np.float32); flows = np.round(flows * 1.5) / 1.5   # flow units tens to hundreds of km
-  ma = 0.32 * np.exp(0.2 * flows + 0.08 * fbm((H, W), 2.4, rng).astype(np.float32))   # real maria: 0.05-0.09 by titanium (x1.8)
+  ma = 0.32 * np.exp(0.2 * flows + 0.08 * fbm((H, W), 2.4, rng).astype(np.float32) + 0.1 * fbm((H, W), 1.7, rng).astype(np.float32))   # real maria: 0.05-0.09 by titanium (x1.8)
   a = hi * (1 - b.mare) + ma * b.mare
   if p.get('grooved'): a = a * (0.5 + 1.0 * b.groove) * (1 + 0.06 * b.gridge * b.groove)   # ridge crests clean, troughs dusty   # clean ice lanes about twice the dusty old crust (real: 0.4 vs 0.2)
   if p.get('lineae'):
     lin = np.clip(lin + chaos * 0.8, 0, 1); a = a * (1 - 0.45 * lin)
   if p.get('kind') == 'rocky_dusty':   # dust bright, sand/rock dark (normal albedo ~ 0.3 vs 0.12)
     a = hi * (0.45 + 0.75 * b.dust) * (1 - 0.15 * b.low) * (1 - 0.35 * b.rift)   # canyon floors: dark sand and layered rock
-  a = a * (1 + 0.9 * b.fresh)
+  a = a * (1 + 1.3 * b.fresh)   # fresh ejecta ~2x mature ground (Tycho rays)
   a = a * np.exp(0.05 * fbm((H, W), 1.6, rng).astype(np.float32))    # regolith grain
   wgt = (np.cos(b.lat)[:, None] * near)
   a = a * (p['albedo'] / ((a * wgt).sum() / wgt.sum()))              # near-side mean = the clock's albedo
