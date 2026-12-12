@@ -259,7 +259,7 @@ def on_topic(P, query, neg=()):
   pavilions and drawings for 'ancient wooden trough'). Zero-shot: the photo must match 'a photo of <query>' better
   than generic off-topic captions."""
   query = query.split(' | ')[0]   # the first alternative names the subject
-  T = temb(['a photo of ' + query, 'a drawing, diagram, map or illustration', 'a building or landscape', 'text or a document', 'a group of people'] + list(neg))   # neg: item-specific look-alikes (frozen sea for open sea)
+  T = temb(['a photo of ' + query, 'a drawing, diagram, map or illustration', 'a building or landscape', 'text or a document', 'a group of people', 'a 3D render or computer graphics image'] + list(neg))   # 12 Dec hh11b: Open Images 'Chair' gave a CG armchair as a REAL reference   # neg: item-specific look-alikes (frozen sea for open sea)
   sc_ = 100 * P @ T.T; pr = np.exp(sc_ - sc_.max(1, keepdims=True)); pr /= pr.sum(1, keepdims=True)
   return [i for i in range(len(P)) if pr[i, 0] >= 0.5 or ('building' in query or 'house' in query or 'landscape' in query or 'aerial' in query or 'valley' in query) and pr[i, 0] + pr[i, 2] >= 0.6]
 def dedupe(P):
