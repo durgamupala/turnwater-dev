@@ -10,7 +10,8 @@ import json, sys
 for s in json.load(open(sys.argv[1]))['scans']: print(s['id'], s['height'])
 PY
 while read id h; do
-  $W/blender/blender -b -P $P/to_glb.py -- $R/scans/$id $h $R/shots/$id.glb 0 2>&1 | grep -E '^SCAN_GLB|Error' | cut -c1-300 || echo "GLB FAIL $id"
+  $W/blender/blender -b -P $P/to_glb.py -- $R/scans/$id $h $R/shots/$id.glb 0 > $R/shots/$id.glb.log 2>&1; grep -E '^SCAN_GLB|Error' $R/shots/$id.glb.log | cut -c1-300
+  [ -s $R/shots/$id.glb ] || echo "GLB FAIL $id"
   python3 $Q/low_spec.py $R/shots/$id.glb > /dev/null || true
   UPMASK=1 CAM_ELEV=${PEOPLE_ELEV:-6} $W/blender/blender -b -P $Q/prop_shot.py -- $R/shots/$id.glb $S/public/tex/pbr $S/public/sky $R/shots/$id.field.png late_afternoon 640 > $R/shots/$id.field.log 2>&1 || echo "FIELD FAIL $id"
   rm -rf $R/scans/$id/*.zip   # 100s of MB each; the glb is kept
