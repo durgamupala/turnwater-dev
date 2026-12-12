@@ -120,6 +120,37 @@ def measure(fr, fps, kind):
 
 # Which stats are judged per kind (the others are reported only). Spread rule: our value must sit inside the real clips'
 # [min, max] widened by WIDEN of their range, or within Z of their mean when there are >= 5 clips.
+def transition(light, rg, temp, fps, max_drop=0.5, min_fade=3, max_rg_step=0.35, out_K=(700.0, 1100.0)):
+  # fire -> smoke of a one-shot burst (explosion), from our own frames and sim, not footage. After the light peaks:
+  #   drop      no single frame may lose more than max_drop of the peak light (a hard pop / switch-off)
+  #   fade      the glow takes >= min_fade frames to fall under 10% of the peak (real fireballs burn out over several frames)
+  #   colour    while the glow is >= 10% of the peak, its R/G may not move more than max_rg_step per frame (no colour jump)
+  #   glow-out  the emission-weighted soot temperature in the last frame whose glow is >= 5% of the peak (before it
+  #             falls under) is inside out_K: hot soot
+  #             can't go dark (light cut while hot), and soot near the Draper point (798 K) is too faint to see beside a
+  #             fireball (glow from cold soot would be wrong)
+  # light: per-frame emitted display light (mean luminance of the premultiplied RGB); rg: per-frame glow R/G (nan
+  # without glow); temp: per-frame emission-weighted soot temperature (K, nan without glow).
+  L = np.asarray(light, float); rg = np.asarray(rg, float); T = np.asarray(temp, float); n = len(L)
+  if n < 3 or L.max() <= 0: return {'pass': False, 'why': 'no glow', 'frames': n}
+  pk = int(L.argmax()); Lp = float(L[pk]); after = L[pk:]
+  drop = float(max(0.0, ((after[:-1] - after[1:]) / Lp).max())) if len(after) > 1 else 0.0
+  below10 = [k for k in range(pk + 1, n) if L[k] < 0.1 * Lp]; below5 = [k for k in range(pk + 1, n) if L[k] < 0.05 * Lp]
+  fade = (below10[0] - pk) if below10 else None
+  bright = [k for k in range(pk, n) if L[k] >= 0.1 * Lp]
+  steps = [abs(rg[k + 1] - rg[k]) for k in bright[:-1] if k + 1 in bright and np.isfinite(rg[k]) and np.isfinite(rg[k + 1])]
+  rg_step = float(max(steps)) if steps else 0.0
+  # the glow's temperature in the last frame that still shows it (>= 5% of the peak) before it goes under
+  last = (below5[0] - 1) if below5 else None
+  t_out = float(T[last]) if last is not None and np.isfinite(T[last]) else None
+  checks = {'drop': drop <= max_drop, 'fade': fade is None or fade >= min_fade, 'colour': rg_step <= max_rg_step,
+            'glow_out': t_out is None or out_K[0] <= t_out <= out_K[1]}
+  return {'peak_frame': pk, 'peak_s': round(pk / fps, 3), 'max_drop': round(drop, 3), 'max_drop_max': max_drop,
+          'fade_frames': fade, 'fade_s': None if fade is None else round(fade / fps, 3), 'fade_min': min_fade,
+          'ends_glowing': not below10, 'rg_step': round(rg_step, 3), 'rg_step_max': max_rg_step,
+          'glow_out_K': None if t_out is None else round(t_out), 'glow_out_range_K': list(out_K),
+          'checks': checks, 'pass': bool(all(checks.values()))}
+
 JUDGED = {'fire': ['flicker_centroid_hz', 'area_cv', 'change', 'rg', 'gb', 'mask_sat', 'rough'],
           'torch': ['flicker_centroid_hz', 'area_cv', 'change', 'rg', 'gb', 'mask_sat'],
           'embers': ['change', 'rg', 'gb'], 'sparks': ['change', 'rg', 'gb', 'rough'],

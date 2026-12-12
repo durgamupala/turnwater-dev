@@ -67,6 +67,11 @@ if MT.get('world'):
   V['world'] = MT['world']
   for k, v in MT['world'].items():
     if not v.get('pass', True): issues.append('world rule %s broken: %s' % (k, v))
+Tr = MT.get('transition')
+if Tr:
+  V['transition'] = {k: v for k, v in Tr.items() if k not in ('light', 'soot_T_K')}
+  if not Tr['pass']: issues.append('fire-to-smoke off: %s (largest one-frame drop %s of peak, fade %s frames, R/G step %s, glow out at %s K)' % (
+    ', '.join(k for k, v in (Tr.get('checks') or {}).items() if not v) or Tr.get('why', '?'), Tr.get('max_drop'), Tr.get('fade_frames'), Tr.get('rg_step'), Tr.get('glow_out_K')))
 if Ph:
   V['physics'] = Ph
   if not Ph['pass']: issues.append('fire physics off: height %.2f m vs Heskestad %.2f, puffing %.1f Hz vs law %.1f' % (Ph['flame_h_m'], Ph['heskestad_m'], Ph['puff_hz'], Ph['puff_law_hz']))

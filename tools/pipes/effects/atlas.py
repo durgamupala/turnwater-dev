@@ -3,7 +3,8 @@
 # Reads FX_DIR/flip/NNNN.png (premultiplied RGBA), writes FX_DIR/game/<id>_atlas.webp (+ _atlas.png lossless) and
 # <id>.fx.json (what the engine needs: grid, fps, size in metres, pivot, blend, loop) and FX_DIR/atlas_gates.json.
 # Gates (each says what a player would see if it failed):
-#   edge_leak    the effect touches the cell border -> a hard square edge cuts the flame/smoke in game (sim domain too small)
+#   edge_leak    the effect touches the cell border -> a hard square edge cuts the flame/smoke in game (sim domain too small);
+#                for one-shot gas effects also fails when the sim's open boundary deleted more smoke than fx_meta.domain allows
 #   loop_seam    after the loop crossfade, the jump from last to first frame is bigger than a normal frame step -> a pop every loop.
 #                For frames that loop as made (fx_meta loop_exact / loop_check, e.g. folded particles, rain ripples) the maker's
 #                own measurement (pops, count, light, world) must pass too: an image seam alone can't see a mid-loop pop
@@ -68,7 +69,11 @@ fx = {'id': ID, 'kind': meta['kind'], 'atlas': ID + '_atlas.webp', 'cols': COLS,
       'cell_px': [W, H], 'size_m': [round(v, 3) for v in meta.get('size_m') or []], 'pivot': meta.get('pivot', 'bottom_centre'), 'blend': meta.get('blend'),
       'loop': cyc, 'loop_how': 'crossfade' if loop else ('exact' if claim else None), 'tile_x': bool(meta.get('tile_x')), 'premultiplied': True, 'light': meta.get('light'), 'smoke_albedo': meta.get('smoke_albedo'), 'source': 'tools/pipes/effects (own solver, real-light render)'}
 json.dump(fx, open(os.path.join(D, 'game', ID + '.fx.json'), 'w'), indent=1)
-G = {'edge_leak': {'value': round(edge, 4), 'max': 0.03, 'pass': bool(edge <= 0.03)},
+# a gas effect's domain check (fx_meta.domain, bake_gas): smoke the sim's open boundary deleted. The border alpha alone
+# can't see it, because the sponge and the soft window fade a cut-off cloud to nothing at the edge
+DM = meta.get('domain') or {}; dj = bool(DM.get('judged'))
+G = {'edge_leak': {'value': round(edge, 4), 'max': 0.03, 'domain_lost': DM.get('lost_share'), 'domain_max': DM.get('max'), 'domain_judged': dj,
+                   'pass': bool(edge <= 0.03 and (not dj or DM.get('pass', True)))},
      # the jump back to frame 0 must look like an ordinary frame step: no bigger than the 95th-percentile step x 1.2
      'loop_seam': {'value': round(seam / max(float(np.percentile(steps, 95)), 1e-6), 2), 'max': 1.2, 'judged': cyc, 'maker_check': LC.get('pass'),
                    'pass': bool(not cyc or (seam <= 1.2 * float(np.percentile(steps, 95)) and LC.get('pass', True)))},
