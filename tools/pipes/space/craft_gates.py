@@ -242,6 +242,25 @@ def crossing(S, A, spec_p):
   seats = [q['id'] for q in S['fit']['assembly']['parts'] if re.fullmatch(r'seat\d*', q['id'])]
   mm = measure(A, S['fit'].get('payload_kg', 0.0), seats)
   out['rollover'] = (mm['tip_deg'] >= 30, mm['tip_deg'], '>= 30 deg static rollover with the crew aboard')
+  # eddy currents (minds physics_gate.door, PR 159): the car's BUILT metal crossing the face gradient heats and drags;
+  # run the gate's own minds design with the car's metal listed and the push its air motors give
+  MM = {'alloy': 'aluminium', 'honeycomb': 'aluminium', 'hull_white': 'aluminium', 'bronze': 'bronze', 'stainless': 'stainless_steel'}
+  RHO = {'aluminium': 2700.0, 'bronze': 8800.0, 'stainless_steel': 8000.0}; SP = {q['id']: q for q in S['fit']['assembly']['parts']}
+  metal = []
+  for q in A['parts']:
+    mn = MM.get(q['material']); sp = SP.get(q['id'], {})
+    if not mn: continue
+    t = sp.get('wall') or sp.get('t') or (min(sp['size']) if 'size' in sp else 2 * sp.get('r', 0.05))
+    if q['material'] == 'honeycomb': t = 0.001   # sandwich floor: two 1 mm skins carry the metal
+    metal.append({'material': mn, 't_m': float(t), 'm3': q['mass_kg'] / RHO[mn]})
+  for f in A['fasteners']:
+    mn = MM.get(f.get('material', 'iron'))
+    if mn and f.get('mass_kg', 0) > 0: metal.append({'material': mn, 't_m': f.get('d_m', 0.01), 'm3': f['mass_kg'] / RHO[mn]})
+  sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'minds')); import physics_gate as PG, copy
+  md = copy.deepcopy(G['fit']['door']['minds_design']); md['nets'][0]['crossing'].update({'metal': metal, 'push_N': D['push_N'], 'iron_kg': 0.0})
+  r = PG.check(md); fd = r['computed'].get('door.eddy_drag_N', 0.0)
+  out['traction'] = (D['push_N'] <= 0.6 * m * g, round(D['push_N'] / (m * g), 2), 'push <= 0.6 of the loaded weight (tyre grip on dry ground)')
+  out['eddy'] = (r['verdict'] == 'PASS', dict(drag_N=round(fd), push_N=D['push_N'], fails=r['fails'][:3]), 'minds door gate with the built metal: plates <= 100 K, eddy drag <= the motors\' push')
   if 'rest_turn_deg' in A: out['upright'] = (A['rest_turn_deg'] <= 2.0, A['rest_turn_deg'], '<= 2 deg turned by the rest settle')
   return out
 
