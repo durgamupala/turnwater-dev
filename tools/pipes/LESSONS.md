@@ -611,3 +611,9 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: tools/pipes/common/weathering.py bakes a wear layer into each LOD0's colour texture (presets stone/clay/wood/wood_wet/metal/paint/plaster/leather; key=value overrides; lichen_up<1 keeps used tops bare). Tiled scan UVs get their own 'wx' layout, and LOD1/2 inherit it by data transfer. props run.sh applies props.json "weather".
 - Gate: none yet. Next: a cleanliness check in photo_ref (colour-variance and crevice-contrast ratio vs the real refs).
 - (household room lab hhlab3x, 12 Dec) Indoor scene knobs barely move realness: best WARM 0.06 + 50 mm lens moved 3 real Poly Haven controls by only +0.2 z (-6.25 -> -6.02); meter, cream walls, fill within 0.1. Real scans themselves sit at -4.2..-8.8 in a room, so the fixed no-control bar (-4) fails real things. Rule for every indoor/interior pipeline (household, devices, buildings): give each item a real-scan control of its kind and judge at control - 0.5; don't tune the room to chase the bar.
+
+### Weathering baked into clothes; thin parts baked "black" (wear thread, 12 Dec)
+- Problem: after common/weathering.py, glb_audit failed a belt and a backpack strap with "69% texels near black, failed bake?".
+- Cause: tiled scans are re-laid out with smart_project. Long thin parts pack into a few strips, so ~70% of the new image is never baked and stays black. Compression and mip-maps would bleed that black into the islands too.
+- Fix: weathering.py fills the bake image with a magenta sentinel first; after the bake, texels still magenta get the mean baked colour. Bake must run with use_clear False, or it wipes the sentinel to black first.
+- Wear: make.py weathers every non-fur part before the idle/photo copies (leather preset for hide/leather/suede, a softer 'fabric' set for cloth; item "weather" overrides; WEATHER=0 off). Geometry is unchanged, so the fit gates still hold.

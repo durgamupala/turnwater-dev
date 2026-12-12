@@ -164,6 +164,17 @@ def _needs_layout(o):
       if img is not None and img.inputs['Vector'].is_linked: return True
   return False
 
+SENTINEL = (1.0, 0.0, 1.0, 1.0)
+def _fill_unused(img):
+  """texels outside every UV island (thin straps and belts smart-project into a few strips: ~70% of the atlas)
+  stayed black and glb_audit read the material as 'near black, failed bake' (wear thread, 12 Dec). They are filled
+  with the mean baked colour so mip-maps and compression never bleed black into the islands either."""
+  import numpy as np
+  w, h = img.size; a = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(a); a = a.reshape(-1, 4)
+  un = (a[:, 0] > 0.99) & (a[:, 1] < 0.01) & (a[:, 2] > 0.99)
+  if un.all() or not un.any(): return
+  a[un, :3] = a[~un, :3].mean(0); a[:, 3] = 1.0; img.pixels.foreach_set(a.ravel())
+
 def apply(objs, preset='stone', **over):
   p = dict(DEF); p.update(PRESETS.get(preset, {})); p.update(over)
   if p['grime'] <= 0 and p['edge'] <= 0 and p['var'] <= 0 and p['soot'] <= 0 and p['lichen'] <= 0 and p['grey'] <= 0: return {'preset': preset, 'baked': []}
@@ -171,7 +182,7 @@ def apply(objs, preset='stone', **over):
   try:
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import cycles_gpu; cycles_gpu.use_gpu(sc)
   except Exception: pass
-  sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.margin = 8
+  sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.margin = 8; sc.render.bake.use_clear = False   # keep the SENTINEL in unbaked texels (bake clears to black by default)
   objs = list(objs); report = {'preset': preset, 'numbers': dict(p), 'baked': [], 'relayout': []}
   import mathutils
   for o in _lod0(objs):
@@ -197,6 +208,7 @@ def apply(objs, preset='stone', **over):
       report['relayout'].append(o.name)
     uvname = o.data.uv_layers.active.name
     img = bpy.data.images.new(o.name + '_wx', size, size, alpha=False); img.colorspace_settings.name = 'sRGB'
+    img.generated_color = SENTINEL   # texels the bake never writes keep it and are filled after the bake
     copies = {}; restore = []
     for i, m in enumerate(o.data.materials):
       if not m or not m.use_nodes: continue
@@ -214,7 +226,7 @@ def apply(objs, preset='stone', **over):
       restore.append((mc, out, old, em, tgt, bs))
     if not restore: continue
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
-    bpy.ops.object.bake(type='EMIT'); img.pack()
+    bpy.ops.object.bake(type='EMIT'); _fill_unused(img); img.pack()
     for mc, out, old, em, tgt, bs in restore:
       nt = mc.node_tree
       if old is not None: nt.links.new(old, out.inputs['Surface'])
