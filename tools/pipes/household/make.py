@@ -2298,6 +2298,54 @@ for m_ in bpy.data.materials:
     cap = 0.5 if is_dielectric(m_.name) else (0.15 if any(w in m_.name.lower() for w in DRY) else 0.25)
     sp = n_.inputs['Specular IOR Level']
     if not sp.is_linked and sp.default_value > cap: sp.default_value = cap
+# coincident faces (shared qa/world_rules 'surfaces', 12 Dec: 20 items had boxes butting flush, e.g. a carcass back's
+# end face in the plane of the side's outer face): coplanar, same-facing, overlapping faces render black in Cycles and
+# z-fight in the game. The smaller face of each such pair is the buried one (a panel end against its neighbour): push
+# it 2 mm into its own part. Faces on the ground plane are left alone (rest), and each face moves once.
+def _deoverlap(min_area=0.0004, step=0.002):
+  def _is_content(o):
+    while o is not None:
+      if '_c_' in o.name: return True
+      o = o.parent
+    return False
+  import bmesh as _bm
+  bpy.context.view_layer.update(); obs = [o for o in sc.objects if o.type == 'MESH' and len(o.data.polygons)]
+  buckets = {}
+  for o in obs:
+    if o.data.users > 1: o.data = o.data.copy()
+    mw = o.matrix_world; r3 = mw.to_3x3()
+    for p_ in o.data.polygons:
+      n = (r3 @ p_.normal).normalized(); ax = max(range(3), key=lambda k: abs(n[k]))
+      if abs(n[ax]) < 0.999 or p_.area < 1e-6: continue
+      vs = [mw @ o.data.vertices[i].co for i in p_.vertices]; c = vs[0][ax]
+      u, v = [k for k in range(3) if k != ax]
+      bb = (min(q[u] for q in vs), min(q[v] for q in vs), max(q[u] for q in vs), max(q[v] for q in vs))
+      area = (bb[2] - bb[0]) * (bb[3] - bb[1])
+      buckets.setdefault((ax, 1 if n[ax] > 0 else -1, round(c * 1000)), []).append((o, p_.index, bb, area, ax, n[ax]))
+  ext = {o.name: [max((o.matrix_world @ v.co)[k] for v in o.data.vertices) - min((o.matrix_world @ v.co)[k] for v in o.data.vertices) for k in range(3)] for o in obs}   # never push through a thin part (cloth, paper, labels)
+  moved = {}
+  for key, L in buckets.items():
+    if len(L) < 2: continue
+    for i in range(len(L)):
+      for j in range(i + 1, len(L)):
+        a, b = L[i], L[j]
+        if a[0] is b[0] and a[1] == b[1]: continue
+        ou = min(a[2][2], b[2][2]) - max(a[2][0], b[2][0]); ov = min(a[2][3], b[2][3]) - max(a[2][1], b[2][1])
+        if ou > 1e-3 and ov > 1e-3 and ou * ov > min_area:
+          for s_ in sorted((a, b), key=lambda t: t[3]):   # the smaller face, unless its part is too thin to take the push
+            if ext[s_[0].name][s_[4]] > 4 * step and not _is_content(s_[0]): moved.setdefault((s_[0].name, s_[1]), s_); break   # contents keep their resting faces (a fruit bowl's floor pushed 2 mm floated the oranges)
+  per = {}
+  for (on, pi), s_ in moved.items(): per.setdefault(on, []).append(s_)
+  for on, L in per.items():
+    o = sc.objects[on]; mwi = o.matrix_world.inverted(); r3i = mwi.to_3x3(); done = set()
+    for (_, pi, _bb, _a, ax, nx) in L:
+      d = [0.0, 0.0, 0.0]; d[ax] = -step * (1 if nx > 0 else -1); dl = r3i @ Vector(d)
+      for vi in o.data.polygons[pi].vertices:
+        if (vi, ax) in done: continue
+        o.data.vertices[vi].co += dl; done.add((vi, ax))
+    o.data.update()
+  if moved: print('DEOVERLAP', len(moved), 'faces pushed', step * 1000, 'mm into their parts')
+if os.environ.get('DEOVERLAP', '1') != '0': _deoverlap()
 meshes = [o for o in sc.objects if o.type == 'MESH']
 for o in meshes: o.name = o.name + '_LOD0'
 def decimated(o, frac, lvl):
