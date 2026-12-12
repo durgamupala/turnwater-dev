@@ -38,8 +38,45 @@ class Cam:
     i = ((T - s.T0) / s.dT).clamp(0, len(s.tab) - 1.001); i0 = i.floor().long(); f = (i - i0)[..., None]
     return s.tab[i0] * (1 - f) + s.tab[i0 + 1] * f
 
+  def _noise(s, shape, cell, seed):
+    import torch.nn.functional as Fn
+    gen = torch.Generator().manual_seed(seed); Z, Y, X = shape
+    cell = cell if isinstance(cell, (list, tuple)) else (cell, cell, cell); c = [max(2, int(n / cc)) for n, cc in zip(shape, cell)]
+    n = torch.randn((1, 1, c[0], c[1], c[2]), generator=gen)
+    return Fn.interpolate(n, size=shape, mode='trilinear', align_corners=False)[0, 0].to(s.dev)
+
+  def turbulence(s, g):
+    # sub-grid turbulence (the idea of wavelet turbulence, Kim et al. 2008): the solver resolves ~1 cm cells and damps
+    # the small eddies that make real flames ragged (footage roughness 260-1800 vs ours 79). Unresolved eddies are
+    # added at render time: a smooth noise displacement carried up with the plume, growing with height (plume eddies
+    # scale with distance from the source), plus flame intermittency: above the continuous zone the soot sheet tears
+    # into separate tongues (McCaffrey's intermittent region), modelled by a moving noise threshold that rises with height
+    import torch.nn.functional as Fn
+    P = s.P; Z, Y, X = g.smoke.shape; key = (Z, Y, X)
+    if getattr(s, '_tk', None) != key:
+      cpx = P.get('turb_cell_m', 0.08) / g.dx
+      # tongues are coherent through the flame's depth (seen edge-on they are sheets): intermittency noise is stretched
+      # along the view axis so the projection does not average the tears away into grain
+      ci = P.get('tongue_m', 0.12) / g.dx
+      s._tn = [s._noise(key, cpx, 11 + i) for i in range(3)] + [s._noise(key, (ci * 1.6, ci * 4, ci), 21)]; s._tk = key
+    sh = int(g.t * P.get('turb_rise', 1.2) / g.dx)                         # eddies ride up with the gas
+    N = [torch.roll(n, shifts=-sh, dims=0) for n in s._tn]                  # roll toward +z over time
+    h = torch.linspace(0, 1, Z, device=s.dev)[:, None, None]
+    amp = P.get('turb_amp', 0.0) * (0.2 + h)                                # metres, grows with height
+    zz, yy, xx = torch.meshgrid(*(torch.linspace(-1, 1, n, device=s.dev) for n in (Z, Y, X)), indexing='ij')
+    ext = [Z * g.dx / 2, Y * g.dx / 2, X * g.dx / 2]
+    grid = torch.stack([xx + N[2] * amp / ext[2], yy + N[1] * amp / ext[1], zz + N[0] * amp / ext[0]], -1)[None]
+    def warp(f): return Fn.grid_sample(f[None, None], grid, mode='bilinear', padding_mode='border', align_corners=True)[0, 0]
+    sm, T = warp(g.smoke), warp(g.T)
+    if P.get('intermittency', 0) > 0:
+      thr = -1.2 + 2.4 * h ** 1.2                                           # continuous near the bed, torn above
+      sm = sm * torch.sigmoid((N[3] / (N[3].std() + 1e-6) - thr * P['intermittency']) * 4)
+    return sm, T
+
   def render_ortho(s, g, light_dir=(0.3, -0.5, 0.8)):
     P = s.P; dx = g.dx
+    if P.get('turb_amp', 0) > 0:
+      import types; sm, T = s.turbulence(g); g = types.SimpleNamespace(smoke=sm, T=T, dx=g.dx, shape=g.shape, t=g.t)
     ka = P.get('k_abs', 25.0)                  # soot extinction per (smoke unit * metre)
     ke = P.get('k_emit', 1.0)                  # soot emission scale (relative to absorption, Kirchhoff)
     # emission density: hot soot radiates; cold smoke does not. luminous zone is where soot is hot
