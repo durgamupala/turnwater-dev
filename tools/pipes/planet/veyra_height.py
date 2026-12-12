@@ -1,7 +1,7 @@
 # Veyra's shape: an original planet heightmap (equirectangular, metres) - continents from domain-warped noise on the
 # sphere (no seams, no pole pinch), mountain belts along hidden plate edges, shelves, ridged ranges, coastal fractal.
 #   python3 veyra_height.py OUT.npy [W] [SEED]
-import sys, numpy as np
+import sys, os, numpy as np
 OUT = sys.argv[1]; W = int(sys.argv[2]) if len(sys.argv) > 2 else 4096; SEED = int(sys.argv[3]) if len(sys.argv) > 3 else 1209
 H = W // 2
 rng = np.random.default_rng(SEED); perm = rng.permutation(256); P = np.concatenate([perm, perm]).astype(np.int32)
@@ -68,6 +68,12 @@ def remap(v, w, table, sign):
   sh = np.array([t[2] for t in table]); cs = np.concatenate([[0], np.cumsum(sh) / sh.sum()]); hs = np.array([table[0][0]] + [t[1] for t in table], np.float64)
   out = np.empty_like(v); out[o] = np.interp(c, cs, hs); return out
 lm_ = m > 0
+# river-cut valleys: noise relief has no drainage structure; erode.py swaps in a stream-power steady-state surface at
+# ~40 km cells where rain reaches the sea (hydro_gates: Horton 5.5 -> 4.6, Hack 0.49 -> 0.52, inland basins kept)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import erode
+m = erode.shape(m.astype(np.float64), lm_, work_w=min(1024, W), mix=0.55)
+# wet hollows shallower than 150 m fill with sediment (alluvial plains); without it noise pits made 6 % of land lakes
+m = erode.infill(m, lm_, keep_m=150.0).astype(np.float32)
 m[lm_] = np.maximum(remap(m[lm_], AW[lm_], HYPSO_LAND, 1), 2.0)
 m[~lm_] = -np.maximum(remap(m[~lm_], AW[~lm_], HYPSO_SEA, -1), 2.0)
 np.save(OUT, m.astype(np.float32))
