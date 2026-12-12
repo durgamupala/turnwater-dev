@@ -54,7 +54,8 @@ def measure(asm, payload_kg=0.0, seats=()):
     lo, hi = p['bbox_rel']
     if lo[2] - z0 > 0.03: continue
     s = [(q[0], q[1]) for q in (p.get('samples_rel') or []) if q[2] - z0 < 0.03]
-    pts += s or [((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)]
+    flat = (hi[2] - lo[2]) < 0.5 * min(hi[0] - lo[0], hi[1] - lo[1])   # a slab or pad stands on its whole base (a wheel only on a line)
+    pts += s + ([(lo[0], lo[1]), (hi[0], lo[1]), (hi[0], hi[1]), (lo[0], hi[1])] if flat else []) or [((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)]
   h = hull(pts); hz = cg[2] - z0
   if len(h) < 3: return {'cg': cg, 'footprint': h, 'tip_deg': 0.0, 'dirs': []}
   ed = edge_dists(h, cg)
@@ -121,6 +122,9 @@ def run(spec_p, asm_p):
     elif typ == 'vehicle_rover': g('rollover', m['tip_deg'] >= 30, m['tip_deg'], '>= 30 deg static rollover, any direction')
     else: g('stand', m['tip_deg'] >= 4, m['tip_deg'], '>= 4 deg on the pad')
     res['_measured'] = {k: v for k, v in m.items() if k != 'tips'}
+    # the build's own rest settle (assembly.py) tips a craft that cannot stand: then every number above was measured on
+    # it lying down (p46 space3: launcher toppled 92 deg, stand still read 35 deg). It must rest as designed.
+    if 'rest_turn_deg' in A: g('upright', A['rest_turn_deg'] <= 5.0, A['rest_turn_deg'], '<= 5 deg turned by the rest settle (stands as built)')
   if typ == 'space_station':
     lp = os.path.join(os.path.dirname(os.path.abspath(spec_p)), S['fit']['assembly']['theory'].get('launcher', 'era7_crew_launcher') + '.json')
     Dl = json.load(open(lp))['fit']['assembly']['theory']['numbers']['diameter_m']

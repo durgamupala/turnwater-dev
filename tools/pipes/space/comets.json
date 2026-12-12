@@ -1,0 +1,7 @@
+{
+ "about": "Invented comets in Veyra's sky (era I omen sightings onward; Open Sky era close-ups). Looks follow from gas production, distance from the sun and grain sizes in comet.py; no real comet is copied.",
+ "comets": {
+  "comet_great": {"era": "I", "seed": 9101, "r_au": 0.8, "Q": 8e28, "beta_min": 0.05, "beta_max": 1.2, "age_days": 22, "fov_km": [6e7, 1.2e6],
+                  "head_frac": [0.12, 0.35], "ion_length_km": 4e7, "ion_strength": 0.5, "dust_strength": 0.06, "dust_coma": 0.35, "orbit_sign": 1, "aberration_sign": 1}
+ }
+}

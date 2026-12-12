@@ -472,3 +472,14 @@ class TransferShipFaults(unittest.TestCase):
     def e(p):
       if p.get('material') == 'solar_cells': p['size'][1] *= 0.47
     self.assertEqual(self._g(e)['power']['verdict'], 'FAIL')
+
+
+class CraftUprightFault(unittest.TestCase):
+  def test_toppled_build_fails_upright(self):   # p46 space3: the rest settle laid the launcher down, stand still passed
+    import tempfile; sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import craft_gates as CG
+    d = tempfile.mkdtemp(); sp = {'id': 't', 'fit': {'item_type': 'spacecraft_lander', 'assembly': {'parts': [], 'theory': {}}}}
+    parts = [{'id': 'body', 'mass_kg': 100.0, 'bbox_rel': [[2, 2, 0.5], [4, 4, 1.5]]}] + [{'id': 'pad%d' % k, 'mass_kg': 5.0, 'bbox_rel': [[x - 0.1, y - 0.1, 0], [x + 0.1, y + 0.1, 0.05]]} for k, (x, y) in enumerate(((0, 0), (6, 0), (6, 6), (0, 6)))]
+    json.dump(sp, open(d + '/s.json', 'w'))
+    for turn, want in ((0.0, 'PASS'), (91.9, 'FAIL')):
+      json.dump({'parts': parts, 'rest_turn_deg': turn}, open(d + '/a.json', 'w'))
+      self.assertEqual(CG.run(d + '/s.json', d + '/a.json')['gates']['upright']['verdict'], want)
