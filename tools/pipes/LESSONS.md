@@ -252,6 +252,7 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Chained loops (several recordings crossfaded) flip pass/fail with small changes (round9 lost wind, crickets, fire). A third route loops ONE whole recording on itself; pick.py keeps the best passing route per cue.
 - Problem: real-recording control below 50% (bar not valid) for ship bell, fridge hum, stone steps. Cause: refs picked by class + CLAP were off-topic (school/train bells, microwave and fridge-door clips, wood/carpet walks under a generic 'footsteps' class). Fix: cue.need_title = the title/tags must name the thing; widen not_title. A bar built from the wrong thing judges nothing: read the ref titles before trusting a control score.
 - Problem: music (78 rpm, radio) never got a real bar. Cause: every Commons download in the refs job failed and was logged as 'skip <id>' with an EMPTY message (audioread's NoBackendError has no text; error pages/429s and over-long file names). Fix: retry with backoff, check the reply is audio, hashed short cache names, log type(e).__name__ + message. Count skips in every job log: 367 silent skips looked like 'no recordings exist'.
+- Planted faults (sound, 12 Dec): no gate caught a mid-file dropout or a lone digital click. Added: loops fail a 5 ms hole > 50 dB under both neighbours (real loops measured <= 35); a click is judged against the cue's OWN real recordings (spike over the louder 10 ms side; real fire/rain crackle reach ~70x, so a fixed number either misses clicks in calm loops or fails every fire). tests.py plants both faults and the real-like look-alikes (cricket pauses, crackle) that must pass. Envelope-ripple and folded-block tests could NOT separate per-block filter artefacts from real sounds: catch those with the sheet + grep, not a gate.
 
 - Problem: the spear-throw's distance filter drew thin vertical lines every 43 ms on the sheet. Cause: a time-varying low-pass done as lp() per 2048-sample block restarts the filter state at every block edge (a click per block). Fix: blend a few fixed low-passes run over the whole signal, weights from the control curve. Gate: look at the sheet; grep for per-block filter calls (sound/synth.py pour_water had the same per-1024-block filter; fixed 12 Dec with the same band blend). (era I sounds, 12 Dec)
 - Instrument cues take their pitch from the instrument's design (devices/acoustics.py: bone flute notes, frame drum f01), copied into cues.json `tuning`; tests.py checks synth.py and the cue agree and that the flute phrase lands within 30 cents of those notes. One source of truth per number (life lesson).
@@ -547,7 +548,16 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: `build_pose` `Idle_Loop@0.5*0.8` for the sweatshirt, tunic and hide coat (tee 0.6), and `pit_gap_ease` caps underarm ease at half the free gap less thickness over the arms-down poses.
 - Gate: qa/sleeve_pit.py (excuses only what no camera sees, the body's own fold, and cloth between touching skins, whose depth is still held to 10 mm). Walker sweatshirt FAIL (2.6% of underarm cloth visibly in, 22 mm; 32 mm between touching skins) -> PASS (0.1%, 4 mm; 6 mm); tunic FAIL (2.6%, 18 mm; 31 mm) -> PASS (0.2%, 5 mm; 7 mm).
 - Any excuse in a gate should be tested with a fault planted inside it: here both excuses hid the same knot.
+## Radio planted faults (minds, 12 Dec, job 47)
+- Problem: we planted 15 faults in the spark station and 2 passed. A condenser plate slid 20 mm off its twin kept the full plate area, because C was taken from one plate's size. A granite earphone core passed, because nothing checked for a standing magnet.
+- Fix: C = eps0 x the overlapping face area / gap. The earphone names `phone.magnet`, which must be lodestone, magnetite, iron or steel and must sit in its coil. An iron-wire primary still sparks: the gate is right, so it stays a PASS case.
+- Lesson: when a capacitance or force comes from two parts, take the area they share, not one part's size.
 
+## 12 Dec: Duet vehicle checks merged (wheel fit, seats, door stops)
+- Headroom: seats.py SEAT_HEAD is 0.9 m (real compacts); spec fit.seat_head_m overrides. Hatchback and light jet floors/cushions were lowered to pass.
+- A U-shaped bottom n-gon on a cut wheel tub got its winding read sideways and its triangles crossed the tyres: build tubs as an open ring plus a separate wall disc that BUTTS the ring (sharing the ring's end plane made 78 coplanar pairs).
+- Door stop rule (panel pushed past shut meets its frame within 12 mm): place stop lips from the measured panel bbox, not from the form's numbers (a lip at the nominal spot hit the bulging nose). Cranes/ladders that really swing free go in fit.free_swing.
+- Reach for seated uses is measured from the hip or the shoulder (+0.45 m), whichever is nearer: from the hip alone an overhead mirror failed a real cabin.
 ## Paste, patches and colour checks shown to fail (Duet job 43, 12 Dec, duet/qa-paste-colour-faults)
 - Planted one realistic fault per copy, with real Poly Haven textures, next to a clean twin. 13 of the faults passed the shared checks before this:
   - paste_gate grain never ran on any shot: flat areas were picked as `lap < 40th percentile` of PIL FIND_EDGES, which clips negatives to 0, so the selection was empty. Now a float Laplacian of the median image picks them (a grain-free CG stone over a grainy photo: x0.26, clean x0.9).
@@ -559,3 +569,14 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   - No check for decals at all: new qa/decal_gap.py (floating > 2 mm, sunk, z-fight, no surface under it), node transforms applied.
 - Gate: `python3 tools/pipes/qa/tests/paste_colour_faults.py` (38 planted faults, 26 clean twins, then every real glb, diffuse and normal map in the repo; `--quick` skips the glbs). CPU, numpy + PIL, no network.
 - Not proven on real shots: the paste_gate and colour_gate changes were calibrated on synthetic field shots built from real textures. Re-run them on the pod's real field shots before relying on them; prop_shot adds no grain, so the now-working grain check may flag clean renders.
+
+## Calibrate synthetic fault rules on real controls (12 Dec, job 43 merge)
+- Problem: three new paste rules (base-edge, grain-free sharpness, ground shade shift) were tuned on synthetic faults. On 125 real pod shots they turned 126 earlier PASS verdicts into FIX, real-scan controls included.
+  - Base-edge: controls read a median of 5% (minimum 0%), the same as our items.
+  - Grain-free sharpness: controls reach x5.2 energy and x2.2 steepness, sharper than the planted cut-out (x1.59).
+  - Shade shift: controls reach +0.10.
+- Fix:
+  - Base-edge and grain-free sharpness are now report-only, unless PASTE_EDGE_MIN or PASTE_FOCUS_DN is set.
+  - Ground shade-shift limit is now 0.11.
+  - The fault tests keep the synthetic bars through env defaults.
+- Rule: a new photo rule ships only after it passes the real-scan controls on actual pod shots.

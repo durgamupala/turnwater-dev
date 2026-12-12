@@ -341,6 +341,33 @@ def _():
   s = y.copy(); s[-SR // 2:] *= 2.5
   b = gates.technical([write(d + '/seam.wav', s)], lc); assert any('seam' in x for x in b), b
 
+@case('planted faults: a 30 ms digital dropout in a clean loop fails (dropout); real-like cricket pauses pass')
+def _():
+  d = tmp('fault_dropout'); rng = np.random.default_rng(41); lc = {'id': 'test_loop', 'kind': 'loop', 'lufs': -26}
+  n, xf = SR * 13, SR * 2; y = synth.loopify(synth.pink(rng, n + xf), n, xf); y = synth.normalise(y - y.mean(), -26)
+  assert not gates.technical([write(d + '/ok.wav', y)], lc), gates.technical([d + '/ok.wav'], lc)
+  g = y.copy(); a = len(g) // 3; g[a:a + int(0.03 * SR)] = 0
+  b = gates.technical([write(d + '/gap.wav', g)], lc); assert any('dropout' in x for x in b), b
+  p = y * np.where((np.arange(len(y)) // int(0.25 * SR)) % 2, 1.0, 10 ** (-20 / 20))  # 20 dB pulsing, like chirps
+  assert gates.dropout_db(p) < gates.DROPOUT_DB, gates.dropout_db(p)
+
+@case('planted faults: a lone digital click fails against real recordings that have none; real crackle sets its own bar')
+def _():
+  rng = np.random.default_rng(42); kind = 'loop'; c = {'kind': kind}
+  def tex(seed):
+    r = np.random.default_rng(seed); y = synth.bp(r.standard_normal(SR * 8), 200, 4000) * (1 + 0.3 * synth.smooth_noise(r, SR * 8, 2)); return 0.1 * y
+  refs = [gates.features(tex(s), SR, c) for s in range(5)]
+  ours = tex(9); f, r = gates.vs_real([gates.features(ours, SR, c)], refs, kind); assert not any('click' in x for x in f), (f, r)
+  k = ours.copy(); k[len(k) // 2] += 0.5
+  f, r = gates.vs_real([gates.features(k, SR, c)], refs, kind); assert any('click' in x for x in f), (f, r)
+  crackle = []  # recordings of crackling fire are full of sharp ticks: the same tick in ours is then fine
+  for s in range(5):
+    y = tex(20 + s); y[np.random.default_rng(s).integers(SR, 7 * SR, 30)] += 0.5; crackle.append(gates.features(y, SR, c))
+  f, r = gates.vs_real([gates.features(k, SR, c)], crackle, kind); assert not any('click' in x for x in f), (f, r)
+  old = [dict(x) for x in refs]
+  for x in old: x.pop('click')  # refs measured before the click check existed: no click verdict, no crash
+  f, r = gates.vs_real([gates.features(k, SR, c)], old, kind); assert not any('click' in x for x in f), (f, r)
+
 # ================================================================ gates.features / judged / vs_real / control
 @case('gates.features: a 1 kHz tone has its centroid at 1 kHz and low flatness; noise is flat')
 def _():

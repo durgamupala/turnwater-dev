@@ -865,6 +865,127 @@ elif RECIPE == 'sledge':
   for f in me.polygons: f.use_smooth = True
   ml = bpy.data.meshes.new('lash'); bml.to_mesh(ml); o2 = bpy.data.objects.new('lash', ml); sc.collection.objects.link(o2); ml.materials.append(hide); ml.materials.append(hide)
   parts += [o, o2]
+elif RECIPE == 'offering_stone':
+  # era I offering stone (Duet job 52, taken over 12 Dec): a low flat-topped field boulder with 3-5 pecked cup-marks
+  # (round hollows 4-7 cm across, 2-3 cm deep, rough-pecked walls), gifts laid in two of them (berries, hazelnuts),
+  # lichen on the weathered sides, never in the pecked cups; granite-like scan graded grey-pink
+  from mathutils import noise as _nz
+  from mathutils.bvhtree import BVHTree as _BV
+  Lo = rnd.uniform(0.7, 0.85); Wo = Lo * rnd.uniform(0.6, 0.72); Ho = rnd.uniform(0.32, 0.4)
+  bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=6, radius=0.5)
+  for v in bm.verts:
+    c = v.co.copy(); c *= 1 + 0.08 * _nz.noise(c * 2.2 + Vector((SEED, 0, 0))) + 0.025 * _nz.noise(c * 7 + Vector((0, SEED, 0)))
+    v.co = Vector((c.x * Lo, c.y * Wo, c.z * Ho))
+    if v.co.z > Ho * 0.2: v.co.z = Ho * 0.2 + (v.co.z - Ho * 0.2) * 0.12      # weathered flat top (otest1: a round boulder)
+    if v.co.z < -Ho * 0.3: v.co.z = -Ho * 0.3 + (v.co.z + Ho * 0.3) * 0.15    # sits on its broad base
+  for _ in range(3): bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=0.4, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+  top = max(v.co.z for v in bm.verts); cups = []
+  for k_ in range(rnd.randint(3, 5)):
+    for _ in range(40):
+      cx, cy = rnd.uniform(-0.28, 0.28) * Lo, rnd.uniform(-0.22, 0.22) * Wo; r_ = rnd.uniform(0.035, 0.05)
+      if all(math.hypot(cx - a_, cy - b_) > r_ + rb_ + 0.03 for a_, b_, rb_, _ in cups): break
+    cups.append((cx, cy, r_, rnd.uniform(0.6, 0.85)))
+  for v in bm.verts:   # pecked hollows: a rounded bowl, pocked walls
+    for cx, cy, r_, dp in cups:
+      d_ = math.hypot(v.co.x - cx, v.co.y - cy)
+      if d_ < r_ * 1.25 and v.co.z > top - 0.04:
+        t = min(1.0, d_ / r_); v.co.z -= r_ * dp * (1 - t * t) ** 0.8 * (1 + 0.15 * _nz.noise(v.co * 400)) if t < 1 else 0.0
+  for v in bm.verts: v.co += v.normal * (_nz.noise(v.co * 90 + Vector((SEED, 3, 1))) * 0.002 + _nz.noise(v.co * 25 + Vector((1, SEED, 5))) * 0.003)
+  me = bpy.data.meshes.new('offering'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('offering', me); sc.collection.objects.link(o)
+  bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+  bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.01); bpy.ops.object.mode_set(mode='OBJECT')
+  for l in me.uv_layers.active.data: l.uv = (l.uv[0] * 2.2, l.uv[1] * 2.2)
+  for f in me.polygons: f.use_smooth = True
+  stone = grade(pbr('offer_stone', 'rock_04', '2k'), 0.5, (0.7, 0.67, 0.64)); lich = grade(pbr('offer_lichen', 'mossy_rock', '2k'), 0.3, (0.95, 0.97, 0.9))
+  me.materials.append(stone); me.materials.append(lich)
+  for f in me.polygons:
+    c_ = f.center; in_cup = any(math.hypot(c_.x - cx, c_.y - cy) < r_ * 1.3 for cx, cy, r_, _ in cups)
+    if not in_cup and f.normal.z < 0.8 and _nz.noise(c_ * 9 + Vector((SEED, 7, 2))) + 0.5 * _nz.noise(c_ * 30 + Vector((2, SEED, 9))) > 0.55: f.material_index = 1
+  zmin = min(v.co.z for v in me.vertices); o.location.z = -zmin - 0.02; parts.append(o); bpy.context.view_layer.update()
+  bvo = _BV.FromObject(o, bpy.context.evaluated_depsgraph_get()); Mo = o.matrix_world
+  def cup_pts(cx, cy, r_, n_, lift, seed_):
+    r2 = random.Random(SEED * 7 + seed_); out = []
+    for _ in range(n_):
+      a_ = r2.uniform(0, 6.283); q_ = r2.random() ** 0.5 * r_ * 0.7; x_, y_ = cx + math.cos(a_) * q_, cy + math.sin(a_) * q_
+      h_ = bvo.ray_cast(Mo.inverted() @ Vector((x_, y_, 2.0)), Vector((0, 0, -1)), 5.0)
+      if h_[0] is not None: out.append(((Mo @ h_[0]) + Vector((0, 0, lift + 0.006 * r2.random())), (0, 0, 1)))
+    return out
+  bcols = [(0.25, 0.03, 0.06), (0.16, 0.04, 0.1), (0.32, 0.05, 0.05)]; ncols = [(0.42, 0.27, 0.14), (0.48, 0.32, 0.17)]
+  cs_ = sorted(cups, key=lambda c: -c[2])
+  ber = kernels('offering_berries', cup_pts(cs_[0][0], cs_[0][1], cs_[0][2], 14, 0.0045, 1), (0.0095, 0.0095, 0.009), [flat('obr%d' % i, c, 0.3, 0.5) for i, c in enumerate(bcols)], jitter=0.15, sub=1, seed=5)
+  nut = kernels('offering_nuts', cup_pts(cs_[1][0], cs_[1][1], cs_[1][2], 5, 0.0075, 2), (0.017, 0.015, 0.015), [flat('onut%d' % i, c, 0.45, 0.45) for i, c in enumerate(ncols)], jitter=0.12, sub=2, seed=6)
+  content('berries', 'offered berries', 'food', ['eat', 'cook'], [ber]); content('hazelnuts', 'offered hazel nuts', 'food', ['eat', 'crack'], [nut])
+  info['cups'] = len(cups); info['note'] = 'cup-marked offering boulder, pecked hollows with berries and nuts laid in them; rock + lichen scans'
+elif RECIPE == 'grain_bin':
+  # era I grain store (Duet job 52, taken over 12 Dec): a wattle bin (hazel stakes woven with withies) daubed inside
+  # and out with clay so mice and damp stay out, the daub cracked and finger-smoothed, stake tips showing at the rim;
+  # a woven lid that lifts off; filled with stored grain
+  from mathutils import noise as _nz
+  Hb = rnd.uniform(0.62, 0.72); Rb0 = rnd.uniform(0.22, 0.26); Rb1 = Rb0 * rnd.uniform(1.08, 1.18); Tb = 0.025; NSb = 96; NRb = 40
+  def rb(t): return Rb0 + (Rb1 - Rb0) * t + 0.015 * math.sin(math.pi * t)
+  bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap')
+  def wring(t, inner):
+    out = []
+    for k in range(NSb):
+      a = 2 * math.pi * k / NSb; c = Vector((math.cos(a), math.sin(a), 0))
+      lump = 0.014 * _nz.noise(Vector((c.x * 3, c.y * 3, t * 4 + SEED))) + 0.004 * _nz.noise(Vector((c.x * 20, c.y * 20, t * 30))) + (0.0 if inner else 0.0025 * math.sin(t * Hb / 0.032 * 2 * math.pi + 0.8 * _nz.noise(c * 4)))   # btest1: a smooth bucket; withy courses show through the daub
+      stake = 0.003 * max(0.0, math.cos(a * 22)) if not inner else 0.0    # the stakes push the daub out a little
+      r = rb(t) - (Tb if inner else 0) + lump + stake
+      out.append(bm.verts.new((c.x * r, c.y * r, t * Hb)))
+    return out
+  ts = [i / NRb for i in range(NRb + 1)]; outer = [wring(t, False) for t in ts]; inner = [wring(t, True) for t in ts[1:]]
+  def strip(rows, flip):
+    for i in range(len(rows) - 1):
+      for k in range(NSb):
+        q = (rows[i][k], rows[i][(k + 1) % NSb], rows[i + 1][(k + 1) % NSb], rows[i + 1][k]); f = bm.faces.new(q[::-1] if flip else q)
+        us = [(math.atan2(l.vert.co.y, l.vert.co.x) / (2 * math.pi)) % 1.0 for l in f.loops]
+        if max(us) - min(us) > 0.5: us = [u + 1 if u < 0.5 else u for u in us]   # seam-safe (btest: x125 stretch across the seam)
+        for l, u in zip(f.loops, us): l[uvl].uv = (u * 2 * math.pi * Rb0 / 0.4, l.vert.co.z / 0.4)
+  strip(outer, False); strip(inner, True)
+  for k in range(NSb):
+    f = bm.faces.new((outer[-1][k], outer[-1][(k + 1) % NSb], inner[-1][(k + 1) % NSb], inner[-1][k])[::-1])
+    for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.4, l.vert.co.y / 0.4)
+  c0 = bm.verts.new((0, 0, 0)); c1 = bm.verts.new((0, 0, Tb))
+  for k in range(NSb):
+    for f in (bm.faces.new((c0, outer[0][(k + 1) % NSb], outer[0][k])), bm.faces.new((c1, inner[0][k], inner[0][(k + 1) % NSb]))):
+      for l in f.loops: l[uvl].uv = (l.vert.co.x / 0.4, l.vert.co.y / 0.4)
+  bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.normal_update()
+  daub = grade(pbr('bin_daub', os.environ.get('BIN_CLAY', 'clay_plaster'), '2k'), 0.35, (0.6, 0.53, 0.45))
+  daub.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.9
+  me = bpy.data.meshes.new('bin'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('bin', me); sc.collection.objects.link(o); me.materials.append(daub)
+  for f in me.polygons: f.use_smooth = True
+  parts.append(o)
+  bark = weathered(pbr('bin_stake', 'bark_brown_01', '1k'), 0.35, 0.55)
+  for k in range(18):   # stake tips standing 1-7 cm proud of the rim, inside the wall, unevenly cut
+    a = 2 * math.pi * (k + 0.5 + rnd.uniform(-0.25, 0.25)) / 18; rr_ = rb(1) - Tb / 2; hz = rnd.uniform(0.01, 0.07)
+    bs_ = bmesh.new(); bmesh.ops.create_cone(bs_, cap_ends=True, segments=6, radius1=0.008, radius2=0.006, depth=hz + 0.03)
+    for v in bs_.verts: v.co += Vector((math.cos(a) * rr_, math.sin(a) * rr_, Hb + hz / 2 - 0.015))
+    so_ = bm_obj('stake%d' % k, bs_, [bark]); parts.append(so_)
+  zf = Hb * float(os.environ.get('BIN_FILL', 0.82))
+  gcols = [(0.55, 0.4, 0.21), (0.5, 0.36, 0.19), (0.6, 0.46, 0.26), (0.44, 0.31, 0.17)]
+  gm = seed_tex('bin_grain', 1024, 11000, 18, gcols, (0.3, 0.22, 0.13), 0.45, 7)
+  def r_in(a, z): t = z / Hb; return rb(t) - Tb + 0.006 * _nz.noise(Vector((math.cos(a) * 3, math.sin(a) * 3, t * 4 + SEED))) - 0.0035
+  fill = lathe_fill('bin_grain_fill', r_in, Tb + 0.002, zf, [gm], dome=0.04)
+  from mathutils.bvhtree import BVHTree as _BV
+  bvf = _BV.FromObject(fill, bpy.context.evaluated_depsgraph_get()); rr_ = r_in(0, zf) * 0.85
+  xy = [(math.cos(a_) * rr_ * math.sqrt(q_), math.sin(a_) * rr_ * math.sqrt(q_)) for a_, q_ in [(rnd.uniform(0, 6.283), rnd.random()) for _ in range(300)]]
+  kern = kernels('bin_grain_kernels', surface_pts(bvf, xy, Hb * 3, 0.0016), (0.0062, 0.0031, 0.0028), [flat('bgrain%d' % i, c, 0.6, 0.35) for i, c in enumerate(gcols)], seed=7)
+  content('grain', 'stored wild grain (emmer)', 'food', ['eat', 'cook', 'grind'], [fill, kern], volume_l=volume_l(fill), fill=round(zf / Hb, 2))
+  # woven lid leaning against the bin (lifted off to take grain): a coiled grass disc, 2 cm thick, with a loop handle
+  rod = weathered(pbr('lid_rod', 'bark_willow'), 0.1, 1.0)
+  bl_ = bmesh.new(); Rl = rb(1) + 0.02; uvc = bl_.loops.layers.uv.new('UVMap')
+  bmesh.ops.create_cone(bl_, cap_ends=True, segments=48, radius1=Rl, radius2=Rl * 0.97, depth=0.022)
+  for v in bl_.verts: v.co.z += 0.011 + 0.002 * math.sin(math.hypot(v.co.x, v.co.y) / 0.011 * 2 * math.pi)
+  for f in bl_.faces:
+    for l in f.loops: l[uvc].uv = (l.vert.co.x / 0.2, l.vert.co.y / 0.2)
+  lid = bm_obj('bin_lid', bl_, [rod])
+  ang = rnd.uniform(0, 6.283); tilt = math.radians(rnd.uniform(68, 75))
+  lid.rotation_euler = Euler((tilt, 0, ang)); bpy.context.view_layer.update()
+  d_ = Vector((math.cos(ang - math.pi / 2), math.sin(ang - math.pi / 2), 0))
+  lid.location = d_ * (rb(0.5) + 0.03) * -1 + Vector((0, 0, 0)); bpy.context.view_layer.update()
+  zl = min((lid.matrix_world @ v.co).z for v in lid.data.vertices); lid.location.z -= zl - 0.001
+  MOVERS.append(('lid', {'use': 'open', 'joint': 'lift', 'detach': True, 'rest': 'off', 'note': 'woven lid, leaning on the bin; sits on the rim to close'}, [lid]))
+  info['note'] = 'wattle-and-daub grain bin, stake tips at the rim, stored grain, woven lid; clay + bark scans'
 else:
   raise SystemExit('unknown recipe ' + RECIPE)
 # clear the source pieces, join into one mesh, origin at bottom centre

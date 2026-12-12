@@ -25,7 +25,7 @@ import star_gates as SG  # noqa: E402
 import rocket  # noqa: E402
 
 W = 1024
-MOONS = ('small_moon', 'warm_giant_fire_moon', 'ember_sister', 'asteroid_rubble')   # pass at 1024; the others need 2048+
+MOONS = ('small_moon', 'warm_giant_fire_moon', 'ember_sister', 'asteroid_rubble', 'great_moon', 'warm_giant_ice_moon')   # pass at 1024 (great and ice moon since duet moon-crater-1024)
 GIANTS = ('giant_warm', 'giant_ringed', 'giant_ice')
 CLEAN = {}
 
@@ -124,6 +124,28 @@ class MoonGates(Gate):
     d, f = self.body('small_moon'); st = jload(f('_stats.json')); Dm = st['Dmin_km']
     st['craters'] += [c for c in st['craters'] if 2 * Dm < c[0] < 3 * Dm] * 6; jsave(f('_stats.json'), st)
     self.red(MG.run(d, 'small_moon'), 'sfd')
+
+  # sfd on the two moons that used to fail at 1024 (duet moon-crater-1024): the faults a crater stamper really makes
+  def test_sfd_size_pile(self):   # the old small-fresh-crater draw: 660 craters evenly between 1.2 and 4 x Dmin
+    d, f = self.body('great_moon'); st = jload(f('_stats.json')); Dm = st['Dmin_km']; rng = np.random.default_rng(5)
+    st['craters'] += [[float(x), 0.1, 0.2, 'simple'] for x in Dm * rng.uniform(1.2, 4, 660)]; jsave(f('_stats.json'), st)
+    self.red(MG.run(d, 'great_moon'), 'sfd')
+
+  def test_sfd_ice_moon_band_missing(self):   # a size band lost on a sparsely cratered moon (281 craters)
+    d, f = self.body('warm_giant_ice_moon'); st = jload(f('_stats.json')); Dm = st['Dmin_km']
+    st['craters'] = [c for c in st['craters'] if c[0] > 4 * Dm or c[0] < 1.6 * Dm]; jsave(f('_stats.json'), st)
+    self.red(MG.run(d, 'warm_giant_ice_moon'), 'sfd')
+
+  def test_sfd_ice_moon_too_steep(self):   # small craters doubled
+    d, f = self.body('warm_giant_ice_moon'); st = jload(f('_stats.json')); Dm = st['Dmin_km']
+    st['craters'] += [c for c in st['craters'] if c[0] < 1.5 * Dm]; jsave(f('_stats.json'), st)
+    self.red(MG.run(d, 'warm_giant_ice_moon'), 'sfd')
+
+  def test_sfd_ice_moon_too_shallow(self):   # every second small crater never stamped
+    d, f = self.body('warm_giant_ice_moon'); st = jload(f('_stats.json')); Dm = st['Dmin_km']
+    small = [i for i, c in enumerate(st['craters']) if c[0] < 2 * Dm]
+    drop = set(small[::2]); st['craters'] = [c for i, c in enumerate(st['craters']) if i not in drop]; jsave(f('_stats.json'), st)
+    self.red(MG.run(d, 'warm_giant_ice_moon'), 'sfd')
 
   # resurfaced / paterae: the volcanic moon
   def test_resurfaced_has_craters(self):

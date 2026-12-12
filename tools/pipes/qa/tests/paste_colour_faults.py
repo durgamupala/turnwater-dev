@@ -8,6 +8,7 @@ rule added here.
   --quick skips the real-asset sweep over all 101 glbs (about a minute)."""
 import glob, io, json, os, shutil, struct, sys, tempfile
 import numpy as np
+os.environ.setdefault('PASTE_EDGE_MIN', '0.2'); os.environ.setdefault('PASTE_FOCUS_DN', '1'); os.environ.setdefault('PASTE_SHIFT_D_GROUND', '0.05')   # planted faults judged at the synthetic bars; on real pod shots these three are report-only / looser (real-scan controls read like the faults)
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); Q = os.path.dirname(HERE); ROOT = os.path.abspath(os.path.join(Q, '..', '..', '..'))
 sys.path.insert(0, Q); sys.path.insert(0, HERE)
