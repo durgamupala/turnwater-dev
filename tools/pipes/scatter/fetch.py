@@ -14,8 +14,9 @@ def fix_alpha(i, f, d, gl):
   from PIL import Image
   j = json.load(open(gl)); n = 0
   for k, v in f.items():
-    if not k.lower().endswith('alpha') or '1k' not in v: continue
-    pre = k[:-5].lower()                                   # '' (Alpha) or 'leaves_' (leaves_alpha)
+    kl = k.lower(); suf = 'alpha' if kl.endswith('alpha') else 'opacity' if kl.endswith('opacity') else None   # newer scans: 'opacity' (periwinkle_plant, shrub_02; nature 12 Dec)
+    if not suf or '1k' not in v: continue
+    pre = kl[:-len(suf)]                                   # '' (Alpha/opacity) or 'leaves_' (leaves_alpha)
     rel = 'textures/%s_%sdiff_1k.jpg' % (i, pre); dp = os.path.join(d, rel)
     if not os.path.exists(dp): continue
     ap = os.path.join(d, 'textures', '%s_%salpha_1k.png' % (i, pre)); get(v['1k']['png']['url'], ap)

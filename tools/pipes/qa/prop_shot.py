@@ -199,8 +199,21 @@ if CAO > 0 and os.environ.get('BACKPLATE') and not STUDIO and not os.environ.get
   import numpy as _np
   P_ = _np.array([tuple(o.matrix_world @ v.co) for o in bpy.data.objects if o.type == 'MESH' and o != g and not o.get('tw_aux') for v in o.data.vertices], _np.float32)   # NOT the catcher: its corners are the lowest points (11 Dec: decal spanned the whole ground, framing pulled out, sledge vanished)
   z0 = float(P_[:, 2].min()); H_ = float(P_[:, 2].max() - z0); low = P_[P_[:, 2] < z0 + max(0.02, 0.05 * H_)]
+  rr = min(0.3, max(0.03, 0.12 * H_))
+  # a flat-bottomed box (plinth, crate, platform) has only its 4 corner vertices down there: the blobs sat at the
+  # corners and the long edges got no occlusion (highward dock, paste contact -8%). Fill every low edge every rr/2.
+  _ex = []
+  for o in bpy.data.objects:
+    if o.type != 'MESH' or o == g or o.get('tw_aux'): continue
+    _W = [o.matrix_world @ v.co for v in o.data.vertices]
+    for e in o.data.edges:
+      p0, p1 = _W[e.vertices[0]], _W[e.vertices[1]]
+      if p0.z < z0 + max(0.02, 0.05 * H_) and p1.z < z0 + max(0.02, 0.05 * H_):
+        n_ = int((p1 - p0).length / (rr * 0.5))
+        _ex += [tuple(p0.lerp(p1, (k + 1) / (n_ + 1))) for k in range(n_)]
+  if _ex: low = _np.concatenate([low, _np.array(_ex, _np.float32)])
   if len(low) > 4000: low = low[_np.random.default_rng(3).choice(len(low), 4000, replace=False)]
-  rr = min(0.3, max(0.03, 0.12 * H_)); m0 = low[:, :2].min(0) - 3 * rr; m1 = low[:, :2].max(0) + 3 * rr; N_ = 192
+  m0 = low[:, :2].min(0) - 3 * rr; m1 = low[:, :2].max(0) + 3 * rr; N_ = 192
   gx, gy = _np.meshgrid(_np.linspace(m0[0], m1[0], N_), _np.linspace(m0[1], m1[1], N_)); a_ = _np.zeros((N_, N_), _np.float32)
   for k in range(0, len(low), 256):
     q = low[k:k + 256]; d2 = (gx[..., None] - q[:, 0]) ** 2 + (gy[..., None] - q[:, 1]) ** 2
@@ -219,8 +232,12 @@ if GROUNDED and float(os.environ.get('GROUND_BOUNCE', '1')) > 0 and 'BP_ALBEDO' 
   # sunlit ground bounce in the photo's own ground colour (build thread 11 Dec: paste_gate 'subject shade bluer than
   # the scene shade' +0.12 on farm_road/dry_hay_field). The shadow catcher does not bounce light, so the subject's shaded
   # side saw only the blue dome. An unseen disc (camera rays off) of the backplate ground albedo lights it from below.
-  bpy.ops.mesh.primitive_circle_add(vertices=64, radius=max(6.0, 5 * size), fill_type='NGON', location=(c.x, c.y, g.location.z + 0.0002)); gb_ = bpy.context.object; gb_.name = 'ground_bounce'; gb_['tw_aux'] = 1
+  bpy.ops.mesh.primitive_circle_add(vertices=64, radius=max(6.0, 5 * size), fill_type='NGON', location=(c.x, c.y, g.location.z - 0.01)); gb_ = bpy.context.object; gb_.name = 'ground_bounce'; gb_['tw_aux'] = 1
   gb_.visible_camera = False; gb_.visible_shadow = False
+  # 12 Dec (nature): laid ABOVE the catcher, the unseen disc still occluded the catcher's sky, so every backplate shot
+  # had a darker ground disc with a hard edge 6 m out (the 'horizon seam' behind animals and plants). Now it lies just
+  # BELOW the catcher, and the catcher lets bounce rays through (it only has to take shadows for the camera).
+  if g.is_shadow_catcher: g.visible_diffuse = False; g.visible_glossy = False
   mb_ = bpy.data.materials.new('ground_bounce'); mb_.use_nodes = True; pb_ = mb_.node_tree.nodes['Principled BSDF']
   pb_.inputs['Base Color'].default_value = (float(BP_ALBEDO[0]), float(BP_ALBEDO[1]), float(BP_ALBEDO[2]), 1); pb_.inputs['Roughness'].default_value = 1.0; pb_.inputs['Specular IOR Level'].default_value = 0.0
   gb_.data.materials.append(mb_)

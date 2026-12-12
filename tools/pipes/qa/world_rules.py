@@ -65,22 +65,26 @@ def lod0(o):
     o = o.parent
   return True
 V = []; T = []; extras = {}; OBJ_SPAN = []   # (first vert, end vert, end tri, declared mass)
-for o in sc.objects:
-  if o.get('tw'): extras.update(json.loads(o['tw']) if isinstance(o['tw'], str) else dict(o['tw']))
-  if o.type != 'MESH' or not lod0(o) or len(o.data.vertices) < 8: continue
-  if KIND == 'figure' and len(o.data.vertices) < 200: continue   # rigged glbs carry a stray Icosphere helper
-  def cutout_(m):   # alpha-cut cards/shells (fur shells, leaf cards) have no volume: kept out of the centre of mass
-    if m is None: return False
-    # the glTF importer marks EVERY material HASHED (skin too): only an alpha texture actually wired in counts
-    # (12 Dec: and only into the BSDF's Alpha: craft.py's sheen map feeds a texture alpha into Specular IOR Level, which
-    # made every item with a sheen map read as all cut-out cards, leaving no mesh to judge)
-    return bool(m.use_nodes and any(n.type == 'BSDF_PRINCIPLED' and n.inputs['Alpha'].is_linked for n in m.node_tree.nodes))
-  if o.material_slots and all(cutout_(ms.material) for ms in o.material_slots): continue   # a worn fur cap's 10 fur shells moved a figure's COM 5 deg
-  e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(V)
-  V += [(M @ v.co)[:] for v in me.vertices]; me.calc_loop_triangles(); T += [[b + i for i in t.vertices] for t in me.loop_triangles]; e.to_mesh_clear()
-  try: tw_o = json.loads(o['tw']) if isinstance(o.get('tw'), str) else dict(o.get('tw') or {})
-  except Exception: tw_o = {}
-  OBJ_SPAN.append((b, len(V), len(T), tw_o.get('mass_kg')))
+CUT_ONLY = []   # all-cut-out meshes; judged only when nothing else is left (12 Dec nature: a grass tuft, willow or
+                # periwinkle scan has ONE alpha atlas for leaves AND stems, so skipping it left no mesh -> crash)
+for _pass in (0, 1):
+ if _pass == 1 and (V or not CUT_ONLY): break
+ for o in (sc.objects if _pass == 0 else CUT_ONLY):
+   if o.get('tw'): extras.update(json.loads(o['tw']) if isinstance(o['tw'], str) else dict(o['tw']))
+   if o.type != 'MESH' or not lod0(o) or len(o.data.vertices) < 8: continue
+   if KIND == 'figure' and len(o.data.vertices) < 200: continue   # rigged glbs carry a stray Icosphere helper
+   def cutout_(m):   # alpha-cut cards/shells (fur shells, leaf cards) have no volume: kept out of the centre of mass
+     if m is None: return False
+     # the glTF importer marks EVERY material HASHED (skin too): only an alpha texture actually wired in counts
+     # (12 Dec: and only into the BSDF's Alpha: craft.py's sheen map feeds a texture alpha into Specular IOR Level, which
+     # made every item with a sheen map read as all cut-out cards, leaving no mesh to judge)
+     return bool(m.use_nodes and any(n.type == 'BSDF_PRINCIPLED' and n.inputs['Alpha'].is_linked for n in m.node_tree.nodes))
+   if _pass == 0 and o.material_slots and all(cutout_(ms.material) for ms in o.material_slots): CUT_ONLY.append(o); continue   # a worn fur cap's 10 fur shells moved a figure's COM 5 deg
+   e = o.evaluated_get(dg); me = e.to_mesh(); M = o.matrix_world; b = len(V)
+   V += [(M @ v.co)[:] for v in me.vertices]; me.calc_loop_triangles(); T += [[b + i for i in t.vertices] for t in me.loop_triangles]; e.to_mesh_clear()
+   try: tw_o = json.loads(o['tw']) if isinstance(o.get('tw'), str) else dict(o.get('tw') or {})
+   except Exception: tw_o = {}
+   OBJ_SPAN.append((b, len(V), len(T), tw_o.get('mass_kg')))
 V = np.array(V, np.float64); T = np.array(T)
 zmin = float(V[:, 2].min()); sink_ok = SINK + (float(extras.get('bedded_m', 0)) if isinstance(extras, dict) else 0)
 if sink_ok > SINK and rep['rules'].get('solids', {}).get('verdict') == 'FAIL':   # a declared bedded/planted foot is meant to be in the ground

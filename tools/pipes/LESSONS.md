@@ -676,3 +676,30 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Compartment carriage (vehicles, 12 Dec)
 - A clear coat (spec 1.0 + coat map) on varnished WOOD ghosted the sky and the open doors across the whole body side and washed it pale: varnished wood = spec 0.5, rough ~0.38, no clear coat (keep the coat for car paint).
 - Hinged doors cut from a wall (cut_panel) need a stop bead 3 mm inside the latch edge or the stop rule fails; matchboard grooves cut on the body must skip the door outlines and be cut on each door separately.
+
+## Flat-bottomed boxes got no contact shadow along their long edges (12 Dec, Highward dock)
+- Problem: paste_gate "no contact shadow under the base" (ground 8% LIGHTER) on the dock platform; raising CONTACT_AO changed nothing.
+- Cause: prop_shot's contact decal puts a blob at every low vertex; a box plinth has only its 4 corners down there.
+- Fix: prop_shot fills every low edge with points every rr/2 before rasterising (dock contact -8% -> +11%, PASS).
+- Gate: paste_gate contact.
+
+## Small indoor things judged on grass read too busy (12 Dec, Highward paper glider)
+- Problem: photo detail z +6 vs real paper-aeroplane photos; swapping the ground scan (wood, sand, mud) got graded green by the meadow plate.
+- Fix: spec photo.room {"room","place"} -> invent/run.sh field_shot uses household/room_shot.py (real room, table) and shoots that item's control scan in the same room.
+
+## Planet: measure the shape against Earth, not just the look (space thread, 12 Dec)
+- The planet passed its seam and land-colour gates while its oceans were 900 m deep (Earth 4.2 km; also broke the engines' ocean volume), 15 % of land stood above 3 km (Earth 5.5 %), land was 38 % by area (pixel quantile, not area), coasts were fBm-smooth (D 1.06 vs Earth 1.2-1.3) and the cloud mosaic was mirrored east-west, so every storm turned backwards. planet/planet_gates.py now checks hypsometry, land share, relief spectrum, coast dimension, tropical ice, cloud bands + storm turn, ocean colour; veyra_height.py remaps heights by rank onto Earth's hypsometric table and uses Hurst ~0.67 continents; cloudsrc.py flips north-south. Rule: any map taken from Earth and moved must keep its physics (a mirror flips rotation).
+
+## Tipper lorry (vehicles, 12 Dec)
+- A part carried by another mover (a tail door hung on a tipping body) can't be its own mover yet: the checks move each node alone, so the body "hits" the parked door and its pins. Build carried panels as part of their carrier (here an open scow end with a low lip) until movers can nest.
+- A feature point must sit on built geometry (a tipping body's point at the open top's centre is "nothing built"): put it on the rail.
+
+## Steam road roller + wheel spin axis (vehicles, 12 Dec)
+- motion_check / wheel_fit took a wheel's axle as its least-spread direction. A drum wider than ~1.4 x its radius (a roller's front roll) has its least spread ACROSS the axle, so the roll was spun about a radius and "hit" the headstock. Fix: keep the least-spread axis unless the rim is clearly not round about it (roundness CV > 0.05 and another axis < half that). A pure "roundest axis" pick broke the motorcar and bus wheels (spokes and hubs): always rerun the full fault suite after touching a shared check.
+- A three-roll machine needs its own fit branch (front roll across the middle, a driving roll each side); strakes proud of the rear rims lift the front roll off the ground: raise the rear centre by the strake height.
+
+## 12 Dec: Pillow RGBA resize on premultiplied data (effects)
+- Problem: smoke, dust and steam cards showed bright specks and a hard ghost box around each card in context shots.
+- Cause: Pillow's resize treats 'RGBA' as STRAIGHT alpha. It premultiplies, filters, then divides by alpha again. Flipbooks whose RGB is already premultiplied (emissive/alpha-weighted) get divided by a tiny alpha, so colour explodes at soft edges.
+- Fix: resize premultiplied arrays per channel as 'L' (effects/backplate.resize_premult, with a planted-fault test on 5p68ll). Straight-alpha renders are fine with RGBA resize: Blender PNGs (scatter/cards.py leaf cards, checked) and Poly Haven alpha maps. Know which kind your array is.
+- Gate: lint_pipes W3 flags an RGBA Pillow resize in any file that handles premultiplied/'RGBa'/associated-alpha data.
