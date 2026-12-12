@@ -114,6 +114,37 @@ def draw_map(out, size, span_au, day, path, belt=True):
   rs = max(6, size // 110); d.ellipse((c - rs, c - rs, c + rs, c + rs), fill=(255, 236, 190))
   im.save(path)
 
+# --- the worlds in Veyra's night sky (ephemeris for the sky engine) ---------------------------------------------
+#   heliocentric position in 3D: orbit in its own plane, tilted by incl about its line of nodes (node = peri - 90 deg,
+#   an invented layout); geocentric vector = planet - Veyra; ecliptic longitude/latitude from it.
+#   brightness with phase: m = m_sun(1 au) - 2.5 log10(p R^2 Phi(alpha) L / (r^2 D^2)), Lambert sphere
+#   Phi(a) = (sin a + (pi - a) cos a) / pi (Russell 1916), alpha = Sun-planet-Veyra angle.
+def helio3(el, day):
+  x, y = position_au(el, day, None); i = math.radians(el.get('incl_deg', 0.0)); nd = math.radians(el.get('peri_deg', 0.0) - 90)
+  xr, yr = x * math.cos(-nd) - y * math.sin(-nd), x * math.sin(-nd) + y * math.cos(-nd)   # into the node frame
+  yi, z = yr * math.cos(i), yr * math.sin(i)
+  return (xr * math.cos(nd) - yi * math.sin(nd), xr * math.sin(nd) + yi * math.cos(nd), z)
+
+def sky_planets(out, day):
+  P = out['planets']; V = helio3(P['veyra'], day); L = out['sun']['L_sun']; res = {}
+  for k, p in P.items():
+    if k == 'veyra': continue
+    H = helio3(p, day); d = [H[j] - V[j] for j in range(3)]; D = math.sqrt(sum(c * c for c in d)); r = math.sqrt(sum(c * c for c in H))
+    lon = math.degrees(math.atan2(d[1], d[0])) % 360; lat = math.degrees(math.asin(d[2] / D))
+    ca = (r * r + D * D - sum(c * c for c in V)) / (2 * r * D); a = math.acos(max(-1.0, min(1.0, ca)))
+    phi = (math.sin(a) + (math.pi - a) * math.cos(a)) / math.pi; Rau = p['radius_km'] * 1e3 / AU
+    m = M_SUN_1AU - 2.5 * math.log10(max(p['albedo'] * Rau * Rau * phi * L / (r * r * D * D), 1e-30))
+    sun_lon = math.degrees(math.atan2(-V[1], -V[0])) % 360
+    res[k] = dict(lon=lon, lat=lat, mag=m, dist_au=D, phase_deg=math.degrees(a), elong=((lon - sun_lon + 180) % 360) - 180)
+  return res
+
+def ephemeris(out, years=12, step=2):
+  days = list(range(0, int(years * 360), step)); rows = {k: [] for k in out['planets'] if k != 'veyra'}
+  for d in days:
+    for k, v in sky_planets(out, d).items(): rows[k].append([d, round(v['lon'], 3), round(v['lat'], 3), round(v['mag'], 2), round(v['elong'], 2)])
+  return {'about': 'Worlds of Veyra\'s sky from space/system.py: [day, ecliptic lon deg, lat deg, magnitude, elongation from the sun deg] every %d days for %d Veyra years; colour = albedo tint of each world.' % (step, years),
+          'step_days': step, 'colour': {'ember_sister': [1.0, 0.62, 0.42], 'giant_warm': [1.0, 0.92, 0.78], 'giant_ringed': [1.0, 0.95, 0.82], 'giant_ice': [0.75, 0.9, 1.0]}, 'rows': rows}
+
 if __name__ == '__main__':
   od = sys.argv[1] if len(sys.argv) > 1 else '/tmp/system'
   os.makedirs(od, exist_ok=True)
@@ -129,4 +160,6 @@ if __name__ == '__main__':
   for n in out['neighbours']: print('  %s-%s  %.1f mutual Hill radii, gap %.2f au' % (n['inner'], n['outer'], n['delta'], n['min_gap_au']))
   for k, q in out['moons'].items(): print('  moon %-22s %s  P %.2f d (listed %s)  hill %.2f  roche %.0f km' % (k, q['parent'], q['period_days'], q['period_listed'], q['hill_share'], q['roche_km']))
   print('belt %.2f-%.2f au, gaps' % (out['belt']['inner_au'], out['belt']['outer_au']), {k: round(v, 3) for k, v in out['belt']['resonances_au'].items()})
+  json.dump(ephemeris(out), open(os.path.join(od, 'sky_planets.json'), 'w'))
   print('SYSTEM_DONE', od)
+
