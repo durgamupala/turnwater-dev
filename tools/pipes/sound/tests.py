@@ -368,6 +368,21 @@ def _():
   for x in old: x.pop('click')  # refs measured before the click check existed: no click verdict, no crash
   f, r = gates.vs_real([gates.features(k, SR, c)], old, kind); assert not any('click' in x for x in f), (f, r)
 
+@case('ref_cache: refs saved by one pod are restored on the next for the same cues.json, never for a changed one')
+def _():
+  d = tmp('refcache'); out = os.path.join(d, 'out', 'pipes', 'p1', 'results', 'sound'); ship = os.path.join(d, 'ship')
+  rng = np.random.default_rng(50); y = synth.bp(rng.standard_normal(SR * 3), 200, 5000) * 0.1
+  write(os.path.join(ship, 'amb_x', '123.wav'), y); os.rename(os.path.join(ship, 'amb_x', '123.wav'), os.path.join(ship, 'amb_x', '123.flac'))
+  os.makedirs(os.path.join(out, 'refs')); json.dump({}, open(os.path.join(out, 'refs', 'ref_feats.json'), 'w'))
+  run('ref_cache.py', 'save', CUES, out, ship)
+  p = run('ref_cache.py', 'load', CUES, os.path.join(d, 'R'), os.path.join(d, 'ship2'), os.path.join(d, 'out'))
+  assert 'restored p1 1 clips' in p.stdout, p.stdout
+  z, _ = sf.read(os.path.join(d, 'ship2', 'amb_x', '123.flac')); assert abs(len(z) - len(y)) < 2048 and np.corrcoef(z[:len(y)], y[:len(z)])[0, 1] > 0.9
+  assert os.path.exists(os.path.join(d, 'R', 'refs', 'ref_feats.json'))
+  c2 = os.path.join(d, 'c2.json'); open(c2, 'w').write(open(CUES).read() + ' ')
+  p = run('ref_cache.py', 'load', c2, os.path.join(d, 'R2'), os.path.join(d, 'ship3'), os.path.join(d, 'out'), check=False)
+  assert p.returncode == 1 and 'none' in p.stdout, p.stdout
+
 # ================================================================ gates.features / judged / vs_real / control
 @case('gates.features: a 1 kHz tone has its centroid at 1 kHz and low flatness; noise is flat')
 def _():
