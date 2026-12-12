@@ -13,6 +13,7 @@
 #   era5_line_station earth-return wire line station: 4 cells in series, key, sounder, 5 km reach (engine MNA solver)
 #   era7_spark_station spark radio: dipole frequency, Paschen gap, induction-coil charge, tuned receiver, Friis reach
 #   era6_sky_cable    end mast of a strung line: sag and pull of the wires, guy ropes, mast buckling (span physics)
+#   era6_crystal_vote crystal-contact logic: 2-of-3 vote solved as a circuit (pyrite contacts, wound resistors, keys, relay)
 #   python3 make_fixtures.py   (writes *.json next to this file)
 import json, math, os
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -592,11 +593,142 @@ def bird_loft():
               claims={'messenger.speed_kmh': 78.0, 'messenger.reach_km': 933.0})
 
 
+def crystal_vote():
+  """A crystal-contact vote board ('a mind on crystal'): three two-way keys set three lines to the plus or minus bus; three
+  iron-wire resistors pull three pair nodes up; six fine copper points on pyrite (one-way contacts) pull a pair node down
+  whenever either of its two lines is at minus (an AND of the pair); three more points pass any high pair node on to the
+  output, whose many-turn relay lifts its armature: the board answers 1 when at least two keys say 1. Copper strips glued
+  on an oak board are the nodes; six iron|brine|copper cells feed it. The gate solves the circuit for all eight rows."""
+  import sys; sys.path.insert(0, os.path.dirname(HERE)); import materials as M, shapes as S
+  P, J, MV = [], [], []
+  nodes = {}
+  def node(n, pid): nodes.setdefault(n, []).append(pid)
+  lw = 0.0008; ZS = 0.022                                    # lead radius; strip top
+  def lead(lid, pts, n, r=lw):
+    P.append(part(lid, 'copper', 'rod_path', (0, 0, 0), r=r, points=[[round(v, 6) for v in q] for q in pts])); node(n, lid)
+  P.append(part('board', 'oak', 'box', (0.27, 0, 0.01), x=0.58, y=0.46, z=0.02))             # x -0.02..0.56, y -0.23..0.23
+  Y = dict(G=-0.14, P=-0.105, A=-0.07, B=-0.035, C=0.0, ab=0.035, bc=0.07, ac=0.105, O=0.14)
+  for n, y in Y.items():
+    x0 = 0.03 if n in 'ABC' else 0.10
+    P.append(part('strip_' + n, 'copper', 'box', ((x0 + 0.54) / 2, y, 0.021), x=0.54 - x0, y=0.006, z=0.002)); node(n, 'strip_' + n)
+    J.append(joint('glue_strip_' + n, 'glue', 'strip_' + n, 'board', ((x0 + 0.54) / 2, y, 0.02), material='resin'))
+  # cells beside the board
+  xs = [0.12 + 0.15 * k for k in range(6)]; yc = -0.30; top = 0.148 + lw; cells = []
+  for k, x in enumerate(xs):
+    t = str(k)
+    P.append(part('pot_floor' + t, 'fired_clay', 'cylinder', (x, yc, 0.004), r=0.06, h=0.008))
+    P.append(part('pot_wall' + t, 'fired_clay', 'tube', (x, yc, 0.068), r_out=0.06, r_in=0.052, h=0.12))
+    J.append(joint('pot_seal' + t, 'glue', 'pot_wall' + t, 'pot_floor' + t, (x, yc + 0.056, 0.008), material='resin'))
+    P.append(part('brine' + t, 'brine', 'cylinder', (x, yc, 0.053), r=0.0515, h=0.09)); P[-1]['loose'] = True
+    P.append(part('iron' + t, 'iron', 'box', (x - 0.02, yc, 0.078), x=0.004, y=0.08, z=0.14))
+    P.append(part('copper' + t, 'copper', 'box', (x + 0.02, yc, 0.078), x=0.004, y=0.08, z=0.14))
+    cells.append({'anode': 'iron' + t, 'cathode': 'copper' + t, 'electrolyte': 'brine' + t})
+    if k < 5:
+      xn = xs[k + 1] - 0.02
+      P.append(part('link' + t, 'copper', 'rod_path', (0, 0, 0), r=lw, points=[[x + 0.02, yc, top], [x + 0.02, yc, 0.19], [xn, yc, 0.19], [xn, yc, top]]))
+      J.append(joint('solder_a' + t, 'solder', 'link' + t, 'copper' + t, (x + 0.02, yc, 0.1485), material='tin'))
+      J.append(joint('solder_b' + t, 'solder', 'link' + t, 'iron' + str(k + 1), (xn, yc, 0.1485), material='tin'))
+  x_an = xs[0] - 0.02; x_ca = xs[-1] + 0.02
+  lead('lead_minus', [(x_an, yc, top), (x_an, yc, 0.23), (0.52, yc, 0.23), (0.52, Y['G'], 0.23), (0.52, Y['G'], ZS + lw)], 'G')
+  J.append(joint('sol_minus_cell', 'solder', 'lead_minus', 'iron0', (x_an, yc, 0.1485), material='tin'))
+  J.append(joint('sol_minus_strip', 'solder', 'lead_minus', 'strip_G', (0.52, Y['G'], ZS), material='tin'))
+  lead('lead_plus', [(x_ca, yc, top), (x_ca, yc, 0.21), (0.53, yc, 0.21), (0.53, Y['P'], 0.21), (0.53, Y['P'], ZS + lw)], 'P')
+  J.append(joint('sol_plus_cell', 'solder', 'lead_plus', 'copper5', (x_ca, yc, 0.1485), material='tin'))
+  J.append(joint('sol_plus_strip', 'solder', 'lead_plus', 'strip_P', (0.53, Y['P'], ZS), material='tin'))
+  # keys: a copper lever on a post standing on its line's strip; it swings flat between a plus stud (160 deg) and a minus stud (200 deg)
+  keys = []; kl = 0
+  for i, n in enumerate('ABC'):
+    px, py = 0.045, Y[n]; R = 0.0275
+    P.append(part('kpost_' + n, 'copper', 'cylinder', (px, py, 0.031), r=0.003, h=0.018)); node(n, 'kpost_' + n)   # .022..040
+    J.append(joint('sol_kpost_' + n, 'solder', 'kpost_' + n, 'strip_' + n, (px, py, ZS), material='tin'))
+    a = math.radians(160); d = (math.cos(a), math.sin(a))
+    P.append(part('key_' + n, 'copper', 'box', (px + 0.0125 * d[0], py + 0.0125 * d[1], 0.042), rot=[0, 0, 160], x=0.03, y=0.006, z=0.004))
+    J.append(joint('hinge_key_' + n, 'hinge', 'key_' + n, 'kpost_' + n, (px, py, 0.042), axis=[0, 0, 1], material='copper', d_m=0.002, l_m=0.024))
+    MV.append({'part': 'key_' + n, 'kind': 'rotate', 'axis': [0, 0, 1], 'about': [px, py, 0.042], 'range': [0, 40]})
+    for side, ang, tn in (('u', 160, 'P'), ('d', 200, 'G')):
+      a = math.radians(ang); sx, sy = px + R * math.cos(a), py + R * math.sin(a)
+      sid = 'stud_%s%s' % (side, n)
+      P.append(part(sid, 'copper', 'cylinder', (sx, sy, 0.0275), r=0.003, h=0.025)); node(tn, sid)    # .015..040, 5 mm in the board
+      J.append(joint('press_' + sid, 'press', sid, 'board', (sx, sy, 0.02)))
+      wx, wy = sx + 0.0038 * math.cos(a), sy + 0.0038 * math.sin(a)
+      h = 0.06 + 0.008 * kl; xk = 0.065 + 0.005 * kl; xd = 0.105 + 0.006 * kl; kl += 1
+      lid = 'klead_%s%s' % (side, n)
+      lead(lid, [(wx, wy, 0.03), (wx, wy, h), (xk, wy, h), (xk, Y[tn], h), (xd, Y[tn], h), (xd, Y[tn], ZS + lw)], tn)
+      J.append(joint('sol_%s_stud' % lid, 'solder', lid, sid, (wx, wy, 0.03), material='tin'))
+      J.append(joint('sol_%s_strip' % lid, 'solder', lid, 'strip_' + tn, (xd, Y[tn], ZS), material='tin'))
+    keys.append({'input': n, 'lever': 'key_' + n, 'node': n, 'pivot': [px, py, 0.042], 'up': 'P', 'down': 'G', 'stud_up': 'stud_u' + n, 'stud_down': 'stud_d' + n})
+  # diodes: copper cup on the cathode strip, pyrite pressed in, a stiff lead from the anode strip ending in a fine copper point
+  pairs = [('ab', 'A'), ('ab', 'B'), ('bc', 'B'), ('bc', 'C'), ('ac', 'A'), ('ac', 'C'), ('ab', 'O'), ('bc', 'O'), ('ac', 'O')]
+  diodes = []
+  for k, (an, ca) in enumerate(pairs):
+    x = 0.12 + 0.03 * k; yc_ = Y[ca]; t = '%d' % k; s = 1 if Y[an] > yc_ else -1
+    P.append(part('cup' + t, 'copper', 'cylinder', (x, yc_, ZS + 0.003), r=0.005, h=0.006)); node(ca, 'cup' + t)
+    J.append(joint('sol_cup' + t, 'solder', 'cup' + t, 'strip_' + ca, (x, yc_, ZS), material='tin'))
+    P.append(part('crystal' + t, 'pyrite', 'box', (x, yc_, 0.030), x=0.006, y=0.006, z=0.006))   # .027..033, 1 mm into the cup
+    J.append(joint('press_crystal' + t, 'press', 'crystal' + t, 'cup' + t, (x, yc_, 0.0275)))
+    yb = yc_ + s * 0.008
+    lead('dlead' + t, [(x, Y[an], ZS + lw), (x, Y[an], 0.06), (x, yb, 0.06), (x, yb, 0.042)], an)
+    J.append(joint('sol_dlead' + t, 'solder', 'dlead' + t, 'strip_' + an, (x, Y[an], ZS), material='tin'))
+    P.append(part('whisker' + t, 'copper', 'rod_path', (0, 0, 0), r=0.0002, points=[[x, yb, 0.0415], [x, yb, 0.040], [x, yc_, 0.036], [x, yc_, 0.0332]])); node(an, 'whisker' + t)
+    J.append(joint('sol_whisker' + t, 'solder', 'whisker' + t, 'dlead' + t, (x, yb, 0.0415), material='tin'))
+    MV.append({'part': 'whisker' + t, 'kind': 'rotate', 'axis': [0, 0, 1], 'range': [-10, 10]})
+    diodes.append({'crystal': 'crystal' + t, 'whisker': 'whisker' + t, 'anode': an, 'cathode': ca})
+  # resistors: thread-covered 0.1 mm iron wire on oak spools standing in the gap under each pair strip, 400 ohm each
+  ir = M.get('iron')['sigma']; rw, ct, pitch, rc, Lh = 0.00005, 0.00003, 0.00016, 0.006, 0.024
+  tpl = int(Lh / pitch)
+  def ohms(layers):
+    d = dict(r_coil=rc, r_wire=rw, pitch=pitch, turns=tpl, layers=layers, cover_t=ct); return S.coil_wire_length(d) / (ir * math.pi * rw ** 2)
+  layers = min(range(1, 40), key=lambda n_: abs(ohms(n_) - 400))
+  ro = rc + (2 * layers - 1) * (rw + ct)
+  res = []
+  for k, n in enumerate(('ab', 'bc', 'ac')):
+    x = 0.41 + 0.045 * k; y = Y[n] - 0.0175; zc = 0.02 + 0.002 + Lh / 2
+    P.append(part('spool_' + n, 'oak', 'cylinder', (x, y, 0.02 + (Lh + 0.004) / 2), r=rc - rw - ct, h=Lh + 0.004))
+    J.append(joint('glue_spool_' + n, 'glue', 'spool_' + n, 'board', (x, y, 0.02), material='resin'))
+    P.append(part('res_' + n, 'iron', 'coil', (x, y, zc), r_coil=rc, r_wire=rw, pitch=pitch, turns=tpl, layers=layers))
+    P[-1]['covered'] = {'material': 'bast_fibre', 't_m': ct}
+    J.append(joint('glue_res_' + n, 'glue', 'res_' + n, 'spool_' + n, (x + rc - rw - ct, y, zc), material='resin'))
+    zt, zb = zc + Lh / 2, zc - Lh / 2; xo = x + ro + 0.004
+    lead('rtop_' + n, [(x + rc, y, zt), (xo, y, zt), (xo, y, 0.075), (xo, Y['P'], 0.075), (xo, Y['P'], ZS + lw)], 'P')
+    J.append(joint('sol_rtop_%s_coil' % n, 'solder', 'rtop_' + n, 'res_' + n, (x + rc, y, zt), material='tin'))
+    J.append(joint('sol_rtop_%s_strip' % n, 'solder', 'rtop_' + n, 'strip_P', (xo, Y['P'], ZS), material='tin'))
+    lead('rbot_' + n, [(x + rc, y, zb), (xo + 0.003, y, zb), (xo + 0.003, Y[n], zb), (xo + 0.003, Y[n], ZS + lw)], n)
+    J.append(joint('sol_rbot_%s_coil' % n, 'solder', 'rbot_' + n, 'res_' + n, (x + rc, y, zb), material='tin'))
+    J.append(joint('sol_rbot_%s_strip' % n, 'solder', 'rbot_' + n, 'strip_' + n, (xo + 0.003, Y[n], ZS), material='tin'))
+    res.append({'part': 'res_' + n, 'a': 'P', 'b': n})
+  # output relay: iron core, ~7000 turns of covered 0.1 mm copper, a light iron armature hinged on an oak post 0.5 mm over the core
+  cx, cy = 0.30, 0.19
+  P.append(part('core', 'iron', 'cylinder', (cx, cy, 0.04), r=0.01, h=0.06))            # z 0.01..0.07
+  J.append(joint('press_core', 'press', 'core', 'board', (cx, cy, 0.015)))
+  rl = int(0.04 / pitch); cl = 28
+  P.append(part('coil_out', 'copper', 'coil', (cx, cy, 0.045), r_coil=0.0105 + rw + ct, r_wire=rw, pitch=pitch, turns=rl, layers=cl))
+  P[-1]['covered'] = {'material': 'bast_fibre', 't_m': ct}
+  J.append(joint('glue_coil_out', 'glue', 'coil_out', 'core', (cx + 0.0101, cy, 0.045), material='resin'))
+  P.append(part('post_out', 'oak', 'box', (cx + 0.05, cy, 0.0675), x=0.012, y=0.02, z=0.095))  # 0.02..0.115
+  J.append(joint('bolt_post_out', 'bolt', 'post_out', 'board', (cx + 0.05, cy, 0.02), axis=[0, 0, 1], material='iron', d_m=0.005, l_m=0.12))
+  P.append(part('arm_out', 'iron', 'box', (cx + 0.022, cy, 0.0735), x=0.062, y=0.012, z=0.006))   # bottom 0.0705: 0.5 mm gap
+  J.append(joint('hinge_arm_out', 'hinge', 'arm_out', 'post_out', (cx + 0.049, cy, 0.0735), axis=[0, 1, 0], material='iron', d_m=0.0015, l_m=0.034))
+  MV.append({'part': 'arm_out', 'kind': 'rotate', 'axis': [0, 1, 0], 'range': [-2, 0]})
+  rci = 0.0105 + rw + ct; hz = 0.045 - pitch * rl / 2; hzt = 0.045 + pitch * rl / 2; xo = cx + 0.0165
+  lead('olead', [(cx + rci, cy, hz), (xo, cy, hz), (xo, Y['O'], hz), (xo, Y['O'], ZS + lw)], 'O')
+  J.append(joint('sol_olead_coil', 'solder', 'olead', 'coil_out', (cx + rci, cy, hz), material='tin'))
+  J.append(joint('sol_olead_strip', 'solder', 'olead', 'strip_O', (xo, Y['O'], ZS), material='tin'))
+  lead('glead', [(cx + rci, cy, hzt), (xo, cy, hzt), (xo, 0.165, hzt), (xo, 0.165, 0.11), (xo, Y['G'], 0.11), (xo, Y['G'], ZS + lw)], 'G')
+  J.append(joint('sol_glead_coil', 'solder', 'glead', 'coil_out', (cx + rci, cy, hzt), material='tin'))
+  J.append(joint('sol_glead_strip', 'solder', 'glead', 'strip_G', (xo, Y['G'], ZS), material='tin'))
+  net = dict(id='vote', kind='crystal', nodes=nodes, plus='P', minus='G', cells=cells, keys=keys, resistors=res, diodes=diodes,
+             output={'coil': 'coil_out', 'core': 'core', 'armature': 'arm_out', 'node': 'O', 'to': 'G', 'lever': 0.55},
+             truth=[0, 0, 0, 1, 0, 1, 1, 1])
+  return dict(id='era6_crystal_vote', era='VI', name='(engine names it)', mount='ground', parts=P, joints=J, moves=MV, nets=[net],
+              uses=[{'use': 'switch', 'part': 'key_A'}, {'use': 'switch', 'part': 'key_B'}, {'use': 'switch', 'part': 'key_C'}, {'use': 'look', 'at': [0.27, -0.5, 0.5]}],
+              claims={'vote.rows': 8, 'vote.emf_V': 4.68})
+
+
 if __name__ == '__main__':
-  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory, spark_station, bird_loft):
+  for fn in (fire_relay, count_wheels, wire_relay, relay_adder, light_relay, tally_store, sky_cable, line_station, heliograph, relay_memory, spark_station, bird_loft, crystal_vote):
     d = fn()
     for p in d['parts']:   # hook-up wire is thread-covered (bare only where soldered): touching wires do not connect
       sh = p['shape']
-      if p['material'] == 'copper' and sh['kind'] == 'rod_path' and sh['r'] <= 0.001 and not p.get('line') and p['id'] != 'whisker':
+      if p['material'] == 'copper' and sh['kind'] == 'rod_path' and sh['r'] <= 0.001 and not p.get('line') and not p['id'].startswith('whisker'):
         p['covered'] = {'material': 'bast_fibre', 't_m': 0.0003}
     json.dump(d, open(os.path.join(HERE, d['id'] + '.json'), 'w'), indent=1); print('wrote', d['id'], len(d['parts']), 'parts')
