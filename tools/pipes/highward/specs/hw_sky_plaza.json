@@ -85,7 +85,13 @@
      "drop"
     ]
    }
-  ]
+  ],
+  "gate_a_deg": 7.5,
+  "walk": {
+   "barrier": "board",
+   "openings": 1,
+   "edges": "all"
+  }
  },
  "engine": {
   "need": "structure",

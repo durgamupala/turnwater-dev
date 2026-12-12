@@ -31,7 +31,7 @@
   ],
   "mast_h": 30.0,
   "base_w": 6.0,
-  "top_w": 2.2,
+  "top_w": 3.0,
   "leg_d": 0.27,
   "leg_t": 0.012,
   "panels": 8,
@@ -82,7 +82,12 @@
      "switch"
     ]
    }
-  ]
+  ],
+  "ladder_y": -0.98,
+  "walk": {
+   "barrier": "operate",
+   "openings": 1
+  }
  },
  "engine": {
   "need": "structure",
