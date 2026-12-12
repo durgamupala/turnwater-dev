@@ -1073,7 +1073,7 @@ def hatchback():
   # floor, seats, dash, console
   zfl = zs + 0.12; panel(V3((-0.35, 0, zfl)), (2.1, W_ - 0.32, 0.03), trim, bevel=0.2)   # floor stops short of the door skins
   xd = 0.72; panel(V3((xd, 0, zbelt - 0.05)), (0.35, 2 * (yf_in - 0.012), 0.3), plastic, bevel=0.3)       # dash, its top inboard of the front door frames
-  zl_, zh_ = zbelt - 0.2, zbelt - 0.07   # (door frame tests 12 Dec: a full-width dash top ran 19 cm into each shut front door)
+  zl_, zh_ = zbelt - 0.215, zbelt - 0.07   # (door frame tests 12 Dec: a full-width dash top ran 19 cm into each shut front door; bottom 1.5 cm below the upper dash's: coplanar bottoms z-fought)
   ydl_ = min(side_y(x_, z_, 0) for x_ in (xd - 0.175, xd, xd + 0.175) for z_ in (zl_, zh_)) - 0.07
   panel(V3((xd, 0, (zl_ + zh_) / 2)), (0.35, 2 * ydl_, zh_ - zl_), plastic, bevel=0.3)                   # dash ends under the beltline, out to the door cards
   seats = {}

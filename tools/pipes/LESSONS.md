@@ -417,3 +417,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 ## Sliding doors are movers too (highward, 12 Dec)
 - Problem: the sky-tram's sliding doors were baked into the cabin mesh (a 'feature' only): the game couldn't open them and nothing checked their travel. Declared as movers, they hit the cabin skin in 59 of 61 frames: leaves set inside the opening slide into the skin.
 - Fix: vehicles/forms.py mover(..., kind='door', slide=(dx,dy,dz)) = sliding leaf; motion_check moves it along slide at 60 fps; craft.py movers.json, props/lod.py and fit_vehicle carry it (tw.movers[].slide_m, node tw_hinge.slide_gltf). Highward forms now run motion_check too. Tram leaves hang outside the skin on a top track (as real cabins): MOTION PASS.
+- (12 Dec, door frame tests from the main chat, merged) A panel that touches anything when shut must fail, not be
+  excused as a rest contact: the hatchback's shut doors sat in the dash, screen, belts, tyre tubs and tail lamps and
+  the old drive check let it pass. vehicles/door_frames.py sweeps every panel with <= 1 cm steps between looks, alone,
+  together and with the wheels at full lock/bump, gap >= 2 mm, above ground; tests/test_door_frames.py plants faults.
+  Use Blender 4.5 for vehicles: 5.3 gave false wheel failures and a material error on this code.
