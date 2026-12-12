@@ -2,6 +2,7 @@
 # Water controls: real photographed seas/shores/rivers (Poly Haven HDRIs) seen through our camera + post, scored by the
 # same photo bar as our water scenes. Their realness is the ceiling: water gates become control - 0.5 once measured.
 #   bash hdri_lab.sh RESULTS_DIR
+F=0; trap 'F=$((F+1)); echo "STEP_FAILED line $LINENO"' ERR   # lint S7: a failed step must not end in a clean DONE (pod would log rc=0)
 W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; mkdir -p $R/shots
 SEA=${SEA:-cape_hill blouberg_sunrise_1 secluded_beach spiaggia_di_mondello fish_hoek_beach}
 RIV=${RIV:-near_the_river_01 monbachtal_riverbank spree_bank}; [ "$RIV" = none ] && RIV=
@@ -22,4 +23,4 @@ for f in sorted(glob.glob(R + '/shots/*.png')):
 print(json.dumps(out))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
-echo HDRI_LAB_DONE
+trap - ERR; if [ $F = 0 ]; then echo HDRI_LAB_DONE; else echo HDRI_LAB_DONE "with $F failed step(s)"; exit 1; fi
