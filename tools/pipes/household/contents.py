@@ -260,8 +260,8 @@ def c_berries(nm, parent, loc, R=0.08, z0=0.0, zfun=None):
 def c_books(nm, parent, loc, width, rot=(0, 0, 0), lean=0.0):
   """a row of hardback books (cloth covers, paper block visible at the top edge), varied heights"""
   n = content(nm, 'row of books', 'tool', ['hold', 'read'], parent, loc, rot, count=0)
-  pal = [(0.35, 0.08, 0.07), (0.08, 0.16, 0.30), (0.12, 0.25, 0.14), (0.55, 0.45, 0.30), (0.20, 0.20, 0.22), (0.60, 0.20, 0.08), (0.80, 0.75, 0.62)]
-  mats = [mat_once('book%d' % i, lambda c=c: flat_mat('book cloth cover %d' % i if False else 'book cloth %.2f' % c[0], c, rough=0.6, spec=0.35)) for i, c in enumerate(pal)]
+  pal = [(0.20, 0.04, 0.035), (0.04, 0.08, 0.17), (0.06, 0.13, 0.07), (0.30, 0.23, 0.13), (0.10, 0.10, 0.11), (0.35, 0.10, 0.04), (0.55, 0.50, 0.38)]   # linear albedo: cloth covers are dark/mid (glb_audit 12 Dec)
+  mats = [mat_once('book%d' % i, lambda c=c: flat_mat('book cloth cover %d' % i if False else 'book cloth %.2f%s' % (c[0], ' linen' if c[0] > 0.5 else ''), c, rough=0.6, spec=0.35)) for i, c in enumerate(pal)]
   x = -width / 2; k = 0
   while x < width / 2 - 0.02:
     t = rnd.uniform(0.018, 0.045); h = rnd.uniform(0.17, 0.26); d = rnd.uniform(0.13, 0.17)
