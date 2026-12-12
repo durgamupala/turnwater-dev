@@ -22,7 +22,7 @@ report() {
     ( cd $W/out && GG fetch -q --depth 1 origin $OUT_BRANCH && git reset -q --hard FETCH_HEAD ) > /dev/null 2>&1
     D=$W/out/pipes/$POD; rm -rf $D; mkdir -p $D
     { date -u; echo "$1"; nvidia-smi --query-gpu=name,utilization.gpu,memory.used --format=csv,noheader; df -h $W | tail -1
-      cat $W/.jobs-done 2>/dev/null; } > $D/status.txt
+      cat $W/.jobs-done $W/.norefs 2>/dev/null; } > $D/status.txt
     for f in $W/boot.log $W/comfy.log $W/job-*.log; do [ -f "$f" ] && tail -c 20000 "$f" | grep -iv -e token -e authoriz > "$D/$(basename "$f" | tr '@' '_')"; done
     rsync -a --exclude 'raw_*.glb' --exclude '*.blend' --exclude 'concept_*.png' --exclude 'view_*.png' --exclude '*.npy' --max-size=40m $W/results/ $D/results/ 2>/dev/null
     for p in $W/results/*/props/*/concept_*.png; do [ -f "$p" ] && { q=${p#$W/results/}; mkdir -p $D/results/$(dirname $q); python3 -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').resize((512,512)).save(sys.argv[2],quality=85)" "$p" "$D/results/${q%.png}.jpg" 2>/dev/null; }; done
@@ -71,6 +71,16 @@ for st in glob.glob(os.path.join(outp, '*', 'status.txt')):
     js_ = _re.findall(r'^== job (\S+) (?:(rc=\d+) )?\d\d:\d\d:\d\d', open(bl_).read(), _re.M)
     if js_ and not js_[-1][1]: done.add(js_[-1][0])
   done |= {x.strip() for x in L_[4:] if x.strip() and ' ' not in x.strip()}
+import time as _t
+NR = {}   # job -> latest NO_REFS attempt (any pod): wait NOREFS_RETRY_S before trying again
+for st in glob.glob(os.path.join(outp, '*', 'status.txt')) + [os.path.join(os.path.dirname(dn), '.norefs')]:
+  try:
+    for x in open(st).read().split('\n'):
+      f_ = x.split()
+      if len(f_) == 3 and f_[0] == 'norefs': NR[f_[1]] = max(NR.get(f_[1], 0), float(f_[2]))
+  except OSError: pass
+for k_, t_ in NR.items():
+  if _t.time() - t_ < float(os.environ.get('NOREFS_RETRY_S', '7200')): done.add(k_)
 ONE_AT_A_TIME = set(os.environ.get('ONE_AT_A_TIME', 'u3aduz').split(','))
 last = open(rl).read().strip() if os.path.exists(rl) else ''
 for l in open(qa).read().split('\n'):
@@ -106,7 +116,13 @@ PY
     echo "$name" > $W/.current; echo "== job $name $(date -u +%T)"; report "start $name"
     ( cd $W && timeout -k 60 ${JOB_TIMEOUT:-3600} bash -c "$cmd" ) < /dev/null > $W/job-$name.log 2>&1; rc=$?   # 12 Dec: CPU-only building batches held both GPUs 1-2 h; rc=124 = cut at the cap
     [ $rc = 124 ] && echo "JOB_TIMEOUT after ${JOB_TIMEOUT:-3600} s: split the job or run it on CPU (Duet)" >> $W/job-$name.log
-    : > $W/.current; echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
+    # NO_REFS never counts as a run (12 Dec: ~$30 of pods gave verdicts with no reference photos): the job stays queued and
+    # is retried after NOREFS_RETRY_S (any pod), at most NOREFS_TRIES times, then marked done with the miss on record
+    if grep -q -E 'REFS_MISSING|NO_REFS' $W/job-$name.log && [ "$(grep -c "^norefs $name " $W/.norefs 2>/dev/null)" -lt ${NOREFS_TRIES:-2} ]; then
+      : > $W/.current; echo "norefs $name $(date +%s)" >> $W/.norefs; echo "== job $name rc=$rc NOREFS (not counted, retried later) $(date -u +%T)"; report "norefs $name"
+    else
+      : > $W/.current; echo "$name" >> $W/.jobs-done; echo "== job $name rc=$rc $(date -u +%T)"; report "done $name rc=$rc"
+    fi
     case "$name" in setup|comfy) ;; project-thread-*) echo "${name%%.*}" > $W/.rr-last;; *) echo main > $W/.rr-last;; esac
     ran=1; idle=0
     break   # re-read every queue after each job: lines added meanwhile (any branch) run next, not after the whole old pass (11 Dec: p38 sat 40+ min on one branch's batch while new lines waited)
