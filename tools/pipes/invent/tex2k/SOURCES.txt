@@ -4,3 +4,4 @@ broken_wall: stacked rubble stone wall (scanned, 3 m tile) with its displacement
 rough_linen, hessian_230: Poly Haven (CC0 1.0), polyhaven.com/a/rough_linen, polyhaven.com/a/hessian_230 (sail cloth, 11 Dec)
 metal_plate, rusty_painted_metal, green_metal_rust: Poly Haven (CC0 1.0) (bicycle/car metal, 11 Dec)
 medieval_red_brick, factory_brick, large_red_bricks: Poly Haven (CC0 1.0) brick walls (works brick kiln: fired walls, green setting, fired hack), 12 Dec
+large_sandstone_blocks_01: Poly Haven (CC0 1.0) coursed sandstone ashlar (works stone arch bridge), 12 Dec

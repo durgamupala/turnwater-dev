@@ -682,7 +682,64 @@ def brick_kiln(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln}
+def stone_bridge(m, spec):
+  """m: span, rise, ring_d, spring_z, abut_t, bank_z, hump, barrel_w, parapet_t, parapet_h, road_w (m). Per metre of barrel:
+  the ring cut into 40 voussoirs, each carrying its own weight and the fill and road above it (engine g); a thrust line
+  through three hinges (both springings and the crown, at mid-ring) is one the arch can find: by the safe theorem, if it
+  stays inside the ring the arch stands (Heyman). Checked with its own weight (middle third) and with a cart axle at the
+  quarter span; joint stresses against the stone, the abutments' sliding and bearing, the road's grade, the parapet
+  against a leaning crowd."""
+  S_, P, _ = engines(); g = P.g0; B = ST['bridges']; W_ = ST['walls']
+  Sp, f, d = m['span'], m['rise'], m['ring_d']; R = (Sp * Sp / 4 + f * f) / (2 * f); zs = m['spring_z']; zc = zs - (R - f); th0 = math.asin(Sp / 2 / R)
+  X = Sp / 2 + m['abut_t']; deck = lambda x: m['bank_z'] + m['hump'] * max(0.0, 1 - (x / X) ** 2)
+  rho = spec.get('density', 2300); rf = spec.get('fill_density', 2000); n = 40; rm = R + d / 2
+  segs = []
+  for k in range(n):
+    a0 = -th0 + 2 * th0 * k / n; a1 = -th0 + 2 * th0 * (k + 1) / n; am = (a0 + a1) / 2
+    wv = rho * g * (a1 - a0) / 2 * ((R + d) ** 2 - R * R); xv = rm * math.sin(am)
+    xa, xb = (R + d) * math.sin(a0), (R + d) * math.sin(a1); xm = (xa + xb) / 2
+    wf = rf * g * (xb - xa) * (deck(xm) - (zc + (R + d) * math.cos(am)))
+    segs.append([a0, a1, wv, xv, wf, xm])
+  A = (-rm * math.sin(th0), zc + rm * math.cos(th0)); Bp = (rm * math.sin(th0), A[1]); C = (0.0, zc + rm)
+  def line(loads):
+    """three-hinge thrust: H, the vertical reaction at A, and e/d at each joint"""
+    Wt = sum(w for w, x in loads); VB = sum(w * (x - A[0]) for w, x in loads) / (Bp[0] - A[0]); VA = Wt - VB
+    H = (VB * (Bp[0] - C[0]) - sum(w * (x - C[0]) for w, x in loads if x > C[0])) / (C[1] - Bp[1])
+    es = []; smax = 0.0
+    for k in range(n + 1):
+      a = -th0 + 2 * th0 * k / n; xj, zj = rm * math.sin(a), zc + rm * math.cos(a)
+      M0 = VA * (xj - A[0]) - sum(w * (xj - x) for w, x in loads if x < xj)
+      zt = A[1] + M0 / H; e = (zt - zj) * math.cos(a); V = VA - sum(w for w, x in loads if x < xj)
+      N = math.hypot(H, V)
+      ea = abs(e); sg = N / d * (1 + 6 * ea / d) if ea <= d / 6 else (2 * N / (3 * max(1e-6, d / 2 - ea)) if ea < d / 2 else float('inf'))
+      es.append(e / d); smax = max(smax, sg)
+    return H, VA, max(abs(x) for x in es), smax
+  dead = [(w[2], w[3]) for w in segs] + [(w[4], w[5]) for w in segs]
+  Hd, VAd, ed, sd = line(dead)
+  axle = spec.get('axle_kn', 30.0) * 1000 / B['spread_w_m']; live = dead + [(axle, -Sp / 4)]
+  Hl, VAl, el, sl = line(live)
+  allow = B['sandstone_compress_pa'] / ST['safety_factor']['stone_compression']
+  Wab = rho * g * m['abut_t'] * m['bank_z']; slide = Hl / (VAl + Wab); bear = (VAl + Wab) / m['abut_t']
+  grade = 2 * m['hump'] / X; fill = deck(0) - (zc + R + d)
+  Mp = B['parapet_line_n_per_m'] * m['parapet_h']; Rp = rho * g * m['parapet_t'] * m['parapet_h'] * m['parapet_t'] / 2
+  f_ = {'how': 'carries a road over the river', 'engine': 'physics.g0; thrust line by statics (three hinges, safe theorem)', 'radius_m': round(R, 2), 'springing_deg': round(math.degrees(th0), 1),
+        'thrust_dead_kn_per_m': round(Hd / 1000, 1), 'thrust_cart_kn_per_m': round(Hl / 1000, 1), 'e_over_d_dead': round(ed, 3), 'e_over_d_cart': round(el, 3),
+        'joint_stress_mpa': round(max(sd, sl) / 1e6, 2), 'allow_mpa': round(allow / 1e6, 1), 'abutment_slide': round(slide, 2), 'bearing_kpa': round(bear / 1000),
+        'grade': round(grade, 3), 'crown_fill_m': round(fill, 2), 'parapet_sf': round(Rp / Mp, 2), 'road_w_m': round(m['road_w'], 2)}
+  iss = []
+  if ed > B['dead_e_max']: iss.append('own weight pushes the thrust line out of the middle third (e = %.2f d): joints would open' % ed)
+  if el > B['live_e_max']: iss.append('a cart at the quarter span pushes the thrust line to %.2f d: the arch could hinge and fall' % el)
+  if max(sd, sl) > allow: iss.append('joints squeezed %.1f MPa (stone allows %.1f)' % (max(sd, sl) / 1e6, allow / 1e6))
+  if slide > W_['mu_stone_on_soil'] / W_['overturn_sf']: iss.append('abutments would slide: H/V %.2f over %.2f' % (slide, W_['mu_stone_on_soil'] / W_['overturn_sf']))
+  if bear > B['gravel_bearing_pa']: iss.append('abutments press %.0f kPa on the gravel (allow %.0f)' % (bear / 1000, B['gravel_bearing_pa'] / 1000))
+  if grade > B['grade_max']: iss.append('the hump climbs 1 in %.1f: too steep for a laden cart' % (1 / grade))
+  if fill < B['fill_min_m']: iss.append('only %.2f m of fill over the crown' % fill)
+  if Rp / Mp < W_['overturn_sf']: iss.append('a leaning crowd tips the parapet (safety %.2f)' % (Rp / Mp))
+  if m['road_w'] < B['road_w_min_m']: iss.append('road %.2f m wide: a cart and a walker cannot pass' % m['road_w'])
+  return f_, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

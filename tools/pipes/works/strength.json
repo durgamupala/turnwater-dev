@@ -266,5 +266,27 @@
   ],
   "wicket_w_min_m": 0.7,
   "wicket_note": "a setter carrying bricks on a board or a barrow needs ~0.7 m clear"
+ },
+ "bridges": {
+  "sandstone_compress_pa": 40000000.0,
+  "sandstone_note": "building sandstone crushes at ~20-170 MPa (BRE Digest 420 ranges); 40 MPa taken for a common bridge stone, divided by the stone_compression safety factor",
+  "fill_density_note": "earth and rubble fill of spandrels ~1800-2100 kg/m3",
+  "axle_note": "a loaded two-wheeled cart ~3 t on one axle (ESTIMATE from historic carrier loads); the arch checks it at the quarter span, its worst place",
+  "spread_w_m": 2.5,
+  "spread_note": "a wheel load spreads through the fill and the ring across about the cart's track, 2.5 m (ESTIMATE, MEXE-style lateral distribution)",
+  "dead_e_max": 0.1667,
+  "dead_e_note": "under its own weight the thrust line keeps to the middle third of the ring (e <= d/6, no tension in any joint)",
+  "live_e_max": 0.4,
+  "live_e_note": "with the cart at the quarter span the thrust line stays inside the ring with a margin (e <= 0.4 d); safe theorem (Heyman, The Stone Skeleton)",
+  "gravel_bearing_pa": 300000.0,
+  "gravel_note": "presumed allowable bearing on dense gravel 200-600 kPa (BS 8004 table 1); abutments set on the river gravel",
+  "grade_max": 0.15,
+  "grade_note": "ESTIMATE: old humpbacked bridges climb 1 in 6 to 1 in 10; steeper and a laden cart cannot be held",
+  "fill_min_m": 0.25,
+  "fill_note": "at least a quarter metre of fill over the crown spreads wheel loads and keeps them off the keystones",
+  "parapet_line_n_per_m": 1000.0,
+  "parapet_note": "horizontal line load on footway parapets ~1 kN/m (EN 1991-2 footway loads)",
+  "road_w_min_m": 2.5,
+  "road_note": "a cart and a walker pass on 2.5 m"
  }
 }

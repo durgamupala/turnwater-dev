@@ -1523,6 +1523,79 @@ def brick_kiln():
   print('WORKS_BRICK_KILN inner %.1f x %.1f m, walls %.2f m high %.2f thick, %d fire holes a side, setting %.2f m' % (Li, Wi, H, t, nf, hs))
 
 
+
+# ------------------------------------------------------------------------------------------------ era III stone arch bridge
+_AT = 1 / 1.7   # large_sandstone_blocks_01 tiles ~3.7 courses of ~0.45 m ashlar
+_mat('bridge_ashlar', None, 'large_sandstone_blocks_01', _AT, target=(0.22, 0.19, 0.14), contrast=0.85)
+_mat('bridge_ashlar_wet', None, 'large_sandstone_blocks_01', _AT, target=(0.10, 0.10, 0.08), contrast=0.7)   # the abutments below the flood line
+_mat('voussoir', None, 'rock_face_03', 1.4, target=(0.23, 0.20, 0.15), contrast=0.7)
+_mat('bridge_road', None, 'rocky_terrain_02', 1.2, target=(0.14, 0.12, 0.10), contrast=0.7)
+_mat('bank_grass', None, 'sparse_grass', 2.5, target=(0.11, 0.12, 0.07))
+_mat('river_bed', None, 'river_small_rocks', 1.5, target=(0.12, 0.11, 0.09))
+_mat('river_water', None, 'brown_mud_02', 3.0, target=(0.025, 0.03, 0.025), rough=0.06, smooth=True)
+
+def prism_xz(pts, y0, y1, mat, uv=None):
+  """a solid from an outline in the x-z plane (counter-clockwise seen from -y) run straight across y0..y1"""
+  bm = bmesh.new(); a = [bm.verts.new((x, y0, z)) for x, z in pts]; b = [bm.verts.new((x, y1, z)) for x, z in pts]
+  bm.faces.new(a[::-1]); bm.faces.new(b)
+  for k in range(len(pts)): bm.faces.new((a[k], a[(k + 1) % len(pts)], b[(k + 1) % len(pts)], b[k]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('prism'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('prism', me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o)
+  if uv: uv(o)
+  return finish(o, mat)
+
+def stone_bridge():
+  """a single segmental stone arch over a walled river channel (original layout): voussoirs in three staggered rings
+  across the barrel, the spandrels and abutments of coursed sandstone ashlar filled solid behind, a gentle hump in the
+  road, parapets with coping stones, the banks faced with the same masonry and grassed on top"""
+  S, f, d = F['span_m'], F['rise_m'], F['ring_d']; zs = F['spring_z']; T = F['abut_t']; Zb = F['bank_z']; hp_ = F['hump_m']
+  bw, pt, ph = F['barrel_w'], F['parapet_t'], F['parapet_h']; rt = F['road_t']; Wb = F['bank_w']; Lh = F['approach_m']; zw = F['water_z']
+  R = (S * S / 4 + f * f) / (2 * f); zc = zs - (R - f); th0 = math.asin(S / 2 / R); X = S / 2 + T; L2 = X + Lh
+  deck = lambda x: Zb + hp_ * max(0.0, 1 - (x / X) ** 2)
+  # abutments + spandrels + fill: one solid across the barrel, the ring's place left open (the joints 3 mm off the voussoirs)
+  arc = [((R + d) * math.sin(-th0 + 2 * th0 * k / 47), zc + (R + d) * math.cos(-th0 + 2 * th0 * k / 47)) for k in range(48)]
+  xs_ = [X - 2 * X * k / 40 for k in range(41)]
+  poly = [(-X, 0.0), (-S / 2, 0.0), (-S / 2, zs)] + arc + [(S / 2, zs), (S / 2, 0.0), (X, 0.0)] + [(x_, deck(x_)) for x_ in xs_]
+  prism_xz(poly, -bw / 2, bw / 2, 'bridge_ashlar', uv=brick_uv)
+  # the ring: voussoirs wedge-cut, in three rows across the barrel, joints staggered row to row
+  wr = (bw - 0.006) / 3
+  for r_, n_ in enumerate((29, 28, 29)):
+    y0 = -bw / 2 + r_ * (wr + 0.003); dl = 0.003 / R
+    for k in range(n_):
+      a0 = -th0 + 2 * th0 * k / n_ + dl; a1 = -th0 + 2 * th0 * (k + 1) / n_ - dl; rr0, rr1 = R, R + d - 0.003
+      pts = [(rr0 * math.sin(a0), zc + rr0 * math.cos(a0)), (rr0 * math.sin(a1), zc + rr0 * math.cos(a1)), (rr1 * math.sin(a1), zc + rr1 * math.cos(a1)), (rr1 * math.sin(a0), zc + rr1 * math.cos(a0))]
+      prism_xz(pts, y0, y0 + wr, 'voussoir')
+  # road: rammed gravel over the hump and out along the banks; parapets with coping
+  xr = [L2 - 2 * L2 * k / 120 for k in range(121)]; road = lambda x: deck(x) if abs(x) <= X else Zb
+  yr = bw / 2 - pt - 0.003
+  prism_xz([(x_, road(x_) + 0.003) for x_ in xr[::-1]] + [(x_, road(x_) + 0.003 + rt) for x_ in xr], -yr, yr, 'bridge_road')
+  xp = [X - 2 * X * k / 60 for k in range(61)]
+  for sy in (-1, 1):
+    y0, y1 = (bw / 2 - pt, bw / 2) if sy > 0 else (-bw / 2, -bw / 2 + pt)
+    prism_xz([(x_, deck(x_) + 0.003) for x_ in xp[::-1]] + [(x_, deck(x_) + 0.003 + ph) for x_ in xp], y0, y1, 'bridge_ashlar', uv=brick_uv)
+    nseg = 16; ex = [-X + 2 * X * k / nseg for k in range(nseg + 1)]
+    for a_, b_ in zip(ex[:-1], ex[1:]):   # coping stones, each laid to the slope under it
+      m_ = (a_ + b_) / 2; s_ = (deck(b_) - deck(a_)) / (b_ - a_)
+      panel(V3((m_, sy * (bw / 2 - pt / 2), deck(m_) + 0.003 + ph + 0.008 + 0.06)), ((b_ - a_) * math.sqrt(1 + s_ * s_) - 0.006, pt + 0.06, 0.12), 'voussoir', pitch=-math.atan(s_), bevel=0.15)
+  # the channel walls either side of the barrel, the banks behind them, the river bed and the water
+  for sx in (-1, 1):
+    for sy in (-1, 1):
+      y0, y1 = (bw / 2 + 0.003, Wb / 2) if sy > 0 else (-Wb / 2, -bw / 2 - 0.003)
+      x0_, x1_ = (S / 2, X) if sx > 0 else (-X, -S / 2)
+      prism_xz([(x0_, 0.0), (x1_, 0.0), (x1_, Zb), (x0_, Zb)], y0, y1, 'bridge_ashlar', uv=brick_uv)
+    x0_, x1_ = (X + 0.003, L2) if sx > 0 else (-L2, -X - 0.003)
+    prism_xz([(x0_, 0.0), (x1_, 0.0), (x1_, Zb), (x0_, Zb)], -Wb / 2, Wb / 2, 'bank_grass')
+  prism_xz([(-S / 2 + 0.006, 0.005), (S / 2 - 0.006, 0.005), (S / 2 - 0.006, 0.15), (-S / 2 + 0.006, 0.15)], -Wb / 2, Wb / 2, 'river_bed')
+  prism_xz([(-S / 2 + 0.003, 0.153), (S / 2 - 0.003, 0.153), (S / 2 - 0.003, zw), (-S / 2 + 0.003, zw)], -Wb / 2, Wb / 2, 'river_water')
+  # use: walk on from either bank, lean on the parapet at the crown and look down
+  zr = lambda x: road(x) + 0.003 + rt
+  USE.append(('walk', -L2 + 0.8, 0.0, zr(-L2 + 0.8))); USE.append(('walk_far', L2 - 0.8, 0.0, zr(L2 - 0.8))); USE.append(('lean', 0.0, yr - 0.35, zr(0.0)))
+  feat('parapet', 'control', V3((0.0, bw / 2 - pt, deck(0) + ph)), reach_from='lean', tags=['parapet'], does='lean on the coping and watch the river')
+  feat('deck', 'control', V3((0.0, 0.0, zr(0.0))), tags=['walk_surface'], does='the road over the hump: carts and people cross')
+  print('WORKS_BRIDGE span %.1f m rise %.1f m (R %.2f, springing %.0f deg) ring %.2f m, barrel %.1f m, crown fill %.2f m' % (S, f, R, math.degrees(th0), d, bw, deck(0) - (zc + R + d)))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -1798,7 +1871,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -1806,7 +1879,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
+       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

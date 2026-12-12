@@ -347,6 +347,18 @@ class BrokenOnPurpose(unittest.TestCase):
                      ({'set_h': 0.2}, 'draught'), ({'wall_h': 6.0, 'wall_t': 0.5}, 'bow in the fire'), ({'fire_w': 0.12}, 'fire holes'),
                      ({'wicket_w': 0.4}, 'wicket'), ({'set_share': 0.05}, 'per 1000 bricks')):
       with self.subTest(fault=kw): self.assertTrue(any(says in i for i in self.kiln(**kw)), (kw, self.kiln(**kw)))
+  # stone arch bridge: thrust line and the rest on planted faults (plain Python); m = the built bridge as fit_works measured it
+  BRIDGE = {'span': 8.0, 'rise': 2.4, 'ring_d': 0.55, 'spring_z': 1.2, 'abut_t': 1.6, 'bank_z': 4.05, 'hump': 0.4, 'barrel_w': 4.2, 'parapet_t': 0.4,
+            'parapet_h': 0.95, 'road_w': 3.4}
+  def bridge(self, **kw):
+    import function as FN
+    sp = load(os.path.join(WORKS, 'specs', 'era3_stone_bridge.json'))['fit']; return FN.stone_bridge(dict(self.BRIDGE, **kw), sp)[1]
+  def test_stone_bridge_as_built_passes(self):
+    self.assertEqual(self.bridge(), [])
+  def test_stone_bridge_planted_faults(self):
+    for kw, says in (({'ring_d': 0.12}, 'thrust line'), ({'hump': 1.2, 'bank_z': 3.65}, 'climbs'), ({'hump': 0.1}, 'fill over the crown'),
+                     ({'abut_t': 0.4}, 'abutments'), ({'parapet_t': 0.15}, 'parapet'), ({'road_w': 2.0}, 'road'), ({'span': 16.0, 'rise': 1.2, 'bank_z': 3.0}, 'slide')):
+      with self.subTest(fault=kw): self.assertTrue(any(says in i for i in self.bridge(**kw)), (kw, self.bridge(**kw)))
   def test_hand_drill_spindle_too_short_for_two_hands(self):   # the works check, no Blender: a 28 cm stalk
     import function as FN
     sp = load(os.path.join(WORKS, 'specs', 'era1_hand_drill.json'))['fit']; hw = sp['hand_w']

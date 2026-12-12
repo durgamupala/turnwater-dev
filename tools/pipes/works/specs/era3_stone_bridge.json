@@ -1,0 +1,66 @@
+{
+ "id": "era3_stone_bridge",
+ "name": "stone arch bridge",
+ "size": 18.2,
+ "tris": 120000,
+ "prompt": "an old single-arch stone bridge over a small river in a town: a segmental arch of dressed sandstone voussoirs, coursed sandstone ashlar spandrels and abutments, a gentle hump in the gravel road, low parapet walls with coping stones, the river channel walled in the same stone, grass on the banks, weathered and stained",
+ "avoid": [
+  "concrete",
+  "steel",
+  "railings",
+  "lamp posts",
+  "cars",
+  "brand"
+ ],
+ "photo": {
+  "query": "single arch stone bridge river | packhorse bridge sandstone",
+  "control_query": "old stone wall",
+  "control_scan": "modular_wooden_pier",
+  "cam_elev": 18
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "bridge",
+  "name": "stone bridge",
+  "materials": {
+   "sandstone": {
+    "cells": 1,
+    "density": 2300
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "structure",
+  "item_type": "bridge",
+  "form": "stone_bridge",
+  "bbox_m": [
+   18.2,
+   9.0,
+   5.532
+  ],
+  "span_m": 8.0,
+  "rise_m": 2.4,
+  "ring_d": 0.55,
+  "spring_z": 1.2,
+  "abut_t": 1.6,
+  "bank_z": 4.05,
+  "hump_m": 0.4,
+  "barrel_w": 4.2,
+  "parapet_t": 0.4,
+  "parapet_h": 0.95,
+  "road_t": 0.12,
+  "bank_w": 9.0,
+  "approach_m": 3.5,
+  "water_z": 0.6,
+  "axle_kn": 30.0,
+  "density": 2300,
+  "fill_density": 2000,
+  "mass_kg": 900000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.4
+  }
+ }
+}
