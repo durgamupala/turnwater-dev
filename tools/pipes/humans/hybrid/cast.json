@@ -12,7 +12,7 @@
    "caucasian": 0,
    "muscle": 0.6,
    "weight": 0.45,
-   "query": "man standing full body outdoors | young man full length photograph standing",
+   "query": "man walking in park | man standing in street photograph | hiker man outdoors",
    "under_rgb": "70,52,38",
    "hair": {
     "style": "loose",
@@ -20,7 +20,7 @@
     "beard": 0.012,
     "rgb": "0.065,0.047,0.033",
     "grey": 0,
-    "hair_query": "young man shoulder length dark hair short dark beard head and shoulders portrait photograph"
+    "hair_query": "bearded man portrait outdoors | man with beard and long hair portrait"
    }
   },
   {
@@ -34,14 +34,14 @@
    "caucasian": 0,
    "muscle": 0.5,
    "weight": 0.45,
-   "query": "woman standing full body outdoors portrait | young woman full length photograph standing",
+   "query": "woman walking in park | woman standing in street photograph | woman hiking outdoors",
    "under_rgb": "74,58,44",
    "hair": {
     "style": "braid",
     "length": 0.42,
     "rgb": "0.06,0.043,0.03",
     "grey": 0,
-    "hair_query": "young woman dark hair pulled back in a single braid head and shoulders portrait photograph"
+    "hair_query": "woman with braided hair portrait outdoors | woman braid hairstyle portrait"
    }
   },
   {
@@ -55,16 +55,69 @@
    "caucasian": 0.6,
    "muscle": 0.4,
    "weight": 0.55,
-   "query": "older man standing full body outdoors | elderly man full length photograph standing",
+   "query": "elderly man walking in park | old man standing in street photograph | senior man outdoors",
    "under_rgb": "66,54,42",
    "hair": {
     "style": "crop",
     "rgb": "0.55,0.53,0.5",
     "grey": 0.7,
     "length": 0.035,
-    "hair_query": "older man short grey hair head and shoulders portrait photograph"
+    "hair_query": "elderly man grey hair portrait outdoors | old man portrait photograph outdoors"
    }
   }
  ],
- "_picks": "humans2 (11 Dec): picked from pose_meta (no hat, relaxed standing): walker 0042-018 (045 had a swim cap), ama 0102-052 (034 had a hand at the chin), elder 0023-053 kept (passed in humans1)"
+ "_picks": "humans2 (11 Dec): picked from pose_meta (no hat, relaxed standing): walker 0042-018 (045 had a swim cap), ama 0102-052 (034 had a hand at the chin), elder 0023-053 kept (passed in humans1)",
+ "photo_not": {
+  "_why": "12 Dec (coordinator): humans2 refs were museum nudes, paintings and 1880s studio tintypes; the bar must be clothed people photographed outdoors today",
+  "not_title": [
+   "naked",
+   "nude",
+   "unclothed",
+   "partially clothed",
+   "painting",
+   "oil on canvas",
+   "google art",
+   "tintype",
+   "lccn",
+   "wellcome",
+   "dpla",
+   "recto",
+   "(18",
+   "(19",
+   "18th",
+   "19th",
+   "tropenmuseum",
+   "museum",
+   "drawing",
+   "engraving",
+   "lithograph",
+   "sculpture",
+   "statue",
+   "elephantiasis",
+   "studio portrait",
+   "armour",
+   "collectie",
+   " by ",
+   "(am ",
+   "c.18",
+   "c.19",
+   "ca. 19",
+   "full-length portrait",
+   "full length portrait",
+   "1940s",
+   "1930s",
+   "1920s",
+   "oudinot",
+   "thyssen",
+   "art project",
+   "ca. 18"
+  ],
+  "not": [
+   "a nude or naked person",
+   "a painting, drawing or artwork of a person",
+   "an old black-and-white or sepia archive photograph",
+   "a studio portrait in front of a painted backdrop",
+   "a statue or sculpture"
+  ]
+ }
 }

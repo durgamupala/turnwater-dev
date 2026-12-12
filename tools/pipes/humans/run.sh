@@ -74,11 +74,11 @@ while read id scan g age h af as ca mu we ur; do d=$R/$id
 done < $R/cast.txt
 python3 - $H/hybrid/cast.json $R "$ONLY" > $R/photo_items_head.json <<'PY'
 import json, sys, os
-C = json.load(open(sys.argv[1]))['cast']; R = sys.argv[2]; only = [x for x in sys.argv[3].split(',') if x]; out = []
+J = json.load(open(sys.argv[1])); C = J['cast']; NOT = {k: v for k, v in J.get('photo_not', {}).items() if not k.startswith('_')}; R = sys.argv[2]; only = [x for x in sys.argv[3].split(',') if x]; out = []
 for c in C:
   if only and c['id'] not in only: continue
   fs = ['%s/%s/head_%s.png' % (R, c['id'], a) for a in 'CBD']; fs = [f for f in fs if os.path.exists(f)]
-  if fs: out.append({'id': c['id'] + '_head', 'query': c['hair']['hair_query'], 'n': 30, 'renders': fs, 'control': 'head_C.png'})
+  if fs: out.append({'id': c['id'] + '_head', 'query': c['hair']['hair_query'], 'n': 30, 'renders': fs, 'control': 'head_C.png', **NOT})
 print(json.dumps(out))
 PY
 python3 $Q/photo_ref.py $R/photo_items_head.json $R/photo_head || true
@@ -89,11 +89,11 @@ while read id scan g age h af as ca mu we ur; do d=$R/$id
 done < $R/cast.txt
 python3 - $H/hybrid/cast.json $R "$ONLY" > $R/photo_items.json <<'PY'
 import json, sys, os
-C = json.load(open(sys.argv[1]))['cast']; R = sys.argv[2]; only = [x for x in sys.argv[3].split(',') if x]; out = []
+J = json.load(open(sys.argv[1])); C = J['cast']; NOT = {k: v for k, v in J.get('photo_not', {}).items() if not k.startswith('_')}; R = sys.argv[2]; only = [x for x in sys.argv[3].split(',') if x]; out = []
 for c in C:
   if only and c['id'] not in only: continue
   fs = ['%s/%s/field_%s.png' % (R, c['id'], a) for a in 'CBD']; fs = [f for f in fs if os.path.exists(f)]
-  if fs: out.append({'id': c['id'], 'query': c['query'], 'n': 30, 'renders': fs, 'control': 'field_C.png'})   # C = real scan
+  if fs: out.append({'id': c['id'], 'query': c['query'], 'n': 30, 'renders': fs, 'control': 'field_C.png', **NOT})   # C = real scan
 print(json.dumps(out))
 PY
 python3 $Q/photo_ref.py $R/photo_items.json $R/photo || true
