@@ -421,3 +421,19 @@ class CraftGateFaults(unittest.TestCase):
     def e(p):
       if p['id'] == 'dish': p['profile'] = [[x * 0.5, z] for x, z in p['profile']]
     g = self._sat(e); self.assertEqual(g['beam']['verdict'], 'FAIL'); self.assertEqual(g['power']['verdict'], 'FAIL')
+
+
+class NebulaGateFaults(unittest.TestCase):
+  """nebula_gates.py on planted stats: a glow far bigger than the cluster can ionise, inverted line layers, no dust"""
+  def _st(self, **k):
+    st = {'stromgren_pc': 10.0, 'bins_rs': [i * 0.1 for i in range(25)], 'tau_median': 3.0,
+          'ha_profile': [1.0 if i < 9 else 0.02 for i in range(24)], 'o3_profile': [1.0 if i < 5 else 0.0 for i in range(24)],
+          's2_profile': [0.0 if i < 7 else (1.0 if i < 11 else 0.0) for i in range(24)]}
+    st.update(k); import tempfile; d = tempfile.mkdtemp(); json.dump(st, open(d + '/n_stats.json', 'w'))
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import nebula_gates as NG
+    return NG.run(d, 'n')['gates']
+
+  def test_clean_passes(self): self.assertTrue(all(v['verdict'] == 'PASS' for v in self._st().values()))
+  def test_glow_too_big(self): self.assertEqual(self._st(ha_profile=[1.0] * 24)['size']['verdict'], 'FAIL')
+  def test_o3_outside(self): self.assertEqual(self._st(o3_profile=[0.0] * 12 + [1.0] * 12)['layers']['verdict'], 'FAIL')
+  def test_no_dust(self): self.assertEqual(self._st(tau_median=0.1)['dust']['verdict'], 'FAIL')
