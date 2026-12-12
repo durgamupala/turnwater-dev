@@ -29,7 +29,7 @@ def params(name):
   q = Om ** 2 * R ** 3 / (G * M)
   return dict(p, name=name, jets_per_hemisphere=max(1, int(round((math.pi * R / 2) / L))), flattening=0.68 * q, q=q, omega=Om)
 
-P_SUB = {'ammonia_warm': 0.45, 'ammonia_hazy': 0.25, 'methane_ice': 0.1}
+P_SUB = {'ammonia_warm': 0.6, 'ammonia_hazy': 0.25, 'methane_ice': 0.1}
 PALETTES = {   # linear albedo of zones, belts and the deep chromophore, by temperature class
   # ammonia_warm: p40 space7 sheet vs real banded-giant photos: belts too orange and dark, zones too cream (rank 0.1); real
   # zones are near-neutral white, belts a pale tan-grey, the red-brown chromophore only in patches
@@ -64,7 +64,9 @@ def build(name, W=4096):
   eq = p['equator_jet_ms'] * np.exp(-(np.degrees(lat) / 14) ** 2); u = u + eq
   # zones vs belts: zones sit where the wind shear is anticyclonic (du/dy < 0 north, > 0 south)
   dudy = np.gradient(u, lat); anti = -dudy * np.tanh(lat / 0.06)
-  zb = np.tanh(anti / (np.abs(anti).max() * 0.25))          # +1 zone, -1 belt
+  # p51 space7 sheet (rank 0.0, realness z -4.8): our belts were cut-out slabs with hard edges; real belt/zone edges
+  # are soft gradients over a few degrees with thin bands inside, so the shear maps softly (0.6, not 0.25)
+  zb = np.tanh(anti / (np.abs(anti).max() * 0.6))           # +1 zone, -1 belt
   zb = zb + 0.35 * fbm((1, H), 2.0, rng)[0] * 0.5            # bands vary in width and strength
   # sub-belts: each broad band carries thinner bands inside it (secondary jets and cloud-height steps, as in close
   # spacecraft views), strongest near the jets' flanks and weaker in the haze-covered ice giants
@@ -134,7 +136,7 @@ def build(name, W=4096):
   if P.get('bright_clouds'):   # methane-ice clouds high above the haze: sparse bright streaks drawn out by the jets
     bc = np.clip(afbm((H, W), 3.2, rng, 7.0) - 1.7, 0, None); bc = np.clip(bc * 1.2, 0, 0.9) ** 0.8
     rgb = rgb * (1 - bc[..., None]) + np.array([0.85, 0.88, 0.9]) * bc[..., None]
-  rgb = rgb * np.exp(0.04 * fbm((H, W), 1.4, rng))[..., None]
+  rgb = rgb * np.exp(0.015 * fbm((H, W), 1.4, rng))[..., None]   # isotropic grain made a crumpled-paper look (p51): keep it faint
   # polar hoods: above ~60 deg the clouds sit under more stratospheric haze (aerosols from auroral chemistry), so the
   # poles read darker and greyer than the banded tropics (Cassini/Juno global views)
   hood = np.clip((np.abs(np.degrees(lat)) - 55) / 20, 0, 1)[:, None, None] * P.get('polar_hood', 0.0)
