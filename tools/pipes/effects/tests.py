@@ -139,6 +139,70 @@ def _():
   ok, out = measure.judge(ours, clipstats([0.1]), 'dust'); assert out['change'].get('note') == 'too few clips' and 'pass' not in out['change'], out
   assert measure.judge({}, [], 'decal') == (True, {})                           # kinds with no judged stats
 
+# ---------------------------------------------------------------- smoke flicker: old stat vs flicker_robust
+# synth_smoke makes a rising plume with a known truth: steady (no flicker) or puffing at a set rate, with camera noise in
+# 8-bit levels, frames resampled from another frame rate the way ffmpeg does, or a lamp flickering the whole scene.
+import synth_smoke
+_SM = {}
+def smoke(seed=1, **kw):
+  key = (seed, tuple(sorted(kw.items())))
+  if key not in _SM: _SM[key] = measure.measure(synth_smoke.smoke_frames(seed=seed, **kw), 25, 'smoke')
+  return _SM[key]
+
+@case('measure: flicker_centroid_hz on smoke follows camera noise, frame-rate conversion and a lamp, not the puffing (shows the fault)')
+def _():
+  for s in (1, 4):
+    clean, noisy = smoke(s, thick=0.2)['flicker_centroid_hz'], smoke(s, thick=0.2, noise=8)['flicker_centroid_hz']
+    assert noisy > clean + 1.5, ('camera noise on faint steady smoke moves the old stat', s, clean, noisy)
+    assert smoke(s, src_fps=30, noise=2.5)['flicker_centroid_hz'] > 6.5, ('30 fps clip at 25: a 5 Hz frame-drop beat', s)
+    base, lamp = smoke(s, noise=2.5)['flicker_centroid_hz'], smoke(s, light_hz=5, light_depth=0.02, noise=2.5)['flicker_centroid_hz']
+    assert lamp > base + 1.5, ('a 2% lamp flicker on the whole scene moves the old stat', s, base, lamp)
+    m = smoke(s, flicker_hz=3, depth=0.35)                                     # a clean 3 Hz puff
+    assert abs(m['flicker_hz'] - 6) <= 0.5 and m['flicker_centroid_hz'] > 4.4, ('|frame difference| peaks twice per puff', s, m['flicker_hz'])
+
+@case('measure.flicker_robust: steady smoke reads 0 through camera noise, 24/30/60 fps conversion and a 5 Hz lamp (negative)')
+def _():
+  for s in (1, 4):
+    for kw in ({}, dict(noise=8), dict(thick=0.2, noise=8), dict(src_fps=24, noise=2.5), dict(src_fps=30, noise=2.5),
+               dict(src_fps=60, noise=2.5), dict(light_hz=5, light_depth=0.02, noise=2.5)):
+      m = smoke(s, **kw)
+      assert m['medium_tiles'] > 50, (s, kw, m['medium_tiles'])          # the plume is found ...
+      assert m['flicker_robust_hz'] == 0 and m['flicker_depth'] == 0, (s, kw, m['flicker_robust_hz'], m['flicker_prominence'], m['flicker_hcoh'])   # ... and has no line
+
+@case('measure.flicker_robust: puffing smoke gives its rate within 0.1 Hz, faint and noisy, at 30 fps, under a lamp')
+def _():
+  for s in (1, 4):
+    for hz, kw in ((1.5, dict(noise=2.5)), (1.5, dict(thick=0.2, noise=8)), (3, dict(thick=0.2, noise=8)), (6, dict(noise=2.5)),
+                   (2, dict(src_fps=30, noise=2.5)), (2, dict(light_hz=5, light_depth=0.02, noise=2.5))):
+      m = smoke(s, flicker_hz=hz, depth=0.35, **kw)
+      assert abs(m['flicker_robust_hz'] - hz) <= 0.1, (s, hz, kw, m['flicker_robust_hz'], m['flicker_prominence'], m['flicker_hcoh'])
+      assert m['flicker_depth'] > 0.003, (s, hz, kw, m['flicker_depth'])
+
+@case('measure.flicker_robust: camera noise on a still scene is no medium and no flicker; noise and repeated frames are reported (negative)')
+def _():
+  rng = np.random.default_rng(3); H, W = 180, 320
+  bg = (smooth_noise((H, W), 6, 4) * 0.4 + 0.3)[..., None].repeat(3, -1)
+  for lv in (2, 6):
+    A = np.stack([np.round(np.clip(bg + rng.normal(0, lv / 255, bg.shape), 0, 1) * 255) / 255 for _ in range(100)]).astype(np.float32)
+    r = measure.flicker_robust(measure.luma(A), 25)
+    assert r['medium_tiles'] == 0 and r['flicker_robust_hz'] == 0, (lv, r)
+    assert 0.6 * lv < r['noise_levels'] < 1.25 * lv, (lv, r['noise_levels'])       # luma of grey RGB noise ~ 0.8 x per channel
+  assert smoke(1, src_fps=24, noise=2.5)['repeat_frames'] == 4 and smoke(1, noise=2.5)['repeat_frames'] == 0
+
+@case('measure.flicker_robust: the halves\' cross-spectrum is what removes noise; their plain power lets noise in (planted fault)')
+def _():
+  # Plant the fault: give both halves the same pixels, so camera noise is common to them and passes as the medium.
+  A = synth_smoke.smoke_frames(seed=1, thick=0.2, noise=8); L = measure.luma(A)
+  good = measure.flicker_robust(L, 25)
+  orig = measure._tiles
+  def same_halves(L, tile):
+    a, b, ny, nx = orig(L, tile); return a, a.copy(), ny, nx
+  measure._tiles = same_halves
+  try: bad = measure.flicker_robust(L, 25)
+  finally: measure._tiles = orig
+  assert good['flicker_robust_hz'] == 0, good
+  assert bad['medium_tiles'] > good['medium_tiles'] + 20, (good['medium_tiles'], bad['medium_tiles'])
+
 # ================================================================ timelook.py
 import timelook as tl
 def tex(H, W, seed=5, color=True):

@@ -219,6 +219,45 @@ more clips, within 2 standard deviations of their mean. With fewer than 2 clips 
 `verdict.json` also records `real_self_pass`: the share of real clips that pass when judged against the others. It is
 reported, not gated.
 
+### Smoke flicker (flicker_centroid_hz vs flicker_robust_hz)
+
+`flicker_centroid_hz` is still the judged smoke stat, but on smoke it does not measure flicker. Its signal is the area of
+the frame-difference mask, so a puff peaks twice per cycle (reads ~2x the rate), differencing pushes slow drift toward
+the middle of the band, camera noise crossing the mask threshold adds white flicker, and a clip converted to 25 fps
+from 30 or 60 drops a frame on a 5 Hz beat. `flicker_study.py` shows it on `synth_smoke.py` plumes with a known truth
+(5 seeds, 100 frames at 25 fps, 320 x 180; noise in 8-bit levels at mid grey):
+
+| clip | truth | old Hz | new Hz |
+|---|---|---|---|
+| steady, clean | 0 | 1.4 - 2.5 | 0 |
+| steady faint, noise 2.5 / 5 / 8 | 0 | 2.4-3.5 / 3.3-4.7 / 4.5-5.1 | 0 |
+| steady, shot at 24 / 30 / 60 fps | 0 | 5.5-6.1 / 7.1-7.4 / 8.6-9.0 | 0 |
+| steady, 2% lamp flicker at 5 Hz | 0 | 3.8 - 5.8 | 0 |
+| puff 1.5 Hz (clean / faint, noise 8) | 1.5 | 1.7-2.9 / 4.3-4.8 | 1.46 - 1.55 |
+| puff 3 Hz faint, noise 8 | 3 | 4.7 - 5.2 | 2.98 - 3.00 |
+| puff 6 Hz | 6 | 6.8 - 7.3 | 5.99 - 6.00 |
+| puff 2 Hz shot at 30 fps / under the lamp | 2 | 7.2-7.5 / 4.0-5.5 | 1.98 - 2.00 |
+| puff 1.5 Hz, weak (depth 0.1), faint, noise 5 | 1.5 | 3.4 - 4.6 | 0 (below detection) |
+
+So the real clips' 4.6 - 7.9 Hz fits camera noise, frame-rate conversion and lamp flicker, and is not evidence of a smoke
+flicker at that rate.
+
+`flicker_robust_hz` (measure.flicker_robust, reported by `measure()` for every kind, not judged yet) never differences
+frames. It follows the light level in 8 px tiles, splits each tile into two interleaved halves and keeps only their
+cross-spectrum, so camera noise (independent between halves) averages out and the medium's motion stays. The frame is
+first divided by the median relative level over all tiles (a lamp). Medium tiles are those whose halves agree and whose
+light moves more than 0.75 level. A flicker is a spectral line that stands >= 4 x above a power-law fit of the medium's
+spectrum and is in phase across each row of the plume (row coherence >= 0.6); otherwise it is 0.0. Also reported:
+`flicker_prominence`, `flicker_hcoh`, `flicker_depth` (line rms / tile light), `coherent_centroid_hz`, `medium_tiles`,
+`noise_levels` (camera noise estimate, 8-bit levels) and `repeat_frames` (frames identical to the one before, a sign of
+frame-rate conversion). Limits: puffs at depth ~0.1 on faint smoke read 0; a plume filling more than half the frame
+would be taken for the lamp; a puff wavelength under ~2 tiles (16 px) is missed.
+
+To judge smoke on it, re-run `ref_footage.py` on the real smoke clips (needs the clips; footage.json then carries the new
+keys), check `repeat_frames` and `noise_levels` per clip, then set `JUDGED['smoke']` to `flicker_robust_hz` in place of
+`flicker_centroid_hz`. Fire and torch use the bright-pixel mask, not differences, so the 2x and noise faults above do not
+apply to them in the same way; they keep `flicker_centroid_hz`.
+
 ### judge_looks.py (looks_verdict.json)
 
 For each clip and look, on frame t (middle + 9 for clips longer than 30 frames, else the last; Echo is built at
