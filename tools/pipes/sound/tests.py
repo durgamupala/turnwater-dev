@@ -368,20 +368,24 @@ def _():
   for x in old: x.pop('click')  # refs measured before the click check existed: no click verdict, no crash
   f, r = gates.vs_real([gates.features(k, SR, c)], old, kind); assert not any('click' in x for x in f), (f, r)
 
-@case('ref_cache: refs saved by one pod are restored on the next for the same cues.json, never for a changed one')
+@case('ref_cache: a cue one pod finished is restored on the next (refs + build material), never after its entry changed')
 def _():
-  d = tmp('refcache'); out = os.path.join(d, 'out', 'pipes', 'p1', 'results', 'sound'); ship = os.path.join(d, 'ship')
+  import ref_cache
+  d = tmp('refcache'); pushed = os.path.join(d, 'out'); ref_cache.PUSHED = pushed
+  out1 = os.path.join(pushed, 'pipes', 'p1', 'results', 'sound', 'refs'); ship = os.path.join(d, 'ship')
+  cue = {'id': 'amb_x', 'kind': 'loop', 'ref': ['Wind']}
   rng = np.random.default_rng(50); y = synth.bp(rng.standard_normal(SR * 3), 200, 5000) * 0.1
-  write(os.path.join(ship, 'amb_x', '123.wav'), y); os.rename(os.path.join(ship, 'amb_x', '123.wav'), os.path.join(ship, 'amb_x', '123.flac'))
-  os.makedirs(os.path.join(out, 'refs')); json.dump({}, open(os.path.join(out, 'refs', 'ref_feats.json'), 'w'))
-  run('ref_cache.py', 'save', CUES, out, ship)
-  p = run('ref_cache.py', 'load', CUES, os.path.join(d, 'R'), os.path.join(d, 'ship2'), os.path.join(d, 'out'))
-  assert 'restored p1 1 clips' in p.stdout, p.stdout
+  os.makedirs(os.path.join(ship, 'amb_x')); sf.write(os.path.join(ship, 'amb_x', '123.flac'), y, SR)
+  os.makedirs(os.path.join(out1, 'amb_x')); open(os.path.join(out1, 'amb_x', '9.ogg'), 'wb').write(b'x')
+  st = {'stamp': ref_cache.stamp(cue, 12, 120), 'feats': [{'a': 1}], 'meta': {'refs': [{}], 'build': [{}]}, 'audio': [[0.1, 0.2]], 'text': [[0.3, 0.4]]}
+  ref_cache.save(out1, ship, cue, st)
+  out2 = os.path.join(d, 'R', 'refs'); src = ref_cache.find(cue, out2, 12, 120); assert src and '/p1/' in src, src
+  st2, n = ref_cache.restore(src, out2, os.path.join(d, 'ship2'), cue); assert n == 1 and st2['feats'] == [{'a': 1}]
   z, _ = sf.read(os.path.join(d, 'ship2', 'amb_x', '123.flac')); assert abs(len(z) - len(y)) < 2048 and np.corrcoef(z[:len(y)], y[:len(z)])[0, 1] > 0.9
-  assert os.path.exists(os.path.join(d, 'R', 'refs', 'ref_feats.json'))
-  c2 = os.path.join(d, 'c2.json'); open(c2, 'w').write(open(CUES).read() + ' ')
-  p = run('ref_cache.py', 'load', c2, os.path.join(d, 'R2'), os.path.join(d, 'ship3'), os.path.join(d, 'out'), check=False)
-  assert p.returncode == 1 and 'none' in p.stdout, p.stdout
+  assert os.path.exists(os.path.join(out2, 'amb_x', '9.ogg'))
+  assert ref_cache.find(dict(cue, ref=['Wind', 'Rustle']), os.path.join(d, 'R3'), 12, 120) is None  # cue entry edited
+  assert ref_cache.find(cue, os.path.join(d, 'R3'), 12, 90) is None  # other candidate count
+  os.remove(os.path.join(out1, 'amb_x', 'build', '123.ogg')); assert ref_cache.find(cue, os.path.join(d, 'R4'), 12, 120) is None  # build not all pushed
 
 # ================================================================ gates.features / judged / vs_real / control
 @case('gates.features: a 1 kHz tone has its centroid at 1 kHz and low flatness; noise is flat')
