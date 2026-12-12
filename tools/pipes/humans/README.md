@@ -53,3 +53,6 @@ animate.py hide_covered (delete skin fully inside a garment, keep 6 cm near hems
   same bodies: Ama failed all 43 clips (12 to 14 mm into the collarbones), the Walker failed 6 (head).
 - Not run here: qa/defects.py (VLM on CUDA). Run it on the pod before merging.
 - Limits: no hair physics; the plait and hanks ride the head, neck and upper spine (never the arms).
+
+Note (12 Dec, asset register): the game still preloads the old placeholders people_man, people_woman, people_elder
+(never placed). Retire them when pipeline people replace them; game code is parked until step 1 is done.
