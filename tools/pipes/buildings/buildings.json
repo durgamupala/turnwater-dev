@@ -882,7 +882,7 @@
    "forge_room": [
     "forge",
     "anvil",
-    "workbench",
+    "workbench_hewn",
     "water_jar",
     "log_stool",
     "shelves?"
@@ -895,7 +895,7 @@
    "potter_room": [
     "potters_wheel",
     "shelves*2",
-    "workbench",
+    "workbench_hewn",
     "water_jar*2"
    ],
    "weave_room": [
@@ -1203,18 +1203,18 @@
     "shelves*2"
    ],
    "ward": [
-    "bed_single*4",
+    "hospital_bed*4",
     "side_table*4",
     "washbasin",
     "wall_picture?"
    ],
    "check_in_hall": [
     "shop_counter*3",
-    "bench*4",
+    "beam_seating*3",
     "wall_picture?"
    ],
    "departure_lounge": [
-    "bench*6",
+    "beam_seating*5",
     "shop_counter",
     "side_table*2",
     "wall_picture?"
