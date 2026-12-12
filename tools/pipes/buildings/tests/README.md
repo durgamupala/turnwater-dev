@@ -1,8 +1,8 @@
 # Era I buildings: walk-through tests
 
 Owner rule (11 Dec): a person cannot walk through a wall, and a door opens before anyone passes. These tests hold every
-era I building to it: the roundhouse (`hut.py`), the longhouse (`longhouse.py`) and the hide tent (`tent.py`), each built
-from source with the seeds and sizes `run.sh` uses (seeds 1 to 3).
+era I building to it: the roundhouse (`hut.py`), the longhouse (`longhouse.py`), the hide tent (`tent.py`) and the rock
+shelter camp (`rock_shelter.py`), each built from source with the seeds and sizes `run.sh` uses (seeds 1 to 3).
 
     python3 -m unittest discover -s tools/pipes/buildings/tests -v        # Blender's Python module (pip install bpy==5.3.1)
     BLENDER=/workspace/blender/blender python3 -m unittest discover -s tools/pipes/buildings/tests -v   # a pod's Blender
@@ -26,6 +26,15 @@ For each building and seed:
 Then each type is broken on purpose (`mutate.py`): a 0.6 m and a 0.35 m gap cut through the wall, the door leaf
 removed, the door swung 200 degrees. The checks must fail on every one, so a green run means something.
 
+The rock shelter camp has its own tests (`RockShelter`): people stand up inside (`qa/usable.py` headroom) and reach every
+use point, including a marked place for each camp item from `household/camp.py`; and two faults of its own must be
+caught: the windbreak cut 0.45 m short of the rock where a person can stand (`unfit`), and the overhang sagging below
+head height (`lowroof`). The cliff is a shell like a cliff scan, open at the back below 2 m where the hillside takes
+over, so the inside of the rock mass is never counted as roofed, walled-in floor.
+
+`OFFLINE_SCANS=1` makes `offline.py` use the real scans shipped in `public/tex/pbr` instead of flat stand-ins, for a
+look preview on CPU (materials not shipped there still get stand-ins).
+
 ## Files
 
 - `offline.py` builds a building with no network. Poly Haven lookups get flat stand-in textures; the geometry is
@@ -41,5 +50,9 @@ removed, the door swung 200 degrees. The checks must fail on every one, so a gre
   0.1 m radius; the 0.35 m and 0.6 m gaps fail) and sweeps the door against every solid, not only wall/roof.
 - Fixed 12 Dec: `public/models/gen` longhouse and hide_tent are now the buildings pipeline's own builds packed with
   `buildings/pack.py` (no mesh joining; it fails if any door/use node or its extras is lost), so the door test runs.
-- The rock shelter camp (catalog era I) has no builder yet. `Coverage` fails when a new era I builder appears without
-  being added to `TYPES` in `test_walkthrough.py`.
+- Fixed 12 Dec: the rock shelter camp (catalog era I) has a builder, `rock_shelter.py`, in `TYPES`. `Coverage` still
+  fails when a new era I builder appears without being added to `TYPES` in `test_walkthrough.py`.
+- The walkers model a standing adult: a gap under a roof lower than about 1.75 m (the last stretch of the rock
+  shelter's windbreak, under the low edge of the overhang) is crawl space and is not counted as a way in.
+- Mutants are always made from seed 1: with `TEST_SEEDS` that leaves out 1, the parallel builds of seed 1 race. Keep 1
+  in the list.

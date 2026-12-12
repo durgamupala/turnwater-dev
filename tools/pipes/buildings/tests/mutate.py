@@ -4,6 +4,10 @@
 #                   inside stands right behind it, as far from the door as that allows
 #          nodoor   take the door leaf away (the doorway stands open)
 #          overswing  the door's open angle is pushed to 200 deg the same way, so the leaf must swing into the wall
+#          unfit    rock shelter: the windbreak stops short of the rock on one side, leaving a WIDTH (default 0.45 m) gap
+#                   where there is standing headroom (a hurdle cut too short for the mouth it closes)
+#          lowroof  rock shelter: the overhang sags, everything of the rock above 0.6 m squashed to 45% of its height
+#                   (brow ~1.8 m, back of the roof ~1.25 m: nobody stands up inside)
 import bpy, bmesh, sys, json, math
 from mathutils import Vector
 A = sys.argv[sys.argv.index('--') + 1:]; IN, OUT, MODE = A[0], A[1], A[2]; W = float(A[3]) if len(A) > 3 else 0.6
@@ -16,6 +20,34 @@ if MODE == 'nodoor':
   for o in list(door.children_recursive): bpy.data.objects.remove(o)
 elif MODE == 'overswing':
   d = tw(door); d['open_deg'] = math.copysign(200, d['open_deg']); door['tw'] = json.dumps(d)
+elif MODE == 'unfit':
+  # cut the windbreak back from the rock on the +x side until the gap left is WIDTH wide where a grown person can stand
+  # (the last stretch of hurdle sits under the low edge of the overhang, where only a crawl gets through: the walkers
+  # model a standing adult, so the fault is planted where one could walk in)
+  from mathutils.bvhtree import BVHTree
+  rock = next(o for o in sc.objects if o.type == 'MESH' and o.name.startswith('rock_wall'))
+  wb = next(o for o in sc.objects if o.type == 'MESH' and o.name.startswith('windbreak'))
+  B = BVHTree.FromPolygons([rock.matrix_world @ v.co for v in rock.data.vertices], [list(p.vertices) for p in rock.data.polygons])
+  W = float(A[3]) if len(A) > 3 else 0.45
+  st = next((o for o in sc.objects if tw(o) and tw(o).get('use') == 'store'), None)   # the side away from the store corner,
+  sg = -1.0 if st is not None and st.matrix_world.translation.x > 0 else 1.0               # where the floor behind the gap is open
+  wv = [wb.matrix_world @ v.co for v in wb.data.vertices]; wv = [Vector((v.x * sg, v.y, v.z)) for v in wv]; x = max(v.x for v in wv); x_cut = None
+  while x > 0.6:
+    ys_ = [v.y for v in wv if abs(v.x - x) < 0.04]
+    if ys_:
+      y = sum(ys_) / len(ys_); up = B.ray_cast(Vector((x * sg, y, 0.1)), Vector((0, 0, 1)), 20.0)
+      if up[0] is not None and up[3] >= 1.85: x_cut = x - W; break
+    x -= 0.04
+  assert x_cut, 'no standing headroom along the windbreak'
+  bm = bmesh.new(); bm.from_mesh(wb.data)
+  kill = [f for f in bm.faces if (wb.matrix_world @ f.calc_center_median()).x * sg > x_cut]
+  bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.to_mesh(wb.data); bm.free()
+  print('UNFIT windbreak stops at x=%.2f, %.2f m short of standing headroom by the rock' % (x_cut * sg, W))
+elif MODE == 'lowroof':
+  rock = next(o for o in sc.objects if o.type == 'MESH' and o.name.startswith('rock_wall')); M = rock.matrix_world; Mi = M.inverted()
+  for v in rock.data.vertices:
+    w = M @ v.co
+    if w.z > 0.6: w.z = 0.6 + (w.z - 0.6) * 0.45; v.co = Mi @ w
 elif MODE == 'hole':
   def under(o, a):
     while o:

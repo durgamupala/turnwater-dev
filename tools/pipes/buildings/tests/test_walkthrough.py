@@ -1,11 +1,13 @@
 # Era I buildings: walkers can't pass through walls, and doors open first.
-# Every era I building type (roundhouse hut.py, longhouse.py, hide tent tent.py) is built from source with the same
+# Every era I building type (roundhouse hut.py, longhouse.py, hide tent tent.py, rock shelter camp rock_shelter.py) is
+# built from source with the same
 # seeds and sizes as run.sh (offline: no texture downloads), then walked:
 #   - door shut: no way in, anywhere (walk_check.py, slim 0.3 m walker; and the pipeline's own qa/usable.py)
 #   - door taken away: the walker gets in (the doorway is the way in, the door is what shuts it)
 #   - door open: the walker gets in, and the leaf swings shut -> open, every in-between frame, touching nothing
 # Then each type is broken on purpose (a 0.6 m and a 0.35 m gap cut in the wall, the door leaf removed, the door
-# swung 200 deg) to prove the checks catch real faults, not just pass.
+# swung 200 deg) to prove the checks catch real faults, not just pass. The rock shelter also gets its own faults: the
+# windbreak cut short of the rock where a person can stand, and the overhang sagging below head height.
 #   python3 -m unittest discover -s tools/pipes/buildings/tests -v
 # Needs Blender: either the bpy module importable by BPY_PYTHON (default: this python), or BLENDER=/path/to/blender.
 # TEST_OUT=dir keeps the built glbs and reports (default: a temp dir). TEST_SEEDS=1,2,3 picks seeds.
@@ -17,7 +19,8 @@ SEEDS = [int(s) for s in os.environ.get('TEST_SEEDS', '1,2,3').split(',')]
 # kind -> (builder script, era I type in the root tw, run.sh size args for a seed)
 TYPES = {'hut': ('hut.py', 'roundhouse', lambda s: ['6.%d' % (s + 3)]),
          'long': ('longhouse.py', 'longhouse', lambda s: [str(12 + 3 * s), '6.%d' % (s + 1)]),
-         'tent': ('tent.py', 'hide_tent', lambda s: ['%.1f' % (2.6 + 0.4 * s)])}
+         'tent': ('tent.py', 'hide_tent', lambda s: ['%.1f' % (2.6 + 0.4 * s)]),
+         'rock': ('rock_shelter.py', 'rock_shelter_camp', lambda s: ['%.1f' % (7.6 + 0.6 * s)])}
 OUT = os.environ.get('TEST_OUT') or tempfile.mkdtemp(prefix='era1_walk_'); os.makedirs(OUT, exist_ok=True)
 def blender(script, args, timeout=1800):
   B = os.environ.get('BLENDER')
@@ -63,6 +66,7 @@ def setUpModule():
     gs = [build(k, s) for k, s in jobs]
     list(ex.map(walk, gs)); list(ex.map(usable, gs))
     muts = [(k, m, w) for k in TYPES for m, w in (('hole', 0.6), ('hole', 0.35), ('nodoor', None), ('overswing', None))]
+    muts += [('rock', m, None) for m in ('unfit', 'lowroof') if 'rock' in TYPES]
     ms = list(ex.map(lambda a: mutant(*a), muts)); list(ex.map(walk, ms)); list(ex.map(usable, ms))
   print('\nera I walk-through tests: files in', OUT, file=sys.stderr)
 
@@ -117,6 +121,25 @@ class ChecksCatchRealFaults(unittest.TestCase):
       with self.subTest(building=k):
         m = mutant(k, 'overswing'); self.assertFalse(walk(m)['checks']['door_opens_clear']); self.assertFalse(usable(m)['gates']['door_swings_clear'])
 
+class RockShelter(unittest.TestCase):
+  """the rock shelter camp: a cliff overhang closed by a wattle windbreak, so its faults are its own"""
+  def test_people_stand_up_inside_and_reach_every_use_point(self):
+    for s in SEEDS:
+      with self.subTest(seed=s):
+        u = usable(build('rock', s)); self.assertTrue(u['gates']['headroom'], 'under 50%% of the floor has 1.8 m clear: %s' % u.get('entry'))
+        self.assertTrue(u['gates']['use_points'], [p for p in u['use_points'] if not p['ok']])
+  def test_every_camp_item_has_a_place(self):
+    # the band's things (household/camp.py) are placed by slot: each slot in the root list has its marker
+    for s in SEEDS:
+      with self.subTest(seed=s):
+        u = usable(build('rock', s)); places = {p['name'][6:] for p in u['use_points'] if p['use'] == 'place'}
+        self.assertEqual(places, {'fire_pit', 'smoking_rack', 'fish_catch', 'knapping_kit', 'forage_tray', 'tally_sticks'})
+  def test_a_windbreak_short_of_the_rock_lets_the_walker_in(self):
+    m = mutant('rock', 'unfit'); self.assertFalse(walk(m)['checks']['walls_stop_walker'], 'a 0.45 m gap between windbreak and rock was not found')
+    self.assertFalse(usable(m)['gates']['enclosure'])
+  def test_a_sagging_overhang_fails_headroom(self):
+    self.assertFalse(usable(mutant('rock', 'lowroof'))['gates']['headroom'])
+
 class Coverage(unittest.TestCase):
   def test_every_era_one_builder_is_tested(self):
     # any builder in buildings/ that writes an era I root must be in TYPES, so a new era I building gets these tests
@@ -128,7 +151,7 @@ class Coverage(unittest.TestCase):
   def test_shipped_game_buildings_keep_their_door(self):
     # the game's packed copies (public/models/gen) are what players walk into; they need the door as its own node
     missing = []
-    for name in ('longhouse', 'hide_tent', 'roundhouse'):
+    for name in ('longhouse', 'hide_tent', 'roundhouse', 'rock_shelter_camp'):
       p = os.path.join(REPO, 'public', 'models', 'gen', name + '.glb')
       if not os.path.exists(p): continue
       import struct
