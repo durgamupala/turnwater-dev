@@ -269,6 +269,35 @@ def push(g, ease):
   for v, x, n in zip(bm.verts, e, N2): v.co = v.co + n * float(x)
   bm.to_mesh(g.data); bm.free(); g.data.update()
 
+CONVEX_SHIFT = {}
+def reweight_bridged(g, pose, min_shift=0.003):
+  """cloth the silhouette moved off the skin (spanning under the bust, across the small of the back) takes the bone
+  weights of the skin NEAREST to where it now is, not of the skin it was cut from: under-bust cloth weighted to the
+  lower spine was entered by the bust when the torso flexed (elder woman, Jump_Start 0.54%, 12 Dec)"""
+  sh = CONVEX_SHIFT.get(g.name)
+  if sh is None or not (sh > min_shift).any(): return
+  from mathutils.kdtree import KDTree
+  set_pose(pose) if pose and pose != 'rest' else rest_pose()
+  e = GATE.evaluated_get(dg); me = e.to_mesh(); PV = [GATE.matrix_world @ v.co for v in me.vertices]; e.to_mesh_clear(); rest_pose()
+  kd = KDTree(len(PV))
+  for i, x in enumerate(PV): kd.insert(x, i)
+  kd.balance(); gn = {vg.index: vg.name for vg in GATE.vertex_groups}; W = g.matrix_world; n = 0
+  for i in np.nonzero(sh > min_shift)[0]:
+    v = g.data.vertices[int(i)]; _, bi, _ = kd.find(W @ v.co)
+    ws = {gn[x.group]: x.weight for x in GATE.data.vertices[bi].groups if x.weight > 1e-4}
+    if not ws: continue
+    k = min(1.0, float(sh[i]) / 0.01)   # fully re-weighted once moved 1 cm off its skin
+    old = {g.vertex_groups[x.group].name: x.weight for x in v.groups}
+    for nm in set(old) | set(ws):
+      w_ = (1 - k) * old.get(nm, 0.0) + k * ws.get(nm, 0.0)
+      if nm.startswith('tw_'): continue
+      vg = g.vertex_groups.get(nm) or g.vertex_groups.new(name=nm)
+      if w_ > 1e-4: vg.add([int(i)], w_, 'REPLACE')
+      elif nm in old: vg.remove([int(i)])
+    n += 1
+  sel([g]); bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+  print('REWEIGHT', g.name, n, 'bridged points', flush=True)
+
 def convex(g, amt, dz=0.02, M_CV=None):
   """PATTERN SILHOUETTE (12 Dec): a cut garment is flat panels sewn into tubes; across any horizontal slice of a leg
   or the torso it is convex (it spans the gap between the breasts, the hollow above the knee, the small of the back)
@@ -327,6 +356,7 @@ def convex(g, amt, dz=0.02, M_CV=None):
   for _ in range(12): D = np.maximum(0.0, 1.0) * (0.5 * D + 0.5 * np.array([D[a].mean(0) if a else D[i] for i, a in enumerate(adj)]))
   out = P + D
   for v, x in zip(g.data.vertices, out): v.co = Wi @ Vector(x)
+  CONVEX_SHIFT[g.name] = np.linalg.norm(out - P, axis=1)
   g.data.update(); print('CONVEX', g.name, moved, 'points out, mm p95', round(float(np.percentile(np.linalg.norm(out - P, axis=1), 95) * 1000), 1), flush=True)
 
 def settle(g, S, pose):
@@ -603,6 +633,16 @@ if os.environ.get('GATE_SRC', 'auto') != 'envelope':
 # ---- clip gate
 mo = imp(MOTION) if MOTION else []
 acts = {a.name: a for a in bpy.data.actions}
+# children and other body types are shorter than the clips' adult pelvis height: the people pipeline stores
+# tw.pelvis_scale on the armature; the pelvis translation track is scaled by it (people thread, 12 Dec)
+try: PELVIS_S = float(json.loads(arm.get('tw', '{}')).get('pelvis_scale', 1.0))
+except Exception: PELVIS_S = 1.0
+if abs(PELVIS_S - 1.0) > 1e-4:
+  for a_ in acts.values():
+    for fc in a_.fcurves:
+      if fc.data_path == 'pose.bones["pelvis"].location':
+        for kp in fc.keyframe_points: kp.co[1] *= PELVIS_S; kp.handle_left[1] *= PELVIS_S; kp.handle_right[1] *= PELVIS_S
+  print('PELVIS_SCALE', PELVIS_S, flush=True)
 for o in mo: bpy.data.objects.remove(o, do_unlink=True)
 def play(nm):
   a = next((x for n, x in acts.items() if n == nm or n.startswith(nm + '_') or n.startswith(nm)), None)
@@ -1238,6 +1278,7 @@ def build_shell(R):
   push(g, ease)
   drape(g, R.get('drape', 0))
   convex(g, R.get('convex', 0) if os.environ.get('CONVEX', '1') == '1' else 0, M_CV=M)
+  if os.environ.get('REWEIGHT', '1') == '1' and R.get('reweight', R.get('type', '').startswith('garment_upper')): reweight_bridged(g, BP_)   # tops only: on trousers it made the seat tear when sitting (2.5)
   folds(g, R.get('folds') if not (R.get('settle') and os.environ.get('SETTLE', '1') == '1') else None, M)   # settled cloth: folds after the settle
   hem_edge(g, R.get('hem_amp', 0.0), R.get('hem_freq', 6.0))
   pucker(g, R.get('pucker'))

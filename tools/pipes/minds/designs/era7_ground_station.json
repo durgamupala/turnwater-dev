@@ -1,0 +1,1883 @@
+{
+ "id": "era7_ground_station",
+ "era": "VII",
+ "name": "(engine names it)",
+ "mount": "ground",
+ "site": {
+  "soil_S_m": 0.01
+ },
+ "parts": [
+  {
+   "id": "board",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.5,
+    "y": 0.2,
+    "z": 0.02
+   },
+   "at": [
+    0.15,
+    0,
+    0.01
+   ]
+  },
+  {
+   "id": "core",
+   "material": "iron",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.01,
+    "h": 0.06
+   },
+   "at": [
+    0.25,
+    0,
+    0.04
+   ]
+  },
+  {
+   "id": "coil",
+   "material": "copper",
+   "shape": {
+    "kind": "coil",
+    "r_coil": 0.0105,
+    "r_wire": 0.0002,
+    "pitch": 0.0005,
+    "turns": 88,
+    "layers": 10
+   },
+   "at": [
+    0.25,
+    0,
+    0.045
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 5e-05
+   }
+  },
+  {
+   "id": "post",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.012,
+    "y": 0.02,
+    "z": 0.095
+   },
+   "at": [
+    0.3,
+    0,
+    0.0675
+   ]
+  },
+  {
+   "id": "arm",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.062,
+    "y": 0.012,
+    "z": 0.008
+   },
+   "at": [
+    0.272,
+    0,
+    0.075
+   ]
+  },
+  {
+   "id": "spring",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.024,
+    "z": 0.0505
+   },
+   "at": [
+    0.28,
+    0,
+    0.04525
+   ]
+  },
+  {
+   "id": "pot_floor0",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.06,
+    "h": 0.008
+   },
+   "at": [
+    -0.2,
+    0.25,
+    0.004
+   ]
+  },
+  {
+   "id": "pot_wall0",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.06,
+    "r_in": 0.052,
+    "h": 0.12
+   },
+   "at": [
+    -0.2,
+    0.25,
+    0.068
+   ]
+  },
+  {
+   "id": "brine0",
+   "material": "brine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0515,
+    "h": 0.09
+   },
+   "at": [
+    -0.2,
+    0.25,
+    0.053
+   ],
+   "loose": true
+  },
+  {
+   "id": "iron0",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    -0.22,
+    0.25,
+    0.078
+   ]
+  },
+  {
+   "id": "copper0",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    -0.18,
+    0.25,
+    0.078
+   ]
+  },
+  {
+   "id": "link0",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      -0.18000000000000002,
+      0.25,
+      0.1488
+     ],
+     [
+      -0.18000000000000002,
+      0.25,
+      0.19
+     ],
+     [
+      -0.07,
+      0.25,
+      0.19
+     ],
+     [
+      -0.07,
+      0.25,
+      0.1488
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "pot_floor1",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.06,
+    "h": 0.008
+   },
+   "at": [
+    -0.05,
+    0.25,
+    0.004
+   ]
+  },
+  {
+   "id": "pot_wall1",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.06,
+    "r_in": 0.052,
+    "h": 0.12
+   },
+   "at": [
+    -0.05,
+    0.25,
+    0.068
+   ]
+  },
+  {
+   "id": "brine1",
+   "material": "brine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0515,
+    "h": 0.09
+   },
+   "at": [
+    -0.05,
+    0.25,
+    0.053
+   ],
+   "loose": true
+  },
+  {
+   "id": "iron1",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    -0.07,
+    0.25,
+    0.078
+   ]
+  },
+  {
+   "id": "copper1",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    -0.03,
+    0.25,
+    0.078
+   ]
+  },
+  {
+   "id": "link1",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      -0.030000000000000002,
+      0.25,
+      0.1488
+     ],
+     [
+      -0.030000000000000002,
+      0.25,
+      0.19
+     ],
+     [
+      0.08,
+      0.25,
+      0.19
+     ],
+     [
+      0.08,
+      0.25,
+      0.1488
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "pot_floor2",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.06,
+    "h": 0.008
+   },
+   "at": [
+    0.1,
+    0.25,
+    0.004
+   ]
+  },
+  {
+   "id": "pot_wall2",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.06,
+    "r_in": 0.052,
+    "h": 0.12
+   },
+   "at": [
+    0.1,
+    0.25,
+    0.068
+   ]
+  },
+  {
+   "id": "brine2",
+   "material": "brine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0515,
+    "h": 0.09
+   },
+   "at": [
+    0.1,
+    0.25,
+    0.053
+   ],
+   "loose": true
+  },
+  {
+   "id": "iron2",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    0.08,
+    0.25,
+    0.078
+   ]
+  },
+  {
+   "id": "copper2",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    0.12,
+    0.25,
+    0.078
+   ]
+  },
+  {
+   "id": "link2",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.12000000000000001,
+      0.25,
+      0.1488
+     ],
+     [
+      0.12000000000000001,
+      0.25,
+      0.19
+     ],
+     [
+      0.23,
+      0.25,
+      0.19
+     ],
+     [
+      0.23,
+      0.25,
+      0.1488
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "pot_floor3",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.06,
+    "h": 0.008
+   },
+   "at": [
+    0.25,
+    0.25,
+    0.004
+   ]
+  },
+  {
+   "id": "pot_wall3",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.06,
+    "r_in": 0.052,
+    "h": 0.12
+   },
+   "at": [
+    0.25,
+    0.25,
+    0.068
+   ]
+  },
+  {
+   "id": "brine3",
+   "material": "brine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0515,
+    "h": 0.09
+   },
+   "at": [
+    0.25,
+    0.25,
+    0.053
+   ],
+   "loose": true
+  },
+  {
+   "id": "iron3",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    0.23,
+    0.25,
+    0.078
+   ]
+  },
+  {
+   "id": "copper3",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    0.27,
+    0.25,
+    0.078
+   ]
+  },
+  {
+   "id": "key_block",
+   "material": "oak",
+   "shape": {
+    "kind": "box",
+    "x": 0.03,
+    "y": 0.02,
+    "z": 0.045
+   },
+   "at": [
+    -0.045,
+    -0.066,
+    0.0425
+   ]
+  },
+  {
+   "id": "key_anvil",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.02,
+    "y": 0.02,
+    "z": 0.025
+   },
+   "at": [
+    0.04,
+    -0.05,
+    0.0325
+   ]
+  },
+  {
+   "id": "key_lever",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.11,
+    "y": 0.012,
+    "z": 0.012
+   },
+   "at": [
+    0.0,
+    -0.05,
+    0.051
+   ]
+  },
+  {
+   "id": "wire_key",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.57,
+      0.25,
+      0.1488
+     ],
+     [
+      0.57,
+      0.25,
+      0.23
+     ],
+     [
+      -0.03,
+      0.25,
+      0.23
+     ],
+     [
+      -0.03,
+      -0.05,
+      0.08
+     ],
+     [
+      -0.03,
+      -0.05,
+      0.0578
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "wire_coil",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.04,
+      -0.06,
+      0.0408
+     ],
+     [
+      0.04,
+      -0.06,
+      0.06
+     ],
+     [
+      0.2339,
+      -0.06,
+      0.06
+     ],
+     [
+      0.2339,
+      0.0,
+      0.045
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "lead_far",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.002,
+    "points": [
+     [
+      0.2661,
+      0.0,
+      0.045
+     ],
+     [
+      0.38,
+      0.0,
+      0.045
+     ],
+     [
+      0.38,
+      0.0,
+      0.021
+     ],
+     [
+      0.46,
+      0.0,
+      0.021
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "line": true,
+   "length_m": 400.0
+  },
+  {
+   "id": "earth_plate",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 1.2,
+    "y": 1.2,
+    "z": 0.003
+   },
+   "at": [
+    -1.0,
+    0.25,
+    0.0015
+   ],
+   "earth": true
+  },
+  {
+   "id": "wire_earth",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      -0.42,
+      0.25,
+      0.003
+     ],
+     [
+      -0.42,
+      0.25,
+      0.2
+     ],
+     [
+      -0.22,
+      0.25,
+      0.2
+     ],
+     [
+      -0.22,
+      0.25,
+      0.1488
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "pot_floor4",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.06,
+    "h": 0.008
+   },
+   "at": [
+    0.4,
+    0.25,
+    0.004
+   ]
+  },
+  {
+   "id": "pot_wall4",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.06,
+    "r_in": 0.052,
+    "h": 0.12
+   },
+   "at": [
+    0.4,
+    0.25,
+    0.068
+   ]
+  },
+  {
+   "id": "brine4",
+   "material": "brine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0515,
+    "h": 0.09
+   },
+   "at": [
+    0.4,
+    0.25,
+    0.053
+   ],
+   "loose": true
+  },
+  {
+   "id": "iron4",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    0.38,
+    0.25,
+    0.078
+   ]
+  },
+  {
+   "id": "copper4",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    0.42,
+    0.25,
+    0.078
+   ]
+  },
+  {
+   "id": "link3",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.27,
+      0.25,
+      0.1488
+     ],
+     [
+      0.27,
+      0.25,
+      0.19
+     ],
+     [
+      0.38,
+      0.25,
+      0.19
+     ],
+     [
+      0.38,
+      0.25,
+      0.1488
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "pot_floor5",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.06,
+    "h": 0.008
+   },
+   "at": [
+    0.55,
+    0.25,
+    0.004
+   ]
+  },
+  {
+   "id": "pot_wall5",
+   "material": "fired_clay",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.06,
+    "r_in": 0.052,
+    "h": 0.12
+   },
+   "at": [
+    0.55,
+    0.25,
+    0.068
+   ]
+  },
+  {
+   "id": "brine5",
+   "material": "brine",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.0515,
+    "h": 0.09
+   },
+   "at": [
+    0.55,
+    0.25,
+    0.053
+   ],
+   "loose": true
+  },
+  {
+   "id": "iron5",
+   "material": "iron",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    0.53,
+    0.25,
+    0.078
+   ]
+  },
+  {
+   "id": "copper5",
+   "material": "copper",
+   "shape": {
+    "kind": "box",
+    "x": 0.004,
+    "y": 0.04,
+    "z": 0.14
+   },
+   "at": [
+    0.57,
+    0.25,
+    0.078
+   ]
+  },
+  {
+   "id": "link4",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0008,
+    "points": [
+     [
+      0.42000000000000004,
+      0.25,
+      0.1488
+     ],
+     [
+      0.42000000000000004,
+      0.25,
+      0.19
+     ],
+     [
+      0.53,
+      0.25,
+      0.19
+     ],
+     [
+      0.53,
+      0.25,
+      0.1488
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "phone_floor",
+   "material": "oak",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.03,
+    "h": 0.004
+   },
+   "at": [
+    0.1,
+    0.05,
+    0.022
+   ]
+  },
+  {
+   "id": "phone_case",
+   "material": "oak",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.03,
+    "r_in": 0.026,
+    "h": 0.02
+   },
+   "at": [
+    0.1,
+    0.05,
+    0.034
+   ]
+  },
+  {
+   "id": "phone_core",
+   "material": "lodestone",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.006,
+    "h": 0.0195
+   },
+   "at": [
+    0.1,
+    0.05,
+    0.03375
+   ]
+  },
+  {
+   "id": "phone_coil",
+   "material": "copper",
+   "shape": {
+    "kind": "coil",
+    "r_coil": 0.0065,
+    "r_wire": 0.0001,
+    "pitch": 0.00026,
+    "turns": 46,
+    "layers": 36
+   },
+   "at": [
+    0.1,
+    0.05,
+    0.0315
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 3e-05
+   }
+  },
+  {
+   "id": "diaphragm",
+   "material": "iron",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.028,
+    "h": 0.0003
+   },
+   "at": [
+    0.1,
+    0.05,
+    0.04415
+   ]
+  },
+  {
+   "id": "wire_ph1",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0005,
+    "points": [
+     [
+      0.1,
+      0.042,
+      0.03
+     ],
+     [
+      0.1,
+      0.010000000000000002,
+      0.03
+     ],
+     [
+      0.1,
+      0.010000000000000002,
+      0.13
+     ],
+     [
+      0.34,
+      0.010000000000000002,
+      0.13
+     ],
+     [
+      0.34,
+      0.0,
+      0.13
+     ],
+     [
+      0.34,
+      0.0,
+      0.0475
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  },
+  {
+   "id": "wire_ph2",
+   "material": "copper",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.0005,
+    "points": [
+     [
+      0.10800000000000001,
+      0.05,
+      0.036
+     ],
+     [
+      0.14500000000000002,
+      0.05,
+      0.036
+     ],
+     [
+      0.14500000000000002,
+      0.05,
+      0.15
+     ],
+     [
+      -0.3,
+      0.05,
+      0.15
+     ],
+     [
+      -0.3,
+      0.25,
+      0.15
+     ],
+     [
+      -0.3,
+      0.25,
+      0.1987
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "covered": {
+    "material": "bast_fibre",
+    "t_m": 0.0003
+   }
+  }
+ ],
+ "joints": [
+  {
+   "id": "press_core",
+   "kind": "press",
+   "a": "core",
+   "b": "board",
+   "at": [
+    0.25,
+    0,
+    0.015
+   ]
+  },
+  {
+   "id": "glue_coil",
+   "kind": "glue",
+   "a": "coil",
+   "b": "core",
+   "at": [
+    0.2601,
+    0,
+    0.045
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "bolt_post",
+   "kind": "bolt",
+   "a": "post",
+   "b": "board",
+   "at": [
+    0.3,
+    0,
+    0.02
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.005,
+    "l_m": 0.12
+   }
+  },
+  {
+   "id": "hinge_arm",
+   "kind": "hinge",
+   "a": "arm",
+   "b": "post",
+   "at": [
+    0.299,
+    0,
+    0.075
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.003,
+    "l_m": 0.034
+   }
+  },
+  {
+   "id": "seat_spring",
+   "kind": "press",
+   "a": "spring",
+   "b": "board",
+   "at": [
+    0.28,
+    0,
+    0.02
+   ]
+  },
+  {
+   "id": "pot_seal0",
+   "kind": "glue",
+   "a": "pot_wall0",
+   "b": "pot_floor0",
+   "at": [
+    -0.2,
+    0.306,
+    0.008
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "solder_a0",
+   "kind": "solder",
+   "a": "link0",
+   "b": "copper0",
+   "at": [
+    -0.18,
+    0.25,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_b0",
+   "kind": "solder",
+   "a": "link0",
+   "b": "iron1",
+   "at": [
+    -0.07,
+    0.25,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "pot_seal1",
+   "kind": "glue",
+   "a": "pot_wall1",
+   "b": "pot_floor1",
+   "at": [
+    -0.05,
+    0.306,
+    0.008
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "solder_a1",
+   "kind": "solder",
+   "a": "link1",
+   "b": "copper1",
+   "at": [
+    -0.03,
+    0.25,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_b1",
+   "kind": "solder",
+   "a": "link1",
+   "b": "iron2",
+   "at": [
+    0.08,
+    0.25,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "pot_seal2",
+   "kind": "glue",
+   "a": "pot_wall2",
+   "b": "pot_floor2",
+   "at": [
+    0.1,
+    0.306,
+    0.008
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "solder_a2",
+   "kind": "solder",
+   "a": "link2",
+   "b": "copper2",
+   "at": [
+    0.12,
+    0.25,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_b2",
+   "kind": "solder",
+   "a": "link2",
+   "b": "iron3",
+   "at": [
+    0.23,
+    0.25,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "pot_seal3",
+   "kind": "glue",
+   "a": "pot_wall3",
+   "b": "pot_floor3",
+   "at": [
+    0.25,
+    0.306,
+    0.008
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "bolt_key_block",
+   "kind": "bolt",
+   "a": "key_block",
+   "b": "board",
+   "at": [
+    -0.045,
+    -0.066,
+    0.02
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.004,
+    "l_m": 0.08
+   }
+  },
+  {
+   "id": "pin_anvil",
+   "kind": "pin",
+   "a": "key_anvil",
+   "b": "board",
+   "at": [
+    0.04,
+    -0.05,
+    0.02
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "copper",
+    "d_m": 0.003,
+    "l_m": 0.05
+   }
+  },
+  {
+   "id": "hinge_key",
+   "kind": "hinge",
+   "a": "key_lever",
+   "b": "key_block",
+   "at": [
+    -0.045,
+    -0.056,
+    0.051
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "fastener": {
+    "material": "iron",
+    "d_m": 0.003,
+    "l_m": 0.04
+   }
+  },
+  {
+   "id": "solder_key_cell",
+   "kind": "solder",
+   "a": "wire_key",
+   "b": "copper5",
+   "at": [
+    0.57,
+    0.25,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_key_lever",
+   "kind": "solder",
+   "a": "wire_key",
+   "b": "key_lever",
+   "at": [
+    -0.03,
+    -0.05,
+    0.057
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_anvil",
+   "kind": "solder",
+   "a": "wire_coil",
+   "b": "key_anvil",
+   "at": [
+    0.04,
+    -0.06,
+    0.04
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_coil_in",
+   "kind": "solder",
+   "a": "wire_coil",
+   "b": "coil",
+   "at": [
+    0.2339,
+    0,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_line",
+   "kind": "solder",
+   "a": "lead_far",
+   "b": "coil",
+   "at": [
+    0.2661,
+    0,
+    0.045
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_earth_plate",
+   "kind": "solder",
+   "a": "wire_earth",
+   "b": "earth_plate",
+   "at": [
+    -0.42,
+    0.25,
+    0.003
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_earth_cell",
+   "kind": "solder",
+   "a": "wire_earth",
+   "b": "iron0",
+   "at": [
+    -0.22,
+    0.25,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "pot_seal4",
+   "kind": "glue",
+   "a": "pot_wall4",
+   "b": "pot_floor4",
+   "at": [
+    0.4,
+    0.306,
+    0.008
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "solder_a3",
+   "kind": "solder",
+   "a": "link3",
+   "b": "copper3",
+   "at": [
+    0.27,
+    0.25,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_b3",
+   "kind": "solder",
+   "a": "link3",
+   "b": "iron4",
+   "at": [
+    0.38,
+    0.25,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "pot_seal5",
+   "kind": "glue",
+   "a": "pot_wall5",
+   "b": "pot_floor5",
+   "at": [
+    0.55,
+    0.306,
+    0.008
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "solder_a4",
+   "kind": "solder",
+   "a": "link4",
+   "b": "copper4",
+   "at": [
+    0.42,
+    0.25,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_b4",
+   "kind": "solder",
+   "a": "link4",
+   "b": "iron5",
+   "at": [
+    0.53,
+    0.25,
+    0.1485
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "glue_phone_floor",
+   "kind": "glue",
+   "a": "phone_floor",
+   "b": "board",
+   "at": [
+    0.1,
+    0.05,
+    0.02
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "glue_phone_case",
+   "kind": "glue",
+   "a": "phone_case",
+   "b": "phone_floor",
+   "at": [
+    0.1,
+    0.078,
+    0.024
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "glue_phone_core",
+   "kind": "glue",
+   "a": "phone_core",
+   "b": "phone_floor",
+   "at": [
+    0.1,
+    0.05,
+    0.024
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "glue_phone_coil",
+   "kind": "glue",
+   "a": "phone_coil",
+   "b": "phone_core",
+   "at": [
+    0.1062,
+    0.05,
+    0.0315
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "glue_diaphragm",
+   "kind": "glue",
+   "a": "diaphragm",
+   "b": "phone_case",
+   "at": [
+    0.1,
+    0.077,
+    0.044
+   ],
+   "fastener": {
+    "material": "resin"
+   }
+  },
+  {
+   "id": "solder_ph1_coil",
+   "kind": "solder",
+   "a": "wire_ph1",
+   "b": "phone_coil",
+   "at": [
+    0.1,
+    0.042,
+    0.03
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "hole_ph1",
+   "kind": "press",
+   "a": "wire_ph1",
+   "b": "phone_case",
+   "at": [
+    0.1,
+    0.022,
+    0.03
+   ]
+  },
+  {
+   "id": "solder_ph1_lead",
+   "kind": "solder",
+   "a": "wire_ph1",
+   "b": "lead_far",
+   "at": [
+    0.34,
+    0.0,
+    0.047
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "solder_ph2_coil",
+   "kind": "solder",
+   "a": "wire_ph2",
+   "b": "phone_coil",
+   "at": [
+    0.108,
+    0.05,
+    0.036
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  },
+  {
+   "id": "hole_ph2",
+   "kind": "press",
+   "a": "wire_ph2",
+   "b": "phone_case",
+   "at": [
+    0.128,
+    0.05,
+    0.036
+   ]
+  },
+  {
+   "id": "solder_ph2_earth",
+   "kind": "solder",
+   "a": "wire_ph2",
+   "b": "wire_earth",
+   "at": [
+    -0.3,
+    0.25,
+    0.1992
+   ],
+   "fastener": {
+    "material": "tin"
+   }
+  }
+ ],
+ "moves": [
+  {
+   "part": "arm",
+   "kind": "rotate",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "range": [
+    -4,
+    0
+   ]
+  },
+  {
+   "part": "key_lever",
+   "kind": "rotate",
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "range": [
+    0,
+    3
+   ]
+  }
+ ],
+ "nets": [
+  {
+   "id": "ground",
+   "kind": "ground",
+   "path": [
+    "iron0",
+    "brine0",
+    "copper0",
+    "link0",
+    "iron1",
+    "brine1",
+    "copper1",
+    "link1",
+    "iron2",
+    "brine2",
+    "copper2",
+    "link2",
+    "iron3",
+    "brine3",
+    "copper3",
+    "link3",
+    "iron4",
+    "brine4",
+    "copper4",
+    "link4",
+    "iron5",
+    "brine5",
+    "copper5",
+    "wire_key",
+    "key_lever",
+    "key_anvil",
+    "wire_coil",
+    "coil",
+    "lead_far",
+    "earth_plate",
+    "wire_earth"
+   ],
+   "cells": [
+    {
+     "anode": "iron0",
+     "cathode": "copper0",
+     "electrolyte": "brine0"
+    },
+    {
+     "anode": "iron1",
+     "cathode": "copper1",
+     "electrolyte": "brine1"
+    },
+    {
+     "anode": "iron2",
+     "cathode": "copper2",
+     "electrolyte": "brine2"
+    },
+    {
+     "anode": "iron3",
+     "cathode": "copper3",
+     "electrolyte": "brine3"
+    },
+    {
+     "anode": "iron4",
+     "cathode": "copper4",
+     "electrolyte": "brine4"
+    },
+    {
+     "anode": "iron5",
+     "cathode": "copper5",
+     "electrolyte": "brine5"
+    }
+   ],
+   "buzzer": "arm",
+   "phone": {
+    "coil": "phone_coil",
+    "magnet": "phone_core",
+    "diaphragm": "diaphragm",
+    "case": "phone_case",
+    "wires": [
+     [
+      "phone_coil",
+      "lead_far"
+     ],
+     [
+      "phone_coil",
+      "wire_earth"
+     ]
+    ]
+   }
+  }
+ ],
+ "uses": [
+  {
+   "use": "switch",
+   "part": "key_lever"
+  },
+  {
+   "use": "listen",
+   "part": "diaphragm"
+  }
+ ],
+ "claims": {
+  "ground.reach_km": 0.68
+ }
+}

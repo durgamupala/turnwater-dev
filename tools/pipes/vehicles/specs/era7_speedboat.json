@@ -1,0 +1,43 @@
+{
+ "id": "era7_speedboat",
+ "era": "VII",
+ "name": "open sports runabout",
+ "size": 8.33,
+ "tris": 120000,
+ "prompt": "a modern open sports runabout motorboat, original design, no lettering or logos: a 7.4 m deep-V hull in deep navy gelcoat over a pale bottom, hard chines and spray strakes, a light grey deck, a wrap-round windscreen with a stainless top rail, a helm console with a wheel, two sand-coloured bucket seats and a stern bench, a sterndrive leg with a stainless propeller, a swim platform with a ladder, stainless bow rails and cleats, weathered by salt",
+ "avoid": ["logo", "lettering", "an emblem", "a flag", "a cartoon", "a toy", "a yacht", "a jet ski"],
+ "photo": {"query": "motorboat runabout", "control_query": "small motorboat", "control_scan": "wooden_ladder", "backplate": "bell_park_pier", "side_on": 25, "cam_elev": 12},
+ "fit": {
+  "form": "speedboat",
+  "item_type": "motorboat",
+  "bbox_m": [8.33, 2.6, 2.4],
+  "paint": [0.015, 0.025, 0.06],
+  "paint_low": [0.3, 0.3, 0.29],
+  "deck_paint": [0.36, 0.36, 0.34],
+  "seat": [0.36, 0.33, 0.27],
+  "boot_z": 0.42,
+  "wood": "oak",
+  "density": 150,
+  "mass_kg": 1900.0,
+  "payload_kg": 560.0,
+  "freeboard_m": 0.5,
+  "shape_bar": "real",
+  "tol": {"size": 0.1, "mass": 0.35},
+  "density_note": "effective: the hull below the deck is one closed solid in the count; density is the GRP laminate, stringers, tanks and fittings over that solid (engine and fuel are placed weights in extra_kg)",
+  "extra_kg": [
+   {"name": "engine_and_drive", "kg": 450, "at": [0.18, 0.5, 0.25]},
+   {"name": "fuel", "kg": 150, "at": [0.45, 0.5, 0.18]}
+  ],
+  "stability": {"range_deg": 60, "payload_at": [0.5, 0.5, 0.4], "note": "upright stability: GZ > 0 to 60 deg heel, light and with six aboard"},
+  "seat_kinds": ["drive", "passenger"],
+  "features_required": ["port_light", "starboard_light", "allround_light", "horn", "stereo", "gauges", "helm_wheel", "throttle", "cup_holder", "windscreen", "propeller", "swim_ladder", "engine_hatch", "fore_hatch"],
+  "free_swing": ["propeller"],
+  "contents": [
+   {"id": "lifejackets", "kind": "tool", "name": "lifejackets", "uses": ["hold", "wear"]},
+   {"id": "anchor", "kind": "tool", "name": "anchor and rode", "uses": ["hold", "throw"]},
+   {"id": "fenders", "kind": "tool", "name": "fenders", "uses": ["hold", "carry"]}
+  ]
+ },
+ "engine": {"need": "travel", "kind": "boat", "name": "runabout", "materials": {"glass_fibre": {"cells": 3, "density": 1800}}},
+ "weather": "paint grime=0.2 edge=0.12"
+}

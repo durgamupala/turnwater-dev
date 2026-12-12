@@ -39,6 +39,9 @@ def revolve(c, prof, mat, n=64, name='rev'):
   rows = [[bm.verts.new(V3((c.x + r_ * math.cos(2 * math.pi * i / n), c.y + r_ * math.sin(2 * math.pi * i / n), c.z + z_))) for r_, z_ in prof] for i in range(n)]
   for i in range(n):
     for k in range(m_): bm.faces.new((rows[i][k], rows[i][(k + 1) % m_], rows[(i + 1) % n][(k + 1) % m_], rows[(i + 1) % n][k]))
+  # profile points on the axis (r = 0: discs, tips) give n coincident verts and zero-area quads; recalc_face_normals
+  # then flipped whole discs (island paving baked black, 12 Dec): weld the axis, drop degenerate faces first
+  bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges)
   bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
   me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
   for p_ in me.polygons: p_.use_smooth = True
@@ -1037,16 +1040,106 @@ def districtisland():
   soil = _mat('hw_soil', None, 'brown_mud_02', 1.0, target=(0.07, 0.055, 0.04), contrast=0.8, rough=0.9)
   lens = _mat('hw_lens', None, 'metal_plate_02', 3.0, target=(0.6, 0.6, 0.58), contrast=0.05, rough=0.15, smooth=True)
   gl = glass_mat(); N = 48
-  # keel: paraboloid tip (0..Dt) then a drum to the deck; seam ribs outside, ring joints every 60 m
-  Rk = R * F.get('keel_r_share', 0.95)
-  prof = [(0.0, 0.0)] + [(Rk * math.sqrt(z_ / Dt), z_) for z_ in [Dt * (k / 30) ** 2 for k in range(1, 31)]] + [(Rk, D), (0.0, D)]
-  revolve(V3((0, 0, 0)), prof, skin, n=N, name='keel')
-  for k in range(16):
-    a_ = 2 * math.pi * k / 16; c_ = V3((math.cos(a_), math.sin(a_), 0))
-    pts = [c_ * (Rk * math.sqrt(z_ / Dt) + 0.12) + V3((0, 0, z_)) for z_ in [Dt * (q / 20) ** 2 for q in range(1, 21)]] + [c_ * (Rk + 0.12) + V3((0, 0, D - 0.5))]
-    tube(pts, 0.25, frame, taper=0.0, seg=6, wide=1.0, tall=1.0)
-  for zr in [Dt + 60.0 * k for k in range(int((D - Dt) / 60.0) + 1)]:
-    revolve(V3((0, 0, zr)), [(Rk + 0.02, -0.3), (Rk + 0.3, -0.3), (Rk + 0.3, 0.3), (Rk + 0.02, 0.3)], frame, n=N, name='keel_ring')
+  # keel (12 Dec owner looks: "a plain shiny silo", then "tall pale columns, vary them"): its outline comes from
+  # hw_rules.keel_r, the same rule the lift physics integrates (tip para/cone/bowl, stepped tiers, lobes round the drum),
+  # so a keel can only look different by being a different, weighed envelope. Dark structural backing shell; the skin as
+  # flat clad panels, one per cell bay, three batch tones with open joints, optional colour bands (keel_bands: tone per
+  # panel row, repeating); frame ribs over the joints, ring girders (keel_ring_m), two service galleries with grating and
+  # rails under the deck, hatches, red obstruction lights on the ribs and the tip lamp (the item's lowest point).
+  import sys as _sys, os as _os
+  _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'highward')); import hw_rules as _hr
+  Rk = R * F.get('keel_r_share', 0.95); nl_ = int(F.get('keel_lobes', 0)); NB = max(32, 4 * nl_) if nl_ else 32; HB = float(F.get('keel_panel_m', 20.0))
+  def kr(z_, a_=0.0): return _hr.keel_r(F, Rk, z_, a_)
+  back = _mat('hw_keel_back', None, 'rusty_painted_metal', 2.0, target=(0.07, 0.07, 0.07), contrast=0.5, rough=0.7)
+  kframe = _mat('hw_keel_frame', None, 'metal_plate_02', 4.0, metal=1.0, target=tuple(F.get('keel_frame', (0.5, 0.5, 0.51))), contrast=0.1, rough=0.35, smooth=True)
+  # heights: tip rows, tier steps (just under/over each step), panel rows on the drum
+  tz_ = sorted({Dt + zf * (D - Dt) for zf, _ in (F.get('keel_tiers') or []) if zf > 0})
+  zs = [Dt * (k / 8) ** 2 for k in range(2, 9)]
+  for z_ in [Dt + HB * k for k in range(1, int((D - Dt) / HB) + 1)] + tz_:
+    zs.append(z_)
+  if zs[-1] < D - 1.0: zs.append(D - 1.0)
+  zs = sorted(set(round(z_, 3) for z_ in zs))
+  NA = NB * 2
+  def loft(rows, mat, name, off=0.0):   # closed surface through rings of (z, offset): r = kr(z, a) + off
+    bm = bmesh.new(); vv = []
+    for z_, o_ in rows:
+      vv.append([bm.verts.new(V3(((kr(z_, 2 * math.pi * i / NA) + o_) * math.cos(2 * math.pi * i / NA), (kr(z_, 2 * math.pi * i / NA) + o_) * math.sin(2 * math.pi * i / NA), z_))) for i in range(NA)])
+    for j in range(len(vv) - 1):
+      for i in range(NA): bm.faces.new((vv[j][i], vv[j][(i + 1) % NA], vv[j + 1][(i + 1) % NA], vv[j + 1][i]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+    me.uv_layers.new(); log_uv(o); return finish(o, mat)
+  # backing shell 0.25 m inside the skin; a step gets two rows (just under and over) so its ledge is a real shelf
+  brow = [(0.3, -0.25)]
+  for z_ in [Dt * (k / 30) ** 2 for k in range(2, 31)] + [z2_ for t_ in tz_ for z2_ in (t_ - 0.01, t_ + 0.01)] + [D - 0.01]:
+    brow.append((z_, -0.25))
+  brow.sort(); loft(brow, back, 'keel')
+  # cap the backing top and bottom (the deck slab covers the top; the tip lamp the bottom)
+  sk = F.get('skin', (0.26, 0.25, 0.235)); tones = [1.0, 0.9, 1.1]; bands = F.get('keel_bands') or [1.0]
+  skins = {}
+  def skin_mat(q, b_):
+    k_ = (q, round(b_, 3))
+    if k_ not in skins:
+      skins[k_] = _mat('hw_cellskin%s%s' % ('' if q == 0 else str(q), '' if b_ == 1.0 else '_b%03d' % int(b_ * 100)), None, 'smooth_concrete_floor', 0.05, target=tuple(c_ * tones[q] * b_ for c_ in sk), contrast=0.12, rough=0.5, smooth=True)
+      M[skins[k_]]['tw_texel'] = 0.1
+    return skins[k_]
+  for m_ in [back, kframe]: M[m_]['tw_texel'] = 0.1   # seen from far off: a tenth of the deck's texel density (craft.py)
+  bms = {}; gap = 0.06
+  for j in range(len(zs) - 1):
+    z0, z1 = zs[j] + gap, zs[j + 1] - gap
+    if z1 - z0 < 0.5: continue
+    b_ = bands[(len(zs) - 2 - j) % len(bands)] if zs[j] >= Dt else 1.0   # bands counted down from the deck
+    for i in range(NB):
+      key_ = (rnd.randrange(3), b_); bm = bms.setdefault(key_, bmesh.new())
+      a0 = 2 * math.pi * i / NB; a1 = 2 * math.pi * (i + 1) / NB; ring_ = []
+      for zz in (z0, z1):
+        pts_ = []
+        for a_ in (a0, a1):
+          rr = kr(zz, a_) + 0.02; da = gap / max(rr, 0.5) * (1 if a_ == a0 else -1)
+          pts_.append(V3(((kr(zz, a_ + da) + 0.02) * math.cos(a_ + da), (kr(zz, a_ + da) + 0.02) * math.sin(a_ + da), zz)))
+        ring_.append(pts_)
+      vs = [[bm.verts.new(p_) for p_ in r_] for r_ in ring_]
+      bm.faces.new((vs[0][0], vs[0][1], vs[1][1], vs[1][0]))   # one flat plate per bay
+  for n_, (key_, bm) in enumerate(sorted(bms.items())):
+    # isolated quads wound outward (ccw then up): no recalc, it guesses for open faces
+    me = bpy.data.meshes.new('keel_panels%d' % n_); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('keel_panels%d' % n_, me); bpy.context.collection.objects.link(o)
+    for p_ in me.polygons: p_.use_smooth = False   # clad panels are flat plates (smooth shading read as crumpled foil)
+    md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.08; md.offset = 1.0; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh')
+    me.uv_layers.new(); log_uv(o); finish(o, skin_mat(*key_))
+  for k in range(NB):   # frame ribs over the vertical joints
+    a_ = 2 * math.pi * k / NB; c_ = V3((math.cos(a_), math.sin(a_), 0))
+    rz_ = sorted(set([Dt * (q / 20) ** 2 for q in range(2, 21)] + [z2_ for t_ in tz_ for z2_ in (t_ - 0.3, t_ + 0.3)] + [D - 0.5]))
+    pts = [c_ * (kr(z_, a_) + 0.16) + V3((0, 0, z_)) for z_ in rz_]
+    tube(pts, 0.2, kframe, taper=0.0, seg=6, wide=1.0, tall=1.0)
+    if k % 4 == 0:
+      lp_ = c_ * (kr(D - 3.0, a_) + 0.45) + V3((0, 0, D - 3.0)); panel(lp_, (0.2, 0.2, 0.3), lens, yaw=a_, bevel=0.2)
+      feat('obstruction_light_%d' % k, 'light', lp_ + c_ * 0.12, dir=c_, colour=[1.0, 0.1, 0.05], lumens=2000, source='led', tags=['light', 'warning'])
+  def band_ring(z_, o0, o1, th, mat, name):   # a flat ring following the keel outline at z_, from r+o0 to r+o1
+    g_ = [[V3(((kr(z_, a_) + o_) * math.cos(a_), (kr(z_, a_) + o_) * math.sin(a_), z_)) for o_ in (o0, o1)] for a_ in [2 * math.pi * i / NA for i in range(NA + 1)]]
+    return sheet_grid(g_, mat, th, name)
+  rm_ = float(F.get('keel_ring_m', 60.0))
+  for zr in [Dt + rm_ * k for k in range(int((D - Dt) / rm_) + 1)]:
+    if any(abs(zr - t_) < 1.0 for t_ in tz_): continue
+    band_ring(zr, 0.02, 0.32, 0.7, kframe, 'keel_ring')
+  for t_ in tz_: band_ring(t_ + 0.36, 0.02, 0.32, 0.7, kframe, 'keel_ring')   # a girder at every step
+  tip_ = V3((0, 0, 0.0)); panel(tip_ + V3((0, 0, 0.25)), (0.5, 0.5, 0.5), lens, bevel=0.3)   # the lamp housing IS the tip's lowest point (z 0: the item frame stands on it)
+  feat('obstruction_light_tip', 'light', tip_, dir=V3((0, 0, -1)), colour=[1.0, 0.1, 0.05], lumens=4000, source='led', tags=['light', 'warning'])
+  # service galleries round the drum (inspection of the cell bays): steel grating on brackets, posts, two rails
+  grate = _mat('hw_grating', None, 'metal_plate_02', 3.0, target=(0.2, 0.2, 0.2), contrast=0.6, rough=0.55)
+  for zg in (D - 6.0, D - 46.0):
+    band_ring(zg + 0.025, 0.36, 1.3, 0.05, grate, 'gallery')
+    for k in range(NA):
+      a_ = 2 * math.pi * (k + 0.5) / NA; c_ = V3((math.cos(a_), math.sin(a_), 0)); r_ = kr(zg, a_)
+      bar(c_ * (r_ + 0.34) + V3((0, 0, zg - 0.6)), c_ * (r_ + 1.2) + V3((0, 0, zg - 0.02)), 0.04, truss, sides=6)
+      steel_tube(c_ * (r_ + 1.25) + V3((0, 0, zg + 0.05)), c_ * (r_ + 1.25) + V3((0, 0, zg + 1.1)), 0.025, frame, sides=8)
+    for zh in (0.55, 1.1):
+      for k in range(NA):
+        a0_, a1_ = 2 * math.pi * (k + 0.5) / NA, 2 * math.pi * (k + 1.5) / NA
+        bar(V3(((kr(zg, a0_) + 1.25) * math.cos(a0_), (kr(zg, a0_) + 1.25) * math.sin(a0_), zg + zh)), V3(((kr(zg, a1_) + 1.25) * math.cos(a1_), (kr(zg, a1_) + 1.25) * math.sin(a1_), zg + zh)), 0.022, frame, sides=8)
+    for k in range(0, NB, 8):   # hatches into the cell bays
+      a_ = 2 * math.pi * (k + 0.5) / NB; c_ = V3((math.cos(a_), math.sin(a_), 0))
+      panel(c_ * (kr(zg, a_) + 0.12) + V3((0, 0, zg + 1.0)), (0.12, 0.9, 1.9), truss, yaw=a_, bevel=0.2)
+  USE.append(('walk', kr(D - 6.0) + 0.8, 0.0, D - 6.0 + 0.05))
   # truss deck: fascia ring outside, a visible chord + diagonal lattice under its lip, deck slab, paving on top
   revolve(V3((0, 0, D)), [(0.0, 0.0), (R - 0.4, 0.0), (R - 0.4, 0.4), (R, 0.6), (R, Td - 0.05), (0.0, Td - 0.05)], fascia, n=N, name='deck')
   for k in range(N):
@@ -1071,12 +1164,29 @@ def districtisland():
         for bx in (-0.13, 0.13):
           for by in (-0.13, 0.13): steel_tube(V3((x_ + bx, y_ + by, zd + 0.27)), V3((x_ + bx, y_ + by, zd + 0.33)), 0.018, frame, sides=6)
     feat('tower_pad_%d' % i, 'mount', V3((cx, cy, zd + 0.25)), tags=['mount', 'tower', t['id']], does='%s stands here, tied into the deck truss by %d anchor plates' % (t['id'], n_tie))
+    # landscaped base (12 Dec owner look: towers stood on bare deck): a pale granite apron round the pad, raised planting
+    # beds with seat-height stone kerbs on the outer side and both ends (real scanned shrubs, a tree at each end), the
+    # street side left open for the entrances
+    oy = 1 if cy >= 0 else -1
+    granite = _mat('hw_granite', None, 'terrazzo_tiles', 0.8, target=(0.42, 0.41, 0.39), contrast=0.6, rough=0.6)
+    panel(V3((cx, cy + oy * 0.5, zd + 0.008)), (w_ + 7.0, d_ + 5.0, 0.03), granite, bevel=0.05)
+    beds = [(V3((cx, cy + oy * (d_ / 2 + 2.6), 0)), (w_ - 2.0, 1.6))] + [(V3((cx + sx * (w_ / 2 + 2.3), cy + oy * 1.5, 0)), (1.8, d_ - 4.0)) for sx in (-1, 1)]
+    for bi, (bc, (bw, bd)) in enumerate(beds):
+      panel(bc + V3((0, 0, zd + 0.225)), (bw, bd, 0.45), fascia, bevel=0.03)
+      panel(bc + V3((0, 0, zd + 0.415)), (bw - 0.3, bd - 0.3, 0.06), soil, bevel=0.05)   # soil 5 mm under the kerb
+      ln = max(bw, bd); nn = max(2, int(ln / 1.6)); ax = V3((1, 0, 0)) if bw >= bd else V3((0, 1, 0))
+      for q in range(nn):
+        pp = bc + ax * (-ln / 2 + 0.8 + (ln - 1.6) * q / max(nn - 1, 1)) + V3((0, 0, zd + 0.445))
+        tr_ = bi > 0 and q in (0, nn - 1)   # a tree at each end of the end beds
+        plant('tree_small_02_bl.glb' if tr_ else 'shrub_0%d_bl.glb' % (1 + (q + bi + i) % 4), pp, (3.8 if tr_ else 1.1) * rnd.uniform(0.9, 1.1), yaw=rnd.uniform(0, 6.28))
+      st_ = V3((bc.x, bc.y - oy * (bd / 2 - 0.12), 0)) if bi == 0 else V3((bc.x - math.copysign(bw / 2 - 0.12, bc.x - cx), bc.y, 0))
+      USE.append(('sit', st_.x, st_.y, zd + 0.45))   # on the kerb, facing the tower
   # street trees in planters, benches, lamp posts on the ring street's inner side
   NT = F.get('trees', 8)
   for k in range(NT):
     a_ = 2 * math.pi * (k + 0.5) / NT; c_ = V3((R * 0.66 * math.cos(a_), R * 0.66 * math.sin(a_), zd)); t_ = V3((-math.sin(a_), math.cos(a_), 0))
     panel(c_ + V3((0, 0, 0.4)), (2.4, 2.4, 0.8), fascia, yaw=a_, bevel=0.03); panel(c_ + V3((0, 0, 0.765)), (2.2, 2.2, 0.06), soil, yaw=a_, bevel=0.05)   # soil 5 mm under the planter rim
-    plant('shrub_0%d_bl.glb' % (1 + k % 4), c_ + V3((0, 0, 0.795)), 2.6, yaw=a_ * 3)
+    plant('tree_small_02_bl.glb' if k % 2 == 0 else 'shrub_0%d_bl.glb' % (1 + k % 4), c_ + V3((0, 0, 0.795)), 4.0 if k % 2 == 0 else 2.6, yaw=a_ * 3)   # street trees: real scanned small tree / shrub (the item's top stays the spec size: lod.py scales the whole build to it)
     b_ = c_ + t_ * 2.4
     for q in range(4): panel(b_ + V3((0, 0, 0.44)) + V3((math.cos(a_), math.sin(a_), 0)) * (-0.2 + 0.133 * q), (0.11, 1.8, 0.04), wood, yaw=a_, bevel=0.2)
     for e_ in (-0.75, 0.75): panel(b_ + V3((0, 0, 0.21)) + t_ * e_, (0.45, 0.06, 0.42), frame, yaw=a_, bevel=0.2)

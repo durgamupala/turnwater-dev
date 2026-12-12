@@ -474,7 +474,7 @@ def tower():
   else: build(d)
 
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
-if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
+if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
   if os.environ.get('CRAFT_PLANT'): exec(open(os.environ['CRAFT_PLANT']).read())   # planted-fault tests (vehicles/tests/plant.py): break the built vehicle on purpose, then the checks below must catch it
   if MOVERS or USE: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # 60 fps motion check while the moving parts are still apart (+ seats, see seats.py)
@@ -580,7 +580,7 @@ else:
 # and steers it about its steering axis, so they can't be welded into the body (CRAFT_WHEEL_NODES=0 keeps them joined)
 _CAR = [{'name': m_['name'] + '_carried', 'kind': 'steer', 'objs': m_['carries'], 'centre': m_.get('centre'), 'steer_axis': m_.get('steer_axis'), 'steer_pivot': m_.get('steer_pivot'),
          'suspended': m_.get('suspended', True), 'bump_dir': m_.get('bump_dir'), 'phase': m_.get('phase')} for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_.get('carries')]   # a wheel's castering fork: steers with it, own node
-DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) + _CAR if m_['kind'] == 'door' or (m_['kind'] in ('wheel', 'steer') and os.environ.get('CRAFT_WHEEL_NODES', '1') != '0' and m_.get('centre'))]
+DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) + _CAR if m_['kind'] in ('door', 'rotor') or (m_['kind'] in ('wheel', 'steer') and os.environ.get('CRAFT_WHEEL_NODES', '1') != '0' and m_.get('centre'))]
 _dmap = {id(o): k + 1 for k, m_ in enumerate(DOORS) for o in m_['objs']}
 _nomat = [o.name for o in parts if o.type == 'MESH' and len(o.data.polygons) and not any(m_ for m_ in o.data.materials)]
 if _nomat:   # 12 Dec: carriage doors cut from the body before it had its material baked black; never ship that
@@ -620,10 +620,79 @@ except Exception: bpy.ops.object.shade_smooth()
 bake_uv = ob.data.uv_layers.new(name='bake'); ob.data.uv_layers.active = bake_uv
 # bake atlas = the grain UVs packed at one texel density (long strips per bar/hoop instead of hundreds of chips)
 for l_s, l_b in zip(src_uv.data, bake_uv.data): l_b.uv = l_s.uv
-# guard (12 Dec): the packed atlas must be one tile with no stacked islands, or parts bake over each other
+# texel weight per material (tw_texel, default 1): huge plain surfaces (highward island keel: ~250,000 m2 of clad panels
+# under a 7,000 m2 street deck) took the whole atlas at one density, leaving ~1 px per metre on the deck (benches,
+# planters baked to mush, 12 Dec); their UVs shrink by the weight before packing, so the atlas goes where detail is
+_tw = [float(m_.get('tw_texel', 1.0)) if m_ is not None else 1.0 for m_ in ob.data.materials]
+if any(w_ != 1.0 for w_ in _tw):
+  for p_ in ob.data.polygons:
+    w_ = _tw[p_.material_index] if p_.material_index < len(_tw) else 1.0
+    if w_ != 1.0:
+      for li in p_.loop_indices: bake_uv.data[li].uv = bake_uv.data[li].uv * w_
+# long strips (net cords, rails, keels: grain UVs tens of metres long and a few cm wide) set the packer's one texel
+# density for every island: a 60 m cord gave the balloon envelope 10 % of the atlas (12 Dec, CRAFT_ATLAS area 0.098).
+# Cut every island longer than 8x its width into pieces ~4x their width before packing (seams fall at the cuts).
 import numpy as _np
+def _split_strips(me, layer, aspect=8.0, piece=4.0):
+  bm_ = bmesh.new(); bm_.from_mesh(me); uv_ = bm_.loops.layers.uv[layer]; bm_.faces.ensure_lookup_table()
+  par = list(range(len(bm_.faces)))
+  def fnd(i):
+    while par[i] != i: par[i] = par[par[i]]; i = par[i]
+    return i
+  for e in bm_.edges:
+    lf = e.link_faces
+    if len(lf) != 2: continue
+    a_, b_ = lf
+    ok = True
+    for v in e.verts:
+      la = next(l for l in a_.loops if l.vert == v); lb = next(l for l in b_.loops if l.vert == v)
+      if (la[uv_].uv - lb[uv_].uv).length > 1e-5: ok = False; break
+    if ok: par[fnd(a_.index)] = fnd(b_.index)
+  isl = {}
+  for f in bm_.faces: isl.setdefault(fnd(f.index), []).append(f)
+  n_cut = 0; tot = 0.0; ISL = []
+  for fs in isl.values():
+    U = _np.array([l[uv_].uv[:] for f in fs for l in f.loops]); lo_, hi_ = U.min(0), U.max(0)
+    if len(U) >= 3 and max(hi_ - lo_) > 0.3:   # a thin island lying diagonally (a slanting rope) wastes its whole box: turn it onto its long axis first
+      c0 = U.mean(0); w_, V_ = _np.linalg.eigh(_np.cov((U - c0).T)); d0 = V_[:, 1]; ang = math.atan2(d0[1], d0[0])
+      if abs(math.sin(2 * ang)) > 0.2:
+        ca, sa = math.cos(-ang), math.sin(-ang)
+        for f in fs:
+          for l in f.loops: x_, y_ = l[uv_].uv[0] - c0[0], l[uv_].uv[1] - c0[1]; l[uv_].uv = (c0[0] + ca * x_ - sa * y_, c0[1] + sa * x_ + ca * y_)
+        U = _np.array([l[uv_].uv[:] for f in fs for l in f.loops]); lo_, hi_ = U.min(0), U.max(0)
+    ISL.append((fs, lo_, hi_ - lo_)); tot += sum(f.calc_area() for f in fs)
+  # any island wider than G (curved arcs: a ring's box-projected hoop is 13 m across and 3 cm wide) is cut on a G grid
+  G = max(0.25, math.sqrt(max(tot, 1e-6)) / 5.0)
+  for fs, lo_, ext in ISL:
+    ax = int(ext[1] > ext[0]); L_, W_ = ext[ax], max(ext[1 - ax], 1e-4)
+    strip = L_ >= aspect * W_ and L_ >= 0.5
+    if not strip and max(ext) <= G: continue
+    fe = max(max(max(l[uv_].uv[k_] for l in f.loops) - min(l[uv_].uv[k_] for l in f.loops) for k_ in (0, 1)) for f in fs)
+    if fe > G:   # one face longer than a grid cell (a 20 m line is 6 long faces): it can't be cut, so it is shrunk to fit a cell (a thin line's texture stretched along it, unseen)
+      k_s = G / max(ext); n_cut += 1
+      for f in fs:
+        for l in f.loops: l[uv_].uv = lo_ + (l[uv_].uv - mathutils.Vector(lo_)) * k_s
+      continue
+    seg = (max(piece * W_, 0.05), None) if strip else (G, G); n_cut += 1
+    for f in fs:
+      c_ = [sum(l[uv_].uv[k_] for l in f.loops) / len(f.loops) for k_ in (0, 1)]
+      if strip: kk = [0, 0]; kk[ax] = int((c_[ax] - lo_[ax]) // seg[0])
+      else: kk = [int((c_[k_] - lo_[k_]) // G) for k_ in (0, 1)]
+      if kk[0] or kk[1]:
+        for l in f.loops: q = l[uv_].uv; q[0] += kk[0] * 0.013; q[1] += kk[1] * 0.017   # pieces drawn apart: no longer one connected island
+  if os.environ.get('CRAFT_UVDBG'):
+    big = sorted(ISL, key=lambda t: -max(t[2]))[:8]
+    for fs, lo_, ext in big: print('UVDBG island', [round(float(x), 2) for x in ext], 'faces', len(fs), 'mat', me.materials[fs[0].material_index].name if me.materials else None, 'area', round(sum(f.calc_area() for f in fs), 3))
+    print('UVDBG islands', len(ISL), 'G', round(G, 2), 'total area', round(tot, 1))
+  bm_.to_mesh(me); bm_.free(); return n_cut
+if os.environ.get('CRAFT_SPLIT_STRIPS', '1') == '1':
+  print('CRAFT_STRIPS split', _split_strips(ob.data, 'bake'))
+  bake_uv = ob.data.uv_layers['bake']; src_uv = ob.data.uv_layers['src']
+# guard (12 Dec): the packed atlas must be one tile with no stacked islands, or parts bake over each other
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
-try: bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, margin=0.002)
+# margin as a fixed fraction of the tile (1 px at 1024): the default SCALED margin grows with island count and left a
+# balloon with ~1,100 islands 8-10 % of the atlas (12 Dec; FRACTION tripled the fill on the same islands)
+try: bpy.ops.uv.pack_islands(udim_source='CLOSEST_UDIM', rotate=True, margin=0.001, margin_method='FRACTION')
 except TypeError: bpy.ops.uv.pack_islands(rotate=True, margin=0.002)
 bpy.ops.object.mode_set(mode='OBJECT'); bake_uv = ob.data.uv_layers['bake']; src_uv = ob.data.uv_layers['src']   # edit mode reallocates the layers: old handles crash
 _uv = _np.empty(len(bake_uv.data) * 2, _np.float32); bake_uv.data.foreach_get('uv', _uv); _uv = _uv.reshape(-1, 2)
@@ -632,6 +701,7 @@ for _p in ob.data.polygons:
   _q = _uv[_p.loop_start:_p.loop_start + _p.loop_total]; _ar += 0.5 * abs(float(_np.dot(_q[:, 0], _np.roll(_q[:, 1], 1)) - _np.dot(_q[:, 1], _np.roll(_q[:, 0], 1))))
 _out = float(((_uv < -1e-4) | (_uv > 1 + 1e-4)).any(1).mean())
 print('CRAFT_ATLAS area %.3f outside %.4f %s' % (_ar, _out, 'PASS' if _ar <= 1.02 and _out == 0 else 'FAIL (islands stacked or off the image)'))
+print('CRAFT_ATLAS_FILL %.3f %s' % (_ar, 'OK' if _ar >= 0.35 else 'LOW (one long island sets the texel density for all: split strips / tw_texel)'))
 for m in M.values():   # the materials read the source UVs, the bake writes the atlas
   for nd in m.node_tree.nodes:
     if nd.type == 'TEX_COORD':
@@ -669,7 +739,7 @@ if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) wh
   _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4) * (1 - AO_K * (1 - _np.clip(_pa, 0, 1)))
   _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
   print('CRAFT_AO', AO_K, 'mean ao %.3f' % float(_pa.mean()))
-GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller') else '0')))
+GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'locomotive', 'packsaddle', 'goodsvan', 'carriage', 'roller', 'lifeboat', 'helicopter', 'balloon', 'speedboat') else '0')))
 if GRIME > 0:   # used machines carry road dust and grime low down and in blotches; clean CG reads as a render (realness z -6..-10)
   import numpy as _np
   saved = {}; bb_ = [ob.matrix_world @ __import__('mathutils').Vector(c) for c in ob.bound_box]; z0_ = min(c.z for c in bb_); hg_ = float(F.get('grime_h', 0.45))
@@ -868,6 +938,8 @@ if DOORS:   # split every opening panel back out of the baked mesh: own node, sa
     if m_['kind'] == 'door':
       return {'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'door', 'pivot': _r5(m_['pivot']), 'axis': _r5(m_['axis']),
               'open_deg': m_['open_deg'], 'rest': m_.get('rest', 'shut'), 'slide': _r5(m_.get('slide'))}
+    if m_['kind'] == 'rotor':   # node origin on the shaft, axis = the shaft: the game spins it (rpm in the spec)
+      return {'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'rotor', 'pivot': _r5(m_['pivot']), 'axis': _r5(m_['axis']), 'open_deg': None, 'rest': 'shut', 'rpm': m_.get('rpm')}
     # wheel: node origin on its centre, axis = axle; steer part (fork, bars): origin on the steering head, axis = steering axis
     st_ = m_.get('steer_axis'); sp_ = m_.get('steer_pivot') or (m_['centre'] if st_ else None)
     piv_ = m_['centre'] if m_['kind'] == 'wheel' else (sp_ or m_['centre'])

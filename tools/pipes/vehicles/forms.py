@@ -66,6 +66,7 @@ def mover(name, n0, kind='wheel', steer=False, suspended=True, objs=None, pivot=
   if phase is not None: m_['phase'] = float(phase)
   if carries: m_['carries'] = list(carries)   # parts that steer and ride with a wheel but don't roll (a castering fork); the motion check turns them with it
   if kind == 'door': m_.update(pivot=list(pivot), axis=list(V3(axis).normalized()), open_deg=float(open_deg), suspended=False, rest=rest)   # rest 'open': built deployed (an airstair), open_deg swings it shut
+  if kind == 'rotor': m_.update(pivot=list(pivot), axis=list(V3(axis).normalized()), suspended=False)   # a rotor / propeller: spins a full turn about its shaft (pivot, axis) in the motion check, its own node in the glb
   if kind == 'door' and slide is not None: m_['slide'] = [float(x) for x in slide]   # sliding leaf (highward 12 Dec): moves by slide (m, model axes) instead of swinging; open_deg 0
   MOVERS.append(m_); return m_
 def feat(name, kind, pos, **kw):
@@ -930,7 +931,7 @@ def biplane():
   st = 18; bm = bmesh.new(); rows = []
   for i in range(st + 1):
     u = i / st; x = xn - 0.6 - u * (Lf - 0.6)
-    w2 = 0.45 * (1 - 0.88 * max(0.0, (u - 0.25) / 0.75) ** 1.1); hb = 1.0 * (1 - 0.7 * max(0.0, (u - 0.25) / 0.75)); zb = zf + 0.4 * max(0.0, (u - 0.3) / 0.7) ** 1.3
+    w2 = 0.45 * (1 - 0.88 * max(0.0, (u - 0.25) / 0.75) ** 1.1); hb = 1.0 * (1 - 0.7 * max(0.0, (u - 0.25) / 0.75)); zb = zf + 0.15 * max(0.0, (u - 0.3) / 0.7) ** 1.3   # near-straight lower longerons: the tail sits low and the parked pitch comes from the wheels + short skid (12 Dec: a 1.2 m pole skid held it level)
     ring_ = []
     for k in range(16):
       a = 2 * math.pi * k / 16; cy, cz = math.cos(a), math.sin(a)
@@ -961,10 +962,10 @@ def biplane():
       bar(V3((xl - 1.2, sgn * yy, zl + 0.1)), V3((xl + stag - 0.25, sgn * yy, zu)), 0.003, steel, sides=4)
     for xo in (0.3, 1.1): bar(V3((xl - xo, sgn * 0.4, zf + 1.0)), V3((xl + stag - xo, sgn * 0.3, zu - 0.02)), 0.02, steel, sides=6)   # cabane
   # tail: stabiliser, fin and rudder
-  zt = zf + 0.4 + 0.3
+  zt = zf + 0.15 + 0.3
   for sgn in (-1, 1): wing_panel(sgn * 0.05, sgn * 1.6, 0.9, 0.06, xt + 1.0, zt + 0.05, fab, tipround=0.35)
   o = wing_panel(0.05, 1.15, 0.95, 0.06, xt + 1.05, 0.0, fab, tipround=0.45); o.data.transform(Matrix.Translation(V3((0, 0, zt + 0.25))) @ Matrix.Rotation(math.pi / 2, 4, 'X')); o.data.update()
-  bar(V3((xt + 0.45, 0, zt + 0.05)), V3((xt + 0.2, 0, 0.12)), 0.025, 'oak' if 'oak' in M else 'pine', sides=8)   # tailskid (ground set by the parked pitch)
+  zsk_ = zf + 0.15 - 0.28; bar(V3((xt + 0.45, 0, zt - 0.12)), V3((xt + 0.2, 0, zsk_)), 0.025, 'oak' if 'oak' in M else 'pine', sides=8)   # tailskid (ground set by the parked pitch)
   # undercarriage: V struts, axle, spoked wheels
   for sgn in (-1, 1):
     wc = V3((xg, sgn * 0.85, R)); n0_ = len(parts); spoked_wheel(wc, R, steel, rubber, steel, n=24); mover('wheel_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
@@ -979,7 +980,9 @@ def biplane():
     tube([V3((xc + 0.38, -0.32, zf + 1.02)), V3((xc + 0.38, 0.32, zf + 1.02))], 0.035, leather, taper=0.0, seg=6)
     panel(V3((xc + 0.45, 0, zf + 1.12)), (0.04, 0.4, 0.2), black, bevel=0.1)    # small windscreen frame
   feat('control_stick', 'control', V3((xl - 1.75, 0, zf + 0.9)), reach_from='pilot', tags=['stick'], does='elevator and wing warping by cable')
-  feat('throttle', 'control', V3((xl - 2.0, -0.38, zf + 1.0)), reach_from='pilot', does='engine speed')
+  panel(V3((xl - 2.0, -0.3, zf + 0.92)), (0.16, 0.04, 0.08), black, bevel=0.2)                      # throttle quadrant on the cockpit wall
+  bar(V3((xl - 2.0, -0.28, zf + 0.92)), V3((xl - 1.96, -0.27, zf + 1.04)), 0.008, steel, sides=6)       # its lever
+  feat('throttle', 'control', V3((xl - 1.97, -0.275, zf + 1.0)), reach_from='pilot', does='engine speed')
   for nm_, xc in (('pilot_belt', xl - 2.1), ('passenger_belt', xl - 0.9)):
     bar(V3((xc - 0.25, -0.2, zf + 0.65)), V3((xc - 0.05, 0.2, zf + 0.5)), 0.012, leather, sides=6)
     feat(nm_, 'control', V3((xc - 0.15, 0, zf + 0.58)), reach_from='pilot' if 'pilot' in nm_ else 'passenger', tags=['seat_belt'], does='lap belt')
@@ -992,7 +995,7 @@ def biplane():
   # pitch about the wheel contact line until the skid's lowest point meets the ground (12 Dec: the old closed-form angle
   # left the skid 3.5 cm up, so it sat on its wheels alone and world_rules stable failed: tail would drop)
   piv = V3((xg, 0, 0)); xs_ = xt + 0.2
-  skid = [o for o in parts if o.type == 'MESH' and len(o.data.vertices) and max((o.matrix_world @ v.co).x for v in o.data.vertices) < xs_ + 0.6 and min((o.matrix_world @ v.co).z for v in o.data.vertices) < 0.2]
+  skid = [o for o in parts if o.type == 'MESH' and len(o.data.vertices) and max((o.matrix_world @ v.co).x for v in o.data.vertices) < xs_ + 0.6 and min((o.matrix_world @ v.co).z for v in o.data.vertices) < zsk_ + 0.08]
   SV = [o.matrix_world @ v.co for o in skid for v in o.data.vertices]; th = 0.0
   for k_ in range(1, 400):
     t_ = math.radians(0.02 * k_); Rk = Matrix.Translation(piv) @ Matrix.Rotation(-t_, 4, 'Y') @ Matrix.Translation(-piv)
@@ -1537,5 +1540,5 @@ def lightjet():
 
 exec(open(os.path.join(os.path.dirname(VEH), 'forms_late.py')).read())   # later-era forms: bus, motorcycle, cargo ship
 
-{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(), 'packsaddle': lambda: packsaddle(), 'goodsvan': lambda: goodsvan(), 'carriage': lambda: carriage(), 'roller': lambda: roller(),
+{'travois': travois, 'dugout': dugout, 'raft': raft, 'sledge': sledge, 'cart': cart, 'plankboat': plankboat, 'bicycle': bicycle, 'motorcar': motorcar, 'glider': glider, 'biplane': biplane, 'hatchback': hatchback, 'lightjet': lightjet, 'bus': lambda: bus(), 'motorcycle': lambda: motorcycle(), 'cargoship': lambda: cargoship(), 'truck': lambda: truck(), 'coach': lambda: coach(), 'locomotive': lambda: locomotive(), 'packsaddle': lambda: packsaddle(), 'goodsvan': lambda: goodsvan(), 'carriage': lambda: carriage(), 'roller': lambda: roller(), 'lifeboat': lambda: lifeboat(), 'helicopter': lambda: helicopter(), 'balloon': lambda: balloon(), 'speedboat': lambda: speedboat(),
  'assembly': lambda: exec(open(os.path.join(os.path.dirname(VEH), '..', 'invent', 'assembly.py')).read(), globals())}[F['form']]()

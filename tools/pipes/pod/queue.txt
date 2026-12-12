@@ -359,3 +359,9 @@ project-thread-5p68ll.works4cj@p48: echo project-thread-an5ipy.works4c >> /works
 project-thread-gg932d.works4bj@p49: echo project-thread-an5ipy.works4b >> /workspace/.jobs-done; d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4b era1_log_bridge era2_dry_stone_wall era2_kick_wheel era2_palisade
 project-thread-0pmsp1.works4dj@p49: echo project-thread-an5ipy.works4d >> /workspace/.jobs-done; d=/workspace/br/project-thread-an5ipy; cd $d && export SRC=$d && CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4d era3_forge_bellows era3_stone_bridge era3_timber_jetty
 project-thread-3m375p.sndkill1@p48: pkill -f 'tools/pipes/sound/refs_pod.py' ; true
+vehicles62: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles62 era7_lifeboat
+project-thread-3m375p.sndw51@p51: mkdir -p /workspace/results/sound && (git clone -q --depth 1 -b claude/project-thread-3m375p https://github.com/durgamupala/turnwater-dev /workspace/sndsrc 2>/dev/null; nohup bash /workspace/sndsrc/tools/pipes/sound/pod_worker.sh > /workspace/results/sound/worker.out 2>&1 &)
+vehicles63: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles63 era7_helicopter
+vehicles64: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles64 era4_balloon
+vehicles65: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles65 era6_biplane
+vehicles66: bash /workspace/src/tools/pipes/vehicles/run.sh /workspace/results/vehicles66 era7_speedboat
