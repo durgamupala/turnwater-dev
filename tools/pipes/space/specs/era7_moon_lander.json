@@ -2007,5 +2007,6 @@
    }
   }
  },
- "era": "B"
+ "era": "B",
+ "weather": "paint grime=0.35 edge=0.12 var=0.12"
 }

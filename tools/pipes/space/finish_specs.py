@@ -30,6 +30,14 @@ def finish(out):
   ph['materials'] = mats; ph['control_scan'] = 'propane_tank'; ph['control_query'] = 'propane tank'; ph['material_query'] = 'white painted steel'   # colour gate reads this: our hulls are white
   # game era (catalog): suborbital hops in VII Signal; orbit from VII; moon landing and rovers in Open Sky (B)
   out['era'] = {'era6_suborbital_hop': 'VII', 'era7_moon_lander': 'B', 'era7_moon_rover': 'B'}.get(out['id'], out.get('era') or 'VII' if out['id'].startswith('era7') else out.get('era'))
+  # shared wear layer (common/weathering.py via invent/run.sh 'weather'): launch vehicles carry exhaust soot up from the
+  # engine end and handling grime; craft that only ever fly in vacuum stay nearly clean (no air, no rain), with panel
+  # variation; landers and rovers pick up fine grey dust low down
+  WX = {'spacecraft_crewed': 'paint grime=0.3 edge=0.15 var=0.12 soot=0.55 soot_h=0.18',
+        'spacecraft_lander': 'paint grime=0.35 edge=0.12 var=0.12', 'vehicle_rover': 'paint grime=0.4 edge=0.2 var=0.12',
+        'space_station': 'paint grime=0.12 edge=0.08 var=0.08', 'satellite': 'paint grime=0.1 edge=0.08 var=0.06',
+        'spacecraft_transfer': 'paint grime=0.12 edge=0.08 var=0.08'}
+  if f_.get('item_type') in WX: out['weather'] = WX[f_['item_type']]
   n, d = NEED.get(f_.get('item_type'), (None, None))
   if n:
     out.setdefault('engine', {})['need'] = n; f_['assembly'].setdefault('theory', {}).setdefault('does', d)

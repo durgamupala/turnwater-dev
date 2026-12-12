@@ -100,8 +100,13 @@ def uv_masks(J, B, res=256):
   for me in J.get('meshes', []):
     for pr in me['primitives']:
       mi = pr.get('material'); at = pr['attributes']
-      if mi is None or 'TEXCOORD_0' not in at: continue
-      uv = acc(J, B, at['TEXCOORD_0']) * res
+      if mi is None: continue
+      # the UV set the base colour is read through (a baked layer such as common/weathering.py's 'wx' is TEXCOORD_1;
+      # masking it with TEXCOORD_0 judged the empty atlas space as a black bake, minds 12 Dec)
+      tc = 'TEXCOORD_%d' % (J['materials'][mi].get('pbrMetallicRoughness', {}).get('baseColorTexture') or {}).get('texCoord', 0)
+      if tc not in at: tc = 'TEXCOORD_0'
+      if tc not in at: continue
+      uv = acc(J, B, at[tc]) * res
       ix = acc(J, B, pr['indices']).astype(np.int64).reshape(-1, 3) if 'indices' in pr else np.arange(len(uv)).reshape(-1, 3)
       if mi not in ms: ms[mi] = Image.new('L', (res, res), 0)
       d = ImageDraw.Draw(ms[mi])

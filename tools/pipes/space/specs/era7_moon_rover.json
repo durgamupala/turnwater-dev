@@ -1602,5 +1602,6 @@
    }
   }
  },
- "era": "B"
+ "era": "B",
+ "weather": "paint grime=0.4 edge=0.2 var=0.12"
 }
