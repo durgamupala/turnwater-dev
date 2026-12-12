@@ -11,6 +11,7 @@
 # sit, lie, open, switch; qa/use_props.py: water held, grip, carry) -> final/verdict.json + owner sheets.
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; R=$1; ONLY=$2
 BL=$W/blender/blender; GT="$W/node/bin/node $W/gt/node_modules/.bin/gltf-transform"; TEX=$W/src/public/tex/pbr; SKY=$W/src/public/sky
+[ -x $BL ] || { echo "NO_BLENDER at $BL (pod setup not finished?)"; exit 3; }
 mkdir -p $R/final/shots $R/final/use $R/final/photo $R/controls
 python3 -c "
 import json; I=json.load(open('$P/devices.json'))['items']; only='$ONLY'.split(',') if '$ONLY' else None
@@ -21,8 +22,8 @@ for it in I:
 python3 $P/faces.py $W/scan_cache/dev_faces > /dev/null 2>&1 || true
 while read id rec room place dens uses shotenv; do
   echo "== $id"
-  $BL -b -P $P/make.py -- $rec $id $R/final 1 $W/scan_cache 2>&1 | grep -E '^(MAKE_DONE|LOW_SPEC)|Error' | cut -c1-200 || true
-  [ -f $R/final/${id}_bl.glb ] || { echo "MAKE FAIL $id"; continue; }
+  $BL -b -P $P/make.py -- $rec $id $R/final 1 $W/scan_cache > $R/final/${id}_make.log 2>&1 || true; grep -E '^(MAKE_DONE|LOW_SPEC)|Error' $R/final/${id}_make.log | cut -c1-200 || true
+  [ -f $R/final/${id}_bl.glb ] || { echo "MAKE FAIL $id: $(grep -v '^ ' $R/final/${id}_make.log | tail -3 | tr '\n' '|' | cut -c1-300)"; continue; }
   $GT webp $R/final/${id}_bl.glb $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
   # shots
   $BL -b -P $Q/prop_shot.py -- $R/final/${id}_bl.glb $TEX $SKY $R/final/shots/${id}_studio.png late_afternoon 640 studio > $R/final/shots/${id}_studio.log 2>&1 || true
