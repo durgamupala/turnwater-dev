@@ -5,3 +5,4 @@ hh9@p41: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh9 bed_doubl
 hh10@pnext: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh10 cupboard,filing_cabinet,meeting_table,straw_bed,water_jar,fireplace,range_hearth,shop_counter,loom
 hh11@pnext: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh11 armchair,chest_of_drawers,coat_stand,cradle
 hh12@pnext: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh12 bar_stool,butter_churn,floor_lamp,bread_oven
+hh14@p41: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh14 toaster,kettle,stove,tv,coffee_machine
