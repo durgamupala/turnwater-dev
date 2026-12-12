@@ -96,10 +96,10 @@ def check(r, surface=None):
     # floor did not move a ladle's x3.9), so compare strong-edge steepness relative to each region's own contrast range
     def sharp(mk): v = L[mk]; return float(np.percentile(lap[mk], 95)) / (float(np.percentile(v, 95) - np.percentile(v, 5)) + 0.03)
     f = sharp(er) / max(sharp(ring), 1e-4); res['focus_ratio'] = round(f, 2)
-    # span: the real-scan control (Poly Haven dead_tree_trunk laid over the same GAP cliffs, 11 Dec) reads x2.24 there
-    # (sunlit scan rock vs a shadowed drop), so a span is held to the control x 1.4, as photo_ref holds items to theirs
+    # span: the real-scan control (Poly Haven dead_tree_trunk laid over the same GAP cliffs, 11 Dec) reads x1.40 there
+    # (12 Dec, after prop_shot's cliff scale/rotation fix; x2.24 before), so a span is held to the control x 1.4, as photo_ref holds items to theirs
     # small subjects are all edge (a watch is mostly outline at this size): allow more, growing as the subject shrinks
-    fmax = E('PASTE_SPAN_FOCUS_MAX', '3.1') if surface == 'span' else E('PASTE_FOCUS_MAX', '1.4') * min(2.2, max(1.0, (0.3 / max(fh, 1e-3)) ** 0.5)); res['focus_max'] = round(fmax, 2)
+    fmax = E('PASTE_SPAN_FOCUS_MAX', '2.0') if surface == 'span' else E('PASTE_FOCUS_MAX', '1.4') * min(2.2, max(1.0, (0.3 / max(fh, 1e-3)) ** 0.5)); res['focus_max'] = round(fmax, 2)
     if surface != 'water' and f > fmax and f0 > fmax: iss.append('subject far sharper than the ground beside it (x%.1f, edge energy x%.1f): reads as a cut-out' % (f, f0))   # both measures must agree: energy alone blamed smooth floors, steepness alone is noisy
   # grain: residual noise (image minus 3x3 median) in the flattest subject vs backplate areas
   med = np.asarray(Image.fromarray((L * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(3)), np.float32) / 255

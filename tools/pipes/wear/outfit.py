@@ -82,7 +82,7 @@ sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SHEET_SPP',
 sc.render.resolution_x, sc.render.resolution_y = 520, 760
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.3, 0.3, 0.3, 1)
 s = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); sc.collection.objects.link(s); s.data.energy = 3.5; s.rotation_euler = (math.radians(50), 0, math.radians(-30))
-c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.lens = 50
+c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.lens = 50; c.data.clip_start = 0.05
 H = max(v.co.z for v in body.data.vertices); shots = []
 for nm, fr, yaw in [('Idle_Loop', 0.5, 20), ('Idle_Loop', 0.5, 160), ('Walk_Loop', 0.3, 35), ('Sitting_Idle_Loop', 0.5, 25), ('Crouch_Idle_Loop', 0.5, 30)]:
   a = play(nm)

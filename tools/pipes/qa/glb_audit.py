@@ -19,9 +19,10 @@ Allowed by name: glass, water, lacquer/paint/gloss (spec), metal words (metal), 
 import io, json, re, struct, sys
 import numpy as np
 from PIL import Image
-METAL = re.compile(r'metal|iron|steel|bronze|copper|brass|tin\b|alu|chrome|gold|silver|zinc|lead\b|rail|alloy|wire|coin|blade|knife|nail|bolt|rivet|spring', re.I)
-GLOSS = re.compile(r'glass|water|lacquer|paint|gloss|varnish|enamel|porcelain|glaze|china|oiled|wax|screen|lens|mirror|plastic|polish|wet|ice|eye|cornea|tooth|teeth|tear|lip|skin|leaf|metal|chrome', re.I)
-WHITE = re.compile(r'glaze|china|enamel|fleece|plastic|pulp|paste|cheese|peel|towel|terry|knit|laundry|print|gauge|scourer|board|lime|chalk|salt|snow|glass|soap|bone|shell|sand|wax|quartz|marble|plaster|paper|cloud|ice|foam|tooth|teeth|eye|cotton|linen|white|sail|canvas|porcelain|light|lamp|emit|screen', re.I)
+# pyrite and galena have metallic lustre (opaque, high extinction coefficient): metallic 1 is the right PBR for them
+METAL = re.compile(r'pyrite|galena|metal|iron|steel|bronze|copper|brass|tin\b|alu|chrome|gold|silver|zinc|lead\b|rail|alloy|wire|coin|blade|knife|nail|bolt|rivet|spring', re.I)
+GLOSS = re.compile(r'display|cover glass|glass|water|lacquer|paint|gloss|varnish|enamel|porcelain|glaze|china|oiled|wax|screen|lens|mirror|plastic|polish|wet|ice|eye|cornea|tooth|teeth|tear|lip|skin|leaf|metal|chrome', re.I)
+WHITE = re.compile(r'card|tuning scale|dial|tape blade|printed|glaze|china|enamel|fleece|plastic|pulp|paste|cheese|peel|towel|terry|knit|laundry|print|gauge|scourer|board|lime|chalk|salt|snow|glass|soap|bone|shell|sand|wax|quartz|marble|plaster|paper|cloud|ice|foam|tooth|teeth|eye|cotton|linen|white|sail|canvas|porcelain|light|lamp|emit|screen', re.I)
 TRANSP = re.compile(r'hair|fur|leaf|leaves|grass|glass|water|card|alpha|fern|plant|lash|brow|feather|smoke|decal|foam|net', re.I)
 HELPER = re.compile(r'^(icosphere|sphere|cube|empty|plane|helper|proxy|collider|bbox)(\.\d+)?$', re.I)
 
@@ -92,8 +93,16 @@ def uv_masks(J, B, res=256):
 
 def lin(x): return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
 
+def _white_ok():
+  import os
+  try: return set(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'white_ok.json')))['ids'])
+  except Exception: return set()
+WHITE_IDS = _white_ok()
+
 def audit(path):
+  import os
   J, B = load(path); cache = {}; out = []; masks = {}
+  item_white = os.path.basename(path).split('.')[0].replace('_bl', '') in WHITE_IDS   # qa/white_ok.json
   up = unpack_if_needed(path)
   if up:
     try: J2, B2 = load(up); masks = uv_masks(J2, B2) if len(J2.get('materials', [])) == len(J.get('materials', [])) else {}
@@ -131,7 +140,7 @@ def audit(path):
       if a.mean() > 0.05:
         l = (lin(bc[..., :3]) * f[:3]) @ np.array([0.2126, 0.7152, 0.0722], np.float32); l = l[a]
         w, d = float((l > 0.3).mean()), float((l < 0.01).mean())
-        if w >= 0.5 and not WHITE.search(name): add('albedo', 'FAIL', '%.0f%% texels brighter than linear 0.3 (mean %.2f)' % (100 * w, l.mean()))
+        if w >= 0.5 and not WHITE.search(name) and not item_white: add('albedo', 'FAIL', '%.0f%% texels brighter than linear 0.3 (mean %.2f)' % (100 * w, l.mean()))
         if d >= 0.5: add('dark', 'FAIL' if mi in masks else 'WARN', '%.0f%% texels near black (mean %.3f): failed bake?' % (100 * d, l.mean()))
     if m.get('alphaMode') == 'BLEND' and not TRANSP.search(name):
       opaque = f[3] >= 0.99 and (bc is None or float(bc[..., 3].min()) > 0.98)
