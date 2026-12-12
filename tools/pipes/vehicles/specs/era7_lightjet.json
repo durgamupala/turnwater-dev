@@ -15,8 +15,8 @@
   "cartoon"
  ],
  "photo": {
-  "query": "business jet parked",
-  "control_query": "parked aircraft",
+  "query": "business jet parked | oi:Airplane",
+  "control_query": "parked aircraft | oi:Airplane",
   "control_scan": "wooden_ladder",
   "backplate": "derelict_highway_midday",
   "side_on": 215,

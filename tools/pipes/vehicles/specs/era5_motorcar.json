@@ -14,8 +14,8 @@
   "windscreen glass"
  ],
  "photo": {
-  "query": "veteran car",
-  "control_query": "vintage car",
+  "query": "veteran car | oil:Vintage car | oi:Car",
+  "control_query": "vintage car | oi:Car",
   "control_scan": "wooden_ladder",
   "side_on": 25,
   "backplate": "cobblestone_parish_road",

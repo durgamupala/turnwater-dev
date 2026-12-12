@@ -14,7 +14,7 @@
  ],
  "photo": {
   "query": "hexagonal module | large crate strapped on pallet",
-  "control_query": "wooden ladder",
+  "control_query": "wooden ladder | oi:Ladder",
   "control_scan": "wooden_ladder",
   "backplate": "dry_hay_field",
   "side_on": 30,

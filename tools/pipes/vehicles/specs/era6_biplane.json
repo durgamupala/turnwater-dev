@@ -15,8 +15,8 @@
   "cockpit canopy"
  ],
  "photo": {
-  "query": "vintage biplane",
-  "control_query": "old aeroplane",
+  "query": "vintage biplane | oil:Biplane | oi:Airplane",
+  "control_query": "old aeroplane | oi:Airplane",
   "control_scan": "wooden_ladder",
   "backplate": "dry_hay_field",
   "side_on": 30

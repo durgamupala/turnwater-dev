@@ -208,6 +208,12 @@ for cue in cues:
   ref_cache.save(OUT + '/refs', SHIP, cue, {'stamp': ref_cache.stamp(cue, KEEP, CAND), 'feats': feats[cue['id']], 'meta': meta['cues'][cue['id']],
                                             'audio': store[cue['id'] + '/audio'].tolist(), 'text': et.tolist()})
   print(cue['id'], 'candidates', len(ys), 'kept', len(rows), flush=True)
+  # pods run near full disks (12 Dec p54: 'No space left' in the FSD50K download): drop this cue's downloaded clips once
+  # its refs and build material are saved (a clip is rarely a candidate for two cues; hf_hub_download fetches it again if so)
+  for _, (split, fid), v in cand:
+    if split != 'commons':
+      try: os.remove(os.path.join(CACHE, 'clips', split, fid + '.wav'))
+      except OSError: pass
   json.dump(meta, open(OUT + '/refs.json', 'w'), indent=1)
 np.savez_compressed(OUT + '/clap_refs.npz', **store)
 json.dump(feats, open(OUT + '/ref_feats.json', 'w'))

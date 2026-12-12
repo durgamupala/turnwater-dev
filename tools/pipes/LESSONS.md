@@ -804,3 +804,28 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Wells under hatch coamings: inset 15 mm (flush walls = coplanar faces). Consoles/boxes standing on a floor start 5 mm inside the sole, never at the floor height.
 - motion_check rotors: a prop hub touching its gear case at rest exempted the whole body; now only the body faces touched at rest are the mount, any other face a blade reaches is a strike. Park props with no blade by the skeg.
 - bmesh vert .co after bm.free() -> ReferenceError: copy coords first. chain.sh deletes raw_5.glb before craft so a crash can't reuse an old model.
+
+## Fresh-metal copper reads white under the sky (minds, 12 Dec)
+- Problem: a large copper earth plate on the ground rendered pink-white in a close-up (sky reflection on f0 copper).
+- Cause: copper/bronze drawn with fresh-metal reflectance; real copper in air grows a cuprite skin within weeks.
+- Fix: minds build.py default finish 'tarnished' for copper/bronze/brass (f0 x (0.62, 0.48, 0.42), rough >= 0.5); finish 'bright' opts out.
+- Gate: closeup.py eye check; whole-object colour gate on the pod.
+## Multi-vehicle pod jobs hit JOB_TIMEOUT (12 Dec)
+- vehicles51b/52 (4-5 vehicles each) were killed at the 1 h JOB_TIMEOUT mid-run: queue ONE vehicle per job line.
+- Photo refs: Commons/Openverse refuse the pods; every vehicle spec's photo query and control_query now ends in Open Images alternatives (' | oi:Boat', ' | oil:Biplane ...').
+
+## Propeller plane (12 Dec)
+- Rotor strike rule v2: a rotor may touch its mount only within 0.22 x its radius of the shaft (ROTOR_HUB_FRAC); any blade face farther out touching anything, at rest or turning, is a strike (a loft's end cap is ONE polygon, so "faces touched at rest" exempted the whole cowl front).
+- Lay a blade along +y, then rotate it to its angle: offsetting by the angle AND rotating by it doubles the angle.
+- Wheeled vehicles with a wide footprint (wings) pass settle only by com margin >= 3% of the extent inside the wheel triangle: mains well behind the centre of mass.
+- Lift struts must start outside the door's swing (ahead of the front hinge), not on the door side.
+- Long flat stripes on a tapering body stand off the skin: lay short pieces that follow the taper.
+
+## Submersible (12 Dec)
+- Pressure-hull gate (fit, form submersible): rays from the sphere centre measure the steel wall (median; rays stopped by crew gear dropped: keep first hits >= 0.93 x the 90th percentile) vs rated depth: yield p r/2t and knocked-down buckling 0.37 E (t/r)^2, SF 1.5. Feature point on the wall + to_centre offset (a feature at an empty centre fails "nothing built").
+- Free-flooding fairing = open-bottom skin, so only the sphere, foam and pods count as envelope; dive check = reserve buoyancy 2-15 % (ballast to flood).
+- extra_kg 'at' fractions are of the FIT model's bbox (mover nodes excluded), not the craft dump's.
+- A '# comment' added in the middle of a one-line statement swallowed the rest of the line (strobe never built): put comments only at line ends.
+- Thruster blades must turn INSIDE the duct ring, motor pod behind them.
+## Solid blocks weigh like solid metal (space, 12 Dec, p52 space8)
+- Problem: moon lander built at 53 t vs 4 t design (descent stage = solid 17.8 m3 lathe); rover x8.9 (solid plank floor, 18 cm axles), relay satellite x2.7 (solid bus), station truss 41 t. Cause: assembly.py masses every part as solid volume x density. Fix: hollow shells get 'wall'; floors, trusses, buses, packs carry their MEAN density (honeycomb 250, lattice truss 140, bus 220, battery 1000); axles sized to real shafts with wheel bores to match. Gate: craft_gates 'mass' (built 0.4-2x design) on every craft.
