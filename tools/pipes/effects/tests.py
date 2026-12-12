@@ -335,6 +335,18 @@ def _():
   bad = backplate.camera_solve({**C, 'pitch': 8}, Hm)   # planted fault: pitch sign flipped -> a different eye
   assert abs(bad[1] - h) > 0.3, 'pitch sign does not matter? then this test proves nothing'
 
+@case('backplate.visible_share: a speck of an effect in a wide view fails, a framed one passes (CLIP must judge the effect, not the plate)')
+def _():
+  d = tempfile.mkdtemp(); S = {'height': 0.6, 'bottom': 0.9, 'W': 640, 'H': 640}
+  def flip(r, glow=0.0):
+    a = np.zeros((100, 100, 4), np.float32); a[..., :3] = glow; yy, xx = np.mgrid[0:100, 0:100]; m = (yy - 70) ** 2 + (xx - 50) ** 2 < r * r
+    a[m] = 1.0; f = os.path.join(d, 'r%d_%g.png' % (r, glow)); Image.fromarray((a * 255).astype(np.uint8)).save(f); return f
+  small = backplate.visible_share([flip(4)], S); big = backplate.visible_share([flip(30), flip(30)], S)
+  assert backplate.visible_share([flip(30)] + [flip(0)] * 9, S) < big / 5, 'one big frame then nothing must not count as framed'
+  assert small < 0.02 <= big, (small, big)
+  assert backplate.visible_share([flip(0, 0.02)], S) == 0, 'faint card noise is not an effect'
+  assert backplate.visible_share([flip(4)], {**S, 'height': 1.0, 'bottom': 1.0}) > small, 'a bigger card in the view must count more'
+
 @case('timelook.align cache follows the frames, not the list object')
 def _():
   # _AL is keyed by id(F): a list refilled in place (or a new list that reuses a freed id) gets the old shift back

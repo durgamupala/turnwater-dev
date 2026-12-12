@@ -567,3 +567,8 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Fix: phase of the forcing varies over the source (smooth noise map, spread 2 rad) + higher pocket floor: area CV 0.19, no coherent flicker, puff frequency still on the law (fluid.py pulse[2]).
 - Gate: measure.py flicker_robust_hz + area_cv vs real clips; quick CPU bake reproduces pod numbers (D variant 1.07 vs pod 1.06), so sweep on CPU before queueing.
 - Also: judge an emissive effect with the thing that feeds it (fire_bed.py: stone ring + log scans, same camera as the card); a flame on bare ground never reads as footage.
+
+## A tiny effect in a wide context view passes CLIP for the wrong reason (effects, 12 Dec fx26)
+- Problem: explosion_small PASSED (realness z -1.3) with a fireball ~15 px across in a 640 px field and near-invisible smoke: CLIP judged the real photo plate.
+- Fix: backplate.visible_share = card pixels with coverage/glow > 0.15, scaled by the card's size in the view, averaged over frames (cast light on the plate does not count); judge.py fails under judge.visible_min (default 2%). Explosion re-sized (fuel 75, src_r 0.8, domain 7 m tall): 5.4% on CPU.
+- Gate: any judge that composites over a real plate must check the subject is actually visible (photo_ref pipelines too).

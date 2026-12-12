@@ -70,9 +70,8 @@ def composite(fl, P, S):
   out[y0:y0 + hh, x0:x0 + ww] = np.clip(im[..., :3] + a * amb * S.get('albedo', 0.35) + (1 - a) * reg, 0, 1)
   return out
 
-def context_frames(flip_dir, out_dir, S, every=1):
-  import glob
-  os.makedirs(out_dir, exist_ok=True)
+def context_plate(S):
+  # the scene the card is composited over, without the effect (also what visible_share compares against)
   P = plate(S['hdri'], S.get('yaw', 0), S.get('pitch', 0), S.get('fov', 60), S.get('W', 640), S.get('H', 640))
   if S.get('ev'):   # plates are tonemapped photos: darken in linear (night plates are long exposures, footage is not)
     P = np.clip(((P ** 2.2) * 2 ** S['ev']) ** (1 / 2.2), 0, 1)
@@ -81,6 +80,29 @@ def context_frames(flip_dir, out_dir, S, every=1):
     b = os.path.join(os.path.dirname(os.path.abspath(__file__)), S['bed_png'])
     b = np.asarray(Image.open(b).convert('RGBA').resize((P.shape[1], P.shape[0]), Image.LANCZOS), np.float32) / 255
     P = b[..., :3] * b[..., 3:] + P * (1 - b[..., 3:])
+  return P
+
+def visible_share(flips, S, thr=0.15):
+  # share of the context view the effect itself covers (card pixels with coverage or glow above thr, scaled by the
+  # card's size in the view, as composite() places it), averaged over the frames (a one-frame flash followed by
+  # nothing is not a framed event: real clips keep the smoke in view). Light cast on the plate does not
+  # count. fx26 (12 Dec): explosion_small PASSED with a fireball ~15 px across in a 640 px field view: CLIP judged
+  # the real photo plate, not the effect
+  W, H = S.get('W', 640), S.get('H', 640); sh = []
+  for f in flips:
+    a = np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255
+    if S.get('tile'): card = 1.0
+    else:
+      ch = H * S.get('height', 0.55); cw = a.shape[1] * ch / a.shape[0]
+      if cw > W: cw = W; ch = a.shape[0] * W / a.shape[1]
+      card = min(1.0, cw * min(ch, H * S.get('bottom', 0.88)) / (W * H))
+    sh.append(card * float(((a[..., 3] > thr) | (a[..., :3].max(-1) > thr)).mean()))
+  return float(np.mean(sh)) if sh else 0.0
+
+def context_frames(flip_dir, out_dir, S, every=1):
+  import glob
+  os.makedirs(out_dir, exist_ok=True)
+  P = context_plate(S)
   outs = []
   for i, f in enumerate(sorted(glob.glob(os.path.join(flip_dir, '*.png')))[::every]):
     fl = np.asarray(Image.open(f).convert('RGBA'), np.float32) / 255

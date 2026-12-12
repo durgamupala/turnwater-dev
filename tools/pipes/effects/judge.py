@@ -21,6 +21,11 @@ if J.get('context'):
     import backplate; clip_fr = backplate.context_frames(os.path.join(FD, 'flip'), os.path.join(FD, 'ctx'), J['context'])
   except Exception as ex: print('context plate failed, judging on black:', ex, flush=True)
 issues = []; V = {'id': ID, 'kind': kind, 'real_clips': [{'title': c['title'], 'page': c['page']} for c in clips]}
+if clip_fr is not ours_fr:
+  # the effect must be big enough in its context view for CLIP to be judging IT (real footage frames the event)
+  vs = backplate.visible_share(sorted(glob.glob(os.path.join(FD, 'flip', '*.png'))), J['context']); vmin = J.get('visible_min', 0.02)
+  V['visible_share'] = {'value': round(vs, 4), 'min': vmin, 'pass': vs >= vmin}
+  if vs < vmin: issues.append('effect too small in its context view (%.1f%% of the frame, need %.0f%%): CLIP would judge the plate' % (vs * 100, vmin * 100))
 if len(clips) < 3: issues.append('only %d real clips (need 3+): bar not trustworthy' % len(clips))
 ok, st = measure.judge(ours, clips, kind); V['stats'] = st
 for k, v in st.items():
