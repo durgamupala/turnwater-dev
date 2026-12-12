@@ -1254,6 +1254,33 @@
    "world_kind": "item"
   },
   {
+   "id": "fire_ring",
+   "recipe": "fire_ring",
+   "name": "stone fire ring with a burning star fire",
+   "era": "I",
+   "photo_query": "stone ring campfire | fire pit stone ring | prehistoric hearth reconstruction",
+   "not": [
+    "a metal fire bowl",
+    "a barbecue grill",
+    "a gas fire pit"
+   ],
+   "not_title": [
+    "DPLA",
+    "patio",
+    "propane"
+   ],
+   "density": 1500,
+   "room": "hut",
+   "place": "floor",
+   "use": [
+    "cook",
+    "place",
+    "light",
+    "warm"
+   ],
+   "world_kind": "item"
+  },
+  {
    "id": "roast_spit",
    "recipe": "roast_spit",
    "name": "meat roasting on a wooden spit",

@@ -227,7 +227,13 @@ def m_stone(tone):
   return mat_once('cp_st_' + tone, lambda: cp_scan('river stone %s' % tone if tone != 'soot' else 'river stone sooted', 'rock_face_03', rough_min=0.6, sat=0.35, target=T[tone]))
 
 @recipe
-def r_fire_pit():
+def r_fire_ring():
+  # the fire ring alone (ring, ash bed, coals, star fire): small_props' one hearth ring, so the game has one fire ring
+  # (asset thread 12 Dec); fire_pit is this ring plus the camp around it (bench, pot-boilers, fire stick, firewood)
+  r_fire_pit(ring_only=True)
+
+@recipe
+def r_fire_pit(ring_only=False):
   # The band's hearth (catalog infrastructure I 'fire pit areas'): a raked ash bed 0.62 m across on a skirt of scorched
   # earth, ringed by eleven river cobbles (bedded 2 cm, the faces toward the fire sooted) and one flat warming stone
   # for a pot; a star fire of three logs pushed in over the ring, a heap of glowing coals at the heart with flames
@@ -284,6 +290,22 @@ def r_fire_pit():
     place_bm(lump, (rr * math.cos(a), rr * math.sin(a), zb), rz=rnd.uniform(0, 6.28)); bm_merge(cb, lump)
   parts.append(mesh_obj(ID + '_coals', cb, m_coals()))
   mesh_obj(ID + '_fire_stream', cp_flames(0, 0, 0.03, 0.06, n=9, h=(0.12, 0.34)), m_flame(), parent=ROOT)
+  if ring_only:
+    finish_static(parts)
+    stick = content('fire_stick', 'charred fire stick', 'tool', ['hold', 'poke', 'stir'], ROOT, (0.62, -0.38, 0))   # tending the fire (checklist: a stick/poker with every fire)
+    bm = cp_log(0.95, 0.017, 400, rough=0.05, taper=0.35, tile=0.5)
+    for f in bm.faces:
+      if f.calc_center_median().x < -0.27 + 0.03 * noise.noise(f.calc_center_median() * 30) and f.material_index != 1: f.material_index = 2
+    place_bm(bm, (0, 0, 0.017 - 0.001), rz=0.5)
+    mesh_multi(stick.name + '_stick', bm, [m_peeled('weathered stick wood', base=(0.13, 0.11, 0.085)), eg, ch], parent=stick, uv=False)
+    c_use(stick, 'hold', (0.2, 0.1, 0.02), grip='one_hand')
+    empty(ID + '_light_fire', (0, 0, 0.25), ROOT, {'use': 'light', 'on_by': 'use_light', 'lumen': 3000, 'kelvin': 1850, 'emitter': ID + '_fire_stream', 'fire': True, 'fuel_kg_h': 2.5, 'heat_w': 9000, 'smoke': True})
+    bpy.context.view_layer.update(); co = sc.objects.get(ID + '_coals'); cv = [co.matrix_world @ v.co for v in co.data.vertices]; ct = max(cv, key=lambda v: v.z - 2 * math.hypot(v.x, v.y))
+    use_point('light', (ct.x, ct.y, ct.z + 0.005), 'switch', target=ID + '_light_fire', press='strike', how=['fire drill', 'ember carried from another fire'])
+    use_point('cook', (0, 0, 0.22), 'cook', heat='hot', over='coals'); use_point('cook_stone', (sc_.x, sc_.y, slab_top + 0.003), 'cook', heat='warm', over='warming stone')
+    use_point('place', (sc_.x, sc_.y, slab_top), 'place', surface=[0.14, 0.1], height=round(slab_top, 3))
+    use_point('warm', (0, -0.9, 0.0), 'warm', radius_m=2.2, heat_w=9000, facing=[0, 1])
+    META.update(era='I', type='hearth', mass_kg=180, front=[0, -1], bedded_m=0.03, area_m=[1.2, 1.2]); return
   # bench: a felled log hewn flat on top, 1.1 m from the heart on the -y side, settled 1.5 cm into the soil
   Lb, rb = 1.5, 0.17; bm = cp_log(Lb, rb, 90, rough=0.04); hz = rb * 0.8
   for v in bm.verts:
