@@ -5279,6 +5279,32 @@
    "fills": null,
    "why": "sound cue kind=loop, source=synth_only",
    "review": true
+  },
+  {
+   "key": "sound/amb_forest_day",
+   "id": "amb_forest_day",
+   "name": "amb forest day",
+   "pipeline": "sound",
+   "owner": "sound",
+   "era": "I",
+   "source": "origin/claude/project-thread-3m375p:tools/pipes/sound/cues.json",
+   "category": "audio",
+   "fills": null,
+   "why": "sound cue kind=loop, source=real",
+   "review": true
+  },
+  {
+   "key": "sound/amb_night_forest",
+   "id": "amb_night_forest",
+   "name": "amb night forest",
+   "pipeline": "sound",
+   "owner": "sound",
+   "era": "I",
+   "source": "origin/claude/project-thread-3m375p:tools/pipes/sound/cues.json",
+   "category": "audio",
+   "fills": null,
+   "why": "sound cue kind=loop, source=real",
+   "review": true
   }
  ],
  "files": [
