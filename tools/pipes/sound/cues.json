@@ -2730,6 +2730,96 @@
     "highward: sky-city hum (lift mineral)"
    ],
    "uses": []
+  },
+  {
+   "id": "amb_forest_day",
+   "kind": "loop",
+   "dur": 24,
+   "source": "real",
+   "era": "I",
+   "lufs": -28,
+   "prompt": "a quiet forest in the daytime, leaves rustling in a light breeze, distant birds",
+   "not": [
+    "city traffic",
+    "heavy rain",
+    "loud birdsong close to the microphone"
+   ],
+   "not_title": [
+    "city",
+    "traffic",
+    "road",
+    "rain",
+    "storm",
+    "tropical",
+    "jungle",
+    "people",
+    "dawn chorus"
+   ],
+   "ref": [
+    "Rustling_leaves",
+    "Wind"
+   ],
+   "ref_kw": [
+    "forest",
+    "woods",
+    "leaves",
+    "rustle",
+    "breeze",
+    "day"
+   ],
+   "need_title": [
+    "forest",
+    "wood",
+    "leaves",
+    "rustl",
+    "tree"
+   ],
+   "items": [
+    "ground_biomes: forest",
+    "terrain: forest floor"
+   ],
+   "uses": []
+  },
+  {
+   "id": "amb_night_forest",
+   "kind": "loop",
+   "dur": 24,
+   "source": "real",
+   "era": "I",
+   "lufs": -32,
+   "prompt": "a calm forest at night, distant owl and soft insects, very quiet",
+   "not": [
+    "city at night",
+    "crickets very close",
+    "thunderstorm"
+   ],
+   "not_title": [
+    "city",
+    "traffic",
+    "storm",
+    "rain",
+    "frog chorus"
+   ],
+   "ref": [
+    "Bird_vocalization_and_bird_call_and_bird_song",
+    "Insect"
+   ],
+   "ref_kw": [
+    "night",
+    "owl",
+    "forest",
+    "nocturnal"
+   ],
+   "need_title": [
+    "night",
+    "owl",
+    "nocturn"
+   ],
+   "items": [
+    "ground_biomes: forest (night)",
+    "sky_weather: night"
+   ],
+   "uses": []
   }
  ]
 }
