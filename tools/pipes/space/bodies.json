@@ -21,7 +21,8 @@
    "tidally_locked": true,
    "basins": 12,
    "young_rayed": 22,
-   "note": "Veyra's big grey moon: old cratered highlands, dark basalt seas on the side facing Veyra, a few young rayed craters."
+   "note": "Veyra's big grey moon: old cratered highlands, dark basalt seas on the side facing Veyra, a few young rayed craters.",
+   "era": "VII"
   },
   "small_moon": {
    "kind": "rocky_airless",
@@ -40,7 +41,8 @@
    "basins": 2,
    "young_rayed": 3,
    "shape_lumps_km": 9.0,
-   "note": "Small fast moon: iron-oxide dust gives the warm tint; low gravity keeps every crater a deep bowl and leaves it slightly lumpy."
+   "note": "Small fast moon: iron-oxide dust gives the warm tint; low gravity keeps every crater a deep bowl and leaves it slightly lumpy.",
+   "era": "VII"
   },
   "warm_giant_ice_moon": {
    "kind": "icy",
