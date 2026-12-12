@@ -1,7 +1,8 @@
 # household thread (j3sr4e) jobs; boot.sh runs them with SRC = a fresh checkout of this branch. Lines name@podN.
+# 12 Dec 05:00: hhlab1 ran on p42 before its setup (no Blender): re-run as hhlab2 after setup2
 # hh10-hh12 parked (@pnext) 11 Dec 19:00 so the devices photo run (0pmsp1 dev1) fits on p40 before its 23:30 kill
 hh8b@p41: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh8b
-hhlab1@p42: bash $SRC/tools/pipes/household/room_lab.sh /workspace/results/hhlab1
+hhlab2@p42: bash $SRC/tools/pipes/household/room_lab.sh /workspace/results/hhlab2
 hh9@p42: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh9 bed_double,bed_single,bath_tub,shower,counter,side_table,desk,shelves,office_chair,trestle_table,bench
 hh10@pnext: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh10 cupboard,filing_cabinet,meeting_table,straw_bed,water_jar,fireplace,range_hearth,shop_counter,loom
 hh11@pnext: bash $SRC/tools/pipes/household/run.sh /workspace/results/hh11 armchair,chest_of_drawers,coat_stand,cradle
