@@ -65,6 +65,14 @@ python3 -c "import json;[print(p['id'],p['gen'].split(':')[1],p.get('tris',12000
   cp $R/assembled/s1/${id}_bl.glb $R/final/${id}_bl.glb
   $GT webp $R/final/${id}_bl.glb $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
 done
+# shared wear layer (12 Dec owner gap sheet: quern too clean, pot plastic-even): common/weathering.py bakes crevice grime,
+# edge wear, colour variation, soot / lichen into each LOD0's colour texture. props.json "weather": "PRESET k=v ..." ; WEATHER=0 skips
+[ "${WEATHER:-1}" = 1 ] && python3 -c "import json;[print(p['id'],p['weather']) for p in json.load(open('$P/props.json'))['props'] if p.get('weather') and (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id wx; do
+  [ -f $R/final/${id}_bl.glb ] || continue
+  $W/blender/blender -b -P $(dirname $P)/common/weathering.py -- $R/final/${id}_bl.glb $R/final/${id}_wx_bl.glb $wx 2>&1 | grep '^WEATHER' && [ -s $R/final/${id}_wx_bl.glb ] || { echo "WEATHER FAIL $id"; continue; }
+  mv $R/final/${id}_wx_bl.glb $R/final/${id}_bl.glb; mv -f $R/final/${id}_wx_bl.glb.weather.json $R/final/${id}.weather.json 2>/dev/null
+  $GT webp $R/final/${id}_bl.glb $R/final/${id}.w.glb --quality 82 > /dev/null && $GT meshopt $R/final/${id}.w.glb $R/final/${id}.glb --level high > /dev/null; rm -f $R/final/${id}.w.glb
+done
 # containers: open end found by rays, flipped if mouth-down, mouth cut if image-to-3D capped it (props/hollow.py);
 # the game glb is rebuilt from the fixed _bl
 python3 -c "import json;[print(p['id']) for p in json.load(open('$P/props.json'))['props'] if p.get('use')=='container']" | while read id; do
