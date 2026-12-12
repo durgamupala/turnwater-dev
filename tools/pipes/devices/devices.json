@@ -1038,6 +1038,34 @@
    ]
   },
   {
+   "id": "ink_brayer",
+   "recipe": "ink_brayer",
+   "name": "printer's ink brayer with plate, ink and composing stick",
+   "era": "IV",
+   "photo_query": "ink brayer roller | letterpress brayer | printing ink roller",
+   "not": [
+    "a paint roller",
+    "a rolling pin"
+   ],
+   "not_title": [
+    "logo",
+    "drawing",
+    "icon"
+   ],
+   "control": "flathead_screwdriver",
+   "density": 1100,
+   "room": "modern",
+   "place": "table",
+   "shot": {
+    "FILL": "0.8",
+    "ELEV": "45"
+   },
+   "use": [
+    "hold",
+    "turn"
+   ]
+  },
+  {
    "id": "flashlight",
    "recipe": "flashlight",
    "name": "LED torch",

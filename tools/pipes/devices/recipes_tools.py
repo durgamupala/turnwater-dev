@@ -476,3 +476,52 @@ def first_aid_kit():
   mesh_obj(n.name + '_bows', bm_box(0.030, 0.034, 0.004, (-0.045, 0, 0.002), bevel=0.002), plastic('scissor bows', (0.05, 0.05, 0.05), 0.6), parent=n)
   KIND = 'household'; era_meta(era='VI', type='first_aid_kit', mass_kg=0.9, front=[0, -1], rest='flat', note='each item usable: bandages wrap, pads apply, plasters apply, gloves wear, scissors cut')
 R_['first_aid_kit'] = first_aid_kit
+
+# ---------------------------------------------------------------- era IV: printer's brayer with inking plate, ink, composing stick
+def ink_brayer():
+  # hand ink roller for a printing shop (era IV): 100 mm cast rubber-composition roller turning freely on a steel axle
+  # held in a bent iron frame, turned beechwood handle; lies on its roller and the handle end. Comes with the slate
+  # inking slab, a tin of black ink with its lid, and a composing stick with a line of set type.
+  global KIND; parts = []; R = 0.016; HL = 0.05
+  iron = mat_once('bframe', lambda: flat_mat('blackened iron frame metal', (0.16, 0.16, 0.17), rough=0.45, metal=1.0))
+  rub = mat_once('broll', lambda: flat_mat('roller composition rubber', (0.05, 0.045, 0.04), rough=0.55, spec=0.35))
+  beech = mat_once('bbeech', lambda: flat_mat('oiled beech handle', (0.36, 0.22, 0.11), rough=0.45, spec=0.35))
+  # axle (fixed, through the roller's bore) and the U frame from the axle ends back to the handle
+  def toy(b, c):   # lathe about z -> about y, centred at c
+    for v in b.verts: v.co = Vector((v.co.x + c[0], v.co.z + c[1], v.co.y + c[2]))
+    bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); return b
+  parts.append(mesh_obj(ID + '_axle', toy(bm_lathe([(0, -HL - 0.006), (0.0025, -HL - 0.006), (0.0025, HL + 0.006), (0, HL + 0.006)], 16), (0, 0, R)), iron))
+  for sy in (-1, 1):
+    pts = [Vector((0, sy * (HL + 0.0045), R)), Vector((0.012, sy * (HL + 0.0045), R + 0.012)), Vector((0.045, sy * 0.030, R + 0.030)), Vector((0.075, sy * 0.006, R + 0.040))]
+    parts.append(mesh_obj(ID + '_arm%d' % (sy + 1), _k1_rod(pts, [0.0032, 0.0032, 0.003, 0.003], 12), iron))
+  # handle: turned, along +x, rising gently; its far end rests on the table
+  hx0, hx1 = 0.072, 0.185; hz0, hz1 = R + 0.040, 0.013
+  rows = []
+  for j in range(17):
+    t = j / 16; c = Vector((hx0 + (hx1 - hx0) * t, 0, hz0 + (hz1 - hz0) * t)); r_ = 0.006 + 0.007 * math.sin(math.pi * min(1.0, t * 1.15) / 1.0) ** 0.7 if t < 0.97 else 0.006
+    d_ = Vector((hx1 - hx0, 0, hz1 - hz0)).normalized(); rows.append(sec_ring(c, d_.cross(Vector((0, 1, 0))), Vector((0, 1, 0)), r_, r_, 2.0, 18))
+  parts.append(mesh_obj(ID + '_handle', bm_loft(rows), beech, grain=0))
+  parts = [weld(parts)]
+  finish_static(parts); info['parts'] += ['roller', 'axle', 'frame', 'handle']
+  # roller: a thick tube on the axle (0.5 mm running clearance in its bore), its own turning part
+  rl = node('roller', (0, 0, R), {'use': 'turn', 'joint': 'rotate', 'axis': [0, 1, 0], 'range_deg': [0, 360], 'free_spin': True})
+  mesh_obj(rl.name + '_rubber', toy(bm_lathe([(0.003, -HL), (R, -HL), (R, HL), (0.003, HL), (0.003, -HL)], 48), (0, 0, 0)), rub, parent=rl)
+  use_point('hold', tuple(Vector((hx0, 0, hz0)).lerp(Vector((hx1, 0, hz1)), 0.55)), 'hold', grip_axis=list(Vector((hx1 - hx0, 0, hz1 - hz0)).normalized()), grip='power', grip_min_mm=15)
+  use_point('roll', (0, 0, 2 * R), 'turn', target='roller')
+  # slate inking slab, tin of ink, composing stick with a line of type
+  n = content('plate', 'slate inking slab', 'tool', ['spread_ink'], ROOT, (0.03, -0.20, 0.0))
+  mesh_obj(n.name + '_slab', bm_box(0.24, 0.16, 0.006, (0, 0, 0.003), bevel=0.0015), _k1_stone('honed slate', (0.16, 0.16, 0.17), rough=0.55), parent=n)
+  mesh_obj(n.name + '_ink', bm_box(0.12, 0.09, 0.0006, (0.02, 0.0, 0.0063)), mat_once('bink', lambda: flat_mat('rolled-out black printing ink gloss', (0.012, 0.012, 0.014), rough=0.15, spec=0.5)), parent=n)
+  n = content('ink', 'tin of black letterpress ink', 'part', ['open', 'scoop'], ROOT, (0.24, -0.17, 0.0))
+  mesh_obj(n.name + '_tin', bm_lathe([(0, 0), (0.035, 0), (0.035, 0.040), (0, 0.040)], 32), mat_once('btin', lambda: flat_mat('tinplate can metal', (0.55, 0.55, 0.56), rough=0.35, metal=1.0)), parent=n)
+  mesh_obj(n.name + '_lid', bm_lathe([(0, 0.0400), (0.0365, 0.0400), (0.0365, 0.046), (0, 0.046)], 32), mat_once('blid', lambda: flat_mat('lid paint', (0.10, 0.10, 0.11), rough=0.5, spec=0.4)), parent=n)
+  n = content('stick', 'composing stick with a line of set type', 'tool', ['hold', 'set_type'], ROOT, (0.03, 0.15, 0.0), (0, 0, 0.0))
+  st_ = mat_once('bstick', lambda: flat_mat('steel composing stick metal', (0.58, 0.58, 0.60), rough=0.3, metal=1.0))
+  mesh_obj(n.name + '_base', bm_box(0.20, 0.035, 0.003, (0, 0, 0.0015)), st_, parent=n)
+  mesh_obj(n.name + '_back', bm_box(0.20, 0.003, 0.018, (0, 0.0175, 0.012)), st_, parent=n)
+  mesh_obj(n.name + '_knee', bm_box(0.004, 0.034, 0.016, (0.04, 0.0, 0.011)), st_, parent=n)
+  lead = mat_once('btype', lambda: flat_mat('type metal lead alloy', (0.40, 0.40, 0.42), rough=0.4, metal=1.0))
+  for k in range(17):
+    mesh_obj(n.name + '_sort%d' % k, bm_box(0.0034 + 0.0008 * (k % 3), 0.0236, 0.0035, (-0.095 + k * 0.0078, 0.003, 0.00475)), lead, parent=n)
+  KIND = 'tool'; era_meta(era='IV', type='brayer', stable_margin_m=0.005, mass_kg=0.45, front=[0, -1], rest='ground', note='prints: ink spread on the plate, rolled onto the set type, paper pressed on')
+R_['ink_brayer'] = ink_brayer

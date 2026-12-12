@@ -1737,6 +1737,12 @@
     "turn",
     "read"
    ]
+  },
+  "brayer": {
+   "uses": [
+    "hold",
+    "turn"
+   ]
   }
  },
  "brands": [
