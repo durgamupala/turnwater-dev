@@ -81,7 +81,6 @@
     "a sofa",
     "an office chair"
    ],
-   "control": "WoodenChair_01",
    "density": 700,
    "room": "modern",
    "place": "floor",
@@ -94,7 +93,8 @@
     "armchair",
     "sofa",
     "stool"
-   ]
+   ],
+   "control_dropped": "WoodenChair_01 (12 Dec: not the same size of thing: throne 2.27 m / low sideboard / 0.89 m arm lamp)"
   },
   {
    "id": "fridge",
@@ -143,7 +143,7 @@
     "street",
     "fixture"
    ],
-   "control": "desk_lamp_arm_01"
+   "control_dropped": "desk_lamp_arm_01 (12 Dec: not the same size of thing: throne 2.27 m / low sideboard / 0.89 m arm lamp)"
   },
   {
    "id": "dining_table",
@@ -367,14 +367,14 @@
    "not_title": [
     "DPLA"
    ],
-   "control": "modern_wooden_cabinet",
    "density": 500,
    "room": "modern",
    "place": "wall",
    "use": [
     "open",
     "store"
-   ]
+   ],
+   "control_dropped": "modern_wooden_cabinet (12 Dec: not the same size of thing: throne 2.27 m / low sideboard / 0.89 m arm lamp)"
   },
   {
    "id": "plank_chest",

@@ -56,7 +56,22 @@ def slab(name, lo, hi, mat, uvaxes=None):
   return o
 
 # ---- the item
+def drop_bake_colours(objs):   # Poly Haven COLOR_0 is often a bake mask (CoffeeTable_01, Television_01): the importer multiplies
+  # it into base colour and the scan renders near black. Our glbs carry no COLOR_0, so cut every vertex-colour link (white).
+  for o in objs:
+    if o.type != 'MESH': continue
+    for sl in o.material_slots:
+      m = sl.material
+      if not (m and m.use_nodes): continue
+      for nd in [n for n in m.node_tree.nodes if n.type in ('VERTEX_COLOR', 'ATTRIBUTE')]:
+        for l in list(nd.outputs[0].links):
+          to = l.to_socket; m.node_tree.links.remove(l)
+          try: to.default_value = (1, 1, 1, 1) if len(to.default_value) == 4 else (1, 1, 1)
+          except Exception:
+            try: to.default_value = 1.0
+            except Exception: pass
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G); obs = list(set(bpy.data.objects) - before)
+drop_bake_colours(obs)
 # clear glass (watch crystal, compass/clock glass, windows) must not cast a solid shadow: without caustics Cycles blocks
 # the light through it and everything under the glass went black (devices 11 Dec: compass card read as a hole)
 for o_ in obs:

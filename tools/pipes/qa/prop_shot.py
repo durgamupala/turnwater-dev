@@ -59,8 +59,23 @@ if BP and not STUDIO:
     nt.links.new(lp_.outputs['Is Camera Ray'], mx_w.inputs[0]); nt.links.new(hs_w.outputs['Color'], mx_w.inputs[6]); nt.links.new(env.outputs[0], mx_w.inputs[7])
     nt.links.new(mx_w.outputs[2], nt.nodes['Background'].inputs[0])
 d = mathutils.Vector((-math.cos(phi) * math.cos(el), math.sin(phi) * math.cos(el), math.sin(el))); sun.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
+def drop_bake_colours(objs):   # Poly Haven COLOR_0 is often a bake mask (CoffeeTable_01, Television_01): the importer multiplies
+  # it into base colour and the scan renders near black. Our glbs carry no COLOR_0, so cut every vertex-colour link (white).
+  for o in objs:
+    if o.type != 'MESH': continue
+    for sl in o.material_slots:
+      m = sl.material
+      if not (m and m.use_nodes): continue
+      for nd in [n for n in m.node_tree.nodes if n.type in ('VERTEX_COLOR', 'ATTRIBUTE')]:
+        for l in list(nd.outputs[0].links):
+          to = l.to_socket; m.node_tree.links.remove(l)
+          try: to.default_value = (1, 1, 1, 1) if len(to.default_value) == 4 else (1, 1, 1)
+          except Exception:
+            try: to.default_value = 1.0
+            except Exception: pass
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=G)
 obs = [o for o in set(bpy.data.objects) - before]
+drop_bake_colours(obs)
 HASLOD = any(o.type == 'MESH' and '_LOD' in o.name for o in obs)      # buildings are parts without LOD names
 def _lod_of(o):
   while o:

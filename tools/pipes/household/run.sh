@@ -54,8 +54,39 @@ for m in sorted({p['control'] for p in cfg['items'] if p.get('control') and p['i
       os.makedirs(os.path.dirname(p), exist_ok=True)
       if not os.path.exists(p): open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300).read())
     get(g['url'], os.path.join(d, m + '.gltf'))
+    # same KIND at the same SIZE only (12 Dec, buildings thread: WoodenChair_01 is a 2.27 m throne, modern_wooden_cabinet a
+    # low sideboard): world bounds from accessor min/max through the node transforms, vs each item that uses this control
+    import numpy as np
+    gj = json.load(open(os.path.join(d, m + '.gltf'))); lo_, hi_ = np.full(3, 1e9), np.full(3, -1e9)
+    def walk(ni, M):
+      nd = gj['nodes'][ni]; T = np.eye(4)
+      if 'matrix' in nd: T = np.array(nd['matrix'], float).reshape(4, 4).T
+      else:
+        t = nd.get('translation', [0, 0, 0]); q = nd.get('rotation', [0, 0, 0, 1]); sc = nd.get('scale', [1, 1, 1]); x, y, z, w = q
+        R_ = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+        T[:3, :3] = R_ * np.array(sc); T[:3, 3] = t
+      M = M @ T
+      if 'mesh' in nd:
+        for pr in gj['meshes'][nd['mesh']]['primitives']:
+          a = gj['accessors'][pr['attributes']['POSITION']]; mn, mx = a['min'], a['max']
+          for cx in (mn[0], mx[0]):
+            for cy in (mn[1], mx[1]):
+              for cz in (mn[2], mx[2]):
+                v = M @ np.array([cx, cy, cz, 1.0]); lo_[:] = np.minimum(lo_, v[:3]); hi_[:] = np.maximum(hi_, v[:3])
+      for c in nd.get('children', []): walk(c, M)
+    for r in gj['scenes'][gj.get('scene', 0)]['nodes']: walk(r, np.eye(4))
+    dims = hi_ - lo_; ch, cw = dims[1], max(dims[0], dims[2])   # glTF is Y-up
+    bad = []
+    for p in cfg['items']:
+      if p.get('control') != m or p['id'] not in run: continue
+      mk = os.path.join(os.path.dirname(D), 'final', p['id'] + '_make.json')
+      if not os.path.exists(mk): continue
+      sz = json.load(open(mk)).get('size_m'); ih, iw = sz[2], max(sz[0], sz[1])
+      if not (0.6 <= ch / ih <= 1.6 and 0.6 <= cw / iw <= 1.6): bad.append('%s %.2fx%.2f vs %.2fx%.2f' % (p['id'], cw, ch, iw, ih))
+    if bad:
+      os.remove(os.path.join(d, m + '.gltf')); print('CONTROL_SIZE_SKIP', m, '; '.join(bad)); continue
     for rel, inc in g.get('include', {}).items(): get(inc['url'], os.path.join(d, rel))
-    print('CONTROL', m)
+    print('CONTROL', m, 'size %.2f x %.2f m' % (cw, ch))
   except Exception as e: print('CONTROL_FAIL', m, repr(e)[:200])
 PY
 for d in $R/controls/*/; do m=$(basename $d); [ -f $d/$m.gltf ] || continue
