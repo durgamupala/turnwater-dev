@@ -1087,7 +1087,6 @@
    "ref": [
     "Mechanical_fan",
     "Domestic_sounds_and_home_sounds",
-    "Hum",
     "Mechanisms"
    ],
    "ref_kw": [
@@ -1584,7 +1583,6 @@
     "kitchen fan"
    ],
    "ref": [
-    "Sizzle",
     "Frying_(food)"
    ],
    "ref_kw": [
@@ -1802,7 +1800,6 @@
     "referee"
    ],
    "ref": [
-    "Flute",
     "Wind_instrument_and_woodwind_instrument"
    ],
    "ref_kw": [
@@ -1884,7 +1881,6 @@
    "ref": [
     "Rattle_(instrument)",
     "Rattle",
-    "Shaker",
     "Percussion"
    ],
    "ref_kw": [
@@ -1942,7 +1938,7 @@
     "blacksmith quench"
    ],
    "ref": [
-    "Sizzle",
+    "Frying_(food)",
     "Boiling",
     "Splash_and_splatter",
     "Hiss"
@@ -2007,7 +2003,6 @@
    ],
    "ref": [
     "Wood",
-    "Chopping_(food)",
     "Knock",
     "Thump_and_thud"
    ],
@@ -2234,8 +2229,7 @@
    "ref": [
     "Tearing",
     "Crumpling_and_crinkling",
-    "Drip",
-    "Squish"
+    "Drip"
    ],
    "ref_kw": [
     "honey",
@@ -2288,7 +2282,6 @@
    ],
    "ref": [
     "Squeak",
-    "Rub",
     "Tearing"
    ],
    "ref_kw": [
@@ -2345,7 +2338,6 @@
     "bed"
    ],
    "ref": [
-    "Creak",
     "Squeak",
     "Wood"
    ],
@@ -2395,7 +2387,7 @@
    "ref": [
     "Vehicle",
     "Rattle",
-    "Creak",
+    "Squeak",
     "Wood"
    ],
    "ref_kw": [
@@ -2629,8 +2621,7 @@
    ],
    "ref": [
     "Aircraft",
-    "Fixed-wing_aircraft_and_airplane",
-    "Jet_engine"
+    "Fixed-wing_aircraft_and_airplane"
    ],
    "ref_kw": [
     "jet",
@@ -2761,7 +2752,6 @@
     "dawn chorus"
    ],
    "ref": [
-    "Rustling_leaves",
     "Wind"
    ],
    "ref_kw": [
