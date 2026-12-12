@@ -17,6 +17,14 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 MINDS_NEEDS = ('wire', 'sound_dB', 'record_years', 'magnify', 'relay', 'memory_bits', 'logic_ops', 'signal', 'reach_km', 'horizon_km', 'foresee', 'volts')
 
 
+COAT_MIN = 0.00002   # 20 um: one thin wash of paint (real coats 20-100 um)
+
+
+def _rho(name):
+  import materials as M
+  return M.get(name)['density']
+
+
 def dims(q):
   s = dict(q['shape']); k = s.pop('kind'); role = q.get('role')
   if k == 'rod_path':
@@ -36,9 +44,13 @@ def dims(q):
     return 'coil', dict(r_coil=rc, r_wire=d / 2, pitch=d, turns=round(tl, 2), layers=layers), {'length_m': L, 'net': [s['length'], s.get('width'), s.get('mesh')]}
   if k in ('box', 'sheet') and 'diameter' in s and 'width' not in s:   # a knotted net / cord of this length: bundled
     return dims(dict(q, shape=dict(kind='rod_path', length=s['length'], diameter=s['diameter']), role='wire' if s['length'] > 2.0 else role))
+  if k in ('box', 'sheet') and role == 'coating' and q.get('mass_kg'):   # a coat as thick as the engine's mass spread over it (re-spread if it wraps round)
+    t = q['mass_kg'] / (_rho(q['material']) * s['length'] * s['width'])
+    return 'box', dict(x=s['length'], y=s['width'], z=max(t, COAT_MIN)), {}
   if k in ('box', 'sheet'): return 'box', dict(x=s['length'], y=s['width'], z=max(s['thickness'], 0.0005)), {}
   if k == 'ring': return 'tube', dict(r_out=s['radius'], r_in=s.get('bore', 0.05) / 2, h=s['thickness']), {'wheel': True}
-  if k == 'sphere': return 'sphere', dict(r=s.get('approx_size', 0.1) / 2), {}
+  if k == 'sphere':   # the engine's approx_size is the side of a cube of its volume (mass / density): a ball of that volume
+    a = s.get('approx_size', 0.1); return 'sphere', dict(r=round((3 * a ** 3 / (4 * math.pi)) ** (1 / 3), 4)), {}
   if k == 'lens':
     return 'lens', dict(r=s['diameter'] / 2, t=s['centre_thickness'], R1=s['face_radius'], R2=s['face_radius']), {}
   if k == 'coil':
@@ -112,6 +124,8 @@ def convert(b):
     px, py, pz = p['at']; role = c.get('role')
     if role == 'coating' and ck == 'box' and pk in ('tube', 'cylinder'):   # paint wraps the host's outside, as thick as it is
       ro = ps.get('r_out', ps.get('r')); t = cs['z']
+      if c.get('engine_mass_kg'):   # the same paint spread round the whole outside, not over the engine's flat L x W
+        t = max(COAT_MIN, c['engine_mass_kg'] / (_rho(c['material']) * 2 * math.pi * ro * ps['h']))
       c['shape'] = dict(kind='tube', r_in=ro, r_out=ro + t, h=ps['h']); c['at'] = [px, py, pz]
       placed[child] = True; return [px + ro + t / 2, py, pz], [1, 0, 0], 'painted round it'
     if pk == 'tube' and p.get('_floor') and ck == 'sphere' and cs['r'] < ps['r_in'] and role in ('fuel', 'lump', None):
