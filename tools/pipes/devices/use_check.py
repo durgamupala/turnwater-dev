@@ -45,8 +45,8 @@ def surf_dist(p): h = AB.find_nearest(Vector(p)); return (h[0] - Vector(p)).leng
 def thick_at(p, n, B=None):
   B = B or AB; n = Vector(n).normalized(); a = B.ray_cast(Vector(p) + n * 0.05, -n, 0.1); b = B.ray_cast(Vector(p) - n * 0.05, n, 0.1)
   return (a[0] - b[0]).length if a[0] is not None and b[0] is not None else 0.0
-def sweep_clear(nd, ax, values, kind):
-  parts = [o for o in lod0 if under(o, nd)]; others = [o for o in lod0 if not under(o, nd)]
+def sweep_clear(nd, ax, values, kind, skip=()):
+  parts = [o for o in lod0 if under(o, nd)]; others = [o for o in lod0 if not under(o, nd) and o not in skip]
   if not parts: return ['no parts']
   ov_, of_ = tris(others); OB = BVHTree.FromPolygons(ov_, of_); base = nd.matrix_world.copy(); hits = []
   for v in values:
@@ -107,7 +107,7 @@ def explain(kind, r, u):
     if r.get('collisions_deg'): w.append('%s hits the body while opening, at %s deg' % (u.get('target'), r['collisions_deg'][:3]))
     if abs(r.get('open_deg', 0)) < r.get('min_deg', 30): w.append('%s opens only %s deg (needs %s)' % (u.get('target'), abs(r.get('open_deg', 0)), r.get('min_deg')))
   elif kind == 'pull_pin': w.append('safety pin missing, fixed, or not at the surface')
-  elif kind in ('read', 'set', 'volume', 'tune', 'band', 'turn', 'squeeze', 'dial'):
+  elif kind in ('read', 'set', 'volume', 'tune', 'band', 'turn', 'squeeze', 'dial', 'zoom'):
     if r.get('collisions_deg'): w.append('pivot %s jams: it hits the body at %s deg' % (u.get('target'), r['collisions_deg'][:3]))
     if r.get('travel_deg') is not None and r['travel_deg'] < r.get('min_travel_deg', 5): w.append('pivot %s cannot turn: %s deg of travel' % (u.get('target'), r['travel_deg']))
     if r.get('pointer_collisions_m'): w.append('pointer jams at %s m' % r['pointer_collisions_m'][:3])
@@ -217,7 +217,8 @@ for u in meta.get('uses', []):
       r = {'open_deg': a1, 'now_deg': round(cur, 1), 'collisions_deg': hits[:6], 'min_deg': need, 'pass': bool(not hits and abs(a1) >= need)}
   elif kind == 'pull_pin':
     nd = node_named(u.get('target')); r = {'pin': bool(nd), 'detach': (tw(nd) or {}).get('joint') == 'detach' if nd else False, 'surface_mm': round(surf_dist(P) * 1000, 2)}; r['pass'] = bool(r['pin'] and r['detach'] and r['surface_mm'] <= 5)
-  elif kind in ('read', 'set', 'volume', 'tune', 'band', 'turn', 'squeeze', 'dial'):
+  elif kind in ('read', 'set', 'volume', 'tune', 'band', 'turn', 'squeeze', 'dial', 'zoom'):
+    # zoom: a zoom ring is its own turning part, never moulded into the fixed barrel (12 Dec: it was, and passed)
     # dial: a rotary telephone dial is a turning joint too (planted fault 12 Dec: a dial jammed by its finger stop
     # passed, 'dial' had no geometry rule)
     nd = node_named(u.get('target')); tg = tw(nd) or {} if nd else {}
@@ -231,6 +232,7 @@ for u in meta.get('uses', []):
         t2 = tw(dr); rm = t2.get('range_m', [0, 0.1]); h2 = sweep_clear(dr, t2.get('axis', [1, 0, 0]), dense(rm[0], rm[1], kind='slide'), 'slide')
         r['pointer_collisions_m'] = h2[:6]; r['pass'] = bool(r['pass'] and not h2)
     elif u.get('keys'): r = {'keys': u['keys'], 'pass': all(obj(k) is not None for k in u['keys'])}
+    elif kind == 'zoom': r = {'pass': False, 'why': 'zoom ring %s is not a separate turning part' % u.get('target')}
     elif mesh_named(u.get('target', '#')): r = {'target': u.get('target'), 'pass': True}
     else: r = {'pass': False, 'why': 'no turning node or target ' + str(u.get('target'))}
   elif kind in ('charge', 'power', 'video_out'):
@@ -248,8 +250,36 @@ for u in meta.get('uses', []):
         for sb in (-1, 0, 1):
           q = P + n_ * 0.0015 + t1_ * sa * hw / 2000 + t2_ * sb * hh / 2000; hit_ = SB_fixed.ray_cast(q, n_, 0.02)
           free.append(round((hit_[0] - q).length * 1000, 1) if hit_[0] is not None else None)
-      pc = [d for d in free if d is not None]; r['plug_path_blocked_at_mm'] = min(pc) if pc else None
+      pc = [d for d in free if d is not None]; r['plug_path_blocked_at_mm'] = min(pc) if pc and not (u.get('under') or u.get('cover')) else None
     r['pass'] = bool(surf_dist(P) <= 0.003 and fit and pc == [])
+    # a port under a flap or cover (u['under'] says so): the cover is its own hinged part that shuts over the port
+    # and, opened, leaves the plug's way clear (12 Dec: a fixed rubber flap with the port point on its top passed)
+    if u.get('under') or u.get('cover'):
+      cv = node_named(u.get('cover')); ct = tw(cv) or {} if cv else {}
+      if cv is None or ct.get('joint') != 'hinge':
+        r['pass'] = False; r['why'] = 'the port is under a %s, but the cover is not a hinged part that opens' % (u.get('under') or 'cover')
+      else:
+        def _way(off=0.0015):
+          bpy.context.view_layer.update(); fv_, ff_ = tris([o for o in lod0 if o not in _loose]); B_ = BVHTree.FromPolygons(fv_, ff_); out = []
+          for sa in (-1, 0, 1):
+            for sb in (-1, 0, 1):
+              q = P + n_ * off + t1_ * sa * hw / 2000 + t2_ * sb * hh / 2000; hit_ = B_.ray_cast(q, n_, 0.02)
+              if hit_[0] is not None: out.append(round((hit_[0] - q).length * 1000, 1))
+          return out
+        base_ = cv.matrix_world.copy(); loc_ = base_.translation.copy(); a1_ = ct.get('open_deg', 90)
+        shut_blocked = bool(_way(0.0003))   # closed: the cover must actually be over the port (rays from just above the socket)
+        cv.matrix_world = Matrix.Translation(loc_) @ Matrix.Rotation(math.radians(a1_), 4, Vector(ct.get('axis', [0, 0, 1]))) @ Matrix.Translation(-loc_) @ base_
+        open_way = _way(); cv.matrix_world = base_; bpy.context.view_layer.update()
+        hits_ = sweep_clear(cv, ct.get('axis', [0, 0, 1]), dense(0, a1_, cv)[1:], 'hinge')
+        r.update({'cover': cv.name, 'cover_shut_over_port': shut_blocked, 'plug_path_open_cover_mm': open_way, 'cover_collisions_deg': hits_[:6], 'cover_open_deg': a1_})
+        why_ = []
+        if not shut_blocked: why_.append('the %s does not cover the port when shut' % (u.get('under') or 'cover'))
+        if open_way: why_.append('no clearance for the %s plug with the cover open: blocked %.1f mm out' % (port, min(open_way)))
+        if hits_: why_.append('the cover hits the body while opening, at %s deg' % hits_[:3])
+        if abs(a1_) < 30: why_.append('the cover opens only %s deg (needs 30)' % abs(a1_))
+        if surf_dist(P) > 0.003 or not fit: why_ = [explain(kind, dict(r, plug_path_blocked_at_mm=None), u)] + why_
+        r['pass'] = not why_
+        if why_: r['why'] = '; '.join(w for w in why_ if w)
   elif kind == 'type':
     r = {'keys': u.get('keys', 0), 'mesh': bool(mesh_named(u.get('target', '#'))), 'pass': bool(u.get('keys', 0) >= 60 and mesh_named(u.get('target', '#')))}
   elif kind == 'wind':
@@ -425,6 +455,76 @@ for u in meta.get('uses', []):
     r = {'ember_surface_mm': round(surf_dist(P) * 1000, 2), 'tinder': any(c.get('id') == u.get('tinder') for c in cont)}; r['pass'] = bool(r['ember_surface_mm'] <= 3 and r['tinder'])
   elif kind == 'scrape':
     r = {'edge_surface_mm': round(surf_dist(P) * 1000, 2)}; r['pass'] = r['edge_surface_mm'] <= 3
+  elif kind == 'lift':
+    # a handset / lid lifted off its rest: a detachable part within reach, that comes straight up 10 cm clear of the rest
+    nd = node_named(u.get('target')); tg = tw(nd) or {} if nd else {}
+    if nd is None or tg.get('joint') != 'detach': r = {'pass': False, 'why': 'nothing to lift: %s is not a detachable part' % u.get('target')}
+    else:
+      hits = sweep_clear(nd, [0, 0, 1], dense(0, 0.10, kind='slide')[1:], 'slide', skip=_loose); d_ = surf_dist(P)   # loose things (its own cord) move with it
+      r = {'part': nd.name, 'reach_mm': round(d_ * 1000, 1), 'collisions_m': hits[:6], 'pass': bool(not hits and d_ <= 0.03)}
+      if hits: r['why'] = '%s catches on the body while lifting, at %s m' % (u.get('target'), hits[:3])
+      elif d_ > 0.03: r['why'] = 'lift point %d mm off the part' % round(d_ * 1000)
+  elif kind == 'shoot' and u.get('arrows'):
+    # bow: arrows come with it, each longer than the draw (an arrow shorter than the draw falls off the bow)
+    dm = next((x.get('draw_m') for x in meta.get('uses', []) if x.get('draw_m')), 0.6)
+    ar = [o for o in objs if o.name.startswith(root.name + '_c_' + u['arrows']) and (tw(o) or {}).get('content')]
+    lens_ = []
+    for a_ in ar:
+      ms_ = [o for o in lod0 if under(o, a_)]
+      if ms_:
+        pts = [o.matrix_world @ Vector(c) for o in ms_ for c in o.bound_box]; lens_.append(max((p - q).length for p in pts[:8] for q in pts))
+    r = {'arrows': len(ar), 'arrow_len_m': [round(x, 3) for x in lens_], 'draw_m': dm, 'pass': bool(ar and lens_ and min(lens_) >= dm + 0.03)}
+    if not ar: r['why'] = 'no arrows come with the bow'
+    elif not r['pass']: r['why'] = 'arrows %.2f m long, shorter than the %.2f m draw' % (min(lens_ or [0]), dm)
+  elif kind == 'shoot':
+    # shutter / trigger button: its own part that presses in at least 0.3 mm without hitting anything
+    nd = node_named(u.get('target')); tg = tw(nd) or {} if nd else {}
+    if nd is None or tg.get('joint') != 'slide': r = {'pass': False, 'why': '%s is not a button that moves' % u.get('target')}
+    else:
+      tv = tg.get('travel_m', max(map(abs, tg.get('range_m', [0, 0])))); hits = sweep_clear(nd, tg.get('axis', [0, 0, -1]), dense(0, tv, kind='slide')[1:] + [tv], 'slide')
+      r = {'travel_mm': round(tv * 1000, 2), 'collisions_m': hits[:6], 'pass': bool(tv >= 0.0003 and not hits)}
+      if hits: r['why'] = '%s jams when pressed' % u.get('target')
+      elif tv < 0.0003: r['why'] = '%s has no travel (%.2f mm)' % (u.get('target'), tv * 1000)
+  elif kind == 'draw':
+    # bowstring: the draw point is on the string; a person draws 0.3-0.8 m; the bow is long enough for that draw
+    # (a stave shorter than ~1.8x the draw overbends and breaks)
+    ms_ = mesh_named(u.get('target', '#')); dm = u.get('draw_m', 0.6)
+    span = max(rep.get('size_m') or [0])
+    sd_ = BVHTree.FromPolygons(*tris(ms_)).find_nearest(P) if ms_ else (None,)
+    on_ = (sd_[0] - P).length if sd_[0] is not None else 9.0
+    r = {'string': bool(ms_), 'on_string_mm': round(on_ * 1000, 1), 'draw_m': dm, 'bow_span_m': round(span, 3), 'pass': bool(ms_ and on_ <= 0.005 and 0.3 <= dm <= 0.8 and span >= 1.8 * dm)}
+    if not ms_: r['why'] = 'no string to draw'
+    elif on_ > 0.005: r['why'] = 'draw point %.1f mm off the string' % (on_ * 1000)
+    elif not 0.3 <= dm <= 0.8: r['why'] = 'draw of %.2f m is beyond a person (0.3-0.8 m)' % dm
+    elif span < 1.8 * dm: r['why'] = 'bow %.2f m long is too short for a %.2f m draw (needs 1.8x)' % (span, dm)
+  elif kind == 'reap':
+    # sickle: the reaping point sits on a sharp inner edge (same 1.5 mm-in thickness as any cutting edge)
+    n_ = Vector(u.get('edge_dir', [0, 0, 1])).normalized() if u.get('edge_dir') else None; d_ = surf_dist(P)
+    ths = []
+    if n_ is not None:
+      for ax_ in (n_.orthogonal().normalized(), n_.cross(n_.orthogonal().normalized())):
+        ths.append(thick_at(P - n_ * 0.0015, ax_))
+      th_ = min(x for x in ths if x > 0) if any(ths) else 9.0
+    else: th_ = None
+    r = {'edge_surface_mm': round(d_ * 1000, 2), 'edge_thick_1_5mm_in_mm': round(th_ * 1000, 2) if th_ is not None else None, 'pass': bool(d_ <= 0.003 and (th_ is None or th_ <= 0.0016))}
+    if d_ > 0.003: r['why'] = 'reaping point %.1f mm off the blade' % (d_ * 1000)
+    elif th_ is not None and th_ > 0.0016: r['why'] = 'reaping edge not sharp: %.1f mm thick 1.5 mm in' % (th_ * 1000)
+  elif kind == 'sew':
+    # needle and thread both come with it, and the needle's eye takes the thread (the 'thread' check)
+    ids_ = {c.get('id') for c in cont}; nd_ = u.get('needle'); th_ = u.get('thread')
+    tc = [v for k_, v in rep['checks'].items() if k_.startswith('use_thread') or k_.endswith('_thread')]
+    r = {'needle': nd_ in ids_, 'thread': th_ in ids_, 'eye_takes_thread': all(v.get('pass') for v in tc) if tc else None}
+    r['pass'] = bool(r['needle'] and r['thread'] and r['eye_takes_thread'] is not False)
+    if not r['pass']: r['why'] = 'no needle in the kit' if not r['needle'] else 'no thread in the kit' if not r['thread'] else 'the needle eye does not take the thread'
+  elif kind == 'lock':
+    # a slide lock (tape measure): its own part, at least 2 mm of travel, clear of the case all the way
+    nd = node_named(u.get('target')); tg = tw(nd) or {} if nd else {}
+    if nd is None or tg.get('joint') != 'slide': r = {'pass': False, 'why': 'lock %s is not a sliding part' % u.get('target')}
+    else:
+      rm = tg.get('range_m', [0, 0]); hits = sweep_clear(nd, tg.get('axis', [1, 0, 0]), dense(rm[0], rm[1], kind='slide')[1:] + [rm[1]], 'slide')
+      r = {'travel_m': rm, 'collisions_m': hits[:6], 'pass': bool(not hits and abs(rm[1] - rm[0]) >= 0.002)}
+      if hits: r['why'] = 'lock %s jams while sliding, at %s m' % (u.get('target'), hits[:3])
+      elif abs(rm[1] - rm[0]) < 0.002: r['why'] = 'lock %s has no travel' % u.get('target')
   else:
     r = {'pass': True, 'note': 'no geometry rule for ' + kind}
   if not r.get('pass', True): r['why'] = explain(kind, r, u)

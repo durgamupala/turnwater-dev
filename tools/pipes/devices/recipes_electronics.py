@@ -337,7 +337,7 @@ def desk_telephone():
   bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.010, segments=4, profile=0.5, affect='EDGES', clamp_overlap=True)
   parts.append(mesh_obj(ID + '_body', bm, blk, smooth=False))   # triangulated flat sides smooth-shaded read as lumps
   for sx in (-1, 1):   # cradle forks
-    f = bm_box(0.016, 0.03, 0.03, (sx * 0.085, 0.055, 0.112), bevel=0.006, seg=3); parts.append(mesh_obj(ID + '_fork%d' % (sx + 1), f, blk))
+    f = bm_box(0.016, 0.03, 0.03, (sx * 0.062, 0.055, 0.106), bevel=0.006, seg=3)   # under the grip, inside the cups (at 0.085 they pierced the ear/mouth cups: lift use check 12 Dec); parts.append(mesh_obj(ID + '_fork%d' % (sx + 1), f, blk))
   # dial on the sloped face: the face's own slope (profile (-0.09, 0.042) to (-0.02, 0.075), ~25 deg) so the wheel lies
   # parallel to it (12 Dec, devices use-check faults: at the old 17 deg the wheel's rim dug 7 mm into the face and it
   # could not turn)
@@ -408,14 +408,21 @@ def camera():
   for k, x in enumerate((-0.045, 0.034)):
     dl = node('dial%d' % k, (x, 0.004, H_), {'use': 'turn', 'joint': 'rotate', 'axis': [0, 0, 1], 'range_deg': [0, 330], 'steps': 12})
     mesh_obj(dl.name + '_knob', bm_lathe([(0, 0), (0.011, 0), (0.0112, 0.007), (0.010, 0.0085), (0, 0.0085)], 40, rfun=lambda t, z, r: r * (1 - 0.04 * abs(math.sin(t * 20)))), mg, parent=dl)
-  sh = node('shutter', (W_ / 2 - 0.018, -0.010, H_ + 0.0005), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, -1], 'travel_m': 0.0008, 'half_press': 'focus'})
+  # shutter sits in a chrome collar so its 0.8 mm press goes down inside the collar, not into the top plate
+  cl_ = bm_lathe([(0.0059, 0), (0.0075, 0), (0.0075, 0.0016), (0.0059, 0.0018)], 32); bmesh.ops.translate(cl_, verts=cl_.verts, vec=(W_ / 2 - 0.018, -0.010, H_ - 0.0002))
+  parts.append(mesh_obj(ID + '_shutter_collar', cl_, mat_once('chr', lambda: flat_mat('chrome trim metal', (0.7, 0.7, 0.72), rough=0.18, metal=1.0))))
+  sh = node('shutter', (W_ / 2 - 0.018, -0.010, H_ + 0.0012), {'use': 'press', 'joint': 'slide', 'axis': [0, 0, -1], 'travel_m': 0.0008, 'half_press': 'focus'})
   mesh_obj(sh.name + '_cap', bm_lathe([(0, 0), (0.0055, 0), (0.0055, 0.003), (0, 0.0035)], 24), chrome_m := mat_once('chr', lambda: flat_mat('chrome trim metal', (0.7, 0.7, 0.72), rough=0.18, metal=1.0)), parent=sh)
   # lens out of the front (-y), centred on the mount
   lz = 0.040; lx = -0.012
-  lens = bm_lathe([(0.0, 0.0), (0.030, 0.0), (0.032, 0.006), (0.033, 0.060), (0.035, 0.064), (0.036, 0.082), (0.034, 0.086), (0.0, 0.086)], 64, rfun=lambda t, z, r: r * (1 - (0.012 * abs(math.sin(t * 60)) if 0.012 < z < 0.05 else 0)))
+  # fixed barrel with a 0.5 mm-clear groove where the zoom ring turns; the ribbed ring is its own part on the zoom node
+  lens = bm_lathe([(0.0, 0.0), (0.030, 0.0), (0.032, 0.006), (0.032, 0.012), (0.0305, 0.012), (0.0305, 0.050), (0.033, 0.050), (0.033, 0.060), (0.035, 0.064), (0.036, 0.082), (0.034, 0.086), (0.0, 0.086)], 64)
   lo = mesh_obj(ID + '_lens', to_front(lens, (lx, -D_ / 2, lz)), blk); parts.append(lo)
   glass_ = to_front(bm_lathe([(0, 0.0855), (0.028, 0.0855), (0.028, 0.0858), (0, 0.0862)], 48), (lx, -D_ / 2, lz)); parts.append(mesh_obj(ID + '_frontglass', glass_, mat_once('lensglass', lambda: flat_mat('coated lens glass', (0.01, 0.012, 0.02), rough=0.02, spec=0.5))))
   zr = node('zoom', (lx, -D_ / 2 - 0.03, lz), {'use': 'zoom', 'joint': 'rotate', 'axis': [0, -1, 0], 'range_deg': [0, 75], 'focal_mm': [24, 70]})
+  zb = to_front(bm_lathe([(0.0310, 0.0125), (0.0330, 0.0125), (0.0330, 0.0495), (0.0310, 0.0495)], 64, rfun=lambda t, z, r: r * (1 - 0.012 * abs(math.sin(t * 60))) if r > 0.032 else r), (lx, -D_ / 2, lz))
+  for v in zb.verts: v.co -= zr.location
+  mesh_obj(zr.name + '_ring', zb, blk, parent=zr)
   # rear screen (+y face), lit live view
   sb = bm_loft([rrect_ring(0, 0, 0.075, 0.050, 0.002, 0, 6), rrect_ring(0, 0, 0.075, 0.050, 0.002, 0.0004, 6)])
   for v in sb.verts: v.co = Vector((v.co.x - 0.012, D_ / 2 + 0.0005 + v.co.z, v.co.y + 0.036))
@@ -426,7 +433,7 @@ def camera():
   finish_static(parts); info['parts'] += ['body', 'grip', 'dials', 'shutter', 'lens', 'screen']
   empty(ID + '_light_screen', (-0.012, D_ / 2 + 0.01, 0.036), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 1, 'kelvin': 6500, 'emitter': ID + '_screen', 'screen': True, 'aspect': '3:2', 'emit_strength': 1.2})
   use_point('switch', (0.034, 0.004, H_ + 0.009), 'switch', target=ID + '_light_screen', press='power collar')
-  use_point('shoot', (W_ / 2 - 0.018, -0.010, H_ + 0.0045), 'shoot', target=ID + '_shutter', lens=ID + '_lens')
+  use_point('shoot', (W_ / 2 - 0.018, -0.010, H_ + 0.0047), 'shoot', target=ID + '_shutter', lens=ID + '_lens')
   use_point('photo', (lx, -D_ / 2 - 0.0865, lz), 'photo', lenses=1)
   use_point('zoom', (lx, -D_ / 2 - 0.035, lz + 0.035), 'zoom', target=ID + '_zoom')
   use_point('watch', (-0.012, 0.35, 0.05), 'watch', target=ID + '_screen', facing=[0, -1])
@@ -462,13 +469,17 @@ def flashlight():
   parts.append(mesh_obj(ID + '_lens', to_x(bm_lathe([(0.0, 0.1569), (0.0151, 0.1569), (0.0151, 0.1574), (0.0, 0.1574)], 48)), lens))
   parts.append(mesh_obj(ID + '_tailbutton', to_x(bm_lathe([(0.0, -0.0025), (0.0065, -0.0025), (0.0072, 0.0004), (0.0, 0.0004)], 32)), rub))
   # USB-C port under a rubber flap on the head, top side
-  parts.append(mesh_obj(ID + '_flap', bm_box(0.014, 0.008, 0.0012, (0.12, 0, zc + 0.0168), bevel=0.0005), rub))
+  # USB-C slot in the head top (x 0.14), rubber flap hinged at its back edge (lifts toward the tail)
+  parts.append(mesh_obj(ID + '_port', bm_box(0.009, 0.0035, 0.0008, (0.14, 0, zc + 0.0175 - 0.0003), bevel=0.0003), plastic('torch port', (0.01, 0.01, 0.01), 0.6)))
+  fl = node('flap', (0.131, 0, zc + 0.0175 + 0.0012), {'use': 'open', 'joint': 'hinge', 'axis': [0, 1, 0], 'closed': 0, 'open_deg': -110})
+  mesh_obj(fl.name + '_rubber', bm_box(0.018, 0.009, 0.0012, (0.009, 0, -0.0006), bevel=0.0004), rub, parent=fl)
   finish_static(parts); info['parts'] += ['body', 'reflector', 'lens', 'tail switch', 'port flap']
   empty(ID + '_light_beam', (0.165, 0, zc), ROOT, {'use': 'light', 'on_by': 'use_switch', 'lumen': 400, 'kelvin': 5700, 'emitter': ID + '_lens', 'emit_strength': 6.0, 'beam_deg': 18, 'dir': [1, 0, 0], 'modes': ['high', 'low', 'strobe']})
   use_point('hold', (0.07, 0, zc), 'hold', grip_axis=[1, 0, 0], grip='power')
   use_point('switch', (-0.0026, 0, zc), 'switch', target=ID + '_light_beam', press='tail click: on, half-press cycles modes')
   use_point('aim', (0.16, 0, zc), 'aim', target=ID + '_lens')
-  use_point('charge', (0.12, 0, zc + 0.0175), 'charge', port='usb_c', battery_wh=11, under='rubber flap')
+  use_point('charge', (0.14, 0, zc + 0.0175), 'charge', port='usb_c', battery_wh=11, under='rubber flap', cover='flap', port_dir=[0, 0, 1])
+  use_point('flap', (0.145, 0, zc + 0.0195), 'open', target='flap')
   # cable lying beside it, plugged into nothing yet; lanyard loop from the tail
   wht = plastic('torch cable', (0.05, 0.05, 0.05), 0.55); r_ = 0.0017
   pts = [(0.17, -0.05, r_), (0.12, -0.08, r_), (0.05, -0.085, r_), (0.0, -0.06, r_), (0.02, -0.04, r_)]
@@ -571,12 +582,13 @@ def tape_measure():
   bb = bm_box(0.040, 0.019, 0.0004, (0.020, 0, 0.0012))
   bo = mesh_obj(bl.name + '_strip', bb, face_mat('tape blade', 'tape_scale', rough=0.35, spec=0.4), parent=bl, uv=False); map_uv(bo, 0.0, 0.16, -0.0095, 0.0095)   # 160 mm of scale per image width
   mesh_obj(bl.name + '_hook', bm_box(0.0012, 0.021, 0.008, (0.0406, 0, 0.004), bevel=0.0003), steel, parent=bl)
-  lk = node('lock', (0.0, 0.0, 0.0), {'use': 'lock', 'joint': 'slide', 'axis': [0, 0, -1], 'range_m': [0, 0.006]})
-  mesh_obj(lk.name + '_button', rrect_slab(0.014, 0.008, 0.004, 0.003, 0.001, (S / 2 - 0.016, 0, T + 0.0001)), rub, parent=lk)
+  lk = node('lock', (0.0, 0.0, 0.0), {'use': 'lock', 'joint': 'slide', 'axis': [1, 0, 0], 'range_m': [0, 0.004]})   # thumb slide on top: forward 4 mm locks the blade
+  mesh_obj(lk.name + '_button', rrect_slab(0.014, 0.008, 0.004, 0.003, 0.001, (S / 2 - 0.02, 0, T + 0.0013)), rub, parent=lk)
   finish_static(parts); info['parts'] += ['case', 'grip', 'clip', 'blade', 'hook', 'lock']
   use_point('hold', (0, 0, T / 2), 'hold', grip_axis=[0, 0, 1], grip='palm', grip_across=[1, 0, 0], grip_max_mm=75)
   use_point('read', (0.02, -0.25, 0.3), 'read', target=ID + '_blade_strip', facing=[0, 0, -1])
   use_point('pull', (S / 2 + 0.0406, 0, 0.004), 'pull_out', target='blade')
+  use_point('lock', (S / 2 - 0.02, 0, T + 0.0055), 'lock', target='lock')
   n = content('pencil', "carpenter's pencil, flat", 'tool', ['hold', 'mark', 'sharpen'], ROOT, (0.0, -0.065, 0.0), (0, 0, 0.15))
   mesh_obj(n.name + '_wood', rrect_slab(0.175, 0.012, 0.0065, 0.002, 0.0008, (0, 0, 0)), plastic('pencil red', (0.45, 0.06, 0.04), 0.5), parent=n)
   KIND = 'tool'; era_meta(era='VI', type='tape_measure', mass_kg=0.32, features=['blade', 'lock', 'clip'], front=[0, -1], rest='side')

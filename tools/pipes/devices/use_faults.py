@@ -19,7 +19,12 @@ CASES = [
   ('hammer_face_turned','claw_hammer',       'head set crooked on the handle, face turned 45 deg',          'striking face turned'),
   ('phone_port_blocked','smartphone',        'a lug moulded right in front of the USB-C port',              'no clearance'),
   ('laptop_port_blocked','laptop',           'a foot block standing in front of the charge port',           'no clearance'),
-  ('torch_bung',        'flashlight',        'rubber flap over the charge port made a 8 mm fixed bung',     'no clearance'),
+  ('torch_bung',        'flashlight',        'a fixed rubber bung moulded over the charge port',            'no clearance'),
+  ('torch_flap_glued',  'flashlight',        'port flap glued shut, no hinge',                              'not a hinged part'),
+  ('camera_zoom_fused', 'camera',            'zoom ring moulded into the fixed barrel',                     'not a separate turning part'),
+  ('camera_shutter_sunk','camera',           'shutter button set 1.5 mm down into the top plate',           'jams when pressed'),
+  ('bow_overdrawn',     'hunting_bow',       'draw set to 0.8 m with the same 0.78 m arrows',               'shorter than'),
+  ('tape_lock_jammed',  'tape_measure',      'lock button sunk 2 mm into the case top',                     'jams while sliding'),
   ('phone_port_sunk',   'smartphone',        'USB-C socket sunk 6 mm inside the frame, no opening',         'no clearance'),
   ('camera_wrong_cable','camera',            'the boxed charger fits USB-A, the camera has USB-C',          'no cable or charger'),
   ('compass_lid_low',   'pocket_compass',    'lid hinge set 3 mm down and in, into the case',               'hits the body while opening'),
@@ -97,7 +102,17 @@ def plant(src, work, names):
     elif name == 'laptop_port_blocked':
       add_box('laptop_portfoot', (-0.166, 0.022, 0.002), (-0.1555, 0.038, 0.016))
     elif name == 'torch_bung':
-      warp('flashlight_flap', lambda w: Vector((w.x, w.y, 0.034 + (w.z - 0.034) * 8)))
+      add_box('flashlight_bung', (0.1345, -0.0045, 0.0365), (0.1455, 0.0045, 0.043))
+    elif name == 'torch_flap_glued':
+      set_tw(O('flashlight_flap'), joint='fixed')
+    elif name == 'camera_zoom_fused':
+      set_tw(O('camera_zoom'), joint='fixed')
+    elif name == 'camera_shutter_sunk':
+      move_node('camera_shutter', (0, 0, -0.0015))
+    elif name == 'bow_overdrawn':
+      set_use('use_draw', draw_m=0.8)
+    elif name == 'tape_lock_jammed':
+      move_node('tape_measure_lock', (0, 0, -0.002))
     elif name == 'phone_port_sunk':
       warp('smartphone_port', lambda w: w + Vector((0, 0.006, 0))); move_node('use_charge', (0, 0.006, 0))
     elif name == 'camera_wrong_cable':
