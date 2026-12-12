@@ -700,6 +700,127 @@
      }
     }
    ]
+  },
+  "daub_thatch": {
+   "note": "era II wattle-and-daub on an oak post frame (Neolithic long house: oak posts, wattle and daub walls, thatched roof; walls on a stone sill against damp). Scans as the era I longhouse found real (LESSONS: rough_plaster_03 daub, clay_plaster reads modern): beaten-earth floor, no chimney (smoke leaves through the thatch).",
+   "ext": "rough_plaster_03",
+   "ext_in": "rough_plaster_03",
+   "int": "rough_plaster_03",
+   "floor": "brown_mud_dry",
+   "floor_wet": "brown_mud_dry",
+   "ceiling": "weathered_planks",
+   "roof": "thatch_roof_angled",
+   "roof_kind": "gable",
+   "pitch": 50,
+   "roof_t": 0.45,
+   "eave": 0.6,
+   "joinery": "rough_wood",
+   "door_panel": "rough_pine_door",
+   "glass": false,
+   "window_kind": "shutter",
+   "light": "none",
+   "plinth": "stone_wall_04",
+   "half_timber": "rough_wood",
+   "chimney": null,
+   "tints": {
+    "roof": [
+     0.86,
+     0.8,
+     0.7
+    ],
+    "ext": [
+     0.9,
+     0.78,
+     0.62
+    ],
+    "ext_in": [
+     1.0,
+     0.94,
+     0.84
+    ],
+    "int": [
+     1.0,
+     0.94,
+     0.84
+    ],
+    "beam": [
+     0.62,
+     0.54,
+     0.46
+    ],
+    "plinth": [
+     0.9,
+     0.88,
+     0.84
+    ]
+   },
+   "variants": [
+    {},
+    {
+     "tints": {
+      "roof": [
+       0.8,
+       0.74,
+       0.64
+      ],
+      "ext": [
+       0.97,
+       0.9,
+       0.78
+      ],
+      "ext_in": [
+       1.0,
+       0.94,
+       0.84
+      ],
+      "int": [
+       1.0,
+       0.94,
+       0.84
+      ],
+      "beam": [
+       0.5,
+       0.43,
+       0.37
+      ],
+      "plinth": [
+       0.9,
+       0.88,
+       0.84
+      ]
+     }
+    },
+    {
+     "half_timber": null,
+     "tints": {
+      "roof": [
+       0.86,
+       0.8,
+       0.7
+      ],
+      "ext": [
+       0.84,
+       0.72,
+       0.58
+      ],
+      "ext_in": [
+       1.0,
+       0.94,
+       0.84
+      ],
+      "int": [
+       1.0,
+       0.94,
+       0.84
+      ],
+      "plinth": [
+       0.9,
+       0.88,
+       0.84
+      ]
+     }
+    }
+   ]
   }
  },
  "room_kits": {
@@ -740,6 +861,76 @@
     "bench*2",
     "water_jar*2",
     "hide_rug?"
+   ],
+   "forge_room": [
+    "forge",
+    "anvil",
+    "workbench",
+    "water_jar",
+    "log_stool",
+    "shelves?"
+   ],
+   "metal_store": [
+    "plank_chest*2",
+    "shelves",
+    "water_jar?"
+   ],
+   "potter_room": [
+    "potters_wheel",
+    "shelves*2",
+    "workbench",
+    "water_jar*2"
+   ],
+   "weave_room": [
+    "loom*2",
+    "plank_chest",
+    "log_stool*2",
+    "shelves?",
+    "water_jar?"
+   ],
+   "trade_room": [
+    "trestle_table",
+    "bench",
+    "plank_chest",
+    "water_jar*2",
+    "shelves?"
+   ],
+   "warehouse": [
+    "grain_bin*2",
+    "plank_chest*2",
+    "water_jar*3",
+    "shelves?"
+   ],
+   "meeting_hall": [
+    "hearth",
+    "trestle_table*2",
+    "bench*4",
+    "log_stool*4",
+    "water_jar*2",
+    "hide_rug*2",
+    "offering_stone?"
+   ],
+   "bake_room": [
+    "bread_oven*2",
+    "trestle_table",
+    "grain_bin",
+    "water_jar*2",
+    "shelves?"
+   ],
+   "guard": [
+    "hearth",
+    "bench",
+    "plank_chest",
+    "water_jar"
+   ],
+   "watch": [
+    "bench*2",
+    "water_jar",
+    "plank_chest?"
+   ],
+   "stall_byre": [
+    "water_jar*2",
+    "grain_bin?"
    ]
   },
   "era3": {
@@ -1706,6 +1897,436 @@
    "entry_types": [
     "store"
    ]
+  },
+  {
+   "id": "e2_copper_workshop",
+   "era": "II",
+   "type": "copper smith's workshop",
+   "plan": "row",
+   "W": 9.0,
+   "D": 6.0,
+   "storeys": 1,
+   "storey_h": 3.0,
+   "wall_ext": 0.6,
+   "wall_int": 0.2,
+   "door": [
+    1.1,
+    2.0
+   ],
+   "window": [
+    0.55,
+    0.6,
+    1.1
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "stone_thatch",
+   "kit_over": {
+    "ext": "stone_wall_04",
+    "variants": [
+     {
+      "ext": "stone_wall_04"
+     },
+     {
+      "ext": "stone_wall_04",
+      "tints": {
+       "roof": [
+        0.8,
+        0.74,
+        0.64
+       ],
+       "ext": [
+        0.95,
+        0.92,
+        0.86
+       ]
+      }
+     }
+    ]
+   },
+   "entry_types": [
+    "forge_room"
+   ],
+   "floors": [
+    [
+     "forge_room:1.4",
+     "metal_store:0.6"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Story: the town's first smelted metal (chapter two heist) and the forge that appears in Your People. Stone walls round the fire, the smoke stack the stone kit carries, a wide door for charcoal and ore loads.",
+   "sources": [
+    "Copper workshop at Neveh Noy, Beer Sheva, about 6,500 years old: clay furnaces in a metalworkers' quarter (Tel Aviv University, english.tau.ac.il/node/2677)",
+    "Bir Abu Matar / Beersheba culture: Chalcolithic copper working in village houses (en.wikipedia.org/wiki/Bir_Abu_Matar)"
+   ],
+   "estimates": "9 x 6 m footprint and 3.0 m storey are our estimate for a one-hearth workshop; the furnace sits in the forge slot (forge size from plan.py ITEM)",
+   "photo": {
+    "out": "old stone smithy thatched | stone forge building thatched roof | old stone workshop thatched",
+    "in": "blacksmith forge interior old | ancient forge reconstruction interior | old smithy interior hearth",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e2_potters_house",
+   "era": "II",
+   "type": "potter's house",
+   "plan": "row",
+   "W": 12.0,
+   "D": 6.0,
+   "storeys": 1,
+   "storey_h": 2.7,
+   "wall_ext": 0.5,
+   "wall_int": 0.2,
+   "door": [
+    0.9,
+    1.9
+   ],
+   "window": [
+    0.85,
+    0.75,
+    1.0
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "daub_thatch",
+   "entry_types": [
+    "potter_room"
+   ],
+   "floors": [
+    [
+     "potter_room:1.3",
+     "main:1.2",
+     "sleep:0.9"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Industry era II: kick wheel and kiln. The workshop is the lit room by the door; the kiln stands outside in the yard (a live fire under thatch is how real workshops burned).",
+   "sources": [
+    "Neolithic pottery production workshop at Ulucak Hoyuk: full production sequence inside a building, firing outside (antiquity.ac.uk/projgall/cevik350)",
+    "Potter's wheel history (en.wikipedia.org/wiki/Pottery_wheel); kick wheel size from works spec era2_kick_wheel (bbox 1.33 x 0.75 x 0.77 m)",
+    "Neolithic long house: oak posts, wattle and daub, thatch, work at the lit door end (en.wikipedia.org/wiki/Neolithic_long_house)"
+   ],
+   "estimates": "room split 1.3:1.2:0.9 and the 12 x 6 m footprint are our estimate within the 5.5-7 m long-house widths",
+   "photo": {
+    "out": "wattle and daub house thatched reconstruction | neolithic house reconstruction | thatched daub cottage",
+    "in": "pottery workshop old interior | potter's workshop traditional | neolithic house interior reconstruction",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e2_weavers_house",
+   "era": "II",
+   "type": "weaver's house",
+   "plan": "row",
+   "W": 11.0,
+   "D": 6.2,
+   "storeys": 1,
+   "storey_h": 2.8,
+   "wall_ext": 0.5,
+   "wall_int": 0.2,
+   "door": [
+    0.9,
+    1.9
+   ],
+   "window": [
+    0.6,
+    0.7,
+    1.0
+   ],
+   "headroom": 1.9,
+   "daylight": 0.06,
+   "kit": "daub_thatch",
+   "entry_types": [
+    "weave_room"
+   ],
+   "floors": [
+    [
+     "weave_room:1.3",
+     "main:1.1",
+     "sleep:0.8"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Era II woven cloth and wool. Two upright looms stand against the long wall under the shutters, as loom-weight rows are found along house walls.",
+   "sources": [
+    "Warp-weighted loom: upright loom leaning on a wall, weights in a row on the floor (en.wikipedia.org/wiki/Warp-weighted_loom)",
+    "Bronze Age loom found in place inside a house (smithsonianmag.com, a-bronze-age-loom-sheds-new-light-on-mediterranean-textile-practices)"
+   ],
+   "estimates": "loom size from the household loom (1.42 x 1.33 x 1.71 m); footprint and higher 2.8 m storey (looms are 1.71 m tall plus working room) are our estimate",
+   "photo": {
+    "out": "wattle and daub house thatched reconstruction | neolithic house reconstruction | thatched daub cottage",
+    "in": "weaving loom old house interior | warp weighted loom reconstruction | old weaver's cottage interior",
+    "backplate": "hausdorf_meadow"
+   },
+   "rooms": {
+    "sleep": [
+     "straw_bed",
+     "plank_chest",
+     "hide_rug",
+     "cradle?"
+    ]
+   }
+  },
+  {
+   "id": "e2_storehouse",
+   "era": "II",
+   "type": "trader's storehouse",
+   "plan": "row",
+   "W": 10.0,
+   "D": 6.0,
+   "storeys": 1,
+   "storey_h": 2.6,
+   "wall_ext": 0.5,
+   "wall_int": 0.2,
+   "door": [
+    1.1,
+    1.9
+   ],
+   "window": [
+    0.5,
+    0.5,
+    1.2
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "daub_thatch",
+   "entry_types": [
+    "trade_room"
+   ],
+   "floors": [
+    [
+     "trade_room:1.0",
+     "warehouse:1.4"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "River-trade town (chapter two branch): goods come off the boats into the store; the front room is where a trader weighs and bargains. The dark back store has only a vent.",
+   "sources": [
+    "Neolithic long house: grain storage at the far end, work at the lit door end (en.wikipedia.org/wiki/Neolithic_long_house)",
+    "Beersheba culture: copper refined far from the mines, so goods moved between villages by trade (english.tau.ac.il/node/2677)"
+   ],
+   "estimates": "sizes our estimate; jar and bin sizes from household items",
+   "photo": {
+    "out": "thatched barn wattle daub | old thatched storehouse | neolithic house reconstruction",
+    "in": "old storeroom interior jars | old barn interior storage | granary interior old",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e2_village_hall",
+   "era": "II",
+   "type": "village meeting hall",
+   "plan": "row",
+   "W": 16.0,
+   "D": 8.4,
+   "storeys": 1,
+   "storey_h": 3.2,
+   "wall_ext": 0.5,
+   "wall_int": 0.2,
+   "door": [
+    1.2,
+    2.1
+   ],
+   "window": [
+    0.9,
+    0.8,
+    1.2
+   ],
+   "headroom": 2.1,
+   "daylight": 0.032,
+   "kit": "daub_thatch",
+   "kit_over": {
+    "pitch": 48
+   },
+   "entry_types": [
+    "meeting_hall"
+   ],
+   "floors": [
+    [
+     "meeting_hall:3.2",
+     "store:0.8"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Timber halls (pipelines README, era II). Where the village meets, feasts and settles disputes round one long hearth; the place a frozen-time crowd puzzle can stand.",
+   "sources": [
+    "Balbridie timber hall, Scotland, about 4000-3400 BC: 26 x 13 m, large timber posts (en.wikipedia.org/wiki/Balbridie; canmore.org.uk/site/36669)",
+    "Early Neolithic timber halls in Scotland (Proceedings of the Prehistoric Society, cambridge.org 'From big houses to cult houses')"
+   ],
+   "estimates": "16 x 8.4 m is a smaller hall than Balbridie, sized for a game village (our estimate); 3.2 m walls under a 48 degree thatch; few wide shutters (daylight just over the 3% era I and II gate floor): a hall lit mostly by its central hearth and open door, our design call",
+   "photo": {
+    "out": "neolithic timber hall reconstruction | large thatched hall reconstruction | thatched longhouse reconstruction",
+    "in": "neolithic hall interior reconstruction | longhouse interior hearth | thatched hall interior",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e2_bakehouse",
+   "era": "II",
+   "type": "village bakehouse",
+   "plan": "row",
+   "W": 7.0,
+   "D": 5.4,
+   "storeys": 1,
+   "storey_h": 2.7,
+   "wall_ext": 0.6,
+   "wall_int": 0.2,
+   "door": [
+    1.0,
+    1.9
+   ],
+   "window": [
+    0.55,
+    0.6,
+    1.0
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "stone_thatch",
+   "entry_types": [
+    "bake_room"
+   ],
+   "floors": [
+    [
+     "bake_room:1.0"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Era II bread and porridge: one shared oven house so no thatched home keeps a big fire; two domed ovens let one heat while one bakes.",
+   "sources": [
+    "Domed clay bread ovens in early villages (household bread_oven size 1.13 x 1.285 x 1.08 m, household.json)",
+    "Communal bakehouses and shared ovens kept fire away from thatch (village bakehouse tradition; our reading, mark as estimate)"
+   ],
+   "estimates": "a shared oven house is our design reading of the period, not a single excavated site; sizes our estimate",
+   "photo": {
+    "out": "old stone bakehouse thatched | old village bakehouse | stone outbuilding thatched roof",
+    "in": "old bakehouse interior oven | traditional bread oven interior | old bakery interior stone",
+    "backplate": "hausdorf_meadow"
+   }
+  },
+  {
+   "id": "e2_watchtower",
+   "era": "II",
+   "type": "ridge watch tower",
+   "plan": "hall",
+   "W": 7.2,
+   "D": 8.0,
+   "storeys": 2,
+   "storey_h": 2.8,
+   "wall_ext": 0.7,
+   "wall_int": 0.2,
+   "door": [
+    0.9,
+    1.9
+   ],
+   "window": [
+    0.5,
+    0.6,
+    1.1
+   ],
+   "headroom": 1.9,
+   "daylight": 0.04,
+   "kit": "stone_thatch",
+   "kit_over": {
+    "ext": "stone_wall_04",
+    "chimney": null,
+    "pitch": 45,
+    "variants": [
+     {
+      "ext": "stone_wall_04"
+     },
+     {
+      "ext": "stone_wall_04",
+      "tints": {
+       "roof": [
+        0.8,
+        0.74,
+        0.64
+       ],
+       "ext": [
+        0.93,
+        0.9,
+        0.84
+       ]
+      }
+     }
+    ],
+    "eave": 0.4
+   },
+   "entry_types": [
+    "guard"
+   ],
+   "hall_side": "mid",
+   "floors": [
+    [
+     "guard:1.0"
+    ],
+    [
+     "watch:1.0"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Watch-fort future of chapter one (the tower choice): a thick-walled stone tower on the ridge, guard room with its hearth below, look-out room above with a shuttered opening in every outside wall, a straight inside stair as at Jericho.",
+   "sources": [
+    "Tower of Jericho, about 8000 BC: stone, 8.5 m high, about 9 m across, an inside stair of 22 steps (en.wikipedia.org/wiki/Tower_of_Jericho)"
+   ],
+   "estimates": "square, two storeys and 6.4 x 7.2 m are our design (Jericho is round and solid with a stair passage); stair sizes come from the building gate's rules",
+   "photo": {
+    "out": "old stone watch tower thatched | medieval stone tower small | old stone tower ruin restored",
+    "in": "old stone tower interior wooden stair | stone tower interior | old tower room interior",
+    "backplate": "hausdorf_meadow"
+   },
+   "window_every_side": [
+    "watch"
+   ]
+  },
+  {
+   "id": "e2_ox_stable",
+   "era": "II",
+   "type": "ox stable and cart shed",
+   "plan": "row",
+   "W": 10.0,
+   "D": 6.4,
+   "storeys": 1,
+   "storey_h": 2.8,
+   "wall_ext": 0.5,
+   "wall_int": 0.2,
+   "door": [
+    1.0,
+    2.0
+   ],
+   "front_door_w": 2.2,
+   "front_door_h": 2.3,
+   "window": [
+    0.5,
+    0.5,
+    1.3
+   ],
+   "headroom": 1.9,
+   "daylight": 0.0,
+   "kit": "daub_thatch",
+   "entry_types": [
+    "cart_bay"
+   ],
+   "floors": [
+    [
+     "cart_bay:1.0",
+     "stall_byre:1.3",
+     "store:0.5"
+    ]
+   ],
+   "room_kit": "era2",
+   "why": "Hauling-town future (the roller choice): a wide double-height door for a loaded cart, stalls for the draught oxen beside it, a fodder store at the end.",
+   "sources": [
+    "Neolithic long house: animal byre at one end under the same roof (en.wikipedia.org/wiki/Neolithic_long_house)",
+    "Wheeled carts with draught oxen from about 3500 BC (Bronocice pot, en.wikipedia.org/wiki/Wheel; our citation, not fetched)"
+   ],
+   "estimates": "cart bay width from a 1.6 m track cart plus clearance (our estimate); all sizes our estimate",
+   "photo": {
+    "out": "thatched barn wattle daub | old barn large door thatched | thatched cart shed",
+    "in": "old barn interior stalls | old stable interior | barn interior wooden",
+    "backplate": "hausdorf_meadow"
+   }
   }
  ]
 }

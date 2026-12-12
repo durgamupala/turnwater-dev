@@ -57,6 +57,25 @@ look preview on CPU (materials not shipped there still get stand-ins).
 - Mutants are always made from seed 1: with `TEST_SEEDS` that leaves out 1, the parallel builds of seed 1 race. Keep 1
   in the list.
 
+## Era II plan-built houses (`test_era2.py`, added 12 Dec, duet/era2-buildings)
+
+Every era `II` entry in `buildings.json` (or `ERA2_IDS`) is built offline with `offline_house.py` (stub 8x8
+textures, the geometry is exactly `house.py`'s) at `TEST_SEEDS` (default 1,2,3) and must pass:
+
+| check | what it means |
+|---|---|
+| building gate | `qa/building_gate.py` PASS: enclosure, door swings, reach, stairs, headroom, daylight (3% for eras I-II), slots |
+| world rules | `qa/world_rules.py ... building` PASS: solids, rest, stable, surfaces, enclose |
+| no black squares | `qa/coincident.py` finds 0 coincident face pairs |
+
+Planted faults on seed 1 (`mutate.py`): a 0.6 m and a 0.35 m hole in an outside wall and a missing inside door must
+fail enclosure, and an over-swung door must fail the door-swing check. The 0.35 m hole used to pass: `building_gate`
+now floods enclosure with a slim walker (env `ENC_RAD` 0.15 m radius on an `ENC_GRID` 0.03 m grid), like `walk_check`.
+`mutate.py` now picks the outside door for `nodoor`-style faults on plan-built houses, so era I results are unchanged.
+
+What this does not cover: furnishing with real household glbs, the photo bar, colour, paste, patches and blotch, which
+need a GPU pod and Poly Haven (`run_houses.sh`).
+
 ## Rock shelter: the rock stays an open-backed shell (decided 12 Dec, buildings thread)
 
 The cliff is built like a cliff scan: open behind, below 2 m, where the hillside takes over. The tests do not need to
