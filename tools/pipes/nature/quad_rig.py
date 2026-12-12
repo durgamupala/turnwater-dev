@@ -299,7 +299,8 @@ for i_, j_ in zip(*np.where(stray_)):
 if stray_.any() and int(os.environ.get('QR_SMI', 6)) > 0:
   ed_ = np.array([e_.vertices[:] for e_ in body.data.edges]); zone_ = stray_.any(1)
   for _ in range(int(os.environ.get('QR_SMR', 3))): zone_[ed_[zone_[ed_[:, 0]], 1]] = True; zone_[ed_[zone_[ed_[:, 1]], 0]] = True
-  zone_ &= BV[:, 2] > 0.25 * PZ0_; deg_ = np.bincount(ed_.ravel(), minlength=len(BV)).astype(np.float32)[:, None]
+  LL_ = np.array([n_.endswith('_lower') or n_.startswith('foot_') for n_ in gn]); zone_ &= (BV[:, 2] > 0.25 * PZ0_) & ~LL_[dom_]   # lower legs keep crisp weights (smoothed, a deer's folded foreleg met its haunch lying, 1.4 cm)
+  deg_ = np.bincount(ed_.ravel(), minlength=len(BV)).astype(np.float32)[:, None]
   for _ in range(int(os.environ.get('QR_SMI', 6))):
     acc_ = np.zeros_like(W); np.add.at(acc_, ed_[:, 0], W[ed_[:, 1]]); np.add.at(acc_, ed_[:, 1], W[ed_[:, 0]])
     W[zone_] = 0.5 * W[zone_] + 0.5 * acc_[zone_] / np.maximum(deg_[zone_], 1)
@@ -499,7 +500,7 @@ def _lying(u, breathe=0.012):
   PB['root'].location = wloc('root', (0, 0, -drop + breathe * H * (0.5 + 0.5 * math.sin(2 * math.pi * 3 * u))))   # breathing lifts, never sinks
   for k_, t_ in tg.items():
     a0 = rest_ank[k_]; f_ = k_[0] == 'F'
-    t_.location = (a0.x * (1.35 if f_ else 1.6), a0.y + (0.32 if f_ else -0.32) * LEG, a0.z)   # hind feet beside the belly, clear of the tucked fore feet
+    t_.location = (a0.x * (1.35 if f_ else float(os.environ.get('QR_LHX', 1.75))), a0.y + (float(os.environ.get('QR_LFY', 0.32)) if f_ else -0.32) * LEG, a0.z)   # hind feet beside the belly (1.6 let a deer's folded foreleg graze its haunch after the stray-weight walk, 12 Dec), clear of the tucked fore feet
   tail_lie()
 DOM_ = np.argmax(W, axis=1); HEADV_ = np.isin(DOM_, [gn.index('head'), gn.index('neck')])
 def skin_z():
@@ -647,6 +648,8 @@ bpy.ops.object.mode_set(mode='OBJECT')
 # ---- contact sheet: rest + a frame of each clip (Workbench-free: tiny Cycles renders on CPU)
 try:
   sc.render.engine = 'CYCLES'; sc.cycles.samples = 8; sc.render.resolution_x, sc.render.resolution_y = 320, 240
+  try: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)   # pods rendered on CPU (12 Dec)
+  except Exception as e: print('CYCLES_DEVICE CPU (%r)' % e)
   w_ = bpy.data.worlds.new('w'); sc.world = w_; w_.use_nodes = True; w_.node_tree.nodes['Background'].inputs[1].default_value = 0.6
   sl = bpy.data.objects.new('sl', bpy.data.lights.new('sl', 'SUN')); sc.collection.objects.link(sl); sl.data.energy = 4; sl.rotation_euler = (0.7, 0.2, 0.8)
   cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = min(0.1, 0.01 * TOT)   # small animals (rat) were clipped in pose sheets

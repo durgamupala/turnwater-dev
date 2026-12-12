@@ -91,6 +91,8 @@ def build(k, tag):
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.type = 'ORTHO'
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0.0
+try: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)   # real GPU on pods (12 Dec: Cycles had silently run on CPU)
+except Exception as e: print('CYCLES_DEVICE CPU (%r)' % e)
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 8; sc.cycles.max_bounces = 0; sc.cycles.use_denoising = False; sc.render.film_transparent = True
 sc.render.resolution_x = sc.render.resolution_y = TILE; sc.view_settings.view_transform = 'Standard'
 sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
