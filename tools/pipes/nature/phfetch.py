@@ -47,6 +47,7 @@ for m in g.get('materials', []):
   if uri in merged:
     g['textures'].append({'source': merged[uri]}); t['index'] = len(g['textures']) - 1
     m['alphaMode'] = 'MASK'; m['alphaCutoff'] = 0.5; print('PH_SHARED_ATLAS', I, m.get('name'))
+    m.setdefault('extras', {})['tw_solid'] = 1   # bark/stems, not cards: prep/plant must not thin it or call it foliage (karee lost its trunk)
 # a MASK material on a plain JPG with no cut-out map anywhere (quiver_tree_01_leaf: modelled succulent leaves) has
 # nothing to cut: the importer then wires the JPG's alpha (all 1) in and every gate takes the solid leaves for cards
 for m in g.get('materials', []):

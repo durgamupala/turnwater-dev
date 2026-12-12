@@ -91,9 +91,12 @@ if DEAD:
 def is_leaf(m):
   # cut-out cards (alpha wired), or modelled solid leaves named so (quiver tree rosettes, 12 Dec): foliage either way
   b = m and m.use_nodes and m.node_tree.nodes.get('Principled BSDF')
+  if m and m.get('tw_solid'): return False   # bark sharing the leaf atlas (phfetch PH_SHARED_ATLAS)
   return bool(b and b.inputs['Alpha'].is_linked) or bool(m and any(w in m.name.lower() for w in ('leaf', 'leaves', 'needle')))
 def leaf_faces(o):
   li = {i for i, m in enumerate(o.data.materials) if is_leaf(m)}
+  # a modelled herb/flower (gazania: solid leaves and petals, one material, no cut-out) is all foliage
+  if not li and S.get('kind') in ('herb', 'flower', 'fern', 'shrub'): li = set(range(len(o.data.materials)))
   return [p for p in o.data.polygons if p.material_index in li], li
 lf0, li0 = leaf_faces(L0)
 # cut-out gate: a leaf material whose image alpha is (nearly) all opaque renders every card as a full rectangle
@@ -220,6 +223,8 @@ elif DEAD:
     elif u in ('lift', 'carry', 'drag'): use(u, (tc[0], tc[1] + r_ + 0.35, 0.0), kg=round(kg, 1), hands=1 if kg < 6 else 2)
 else:
   phys = {'collider': {'shape': 'none', 'note': 'soft, walk-through, bends under feet'}, 'kg': round(0.25 * H, 3)}
+  if S['kind'] == 'shrub' and H > 1.2:   # tall woody shrubs (willow, karee): the stem clump blocks, the outer foliage gives
+    phys = {'collider': {'shape': 'cylinder', 'at': [0.0, 0.0, 0.0], 'r': round(max(0.12, 0.25 * crownR), 3), 'h': round(0.5 * H, 3), 'note': 'stem clump blocks; foliage soft'}, 'kg': round(30 * H ** 2, 1)}
   for u in S['uses']:
     if u not in [x['use'] for x in uses]: use(u, (0.18, 0.0, 0.0))
 for u in S['uses']:

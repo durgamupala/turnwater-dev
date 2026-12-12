@@ -2221,6 +2221,206 @@
     "ground_patch": 0
    },
    "note": "quiver_tree_01 scan (2.72 m young tree, Namaqualand), real scale"
+  },
+  {
+   "id": "karee_tree",
+   "name": "karee (multi-stemmed young tree)",
+   "type": "shrub_fruit",
+   "kind": "shrub",
+   "src": {
+    "scan": "searsia_burchellii",
+    "path": "prep",
+    "tris": 30000,
+    "split": 0,
+    "object": "searsia_burchellii_large_LOD0"
+   },
+   "height_m": 3.24,
+   "wood_density": 800,
+   "trunk_taper": 0.45,
+   "uses": [
+    "pick",
+    "cut",
+    "gather",
+    "rest_under"
+   ],
+   "contents": [
+    {
+     "id": "karee_berries",
+     "kind": "food",
+     "name": "small brown berries (sweet; brewed into a drink)",
+     "uses": [
+      "pick",
+      "eat",
+      "cook",
+      "brew",
+      "dry"
+     ]
+    },
+    {
+     "id": "karee_wood",
+     "kind": "material",
+     "name": "hard, heavy, termite-proof wood",
+     "uses": [
+      "cut",
+      "carve",
+      "post",
+      "build",
+      "bow",
+      "burn"
+     ]
+    },
+    {
+     "id": "karee_leaves",
+     "kind": "material",
+     "name": "leafy browse",
+     "uses": [
+      "feed",
+      "bed"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "seedling",
+     40,
+     0.04
+    ],
+    [
+     "sapling",
+     700,
+     0.25
+    ],
+    [
+     "young",
+     2500,
+     0.6
+    ],
+    [
+     "mature",
+     7000,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "winter": "evergreen, small yellow flowers",
+    "spring": "berries ripen",
+    "dry": "keeps its leaves: the shade animals seek"
+   },
+   "habitat": "dry river beds and rocky hills in arid scrub; deep roots reach ground water",
+   "grazed_by": [
+    "wild_goat",
+    "donkey",
+    "red_deer"
+   ],
+   "photo": {
+    "query": "searsia burchellii tree | karee tree | rhus burchellii",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "wallpaper",
+     "logo",
+     "furniture"
+    ],
+    "control_scan": "searsia_burchellii",
+    "backplate": "aarfontein_dirt_road",
+    "cam_elev": 10,
+    "control_query": "searsia burchellii tree | karee tree",
+    "ground_tex": "gravelly_sand",
+    "contact_set": "stone_01",
+    "ground_patch": 0
+   },
+   "note": "searsia_burchellii_large scan (3.24 m), real scale"
+  },
+  {
+   "id": "gazania",
+   "name": "treasure flower (gazania)",
+   "type": "herb_flower",
+   "kind": "flower",
+   "src": {
+    "scan": "flower_gazania",
+    "path": "prep",
+    "tris": 4000,
+    "split": 0,
+    "object": "flower_gazania_h_LOD0"
+   },
+   "height_m": 0.23,
+   "uses": [
+    "pick",
+    "dig",
+    "gather"
+   ],
+   "contents": [
+    {
+     "id": "gazania_flowers",
+     "kind": "material",
+     "name": "bright flower heads (dye, garlands, offerings)",
+     "uses": [
+      "pick",
+      "wear",
+      "offer",
+      "dye",
+      "dry"
+     ]
+    },
+    {
+     "id": "gazania_root",
+     "kind": "medicine",
+     "name": "root (healers boil it for ear and stomach aches)",
+     "uses": [
+      "dig",
+      "boil",
+      "brew"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "seedling",
+     15,
+     0.2
+    ],
+    [
+     "rosette",
+     50,
+     0.6
+    ],
+    [
+     "flowering",
+     90,
+     1.0
+    ],
+    [
+     "seeding",
+     130,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "spring": "orange-yellow flowers open in sun, close at dusk",
+    "dry": "grey-backed leaves, few flowers"
+   },
+   "habitat": "sandy and stony open ground in dry and coastal lands",
+   "photo": {
+    "query": "gazania krebsiana flower plant | gazania wildflower | treasure flower plant",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "wallpaper",
+     "logo",
+     "bouquet",
+     "pot"
+    ],
+    "control_scan": "flower_gazania",
+    "backplate": "goegap",
+    "cam_elev": 35,
+    "control_query": "gazania krebsiana flower plant | gazania wildflower",
+    "ground_tex": "gravelly_sand",
+    "contact_set": "stone_01",
+    "ground_patch": 0
+   },
+   "note": "flower_gazania_h scan (0.23 m, Namaqualand), real scale"
   }
  ],
  "animals": [

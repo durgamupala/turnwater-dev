@@ -1841,6 +1841,18 @@
     "wind_sway",
     "growth_stages"
    ]
+  },
+  "herb_flower": {
+   "uses": [
+    "pick"
+   ],
+   "contents": {
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
   }
  },
  "brands": [

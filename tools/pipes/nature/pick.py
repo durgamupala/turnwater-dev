@@ -8,5 +8,5 @@ keep = [o for o in bpy.context.scene.objects if o.type == 'MESH' and any(k in o.
 for o in list(bpy.context.scene.objects):
   if o not in keep: bpy.data.objects.remove(o, do_unlink=True)
 for o in keep: o.matrix_world = o.matrix_world.copy(); o.location.x = o.location.y = 0; o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_format='GLB')
+bpy.ops.export_scene.gltf(filepath=OUT, use_selection=True, export_format='GLB', export_extras=True)   # keeps material tw_solid (bark on a leaf atlas)
 print('PICK', [o.name for o in keep])
