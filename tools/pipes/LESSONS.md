@@ -772,6 +772,11 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: the crossing car failed minds' eddy gate (6.9 kN drag vs 6 kN push). Cause: solid aluminium saddles and posts plus a hatch disc measured at 2r instead of its thickness. Fix: non-conducting glass-fibre saddles and posts (bolted with bronze), plate thickness from the part's own 't'/'wall'. Gate: craft_gates crossing 'eddy' runs minds physics_gate.door with the BUILT metal list (thickness capped at skin depth by minds) + 'traction' (push <= 0.6 m g). Big solid conductors in a moving field = heat and drag; use thin skins or non-conductors.
 - Land cover (planet/landcover.py): Whittaker classes from climate.py, shares gated against MODIS/FAO land cover with ranges for another continent layout (desert share on Earth is half one continent block); 'follows_rain' and 'coherent' catch forest in dry land and salt-and-pepper classes.
 
+## Pod Blender has no Pillow (minds, 12 Dec)
+- Problem: minds7a on p48 built nothing: every build.py stopped at `No module named 'PIL'` (CPU runs use a bpy venv that has it).
+- Cause: /workspace/blender's bundled python lacks Pillow.
+- Fix: run.sh pip-installs pillow into that python when `import PIL` fails (as the scatter jobs do inline).
+- Gate: none; read the first pod log of any new Blender script for import errors.
 ## Rotors are movers that spin; helicopter checks (vehicles, 12 Dec)
 - New mover kind 'rotor' (pivot = shaft point, axis = shaft): motion_check spins it one full turn over the second (6 deg a frame) against every part and mover; craft splits it to its own node (movers.json kind rotor + rpm), fit writes tw_hinge {spin: true, rpm}. Propellers on older aircraft are still fixed parts: make them rotors when those forms are next touched.
 - Helicopter fit: both skids bear >= 1.5 m, main-rotor tips >= 2.0 m off the ground (walk under the disc), disc loading 15-35 kg/m2 (all-up mass / pi R^2).
