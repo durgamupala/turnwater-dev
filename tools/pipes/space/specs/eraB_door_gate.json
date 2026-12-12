@@ -108,7 +108,7 @@
      },
      {
       "id": "band",
-      "material": "steel",
+      "material": "stainless_steel",
       "shape": {
        "kind": "tube",
        "r_out": 1.908,
@@ -1566,7 +1566,7 @@
      "flywheel_t": 82.5,
      "flywheel_d_m": 4.72,
      "flywheel_h_m": 0.6,
-     "gate_mass_t": 13.38,
+     "gate_mass_t": 13.44,
      "car_w_m": 2.0,
      "car_h_m": 2.1,
      "car_len_m": 3.6,

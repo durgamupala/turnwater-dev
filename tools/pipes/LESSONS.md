@@ -742,3 +742,6 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 
 ## Planet disks vs telescope photos (space, 12 Dec, p49 space6)
 - Problem: red planet full view rank 0.09 (gibbous 0.64) though colour/luma z were fine. Cause: disk filled 88% of the frame (planet photos ~60%), seen exactly equator-on so the caps were limb slivers, and half the disk one uniform grey lowland. Fix: render_body TILT_DEG (pole towards the camera) + FILL per body (bodies.json view_tilt_deg/view_fill), patchier dust with warmer dark ground. Gate: photo_ref rank on the full view (re-run space6b).
+
+## Land colour must follow the planet's own climate (planet, 12 Dec)
+- Problem: surface.py picked Earth Blue Marble patches by latitude, height, ruggedness and coast distance only, so a rain-shadow desert on Veyra could get rainforest patches. Fix: run climate.py on BOTH planets' heights (same model) and add log aridity + cold-month temperature to the tile match (aridity weighs most). Gate: biome_gates.py, per Koppen zone (A, BW, BS, C, D) luma within 20 % and green excess within 0.02 of the same zone on Earth, deserts brighter and less green than the tropics; surface_gate.json 'biomes'. Smoke-test surface.py on a synthetic Earth at 2048 (tile size now scales with width: 64 px at 8192).
