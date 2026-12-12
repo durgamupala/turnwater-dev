@@ -52,8 +52,26 @@ def charred(src_mat, k=0.18):
       im = n.image.copy(); im.name = n.image.name + '_char'; px = np.array(im.pixels[:], np.float32).reshape(-1, 4)
       g_ = px[:, :3].mean(1, keepdims=True); px[:, :3] = np.clip(g_ * k + px[:, :3] * k * 0.4, 0, 1); im.pixels[:] = px.ravel(); im.pack(); n.image = im
   return m
+OFFLINE = os.environ.get('ASSEMBLE_OFFLINE') == '1'   # CPU checks without Poly Haven (proxy-blocked sandboxes): stand-in textures, never shipped
+OFFLINE_RGB = {'rock': (0.52, 0.5, 0.48), 'moss': (0.5, 0.52, 0.44), 'clay': (0.72, 0.6, 0.5), 'plaster': (0.72, 0.6, 0.5), 'leather': (0.6, 0.46, 0.36),
+               'wood': (0.58, 0.46, 0.34), 'bark': (0.33, 0.28, 0.22), 'stone': (0.55, 0.53, 0.5)}
+def offline_tex(name, asset, res=512):
+  """stand-in albedo for a scan texture set: two-octave value noise about the material's typical colour (keeps the
+  speckle contrast grade() and charred() work on); listed in info['offline_stand_ins'] so a run can tell"""
+  r_ = np.random.default_rng(__import__("zlib").crc32(asset.encode())); base = next((c for k, c in OFFLINE_RGB.items() if k in asset), (0.55, 0.5, 0.45))
+  n_ = np.zeros((res, res), np.float32)
+  for oc, amp in ((8, 0.5), (32, 0.3), (128, 0.2)):
+    g_ = r_.random((oc + 1, oc + 1)).astype(np.float32); ix = np.linspace(0, oc, res, endpoint=False); i0 = ix.astype(int); fx = ix - i0
+    a_ = g_[i0][:, i0] * (1 - fx)[None, :] + g_[i0][:, i0 + 1] * fx[None, :]; b_ = g_[i0 + 1][:, i0] * (1 - fx)[None, :] + g_[i0 + 1][:, i0 + 1] * fx[None, :]
+    n_ += amp * (a_ * (1 - fx)[:, None] + b_ * fx[:, None])
+  px = np.ones((res, res, 4), np.float32); px[..., :3] = np.clip(np.array(base, np.float32)[None, None, :] * (0.7 + 0.6 * (n_[..., None] - 0.5) + 0.3), 0, 1)
+  im = bpy.data.images.new('%s_offline' % asset, res, res); im.pixels[:] = px.ravel(); im.pack(); return im
 def pbr(name, asset, res='2k'):
   """material from a Poly Haven texture set (diffuse, roughness, normal)"""
+  if OFFLINE:
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
+    t = nt.nodes.new('ShaderNodeTexImage'); t.image = offline_tex(name, asset); nt.links.new(t.outputs[0], bs.inputs['Base Color'])
+    bs.inputs['Roughness'].default_value = 0.8; info.setdefault('offline_stand_ins', []).append(asset); info['sources'].append(asset); return m
   f = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/files/' + asset, headers=UA), timeout=60).read())
   m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
   for key, sock in (('Diffuse', 'Base Color'), ('Rough', 'Roughness'), ('nor_gl', 'Normal')):
@@ -364,17 +382,30 @@ elif RECIPE == 'woven_basket':
   fill = lathe_fill('basket_heap_fill', r_in, 0.015, zf, [hm], dome=0.03)
   bvf = _BV.FromObject(fill, bpy.context.evaluated_depsgraph_get()); rr_ = r_in(0, zf) * 0.9
   def disc(n_): return [(math.cos(a_) * rr_ * math.sqrt(q_), math.sin(a_) * rr_ * math.sqrt(q_)) for a_, q_ in [(rnd.uniform(0, 6.283), rnd.random()) for _ in range(n_)]]
+  # Duet job 32: nuts and berries scattered evenly over the whole heap read as one brown mass of pellets. Gatherers
+  # tip each find in where they stand, so the foods lie in drifts: hazelnuts over most of the heap, the berries heaped
+  # in one side (two layers, glossy dark skins) where they catch the eye, roots laid across the middle
+  bsec = rnd.uniform(0, 6.283); bw_ = 1.1                                     # berry drift: a 1.1 rad wedge, from 30 % out
+  def in_berry(x, y): return abs((math.atan2(y, x) - bsec + math.pi) % (2 * math.pi) - math.pi) < bw_ / 2 and math.hypot(x, y) > rr_ * 0.3
+  nut_xy = [q for q in disc(420) if not in_berry(*q)][:240]
   nut_m = [flat('hazel%d' % i, c, 0.45, 0.45) for i, c in enumerate(ncols)]
-  nuts = kernels('basket_nuts', surface_pts(bvf, disc(230), H * 3, 0.006), (0.017, 0.015, 0.015), nut_m, jitter=0.12, sub=2, seed=2)
+  nuts = kernels('basket_nuts', surface_pts(bvf, nut_xy, H * 3, 0.006), (0.017, 0.015, 0.015), nut_m, jitter=0.12, sub=2, seed=2)
+  ber_xy = []
+  while len(ber_xy) < 190:
+    a_ = bsec + rnd.uniform(-bw_ / 2, bw_ / 2); q_ = math.sqrt(rnd.uniform(0.09, 1.0)) * rr_; ber_xy.append((math.cos(a_) * q_, math.sin(a_) * q_))
   ber_m = [flat('berry%d' % i, c, 0.3, 0.5) for i, c in enumerate(bcols)]   # sloe/elder-dark: glossy skins
-  berries = kernels('basket_berries', surface_pts(bvf, disc(130), H * 3, 0.0035), (0.0095, 0.0095, 0.009), ber_m, jitter=0.15, sub=1, seed=3)
-  root_m = grade(pbr('root_skin', 'bark_willow', '1k'), 0.6, (0.85, 0.68, 0.5))
+  b1 = surface_pts(bvf, ber_xy, H * 3, 0.0035)
+  b2 = [((p_[0] + rnd.uniform(-0.004, 0.004), p_[1] + rnd.uniform(-0.004, 0.004), p_[2] + 0.0075), u_) for p_, u_ in b1[::2]   # second layer on the first: a little heap
+        if abs((math.atan2(p_[1], p_[0]) - bsec + math.pi) % (2 * math.pi) - math.pi) < bw_ * 0.35]
+  berries = kernels('basket_berries', b1 + b2, (0.0095, 0.0095, 0.009), ber_m, jitter=0.15, sub=1, seed=3)
+  root_m = grade(pbr('root_skin', 'bark_willow', '1k'), 0.6, (0.85, 0.68, 0.5))                          # burdock: dark brown skin
+  pars_m = grade(pbr('root_parsnip', 'bark_willow', '1k'), 0.35, (1.3, 1.15, 0.9))                        # wild parsnip: pale cream-tan (dark roots on dark nuts vanished)
   bmr_ = bmesh.new(); uvr_ = bmr_.loops.layers.uv.new('UVMap')
   nr_ = rnd.randint(3, 4); aa_ = rnd.uniform(0, 6.283)
   for k_ in range(nr_):   # dug roots (burdock / wild parsnip): tapering, a little bent, lying side by side on the heap (crossing roots passed through each other)
-    a0 = aa_ + rnd.uniform(-0.15, 0.15) + (math.pi if k_ % 2 else 0); Lr = rnd.uniform(0.15, 0.2)
+    a0 = aa_ + rnd.uniform(-0.15, 0.15) + (math.pi if k_ % 2 else 0); Lr = rnd.uniform(0.15, 0.2); pale_ = k_ % 2 == 0
     c0 = Vector((-math.sin(aa_), math.cos(aa_), 0)) * (k_ - (nr_ - 1) / 2) * 0.05 + Vector((math.cos(aa_), math.sin(aa_), 0)) * rnd.uniform(-0.02, 0.02)
-    d0 = Vector((math.cos(a0), math.sin(a0), 0)); bend = rnd.uniform(-0.25, 0.25); r0_ = rnd.uniform(0.008, 0.012)
+    d0 = Vector((math.cos(a0), math.sin(a0), 0)); bend = rnd.uniform(-0.25, 0.25); r0_ = rnd.uniform(0.012, 0.016) if pale_ else rnd.uniform(0.008, 0.012)
     xs_ = [c0 + d0 * (Lr * (i / 11 - 0.5)) + Vector((-d0.y, d0.x, 0)) * bend * Lr * (i / 11 - 0.5) ** 2 for i in range(12)]
     pts_ = []
     for i, q in enumerate(xs_):
@@ -388,10 +419,10 @@ elif RECIPE == 'woven_basket':
       rows_.append([bmr_.verts.new(p_ + (a_ * math.cos(2 * math.pi * j / 8) + b_ * math.sin(2 * math.pi * j / 8)) * rr_i * (1 + 0.1 * rnd.uniform(-1, 1))) for j in range(8)])
     for i in range(len(rows_) - 1):
       for j in range(8):
-        f = bmr_.faces.new((rows_[i][j], rows_[i][(j + 1) % 8], rows_[i + 1][(j + 1) % 8], rows_[i + 1][j]))
+        f = bmr_.faces.new((rows_[i][j], rows_[i][(j + 1) % 8], rows_[i + 1][(j + 1) % 8], rows_[i + 1][j])); f.material_index = 1 if pale_ else 0
         for l, (u_, v_) in zip(f.loops, ((j, i), (j + 1, i), (j + 1, i + 1), (j, i + 1))): l[uvr_].uv = (u_ / 8 * 0.3, v_ * 0.05)
-    bmr_.faces.new(rows_[0][::-1]); bmr_.faces.new(rows_[-1])
-  roots = bm_obj('basket_roots', bmr_, [root_m])
+    for f in (bmr_.faces.new(rows_[0][::-1]), bmr_.faces.new(rows_[-1])): f.material_index = 1 if pale_ else 0
+  roots = bm_obj('basket_roots', bmr_, [root_m, pars_m])
   content('hazelnuts', 'hazel nuts', 'food', ['eat', 'crack'], [fill, nuts], volume_l=volume_l(fill))
   content('berries', 'sloe and elder berries', 'food', ['eat', 'cook'], [berries])
   content('roots', 'dug roots (burdock, wild parsnip)', 'food', ['eat', 'peel', 'cook'], [roots])
@@ -521,8 +552,23 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
       c_ = f.calc_center_median(); r_ = math.hypot((c_.x - gx) / 1.6, c_.y)
       if f.normal.z > 0.6 and r_ < 0.06 + 0.03 * _nz.noise(c_ * 40 + Vector((SEED, 1, 7))): keep.add(f)
     bmesh.ops.delete(bf_, geom=[f for f in bf_.faces if f not in keep], context='FACES')
-    for v in bf_.verts: v.co += v.normal * 0.0012
-    meal = bm_obj('quern_meal', bf_, [flat('meal flour', (0.56, 0.51, 0.43), 0.95, 0.2)])
+    # Duet job 32: a 1.2 mm sheet of flat cream read as a paper cut-out (hard white edge). Meal is a low drift: ~4 mm
+    # deep at the grain, thinning to a film at its ragged edge, wholemeal beige with bran flecks; dust specks beyond it
+    rmax_ = 0.09
+    bmesh.ops.subdivide_edges(bf_, edges=bf_.edges[:], cuts=3, use_grid_fill=True)   # fine ragged edge, not slab-face steps
+    bf_.normal_update(); drop_ = []
+    for f in bf_.faces:
+      c_ = f.calc_center_median(); r_ = math.hypot((c_.x - gx) / 1.6, c_.y)
+      if r_ > 0.042 + 0.02 * _nz.noise(c_ * 45 + Vector((SEED, 2, 2))) + 0.012 * _nz.noise(c_ * 160 + Vector((3, SEED, 3))): drop_.append(f)
+    bmesh.ops.delete(bf_, geom=drop_, context='FACES'); bf_.normal_update()
+    for v in bf_.verts:
+      r_ = math.hypot((v.co.x - gx) / 1.6, v.co.y) / rmax_; v.co += v.normal * (0.0003 + 0.0042 * max(0.0, 1 - r_) ** 1.6)
+    uvm_ = bf_.loops.layers.uv.verify()
+    for f in bf_.faces:
+      for l in f.loops: l[uvm_].uv = ((l.vert.co.x - gx) / 0.25 + 0.5, l.vert.co.y / 0.25 + 0.5)
+    mcols_ = [(0.66, 0.59, 0.47), (0.62, 0.55, 0.43), (0.7, 0.63, 0.5), (0.46, 0.34, 0.22)]   # wholemeal + bran
+    meal = bm_obj('quern_meal', bf_, [seed_tex('quern_meal', 512, 7000, 4, mcols_, (0.6, 0.53, 0.42), 0.8, 5)])
+    meal.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 1.0
     bvq = _BV.FromObject(slab, bpy.context.evaluated_depsgraph_get())
     xy = [(gx + rnd.gauss(0, 0.022), rnd.gauss(0, 0.02)) for _ in range(380)]
     gpts = []
@@ -533,7 +579,16 @@ elif RECIPE in ('hand_axe', 'quern', 'fire_stones'):
     gcols_ = [(0.55, 0.4, 0.21), (0.5, 0.36, 0.19), (0.6, 0.46, 0.26)]
     grain_ = kernels('quern_grain', gpts, (0.0062, 0.0031, 0.0028), [flat('qgrain%d' % i, c, 0.6, 0.3) for i, c in enumerate(gcols_)], seed=4)
     content('grain', 'wild grain (emmer)', 'food', ['eat', 'cook', 'grind'], [grain_])
-    content('meal', 'ground meal', 'food', ['eat', 'cook'], [meal])
+    dxy = []   # dust: specks thrown beyond the drift by the rubbing stroke (along the long axis), thinning outward
+    while len(dxy) < 900:   # dense at the drift's edge, thinning out: the edge fades instead of ending in a line
+      u_ = rnd.uniform(-1, 1); w_ = rnd.uniform(-1, 1); rr2 = math.hypot(u_, w_)
+      if rr2 < 1 and rnd.random() < (1 - rr2) ** 2.2: dxy.append((gx + u_ * 0.11 * 1.6, w_ * 0.11))
+    dpts = []
+    for x_, y_ in dxy:
+      h_ = bvq.ray_cast(Ms.inverted() @ Vector((x_, y_, 1.0)), Vector((0, 0, -1)), 5.0)
+      if h_[0] is not None and h_[1].z > 0.5: dpts.append(((Ms @ h_[0]) + Vector((0, 0, 0.0004)), (0, 0, 1)))
+    dust = kernels('quern_meal_dust', dpts, (0.0024, 0.0019, 0.0007), [flat('meal dust', (0.64, 0.57, 0.45), 1.0, 0.1)], jitter=0.4, seed=6)
+    content('meal', 'ground meal', 'food', ['eat', 'cook'], [meal, dust])
   elif RECIPE == 'fire_stones':
     # strike-a-light pair: a flint nodule (chalky cream cortex over most of it, 2-4 conchoidal break faces showing the
     # dark grey-black flint inside) and a smaller weathered pyrite nodule (brassy brown, knobbly cubic crust).
@@ -703,9 +758,40 @@ elif RECIPE == 'water_skin':
   parts.append(tube([Vector((nx - 0.02 + 0.05 * i / 8, 0, zc + 0.01 * i / 8)) for i in range(9)], rn, hide, 16))          # neck
   for dz in (0.0, 0.008, 0.016):                                                                                          # cord binding
     parts.append(tube([Vector((nx + 0.012 + dz, math.cos(a) * rn * 1.05, zc + math.sin(a) * rn * 1.05)) for a in [2 * math.pi * k / 24 for k in range(25)]], 0.0035, cordm, 6))
-  for sy in (-1, 1):                                                                                                      # tied leg stumps
-    parts.append(tube([Vector((-L_ * 0.3 + 0.012 * i, sy * W_ * (0.38 + 0.02 * i), zc + H_ * 0.15 + 0.008 * i)) for i in range(6)], 0.018, hide, 10))
-  parts.append(tube([Vector((nx + 0.02 - 0.08 * i / 10, math.sin(i / 10 * math.pi) * W_ * 0.5, zc + H_ * 0.35 + 0.05 * math.sin(i / 10 * math.pi))) for i in range(11)], 0.004, cordm, 6))   # carrying thong
+  # Duet job 32: the stumps stood out as straight capped pegs (read as horns) and the thong stood up as a stiff wire
+  # arch in mid-air. Now: hind-leg stumps taper and droop from the body, each gathered and bound with cord at its tip;
+  # the rawhide thong runs from the neck binding to one stump lying ON the hide (rays onto the bag), slack between
+  from mathutils.bvhtree import BVHTree as _BV
+  bpy.context.view_layer.update(); bvs_ = _BV.FromObject(o, bpy.context.evaluated_depsgraph_get())
+  def on_hide(x, y, lift):
+    h_ = bvs_.ray_cast(Vector((x, y, zc + H_ * 3)) - o.location, Vector((0, 0, -1)), 5.0)
+    return None if h_[0] is None else h_[0] + o.location + Vector((0, 0, lift))
+  def stump_rad(i, n): return 0.021 * (1 - 0.45 * i / (n - 1))
+  tips = []
+  for sy in (-1, 1):                                                                                                      # tied hind-leg stumps
+    root = Vector((-L_ * 0.34, sy * W_ * 0.3, zc + H_ * 0.12)); d_ = Vector((-0.35, sy * 1.0, -0.25)).normalized(); n_ = 7
+    pts_ = [root + d_ * (0.075 * i / (n_ - 1)) + Vector((0, 0, -0.012 * (i / (n_ - 1)) ** 2)) for i in range(n_)]
+    bt_ = bmesh.new(); rows_ = []
+    for i, p_ in enumerate(pts_):
+      t_ = (pts_[min(i + 1, n_ - 1)] - pts_[max(i - 1, 0)]).normalized(); a_ = t_.orthogonal().normalized(); b_ = t_.cross(a_)
+      rows_.append([bt_.verts.new(p_ + (a_ * math.cos(2 * math.pi * k / 10) + b_ * math.sin(2 * math.pi * k / 10)) * stump_rad(i, n_) * (1 + 0.12 * _nz.noise(p_ * 60 + Vector((k, sy, SEED))))) for k in range(10)])
+    for i in range(n_ - 1):
+      for k in range(10): bt_.faces.new((rows_[i][k], rows_[i][(k + 1) % 10], rows_[i + 1][(k + 1) % 10], rows_[i + 1][k]))
+    tipc_ = bt_.verts.new(pts_[-1] + d_ * 0.006)   # gathered, puckered end (not a flat cap)
+    for k in range(10): bt_.faces.new((rows_[-1][k], rows_[-1][(k + 1) % 10], tipc_))
+    bt_.faces.new(rows_[0][::-1]); bmesh.ops.recalc_face_normals(bt_, faces=bt_.faces)
+    st_ = bm_obj('stump', bt_, [hide]); parts.append(st_)
+    for j_ in range(3):                                                                                                   # cord binding near the tip
+      c_ = pts_[-2] + d_ * (0.006 * j_); t_ = d_; a_ = t_.orthogonal().normalized(); b_ = t_.cross(a_); rb_ = stump_rad(n_ - 2, n_) * 1.08
+      parts.append(tube([c_ + (a_ * math.cos(2 * math.pi * k / 18) + b_ * math.sin(2 * math.pi * k / 18)) * rb_ for k in range(19)], 0.0028, cordm, 6))
+    tips.append(pts_[-2])
+  th_ = []                                                                                                                # carrying thong, lying on the hide
+  a0_ = Vector((nx + 0.004, rn * 0.9, zc + rn * 0.6)); a1_ = tips[1] + Vector((0, 0, stump_rad(5, 7) * 1.1))
+  for i in range(25):
+    t_ = i / 24; x_ = a0_.x + (a1_.x - a0_.x) * t_; y_ = a0_.y + (a1_.y - a0_.y) * t_ + W_ * 0.22 * math.sin(math.pi * t_)
+    q_ = on_hide(x_, y_, 0.0042) if 0.06 < t_ < 0.94 else None
+    th_.append(q_ if q_ is not None else a0_.lerp(a1_, t_))
+  parts.append(tube(th_, 0.004, cordm, 6))
   # what it holds (props.json type water_skin): drinking water filling ~85 % of the bag, 4 mm inside the hide, free
   # surface level; and a carved wooden stopper in the bound neck (lifts out to pour / drink)
   bw_ = bmesh.new(); bw_.from_mesh(me); bw_.normal_update()

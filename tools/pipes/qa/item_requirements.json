@@ -1,5 +1,12 @@
 {
  "note": "What every item type must offer (owner 11 Dec: every thing usable in its own real way, with what belongs in/with it). uses = use-point kinds the glb must carry (root tw 'uses' or nodes with tw 'use'); any = at least one of these; contents = kinds of contained/accompanying items required (root tw 'contents' list, each with its own 'uses'); content_kinds_any lists alternatives. Types not listed fall back to '_default'. Add a type here the first time a pipeline makes one.",
+ "contents_modelled_note": "types whose pipelines model every content as its own node with geometry (props/assemble.py CONTENTS): a listed content with no modelled node FAILS use_gate 'modelled'; other types get a WARN until their pipeline models them (Duet job 32, 12 Dec)",
+ "contents_modelled": [
+  "pot",
+  "basket",
+  "quern",
+  "water_skin"
+ ],
  "verbs": {
   "drink": [
    "open",
