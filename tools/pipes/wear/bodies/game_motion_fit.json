@@ -43,6 +43,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Consume": {
@@ -89,6 +99,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Crouch_Fwd_Loop": {
@@ -120,20 +140,62 @@
     "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0143,
-    "pair": "upper_r in thigh_r",
+    "worst_depth_m": 0.0103,
+    "pair": "fore_l in shin_l",
     "bad_frames": 0,
     "frames_tested": 97,
     "fps_tested": 60.0,
     "verdict": "PASS"
    },
    "elder": {
-    "worst_depth_m": 0.0149,
-    "pair": "thigh_r in upper_r",
+    "worst_depth_m": 0.0099,
+    "pair": "fore_r in thigh_r",
     "bad_frames": 0,
     "frames_tested": 97,
     "fps_tested": 60.0,
     "verdict": "PASS"
+   }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)",
+   "repair": {
+    "fixes": [
+     {
+      "window": [
+       16.5,
+       28.5
+      ],
+      "plan": [
+       [
+        "legswivel",
+        "r",
+        -12
+       ]
+      ]
+     },
+     {
+      "window": [
+       43.0,
+       48
+      ],
+      "plan": [
+       [
+        "shrug",
+        "l",
+        3
+       ]
+      ]
+     }
+    ],
+    "ramp_frames": 6.0,
+    "tool": "humans/qa/solids_fix.py"
    }
   }
  },
@@ -181,6 +243,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Dance_Loop": {
@@ -227,6 +299,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Death01": {
@@ -273,6 +355,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Farm_Harvest": {
@@ -318,6 +410,35 @@
     "frames_tested": 97,
     "fps_tested": 60.0,
     "verdict": "PASS"
+   }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)",
+   "repair": {
+    "fixes": [
+     {
+      "window": [
+       20.0,
+       24.5
+      ],
+      "plan": [
+       [
+        "legswivel",
+        "l",
+        7
+       ]
+      ]
+     }
+    ],
+    "ramp_frames": 6.0,
+    "tool": "humans/qa/solids_fix.py"
    }
   }
  },
@@ -365,13 +486,23 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Fixing_Kneeling": {
   "self_hit": {
-   "worst_depth_m": 0.0206,
+   "worst_depth_m": 0.0213,
    "pair": "upper_l in thigh_l",
-   "bad_frames": 7,
+   "bad_frames": 8,
    "frames_tested": 251,
    "fps_tested": 60.0,
    "verdict": "FIX",
@@ -396,20 +527,62 @@
     "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0206,
-    "pair": "upper_l in thigh_l",
-    "bad_frames": 7,
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
     "frames_tested": 251,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
    },
    "elder": {
-    "worst_depth_m": 0.0187,
-    "pair": "upper_l in thigh_l",
-    "bad_frames": 6,
+    "worst_depth_m": 0.004,
+    "pair": "body in ground",
+    "bad_frames": 0,
     "frames_tested": 251,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
+   }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)",
+   "repair": {
+    "fixes": [
+     {
+      "window": [
+       20.5,
+       57.5
+      ],
+      "plan": [
+       [
+        "legswivel",
+        "l",
+        -5
+       ]
+      ]
+     },
+     {
+      "window": [
+       100.0,
+       108.0
+      ],
+      "plan": [
+       [
+        "legswivel",
+        "l",
+        -5
+       ]
+      ]
+     }
+    ],
+    "ramp_frames": 6.0,
+    "tool": "humans/qa/solids_fix.py"
    }
   }
  },
@@ -457,6 +630,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Hit_Knockback": {
@@ -488,8 +671,8 @@
     "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0131,
-    "pair": "upper_l in thigh_l",
+    "worst_depth_m": 0.0,
+    "pair": null,
     "bad_frames": 0,
     "frames_tested": 33,
     "fps_tested": 60.0,
@@ -503,16 +686,45 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)",
+   "repair": {
+    "fixes": [
+     {
+      "window": [
+       0,
+       1.0
+      ],
+      "plan": [
+       [
+        "shrug",
+        "l",
+        12
+       ]
+      ]
+     }
+    ],
+    "ramp_frames": 6.0,
+    "tool": "humans/qa/solids_fix.py"
+   }
   }
  },
  "Idle_FoldArms_Loop": {
   "self_hit": {
-   "worst_depth_m": 0.0474,
-   "pair": "fore_l in upper_r",
-   "bad_frames": 3,
+   "worst_depth_m": 0.0129,
+   "pair": "fore_r in upper_l",
+   "bad_frames": 0,
    "frames_tested": 97,
    "fps_tested": 60.0,
-   "verdict": "FIX",
+   "verdict": "PASS",
    "bodies": "ama,walker,elder"
   },
   "hands": {
@@ -526,30 +738,73 @@
   },
   "self_hit_60fps": {
    "ama": {
-    "worst_depth_m": 0.0445,
-    "pair": "fore_l in upper_r",
-    "bad_frames": 1,
+    "worst_depth_m": 0.0052,
+    "pair": "body in ground",
+    "bad_frames": 0,
     "frames_tested": 97,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0474,
-    "pair": "fore_l in upper_r",
-    "bad_frames": 3,
+    "worst_depth_m": 0.0102,
+    "pair": "fore_r in upper_l",
+    "bad_frames": 0,
     "frames_tested": 97,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
    },
    "elder": {
-    "worst_depth_m": 0.0111,
-    "pair": "fore_r in trunk",
+    "worst_depth_m": 0.0068,
+    "pair": "body in ground",
     "bad_frames": 0,
     "frames_tested": 97,
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
-  }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)",
+   "repair": {
+    "fixes": [
+     {
+      "window": [
+       0,
+       3.0
+      ],
+      "plan": [
+       [
+        "armswivel",
+        "r",
+        -7
+       ]
+      ]
+     },
+     {
+      "window": [
+       20.0,
+       28.5
+      ],
+      "plan": [
+       [
+        "armswivel",
+        "r",
+        -7
+       ]
+      ]
+     }
+    ],
+    "ramp_frames": 6.0,
+    "tool": "humans/qa/solids_fix.py"
+   }
+  },
+  "fix_note": "12 Dec: constant upperarm_l twist -5 deg about the bone axis (walker forearm 5.1 cm into right upper arm); 43/43 clean on ama, walker, elder at 60 fps"
  },
  "Idle_Lantern_Loop": {
   "self_hit": {
@@ -595,6 +850,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Idle_Loop": {
@@ -641,6 +906,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Idle_No_Loop": {
@@ -687,6 +962,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Idle_Talking_Loop": {
@@ -733,6 +1018,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Interact": {
@@ -779,6 +1074,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Jog_Fwd_Loop": {
@@ -825,6 +1130,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Jump_Land": {
@@ -871,6 +1186,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Jump_Loop": {
@@ -917,16 +1242,26 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Jump_Start": {
   "self_hit": {
-   "worst_depth_m": 0.0261,
-   "pair": "fore_l in shin_l",
-   "bad_frames": 2,
+   "worst_depth_m": 0.0072,
+   "pair": "fore_r in thigh_r",
+   "bad_frames": 0,
    "frames_tested": 65,
    "fps_tested": 60.0,
-   "verdict": "FIX",
+   "verdict": "PASS",
    "bodies": "ama,walker,elder"
   },
   "hands": {
@@ -940,29 +1275,39 @@
   },
   "self_hit_60fps": {
    "ama": {
-    "worst_depth_m": 0.0174,
-    "pair": "fore_l in thigh_l",
-    "bad_frames": 2,
+    "worst_depth_m": 0.0072,
+    "pair": "fore_r in thigh_r",
+    "bad_frames": 0,
     "frames_tested": 65,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0261,
-    "pair": "fore_l in shin_l",
-    "bad_frames": 2,
-    "frames_tested": 65,
-    "fps_tested": 60.0,
-    "verdict": "FIX"
-   },
-   "elder": {
-    "worst_depth_m": 0.0124,
+    "worst_depth_m": 0.0045,
     "pair": "fore_l in thigh_l",
     "bad_frames": 0,
     "frames_tested": 65,
     "fps_tested": 60.0,
     "verdict": "PASS"
+   },
+   "elder": {
+    "worst_depth_m": 0.0,
+    "pair": null,
+    "bad_frames": 0,
+    "frames_tested": 65,
+    "fps_tested": 60.0,
+    "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "LayToIdle": {
@@ -1009,6 +1354,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "NinjaJump_Idle_Loop": {
@@ -1055,6 +1410,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "NinjaJump_Land": {
@@ -1086,8 +1451,8 @@
     "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0134,
-    "pair": "upper_l in thigh_l",
+    "worst_depth_m": 0.0,
+    "pair": null,
     "bad_frames": 0,
     "frames_tested": 49,
     "fps_tested": 60.0,
@@ -1100,6 +1465,35 @@
     "frames_tested": 49,
     "fps_tested": 60.0,
     "verdict": "PASS"
+   }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)",
+   "repair": {
+    "fixes": [
+     {
+      "window": [
+       0,
+       11.0
+      ],
+      "plan": [
+       [
+        "shrug",
+        "l",
+        9
+       ]
+      ]
+     }
+    ],
+    "ramp_frames": 6.0,
+    "tool": "humans/qa/solids_fix.py"
    }
   }
  },
@@ -1147,6 +1541,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "OverhandThrow": {
@@ -1193,6 +1597,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "PickUp_Table": {
@@ -1239,6 +1653,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Push_Loop": {
@@ -1285,6 +1709,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Roll": {
@@ -1331,6 +1765,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Sitting_Idle_Loop": {
@@ -1377,6 +1821,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Sitting_Talking_Loop": {
@@ -1423,6 +1877,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Slide_Exit": {
@@ -1469,6 +1933,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Slide_Loop": {
@@ -1515,6 +1989,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Slide_Start": {
@@ -1561,6 +2045,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Spell_Simple_Enter": {
@@ -1607,6 +2101,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Spell_Simple_Exit": {
@@ -1653,6 +2157,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Spell_Simple_Idle_Loop": {
@@ -1699,6 +2213,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Spell_Simple_Shoot": {
@@ -1745,6 +2269,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Sprint_Loop": {
@@ -1791,6 +2325,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "TreeChopping_Loop": {
@@ -1837,6 +2381,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Walk_Carry_Loop": {
@@ -1883,16 +2437,26 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Walk_Loop": {
   "self_hit": {
-   "worst_depth_m": 0.0151,
+   "worst_depth_m": 0.0121,
    "pair": "body in ground",
-   "bad_frames": 1,
+   "bad_frames": 0,
    "frames_tested": 65,
    "fps_tested": 60.0,
-   "verdict": "FIX",
+   "verdict": "PASS",
    "bodies": "ama,walker,elder"
   },
   "hands": {
@@ -1906,7 +2470,7 @@
   },
   "self_hit_60fps": {
    "ama": {
-    "worst_depth_m": 0.0104,
+    "worst_depth_m": 0.0089,
     "pair": "body in ground",
     "bad_frames": 0,
     "frames_tested": 65,
@@ -1914,21 +2478,31 @@
     "verdict": "PASS"
    },
    "walker": {
-    "worst_depth_m": 0.0151,
+    "worst_depth_m": 0.0121,
     "pair": "body in ground",
-    "bad_frames": 1,
+    "bad_frames": 0,
     "frames_tested": 65,
     "fps_tested": 60.0,
-    "verdict": "FIX"
+    "verdict": "PASS"
    },
    "elder": {
-    "worst_depth_m": 0.0147,
+    "worst_depth_m": 0.0116,
     "pair": "body in ground",
     "bad_frames": 0,
     "frames_tested": 65,
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  },
  "Yes": {
@@ -1975,6 +2549,16 @@
     "fps_tested": 60.0,
     "verdict": "PASS"
    }
+  },
+  "solids": {
+   "verdict": "PASS",
+   "bodies": [
+    "ama",
+    "walker",
+    "elder"
+   ],
+   "fps": 60,
+   "check": "qa/penetrate.py --ground (PEN_FPS=60)"
   }
  }
 }

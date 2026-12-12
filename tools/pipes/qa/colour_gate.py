@@ -13,6 +13,11 @@
 #   measured per image: median luma, median saturation, warmth (median R-B) of the object pixels (sRGB 0..1)
 #   FAIL if our object is brighter than 85% of the real objects + 0.06, or less saturated than 85% of them - 0.04
 #        (wood that reads grey-white), or colder than 85% of them - 0.04.
+#   12 Dec (planted-fault tests, duet job 43): a base colour written in the wrong colour space passed. Linear values
+#        saved as sRGB render far darker AND more saturated (a stone's luma 0.51 -> 0.19, saturation 0.38 -> 0.63), and
+#        only "paler / greyer / colder" were judged. Now also FAIL if darker than 0.55 x the 15th percentile of the real
+#        ones (COLOUR_DARK_X; the mix-up takes mid tones to about 0.3-0.45 x, while a real dark lichen rock sits at 0.59 x
+#        the other stones), or more saturated than 85% of them + 0.12 (COLOUR_SAT_M).
 # Needs >= 4 plain-background photos; otherwise the centre of >= 8 field photos stands in (mode 'centre'); else NO_REFS.
 #   python3 colour_gate.py SUBJECTS.json OUT.json      SUBJECTS = [{"id","query","renders":[studio shot pngs]}]
 # Reference photos come from qa/photo_ref.py's shared cache (fetching from Commons on a pod when missing).
@@ -26,6 +31,23 @@ for m in ('torch', 'open_clip'):   # photo_ref's Commons/cache helpers need neit
     except ImportError:
       s = types.ModuleType(m); s.no_grad = lambda: (lambda f: f); s.cuda = types.SimpleNamespace(is_available=lambda: False); sys.modules[m] = s
 import photo_ref as pr
+
+def limits(st):
+  """st: N x 3 (luma, saturation, warmth) of the real objects -> the bounds our object must sit inside"""
+  st = np.asarray(st, np.float64); E_ = lambda k, d: float(os.environ.get(k, d))
+  return {'luma_max': float(np.percentile(st[:, 0], 85)) + 0.06, 'saturation_min': float(np.percentile(st[:, 1], 15)) - 0.04,
+          'warmth_min': float(np.percentile(st[:, 2], 15)) - 0.04, 'luma_min': float(np.percentile(st[:, 0], 15)) * E_('COLOUR_DARK_X', '0.55'),
+          'saturation_max': float(np.percentile(st[:, 1], 85)) + E_('COLOUR_SAT_M', '0.12')}
+
+def judge(v, lim):
+  """v: (luma, saturation, warmth) of our object (obj_stats) -> list of issues against limits(real)"""
+  iss = []
+  if v[0] > lim['luma_max']: iss.append('object paler than the real ones (luma %.2f > %.2f)' % (v[0], lim['luma_max']))
+  if v[0] < lim['luma_min']: iss.append('object darker than the real ones (luma %.2f < %.2f): linear colour saved as sRGB, or a crushed grade' % (v[0], lim['luma_min']))
+  if v[1] < lim['saturation_min']: iss.append('object greyer than the real ones (saturation %.2f < %.2f)' % (v[1], lim['saturation_min']))
+  if v[1] > lim['saturation_max']: iss.append('object more saturated than the real ones (saturation %.2f > %.2f): linear colour saved as sRGB?' % (v[1], lim['saturation_max']))
+  if v[2] < lim['warmth_min']: iss.append('object colder than the real ones (warmth %.2f < %.2f)' % (v[2], lim['warmth_min']))
+  return iss
 EXTRA = os.environ.get('REFCACHE_GLOB')   # local runs: where pushed pod refcaches were unpacked
 if EXTRA:
   _old = pr._shared
@@ -98,6 +120,9 @@ def top_check(r, control=None):
 
 import re, struct
 GLOSSY = re.compile(os.environ.get('GLOSSY_OK', r'flint|chert|obsidian|wax|glaz|glass|wet|water|lacquer|polish|ice|metal|varnish|oil|enamel|gem|leaf|skin|eye|hair'), re.I)
+try:
+  sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import material_words as _MW
+except Exception: _MW = None
 SPEC_MAX = float(os.environ.get('SHEEN_SPEC_MAX', '0.4'))   # KHR specularFactor (glTF default 1.0 = Blender IOR level 0.5)
 def sheen_check(glb):
   """dry weathered wood, stone, hide, cloth, earth and plaster have almost no mirror sheen; at the glTF default the sky
@@ -116,9 +141,14 @@ def sheen_check(glb):
         met *= float(a_[..., 2].mean())
       except Exception: pass
     if met >= 0.5: continue   # metal: judged by its own rules
-    if GLOSSY.search(nm): continue
+    if GLOSSY.search(nm) or 'KHR_materials_transmission' in m.get('extensions', {}): continue
+    # one judgment with low_spec/glb_audit (qa/material_words.json, 12 Dec): glass, glaze, enamel, lacquer, plastic and
+    # screens are real dielectrics (specular 1.0 = IOR 1.5, never lowered); natural sheen/soft goods cap 0.5; dry SPEC_MAX
+    c = _MW.classify(nm) if _MW else 'dry'
+    if c in ('dielectric', 'metal'): continue
+    lim = 0.5 if c == 'semi' else SPEC_MAX
     f = float(m.get('extensions', {}).get('KHR_materials_specular', {}).get('specularFactor', 1.0))
-    if f > SPEC_MAX: iss.append('material %s: sheen too high for a dry natural surface (specularFactor %.2f > %.2f)' % (nm, f, SPEC_MAX))
+    if f > lim + 1e-3: iss.append('material %s: sheen too high for a %s surface (specularFactor %.2f > %.2f)' % (nm, 'soft/natural-sheen' if c == 'semi' else 'dry natural', f, lim))
   return {'glb': glb, 'issues': iss, 'verdict': 'FIX' if iss else 'PASS'}
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] == '--sheen':
@@ -139,16 +169,13 @@ if __name__ == '__main__':
     mode = 'object'
     if len(st) < 4 and len(cst) >= 8: st = cst; mode = 'centre'   # field photos only (towers, boats afloat): centre of frame
     if len(st) < 4: rep[s['id']] = {'verdict': 'NO_REFS', 'usable_photos': len(st), 'sheen': [sheen_check(g_) for g_ in s.get('glbs', []) if os.path.exists(g_)], 'tops': [x for x in (top_check(r, s.get('top_control')) for r in s.get('tops', [])) if x]}; print('COLOUR NO_REFS', s['id'], len(st)); continue
-    st = np.array(st); hi_l = float(np.percentile(st[:, 0], 85)) + 0.06; lo_s = float(np.percentile(st[:, 1], 15)) - 0.04; lo_w = float(np.percentile(st[:, 2], 15)) - 0.04
+    st = np.array(st); lim = limits(st)
     res = []
     for r in s['renders']:
       if not os.path.exists(r): continue
       v = obj_stats(Image.open(r), strict=False)
       if v is None: res.append({'render': r, 'verdict': 'NO_OBJECT'}); continue
-      iss = []
-      if v[0] > hi_l: iss.append('object paler than the real ones (luma %.2f > %.2f)' % (v[0], hi_l))
-      if v[1] < lo_s: iss.append('object greyer than the real ones (saturation %.2f < %.2f)' % (v[1], lo_s))
-      if v[2] < lo_w: iss.append('object colder than the real ones (warmth %.2f < %.2f)' % (v[2], lo_w))
+      iss = judge(v, lim)
       res.append({'render': r, 'luma': round(float(v[0]), 3), 'saturation': round(float(v[1]), 3), 'warmth': round(float(v[2]), 3), 'issues': iss, 'verdict': 'FIX' if iss else 'PASS'})
       print('COLOUR', 'FIX' if iss else 'PASS', s['id'], os.path.basename(os.path.dirname(r)), '; '.join(iss))
     tops = [x for x in (top_check(r, s.get('top_control')) for r in s.get('tops', [])) if x]
@@ -156,5 +183,5 @@ if __name__ == '__main__':
     for x in sheens: print('SHEEN', x['verdict'], s['id'], x['glb'], '; '.join(x['issues']))
     for x in tops: print('COLOUR_TOP', x['verdict'], s['id'], os.path.basename(os.path.dirname(x['render'])), '; '.join(x.get('issues', [])))
     rep[s['id']] = {'tops': tops, 'sheen': sheens, 'refs': len(st), 'mode': mode, 'ref_median': {k: round(float(x), 3) for k, x in zip(('luma', 'saturation', 'warmth'), np.median(st, 0))},
-                    'limits': {'luma_max': round(hi_l, 3), 'saturation_min': round(lo_s, 3), 'warmth_min': round(lo_w, 3)}, 'renders': res}
+                    'limits': {k: round(x, 3) for k, x in lim.items()}, 'renders': res}
   json.dump(rep, open(sys.argv[2], 'w'), indent=1)

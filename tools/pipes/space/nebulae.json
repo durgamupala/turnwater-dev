@@ -1,0 +1,15 @@
+{
+ "about": "Invented emission nebulae seen from Veyra's sky and from its later telescopes (Beyond era). Shapes follow from the cluster's ionising output, gas density and turbulence in nebula.py; no real nebula is copied.",
+ "bodies": {
+  "nebula_blister": {
+   "era": "B", "seed": 7311, "Q_per_s": 2e50, "n_cm3": 60, "mach": 7, "beta": 3.6, "cluster_offset": [-0.25, 0.1, 0.3],
+   "gradient": [0.9, 0.3, 0.5], "cavity": 0.8, "dust": 2.5, "tau_per_pc": 0.6, "o3_reach": 0.6, "o3_strength": 1.2, "tau_median": 3.0,
+   "reflection": 0.02, "cluster_stars": 45, "field_stars": 1800, "box_rs": 3.0
+  },
+  "nebula_shell": {
+   "era": "B", "seed": 8221, "Q_per_s": 6e49, "n_cm3": 25, "mach": 5, "beta": 3.8, "cluster_offset": [0.0, 0.0, 0.0],
+   "gradient": [0.2, -0.3, 0.1], "cavity": 0.9, "dust": 1.6, "tau_per_pc": 0.5, "o3_reach": 0.55, "o3_strength": 1.0, "tau_median": 2.0,
+   "reflection": 0.015, "cluster_stars": 25, "field_stars": 2200, "box_rs": 2.4
+  }
+ }
+}

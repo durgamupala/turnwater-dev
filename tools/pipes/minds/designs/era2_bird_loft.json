@@ -1,0 +1,831 @@
+{
+ "id": "era2_bird_loft",
+ "era": "II",
+ "name": "(engine names it)",
+ "mount": "ground",
+ "parts": [
+  {
+   "id": "footing",
+   "material": "granite",
+   "shape": {
+    "kind": "box",
+    "x": 0.9,
+    "y": 0.9,
+    "z": 0.35
+   },
+   "at": [
+    0,
+    0,
+    0.175
+   ]
+  },
+  {
+   "id": "post",
+   "material": "oak",
+   "shape": {
+    "kind": "cylinder",
+    "r": 0.07,
+    "h": 2.2
+   },
+   "at": [
+    0,
+    0,
+    1.45
+   ]
+  },
+  {
+   "id": "brace_e",
+   "material": "oak",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.025,
+    "points": [
+     [
+      0.095,
+      0,
+      2.15
+     ],
+     [
+      0.33,
+      0,
+      2.525
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "brace_w",
+   "material": "oak",
+   "shape": {
+    "kind": "rod_path",
+    "r": 0.025,
+    "points": [
+     [
+      -0.095,
+      0,
+      2.15
+     ],
+     [
+      -0.33,
+      0,
+      2.525
+     ]
+    ]
+   },
+   "at": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "floor",
+   "material": "pine",
+   "shape": {
+    "kind": "box",
+    "x": 0.86,
+    "y": 0.66,
+    "z": 0.03
+   },
+   "at": [
+    0,
+    0,
+    2.565
+   ]
+  },
+  {
+   "id": "back",
+   "material": "pine",
+   "shape": {
+    "kind": "box",
+    "x": 0.84,
+    "y": 0.02,
+    "z": 0.46
+   },
+   "at": [
+    0,
+    0.29,
+    2.81
+   ]
+  },
+  {
+   "id": "side_e",
+   "material": "pine",
+   "shape": {
+    "kind": "box",
+    "x": 0.02,
+    "y": 0.56,
+    "z": 0.46
+   },
+   "at": [
+    0.39,
+    0,
+    2.81
+   ]
+  },
+  {
+   "id": "side_w",
+   "material": "pine",
+   "shape": {
+    "kind": "box",
+    "x": 0.02,
+    "y": 0.56,
+    "z": 0.46
+   },
+   "at": [
+    -0.39,
+    0,
+    2.81
+   ]
+  },
+  {
+   "id": "front_low",
+   "material": "pine",
+   "shape": {
+    "kind": "box",
+    "x": 0.84,
+    "y": 0.02,
+    "z": 0.18
+   },
+   "at": [
+    0,
+    -0.29,
+    2.67
+   ]
+  },
+  {
+   "id": "front_high",
+   "material": "pine",
+   "shape": {
+    "kind": "box",
+    "x": 0.84,
+    "y": 0.02,
+    "z": 0.14
+   },
+   "at": [
+    0,
+    -0.29,
+    2.97
+   ]
+  },
+  {
+   "id": "roof",
+   "material": "pine",
+   "shape": {
+    "kind": "box",
+    "x": 0.94,
+    "y": 0.7,
+    "z": 0.03
+   },
+   "at": [
+    0,
+    -0.02,
+    3.055
+   ]
+  },
+  {
+   "id": "ledge",
+   "material": "pine",
+   "shape": {
+    "kind": "box",
+    "x": 0.7,
+    "y": 0.13,
+    "z": 0.02
+   },
+   "at": [
+    0,
+    -0.345,
+    2.77
+   ]
+  },
+  {
+   "id": "trap",
+   "material": "pine",
+   "shape": {
+    "kind": "box",
+    "x": 0.74,
+    "y": 0.02,
+    "z": 0.12
+   },
+   "at": [
+    0,
+    -0.29,
+    2.845
+   ]
+  },
+  {
+   "id": "capsule",
+   "material": "reed",
+   "shape": {
+    "kind": "tube",
+    "r_out": 0.005,
+    "r_in": 0.0035,
+    "h": 0.05
+   },
+   "at": [
+    0.2,
+    0.1,
+    2.605
+   ]
+  }
+ ],
+ "joints": [
+  {
+   "id": "pin_post",
+   "kind": "peg",
+   "a": "post",
+   "b": "footing",
+   "at": [
+    0,
+    0,
+    0.35
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.04,
+    "l_m": 0.36,
+    "through": [
+     "footing"
+    ]
+   }
+  },
+  {
+   "id": "brace_lo_e",
+   "kind": "lash",
+   "a": "brace_e",
+   "b": "post",
+   "at": [
+    0.07,
+    0,
+    2.15
+   ],
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.005,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "brace_lo_w",
+   "kind": "lash",
+   "a": "brace_w",
+   "b": "post",
+   "at": [
+    -0.07,
+    0,
+    2.15
+   ],
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.005,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "peg_floor",
+   "kind": "peg",
+   "a": "floor",
+   "b": "post",
+   "at": [
+    0,
+    0,
+    2.565
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.018,
+    "l_m": 0.15,
+    "through": [
+     "floor"
+    ]
+   }
+  },
+  {
+   "id": "brace_hi_e",
+   "kind": "lash",
+   "a": "brace_e",
+   "b": "floor",
+   "at": [
+    0.33,
+    0,
+    2.55
+   ],
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.005,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "brace_hi_w",
+   "kind": "lash",
+   "a": "brace_w",
+   "b": "floor",
+   "at": [
+    -0.33,
+    0,
+    2.55
+   ],
+   "fastener": {
+    "material": "bast_fibre",
+    "d_m": 0.005,
+    "wraps": 6
+   }
+  },
+  {
+   "id": "peg_back",
+   "kind": "peg",
+   "a": "back",
+   "b": "floor",
+   "at": [
+    0.3,
+    0.29,
+    2.58
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "floor"
+    ]
+   }
+  },
+  {
+   "id": "peg2_back",
+   "kind": "peg",
+   "a": "back",
+   "b": "floor",
+   "at": [
+    -0.3,
+    0.29,
+    2.58
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "floor"
+    ]
+   }
+  },
+  {
+   "id": "peg_side_e",
+   "kind": "peg",
+   "a": "side_e",
+   "b": "floor",
+   "at": [
+    0.39,
+    0.15,
+    2.58
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "floor"
+    ]
+   }
+  },
+  {
+   "id": "peg2_side_e",
+   "kind": "peg",
+   "a": "side_e",
+   "b": "floor",
+   "at": [
+    0.39,
+    -0.15,
+    2.58
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "floor"
+    ]
+   }
+  },
+  {
+   "id": "peg_side_w",
+   "kind": "peg",
+   "a": "side_w",
+   "b": "floor",
+   "at": [
+    -0.39,
+    0.15,
+    2.58
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "floor"
+    ]
+   }
+  },
+  {
+   "id": "peg2_side_w",
+   "kind": "peg",
+   "a": "side_w",
+   "b": "floor",
+   "at": [
+    -0.39,
+    -0.15,
+    2.58
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "floor"
+    ]
+   }
+  },
+  {
+   "id": "peg_front_low",
+   "kind": "peg",
+   "a": "front_low",
+   "b": "floor",
+   "at": [
+    0.3,
+    -0.29,
+    2.58
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "floor"
+    ]
+   }
+  },
+  {
+   "id": "peg2_front_low",
+   "kind": "peg",
+   "a": "front_low",
+   "b": "floor",
+   "at": [
+    -0.3,
+    -0.29,
+    2.58
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "floor"
+    ]
+   }
+  },
+  {
+   "id": "peg_fh_side_e",
+   "kind": "peg",
+   "a": "front_high",
+   "b": "side_e",
+   "at": [
+    0.39,
+    -0.29,
+    2.97
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "front_high"
+    ]
+   }
+  },
+  {
+   "id": "peg_fh_side_w",
+   "kind": "peg",
+   "a": "front_high",
+   "b": "side_w",
+   "at": [
+    -0.39,
+    -0.29,
+    2.97
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "front_high"
+    ]
+   }
+  },
+  {
+   "id": "peg_roof_side_e_25",
+   "kind": "peg",
+   "a": "roof",
+   "b": "side_e",
+   "at": [
+    0.39,
+    0.25,
+    3.04
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "roof"
+    ]
+   }
+  },
+  {
+   "id": "peg_roof_side_w_25",
+   "kind": "peg",
+   "a": "roof",
+   "b": "side_w",
+   "at": [
+    -0.39,
+    0.25,
+    3.04
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "roof"
+    ]
+   }
+  },
+  {
+   "id": "peg_roof_side_e_-20",
+   "kind": "peg",
+   "a": "roof",
+   "b": "side_e",
+   "at": [
+    0.39,
+    -0.2,
+    3.04
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "roof"
+    ]
+   }
+  },
+  {
+   "id": "peg_roof_side_w_-20",
+   "kind": "peg",
+   "a": "roof",
+   "b": "side_w",
+   "at": [
+    -0.39,
+    -0.2,
+    3.04
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.012,
+    "l_m": 0.08,
+    "through": [
+     "roof"
+    ]
+   }
+  },
+  {
+   "id": "peg_ledge_-25",
+   "kind": "peg",
+   "a": "ledge",
+   "b": "front_low",
+   "at": [
+    -0.25,
+    -0.29,
+    2.76
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.01,
+    "l_m": 0.06,
+    "through": [
+     "ledge"
+    ]
+   }
+  },
+  {
+   "id": "peg_ledge_25",
+   "kind": "peg",
+   "a": "ledge",
+   "b": "front_low",
+   "at": [
+    0.25,
+    -0.29,
+    2.76
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.01,
+    "l_m": 0.06,
+    "through": [
+     "ledge"
+    ]
+   }
+  },
+  {
+   "id": "hinge_trap",
+   "kind": "hinge",
+   "a": "trap",
+   "b": "front_high",
+   "at": [
+    0,
+    -0.29,
+    2.898
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "fastener": {
+    "material": "oak",
+    "d_m": 0.006,
+    "l_m": 0.76,
+    "through": [
+     "trap"
+    ]
+   }
+  },
+  {
+   "id": "capsule_rest",
+   "kind": "rests_in",
+   "a": "capsule",
+   "b": "floor",
+   "at": [
+    0.2,
+    0.1,
+    2.58
+   ]
+  }
+ ],
+ "moves": [
+  {
+   "part": "trap",
+   "kind": "rotate",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "about": [
+    0,
+    -0.29,
+    2.898
+   ],
+   "range": [
+    0,
+    80
+   ]
+  }
+ ],
+ "nets": [
+  {
+   "id": "messenger",
+   "kind": "messenger",
+   "loft": "floor",
+   "entrance": [
+    "front_low",
+    "front_high"
+   ],
+   "ledge": "ledge",
+   "trap": "trap",
+   "bird": {
+    "mass_kg": 0.4,
+    "span_m": 0.65,
+    "fat_frac": 0.1,
+    "note": "the people's tamed homing bird (nature pipeline)"
+   }
+  }
+ ],
+ "uses": [
+  {
+   "use": "signal",
+   "part": "capsule"
+  },
+  {
+   "use": "open",
+   "part": "trap"
+  },
+  {
+   "use": "look",
+   "at": [
+    0,
+    -0.8,
+    1.6
+   ]
+  }
+ ],
+ "claims": {
+  "messenger.speed_kmh": 78.0,
+  "messenger.reach_km": 933.0
+ }
+}

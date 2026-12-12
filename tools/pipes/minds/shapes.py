@@ -75,16 +75,22 @@ def sdf_local(kind, d, p):
     return out
   if kind == 'coil' and (d['pitch'] <= 2.5 * d['r_wire'] or d.get('layers', 1) > 1):
     ri, ro = winding(d); mid = (ri + ro) / 2; hw = (ro - ri) / 2
-    return _rz(np.abs(rxy - mid) - hw, z, d['pitch'] * d['turns'] / 2 + d['r_wire'])
+    return _rz(np.abs(rxy - mid) - hw, z, d['pitch'] * d['turns'] / 2 + wire_r(d))
   if kind in ('rod_path', 'coil'):
-    pts = path_points(kind, d); r = d['r'] if kind == 'rod_path' else d['r_wire']
+    pts = path_points(kind, d); r = d['r'] if kind == 'rod_path' else wire_r(d)
     return np.min([_seg_dist(p, pts[i], pts[i + 1]) for i in range(len(pts) - 1)], axis=0) - r
   raise ValueError('unknown shape kind %s' % kind)
 
 
+def wire_r(d):
+  """Outside radius of a coil's wire: the copper plus any thread or varnish wound over it (cover_t, from the part's
+  'covered'), which is what lies against the next turn and the next layer."""
+  return d['r_wire'] + d.get('cover_t', 0.0)
+
+
 def winding(d):
-  """Inner and outer radius of a coil's winding (all layers)."""
-  return d['r_coil'] - d['r_wire'], d['r_coil'] + (2 * d.get('layers', 1) - 1) * d['r_wire']
+  """Inner and outer radius of a coil's winding (all layers), each layer one covered wire thick."""
+  rw = wire_r(d); return d['r_coil'] - rw, d['r_coil'] + (2 * d.get('layers', 1) - 1) * rw
 
 
 def coil_turns(d): return d['turns'] * d.get('layers', 1)
@@ -108,7 +114,7 @@ def half_extent_local(kind, d):
   if kind == 'cone': r = max(d['r1'], d['r2']); return np.array([r, r, d['h'] / 2])
   if kind == 'lens': return np.array([d['r'], d['r'], d['t'] / 2])
   if kind == 'coil':
-    ro = winding(d)[1] + d['r_wire']; return np.array([ro, ro, d['pitch'] * d['turns'] / 2 + d['r_wire']])
+    ro = winding(d)[1] + wire_r(d); return np.array([ro, ro, d['pitch'] * d['turns'] / 2 + wire_r(d)])
   if kind == 'rod_path':
     pts = path_points(kind, d); return np.maximum(np.abs(pts.min(0)), np.abs(pts.max(0))) + d['r']
   raise ValueError(kind)
@@ -145,6 +151,7 @@ class Part:
   def __init__(self, spec):
     self.spec = spec; self.id = spec['id']; sh = spec['shape']; self.kind = sh['kind']
     self.d = {k: v for k, v in sh.items() if k != 'kind'}
+    if self.kind == 'coil' and spec.get('covered'): self.d['cover_t'] = spec['covered'].get('t_m', 0.0003)   # covered magnet wire
     self.at = np.asarray(spec.get('at', (0, 0, 0)), float); self.R = euler(spec.get('rot'))
     he = half_extent_local(self.kind, self.d); corners = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]) * he
     w = corners @ self.R.T + self.at; self.lo, self.hi = w.min(0), w.max(0)

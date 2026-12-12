@@ -25,7 +25,7 @@ Owner rules this pipeline is built on (11 Dec):
     verdict.json
 
     tools/pipes/minds/run.sh WORLD.json|designs OUT      (BLENDER=blender or a python with bpy; PREVIEW=1)
-    python3 tools/pipes/minds/tests.py                  (49 cases: broken builds the gate must fail, good ones it must pass)
+    python3 tools/pipes/minds/tests.py                  (98 cases: every invention must pass, planted faults must fail; xfail = known hole)
     python3 tools/pipes/minds/dimensions.py --png sw.png (rules and looks of each other dimension)
     BPY_PYTHON tools/pipes/minds/dim_render.py OUT       (each dimension's light rendered at noon and sunset, colours gated)
 
@@ -58,15 +58,21 @@ Owner rules this pipeline is built on (11 Dec):
 - `from_engine.py` engine build -> design; `physics_gate.py`; `tests.py`; `build.py`; `looks.json` stuff -> scan + real albedo; `tex2k/` extra scans.
 - Hook-up wire (copper rod_path r <= 1 mm) is thread-covered (`covered`): brown in the build, insulated in the gate (touching is not a connection).
 - `designs/make_fixtures.py` eleven test devices across eras (beacon, spark radio station, tally store, sun-flash heliograph, gear reckoner, electromagnet relay, wired relay adder, two-bit relay memory, two-lens light relay, earth-return wire line station, sky-cable end mast). `designs/engine_day60/` the World Clock's own inventions after 60 days (agole vcvk3p 606a06e), converted.
+- `dim_tests.py` controls for dimensions.py: Earth values (walk, jump, fall, Airy wave, rain, pure-air range, blackbody colours vs colour-science) and scaling laws (g, air, sun, space dimensions, arrow, slow light); 23 checks.
 - `dim_render.py` dimension light test (Cycles CPU): sky and an 18% grey card must keep the computed sky / sun+sky+bounce chromaticity within 0.03; far cards at 5/20/50 km must dim by the dimension's clean-air extinction (transmittance within 0.03); lamp falloff read back from cards must be 1/r^(n-1) within 0.1 (four_fold's 1/r^3 via the light's node tree).
 - `dimensions.json`, `dimensions.py`, `DIMENSIONS.md` other dimensions.
 
 ## Status (11 Dec)
 
+- 12 Dec 09:50 UTC: wind check (25 m/s gale, drag on every part, overturn x1.5 and slide) for things left out (span, radio, sight, messenger nets or site left_out); era II messenger-bird loft (messenger net: Pennycuick flight power -> cruise 78 km/h, fat range, 12 h day: 933 km); bores re-UV'd after boolean cuts.
+- 12 Dec 07:20 UTC (duet/world-clock-day90): day-90 world (101 works, 2 of them new after day 60: begu iron wire day 78, medite day 79) through the gate. Four holes closed, each with tests (128/128): grown tubes held to the size bone and reed grow (extra.json grown_max_d_m, grown_max_bore; six identical 10 cm bone pots with 3 mm walls and a 37.8 cm reed now FAIL, kept as named engine findings); a drum skin must lie on the body's rim over its mouth; from_engine no longer lays a drum skin on the ground under its body (hesu, lolige re-converted in day60 and day90); a fire's walls count as an enclosure only if heatproof, and a claimed fire in a wooden or other non-heatproof vessel fails. Minds day 90: 13 of 20 pass.
+- 12 Dec (duet job 48, CPU): all 30 designs (11 hand + 19 day-60) run through physics, build, world rules, sheen, patches, albedo, audit and use. Holes closed: windings must be covered wire that fits its pitch (15 bare turn-on-turn copper coils in 6 hand designs were passing); a light from fat or wax needs a wick (the lamp was a bare wax ball); the use list now knows connect/switch/signal/look/listen/tune/climb (10 signal machines read "no way to use it at all"). Hand designs redesigned: covered coils (bast thread), lamp as a wicked candle in a bronze dish, era I beacon as a lashed log crib with a clay-daubed log deck on bare earth (no 2 t dressed granite slab, no 1.5 m fired clay dish). Pod gates (photo, colour, top, paste) still not run.
+
 - 11 Dec 19:30 UTC: first memory: era V two-bit relay store (set/reset latches) passes stepped write/hold/erase; relay machines now carry every logic wire; all pass world rules.
 
 - 11 Dec 17:50 UTC: after the invention thread's fire/float fix (agole PR #33), the 60-day run (vcvk3p 606a06e, 99 works) gives 19 of 19 minds builds passing physics; all build on CPU with sheen and patches passing. Dimension falloff test added (four_fold 1/r^3 PASS).
 
+- 12 Dec 07:00 UTC: duet fault branch merged (98 tests) and its four holes closed: glue bonds carry load (and soften in the sun), hang/wall mounts name their hook and fixing, signal hill heights checked against the place, every engine part's built weight within 1.5x of the World Clock's (balls keep the engine volume, coats spread the engine mass).
 - 11 Dec 17:00 UTC: World Clock 60-day run (vcvk3p 1bbd3e3, 96 works): 18 of 19 minds builds pass physics. Converter: vessel height = inside depth (floor below), contents rest on the floor, coatings wrap the host, nets become a cord bundle of their real cord length. The one fail (hapi: fire 1050 C claimed from a wood/forced set-up that the build does not have) is sent to the invention thread.
 
 - 11 Dec 15:30 UTC: circuits engine wired into the gate; era VI wire line station (4 cells, key, sounder, earth return) passes, reaches 36 km; dimension air test (far cards dim by computed extinction) passes for all 4 distinct airs.

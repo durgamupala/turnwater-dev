@@ -1,0 +1,1272 @@
+# Vehicles pipeline, later-era forms (exec'd by forms.py before its dispatch, inside invent/craft.py, so every helper
+# there is in reach: panel, bar, tube, ring, _mat, _loft, _cut, _boot, open_vessel, feat, mover, feat_xf, finish, parts):
+#   bus        - era VI city bus (original): low-floor body on two axles, flush black glazing band between a sea-teal
+#                skirt and a sand-cream roof, raked wraparound windscreen under a destination band, two double-leaf
+#                outward-swinging doors, a driver's cab with its own half door, engine hatch, roof hatches, front flap
+#   motorcycle - era V touring motorcycle (original): loop frame, flat tank between the top tubes, an air-cooled single
+#                with finned barrel, girder fork on a raked steering head, sprung saddle, rigid rear, side stand
+#   cargoship  - era VI coastal multipurpose freighter (original): steel hull with bulb bow and transom, aft deckhouse,
+#                two box holds under hydraulic hatch lids, two slewing deck cranes, gangway, mooring gear
+# Frame while building: x along the length (front at +x), z up, ground (or the keel) at z = 0. Machined and pressed parts
+# are true (sbar, no hand-made jitter); doors, hatches, lids, the stand and the gangway are movers (motion check at 60
+# fps and the door frame tests: every frame and in-between, alone, together, with the wheels at full lock and bump).
+from mathutils.bvhtree import BVHTree as _LB
+
+
+def sbar(p0, p1, r, mat, sides=12):
+  """a true machined bar or tube (bar() bends and roughens wood; steel tube and chrome are straight and round)"""
+  d = p1 - p0; L = d.length
+  bpy.ops.mesh.primitive_cylinder_add(vertices=sides, radius=r, depth=max(L, 1e-4), location=(p0 + p1) / 2)
+  o = bpy.context.object; o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); bpy.ops.object.transform_apply(rotation=True)
+  bpy.context.view_layer.update(); grain_uv(o, 'bar'); return finish(o, mat)
+
+
+def tyre(c, R, h, w, mat, seg=64, rseg=14, axis='y'):
+  """a tyre: torus of oval section (sidewall h tall, tread w wide), outer radius R, axle along y (or x)"""
+  bm = bmesh.new(); rows = []; Rm = R - h / 2
+  for i in range(seg):
+    a = 2 * math.pi * i / seg; ca, sa = math.cos(a), math.sin(a); row = []
+    for j in range(rseg):
+      b = 2 * math.pi * j / rseg; sq_ = math.copysign(abs(math.cos(b)) ** 0.7, math.cos(b))   # squarer shoulders than a round torus
+      rr = Rm + h / 2 * sq_; ax_ = w / 2 * math.copysign(abs(math.sin(b)) ** 0.8, math.sin(b))
+      row.append(bm.verts.new(c + (V3((ax_, ca * rr, sa * rr)) if axis == 'x' else V3((ca * rr, ax_, sa * rr)))))
+    rows.append(row)
+  for i in range(seg):
+    for j in range(rseg): bm.faces.new((rows[i][j], rows[(i + 1) % seg][j], rows[(i + 1) % seg][(j + 1) % rseg], rows[i][(j + 1) % rseg]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('tyre'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('tyre', me); bpy.context.collection.objects.link(o)
+  log_uv(o); return finish(o, mat)
+
+
+def stube(pts, r, mat, seg=12, sub=6):
+  """a true bent pipe along a polyline (exhaust, handlebar, mirror arm): rounded through its corners (Catmull-Rom),
+  constant radius, no hand-made wobble"""
+  P = [V3(p_) for p_ in pts]; Q = []
+  for i in range(len(P) - 1):
+    p0, p1, p2, p3 = P[max(i - 1, 0)], P[i], P[i + 1], P[min(i + 2, len(P) - 1)]
+    for k in range(sub):
+      t = k / sub; t2, t3 = t * t, t * t * t
+      Q.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+  Q.append(P[-1]); bm = bmesh.new(); rows = []; prev = None
+  for i, p in enumerate(Q):
+    t = (Q[min(i + 1, len(Q) - 1)] - Q[max(i - 1, 0)]).normalized()
+    if prev is None: a_ = t.cross(V3((0, 0, 1))); a_ = a_.normalized() if a_.length > 1e-6 else V3((0, 1, 0))
+    else: a_ = (prev - t * prev.dot(t)).normalized()   # parallel transport: no twist
+    prev = a_; b_ = t.cross(a_)
+    rows.append([bm.verts.new(p + (a_ * math.cos(2 * math.pi * k / seg) + b_ * math.sin(2 * math.pi * k / seg)) * r) for k in range(seg)])
+  for i in range(len(rows) - 1):
+    for k in range(seg): bm.faces.new((rows[i][k], rows[i][(k + 1) % seg], rows[i + 1][(k + 1) % seg], rows[i + 1][k]))
+  bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('pipe'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('pipe', me); bpy.context.collection.objects.link(o)
+  log_uv(o); return finish(o, mat)
+
+
+def helix(p0, p1, R, r, turns, mat):
+  """a coil spring from p0 to p1 (wire r, coil R)"""
+  d = p1 - p0; t = d.normalized(); a_ = t.cross(V3((0, 1, 0))) if abs(t.y) < 0.9 else t.cross(V3((1, 0, 0))); a_.normalize(); b_ = t.cross(a_)
+  n = int(turns * 16); pts = [p0 + d * (k / n) + (a_ * math.cos(2 * math.pi * turns * k / n) + b_ * math.sin(2 * math.pi * turns * k / n)) * R for k in range(n + 1)]
+  return stube(pts, r, mat, seg=6, sub=1)
+
+
+def guard(c, Rg, a0, a1, w, mat, drop=0.035, n=28, t=0.003):
+  """a pressed mudguard: a valanced strip round a wheel centred at c (axle along y), from angle a0 to a1 (deg, 0 = +x,
+  90 = up), w wide, its edges turned down by drop"""
+  bm = bmesh.new(); rows = []
+  for i in range(n + 1):
+    a = math.radians(a0 + (a1 - a0) * i / n); ca, sa = math.cos(a), math.sin(a); row = []
+    for j in range(9):
+      v = -1 + 2 * j / 8; rr = Rg - drop * (abs(v) ** 3)
+      row.append(bm.verts.new(c + V3((ca * rr, v * w / 2 * (1 - 0.12 * abs(v) ** 4), sa * rr))))
+    rows.append(row)
+  for i in range(n):
+    for j in range(8): bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('guard'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('guard', me); bpy.context.collection.objects.link(o)
+  md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = t; md.offset = 0.0; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh')
+  log_uv(o); return finish(o, mat)
+
+
+def disc(c, r, t, mat, sides=40, axis='y'):
+  """a flat round plate (wheel disc, hub cap, hatch ring) of thickness t centred at c"""
+  d_ = V3((0, t / 2, 0)) if axis == 'y' else V3((t / 2, 0, 0)) if axis == 'x' else V3((0, 0, t / 2))
+  return sbar(c - d_, c + d_, r, mat, sides=sides)
+
+
+def box_cut(o, lo, hi, op='DIFFERENCE'):
+  """boolean o with an axis-aligned box lo..hi (exact)"""
+  bpy.ops.mesh.primitive_cube_add(size=1, location=[(a + b) / 2 for a, b in zip(lo, hi)]); cb = bpy.context.object
+  cb.scale = [b - a for a, b in zip(lo, hi)]; bpy.ops.object.transform_apply(scale=True); _cut(o, cb, op)
+
+
+def oval_clip(o, c, rx, rz):
+  """trim a side sheet to an ellipse in the x-z plane centred at c (badge-free knee panels, pads)"""
+  bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=1, depth=1, location=c, rotation=(math.pi / 2, 0, 0)); k = bpy.context.object
+  k.scale = (rx, rz, 0.8); bpy.ops.object.transform_apply(scale=True, rotation=True); _cut(o, k, 'INTERSECT')
+
+
+def boxes_cut(o, boxes, op='DIFFERENCE'):
+  """one exact boolean with many axis-aligned boxes (window holes): one solve instead of one per hole"""
+  cs = []
+  for lo, hi in boxes:
+    bpy.ops.mesh.primitive_cube_add(size=1, location=[(a + b) / 2 for a, b in zip(lo, hi)]); cb = bpy.context.object
+    cb.scale = [b - a for a, b in zip(lo, hi)]; bpy.ops.object.transform_apply(scale=True); cs.append(cb)
+  bpy.ops.object.select_all(action='DESELECT')
+  for c_ in cs: c_.select_set(True)
+  bpy.context.view_layer.objects.active = cs[0]
+  if len(cs) > 1: bpy.ops.object.join()
+  _cut(o, bpy.context.view_layer.objects.active, op)
+
+
+def clear_glass(name, tint, rough=0.03):
+  """real glass (craft.py keeps tw_clear parts out of the bake and ships them as KHR transmission glass), tinted"""
+  if name in M: return name
+  m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+  b.inputs['Base Color'].default_value = (*tint, 1); b.inputs['Roughness'].default_value = rough; b.inputs['IOR'].default_value = 1.52
+  b.inputs['Transmission Weight'].default_value = 1.0; b.inputs['Metallic'].default_value = 0.0
+  m['tw_clear'] = 1; M[name] = m; return name
+
+
+def cut_panel(body, name, lo, hi, gap=0.003):
+  """an opening panel cut out of a skin: the skin inside the box lo..hi (shrunk by gap) becomes its own part, and the
+  skin keeps a box hole grown by gap, so the panel sits in its own opening with a real shut gap all round"""
+  d = body.copy(); d.data = body.data.copy(); d.name = name; bpy.context.collection.objects.link(d); parts.append(d)
+  box_cut(d, [a + gap for a in lo], [b - gap for b in hi], 'INTERSECT')
+  box_cut(body, [a - gap for a in lo], [b + gap for b in hi], 'DIFFERENCE')
+  print('PANEL', name, len(d.data.vertices)); return d
+
+
+def skin_sheet(body, cols, z0, z1, nz, lift, mat, thick, name='glass', reach=6.0):
+  """a sheet laid on a skin (glass, a display band, a bumper): cols = [(origin_xy, dir_xy)] rays across the surface
+  (outside in); each column cast at nz heights from z0 to z1, the hit moved out along the surface normal by lift"""
+  dg = bpy.context.evaluated_depsgraph_get(); bv = _LB.FromObject(body, dg); grid = []
+  for (ox, oy), (dx, dy) in cols:
+    row = []
+    for j in range(nz):
+      z = z0 + (z1 - z0) * j / (nz - 1); h = bv.ray_cast(V3((ox, oy, z)), V3((dx, dy, 0)).normalized(), reach)
+      if h[0] is None: h = (V3((ox, oy, z)) + V3((dx, dy, 0)).normalized() * 2.0, -V3((dx, dy, 0)).normalized())
+      n_ = h[1] if h[1].dot(V3((dx, dy, 0))) < 0 else -h[1]
+      row.append(h[0] + body.matrix_world.to_3x3() @ n_ * (lift + thick / 2))
+    grid.append(row)
+  bm = bmesh.new(); vs = [[bm.verts.new(p_) for p_ in r_] for r_ in grid]
+  for i in range(len(vs) - 1):
+    for j in range(nz - 1): bm.faces.new((vs[i][j], vs[i + 1][j], vs[i + 1][j + 1], vs[i][j + 1]))
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+  md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = thick; md.offset = 0.0; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh')
+  log_uv(o); return finish(o, mat)
+
+
+# ---------------------------------------------------------------------------------------------------------------- bus
+def bus():
+  """era VI city bus (original design, Turnwater's own): a long low-floor body, nearly square in section with a soft roof
+  cove, the front raked back above the waist and rounded in plan; flush black glazing band all round over a sea-teal
+  skirt, sand-cream above. Front: raked wraparound windscreen under an amber destination band, a slim lamp bar, square
+  head lamps in the bumper corners, two forward-curving mirror arms. Left side (kerb, the world keeps left): front and
+  middle doors, each two glazed leaves that swing outward on their jambs. Inside: low floor to the rear axle, a raised
+  rear platform over it, moquette seats, amber grab poles and ceiling rails, stop buttons, a ticket validator, a driver's
+  cab with its own half door. Engine hatch in the tail, two roof hatches, a front service flap."""
+  R = F.get('wheel_r', 0.5); wb = F.get('wheelbase_m', 5.95); W2 = W_ / 2; xn, xb = L_ / 2, -L_ / 2
+  xf = xn - F.get('front_overhang_m', 2.7); xr = xf - wb; zs = F.get('floor_under_z', 0.26); zr = F.get('roof_z', 2.95)
+  zfl = zs + 0.1; zwl, zwt = 1.12, 2.42; rb, rt = 0.06, 0.3; rpf, rpr = 0.32, 0.24; RAKE = F.get('rake', 0.09)
+  cream = F.get('paint', (0.5, 0.44, 0.33)); teal = F.get('paint_low', (0.012, 0.07, 0.068))
+  paint = _mat('bus_paint', None, 'rusty_painted_metal', 1.0, target=tuple(cream), contrast=0.0, rough=0.14, smooth=True)
+  _boot(M[paint], zwl - 0.02, tuple(0.03 * t / max(c, 1e-3) for t, c in zip(teal, cream)))   # sea-teal skirt up to the glazing band
+  glass = clear_glass('bus_glass', (0.5, 0.58, 0.56))   # grey-green solar tint, real glass: the saloon shows through
+  dglass = _mat('glass', None, 'metal_plate', 3.0, target=(0.02, 0.025, 0.03), contrast=0.0, rough=0.05, smooth=True)   # mirror faces, hatch lights
+  band = _mat('glazing_band', None, 'metal_plate', 3.0, target=(0.012, 0.013, 0.014), contrast=0.0, rough=0.2, smooth=True)
+  trim = _mat('black_trim', None, 'brown_leather', 6.0, target=(0.03, 0.03, 0.03), contrast=0.3, rough=0.6)
+  rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
+  steel = _mat('wheel_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.5, 0.5), contrast=0.05, rough=0.35, smooth=True)
+  alloy = _mat('alloy', None, 'metal_plate', 3.0, metal=1.0, target=(0.55, 0.55, 0.56), contrast=0.05, rough=0.3, smooth=True)
+  amber = _mat('pole_amber', None, 'metal_plate', 3.0, target=(0.52, 0.3, 0.05), contrast=0.0, rough=0.25, smooth=True)   # powder-coated poles
+  copper = _mat('accent_copper', None, 'metal_plate', 3.0, target=(0.33, 0.11, 0.04), contrast=0.0, rough=0.2, smooth=True)
+  moq = _mat('moquette', None, 'rough_linen', 1.5, target=tuple(F.get('moquette', (0.09, 0.05, 0.03))), contrast=0.9)   # warm rust moquette
+  shell_ = _mat('seat_shell', None, 'brown_leather', 4.0, target=(0.05, 0.055, 0.06), contrast=0.3, rough=0.5)
+  floor_ = _mat('floor_vinyl', None, 'rough_linen', 3.0, target=(0.07, 0.07, 0.065), contrast=0.5, rough=0.7)
+  lining = _mat('lining', None, 'rough_linen', 2.0, target=(0.42, 0.4, 0.36), contrast=0.2, rough=0.6)
+  lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.5), contrast=0.05, rough=0.1, smooth=True)
+  red = _mat('tail_lens', None, 'metal_plate', 3.0, target=(0.3, 0.01, 0.01), contrast=0.05, rough=0.1, smooth=True)
+  amb = _mat('amber_lens', None, 'metal_plate', 3.0, target=(0.45, 0.2, 0.02), contrast=0.05, rough=0.1, smooth=True)
+  liner = _mat('arch_liner', None, 'brown_leather', 6.0, target=(0.03, 0.03, 0.03), contrast=0.4, rough=0.8)
+  # body: one loft, rounded-rectangle sections, rounded in plan at both ends, hollow; then the front raked back above
+  # the waist (a slab-fronted bus reads as a box; a few degrees of rake and the wraparound glass give it its face)
+  def hw(x):
+    if x > xn - rpf: d_ = x - (xn - rpf); return W2 - rpf + math.sqrt(max(0.0, rpf * rpf - d_ * d_))
+    if x < xb + rpr: d_ = (xb + rpr) - x; return W2 - rpr + math.sqrt(max(0.0, rpr * rpr - d_ * d_))
+    return W2
+  def ring_(x):
+    h_ = hw(x); pts = []
+    for (cy, cz, r_, a0) in ((h_ - rb, zs + rb, rb, -90), (h_ - rt, zr - rt, rt, 0), (-h_ + rt, zr - rt, rt, 90), (-h_ + rb, zs + rb, rb, 180)):
+      for k in range(9): a = math.radians(a0 + 90 * k / 8); pts.append((x, cy + r_ * math.cos(a), cz + r_ * math.sin(a)))
+    return pts
+  xs_ = sorted(set([xb + 0.002, xn - 0.002] + [xb + rpr * (1 - math.cos(math.pi / 2 * k / 7)) for k in range(1, 8)] + [xn - rpf * (1 - math.cos(math.pi / 2 * k / 7)) for k in range(1, 8)]
+                   + [xb + rpr + (xn - rpf - xb - rpr) * k / 24 for k in range(1, 24)]))
+  body = _loft([ring_(x) for x in xs_], paint, 'body')
+  def rake_dx(x, z): return -RAKE * max(0.0, z - 1.05) * min(1.0, max(0.0, (x - (xn - 1.0)) / 1.0)) ** 2
+  for v in body.data.vertices: v.co.x += rake_dx(v.co.x, v.co.z)
+  md = body.modifiers.new('sh', 'SOLIDIFY'); md.thickness = 0.03; md.offset = -1; bpy.context.view_layer.objects.active = body; bpy.ops.object.modifier_apply(modifier='sh')
+  yfo, yro, yri = F.get('track_m', 2.14) / 2, W2 - 0.175, W2 - 0.475   # front tyre centre; rear duals outer / inner
+  arch = R + float(F.get('arch_gap', 0.13))
+  for xa in (xr, xf):   # wheel arches: room for full lock and full bump (motion check)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=arch, depth=W_ + 0.4, location=(xa, 0, R + 0.01), rotation=(math.pi / 2, 0, 0)); _cut(body, bpy.context.object)
+  # openings: front and middle doorways on the kerb side (left, +y); the panels in them are separate leaves
+  DOORS_ = (('front', 4.15, 5.40), ('middle', -0.05, 1.20)); zd0, zd1 = zs + 0.06, 2.38
+  for nm_, xa_, xb_ in DOORS_: box_cut(body, (xa_, W2 - 0.3, zd0), (xb_, W2 + 0.3, zd1))
+  # tail: engine hatch, front: service flap (cut from the skin), roof hatch holes
+  eh = cut_panel(body, 'engine_hatch', (xb - 0.1, -0.9, 0.42), (xb + 0.05, 0.9, 1.08))
+  sf = cut_panel(body, 'service_flap', (xn - 0.06, -0.7, 0.55), (xn + 0.1, 0.7, 0.92))
+  RH = (('roof_hatch_fore', 2.2), ('roof_hatch_aft', -1.0))
+  for nm_, xh_ in RH: box_cut(body, (xh_ - 0.42, -0.32, zr - 0.2), (xh_ + 0.42, 0.32, zr + 0.2))
+  # glazing: a black band flush on the skin all round the saloon, panes laid on it with black gaps for pillars;
+  # wraparound windscreen and destination band laid on the raked front by casting onto the skin
+  # the band is a black frame (top and bottom rails, slim pillars); each pane is real glass set into a hole in the skin
+  holes = []; zh0, zh1 = zwl + 0.06, zwt - 0.05
+  def glazed_span(sgn, x0, x1, n):
+    yb_ = sgn * (W2 + 0.0015)
+    # rails lap 3 mm over the pane holes and pillars are 1 mm thinner and 6 mm wider than their gaps: no band face lies in
+    # the plane of a hole edge or of another band piece (world_rules surfaces: 220 coplanar pairs, 12 Dec)
+    xr0 = x0 + 0.072 if x0 < xb + rpr + 0.1 else x0   # rails start where the rear band (laid round the tail) ends: overlapping it they were coplanar
+    panel(V3(((xr0 + x1) / 2, yb_, zwt - 0.028)), (x1 - xr0, 0.006, 0.056), band, bevel=0.02); panel(V3(((xr0 + x1) / 2, yb_, zwl + 0.033)), (x1 - xr0, 0.006, 0.066), band, bevel=0.02)
+    L0 = (x1 - x0 - 0.06 * (n + 1)) / n
+    for k in range(n + 1):
+      xp_ = x0 + k * (L0 + 0.06)
+      if k == 0 and x0 < xb + rpr + 0.1: continue   # the rear band laid round the tail already covers the first pillar (they were coplanar)
+      panel(V3((xp_ + 0.03, yb_ + sgn * 0.004, (zwl + zwt) / 2)), (0.066, 0.008, zwt - zwl - 0.004), band, bevel=0.02)   # faces >= 2 mm off the rails' and skin's (coincident.py buckets planes by 1 mm)
+    for k in range(n):
+      a_ = x0 + 0.06 + k * (L0 + 0.06); holes.append(((a_, sgn * W2 - 0.2, zh0), (a_ + L0, sgn * W2 + 0.2, zh1)))
+      panel(V3((a_ + L0 / 2, sgn * (W2 - 0.012), (zh0 + zh1) / 2)), (L0 + 0.03, 0.008, zh1 - zh0 + 0.03), glass, bevel=0.05)
+  for sgn, spans in ((1, ((xb + rpr + 0.05, -0.12, 5), (1.27, 4.08, 2))), (-1, ((xb + rpr + 0.05, 4.2, 9), (4.3, 5.38, 1)))):
+    for x0, x1, n in spans: glazed_span(sgn, x0, x1, n)
+  def wrap_cols(x_side, n_side=4, n_arc=9, n_front=10):
+    cols = []
+    cx, cy = xn - rpf - 0.12, -(W2 - rpf)
+    for k in range(n_side): x_ = x_side + (cx - x_side) * k / n_side; cols.append(((x_, -W2 - 1.0), (0, 1)))   # up to the arc's first ray (past it the sheet folded back: coplanar bumper top)
+    for k in range(n_arc):
+      a = math.radians(-90 + 90 * k / n_arc)
+      cols.append(((cx + 2.0 * math.cos(a), cy + 2.0 * math.sin(a)), (-math.cos(a), -math.sin(a))))
+    for k in range(n_front + 1): y_ = -(W2 - rpf) + 2 * (W2 - rpf) * k / n_front; cols.append(((xn + 1.0, y_), (-1, 0)))
+    for c_ in cols[:n_side + n_arc][::-1]: cols.append(((c_[0][0], -c_[0][1]), (c_[1][0], -c_[1][1])))
+    return cols
+  skin_sheet(body, wrap_cols(5.45), 1.0, 2.40, 8, 0.004, glass, 0.01, 'windscreen')
+  holes.append(((5.49, -W2 - 0.5, 1.05), (xn + 0.5, W2 + 0.5, 2.36)))   # the screen opening: the cab looks out through real glass
+  skin_sheet(body, [c_ for c_ in wrap_cols(5.62)[4:-4]], 2.45, 2.82, 4, 0.004, band, 0.012, 'dest_band')   # destination band over the glass
+  dcols = [((xn + 1.0, -0.72 + 1.44 * k / 8), (-1, 0)) for k in range(9)]
+  dsp = skin_sheet(body, dcols, 2.52, 2.74, 3, 0.017, amb, 0.006, 'dest_display')
+  feat('destination_display', 'light', V3((xn + rake_dx(xn, 2.63) + 0.024, 0, 2.63)), dir=V3((1, 0, 0.09)).normalized(), colour=[1.0, 0.55, 0.12], lumens=400, source='led', tags=['light', 'display'], does='route and destination, set from the cab')
+  skin_sheet(body, [c_ for c_ in wrap_cols(5.55)[2:-2]], 0.27, 0.50, 3, 0.002, trim, 0.05, 'bumper_front')
+  rcols = [((xb - 1.0, -(W2 - rpr) + 2 * (W2 - rpr) * k / 10), (1, 0)) for k in range(11)]
+  skin_sheet(body, rcols, 0.27, 0.40, 2, 0.002, trim, 0.05, 'bumper_rear')
+  def rear_cols(x_side, n_side=3, n_arc=7, n_back=10):   # rays around the tail: up one side, round the corner, across the back
+    cols = []
+    for k in range(n_side): x_ = x_side - (x_side - xb - rpr) * k / n_side; cols.append(((x_, -W2 - 1.0), (0, 1)))
+    for k in range(n_arc):
+      a = math.radians(-90 - 90 * k / n_arc); cx, cy = xb + rpr + 0.06, -(W2 - rpr)
+      cols.append(((cx + 2.0 * math.cos(a), cy + 2.0 * math.sin(a)), (-math.cos(a), -math.sin(a))))
+    for k in range(n_back + 1): y_ = -(W2 - rpr) + 2 * (W2 - rpr) * k / n_back; cols.append(((xb - 1.0, y_), (1, 0)))
+    for c_ in cols[:n_side + n_arc][::-1]: cols.append(((c_[0][0], -c_[0][1]), (c_[1][0], -c_[1][1])))
+    return cols
+  rb_ = skin_sheet(body, rear_cols(xb + rpr + 0.12), zwl, zwt, 6, 0.0015, band, 0.006, 'rear_band')   # the glazing band runs on round the tail
+  rw_ = ((xb - 0.2, -0.8, 1.52), (xb + 0.2, 0.8, 2.3)); holes.append(rw_); box_cut(rb_, *rw_)
+  panel(V3((xb + 0.012, 0, 1.91)), (0.008, 1.66, 0.84), glass, bevel=0.1)                                             # rear window
+  boxes_cut(body, holes)
+  panel(V3((xb - 0.004, 0, 2.63)), (0.008, 1.1, 0.24), band, bevel=0.1); panel(V3((xb - 0.012, 0, 2.63)), (0.008, 0.7, 0.16), amb, bevel=0.2)
+  feat('rear_display', 'light', V3((xb - 0.017, 0, 2.63)), dir=V3((-1, 0, 0)), colour=[1.0, 0.55, 0.12], lumens=150, source='led', tags=['light', 'display'], does='route number at the back')
+  for sgn in (-1, 1):   # copper accent line along the skirt, broken at the doors
+    for x0, x1 in (((xb + rpr + 0.02, -0.08), (1.23, 4.12), (5.43, xn - rpf - 0.02)) if sgn > 0 else ((xb + rpr + 0.02, xn - rpf - 0.02),)):
+      if xr - arch - 0.02 < x1 and x0 < xr + arch + 0.02: segs_ = ((x0, xr - arch - 0.03), (xr + arch + 0.03, x1))
+      else: segs_ = ((x0, x1),)
+      for a_, b_ in segs_:
+        if xf - arch - 0.02 < b_ and a_ < xf + arch + 0.02: segs2 = ((a_, xf - arch - 0.03), (xf + arch + 0.03, b_))
+        else: segs2 = ((a_, b_),)
+        for c0, c1 in segs2:
+          if c1 - c0 > 0.1: panel(V3(((c0 + c1) / 2, sgn * (W2 + 0.003), 1.06)), (c1 - c0, 0.008, 0.035), copper, bevel=0.2)
+  # lamps: square head lamps in the front corners over the bumper, a slim lamp bar under the glass, tail lamp columns
+  for sgn in (-1, 1):
+    hp = V3((xn + 0.02, sgn * 0.845, 0.71)); panel(hp, (0.05, 0.21, 0.21), trim, bevel=0.15)   # lamp pod: a black square cut into the skirt
+    panel(hp + V3((0.026, 0, 0.035)), (0.008, 0.17, 0.09), lens, bevel=0.25); panel(hp + V3((0.024, 0, -0.06)), (0.008, 0.17, 0.035), amb, bevel=0.3)
+    feat('head_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', hp + V3((0.035, 0, 0.035)), dir=V3((1, 0, 0)), colour=[1.0, 0.97, 0.9], lumens=2500, source='led', tags=['light'])
+    tp = V3((xb - 0.02, sgn * 0.965, 0.95)); panel(tp, (0.04, 0.075, 0.62), trim, bevel=0.2); panel(tp + V3((-0.022, 0, 0.08)), (0.006, 0.06, 0.4), red, bevel=0.2)
+    panel(tp + V3((-0.022, 0, -0.22)), (0.006, 0.06, 0.12), amb, bevel=0.2)
+    feat('tail_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', tp + V3((-0.026, 0, 0.08)), dir=V3((-1, 0, 0)), colour=[1.0, 0.05, 0.03], lumens=80, source='led')
+  panel(V3((xn + 0.012, 0, 0.95)), (0.016, 1.5, 0.026), lens, bevel=0.3)   # daytime lamp bar
+  # wheels: oval-section tyres on ten-stud steel discs, a sea-teal hub cap; duals at the rear
+  def wheelset(c_, sgn, dual):
+    for k_, yo_ in enumerate((0.0, -sgn * 0.3) if dual else (0.0,)):
+      cc = c_ + V3((0, yo_, 0)); tyre(cc, R, 0.2, 0.27, rubber)
+      disc(cc + V3((0, sgn * 0.03 if k_ == 0 else -sgn * 0.03, 0)), R - 0.2, 0.02, steel, sides=48)
+      ring(cc + V3((0, sgn * 0.08 if k_ == 0 else -sgn * 0.08, 0)), R - 0.21, 0.018, steel, seg=48, rseg=6)
+    out = c_ + V3((0, sgn * 0.045, 0)); disc(out, 0.14, 0.03, steel, sides=32)
+    for k in range(10):
+      a = 2 * math.pi * k / 10; p_ = out + V3((math.cos(a) * 0.105, sgn * 0.02, math.sin(a) * 0.105)); sbar(p_ - V3((0, sgn * 0.01, 0)), p_ + V3((0, sgn * 0.012, 0)), 0.012, alloy, sides=6)
+    disc(out + V3((0, sgn * 0.035, 0)), 0.075, 0.03, paint, sides=24)   # hub cap
+  for xa, nm_ in ((xr, 'rear'), (xf, 'front')):
+    for sgn in (-1, 1):
+      n0_ = len(parts); wheelset(V3((xa, sgn * (yfo if xa == xf else yro), R)), sgn, xa == xr)
+      mover('wheel_%s_%s' % (nm_, 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))
+  # inner wheel tubs: steel shells over each wheel set, full lock and full bump inside them
+  for xa in (xr, xf):
+    for sgn in (-1, 1):
+      r0 = arch + 0.06 if xa == xf else R + 0.14; yo_ = W2 - 0.03; yi_ = 0.52 if xa == xf else 0.55
+      bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=r0 + 0.012, depth=yo_ - yi_, location=(xa, sgn * (yi_ + yo_) / 2, R + 0.01), rotation=(math.pi / 2, 0, 0)); tb = bpy.context.object
+      # an open ring (inner cylinder longer than the shell at both ends) plus a separate inner wall disc, each cut off
+      # under the floor: one shell with its wall made a U-shaped bottom face whose winding Blender read sideways, and its
+      # triangles ran straight through the tyres (wheel_fit rest rule, 12 Dec)
+      bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=r0, depth=yo_ - yi_ + 0.1, location=(xa, sgn * (yi_ + yo_) / 2, R + 0.01), rotation=(math.pi / 2, 0, 0)); _cut(tb, bpy.context.object)
+      # wall disc sits just inboard of the ring (butting, not sharing its end face: coplanar twins, 12 Dec)
+      bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=r0 + 0.012, depth=0.012, location=(xa, sgn * (yi_ - 0.006), R + 0.01), rotation=(math.pi / 2, 0, 0)); tw_ = bpy.context.object
+      for o_ in (tb, tw_):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(xa, sgn * (yi_ + yo_) / 2, zfl - 1.0)); bx = bpy.context.object
+        bx.scale = (2 * r0 + 0.4, yo_ - yi_ + 0.3, 2.0); bpy.ops.object.transform_apply(scale=True); _cut(o_, bx)
+      log_uv(tw_); finish(tw_, liner)
+      log_uv(tb); finish(tb, liner)
+  tub_f, tub_r = R + 0.01 + arch + 0.072, R + 0.01 + R + 0.152   # tub crowns, front (room for full lock) and rear
+  # floor: low floor from the front to the rear axle (only the aisle between the tubs), a raised platform over and
+  # behind the rear axle up to the engine box; one step between
+  zp = 0.80; xpl = xr + arch + 0.45; xeng = xb + 1.2; zst = (zfl + zp) / 2 + 0.01
+  def floor_box(x0, x1, y0, y1, z):
+    panel(V3(((x0 + x1) / 2, (y0 + y1) / 2, z - 0.03)), (x1 - x0, y1 - y0, 0.06), floor_, bevel=0.05)
+  yfi = W2 - 0.06
+  floor_box(xf + arch + 0.08, xn - 0.06, -yfi, yfi, zfl); floor_box(xf - arch - 0.08, xf + arch + 0.08, -0.49, 0.49, zfl); floor_box(xpl + 0.3, xf - arch - 0.08, -yfi, yfi, zfl)
+  floor_box(xpl, xpl + 0.3, -0.5, 0.5, zst)   # step up to the rear platform, with its risers
+  # risers stop 4 mm under the tread above and sit 3 mm back from its nosing (their tops and fronts were coplanar with the treads)
+  panel(V3((xpl + 0.3 - 0.013, 0, (zfl + zst - 0.004) / 2)), (0.02, 0.994, zst - 0.004 - zfl), floor_, bevel=0.1); panel(V3((xpl - 0.013, 0, (zst + zp - 0.004) / 2)), (0.02, W_ - 0.126, zp - 0.004 - zst), floor_, bevel=0.1)
+  floor_box(xr + arch + 0.08, xpl, -yfi, yfi, zp); floor_box(xr - arch - 0.08, xr + arch + 0.08, -0.52, 0.52, zp); floor_box(xeng + 0.02, xr - arch - 0.08, -yfi, yfi, zp)
+  for xa, th_ in ((xr, tub_r), (xf, tub_f)):   # podium tops over the tubs (seats over the rear, a luggage shelf over the front kerb side)
+    for sgn in (-1, 1): panel(V3((xa, sgn * (0.53 + W2 - 0.03) / 2, th_ + 0.025)), (2 * arch + 0.2, W2 - 0.56, 0.05), floor_, bevel=0.05)
+  panel(V3(((xb + 0.03 + xeng) / 2, 0, 1.22)), (xeng - xb - 0.03, W_ - 0.1, 0.06), trim, bevel=0.05)   # engine bay deck (parcel shelf) under the rear window
+  panel(V3((xeng - 0.03, 0, (zp + 1.245) / 2)), (0.04, W_ - 0.106, 1.245 - zp), trim, bevel=0.05)           # bay wall behind the back row (top under the deck's)
+  panel(V3((xb + 0.75, 0, 0.78)), (0.9, 1.1, 0.55), alloy, bevel=0.05)                       # the engine, seen when the hatch lifts
+  for yy_ in (-0.35, 0.0, 0.35): sbar(V3((xb + 0.45, yy_, 1.06)), V3((xb + 1.05, yy_, 1.06)), 0.03, trim, sides=10)
+  panel(V3((xb + 0.18, 0.0, 0.78)), (0.05, 1.3, 0.55), trim, bevel=0.05)                    # radiator behind the hatch
+  # seats: moulded shell, rust moquette, a grab handle on the aisle seat; poles and ceiling rails in amber
+  def seat(x, y, z, aisle=None):
+    panel(V3((x, y, z + 0.05)), (0.44, 0.43, 0.1), moq, bevel=0.35)
+    panel(V3((x - 0.24, y, z + 0.34)), (0.07, 0.43, 0.56), moq, pitch=-0.12, bevel=0.3)
+    panel(V3((x - 0.285, y, z + 0.32)), (0.025, 0.44, 0.6), shell_, pitch=-0.12, bevel=0.3)
+    if aisle is not None: sbar(V3((x - 0.3, aisle, z + 0.6)), V3((x - 0.3, aisle, z + 0.68)), 0.013, amber, sides=8); sbar(V3((x - 0.3, aisle, z + 0.68)), V3((x - 0.3, y + (aisle - y) * 0.2, z + 0.68)), 0.013, amber, sides=8)
+  def pair(x, side, zf_, legs=True):
+    ys = (side * 0.98, side * 0.535); zc_ = zf_ + 0.38
+    for k, y_ in enumerate(ys): seat(x, y_, zc_, aisle=(side * 0.31) if k == 1 else None)
+    if legs: sbar(V3((x, side * 0.42, zf_)), V3((x, side * 0.42, zc_)), 0.025, alloy, sides=10)
+    panel(V3((x, side * 0.76, zc_ - 0.017)), (0.3, 0.9, 0.04), alloy, bevel=0.2)   # seat frame rail (top 3 mm into the cushion: flush with a podium top it z-fought)
+    if legs: panel(V3((x, side * (W2 - 0.05), zc_ - 0.1)), (0.2, 0.04, 0.2), alloy, bevel=0.2)   # wall bracket
+  seat_rows = [(-1, x_, zfl) for x_ in (2.0, 1.25, 0.5, -0.25, -1.0)] + [(1, x_, zfl) for x_ in (-0.75,)]
+  for sd_, x_, zf_ in seat_rows: pair(x_, sd_, zf_)
+  for sgn in (-1, 1): pair(xr + 0.3, sgn, tub_r + 0.05 - 0.38, legs=False); pair(xr - 0.45, sgn, tub_r + 0.05 - 0.38, legs=False)
+  for k in range(5): seat(xeng + 0.35, -0.98 + 0.49 * k, zp + 0.38)   # back row against the engine bay wall
+  poles = [(4.06, 0.7), (5.48, 0.72), (2.5, 0.42), (2.5, -0.42), (1.6, -0.31), (0.1, -0.31), (xpl + 0.15, -0.31), (-0.3, 0.42), (1.3, 0.75), (xpl - 0.35, 0.5), (xpl - 0.35, -0.5), (xr - 1.0, 0.31), (xr - 1.0, -0.31)]
+  for x_, y_ in poles:
+    z0_ = zfl if x_ > xpl + 0.3 else zst if x_ > xpl else zp; sbar(V3((x_, y_, z0_)), V3((x_, y_, zr - 0.032)), 0.017, amber, sides=12)
+  for k_, (x_, y_) in enumerate(poles[2:8]):   # stop buttons on the poles at seated hand height
+    sp_ = V3((x_, y_ + (0.02 if y_ > 0 else -0.02), zfl + 1.25)); panel(sp_, (0.05, 0.04, 0.07), red, bevel=0.3)
+    feat('stop_button_%d' % (k_ + 1), 'control', sp_, tags=['stop_button'], does='rings the chime and lights STOPPING in the destination band')
+  for sgn in (-1, 1):   # ceiling handrails with drops to the roof
+    sbar(V3((xr - 1.3, sgn * 0.45, 2.22)), V3((4.3, sgn * 0.45, 2.22)), 0.016, amber, sides=12)
+    for k in range(7): x_ = xr - 1.2 + (4.2 - xr + 1.2) * k / 6; sbar(V3((x_, sgn * 0.45, 2.22)), V3((x_, sgn * 0.45, zr - 0.032)), 0.012, amber, sides=8)
+    lt = V3((0.0, sgn * 0.72, zr - 0.05)); panel(lt, (8.6, 0.12, 0.03), lens, bevel=0.2)
+    feat('saloon_light_%s' % ('left' if sgn > 0 else 'right'), 'light', lt + V3((0, 0, -0.016)), dir=V3((0, 0, -1)), colour=[1.0, 0.94, 0.84], lumens=2400, source='led', tags=['light'])
+  panel(V3((0.4, 0, zr - 0.045)), (0.2, 0.2, 0.02), trim, bevel=0.3)
+  feat('cabin_chime', 'sound', V3((0.4, 0, zr - 0.056)), cue='cabin_chime', does='rings when a stop is asked for; the driver talks through it')
+  # wheelchair and pram bay opposite the middle door: padded back board, fold-down seat, a call button
+  panel(V3((1.95, W2 - 0.06, zfl + 0.75)), (1.1, 0.05, 0.5), moq, bevel=0.2); panel(V3((1.95, W2 - 0.12, zfl + 0.35)), (0.9, 0.06, 0.08), alloy, bevel=0.2)
+  feat('wheelchair_space', 'seat', V3((1.95, W2 - 0.1, zfl + 0.6)), does='room for a wheelchair or a pram, backed by the padded board')
+  panel(V3((xf, W2 - 0.38, tub_f + 0.33)), (1.2, 0.5, 0.025), alloy, bevel=0.2)   # luggage shelf over the kerb-side front tub
+  # ticket validator on its own post at the front entrance
+  tv = V3((4.15, 0.62, zfl + 1.1)); sbar(V3((4.15, 0.62, zfl)), tv + V3((0, 0, -0.12)), 0.025, alloy, sides=10); panel(tv, (0.12, 0.2, 0.24), trim, bevel=0.2); panel(tv + V3((0.062, 0, 0.03)), (0.006, 0.14, 0.1), amb, bevel=0.3)
+  feat('ticket_validator', 'control', tv + V3((0.07, 0, 0)), tags=['ticket'], does='tap a card or ticket on boarding')
+  # driver's cab: raised floor, seat, steering wheel on a tilted column, dash, partition with its own half door
+  panel(V3((5.12, -(0.36 + W2 - 0.06) / 2, zfl + 0.06)), (1.1, W2 - 0.42, 0.12), floor_, bevel=0.1)
+  ds = V3((4.95, -0.78, zfl + 0.12 + 0.42)); panel(ds, (0.48, 0.48, 0.11), moq, bevel=0.35); panel(ds + V3((-0.26, 0, 0.36)), (0.09, 0.48, 0.62), moq, pitch=-0.15, bevel=0.3)
+  sbar(V3((4.95, -0.78, zfl + 0.12)), ds + V3((0, 0, -0.06)), 0.04, alloy, sides=12)
+  panel(V3((5.68, -0.74, 0.92)), (0.24, 0.84, 0.26), trim, bevel=0.2); panel(V3((5.7, 0.35, 0.86)), (0.2, 1.3, 0.14), trim, bevel=0.2)   # dash, console to the door side
+  swc = V3((5.38, -0.78, 1.2)); ax_ = V3((-1, 0, 2.2)).normalized(); rim_ = ring(V3((0, 0, 0)), 0.24, 0.018, trim, seg=40, rseg=8)
+  rim_.matrix_world = Matrix.Translation(swc) @ V3((0, 1, 0)).rotation_difference(ax_).to_matrix().to_4x4()
+  sbar(swc - ax_ * 0.02, V3((5.62, -0.78, 0.98)), 0.04, trim, sides=12); sbar(swc - ax_ * 0.01, swc + ax_ * 0.04, 0.07, trim, sides=16)
+  feat('steering_wheel', 'control', swc, reach_from='drive', does='steers the front axle; horn in the hub')
+  feat('horn', 'sound', swc + ax_ * 0.04, cue='car_horn', reach_from='drive')
+  sbar(swc + V3((0.1, 0.18, -0.08)), swc + V3((0.12, 0.32, -0.05)), 0.008, trim, sides=6)
+  feat('wipers', 'control', swc + V3((0.12, 0.32, -0.05)), reach_from='drive', tags=['wipers'], does='two-speed wipers and washer on the column stalk')
+  for bp_, nm_, dd_ in ((V3((5.58, -0.42, 1.06)), 'door_controls', 'opens and shuts each door, kneels the bus at the kerb'), (V3((5.58, -0.6, 1.06)), 'light_switch', 'lamps, saloon lights, hazard')):
+    panel(bp_, (0.1, 0.12, 0.03), lens, bevel=0.3)
+    feat(nm_, 'control', bp_, reach_from='drive', tags=['switch'], does=dd_)
+  rd_ = V3((5.6, -1.0, 1.07)); panel(rd_, (0.1, 0.16, 0.05), band, bevel=0.3)
+  feat('radio', 'sound', rd_, cue='radio', reach_from='drive', tags=['music', 'radio'], does='radio and the line to the depot')
+  feat('intercom', 'sound', rd_ + V3((0, 0.05, 0.03)), cue='intercom', reach_from='drive', does='announcements to the saloon')
+  for sgn in (-1, 1):   # wipers parked along the screen foot
+    p0 = V3((xn + rake_dx(xn, 1.12) + 0.03, sgn * 0.12, 1.06)); sbar(p0, p0 + V3((0, sgn * 0.8, 0.02)), 0.009, trim, sides=6)
+  for sgn in (-1, 1):   # mirror arms curving forward and down from the roof corners (the bus's ears)
+    a0 = V3((5.35, sgn * (W2 - 0.02), 2.6)); m_ = V3((6.22, sgn * (W2 + 0.24), 2.02))
+    stube([a0, a0 + V3((0.3, sgn * 0.12, 0.12)), a0 + V3((0.72, sgn * 0.24, 0.0)), m_ + V3((0, 0, 0.17))], 0.022, trim, seg=10)
+    panel(m_, (0.06, 0.2, 0.34), trim, bevel=0.3); panel(m_ + V3((-0.031, 0, 0)), (0.004, 0.17, 0.3), dglass, bevel=0.2)
+    feat('mirror_%s' % ('left' if sgn > 0 else 'right'), 'control', m_, tags=['mirrors'], does='kerb and offside mirrors, heated')
+  panel(V3((xb + 1.4, 0, zr + 0.09)), (2.5, 1.8, 0.18), paint, bevel=0.35)   # cooling pod on the roof over the engine
+  panel(V3((0.6, 0, zr + 0.06)), (1.1, 1.6, 0.12), paint, bevel=0.35)          # saloon air pod between the hatches
+  # opening panels: door leaves (each its own node, swinging outward on its jamb), the cab half door, engine hatch,
+  # service flap, roof hatch lids
+  def leaf(name, x0, x1, hinge_x, deg):
+    ys0, ys1 = W2 - 0.044, W2 - 0.004; z0_, z1_ = zd0 + 0.006, zd1 - 0.006; ob = []
+    ob.append(panel(V3((x0 + 0.03, (ys0 + ys1) / 2, (z0_ + z1_) / 2)), (0.06, ys1 - ys0, z1_ - z0_), trim, bevel=0.1))   # stiles
+    ob.append(panel(V3((x1 - 0.03, (ys0 + ys1) / 2, (z0_ + z1_) / 2)), (0.06, ys1 - ys0, z1_ - z0_), trim, bevel=0.1))
+    ob.append(panel(V3(((x0 + x1) / 2, (ys0 + ys1) / 2, z1_ - 0.045)), (x1 - x0 - 0.12, ys1 - ys0, 0.09), trim, bevel=0.1))   # top rail
+    ob.append(panel(V3(((x0 + x1) / 2, (ys0 + ys1) / 2, z0_ + 0.11)), (x1 - x0 - 0.12, ys1 - ys0, 0.22), trim, bevel=0.1))    # kick plate
+    ob.append(panel(V3(((x0 + x1) / 2, (ys0 + ys1) / 2, (z0_ + 0.22 + z1_ - 0.09) / 2)), (x1 - x0 - 0.12, 0.012, z1_ - z0_ - 0.31), glass, bevel=0.05))
+    ob.append(panel(V3(((x0 + x1) / 2, (ys0 + ys1) / 2, (z0_ + z1_) / 2 - 0.05)), (x1 - x0 - 0.12, 0.03, 0.05), trim, bevel=0.2))    # mid rail
+    xg_ = x0 + 0.1 if hinge_x > x0 + 0.1 else x1 - 0.1; ob.append(sbar(V3((xg_, ys0 - 0.04, 0.95)), V3((xg_, ys0 - 0.04, 1.75)), 0.016, amber, sides=10))   # grab handle inside
+    for z_ in (1.0, 1.7): ob.append(sbar(V3((xg_, ys0 - 0.045, z_)), V3((xg_, ys0, z_)), 0.01, amber, sides=6))
+    mover(name, 0, kind='door', objs=ob, pivot=(hinge_x, W2 + 0.002, (z0_ + z1_) / 2), axis=(0, 0, 1), open_deg=deg)
+  for nm_, xa_, xb_ in DOORS_:
+    g_ = 0.004; xm_ = (xa_ + xb_) / 2
+    leaf('door_%s_fore' % nm_, xm_ + 0.003, xb_ - g_, xb_ - g_, -92.0); leaf('door_%s_aft' % nm_, xa_ + g_, xm_ - 0.003, xa_ + g_, 92.0)
+    panel(V3((xm_, W2 - 0.15, zd1 + 0.04)), (xb_ - xa_ - 0.1, 0.2, 0.05), trim, bevel=0.2)   # door engine housing over the opening, inside
+    for zs_ in (zd0 + 0.025, zd1 - 0.025):   # rubber stop strips at sill and header, 3 mm inside the shut leaves: what a leaf shuts against (door_frames stop rule)
+      panel(V3((xm_, W2 - 0.044 - 0.003 - 0.009, zs_)), (xb_ - xa_ - 0.02, 0.018, 0.05), rubber, bevel=0.2)
+    for k, x_ in enumerate((xb_ - 0.3, xa_ + 0.3)):
+      feat('door_%s_%s' % (nm_, 'fore' if k == 0 else 'aft'), 'openable', V3((x_, W2 - 0.024, 1.3)), hinge=[0, 0, 1], node='door_%s_%s' % (nm_, 'fore' if k == 0 else 'aft'), does='glazed leaf, swings out on its jamb, 92 deg')
+  # cab half door: the aft part of the cab partition, hinged on its aft edge, opening into the entrance
+  panel(V3((5.357, -0.325, 0.9)), (0.38, 0.03, 1.04), trim, bevel=0.1); panel(V3((5.357, -0.325, 1.62)), (0.38, 0.012, 0.42), glass, bevel=0.1)
+  cd_ = [panel(V3((4.86, -0.325, 0.89)), (0.6, 0.03, 1.02), trim, bevel=0.1), panel(V3((4.86, -0.325, 1.61)), (0.6, 0.012, 0.4), glass, bevel=0.1)]
+  cd_.append(sbar(V3((5.1, -0.29, 1.05)), V3((5.1, -0.29, 1.25)), 0.012, alloy, sides=8))
+  panel(V3((5.16, -0.34 - 0.003 - 0.01, 0.9)), (0.06, 0.02, 1.0), trim, bevel=0.1)   # stop post on the partition's edge: the half door shuts against it
+  mover('cab_door', 0, kind='door', objs=cd_, pivot=(4.558, -0.308, 0.9), axis=(0, 0, 1), open_deg=100.0)
+  feat('cab_door', 'openable', V3((4.86, -0.325, 1.1)), hinge=[0, 0, 1], node='cab_door', reach_from='drive', does="the driver's half door, opens into the entrance")
+  _hx = max((eh.matrix_world @ v.co).x for v in eh.data.vertices); panel(V3((_hx + 0.003 + 0.009, 0, 0.44)), (0.018, 1.7, 0.06), rubber, bevel=0.2)   # stop lip 3 mm inside the hatch's lower edge (measured)
+  mover('engine_hatch', 0, kind='door', objs=[eh], pivot=(xb - 0.005, 0, 1.083), axis=(0, 1, 0), open_deg=72.0)
+  feat('engine_hatch', 'openable', V3((xb - 0.01, 0.4, 0.8)), hinge=[0, 1, 0], node='engine_hatch', does='lifts on its top hinge to the engine')
+  _fx = min((sf.matrix_world @ v.co).x for v in sf.data.vertices); panel(V3((_fx - 0.003 - 0.009, 0, 0.57)), (0.018, 1.3, 0.05), rubber, bevel=0.2)   # stop lip 3 mm inside the flap's lower edge (measured: the nose bulges)
+  mover('service_flap', 0, kind='door', objs=[sf], pivot=(xn + 0.005, 0, 0.923), axis=(0, 1, 0), open_deg=-70.0)
+  feat('service_flap', 'openable', V3((xn + 0.01, 0.3, 0.7)), hinge=[0, 1, 0], node='service_flap', does='front flap to the washer tank, fuses and tow eye')
+  for nm_, xh_ in RH:   # hatch frames on the roof, lids hinged on the front edge, tilting up at the back
+    for dx, dy, sx, sy in ((0.46, 0, 0.06, 0.76), (-0.46, 0, 0.06, 0.76), (0, 0.353, 0.86, 0.06), (0, -0.353, 0.86, 0.06)):   # off the hole sides and the roof's inner face
+      panel(V3((xh_ + dx, dy, zr + 0.006)), (sx, sy, 0.064), trim, bevel=0.1)   # top 5 mm under the shut lid
+    lid = [panel(V3((xh_, 0, zr + 0.058)), (0.98, 0.78, 0.03), trim, bevel=0.2), panel(V3((xh_, 0, zr + 0.076)), (0.84, 0.64, 0.008), dglass, bevel=0.2)]
+    mover(nm_, 0, kind='door', objs=lid, pivot=(xh_ + 0.5, 0, zr + 0.074), axis=(0, 1, 0), open_deg=60.0)
+    feat(nm_, 'openable', V3((xh_, 0.2, zr + 0.08)), hinge=[0, 1, 0], node=nm_, does='roof vent and escape hatch, tilts up at the back')
+  USE.append(('drive', ds.x, ds.y, ds.z + 0.1)); USE.append(('board', 4.78, W2 + 0.4, zfl)); USE.append(('door', 0.58, W2 + 0.4, zfl))
+  USE.append(('sit', 0.5, -0.76, zfl + 0.48)); USE.append(('stand', 1.0, 0.1, zfl)); USE.append(('load', 1.95, W2 - 0.4, zfl))
+
+
+# --------------------------------------------------------------------------------------------------------- motorcycle
+def motorcycle():
+  """era V touring motorcycle (original design, Turnwater's own): a black loop frame cradling an upright air-cooled
+  single, a flat-sided oxblood saddle tank with ivory knee panels lined in gold, a girder fork with its coil spring in
+  front of the head, a drum headlamp, wide swept bars with lever controls, a sprung solo saddle, rigid rear end with a
+  luggage rack and a toolbox, fishtail silencer. Parked leaning onto its side stand. Working parts: the front end steers
+  about the raked head (fork, bars, lamp, wheel together) and the front wheel rides its spring along the fork, both
+  wheels roll, the stand swings up, the toolbox lid opens."""
+  R = F.get('wheel_r', 0.335); xr_, xf_ = F.get('rear_axle_x', -0.66), F.get('front_axle_x', 0.76)
+  ra = V3((xr_, 0, R)); fa = V3((xf_, 0, R)); rake = math.radians(F.get('rake_deg', 26.0)); xg = xf_ + F.get('trail_m', 0.10)
+  U = V3((-math.sin(rake), 0, math.cos(rake)))            # steering axis, pointing up
+  def ax_at(z): return V3((xg - math.tan(rake) * z, 0, z))   # the axis line, at height z
+  Pb = V3((-math.cos(rake), 0, -math.sin(rake)))          # in the side plane, square to the axis, pointing back
+  paint = _mat('tank_paint', None, 'rusty_painted_metal', 1.0, target=tuple(F.get('paint', (0.16, 0.022, 0.026))), contrast=0.0, rough=0.12, smooth=True)
+  ivory = _mat('ivory_panel', None, 'rusty_painted_metal', 1.0, target=(0.72, 0.64, 0.48), contrast=0.0, rough=0.15, smooth=True)
+  gold = _mat('gold_line', None, 'metal_plate', 3.0, metal=1.0, target=(0.62, 0.45, 0.16), contrast=0.0, rough=0.2, smooth=True)
+  enamel = _mat('frame_enamel', None, 'rusty_painted_metal', 1.0, target=(0.018, 0.018, 0.02), contrast=0.0, rough=0.2, smooth=True)
+  nickel = _mat('nickel', None, 'metal_plate', 3.0, metal=1.0, target=(0.66, 0.65, 0.62), contrast=0.0, rough=0.14, smooth=True)
+  alloy = _mat('cast_alloy', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.5, 0.49), contrast=0.1, rough=0.4, smooth=True)
+  iron = _mat('cast_iron', None, 'metal_plate', 3.0, metal=1.0, target=(0.12, 0.12, 0.12), contrast=0.1, rough=0.5, smooth=True)
+  rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.03, 0.028, 0.026))
+  leather = _mat('saddle_leather', None, 'brown_leather', 4.0, target=(0.16, 0.075, 0.035), contrast=0.6)
+  red = _mat('tail_lens', None, 'metal_plate', 3.0, target=(0.3, 0.01, 0.01), contrast=0.05, rough=0.1, smooth=True)
+  lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.55, 0.55, 0.5), contrast=0.05, rough=0.08, smooth=True)
+  tr = 0.016   # frame tube
+  # wheels: oval-section tyres on wire-spoked rims, drum hubs
+  def wheel(c, name, **kw):
+    n0_ = len(parts); tyre(c, R, 0.085, 0.09, rubber, seg=56, rseg=12); ring(c, R - 0.085, 0.012, nickel, seg=56, rseg=8)
+    disc(c, 0.075, 0.09, alloy, sides=28); disc(c, 0.088, 0.012, alloy, sides=28)   # drum and its rim
+    sbar(c - V3((0, 0.085, 0)), c + V3((0, 0.085, 0)), 0.011, nickel, sides=10)       # spindle
+    for k in range(40):
+      sd = 1 if k % 2 else -1; a = 2 * math.pi * k / 40; a2 = a + sd * 0.35
+      h_ = c + V3((math.cos(a) * 0.06, sd * 0.042, math.sin(a) * 0.06)); r_ = c + V3((math.cos(a2) * (R - 0.09), sd * 0.008, math.sin(a2) * (R - 0.09)))
+      sbar(h_, r_, 0.0022, nickel, sides=4)
+    return mover(name, n0_, **kw)
+  # frame: head on the raked axis, top tube under the tank, a down tube into a twin cradle under the engine, seat tube,
+  # chain and seat stays to the rear axle
+  H0 = ax_at(0.74); H1 = ax_at(0.93); sbar(H0 - U * 0.01, H1 + U * 0.01, 0.024, enamel, sides=16)
+  S = V3((-0.16, 0, 0.70)); E1 = V3((0.22, 0, 0.2)); E2 = V3((-0.2, 0, 0.17))
+  sbar(H1 - U * 0.02, S, tr, enamel); sbar(H0, E1 + V3((0, 0, 0.02)), tr * 1.1, enamel)
+  for sgn in (-1, 1):
+    y_ = sgn * 0.06; stube([E1 + V3((0.0, 0, 0.02)), E1 + V3((0.01, y_, -0.04)), E1 + V3((-0.12, y_, -0.07)), E2 + V3((0.08, y_, -0.04)), E2 + V3((0, y_, 0))], tr * 0.85, enamel, seg=10)
+    sbar(E2 + V3((0, y_, 0)), ra + V3((0, sgn * 0.08, 0)), 0.012, enamel)                     # chain stays
+    sbar(S + V3((0.02, sgn * 0.085, -0.03)), ra + V3((0, sgn * 0.08, 0.0)), 0.011, enamel)        # seat stays, splayed clear of the tyre (wheel_fit 12 Dec: from y 0.02 they ran through its tread)
+    sbar(ra + V3((-0.02, sgn * 0.08, 0)), ra + V3((0.02, sgn * 0.08, 0)), 0.02, enamel)      # rear fork ends
+  sbar(S, E2 + V3((0, 0, 0.02)), tr, enamel)                                                  # seat tube
+  sbar(S + V3((0.02, -0.095, -0.03)), S + V3((0.02, 0.095, -0.03)), 0.011, enamel)                  # stay bridge across the seat tube
+  sbar(E2 + V3((0, -0.06, 0)), E2 + V3((0, 0.06, 0)), 0.012, enamel)
+  # engine: a forward-leaning finned barrel and head on a round crankcase, gearbox behind, primary case on the left,
+  # timing cover and pushrod tube on the right, magneto in front, carburettor behind
+  cc = V3((0.03, 0, 0.29)); disc(cc, 0.125, 0.15, alloy, sides=40); disc(cc + V3((0.035, 0.085, -0.01)), 0.075, 0.025, alloy, sides=28)
+  lean_e = math.radians(10); ue = V3((math.sin(lean_e), 0, math.cos(lean_e)))
+  b0 = cc + ue * 0.1; b1 = b0 + ue * 0.2; sbar(b0, b1, 0.05, iron, sides=20)
+  for k in range(10):   # barrel fins: thin plates square to the bore
+    fc = b0 + ue * (0.02 + 0.018 * k); bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=0.08, depth=0.005, location=fc)
+    o = bpy.context.object; o.rotation_euler = ue.to_track_quat('Z', 'Y').to_euler(); bpy.ops.object.transform_apply(rotation=True); log_uv(o); finish(o, iron)
+  hd = b1 + ue * 0.035; panel(hd, (0.15, 0.12, 0.07), alloy, pitch=lean_e, bevel=0.3)
+  for k in range(4): panel(hd + ue * (0.045 + 0.013 * k), (0.17, 0.15, 0.005), alloy, pitch=lean_e, bevel=0.2)
+  sbar(hd + ue * 0.1, hd + ue * 0.1 + V3((0, 0.06, 0)), 0.012, nickel, sides=10)   # rocker box cap
+  sbar(cc + V3((0.07, -0.09, 0.07)), hd + V3((0.05, -0.07, -0.02)), 0.013, nickel, sides=10)   # pushrod tube
+  gb = V3((-0.09, 0, 0.3)); panel(gb, (0.13, 0.12, 0.14), alloy, bevel=0.3)
+  panel(V3((-0.03, 0.1, 0.26)), (0.27, 0.025, 0.12), alloy, bevel=0.45)   # primary chain case (right, the chain side)
+  mg = V3((0.16, -0.02, 0.36)); sbar(mg + V3((-0.05, 0, 0)), mg + V3((0.06, 0, 0)), 0.035, enamel, sides=14)   # magneto
+  cb = V3((-0.02, -0.02, 0.6)); sbar(hd + V3((-0.07, -0.02, 0.0)), cb, 0.016, alloy, sides=10); sbar(cb, cb + V3((-0.04, 0, -0.01)), 0.03, alloy, sides=14)
+  sbar(cb + V3((-0.04, 0, -0.01)), cb + V3((-0.07, 0, -0.015)), 0.036, nickel, sides=16)   # bellmouth
+  # exhaust: from the head forward and down, back along the right side, a fishtail silencer
+  ep = hd + V3((0.08, 0.02, -0.01))
+  ex = [ep, ep + V3((0.08, 0.04, -0.05)), V3((0.25, 0.13, 0.42)), V3((0.2, 0.16, 0.24)), V3((0.02, 0.17, 0.19)), V3((-0.3, 0.17, 0.22)), V3((-0.46, 0.17, 0.26))]
+  stube(ex, 0.021, nickel, seg=12)
+  sb0 = V3((-0.46, 0.17, 0.26)); sb1 = V3((-0.86, 0.175, 0.31)); sbar(sb0, sb1, 0.042, nickel, sides=18)
+  ft = sb1 + (sb1 - sb0).normalized() * 0.05; panel(ft, (0.1, 0.035, 0.11), nickel, pitch=-0.12, bevel=0.4)   # fishtail
+  sbar(V3((-0.62, 0.11, 0.29)), V3((-0.62, 0.165, 0.29)), 0.008, enamel, sides=6)   # silencer bracket
+  # tank: flat sides, rounded top, the front cut parallel to the head; ivory knee panels lined in gold
+  def tank_ring(u):
+    xb_ = -0.06 + 0.49 * u; xt_ = -0.03 + 0.4 * u; zb_ = 0.725; zt_ = 0.9 - 0.025 * (2 * u - 1) ** 2
+    hw_ = 0.118 - 0.025 * (1 - u) ** 2; rt_, rb_ = 0.055, 0.03; pts = []
+    for (cy, cz, r_, a0) in ((hw_ - rb_, zb_ + rb_, rb_, -90), (hw_ - rt_, zt_ - rt_, rt_, 0), (-hw_ + rt_, zt_ - rt_, rt_, 90), (-hw_ + rb_, zb_ + rb_, rb_, 180)):
+      for k in range(7):
+        a = math.radians(a0 + 90 * k / 6); y_, z_ = cy + r_ * math.cos(a), cz + r_ * math.sin(a); f_ = (z_ - zb_) / (zt_ - zb_)
+        pts.append((xb_ + (xt_ - xb_) * f_, y_, z_))
+    return pts
+  us = [0.0, 0.015, 0.05, 0.1] + [0.1 + 0.8 * k / 10 for k in range(1, 10)] + [0.9, 0.95, 0.985, 1.0]
+  secs = [tank_ring(u) for u in us]
+  for sec, u in zip(secs, us):   # round the two ends in plan so the tank is a soft slab, not a box
+    if u < 0.1 or u > 0.9: e_ = (0.1 - u if u < 0.1 else u - 0.9) / 0.1; k_ = 1 - 0.35 * e_ ** 2
+    else: k_ = 1.0
+    for i, (x_, y_, z_) in enumerate(sec): sec[i] = (x_, y_ * k_, 0.725 + (z_ - 0.725) * (1 - 0.15 * (e_ ** 2 if (u < 0.1 or u > 0.9) else 0)))
+  tk = _loft(secs, paint, 'tank')
+  for sgn in (-1, 1):   # an ivory oval lined in gold on each flank, a black rubber knee pad at its back end
+    cols = [((-0.02 + 0.36 * k / 18, sgn * 1.0), (0, -sgn)) for k in range(19)]
+    oval_clip(skin_sheet(tk, cols, 0.745, 0.875, 9, 0.0006, gold, 0.002, 'tank_line'), V3((0.16, 0, 0.81)), 0.158, 0.058)
+    oval_clip(skin_sheet(tk, cols, 0.745, 0.875, 9, 0.0022, ivory, 0.002, 'knee_panel'), V3((0.16, 0, 0.81)), 0.148, 0.05)
+    cols = [((-0.03 + 0.14 * k / 10, sgn * 1.0), (0, -sgn)) for k in range(11)]
+    oval_clip(skin_sheet(tk, cols, 0.74, 0.83, 7, 0.0042, rubber, 0.004, 'knee_pad'), V3((0.035, 0, 0.785)), 0.058, 0.036)
+  fc_ = V3((0.2, 0.045, 0.905)); disc(fc_, 0.035, 0.022, nickel, sides=24, axis='z')
+  feat('fuel_cap', 'control', fc_ + V3((0, 0, 0.012)), does='screw cap on the petrol side of the tank; oil the other side', reach_from='ride')
+  dc_ = V3((0.2, -0.045, 0.903)); disc(dc_, 0.03, 0.018, nickel, sides=24, axis='z')
+  # hand gear change on the tank's right side, in its gate
+  gq = V3((0.17, 0.125, 0.76)); panel(gq + V3((0, 0.004, 0.02)), (0.1, 0.012, 0.04), nickel, bevel=0.3)
+  gl_ = gq + V3((0.03, 0.035, 0.15)); sbar(gq + V3((0, 0.01, 0)), gl_, 0.006, nickel, sides=8); disc(gl_, 0.016, 0.03, rubber, sides=14, axis='z')
+  feat('gear_lever', 'control', gl_, reach_from='ride', tags=['gears'], does='hand change: three speeds in the gate on the tank')
+  # saddle on two coil springs, its nose on a pivot over the top tube; luggage rack and pillion pad over the rear wheel
+  sn = V3((-0.1, 0, 0.73)); sbar(S + V3((0.03, 0, 0.0)), sn + V3((0, 0, -0.012)), 0.01, nickel, sides=8)
+  ssec = []   # pear plan: a narrow nose widening to a broad round-backed seat, domed on top, with a drawn skirt
+  for k in range(15):
+    u = k / 14; x_ = -0.075 - 0.285 * u; w_ = 0.032 + 0.098 * math.sin(math.pi / 2 * min(1.0, u / 0.78)) ** 1.4
+    if u > 0.8: w_ *= math.sqrt(max(0.04, 1 - ((u - 0.8) / 0.2) ** 2))
+    zt_ = 0.752 + 0.024 * u + 0.012 * (1 - u) ** 6; zb_ = zt_ - 0.04 - 0.008 * u; ring_ = []
+    for j in range(12):   # the top arc, side to side
+      t_ = -1 + 2 * j / 11; ring_.append((x_, w_ * t_, zt_ - 0.022 * t_ ** 2))
+    for j in range(1, 5): t_ = 1 - j / 5; ring_.append((x_, w_ * (0.93 + 0.07 * t_), zb_ + (zt_ - 0.022 - zb_) * t_))   # right skirt
+    for j in range(6): t_ = 0.9 - 1.8 * j / 5; ring_.append((x_, w_ * 0.88 * t_, zb_ + 0.006 * (1 - t_ ** 2)))   # underside
+    for j in range(1, 5): t_ = j / 5; ring_.append((x_, -w_ * (0.93 + 0.07 * t_), zb_ + (zt_ - 0.022 - zb_) * t_))   # left skirt
+    ssec.append(ring_[::-1])
+  _loft(ssec, leather, 'saddle')
+  for sgn in (-1, 1):
+    sp0 = V3((-0.3, sgn * 0.07, 0.62)); sp1 = V3((-0.3, sgn * 0.07, 0.735)); helix(sp0, sp1, 0.018, 0.004, 6, nickel)
+    sbar(V3((-0.3, sgn * 0.07, 0.616)), V3((-0.3, sgn * 0.037, 0.584)), 0.007, enamel, sides=6)   # post down to the seat stay
+  sbar(V3((-0.3, -0.085, 0.614)), V3((-0.3, 0.085, 0.614)), 0.008, enamel, sides=6); sbar(V3((-0.3, -0.07, 0.737)), V3((-0.3, 0.07, 0.737)), 0.008, nickel, sides=6)
+  feat('saddle', 'seat', V3((-0.2, 0, 0.765)), does='sprung solo saddle')
+  rk0, rk1, zr_ = -0.47, -0.9, 0.745
+  for sgn in (-1, 1):
+    sbar(V3((rk0, sgn * 0.075, zr_)), V3((rk1, sgn * 0.075, zr_)), 0.008, enamel, sides=8)
+    sbar(V3((rk1 + 0.06, sgn * 0.075, zr_)), ra + V3((-0.02, sgn * 0.085, 0.0)), 0.008, enamel, sides=8)   # rack stays to the axle
+    sbar(V3((rk0 + 0.02, sgn * 0.075, zr_)), V3((-0.34, sgn * 0.06, 0.64)), 0.008, enamel, sides=8)
+  for x_ in (rk0, -0.6, -0.75, rk1): sbar(V3((x_, -0.075, zr_)), V3((x_, 0.075, zr_)), 0.007, enamel, sides=8)
+  panel(V3((-0.62, 0, zr_ + 0.03)), (0.24, 0.17, 0.045), leather, bevel=0.45)   # pillion pad
+  guard(ra, R + 0.045, 30, 198, 0.13, paint)
+  for sgn in (-1, 1): sbar(ra + V3((0.0, sgn * 0.075, 0)), ra + V3((-0.3, sgn * 0.066, 0.22)), 0.006, enamel, sides=6)   # guard stays
+  tl = V3((rk1 - 0.02, 0, zr_ - 0.03)); sbar(tl + V3((0.04, 0, 0)), tl + V3((-0.03, 0, 0)), 0.03, enamel, sides=14); disc(tl + V3((-0.032, 0, 0)), 0.025, 0.006, red, axis='x')
+  feat('tail_lamp', 'light', tl + V3((-0.04, 0, 0)), dir=V3((-1, 0, 0)), colour=[1.0, 0.08, 0.04], lumens=8, source='bulb')
+  # toolbox on the right of the rack, its outer face a lid hinged at the bottom
+  tb = V3((-0.66, 0.17, 0.56)); panel(tb, (0.2, 0.07, 0.12), enamel, bevel=0.15)
+  sbar(V3((-0.66, 0.075, zr_)), tb + V3((0, -0.03, 0.05)), 0.007, enamel, sides=6)
+  lid = [panel(V3((-0.66, 0.2125, 0.56)), (0.196, 0.009, 0.116), enamel, bevel=0.2), sbar(V3((-0.69, 0.2215, 0.6)), V3((-0.63, 0.2215, 0.6)), 0.005, nickel, sides=6)]
+  mover('toolbox_lid', 0, kind='door', objs=lid, pivot=(-0.66, 0.217, 0.502), axis=(1, 0, 0), open_deg=-95.0)
+  feat('toolbox', 'openable', V3((-0.66, 0.218, 0.56)), hinge=[1, 0, 0], node='toolbox_lid', does='tyre levers, spanners, a spare plug')
+  # footrests, brake pedal (left), kickstart (right), chain to the rear wheel (left)
+  for sgn in (-1, 1): sbar(V3((-0.02, sgn * 0.07, 0.25)), V3((-0.02, sgn * 0.25, 0.25)), 0.014, rubber, sides=10)
+  feat('footrests', 'control', V3((-0.02, 0.2, 0.25)), reach_from='ride')
+  bp_ = [V3((-0.04, -0.1, 0.23)), V3((0.12, -0.12, 0.16))]; sbar(*bp_, 0.008, enamel, sides=6); panel(bp_[1] + V3((0.02, -0.01, 0)), (0.05, 0.04, 0.012), rubber, bevel=0.3)
+  feat('rear_brake', 'control', bp_[1], reach_from='ride', tags=['brake'], does='foot pedal to the rear drum')
+  ks0 = gb + V3((0.0, -0.065, 0.0)); ks1 = ks0 + V3((-0.12, -0.04, 0.16)); sbar(ks0, ks1, 0.009, nickel, sides=8); sbar(ks1, ks1 + V3((0, -0.06, 0)), 0.012, rubber, sides=8)
+  feat('kickstart', 'control', ks1 + V3((0, -0.03, 0)), reach_from='ride', does='kick to start; the decompressor lever is on the bar')
+  ch = []; s1_ = gb + V3((0.0, 0.105, -0.03)); s2_ = ra + V3((0, 0.105, 0))
+  for k in range(41):
+    u = k / 40
+    if u < 0.5: q = s1_ + (s2_ - s1_) * (u * 2); rad = 0.045 + (0.09 - 0.045) * (u * 2); ch.append(q + V3((0, 0, rad)))
+    else: q = s2_ + (s1_ - s2_) * ((u - 0.5) * 2); rad = 0.09 + (0.045 - 0.09) * ((u - 0.5) * 2); ch.append(q + V3((0, 0, -rad)))
+  stube(ch, 0.005, iron, seg=6, sub=1); ring(s1_, 0.045, 0.006, iron, seg=24, rseg=6); ring(s2_, 0.09, 0.006, iron, seg=36, rseg=6)
+  # front end (steers): girder fork (front and rear blades each side, braced, links at the crown and below the head,
+  # the spring in front of the head), drum headlamp, bars with levers, klaxon, speedometer; the mudguard rides with the wheel
+  n0s = len(parts); L_bl = 0.72
+  for sgn in (-1, 1):
+    y_ = sgn * 0.072
+    f0 = fa + V3((0, y_, 0)); f1 = f0 + U * L_bl; r0_ = f0 + Pb * 0.055 + U * 0.06; r1_ = f0 + Pb * 0.055 + U * (L_bl - 0.02)
+    sbar(f0 - U * 0.02, f1, 0.011, enamel, sides=10); sbar(r0_, r1_, 0.009, enamel, sides=10)
+    for k in range(5): t_ = 0.09 + 0.11 * k; sbar(f0 + U * t_, f0 + Pb * 0.055 + U * (t_ + 0.06), 0.006, enamel, sides=6)   # truss
+    panel(f0 + Pb * 0.02, (0.06, 0.014, 0.05), enamel, pitch=-rake, bevel=0.3)   # axle lug
+  lk0 = ax_at(0.66); lk1 = ax_at(0.97)
+  for lk in (lk0, lk1):
+    fb_ = fa + U * ((lk.z - R) / U.z)   # the front blades at the link's height
+    for sgn in (-1, 1): sbar(lk + V3((0, sgn * 0.02, 0)), fb_ + V3((0, sgn * 0.072, 0)), 0.01, enamel, sides=8)
+    sbar(lk + V3((0, -0.085, 0)), lk + V3((0, 0.085, 0)), 0.012, enamel, sides=10)
+  sbar(lk0 - U * 0.02, lk1 + U * 0.03, 0.012, nickel, sides=10)   # steerer through the head
+  spc = ax_at(0.835) - Pb * 0.075; helix(spc - U * 0.07, spc + U * 0.07, 0.022, 0.005, 7, nickel)   # fork spring
+  sbar(spc - U * 0.08, ax_at(0.66) - Pb * 0.06, 0.008, enamel, sides=6); sbar(spc + U * 0.08, ax_at(0.97) - Pb * 0.075, 0.008, enamel, sides=6)
+  hl = V3((ax_at(0.88).x + 0.21, 0, 0.88))
+  for sgn in (-1, 1): sbar(fa + V3((0, sgn * 0.072, 0)) + U * 0.5, hl + V3((-0.04, sgn * 0.075, -0.01)), 0.007, enamel, sides=6)
+  sbar(hl + V3((-0.07, 0, 0)), hl + V3((0.05, 0, 0)), 0.082, enamel, sides=24); ring(hl + V3((0.05, 0, 0)), 0.078, 0.008, nickel, seg=32, rseg=6, axis='x')
+  disc(hl + V3((0.054, 0, 0)), 0.074, 0.006, lens, sides=32, axis='x')
+  for sgn in (-1, 1): sbar(hl + V3((-0.03, sgn * 0.075, -0.01)), hl + V3((-0.03, sgn * 0.085, -0.01)), 0.012, nickel, sides=8)
+  feat('head_lamp', 'light', hl + V3((0.065, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.85, 0.6], lumens=300, source='bulb', tags=['light'])
+  st_ = lk1 + U * 0.04; sbar(lk1, st_ + U * 0.02, 0.014, nickel, sides=10)   # bar clamp on the crown
+  sp_c = st_ + V3((0.035, 0, 0.03)); sbar(sp_c - V3((0, 0, 0.02)), sp_c + V3((0, 0, 0.02)), 0.035, nickel, sides=20); disc(sp_c + V3((0, 0, 0.021)), 0.031, 0.003, lens, sides=20, axis='z')
+  feat('speedometer', 'control', sp_c + V3((0, 0, 0.024)), reach_from='ride', tags=['gauge'], does='speed and miles, driven off the front hub')
+  bw = F.get('bar_w', 0.72) / 2; bars = []
+  for sgn in (-1, 1): bars.append([st_ + V3((-0.01, sgn * 0.02, 0.01)), st_ + V3((-0.04, sgn * 0.17, 0.03)), st_ + V3((-0.12, sgn * (bw - 0.1), 0.06)), st_ + V3((-0.2, sgn * bw, 0.07))])
+  for b_ in bars: stube(b_, 0.011, nickel, seg=10)
+  grips = [b_[-1] for b_ in bars]
+  for g_ in grips: sbar(g_ + V3((0.035, 0, 0)), g_ + V3((-0.08, 0, 0)), 0.017, rubber, sides=12)
+  for sgn, nm_ in ((-1, 'front_brake'), (1, 'clutch_lever')):
+    g_ = grips[0 if sgn < 0 else 1]; pv_ = g_ + V3((0.07, -sgn * 0.0, 0.0)); sbar(pv_, pv_ + V3((0.012, 0, 0.012)), 0.012, nickel, sides=8)
+    sbar(pv_ + V3((0.01, 0, -0.01)), g_ + V3((0.0, sgn * 0.05, -0.035)), 0.005, nickel, sides=6)
+    feat(nm_, 'control', g_ + V3((0.0, sgn * 0.04, -0.03)), reach_from='ride', tags=['brake'] if sgn < 0 else ['clutch'])
+  feat('throttle', 'control', grips[0] + V3((-0.02, 0, 0)), reach_from='ride', does='twist grip; air and spark levers beside it')
+  kx = grips[1] + V3((0.12, -0.1, -0.035)); sbar(kx + V3((-0.04, 0, 0)), kx + V3((0.05, 0, 0)), 0.026, enamel, sides=16)
+  sbar(kx + V3((0.05, 0, 0)), kx + V3((0.085, 0, 0)), 0.04, nickel, sides=16); disc(kx + V3((0.088, 0, 0)), 0.036, 0.004, iron, sides=16, axis='x')
+  sbar(kx + V3((-0.02, 0, 0.02)), grips[1] + V3((0.12, -0.1, 0.0)), 0.005, nickel, sides=6)
+  feat('horn', 'sound', kx + V3((0.09, 0, 0)), cue='klaxon', reach_from='ride', does='electric klaxon, button on the left bar')
+  upper = parts[n0s:]
+  n0g = len(parts); guard(fa, R + 0.04, -22, 118, 0.12, paint)
+  for sgn in (-1, 1): sbar(fa + V3((0.0, sgn * 0.06, 0)), fa + V3((0.25, sgn * 0.058, 0.25)), 0.005, enamel, sides=6)   # guard stays from the spindle
+  lower = parts[n0g:]
+  n0w = len(parts); wheel(fa, 'wheel_front', steer=tuple(U), steer_pivot=tuple(ax_at(0.8)), bump_dir=tuple(U), phase=1.0)
+  mover('front_guard', 0, kind='steer', objs=lower, steer=tuple(U), steer_pivot=tuple(ax_at(0.8)), bump_dir=tuple(U), phase=1.0)
+  mover('fork_and_bars', 0, kind='steer', objs=upper, steer=tuple(U), steer_pivot=tuple(ax_at(0.8)), suspended=False)
+  wheel(ra, 'wheel_rear', suspended=False)
+  # parked: leaning a few degrees onto the side stand on the left (chain side), then set down on the ground
+  lean = math.radians(F.get('lean_deg', 8)); Rx = Matrix.Rotation(lean, 4, 'X')
+  for o in parts: o.matrix_world = Rx @ o.matrix_world
+  bpy.context.view_layer.update(); z0 = min((o.matrix_world @ v.co).z for o in parts if o.type == 'MESH' for v in o.data.vertices)
+  T_ = Matrix.Translation((0, 0, -z0))
+  for o in parts: o.matrix_world = T_ @ o.matrix_world
+  feat_xf(T_ @ Rx)
+  piv = T_ @ Rx @ V3((-0.12, -0.12, 0.21)); foot = V3((piv.x + 0.05, piv.y - 0.2, 0.012))
+  leg = [sbar(piv, foot, 0.01, enamel, sides=8), sbar(foot + V3((0.035, 0, 0)), foot + V3((-0.035, -0.012, 0)), 0.012, enamel, sides=8)]
+  pvb = [sbar(piv + V3((0, 0.03, 0)), piv + V3((0, -0.012, 0)), 0.014, enamel, sides=10)]   # stand pivot lug on the frame
+  sbar(piv + V3((0, 0.03, 0)), T_ @ Rx @ (E2 + V3((0.06, -0.06, 0))), 0.009, enamel, sides=8)
+  d_open = (foot - piv).normalized(); d_shut = V3((-0.86, 0.0, 0.51)).normalized(); ax_s = d_open.cross(d_shut).normalized()
+  ang_s = math.degrees(d_open.angle(d_shut))
+  mover('side_stand', 0, kind='door', objs=leg, pivot=tuple(piv), axis=tuple(ax_s), open_deg=ang_s, rest='open')
+  feat('side_stand', 'openable', foot, hinge=list(ax_s), node='side_stand', does='flick it up with a foot before riding off; it swings down to park')
+  sad_ = T_ @ Rx @ V3((-0.2, 0, 0.77)); grip_ = T_ @ Rx @ grips[1]
+  USE.append(('ride', sad_.x, sad_.y, sad_.z)); USE.append(('push', grip_.x, grip_.y, grip_.z)); USE.append(('stand_up', piv.x, piv.y, piv.z))
+
+
+# ---------------------------------------------------------------------------------------------------------- cargo ship
+def cargoship():
+  """era VI coastal multipurpose freighter (original design, Turnwater's own): a long low spruce-green hull on a red
+  bottom with a bulbous bow and a flat transom, a raised forecastle, two box holds under side-hinged steel hatch lids,
+  two ochre slewing cranes on the port side between the holds, and a white accommodation block aft stepped up to a
+  bridge with full-breadth wings, a raked exhaust stack and a free-fall lifeboat on a ramp over the stern.
+  Working parts: each hatch lid swings up on its side hinges, the cranes slew outboard over the quay, the accommodation
+  ladder swings down from the starboard rail."""
+  L2 = F.get('hull_m', [88.0, 14.4, 7.6])[0] / 2; B2 = F.get('hull_m', [88.0, 14.4, 7.6])[1] / 2; D = F.get('hull_m', [88.0, 14.4, 7.6])[2]
+  hullp = _mat('hull_paint', None, 'rusty_painted_metal', 2.0, target=tuple(F.get('paint', (0.018, 0.06, 0.045))), contrast=0.15, rough=0.35)
+  _hp, _lp = F.get('paint', (0.018, 0.06, 0.045)), F.get('paint_low', (0.2, 0.035, 0.025))
+  _boot(M[hullp], F.get('boot_z', 6.3), tuple(0.03 * t / max(c, 1e-3) for t, c in zip(_lp, _hp)))   # red bottom up to the load line
+  deckp = _mat('deck_paint', None, 'metal_plate', 2.0, target=(0.07, 0.085, 0.075), contrast=0.3, rough=0.6)
+  hatchp = _mat('hatch_paint', None, 'rusty_painted_metal', 2.0, target=tuple(F.get('hatch_paint', (0.03, 0.09, 0.07))), contrast=0.2, rough=0.4)
+  white = _mat('house_white', None, 'rusty_painted_metal', 2.0, target=(0.62, 0.63, 0.6), contrast=0.1, rough=0.35)
+  ochre = _mat('crane_ochre', None, 'rusty_painted_metal', 2.0, target=tuple(F.get('crane_paint', (0.55, 0.36, 0.06))), contrast=0.15, rough=0.35)
+  dglass = _mat('bridge_glass', None, 'metal_plate', 3.0, target=(0.02, 0.028, 0.032), contrast=0.0, rough=0.05, smooth=True)
+  steel = _mat('bare_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.35, 0.35, 0.34), contrast=0.2, rough=0.5)
+  black = _mat('black_paint', None, 'metal_plate', 3.0, target=(0.02, 0.02, 0.02), contrast=0.1, rough=0.4)
+  orange = _mat('lifeboat_orange', None, 'rusty_painted_metal', 2.0, target=(0.62, 0.2, 0.03), contrast=0.05, rough=0.3, smooth=True)
+  bronze = _mat('prop_bronze', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.33, 0.14), contrast=0.1, rough=0.3, smooth=True)
+  lensw = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.6, 0.6, 0.55), contrast=0.0, rough=0.08, smooth=True)
+  lensr = _mat('port_lens', None, 'metal_plate', 3.0, target=(0.35, 0.01, 0.01), contrast=0.0, rough=0.08, smooth=True)
+  lensg = _mat('stbd_lens', None, 'metal_plate', 3.0, target=(0.01, 0.3, 0.06), contrast=0.0, rough=0.08, smooth=True)
+  zd = D
+
+  # ---- hull form: one half-breadth function for the hull and the forecastle so their skins meet
+  def zbot(x):
+    if x < -30.0: return 5.0 * ((-30.0 - x) / 14.0) ** 1.1          # the run lifts to the transom
+    if x > 36.0: return 3.4 * min(1.0, (x - 36.0) / 5.5) ** 2       # the forefoot lifts into the bulb
+    return 0.0
+  def ztop(x): return zd + 0.55 * max(0.0, (x - 20.0) / 24.0) ** 2   # a little sheer forward
+  def xstem(z): return 41.5 + 2.6 * max(0.0, z - 3.4) / 7.4           # raked stem above the bulb
+  def hb(x, z):
+    zb = zbot(x); r = 1.3; dz = z - zb
+    y = B2 - r + math.sqrt(max(0.0, r * r - (r - dz) ** 2)) if dz < r else B2
+    if x > 18.0:
+      s = min(1.0, max(0.0, (x - 18.0) / max(0.5, xstem(z) - 18.0))); p = 1.8 + 1.5 * min(1.0, z / 8.0)
+      y *= max(0.0, 1.0 - s ** p) ** 0.72
+    if x < -20.0:
+      s = min(1.0, (-20.0 - x) / (L2 - 20.0)); w = 0.9 if z >= 5.6 else 0.9 * max(0.0, z / 5.6) ** 1.4
+      y *= 1.0 - (1.0 - w) * s ** 1.8
+    return max(0.0, y)
+  def ring_at(x, z0, z1, nz=16, ny=9):
+    zs = [z0 + (z1 - z0) * (k / (nz - 1)) ** 0.85 for k in range(nz)]
+    st = [(x, hb(x, z), z) for z in zs]; yt, yb = st[-1][1], st[0][1]
+    top = [(x, yt * (1 - 2 * j / (ny - 1)), z1) for j in range(1, ny - 1)]
+    po = [(x, -y_, z_) for (x_, y_, z_) in st[::-1]]
+    bot = [(x, -yb * (1 - 2 * j / (ny - 1)), z0) for j in range(1, ny - 1)]
+    return st + top + po + bot
+  xs = []
+  x_ = -L2
+  while x_ < 41.4:
+    xs.append(x_); x_ += 0.6 if (x_ < -36 or x_ > 30) else 2.0
+  xs += [41.6, 42.0, 42.4, 42.8, 43.2]
+  secs = []
+  for x_ in xs:
+    z0 = zbot(x_); z1 = ztop(x_)
+    if x_ > 41.5: z0 = max(z0, 3.4 + (x_ - 41.5) / 2.6 * 7.4)     # only the stem above the bulb this far forward
+    secs.append(ring_at(x_, min(z0, z1 - 0.3), z1))
+  hull = _loft(secs, hullp, 'hull')
+  # bulbous bow
+  bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1.0, location=(40.3, 0, 2.0)); bb_ = bpy.context.object
+  bb_.scale = (3.9, 1.3, 1.55); bpy.ops.object.transform_apply(scale=True); log_uv(bb_); finish(bb_, hullp)
+  # forecastle: the same skin carried up, a flat deck at 10.4
+  zf = zd + 2.8; fsecs = []
+  for x_ in [32.0 + 0.6 * k for k in range(int((xstem(zf) - 0.4 - 32.0) / 0.6) + 1)]:
+    z0 = ztop(x_) - 0.2; fsecs.append(ring_at(x_, z0, zf, nz=8, ny=9))
+  _loft(fsecs, hullp, 'forecastle')
+  def outline(z, xa, xb, n):   # the deck edge (starboard) at height z between xa and xb
+    return [(xa + (xb - xa) * k / (n - 1), hb(xa + (xb - xa) * k / (n - 1), z)) for k in range(n)]
+  def wall(pts_xy_side, z0, z1, mat, thick, name):   # a bulwark: a vertical strip along a deck edge, both sides joined at the ends
+    bm = bmesh.new(); lo_ = [bm.verts.new(V3((x_, y_, z0))) for x_, y_ in pts_xy_side]; hi_ = [bm.verts.new(V3((x_, y_, z1))) for x_, y_ in pts_xy_side]
+    for i in range(len(lo_) - 1): bm.faces.new((lo_[i], lo_[i + 1], hi_[i + 1], hi_[i]))
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+    md = o.modifiers.new('sh', 'SOLIDIFY'); md.thickness = thick; md.offset = 1.0; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='sh')
+    log_uv(o); return finish(o, mat)
+  xsf = xstem(zf) - 0.45; edge = outline(zf - 0.05, 32.0, xsf, 22)
+  wall(edge + [(x_, -y_) for x_, y_ in edge[::-1]], zf - 0.05, zf + 1.1, hullp, 0.16, 'fc_bulwark')
+  for sgn in (-1, 1):   # an ochre sheer stripe under the deck edge, the cranes' colour carried along the hull
+    skin_sheet(hull, [((x_, sgn * 12.0), (0, -sgn)) for x_ in [-43.6 + 1.0 * k for k in range(83)]], zd - 0.62, zd - 0.42, 2, 0.004, ochre, 0.01, 'sheer_stripe', reach=12.5)
+  # main deck pipe rail, both sides, from the transom to the forecastle
+  for sgn in (-1, 1):
+    pts = [V3((x_, sgn * (hb(x_, ztop(x_)) - 0.12), ztop(x_))) for x_ in [-L2 + 0.4 + 2.0 * k for k in range(38)] if x_ < 31.8]
+    for p_ in pts:
+      sbar(p_, p_ + V3((0, 0, 1.05)), 0.03, white, sides=6)
+    stube([p_ + V3((0, 0, 1.05)) for p_ in pts], 0.035, white, seg=6, sub=2); stube([p_ + V3((0, 0, 0.55)) for p_ in pts], 0.025, white, seg=6, sub=2)
+
+  # ---- holds: coamings and side-hinged steel lids (each lid its own panel, hinged along the coaming side)
+  HW = F.get('hatch_halfwidth', 5.0); zc = zd + 1.5; zl = zc + 0.006; tl = 0.6; lid_n = 0
+  holds = [(18.0, 31.0, 2), (-13.5, 11.0, 2)]
+  for hi_, (xa, xb, nseg) in enumerate(holds):
+    panel(V3(((xa + xb) / 2, 0, (zd - 0.1 + zc) / 2)), (xb - xa, 2 * HW, zc - zd + 0.1), deckp, bevel=0.01)
+    for sgn in (-1, 1):   # coaming stays
+      for k in range(int((xb - xa) / 2.0) + 1):
+        xk = xa + 0.4 + k * (xb - xa - 0.8) / int((xb - xa) / 2.0); panel(V3((xk, sgn * (HW + 0.25), zd + 0.45)), (0.05, 0.5, 0.9), deckp, bevel=0.05)
+    seg = (xb - xa) / nseg
+    for k in range(nseg):
+      s0, s1 = xa + k * seg + 0.01, xa + (k + 1) * seg - 0.01
+      for sgn, side in ((-1, 'port'), (1, 'stbd')):
+        n0 = len(parts); yc = sgn * (0.01 + HW) / 2
+        yc = sgn * (0.01 + HW + 0.06) / 2; panel(V3(((s0 + s1) / 2, yc, zl + tl / 2)), (s1 - s0, HW + 0.05, tl), hatchp, bevel=0.01)
+        for j in range(1, 6):   # transverse ribs across the top
+          xr = s0 + (s1 - s0) * j / 6; panel(V3((xr, yc, zl + tl + 0.06)), (0.14, HW - 0.3, 0.12), hatchp, bevel=0.1)
+        sbar(V3((s0 + 0.2, sgn * 0.3, zl + tl + 0.08)), V3((s1 - 0.2, sgn * 0.3, zl + tl + 0.08)), 0.05, hatchp, sides=8)   # centre seal rib
+        for xk in (s0 + 0.5, (s0 + s1) / 2, s1 - 0.5):   # hinge knuckles on the axis
+          sbar(V3((xk - 0.3, sgn * (HW + 0.1), zl + 0.08)), V3((xk + 0.3, sgn * (HW + 0.1), zl + 0.08)), 0.05, steel, sides=10)
+        nm = 'hatch_%d%s_%s' % (hi_ + 1, 'ab'[k], side)
+        mover(nm, n0, kind='door', pivot=((s0 + s1) / 2, sgn * (HW + 0.1), zl + 0.08), axis=(1, 0, 0), open_deg=95.0 if sgn < 0 else -95.0)
+        feat(nm, 'openable', V3(((s0 + s1) / 2, yc, zl + tl)), hinge=[1, 0, 0], node=nm, does='a steel lid on side hinges, lifted by rams to open the hold')
+        lid_n += 1
+
+  # ---- slewing cranes on the port side between the holds
+  def crane(xc, yc, stow, slew, name):
+    zp = zd + 4.9
+    ring(V3((xc, yc, zd + 0.15)), 1.05, 0.15, deckp, seg=40, rseg=6, axis='z')
+    sbar(V3((xc, yc, zd)), V3((xc, yc, zp)), 1.0, ochre, sides=32)    # pedestal
+    for k in range(8):
+      a = 2 * math.pi * k / 8; sbar(V3((xc + 1.0 * math.cos(a), yc + 1.0 * math.sin(a), zd)), V3((xc + 0.9 * math.cos(a), yc + 0.9 * math.sin(a), zd + 1.0)), 0.07, ochre, sides=6)
+    n0 = len(parts); c, s_ = math.cos(stow), math.sin(stow); R_ = Matrix.Rotation(stow, 4, 'Z')
+    def P(dx, dy, dz): return V3((xc, yc, 0)) + (R_ @ V3((dx, dy, 0))) + V3((0, 0, dz))
+    disc(V3((xc, yc, zp + 0.11)), 1.15, 0.2, steel, sides=40, axis='z')                       # slewing ring
+    sbar(V3((xc, yc, zp - 0.4)), V3((xc, yc, zp + 0.01)), 0.02, steel, sides=8)                # centre pin (in the hinge zone)
+    hs = panel(P(-0.6, 0, zp + 1.5), (3.6, 2.6, 2.6), ochre, yaw=stow, bevel=0.06)           # machinery house
+    panel(P(-2.5, 0, zp + 1.2), (0.8, 2.2, 1.8), ochre, yaw=stow, bevel=0.08)                 # counterweight
+    panel(P(0.55, -1.0, zp + 2.0), (1.4, 1.1, 1.7), white, yaw=stow, bevel=0.08)              # operator's cab
+    panel(P(1.27, -1.0, zp + 2.25), (0.04, 0.9, 0.8), dglass, yaw=stow, bevel=0.1)
+    panel(P(0.55, -1.56, zp + 2.25), (1.0, 0.04, 0.7), dglass, yaw=stow, bevel=0.1)
+    for sgn in (-1, 1): panel(P(0.88, sgn * 0.75, zp + 3.0), (0.6, 0.18, 0.9), ochre, yaw=stow, bevel=0.1)   # jib heel lugs (front 2 cm back of the house's)
+    heel = P(0.9, 0, zp + 3.2); el = math.radians(F.get('jib_deg', 30.0)); Lj = F.get('jib_m', 20.0)
+    dirj = (R_ @ V3((math.cos(el), 0, 0))) + V3((0, 0, math.sin(el)))
+    side_ = R_ @ V3((0, 1, 0)); upj = dirj.cross(side_).normalized() * -1
+    rs = []
+    for k in range(9):   # box jib, tapering to the tip
+      u = k / 8; w_ = 0.55 - 0.25 * u; h_ = 0.75 - 0.4 * u; c_ = heel + dirj * (Lj * u)
+      rs.append([tuple(c_ + side_ * (w_ * a_) + upj * (h_ * b_)) for a_, b_ in ((1, -1), (1, 1), (-1, 1), (-1, -1))])
+    _loft(rs, ochre, name + '_jib')
+    tip = heel + dirj * Lj
+    sbar(tip - side_ * 0.35, tip + side_ * 0.35, 0.3, steel, sides=16)                         # sheave
+    lc0 = P(1.4, 0, zp + 2.5); lc1 = heel + dirj * 6.0 - upj * 0.5   # ram from the house front, high enough to clear an open lid
+    sbar(lc0, lc0 + (lc1 - lc0) * 0.55, 0.18, ochre, sides=14); sbar(lc0 + (lc1 - lc0) * 0.5, lc1, 0.11, steel, sides=12)   # luffing ram
+    hk = tip + V3((0, 0, -3.0)); sbar(tip - V3((0, 0, 0.3)), hk, 0.025, steel, sides=6)
+    panel(hk - V3((0, 0, 0.35)), (0.5, 0.5, 0.7), black, yaw=stow, bevel=0.15); sbar(hk - V3((0, 0, 0.7)), hk - V3((0, 0, 1.0)), 0.06, steel, sides=8)
+    mover(name, n0, kind='door', pivot=(xc, yc, zp), axis=(0, 0, 1), open_deg=slew)
+    feat(name, 'openable', P(-0.6, 0, zp + 2.8), hinge=[0, 0, 1], node=name,
+         does='slews the jib out over the quay; the hook lifts 25 t at 18 m')
+    return n0
+  crane(14.5, -4.9, 0.0, -90.0, 'crane_fore')         # stowed with its jib forward along the port side, over hold 1
+  crane(-15.8, -4.9, 0.0, -90.0, 'crane_aft')          # stowed with its jib forward, over hold 2
+
+  # ---- accommodation block aft: stepped tiers, a bridge with full-breadth wings, exhaust stack
+  xh0, xh1 = -33.0, -20.0; tiers = [(zd, zd + 2.8, 6.0, 0.0), (zd + 2.8, zd + 5.6, 6.0, 0.0), (zd + 5.6, zd + 8.4, 5.6, 0.5), (zd + 8.4, zd + 11.2, 5.6, 1.0)]
+  for t_, (za, zb_, hw_, fwd) in enumerate(tiers[:3]):
+    xf_ = xh1 + fwd; panel(V3(((xh0 + 1.0 * t_ + xf_) / 2, 0, (za + zb_) / 2)), (xf_ - xh0 - 1.0 * t_, 2 * hw_, zb_ - za), white, bevel=0.01)
+    panel(V3(((xh0 + 1.0 * t_ + xf_) / 2, 0, zb_ + 0.046)), (xf_ - xh0 - 1.0 * t_ + 0.3, 2 * hw_ + 0.3, 0.08), white, bevel=0.2)   # deck edge lip (6 mm over the next tier's floor plane: LOD0 decimation made them one plane)
+    if t_ < 3:
+      for sgn in (-1, 1):   # window rows on the sides
+        for k in range(5):
+          xw = xh0 + 1.0 * t_ + 1.6 + k * (xf_ - xh0 - 1.0 * t_ - 3.0) / 4; panel(V3((xw, sgn * (hw_ + 0.012), za + 1.55)), (1.0, 0.04, 0.8), dglass, bevel=0.1)
+      for k in range(4): panel(V3((xf_ + 0.012, -3.9 + k * 2.6, za + 1.55)), (0.04, 1.2, 0.85), dglass, bevel=0.1)
+  zb0, zb1 = zd + 8.4 + 0.012, zd + 11.2   # 4 mm over the tier below: floor, walls and wings sat on its lip's plane (z-fight)
+  # wheelhouse: a real room (floor, walls, raked clear glazing across the front), wings out to the full breadth
+  bx0, bx1, bw = xh0 + 3.0, xh1 + 1.0, 5.6; wt = 0.15
+  bglass = clear_glass('bridge_glass_clear', (0.42, 0.5, 0.5), 0.03)
+  panel(V3(((bx0 + bx1) / 2, 0, zb0 + 0.052)), (bx1 - bx0 - 0.04, 2 * bw - 0.04, 0.096), deckp, bevel=0.1)       # floor (2 cm inside the walls' faces: LOD0 decimation moves verts by mm)
+  panel(V3((bx0 + wt / 2, 0, (zb0 + zb1) / 2)), (wt, 2 * (bw - wt), zb1 - zb0), white, bevel=0.05)             # back wall (between the side walls, not lapping them)
+  for sgn in (-1, 1):
+    panel(V3(((bx0 + bx1) / 2 - 0.004, sgn * (bw - wt / 2), (zb0 + zb1) / 2)), (bx1 - bx0 - 0.008, wt, zb1 - zb0), white, bevel=0.05)   # side walls (back ends beside the back wall, front ends inside the front wall)
+    for k in range(4): panel(V3((bx0 + 2.0 + 2.2 * k, sgn * (bw + 0.012), zb0 + 1.9)), (1.4, 0.04, 0.9), dglass, bevel=0.1)
+    panel(V3((xh1 - 0.4, sgn * (bw + (B2 - bw - 0.004) / 2), zb0 + 0.05)), (2.8, B2 - bw - 0.004, 0.1), white, bevel=0.1)        # wing deck (edge inside the bulwark)
+    panel(V3((xh1 - 0.4, sgn * (B2 - 0.03), zb0 + 0.6)), (2.792, 0.06, 1.1), white, bevel=0.1)                     # wing bulwark
+    panel(V3((xh1 - 1.75, sgn * (bw + (B2 - bw - 0.008) / 2), zb0 + 0.598)), (0.06, B2 - bw - 0.008, 1.096), white, bevel=0.1)
+    panel(V3((xh1 + 0.2, sgn * (B2 - 0.6), zb0 + 1.6)), (1.4, 1.2, 0.08), white, bevel=0.2)                      # sidelight shelf
+  panel(V3((bx1 - wt / 2 + 0.004, 0, zb0 + 0.604)), (wt, 2 * B2 - 0.016, 1.192), white, bevel=0.05)              # front wall below the glass (4 mm proud of the floor/wing ends, inside the bulwarks)
+  rk_ = math.radians(12.0); nw = 9; hwin = 1.45; xg_ = bx1 - wt / 2 + (hwin / 2) * math.sin(rk_)
+  for k in range(nw):
+    yk = -(bw - 0.1) + 2 * (bw - 0.1) * (k + 0.5) / nw
+    panel(V3((xg_, yk, zb0 + 1.2 + hwin / 2)), (0.03, 2 * (bw - 0.1) / nw - 0.1, hwin), bglass, pitch=rk_, bevel=0.05)
+    if k: panel(V3((xg_, yk - (bw - 0.1) / nw, zb0 + 1.2 + hwin / 2)), (0.1, 0.1, hwin), white, pitch=rk_, bevel=0.05)   # mullions
+  panel(V3((bx1 + 0.246, 0, zb1 - 0.04)), (0.792, 2 * bw + 0.4, 0.3), white, bevel=0.05)                         # visor over the windows (front 8 mm behind the roof edge)
+  panel(V3(((bx0 + bx1) / 2 + 0.15, 0, zb1 + 0.08)), (bx1 - bx0 + 1.0, 2 * bw + 0.3, 0.16), white, bevel=0.2)   # bridge roof
+  # radar mast on the bridge roof
+  mx_ = xh1 - 4.0; mz = zb1 + 0.16
+  sbar(V3((mx_, -0.4, mz)), V3((mx_, -0.25, mz + 5.2)), 0.12, white, sides=12); sbar(V3((mx_, 0.4, mz)), V3((mx_, 0.25, mz + 5.2)), 0.12, white, sides=12)
+  panel(V3((mx_, 0, mz + 3.2)), (0.8, 3.6, 0.12), white, bevel=0.3)                              # radar platform
+  for sgn in (-1, 1): panel(V3((mx_, sgn * 1.2, mz + 3.62)), (0.3, 2.3, 0.14), black, bevel=0.4); disc(V3((mx_, sgn * 1.2, mz + 3.42)), 0.2, 0.3, steel, sides=16, axis='z')   # radar scanners
+  panel(V3((mx_, 0, mz + 5.2)), (0.6, 1.0, 0.1), white, bevel=0.3)
+  mhl = V3((mx_ + 0.2, 0, mz + 5.45)); sbar(mhl - V3((0.12, 0, 0.15)), mhl + V3((-0.12, 0, 0.15)), 0.12, black, sides=12); disc(mhl + V3((0.03, 0, 0)), 0.09, 0.08, lensw, sides=16, axis='x')
+  feat('masthead_light_aft', 'light', mhl + V3((0.07, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.95, 0.85], lumens=600, source='led')
+  for k in range(3): sbar(V3((mx_ - 0.3, -1.4 + k * 1.4, mz + 5.25)), V3((mx_ - 0.3, -1.4 + k * 1.4, mz + 7.8)), 0.025, steel, sides=6)   # whip aerials
+  # sidelights on the wing ends, each in its black screen
+  for sgn, nm_, ln_, col_ in ((-1, 'port_light', lensr, [1.0, 0.05, 0.03]), (1, 'starboard_light', lensg, [0.05, 1.0, 0.3])):
+    sl = V3((xh1 + 0.35, sgn * (B2 - 0.25), zb0 + 1.85)); panel(sl + V3((0, -sgn * 0.08, 0)), (0.6, 0.04, 0.5), black, bevel=0.1)
+    sbar(sl + V3((0, 0, -0.18)), sl + V3((0, 0, 0.18)), 0.13, black, sides=12); disc(sl + V3((0, sgn * 0.12, 0)), 0.1, 0.06, ln_, sides=16, axis='y')
+    feat(nm_, 'light', sl + V3((0, sgn * 0.16, 0)), dir=V3((0, sgn, 0)), colour=col_, lumens=300, source='led')
+  # exhaust stack: a raked, flattened funnel with two pipes and the whistle on its face
+  fs = []
+  for k in range(7):
+    u = k / 6; zf_ = zb1 + 0.16 + 4.2 * u; cx_ = -30.8 - 0.9 * u; hl_ = 1.7 - 0.25 * u; hw2 = 1.05 - 0.15 * u
+    fs.append([(cx_ + hl_ * math.cos(a) * (1.0 if math.cos(a) < 0 else 0.75), hw2 * math.sin(a), zf_) for a in [2 * math.pi * j / 20 for j in range(20)]])
+  _loft(fs, white, 'stack')
+  def grow(rg, k_, dz):
+    mx = sum(p_[0] for p_ in rg) / len(rg); return [(mx + (x_ - mx) * k_, y_ * k_, z_ + dz) for (x_, y_, z_) in rg]
+  _loft([grow(fs[4], 1.03, 0.1), grow(fs[4], 1.03, 0.8)], ochre, 'stack_band')
+  _loft([grow(fs[6], 1.02, -0.4), grow(fs[6], 1.02, 0.05)], black, 'stack_top')
+  for sgn in (-1, 1): sbar(V3((-31.4, sgn * 0.35, zb1 + 4.0)), V3((-31.6, sgn * 0.35, zb1 + 5.6)), 0.22, black, sides=12)
+  wh = V3((-29.6, 0, zb1 + 2.9)); sbar(wh, wh + V3((0.5, 0, 0.15)), 0.08, steel, sides=10); sbar(wh + V3((0.5, 0, 0.15)), wh + V3((0.7, 0, 0.2)), 0.16, steel, sides=12)
+  feat('ship_whistle', 'sound', wh + V3((0.75, 0, 0.2)), cue='ship_whistle', does='air whistle on the stack, pulled from the bridge')
+  # bridge console inside the front windows: wheel, engine lever, radar, VHF, intercom
+  ct = zb0 + 1.1; panel(V3((bx1 - 0.7, 0, (zb0 + 0.1 + ct) / 2)), (0.6, 4.0, ct - zb0 - 0.1), black, bevel=0.05)   # console under the glass
+  panel(V3((bx1 - 1.65, 0, zb0 + 0.6)), (0.5, 0.5, 0.1), black, bevel=0.2); sbar(V3((bx1 - 1.65, 0, zb0 + 0.1)), V3((bx1 - 1.65, 0, zb0 + 0.55)), 0.06, steel, sides=8)   # pilot chair
+  panel(V3((bx1 - 1.88, 0, zb0 + 0.95)), (0.08, 0.5, 0.65), black, bevel=0.2)
+  dr = V3((bx1 - 1.6, 0, zb0 + 0.9))   # the master in the pilot chair
+  wl = V3((bx1 - 1.1, 0, ct - 0.1)); ring(wl, 0.17, 0.018, black, seg=24, rseg=6, axis='x'); sbar(wl, wl + V3((0.12, 0, 0)), 0.03, steel, sides=8)
+  feat('ships_wheel', 'control', wl, reach_from='drive', tags=['helm'], does='small hand wheel to the steering gear; autopilot beside it')
+  el_ = V3((bx1 - 0.9, 0.15, ct)); sbar(el_, el_ + V3((0, 0, 0.15)), 0.02, steel, sides=8); disc(el_ + V3((0, 0, 0.17)), 0.04, 0.05, steel, sides=12, axis='z')
+  feat('engine_telegraph', 'control', el_ + V3((0, 0, 0.17)), reach_from='drive', does='combinator lever: engine and pitch ahead / stop / astern')
+  rd = V3((bx1 - 1.0, -0.4, ct + 0.16)); panel(rd, (0.06, 0.45, 0.32), dglass, pitch=0.35, bevel=0.1)
+  feat('radar_display', 'control', rd, reach_from='drive', does='radar and chart display')
+  vh = V3((bx1 - 0.95, 0.36, ct + 0.06)); panel(vh, (0.25, 0.3, 0.12), black, bevel=0.2)
+  feat('radio', 'sound', vh + V3((0, 0, 0.07)), cue='radio', reach_from='drive', does='VHF set: harbour and ship to ship')
+  ic = V3((bx1 - 0.85, -0.12, ct + 0.06)); panel(ic, (0.2, 0.15, 0.12), black, bevel=0.2)
+  feat('intercom', 'sound', ic + V3((0, 0, 0.07)), cue='intercom', reach_from='drive', does='talkback to the engine room and the cranes')
+  # free-fall lifeboat on its ramp over the stern
+  ra0 = V3((-37.0, 0, zd + 5.0)); ang = math.radians(35.0); dl = V3((-math.cos(ang), 0, -math.sin(ang)))
+  for sgn in (-1, 1): sbar(ra0 + V3((0, sgn * 1.1, -0.2)), ra0 + dl * 8.0 + V3((0, sgn * 1.1, -0.2)), 0.12, white, sides=8)
+  for k in range(3): sbar(ra0 + dl * (1.5 + 3.0 * k) + V3((0, -1.3, -0.25)), ra0 + dl * (1.5 + 3.0 * k) + V3((0, 1.3, -0.25)), 0.1, white, sides=8)
+  for d_ in (0.6, 6.5):
+    for sgn in (-1, 1): q_ = ra0 + dl * d_ + V3((0, sgn * 1.1, -0.2)); sbar(q_, V3((q_.x, q_.y, zd)), 0.12, white, sides=8)
+  ls = []
+  for k in range(11):
+    u = k / 10; w_ = 1.25 * math.sin(math.pi * (0.08 + 0.84 * u)) ** 0.5; h_ = 1.4 * math.sin(math.pi * (0.06 + 0.88 * u)) ** 0.45
+    c_ = ra0 + dl * (0.4 + 7.0 * u) + V3((0, 0, 0.0)); nrm = V3((math.sin(ang), 0, -math.cos(ang))) * -1
+    ls.append([tuple(c_ + V3((0, w_ * math.cos(a), 0)) + nrm * (h_ * (0.5 + 0.5 * math.sin(a)) - 0.05)) for a in [2 * math.pi * j / 16 for j in range(16)]])
+  _loft(ls, orange, 'lifeboat'); lb_ = ra0 + dl * 3.9 + V3((math.sin(ang), 0, -math.cos(ang))) * -1.3
+  feat('lifeboat', 'openable', lb_, hinge=[0, 1, 0], does='enclosed free-fall lifeboat: crew strap in and release it down the ramp')
+  # stern: transom light, mooring deck gear
+  stl = V3((-L2 + 0.25, 0, zd + 1.0)); panel(stl + V3((0.15, 0, 0)), (0.3, 0.4, 0.4), black, bevel=0.2); disc(stl, 0.1, 0.06, lensw, sides=16, axis='x')
+  sbar(V3((stl.x + 0.15, 0, zd)), V3((stl.x + 0.15, 0, stl.z - 0.2)), 0.06, black, sides=8)
+  feat('stern_light', 'light', stl + V3((-0.04, 0, 0)), dir=V3((-1, 0, 0)), colour=[1.0, 0.95, 0.85], lumens=300, source='led')
+  def winch(c, mat_):
+    sbar(c + V3((0, -0.9, 0)), c + V3((0, 0.9, 0)), 0.45, mat_, sides=20); disc(c + V3((0, -0.95, 0)), 0.75, 0.1, mat_, sides=24); disc(c + V3((0, 0.95, 0)), 0.75, 0.1, mat_, sides=24)
+    panel(c + V3((0, 0, -0.5)), (1.2, 2.4, 0.3), deckp, bevel=0.1)
+  for sgn in (-1, 1):
+    winch(V3((-39.0, sgn * 3.6, zd + 0.85)), black)
+    for xb_ in (-42.0, -36.0, 26.0, -8.0): sbar(V3((xb_, sgn * (B2 - 1.2), zd)), V3((xb_, sgn * (B2 - 1.2), zd + 0.7)), 0.18, black, sides=12); sbar(V3((xb_ + 0.6, sgn * (B2 - 1.2), zd)), V3((xb_ + 0.6, sgn * (B2 - 1.2), zd + 0.7)), 0.18, black, sides=12)
+  feat('mooring_winch', 'control', V3((-39.0, 3.6, zd + 1.4)), does='heaves the stern lines')
+  # forecastle: windlass, anchors in their pockets, foremast with masthead light and bell
+  wz = zf + 0.7
+  for sgn in (-1, 1):
+    sbar(V3((37.0, sgn * 1.5, wz)), V3((37.0, sgn * 2.4, wz)), 0.5, black, sides=20)
+    ap = V3((40.3, sgn * (hb(40.3, zd + 0.6) + 0.15), zd + 0.6))
+    sbar(ap + V3((0, 0, -0.1)), ap + V3((0, 0, -2.2)), 0.13, black, sides=10)                     # shank
+    panel(ap + V3((0, 0, -2.4)), (0.9, 0.35, 0.4), black, bevel=0.2)                             # crown
+    for s2 in (-1, 1): panel(ap + V3((s2 * 0.45, 0, -1.9)), (0.35, 0.3, 1.1), black, pitch=s2 * 0.35, bevel=0.2)   # flukes
+    nm_ = 'anchor_%s' % ('port' if sgn < 0 else 'starboard')
+    feat(nm_, 'control', ap + V3((0, sgn * 0.1, -1.2)), tags=['anchor'], does='let go from the windlass; heaved up into its pocket')
+    sbar(V3((37.0, sgn * 1.9, wz - 0.4)), V3((37.0, sgn * 1.9, zf)), 0.3, black, sides=14)       # chain pipe to the locker
+  panel(V3((37.0, 0, wz - 0.25)), (1.6, 2.6, 0.9), black, bevel=0.1)
+  feat('windlass', 'control', V3((37.0, 0, wz + 0.3)), does='twin gypsies for both anchors and warping drums')
+  fm = V3((39.0, 0, zf)); sbar(fm, fm + V3((-0.3, 0, 7.5)), 0.2, white, sides=14)
+  fmh = fm + V3((-0.24, 0, 6.0)); panel(fmh + V3((-0.15, 0, -0.25)), (0.5, 0.5, 0.06), white, bevel=0.3)
+  sbar(fmh + V3((0, 0, -0.18)), fmh + V3((0, 0, 0.18)), 0.12, black, sides=12); disc(fmh + V3((0.12, 0, 0)), 0.09, 0.06, lensw, sides=16, axis='x')
+  feat('masthead_light_fore', 'light', fmh + V3((0.17, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.95, 0.85], lumens=600, source='led')
+  bl = fm + V3((-0.05, 0.4, 2.6)); sbar(bl + V3((0, -0.2, 0.35)), bl + V3((0, 0, 0.35)), 0.03, steel, sides=6)
+  ls_ = [[tuple(bl + V3((r_ * math.cos(a), r_ * math.sin(a), z_))) for a in [2 * math.pi * j / 16 for j in range(16)]] for r_, z_ in ((0.06, 0.3), (0.14, 0.15), (0.2, 0.0))]
+  _loft(ls_, bronze, 'ship_bell')
+  feat('ship_bell', 'sound', bl + V3((0, 0, 0.1)), cue='ship_bell', does='rung for anchor watch and in fog')
+  # bow thruster grilles, propeller, rudder, skeg
+  for sgn in (-1, 1): disc(V3((37.6, sgn * (hb(37.6, 2.2) + 0.01), 2.2)), 0.9, 0.04, black, sides=24, axis='y')
+  sk = []
+  for k in range(9):
+    x_ = -28.0 - 10.3 * k / 8; z1_ = zbot(x_) + 0.8; t_ = 0.45 - 0.15 * k / 8
+    sk.append([(x_, t_, 0.005), (x_, t_, z1_), (x_, -t_, z1_), (x_, -t_, 0.005)])   # 5 mm over the flat keel's plane
+  _loft(sk, hullp, 'skeg')
+  pc = V3((-39.4, 0, 1.75)); sbar(pc + V3((1.2, 0, 0)), pc + V3((-0.3, 0, 0)), 0.42, bronze, sides=20)
+  for k in range(4):   # four skewed blades, pitched about their own radius
+    a = 2 * math.pi * k / 4 + 0.3; rows = []
+    for r_, ch_, pt_ in ((0.38, 0.55, 0.75), (0.8, 0.85, 0.55), (1.2, 0.7, 0.42), (1.38, 0.3, 0.38)):
+      ra_ = a + 0.25 * (r_ - 0.38); d_ = V3((0, math.cos(ra_), math.sin(ra_))); t_ = V3((0, -math.sin(ra_), math.cos(ra_)))
+      cd = t_ * math.cos(pt_) + V3((1, 0, 0)) * math.sin(pt_); nd = V3((1, 0, 0)) * math.cos(pt_) - t_ * math.sin(pt_); c_ = pc + d_ * r_
+      rows.append([tuple(c_ + cd * (ch_ / 2) * u_ + nd * 0.04 * w_) for u_, w_ in ((1, 1), (-1, 1), (-1, -1), (1, -1))])
+    _loft(rows, bronze, 'blade')
+  rx_ = -41.3; rz0 = 0.45; rz1 = zbot(rx_) + 0.3
+  _loft([[(rx_ + 1.0, 0.0, rz0), (rx_ + 1.0, 0.0, rz1), (rx_ + 1.0, 0.0, rz1), (rx_ + 1.0, 0.0, rz0)],
+         [(rx_ + 0.4, 0.28, rz0), (rx_ + 0.4, 0.28, rz1), (rx_ + 0.4, -0.28, rz1), (rx_ + 0.4, -0.28, rz0)],
+         [(rx_ - 0.6, 0.22, rz0), (rx_ - 0.6, 0.22, rz1), (rx_ - 0.6, -0.22, rz1), (rx_ - 0.6, -0.22, rz0)],
+         [(rx_ - 1.2, 0.0, rz0), (rx_ - 1.2, 0.0, rz1), (rx_ - 1.2, 0.0, rz1), (rx_ - 1.2, 0.0, rz0)]], hullp, 'rudder')
+  # accommodation ladder on the starboard side by the house: stowed along the rail, swings down to the quay
+  gx0 = -20.6; gz = zd - 0.35; gy = B2 + 0.65; n0 = len(parts)
+  for sgn in (-1, 1): sbar(V3((gx0, gy + sgn * 0.42, gz)), V3((gx0 - 9.0, gy + sgn * 0.42, gz)), 0.06, steel, sides=8)
+  for k in range(1, 30): panel(V3((gx0 - 0.3 * k, gy, gz - 0.02)), (0.08, 0.84, 0.03), steel, bevel=0.2)
+  for sgn in (-1, 1):
+    pts_ = [V3((gx0 - 1.5 * k, gy + sgn * 0.42, gz)) for k in range(7)]
+    for p_ in pts_: sbar(p_, p_ + V3((0, 0, 1.0)), 0.02, steel, sides=6)
+    stube([p_ + V3((0, 0, 1.0)) for p_ in pts_], 0.025, steel, seg=6, sub=1)
+  sbar(V3((gx0, gy - 0.5, gz)), V3((gx0, gy + 0.5, gz)), 0.09, steel, sides=10)   # pivot pin
+  mover('accommodation_ladder', n0, kind='door', pivot=(gx0, gy, gz), axis=(0, 1, 0), open_deg=-48.0)
+  feat('gangway', 'openable', V3((gx0 - 4.5, gy, gz + 0.1)), hinge=[0, 1, 0], node='accommodation_ladder', does='lowered on its davit to the quay')
+  panel(V3((gx0 + 0.65, gy, gz - 0.06)), (0.9, 0.9, 0.1), steel, bevel=0.1); panel(V3((gx0 + 0.65, B2 + 0.1, gz - 0.06)), (0.892, 0.3, 0.092), steel, bevel=0.1)   # top platform (fixed) on its bracket
+  # use points
+  USE.append(('drive', dr.x, dr.y, dr.z)); USE.append(('board', gx0 + 0.65, gy, gz + 0.05)); USE.append(('stand', -25.0, 3.0, zd + 0.05))
+  USE.append(('load', 0.0, 0.0, zl + tl)); USE.append(('stand', 37.0, 0.0, zf + 0.05))
+
+
+# -------------------------------------------------------------------------------------------------------------- truck
+def truck():
+  """era V light lorry (original design): ladder chassis on semi-elliptic leaf springs, single front and dual rear
+  wheels on steel discs, an upright radiator ahead of a long bonnet whose top halves lift on a centre hinge, a steel cab
+  with two front-hinged doors and a bench seat, and a timber flatbed with a fixed headboard, two drop sides and a
+  tailgate, each hinged at its foot and lowered to hang straight down for loading"""
+  R = F.get('wheel_r', 0.46); wb = F.get('wheelbase_m', 3.5); trf, trr = F.get('track_m', 1.6), F.get('track_rear_m', 1.42)
+  L_ = F['bbox_m'][0]; xn, xb = L_ / 2, -L_ / 2; xf = xn - F.get('front_overhang_m', 1.05); xr = xf - wb
+  paint = _mat('cab_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.06, 0.1, 0.07))), contrast=0.0, rough=0.35, smooth=True, spec=1.0)   # coach-enamelled cab and bonnet
+  black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.6)
+  steel = _mat('wheel_steel', None, 'metal_plate', 3.0, target=(0.05, 0.05, 0.05), contrast=0.3, rough=0.5)   # black-painted disc wheels
+  chrome = _mat('bright_steel', None, 'metal_plate', 3.0, metal=1.0, target=(0.5, 0.5, 0.5), contrast=0.1, rough=0.25, smooth=True)
+  rubber = _mat('rubber', None, 'brown_leather', 6.0, target=(0.035, 0.033, 0.03))
+  wood = _mat('bed_timber', None, 'rough_wood', 1.0, target=tuple(F.get('timber', (0.13, 0.085, 0.05))), contrast=0.7, rough=0.75)   # weathered oiled hardwood boards
+  leather = _mat('seat_leather', None, 'brown_leather', 3.0, target=(0.07, 0.04, 0.025), contrast=0.6, rough=0.55)
+  glass = clear_glass('cab_glass', (0.6, 0.64, 0.62))
+  lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.5), contrast=0.05, rough=0.1, smooth=True)
+  red = _mat('tail_lens', None, 'metal_plate', 3.0, target=(0.3, 0.01, 0.01), contrast=0.05, rough=0.1, smooth=True)
+  dial = _mat('dial_face', None, 'metal_plate', 3.0, target=(0.45, 0.42, 0.36), contrast=0.05, rough=0.3, smooth=True)
+  # wheels: oval-section tyres on pressed steel discs with a bright hub; duals at the rear
+  def wheelset(c_, sgn, dual):
+    for k_, yo_ in enumerate((0.0, -sgn * 0.25) if dual else (0.0,)):
+      cc = c_ + V3((0, yo_, 0)); tyre(cc, R, 0.17, 0.22, rubber)
+      disc(cc + V3((0, sgn * 0.02 if k_ == 0 else -sgn * 0.02, 0)), R - 0.17, 0.016, steel, sides=48)
+      ring(cc + V3((0, sgn * 0.05 if k_ == 0 else -sgn * 0.05, 0)), R - 0.18, 0.014, steel, seg=48, rseg=6)
+    out = c_ + V3((0, sgn * 0.035, 0)); disc(out, 0.12, 0.03, steel, sides=32)
+    for k in range(8):
+      a = 2 * math.pi * k / 8; p_ = out + V3((math.cos(a) * 0.09, sgn * 0.02, math.sin(a) * 0.09)); sbar(p_ - V3((0, sgn * 0.01, 0)), p_ + V3((0, sgn * 0.01, 0)), 0.011, chrome, sides=6)
+    disc(out + V3((0, sgn * 0.03, 0)), 0.06, 0.03, chrome, sides=24)   # hub cap
+  for xa, nm_ in ((xr, 'rear'), (xf, 'front')):
+    for sgn in (-1, 1):
+      n0_ = len(parts); wheelset(V3((xa, sgn * (trf if xa == xf else trr) / 2 + (0 if xa == xf else sgn * 0.125), R)), sgn, xa == xr)
+      mover('wheel_%s_%s' % (nm_, 'left' if sgn > 0 else 'right'), n0_, steer=(xa == xf))
+  # chassis: two channel rails, cross members, leaf springs, axles
+  cw = F.get('chassis_w', 0.76); zc = R + 0.32; rh = 0.16; zrb = zc - rh / 2; zrt = zc + rh / 2
+  xrr, xrf = xb + 0.2, xn - 0.15
+  for sgn in (-1, 1):
+    panel(V3(((xrr + xrf) / 2, sgn * cw / 2, zc)), (xrf - xrr, 0.06, rh), black, bevel=0.1)
+    for xa, Ls in ((xf, 0.95), (xr, 1.15)):
+      kq = 0.0405 / (Ls / 2) ** 2
+      for q in range(4):
+        Lq = Ls - q * 0.2; zq = zrb - 0.042 - q * 0.0125
+        o = panel(V3((xa, sgn * cw / 2, zq)), (Lq, 0.06, 0.012), black, bevel=0.2)
+        bm_ = bmesh.new(); bm_.from_mesh(o.data); mw_ = o.matrix_world
+        bmesh.ops.subdivide_edges(bm_, edges=[e for e in bm_.edges if abs((mw_.to_3x3() @ (e.verts[0].co - e.verts[1].co)).normalized().x) > 0.9], cuts=10, use_grid_fill=True)
+        bm_.to_mesh(o.data); bm_.free()
+        for v in o.data.vertices: w_ = mw_ @ v.co; v.co = mw_.inverted() @ (w_ + V3((0, 0, kq * (w_.x - xa) ** 2 - 0.0004)))
+      sbar(V3((xa, sgn * cw / 2, R + 0.045)), V3((xa, sgn * cw / 2, zq - 0.008)), 0.024, black, sides=8)   # spring seat on the axle
+  for xq in (xrr + 0.05, xr - 0.75, xr + 0.75, 0.3, xf - 0.65, xrf - 0.1): panel(V3((xq, 0, zc)), (0.07, cw - 0.06, 0.1), black, bevel=0.1)   # cross members
+  sbar(V3((xf, -0.62, R)), V3((xf, 0.62, R)), 0.04, black, sides=10)                                     # front beam axle
+  sbar(V3((xr, -0.45, R)), V3((xr, 0.45, R)), 0.045, black, sides=12)                                    # rear axle casing
+  panel(V3((xr, 0, R)), (0.3, 0.3, 0.3), black, bevel=0.45)                                              # final drive housing
+  sbar(V3((xr + 0.16, 0, R + 0.02)), V3((xf - 0.9, 0, zc - 0.12)), 0.04, black, sides=10)                 # propeller shaft
+  # radiator, bonnet, engine
+  xrad = xf + 0.72; zbn = zrt; zt = F.get('bonnet_top_z', 1.55); xc1 = xf - 0.52
+  panel(V3((xrad, 0, (zbn + zt) / 2 + 0.03)), (0.1, 0.84, zt - zbn + 0.06), paint, bevel=0.15)          # radiator shell
+  panel(V3((xrad + 0.035, 0, (zbn + zt) / 2 + 0.01)), (0.05, 0.66, zt - zbn - 0.12), black, bevel=0.08)   # core behind the grille
+  for k in range(9): panel(V3((xrad + 0.066, -0.3 + k * 0.075, (zbn + zt) / 2 + 0.01)), (0.012, 0.012, zt - zbn - 0.16), chrome, bevel=0.3)   # grille bars
+  sbar(V3((xrad, 0, zt + 0.06)), V3((xrad, 0, zt + 0.12)), 0.03, chrome, sides=12)                      # radiator filler cap
+  Lb = xrad - xc1; xb0_, xb1_ = xc1 + 0.024, xrad - 0.054; zst_ = zt - 0.044
+  for sgn in (-1, 1):   # fixed louvred side sheets; the two top halves meet on the centre hinge and lift
+    panel(V3((xc1 + Lb / 2, sgn * 0.4, (zbn + 0.01 + zst_) / 2)), (Lb - 0.06, 0.02, zst_ - zbn - 0.01), paint, bevel=0.2)
+    for k in range(6): panel(V3((xc1 + 0.2 + k * 0.08, sgn * 0.412, zbn + 0.38)), (0.035, 0.01, 0.24), black, bevel=0.2)   # louvres
+    n0_ = len(parts); panel(V3(((xb0_ + xb1_) / 2, sgn * 0.206, zt - 0.03)), (xb1_ - xb0_, 0.41, 0.02), paint, bevel=0.2)
+    mover('bonnet_%s' % ('left' if sgn > 0 else 'right'), n0_, kind='door', pivot=((xb0_ + xb1_) / 2, 0, zt - 0.02), axis=(1, 0, 0), open_deg=sgn * 85)
+  sbar(V3((xb0_, 0, zt - 0.02)), V3((xb1_, 0, zt - 0.02)), 0.012, chrome, sides=8)                       # bonnet hinge
+  panel(V3((xc1 + Lb / 2 - 0.02, 0, zbn + 0.3)), (Lb - 0.4, 0.5, 0.56), black, bevel=0.1)               # engine block and head
+  for k in range(4): sbar(V3((xc1 + 0.4 + k * 0.17, 0.25, zbn + 0.5)), V3((xc1 + 0.4 + k * 0.17, 0.33, zbn + 0.42)), 0.025, black, sides=8)   # manifold stubs
+  # cab: one steel shell, doors cut from it
+  Wc = F.get('cab_w', 1.95); zcf = F.get('cab_floor_z', 1.0); zr = F.get('cab_roof_z', 2.38); xc0 = xc1 - F.get('cab_l', 1.5); tw = 0.03
+  bpy.ops.mesh.primitive_cube_add(size=1, location=((xc0 + xc1) / 2, 0, (zcf - tw + zr) / 2)); cab = bpy.context.object
+  cab.scale = (xc1 - xc0, Wc, zr - zcf + tw); bpy.ops.object.transform_apply(scale=True)
+  md = cab.modifiers.new('bv', 'BEVEL'); md.width = 0.09; md.segments = 5; bpy.ops.object.modifier_apply(modifier='bv')   # pressed-steel radii on every edge (a sharp box read as a crate)
+  box_cut(cab, (xc0 + tw, -Wc / 2 + tw, zcf), (xc1 - tw, Wc / 2 - tw, zr - tw))
+  xd1, xd0 = xc1 - 0.11, xc1 - 0.96; zd0, zd1 = zcf + 0.05, zr - 0.13
+  holes = [((xc1 - 0.05, -0.85, 1.64), (xc1 + 0.05, -0.04, 2.2)), ((xc1 - 0.05, 0.04, 1.64), (xc1 + 0.05, 0.85, 2.2)),   # split windscreen
+           ((xc0 - 0.05, -0.5, 1.72), (xc0 + 0.05, 0.5, 2.15))]                                            # back window
+  for sgn in (-1, 1): holes.append(((xd0 + 0.08, sgn * Wc / 2 - 0.05, 1.62), (xd1 - 0.08, sgn * Wc / 2 + 0.05, zd1 - 0.06)))   # door windows
+  boxes_cut(cab, holes); log_uv(cab); finish(cab, paint)
+  for (lo, hi) in holes[:3]:
+    if lo[0] > xc1 - 0.1: panel(V3((xc1 - tw / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2)), (0.006, hi[1] - lo[1] - 0.004, hi[2] - lo[2] - 0.004), glass, bevel=0.05)
+    else: panel(V3((xc0 + tw / 2, 0, (lo[2] + hi[2]) / 2)), (0.006, hi[1] - lo[1] - 0.004, hi[2] - lo[2] - 0.004), glass, bevel=0.05)
+  for sgn in (-1, 1):
+    nm_ = 'door_%s' % ('left' if sgn > 0 else 'right')
+    d_ = cut_panel(cab, nm_, (xd0, sgn * Wc / 2 - 0.06 if sgn > 0 else -Wc / 2 - 0.01, zd0), (xd1, sgn * Wc / 2 + 0.01 if sgn > 0 else -Wc / 2 + 0.06, zd1))
+    hl = holes[3 if sgn < 0 else 4]
+    gp_ = panel(V3(((xd0 + xd1) / 2, sgn * (Wc / 2 - tw / 2), (hl[0][2] + hl[1][2]) / 2)), (hl[1][0] - hl[0][0] - 0.004, 0.006, hl[1][2] - hl[0][2] - 0.004), glass, bevel=0.05)
+    hd_ = sbar(V3((xd0 + 0.12, sgn * (Wc / 2 + 0.03), 1.5)), V3((xd0 + 0.24, sgn * (Wc / 2 + 0.03), 1.5)), 0.012, chrome, sides=8)   # handle
+    st_ = [sbar(V3((xd0 + x_, sgn * Wc / 2, 1.5)), V3((xd0 + x_, sgn * (Wc / 2 + 0.03), 1.5)), 0.008, chrome, sides=6) for x_ in (0.13, 0.23)]
+    mover(nm_, 0, kind='door', objs=[d_, gp_, hd_] + st_, pivot=(xd1 + 0.003, sgn * Wc / 2, (zd0 + zd1) / 2), axis=(0, 0, 1), open_deg=-sgn * 80.0)
+    # rubber-faced stop post behind the door's rear edge and a sill strip under it, 3 mm inside the shut door: what it shuts against
+    panel(V3((xd0, sgn * (Wc / 2 - tw - 0.003 - 0.015), (zd0 + zd1) / 2)), (0.07, 0.03, zd1 - zd0 - 0.04), rubber, bevel=0.2)
+    panel(V3(((xd0 + xd1) / 2, sgn * (Wc / 2 - tw - 0.003 - 0.015), zd0 + 0.03)), (xd1 - xd0 - 0.12, 0.03, 0.04), rubber, bevel=0.2)
+    feat(nm_, 'openable', V3((xd0 + 0.18, sgn * (Wc / 2 + 0.01), 1.5)), hinge=[0, 0, 1], node=nm_, does='front-hinged cab door, opens 80 deg')
+    for xm_ in (xc0 + 0.2, xc1 - 0.2): panel(V3((xm_, sgn * cw / 2, (zrt + zcf - tw) / 2)), (0.12, 0.08, zcf - tw - zrt - 0.002), rubber, bevel=0.2)   # cab mounts on the rails
+    # step under each door, carried on a bracket from the rail
+    zs_ = zrb - 0.02; panel(V3((xd0 + 0.42, sgn * 1.0, zs_)), (0.6, 0.24, 0.025), black, bevel=0.2)
+    sbar(V3((xd0 + 0.42, sgn * (cw / 2 + 0.03), zc - 0.04)), V3((xd0 + 0.42, sgn * 0.9, zs_ + 0.0125)), 0.015, black, sides=6)
+    # front wings over the wheels, stayed to the rails
+    arc = [V3((xf + math.cos(a) * (R + 0.1), sgn * trf / 2, R + math.sin(a) * (R + 0.1))) for a in [math.radians(d) for d in range(8, 176, 12)]]
+    tube(arc, 0.02, black, taper=0.0, seg=10, wide=7.5, tall=0.12)
+    sbar(V3((xf, sgn * (cw / 2 + 0.03), zc)), V3((xf + 0.02, sgn * (trf / 2 - 0.1), R + R + 0.1 - 0.01)), 0.012, black, sides=6)
+    # head lamps on stalks beside the radiator
+    hp = V3((xrad + 0.02, sgn * 0.58, zbn + 0.38))
+    sbar(hp + V3((-0.1, 0, 0)), hp + V3((0.04, 0, 0)), 0.09, black, sides=20); panel(hp + V3((0.045, 0, 0)), (0.01, 0.15, 0.15), lens, bevel=0.45)
+    sbar(hp + V3((-0.04, -sgn * 0.0, -0.08)), V3((xrad - 0.02, sgn * 0.42, zbn + 0.18)), 0.012, black, sides=6)
+    feat('head_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', hp + V3((0.052, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.9, 0.7], lumens=700, source='tungsten', tags=['light'])
+    # mirrors on arms off the cab's front corners
+    m0 = V3((xc1 + 0.004, sgn * (Wc / 2 - 0.06), 2.05)); m1 = V3((xc1 + 0.12, sgn * (Wc / 2 + 0.24), 2.05))
+    sbar(m0, m1, 0.01, black, sides=6); panel(m1 + V3((0, 0, 0.0)), (0.02, 0.14, 0.2), chrome, bevel=0.3)
+    feat('mirror_%s' % ('left' if sgn > 0 else 'right'), 'control', m1, tags=['mirrors'], does='wing mirror on its arm, set by hand')
+  # bumper on brackets
+  panel(V3((xn - 0.05, 0, R + 0.16)), (0.08, 1.95, 0.16), black, bevel=0.2)
+  for sgn in (-1, 1): sbar(V3((xrf - 0.02, sgn * cw / 2, zc - 0.03)), V3((xn - 0.09, sgn * cw / 2, R + 0.16)), 0.025, black, sides=8)
+  bar(V3((xrad + 0.18, 0, R + 0.24)), V3((xrad + 0.3, 0, R + 0.24)), 0.014, black, sides=6); bar(V3((xrad + 0.3, 0, R + 0.24)), V3((xrad + 0.3, 0, R + 0.06)), 0.014, black, sides=6)   # starting handle
+  # cab interior: floor mat, dash with dials, bench seat, steering, levers
+  panel(V3(((xc0 + xc1) / 2, 0, zcf + 0.004)), (xc1 - xc0 - 0.1, Wc - 0.12, 0.006), rubber, bevel=0.3)
+  panel(V3((xc1 - tw - 0.035, 0, 1.5)), (0.06, Wc - 0.1, 0.26), paint, bevel=0.2)
+  for k, y_ in enumerate((-0.58, -0.4, -0.22)): sbar(V3((xc1 - tw - 0.066, y_, 1.53)), V3((xc1 - tw - 0.07, y_, 1.53)), 0.05, dial, sides=20)
+  xs = xc1 - 0.85; zct = zcf + F.get('seat_h', 0.42)
+  panel(V3((xs, 0, zcf + 0.15)), (0.42, Wc - 0.3, 0.3), black, bevel=0.15)                               # seat box (tools under the cushion)
+  panel(V3((xs, 0, zct - 0.06)), (0.5, Wc - 0.2, 0.12), leather, bevel=0.4)                               # cushion
+  panel(V3((xs - 0.27, 0, zct + 0.3)), (0.1, Wc - 0.2, 0.56), leather, pitch=-0.18, bevel=0.4)           # backrest
+  seats = {'drive': V3((xs + 0.02, -0.45, zct + 0.06)), 'sit': V3((xs + 0.02, 0.45, zct + 0.06))}
+  sc0 = V3((xc1 - 0.12, -0.45, zcf + 0.12)); sc1 = V3((xs + 0.5, -0.45, zct + 0.4)); bar(sc0, sc1, 0.024, black, sides=10)
+  rim = ring(V3((0, 0, 0)), 0.22, 0.016, black, seg=48, rseg=8)
+  ax_ = (sc1 - sc0).normalized(); rim.matrix_world = Matrix.Translation(sc1) @ V3((0, 1, 0)).rotation_difference(ax_).to_matrix().to_4x4()
+  for k in range(3):
+    a = 2 * math.pi * k / 3; d_ = rim.matrix_world.to_3x3() @ V3((math.cos(a), 0, math.sin(a))); bar(sc1, sc1 + d_ * 0.21, 0.01, black, sides=6)
+  feat('steering_wheel', 'control', sc1, reach_from='drive', does='steers the front wheels')
+  feat('horn', 'sound', sc1 + ax_ * 0.03, cue='car_horn', reach_from='drive', does='horn button in the wheel hub')
+  for xo, y_, nm_, ds in ((0.36, -0.12, 'gear_lever', 'four speeds and reverse'), (0.3, -0.75, 'hand_brake', 'locks the rear wheels')):
+    a_ = V3((xs + xo, y_, zcf + 0.01)); b_ = a_ + V3((0.06, 0, 0.55)); bar(a_, b_, 0.015, black, sides=8); sbar(b_, b_ + V3((0, 0, 0.05)), 0.025, black, sides=10)
+    feat(nm_, 'control', b_ + V3((0, 0, 0.03)), reach_from='drive', does=ds, tags=['brake'] if 'brake' in nm_ else [])
+  feat('light_switch', 'control', V3((xc1 - tw - 0.07, -0.35, 1.47)), reach_from='drive', tags=['switch'], does='side and head lamps')
+  for y_ in (-0.45, 0.45):   # wipers on the windscreen's top rail, outside
+    sbar(V3((xc1 + 0.012, y_, 2.22)), V3((xc1 + 0.012, y_ + 0.15, 1.8)), 0.006, black, sides=6)
+  feat('wipers', 'control', V3((xc1 - tw - 0.07, -0.62, 1.47)), reach_from='drive', tags=['wipers'], does='vacuum wipers, knob on the dash')
+  cp_ = V3((xc1 - 0.18, 0.75, zcf + 0.6)); open_vessel(cp_, (0.1, 0.12, 0.16), black, wall=0.004)       # door-side pocket for a flask and papers
+  feat('cup_holder', 'holder', cp_, r=0.05, depth=0.14, reach_from='sit', tags=['cup_holder'], does='holds a flask, the log book, gloves')
+  # flatbed: bearers on the rails (clear of the rear wheels), boards, fixed headboard and rear posts, drop sides, tailgate
+  xh = xc0 - 0.12; xk = xb + 0.02; zd = F.get('deck_z', 1.04); Wb = F.get('bed_w', 2.2); ts = 0.04; hs = F.get('side_h', 0.5)
+  for xq in [x_ for x_ in (xk + 0.12, xk + 0.55, xr - 0.62, xr + 0.62, (xr + 0.62 + xh - 0.12) / 2, xh - 0.12) if abs(x_ - xr) > R + 0.12]:
+    panel(V3((xq, 0, (zrt + 0.001 + zd - 0.045) / 2)), (0.1, Wb - 0.04, zd - 0.045 - zrt - 0.001), wood, bevel=0.12)
+  nb = 9; bwid = (Wb - 0.02) / nb
+  for k in range(nb): panel(V3(((xk + xh) / 2, -Wb / 2 + 0.01 + (k + 0.5) * bwid, zd - 0.0225)), (xh - xk, bwid - 0.006, 0.043), wood, bevel=0.15)
+  panel(V3((xh - 0.03, 0, zd + 0.31)), (0.06, Wb - 2 * ts - 0.006, 0.6), wood, bevel=0.1)                # headboard
+  for sgn in (-1, 1): panel(V3((xk + ts + 0.003 + 0.04, sgn * (Wb / 2 - ts - 0.003 - 0.04), zd + hs / 2 + 0.002)), (0.08, 0.08, hs - 0.004), black, bevel=0.15)   # rear corner posts
+  for sgn in (-1, 1):
+    nm_ = 'drop_side_%s' % ('left' if sgn > 0 else 'right'); y0_ = sgn * (Wb / 2 - ts / 2)
+    ob = [panel(V3(((xk + ts + 0.006 + xh - 0.006) / 2, y0_, zd + 0.004 + hs / 2)), (xh - xk - ts - 0.012, ts, hs - 0.008), wood, bevel=0.12)]
+    for xq in (xk + 0.4, (xk + xh) / 2, xh - 0.4): ob.append(panel(V3((xq, sgn * (Wb / 2 + 0.006), zd + 0.004 + hs / 2)), (0.05, 0.012, hs - 0.04), black, bevel=0.2))   # iron straps outside
+    mover(nm_, 0, kind='door', objs=ob, pivot=((xk + xh) / 2, sgn * (Wb / 2 + 0.012), zd - 0.03), axis=(1, 0, 0), open_deg=-sgn * 175.0)   # hinge under the deck edge, outside the straps: a hinge on the deck corner swung the straps into the board ends
+    for xq in (xk + 0.3, (xk + xh) / 2, xh - 0.3): panel(V3((xq, sgn * (Wb / 2 + 0.001), zd - 0.03)), (0.05, 0.022, 0.02), black, bevel=0.2)   # hinge knuckles off the deck edge
+    feat(nm_, 'openable', V3(((xk + xh) / 2, sgn * Wb / 2, zd + hs)), hinge=[1, 0, 0], node=nm_, does='drop side: unpin at both ends, lowers to hang straight down for side loading')
+  tg = [panel(V3((xk + ts / 2, 0, zd + 0.004 + hs / 2)), (ts, Wb - 0.012, hs - 0.008), wood, bevel=0.12)]
+  for y_ in (-0.6, 0.0, 0.6): tg.append(panel(V3((xk - 0.006, y_, zd + 0.004 + hs / 2)), (0.012, 0.05, hs - 0.04), black, bevel=0.2))
+  for y_ in (-0.6, 0.6): panel(V3((xk + 0.001, y_, zd - 0.03)), (0.022, 0.05, 0.02), black, bevel=0.2)
+  mover('tailgate', 0, kind='door', objs=tg, pivot=(xk - 0.012, 0, zd - 0.03), axis=(0, 1, 0), open_deg=-175.0)
+  feat('tailgate', 'openable', V3((xk, 0.3, zd + hs)), hinge=[0, 1, 0], node='tailgate', does='lowers to hang below the deck; load from the back')
+  for sgn in (-1, 1):   # mud flaps behind the rear wheels, tail lamps under the deck's rear corners
+    panel(V3((xr - R - 0.16, sgn * (trr / 2 + 0.125), (R - 0.1 + zd - 0.055) / 2)), (0.01, 0.4, zd - 0.055 - R + 0.1), rubber, bevel=0.2)
+    tp = V3((xk + 0.08, sgn * 0.9, zd - 0.16)); panel(tp, (0.05, 0.12, 0.08), red, bevel=0.4); sbar(tp + V3((0.03, 0, 0)), tp + V3((0.03, 0, 0.11)), 0.01, black, sides=6)
+    feat('tail_lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', tp + V3((-0.026, 0, 0)), dir=V3((-1, 0, 0)), colour=[1.0, 0.05, 0.03], lumens=40, source='tungsten')
+  # fuel tank on the right rail, tool box on the left, exhaust along the right
+  sbar(V3((xc0 + 0.05, -(cw / 2 + 0.2), zc - 0.12)), V3((xc1 - 0.65, -(cw / 2 + 0.2), zc - 0.12)), 0.17, black, sides=24)
+  sbar(V3((xc1 - 0.75, -(cw / 2 + 0.2), zc + 0.05)), V3((xc1 - 0.75, -(cw / 2 + 0.2), zc + 0.1)), 0.035, chrome, sides=12)
+  feat('fuel_cap', 'openable', V3((xc1 - 0.75, -(cw / 2 + 0.2), zc + 0.1)), hinge=[0, 1, 0], does='petrol filler')
+  tb = V3((xr + R + 0.45, cw / 2 + 0.22, zrt - 0.16)); panel(tb, (0.55, 0.3, 0.28), black, bevel=0.1); panel(tb + V3((0, 0, 0.15)), (0.57, 0.32, 0.02), black, bevel=0.2)
+  feat('toolbox', 'openable', tb + V3((0, 0, 0.16)), hinge=[1, 0, 0], does='jack, wheel brace, chains, tyre levers')
+  sbar(V3((xc1 - 0.2, -0.24, zc - 0.17)), V3((xk + 0.5, -0.24, zc - 0.17)), 0.03, black, sides=10)
+  feat('bonnet', 'openable', V3((xc1 + Lb / 2, 0, zt)), hinge=[1, 0, 0], node='bonnet_left', does='each top half lifts 85 deg on the centre hinge to the engine')
+  feat('starting_handle', 'control', V3((xrad + 0.3, 0, R + 0.06)), does='swings the engine over to start it')
+  USE.append(('drive', seats['drive'].x, seats['drive'].y, seats['drive'].z)); USE.append(('sit', seats['sit'].x, seats['sit'].y, seats['sit'].z))
+  USE.append(('door', xd0 + 0.4, -(Wc / 2 + 0.5), zrb)); USE.append(('door', xd0 + 0.4, Wc / 2 + 0.5, zrb))
+  USE.append(('load', (xk + xh) / 2, 0, zd + 0.02)); USE.append(('load', xk - 0.6, 0, 0.02)); USE.append(('crank', xrad + 0.5, 0, 0.02))
+
+
+# -------------------------------------------------------------------------------------------------------------- coach
+def coach():
+  """era IV closed road coach (original design), drawn by a pair: a panelled cabin hung between large rear wheels, a
+  door each side between two facing benches, a driver's box over the front boot, a hinged rear boot, a roof rail. The
+  front axle, its bolster, the lower turntable ring and the pole turn together on a centre pin under the upper ring
+  (a fifth wheel), so the front wheels steer by the pole; the axles are carried rigid (bump not modelled)"""
+  Rr = F.get('wheel_r', 0.72); Rf = F.get('wheel_r_front', 0.52); trr = F.get('track_m', 1.6); trf = F.get('track_front_m', 1.5)
+  xr = F.get('rear_axle_x', -1.9); xf = F.get('front_axle_x', 1.1)
+  paint = _mat('coach_paint', None, 'rusty_painted_metal', 1.5, target=tuple(F.get('paint', (0.11, 0.02, 0.025))), contrast=0.0, rough=0.25, smooth=True, spec=1.0)   # coach-painted and varnished panels
+  gear = _mat('undercarriage', None, 'rough_wood', 1.0, target=tuple(F.get('gear_paint', (0.16, 0.1, 0.02))), contrast=0.3, rough=0.4)   # painted wheels and carriage
+  black = _mat('black_iron', None, 'metal_plate', 3.0, target=(0.03, 0.03, 0.03), contrast=0.5, rough=0.6)
+  iron = _mat('tyre_iron', None, 'metal_plate', 3.0, metal=1.0, target=(0.2, 0.2, 0.2), contrast=0.4, rough=0.55)
+  brass = _mat('brass', None, 'metal_plate', 3.0, metal=1.0, target=(0.26, 0.17, 0.07), contrast=0.6)
+  leather = _mat('seat_leather', None, 'brown_leather', 3.0, target=(0.06, 0.035, 0.02), contrast=0.6, rough=0.55)
+  cloth = _mat('seat_cloth', None, 'rough_linen', 1.5, target=(0.08, 0.06, 0.04), contrast=0.8)
+  wood = _mat('varnished_wood', None, 'rough_wood', 1.0, target=(0.1, 0.055, 0.028), contrast=0.6, rough=0.4)
+  glass = clear_glass('coach_glass', (0.62, 0.64, 0.6))
+  lens = _mat('lamp_lens', None, 'metal_plate', 3.0, target=(0.5, 0.5, 0.45), contrast=0.05, rough=0.1, smooth=True)
+  # wheels: wooden spokes and felloes, iron tyres; the front pair steers about the turntable's centre pin
+  piv = V3((xf, 0, Rf)); carried = []
+  for sgn in (-1, 1):
+    n0_ = len(parts); wood_wheel(V3((xr, sgn * trr / 2, Rr)), Rr, gear, iron, black, n=14, tyre_r=0.03)
+    mover('wheel_rear_%s' % ('left' if sgn > 0 else 'right'), n0_, suspended=False)
+  sbar(V3((xr, -trr / 2, Rr)), V3((xr, trr / 2, Rr)), 0.035, black, sides=10)                                 # rear axle
+  # front gear (turns as one): axle, bolster, lower ring, pole, splinter bar
+  n1_ = len(parts)
+  sbar(V3((xf, -trf / 2, Rf)), V3((xf, trf / 2, Rf)), 0.035, black, sides=10)
+  panel(V3((xf, 0, Rf + 0.08)), (0.12, 1.0, 0.09), gear, bevel=0.15)                                          # front bolster on the axle
+  sbar(V3((xf, 0, Rf + 0.125)), V3((xf, 0, Rf + 0.142)), 0.36, black, sides=48)   # lower turntable ring (a plate)
+  pt0 = V3((xf + 0.1, 0, Rf + 0.06)); pt1 = V3((xf + 2.75, 0, 0.042))
+  sbar(pt0, pt1, 0.042, gear, sides=12)                                                                       # draught pole, its tip on the ground when parked
+  for sgn in (-1, 1): sbar(V3((xf + 0.05, sgn * 0.45, Rf + 0.04)), pt0 + (pt1 - pt0) * 0.3, 0.02, black, sides=6)   # pole hounds back to the axle
+  sbar(V3((xf + 0.4, -0.62, Rf + 0.02)), V3((xf + 0.4, 0.62, Rf + 0.02)), 0.03, gear, sides=10)               # splinter bar
+  for sgn in (-1, 1): sbar(V3((xf + 0.4, sgn * 0.6, Rf + 0.02)), V3((xf + 0.47, sgn * 0.6, Rf + 0.02)), 0.012, black, sides=6)   # trace hooks
+  carried = parts[n1_:]
+  for sgn in (-1, 1):
+    n0_ = len(parts); wood_wheel(V3((xf, sgn * trf / 2, Rf)), Rf, gear, iron, black, n=12, tyre_r=0.028)
+    mover('wheel_front_%s' % ('left' if sgn > 0 else 'right'), n0_, steer=(0, 0, 1), steer_pivot=tuple(piv), suspended=False, carries=carried if sgn > 0 else None)
+  # fixed carriage: upper ring and bolster on the pin, perch back to the cabin, rear bed and elliptic springs
+  zu = Rf + 0.146; sbar(V3((xf, 0, zu)), V3((xf, 0, zu + 0.016)), 0.36, black, sides=48)
+  panel(V3((xf, 0, zu + 0.016 + 0.045)), (0.12, 0.9, 0.09), gear, bevel=0.15)
+  zp = zu + 0.106; panel(V3(((xf + 0.06 - 0.2) / 2, 0, zp + 0.04)), (xf + 0.06 + 0.2, 0.12, 0.08), gear, bevel=0.15)   # perch
+  Wc = F.get('cab_w', 1.4); xc0, xc1 = F.get('cab_x', [-1.85, 0.0]); zcf = F.get('cab_floor_z', 1.05); zr = F.get('cab_roof_z', 2.5); tw = 0.03
+  for sgn in (-1, 1): sbar(V3((-0.12, sgn * 0.05, zp + 0.08)), V3((0.04 - 0.12, sgn * 0.3, zcf - tw - 0.002)), 0.018, black, sides=6)   # front hangers, perch to cabin
+  panel(V3((xr + 0.1, 0, Rr + 0.08)), (0.4, 1.1, 0.08), gear, bevel=0.15)                                     # hind bed on the rear axle
+  for sgn in (-1, 1):   # elliptic springs, hind bed to the cabin's rear bottom rail
+    ell = [V3((xr + 0.12 + 0.24 * math.cos(a), sgn * 0.45, (Rr + 0.12 + zcf - tw) / 2 + ((zcf - tw - Rr - 0.12) / 2 - 0.01) * math.sin(a))) for a in [2 * math.pi * k / 24 for k in range(25)]]
+    tube(ell, 0.012, black, taper=0.0, seg=8, wide=3.0, tall=1.0)
+  # cabin: one panelled shell, a door cut each side between the benches
+  bpy.ops.mesh.primitive_cube_add(size=1, location=((xc0 + xc1) / 2, 0, (zcf - tw + zr) / 2)); cab = bpy.context.object
+  cab.scale = (xc1 - xc0, Wc, zr - zcf + tw); bpy.ops.object.transform_apply(scale=True)
+  md = cab.modifiers.new('bv', 'BEVEL'); md.width = 0.07; md.segments = 5; bpy.ops.object.modifier_apply(modifier='bv')
+  box_cut(cab, (xc0 + tw, -Wc / 2 + tw, zcf), (xc1 - tw, Wc / 2 - tw, zr - tw))
+  xd0, xd1 = F.get('door_x', [-1.1, -0.55]); zd0, zd1 = zcf + 0.06, zr - 0.18
+  holes = [((xc0 - 0.05, -0.35, 1.85), (xc0 + 0.05, 0.35, 2.2))]                                              # back light
+  for sgn in (-1, 1):
+    holes += [((xd0 + 0.07, sgn * Wc / 2 - 0.05, 1.75), (xd1 - 0.07, sgn * Wc / 2 + 0.05, zd1 - 0.07)),       # door glass
+              ((xc0 + 0.15, sgn * Wc / 2 - 0.05, 1.75), (xd0 - 0.12, sgn * Wc / 2 + 0.05, 2.2)),               # quarter lights
+              ((xd1 + 0.12, sgn * Wc / 2 - 0.05, 1.75), (xc1 - 0.12, sgn * Wc / 2 + 0.05, 2.2))]
+  boxes_cut(cab, holes); log_uv(cab); finish(cab, paint)
+  panel(V3((xc0 + tw / 2, 0, 2.025)), (0.006, 0.696, 0.346), glass, bevel=0.05)
+  for (lo, hi) in holes[1:]:
+    if lo[0] > xd0 and hi[0] < xd1: continue
+    sg_ = 1 if lo[1] > 0 else -1; panel(V3(((lo[0] + hi[0]) / 2, sg_ * (Wc / 2 - tw / 2), (lo[2] + hi[2]) / 2)), (hi[0] - lo[0] - 0.004, 0.006, hi[2] - lo[2] - 0.004), glass, bevel=0.05)
+  for sgn in (-1, 1):
+    nm_ = 'door_%s' % ('left' if sgn > 0 else 'right')
+    d_ = cut_panel(cab, nm_, (xd0, Wc / 2 - 0.06 if sgn > 0 else -Wc / 2 - 0.01, zd0), (xd1, Wc / 2 + 0.01 if sgn > 0 else -Wc / 2 + 0.06, zd1))
+    hl = holes[1 if sgn < 0 else 4]
+    gp_ = panel(V3(((hl[0][0] + hl[1][0]) / 2, sgn * (Wc / 2 - tw / 2), (hl[0][2] + hl[1][2]) / 2)), (hl[1][0] - hl[0][0] - 0.004, 0.006, hl[1][2] - hl[0][2] - 0.004), glass, bevel=0.05)
+    hd_ = sbar(V3((xd0 + 0.08, sgn * (Wc / 2 + 0.03), 1.55)), V3((xd0 + 0.17, sgn * (Wc / 2 + 0.03), 1.55)), 0.011, brass, sides=8)
+    st_ = [sbar(V3((xd0 + x_, sgn * Wc / 2, 1.55)), V3((xd0 + x_, sgn * (Wc / 2 + 0.03), 1.55)), 0.007, brass, sides=6) for x_ in (0.09, 0.16)]
+    mover(nm_, 0, kind='door', objs=[d_, gp_, hd_] + st_, pivot=(xd1 + 0.003, sgn * Wc / 2, (zd0 + zd1) / 2), axis=(0, 0, 1), open_deg=-sgn * 95.0)
+    panel(V3((xd0, sgn * (Wc / 2 - tw - 0.003 - 0.015), (zd0 + zd1) / 2)), (0.07, 0.03, zd1 - zd0 - 0.04), wood, bevel=0.2)   # stop post: the door shuts against it
+    panel(V3(((xd0 + xd1) / 2, sgn * (Wc / 2 - tw - 0.003 - 0.015), zd0 + 0.03)), (xd1 - xd0 - 0.12, 0.03, 0.04), wood, bevel=0.2)
+    feat(nm_, 'openable', V3((xd0 + 0.12, sgn * (Wc / 2 + 0.01), 1.55)), hinge=[0, 0, 1], node=nm_, does='cabin door, opens 95 deg on its front edge')
+    # iron step under the door
+    xs_ = (xd0 + xd1) / 2; panel(V3((xs_, sgn * (Wc / 2 + 0.1), zcf - 0.38)), (0.3, 0.16, 0.02), black, bevel=0.2)
+    sbar(V3((xs_, sgn * (Wc / 2 - 0.1), zcf - tw - 0.002)), V3((xs_, sgn * (Wc / 2 + 0.1), zcf - 0.37)), 0.014, black, sides=6)
+    # coach lamps on the front corners
+    lp = V3((xc1 + 0.06, sgn * (Wc / 2 + 0.09), 1.95))
+    sbar(lp + V3((0, 0, -0.14)), lp + V3((0, 0, 0.14)), 0.065, black, sides=12); panel(lp + V3((0.065, 0, 0)), (0.01, 0.09, 0.16), lens, bevel=0.4)
+    sbar(lp + V3((0, 0, 0.14)), lp + V3((0, 0, 0.2)), 0.025, brass, sides=10); sbar(lp + V3((-0.065, -sgn * 0.0, 0)), V3((xc1 + 0.003, sgn * (Wc / 2 - 0.12), 1.95)), 0.012, brass, sides=6)
+    feat('lamp_%s' % ('left' if sgn > 0 else 'right'), 'light', lp + V3((0.072, 0, 0)), dir=V3((1, 0, 0)), colour=[1.0, 0.78, 0.5], lumens=40, source='candle', tags=['light'])
+  # inside: floor cloth, two facing benches with backs against the end walls
+  panel(V3(((xc0 + xc1) / 2, 0, zcf + 0.004)), (xc1 - xc0 - 0.1, Wc - 0.12, 0.006), cloth, bevel=0.3)
+  bz = zcf + F.get('seat_h', 0.42)
+  for x0_, dirn, kind in ((xc0 + tw, 1, 'sit'), (xc1 - tw, -1, 'passenger')):
+    xm_ = x0_ + dirn * 0.25; panel(V3((xm_, 0, zcf + 0.15)), (0.4, Wc - 0.12, 0.3), wood, bevel=0.15)
+    panel(V3((xm_ + dirn * 0.02, 0, bz - 0.06)), (0.46, Wc - 0.12, 0.12), leather, bevel=0.4)
+    panel(V3((x0_ + dirn * 0.07, 0, bz + 0.33)), (0.08, Wc - 0.12, 0.6), leather, pitch=dirn * 0.12, bevel=0.4)
+    for y_ in (-0.32, 0.32): USE.append((kind, xm_ + dirn * 0.04, y_, bz + 0.06))
+  # driver's box over the front boot; footboard over the front wheels
+  xb0, xb1 = xc1 + 0.003, xc1 + 0.85; zb0, zb1 = F.get('box_z', [1.3, 1.85])
+  panel(V3(((xb0 + xb1) / 2, 0, (zb0 + zb1) / 2)), (xb1 - xb0, 1.2, zb1 - zb0), paint, bevel=0.06)
+  for sgn in (-1, 1): sbar(V3((xb1 - 0.08, sgn * 0.45, zb0 + 0.01)), V3((xf - 0.18, sgn * 0.04, zp + 0.08)), 0.016, black, sides=6)   # box stays to the perch
+  panel(V3((xb0 + 0.42, 0, zb1 + 0.06)), (0.44, 1.0, 0.12), leather, bevel=0.4)
+  panel(V3((xb0 + 0.12, 0, zb1 + 0.32)), (0.06, 1.0, 0.36), leather, pitch=-0.2, bevel=0.4)                  # driver's backrest
+  fb0 = V3((xb1 + 0.03, 0, zb0 + 0.06)); panel(V3((xb1 + 0.25, 0, zb0 + 0.16)), (0.45, 1.0, 0.025), wood, pitch=-0.35, bevel=0.2)   # footboard
+  for sgn in (-1, 1): sbar(V3((xb1 - 0.02, sgn * 0.45, zb0 + 0.04)), V3((xb1 + 0.44, sgn * 0.45, zb0 + 0.3)), 0.012, black, sides=6)
+  dp = V3((xb0 + 0.45, -0.22, zb1 + 0.18))
+  USE.append(('drive', dp.x, dp.y, dp.z))
+  for y_ in (-0.3, 0.3): sbar(V3((xb1 - 0.05, y_, zb1)), V3((xb1 - 0.05, y_, zb1 + 0.16)), 0.01, brass, sides=6)
+  sbar(V3((xb1 - 0.05, -0.32, zb1 + 0.16)), V3((xb1 - 0.05, 0.32, zb1 + 0.16)), 0.012, brass, sides=8)   # rein rail
+  for y_ in (-0.12, 0.12): tube([V3((xb1 - 0.05, y_, zb1 + 0.172)), V3((xb1 + 0.1, y_, zb1 + 0.05)), V3((xb1 + 0.3, y_, zb0 + 0.3))], 0.008, leather, taper=0.0, seg=6, wide=2.0, tall=0.6)   # reins over the rail, down to the footboard
+  feat('reins', 'control', V3((xb1 - 0.05, -0.12, zb1 + 0.17)), reach_from='drive', does='the pair is driven by the reins from the box')
+  bl0 = V3((xb0 + 0.55, -0.62, zb0 + 0.25)); bl1 = bl0 + V3((-0.05, 0, 0.65)); sbar(bl0, bl1, 0.016, black, sides=8); sbar(bl1, bl1 + V3((0, 0, 0.08)), 0.024, wood, sides=10)
+  sbar(V3((xb0 + 0.55, -0.6, zb0 + 0.25)), V3((xb0 + 0.55, -0.6, zb0 + 0.3)), 0.03, black, sides=10)
+  feat('brake_lever', 'control', bl1 + V3((0, 0, 0.05)), reach_from='drive', tags=['brake'], does='screws the brake blocks on the rear tyres')
+  wp = V3((xb0 + 0.3, -0.64, zb1 + 0.12)); open_vessel(wp, (0.03, 0.03, 0.2), brass, wall=0.004, round_=True)   # on the box side, not sunk in it
+  feat('whip_socket', 'holder', wp, r=0.025, depth=0.19, reach_from='drive', does='holds the whip upright')
+  feat('front_boot', 'seat', V3((xb0 + 0.42, 0.2, zb1 + 0.12)), does='box seat for the driver and one beside him')
+  # rear boot with a lid hinged on its front edge; roof rail
+  xk0, xk1 = xc0 - 0.55, xc0 - 0.003; zk0, zk1 = 1.55, 2.0
+  panel(V3(((xk0 + 0.022 + xk1) / 2, 0, zk0 + 0.01)), (xk1 - xk0 - 0.022, 1.156, 0.02), paint, bevel=0.2)   # floor between the walls (full-size, its faces lay in the walls' planes)
+  for sgn in (-1, 1): panel(V3(((xk0 + xk1) / 2, sgn * 0.59, (zk0 + zk1) / 2)), (xk1 - xk0, 0.02, zk1 - zk0), paint, bevel=0.2)
+  panel(V3((xk0 + 0.01, 0, (zk0 + zk1) / 2)), (0.02, 1.16, zk1 - zk0), paint, bevel=0.2)
+  for sgn in (-1, 1): sbar(V3((xk0 + 0.05, sgn * 0.5, zk0)), V3((xc0 + 0.1, sgn * 0.5, zcf - tw - 0.002)), 0.014, black, sides=6)   # boot irons
+  lid = panel(V3(((xk0 + xk1) / 2 - 0.01, 0, zk1 + 0.015)), (xk1 - xk0 + 0.02, 1.24, 0.022), paint, bevel=0.2)
+  mover('rear_boot', 0, kind='door', objs=[lid], pivot=(xk1 - 0.004, 0, zk1 + 0.026), axis=(0, 1, 0), open_deg=80.0)
+  feat('rear_boot', 'openable', V3(((xk0 + xk1) / 2, 0.3, zk1 + 0.03)), hinge=[0, 1, 0], node='rear_boot', does='lid lifts on its front edge to the luggage')
+  for sgn in (-1, 1): sbar(V3((xc0 + 0.1, sgn * (Wc / 2 - 0.1), zr + 0.1)), V3((xc1 - 0.1, sgn * (Wc / 2 - 0.1), zr + 0.1)), 0.012, brass, sides=8)
+  for x_ in (xc0 + 0.1, xc1 - 0.1):
+    sbar(V3((x_, -(Wc / 2 - 0.1), zr + 0.1)), V3((x_, Wc / 2 - 0.1, zr + 0.1)), 0.012, brass, sides=8)
+    for sgn in (-1, 1): sbar(V3((x_, sgn * (Wc / 2 - 0.1), zr - 0.005)), V3((x_, sgn * (Wc / 2 - 0.1), zr + 0.1)), 0.01, brass, sides=6)
+  USE.append(('door', xs_, -(Wc / 2 + 0.5), 0.02)); USE.append(('door', xs_, Wc / 2 + 0.5, 0.02)); USE.append(('load', xk0 - 0.5, 0, 0.02)); USE.append(('harness', xf + 1.5, 0.6, 0.02))

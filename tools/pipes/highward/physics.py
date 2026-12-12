@@ -8,10 +8,11 @@
 # Engine cross-check: ENGINES=<checkout of agole veyra-engines-1128 tools/veyra> makes the same numbers come from
 # engines/physics.py (isa, air_density) and engines/structures.py (beam_deflection), and records both.
 import bmesh, math, os, sys, json
-G0 = 9.80665
-def isa_rho(h):
-  """ISA troposphere density at geometric height h (m)"""
-  T = 288.15 - 0.0065 * h; p = 101325.0 * (T / 288.15) ** (G0 / (287.053 * 0.0065)); return p / (287.053 * T)
+_HW = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward')   # __file__ is fit_vehicle.py (exec)
+if _HW not in sys.path: sys.path.insert(0, _HW)
+import hw_rules   # Blender-free rules: real limits on spec coefficients, Highward altitude, weighed battery, ISA, lift
+from hw_rules import G0, isa_rho
+issues += ['physics: ' + i_ for i_ in hw_rules.spec_issues(F, E)]
 eng = {}
 if os.environ.get('ENGINES') and os.path.isdir(os.environ['ENGINES']):
   try:
@@ -21,9 +22,11 @@ if os.environ.get('ENGINES') and os.path.isdir(os.environ['ENGINES']):
   except Exception as e_: notes.append('engines not loaded (%s): ISA/beam formulas used directly' % e_)
 
 # ---- mass by material: glass (second material slot) by volume, big skins by area, other closed parts by volume
-bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.faces.ensure_lookup_table()
+# (seams under 0.1 mm are welded first, so a solid slab the LOD left with hairline seams still weighs as solid)
+bm = bmesh.new(); bm.from_mesh(L0.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bm.faces.ensure_lookup_table()
 glass_idx = {i for i, m_ in enumerate(L0.data.materials) if m_ and ('glass' in m_.name.lower() or (m_.node_tree and any(n_.type == 'BSDF_PRINCIPLED' and n_.inputs['Transmission Weight'].default_value > 0.5 for n_ in m_.node_tree.nodes)))}
-seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
+env_v = []   # closed envelopes (lift hull, plaza keel): the volume actually drawn, for the lift-mineral rule
+comps = []; seen = set(); kg = {'glass': 0.0, 'skin': 0.0, 'parts': 0.0, 'ground': 0.0}; parts_n = {'glass': 0, 'skin': 0, 'parts': 0, 'ground': 0, 'open': 0}; glass_area = 0.0
 RHO_GR = F.get('ground_density', 0)   # parts standing on the ground taller than 0.5 m (cast-stone landings, plinths): solid, their own density
 SHELL = F.get('shell_kg_m2', 0.0); RHO_P = F.get('density', 2700); RHO_G = 2500.0
 for f0 in bm.faces:
@@ -41,20 +44,30 @@ for f0 in bm.faces:
   for f in comp:
     vs_ = [v.co for v in f.verts]
     for t in range(1, len(vs_) - 1): v6 += (vs_[0] - o).dot((vs_[t] - o).cross(vs_[t + 1] - o))
-  vol_ = abs(v6) / 6; area_ = sum(f.calc_area() for f in comp)
+  vol_ = abs(v6) / 6; area_ = sum(f.calc_area() for f in comp); kg0_ = sum(kg.values())
   if sum(1 for f in comp if f.material_index in glass_idx) > len(comp) / 2:
     kg['glass'] += vol_ * RHO_G if closed else area_ / 2 * F.get('glass_t', 0.012) * RHO_G; parts_n['glass'] += 1; glass_area += area_ / 2
   elif SHELL and area_ > 4.0 and (not closed or vol_ / max(area_, 1e-6) < F.get('skin_ratio', 0.05) or vol_ > F.get('envelope_min_m3', 1e9)):   # envelopes (a lift hull) weigh by skin area too   # thin big skin: weigh by area (panels + frames)
+    if closed and vol_ > F.get('envelope_min_m3', 1e9): env_v.append(vol_)
     kg['skin'] += area_ / (1 if closed and vol_ > F.get('envelope_min_m3', 1e9) else 2) * SHELL; parts_n['skin'] += 1   # a solidified skin counts both faces, a bare envelope one
   elif closed and RHO_GR and min(v.co.z for f in comp for v in f.verts) < lo.z + 0.02 and max(v.co.z for f in comp for v in f.verts) > lo.z + 0.5:
     kg['ground'] += vol_ * RHO_GR; parts_n['ground'] += 1
   elif closed: kg['parts'] += vol_ * RHO_P * F.get('solid_share', 1.0); parts_n['parts'] += 1   # solid_share: hollow sections/extrusions/honeycomb modelled solid
   else: parts_n['open'] += 1
+  comps.append((min(v.co.z for f in comp for v in f.verts), sum(kg.values()) - kg0_))   # (lowest point, kg): which body a part belongs to
 bm.free()
 extra = sum(x['kg'] for x in F.get('extra_kg', []))
 mass = sum(kg.values()) + extra
 issues[:] = [i for i in issues if not i.startswith('mass ')]
 if abs(mass / F['mass_kg'] - 1) > F['tol']['mass']: issues.append('mass %.1f kg vs spec %.1f kg' % (mass, F['mass_kg']))
+# lift mineral: what is lifted is judged at the heavier of the built and the spec mass (open parts weigh nothing in
+# the measure above, and the fit gate lets mass sit tol away from the spec): uncertainty never counts as lift
+lift_mass = max(mass, F['mass_kg'])
+def drawn_volume(V_reckoned, what, Vd):
+  """lift-mineral: cells fill the envelope actually built; a form that draws it smaller than the formula reckons fails"""
+  if not Vd: issues.append('lift mineral: no %s envelope found to hold the vacuum cells' % what); return 0.0
+  if Vd < 0.95 * V_reckoned: issues.append('lift mineral: %s envelope drawn with %.0f m3, lift reckoned on %.0f m3' % (what, Vd, V_reckoned))
+  return min(Vd, V_reckoned)
 func['mass_by_material_kg'] = {k: round(v, 2) for k, v in kg.items()}; func['mass_by_material_kg']['equipment'] = extra; func['parts'] = parts_n
 print('HW_MASS', json.dumps(func['mass_by_material_kg']), parts_n, 'total %.1f kg' % mass)
 
@@ -73,7 +86,7 @@ if form == 'skytram':
   alt = E.get('lift', {}).get('altitude_m', 2000); rho_a = isa_rho(alt); rho_e = eng['rho'](alt) if eng else None
   pax = F.get('seats', 0) + F.get('standing', 0); pay = F['payload_kg']
   if pay < pax * 80: issues.append('payload %.0f kg is less than %d people at 80 kg' % (pay, pax))
-  gross = mass + pay; hull_m3 = gross * 1.1 / rho_a   # vacuum cells: lift = rho_air * V (shell mass is the hull's own item)
+  gross = mass + pay; gross_lift = lift_mass + pay; hull_m3 = gross_lift * 1.1 / rho_a   # vacuum cells: lift = rho_air * V (shell mass is the hull's own item)
   # floor: the highest up-facing hit at mid-cabin below 1 m
   fl = ray((0, 0.3, F.get('cabin_h', size[2] / 1.5) * 0.6), (0, 0, -1)); zf = fl[0].z if fl else None   # from inside the cabin, not the bbox (a tall hanger put the start above the roof)
   ch = gaps_up((0.0, 0.3, (zf or 0) + 0.05)) if zf is not None else None
@@ -87,13 +100,21 @@ if form == 'skytram':
   # doors are drawn closed; their leaves sit in the opening (glass + frame), so a ray reaches the leaf at the skin line:
   # the test above treats a hit within 10 cm of the outer skin as the door leaf, not a wall
   if not all(door_ok): issues.append('door opening blocked on %s side' % ('both' if not any(door_ok) else 'one'))
+  # widest point a platform edge must clear at boarding height (door leaves ride OUTSIDE the skin): rays in from both
+  # sides over the doorway and 1.5 m either side, 0.1-2.0 m over the floor. cross_check.py turns it into the dock edge gap
+  bw_ = 0.0
+  for dx in (-2.4, -1.6, -0.8, 0.0, 0.8, 1.6, 2.4):
+    for dz in (0.1, 0.6, 1.2, 2.0):
+      for sgn in (-1, 1):
+        h_ = ray((dx, sgn * size[1], (zf or 0) + dz), (0, -sgn, 0), 2 * size[1])
+        if h_: bw_ = max(bw_, abs(h_[0].y))
   # dock: resting on its pads, nothing else touching the ground
   lowp = [v for v in L0.data.vertices if v.co.z < 0.01]
   func.update({'how': 'hangs', 'carried_by': 'lift hull (vacuum cells of the lift mineral) through the roof coupling, guided by its rope',
                'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'air_density_engines': round(rho_e, 4) if rho_e else None,
-               'payload_kg': pay, 'people': pax, 'gross_kg': round(gross, 1), 'hull_volume_needed_m3': round(hull_m3, 0),
+               'payload_kg': pay, 'people': pax, 'gross_kg': round(gross, 1), 'gross_lift_kg': round(gross_lift, 1), 'hull_volume_needed_m3': round(hull_m3, 0),
                'hull_sphere_equiv_d_m': round((6 * hull_m3 / math.pi) ** (1 / 3), 1), 'floor_z_m': round(zf, 3) if zf else None,
-               'clear_height_m': round(ch, 3) if ch else None, 'doors_clear': door_ok, 'ground_vertices': len(lowp)})
+               'clear_height_m': round(ch, 3) if ch else None, 'board_half_w_m': round(bw_, 3), 'doors_clear': door_ok, 'ground_vertices': len(lowp)})
   notes.append('lift hull must displace %.0f m3 at %d m (ISA %.3f kg/m3) with a 10%% margin: a separate item (hw_lift_hull)' % (hull_m3, alt, rho_a))
 elif form == 'glassbridge':
   # ---- footbridge: two steel box girders carry dead + crowd load; deflection, stress, first vertical frequency
@@ -134,10 +155,11 @@ elif form == 'lifthull':
   for i in range(N_):
     t = -1 + (i + .5) * 2 / N_; r2 = max(0.0, 1 - t * t) * (1 - 0.12 * max(0.0, -t) ** 2) ** 2; V_ += math.pi * b_ * c_ * r2 * (2 * a_ / N_)
   cell_share = F.get('cell_share', 0.92)   # the rest is frames, walkways, fan ducts inside the envelope
-  lift = rho_a * V_ * cell_share; carried = F.get('carries_kg', 0.0); margin = lift - mass - carried
-  if margin < 0.05 * (mass + carried): issues.append('lift %.0f kg at %d m carries hull %.0f + cabin %.0f kg with %.0f kg spare (< 5%%)' % (lift, alt, mass, carried, margin))
+  V_r = V_; V_ = drawn_volume(V_r, 'hull', max(env_v) if env_v else 0.0)   # the closed envelope as built
+  lift = hw_rules.vacuum_lift_kg(rho_a, V_, cell_share); carried = F.get('carries_kg', 0.0); margin = lift - lift_mass - carried
+  if margin < 0.05 * (lift_mass + carried): issues.append('lift %.0f kg at %d m carries hull %.0f + cabin %.0f kg with %.0f kg spare (< 5%%)' % (lift, alt, lift_mass, carried, margin))
   func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'air_density_engines': round(rho_e, 4) if rho_e else None,
-               'hull_volume_m3': round(V_), 'cell_share': cell_share, 'lift_kg': round(lift), 'hull_kg': round(mass), 'carries_kg': carried, 'spare_kg': round(margin),
+               'hull_volume_m3': round(V_), 'hull_volume_reckoned_m3': round(V_r), 'cell_share': cell_share, 'lift_kg': round(lift), 'hull_kg': round(lift_mass), 'hull_built_kg': round(mass), 'carries_kg': carried, 'spare_kg': round(margin),
                'lift_mineral': 'Veyra lift mineral vacuum cells (real_basis needs_research: no known material holds vacuum at this mass)'})
 elif form == 'skyskiff':
   # ---- ducted-fan hover by momentum theory at Highward's altitude; battery endurance; disk loading
@@ -167,32 +189,130 @@ elif form == 'mooringmast':
   if sig > fy / 1.5: issues.append('leg stress %.0f MPa > %.0f MPa (S355 / 1.5)' % (sig / 1e6, fy / 1.5 / 1e6))
   if bf < 3.0: issues.append('leg buckling margin %.1f < 3 between panel points' % bf)
   if sway > zp / 200: issues.append('head sway %.0f mm > height/200 (%.0f mm)' % (sway * 1000, zp / 200 * 1000))
-  if ot < 1.5 and not F.get('anchored'): issues.append('overturning safety %.2f < 1.5 and the pads are not anchored' % ot)
+  # anchored feet are a computed claim (12 Dec review: 'anchored': true used to skip the check). Uplift on the worst
+  # foot (two far legs share the couple, less a quarter of the dead weight) x 1.5 must sit under both the anchor bolts
+  # (n x 0.9 fub As / 1.25, EN 1993-1-8; As = tensile stress area) and the pile's pull-out (pi d L shaft friction / 2)
+  up_ = max(0.0, M_ / b0 / 2 - W_ / 4); anc = F.get('anchor') or {}
+  if ot < 1.5:
+    if not anc: issues.append('overturning safety %.2f < 1.5 and no anchor (bolts + pile) is specified' % ot)
+    else:
+      As_ = hw_rules.bolt_as_mm2(anc['bolt_d_mm']); Rb = anc['bolts_per_foot'] * 0.9 * anc['bolt_fub_MPa'] * As_ / 1.25 / 1000
+      Rp = math.pi * anc['pile_d_m'] * anc['pile_l_m'] * anc['pile_qs_kPa'] / 2 + anc['pile_d_m'] ** 2 * math.pi / 4 * anc['pile_l_m'] * 24
+      if 1.5 * up_ / 1000 > Rb: issues.append('anchor bolts hold %.0f kN per foot < 1.5 x uplift %.0f kN' % (Rb, up_ / 1000))
+      if 1.5 * up_ / 1000 > Rp: issues.append('pile pull-out %.0f kN per foot < 1.5 x uplift %.0f kN' % (Rp, up_ / 1000))
+      func['anchor'] = {'uplift_kN': round(up_ / 1000, 1), 'bolts_kN': round(Rb), 'pile_kN': round(Rp)}
   rail = ray((b1 / 2 + 0.8, 0.3, zp + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zp) if rail else 0
   if rail_h < 1.05: issues.append('head platform rail %.2f m < 1.10 m' % rail_h)
   rung = []; z = 0.95   # ladder: rungs found every 0.3 m (+-30 mm), hoops overhead from 2.3 m
   for k_ in range(6):
-    h_ = ray((0.0, -0.2, 0.9 + k_ * 0.3 + 0.15), (0, 0, -1), 0.3); rung.append(round(0.9 + k_ * 0.3 + 0.15 - h_[0].z, 3) if h_ else None)
+    h_ = ray((0.0, F.get('ladder_y', -0.2), 0.9 + k_ * 0.3 + 0.15), (0, 0, -1), 0.3); rung.append(round(0.9 + k_ * 0.3 + 0.15 - h_[0].z, 3) if h_ else None)
   if any(r_ is None or r_ > 0.33 for r_ in rung): issues.append('ladder rungs not every 0.3 m (%s)' % rung)
   func.update({'how': 'stands', 'height_m': H, 'design_pull_kN': round(P / 1000, 1), 'air_density_kg_m3': round(rho, 4), 'gust_ms': v,
                'leg': {'d_m': d_, 't_m': t_, 'axial_kN': round(N_ / 1000, 1), 'stress_MPa': round(sig / 1e6, 1), 'buckling_margin': round(bf, 1)},
                'head_sway_mm': round(sway * 1000, 1), 'sway_limit_mm': round(zp / 200 * 1000, 1), 'overturning_safety': round(ot, 2),
                'platform_rail_m': round(rail_h, 3), 'rung_gaps_m': rung})
+elif form == 'liftcell':
+  # ---- one vacuum cell in its ground cradle. Lift mineral: lift = ISA air density x the cell volume as DRAWN (the closed
+  # envelope); the cell is every part from the cradle top up (skin by area at the mineral's areal mass + valve, plate),
+  # the cradle every part below. The cell must float (lift >= cell + 5 %); the parked spare must not: cradle + straps
+  # hold its net pull down 1.5 times over. Wall vs air pressure: a vacuum cell carries the full outside pressure
+  # (needs_research: no known material does at this areal mass), recorded with the numbers.
+  alt = F.get('altitude_m', 2000); rho_a = isa_rho(alt); sc_ = size[2] / F['bbox_m'][2]
+  R_, h_ = F['cell_r'] * sc_, F['cell_h'] * sc_; zc_ = F.get('cradle_h', 0.155) * sc_
+  V_r = 3 * math.sqrt(3) / 2 * R_ * R_ * h_ * 0.995   # hexagonal prism, less the softened edges
+  V_ = drawn_volume(V_r, 'cell', max(env_v) if env_v else 0.0)
+  cell_kg = sum(k_ for z_, k_ in comps if z_ >= lo.z + zc_ - 0.01); cradle_kg = sum(k_ for z_, k_ in comps if z_ < lo.z + zc_ - 0.01) + extra
+  lift = hw_rules.vacuum_lift_kg(rho_a, V_, 1.0); net = lift - cell_kg
+  if cell_kg <= 0: issues.append('no cell found above the cradle')
+  if net < 0.05 * cell_kg: issues.append('cell lifts %.2f kg at %d m but weighs %.2f kg: under 5 %% spare, it would not float' % (lift, alt, cell_kg))
+  # parked at ground level the cell pulls harder (denser air): the cradle is judged there
+  pull0 = hw_rules.vacuum_lift_kg(isa_rho(0), V_, 1.0) - cell_kg
+  if cradle_kg < 1.5 * max(pull0, 0): issues.append('cradle %.1f kg holds a %.1f kg net pull at sea level with less than 1.5 x margin: the spare would drift off' % (cradle_kg, pull0))
+  p_out = 101325.0 * (1 - 2.25577e-5 * alt) ** 5.25588
+  func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'cell_volume_m3': round(V_, 3), 'cell_volume_reckoned_m3': round(V_r, 3),
+               'lift_kg': round(lift, 2), 'cell_kg': round(cell_kg, 2), 'net_lift_kg': round(net, 2), 'cradle_kg': round(cradle_kg, 1), 'pull_at_sea_level_kg': round(pull0, 2),
+               'wall_pressure_kPa': round(p_out / 1000, 1), 'lift_mineral': 'Veyra lift mineral vacuum cell (real_basis needs_research: wall holds %.0f kPa at %.2f kg/m2)' % (p_out / 1000, F.get('shell_kg_m2', 0))})
+elif form == 'ropetower':
+  # ---- rope tower. The design case is the Unmaking: a lift hull's cells fail and the track ropes CATCH its cabin at
+  # midspan (cabin mass + payload, spec catch_kg, tied to the built cabin by cross_check.py). Per rope: T = (W L / 4 f) / n
+  # + w L^2 / 8 f, safety vs minimum breaking force >= 3.5 (track ropes, EN 12927 asks >= 3.15). Locked-coil rope
+  # 0.0058 kg/m per mm^2 of d^2. The tower: catch load down the column, wind on ropes + cabin + column, base bending,
+  # Euler buckling of a cantilever (K = 2), sway <= H/200, holding-down bolts and piles at 1.5 x. The column diameter is
+  # MEASURED (rays at mid height) and must match the spec it is judged on; ring rail and ladder rungs are probed.
+  E_s = 210e9; fy = 355e6; H = size[2]; D0, D1, t_ = F['col_d0'], F['col_d1'], F['col_t']; zf = 0.8; zt = F['tower_h'] - 1.0
+  zm = zf + (zt - zf) / 2; h_ = ray((D0 + 3.0, 0.0, zm), (-1, 0, 0), D0 + 6.0); Dm = 2 * h_[0].x if h_ else 0.0
+  if abs(Dm / ((D0 + D1) / 2) - 1) > 0.05: issues.append('column %.2f m across at mid height, spec %.2f m (> 5 %%)' % (Dm, (D0 + D1) / 2))
+  n_ = F.get('ropes', 2); d_ = F['rope_d_mm']; L = F['span_m']; f_ = F['sag'] * L; Wc = F['catch_kg'] * G0
+  w_ = 0.0058 * d_ * d_ * G0; T_ = Wc * L / (4 * f_) / n_ + w_ * L * L / (8 * f_); MBF = F['rope_k'] * d_ * d_ * 1000; SF = MBF / T_
+  if SF < 3.5: issues.append('track rope safety %.2f < 3.5 when it catches a %.0f kg cabin (T %.0f kN, MBF %.0f kN)' % (SF, F['catch_kg'], T_ / 1000, MBF / 1000))
+  th = math.atan(4 * f_ / L); V_ = 2 * n_ * T_ * math.sin(th) + (sum(kg.values()) - kg['ground']) * G0
+  rho = isa_rho(F.get('altitude_m', 0)); v = F.get('gust_ms', 25.0); q_ = 0.5 * rho * v * v
+  P_r = q_ * 1.2 * (d_ / 1000 * L * n_ + F.get('cabin_side_m2', 29.0) / 2); P_c = q_ * 0.7 * (D0 + D1) / 2 * (zt - zf)
+  zs_ = zt + 0.95; M_ = P_r * (zs_ - zf) + P_c * (zt - zf) / 2
+  I0 = math.pi / 64 * (D0 ** 4 - (D0 - 2 * t_) ** 4); A0 = math.pi / 4 * (D0 ** 2 - (D0 - 2 * t_) ** 2)
+  Dmid = (D0 + D1) / 2; Im = math.pi / 64 * (Dmid ** 4 - (Dmid - 2 * t_) ** 4)
+  sig = M_ * D0 / 2 / I0 + V_ / A0; sway = P_r * (zs_ - zf) ** 3 / (3 * E_s * Im); Pcr = math.pi ** 2 * E_s * Im / (2 * (zt - zf)) ** 2
+  if D0 / t_ > 90: issues.append('column D/t %.0f > 90: the tube wall would buckle locally (EN 1993-1-1 class 3 limit for S355)' % (D0 / t_))
+  if sig > fy / 1.5: issues.append('column base stress %.0f MPa > %.0f MPa (S355 / 1.5)' % (sig / 1e6, fy / 1.5 / 1e6))
+  if Pcr < 3 * V_: issues.append('column buckling margin %.1f < 3 under the catch load' % (Pcr / V_))
+  if sway > (zs_ - zf) / 200: issues.append('head sway %.0f mm > height/200 (%.0f mm)' % (sway * 1000, (zs_ - zf) / 200 * 1000))
+  # holding down: bolts on the base-plate circle, piles under the pad corners (the pad's own weight counts)
+  anc = F.get('anchor') or {}; nb = anc.get('bolts', 12); rb = D0 / 2 + 0.15; W_all = sum(kg.values()) * G0
+  Tb = max(0.0, M_ / (nb * rb / 2) - (V_ - 2 * n_ * T_ * math.sin(th)) / nb)
+  Rb = 0.9 * anc.get('bolt_fub_MPa', 0) * (hw_rules.bolt_as_mm2(anc['bolt_d_mm']) if anc.get('bolt_d_mm') in hw_rules.BOLT_PITCH else 0) / 1.25
+  if 1.5 * Tb > Rb: issues.append('holding-down bolt holds %.0f kN < 1.5 x %.0f kN' % (Rb / 1000, Tb / 1000))
+  pw = F['pad_w']; up_ = max(0.0, M_ / (0.8 * pw) / 2 - W_all / 4)
+  Rp = math.pi * anc.get('pile_d_m', 0) * anc.get('pile_l_m', 0) * anc.get('pile_qs_kPa', 0) / 2 * 1000
+  if 1.5 * up_ > Rp: issues.append('pile pull-out %.0f kN < 1.5 x uplift %.0f kN per pile' % (Rp / 1000, up_ / 1000))
+  Ro = D1 / 2 + 1.1; zr = zt - 0.05; a_ = 2 * math.pi * 4.5 / 16
+  rh_ = ray(((Ro - 0.04) * math.cos(a_), (Ro - 0.04) * math.sin(a_), zr + 2.0), (0, 0, -1), 3.0); rail_h = (rh_[0].z - zr) if rh_ else 0
+  if rail_h < 1.08: issues.append('maintenance ring rail %.2f m < 1.10 m' % rail_h)
+  def lxz(z): return -(D0 / 2 + (D1 / 2 - D0 / 2) * (z - zf) / (zt - zf)) - 0.25
+  rung = []
+  for k_ in range(6):
+    z_ = zf + 0.3 * (k_ + 1) + 0.15; hh = ray((lxz(z_), 0.0, z_), (0, 0, -1), 0.3); rung.append(round(z_ - hh[0].z, 3) if hh else None)
+  if any(r_ is None or r_ > 0.33 for r_ in rung): issues.append('ladder rungs not every 0.3 m (%s)' % rung)
+  func.update({'how': 'stands', 'height_m': round(H, 2), 'column_d_mid_m': round(Dm, 3), 'rope': {'n': n_, 'd_mm': d_, 'mbf_kN': round(MBF / 1000), 'catch_T_kN': round(T_ / 1000, 1), 'safety': round(SF, 2)},
+               'catch_kg': F['catch_kg'], 'span_m': L, 'sag_m': round(f_, 1), 'axial_kN': round(V_ / 1000, 1), 'wind_kN': round((P_r + P_c) / 1000, 1), 'base_moment_kNm': round(M_ / 1000),
+               'base_stress_MPa': round(sig / 1e6, 1), 'buckling_margin': round(Pcr / V_, 1), 'head_sway_mm': round(sway * 1000, 1), 'bolt_kN': round(Tb / 1000, 1), 'bolt_capacity_kN': round(Rb / 1000),
+               'pile_uplift_kN': round(up_ / 1000, 1), 'pile_capacity_kN': round(Rp / 1000), 'ring_rail_m': round(rail_h, 3), 'rung_gaps_m': rung})
 elif form == 'skyplaza':
   # ---- pocket plaza: the keel's vacuum cells must carry the deck, its fittings and a crowd. Keel = paraboloid
   # r(z) = Rk sqrt(z/D): volume pi Rk^2 D / 2 (scaled to the built size).
   alt = F.get('altitude_m', 2000); rho_a = isa_rho(alt); sc_ = size[2] / F['bbox_m'][2]
   Rk = F['deck_r'] * F.get('keel_r_share', 0.96) * sc_; D = F['keel_d'] * sc_; V_ = math.pi * Rk * Rk * D / 2
-  cell_share = F.get('cell_share', 0.92); lift = rho_a * V_ * cell_share; crowd = F.get('crowd_people', 60) * 80.0
-  margin = lift - mass - crowd
-  if margin < 0.05 * (mass + crowd): issues.append('lift %.0f kg carries plaza %.0f + crowd %.0f kg with %.0f kg spare (< 5%%)' % (lift, mass, crowd, margin))
+  # the keel as built: it shares its top with the deck (not a closed shell on its own), so it is measured by slices,
+  # rays from its axis out to the skin (seam ribs sit outside it), 80 slices x 32 bearings, polygon area per slice
+  Vk = 0.0; nz_, na_ = 80, 32
+  for i_ in range(nz_):
+    z_ = D * (i_ + .5) / nz_; r_ = []
+    for k_ in range(na_):
+      h_ = ray((0.0, 0.0, z_), (math.cos(2 * math.pi * k_ / na_), math.sin(2 * math.pi * k_ / na_), 0), 4 * Rk + 1)
+      r_.append(math.hypot(h_[0].x, h_[0].y) if h_ else 0.0)
+    Vk += sum(0.5 * r_[k_] * r_[(k_ + 1) % na_] * math.sin(2 * math.pi / na_) for k_ in range(na_)) * D / nz_
+  V_r = V_; V_ = drawn_volume(V_r, 'keel', Vk)
+  cell_share = F.get('cell_share', 0.92); lift = hw_rules.vacuum_lift_kg(rho_a, V_, cell_share); crowd = F.get('crowd_people', 60) * 80.0
+  margin = lift - lift_mass - crowd
+  if margin < 0.05 * (lift_mass + crowd): issues.append('lift %.0f kg carries plaza %.0f + crowd %.0f kg with %.0f kg spare (< 5%%)' % (lift, lift_mass, crowd, margin))
   zd = (F['keel_d'] + F.get('deck_t', 0.6)) * sc_; Rr = F['deck_r'] * sc_
-  rail = ray((-(Rr - 0.12), 0.0, zd + 2.0), (0, 0, -1)); rail_h = (rail[0].z - zd) if rail else 0
+  # rim rail probed mid-panel on three bearings away from the gate (the old probe sat on a 1.1 m post at 180 deg: a
+  # missing rail between posts still read 1.09 m); the lowest counts
+  NP_ = 24; rr_ = (Rr - 0.12) * math.cos(math.pi / NP_); rail_hs = []
+  for b_ in (math.pi + math.pi / NP_, math.pi / 2 + math.pi / NP_, -math.pi / 2 - math.pi / NP_):
+    h_ = ray((rr_ * math.cos(b_), rr_ * math.sin(b_), zd + 2.0), (0, 0, -1)); rail_hs.append((h_[0].z - zd) if h_ else 0)
+  rail_h = min(rail_hs)
   if rail_h < 1.08: issues.append('rim handrail %.2f m above the deck < 1.10 m' % rail_h)
-  g1 = ray((Rr - 0.3, 0.0, zd + 0.9), (0, 1, 0)); g2 = ray((Rr - 0.3, 0.0, zd + 0.9), (0, -1, 0)); gw_ = (g1[0].y - g2[0].y) if (g1 and g2) else 99
+  # gate clear width between its posts, along the balustrade bay it stands in. The leaves are measured shut (joined into
+  # the model), so the probe runs just over their top rails (1.10 m) and under the post tops (1.15 m); walk.py checks a
+  # person passes with them open
+  ga_ = math.radians(F.get('gate_a_deg', 0.0)); gr_ = (Rr - 0.12 * sc_) * math.cos(math.pi / 24 if F.get('gate_a_deg') else 0.0)
+  gd_ = ray(((gr_ - 0.8 * sc_) * math.cos(ga_), (gr_ - 0.8 * sc_) * math.sin(ga_), zd + 3.0), (0, 0, -1))   # the deck just inside the gate
+  gz_ = gd_[0].z if gd_ else zd   # (the built deck can sit a few dm off zd after the LOD resize)
+  gc_ = (gr_ * math.cos(ga_), gr_ * math.sin(ga_), gz_ + 1.13 * sc_); gt_ = (-math.sin(ga_), math.cos(ga_), 0.0)
+  g1 = ray(gc_, gt_); g2 = ray(gc_, tuple(-x for x in gt_)); gw_ = (g1[0] - g2[0]).length if (g1 and g2) else 99
   if gw_ < 1.2: issues.append('dock gate clear width %.2f m < 1.2 m' % gw_)
-  func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'keel_volume_m3': round(V_), 'cell_share': cell_share,
-               'lift_kg': round(lift), 'plaza_kg': round(mass), 'crowd_kg': crowd, 'spare_kg': round(margin), 'rim_rail_m': round(rail_h, 3), 'gate_clear_m': round(min(gw_, 99), 2),
+  func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'keel_volume_m3': round(V_), 'keel_volume_reckoned_m3': round(V_r), 'cell_share': cell_share,
+               'lift_kg': round(lift), 'plaza_kg': round(lift_mass), 'plaza_built_kg': round(mass), 'crowd_kg': crowd, 'spare_kg': round(margin), 'rim_rail_m': round(rail_h, 3), 'gate_clear_m': round(min(gw_, 99), 2),
                'lift_mineral': 'Veyra lift mineral vacuum cells (real_basis needs_research)'})
 elif form == 'skydock':
   # ---- dock platform: screen-door clear width, canopy headroom, edge gap to the cabin side, level boarding
@@ -204,19 +324,34 @@ elif form == 'skydock':
   if min(ws_) < 1.2: issues.append('screen door clear width %.2f m < 1.2 m' % min(ws_))
   head = gaps_up((0.0, 0.3 * sc_, (zp + 0.05) * sc_)); head = (head + 0.05) if head else 99
   if head < 2.3: issues.append('canopy headroom %.2f m < 2.3 m' % head)
-  gap_ = F.get('cabin_edge_gap_m', 0.08); step_ = abs(F.get('cabin_floor_z', zp) - zp)
-  if gap_ > 0.1: issues.append('platform-to-cabin gap %.2f m > 0.10 m' % gap_)
-  if step_ > 0.05: issues.append('step to the cabin floor %.2f m > 0.05 m (level boarding)' % step_)
-  func.update({'how': 'stands', 'door_clear_m': ws_, 'canopy_headroom_m': round(head, 2), 'edge_gap_m': gap_, 'boarding_step_m': step_})
+  # the edge gap and the step are not typed claims any more (12 Dec review: cabin_edge_gap_m / cabin_floor_z were numbers
+  # in the spec that nothing measured): the platform edge and top are measured here, the cabin's floor and widest point
+  # at boarding height in the sky-tram's fit, and cross_check.py joins them on the cabin's guided line (spec track_y)
+  e_ = ray((0.0, -Wp * sc_, (zp - 0.1) * sc_), (0, 1, 0), 2 * Wp * sc_); t_ = ray((0.0, (-Wp / 2 + 0.15) * sc_, (zp + 1.0) * sc_), (0, 0, -1), 3.0)
+  edge_y = round(e_[0].y / sc_, 3) if e_ else None; top_z = round(t_[0].z / sc_, 3) if t_ else None
+  if edge_y is None or top_z is None: issues.append('platform edge or top not found by the probes')
+  func.update({'how': 'stands', 'door_clear_m': ws_, 'canopy_headroom_m': round(head, 2), 'edge_y_m': edge_y, 'platform_top_z_m': top_z,
+               'track_y_m': F.get('track_y'), 'doors_x_m': F.get('doors_x', [-2.6, 2.6])})
 elif form == 'hangglider':
   # ---- flex wing: wing loading, stall speed at Highward's height, glide ratio from span and drag
-  b = F['span_m']; S = F['sail_m2']; pilot = F.get('pilot_kg', 80.0); alt = F.get('altitude_m', 2000); rho = isa_rho(alt)
+  # span and sail area are MEASURED on the build (12 Dec review: sail_m2 was a typed number the form never drew to):
+  # span = tip to tip, sail = what covers the sky seen from straight above (60 x 60 ray grid); the spec numbers must
+  # agree within 10 %. Air: Highward's height on a hot day (ISA + 15 C), the worst air a launch from the city meets
+  b = size[1]; N_ = 60; nh_ = 0
+  for i_ in range(N_):
+    for j_ in range(N_):
+      if ray(((i_ + .5) / N_ * size[0] - size[0] / 2, (j_ + .5) / N_ * size[1] - size[1] / 2, size[2] + 1.0), (0, 0, -1), size[2] + 2): nh_ += 1
+  S = nh_ * size[0] * size[1] / N_ ** 2
+  for k_, v_ in (('span_m', b), ('sail_m2', S)):
+    if k_ in F and abs(v_ / F[k_] - 1) > 0.10: issues.append('%s built %.2f vs spec %.2f (> 10 %%)' % (k_, v_, F[k_]))
+  pilot = F.get('pilot_kg', 80.0); alt = F.get('altitude_m', 2000); dT = F.get('hot_day_dT', 15.0)
+  T_ = 288.15 - 0.0065 * alt; rho = isa_rho(alt) * T_ / (T_ + dT)
   W = (mass + pilot) * G0; ws = W / S; CLmax = F.get('cl_max', 1.3); vs = math.sqrt(2 * W / (rho * S * CLmax))
   AR = b * b / S; e = F.get('oswald', 0.75); CD0 = F.get('cd0', 0.035); LD = 0.5 * math.sqrt(math.pi * AR * e / CD0)
-  if vs > 11.0: issues.append('stall speed %.1f m/s at %d m > 11 m/s: no safe foot launch or landing' % (vs, alt))
+  if vs > 11.0: issues.append('stall speed %.2f m/s at %d m on a hot day (ISA+%.0f) > 11 m/s: no safe foot launch or landing' % (vs, alt, dT))
   if LD < 8.0: issues.append('glide ratio %.1f < 8' % LD)
   if mass > 35: issues.append('glider %.1f kg > 35 kg: one person cannot carry it to the edge' % mass)
-  func.update({'how': 'glides', 'altitude_m': alt, 'air_density_kg_m3': round(rho, 4), 'span_m': b, 'sail_m2': S, 'aspect_ratio': round(AR, 2),
+  func.update({'how': 'glides', 'altitude_m': alt, 'hot_day_dT': dT, 'air_density_kg_m3': round(rho, 4), 'span_m': round(b, 2), 'sail_m2': round(S, 2), 'aspect_ratio': round(AR, 2),
                'wing_loading_N_m2': round(ws, 1), 'stall_ms': round(vs, 2), 'glide_ratio': round(LD, 1), 'glider_kg': round(mass, 1), 'pilot_kg': pilot})
 elif form == 'paperglider':
   # ---- paper: mass from area x grammage (one sheet), balance ahead of the wing centre so it glides, not tumbles
@@ -229,17 +364,20 @@ elif form == 'paperglider':
   for i in range(N):
     for j in range(N):
       p = (x0_ + (x1_ - x0_) * (i + .5) / N, y0_ + (y1_ - y0_) * (j + .5) / N, size[2] + 1.0)
-      if ray(p, (0, 0, -1)): hits.append(p[0])
+      if ray((p[0] - CX, p[1] - CY, p[2]), (0, 0, -1)): hits.append(p[0])   # ray() takes centred x/y and this grid is corner-based (was offset twice: 3 % of the wing seen)
   A = len(hits) * (x1_ - x0_) * (y1_ - y0_) / N ** 2; xac = sum(hits) / max(1, len(hits))
-  # balance: the visible surfaces by area, plus the paper hidden in the folds (sheet area minus what shows), which a
-  # dart stacks in its front 40 %
+  # balance from the paper as DRAWN (12 Dec review: the old check put the hidden fold paper at 80 % of the length by
+  # rule, so it could never fail). forms.paperglider draws the nose folds as stacked layers; every layer is one
+  # solidified sheet (two faces), so drawn paper = face area / 2, and it must account for the sheet (+-15 %)
   vis_a = 0.0; vis_m = 0.0
-  for p_ in L0.data.polygons: vis_a += p_.area; vis_m += p_.area * p_.center.x
-  vis_a /= 2; vis_m /= 2   # both faces of each solidified sheet
-  fold_a = max(0.0, sheet_m2 - vis_a); x_fold = x1_ - 0.2 * (x1_ - x0_)
-  xcg = (vis_m + fold_a * x_fold) / max(1e-9, vis_a + fold_a)
+  for p_ in L0.data.polygons:
+    if p_.normal.length < 0.5: continue
+    vis_a += p_.area; vis_m += p_.area * p_.center.x
+  vis_a /= 2; vis_m /= 2
+  if abs(vis_a / sheet_m2 - 1) > 0.15: issues.append('paper drawn %.4f m2 vs the A4 sheet %.4f m2: the folds are not all drawn' % (vis_a, sheet_m2))
+  xcg = vis_m / max(1e-9, vis_a)
   load = mass / max(A, 1e-6)
-  if not (x0_ < xcg and xcg > xac - 0.002): issues.append('balance point %.3f behind the wing centre %.3f: it would stall and tumble' % (xcg - x0_, xac - x0_))
-  func.update({'how': 'glides', 'paper_m2': round(sheet_m2, 4), 'wing_area_m2': round(A, 4), 'wing_loading_kg_m2': round(load, 3), 'balance_from_tail_m': round(xcg - x0_, 3),
+  if not (x0_ < xcg and xcg > xac): issues.append('balance point %.3f behind the wing centre %.3f: it would stall and tumble' % (xcg - x0_, xac - x0_))
+  func.update({'how': 'glides', 'paper_m2': round(sheet_m2, 4), 'wing_area_m2': round(A, 4), 'wing_loading_kg_m2': round(load, 3), 'balance_from_tail_m': round(xcg - x0_, 3), 'paper_drawn_m2': round(vis_a, 4),
                'wing_centre_from_tail_m': round(xac - x0_, 3), 'glide_speed_m_s': round(math.sqrt(2 * load * G0 / (isa_rho(0) * 0.6)), 2)})
 print('HW_PHYSICS', json.dumps({k: v for k, v in func.items() if k not in ('features',)}), 'issues', issues)

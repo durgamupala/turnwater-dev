@@ -9,14 +9,10 @@ a = sys.argv[sys.argv.index('--') + 1:]; it = json.load(open(a[0])); TEX = a[1];
 SEED = int(a[3]) if len(a) > 3 else 1; RES = int(a[4]) if len(a) > 4 else 2048
 F = it['fit']; E = it['engine']; rnd = random.Random(SEED)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
-try:
-  pr = bpy.context.preferences.addons['cycles'].preferences
-  for t in ('OPTIX', 'CUDA'):
-    try: pr.compute_device_type = t; pr.get_devices(); break
-    except Exception: pass
-  for dv in pr.devices: dv.use = True
-  sc.cycles.device = 'GPU'
-except Exception: pass
+try:   # real GPU or an honest CPU (12 Dec: the old loop enabled only the CPU when no OPTIX device listed): qa/cycles_gpu.py
+  import os as _o, sys as _s; _s.path.insert(0, _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), '..', 'qa')); _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+  from cycles_gpu import use_gpu; use_gpu(sc)
+except Exception as _e: print('CYCLES_DEVICE_ERR', repr(_e)[:80])
 sc.cycles.samples = 16
 
 TEX2K = os.path.normpath(os.path.join(TEX, '..', '..', '..', 'assets', 'pbr_2k'))   # 2k scans for baking (not shipped)
@@ -478,9 +474,10 @@ def tower():
   else: build(d)
 
 VEH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'vehicles', 'forms.py')
-if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
+if F['form'] in ('travois', 'dugout', 'raft', 'sledge', 'cart', 'plankboat', 'bicycle', 'motorcar', 'glider', 'biplane', 'hatchback', 'lightjet', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach', 'assembly'):   # vehicles + invention assemblies: built from the same hand-made parts and scans (vehicles/forms.py)
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; exec(open(VEH).read())
-  if MOVERS: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # 60 fps motion check while the moving parts are still apart
+  if os.environ.get('CRAFT_PLANT'): exec(open(os.environ['CRAFT_PLANT']).read())   # planted-fault tests (vehicles/tests/plant.py): break the built vehicle on purpose, then the checks below must catch it
+  if MOVERS or USE: exec(open(os.path.join(os.path.dirname(VEH), 'motion_check.py')).read())   # 60 fps motion check while the moving parts are still apart (+ seats, see seats.py)
 elif F.get('forms') == 'highward':   # Highward sky-city (highward/forms.py) reuses the vehicle part helpers, not their dispatch
   D = max(F['bbox_m']); R = F['bbox_m'][2] / 2; _vs = open(VEH).read(); exec(_vs[:_vs.rfind("\n{'travois'")])
   exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'highward', 'forms.py')).read())
@@ -579,7 +576,11 @@ else:
 # opening panels (vehicles/forms.py mover kind 'door': doors, tailgate, bonnet) are baked with everything else into the
 # one atlas, but every face remembers its panel (face attribute tw_mv) and is split back out into its own node after
 # the bake, so the panel can swing in the game (owner via coordinator 11 Dec 22:19)
-DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_['kind'] == 'door']
+# wheels and steered parts (fork, bars) are split out the same way (12 Dec): the game rolls a wheel node about its axle
+# and steers it about its steering axis, so they can't be welded into the body (CRAFT_WHEEL_NODES=0 keeps them joined)
+_CAR = [{'name': m_['name'] + '_carried', 'kind': 'steer', 'objs': m_['carries'], 'centre': m_.get('centre'), 'steer_axis': m_.get('steer_axis'), 'steer_pivot': m_.get('steer_pivot'),
+         'suspended': m_.get('suspended', True), 'bump_dir': m_.get('bump_dir'), 'phase': m_.get('phase')} for m_ in (MOVERS if 'MOVERS' in globals() else []) if m_.get('carries')]   # a wheel's castering fork: steers with it, own node
+DOORS = [m_ for m_ in (MOVERS if 'MOVERS' in globals() else []) + _CAR if m_['kind'] == 'door' or (m_['kind'] in ('wheel', 'steer') and os.environ.get('CRAFT_WHEEL_NODES', '1') != '0' and m_.get('centre'))]
 _dmap = {id(o): k + 1 for k, m_ in enumerate(DOORS) for o in m_['objs']}
 for o in parts:
   if o.type == 'MESH':
@@ -657,7 +658,7 @@ if AO_K > 0:   # 11 Dec: crafted things read as 3D renders (realness z ~-4.5) wh
   _lin = _np.where(_pc[:, :3] <= 0.04045, _pc[:, :3] / 12.92, ((_pc[:, :3] + 0.055) / 1.055) ** 2.4) * (1 - AO_K * (1 - _np.clip(_pa, 0, 1)))
   _pc[:, :3] = _np.where(_lin <= 0.0031308, _lin * 12.92, 1.055 * _np.power(_np.clip(_lin, 0, 1), 1 / 2.4) - 0.055); _c.pixels.foreach_set(_pc.ravel()); _c.update()
   print('CRAFT_AO', AO_K, 'mean ao %.3f' % float(_pa.mean()))
-GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship') else '0')))
+GRIME = float(F.get('grime', os.environ.get('CRAFT_GRIME', '0.7' if F['form'] in ('bicycle', 'motorcar', 'hatchback', 'lightjet', 'glider', 'biplane', 'cart', 'plankboat', 'steamer', 'sailship', 'bus', 'motorcycle', 'cargoship', 'truck', 'coach') else '0')))
 if GRIME > 0:   # used machines carry road dust and grime low down and in blotches; clean CG reads as a render (realness z -6..-10)
   import numpy as _np
   saved = {}; bb_ = [ob.matrix_world @ __import__('mathutils').Vector(c) for c in ob.bound_box]; z0_ = min(c.z for c in bb_); hg_ = float(F.get('grime_h', 0.45))
@@ -753,8 +754,54 @@ else: L.new(tex('rough').outputs[0], b.inputs['Roughness'])
 # dry weathered wood, bark, hide and rough stone are porous and dusty: almost no mirror-like sheen. At the default
 # specular level (0.5) the bright sky reflecting off every upward face at a low camera turned the sledge deck grey-white
 # (owner 11 Dec, twice); a real scanned ladder went white on top the same way. Waxed items keep some.
-b.inputs['Specular IOR Level'].default_value = float(F.get('spec_level', os.environ.get('CRAFT_SPEC', '0.3' if 'wax' in M and M['wax'].users > 1 else '0.0')))
-if F.get('spec_level'): fm.name = 'baked_lacquer'   # clear-coated paint and glass are glossy by nature (sheen gate GLOSSY_OK); dry parts stay rough by their own map
+_dry_lv = float(os.environ.get('CRAFT_SPEC', '0.0'))   # wax keeps its own sheen through the map (was 0.3 on the whole atlas)
+# Per-part sheen from the shared word list (qa/material_words.json, 12 Dec): one atlas carries clear-coat paint, glass,
+# plastic lenses, rubber and seat cloth, and one specular value for all of them either dulled the lacquer and lenses
+# (motor car: everything 0) or made tyres and cloth glossy (hatchback: everything 1.0). A material may set tw_spec
+# (glTF specularFactor) itself: a clear-coated paint is lacquer although the word 'paint' alone means natural sheen.
+# Blender 'Specular IOR Level' = specularFactor / 2. Dry parts keep the craft level above (sledge tops, owner 11 Dec).
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); import material_words as _MW
+def _lv(m):
+  if m.get('tw_spec') is not None: return float(m['tw_spec']) / 2
+  c = _MW.classify(m.name, float(m.get('tw_metal', 0)))
+  return {'dielectric': 0.5, 'semi': 0.25}.get(c, _dry_lv)   # metal ignores specular: no map just for it
+_sp_used = [m for m in M.values() if m.users > 0 and not m.get('tw_clear')]
+_lvs = {m.name: _lv(m) for m in _sp_used}
+_cls = {m.name: ('lacquer' if m.get('tw_spec', 0) >= 0.8 else _MW.classify(m.name, float(m.get('tw_metal', 0)))) for m in _sp_used}
+if F.get('spec_level') is not None and len(set(_lvs.values())) <= 1: _lvs = {k: float(F['spec_level']) for k in _lvs}   # old single-value specs
+if len(set(round(v, 3) for v in _lvs.values())) > 1:
+  saved = {}
+  for m in _sp_used:
+    out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL'); saved[m.name] = [l.from_socket for l in out_.inputs['Surface'].links]
+    em = m.node_tree.nodes.new('ShaderNodeEmission'); em.name = 'BAKE_EM'; v_ = min(1.0, _lvs[m.name] * 2); em.inputs[0].default_value = (v_, v_, v_, 1)
+    m.node_tree.links.new(em.outputs[0], out_.inputs['Surface'])
+    t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.name = 'BAKE'
+    uvn_ = m.node_tree.nodes.new('ShaderNodeUVMap'); uvn_.uv_map = 'bake'; m.node_tree.links.new(uvn_.outputs[0], t.inputs[0])
+  im_sp = bpy.data.images.new('bake_spec', min(RES, 512), min(RES, 512), alpha=True, float_buffer=False); im_sp.colorspace_settings.name = 'Non-Color'
+  for m in _sp_used:
+    t = next(nd for nd in m.node_tree.nodes if nd.name == 'BAKE'); t.image = im_sp; m.node_tree.nodes.active = t
+  for o_ in bpy.context.selected_objects: o_.select_set(False)
+  bpy.context.view_layer.objects.active = ob; ob.select_set(True); bpy.ops.object.bake(type='EMIT', margin=8)
+  for m in _sp_used:
+    out_ = next(nd for nd in m.node_tree.nodes if nd.type == 'OUTPUT_MATERIAL')
+    for nd in list(m.node_tree.nodes):
+      if nd.name.startswith('BAKE') or (nd.type == 'UVMAP' and nd.uv_map == 'bake'): m.node_tree.nodes.remove(nd)
+    for so_ in saved[m.name]: m.node_tree.links.new(so_, out_.inputs['Surface'])
+  # glTF reads specularFactor from the texture's ALPHA (RGB is specular colour): alpha = factor, white RGB, and the
+  # same Alpha x 0.5 node the Blender importer builds, so export and re-import (lod.py) keep factor 1.0 = level 0.5
+  _ps = _np.empty(len(im_sp.pixels), dtype=_np.float32); im_sp.pixels.foreach_get(_ps); _ps = _ps.reshape(-1, 4); _ps[:, 3] = _ps[:, 0]; _ps[:, :3] = 1.0
+  im_sp.pixels.foreach_set(_ps.ravel()); im_sp.update()
+  im_sp.filepath_raw = os.path.join(os.path.dirname(OUT), 'craft_spec.png'); im_sp.file_format = 'PNG'; im_sp.save(); out_imgs['spec'] = im_sp
+  _mm = n.new('ShaderNodeMath'); _mm.operation = 'MULTIPLY'; _mm.inputs[1].default_value = 0.5
+  L.new(tex('spec').outputs['Alpha'], _mm.inputs[0]); L.new(_mm.outputs[0], b.inputs['Specular IOR Level'])
+  print('CRAFT_SPEC_MAP', {k: round(v * 2, 2) for k, v in sorted(_lvs.items())})
+else:
+  b.inputs['Specular IOR Level'].default_value = next(iter(_lvs.values()), _dry_lv)
+# name says the glossiest finish on the atlas, so low_spec/glb_audit never cap the map's lacquer and glass
+_top = max(_cls.values(), key=lambda c: {'lacquer': 3, 'dielectric': 3, 'semi': 1}.get(c, 0)) if _cls else 'dry'
+if _top in ('lacquer', 'dielectric') and max(_lvs.values(), default=0) >= 0.45: fm.name = 'baked_lacquer'
+elif _top == 'semi' and max(_lvs.values(), default=0) >= 0.2: fm.name = 'baked_wax'
+if METAL and float(_pm[:, 0].mean()) >= 0.5: fm.name = 'baked_metal' + ('_lacquer' if fm.name == 'baked_lacquer' else '')   # mostly bare metal (a steel mast): named so glb_audit/low_spec read it as metal (12 Dec: 'metalness 0.81 on a non-metal')
 nm = n.new('ShaderNodeNormalMap'); nm.uv_map = 'bake'; L.new(tex('normal').outputs[0], nm.inputs['Color']); L.new(nm.outputs[0], b.inputs['Normal'])
 ob.data.materials.clear(); ob.data.materials.append(fm)
 ob.data.uv_layers.remove(ob.data.uv_layers['src']); ob.data.uv_layers['bake'].active_render = True
@@ -796,8 +843,19 @@ if DOORS:   # split every opening panel back out of the baked mesh: own node, sa
     ob.data.update(); at_ = ob.data.attributes.get('tw_mv'); vals = [0] * len(ob.data.polygons); at_.data.foreach_get('value', vals)
   for o in bpy.context.scene.objects:
     if o.type == 'MESH' and o.data.attributes.get('tw_mv') is not None: o.data.attributes.remove(o.data.attributes['tw_mv'])
-  json.dump([{'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'door', 'pivot': [round(float(x), 5) for x in m_['pivot']], 'axis': [round(float(x), 5) for x in m_['axis']],
-              'open_deg': m_['open_deg'], 'rest': m_.get('rest', 'shut'), 'slide': [round(float(x), 5) for x in m_['slide']] if m_.get('slide') else None} for m_ in DOORS], open(OUT[:-4] + '.movers.json', 'w'), indent=1)
+  def _r5(v): return [round(float(x), 5) for x in v] if v is not None else None
+  def _mvj(m_):
+    if m_['kind'] == 'door':
+      return {'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': 'door', 'pivot': _r5(m_['pivot']), 'axis': _r5(m_['axis']),
+              'open_deg': m_['open_deg'], 'rest': m_.get('rest', 'shut'), 'slide': _r5(m_.get('slide'))}
+    # wheel: node origin on its centre, axis = axle; steer part (fork, bars): origin on the steering head, axis = steering axis
+    st_ = m_.get('steer_axis'); sp_ = m_.get('steer_pivot') or (m_['centre'] if st_ else None)
+    piv_ = m_['centre'] if m_['kind'] == 'wheel' else (sp_ or m_['centre'])
+    ax_ = m_['axis'] if m_['kind'] == 'wheel' else (st_ or [0, 0, 1])
+    return {'name': m_['name'], 'node': 'mv_' + m_['name'], 'kind': m_['kind'], 'pivot': _r5(piv_), 'axis': _r5(ax_), 'open_deg': None, 'rest': 'shut',
+            'R': round(float(m_.get('R', 0)), 4) if m_['kind'] == 'wheel' else None, 'steer_axis': _r5(st_), 'steer_pivot': _r5(sp_),
+            'suspended': bool(m_.get('suspended', True)), 'bump_dir': _r5(m_.get('bump_dir') or [0, 0, 1]), 'phase': m_.get('phase')}
+  json.dump([_mvj(m_) for m_ in DOORS], open(OUT[:-4] + '.movers.json', 'w'), indent=1)
   print('CRAFT_DOORS', len(DOORS), ' '.join(m_['name'] for m_ in DOORS))
 elif ob.data.attributes.get('tw_mv') is not None: ob.data.attributes.remove(ob.data.attributes['tw_mv'])
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='WEBP', use_selection=False)

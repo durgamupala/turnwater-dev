@@ -4,7 +4,7 @@ The invention engine writes this at world.json `open.places[].works[].build` (en
 converts them) or a designer writes it directly (`designs/`). Units: metres, kilograms, newtons. z up, ground at z = 0.
 
 ```
-{ id, era, place, name, for, gaps_closed: {need: 0..1}, type: "invention", mount: "ground" | "wall" | "hang",
+{ id, era, place, name, for, gaps_closed: {need: 0..1}, type: "invention", mount: "ground" | "wall" | "hang", hangs_from?: {part, at, fastener: {material, d_m, count}} (wall/hang: the hook, peg or nail it hangs on; checked like a pin, COM under it when hung, two fixings on a wall),
   parts: [ { id, material,                       # stuff id from the engines (open_invention.json / matter.json)
              shape: { kind, ...dims },           # see shapes.py: box x y z | cylinder r h | tube r_out r_in h | sphere r |
                                                  # cone r1 r2 h | lens r t R1 R2 | gear r h teeth | rod_path points r |
@@ -34,3 +34,9 @@ converts them) or a designer writes it directly (`designs/`). Units: metres, kil
 ```
 
 Every claim is recomputed by `physics_gate.py`; a claim it cannot compute fails as "unbacked".
+
+## messenger net (12 Dec)
+`{kind: messenger, loft, entrance: [low board, high board], ledge, trap?, bird: {mass_kg, span_m, fat_frac}}`. Bird flight is computed from Pennycuick's model (Modelling the Flying Bird, 2008). The span must be within 0.6-1.6 x 1.17 m^0.39 (Rayner 1988), fat at most 0.15, and the entrance at least 1.3 x the body width, with a ledge. Claims: messenger.speed_kmh and messenger.reach_km.
+
+## wind
+A design with a span, radio, sight or messenger net, or with `site.left_out`, must stand a `site.wind_ms` (default 25 m/s) gale: it must not overturn about its downwind footprint edge or slide, both at x1.5.

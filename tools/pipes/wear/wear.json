@@ -357,6 +357,7 @@
    "slot": "torso",
    "layer": 1,
    "kind": "shell",
+   "build_pose": "Idle_Loop@0.5*0.65",
    "material": "smoked_buckskin",
    "ease": 0.009,
    "thickness": 0.003,
@@ -462,7 +463,8 @@
     "dz": 0.12,
     "band": 0.04,
     "fade": 0.06
-   }
+   },
+   "pit_frac": 0.35
   },
   {
    "id": "hide_leggings",
@@ -549,9 +551,9 @@
    "layer": 2,
    "kind": "shell",
    "material": "smoked_buckskin",
-   "ease": 0.014,
+   "ease": 0.0,
    "thickness": 0.003,
-   "hem_amp": 0.008,
+   "hem_amp": 0.0015,
    "hem_freq": 9.0,
    "weight_smooth": 1,
    "warmth_clo": 0.1,
@@ -562,8 +564,8 @@
    ],
    "features": [
     "thick_sole",
-    "laces",
-    "grass_lining"
+    "grass_lining",
+    "tie_thong"
    ],
    "pieces": 2,
    "contents": [
@@ -599,34 +601,22 @@
        0,
        -1
       ],
-      "offset": 0.09
+      "offset": 0.06
      }
     ],
-    "hull_split": true,
-    "hull": [
-     [
-      "foot_l",
-      "ball_l",
-      "calf_l"
-     ],
-     [
-      "foot_r",
-      "ball_r",
-      "calf_r"
-     ]
-    ],
-    "last": "skin",
-    "voxel": 0.004
+    "last": "designed"
    },
    "photo_query": "prehistoric leather shoes reconstruction | moccasins",
    "focus_z": 0.04,
    "cam_dist": 0.9,
    "sole": {
-    "mm": 6,
+    "mm": 5,
+    "overhang": 0.0015,
+    "bevel": 0.002,
     "col": [
-     0.09,
-     0.06,
-     0.04
+     0.1,
+     0.068,
+     0.045
     ],
     "rough": 0.85,
     "name": "rawhide"
@@ -650,7 +640,62 @@
     "amp": 0.003,
     "welt": 0.002
    },
-   "tris": 24000
+   "tris": 80000,
+   "build_pose": "rest",
+   "shoe": {
+    "ease": 0.002,
+    "ease_shaft": 0.004,
+    "shaft_from": 0.7,
+    "bottom_ease": 0.002,
+    "heel_back": 0.003,
+    "slice": 0.0035,
+    "ring": 64,
+    "corner": 0.012,
+    "toe": {
+     "allow": 0.008,
+     "shape": "foot",
+     "height": 0.028,
+     "spring": 0.003,
+     "pull": 0.7
+    },
+    "collar": [
+     [
+      0,
+      0.066
+     ],
+     [
+      40,
+      0.072
+     ],
+     [
+      100,
+      0.08
+     ],
+     [
+      180,
+      0.084
+     ]
+    ],
+    "seams": [
+     {
+      "kind": "heelseam",
+      "to": 0.14,
+      "depth": 0.001,
+      "width": 0.0018,
+      "lift": 0.0
+     }
+    ]
+   },
+   "folds": {
+    "amp": 0.0025,
+    "wave": 0.03,
+    "joints": [
+     "foot_l",
+     "foot_r",
+     "ball_l",
+     "ball_r"
+    ]
+   }
   },
   {
    "id": "fur_cap",
@@ -860,10 +905,11 @@
    "id": "cotton_tee",
    "name": "cotton t-shirt",
    "type": "garment_upper",
-   "era": 7,
+   "era": 6,
    "slot": "torso",
    "layer": 1,
    "kind": "shell",
+   "build_pose": "Idle_Loop@0.5*0.6",
    "material": "cotton_jersey",
    "ease": 0.01,
    "thickness": 0.0015,
@@ -968,7 +1014,7 @@
    "id": "denim_jeans",
    "name": "five-pocket denim jeans",
    "type": "garment_lower",
-   "era": 7,
+   "era": 6,
    "slot": "legs",
    "layer": 1,
    "kind": "shell",
@@ -1087,13 +1133,13 @@
    "id": "trainers",
    "name": "leather trainers",
    "type": "footwear",
-   "era": 7,
+   "era": 6,
    "slot": "feet",
    "layer": 2,
    "kind": "shell",
    "material": "white_leather",
-   "ease": 0.008,
-   "thickness": 0.004,
+   "ease": 0.0,
+   "thickness": 0.003,
    "hem_amp": 0.0,
    "weight_smooth": 1,
    "warmth_clo": 0.04,
@@ -1105,20 +1151,27 @@
    ],
    "features": [
     "laces",
-    "cushioned_sole"
+    "cushioned_sole",
+    "toe_cap",
+    "heel_counter",
+    "padded_collar"
    ],
    "pieces": 2,
-   "tris": 4000,
+   "tris": 80000,
    "sole": {
-    "mm": 20,
+    "mm": 10,
     "heel_mm": 8,
+    "sidewall_mm": 16,
+    "groove": 0.008,
+    "overhang": 0.003,
+    "bevel": 0.003,
     "col": [
-     0.7,
-     0.68,
-     0.64
+     0.82,
+     0.8,
+     0.76
     ],
     "rough": 0.7,
-    "name": "foam"
+    "name": "cupsole"
    },
    "shell": {
     "bones": [
@@ -1127,7 +1180,9 @@
      "ball_l",
      "ball_r",
      "calf_l",
-     "calf_r"
+     "calf_r",
+     "ball_leaf_l",
+     "ball_leaf_r"
     ],
     "cuts": [
      {
@@ -1140,32 +1195,142 @@
        0,
        -1
       ],
-      "offset": 0.03
+      "offset": -0.014
      }
     ],
-    "hull_split": true,
-    "hull": [
-     [
-      "foot_l",
-      "ball_l",
-      "calf_l"
-     ],
-     [
-      "foot_r",
-      "ball_r",
-      "calf_r"
-     ]
-    ]
+    "last": "designed"
    },
    "photo_query": "white leather sneakers worn | white trainers on feet",
    "focus_z": 0.04,
-   "cam_dist": 0.9
+   "cam_dist": 0.9,
+   "build_pose": "rest",
+   "shoe": {
+    "ease": 0.003,
+    "bottom_ease": 0.002,
+    "heel_back": 0.004,
+    "slice": 0.0035,
+    "ring": 64,
+    "corner": 0.011,
+    "toe": {
+     "allow": 0.015,
+     "shape": "round",
+     "height": 0.034,
+     "spring": 0.009,
+     "pull": 0.6
+    },
+    "collar": [
+     [
+      0,
+      0.052
+     ],
+     [
+      16,
+      0.046
+     ],
+     [
+      30,
+      0.018
+     ],
+     [
+      70,
+      -0.008
+     ],
+     [
+      105,
+      -0.013
+     ],
+     [
+      150,
+      0.002
+     ],
+     [
+      180,
+      0.01
+     ]
+    ],
+    "seams": [
+     {
+      "kind": "cap",
+      "at": 0.82,
+      "bow": 0.035,
+      "depth": 0.0012,
+      "width": 0.002,
+      "lift": 0.0006,
+      "stitch": 0.0025
+     },
+     {
+      "kind": "vamp",
+      "at": 0.6,
+      "slope": 0.7,
+      "depth": 0.0012,
+      "width": 0.002,
+      "lift": 0.0006,
+      "stitch": 0.0025
+     },
+     {
+      "kind": "heel",
+      "h": 0.05,
+      "to": 0.27,
+      "rise": 0.012,
+      "depth": 0.0012,
+      "width": 0.002,
+      "lift": 0.0006,
+      "stitch": 0.0025,
+      "panel": {
+       "tint": [
+        0.9,
+        0.88,
+        0.83
+       ]
+      },
+      "fade": 0.09
+     },
+     {
+      "kind": "throat",
+      "from": 0.3,
+      "to": 0.62,
+      "half": 0.022,
+      "depth": 0.0012,
+      "width": 0.002,
+      "lift": 0.0006,
+      "stitch": 0.0022,
+      "panel": {
+       "tint": [
+        0.9,
+        0.88,
+        0.83
+       ]
+      }
+     }
+    ],
+    "laces": {
+     "pairs": 5,
+     "from": 0.37,
+     "to": 0.6,
+     "half": 0.013,
+     "flare": 0.35,
+     "r": 0.0021,
+     "col": [
+      0.93,
+      0.93,
+      0.91
+     ]
+    },
+    "collar_roll": {
+     "r": 0.0045,
+     "col": [
+      0.86,
+      0.85,
+      0.82
+     ]
+    }
+   }
   },
   {
    "id": "backpack",
    "name": "canvas day pack",
    "type": "bag",
-   "era": 7,
+   "era": 6,
    "slot": "back",
    "layer": 3,
    "kind": "set",
@@ -1366,7 +1531,7 @@
    "id": "knit_beanie",
    "name": "knitted wool beanie",
    "type": "headwear",
-   "era": 7,
+   "era": 6,
    "slot": "head",
    "layer": 1,
    "kind": "shell",
@@ -1411,7 +1576,7 @@
    "id": "crew_socks",
    "name": "cotton crew socks",
    "type": "footwear",
-   "era": 7,
+   "era": 6,
    "slot": "feet",
    "layer": 1,
    "kind": "shell",
@@ -1423,7 +1588,7 @@
    "warmth_clo": 0.02,
    "uses": [
     "wear",
-   "walk"
+    "walk"
    ],
    "features": [
     "ribbed_cuff"
@@ -1462,7 +1627,7 @@
    "id": "chino_shorts",
    "name": "twill shorts with pockets",
    "type": "garment_lower",
-   "era": 7,
+   "era": 6,
    "slot": "legs",
    "layer": 1,
    "kind": "shell",
@@ -1553,10 +1718,11 @@
    "id": "fleece_sweatshirt",
    "name": "fleece crew sweatshirt",
    "type": "garment_upper_outer",
-   "era": 7,
+   "era": 6,
    "slot": "torso",
    "layer": 2,
    "kind": "shell",
+   "build_pose": "Idle_Loop@0.5*0.8",
    "material": "melange_fleece",
    "ease": 0.012,
    "thickness": 0.003,
@@ -1665,10 +1831,11 @@
    "id": "linen_tunic",
    "name": "woven linen tunic",
    "type": "garment_upper",
-   "era": 3,
+   "era": 2,
    "slot": "torso",
    "layer": 2,
    "kind": "shell",
+   "build_pose": "Idle_Loop@0.5*0.8",
    "material": "linen",
    "ease": 0.009,
    "thickness": 0.002,
@@ -1767,7 +1934,8 @@
     ]
    },
    "bridge": 40,
-   "drape": 0.4
+   "drape": 0.4,
+   "pit_frac": 0.35
   },
   {
    "id": "leather_boots",
@@ -1778,7 +1946,7 @@
    "layer": 2,
    "kind": "shell",
    "material": "boot_leather",
-   "ease": 0.007,
+   "ease": 0.0,
    "thickness": 0.005,
    "hem_amp": 0.0,
    "hem_freq": 9.0,
@@ -1790,7 +1958,8 @@
     "walk"
    ],
    "features": [
-    "toggle_fastening",
+    "buckle_strap",
+    "pull_loop",
     "turned_sole"
    ],
    "pieces": 2,
@@ -1816,35 +1985,124 @@
        0,
        -1
       ],
-      "offset": 0.13
+      "offset": 0.105
      }
     ],
-    "hull_split": true,
-    "hull": [
-     [
-      "foot_l",
-      "ball_l",
-      "calf_l"
-     ],
-     [
-      "foot_r",
-      "ball_r",
-      "calf_r"
-     ]
-    ]
+    "last": "designed"
    },
    "photo_query": "medieval ankle boots reenactment | turnshoe boots",
    "focus_z": 0.04,
    "cam_dist": 0.9,
    "sole": {
     "mm": 5,
+    "heel_mm": 3,
+    "overhang": 0.0015,
+    "bevel": 0.002,
     "col": [
-     0.08,
-     0.05,
-     0.035
+     0.075,
+     0.048,
+     0.032
     ],
     "rough": 0.8,
     "name": "turned leather"
+   },
+   "build_pose": "rest",
+   "tris": 80000,
+   "shoe": {
+    "ease": 0.0025,
+    "ease_shaft": 0.006,
+    "shaft_from": 0.7,
+    "bottom_ease": 0.002,
+    "heel_back": 0.004,
+    "slice": 0.0035,
+    "ring": 64,
+    "corner": 0.009,
+    "toe": {
+     "allow": 0.018,
+     "shape": "almond",
+     "height": 0.03,
+     "spring": 0.006,
+     "pull": 0.75,
+     "inner_slow": 1.6
+    },
+    "collar": [
+     [
+      0,
+      0.13
+     ],
+     [
+      60,
+      0.122
+     ],
+     [
+      120,
+      0.115
+     ],
+     [
+      180,
+      0.12
+     ]
+    ],
+    "seams": [
+     {
+      "kind": "vamp",
+      "at": 0.62,
+      "slope": 0.5,
+      "depth": 0.001,
+      "width": 0.0018,
+      "lift": 0.0005,
+      "stitch": 0.0022
+     },
+     {
+      "kind": "vline",
+      "at": 0.36,
+      "side": 1,
+      "depth": 0.0012,
+      "width": 0.0018,
+      "lift": 0.0007,
+      "stitch": 0.0022,
+      "min_h": 0.03
+     },
+     {
+      "kind": "heel",
+      "h": 0.055,
+      "to": 0.25,
+      "rise": 0.01,
+      "depth": 0.001,
+      "width": 0.0018,
+      "lift": 0.0005
+     }
+    ],
+    "collar_roll": {
+     "r": 0.0025,
+     "col": [
+      0.1,
+      0.062,
+      0.04
+     ]
+    },
+    "strap": {
+     "h": 0.028,
+     "width": 0.015,
+     "thick": 0.0024,
+     "buckle_deg": 70,
+     "col": [
+      0.085,
+      0.052,
+      0.034
+     ],
+     "buckle_col": [
+      0.4,
+      0.31,
+      0.17
+     ]
+    },
+    "pull_loop": {
+     "width": 0.011,
+     "down": 0.03,
+     "rise": 0.014,
+     "out": 0.0035
+    }
    }
   }
  ]

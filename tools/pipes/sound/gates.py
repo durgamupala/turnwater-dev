@@ -13,6 +13,26 @@ import scipy.signal as ss
 
 BANDS = [50 * 2 ** (i / 3) for i in range(26)]  # 50 Hz .. 16 kHz third octaves
 
+def click_ratio(y, sr=48000):
+  """lone sample-level spikes: |second difference| over the louder of its two 10 ms sides (an attack is loud AFTER it,
+  so it scores low; a digital click has quiet on both sides). Real crackle (fire, rain) reaches ~70, so the bar is the
+  cue's own real recordings, not a fixed number."""
+  y = np.asarray(y, dtype=np.float64); d = np.abs(np.diff(y, 2)); w = int(0.01 * sr); n = len(d)
+  if n < 4 * w: return 0.0
+  c = np.cumsum(np.r_[0, d]); i = np.arange(n); lo = np.clip(i - w, 0, n); hi = np.clip(i + w, 0, n); i3 = np.minimum(i + 3, n)
+  side = np.maximum((c[i] - c[lo]) / np.maximum(1, i - lo), (c[hi] - c[i3]) / np.maximum(1, hi - i3))
+  r = d / (side + 1e-9); r[:w] = 0; r[-w:] = 0
+  return float(r.max())
+
+def dropout_db(y, sr=48000):
+  """a sudden hole in a running sound: how far a 5 ms frame sits under BOTH neighbours 20 ms away (real loops <= 35 dB)"""
+  h = int(0.005 * sr); n = len(y) // h
+  if n < 12: return 0.0
+  e = 20 * np.log10(np.sqrt((np.asarray(y[:n * h], dtype=np.float64).reshape(n, h) ** 2).mean(1)) + 1e-9)
+  nb = np.minimum(np.r_[e[4:], [e[-1]] * 4], np.r_[[e[0]] * 4, e[:-4]])
+  return float((nb - e)[4:-4].max())
+DROPOUT_DB = 50  # real loops measured 11 Dec: p95 25, max 35 dB (cricket pauses); a 30 ms digital gap is 150
+
 def judged(files, cue, sr=48000):
   """what a listener (and the real recordings) actually hear. Footsteps are never heard alone: real refs are walks, and
   a lone cut step reads as a thump or a gunshot to CLAP. So footsteps are judged as walks: the variations in a walking
@@ -66,7 +86,8 @@ def features(y, sr, cue):
   out = {'dur': dur, 'lufs': lufs(y, sr), 'tp': true_peak(y), 'dc': float(np.mean(y)),
          'centroid': float(np.median(cen)), 'centroid_sd': float(np.std(np.log(cen + 1))), 'flatness': float(np.median(flat)),
          'rolloff': float(np.median(roll)), 'dyn_sd': float(np.std(ea)), 'mod_slow': float(mods[0]), 'mod_mid': float(mods[1]),
-         'mod_fast': float(mods[2]), 'onsets_s': float(len(pk) / max(dur, 0.1)), 'band': [round(float(b), 3) for b in band]}
+         'mod_fast': float(mods[2]), 'onsets_s': float(len(pk) / max(dur, 0.1)), 'band': [round(float(b), 3) for b in band],
+         'click': click_ratio(y, sr)}
   if cue.get('kind') == 'shot':
     # measured around the loudest event only (real refs are often several steps/rings in one clip)
     e1 = 10 ** (env_db(y, sr, 0.001) / 20); i = int(np.argmax(e1)); pkv = e1[i]
@@ -121,6 +142,10 @@ def vs_real(ours, refs, kind):
   rep['band_dist'] = round(bd, 2); rep['band_lim'] = round(blim, 2)
   rep['band_diff'] = [round(float(x), 1) for x in (np.median([o['band'] for o in ours], 0) - rb)]
   if bd > blim: fails.append('spectrum shape %.1f dB from real (real spread %.1f)' % (bd, blim))
+  rc = [r['click'] for r in refs if 'click' in r]
+  if len(rc) >= 4 and 'click' in ours[0]:  # a lone click sharper than any real recording of this thing has
+    oc = max(o['click'] for o in ours); rep['click'] = round(oc, 1); rep['click_lim'] = round(1.5 * max(rc), 1)
+    if oc > 1.5 * max(rc): fails.append('click: a lone spike %.0fx its surroundings (real recordings at most %.0fx)' % (oc, max(rc)))
   return fails, rep
 
 def control(refs, kind):
@@ -161,10 +186,12 @@ def technical(files, cue):
     if cue['kind'] == 'loop':
       bad += ['%s %s' % (n, b) for b in seam(y, sr)]
       if len(y) / sr < 12: bad.append('%s loop only %.1f s (12 s minimum or the repeat is heard)' % (n, len(y) / sr))
+      dd = dropout_db(y, sr)
+      if dd > DROPOUT_DB: bad.append('%s dropout: a 5 ms hole %.0f dB under the sound around it' % (n, dd))
     else:
       if abs(y[0]) > 1e-3: bad.append('%s starts mid-wave (%.3f)' % (n, y[0]))
       if 20 * np.log10(np.sqrt(np.mean(y[-480:] ** 2)) + 1e-12) > -60: bad.append('%s tail not decayed to -60 dBFS' % n)
-      if cue.get('surface') or cue['id'].startswith('knap'):  # impacts must die away on their own, not be faded off
+      if cue.get('surface') or cue['id'].startswith('knap') or cue.get('impact'):  # impacts must die away on their own, not be faded off
         h = int(0.005 * sr); fr = np.array([np.sqrt(np.mean(y[j:j + h] ** 2)) for j in range(0, len(y) - h + 1, h)]) + 1e-12
         db = 20 * np.log10(fr / fr.max()); hi = np.nonzero(db > -15)[0][-1]; lo = np.nonzero(db[hi:] < -60)[0]
         fall = (lo[0] if len(lo) else len(db) - hi) * 5  # ms from the last -15 dB moment to -60 dB

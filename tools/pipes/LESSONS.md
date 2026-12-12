@@ -211,6 +211,14 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
   surface 'air' for them. Material crops need photo.materials per class with a real scan of THAT class
   (space/finish_specs.py: paint -> propane_tank, bare metal -> galvanised duct, cloth -> ottoman); a wooden ladder
   control against 'aluminium panel' photos judges nothing.
+- 12 Dec (planted-fault tests, duet): two of my one-line edits APPENDED a comment in the middle of a line, swallowing
+  the code after it ('.save(...)' in stars.py, '})' in run.sh): star photos were never written and the moon photo list
+  did not parse. My local check read STALE files from an earlier run. When inserting a trailing comment by replace,
+  match the whole line; after a change, delete the old outputs before checking. Run space/tests (54 tests, 30 s).
+- Gates that read the maker's own numbers pass whatever the maker claims: measure on the output (albedo/maria from
+  the maps, giant jets from radius/mass/spin, craft tip/rollover from the built assembly's part masses and bounds).
+- Seams: any field upsampled with a plain resize has its own edge at the date line; pad by wrap before resizing.
+  A p99 step rule scales with crater walls: also compare the median step.
 
 ## Highward (future tech, 11 Dec)
 - Problem: booleans on a hollowed (solidified) lofted cabin ate the whole body (only one nose cap survived). Fix: build the skin as one open grid with the openings left out (x stations at every opening edge, section angles solved for the band heights), then solidify; glazing = the openings' own quads set 3 cm in. Gate: look at a preview render after every form change.
@@ -264,7 +272,10 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Chained loops (several recordings crossfaded) flip pass/fail with small changes (round9 lost wind, crickets, fire). A third route loops ONE whole recording on itself; pick.py keeps the best passing route per cue.
 - Problem: real-recording control below 50% (bar not valid) for ship bell, fridge hum, stone steps. Cause: refs picked by class + CLAP were off-topic (school/train bells, microwave and fridge-door clips, wood/carpet walks under a generic 'footsteps' class). Fix: cue.need_title = the title/tags must name the thing; widen not_title. A bar built from the wrong thing judges nothing: read the ref titles before trusting a control score.
 - Problem: music (78 rpm, radio) never got a real bar. Cause: every Commons download in the refs job failed and was logged as 'skip <id>' with an EMPTY message (audioread's NoBackendError has no text; error pages/429s and over-long file names). Fix: retry with backoff, check the reply is audio, hashed short cache names, log type(e).__name__ + message. Count skips in every job log: 367 silent skips looked like 'no recordings exist'.
+- Planted faults (sound, 12 Dec): no gate caught a mid-file dropout or a lone digital click. Added: loops fail a 5 ms hole > 50 dB under both neighbours (real loops measured <= 35); a click is judged against the cue's OWN real recordings (spike over the louder 10 ms side; real fire/rain crackle reach ~70x, so a fixed number either misses clicks in calm loops or fails every fire). tests.py plants both faults and the real-like look-alikes (cricket pauses, crackle) that must pass. Envelope-ripple and folded-block tests could NOT separate per-block filter artefacts from real sounds: catch those with the sheet + grep, not a gate.
 
+- Problem: the spear-throw's distance filter drew thin vertical lines every 43 ms on the sheet. Cause: a time-varying low-pass done as lp() per 2048-sample block restarts the filter state at every block edge (a click per block). Fix: blend a few fixed low-passes run over the whole signal, weights from the control curve. Gate: look at the sheet; grep for per-block filter calls (sound/synth.py pour_water had the same per-1024-block filter; fixed 12 Dec with the same band blend). (era I sounds, 12 Dec)
+- Instrument cues take their pitch from the instrument's design (devices/acoustics.py: bone flute notes, frame drum f01), copied into cues.json `tuning`; tests.py checks synth.py and the cue agree and that the flute phrase lands within 30 cents of those notes. One source of truth per number (life lesson).
 ## Life and behaviour (life thread, 11 Dec; code agole claude/project-thread-vm8lds tools/turnwater/life)
 - Problem: people in poor places did childcare all day while their family starved. Cause: food-getting urgency was scaled by the place's yield, so low yield meant low urgency. Fix: urgency from hunger and stores only; yield only picks which way of getting food. Gate: per-camp time use + 'starving beside food'.
 - Problem: everyone woke at the same minute. Cause: one dawn rule for all. Fix: wake time shifted by each person's body clock (chronotype). Gate: look at one day of individual timelines (camp_day.png), not only averages.
@@ -467,3 +478,175 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Check that could not fail: 'far' took the biggest weight as the vertex's owner, so a planted 0.5 stray beat the real 0.48 and became the owner. Owner = nearest influencing bone.
 - Gate: nature/tests/animal_faults.py plants 16 faults (cm units, 0.01 node, renamed foot, dropped clip, weights sum 0.7, cross-side, stray vertex, 180 deg facing, sink, hock sign flip, spine scale, 24-vs-60 fps keys, 3x speed data, cut loop, rest-pose graze and lie) into a real goat; every one must turn its own check red, real animals must PASS.
 - Moving weights leaves a hard seam (boar gallop p98 2.5 at neck/shoulder): smooth weights over the touched vertices + 3-ring border (6 passes of neighbour averaging, low legs untouched) -> boar passes. Check 'far' owners: only influences >= 0.3 can own a vertex (a hanging belly's nearest bone is the thigh at 0.23).
+- (12 Dec, door frame tests from the main chat, merged) A panel that touches anything when shut must fail, not be
+  excused as a rest contact: the hatchback's shut doors sat in the dash, screen, belts, tyre tubs and tail lamps and
+  the old drive check let it pass. vehicles/door_frames.py sweeps every panel with <= 1 cm steps between looks, alone,
+  together and with the wheels at full lock/bump, gap >= 2 mm, above ground; tests/test_door_frames.py plants faults.
+  Use Blender 4.5 for vehicles: 5.3 gave false wheel failures and a material error on this code.
+- (wear, 12 Dec) Shoe soles made by extruding the upper's down-facing voxel faces looked crumpled and torn (stepped voxel rim, smoothing can't fix it). Fix: build the OUTSOLE as its own clean part: footprint = 2D convex hull of the shoe's lowest 2 cm per foot, Chaikin-rounded, offset by a welt; extrude to sole + heel, toe spring, bevel, cube UVs, weights by nearest upper vertex, joined to the upper (wear make.py add_outsole, sole.mode 'outsole'). Use the real-foot 'skin' last for trainers too (the convex hull last was a blob).
+- (shortcuts thread, 12 Dec, from Duet's sound-tests fix) qa/photo_ref.py had the same silent-skip trap as the sound refs: fetch() cached whatever Commons answered (429/HTML pages) as .jpg, every later run then failed on it inside `except Exception: pass`, and NO_REFS looked like "no photos exist". Fix: validate the bytes as an image before caching, ignore bad cached files (REFCACHE_BAD), print FETCH_SKIP counts with the error type, report fetch_failed in NO_REFS, and subjects may set need_title (title must name the thing). Rule for every fetcher: count and log skips.
+- (correction, 12 Dec, Duet material-words) KHR_materials_specular specularFactor 1.0 IS the glTF default = IOR 1.5 (F0 0.04) = Blender 'Specular IOR Level' 0.5; the exporter writes level x 2. The first glb_audit/glb_fix said "0.5 = IOR 1.5" and capped every non-metal at 0.5, which halves real glass, glaze, lacquer, plastic and screens. Now one word list (qa/material_words.json: dielectric 1.0 never lowered, natural sheen <= 0.5, dry 0.3) drives low_spec, glb_audit (new 'dulled' WARN < 0.8 on dielectrics), glb_fix.mjs and glb_fix.py. Any exporter that caps 'Specular IOR Level' at 0.25 writes 0.5: check yours.
+- (12 Dec, build thread, vehicles sheen) One baked atlas carries clear-coat paint, glass, lenses, rubber and seat cloth, so ONE specular value was wrong somewhere: the motor car had 0 everywhere (dull varnish and paint) and the hatchback 1.0 everywhere (glossy tyres and cloth). invent/craft.py now bakes a per-part sheen map from qa/material_words.json (dielectric 1.0, semi 0.5, dry = craft level 0; a material may set tw_spec, e.g. clear-coat paint = 1.0, since 'paint' alone is semi). glTF reads specularFactor from the texture ALPHA: store alpha = factor with white RGB and wire Alpha x 0.5 -> Specular IOR Level (what Blender's importer builds), else the Blender 4.5 exporter writes an RGB map (alpha 1 = full shine everywhere) or halves it. The material is named baked_lacquer when the map holds lacquer/glass, so low_spec/glb_audit never cap the map. Gate: check KHR_materials_specular.specularTexture alpha per material, not only specularFactor.
+
+## Shared lint reaches shell scripts and .mjs tools (Duet shared-lint, 12 Dec)
+- Problem: lint_pipes read only .py files and two shell patterns, so Python inside `python3 - <<'PY'` heredocs, shell syntax, and .mjs tools were never checked. Two real bugs got past it on every branch the pod reads: space/stars.py `...astype(np.uint8))   # ... its bulge.save(path)` (a call glued onto a comment: star images were never written) and space/run.sh `])   # flybys ... })` (the heredoc's closing `})` inside a comment: the moons stage stopped).
+- Now (qa/lint_more.py, run by lint_pipes): E1 also catches a side-effect call glued onto a trailing comment's last word; S0 bash -n; S1 heredoc Python compiles (python3, $PY, ${PY:-python3}); S2 heredoc reads sys.argv past what the command passes (ERROR) or is passed an argument it never reads (WARN); S3 NAME=... set for a heredoc or script that never reads it; S4 broken `\` continuations; S5 blender -P x.py ARGS without `--`; S6 rm -rf on a var that can be empty; S7 DONE marker with no set -e (the pod logs rc=0 even when steps failed); shellcheck (SC2086/SC2046 only counted); .mjs: node --check (M1) and eslint with qa/eslint.config.mjs (M2). shellcheck/eslint missing = NOTE, not a failure. Scripts that use agole are skipped by these rules.
+- Tests: `python3 tools/pipes/qa/tests/lint_faults.py` plants each fault next to a clean twin (stdlib only).
+
+## Walk-through on a cabin found two real faults (highward, 12 Dec)
+- usable.py (buildings' 0.2 m walker + 15 mm door sweep) on the sky-tram: the sliding leaves clipped the belt-line trim at 93% of travel (the 60 fps motion check missed it: the leaf already touched the trim when shut, so the pair was excused), and the belt-line rail ran straight across both doorways, so nobody could board.
+- Fix: leaves 40 mm off the skin, trims stop at the door posts. Gate: highward/run.sh brings anything with a 'board' use to platform level (usable_prep.py) and runs usable.py; fit_vehicle writes tw {use: door, slide_axis, travel_m} on sliding leaves.
+- Lesson: an exemption for "touching at rest" hides a part that grazes all the way along; sweep in small steps and judge new contact by face, not by part.
+- (12 Dec, build thread, duet later-era vehicles review) Motion/door checks passing is not enough: the bus came in with 260 coplanar face pairs and the cargo ship 116 (world_rules surfaces), because hand-placed trim was laid flush: glazing rails vs pillars vs pane-hole edges, risers ending on tread planes, hatch frames on the roof's inner face, deckhouse lips on the next tier's floor, walls lapping walls. coincident.py buckets planes by 1 mm, and LOD0 decimation moves verts by a few mm on big models (the ship): offsets of 4 mm passed on raw and failed after LOD. Rule: trim pieces either clearly inside another part (>= 2 cm on ships) or >= 3 mm proud; walls meet butt-to-face, never lapping. Check: run world_rules on the fit glb (not just raw), and /tmp-style locate (CRAFT_DUMP part boxes vs coincident samples) to name the parts. Also: an image's Alpha wired to anything (the new sheen map) made world_rules/penetrate treat every part as an alpha cut-out (no vertices -> crash): cut-out = alpha reaching a BSDF Alpha input only.
+- (12 Dec, build thread) Wheels and steered parts are now their own nodes like doors (craft CRAFT_WHEEL_NODES=1 default): mv_<name> with tw_hinge {kind wheel|steer, axis_gltf = axle (wheel) or steering axis (steer), roll, R_m, steer_axis_gltf, steer_offset_gltf from the node origin, suspended, bump_gltf}; node origin = wheel centre / steering head. open_deg is null for them (open_shot skips them).
+
+## Planted faults in engine-made inventions (minds, 12 Dec)
+- Problem: a 4 m reed cord laid straight across a 15 cm pot passed every gate. It counted as "resting on the rim", balanced like a stiff rod.
+- Fix: physics_gate cords(): a cord or fibre may not reach more than 10 cm past what holds it (touch or joint) unless it lies on the ground. from_engine coils cords longer than 0.3 m into a 2 cm skein laid beside what it is tied to.
+- Side findings: build.py lash wraps hung 23 mm below the ground (the stack was centred on a low joint), so the wraps are now kept within their part's length. Dry reed, straw, thatch and rush are really pale (VIS albedo 0.3-0.4) and are allowed by name in glb_audit's white list.
+- Gate: minds/tests.py plants faults (claims inflated, wrong stuff, lifted parts, stiff cord) in the World Clock's own designs as well as the hand fixtures.
+
+## Pod ran jobs before its own setup (12 Dec, p42)
+- Problem: p42 ran jobs for about an hour with no Blender, open_clip or scipy. Several jobs built nothing, and some still reported rc=0.
+- Cause: boot.sh skipped any job another pod had done, including 'setup'.
+- Fix: setup and pod-tagged jobs are never skipped because of another pod, and every queue waits until the pod's own setup has run (0494738).
+- Gate: run scripts check their tools (Blender, CLIP) at the start and exit non-zero if any are missing. They never write DONE on a step that did nothing.
+## Highward rules under planted faults (duet, 12 Dec)
+- Problem: only 30 of 43 planted faults were caught by the Highward physics gate; the rest passed: coefficients any value (cell_share 0.99, a 0.95 rotor,
+  900 Wh/kg cells, CD0 0.01), flying things judged at sea level, a battery counted but not weighed, a hull drawn 36 %
+  smaller than the formula volume its lift used. The plaza rim-rail probe sat on a 1.1 m post (a missing rail read 1.09 m);
+  the paper-glider wing grid was offset twice (it saw 3 % of the wing). Fix: hw_rules.py limits, drawn-envelope volume,
+  heavier-of mass for lift, mid-panel rail probes, cross_check.py for pairs. Gate: highward/tests (every fault must go red).
+
+## Typed claims hide behind real checks (Highward review, 12 Dec)
+- Problem: four checks "passed" on numbers nobody measured. The escape glider's stall used a typed 14 m2 sail, but the
+  wing as drawn has 19.3 m2 (it sat exactly on the 11 m/s limit only because of the typo). The paper dart's balance put
+  the hidden fold paper at the nose by rule, so it could not fail. The mast skipped overturning when `anchored` was set.
+  The dock's edge gap and boarding step were spec numbers that its own check read back.
+- Fix: measure what the claim is about on the build (span and sail by ray grid from above; paper drawn as stacked fold
+  layers until it is the whole sheet, balance = drawn paper centroid; dock edge and top by rays, cabin widest point at
+  boarding height in the cabin's fit, joined in cross_check.py on the guided line); compute the anchorage (uplift x 1.5
+  vs ISO bolt tensile areas and pile pull-out) instead of a flag. Judge flyers on a hot day (ISA+15 C), not standard air.
+- Gate: highward/tests/test_highward_rules.py plants a fault for each (sail misstated, wing drawn narrow, dart mirrored
+  tail-heavy, folds removed, no anchor, weak bolts, short pile, cabin line off / into the edge, cabin door with no screen
+  door). Rule of thumb for every pipeline: if a spec number feeds a gate, a test must change the BUILD and see it fail.
+
+## A sheen map made items invisible to world_rules (12 Dec)
+- Problem: world_rules crashed (empty vertex array) on the lift hull and mooring mast. Cause: craft.py's per-part sheen
+  map stores the specular factor in a texture's ALPHA (glTF's convention), and world_rules/penetrate treated any linked
+  texture alpha as a cut-out card, so every mesh of an item with a sheen map was skipped.
+- Fix: a material is a cut-out only when something drives the Principled BSDF's Alpha input (qa/world_rules.py,
+  qa/penetrate.py). Gate: a crash with no meshes is an ERROR in run.sh's log, never a quiet skip.
+
+## Contents must be modelled, not just labelled (12 Dec)
+- Problem: the era I pot, basket, skin and quern listed their contents only as labels in tw.
+- Fix:
+  - props/assemble.py CONTENTS/MOVERS build each content as its own node, `<ID>_c_<id>` under LOD0, with a tw entry. Contents are grain (pot), nuts, berries and roots (basket), water with a wooden stopper (skin), and grain, meal and a rubbing stone (quern).
+  - seed_tex draws a heap of small things as one albedo image, and loose 3D kernels sit on top of it.
+- Gotchas:
+  - prop_shot dropped every mesh not named LOD0, which threw away the children too. It now keeps anything under LOD0.
+  - use_props now skips contents, so the cavity test measures the vessel and not what is in it.
+  - Flat colours are written as sRGB**2.2. A linear factor of 0.42 rendered the tan nuts near-white.
+  - world_rules 'contain' tested the sealed water skin by pouring water in from above. It now uses the item's own use (WR_CONTAIN_USE=bag).
+
+## Labels without modelled contents now fail the gate (12 Dec, Duet job 32)
+- Problem: use_gate only read the contents list, so a recipe that stopped modelling (or tw_meta adding props.json labels) still passed.
+- Fix: use_gate 'modelled': every listed content needs a node (tw content + id, or the listed 'node') with >= 1 triangle and >= 5 mm extent.
+  Strict for item_requirements 'contents_modelled' (pot, basket, quern, water_skin); WARN elsewhere until those pipelines model theirs.
+- Art fixes in the same pass: quern meal was a flat cream sheet with a hard edge (read as paper) -> thin drift tapering to a film,
+  fine ragged edge, bran-flecked wholemeal, dust thinning outward; water-skin thong stood as a stiff arch in mid-air -> lies on the
+  hide from neck to a hind-leg stump; leg stumps were capped pegs (read as horns) -> taper, droop, bound tips; basket foods were mixed
+  evenly (one brown mass) -> berries in their own heaped drift, one pale wild-parsnip root beside the dark burdock.
+- CPU without Poly Haven: ASSEMBLE_OFFLINE=1 gives stand-in textures (listed in the assemble json as offline_stand_ins; never ship).
+- Tests: `python3 tools/pipes/qa/tests/contents_faults.py` (label, tw_meta label, empty node, 0 tris, 1 mm speck; clean twins).
+## Numbers a design sets for itself (minds, 12 Dec, duet/minds-invention-faults)
+- Problem: the physics gate trusted numbers and flags a design writes about itself, so a broken build could talk its way to PASS: a joint's declared load_N replaced the weight that falls (a 0.9 mm bolt "carried" 1 N), cord efficiency had no ceiling (3.0 made a 2 mm guy hold 5 kN), a part's length_m could shorten a coil (8x the current), earth_ohm could be negative, detect_A and the armature lever were taken as given, a 'fused' joint held oak to bronze, gears took 15.5 teeth, negative sizes subtracted mass, loose parts could float in the air, a granite block could be a fire signal, a glaze named "bellows" forced the fire to 1300 C, and a net naming a missing part crashed the gate.
+- Fix: physics_gate takes the larger of declared and computed (load, receiver threshold), holds self-set numbers to real limits (cord efficiency <= 0.6, earth >= 5 ohm, lever 0.25-4, teeth whole and >= 6, sizes > 0, length_m never shorter than the wire built), fused = one stuff, loose parts must lie on something that is held, sight sources must burn or shine, forced air needs a bellows that moves and reaches the enclosure, a box mirror gets its face area.
+- Gate: minds/tests.py (98 cases: all 30 inventions pass as built; 15 new planted faults, each passed the old gate). Known holes kept as xfail with the owner named: glued/pressed joints carry no load check, mount wall/hang is never checked, site heights (stands_on_m) are unchecked, and built part masses differ from the engine's (fuel balls half, ochre coats 3-22x).
+## Glue, hanging, site heights and engine weights (minds, 12 Dec, closing the duet holes)
+- Problem: four holes the duet fault run left open. Glued/soldered/fused bonds carried no load; mount hang/wall skipped standing and named nothing to hang from; signal nets stated their own hill height; built parts weighed 0.5x (lumps: the engine's approx_size is a cube side, built as a ball of that diameter) to 22x (paint coats floored at 0.5 mm and wrapped round the host while the engine spread them over flat L x W) what the World Clock said.
+- Fix: physics_gate: bond cap = binder shear x SDF contact area, and a binder that softens below 70 C (sun-heated surface) carries nothing outdoors (beeswax 3 MPa, Buchwald 2009); hang/wall need hangs_from {part, fastener} sized at 2 x weight, COM under the hook, two wall fixings; stands_on_m 0 on flat places and <= 300 m on hilly ones, eye <= 2 m, far mast <= own top. from_engine: balls keep the engine's volume, coats get thickness = engine mass / (density x area actually covered), floor 20 um.
+- Gate: tests.py engine_mass_matches_build (every engine part within 1.5x, vessel wall + its floor counted together) and the three planted faults now hard FAILs.
+- Lesson: when a converter turns one number into a shape, check the shape's mass back against the source's mass; a 'size' field rarely means a diameter.
+- (wear, 12 Dec) PLANTED-FAULT TESTS find blind spots no clean run can: wear/fault_test.sh builds items with a known fault (make.py WEAR_FAULT=shrink|hole|onebone|scramble) and expects the matching gate to FAIL, plus clean controls that must pass. First run: a tee sunk 2 cm into the body PASSED, because the 'skin fold' excuse cast its parity ray from the skin TOWARD the garment point, so every skin point under a sunk garment read as buried (28k points excused). Fix: test from 0.5 mm outside the skin along its own normal with 3 fixed rays (2 of 3 odd = inside another part). The stricter gate then caught a real fault the old one hid: the flat backpack top cut 3-4.6 cm into the shoulder blades (fix: conform_rigid pushes a rigid item's points out of the Idle-posed back). Any pipeline with "excused" points should plant a fault inside each excuse and check it still fails.
+
+## Commons 429 storms (12 Dec, p42: household and Highward refs)
+- Cause 1: thumbnail requests went out in bursts. Retry-After said 1 s, the code waited 1 s four times, and then the 120 s budget gave up.
+- Cause 2: Commons now hands out thumb.wikimedia.org URLs with standard widths and a utm query. Those names missed the pushed refcache, which was filled under upload.wikimedia.org .../640px- names, so every ref was fetched again. A 640 px thumbnail request now gets a 400.
+- Fix in qa/photo_ref.py:
+  - At most one Commons request per COMMONS_GAP_S (1 s).
+  - Exponential backoff, even when Retry-After is short.
+  - The cache is looked up under the new and old URL forms. Fetches use 500 px with no query string.
+  - A REFS_MISSING line is printed whenever a subject ends up with too few photos.
+- Never judge a photo gate with an empty reference set: NO_REFS is not PASS.
+
+## glb_audit judged the sheen map's bare factor (12 Dec)
+- Problem: a cradle with one painted part failed "specularFactor 1.00 above the natural-sheen cap" although every part
+  on its sheen map is <= 0.5. Cause: glTF multiplies specularFactor by the specularTexture alpha; craft.py writes factor
+  1.0 + a per-part map, and the audit read the factor alone. Fix: qa/glb_audit.py judges factor x the map's p99 alpha
+  (8-bit tolerance 0.52). Gate: the same audit; all 10 Highward builds PASS.
+## Grown tubes come as bound bundles; tall tubes float on their stuff (minds, 12 Dec)
+- Problem: the engine built bone vessels 100 mm across with 3 mm walls and a 378 mm reed (Duet day-90 audit). After the engine's fix (agole PR 50), one grown tube can't hold enough, so the engine asks for `count` tubes side by side. The converter built only one of them, and the float check counted the 2 m reeds as sealed upright hulls (37 kg, claim 6).
+- Fix: from_engine builds `count` tubes hex-packed, each lashed to a touching neighbour, with the engine's mass shared out. physics_gate floats a tube on its envelope only when it is squat (h <= 2 x width). A tall tube tips, floods at its open end, and floats on its stuff alone.
+- Gate: tests.py, with planted faults "bundle claims upright air float" and "bundle loses a reed".
+## Sleeves into the armpit (12 Dec, Duet job 44)
+- Problem: the Walker's sweatshirt and tunic sleeves went into the armpit in throws, jumps and rolls; smoother weights didn't help, and make.py's clip gate passed them.
+- Cause:
+  - Shells were shaped in the full Idle pose, where the body rig's own armpit skin folds into the chest. bridge/push on that folded skin tied the underarm cloth into a closed ~4 cm tube; taken back to the bind pose it sat in the crease with mixed arm/torso weights and was dragged ~3 cm into the arm and chest in every move. Weights can't remove a knot.
+  - The inner sleeve and the side panel each kept the full ease (19 mm + 3 mm for the sweatshirt), wider than the arm-to-side gap with arms down, so they passed 17-20 mm into each other.
+  - The clip gate excused both: "pinched" into another part up to 24 mm, and "body_fold" over the folded skin.
+- Fix: `build_pose` `Idle_Loop@0.5*0.8` for the sweatshirt, tunic and hide coat (tee 0.6), and `pit_gap_ease` caps underarm ease at half the free gap less thickness over the arms-down poses.
+- Gate: qa/sleeve_pit.py (excuses only what no camera sees, the body's own fold, and cloth between touching skins, whose depth is still held to 10 mm). Walker sweatshirt FAIL (2.6% of underarm cloth visibly in, 22 mm; 32 mm between touching skins) -> PASS (0.1%, 4 mm; 6 mm); tunic FAIL (2.6%, 18 mm; 31 mm) -> PASS (0.2%, 5 mm; 7 mm).
+- Any excuse in a gate should be tested with a fault planted inside it: here both excuses hid the same knot.
+
+### Cape through the collarbones in a knockback (Ama, 12 Dec, Wavecairn job 49)
+- Problem: Ama's simulated hide cape poked 1.25% in Hit_Knockback (limit 0.5%), at the clavicles and the front of the neck.
+- Cause: the cloth was pinned all round the collar, including at the throat ends. When the head pitched forward, the chin and chest sank up to 14 mm into those pinned points and dragged the cloth through. Also, cloth quality 12 let the fast fall step through the collarbones.
+- Fix: cloth gate quality 24 steps per frame (CLOTH_Q, exported as solver_steps_per_frame 24); pins over the shoulders and back only (cape pin_span_deg 190 about the back), so the collar ends hang free.
+- Gate: make.py `pins` = no pinned (tw_pin) point more than PIN_MM 3 mm inside the body in any frame of any clip, with no excuses. Planted fault WEAR_FAULT=pinsink[:mm] (fault_test.sh case hide_mantle:pinsink:10:pins).
+- Note: with the old all-round pins, Walker passed poke but its pins sat 3.3 mm deep in Slide_Start: the pin gate catches it before it shows as a poke.
+## Radio planted faults (minds, 12 Dec, job 47)
+- Problem: we planted 15 faults in the spark station and 2 passed. A condenser plate slid 20 mm off its twin kept the full plate area, because C was taken from one plate's size. A granite earphone core passed, because nothing checked for a standing magnet.
+- Fix: C = eps0 x the overlapping face area / gap. The earphone names `phone.magnet`, which must be lodestone, magnetite, iron or steel and must sit in its coil. An iron-wire primary still sparks: the gate is right, so it stays a PASS case.
+- Lesson: when a capacitance or force comes from two parts, take the area they share, not one part's size.
+
+## 12 Dec: Duet vehicle checks merged (wheel fit, seats, door stops)
+- Headroom: seats.py SEAT_HEAD is 0.9 m (real compacts); spec fit.seat_head_m overrides. Hatchback and light jet floors/cushions were lowered to pass.
+- A U-shaped bottom n-gon on a cut wheel tub got its winding read sideways and its triangles crossed the tyres: build tubs as an open ring plus a separate wall disc that BUTTS the ring (sharing the ring's end plane made 78 coplanar pairs).
+- Door stop rule (panel pushed past shut meets its frame within 12 mm): place stop lips from the measured panel bbox, not from the form's numbers (a lip at the nominal spot hit the bulging nose). Cranes/ladders that really swing free go in fit.free_swing.
+- Reach for seated uses is measured from the hip or the shoulder (+0.45 m), whichever is nearer: from the hip alone an overhead mirror failed a real cabin.
+## Paste, patches and colour checks shown to fail (Duet job 43, 12 Dec, duet/qa-paste-colour-faults)
+- Planted one realistic fault per copy, with real Poly Haven textures, next to a clean twin. 13 of the faults passed the shared checks before this:
+  - paste_gate grain never ran on any shot: flat areas were picked as `lap < 40th percentile` of PIL FIND_EDGES, which clips negatives to 0, so the selection was empty. Now a float Laplacian of the median image picks them (a grain-free CG stone over a grainy photo: x0.26, clean x0.9).
+  - paste_gate base edge counted every curved bottom as 'broken by litter', so a stone sunk with a straight cut and one with no litter both passed (35%). Now only notches against the smoothed base profile or ground showing through the bottom rows count (fault 4%, clean twins 27-35%).
+  - paste_gate focus: sensor grain swamped the Laplacian, so a sharp stone over a ground blurred 2.6 px read x0.9. Same measures on a grain-free copy (median 3x3 twice) catch it (x1.6 vs clean x0.7).
+  - paste_gate white balance: a midday-sky stone in a golden-hour plate reads shift diff +0.076; the 0.15 limit came from a room chair, so ground shots now use PASTE_SHIFT_D_GROUND 0.05 (rooms keep 0.15).
+  - colour_gate only judged paler/greyer/colder: a base colour in the wrong colour space (linear saved as sRGB) renders darker and more saturated and passed. Now darker than 0.55 x the real ones' 15th percentile, or more saturated than their 85th + 0.12, fails.
+  - glb_audit had no check for a green-flipped normal map, a metal named as metal but marked non-metal, UV faces stretched across a seam (neighbour outliers, plus faces spanning half the texture for a seam never split), or factor-only colours (WARN). tiling.py had no seam check (`tiling.py --seam`).
+  - No check for decals at all: new qa/decal_gap.py (floating > 2 mm, sunk, z-fight, no surface under it), node transforms applied.
+- Gate: `python3 tools/pipes/qa/tests/paste_colour_faults.py` (38 planted faults, 26 clean twins, then every real glb, diffuse and normal map in the repo; `--quick` skips the glbs). CPU, numpy + PIL, no network.
+- Not proven on real shots: the paste_gate and colour_gate changes were calibrated on synthetic field shots built from real textures. Re-run them on the pod's real field shots before relying on them; prop_shot adds no grain, so the now-working grain check may flag clean renders.
+
+## Calibrate synthetic fault rules on real controls (12 Dec, job 43 merge)
+- Problem: three new paste rules (base-edge, grain-free sharpness, ground shade shift) were tuned on synthetic faults. On 125 real pod shots they turned 126 earlier PASS verdicts into FIX, real-scan controls included.
+  - Base-edge: controls read a median of 5% (minimum 0%), the same as our items.
+  - Grain-free sharpness: controls reach x5.2 energy and x2.2 steepness, sharper than the planted cut-out (x1.59).
+  - Shade shift: controls reach +0.10.
+- Fix:
+  - Base-edge and grain-free sharpness are now report-only, unless PASTE_EDGE_MIN or PASTE_FOCUS_DN is set.
+  - Ground shade-shift limit is now 0.11.
+  - The fault tests keep the synthetic bars through env defaults.
+- Rule: a new photo rule ships only after it passes the real-scan controls on actual pod shots.
+## Nothing checked wind; bores had no UVs (minds, 12 Dec)
+- Problem 1: masts, beacons and lofts were checked only for standing still, so a 3 m mast on a light footing passed. Fix: physics_gate wind(): drag 1/2 rho V^2 Cd A on every part in 8 directions, overturn and slide at x1.5, applied to things left out in all weather (a 25 m/s gale). Small hand things are taken in, so they are not checked.
+- Problem 2: boolean bores take their faces from the cutter, which has no UVs. A 0.74 m pintle hole read in glb_audit as a UV stretch of 1e12. Fix: build.py cut() box-projects the cut mesh again. Any pipeline that drills with booleans must re-UV afterwards.
+
+## 12 Dec: era V truck (vehicles/forms_late.py truck)
+- Bottom-hinged drop sides/tailgates: put the hinge line under the deck edge and outside the straps (here 12 mm out, 30 mm down). On the deck corner, the outer straps swing round into the board ends as the panel drops to hang. Hinge knuckles off the deck edge carry it (within DOOR_HINGE_R of the axis).
+- A door cut from a bevelled shell must stay clear of the bevel band (front edge 11 cm off a 9 cm corner radius); a cut through the curve left a white sliver.
+- Cab seat hip about 0.75 m behind the dash, or dash switches fail reach. Adjacent bearers listed twice (xr+0.62 vs the midpoint) gave coplanar faces.
+
+## 12 Dec: era IV coach (vehicles/forms_late.py coach)
+- Turntable (fifth-wheel) steering: both front wheels steer about ONE vertical axis through the centre pin (mover steer=(0,0,1), steer_pivot), and the axle, bolster, lower ring and pole ride along as carries= on one wheel. Upper and lower rings coaxial with a 4 mm gap never touch while turning. Every fixed part below the front wheel tops must sit outside the swept circle (pin to the wheel's far rim, ~1 m).
+- Rear wheels go behind the doors: a front-hinged door's trailing edge sweeps outward at the first degrees, into a wheel beside it.
+- A holder feature (open_vessel) must not be sunk into another solid (whip socket in the box read "no floor"). A rail on a roof is not a holder: the roof fills the cavity and there are no walls.
