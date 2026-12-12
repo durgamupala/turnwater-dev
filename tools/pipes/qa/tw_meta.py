@@ -13,6 +13,7 @@ def write(glb, meta):
   have = {u.get('use') for u in tw.get('uses', []) if isinstance(u, dict)}
   tw['uses'] = [u for u in tw.get('uses', []) if isinstance(u, dict)] + [{'use': u} for u in meta.get('uses', []) if u not in have]
   if meta.get('contents'): tw['contents'] = meta['contents']
+  if meta.get('features'): tw['features'] = sorted(set(tw.get('features', []) or []) | set(meta['features']))
   ex['tw'] = json.dumps(tw)       # same string form the Blender exporter writes
   js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
   open(glb, 'wb').write(struct.pack('<III', 0x46546C67, 2, 12 + 8 + len(js) + len(rest)) + struct.pack('<II', len(js), 0x4E4F534A) + js + rest)

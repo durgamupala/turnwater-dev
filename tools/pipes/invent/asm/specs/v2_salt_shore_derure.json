@@ -12,7 +12,12 @@
   "control_scan": "wooden_ladder",
   "materials": {
    "bone": {
-    "query": "old bone surface close up",
+    "query": "bone tool",
+    "queries": [
+     "bone tool",
+     "animal bone",
+     "antler tool"
+    ],
     "control_scan": "boulder_01",
     "control_query": "boulder rock",
     "parts": [
@@ -20,9 +25,14 @@
     ]
    },
    "fibre": {
-    "query": "dry grass straw texture close up",
-    "control_scan": "wooden_ladder",
-    "control_query": "wooden ladder",
+    "query": "hemp rope",
+    "queries": [
+     "hemp rope",
+     "wicker basket",
+     "straw rope"
+    ],
+    "control_scan": "wicker_basket_01",
+    "control_query": "wicker basket",
     "parts": [
      "P2",
      "P3"

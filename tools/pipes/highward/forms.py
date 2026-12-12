@@ -183,10 +183,10 @@ def skytram():
   for i in range(ncx):
     for j in range(4):
       x = xb + 1.1 + (i + 0.5) * (xn - xb - 2.2) / ncx; y = (-1.5 + j) * 0.62 + (0.31 if i % 2 else 0) * 0.5
-      if abs(y) < W2 - 0.4: hex_prism(V3((x, y, zs + 0.02)), 0.31, 0.14, cell)
+      if abs(y) < W2 - 0.4: hex_prism(V3((x, y, zs + 0.1)), 0.31, 0.14, cell)   # inside the skin, under the floor (11 Dec: hung below the belly they read as loose lumps from below)
   for sx in (-1, 1):
     for sy in (-1, 1): panel(V3((sx * (L_ / 2 - 2.0), sy * (W2 - 0.55), zpad / 2 + 0.02)), (0.45, 0.35, zpad), dark, bevel=0.2)
-  feat('lift_cells', 'control', V3((0, 0, zs + 0.02)), does='lift-mineral vacuum cells under the floor: trim lift and the failsafe that holds the cabin if the hull loses lift')
+  feat('lift_cells', 'control', V3((0, 0, zs + 0.1)), does='lift-mineral vacuum cells under the floor: trim lift and the failsafe that holds the cabin if the hull loses lift')
   # benches at both ends facing in, grab poles, ceiling rail, light lines, info screens, intercom
   for sx in (-1, 1):
     xb0 = sx * (L_ / 2 - 1.55)
@@ -215,16 +215,19 @@ def skytram():
   feat('announcements', 'sound', spk - V3((0, 0, 0.015)), cue='radio', tags=['music'], does='island names and quiet music between stops')
   # roof: cover panel, hanger (two swept tubes) to the carriage, sheaves, lift-hull coupling
   panel(V3((0, 0, zr - 0.02)), (L_ - 3.4, W_ - 0.9, 0.1), roofp, bevel=0.3)
-  zc = F['bbox_m'][2] - 0.35
+  # carriage: the sheaves roll ON the guide rope (rope under the wheels, between the side plates, as on real aerial
+  # trams); prop_shot HANG runs the rope at photo.hang_drop below the top (11 Dec: the rope used to sit on the coupling)
+  zc = F['bbox_m'][2] - 0.8
   for s_ in (-1, 1):
     tube([V3((s_ * 0.9, 0, zr)), V3((s_ * 0.55, 0, (zr + zc) / 2)), V3((s_ * 0.35, 0, zc - 0.2))], 0.11, roofp, taper=0.25, seg=16, wide=1.0, tall=1.4)
   panel(V3((0, 0, zc - 0.12)), (3.2, 0.42, 0.26), roofp, bevel=0.3)
+  for sy in (-1, 1): panel(V3((0, sy * 0.24, zc + 0.3)), (3.0, 0.04, 0.9), roofp, bevel=0.3)   # side plates carry the axles
   for x_ in (-1.2, -0.4, 0.4, 1.2):
-    ring(V3((x_, 0, zc + 0.08)), 0.22, 0.05, dark, seg=40, rseg=8)
-    bar(V3((x_, -0.2, zc + 0.08)), V3((x_, 0.2, zc + 0.08)), 0.045, steel, sides=12)
-  for sy in (-1, 1): panel(V3((0, sy * 0.24, zc + 0.05)), (3.0, 0.04, 0.42), roofp, bevel=0.3)
-  hex_prism(V3((0, 0, zc + 0.3)), 0.22, 0.12, steel)
-  feat('hull_coupling', 'control', V3((0, 0, zc + 0.36)), does='couples the cabin to its lift hull; the line control can release it at the dock')
+    ring(V3((x_, 0, zc + 0.5)), 0.22, 0.05, dark, seg=40, rseg=8)
+    bar(V3((x_, -0.2, zc + 0.5)), V3((x_, 0.2, zc + 0.5)), 0.045, steel, sides=12)
+  panel(V3((0, 0, zc + 0.73)), (3.0, 0.43, 0.04), roofp, bevel=0.3)   # top cover over the sheaves
+  hex_prism(V3((0, 0, zc + 0.75)), 0.22, 0.1, steel)
+  feat('hull_coupling', 'control', V3((0, 0, zc + 0.8)), does='couples the cabin to its lift hull; the line control can release it at the dock')
   for sx in (-1, 1):   # head and marker lamps at both noses
     for sy in (-1, 1):
       lp = V3((sx * (xn - 0.12), sy * 0.55, zw0 - 0.25)); panel(lp, (0.05, 0.22, 0.08), lens, bevel=0.4)
@@ -266,7 +269,7 @@ def glassbridge():
   nb = int(span / 2.0)
   for i in range(nb + 1):   # cross beams with bolted end plates
     x = x0 + span * i / nb; cam = span / 600 * math.sin(math.pi * i / nb)
-    panel(V3((x, 0, zgt - 0.16 + cam)), (0.16, Wd - 2 * bg + 0.02, 0.3), steel, bevel=0.06)
+    panel(V3((x, 0, zgt - 0.165 + cam)), (0.16, Wd - 2 * bg + 0.02, 0.3), steel, bevel=0.06)   # top 5 mm under the landing top (flush = coplanar, renders black)
     for sy in (-1, 1): panel(V3((x, sy * (W2 - bg - 0.012), zgt - 0.16 + cam)), (0.24, 0.02, 0.36), steel, bevel=0.1)
   for i in range(nb):   # glass floor panels 2 m x deck width, on rubber pads, 8 mm joints
     xa = x0 + span * i / nb + 0.004; xb_ = x0 + span * (i + 1) / nb - 0.004; cam = span / 600 * math.sin(math.pi * (i + 0.5) / nb)
@@ -647,7 +650,7 @@ def skydock():
     for sg in (-1, 1):
       panel(V3((d + sg * (dw / 2 + 0.04), ys, (zp + hdr) / 2)), (0.08, 0.12, hdr - zp), steel, bevel=0.15)
       sheet_grid([[V3((d + sg * (dw / 2 + 0.12), ys + 0.06, zp + 0.06)), V3((d + sg * (dw / 2 + 0.12), ys + 0.06, hdr - 0.05))], [V3((d + sg * (dw + 0.1), ys + 0.06, zp + 0.06)), V3((d + sg * (dw + 0.1), ys + 0.06, hdr - 0.05))]], gl, 0.02, 'door_leaf')
-    panel(V3((d, ys + 0.07, hdr + 0.1)), (0.6, 0.02, 0.06), lens, bevel=0.3)
+    panel(V3((d, ys + 0.075, hdr + 0.1)), (0.6, 0.02, 0.06), lens, bevel=0.3)   # 5 mm proud of the header face (flush = coplanar)
     feat('door_light_%d' % doors.index(d), 'light', V3((d, ys + 0.09, hdr + 0.1)), dir=V3((0, 1, -0.3)), colour=[0.4, 1.0, 0.5], lumens=120, source='led', tags=['light'], does='green when the cabin is coupled and the doors may open')
     feat('screen_door_%d' % doors.index(d), 'openable', V3((d + dw / 2 + 0.6, ys + 0.06, zp + 1.0)), hinge='slide', does='slides open with the cabin door')
     USE.append(('board', d, ys - 0.2, zp))

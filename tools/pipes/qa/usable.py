@@ -6,7 +6,7 @@
 #   use points - every hearth/bed/store/sit point is within reach (0.7 m + its own radius) of reachable floor
 # Walker = capsule radius 0.25 m, sampled at 0.3 / 0.9 / 1.5 m (a 1.75 m adult). Grid 0.1 m.
 #   python usable.py -- IN.glb OUT.json [OUT_MAP.png]
-import bpy, sys, json, math
+import bpy, sys, json, math, os
 import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
@@ -83,10 +83,21 @@ if door:
   d = tw(door); ang = math.radians(d.get('open_deg', 90))
   # glTF importer: Y-up hinge axis [0,1,0] becomes Blender Z; extras keep whatever the author wrote, we rotate about
   # the node's own vertical axis
-  door.matrix_world = door.matrix_world @ Matrix.Rotation(ang, 4, 'Z'); bpy.context.view_layer.update(); dg.update()
+  # every in-between frame of the swing: steps so no point of the leaf moves > SWING_MM (default 15 mm) between checks
+  from mathutils.bvhtree import BVHTree as _BT
+  M0 = door.matrix_world.copy(); Li = M0.inverted(); lv, lf = [], []
+  for o in door_meshes:
+    e = o.evaluated_get(dg); me = e.to_mesh(); Mo = Li @ o.matrix_world; b0 = len(lv)
+    lv += [Mo @ v.co for v in me.vertices]; lf += [[b0 + i for i in p_.vertices] for p_ in me.polygons]; e.to_mesh_clear()
+  rad = max((math.hypot(v.x, v.y) for v in lv), default=0.0)
+  nst = max(10, int(math.ceil(abs(ang) * rad / (float(os.environ.get('SWING_MM', '15')) / 1000)))); clash = 0; clash_at = None
+  for k in range(nst + 1):
+    Mk = M0 @ Matrix.Rotation(ang * k / nst, 4, 'Z')
+    n_ = len(_BT.FromPolygons([Mk @ v for v in lv], lf, epsilon=0.0).overlap(B_wr)) if (B_wr and lf) else 0
+    if n_ > clash: clash, clash_at = n_, round(math.degrees(ang * k / nst), 1)
+  door.matrix_world = M0 @ Matrix.Rotation(ang, 4, 'Z'); bpy.context.view_layer.update(); dg.update()
   B_door_open = bvh(door_meshes)
-  clash = len(B_door_open.overlap(B_wr)) if B_wr else 0
-  rep['door'] = {'open_deg': d.get('open_deg'), 'clash_faces_with_walls_roof': clash}
+  rep['door'] = {'open_deg': d.get('open_deg'), 'clash_faces_with_walls_roof': clash, 'clash_at_deg': clash_at, 'frames_checked': nst + 1}
   gates['door_swings_clear'] = clash == 0
   F_open = free_grid(B_door_open); R_open = flood(F_open, start)
   reach_in = R_open & INT; free_in = F_open & INT

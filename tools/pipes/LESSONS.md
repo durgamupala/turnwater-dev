@@ -173,6 +173,24 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Problem: a giant-planet 'bands vs eddies' share was ruined by a few bright high clouds. Fix: measure on 2-98 percentile clipped luma. Rocky worlds with air need a matte (Lambert) law + a dusty shell, not the airless lunar-Lambert law.
 - Problem: craft.py "made no glb" in quick local checks. Cause: piping its output into `head`/`grep | head` kills Blender with SIGPIPE right after the ASSEMBLY line. Fix: write the log to a file, then grep it.
 - Real-world rules for space things: stations and satellites live in free fall, so world_rules.py has KIND 'orbital' (solids only; rest/stable do not apply). Assembly specs set fit.world_kind; invent/run.sh now runs world_rules on every crafted candidate and feeds gates['world'] to use_gate. Local: launcher, lander, rover PASS as item; station, satellite PASS as orbital.
+- Problem: a small rocket 'would topple' (world_rules stable FAIL) while the big one passed. Cause: the aft skirt stopped above the bell, so it stood on its bell exit, and the capsule hatch put the centre of mass outside that small ring. Fix: the first-stage skirt always reaches the pad (rockets stand on their skirt / launch mount ring). Also: when craft.py segfaults before CRAFT_DONE, the glb is the OLD one: check CRAFT_DONE before trusting later gates.
+- First pod run (space1-7, p40): the photo bar caught what the physics gates could not. Great moon: maria were a few
+  round flat blobs with clean rims (flood stopped at the basin rim circle) and highlands one flat bright plate. Fix:
+  warp the sea outline by fractal offsets inside the share search, calibrate the blended share, darker and varied
+  mare flow units, faint ejecta halos on old craters (buried by later lava). Check: luma spread p90/p10 vs the real
+  Moon through the same renderer (2.2 real vs 1.6 ours).
+- Star views: a plain camera curve gives a flat band (contrast z -3). Real wide-field photos are processed: black point
+  just under the sky + asinh stretch on luminance. Nearest-neighbour lookups of low-res fields turn into squares once
+  stretched: sample bilinear.
+- Polar rows: at 4096 a small crater at the pole left the top row varying (poles FAIL). Pull rows whose circle is
+  under ~8 px to their mean. Bright ice (albedo 0.8) clips at 1: rescale after clipping until the mean holds.
+- invent/theory.py read top-level 'theory' only and crashed on lathe parts (p0 + axis, no p1): designers keep theory
+  in fit.assembly.theory. invent/run.sh never wrote uses/features/contents into the glb (use_gate listed every use as
+  missing): it now runs qa/tw_meta.py from fit.{item_type,uses,features,contents}; tw_meta merges features.
+- Orbital craft (fit.world_kind orbital) were pasted into a grass field and failed contact/light checks: paste
+  surface 'air' for them. Material crops need photo.materials per class with a real scan of THAT class
+  (space/finish_specs.py: paint -> propane_tank, bare metal -> galvanised duct, cloth -> ottoman); a wooden ladder
+  control against 'aluminium panel' photos judges nothing.
 
 ## Highward (future tech, 11 Dec)
 - Problem: booleans on a hollowed (solidified) lofted cabin ate the whole body (only one nose cap survived). Fix: build the skin as one open grid with the openings left out (x stations at every opening edge, section angles solved for the band heights), then solidify; glazing = the openings' own quads set 3 cm in. Gate: look at a preview render after every form change.
@@ -288,10 +306,94 @@ realistic assets (props, buildings, materials, water, scatter, qa), household.
 - Cause: crops aimed at random surface points; the crop camera kept Blender's 0.1 m clip_start, so a camera 5 cm from a small part cut into it and showed unlit insides.
 - Fix: spec photo.materials (asm/matkind.py: class -> query + control scan), assembly BOM bbox_rel, asm/crop_targets.py -> crops.py CROP_TARGETS aims crops at each class's biggest part (from above the ground, never its standing face), photo_ref judges each class against its own query and control; clip_start = 5% of the camera distance.
 - Gate: invent/run.sh material crop verdict collects crops_<id>__<class> entries. Any close-up renderer: set clip_start from the camera distance.
+
+## Thin bare copper wire reads pale (minds, 11 Dec)
+- Problem: hook-up wires (r <= 1 mm) rendered pinkish-white at any distance.
+- Cause: copper's f0 is itself pale salmon, and a 1-2 px wide metal cylinder mostly shows the sky's reflection, blended with the background.
+- Fix: period hook-up wire was thread-covered. A part `covered: {material, t_m}` builds the wire at r + t in the covering's scanned look and adds the thread's mass. The physics gate no longer counts two covered wires that merely touch as connected: only solder, press and the other conducting joints connect them.
+- Gate: close-up CPU crop of the wiring before shipping; the pod colour gate judges it.
 ## Span shots: rock must be under the landing in the picture, not just in plan (highward, 11 Dec)
 - Problem: the glass bridge's lens-side landing sat in front of the valley plate (looked pasted, paste focus x3, base 16% broken).
 - Cause: GAP seated the cliff by the rock under the landing's footprint, but the scan's face was turned toward the lens, so the rock at landing level ended behind the landing; the cliff foot far below counted as "in front". 2k cliff textures scaled ~2x read soft.
 - Fix: prop_shot GAP shifts each cliff along the cross axis until rock AT LANDING LEVEL reaches GAP_FRONT (3 m) past the lens-side edge; cliff scans load at GAP_RES (4k); GAP_RUBBLE scanned stones (namaqualand_stones_01) dropped on the cliff at the landing feet (ray-cast on the cliff only: the bounce plane sits in the way).
 - Still open: paste_gate 'span' focus/base-edge read the dark under-bridge shadow; a real-scan span control is needed before changing that gate.
+
+## Black squares at frame corners, timber joints and wall junctions (11 Dec, buildings)
+- Problem: furnished interior renders showed black squares at every window/door frame corner and casement handle line; timber-frame facades had the same at each joint.
+- Cause: boxes built to overlap (jamb + head both full length; posts + rails; collinear walls both running over a junction; roof slab bottom in the ceiling plaster plane). Overlapping coplanar faces that face the same way render BLACK in Cycles (a bounce ray leaving one face hits its twin: self-shadowing) and z-fight in the game.
+- Fix: parts butt instead of overlap (head/sill between jambs, rails between posts and a few mm less proud, walls stop at a through-wall's face or abut in line, skins butt at corners, slabs sit on the plaster).
+- Gate: qa/coincident.py MODEL.glb OUT.json lists visible coplanar same-facing overlaps (hidden/pressed faces ignored). Run it on any kit-built model; buildings report it in the verdict.
+## Span paste gate needs its own real-scan control (highward, 11 Dec)
+- Problem: the bridge failed paste 'span' on focus and base edge whatever the shot did; base_broken stayed 16% through every change.
+- Check: a real Poly Haven scan (dead_tree_trunk) laid over the same GAP cliffs looks real yet read focus x2.24, base 16%, and the 3 m log put the camera inside a 14 m cliff when GAP_FRONT was a fixed 3 m.
+- Fix: paste_gate 'span' holds focus to control x1.4 (PASTE_SPAN_FOCUS_MAX 3.1) and reports, not judges, the base edge (over a drop the lowest pixel is the free underside); GAP_FRONT and rubble size scale with span length. Always run a real-scan control through a new shot before trusting a gate on it.
+
+## Coincident-face rule on LOD-packed glbs (highward, 11 Dec)
+- Problem: qa/coincident.py (world_rules 'surfaces') failed 8 of 9 crafted items with thousands of pairs.
+- Cause: props/lod.py packs _LOD0/_LOD1/_LOD2 on top of each other in one glb; nearly every pair was LOD0 vs LOD1. Real ones left: a part flush with the face of another (bridge end cross-beam top = landing top; dock door lamp lens = header face).
+- Fix: coincident.py judges LOD0 only (as world_rules' rest/stable already did); set small parts 5 mm proud or under, never flush.
+
+- Paste gate contact on raised bodies (11 Dec, vehicles): a car body ~15 cm off the ground casts a real sun shadow under it, read as "contact shadow too black 92%"; a ladder's raised rungs read as "no contact". Fix: if the whole-footprint contact fails, retry on touching columns only (base within PASTE_TOUCH 6% of height of the local lowest base, window PASTE_TOUCH_WIN 0.6). Passing shots are never re-judged; on 279 old field shots only the wooden_ladder control changed (FIX -> PASS). JSON shows contact_full + touch_cols when used.
+
+## rusty_metal_02 is white paint with rust spots (minds, 11 Dec)
+- Problem: using that Poly Haven scan's raw colour for rusted iron gave white plates with orange flecks. The patches gate passed it because the plates were small in frame.
+- Fix: rust = iron oxide-hydroxide, so use the ochre look (graded albedo 0.30/0.09/0.035 on rock_face_03 detail), non-metal, rough 0.9. minds/build.py now gives cell anodes (iron/steel) the 'corroded' finish automatically: anodes dissolve.
+- Gate: always look at a close-up crop of small parts; frame-level gates miss them.
+- Also: tube/ring rims are now eased (2 mm max), like box and cylinder edges were.
+## Material crops landed on the wrong part; ropes read as plastic (11 Dec, asm4)
+- Problem: the iron crop of the windlass showed the oak drum (the shaft's bounding box holds the drum); the rope crop was a wide view of a smooth pale tube.
+- Fix: craft.py writes raw_N.matid.json (material -> ID colour); crops.py samples the matid map at every hit (aim point and frame corners) so a crop counts only texels of its class; crop_targets.py lists every part of a class (biggest first, 60 tries each) with surface sample points (assembly BOM samples_rel) to aim at, and frames rods/cords at 6x their thickness. Cords r >= 4 mm are built as three twisted strands.
+- Gate: material crops per class (invent/run.sh). Any crop/close-up tool: aim by material ID, never by bounding box.
+## Small subjects: camera near-clip cut the ground and the subject (nature, 11 Dec)
+- Problem: the street_rat real-scan control (15 cm) failed the photo bar: a black blob for a head and a floating ground 'slab' with the backplate showing as a band below it.
+- Cause: prop_shot's camera kept Blender's default clip_start 0.1 m; for a 15 cm subject the camera sits ~0.3 m away, so the near ground and the nearest part of the subject were clipped away. Also the rat reference set held a rat SKULL photo.
+- Fix: qa/prop_shot.py clip_start = min(0.1, 0.02 x camera distance). Animal refs: not_title skull/bone/specimen/taxiderm + 'not' captions. Gate idea: any shot whose subject mask touches an empty (background) band at the frame bottom is broken framing.
+- Applies to every pipeline that photographs things smaller than ~0.5 m (props, seeds, tools, jewellery).
+## Hanging things are photographed hanging (highward, 11 Dec)
+- Problem: the aerial-tram cabin was shot standing on a ground patch; no real photo of one looks like that (and the paste gate judged a contact that never exists).
+- Fix: prop_shot HANG=1 (spec photo.hang, photo.hang_drop = rope centre below the top): ground, patch, contact shadow and cover removed; a galvanised track rope (strand-lay bump, grease grime) runs through the grip along the long axis at 7 deg; camera looks up (HANG_ELEV, spec cam_elev -18) against a mountain backplate. paste_gate surface 'air' = nothing to judge. Seen from below, anything hung under a belly (cells, pans) reads as loose lumps: keep undersides closed.
+## Quadruped legs passing through each other (nature, 11 Dec)
+- Deer gallop: hind feet flared out only mid-swing, so at touchdown the hind hoof came back inward through the planted foreleg. Fix: gallop hind feet run a wider track (x1.6) the whole cycle; trot hind x1.3; lying hind feet beside the belly (x1.6).
+- Boar trot: the cross-side weight cleanup allowed leg weights 15% of half-width past the midline, so left-hind skin rode across into the right thigh. Fix: 4%.
+- Boar graze: a 0.15 rad head sweep put a short-necked snout into the foreleg -> 0.08.
+- Shared penetrate.py: quadruped inner thighs (leg_h*_upper = haunch_l/r) are NEAR each other, the torso, their own leg and the tail, like human thighs at the crotch; shins/hooves still judged.
+- Result: goat, deer, ox, horse, boar pass world_rules (solids, rest, stable) in every clip.
+## Clip keys too sparse: limbs pass through things BETWEEN keys (nature, 11 Dec)
+- Problem: rig gates passed at every baked frame, yet world_rules found a wolf paw 4.5 cm in the ground: it imports the glb at 24 fps, so it samples between the 30 fps keys, as a game engine does when it interpolates. A 0.5 s gallop had only 16 keys, and touchdown changes a lot in one key.
+- Fix: quad_rig bakes at 60 fps (QR_FPS). The glb barely grew (the mesh dominates). Denser keys also exposed in-between contacts: goat beard vs knee (heads now ride 0.08 rad up at walk/trot), horse tail hair vs hocks (tail_low species: 0.4x sideways sway, dock lifted at the walk).
+- Shared penetrate.py: upper forelegs (leg_f*_upper = shoulder_l/r) are NEAR the head/neck region, torso and their own leg, like a human upper arm.
+- Rule for every animated pipeline: judge clips at a rate the engine will sample (or denser), never only at the keys.
+- Result: goat, deer, horse, ox, wolf, boar pass world_rules in every clip.
+
+## Vehicles never moved, so nothing checked their motion (11 Dec, 60 fps motion check)
+- Problem: every vehicle shipped as one baked static mesh; wheels never turned, steered or rode the suspension in any check. The first 60 fps run found the hatchback tyres hitting the arches (3.5 cm gap) and the rear bench on bump, the bicycle's spokes cutting the fork blades as the wheel turned, and the motor car's front tyres hitting its chassis rails at 34 deg lock.
+- Fix: forms declare moving groups (mover(name, n0, steer, suspended)) while the parts are still apart; vehicles/motion_check.py (in craft, before the bake) rolls each wheel at 30 km/h for 1 s, sweeps steered wheels lock to lock (fit.steer_deg), rides +/- fit.bump_m, all at 60 fps, and fails any part pair that touches only in motion. Arches now R + 0.09, rear bench between the wheel tubs, fork blades clear of the spoke cone, motor car lock 28 deg (period).
+- Gate: gates['motion'] in invent/run.sh verdict (raw_N.motion.json). Open: doors/bonnets are drawn shut lines, not separate hinged panels; they need movers too before the game can open them.
+
+## Opening panels (doors, tailgate, bonnet) as real hinged nodes (11 Dec, vehicles)
+- Problem: doors were drawn shut lines on one baked mesh; nothing could open, and people must get into every vehicle.
+- Fix: forms cut each panel out of the hollow body (EXACT boolean intersect / difference with the outline offset
+  +-2 mm = 4 mm shut gap), mover(kind='door', pivot, axis, open_deg); craft.py tags faces (tw_mv) before the join,
+  bakes one atlas, then separates each panel into node mv_<name>; lod.py keeps panels as ID_mv_<name>_LOD<i> (every
+  LOD0 reader sees the whole vehicle); fit_vehicle.py measures a joined copy, moves the node origin onto the hinge and
+  writes tw_hinge {axis_gltf, open_deg} per node + tw.movers on the root. vehicles/open_shot.py renders them open.
+- Gotchas: a prism cut leaves the shut faces square, and a tumblehome frame's top corner moves BACK as the door swings
+  out (rear doors grazed the C pillar at 3 deg): slant the trailing shut face inboard of the skin by
+  1.6 x |dy|/|dx| (radius from the hinge). Hinge just outboard of the skin at the leading edge. A panel across the
+  car needs the gap on both side faces. use_self on the boolean lost a door outright: only for panels that need it.
+  BVHTree.FromPolygons fans n-gons, and a concave boolean cap fanned across empty space reads as an overlap: ear-clip
+  first. Opening the boot/bonnet exposed bare tyres: inner wheel tubs sized for full lock + bump.
+- Gate: motion_check swings every panel shut->open->shut at 60 fps against body, wheels, everything; a panel that
+  touches the body when shut fails ("no gap").
+- (same day) Panels that are parked open (an airstair) are built shut from the skin, then deployed: mover rest='open',
+  open_deg swings them shut. Hardware on a door's inner face must clear the cabin when shut (a stringer tip met the
+  ceiling curve at the top of the door): taper it toward the far end. A stripe or trim laid across a shut line must be
+  cut at the line and the door must carry its own piece. A part whose face ends exactly on another's end cap
+  (an exhaust disc on a nacelle) is a coplanar pair: set it 5 mm in.
+
+## Albedo gate on the shipped glb (minds, 12 Dec)
+- tools/pipes/minds/albedo_gate.py reads every non-metal base-colour texture inside a .glb. It FAILs when half or more of the texels are brighter than linear 0.3 (wood, clay, stone, rust, cord: 0.05-0.25). Lime, chalk, salt, snow, glass, sand and wax are allowed by name.
+- Why: the patches gate reads only graded tex/*_d.png files, so a raw scan used straight as colour never reaches it (the white-paint rust). It caught that glb (57%) and passes all current builds.
+- Any pipeline can call `python3 minds/albedo_gate.py item.glb`. minds/run.sh records 'albedo' and makes use_gate FAIL with it.
 - (wear, 12 Dec) Skin showing through / poking through clothes in wide poses: hide the skin a garment covers, as shipped games do (people thread's hide_covered). Make it SAFE: the mask is the AND over every gated clip frame (garment over the skin along its normal within 5 cm, or skin through the cloth <= 8 mm) and >= 6 cm inside every hem, so skin a hem uncovers in any move is never hidden; only pokes <= 2 cm deep into hidden skin are excused. Exported as tw.hide_skin (body vertex ranges per base body); sheets render with it. Coat poke 0.19% -> 0.05%, no holes. Gate: wear/make.py HIDE_SKIN (default on).
 - (wear, 12 Dec) New motion (people ecec6f2) stretched the shorts seat 2.47x when sitting (limit 2.4); smoother garment weights (weight_smooth 4) spread it to 2.40. Re-run every item after a motion update.
