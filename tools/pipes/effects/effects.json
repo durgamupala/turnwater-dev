@@ -815,27 +815,28 @@
     "frames": 64,
     "warm_s": 6.0,
     "source": "disc",
-    "bed_r": 0.25,
+    "bed_r": 0.15,
     "fuel_rate": 0,
-    "smoke_rate": 8.0,
+    "smoke_rate": 60,
     "src_dT": 140,
     "T_ignite": 1000000000.0,
-    "src_up": 1.5,
+    "src_up": 4,
     "buoy": 1.0,
-    "vort": 0.8,
+    "vort": 2.5,
     "jacobi": 40,
     "c_rad": 0,
-    "c_mix": 1.0,
+    "c_mix": 3.0,
     "drag": 3.0,
-    "smoke_life": 2.0,
+    "smoke_life": 3.0,
     "substeps": 2,
     "pocket_speed": 0.5,
     "pulse": [
+     0.6,
      0.8,
-     0.7
+     0.5
     ],
-    "wind": 0.7,
-    "evap": 0.4
+    "wind": 1.5,
+    "evap": 0.25
    },
    "quick": {
     "nx": 36,
@@ -876,7 +877,8 @@
     ],
     "cell": 256,
     "fade_top": 0.25,
-    "fade_side": 0.12
+    "fade_side": 0.12,
+    "ms_octaves": 4
    },
    "real": {
     "query": "steam vent | fumarole steam | geothermal steam | steam rising",

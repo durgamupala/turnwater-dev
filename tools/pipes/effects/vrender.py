@@ -102,6 +102,15 @@ class Cam:
       g_ = P.get('phase_g', 0.4); ct = -ld[1] / math.sqrt(sum(x * x for x in ld))   # camera looks along +y
       ph = (1 - g_ * g_) / (4 * math.pi * (1 + g_ * g_ - 2 * g_ * ct) ** 1.5) * 4 * math.pi
       S = S + (sig * torch.exp(-tau_l))[..., None] * torch.tensor(P['sun_rgb'], device=s.dev) * alb * ph
+    # multiple scattering (ms_octaves > 0; Wrenninge's octave approximation, a = b = c = 0.5): a high-albedo medium
+    # (steam, cloud: albedo ~0.95+) passes light on through many bounces, so a thick plume stays WHITE inside. Single
+    # scattering alone made dense steam grey-black at its base (12 Dec CPU sheet of a denser fumarole)
+    for k in range(1, int(P.get('ms_octaves', 0)) + 1):
+      a_k, b_k, c_k = 0.5 ** k, 0.5 ** k, 0.5 ** k
+      S = S + (sig * torch.exp(-up * b_k))[..., None] * amb * alb * a_k
+      if P.get('sun_rgb'):
+        gk = g_ * c_k; phk = (1 - gk * gk) / (4 * math.pi * (1 + gk * gk - 2 * gk * ct) ** 1.5) * 4 * math.pi
+        S = S + (sig * torch.exp(-tau_l * b_k))[..., None] * torch.tensor(P['sun_rgb'], device=s.dev) * alb * phk * a_k
     # fire light scattering in the smoke (fire = sum of emission, at the flame centroid)
     if P.get('fire_scatter', 1.0) > 0:
       w = (E.sum(-1)); tot = float(w.sum()) + 1e-9

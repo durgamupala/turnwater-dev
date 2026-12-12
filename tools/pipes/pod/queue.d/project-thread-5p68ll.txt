@@ -17,6 +17,7 @@ fx29: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx29 campfire
 fx30: (python3 -c "import scipy, open_clip" 2>/dev/null || pip install -q scipy open_clip_torch) && (command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null)); python3 $SRC/tools/pipes/effects/ref_footage.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx30/real looks_motion && (python3 $SRC/tools/pipes/effects/make_lightning.py $SRC/tools/pipes/effects/effects.json lightning_strike /workspace/results/fx30/bolt && python3 $SRC/tools/pipes/effects/frozen_bolt.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx30/bolt /workspace/results/fx30/real/frozen_bolt || true) && python3 $SRC/tools/pipes/effects/judge_looks.py $SRC/tools/pipes/effects/effects.json /workspace/results/fx30/real /workspace/results/fx30/looks
 # 12 Dec 23:20: fx31 explosion (fills its view now; new visible_share gate) + campfire smoke (was invisible)
 fx31: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx31 explosion_small campfire_smoke
+fx32: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx32 steam_vent
 fx26: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx26 campfire_smoke dust_puff steam_vent rain_heavy explosion_small
 fx22: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx22 rain_on_pond
 fx20: bash $SRC/tools/pipes/effects/run.sh /workspace/results/fx20 knap_debris
