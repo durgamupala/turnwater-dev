@@ -522,6 +522,7 @@ def set_pose(spec):
       q, l = vals[pb.name]; pb.rotation_quaternion = Quaternion((1, 0, 0, 0)).slerp(q.normalized(), am); pb.location = l * am
     dg.update()
   return a
+PINIDX = {}
 def clip_gate(parts, frames=5):
   """parts: garment objects (skinned/rigid). Returns per-clip poke share, depth p99, worst per-vertex depth (rest
   vertex index order of the first part), stretch p99 of soft parts."""
@@ -534,7 +535,7 @@ def clip_gate(parts, frames=5):
   def add_cloth(p):   # a FRESH cloth modifier per clip: touching settings did not free the cache, and the clip
     # before (same frame numbers) was played back instead of simulated (the cape stayed where Idle left it)
     if 'gcloth' in p.modifiers: p.modifiers.remove(p.modifiers['gcloth'])
-    cfg = json.loads(p['tw_cloth']); cl_ = p.modifiers.new('gcloth', 'CLOTH'); st_ = cl_.settings; st_.quality = int(os.environ.get('CLOTH_Q', 12)); st_.mass = cfg.get('mass', 0.6); st_.air_damping = 2.0
+    cfg = json.loads(p['tw_cloth']); cl_ = p.modifiers.new('gcloth', 'CLOTH'); st_ = cl_.settings; st_.quality = int(os.environ.get('CLOTH_Q', 24)); st_.mass = cfg.get('mass', 0.6); st_.air_damping = 2.0   # quality 12 let a fast knockback fall slip the cape through the collarbones (Ama, 12 Dec)
     st_.tension_stiffness = st_.compression_stiffness = 200; st_.shear_stiffness = 60   # leather barely stretches
     st_.bending_stiffness = cfg.get('bend', 4.0); st_.vertex_group_mass = 'tw_pin'
     cs_ = cl_.collision_settings; cs_.distance_min = 0.004; cs_.use_self_collision = False; cs_.collision_quality = 4
@@ -706,7 +707,7 @@ def clip_gate(parts, frames=5):
   for nm in CLIPS:
     a = play(nm)
     if not a: continue
-    sq_n = [0]; covv = 1.0; fold_n = [0]; hid_n = [0]; gnd = [0.0]
+    sq_n = [0]; covv = 1.0; fold_n = [0]; hid_n = [0]; gnd = [0.0]; pin_d = [0.0]
     f0, f1 = map(int, a.frame_range); pk = 0.0; dp = 0.0; st = 1.0; sk = 1.0; xs = 1.0
     if CLOTHP: print('CLOTH clip', nm, f0, f1, time.strftime('%H:%M:%S'), flush=True)
     for f in _frames(f0, f1):
@@ -741,6 +742,15 @@ def clip_gate(parts, frames=5):
           loc, n, fi, d = bt.find_nearest(x)
           sd[i] = (x - loc).dot(n) if fi is not None else 1.0; fis[i] = fi if fi is not None else -1
         sd = sd - sd0[p.name]          # relative to the rest baseline (0 for points outside the body at rest)
+        # PIN DEPTH (Wavecairn job 49, 12 Dec): a cape's pinned points ride the skin; one pinned at the throat ends
+        # was pulled 14 mm into the chin/chest in knockback (Ama) and dragged the cloth through the collarbones. No
+        # pinned point may sit more than PIN_MM (3) inside the body in any frame; no excuse (squeezed, fold) applies.
+        if p.get('tw_cloth') and p.vertex_groups.get('tw_pin') is not None:
+          if p.name not in PINIDX:
+            gi_ = p.vertex_groups['tw_pin'].index
+            PINIDX[p.name] = np.array([v.index for v in p.data.vertices if any(x.group == gi_ and x.weight > 0.5 for x in v.groups)], int)
+          pi_ = PINIDX[p.name][PINIDX[p.name] < len(sd)]
+          if len(pi_): pin_d[0] = max(pin_d[0], float(-sd[pi_].min()))
         # squeezed, not seen: a point pressed between two body parts (cloth under a lowered arm, behind a bent knee) is
         # enclosed by body in almost every direction. Real cloth is squeezed flat there and no camera sees it.
         EXC = np.zeros(len(P), bool)   # points excused below (squeezed, pinched, folded, hidden): their edges are not seen, not stretch-gated
@@ -806,6 +816,7 @@ def clip_gate(parts, frames=5):
           rs = np.linalg.norm(PV[sa] - PV[sb], axis=1)[okk] / S0[okk]
           if okk.any(): xs = max(xs, float(np.percentile(r[okk] / np.maximum(rs, 1.0), 99)))   # skin that COMPRESSES (hunched shoulders) under cloth that keeps its length is not tearing: divide by max(skin, 1)
     per[nm] = {'poke': round(pk, 4), 'depth_p99_mm': round(dp * 1000, 1), 'stretch_p99': round(st, 3), 'skin_stretch_p99': round(sk, 3), 'excess_p99': round(xs, 3), 'squeezed': sq_n[0], 'body_fold': fold_n[0], 'hidden': hid_n[0], 'cover': round(covv, 4), 'ground_mm': round(gnd[0] * 1000, 1)}
+    if CLOTHP: per[nm]['pin_depth_mm'] = round(pin_d[0] * 1000, 1)
   if HIDE['cand'] is not None:
     mk = HIDE['cand']
     for nm_, recs in HIDE['rec'].items():
@@ -1006,7 +1017,15 @@ def plant_fault(g):
   f = os.environ.get('WEAR_FAULT', '')
   if not f: return
   kind, _, arg = f.partition(':'); me = g.data
-  if kind == 'shrink':
+  if kind == 'pinsink':   # a cape's pinned collar points pushed into the body (the Ama knockback cause, 12 Dec)
+    d = float(arg or 10) / 1000; bt_, _ = body_bvh(False, GATE); Wi = g.matrix_world.inverted(); W = g.matrix_world
+    vg_ = g.vertex_groups.get('tw_pin')
+    if vg_ is None: return
+    for v in me.vertices:
+      if any(x.group == vg_.index and x.weight > 0.5 for x in v.groups):
+        x = W @ v.co; loc, n, fi, dd = bt_.find_nearest(x)
+        if fi is not None: v.co = Wi @ (loc - n * d)
+  elif kind == 'shrink':
     # along the BODY's normal under each point (both shell layers move in together; vertex normals of the closed
     # solidified shell point opposite ways on its two layers and cancelled the fault out)
     d = float(arg or 20) / 1000; bt_, _ = body_bvh(False, GATE); Wi = g.matrix_world.inverted(); W = g.matrix_world
@@ -1419,7 +1438,12 @@ def build_cape(R):
   for i in range(nr):
     for j in range(na): bm.faces.new((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]))
   me = bpy.data.meshes.new(IID); bm.to_mesh(me); bm.free(); g = bpy.data.objects.new(IID, me); sc.collection.objects.link(g)
-  pin = g.vertex_groups.new(name='pin'); npin = C.get('pin_rows', 2); pin.add([grid_i for grid_i in range((npin + 1) * (na + 1))], 1.0, 'REPLACE')
+  # pinned over the shoulders and back only (pin_span_deg about the back, Wavecairn job 49, 12 Dec): pins round the
+  # throat ends were dragged 14 mm into chin and chest when the head pitched forward (Ama knockback); the collar
+  # ends now hang free and drape over the collarbones like a real cape's tie ends
+  npin = C.get('pin_rows', 2); ps = math.radians(C.get('pin_span_deg', 190)) / 2
+  pj = [j for j in range(na + 1) if abs(-span / 2 + span * j / na) <= ps + 1e-6]
+  pin = g.vertex_groups.new(name='pin'); pin.add([i * (na + 1) + j for i in range(npin + 1) for j in pj], 1.0, 'REPLACE')
   cm = col.modifiers.new('col', 'COLLISION'); col.collision.thickness_outer = R.get('ease', 0.012) * 1.0 + LAYER_GAP * (max(1, R.get('layer', 1)) - 1); col.collision.cloth_friction = 8
   cl = g.modifiers.new('cloth', 'CLOTH'); st = cl.settings; st.quality = 6; st.mass = C.get('mass', 0.6); st.air_damping = 2.0
   st.tension_stiffness = st.compression_stiffness = 60; st.shear_stiffness = 20; st.bending_stiffness = C.get('bend', 4.0)   # leather: stiff, heavy folds
@@ -1463,7 +1487,8 @@ def build_cape(R):
   g.vertex_groups.remove(g.vertex_groups['tw_pin'])   # out of limit/normalise: mixed into the bone weights it shrank the pinned ring (cloth gate blew up)
   adopt(g); g['tw_soft'] = True; g['tw_thick'] = R.get('thickness', 0.003)
   g.vertex_groups.new(name='tw_pin').add(pinv, 1.0, 'REPLACE')
-  g['tw_cloth'] = json.dumps({'pin': 'tw_pin', 'frames_settle': NF, 'pin_r_m': round(r0 + (r1 - r0) * npin / nr, 3), 'bend': st.bending_stiffness, 'mass': st.mass})
+  plant_fault(g)
+  g['tw_cloth'] = json.dumps({'pin': 'tw_pin', 'solver_steps_per_frame': 24, 'frames_settle': NF, 'pin_r_m': round(r0 + (r1 - r0) * npin / nr, 3), 'bend': st.bending_stiffness, 'mass': st.mass})
   return g
 
 if kind == 'shell':
@@ -1494,13 +1519,17 @@ cover_min = min([COVER.get('rest', 0)] + [v.get('cover', 1) for v in per.values(
 # the arms go overhead; footwear sets its own). Both are reported per clip.
 SF = R.get('stretch_factor', 2.0)
 st_ok = all(v['stretch_p99'] <= min(3.0, max(2.4, 1.15 * v.get('skin_stretch_p99', 0))) and v.get('excess_p99', 9) <= SF for v in per.values())   # arms overhead stretch the SKIN 2.9x from the arms-down build pose; a shell eased off the skin runs on a larger radius over a bending joint, so it may stretch 10% more than the skin under it (mantle 2.77 vs skin 2.62), never past 3.0
-G = {'ground': all(v.get('ground_mm', 0) <= 10 for v in per.values()), 'clips': len(per) >= 8, 'poke': pk <= GATE_POKE, 'stretch': bool(per) and st_ok, 'cover': (not COVER_SPECS) or (COVER.get('rest', 0) >= float(os.environ.get('GATE_COVER', '0.98')) and cover_min >= float(os.environ.get('GATE_COVER_MOVE', '0.95')))}   # moving, real sleeves and hems ride up a little
+PIN_MM = float(os.environ.get('PIN_MM', 3))
+G = {'pins': all(v.get('pin_depth_mm', 0) <= PIN_MM for v in per.values()), 'ground': all(v.get('ground_mm', 0) <= 10 for v in per.values()), 'clips': len(per) >= 8, 'poke': pk <= GATE_POKE, 'stretch': bool(per) and st_ok, 'cover': (not COVER_SPECS) or (COVER.get('rest', 0) >= float(os.environ.get('GATE_COVER', '0.98')) and cover_min >= float(os.environ.get('GATE_COVER_MOVE', '0.95')))}   # moving, real sleeves and hems ride up a little
 rep['gates'] = G; rep['verdict'] = 'PASS' if all(G.values()) else 'FIX'
 print('WEAR', IID, rep['verdict'], json.dumps(G), 'poke', pk, 'stretch', stv, flush=True)
 
 # ---- pose sheet (grey room, the same clips as the people rig sheet) for the eye
 def sheet():
   sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SHEET_SPP', '24')); sc.cycles.use_denoising = True
+  try:   # GPU for real on pods (hukg42 qa/cycles_gpu.py: logs CYCLES_DEVICE; the sheets ran on CPU before, 12 Dec)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)
+  except ImportError: print('CYCLES_DEVICE CPU (qa/cycles_gpu.py missing)')
   try: sc.cycles.denoiser = 'OPENIMAGEDENOISE'
   except Exception: pass
   sc.render.resolution_x, sc.render.resolution_y = 480, 640
