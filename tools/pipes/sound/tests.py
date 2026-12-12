@@ -198,7 +198,7 @@ def _():
   assert [os.path.basename(p) for p in ps] == ['fs_gravel_%d.wav' % k for k in range(1, 5)]
   i = sf.info(ps[0]); assert (i.samplerate, i.channels, i.subtype) == (SR, 1, 'PCM_24'), i
 
-@case('synth.py CLI skips cues that are not source synth (real-only, synth_only)')
+@case('synth.py CLI skips real-only cues and makes synth and synth_only (Veyra\'s own) cues')
 def _():
   d = tmp('cli'); cs = [c for c in cues() if c['id'] in ('amb_birds_dawn', 'fs_sand')]
   for c in cs: c['n'] = 1

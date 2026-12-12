@@ -232,6 +232,50 @@ elif form == 'liftcell':
   func.update({'how': 'floats_in_air', 'altitude_m': alt, 'air_density_kg_m3': round(rho_a, 4), 'cell_volume_m3': round(V_, 3), 'cell_volume_reckoned_m3': round(V_r, 3),
                'lift_kg': round(lift, 2), 'cell_kg': round(cell_kg, 2), 'net_lift_kg': round(net, 2), 'cradle_kg': round(cradle_kg, 1), 'pull_at_sea_level_kg': round(pull0, 2),
                'wall_pressure_kPa': round(p_out / 1000, 1), 'lift_mineral': 'Veyra lift mineral vacuum cell (real_basis needs_research: wall holds %.0f kPa at %.2f kg/m2)' % (p_out / 1000, F.get('shell_kg_m2', 0))})
+elif form == 'ropetower':
+  # ---- rope tower. The design case is the Unmaking: a lift hull's cells fail and the track ropes CATCH its cabin at
+  # midspan (cabin mass + payload, spec catch_kg, tied to the built cabin by cross_check.py). Per rope: T = (W L / 4 f) / n
+  # + w L^2 / 8 f, safety vs minimum breaking force >= 3.5 (track ropes, EN 12927 asks >= 3.15). Locked-coil rope
+  # 0.0058 kg/m per mm^2 of d^2. The tower: catch load down the column, wind on ropes + cabin + column, base bending,
+  # Euler buckling of a cantilever (K = 2), sway <= H/200, holding-down bolts and piles at 1.5 x. The column diameter is
+  # MEASURED (rays at mid height) and must match the spec it is judged on; ring rail and ladder rungs are probed.
+  E_s = 210e9; fy = 355e6; H = size[2]; D0, D1, t_ = F['col_d0'], F['col_d1'], F['col_t']; zf = 0.8; zt = F['tower_h'] - 1.0
+  zm = zf + (zt - zf) / 2; h_ = ray((D0 + 3.0, 0.0, zm), (-1, 0, 0), D0 + 6.0); Dm = 2 * h_[0].x if h_ else 0.0
+  if abs(Dm / ((D0 + D1) / 2) - 1) > 0.05: issues.append('column %.2f m across at mid height, spec %.2f m (> 5 %%)' % (Dm, (D0 + D1) / 2))
+  n_ = F.get('ropes', 2); d_ = F['rope_d_mm']; L = F['span_m']; f_ = F['sag'] * L; Wc = F['catch_kg'] * G0
+  w_ = 0.0058 * d_ * d_ * G0; T_ = Wc * L / (4 * f_) / n_ + w_ * L * L / (8 * f_); MBF = F['rope_k'] * d_ * d_ * 1000; SF = MBF / T_
+  if SF < 3.5: issues.append('track rope safety %.2f < 3.5 when it catches a %.0f kg cabin (T %.0f kN, MBF %.0f kN)' % (SF, F['catch_kg'], T_ / 1000, MBF / 1000))
+  th = math.atan(4 * f_ / L); V_ = 2 * n_ * T_ * math.sin(th) + (sum(kg.values()) - kg['ground']) * G0
+  rho = isa_rho(F.get('altitude_m', 0)); v = F.get('gust_ms', 25.0); q_ = 0.5 * rho * v * v
+  P_r = q_ * 1.2 * (d_ / 1000 * L * n_ + F.get('cabin_side_m2', 29.0) / 2); P_c = q_ * 0.7 * (D0 + D1) / 2 * (zt - zf)
+  zs_ = zt + 0.95; M_ = P_r * (zs_ - zf) + P_c * (zt - zf) / 2
+  I0 = math.pi / 64 * (D0 ** 4 - (D0 - 2 * t_) ** 4); A0 = math.pi / 4 * (D0 ** 2 - (D0 - 2 * t_) ** 2)
+  Dmid = (D0 + D1) / 2; Im = math.pi / 64 * (Dmid ** 4 - (Dmid - 2 * t_) ** 4)
+  sig = M_ * D0 / 2 / I0 + V_ / A0; sway = P_r * (zs_ - zf) ** 3 / (3 * E_s * Im); Pcr = math.pi ** 2 * E_s * Im / (2 * (zt - zf)) ** 2
+  if D0 / t_ > 90: issues.append('column D/t %.0f > 90: the tube wall would buckle locally (EN 1993-1-1 class 3 limit for S355)' % (D0 / t_))
+  if sig > fy / 1.5: issues.append('column base stress %.0f MPa > %.0f MPa (S355 / 1.5)' % (sig / 1e6, fy / 1.5 / 1e6))
+  if Pcr < 3 * V_: issues.append('column buckling margin %.1f < 3 under the catch load' % (Pcr / V_))
+  if sway > (zs_ - zf) / 200: issues.append('head sway %.0f mm > height/200 (%.0f mm)' % (sway * 1000, (zs_ - zf) / 200 * 1000))
+  # holding down: bolts on the base-plate circle, piles under the pad corners (the pad's own weight counts)
+  anc = F.get('anchor') or {}; nb = anc.get('bolts', 12); rb = D0 / 2 + 0.15; W_all = sum(kg.values()) * G0
+  Tb = max(0.0, M_ / (nb * rb / 2) - (V_ - 2 * n_ * T_ * math.sin(th)) / nb)
+  Rb = 0.9 * anc.get('bolt_fub_MPa', 0) * (hw_rules.bolt_as_mm2(anc['bolt_d_mm']) if anc.get('bolt_d_mm') in hw_rules.BOLT_PITCH else 0) / 1.25
+  if 1.5 * Tb > Rb: issues.append('holding-down bolt holds %.0f kN < 1.5 x %.0f kN' % (Rb / 1000, Tb / 1000))
+  pw = F['pad_w']; up_ = max(0.0, M_ / (0.8 * pw) / 2 - W_all / 4)
+  Rp = math.pi * anc.get('pile_d_m', 0) * anc.get('pile_l_m', 0) * anc.get('pile_qs_kPa', 0) / 2 * 1000
+  if 1.5 * up_ > Rp: issues.append('pile pull-out %.0f kN < 1.5 x uplift %.0f kN per pile' % (Rp / 1000, up_ / 1000))
+  Ro = D1 / 2 + 1.1; zr = zt - 0.05; a_ = 2 * math.pi * 4.5 / 16
+  rh_ = ray(((Ro - 0.04) * math.cos(a_), (Ro - 0.04) * math.sin(a_), zr + 2.0), (0, 0, -1), 3.0); rail_h = (rh_[0].z - zr) if rh_ else 0
+  if rail_h < 1.08: issues.append('maintenance ring rail %.2f m < 1.10 m' % rail_h)
+  def lxz(z): return -(D0 / 2 + (D1 / 2 - D0 / 2) * (z - zf) / (zt - zf)) - 0.25
+  rung = []
+  for k_ in range(6):
+    z_ = zf + 0.3 * (k_ + 1) + 0.15; hh = ray((lxz(z_), 0.0, z_), (0, 0, -1), 0.3); rung.append(round(z_ - hh[0].z, 3) if hh else None)
+  if any(r_ is None or r_ > 0.33 for r_ in rung): issues.append('ladder rungs not every 0.3 m (%s)' % rung)
+  func.update({'how': 'stands', 'height_m': round(H, 2), 'column_d_mid_m': round(Dm, 3), 'rope': {'n': n_, 'd_mm': d_, 'mbf_kN': round(MBF / 1000), 'catch_T_kN': round(T_ / 1000, 1), 'safety': round(SF, 2)},
+               'catch_kg': F['catch_kg'], 'span_m': L, 'sag_m': round(f_, 1), 'axial_kN': round(V_ / 1000, 1), 'wind_kN': round((P_r + P_c) / 1000, 1), 'base_moment_kNm': round(M_ / 1000),
+               'base_stress_MPa': round(sig / 1e6, 1), 'buckling_margin': round(Pcr / V_, 1), 'head_sway_mm': round(sway * 1000, 1), 'bolt_kN': round(Tb / 1000, 1), 'bolt_capacity_kN': round(Rb / 1000),
+               'pile_uplift_kN': round(up_ / 1000, 1), 'pile_capacity_kN': round(Rp / 1000), 'ring_rail_m': round(rail_h, 3), 'rung_gaps_m': rung})
 elif form == 'skyplaza':
   # ---- pocket plaza: the keel's vacuum cells must carry the deck, its fittings and a crowd. Keel = paraboloid
   # r(z) = Rk sqrt(z/D): volume pi Rk^2 D / 2 (scaled to the built size).
