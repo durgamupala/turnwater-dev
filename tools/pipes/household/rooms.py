@@ -504,7 +504,20 @@ def r_mortar_pestle():
   p0 = Vector((0.0, 0.0, 0.07)); p1 = Vector((0.0, 0.21, Hm + 0.09))
   mesh_obj(n.name + '_club', bm_taper_leg(p0, p1, 0.05, 0.03, round_=True, seg=14), wood, parent=n)
   n = content('bag', 'linen bag of barley', 'tool', ['open', 'pour', 'carry'], ROOT, (0.3, -0.05, 0), holds='barley', mass_kg=1.5)
-  b = bm_lathe([(0, 0), (0.07, 0), (0.09, 0.05), (0.08, 0.13), (0.03, 0.17), (0.035, 0.2), (0, 0.205)], 24, lambda t, z, r: r * (1 + 0.05 * math.sin(5 * t + 20 * z)))
-  mesh_obj(n.name + '_sack', b, mat_once('sacklinen', lambda: scan_mat('bag linen cloth', 'stretch_poplin', '1k', rough_min=0.85, sat=0.4, target=(0.55, 0.48, 0.36))), parent=n)
+  # sack: soft body slumped on its base, gathered at the neck under a tied cord, the mouth flared open in ruffled folds
+  # showing the barley; folds deepen toward the neck where the cloth bunches
+  def fold(t, z, r):
+    g = min(1.0, max(0.0, (z - 0.06) / 0.11)) if z < 0.175 else 1.0 - 0.5 * min(1.0, (z - 0.175) / 0.05)
+    return r * (1 + (0.025 + 0.22 * g) * math.sin(11 * t + 3 * math.sin(2 * t)) + 0.03 * math.sin(3 * t + 7 * z) + 0.02 * math.sin(23 * t) * g)
+  prof = [(0, 0), (0.06, 0.0), (0.085, 0.012), (0.098, 0.045), (0.094, 0.09), (0.075, 0.13), (0.04, 0.163), (0.026, 0.175), (0.03, 0.185), (0.05, 0.205),
+          (0.062, 0.222), (0.058, 0.226), (0.045, 0.21), (0.024, 0.19), (0.019, 0.18), (0, 0.18)]
+  sk = bm_lathe(prof, 64, fold)
+  for v in sk.verts: v.co.x += 0.012 * (v.co.z / 0.22) ** 2   # the full top flops a little to one side
+  mesh_obj(n.name + '_sack', sk, mat_once('sacklinen', lambda: scan_mat('bag rough linen cloth', 'rough_linen', '1k', rough_min=0.85, sat=0.55, target=(0.36, 0.29, 0.19))), parent=n)
+  cord = bm_tube([Vector((math.cos(2 * math.pi * k / 16) * 0.029 + 0.012 * (0.175 / 0.22) ** 2, math.sin(2 * math.pi * k / 16) * 0.029, 0.176)) for k in range(17)], 0.0035, 8)
+  mesh_obj(n.name + '_cord', cord, mat_once('sackcord', lambda: flat_mat('tie cord hemp rope fibre', (0.20, 0.15, 0.09), rough=0.85, bump=0.5)), parent=n)
+  mesh_obj(n.name + '_tail', bm_tube([Vector((0.04, 0.0, 0.176)), Vector((0.06, -0.01, 0.15)), Vector((0.07, -0.015, 0.11))], 0.003, 6), mat_once('sackcord', lambda: None), parent=n)
+  gz = bm_lathe([(0, 0.19), (0.015, 0.188), (0.014, 0.182), (0, 0.182)], 24); bmesh.ops.translate(gz, verts=gz.verts, vec=(0.012 * (0.186 / 0.22) ** 2, 0, 0))
+  mesh_obj(n.name + '_grain', gz, mat_once('barley', lambda: None), parent=n)
   use_point('grind', (0, -0.45, 0), 'grind', facing=[0, 1], kneel=True)
   META.update(era='III', type='mortar', mass_kg=11, front=[0, -1])
