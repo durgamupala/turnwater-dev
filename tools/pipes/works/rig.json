@@ -788,6 +788,26 @@
      }
     }
    ]
+  },
+  "oil_derrick": {
+   "clips": [
+    {
+     "name": "drill",
+     "loop": true,
+     "keys": {
+      "band_wheel": [
+       [
+        0,
+        0
+       ],
+       [
+        1.333,
+        360
+       ]
+      ]
+     }
+    }
+   ]
   }
  }
 }

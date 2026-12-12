@@ -970,7 +970,42 @@ def animal_mill(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill}
+def oil_derrick(m, spec):
+  """m: head_arm, tail_arm, crank_r, beam_b, beam_h, leg_b, girt_gap, derrick_h, base_half, top_half, total_kg. Cable-tool
+  drilling: the tools and the line hang from the beam head; each stroke lifts them the stroke height and drops them
+  (peak pull ~2x the hanging weight); the engine's belt must give that work at the stroke rate; the beam bends over
+  the samson post (engine bending stress, pine); pulling the tools out loads the crown with both runs of the line
+  and each leg buckles (Euler) between girts; a side gale on the lattice against the derrick's weight."""
+  S, P, _ = engines(); g = P.g0; K_ = ST['derrick']; E = P.prop('pine', 'youngs_modulus')
+  W = (spec['tools_kg'] + spec['cable_kg_m'] * spec['depth_m']) * g; sw = math.asin(min(1.0, m['crank_r'] / m['tail_arm'])); stroke = 2 * m['head_arm'] * math.sin(sw)
+  n = spec['strokes_min']; Pw = W * stroke * n / 60 / K_['drive_eff']
+  Mb = W * K_['impact_factor'] * m['head_arm']; I = S.rect_I(m['beam_b'], m['beam_h']); sig = S.bending_stress(Mb, m['beam_h'] / 2, I)
+  allow = ST['materials']['pine']['mor_pa'] / ST['safety_factor']['sawn_or_hewn_timber']
+  lean = math.atan((m['base_half'] - m['top_half']) * math.sqrt(2) / m['derrick_h'])
+  Pleg = 2 * W * K_['pull_factor'] / 4 / math.cos(lean); Il = m['leg_b'] ** 4 / 12; Pcr = math.pi ** 2 * E * Il / m['girt_gap'] ** 2
+  q = 0.5 * 1.225 * K_['wind_ms'] ** 2; A = K_['lattice_share'] * (m['base_half'] + m['top_half']) * m['derrick_h']; Mo = q * 1.3 * A * m['derrick_h'] * 0.45
+  # the two windward guys pull down and upwind at their working load (wind square to a face: each guy at 45 deg to it)
+  zg, dg = m['guy_z'], m['guy_d']; ag = m['base_half'] - (m['base_half'] - m['top_half']) * zg / m['derrick_h']; hz = dg - ag * math.sqrt(2)
+  al = math.atan2(zg, hz); Tg = spec.get('guy_break_n', 0) / K_['guy_sf']
+  Mg = 2 * Tg * (math.cos(al) / math.sqrt(2) * zg + math.sin(al) * (m['base_half'] + ag)) if m.get('n_guys', 0) >= 4 else 0.0
+  Mr = m['total_kg'] * g * m['base_half'] + Mg; sf = Mr / Mo
+  Fpit = W * K_['impact_factor'] * m['head_arm'] / m['tail_arm']
+  f = {'how': 'drills', 'engine': 'physics.g0, matter E(pine); structures.rect_I/bending_stress; Euler buckling; wind', 'hang_kn': round(W / 1000, 1), 'stroke_m': round(stroke, 2),
+       'strokes_min': n, 'power_kw': round(Pw / 1000, 1), 'engine_kw': spec['engine_kw'], 'beam_stress_mpa': round(sig / 1e6, 1), 'allow_mpa': round(allow / 1e6, 1),
+       'leg_load_kn': round(Pleg / 1000, 1), 'leg_buckle_kn': round(Pcr / 1000), 'pitman_kn': round(Fpit / 1000, 1), 'wind_sf': round(sf, 2)}
+  iss = []
+  if Pw > spec['engine_kw'] * 1000: iss.append('drilling takes %.1f kW, the engine gives %.0f' % (Pw / 1000, spec['engine_kw']))
+  if sig > allow: iss.append('the walking beam bends %.0f MPa over the samson post (pine allows %.0f): it breaks' % (sig / 1e6, allow / 1e6))
+  if Pleg * K_['euler_sf'] > Pcr: iss.append('a leg carries %.0f kN pulling the tools, it buckles at %.0f between girts' % (Pleg / 1000, Pcr / 1000))
+  lo, hi = K_['stroke_m']
+  if not lo <= stroke <= hi: iss.append('a %.2f m stroke (drilling needs %.1f-%.1f)' % (stroke, lo, hi))
+  lo, hi = K_['strokes_min']
+  if not lo <= n <= hi: iss.append('%d strokes a minute (%d-%d drills)' % (n, lo, hi))
+  if sf < K_['overturn_sf']: iss.append('a gale overturns the derrick: safety %.2f (need %.1f)' % (sf, K_['overturn_sf']))
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

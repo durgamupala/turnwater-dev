@@ -540,6 +540,11 @@ try:
     m = {'sweep_r': F['sweep_r'] * ks, 'push_r': F['push_r'] * ks, 'bar_z': F['bar_z'] * ks, 'bar_r': F['bar_r'] * ks, 'socket_out': F['socket_out'] * ks,
          'runner_kg': mesh_kg_I(movers['runner'][0], rv_['axis'], rv_)[0], 'cone_deg': math.degrees(math.atan((F['meta_r'] - 0.06) / (F['meta_top'] - F['meta_base']))),
          'grind_r': (rc_(F['runner_z']) + 0.06) / 2 * ks, 'hopper_m3': math.pi * h_ / 3 * (r0_ ** 2 + r0_ * r1_ + r1_ ** 2) * ks ** 3}
+  if form == 'oil_derrick':
+    gz_ = F['girt_z']; tk_ = sum(x['rho'] * x['v_m3'] for x in side['masses']) * ks ** 3
+    m = {'head_arm': F['head_arm'] * ks, 'tail_arm': F['tail_arm'] * ks, 'crank_r': F['crank_r'] * ks, 'beam_b': F['beam_b'] * ks, 'beam_h': F['beam_h'] * ks, 'leg_b': F['leg_b'] * ks,
+         'girt_gap': max(b_ - a_ for a_, b_ in zip(gz_, gz_[1:])) * ks, 'derrick_h': F['derrick_h'] * ks, 'base_half': F['base_half'] * ks, 'top_half': F['top_half'] * ks, 'total_kg': tk_,
+         'guy_z': F['guy_z'] * ks, 'guy_d': F['guy_d'] * ks, 'n_guys': 4}
   if form == 'hand_drill':
     sm = next(x for x in side['movers'] if x['name'] == 'spindle'); pa = sm['palms']
     m = {'spindle_r': pa['r'] * ks, 'tip_r': sm['tip_r'] * ks, 'spindle_l': F['spindle_l'] * ks, 'socket_r': sm['socket']['r'] * ks, 'socket_edge_m': F['socket_edge_m'] * ks,

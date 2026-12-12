@@ -451,5 +451,29 @@
   "grain_rho": 750,
   "push_r_min": 1.0,
   "push_note": "ESTIMATE: a person pushing a bar at chest height needs ~1 m from the axis to lean in and walk a circle"
+ },
+ "derrick": {
+  "impact_factor": 2.0,
+  "impact_note": "ESTIMATE: the tools are lifted and dropped each stroke; peak line pull at the bottom of the stroke ~2x the hanging weight (cable-tool drilling texts give 1.5-2.5)",
+  "pull_factor": 1.2,
+  "pull_note": "pulling the tools out over the crown: the line's two runs load the crown at 2x the line pull, x1.2 for starting",
+  "drive_eff": 0.6,
+  "drive_note": "ESTIMATE: belt, band wheel, pitman and beam pins together, ~0.5-0.7",
+  "stroke_m": [
+   0.4,
+   1.0
+  ],
+  "stroke_note": "cable-tool strokes ~0.5-1 m (spudding shorter)",
+  "strokes_min": [
+   30,
+   60
+  ],
+  "strokes_note": "40-60 strokes a minute in drilling texts",
+  "wind_ms": 35,
+  "lattice_share": 0.3,
+  "overturn_sf": 1.5,
+  "euler_sf": 3.0,
+  "guy_sf": 4.0,
+  "guy_note": "ESTIMATE: 5/8 in iron wire rope of the 1890s broke at ~100 kN (steel rope today ~150 kN); working load 1/4 of that"
  }
 }

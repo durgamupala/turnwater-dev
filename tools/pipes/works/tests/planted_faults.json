@@ -466,5 +466,59 @@
   "push_r",
   0.3,
   "push bar"
+ ],
+ [
+  "era5_oil_derrick",
+  "head_arm",
+  0.3,
+  "stroke"
+ ],
+ [
+  "era5_oil_derrick",
+  "head_arm",
+  3.0,
+  "engine gives"
+ ],
+ [
+  "era5_oil_derrick",
+  "tail_arm",
+  3.0,
+  "stroke"
+ ],
+ [
+  "era5_oil_derrick",
+  "crank_r",
+  3.0,
+  "engine gives"
+ ],
+ [
+  "era5_oil_derrick",
+  "beam_h",
+  0.3,
+  "walking beam bends"
+ ],
+ [
+  "era5_oil_derrick",
+  "beam_b",
+  0.3,
+  "walking beam bends"
+ ],
+ [
+  "era5_oil_derrick",
+  "leg_b",
+  0.3,
+  "buckles"
+ ],
+ [
+  "era5_oil_derrick",
+  "derrick_h",
+  3.0,
+  "gale overturns"
+ ],
+ [
+  "era5_oil_derrick",
+  "n_guys",
+  0.3,
+  "gale overturns"
  ]
 ]

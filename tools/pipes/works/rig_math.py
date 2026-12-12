@@ -64,6 +64,21 @@ def lever(axis, centre, at, u, theta):
   """rod travel along u when the point at on a handle turns theta about its pin; also the sideways miss (the eye's slot)"""
   p = rot_about(at, centre, axis, theta); d = sub(p, at); s = dot(d, unit(u)); return s, norm(sub(d, mul(unit(u), s)))
 
+def rocker(axis, centre, pin0, pivot, at0, phi):
+  """four-bar crank-rocker: the angle (rad, about axis) a rocker pivoted at pivot turns when the crank pin pin0 (crank
+  angle 0) has turned phi about axis through centre; the coupler keeps the length |at0 - pin0| (at0: the rocker's pin
+  at angle 0). Both axes parallel; solved in the plane square to the axis, on the branch the rest pose is on."""
+  a = unit(axis); L = norm(sub(at0, pin0))
+  d0 = sub(at0, pivot); d0 = sub(d0, mul(a, dot(d0, a))); rB = norm(d0); e1 = unit(d0); e2 = cross(a, e1)
+  dz = dot(sub(pin0, at0), a); Lp = math.sqrt(max(0.0, L * L - dz * dz))   # in-plane coupler length (pins offset along the axis)
+  def cands(ph):
+    P = rot_about(pin0, centre, a, ph); w = sub(P, pivot); px, py = dot(w, e1), dot(w, e2); d = math.hypot(px, py)
+    if d > rB + Lp + 1e-9 or d < abs(rB - Lp) - 1e-9: raise ValueError('coupler cannot reach the rocker pin')
+    aa = (rB * rB - Lp * Lp + d * d) / (2 * d); h = math.sqrt(max(0.0, rB * rB - aa * aa)); bx, by = aa * px / d, aa * py / d
+    return [math.atan2(by + sg * h * px / d, bx - sg * h * py / d) for sg in (1, -1)]
+  k = min((0, 1), key=lambda i: abs(cands(0.0)[i]))   # the branch the rest pose is on
+  return cands(phi)[k]
+
 def loop_turns(ratios, kmax=12, tol=1e-6):
   """fewest whole driver turns after which every follower (turns per driver turn = ratio) is back to a whole turn too"""
   for k in range(1, kmax + 1):

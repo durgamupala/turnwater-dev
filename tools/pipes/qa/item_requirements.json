@@ -1947,6 +1947,18 @@
     "meal"
    ],
    "note": "works: a donkey harnessed to the sweep bar (or a person at the push bar) turns the runner; grain poured in the top comes out as meal in the trough"
+  },
+  "oil_derrick": {
+   "uses": [
+    "drill",
+    "tend",
+    "climb"
+   ],
+   "features": [
+    "tools",
+    "crank"
+   ],
+   "note": "works: the band wheel's crank rocks the walking beam; its head lifts and drops the drilling tools on the line; the driller lets out the temper screw"
   }
  },
  "brands": [

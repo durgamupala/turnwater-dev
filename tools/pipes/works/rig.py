@@ -109,7 +109,11 @@ def line_dist(p, c, ax):
   d = p - c; u = ax.normalized(); return (d - u * d.dot(u)).length
 def depth(m):
   p = MV[m].get('parent'); return 0 if not p or p not in MV else 1 + depth(p)
-order = sorted(MV, key=depth)
+def rank(m, seen=()):   # parents and drivers before the parts they carry or drive (a chain crank -> beam -> rod)
+  if m in seen: return 0
+  ups = [MV[m].get('parent'), (MV[m].get('couple') or {}).get('to')]
+  return max([0] + [1 + rank(u, seen + (m,)) for u in ups if u and u in MV])
+order = sorted(MV, key=rank)
 sense = {}; issues = report['issues']; gates = report['gates']
 def gate(name, ok, msg=None):
   g = gates.setdefault(name, {'ok': True, 'fails': []})
@@ -152,6 +156,9 @@ for m in order:
     report['couplings'].append({'part': m, 'from': d, 'kind': 'slider_crank', 'pin_gltf': cp['pin_at']})
   elif cp['kind'] == 'lever':
     report['couplings'].append({'part': m, 'from': d, 'kind': 'lever', 'at_gltf': cp['at']})
+  elif cp['kind'] == 'rocker':   # a beam rocked by a crank through a rigid coupler (four-bar crank-rocker)
+    gate('rocker', abs(abs(RM.dot(RM.unit(tuple(mm['axis_gltf'])), RM.unit(tuple(dm['axis_gltf'])))) - 1) < 1e-3, '%s: rocker and crank axes not parallel' % m)
+    report['couplings'].append({'part': m, 'from': d, 'kind': 'rocker', 'pin_gltf': cp['pin_at'], 'at_gltf': cp['at']})
   elif cp['kind'] == 'cord':   # a spindle turned by a thong wrapped on it: its rim moves with the driver
     sv = RM.surface_velocity(tuple(mm['axis_gltf']), tuple(mm['pivot_gltf']), tuple(cp['at'])); sense[m] = 1 if RM.dot(sv, tuple(RM.unit(dm['axis_gltf']))) > 0 else -1
     report['couplings'].append({'part': m, 'from': d, 'kind': 'cord', 'r': cp['r'], 'sense': sense[m]})
@@ -194,6 +201,9 @@ def resolve(qd):
       ph = th + (math.pi if MUT == 'crank_phase' else 0.0)
       q[m] = RM.slider_crank(tuple(dm['axis_gltf']), tuple(dm['pivot_gltf']), tuple(cp['pin_at']), tuple(MV[m]['pivot_gltf']), tuple(MV[m]['axis_gltf']), ph) \
              - (RM.slider_crank(tuple(dm['axis_gltf']), tuple(dm['pivot_gltf']), tuple(cp['pin_at']), tuple(MV[m]['pivot_gltf']), tuple(MV[m]['axis_gltf']), math.pi) if MUT == 'crank_phase' else 0.0)
+    elif cp['kind'] == 'rocker':
+      sg_ = 1.0 if RM.dot(tuple(MV[m]['axis_gltf']), tuple(dm['axis_gltf'])) > 0 else -1.0
+      q[m] = sg_ * math.degrees(RM.rocker(tuple(dm['axis_gltf']), tuple(dm['pivot_gltf']), tuple(cp['pin_at']), tuple(MV[m]['pivot_gltf']), tuple(cp['at']), th + (math.pi / 2 if MUT == 'crank_phase' else 0.0)))
     elif cp['kind'] == 'lever': q[m] = RM.lever(tuple(dm['axis_gltf']), tuple(dm['pivot_gltf']), tuple(cp['at']), tuple(MV[m]['axis_gltf']), th)[0]
     elif cp['kind'] == 'cord': q[m] = math.degrees(sense[m] * q.get(d, 0.0) / cp['r']) * (0.6 if MUT == 'cord_slip' else 1.0)
     elif cp['kind'] == 'twist': q[m] = twist_drop(m, th)

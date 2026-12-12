@@ -1,0 +1,16 @@
+{
+ "head_arm": 3.6,
+ "tail_arm": 2.6,
+ "crank_r": 0.204,
+ "beam_b": 0.3,
+ "beam_h": 0.55001,
+ "leg_b": 0.2,
+ "girt_gap": 2.2,
+ "derrick_h": 16.0,
+ "base_half": 1.8,
+ "top_half": 0.50001,
+ "total_kg": 4058.3,
+ "guy_z": 10.1,
+ "guy_d": 8.0001,
+ "n_guys": 4
+}

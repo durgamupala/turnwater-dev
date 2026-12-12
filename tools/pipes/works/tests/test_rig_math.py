@@ -73,6 +73,17 @@ class Glb(unittest.TestCase):
     x, y, z, w = s[(0, 'rotation')]; self.assertAlmostEqual(RM.angle_of((w, x, y, z)), 0.2, places=3)
     acc = j2['accessors'][j2['animations'][0]['samplers'][0]['input']]
     self.assertEqual((acc['min'], acc['max']), ([0.0], [1.0]))   # glTF requires min/max on the time accessor
+  def test_rocker_keeps_the_coupler_length(self):
+    # a walking beam rocked by a crank (four-bar crank-rocker, pins offset along the axis): the coupler never changes
+    # length, the beam is level at rest, and its swing is about asin(crank / tail arm) each way
+    ax = (0, 1, 0); c = (-6.4, 0, 1.4); r = 0.204; pin0 = (-6.2, -0.25, 1.4); piv = (-3.6, 0, 3.3); at0 = (-6.2, -0.25, 3.3)
+    L = RM.norm(RM.sub(at0, pin0)); sw = []
+    for k in range(73):
+      ph = 2 * math.pi * k / 72; ps = RM.rocker(ax, c, pin0, piv, at0, ph); sw.append(ps)
+      B = RM.rot_about(at0, piv, ax, ps); P = RM.rot_about(pin0, c, ax, ph); self.assertAlmostEqual(RM.norm(RM.sub(B, P)), L, places=9)
+    self.assertAlmostEqual(sw[0], 0.0, places=9); self.assertAlmostEqual(sw[-1], 0.0, places=6)
+    amp = (max(sw) - min(sw)) / 2; self.assertAlmostEqual(amp, math.asin(r / 2.6), delta=0.01)
+    with self.assertRaises(ValueError): RM.rocker(ax, c, (-6.4 + 3.0, -0.25, 1.4), piv, at0, math.pi)   # a crank longer than the linkage can follow
   def test_axes(self):
     self.assertEqual(RM.from_gl(RM.to_gl((1, 2, 3))), (1, 2, 3)); self.assertEqual(RM.to_gl((0, 0, 1)), (0, 1, 0))
 

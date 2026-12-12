@@ -36,6 +36,8 @@ MOVERS = []   # dicts: name, motion (rotate|slide), axis, pivot, regions [{'cyl'
 #     sheave - a pulley the rope runs over: turns by rope speed / r, sense from at/toward_at (where the rope runs on it)
 #     slider_crank - a crosshead driven by a crank pin (pin_at) through a rigid rod: exact rod-length law
 #     lever  - a rod lifted by a point (at) on a swinging handle: follows that point's travel along the rod's axis
+#     rocker - a beam rocked by a crank pin (pin_at) through a rigid coupler to its own pin (at): exact four-bar law
+#              (rig_math.rocker); rig.py resolves drivers before followers, so crank -> beam -> lever rod chains work
 #   parent='body': the mover rides on another mover (post mill sails and stones turn with the body)
 #   whole=True: take whole loose parts (islands) that sit mostly in the regions, not single faces (a sheave under its rope)
 # LINKS - parts carried between two points that move apart (a rope paying out, a connecting rod, bellows leather): cut
@@ -2099,6 +2101,119 @@ def animal_mill():
   print('WORKS_ANIMAL_MILL plinth r %.2f cone to %.2f m, runner %.2f-%.2f m, sweep %.2f m at z %.2f' % (rp, zm, zr0, zh, F['sweep_r'], zb))
 
 
+# ------------------------------------------------------------------------------------------------ era V cable-tool oil derrick
+_mat('derrick_pine', None, 'rough_wood', 2.5, target=(0.17, 0.13, 0.09), contrast=0.8)   # sawn pine, weathered and oil-stained
+_mat('rig_iron', None, 'green_metal_rust', 3.0, metal=1.0, target=(0.06, 0.05, 0.045), contrast=0.6, rough=0.6)
+_mat('drill_cable', None, 'hessian_230', 12.0, target=(0.05, 0.045, 0.04), contrast=0.4, rough=0.5)   # oily wire rope
+
+def slab(p0, p1, w, t, nrm, mat, bevel=0.0):
+  """a sawn timber from p0 to p1, w wide, t thick along nrm (made square to the timber): any direction, no jitter"""
+  p0, p1 = V3(p0), V3(p1); u = (p1 - p0).normalized(); n = V3(nrm); n = (n - u * n.dot(u)).normalized(); v = u.cross(n)
+  bm = bmesh.new(); vs = []
+  for a in (p0, p1):
+    for (i, j) in ((-1, -1), (1, -1), (1, 1), (-1, 1)): vs.append(bm.verts.new(a + v * (i * w / 2) + n * (j * t / 2)))
+  for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)): bm.faces.new([vs[k] for k in f])
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('slab'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('slab', me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o); return finish(o, mat)
+
+def leg_prism(c0, c1, h, mat):
+  """a battered leg: square h x h, its faces kept square to x and y all the way up (girts sit flat on them)"""
+  bm = bmesh.new(); vs = []
+  for c in (V3(c0), V3(c1)):
+    for (i, j) in ((-1, -1), (1, -1), (1, 1), (-1, 1)): vs.append(bm.verts.new((c.x + i * h / 2, c.y + j * h / 2, c.z)))
+  for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)): bm.faces.new([vs[k] for k in f])
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('leg'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('leg', me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o); return finish(o, mat)
+
+def oil_derrick():
+  """a cable-tool drilling rig (original layout): a tall battered timber derrick over the well with a crown sheave;
+  beside it a walking beam rocking on a samson post, its tail worked by a pitman from the crank of a belt-driven band
+  wheel (the engine stands off in its own house), its head lifting and dropping the drilling tools: the temper screw
+  hangs from the head and clamps the line, which runs up over the crown and down into the casing"""
+  H, a0, a1, hl = F['derrick_h'], F['base_half'], F['top_half'], F['leg_b']; aZ = lambda z: a0 - (a0 - a1) * z / H
+  for sx in (-1, 1):
+    for sy in (-1, 1): leg_prism((sx * a0, sy * a0, 0.0), (sx * a1, sy * a1, H), hl, 'derrick_pine')
+  gt, gh = F['girt_t'], F['girt_h']; zs = F['girt_z']
+  for k, z in enumerate(zs):
+    a = aZ(z - gh / 2); off = a + hl / 2 + 0.004 + gt / 2   # on the outside of the legs, clear of the battered face
+    for s in (-1, 1):
+      zx = z if k % 2 == 0 else z + 0.2
+      if not (s < 0 and abs(zx - F['beam_z']) < 0.75): slab((s * off, -(a + hl / 2), zx), (s * off, a + hl / 2, zx), gh, gt, (1, 0, 0), 'derrick_pine')
+      slab((-(a + hl / 2), s * off, z + 0.1), (a + hl / 2, s * off, z + 0.1), gh, gt, (0, 1, 0), 'derrick_pine')
+  # single diagonals on the two y faces, one layer out from the girts, battered with the face
+  for k in range(len(zs) - 1):
+    z0_, z1_ = zs[k] + 0.1, zs[k + 1] + 0.1; sx = 1 if k % 2 == 0 else -1
+    for s in (-1, 1):
+      y0_ = s * (aZ(z0_) + hl / 2 + 0.008 + gt * 1.5); y1_ = s * (aZ(z1_) + hl / 2 + 0.008 + gt * 1.5)
+      slab((-sx * (aZ(z0_) - 0.05), y0_, z0_), (sx * (aZ(z1_) - 0.05), y1_, z1_), 0.14, gt, (0, s, (a0 - a1) / H * s * 0 + 0.0), 'derrick_pine')
+  # guy lines from each corner leg out to a staked deadman on the ground (rigs this tall were guyed against gales)
+  zg = F['guy_z']; ag = aZ(zg); dg = F['guy_d'] / math.sqrt(2)
+  for sx in (-1, 1):
+    for sy in (-1, 1):
+      A_ = V3((sx * (ag + hl / 2 + 0.006), sy * (ag + hl / 2 + 0.006), zg)); G_ = V3((sx * dg, sy * dg, 0.42))
+      bar(A_, G_, 0.011, 'drill_cable', sides=6)
+      panel(V3((sx * (dg + 0.07), sy * (dg + 0.07), 0.25)), (0.12, 0.12, 0.5), 'derrick_pine', bevel=0.1)   # the stake the guy is made off to
+  # crown: two timbers across the leg tops, a sheave between them on a bored axle
+  for sy in (-1, 1): ct = panel(V3((0, sy * a1, H + 0.125 + 0.003)), (2 * a1 + 0.5, 0.3, 0.25), 'derrick_pine', bevel=0.08); bore(ct, (-0.3, sy * a1 - 0.2, H + 0.16), (-0.3, sy * a1 + 0.2, H + 0.16), 0.05)
+  yl = F['line_y']; annulus((-0.3, yl, H + 0.16), 0.045, 0.3, 0.1, 'rig_iron', seg=40, axis='y'); bar(V3((-0.3, -a1 - 0.14, H + 0.16)), V3((-0.3, a1 + 0.14, H + 0.16)), 0.03, 'rig_iron', sides=12)
+  # floor inside the legs: planks on sills, open round the casing
+  for xs_ in (-1.2, -0.45, 0.45, 1.2): panel(V3((xs_, 0, 0.05)), (0.18, 2 * (a0 - hl) - 0.1, 0.1), 'derrick_pine', bevel=0.08)
+  W_ = 2 * (a0 - hl) - 0.1; n_ = int(W_ / 0.25)
+  for k in range(n_):
+    y_ = -W_ / 2 + 0.125 + k * 0.25
+    if abs(y_ - yl) < 0.25:
+      for (xa, xb) in ((-W_ / 2, -0.16), (0.16, W_ / 2)): panel(V3(((xa + xb) / 2, y_, 0.13)), (xb - xa, 0.24, 0.05), 'derrick_pine', bevel=0.1)
+    else: panel(V3((0, y_, 0.13)), (W_, 0.24, 0.05), 'derrick_pine', bevel=0.1)
+  annulus((0, yl, 0.35), 0.07, 0.1, 0.7, 'rig_iron', seg=28, axis='z')   # the casing head
+  # samson post (two timbers astride the beam), the beam on its pin
+  xp, zb = F['samson_x'], F['beam_z']; bb, bh = F['beam_b'], F['beam_h']; xh = xp + F['head_arm']; xt = xp - F['tail_arm']
+  for sy in (-1, 1):
+    po = panel(V3((xp, sy * (bb / 2 + 0.012 + 0.1), (zb + 0.3) / 2)), (0.3, 0.2, zb + 0.3), 'derrick_pine', bevel=0.06); bore(po, (xp, sy * 0.1, zb), (xp, sy * 0.4, zb), 0.07)
+    slab((xp - 0.9, sy * (bb / 2 + 0.012 + 0.1), 0.06), (xp - 0.25, sy * (bb / 2 + 0.012 + 0.1), zb - 0.9), 0.14, 0.14, (0, 1, 0), 'derrick_pine')   # raking brace
+  bar(V3((xp, -0.42, zb)), V3((xp, 0.42, zb)), 0.05, 'rig_iron', sides=12)
+  bm_ = panel(V3(((xt - 0.15 + xh - 0.2) / 2, 0, zb)), (xh - 0.2 - (xt - 0.15), bb, bh), 'derrick_pine', bevel=0.05)
+  bore(bm_, (xp, -0.2, zb), (xp, 0.2, zb), 0.07); yp = -(bb / 2 + 0.1); bore(bm_, (xt, -0.2, zb), (xt, 0.2, zb), 0.05)
+  bar(V3((xt, yp - 0.07, zb)), V3((xt, 0.12, zb)), 0.035, 'rig_iron', sides=12)   # the pitman pin through the tail
+  bar(V3((xh - 0.196, 0, zb - 0.05)), V3((xh + 0.05, 0, zb - 0.05)), 0.035, 'rig_iron', sides=10)   # head iron
+  bar(V3((xh, 0, zb - 0.09)), V3((xh, 0, zb - 0.2)), 0.03, 'rig_iron', sides=10)   # its hook
+  # band wheel on its shaft in two jack posts, crank arm and pin outboard; the belt runs off to the engine house
+  rc_ = F['crank_r']; xc, zc = xt - rc_, F['wheel_z']; Rw = F['wheel_r']
+  for yj in (0.15, 0.85):
+    jp = panel(V3((xc, yj, (zc + 0.25) / 2)), (0.24, 0.12, zc + 0.25), 'derrick_pine', bevel=0.06); bore(jp, (xc, yj - 0.1, zc), (xc, yj + 0.1, zc), 0.085)
+  bar(V3((xc, -0.086, zc)), V3((xc, 0.97, zc)), 0.06, 'rig_iron', sides=14)
+  annulus((xc, 0.5, zc), Rw - 0.15, Rw, 0.3, 'derrick_pine', seg=56, axis='y'); annulus((xc, 0.5, zc), 0.063, 0.2, 0.3, 'derrick_pine', seg=24, axis='y')
+  for k in range(8):
+    a = 2 * math.pi * k / 8 + 0.2; d_ = V3((math.cos(a), 0, math.sin(a)))
+    slab(V3((xc, 0.5, zc)) + d_ * 0.204, V3((xc, 0.5, zc)) + d_ * (Rw - 0.154), 0.09, 0.07, (0, 1, 0), 'derrick_pine')
+  panel(V3((xc + rc_ / 2, -0.12, zc)), (rc_ + 0.2, 0.06, 0.14), 'rig_iron', bevel=0.2)
+  bar(V3((xc + rc_, -0.154, zc)), V3((xc + rc_, yp - 0.07, zc)), 0.04, 'rig_iron', sides=12)   # crank pin
+  P0 = V3((xt, yp, zc)); B0 = V3((xt, yp, zb)); Lp = (B0 - P0).length
+  bar(P0 + V3((0, 0, 0.085)), B0 - V3((0, 0, 0.075)), 0.05, 'derrick_pine', sides=8)   # the pitman
+  # drilling tools: temper screw from the hook, the clamp gripping the line, the line down into the casing
+  zcl = F['clamp_z']
+  bar(V3((xh, 0, zb - 0.24)), V3((xh, 0, zcl + 0.06)), 0.03, 'rig_iron', sides=10)
+  panel(V3((xh, yl / 2, zcl)), (0.12, yl + 0.14, 0.1), 'rig_iron', bevel=0.15)
+  bar(V3((xh, yl, zcl - 0.055)), V3((xh, yl, 0.42)), 0.014, 'drill_cable', sides=8)
+  bar(V3((xh, yl, zcl + 0.055)), V3((xh, yl, H - 0.02)), 0.014, 'drill_cable', sides=8)   # the line up to the crown sheave
+  link('pitman', [cyl_r(P0 + V3((0, 0, 0.08)), B0 - V3((0, 0, 0.07)), 0.075)], ('band_wheel', P0), ('walking_beam', B0), 'rigid')
+  link('drill_line', [cyl_r((xh, yl, zcl + 0.052), (xh, yl, H - 0.01), 0.03)], (None, V3((xh, yl, H))), ('drill_string', V3((xh, yl, zcl + 0.055))), 'rope')
+  sw = math.asin(rc_ / F['tail_arm']); s_ = F['head_arm'] * math.sin(sw) * 1.1 + 0.01   # a crank-rocker swings a little further one way
+  eye = box_r((xh - 0.07, -0.06, zb - 0.3), (xh + 0.07, 0.06, zb - 0.07))
+  mover('drill_string', 'slide', (0, 0, 1), (xh, 0, zb), [cyl_r((xh, 0, zcl - 0.05), (xh, 0, zb - 0.22), 0.05), box_r((xh - 0.08, -0.1, zcl - 0.07), (xh + 0.08, yl + 0.1, zcl + 0.07)),
+        cyl_r((xh, yl, 0.38), (xh, yl, zcl - 0.04), 0.035)], 'drill', reach_from='drill', path=[[0, 0, s_], [0, 0, -2 * s_]], travel_m=2 * s_, flex=[eye],
+        couple={'to': 'walking_beam', 'kind': 'lever', 'at': V3((xh, 0, zb))})
+  mover('walking_beam', 'rotate', (0, 1, 0), (xp, 0, zb), [box_r((xt - 0.2, -bb / 2 - 0.005, zb - 0.6), (xh + 0.1, bb / 2 + 0.005, zb + 0.6)), box_r((xt - 0.08, yp - 0.1, zb - 0.08), (xt + 0.08, -bb / 2 - 0.005, zb + 0.08))],
+        'drill', reach_from='drill', range_deg=[-math.degrees(sw) - 1.0, math.degrees(sw) + 1.0], journal_r=0.07, flex=[eye], couple={'to': 'band_wheel', 'kind': 'rocker', 'pin_at': P0, 'at': B0})
+  mover('band_wheel', 'rotate', (0, 1, 0), (xc, 0, zc), [cyl_r((xc, 0.33, zc), (xc, 0.67, zc), Rw + 0.05), cyl_r((xc, -0.09, zc), (xc, 0.98, zc), 0.066), cyl_r((xc, yp - 0.09, zc), (xc, -0.085, zc), rc_ + 0.12)],
+        'tend', reach_from='tend', rpm_work=[30, 60], journal_r=0.085)
+  feat('temper_screw', 'control', V3((xh, 0, zcl + 0.3)), reach_from='drill', tags=['tools'], does='let out the screw a little at a time as the bit cuts down')
+  feat('crank', 'control', V3((xc + rc_, yp, zc)), reach_from='tend', tags=['crank'], does='the crank drives the pitman that rocks the beam')
+  USE.append(('drill', xh + 0.45, -0.5, 0.16)); USE.append(('tend', xc + 0.5, -0.85, 0.0)); USE.append(('climb', a0 + 0.4, 0.0, 0.0))
+  print('WORKS_DERRICK %.1f m derrick, beam %.2f:%.2f m on a %.2f m crank, stroke %.2f m, pitman %.2f m' % (H, F['head_arm'], F['tail_arm'], rc_, 2 * F['head_arm'] * math.sin(sw), Lp))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -2374,7 +2489,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -2382,7 +2497,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
+       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []
