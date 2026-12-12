@@ -723,6 +723,9 @@ def skyplaza():
     sheet_grid([[ga_ + V3((0, 0, zd + 0.11)), ga_ + V3((0, 0, zd + 1.07))], [gb_ + V3((0, 0, zd + 0.11)), gb_ + V3((0, 0, zd + 1.07))]], gl, 0.012, 'gate_glass')
     rot_ = 90.0 if (V3((0, 0, 1)).cross(-gt_ * sy)).dot(n_in) > 0 else -90.0   # the sign that swings the leaf in
     mover('dock_gate_%s' % ('a' if sy > 0 else 'b'), n0_, kind='door', pivot=tuple(ax_ + V3((0, 0, zd))), axis=(0, 0, 1), open_deg=rot_)
+  # gate stop: a steel block on the deck at the meeting stiles, sky side, that both leaves shut against (door frame tests
+  # 12 Dec: pushed past shut, the leaves swung on out over the drop with nothing to meet; a gate at an edge stops at shut)
+  gs_ = gc_ - n_in * 0.04; panel(V3((gs_.x, gs_.y, zd + 0.065)), (0.03, 0.16, 0.13), frame, yaw=math.atan2(gt_.y, gt_.x) - math.pi / 2, bevel=0.3)
   panel(gc_ + n_in * 0.38 + V3((0, 0, zd - 0.02)), (0.5, gw, 0.03), lens, yaw=gate_a, bevel=0.2)
   feat('dock_gate', 'openable', gc_ + gt_ * hh_ + V3((0, 0, zd + 0.6)), hinge=[0, 0, 1], does='gate to the sky-tram dock: swings in when a cabin is coupled, closes itself')
   bo_ = gc_ + n_in * 0.48; USE.append(('board', bo_.x, bo_.y, zd))
@@ -877,4 +880,57 @@ def hangglider():
   feat_xf(Mp)
 
 
-{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza, 'skydock': skydock, 'hangglider': hangglider}[F['form']]()
+# ------------------------------------------------------------------------------------------------------------- lift cell
+def liftcell():
+  """one lift-mineral vacuum cell (original design): the hexagonal module every Highward hull, keel and plaza is packed
+  with, shown as a spare in its steel ground-handling cradle. The cell wall is the invented lift mineral (sealed pale
+  ceramic look) and carries itself: no frame inside, a stainless evacuation valve boss on top, a stamped ID plate. The
+  cradle is real: two steel channel rails, cross bearers, rubber saddle pads and two ratchet webbing straps that hold the
+  cell down, because a vacuum cell is lighter than the air it displaces. physics.py checks the cell floats (lift >= its
+  own mass + 5 %) and that the cradle outweighs its pull with a 1.5 margin, so a parked spare never drifts off."""
+  R = F['cell_r']; h = F['cell_h']; zc = F.get('cradle_h', 0.155)   # R: across corners / 2 (hexagon side)
+  skin = _mat('hw_cellskin', None, 'smooth_concrete_floor', 0.4, target=tuple(F.get('skin', (0.26, 0.25, 0.235))), contrast=0.12, rough=0.5, smooth=True)
+  steel = _mat('hw_cradle_paint', None, 'blue_metal_plate', 1.5, target=tuple(F.get('paint', (0.18, 0.14, 0.03))), contrast=0.25, rough=0.45, smooth=True)
+  frame = _mat('hw_stainless', None, 'metal_plate_02', 4.0, metal=1.0, target=(0.5, 0.5, 0.51), contrast=0.1, rough=0.3, smooth=True)
+  dark = _mat('hw_trim', None, 'rubber_tiles', 4.0, target=(0.03, 0.03, 0.032), contrast=0.3, rough=0.6)
+  web = _mat('hw_webbing', None, 'rough_linen', 3.0, target=(0.4, 0.22, 0.03), contrast=0.4, rough=0.8)
+  # the cell: a hexagonal prism with softened edges (a 6-sided revolve: corners on +-x), standing on its end
+  e_ = 0.04
+  revolve(V3((0, 0, zc)), [(0.0, 0.0), (R - e_, 0.0), (R, e_), (R, h - e_), (R - e_, h), (0.0, h)], skin, n=6, name='cell')
+  zt = zc + h
+  bar(V3((0, 0, zt - 0.005)), V3((0, 0, zt + 0.035)), 0.05, frame, sides=16)    # evacuation valve boss
+  bar(V3((0, 0, zt + 0.035)), V3((0, 0, zt + 0.05)), 0.022, dark, sides=12)     # sealed cap
+  feat('valve_port', 'control', V3((0, 0, zt + 0.05)), does='evacuation valve: the cell is pumped down and sealed here; open it and the cell fills and stops lifting')
+  ap_ = R * math.sqrt(3) / 2   # apothem: the flat faces on +-y
+  panel(V3((0, -ap_ - 0.002, zc + 1.2)), (0.24, 0.006, 0.08), frame, bevel=0.3)   # stamped ID plate, 2 mm proud of the face
+  # cradle: two channel rails along x, cross bearers, rubber saddle pads under the cell's end face
+  Lr = 2 * R + 0.3
+  for sy in (-1, 1):
+    y_ = sy * 0.62
+    panel(V3((0, y_, 0.05)), (Lr, 0.1, 0.1), steel, bevel=0.1)   # rail
+  for sx in (-1, 1):
+    panel(V3((sx * (Lr / 2 - 0.08), 0, 0.12)), (0.1, 1.44, 0.04), steel, bevel=0.1)   # cross bearer on the rails
+    for sy in (-1, 1): panel(V3((sx * 0.55, sy * 0.62, 0.1 + (zc - 0.1) / 2 + 0.0025)), (0.22, 0.12, zc - 0.1 - 0.005 + 0.01), dark, bevel=0.2)   # saddle pad
+  # ratchet straps: up from a rail anchor, over the top across the flats, down to the other rail
+  for sx in (-0.45, 0.45):
+    t_ = 0.004; w_ = 0.05; yo = ap_ + 0.004
+    pts = [(sx, -0.62, 0.1), (sx, -yo, zc + 0.3), (sx, -yo, zt + 0.004), (sx, yo, zt + 0.004), (sx, yo, zc + 0.3), (sx, 0.62, 0.1)]
+    # one continuous closed strap (a single body from rail to rail: it is cradle, not cell): width along x, thickness
+    # along the local normal, the normal averaged at each bend so the strap wraps the corners
+    P_ = [V3(q) for q in pts]; N_ = []
+    for k in range(len(P_)):
+      ns = [((P_[j + 1] - P_[j]).cross(V3((1, 0, 0)))).normalized() for j in (k - 1, k) if 0 <= j < len(P_) - 1]
+      N_.append((sum(ns, V3((0, 0, 0))) / len(ns)).normalized())
+    bm = bmesh.new(); rows = []
+    for p_, n_ in zip(P_, N_):
+      rows.append([bm.verts.new(p_ + V3((dx_ * w_ / 2, 0, 0)) + n_ * dn_ * t_ / 2) for dx_, dn_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    for k in range(len(rows) - 1):
+      for q in range(4): bm.faces.new((rows[k][q], rows[k][(q + 1) % 4], rows[k + 1][(q + 1) % 4], rows[k + 1][q]))
+    bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('strap'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('strap', me); bpy.context.collection.objects.link(o); me.uv_layers.new(); log_uv(o); finish(o, web)
+    panel(V3((sx, -yo - 0.02, zc + 0.6)), (0.07, 0.03, 0.12), frame, bevel=0.3)   # ratchet buckle
+    feat('tie_down_%s' % ('fwd' if sx > 0 else 'aft'), 'control', V3((sx, -yo - 0.035, zc + 0.6)), tags=['tie_down'], does='ratchet strap: holds the cell down in its cradle; release both and the cell rises')
+  USE.append(('inspect', 0.0, -ap_ - 0.8, 0.0)); USE.append(('release', 0.45, -ap_ - 0.4, 0.0))
+
+
+{'skytram': skytram, 'glassbridge': glassbridge, 'paperglider': paperglider, 'lifthull': lifthull, 'skyskiff': skyskiff, 'mooringmast': mooringmast, 'skyplaza': skyplaza, 'skydock': skydock, 'hangglider': hangglider, 'liftcell': liftcell}[F['form']]()

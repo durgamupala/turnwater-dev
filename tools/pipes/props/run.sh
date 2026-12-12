@@ -155,7 +155,7 @@ done
 mkdir -p $R/final/world
 python3 -c "import json;[print(p['id'],p.get('use_check',p.get('use','none'))) for p in json.load(open('$P/props.json'))['props'] if (not '$ONLY' or p['id'] in '$ONLY'.split(','))]" | while read id use; do
   [ -f $R/final/${id}_bl.glb ] || continue
-  case $use in container|bag) k=container;; *) k=item;; esac
+  case $use in container|bag|store) k=container;; *) k=item;; esac
   ss=''; case $(python3 -c "import json;print([p.get('gen','') for p in json.load(open('$P/props.json'))['props'] if p['id']=='$id'][0])") in assemble:branch_pile|assemble:stone_ring) [ -f $R/assembled/s1/${id}_bl.glb ] && ss=$R/assembled/s1/${id}_bl.glb;; esac   # piles: judge stacking on the pre-join pieces
   WR_CONTAIN_USE=$use WR_STACK_SRC=$ss BLENDER_CMD=$W/blender/blender $W/blender/blender -b -P $(dirname $P)/qa/world_rules.py -- $R/final/world/${id}.json $R/final/${id}_bl.glb $k 2>&1 | grep '^WORLD_RULES' || echo "WORLD_RULES ERROR $id"
 done

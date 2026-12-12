@@ -57,7 +57,7 @@ def limit_issues(F):
   return out
 
 # where each form reads the height it is judged at (physics.py), and its default
-FLIES = {'lifthull': ('engine', 2000), 'skytram': ('engine', 2000), 'skyplaza': ('fit', 2000), 'skyskiff': ('fit', 2000), 'hangglider': ('fit', 2000)}
+FLIES = {'lifthull': ('engine', 2000), 'skytram': ('engine', 2000), 'skyplaza': ('fit', 2000), 'skyskiff': ('fit', 2000), 'hangglider': ('fit', 2000), 'liftcell': ('fit', 2000)}
 
 def altitude_m(F, E):
   src, dflt = FLIES.get(F.get('form'), (None, None))

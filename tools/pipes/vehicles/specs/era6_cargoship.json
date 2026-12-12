@@ -139,6 +139,11 @@
      "wear"
     ]
    }
+  ],
+  "free_swing": [
+   "crane_fore",
+   "crane_aft",
+   "accommodation_ladder"
   ]
  },
  "engine": {

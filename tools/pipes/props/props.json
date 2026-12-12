@@ -357,6 +357,78 @@
      ]
     }
    ]
+  },
+  {
+   "id": "offering_stone",
+   "name": "cup-marked offering stone",
+   "size": 0.8,
+   "tris": 8000,
+   "prompt": "a low flat-topped field boulder with round pecked cup-marks, berries and hazelnuts laid in two of the hollows",
+   "photo_query": "cup marked stone | cup and ring marked rock | cup marks boulder",
+   "use": "none",
+   "density": 2600,
+   "control": "boulder_01",
+   "shot": "field",
+   "gen": "assemble:offering_stone",
+   "field_elev": 40,
+   "type": "offering_stone",
+   "uses": [
+    "place",
+    "touch"
+   ],
+   "contents": [
+    {
+     "id": "berries",
+     "kind": "food",
+     "name": "offered berries",
+     "uses": [
+      "eat",
+      "cook"
+     ]
+    },
+    {
+     "id": "hazelnuts",
+     "kind": "food",
+     "name": "offered hazel nuts",
+     "uses": [
+      "eat",
+      "crack"
+     ]
+    }
+   ],
+   "shot_env": "SINK=0.02"
+  },
+  {
+   "id": "grain_bin",
+   "name": "wattle and daub grain bin",
+   "size": 0.7,
+   "tris": 10000,
+   "prompt": "a prehistoric wattle and daub grain storage bin, clay-plastered woven stakes, filled with grain, a woven lid leaning against it",
+   "photo_query": "wattle and daub | daub storage bin | prehistoric granary basket clay",
+   "use": "container",
+   "density": 1400,
+   "control": "wicker_basket_01",
+   "shot": "field",
+   "gen": "assemble:grain_bin",
+   "field_elev": 35,
+   "type": "grain_bin",
+   "uses": [
+    "store",
+    "open"
+   ],
+   "contents": [
+    {
+     "id": "grain",
+     "kind": "food",
+     "name": "stored wild grain (emmer)",
+     "uses": [
+      "eat",
+      "cook",
+      "grind"
+     ]
+    }
+   ],
+   "use_check": "store"
   }
  ],
  "moved": {

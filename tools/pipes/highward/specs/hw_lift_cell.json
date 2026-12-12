@@ -1,0 +1,82 @@
+{
+ "id": "hw_lift_cell",
+ "name": "Highward lift-mineral vacuum cell (spare, in its cradle)",
+ "size": 2.61,
+ "tris": 20000,
+ "prompt": "a large hexagonal sealed module of pale grey ceramic skin standing on end in a painted steel ground cradle, held down by two orange ratchet straps, outdoors on a concrete yard, daylight",
+ "avoid": [
+  "logo",
+  "brand",
+  "text",
+  "cartoon",
+  "toy",
+  "science fiction neon"
+ ],
+ "photo": {
+  "query": "hexagonal module | large crate strapped on pallet",
+  "control_query": "wooden ladder",
+  "control_scan": "wooden_ladder",
+  "backplate": "dry_hay_field",
+  "side_on": 30,
+  "cam_elev": 12,
+  "material_query": "ceramic panel"
+ },
+ "engine": {
+  "need": "vehicle",
+  "kind": "lift_cell",
+  "name": "lift cell",
+  "lift": {
+   "by": "vacuum_cells",
+   "altitude_m": 2000
+  },
+  "materials": {
+   "lift_mineral": {
+    "cells": 1,
+    "density": 0
+   }
+  }
+ },
+ "fit": {
+  "form": "liftcell",
+  "forms": "highward",
+  "item_type": "lift_cell",
+  "cell_r": 1.1547,
+  "cell_h": 2.0,
+  "cradle_h": 0.155,
+  "bbox_m": [
+   2.61,
+   2.05,
+   2.205
+  ],
+  "skin": [
+   0.26,
+   0.25,
+   0.235
+  ],
+  "paint": [
+   0.18,
+   0.14,
+   0.03
+  ],
+  "spec_level": 0.5,
+  "rough_min": 0.3,
+  "shape_bar": "real",
+  "density": 7850,
+  "solid_share": 0.12,
+  "shell_kg_m2": 0.25,
+  "envelope_min_m3": 3,
+  "skin_ratio": 0.2,
+  "altitude_m": 2000,
+  "mass_kg": 70.0,
+  "tol": {
+   "size": 0.08,
+   "mass": 0.5
+  },
+  "features_required": [
+   "valve_port",
+   "tie_down_fwd",
+   "tie_down_aft"
+  ],
+  "contents": []
+ }
+}

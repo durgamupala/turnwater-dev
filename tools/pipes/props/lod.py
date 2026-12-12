@@ -24,6 +24,26 @@ bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for o in list(bpy.context.scene.objects):
   if o != ob and o not in MV: bpy.data.objects.remove(o)
 XF = mathutils.Matrix.Identity(4)   # everything done to the body's mesh, done to the panels and hinges too
+# normal maps from image-to-3D lean green-flipped (job 43 audit 12 Dec: gen clay_pot/basket/fire_stones read 1.26-1.35,
+# 0.74-0.79 once G is inverted; real OpenGL maps 0.35-1.13): bumps lit from the wrong side. Measure each one (qa/glb_audit
+# normal_flip, top-down rows) and invert G when the flipped reading is clearly the integrable one.
+try:
+  import numpy as _npn
+  def _nflip(n):   # same measure as qa/glb_audit.normal_flip (that module needs PIL, which Blender's python lacks)
+    x = n[..., 0] * 2 - 1; y = n[..., 1] * 2 - 1; z = _npn.clip(n[..., 2] * 2 - 1, 0.2, 1); p = -x / z; q = y / z
+    dp = (p[2:, 1:-1] - p[:-2, 1:-1]) / 2; dq = (q[1:-1, 2:] - q[1:-1, :-2]) / 2
+    a_ = float(_npn.abs(dp - dq).mean()); b_ = float(_npn.abs(dp + dq).mean()); return a_ / max(b_, 1e-9), max(a_, b_)
+  for _m in {m for o in [ob] + MV for m in o.data.materials if m and m.node_tree}:
+    for _nd in _m.node_tree.nodes:
+      if _nd.type == 'NORMAL_MAP' and _nd.inputs['Color'].links and _nd.inputs['Color'].links[0].from_node.type == 'TEX_IMAGE':
+        _im = _nd.inputs['Color'].links[0].from_node.image
+        if not _im or _im.get('tw_g_fixed'): continue
+        _w, _h = _im.size; _px = _npn.array(_im.pixels[:], _npn.float32).reshape(_h, _w, 4)
+        _r1, _sig = _nflip(_px[::-1, :, :3]); _f = _px[::-1, :, :3].copy(); _f[..., 1] = 1 - _f[..., 1]; _r2, _ = _nflip(_f)
+        if _sig >= 0.004 and _r1 > float(os.environ.get('NORMAL_FIX_AT', '1.15')) and _r2 < 1.0:
+          _px[..., 1] = 1 - _px[..., 1]; _im.pixels[:] = _px.ravel(); _im.pack(); _im['tw_g_fixed'] = 1
+        print('NORMAL_FLIP', _im.name, round(_r1, 2), '->', round(_r2, 2), 'fixed' if _im.get('tw_g_fixed') else 'kept')
+except Exception as _e: print('NORMAL_FLIP_SKIP', repr(_e)[:80])
 # stand it on the ground the way it would really rest. Pixal3D keeps the photo's camera tilt, so every convex-hull
 # support plane is a candidate rest pose. Default: the biggest flat base within 55 degrees of the photo's "down".
 # But if another rest pose is far more stable (support area / centre-of-mass height), the object would topple onto it
