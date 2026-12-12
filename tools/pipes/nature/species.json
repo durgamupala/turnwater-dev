@@ -1737,8 +1737,7 @@
     "control_scan": "shrub_02",
     "backplate": "hausdorf_meadow",
     "cam_elev": 15,
-    "control_query": "willow shrub | young willow bush",
-    "ground_patch": 0
+    "control_query": "willow shrub | young willow bush"
    },
    "note": "shrub_02_a scan (1.7 m, narrow lanceolate leaves, red-brown shoots: a young Salix), real scale"
   },
@@ -1825,6 +1824,403 @@
     "control_query": "catharanthus roseus plant | madagascar periwinkle plant"
    },
    "note": "periwinkle_plant_02 scan (0.41 m, pink five-petal flowers = Catharanthus roseus), real scale"
+  },
+  {
+   "id": "wild_rooibos",
+   "name": "wild rooibos bush",
+   "type": "herb_brew",
+   "kind": "shrub",
+   "src": {
+    "scan": "wild_rooibos_bush",
+    "path": "prep",
+    "tris": 6000,
+    "split": 0,
+    "object": "wild_rooibos_bush_a"
+   },
+   "height_m": 0.54,
+   "uses": [
+    "pick",
+    "cut",
+    "dry",
+    "brew"
+   ],
+   "contents": [
+    {
+     "id": "rooibos_tips",
+     "kind": "ingredient",
+     "name": "rooibos needle-leaf tips (bruised, fermented and dried for red tea)",
+     "uses": [
+      "pick",
+      "bruise",
+      "ferment",
+      "dry",
+      "brew",
+      "store"
+     ]
+    },
+    {
+     "id": "rooibos_stems",
+     "kind": "material",
+     "name": "woody stems",
+     "uses": [
+      "kindle",
+      "bundle"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "seedling",
+     20,
+     0.15
+    ],
+    [
+     "young",
+     120,
+     0.5
+    ],
+    [
+     "bush",
+     365,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "wet": "bright green needle leaves",
+    "dry": "grey-green, tips harvested in summer"
+   },
+   "habitat": "sandy, acid, dry mountain slopes; winter rain, hot dry summers",
+   "photo": {
+    "query": "aspalathus linearis bush | rooibos plant in the wild | wild rooibos",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "wallpaper",
+     "logo",
+     "pattern",
+     "tea cup",
+     "teabag",
+     "packet",
+     "mug"
+    ],
+    "control_scan": "wild_rooibos_bush",
+    "backplate": "aarfontein_dirt_road",
+    "cam_elev": 25,
+    "control_query": "aspalathus linearis bush | wild rooibos",
+    "ground_tex": "gravelly_sand",
+    "contact_set": "stone_01",
+    "ground_patch": 0
+   },
+   "note": "wild_rooibos_bush_a scan (0.54 m, Namaqualand), real scale"
+  },
+  {
+   "id": "glossy_currant",
+   "name": "glossy currant",
+   "type": "shrub_fruit",
+   "kind": "shrub",
+   "src": {
+    "scan": "searsia_lucida",
+    "path": "prep",
+    "tris": 14000,
+    "split": 0,
+    "object": "searsia_lucida_a_LOD0"
+   },
+   "height_m": 2.34,
+   "uses": [
+    "pick",
+    "cut",
+    "gather",
+    "rest_under"
+   ],
+   "contents": [
+    {
+     "id": "currant_berries",
+     "kind": "food",
+     "name": "small sweet-sour berries",
+     "uses": [
+      "pick",
+      "eat",
+      "cook",
+      "dry",
+      "crush",
+      "brew"
+     ]
+    },
+    {
+     "id": "currant_wood",
+     "kind": "material",
+     "name": "hard springy branches",
+     "uses": [
+      "cut",
+      "bend",
+      "bow",
+      "fence",
+      "kindle"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "seedling",
+     30,
+     0.08
+    ],
+    [
+     "sapling",
+     365,
+     0.35
+    ],
+    [
+     "shrub",
+     1100,
+     0.75
+    ],
+    [
+     "mature",
+     2200,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "winter": "flowers",
+    "spring": "berries ripen brown",
+    "summer": "glossy three-part leaves",
+    "autumn": "evergreen"
+   },
+   "habitat": "dry scrub, rocky slopes and dunes; evergreen, drought hardy",
+   "grazed_by": [
+    "wild_goat",
+    "donkey",
+    "red_deer"
+   ],
+   "photo": {
+    "query": "searsia lucida shrub | glossy currant bush | rhus lucida",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "wallpaper",
+     "logo",
+     "pattern"
+    ],
+    "control_scan": "searsia_lucida",
+    "backplate": "aarfontein_dirt_road",
+    "cam_elev": 15,
+    "control_query": "searsia lucida shrub | rhus lucida",
+    "ground_tex": "gravelly_sand",
+    "contact_set": "stone_01",
+    "ground_patch": 0
+   },
+   "note": "searsia_lucida_a scan (2.34 m), real scale"
+  },
+  {
+   "id": "ice_plant",
+   "name": "common ice plant",
+   "type": "herb_food",
+   "kind": "herb",
+   "src": {
+    "scan": "crystalline_iceplant",
+    "path": "prep",
+    "tris": 3000,
+    "split": 0,
+    "object": "crystalline_iceplant_a_LOD0"
+   },
+   "height_m": 0.08,
+   "uses": [
+    "pick",
+    "eat",
+    "cook",
+    "gather"
+   ],
+   "contents": [
+    {
+     "id": "ice_plant_leaves",
+     "kind": "food",
+     "name": "salty juicy leaves",
+     "uses": [
+      "pick",
+      "eat",
+      "cook",
+      "rinse",
+      "pickle"
+     ]
+    },
+    {
+     "id": "ice_plant_seed",
+     "kind": "food",
+     "name": "tiny seeds (ground to flour)",
+     "uses": [
+      "thresh",
+      "grind",
+      "cook",
+      "eat",
+      "bake",
+      "store"
+     ]
+    },
+    {
+     "id": "ice_plant_ash",
+     "kind": "material",
+     "name": "plant ash (soda for soap and glass)",
+     "uses": [
+      "burn",
+      "collect",
+      "mix"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "seedling",
+     10,
+     0.2
+    ],
+    [
+     "rosette",
+     40,
+     0.6
+    ],
+    [
+     "spreading",
+     80,
+     1.0
+    ],
+    [
+     "red_dry",
+     140,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "wet": "green, glittering water cells",
+    "dry": "turns red, then dies back"
+   },
+   "habitat": "salty, sandy ground: coasts, dry flats",
+   "photo": {
+    "query": "mesembryanthemum crystallinum plant | ice plant on sand",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "wallpaper",
+     "logo",
+     "pattern",
+     "ice cream",
+     "freezer"
+    ],
+    "control_scan": "crystalline_iceplant",
+    "backplate": "goegap",
+    "cam_elev": 35,
+    "control_query": "mesembryanthemum crystallinum plant | ice plant on sand",
+    "ground_tex": "gravelly_sand",
+    "contact_set": "stone_01",
+    "ground_patch": 0
+   },
+   "note": "crystalline_iceplant_a scan (0.28 m wide, 0.08 m tall), real scale"
+  },
+  {
+   "id": "quiver_tree",
+   "name": "quiver tree",
+   "type": "tree",
+   "kind": "tree",
+   "src": {
+    "scan": "quiver_tree_01",
+    "path": "prep",
+    "tris": 24000,
+    "split": 0
+   },
+   "height_m": 2.72,
+   "wood_density": 350,
+   "trunk_taper": 0.5,
+   "uses": [
+    "fell",
+    "climb",
+    "gather",
+    "hollow",
+    "rest_under"
+   ],
+   "contents": [
+    {
+     "id": "quiver_branch",
+     "kind": "material",
+     "name": "soft fibrous branch (pith scooped out = a light tube for arrows or water)",
+     "uses": [
+      "cut",
+      "hollow",
+      "carry",
+      "store"
+     ]
+    },
+    {
+     "id": "aloe_flowers",
+     "kind": "food",
+     "name": "yellow flower spikes full of nectar",
+     "uses": [
+      "pick",
+      "eat",
+      "suck",
+      "cook"
+     ]
+    },
+    {
+     "id": "bark_scales",
+     "kind": "material",
+     "name": "golden bark scales",
+     "uses": [
+      "peel",
+      "kindle"
+     ]
+    }
+   ],
+   "stages": [
+    [
+     "seedling",
+     60,
+     0.04
+    ],
+    [
+     "young",
+     1500,
+     0.3
+    ],
+    [
+     "branching",
+     5000,
+     0.7
+    ],
+    [
+     "mature",
+     12000,
+     1.0
+    ]
+   ],
+   "seasons": {
+    "winter": "bright yellow flower spikes, birds and baboons drink the nectar",
+    "summer": "grey-green leaf rosettes, white powdery branches reflect the sun"
+   },
+   "habitat": "hot rocky desert slopes; stores water in its fibrous trunk",
+   "photo": {
+    "query": "aloidendron dichotomum tree | quiver tree in the desert | kokerboom",
+    "not_title": [
+     "drawing",
+     "illustration",
+     "map",
+     "wallpaper",
+     "logo",
+     "night sky",
+     "milky way",
+     "star trail"
+    ],
+    "control_scan": "quiver_tree_01",
+    "backplate": "goegap",
+    "cam_elev": 10,
+    "control_query": "aloidendron dichotomum tree | quiver tree in the desert",
+    "ground_tex": "gravelly_sand",
+    "contact_set": "stone_01",
+    "ground_patch": 0
+   },
+   "note": "quiver_tree_01 scan (2.72 m young tree, Namaqualand), real scale"
   }
  ],
  "animals": [

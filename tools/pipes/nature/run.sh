@@ -83,7 +83,10 @@ while read cls id scan; do
     if [ -s $d/shotfit/${id}_bl.glb ]; then   # crops: photographed as a field (same atlas, same patch repair)
       DELIGHT_MODE=patch $BL -b -P $Q/delight.py -- $d/shotfit/${id}_bl.glb $d/shotfit/${id}_bl.glb $d/shotfit/delight.json > /dev/null 2>&1; g=$d/shotfit/${id}_bl.glb; fi
     $GT meshopt $d/fit/${id}_bl.glb $d/fit/$id.glb --level high > /dev/null 2>&1 || echo "PACK FAIL $id"
-    export BACKPLATE=$(J $id "['photo']['backplate']") CAM_ELEV=$(J $id "['photo']['cam_elev']") GROUND_PATCH=$(J $id "['photo'].get('ground_patch', 1)")   # animals: 0 (the patch edge read as a dark ring round the deer, owner gap sheet 12 Dec)
+    export BACKPLATE=$(J $id "['photo']['backplate']") CAM_ELEV=$(J $id "['photo']['cam_elev']") GROUND_PATCH=$(J $id "['photo'].get('ground_patch', 1)")
+    # habitat ground: arid species get desert ground under them and stones (not moss) as contact cover
+    unset GROUND_PATCH_TEX FIELD_CONTACT_SET; gt_=$(J $id "['photo'].get('ground_tex')"); cs_=$(J $id "['photo'].get('contact_set')")
+    [ -n "$gt_" ] && export GROUND_PATCH_TEX=$gt_; [ -n "$cs_" ] && export FIELD_CONTACT_SET=$cs_   # animals: 0 (the patch edge read as a dark ring round the deer, owner gap sheet 12 Dec)
     $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/shot.png late_afternoon 640 studio > $d/shot.log 2>&1 || echo "SHOT FAIL $id"
     UPMASK=1 $BL -b -P $Q/prop_shot.py -- $g $TEX $SKY $d/field.png late_afternoon 640 > $d/field.log 2>&1 || echo "FIELD FAIL $id"
     $BL -b -P $Q/blotch_audit.py -- $d/audit.json $g > $d/audit.log 2>&1 || echo "AUDIT FAIL $id"
@@ -96,6 +99,9 @@ mkdir -p $R/ctl
   python3 $P/phfetch.py $cs $PH/$cs 1k > /dev/null 2>&1; BP=$(python3 -c "import json; print(next(i['photo']['backplate'] for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))")
   CE=$(python3 -c "import json; print(next(i['photo']['cam_elev'] for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))")
   export GROUND_PATCH=$(python3 -c "import json; print(next(i['photo'].get('ground_patch', 1) for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))")
+  unset GROUND_PATCH_TEX FIELD_CONTACT_SET   # the control gets its species' habitat ground too
+  gt_=$(python3 -c "import json; print(next(i['photo'].get('ground_tex') or '' for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))"); [ -n "$gt_" ] && export GROUND_PATCH_TEX=$gt_
+  cs_=$(python3 -c "import json; print(next(i['photo'].get('contact_set') or '' for i in json.load(open('$R/items.json')) if i['photo']['control_scan']=='$cs'))"); [ -n "$cs_" ] && export FIELD_CONTACT_SET=$cs_
   $BL -b -P $(dirname $P)/invent/ctl.py -- $PH/$cs/$cs.gltf $R/ctl/${cs}_bl.glb > $R/ctl/$cs.log 2>&1 \
     && BACKPLATE=$BP CAM_ELEV=$CE $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $TEX $SKY $R/ctl/${cs}_shot.png late_afternoon 640 studio >> $R/ctl/$cs.log 2>&1 \
     && BACKPLATE=$BP CAM_ELEV=$CE UPMASK=1 $BL -b -P $Q/prop_shot.py -- $R/ctl/${cs}_bl.glb $TEX $SKY $R/ctl/${cs}_field.png late_afternoon 640 >> $R/ctl/$cs.log 2>&1 || echo "CTL FAIL $cs"

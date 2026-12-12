@@ -37,6 +37,22 @@ for ii, im in enumerate(g.get('images', [])):
   im['uri'] = new; im['mimeType'] = 'image/png'; n += 1
   import numpy as _n; cut = float((_n.asarray(amap) < 128).mean())
   print('PH_ALPHA', I, nm, 'cut share %.2f' % cut)
+# an opaque material on the same diffuse as a merged cut-out (wild_rooibos_bush: stems share the leaf atlas) kept the
+# plain JPG, whose cut area is black: glb_audit saw 61% near-black texels. Point it at the merged RGBA too (MASK).
+merged = {im['uri'].replace('_rgba.png', '.jpg'): k for k, im in enumerate(g.get('images', [])) if im.get('uri', '').endswith('_rgba.png')}
+for m in g.get('materials', []):
+  t = m.get('pbrMetallicRoughness', {}).get('baseColorTexture')
+  if not t or m.get('alphaMode') in ('MASK', 'BLEND'): continue
+  src = g['textures'][t['index']]['source']; uri = g['images'][src].get('uri', '')
+  if uri in merged:
+    g['textures'].append({'source': merged[uri]}); t['index'] = len(g['textures']) - 1
+    m['alphaMode'] = 'MASK'; m['alphaCutoff'] = 0.5; print('PH_SHARED_ATLAS', I, m.get('name'))
+# a MASK material on a plain JPG with no cut-out map anywhere (quiver_tree_01_leaf: modelled succulent leaves) has
+# nothing to cut: the importer then wires the JPG's alpha (all 1) in and every gate takes the solid leaves for cards
+for m in g.get('materials', []):
+  t = m.get('pbrMetallicRoughness', {}).get('baseColorTexture')
+  if t and m.get('alphaMode') in ('MASK', 'BLEND') and g['images'][g['textures'][t['index']]['source']].get('uri', '').lower().endswith(('.jpg', '.jpeg')):
+    m.pop('alphaMode', None); m.pop('alphaCutoff', None); print('PH_SOLID_LEAF', I, m.get('name'))
 for m in g.get('materials', []):   # cut-out maps are masks: BLEND sorts badly in game and blurs edges
   if m.get('alphaMode') == 'BLEND': m['alphaMode'] = 'MASK'; m['alphaCutoff'] = 0.5
 json.dump(g, open(gp, 'w'))

@@ -89,7 +89,9 @@ if DEAD:
   V0 = verts(L0); mn, mx = V0.min(0), V0.max(0); H = float(mx[2])
   notes['wood_volume_m3'] = round(WOOD_VOX, 4)
 def is_leaf(m):
-  b = m and m.use_nodes and m.node_tree.nodes.get('Principled BSDF'); return bool(b and b.inputs['Alpha'].is_linked)
+  # cut-out cards (alpha wired), or modelled solid leaves named so (quiver tree rosettes, 12 Dec): foliage either way
+  b = m and m.use_nodes and m.node_tree.nodes.get('Principled BSDF')
+  return bool(b and b.inputs['Alpha'].is_linked) or bool(m and any(w in m.name.lower() for w in ('leaf', 'leaves', 'needle')))
 def leaf_faces(o):
   li = {i for i, m in enumerate(o.data.materials) if is_leaf(m)}
   return [p for p in o.data.polygons if p.material_index in li], li

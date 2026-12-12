@@ -12,3 +12,5 @@ nature7: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature7 tussock_
 nature8a: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature8a village_dog domestic_cat
 nature8b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature8b donkey rock_pigeon
 nature9: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature9 grey_willow rosy_periwinkle
+nature10a: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature10a wild_rooibos glossy_currant
+nature10b: bash $SRC/tools/pipes/nature/run.sh /workspace/results/nature10b ice_plant quiver_tree

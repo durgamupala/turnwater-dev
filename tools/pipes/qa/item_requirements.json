@@ -1815,6 +1815,32 @@
     "wind_sway",
     "growth_stages"
    ]
+  },
+  "herb_brew": {
+   "uses": [
+    "pick"
+   ],
+   "contents": {
+    "ingredient": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
+  },
+  "shrub_fruit": {
+   "uses": [
+    "pick",
+    "cut"
+   ],
+   "contents": {
+    "food": 1,
+    "material": 1
+   },
+   "features": [
+    "wind_sway",
+    "growth_stages"
+   ]
   }
  },
  "brands": [
