@@ -2,6 +2,8 @@
 # Which room-shot settings make REAL scanned household objects read as photos? (hh8b: real-scan controls in the room
 # scored realness -5.5..-6, so the room, not the items, held 17 of 18 items under the photo bar.)
 #   bash room_lab.sh OUT_DIR     (on a pipeline pod: /workspace/blender, scan cache, qa/photo_ref.py with CLIP)
+# 12 Dec (hhlab4): detail lab. Real scans sat at detail z -0.6..-1.8 in this room: try camera sharpening / no lens
+# softening / deeper focus. Defaults already WARM 0.06 + 50 mm (hhlab3x).
 # Renders Poly Haven controls (+ two of our items) under each variant, scores all with photo_ref, prints LAB lines
 # sorted by mean control realness. Pick the best variant as room_shot.py's default only if it also keeps paste PASS.
 set -e; W=/workspace; P=$(cd "$(dirname "$0")" && pwd); Q=$(dirname $P)/qa; O=$1; BL=$W/blender/blender
@@ -9,7 +11,7 @@ mkdir -p $O/controls $O/items $O/shots
 # control -> (household item it stands for, room, place)
 CTL="WoodenChair_01:dining_chair sofa_02:sofa modern_wooden_cabinet:wardrobe electric_stove:stove vintage_wooden_drawer_01:plank_chest"
 OURS="tv fridge"
-VARS="base| warm|WARM=0.06 warm_m55|WARM=0.06;METER=0.55 warm_lens50|WARM=0.06;LENS=50 warm_cream|WARM=0.04;WALL_TINT=0.93,0.88,0.80 warm_lowfill|WARM=0.06;FILL_LIGHT=0.4"
+VARS="base| sharp05|SHARPEN=0.5 sharp10|SHARPEN=1.0 crisp|CAM_SOFT=0;SHARPEN=0.6 crisp_f8|CAM_SOFT=0;SHARPEN=0.6;FSTOP=8"
 python3 - "$O/controls" $(for c in $CTL; do echo ${c%%:*}; done) <<'PY'
 import json, sys, os, urllib.request
 D = sys.argv[1]; UA = {'User-Agent': 'tidewright-pipeline'}

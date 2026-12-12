@@ -16,7 +16,7 @@ ROOM = os.environ.get('ROOM', 'modern'); PLACE = os.environ.get('PLACE', 'floor'
 CACHE = os.environ.get('SCAN_CACHE', '/tmp/scan_cache'); rnd = random.Random(int(os.environ.get('SEED', '3')))
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'qa')); from cycles_gpu import use_gpu; use_gpu(sc)   # logs CYCLES_DEVICE (12 Dec: the old loop fell back to CPU on the pods)
-sc.cycles.samples = int(os.environ.get('SAMPLES', '160')); sc.cycles.use_denoising = True; sc.render.resolution_x = sc.render.resolution_y = RES
+sc.cycles.samples = int(os.environ.get('SAMPLES', '160')); sc.cycles.use_denoising = os.environ.get('DENOISE', '1') == '1'; sc.render.resolution_x = sc.render.resolution_y = RES
 sc.cycles.max_bounces = 12; sc.cycles.diffuse_bounces = 5; sc.cycles.transmission_bounces = 12   # glass + liquid need ~6 transmission hops
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
 def api(p): return json.loads(urllib.request.urlopen(urllib.request.Request('https://api.polyhaven.com/' + p, headers=UA), timeout=60).read())
