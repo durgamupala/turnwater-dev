@@ -27,10 +27,7 @@
      "deck",
      "ramp_s",
      "ramp_n",
-     "band",
      "house_door",
-     "coolant_0",
-     "coolant_1",
      "cooler",
      "lamp_post_0",
      "lamp_post_1"
@@ -48,7 +45,7 @@
    4.17
   ],
   "density": 3000,
-  "mass_kg": 415086.0,
+  "mass_kg": 415109.0,
   "tol": {
    "size": 0.25,
    "mass": 0.9
@@ -111,7 +108,7 @@
      },
      {
       "id": "band",
-      "material": "steel",
+      "material": "stainless_steel",
       "shape": {
        "kind": "tube",
        "r_out": 1.908,
@@ -286,6 +283,17 @@
      0.3,
      1.0,
      7850
+    ],
+    "stainless": [
+     "metal_plate",
+     [
+      0.46,
+      0.46,
+      0.45
+     ],
+     0.25,
+     1.0,
+     7900
     ],
     "steel_deck": [
      "metal_plate",
@@ -560,9 +568,9 @@
     },
     {
      "id": "band",
-     "name": "steel band",
+     "name": "stainless steel band",
      "shape": "tube",
-     "material": "steel",
+     "material": "stainless",
      "p0": [
       0,
       -0.30280000000000007,
@@ -766,7 +774,7 @@
      "id": "coolant_0",
      "name": "coolant pipe 0",
      "shape": "rod",
-     "material": "steel",
+     "material": "stainless",
      "p0": [
       -1.888,
       -0.10912000000000002,
@@ -783,7 +791,7 @@
      "id": "coolant_1",
      "name": "coolant pipe 1",
      "shape": "rod",
-     "material": "steel",
+     "material": "stainless",
      "p0": [
       -1.888,
       0.10912,
@@ -928,7 +936,8 @@
       0,
       -1.2728000000000002,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "deck_pier_s0_bolt",
@@ -945,7 +954,8 @@
       0,
       1
      ],
-     "d": 0.03
+     "d": 0.03,
+     "material": "stainless"
     },
     {
      "id": "deck_pier_s1_seat",
@@ -956,7 +966,8 @@
       0,
       -3.4728000000000003,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "deck_pier_s1_bolt",
@@ -973,7 +984,8 @@
       0,
       1
      ],
-     "d": 0.03
+     "d": 0.03,
+     "material": "stainless"
     },
     {
      "id": "deck_pier_s2_seat",
@@ -984,7 +996,8 @@
       0,
       -5.8728,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "deck_pier_s2_bolt",
@@ -1001,7 +1014,8 @@
       0,
       1
      ],
-     "d": 0.03
+     "d": 0.03,
+     "material": "stainless"
     },
     {
      "id": "ramp_s_deck",
@@ -1012,7 +1026,8 @@
       0,
       -6.2728,
       1.158
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "ramp_s_foot",
@@ -1023,7 +1038,8 @@
       0,
       -12.67068007749783,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "deck_pier_n0_seat",
@@ -1034,7 +1050,8 @@
       0,
       1.2728000000000002,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "deck_pier_n0_bolt",
@@ -1051,7 +1068,8 @@
       0,
       1
      ],
-     "d": 0.03
+     "d": 0.03,
+     "material": "stainless"
     },
     {
      "id": "deck_pier_n1_seat",
@@ -1062,7 +1080,8 @@
       0,
       3.4728000000000003,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "deck_pier_n1_bolt",
@@ -1079,7 +1098,8 @@
       0,
       1
      ],
-     "d": 0.03
+     "d": 0.03,
+     "material": "stainless"
     },
     {
      "id": "deck_pier_n2_seat",
@@ -1090,7 +1110,8 @@
       0,
       5.8728,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "deck_pier_n2_bolt",
@@ -1107,7 +1128,8 @@
       0,
       1
      ],
-     "d": 0.03
+     "d": 0.03,
+     "material": "stainless"
     },
     {
      "id": "ramp_n_deck",
@@ -1118,7 +1140,8 @@
       0,
       6.2728,
       1.158
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "ramp_n_foot",
@@ -1129,7 +1152,8 @@
       0,
       12.67068007749783,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "band_glue",
@@ -1140,7 +1164,8 @@
       0,
       0,
       4.106
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "liner_glue",
@@ -1151,7 +1176,8 @@
       0,
       0,
       0.6580000000000001
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "cradle_0_seat",
@@ -1162,7 +1188,8 @@
       -1.18296,
       0,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "cradle_0_band",
@@ -1173,7 +1200,8 @@
       -1.18296,
       0,
       0.7609797468303912
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "cradle_1_seat",
@@ -1184,7 +1212,8 @@
       1.18296,
       0,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "cradle_1_band",
@@ -1195,7 +1224,8 @@
       1.18296,
       0,
       0.7609797468303912
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "house_seat",
@@ -1206,7 +1236,8 @@
       5.669567860490354,
       0,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "house_door_hinge",
@@ -1241,7 +1272,8 @@
       1.7239999999999998,
       -0.27280000000000004,
       2.258
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "busbar_0_lug",
@@ -1258,7 +1290,8 @@
       0,
       1
      ],
-     "d": 0.03
+     "d": 0.03,
+     "material": "stainless"
     },
     {
      "id": "busbar_0_entry",
@@ -1269,7 +1302,8 @@
       2.708,
       -0.39280000000000004,
       2.258
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "bus_post_0_seat",
@@ -1280,7 +1314,8 @@
       2.5159999999999996,
       -0.39280000000000004,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "bus_post_0_clamp",
@@ -1291,7 +1326,8 @@
       2.5159999999999996,
       -0.39280000000000004,
       2.208
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "lug_1_braze",
@@ -1302,7 +1338,8 @@
       1.7239999999999998,
       0.27280000000000004,
       2.258
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "busbar_1_lug",
@@ -1319,7 +1356,8 @@
       0,
       1
      ],
-     "d": 0.03
+     "d": 0.03,
+     "material": "stainless"
     },
     {
      "id": "busbar_1_entry",
@@ -1330,7 +1368,8 @@
       2.708,
       0.39280000000000004,
       2.258
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "bus_post_1_seat",
@@ -1341,7 +1380,8 @@
       2.5159999999999996,
       0.39280000000000004,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "bus_post_1_clamp",
@@ -1352,7 +1392,8 @@
       2.5159999999999996,
       0.39280000000000004,
       2.208
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "coolant_0_weld",
@@ -1370,7 +1411,7 @@
       0
      ],
      "d": 0.03,
-     "material": "steel"
+     "material": "stainless"
     },
     {
      "id": "coolant_1_weld",
@@ -1388,7 +1429,7 @@
       0
      ],
      "d": 0.03,
-     "material": "steel"
+     "material": "stainless"
     },
     {
      "id": "cooler_seat",
@@ -1399,7 +1440,8 @@
       -4.208,
       0,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "coolant_0_in",
@@ -1417,7 +1459,7 @@
       0
      ],
      "d": 0.03,
-     "material": "steel"
+     "material": "stainless"
     },
     {
      "id": "coolant_1_in",
@@ -1435,7 +1477,7 @@
       0
      ],
      "d": 0.03,
-     "material": "steel"
+     "material": "stainless"
     },
     {
      "id": "lamp_post_0_seat",
@@ -1446,7 +1488,8 @@
       1.5,
       -3.6728,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "lamp_0_weld",
@@ -1475,7 +1518,8 @@
       1.5,
       3.6728,
       0.3
-     ]
+     ],
+     "material": "stainless"
     },
     {
      "id": "lamp_1_weld",
@@ -1522,7 +1566,7 @@
      "flywheel_t": 82.5,
      "flywheel_d_m": 4.72,
      "flywheel_h_m": 0.6,
-     "gate_mass_t": 13.38,
+     "gate_mass_t": 13.44,
      "car_w_m": 2.0,
      "car_h_m": 2.1,
      "car_len_m": 3.6,
@@ -1536,7 +1580,7 @@
     "does": "A short thick coil of copper bar round a hole: switched on, it fills the hole with a field strong enough that a way opens there; a sealed car drives through before the copper gets too hot."
    }
   },
-  "mass_craft_kg": 415086
+  "mass_craft_kg": 415109
  },
  "era": null,
  "weather": "paint grime=0.3 edge=0.12 var=0.12"

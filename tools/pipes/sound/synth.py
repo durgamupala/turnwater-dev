@@ -625,6 +625,18 @@ def hospital_monitor(rng, n, loop=None):
   fan = lp(rng.standard_normal(n), 900) * 0.004
   return y + fan
 
+def dimension_door(rng):
+  """Veyra's dimension door opening: air pulled inward (a rising filtered rush), a low pressure thump as the frame
+  locks, then a soft two-note ring from the far side (original design; nothing real to match)"""
+  n = int(SR * 2.4); y = np.zeros(n); t = np.arange(n) / SR; m = int(SR * 0.9)
+  rush = bp(rng.standard_normal(m), 150, 6000) * np.linspace(0, 1, m) ** 2.5
+  sweep = np.sin(TAU * np.cumsum(np.geomspace(60, 420, m)) / SR) * np.linspace(0, 1, m) ** 3
+  y[:m] = 0.3 * rush + 0.15 * sweep
+  k = int(SR * 0.4); thump = np.sin(TAU * 48 * np.arange(k) / SR) * np.exp(-np.arange(k) / (0.09 * SR)); add(y, 0.8 * thump, m)
+  f = rng.uniform(300, 340)
+  for r, a in [(1.0, 1.0), (1.5, 0.6)]: y += 0.18 * a * mode(n, f * r, 0.8, 1.0, rng.uniform(0, TAU), m + int(SR * 0.05))
+  return fade(conv(y, outdoor_ir(rng, 0.8, wet=0.25)), 2, 300)
+
 LOOPS = {'amb_wind_meadow': lambda r, n: wind(r, n, 0.35), 'amb_wind_ridge': lambda r, n: wind(r, n, 0.9, whistle=0.5),
          'amb_river_stream': stream, 'amb_rain_light': rain, 'amb_night_crickets': crickets, 'amb_campfire': campfire,
          'fridge_hum': fridge_hum, 'kettle_boil': kettle_boil, 'siren': siren_loop, 'highward_hum': highward_hum,
@@ -634,7 +646,8 @@ SHOTS = {'knap_flint': knap, 'bicycle_bell': bicycle_bell, 'ship_bell': ship_bel
          'boil_stones': boil_stones, 'adze_chop': adze_chop, 'frame_drum': drum_frame, 'rattle': rattle_rawhide,
          'beads_clack': beads_clack, 'bone_flute': flute_bone, 'spear_throw': spear_throw, 'tally_notch': tally_notch,
          'honey_comb': honey_comb, 'awl_hide': awl_hide, 'spit_turn': spit_turn,
-         'intercom': intercom, 'time_freeze': time_freeze, 'time_rewind': time_rewind, 'time_echo': time_echo}
+         'intercom': intercom, 'time_freeze': time_freeze, 'time_rewind': time_rewind, 'time_echo': time_echo,
+         'dimension_door': dimension_door}
 
 def make(cue, out, seed=1209):
   d = os.path.join(out, cue['id']); os.makedirs(d, exist_ok=True); files = []

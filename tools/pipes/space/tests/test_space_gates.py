@@ -646,6 +646,14 @@ class DoorGateFaults(unittest.TestCase):
   def test_overspun_flywheel(self):
     def e(S): S['fit']['door']['flywheel']['rim_m_s'] = 320.0
     self.assertFalse(self._g(e)['flywheel'])
+  def test_iron_pull(self):
+    """built record: the stainless band/pipes are held; an ordinary steel band or iron bolts near the faces are yanked"""
+    sys.path.insert(0, SPACE); import craft_gates as CG
+    S = json.load(open(os.path.join(SPACE, 'specs', 'eraB_door_gate.json'))); A = json.load(open(os.path.join(SPACE, 'tests', 'data', 'eraB_door_gate.assembly.json')))
+    self.assertTrue(CG.door_iron(S, A)[0])
+    for p in S['fit']['assembly']['parts']:
+      if p['id'] == 'band': p['material'] = 'steel'
+    self.assertFalse(CG.door_iron(S, A)[0])
   def test_small_house(self):
     def e(S):
       for p in S['fit']['assembly']['parts']:

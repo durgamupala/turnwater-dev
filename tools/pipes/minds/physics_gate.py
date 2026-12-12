@@ -1108,6 +1108,60 @@ class Gate:
     if cov:
       vt = V / max(N, 1); vb = cov.get('t_m', 0.0003) * 3e6   # dry fibre or paper insulation: about 3 kV per mm
       ok &= self.add('door', vt <= vb, '%s: %.1f V across each turn, its cover holds %.0f V' % (nid, vt, vb))
+    # iron in the field: soft iron is pulled toward the winding with F = V M dB/dx (M = 3B/mu0 for a roundish
+    # piece below saturation, at most iron's saturation 1.7e6 A/m), the field summed from the winding by Biot-Savart.
+    # Every iron or steel part of the build must be held against it (a fastened joint whose shear holds 2F, or its own
+    # weight if F is under half of it), and iron carried through must not be yanked (F <= half its weight).
+    K = 8; rm = (ri + ro) / 2; th = np.linspace(0, 2 * math.pi, 65)[:-1]; Iseg = N * I / K
+    loops = []
+    for zk in np.linspace(-Ld / 2, Ld / 2, K):
+      pts = np.stack([rm * np.cos(th), rm * np.sin(th), np.full_like(th, zk)], 1) @ C.R.T + C.at; loops.append(pts)
+    def Bfield(p):
+      b = np.zeros(3)
+      for pts in loops:
+        a_ = pts; b_ = np.roll(pts, -1, 0); dl = b_ - a_; mid = (a_ + b_) / 2; rv = p - mid; rr = np.linalg.norm(rv, axis=1)[:, None]
+        b += MU0 * Iseg / (4 * math.pi) * np.sum(np.cross(dl, rv) / np.maximum(rr, 0.02) ** 3, 0)
+      return b
+    def pull_vec(p, vol):
+      h = 0.01; Bm = float(np.linalg.norm(Bfield(p))); g = np.array([(np.linalg.norm(Bfield(p + h * e)) - np.linalg.norm(Bfield(p - h * e))) / (2 * h) for e in np.eye(3)])
+      Mz = min(1.7e6, 3 * Bm / MU0); return vol * Mz * g, Bm   # soft iron moves up the field's strength
+    def pull(p, vol):
+      f_, b_ = pull_vec(p, vol); return float(np.linalg.norm(f_)), b_
+    FERRO = ('iron', 'steel', 'magnetite', 'lodestone')
+    worst = None
+    for pid, Pp in self.parts.items():
+      if self.mat[pid]['name'] not in FERRO or pid == c: continue
+      vol = self.part_kg[pid] / max(self.mat[pid]['density'] or 7870, 1)
+      # sample the part's own volume (a ring round the winding has its middle on the axis, where the field gradient is
+      # nil, yet every piece of it is pulled: space thread, 12 Dec): net pull = vector sum; a ring or tube also takes
+      # the radial pulls as hoop tension, sum |F| / 2 pi over its wall section
+      g3 = [np.linspace(Pp.lo[i], Pp.hi[i], 5) for i in range(3)]
+      qs = np.array([[x, y, z] for x in g3[0] for y in g3[1] for z in g3[2]]); qs = qs[Pp.sdf(qs) < 0]
+      if Pp.kind in ('tube', 'ring'):   # a thin wall: sample round it (a bounding-box grid misses it)
+        rr_ = (Pp.d['r_out'] + Pp.d['r_in']) / 2; t_ = np.linspace(0, 2 * math.pi, 25)[:-1]
+        qs = np.array([[rr_ * math.cos(u), rr_ * math.sin(u), z] for u in t_ for z in (-Pp.d['h'] / 3, 0, Pp.d['h'] / 3)]) @ Pp.R.T + Pp.at
+      if not len(qs): qs = np.asarray([Pp.mid], float)
+      dv = vol / len(qs); Fv = np.zeros(3); Fsum = 0.0; Bm = 0.0
+      for q in qs:
+        f_, b_ = pull_vec(q, dv); Fv += f_; Fsum += float(np.linalg.norm(f_)); Bm = max(Bm, b_)
+      F = float(np.linalg.norm(Fv))
+      if Pp.kind in ('tube', 'ring'):
+        wall = (Pp.d['r_out'] - Pp.d['r_in']) * Pp.d['h']; hs = Fsum / (2 * math.pi) / max(wall, 1e-9)
+        ok &= self.add('door', hs <= 0.5 * (self.mat[pid]['strength'] or 0), '%s: the field pulls every piece of iron ring %s (%.0f kN all round): hoop stress %.1f MPa, it holds %.0f (x2)' % (nid, pid, Fsum / 1000, hs / 1e6, (self.mat[pid]['strength'] or 0) / 1e6))
+      W = self.part_kg[pid] * M.G_VEYRA; held = 0.5 * W
+      for j in self.D.get('joints', []):
+        if pid in (j.get('a'), j.get('b')) and j['kind'] in ('bolt', 'pin', 'rivet', 'weld', 'thread', 'mortar'):
+          f = j.get('fastener') or {}; d = f.get('d_m')
+          sh = (math.pi * d ** 2 / 4 * (M.get(f['material'])['shear'] or 0)) if d and f.get('material') else (1e9 if j['kind'] in ('weld', 'mortar') else 0)
+          held += sh / 2
+      if worst is None or F / max(held, 1e-9) > worst[0]: worst = (F / max(held, 1e-9), pid, F, held, Bm)
+      if F > held: ok &= self.add('door', False, '%s: the field (%.2f T there) pulls iron part %s with %.0f N; it is held for %.0f N' % (nid, Bm, pid, F, held))
+    if worst: self.computed[nid + '.iron_pull_N'] = worst[2]
+    ik = cr.get('iron_kg', 0.0)
+    if ik:
+      zf = np.asarray(C.at, float) + C.R[:, 2] * (Ld / 2 + 0.3)   # 30 cm before the face, on the axis
+      F, Bm = pull(zf, ik / 7870.0); W = ik * M.G_VEYRA
+      ok &= self.add('door', F <= 0.5 * W, '%s: %.0f kg of iron carried through is pulled in with %.0f N at the face (it weighs %.0f N)' % (nid, ik, F, W))
     E = 0.5 * Lind * I ** 2
     self.computed.update({nid + '.B_T': B, nid + '.aperture_m': 2 * a, nid + '.power_MW': I ** 2 * (R + Rs) / 1e6, nid + '.energy_MJ': E / 1e6,
                           nid + '.hold_s': t_cross})

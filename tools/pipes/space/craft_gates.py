@@ -13,6 +13,7 @@ station's fit in its launcher were claimed but never checked).
             less 0.2 m of fairing wall and clearance)
 Footprint = convex hull of the ground-touching surface points of each part touching the ground (z < 3 cm); a part
 with no surface sample down there counts by the centre of its bottom face (wheels touch under their axle)."""
+import numpy as np
 import json, math, os, re, sys
 
 
@@ -137,6 +138,55 @@ def capsule(S, design_p):
   return out
 
 
+MU0 = 4e-7 * math.pi
+FERRO_MATS = ('iron', 'steel', 'magnetite', 'lodestone', 'hematite', 'steel_deck')
+
+
+def door_iron(S, A):
+  """iron in the BUILT gate: the winding's field (Biot-Savart, 8 loops x 64 segments, N I from the gate's numbers)
+  pulls soft iron with F = V M |grad B| (M = 3B/mu0 up to saturation 1.7e6 A/m; minds physics_gate.door). Every
+  iron/steel part and fastener of the build, taken at its worst sampled point, must be held: a part by half its weight
+  plus half the shear of the bolts/welds/pins holding it, a fastener by half its own shear section (200 MPa).
+  Returns (ok, worst F/held, worst id, list of failures)"""
+  P = {p['id']: p for p in S['fit']['assembly']['parts']}; nb = S['fit']['assembly']['theory']['numbers']
+  NI = nb['turns'] * nb['current_kA'] * 1e3; ln = P['liner']; cz = ln['p0'][2]; y0, y1 = ln['p0'][1] + 0.02, ln['p1'][1] - 0.02
+  w = S['fit']['door']['minds_design']['parts'][0]['shape']; re = w['r_wire'] + 0.001
+  rm = w['r_coil'] + (w['layers'] - 1) * re; th = np.linspace(0, 2 * math.pi, 65)[:-1]; K = 8
+  segs = []
+  for yk in np.linspace(y0 + 0.02, y1 - 0.02, K):
+    pts = np.stack([rm * np.cos(th), np.full_like(th, yk), cz + rm * np.sin(th)], 1); segs.append((pts, np.roll(pts, -1, 0)))
+  def B(p):
+    b = np.zeros(3)
+    for a_, b_ in segs:
+      dl = b_ - a_; rv = p - (a_ + b_) / 2; rr = np.linalg.norm(rv, axis=1)[:, None]
+      b += MU0 * NI / K / (4 * math.pi) * np.sum(np.cross(dl, rv) / np.maximum(rr, 0.02) ** 3, 0)
+    return b
+  def pull(p, vol):
+    h = 0.01; Bm = float(np.linalg.norm(B(p))); g = [(np.linalg.norm(B(p + h * e)) - np.linalg.norm(B(p - h * e))) / (2 * h) for e in np.eye(3)]
+    return vol * min(1.7e6, 3 * Bm / MU0) * float(np.linalg.norm(g))
+  def samples(p):
+    if 'p0' in p:
+      a_, b_ = np.array(p['p0'], float), np.array(p['p1'], float); return [a_ + (b_ - a_) * t for t in np.linspace(0, 1, 7)]
+    c = np.array(p['c'], float); sz = np.array(p.get('size', [2 * p.get('r', 0.1)] * 3), float) / 2 * 0.9
+    return [c] + [c + sz * np.array([sx, sy, sz_]) for sx in (-1, 1) for sy in (-1, 1) for sz_ in (-1, 1)]
+  mats = S['fit']['assembly']['materials']; dens = lambda m: (mats.get(m) or [0, 0, 0, 0, 7870])[4]
+  Am = {p['id']: p for p in A['parts']}; Af = {f['joint']: f for f in A['fasteners']}; G = 9.81; fails = []; worst = (0.0, None)
+  shear = lambda d: math.pi * d * d / 4 * 200e6
+  for pid, p in P.items():
+    if p['material'] not in FERRO_MATS or pid not in Am: continue
+    kg = Am[pid]['mass_kg']; F = max(pull(q, kg / dens(p['material'])) for q in samples(p))
+    held = 0.5 * kg * G + sum(shear(j.get('d', 0.0)) / 2 for j in S['fit']['assembly']['joints'] if pid in (j.get('a'), j.get('b')) and j['kind'] in ('bolt', 'pin', 'weld', 'hinge', 'axle', 'rivet'))
+    if F / max(held, 1e-9) > worst[0]: worst = (F / max(held, 1e-9), pid)
+    if F > held: fails.append('%s pulled %.0f N, held %.0f N' % (pid, F, held))
+  for j in S['fit']['assembly']['joints']:
+    f = Af.get(j['id'])
+    if not f or f.get('mass_kg', 0) <= 0 or f.get('material', 'iron') not in FERRO_MATS or 'at' not in j: continue
+    F = pull(np.array(j['at'], float), f['mass_kg'] / 7870.0); held = shear(f.get('d_m', 0.01)) / 2
+    if F / max(held, 1e-9) > worst[0]: worst = (F / max(held, 1e-9), j['id'])
+    if F > held: fails.append('fastener %s pulled %.0f N, held %.0f N' % (j['id'], F, held))
+  return not fails, round(worst[0], 3), worst[1], fails
+
+
 def door(S, A):
   # the dimension door gate, re-checked from its BUILT parts: the minds physics gate on the built winding (field at the
   # faces >= the door rule, heating while held, hoop stress, volts per turn), the car clearing the bore as built, the
@@ -156,6 +206,9 @@ def door(S, A):
   out['flywheel'] = (sig <= 0.5 * 550e6, round(sig / 1e6), 'MPa <= half of 550 MPa (forged steel disc, peak at the centre)')
   hw = P['switch_house']['size'][0]
   out['house'] = (hw >= 2 * fw['r_m'] + 0.6, round(hw - 2 * fw['r_m'], 2), 'm spare round the %.1f m flywheel in the house' % (2 * fw['r_m']))
+  if A.get('parts'):
+    ok, r, wid, fl = door_iron(S, A)
+    out['iron_pull'] = (ok, {'worst_ratio': r, 'part': wid, 'fails': fl[:4]}, 'every iron/steel part and fastener held against the field pull (F = V M grad B)')
   if 'rest_turn_deg' in A: out['upright'] = (A['rest_turn_deg'] <= 2.0, A['rest_turn_deg'], '<= 2 deg turned by the rest settle')
   return out
 
