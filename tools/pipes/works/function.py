@@ -739,7 +739,39 @@ def stone_bridge(m, spec):
   return f_, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge}
+def street_lamp(m, spec):
+  """m: post_h, shaft_r, wall_t, crit_z (where the shaft is thinnest at the bottom), lant_w (side width), lant_h, arm_z, cock_z,
+  lumens, spacing. A storm gust on lantern and post (engine drag), or the lamplighter on his ladder against the bar,
+  bends the hollow cast shaft (engine bending stress): cast iron is brittle, so a factor of 4. The light: the mantle's
+  lumens as a point source (I = lm / 4 pi), illuminance under the lamp and half way to the next; the gas it burns
+  (efficacy check); and can the lamplighter's pole reach the cock from the pavement."""
+  S, P, _ = engines(); L_ = ST['lamps']; g = P.g0; rho = P.air_density(288.15); v = L_['gust_m_s']
+  F_l = P.drag(v, m['lant_w'] * m['lant_h'] * 1.15, L_['cd_box'], rho); z_l = m['post_h'] + m['lant_h'] / 2
+  F_p = P.drag(v, 2 * m['shaft_r'] * m['post_h'], L_['cd_cyl'], rho)
+  Mw = F_l * (z_l - m['crit_z']) + F_p * (m['post_h'] / 2 - m['crit_z'])
+  W = (spec.get('lamplighter_kg', ST['people']['adult_kg']) + L_['ladder_kg']) * g; lean = math.radians(L_['lean_deg'])
+  H = W * 0.5 / math.tan(lean)   # ladder against a smooth bar: the bar takes about half the weight times cot(lean)
+  Ml = H * (m['arm_z'] - m['crit_z']) + 0.3 * Mw   # ladder work happens in fair weather: a third of the storm moment with it
+  ro = m['shaft_r']; ri = ro - m['wall_t']; I = math.pi / 4 * (ro ** 4 - ri ** 4)
+  sig = S.bending_stress(max(Mw, Ml), ro, I); allow = L_['cast_iron_uts_pa'] / L_['brittle_sf']
+  Icd = m['lumens'] / (4 * math.pi); h = m['post_h'] + 0.2; d = m['spacing'] / 2
+  E0 = Icd / h ** 2; Em = Icd * h / (d * d + h * h) ** 1.5
+  Wg = L_['gas_m3_h'] * L_['gas_mj_m3'] * 1e6 / 3600; eff = m['lumens'] / Wg
+  reach = L_['hand_m'] + L_['pole_m']
+  f = {'how': 'lights the street', 'engine': 'physics.drag/air_density, structures.bending_stress', 'storm_moment_nm': round(Mw), 'ladder_moment_nm': round(Ml),
+       'shaft_stress_mpa': round(sig / 1e6, 1), 'allow_mpa': round(allow / 1e6, 1), 'candela': round(Icd, 1), 'lux_under': round(E0, 2), 'lux_between': round(Em, 3),
+       'gas_w': round(Wg), 'lm_per_w': round(eff, 2), 'pole_reach_m': reach, 'cock_z_m': round(m['cock_z'], 2)}
+  iss = []
+  if sig > allow: iss.append('the shaft bends %.0f MPa at its foot (cast iron allows %.0f): it would snap' % (sig / 1e6, allow / 1e6))
+  lo, hi = L_['efficacy_lm_w']
+  if not lo <= eff <= hi: iss.append('%.1f lm per watt of gas: a mantle gives %.1f-%.1f' % (eff, lo, hi))
+  if E0 < L_['foot_lux_min']: iss.append('only %.2f lux under the lamp' % E0)
+  if Em < L_['mid_lux_min']: iss.append('%.3f lux half way to the next lamp: the street goes dark between' % Em)
+  if m['cock_z'] > reach: iss.append('the cock is %.1f m up: the pole reaches %.1f' % (m['cock_z'], reach))
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)

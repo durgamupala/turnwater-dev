@@ -1079,6 +1079,18 @@
     "setting"
    ],
    "note": "works: fire holes with doors along both sides, a wicket the setters use, the setting of green bricks inside"
+  },
+  "street_lamp": {
+   "uses": [
+    "light",
+    "climb"
+   ],
+   "features": [
+    "lamp",
+    "gas_cock",
+    "ladder_bar"
+   ],
+   "note": "works: the lamplighter lights it with his pole from the pavement or climbs to clean the panes; it lights the street"
   }
  },
  "brands": [

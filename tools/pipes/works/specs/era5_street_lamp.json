@@ -1,0 +1,61 @@
+{
+ "id": "era5_street_lamp",
+ "name": "gas street lamp",
+ "size": 4.83,
+ "tris": 40000,
+ "prompt": "a Victorian-era cast iron gas street lamp on a pavement: moulded bell base, fluted shaft painted dark green, a ladder bar with ball ends near the top, a four-sided glazed lantern widening upward under a pyramid roof with vent cap and finial, a brass gas cock under the lantern, set in square sandstone flags, weathered paint",
+ "avoid": [
+  "electric bulb",
+  "LED",
+  "brand",
+  "modern pole",
+  "plastic"
+ ],
+ "photo": {
+  "query": "gas street lamp cast iron | victorian gas lamp post",
+  "control_query": "cast iron lamp post",
+  "control_scan": "modular_electricity_poles",
+  "cam_elev": 8
+ },
+ "engine": {
+  "need": "light",
+  "kind": "lamp",
+  "name": "gas street lamp",
+  "materials": {
+   "iron": {
+    "cells": 1,
+    "density": 7200
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "structure",
+  "item_type": "street_lamp",
+  "form": "street_lamp",
+  "bbox_m": [
+   1.194,
+   1.194,
+   4.827
+  ],
+  "post_h": 3.2,
+  "base_r": 0.16,
+  "shaft_r": 0.055,
+  "wall_t": 0.01,
+  "arm_l": 0.32,
+  "lant_bot": 0.17,
+  "lant_top": 0.25,
+  "lant_h": 0.55,
+  "roof_h": 0.2,
+  "planted_m": 0.6,
+  "lumens": 750,
+  "spacing_m": 25.0,
+  "density": 7200,
+  "mass_kg": 442.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  }
+ }
+}

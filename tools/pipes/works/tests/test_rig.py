@@ -24,7 +24,7 @@ REPO = os.path.dirname(os.path.dirname(PIPES)); sys.path.insert(0, WORKS)
 import rig_math as RM
 ALL = ['era2_kick_wheel', 'era2_wattle_fence', 'era2_well_windlass', 'era3_forge_bellows', 'era4_post_mill',
        'era4_treadwheel_crane', 'era4_water_mill', 'era5_lift_pump', 'era4_steam_engine',
-       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill', 'era4_canal_lock', 'era4_brick_kiln']
+       'era1_bow_drill', 'era1_pump_drill', 'era1_fire_plough', 'era1_hand_drill', 'era4_canal_lock', 'era4_brick_kiln', 'era5_street_lamp']
 MACHINES = [m for m in os.environ.get('TEST_MACHINES', ','.join(ALL)).split(',') if m]
 RES = os.environ.get('TEST_RES', '256'); JOBS = int(os.environ.get('TEST_JOBS', '2'))
 OUT = os.environ.get('TEST_OUT') or tempfile.mkdtemp(prefix='works_rig_'); os.makedirs(OUT, exist_ok=True)
@@ -359,6 +359,17 @@ class BrokenOnPurpose(unittest.TestCase):
     for kw, says in (({'ring_d': 0.12}, 'thrust line'), ({'hump': 1.2, 'bank_z': 3.65}, 'climbs'), ({'hump': 0.1}, 'fill over the crown'),
                      ({'abut_t': 0.4}, 'abutments'), ({'parapet_t': 0.15}, 'parapet'), ({'road_w': 2.0}, 'road'), ({'span': 16.0, 'rise': 1.2, 'bank_z': 3.0}, 'slide')):
       with self.subTest(fault=kw): self.assertTrue(any(says in i for i in self.bridge(**kw)), (kw, self.bridge(**kw)))
+  # gas street lamp: planted faults (plain Python)
+  LAMP = {'post_h': 3.2, 'shaft_r': 0.055, 'wall_t': 0.01, 'crit_z': 0.803, 'lant_w': 0.297, 'lant_h': 0.55, 'arm_z': 2.9, 'cock_z': 3.05, 'lumens': 750, 'spacing': 25.0}
+  def lamp(self, **kw):
+    import function as FN
+    sp = load(os.path.join(WORKS, 'specs', 'era5_street_lamp.json'))['fit']; return FN.street_lamp(dict(self.LAMP, **kw), sp)[1]
+  def test_street_lamp_as_built_passes(self):
+    self.assertEqual(self.lamp(), [])
+  def test_street_lamp_planted_faults(self):
+    for kw, says in (({'wall_t': 0.0015}, 'snap'), ({'lumens': 5000}, 'lm per watt'), ({'lumens': 40}, 'under the lamp'), ({'spacing': 60.0}, 'dark between'),
+                     ({'cock_z': 5.0}, 'pole reaches')):
+      with self.subTest(fault=kw): self.assertTrue(any(says in i for i in self.lamp(**kw)), (kw, self.lamp(**kw)))
   def test_hand_drill_spindle_too_short_for_two_hands(self):   # the works check, no Blender: a 28 cm stalk
     import function as FN
     sp = load(os.path.join(WORKS, 'specs', 'era1_hand_drill.json'))['fit']; hw = sp['hand_w']

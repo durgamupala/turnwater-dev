@@ -1596,6 +1596,105 @@ def stone_bridge():
   print('WORKS_BRIDGE span %.1f m rise %.1f m (R %.2f, springing %.0f deg) ring %.2f m, barrel %.1f m, crown fill %.2f m' % (S, f, R, math.degrees(th0), d, bw, deck(0) - (zc + R + d)))
 
 
+
+# ------------------------------------------------------------------------------------------------ era V gas street lamp
+_mat('lamp_iron', None, 'green_metal_rust', 2.5, metal=0.0, target=(0.035, 0.05, 0.04), contrast=0.5, rough=0.45)   # cast iron, painted dark green (paint: not metal); built solid, so RHO is a hollow casting's (~1/3 of 7200)
+_mat('lamp_brass', None, 'green_metal_rust', 3.0, metal=1.0, target=(0.35, 0.26, 0.12), contrast=0.4, rough=0.35)
+_mat('mantle', None, 'hessian_230', 12.0, target=(0.75, 0.73, 0.66), contrast=0.3)   # the ceramic gas mantle: a fine white net
+_mat('lamp_flag', None, 'large_sandstone_blocks_01', 1 / 1.7, target=(0.2, 0.19, 0.17), contrast=0.7)
+
+def lamp_glass(name='lamp_glass'):
+  """crown glass panes: clear, a faint green, IOR 1.52 (kept out of the bake, exported with transmission)"""
+  if name in M: return name
+  m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+  b.inputs['Base Color'].default_value = (0.9, 0.95, 0.92, 1); b.inputs['Roughness'].default_value = 0.03; b.inputs['IOR'].default_value = 1.52
+  b.inputs['Transmission Weight'].default_value = 1.0; b.inputs['Metallic'].default_value = 0.0; m['tw_clear'] = 1; M[name] = m; return name
+
+def lathe(prof, mat, seg=32, c=(0.0, 0.0), flutes=0, depth=0.0, a0=0.0):
+  """a turned or cast solid of revolution from (r, z) pairs bottom to top (closed at both ends); flutes: that many
+  shallow grooves down the shaft (depth m) where the profile is plain"""
+  bm = bmesh.new(); rows = []
+  for k in range(seg):
+    a = a0 + 2 * math.pi * k / seg; fl = (1 - depth * (0.5 + 0.5 * math.cos(flutes * a))) if flutes else 1.0
+    rows.append([bm.verts.new((c[0] + math.cos(a) * r_ * (fl if fz else 1.0), c[1] + math.sin(a) * r_ * (fl if fz else 1.0), z_)) for r_, z_, fz in [(p[0], p[1], len(p) > 2 and p[2]) for p in prof]])
+  n = len(prof)
+  for k in range(seg):
+    for j in range(n - 1): bm.faces.new((rows[k][j], rows[(k + 1) % seg][j], rows[(k + 1) % seg][j + 1], rows[k][j + 1]))
+  bm.faces.new([rows[k][0] for k in range(seg)][::-1]); bm.faces.new([rows[k][n - 1] for k in range(seg)])
+  bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+  me = bpy.data.meshes.new('lathe'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('lathe', me); bpy.context.collection.objects.link(o)
+  me.uv_layers.new(); log_uv(o); return finish(o, mat)
+
+def street_lamp():
+  """a cast-iron gas street lamp (original design): a moulded bell base set into the pavement flags, a fluted shaft, a
+  ladder bar the lamplighter leans his ladder on, and a four-sided glazed lantern under a pyramid roof and vent cap; one
+  pane is a hinged door, a brass gas cock with a lever under the lantern, one upright mantle burner inside"""
+  hp, rb, rs = F['post_h'], F['base_r'], F['shaft_r']; zl = hp + 0.03; lb, lt, lh = F['lant_bot'], F['lant_top'], F['lant_h']; dp = F['planted_m']
+  # flagstones round the foot (the post goes down through them into its footing)
+  for i in range(2):
+    for j in range(2):
+      panel(V3(((i - 0.5) * 0.6, (j - 0.5) * 0.6, 0.04)), (0.594, 0.594, 0.08), 'lamp_flag', bevel=0.06)
+  ft = 0.08 + 0.003
+  prof = [(rs * 0.95, -dp), (rs * 0.95, ft), (rb, ft), (rb, ft + 0.05), (rb * 0.92, ft + 0.08), (rb * 0.8, ft + 0.12), (rb * 0.86, ft + 0.16), (rb * 0.62, ft + 0.3),
+          (rb * 0.48, ft + 0.5), (rb * 0.52, ft + 0.56), (rs * 1.25, ft + 0.62), (rs * 1.1, ft + 0.68), (rs, ft + 0.72, 1), (rs * 0.82, hp - 0.36, 1), (rs * 1.15, hp - 0.33),
+          (rs * 1.15, hp - 0.27), (rs * 0.8, hp - 0.24), (rs * 0.8, hp - 0.06), (rs * 1.3, hp - 0.03), (rs * 1.3, hp)]
+  lathe(prof, 'lamp_iron', seg=40, flutes=12, depth=0.06)
+  # the post passes down through a hole in the flags (cut the four slabs round it)
+  for o in [p_ for p_ in parts if p_.data.materials and p_.data.materials[0].name == 'lamp_flag']:
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=rs * 0.95 + 0.004, depth=0.4, location=(0, 0, 0.04)); _cut(o, bpy.context.object)
+  # ladder bar through the shaft, ball ends
+  za = hp - 0.3
+  for sx in (-1, 1):
+    bar(V3((sx * rs * 0.95, 0, za)), V3((sx * F['arm_l'], 0, za)), 0.016, 'lamp_iron', sides=10)
+    lathe([(0.0, za - 0.03), (0.022, za - 0.022), (0.03, za), (0.022, za + 0.022), (0.0, za + 0.03)], 'lamp_iron', seg=16, c=(sx * (F['arm_l'] + 0.025), 0))
+  # gas cock under the lantern: a brass body on the spigot, its lever (the lamplighter's pole hooks it)
+  zk = hp - 0.15
+  panel(V3((0, rs * 0.8 + 0.022, zk)), (0.05, 0.04, 0.05), 'lamp_brass', bevel=0.2)
+  bar(V3((0, rs * 0.8 + 0.045, zk)), V3((0, rs * 0.8 + 0.06, zk)), 0.009, 'lamp_brass', sides=8)   # the plug's spindle (2 mm off the body and the lever)
+  lv = panel(V3((0.06, rs * 0.8 + 0.066, zk)), (0.13, 0.008, 0.016), 'lamp_brass', bevel=0.2)
+  bar(V3((0.122, rs * 0.8 + 0.066, zk - 0.04)), V3((0.122, rs * 0.8 + 0.066, zk + 0.002)), 0.006, 'lamp_brass', sides=6)   # the hook eye hangs from the lever end
+  mover('gas_cock', 'rotate', (0, 1, 0), V3((0, rs * 0.8 + 0.066, zk)), [box_r((0.008, rs * 0.8 + 0.058, zk - 0.05), (0.135, rs * 0.8 + 0.074, zk + 0.012))], 'light',
+        reach_from='pole', range_deg=[0, 90], journal_r=0.009)
+  # lantern: a sheet-iron floor, four corner bars splaying out, glazing bars, panes, a pyramid roof, vent cap and finial
+  lathe([(0.0, zl), (lb * 1.05, zl), (lb * 1.05, zl + 0.025), (0.0, zl + 0.025)], 'lamp_iron', seg=4, a0=math.pi / 4)   # square floor (4 sides, corners on the axes)
+  zb_, zt_ = zl + 0.025, zl + 0.025 + lh
+  cb = [V3((math.cos(a) * lb, math.sin(a) * lb, zb_)) for a in [math.pi / 4 + k * math.pi / 2 for k in range(4)]]
+  ct = [V3((math.cos(a) * lt, math.sin(a) * lt, zt_)) for a in [math.pi / 4 + k * math.pi / 2 for k in range(4)]]
+  for p0, p1 in zip(cb, ct): bar(p0, p1, 0.012, 'lamp_iron', sides=8)
+  g_ = lamp_glass(); panes = []
+  for k in range(4):
+    a0, a1 = cb[k], cb[(k + 1) % 4]; b0, b1 = ct[k], ct[(k + 1) % 4]
+    inset = lambda p, q: p + (q - p) * 0.06
+    q = [inset(a0, a1), inset(a1, a0), inset(b1, b0), inset(b0, b1)]; q = [p + V3((0, 0, 0.02 if i < 2 else -0.02)) for i, p in enumerate(q)]
+    nrm = (q[1] - q[0]).cross(q[3] - q[0]).normalized()
+    if nrm.dot(V3((q[0].x, q[0].y, 0))) < 0: nrm = -nrm
+    bm = bmesh.new(); vs = [bm.verts.new(p - nrm * 0.0015) for p in q] + [bm.verts.new(p + nrm * 0.0015) for p in q]
+    bm.faces.new(vs[:4][::-1]); bm.faces.new(vs[4:])
+    for i in range(4): bm.faces.new((vs[i], vs[(i + 1) % 4], vs[4 + (i + 1) % 4], vs[4 + i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new('pane'); bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new('pane', me); bpy.context.collection.objects.link(o); me.uv_layers.new(); log_uv(o); finish(o, g_); panes.append((q, nrm))
+    if k == 0:   # the door pane: an iron frame round it, a knob; hinged on its corner bar side
+      for p0, p1 in zip(q, q[1:] + q[:1]): bar(p0 + nrm * 0.006, p1 + nrm * 0.006, 0.006, 'lamp_iron', sides=6)
+      bar((q[1] + q[2]) / 2 + nrm * 0.012, (q[1] + q[2]) / 2 + nrm * 0.03, 0.006, 'lamp_brass', sides=8)
+      hx = (q[0] + q[3]) / 2; dq = (q[3] - q[0]).normalized(); door_q, door_n = q, nrm
+  zr_ = zt_ + 0.012
+  lathe([(0.0, zt_ + 0.004), (lt * 1.2, zt_ + 0.004), (lt * 1.2, zr_), (lt * 0.25, zr_ + F['roof_h']), (0.05, zr_ + F['roof_h']), (0.05, zr_ + F['roof_h'] + 0.06),
+         (0.08, zr_ + F['roof_h'] + 0.08), (0.08, zr_ + F['roof_h'] + 0.1), (0.02, zr_ + F['roof_h'] + 0.12), (0.012, zr_ + F['roof_h'] + 0.2), (0.0, zr_ + F['roof_h'] + 0.21)],
+        'lamp_iron', seg=4, a0=math.pi / 4)
+  # burner: a pipe up the middle, the mantle on it (the light's source)
+  bar(V3((0, 0, zb_ + 0.003)), V3((0, 0, zb_ + 0.12)), 0.008, 'lamp_brass', sides=8)
+  lathe([(0.0, zb_ + 0.125), (0.022, zb_ + 0.125), (0.024, zb_ + 0.16), (0.02, zb_ + 0.2), (0.0, zb_ + 0.205)], 'mantle', seg=16)
+  # door: the pane and its frame swing out about the corner bar
+  mg = (0.004, 0.035, 0.035)   # tight across the face (the corner bars stay fixed), loose out from it (frame, knob)
+  mover('door', 'rotate', tuple(dq), V3(hx), [box_r(tuple(min(p[i] for p in door_q) - mg[i] for i in range(3)), tuple(max(p[i] for p in door_q) + mg[i] for i in range(3)))],
+        'light', reach_from='climb', range_deg=[-35, 0], whole=True, journal_r=0.02)   # the hinge knuckles lie on the corner bar; past ~40 deg the flared door's top meets the next pane (enough to reach in and light or clean)
+  feat('lamp', 'light', V3((0, 0, zb_ + 0.165)), dir=V3((0, 0, -1)), colour=[1.0, 0.88, 0.66], lumens=F['lumens'], source='coal gas mantle')
+  feat('gas_cock', 'control', V3((0.12, rs * 0.8 + 0.066, zk)), reach_from='pole', tags=['gas_cock'], does='the lamplighter hooks the lever with his pole: gas on, the pilot lights the mantle; off at dawn')
+  feat('ladder_bar', 'control', V3((F['arm_l'], 0, za)), reach_from='climb', tags=['ladder_bar'], does='the lamplighter leans his ladder here')
+  USE.append(('climb', 0.55, 0.0, 0.08)); USE.append(('pole', 0.3, 0.75, 0.08)); USE.append(('walk', 1.0, -0.9, 0.08))   # the ladder foot; the pole from the pavement
+  print('WORKS_LAMP post %.2f m, lantern %.2f-%.2f m wide, %d lm' % (hp, lb * 2 * 0.707, lt * 2 * 0.707, F['lumens']))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -1871,7 +1970,7 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
@@ -1879,7 +1978,7 @@ def _vol(o):
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
        'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
-       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
+       'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_
 def _fr(p): return [round((p[k] - lo_[k]) / max(1e-6, ext_[k]), 5) for k in range(3)]
 masses = []

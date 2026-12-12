@@ -288,5 +288,34 @@
   "parapet_note": "horizontal line load on footway parapets ~1 kN/m (EN 1991-2 footway loads)",
   "road_w_min_m": 2.5,
   "road_note": "a cart and a walker pass on 2.5 m"
+ },
+ "lamps": {
+  "cast_iron_uts_pa": 150000000.0,
+  "cast_iron_note": "grey cast iron tensile strength ~150-250 MPa (ASTM A48 class 20-35); 150 taken",
+  "brittle_sf": 4.0,
+  "brittle_note": "cast iron is brittle: a factor of 4 on its tensile strength",
+  "gust_m_s": 35.0,
+  "gust_note": "a storm gust ~35 m/s at street height (EN 1991-1-4 basic wind ~25-30 m/s plus gusts; ESTIMATE)",
+  "cd_cyl": 1.2,
+  "cd_box": 1.05,
+  "cd_note": "drag coefficients, cylinder (subcritical) 1.2 and square box 1.05 (Hoerner, Fluid-Dynamic Drag)",
+  "ladder_kg": 12.0,
+  "lean_deg": 72.0,
+  "ladder_note": "a lamplighter's short ladder ~10-15 kg leaned at ~70-75 degrees (ladder practice 4:1)",
+  "gas_m3_h": 0.113,
+  "gas_note": "an incandescent-mantle street burner used ~4 cubic feet of gas an hour (period gas company figures)",
+  "gas_mj_m3": 20.0,
+  "gas_mj_note": "coal (town) gas ~18-20 MJ/m3 lower heating value",
+  "efficacy_lm_w": [
+   0.5,
+   3.0
+  ],
+  "efficacy_note": "gas mantles gave ~1-2 lumens per watt of gas burned (Welsbach era); outside 0.5-3 the light figure is wrong",
+  "mid_lux_min": 0.05,
+  "mid_lux_note": "ESTIMATE: gaslit streets of the period gave a few lux under the lamp and ~0.05-0.2 lux between lamps",
+  "foot_lux_min": 1.0,
+  "pole_m": 2.4,
+  "pole_note": "the lamplighter's pole ~2-2.5 m, reaching ~4.2 m above the pavement with his arm raised (hand ~1.9 m)",
+  "hand_m": 1.9
  }
 }

@@ -541,6 +541,50 @@
      "reverse_of": "open_fire_doors"
     }
    ]
+  },
+  "street_lamp": {
+   "clips": [
+    {
+     "name": "light_up",
+     "ease": true,
+     "keys": {
+      "gas_cock": [
+       [
+        0,
+        0
+       ],
+       [
+        1.0,
+        90
+       ]
+      ]
+     }
+    },
+    {
+     "name": "put_out",
+     "reverse_of": "light_up"
+    },
+    {
+     "name": "open_door",
+     "ease": true,
+     "keys": {
+      "door": [
+       [
+        0,
+        0
+       ],
+       [
+        1.0,
+        -34
+       ]
+      ]
+     }
+    },
+    {
+     "name": "close_door",
+     "reverse_of": "open_door"
+    }
+   ]
   }
  }
 }
