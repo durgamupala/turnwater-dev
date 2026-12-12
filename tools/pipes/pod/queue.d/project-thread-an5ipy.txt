@@ -26,3 +26,4 @@ works4v: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4v 
 works4w: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4w era5_line_shaft
 works4x: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4x era6_robot_cell
 works4y: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4y era7_launch_tower
+works4z: CRAFTS=1 bash $SRC/tools/pipes/works/run.sh /workspace/results/works4z era6_runway

@@ -2374,6 +2374,18 @@
    ],
    "note": "works: the operator points the dish at a craft and tracks it across the sky, stows it at the zenith for storms"
   },
+  "runway": {
+   "uses": [
+    "roll",
+    "inspect",
+    "walk"
+   ],
+   "features": [
+    "edge_light_n",
+    "edge_light_s"
+   ],
+   "note": "works: aircraft land, take off and taxi on it; the edge lights mark it at night"
+  },
   "launch_tower": {
    "uses": [
     "board",

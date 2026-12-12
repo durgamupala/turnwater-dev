@@ -1,0 +1,88 @@
+{
+ "id": "era6_runway",
+ "name": "airport runway section with shoulders and edge lights",
+ "size": 60.0,
+ "tris": 60000,
+ "prompt": "a section of an airport runway seen low across it: pale grey grooved concrete slabs with dark rubber tyre marks down the middle, a white dashed centreline stripe, white side stripes near the edges, dark asphalt shoulders, small yellow elevated edge lights with clear lenses",
+ "avoid": [
+  "logo",
+  "text",
+  "brand",
+  "people",
+  "aircraft",
+  "cartoon"
+ ],
+ "photo": {
+  "query": "runway concrete edge lights | airport runway surface",
+  "control_query": "concrete pavement",
+  "control_scan": "modular_wooden_pier",
+  "cam_elev": 8
+ },
+ "engine": {
+  "need": "travel",
+  "kind": "runway",
+  "name": "runway",
+  "materials": {
+   "stone": {
+    "cells": 1,
+    "density": 2400
+   }
+  }
+ },
+ "fit": {
+  "pipeline": "works",
+  "kind": "structure",
+  "item_type": "runway",
+  "form": "runway",
+  "bbox_m": [
+   59.994,
+   60.0,
+   0.71
+  ],
+  "length": 60.0,
+  "width": 45.0,
+  "shoulder_w": 7.5,
+  "slab_t": 0.42,
+  "slab_l": 5.0,
+  "joint": 0.006,
+  "shoulder_drop": 0.02,
+  "centre_x": [
+   15.0,
+   45.0
+  ],
+  "centre_w": 0.9,
+  "side_w": 0.9,
+  "edge_in": 0.3,
+  "light_x": [
+   30.0
+  ],
+  "light_off": 1.5,
+  "light_h": 0.33,
+  "code_letter": "E",
+  "aircraft": {
+   "mtow_kg": 350000,
+   "main_share": 0.95,
+   "main_wheels": 12,
+   "tyre_mpa": 1.5
+  },
+  "subgrade_k_mpa_m": 80.0,
+  "dowel_transfer": 0.25,
+  "groove": {
+   "w_mm": 6,
+   "d_mm": 6,
+   "pitch_mm": 38,
+   "base_mtd_mm": 0.3
+  },
+  "mass_kg": 3543000.0,
+  "shape_bar": "real",
+  "tol": {
+   "size": 0.15,
+   "mass": 0.5
+  },
+  "weather": [
+   "stone",
+   "lichen=0",
+   "grime=0.5"
+  ]
+ }
+}

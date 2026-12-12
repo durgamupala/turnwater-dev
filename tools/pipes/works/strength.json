@@ -684,5 +684,39 @@
   "arm_cf": 2.0,
   "umb_drive_knm": 120.0,
   "drive_note": "ESTIMATE: hydraulic rotary actuator at the umbilical arm hinge, ~120 kN m"
+ },
+ "runway": {
+  "width_m": {
+   "A": 18,
+   "B": 23,
+   "C": 30,
+   "D": 45,
+   "E": 45,
+   "F": 60
+  },
+  "width_note": "ICAO Annex 14 runway width by code letter (code number 3-4; C 30 m (45 m pre-2018 practice for D))",
+  "overall_m": {
+   "D": 60,
+   "E": 60,
+   "F": 75
+  },
+  "overall_note": "ICAO Annex 14: runway + shoulders >= 60 m for codes D and E, 75 m for F",
+  "E_pa": 30000000000.0,
+  "nu": 0.15,
+  "conc_note": "paving concrete (PCC): E ~28-31 GPa, Poisson 0.15",
+  "mor_pa": 4500000.0,
+  "mor_note": "FAA AC 150/5320-6: design flexural strength of paving concrete ~650 psi (4.5 MPa)",
+  "sf": 1.3,
+  "sf_note": "ESTIMATE: margin on flexural strength for repeated loads (fatigue) at a busy runway",
+  "joint_max_m": 6.1,
+  "joint_note": "FAA AC 150/5320-6 table 3-x: max contraction joint spacing 20 ft (6.1 m) for slabs thicker than 12 in",
+  "light_h_max": 0.36,
+  "light_note": "ICAO Annex 14: elevated runway edge lights low and frangible: ~0.36 m clears engine pods and propellers (ESTIMATE of the usual fitting height limit)",
+  "light_off_max": 3.0,
+  "light_off_note": "ICAO Annex 14: edge lights on the edge or outside it within 3 m",
+  "drop_max": 0.025,
+  "drop_note": "ICAO / FAA: shoulder no more than ~25 mm below the runway edge (an aircraft wheel running off must not snag)",
+  "mtd_min_mm": 1.0,
+  "mtd_note": "ICAO: new runway surface average texture depth >= 1.0 mm (friction when wet)"
  }
 }

@@ -2863,6 +2863,42 @@ def launch_tower():
   print('WORKS_LAUNCH tower %.0f m, %d levels, table %.1f m' % (Ht, len(levels), F['table_z']))
 
 
+# era VI runway section (original layout, ICAO code E): 60 m of a 45 m wide concrete runway in 5 m slabs (sawn,
+# doweled joints 6 mm apart), asphalt shoulders flush with its edges, white centreline and side stripe markings, and
+# elevated edge lights on frangible stems on the shoulders. The section repeats along the runway.
+_mat('runway_concrete', None, 'concrete_floor_worn_001', 0.35, target=(0.33, 0.32, 0.3), contrast=0.5, rough=0.8)
+_mat('runway_rubber', None, 'concrete_floor_worn_001', 0.35, target=(0.2, 0.195, 0.19), contrast=0.6, rough=0.8)   # rubber-stained centre lanes
+_mat('shoulder_asphalt', None, 'asphalt_track', 0.5, target=(0.07, 0.07, 0.068), contrast=0.5, rough=0.85)
+_mat('runway_paint', None, 'concrete_floor_worn_001', 0.5, target=(0.62, 0.62, 0.6), contrast=0.25, rough=0.7)   # retro-reflective white paint
+_mat('light_yellow', None, 'metal_plate', 4.0, metal=0.0, target=(0.45, 0.33, 0.02), contrast=0.2, rough=0.4)
+
+def runway():
+  L, W, S, h, sl, jt = F['length'], F['width'], F['shoulder_w'], F['slab_t'], F['slab_l'], F['joint']; hw = W / 2
+  nx, ny = int(round(L / sl)), int(round(W / sl))
+  for i in range(nx):
+    for j in range(ny):
+      yc = -hw + (j + 0.5) * sl; mat = 'runway_rubber' if abs(yc) < sl * 1.01 else 'runway_concrete'
+      slab(V3((i * sl + jt / 2, yc, h / 2)), V3(((i + 1) * sl - jt / 2, yc, h / 2)), sl - jt, h, (0, 0, 1), mat)   # sharp sawn edges: a bevel on a 5 m face smooths its shading into a gradient
+  zs = h - F['shoulder_drop']
+  for sg in (-1, 1):
+    for k in range(int(round(L / 15.0))):
+      slab(V3((k * 15.0 + jt / 2, sg * (hw + jt / 2 + S / 2), zs / 2)), V3(((k + 1) * 15.0 - jt / 2, sg * (hw + jt / 2 + S / 2), zs / 2)), S - jt, zs, (0, 0, 1), 'shoulder_asphalt')
+  zp = h + 0.003 + 0.002   # paint film (4 mm, 3 mm off the slab: never flush)
+  c0, c1 = F['centre_x']; panel(V3(((c0 + c1) / 2, 0, zp)), (c1 - c0, F['centre_w'], 0.004), 'runway_paint', bevel=0.1)
+  for sg in (-1, 1): panel(V3((L / 2, sg * (hw - F['edge_in'] - F['side_w'] / 2), zp)), (L - 0.2, F['side_w'], 0.004), 'runway_paint', bevel=0.1)
+  # elevated edge lights: base can on the shoulder, frangible stem, lens head
+  lg = lamp_glass('edge_lens')
+  for xl in F['light_x']:
+    for sg in (-1, 1):
+      yl = sg * (hw + F['light_off']); z0 = zs + 0.003
+      lathe([(0.001, z0), (0.1, z0), (0.1, z0 + 0.06), (0.001, z0 + 0.06)], 'light_yellow', seg=16, c=(xl, yl))
+      lathe([(0.001, z0 + 0.063), (0.022, z0 + 0.063), (0.022, z0 + 0.2), (0.001, z0 + 0.2)], 'light_yellow', seg=12, c=(xl, yl))
+      lathe([(0.001, z0 + 0.203), (0.06, z0 + 0.203), (0.06, z0 + 0.24), (0.045, z0 + F['light_h'] - 0.003 - 0.02), (0.001, z0 + F['light_h'] - 0.023)], lg, seg=20, c=(xl, yl))
+      feat('edge_light_%s' % ('n' if sg > 0 else 's'), 'light', V3((xl, yl, z0 + 0.27)), dir=(1, 0, 0), colour=(1.0, 0.95, 0.85), reach_from='inspect' if sg > 0 else 'walk', tags=['edge light'], does='marks the runway edge at night and in low cloud')
+  USE.append(('roll', L / 2, 0.0, h)); USE.append(('inspect', F['light_x'][0] + 0.5, hw + F['light_off'], zs)); USE.append(('walk', F['light_x'][0] + 0.5, -hw - F['light_off'], zs))
+  print('WORKS_RUNWAY %d x %d slabs %.1f m, %.0f m wide + %.1f m shoulders' % (nx, ny, sl, W, S))
+
+
 # Fire and holes by hand, built assembled and in use (the rest pose is the working pose: the device recipe on 0pmsp1 has
 # the bow drill as a kit lying on the ground; this is the same kit set up and running, with its moving parts rigged).
 # Each declares the law its moving parts follow, for works/rig.py:
@@ -3138,13 +3174,13 @@ def hand_drill():
   print('WORKS_HANDDRILL stalk r %.4f, foreshaft r %.4f, spindle %.3f m, palm run %.3f m, socket %.1f mm from the edge' % (rs, rf, Ls, ztop_p - zlow_p, edge * 1000))
 
 
-{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower}[F['form']]()
+{'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway}[F['form']]()
 
 # weigh every part (closed volume x its material's density) and write the sidecar the gate reads
 def _vol(o):
   bm = bmesh.new(); bm.from_mesh(o.data); bm.transform(o.matrix_world); v = abs(bm.calc_volume(signed=True)); c = sum((v_.co for v_ in bm.verts), V3()) / max(1, len(bm.verts)); bm.free(); return v, c
 RHO = {'pine': DENS.get('pine', 500), 'pine_log': DENS.get('pine', 500), 'oak': DENS.get('oak', 750), 'oak_log': DENS.get('oak', 750),
-       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
+       'granite': DENS.get('granite', 2700), 'granite_b': DENS.get('granite', 2700), 'granite_c': DENS.get('granite', 2700), 'fly_grit': 2650, **{k_: 7850 for k_ in ('pipe_paint', 'valve_paint', 'galv_steel', 'wheel_paint', 'marker_paint')}, 'grating': 950, 'dish_panel': 200, 'dish_steel': 1500, 'dish_dark': 7850, 'shop_iron': 7200, 'shop_hollow': 1400, 'pulley_iron': 1000, 'shop_steel': 7850, 'belt_leather': 950, 'grind_stone': 2300, 'robot_paint': 1500, 'robot_dark': 3500, 'fence_yellow': 1500, 'fence_mesh': 7850, 'conv_belt': 1200, 'tote_plastic': 120, 'cab_paint': 350, 'runway_concrete': 2400, 'runway_rubber': 2400, 'shoulder_asphalt': 2300, 'runway_paint': 1500, 'light_yellow': 2700, 'edge_lens': 2500, 'pad_concrete': 2400, 'flame_concrete': 2400, 'tower_paint': 1300, 'arm_paint': 150, 'table_steel': 1500, 'ped_hollow': 1300, 'conv_frame': 2000, 'drum_steel': 2000, 'hide': 860,
        **{k_: DENS.get('granite', 2700) for k_ in ('field_a', 'field_b', 'field_c', 'field_d', 'field_moss')},
        'rope': DENS.get('rope', 1000), **{k_: 2300 for k_ in ('ashlar_a', 'ashlar_b', 'ashlar_c', 'ashlar_wet')}, 'towpath': 1800, 'lock_iron': 7200, 'canal_water': 0, 'kiln_brick': 1800, 'kiln_brick_sooty': 1800, 'green_brick': 1700, 'setting_core': 850, 'fired_brick': 1800, 'clam_daub': 1700, 'kiln_iron': 7200, 'bridge_ashlar': 2300, 'bridge_ashlar_wet': 2300, 'voussoir': 2300, 'bridge_road': 1900, 'bank_grass': 1800, 'river_bed': 2000, 'river_water': 0, 'aq_water': 0, 'lava_stone': 2600, 'meal': 550, 'derrick_pine': 500, 'anvil_iron': 7800, 'gate_oak': 750, 'crane_steel': 1700, 'crane_concrete': 2400, 'crane_black': 7850, 'quay_fill': 1800, 'quay_flag': 2300, 'harbour_sea': 0, 'rig_iron': 7800, 'drill_cable': 4500, 'lamp_iron': 2400, 'lamp_brass': 8500, 'mantle': 300, 'lamp_flag': 2400, 'lamp_glass': 2500, 'press_iron': 7200, 'dyn_iron': 7200, 'dyn_bed': 2600, 'dyn_steel': 7850, 'dyn_lam': 7650, 'dyn_copper': 8900, 'dyn_coil': 7000, 'dyn_brass': 8500, 'dyn_carbon': 1700, 'slate': 2800, 'furnace_clay': 1800, 'furnace_clay_burnt': 1800, 'smelt_charcoal': 250, 'tap_slag': 3300, 'roasted_ore': 2400, 'iron_bloom': 5500, 'press_steel': 7800, 'type_metal': 10000, 'parchment': 800, 'ink_slab': 2700, 'hazel': 650, 'hazel_b': 650, 'clay': DENS.get('clay', 1800), 'kiln_clay': DENS.get('clay', 1800), 'forge_clay': DENS.get('clay', 1800), 'charcoal': 250, 'grain': 750, 'sacking': 400, 'mill_water': 0, 'harbour_water': 0, 'pole_wood': DENS.get('pine', 500), 'porcelain': 2400, 'copper_wire': 8960, 'ballast': 1700, 'wool': 300, 'cast_iron': 7200, 'boiler_iron': 950, 'cyl_iron': 3200, 'chimney_iron': 600, 'bright_steel': 7850, 'brass': 8500, 'coal': 800, 'loom_clay': 1800, 'rail_steel': 7850, 'rail_head': 7850, 'quench_water': 0, 'sponge': 100, 'well_water': 0, 'hearting': 1700, 'sett_a': 2650, 'sett_b': 2650, 'sett_c': 2650, 'kerb': 2650, 'flag': 2400, 'sailcloth': 600, 'char': 250, 'char_dust': 300, 'tinder': 150, 'shell': 2700, 'flint': 2600, 'stalk': 300, 'cedar': 380, 'sinew': 1300}
 vs_ = [o.matrix_world @ v.co for o in parts for v in o.data.vertices]; lo_ = V3([min(v[k] for v in vs_) for k in range(3)]); hi_ = V3([max(v[k] for v in vs_) for k in range(3)]); ext_ = hi_ - lo_

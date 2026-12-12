@@ -832,5 +832,47 @@
   "table_under",
   0.3,
   "too close under the table"
+ ],
+ [
+  "era6_runway",
+  "width",
+  0.3,
+  "code E needs 45"
+ ],
+ [
+  "era6_runway",
+  "overall",
+  0.3,
+  "needs 60"
+ ],
+ [
+  "era6_runway",
+  "slab_t",
+  0.3,
+  "crack under the main gear"
+ ],
+ [
+  "era6_runway",
+  "joint_m",
+  3.0,
+  "crack between joints"
+ ],
+ [
+  "era6_runway",
+  "drop",
+  3.0,
+  "a wheel snags"
+ ],
+ [
+  "era6_runway",
+  "light_h",
+  3.0,
+  "engine pod"
+ ],
+ [
+  "era6_runway",
+  "light_off",
+  3.0,
+  "off the edge"
  ]
 ]

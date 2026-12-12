@@ -1,0 +1,9 @@
+{
+ "width": 44.95,
+ "overall": 60.0,
+ "slab_t": 0.42,
+ "joint_m": 5.0,
+ "drop": 0.02,
+ "light_h": 0.31,
+ "light_off": 1.5
+}

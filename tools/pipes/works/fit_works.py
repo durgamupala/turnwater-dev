@@ -652,6 +652,20 @@ try:
          'tower_kg': by_mat.get('tower_paint', 0.0) + by_mat.get('grating', 0.0) + by_mat.get('galv_steel', 0.0) + by_mat.get('arm_paint', 0.0),
          'leg_b': F['leg_b'] * ks, 'leg_t': F['leg_t'] * ks, 'panel_m': F['level_dz'] * ks, 'hole_r': (hr_[0] - V3((ax_.x, ax_.y, zt_))).length if hr_[0] is not None else 0.0,
          'deflector_top': hd_[0].z if hd_[0] is not None else 0.0, 'table_under': (F['table_z'] - F['table_t']) * ks, 'col_a': (1.0 * ks) ** 2}
+  if form == 'runway':
+    # a ray down every 5 cm across the section between joints and lights: the runway is where it hits the slab tops
+    # (paint included), the overall width wherever it hits paving; shoulder drop from rays either side of the edge;
+    # the edge light from a ray down onto its lens
+    xr_ = 12.5 * ks; ys_ = [k_ * 0.05 for k_ in range(int(size[1] / 0.05) + 1)]; hz_ = []
+    for y_ in ys_:
+      h_ = bvh.ray_cast(V3((xr_, y_, size[2] + 1.0)), V3((0, 0, -1)), size[2] + 2.0); hz_.append(h_[0].z if h_[0] is not None else None)
+    ht_ = F['slab_t'] * ks; yc_ = size[1] / 2
+    wd_ = [y_ for y_, z_ in zip(ys_, hz_) if z_ is not None and z_ > ht_ - 0.01]; ov_ = [y_ for y_, z_ in zip(ys_, hz_) if z_ is not None and z_ > 0.05]
+    ze_ = lambda y_: (bvh.ray_cast(V3((xr_, y_, size[2] + 1.0)), V3((0, 0, -1)), size[2] + 2.0)[0] or V3((0, 0, 0))).z
+    eg_ = yc_ + F['width'] / 2 * ks; yl_ = yc_ + (F['width'] / 2 + F['light_off']) * ks
+    hl_ = bvh.ray_cast(V3((F['light_x'][0] * ks, yl_, size[2] + 1.0)), V3((0, 0, -1)), size[2] + 2.0)
+    m = {'width': (max(wd_) - min(wd_) + 0.05) if wd_ else 0.0, 'overall': (max(ov_) - min(ov_) + 0.05) if ov_ else 0.0, 'slab_t': ht_, 'joint_m': F['slab_l'] * ks,
+         'drop': ze_(eg_ - 0.15) - ze_(eg_ + 0.5), 'light_h': (hl_[0].z - ze_(yl_ + 0.5)) if hl_[0] is not None else 0.0, 'light_off': (yl_ - eg_)}
   if form == 'hand_drill':
     sm = next(x for x in side['movers'] if x['name'] == 'spindle'); pa = sm['palms']
     m = {'spindle_r': pa['r'] * ks, 'tip_r': sm['tip_r'] * ks, 'spindle_l': F['spindle_l'] * ks, 'socket_r': sm['socket']['r'] * ks, 'socket_edge_m': F['socket_edge_m'] * ks,

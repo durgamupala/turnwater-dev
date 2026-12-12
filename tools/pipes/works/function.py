@@ -1299,7 +1299,34 @@ def launch_tower(m, spec):
   return f, iss
 
 
-FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower}
+def runway(m, spec):
+  """m: built runway width and overall width with shoulders (rays across), slab thickness, joint spacing, shoulder
+  drop at the edge, edge light height and offset. Width and overall width for the code letter (ICAO); the slab under
+  one wide-body main-gear wheel at a doweled edge (Ioannides/Westergaard edge stress, a quarter carried across the
+  joint) within the concrete's flexural strength; joints close enough not to crack between them; shoulders flush;
+  edge lights low and near the edge; grooved surface deep enough to drain."""
+  K_ = ST['runway']; c = spec['code_letter']; E, nu, k = K_['E_pa'], K_['nu'], spec['subgrade_k_mpa_m'] * 1e6; h = m['slab_t']
+  ac = spec['aircraft']; Pw = ac['mtow_kg'] * ac['main_share'] / ac['main_wheels'] * 9.80665; a = math.sqrt(Pw / (math.pi * ac['tyre_mpa'] * 1e6))
+  l = (E * h ** 3 / (12 * (1 - nu * nu) * k)) ** 0.25
+  se = 3 * (1 + nu) * Pw / (math.pi * (3 + nu) * h * h) * (math.log(E * h ** 3 / (100 * k * a ** 4)) + 1.84 - 4 * nu / 3 + (1 - nu) / 2 + 1.18 * (1 + 2 * nu) * a / l)
+  se *= (1 - spec['dowel_transfer']); allow = K_['mor_pa'] / K_['sf']
+  gv = spec['groove']; mtd = gv['w_mm'] * gv['d_mm'] / gv['pitch_mm'] + gv['base_mtd_mm']
+  f = {'how': 'aircraft land, take off and roll on it', 'engine': 'ICAO Annex 14 widths/lights, Ioannides edge stress (Westergaard), FAA joint spacing',
+       'width_m': round(m['width'], 2), 'overall_m': round(m['overall'], 2), 'wheel_kn': round(Pw / 1000), 'contact_r_m': round(a, 3), 'radius_rel_m': round(l, 2),
+       'edge_mpa': round(se / 1e6, 2), 'allow_mpa': round(allow / 1e6, 2), 'mtd_mm': round(mtd, 2), 'light_h_m': round(m['light_h'], 3)}
+  iss = []
+  if m['width'] + 0.05 < K_['width_m'][c]: iss.append('the runway is %.1f m wide: code %s needs %d m' % (m['width'], c, K_['width_m'][c]))
+  if c in K_['overall_m'] and m['overall'] + 0.05 < K_['overall_m'][c]: iss.append('runway and shoulders are %.1f m: code %s needs %d m' % (m['overall'], c, K_['overall_m'][c]))
+  if se > allow: iss.append('the slabs crack under the main gear: %.1f MPa at the edge (allowed %.1f)' % (se / 1e6, allow / 1e6))
+  if m['joint_m'] > K_['joint_max_m']: iss.append('the slabs are %.1f m long: they crack between joints' % m['joint_m'])
+  if m['drop'] > K_['drop_max']: iss.append('the shoulder drops %.0f mm at the edge: a wheel snags' % (m['drop'] * 1000))
+  if m['light_h'] > K_['light_h_max']: iss.append('the edge lights stand %.2f m: an engine pod hits them' % m['light_h'])
+  if m['light_off'] > K_['light_off_max']: iss.append('the edge lights are %.1f m off the edge' % m['light_off'])
+  if mtd < K_['mtd_min_mm']: iss.append('the surface texture is %.2f mm deep: it aquaplanes when wet' % mtd)
+  return f, iss
+
+
+FORMS = {'log_bridge': log_bridge, 'well_windlass': well_windlass, 'kick_wheel': kick_wheel, 'wattle_fence': wattle_fence, 'updraught_kiln': updraught_kiln, 'forge_bellows': forge_bellows, 'treadwheel_crane': treadwheel_crane, 'water_mill': water_mill, 'timber_jetty': timber_jetty, 'power_pole': power_pole, 'rail_track': rail_track, 'warp_loom': warp_loom, 'steam_engine': steam_engine, 'dry_stone_wall': dry_stone_wall, 'sett_road': sett_road, 'post_mill': post_mill, 'lift_pump': lift_pump, 'bow_drill': bow_drill, 'pump_drill': pump_drill, 'fire_plough': fire_plough, 'hand_drill': hand_drill, 'canal_lock': canal_lock, 'brick_kiln': brick_kiln, 'stone_bridge': stone_bridge, 'street_lamp': street_lamp, 'hand_press': hand_press, 'bloomery': bloomery, 'palisade': palisade, 'dynamo': dynamo, 'stepping_stones': stepping_stones, 'aqueduct': aqueduct, 'animal_mill': animal_mill, 'oil_derrick': oil_derrick, 'anvil': anvil, 'town_gate': town_gate, 'tower_crane': tower_crane, 'quay_wall': quay_wall, 'oil_pipeline': oil_pipeline, 'dish_antenna': dish_antenna, 'line_shaft': line_shaft, 'robot_cell': robot_cell, 'launch_tower': launch_tower, 'runway': runway}
 
 if __name__ == '__main__':   # textbook checks: a 4 m pine log pair carries a crowd; a windlass needs a modest crank force
   S, P, p = engines(); print('engines', p)
