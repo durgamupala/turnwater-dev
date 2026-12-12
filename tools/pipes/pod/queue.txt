@@ -323,6 +323,7 @@ project-thread-flb540.works1x@p41: echo project-thread-an5ipy.works1 >> /workspa
 # 12 Dec 10:40 first-release priority (era I props) ahead of vehicles; humans3cx dropped: gg932d queue runs humans3c itself
 contents1b: ONLY=clay_pot,reed_basket,water_skin,quern METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/contents1
 newitems1: ONLY=offering_stone,grain_bin METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/newitems1
+wx1: ONLY=fire_stones,hearth_ring,firewood METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/wx1
 deftest2b: bash /workspace/src/tools/pipes/qa/defects_test.sh /workspace/results/deftest2
 pilelab1b: ONLY=firewood,hearth_ring METER=0.5 bash /workspace/src/tools/pipes/props/run.sh /workspace/results/pile1
 firelab5b: mkdir -p /workspace/results/fire5 && cp -r /workspace/out/pipes/p11/results/era1v5/final /workspace/results/fire5/ && rm -rf /workspace/results/fire5/final/shots /workspace/results/fire5/final/photo /workspace/results/fire5/final/use && METER=0.5 ONLY=fire_stones bash /workspace/src/tools/pipes/props/run.sh /workspace/results/fire5 --shots-only
