@@ -25,7 +25,7 @@ Owner rules this pipeline is built on (11 Dec):
     verdict.json
 
     tools/pipes/minds/run.sh WORLD.json|designs OUT      (BLENDER=blender or a python with bpy; PREVIEW=1)
-    python3 tools/pipes/minds/tests.py                  (49 cases: broken builds the gate must fail, good ones it must pass)
+    python3 tools/pipes/minds/tests.py                  (98 cases: every invention must pass, planted faults must fail; xfail = known hole)
     python3 tools/pipes/minds/dimensions.py --png sw.png (rules and looks of each other dimension)
     BPY_PYTHON tools/pipes/minds/dim_render.py OUT       (each dimension's light rendered at noon and sunset, colours gated)
 
