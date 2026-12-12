@@ -16,7 +16,7 @@ Writes <out>.weather.json (preset, numbers, images baked). Objects named *_c_* (
 Only LOD0 (or LOD-less) meshes are baked; LOD1/LOD2 sharing the image pick up the result through the same image.
 Flat-colour (untextured) materials get a new 1k image if the mesh has UVs.
 """
-import bpy, sys, os, json, math
+import bpy, sys, os, json, math, re
 
 PRESETS = {
   # grime: crevice darkening 0-1, gtint: dirt colour (linear multiplier), edge: edge lightening 0-1, etint: worn colour mult,
@@ -305,7 +305,10 @@ def apply(objs, preset='stone', **over):
       nt = mc.node_tree; bs, src, im_ = _base_src(mc)
       if not bs: continue
       tw_ = bs.inputs.get('Transmission Weight') or bs.inputs.get('Transmission')
-      if mc.get('tw_clear') or (tw_ is not None and not tw_.is_linked and tw_.default_value > 0.5):
+      es_ = bs.inputs.get('Emission Strength')
+      lit_ = (es_ is not None and (es_.is_linked or es_.default_value > 0)) or bool(re.search(r'lens|lamp|\bled\b|screen|display|bulb', m.name, re.I))
+      # lamp lenses, screens, glowing dials keep their own colour; an LED lens that is off imports with no emission at all, hence the name words (drill: pale wear texture -> glb_audit albedo FAIL)
+      if mc.get('tw_clear') or lit_ or (tw_ is not None and not tw_.is_linked and tw_.default_value > 0.5):
         # glass keeps its own colour: bake it into a throwaway image so it never paints the shared one
         dummy = bpy.data.images.get('_wx_skip') or bpy.data.images.new('_wx_skip', 8, 8)
         t0 = _np(nt, 'ShaderNodeTexImage'); t0.image = dummy; nt.nodes.active = t0
